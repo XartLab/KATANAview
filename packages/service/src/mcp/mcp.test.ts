@@ -12,7 +12,7 @@ import { simAdapter } from '../dev/sim-source.ts'
 import { createService, type Service } from '../server.ts'
 import { createScope, systemClock } from '../sources.ts'
 import { goodHeaders, send } from '../test-support.ts'
-import { MAX_WAITING_CALLS, NO_TOOLS_YET, NO_WINDOW, QUEUE_FULL } from './route.ts'
+import { MAX_WAITING_CALLS, NO_TOOLS_YET, NO_WINDOW, QUEUE_FULL, RATE_LIMITED_CODE } from './route.ts'
 import { createMcpService, type McpTuning } from './service.ts'
 import { createTokenStore, MAX_TOKENS } from './tokens.ts'
 
@@ -230,13 +230,50 @@ describe('令牌存储', () => {
     expect(text).toMatch(/"hash": "[0-9a-f]{64}"/)
     at = 5000
     expect(store.resolve(token)).toEqual({ name: 'codex' })
-    expect(store.list()).toEqual([{ name: 'codex', createdAt: 1000, lastUsedAt: 5000 }])
+    expect(store.list()).toEqual([
+      { name: 'codex', createdAt: 1000, lastUsedAt: 5000, perMinute: 120, limitedCount: 0, lastLimitedAt: null },
+    ])
     const reopened = createTokenStore({ path })
     expect(reopened.resolve(token)).toEqual({ name: 'codex' })
     expect(reopened.list()[0]).toMatchObject({ name: 'codex', createdAt: 1000 })
     // 文件坏了：从空开始，不抛
     writeFileSync(path, '{not json')
     expect(createTokenStore({ path }).list()).toEqual([])
+  })
+
+  it('存档格式 version 2（加了每分钟上限与被限记录）：旧的 version 1 不迁移，从空开始（不保留兼容层）', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'katana-mcp-'))
+    dirs.push(dir)
+    const path = join(dir, 'mcp-tokens.json')
+    const old = { name: 'codex', hash: 'a'.repeat(64), createdAt: 1, lastUsedAt: null }
+    writeFileSync(path, JSON.stringify({ version: 1, tokens: [old] }))
+    expect(createTokenStore({ path }).list()).toEqual([])
+    // 上限、被限次数与时刻随令牌存盘，重启读得回来
+    let at = 1000
+    const store = createTokenStore({ path, now: () => at })
+    store.issue('codex')
+    expect(store.setLimit('codex', 1)).toMatchObject({ perMinute: 1 })
+    expect(store.admit('codex')).toMatchObject({ allowed: true })
+    at = 2000
+    expect(store.admit('codex')).toMatchObject({ allowed: false, retryAfterSec: 59 })
+    expect(JSON.parse(readFileSync(path, 'utf8')).version).toBe(2)
+    expect(createTokenStore({ path }).list()[0]).toMatchObject({ perMinute: 1, limitedCount: 1, lastLimitedAt: 2000 })
+  })
+
+  it('改上限：不合法（负数、小数、超过 10000、不是数）不改；没有这个令牌回 null；换新令牌上限照旧、被限记录清零', () => {
+    let at = 0
+    const store = createTokenStore({ now: () => at })
+    store.issue('a')
+    for (const bad of [-1, 1.5, 10_001, Number.NaN]) expect(store.setLimit('a', bad)).toBe('invalid')
+    expect(store.setLimit('nope', 5)).toBeNull()
+    expect(store.admit('nope')).toBeNull()
+    expect(store.setLimit('a', 1)).toMatchObject({ perMinute: 1 })
+    store.admit('a')
+    at = 10
+    store.admit('a')
+    expect(store.list()[0]).toMatchObject({ limitedCount: 1, lastLimitedAt: 10 })
+    store.issue('a')
+    expect(store.list()[0]).toMatchObject({ perMinute: 1, limitedCount: 0, lastLimitedAt: null })
   })
 })
 
@@ -249,7 +286,16 @@ describe('令牌与工具说明的接口', () => {
     expect(made.body).toMatchObject({ name: 'claude-code', url: `http://127.0.0.1:${port}/mcp` })
     expect(typeof made.body.token).toBe('string')
     const listed = await ui('GET', '/mcp/tokens')
-    expect(listed.body.tokens).toEqual([{ name: 'claude-code', createdAt: expect.any(Number), lastUsedAt: null }])
+    expect(listed.body.tokens).toEqual([
+      {
+        name: 'claude-code',
+        createdAt: expect.any(Number),
+        lastUsedAt: null,
+        perMinute: 120,
+        limitedCount: 0,
+        lastLimitedAt: null,
+      },
+    ])
     expect(JSON.stringify(listed.body)).not.toContain(made.body.token)
     expect((await ui('POST', '/mcp/tokens', { name: 'Bad Name' })).body).toEqual({ error: 'invalid_name' })
     expect((await ui('DELETE', '/mcp/tokens/nope')).status).toBe(404)
@@ -625,5 +671,95 @@ describe('用 SDK 的 Client 真连 /mcp', () => {
     for (let waited = 0; pageCalls.of('main').size() > 0 && waited < 2000; waited += 10)
       await new Promise((resolve) => setTimeout(resolve, 10))
     expect(pageCalls.of('main').size()).toBe(0)
+  })
+})
+
+describe('/mcp 按令牌限流（#3049）', () => {
+  const LIST = { jsonrpc: '2.0', id: 7, method: 'tools/list' }
+
+  it('默认每分钟 120 次：第 121 次回 429，带 Retry-After、RateLimit 头与 JSON-RPC 错误；等过 Retry-After 恢复', async () => {
+    let at = Date.UTC(2026, 11, 24, 2, 0)
+    const { raw, issue, ui } = await boot({ tuning: { now: () => at } })
+    const auth = { authorization: `Bearer ${await issue('claude-code')}` }
+    for (let i = 1; i <= 120; i++) {
+      const ok = await raw('POST', auth, LIST)
+      expect(ok.status).toBe(200)
+      if (i === 1) {
+        expect(ok.headers).toMatchObject({
+          'ratelimit-policy': '"mcp";q=120;w=60',
+          ratelimit: '"mcp";a=119;w=1',
+          'ratelimit-limit': '120',
+          'ratelimit-remaining': '119',
+          'ratelimit-reset': '1',
+        })
+        expect(ok.headers['retry-after']).toBeUndefined()
+      }
+    }
+    const limited = await raw('POST', auth, LIST)
+    expect(limited.status).toBe(429)
+    expect(limited.headers).toMatchObject({
+      'retry-after': '1',
+      'ratelimit-limit': '120',
+      'ratelimit-remaining': '0',
+      'ratelimit-reset': '60',
+      ratelimit: '"mcp";a=0;w=60',
+    })
+    const body = JSON.parse(limited.body)
+    expect(body).toMatchObject({
+      jsonrpc: '2.0',
+      id: 7,
+      error: { code: RATE_LIMITED_CODE, data: { reason: 'rate_limited', limitPerMinute: 120, retryAfterSeconds: 1 } },
+    })
+    expect(body.error.message).toContain('Try again in 1 second;')
+    // 被限的次数与时刻给界面看
+    expect((await ui('GET', '/mcp/tokens')).body.tokens[0]).toMatchObject({ limitedCount: 1, lastLimitedAt: at })
+    // 等过 Retry-After（1 秒）就放行
+    at += 1000
+    expect((await raw('POST', auth, LIST)).status).toBe(200)
+  })
+
+  it('每个令牌各算各的；改上限立即生效；0 = 不限且不带 RateLimit 头', async () => {
+    const at = Date.UTC(2026, 11, 24, 2, 0)
+    const { raw, issue, ui } = await boot({ tuning: { now: () => at } })
+    const a = { authorization: `Bearer ${await issue('a')}` }
+    const b = { authorization: `Bearer ${await issue('b')}` }
+    expect((await ui('PUT', '/mcp/tokens/a/limit', { perMinute: 2 })).body.token).toMatchObject({ perMinute: 2 })
+    expect((await raw('POST', a, LIST)).status).toBe(200)
+    expect((await raw('POST', a, LIST)).status).toBe(200)
+    expect((await raw('POST', a, LIST)).status).toBe(429)
+    // b 不受 a 的影响
+    expect((await raw('POST', b, LIST)).status).toBe(200)
+    // 调高：已用 2 次，上限 5 → 马上还有 3 次
+    await ui('PUT', '/mcp/tokens/a/limit', { perMinute: 5 })
+    for (let i = 0; i < 3; i++) expect((await raw('POST', a, LIST)).status).toBe(200)
+    expect((await raw('POST', a, LIST)).status).toBe(429)
+    // 不限
+    await ui('PUT', '/mcp/tokens/a/limit', { perMinute: 0 })
+    const free = await raw('POST', a, LIST)
+    expect(free.status).toBe(200)
+    expect(Object.keys(free.headers).filter((name) => name.startsWith('ratelimit') || name === 'retry-after')).toEqual(
+      [],
+    )
+    expect((await ui('GET', '/mcp/tokens')).body.tokens[0]).toMatchObject({ name: 'a', limitedCount: 2 })
+  })
+
+  it('改上限的接口：只给 ui；不合法 400；没有这个令牌 404；只收 PUT', async () => {
+    const { ui, issue } = await boot()
+    const mcpToken = await issue('a')
+    expect((await ui('PUT', '/mcp/tokens/a/limit', { perMinute: -1 })).status).toBe(400)
+    expect((await ui('PUT', '/mcp/tokens/a/limit', { perMinute: '60' })).status).toBe(400)
+    expect((await ui('PUT', '/mcp/tokens/a/limit', {})).status).toBe(400)
+    expect((await ui('PUT', '/mcp/tokens/nope/limit', { perMinute: 60 })).status).toBe(404)
+    expect((await ui('POST', '/mcp/tokens/a/limit', { perMinute: 60 })).status).toBe(405)
+    expect((await ui('PUT', '/mcp/tokens/a/limit', { perMinute: 60 }, mcpToken)).status).toBe(401)
+  })
+
+  it('被限前先过三关：没令牌是 401、不扣任何令牌的额度', async () => {
+    const at = Date.UTC(2026, 11, 24, 2, 0)
+    const { raw, issue, ui } = await boot({ tuning: { now: () => at } })
+    const auth = { authorization: `Bearer ${await issue('a')}` }
+    await ui('PUT', '/mcp/tokens/a/limit', { perMinute: 1 })
+    for (let i = 0; i < 5; i++) expect((await raw('POST', {}, LIST)).status).toBe(401)
+    expect((await raw('POST', auth, LIST)).status).toBe(200)
   })
 })
