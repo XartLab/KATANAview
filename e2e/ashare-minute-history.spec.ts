@@ -69,7 +69,8 @@ test('5 分钟图往回拖到东方财富的最早一根：状态牌写明来源
     await page.mouse.down()
     await page.mouse.move(box.x + box.width - 40, box.y + box.height / 2, { steps: 8 })
     await page.mouse.up()
-    await page.waitForTimeout(300)
+    // 拖完等这一页补完（状态牌上「正在补更早的 K 线…」消失）再看到没到头。
+    await expect(page.getByText('正在补更早的 K 线…')).toHaveCount(0)
   }
   // 日期的连字符是不断行的（U+2011，窄的时候不在连字符处折行）。
   const shown = all.firstDay.replaceAll('-', '\u2011')
@@ -77,9 +78,10 @@ test('5 分钟图往回拖到东方财富的最早一根：状态牌写明来源
   await expect(status).toContainText('本地通达信的 1、5 分钟文件')
   await expect(status.getByText(/东方财富最早到/)).toBeVisible()
   // 到头了：图上正好是假上游有的那么多，最早一根是那天北京时间 09:30 开的，没有补假柱。
-  expect(await barCount(page)).toBe(all.count)
-  const first = await page.evaluate(() => window.panelHarness.chart()!.mainSeries().bars()[0]!.time)
-  expect(first).toBe(Date.parse(`${all.firstDay}T09:30:00+08:00`))
+  await expect.poll(() => barCount(page)).toBe(all.count)
+  await expect
+    .poll(() => page.evaluate(() => window.panelHarness.chart()!.mainSeries().bars()[0]!.time))
+    .toBe(Date.parse(`${all.firstDay}T09:30:00+08:00`))
   // 东方财富被问到的分钟线请求不是 beg=0（那会不管 lmt、回全部历史）。
   const asked = fake.requests.filter((path) => path.startsWith('/eastmoney/') && path.includes('klt=5&'))
   expect(asked.length).toBeGreaterThan(0)

@@ -1951,7 +1951,7 @@
   /* 绝对定位的块按 left 右边剩下的宽度收缩（贴着最早那根时只剩几十像素）：按内容定宽，再由 ChartBody 给的 max-width 夹住。 */
   width: max-content;
   transform: translate(-100%, -50%);
-  padding: 6px 10px;
+  padding: 4px 8px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 6px;
   background: color-mix(in srgb, var(--bg-100) 90%, transparent);
