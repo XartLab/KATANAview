@@ -21,11 +21,12 @@ describe('模拟板块行情与涨跌分布（#629）', () => {
     expect(simCnBoardSpecs().map((spec) => spec.id)).toEqual([CN_BOARDS.id, CN_BREADTH.id])
   })
 
-  it('板块：概念、行业各三个，按涨跌幅从高到低、rank 从 1 起；列和标准定义一一对上；同一天取两次相等', async () => {
+  it('板块：按涨跌幅从高到低、rank 从 1 起；列和标准定义一一对上；同一天取两次相等', async () => {
     for (const type of ['concept', 'industry']) {
       const table = await querySimCnBoards(clock, 'cn.boards', { type })
       expect(await querySimCnBoards(clock, 'cn.boards', { type })).toEqual(table)
-      expect(table.rows.map((row) => row.rank)).toEqual([1, 2, 3])
+      expect(table.rows.length).toBeGreaterThan(2)
+      expect(table.rows.map((row) => row.rank)).toEqual(table.rows.map((_, index) => index + 1))
       const changes = table.rows.map((row) => row.changePercent as number)
       expect([...changes].sort((a, b) => b - a)).toEqual(changes)
       for (const row of table.rows)
@@ -33,7 +34,7 @@ describe('模拟板块行情与涨跌分布（#629）', () => {
     }
     const concept = await querySimCnBoards(clock, 'cn.boards', { type: 'concept' })
     const industry = await querySimCnBoards(clock, 'cn.boards', { type: 'industry' })
-    expect(concept.rows.every((row) => String(row.name).includes('概念'))).toBe(true)
+    expect(concept.rows.map((row) => row.name)).toEqual(expect.arrayContaining(['模拟概念 A', '融资融券', 'B股']))
     expect(new Set(industry.rows.map((row) => row.name))).toEqual(new Set(['机器人', '半导体', '模拟行业 C']))
     expect(await reasonOf(querySimCnBoards(clock, 'cn.boards', {}))).toBe('invalid_request')
   })

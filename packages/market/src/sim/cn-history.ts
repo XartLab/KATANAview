@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { SimClock } from './sim-feed'
+import type { SimAshareRows } from './ashare-rows'
 import { SIM_INSTRUMENTS, simQuote } from './sim-market'
 import { simTradeDate } from './cn-pools'
-import { simBoardRows } from './cn-boards'
+import { simBoardMemberRows } from './cn-board-members'
 import { previousTradingDay } from '../rules'
 import {
   CN_EMOTION_STOCKS,
@@ -14,7 +15,7 @@ import {
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
-// 模拟 A 股的盘面补齐数据（#2167）：区间涨跌、RPS、百日新高、板块成分、情绪走势。板块成分认的板块就是模拟板块排行与资金流向（cn-boards.ts）里的那批，点哪一行都查得到。
+// 模拟 A 股的盘面补齐数据（#2167）：区间涨跌、RPS、百日新高、板块成分、情绪走势。板块成分在 cn-board-members.ts，认的板块就是模拟板块排行与资金流向（cn-boards.ts）里的那批，点哪一行都查得到。
 // 只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。和真实源同样的编号与字段（market wire/cn/history.ts）：
 // 数全是由（交易日、品种种子）算出来的固定值，同一天取两次逐项相等；名字用英文（这个文件不进翻译）。
 // 故意留的形状（给界面测试用）：RPS 里有一只票 rps250 是 null（上市不满一年），池回溯里有一天整天缺档，另有两只最坏形状的票（RPS_EXTRA）；情绪走势里中间有一天什么都没存（各列 null、missing 写原因），横轴不少那一天；存档只回到最近 260 个交易日（更早的行全是 null）。
@@ -205,36 +206,6 @@ function newHigh(date: string): DatasetRow[] {
     .sort((a, b) => b.changePercent - a.changePercent)
 }
 
-/** 板块成分：认模拟板块排行里的板块（代码或名字，行业与概念都认），模拟股票按板块代码末位分——奇数的放前半、偶数的放后半（排名每天转，按代码分才稳）；涨停标记是涨幅 ≥ 9.9 的那只。 */
-function boardMembers(board: string, now: number): DatasetRow[] {
-  const date = simTradeDate(now, undefined)
-  const known = [...simBoardRows('industry', date), ...simBoardRows('concept', date)]
-  const hit = known.find((item) => item.code === board || item.name === board)
-  // 不认识的板块是请求不对，同真实源（board-members.ts）。
-  if (!hit) throw new WireError('invalid_request', `模拟行情没有板块 ${board}`)
-  const all = stocks()
-  const half = Math.ceil(all.length / 2)
-  const first = Number(String(hit.code).slice(-1)) % 2 === 1
-  return (first ? all.slice(0, half) : all.slice(half))
-    .map((instrument) => {
-      const quote = simQuote(instrument, now)
-      const change = round(((instrument.sim.seed * 7) % 2100) / 100 - 5)
-      return {
-        symbol: instrument.ref,
-        name: instrument.name ?? instrument.code,
-        last: quote?.last ?? null,
-        changePercent: change,
-        amount: (instrument.sim.seed % 50) * 1e8 + 1e9,
-        turnoverRate: round(1 + (instrument.sim.seed % 97) / 10),
-        marketCap: Math.round((quote?.last ?? 10) * 2e9),
-        floatMarketCap: Math.round((quote?.last ?? 10) * 1e9),
-        limitUp: change >= 9.9,
-      }
-    })
-    .sort((a, b) => b.changePercent - a.changePercent)
-    .map((row, index) => ({ ...row, rank: index + 1 }))
-}
-
 /**
  * 模拟存档从多少个交易日以前开始：最近一个交易日往前 260 个交易日（同真实服务日线存档的深度，sentiment-history.ts）；更早的日子什么都没存。
  * 给恐贪指数（#2679）翻到很早的日子时看「校准样本不足」用。
@@ -287,6 +258,7 @@ export async function querySimCnHistory(
   clock: Pick<SimClock, 'now'>,
   dataset: string,
   params: Record<string, unknown>,
+  source?: SimAshareRows,
 ): Promise<DatasetTable> {
   const definition = DEFINITIONS.find((item) => item.id === dataset)
   if (!definition) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
@@ -304,7 +276,9 @@ export async function querySimCnHistory(
   let asOf = now
   switch (dataset) {
     case 'cn.boardMembers':
-      rows = input.board ? boardMembers(input.board, now) : []
+      if (!input.board) rows = []
+      else if (source) rows = source.boardMemberRows(input.board, now)
+      else rows = simBoardMemberRows(input.board, now, simTradeDate(now, undefined))
       break
     case 'cn.sentimentHistory': {
       const end = simTradeDate(now, input.date)

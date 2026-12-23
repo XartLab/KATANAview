@@ -287,6 +287,14 @@ describe('A 股的内置工具', () => {
     expect(seats.every((row) => row.symbol === board[0].symbol)).toBe(true)
   })
 
+  it('热门板块、板块排行、两个云图点一行写联动组的是 sectorKey（同名的板块是代码，#2974 审）', () => {
+    for (const id of ['cn-hot-boards', 'cn-board-rank', 'cn-concept-map', 'cn-sector-map']) {
+      const definition = BUILT_IN_TOOLS.find((tool) => tool.id === id)!.definition
+      const linked = definition.components.filter((item) => item.linkAs === 'sector')
+      expect(linked.map((item) => [id, item.link])).toEqual([[id, 'sectorKey']])
+    }
+  })
+
   it('热门板块：默认概念；下拉换成行业，板块名换了一批', async () => {
     const { surface, context, component } = open('cn-hot-boards')
     const names = (rows: readonly Row[]) => rows.map((row) => row.name).join()

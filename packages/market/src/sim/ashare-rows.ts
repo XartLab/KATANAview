@@ -13,7 +13,9 @@ export type SimAshareRows = {
   /** cn.snapshot 的行（只要那个交易所的就给 venue）。 */
   snapshotRows(now: number, venue?: string): DatasetRow[]
   /** cn.boards 的行（板块按涨跌幅从高到低；行上多带 leaderSymbol）。 */
-  boardRows(type: CnBoardType, date: string): DatasetRow[]
+  boardRows(type: CnBoardType, date: string, now?: number): DatasetRow[]
+  /** cn.boardMembers 的行（板块给代码或名字）；没有这个板块抛 invalid_request。 */
+  boardMemberRows(board: string, now: number): DatasetRow[]
   /** cn.breadth 一行。 */
   breadthRow(date: string): DatasetRow
   /** 某一天的盘中异动（封涨停、开板、封跌停、翘板），时刻从早到晚。 */

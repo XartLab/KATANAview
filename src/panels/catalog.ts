@@ -974,7 +974,7 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.cn-board-members.reference',
             message:
-              'KATANA 内置分析工具 · 联动组当前（新浪）板块里的票与最新涨停标记（照复盘吧板块成分，数据来自新浪财经）',
+              'KATANA 内置分析工具 · 联动组当前板块的涨跌家数、涨停数、平均涨幅与龙头，和它的成分（照复盘吧板块成分与 TSP 概念页，数据来自东方财富与腾讯，新浪板块用新浪财经）',
           }),
       ),
       cnTool(

@@ -131,6 +131,7 @@ const BUILT_IN_ONLY: ReadonlySet<string> = new Set([
   'RpsBoard',
   'FearGreedBoard',
   'BoardStrength',
+  'BoardMembers',
   'LimitDesk',
   'TurnoverForecast',
   'EmotionCurves',

@@ -16,6 +16,7 @@ describe('给 Agent 看的分析工具说明', () => {
       'RpsBoard',
       'FearGreedBoard',
       'BoardStrength',
+      'BoardMembers',
       'LimitDesk',
       'TurnoverForecast',
       'EmotionCurves',

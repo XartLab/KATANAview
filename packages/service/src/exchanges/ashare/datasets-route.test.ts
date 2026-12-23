@@ -67,6 +67,15 @@ const ARCHIVE_BASED = [
   'cn.sentimentHistory',
   'cn.dailyDigest',
   'cn.closeCompare',
+  // 情绪周期、主线、日线梯队、轮动、成分、异动边缘（#2969）：在 cycle-tables.test.ts 测。
+  'cn.marketPhase',
+  'cn.phaseSegments',
+  'cn.mainline',
+  'cn.mainlineLeaders',
+  'cn.limitLadder',
+  'cn.boardRankRotation',
+  'cn.themeMembers',
+  'cn.abnormalEdge',
 ]
 
 let fake: FakeAshare | undefined

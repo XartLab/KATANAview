@@ -51,8 +51,12 @@ export type TableColumn = {
   nameKey?: string
   /** symbol 列：代码在这一行的哪个字段（默认 symbol）；这一列自己的值是名称。 */
   codeKey?: string
+  /** symbol 列：名称后面的小标（如「龙头」「停牌」）取这一行的哪个字段；字与颜色照 map、tones，空的不画。只给内置工具用，目录的 schema 不收。 */
+  tagKey?: string
   /** 窄格收列时排在其余列前面（名称与主数之后）：这张表不能没有的列。 */
   pin?: boolean
+  /** 有行、但这一列每一行都没有数时，整列不出（换一个数据源就可能有数的列，如情绪周期的「大盘」）；不给就照出、写「—」。 */
+  hideEmpty?: boolean
   /** 文字列最宽多少像素（超出省略号，全名在悬停提示里）；不给是表格统一的文字列上限。只给内置工具用，目录的 schema 不收。 */
   maxWidth?: number
   /**
@@ -120,6 +124,8 @@ export type TableData = {
   reason: string | Problem | null
   /** 表是停住的（最后一次的结果）：停在什么时候和为什么（决策记录 0037）。 */
   stale: Stale | null
+  /** 这张表不全、或口径有保留时服务写的原因（DatasetTable.source.incomplete）；画在表头上面，不静默（#2969）。 */
+  incomplete: string | null
   /** 这张表的钟点属于哪个交易所时区（A 股的数据集是 Asia/Shanghai）；没有的跟全局显示时区。画时刻的组件经 time/zone.ts 的 datasetZone 解析。 */
   exchangeZone: string | null
   /** 这张表是 A 股的数据集（cn.*）：金额与紧凑写法写成万 / 亿（#2194）；别的市场、算出来的表（transform 的输出没有数据集名）是 false。 */
@@ -132,6 +138,11 @@ export const isCnDataset = (dataset: unknown): boolean => typeof dataset === 'st
 const fieldsOf = (value: unknown): readonly DatasetField[] | null =>
   Array.isArray(value) ? (value as DatasetField[]) : null
 
+const incompleteOf = (value: object): string | null => {
+  const source = 'source' in value ? (value.source as { incomplete?: unknown } | null) : null
+  return typeof source?.incomplete === 'string' ? source.incomplete : null
+}
+
 /**
  * rows 绑的值：一列对象（stats 这类），query 的结果（带 fields 与 rows），或者取不到（带原因，取表的还带字段说明）。
  */
@@ -142,6 +153,7 @@ export function tableData(value: unknown, order: TableOrder = {}): TableData {
       fields: value.fields ?? null,
       reason: value.unavailable,
       stale: null,
+      incomplete: null,
       exchangeZone: null,
       cn: false,
     }
@@ -151,10 +163,19 @@ export function tableData(value: unknown, order: TableOrder = {}): TableData {
       fields: 'fields' in value ? fieldsOf(value.fields) : null,
       reason: null,
       stale: staleOf(value),
+      incomplete: incompleteOf(value),
       exchangeZone: 'dataset' in value && typeof value.dataset === 'string' ? datasetTimeZone(value.dataset) : null,
       cn: 'dataset' in value && isCnDataset(value.dataset),
     }
-  return { rows: tableRows(value, order), fields: null, reason: null, stale: null, exchangeZone: null, cn: false }
+  return {
+    rows: tableRows(value, order),
+    fields: null,
+    reason: null,
+    stale: null,
+    incomplete: null,
+    exchangeZone: null,
+    cn: false,
+  }
 }
 
 /**
@@ -170,6 +191,12 @@ export function autoColumns(fields: readonly DatasetField[]): TableColumn[] {
     return { key: field.name, label: field.unit ? `${field.label} (${field.unit})` : field.label, format: 'auto' }
   })
 }
+
+/** 这张表实际画哪几列：标了 hideEmpty 又整列没有数的不画；一行都没有时照出（没到、取不到不等于没有这一列）。 */
+export const shownColumns = (columns: readonly TableColumn[], rows: readonly TableRow[]): readonly TableColumn[] =>
+  rows.length === 0
+    ? columns
+    : columns.filter((column) => !column.hideEmpty || rows.some((row) => (row[column.key] ?? null) !== null))
 
 /** 只留 field 的值在 values 里的行（筛选药丸选中的）；values 是空的或没给不筛。 */
 export function filterRows(rows: readonly TableRow[], field: string | undefined, values: unknown): TableRow[] {

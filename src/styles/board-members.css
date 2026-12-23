@@ -1,0 +1,193 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 板块成分件（BoardMembersView.tsx，#2692）。颜色只用 token，涨跌色跟全局的涨跌配色；块与块靠细线与留白分开，不加框；数字等宽。
+   读数条按件自己的宽排（容器查询）：宽格一行四块，板块、平均涨幅、涨跌家数、龙头；窄格三行，板块与平均涨幅一行，家数一行，龙头一行。 */
+
+/* 宿主那几层跟着格子的高走：读数条留在上面，表在件里滚（同 seal-book.css 的 .kc-sb）。 */
+.kc-an-stack.is-column:has(.kc-bm) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-bm),
+.kc-an-slot:has(.kc-bm) .k-loading-content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-bm {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+.kc-bm.is-empty {
+  align-items: center;
+  justify-content: center;
+}
+.kc-an-table-wrap.is-fill {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.kc-bm-head {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  /* 左右跟表格的格子内距一样，板块名、读数跟下面的列对齐。 */
+  padding: 0 8px var(--space-2);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-bm-board {
+  min-width: 0;
+}
+.kc-bm-name {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.kc-bm-origin,
+.kc-bm-label {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-bm-average {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.kc-bm-average > :first-child {
+  font: var(--text-title) var(--font-num);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-bm-breadth,
+.kc-bm-leader {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+/* 轨道在上，下面一行左边是涨、平、跌、停牌各几家，右边是涨停几只：两行跟左边的板块名、来源对齐。 */
+.kc-bm-breadth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px var(--space-3);
+}
+.kc-bm-breadth .k-gauge-track {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+.kc-bm-breadth-head {
+  grid-row: 2;
+  grid-column: 2;
+  gap: 4px;
+}
+.kc-bm-breadth-head .k-gauge-label {
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bm-breadth-head .k-gauge-value {
+  font: var(--text-data) var(--font-num);
+  font-weight: 600;
+}
+.kc-bm-breadth-head .is-up {
+  color: var(--pnl-up);
+}
+.kc-bm-breadth-head .is-muted {
+  color: var(--ink-300);
+}
+.kc-bm-leader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.kc-bm-leader .kc-bm-label {
+  flex: none;
+}
+.kc-bm-none {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-bm-leader-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  cursor: pointer;
+}
+.kc-bm-leader-stock:hover {
+  background: var(--k-selectable-background-hover);
+}
+.kc-bm-leader-stock:focus-visible {
+  outline: 1px solid var(--k-chart-accent-foreground);
+  outline-offset: 1px;
+}
+.kc-bm-leader-name {
+  flex: 0 1 auto;
+  overflow: hidden;
+  max-width: 12em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bm-leader-stock [data-slot='change-text'] {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-bm-reason {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+
+/* 窄格：名称后面的小标收掉，名字不被挤成省略号；谁是龙头上面写着，停牌的涨跌幅是「—」。 */
+@container (max-width: 420px) {
+  .kc-bm .kc-an-symbol .kc-an-badge,
+  .kc-bm-why {
+    display: none;
+  }
+}
+
+@container (min-width: 560px) {
+  .kc-bm-head {
+    grid-template-columns: fit-content(260px) auto minmax(140px, 1fr) auto;
+    column-gap: var(--space-4);
+  }
+  .kc-bm-breadth,
+  .kc-bm-leader {
+    grid-column: auto;
+  }
+  .kc-bm-breadth .k-gauge-track {
+    margin: var(--space-2) 0 6px;
+  }
+  .kc-bm-breadth {
+    row-gap: 0;
+  }
+  .kc-bm-leader {
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 2px;
+  }
+  .kc-bm-leader-stock {
+    padding-right: 0;
+  }
+}

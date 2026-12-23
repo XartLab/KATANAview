@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 板块成分 cn.boardMembers（#2167，标准定义在 market wire/cn/history.ts）：新浪板块（行业与概念）里的票。规格定「新浪板块一套自洽」：
-// 板块清单与行情用 cn.fundFlow（新浪资金流向页，sina-flow.ts），成分与成分行情用这里（同一家），不跟东方财富的板块名混用（两家名字对不上）。
+// 板块成分 cn.boardMembers（标准定义在 market wire/cn/history.ts）认两家的板块（#2692）：东方财富的在 em-board-members.ts，新浪的在这里（#2167）；
+// 给代码按代码定是哪家，给名字先东方财富后新浪，两家的成分不互相补。
+// 新浪的一套自洽：板块清单与行情用 cn.fundFlow（新浪资金流向页，sina-flow.ts），成分与成分行情用这里（同一家）。
 // 2026-11-20 从本机实测、照事实自己写：
 // - GET vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=N&num=100&sort=changepercent&asc=0&node={板块代码}&symbol=&_s_r_a=page
 //   板块代码就是 cn.fundFlow 的 code（new_blhy 玻璃行业 19 只、gn_hwqc 华为汽车 97 只、gn_rzrq 融资融券 391 只都取到了）。响应是 UTF-8 JSON 数组（中文是 \uXXXX 转义），
@@ -12,11 +13,13 @@
 //   不用涨幅自己判；涨停池取不到时整列是 null，不写 false。
 // 没有时间戳：描述的时刻按交易日推（盘中是此刻，收盘后是那天 15:00），同 sina-flow.ts。
 
+import { cnBoardLeader, type CnBoardMember, type CnLimitUpPool } from '@katanaview/market/cn-board-members'
 import { CN_BOARD_MEMBERS } from '@katanaview/market/wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { UpstreamError, type Provider } from '../http.ts'
-import { marketHours } from './periods.ts'
+import { EM_BOARD_CODE, type createEmBoardMembers } from './em-board-members.ts'
+import { beforeOpen, marketHours } from './periods.ts'
 import { closeOf, tradeDate } from './pools.ts'
 import { prefixedStockRef } from './symbols.ts'
 import { createTableCache } from './table-cache.ts'
@@ -34,9 +37,9 @@ export const boardMembersSpec = (): DatasetSpec =>
   describeDataset(CN_BOARD_MEMBERS, {
     refresh: { kind: 'interval', seconds: 60 },
     origin: {
-      provider: 'sina',
+      provider: 'eastmoney+tencent',
       official: false,
-      note: 'Sina Finance sector constituents (public web data, not an official API); sector codes are Sina’s own',
+      note: 'Eastmoney sector constituents (daily snapshot) with Tencent quotes; Sina sector codes use Sina Finance constituents and quotes (public web data, not official APIs)',
     },
   })
 
@@ -78,7 +81,11 @@ export function parseMembers(body: string): { rows: DatasetRow[]; count: number 
         turnoverRate: num(record.turnoverratio),
         marketCap: times(record.mktcap, 10_000),
         floatMarketCap: times(record.nmc, 10_000),
+        volumeRatio: null,
         limitUp: null,
+        streak: null,
+        // 上游没有停牌标记：成交量是 0 的先记着，load 里看这个板块今天有没有成交再定。
+        suspended: num(record.volume) === 0,
       },
     ]
   })
@@ -90,8 +97,10 @@ export type BoardMembersOptions = {
   now?: () => number
   /** 新浪全部板块的代码与名字（行业加概念，cn.fundFlow 的两张表）：把联动组里的板块名换成代码用。 */
   boards?: () => Promise<readonly { code: string; name: string; type: string }[]>
-  /** 今天涨停池里的品种（ref）；取不到抛错或给 null，这一列就是 null。 */
-  limitUpSymbols?: () => Promise<ReadonlySet<string> | null>
+  /** 今天涨停池里的品种（ref）与连板数；取不到抛错或给 null，那两列就是 null。 */
+  limitUp?: () => Promise<CnLimitUpPool | null>
+  /** 东方财富的板块（em-board-members.ts）；不给就只认新浪的。 */
+  eastmoney?: Pick<ReturnType<typeof createEmBoardMembers>, 'members' | 'gap'>
 }
 
 export function createBoardMembers(provider: Provider, options: BoardMembersOptions = {}) {
@@ -103,26 +112,30 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
   const CODE = /^[a-z]{2,4}_[a-z0-9_]{2,40}$/
 
   /**
-   * 板块代码照用；别的当板块名，到新浪的板块清单里找（行业与概念各一张，同名的要用户给代码）。
+   * 新浪的代码照用；别的当板块名，到新浪的板块清单里找（行业与概念各一张，同名的要用户给代码）。
+   * 新浪也没有时：东方财富的归属还没取到就说还没取到（多半是它的板块），取到了就是两家都没有。
    * 名字对不上、同名两个是请求的问题（invalid_request），不是上游格式变了（format_changed）：上游照常，换个板块名就好（#2181 独立审）。
    */
-  async function resolve(input: string): Promise<string> {
-    if (CODE.test(input)) return input
-    const list = (await options.boards?.()) ?? []
+  async function resolve(input: string): Promise<{ code: string; name: string | null }> {
+    if (CODE.test(input)) return { code: input, name: null }
+    const gap = (await options.eastmoney?.gap()) ?? null
+    let list: readonly { code: string; name: string; type: string }[] = []
+    try {
+      list = EM_BOARD_CODE.test(input) ? [] : ((await options.boards?.()) ?? [])
+    } catch (error) {
+      throw gap ?? error
+    }
     const hits = list.filter((item) => item.name === input)
-    if (hits.length === 1) return hits[0].code
+    if (hits.length === 1) return hits[0]!
     if (hits.length > 1)
       throw new WireError(
         'invalid_request',
         `新浪的${hits.map((item) => item.type).join('与')}里都有叫「${input}」的板块（${hits.map((item) => item.code).join('、')}），请用代码`,
       )
-    throw new WireError(
-      'invalid_request',
-      `新浪的板块里没有叫「${input}」的（东方财富与新浪的板块名对不上，这里只认新浪的；板块名或代码请从新浪板块表里选）`,
-    )
+    throw gap ?? new WireError('invalid_request', `东方财富与新浪都没有叫「${input}」的板块`)
   }
 
-  async function load(board: string): Promise<DatasetTable> {
+  async function load(board: string, boardName: string | null): Promise<DatasetTable> {
     const seen = new Map<string, DatasetRow>()
     let page = 1
     for (; page <= MAX_PAGES; page++) {
@@ -151,24 +164,42 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
     }
     if (seen.size === 0)
       throw new UpstreamError(`新浪没有板块 ${board} 的成分（板块代码不对，或这个板块今天没有票）`, 'format_changed')
-    let limitUp: ReadonlySet<string> | null = null
+    let limitUp: CnLimitUpPool | null = null
     try {
-      limitUp = (await options.limitUpSymbols?.()) ?? null
+      limitUp = (await options.limitUp?.()) ?? null
     } catch {
       limitUp = null
     }
+    // 开没开盘看交易日历与钟点，不看这个板块里有没有成交：整个板块都停牌时也要标成停牌（#2974 审）。
+    // 交易日 09:30 之前上游还没有今天的成交，谁的量都是 0，不当停牌；别的时候（盘中、收盘后、休市日给的上一个交易日收盘）量是 0 就是停牌。
+    const traded = !beforeOpen(now())
     const rows = [...seen.values()]
       .sort(
         (a, b) => ((b.changePercent as number | null) ?? -Infinity) - ((a.changePercent as number | null) ?? -Infinity),
       )
-      .map((row, index) => ({ ...row, rank: index + 1, limitUp: limitUp ? limitUp.has(String(row.symbol)) : null }))
+      .map((row, index): DatasetRow => {
+        const symbol = String(row.symbol)
+        const sealed = limitUp ? limitUp.has(symbol) : null
+        return {
+          ...row,
+          rank: index + 1,
+          limitUp: sealed,
+          streak: sealed ? (limitUp?.get(symbol) ?? null) : sealed === false ? 0 : null,
+          suspended: traded && row.suspended === true,
+          boardCode: board,
+          boardName,
+          boardKind: null,
+          membershipDate: null,
+        }
+      })
+    const leader = cnBoardLeader(rows as unknown as CnBoardMember[])?.member.symbol
     const asOf = Math.min(now(), closeOf(tradeDate(undefined, now())))
     return {
       dataset: CN_BOARD_MEMBERS.id,
       asOf,
       availableAt: asOf,
       source: { provider: 'sina', fallback: false },
-      rows,
+      rows: rows.map((row) => ({ ...row, leader: row.symbol === leader })),
     }
   }
 
@@ -184,8 +215,12 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
           rows: [],
         }
       }
+      const eastmoney = CODE.test(input) ? null : await options.eastmoney?.members(input)
+      if (eastmoney) return eastmoney
       const board = await resolve(input)
-      return cache(`${CN_BOARD_MEMBERS.id}:${board}`, ttl(), () => load(board))
+      return cache(`${CN_BOARD_MEMBERS.id}:${board.code}:${board.name ?? ''}`, ttl(), () =>
+        load(board.code, board.name),
+      )
     },
   }
 }

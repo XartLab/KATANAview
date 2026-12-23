@@ -607,7 +607,8 @@ function boards(): AnalysisDefinition {
         id: 'table',
         component: 'Table',
         rows: query('cn.boards', { type: { '@path': '/params/type' } }),
-        link: 'name',
+        // 联动写 sectorKey：一般是名字，同名的板块是代码（#2692）。
+        link: 'sectorKey',
         linkAs: 'sector',
         sortBy: 'changePercent',
         descending: true,
@@ -627,7 +628,7 @@ function boards(): AnalysisDefinition {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。`,
+        text: t`只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅。点一行换联动组的板块，同组的「板块成分」列出它的票与龙头。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。`,
       },
     ],
   }
@@ -1586,7 +1587,7 @@ const cnBoardRank = (): AnalysisDefinition => ({
     {
       id: 'list',
       component: 'Table',
-      link: 'name',
+      link: 'sectorKey',
       linkAs: 'sector',
       rows: query('cn.boards', { type: { '@path': '/params/type' } }),
       limit: BOARD_ROWS.boards,
@@ -1611,6 +1612,9 @@ const boardMap = (title: string, type: 'industry' | 'concept'): AnalysisDefiniti
       component: 'Treemap',
       rows: query('cn.boards', { type }),
       nameField: 'name',
+      // 点一格换联动组的板块，同组的「板块成分」跟着换（#2692）；同名的板块写代码（sectorKey）。
+      link: 'sectorKey',
+      linkAs: 'sector',
       sizes: [
         { label: t`市值`, field: 'marketCap' },
         { label: t`换手`, field: 'turnoverRate' },
@@ -2163,14 +2167,14 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-sector-map',
     () => t`行业云图`,
-    () => t`行业板块按市值铺开、按涨跌着色，一眼看哪片红哪片绿`,
+    () => t`行业板块按市值铺开、按涨跌着色，一眼看哪片红哪片绿；点一格联动板块`,
     cnSectorMap,
     { intent: 'partToWhole' },
   ),
   tool(
     'cn-concept-map',
     () => t`概念云图`,
-    () => t`概念板块按市值铺开、按涨跌着色`,
+    () => t`概念板块按市值铺开、按涨跌着色；点一格联动板块`,
     cnConceptMap,
     { intent: 'partToWhole' },
   ),
@@ -2324,7 +2328,7 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-board-members',
     () => t`板块成分`,
-    () => t`联动组当前（新浪）板块里的票与最新涨停标记`,
+    () => t`联动组当前板块强不强、谁是龙头：涨跌家数、涨停数、平均涨幅，和它的成分；点一行联动`,
     cnBoardMembers,
   ),
   tool(

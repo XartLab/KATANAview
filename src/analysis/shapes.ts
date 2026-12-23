@@ -61,6 +61,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   BoardRotation: ['series'],
   // 概念强度（#2856）：只认 cn.fundFlow 的列（板块代码与涨跌幅），成分由件自己取，同上不进「换个画法」的候选。
   BoardStrength: ['table'],
+  // 板块成分（#2692）：只认 cn.boardMembers 的列（连板、停牌、板块名），同上不进「换个画法」的候选。
+  BoardMembers: ['table'],
   // 财务分析（#2756）：只认 cn.financials 的列（报告期、公告日、三表科目），同上不进「换个画法」的候选。
   Financials: ['table'],
   // 题材涨停（#2739）：四池一起画、预测成交只认 cn.turnoverProjection 的列，同上不进「换个画法」的候选。

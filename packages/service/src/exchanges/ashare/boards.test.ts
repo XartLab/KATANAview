@@ -110,6 +110,7 @@ describe('解析', () => {
         falling: 5,
         leader: '中芯国际',
         leaderChangePercent: 10.01,
+        sectorKey: '半导体',
       },
       {
         rank: 2,
@@ -124,6 +125,7 @@ describe('解析', () => {
         falling: 12,
         leader: null,
         leaderChangePercent: null,
+        sectorKey: '银行',
       },
     ])
     for (const row of rows) expect(Object.keys(row).sort()).toEqual(CN_BOARDS.fields.map((field) => field.name).sort())

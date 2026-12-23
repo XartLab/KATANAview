@@ -10,6 +10,8 @@ const built = existsSync(nativeModulePath())
 const DATE = '2026-12-17'
 const now = Date.parse('2026-12-18T09:00:00Z')
 const clock = { now: () => now }
+/** 2026-12-18 北京时间 10:30，盘中。 */
+const intraday = Date.parse('2026-12-18T02:30:00Z')
 const signal = new AbortController().signal
 
 describe.skipIf(!built)('模拟全市场：各处的数一致', () => {
@@ -44,6 +46,25 @@ describe.skipIf(!built)('模拟全市场：各处的数一致', () => {
       expect(minutes.at(-1)!.close).toBe(day.close)
       expect(Math.max(...minutes.map((bar) => bar.high))).toBe(day.high)
     }
+  })
+
+  it('热门板块里的每个板块都点得开，涨跌家数跟点开的成分一样；名单类的有几千只', async () => {
+    for (const type of ['concept', 'industry'] as const) {
+      // 盘中（10:30）：日线是全天的，行情是此刻的，两边按不同的数就会对不上。
+      const boards = universe.boardRows(type, '2026-12-18', intraday)
+      for (const board of boards.slice(0, 5)) {
+        const members = universe.boardMemberRows(String(board.code), intraday)
+        // 概念与行业同名时按名字认的是概念（同真实源），按代码才认得到行业。
+        if (type === 'concept') expect(universe.boardMemberRows(String(board.name), intraday)).toEqual(members)
+        // 热门板块的涨跌家数跟点开的成分数的是同一份归属、同一刻的行情：同一屏上对得上。
+        const live = members.filter((row) => !row.suspended)
+        expect(board.rising).toBe(live.filter((row) => Number(row.changePercent) > 0).length)
+        expect(board.falling).toBe(live.filter((row) => Number(row.changePercent) < 0).length)
+        if (live.length > 0) expect(board.leaderChangePercent).toBe(live[0]!.changePercent)
+      }
+    }
+    expect(universe.boardMemberRows('融资融券', now).length).toBeGreaterThan(3000)
+    expect(() => universe.boardMemberRows('nope', now)).toThrow('没有板块')
   })
 
   it('目录里有五千只，模拟行情原来那几只也在、用同一个代码', () => {
