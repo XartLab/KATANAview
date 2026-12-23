@@ -165,3 +165,73 @@ test('复盘总结：填关注方向写稿，稿头显示方向；历史按交�
   await expect(morning.getByText('还没有存过的稿')).toHaveCount(0)
   expect(errors).toEqual([])
 })
+
+/** 看板工具条上选交易日（空串是不选，格子看默认的那天）：跟面板自己发的 set 动作一样，原地生效、不重开页面。 */
+const pickDate = (page: Page, date: string) =>
+  page.evaluate((value) => {
+    ;(
+      window as unknown as { panelHarness: { settings: (patch: Record<string, unknown>) => void } }
+    ).panelHarness.settings({ tradeDate: value })
+  }, date)
+
+test('换交易日框里是那天的方向（库读完后填回）；关了历史再开回到列表，只读的草稿不能改、不能退回', async ({ page }) => {
+  test.setTimeout(120_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.addInitScript(() => Object.assign(window, { harnessAgent: { connected: 'sim' } }))
+  await page.setViewportSize({ width: 1800, height: 1000 })
+  await open(page, beijing('2026-11-12T15:20:00'))
+  const recap = page.locator('.kc-board-tile[aria-label="复盘总结"]')
+  const focus = recap.getByRole('textbox', { name: '特别关注' })
+
+  // 选 11-11，带方向写一份，留成草稿。
+  await pickDate(page, '2026-11-11')
+  await expect(recap.getByText('2026-11-11 还没有稿')).toBeVisible()
+  await focus.fill('高位股退潮')
+  await recap.getByRole('button', { name: '让 Agent 写' }).click()
+  await sendAndPlace(page, (await lastAsked(page))!)
+  await expect(recap.getByText(/^草稿 · .* · 未生效$/)).toBeVisible()
+
+  // 原地换回默认的 11-12：那天没填过，框是空的，不带着 11-11 的方向。
+  await pickDate(page, '')
+  await expect(recap.getByText('2026-11-12 还没有稿')).toBeVisible()
+  await expect(focus).toHaveValue('')
+  await focus.fill('量能是否放大')
+  await recap.getByRole('button', { name: '让 Agent 写' }).click()
+  const asked = await lastAsked(page)
+  expect(asked).toContain('特别关注：量能是否放大')
+  expect(asked).not.toContain('高位股退潮')
+  await sendAndPlace(page, asked!)
+  await recap.getByRole('button', { name: '接受', exact: true }).click()
+  await expect(recap.getByText(/^已接受 · .* · 第 1 版/)).toBeVisible()
+
+  // 重开页面：稿件库是异步读出来的，读完后「重写」展开的框里是这一天稿上的方向。
+  await open(page, beijing('2026-11-12T15:21:00'))
+  await expect(recap.getByText(/^已接受 · .* · 第 1 版/)).toBeVisible({ timeout: 20_000 })
+  await recap.getByRole('button', { name: '重写' }).click()
+  await expect(focus).toHaveValue('量能是否放大')
+  await recap.getByRole('button', { name: '取消' }).click()
+
+  // 打开历史里 11-11 的草稿（只读）→ 用格头开关关掉 → 在今天的稿上点「改」→ 再开历史：回到列表，不是先前那天。
+  const toggle = recap.getByRole('button', { name: '「复盘总结」的历史' })
+  const days = recap.getByRole('region', { name: '历史' }).getByRole('listitem')
+  await toggle.click()
+  await days.filter({ hasText: '2026-11-11' }).getByRole('button').click()
+  await expect(recap.getByRole('status', { name: '在看历史' })).toContainText('2026-11-11')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await recap.getByRole('button', { name: '改', exact: true }).click()
+  await expect(recap.getByRole('button', { name: '删掉这一句' }).first()).toBeVisible()
+  await toggle.click()
+  await expect(recap.getByRole('region', { name: '历史' })).toBeVisible()
+  await expect(recap.getByRole('status', { name: '在看历史' })).toHaveCount(0)
+
+  // 打开 11-11 的草稿：只读，没有改句子、删句子、接受、退回。
+  await days.filter({ hasText: '2026-11-11' }).getByRole('button').click()
+  await expect(recap.getByRole('status', { name: '在看历史' })).toContainText('2026-11-11')
+  await expect(recap.locator('[data-sentence]').first()).toBeVisible()
+  for (const name of ['删掉这一句', '改这一句', '接受', '改', '退回', '改完了'])
+    await expect(recap.getByRole('button', { name, exact: true })).toHaveCount(0)
+  await expect(recap.getByRole('textbox', { name: '退回的理由' })).toHaveCount(0)
+  expect(errors).toEqual([])
+})

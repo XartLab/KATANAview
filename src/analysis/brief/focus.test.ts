@@ -5,7 +5,7 @@ import type { DatasetSpec } from '@katanaview/market/wire/dataset'
 import { describe, expect, it } from 'vite-plus/test'
 import { createBriefBook, memoryBriefPort } from './book'
 import type { BriefDoc } from './doc'
-import { cleanFocus, FOCUS_MAX, focusLength } from './focus'
+import { cleanFocus, dayFocus, FOCUS_MAX, focusLength } from './focus'
 import { briefMarkdown } from './markdown'
 import type { BriefLookup } from './resolve'
 
@@ -147,5 +147,18 @@ describe('Markdown 带关注方向（#3014）', () => {
     const none = briefMarkdown({ title: '复盘总结 · 2026-11-12', sections: [], cites: {}, hidden: 0 })
     expect(none).not.toContain('关注方向')
     expect(briefMarkdown({ title: 't', sections: [], cites: {}, hidden: 0, focus: null })).not.toContain('关注方向')
+  })
+})
+
+describe('框里默认的方向按模块与交易日取（#3014 评审）', () => {
+  it('先用这一天请求时记下的，再用这一天最后收的稿上的；别的日子、别的模块的不算；都没有是空串', async () => {
+    const book = setup()
+    expect(dayFocus(book.store.state, 'recap', '2026-11-12')).toBe('')
+    await book.receive({ origin: 'a:1:0', agent: '模拟 Agent', source: recap({ focus: '稿上的方向' }) })
+    expect(dayFocus(book.store.state, 'recap', '2026-11-12')).toBe('稿上的方向')
+    expect(dayFocus(book.store.state, 'recap', '2026-11-11')).toBe('')
+    expect(dayFocus(book.store.state, 'morning', '2026-11-12')).toBe('')
+    book.act({ type: 'wait', module: 'recap', date: '2026-11-12', focus: '这次填的' })
+    expect(dayFocus(book.store.state, 'recap', '2026-11-12')).toBe('这次填的')
   })
 })

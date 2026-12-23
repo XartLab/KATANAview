@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useState } from 'react'
 import type { BriefModule } from '../../analysis/brief/doc'
-import { cleanFocus } from '../../analysis/brief/focus'
+import { cleanFocus, dayFocus } from '../../analysis/brief/focus'
 import { briefHistory, nextDayHistory } from '../../analysis/brief/history'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
 import { briefToolName } from '../../analysis/tools'
@@ -74,22 +74,21 @@ export function BriefTile({
     ),
   )
   useEffect(() => onPast?.(past), [past, onPast])
-  // 历史里打开的那一天（只读）；关了历史就回到今天。
+  // 历史里打开的那一天（只读）；关了历史就回到今天。格头的开关在 BoardTile，关掉时这里也清掉所选的日子，
+  // 再开历史回到列表，不直接跳回先前那天（#3014 评审；渲染时对上开关，不靠 effect 晚一拍）。
   const [day, setDay] = useState<string | null>(null)
-  // 输入框里的方向：先填这一天请求时记下的，没有就填这一天稿上的（重写时默认沿用，改了就是新的方向）。
-  const [focus, setFocus] = useState(() => {
-    const state = host.briefs.store.state
-    const asked = state.focus[`${module}:${date}`]
-    if (asked) return asked
-    const entries = state.entries.filter((entry) => entry.module === module && entry.tradeDate === date && entry.focus)
-    return entries.reduce(
-      (last, entry) => (entry.receivedAt >= last.at ? { at: entry.receivedAt, focus: entry.focus! } : last),
-      {
-        at: -1,
-        focus: '',
-      },
-    ).focus
-  })
+  const [wasOpen, setWasOpen] = useState(history)
+  if (wasOpen !== history) {
+    setWasOpen(history)
+    if (!history) setDay(null)
+  }
+  // 输入框里的方向按「模块 + 交易日」走（#3014 评审）：人在框里改过就用改的（只认改的那一天），没改过就用这一天记下的或稿上的
+  // （dayFocus，跟着稿件库变：异步读完后填回，换了交易日就换成那天的，不带着上一天的方向）。
+  const slot = `${module}:${date}`
+  const stored = useSelector(host.briefs.store, (state) => dayFocus(state, module, date))
+  const [typed, setTyped] = useState<{ slot: string; text: string } | null>(null)
+  const focus = typed?.slot === slot ? typed.text : stored
+  const setFocus = (text: string) => setTyped({ slot, text })
   const provided = (dataset: string) => datasetProvider(dataset, connections, choices) !== null
   if (!provided('cn.sentiment'))
     return (
@@ -154,6 +153,8 @@ ${note}`
   const body =
     module === 'nextDay' ? (
       <NextDayBody
+        // 按日期（与是不是只读）重新挂载：换了日子，改到一半、退回到一半的状态不带过去。
+        key={`${readOnly ? 'day' : 'today'}:${shownDate}`}
         date={shownDate}
         time={time}
         ready={ready}
@@ -165,6 +166,7 @@ ${note}`
       />
     ) : (
       <BriefBody
+        key={`${readOnly ? 'day' : 'today'}:${shownDate}`}
         module={module}
         date={shownDate}
         time={time}

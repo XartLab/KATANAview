@@ -190,7 +190,7 @@ export function BriefBody({
           )
         )}
       </div>
-      {mode === 'rewrite' && accepted && !draft && (
+      {!readOnly && mode === 'rewrite' && accepted && !draft && (
         <div className="kc-brief-rewrite">
           {focusField}
           <span className="kc-brief-bar-actions">
@@ -219,7 +219,7 @@ export function BriefBody({
           shown === draft ? t`稿里有 ${count} 处像买卖指令的措辞，接受前看一眼` : t`稿里有 ${count} 处像买卖指令的措辞`
         }
       />
-      {mode === 'reject' && draft && (
+      {!readOnly && mode === 'reject' && draft && (
         <div className="kc-an-stack is-row gap-tight">
           <TextInput
             size="sm"
@@ -239,7 +239,8 @@ export function BriefBody({
           </Button>
         </div>
       )}
-      <Sections entry={shown} editing={mode === 'edit' && shown === draft} openTable={openTable} />
+      {/* 只读（历史里的一天）一律不能改句子、删句子，就算那天是草稿。 */}
+      <Sections entry={shown} editing={!readOnly && mode === 'edit' && shown === draft} openTable={openTable} />
       <div className="kc-an-stack is-row gap-tight">
         <Button size="sm" onClick={() => void copyText(markdown(shown))}>
           {t`复制 Markdown`}
