@@ -11,11 +11,14 @@ export type MarkdownBrief = {
   sections: readonly StoredSection[]
   cites: Readonly<Record<string, FrozenCite>>
   hidden: number
+  /** 写稿时的关注方向（#3014）：写在标题下面一行；没有就不写。 */
+  focus?: string | null
 }
 
-export function briefMarkdown({ title, sections, cites, hidden }: MarkdownBrief): string {
+export function briefMarkdown({ title, sections, cites, hidden, focus }: MarkdownBrief): string {
   const order: string[] = []
   const lines = [`# ${title}`, '']
+  if (focus) lines.push(t`关注方向：${focus}`, '')
   for (const section of sections) {
     lines.push(`## ${section.title}`, '')
     for (const sentence of section.sentences) {
