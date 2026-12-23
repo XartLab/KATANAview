@@ -4,7 +4,7 @@
 // 用 Node 自带的 fetch，不加依赖。
 
 import { createLimiter, type Limiter } from '../limiter.ts'
-import { DEFAULT_WEIGHT_LIMIT, WEIGHT_HEADROOM } from './endpoints.ts'
+import { DEFAULT_WEIGHT_LIMIT, REST_PATHS, WEIGHT_HEADROOM } from './endpoints.ts'
 import type { BinanceProduct } from './symbols.ts'
 
 export type ErrorKind =
@@ -83,9 +83,24 @@ const retryAfter = (response: Response): number | undefined => {
 
 const clock = (at: number) => new Date(at).toLocaleTimeString('zh-CN', { hour12: false })
 
+function pauseError(status: 418 | 429, until: number, at: number) {
+  const retryAfterMs = until - at
+  return status === 429
+    ? new BinanceError('rate_limited', `币安限频（HTTP 429），${Math.ceil(retryAfterMs / 1000)} 秒后再试`, {
+        status,
+        retryAfterMs,
+      })
+    : new BinanceError('banned', `币安暂时封了这个 IP（HTTP 418），${clock(until)} 前不会再发请求`, {
+        status,
+        retryAfterMs,
+      })
+}
+
 export function createRestClient(options: RestOptions): RestClient {
   const now = options.now ?? Date.now
   const fetcher = options.fetch ?? fetch
+  const paths = REST_PATHS[options.product]
+  let pauseStatus: 418 | 429 = 418
   const limiter =
     options.limiter ??
     createLimiter({
@@ -97,6 +112,14 @@ export function createRestClient(options: RestOptions): RestClient {
   return {
     limiter,
     async get(path, query, weight, signal) {
+      // #3019：目录与全市场报价合并现货和永续。单边暂停时沿用该边的错误，让另一边先显示。
+      // 普通权重排队及单品种请求仍走 acquire，不能提前解除交易所的暂停。
+      if (path === paths.exchangeInfo || path === paths.ticker24hr) {
+        signal?.throwIfAborted()
+        const { pausedUntil } = limiter.state()
+        const at = now()
+        if (pausedUntil > at) throw pauseError(pauseStatus, pausedUntil, at)
+      }
       const params = new URLSearchParams()
       for (const [key, value] of Object.entries(query)) if (value !== undefined) params.set(key, String(value))
       const url = `${options.base}${path}${params.size > 0 ? `?${params.toString()}` : ''}`
@@ -124,17 +147,11 @@ export function createRestClient(options: RestOptions): RestClient {
       if (Number.isFinite(used) && used > 0) limiter.observe(used)
       if (response.status === 429 || response.status === 418) {
         const wait = retryAfter(response) ?? options.defaultPauseMs ?? 60_000
-        limiter.pause(now() + wait)
+        const at = now()
+        if (at + wait >= limiter.state().pausedUntil) pauseStatus = response.status
+        limiter.pause(at + wait)
         void response.body?.cancel()
-        throw response.status === 429
-          ? new BinanceError('rate_limited', `币安限频（HTTP 429），${Math.ceil(wait / 1000)} 秒后再试`, {
-              status: 429,
-              retryAfterMs: wait,
-            })
-          : new BinanceError('banned', `币安暂时封了这个 IP（HTTP 418），${clock(now() + wait)} 前不会再发请求`, {
-              status: 418,
-              retryAfterMs: wait,
-            })
+        throw pauseError(response.status, at + wait, at)
       }
       if (response.status === 451 || response.status === 403) {
         void response.body?.cancel()
