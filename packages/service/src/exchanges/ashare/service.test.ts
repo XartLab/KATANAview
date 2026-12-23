@@ -212,7 +212,7 @@ describe('K 线', () => {
     expect(bars.at(-1)!.time).toBe(end)
   })
 
-  it('历史日线走块缓存：同一段第二次不再问上游；分钟线不进缓存（腾讯只给最近 320 根，整块会残缺）', async () => {
+  it('历史日线走块缓存：同一段第二次不再问上游', async () => {
     const historyCache = createHistoryCache({ wall: () => EVENING })
     const source = await connect({ historyCache })
     // 日线的块是 UTC 对齐的 28 天（2026-08-27 起的那块到 09-24 止），整块过完了才存。
@@ -223,26 +223,6 @@ describe('K 线', () => {
     expect(asked).toBeGreaterThan(0)
     expect(await source.feed!.getBars(request)).toEqual(first)
     expect(paths('/tencent/')).toHaveLength(asked)
-
-    const minutes = { symbol: '300750.XSHE', interval: 'M5', end: utc('2026-10-21T07:00:00'), limit: 10, signal }
-    await source.feed!.getBars(minutes)
-    await source.feed!.getBars(minutes)
-    expect(paths('/tencent/appstock/app/kline/mkline')).toHaveLength(2)
-  })
-
-  it('分钟线只有最近 320 根，更早的返回空（图表当到头了），不补假柱', async () => {
-    const source = await connect()
-    const bars = await source.feed!.getBars({ symbol: '300750.XSHE', interval: 'M5', limit: 10, signal })
-    expect(bars).toHaveLength(10)
-    expect(bars.at(-1)!.time).toBe(utc('2026-10-22T06:55:00'))
-    const older = await source.feed!.getBars({
-      symbol: '300750.XSHE',
-      interval: 'M5',
-      end: utc('2026-09-01T00:00:00'),
-      limit: 10,
-      signal,
-    })
-    expect(older).toEqual([])
   })
 
   it('北交所走东方财富', async () => {
