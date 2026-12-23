@@ -1546,6 +1546,10 @@ export function createConsoleController(
     },
     // 同一联动组字母在别的窗口里的同类面板也收到（同样要工作区开了对应的开关；价格范围不归工作区开关管）。
     (from, message) => {
+      if (message.type === 'priceRangeEnd') {
+        bridge.send({ type: 'link', group: message.group, kind: 'chart', flag: null, message })
+        return
+      }
       const found = findWidget(store.state.workspace, from)
       if (!found || found.widget.group === null) return
       const flag = LINK_FLAG[message.type]
@@ -1592,6 +1596,7 @@ export function createConsoleController(
             widget.group === message.group &&
             (widget.kind === message.kind ||
               message.message.type === 'priceRange' ||
+              message.message.type === 'priceRangeEnd' ||
               message.message.type === 'priceRangeAsk'),
         )
         .map((widget) => widget.id)

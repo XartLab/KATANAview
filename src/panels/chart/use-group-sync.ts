@@ -118,6 +118,8 @@ export function useGroupSync({ api: chart, ctx }: ChartFeatureEnv) {
 
   useEffect(() => {
     if (!chart || !priceAxisOn) return
+    const group = ctx.instance.group
+    const linkedSymbol = ctx.instance.symbol
     const send = (range: { low: number; high: number } | null) => {
       if (!range) return
       // 别人摆给我的范围引起的变化引擎不会再发出来，所以不会互相回声。
@@ -135,6 +137,7 @@ export function useGroupSync({ api: chart, ctx }: ChartFeatureEnv) {
     return () => {
       stopRange()
       stopLink()
+      if (group && linkedSymbol) host.link.publish(id, { type: 'priceRangeEnd', group, symbol: linkedSymbol })
     }
   }, [chart, host, id, priceAxisOn, ctx.instance.group, ctx.instance.symbol])
 }

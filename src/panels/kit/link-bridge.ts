@@ -68,6 +68,8 @@ function decodeLinkMessage(raw: unknown): LinkMessage | null {
           ...(typeof raw.trip === 'string' && raw.trip.length > 0 ? { trip: raw.trip } : {}),
         }
       : null
+  if (raw.type === 'priceRangeEnd' && isGroup(raw.group) && typeof raw.symbol === 'string')
+    return { type: 'priceRangeEnd', group: raw.group, symbol: raw.symbol }
   if (raw.type === 'priceRangeAsk' && typeof raw.symbol === 'string')
     return { type: 'priceRangeAsk', symbol: raw.symbol }
   if (raw.type === 'priceRange') {

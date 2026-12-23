@@ -22,11 +22,15 @@ export function useLadderRange(ctx: PanelContext, enabled = true) {
   useEffect(() => {
     if (!key || !symbol) return
     const off = link.subscribe(id, (m) => {
+      if (m.type === 'priceRangeEnd' && m.group === group && m.symbol === symbol) {
+        set(null)
+        link.publish(id, { type: 'priceRangeAsk', symbol })
+      }
       if (m.type === 'priceRange' && m.symbol === symbol && m.high > m.low) set({ key, low: m.low, high: m.high })
     })
     link.publish(id, { type: 'priceRangeAsk', symbol })
     return off
-  }, [link, id, key, symbol])
+  }, [link, id, key, symbol, group])
   if (received && received.key !== key) set(null)
   const range = received?.key === key ? received : null
   const pan = (delta: number) => {
