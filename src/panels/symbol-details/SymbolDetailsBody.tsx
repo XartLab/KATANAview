@@ -3,7 +3,7 @@ import { useState, type KeyboardEvent } from 'react'
 import type { Datafeed } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { Bell, StickyNote } from 'lucide-react'
+import { Bell } from 'lucide-react'
 import { parseSymbolRef, productName } from '@katanaview/market/catalog'
 import { tradesRoundTheClock, type Instrument, type Quote24h } from '@katanaview/market/instruments'
 import { pricePrecision, tickSizeOf } from '@katanaview/market/rules'
@@ -13,7 +13,7 @@ import { translateText } from '../../i18n/translate-message'
 import '../../styles/symbol-details.css'
 import { assetName } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
-import { IconButton } from '../../ui/IconButton'
+import { InlineSymbolNote } from '../kit/symbol/InlineSymbolNote'
 import { KeyStats, PerformanceStrip, SymbolInfo } from '@katana-ui/react/quotes'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { usePanelHost } from '../kit/host'
@@ -166,14 +166,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
                   {delay}
                 </span>
               )}
-              <IconButton
-                label={note === undefined ? t`写笔记` : t`笔记`}
-                title={note}
-                className={note === undefined ? undefined : 'has-note'}
-                onClick={() => ctx.openPanelDialog('symbolNote', { symbol })}
-              >
-                <StickyNote />
-              </IconButton>
+              <InlineSymbolNote key={symbol} symbol={symbol} value={note} label={t`笔记`} />
             </span>
           }
         />

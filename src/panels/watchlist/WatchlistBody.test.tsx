@@ -30,8 +30,13 @@ vi.mock('./use-daily-prepare', () => ({
   useDailyPrepare: () => ({ of: () => null, summary: () => ({ preparing: [], data: [], config: [] }) }),
 }))
 
-function render(items: WatchlistItem[], settings: Record<string, string> = {}, sort: WatchlistSort | null = null) {
-  const prefs = { connections: [], symbolNotes: {}, watchlists: [{ ...DEFAULT_WATCHLISTS[0], items, sort }] }
+function render(
+  items: WatchlistItem[],
+  settings: Record<string, string> = {},
+  sort: WatchlistSort | null = null,
+  symbolNotes: Record<string, string> = {},
+) {
+  const prefs = { connections: [], symbolNotes, watchlists: [{ ...DEFAULT_WATCHLISTS[0], items, sort }] }
   const host = { store: createStore({ prefs }) } as unknown as PanelHost
   const ctx = {
     spec: watchlistSpec,
@@ -46,6 +51,19 @@ function render(items: WatchlistItem[], settings: Record<string, string> = {}, s
     </I18nProvider>,
   )
 }
+
+it('同代码不同场所各自显示笔记与添加入口', () => {
+  const html = render(
+    ['BTCUSDT-PERP.BINANCE', 'BTCUSDT-PERP.BYBIT'].map((ref) => ({ type: 'symbol', ref })),
+    {},
+    null,
+    { 'BTCUSDT-PERP.BYBIT': '等下一次结算' },
+  )
+  expect(html.match(/data-slot="symbol-note-trigger"/g)).toHaveLength(2)
+  expect(html).toContain('aria-label="写笔记"')
+  expect(html).toContain('aria-label="有笔记"')
+  expect(html.match(/等下一次结算/g)).toHaveLength(1)
+})
 
 it('未连接的空表保留添加入口和连接操作', () => {
   const html = render([])

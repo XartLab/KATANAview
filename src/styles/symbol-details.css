@@ -24,11 +24,8 @@
   align-items: center;
   gap: 6px;
 }
-.kc-sd-meta .k-icon-btn {
+.kc-sd-meta [data-slot='symbol-note'] {
   margin-inline-start: auto;
-}
-.kc-sd-meta .has-note {
-  color: var(--signal-amber);
 }
 .kc-sd-delay {
   color: var(--signal-amber);
@@ -251,36 +248,6 @@
   text-align: center;
 }
 
-/* 上一只 / 下一只（#2720）：品种头上面一条细行，左边列表名（暗字，放不下省略），右边「‹ 第 n / N 只 ›」一组；
-   能点的箭头用次一级的墨色，到头禁用的更暗，看得出哪边走不动。数字等宽，走动时不跳宽。 */
-.kc-sd-nav {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 2px;
-  padding: 4px var(--inset-x) 0;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-}
-.kc-sd-nav-list {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.kc-sd-nav-count {
-  flex: none;
-  color: var(--ink-100);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.kc-sd-nav .k-icon-btn:not(:disabled) {
-  color: var(--ink-200);
-}
-.kc-sd-nav .k-icon-btn:disabled {
-  opacity: 0.35;
-}
 /* 详情外面一层（#2722 审查）：导航与 [ ] 在这一层，品种就绪与否（详情或空态）都在它下面，空态里也能接着切。 */
 .kc-sd-frame {
   display: flex;
@@ -295,8 +262,9 @@
   flex: 1;
   min-height: 0;
 }
-.kc-sd-frame > .kc-sd-nav {
+.kc-sd-frame > [data-slot='sequence-nav'] {
   flex: none;
+  padding: 4px var(--inset-x) 0;
 }
 .kc-sd-frame > .kc-sd {
   height: auto;
