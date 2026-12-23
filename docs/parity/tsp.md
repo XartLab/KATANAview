@@ -361,7 +361,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | X14 | 数据页 | 数据画像卡片、立即同步、修正、扩展历史、重算、清除 | 部分 | 「数据」面板（#2377）：本地仓库每个数据集一行，写来源、覆盖区间、缺口数、最近一次取数，点开看缺口与最近的取数记录；按配置接的源只列声明（数据不进仓库，覆盖与缺口写「—」）。画像卡片在「体检」页（#2787）：覆盖区间、交易日数（A 股交易日历）、坏行、盘中快照、分钟缺口、停牌，点一格跳到那一组。没有立即同步、扩展历史、重算、清除（清除在设置 › 本地历史数据） | [#171] | `操作说明书.md:804-914`；`pages/Data.tsx` |
 | X15 | 数据健康检查 | 日线、增强表、分钟 K 的覆盖区间与停更，财务缺口，单标的滞后 | 部分 | `pnpm data:check`（决策记录 0046）与「数据」面板读同一份逻辑（覆盖区间、缺口与缺口最近一次取数的结果、最近一次失败的灯）；「体检」页（#2787）对 A 股日 K 与分钟 K 跑 TSP 同口径的判据（日 K 数值判据、15:30 定版线的盘中快照、分钟 240 根与 0.9 容差、停牌单列；金样例由 TSP 的实现跑出来），比 TSP 多：每条能看原始行与判据原文、能在图上看那一天、按 A 股真实交易日不按工作日近似。没有增强表、财务缺口、单标的滞后；契约检查、坏帧、跨源对比仍只在命令行 | [#441] | `backend/app/custom/assistant/tools.py:1076-1159`；`操作说明书.md:808-823` |
 | X16 | 数据修补与版本管理 | 日 K 自检、精准修补、数据版本管理；分钟缺口面板与批量补齐、停牌体检；历史日线缺陷在修复时落盘并让旧回测矩阵缓存失效 | 部分 | 「数据集」页选一个缺口点「重新取」；「体检」页（#2787）勾选坏行、盘中快照、分钟缺口后「批量重取」，逐条按原来源重取那一天（仓库追加一帧，后写的替换先写的）并逐条出结果，停牌单列不能重取。不做手工改值与版本管理（决策记录 0046：体检只读不修补，重取不是修补）；没有「回测矩阵缓存失效」（我们没有回测矩阵缓存） | [#171] | `backend/app/services/data_integrity.py`；`backend/app/services/minute_gaps.py`；`frontend/src/components/data/MinuteGapPanel.tsx`；`frontend/src/components/data/DataIntegrityPanel.tsx` |
-| X17 | 单表配置分享 | 扩展数据卡片「导出配置」得一个 ZIP（不含密钥），「导入扩展配置」先预览、同名可换标识，不覆盖已有配置、数据与 Key | 部分 | 按配置接的数据源能导出 `.yaml`、清掉 token（配置文件里不写 token）；新加时选文件先出导入预览（#2377；会登记哪些数据集与 schema、要不要 token、id 撞没撞）、id 撞了可换一个再预览，载入后保存重名仍被拒、不覆盖已有的配置与 token；不是 ZIP，也没有扩展卡片级的批量导入导出 | [#450] | `docs/extension-packages.md:17-21`；`frontend/src/components/ext-data/ExtConfigTransfer.tsx` |
+| X17 | 单表配置分享 | 扩展数据卡片「导出配置」得一个 ZIP（不含密钥），「导入扩展配置」先预览、同名可换标识，不覆盖已有配置、数据与 Key | 有 | 连接窗「按配置接的数据源」一节（#3015）：勾选多份（全选 / 反选）导出成一个 ZIP，每份一个 `<id>.yaml` 加 `manifest.json`（id、数据集、要不要 token、去掉了哪几项、SHA-256）；导出前逐行列出会去掉的凭据（URL 查询参数、用户名密码、固定参数，按字段名判，照 TSP 的 `_credential_name`），token 本来不在配置里。导入 `.zip` 或 `.yaml` 逐份一张预览卡（登记哪些数据集、要不要 token、去掉了什么、撞没撞），撞名的就地改标识并即时重新校验，坏的那份单独标原因、不连累别的，导入时同样剥离凭据，只新建、不覆盖已有的配置、数据与 token，完成后汇总并写明哪几份要重填 token；上限 ZIP 4 MiB、单份 1 MiB、50 份。比 TSP 多：批量、清单、逐份预览与就地改名、坏的不连累、导出前可见剥离项 | [#450] [#3015] | `docs/extension-packages.md:17-21`；`frontend/src/components/ext-data/ExtConfigTransfer.tsx`；`backend/app/services/ext_config_transfer.py` |
 
 ## 17. 页面插件
 
@@ -462,3 +462,4 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2856]: https://github.com/XartLab/KATANAview/issues/2856
 [#2788]: https://github.com/XartLab/KATANAview/issues/2788
 [#2793]: https://github.com/XartLab/KATANAview/issues/2793
+[#3015]: https://github.com/XartLab/KATANAview/issues/3015
