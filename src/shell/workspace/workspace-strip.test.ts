@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, it } from 'vite-plus/test'
+import { initialWorkspaceState } from '../../workspace/model'
+import { tabLabels } from './workspace-strip'
+
+function desk(name: string, symbol: string | null) {
+  const item = initialWorkspaceState().workspaces[0]
+  item.layout.panes[0].widgets[0].symbol = symbol
+  return { ...item, name }
+}
+
+it('重名优先显示主图品种，同品种加位置，不改原名', () => {
+  const items = [
+    desk('交易', 'SOLUSDT-PERP.OKX'),
+    desk('交易', 'BTCUSDT-PERP.OKX'),
+    desk('交易', 'SOLUSDT-PERP.OKX'),
+    desk('伦敦', 'BTCUSDT-PERP.OKX'),
+  ]
+  expect(tabLabels(items, (item) => item.name)).toEqual([
+    '1 · SOLUSDT.P · 交易',
+    'BTCUSDT.P · 交易',
+    '3 · SOLUSDT.P · 交易',
+    '伦敦',
+  ])
+  expect(items[0].name).toBe('交易')
+})
+
+it('空工作区重名也能分清', () => {
+  expect(tabLabels([desk('空白', null), desk('空白', null)], (item) => item.name)).toEqual(['1 · 空白', '2 · 空白'])
+})
