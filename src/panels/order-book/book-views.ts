@@ -9,7 +9,7 @@ import type { FieldSpec, PanelConfig, PanelContext, PanelSpec, Settings } from '
 // 一个工作区面板，三个数据视图。分组、数量单位、品种共用；DOM 的行高、列序等可单独调。
 // 复用订单流包已登记的画家与交易入口，不另起交易通道。
 export type BookViews = { delta: PanelSpec; dom: PanelSpec }
-const shared = (key: string) => key === 'units' || key === 'grouping'
+const shared = (key: string) => key === 'linkPriceAxis' || key === 'units' || key === 'grouping'
 const domKey = (key: string) => (shared(key) ? key : 'dom_' + key)
 
 const domStyle = (settings: Settings = {}) =>

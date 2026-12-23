@@ -45,6 +45,7 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 
 /** 主线程算好的画法参数：档位已按品种解析，颜色与字体已从 CSS 变量读出。 */
 export type DomView = {
+  linkedTop?: number | undefined
   signalSettings?: Settings
   bestHeight?: number
   pairTrades?: boolean
@@ -349,7 +350,12 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     view(next) {
       const previous = view
       view = next as DomView
-      if (!view.trade?.interactive || previous.step !== view.step || previous.rowHeight !== view.rowHeight) {
+      if (
+        !view.trade?.interactive ||
+        previous.step !== view.step ||
+        previous.linkedTop !== view.linkedTop ||
+        previous.rowHeight !== view.rowHeight
+      ) {
         pending = null
         drag = null
         hover = null
@@ -412,7 +418,8 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         Math.abs(anchor - middle - center) > view.autoCenter
       )
         recenter()
-      if (anchor === null && center !== null) top = topForCenter(center, middle)
+      if (view.linkedTop !== undefined) top = view.linkedTop
+      else if (anchor === null && center !== null) top = topForCenter(center, middle)
       else if (anchor !== null) top = anchor
       grid = domGrid(rowHeight, view.bestHeight ?? rowHeight, best === null ? -1 : top - best)
       const rows = domRows({

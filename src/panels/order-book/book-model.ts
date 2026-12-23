@@ -140,6 +140,7 @@ export function bookFrame(
   count: number,
   offset: number,
   anchor: number | null = null,
+  linkedTop?: number,
 ): BookFrame | null {
   const { depth, tally, changes, tick, last } = stream
   if (depth.time === null) return null
@@ -158,9 +159,19 @@ export function bookFrame(
   const maxOffset = askCount ? Math.max(0, length(asks) - askCount) : 0
   // 手动滚动后锚定价位，买一变化时不把正在看的挂单带走。
   const relative = anchor !== null && bids.length > 0 ? anchor - bids[0]! : offset
-  const shift = Math.max(minOffset, Math.min(maxOffset, relative))
+  const bestIndex = bids[0] ?? (asks[0] === undefined ? null : asks[0] - 1)
+  const shift =
+    linkedTop !== undefined && bestIndex !== null
+      ? linkedTop - count - bestIndex
+      : Math.max(minOffset, Math.min(maxOffset, relative))
   const vertical = !settings.fixedCenter && !split && askCount && bidCount
   function indices(keys: number[], direction: number, n: number) {
+    if (linkedTop !== undefined && bestIndex !== null) {
+      const size = Math.max(0, Math.min(2 * count, count + shift * direction))
+      return Array.from({ length: size }, (_, i) =>
+        direction > 0 ? linkedTop - size + 1 + i : linkedTop - 2 * count + size - i,
+      )
+    }
     const delta = shift * direction
     // 上下排列时两侧共用一个窗口，只有整侧移出后才会跳过最优报价。
     const start = Math.max(0, vertical ? delta - n : delta)

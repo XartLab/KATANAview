@@ -18,26 +18,36 @@ import type { PanelContext } from '../kit/types'
 import { BookSide } from './BookSide'
 import { useBook, type Source } from './use-book'
 
+import { ladderWindow, useLadderRange } from '../kit/market/use-ladder-range'
+
 export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Source }) {
   const { t } = useLingui()
-  const { settings: s } = ctx
+  const [height, setHeight] = useState(0)
+  const raw = ctx.settings
+  const vertical = raw.layout !== 'split' && raw.mode === 'both'
+  const axisLink = useLadderRange(ctx, vertical)
+  const rowHeight = Math.max(Number(raw.rowHeight), Number(raw.fontSize))
+  const capacity = Math.max(1, Math.floor(height / rowHeight / (vertical ? 2 : 1)))
+  const count = Math.min(capacity, Math.trunc(Number(raw.levels)) || capacity)
+  const linked = ladderWindow(axisLink.range, resolved.instrument.tickSize, count * 2)
+  const s: typeof raw = linked ? { ...raw, emptyLevels: true, fixedCenter: false } : raw
   const { instrument, quote } = resolved
-  const { tick, step, options } = resolveGrouping(instrument.tickSize, quote?.last ?? null, Number(s.grouping))
+  const {
+    tick,
+    step: normalStep,
+    options,
+  } = resolveGrouping(instrument.tickSize, quote?.last ?? null, Number(s.grouping))
+  const step = linked?.step ?? normalStep
   const [cursor, setCursor] = useState<{ shift: number; index: number | null; key: string } | null>(null)
   const axis = [step, s.mode, s.layout, s.fixedCenter, s.emptyLevels].join('/')
   const offset = cursor?.key === axis ? cursor.shift : 0
   const anchor = cursor?.key === axis ? cursor.index : null
   const [markedTicks, mark] = useState<number | null>(null)
   const marked = markedTicks === null ? null : Math.round(markedTicks / step)
-  const [height, setHeight] = useState(0)
   const viewport = useRef<HTMLDivElement>(null)
   const grid = useRef<HTMLDivElement>(null)
   const middle = useRef<HTMLDivElement>(null)
-  const vertical = s.layout !== 'split' && s.mode === 'both'
-  const rowHeight = Math.max(Number(s.rowHeight), Number(s.fontSize))
-  const capacity = Math.max(1, Math.floor(height / rowHeight / (vertical ? 2 : 1)))
-  const count = Math.min(capacity, Math.trunc(Number(s.levels)) || capacity)
-  const { frame, clear, offline } = useBook(resolved, s, step, count, offset, anchor)
+  const { frame, clear, offline } = useBook(resolved, s, step, count, offset, anchor, linked?.top)
   const last = frame?.midPrice ?? frame?.last?.price
   const direction = frame?.direction
   const hasData = !!frame && (frame.asks.length > 0 || frame.bids.length > 0)
@@ -100,6 +110,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
     setCursor(clipped ? { shift: clipped, index, key: axis } : null)
   }
   const move = (by: number) => {
+    if (linked) return axisLink.pan(by * linked.unit)
     if (!frame) return
     setCursor((old) => {
       const prev = old?.key === axis ? old : null

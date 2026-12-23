@@ -1587,7 +1587,13 @@ export function createConsoleController(
       const ids = mine
         .filter((workspace) => message.flag === null || workspace.sync[message.flag])
         .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
-        .filter((widget) => widget.group === message.group && widget.kind === message.kind)
+        .filter(
+          (widget) =>
+            widget.group === message.group &&
+            (widget.kind === message.kind ||
+              message.message.type === 'priceRange' ||
+              message.message.type === 'priceRangeAsk'),
+        )
         .map((widget) => widget.id)
       link.deliver(ids, message.message)
       return

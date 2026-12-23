@@ -14,6 +14,7 @@ export function useBook(
   count: number,
   offset: number,
   anchor: number | null,
+  linkedTop?: number,
 ) {
   const { symbol, instrument } = resolved
   const tick = instrument.tickSize
@@ -25,7 +26,7 @@ export function useBook(
   const interval = useEffectEvent(() => Number(settings.updateMs))
   const render = useEffectEvent((stream: BookStream) => {
     stream.tally.prune(resolved.source.now())
-    setFrame(bookFrame(stream, settings, step, count, offset, anchor))
+    setFrame(bookFrame(stream, settings, step, count, offset, anchor, linkedTop))
   })
   useEffect(() => {
     const { feed } = current()
@@ -104,6 +105,7 @@ export function useBook(
     count,
     offset,
     anchor,
+    linkedTop,
     settings.pullWindow,
     settings.heatmap,
     settings.sensitivity,

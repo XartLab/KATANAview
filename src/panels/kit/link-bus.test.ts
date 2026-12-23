@@ -36,10 +36,12 @@ describe('联动组内的短暂通道', () => {
     bus.publish('a', crosshair)
     bus.publish('a', range)
     bus.publish('a', priceRange)
+    bus.publish('a', { type: 'priceRangeAsk', symbol: 'A@x' })
     expect(peers.mock.calls).toEqual([
       ['a', 'crosshair', false],
       ['a', 'time', false],
-      ['a', null, false],
+      ['a', null, true],
+      ['a', null, true],
     ])
   })
 

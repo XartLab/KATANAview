@@ -15,6 +15,7 @@ import type { SyncFlag } from './types'
 export type LinkMessage =
   | { type: 'crosshair'; at: { time: number; symbol: string | null; price: number | null } | null }
   | { type: 'range'; from: number; to: number }
+  | { type: 'priceRangeAsk'; symbol: string }
   | { type: 'priceRange'; symbol: string | null; low: number; high: number }
   /**
    * 把组里的图表摆到某品种的某一段（面板动作 showRange，照 TradingView 点交易列表的一笔、图滚到那一笔）：from、to 是要看的这一段的起止时刻（毫秒），
@@ -82,6 +83,7 @@ export type OrderEditLook = {
 export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
   crosshair: 'crosshair',
   range: 'time',
+  priceRangeAsk: null,
   priceRange: null,
   show: null,
   drawingTool: null,
@@ -96,6 +98,8 @@ export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
 
 /** 发给同组所有面板、不只同类的（下单面板与图表之间的草稿与改单）；其余只发给同组同类的面板。 */
 export const ACROSS_KINDS: ReadonlySet<LinkMessage['type']> = new Set([
+  'priceRangeAsk',
+  'priceRange',
   'orderDraft',
   'orderDraftAsk',
   'orderDraftDismiss',

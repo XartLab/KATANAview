@@ -746,11 +746,11 @@ describe('控制台状态', () => {
       expect(got.c).toEqual([range])
     })
 
-    it('价格范围不归工作区开关管：开关全关着，同组同类的面板照收，别的组、不联动、发的人自己仍收不到', () => {
+    it('价格范围不归工作区开关管：开关全关着，同组的图表和盘口照收，别的组、不联动、发的人自己仍收不到', () => {
       const { controller, ids, got } = linked()
       const priceRange = { type: 'priceRange', symbol: 'A@x', low: 1, high: 2 } as const
       controller.link.publish(ids.a, priceRange)
-      expect(got).toEqual({ a: [], b: [priceRange], c: [priceRange], d: [], e: [], f: [] })
+      expect(got).toEqual({ a: [], b: [priceRange], c: [priceRange], d: [], e: [], f: [priceRange] })
       controller.link.publish(ids.e, priceRange)
       expect(got.a).toEqual([])
     })
