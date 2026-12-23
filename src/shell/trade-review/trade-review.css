@@ -24,10 +24,11 @@
   flex-wrap: wrap;
   gap: 12px;
   color: var(--ink-300);
+  overflow-wrap: anywhere;
 }
 
 .jr-head {
-  padding: 10px 16px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--line-100);
 }
 
@@ -67,7 +68,7 @@
 }
 
 .jr-identity {
-  gap: 16px 36px;
+  gap: 16px 32px;
   margin-top: 20px;
 }
 
@@ -85,6 +86,18 @@
 
 .jr-list .k-grid-cell:has(.jr-shared) {
   overflow: visible;
+}
+
+/* 共享文字需要飞出单元格，长成交号在文字本身截断，避免遮住下一列。 */
+.jr-list .jr-shared {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.jr-identity .jr-shared {
+  white-space: normal;
 }
 
 .journey-review .k-grid-cell {
