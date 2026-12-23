@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// XartLab/KatanaUI packages/react/gallery/usage/StrategyReportUsage（MIT，2026-12-23），按已平仓口径翻译。
+import type { StrategyReportLabels } from '@katana-ui/react/blocks'
+import { useLingui } from '@lingui/react/macro'
+
+export function useReportLabels(): StrategyReportLabels {
+  const { t } = useLingui()
+  return {
+    report: t`策略报告`,
+    tabs: {
+      group: t`报告页签`,
+      overview: t`概览`,
+      performance: t`绩效`,
+      analysis: t`交易分析`,
+      ratios: t`风险比率`,
+      trades: t`平仓明细`,
+      properties: t`属性`,
+    },
+    side: { group: t`多空`, all: t`全部`, long: t`多`, short: t`空` },
+    metrics: {
+      netProfit: t`净利润`,
+      grossProfit: t`总盈利`,
+      grossLoss: t`总亏损`,
+      profitFactor: t`盈亏因子`,
+      totalReturn: t`总收益率`,
+      maxDrawdown: t`最大回撤`,
+      maxDrawdownPct: t`最大回撤比例`,
+      winRate: t`胜率`,
+      payoffRatio: t`盈亏比`,
+      tradeCount: t`交易笔数`,
+      wins: t`盈利笔数`,
+      losses: t`亏损笔数`,
+      breakeven: t`持平笔数`,
+      expectancy: t`每笔期望`,
+      avgWin: t`平均盈利`,
+      avgLoss: t`平均亏损`,
+      largestWin: t`最大盈利`,
+      largestLoss: t`最大亏损`,
+      avgDuration: t`平均持仓时长`,
+      avgWinDuration: t`盈利笔平均持仓`,
+      avgLossDuration: t`亏损笔平均持仓`,
+      maxConsecWins: t`最长连胜`,
+      maxConsecLosses: t`最长连亏`,
+      sharpe: t`夏普比率`,
+      sortino: t`索提诺比率`,
+      calmar: t`卡玛比率`,
+      cagr: t`年化收益`,
+      recoveryFactor: t`恢复因子`,
+      maxRunup: t`最大上冲`,
+      avgDrawdown: t`平均回撤`,
+      longestDrawdown: t`最长回撤时长`,
+      finalEquity: t`期末权益`,
+      buyHold: t`买入持有`,
+    },
+    equity: {
+      title: t`净盈亏`,
+      hint: t`每平一笔记录一次累计净盈亏`,
+      name: t`策略`,
+      label: t`净盈亏曲线与回撤`,
+      axisName: t`起点`,
+      drawdown: t`回撤`,
+      time: t`时刻`,
+      scale: { group: t`纵轴`, linear: t`线性`, log: t`对数` },
+      brush: { start: t`窗口起点`, end: t`窗口终点`, window: t`窗口位置` },
+      actions: { group: t`图工具`, table: t`表格视图`, exportCsv: t`导出 CSV`, fullscreen: t`全屏` },
+    },
+    analysis: {
+      pnlDistribution: t`盈亏分布（笔数）`,
+      durationDistribution: t`持仓时长分布（笔数）`,
+      streaks: t`连续盈亏`,
+      win: t`盈利`,
+      loss: t`亏损`,
+      flat: t`持平`,
+      bar: (from, to, count) => t`${from} 到 ${to}：${count} 笔`,
+      streakItem: (index, result) => {
+        const name = result === 'win' ? t`盈利` : result === 'loss' ? t`亏损` : t`持平`
+        return t`第 ${index} 笔：${name}`
+      },
+      facts: t`交易分析读数`,
+    },
+    list: {
+      label: t`平仓明细`,
+      columns: {
+        index: '#',
+        side: t`方向`,
+        entryTime: t`进场时间`,
+        exitTime: t`出场时间`,
+        entryPrice: t`进场价`,
+        exitPrice: t`出场价`,
+        quantity: t`数量`,
+        pnl: t`盈亏`,
+        cumulative: t`累计盈亏`,
+        runup: t`最大浮盈`,
+        drawdown: t`最大浮亏`,
+      },
+      sides: { long: t`多`, short: t`空` },
+      detail: { entrySignal: t`进场信号`, exitSignal: t`出场信号`, duration: t`持仓时长`, return: t`收益率` },
+    },
+    empty: t`没有已平仓交易`,
+  }
+}
