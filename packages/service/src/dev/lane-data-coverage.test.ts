@@ -55,7 +55,7 @@ type Coverage = {
   market: { latest: string; behind: number; series: number }
   stale: { instrument: string; latest: string; behind: number; state: string }[]
   excluded: { instrument: string; latest: string; behind: number; state: string; name: string | null }[]
-  lag: { state: string; sourceLatest?: string | null; behind?: number } | null
+  lag: { state: string; sourceLatest?: string | null; behind?: number; reason?: string } | null
   financials: {
     state: string
     scan?: { counts: Record<string, number>; periods: { periodEnd: string; state: string }[] }
@@ -152,6 +152,83 @@ describe('车道上的覆盖与停更', () => {
     ])
     // 跟上了来源：不落后
     expect((await read('?instrument=605990.XSHG')).lag).toMatchObject({ state: 'checked', behind: 0 })
+  })
+
+  it('来源回空、连不上写明白，不当 0；财务的逾期披露、上市前单列', async () => {
+    const { port } = await start()
+    const admin = { host: `127.0.0.1:${port}`, authorization: `Bearer ${ADMIN}`, 'content-type': 'application/json' }
+    const made = await send({ port, method: 'POST', path: '/__test/lanes', headers: admin, body: json({ now: NOW }) })
+    const lane = JSON.parse(made.body) as { lane: string; token: string }
+    const seed = async (body: Record<string, unknown>, status = 200) => {
+      const done = await send({
+        port,
+        method: 'POST',
+        path: `/__test/lanes/${lane.lane}/data-health`,
+        headers: admin,
+        body: json(body),
+      })
+      expect(done.status).toBe(status)
+    }
+    await seed({ instrument: '605990.XSHG', from: day(21, 8), to: day(16) })
+    await seed({
+      instrument: '004998.XSHE',
+      from: day(21, 8),
+      to: day(13),
+      sourceDaily: 'empty',
+      sourceFinancials: 'empty',
+    })
+    await seed({
+      instrument: '309790.XSHE',
+      from: day(21, 8),
+      to: day(13),
+      sourceDaily: 'down',
+      sourceFinancials: 'down',
+    })
+    // 上市日 2025-08-15：2025 一季报、中报在上市前（招股书里）；2025 三季报 11-03 才公告（逾期）；2025 年报缺
+    await seed({
+      instrument: '689990.XSHG',
+      from: day(21, 8),
+      to: day(16),
+      listedOn: '2025-08-15',
+      sourceFinancials: [
+        { periodEnd: '2025-03-31', announceDate: '2025-08-01' },
+        { periodEnd: '2025-06-30', announceDate: '2025-08-10' },
+        { periodEnd: '2025-09-30', announceDate: '2025-11-03' },
+        { periodEnd: '2026-03-31', announceDate: '2026-04-28' },
+        { periodEnd: '2026-06-30', announceDate: '2026-08-28' },
+      ],
+    })
+    // 写坏的夹具回 400，不当成没盖
+    await seed({ instrument: '605990.XSHG', from: day(21, 8), to: day(16), sourceDaily: 'slow' }, 400)
+
+    const headers = goodHeaders(port, ORIGIN, lane.token)
+    const read = async (query = '') => {
+      const got = await send({ port, method: 'GET', path: `/data-status/health/coverage${query}`, headers })
+      expect(got.status).toBe(200)
+      return JSON.parse(got.body) as Coverage
+    }
+    const empty = await read('?instrument=004998.XSHE')
+    // 来源这一段回了空：来源最新是 null（界面写「来源没有这一段」），落后 0 不冒充「跟上了」由界面按 null 区分
+    expect(empty.lag).toMatchObject({ state: 'checked', sourceLatest: null, behind: 0 })
+    expect(empty.financials).toMatchObject({ state: 'empty' })
+    // 问过来源、来源也停在这一天：从停更挪到不算停更
+    expect(empty.stale.map((s) => s.instrument)).toEqual([])
+    expect(empty.excluded.map((s) => [s.instrument, s.state])).toEqual([['004998.XSHE', 'source-same']])
+
+    const down = await read('?instrument=309790.XSHE')
+    expect(down.lag).toMatchObject({ state: 'failed', reason: expect.stringContaining('来源连不上') })
+    expect(down.financials).toMatchObject({ state: 'failed', reason: expect.stringContaining('来源连不上') })
+
+    const fin = await read('?instrument=689990.XSHG')
+    expect(fin.financials?.scan?.periods.map((p) => [p.periodEnd, p.state])).toEqual([
+      ['2026-09-30', 'not-due'],
+      ['2026-06-30', 'present'],
+      ['2026-03-31', 'present'],
+      ['2025-12-31', 'missing'],
+      ['2025-09-30', 'late'],
+      ['2025-06-30', 'pre-listing'],
+      ['2025-03-31', 'pre-listing'],
+    ])
   })
 
   it('存档目录：{日}/{数据集}.json 按数据集收日子，目录不在是空', async () => {

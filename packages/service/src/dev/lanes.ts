@@ -236,7 +236,12 @@ export function createLanes({
       const lane = lanes.get(principal)
       if (!lane) return null
       const scope = await laneData.scopeOf(lane.id, lane.clock.now, () => simFeedOf(lane))
-      return { ...scope, health: healthOf(lane).sources(() => lane.scope.resolve(SIM_SOURCE_ID, lane.scope.clock)) }
+      const health = healthOf(lane)
+      return {
+        ...scope,
+        sourceOf: (series) => health.backfill(scope.sourceOf(series), series.instrument),
+        health: health.sources(() => lane.scope.resolve(SIM_SOURCE_ID, lane.scope.clock)),
+      }
     },
     scope: (principal: Principal) => (principal === MAIN_PRINCIPAL ? main : (lanes.get(principal)?.scope ?? null)),
     resolveToken(token) {

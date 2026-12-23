@@ -23,6 +23,9 @@ export type DataHealthFixture = {
   name?: string
   listedOn?: string
   archive?: Record<string, string[]>
+  /** 体检问来源时：日 K 回空 / 连不上；财务表回空、连不上，或换成这几期（造逾期披露、上市前）。 */
+  sourceDaily?: 'empty' | 'down'
+  sourceFinancials?: 'empty' | 'down' | { periodEnd: string; announceDate: string }[]
 }
 
 export type LaneClient = {

@@ -5,6 +5,8 @@
 // 前端不带任何样本（决策记录 0009）：浏览器测试与截图都经 POST /__test/lanes/<lane>/data-health 造数。
 // #2859 加的：夹具还能给这只品种的简称与上市日（盖过模拟目录里的，造「退市整理」「新上市」），和车道的每日存档存了哪几天
 // （车道没有存档目录；只记日子，不造表的内容）。财务缺期读模拟源自己的 cn.financials（004998 缺 2024 三季报，sim/cn-financials.ts）。
+// 重接（#2859 v2）加的：夹具能让这只品种的来源「回空」「连不上」，财务表能换成夹具给的几期（造逾期披露、上市前的报告期），
+// 体检的两种来源出错态与财务的五种状态才能在浏览器里走到。只盖这条车道的数据状态范围里、夹具点名的那只品种（体检与「重新取」），图表照旧走模拟源。
 
 import { barToOhlcv, intervalOfOhlcvSchema } from '@katanaview/market/bars-standard'
 import { msToNs } from '@katanaview/market/wire/standard/fixed'
@@ -13,6 +15,7 @@ import type { OhlcvSchemaName, RecordOf } from '@katanaview/market/wire/standard
 import { fetchFeedBars } from '../warehouse/bars-store.ts'
 import type { Warehouse } from '../warehouse/warehouse.ts'
 import type { ArchiveListing, HealthSources } from '../data-status/health-coverage.ts'
+import type { BackfillSource } from '../warehouse/backfill.ts'
 import { SIM_SOURCE_ID } from './sim-source.ts'
 
 const DAY_MS = 86_400_000
@@ -37,7 +40,17 @@ export type DataHealthFixture = {
   listedOn?: string
   /** 车道的每日存档：数据集编号 → 存了的日子（并进已有的）。 */
   archive?: Record<string, string[]>
+  /** 体检问来源时：日 K 回空（empty）或连不上（down）。 */
+  sourceDaily?: SourceMode
+  /** 体检问 cn.financials 时：回空表、连不上，或换成这几期（报告期末与首次公告日，'YYYY-MM-DD'）。 */
+  sourceFinancials?: SourceMode | { periodEnd: string; announceDate: string }[]
 }
+
+export type SourceMode = 'empty' | 'down'
+const MODES: ReadonlySet<string> = new Set(['empty', 'down'])
+/** 车道造的「来源连不上」：同真实来源超时那样抛，带人话原因。 */
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 服务回给界面的原因原文，界面照原样显示（同 WireError 的 message）
+const DOWN = '模拟：来源连不上（测试车道造的）'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -77,15 +90,34 @@ function parseArchive(value: unknown): Record<string, string[]> | null {
   return out
 }
 
+function parseFinancials(value: unknown): DataHealthFixture['sourceFinancials'] | null {
+  if (value === undefined) return undefined
+  if (typeof value === 'string') return MODES.has(value) ? (value as SourceMode) : null
+  if (!Array.isArray(value)) return null
+  const rows = value.flatMap((row) =>
+    isRecord(row) &&
+    typeof row.periodEnd === 'string' &&
+    DATE.test(row.periodEnd) &&
+    typeof row.announceDate === 'string' &&
+    DATE.test(row.announceDate)
+      ? [{ periodEnd: row.periodEnd, announceDate: row.announceDate }]
+      : [],
+  )
+  return rows.length === value.length ? rows : null
+}
+
 export function parseHealthFixture(body: unknown): DataHealthFixture | null {
   if (!isRecord(body)) return null
-  const { instrument, from, to, daily, every, minute, name, listedOn, archive } = body
+  const { instrument, from, to, daily, every, minute, name, listedOn, archive, sourceDaily } = body
   if (typeof instrument !== 'string' || instrument === '' || !dayAligned(from) || !dayAligned(to) || to < from)
     return null
   if (name !== undefined && (typeof name !== 'string' || name === '')) return null
   if (listedOn !== undefined && (typeof listedOn !== 'string' || !DATE.test(listedOn))) return null
   const archived = parseArchive(archive)
   if (!archived) return null
+  if (sourceDaily !== undefined && (typeof sourceDaily !== 'string' || !MODES.has(sourceDaily))) return null
+  const financials = parseFinancials(body.sourceFinancials)
+  if (financials === null) return null
   const days = parseDays(daily, (item) => (typeof item === 'string' && DAILY.has(item) ? (item as DailyDefect) : null))
   if (!days) return null
   if (every !== undefined && (typeof every !== 'string' || !DAILY.has(every))) return null
@@ -98,6 +130,8 @@ export function parseHealthFixture(body: unknown): DataHealthFixture | null {
     ...(name === undefined ? {} : { name: name as string }),
     ...(listedOn === undefined ? {} : { listedOn: listedOn as string }),
     ...(Object.keys(archived).length ? { archive: archived } : {}),
+    ...(sourceDaily === undefined ? {} : { sourceDaily: sourceDaily as SourceMode }),
+    ...(financials === undefined ? {} : { sourceFinancials: financials }),
   }
   if (minute !== undefined) {
     if (!isRecord(minute) || !dayAligned(minute.from) || !dayAligned(minute.to) || minute.to <= minute.from) return null
@@ -192,13 +226,19 @@ export async function seedDataHealth(warehouse: Warehouse, fixture: DataHealthFi
 export type LaneHealth = {
   record(fixture: DataHealthFixture): void
   sources(resolve: () => ServedSource | null | undefined): HealthSources
+  /** 体检问日 K 来源时按夹具回空或抛（只给体检的范围用）。 */
+  backfill(source: BackfillSource | undefined, instrument: string): BackfillSource | undefined
 }
 
 export function createLaneHealth(simId: string): LaneHealth {
   const overrides = new Map<string, { name?: string; listedOn?: string }>()
   const archive = new Map<string, Set<string>>()
+  const daily = new Map<string, SourceMode>()
+  const financials = new Map<string, NonNullable<DataHealthFixture['sourceFinancials']>>()
   return {
     record(fixture) {
+      if (fixture.sourceDaily) daily.set(fixture.instrument, fixture.sourceDaily)
+      if (fixture.sourceFinancials) financials.set(fixture.instrument, fixture.sourceFinancials)
       if (fixture.name !== undefined || fixture.listedOn !== undefined)
         overrides.set(fixture.instrument, {
           ...overrides.get(fixture.instrument),
@@ -214,8 +254,21 @@ export function createLaneHealth(simId: string): LaneHealth {
           const served = id === simId ? resolve() : undefined
           if (!served?.directory) return served
           const directory = served.directory
+          const query = served.query
           return {
             ...served,
+            ...(query
+              ? {
+                  query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
+                    const mode = typeof params.symbol === 'string' ? financials.get(params.symbol) : undefined
+                    if (mode === 'down') throw new Error(DOWN)
+                    const table = await query(dataset, params, signal)
+                    if (mode === undefined) return table
+                    const rows = mode === 'empty' ? [] : mode.map((row) => fixtureFinancialRow(params.symbol, row))
+                    return { ...table, rows }
+                  },
+                }
+              : {}),
             directory: async () => {
               const found = await directory()
               return {
@@ -229,5 +282,25 @@ export function createLaneHealth(simId: string): LaneHealth {
           [...archive].map(([key, days]) => ({ key, days: [...days].sort() })),
       }
     },
+    backfill(source, instrument) {
+      const mode = daily.get(instrument)
+      if (!source || !mode) return source
+      return {
+        id: source.id,
+        fetch: async () => {
+          if (mode === 'down') throw new Error(DOWN)
+          return []
+        },
+      }
+    },
   }
 }
+
+/** 夹具给的一期：日子写成那天 UTC 零点，同模拟源（sim/cn-financials.ts），beijingDate 读回同一天。 */
+const utcMidnight = (date: string) => Date.parse(`${date}T00:00:00Z`)
+const fixtureFinancialRow = (symbol: unknown, row: { periodEnd: string; announceDate: string }) => ({
+  symbol: String(symbol),
+  periodEnd: utcMidnight(row.periodEnd),
+  announceDate: utcMidnight(row.announceDate),
+  revised: false,
+})
