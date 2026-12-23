@@ -4,7 +4,7 @@
 //   PUT /ashare/routing/<能力编号>        选这项能力的数据源，请求体 {source}（数据源编号；选回内置的 ashare 就是恢复默认，永远选得上）；回改完的矩阵。
 //                                         能力编号不认识 404；请求体不对 400；校验不过 422 {error, message, reason?}：
 //                                         unknown_source 没有这个数据源、not_declared 它没声明这项能力、not_ready 声明了但现在没就绪（reason 写原因）。
-// 能力编号：directory、bars.daily、adjustFactors、quotes、bars.minute、depth5（routing.ts）。
+// 能力编号：directory、bars.daily、adjustFactors、quotes、bars.minute、depth5、financials（routing.ts）。矩阵每行另有 effectiveUpstream?、lastFetch?（#3021）。
 // 改完的路由马上生效于新开的取数；能力声明（SourceInfo 的 note 与各能力）经 sources.watch 推给界面。
 
 import type { IncomingMessage } from 'node:http'

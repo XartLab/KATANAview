@@ -18,9 +18,10 @@ import { withSealBook } from '../exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
 import { createAshareProbeAdmin, CUSTOM_PROBE_PATH } from '../exchanges/ashare/probe-admin.ts'
 import { createAshareProbe } from '../exchanges/ashare/probe.ts'
+import { customFinancialProviders } from '../exchanges/custom/ashare-financials.ts'
 import { customProbeTargets } from '../exchanges/custom/probe-targets.ts'
 import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
-import { ashareProviderSet, type AshareProvider } from '../exchanges/ashare/routing.ts'
+import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from '../exchanges/tdx-local/admin.ts'
 import { createTdxLocal } from '../exchanges/tdx-local/index.ts'
 import { createSettings as createTdxSettings } from '../exchanges/tdx-local/settings.ts'
@@ -139,12 +140,13 @@ function ashareFromEnv(
   dataDir: string | undefined,
   historyCache: HistoryCache,
   extra: readonly AshareProvider[],
+  dynamic: AshareProviderSet,
   daySeries: SeriesStore,
   polling: PollingSettings,
 ): AshareRouter | null {
   const value = env.KATANA_ASHARE?.trim()
   if (value === 'off') return null
-  const providers = ashareProviderSet([simAshareProvider(mainAshareUniverse(env)), ...extra])
+  const providers = ashareProviderSet([simAshareProvider(mainAshareUniverse(env)), ...extra], dynamic)
   if (!value || value === 'real')
     return ashareAdapter({
       dataDir,
@@ -318,6 +320,21 @@ async function main() {
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
   const binance = binanceFromEnv(process.env, historyCache, network, () => history.reconnected('binance'))
   if (binance) adapters.push(binance)
+  // 按配置接的数据源（#450）：放在 A 股前面装配，接了 cn.financials 的连接是 A 股「财务报表」的候选（#3021）。只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
+  // 数据源的 token、告警渠道的地址、导入与备份的密钥共用这一个内存保险箱：备份里的密钥一类要看到它们。
+  const devVault = createMemoryVault()
+  const tokens = createSourceTokens(devVault)
+  const logSources = (message: string, error?: unknown) => console.error(`[data-sources] ${message}`, error ?? '')
+  const venues = createVenueRegistry({ dataDir, usedBy: (code) => custom.usingVenue(code), log: logSources })
+  const custom = createCustomSources({
+    dataDir,
+    reserved: [SIM_SOURCE_ID, OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID, ALPACA_SOURCE_ID],
+    tokenOf: tokens.tokenOf,
+    venues: venues.codes,
+    log: logSources,
+  })
+  await venues.load()
+  await custom.load()
   // 本地通达信（#1616）：路径经 /tdx-local 填，给了 KATANA_DATA_DIR 才落盘；它是 A 股能力路由的候选，A 股没装配（KATANA_ASHARE=off）时没有。
   const tdxSettings = createTdxSettings({
     ...(dataDir ? { dataDir } : {}),
@@ -334,7 +351,15 @@ async function main() {
     ...(dataDir ? { file: join(dataDir, 'refresh-settings.json') } : {}),
     log: (message, error) => console.error(`[refresh] ${message}`, error ?? ''),
   })
-  const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider], daySeries, pollingOf(refresh))
+  const ashare = ashareFromEnv(
+    process.env,
+    dataDir,
+    historyCache,
+    [tdxLocal.provider],
+    customFinancialProviders(custom),
+    daySeries,
+    pollingOf(refresh),
+  )
   // 日序列存档（#2167）包在路由好的 A 股源外面：路由管理仍用 ashare.routing。
   // 板块盘中快照（board-intraday.ts）包在外面，封板盘口（seal-book.ts）在最外面；模拟源自己造这几个数据集，不走它们。
   if (ashare)
@@ -354,21 +379,6 @@ async function main() {
     adapters.push(alpaca.adapter)
     admins.alpaca = alpaca.admin
   }
-  // 按配置接的数据源（#450）：只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
-  // 数据源的 token、告警渠道的地址、导入与备份的密钥共用这一个内存保险箱：备份里的密钥一类要看到它们。
-  const devVault = createMemoryVault()
-  const tokens = createSourceTokens(devVault)
-  const logSources = (message: string, error?: unknown) => console.error(`[data-sources] ${message}`, error ?? '')
-  const venues = createVenueRegistry({ dataDir, usedBy: (code) => custom.usingVenue(code), log: logSources })
-  const custom = createCustomSources({
-    dataDir,
-    reserved: [SIM_SOURCE_ID, OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID, ALPACA_SOURCE_ID],
-    tokenOf: tokens.tokenOf,
-    venues: venues.codes,
-    log: logSources,
-  })
-  await venues.load()
-  await custom.load()
   const mainAdapters = adapterSet(adapters, custom)
   const adminToken = process.env.KATANA_TEST_ADMIN_TOKEN
   // 交易模块（决策记录 0029）：开发入口允许回放交易的数据源是模拟行情、币安、OKX（#394，装配了才有）；KATANA_DATA_DIR 给了才给运行的 token 开一份落盘的库
