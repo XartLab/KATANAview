@@ -342,8 +342,8 @@ function ToastList({ toasts, close }: { toasts: readonly ToastItem[]; close: (id
           <ToastTitle className="kc-toast-title">{toast.title}</ToastTitle>
           {toast.description && <ToastDescription>{toast.description}</ToastDescription>}
           {toast.voice && (
-            // 「合并念」标记：喇叭加次要字色的短字，悬停（或键盘聚焦）出说明；读屏直接读说明。
-            <Tooltip label={toast.voice} side="top">
+            // 「合并念」标记：喇叭加次要字色的短字，悬停（或键盘聚焦）出说明，出在左边（提示贴着窗口右边，出在上面会盖住上一条提示）；读屏直接读说明。
+            <Tooltip label={toast.voice} side="left">
               <span className="kc-toast-voice" tabIndex={0} role="note" aria-label={toast.voice}>
                 <Volume2 aria-hidden="true" />
                 {t`合并念`}
