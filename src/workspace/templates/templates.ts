@@ -117,7 +117,7 @@ const compare = (): WorkspaceSpec => ({
 
 // #3033，照 design/account-board/journey.css 的窄屏布局（2026-12-23 读）：自选 260px，账户横跨底部占 21%。
 // 按用户 1095px 窗口换算，票据沿用 OpenMarket 的 TRADE_RAIL_WIDTH（2026-12-22 读自 route-core-BOlF3qot.js）。
-const tradingDeskLayout = (): LayoutSpec => {
+const wideDeskLayout = (): LayoutSpec => {
   const width = 1095
   const leftWidth = width - 316
   const side = cell('watchlist', 'orderBook')
@@ -222,6 +222,17 @@ const strategyRun = (): WorkspaceSpec => ({
   layout: row(0.45, alone('runCenter'), column(0.58, alone('accounts'), row(0.66, alone('logs'), cell('orderTicket')))),
 })
 
+// 白板 dock-layout.ts 的 OpenMarket 布局（2026-12-23），品种由现有行情连接和联动组选取。
+const tradingDeskLayout = (): LayoutSpec =>
+  row(0.71, column(0.72, cell('chart'), account()), {
+    panels: [
+      { kind: 'orderBook', group: 'A' },
+      { kind: 'orderTicket', group: 'A', title: t`下单` },
+      { kind: 'watchlist', group: 'A' },
+    ],
+  })
+const wideDeskName = () => t`四格交易`
+
 // OpenMarket 期货页（2026-12-22 实测，#2983）：1108px 中盘口占 332px，左侧主图占 552/752。
 // 盘口贯穿全高，切换底部账户页签不挤压报价梯。沿用 A 组联动，不预填品种。
 const orderFlowName = () => t`盘口盯盘`
@@ -285,7 +296,7 @@ export function tradingDeskTree(
   ids: readonly [side: string, chart: string, ticket: string, account: string],
 ): SplitNode {
   let index = 0
-  return specTree(tradingDeskLayout(), () => ids[index++])
+  return specTree(wideDeskLayout(), () => ids[index++])
 }
 
 export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
@@ -301,8 +312,15 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'trading-desk',
     group: 'general',
     name: tradingName,
-    description: () => t`左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户`,
+    description: () => t`左上主图、左下账户，右侧切换订单簿、下单与自选`,
     spec: () => ({ name: tradingName(), layout: tradingDeskLayout() }),
+  },
+  {
+    id: 'trading-desk-wide',
+    group: 'general',
+    name: wideDeskName,
+    description: () => t`左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户`,
+    spec: () => ({ name: wideDeskName(), layout: wideDeskLayout() }),
   },
   {
     id: 'order-flow-desk',

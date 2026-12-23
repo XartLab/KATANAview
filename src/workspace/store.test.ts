@@ -1996,37 +1996,29 @@ describe('首屏默认工作区（交易布局）', () => {
   const leaves = (node: ReturnType<typeof defaultLayout>['tree']): string[] =>
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
-  const tradingPanes = [
-    ['watchlist', 'orderBook'],
-    ['chart', 'symbolDetails', 'depthChart', 'smartTape'],
-    ['orderTicket'],
-    ['accounts'],
-  ]
+  const tradingPanes = [['chart'], ['accounts'], ['orderBook', 'orderTicket', 'watchlist']]
 
-  it('新用户第一次打开：从左到右是自选、图表、下单，底部账户', () => {
+  it('新用户第一次打开：主图下方账户，右栏为订单簿、下单、自选', () => {
     const controller = fresh()
     expect(kindsOf(controller)).toEqual(tradingPanes)
     const { layout } = controller.activeWorkspace()
-    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0, 0])
+    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0])
     expect(layout.focusedPaneId).toBe('p1')
     expect(layout.maximizedPaneId).toBeNull()
     expect(controller.activeWorkspace().market).toBe('all')
   })
 
-  it('分割树的叶子与格子一一对上，账户横跨底栏', () => {
+  it('分割树的叶子与格子一一对上，盘口占满右栏', () => {
     const { layout } = fresh().activeWorkspace()
     expect(leaves(layout.tree).sort()).toEqual(layout.panes.map((pane) => pane.id).sort())
     const root = layout.tree
-    if (root.kind !== 'split' || root.axis !== 'column') throw new Error('根应是上下分割')
-    const [top, bottom] = root.children
-    if (top.kind !== 'split' || top.axis !== 'row') throw new Error('顶部应为左右分割')
-    const [left, right] = top.children
-    if (left.kind !== 'split' || left.axis !== 'row') throw new Error('自选和图表应为左右分割')
-    expect([...left.children, right, bottom]).toEqual([
+    if (root.kind !== 'split' || root.axis !== 'row') throw new Error('根应是左右分割')
+    const [left, right] = root.children
+    if (left.kind !== 'split' || left.axis !== 'column') throw new Error('左侧应为上下分割')
+    expect([...left.children, right]).toEqual([
       { kind: 'pane', instanceId: 'p1' },
       { kind: 'pane', instanceId: 'p2' },
       { kind: 'pane', instanceId: 'p3' },
-      { kind: 'pane', instanceId: 'p4' },
     ])
   })
 
@@ -2058,17 +2050,16 @@ describe('首屏默认工作区（交易布局）', () => {
     const storage = memory()
     const controller = createConsoleController(storage)
     expect(storage.data.get(WORKSPACE_STORAGE_KEY)).toBeUndefined()
-    const widget = controller.activeWorkspace().layout.panes[1].widgets[0]
+    const widget = controller.activeWorkspace().layout.panes[0].widgets[0]
     expect(widget.kind).toBe('chart')
-    controller.panelAction(widget.id, { type: 'set', key: 'timeframe', value: 'H1' })
+    controller.panelAction(widget.id, { type: 'set', key: 'timeframe', value: 'M15' })
     const saved = storage.data.get(WORKSPACE_STORAGE_KEY)!
     expect(serializeWorkspaceState(decodeWorkspaceState(saved)!)).toBe(saved)
-    controller.closeWidgetTab(controller.activeWorkspace().id, 'p2', 0)
+    controller.closeWidgetTab(controller.activeWorkspace().id, 'p3', 0)
     const reloaded = createConsoleController(storage).activeWorkspace().layout
-    expect(reloaded.panes.find((pane) => pane.id === 'p2')!.widgets.map((item) => item.kind)).toEqual([
-      'symbolDetails',
-      'depthChart',
-      'smartTape',
+    expect(reloaded.panes.find((pane) => pane.id === 'p3')!.widgets.map((item) => item.kind)).toEqual([
+      'orderTicket',
+      'watchlist',
     ])
   })
 

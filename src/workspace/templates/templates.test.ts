@@ -76,8 +76,21 @@ describe('监控模板与按任务命名（#2355）', () => {
   const kinds = (layout: LayoutSpec): string[] =>
     'panels' in layout ? layout.panels.map((panel) => panel.kind) : layout.children.flatMap(kinds)
 
-  it('交易模板四格：自选与订单簿同格，主图在中间，右侧下单，账户横跨底部', () => {
+  it('交易模板默认主图在账户上方，订单簿和下单、自选同格占满右列', () => {
     const spec = byId('trading-desk').spec()
+    expect(parseWorkspaceSpec(spec).ok).toBe(true)
+    const [chart, account, rail] = specCells(spec)
+    expect(chart).toMatchObject({ x: 0, y: 0, width: 0.71, height: 0.72 })
+    expect(account).toMatchObject({ x: 0, y: 0.72, width: 0.71 })
+    expect(rail).toMatchObject({ x: 0.71, y: 0, height: 1 })
+    const layout = buildLayout(spec, make)
+    expect(layout.panes[2].widgets.map((widget) => widget.kind)).toEqual(['orderBook', 'orderTicket', 'watchlist'])
+    const origin = { kind: 'template', template: 'trading-desk' } as const
+    expect(isTradingDesk({ ...emptyWorkspaceState().workspaces[0], origin })).toBe(true)
+  })
+
+  it('交易模板四格：自选与订单簿同格，主图在中间，右侧下单，账户横跨底部', () => {
+    const spec = byId('trading-desk-wide').spec()
     expect(parseWorkspaceSpec(spec).ok).toBe(true)
     const cells = specCells(spec)
     expect(cells).toHaveLength(4)
@@ -94,12 +107,12 @@ describe('监控模板与按任务命名（#2355）', () => {
   it('重排既有面板沿用模板的分格比例，格子编号由调用方传入', () => {
     const tree = tradingDeskTree(['side', 'chart', 'ticket', 'account'])
     expect(splitLeaves(tree)).toEqual(['side', 'chart', 'ticket', 'account'])
-    const spec = byId('trading-desk').spec()
+    const spec = byId('trading-desk-wide').spec()
     expect(tradingDeskTree(['p1', 'p2', 'p3', 'p4'])).toEqual(buildLayout(spec, make).tree)
   })
 
   it('旧交易布局展开后，订单簿仍有焦点，主图和每个面板实例都保留，只拆一次', () => {
-    const layout = buildLayout(byId('trading-desk').spec(), make)
+    const layout = buildLayout(byId('trading-desk-wide').spec(), make)
     const [side, chart, ticket, account] = layout.panes
     const all = [...chart.widgets, ...side.widgets]
     const folded = {
@@ -121,7 +134,7 @@ describe('监控模板与按任务命名（#2355）', () => {
   })
 
   it('交易工作区只依赖主图、票据和账户，改名或关掉自选与盘口仍可复盘', () => {
-    const layout = buildLayout(byId('trading-desk').spec(), make)
+    const layout = buildLayout(byId('trading-desk-wide').spec(), make)
     const desk = { ...emptyWorkspaceState().workspaces[0], name: '自用布局', layout }
     expect(isTradingDesk(desk)).toBe(true)
     const [side, chart, ticket, account] = layout.panes

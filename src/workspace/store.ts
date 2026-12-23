@@ -1666,7 +1666,7 @@ export function createConsoleController(
     }
     // 新建会切换活动工作区，先记住正在看的品种。只给新交易布局的 A 组，不向原工作区或别的窗口广播。
     let symbol: string | null = null
-    if (templateId === 'trading-desk') {
+    if (templateId === 'trading-desk' || templateId === 'trading-desk-wide') {
       const source = activeWorkspace(store.state.workspace)
       const { panes, focusedPaneId } = source.layout
       const focus = panes.find((pane) => pane.id === focusedPaneId)

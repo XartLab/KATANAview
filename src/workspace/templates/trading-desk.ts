@@ -4,6 +4,10 @@ import type { ConsoleWorkspace } from '../model'
 // #3033：三格、四格交易台都能同时看到主图、票据与账户。原监控布局把账户和票据放在同格，
 // 加一个票据页签不应换掉整张画布。自选、盘口和当前选中的页签不参与判断。
 export function isTradingDesk(workspace: ConsoleWorkspace): boolean {
+  // 拆分、合并或关闭最后一张图表也不应卸载交易台和复盘入口。
+  const { origin } = workspace
+  if (origin?.kind === 'template' && (origin.template === 'trading-desk' || origin.template === 'trading-desk-wide'))
+    return true
   const { panes } = workspace.layout
   const chart = panes.filter((pane) => pane.widgets.some((w) => w.kind === 'chart'))
   const tickets = panes.filter((pane) => pane.widgets.some((w) => w.kind === 'orderTicket'))
