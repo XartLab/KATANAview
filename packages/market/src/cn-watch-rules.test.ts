@@ -70,7 +70,7 @@ function inputOf(poll: Poll): CnRulesInput {
 
 function ruleOf(raw: Record<string, unknown>): CnWatchRule {
   if (raw.kind === 'sector') return { ...base, ...(raw as Partial<CnSectorRule>) } as CnSectorRule
-  return { ...base, scope: { type: 'all' }, excludeSt: false, excludeBj: false, ...raw } as CnSealRule
+  return { ...base, scope: { type: 'all' }, excludeSt: false, excludeBj: false, ...raw } as unknown as CnSealRule
 }
 
 describe('A 股异动规则：金样例（照 TSP 的判定思路另写的参考实现）', () => {
@@ -260,7 +260,7 @@ describe('A 股异动规则：板块', () => {
       [rule],
       input('2026-10-21T10:00:00', { boards: [board('BK1', 3.2), board('BK2', 4, 2, 1)] }),
     )
-    expect(first.hits.map((hit) => [hit.subject, hit.changePercent])).toEqual([['board:BK1', 3.2]])
+    expect(first.hits.map((hit) => [hit.subject, hit.changePercent])).toEqual([['BK1', 3.2]])
     expect(first.checks.b?.thin).toMatchObject({ name: '板块BK2', validCount: 3, total: null, coverage: null })
     engine.evaluate([rule], input('2026-10-21T10:00:30', { boards: [board('BK1', 2)] }))
     expect(engine.evaluate([rule], input('2026-10-21T10:01:00', { boards: [board('BK1', 3.5)] })).checks.b?.state).toBe(
@@ -334,7 +334,11 @@ describe('A 股异动规则：首封额、要取的表、内置与校验', () =>
       builtinRules(0).map((rule) => [
         rule.builtin,
         rule.tier,
-        rule.kind === 'stock' ? rule.events.join() : `${rule.targets}:${rule.percent}`,
+        rule.kind === 'stock'
+          ? rule.events.join()
+          : rule.kind === 'sector'
+            ? `${rule.targets === 'all' ? 'all' : rule.targets.length}:${rule.percent}`
+            : '',
         rule.cooldownMinutes,
       ]),
     ).toEqual([

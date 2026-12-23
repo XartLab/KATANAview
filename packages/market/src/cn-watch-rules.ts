@@ -431,6 +431,8 @@ export type CnSectorSnapshot = {
   up: number
   down: number
   leader: { symbol: string; name: string; changePercent: number } | null
+  /** 领跌（涨跌幅最小的成分）：下跌规则的依据写它；「全部板块」与指数没有。 */
+  laggard: { symbol: string; name: string; changePercent: number } | null
 }
 
 /** 选的板块：成分等权平均（TSP _dimension_snapshot）。成分里没有涨跌幅的算没有行情，进覆盖率的分母。 */
@@ -446,7 +448,11 @@ export function memberSnapshot(target: CnSectorTarget, rows: readonly DatasetRow
   let sum = 0
   for (const item of quoted) sum += item.change
   let leader: (typeof quoted)[number] | null = null
-  for (const item of quoted) if (leader === null || item.change > leader.change) leader = item
+  let laggard: (typeof quoted)[number] | null = null
+  for (const item of quoted) {
+    if (leader === null || item.change > leader.change) leader = item
+    if (laggard === null || item.change < laggard.change) laggard = item
+  }
   return {
     key: targetKey(target),
     name: target.name,
@@ -458,6 +464,7 @@ export function memberSnapshot(target: CnSectorTarget, rows: readonly DatasetRow
     up: quoted.filter((item) => item.change > 0).length,
     down: quoted.filter((item) => item.change < 0).length,
     leader: leader ? { symbol: leader.symbol, name: leader.name, changePercent: leader.change } : null,
+    laggard: laggard ? { symbol: laggard.symbol, name: laggard.name, changePercent: laggard.change } : null,
   }
 }
 
@@ -481,6 +488,7 @@ export function boardRowSnapshot(row: DatasetRow): CnSectorSnapshot | null {
     up,
     down,
     leader: leaderName && leaderChange !== null ? { symbol: '', name: leaderName, changePercent: leaderChange } : null,
+    laggard: null,
   }
 }
 
@@ -500,6 +508,7 @@ export function indexSnapshot(target: CnSectorTarget, rows: readonly DatasetRow[
     up: change > 0 ? 1 : 0,
     down: change < 0 ? 1 : 0,
     leader: null,
+    laggard: null,
   }
 }
 
@@ -592,6 +601,7 @@ export type CnCheckState =
   | 'cooldown'
   | 'coverage'
   | 'waiting'
+  | 'holding'
   | 'quiet'
   | 'closed'
   | 'nodata'
@@ -621,10 +631,11 @@ const STATE_RANK: Readonly<Record<CnCheckState, number>> = {
   coverage: 2,
   nodata: 3,
   waiting: 4,
-  quiet: 5,
-  closed: 6,
-  nosource: 7,
-  disabled: 8,
+  holding: 5,
+  quiet: 6,
+  closed: 7,
+  nosource: 8,
+  disabled: 9,
 }
 
 export type CnRulesResult = { hits: CnRuleHit[]; checks: Record<string, CnRuleCheck> }
@@ -848,7 +859,12 @@ export function createCnRulesEngine(): CnRulesEngine {
         states.push({ ...check, state: 'waiting' })
         continue
       }
-      if (previous || !condition) continue
+      // 上一轮已经在线外：要先回到线内、再穿出去才报（上升沿，TSP monitor.py:887），结论写「已在线外」，别让人以为条件没到。
+      if (previous && condition) {
+        states.push({ ...check, state: 'holding' })
+        continue
+      }
+      if (!condition) continue
       const event = `sector_${rule.trigger}_${rule.direction}`
       const key = `${rule.id}|${snapshot.key}|${event}`
       const gate = cool(key, rule.cooldownMinutes, now)
@@ -866,7 +882,8 @@ export function createCnRulesEngine(): CnRulesEngine {
         channels: rule.channels,
         code: CN_WATCH_CODES.board,
         event: `${CN_WATCH_CODES.board}:${snapshot.key}:${rule.id}:${now}`,
-        subject: snapshot.key.startsWith('index:') ? snapshot.key.slice('index:'.length) : snapshot.key,
+        // 对象写代码（BK0475、000300.XSHG），不带类别前缀：收件箱与看板直接显示它。
+        subject: snapshot.key.slice(snapshot.key.indexOf(':') + 1),
         name: snapshot.name,
         at: now,
         price: null,
@@ -1012,7 +1029,8 @@ function merge(
     suppressed,
     ...(best.state === 'cooldown' && until !== undefined ? { until } : {}),
     ...(extra.thin ? { thin: extra.thin } : {}),
-    ...(extra.nearest && (best.state === 'quiet' || best.state === 'waiting' || best.state === 'coverage')
+    ...(extra.nearest &&
+    (best.state === 'quiet' || best.state === 'waiting' || best.state === 'holding' || best.state === 'coverage')
       ? { nearest: extra.nearest }
       : {}),
   }

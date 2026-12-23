@@ -133,7 +133,10 @@ class Engine:
             if previous is None:
                 states.append("waiting")
                 continue
-            if previous or not condition:
+            if previous and condition:
+                states.append("holding")
+                continue
+            if not condition:
                 continue
             cool_key = (rule["id"], key, f"sector_{rule['trigger']}_{rule['direction']}")
             if not self.cooled(cool_key, rule["cooldownMinutes"], now):
@@ -178,7 +181,7 @@ class Engine:
         return {"at": poll["at"], "state": pick(states), "hits": hits}
 
 
-RANK = ["fired", "cooldown", "coverage", "nodata", "waiting", "quiet"]
+RANK = ["fired", "cooldown", "coverage", "nodata", "waiting", "holding", "quiet"]
 
 
 def pick(states: list) -> str:

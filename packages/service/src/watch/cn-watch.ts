@@ -141,6 +141,8 @@ export function describeDecision(channel: Channel, reason: Reason): string {
 }
 
 const percentText = (value: number | null) => (value === null ? '—' : `${value > 0 ? '+' : ''}${value.toFixed(2)}%`)
+/** 北京时间的「YYYY-MM-DD HH:MM:SS」：A 股的事按交易所的钟写。 */
+const beijingTime = (at: number) => new Date(at + 8 * 3_600_000).toISOString().slice(0, 19).replace('T', ' ')
 const integer = (value: number) => Math.round(value).toLocaleString('en-US')
 const COOLDOWN_TEXT = (minutes: number) =>
   minutes === 0 ? '不冷却' : minutes >= 1440 ? '当天一次' : `冷却 ${minutes} 分钟`
@@ -161,8 +163,10 @@ export function basisText(basis: CnHitBasis): string | null {
         snapshot.coverage === null
           ? `有效成分 ${snapshot.validCount} 只（上游板块指数，覆盖率不判）`
           : `有效成分 ${snapshot.validCount}/${snapshot.total} 只，覆盖 ${Math.round(snapshot.coverage * 100)}%`
-      const leader = snapshot.leader
-        ? `；领涨 ${snapshot.leader.name || snapshot.leader.symbol} ${percentText(snapshot.leader.changePercent)}`
+      // 上涨规则写领涨，下跌规则写领跌（只有选了具体板块、按成分算时才有领跌）。
+      const lead = basis.direction === 'down' && snapshot.laggard ? snapshot.laggard : snapshot.leader
+      const leader = lead
+        ? `；${lead === snapshot.leader ? '领涨' : '领跌'} ${lead.name || lead.symbol} ${percentText(lead.changePercent)}`
         : ''
       return `${head}；${coverage}；上涨 ${snapshot.up}、下跌 ${snapshot.down}${leader}`
     }
@@ -362,7 +366,7 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
           `- 详情：${detail}`,
           ...basis.map((line) => `- 依据：${line}`),
           `- 规则：${rules.join('、')}`,
-          `- 时间：${new Date(first.at).toISOString()}`,
+          `- 时间：${beijingTime(first.at)}（北京时间）`,
           `- 推送：${delivery}`,
         ].join('\n'),
         key: first.event,
