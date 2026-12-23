@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.tc-preview > .kc-app[data-example] {
+  box-sizing: border-box;
+  padding: 16px;
+  gap: 12px;
+  overflow: auto;
+}
+
+.tc-preview
+  > :is(
+    [data-example='wave-sequence'],
+    [data-example='wave-note'],
+    [data-example='wave-freshness'],
+    [data-example='wave-risk']
+  ) {
+  justify-content: center;
+}
+
+.tc-preview > :is([data-example='wave-note'], [data-example='wave-freshness']) {
+  align-items: flex-start;
+}
+
+/* 持续显示越限数值和颜色，避免每次进入白板重复脉冲。 */
+[data-example='wave-risk'] .k-meter .k-meter-track {
+  animation: none;
+}
+
+.wave-note-anchor {
+  position: fixed;
+  pointer-events: none;
+  anchor-name: --board-note;
+}
+
+.tc-world [data-example='wave-note'] [popover] {
+  position-anchor: --board-note;
+}

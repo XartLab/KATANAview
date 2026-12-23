@@ -2,6 +2,7 @@
 import { useSelector } from '@tanstack/react-store'
 import { I18nProvider } from '@lingui/react'
 import { applyRendering, installThemeRestyle, readRendering } from '@katana-ui/react'
+import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { createLedger, createMemoryPort, type Ledger } from '@katanaview/ledger'
 import { activateLocale, i18n } from '../../src/i18n/i18n'
@@ -30,6 +31,7 @@ import { BTC_PERP } from '@katanaview/ledger/testing'
 import { useLastClose } from '../../src/panels/chart/hud/last-close'
 import { katanaUIVersion } from './board-version'
 import { views, panels, pieceKey } from './pieces'
+import { waveExamples } from './wave'
 import { AccountParts } from './AccountParts'
 import { ChartParts } from './ChartParts'
 import { AccountPlan } from './AccountPlan'
@@ -56,6 +58,7 @@ import '../../src/styles/chat.css'
 import '../../src/styles/trace.css'
 import '../../src/styles/graphite.css'
 import '@katana-ui/react/ui.css'
+import './wave.css'
 
 declare const taste: { setup(id: string, attach: (root: ShadowRoot) => () => void): void }
 
@@ -222,6 +225,17 @@ for (const id of views) {
     root.host.append(mount)
     const app = createRoot(mount)
     let disposed = false
+    const Example = waveExamples.get(id)
+    if (Example) {
+      mount.dataset.example = id
+      // 原生画布在挂载后立即测量、适配首屏，首帧就应包含所有用例。
+      flushSync(() => app.render(<Example id={id} />))
+      return () => {
+        app.unmount()
+        mount.remove()
+        slot.remove()
+      }
+    }
     if (id.startsWith('acct-') || id.startsWith('quant-') || id.startsWith('trade-') || tradeExamples.has(id)) {
       void Promise.all([ready, paper]).then(([, book]) => {
         if (!disposed)

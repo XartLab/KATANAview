@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 改自 XartLab/KatanaUI v0.8.0 的 packages/react/gallery/usage/ 下的
 // SequenceNavUsage、FreshnessBadgeUsage、SymbolNoteUsage（MIT，见 LICENSE-katanaui，2026-12-23 读取）。
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createStore, useSelector } from '@tanstack/react-store'
 import { FreshnessBadge, SequenceNav, useNow } from '@katana-ui/react'
 import { SymbolNote } from '@katana-ui/react/quotes'
@@ -36,8 +36,39 @@ function FreshnessExample() {
 function NoteExample() {
   const symbol = symbols[useSelector(position) - 1]!
   const note = useSelector(notes, (values) => values[symbol] ?? '')
+  const host = useRef<HTMLSpanElement>(null)
+  // 白板的平移和缩放都通过 transform 实现。Chromium 计算顶层浮窗的锚点时会丢掉这两层变换。
+  // 把图标的屏幕坐标交给画布外的 CSS 锚点，弹窗仍由 SymbolNote 自己定位、翻边和关闭。
+  useEffect(() => {
+    const container = host.current!
+    const world = container.closest('.tc-world')
+    const item = container.closest('.tc-item')
+    if (!world || !item || !CSS.supports('position-area', 'block-end')) return
+    const anchor = document.createElement('span')
+    anchor.className = 'wave-note-anchor'
+    document.body.prepend(anchor)
+    const place = () => {
+      const icon = container.querySelector('button')
+      if (!icon) return
+      const { left, top, width, height } = icon.getBoundingClientRect()
+      Object.assign(anchor.style, { left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px' })
+    }
+    const camera = new MutationObserver(place)
+    const toggle = (event: Event) => {
+      camera.disconnect()
+      if ((event as ToggleEvent).newState !== 'open') return
+      place()
+      for (const target of [world, item]) camera.observe(target, { attributeFilter: ['style'] })
+    }
+    container.addEventListener('beforetoggle', toggle, true)
+    return () => {
+      camera.disconnect()
+      container.removeEventListener('beforetoggle', toggle, true)
+      anchor.remove()
+    }
+  }, [symbol])
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+    <span ref={host} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
       <b>{symbol}</b>
       <SymbolNote
         key={symbol}

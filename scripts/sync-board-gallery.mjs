@@ -43,7 +43,10 @@ const files = examples.map((path) => {
   }
   // 只挂载有数据的画板，直接使用原例的输入、格式化和交互文案。
   if (path === 'usage/SystemMonitorUsage.tsx') {
-    return [path, code + '\nexport { MON_LINKS, MON_STRATEGIES, MON_EVENTS, MON_KINDS, MON_NOW, MON_LABELS, MON_METRICS }\n']
+    return [
+      path,
+      code + '\nexport { MON_LINKS, MON_STRATEGIES, MON_EVENTS, MON_KINDS, MON_NOW, MON_LABELS, MON_METRICS }\n',
+    ]
   }
   if (path === 'usage/StrategyReportUsage.tsx') {
     return [path, code + '\nexport { CAPITAL, benchmark, PROPERTIES, FORMAT, LABELS }\n']

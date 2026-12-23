@@ -2,6 +2,7 @@
 import { katanaUIVersion } from './board-version'
 import { compareGroup, compareTickets, tradeFlows } from './TradeExamples'
 import { TRADE_PARTS } from './TradingParts'
+import { waveGroups, waveOverview } from './wave'
 import { CATALOG_ITEMS } from '../../src/panels/catalog'
 import { isBuilt } from '../../src/panels/registry'
 
@@ -41,6 +42,7 @@ const book: Piece[] = [
   ['unused-tape', '逐笔成交 · 示例', 410, 434, 1340, 820],
 ]
 const sets = new Map<string, Piece[]>([
+  ...waveGroups,
   [compareGroup, compareTickets],
   [
     '图上交易',
@@ -119,15 +121,19 @@ for (const item of CATALOG_ITEMS) {
 }
 const params = new URLSearchParams(location.search)
 const solo = params.get('solo')
-const section = params.get('group') ?? compareGroup
+const group = params.get('group')
+const section = group && sets.has(group) ? group : waveOverview
 const active = solo
   ? [...sets.values()]
       .flat()
       .filter(([id]) => id === solo)
       .slice(0, 1)
-  : (sets.get(section) ?? compareTickets)
-export const pieceKey = (id: string) =>
-  solo || id.startsWith('unused-') ? id : (section === compareGroup ? 'native-' : section === '自选联动' ? 'watch-' : 'part-') + id
+  : sets.get(section)!
+export function pieceKey(id: string) {
+  if (solo || id.startsWith('unused-')) return id
+  if (id.startsWith('wave-')) return section + '-' + id
+  return (section === compareGroup ? 'native-' : section === '自选联动' ? 'watch-' : 'part-') + id
+}
 export const views = active.map(([id]) => id).filter((id) => !id.startsWith('unused-'))
 for (const [id, name, w, h, x, y] of active) {
   const template = document.createElement('template')
@@ -140,12 +146,13 @@ if (!solo) {
   nav.className = 'parts-nav'
   for (const [key] of sets) {
     const a = document.createElement('a')
-    a.textContent = key
-    a.href = key === compareGroup ? './' : '?group=' + encodeURIComponent(key)
+    a.textContent = key === waveOverview ? `${key} · ${katanaUIVersion}` : key
+    a.href = key === waveOverview ? './' : '?group=' + encodeURIComponent(key)
     if (key === section) a.setAttribute('aria-current', 'page')
     nav.append(a)
   }
   document.body.append(nav)
+  nav.querySelector('[aria-current]')?.scrollIntoView({ inline: 'nearest' })
   // 原生白板按路径保存同一套缩放。切组时用原生 Fit 显示这一组的完整范围。
   const key = 'katana:parts:group'
   const viewport = section + ':' + active.map(([id,,w,h,x,y]) => [id,w,h,x,y].join('/')).join(',')
