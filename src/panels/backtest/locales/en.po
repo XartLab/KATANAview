@@ -66,11 +66,6 @@ msgstr "{sell} · limit-down day"
 msgid "{width}（{date} 起）"
 msgstr ""
 
-#: src/panels/backtest/use-signal-text.ts
-msgctxt "策略作者起的信号名，原样加引号"
-msgid "「{name}」"
-msgstr "“{name}”"
-
 #: src/panels/backtest/TradeKlineDialog.tsx
 msgid "A 股标注"
 msgstr "A-share notes"
@@ -207,6 +202,19 @@ msgstr "Commission"
 msgid "佣金 {0}，印花税 {1}，过户费 {2}"
 msgstr ""
 
+#: src/panels/backtest/use-signal-text.ts
+msgid "信号 #{number}"
+msgstr "signal #{number}"
+
+#: src/panels/backtest/use-signal-text.ts
+msgid "信号：{name}"
+msgstr "signal: {name}"
+
+#: src/panels/backtest/use-signal-text.ts
+msgctxt "策略作者起的信号名，原样加引号"
+msgid "信号「{name}」"
+msgstr "signal “{name}”"
+
 #: src/panels/backtest/show-trade.ts
 msgid "先联动：给回测面板和图表选同一个联动组（面板左上角的圆点），才能在图表里打开。"
 msgstr "Link first: put the backtest panel and a chart in the same link group (the dot at the panel's top left) to open it on the chart."
@@ -247,17 +255,17 @@ msgstr "Exit {0}"
 
 #. placeholder {0}: when(trade.exitTime)
 #: src/panels/backtest/TradeKlineDialog.tsx
-msgid "出场 {0}（信号：{exitSignal}）"
-msgstr "Exit {0} (signal: {exitSignal})"
+msgid "出场 {0}（{exitSignal}）"
+msgstr "Exit {0} ({exitSignal})"
+
+#: src/panels/backtest/TradesTable.tsx
+msgid "出场{name}"
+msgstr "Exit {name}"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TradesTable.tsx
 msgid "出场价"
 msgstr "Exit price"
-
-#: src/panels/backtest/TradesTable.tsx
-msgid "出场信号：{name}"
-msgstr "Exit signal: {name}"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "出场时间"
@@ -759,18 +767,17 @@ msgstr "Entry"
 
 #. placeholder {0}: when(trade.entryTime)
 #: src/panels/backtest/TradeKlineDialog.tsx
-msgid "进场 {0}（信号：{entrySignal}）"
-msgstr "Entry {0} (signal: {entrySignal})"
+msgid "进场 {0}（{entrySignal}）"
+msgstr "Entry {0} ({entrySignal})"
+
+#: src/panels/backtest/TradesTable.tsx
+msgid "进场{name}"
+msgstr "Entry {name}"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TradesTable.tsx
 msgid "进场价"
 msgstr "Entry price"
-
-#. placeholder {0}: signal(trade.signal)
-#: src/panels/backtest/TradesTable.tsx
-msgid "进场信号：{0}"
-msgstr "Entry signal: {0}"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "进场时间"

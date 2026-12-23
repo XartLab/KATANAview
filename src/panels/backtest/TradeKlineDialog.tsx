@@ -327,13 +327,13 @@ function Body({
         </div>
       </dl>
       <p className="kc-trade-kline-when">
-        {t`进场 ${when(trade.entryTime)}（信号：${entrySignal}）`}
+        {t`进场 ${when(trade.entryTime)}（${entrySignal}）`}
         {' → '}
         {span.open || trade.exitTime === null
           ? t`未平，按最后一根收盘计`
           : exitSignal === null
             ? t`出场 ${when(trade.exitTime)}`
-            : t`出场 ${when(trade.exitTime)}（信号：${exitSignal}）`}
+            : t`出场 ${when(trade.exitTime)}（${exitSignal}）`}
       </p>
       {ashare && (
         <ul className="kc-trade-kline-tags" aria-label={t`A 股标注`}>

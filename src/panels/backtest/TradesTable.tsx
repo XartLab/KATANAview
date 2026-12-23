@@ -62,7 +62,10 @@ export function TradesTable({ ctx, run, result }: { ctx: PanelContext; run: Stra
       id: 'entry',
       type: 'number',
       text: (trade) => when(trade.entryTime),
-      title: (trade) => t`进场信号：${signal(trade.signal)}`,
+      title: (trade) => {
+        const name = signal(trade.signal)
+        return t`进场${name}`
+      },
     },
     { id: 'entryPrice', type: 'number', text: (trade) => price(trade.entryPrice) },
     {
@@ -73,7 +76,7 @@ export function TradesTable({ ctx, run, result }: { ctx: PanelContext; run: Stra
         const exit = exitSignalIndex(trade)
         if (exit === null) return undefined
         const name = signal(exit)
-        return t`出场信号：${name}`
+        return t`出场${name}`
       },
     },
     { id: 'exitPrice', type: 'number', text: (trade) => (trade.exitPrice === null ? '—' : price(trade.exitPrice)) },

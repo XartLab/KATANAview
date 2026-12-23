@@ -66,11 +66,6 @@ msgstr "{sell} · 跌停日"
 msgid "{width}（{date} 起）"
 msgstr "{width}（{date} 起）"
 
-#: src/panels/backtest/use-signal-text.ts
-msgctxt "策略作者起的信号名，原样加引号"
-msgid "「{name}」"
-msgstr "「{name}」"
-
 #: src/panels/backtest/TradeKlineDialog.tsx
 msgid "A 股标注"
 msgstr "A 股标注"
@@ -207,6 +202,19 @@ msgstr "佣金"
 msgid "佣金 {0}，印花税 {1}，过户费 {2}"
 msgstr "佣金 {0}，印花税 {1}，过户费 {2}"
 
+#: src/panels/backtest/use-signal-text.ts
+msgid "信号 #{number}"
+msgstr "信号 #{number}"
+
+#: src/panels/backtest/use-signal-text.ts
+msgid "信号：{name}"
+msgstr "信号：{name}"
+
+#: src/panels/backtest/use-signal-text.ts
+msgctxt "策略作者起的信号名，原样加引号"
+msgid "信号「{name}」"
+msgstr "信号「{name}」"
+
 #: src/panels/backtest/show-trade.ts
 msgid "先联动：给回测面板和图表选同一个联动组（面板左上角的圆点），才能在图表里打开。"
 msgstr "先联动：给回测面板和图表选同一个联动组（面板左上角的圆点），才能在图表里打开。"
@@ -247,17 +255,17 @@ msgstr "出场 {0}"
 
 #. placeholder {0}: when(trade.exitTime)
 #: src/panels/backtest/TradeKlineDialog.tsx
-msgid "出场 {0}（信号：{exitSignal}）"
-msgstr "出场 {0}（信号：{exitSignal}）"
+msgid "出场 {0}（{exitSignal}）"
+msgstr "出场 {0}（{exitSignal}）"
+
+#: src/panels/backtest/TradesTable.tsx
+msgid "出场{name}"
+msgstr "出场{name}"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TradesTable.tsx
 msgid "出场价"
 msgstr "出场价"
-
-#: src/panels/backtest/TradesTable.tsx
-msgid "出场信号：{name}"
-msgstr "出场信号：{name}"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "出场时间"
@@ -759,18 +767,17 @@ msgstr "进场"
 
 #. placeholder {0}: when(trade.entryTime)
 #: src/panels/backtest/TradeKlineDialog.tsx
-msgid "进场 {0}（信号：{entrySignal}）"
-msgstr "进场 {0}（信号：{entrySignal}）"
+msgid "进场 {0}（{entrySignal}）"
+msgstr "进场 {0}（{entrySignal}）"
+
+#: src/panels/backtest/TradesTable.tsx
+msgid "进场{name}"
+msgstr "进场{name}"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TradesTable.tsx
 msgid "进场价"
 msgstr "进场价"
-
-#. placeholder {0}: signal(trade.signal)
-#: src/panels/backtest/TradesTable.tsx
-msgid "进场信号：{0}"
-msgstr "进场信号：{0}"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "进场时间"
