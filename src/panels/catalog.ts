@@ -1033,6 +1033,16 @@ export const CATALOG: readonly CatalogEntry[] = [
             message: 'KATANA 内置分析工具 · 快讯与公告去重后分出重点，首屏 6 张卡加更多，按来源、重点、自选与关键字筛',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-minute-signals.title', message: '分钟信号' }),
+        'cn-minute-signals',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-minute-signals.reference',
+            message:
+              'KATANA 内置分析工具 · 一分钟 K 逐分钟的均价、涨跌幅、放量比、距高低与距涨停，条件回放写触发时刻、读数与依据（功能参照 tick-stock-panel 盘中信号）',
+          }),
+      ),
     ],
   ),
   group(

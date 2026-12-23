@@ -92,6 +92,9 @@ export const DATASET_TRUST = {
   'cn.turnoverProjection': { trust: 'platform', name: msg`预测成交` },
   // 封板盘口：本机服务取的五档按 cn-seal.ts 判的，跟涨跌停池同一批票。
   'cn.seals': { trust: 'platform', name: msg`封板盘口` },
+  // 分钟信号（#3043）：本机服务由分钟 K 按 cn-minute-features.ts 算的读数与回放。
+  'cn.minuteFeatures': { trust: 'platform', name: msg`分钟读数` },
+  'cn.minuteReplay': { trust: 'platform', name: msg`分钟信号回放` },
 } as const satisfies Record<string, DatasetTrust>
 
 const known = (id: string): DatasetTrust | undefined =>

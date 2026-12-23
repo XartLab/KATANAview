@@ -126,9 +126,11 @@ export function AnalysisBody({
   // 联动用最新的 dispatch（ctx 每次渲染都是新的）；在提交之后记下，不在渲染里写 ref。
   const dispatch = useRef(ctx.dispatch)
   const openDialog = useRef(ctx.openDialog)
+  const symbolNow = useRef(ctx.instance.symbol)
   useLayoutEffect(() => {
     dispatch.current = ctx.dispatch
     openDialog.current = ctx.openDialog
+    symbolNow.current = ctx.instance.symbol
   })
   const listId = list.id
   const listName = watchlistName(list)
@@ -155,6 +157,15 @@ export function AnalysisBody({
         newAlert: (symbol) => openDialog.current({ type: 'alert', symbol }),
       },
       retry: () => setAttempt((value) => value + 1),
+      // 在图上看某一段（#3043）：先换品种再 showRange，同「数据」面板的「在图上看」（data-status/show-on-chart.ts）；没进联动组时 showRange 回原因。
+      showRange: (symbol, from, to) => {
+        if (symbolNow.current !== symbol) {
+          const changed = dispatch.current({ type: 'symbol', symbol })
+          if (!changed.ok) return changed
+        }
+        const shown = dispatch.current({ type: 'showRange', symbol, from, to })
+        return shown.ok ? { ok: true } : shown
+      },
       // 来源角标的「打开原表」（#1069）：在这个面板旁边开一个只含这张表的分析组件面板，定义由我们生成、不经 Agent。
       openTable: (dataset, params) =>
         host.placePanel(ctx.instance.id, 'analysis', {
