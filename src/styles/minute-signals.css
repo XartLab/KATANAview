@@ -123,14 +123,15 @@
 .kc-ms-group {
   display: grid;
   grid-template-columns: max-content;
-  grid-auto-columns: minmax(68px, auto);
+  grid-auto-columns: minmax(64px, max-content);
   grid-auto-flow: column;
+  justify-content: start;
   grid-template-rows: auto auto;
   flex: 1 1 auto;
-  column-gap: var(--space-3);
+  column-gap: var(--space-2);
   row-gap: 2px;
   margin: 0;
-  padding: var(--space-1) var(--space-3) var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-2);
   min-width: 0;
   box-shadow: -1px 0 0 var(--line-100);
 }
@@ -368,27 +369,38 @@
     box-shadow: none;
     overflow: visible;
   }
+  /* 窄格整页滚：触发表给定高（约 14 行），不然 flex 的 0 基准把它压到最小高（第三轮截图只剩 5 行）。 */
   .kc-ms-triggers {
-    max-height: 360px;
+    flex: 0 0 auto;
+    height: 360px;
   }
 }
 .kc-ms-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  row-gap: var(--space-2);
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--line-100);
 }
+/* 表单是两列：左边字（按最长的那个定宽，中英都齐，第三轮截图：英文「Condition」顶到下拉框），右边控件一行放不下就换行。 */
+.kc-ms-form {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+}
 .kc-ms-field {
+  display: contents;
+}
+.kc-ms-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
+.kc-ms-form > .kc-ms-hint {
+  grid-column: 2;
+}
 .kc-ms-label {
-  flex: 0 0 auto;
-  width: 36px;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }

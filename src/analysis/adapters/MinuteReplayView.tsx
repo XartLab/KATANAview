@@ -288,104 +288,120 @@ export function MinuteReplayView(props: MinuteReplayProps) {
       >
         <div className="kc-ms-field">
           <span className="kc-ms-label">{t({ message: '条件', context: '分钟信号回放的表单' })}</span>
-          <Select
-            label={t`特征`}
-            width={156}
-            value={params.feature}
-            options={MINUTE_FEATURE_IDS.map((feature) => [feature, labels.feature[feature]] as const)}
-            onValue={(value) => {
-              const feature = value as MinuteFeature
-              set({ feature, ...DEFAULT_CONDITIONS[feature] })
-            }}
-          />
-          <Select
-            label={t`比较`}
-            width={88}
-            value={params.op}
-            options={MINUTE_OPS.map((op) => [op, labels.op[op]] as const)}
-            onValue={(value) => set({ op: value as MinuteOp })}
-          />
-          <NumberInput
-            label={t`阈值`}
-            size="sm"
-            width={96}
-            value={params.threshold}
-            step={
-              FEATURE_UNIT[params.feature] === 'multiple' ? 0.5 : FEATURE_UNIT[params.feature] === 'ratio' ? 0.5 : 0.01
-            }
-            {...(unit ? { unit } : {})}
-            onValue={(value) => set({ threshold: value })}
-          />
+          <div className="kc-ms-controls">
+            <Select
+              label={t`特征`}
+              width={156}
+              value={params.feature}
+              options={MINUTE_FEATURE_IDS.map((feature) => [feature, labels.feature[feature]] as const)}
+              onValue={(value) => {
+                const feature = value as MinuteFeature
+                set({ feature, ...DEFAULT_CONDITIONS[feature] })
+              }}
+            />
+            <Select
+              label={t`比较`}
+              width={88}
+              value={params.op}
+              options={MINUTE_OPS.map((op) => [op, labels.op[op]] as const)}
+              onValue={(value) => set({ op: value as MinuteOp })}
+            />
+            <NumberInput
+              label={t`阈值`}
+              size="sm"
+              width={96}
+              value={params.threshold}
+              step={
+                FEATURE_UNIT[params.feature] === 'multiple'
+                  ? 0.5
+                  : FEATURE_UNIT[params.feature] === 'ratio'
+                    ? 0.5
+                    : 0.01
+              }
+              {...(unit ? { unit } : {})}
+              onValue={(value) => set({ threshold: value })}
+            />
+          </div>
         </div>
         <div className="kc-ms-field">
           <span className="kc-ms-label">{t`标的`}</span>
-          <Segmented
-            size="sm"
-            label={t`标的从哪来`}
-            value={params.universe}
-            options={[
-              ['watchlist', t`自选 · ${props.watchlist.length} 只`],
-              ['manual', t`手填`],
-            ]}
-            onValue={(value) => set({ universe: value === 'manual' ? 'manual' : 'watchlist' })}
-          />
-          {params.universe === 'manual' && (
-            <TextInput
+          <div className="kc-ms-controls">
+            <Segmented
               size="sm"
-              className="kc-ms-codes"
-              aria-label={t`代码，空格或逗号隔开`}
-              placeholder={t`600519 000001 sh688981…`}
-              value={params.codes}
-              onChange={(event) => set({ codes: event.target.value })}
+              label={t`标的从哪来`}
+              value={params.universe}
+              options={[
+                ['watchlist', t`自选 · ${props.watchlist.length} 只`],
+                ['manual', t`手填`],
+              ]}
+              onValue={(value) => set({ universe: value === 'manual' ? 'manual' : 'watchlist' })}
             />
-          )}
-          {params.universe === 'manual' && props.manual.symbols.length > 0 && (
-            <span className="kc-ms-hint">{t`${props.manual.symbols.length} 只`}</span>
-          )}
-          {params.universe === 'manual' && props.manual.bad.length > 0 && (
-            <span className="kc-ms-hint is-warn">{t`认不出：${props.manual.bad.slice(0, 3).join(t({ message: '、', context: '列举的分隔' }))}`}</span>
-          )}
-          {props.manual.dropped > 0 && params.universe === 'manual' && (
-            <span className="kc-ms-hint is-warn">
-              {t`最多 ${REPLAY_LIMITS.symbols} 只，另有 ${props.manual.dropped} 只没进`}
-            </span>
-          )}
+            {params.universe === 'manual' && (
+              <TextInput
+                size="sm"
+                className="kc-ms-codes"
+                aria-label={t`代码，空格或逗号隔开`}
+                placeholder={t`600519 000001 sh688981…`}
+                value={params.codes}
+                onChange={(event) => set({ codes: event.target.value })}
+              />
+            )}
+            {params.universe === 'manual' && props.manual.symbols.length > 0 && (
+              <span className="kc-ms-hint">{t`${props.manual.symbols.length} 只`}</span>
+            )}
+            {params.universe === 'manual' && props.manual.bad.length > 0 && (
+              <span className="kc-ms-hint is-warn">{t`认不出：${props.manual.bad.slice(0, 3).join(t({ message: '、', context: '列举的分隔' }))}`}</span>
+            )}
+            {props.manual.dropped > 0 && params.universe === 'manual' && (
+              <span className="kc-ms-hint is-warn">
+                {t`最多 ${REPLAY_LIMITS.symbols} 只，另有 ${props.manual.dropped} 只没进`}
+              </span>
+            )}
+          </div>
         </div>
         <div className="kc-ms-field">
           <span className="kc-ms-label">{t`区间`}</span>
-          <DateTimeInput
-            label={t`起始`}
-            size="sm"
-            date={params.start}
-            onDate={(start) => set({ start })}
-            max={props.today}
-          />
-          <span className="kc-ms-dash">–</span>
-          <DateTimeInput label={t`结束`} size="sm" date={params.end} onDate={(end) => set({ end })} max={props.today} />
-          <Segmented
-            size="sm"
-            label={t`快速选区间`}
-            value={null}
-            options={[
-              ['5', t`5 日`],
-              ['20', t`20 日`],
-              ['40', t`40 日`],
-            ]}
-            onValue={(value) => quick(Number(value))}
-          />
-          <span className="kc-ms-spacer" />
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            disabled={blocked !== null}
-            pending={props.run.status === 'running'}
-          >
-            {t`回放`}
-          </Button>
-          <Button type="button" size="sm" disabled={!done} onClick={props.onExport}>
-            {t`导出 CSV`}
-          </Button>
+          <div className="kc-ms-controls">
+            <DateTimeInput
+              label={t`起始`}
+              size="sm"
+              date={params.start}
+              onDate={(start) => set({ start })}
+              max={props.today}
+            />
+            <span className="kc-ms-dash">–</span>
+            <DateTimeInput
+              label={t`结束`}
+              size="sm"
+              date={params.end}
+              onDate={(end) => set({ end })}
+              max={props.today}
+            />
+            <Segmented
+              size="sm"
+              label={t`快速选区间`}
+              value={null}
+              options={[
+                ['5', t`5 日`],
+                ['20', t`20 日`],
+                ['40', t`40 日`],
+              ]}
+              onValue={(value) => quick(Number(value))}
+            />
+            <span className="kc-ms-spacer" />
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={blocked !== null}
+              pending={props.run.status === 'running'}
+            >
+              {t`回放`}
+            </Button>
+            <Button type="button" size="sm" disabled={!done} onClick={props.onExport}>
+              {t`导出 CSV`}
+            </Button>
+          </div>
         </div>
         {blocked && <p className="kc-ms-hint is-warn">{blocked}</p>}
       </form>
