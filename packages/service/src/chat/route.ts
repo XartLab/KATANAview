@@ -6,8 +6,12 @@
 //   GET  /chat/credentials                 {vault, credentials: [...], env}：模型凭据库（#1915）。**不含 key，只有末四位**；env 是环境变量那条（没配是 null）
 //   PUT  /chat/credentials/<slug>          {preset, label?, model, wire, endpoint?, apiKey?}：存 / 改（apiKey 不给就沿用已存的）。回 {credential, ...列表} 或 400 {error: 'invalid', field}、409 保险箱不可用
 //   DELETE /chat/credentials/<slug>        删，回列表
+//   GET  /chat/sessions[?q=<关键字>]        {sessions: [{id, title, titled, createdAt, updatedAt, messages, phase, agent, match}]}：会话历史（#3022），最后更新的在前；q 搜标题与内容，match 是内容里命中的一段
 //   GET  /chat/sessions/<id>               {snapshot}；?revision=N 且没变回 {unchanged: true}；没有这个会话 404
+//   PATCH /chat/sessions/<id>              {title} → {session: 列表的一行}；空白是改回用第一句话；没有这个会话 404
+//   DELETE /chat/sessions/<id>             → {ok: true}：删掉（正在写就先停下），落盘的也删，订着 events 的流随之断开；没有这个会话 404
 //   GET  /chat/sessions/<id>/events        SSE：先发一个当前快照，之后每次变化发一个（data: 快照 JSON）；页面用 fetch 读流（要带 Authorization，EventSource 带不了）
+//                                          每帧是整份快照（不是增量），带 revision：刷新页面或在另一处打开时，第一帧就是写到哪的全貌，之后接着收，不重复、不丢
 //   POST /chat/sessions/<id>/prompt        {message} → {snapshot}
 //   POST /chat/sessions/<id>/abort         → {snapshot}
 //   POST /chat/sessions/<id>/tool-result   {callId, text, isError} → {snapshot}；没有这个等待中的调用 404
@@ -21,6 +25,7 @@ import { VaultError } from '../secrets/vault.ts'
 import { chatModelFromCredential, type ChatModelChoice } from './config.ts'
 import { CREDENTIAL_SLUG, parseCredential, type CredentialStore } from './credentials.ts'
 import { createChatEngine, type ChatEngine, type ChatSnapshot, type ChatToolSpec } from './engine.ts'
+import type { ChatStore } from './session-store.ts'
 import { PRESETS } from './presets.ts'
 
 export const CHAT_PATH = '/chat'
@@ -29,6 +34,8 @@ export const CHAT_PATH = '/chat'
 export const MAX_CHAT_BODY = 1024 * 1024
 /** 一条凭据的请求体上限：几个短字段加一把 key，起步值（待定）。 */
 const MAX_CREDENTIAL_BODY = 16 * 1024
+/** 改名的请求体上限：标题最多 80 字（engine.ts 的 MAX_TITLE），UTF-8 一字最多 4 字节，加 JSON 外壳，4 KB 够；起步值（待定）。 */
+const MAX_TITLE_BODY = 4096
 /** 工具的个数、名字与说明的长度上限：起步值（待定）。 */
 const MAX_TOOLS = 64
 const MAX_TEXT = 4096
@@ -50,6 +57,8 @@ export type ChatServiceOptions = {
   credentials?: CredentialStore
   /** 只给测试注入：凭据换成的适配器用它发请求。 */
   fetch?: typeof fetch
+  /** 会话落盘（#3022）；不给就只在内存里，服务重启就没了。 */
+  store?: ChatStore
 }
 
 /** env：环境变量那一条（#1959）；它永远是后备凭据：页面没选凭据就用它。 */
@@ -90,7 +99,15 @@ export function createChatService(env: ChatModelChoice, options: ChatServiceOpti
         : { available: false, reason: choice.reason }
     },
     resolve,
-    engine: createChatEngine(options.now ? { now: options.now } : {}),
+    engine: createChatEngine({
+      ...(options.now ? { now: options.now } : {}),
+      ...(options.store ? { store: options.store } : {}),
+      // 重启后读回的会话接着聊：按建会话时选的凭据重新取模型，取不到是 null（引擎写明这个会话的模型不在了）。
+      resolve: (credential) => {
+        const choice = resolve(credential)
+        return choice.ok ? choice.model : null
+      },
+    }),
     credentials,
   }
 }
@@ -183,14 +200,19 @@ export async function routeChat(
     }
     const engine = service.engine
     if (pathname === `${CHAT_PATH}/sessions`) {
+      if (method === 'GET')
+        return reply(200, {
+          sessions: engine.list(new URL(request.url ?? '/', 'http://x').searchParams.get('q') ?? ''),
+        })
       if (method !== 'POST') return reply(405, { error: 'method_not_allowed' })
       const body = await readJson(request, MAX_CHAT_BODY)
       const tools = isRecord(body) ? parseTools(body.tools) : null
       if (!isRecord(body) || typeof body.prompt !== 'string' || body.prompt === '' || !tools)
         return reply(400, { error: 'invalid' })
-      const choice = service.resolve(typeof body.credential === 'string' ? body.credential : null)
+      const credential = typeof body.credential === 'string' && body.credential !== '' ? body.credential : null
+      const choice = service.resolve(credential)
       if (!choice.ok) return reply(503, { error: 'unavailable', reason: choice.reason })
-      return reply(200, engine.create(body.prompt, tools, choice.model))
+      return reply(200, engine.create(body.prompt, tools, choice.model, credential))
     }
     const matched = /^\/chat\/sessions\/([^/]+)(?:\/(events|prompt|abort|tool-result))?$/.exec(pathname)
     if (!matched) return reply(404, { error: 'not_found' })
@@ -199,6 +221,14 @@ export async function routeChat(
     const found = (snapshot: ChatSnapshot | null) =>
       snapshot ? reply(200, { snapshot }) : reply(404, { error: 'not_found' })
 
+    if (action === undefined && method === 'DELETE')
+      return engine.remove(id) ? reply(200, { ok: true }) : reply(404, { error: 'not_found' })
+    if (action === undefined && method === 'PATCH') {
+      const body = await readJson(request, MAX_TITLE_BODY)
+      if (!isRecord(body) || typeof body.title !== 'string') return reply(400, { error: 'invalid' })
+      const session = engine.rename(id, body.title)
+      return session ? reply(200, { session }) : reply(404, { error: 'not_found' })
+    }
     if (action === undefined) {
       if (method !== 'GET') return reply(405, { error: 'method_not_allowed' })
       const snapshot = engine.snapshot(id)
@@ -210,7 +240,8 @@ export async function routeChat(
     if (action === 'events') {
       if (method !== 'GET') return reply(405, { error: 'method_not_allowed' })
       const write = (snapshot: ChatSnapshot) => response.write(`data: ${JSON.stringify(snapshot)}\n\n`)
-      const stop = engine.watch(id, write)
+      // 会话被删：流断开，页面下一次读到 404（会话没了）。
+      const stop = engine.watch(id, write, () => response.end())
       const first = engine.snapshot(id)
       if (!stop || !first) return reply(404, { error: 'not_found' })
       response.writeHead(200, {

@@ -42,6 +42,7 @@ import { createDerivativesStore } from './exchanges/derivatives-store.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
 import { chatModelFromEnv } from './chat/config.ts'
 import { createCredentialStore } from './chat/credentials.ts'
+import { createFileChatStore } from './chat/session-store.ts'
 import { createChatService, type ChatService } from './chat/route.ts'
 import { backfillInbox } from './inbox/backfill.ts'
 import { createMainDataStatus, type DataStatusService } from './data-status/route.ts'
@@ -257,7 +258,11 @@ export function createProductionSources({
     closeSources()
   }
   const account = sources.account
-  const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) })
+  // 会话历史落盘（#3022）：给了数据目录就存在 <数据目录>/chat/sessions/，服务重启后照样列出、接着聊。
+  const chat = createChatService(chatModelFromEnv(process.env), {
+    credentials: createCredentialStore(vault),
+    ...(dataDir ? { store: createFileChatStore(join(dataDir, 'chat', 'sessions')) } : {}),
+  })
   const pageCalls = createPageCallsService()
   tasks = createTasksService({
     ...(dataDir ? { dataDir } : {}),
