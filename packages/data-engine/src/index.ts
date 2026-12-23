@@ -101,6 +101,8 @@ type NativeModule = {
   ashareDailyBasics(closes: Float64Array, volumes: Float64Array, prevs: Float64Array): AshareDailyBasics
   ashareSealVerdict(input: AshareSealInput): AshareSealVerdict
   ashareSealEvents(points: AshareSealPoint[], dropRatio?: number): AshareSealEvent[]
+  NativeAshareTape: new () => AshareTape
+  NativeAshareMembers: new (concept: AshareMemberColumns, industry: AshareMemberColumns) => AshareMembers
   NativeSealTracker: new (dropRatio?: number) => AshareSealTracker
 }
 
@@ -260,7 +262,8 @@ export type AsharePhaseSegment = {
   avgPromo: number | null
   avgSealRate: number
   nextPhase: AsharePhase | null
-  mainlines: string
+  /** 段内主导主线前 3；没有成分可用是空。 */
+  mainlines: string | null
   leaderSymbol: string | null
   leaderName: string | null
 }
@@ -315,7 +318,14 @@ export type AshareRotationRow = {
   cumulative: string
   ranks: string
 }
-export type AshareMemberStock = { symbol: string; name: string; change: number; boards: number; amount: number }
+/** 停牌的涨跌幅与成交额是空的。 */
+export type AshareMemberStock = {
+  symbol: string
+  name: string
+  change: number | null
+  boards: number
+  amount: number | null
+}
 
 /** 最后 keep 天的板块涨幅轮动，每个成员一行，按最新名次排。 */
 export const simAshareBoardRotation = (
@@ -326,6 +336,83 @@ export const simAshareBoardRotation = (
 /** dates 最后一天一个概念（行业）的成分股，按涨跌幅排。 */
 export const simAshareBoardMembers = (dates: readonly string[], member: string): AshareMemberStock[] =>
   native().simAshareBoardMembers([...dates], member)
+
+// 真实的全市场日线（Rust 侧 src/ashare/tape.rs，计算跟模拟行情共用 cycle.rs）。
+
+/**
+ * 要写进 AshareTape 的一批：日历、名单、基准是这一刻整份的，格子只给 days 这几天。
+ * 数字列按 [第几天][票] 摊平：下标 = 第几天 × 票数 + 票，那天没有这只票是 NaN。停牌的那天照盘后包给（最高价 0）。
+ */
+export type AshareTapeUpdate = {
+  dates: string[]
+  /** 每天存没存（没存的那天前后接不上）。 */
+  stored: boolean[]
+  symbols: string[]
+  /** 每只票到哪一天（下标，不含）为止不设涨跌幅。 */
+  free: Uint32Array
+  /** 简称的变动：第 stock 只票从第 from 天起叫 name，同一只按天从早到晚。 */
+  names: { stock: number; from: number; name: string }[]
+  /** 板块基准指数：key 是 SH（沪主板）、STAR、SZ、GEM、BJ，一天一个收盘与昨收。 */
+  bench: { key: string; close: Float64Array; prevClose: Float64Array }[]
+  /** 下面各列是哪几天（日历里的下标）。 */
+  days: Uint32Array
+  open: Float32Array
+  high: Float32Array
+  low: Float32Array
+  close: Float32Array
+  prevClose: Float32Array
+  /** 涨跌停价（调用方按规则表算）；没有规则是 NaN。 */
+  limitUp: Float32Array
+  limitDown: Float32Array
+  amount: Float64Array
+}
+
+/** 一批（票，板块名）对，两列一样长。 */
+export type AshareMemberColumns = { symbols: string[]; names: string[] }
+/** 装进 Rust 的成分（概念，与写成「一级-二级」的行业）：不透明，交给 AshareTape 用。 */
+export type AshareMembers = { readonly pairs: number }
+
+/** 全市场日线的一份存档，新建时是空的。看哪一天给它的下标 end，那天没存会抛错。算在线程池里，不占 JS 线程。 */
+export type AshareTape = {
+  /** 写进一批（占 JS 线程）。没写到的日子按日期、代码留着原来的格子。已经在算的表不受影响，算的是调用那一刻的存档。 */
+  update(batch: AshareTapeUpdate): void
+  /** end 往回不缺日的交易日里，去掉预热的 20 天还能出几天。 */
+  usableDays(end: number): number
+  marketPhase(end: number, days: number): Promise<AsharePhaseDay[]>
+  phaseSegments(
+    end: number,
+    days: number,
+    members: AshareMembers | null,
+    filter?: AshareMainlineFilter,
+  ): Promise<AsharePhaseSegment[]>
+  limitLadder(end: number, direction: AshareLadderDirection): Promise<AshareLadderRow[]>
+  abnormalEdge(end: number): Promise<AshareEdgeRow[]>
+  mainline(
+    end: number,
+    members: AshareMembers,
+    kind: AshareMainlineKind,
+    filter?: AshareMainlineFilter,
+  ): Promise<AshareMainlineRow[]>
+  mainlineLeaders(
+    end: number,
+    days: number,
+    members: AshareMembers,
+    kind: AshareMainlineKind,
+    filter?: AshareMainlineFilter,
+  ): Promise<AshareMainlineLeader[]>
+  boardRotation(
+    end: number,
+    days: number,
+    members: AshareMembers,
+    kind: AshareMainlineKind,
+  ): Promise<AshareRotationRow[]>
+  /** 没有叫这个名字的板块是 null。 */
+  boardMembers(end: number, members: AshareMembers, board: string): Promise<AshareMemberStock[] | null>
+}
+
+export const ashareTape = (): AshareTape => new (native().NativeAshareTape)()
+export const ashareMembers = (concept: AshareMemberColumns, industry: AshareMemberColumns): AshareMembers =>
+  new (native().NativeAshareMembers)(concept, industry)
 
 // 模拟行情的 A 股（Rust 侧 src/ashare/market.rs）：目录、当天全市场、板块、涨跌分布、日 K、分钟 K。dates 一律是模拟市场起点到那天的全部交易日。
 

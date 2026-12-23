@@ -386,6 +386,14 @@ describe('数据集', () => {
       'cn.events',
       'cn.dailyDigest',
       'cn.closeCompare',
+      'cn.marketPhase',
+      'cn.phaseSegments',
+      'cn.mainline',
+      'cn.mainlineLeaders',
+      'cn.limitLadder',
+      'cn.boardRankRotation',
+      'cn.themeMembers',
+      'cn.abnormalEdge',
     ])
   })
 

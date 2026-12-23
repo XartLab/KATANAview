@@ -5,9 +5,10 @@
 //! 日期是 `YYYY-MM-DD` 的字符串，整数列（毫秒时间戳）也走 `Float64Array`（2^53 以内不丢精度）。
 //! 干活都在 libuv 的线程池里（`AsyncTask`），不占 JS 线程。
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
-use napi::bindgen_prelude::{AsyncTask, Buffer, Float64Array, Int32Array};
+use napi::bindgen_prelude::{AsyncTask, Buffer, Float32Array, Float64Array, Int32Array, Uint32Array};
 use napi::{Env, Task};
 use napi_derive::napi;
 use polars::prelude::*;
@@ -410,11 +411,26 @@ pub struct NativeEdgeRow {
     pub status: String,
 }
 
-/// `dates` 从早到晚、含预热的交易日；回最后 `keep` 天。
-#[napi]
-pub fn sim_ashare_market_phase(dates: Vec<String>, keep: u32) -> napi::Result<Vec<NativePhaseDay>> {
-    Ok(crate::ashare::sim::market_phase(&dates, keep as usize)?
-        .into_iter()
+fn kind_of(kind: &str) -> napi::Result<crate::ashare::mainline::Kind> {
+    match kind {
+        "concept" => Ok(crate::ashare::mainline::Kind::Concept),
+        "industry" => Ok(crate::ashare::mainline::Kind::Industry),
+        other => Err(EngineError::Invalid(format!("不认识的板块维度：{other}")).into()),
+    }
+}
+
+fn direction_of(direction: &str) -> napi::Result<crate::ashare::ladder::Direction> {
+    match direction {
+        "up" => Ok(crate::ashare::ladder::Direction::Up),
+        "down" => Ok(crate::ashare::ladder::Direction::Down),
+        other => Err(EngineError::Invalid(format!("不认识的方向：{other}")).into()),
+    }
+}
+
+type PhaseRow = (crate::ashare::phase::LadderDay, crate::ashare::phase::Phase);
+
+fn phase_days_out(rows: Vec<PhaseRow>) -> Vec<NativePhaseDay> {
+    rows.into_iter()
         .map(|(day, phase)| NativePhaseDay {
             date: day.date,
             phase: phase.key().to_string(),
@@ -429,24 +445,20 @@ pub fn sim_ashare_market_phase(dates: Vec<String>, keep: u32) -> napi::Result<Ve
             promo_rate: day.promo_rate,
             seal_rate: day.seal_rate,
         })
-        .collect())
+        .collect()
 }
 
-/// `dates` 的最后一天的主线排行；`kind` 是 concept 或 industry。
+/// `dates` 从早到晚、含预热的交易日；回最后 `keep` 天。
 #[napi]
-pub fn sim_ashare_mainline(
-    dates: Vec<String>,
-    kind: String,
-    filter: Option<NativeMainlineFilter>,
-) -> napi::Result<Vec<NativeMainlineRow>> {
-    let kind = match kind.as_str() {
-        "concept" => crate::ashare::mainline::Kind::Concept,
-        "industry" => crate::ashare::mainline::Kind::Industry,
-        other => return Err(EngineError::Invalid(format!("不认识的主线维度：{other}")).into()),
-    };
-    let (rows, names) = crate::ashare::sim::mainline(&dates, kind, &filter_of(filter))?;
-    Ok(rows
-        .into_iter()
+pub fn sim_ashare_market_phase(dates: Vec<String>, keep: u32) -> napi::Result<Vec<NativePhaseDay>> {
+    Ok(phase_days_out(crate::ashare::sim::market_phase(&dates, keep as usize)?))
+}
+
+fn mainline_out(
+    rows: Vec<crate::ashare::mainline::MainlineRow>,
+    names: &HashMap<String, String>,
+) -> Vec<NativeMainlineRow> {
+    rows.into_iter()
         .map(|row| NativeMainlineRow {
             leader_name: names.get(&row.leader_symbol).cloned(),
             rank: row.rank,
@@ -459,13 +471,22 @@ pub fn sim_ashare_mainline(
             rungs_filled: row.rungs_filled,
             leader_symbol: row.leader_symbol,
         })
-        .collect())
+        .collect()
 }
 
+/// `dates` 的最后一天的主线排行；`kind` 是 concept 或 industry。
 #[napi]
-pub fn sim_ashare_abnormal_edge(dates: Vec<String>) -> napi::Result<Vec<NativeEdgeRow>> {
-    Ok(crate::ashare::sim::abnormal_edge(&dates)?
-        .into_iter()
+pub fn sim_ashare_mainline(
+    dates: Vec<String>,
+    kind: String,
+    filter: Option<NativeMainlineFilter>,
+) -> napi::Result<Vec<NativeMainlineRow>> {
+    let (rows, names) = crate::ashare::sim::mainline(&dates, kind_of(&kind)?, &filter_of(filter))?;
+    Ok(mainline_out(rows, &names))
+}
+
+fn edges_out(rows: Vec<crate::ashare::abnormal::EdgeRow>) -> Vec<NativeEdgeRow> {
+    rows.into_iter()
         .map(|row| {
             let [w3, w10, w30] = row.windows;
             NativeEdgeRow {
@@ -488,7 +509,12 @@ pub fn sim_ashare_abnormal_edge(dates: Vec<String>) -> napi::Result<Vec<NativeEd
                 status: row.status.to_string(),
             }
         })
-        .collect())
+        .collect()
+}
+
+#[napi]
+pub fn sim_ashare_abnormal_edge(dates: Vec<String>) -> napi::Result<Vec<NativeEdgeRow>> {
+    Ok(edges_out(crate::ashare::sim::abnormal_edge(&dates)?))
 }
 
 #[napi(object)]
@@ -503,8 +529,8 @@ pub struct NativePhaseSegment {
     pub avg_promo: Option<f64>,
     pub avg_seal_rate: f64,
     pub next_phase: Option<String>,
-    /// 段内主导主线前 3，「名字（进前 5 的天数）」用「 · 」连起来。
-    pub mainlines: String,
+    /// 段内主导主线前 3，「名字 进前 5 的天数」用「 · 」连起来；没有成分可用是空。
+    pub mainlines: Option<String>,
     pub leader_symbol: Option<String>,
     pub leader_name: Option<String>,
 }
@@ -518,18 +544,19 @@ pub struct NativeMainlineLeader {
     pub max_boards: u32,
 }
 
-/// 最后 `keep` 天的阶段段（`dates` 含预热的日子）。
-#[napi]
-pub fn sim_ashare_phase_segments(
-    dates: Vec<String>,
-    keep: u32,
-    filter: Option<NativeMainlineFilter>,
-) -> napi::Result<Vec<NativePhaseSegment>> {
-    let names = crate::ashare::sim::names();
-    Ok(
-        crate::ashare::sim::phase_segments(&dates, keep as usize, &filter_of(filter))?
-            .into_iter()
-            .map(|(segment, top)| NativePhaseSegment {
+type SegmentRow = (
+    crate::ashare::phase::Segment,
+    Option<Vec<crate::ashare::mainline::SegmentMainline>>,
+);
+
+fn segments_out(rows: Vec<SegmentRow>, names: &HashMap<String, String>) -> Vec<NativePhaseSegment> {
+    rows.into_iter()
+        .map(|(segment, top)| {
+            let leader = top
+                .as_ref()
+                .and_then(|top| top.first())
+                .map(|m| m.leader_symbol.clone());
+            NativePhaseSegment {
                 phase: segment.phase.key().to_string(),
                 start: segment.start,
                 end: segment.end,
@@ -540,16 +567,41 @@ pub fn sim_ashare_phase_segments(
                 avg_promo: segment.avg_promo,
                 avg_seal_rate: segment.avg_seal_rate,
                 next_phase: segment.next.map(|p| p.key().to_string()),
-                mainlines: top
-                    .iter()
-                    .map(|m| format!("{}（{}）", m.member, m.top5_days))
-                    .collect::<Vec<_>>()
-                    .join(" · "),
-                leader_name: top.first().and_then(|m| names.get(&m.leader_symbol).cloned()),
-                leader_symbol: top.first().map(|m| m.leader_symbol.clone()),
-            })
-            .collect(),
-    )
+                mainlines: top.map(|top| {
+                    top.iter()
+                        .map(|m| format!("{} {}", m.member, m.top5_days))
+                        .collect::<Vec<_>>()
+                        .join(" · ")
+                }),
+                leader_name: leader.as_ref().and_then(|symbol| names.get(symbol).cloned()),
+                leader_symbol: leader,
+            }
+        })
+        .collect()
+}
+
+fn leaders_out(rows: Vec<crate::ashare::mainline::Leader>) -> Vec<NativeMainlineLeader> {
+    rows.into_iter()
+        .enumerate()
+        .map(|(i, leader)| NativeMainlineLeader {
+            rank: i as u32 + 1,
+            member: leader.member,
+            top1_days: leader.top1_days,
+            avg_score: leader.avg_score,
+            max_boards: leader.max_boards,
+        })
+        .collect()
+}
+
+/// 最后 `keep` 天的阶段段（`dates` 含预热的日子）。
+#[napi]
+pub fn sim_ashare_phase_segments(
+    dates: Vec<String>,
+    keep: u32,
+    filter: Option<NativeMainlineFilter>,
+) -> napi::Result<Vec<NativePhaseSegment>> {
+    let rows = crate::ashare::sim::phase_segments(&dates, keep as usize, &filter_of(filter))?;
+    Ok(segments_out(rows, &crate::ashare::sim::names()))
 }
 
 /// 最后 `keep` 天里当过第一的主线。
@@ -560,24 +612,12 @@ pub fn sim_ashare_mainline_leaders(
     kind: String,
     filter: Option<NativeMainlineFilter>,
 ) -> napi::Result<Vec<NativeMainlineLeader>> {
-    let kind = match kind.as_str() {
-        "concept" => crate::ashare::mainline::Kind::Concept,
-        "industry" => crate::ashare::mainline::Kind::Industry,
-        other => return Err(EngineError::Invalid(format!("不认识的主线维度：{other}")).into()),
-    };
-    Ok(
-        crate::ashare::sim::mainline_leaders(&dates, keep as usize, kind, &filter_of(filter))?
-            .into_iter()
-            .enumerate()
-            .map(|(i, leader)| NativeMainlineLeader {
-                rank: i as u32 + 1,
-                member: leader.member,
-                top1_days: leader.top1_days,
-                avg_score: leader.avg_score,
-                max_boards: leader.max_boards,
-            })
-            .collect(),
-    )
+    Ok(leaders_out(crate::ashare::sim::mainline_leaders(
+        &dates,
+        keep as usize,
+        kind_of(&kind)?,
+        &filter_of(filter),
+    )?))
 }
 
 #[napi(object)]
@@ -593,16 +633,8 @@ pub struct NativeLadderRow {
     pub tier_candidates: Option<u32>,
 }
 
-/// `dates` 最后一天的连板（up）或连跌（down）梯队。
-#[napi]
-pub fn sim_ashare_limit_ladder(dates: Vec<String>, direction: String) -> napi::Result<Vec<NativeLadderRow>> {
-    let direction = match direction.as_str() {
-        "up" => crate::ashare::ladder::Direction::Up,
-        "down" => crate::ashare::ladder::Direction::Down,
-        other => return Err(EngineError::Invalid(format!("不认识的方向：{other}")).into()),
-    };
-    Ok(crate::ashare::sim::limit_ladder(&dates, direction)?
-        .into_iter()
+fn ladder_out(rows: Vec<crate::ashare::ladder::LadderRow>) -> Vec<NativeLadderRow> {
+    rows.into_iter()
         .map(|row| NativeLadderRow {
             symbol: row.symbol,
             name: row.name,
@@ -614,7 +646,16 @@ pub fn sim_ashare_limit_ladder(dates: Vec<String>, direction: String) -> napi::R
             tier_sealed: row.tier_sealed,
             tier_candidates: row.tier_candidates,
         })
-        .collect())
+        .collect()
+}
+
+/// `dates` 最后一天的连板（up）或连跌（down）梯队。
+#[napi]
+pub fn sim_ashare_limit_ladder(dates: Vec<String>, direction: String) -> napi::Result<Vec<NativeLadderRow>> {
+    Ok(ladder_out(crate::ashare::sim::limit_ladder(
+        &dates,
+        direction_of(&direction)?,
+    )?))
 }
 
 #[napi(object)]
@@ -640,22 +681,15 @@ pub struct NativeRotationRow {
 pub struct NativeMemberStock {
     pub symbol: String,
     pub name: String,
-    pub change: f64,
+    /// 停牌是空。
+    pub change: Option<f64>,
     pub boards: u32,
-    pub amount: f64,
+    pub amount: Option<f64>,
 }
 
-/// 最后 `keep` 天的板块涨幅轮动（`dates` 含前面走连板的日子）。
-#[napi]
-pub fn sim_ashare_board_rotation(dates: Vec<String>, keep: u32, kind: String) -> napi::Result<Vec<NativeRotationRow>> {
-    let kind = match kind.as_str() {
-        "concept" => crate::ashare::mainline::Kind::Concept,
-        "industry" => crate::ashare::mainline::Kind::Industry,
-        other => return Err(EngineError::Invalid(format!("不认识的板块维度：{other}")).into()),
-    };
+fn rotation_out(rows: Vec<crate::ashare::rotation::MemberTrend>) -> Vec<NativeRotationRow> {
     let json = |values: Vec<String>| format!("[{}]", values.join(","));
-    Ok(crate::ashare::sim::board_rotation(&dates, keep as usize, kind)?
-        .into_iter()
+    rows.into_iter()
         .map(|t| {
             let latest = *t.ranks.last().unwrap_or(&0);
             let earliest = *t.ranks.first().unwrap_or(&0);
@@ -683,14 +717,11 @@ pub fn sim_ashare_board_rotation(dates: Vec<String>, keep: u32, kind: String) ->
                 member: t.member,
             }
         })
-        .collect())
+        .collect()
 }
 
-/// `dates` 最后一天一个概念（行业）的成分股。
-#[napi]
-pub fn sim_ashare_board_members(dates: Vec<String>, member: String) -> napi::Result<Vec<NativeMemberStock>> {
-    Ok(crate::ashare::sim::board_members(&dates, &member)?
-        .into_iter()
+fn members_out(rows: Vec<crate::ashare::cycle::MemberStock>) -> Vec<NativeMemberStock> {
+    rows.into_iter()
         .map(|m| NativeMemberStock {
             symbol: m.symbol,
             name: m.name,
@@ -698,7 +729,306 @@ pub fn sim_ashare_board_members(dates: Vec<String>, member: String) -> napi::Res
             boards: m.boards,
             amount: m.amount,
         })
-        .collect())
+        .collect()
+}
+
+/// 最后 `keep` 天的板块涨幅轮动（`dates` 含前面走连板的日子）。
+#[napi]
+pub fn sim_ashare_board_rotation(dates: Vec<String>, keep: u32, kind: String) -> napi::Result<Vec<NativeRotationRow>> {
+    Ok(rotation_out(crate::ashare::sim::board_rotation(
+        &dates,
+        keep as usize,
+        kind_of(&kind)?,
+    )?))
+}
+
+/// `dates` 最后一天一个概念（行业）的成分股。
+#[napi]
+pub fn sim_ashare_board_members(dates: Vec<String>, member: String) -> napi::Result<Vec<NativeMemberStock>> {
+    Ok(members_out(crate::ashare::sim::board_members(&dates, &member)?))
+}
+
+// 真实的全市场日线（ashare::tape）：服务把日线存档按天交进来，八张表都从这一份出。
+
+use crate::ashare::cycle::{self, Members, Tape};
+use crate::ashare::tape::{Archive, Until, Update};
+
+#[napi(object)]
+pub struct NativeNameChange {
+    pub stock: u32,
+    pub from: u32,
+    pub name: String,
+}
+
+#[napi(object)]
+pub struct NativeBench {
+    pub key: String,
+    pub close: Float64Array,
+    pub prev_close: Float64Array,
+}
+
+/// 见 index.ts 的 AshareTapeUpdate。
+#[napi(object)]
+pub struct NativeTapeUpdate {
+    pub dates: Vec<String>,
+    pub stored: Vec<bool>,
+    pub symbols: Vec<String>,
+    pub free: Uint32Array,
+    pub names: Vec<NativeNameChange>,
+    pub bench: Vec<NativeBench>,
+    pub days: Uint32Array,
+    pub open: Float32Array,
+    pub high: Float32Array,
+    pub low: Float32Array,
+    pub close: Float32Array,
+    pub prev_close: Float32Array,
+    pub limit_up: Float32Array,
+    pub limit_down: Float32Array,
+    pub amount: Float64Array,
+}
+
+#[napi(object)]
+pub struct NativeMemberColumns {
+    pub symbols: Vec<String>,
+    pub names: Vec<String>,
+}
+
+#[napi]
+pub struct NativeAshareMembers {
+    inner: Arc<Members>,
+}
+
+#[napi]
+impl NativeAshareMembers {
+    #[napi(constructor)]
+    pub fn new(concept: NativeMemberColumns, industry: NativeMemberColumns) -> NativeAshareMembers {
+        let pairs = |columns: NativeMemberColumns| columns.symbols.into_iter().zip(columns.names).collect();
+        NativeAshareMembers {
+            inner: Arc::new(Members {
+                concept: pairs(concept),
+                industry: pairs(industry),
+            }),
+        }
+    }
+
+    #[napi(getter)]
+    pub fn pairs(&self) -> u32 {
+        (self.inner.concept.len() + self.inner.industry.len()) as u32
+    }
+}
+
+#[napi]
+pub struct NativeAshareTape {
+    /// 在算的那几张各拿着一份引用（线程池里），所以里面的格子不会在半路上变，见 `update`。
+    /// 套一层锁是因为 napi 在异步的方法没算完时不许再借 `&mut self`；只有 JS 线程碰它，锁不会等。
+    inner: Mutex<Arc<Archive>>,
+}
+
+fn day_at(archive: &Archive, end: u32) -> crate::Result<Until<'_>> {
+    archive
+        .until(end as usize)
+        .ok_or_else(|| EngineError::Invalid(format!("第 {end} 天没有日线")))
+}
+
+fn names_at(tape: &Until<'_>) -> HashMap<String, String> {
+    let last = tape.dates().len() - 1;
+    (0..tape.stocks())
+        .map(|s| (tape.symbol(s).to_string(), tape.name(s, last).to_string()))
+        .collect()
+}
+
+#[napi]
+impl NativeAshareTape {
+    #[napi(constructor)]
+    #[allow(clippy::new_without_default)]
+    pub fn new() -> NativeAshareTape {
+        NativeAshareTape {
+            inner: Mutex::default(),
+        }
+    }
+
+    /// 写进一批。这时没有哪张表在算就原地改；有在算的（`inner` 还有别的引用）就先复制一份再改，它们照旧算完手上那一版，旧的那份随最后一张算完放掉。
+    #[napi]
+    pub fn update(&self, update: NativeTapeUpdate) -> napi::Result<()> {
+        Ok(Arc::make_mut(&mut self.lock()).update(Update {
+            dates: update.dates,
+            stored: update.stored,
+            symbols: update.symbols,
+            free: update.free.to_vec(),
+            names: update.names.into_iter().map(|n| (n.stock, n.from, n.name)).collect(),
+            bench: update
+                .bench
+                .into_iter()
+                .map(|b| {
+                    let days = b.close.iter().copied().zip(b.prev_close.iter().copied()).collect();
+                    (b.key, days)
+                })
+                .collect(),
+            days: update.days.to_vec(),
+            open: update.open.to_vec(),
+            high: update.high.to_vec(),
+            low: update.low.to_vec(),
+            close: update.close.to_vec(),
+            prev_close: update.prev_close.to_vec(),
+            limit_up: update.limit_up.to_vec(),
+            limit_down: update.limit_down.to_vec(),
+            amount: update.amount.to_vec(),
+        })?)
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, Arc<Archive>> {
+        // 锁里只换 Arc 或写格子，不会半路 panic；真坏了也照用里面的那份。
+        self.inner.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn archive(&self) -> Arc<Archive> {
+        Arc::clone(&self.lock())
+    }
+
+    #[napi]
+    pub fn usable_days(&self, end: u32) -> u32 {
+        self.archive()
+            .until(end as usize)
+            .map_or(0, |tape| tape.usable() as u32)
+    }
+
+    #[napi]
+    pub fn market_phase(
+        &self,
+        end: u32,
+        days: u32,
+    ) -> napi::Result<AsyncTask<Job<Vec<PhaseRow>, Vec<NativePhaseDay>>>> {
+        let archive = self.archive();
+        Ok(job(
+            move || {
+                let tape = day_at(&archive, end)?;
+                cycle::market_phase(&tape, tape.usable().min(days as usize))
+            },
+            phase_days_out,
+        ))
+    }
+
+    #[napi]
+    pub fn phase_segments(
+        &self,
+        end: u32,
+        days: u32,
+        members: Option<&NativeAshareMembers>,
+        filter: Option<NativeMainlineFilter>,
+    ) -> napi::Result<AsyncTask<Job<Vec<NativePhaseSegment>, Vec<NativePhaseSegment>>>> {
+        let archive = self.archive();
+        let members = members.map(|members| Arc::clone(&members.inner));
+        let filter = filter_of(filter);
+        Ok(job(
+            move || {
+                let tape = day_at(&archive, end)?;
+                let keep = tape.usable().min(days as usize);
+                let rows = cycle::phase_segments(&tape, keep, members.as_deref(), &filter)?;
+                Ok(segments_out(rows, &names_at(&tape)))
+            },
+            |rows| rows,
+        ))
+    }
+
+    #[napi]
+    pub fn limit_ladder(
+        &self,
+        end: u32,
+        direction: String,
+    ) -> napi::Result<AsyncTask<Job<Vec<crate::ashare::ladder::LadderRow>, Vec<NativeLadderRow>>>> {
+        let archive = self.archive();
+        let direction = direction_of(&direction)?;
+        Ok(job(
+            move || cycle::limit_ladder(&day_at(&archive, end)?, direction),
+            ladder_out,
+        ))
+    }
+
+    #[napi]
+    pub fn abnormal_edge(
+        &self,
+        end: u32,
+    ) -> napi::Result<AsyncTask<Job<Vec<crate::ashare::abnormal::EdgeRow>, Vec<NativeEdgeRow>>>> {
+        let archive = self.archive();
+        Ok(job(
+            move || {
+                let tape = day_at(&archive, end)?;
+                Ok(cycle::abnormal_edge(&tape, |key, from| tape.bench(key, from)))
+            },
+            edges_out,
+        ))
+    }
+
+    #[napi]
+    pub fn mainline(
+        &self,
+        end: u32,
+        members: &NativeAshareMembers,
+        kind: String,
+        filter: Option<NativeMainlineFilter>,
+    ) -> napi::Result<AsyncTask<Job<Vec<NativeMainlineRow>, Vec<NativeMainlineRow>>>> {
+        let (archive, members) = (self.archive(), Arc::clone(&members.inner));
+        let (kind, filter) = (kind_of(&kind)?, filter_of(filter));
+        Ok(job(
+            move || {
+                let tape = day_at(&archive, end)?;
+                let mut days = cycle::mainline_history(&tape, 1, &members, kind, &filter)?;
+                let rows = days.pop().map(|day| day.rows).unwrap_or_default();
+                Ok(mainline_out(rows, &names_at(&tape)))
+            },
+            |rows| rows,
+        ))
+    }
+
+    #[napi]
+    pub fn mainline_leaders(
+        &self,
+        end: u32,
+        days: u32,
+        members: &NativeAshareMembers,
+        kind: String,
+        filter: Option<NativeMainlineFilter>,
+    ) -> napi::Result<AsyncTask<Job<Vec<crate::ashare::mainline::Leader>, Vec<NativeMainlineLeader>>>> {
+        let (archive, members) = (self.archive(), Arc::clone(&members.inner));
+        let (kind, filter) = (kind_of(&kind)?, filter_of(filter));
+        Ok(job(
+            move || {
+                let tape = day_at(&archive, end)?;
+                cycle::mainline_leaders(&tape, tape.usable().min(days as usize), &members, kind, &filter)
+            },
+            leaders_out,
+        ))
+    }
+
+    #[napi]
+    pub fn board_rotation(
+        &self,
+        end: u32,
+        days: u32,
+        members: &NativeAshareMembers,
+        kind: String,
+    ) -> napi::Result<AsyncTask<Job<Vec<crate::ashare::rotation::MemberTrend>, Vec<NativeRotationRow>>>> {
+        let (archive, members) = (self.archive(), Arc::clone(&members.inner));
+        let kind = kind_of(&kind)?;
+        Ok(job(
+            move || cycle::board_rotation(&day_at(&archive, end)?, days as usize, &members, kind),
+            rotation_out,
+        ))
+    }
+
+    #[napi]
+    pub fn board_members(
+        &self,
+        end: u32,
+        members: &NativeAshareMembers,
+        board: String,
+    ) -> napi::Result<AsyncTask<Job<Option<Vec<cycle::MemberStock>>, Option<Vec<NativeMemberStock>>>>> {
+        let (archive, members) = (self.archive(), Arc::clone(&members.inner));
+        Ok(job(
+            move || Ok(cycle::board_members(&day_at(&archive, end)?, &members, &board)),
+            |rows| rows.map(members_out),
+        ))
+    }
 }
 
 // 模拟行情的 A 股（ashare::market）：目录、当天全市场、板块、涨跌分布、日 K、分钟 K。价格是元，涨跌幅是小数。

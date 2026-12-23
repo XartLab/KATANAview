@@ -21,7 +21,7 @@ import {
   type CnRpsPreset,
 } from '@katanaview/market/wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
-import type { DayFile } from './day-bars.ts'
+import { nameAt, perVersion, type Matrix, type Series } from './day-matrix.ts'
 import { closeOf } from './pools.ts'
 
 export const RPS_WINDOWS = [50, 120, 250] as const
@@ -30,85 +30,7 @@ export const POSITION_DAYS = 150
 /** 百日新高的天数。 */
 export const NEW_HIGH_DAYS = 100
 
-export type Series = {
-  ref: string
-  /** 存档里最晚那天的简称（显示用）。按交易日判 ST 等标记要用 nameAt：后来戴帽、改名不能改写往日（#2708 Codex P2，PIT）。 */
-  name: string
-  /** 简称的变动：从 at 那天（下标）起叫 name，按 at 从早到晚；第一项是这只票在存档里头一次出现那天。 */
-  names: { at: number; name: string }[]
-  open: Float64Array
-  high: Float64Array
-  low: Float64Array
-  close: Float64Array
-  prev: Float64Array
-  volume: Float64Array
-  amount: Float64Array
-}
-
-export type Matrix = {
-  /** 交易日历（从早到晚）；存档里没有的日子也在，那天所有票都是 NaN。 */
-  calendar: string[]
-  /** 这个日历里哪些天存了档。 */
-  stored: boolean[]
-  series: Series[]
-}
-
-/** 按日历把存档摆成矩阵：calendar 是该有的交易日，files 是存下的。 */
-export function buildMatrix(calendar: readonly string[], files: readonly DayFile[]): Matrix {
-  const index = new Map(calendar.map((date, at) => [date, at]))
-  const byRef = new Map<string, Series>()
-  const stored = calendar.map(() => false)
-  const size = calendar.length
-  // 按日期从早到晚读：简称的变动表要按时间接得上（调用方给的次序不作数）。
-  const ordered = [...files].sort((a, b) => a.date.localeCompare(b.date))
-  for (const file of ordered) {
-    const at = index.get(file.date)
-    if (at === undefined) continue
-    stored[at] = true
-    for (const [ref, name, open, high, low, close, prev, volume, amount] of file.rows) {
-      let series = byRef.get(ref)
-      if (!series) {
-        const blank = () => new Float64Array(size).fill(Number.NaN)
-        series = {
-          ref,
-          name,
-          names: [],
-          open: blank(),
-          high: blank(),
-          low: blank(),
-          close: blank(),
-          prev: blank(),
-          volume: blank(),
-          amount: blank(),
-        }
-        byRef.set(ref, series)
-      }
-      // 显示用的简称以最晚那天为准（改名、戴帽）；每天的简称记在变动表里，按交易日判标记时用那天的。
-      series.name = name
-      if (series.names.at(-1)?.name !== name) series.names.push({ at, name })
-      series.open[at] = open
-      series.high[at] = high
-      series.low[at] = low
-      series.close[at] = close
-      series.prev[at] = prev
-      series.volume[at] = volume
-      series.amount[at] = amount
-    }
-  }
-  return { calendar: [...calendar], stored, series: [...byRef.values()].sort((a, b) => a.ref.localeCompare(b.ref)) }
-}
-
 const valid = (value: number) => Number.isFinite(value) && value > 0
-
-/** 这只票在 at 那天（下标）的简称：变动表里不晚于那天的最后一项；比头一次出现还早时用头一个。 */
-export function nameAt(series: Series, at: number): string {
-  let name = series.names[0]?.name ?? series.name
-  for (const item of series.names) {
-    if (item.at > at) break
-    name = item.name
-  }
-  return name
-}
 
 /** 终点 end（下标）往回 days 个交易日的涨幅（%）；窗口越过日历开头、或有一天没数，是 null。 */
 export function periodChange(series: Series, end: number, days: number): number | null {
@@ -238,22 +160,18 @@ export function periodRankTable(matrix: Matrix, end: number, days: number, now: 
 
 /**
  * 某一天三条线的 RPS，按 matrix.series 的次序摆成数组（没有数是 NaN）。池回溯一次要 31 天，每天一次全市场排序（5500 只票实测约 0.7 秒），
- * 所以按存档矩阵记下来：换阈值套、再开一次工具不重算；矩阵换了（存档多了一天）就是新的一份。一天三个 Float64Array，31 天约 4 MB。
+ * 所以按存档的版本记下来：换阈值套、再开一次工具不重算；存档改了就是新的一份。一天三个 Float64Array，31 天约 4 MB。
  */
-const rpsDayCache = new WeakMap<Matrix, Map<number, Float64Array[]>>()
+const rpsDays = perVersion(() => new Map<number, Float64Array[]>())
 function rpsDay(matrix: Matrix, at: number): Float64Array[] {
-  let cache = rpsDayCache.get(matrix)
-  if (!cache) {
-    cache = new Map()
-    rpsDayCache.set(matrix, cache)
-  }
-  let day = cache.get(at)
+  const days = rpsDays(matrix)
+  let day = days.get(at)
   if (!day) {
     const maps = rpsAt(matrix, at)
     day = RPS_WINDOWS.map((window) =>
       Float64Array.from(matrix.series, (series) => maps[window].get(series.ref) ?? Number.NaN),
     )
-    cache.set(at, day)
+    days.set(at, day)
   }
   return day
 }
@@ -589,7 +507,7 @@ export const dayBarsSpecs = (): DatasetSpec[] =>
   )
 
 /** 代码.交易所 → 板块（main、chinext、star、bse 等，同 cn.snapshot 的 board 列）。 */
-function boardOfRef(ref: string): string | null {
+export function boardOfRef(ref: string): string | null {
   const [code, venue] = ref.split('.')
   return boardOf(venue as 'XSHG' | 'XSHE' | 'BJSE', code) ?? null
 }

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Backfilling a year of A-share daily bars no longer eats the machine''s memory.** With market-wide panels open, the local service now adds each new day to what it already holds instead of re-reading the whole archive.'
+time: 2026-12-22T03:34:53.517041267+08:00

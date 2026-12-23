@@ -11,6 +11,7 @@
     "dev:workbench": "node scripts/dev-all.mjs --workbench",
     "dev:live": "node scripts/dev-live.mjs",
     "bench:workspace": "node scripts/bench/workspace.mjs",
+    "bench:day-bars": "node --no-warnings --experimental-strip-types scripts/bench/day-bars.mjs",
     "desktop:setup": "pnpm --filter @katanaview/desktop run setup",
     "desktop:dev": "pnpm --filter @katanaview/desktop dev",
     "desktop:build": "pnpm build && pnpm --filter @katanaview/desktop build",

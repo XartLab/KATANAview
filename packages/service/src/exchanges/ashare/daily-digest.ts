@@ -6,7 +6,8 @@
 import { ashareCloseCompare, ashareDailyDigest, type AshareDigestDay } from '@katanaview/data-engine'
 import { CN_CLOSE_COMPARE, CN_DAILY_DIGEST, CN_DIGEST_THEMES } from '@katanaview/market/wire/cn/digest'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
-import { adjustment, NEW_HIGH_DAYS, type Matrix, type Series } from './day-bars-calc.ts'
+import { adjustment, NEW_HIGH_DAYS } from './day-bars-calc.ts'
+import type { Matrix, Series } from './day-matrix.ts'
 
 const DEFAULT_DAYS = 20
 /** 三大指数在 cn.indices 里的编号（同 datasets.ts 的 INDICES、模拟的 SIM_INDICES）。 */

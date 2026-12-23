@@ -4,7 +4,8 @@
 // 只记缺了几天（gaps），不插值、不拿别的日子顶。数据源的 K 线（腾讯日线）的量是手还是股由上游定、没核对，所以同一份脚本在存档与在 K 线上的成交量读数单位可能不同（待核对）。
 
 import type { ArchiveFailure, DailyArchive, ScanBar, ScanMember } from '../../research/market-data.ts'
-import { endIndex, type Matrix, type Series } from './day-bars-calc.ts'
+import { endIndex } from './day-bars-calc.ts'
+import { perVersion, type Matrix, type Series } from './day-matrix.ts'
 
 const valid = (value: number) => Number.isFinite(value) && value > 0
 
@@ -14,23 +15,19 @@ function barUsable(series: Series, at: number): boolean {
 }
 
 export function createDailyArchive(loadMatrix: () => Promise<Matrix>): DailyArchive {
-  const byRef = new WeakMap<Matrix, Map<string, Series>>()
-  const refs = (matrix: Matrix) => {
-    let map = byRef.get(matrix)
-    if (!map) byRef.set(matrix, (map = new Map(matrix.series.map((series) => [series.ref, series]))))
-    return map
-  }
-  async function open(asOf: string | null): Promise<{ matrix: Matrix; end: number } | ArchiveFailure> {
-    let matrix: Matrix
+  const refs = perVersion((matrix) => new Map(matrix.series.map((series) => [series.ref, series])))
+  async function load(): Promise<Matrix | ArchiveFailure> {
     try {
-      matrix = await loadMatrix()
+      return await loadMatrix()
     } catch (error) {
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给人看的原因，随响应交给页面，不进界面的翻译
       return { ok: false, error: 'empty', message: error instanceof Error ? error.message : '全市场日线存档还不能读' }
     }
-    const end = endIndex(matrix, asOf ?? undefined)
-    if (end === null)
-      return {
+  }
+  /** asOf 那天的下标；没有就是原因。跟取数在同一段同步代码里调（day-matrix.ts）。 */
+  function endOf(matrix: Matrix, asOf: string | null): number | ArchiveFailure {
+    return (
+      endIndex(matrix, asOf ?? undefined) ?? {
         ok: false,
         error: asOf === null ? 'empty' : 'no_day',
         message:
@@ -40,22 +37,24 @@ export function createDailyArchive(loadMatrix: () => Promise<Matrix>): DailyArch
             : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
               `${asOf} 这一天没有全市场日线存档（只存最近 260 个交易日，没存到的日子补不回来）`,
       }
-    return { matrix, end }
+    )
   }
   return {
     async universe(asOf) {
-      const opened = await open(asOf)
-      if ('ok' in opened) return opened
-      const { matrix, end } = opened
+      const matrix = await load()
+      if ('ok' in matrix) return matrix
+      const end = endOf(matrix, asOf)
+      if (typeof end !== 'number') return end
       const members: ScanMember[] = []
       for (const series of matrix.series)
         if (valid(series.close[end])) members.push({ symbol: series.ref, name: series.name })
       return { ok: true, asOf: matrix.calendar[end], members }
     },
     async bars(symbol, asOf, limit) {
-      const opened = await open(asOf)
-      if ('ok' in opened) return opened
-      const { matrix, end } = opened
+      const matrix = await load()
+      if ('ok' in matrix) return matrix
+      const end = endOf(matrix, asOf)
+      if (typeof end !== 'number') return end
       const series = refs(matrix).get(symbol)
       if (!series || !valid(series.close[end]))
         return {

@@ -13,6 +13,8 @@
 //   龙虎榜日榜 cn.dragonTiger 与席位 cn.dragonTigerSeats（dragon-tiger.ts，东方财富 datacenter-web，#628，日榜也存档）。
 //   资金流向 cn.fundFlow、cn.stockFlow（sina-flow.ts，新浪资金流向页）；人气榜 cn.hotStocks（ths-hot.ts，同花顺热榜）；
 //   分时 cn.intraday（intraday.ts，腾讯分时）；快讯 cn.news（news.ts，东方财富 7×24 快讯）。这五个都不存档（#1801）。
+//   情绪周期、市场主线、日线梯队、板块轮动、题材成分、异动边缘八张表（cycle-tables.ts）由全市场日线存档与板块成分算，成分是东方财富 datacenter-web 的
+//   F10 报表（theme-membership.ts，#2969），跟龙虎榜同一个请求口。
 //   A 股事件日历 cn.events（events.ts，东方财富 datacenter-web 的解禁、新股、分红、业绩预约、停复牌五张报表，#2699，不存档）。
 //   按交易日取的（四池、涨停原因、龙虎榜日榜）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
 // 能力路由（#1614，router.ts / routing.ts）：对外还是这一个 ashare 数据源，里面按能力（目录、日K、分钟K、实时行情、复权因子、五档）把请求转给用户选的数据源，
@@ -79,9 +81,8 @@ import { createBars } from './bars.ts'
 import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
 import type { DailyArchive } from '../../research/market-data.ts'
 import { createDailyArchive } from './research-archive.ts'
-import { createDayBars, createDayBarsStore, createDayPackageFetcher, latestPackageDay, wantedDays } from './day-bars.ts'
+import { createDayBars, createDayBarsStore, createDayPackageFetcher } from './day-bars.ts'
 import {
-  buildMatrix,
   dayBarsSpecs,
   emotionAt,
   emotionStocksTable,
@@ -93,15 +94,16 @@ import {
   periodRankTable,
   RPS_WINDOWS,
   rpsTable,
-  type Matrix,
-  type Series,
 } from './day-bars-calc.ts'
+import { perVersion, type Matrix, type Series } from './day-matrix.ts'
 import { createSentimentHistory, sentimentHistorySpec, settledDay } from './sentiment-history.ts'
 import { createFinancials, EASTMONEY_F10_URL, financialsSpec } from './financials.ts'
 import { createDailyDigest, dailyDigestSpecs, newLowCount } from './daily-digest.ts'
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
+import { isCycleDataset } from './cycle-rows.ts'
+import { createCycleTables, cycleSpecs } from './cycle-tables.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
 import { auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
@@ -144,6 +146,7 @@ import { ASHARE_VENUES, FIRST_TIME, parseRef, toInstrument } from './symbols.ts'
 import { TDX_PACKAGE_URL } from './tdx-package.ts'
 import { createTencent, QUOTE_BATCH, TENCENT_HEADERS, TENCENT_KLINE_HOSTS, TENCENT_QUOTE_URL } from './tencent.ts'
 import { createThs, THS_HEADERS, THS_LIMIT_UP_URL } from './ths.ts'
+import { createThemeMembership } from './theme-membership.ts'
 import { createThsHot, THS_HOT_URL, thsHotSpec } from './ths-hot.ts'
 
 export const ASHARE_SOURCE_ID = 'ashare'
@@ -267,6 +270,7 @@ export function ashareInfo(): SourceInfo {
         financialsSpec(),
         eventsSpec(),
         dailyDigestSpecs(),
+        cycleSpecs(),
       ),
   }
 }
@@ -493,70 +497,67 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     log: options.log,
   })
   if (options.schedule) dayBars.start(options.schedule)
-  const matrices = new WeakMap<object, Matrix>()
-  /** 全市场日线存档摆成矩阵；存档里一天都没有就抛原因（后台还在回补）。 */
+  /** 全市场日线存档的矩阵；存档里一天都没有就抛原因（后台还在回补）。await 到以后一口气读完，下标不带过下一个 await（day-matrix.ts）。 */
   async function matrixOf(): Promise<Matrix> {
-    const files = await dayBars.load()
-    if (files.length === 0)
+    const matrix = await dayBars.load()
+    if (!matrix.stored.includes(true))
       throw new WireError(
         'source_error',
         '全市场日线存档里还没有数据：服务在后台从通达信盘后包回补最近 260 个交易日（约 1 小时），回补完才有区间涨跌、RPS 与百日新高；没开定时存档（没有数据目录）的不回补',
-        { code: 'not_ready', text: '全市场日线存档还是空的' },
+        { code: 'not_ready', text: '全市场日线存档还是空的，后台在回补（最近 260 个交易日约 1 小时）' },
       )
-    let matrix = matrices.get(files)
-    if (!matrix) {
-      matrix = buildMatrix(wantedDays(latestPackageDay((options.now ?? Date.now)())).reverse(), files)
-      matrices.set(files, matrix)
-    }
     return matrix
   }
-  const limitStateCache = new WeakMap<Matrix, Uint8Array[]>()
-  /** 每只票每一天收在哪（涨停、炸板、跌停），一份矩阵算一次。 */
-  function statesOf(matrix: Matrix): Uint8Array[] {
-    let states = limitStateCache.get(matrix)
-    if (!states) {
-      const instruments = new Map<string, ReturnType<typeof toInstrument>>()
-      const instrumentOf = (ref: string, name: string) => {
-        if (!instruments.has(ref)) {
-          const symbol = parseRef(ref)
-          instruments.set(ref, symbol ? toInstrument(symbol, name) : null)
-        }
-        return instruments.get(ref) ?? null
+  // 情绪周期、主线、日线梯队、轮动、成分、异动边缘（cycle-tables.ts，#2969）：日线存档加东方财富的板块成分（跟龙虎榜同一个请求口）。
+  const membership = createThemeMembership(eastmoneyData, {
+    url: endpoints.eastmoneyDatacenter,
+    dataDir: options.dataDir,
+    now: options.now,
+    log: options.log,
+  })
+  if (options.schedule) membership.start(options.schedule)
+  const cycles = createCycleTables({ matrix: matrixOf, noLimitDays: noLimitDaysOf, membership, now: options.now })
+  /** 每只票每一天收在哪（涨停、炸板、跌停），存档改一次重算一次。 */
+  const statesOf = perVersion((matrix) => {
+    const instruments = new Map<string, ReturnType<typeof toInstrument>>()
+    const instrumentOf = (ref: string, name: string) => {
+      if (!instruments.has(ref)) {
+        const symbol = parseRef(ref)
+        instruments.set(ref, symbol ? toInstrument(symbol, name) : null)
       }
-      // 规则按日期分层（如 ST 涨跌幅改的那天）：一只票在存档两头的涨跌幅一样，中间就都是它，不用每天查一遍规则表
-      // （5200 只 × 260 天逐天查实测 5.4 秒，会卡住服务；这样是一只票查两次）。两头不一样的才逐天查。
-      const firstDay = matrix.calendar[0]
-      const lastDay = matrix.calendar.at(-1)
-      const steady = new Map<string, { priceLimitPercent: number | null } | 'varies'>()
-      const steadyOf = (ref: string, name: string) => {
-        let known = steady.get(ref)
-        if (known === undefined) {
-          const instrument = instrumentOf(ref, name)
-          const head = instrument && firstDay ? rulesFor(instrument, closeOf(firstDay)) : null
-          const tail = instrument && lastDay ? rulesFor(instrument, closeOf(lastDay)) : null
-          known =
-            head && tail && head.priceLimitPercent === tail.priceLimitPercent
-              ? { priceLimitPercent: tail.priceLimitPercent }
-              : 'varies'
-          steady.set(ref, known)
-        }
-        return known
-      }
-      states = limitStates(
-        matrix,
-        (series, date, prevClose) => {
-          const instrument = instrumentOf(series.ref, series.name)
-          if (!instrument) return null
-          const known = steadyOf(series.ref, series.name)
-          const rules = known === 'varies' ? rulesFor(instrument, closeOf(date)) : known
-          return rules ? limitPrices(rules, prevClose, instrument.tickSize) : null
-        },
-        noLimitDaysOf(matrix),
-      )
-      limitStateCache.set(matrix, states)
+      return instruments.get(ref) ?? null
     }
-    return states
-  }
+    // 规则按日期分层（如 ST 涨跌幅改的那天）：一只票在存档两头的涨跌幅一样，中间就都是它，不用每天查一遍规则表
+    // （5200 只 × 260 天逐天查实测 5.4 秒，会卡住服务；这样是一只票查两次）。两头不一样的才逐天查。
+    const firstDay = matrix.calendar[0]
+    const lastDay = matrix.calendar.at(-1)
+    const steady = new Map<string, { priceLimitPercent: number | null } | 'varies'>()
+    const steadyOf = (ref: string, name: string) => {
+      let known = steady.get(ref)
+      if (known === undefined) {
+        const instrument = instrumentOf(ref, name)
+        const head = instrument && firstDay ? rulesFor(instrument, closeOf(firstDay)) : null
+        const tail = instrument && lastDay ? rulesFor(instrument, closeOf(lastDay)) : null
+        known =
+          head && tail && head.priceLimitPercent === tail.priceLimitPercent
+            ? { priceLimitPercent: tail.priceLimitPercent }
+            : 'varies'
+        steady.set(ref, known)
+      }
+      return known
+    }
+    return limitStates(
+      matrix,
+      (series, date, prevClose) => {
+        const instrument = instrumentOf(series.ref, series.name)
+        if (!instrument) return null
+        const known = steadyOf(series.ref, series.name)
+        const rules = known === 'varies' ? rulesFor(instrument, closeOf(date)) : known
+        return rules ? limitPrices(rules, prevClose, instrument.tickSize) : null
+      },
+      noLimitDaysOf(matrix),
+    )
+  })
   /** 上市头几天不设涨跌幅的天数（规则表的 noLimitListingDays）：涨停推算与情绪曲线共用。 */
   function noLimitDaysOf(matrix: Matrix) {
     return (series: Series) => {
@@ -570,8 +571,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   function emotionOf(matrix: Matrix, end: number) {
     return emotionAt(matrix, statesOf(matrix), end, noLimitDaysOf(matrix))
   }
-  async function matrixAt(date: string | undefined) {
-    const matrix = await matrixOf()
+  /** date 那天的下标，没存抛原因。 */
+  function endOf(matrix: Matrix, date: string | undefined): number {
     const end = endIndex(matrix, date)
     if (end === null)
       throw new WireError(
@@ -579,7 +580,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         `${date} 这一天没有全市场日线存档（只存最近 260 个交易日，没存到的日子补不回来）`,
         { code: 'source_unsupported', text: `${date} 没有日线存档` },
       )
-    return { matrix, end }
+    return end
   }
   const sentimentHistory = createSentimentHistory({
     archive,
@@ -801,7 +802,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_PERIOD_RANK.id) {
       const parsed = CN_PERIOD_RANK.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      const { matrix, end } = await matrixAt(parsed.data.date)
+      const matrix = await matrixOf()
+      const end = endOf(matrix, parsed.data.date)
       const table = periodRankTable(matrix, end, Number(parsed.data.days), (options.now ?? Date.now)())
       if (table.rows.length === 0)
         throw new WireError(
@@ -817,7 +819,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_RPS.id) {
       const parsed = CN_RPS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      const { matrix, end } = await matrixAt(parsed.data.date)
+      const matrix = await matrixOf()
+      const end = endOf(matrix, parsed.data.date)
       const table = rpsTable(matrix, end, (options.now ?? Date.now)(), parsed.data.preset)
       // 最短的窗口都凑不齐，整张表每一格都是空：写原因，同区间涨跌，不回一张全是「—」的表（#2181 独立审）。
       if (table.rows.every((row) => row.rps50 === null && row.rps120 === null && row.rps250 === null))
@@ -834,7 +837,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_NEW_HIGH.id) {
       const parsed = CN_NEW_HIGH.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      const { matrix, end } = await matrixAt(parsed.data.date)
+      const matrix = await matrixOf()
+      const end = endOf(matrix, parsed.data.date)
       if (newHighCount(matrix, end) === null)
         throw new WireError(
           'source_error',
@@ -863,7 +867,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           code: 'not_ready',
           text: `${date} 还没收盘`,
         })
-      const { matrix, end } = await matrixAt(date)
+      const matrix = await matrixOf()
+      const end = endOf(matrix, date)
       return emotionStocksTable(emotionOf(matrix, end)!, matrix, end, now)
     }
     if (dataset === CN_SENTIMENT_HISTORY.id) {
@@ -871,6 +876,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return sentimentHistory.query(parsed.data.days, parsed.data.date)
     }
+    if (isCycleDataset(dataset)) return cycles.query(dataset, params)
     if (dataset === CN_FINANCIALS.id) return withReason(() => financials.query(params))
     if (dataset === CN_DAILY_DIGEST.id) {
       const parsed = CN_DAILY_DIGEST.params.safeParse(params)

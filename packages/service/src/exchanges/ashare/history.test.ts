@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import type { ServedSource } from '@katanaview/market/wire/source'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { matrixOf } from '../../dev/day-matrix.ts'
 import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import { createArchive } from './archive.ts'
 import {
@@ -20,7 +21,6 @@ import {
 } from './day-bars.ts'
 import {
   adjustment,
-  buildMatrix,
   emotionAt,
   isNewHigh,
   limitStates,
@@ -83,7 +83,7 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
 
   it('N 日涨幅 = 每天（收 ÷ 昨收）连乘：除权那天昨收是除权后的参考价，不会算成大跌', () => {
     // 600001 在 11-12 十送十（昨收 20 → 参考价 10），收 10.5：那天是涨 5%，不是跌 47.5%。
-    const matrix = buildMatrix(
+    const matrix = matrixOf(
       dates,
       filesOf(dates, {
         '600001.XSHG': [
@@ -110,7 +110,7 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
     }
     const files = filesOf(dates, stocks)
     // 11-13 整天没存档。
-    const matrix = buildMatrix(
+    const matrix = matrixOf(
       dates,
       files.filter((file) => file.date !== '2026-11-13'),
     )
@@ -123,7 +123,7 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
 
   it('RPS：按 N 日涨幅的百分位，最弱 0 最强 100，并列同名次；不够 N 天的票不排名', () => {
     const ds = dates
-    const matrix = buildMatrix(
+    const matrix = matrixOf(
       ds,
       filesOf(ds, {
         '000001.XSHE': ds.map((_, i) => [10 + i, 10 + i - 1]), // 每天涨
@@ -152,7 +152,7 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
       new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10),
     )
     const flat = ds.map(() => [10, 10] as [number, number])
-    const matrix = buildMatrix(
+    const matrix = matrixOf(
       ds,
       filesOf(ds, {
         '000001.XSHE': ds.map((_, i) => (i === 51 ? [11, 10] : [10, 10]) as [number, number]), // 最后一天涨 10%
@@ -190,7 +190,7 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
       '000004.XSHE': ds.map((_, i) => (i >= 55 ? [10, 10] : null)),
     })
     // 第 52 天整天没存档。
-    const matrix = buildMatrix(
+    const matrix = matrixOf(
       ds,
       files.filter((_, i) => i !== 52),
     )
@@ -217,7 +217,7 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
       new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10),
     )
     const flat = ds.map(() => [10, 10] as [number, number])
-    const matrix = buildMatrix(
+    const matrix = matrixOf(
       ds,
       filesOf(ds, {
         '000001.XSHE': ds.map((_, i) => (i === 51 ? [11, 10] : [10, 10]) as [number, number]),
@@ -239,7 +239,7 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
       new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10),
     )
     const flat = ds.map(() => [10, 10] as [number, number])
-    const matrix = buildMatrix(
+    const matrix = matrixOf(
       ds,
       filesOf(ds, {
         // 第 50 天大涨（50 日涨幅最强，RPS 50 = 100），第 51 天（终点）停牌没行情。
@@ -259,7 +259,7 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
 
   it('上市满 365 日：存档头一天之后才出现的按那天算；存档头一天就在的，存档够一年才判得了', () => {
     const ds = ['2025-01-02', '2025-06-03', '2026-01-05', '2026-01-06']
-    const matrix = buildMatrix(
+    const matrix = matrixOf(
       ds,
       filesOf(ds, {
         '000001.XSHE': [
@@ -297,7 +297,7 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
       return [10.2 + (i - 50) * 0.04, i === 51 ? 10.2 : 10.2 + (i - 51) * 0.04]
     })
     const flat = ds.map((): [number, number] => [10, 10])
-    const matrix = buildMatrix(ds, filesOf(ds, { '600001.XSHG': split, '600002.XSHG': flat }))
+    const matrix = matrixOf(ds, filesOf(ds, { '600001.XSHG': split, '600002.XSHG': flat }))
     const [adjusted, plain] = matrix.series
     expect(isNewHigh(adjusted, 99)).toBe(true) // 调整后：第 50 天起一路在涨，旧高 20 对应现在的 10 以下
     expect(isNewHigh(plain, 99)).toBe(true) // 持平：收盘 ≥ 前面的最大值（相等算）
@@ -318,7 +318,7 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
     expect(factor[99 - 49]).toBeCloseTo(0.5, 9)
     expect(20 * factor[50]).toBeCloseTo(10, 9)
     // 中间缺一天：这只票不判。
-    const gap = buildMatrix(ds, filesOf(ds, { '600001.XSHG': split.map((p, i) => (i === 80 ? null : p)) }))
+    const gap = matrixOf(ds, filesOf(ds, { '600001.XSHG': split.map((p, i) => (i === 80 ? null : p)) }))
     expect(isNewHigh(gap.series[0], 99)).toBeNull()
   })
 })
@@ -402,6 +402,36 @@ describe('日线存档：取、存、补', () => {
     expect(asked.slice(before)).toContain('2026-11-20')
   })
 
+  it('基准指数跟股票一起从同一个包里存下；早先没存指数的日子，等缺的都取完再重取补上，补之前旧文件照用', async () => {
+    const asked: string[] = []
+    const store = createDayBarsStore({})
+    const index = {
+      ...pkg(1)[0]!,
+      venue: 'BJSE' as const,
+      code: '899050',
+      name: '北证50',
+      close: 829.65,
+      prevClose: 813.68,
+    }
+    await store.write({ date: '2026-11-19', rows: [row('600519.XSHG', 1400, 1390)] })
+    const bars = createDayBars({
+      store,
+      now: () => NOW,
+      fetchDay: async (date) => {
+        asked.push(date)
+        if (date === '2026-11-18') expect((await store.read('2026-11-19'))?.rows).toHaveLength(1)
+        return [...pkg(1500), index]
+      },
+    })
+    await bars.sync()
+    expect(asked.slice(0, 2)).toEqual(['2026-11-20', '2026-11-18'])
+    expect(asked.at(-1)).toBe('2026-11-19')
+    expect((await store.read('2026-11-19'))?.indices).toEqual([['899050.BJSE', 829.65, 813.68]])
+    const before = asked.length
+    await bars.sync()
+    expect(asked).toHaveLength(before)
+  })
+
   it('上游整个抖（UpstreamError 之类）：这一轮停在第一个失败，不把每个日子都排满超时', async () => {
     let count = 0
     const { UpstreamError } = await import('../http.ts')
@@ -435,6 +465,155 @@ describe('日线存档：取、存、补', () => {
     const days = wantedDays('2026-11-20')
     expect(days).toHaveLength(260)
     expect(days[0]).toBe('2026-11-20')
+  })
+
+  describe('读进内存的矩阵：取到一天只加一天（#2973）', () => {
+    const latest = wantedDays('2026-11-20')
+    const day = (date: string, close = 10, refs = ['600001.XSHG', '600002.XSHG']): DayFile => ({
+      date,
+      rows: refs.map((ref) => row(ref, close, 10)),
+      indices: [],
+    })
+    /** 记着读过哪几个文件的存档；pause 让某天的文件下一次读到一半停住（reached），go 放行。 */
+    function counted(files: DayFile[]) {
+      const store = createDayBarsStore({})
+      const reads: string[] = []
+      let hold: { date: string; until: Promise<void>; reach: () => void } | null = null
+      return {
+        reads,
+        pause(date: string) {
+          let go = () => {}
+          let reach = () => {}
+          const reached = new Promise<void>((done) => (reach = done))
+          hold = { date, until: new Promise((done) => (go = done)), reach }
+          return { go, reached }
+        },
+        ready: Promise.all(files.map((file) => store.write(file))),
+        store: {
+          ...store,
+          async read(date: string) {
+            reads.push(date)
+            const file = await store.read(date)
+            if (hold?.date === date) {
+              const { until, reach } = hold
+              hold = null
+              reach()
+              await until
+            }
+            return file
+          },
+        },
+      }
+    }
+    const stocks = (close: number): PackageRow[] =>
+      ['600001', '600002'].map((code) => ({
+        venue: 'XSHG',
+        code,
+        name: code,
+        open: close,
+        high: close,
+        low: close,
+        close,
+        prevClose: 10,
+        volume: 1,
+        amount: 1,
+      }))
+
+    it('头一次读全部，之后存下一天只读那一个文件，一直是同一个矩阵；没变就一个都不读', async () => {
+      const { store, reads, ready } = counted(latest.slice(1).map((date) => day(date)))
+      await ready
+      const bars = createDayBars({ store, now: () => NOW, fetchDay: async () => stocks(11) })
+      const matrix = await bars.load()
+      expect(reads).toHaveLength(259)
+      expect(matrix.stored.filter(Boolean)).toHaveLength(259)
+      await bars.sync()
+      reads.length = 0
+      expect(await bars.load()).toBe(matrix)
+      expect(await bars.load()).toBe(matrix)
+      expect(reads).toEqual(['2026-11-20'])
+      expect(matrix.stored.at(-1)).toBe(true)
+      expect(matrix.series[0]!.close.at(-1)).toBe(11)
+    })
+
+    it('坏文件当没有，重新取到以后补上；早先没有指数的文件重取以后，指数跟着进矩阵', async () => {
+      const { store, ready } = counted([day('2026-11-19'), { date: '2026-11-18', rows: day('2026-11-18').rows }])
+      await ready
+      let broken = true
+      const reads: string[] = []
+      const bars = createDayBars({
+        store: {
+          ...store,
+          read: async (date) => (reads.push(date), broken && date === '2026-11-19' ? null : store.read(date)),
+          write: async (file) => {
+            if (file.date === '2026-11-19') broken = false
+            await store.write(file)
+          },
+        },
+        now: () => NOW,
+        fetchDay: async (date) =>
+          date < '2026-11-18' ? null : [...stocks(12), { ...stocks(900)[0]!, code: '000002', prevClose: 890 }],
+      })
+      const matrix = await bars.load()
+      const at = (date: string) => matrix.calendar.indexOf(date)
+      expect([matrix.stored[at('2026-11-19')], matrix.stored[at('2026-11-18')]]).toEqual([false, true])
+      expect(matrix.indices.size).toBe(0)
+      // 坏文件不是每次有人问都再读一遍。
+      reads.length = 0
+      await bars.load()
+      expect(reads).toEqual([])
+      await bars.sync()
+      await bars.load()
+      expect(matrix.stored[at('2026-11-19')]).toBe(true)
+      expect(matrix.indices.get('000002.XSHG')?.close[at('2026-11-18')]).toBe(900)
+      expect(matrix.series[0]!.close[at('2026-11-18')]).toBe(12)
+    })
+
+    it('头一次读到一半又存下新的：同时来问的人等它读完；正在读的那天被重取覆盖，下次再读到新的', async () => {
+      const { store, pause, ready } = counted(latest.slice(1, 5).map((date) => ({ date, rows: day(date).rows })))
+      await ready
+      const bars = createDayBars({
+        store,
+        now: () => NOW,
+        fetchDay: async (date) => (date > latest[5]! ? stocks(13) : null),
+      })
+      const { go, reached } = pause(latest[3]!)
+      const first = bars.load()
+      await reached
+      const second = bars.load().then((matrix) => matrix.stored.filter(Boolean).length)
+      let answered = false
+      void second.then(() => (answered = true))
+      // 旧文件（没有指数）读到一半时，sync 把它们都重取了一遍，还多存了一天。
+      const syncing = bars.sync()
+      await new Promise((done) => setTimeout(done, 5))
+      expect(answered).toBe(false)
+      await syncing
+      expect(answered).toBe(false)
+      go()
+      await first
+      expect(await second).toBeGreaterThanOrEqual(4)
+      const matrix = await bars.load()
+      expect(matrix.stored.slice(-5)).toEqual([true, true, true, true, true])
+      expect(matrix.series[0]!.close[matrix.calendar.indexOf(latest[3]!)]).toBe(13)
+    })
+
+    it('到了新交易日 17:30：日历整体前移一格，最早那天掉出去，新的一天取到以后写在最后', async () => {
+      const { store, reads, ready } = counted(latest.map((date) => day(date)))
+      await ready
+      let now = NOW
+      const bars = createDayBars({ store, now: () => now, fetchDay: async () => stocks(14) })
+      const matrix = await bars.load()
+      now = beijing('2026-11-23T17:31:00')
+      reads.length = 0
+      await bars.load()
+      expect(matrix.calendar.at(-1)).toBe('2026-11-23')
+      expect(matrix.calendar[0]).toBe(latest.at(-2))
+      expect(matrix.stored.filter(Boolean)).toHaveLength(259)
+      expect(reads).toEqual([])
+      await bars.sync()
+      await bars.load()
+      expect(reads.at(-1)).toBe('2026-11-23')
+      expect([matrix.stored.at(-1), matrix.series[0]!.close.at(-1)]).toEqual([true, 14])
+    })
   })
 
   it('真实盘后包的解析能进存档（假上游的包）', async () => {
@@ -496,6 +675,64 @@ describe('经连接器取：cn.periodRank、cn.rps、cn.newHigh', () => {
     const source = await connectWith(filesOf(dates, { '600001.XSHG': dates.map(() => [10, 10]) }))
     await expect(source.query!('cn.rps', {}, signal)).rejects.toMatchObject({ reason: { code: 'not_ready' } })
     await expect(source.query!('cn.newHigh', {}, signal)).rejects.toMatchObject({ reason: { code: 'not_ready' } })
+  })
+})
+
+describe('服务开着、存档一天一天多起来（#2973）', () => {
+  const NEXT = '2026-11-23'
+  const evening = (date: string) => beijing(`${date}T20:00:00`)
+  /** 到 NEXT 为止 261 个交易日、40 只票，各涨各的，好让名次、新高都有数。 */
+  const files = [...wantedDays(NEXT, 261)].reverse().map((date, at): DayFile => {
+    const close = (stock: number, day: number) =>
+      Math.round((20 + stock + 5 * Math.sin((day * (stock + 3)) / 40)) * 100) / 100
+    return {
+      date,
+      rows: Array.from({ length: 40 }, (_, stock) =>
+        row(`${600001 + stock}.XSHG`, close(stock, at), close(stock, at - 1), `股${stock}`),
+      ),
+      indices: [],
+    }
+  })
+  const TABLES: [string, Record<string, unknown>][] = [
+    ['cn.periodRank', { days: '20' }],
+    ['cn.rps', {}],
+    ['cn.newHigh', {}],
+    ['cn.sentimentHistory', { days: 5 }],
+  ]
+  async function open(stored: readonly DayFile[], date: string) {
+    const dataDir = await mkdtemp(join(tmpdir(), 'live-'))
+    const store = createDayBarsStore({ dataDir })
+    for (const file of stored) await store.write(file)
+    let now = evening(date)
+    const source = ashareAdapter({ now: () => now, dataDir }).open(clock)
+    const ask = (dataset: string, params: Record<string, unknown>) =>
+      source.query!(dataset, params, signal).then(({ asOf, rows }) => ({ asOf, rows }))
+    return {
+      store,
+      ask,
+      all: () => Promise.all(TABLES.map(([dataset, params]) => ask(dataset, params))),
+      at: (next: string) => (now = evening(next)),
+      close: () => rm(dataDir, { recursive: true, force: true }),
+    }
+  }
+
+  it('连着的服务补进一天、日历前移以后，各表跟重开一个服务读到的一样，都不是老数', { timeout: 60_000 }, async () => {
+    const hole = files.length - 6
+    const live = await open([...files.slice(0, hole), ...files.slice(hole + 1, -1)], '2026-11-20')
+    const first = await live.all().catch((error: Error) => error.message)
+    // 中间缺一天：20 天的区间凑不齐，头一次整张没有。
+    expect(first).toContain('凑不齐')
+    await live.store.write(files[hole]!)
+    const filled = await live.all()
+    const fresh = await open(files.slice(0, -1), '2026-11-20')
+    expect(filled).toEqual(await fresh.all())
+    live.at(NEXT)
+    await live.store.write(files.at(-1)!)
+    const moved = await live.all()
+    const later = await open(files.slice(1), NEXT)
+    expect(moved).toEqual(await later.all())
+    for (const at of TABLES.keys()) expect(moved[at], TABLES[at]![0]).not.toEqual(filled[at])
+    for (const service of [live, fresh, later]) await service.close()
   })
 })
 
@@ -607,7 +844,7 @@ describe('由日线推算涨停、炸板、跌停与连板（#2495）', () => {
   const limitsOf = (series: { ref: string }, _date: string, prev: number) =>
     limitPrices({ priceLimitPercent: series.ref.startsWith('300') ? 20 : 10 }, prev, 0.01)
   const noLimitDays = () => 5
-  const matrix = buildMatrix(dates, files)
+  const matrix = matrixOf(dates, files)
   const states = limitStates(matrix, limitsOf, noLimitDays)
 
   it('按收盘与最高判涨停、炸板、跌停；创业板按 20%；新上市头几天不算', () => {
@@ -630,7 +867,7 @@ describe('由日线推算涨停、炸板、跌停与连板（#2495）', () => {
   })
 
   it('没存档的那天是 null；中间缺一天连板就断', () => {
-    const gap = buildMatrix(dates, [files[0], files[1], files[3]])
+    const gap = matrixOf(dates, [files[0], files[1], files[3]])
     const gapStates = limitStates(gap, limitsOf, noLimitDays)
     expect(limitStatsAt(gap, gapStates, 2)).toBeNull()
     expect(limitStatsAt(gap, gapStates, 3)).toMatchObject({ limitUp: 0, promote1to2: null })
@@ -680,7 +917,7 @@ describe('情绪曲线：大面、大肉、压力高度由日线逐日回算（#
   const noLimitDays = () => 5
 
   it('金样例：恰在阈值上的大面、创业板 20% 的大肉、收跌停也进压力高度、新股不计', () => {
-    const matrix = buildMatrix(dates, files)
+    const matrix = matrixOf(dates, files)
     const states = limitStates(matrix, limitsOf, noLimitDays)
     const d18 = emotionAt(matrix, states, 2, noLimitDays)!
     expect(d18).toMatchObject({ bigLoss: 1, bigGain: 1, pressureHeight: 1, latestHeight: 0 })
@@ -695,13 +932,13 @@ describe('情绪曲线：大面、大肉、压力高度由日线逐日回算（#
   })
 
   it('PIT：只看那天与之前——把之后的日子改掉、删掉，那天的结果一样', () => {
-    const full = buildMatrix(dates, files)
-    const cut = buildMatrix(dates, files.slice(0, 3))
-    const changed = buildMatrix(dates, [
+    const full = matrixOf(dates, files)
+    const cut = matrixOf(dates, files.slice(0, 3))
+    const changed = matrixOf(dates, [
       ...files.slice(0, 3),
       { date: dates[3], rows: [bar('600001.XSHG', [10.9, 11.99, 11.99, 11.99, 10.9]), flat('300001.XSHE', 1)] },
     ])
-    const at = (matrix: ReturnType<typeof buildMatrix>) =>
+    const at = (matrix: ReturnType<typeof matrixOf>) =>
       emotionAt(matrix, limitStates(matrix, limitsOf, noLimitDays), 2, noLimitDays)
     expect(at(full)).toEqual(at(cut))
     expect(at(changed)).toEqual(at(cut))
@@ -715,18 +952,18 @@ describe('情绪曲线：大面、大肉、压力高度由日线逐日回算（#
       { date: days[1], rows: [bar('600009.XSHG', [10, 10.6, 10, 10, 10], '普通股')] },
       { date: days[2], rows: [bar('600009.XSHG', [10, 10, 10, 10, 10], 'ST普通')] },
     ]
-    const matrix = buildMatrix(days, june)
+    const matrix = matrixOf(days, june)
     const states = limitStates(matrix, limitsOf, noLimitDays)
     expect(emotionAt(matrix, states, 1, noLimitDays)).toMatchObject({ bigLoss: 0 })
     // 文件给的次序打乱也一样（变动表按日期接）。
-    const shuffled = buildMatrix(days, [june[2]!, june[0]!, june[1]!])
+    const shuffled = matrixOf(days, [june[2]!, june[0]!, june[1]!])
     expect(emotionAt(shuffled, limitStates(shuffled, limitsOf, noLimitDays), 1, noLimitDays)).toMatchObject({
       bigLoss: 0,
     })
   })
 
   it('那天没存档是 null；前一天没存档时昨日连板不知道，压力高度是 null 而不是 0', () => {
-    const gap = buildMatrix(dates, [files[0]!, files[2]!, files[3]!])
+    const gap = matrixOf(dates, [files[0]!, files[2]!, files[3]!])
     const states = limitStates(gap, limitsOf, noLimitDays)
     expect(emotionAt(gap, states, 1, noLimitDays)).toBeNull()
     const d18 = emotionAt(gap, states, 2, noLimitDays)!
