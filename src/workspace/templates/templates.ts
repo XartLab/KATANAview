@@ -163,12 +163,15 @@ export const FIRST_SCREEN_TEMPLATE: Partial<Record<MarketScope, string>> = {
  * 只管没有存档的新用户（调用方只在 fresh / invalid 时调）；存过的工作区不动、不迁移。来源记成这份模板，「恢复默认布局」回到它（#2278）。
  * 工作区的名字不动（还是自动名），免得新用户的第一个标签凭空多出一个名字。
  */
-export function withFirstScreen(state: WorkspaceState, make: (kind: PanelKind) => PanelInstance): WorkspaceState {
+export function withFirstScreen(
+  state: WorkspaceState,
+  make: (kind: PanelKind, template: string) => PanelInstance,
+): WorkspaceState {
   const active = state.workspaces.find((workspace) => workspace.id === state.activeWorkspaceId)
   const id = active ? FIRST_SCREEN_TEMPLATE[active.market] : undefined
   const template = id === undefined ? undefined : WORKSPACE_TEMPLATES.find((item) => item.id === id)
   if (!active || !template) return state
-  const layout = buildLayout(template.spec(), make)
+  const layout = buildLayout(template.spec(), (kind) => make(kind, template.id))
   return {
     ...state,
     workspaces: state.workspaces.map((workspace) =>

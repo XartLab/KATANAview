@@ -62,6 +62,7 @@ import {
   updateLayer,
 } from '../panels/kit/config'
 import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings/settings-model'
+import { BOOK_COLORS } from '../panels/kit/market/book-defaults'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/settings/templates'
 import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
 import { createExecutionClient, type ExecutionClient, type RiskResult } from '../execution/client'
@@ -443,6 +444,31 @@ export function createConsoleController(
   const ticketPrices = createTicketPriceInbox()
   const read = loadWorkspaceState(storage)
   const savedTemplates = loadTemplates(storage)
+  // 只在内置三格交易模板上套用白板外观，个人默认面板模板优先，交易数量和账户沿用工作台。
+  function deskPanel(item: PanelInstance, template: string | undefined): PanelInstance {
+    if (template !== 'trading-desk' || item.config.template) return item
+    if (item.kind !== 'chart' && item.kind !== 'orderBook') return item
+    const spec = specFor(item.kind)
+    let config = item.config
+    if (item.kind === 'orderBook') {
+      const result = applyTemplateAction(spec, emptyBook(), config, {
+        type: 'template',
+        op: 'preset',
+        name: 'OpenMarket',
+      })
+      if (typeof result !== 'string') config = result.config
+    }
+    const settings: Settings =
+      item.kind === 'chart'
+        ? { timeframe: 'H1', background: '#0f0f0f', upBody: BOOK_COLORS.ask, downBody: BOOK_COLORS.bid }
+        : { ticker: false }
+    for (const [key, value] of Object.entries(settings)) {
+      const next = setSetting(spec, config, key, value)
+      if (typeof next !== 'string') config = next
+    }
+    return { ...item, config }
+  }
+
   // 无存档或存档损坏时按市场套用首屏模板（跨市场和加密用交易，A 股用复盘），只改内存。
   // 存过的工作区原样（不迁移）。面板的初始设置同 newInstance：从这类面板存的模板来。
   const loaded =
@@ -450,13 +476,18 @@ export function createConsoleController(
       ? read
       : {
           ...read,
-          state: withFirstScreen(read.state, (kind) => ({
-            id: crypto.randomUUID(),
-            kind,
-            symbol: null,
-            group: null,
-            config: configForNewPanel(specFor(kind), savedTemplates[kind]),
-          })),
+          state: withFirstScreen(read.state, (kind, template) =>
+            deskPanel(
+              {
+                id: crypto.randomUUID(),
+                kind,
+                symbol: null,
+                group: null,
+                config: configForNewPanel(specFor(kind), savedTemplates[kind]),
+              },
+              template,
+            ),
+          ),
         }
   // 查看选择仅供账户面板共用，不会反过来切换下单目标。旧存档只认当前工作区已明确选择的账户。
   const prefs = loadPrefs(storage, [])
@@ -1675,11 +1706,15 @@ export function createConsoleController(
       symbol = (from && currentSymbol(source, from)) ?? chart?.symbol ?? null
     }
     if (created(addWorkspace(store.state.workspace, id), id) === null) return null
-    buildWorkspace(id, template.spec(), (change) =>
-      update((current) => {
-        const next = change(current)
-        return symbol ? setGroupSymbol(next, [id], 'A', symbol) : next
-      }),
+    buildWorkspace(
+      id,
+      template.spec(),
+      (change) =>
+        update((current) => {
+          const next = change(current)
+          return symbol ? setGroupSymbol(next, [id], 'A', symbol) : next
+        }),
+      templateId,
     )
     // 记下来源：「恢复默认布局」回到这份模板（#2278）。
     update((current) => ({
@@ -1700,9 +1735,10 @@ export function createConsoleController(
     workspaceId: string,
     spec: WorkspaceSpec,
     apply: (change: (current: WorkspaceState) => WorkspaceState) => boolean = update,
+    templateId?: string,
   ): { ok: true; ids: string[] } => {
     const layout = buildLayout(spec, (kind, settings) =>
-      settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
+      deskPanel(settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind), templateId),
     )
     apply((current) => ({
       ...current,
@@ -2615,7 +2651,10 @@ export function createConsoleController(
         ? freshLayout(mine.layout)
         : template
           ? buildLayout(template.spec(), (kind, settings) =>
-              settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
+              deskPanel(
+                settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
+                template.id,
+              ),
             )
           : defaultLayout()
       updateLayoutRecorded(workspaceId, (current) => withLayout(current, workspaceId, layout))
