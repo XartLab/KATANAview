@@ -18,6 +18,7 @@ import type { AutoName } from './workspace-auto-name'
 import type { Language } from '../../i18n/locale'
 import type { TranslationOverrides } from '../../i18n/overrides'
 import type { Appearance } from '../../styles/appearance'
+import type { VoicePrefs } from './alerts/voice-prefs'
 import type { AlertPrefs } from './alerts/alert-prefs'
 import type { SoundSettings } from './alerts/alert-sound'
 import type { SoundEventPrefs } from './alerts/sound-events'
@@ -77,6 +78,8 @@ export type Prefs = {
   sound: SoundSettings
   /** 逐事件的提示音（#744，设置 › 声音）：每个事件开不开、响哪个音；总开关与音量在 sound 里，压过这里。 */
   soundEvents: SoundEventPrefs
+  /** 语音播报（#3048，设置 › 声音 › 语音播报）：开关、语音、语速、音量、念哪几档；顶栏静音压过它。 */
+  voice: VoicePrefs
   /** 主题与减少透明度（#370）：画在画布上的面板读 CSS 变量，主题变了要重读（styles/appearance.ts 的 useThemeRevision）。 */
   appearance: Appearance
   /**

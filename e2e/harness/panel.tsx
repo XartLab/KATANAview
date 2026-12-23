@@ -113,6 +113,7 @@ import type {
 import { decodeAlertPrefs, type AlertPrefs } from '../../src/panels/kit/alerts/alert-prefs'
 import { DEFAULT_SOUND } from '../../src/panels/kit/alerts/alert-sound'
 import { DEFAULT_SOUND_EVENTS } from '../../src/panels/kit/alerts/sound-events'
+import { DEFAULT_VOICE_PREFS } from '../../src/panels/kit/alerts/voice-prefs'
 import { applyAppearance, DEFAULT_APPEARANCE, decodeAppearance, type Appearance } from '../../src/styles/appearance'
 import { setDisplayZone } from '../../src/time/current'
 import { decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../../src/time/zone'
@@ -467,6 +468,7 @@ const store = createStore({
     targets: [] as TargetPortfolio[],
     sound: DEFAULT_SOUND,
     soundEvents: DEFAULT_SOUND_EVENTS,
+    voice: DEFAULT_VOICE_PREFS,
     // 面板测试台从 Console 起步：大多数用例断言的是 Console 的色值与样式。默认主题是 Graphite（#1775），
     // Graphite 由主题、涨跌颜色、对比度这几份用例切过去测。
     appearance: { ...DEFAULT_APPEARANCE, theme: 'console' } as Appearance,

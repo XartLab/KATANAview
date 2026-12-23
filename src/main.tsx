@@ -28,6 +28,7 @@ import { followDisplayZone } from './workspace/follow/follow-display-zone'
 import { followHotkeys } from './workspace/follow/follow-hotkeys'
 import { followPacks } from './workspace/follow/follow-packs'
 import { followSoundSettings } from './workspace/follow/follow-sound'
+import { followVoice } from './workspace/follow/follow-voice'
 import { announceConnected } from './shell/connections/connected-notice'
 import { followConnections } from './workspace/monitors/connection-sync'
 import { followConnectionSounds } from './workspace/monitors/connection-sounds'
@@ -128,11 +129,19 @@ const stopAlertLog = followAlertLog(alertMirror)
 import.meta.hot?.dispose(stopAlertLog)
 let stopAlertVoice = () => {}
 const releaseAlerts = new AbortController()
-const announceAlerts = () =>
-  alertMirror.onFired((fired) => {
+// 语音播报（#3048）也挂在这里：价格告警的新触发跟提示音一起交给它，A 股异动由它自己拉收件箱；几个标签页只念一遍。
+const announceAlerts = () => {
+  const voice = followVoice(controller)
+  const stopFired = alertMirror.onFired((fired) => {
     playEvent('priceAlert')
     notifyDesktop(controller, fired)
+    voice.fired(fired)
   })
+  return () => {
+    stopFired()
+    voice.stop()
+  }
+}
 if ('locks' in navigator) {
   const released = new Promise<void>((resolve) => releaseAlerts.signal.addEventListener('abort', () => resolve()))
   navigator.locks
