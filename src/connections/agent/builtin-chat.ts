@@ -132,6 +132,8 @@ export function createBuiltinChat(
   const missing = new Set<string>()
   /** 流断了（服务重启、连不上）的会话：下一次读不信缓存的快照，重新取一次，取不到就把原因报给面板（不悄悄停在旧的上）。 */
   const broken = new Set<string>()
+  /** 流断时缓存里收过的最大 revision：取到新快照前一直留着，用来认出服务重启（revision 从头数）。 */
+  const seenBeforeBreak = new Map<string, number>()
 
   const request = async (path: string, init: RequestInit = {}): Promise<Response> => {
     const at = await endpoint()
@@ -360,13 +362,24 @@ export function createBuiltinChat(
       if (missing.has(id)) throw new ChatMissing(t`自带助手里没有这个会话了`)
       // 流断过：缓存的快照可能是旧的，重新取（服务连不上就在这里抛，面板写原因）。
       // 服务重启过的会话从落盘读回，revision 从头数：比面板收过的小，按 ChatGone 交给面板重开（旧的作废再收），不然面板只收更新的会一直停在旧的上。
+      // 收过的 revision 记在 seenBeforeBreak 里，跨着重取失败留着（#3023 评审）：服务还没起来时重取失败，下一次（服务回来、revision 从 0 数）照样比得出来。
       if (broken.delete(id)) {
-        const seen = snapshots.get(id)
+        const cached = snapshots.get(id)?.revision
+        if (cached !== undefined) seenBeforeBreak.set(id, Math.max(cached, seenBeforeBreak.get(id) ?? cached))
         snapshots.delete(id)
         follow(id)
-        const fresh = await fetchSnapshot(session)
+        let fresh: ChatSnapshot
+        try {
+          fresh = await fetchSnapshot(session)
+        } catch (cause) {
+          // 还没取到新的：下一次读接着按「流断过」走，不落到缓存那条路上去。
+          broken.add(id)
+          throw cause
+        }
+        const seen = seenBeforeBreak.get(id)
+        seenBeforeBreak.delete(id)
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 的文字不翻（面板接住后重开，不显示）
-        if (seen && fresh.revision < seen.revision) throw new ChatGone('本机服务重启过')
+        if (seen !== undefined && fresh.revision < seen) throw new ChatGone('本机服务重启过')
         return fresh.revision === revision ? null : fresh
       }
       follow(id)

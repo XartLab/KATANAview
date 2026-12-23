@@ -277,3 +277,43 @@ describe('自带对话后端的会话目录与接回', () => {
     expect((snapshot.messages[0] as { text: string }).text).toContain('没写完')
   })
 })
+
+// #3023 评审 P2：流断后第一次重取就失败（服务还没起来），收过的 revision 不能跟着丢：服务回来后 revision 从头数，照样交给面板重开。
+describe('自带对话后端：重启期间重取失败也记着收过的 revision', () => {
+  it('40 → 重取失败 → 服务回来是 2：抛 ChatGone，不停在旧快照上', async () => {
+    let up = true
+    let revision = 40
+    let close: () => void = () => {}
+    const fetchImpl = async (url: string, init?: RequestInit) => {
+      if (!up) throw new TypeError('Failed to fetch')
+      const path = url.slice(ENDPOINT.url.length)
+      if (path === '/chat/sessions/s1') return Response.json({ snapshot: wire(revision, { phase: 'idle' }) })
+      if (path === '/chat/sessions/s1/events') {
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            let open = true
+            close = () => {
+              if (open) controller.close()
+              open = false
+            }
+            init?.signal?.addEventListener('abort', close)
+          },
+        })
+        return new Response(body)
+      }
+      return Response.json({ error: 'not_found' }, { status: 404 })
+    }
+    const chat = createBuiltinChat(() => ENDPOINT, fetchImpl)
+    const session = { wsId: 'builtin', sessionId: 's1' }
+    expect((await chat.read(session))?.revision).toBe(40)
+    up = false
+    close()
+    await settle()
+    await expect(chat.read(session, 40)).rejects.toThrow('Failed to fetch')
+    await settle()
+    up = true
+    revision = 2
+    await expect(chat.read(session, 40)).rejects.toBeInstanceOf(ChatGone)
+    expect((await chat.open(session)).revision).toBe(2)
+  })
+})
