@@ -696,7 +696,6 @@
   max-height: min(458px, var(--radix-popper-available-height, 100dvh));
   overflow-x: hidden;
   overflow-y: auto;
-  scrollbar-width: thin;
   background: var(--bg-200);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 12px;
