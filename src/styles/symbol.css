@@ -1937,31 +1937,22 @@
   padding: 4px 8px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--bg-100) 90%, transparent);
+  /* 不透明的面板底：画布上的价格标签、K 线不从牌子底下透出来（走查里「14」「237.99」透出来过）。 */
+  background: var(--k-surface-raised-background);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   line-height: 1.3;
-}
-/* 分钟线往回翻到头的说明（history-edge.ts）：最早那根左边空出来够宽时贴着它放在左边的空白里（left 是最早那根的横坐标减间距，
-   由 ChartBody 给；整块往左挪自己的宽度），竖着居中，样子同状态牌；不接指针，不挡拖图。 */
-.kc-chart-edge-note {
-  position: absolute;
-  top: 50%;
-  z-index: 2;
-  /* 绝对定位的块按 left 右边剩下的宽度收缩（贴着最早那根时只剩几十像素）：按内容定宽，再由 ChartBody 给的 max-width 夹住。 */
-  width: max-content;
-  transform: translate(-100%, -50%);
-  padding: 4px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--bg-100) 90%, transparent);
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  line-height: 1.5;
-  white-space: pre-line;
-  /* 窄的时候折行少留孤字（「分钟K）」单独一行）。 */
+  /* 窄的时候折行少留孤字（到头说明的「分钟K）」单独一行）。 */
   text-wrap: pretty;
-  pointer-events: none;
+}
+/* 状态牌整摞挪进最早那根左边的空白（分钟线往回翻到头时，history-edge.ts）：left 是最早那根的横坐标减间距、max-width 由 ChartBody 给，
+   整摞往左挪自己的宽度、竖着居中；绝对定位的块按 left 右边剩下的宽度收缩，所以按内容定宽。 */
+.kc-chart-badges.kc-chart-badges-aside {
+  top: 50%;
+  right: auto;
+  width: max-content;
+  align-items: flex-start;
+  transform: translate(-100%, -50%);
 }
 /* 窄的图上新闻标记的说明缩成的图标（news-rail.ts 的 NEWS_NOTE_FULL_MIN）：跟别的牌子一样的底和框，悬停、聚焦出全文，所以接指针。 */
 .kc-chart-badges .kc-chart-badge-icon {
