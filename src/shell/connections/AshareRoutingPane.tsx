@@ -160,8 +160,8 @@ export function AshareRoutingPane({
           const disabledOptions = new Set(row.pending.map((item) => item.id))
           if (!row.candidates.some((item) => item.id === row.effective)) disabledOptions.add(row.effective)
           const isDefault = row.effective === row.default
-          const used = row.effectiveUpstream ? t`${name}（${translateText(row.effectiveUpstream)}）` : name
-          const now = isDefault ? t`默认 · 现在用 ${used}` : t`选定 · 现在用 ${used}`
+          // 下拉里已经写着来源名：状态只补它背后的上游（内置的写腾讯、东方财富 F10……），选了非默认的加「选定」小标签。
+          const upstream = row.effectiveUpstream ? translateText(row.effectiveUpstream) : undefined
           const reason = row.reason ? translateText(row.reason.text) : ''
           const problem = row.usable
             ? undefined
@@ -178,8 +178,9 @@ export function AshareRoutingPane({
               key={row.id}
               name={label}
               code={row.id}
-              attrs={{ 'data-capability': row.id }}
-              now={now}
+              attrs={{ 'data-capability': row.id, 'data-effective': row.effective }}
+              now={upstream}
+              tag={isDefault ? undefined : t`选定`}
               problem={problem}
               never={t`还没取过`}
               last={

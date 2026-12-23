@@ -251,9 +251,9 @@ test('「A 股数据源」里把日K、分钟K 指到本地通达信：没填路
   await page.reload()
   await page.waitForFunction(() => window.agentsHarness !== undefined)
   await choose(page, '日K', '本地通达信')
-  await expect(routing(page).locator('[data-capability="bars.daily"]')).toContainText('选定 · 现在用 本地通达信')
+  await expect(routing(page).locator('[data-capability="bars.daily"]')).toHaveAttribute('data-effective', 'tdx-local')
   await choose(page, '分钟K', '本地通达信')
-  await expect(routing(page).locator('[data-capability="bars.minute"]')).toContainText('选定 · 现在用 本地通达信')
+  await expect(routing(page).locator('[data-capability="bars.minute"]')).toHaveAttribute('data-effective', 'tdx-local')
   // 实时行情本地通达信给不了：下拉里没有它。
   await routing(page).getByRole('combobox', { name: '实时行情 的数据源' }).click()
   await expect(page.getByRole('option', { name: /本地通达信/ })).toHaveCount(0)

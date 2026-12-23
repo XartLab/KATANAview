@@ -1283,11 +1283,6 @@ msgstr "{name}: price limit {0}%"
 msgid "{name}：空格拿起，方向键移动，再按空格放下"
 msgstr "{name}: Space to pick up, arrow keys to move, Space to drop"
 
-#. placeholder {0}: translateText(row.effectiveUpstream)
-#: src/shell/connections/AshareRoutingPane.tsx
-msgid "{name}（{0}）"
-msgstr "{name} ({0})"
-
 #: src/workspace/pane/PaneFrame.tsx
 msgid "{name}（{news}）"
 msgstr "{name} ({news})"
@@ -21997,14 +21992,10 @@ msgstr ""
 msgid "service.network.needCustom"
 msgstr "Custom needs a type, a host and a port"
 
-#. placeholder {0}: nameOf(used.source)
-#: src/shell/connections/DatasetSourcesPane.tsx
-msgid "选定 · 现在用 {0}"
-msgstr "Chosen · using {0}"
-
 #: src/shell/connections/AshareRoutingPane.tsx
-msgid "选定 · 现在用 {used}"
-msgstr "Chosen · using {used}"
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "选定"
+msgstr "Chosen"
 
 #. placeholder {0}: nameOf(chosen)
 #: src/shell/connections/DatasetSourcesPane.tsx
@@ -22978,10 +22969,6 @@ msgstr ""
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "高级：数据来源优先级"
 msgstr "Advanced: data source priority"
-
-#: src/shell/connections/AshareRoutingPane.tsx
-msgid "默认 · 现在用 {used}"
-msgstr "Default · using {used}"
 
 #: src/connections/connect/connection.ts
 msgid "默认：k-atana 状态目录下的 engine/engine.toml"

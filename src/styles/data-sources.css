@@ -53,10 +53,24 @@
   overflow-wrap: anywhere;
 }
 .kc-src-now {
-  color: var(--ink-100);
+  color: var(--ink-200);
 }
 .kc-src-last {
   color: var(--ink-300);
+}
+.kc-src-last.is-ok {
+  color: var(--ink-100);
+}
+/* 「选定」：改过默认的行，一个小标签。 */
+.kc-src-tag {
+  display: inline-block;
+  margin-right: var(--space-1);
+  padding: 0 4px;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-sm);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  line-height: 16px;
 }
 .kc-src-now.is-error,
 .kc-src-last.is-error {

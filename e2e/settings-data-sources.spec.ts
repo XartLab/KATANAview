@@ -4,7 +4,7 @@ import { startFakeAshare, type FakeAshare } from '../packages/service/src/dev/fa
 import { openViaService, startService, type Lane, type TestService } from './service-feed-support'
 
 // 设置 › 数据源（#3021）：A 股「财务报表」按能力选源。真的服务进程（开发 / 测试入口，A 股连接器指向本机的假上游，候选里还有模拟行情）、
-// 真的设置窗（agents.html?settings=sources）、真的品种详情。走一遍：默认写「A 股公开数据（东方财富 F10）」→ 选模拟行情 →
+// 真的设置窗（agents.html?settings=sources）、真的品种详情。走一遍：默认的下拉写「A 股公开数据」、状态写「东方财富 F10」→ 选模拟行情 →
 // 品种详情的「财务」取 605990 → 刷新后那一行写「最近一次 … 取到」，假上游的 F10 一次也没被问过。
 // 选定的取不到报原因、不回退，由服务的单测证明（routing.test.ts「财务报表」）：假上游的品种表按真实日期出盘后包，车道的时钟对不上，这里认不出内置目录里的票。
 
@@ -61,7 +61,10 @@ test('财务报表选模拟行情：品种详情的财务来自它，那一行�
   const { upstream, lane } = await start()
   const table = await openSettings(page, lane)
   const financials = table.locator('[data-capability="financials"]')
-  await expect(financials).toContainText('默认 · 现在用 A 股公开数据（东方财富 F10）')
+  // 下拉写来源名，状态只补背后的上游。
+  await expect(financials).toHaveAttribute('data-effective', 'ashare')
+  await expect(financials.getByRole('combobox')).toHaveText('A 股公开数据')
+  await expect(financials).toContainText('东方财富 F10')
   await expect(financials).toContainText('还没取过')
 
   // 品种目录也指到模拟行情：品种详情要在目录里认出这只模拟的 A 股（假上游的品种表里没有它）。
@@ -70,7 +73,8 @@ test('财务报表选模拟行情：品种详情的财务来自它，那一行�
     await line.getByRole('combobox').click()
     await page.getByRole('option', { name: '模拟行情' }).click()
     // 等服务回了改完的矩阵再选下一项（选完整张表会按服务的回答重画）。
-    await expect(line).toContainText('选定 · 现在用 模拟行情')
+    await expect(line).toHaveAttribute('data-effective', 'sim')
+    await expect(line.locator('.kc-src-tag')).toHaveText('选定')
   }
 
   const details = await context.newPage()

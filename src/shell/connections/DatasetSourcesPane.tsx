@@ -82,11 +82,8 @@ export function DatasetSourcesPane({
         ]
         const gone = chosen !== undefined && !candidates.some((item) => item.source === chosen)
         if (gone) options.push([chosen, t`${chosen.slice('service:'.length)}（不在了）`])
-        const now = used
-          ? chosen
-            ? t`选定 · 现在用 ${nameOf(used.source)}`
-            : t`自动 · 现在用 ${nameOf(used.source)}`
-          : undefined
+        // 选定的来源下拉里已经写着：只挂「选定」小标签；自动时下拉只写「自动」，才写现在用谁。
+        const now = used && !chosen ? t`自动 · 现在用 ${nameOf(used.source)}` : undefined
         const problem =
           used || !chosen
             ? undefined
@@ -100,8 +97,9 @@ export function DatasetSourcesPane({
             key={id}
             name={title}
             code={standalone ? id : undefined}
-            attrs={{ 'data-dataset': id }}
-            now={now ?? t`自动 · 没有连上的来源`}
+            attrs={{ 'data-dataset': id, 'data-effective': used?.source ?? '' }}
+            now={now ?? (chosen ? undefined : t`自动 · 没有连上的来源`)}
+            tag={chosen && used ? t`选定` : undefined}
             problem={problem}
             idle={!used && !chosen}
             never={t`还没取过`}

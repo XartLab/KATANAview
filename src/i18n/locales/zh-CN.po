@@ -1283,11 +1283,6 @@ msgstr "{name}：涨跌幅 {0}%"
 msgid "{name}：空格拿起，方向键移动，再按空格放下"
 msgstr "{name}：空格拿起，方向键移动，再按空格放下"
 
-#. placeholder {0}: translateText(row.effectiveUpstream)
-#: src/shell/connections/AshareRoutingPane.tsx
-msgid "{name}（{0}）"
-msgstr "{name}（{0}）"
-
 #: src/workspace/pane/PaneFrame.tsx
 msgid "{name}（{news}）"
 msgstr "{name}（{news}）"
@@ -21997,14 +21992,10 @@ msgstr "选了 Ollama 但服务的环境里没有 KATANA_CHAT_MODEL（要用本�
 msgid "service.network.needCustom"
 msgstr "选了自定义就要填类型、主机和端口"
 
-#. placeholder {0}: nameOf(used.source)
-#: src/shell/connections/DatasetSourcesPane.tsx
-msgid "选定 · 现在用 {0}"
-msgstr "选定 · 现在用 {0}"
-
 #: src/shell/connections/AshareRoutingPane.tsx
-msgid "选定 · 现在用 {used}"
-msgstr "选定 · 现在用 {used}"
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "选定"
+msgstr "选定"
 
 #. placeholder {0}: nameOf(chosen)
 #: src/shell/connections/DatasetSourcesPane.tsx
@@ -22978,10 +22969,6 @@ msgstr "高级"
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "高级：数据来源优先级"
 msgstr "高级：数据来源优先级"
-
-#: src/shell/connections/AshareRoutingPane.tsx
-msgid "默认 · 现在用 {used}"
-msgstr "默认 · 现在用 {used}"
 
 #: src/connections/connect/connection.ts
 msgid "默认：k-atana 状态目录下的 engine/engine.toml"
