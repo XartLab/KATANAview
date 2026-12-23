@@ -31,6 +31,7 @@ import {
   SCOPE_NAMES,
   SEAL_UNITS,
   signedPercent,
+  staleWatchlistRules,
   STATE_NAMES,
   STATE_TONE,
   TIER_NAMES,
@@ -74,6 +75,16 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
   const boards = useBoardOptions(host.store)
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const watchlists = lists.map((list) => ({ id: list.id, name: list.name, items: list.items }))
+
+  // 自选范围的规则：面板开着时，分组的成员变了就同步给服务（服务看不到工作区的自选）。
+  useEffect(() => {
+    if (!view) return
+    const stale = staleWatchlistRules(view.rules, lists)
+    if (stale.length === 0) return
+    void Promise.all(stale.map((rule) => cnWatchClient.update(rule.id, draftFromRule(rule)))).then(() =>
+      setNonce((value) => value + 1),
+    )
+  }, [view, lists])
 
   // 重读：nonce 变一次就马上读一轮（保存、启停之后），之后照 POLL_MS 轮询。
   const [nonce, setNonce] = useState(0)
@@ -138,7 +149,12 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
                   setEditing(null)
                   setNote(t`已删除「${editing.rule!.name}」`)
                   load()
+                  return null
                 }
+                // 没删成（写盘失败、没连上）：编辑器里就地写原因，规则还在判。
+                return 'reason' in done.problem && done.problem.reason === 'offline'
+                  ? t`没有连上本机服务，没删掉`
+                  : t`没删掉，规则还在判；再试一次`
               },
             }
           : {})}

@@ -122,6 +122,33 @@ export function watchlistSymbols(items: readonly { type: string; ref?: string }[
     .slice(0, CN_WATCH_LIMITS.symbols)
 }
 
+type ListLike = { id: string; name: string; items: readonly { type: string; ref?: string }[] }
+
+/**
+ * 自选范围按分组 id 重读当前成员（保存时调）：分组改了名、加减了品种，存进去的是现在的；分组删了回 'gone'，编辑器提示换一个。
+ * 不是自选范围的原样回。
+ */
+export function refreshWatchlistScope(scope: CnScope, lists: readonly ListLike[]): CnScope | 'gone' {
+  if (scope.type !== 'watchlist') return scope
+  const list = lists.find((item) => item.id === scope.id)
+  if (!list) return 'gone'
+  return { type: 'watchlist', id: list.id, name: list.name, symbols: watchlistSymbols(list.items) }
+}
+
+/**
+ * 面板开着时要同步给服务的自选规则：分组还在、成员（或名字）跟存的不一样的，回改好的规则。分组删了的不动（规则行照旧按存的成员判，
+ * 编辑时提示）。服务看不到工作区的自选（自选存在页面这一边），所以只能页面开着时同步。
+ */
+export function staleWatchlistRules<Rule extends CnWatchRule>(rules: readonly Rule[], lists: readonly ListLike[]) {
+  return rules.flatMap((rule) => {
+    if (rule.kind === 'sector' || rule.scope.type !== 'watchlist') return []
+    const next = refreshWatchlistScope(rule.scope, lists)
+    if (next === 'gone' || next.type !== 'watchlist') return []
+    const same = next.name === rule.scope.name && next.symbols.join() === rule.scope.symbols.join()
+    return same ? [] : [{ ...rule, scope: next }]
+  })
+}
+
 /** 校验不过时写在哪一格旁边：字段名 → 编辑器里那一格的键。 */
 export function problemField(problem: CnRuleProblem): string {
   const head = problem.field.split('.')[0] ?? problem.field

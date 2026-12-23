@@ -3,6 +3,8 @@ import { builtinRules } from '@katanaview/market/cn-watch-rules'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   checkDraft,
+  refreshWatchlistScope,
+  staleWatchlistRules,
   draftFromRule,
   parseSymbols,
   problemField,
@@ -34,5 +36,53 @@ describe('A 股异动规则页的纯逻辑（#3038）', () => {
     for (const rule of builtinRules(0)) expect(checkDraft(draftFromRule(rule)).ok, rule.name).toBe(true)
     expect(problemField({ field: 'scope.symbols', reason: 'invalid' })).toBe('scope')
     expect(problemField({ field: 'rule', reason: 'too_many' })).toBe('name')
+  })
+
+  it('自选范围按分组 id 重读当前成员；分组删了回 gone', () => {
+    const lists = [
+      {
+        id: 'w1',
+        name: '新名字',
+        items: [
+          { type: 'symbol', ref: '605990.XSHG' },
+          { type: 'symbol', ref: '300750.XSHE' },
+        ],
+      },
+    ]
+    const scope = { type: 'watchlist' as const, id: 'w1', name: '旧名字', symbols: ['605990.XSHG'] }
+    expect(refreshWatchlistScope(scope, lists)).toEqual({
+      type: 'watchlist',
+      id: 'w1',
+      name: '新名字',
+      symbols: ['605990.XSHG', '300750.XSHE'],
+    })
+    expect(refreshWatchlistScope({ ...scope, id: 'gone' }, lists)).toBe('gone')
+    expect(refreshWatchlistScope({ type: 'all' }, lists)).toEqual({ type: 'all' })
+  })
+
+  it('面板开着时找出成员变了的自选规则（分组删了的不动）', () => {
+    const rules = builtinRules(0)
+      .slice(0, 1)
+      .map((rule) => ({
+        ...rule,
+        builtin: null,
+        scope: { type: 'watchlist' as const, id: 'w1', name: 'w', symbols: ['605990.XSHG'] },
+      }))
+    const same = [{ id: 'w1', name: 'w', items: [{ type: 'symbol', ref: '605990.XSHG' }] }]
+    expect(staleWatchlistRules(rules, same)).toEqual([])
+    const grown = [
+      {
+        id: 'w1',
+        name: 'w',
+        items: [
+          { type: 'symbol', ref: '605990.XSHG' },
+          { type: 'symbol', ref: '000001.XSHE' },
+        ],
+      },
+    ]
+    expect(staleWatchlistRules(rules, grown).map((item) => item.scope.symbols)).toEqual([
+      ['605990.XSHG', '000001.XSHE'],
+    ])
+    expect(staleWatchlistRules(rules, [])).toEqual([])
   })
 })

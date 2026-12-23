@@ -598,6 +598,10 @@ msgid "正在读规则"
 msgstr "正在读规则"
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "没删掉，规则还在判；再试一次"
+msgstr "没删掉，规则还在判；再试一次"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "没存上，再试一次"
 msgstr "没存上，再试一次"
 
@@ -608,6 +612,10 @@ msgstr "没改成，再试一次"
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "没有连上本机服务"
 msgstr "没有连上本机服务"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "没有连上本机服务，没删掉"
+msgstr "没有连上本机服务，没删掉"
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "没有连上本机服务，没存上"
@@ -819,6 +827,10 @@ msgstr "这一轮没有符合的对象"
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "这一轮没有符合的异动"
 msgstr "这一轮没有符合的异动"
+
+#: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
+msgid "这个自选分组已经删了，换一个"
+msgstr "这个自选分组已经删了，换一个"
 
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
 msgid "这里没有通知渠道：只进收件箱"

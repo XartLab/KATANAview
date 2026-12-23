@@ -38,6 +38,7 @@ import {
   KIND_NAMES,
   parseSymbols,
   problemField,
+  refreshWatchlistScope,
   SCOPE_NAMES,
   SEAL_UNITS,
   TIER_NAMES,
@@ -74,7 +75,8 @@ export function CnWatchRuleEditor({
   watchlists: readonly WatchlistOption[]
   onSave: (draft: CnWatchRuleDraft) => Promise<CnRuleProblem | string | null>
   onCancel: () => void
-  onDelete?: () => void
+  /** 删掉这条；没删成回一句原因（编辑器就地写出来）。 */
+  onDelete?: () => Promise<string | null>
 }) {
   const { t, i18n } = useLingui()
   const [draft, setDraft] = useState<CnWatchRuleDraft>(initial)
@@ -104,6 +106,12 @@ export function CnWatchRuleEditor({
 
   const save = async () => {
     let next = draft
+    // 自选范围按分组 id 重读一次当前成员：编辑器开着时自选改了也存现在的；分组删了就提示换一个，不存旧成员。
+    if ('scope' in next) {
+      const scope = refreshWatchlistScope(next.scope, watchlists)
+      if (scope === 'gone') return setProblem({ field: 'scope', text: t`这个自选分组已经删了，换一个` })
+      next = { ...next, scope } as CnWatchRuleDraft
+    }
     if ('scope' in next && next.scope.type === 'symbols') {
       const parsed = parseSymbols(symbolText)
       if (parsed.unknown.length > 0)
@@ -400,7 +408,15 @@ export function CnWatchRuleEditor({
       )}
       <footer className="kc-cnw-editor-foot">
         {onDelete && !builtin && (
-          <Button size="sm" variant="danger" onClick={onDelete}>
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={() =>
+              void onDelete().then((failed) => {
+                if (failed) setProblem({ field: 'form', text: failed })
+              })
+            }
+          >
             {t`删除规则`}
           </Button>
         )}
