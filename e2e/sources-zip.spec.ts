@@ -134,3 +134,60 @@ test('两份导出成 ZIP（不含密钥）→ 删一份 → 导入：撞名的�
   expect(after?.find((item) => item.id === 'ashare-limits')?.text).toBe(LIMITS)
   expect(errors).toEqual([])
 })
+
+// 评审 #3016（Codex P2）：逐份检查还没做完就「换个文件」，新旧文件同名、同位置、同 id 时，旧文件迟到的预览回答不能写进新卡片，
+// 导入的必须是新选的文件的内容。旧文件的预览回答扣住，等新文件检查完再放行。
+const RACE = (host: string) => `id: race-src
+name: 换文件竞态
+datasets:
+  cn.indices:
+    url: https://${host}.example.invalid/indices
+    response_path: data
+    field_map: { code: symbol, pct: changePercent }
+    formats: { symbol: suffix, changePercent: percent }
+`
+
+test('检查没做完就换文件：旧文件迟到的预览不写进新卡片，导入的是新文件', async ({ page }) => {
+  test.setTimeout(120_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.addInitScript(() => {
+    const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
+    Object.assign(window, { katanaDesktop: { service: discover, onServiceChanged: () => () => {} } })
+  })
+  await openPanel(page, { kind: 'dataStatus', symbol: null, width: 1100, height: 640, time: FIXED_TIME })
+  // 旧文件（old 主机）的预览请求先扣住，测试里放行
+  let release: () => void = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  let heldCount = 0
+  await page.route('**/data-sources/import-preview', async (route) => {
+    if ((route.request().postData() ?? '').includes('old.example')) {
+      heldCount++
+      await held
+    }
+    await route.continue()
+  })
+  const pane = await openConnections(page)
+  await pane.getByRole('button', { name: '导入…' }).click()
+  const importing = pane.getByRole('region', { name: '导入数据源配置' })
+  const file = (host: string) => ({ name: 'race.yaml', mimeType: 'text/yaml', buffer: Buffer.from(RACE(host)) })
+  await importing.getByLabel('选择要导入的数据源配置').setInputFiles(file('old'))
+  await expect(importing.getByRole('status')).toContainText('正在逐份检查')
+  await expect.poll(() => heldCount).toBe(1)
+
+  await importing.getByRole('button', { name: '换个文件' }).click()
+  await importing.getByLabel('选择要导入的数据源配置').setInputFiles(file('new'))
+  await expect(importing.getByRole('status')).toHaveText('已勾 1 份')
+  // 旧回答这时才到
+  const late = page.waitForResponse((response) => response.url().includes('/data-sources/import-preview'))
+  release()
+  await late
+  await expect(importing.getByRole('status')).toHaveText('已勾 1 份')
+  await importing.getByRole('button', { name: '导入 1 份' }).click()
+  await expect(importing.getByRole('status')).toContainText('新建了 1 份')
+
+  const saved = (await listSources(page))?.find((item) => item.id === 'race-src')
+  expect(saved?.text).toContain('new.example.invalid')
+  expect(saved?.text).not.toContain('old.example.invalid')
+  expect(errors).toEqual([])
+})

@@ -117,13 +117,28 @@ export function SourcesImport({
 
   /** 每张卡此刻的标识（改名时先记这里）：服务的回答回来时标识已经又改了的，丢掉这次的回答。 */
   const ids = useRef(new Map<string, string>())
+  /**
+   * 第几次读文件（评审 #3016）：每读一个文件、每次「换个文件」都加一。迟到的预览回答、还没走完的逐份检查、改标识的定时器
+   * 都带着发出时的批次，批次变了就作废。只比标识不够：新旧文件同名、同位置、同 id 时卡片的 key 和标识都一样，旧文件的原文会写进新卡片。
+   * 卡片的 key 也带上批次，旧批次的回答连对得上的卡都找不到。
+   */
+  const batch = useRef(0)
+  const current = (asked: number) => live.current && batch.current === asked
+  /** 作废这一批：停掉改标识的定时器，下一批从空的标识表开始。 */
+  const retire = () => {
+    batch.current++
+    for (const timer of timers.current.values()) clearTimeout(timer)
+    timers.current.clear()
+    ids.current = new Map()
+  }
 
   /** 问服务这份按这个标识会怎样；id 是 null 时按配置里原来的标识问。 */
   const check = async (card: Pick<Card, 'key' | 'original'>, id: string | null, choose: boolean) => {
     if (card.original === null) return
+    const round = batch.current
     const asked = ids.current.get(card.key)
     const reply = await client.importPreview(id === null ? { text: card.original } : { text: card.original, id })
-    if (!live.current || ids.current.get(card.key) !== asked) return
+    if (!current(round) || ids.current.get(card.key) !== asked) return
     if (reply.ok && id === null) ids.current.set(card.key, reply.value.id)
     patch(card.key, (item) =>
       reply.ok
@@ -139,9 +154,11 @@ export function SourcesImport({
   }
 
   const read = async (file: File) => {
+    retire()
+    const round = batch.current
     setPhase({ step: 'pick', error: null, reading: true })
     const result = await readSourcesFile(file.name, new Uint8Array(await file.arrayBuffer()))
-    if (!live.current) return
+    if (!current(round)) return
     if (!result.ok) {
       setPhase({ step: 'pick', error: readFailureText(result.reason, result), reading: false })
       return
@@ -151,7 +168,7 @@ export function SourcesImport({
       const original = incoming?.text ?? null
       const id = item.listed?.id ?? headId(original) ?? item.file.replace(/\.ya?ml$/i, '')
       return {
-        key: `${index}:${item.file}`,
+        key: `${round}:${index}:${item.file}`,
         file: item.file,
         original,
         unreadable: item.status === 'ok' ? null : item.status,
@@ -170,7 +187,10 @@ export function SourcesImport({
     setChosen(new Set())
     setPhase({ step: 'review', file: file.name, manifest: result.manifest, busy: false })
     // 逐份排队问：本机服务一次只处理一份，50 份也不挤。
-    for (const card of next) await check(card, null, true)
+    for (const card of next) {
+      if (!current(round)) return
+      await check(card, null, true)
+    }
   }
 
   const rename = (card: Card, id: string) => {
@@ -185,7 +205,10 @@ export function SourcesImport({
     }
     timers.current.set(
       card.key,
-      setTimeout(() => void check(card, next, true), RECHECK_MS),
+      setTimeout(() => {
+        timers.current.delete(card.key)
+        void check(card, next, true)
+      }, RECHECK_MS),
     )
   }
 
@@ -241,6 +264,7 @@ export function SourcesImport({
   }
 
   const restart = () => {
+    retire()
     setCards([])
     setChosen(new Set())
     setPhase({ step: 'pick', error: null, reading: false })
