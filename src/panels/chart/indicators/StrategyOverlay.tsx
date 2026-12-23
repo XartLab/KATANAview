@@ -60,8 +60,9 @@ export function StrategyOverlay({
   const tick = tickText(grid ? tickSizeOf(grid) : 0)
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
-  // 回测面板里的「A 股约束」开关（#2170）；品种认出来了、开关变了都要重跑（下面 effect 的依赖）。
-  const { ashare: ashareOn } = useStrategyOptions()
+  // 回测面板里的「A 股约束」开关（#2170）与离场规则、滑点（#3039）；品种认出来了、选项变了都要重跑（下面 effect 的依赖）。
+  const { ashare: ashareOn, exits, slippageTicks } = useStrategyOptions()
+  const optionsKey = `${exits.stopLossPercent}|${exits.takeProfitPercent}|${exits.maxHoldDays}|${slippageTicks}`
   // 回测用的就是图上这一段 K 线（getBars 已按图上的复权方式取），所以口径天然一致；复权开关一变就要重跑（#3039：原来指纹只看根数与头尾时刻，
   // 切复权后头尾时刻不变，报告还是旧价算的）。
   const adjust = resolved.state === 'ready' ? effectiveAdjust(ctx.settings, resolved.source, layers) : 'none'
@@ -81,6 +82,8 @@ export function StrategyOverlay({
     const instrument = resolved.state === 'ready' ? resolved.instrument : null
     // 图上的价是复权价时涨跌停价按复权价算会偏，报告里写明（adjusted）；数据源不支持复权、柱从逐笔建时 effectiveAdjust 是 none。
     const { request: ashare, constraints } = ashareRun(instrument, times, ashareOn, adjust !== 'none')
+    const basis = { adjust, source: resolved.state === 'ready' ? resolved.source.id : null }
+    const wantsExits = exits.stopLossPercent !== null || exits.takeProfitPercent !== null || exits.maxHoldDays !== null
     // 沪深 300 日线基准只给 A 股品种；数据源 id 去掉 service: 前缀（服务里的 id）。
     const benchmarkSource =
       resolved.state === 'ready' && instrument && ASHARE_VENUES.includes(instrument.venue)
@@ -104,6 +107,9 @@ export function StrategyOverlay({
           times,
           prices,
           constraints,
+          basis,
+          exits,
+          slippage: { ticks: slippageTicks ?? definition.strategy.slippage_ticks, tick },
           ...(benchmarkSource ? { benchmarkSymbol: CSI300 } : {}),
           cadence,
         }
@@ -116,10 +122,14 @@ export function StrategyOverlay({
             slots: definition.outputs.length,
             inputs,
             bars,
-            strategy: definition.strategy,
+            strategy: {
+              ...definition.strategy,
+              slippage_ticks: slippageTicks ?? definition.strategy.slippage_ticks,
+            },
             tickSize: tick,
             qtyStep: '0',
             ...(ashare ? { ashare } : {}),
+            ...(wantsExits ? { exits } : {}),
             ...(benchmarkSource ? { benchmark: { source: benchmarkSource, symbol: CSI300, interval: timeFrame } } : {}),
           },
           signal,
@@ -183,7 +193,7 @@ export function StrategyOverlay({
       controller?.abort()
       setStrategyMarkers(api, 'script', [])
     }
-  }, [api, wanted, chartId, tick, ashareOn, instrumentId, timeFrame, adjust])
+  }, [api, wanted, chartId, tick, ashareOn, instrumentId, timeFrame, optionsKey, adjust])
 
   // 图关了：摘掉这张图的结果。
   useEffect(() => () => pruneStrategyRuns(chartId, 'script', new Set()), [chartId])
