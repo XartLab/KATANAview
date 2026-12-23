@@ -103,38 +103,46 @@ export function MinuteChart({ rows, prevClose, selected, onPick }: MinuteChartPr
           </span>
         )}
       </div>
-      <svg
-        className="kc-ms-chart-plot"
-        viewBox={`0 0 ${SLOTS} 100`}
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={t`价与分时均价，昨收为基线`}
-        onPointerMove={(event) => setHover(pick(event))}
-        onPointerLeave={() => setHover(null)}
-        onClick={(event) => onPick?.(pick(event))}
-      >
-        <defs>
-          <clipPath id={`${clip}-up`}>
-            <rect x="0" y="0" width={SLOTS} height={base ?? 0} />
-          </clipPath>
-          <clipPath id={`${clip}-down`}>
-            <rect x="0" y={base ?? 100} width={SLOTS} height={100 - (base ?? 100)} />
-          </clipPath>
-        </defs>
-        <line className="kc-ms-chart-noon" x1={SLOTS / 2} x2={SLOTS / 2} y1="0" y2="100" />
-        {area && (
+      <div className="kc-ms-chart-frame">
+        {prevClose !== null && (
           <>
-            <path className="kc-ms-chart-area is-up" d={area} clipPath={`url(#${clip}-up)`} />
-            <path className="kc-ms-chart-area is-down" d={area} clipPath={`url(#${clip}-down)`} />
+            <span className="kc-ms-chart-scale is-top">{pct(top / prevClose - 1)}</span>
+            <span className="kc-ms-chart-scale is-bottom">{pct(bottom / prevClose - 1)}</span>
           </>
         )}
-        {base !== null && <line className="kc-ms-chart-base" x1="0" x2={SLOTS} y1={base} y2={base} />}
-        {vwapPath && <path className="kc-ms-chart-vwap" d={vwapPath} />}
-        <path className="kc-ms-chart-price" d={pricePath} />
-        {cursor !== undefined && (
-          <line className="kc-ms-chart-cursor" x1={cursor + 0.5} x2={cursor + 0.5} y1="0" y2="100" />
-        )}
-      </svg>
+        <svg
+          className="kc-ms-chart-plot"
+          viewBox={`0 0 ${SLOTS} 100`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={t`价与分时均价，昨收为基线`}
+          onPointerMove={(event) => setHover(pick(event))}
+          onPointerLeave={() => setHover(null)}
+          onClick={(event) => onPick?.(pick(event))}
+        >
+          <defs>
+            <clipPath id={`${clip}-up`}>
+              <rect x="0" y="0" width={SLOTS} height={base ?? 0} />
+            </clipPath>
+            <clipPath id={`${clip}-down`}>
+              <rect x="0" y={base ?? 100} width={SLOTS} height={100 - (base ?? 100)} />
+            </clipPath>
+          </defs>
+          <line className="kc-ms-chart-noon" x1={SLOTS / 2} x2={SLOTS / 2} y1="0" y2="100" />
+          {area && (
+            <>
+              <path className="kc-ms-chart-area is-up" d={area} clipPath={`url(#${clip}-up)`} />
+              <path className="kc-ms-chart-area is-down" d={area} clipPath={`url(#${clip}-down)`} />
+            </>
+          )}
+          {base !== null && <line className="kc-ms-chart-base" x1="0" x2={SLOTS} y1={base} y2={base} />}
+          {vwapPath && <path className="kc-ms-chart-vwap" d={vwapPath} />}
+          <path className="kc-ms-chart-price" d={pricePath} />
+          {cursor !== undefined && (
+            <line className="kc-ms-chart-cursor" x1={cursor + 0.5} x2={cursor + 0.5} y1="0" y2="100" />
+          )}
+        </svg>
+      </div>
       <svg className="kc-ms-chart-vol" viewBox={`0 0 ${SLOTS} 20`} preserveAspectRatio="none" aria-hidden="true">
         {placed.map(({ row, x }) =>
           row.volRatio1 === null ? null : (

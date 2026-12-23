@@ -137,8 +137,8 @@ msgstr "（之前 {0}）"
 
 #. placeholder {0}: fmt(parts.prev)
 #: src/analysis/adapters/MinuteReplayView.tsx
-msgid "（前一根 {0} 不成立）"
-msgstr "（前一根 {0} 不成立）"
+msgid "（前一根 {0}）"
+msgstr "（前一根 {0}）"
 
 #: src/agent/ops.ts
 msgid "（无）"
@@ -6191,7 +6191,11 @@ msgid "以后都不问"
 msgstr "以后都不问"
 
 #: src/analysis/adapters/MinuteChart.tsx
+msgid "价"
+msgstr "价"
+
 #: src/analysis/adapters/MinuteSignalsView.tsx
+msgctxt "分钟信号的读数组"
 msgid "价"
 msgstr "价"
 
@@ -6357,6 +6361,7 @@ msgid "估算 · 按近 {days} 日分时节奏"
 msgstr "估算 · 按近 {days} 日分时节奏"
 
 #: src/analysis/adapters/MinuteSignalsView.tsx
+msgctxt "分钟信号的读数组"
 msgid "位置"
 msgstr "位置"
 
@@ -6534,6 +6539,11 @@ msgid "修改此面板的名称，留空恢复默认名称。"
 msgstr "修改此面板的名称，留空恢复默认名称。"
 
 #: src/analysis/adapters/FinancialsView.tsx
+msgid "倍"
+msgstr "倍"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgctxt "阈值的单位"
 msgid "倍"
 msgstr "倍"
 
@@ -15429,8 +15439,12 @@ msgstr "杠杆是 1 到 {maxLeverage} 的整数"
 msgid "条"
 msgstr "条"
 
-#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/shell/alerts/AlertDialog.tsx
+msgid "条件"
+msgstr "条件"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgctxt "分钟信号回放的表单"
 msgid "条件"
 msgstr "条件"
 
@@ -15506,8 +15520,12 @@ msgid "极度贪婪"
 msgstr "极度贪婪"
 
 #: src/analysis/adapters/LadderBoard.tsx
-#: src/analysis/adapters/MinuteSignalsView.tsx
 #: src/analysis/ashare-tools.ts
+msgid "板"
+msgstr "板"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgctxt "分钟信号的读数组"
 msgid "板"
 msgstr "板"
 
@@ -20385,8 +20403,12 @@ msgstr "解禁"
 msgid "解禁 {0}"
 msgstr "解禁 {0}"
 
-#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/shell/alerts/AlertDialog.tsx
+msgid "触发"
+msgstr "触发"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgctxt "分钟信号回放的小结"
 msgid "触发"
 msgstr "触发"
 

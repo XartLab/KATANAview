@@ -137,8 +137,8 @@ msgstr " (was {0})"
 
 #. placeholder {0}: fmt(parts.prev)
 #: src/analysis/adapters/MinuteReplayView.tsx
-msgid "（前一根 {0} 不成立）"
-msgstr " (previous bar {0} did not hold)"
+msgid "（前一根 {0}）"
+msgstr " (previous {0})"
 
 #: src/agent/ops.ts
 msgid "（无）"
@@ -6191,7 +6191,11 @@ msgid "以后都不问"
 msgstr "Never ask"
 
 #: src/analysis/adapters/MinuteChart.tsx
+msgid "价"
+msgstr "Price"
+
 #: src/analysis/adapters/MinuteSignalsView.tsx
+msgctxt "分钟信号的读数组"
 msgid "价"
 msgstr "Price"
 
@@ -6357,6 +6361,7 @@ msgid "估算 · 按近 {days} 日分时节奏"
 msgstr "Estimate · pace of last {days} days"
 
 #: src/analysis/adapters/MinuteSignalsView.tsx
+msgctxt "分钟信号的读数组"
 msgid "位置"
 msgstr "Position"
 
@@ -6536,6 +6541,11 @@ msgstr "Rename this panel; leave it empty to restore the default name."
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "倍"
 msgstr "×"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgctxt "阈值的单位"
+msgid "倍"
+msgstr "x"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -15429,10 +15439,14 @@ msgstr "Leverage must be an integer from 1 to {maxLeverage}"
 msgid "条"
 msgstr "Toasts"
 
-#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/shell/alerts/AlertDialog.tsx
 msgid "条件"
 msgstr "Filter"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgctxt "分钟信号回放的表单"
+msgid "条件"
+msgstr "Condition"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -15506,10 +15520,14 @@ msgid "极度贪婪"
 msgstr "Extreme greed"
 
 #: src/analysis/adapters/LadderBoard.tsx
-#: src/analysis/adapters/MinuteSignalsView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "板"
 msgstr "boards"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgctxt "分钟信号的读数组"
+msgid "板"
+msgstr "Limits"
 
 #: src/analysis/adapters/SealBookView.tsx
 msgid "板上无单"
@@ -20385,10 +20403,14 @@ msgstr "Lock-up expiry"
 msgid "解禁 {0}"
 msgstr "Unlock {0}"
 
-#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/shell/alerts/AlertDialog.tsx
 msgid "触发"
 msgstr "Trigger"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgctxt "分钟信号回放的小结"
+msgid "触发"
+msgstr "Triggers"
 
 #. placeholder {0}: day.hits
 #: src/analysis/adapters/MinuteReplayView.tsx

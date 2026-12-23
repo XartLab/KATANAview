@@ -56,10 +56,8 @@ export type MinuteReplayProps = {
   selected: string | null
 }
 
-const UNIT_TEXT = { ratio: '%', multiple: '×', price: '' } as const
-
 /** 触发表的列宽（px）：时刻「12-22 10:31」约 72px，标的「贵州茅台 600519」约 120px，读数「+10.00%」约 56px，依据一句约 220px。推导。 */
-const WIDTH = { time: 88, symbol: 150, value: 76, basis: 240 } as const
+const WIDTH = { time: 88, symbol: 150, value: 76, basis: 260 } as const
 
 function Basis({ view, trigger, labels }: { view: ReplayView; trigger: ReplayTriggerView; labels: MinuteLabels }) {
   const { t } = useLingui()
@@ -75,7 +73,7 @@ function Basis({ view, trigger, labels }: { view: ReplayView; trigger: ReplayTri
   return (
     <span className="kc-ms-basis">
       {t`这一根`} <b className="is-now">{fmt(parts.value)}</b> {parts.sign} <i>{fmt(parts.threshold)}</i>
-      <span className="kc-ms-basis-prev">{t`（前一根 ${fmt(parts.prev)} 不成立）`}</span>
+      <span className="kc-ms-basis-prev">{t`（前一根 ${fmt(parts.prev)}）`}</span>
       <span className="kc-visually-hidden">{labels.op[view.op]}</span>
     </span>
   )
@@ -119,18 +117,21 @@ function Coverage({ view, labels }: { view: ReplayView; labels: MinuteLabels }) 
       <h4 className="kc-ms-h">
         {t`覆盖`}
         <span className="kc-ms-legend">
-          <i className="is-hit" />
-          {t`有触发`}
-          <i className="is-ok" />
-          {t`已算`}
-          <i className="is-flagged" />
-          {t`有问题`}
-          <i className="is-suspended" />
-          {t`停牌或不能算`}
-          <i className="is-outOfRange" />
-          {t`超出回看范围`}
-          <i className="is-error" />
-          {t`取数出错`}
+          {(
+            [
+              ['hit', t`有触发`],
+              ['ok', t`已算`],
+              ['flagged', t`有问题`],
+              ['suspended', t`停牌或不能算`],
+              ['outOfRange', t`超出回看范围`],
+              ['error', t`取数出错`],
+            ] as const
+          ).map(([look, text]) => (
+            <span key={look}>
+              <i className={`is-${look}`} />
+              {text}
+            </span>
+          ))}
         </span>
       </h4>
       <div className="kc-ms-cover-scroll">
@@ -182,7 +183,10 @@ export function MinuteReplayView(props: MinuteReplayProps) {
   const texts = useGridCountTexts()
   const { params } = props
   const [showAllMissed, setShowAllMissed] = useState(false)
-  const unit = UNIT_TEXT[FEATURE_UNIT[params.feature]]
+  // 阈值框的单位：比例写 %，放量比写「倍」（写 × 会被看成清空按钮，第一轮截图），价不写。
+  const unit = { ratio: '%', multiple: t({ message: '倍', context: '阈值的单位' }), price: '' }[
+    FEATURE_UNIT[params.feature]
+  ]
   const symbols = params.universe === 'watchlist' ? props.watchlist : props.manual.symbols
   const range = rangeProblem(params.start, params.end)
   const blocked =
@@ -283,7 +287,7 @@ export function MinuteReplayView(props: MinuteReplayProps) {
         }}
       >
         <div className="kc-ms-field">
-          <span className="kc-ms-label">{t`条件`}</span>
+          <span className="kc-ms-label">{t({ message: '条件', context: '分钟信号回放的表单' })}</span>
           <Select
             label={t`特征`}
             width={156}
@@ -406,7 +410,7 @@ export function MinuteReplayView(props: MinuteReplayProps) {
               {t`${labels.feature[done.feature]} ${labels.op[done.op]} ${readingText(done.feature, done.threshold)}`}
             </span>
             <span className="kc-ms-stat">
-              {t`触发`} <b>{done.triggers.length}</b>
+              {t({ message: '触发', context: '分钟信号回放的小结' })} <b>{done.triggers.length}</b>
             </span>
             <span className="kc-ms-stat">
               {t`触发的标的`} <b>{hitSymbols}</b>/{done.symbols.length}
@@ -421,50 +425,57 @@ export function MinuteReplayView(props: MinuteReplayProps) {
                 : t`区间里没有分钟数据`}
             </span>
           </p>
-          {done.triggers.length > 0 ? (
-            <DataGridHostProvider value={{ texts }}>
-              <DataGrid<ReplayTriggerView>
-                columns={columns}
-                layout={layout}
-                rows={done.triggers}
-                rowId={(row) => row.key}
-                label={t`触发列表`}
-                presorted
-                density={density}
-                collapseColumns
-                onOpen={props.onPick}
-                isOpened={(row) => row.key === props.selected}
-                classNames={{ root: 'kc-an-grid kc-ms-grid kc-ms-triggers' }}
-              />
-            </DataGridHostProvider>
-          ) : (
-            <p className="kc-ms-empty">{t`区间里一次都没触发。`}</p>
-          )}
-          {missed.length > 0 && (
-            <section className="kc-ms-missed" aria-label={t`没触发的标的`}>
-              <h4 className="kc-ms-h">{t`没触发 · ${missed.length} 只`}</h4>
-              <ul>
-                {(showAllMissed ? missed : missed.slice(0, MISSED_SHOWN)).map((one) => (
-                  <li key={one.symbol} title={one.error ?? undefined}>
-                    <span className="kc-ms-sym">
-                      <b>{one.name ?? one.symbol.slice(0, 6)}</b>
-                      <code>{one.symbol.slice(0, 6)}</code>
-                    </span>
-                    <span className={`kc-ms-reason is-${one.reason ?? 'notMet'}`}>
-                      {one.reason ? labels.reason[one.reason] : '—'}
-                      {one.error ? t`：${one.error}` : ''}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {missed.length > MISSED_SHOWN && (
-                <Button type="button" variant="link" size="sm" onClick={() => setShowAllMissed(!showAllMissed)}>
-                  {showAllMissed ? t`收起` : t`另有 ${missed.length - MISSED_SHOWN} 只`}
-                </Button>
+          <div className="kc-ms-result">
+            <div className="kc-ms-result-main">
+              {done.triggers.length > 0 ? (
+                <DataGridHostProvider value={{ texts }}>
+                  <DataGrid<ReplayTriggerView>
+                    columns={columns}
+                    layout={layout}
+                    rows={done.triggers}
+                    rowId={(row) => row.key}
+                    label={t`触发列表`}
+                    presorted
+                    density={density}
+                    collapseColumns
+                    onOpen={props.onPick}
+                    isOpened={(row) => row.key === props.selected}
+                    stretch
+                    classNames={{ root: 'kc-an-grid kc-ms-grid kc-ms-triggers' }}
+                  />
+                </DataGridHostProvider>
+              ) : (
+                <p className="kc-ms-empty">{t`区间里一次都没触发。`}</p>
               )}
-            </section>
-          )}
-          <Coverage view={done} labels={labels} />
+            </div>
+            <div className="kc-ms-result-side">
+              {missed.length > 0 && (
+                <section className="kc-ms-missed" aria-label={t`没触发的标的`}>
+                  <h4 className="kc-ms-h">{t`没触发 · ${missed.length} 只`}</h4>
+                  <ul>
+                    {(showAllMissed ? missed : missed.slice(0, MISSED_SHOWN)).map((one) => (
+                      <li key={one.symbol} title={one.error ?? undefined}>
+                        <span className="kc-ms-sym">
+                          <b>{one.name ?? one.symbol.slice(0, 6)}</b>
+                          <code>{one.symbol.slice(0, 6)}</code>
+                        </span>
+                        <span className={`kc-ms-reason is-${one.reason ?? 'notMet'}`}>
+                          {one.reason ? labels.reason[one.reason] : '—'}
+                          {one.error ? t`：${one.error}` : ''}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  {missed.length > MISSED_SHOWN && (
+                    <Button type="button" variant="link" size="sm" onClick={() => setShowAllMissed(!showAllMissed)}>
+                      {showAllMissed ? t`收起` : t`另有 ${missed.length - MISSED_SHOWN} 只`}
+                    </Button>
+                  )}
+                </section>
+              )}
+              <Coverage view={done} labels={labels} />
+            </div>
+          </div>
         </>
       )}
     </div>

@@ -100,7 +100,7 @@ function ReadoutGroups({ row, labels }: { row: MinuteRowView; labels: MinuteLabe
   return (
     <div className="kc-ms-reads" aria-label={t`${row.clock} 走完时的读数`}>
       <dl className="kc-ms-group">
-        <p className="kc-ms-group-name">{t`价`}</p>
+        <p className="kc-ms-group-name">{t({ message: '价', context: '分钟信号的读数组' })}</p>
         {cell('price')}
         {cell('vwap')}
         {cell('pctVsPrevClose', 'signed')}
@@ -113,14 +113,14 @@ function ReadoutGroups({ row, labels }: { row: MinuteRowView; labels: MinuteLabe
         {cell('volRatio5', 'hot')}
       </dl>
       <dl className="kc-ms-group">
-        <p className="kc-ms-group-name">{t`位置`}</p>
+        <p className="kc-ms-group-name">{t({ message: '位置', context: '分钟信号的读数组' })}</p>
         {cell('dayHighDist')}
         {cell('dayLowDist')}
         {cell('open30HighDist')}
         {cell('open30LowDist')}
       </dl>
       <dl className="kc-ms-group">
-        <p className="kc-ms-group-name">{t`板`}</p>
+        <p className="kc-ms-group-name">{t({ message: '板', context: '分钟信号的读数组' })}</p>
         {cell('limitUpDist')}
         {cell('limitDownDist')}
       </dl>
@@ -222,6 +222,7 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
           collapseColumns
           onOpen={pick}
           isOpened={(row) => row.time === selected}
+          stretch
           classNames={{ root: 'kc-an-grid kc-ms-grid' }}
         />
       </DataGridHostProvider>
@@ -246,6 +247,11 @@ export function MinuteSignalsView(props: MinuteSignalsProps) {
           ]}
           onValue={(value) => props.onPage(value === 'replay' ? 'replay' : 'today')}
         />
+        {props.page === 'today' && !day && props.symbol && (
+          <span className="kc-ms-title">
+            <code>{props.symbol}</code>
+          </span>
+        )}
         {props.page === 'today' && day && (
           <span className="kc-ms-title">
             <b>{day.name ?? day.symbol}</b>
