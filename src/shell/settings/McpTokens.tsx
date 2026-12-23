@@ -242,7 +242,8 @@ function TokenRow({
           size="sm"
           width={108}
           label={t`${row.name} 每分钟上限`}
-          unit={t`次/分`}
+          // 「不限」时不带单位：「不限 次/分」读不通
+          unit={draft === UNLIMITED ? undefined : t`次/分`}
           value={draft}
           min={UNLIMITED}
           max={MAX_PER_MINUTE}
