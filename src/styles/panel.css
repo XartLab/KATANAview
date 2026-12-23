@@ -1169,6 +1169,47 @@
   width: 10px;
   height: 10px;
 }
+
+/* #3033 交易白板：短图上也能直接收起，滚动工具时底键始终可见。保留用户显式选的无边栏模式。 */
+.kc-dock-board .kc-chart {
+  position: relative;
+}
+.kc-dock-board .kc-chart[data-chrome='auto'][data-small] > .kc-drawing-rail {
+  display: flex;
+}
+.kc-dock-board .kc-drawing-rail {
+  scroll-padding-bottom: 40px;
+}
+.kc-dock-board .kc-rail-collapse {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--bg-300);
+  box-shadow:
+    0 0 0 4px var(--bg-300),
+    0 -5px 0 0 var(--line-100);
+}
+.kc-dock-board .kc-chart:not([data-chrome='bare']) > .kc-rail-restore {
+  position: absolute;
+  left: 0;
+  bottom: var(--space-1);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: var(--hairline);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--ink-200);
+}
+.kc-dock-board .kc-rail-restore svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.kc-dock-board :is(.kc-rail-collapse, .kc-rail-restore):hover {
+  background: var(--bg-400);
+  color: var(--ink-100);
+}
 .kc-chart-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 64px;
