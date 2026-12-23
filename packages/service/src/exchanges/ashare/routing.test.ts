@@ -489,6 +489,61 @@ describe('财务报表（#3021）', () => {
     })
   })
 
+  it('请求进行中换了源：最近一次记在发起时的源名下，不记到新选的源（Codex P2，#3024）', async () => {
+    let release: () => void = () => {}
+    const slow: AshareProvider = {
+      id: 'slow',
+      name: 'Slow',
+      provides: ['financials'],
+      open: () => ({
+        financials: () =>
+          new Promise((resolve, reject) => {
+            release = () => reject(new WireError('source_error', 'slow 503'))
+          }),
+      }),
+    }
+    const { router, source } = setupFinancials([slow])
+    await router.routing.select('financials', 'slow')
+    const pending = source.query!('cn.financials', { symbol: '600519.XSHG' }, signal).catch(() => null)
+    await router.routing.select('financials', 'ashare')
+    release()
+    await pending
+    expect(router.routing.matrix().find((item) => item.id === 'financials')!.lastFetch).toEqual({
+      source: 'slow',
+      at: 0,
+      ok: false,
+      error: 'slow 503',
+    })
+  })
+
+  it('五档订阅建立后换了源：后来的推送仍记在订阅时的源名下', async () => {
+    let push: (levels: number) => void = () => {}
+    const depthSource = (id: string): AshareProvider => ({
+      id,
+      name: id,
+      provides: ['depth5'],
+      open: () => ({
+        feed: {
+          getBars: async () => [],
+          subscribeBars: () => () => {},
+          subscribeDepth: (_request, onDepth) => {
+            push = (levels) => onDepth({ bids: Array(levels).fill([1, 1]), asks: [] } as never)
+            return () => {}
+          },
+        },
+      }),
+    })
+    const { router, source } = setupFinancials([depthSource('book-a'), depthSource('book-b')])
+    await router.routing.select('depth5', 'book-a')
+    source.feed!.subscribeDepth!({ symbol: '600519.XSHG' }, () => {})
+    await router.routing.select('depth5', 'book-b')
+    push(5)
+    expect(router.routing.matrix().find((item) => item.id === 'depth5')!.lastFetch).toMatchObject({
+      source: 'book-a',
+      ok: true,
+    })
+  })
+
   it('没声明财务的源选不上', async () => {
     const { router } = setupFinancials([stub('bars-only', ['bars.daily'], 20)])
     expect(await router.routing.select('financials', 'bars-only')).toEqual({ ok: false, error: 'not_declared' })

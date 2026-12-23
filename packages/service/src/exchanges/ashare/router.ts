@@ -119,8 +119,8 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
 
   // 每项能力最近一次真取数（设置页「最近一次」）：只在内存里，服务重启从空开始。
   const fetched = new Map<AshareCapabilityId, LastFetch>()
-  const record = (capability: AshareCapabilityId, at: number, error?: unknown) => {
-    const source = resolve(capability).effective
+  // source 是发起请求 / 建立订阅那一刻的生效源，由调用方在那时取：完成时再解析，请求进行中换了源就会记到新源名下（#3024 Codex P2）。
+  const record = (capability: AshareCapabilityId, source: string, at: number, error?: unknown) => {
     fetched.set(
       capability,
       error === undefined ? { source, at, ok: true } : { source, at, ok: false, error: failureText(error) },
@@ -129,12 +129,13 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
   /** 一次请求式的取数：成了记成，抛错记原因再原样抛出去。 */
   async function tracked<T>(capability: AshareCapabilityId, clock: ServiceClock, run: () => Promise<T>): Promise<T> {
     const at = clock.now()
+    const source = resolve(capability).effective
     try {
       const value = await run()
-      record(capability, at)
+      record(capability, source, at)
       return value
     } catch (error) {
-      record(capability, at, error)
+      record(capability, source, at, error)
       throw error
     }
   }
@@ -305,21 +306,22 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
         subscribeDepth: (request, onDepth, onStatus) => {
           // 订阅：第一份盘口算成；订阅时就报错、或推送断开带原因算没成。
           let first = true
+          const via = resolve('depth5').effective
           try {
             return depthFeed().subscribeDepth!(
               request,
               (update) => {
-                if (first) record('depth5', clock.now())
+                if (first) record('depth5', via, clock.now())
                 first = false
                 onDepth(update)
               },
               (live, message) => {
-                if (!live && message !== undefined) record('depth5', clock.now(), new Error(textOf(message)))
+                if (!live && message !== undefined) record('depth5', via, clock.now(), new Error(textOf(message)))
                 onStatus?.(live, message)
               },
             )
           } catch (error) {
-            record('depth5', clock.now(), error)
+            record('depth5', via, clock.now(), error)
             throw error
           }
         },
@@ -348,18 +350,19 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
           }),
         subscribeQuotes: (refs, onQuotes) => {
           let subscribe: NonNullable<AshareProviderSource['subscribeQuotes']>
+          const via = resolve('quotes').effective
           try {
             const routed = route('quotes').subscribeQuotes
             if (!routed) throw unsupported('quotes')
             subscribe = routed
           } catch (error) {
-            record('quotes', clock.now(), error)
+            record('quotes', via, clock.now(), error)
             throw error
           }
           // 第一份快照算成（同五档）。
           let first = true
           return subscribe(refs, (quotes) => {
-            if (first) record('quotes', clock.now())
+            if (first) record('quotes', via, clock.now())
             first = false
             onQuotes(quotes)
           })
