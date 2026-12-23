@@ -1,0 +1,118 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.journey-review {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  color: var(--ink-100);
+  background: var(--bg-100);
+  font: var(--text-body) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.journey-review > .k-empty {
+  flex: 1;
+}
+
+.jr-head,
+.jr-identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--ink-300);
+}
+
+.jr-head {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line-100);
+}
+
+.jr-head strong,
+.jr-identity strong,
+.journey-review .k-keystats-title,
+.jr-fills h3 {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+}
+
+.jr-head > :last-child {
+  margin-inline-start: auto;
+}
+
+.jr-list,
+.jr-detail {
+  min-height: 202px;
+  flex: 1 0 0;
+}
+
+.jr-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.jr-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 16px;
+  overflow: auto;
+}
+
+.jr-identity {
+  gap: 16px 36px;
+}
+
+.jr-shared {
+  display: inline-block;
+  color: var(--ink-100);
+  font-family: var(--font-num-small);
+  white-space: nowrap;
+}
+
+.jr-list .k-grid-cell:has(.jr-shared) {
+  overflow: visible;
+}
+
+.journey-review .k-grid-cell {
+  font-family: var(--font-num-small);
+}
+
+.jr-list svg {
+  display: inline;
+  vertical-align: middle;
+  color: var(--ink-300);
+}
+
+.journey-review .k-keystats {
+  padding: 20px 16px;
+  border-block: 1px solid var(--line-100);
+}
+
+.journey-review .k-keystats-value {
+  overflow-wrap: anywhere;
+  font: var(--text-lcd) var(--font-num-small);
+}
+
+.jr-fills {
+  display: flex;
+  flex-direction: column;
+  min-height: 150px;
+  flex: 1 0 0;
+}
+
+.jr-fills h3 {
+  margin: 0;
+  padding: 16px;
+}
+
+.jr-fills [data-side='buy'] {
+  color: var(--bid);
+}
+
+.jr-fills [data-side='sell'] {
+  color: var(--ask);
+}
