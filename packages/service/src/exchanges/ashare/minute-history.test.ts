@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 分钟线的长历史（#3031）：整个连接器打在本机的假上游上（dev/fake-ashare.ts，分钟线往回 FAKE_MINUTE_DAYS 个交易日），不连外网。
-// 腾讯窗口之外的向东方财富按段取、拼接去重；到了东方财富的尽头回空、当天不再问。
+// 腾讯窗口之外的向东方财富按段取、拼接去重；完整的交易日块进历史块缓存、第二次不问上游；残缺的不进；到了东方财富的尽头回空、当天不再问。
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import type { ServedSource } from '@katanaview/market/wire/source'
+import { createHistoryCache } from '@katanaview/market/history-cache'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { FAKE_MINUTE_DAYS, startFakeAshare, type FakeAshare, type FakeAshareOptions } from '../../dev/fake-ashare.ts'
 import { ashareAdapter, type AshareOptions } from './index.ts'
@@ -130,5 +131,112 @@ describe('分钟线超出腾讯 320 根的窗口', () => {
     })
     expect(bars).toEqual([])
     expect(fake!.requests).toEqual([])
+  })
+})
+
+describe('完整的交易日分钟块进历史块缓存', () => {
+  const oneDay = (date: string) => ({
+    symbol: '300750.XSHE',
+    interval: 'M5',
+    start: beijing(`${date}T00:00:00`),
+    end: beijing(`${date}T23:59:59`),
+    limit: 1000,
+    signal,
+  })
+
+  it('已收盘、48 根对上模板的那天写进缓存：过了段的记忆（10 分钟）再问，一个上游请求都不发', async () => {
+    const wall = clockAt(EVENING)
+    const historyCache = createHistoryCache({ wall: wall.now })
+    const source = await connect({ historyCache }, {}, wall)
+    const first = await source.feed!.getBars(oneDay('2026-10-12'))
+    expect(first).toHaveLength(48)
+    expect(eastmoneyMinutes().length).toBeGreaterThan(0)
+    wall.advance(11 * MINUTE)
+    const asked = fake!.requests.length
+    expect(await source.feed!.getBars(oneDay('2026-10-12'))).toEqual(first)
+    expect(fake!.requests).toHaveLength(asked)
+  })
+
+  it('上游残缺的那天（少一根）不进缓存、记原因：再问还是问上游', async () => {
+    const wall = clockAt(EVENING)
+    const logs: string[] = []
+    const historyCache = createHistoryCache({ wall: wall.now, log: (message) => logs.push(message) })
+    const source = await connect({ historyCache }, { partialMinuteDays: ['2026-10-12'] }, wall)
+    const first = await source.feed!.getBars(oneDay('2026-10-12'))
+    expect(first).toHaveLength(47)
+    expect(logs.some((message) => message.includes('不收') && message.includes('2026-10-12 少 1 根'))).toBe(true)
+    wall.advance(11 * MINUTE)
+    const asked = eastmoneyMinutes().length
+    expect(await source.feed!.getBars(oneDay('2026-10-12'))).toEqual(first)
+    expect(eastmoneyMinutes().length).toBeGreaterThan(asked)
+  })
+
+  it('今天还没收盘的那块不进缓存（盘中的不是定稿）', async () => {
+    const wall = clockAt(beijing('2026-10-22T11:00:00'))
+    const historyCache = createHistoryCache({ wall: wall.now })
+    const source = await connect({ historyCache }, {}, wall)
+    const today = await source.feed!.getBars(oneDay('2026-10-22'))
+    expect(today.length).toBeGreaterThan(0)
+    expect(today.length).toBeLessThan(48)
+    // 拨过腾讯窗口的共用时间（60 秒）：再问还是问上游，说明今天的块没进缓存。
+    wall.advance(61_000)
+    const asked = fake!.requests.length
+    await source.feed!.getBars(oneDay('2026-10-22'))
+    expect(fake!.requests.length).toBeGreaterThan(asked)
+  })
+
+  it('图表往回翻（只给 end）也读缓存：上游断了，看过的那几天照样翻得回', async () => {
+    const wall = clockAt(EVENING)
+    const historyCache = createHistoryCache({ wall: wall.now })
+    const source = await connect({ historyCache }, {}, wall)
+    const end = beijing('2026-10-13T15:00:00')
+    const page = { symbol: '300750.XSHE', interval: 'M5', end, limit: 96, signal }
+    const online = await source.feed!.getBars(page)
+    expect(online).toHaveLength(96)
+    expect(new Set(online.map((bar) => day(bar.time)))).toEqual(new Set(['2026-10-12', '2026-10-13']))
+    wall.advance(11 * MINUTE)
+    fake!.fail('eastmoney', 503)
+    fake!.fail('tencent', 503)
+    expect(await source.feed!.getBars(page)).toEqual(online)
+  })
+
+  it('30 分钟一页 100 根（往回 16 块凑不够）：补了起点，也读缓存，断网照样翻得回', async () => {
+    const wall = clockAt(EVENING)
+    const historyCache = createHistoryCache({ wall: wall.now })
+    const source = await connect({ historyCache }, {}, wall)
+    const page = { symbol: '300750.XSHE', interval: 'M30', end: beijing('2026-10-13T15:00:00'), limit: 100, signal }
+    const online = await source.feed!.getBars(page)
+    expect(online).toHaveLength(100)
+    wall.advance(11 * MINUTE)
+    fake!.fail('eastmoney', 503)
+    fake!.fail('tencent', 503)
+    expect(await source.feed!.getBars(page)).toEqual(online)
+  })
+
+  it('60 分钟的块是 7 天：里面每个交易日 4 根都对上才存', async () => {
+    const wall = clockAt(EVENING)
+    const historyCache = createHistoryCache({ wall: wall.now })
+    const source = await connect({ historyCache }, {}, wall)
+    // 2026-10-08（周四，UTC 0 点）起的那块：10-08、09、12、13、14 五个交易日，2026-10-15 00:00Z 止。
+    const week = {
+      symbol: '300750.XSHE',
+      interval: 'H1',
+      start: Date.parse('2026-10-08T00:00:00Z'),
+      end: Date.parse('2026-10-15T00:00:00Z') - 1,
+      limit: 100,
+      signal,
+    }
+    const first = await source.feed!.getBars(week)
+    expect(first).toHaveLength(20)
+    expect(first.slice(0, 4).map((bar) => new Date(bar.time + 8 * 3_600_000).toISOString().slice(11, 16))).toEqual([
+      '09:30',
+      '10:30',
+      '13:00',
+      '14:00',
+    ])
+    wall.advance(11 * MINUTE)
+    const asked = fake!.requests.length
+    expect(await source.feed!.getBars(week)).toEqual(first)
+    expect(fake!.requests).toHaveLength(asked)
   })
 })
