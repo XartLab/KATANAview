@@ -42,6 +42,11 @@ export type LaneClient = {
    * 区间是毫秒、UTC 日边界；改坏的日子写 'YYYY-MM-DD'。
    */
   seedDataHealth(lane: Lane, fixture: DataHealthFixture): Promise<void>
+  /**
+   * 这条车道的模拟数据集按这组参数取时回这几行（null 撤掉）：A 股异动规则（#3038）的用例让板块成分、封板盘口随时间变
+   * （模拟源的这两张表一天里不变；封板盘口要 data-engine 的原生模块）。
+   */
+  overrideDataset(lane: Lane, dataset: string, params: Record<string, unknown>, rows: unknown[] | null): Promise<void>
   remove(lane: Lane): Promise<void>
   /** 把一个扩展包目录装进服务的登记表（权限照清单确认），回包 id。 */
   installPack(dir: string): Promise<string>
@@ -84,6 +89,12 @@ export function laneClient(url: string, admin: string): LaneClient {
     },
     async seedDataHealth(lane, fixture) {
       await control(`/${lane.lane}/data-health`, { method: 'POST', body: JSON.stringify(fixture) })
+    },
+    async overrideDataset(lane, dataset, params, rows) {
+      await control(`/${lane.lane}/dataset-override`, {
+        method: 'POST',
+        body: JSON.stringify({ dataset, params, rows }),
+      })
     },
     async remove(lane) {
       await control(`/${lane.lane}`, { method: 'DELETE' })
