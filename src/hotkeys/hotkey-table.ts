@@ -51,6 +51,9 @@ export const HOTKEY_CATEGORIES = {
   get request() {
     return i18n._({ id: 'hotkey.category.request', message: 'Agent 提问卡' })
   },
+  get backtest() {
+    return i18n._({ id: 'hotkey.category.backtest', message: '回测' })
+  },
 } as const
 export type HotkeyCategory = keyof typeof HOTKEY_CATEGORIES
 
@@ -83,6 +86,10 @@ export const HOTKEY_SCOPES = {
   },
   get request() {
     return i18n._({ id: 'hotkey.scope.request', message: 'Agent 提问卡' })
+  },
+  /** 回测面板点一笔交易弹出的 K 线（#2852）：弹层开着、焦点在它里面时。 */
+  get tradeKline() {
+    return i18n._({ id: 'hotkey.scope.tradeKline', message: '回测的交易 K 线' })
   },
   /** 焦点在格子里的某个面板标签上（格子底部的标签条）。 */
   get paneTabs() {
@@ -931,6 +938,22 @@ const ENTRIES = [
     category: 'request',
     scope: 'request',
     keys: ['Enter'],
+  },
+
+  // 回测：交易 K 线弹层里切上一笔 / 下一笔（#2852，照 TSP 回测交易回放的左右键，顺序跟交易列表当前排序一致，到头不循环）。
+  {
+    id: 'tradeKline.prev',
+    title: () => i18n._({ id: 'hotkey.tradeKline.prev.name', message: '上一笔交易' }),
+    category: 'backtest',
+    scope: 'tradeKline',
+    keys: ['ArrowLeft'],
+  },
+  {
+    id: 'tradeKline.next',
+    title: () => i18n._({ id: 'hotkey.tradeKline.next.name', message: '下一笔交易' }),
+    category: 'backtest',
+    scope: 'tradeKline',
+    keys: ['ArrowRight'],
   },
 ] as const satisfies readonly HotkeyEntry[]
 

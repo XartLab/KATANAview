@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Click a backtest trade to see its chart.** In the strategy report''s trade list (now sortable), clicking a trade opens its bars with buy and sell arrows, a tinted holding period and the entry and exit prices. A header line shows side, prices, bars and trading days held, return and MFE / MAE; colours follow your up/down colour setting. Use ← → or the buttons to step through trades in the list''s order, and *Open on chart* to move the linked chart to that trade. For A-shares it marks the T+1 day and entries on limit-up or exits on limit-down days.'
+time: 2026-12-15T10:19:53.619201768+08:00

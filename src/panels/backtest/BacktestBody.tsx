@@ -22,12 +22,14 @@ import { analyze, type Analysis, type CurveReading } from './analysis-model'
 import { sectionsCsv, symbolRows, type SymbolRun } from './export-model'
 import { equityPoints, reportStats, reportTitle } from './report-model'
 import { DEFAULT_RISK_FREE_PERCENT, MIN_SAMPLE_HELD_DAYS, MIN_SAMPLE_TRADES } from './risk-model'
+import { TradesTable } from './TradesTable'
 import '../../styles/backtest.css'
 
 // 回测面板（策略报告，M3 #1993）：图上加了策略脚本（声明里有 strategy），这里出那份策略在回放撮合上的报告。
 // 页签照 TradingView 策略测试器：概览（读数 + 权益曲线与回撤）、绩效（指标表）、交易列表；结果由图表登在 kit/strategy-runs（同一工作区里的图）。
 // #2170：概览加年化、夏普、索提诺与买入持有、沪深 300 的对照线；绩效页三列（策略 / 买入持有 / 沪深 300）并写明公式口径与无风险利率；
 // 「成交约束」页写 A 股规则（T+1、涨跌停、整手、费用）用没用上、挡了几次；「分标的」页同一策略在各品种上的结果；导出 CSV 四段（概要、净值曲线、交易、分标的）。
+// #2852：交易列表能点、能排序，点一笔弹出它的 K 线（TradesTable、TradeKlineDialog）。
 // 这是应用侧的最小版本：KatanaUI 的 StrategyReport（#35、#42）进了应用依赖的版本后整页换掉（交易的形状已照它的 ReportTrade）。
 
 type Tab = 'overview' | 'performance' | 'constraints' | 'symbols' | 'trades'
@@ -110,17 +112,19 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         </span>
         <ExportButton run={run} runs={runs} riskFree={riskFree} />
       </div>
-      <RunView run={run} runs={runs} tab={tab} riskFree={riskFree} />
+      <RunView ctx={ctx} run={run} runs={runs} tab={tab} riskFree={riskFree} />
     </div>
   )
 }
 
 function RunView({
+  ctx,
   run,
   runs,
   tab,
   riskFree,
 }: {
+  ctx: PanelContext
   run: StrategyRun
   runs: readonly StrategyRun[]
   tab: Tab
@@ -149,7 +153,6 @@ function RunView({
       </PanelState>
     )
   if (!result || !stats || !analysis) return null
-  const signal = (index: number | null) => (index === null ? t`平仓` : (run.signals[index] ?? `#${index}`))
   if (tab === 'overview') {
     const points = equityPoints(run.times, result.equity, run.initialCapital).map((point, index) => ({
       ...point,
@@ -336,43 +339,7 @@ function RunView({
   }
   if (tab === 'constraints') return <Constraints run={run} result={result} />
   if (tab === 'symbols') return <Symbols run={run} runs={runs} />
-  return (
-    <ListTable
-      label={t`交易列表`}
-      rows={result.trades}
-      rowId={(trade) => String(trade.id)}
-      maxHeight={360}
-      columns={[
-        { id: 'id', label: '#', width: 40, text: (trade: BacktestTrade) => String(trade.id + 1) },
-        { id: 'side', label: t`方向`, width: 60, text: (trade) => (trade.side === 'long' ? t`多` : t`空`) },
-        {
-          id: 'entry',
-          label: t`进场`,
-          width: 150,
-          text: (trade) => `${signal(trade.signal)} · ${formatDateTime(trade.entryTime, zone)}`,
-        },
-        { id: 'entryPrice', label: t`进场价`, width: 90, align: 'end', text: (trade) => String(trade.entryPrice) },
-        {
-          id: 'exit',
-          label: t`出场`,
-          width: 150,
-          text: (trade) =>
-            trade.open || trade.exitTime === null
-              ? t`未平`
-              : `${signal(trade.exitSignal)} · ${formatDateTime(trade.exitTime, zone)}`,
-        },
-        {
-          id: 'exitPrice',
-          label: t`出场价`,
-          width: 90,
-          align: 'end',
-          text: (trade) => (trade.exitPrice === null ? '—' : String(trade.exitPrice)),
-        },
-        { id: 'quantity', label: t`数量`, width: 70, align: 'end', text: (trade) => String(trade.quantity) },
-        { id: 'pnl', label: t`净盈亏`, width: 90, align: 'end', text: (trade) => signed(trade.pnl) },
-      ]}
-    />
-  )
+  return <TradesTable ctx={ctx} run={run} result={result} />
 }
 
 /** 周线、月线没有日频收益：日频年化、夏普、索提诺一致写「—」，区间收益与曲线仍保留。 */

@@ -132,8 +132,9 @@ test('research-strategy-report', async ({ page }) => {
 
   // 交易列表：已平的笔数 + 可能有一笔未平。
   await report.getByRole('button', { name: '交易列表' }).click()
-  const rows = report.getByRole('table', { name: '交易列表' }).getByRole('row')
-  await expect.poll(async () => (await rows.count()) - 1).toBeGreaterThanOrEqual(want.count)
+  // 交易列表能点能排序以后是 DataGrid（#2852）：行是虚拟滚动的，笔数读 aria-rowcount（含表头一行）。
+  const grid = report.getByRole('grid', { name: '交易列表' })
+  await expect.poll(async () => Number(await grid.getAttribute('aria-rowcount')) - 1).toBeGreaterThanOrEqual(want.count)
 
   // 图上：买入的上箭头打在成交那一根的低点下方。
   expect(want.marked, `可见范围里要有一笔进场：${JSON.stringify(want)}`).not.toBeNull()

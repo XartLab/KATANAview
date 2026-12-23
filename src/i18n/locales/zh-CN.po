@@ -4590,6 +4590,11 @@ msgstr "上一周"
 msgid "上一步"
 msgstr "上一步"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.tradeKline.prev.name"
+msgstr "上一笔交易"
+
 #: src/shell/settings/TranslationEditor.tsx
 msgid "上下文"
 msgstr "上下文"
@@ -4801,6 +4806,11 @@ msgstr "下一步"
 #: src/analysis/cycle-tools.ts
 msgid "下一段"
 msgstr "下一段"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.tradeKline.next.name"
+msgstr "下一笔交易"
 
 #: src/analysis/adapters/DateRangeField.tsx
 #: src/ui/DateTimeInput.tsx
@@ -9138,9 +9148,19 @@ msgid "ledger.account.replayBindByAdapter"
 msgstr "回放账户的绑定与进度只由适配器改"
 
 #. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.backtest"
+msgstr "回测"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.backtest.title"
 msgstr "回测"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.tradeKline"
+msgstr "回测的交易 K 线"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts

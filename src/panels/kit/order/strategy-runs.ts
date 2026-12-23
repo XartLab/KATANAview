@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Bar } from '@katanaview/chart'
 import type { MessageDescriptor } from '@lingui/core'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { useSyncExternalStore } from 'react'
@@ -57,6 +58,13 @@ export type StrategyRun = {
   times: readonly number[]
   /** 买入持有的基准要的价格：第一根的开盘、每根的收盘。 */
   prices?: { firstOpen: number; closes: readonly number[] }
+  /**
+   * 跑的那段 K 线本身（开高低收量，与 times 等长）：回测面板点一笔交易弹出的 K 线画它（#2852），周期与复权口径跟回测是同一份。
+   * 是图上那一刻的拷贝：图上的实时那根原地改，不能直接拿引用。
+   */
+  bars?: readonly Bar[]
+  /** 最小变动价位：交易 K 线弹层判「涨停日买入 / 跌停日卖出」时涨跌停价按它取整（同服务撮合的口径）；不知道是 undefined。 */
+  tickSize?: number
   constraints?: RunConstraints
   /** 日线基准（沪深 300）的品种；没有是这个品种没有对应的基准。 */
   benchmarkSymbol?: string

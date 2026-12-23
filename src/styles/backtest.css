@@ -65,3 +65,106 @@
 .kc-backtest-basis p {
   margin: 0;
 }
+
+/* 交易列表与「点一笔看 K 线」的弹层（#2852）。弹层挂在 body 下（对话框的传送门），样式靠这份文件已经随回测面板载入。 */
+.kc-backtest-trades {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+.kc-trade-kline-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4) var(--space-2);
+}
+/* 头部一行：方向、开平价、持有、收益、MFE、MAE。列宽按最长的写法留够（等宽数字），切上一笔 / 下一笔时各格不左右跳。 */
+.kc-trade-kline-head {
+  display: grid;
+  grid-template-columns: 4ch minmax(17ch, auto) minmax(18ch, auto) minmax(20ch, auto) minmax(8ch, auto) minmax(
+      8ch,
+      auto
+    );
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+.kc-trade-kline-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kc-trade-kline-head dt {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-trade-kline-head dd {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-trade-kline-head dd small {
+  font: inherit;
+  opacity: 0.8;
+}
+.kc-trade-kline-head [data-tone='up'],
+.kc-trade-kline-tags [data-tone='up'] {
+  color: var(--pnl-up);
+}
+.kc-trade-kline-head [data-tone='down'],
+.kc-trade-kline-tags [data-tone='down'] {
+  color: var(--pnl-down);
+}
+@container (max-width: 640px) {
+  .kc-trade-kline-head {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.kc-trade-kline {
+  container-type: inline-size;
+}
+.kc-trade-kline-when,
+.kc-trade-kline-clip,
+.kc-trade-kline-empty {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-trade-kline-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-trade-kline-tags li {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink-100) 7%, transparent);
+  color: var(--ink-200);
+}
+.kc-trade-kline-chart {
+  height: 340px;
+  min-height: 0;
+}
+.kc-trade-kline-note {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-trade-kline-note[data-tone='error'] {
+  color: var(--k-status-danger-foreground);
+}
+.kc-trade-kline .k-dlg-foot [aria-disabled='true'] {
+  opacity: 0.45;
+}

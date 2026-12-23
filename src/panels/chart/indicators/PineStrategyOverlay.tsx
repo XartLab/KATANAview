@@ -9,7 +9,8 @@ import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { publishStrategyRun, pruneStrategyRuns } from '../../kit/order/strategy-runs'
 import type { PanelContext } from '../../kit/types'
 import { token } from '../appearance/css-token'
-import { setStrategyMarkers, strategyMarkers } from './strategy-overlay'
+import { intervalCadence, setStrategyMarkers, strategyMarkers } from './strategy-overlay'
+import { currentInterval } from '../timeframe/timeframes'
 import { pineSource } from './studies'
 
 // 图上的 Pine 策略（#2151 第 2 步）：声明里写了 strategy() 的 Pine 图层，回测跟指标一起在 Worker 里的引擎算完（不下单、不碰任何账户；
@@ -22,6 +23,9 @@ export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
   const layers = ctx.instance.config.layers
+  // 图表周期的粗细（同脚本策略 StrategyOverlay）：回测报告的交易时间日内写到分、日线只写交易日（#2852）。
+  const interval = currentInterval(ctx.settings)
+  const cadence = intervalCadence(interval.kind === 'time' ? interval.id : null)
   const wanted = useMemo(
     () =>
       layers.flatMap((layer) => {
@@ -55,8 +59,11 @@ export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null
           title,
           times: bars.map((bar) => bar.time),
           prices: { firstOpen: bars[0]?.open ?? 0, closes: bars.map((bar) => bar.close) },
+          // 交易 K 线弹层（#2852）画的那一段；拷一份，图上实时那根原地改的不影响报告。
+          bars: bars.map((bar) => ({ ...bar })),
           // Pine 引擎是外部的 WASM，撮合在引擎里，A 股的涨跌停、T+1、整手与费用管不到；报告里写明（#2170）。
           constraints: { kind: 'off' as const, reason: 'engine' as const },
+          cadence,
         }
         const error = pineError(source)
         if (error !== null) {
@@ -89,7 +96,7 @@ export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null
     }
     // words 随语言变，换语言时重画标记即可，不必每次渲染都重订阅。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, wanted, chartId, symbol, symbolName])
+  }, [api, wanted, chartId, symbol, symbolName, cadence])
 
   // 图关了：摘掉这张图的结果。
   useEffect(() => () => pruneStrategyRuns(chartId, 'pine', new Set()), [chartId])
