@@ -1094,6 +1094,144 @@
   color: var(--ink-200);
   font-family: var(--font-sans);
   font-weight: 400;
+  /* 长中文列名换行，不把表撑宽：数字列窄，列名比数字长时按字折行（#3034）。 */
+  min-width: 4em;
+  max-width: 10em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: bottom;
+}
+/* 数字列：右对齐、等宽数字，小数点上下对齐好比较。 */
+.kc-custom-preview .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.kc-custom-preview {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-custom-preview > p {
+  margin: 0;
+}
+.kc-custom-preview-id {
+  margin-left: var(--space-2);
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-mono);
+}
+.kc-custom-incomplete {
+  color: var(--signal-amber);
+  font: var(--text-data) var(--font-sans);
+}
+/* 「清洗了什么」小卡（CleaningCard）：一行一类原因，标签 · 原因 · 行数，点开看原样。 */
+.kc-clean {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md);
+  background: var(--bg-100);
+  font: var(--text-data) var(--font-sans);
+  color: var(--ink-100);
+  min-width: 0;
+}
+.kc-clean-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+.kc-clean-head b {
+  font-weight: 500;
+}
+.kc-clean-flow {
+  color: var(--ink-200);
+  font-variant-numeric: tabular-nums;
+}
+.kc-clean-dropped {
+  color: var(--signal-amber);
+}
+.kc-clean-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-clean-list > li + li {
+  border-top: 1px solid var(--line-100);
+}
+.kc-clean-list summary {
+  display: grid;
+  grid-template-columns: 10px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  cursor: pointer;
+  list-style: none;
+}
+.kc-clean-list summary::-webkit-details-marker {
+  display: none;
+}
+.kc-clean-list summary::before {
+  content: '▸';
+  color: var(--ink-300);
+}
+.kc-clean-list details[open] > summary::before {
+  content: '▾';
+}
+.kc-clean-tag {
+  min-width: 3em;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  color: var(--ink-200);
+  font: var(--text-tag) var(--font-sans);
+  text-align: center;
+}
+.kc-clean-tag[data-action='dropped'] {
+  border-color: var(--signal-amber);
+  color: var(--signal-amber);
+}
+.kc-clean-reason {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-clean-rows {
+  color: var(--ink-100);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-clean-samples {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding-left: 20px;
+  color: var(--ink-200);
+}
+.kc-clean-samples li {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.kc-clean-cell code,
+.kc-clean-raw {
+  font: var(--text-data) var(--font-mono);
+  color: var(--ink-100);
+  overflow-wrap: anywhere;
+}
+.kc-clean-raw {
+  color: var(--ink-300);
+}
+.kc-clean-empty,
+.kc-clean-note {
+  margin: 0;
+  color: var(--ink-200);
+}
+.kc-clean-holidays {
+  display: block;
+  font-variant-numeric: tabular-nums;
 }
 /* 数据集来源：一行一个数据集，名字 · 选来源 · 现在用的是谁。 */
 .kc-dataset-sources {

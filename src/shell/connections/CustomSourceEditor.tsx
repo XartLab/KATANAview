@@ -4,10 +4,13 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import {
   columnLabel,
   configuredDatasets,
+  configuredTables,
   datasetParamKeys,
   describeProblem,
   formatCell,
+  isNumericColumn,
   previewParams,
+  tableParamKeys,
   type CustomFailure,
   type ImportPreview as Incoming,
   type CustomPreview,
@@ -17,6 +20,7 @@ import {
 import { Button } from '../../ui/Button'
 import type { SourceProbeClient } from '../../connections/sources/source-probe'
 import { CapabilityTable } from './CapabilityTable'
+import { CleaningCard } from './CleaningCard'
 import { SourceProbePane } from './SourceProbePane'
 import { CustomVenues } from './CustomVenues'
 import { ImportPreview } from './ImportPreview'
@@ -26,7 +30,8 @@ import { Select } from '../../ui/Select'
 import { inputClass } from '../../ui/TextInput'
 import { TextInput } from '../../ui/TextInput'
 
-// 按配置接的数据源（#450）的编辑器：粘贴或导入一份 YAML 配置，挑一个标准数据集「试取一次」看映射出来的前几行，再保存。
+// 按配置接的数据源（#450）的编辑器：粘贴或导入一份 YAML 配置，挑一个标准数据集或自定义扩展表（#3034）「试取一次」看映射出来的前几行，再保存。
+// 扩展表的试取另有「清洗了什么」（CleaningCard）：每类原因几行、点开看前几条原样。
 // 照 tick-stock-panel 的「数据源配置」页（贴配置 → 测试 → 保存，2026-10-23 读自其 README 与配置示例）；校验在本机服务做，
 // 这里只把服务给的问题逐条写出来。token 只在这个输入框里：试取时随请求带过去、保存时经一次 PUT 交给服务，之后不再显示。
 
@@ -41,7 +46,19 @@ function download(name: string, text: string) {
   URL.revokeObjectURL(url)
 }
 
-const PARAM_HINTS: Record<string, string> = { date: 'YYYY-MM-DD', symbol: '600519.XSHG', venue: 'XSHG' }
+const PARAM_HINTS: Record<string, string> = {
+  date: 'YYYY-MM-DD',
+  symbol: '600519.XSHG',
+  venue: 'XSHG',
+  startDate: 'YYYY-MM-DD',
+  endDate: 'YYYY-MM-DD',
+}
+
+/** 选项的值：标准数据集用编号，扩展表加前缀（表名跟数据集编号不会撞，但分开写清楚）。 */
+const TABLE_OPTION = 'table:'
+
+/** 试取的目标：一个标准数据集，或一张扩展表。 */
+type Target = { kind: 'dataset'; id: string; keys: string[] } | { kind: 'table'; key: string; keys: string[] }
 
 export function CustomSourceEditor({
   client,
@@ -72,25 +89,43 @@ export function CustomSourceEditor({
   const [incoming, setIncoming] = useState<{ text: string; preview: Incoming } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
-  // 选项跟着配置原文走：选过的还在配置里就用它，不在了（或还没选）用配置里的第一个。
-  const options = configuredDatasets(text)
-  const definition = options.find((item) => item.id === chosen) ?? options[0]
-  // 只接记录型 schema 的源（没有 datasets 段）没有表格可试取：保存时服务做一致性检查，结果写在下面。
-  const previewable = definition !== undefined
-  const dataset = definition?.id ?? ''
-  const keys = definition ? datasetParamKeys(definition) : []
+  // 选项跟着配置原文走：选过的还在配置里就用它，不在了（或还没选）用配置里的第一个。标准数据集在前，扩展表在后。
+  const datasets = configuredDatasets(text)
+  const tables = configuredTables(text)
+  const targets: (Target & { value: string; label: string })[] = [
+    ...datasets.map((item) => ({
+      kind: 'dataset' as const,
+      id: item.id,
+      keys: datasetParamKeys(item),
+      value: item.id,
+      label: `${item.id} · ${item.name}`,
+    })),
+    ...tables.map((item) => ({
+      kind: 'table' as const,
+      key: item.key,
+      keys: tableParamKeys(item),
+      value: `${TABLE_OPTION}${item.key}`,
+      label: item.name ? t`扩展表 ${item.key} · ${item.name}` : t`扩展表 ${item.key}`,
+    })),
+  ]
+  const target = targets.find((item) => item.value === chosen) ?? targets[0]
+  // 只接记录型 schema 的源（没有 datasets、tables 段）没有表格可试取：保存时服务做一致性检查，结果写在下面。
+  const previewable = target !== undefined
+  const selected = target?.value ?? ''
+  const keys = target?.keys ?? []
   const needsToken = editing === null || editing.auth !== 'none'
+
+  /** 试取一次的请求：标准数据集带编号，扩展表带表名。 */
+  const previewInput = () => {
+    const values = previewParams(Object.fromEntries(keys.map((key) => [key, params[key] ?? ''])))
+    const base = { text, params: values, ...(token === '' ? {} : { token }) }
+    return target?.kind === 'table' ? { ...base, table: target.key } : { ...base, dataset: target?.id ?? '' }
+  }
 
   const tryOnce = async () => {
     setBusy(true)
     setOutcome(null)
-    const values = Object.fromEntries(keys.map((key) => [key, params[key] ?? '']))
-    const result = await client.preview({
-      text,
-      dataset,
-      params: previewParams(values),
-      ...(token === '' ? {} : { token }),
-    })
+    const result = await client.preview(previewInput())
     setBusy(false)
     setOutcome(result.ok ? { kind: 'preview', preview: result.value } : { kind: 'failure', failure: result })
   }
@@ -100,12 +135,7 @@ export function CustomSourceEditor({
     setBusy(true)
     setOutcome(null)
     if (previewable) {
-      const tried = await client.preview({
-        text,
-        dataset,
-        params: previewParams(Object.fromEntries(keys.map((key) => [key, params[key] ?? '']))),
-        ...(token === '' ? {} : { token }),
-      })
+      const tried = await client.preview(previewInput())
       if (!tried.ok) {
         setBusy(false)
         setOutcome({ kind: 'failure', failure: tried })
@@ -199,7 +229,7 @@ export function CustomSourceEditor({
         className={inputClass({ multiline: true, className: 'kc-custom-config' })}
         spellCheck={false}
         value={text}
-        placeholder={t`粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、records 下每个行情 schema（history 或 file）的 url、field_map、formats`}
+        placeholder={t`粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、tables 下每张自定义扩展表、records 下每个行情 schema（history 或 file）的 url、field_map、formats`}
         disabled={busy}
         onChange={(event) => setText(event.target.value)}
       />
@@ -220,9 +250,9 @@ export function CustomSourceEditor({
           <>
             <span className="kc-custom-label">{t`试取的数据集`}</span>
             <Select
-              value={dataset}
+              value={selected}
               label={t`试取的数据集`}
-              options={options.map((item) => [item.id, `${item.id} · ${item.name}`] as const)}
+              options={targets.map((item) => [item.value, item.label] as const)}
               onValue={(next) => {
                 setChosen(next)
                 setOutcome(null)
@@ -232,7 +262,7 @@ export function CustomSourceEditor({
         )}
         {keys.map((key) => (
           <ParamInput
-            key={`${dataset}.${key}`}
+            key={`${selected}.${key}`}
             name={key}
             value={params[key] ?? ''}
             disabled={busy}
@@ -345,33 +375,51 @@ function FailureNote({ failure }: { failure: CustomFailure }) {
 
 function PreviewTable({ preview }: { preview: CustomPreview }) {
   const { t } = useLingui()
+  const table = preview.table
+  // 三种结果写清楚：取到了有行；上游回了 0 行；上游有行但清洗后一行也没剩（原因在下面的清洗卡里）。
+  const head = table
+    ? preview.total === 0
+      ? table.cleaning.input === 0
+        ? t`${table.name}：上游回了 0 行（接口这时没有数据，或参数不对）`
+        : t`${table.name}：上游给了 ${table.cleaning.input} 行，清洗后一行也没剩，原因见下面「清洗了什么」`
+      : t`${table.name}：清洗后 ${preview.total} 行，下面是前 ${preview.rows.length} 行`
+    : preview.total === 0
+      ? t`上游回了 0 行（接口这时没有数据，或参数不对）`
+      : t`取到 ${preview.total} 行，下面是前 ${preview.rows.length} 行（已换成标准列）`
   return (
     <div className="kc-custom-preview">
-      <p className="kc-okx-note is-ok" role="status">
-        {t`取到 ${preview.total} 行，下面是前 ${preview.rows.length} 行（已换成标准列）`}
+      <p className={`kc-okx-note ${preview.total === 0 ? 'is-warn' : 'is-ok'}`} role="status">
+        {head}
+        {table && <code className="kc-custom-preview-id">{table.dataset}</code>}
       </p>
-      <div className="kc-custom-preview-scroll">
-        <table aria-label={t`试取结果`}>
-          <thead>
-            <tr>
-              {preview.columns.map((column) => (
-                <th key={column.name} scope="col">
-                  {columnLabel(column)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {preview.rows.map((row, index) => (
-              <tr key={index}>
+      {table?.incomplete && <p className="kc-custom-incomplete">{t`这张表不全：${table.incomplete}`}</p>}
+      {preview.rows.length > 0 && (
+        <div className="kc-custom-preview-scroll">
+          <table aria-label={t`试取结果`}>
+            <thead>
+              <tr>
                 {preview.columns.map((column) => (
-                  <td key={column.name}>{formatCell(column, row[column.name])}</td>
+                  <th key={column.name} scope="col" className={isNumericColumn(column) ? 'is-num' : undefined}>
+                    {columnLabel(column)}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {preview.rows.map((row, index) => (
+                <tr key={index}>
+                  {preview.columns.map((column) => (
+                    <td key={column.name} className={isNumericColumn(column) ? 'is-num' : undefined}>
+                      {formatCell(column, row[column.name])}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {table && <CleaningCard stats={table.cleaning} />}
     </div>
   )
 }

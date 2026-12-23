@@ -110,6 +110,10 @@ msgstr "…and {0, plural, one {# more entry} other {# more entries}}"
 msgid "（{joined}）"
 msgstr " ({joined})"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "（丢了 {dropped} 行）"
+msgstr " ({dropped} dropped)"
+
 #. placeholder {0}: cnAmountText(event.before)
 #: src/analysis/adapters/SealBookView.tsx
 msgid "（之前 {0}）"
@@ -447,6 +451,18 @@ msgstr "{0} missing: {1}"
 msgid "{0} 能碰的工作区"
 msgstr "Workspaces {0} can access"
 
+#. placeholder {0}: closed.from
+#. placeholder {1}: closed.to
+#. placeholder {2}: closed.count
+#: src/shell/connections/CleaningCard.tsx
+msgid "{0} 至 {1} 之间有 {2} 个休市日（周末与节假日），这些天没有行是正常的，没有插空行。"
+msgstr "{2} market-closed days (weekends and holidays) fall between {0} and {1}; having no rows on them is expected, and no empty rows were inserted."
+
+#. placeholder {0}: entry.rows
+#: src/shell/connections/CleaningCard.tsx
+msgid "{0} 行"
+msgstr "{0} rows"
+
 #. placeholder {0}: output.title
 #. placeholder {1}: slot + 1
 #: src/analysis/script/study.ts
@@ -522,6 +538,24 @@ msgstr "{0}: {1}"
 #: src/shell/connections/LocalServiceStatus.tsx
 msgid "{0}：{1}，打开设置"
 msgstr "{0}: {1}. Open settings"
+
+#. placeholder {0}: table.name
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "{0}：上游回了 0 行（接口这时没有数据，或参数不对）"
+msgstr "{0}: the upstream returned 0 rows (no data right now, or the parameters are off)"
+
+#. placeholder {0}: table.name
+#. placeholder {1}: table.cleaning.input
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "{0}：上游给了 {1} 行，清洗后一行也没剩，原因见下面「清洗了什么」"
+msgstr "{0}: the upstream sent {1} rows and none survived cleaning; see “What was cleaned” below"
+
+#. placeholder {0}: table.name
+#. placeholder {1}: preview.total
+#. placeholder {2}: preview.rows.length
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "{0}：清洗后 {1} 行，下面是前 {2} 行"
+msgstr "{0}: {1} rows after cleaning; the first {2} are shown below"
 
 #. placeholder {0}: group.title
 #. placeholder {1}: group.more
@@ -2015,12 +2049,24 @@ msgid "{where}：不能请求 {detail}。链路本地与云主机元数据地址
 msgstr "{where}: cannot request {detail}. Link-local and cloud metadata addresses are never contacted (they can hand out the cloud machine's temporary credentials); services on this machine and the local network are fine"
 
 #: src/connections/sources/custom-sources.ts
+msgid "{where}：代码列（文本、role 是 key）只能有一个"
+msgstr "{where}: only one code column (text, role key) is allowed"
+
+#: src/connections/sources/custom-sources.ts
 msgid "{where}：写法只能是 {detail}"
 msgstr "{where}: the format must be one of {detail}"
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：准入窗口的起止要是带时区的时间，终点晚于起点"
 msgstr ""
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：列 {detail} 要在 field_map 里对上一个上游字段"
+msgstr "{where}: column {detail} must be mapped to an upstream field in field_map"
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：只有数值列能写单位，{detail} 不是数值列"
+msgstr "{where}: only number columns take a unit; {detail} is not a number column"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2040,6 +2086,10 @@ msgstr ""
 #: packages/ledger/src/actions.ts
 msgid "ledger.trade.hedgeNeedsSide"
 msgstr "{where}: a trade on a hedge account needs positionSide (long or short)"
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：市场级的表（market_level）没有代码列，去掉 role 是 key 的文本列"
+msgstr "{where}: a market-level table (market_level) has no code column; remove the text column with role key"
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：必须映射 {detail}"
@@ -2069,6 +2119,10 @@ msgstr "{where}: invalid fee (amount is a decimal string, currency is not empty)
 #: packages/ledger/src/actions.ts
 msgid "ledger.order.workingByAdapter"
 msgstr "{where}: working orders (working, partial) are written by the adapter only; the ledger records only what has happened"
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：数值列 {detail} 要写 unit（单位），不猜"
+msgstr "{where}: number column {detail} needs a unit; it is never guessed"
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：文件名要以 {detail} 结尾，和 format 对上"
@@ -2112,6 +2166,14 @@ msgid "ledger.trade.noInstrument"
 msgstr "{where}: instrument is missing"
 
 #: src/connections/sources/custom-sources.ts
+msgid "{where}：表名要是小驼峰（小写字母开头，字母和数字，最长 24 个字），拼出的编号 {detail} 用不了"
+msgstr "{where}: the table name must be camelCase (a lowercase letter first, letters and digits, at most 24 characters); the resulting id {detail} cannot be used"
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：表的形状对不上字段（{detail}）。series 要有时间列或键，event 要有时间列，市场级的表要有时间列"
+msgstr "{where}: the shape does not fit the fields ({detail}). A series needs a time column or a key, an event needs a time column, and a market-level table needs a time column"
+
+#: src/connections/sources/custom-sources.ts
 msgid "{where}：要写 history（HTTP）或 file（本地文件）"
 msgstr ""
 
@@ -2122,6 +2184,10 @@ msgstr ""
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收"
 msgstr "{where}: write the full absolute path (on Windows, starting with a drive letter, such as D:\\data). A relative path would be resolved against the service working folder, ~ is not expanded, and network shares and device paths are not accepted"
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：要有一个代码列（文本、role 是 key）；整张表一个交易日一行的，写 market_level: true"
+msgstr "{where}: add one code column (text, role key); for a table with one row per trading day, write market_level: true"
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果"
@@ -2147,8 +2213,16 @@ msgid "{where}：轮询间隔不能短于 {detail} 秒。每次轮询是一次�
 msgstr "{where}: the polling interval cannot be shorter than {detail} seconds. Each poll is one history request and goes through the rpm limit, so a shorter interval only waits in the queue"
 
 #: src/connections/sources/custom-sources.ts
+msgid "{where}：这一列不用写写法，去掉它"
+msgstr "{where}: this column takes no format; remove it"
+
+#: src/connections/sources/custom-sources.ts
 msgid "{where}：这一版不能按配置接 {detail}"
 msgstr ""
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：这张表的 fields 里没有 {detail}"
+msgstr "{where}: this table has no field {detail} in fields"
 
 #: src/analysis/script/definition.ts
 msgid "{where}.{field} 不能写：kind 是 {kind}，这个词只用于 {want}"
@@ -4780,6 +4854,15 @@ msgstr "Share of stocks that rose"
 msgid "上涨比例"
 msgstr "Rising share"
 
+#. placeholder {0}: stats.input
+#: src/shell/connections/CleaningCard.tsx
+msgid "上游 {0} 行"
+msgstr "Upstream {0} rows"
+
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "上游回了 0 行（接口这时没有数据，或参数不对）"
+msgstr "The upstream returned 0 rows (no data right now, or the parameters are off)"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts
 msgid "service.ashare.probe.hint.blocked"
@@ -5222,6 +5305,10 @@ msgstr ""
 #: src/analysis/web-page.ts
 msgid "东方财富 · 个股行情"
 msgstr ""
+
+#: src/shell/connections/CleaningCard.tsx
+msgid "丢掉"
+msgstr "Dropped"
 
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/ashare-tools.ts
@@ -5982,6 +6069,14 @@ msgstr "Symbol"
 msgid "代码、拼音首字母或名称，如 600519、gzmt"
 msgstr "Code, pinyin initials or name, e.g. 600519, gzmt"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "代码换成「代码.场所」"
+msgstr "Code rewritten as code.venue"
+
+#: src/shell/connections/CleaningCard.tsx
+msgid "代码认不出"
+msgstr "Code not recognized"
+
 #: src/shell/settings/packs-model.ts
 msgid "代码部件"
 msgstr "Code widgets"
@@ -6412,6 +6507,7 @@ msgid "允许"
 msgstr "Allow"
 
 #: src/analysis/adapters/FinancialsView.tsx
+#: src/connections/sources/custom-sources.ts
 msgid "元"
 msgstr "CNY"
 
@@ -7476,6 +7572,11 @@ msgstr "Rotation"
 msgid "切过去"
 msgstr "Switch to it"
 
+#. placeholder {0}: sample.field
+#: src/shell/connections/CleaningCard.tsx
+msgid "列 {0}："
+msgstr "Column {0}: "
+
 #: src/analysis/adapters/CnEventsView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
@@ -7668,6 +7769,11 @@ msgstr "Refresh period"
 #: src/analysis/katana-catalog.tsx
 msgid "刻度线"
 msgstr "Marker"
+
+#. placeholder {0}: entry.samples.length
+#: src/shell/connections/CleaningCard.tsx
+msgid "前 {0} 条原样"
+msgstr "First {0} as received"
 
 #: src/analysis/ashare-tools.ts
 msgid "前 1 日"
@@ -7969,6 +8075,10 @@ msgstr "Protocol mismatch"
 #: src/time/zone-list.ts
 msgid "协调世界时"
 msgstr "Coordinated Universal Time"
+
+#: src/shell/connections/CleaningCard.tsx
+msgid "单位换算"
+msgstr "Unit converted"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "单图"
@@ -12445,6 +12555,17 @@ msgstr "Extension uninstalled: {0}"
 msgid "扩展清单"
 msgstr "Extension list"
 
+#. placeholder {0}: item.key
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "扩展表 {0}"
+msgstr "Custom table {0}"
+
+#. placeholder {0}: item.key
+#. placeholder {1}: item.name
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "扩展表 {0} · {1}"
+msgstr "Custom table {0} · {1}"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: pack.error ?? ''
 #: src/analysis/pack-tools.ts
@@ -13319,6 +13440,10 @@ msgstr "Hide not built ({count})"
 msgid "改为全部工作区"
 msgstr "Change to all workspaces"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "改写"
+msgstr "Rewritten"
+
 #: src/agent/ops.ts
 msgid "改列 {id}"
 msgstr "Change column {id}"
@@ -13436,6 +13561,10 @@ msgstr "Policy"
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "数值"
 msgstr "Value"
+
+#: src/shell/connections/CleaningCard.tsx
+msgid "数值或布尔值认不出"
+msgstr "Number or boolean not recognized"
 
 #: src/shell/settings/MenuSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -13985,6 +14114,10 @@ msgstr "Time \"{textValue}\" does not exist in {zone} (DST gap); use a fixed off
 #: src/analysis/view-switch.ts
 msgid "时间线"
 msgstr "Timeline"
+
+#: src/shell/connections/CleaningCard.tsx
+msgid "时间解析失败"
+msgstr "Time could not be parsed"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "明天"
@@ -16388,6 +16521,10 @@ msgstr "Nothing to change"
 msgid "没有要核对的 Agent 标记"
 msgstr "No Agent marks to check"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "没有要清洗的：每一行都原样对上了配置。"
+msgstr "Nothing to clean: every row matched the configuration as is."
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.noProtection"
@@ -17198,6 +17335,10 @@ msgstr "Add panel"
 msgid "清 token"
 msgstr "Clear token"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "清洗了什么"
+msgstr "What was cleaned"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.clearTrades.name"
@@ -17435,6 +17576,10 @@ msgstr "Hot themes"
 msgid "热门题材（涨停只数）"
 msgstr "Hot themes (limit-ups)"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "照留"
+msgstr "Kept"
+
 #: src/connections/connect/connection-view.ts
 #: src/shell/Gate.tsx
 #: src/shell/settings/AboutSettingsPage.tsx
@@ -17668,6 +17813,11 @@ msgstr "This string no longer exists in the interface"
 #: src/i18n/translation-rows.ts
 msgid "界面里没有这条文案"
 msgstr "This string doesn't exist in the interface"
+
+#. placeholder {0}: stats.output
+#: src/shell/connections/CleaningCard.tsx
+msgid "留下 {0} 行"
+msgstr "kept {0} rows"
 
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "留空沿用已存的"
@@ -18413,8 +18563,8 @@ msgid "粘贴 API 信息"
 msgstr "Paste API info"
 
 #: src/shell/connections/CustomSourceEditor.tsx
-msgid "粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、records 下每个行情 schema（history 或 file）的 url、field_map、formats"
-msgstr ""
+msgid "粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、tables 下每张自定义扩展表、records 下每个行情 schema（history 或 file）的 url、field_map、formats"
+msgstr "Paste the data source configuration: id, name, venue, auth, and the url, field_map and formats of each standard dataset under datasets, each custom table under tables, and each market data schema (history or file) under records"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -19025,6 +19175,7 @@ msgid "联动组的板块换到 {value}"
 msgstr "Linked group's sector set to {value}"
 
 #: src/analysis/adapters/SealBookView.tsx
+#: src/connections/sources/custom-sources.ts
 msgid "股"
 msgstr "Shares"
 
@@ -19139,6 +19290,12 @@ msgstr "Custom proxy {via}"
 msgid "自定义工具条…"
 msgstr "Customize toolbar…"
 
+#. placeholder {0}: table.id
+#. placeholder {1}: table.name
+#: src/shell/connections/ImportPreview.tsx
+msgid "自定义扩展表 {0}（{1}）"
+msgstr "Custom table {0} ({1})"
+
 #: src/connections/agent/agent-permissions.ts
 #: src/shell/agents/ChatAgents.tsx
 msgid "自带助手"
@@ -19251,6 +19408,10 @@ msgstr "Compare at least two periods"
 msgid "至少要留一个工作区"
 msgstr "At least one workspace must remain"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "节假日：{holidays}"
+msgstr "Holidays: {holidays}"
+
 #: src/time/zone.ts
 msgid "芝加哥"
 msgstr "Chicago"
@@ -19337,10 +19498,18 @@ msgstr "Revenue surprise"
 msgid "营收预期"
 msgstr "Revenue estimate"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "落在休市日"
+msgstr "On a market-closed day"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.saveFailed"
 msgstr "Saving failed; this change did not take effect ({error})"
+
+#: src/shell/connections/CleaningCard.tsx
+msgid "行不是对象"
+msgstr "Row is not an object"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
@@ -21610,6 +21779,11 @@ msgstr "This order has no QMT order number yet (just sent with no reply, or the 
 #: packages/execution/src/gateway.ts
 msgid "execution.pending.expired"
 msgstr "This pending order has expired and can no longer be accepted"
+
+#. placeholder {0}: table.incomplete
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "这张表不全：{0}"
+msgstr "This table is incomplete: {0}"
 
 #: src/analysis/brief/display.ts
 msgid "这张表里的文字是第三方写的（外部内容），没有核对过"

@@ -42,6 +42,9 @@ export function ImportPreview({
         {preview.datasets.map((id) => (
           <li key={`d-${id}`}>{t`表格数据集 ${id}`}</li>
         ))}
+        {preview.tables.map((table) => (
+          <li key={`t-${table.key}`}>{t`自定义扩展表 ${table.id}（${table.name}）`}</li>
+        ))}
         {preview.schemas.map((item) => (
           <li key={`s-${item.schema}`}>
             {item.source === 'file' ? t`记录型 ${item.schema}（本地文件）` : t`记录型 ${item.schema}（HTTP）`}

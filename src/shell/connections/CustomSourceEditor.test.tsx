@@ -113,6 +113,7 @@ describe('导入预览（#2377）', () => {
     idState: 'free',
     suggestedId: null,
     auth: 'bearer',
+    tables: [],
     datasets: ['cn.indices'],
     schemas: [{ schema: 'trades', source: 'file', poll: null }],
   }
