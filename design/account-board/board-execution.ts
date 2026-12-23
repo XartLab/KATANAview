@@ -2,7 +2,7 @@
 import { createStore } from '@tanstack/react-store'
 import { LIVE_ORDER_STATES, messageText, type Order } from '@katanaview/ledger'
 import { BTC_PERP } from '@katanaview/ledger/testing'
-import type { ExecutionClient } from '../../src/execution/client'
+import type { ExecutionClient, OrderRequest } from '../../src/execution/client'
 import { translateDeep } from '../../src/i18n/translate-message'
 import type { BoardBook } from './book'
 
@@ -34,14 +34,29 @@ function activeOrder(book: BoardBook, id: string) {
   return orders.find((row) => row.id === id)
 }
 
-// 命令与读取沿用 execution/test-host.ts 的返回结构，只操作本页唯一的 BTC 模拟账户。
+// 命令与读取沿用 execution/test-host.ts 的返回结构，只操作本页唯一的本机模拟账户。
 function chartOperations(book: BoardBook): Partial<ExecutionClient> {
   const { gateway, selected } = book
   const paper = gateway.venues().find((venue) => venue.source === 'paper')
+  const supports = (instrument: string) => (book.journey ? book.supports(instrument) : instrument === BTC_PERP.ref)
   const accepts = (id: string, instrument: string = BTC_PERP.ref) =>
-    book.accounts.length === 1 && book.accounts[0].id === id && selected.state.id === id && instrument === BTC_PERP.ref
-  const active = (orderId: string) => activeOrder(book, orderId)?.instrument === BTC_PERP.ref
-  const denied = { ok: false, code: 'invalid', message: '只能操作当前白板账户的 BTC 永续合约。' } as const
+    book.accounts.length === 1 && book.accounts[0].id === id && selected.state.id === id && supports(instrument)
+  const active = (orderId: string) => {
+    const order = activeOrder(book, orderId)
+    return order && accepts(order.accountId, order.instrument)
+  }
+  const denied = {
+    ok: false,
+    code: 'invalid',
+    message: book.journey ? '本机模拟仅支持 SIM-A 的 BTC、ETH 永续合约。' : '只能操作当前白板账户的 BTC 永续合约。',
+  } as const
+  const validate = ({ account, instrument }: OrderRequest) => {
+    if (!accepts(account, instrument)) return denied
+    if (book.journey && gateway.quote(account, instrument) === null)
+      return { ok: false, code: 'invalid', message: '本机模拟尚未收到该合约的行情。' } as const
+  }
+  // 连续交易只有本页 SIM-A，未接入的命令不能回落到服务客户端。
+  const disabled = async () => ({ ...denied, message: '本机模拟不支持该操作。' })
   const contains: ExecutionClient['tradable'] = (account) =>
     account.source === 'paper' && account.archivedAt === null && accepts(account.id)
   return {
@@ -54,10 +69,28 @@ function chartOperations(book: BoardBook): Partial<ExecutionClient> {
     quote: gateway.quote,
     ownQuote: gateway.quote,
     specOf: gateway.specOf,
-    check: async (request) =>
-      accepts(request.account, request.instrument) ? translateDeep(gateway.check(request)) : denied,
-    place: async (request) =>
-      accepts(request.account, request.instrument) ? translateDeep(gateway.place(request, 'ui')) : denied,
+    check: async (request) => validate(request) ?? translateDeep(gateway.check(request)),
+    place: async (request) => validate(request) ?? translateDeep(gateway.place(request, 'ui')),
+    ...(book.journey
+      ? {
+          setLocked: async (locked: boolean) => {
+            gateway.setLocked(locked)
+            return { ok: true as const }
+          },
+          openReplayAccount: disabled,
+          openPaperAccount: disabled,
+          resetPaperAccount: disabled,
+          resumeReplayAccount: disabled,
+          finishReplayAccount: disabled,
+          deleteReplayRecord: disabled,
+          dismissEnded: disabled,
+          submitPending: disabled,
+          submitPendingMargin: disabled,
+          acceptPending: disabled,
+          rejectPending: disabled,
+          annotate: disabled,
+        }
+      : {}),
     amend: async (id, patch) => (active(id) ? translateDeep(gateway.amend(id, patch, 'ui')) : denied),
     cancelAll: async (id, instrument, filter) =>
       accepts(id, instrument) ? translateDeep(gateway.cancelAll(id, instrument, 'ui', filter)) : denied,
