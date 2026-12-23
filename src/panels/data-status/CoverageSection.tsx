@@ -87,20 +87,26 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
   if (coverage.warehouse === 'none') return null
 
   // 简称一列：清单里有一只查得到简称才占位（同上面的日 K 体检）
-  const refs = [...coverage.stale, ...coverage.excluded].map((issue) => issue.instrument)
-  const showName = [...refs, ...(instrument ? [instrument] : [])].some((ref) => info(ref).name !== null)
+  // 服务回的简称（判退市整理用的那个，品种目录里读的）优先，界面连着的目录次之：两处不一样时，行上写的要跟判据对得上
+  const issues = [...coverage.stale, ...coverage.excluded]
+  const nameOf = (ref: string) => issues.find((issue) => issue.instrument === ref)?.name ?? info(ref).name
+  const showName = [...issues.map((issue) => issue.instrument), ...(instrument ? [instrument] : [])].some(
+    (ref) => nameOf(ref) !== null,
+  )
   const lead = (ref: string) => (
     <>
       <span className="kc-health-instrument" title={ref}>
         {ref}
       </span>
       {showName && (
-        <span className="kc-health-name" title={info(ref).name ?? undefined}>
-          {info(ref).name ?? ''}
+        <span className="kc-health-name" title={nameOf(ref) ?? undefined}>
+          {nameOf(ref) ?? ''}
         </span>
       )}
     </>
   )
+  // 选了品种、问过来源、来源这一段回了空：「不算停更」那条写「来源没有这一段」，不写「来源也停在这天」
+  const sourceEmpty = coverage.lag?.state === 'checked' && coverage.lag.sourceLatest === null
   const groupId = (kind: string) => `${idBase}-${kind}`
   const jump = (kind: string) =>
     document.getElementById(groupId(kind))?.scrollIntoView({ block: 'start', behavior: 'auto' })
@@ -212,8 +218,8 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
       onToggle={() => toggle(issue.id)}
       lead={lead(issue.instrument)}
       date={issue.latest}
-      badge={issue.state === 'stale' ? t`日 K` : text.staleState(issue.state)}
-      summary={text.staleSummary(issue)}
+      badge={issue.state === 'stale' ? t`日 K` : text.staleState(issue.state, sourceEmpty)}
+      summary={text.staleSummary(issue, sourceEmpty)}
       onShow={() => onShow({ instrument: issue.instrument, date: issue.latest })}
     >
       <RawTable caption={t`仓库里最后一根日 K`} cells={rowCells(issue)} />
@@ -221,11 +227,21 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
         title={issue.state === 'stale' ? t`命中的判据` : t`为什么不算停更`}
         items={[
           t`最后一根落后全市场最新（${coverage.market.latest ?? '—'}，本机所有 A 股日 K 里最晚的一天）${issue.behind} 个交易日；按 A 股休市日历数，落后 1 个就算（口径同 TSP 的单标的覆盖）`,
-          ...(issue.state === 'delisting' ? [t`简称带「退」：退市整理期，交易所在收尾，不算我们漏了`] : []),
+          ...(issue.state === 'delisting'
+            ? [
+                t`简称「${issue.name ?? '—'}」带退市标识：退市整理期，交易所在收尾，不算我们漏了（沪市上市规则 9.6.1：退市整理期简称前冠以「退市」）`,
+              ]
+            : []),
           ...(issue.state === 'halted'
             ? [t`最后一根是停牌行（零价，或零成交且开高低收相等），停牌期间不出新的日 K`]
             : []),
-          ...(issue.state === 'source-same' ? [t`向来源问过：来源最新也停在这一天，多半停牌或退市`] : []),
+          ...(issue.state === 'source-same'
+            ? [
+                sourceEmpty
+                  ? t`向来源问过：来源从这一天起回了空，多半停牌或退市`
+                  : t`向来源问过：来源最新也停在这一天，多半停牌或退市`,
+              ]
+            : []),
         ]}
       />
       <p className="kc-data-muted">
@@ -281,7 +297,14 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
               label: t`首次公告`,
               value: period.announceDate ?? '—',
               ...(period.announceDate === null
-                ? { missing: period.state === 'present' ? t`来源没给公告日` : t`来源没有这一期` }
+                ? {
+                    missing:
+                      period.state === 'present'
+                        ? t`来源没给公告日`
+                        : period.state === 'not-due'
+                          ? t`还没公告`
+                          : t`来源没有这一期`,
+                  }
                 : {}),
             },
           ]}
@@ -290,7 +313,7 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
           title={t`判据`}
           items={[
             t`按公告日：截止日已过（截止日当天还能公告，不算）、报告期末不早于上市日、来源里没有这一期已公开的版本，才算缺`,
-            t`截止日：一季报 4/30、半年报 8/31、三季报 10/31、年报次年 4/30（《证券法》、《上市公司信息披露管理办法》）`,
+            t`截止日：年报次年 4/30、半年报 8/31（《证券法》第七十九条）；一季报 4/30、三季报 10/31（交易所上市规则，沪市 5.2.2）`,
             ...(period.state === 'late' ? [t`有这一期，但首次公告晚于截止日：逾期披露，不算缺`] : []),
           ]}
         />
@@ -491,10 +514,10 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
               fin.state === 'not-stock'
                 ? t`不是股票（ETF、指数没有财务报表），不查`
                 : fin.state === 'empty'
-                  ? t`来源（${fin.source}）没有这只票的报表：来源没有，不当 0 缺`
+                  ? t`来源 ${fin.source} 回了空表：没有这只票的报表，不当成 0 期缺`
                   : fin.state === 'no-source'
                     ? t`这个品种的来源不给财务报表（cn.financials），查不了`
-                    : t`来源（${fin.source}）取不到：${fin.reason}`,
+                    : t`来源 ${fin.source} 取不到：${fin.reason}`,
               null,
             ))}
       {tables === null ? (

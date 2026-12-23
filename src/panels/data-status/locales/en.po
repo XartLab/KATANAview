@@ -457,6 +457,10 @@ msgid "向来源取 {0} 到现在的日 K；来源最新只认已定版的日子
 msgstr "Daily bars from {0} until now are fetched from the source; the source's latest only counts settled days (no later than {1}), not today's live bar"
 
 #: src/panels/data-status/CoverageSection.tsx
+msgid "向来源问过：来源从这一天起回了空，多半停牌或退市"
+msgstr "Asked the source: it returned nothing from this day on — most likely halted or delisted"
+
+#: src/panels/data-status/CoverageSection.tsx
 msgid "向来源问过：来源最新也停在这一天，多半停牌或退市"
 msgstr "Asked the source: its latest is the same day, most likely halted or delisted"
 
@@ -565,8 +569,8 @@ msgid "截止 {due}，还没到"
 msgstr "Due {due}, not yet"
 
 #: src/panels/data-status/CoverageSection.tsx
-msgid "截止日：一季报 4/30、半年报 8/31、三季报 10/31、年报次年 4/30（《证券法》、《上市公司信息披露管理办法》）"
-msgstr "Deadlines: Q1 Apr 30, half-year Aug 31, Q3 Oct 31, annual Apr 30 of the next year (Securities Law; Measures for Information Disclosure of Listed Companies)"
+msgid "截止日：年报次年 4/30、半年报 8/31（《证券法》第七十九条）；一季报 4/30、三季报 10/31（交易所上市规则，沪市 5.2.2）"
+msgstr "Deadlines: annual Apr 30 of the next year, half-year Aug 31 (Securities Law, Art. 79); Q1 Apr 30, Q3 Oct 31 (exchange listing rules, SSE 5.2.2)"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "打开 A 股的图表或把品种加进自选，服务会把日 K 与分钟 K 存进本地仓库，之后就能体检。"
@@ -758,11 +762,19 @@ msgstr "No local daily bars for this instrument; nothing to compare"
 msgid "来源"
 msgstr "Source"
 
+#. placeholder {0}: fin.source
 #. placeholder {0}: lag.source
+#. placeholder {1}: fin.reason
 #. placeholder {1}: lag.reason
+#: src/panels/data-status/CoverageSection.tsx
 #: src/panels/data-status/use-coverage-text.ts
 msgid "来源 {0} 取不到：{1}"
 msgstr "Source {0} failed: {1}"
+
+#. placeholder {0}: fin.source
+#: src/panels/data-status/CoverageSection.tsx
+msgid "来源 {0} 回了空表：没有这只票的报表，不当成 0 期缺"
+msgstr "Source {0} returned an empty table: it has no statements for this stock — not counted as 0 missing"
 
 #. placeholder {0}: lag.source
 #: src/panels/data-status/use-coverage-text.ts
@@ -785,20 +797,14 @@ msgstr "Source: {source}"
 msgid "来源：没记"
 msgstr "Source: not recorded"
 
-#. placeholder {0}: fin.source
-#. placeholder {1}: fin.reason
-#: src/panels/data-status/CoverageSection.tsx
-msgid "来源（{0}）取不到：{1}"
-msgstr "Source ({0}) failed: {1}"
-
-#. placeholder {0}: fin.source
-#: src/panels/data-status/CoverageSection.tsx
-msgid "来源（{0}）没有这只票的报表：来源没有，不当 0 缺"
-msgstr "The source ({0}) has no statements for this stock: not available, not 0 missing"
-
 #: src/panels/data-status/use-coverage-text.ts
 msgid "来源也停在这天"
 msgstr "Source stops too"
+
+#. placeholder {0}: issue.latest
+#: src/panels/data-status/use-coverage-text.ts
+msgid "来源从 {0} 起回了空（多半停牌或退市）"
+msgstr "Source returned nothing from {0} (most likely halted or delisted)"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "来源最新"
@@ -813,18 +819,22 @@ msgstr "The source's latest is also {0} (likely halted or delisted)"
 msgid "来源没有"
 msgstr "Not in source"
 
-#. placeholder {0}: lag.from
-#: src/panels/data-status/use-coverage-text.ts
-msgid "来源没有 {0} 起已定版的日 K（来源没有，不当 0）"
-msgstr "The source has no settled daily bars from {0} (not available, not 0)"
-
 #: src/panels/data-status/CoverageSection.tsx
 msgid "来源没有这一期"
 msgstr "The source has no such period"
 
+#: src/panels/data-status/use-coverage-text.ts
+msgid "来源没有这一段"
+msgstr "Source has none"
+
 #: src/panels/data-status/CoverageSection.tsx
 msgid "来源没给公告日"
 msgstr "The source gave no announcement date"
+
+#. placeholder {0}: lag.from
+#: src/panels/data-status/use-coverage-text.ts
+msgid "来源这一段回了空：{0} 起没有已定版的日 K，不当成跟上了"
+msgstr "Source returned nothing: no settled daily bars from {0} — not treated as caught up"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "来源里没有可查的报告期"
@@ -1016,15 +1026,16 @@ msgstr "Confirmed no data (no trading in this span on the calendar)"
 msgid "空"
 msgstr "Short"
 
+#. placeholder {0}: issue.name ?? '—'
+#: src/panels/data-status/CoverageSection.tsx
+msgid "简称「{0}」带退市标识：退市整理期，交易所在收尾，不算我们漏了（沪市上市规则 9.6.1：退市整理期简称前冠以「退市」）"
+msgstr "Name “{0}” carries the delisting mark: in the delisting period, not our gap (SSE listing rules 9.6.1: the name is prefixed with “退市” during the delisting period)"
+
 #. placeholder {0}: issue.latest
 #. placeholder {1}: issue.behind
 #: src/panels/data-status/use-coverage-text.ts
-msgid "简称带「退」，停在 {0}，落后 {1} 个交易日"
+msgid "简称带退市标识，停在 {0}，落后 {1} 个交易日"
 msgstr "Name carries the delisting mark; stopped at {0}, {1, plural, one {# trading day} other {# trading days}} behind"
-
-#: src/panels/data-status/CoverageSection.tsx
-msgid "简称带「退」：退市整理期，交易所在收尾，不算我们漏了"
-msgstr "Name carries the delisting mark: in the delisting period, not our gap"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "类型"
@@ -1032,7 +1043,7 @@ msgstr "Type"
 
 #: src/panels/data-status/use-coverage-text.ts
 msgid "缺"
-msgstr "Missing"
+msgstr "missing"
 
 #. placeholder {0}: gap.days
 #. placeholder {0}: row.status.gapDays
@@ -1153,6 +1164,10 @@ msgstr "Up to the reference"
 #: src/panels/data-status/use-coverage-text.ts
 msgid "跟上了来源（来源最新 {0}）"
 msgstr "Up to the source (source latest {0})"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "还没公告"
+msgstr "Not yet published"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "还没有接数据源"

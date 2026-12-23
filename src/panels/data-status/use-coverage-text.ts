@@ -10,11 +10,12 @@ import type {
 } from '../../connections/sources/data-health'
 
 // 覆盖与停更（#2859）的文字：服务只回状态码与日子，界面按语言拼成句子。判据原文照 #2859 评论写定的口径
-// （停更的 N = 1 出自 TSP tools.py _symbol_coverage，提交 4f4cc5d）。
+// （停更的 N = 1 出自 TSP tools.py _symbol_coverage，提交 636be1b）。
 
 export type CoverageText = {
-  staleState: (state: StaleState) => string
-  staleSummary: (issue: StaleIssue) => string
+  /** sourceEmpty：问过来源、来源这一段回了空（只对 source-same 有用）。 */
+  staleState: (state: StaleState, sourceEmpty?: boolean) => string
+  staleSummary: (issue: StaleIssue, sourceEmpty?: boolean) => string
   reportKind: (kind: ReportKind) => string
   periodState: (state: FinancialPeriodState) => string
   periodSummary: (period: FinancialPeriod, listedOn: string | null) => string
@@ -23,22 +24,26 @@ export type CoverageText = {
 
 export function useCoverageText(): CoverageText {
   const { t } = useLingui()
-  const staleState = (state: StaleState) =>
+  const staleState = (state: StaleState, sourceEmpty = false) =>
     state === 'stale'
       ? t`停更`
       : state === 'delisting'
         ? t`退市整理期`
         : state === 'halted'
           ? t`停牌中`
-          : t`来源也停在这天`
-  const staleSummary = (issue: StaleIssue) =>
+          : sourceEmpty
+            ? t`来源没有这一段`
+            : t`来源也停在这天`
+  const staleSummary = (issue: StaleIssue, sourceEmpty = false) =>
     issue.state === 'stale'
       ? t`停在 ${issue.latest}，落后 ${issue.behind} 个交易日`
       : issue.state === 'delisting'
-        ? t`简称带「退」，停在 ${issue.latest}，落后 ${issue.behind} 个交易日`
+        ? t`简称带退市标识，停在 ${issue.latest}，落后 ${issue.behind} 个交易日`
         : issue.state === 'halted'
           ? t`最后一根是停牌行，停在 ${issue.latest}，落后 ${issue.behind} 个交易日`
-          : t`来源最新也是 ${issue.latest}（多半停牌或退市）`
+          : sourceEmpty
+            ? t`来源从 ${issue.latest} 起回了空（多半停牌或退市）`
+            : t`来源最新也是 ${issue.latest}（多半停牌或退市）`
   const reportKind = (kind: ReportKind) =>
     kind === 'q1' ? t`一季报` : kind === 'h1' ? t`半年报` : kind === 'q3' ? t`三季报` : t`年报`
   const periodState = (state: FinancialPeriodState) =>
@@ -69,7 +74,7 @@ export function useCoverageText(): CoverageText {
   const lagSummary = (lag: LagCheck) => {
     switch (lag.state) {
       case 'checked':
-        if (lag.sourceLatest === null) return t`来源没有 ${lag.from} 起已定版的日 K（来源没有，不当 0）`
+        if (lag.sourceLatest === null) return t`来源这一段回了空：${lag.from} 起没有已定版的日 K，不当成跟上了`
         return lag.behind > 0
           ? t`本机停在 ${lag.local}，来源到 ${lag.sourceLatest}，落后 ${lag.behind} 个交易日`
           : t`跟上了来源（来源最新 ${lag.sourceLatest}）`

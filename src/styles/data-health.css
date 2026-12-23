@@ -358,8 +358,48 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.kc-coverage-raw {
-  max-width: 100%;
+/* 原始行（dl）：样子照上面的 .kc-health-row 表——每格 14ch、字段名小字在上、值右对齐等宽数字；放不下整格折行。 */
+.kc-coverage-raw h5 {
+  margin: 0 0 4px;
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+}
+.kc-coverage-raw dl {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.kc-coverage-raw dl > div {
+  box-sizing: border-box;
+  width: 14ch;
+  padding-left: 16px;
+  text-align: right;
+}
+.kc-coverage-raw dl > div:first-child {
+  padding-left: 0;
+}
+.kc-coverage-raw dt {
+  padding: 2px 0;
+  color: var(--k-content-tertiary-foreground);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+}
+.kc-coverage-raw dd {
+  margin: 0;
+  padding: 2px 0;
+  color: var(--k-content-primary-foreground);
+}
+.kc-coverage-raw dl > div[data-missing] {
+  /* 原因比数字长（英文 The source has no such period）：这一格按字宽，不在 14ch 里折成几行 */
+  width: auto;
+  min-width: 14ch;
+}
+.kc-coverage-raw [data-missing] dd {
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
 }
 .kc-coverage-days h5 {
   margin: 0 0 4px;
@@ -409,7 +449,18 @@
     white-space: normal;
   }
   .kc-health-detail {
+    /* 一列 minmax(0, 1fr)：原始行的表比格子宽时，判据原文照格子宽折行（第一轮截图 420px 里判据被表撑宽、右边截掉） */
+    grid-template-columns: minmax(0, 1fr);
     padding-left: var(--inset-x);
     overflow-x: auto;
+  }
+  /* 数据集名、报告类型一列在窄格里不定宽：「炸板池 2026-08-03 ~ 2026-09-30 32 天」一行放得下，天数不单独掉到下一行 */
+  .kc-coverage-table {
+    width: auto;
+    max-width: 7em;
+  }
+  .kc-coverage-kind {
+    width: auto;
+    min-width: 4ch;
   }
 }

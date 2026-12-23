@@ -71,7 +71,11 @@ export function CoverageRow({
   )
 }
 
-/** 原始行：一排键值（表头是字段名、下一行是值），数字右对齐。缺的写「—」并在 title 里写原因。 */
+/**
+ * 原始行：一排键值（上面字段名、下面值），每格 14ch、数字右对齐，跟上面日 K 体检的原始行表一样宽、列对得上。
+ * 用 dl 不用 table：窄格里一排放不下时整格折到下一排，不横着截掉（第二轮截图 420px 里表格右边被截、英文「来源没有」折成三行）。
+ * 缺的直接写原因（如「来源没有这一期」），不写 0 也不只写「—」。
+ */
 export function RawTable({
   caption,
   cells,
@@ -79,33 +83,19 @@ export function RawTable({
   caption: string
   cells: readonly { key: string; label: string; value: string; missing?: string }[]
 }) {
+  const captionId = useId()
   return (
-    <table className="kc-health-row kc-coverage-raw" style={{ width: `calc(${cells.length} * 14ch)` }}>
-      <colgroup>
+    <div className="kc-coverage-raw" role="group" aria-labelledby={captionId}>
+      <h5 id={captionId}>{caption}</h5>
+      <dl>
         {cells.map((cell) => (
-          <col key={cell.key} />
+          <div key={cell.key} data-field={cell.key} data-missing={cell.missing ? '' : undefined}>
+            <dt>{cell.label}</dt>
+            <dd>{cell.missing ?? cell.value}</dd>
+          </div>
         ))}
-      </colgroup>
-      <caption>{caption}</caption>
-      <thead>
-        <tr>
-          {cells.map((cell) => (
-            <th key={cell.key} scope="col">
-              {cell.label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          {cells.map((cell) => (
-            <td key={cell.key} data-field={cell.key} title={cell.missing}>
-              {cell.value}
-            </td>
-          ))}
-        </tr>
-      </tbody>
-    </table>
+      </dl>
+    </div>
   )
 }
 

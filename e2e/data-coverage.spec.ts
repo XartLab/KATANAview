@@ -6,7 +6,7 @@ import { FIXED_TIME, openPanel, seedDataHealth } from './support'
 // 004998 停在 09-24（落后 3 个交易日，09-25 中秋休市不算）、689990 简称盖成「*ST模拟退」停在 09-23（退市整理，不算）、
 // 309790 最后一根是 09-29 的停牌行（停牌中，不算）、920999 北交所新股（上市日 04-20）到 09-30；车道的每日存档记三张表存了哪几天。
 // 全市场看：停更 1 条、不算停更 2 条，存档停更 1/3；选 004998：滞后 3 个交易日（模拟行情已定版到 09-30），财务缺 2024 三季报，
-// 2026 三季报 10-31 才截止、灰着写「未到截止日」。时刻 2026-10-08 03:00 UTC（北京 11:00，盘中），参照日是 09-30。
+// 2026 三季报 10-31 才截止、灰着写「未到截止日」；选 920999：夹具让来源回空，滞后与财务都写「来源没有」，不当 0。时刻 2026-10-08 03:00 UTC（北京 11:00，盘中），参照日是 09-30。
 
 const day = (d: number, month = 8) => Date.UTC(2026, month, d)
 const tradingDays = (from: string, to: string, skip: readonly string[] = []) => {
@@ -52,6 +52,9 @@ test('停更、不算停更、存档覆盖；选一只看滞后与财务缺期',
     from: day(14),
     to: day(1, 9),
     listedOn: '2026-04-20',
+    // 体检问来源时日 K 与财务都回空：写「来源这一段回了空」「回了空表」，不当 0、不当跟上了
+    sourceDaily: 'empty',
+    sourceFinancials: 'empty',
     archive: {
       'cn.limitUp': tradingDays('2026-09-14', '2026-09-30', ['2026-09-22']),
       'cn.dragonTiger': tradingDays('2026-09-14', '2026-09-24'),
@@ -76,7 +79,7 @@ test('停更、不算停更、存档覆盖；选一只看滞后与财务缺期',
   await expect(row).toContainText('停在 2026-09-24，落后 3 个交易日')
   // 点开：仓库里最后一根与判据原文
   await row.getByRole('button', { expanded: false }).click()
-  await expect(row.getByRole('table')).toContainText('2026-09-24')
+  await expect(row.getByRole('group', { name: '仓库里最后一根日 K' })).toContainText('2026-09-24')
   await expect(row).toContainText('按 A 股休市日历数，落后 1 个就算')
 
   const excluded = section.getByRole('region', { name: '不算停更' })
@@ -104,5 +107,13 @@ test('停更、不算停更、存档覆盖；选一只看滞后与财务缺期',
   await expect(financials.locator('[data-issue$="|2026-06-30"]')).toHaveCount(0)
   await financials.getByRole('button', { name: /^显示齐的 \d+ 期$/ }).click()
   await expect(financials.locator('[data-issue$="|2026-06-30"]')).toContainText('公告')
+
+  // 选 920999：来源回空
+  await page.getByRole('combobox', { name: '体检哪个品种' }).click()
+  await page.getByRole('option', { name: '920999.BJSE' }).click()
+  await expect(stats.locator('[data-stat="lag"] .k-stat-value')).toHaveText('来源没有')
+  await expect(lag).toContainText('来源这一段回了空：2026-09-30 起没有已定版的日 K，不当成跟上了')
+  await expect(stats.locator('[data-stat="financials"] .k-stat-value')).toHaveText('来源没有')
+  await expect(financials).toContainText('来源 sim 回了空表：没有这只票的报表，不当成 0 期缺')
   expect(errors).toEqual([])
 })

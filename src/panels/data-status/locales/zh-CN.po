@@ -457,6 +457,10 @@ msgid "向来源取 {0} 到现在的日 K；来源最新只认已定版的日子
 msgstr "向来源取 {0} 到现在的日 K；来源最新只认已定版的日子（不晚于 {1}），今天还在走的那根不算"
 
 #: src/panels/data-status/CoverageSection.tsx
+msgid "向来源问过：来源从这一天起回了空，多半停牌或退市"
+msgstr "向来源问过：来源从这一天起回了空，多半停牌或退市"
+
+#: src/panels/data-status/CoverageSection.tsx
 msgid "向来源问过：来源最新也停在这一天，多半停牌或退市"
 msgstr "向来源问过：来源最新也停在这一天，多半停牌或退市"
 
@@ -565,8 +569,8 @@ msgid "截止 {due}，还没到"
 msgstr "截止 {due}，还没到"
 
 #: src/panels/data-status/CoverageSection.tsx
-msgid "截止日：一季报 4/30、半年报 8/31、三季报 10/31、年报次年 4/30（《证券法》、《上市公司信息披露管理办法》）"
-msgstr "截止日：一季报 4/30、半年报 8/31、三季报 10/31、年报次年 4/30（《证券法》、《上市公司信息披露管理办法》）"
+msgid "截止日：年报次年 4/30、半年报 8/31（《证券法》第七十九条）；一季报 4/30、三季报 10/31（交易所上市规则，沪市 5.2.2）"
+msgstr "截止日：年报次年 4/30、半年报 8/31（《证券法》第七十九条）；一季报 4/30、三季报 10/31（交易所上市规则，沪市 5.2.2）"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "打开 A 股的图表或把品种加进自选，服务会把日 K 与分钟 K 存进本地仓库，之后就能体检。"
@@ -758,11 +762,19 @@ msgstr "本机没有这个品种的日 K，没法比"
 msgid "来源"
 msgstr "来源"
 
+#. placeholder {0}: fin.source
 #. placeholder {0}: lag.source
+#. placeholder {1}: fin.reason
 #. placeholder {1}: lag.reason
+#: src/panels/data-status/CoverageSection.tsx
 #: src/panels/data-status/use-coverage-text.ts
 msgid "来源 {0} 取不到：{1}"
 msgstr "来源 {0} 取不到：{1}"
+
+#. placeholder {0}: fin.source
+#: src/panels/data-status/CoverageSection.tsx
+msgid "来源 {0} 回了空表：没有这只票的报表，不当成 0 期缺"
+msgstr "来源 {0} 回了空表：没有这只票的报表，不当成 0 期缺"
 
 #. placeholder {0}: lag.source
 #: src/panels/data-status/use-coverage-text.ts
@@ -785,20 +797,14 @@ msgstr "来源：{source}"
 msgid "来源：没记"
 msgstr "来源：没记"
 
-#. placeholder {0}: fin.source
-#. placeholder {1}: fin.reason
-#: src/panels/data-status/CoverageSection.tsx
-msgid "来源（{0}）取不到：{1}"
-msgstr "来源（{0}）取不到：{1}"
-
-#. placeholder {0}: fin.source
-#: src/panels/data-status/CoverageSection.tsx
-msgid "来源（{0}）没有这只票的报表：来源没有，不当 0 缺"
-msgstr "来源（{0}）没有这只票的报表：来源没有，不当 0 缺"
-
 #: src/panels/data-status/use-coverage-text.ts
 msgid "来源也停在这天"
 msgstr "来源也停在这天"
+
+#. placeholder {0}: issue.latest
+#: src/panels/data-status/use-coverage-text.ts
+msgid "来源从 {0} 起回了空（多半停牌或退市）"
+msgstr "来源从 {0} 起回了空（多半停牌或退市）"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "来源最新"
@@ -813,18 +819,22 @@ msgstr "来源最新也是 {0}（多半停牌或退市）"
 msgid "来源没有"
 msgstr "来源没有"
 
-#. placeholder {0}: lag.from
-#: src/panels/data-status/use-coverage-text.ts
-msgid "来源没有 {0} 起已定版的日 K（来源没有，不当 0）"
-msgstr "来源没有 {0} 起已定版的日 K（来源没有，不当 0）"
-
 #: src/panels/data-status/CoverageSection.tsx
 msgid "来源没有这一期"
 msgstr "来源没有这一期"
 
+#: src/panels/data-status/use-coverage-text.ts
+msgid "来源没有这一段"
+msgstr "来源没有这一段"
+
 #: src/panels/data-status/CoverageSection.tsx
 msgid "来源没给公告日"
 msgstr "来源没给公告日"
+
+#. placeholder {0}: lag.from
+#: src/panels/data-status/use-coverage-text.ts
+msgid "来源这一段回了空：{0} 起没有已定版的日 K，不当成跟上了"
+msgstr "来源这一段回了空：{0} 起没有已定版的日 K，不当成跟上了"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "来源里没有可查的报告期"
@@ -1016,15 +1026,16 @@ msgstr "确认无数据（交易日历上这段没有交易）"
 msgid "空"
 msgstr "空"
 
+#. placeholder {0}: issue.name ?? '—'
+#: src/panels/data-status/CoverageSection.tsx
+msgid "简称「{0}」带退市标识：退市整理期，交易所在收尾，不算我们漏了（沪市上市规则 9.6.1：退市整理期简称前冠以「退市」）"
+msgstr "简称「{0}」带退市标识：退市整理期，交易所在收尾，不算我们漏了（沪市上市规则 9.6.1：退市整理期简称前冠以「退市」）"
+
 #. placeholder {0}: issue.latest
 #. placeholder {1}: issue.behind
 #: src/panels/data-status/use-coverage-text.ts
-msgid "简称带「退」，停在 {0}，落后 {1} 个交易日"
-msgstr "简称带「退」，停在 {0}，落后 {1} 个交易日"
-
-#: src/panels/data-status/CoverageSection.tsx
-msgid "简称带「退」：退市整理期，交易所在收尾，不算我们漏了"
-msgstr "简称带「退」：退市整理期，交易所在收尾，不算我们漏了"
+msgid "简称带退市标识，停在 {0}，落后 {1} 个交易日"
+msgstr "简称带退市标识，停在 {0}，落后 {1} 个交易日"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "类型"
@@ -1153,6 +1164,10 @@ msgstr "跟上了参照日"
 #: src/panels/data-status/use-coverage-text.ts
 msgid "跟上了来源（来源最新 {0}）"
 msgstr "跟上了来源（来源最新 {0}）"
+
+#: src/panels/data-status/CoverageSection.tsx
+msgid "还没公告"
+msgstr "还没公告"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "还没有接数据源"
