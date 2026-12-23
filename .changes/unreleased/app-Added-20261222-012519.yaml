@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**A-share market phase, main themes, day-bar ladder, sector rotation, theme members and abnormal-move edge now work on real data** — they were only available with the simulated feed. Everything is computed on your machine from end-of-day bars and theme constituents; while the history is still downloading, each tool says what it is waiting for.'
+time: 2026-12-22T01:25:19.69368836+08:00

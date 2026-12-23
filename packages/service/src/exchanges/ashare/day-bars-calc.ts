@@ -51,12 +51,15 @@ export type Matrix = {
   /** 这个日历里哪些天存了档。 */
   stored: boolean[]
   series: Series[]
+  /** 板块基准指数（day-bars.ts 的 BENCHMARKS）：ref → 每天的收与昨收，没有是 NaN。 */
+  indices: Map<string, { close: Float64Array; prev: Float64Array }>
 }
 
 /** 按日历把存档摆成矩阵：calendar 是该有的交易日，files 是存下的。 */
 export function buildMatrix(calendar: readonly string[], files: readonly DayFile[]): Matrix {
   const index = new Map(calendar.map((date, at) => [date, at]))
   const byRef = new Map<string, Series>()
+  const indices: Matrix['indices'] = new Map()
   const stored = calendar.map(() => false)
   const size = calendar.length
   // 按日期从早到晚读：简称的变动表要按时间接得上（调用方给的次序不作数）。
@@ -65,6 +68,15 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
     const at = index.get(file.date)
     if (at === undefined) continue
     stored[at] = true
+    for (const [ref, close, prev] of file.indices ?? []) {
+      let days = indices.get(ref)
+      if (!days) {
+        days = { close: new Float64Array(size).fill(Number.NaN), prev: new Float64Array(size).fill(Number.NaN) }
+        indices.set(ref, days)
+      }
+      days.close[at] = close
+      days.prev[at] = prev
+    }
     for (const [ref, name, open, high, low, close, prev, volume, amount] of file.rows) {
       let series = byRef.get(ref)
       if (!series) {
@@ -95,7 +107,12 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
       series.amount[at] = amount
     }
   }
-  return { calendar: [...calendar], stored, series: [...byRef.values()].sort((a, b) => a.ref.localeCompare(b.ref)) }
+  return {
+    calendar: [...calendar],
+    stored,
+    series: [...byRef.values()].sort((a, b) => a.ref.localeCompare(b.ref)),
+    indices,
+  }
 }
 
 const valid = (value: number) => Number.isFinite(value) && value > 0
@@ -589,7 +606,7 @@ export const dayBarsSpecs = (): DatasetSpec[] =>
   )
 
 /** 代码.交易所 → 板块（main、chinext、star、bse 等，同 cn.snapshot 的 board 列）。 */
-function boardOfRef(ref: string): string | null {
+export function boardOfRef(ref: string): string | null {
   const [code, venue] = ref.split('.')
   return boardOf(venue as 'XSHG' | 'XSHE' | 'BJSE', code) ?? null
 }

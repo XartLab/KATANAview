@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! 模拟全市场（market.rs）上的各张表：情绪周期、主线、梯队、轮动、成分、异动边缘，加给模拟行情源的当天全市场、板块与涨跌分布。
+//! 模拟全市场（market.rs）上的各张表：情绪周期、主线、梯队、轮动、成分、异动边缘（算在 cycle.rs，跟真实数据同一套），加给模拟行情源的当天全市场、板块与涨跌分布。
 //! `dates` 一律是从模拟市场起点（服务定）到要的那天的全部交易日，从早到晚。
 
 use std::collections::HashMap;
 
-use polars::prelude::*;
-
-use super::abnormal::{self, EdgeRow, Snapshot, bench_key};
+use super::abnormal::{self, EdgeRow, bench_key};
+use super::cycle::{self, DayBar, MemberStock, Members, Tape};
 use super::emotion;
-use super::ladder::{self, Direction, LadderRow};
-use super::mainline::{self, DayRanking, Filter, Kind, Leader, MainlineRow, SegmentMainline};
+use super::ladder::{Direction, LadderRow};
+use super::mainline::{Filter, Kind, Leader, MainlineRow, SegmentMainline};
 use super::market::{
     BROAD, Bar, INDUSTRIES, Market, Status, Stock, concepts, intensity, limit_prices, round4, state_of, universe,
 };
-use super::phase::{self, LadderDay, Phase, Segment};
-use super::rotation::{self, MemberTrend};
+use super::phase::{LadderDay, Phase, Segment};
+use super::rotation::MemberTrend;
 use crate::Result;
 
 pub fn names() -> HashMap<String, String> {
@@ -35,109 +34,69 @@ pub fn industry_name(stock: &Stock) -> &'static str {
     INDUSTRIES[stock.industry].split('-').nth(1).unwrap_or_default()
 }
 
-fn ladder_frame(market: &Market) -> Result<DataFrame> {
-    let stocks = universe();
-    let (mut symbols, mut on, mut consec) = (Vec::new(), Vec::new(), Vec::new());
-    for (d, today) in market.up.iter().enumerate() {
-        for (s, &c) in today.iter().enumerate() {
-            let prev = if d > 0 { market.up[d - 1][s] } else { 0 };
-            if c >= 1 || prev >= 1 {
-                symbols.push(stocks[s].symbol.as_str());
-                on.push(market.dates[d].as_str());
-                consec.push(i32::from(c));
-            }
-        }
+/// 模拟市场是一份 [`Tape`]：连板、涨停炸板由生成时定，不按价格再判一遍；日 K 只有最后 SHARED_KEEP 天。
+impl Tape for Market {
+    fn dates(&self) -> &[String] {
+        &self.dates
     }
-    Ok(DataFrame::new_infer_height(vec![
-        Column::new("symbol".into(), symbols),
-        Column::new("date".into(), on),
-        Column::new("consecutive_limit_ups".into(), consec),
-    ])?)
-}
-
-fn phase_rows(market: &Market) -> Result<Vec<LadderDay>> {
-    let mut rows = phase::ladder_days(ladder_frame(market)?, &market.dates)?;
-    for ((row, &n), &(up, broken)) in rows.iter_mut().zip(&market.days).zip(&market.sealed) {
-        let (up, broken) = (f64::from(up), f64::from(broken));
-        row.seal_rate = (up + broken > 0.0).then(|| round4(up / (up + broken)));
-        row.state = Some(state_of(intensity(n)).to_string());
+    fn stocks(&self) -> usize {
+        universe().len()
     }
-    Ok(rows)
+    fn symbol(&self, s: usize) -> &str {
+        &universe()[s].symbol
+    }
+    fn name(&self, s: usize, _: usize) -> &str {
+        &universe()[s].name
+    }
+    fn up(&self, s: usize, d: usize) -> Option<u32> {
+        Some(u32::from(self.up[d][s]))
+    }
+    fn down(&self, s: usize, d: usize) -> Option<u32> {
+        Some(u32::from(self.down[d][s]))
+    }
+    fn day(&self, s: usize, d: usize) -> Option<DayBar> {
+        let bars = &self.bars[s];
+        let bar = bars.get(d.checked_sub(self.dates.len() - bars.len())?)?;
+        Some(DayBar {
+            open: bar.open,
+            high: bar.high,
+            low: bar.low,
+            close: bar.close,
+            prev_close: bar.prev_close,
+            amount: bar.amount,
+            limits: Some(limit_prices(&universe()[s], bar.prev_close)),
+        })
+    }
+    fn sealed(&self, d: usize) -> (u32, u32) {
+        self.sealed[d]
+    }
+    fn state(&self, d: usize) -> Option<String> {
+        Some(state_of(intensity(self.days[d])).to_string())
+    }
 }
 
 /// 情绪周期阶段：`dates` 含预热的日子，只回最后 `keep` 天。
 pub fn market_phase(dates: &[String], keep: usize) -> Result<Vec<(LadderDay, Phase)>> {
-    let market = Market::shared(dates)?;
-    let rows = phase_rows(&market)?;
-    let labels = phase::classify(&rows);
-    let skip = rows.len().saturating_sub(keep);
-    Ok(rows.into_iter().zip(labels).skip(skip).collect())
+    cycle::market_phase(&*Market::shared(dates)?, keep)
 }
 
-fn pairs(kind: Kind) -> Vec<(String, String)> {
+/// 全市场的概念与行业成分；`broad` 为真时带上宽基、风格标签（主线要靠过滤去掉它们，轮动不看它们）。
+fn members(broad: bool) -> Members {
     let names = concepts();
-    let mut out = Vec::new();
+    let mut out = Members::default();
     for stock in universe() {
-        match kind {
-            Kind::Concept => {
-                for &c in &stock.concepts {
-                    out.push((stock.symbol.clone(), names[c].clone()));
-                }
-                for &b in &stock.broad {
-                    out.push((stock.symbol.clone(), BROAD[b].to_string()));
-                }
-            }
-            Kind::Industry => out.push((stock.symbol.clone(), INDUSTRIES[stock.industry].to_string())),
-        }
+        let tags = stock.concepts.iter().map(|&c| names[c].clone());
+        let wide = stock.broad.iter().filter(|_| broad).map(|&b| BROAD[b].to_string());
+        out.concept
+            .extend(tags.chain(wide).map(|name| (stock.symbol.clone(), name)));
+        out.industry.push((stock.symbol.clone(), industry_two(stock)));
     }
     out
 }
 
-fn rank_day(market: &Market, d: usize, members: &DataFrame, kind: Kind) -> Result<Vec<MainlineRow>> {
-    let stocks = universe();
-    let picked: Vec<usize> = (0..stocks.len()).filter(|&s| market.bars[s][d].up >= 1).collect();
-    let limit_ups = DataFrame::new_infer_height(vec![
-        Column::new(
-            "symbol".into(),
-            picked.iter().map(|&s| stocks[s].symbol.as_str()).collect::<Vec<_>>(),
-        ),
-        Column::new(
-            "name".into(),
-            picked.iter().map(|&s| stocks[s].name.as_str()).collect::<Vec<_>>(),
-        ),
-        Column::new(
-            "consecutive_limit_ups".into(),
-            picked
-                .iter()
-                .map(|&s| i32::from(market.bars[s][d].up))
-                .collect::<Vec<_>>(),
-        ),
-        Column::new(
-            "amount".into(),
-            picked.iter().map(|&s| market.bars[s][d].amount).collect::<Vec<_>>(),
-        ),
-    ])?;
-    mainline::rank_mainline(limit_ups, members.clone(), kind, true)
-}
-
-/// 最后 keep 天每天的主线排行。
-fn mainline_history(market: &Market, keep: usize, kind: Kind, filter: &Filter) -> Result<Vec<DayRanking>> {
-    let members = mainline::membership_frame(&pairs(kind), filter)?;
-    let kept = market.bars[0].len();
-    let offset = market.dates.len() - kept;
-    (market.tail(keep)..kept)
-        .map(|d| {
-            Ok(DayRanking {
-                date: market.dates[offset + d].clone(),
-                rows: rank_day(market, d, &members, kind)?,
-            })
-        })
-        .collect()
-}
-
 pub fn mainline(dates: &[String], kind: Kind, filter: &Filter) -> Result<(Vec<MainlineRow>, HashMap<String, String>)> {
     let market = Market::shared(dates)?;
-    let rows = mainline_history(&market, 1, kind, filter)?
+    let rows = cycle::mainline_history(&*market, 1, &members(true), kind, filter)?
         .pop()
         .map(|d| d.rows)
         .unwrap_or_default();
@@ -145,193 +104,50 @@ pub fn mainline(dates: &[String], kind: Kind, filter: &Filter) -> Result<(Vec<Ma
 }
 
 pub fn mainline_leaders(dates: &[String], keep: usize, kind: Kind, filter: &Filter) -> Result<Vec<Leader>> {
-    let market = Market::shared(dates)?;
-    Ok(mainline::leaders(&mainline_history(&market, keep, kind, filter)?))
+    cycle::mainline_leaders(&*Market::shared(dates)?, keep, &members(true), kind, filter)
 }
 
 /// 阶段段：最后 `keep` 天的阶段合段，每段附段内主导概念主线前 3。
-pub fn phase_segments(dates: &[String], keep: usize, filter: &Filter) -> Result<Vec<(Segment, Vec<SegmentMainline>)>> {
-    let market = Market::shared(dates)?;
-    let rows = phase_rows(&market)?;
-    let labels = phase::classify(&rows);
-    let skip = rows.len().saturating_sub(keep);
-    let (window, labels): (Vec<LadderDay>, Vec<Phase>) = rows.into_iter().zip(labels).skip(skip).unzip();
-    let history = mainline_history(&market, keep, Kind::Concept, filter)?;
-    Ok(phase::segments(&window, &labels)
-        .into_iter()
-        .map(|segment| {
-            let top = mainline::segment_mainlines(&history, &segment.start, &segment.end, 3);
-            (segment, top)
-        })
-        .collect())
+pub fn phase_segments(
+    dates: &[String],
+    keep: usize,
+    filter: &Filter,
+) -> Result<Vec<(Segment, Option<Vec<SegmentMainline>>)>> {
+    cycle::phase_segments(&*Market::shared(dates)?, keep, Some(&members(true)), filter)
 }
 
-/// 连板 / 连跌梯队：`dates` 最后一天的日 K 交给 [`ladder::ladder`] 判。
+/// `dates` 最后一天的连板 / 连跌梯队。
 pub fn limit_ladder(dates: &[String], direction: Direction) -> Result<Vec<LadderRow>> {
-    let market = Market::shared(dates)?;
-    let stocks = universe();
-    let mut columns: [Vec<f64>; 7] = Default::default();
-    let (mut consec, mut prev_consec) = (Vec::new(), Vec::new());
-    for (s, stock) in stocks.iter().enumerate() {
-        let bars = &market.bars[s];
-        let bar = bars.last().expect("至少一天");
-        let prev = bars.len().checked_sub(2).map(|i| bars[i]);
-        let (lu, ld) = limit_prices(stock, bar.prev_close);
-        for (column, value) in columns
-            .iter_mut()
-            .zip([bar.open, bar.high, bar.low, bar.close, bar.prev_close, lu, ld])
-        {
-            column.push(value);
-        }
-        let (today, yesterday) = match direction {
-            Direction::Up => (bar.up, prev.map_or(0, |p| p.up)),
-            Direction::Down => (bar.down, prev.map_or(0, |p| p.down)),
-        };
-        consec.push(i32::from(today));
-        prev_consec.push(i32::from(yesterday));
-    }
-    let [open, high, low, close, prev_close, lu, ld] = columns;
-    let frame = DataFrame::new_infer_height(vec![
-        Column::new(
-            "symbol".into(),
-            stocks.iter().map(|s| s.symbol.as_str()).collect::<Vec<_>>(),
-        ),
-        Column::new(
-            "name".into(),
-            stocks.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(),
-        ),
-        Column::new("open".into(), open),
-        Column::new("high".into(), high),
-        Column::new("low".into(), low),
-        Column::new("close".into(), close),
-        Column::new("prev_close".into(), prev_close),
-        Column::new("limit_up_price".into(), lu),
-        Column::new("limit_down_price".into(), ld),
-        Column::new("consec".into(), consec),
-        Column::new("prev_consec".into(), prev_consec),
-    ])?;
-    ladder::ladder(frame, direction)
-}
-
-fn member_names(stock: &Stock, kind: Kind) -> Vec<String> {
-    match kind {
-        Kind::Concept => stock.concepts.iter().map(|&c| concepts()[c].clone()).collect(),
-        Kind::Industry => vec![industry_two(stock)],
-    }
+    cycle::limit_ladder(&*Market::shared(dates)?, direction)
 }
 
 /// 板块涨幅轮动：最后 `keep` 天每天的排名与各成员的轮动信号。
 pub fn board_rotation(dates: &[String], keep: usize, kind: Kind) -> Result<Vec<MemberTrend>> {
-    let market = Market::shared(dates)?;
-    let stocks = universe();
-    let offset = dates.len() - market.bars[0].len();
-    let from = market.tail(keep);
-    let (mut symbols, mut on, mut pcts) = (Vec::new(), Vec::new(), Vec::new());
-    for (s, stock) in stocks.iter().enumerate() {
-        for (d, bar) in market.bars[s].iter().enumerate().skip(from) {
-            symbols.push(stock.symbol.as_str());
-            on.push(dates[offset + d].as_str());
-            pcts.push(round4(bar.change()));
-        }
-    }
-    let changes = DataFrame::new_infer_height(vec![
-        Column::new("symbol".into(), symbols),
-        Column::new("date".into(), on),
-        Column::new("change_pct".into(), pcts),
-    ])?;
-    let pairs: Vec<(String, String)> = stocks
-        .iter()
-        .flat_map(|stock| member_names(stock, kind).into_iter().map(|m| (stock.symbol.clone(), m)))
-        .collect();
-    let membership = DataFrame::new_infer_height(vec![
-        Column::new("symbol".into(), pairs.iter().map(|p| p.0.as_str()).collect::<Vec<_>>()),
-        Column::new("member".into(), pairs.iter().map(|p| p.1.as_str()).collect::<Vec<_>>()),
-    ])?;
-    Ok(rotation::trends(&rotation::matrix(changes, membership)?))
+    cycle::board_rotation(&*Market::shared(dates)?, keep, &members(false), kind)
 }
 
-pub struct MemberStock {
-    pub symbol: String,
-    pub name: String,
-    pub change: f64,
-    pub boards: u32,
-    pub amount: f64,
-}
-
-/// 板块成分：`dates` 最后一天，一个概念（或行业的前一两级、第二级）里的票，按涨跌幅从高到低。
+/// `dates` 最后一天一个概念（或行业的前一两级、第二级）里的票，按涨跌幅从高到低；没有这个板块是空的。
 pub fn board_members(dates: &[String], member: &str) -> Result<Vec<MemberStock>> {
     let market = Market::shared(dates)?;
-    let mut out: Vec<MemberStock> = universe()
-        .iter()
-        .enumerate()
-        .filter(|(_, stock)| {
-            let industry = INDUSTRIES[stock.industry];
-            stock.concepts.iter().any(|&c| concepts()[c] == member)
-                || industry == member
-                || industry.starts_with(&format!("{member}-"))
-                || industry_name(stock) == member
-        })
-        .map(|(s, stock)| {
-            let bar = market.last(s);
-            MemberStock {
-                symbol: stock.symbol.clone(),
-                name: stock.name.clone(),
-                change: round4(bar.change()),
-                boards: u32::from(bar.up),
-                amount: bar.amount,
-            }
-        })
-        .collect();
-    out.sort_by(|a, b| b.change.total_cmp(&a.change).then(a.symbol.cmp(&b.symbol)));
-    Ok(out)
+    Ok(cycle::board_members(&*market, &members(false), member).unwrap_or_default())
 }
 
-/// 异动边缘：3、10、30 日累计涨跌幅减去同一组票（板块基准）等权平均的同期涨跌幅。
+/// 异动边缘：模拟市场没有指数，板块基准是同一块板的票等权平均的同期涨跌幅。
 pub fn abnormal_edge(dates: &[String]) -> Result<Vec<EdgeRow>> {
     let market = Market::shared(dates)?;
-    let stocks = universe();
-    let ret = |bars: &[Bar], n: usize| -> Option<f64> {
-        let end = bars.last()?.close;
-        let start = bars.len().checked_sub(n + 1).map(|i| bars[i].close)?;
-        Some(end / start - 1.0)
-    };
-    let mut bench: HashMap<&str, [(f64, f64); 3]> = HashMap::new();
-    for (s, stock) in stocks.iter().enumerate() {
-        let entry = bench.entry(bench_key(&stock.symbol)).or_insert([(0.0, 0.0); 3]);
-        for (i, n) in abnormal::WINDOWS.into_iter().enumerate() {
-            if let Some(r) = ret(&market.bars[s], n) {
-                entry[i].0 += r;
-                entry[i].1 += 1.0;
-            }
+    let last = market.dates.len() - 1;
+    let mut bench: HashMap<(&'static str, usize), (f64, f64)> = HashMap::new();
+    for (s, stock) in universe().iter().enumerate() {
+        for from in abnormal::WINDOWS.into_iter().filter_map(|n| (last + 1).checked_sub(n)) {
+            let Some(start) = market.day(s, from) else { continue };
+            let entry = bench.entry((bench_key(&stock.symbol), from)).or_default();
+            entry.0 += market.last(s).close / start.prev_close - 1.0;
+            entry.1 += 1.0;
         }
     }
-    let snapshots: Vec<Snapshot> = stocks
-        .iter()
-        .enumerate()
-        .map(|(s, stock)| {
-            let bars = &market.bars[s];
-            let b = bench[bench_key(&stock.symbol)];
-            let mut deviate = [None; 3];
-            for (i, n) in abnormal::WINDOWS.into_iter().enumerate() {
-                deviate[i] = ret(bars, n).map(|r| r - if b[i].1 > 0.0 { b[i].0 / b[i].1 } else { 0.0 });
-            }
-            let bar = market.last(s);
-            Snapshot {
-                symbol: stock.symbol.clone(),
-                name: stock.name.clone(),
-                close: Some(bar.close),
-                change: Some(round4(bar.change())),
-                deviate,
-            }
-        })
-        .collect();
-    Ok(abnormal::overview(
-        &snapshots,
-        &HashMap::new(),
-        true,
-        abnormal::MIN_CLOSENESS,
-        abnormal::LIMIT,
-    ))
+    Ok(cycle::abnormal_edge(&*market, |key, from| {
+        bench.get(&(key, from)).map(|(sum, count)| sum / count)
+    }))
 }
 
 /// 当天全市场一只一行（模拟行情的快照、涨停池都从它出）。
@@ -543,7 +359,7 @@ mod tests {
         let segments = phase_segments(&dates, 120, &Filter::default()).unwrap();
         assert_eq!(segments.iter().map(|(s, _)| s.days).sum::<u32>(), 120);
         assert!(segments.windows(2).all(|w| w[0].0.next == Some(w[1].0.phase)));
-        assert!(segments.iter().any(|(_, top)| !top.is_empty()));
+        assert!(segments.iter().any(|(_, top)| !top.as_ref().unwrap().is_empty()));
     }
 
     #[test]

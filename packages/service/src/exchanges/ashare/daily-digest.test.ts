@@ -36,6 +36,7 @@ describe('百日新低', () => {
       calendar,
       stored: calendar.map(() => true),
       series: [series('a', falling), series('b', rising)],
+      indices: new Map(),
     }
     expect(newLowCount(matrix, N - 1)).toBe(1)
     expect(newLowCount(matrix, 10)).toBeNull()

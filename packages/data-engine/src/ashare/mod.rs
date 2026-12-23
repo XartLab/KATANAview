@@ -3,6 +3,7 @@
 
 pub mod abnormal;
 pub mod basics;
+pub mod cycle;
 pub mod digest;
 pub mod emotion;
 pub mod events;
@@ -14,4 +15,5 @@ pub mod phase;
 pub mod rotation;
 pub mod seal;
 pub mod sim;
+pub mod tape;
 pub mod turnover;

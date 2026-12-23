@@ -243,6 +243,13 @@
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
 }
+/* 表不全、或口径有保留的一句（来源写的 incomplete）：跟表格左边对齐，字色同「取不到的原因」。 */
+.kc-an-table-partial {
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
 .kc-an-table tr.is-link {
   cursor: pointer;
 }

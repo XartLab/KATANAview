@@ -13,6 +13,8 @@
 //   龙虎榜日榜 cn.dragonTiger 与席位 cn.dragonTigerSeats（dragon-tiger.ts，东方财富 datacenter-web，#628，日榜也存档）。
 //   资金流向 cn.fundFlow、cn.stockFlow（sina-flow.ts，新浪资金流向页）；人气榜 cn.hotStocks（ths-hot.ts，同花顺热榜）；
 //   分时 cn.intraday（intraday.ts，腾讯分时）；快讯 cn.news（news.ts，东方财富 7×24 快讯）。这五个都不存档（#1801）。
+//   情绪周期、市场主线、日线梯队、板块轮动、题材成分、异动边缘八张表（cycle-tables.ts）由全市场日线存档与板块成分算，成分是东方财富 datacenter-web 的
+//   F10 报表（theme-membership.ts，#2969），跟龙虎榜同一个请求口。
 //   A 股事件日历 cn.events（events.ts，东方财富 datacenter-web 的解禁、新股、分红、业绩预约、停复牌五张报表，#2699，不存档）。
 //   按交易日取的（四池、涨停原因、龙虎榜日榜）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
 // 能力路由（#1614，router.ts / routing.ts）：对外还是这一个 ashare 数据源，里面按能力（目录、日K、分钟K、实时行情、复权因子、五档）把请求转给用户选的数据源，
@@ -102,6 +104,8 @@ import { createDailyDigest, dailyDigestSpecs, newLowCount } from './daily-digest
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
+import { isCycleDataset } from './cycle-rows.ts'
+import { createCycleTables, cycleSpecs } from './cycle-tables.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
 import { auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
@@ -144,6 +148,7 @@ import { ASHARE_VENUES, FIRST_TIME, parseRef, toInstrument } from './symbols.ts'
 import { TDX_PACKAGE_URL } from './tdx-package.ts'
 import { createTencent, QUOTE_BATCH, TENCENT_HEADERS, TENCENT_KLINE_HOSTS, TENCENT_QUOTE_URL } from './tencent.ts'
 import { createThs, THS_HEADERS, THS_LIMIT_UP_URL } from './ths.ts'
+import { createThemeMembership } from './theme-membership.ts'
 import { createThsHot, THS_HOT_URL, thsHotSpec } from './ths-hot.ts'
 
 export const ASHARE_SOURCE_ID = 'ashare'
@@ -267,6 +272,7 @@ export function ashareInfo(): SourceInfo {
         financialsSpec(),
         eventsSpec(),
         dailyDigestSpecs(),
+        cycleSpecs(),
       ),
   }
 }
@@ -501,7 +507,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       throw new WireError(
         'source_error',
         '全市场日线存档里还没有数据：服务在后台从通达信盘后包回补最近 260 个交易日（约 1 小时），回补完才有区间涨跌、RPS 与百日新高；没开定时存档（没有数据目录）的不回补',
-        { code: 'not_ready', text: '全市场日线存档还是空的' },
+        { code: 'not_ready', text: '全市场日线存档还是空的，后台在回补（最近 260 个交易日约 1 小时）' },
       )
     let matrix = matrices.get(files)
     if (!matrix) {
@@ -510,6 +516,15 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     }
     return matrix
   }
+  // 情绪周期、主线、日线梯队、轮动、成分、异动边缘（cycle-tables.ts，#2969）：日线存档加东方财富的板块成分（跟龙虎榜同一个请求口）。
+  const membership = createThemeMembership(eastmoneyData, {
+    url: endpoints.eastmoneyDatacenter,
+    dataDir: options.dataDir,
+    now: options.now,
+    log: options.log,
+  })
+  if (options.schedule) membership.start(options.schedule)
+  const cycles = createCycleTables({ matrix: matrixOf, noLimitDays: noLimitDaysOf, membership, now: options.now })
   const limitStateCache = new WeakMap<Matrix, Uint8Array[]>()
   /** 每只票每一天收在哪（涨停、炸板、跌停），一份矩阵算一次。 */
   function statesOf(matrix: Matrix): Uint8Array[] {
@@ -871,6 +886,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return sentimentHistory.query(parsed.data.days, parsed.data.date)
     }
+    if (isCycleDataset(dataset)) return cycles.query(dataset, params)
     if (dataset === CN_FINANCIALS.id) return withReason(() => financials.query(params))
     if (dataset === CN_DAILY_DIGEST.id) {
       const parsed = CN_DAILY_DIGEST.params.safeParse(params)

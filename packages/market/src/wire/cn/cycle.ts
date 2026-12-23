@@ -5,7 +5,8 @@ import { cnTradeDateParams } from './pools.ts'
 
 // 情绪周期与主线（功能与口径照 tick-stock-panel 的 market_phase.py、market_mainline.py、abnormal_moves.py，MIT）：
 // 情绪周期阶段 cn.marketPhase 与阶段段 cn.phaseSegments、市场主线 cn.mainline 与窗口排行 cn.mainlineLeaders、异动边缘 cn.abnormalEdge。计算在 Rust（packages/data-engine 的 src/ashare/）。
-// 比例一律是小数（unit 'ratio'），不是百分数。现在只有模拟行情源提供这三张表。
+// 比例一律是小数（unit 'ratio'），不是百分数。模拟行情与真实的 A 股公开数据（服务 exchanges/ashare/cycle-tables.ts）都提供，走同一套计算。
+// 停牌日不算一个交易日：停牌前后的涨停接着数，「昨天」是这只票上一个有成交的日子。概念与行业成分是当前快照，往日按它回看、归属可能漂移。
 
 const field = (
   name: string,
@@ -38,7 +39,8 @@ export const cnMarketPhaseParams = z
 /**
  * 情绪周期阶段：一个交易日一行，从早到晚，最近 days 个交易日（不写是 60）。阶段由连板梯队判：高度（最高连板）、首板与二板以上家数、
  * 晋级率（昨天连板池今天接着封的比例，池子不到 10 家是 null）、封板率、梯队完整度（2 板到最高板之间有票的档位占比，最高板不到 3 板是 null）；
- * 各量先做约 5 日的指数平滑，同一个新阶段连着两天才切换；大盘五档是弱势、偏弱的日子不判主升、高潮、启动。
+ * 各量先做约 5 日的指数平滑，同一个新阶段连着两天才切换；大盘五档 state 是弱势、偏弱的日子不判主升、高潮、启动；
+ * 往日没有综合分的源 state 是 null，不做这一条。
  */
 export const CN_MARKET_PHASE: DatasetDefinition<typeof cnMarketPhaseParams> = {
   id: 'cn.marketPhase',
@@ -91,7 +93,7 @@ export const CN_MAINLINE: DatasetDefinition<typeof cnMainlineParams> = {
 /**
  * 阶段段：最近 days 个交易日（不写是 120）里连续同阶段合成一段，从早到晚；段内高度、首板、二板以上取平均，晋级率只平均有数的日子，
  * 封板率缺数按 0 算；nextPhase 是下一段的阶段（最后一段没有）。mainlines 是段内主导的概念主线前 3：进当天前 5 的天数多的在前，
- * 同天数比累计主线分，写成「名字（天数）」用「 · 」连起来；symbol、name 是第一条主线的龙头。
+ * 同天数比累计主线分，写成「名字 天数」用「 · 」连起来；symbol、name 是第一条主线的龙头；还没有板块成分时这三列是 null。
  */
 export const cnPhaseSegmentsParams = cnMarketPhaseParams.extend(mainlineFilter).strict()
 
@@ -178,7 +180,7 @@ export const cnBoardRankRotationParams = z
   .strict()
 
 /**
- * 板块涨幅轮动：最近 days 个交易日（7–30，不写是 12）每天把概念（行业）按成分股平均涨幅排名，一个成员一行，按最新名次排。
+ * 板块涨幅轮动：最近 days 个交易日（7–30，不写是 12）每天把概念（行业）按成分股平均涨幅排名（停牌、不设涨跌幅的新股头几天不进平均），一个成员一行，按最新名次排。
  * 某天没上榜的名次记 999。signal 是主信号（signals 里的第一个）：主线 persistent（近 3 天平均与最新都在前 10）、新晋 rising
  * （最早在 30 外、最新进前 20、升了至少 20 名）、退潮 fading（最早在前 10、最新掉到 30 外、降了至少 20 名）、稳定 institutional
  * （名次标准差 ≤ 5 且平均在前 20）、波动 hot_money（标准差 ≥ 20），每类只给前 8。pcts、ranks 是从早到晚的 JSON 数组，cumulative 是从首日起的累计涨幅。
@@ -208,7 +210,7 @@ export const cnThemeMembersParams = z
   .object({ board: z.string().max(60).optional(), date: cnTradeDateParams.shape.date })
   .strict()
 
-/** 概念（行业）成分：一只票一行，按当天涨跌幅从高到低；boards 是当天的连板数（没涨停是 0）。 */
+/** 概念（行业）成分：一只票一行，按当天涨跌幅从高到低；boards 是当天的连板数（没涨停是 0）；停牌的 change、amount 是 null，排在最后。 */
 export const CN_THEME_MEMBERS: DatasetDefinition<typeof cnThemeMembersParams> = {
   id: 'cn.themeMembers',
   name: 'Theme members',
@@ -228,7 +230,8 @@ export const cnAbnormalEdgeParams = cnTradeDateParams
 /**
  * 异动边缘：离交易所异常波动披露阈值近的票，按接近度从高到低，最多 200 行，只列接近度 ≥ 0.5 的。
  * 偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅；阈值主板 3 日 ±20%、创业板与科创板 ±30%、北交所 ±40%，
- * 10 日 +100% / −50%、30 日 +200% / −70%。接近度 = |偏离| ÷ 那个方向的阈值：≥ 1 已触发（triggered），≥ 0.7 边缘（edge），其余观察（watch）。
+ * 10 日 +100% / −50%、30 日 +200% / −70%。窗口碰到不设涨跌幅的新股头几天、或缺基准指数的，那个窗口是 null。
+ * 接近度 = |偏离| ÷ 那个方向的阈值：≥ 1 已触发（triggered），≥ 0.7 边缘（edge），其余观察（watch）。
  */
 export const CN_ABNORMAL_EDGE: DatasetDefinition<typeof cnAbnormalEdgeParams> = {
   id: 'cn.abnormalEdge',
