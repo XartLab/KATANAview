@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.dock-sync {
+  width: min(420px, 95vw);
+  max-height: min(75vh, var(--radix-popover-content-available-height, 75vh));
+  overflow: auto;
+  padding: var(--space-3);
+  font: var(--text-data) var(--font-sans);
+  color: var(--ink-100);
+}
+.dock-sync p {
+  color: var(--ink-300);
+  margin: var(--space-2) 0;
+}
+.dock-sync-row,
+.dock-sync label {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:var(--space-2);
+  min-height:32px;
+}
+.dock-sync-row > span {
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.dock-sync strong {
+  display:block;
+  padding-block:var(--space-2);
+  border-bottom:1px solid var(--line-100);
+}
+.dock-sync-options {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  column-gap:var(--space-4);
+}
