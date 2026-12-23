@@ -22,8 +22,8 @@ export type SymbolSequence = {
   readonly symbols: readonly string[]
 }
 
-/** 后报（或后被点过）的在前：同一组里有几张列表都含当前品种时，取用户最近在用的那张。 */
-let sequences: readonly SymbolSequence[] = []
+/** 点过的列表按最近点击排在前面，其余按最近报到排序，避免异步加载的表抢走导航。 */
+let sequences: readonly (SymbolSequence & { touched: boolean })[] = []
 const listeners = new Set<() => void>()
 
 const emit = () => {
@@ -54,8 +54,16 @@ export function publishSequence(
   if (group === null) return retractSequence(panel)
   const unique = uniqueSymbols(symbols)
   if (before && before.group === group && before.name === name && sameSymbols(before.symbols, unique)) return
-  const next: SymbolSequence = { panel, group, name, symbols: unique }
-  sequences = before ? sequences.map((item) => (item.panel === panel ? next : item)) : [next, ...sequences]
+  if (before?.group === group) {
+    sequences = sequences.map((item) => (item === before ? { ...item, name, symbols: unique } : item))
+  } else {
+    const others = sequences.filter((item) => item !== before)
+    sequences = [
+      ...others.filter((item) => item.touched),
+      { panel, group, name, symbols: unique, touched: false },
+      ...others.filter((item) => !item.touched),
+    ]
+  }
   emit()
 }
 
@@ -69,8 +77,8 @@ export function retractSequence(panel: string): void {
 /** 用户在这张列表里点了一行：它挪到最前面，同组几张列表都含这只品种时详情跟它走。 */
 export function touchSequence(panel: string): void {
   const found = sequences.find((item) => item.panel === panel)
-  if (!found || sequences[0] === found) return
-  sequences = [found, ...sequences.filter((item) => item !== found)]
+  if (!found || (sequences[0] === found && found.touched)) return
+  sequences = [{ ...found, touched: true }, ...sequences.filter((item) => item !== found)]
   emit()
 }
 
