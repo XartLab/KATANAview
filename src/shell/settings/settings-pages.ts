@@ -4,6 +4,7 @@ import { msg } from '@lingui/core/macro'
 import {
   ArchiveRestore,
   Bell,
+  Database,
   Globe,
   History,
   Info,
@@ -24,6 +25,7 @@ import { ChannelsSettingsPage } from '../alerts/ChannelsSettingsPage'
 import { AboutSettingsPage } from './AboutSettingsPage'
 import { AppearanceSettingsPage } from './AppearanceSettingsPage'
 import { BackupSettingsPage } from './BackupSettingsPage'
+import { DataSourcesSettingsPage } from './DataSourcesSettingsPage'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
 import { NetworkSettingsPage } from './NetworkSettingsPage'
 import { HotkeySettingsPage } from './HotkeySettingsPage'
@@ -319,6 +321,33 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: ChannelsSettingsPage,
+  },
+  {
+    id: 'sources',
+    group: msg`数据与扩展`,
+    title: msg`数据源`,
+    icon: Database,
+    items: [
+      {
+        id: 'ashare',
+        title: msg`A 股数据源`,
+        description: msg({
+          message:
+            '品种目录、日K、复权因子、实时行情、分钟K、五档盘口、财务报表各用哪个数据源；每项写现在用谁、最近一次取数成没成；选定的取不到写原因，不换源',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'datasets',
+        title: msg`数据集来源`,
+        description: msg({
+          message: '同一个数据集有几个来源时用哪一个：自动用第一个能取的，选定了就只用它',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: DataSourcesSettingsPage,
+    wide: true,
   },
   {
     id: 'replay',

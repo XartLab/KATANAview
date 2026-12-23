@@ -867,6 +867,11 @@ msgstr "{count} 张图"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.detail.financials"
+msgstr "{count} 期报表"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
 msgid "service.ashare.probe.detail.factors"
 msgstr "{count} 条因子"
 
@@ -1033,15 +1038,6 @@ msgstr "{instrument} 没有仓位，没有可保护的"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.duplicateId"
 msgstr "{kind} 里有重复的 id {id}"
-
-#: src/shell/connections/AshareRoutingPane.tsx
-msgid "{label} ← {name}"
-msgstr "{label} ← {name}"
-
-#. placeholder {0}: row.reason ? translateText(row.reason.text) : ''
-#: src/shell/connections/AshareRoutingPane.tsx
-msgid "{label} ← {name}（不能用：{0}）"
-msgstr "{label} ← {name}（不能用：{0}）"
 
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "{label} 的数据源"
@@ -1286,6 +1282,11 @@ msgstr "{name}：涨跌幅 {0}%"
 #: src/shell/SortableList.tsx
 msgid "{name}：空格拿起，方向键移动，再按空格放下"
 msgstr "{name}：空格拿起，方向键移动，再按空格放下"
+
+#. placeholder {0}: translateText(row.effectiveUpstream)
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "{name}（{0}）"
+msgstr "{name}（{0}）"
 
 #: src/workspace/pane/PaneFrame.tsx
 msgid "{name}（{news}）"
@@ -2711,12 +2712,13 @@ msgid "A 股指数"
 msgstr "A 股指数"
 
 #: src/shell/connections/AshareRoutingPane.tsx
+#: src/shell/settings/settings-pages.ts
 msgid "A 股数据源"
 msgstr "A 股数据源"
 
 #: src/shell/connections/AshareRoutingPane.tsx
-msgid "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。"
-msgstr "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。"
+msgid "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。「最近一次」是本机服务这次启动以来的。"
+msgstr "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。「最近一次」是本机服务这次启动以来的。"
 
 #: src/analysis/board.ts
 msgid "A 股盘面"
@@ -5149,6 +5151,11 @@ msgstr "东方财富 · 个股公告"
 msgid "东方财富 · 个股行情"
 msgstr "东方财富 · 个股行情"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.upstream.eastmoneyF10"
+msgstr "东方财富 F10"
+
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "两市成交额"
@@ -6959,6 +6966,30 @@ msgstr "最近 {n} 次"
 msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
 msgstr "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
 
+#. placeholder {0}: when(last.at)
+#: src/shell/connections/SourceRow.tsx
+msgid "最近一次 {0} 取到"
+msgstr "最近一次 {0} 取到"
+
+#. placeholder {0}: when(last.at)
+#. placeholder {1}: last.via
+#: src/shell/connections/SourceRow.tsx
+msgid "最近一次 {0} 取到（当时用 {1}）"
+msgstr "最近一次 {0} 取到（当时用 {1}）"
+
+#. placeholder {0}: when(last.at)
+#. placeholder {1}: last.error
+#: src/shell/connections/SourceRow.tsx
+msgid "最近一次 {0} 没取到：{1}"
+msgstr "最近一次 {0} 没取到：{1}"
+
+#. placeholder {0}: when(last.at)
+#. placeholder {1}: last.via
+#. placeholder {2}: last.error
+#: src/shell/connections/SourceRow.tsx
+msgid "最近一次 {0} 没取到（当时用 {1}）：{2}"
+msgstr "最近一次 {0} 没取到（当时用 {1}）：{2}"
+
 #. placeholder {0}: formatDateTime(row.lastUsedAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "最近使用 {0}"
@@ -7554,6 +7585,10 @@ msgstr "到期时间要在现在之后"
 #: src/shell/alerts/AlertDialog.tsx
 msgid "到期的日期不对"
 msgstr "到期的日期不对"
+
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "刷新"
+msgstr "刷新"
 
 #: src/analysis/RawDataView.tsx
 msgid "刷新周期"
@@ -8363,6 +8398,10 @@ msgstr "只列公告标题里写着异常波动、问询函、关注函、监管
 msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
 
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "只列有得选的"
+msgstr "只列有得选的"
+
 #: src/analysis/ashare-tools.ts
 msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
@@ -8665,6 +8704,11 @@ msgstr "合计"
 #: src/workspace/store.ts
 msgid "合起来的绘图太多，存不下了"
 msgstr "合起来的绘图太多，存不下了"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "同一个数据集有几个来源时用哪一个：自动用第一个能取的，选定了就只用它"
+msgstr "同一个数据集有几个来源时用哪一个：自动用第一个能取的，选定了就只用它"
 
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
@@ -8998,6 +9042,11 @@ msgstr "品种收藏：{type}"
 #: packages/service/src/exchanges/ashare/routing.ts
 msgid "service.ashare.cap.directory"
 msgstr "品种目录"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "品种目录、日K、复权因子、实时行情、分钟K、五档盘口、财务报表各用哪个数据源；每项写现在用谁、最近一次取数成没成；选定的取不到写原因，不换源"
+msgstr "品种目录、日K、复权因子、实时行情、分钟K、五档盘口、财务报表各用哪个数据源；每项写现在用谁、最近一次取数成没成；选定的取不到写原因，不换源"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "品种目录没取到"
@@ -13287,6 +13336,7 @@ msgstr "数字徽标"
 #: src/analysis/RawDataView.tsx
 #: src/connections/connect/connection.ts
 #: src/shell/connections/CapabilityTable.tsx
+#: src/shell/connections/SourceRow.tsx
 msgid "数据"
 msgstr "数据"
 
@@ -13324,6 +13374,7 @@ msgid "数据来源优先级"
 msgstr "数据来源优先级"
 
 #: src/logging/log.ts
+#: src/shell/settings/settings-pages.ts
 #: src/workspace/backup/backup-entries.ts
 msgid "数据源"
 msgstr "数据源"
@@ -13393,6 +13444,8 @@ msgstr "数据集 {dataset} 没有字段 {column}"
 msgid "数据集回了 0 行"
 msgstr "数据集回了 0 行"
 
+#: src/shell/connections/DatasetSourcesPane.tsx
+#: src/shell/settings/settings-pages.ts
 #: src/workspace/backup/backup-entries.ts
 msgid "数据集来源"
 msgstr "数据集来源"
@@ -13601,6 +13654,11 @@ msgstr "新标签"
 #: src/shell/workspace/pane-full-notice.ts
 msgid "新格子拆出来了，面板没加进去"
 msgstr "新格子拆出来了，面板没加进去"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.upstream.sina"
+msgstr "新浪"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -13943,6 +14001,10 @@ msgstr "显示{name}"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "显示全部 {0} 条（另有 {1} 条）"
 msgstr "显示全部 {0} 条（另有 {1} 条）"
+
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "显示全部（另有 {hidden} 个只有一个来源）"
+msgstr "显示全部（另有 {hidden} 个只有一个来源）"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "显示哪些板块"
@@ -14472,6 +14534,10 @@ msgstr "本机服务没有答回来"
 msgid "本机服务没有答复。"
 msgstr "本机服务没有答复。"
 
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "本机服务没有装配 A 股数据源（开发入口设了 KATANA_ASHARE=off 时就是这样）。"
+msgstr "本机服务没有装配 A 股数据源（开发入口设了 KATANA_ASHARE=off 时就是这样）。"
+
 #. js-lingui-explicit-id
 #: packages/service/src/monitor/service.ts
 msgid "service.alerts.noSource"
@@ -14517,6 +14583,10 @@ msgstr "本机服务没连上：{0}"
 msgid "本机服务没连上：交易锁在服务里，连上才能操作"
 msgstr "本机服务没连上：交易锁在服务里，连上才能操作"
 
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "本机服务没连上：连上以后才能看和改 A 股数据源。"
+msgstr "本机服务没连上：连上以后才能看和改 A 股数据源。"
+
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和改。"
 msgstr "本机服务没连上：连上以后才能看和改。"
@@ -14528,6 +14598,10 @@ msgstr "本机服务没连上：连上以后才能看和改网络设置。"
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和清空本地历史。"
 msgstr "本机服务没连上：连上以后才能看和清空本地历史。"
+
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "本机服务没连上：连上以后才能看和选数据集的来源。"
+msgstr "本机服务没连上：连上以后才能看和选数据集的来源。"
 
 #: src/connections/service/local-service.ts
 msgid "本机服务的回答不是 JSON"
@@ -14709,6 +14783,7 @@ msgstr "条形榜"
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/RawDataView.tsx
 #: src/connections/connect/connection-view.ts
+#: src/shell/connections/SourceRow.tsx
 #: src/shell/settings/TranslationTable.tsx
 msgid "来源"
 msgstr "来源"
@@ -15514,6 +15589,10 @@ msgstr "正在等待你的 Agent"
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在装进来并读清单…"
 msgstr "正在装进来并读清单…"
+
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "正在读 A 股数据源…"
+msgstr "正在读 A 股数据源…"
 
 #: src/shell/settings/AboutDocDialog.tsx
 #: src/shell/settings/ImportCenter.tsx
@@ -16419,10 +16498,6 @@ msgstr "没有连上本机服务：通知渠道跑在本机服务里"
 msgid "没有连上本机服务。"
 msgstr "没有连上本机服务。"
 
-#: src/shell/connections/DatasetSourcesPane.tsx
-msgid "没有连上的来源"
-msgstr "没有连上的来源"
-
 #: src/analysis/use-index-candles.ts
 msgid "没有连接提供 {symbol} 的日 K"
 msgstr "没有连接提供 {symbol} 的日 K"
@@ -16512,6 +16587,10 @@ msgstr "没装上"
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "没装上：连不上本机服务"
 msgstr "没装上：连不上本机服务"
+
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "没读到 A 股数据源：{loadError}"
+msgstr "没读到 A 股数据源：{loadError}"
 
 #: src/shell/settings/AboutDocDialog.tsx
 msgid "没读到：刷新页面再试一次。"
@@ -17291,6 +17370,7 @@ msgstr "物价"
 #: src/analysis/katana-catalog.tsx
 #: src/connections/connect/connection-view.ts
 #: src/shell/connections/ConnectionRow.tsx
+#: src/shell/connections/SourceRow.tsx
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "状态"
 msgstr "状态"
@@ -17363,14 +17443,13 @@ msgstr "现在是盘后固定价格交易时段（15:05–15:30），按固定�
 msgid "service.qmt.notCancellable"
 msgstr "现在是集合竞价不能撤单的时段（开盘 09:20–09:30、收盘 14:57–15:00）"
 
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "现在每个数据集都只有一个来源，没有要选的。"
+msgstr "现在每个数据集都只有一个来源，没有要选的。"
+
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "现在没有联网，联网以后再检查。"
 msgstr "现在没有联网，联网以后再检查。"
-
-#. placeholder {0}: usedName ?? used.source
-#: src/shell/connections/DatasetSourcesPane.tsx
-msgid "现在用：{0}"
-msgstr "现在用：{0}"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "现在的版本比已发布的最新版（{version}）还新"
@@ -18877,12 +18956,31 @@ msgstr "脚本运行出错"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.upstream.tencent"
+msgstr "腾讯"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.upstream.bars"
+msgstr "腾讯，取不到时东方财富"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
 msgid "service.ashare.note"
 msgstr "腾讯、东方财富、同花顺、新浪、通达信官网的公开网页数据，不是官方接口，随时可能变；仅供个人研究"
 
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "自动"
 msgstr "自动"
+
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "自动 · 没有连上的来源"
+msgstr "自动 · 没有连上的来源"
+
+#. placeholder {0}: nameOf(used.source)
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "自动 · 现在用 {0}"
+msgstr "自动 · 现在用 {0}"
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "自动收起关着，这项不起作用"
@@ -19861,6 +19959,11 @@ msgstr "财务分析"
 msgid "财务报表"
 msgstr "财务报表"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.financials"
+msgstr "财务报表"
+
 #: src/analysis/financials-model.ts
 msgid "财务费用"
 msgstr "财务费用"
@@ -20670,6 +20773,11 @@ msgstr "还没取到"
 msgid "service.qmt.limitsLoading"
 msgstr "还没取到 {ref} 今天的涨跌停价，已经去取了：稍等一下再下"
 
+#: src/shell/connections/AshareRoutingPane.tsx
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "还没取过"
+msgstr "还没取过"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notConfigured"
@@ -20760,6 +20868,10 @@ msgstr "还没有收藏的模板：点卡片名字右边的星收藏"
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "还没有模拟盘账户。"
 msgstr "还没有模拟盘账户。"
+
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "还没有能取的数据集：连上「A 股公开数据」或按配置接一个数据源以后，这里一行一个数据集。"
+msgstr "还没有能取的数据集：连上「A 股公开数据」或按配置接一个数据源以后，这里一行一个数据集。"
 
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "还没有资讯"
@@ -21885,6 +21997,29 @@ msgstr "选了 Ollama 但服务的环境里没有 KATANA_CHAT_MODEL（要用本�
 msgid "service.network.needCustom"
 msgstr "选了自定义就要填类型、主机和端口"
 
+#. placeholder {0}: nameOf(used.source)
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "选定 · 现在用 {0}"
+msgstr "选定 · 现在用 {0}"
+
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "选定 · 现在用 {used}"
+msgstr "选定 · 现在用 {used}"
+
+#. placeholder {0}: nameOf(chosen)
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "选定的 {0} 不在了，取不到"
+msgstr "选定的 {0} 不在了，取不到"
+
+#. placeholder {0}: nameOf(chosen)
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "选定的 {0} 没连上，取不到"
+msgstr "选定的 {0} 没连上，取不到"
+
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "选定的 {name} 取不到：{reason}"
+msgstr "选定的 {name} 取不到：{reason}"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/router.ts
 msgid "service.ashare.route.noDepthBatch"
@@ -21899,10 +22034,6 @@ msgstr "选定的数据源 {source} 不在了"
 #: packages/service/src/exchanges/ashare/router.ts
 msgid "service.ashare.route.noIntervals"
 msgstr "选定的数据源没有给出任何 K 线周期"
-
-#: src/shell/connections/DatasetSourcesPane.tsx
-msgid "选定的来源取不到"
-msgstr "选定的来源取不到"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "选择 .po 文件"
@@ -22044,6 +22175,11 @@ msgstr "通用"
 #: src/shell/settings/settings-pages.ts
 msgid "通知渠道"
 msgstr "通知渠道"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.upstream.tdx"
+msgstr "通达信盘后包"
 
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "通达信自定义板块文件（.blk）"
@@ -22245,6 +22381,7 @@ msgstr "重要提醒"
 msgid "重要程度 {level}"
 msgstr "重要程度 {level}"
 
+#: src/shell/connections/AshareRoutingPane.tsx
 #: src/shell/Gate.tsx
 #: src/ui/loading-texts.ts
 msgid "重试"
@@ -22842,6 +22979,10 @@ msgstr "高级"
 msgid "高级：数据来源优先级"
 msgstr "高级：数据来源优先级"
 
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "默认 · 现在用 {used}"
+msgstr "默认 · 现在用 {used}"
+
 #: src/connections/connect/connection.ts
 msgid "默认：k-atana 状态目录下的 engine/engine.toml"
 msgstr "默认：k-atana 状态目录下的 engine/engine.toml"
@@ -22853,6 +22994,10 @@ msgstr "默认：装了 uv 用 uv run python，否则 python"
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "默认四条"
 msgstr "默认四条"
+
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "默认的 {name} 取不到：{reason}"
+msgstr "默认的 {name} 取不到：{reason}"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"

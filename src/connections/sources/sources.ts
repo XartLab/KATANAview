@@ -6,6 +6,7 @@ import { type RemoteSource } from '@katanaview/market/wire/source'
 import { translateText } from '../../i18n/translate-message'
 import { connectionGatedSources } from '../connect/connection-gate'
 import { now } from '../clock'
+import { recordDatasetFetch } from './dataset-fetches'
 import { currentReplay, replayFollows, replayTime } from './replay'
 import { isServiceId, serviceSources, SERVICE_PREFIX } from './service-sources'
 import type { DataSource } from './source-types'
@@ -150,7 +151,21 @@ export function datasetProvider(
   const found = datasetCandidates(dataset, connections).find((item) => (chosen ? item.source === chosen : item.usable))
   if (!found?.usable) return null
   const query = serviceSources.query(found.source)
-  return query ? { source: found.source, name: found.name, spec: found.spec, query } : null
+  if (!query) return null
+  const source = found.source
+  // 每次取表记一笔（设置 › 数据源每行写「最近一次」，#3021）。
+  const tracked: typeof query = async (id, params, signal) => {
+    const at = now()
+    try {
+      const table = await query(id, params, signal)
+      recordDatasetFetch(id, source, at)
+      return table
+    } catch (error) {
+      recordDatasetFetch(id, source, at, error)
+      throw error
+    }
+  }
+  return { source, name: found.name, spec: found.spec, query: tracked }
 }
 
 /** 服务报过的这个数据集的说明（不管连没连上）：空态里写缺的是哪个数据集、哪个连接提供它。 */
