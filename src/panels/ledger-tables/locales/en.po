@@ -261,7 +261,7 @@ msgstr "{missingPrices, plural, one {# new position lacks a price; its floating 
 #. placeholder {0}: pricing.slippageBps
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "{name} · 滑点 {0} bp"
-msgstr "{name} · slippage {0} bp"
+msgstr "{name} · {0} bp slip"
 
 #. placeholder {0}: step.note
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -1363,7 +1363,7 @@ msgstr "Entry time"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "开盘集合竞价价"
-msgstr "opening auction price"
+msgstr "open auction"
 
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "张（每张 {contractSize} {base}）"
@@ -1646,7 +1646,7 @@ msgstr "After the close this uses the closing price, the same as the {0} 15:05 s
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "收盘集合竞价价"
-msgstr "closing auction price"
+msgstr "close auction"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "改单"
