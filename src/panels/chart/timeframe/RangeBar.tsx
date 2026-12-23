@@ -12,7 +12,7 @@ import type { PanelContext } from '../../kit/types'
 import { intervalName, RANGE_PRESETS, type RangeId, type RangePreset } from './go-to-date'
 import { showPreset } from './go-to'
 import { adjustBlocked, adjustSetting, toggledAdjust } from '../appearance/adjust-mode'
-import { useFactorDate, type FactorDate } from './use-factor-date'
+import { useFactorDate, type FactorDate } from '../../kit/market/use-factor-date'
 import { IntradayBar } from '../intraday/IntradayBar'
 import { isIntradayMode } from '../intraday/intraday-view'
 
