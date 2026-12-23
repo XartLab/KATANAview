@@ -31,6 +31,7 @@ import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
 import { ANALYSIS_DEFINITIONS, datasetTrust } from '../connections/agent/agent-trust'
 import { alertMirror } from '../connections/service/alerts-mirror'
+import { knownDataset } from '../connections/sources/sources'
 import { datasetHealth, lookupSymbol } from './dataset-lookup'
 import { listDatasets, readDataset } from './datasets'
 import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
@@ -554,7 +555,10 @@ export const OPS = {
     read: read(
       'state',
       (_ctx, id: string): ReadTrust =>
-        datasetTrust(String(id)) === 'external' ? { trust: 'external', source: String(id) } : PLATFORM,
+        // 扩展表按字段判（agent-trust.ts），字段说明取服务报的那份。
+        datasetTrust(String(id), knownDataset(String(id))?.spec.fields) === 'external'
+          ? { trust: 'external', source: String(id) }
+          : PLATFORM,
       ({ controller }, id: string, params?: Record<string, unknown>) => readDataset(controller, id, params),
       DATASETS_READ_HINT,
     ),

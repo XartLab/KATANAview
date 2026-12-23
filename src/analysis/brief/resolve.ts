@@ -148,7 +148,7 @@ async function freeze(cite: CiteSpec, lookup: BriefLookup, tables: Map<string, P
     provider: table.source.provider,
     official: !table.source.fallback && provider.spec.origin.official,
     fallback: table.source.fallback ? table.source.difference : null,
-    external: datasetTrust(cite.dataset) === 'external',
+    external: datasetTrust(cite.dataset, provider.spec.fields) === 'external',
     fields: provider.spec.fields.map((field) => field.label),
     percent: provider.spec.fields.filter((field) => field.unit === '%').map((field) => field.name),
   }

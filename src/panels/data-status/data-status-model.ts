@@ -36,12 +36,20 @@ export type Row =
       /** 配置里的来源 id 与名字。 */
       source: string
       name: string
-      /** 声明的是什么：记录型的 schema（ohlcv-1m……）或表格数据集（cn.indices……）。 */
+      /** 声明的是什么：记录型的 schema（ohlcv-1m……）、表格数据集（cn.indices……）或扩展表的编号（ext.myFeed.factors）。 */
       schema: string
-      how: { type: 'file'; format: string } | { type: 'http'; poll: number | null } | { type: 'table' }
+      how:
+        | { type: 'file'; format: string }
+        | { type: 'http'; poll: number | null }
+        | { type: 'table' }
+        /** 自定义扩展表（#3034）：表的中文名；能在分析组件里打开。 */
+        | { type: 'ext'; name: string }
     }
 
-/** 按配置接的源声明了什么：每个记录型 schema 一行、每个表格数据集一行。它们的数据不进本地仓库（决策记录 0044、0045），所以没有覆盖与缺口可说。 */
+/**
+ * 按配置接的源声明了什么：每个记录型 schema 一行、每个表格数据集一行、每张自定义扩展表一行。
+ * 它们的数据不进本地仓库（决策记录 0044、0045；扩展表只按需取，X08 的定时拉取入库不做），所以没有覆盖与缺口可说。
+ */
 export function declaredRows(summaries: readonly CustomSourceSummary[]): Row[] {
   return summaries.flatMap((summary) => [
     ...(summary.schemas ?? []).map((schema): Row => ({
@@ -59,6 +67,14 @@ export function declaredRows(summaries: readonly CustomSourceSummary[]): Row[] {
       name: summary.name,
       schema: dataset,
       how: { type: 'table' },
+    })),
+    ...(summary.tables ?? []).map((table): Row => ({
+      kind: 'declared',
+      id: `declared|${summary.id}|${table.id}`,
+      source: summary.id,
+      name: summary.name,
+      schema: table.id,
+      how: { type: 'ext', name: table.name },
     })),
   ])
 }

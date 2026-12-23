@@ -62,6 +62,28 @@ describe('按配置接的源只列声明', () => {
       ['cn.indices', { type: 'table' }],
     ])
   })
+
+  it('自定义扩展表（#3034）一张一行，写编号与中文名，能在分析组件里打开', () => {
+    const summary = {
+      id: 'my-feed',
+      name: '我的因子',
+      text: '',
+      datasets: [],
+      tables: [{ key: 'factors', id: 'ext.myFeed.factors', name: '每日因子', shape: 'table', marketLevel: false }],
+      auth: 'none',
+      tokenStored: false,
+    } as CustomSourceSummary
+    expect(declaredRows([summary])).toEqual([
+      {
+        kind: 'declared',
+        id: 'declared|my-feed|ext.myFeed.factors',
+        source: 'my-feed',
+        name: '我的因子',
+        schema: 'ext.myFeed.factors',
+        how: { type: 'ext', name: '每日因子' },
+      },
+    ])
+  })
 })
 
 describe('总览', () => {

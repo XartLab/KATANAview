@@ -210,6 +210,10 @@ msgstr "{name} is set up but not connected"
 msgid "{name}：品种目录没取到（{reason}）"
 msgstr "{name}: instrument list unavailable ({reason})"
 
+#: src/panels/kit/symbol/provider-name.ts
+msgid "{name}（按配置接，非官方）"
+msgstr "{name} (configured, unofficial)"
+
 #: src/panels/kit/settings/SettingsDock.tsx
 msgid "{panelName}设置"
 msgstr "{panelName} settings"
