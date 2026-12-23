@@ -367,7 +367,8 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
         expanded={expanded.has(id)}
         onToggle={() => toggle(id)}
         lead={
-          <span className="kc-coverage-table" title={table.key}>
+          // 窄格里名字会截断：悬停写全名加编号（原来只写编号，英文「Dragon-tige…」看不全）
+          <span className="kc-coverage-table" title={`${datasetName(i18n, table.key)} · ${table.key}`}>
             {datasetName(i18n, table.key)}
           </span>
         }
