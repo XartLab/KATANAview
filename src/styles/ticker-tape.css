@@ -1,78 +1,15 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 跑马灯（#707）：一条横着匀速往左滚的行情条。轨道里是 2×n 份列表，左移一半正好接上（TickerTapeBody.tsx）。
-   一圈的时长由主体算好放在 --kc-ticker-loop；指针停在条上或键盘焦点在里面时停住。 */
 .kc-ticker {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
+  display: grid;
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
-  overflow: hidden;
-  background: var(--bg-100);
 }
-.kc-ticker-track {
-  display: flex;
-  flex: none;
-  animation: kc-ticker-scroll var(--kc-ticker-loop, 20s) linear infinite;
-  will-change: transform;
+.kc-ticker .is-missing [data-slot='change-text'] {
+  display: none;
 }
-.kc-ticker.is-static {
-  overflow-x: auto;
-}
-.kc-ticker.is-static .kc-ticker-track {
+.kc-ticker [data-slot='watch-flash'] {
   animation: none;
-}
-.kc-ticker:hover .kc-ticker-track,
-.kc-ticker:focus-within .kc-ticker-track {
-  animation-play-state: paused;
-}
-@keyframes kc-ticker-scroll {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    /* 左移一份列表的宽度（--kc-ticker-shift，像素），接了几份都一样，份数变了不跳 */
-    transform: translateX(calc(-1 * var(--kc-ticker-shift, 50%)));
-  }
-}
-.kc-ticker-group {
-  display: flex;
-  flex: none;
-}
-.kc-ticker-item {
-  display: inline-flex;
-  flex: none;
-  align-items: baseline;
-  gap: 6px;
-  padding: 4px 16px;
-  border: 0;
-  border-right: 1px solid var(--line-100);
-  background: none;
-  color: var(--ink-100);
-  font: var(--text-data) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.kc-ticker-item:hover {
-  background: var(--bg-200);
-}
-.kc-ticker-item:focus-visible {
-  outline: 1px solid var(--focus-ring);
-  outline-offset: -1px;
-}
-.kc-ticker-code {
-  font-weight: 600;
-}
-.kc-ticker-price {
-  color: var(--ink-100);
-}
-.kc-ticker-change {
-  color: var(--ink-300);
-}
-.kc-ticker-change.is-up {
-  color: var(--pnl-up);
-}
-.kc-ticker-change.is-down {
-  color: var(--pnl-down);
+  color: inherit;
+  background: transparent;
 }

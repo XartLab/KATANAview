@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* 品种详情（#1730）：自选下方一块的行情摘要（SymbolDetailsBody.tsx）。整块可滚，格子矮时不挤坏。
-   涨跌色走 --pnl-up / --pnl-down；横条的配色、绩效格的排布是我们自己定的，见各块的注释。 */
+   行情、关键统计和绩效由 KatanaUI 按主题绘制。 */
 .kc-sd {
   display: flex;
   flex-direction: column;
@@ -12,98 +12,23 @@
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
 }
-.kc-sd-head {
-  display: flex;
+.kc-sd-summary {
   flex: none;
-  align-items: center;
-  gap: 8px;
 }
-.kc-sd-id {
+.kc-sd-summary .is-missing-change [data-slot='change-text'] {
+  display: none;
+}
+.kc-sd-meta {
   display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.kc-sd-code {
-  display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font: var(--text-title) var(--font-sans);
 }
-.kc-sd-code b {
-  font-weight: 600;
+.kc-sd-meta .k-icon-btn {
+  margin-inline-start: auto;
 }
-.kc-sd-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-}
-.kc-sd-venue {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-}
-.kc-sd-head .k-icon-btn.has-note {
+.kc-sd-meta .has-note {
   color: var(--signal-amber);
-}
-
-/* 现价大字，右边跟计价货币（TradingView 在价后写 USD）、涨跌额、涨跌幅。 */
-.kc-sd-quote {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-}
-.kc-sd-price {
-  font: var(--text-display) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--text-display-tracking);
-}
-.kc-sd-currency {
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-}
-.kc-sd-change {
-  font: var(--text-data) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
-.kc-sd-change.is-flat {
-  color: var(--ink-300);
-}
-.kc-sd-change.is-up {
-  color: var(--pnl-up);
-}
-.kc-sd-change.is-down {
-  color: var(--pnl-down);
-}
-
-/* 市场状态：灯加字，颜色跟图例上的一样（开盘绿、午休与竞价与盘后琥珀、休市灰）。 */
-.kc-sd-status {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  font: var(--text-caption) var(--font-sans);
-}
-.kc-sd-market {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--signal-green);
-}
-.kc-sd-market.is-auction,
-.kc-sd-market.is-break,
-.kc-sd-market.is-post {
-  color: var(--signal-amber);
-}
-.kc-sd-market.is-closed {
-  color: var(--ink-300);
 }
 .kc-sd-delay {
   color: var(--signal-amber);
@@ -192,41 +117,12 @@
   background: var(--ink-200);
 }
 
-/* 绩效格：每格至少 84 像素，面板宽就排成一行六格，窄了折成三列两行，都是由短到长从左到右；格子底色按涨跌淡淡着色，字用涨跌色。 */
-.kc-sd-perf {
+.kc-sd [data-slot='performance-strip'] {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(auto-fit, minmax(min(84px, 100%), 1fr));
 }
-.kc-sd-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 4px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-200);
-  font-variant-numeric: tabular-nums;
-}
-.kc-sd-cell.is-up {
-  background: color-mix(in srgb, var(--pnl-up) 12%, var(--bg-200));
-}
-.kc-sd-cell.is-down {
-  background: color-mix(in srgb, var(--pnl-down) 12%, var(--bg-200));
-}
-.kc-sd-cell-name {
-  color: var(--ink-200);
-  font: var(--text-micro) var(--font-sans);
-  white-space: nowrap;
-}
-.kc-sd-cell-value {
-  color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-}
-.kc-sd-cell.is-up .kc-sd-cell-value {
-  color: var(--pnl-up);
-}
-.kc-sd-cell.is-down .kc-sd-cell-value {
-  color: var(--pnl-down);
+.kc-sd .k-keystats-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
 }
 
 /* 五档与封单（#2168）：卖盘在上、买盘在下，一行「档名 价 量」；涨跌色走 --pnl-up / --pnl-down（A 股红涨绿跌由 token 定）。 */
@@ -263,23 +159,6 @@
   cursor: pointer;
 }
 
-/* 价格区间（#2468）：两根 RangeBar 上下排；涨停与题材：一行「几天几板 · 首封」，下面题材一排小标签。 */
-.kc-sd-ranges {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-/* 一根区间条一行：左边名字（当日 / 52 周）定宽，右边条占满。 */
-.kc-sd-range {
-  display: grid;
-  grid-template-columns: 3.5em minmax(0, 1fr);
-  align-items: center;
-  column-gap: 8px;
-}
-.kc-sd-range-name {
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-}
 .kc-sd-limit {
   display: flex;
   flex-direction: column;

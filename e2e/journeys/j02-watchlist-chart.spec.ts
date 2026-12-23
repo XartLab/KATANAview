@@ -89,7 +89,7 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     await expect(chart(page).locator('.kc-symbol-block-code')).toContainText(name)
     await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveText(name)
     await expect(page.getByRole('region', { name: /^市场深度/ }).locator('.kc-symbol-block-code')).toContainText(name)
-    await expect(page.getByRole('region', { name: /^品种详情/ }).locator('.kc-sd-code b')).toHaveText(name)
+    await expect(page.getByRole('region', { name: /^品种详情/ }).locator('.k-syminfo-symbol')).toHaveText(name)
     // 悬停说明点明 .P 是永续合约；自选的价格列头写「最新价」。
     await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveAttribute('title', /永续合约.*模拟/)
     await expect(watchlist.getByRole('columnheader', { name: '最新价' })).toBeVisible()
@@ -416,7 +416,7 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
   test.setTimeout(90_000)
   const watchlist = page.getByRole('region', { name: /^自选/ })
   const details = page.getByRole('region', { name: /^品种详情/ })
-  const code = details.locator('.kc-sd-code b')
+  const code = details.locator('.k-syminfo-symbol')
   const nav = details.getByRole('navigation', { name: /里切换品种$/ })
   /** 自选此刻从上到下显示的品种名（跟详情品种头上的名字同一种写法）。 */
   const shown = () => watchlist.locator('.kc-wl-pair-text').allTextContents()
@@ -433,7 +433,7 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
 
   await test.step('2. 焦点在详情里按 ]：换到自选的下一行；按 [ 回来；同组的自选也跟着选中', async () => {
     const order = await shown()
-    await details.locator('.kc-sd-quote').click()
+    await details.locator('.k-syminfo-quote').click()
     await page.keyboard.press(']')
     await expect(code).toHaveText(order[1])
     await expect(nav).toContainText(`第 2 / ${order.length} 只`)
@@ -450,7 +450,7 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     const at = sorted.indexOf(before[0])
     await expect(nav).toContainText(`第 ${at + 1} / ${sorted.length} 只`)
     expect(at).toBeLessThan(sorted.length - 1)
-    await details.locator('.kc-sd-quote').click()
+    await details.locator('.k-syminfo-quote').click()
     await page.keyboard.press(']')
     await expect(code).toHaveText(sorted[at + 1])
   })
@@ -464,7 +464,7 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
       .click()
     await expect(code).toHaveText(sorted.at(-1)!)
     await expect(nav.getByRole('button', { name: '下一只' })).toBeDisabled()
-    await details.locator('.kc-sd-quote').click()
+    await details.locator('.k-syminfo-quote').click()
     await page.keyboard.press(']')
     await expect(nav).toContainText(`第 ${sorted.length} / ${sorted.length} 只`)
     await expect(code).toHaveText(sorted.at(-1)!)
