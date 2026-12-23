@@ -9,6 +9,7 @@ import { StatStrip, type StatItem } from '../../ui/StatStrip'
 import { usePanelHost } from '../kit/host'
 import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
 import { stripValues } from './account-strip'
+import { IntradayMark } from './IntradayMark'
 import { accountRows, readAccounts, readPositions, readSpecs, readSummaries } from './ledger-view'
 import { useLedgerRead, useLedgerState, useOwnQuote, usePrices } from './use-ledger'
 import { useMarginAccount } from './use-margin-account'
@@ -61,10 +62,14 @@ export function AccountStrip({ privacy }: { privacy: boolean }) {
     value === null ? '—' : privacy ? MASK : `${formatMoneyAmount(value.toFixed(), currency)}`
   const pnl = (value: Dec | null) =>
     value === null || privacy ? money(value) : <PnlText value={value.toString()}>{money(value)}</PnlText>
+  const hint =
+    account.source === 'paper' && account.paper?.market === 'ashare' && instruments.length > 0 ? (
+      <IntradayMark instruments={instruments} />
+    ) : undefined
   const items: StatItem[] = [
-    { id: 'unrealized', label: t`浮动盈亏`, value: pnl(values.unrealized) },
+    { id: 'unrealized', label: t`浮动盈亏`, value: pnl(values.unrealized), ...(hint ? { hint } : {}) },
     { id: 'realized', label: t`已平盈亏`, value: pnl(values.realized) },
-    { id: 'equity', label: t`权益`, value: money(values.equity) },
+    { id: 'equity', label: t`权益`, value: money(values.equity), ...(hint ? { hint } : {}) },
     { id: 'margin', label: t`占用保证金`, value: money(values.margin) },
     { id: 'available', label: t`可用资金`, value: money(values.available) },
     {

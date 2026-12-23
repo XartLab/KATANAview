@@ -20,6 +20,8 @@ import { OrderBracketsButton } from './OrderBracketsButton'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
+import { pricingText, pricingTitle } from '../ledger-tables/ledger-view'
+import { IntradayMark } from '../ledger-tables/IntradayMark'
 import { AccountOrderHistory } from './AccountOrderHistory'
 import { accountLabels } from './account-labels'
 import { cancelCurrentOrder } from './cancel-order'
@@ -146,6 +148,14 @@ export function AccountPanel({
       type: 'price',
       value: (row) => row.price,
       text: (row) => formatPrice(row.price, places(row.instrument).price),
+      // 模拟盘的成交写清按哪个价、滑点挪了多少、费用逐项（#3044）
+      title: (row) => (row.trade ? pricingTitle({ ...row.trade, places: places(row.instrument) }) : undefined),
+    },
+    {
+      id: 'basis',
+      value: (row) => pricingText({ pricing: row.pricing }),
+      tone: (row) => (row.pricing ? undefined : 'muted'),
+      title: (row) => (row.trade ? pricingTitle({ ...row.trade, places: places(row.instrument) }) : undefined),
     },
     {
       id: 'quantity',
@@ -153,13 +163,14 @@ export function AccountPanel({
       value: (row) => row.quantity,
       text: (row) => formatQty(row.quantity, places(row.instrument).qty),
     },
-    { id: 'fees', value: (row) => row.fees },
+    { id: 'fees', value: (row) => row.fees, title: (row) => row.feeItems },
     { id: 'time', type: 'time', value: (row) => row.time, text: (row) => utc(row.time) },
   ]
   const layout: GridColumnLayout[] = [
     { id: 'symbol', label: t`品种`, width: 128, visible: true },
     { id: 'side', label: t`方向`, width: 72, visible: true },
     { id: 'price', label: t`成交价`, width: 110, visible: true, align: 'end' },
+    { id: 'basis', label: t`成交价依据`, width: 176, visible: true },
     { id: 'quantity', label: t`成交数量`, width: 110, visible: true, align: 'end' },
     { id: 'fees', label: t`手续费`, width: 128, visible: true, align: 'end' },
     { id: 'time', label: t`成交时间（UTC）`, width: 176, visible: true, align: 'end' },
@@ -185,6 +196,11 @@ export function AccountPanel({
   const readouts = (
     <>
       <AccountEquity {...equity} formatAmount={amount} thresholds={thresholds} labels={labels.EQUITY_LABELS} />
+      {account.source === 'paper' && account.paper?.market === 'ashare' && positions.length > 0 && (
+        <p className="kc-lt-note">
+          <IntradayMark instruments={[...new Set(positions.map((row) => row.instrument))]} />
+        </p>
+      )}
       {bit && (
         <p className="kc-lt-note">
           {t`现金`} {formatMoneyAmount(bit.cash, account.currency)} {account.currency}

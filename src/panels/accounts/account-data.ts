@@ -15,7 +15,7 @@ import {
   type Trade,
 } from '@katanaview/ledger'
 import type { CloseLeg } from '../ledger-tables/position-book'
-import { feeText, instrumentCode } from '../ledger-tables/ledger-view'
+import { feeItemsText, feeText, feeTotalText, instrumentCode } from '../ledger-tables/ledger-view'
 
 export function selectedAccount(accounts: readonly Account[], selectedId: unknown, trading?: Account | null) {
   if (selectedId) return accounts.find((item) => item.id === selectedId)
@@ -184,6 +184,9 @@ export function accountFills(trades: readonly Trade[], accountId: string, bit?: 
         price: f.price,
         quantity: f.qty,
         fees: f.fee ?? '—',
+        feeItems: undefined as string | undefined,
+        pricing: null as Trade['pricing'],
+        trade: null as Trade | null,
       }))
   return trades
     .filter((trade) => trade.accountId === accountId && trade.kind === 'fill')
@@ -196,6 +199,10 @@ export function accountFills(trades: readonly Trade[], accountId: string, bit?: 
       side: trade.side,
       price: trade.price,
       quantity: trade.qty,
-      fees: feeText(trade.fees),
+      // 模拟盘的费用按不舍入的值记（#1108），表里合计到分，逐项写在悬停里（#3044）；别的来源照原样逐笔写
+      fees: trade.pricing ? feeTotalText(trade.fees) : feeText(trade.fees),
+      feeItems: trade.fees.length > 0 ? feeItemsText(trade.fees) : undefined,
+      pricing: trade.pricing ?? null,
+      trade,
     }))
 }
