@@ -2,7 +2,8 @@
 import { katanaUIVersion } from './board-version'
 import { compareGroup, compareTickets, tradeFlows } from './TradeExamples'
 import { TRADE_PARTS } from './TradingParts'
-import { waveGroups, waveOverview } from './wave'
+import { waveGroups } from './wave'
+import { previewGroup, previewGroups, previewPieces } from './workspace-previews'
 import { CATALOG_ITEMS } from '../../src/panels/catalog'
 import { isBuilt } from '../../src/panels/registry'
 
@@ -45,6 +46,7 @@ const book: Piece[] = [
 // 放大到下单面板能完整显示的宽度，并为画布拖动柄留出空间。
 const marketLayout = 'OpenMarket 布局'
 const sets = new Map<string, Piece[]>([
+  [previewGroup, previewPieces],
   [
     marketLayout,
     [
@@ -54,6 +56,7 @@ const sets = new Map<string, Piece[]>([
       ['desk-orderTicket', '交易 · 模拟盘', 380, 880, 1260, 0],
     ],
   ],
+  ...previewGroups,
   ...waveGroups,
   [compareGroup, compareTickets],
   [
@@ -134,7 +137,7 @@ for (const item of CATALOG_ITEMS) {
 const params = new URLSearchParams(location.search)
 const solo = params.get('solo')
 const group = params.get('group')
-const section = group && sets.has(group) ? group : waveOverview
+const section = group && sets.has(group) ? group : previewGroup
 const active = solo
   ? [...sets.values()]
       .flat()
@@ -144,7 +147,7 @@ const active = solo
 export function pieceKey(id: string) {
   if (solo || id.startsWith('unused-')) return id
   if (section === marketLayout) return 'market-' + id
-  if (id.startsWith('wave-')) return section + '-' + id
+  if (id.startsWith('wave-') || id.startsWith('next-')) return section + '-' + id
   return (section === compareGroup ? 'native-' : section === '自选联动' ? 'watch-' : 'part-') + id
 }
 export const views = active.map(([id]) => id).filter((id) => !id.startsWith('unused-'))
@@ -159,8 +162,8 @@ if (!solo) {
   nav.className = 'parts-nav'
   for (const [key] of sets) {
     const a = document.createElement('a')
-    a.textContent = key === waveOverview ? `${key} · ${katanaUIVersion}` : key
-    a.href = key === waveOverview ? './' : '?group=' + encodeURIComponent(key)
+    a.textContent = key === previewGroup ? `${key} · ${katanaUIVersion}` : key
+    a.href = key === previewGroup ? './' : '?group=' + encodeURIComponent(key)
     if (key === section) a.setAttribute('aria-current', 'page')
     nav.append(a)
   }

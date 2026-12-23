@@ -114,13 +114,17 @@ CI 怎么分片、怎么汇总报告见 [CI 的自托管 runner](ci-runner.md#�
 
 ## 工作区组件白板
 
-在 Vite+ 开发服务打开 `/design/account-board/`，首屏是工作区组件预览。顶部可以按五组查看，
-也可用 `?solo=wave-report` 单独看回测报告。原交易面板对照在 `?group=交易面板对照`。
-这些用例使用 KatanaUI 示例数据。品种切换与笔记在同一页联动，刷新页面后还原，不写入工作台。
+在 Vite+ 开发服务打开 `/design/account-board/`。首屏展示 RPS、多股分时、回放、改键、通知渠道和 AI 输出。
+顶部可分组放大，也可用 `?solo=next-replay` 单独看回放。入口在 `design/account-board/workspace-previews.ts`。
+这些用例使用固定示例，改键只在画板内生效，通知渠道不保存、不发送。请勿输入真实密钥。
 
-画板位置和用例入口在 `design/account-board/wave.ts`。升级组件库时按锁文件同步 Gallery，
+`?group=OpenMarket 布局` 用现有图表、账户、订单簿和下单面板做三列对照。行情来自公开数据源，
+账户和撮合留在白板内。原十二项在 `?group=组件预览`，交易面板对照在 `?group=交易面板对照`。
+可用 `?solo=wave-report` 单独看回测报告。品种切换与笔记在同一页联动，刷新页面后还原，不写入工作台。
+
+原十二项画板位置和用例入口在 `design/account-board/wave.ts`。升级组件库时按锁文件同步 Gallery，
 运行 `node scripts/sync-board-gallery.mjs <KatanaUI 的 Git 工作树>`，再用
-`pnpm exec vp test run scripts/account-board-wave.test.ts scripts/account-board-version.test.ts scripts/account-board-trade.test.ts`
+`pnpm exec vp test run scripts/account-board`
 检查原件渲染、分组和版本。
 
 ## 浏览器里验证用什么

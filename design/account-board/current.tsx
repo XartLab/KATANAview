@@ -33,6 +33,7 @@ import { katanaUIVersion } from './board-version'
 import { views, panels, pieceKey } from './pieces'
 import { BOOK_COLORS } from '../../src/panels/kit/market/book-defaults'
 import { waveExamples } from './wave'
+import { previewExamples } from './workspace-previews'
 import { AccountParts } from './AccountParts'
 import { ChartParts } from './ChartParts'
 import { AccountPlan } from './AccountPlan'
@@ -228,7 +229,7 @@ for (const id of views) {
     root.host.append(mount)
     const app = createRoot(mount)
     let disposed = false
-    const Example = waveExamples.get(id)
+    const Example = previewExamples.get(id) ?? waveExamples.get(id)
     if (Example) {
       mount.dataset.example = id
       // 原生画布在挂载后立即测量、适配首屏，首帧就应包含所有用例。
