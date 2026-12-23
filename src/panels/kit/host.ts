@@ -86,6 +86,8 @@ export type Prefs = {
   closeMute: string | null
   /** 工作区教程看过了（#2290）：「跳过」「完成」或 Esc 关掉以后是 true，首次进工作区不再自动弹；菜单 › 帮助 › 工作区教程照样能再看。 */
   workspaceTourSeen: boolean
+  /** 各工作区偏离默认交易栏的选项。与面板分格、联动组和交易权限分开保存。 */
+  tradeBars?: Record<string, readonly string[]>
   /** 「超过这个名义价值要确认」（kit/confirm-rule.ts）：空串是不确认（默认），填了超过它的单先弹确认框。全应用共用这一项。 */
   confirmAbove: string
   /** 「原生随单止盈止损」（默认开）：交易所能随单挂、挂单没成交时，给它加止盈止损就撤了带随单止盈止损重挂，不由网关代管。 */

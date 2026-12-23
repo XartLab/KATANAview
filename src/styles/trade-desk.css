@@ -35,6 +35,17 @@
   font-family: var(--font-num-small);
   color: var(--ink-200);
 }
+.kc-trade-scenes[data-top] {
+  order: -1;
+  border-top: none;
+  border-bottom: var(--hairline);
+}
+.kc-trade-scenes > button:last-child {
+  position: sticky;
+  right: 0;
+  margin-inline-start: auto;
+  background: var(--bg-100);
+}
 .kc-desk-time span {
   border-left: var(--hairline);
   padding-left: var(--space-2);
@@ -133,7 +144,7 @@
 }
 
 @media (width < 768px) {
-  .kc-trade-scenes > button,
+  .kc-trade-scenes > button:not(:last-child),
   .kc-trade-scenes .kc-trade-account {
     display: none;
   }

@@ -2,15 +2,25 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { useLingui } from '@lingui/react/macro'
-import { Button, ToggleGroup, ToggleGroupItem } from '@katana-ui/react'
+import {
+  Button,
+  ToggleGroup,
+  ToggleGroupItem,
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from '@katana-ui/react'
+import { buttonClass } from '../ui/Button'
 import { gentle } from '@katana-ui/react/motion'
-import { BookOpen, ChartCandlestick, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react'
+import { BookOpen, ChartCandlestick, PanelLeftClose, PanelLeftOpen, Plus, Settings2, Wifi } from 'lucide-react'
 import { animate, AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { AccountBadge } from '../panels/ledger-tables/AccountBadge'
 import { TradeRangeSlot } from '../panels/kit/trade-range-slot'
 import { useNow } from '../ui/use-now'
 import { useLocalService } from './connections/LocalServiceStatus'
-import { Wifi } from 'lucide-react'
 import { selectedAccount } from '../panels/accounts/account-data'
 import { tradableAccounts, pickTradeAccount } from '../panels/kit/order/trade-accounts'
 import { readAccounts } from '../panels/ledger-tables/ledger-view'
@@ -41,6 +51,44 @@ type Props = {
   workspace: ConsoleWorkspace
   controller: ConsoleController
   children: (hiddenPane: string | null) => ReactNode
+}
+
+function TradeBarSettings({ flags, save }: { flags: readonly string[]; save: (flags: readonly string[]) => void }) {
+  const { t } = useLingui()
+  const options = [
+    ['top', t`交易栏置顶`, false],
+    ['localRange', t`区间按钮跟随图表`, false],
+    ['hideLast', t`显示最近平仓`, true],
+    ['hideAccount', t`显示当前账户`, true],
+    ['hideClock', t`显示时钟与延迟`, true],
+  ] as const
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        className={buttonClass({ variant: 'ghost', size: 'sm' })}
+        title={t`交易栏设置`}
+        aria-label={t`交易栏设置`}
+      >
+        <Settings2 size={16} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" aria-label={t`交易栏设置`}>
+        {options.map(([key, label, inverse]) => (
+          <DropdownMenuCheckboxItem
+            key={key}
+            checked={flags.includes(key) !== inverse}
+            onSelect={(event) => event.preventDefault()}
+            onCheckedChange={(checked) =>
+              save(checked !== inverse ? [...flags, key] : flags.filter((item) => item !== key))
+            }
+          >
+            {label}
+          </DropdownMenuCheckboxItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => save([])}>{t`恢复交易栏默认设置`}</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
 }
 
 // 与账户面板相同的查看账户选择。看别的账户的复盘不能改变票据的下单账户。
@@ -92,6 +140,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
   const [review, setReview] = useState<{ trip?: string; account?: string } | null>(null)
   const [collapsed, setCollapsed] = useState<string | null>(null)
   const account = useReviewAccount(controller, workspace)
+  const flags = useSelector(controller.store, (state) => state.prefs.tradeBars?.[workspace.id]) ?? []
   const rows = useTradeRows(controller.ledger, account?.id ?? null)
   const pair = marketPair(workspace.layout)
   const [rangeSlot, setRangeSlot] = useState<HTMLDivElement | null>(null)
@@ -130,7 +179,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
           }
         }}
       >
-        <footer className="kc-trade-scenes">
+        <footer className="kc-trade-scenes" data-top={flags.includes('top') || undefined}>
           {(pair || folded) && (
             <Button variant="icon" size="icon" title={label} aria-label={label} disabled={!!review} onClick={toggle}>
               {hidden || folded ? <PanelLeftOpen /> : <PanelLeftClose />}
@@ -166,17 +215,18 @@ export function TradeDesk({ workspace, controller, children }: Props) {
               {panelName(missing)}
             </Button>
           )}
-          {!review && rows[0] && (
+          {!review && !flags.includes('hideLast') && rows[0] && (
             <LastExit row={rows[0]} onOpen={(trip) => setReview({ trip, account: account?.id })} />
           )}
-          {account && (
+          {account && !flags.includes('hideAccount') && (
             <span className="kc-trade-account">
               <span>{account.name}</span>
               <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />
             </span>
           )}
           <div className="kc-desk-range" ref={setRangeSlot} hidden={!!review} />
-          <DeskClock />
+          {!flags.includes('hideClock') && <DeskClock />}
+          <TradeBarSettings flags={flags} save={(next) => controller.setTradeBar(workspace.id, next)} />
         </footer>
         <div ref={stage} className="kc-trade-stage">
           <motion.div
@@ -186,7 +236,9 @@ export function TradeDesk({ workspace, controller, children }: Props) {
             transition={gentle}
             animate={{ opacity: review ? 0 : 1, x: review ? '-8%' : '0%' }}
           >
-            <TradeRangeSlot value={singleChart ? rangeSlot : null}>{children(hidden)}</TradeRangeSlot>
+            <TradeRangeSlot value={singleChart && !flags.includes('localRange') ? rangeSlot : null}>
+              {children(hidden)}
+            </TradeRangeSlot>
           </motion.div>
           <div inert={!review}>
             <AnimatePresence initial={false}>

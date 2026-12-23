@@ -5680,6 +5680,14 @@ msgctxt "tooltip"
 msgid "交易未锁定。点一下锁上：锁上后只许减仓，不能开仓、加仓"
 msgstr "Trading is not locked. Click to lock: once locked, only reducing is allowed, no new positions or adding"
 
+#: src/shell/TradeDesk.tsx
+msgid "交易栏置顶"
+msgstr "Dock trading bar at top"
+
+#: src/shell/TradeDesk.tsx
+msgid "交易栏设置"
+msgstr "Trading bar settings"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.startFailed"
@@ -7965,6 +7973,10 @@ msgstr "A range summary can only cite one news item, not a whole table"
 #: src/analysis/history-tools.ts
 msgid "区间成交额"
 msgstr "Turnover in window"
+
+#: src/shell/TradeDesk.tsx
+msgid "区间按钮跟随图表"
+msgstr "Keep range controls with each chart"
 
 #: src/connections/sources/dataset-names.ts
 msgid "区间涨停次数"
@@ -12157,6 +12169,10 @@ msgstr "Daily fear & greed reading, {count} trading days; arrow keys move, Enter
 msgid "hotkey.dom.restoreTrades.name"
 msgstr "Restore aggressive trades"
 
+#: src/shell/TradeDesk.tsx
+msgid "恢复交易栏默认设置"
+msgstr "Reset trading bar"
+
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "恢复默认"
 msgstr "Reset"
@@ -14255,6 +14271,10 @@ msgstr "Show {name}"
 msgid "显示全部 {0} 条（另有 {1} 条）"
 msgstr "Show all {0} ({1} more)"
 
+#: src/shell/TradeDesk.tsx
+msgid "显示最近平仓"
+msgstr "Show last exit"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "显示哪些板块"
 msgstr "Which sectors"
@@ -14263,10 +14283,18 @@ msgstr "Which sectors"
 msgid "显示工具 {id}"
 msgstr "Show tool {id}"
 
+#: src/shell/TradeDesk.tsx
+msgid "显示当前账户"
+msgstr "Show current account"
+
 #: src/shell/settings/settings-pages.ts
 #: src/shell/settings/TimeZoneSettingsPage.tsx
 msgid "显示时区"
 msgstr "Display time zone"
+
+#: src/shell/TradeDesk.tsx
+msgid "显示时钟与延迟"
+msgstr "Show clock and latency"
 
 #: src/panels/CatalogItems.tsx
 msgid "显示未实装（{count}）"

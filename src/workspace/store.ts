@@ -354,6 +354,10 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
         typeof value.viewAccount === 'string' && value.viewAccount.length <= 80 ? value.viewAccount : undefined,
       closeMute: decodeCloseMute(value.closeMute),
       workspaceTourSeen: value.workspaceTourSeen === true,
+      tradeBars:
+        value.tradeBars && typeof value.tradeBars === 'object' && !Array.isArray(value.tradeBars)
+          ? Object.fromEntries(Object.entries(value.tradeBars).map(([id, flags]) => [id, list(flags)]))
+          : {},
       displayZone: decodeDisplayZone(value.displayZone),
       hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
@@ -1850,6 +1854,14 @@ export function createConsoleController(
     },
     renameWorkspaceTab: (id: string, name: string) => update((current) => renameWorkspace(current, id, name)),
     toggleWorkspaceFavorite: (id: string) => update((current) => toggleWorkspaceFavorite(current, id)),
+    setTradeBar: (id: string, flags: readonly string[]) => {
+      if (!store.state.workspace.workspaces.some((w) => w.id === id)) return
+      const prefs = freshPrefs()
+      const tradeBars = { ...prefs.tradeBars }
+      if (flags.length) tradeBars[id] = [...new Set(flags)]
+      else delete tradeBars[id]
+      commitPrefs({ ...prefs, tradeBars })
+    },
     setMarket: (id: string, market: MarketScope) => update((current) => setWorkspaceMarket(current, id, market)),
     reorderWorkspaceTabs: (sourceId: string, targetId: string) =>
       update((current) => reorderWorkspaces(current, sourceId, targetId)),

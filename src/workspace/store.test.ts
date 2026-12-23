@@ -69,6 +69,19 @@ const setup = () => {
 }
 
 describe('控制台状态', () => {
+  it('交易栏逐工作区记忆，重置只影响本栏，不重建原有分格', () => {
+    const { storage, controller, workspaceId } = setup()
+    const other = controller.createWorkspace('ws-other')!
+    const before = controller.store.state.workspace
+    controller.setTradeBar(workspaceId, ['top', 'localRange'])
+    controller.setTradeBar(other, ['hideClock'])
+    expect(controller.store.state.workspace).toBe(before)
+    const reopened = createConsoleController(storage)
+    expect(reopened.store.state.prefs.tradeBars?.[workspaceId]).toEqual(['top', 'localRange'])
+    reopened.setTradeBar(workspaceId, [])
+    expect(reopened.store.state.prefs.tradeBars).toEqual({ [other]: ['hideClock'] })
+  })
+
   it('按规格搭工作区带了名字：自动名的工作区改成这个名字，界面上显示的也是它', () => {
     const { controller, workspaceId } = setup()
     const before = controller.store.state.workspace.workspaces.find((item) => item.id === workspaceId)!

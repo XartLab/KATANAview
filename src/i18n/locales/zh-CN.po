@@ -5680,6 +5680,14 @@ msgctxt "tooltip"
 msgid "交易未锁定。点一下锁上：锁上后只许减仓，不能开仓、加仓"
 msgstr "交易未锁定。点一下锁上：锁上后只许减仓，不能开仓、加仓"
 
+#: src/shell/TradeDesk.tsx
+msgid "交易栏置顶"
+msgstr "交易栏置顶"
+
+#: src/shell/TradeDesk.tsx
+msgid "交易栏设置"
+msgstr "交易栏设置"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.startFailed"
@@ -7965,6 +7973,10 @@ msgstr "区间总结只能引某一条新闻，不能引整张表"
 #: src/analysis/history-tools.ts
 msgid "区间成交额"
 msgstr "区间成交额"
+
+#: src/shell/TradeDesk.tsx
+msgid "区间按钮跟随图表"
+msgstr "区间按钮跟随图表"
 
 #: src/connections/sources/dataset-names.ts
 msgid "区间涨停次数"
@@ -12157,6 +12169,10 @@ msgstr "恐贪读数逐日走势，{count} 个交易日；方向键移动，回�
 msgid "hotkey.dom.restoreTrades.name"
 msgstr "恢复主动买卖"
 
+#: src/shell/TradeDesk.tsx
+msgid "恢复交易栏默认设置"
+msgstr "恢复交易栏默认设置"
+
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "恢复默认"
 msgstr "恢复默认"
@@ -14255,6 +14271,10 @@ msgstr "显示{name}"
 msgid "显示全部 {0} 条（另有 {1} 条）"
 msgstr "显示全部 {0} 条（另有 {1} 条）"
 
+#: src/shell/TradeDesk.tsx
+msgid "显示最近平仓"
+msgstr "显示最近平仓"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "显示哪些板块"
 msgstr "显示哪些板块"
@@ -14263,10 +14283,18 @@ msgstr "显示哪些板块"
 msgid "显示工具 {id}"
 msgstr "显示工具 {id}"
 
+#: src/shell/TradeDesk.tsx
+msgid "显示当前账户"
+msgstr "显示当前账户"
+
 #: src/shell/settings/settings-pages.ts
 #: src/shell/settings/TimeZoneSettingsPage.tsx
 msgid "显示时区"
 msgstr "显示时区"
+
+#: src/shell/TradeDesk.tsx
+msgid "显示时钟与延迟"
+msgstr "显示时钟与延迟"
 
 #: src/panels/CatalogItems.tsx
 msgid "显示未实装（{count}）"
