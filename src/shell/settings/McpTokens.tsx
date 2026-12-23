@@ -18,6 +18,7 @@ import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { NumberInput } from '../../ui/NumberInput'
 import { useNow } from '../../ui/use-now'
+import { nextDraft } from './mcp-limit-draft'
 import { TextInput } from '../../ui/TextInput'
 
 // 「MCP 令牌」（#451，决策记录 0060）：Claude Code、Codex 等命令行 Agent 经本机服务的 MCP 用 KATANA 的工具。每个 Agent 一个名字、一个令牌；
@@ -214,11 +215,12 @@ function TokenRow({
   const now = useNow(60_000)
   const when = (time: number) => (sameDay(time, now) ? t`今天 ${formatTime(time)}` : formatDateTime(time))
   const [draft, setDraft] = useState(row.perMinute)
-  // 服务那边的值变了（重读列表、别的窗口改过）就跟上：渲染时对一下上一次见到的值（React 文档「props 变了调整状态」的写法），不另开 effect。
+  // 服务那边的值变了（保存回来、重读列表、别的窗口改过）：渲染时对一下上一次见到的值（React 文档「props 变了调整状态」的写法），不另开 effect。
   const [seen, setSeen] = useState(row.perMinute)
   if (seen !== row.perMinute) {
     setSeen(row.perMinute)
-    setDraft(row.perMinute)
+    // 用户在等回答时接着改了，就不拿回答覆盖（mcp-limit-draft.ts）
+    setDraft(nextDraft(draft, seen, row.perMinute))
   }
   const save = useEffectEvent((perMinute: number) => void mcpTokensClient.setLimit(row.name, perMinute).then(onSaved))
   useEffect(() => {
