@@ -38,6 +38,22 @@ test('停更、不算停更、存档覆盖；选一只看滞后与财务缺期',
   })
   await expect(page.getByText('仓库里还没有 A 股的日 K 或分钟 K')).toBeVisible()
 
+  // 先只有每日存档、仓库里还没有 K 线（#3027 评审）：日 K 体检写空态，覆盖与停更照样列出存档表
+  await seedDataHealth(page, {
+    instrument: '605990.XSHG',
+    from: day(14),
+    to: day(14),
+    archive: {
+      'cn.limitUp': tradingDays('2026-09-14', '2026-09-30', ['2026-09-22']),
+      'cn.dragonTiger': tradingDays('2026-09-14', '2026-09-24'),
+      'cn.broken': tradingDays('2026-09-01', '2026-09-30', ['2026-09-03']),
+    },
+  })
+  await page.getByRole('button', { name: '重新体检' }).click()
+  const section = page.getByRole('region', { name: '覆盖与停更', exact: true })
+  await expect(section.getByRole('region', { name: '增强表（每日存档）' }).locator('[data-issue]')).toHaveCount(3)
+  await expect(page.getByText('仓库里还没有 A 股的日 K 或分钟 K')).toBeVisible()
+
   await seedDataHealth(page, { instrument: '605990.XSHG', from: day(14), to: day(1, 9) })
   await seedDataHealth(page, { instrument: '004998.XSHE', from: day(14), to: day(25) })
   await seedDataHealth(page, { instrument: '689990.XSHG', from: day(14), to: day(24), name: '*ST模拟退' })
@@ -55,15 +71,9 @@ test('停更、不算停更、存档覆盖；选一只看滞后与财务缺期',
     // 体检问来源时日 K 与财务都回空：写「来源这一段回了空」「回了空表」，不当 0、不当跟上了
     sourceDaily: 'empty',
     sourceFinancials: 'empty',
-    archive: {
-      'cn.limitUp': tradingDays('2026-09-14', '2026-09-30', ['2026-09-22']),
-      'cn.dragonTiger': tradingDays('2026-09-14', '2026-09-24'),
-      'cn.broken': tradingDays('2026-09-01', '2026-09-30', ['2026-09-03']),
-    },
   })
   await page.getByRole('button', { name: '重新体检' }).click()
 
-  const section = page.getByRole('region', { name: '覆盖与停更', exact: true })
   const stats = section.getByRole('list', { name: '覆盖与停更画像' })
   await expect(stats.locator('[data-stat="market"] .k-stat-value')).toHaveText('2026-09-30')
   await expect(stats.locator('[data-stat="stale"] .k-stat-value')).toHaveText('1')
