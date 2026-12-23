@@ -42,13 +42,12 @@ test('minute-signals', async ({ page }) => {
   await page.getByRole('button', { name: '回放', exact: true }).last().click()
   const triggers = tool.locator('.kc-ms-triggers [data-row]')
   await expect(triggers.first()).toBeVisible({ timeout: 15_000 })
-  expect(await triggers.count()).toBeGreaterThan(0)
   await expect(triggers.first().locator('.kc-ms-basis')).toContainText('≥ 3.00×')
   await expect(tool.locator('.kc-ms-summary')).toContainText('回看到 2026-10-16')
-  // 覆盖：两只 × 区间里的交易日，最早的几天够不到。
+  // 覆盖：两只 × 区间里的 5 个交易日，都在能回看的范围里。
   await expect(tool.locator('.kc-ms-cover-grid tbody tr')).toHaveCount(2)
-  expect(await tool.locator('.kc-ms-cover-grid td.is-outOfRange').count()).toBe(0)
-  expect(await tool.locator('.kc-ms-cover-grid td.is-hit').count()).toBeGreaterThan(0)
+  await expect(tool.locator('.kc-ms-cover-grid td.is-outOfRange')).toHaveCount(0)
+  await expect(tool.locator('.kc-ms-cover-grid td.is-hit').first()).toBeVisible()
   // 导出 CSV：整张原表。
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: '导出 CSV' }).click()
