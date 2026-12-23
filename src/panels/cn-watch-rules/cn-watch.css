@@ -8,13 +8,13 @@
   height: 100%;
   min-width: 0;
   overflow: auto;
-  padding: 12px 14px 16px;
+  padding: 12px 16px 16px;
   container-type: inline-size;
 }
 .kc-cnw {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 .kc-cnw-head {
   display: flex;
@@ -84,7 +84,7 @@
   font-variant-numeric: tabular-nums;
 }
 .kc-cnw-rule.is-compact {
-  gap: 3px;
+  gap: 4px;
   width: 100%;
 }
 .kc-cnw-rule.is-compact .kc-cnw-rule-name {
@@ -118,7 +118,7 @@
 .kc-cnw-editor {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 .kc-cnw-editor > * {
   max-width: 760px;
@@ -202,8 +202,8 @@
 .kc-cnw-checks {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
-  padding-top: 5px;
+  gap: 6px 16px;
+  padding-top: 6px;
 }
 .kc-cnw-control input[inputmode='decimal'],
 .kc-cnw-control input[type='number'] {
@@ -224,7 +224,7 @@
   align-items: center;
   gap: 8px;
   margin-bottom: -16px;
-  padding: 10px 0 14px;
+  padding: 8px 0 12px;
   border-top: 1px solid var(--line-100);
   background: var(--bg-100);
 }
@@ -245,7 +245,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
-  padding-top: 5px;
+  padding-top: 6px;
 }
 .kc-cnw-channel {
   display: inline-flex;
