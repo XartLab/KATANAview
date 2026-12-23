@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { resolveInputs, type Bar, type ChartApi, type SeriesMarker } from '@katanaview/chart'
+import { resolveInputs, type ChartApi, type SeriesMarker } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useMemo } from 'react'
 import { inputValues, scriptStudy, subscribeScriptOutputs } from '../../../analysis/script/study'
@@ -20,7 +20,14 @@ import type { PanelContext } from '../../kit/types'
 import { token } from '../appearance/css-token'
 import type { PriceGrid } from '../shared'
 import { tickSizeOf } from '@katanaview/market/rules'
-import { intervalCadence, setStrategyMarkers, strategyLayers, strategyMarkers, tickText } from './strategy-overlay'
+import {
+  intervalCadence,
+  runFingerprint,
+  setStrategyMarkers,
+  strategyLayers,
+  strategyMarkers,
+  tickText,
+} from './strategy-overlay'
 import { currentInterval } from '../timeframe/timeframes'
 
 // 图上的脚本策略（M3，#1993；决策记录 2026-11-15「脚本策略接口」）：声明里写了 strategy 的脚本图层，拿图上同一段 K 线交给本机服务跑
@@ -29,9 +36,6 @@ import { currentInterval } from '../timeframe/timeframes'
 
 /** 脚本结果一来就会连着来几次（每个脚本各算完一次）：等这么久没有新的再发请求（起步值，待定：只为合并同一批通知，跟行情频率无关）。 */
 const SETTLE_MS = 300
-
-const fingerprint = (bars: readonly Bar[]) =>
-  bars.length === 0 ? '0' : `${bars.length}:${bars[0].time}:${bars[bars.length - 1].time}`
 
 const exampleTitle = (script: string | undefined) => {
   const example = EXAMPLE_SCRIPTS.find((item) => item.script === script)
@@ -58,6 +62,9 @@ export function StrategyOverlay({
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
   // 回测面板里的「A 股约束」开关（#2170）；品种认出来了、开关变了都要重跑（下面 effect 的依赖）。
   const { ashare: ashareOn } = useStrategyOptions()
+  // 回测用的就是图上这一段 K 线（getBars 已按图上的复权方式取），所以口径天然一致；复权开关一变就要重跑（#3039：原来指纹只看根数与头尾时刻，
+  // 切复权后头尾时刻不变，报告还是旧价算的）。
+  const adjust = resolved.state === 'ready' ? effectiveAdjust(ctx.settings, resolved.source, layers) : 'none'
   const instrumentId = resolved.state === 'ready' ? resolved.instrument.symbol : ''
   const interval = currentInterval(ctx.settings)
   const timeFrame = interval.kind === 'time' ? interval.id : null
@@ -73,8 +80,7 @@ export function StrategyOverlay({
     const colors = { buy: token('--pnl-up', '#5bd36b'), sell: token('--pnl-down', '#ff5a5a') }
     const instrument = resolved.state === 'ready' ? resolved.instrument : null
     // 图上的价是复权价时涨跌停价按复权价算会偏，报告里写明（adjusted）；数据源不支持复权、柱从逐笔建时 effectiveAdjust 是 none。
-    const adjusted = resolved.state === 'ready' && effectiveAdjust(ctx.settings, resolved.source, layers) !== 'none'
-    const { request: ashare, constraints } = ashareRun(instrument, times, ashareOn, adjusted)
+    const { request: ashare, constraints } = ashareRun(instrument, times, ashareOn, adjust !== 'none')
     // 沪深 300 日线基准只给 A 股品种；数据源 id 去掉 service: 前缀（服务里的 id）。
     const benchmarkSource =
       resolved.state === 'ready' && instrument && ASHARE_VENUES.includes(instrument.venue)
@@ -150,7 +156,7 @@ export function StrategyOverlay({
       if (timer) clearTimeout(timer)
       timer = setTimeout(() => {
         const bars = api.mainSeries().bars()
-        const print = fingerprint(bars)
+        const print = runFingerprint(bars, adjust)
         // 还没有 K 线：不跑（报告面板写「没有数据」），等数据到了脚本算完再来。
         if (print === last || bars.length === 0) return
         last = print
@@ -177,7 +183,7 @@ export function StrategyOverlay({
       controller?.abort()
       setStrategyMarkers(api, 'script', [])
     }
-  }, [api, wanted, chartId, tick, ashareOn, instrumentId, timeFrame])
+  }, [api, wanted, chartId, tick, ashareOn, instrumentId, timeFrame, adjust])
 
   // 图关了：摘掉这张图的结果。
   useEffect(() => () => pruneStrategyRuns(chartId, 'script', new Set()), [chartId])
