@@ -1197,6 +1197,11 @@
 .kc-mcp-limit {
   grid-area: limit;
 }
+/* 数字框里的数靠右、贴着单位（KatanaUI 的数字框目前只有靠左；应搬到 KatanaUI 做成选项，见 #3049 的 PR「应搬到 KatanaUI 的件」） */
+.kc-mcp-limit .k-num input {
+  padding-right: 4px;
+  text-align: right;
+}
 .kc-mcp-limited {
   grid-area: limited;
   display: flex;

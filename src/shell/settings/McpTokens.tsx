@@ -181,11 +181,16 @@ export function McpTokens({ open }: { open: boolean }) {
           {tokens.length === 0 ? (
             <p className="k-help">{t`还没有发过令牌。`}</p>
           ) : (
-            <ul className="kc-mcp-rows">
-              {tokens.map((row) => (
-                <TokenRow key={row.name} row={row} onRevoke={() => void revoke(row.name)} onSaved={saved} />
-              ))}
-            </ul>
+            <>
+              <ul className="kc-mcp-rows">
+                {tokens.map((row) => (
+                  <TokenRow key={row.name} row={row} onRevoke={() => void revoke(row.name)} onSaved={saved} />
+                ))}
+              </ul>
+              <p className="k-help">
+                {t`每分钟上限按令牌算，改了立即生效，0 是不限；超过的调用回 429，并告诉 Agent 等几秒再试。`}
+              </p>
+            </>
           )}
         </>
       )}
