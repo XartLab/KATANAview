@@ -81,7 +81,8 @@ export function NextDayBody({
   )
   const next = nextTradingDay(date)
 
-  if (readOnly && today.length === 0 && written.length === 0 && hidden.length === 0) return <PanelState title={t`${date} 没有写过验证条件`} />
+  if (readOnly && today.length === 0 && written.length === 0 && hidden.length === 0)
+    return <PanelState title={t`${date} 没有写过验证条件`} />
   if (!readOnly && today.length === 0 && tomorrow.length === 0 && !writing)
     return (
       <PanelState
