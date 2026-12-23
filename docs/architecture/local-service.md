@@ -328,6 +328,8 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 本机开发服务启用 `KATANA_OKX=live` 时，可另设 `KATANA_UTA_MARKET_PORT` 为本机 UTA 的行情端口（例如 `47731`）。OKX 适配器汇总订阅，每秒读一次 `http://127.0.0.1:<端口>/market`。仅使用同一合约的新鲜报价和五档快照。完整盘口就绪后由 OKX 深度流更新，历史、逐笔与 K 线仍用原通道。未设置端口、UTA 离线或没有对应合约时沿用 OKX。此接口只补充公开行情，不参与账户选择、鉴权或订单执行（#3033）。
 
+仅在 `/info` 明确返回 OKX 且 `trading: false` 的纯行情服务上，按需调用 `POST /subscribe` 和 `POST /unsubscribe`。同一端口合并自选和盘口订阅。最后一个使用者离开时只释放本进程收到新增回执的品种，保留原有订阅。UTA 按品种集合管理，其他进程后来共用同一品种时没有独立引用计数。切换页签时后台自选按各品种所属的已连接数据源订阅。
+
 第一个真数据源：OKX 的公开行情，现货 + 永续，**不需要密钥**。桌面外壳里的服务（`child.ts`）装配它，清单里只有 `okx` 一项（没有模拟行情）；
 代码在 `packages/service/src/exchanges/okx/`。公开行情这一层（`exchanges/okx/` 目录本层，不含 `account/`）没有账户、密钥、下单：`exchanges/okx/no-secrets.test.ts` 读源码守着（不许出现密钥、私有接口、交易相关的名字，
 调 `okx-api` 的方法必须在公开行情的白名单里）。账户只读在 `exchanges/okx/account/`（#405，见下「OKX 模拟盘账户」）；网关搬进服务、模拟盘下单各是后面的票。

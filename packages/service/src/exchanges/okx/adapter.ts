@@ -81,7 +81,7 @@ const DEFAULT_TTL = 60 * 60_000
 const FIRST_TIME = Date.UTC(2019, 0, 1)
 /** getBars / getTrades 单次调用最多翻多少条（limit 不限时的保护；OKX 每页 100 条，限频下翻很多页要很久）。 */
 export const MAX_ROWS_PER_CALL = 5000
-/** 一次订阅最多推多少个品种的实时行情（每个品种一路 WebSocket 订阅，OKX 对订阅数有限，具体数待核对）；多出来的只给订阅时的那一次快照。 */
+/** OKX 直连每个品种占一路 WebSocket 订阅（上限待核对）。本机 UTA 共享一份快照，不受此限制。 */
 export const MAX_LIVE_QUOTES = 200
 /** 预设里 OKX 不原生、由 withResample 从日 / 月线合出来的周期。 */
 const SYNTHESIZED_PRESETS = ['D2', 'D3', 'MN3', 'MN6', 'Y']
@@ -581,47 +581,67 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
           if (meta) metas.set(ref, meta)
         }
         if (metas.size === 0 || stopped) return
+        // UTA 订阅跟着自选走，不能等交易所全市场快照，也不能截断到直连的频道数。
+        const latest = new Map<string, number>()
+        const fromUta = new Set<string>()
+        const emit = (meta: OkxMeta, rows: readonly OkxTicker[], local: boolean) => {
+          if (stopped) return
+          const next = new Map<string, Quote24h>()
+          for (const row of rows) {
+            const time = Number(row.ts)
+            const previous = latest.get(meta.instId) ?? 0
+            if ((local || fromUta.has(meta.instId)) && !(time > previous)) continue
+            const quote = toQuote(row, meta)
+            if (!quote) continue
+            if (local) fromUta.add(meta.instId)
+            if (time > previous) latest.set(meta.instId, time)
+            next.set(meta.ref, withInterest(meta.ref, quote))
+          }
+          if (next.size > 0) onQuotes(next)
+        }
+        if (uta) {
+          for (const meta of metas.values()) {
+            stops.push(
+              uta.subscribe(meta.instId, ({ ticker }) => {
+                if (ticker) emit(meta, [ticker], true)
+              }),
+            )
+          }
+        }
         // 订阅时先推一次：按用到的产品类型各取一次全量行情（一次请求覆盖所有品种）。
         const products = new Set([...metas.values()].map((meta) => meta.product))
         const [spot, swap, interests] = await Promise.all([
-          products.has('spot') ? rest.tickers('SPOT') : [],
-          products.has('perp') ? rest.tickers('SWAP') : [],
+          products.has('spot')
+            ? rest.tickers('SPOT').catch((e: unknown) => {
+                log('现货行情快照失败', e)
+                return []
+              })
+            : [],
+          products.has('perp')
+            ? rest.tickers('SWAP').catch((e: unknown) => {
+                log('永续行情快照失败', e)
+                return []
+              })
+            : [],
           products.has('perp') ? rest.openInterest().catch(() => [] as OkxOpenInterest[]) : [],
         ])
         if (stopped) return
-        const tickers = [...spot, ...swap]
+        const tickers = [...spot, ...swap].filter((row) => {
+          if (!uta) return true
+          const time = Number(row.ts)
+          if (fromUta.has(row.instId) && !(time > latest.get(row.instId)!)) return false
+          if (Number.isFinite(time)) latest.set(row.instId, time)
+          return true
+        })
         const first = quotesFrom(metas, tickers, interests)
         if (first.size > 0) onQuotes(first)
         if (stopped) return
-        const initialTimes = uta ? new Map(tickers.map((row) => [row.instId, Number(row.ts)])) : undefined
         for (const meta of [...metas.values()].slice(0, MAX_LIVE_QUOTES)) {
-          let latest = initialTimes?.get(meta.instId) ?? 0
-          let usedUta = false
-          const emit = (rows: readonly OkxTicker[], local: boolean) => {
-            const next = new Map<string, Quote24h>()
-            for (const row of rows) {
-              const time = Number(row.ts)
-              // 只在合流时挡重复和倒序，不改变未收到 UTA 快照时官方推送的行为。
-              if ((local || usedUta) && !(time > latest)) continue
-              const quote = toQuote(row, meta)
-              if (!quote) continue
-              if (local) usedUta = true
-              if (time > latest) latest = time
-              next.set(meta.ref, withInterest(meta.ref, quote))
-            }
-            if (next.size > 0) onQuotes(next)
-          }
           stops.push(
             stream.subscribe({ channel: 'tickers', instId: meta.instId }, (push) => {
-              if (push.kind === 'data') emit(push.data as OkxTicker[], false)
+              if (push.kind === 'data') emit(meta, push.data as OkxTicker[], false)
             }),
           )
-          if (uta)
-            stops.push(
-              uta.subscribe(meta.instId, ({ ticker }) => {
-                if (ticker) emit([ticker], true)
-              }),
-            )
         }
       } catch (error) {
         if (!stopped) log('行情订阅失败', error)

@@ -7,6 +7,11 @@ export function isTradingDesk(workspace: ConsoleWorkspace): boolean {
   const { panes } = workspace.layout
   const chart = panes.filter((pane) => pane.widgets.some((w) => w.kind === 'chart'))
   const tickets = panes.filter((pane) => pane.widgets.some((w) => w.kind === 'orderTicket'))
+  // 只留图表与账户两格时，也能在底栏回看成交，不要求用户再加一个下单面板。
+  if (panes.length === 2 && !tickets.length)
+    return panes.some(
+      (account) => account.widgets.some((w) => w.kind === 'accounts') && chart.some((main) => main !== account),
+    )
   return panes.some(
     (account) =>
       account.widgets.some((w) => w.kind === 'accounts') &&

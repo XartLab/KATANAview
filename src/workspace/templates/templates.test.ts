@@ -126,6 +126,7 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(isTradingDesk(desk)).toBe(true)
     const [side, chart, ticket, account] = layout.panes
     const stacked = { ...account, widgets: [...account.widgets, ...ticket.widgets] }
+    expect(isTradingDesk({ ...desk, layout: { ...layout, panes: [chart, account] } })).toBe(true)
     expect(isTradingDesk({ ...desk, layout: { ...layout, panes: [side, chart, stacked] } })).toBe(false)
     for (const kind of ['watchlist', 'orderBook', 'chart', 'orderTicket', 'accounts']) {
       const panes = layout.panes.map((pane) => ({

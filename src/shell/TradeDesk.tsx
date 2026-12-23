@@ -7,6 +7,10 @@ import { gentle } from '@katana-ui/react/motion'
 import { BookOpen, ChartCandlestick, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react'
 import { animate, AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { AccountBadge } from '../panels/ledger-tables/AccountBadge'
+import { TradeRangeSlot } from '../panels/kit/trade-range-slot'
+import { useNow } from '../ui/use-now'
+import { useLocalService } from './connections/LocalServiceStatus'
+import { Wifi } from 'lucide-react'
 import { selectedAccount } from '../panels/accounts/account-data'
 import { tradableAccounts, pickTradeAccount } from '../panels/kit/order/trade-accounts'
 import { readAccounts } from '../panels/ledger-tables/ledger-view'
@@ -17,6 +21,21 @@ import type { ConsoleController } from '../workspace/store'
 import { foldedMarket, marketPair } from '../workspace/templates/trade-panes'
 import { LastExit, TradeReview, useTradeRows } from './trade-review/TradeReview'
 import '../styles/trade-desk.css'
+
+function DeskClock() {
+  const { t } = useLingui()
+  const service = useLocalService()
+  const now = useNow(1000)
+  return (
+    <div className="kc-desk-time">
+      <time>UTC {new Date(now).toISOString().slice(11, 19)}</time>
+      <span title={t`本机服务`}>
+        <Wifi size={14} />
+        {service.status === 'connected' ? Math.round(service.latencyMs) + ' ms' : '—'}
+      </span>
+    </div>
+  )
+}
 
 type Props = {
   workspace: ConsoleWorkspace
@@ -75,6 +94,9 @@ export function TradeDesk({ workspace, controller, children }: Props) {
   const account = useReviewAccount(controller, workspace)
   const rows = useTradeRows(controller.ledger, account?.id ?? null)
   const pair = marketPair(workspace.layout)
+  const [rangeSlot, setRangeSlot] = useState<HTMLDivElement | null>(null)
+  const singleChart =
+    workspace.layout.panes.filter((p) => p.widgets[p.activeWidgetIndex]?.kind === 'chart').length === 1
   const folded = foldedMarket(workspace.layout)
   const missing =
     pair &&
@@ -108,7 +130,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
           }
         }}
       >
-        <div className="kc-trade-scenes">
+        <footer className="kc-trade-scenes">
           {(pair || folded) && (
             <Button variant="icon" size="icon" title={label} aria-label={label} disabled={!!review} onClick={toggle}>
               {hidden || folded ? <PanelLeftOpen /> : <PanelLeftClose />}
@@ -153,7 +175,9 @@ export function TradeDesk({ workspace, controller, children }: Props) {
               <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />
             </span>
           )}
-        </div>
+          <div className="kc-desk-range" ref={setRangeSlot} hidden={!!review} />
+          <DeskClock />
+        </footer>
         <div ref={stage} className="kc-trade-stage">
           <motion.div
             className="kc-trade-scene"
@@ -162,7 +186,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
             transition={gentle}
             animate={{ opacity: review ? 0 : 1, x: review ? '-8%' : '0%' }}
           >
-            {children(hidden)}
+            <TradeRangeSlot value={singleChart ? rangeSlot : null}>{children(hidden)}</TradeRangeSlot>
           </motion.div>
           <div inert={!review}>
             <AnimatePresence initial={false}>

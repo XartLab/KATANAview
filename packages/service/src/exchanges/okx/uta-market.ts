@@ -109,6 +109,7 @@ function createFeed(base: string) {
     const result = market.safeParse(await request('/market', undefined, signal))
     if (signal.aborted || !result.success) return
     const rows = result.data.instruments
+    const quoting = new Set<string>()
     for (const { instId, on } of listeners) {
       if (rows[instId] === undefined) continue
       const row = instrument.safeParse(rows[instId])
@@ -116,11 +117,13 @@ function createFeed(base: string) {
       const { ticker, book } = row.data
       if (ticker && ticker.instId !== instId) continue
       if (book?.instId !== undefined && book.instId !== instId) continue
+      if (ticker) quoting.add(instId)
       on(row.data)
     }
     // UTA 重启、清空订阅时自动补齐。首帧到来之前按源的空闲周期等待，避免空转重订。
     const missing = [...wanted()].filter((id) => {
-      if (rows[id] !== undefined) {
+      // 实测退订后在途的最后一帧盘口会重新写入 /market。不能据此判定报价仍在订阅。
+      if (quoting.has(id)) {
         waiting.delete(id)
         return false
       }

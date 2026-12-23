@@ -237,7 +237,15 @@ function control(trading = false) {
     if (path === '/market')
       return Response.json({
         source: carried.size ? 'ws' : 'none',
-        instruments: Object.fromEntries([...carried].map((id) => [id, { updated_ms: Date.now() }])),
+        instruments: {
+          'SOL-USDT': { updated_ms: Date.now(), book: { ...book(0), instId: 'SOL-USDT' } },
+          ...Object.fromEntries(
+            [...carried].map((id) => [
+              id,
+              { updated_ms: Date.now(), ticker: { ...ticker(0), instId: id, ts: String(Date.now()) } },
+            ]),
+          ),
+        },
       })
     const ids: string[] = JSON.parse(typeof init?.body === 'string' ? init.body : '{}').instruments
     calls.push([path, ids])

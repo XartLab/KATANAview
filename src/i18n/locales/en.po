@@ -142,6 +142,11 @@ msgstr "{0, plural, one {# position} other {# positions}}"
 msgid "{0, plural, other {# 个交易所}}"
 msgstr "{0, plural, one {# exchange} other {# exchanges}}"
 
+#. placeholder {0}: counts.marketOnly
+#: src/connections/connect/connection-summary.ts
+msgid "{0, plural, other {# 个仅行情}}"
+msgstr "{0, plural, other {# market data only}}"
+
 #. placeholder {0}: counts.error
 #: src/connections/connect/connection-summary.ts
 msgid "{0, plural, other {# 个出错}}"
@@ -5730,6 +5735,10 @@ msgstr "Popularity"
 #: src/analysis/board.ts
 msgid "人气榜、飙升榜与题材热点并排"
 msgstr "Popularity board, fast-risers board and limit-up themes side by side"
+
+#: src/connections/connect/connection-summary.ts
+msgid "仅行情 · 账户未配置"
+msgstr "Market data only · Account not configured"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
@@ -14661,6 +14670,7 @@ msgstr "Your computer's clock is too far from OKX's: sync the system time and tr
 #: src/shell/connections/LocalServiceStatus.tsx
 #: src/shell/Gate.tsx
 #: src/shell/settings/settings-pages.ts
+#: src/shell/TradeDesk.tsx
 msgid "本机服务"
 msgstr "Local service"
 
