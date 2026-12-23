@@ -112,6 +112,8 @@ ${note}`
       if (ready && result.ok) {
         host.briefs.act({ type: 'wait', module, date, focus: direction })
         if (direction) rememberFocus(direction)
+        // 框里换成实际发出去的样子（去了首尾空白、并了换行、截到 80 字）。
+        setFocus(direction ?? '')
       }
     })()
   }
