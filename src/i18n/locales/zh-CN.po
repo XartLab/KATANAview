@@ -6216,6 +6216,10 @@ msgstr "企业"
 msgid "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
 msgstr "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
 
+#: src/shell/settings/VoiceSettings.tsx
+msgid "会念："
+msgstr "会念："
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.aliceSession.title"
@@ -16389,8 +16393,8 @@ msgstr "没办成"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
-msgid "没勾的档照常进提醒与收件箱，只是不念"
-msgstr "没勾的档照常进提醒与收件箱，只是不念"
+msgid "没勾的只是不念，提示与收件箱照旧"
+msgstr "没勾的只是不念，提示与收件箱照旧"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "没卸载成：连不上本机服务"
@@ -16432,8 +16436,13 @@ msgstr "没建成：浏览器的存储写不进去（空间满了或被禁用了
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
-msgid "没念完：被打断了，或浏览器拒绝出声"
-msgstr "没念完：被打断了，或浏览器拒绝出声"
+msgid "没念完：被打断了"
+msgstr "没念完：被打断了"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "没念完：语音引擎一直没回话"
+msgstr "没念完：语音引擎一直没回话"
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "没成功"
@@ -17214,6 +17223,11 @@ msgstr "测试连接"
 #: src/shell/menus/AddMenu.tsx
 msgid "浏览全部模板…"
 msgstr "浏览全部模板…"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "浏览器不让出声：先在页面上点一下再试"
+msgstr "浏览器不让出声：先在页面上点一下再试"
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
@@ -18045,6 +18059,10 @@ msgstr "用户译文"
 msgid "service.alpaca.iexNote"
 msgstr "用的是 IEX 行情：只覆盖美国股票成交量的一小部分（约 2.5%），成交量与 K 线会比全市场的小；要全市场行情需订阅 SIP"
 
+#: src/shell/settings/VoiceSettings.tsx
+msgid "用语音念提醒"
+msgstr "用语音念提醒"
+
 #: src/analysis/ashare-tools.ts
 msgid "由日线推的连板与连跌梯队：涨停、炸板、断板，或跌停、翘板、止跌，按档分组，标一字板；点一行联动"
 msgstr "由日线推的连板与连跌梯队：涨停、炸板、断板，或跌停、翘板、止跌，按档分组，标一字板；点一行联动"
@@ -18858,6 +18876,12 @@ msgstr "精选 90/93/95"
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "系统代理 {via}"
 msgstr "系统代理 {via}"
+
+#. placeholder {0}: reason || '?'
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "系统的语音引擎没能出声（{0}）"
+msgstr "系统的语音引擎没能出声（{0}）"
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -20018,6 +20042,7 @@ msgid "要在 instruments 里列出这个源提供的品种"
 msgstr "要在 instruments 里列出这个源提供的品种"
 
 #: src/shell/settings/VoiceSettings.tsx
+msgctxt "level"
 msgid "要处理"
 msgstr "要处理"
 
@@ -20221,6 +20246,7 @@ msgid "训练场 · 看盘快问（demo）"
 msgstr "训练场 · 看盘快问（demo）"
 
 #: src/shell/settings/VoiceSettings.tsx
+msgctxt "level"
 msgid "记录"
 msgstr "记录"
 
@@ -20472,6 +20498,7 @@ msgid "请求口限频（每分钟最多几次）与一次最多几只；本机�
 msgstr "请求口限频（每分钟最多几次）与一次最多几只；本机的源没有限频"
 
 #: src/shell/settings/VoiceSettings.tsx
+msgctxt "level"
 msgid "请知悉"
 msgstr "请知悉"
 

@@ -5,6 +5,7 @@ import type { InboxFacts } from '../../../connections/agent/inbox'
 import { DEFAULT_VOICE_PREFS, decodeVoicePrefs, sameVoicePrefs } from './voice-prefs'
 import {
   headline,
+  label,
   langOfVoice,
   readDigits,
   readIntegerZh,
@@ -142,6 +143,26 @@ describe('档与合并', () => {
     expect(summary([a, b], 'en')).toBe('6 0 0 5 1 9 hit limit up, and 1 more')
     const alert: VoiceEvent = { kind: 'alert', id: 'x', trigger: trigger({ at: 1 }), name: '贵州茅台' }
     expect(summary([a, alert], 'zh')).toBe('贵州茅台上穿一千六百八十八点零零元，另有一条')
+  })
+
+  it('给人看的一行：数字照写；代码后面跟中文时空一格', () => {
+    const alert: VoiceEvent = { kind: 'alert', id: 'x', trigger: trigger(), name: '贵州茅台' }
+    expect(label(alert, 'zh')).toBe('贵州茅台 上穿 1688.00')
+    expect(
+      label(
+        { kind: 'alert', id: 'y', trigger: trigger({ symbol: 'SIM1USDT-PERP.SIM', condition: 'greater', price: 2 }) },
+        'zh',
+      ),
+    ).toBe('SIM1USDT.P 高于 2')
+    expect(label(cn('cn.limit_up', '605990.XSHG', { name: '模拟沪主板' }), 'zh')).toBe('模拟沪主板 涨停')
+    expect(label(cn('cn.limit_up', '600519.XSHG', { name: '贵州茅台' }), 'en')).toBe('600519 hit limit up')
+    expect(label(cn('cn.board', 'BK0475', { name: '银行' }), 'zh')).toBe('板块异动：银行')
+    expect(
+      headline(
+        { kind: 'alert', id: 'y', trigger: trigger({ symbol: 'SIM1USDT-PERP.SIM', condition: 'greater', price: 2 }) },
+        'zh',
+      ),
+    ).toBe('SIM1USDT.P 高于二')
   })
 
   it('语音的语言换成句子的语言', () => {

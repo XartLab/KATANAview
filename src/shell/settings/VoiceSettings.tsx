@@ -28,7 +28,7 @@ const SAMPLE: VoiceEvent = {
   facts: { kind: 'cn.limit_up', subject: '600519.XSHG', name: '贵州茅台', price: 1688.5 },
 }
 
-type Trial = 'idle' | 'speaking' | 'done' | 'failed'
+type Trial = { state: 'idle' | 'speaking' | 'done' } | { state: 'failed'; reason: string }
 
 /** 下拉里「自动」那一项的值（Radix 的选项值不能是空串；存的时候换回空串）。 */
 const AUTO = 'auto'
@@ -41,14 +41,14 @@ export function VoiceSettings({ controller }: { controller: ConsoleController })
   // 拖滑块时先只改显示，松手再存（同提示音的音量）。
   const [rate, setRate] = useState<number | null>(null)
   const [volume, setVolume] = useState<number | null>(null)
-  const [trial, setTrial] = useState<Trial>('idle')
+  const [trial, setTrial] = useState<Trial>({ state: 'idle' })
   const own = useRef<ReturnType<typeof createPageBroadcaster> | null>(null)
   const hint = useId()
 
   const tierName: Record<VoiceTier, string> = {
-    action: t`要处理`,
-    notice: t`请知悉`,
-    record: t`记录`,
+    action: t({ message: '要处理', context: 'level' }),
+    notice: t({ message: '请知悉', context: 'level' }),
+    record: t({ message: '记录', context: 'level' }),
   }
   const tierHint: Record<VoiceTier, string> = {
     action: t({ message: '价格提醒', context: 'tooltip' }),
@@ -64,12 +64,24 @@ export function VoiceSettings({ controller }: { controller: ConsoleController })
   const noChinese = status.supported && status.voices.length > 0 && !status.voices.some((voice) => voice.zh)
   const disabled = !status.supported
 
+  /** 没念完的原因，按引擎的错误码说人话（码照写在括号里，查得到）。 */
+  const failure = (reason: string) =>
+    reason === 'interrupted' || reason === 'canceled'
+      ? t({ message: '没念完：被打断了', context: 'tooltip' })
+      : reason === 'not-allowed'
+        ? t({ message: '浏览器不让出声：先在页面上点一下再试', context: 'tooltip' })
+        : reason === 'stuck'
+          ? t({ message: '没念完：语音引擎一直没回话', context: 'tooltip' })
+          : t({ message: `系统的语音引擎没能出声（${reason || '?'}）`, context: 'tooltip' })
+
   const preview = () => {
     speech.markUnlocked()
     const broadcaster = activeBroadcaster() ?? (own.current ??= createPageBroadcaster(controller))
-    setTrial('speaking')
-    const started = broadcaster.preview(sample, (ok) => setTrial(ok ? 'done' : 'failed'))
-    if (!started) setTrial('failed')
+    setTrial({ state: 'speaking' })
+    const started = broadcaster.preview(sample, (ok, reason) =>
+      setTrial(ok ? { state: 'done' } : { state: 'failed', reason: reason ?? '' }),
+    )
+    if (!started) setTrial({ state: 'failed', reason: '' })
   }
 
   const voiceOptions: (readonly [string, string])[] = [
@@ -87,7 +99,7 @@ export function VoiceSettings({ controller }: { controller: ConsoleController })
       <h4 className="kc-sound-events-title">{t`语音播报`}</h4>
       <div className="kc-alert-row">
         <span className="kc-alert-label">
-          {t`语音播报`}
+          {t`用语音念提醒`}
           <small>
             {prefs.on
               ? t({
@@ -100,7 +112,7 @@ export function VoiceSettings({ controller }: { controller: ConsoleController })
         <Toggle
           checked={prefs.on}
           disabled={disabled}
-          label={t`语音播报`}
+          label={t`用语音念提醒`}
           onChange={(on) => {
             speech.markUnlocked()
             controller.setVoice({ on })
@@ -198,10 +210,10 @@ export function VoiceSettings({ controller }: { controller: ConsoleController })
           <output className="kc-sound-value">{shownVolume}%</output>
         </span>
       </div>
-      <div className="kc-alert-row">
+      <div className="kc-alert-row kc-voice-tiers-row">
         <span className="kc-alert-label">
           {t`念哪几档`}
-          <small>{t({ message: '没勾的档照常进提醒与收件箱，只是不念', context: 'tooltip' })}</small>
+          <small>{t({ message: '没勾的只是不念，提示与收件箱照旧', context: 'tooltip' })}</small>
         </span>
         <span className="kc-voice-tiers" role="group" aria-label={t`念哪几档`}>
           {VOICE_TIERS.map((tier) => (
@@ -225,24 +237,23 @@ export function VoiceSettings({ controller }: { controller: ConsoleController })
         <span className="kc-alert-label">
           {t`试听`}
           <small id={hint}>
-            {trial === 'speaking'
+            {trial.state === 'speaking'
               ? t({ message: '正在念…', context: 'tooltip' })
-              : trial === 'done'
+              : trial.state === 'done'
                 ? t({ message: '念完了。没听到：看系统音量与上面的音量', context: 'tooltip' })
-                : trial === 'failed'
-                  ? t({ message: '没念完：被打断了，或浏览器拒绝出声', context: 'tooltip' })
+                : trial.state === 'failed'
+                  ? failure(trial.reason)
                   : t({ message: '按现在的语音、语速、音量念一句', context: 'tooltip' })}
           </small>
         </span>
-        <span className="kc-voice-trial">
-          <q className="kc-voice-sample" lang={lang === 'zh' ? 'zh-CN' : 'en'}>
-            {sample}
-          </q>
-          <Button size="sm" disabled={disabled} aria-describedby={hint} onClick={preview}>
-            {trial === 'speaking' ? t`再念一遍` : t`试听`}
-          </Button>
-        </span>
+        <Button size="sm" disabled={disabled} aria-describedby={`${hint} ${hint}-sample`} onClick={preview}>
+          {trial.state === 'speaking' ? t`再念一遍` : t`试听`}
+        </Button>
       </div>
+      <p className="kc-voice-sample" id={`${hint}-sample`}>
+        {t`会念：`}
+        <q lang={lang === 'zh' ? 'zh-CN' : 'en'}>{sample}</q>
+      </p>
     </section>
   )
 }

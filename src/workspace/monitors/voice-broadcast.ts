@@ -74,8 +74,11 @@ export type VoiceBroadcastDeps = {
 export type VoiceBroadcaster = {
   /** 进来一批事件（同一时刻到的一批）。 */
   push(events: readonly VoiceEvent[]): Promise<void>
-  /** 试听：打断正在念的，按现在的语音、语速、音量念这一句；不看开关与档。onFinish：念完（true）或没念完（被打断、出错、卡住）。 */
-  preview(text: string, onFinish?: (ok: boolean) => void): boolean
+  /**
+   * 试听：打断正在念的，按现在的语音、语速、音量念这一句；不看开关与档。onFinish：念完是 true；没念完是 false 加原因：
+   * 引擎的错误码（SpeechSynthesisErrorEvent.error，如 not-allowed、synthesis-failed），被打断是 interrupted，卡住是 stuck。
+   */
+  preview(text: string, onFinish?: (ok: boolean, reason?: string) => void): boolean
   /** 停下、清空排着的（关掉开关时）。 */
   stop(): void
   /** 现在念的与排着的条数（测试用）。 */
@@ -103,7 +106,7 @@ export function createVoiceBroadcaster(deps: VoiceBroadcastDeps): VoiceBroadcast
     text: string,
     voice: SpeechSynthesisVoice | null,
     lang: VoiceLang,
-    onFinish?: (ok: boolean) => void,
+    onFinish?: (ok: boolean, reason?: string) => void,
   ) => {
     const utterance = deps.utter(text)
     utterance.lang = voice?.lang ?? (lang === 'zh' ? 'zh-CN' : 'en-US')
@@ -116,31 +119,32 @@ export function createVoiceBroadcaster(deps: VoiceBroadcastDeps): VoiceBroadcast
         // 卡住了：取消，接着念排着的。
         if (finished) return
         engine.cancel()
-        done(false)
+        done(false, 'stuck')
       },
       stuckAfterMs(text, prefs.rate),
     )
-    /** 这一句了结（只一次）：念完是 true，被打断、出错、卡住是 false。 */
-    const finish = (ok: boolean) => {
+    /** 这一句了结（只一次）：念完是 true，被打断、出错、卡住是 false 加原因。 */
+    const finish = (ok: boolean, reason?: string) => {
       if (finished) return false
       finished = true
       clearTimer(timer)
-      onFinish?.(ok)
+      onFinish?.(ok, reason)
       return true
     }
     /** 念完或念不下去：接着念排着的。 */
-    const done = (ok: boolean) => {
-      if (!finish(ok)) return
+    const done = (ok: boolean, reason?: string) => {
+      if (!finish(ok, reason)) return
       if (speaking === handle) speaking = null
       flush()
     }
     /** 被试听打断、被关掉：不接着念（打断的人自己接着做）。 */
-    const handle = { abandon: () => void finish(false) }
+    const handle = { abandon: () => void finish(false, 'interrupted') }
     speaking = handle
     utterance.onend = () => done(true)
     utterance.onerror = (event) => {
-      if ((event as SpeechSynthesisErrorEvent).error === 'not-allowed') deps.relock?.()
-      done(false)
+      const reason = (event as SpeechSynthesisErrorEvent).error
+      if (reason === 'not-allowed') deps.relock?.()
+      done(false, reason)
     }
     engine.speak(utterance)
   }

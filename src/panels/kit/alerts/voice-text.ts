@@ -226,7 +226,7 @@ export function sentence(event: VoiceEvent, lang: VoiceLang): string {
 export function headline(event: VoiceEvent, lang: VoiceLang): string {
   if (event.kind === 'alert') {
     const { name, rule } = alertParts(event, lang)
-    return lang === 'zh' ? `${name.short}${rule}` : `${name.short} ${rule}`
+    return `${name.short}${tie(name.short, lang)}${rule}`
   }
   const { facts } = event
   const word = EVENT_WORD[facts.kind]?.[lang] ?? (lang === 'zh' ? 'A股异动' : 'stock move')
@@ -235,7 +235,31 @@ export function headline(event: VoiceEvent, lang: VoiceLang): string {
     return lang === 'zh' ? `${word}：${name}` : `${word}: ${name}`
   }
   const name = who(facts.subject, facts.name, lang)
-  return lang === 'zh' ? `${name.short}${word}` : `${name.short} ${word}`
+  return `${name.short}${tie(name.short, lang)}${word}`
+}
+
+/** 名字与后面的词之间：英文空格；中文里名字是汉字时不空，是代码（SIM1USDT.P）时空一格，不然挤在一起。 */
+const tie = (name: string, lang: VoiceLang) => (lang === 'en' || !hasCjk(name.slice(-1)) ? ' ' : '')
+
+/**
+ * 给人看的一行（合并提示里列的那几条）：跟念的同一种语言，但数字照写，不写成念法（念法「一千六百八十八点零零元」放在界面上难读）。
+ * 贵州茅台 涨停 / 600519 上穿 1688.00 / 板块异动：银行。
+ */
+export function label(event: VoiceEvent, lang: VoiceLang): string {
+  if (event.kind === 'alert') {
+    const { trigger } = event
+    const code = parseSymbolRef(trigger.symbol).code
+    const name = event.name && !(lang === 'en' && hasCjk(event.name)) ? event.name : code
+    const word = CONDITION_WORD[trigger.condition]?.[lang] ?? (lang === 'zh' ? '触发提醒' : 'alert triggered')
+    const places = event.decimals ?? (isCn(trigger.symbol) ? CN_DEFAULT_DECIMALS : undefined)
+    return `${name} ${word} ${priceDigits(trigger.price, places)}`
+  }
+  const { facts } = event
+  const word = EVENT_WORD[facts.kind]?.[lang] ?? (lang === 'zh' ? 'A股异动' : 'stock move')
+  if (facts.kind === CN_WATCH_CODES.board) return `${word}${lang === 'zh' ? '：' : ': '}${facts.name ?? facts.subject}`
+  const code = parseSymbolRef(facts.subject).code
+  const name = facts.name && facts.name !== facts.subject && !(lang === 'en' && hasCjk(facts.name)) ? facts.name : code
+  return `${name} ${word}`
 }
 
 const TIER_RANK: Readonly<Record<VoiceTier, number>> = { action: 0, notice: 1, record: 2 }

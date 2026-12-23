@@ -216,6 +216,14 @@ describe('语音播报器', () => {
     expect(r.said.at(-1)!.text).toBe('Beta, 6 0 5 9 9 0, hit limit up')
   })
 
+  it('试听没念成：回报引擎的错误码（设置页照它说原因）', () => {
+    const r = rig()
+    const results: [boolean, string | undefined][] = []
+    r.broadcaster.preview('hello', (ok, reason) => results.push([ok, reason]))
+    r.said[0]!.fail('synthesis-failed')
+    expect(results).toEqual([[false, 'synthesis-failed']])
+  })
+
   it('关掉：停下、清空排着的', async () => {
     const r = rig()
     await r.broadcaster.push([ev('cn.limit_up', '甲', 1)])

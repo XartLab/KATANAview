@@ -7,7 +7,7 @@ import { openSourceIds } from '../../connections/connect/connection'
 import { monitorClient } from '../../connections/service/monitor'
 import { liveSourceFor } from '../../connections/sources/sources'
 import { i18n } from '../../i18n/i18n'
-import { headline, type VoiceEvent } from '../../panels/kit/alerts/voice-text'
+import { label, type VoiceEvent } from '../../panels/kit/alerts/voice-text'
 import { followCnWatchFeed } from '../monitors/cn-watch-feed'
 import { speech } from '../monitors/speech'
 import { createVoiceBroadcaster, silencedIds, type VoiceBroadcaster } from '../monitors/voice-broadcast'
@@ -52,7 +52,7 @@ export function createPageBroadcaster(controller: Host): VoiceBroadcaster {
       announceVoice({
         kind: 'merged',
         spoken: text,
-        items: [lead, ...events.filter((event) => event !== lead)].map((event) => headline(event, lang)),
+        items: [lead, ...events.filter((event) => event !== lead)].map((event) => label(event, lang)),
       }),
     onLocked: (events) => announceVoice({ kind: 'locked', count: events.length }),
   })
