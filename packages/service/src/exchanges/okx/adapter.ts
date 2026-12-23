@@ -37,6 +37,7 @@ import {
 import type { OkxRest } from './rest.ts'
 import type { OkxStream } from './stream.ts'
 import type { OkxLinkState, OkxOpenInterest, OkxPush, OkxTicker, OkxTrade } from './types.ts'
+import type { UtaMarket } from './uta-market.ts'
 
 // OKX 数据源适配器（#404）：公开行情，现货 + 永续，不需要密钥。品种目录与 24 小时行情、K 线（历史 + 实时）、逐笔、盘口。
 // 账户（#405，只读）是同一个数据源的另外两个能力 account / trading：由 okx/account/ 的管理器经 AccountPort 接进来，
@@ -56,6 +57,8 @@ export type AccountPort = {
 export type OkxAdapterOptions = {
   rest: OkxRest
   stream: OkxStream
+  /** 本机 UTA 只补报价和首份整本前的五档，不进入逐笔订阅。 */
+  uta?: UtaMarket
   /** 账户（只读）；不给就是这个数据源没有账户能力，两个能力都写「没有」。 */
   account?: AccountPort
   /** 历史行情的块缓存（#394 PR 5）：给了，回放取过的历史存下来，同一段第二次不再发请求。 */
@@ -108,7 +111,7 @@ const DISCONNECTED: Message = /*i18n*/ { id: 'service.okx.marketDown', message: 
 const abortError = () => new DOMException('已取消', 'AbortError')
 
 export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
-  const { rest, stream } = options
+  const { rest, stream, uta } = options
   const log = options.log ?? ((message, error) => console.error(`[okx] ${message}`, error ?? ''))
   const ttl = options.directoryTtlMs ?? DEFAULT_TTL
   // 没给存档就只在内存里（测试、不落盘的入口）。
@@ -534,7 +537,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
         void metaFor(symbol, now()).then(
           (meta) => {
             if (stopped) return
-            stop = subscribeOkxDepth({ stream, meta, link, backoff: options.depthBackoff }, onDepth, onStatus)
+            stop = subscribeOkxDepth({ stream, meta, link, uta, backoff: options.depthBackoff }, onDepth, onStatus)
           },
           (error: unknown) => {
             if (!stopped) onStatus?.(false, errorText(error))
@@ -586,20 +589,39 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
           products.has('perp') ? rest.openInterest().catch(() => [] as OkxOpenInterest[]) : [],
         ])
         if (stopped) return
-        const first = quotesFrom(metas, [...spot, ...swap], interests)
+        const tickers = [...spot, ...swap]
+        const first = quotesFrom(metas, tickers, interests)
         if (first.size > 0) onQuotes(first)
+        if (stopped) return
+        const initialTimes = uta ? new Map(tickers.map((row) => [row.instId, Number(row.ts)])) : undefined
         for (const meta of [...metas.values()].slice(0, MAX_LIVE_QUOTES)) {
+          let latest = initialTimes?.get(meta.instId) ?? 0
+          let usedUta = false
+          const emit = (rows: readonly OkxTicker[], local: boolean) => {
+            const next = new Map<string, Quote24h>()
+            for (const row of rows) {
+              const time = Number(row.ts)
+              // 只在合流时挡重复和倒序，不改变未收到 UTA 快照时官方推送的行为。
+              if ((local || usedUta) && !(time > latest)) continue
+              const quote = toQuote(row, meta)
+              if (!quote) continue
+              if (local) usedUta = true
+              if (time > latest) latest = time
+              next.set(meta.ref, withInterest(meta.ref, quote))
+            }
+            if (next.size > 0) onQuotes(next)
+          }
           stops.push(
             stream.subscribe({ channel: 'tickers', instId: meta.instId }, (push) => {
-              if (push.kind !== 'data') return
-              const next = new Map<string, Quote24h>()
-              for (const row of push.data) {
-                const quote = toQuote(row as OkxTicker, meta)
-                if (quote) next.set(meta.ref, withInterest(meta.ref, quote))
-              }
-              if (next.size > 0) onQuotes(next)
+              if (push.kind === 'data') emit(push.data as OkxTicker[], false)
             }),
           )
+          if (uta)
+            stops.push(
+              uta.subscribe(meta.instId, ({ ticker }) => {
+                if (ticker) emit([ticker], true)
+              }),
+            )
         }
       } catch (error) {
         if (!stopped) log('行情订阅失败', error)
@@ -646,6 +668,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       }
     },
     close() {
+      uta?.close()
       stopLink()
       stopAccount?.()
       options.account?.close()

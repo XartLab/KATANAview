@@ -29,6 +29,7 @@ import { createOkxAdapter, type OkxAdapter } from './adapter.ts'
 import { toInstrument, type OkxMeta } from './mapping.ts'
 import { createOkxRest, type OkxRestOptions } from './rest.ts'
 import { createOkxStream, type OkxStreamOptions } from './stream.ts'
+import { createUtaMarket } from './uta-market.ts'
 
 // 正式运行用的 OKX 数据源：真的 okx-api 实现的 OkxRest / OkxStream 连 OKX 官方（不给地址就是 www.okx.com），公开行情，不需要密钥。
 // 适配器是惰性的：造出来不联网，第一次有人用才连。外壳里的服务进程（child.ts）装配它；开发入口 dev/run.ts 按环境变量选真的还是假 OKX。
@@ -144,9 +145,12 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
         })
       }
     : undefined
+  // 只给真实 OKX 公开行情补快照，开发和测试用的假端点保持隔离。
+  const customEndpoint = options.rest?.baseUrl || options.stream?.wsUrl
   const adapter = createOkxAdapter({
     rest,
     stream,
+    uta: customEndpoint ? undefined : createUtaMarket(process.env.KATANA_UTA_MARKET_PORT),
     ...(options.historyCache ? { historyCache: options.historyCache } : {}),
     ...(options.onReconnect ? { onReconnect: options.onReconnect } : {}),
     ...(options.derivatives ? { derivatives: options.derivatives } : {}),

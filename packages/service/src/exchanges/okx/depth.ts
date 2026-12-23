@@ -6,6 +6,7 @@ import { createBook, type RawLevel } from './book.ts'
 import { baseAmount, type OkxMeta } from './mapping.ts'
 import type { OkxStream } from './stream.ts'
 import type { OkxBookData, OkxLinkState } from './types.ts'
+import type { UtaMarket } from './uta-market.ts'
 
 // 一路盘口订阅（Datafeed.subscribeDepth）：订 OKX 的 books 通道（400 档，公开、不需要登录；books-l2-tbt 等逐笔深档要登录，本票不接），
 // 先收整本，之后每条增量先验序号（prevSeqId 接得上上一条的 seqId）和校验和，验不过、断档、断线都是同一件事：
@@ -17,6 +18,7 @@ export const BOOK_CHANNEL = 'books'
 export type DepthOptions = {
   stream: OkxStream
   meta: OkxMeta
+  uta?: UtaMarket
   /** 连接状态（断了就等整本）。 */
   link: { state(): OkxLinkState | 'idle'; subscribe(listener: (state: OkxLinkState) => void): () => void }
   /** 第几次连续失败后等多久重订，毫秒。默认 0、250、500、1000…封顶 15 秒。 */
@@ -45,6 +47,13 @@ export function subscribeOkxDepth(
   let failures = 0
   let timer: ReturnType<typeof setTimeout> | null = null
   let stopped = false
+  // UTA 只有五档，不能用它接官方增量，也不能覆盖已拿到的整本。
+  let utaTime = 0
+  const stopUta = options.uta?.subscribe(meta.instId, ({ book: preview }) => {
+    if (!preview || Number(preview.ts) <= utaTime) return
+    utaTime = Number(preview.ts)
+    onDepth({ time: utaTime, snapshot: true, bids: levels(preview.bids, meta), asks: levels(preview.asks, meta) })
+  })
 
   const resync = (why: Message) => {
     book.reset()
@@ -88,8 +97,14 @@ export function subscribeOkxDepth(
       }
       const time = Number.isFinite(result.time) ? result.time : Date.now()
       if (push.action === 'snapshot') {
-        const whole = book.levels()
+        stopUta?.()
         awaiting = false
+      }
+      // 官方首本可能比预览旧。仍按序合并，追上预览时必须发完整簿，不能直接发增量。
+      if (time < utaTime) continue
+      if (push.action === 'snapshot' || utaTime > 0) {
+        const whole = book.levels()
+        utaTime = 0
         failures = 0
         onDepth({ time, snapshot: true, bids: levels(whole.bids, meta), asks: levels(whole.asks, meta) })
         onStatus?.(true)
@@ -119,6 +134,7 @@ export function subscribeOkxDepth(
 
   return () => {
     stopped = true
+    stopUta?.()
     if (timer) clearTimeout(timer)
     stopLink()
     stopStream()
