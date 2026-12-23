@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ConfigProblem, CustomSourceConfig, ParsedConfig } from './config.ts'
 import type { CustomSources } from './sources.ts'
+import { tableSummaries, type TableSummary } from './tables.ts'
 
 // 导入配置前的预览（#2377，TSP 的「单表配置分享」X17：导入前先预览、同名可换标识、不覆盖已有的配置与 token）：
 // 这份配置会登记哪些数据集与记录型 schema、标识（id）会不会撞上已有的或内置的；撞上了可以换一个标识再预览。
@@ -18,6 +19,8 @@ export type ImportPreview = {
   suggestedId: string | null
   auth: CustomSourceConfig['auth']['type']
   datasets: string[]
+  /** 扩展表（#3034）：表名、编号、中文名、形状。 */
+  tables: TableSummary[]
   schemas: { schema: string; source: 'file' | 'http'; poll: number | null }[]
 }
 
@@ -73,6 +76,7 @@ export function previewImport(
       suggestedId,
       auth: config.auth.type,
       datasets: Object.keys(config.datasets),
+      tables: tableSummaries(config),
       schemas: Object.entries(config.records).map(([schema, record]) => ({
         schema,
         source: record.file ? 'file' : 'http',

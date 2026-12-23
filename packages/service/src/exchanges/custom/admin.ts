@@ -6,7 +6,8 @@
 //   DELETE /data-sources/<id>     删连接，连同它的 token
 //   GET    /data-sources/venues   用户登记的场所；POST 登记（{code, name, mic?, timezone?}，已有 409），PUT /data-sources/venues/<代码> 改，DELETE 删（有连接在用回 409 带连接 id）
 //   POST   /data-sources/import-preview  导入前预览（{text, id?}，#2377）：这份配置会登记哪些数据集与 schema、id 撞不撞已有的或内置的、撞了换哪个；给 id 就按这个标识预览（配置原文的 id 行换掉）；只校验不存
-//   POST   /data-sources/preview  试取一次（{text, dataset, params?, token?}）：用没存的配置也能试；没给 token 用已存的
+//   POST   /data-sources/preview  试取一次（{text, dataset, params?, token?}，或 {text, table, …} 试一张扩展表，#3034）：用没存的配置也能试；没给 token 用已存的。
+//                                 扩展表的回答多带编号、清洗统计（每类原因几行、前几条原样）
 // token 走 /credentials/<id>（同交易所密钥那一族）：存进保险箱，名字 source-<id>；回答里只说存没存，不回显。
 // 线上帧（WebSocket）里没有这些：token 不进线上，配置的增删也只给界面。
 
@@ -17,8 +18,9 @@ import { BodyError, readJson, type AdminReply, type CredentialAdmin } from '../.
 import type { SecretVault } from '../../secrets/vault.ts'
 import { parseConfig } from './config.ts'
 import { previewImport } from './import-preview.ts'
-import { previewCustom, providerFor } from './query.ts'
+import { previewCustom, providerFor, providerWith } from './query.ts'
 import type { CustomSources } from './sources.ts'
+import { previewTable, tableSummaries } from './tables.ts'
 import type { VenueRegistry } from './venues.ts'
 
 export const DATA_SOURCES_PATH = '/data-sources'
@@ -94,6 +96,7 @@ export function createDataSourceAdmin(
         name: info.name,
         text: custom.text(info.id),
         datasets: Object.keys(config.datasets),
+        tables: tableSummaries(config),
         auth: config.auth.type,
         tokenStored: tokens.has(info.id),
         venue: config.venue ?? null,
@@ -108,19 +111,36 @@ export function createDataSourceAdmin(
     })
 
   async function preview(body: unknown): Promise<AdminReply> {
-    const { text, dataset, params, token } = (body ?? {}) as Record<string, unknown>
-    if (typeof text !== 'string' || typeof dataset !== 'string')
-      return { status: 400, body: { error: 'invalid', message: 'text and dataset are required' } }
+    const { text, dataset, table, params, token } = (body ?? {}) as Record<string, unknown>
+    if (typeof text !== 'string' || (typeof dataset !== 'string' && typeof table !== 'string'))
+      return { status: 400, body: { error: 'invalid', message: 'text and dataset (or table) are required' } }
     const parsed = parse(text)
     if (!parsed.ok) return { status: 422, body: { error: 'invalid_config', problems: parsed.problems } }
     const { config } = parsed
-    if (!config.datasets[dataset]) return { status: 400, body: { error: 'invalid', message: `no dataset ${dataset}` } }
+    if (typeof table === 'string' ? !Object.hasOwn(config.tables, table) : !config.datasets[dataset as string])
+      return {
+        status: 400,
+        body: {
+          error: 'invalid',
+          message: `no ${typeof table === 'string' ? 'table' : 'dataset'} ${String(table ?? dataset)}`,
+        },
+      }
     try {
-      const result = await previewCustom(config, dataset, (params ?? {}) as Record<string, unknown>, {
-        provider: providerFor(config, dataset, options),
+      const given = (params ?? {}) as Record<string, unknown>
+      const query = {
         token: typeof token === 'string' && token !== '' ? token : await tokens.tokenOf(config.id),
         now: options.now,
-      })
+      }
+      const result =
+        typeof table === 'string'
+          ? await previewTable(config, table, given, {
+              ...query,
+              provider: providerWith(config, config.tables[table], options),
+            })
+          : await previewCustom(config, dataset as string, given, {
+              ...query,
+              provider: providerFor(config, dataset as string, options),
+            })
       return { status: 200, body: result }
     } catch (error) {
       if (error instanceof WireError)
