@@ -382,7 +382,9 @@ function PreviewTable({ preview }: { preview: CustomPreview }) {
       ? table.cleaning.input === 0
         ? t`${table.name}：上游回了 0 行（接口这时没有数据，或参数不对）`
         : t`${table.name}：上游给了 ${table.cleaning.input} 行，清洗后一行也没剩，原因见下面「清洗了什么」`
-      : t`${table.name}：清洗后 ${preview.total} 行，下面是前 ${preview.rows.length} 行`
+      : preview.rows.length === preview.total
+        ? t`${table.name}：清洗后 ${preview.total} 行，全在下面`
+        : t`${table.name}：清洗后 ${preview.total} 行，下面是前 ${preview.rows.length} 行`
     : preview.total === 0
       ? t`上游回了 0 行（接口这时没有数据，或参数不对）`
       : t`取到 ${preview.total} 行，下面是前 ${preview.rows.length} 行（已换成标准列）`
@@ -419,7 +421,8 @@ function PreviewTable({ preview }: { preview: CustomPreview }) {
           </table>
         </div>
       )}
-      {table && <CleaningCard stats={table.cleaning} />}
+      {/* 上游一行都没给时没有可洗的，不出清洗卡（上面那句已经写了 0 行）。 */}
+      {table && table.cleaning.input > 0 && <CleaningCard stats={table.cleaning} />}
     </div>
   )
 }

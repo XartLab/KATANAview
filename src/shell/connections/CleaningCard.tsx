@@ -68,7 +68,11 @@ export function CleaningCard({ stats }: { stats: CleanStats }) {
                         {sample.field !== null && (
                           <span className="kc-clean-cell">
                             {t`列 ${sample.field}：`}
-                            <code>{sampleText(sample.value)}</code>
+                            {sample.value === '' || sample.value === null || sample.value === undefined ? (
+                              <span className="kc-clean-blank">{t`（空）`}</span>
+                            ) : (
+                              <code>{sampleText(sample.value)}</code>
+                            )}
                           </span>
                         )}
                         <code className="kc-clean-raw">{sampleText(sample.row)}</code>

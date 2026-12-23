@@ -509,6 +509,10 @@ export const isNumericColumn = (field: DatasetField) => field.type === 'number'
 /** 预览表的一格：时间按北京时间写，数值按本地写法，缺的是一条横线。 */
 export function formatCell(field: DatasetField, value: DatasetCell | undefined): string {
   if (value === null || value === undefined) return '—'
+  // 只有日期的值（date、compact_date）按约定是那天 UTC 0 点（#193），写成日期，不按北京时间写成「08:00:00」。
+  // 代价：恰好北京时间 08:00:00 的时刻也会写成日期，A 股这一刻不开市，取舍可接受（#3034）。
+  if (field.type === 'time' && typeof value === 'number' && value % 86_400_000 === 0)
+    return new Date(value).toISOString().slice(0, 10)
   if (field.type === 'time' && typeof value === 'number')
     return new Date(value).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
   if (typeof value === 'number') return value.toLocaleString('en-US', { maximumFractionDigits: 6 })

@@ -21,7 +21,10 @@ const STATS: CleanStats = {
       reason: 'symbol_unrecognized',
       action: 'dropped',
       rows: 3,
-      samples: [{ field: 'symbol', value: 'ABC', row: { code: 'ABC', note: 'x'.repeat(400) } }],
+      samples: [
+        { field: 'symbol', value: 'ABC', row: { code: 'ABC', note: 'x'.repeat(400) } },
+        { field: 'symbol', value: '', row: { code: '' } },
+      ],
     },
     { reason: 'unit_converted', action: 'rewritten', rows: 7, samples: [] },
   ],
@@ -40,6 +43,7 @@ describe('清洗了什么', () => {
     expect(out).toContain('单位换算')
     expect(out).toContain('列 symbol：<code>ABC</code>')
     expect(out).toContain('…</code>')
+    expect(out).toContain('列 symbol：<span class="kc-clean-blank">（空）</span>')
     expect(out).not.toContain('x'.repeat(250))
     expect(out).toContain('2026-09-29 至 2026-10-09 之间有 7 个休市日')
     expect(out).toContain('节假日：2026-10-01 2026-10-02')

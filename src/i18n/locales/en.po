@@ -127,6 +127,10 @@ msgstr "(none)"
 msgid "（源文里没有这条）"
 msgstr "(not in the source catalog)"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "（空）"
+msgstr "(empty)"
+
 #. placeholder {0}: text ?? ''
 #: src/connections/agent/alice-sim.ts
 msgid "（自己写的）{0}"
@@ -556,6 +560,12 @@ msgstr "{0}: the upstream sent {1} rows and none survived cleaning; see “What 
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "{0}：清洗后 {1} 行，下面是前 {2} 行"
 msgstr "{0}: {1} rows after cleaning; the first {2} are shown below"
+
+#. placeholder {0}: table.name
+#. placeholder {1}: preview.total
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "{0}：清洗后 {1} 行，全在下面"
+msgstr "{0}: {1} rows after cleaning, all shown below"
 
 #. placeholder {0}: group.title
 #. placeholder {1}: group.more

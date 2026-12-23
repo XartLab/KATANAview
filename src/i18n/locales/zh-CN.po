@@ -127,6 +127,10 @@ msgstr "（无）"
 msgid "（源文里没有这条）"
 msgstr "（源文里没有这条）"
 
+#: src/shell/connections/CleaningCard.tsx
+msgid "（空）"
+msgstr "（空）"
+
 #. placeholder {0}: text ?? ''
 #: src/connections/agent/alice-sim.ts
 msgid "（自己写的）{0}"
@@ -556,6 +560,12 @@ msgstr "{0}：上游给了 {1} 行，清洗后一行也没剩，原因见下面�
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "{0}：清洗后 {1} 行，下面是前 {2} 行"
 msgstr "{0}：清洗后 {1} 行，下面是前 {2} 行"
+
+#. placeholder {0}: table.name
+#. placeholder {1}: preview.total
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "{0}：清洗后 {1} 行，全在下面"
+msgstr "{0}：清洗后 {1} 行，全在下面"
 
 #. placeholder {0}: group.title
 #. placeholder {1}: group.more

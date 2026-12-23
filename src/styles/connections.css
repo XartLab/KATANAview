@@ -1224,6 +1224,9 @@
 .kc-clean-raw {
   color: var(--ink-300);
 }
+.kc-clean-blank {
+  color: var(--ink-300);
+}
 .kc-clean-empty,
 .kc-clean-note {
   margin: 0;

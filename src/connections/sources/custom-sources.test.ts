@@ -264,6 +264,8 @@ describe('按配置接的数据源：写给人看的', () => {
     expect(formatCell(change, null)).toBe('—')
     const time = CN_ADJUST_FACTORS.fields[0]
     expect(formatCell(time, Date.UTC(2026, 9, 23, 1, 30))).toBe('2026/10/23 09:30:00')
+    // 只有日期的（那天 UTC 0 点）写成日期，不写成北京时间的 08:00:00（#3034）。
+    expect(formatCell(time, Date.UTC(2026, 9, 23))).toBe('2026-10-23')
   })
 })
 

@@ -228,8 +228,9 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
   const layout: GridColumnLayout[] = [
     { id: 'state', label: t`状态`, width: 110, visible: true },
     { id: 'dataset', label: t`数据集`, width: 220, visible: true },
-    { id: 'source', label: t`来源`, width: 100, visible: true },
-    { id: 'coverage', label: t`覆盖（UTC 日）`, width: 190, visible: true },
+    // 来源加宽到 150：按配置接的源写「<连接名>（按配置接，非官方）」（#3034），100 宽要折成三行；从覆盖里让出。
+    { id: 'source', label: t`来源`, width: 150, visible: true },
+    { id: 'coverage', label: t`覆盖（UTC 日）`, width: 140, visible: true },
     { id: 'gaps', label: t`缺口`, width: 60, visible: true },
     { id: 'fetch', label: t`最近一次取数`, width: 240, visible: true },
     { id: 'queue', label: t`限速排队`, width: 80, visible: true },
