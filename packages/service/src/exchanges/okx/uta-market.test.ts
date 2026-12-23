@@ -34,7 +34,10 @@ const market = (offset: number) => ({
 function rig() {
   vi.useFakeTimers({ now: FAKE_NOW + 10_000 })
   const read = vi.fn<typeof fetch>().mockImplementation(async () => Response.json(market(100)))
-  vi.stubGlobal('fetch', read)
+  vi.stubGlobal('fetch', ((url, init) =>
+    typeof url === 'string' && url.endsWith('/info')
+      ? Promise.resolve(Response.json({ venue: 'okx', trading: true }))
+      : read(url, init)) satisfies typeof fetch)
   const channels = new Map<string, (push: OkxPush) => void>()
   const stream: OkxStream = {
     subscribe(topic, emit) {
@@ -210,5 +213,105 @@ describe('本机 UTA 的 OKX 公开行情', () => {
     adapter.close()
     await vi.advanceTimersByTimeAsync(2000)
     expect(read).toHaveBeenCalledTimes(7)
+  })
+})
+
+function control(trading = false) {
+  vi.useFakeTimers({ now: FAKE_NOW })
+  const carried = new Set(['BTC-USDT'])
+  const calls: [string, string[]][] = []
+  const apply = vi.fn(async (path: string, ids: string[]) => {
+    const subscribed: string[] = []
+    for (const id of ids) {
+      if (path === '/unsubscribe') carried.delete(id)
+      else if (!carried.has(id)) {
+        subscribed.push(id)
+        carried.add(id)
+      }
+    }
+    return Response.json({ instruments: [...carried], subscribed })
+  })
+  vi.stubGlobal('fetch', (async (url, init) => {
+    const path = new URL(url instanceof Request ? url.url : url).pathname
+    if (path === '/info') return Response.json({ venue: 'okx', trading })
+    if (path === '/market')
+      return Response.json({
+        source: carried.size ? 'ws' : 'none',
+        instruments: Object.fromEntries([...carried].map((id) => [id, { updated_ms: Date.now() }])),
+      })
+    const ids: string[] = JSON.parse(typeof init?.body === 'string' ? init.body : '{}').instruments
+    calls.push([path, ids])
+    return apply(path, ids)
+  }) satisfies typeof fetch)
+  return { carried, calls, apply }
+}
+
+describe('本机 UTA 订阅跟随实际使用者', () => {
+  it('两条连接合订一次，重启后恢复，最后一个监听者释放时保留启动品种', async () => {
+    const { calls, carried } = control()
+    const a = createUtaMarket('47732')!
+    const b = createUtaMarket('47732')!
+    a.subscribe('BTC-USDT', vi.fn())
+    a.subscribe('坏-USDT', vi.fn())
+    a.subscribe('BTC-BTC', vi.fn())
+    a.subscribe('SOL-USDT', vi.fn())
+    const stop = b.subscribe('SOL-USDT', vi.fn())
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(calls).toEqual([['/subscribe', ['SOL-USDT']]])
+    a.close()
+    carried.delete('SOL-USDT')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(calls).toHaveLength(2)
+    expect(carried.has('SOL-USDT')).toBe(true)
+    stop()
+    stop()
+    b.close()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(calls[2]).toEqual(['/unsubscribe', ['SOL-USDT']])
+    expect([...carried]).toEqual(['BTC-USDT'])
+  })
+
+  it('网关开启交易时绝不改变它的订阅', async () => {
+    const { calls } = control(true)
+    const a = createUtaMarket('47733')!
+    a.subscribe(instId, vi.fn())
+    await vi.advanceTimersByTimeAsync(1000)
+    a.close()
+    expect(calls).toEqual([])
+  })
+
+  it('末个监听离开时退订遇到短暂断线，恢复后完成清理并停止重试', async () => {
+    const { calls, carried, apply } = control()
+    const a = createUtaMarket('47735')!
+    a.subscribe(instId, vi.fn())
+    await vi.advanceTimersByTimeAsync(0)
+    expect(carried.has(instId)).toBe(true)
+    apply.mockRejectedValueOnce(new Error('offline'))
+    a.close()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(calls.map(([path]) => path)).toEqual(['/subscribe', '/unsubscribe', '/unsubscribe'])
+    expect(carried.has(instId)).toBe(false)
+  })
+
+  it('在途订阅晚到时只清理回执确认本次新增的品种', async () => {
+    const { calls, apply } = control()
+    let resolve!: (value: Response) => void
+    apply.mockImplementationOnce(
+      () =>
+        new Promise<Response>((done) => {
+          resolve = done
+        }),
+    )
+    const a = createUtaMarket('47734')!
+    a.subscribe('SOL-USDT', vi.fn())
+    a.subscribe('ETH-USDT', vi.fn())
+    await vi.advanceTimersByTimeAsync(0)
+    a.close()
+    resolve(Response.json({ subscribed: ['SOL-USDT'], instruments: ['SOL-USDT', 'ETH-USDT'] }))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(calls).toEqual([
+      ['/subscribe', ['SOL-USDT', 'ETH-USDT']],
+      ['/unsubscribe', ['SOL-USDT']],
+    ])
   })
 })
