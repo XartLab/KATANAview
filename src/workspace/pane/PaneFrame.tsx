@@ -11,6 +11,7 @@ import { PanelFrame, PanelFrameBody, PanelFrameHeader } from '@katana-ui/react/b
 import { snappy } from '@katana-ui/react/motion'
 import { motion } from 'motion/react'
 import { useLingui } from '@lingui/react/macro'
+import { FloatButton } from './FloatingPane'
 import { Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CatalogEntry, PanelKind } from '../../panels/catalog'
@@ -343,6 +344,7 @@ export function PaneFrame({
               }
               actions={
                 <>
+                  {widget && <FloatButton />}
                   {/* 最大化不常驻（双击头部、面板菜单）；最大化以后要找得回去，才出「还原」。 */}
                   {maximized && (
                     <IconButton label={t`还原`} onClick={actions.onMaximize}>

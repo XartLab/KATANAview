@@ -56,6 +56,7 @@ import { createDragStore, dragOrigin, trackPaneDrag } from './pane-drag'
 import { togglePaneFullscreen, useFullscreen } from './pane-fullscreen'
 import { placeNewPanel } from '../templates/catalog-drop'
 import { PaneDropOverlay } from './PaneDropOverlay'
+import { FloatingPane } from './FloatingPane'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from '../close/CloseConfirmDialog'
@@ -349,7 +350,7 @@ export function WorkspaceCanvas({
   }, [workspace.id, workspaceIds, rememberScene])
   const onDragStart = (event: PointerEvent<HTMLElement>) => {
     // 只剩一格看得见（最大化、窄屏）时没处可放。
-    if (visiblePaneId !== null) return
+    if (event.nativeEvent.view !== window || visiblePaneId !== null) return
     const origin = dragOrigin(event.nativeEvent)
     const pane = layout.panes.find((item) => item.id === origin?.paneId)
     const index = origin?.index ?? pane?.activeWidgetIndex ?? -1
@@ -521,18 +522,20 @@ export function WorkspaceCanvas({
           data-panel-kind={widget?.kind}
           hidden={!visiblePaneId && hiddenPane === id}
         >
-          {widget ? (
-            <ActivePanel
-              key={widget.id}
-              workspace={workspace}
-              widget={widget}
-              controller={controller}
-              openDialog={openDialog}
-              frame={frame}
-            />
-          ) : (
-            <PaneFrame {...frame} />
-          )}
+          <FloatingPane title={widget ? widgetLabel(widget) : workspace.name}>
+            {widget ? (
+              <ActivePanel
+                key={widget.id}
+                workspace={workspace}
+                widget={widget}
+                controller={controller}
+                openDialog={openDialog}
+                frame={frame}
+              />
+            ) : (
+              <PaneFrame {...frame} />
+            )}
+          </FloatingPane>
         </div>
       </CatalogHostContext.Provider>
     )
