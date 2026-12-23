@@ -160,7 +160,7 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
             ? t`查不了，见下面`
             : lag.kind === 'source-none'
               ? t`不当 0`
-              : t`个交易日，本机落后来源`,
+              : t`个交易日，落后来源`,
       tone: lag.kind === 'days' && lag.behind > 0 ? 'warn' : 'muted',
       // 读屏名盖掉格里的字：数与整句都写进去，不只念「滞后」（#3027 评审）
       ...(lag.kind !== 'unchecked'

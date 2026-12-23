@@ -325,10 +325,11 @@
 .kc-coverage {
   border-top: 1px solid var(--line-200);
 }
-/* 画像格的小字是一句话（「个交易日，本机落后来源」「逾期 1 · 未到截止 2」）：窄格里折行，不用省略号截掉后半句
-   （#3027 评审：420px 下截成「本机比…」）。 */
+/* 画像格的小字是一句话（「个交易日，落后来源」「逾期 1 · 未到截止 2」）：窄格里折行，不用省略号截掉后半句
+   （#3027 评审：420px 下截成「本机比…」）。keep-all：中文只在标点、空格处折，不把「落后」拆到两行；一个词比格子还宽才硬折。 */
 .kc-coverage .k-stat-hint {
   white-space: normal;
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 .kc-coverage-head {

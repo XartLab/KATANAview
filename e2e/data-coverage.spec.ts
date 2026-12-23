@@ -143,7 +143,7 @@ test('停更、不算停更、存档覆盖；选一只看滞后与财务缺期',
   await page.getByRole('combobox', { name: '体检哪个品种' }).click()
   await page.getByRole('option', { name: '004998.XSHE' }).click()
   await expect(stats.locator('[data-stat="lag"] .k-stat-value')).toHaveText('3')
-  await expect(stats.locator('[data-stat="lag"] .k-stat-hint')).toHaveText('个交易日，本机落后来源')
+  await expect(stats.locator('[data-stat="lag"] .k-stat-hint')).toHaveText('个交易日，落后来源')
   await expect(stats.getByRole('button', { name: '滞后：本机落后来源 3 个交易日，跳到这一组' })).toBeVisible()
   const clipped = await stats
     .locator('.k-stat-label, .k-stat-hint, .k-stat-value')

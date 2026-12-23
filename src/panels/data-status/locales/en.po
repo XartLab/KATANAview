@@ -154,8 +154,8 @@ msgid "不算坏数据"
 msgstr "Not bad data"
 
 #: src/panels/data-status/CoverageSection.tsx
-msgid "个交易日，本机落后来源"
-msgstr "trading days behind the source"
+msgid "个交易日，落后来源"
+msgstr "trading days behind"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "为什么不算停更"
