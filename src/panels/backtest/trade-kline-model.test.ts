@@ -82,36 +82,43 @@ const applied = (patch: Partial<Extract<RunConstraints, { kind: 'applied' }>> = 
 describe('一笔交易在 K 线上的位置', () => {
   it('开盘进、几根后开盘出：持有根数是隔的根数，交易日数两头都算', () => {
     const bars = daily(flat(10))
-    expect(tradeSpan(held(bars, 2, 5), bars)).toEqual({ entry: 2, exit: 5, open: false, bars: 3, days: 4 })
+    expect(tradeSpan(held(bars, 2, 5), bars, 'daily')).toEqual({ entry: 2, exit: 5, open: false, bars: 3, days: 4 })
   })
 
   it('同一根里进出：持有不足一根（0 根、1 个交易日）', () => {
     const bars = daily(flat(10))
-    expect(tradeSpan(held(bars, 4, 4), bars)).toMatchObject({ entry: 4, exit: 4, bars: 0, days: 1 })
+    expect(tradeSpan(held(bars, 4, 4), bars, 'daily')).toMatchObject({ entry: 4, exit: 4, bars: 0, days: 1 })
   })
 
   it('没平：出场算到最后一根，最后一根也算一根持有', () => {
     const bars = daily(flat(10))
-    expect(tradeSpan(held(bars, 7, null), bars)).toEqual({ entry: 7, exit: 9, open: true, bars: 3, days: 3 })
+    expect(tradeSpan(held(bars, 7, null), bars, 'daily')).toEqual({ entry: 7, exit: 9, open: true, bars: 3, days: 3 })
   })
 
   it('分钟回测跨午休：按根数算，不按钟点；午休两边是同一个交易日', () => {
     const times = [at(3, 11, 27), at(3, 11, 28), at(3, 11, 29), at(3, 13, 0), at(3, 13, 1), at(3, 13, 2)]
     const bars = times.map((time) => bar(time, [10, 10, 10, 10]))
-    expect(tradeSpan(held(bars, 1, 5), bars)).toMatchObject({ bars: 4, days: 1 })
+    expect(tradeSpan(held(bars, 1, 5), bars, 'intraday')).toMatchObject({ bars: 4, days: 1 })
   })
 
   it('分钟回测隔夜：跨两个交易日', () => {
     const times = [at(3, 14, 58), at(3, 14, 59), at(4, 9, 30), at(4, 9, 31)]
     const bars = times.map((time) => bar(time, [10, 10, 10, 10]))
-    expect(tradeSpan(held(bars, 1, 3), bars)).toMatchObject({ bars: 2, days: 2 })
+    expect(tradeSpan(held(bars, 1, 3), bars, 'intraday')).toMatchObject({ bars: 2, days: 2 })
+  })
+
+  it('周线、月线回测：不写交易日数（一根是一周 / 一个月，按每根开盘日去重数出来的不是交易日；#3028 Codex P2）', () => {
+    // 2026-02-02 周线进场、02-16 周线出场：原来写成「2 根 · 3 个交易日」。
+    const bars = [at(2), at(9), at(16), at(23)].map((time) => bar(time, [10, 10, 10, 10]))
+    expect(tradeSpan(held(bars, 0, 2), bars, 'coarse')).toEqual({ entry: 0, exit: 2, open: false, bars: 2, days: null })
+    expect(tradeSpan(held(bars, 1, null), bars, 'coarse')).toMatchObject({ bars: 3, days: null })
   })
 
   it('K 线对不上这笔交易（重跑后变短、时刻不对）：null，不硬画', () => {
     const bars = daily(flat(5))
-    expect(tradeSpan(held(daily(flat(10)), 7, 8), bars)).toBeNull()
+    expect(tradeSpan(held(daily(flat(10)), 7, 8), bars, 'daily')).toBeNull()
     // 进场时刻早于那一根的开盘：不是同一段 K 线。
-    expect(tradeSpan(held(bars, 2, 3, { entryTime: bars[1]!.time }), bars)).toBeNull()
+    expect(tradeSpan(held(bars, 2, 3, { entryTime: bars[1]!.time }), bars, 'daily')).toBeNull()
   })
 })
 
@@ -149,7 +156,7 @@ describe('MFE / MAE', () => {
       [10.2, 11, 10.1, 10.8], // 最高 11
       [10.8, 13, 9, 12], // 出场：开盘 10.8 卖，后面的 13 与 9 不算
     ])
-    const span = tradeSpan(held(bars, 1, 3, { entryPrice: 10, exitPrice: 10.8 }), bars)!
+    const span = tradeSpan(held(bars, 1, 3, { entryPrice: 10, exitPrice: 10.8 }), bars, 'daily')!
     const result = excursion({ side: 'long', entryPrice: 10, exitPrice: 10.8 }, span, bars)
     expect(result.mfe).toBeCloseTo(0.1)
     expect(result.mae).toBeCloseTo(-0.02)
@@ -161,7 +168,7 @@ describe('MFE / MAE', () => {
       [10, 10.4, 9.5, 10],
       [10, 10, 10, 10],
     ])
-    const span = tradeSpan(held(bars, 0, 1, { side: 'short', entryPrice: 10, exitPrice: 10 }), bars)!
+    const span = tradeSpan(held(bars, 0, 1, { side: 'short', entryPrice: 10, exitPrice: 10 }), bars, 'daily')!
     const result = excursion({ side: 'short', entryPrice: 10, exitPrice: 10 }, span, bars)
     expect(result.mfe).toBeCloseTo(0.05)
     expect(result.mae).toBeCloseTo(-0.04)
@@ -169,7 +176,7 @@ describe('MFE / MAE', () => {
 
   it('持有不足一根：只看两个成交价，不拿整根的高低', () => {
     const bars = daily([[10, 20, 5, 10]])
-    const span = tradeSpan(held(bars, 0, 0, { entryPrice: 10, exitPrice: 10.5 }), bars)!
+    const span = tradeSpan(held(bars, 0, 0, { entryPrice: 10, exitPrice: 10.5 }), bars, 'daily')!
     expect(excursion({ side: 'long', entryPrice: 10, exitPrice: 10.5 }, span, bars)).toMatchObject({ mae: 0 })
     expect(excursion({ side: 'long', entryPrice: 10, exitPrice: 10.5 }, span, bars).mfe).toBeCloseTo(0.05)
   })
@@ -179,7 +186,7 @@ describe('MFE / MAE', () => {
       [10, 10, 10, 10],
       [10, 12, 9.5, 11],
     ])
-    const span = tradeSpan(held(bars, 0, null), bars)!
+    const span = tradeSpan(held(bars, 0, null), bars, 'daily')!
     const result = excursion({ side: 'long', entryPrice: 10, exitPrice: null }, span, bars)
     expect(result.mfe).toBeCloseTo(0.2)
     expect(result.mae).toBeCloseTo(-0.05)
@@ -194,17 +201,17 @@ describe('MFE / MAE', () => {
 describe('A 股标注', () => {
   it('没开 A 股约束：没有标注', () => {
     const bars = daily(flat(5))
-    const span = tradeSpan(held(bars, 1, 3), bars)!
+    const span = tradeSpan(held(bars, 1, 3), bars, 'intraday')!
     expect(ashareMarks({ side: 'long' }, span, bars, { kind: 'off', reason: 'user' }, 0.01, [])).toBeNull()
   })
 
   it('T+1：分钟线上从进场那根到当天最后一根；日线上就是进场那一根', () => {
     const times = [at(3, 14, 57), at(3, 14, 58), at(3, 14, 59), at(4, 9, 30), at(4, 9, 31)]
     const minutes = times.map((time) => bar(time, [10, 10, 10, 10]))
-    const span = tradeSpan(held(minutes, 1, 4), minutes)!
+    const span = tradeSpan(held(minutes, 1, 4), minutes, 'intraday')!
     expect(ashareMarks({ side: 'long' }, span, minutes, applied(), 0.01, [])?.t1).toEqual({ from: 1, to: 2 })
     const days = daily(flat(5))
-    const daySpan = tradeSpan(held(days, 1, 3), days)!
+    const daySpan = tradeSpan(held(days, 1, 3), days, 'daily')!
     expect(ashareMarks({ side: 'long' }, daySpan, days, applied(), 0.01, [])?.t1).toEqual({ from: 1, to: 1 })
     expect(ashareMarks({ side: 'long' }, daySpan, days, applied({ settlement: 'T+0' }), 0.01, [])?.t1).toBeNull()
   })
@@ -217,7 +224,7 @@ describe('A 股标注', () => {
       [11, 11.6, 11, 11.5],
       [11, 11, 10.35, 10.35],
     ])
-    const span = tradeSpan(held(bars, 1, 3), bars)!
+    const span = tradeSpan(held(bars, 1, 3), bars, 'intraday')!
     expect(ashareMarks({ side: 'long' }, span, bars, applied(), 0.01, [])).toMatchObject({
       limitUpEntry: true,
       limitDownExit: true,
@@ -242,9 +249,9 @@ describe('A 股标注', () => {
     const bars = [at(3, 14, 59), at(4, 9, 30), at(4, 14, 59)].map((time, index) =>
       bar(time, index === 2 ? [11, 11, 11, 11] : [10, 10, 10, 10]),
     )
-    const span = tradeSpan(held(bars, 1, 2), bars)!
+    const span = tradeSpan(held(bars, 1, 2), bars, 'daily')!
     expect(ashareMarks({ side: 'long' }, span, bars, applied(), 0.01, [])?.limitUpEntry).toBe(true)
-    const first = tradeSpan(held(bars, 0, 1), bars)!
+    const first = tradeSpan(held(bars, 0, 1), bars, 'daily')!
     expect(ashareMarks({ side: 'long' }, first, bars, applied(), 0.01, [])?.limitUpEntry).toBe(false)
   })
 
@@ -254,7 +261,7 @@ describe('A 股标注', () => {
       [11, 11, 11, 11],
       [11, 11, 11, 11],
     ])
-    const span = tradeSpan(held(bars, 1, 2), bars)!
+    const span = tradeSpan(held(bars, 1, 2), bars, 'daily')!
     expect(ashareMarks({ side: 'long' }, span, bars, applied(), undefined, [])).toMatchObject({
       limitUpEntry: false,
       t1: { from: 1, to: 1 },
@@ -263,7 +270,7 @@ describe('A 股标注', () => {
 
   it('持有期间被挡下的卖出：只留这笔区间里的', () => {
     const bars = daily(flat(8))
-    const span = tradeSpan(held(bars, 2, 5), bars)!
+    const span = tradeSpan(held(bars, 2, 5), bars, 'daily')!
     const blocks = [
       { bar: 1, reason: 'limit-down' as const },
       { bar: 3, reason: 'limit-down' as const },
@@ -334,7 +341,7 @@ describe('Pine 策略的偏移与没给周期时的时间（#2853 审阅）', ()
     [10, 10, 10, 10],
   ])
   const trade = held(bars, 0, 1, { entryPrice: 10, exitPrice: 10, quantity: 100, maxRunup: 30, maxDrawdown: -10 })
-  const span = tradeSpan(trade, bars)!
+  const span = tradeSpan(trade, bars, 'daily')!
 
   it('Pine：用引擎给的 maxRunup / maxDrawdown 除以进场成本', () => {
     const result = excursionFor('pine', trade, span, bars)

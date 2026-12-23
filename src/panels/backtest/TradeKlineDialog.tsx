@@ -89,7 +89,7 @@ export function TradeKlineDialog({
     go(action === 'tradeKline.prev' ? 'prev' : 'next')
   }
   const bars = run.bars ?? null
-  const span = trade && bars ? tradeSpan(trade, bars) : null
+  const span = trade && bars ? tradeSpan(trade, bars, run.cadence) : null
   const openInChart = () => {
     if (!span || !bars) return
     const done = showTradeOnChart(ctx, { symbol: run.symbol, ...tradeShowRange(span, bars) })
@@ -279,8 +279,9 @@ function Body({
   const ret = tradeReturn(trade)
   const range = tradeWindow(span, bars.length)
   // 根数、交易日数用复数写法（英文 1 bar / 2 bars）。
-  const days = plural(span.days, { other: '# 个交易日' })
-  const held = span.bars === 0 ? t`不足 1 根 · ${days}` : t`${plural(span.bars, { other: '# 根' })} · ${days}`
+  // 周线、月线没有交易日数（tradeSpan 的 days 为 null），只写根数。
+  const count = span.bars === 0 ? t`不足 1 根` : plural(span.bars, { other: '# 根' })
+  const held = span.days === null ? count : t`${count} · ${plural(span.days, { other: '# 个交易日' })}`
   const signal = (index: number | null) => (index === null ? t`平仓` : (run.signals[index] ?? `#${index}`))
   // 交易日（北京时间）的月-日；进出场时刻日线只写交易日、日内写到分（tradeTimeText）。
   const day = (time: number) => tradeTimeText(time, false, () => '').slice(5, 10)

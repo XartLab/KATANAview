@@ -47,14 +47,20 @@ export type TradeSpan = {
    * 没平的拿到最后一根收盘，算上最后一根。
    */
   bars: number
-  /** 跨了几个交易日（进场那天与出场那天都算）：日线上 = 根数 + 1 左右，分钟线上同一天进出是 1。 */
-  days: number
+  /**
+   * 跨了几个交易日（进场那天与出场那天都算）：日线上 = 根数 + 1 左右，分钟线上同一天进出是 1。
+   * 周线、月线回测是 null，界面不写交易日数：一根是一周 / 一个月，开盘时刻只是那段的第一天，按每根开盘日去重数出来的是根数 + 1，
+   * 不是交易日（#3028 Codex P2：02-02 周线进、02-16 周线出写成「2 根 · 3 个交易日」）。要写准得按各市场的交易日历数
+   * 进出场之间的交易日，可成交时刻落在那一周 / 那一月的哪天，周线 K 线本身也不知道，所以不写，只写根数。
+   */
+  days: number | null
 }
 
 /** 交易落在这段 K 线的哪里；K 线不是跑这笔交易的那一段（根数对不上、时刻对不上）时是 null，不硬画。 */
 export function tradeSpan(
   trade: Pick<BacktestTrade, 'entryBar' | 'entryTime' | 'exitBar' | 'exitTime' | 'open'>,
   bars: readonly Pick<Bar, 'time'>[],
+  cadence: 'intraday' | 'daily' | 'coarse' | undefined,
 ): TradeSpan | null {
   const last = bars.length - 1
   const entry = trade.entryBar
@@ -63,9 +69,11 @@ export function tradeSpan(
   const exit = open ? last : trade.exitBar!
   if (exit < entry || exit > last || (!open && trade.exitTime !== null && bars[exit]!.time > trade.exitTime))
     return null
+  const held = open ? exit - entry + 1 : exit - entry
+  if (cadence === 'coarse') return { entry, exit, open, bars: held, days: null }
   const days = new Set<number>()
   for (let index = entry; index <= exit; index += 1) days.add(tradingDay(bars[index]!.time))
-  return { entry, exit, open, bars: open ? exit - entry + 1 : exit - entry, days: days.size }
+  return { entry, exit, open, bars: held, days: days.size }
 }
 
 /** 弹层画哪几根（含两端）：持有区间前后各留一段，碰到头尾就停；clipped 说前面 / 后面是不是没留够（第一根进场、最后一根出场）。 */

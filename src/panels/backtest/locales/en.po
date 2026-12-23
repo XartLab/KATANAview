@@ -7,15 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#. placeholder {0}: span.days
-#: src/panels/backtest/TradeKlineDialog.tsx
-msgid "{0, plural, other {# 个交易日}}"
-msgstr "{0, plural, one {# trading day} other {# trading days}}"
-
 #. placeholder {0}: span.bars
 #: src/panels/backtest/TradeKlineDialog.tsx
-msgid "{0, plural, other {# 根}} · {days}"
-msgstr "{0, plural, one {# bar} other {# bars}} · {days}"
+msgid "{0, plural, other {# 根}}"
+msgstr "{0, plural, one {# bar} other {# bars}}"
 
 #. placeholder {0}: analysis.strategy.periods
 #: src/panels/backtest/BacktestBody.tsx
@@ -53,6 +48,11 @@ msgstr ""
 #: src/panels/backtest/TradeKlineDialog.tsx
 msgid "{buy} · 涨停日"
 msgstr "{buy} · limit-up day"
+
+#. placeholder {0}: span.days
+#: src/panels/backtest/TradeKlineDialog.tsx
+msgid "{count} · {0, plural, other {# 个交易日}}"
+msgstr "{count} · {0, plural, one {# trading day} other {# trading days}}"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{limitUp} 次"
@@ -143,8 +143,8 @@ msgid "不设"
 msgstr ""
 
 #: src/panels/backtest/TradeKlineDialog.tsx
-msgid "不足 1 根 · {days}"
-msgstr "Under 1 bar · {days}"
+msgid "不足 1 根"
+msgstr "Under 1 bar"
 
 #: src/panels/backtest/TradeKlineDialog.tsx
 msgid "买"
