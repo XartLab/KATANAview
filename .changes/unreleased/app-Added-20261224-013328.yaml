@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: 'A-share watch rules: build your own limit-up, sector and seal alerts (whole market, a watchlist, sector members or picked symbols); the local service checks them with the page closed, pushes Action rules to the channels you pick, and each rule shows why it last did or did not fire.'
+time: 2026-12-24T01:33:28.319580027+08:00
