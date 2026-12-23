@@ -12,7 +12,8 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
   const main = page.getByRole('main')
   const tabs = main.getByRole('tablist', { name: '格子内的面板' })
   const watchlist = main.getByRole('region', { name: /^自选/ })
-  const plot = main.getByRole('region', { name: /^图表/ })
+  // 选中品种后，主图窗格与页签会改用合约名。
+  const plot = main.getByRole('region').filter({ has: page.locator('.kc-chart-plot') })
   const ticket = main.getByRole('region', { name: /^下单面板/ })
   const accounts = main.getByRole('region', { name: /^账户/ })
   await test.step('1. 首次打开左侧自选、中间主图、右侧下单，账户横跨底部。', async () => {
@@ -54,9 +55,18 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await expect(chart(page).getByRole('button', { name: /^品种：SIM2USDT-PERP\.SIM/ })).toBeVisible()
     await tabs.getByRole('tab', { name: /^订单簿/ }).click()
     await expect(main.getByRole('region', { name: /^订单簿 SIM2USDT\.P/ })).toBeVisible()
-    await expect(plot).toBeVisible()
+    await expect(plot.getByRole('group', { name: 'SIM2USDT.P 图表' })).toBeVisible()
     await expect(accounts).toBeVisible()
     await expect(ticket).toBeVisible()
+    await page.getByRole('button', { name: '收起自选与盘口' }).click()
+    await expect(main.getByRole('region', { name: /^订单簿/ })).toBeHidden()
+    await page.getByRole('button', { name: '展开自选与盘口' }).click()
+    await expect(main.getByRole('region', { name: /^订单簿 SIM2USDT\.P/ })).toBeVisible()
+    await tabs.getByRole('tab', { name: '自选', exact: true }).press('Delete')
+    await expect(page.getByRole('button', { name: /^交易复盘/ })).toBeVisible()
+    await page.getByRole('button', { name: '自选', exact: true }).click()
+    await expect(watchlist.getByRole('row').filter({ hasText: 'SIM2USDT' })).toBeVisible()
+    await expect(plot.getByRole('group', { name: 'SIM2USDT.P 图表' })).toBeVisible()
   })
 
   await test.step('3. 新建 › 从模板新建：监控、交易排在最前（按任务命名）。', async () => {
@@ -85,7 +95,7 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await expect(watchlist).toBeVisible()
     await expect(plot).toBeVisible()
     await expect(tabs.getByRole('tab', { name: /^自选/ })).toHaveAttribute('aria-selected', 'true')
-    await expect(tabs.getByRole('tab', { name: /^图表/ })).toHaveAttribute('aria-selected', 'true')
+    await expect(plot.getByRole('tab').first()).toHaveAttribute('aria-selected', 'true')
     await expect(main.getByRole('region', { name: /^订单簿/ })).toHaveCount(0)
   })
 

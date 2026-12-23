@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { PanelKind } from '../../panels/catalog'
 import type { ConsoleWorkspace } from '../model'
 
-const REQUIRED_PANELS: readonly PanelKind[] = ['watchlist', 'orderBook', 'chart', 'orderTicket', 'accounts']
-
-// #3033：旧三格与新四格含有相同的交易面板。改名、拖动或切换页签不改变交易入口。
+// #3033：三格、四格交易台都能同时看到主图、票据与账户。原监控布局把账户和票据放在同格，
+// 加一个票据页签不应换掉整张画布。自选、盘口和当前选中的页签不参与判断。
 export function isTradingDesk(workspace: ConsoleWorkspace): boolean {
-  const kinds = new Set(workspace.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.kind)))
-  return REQUIRED_PANELS.every((kind) => kinds.has(kind))
+  const { panes } = workspace.layout
+  const chart = panes.filter((pane) => pane.widgets.some((w) => w.kind === 'chart'))
+  const tickets = panes.filter((pane) => pane.widgets.some((w) => w.kind === 'orderTicket'))
+  return panes.some(
+    (account) =>
+      account.widgets.some((w) => w.kind === 'accounts') &&
+      tickets.some((ticket) => ticket !== account && chart.some((main) => main !== ticket && main !== account)),
+  )
 }

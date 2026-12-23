@@ -57,6 +57,22 @@
   .kc-trade-desk .kc-wl-row > [role='gridcell'] {
     padding-inline: var(--space-1);
   }
+  .kc-trade-desk .kc-wl-symbol {
+    gap: var(--space-1);
+  }
+  /* 有第二行时笔记放在交易所名后，给合约的 .P 和现货标留出位置。 */
+  .kc-trade-desk .kc-wl-name:has(> small) {
+    position: relative;
+    flex: 1;
+    & > small {
+      padding-inline-end: 20px;
+    }
+    & .kc-wl-pair > span[draggable] {
+      position: absolute;
+      inset-inline-end: 0;
+      bottom: 0;
+    }
+  }
 }
 
 /* 标记挂在实际品种格上，分组、折叠、排序后无需推算行号。键盘连续移行直接显示组色条。 */
@@ -88,7 +104,7 @@
     border-top: 1px solid var(--line-100);
     border-radius: 0;
     background: transparent;
-    padding: 10px var(--inset-x) 4px;
+    padding: 8px var(--inset-x) 4px;
   }
   .kc-wl-quote .k-quote-spark {
     height: 38px;

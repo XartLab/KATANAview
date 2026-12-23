@@ -619,6 +619,10 @@ msgstr "{0} tab menu"
 msgid "{0}设置"
 msgstr "{0} settings"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "{accountName}还没有已平仓交易"
+msgstr "{accountName} has no closed trades yet"
+
 #: src/workspace/proposals.ts
 msgid "{action} {added, plural, other {# 条}}"
 msgstr "{action}: {added, plural, one {# record} other {# records}}"
@@ -912,6 +916,10 @@ msgstr "{count} rows"
 msgid "{count} 项"
 msgstr "{count} items"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "{date} · {count} 次成交"
+msgstr "{date} · Fills: {count}"
+
 #. placeholder {0}: fmtCount(total)
 #: src/analysis/adapters/EmotionMembers.tsx
 msgid "{date} 压力高度 {0}：大面或收跌停的票，按昨日连板排"
@@ -1190,6 +1198,10 @@ msgstr "{n, plural, one {# month} other {# months}}"
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "{n} 条新消息"
 msgstr "{n, plural, one {# new item} other {# new items}}"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "{n} 次成交"
+msgstr "Fills: {n}"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -1584,6 +1596,10 @@ msgstr "{shown} is already used by {names}; not saved"
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "{shown} 秒"
 msgstr "{shown} s"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "{side}{action}"
+msgstr "{side} to {action}"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts
@@ -5345,10 +5361,6 @@ msgstr "Stocks with the largest main-force net inflow or outflow, with share, ch
 msgid "主升"
 msgstr ""
 
-#: src/workspace/templates/templates.ts
-msgid "主图可切换自选、品种详情、订单簿、深度曲线与逐笔成交，下方账户，右侧独立下单"
-msgstr "Switch between the chart, watchlist, symbol details, order book, depth chart and tape. Keep the account below and the order ticket on the right."
-
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.badKeyLength"
@@ -5431,6 +5443,7 @@ msgid "买 {0}"
 msgstr "Bid {0}"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/shell/trade-review/TradeReview.tsx
 #: src/workspace/proposals.ts
 msgid "买入"
 msgstr "Buy"
@@ -5446,6 +5459,10 @@ msgstr "Buy side"
 #: src/analysis/ashare-tools.ts
 msgid "买入额"
 msgstr "Buy value"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "买卖"
+msgstr "Side"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "事件日不是交易日，归到下一个交易日"
@@ -5532,6 +5549,10 @@ msgctxt "工作区模板名"
 msgid "交易"
 msgstr "Trading"
 
+#: src/shell/TradeDesk.tsx
+msgid "交易台"
+msgstr "Trading desk"
+
 #: src/shell/settings/backup-texts.ts
 #: src/workspace/backup/backup-entries.ts
 msgid "交易台账"
@@ -5540,6 +5561,15 @@ msgstr "Trade ledger"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "交易场所"
 msgstr "Exchange"
+
+#: src/shell/TradeDesk.tsx
+msgid "交易场景"
+msgstr "Trading views"
+
+#: src/shell/trade-review/TradeReview.tsx
+#: src/shell/TradeDesk.tsx
+msgid "交易复盘"
+msgstr "Trade review"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -6347,9 +6377,17 @@ msgstr "Firm"
 msgid "偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅。接近度 = |偏离| ÷ 交易所规定的异常波动阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。现在只有模拟行情提供这张表。"
 msgstr "Deviation = the stock's 3, 10 and 30-day cumulative change − the sector benchmark's over the same span. Proximity = |deviation| ÷ the exchange's abnormal-move threshold: ≥ 100% triggered, ≥ 70% edge; only ≥ 50% is listed, up to 200 stocks. Only the simulated feed provides this table for now."
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "做多"
+msgstr "Long"
+
 #: src/ledger/csv.ts
 msgid "做市 / 吃单"
 msgstr "Maker / taker"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "做空"
+msgstr "Short"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
@@ -6674,6 +6712,7 @@ msgstr "Company"
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/analysis/key-news-catalog.tsx
 #: src/analysis/premarket-tools.ts
+#: src/shell/trade-review/TradeReview.tsx
 msgid "公告"
 msgstr "Announcement"
 
@@ -7074,6 +7113,10 @@ msgstr "Recent pushes: which channel, whether it went through, and why it failed
 msgid "最近处理的"
 msgstr "Recently handled"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "最近平仓"
+msgstr "Last exit"
+
 #: src/analysis/RawDataView.tsx
 msgid "最近成功"
 msgstr "Last success"
@@ -7179,6 +7222,10 @@ msgstr "Net inflow"
 msgid "净现比"
 msgstr "Cash conversion"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "净盈亏"
+msgstr "Net P&L"
+
 #: src/analysis/financials-model.ts
 msgid "净资产收益率"
 msgstr "ROE"
@@ -7190,6 +7237,10 @@ msgstr "Weighted ROE (year to date, not annualized)"
 #: src/analysis/ashare-tools.ts
 msgid "净额"
 msgstr "Net"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "减仓"
+msgstr "reduce"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -7707,6 +7758,10 @@ msgstr "Playbooks can only be created, edited and deleted in the interface"
 msgid "ledger.playbook.needsName"
 msgstr "A playbook needs a name (1 to 64 characters)"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "加仓"
+msgstr "add"
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "加入 / 去掉"
 msgstr "Add / remove"
@@ -7983,6 +8038,10 @@ msgstr "Quarterly"
 msgid "service.okx.level.2"
 msgstr "Single-currency margin mode"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "单笔复盘"
+msgstr "Trade details"
+
 #: src/shell/settings/backup-texts.ts
 msgid "单类备份"
 msgstr "Single-category backup"
@@ -8002,6 +8061,7 @@ msgid "卖 {0}"
 msgstr "Ask {0}"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/shell/trade-review/TradeReview.tsx
 #: src/workspace/proposals.ts
 msgid "卖出"
 msgstr "Sell"
@@ -8765,12 +8825,17 @@ msgstr "{n} merged"
 msgid "合并后的完整目录"
 msgstr "Full merged catalog"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "合并显示 {n} 次成交"
+msgstr "Grouped fills: {n}"
+
 #. js-lingui-explicit-id
 #: packages/market/src/resample-feed.ts
 msgid "market.resample.baseFailed"
 msgstr "Failed to fill in the base bars within the bucket while building {interval}: {reason}"
 
 #: src/analysis/premarket-tools.ts
+#: src/shell/trade-review/TradeReview.tsx
 msgid "合约"
 msgstr "Contract"
 
@@ -9989,6 +10054,10 @@ msgctxt "preset"
 msgid "委托"
 msgstr "Delegate"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "委托号"
+msgstr "Order ID"
+
 #: src/ui/Cite.tsx
 msgid "字段"
 msgstr "Fields"
@@ -10459,6 +10528,10 @@ msgstr "Expand {0}'s permissions"
 msgid "展开 {count} 行"
 msgstr "Expand {count} lines"
 
+#: src/shell/TradeDesk.tsx
+msgid "展开自选与盘口"
+msgstr "Show watchlist and order book"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.recoveryUnreadable"
@@ -10607,6 +10680,10 @@ msgstr "Chart, depth curve and watchlist tabs above the account and journal. The
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "左下"
 msgstr "Bottom left"
+
+#: src/workspace/templates/templates.ts
+msgid "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
+msgstr "Switch between the watchlist and order book on the left. View charts, symbol details, depth and trades in the center, place orders on the right and manage your account below."
 
 #: src/workspace/pane/WorkspaceCanvas.tsx
 msgid "左侧窗格占 {percent}%"
@@ -10841,6 +10918,14 @@ msgstr "Recording liquidations for {watching} of {total} perpetuals; the rest ar
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closed"
 msgstr "Closed"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "已平仓 {count} 笔"
+msgstr "Closed trades: {count}"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "已平仓交易"
+msgstr "Closed trades"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -11465,6 +11550,22 @@ msgstr "Closed {done}, {failed} not closed: {message}"
 msgid "hotkey.chart.trade.close.name"
 msgstr "Close position"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "平仓"
+msgstr "Close"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "平仓后可在这里核对成交与费用。"
+msgstr "Review fills and fees here after closing a position."
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "平仓均价"
+msgstr "Avg exit"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "平仓时间"
+msgstr "Close time"
+
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
 msgstr "Platform function failed"
@@ -11563,6 +11664,14 @@ msgstr "The My templates entry this workspace was created from can no longer be 
 msgid "开为「{0}」"
 msgstr "Set to \"{0}\""
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "开仓"
+msgstr "Opened"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "开仓均价"
+msgstr "Avg open price"
+
 #: src/shell/app-info.ts
 msgid "开发"
 msgstr "Development"
@@ -11626,6 +11735,7 @@ msgstr "Stocks that opened and sealed limit up again, latest seal on top"
 
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/trade-review/TradeReview.tsx
 msgid "异动"
 msgstr "Anomaly"
 
@@ -12151,6 +12261,7 @@ msgid "ledger.prov.intents"
 msgstr "intent"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/trade-review/TradeReview.tsx
 msgid "成交"
 msgstr "Fills"
 
@@ -12168,14 +12279,35 @@ msgstr "Fills, orders and cash flows go into a pending-confirmation batch first;
 msgid "panel.tradesLiquidations.title"
 msgstr "Trades & Liquidations"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "成交价"
+msgstr "Fill price"
+
 #: src/ledger/csv.ts
+#: src/shell/trade-review/TradeReview.tsx
 msgid "成交号"
 msgstr "Trade ID"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "成交后持仓"
+msgstr "Position after fill"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.trade.accountMissing"
 msgstr "The account of the trade does not exist"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "成交时间"
+msgstr "Fill time"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "成交时间线"
+msgstr "Fill timeline"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "成交明细"
+msgstr "Fill details"
 
 #: src/analysis/ashare-tools.ts
 msgid "成交量"
@@ -12312,6 +12444,7 @@ msgid "ledger.account.manualNoExternal"
 msgstr "A manual account has no external"
 
 #: src/ledger/csv.ts
+#: src/shell/trade-review/TradeReview.tsx
 msgid "手续费"
 msgstr "Fee"
 
@@ -12628,6 +12761,10 @@ msgstr "Open interest"
 #: packages/execution/src/gateway.ts
 msgid "execution.levels.stale"
 msgstr "The position or its exits changed. Refresh and try again."
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "持仓时长"
+msgstr "Holding time"
 
 #: src/shell/AccountSummary.tsx
 msgid "持仓模式"
@@ -13315,6 +13452,10 @@ msgstr "Collapse {0}'s permissions"
 msgid "收起未实装（{count}）"
 msgstr "Hide not built ({count})"
 
+#: src/shell/TradeDesk.tsx
+msgid "收起自选与盘口"
+msgstr "Hide watchlist and order book"
+
 #: src/shell/agents/AgentRow.tsx
 msgid "改为全部工作区"
 msgstr "Change to all workspaces"
@@ -13556,6 +13697,7 @@ msgid "数据集来源"
 msgstr "Dataset sources"
 
 #: src/ledger/csv.ts
+#: src/shell/trade-review/TradeReview.tsx
 msgid "数量"
 msgstr "Qty"
 
@@ -13813,6 +13955,7 @@ msgstr "Freshness"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/ledger/csv.ts
+#: src/shell/trade-review/TradeReview.tsx
 msgid "方向"
 msgstr "Side"
 
@@ -13963,6 +14106,7 @@ msgstr "Time not provided"
 #: src/analysis/premarket-tools.ts
 #: src/ledger/csv.ts
 #: src/shell/connections/SourceProbePane.tsx
+#: src/shell/trade-review/TradeReview.tsx
 msgid "时间"
 msgstr "Time"
 
@@ -14294,6 +14438,10 @@ msgstr ""
 msgid "服务验证通过，尚未保存。"
 msgstr ""
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "期初持仓"
+msgstr "Starting position"
+
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "期指会员持仓"
@@ -14406,6 +14554,10 @@ msgstr "Not connected"
 #: src/connections/service/local-service.ts
 msgid "未连接本机服务"
 msgstr "Not connected to the local service"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "未选择交易账户"
+msgstr "No trading account selected"
 
 #: src/connections/connect/connection-state.ts
 #: src/connections/service/engine.ts
@@ -14792,6 +14944,23 @@ msgctxt "tooltip"
 msgid "本次打开页面以来，这个 Agent 被拒绝的调用数"
 msgstr "Calls this Agent was denied since the page was opened"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "本笔成交"
+msgstr "Fills in this trade"
+
+#. placeholder {0}: fills.length
+#: src/shell/trade-review/TradeReview.tsx
+msgid "本笔成交 · {0} 次"
+msgstr "Trade fills · {0}"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "本笔成交时间线"
+msgstr "Trade fill timeline"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "本笔结算"
+msgstr "Trade settlement"
+
 #: src/shell/settings/AboutSettingsPage.tsx
 msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
@@ -15077,6 +15246,14 @@ msgstr "Review and approve…"
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "查看新版"
 msgstr "View new version"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "查看时间线"
+msgstr "View timeline"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "查看明细"
+msgstr "View details"
 
 #: src/ui/AgentMark.tsx
 msgid "标为已核对"
@@ -15951,6 +16128,10 @@ msgctxt "tooltip"
 msgid "毛玻璃变成实色。系统开了「降低透明度」时不管这里怎么设都是实色；Console 本来就没有玻璃。"
 msgstr "Frosted glass turns solid. When the system has \"reduce transparency\" on, it is always solid no matter what is set here. Console never had glass."
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "毛盈亏"
+msgstr "Gross P&L"
+
 #: src/analysis/script/study.ts
 msgid "水平区间 {n} 的颜色"
 msgstr "Level band {n} color"
@@ -16260,6 +16441,10 @@ msgstr "Nothing is pending."
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.noTrades"
 msgstr "No trades"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "没有成交"
+msgstr "No executions"
 
 #. placeholder {0}: item.outcome
 #: src/shell/agents/PendingQueueDialog.tsx
@@ -17522,6 +17707,7 @@ msgstr "Last price not reached yet"
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
+#: src/shell/trade-review/TradeReview.tsx
 msgid "现在"
 msgstr "Now"
 
@@ -18395,6 +18581,7 @@ msgstr "Similar days"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/ledger/csv.ts
+#: src/shell/trade-review/TradeReview.tsx
 msgid "类别"
 msgstr "Kind"
 
@@ -19920,6 +20107,10 @@ msgstr ""
 msgid "请先把图表和下单面板加入同一联动组"
 msgstr "Link the chart and order ticket to the same group first"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "请先返回看盘，选择交易账户。"
+msgstr "Return to the trading desk to select a trading account."
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.levels.invalid"
@@ -20084,6 +20275,7 @@ msgid "警告"
 msgstr "Warning"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/trade-review/TradeReview.tsx
 msgid "警报"
 msgstr "Alert"
 
@@ -20758,6 +20950,7 @@ msgid "过滤"
 msgstr "Filter"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/trade-review/TradeReview.tsx
 msgid "运行"
 msgstr "Running"
 
@@ -20897,6 +21090,14 @@ msgstr "Only {days} recent days of intraday data, no estimate yet"
 #: src/shell/AccountSummary.tsx
 msgid "近期成交"
 msgstr "Recent fills"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "返回列表"
+msgstr "Back to list"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "返回看盘"
+msgstr "Back to trading desk"
 
 #: src/panels/panel-menu.tsx
 #: src/shell/TrialBar.tsx
@@ -23061,6 +23262,10 @@ msgstr ""
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "首板 {0}"
 msgstr "First board {0}"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "首笔成交号"
+msgstr "First fill ID"
 
 #: src/time/zone.ts
 msgid "香港"

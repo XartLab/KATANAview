@@ -354,6 +354,14 @@ test('J06 手动交易从下单面板开模拟盘，查看委托，减仓，设�
   await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*0/)
   await expect(account.getByRole('tab', { name: /^当前委托/ })).toHaveText(/当前委托\s*0/)
 
+  await page.getByRole('button', { name: /^最近平仓 SIM1USDT/ }).click()
+  await expect(page.getByRole('heading', { name: '单笔复盘' })).toBeVisible()
+  await expect(page.getByRole('region', { name: '本笔成交时间线' })).toBeVisible()
+  await expect(page.getByRole('region', { name: /^本笔结算 · SIM1USDT/ })).toContainText('手续费')
+  await page.getByRole('button', { name: '返回看盘' }).click()
+  await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toBeVisible()
+  await expect(account.getByRole('tab', { name: /^当前委托/ })).toHaveText(/当前委托\s*0/)
+
   // 再从原生票据随市价开仓单带两条保护腿，图上核对实际持仓与保护数量，再从平仓页只减仓。
   await orderTicket.getByRole('tab', { name: '市价', exact: true }).click()
   await amount.fill('0.02')

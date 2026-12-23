@@ -1,0 +1,79 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+@import './desk-ticket.css';
+/* #3033 交易白板里的转场套在原工作区外，分隔条、拖拽和最大化仍由画布管理。 */
+.kc-trade-desk,
+.kc-trade-stage,
+.kc-trade-scene {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+
+.kc-trade-scenes {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--line-100);
+  background: var(--bg-100);
+}
+
+.kc-trade-count {
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-inner);
+  background: var(--bg-300);
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-trade-account {
+  margin-inline-start: auto;
+  color: var(--ink-200);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kc-trade-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.kc-trade-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.kc-trade-scene[inert],
+[inert] > .kc-trade-scene {
+  pointer-events: none;
+}
+
+.kc-trade-desk .kc-split-row:has(> .kc-split-child:first-child > .kc-pane-slot[hidden]) {
+  display: block;
+  & > .kc-split-child:first-child,
+  & > .kc-splitter {
+    display: none;
+  }
+  & > .kc-split-child:last-child {
+    height: 100%;
+  }
+}
+
+/* 沿用 shell.css 的标签最小宽度和关闭键占位，悬停时 × 不会盖住标签中心。 */
+.kc-trade-desk .kc-pane-slot:is([data-panel-kind='orderBook'], [data-panel-kind='watchlist']) .kc-widget-tabs {
+  flex-shrink: 0;
+  max-width: 65%;
+}
+
+.kc-trade-desk .kc-pane-slot[data-panel-kind='chart'] .kc-widget-tabs {
+  max-width: 60%;
+}
+
+@media (width < 768px) {
+  .kc-trade-scenes > button,
+  .kc-trade-scenes .kc-trade-account {
+    display: none;
+  }
+}

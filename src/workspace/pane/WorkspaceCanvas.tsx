@@ -49,6 +49,7 @@ import {
   MAX_PANES,
   MAX_WORKSPACES,
   type ConsoleWorkspace,
+  type PaneId,
   type WorkspacePane,
 } from '../model'
 import { createDragStore, dragOrigin, trackPaneDrag } from './pane-drag'
@@ -267,6 +268,7 @@ export function WorkspaceCanvas({
   onOpenWorkspace,
   openDialog,
   catalogHost,
+  hiddenPane,
   embedded = false,
 }: {
   workspace: ConsoleWorkspace
@@ -275,6 +277,8 @@ export function WorkspaceCanvas({
   openDialog: (dialog: ShellDialog) => void
   /** 面板目录要的工作区现状写到这里（#2280）：外壳建好、顶栏的「+」也读它；不给就只给画布里的目录用。 */
   catalogHost?: CatalogHostStore
+  /** 收起交易侧栏时只隐藏格子，保留页签状态、订阅和分割比例。 */
+  hiddenPane?: PaneId | null
   /** 同页嵌入多个工作区时由宿主提供主区域和跳转目标。 */
   embedded?: boolean
 }) {
@@ -506,7 +510,12 @@ export function WorkspaceCanvas({
     }
     return (
       <CatalogHostContext.Provider key={id} value={hostStore}>
-        <div className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`} data-pane-id={id}>
+        <div
+          className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`}
+          data-pane-id={id}
+          data-panel-kind={widget?.kind}
+          hidden={!visiblePaneId && hiddenPane === id}
+        >
           {widget ? (
             <ActivePanel
               key={widget.id}

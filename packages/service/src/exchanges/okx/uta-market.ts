@@ -33,12 +33,10 @@ const level = z
   .rest(z.unknown())
   .transform(([price, size]) => ({ price, size }))
 const side = z.array(level).min(1).max(5)
-const book = z
-  .object({ instId: z.string().optional(), ts, bids: side, asks: side })
-  .refine(({ bids, asks }) => {
-    const prices = [...bids.toReversed(), ...asks].map((row) => Number(row.price))
-    return prices.every((price, i) => i === 0 || price > prices[i - 1])
-  })
+const book = z.object({ instId: z.string().optional(), ts, bids: side, asks: side }).refine(({ bids, asks }) => {
+  const prices = [...bids.toReversed(), ...asks].map((row) => Number(row.price))
+  return prices.every((price, i) => i === 0 || price > prices[i - 1])
+})
 const instrument = z.object({
   updated_ms: z.number().int().refine(recent),
   ticker: ticker.optional().catch(undefined),

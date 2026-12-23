@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
+@import '../../src/styles/desk-ticket.css';
 /* 2026-12-23 实测 openmarket.xyz/chart/YxUvClo7。仅作用于本轮白板，保留库件的状态色和数字字体。 */
 .tc-preview > .kc-app:is([data-market-desk], [data-example^='next-']) {
   --bg-100: #0f0f0f;
@@ -9,54 +10,6 @@
   --ticket-field: rgb(255 255 255 / 9%);
   color: var(--ink-100);
   background: var(--bg-100);
-}
-
-/* 对照 OpenMarket 的资金行、同排价格与数量。保留票据原有步进、计量方式和错误边框。 */
-[data-market-desk='desk-orderTicket'] [data-slot='order-ticket'] {
-  background: var(--bg-100);
-
-  & [role='tabpanel'] > div:has([data-slot='ticket-available']) {
-    order: -1;
-    margin: 0 0 14px;
-    gap: 6px;
-  }
-
-  & [role='tabpanel'] > div:has(:is([data-slot='ticket-price'], [data-slot='ticket-amount'])) {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    padding: 5px 8px 5px 14px;
-    background: var(--ticket-field);
-    border-radius: 10px;
-
-    & > label {
-      color: var(--ink-300);
-    }
-
-    & > div {
-      min-width: 0;
-    }
-
-    & [data-slot='box-input'] {
-      background: transparent;
-      padding-left: 4px;
-    }
-
-    & input {
-      text-align: right;
-      padding-right: 6px;
-    }
-
-    & > div > button {
-      height: 30px;
-      min-width: 0;
-      padding: 0 10px;
-    }
-  }
-
-  & [data-slot='ticket-percent'] {
-    margin: 12px 0;
-  }
 }
 
 .tc-preview > .kc-app[data-example] {

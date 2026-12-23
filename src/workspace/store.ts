@@ -201,6 +201,7 @@ import {
 } from './model'
 import { presetCount, type LayoutPresetId, type PaneDirection } from './pane/split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './templates/archive-merge'
+import { unfoldMarket } from './templates/trade-panes'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import {
   applyMyTemplateAction,
@@ -2562,6 +2563,13 @@ export function createConsoleController(
     },
     maximizePane: (workspaceId: string, paneId: PaneId) =>
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
+    unfoldMarket: (workspaceId: string) =>
+      updateLayoutRecorded(workspaceId, (current) => {
+        const before = current.workspaces.find((item) => item.id === workspaceId)?.layout
+        if (!before) return current
+        const layout = unfoldMarket(before, `p-${crypto.randomUUID()}`)
+        return layout === before ? current : withLayout(current, workspaceId, layout)
+      }),
     /** 套用多图排列预设（顶栏「布局」菜单，#706）：图表那块按预设分格，多的格子放空图；放不下（窗格或标签超上限）返回 false、不动。 */
     applyLayoutPreset: (workspaceId: string, preset: LayoutPresetId) =>
       updateLayoutRecorded(workspaceId, (current) =>

@@ -33,6 +33,8 @@ import { useCloseConfirm } from '../workspace/close/use-close-confirm'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { MAX_WORKSPACES, type ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
+import { isTradingDesk } from '../workspace/templates/trading-desk'
+import { TradeDesk } from './TradeDesk'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './menus/AddMenu'
 import { WorkspaceManagerDialog } from './workspace/WorkspaceManagerDialog'
@@ -334,6 +336,16 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     if (newWindow && controller.saveArchive()) openWindow(id)
     else go(id)
   }
+  const canvas = (hiddenPane: string | null) => (
+    <WorkspaceCanvas
+      workspace={workspace}
+      controller={controller}
+      openDialog={showDialog}
+      onOpenWorkspace={openWorkspace}
+      catalogHost={catalogHost}
+      hiddenPane={hiddenPane}
+    />
+  )
 
   return (
     <div className="console-mode kc-app">
@@ -547,13 +559,13 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       </header>
       <TrialBar controller={controller} />
       <DerivativesWatchNotice />
-      <WorkspaceCanvas
-        workspace={workspace}
-        controller={controller}
-        openDialog={showDialog}
-        onOpenWorkspace={openWorkspace}
-        catalogHost={catalogHost}
-      />
+      {isTradingDesk(workspace) ? (
+        <TradeDesk key={workspace.id} workspace={workspace} controller={controller}>
+          {canvas}
+        </TradeDesk>
+      ) : (
+        canvas(null)
+      )}
       <InspectContextMenu
         controller={controller}
         onEdit={(id) => showDialog({ type: 'settings', page: 'translations', entry: id })}

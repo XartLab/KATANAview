@@ -70,7 +70,7 @@ test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与
   for (const name of [/^订单簿/, /^自选/]) {
     await panels.getByRole('tab', { name }).click()
     await expect(main.getByRole('region', { name })).toBeVisible()
-    await expect(chart).toBeVisible()
+    await expect(main.getByRole('group', { name: '605990 图表' })).toBeVisible()
   }
   await expect(main.getByRole('region', { name: /^账户/ })).toBeVisible()
   await expect(ticket).toBeVisible()

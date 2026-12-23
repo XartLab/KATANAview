@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useId, useRef, useState, type ReactNode } from 'react'
+import { useSelector } from '@tanstack/react-store'
+import { useLingui } from '@lingui/react/macro'
+import { Button, ToggleGroup, ToggleGroupItem } from '@katana-ui/react'
+import { gentle } from '@katana-ui/react/motion'
+import { BookOpen, ChartCandlestick, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react'
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
+import { selectedAccount } from '../panels/accounts/account-data'
+import { tradableAccounts, pickTradeAccount } from '../panels/kit/order/trade-accounts'
+import { readAccounts } from '../panels/ledger-tables/ledger-view'
+import { useLedgerRead } from '../panels/ledger-tables/use-ledger'
+import { panelName } from '../panels/registry'
+import type { ConsoleWorkspace } from '../workspace/model'
+import type { ConsoleController } from '../workspace/store'
+import { foldedMarket, marketPair } from '../workspace/templates/trade-panes'
+import { LastExit, TradeReview, useTradeRows } from './trade-review/TradeReview'
+import '../styles/trade-desk.css'
+
+type Props = {
+  workspace: ConsoleWorkspace
+  controller: ConsoleController
+  children: (hiddenPane: string | null) => ReactNode
+}
+
+// 与账户面板相同的查看账户选择。看别的账户的复盘不能改变票据的下单账户。
+function useReviewAccount(controller: ConsoleController, workspace: ConsoleWorkspace) {
+  const accounts = useLedgerRead(readAccounts)
+  const picked = useSelector(controller.store, (s) => s.prefs.tradeAccount)
+  const trading = useSelector(controller.execution.store, () =>
+    pickTradeAccount(tradableAccounts(controller, accounts), picked),
+  )
+  const settings = workspace.layout.panes.flatMap((pane) => pane.widgets).find((w) => w.kind === 'accounts')
+    ?.config.settings
+  if (settings?.privacy) return null
+  return (
+    selectedAccount(
+      accounts.filter((item) => item.archivedAt === null),
+      settings?.account,
+      trading,
+    ) ?? null
+  )
+}
+
+/** #3033 沿用交易白板 Journey 的场景切换。画布常驻，保持图表缩放、草稿和实时订阅。 */
+export function TradeDesk({ workspace, controller, children }: Props) {
+  const { t } = useLingui()
+  const id = useId()
+  const bar = useRef<HTMLDivElement>(null)
+  const [review, setReview] = useState<{ trip?: string; account?: string } | null>(null)
+  const [collapsed, setCollapsed] = useState<string | null>(null)
+  const account = useReviewAccount(controller, workspace)
+  const rows = useTradeRows(controller.ledger, account?.id ?? null)
+  const pair = marketPair(workspace.layout)
+  const folded = foldedMarket(workspace.layout)
+  const missing =
+    pair &&
+    (['watchlist', 'orderBook'] as const).find(
+      (kind) => !workspace.layout.panes.some((pane) => pane.widgets.some((w) => w.kind === kind)),
+    )
+  const hidden = pair && collapsed === pair.side && workspace.layout.focusedPaneId !== pair.side ? pair.side : null
+  const label = hidden || folded ? t`展开自选与盘口` : t`收起自选与盘口`
+  const toggle = () => {
+    if (folded) {
+      controller.unfoldMarket(workspace.id)
+      setCollapsed(null)
+    } else if (pair) {
+      if (workspace.layout.focusedPaneId === pair.side) controller.focusPane(workspace.id, pair.chart)
+      setCollapsed(hidden ? null : pair.side)
+    }
+  }
+  const back = () => {
+    setReview(null)
+    bar.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
+  }
+  return (
+    <LayoutGroup id={id}>
+      <div
+        className="kc-trade-desk"
+        onKeyDown={(event) => {
+          if (review && event.key === 'Escape' && !event.defaultPrevented) {
+            event.preventDefault()
+            event.stopPropagation()
+            back()
+          }
+        }}
+      >
+        <div className="kc-trade-scenes">
+          {(pair || folded) && (
+            <Button variant="icon" size="icon" title={label} aria-label={label} disabled={!!review} onClick={toggle}>
+              {hidden || folded ? <PanelLeftOpen /> : <PanelLeftClose />}
+            </Button>
+          )}
+          <div ref={bar}>
+            <ToggleGroup
+              size="sm"
+              aria-label={t`交易场景`}
+              value={review ? 'review' : 'trading'}
+              onValueChange={(value) => setReview(value === 'review' ? {} : null)}
+            >
+              <ToggleGroupItem value="trading">
+                <ChartCandlestick size={15} />
+                {t`交易台`}
+              </ToggleGroupItem>
+              <ToggleGroupItem value="review">
+                <BookOpen size={15} />
+                {t`交易复盘`}
+                {rows.length > 0 && <span className="kc-trade-count">{rows.length}</span>}
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+          {pair && missing && !review && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (controller.addWidget(workspace.id, pair.side, missing)) setCollapsed(null)
+              }}
+            >
+              <Plus size={15} />
+              {panelName(missing)}
+            </Button>
+          )}
+          {!review && rows[0] && (
+            <LastExit row={rows[0]} onOpen={(trip) => setReview({ trip, account: account?.id })} />
+          )}
+          {account && <span className="kc-trade-account">{account.name}</span>}
+        </div>
+        <div className="kc-trade-stage">
+          <motion.div
+            className="kc-trade-scene"
+            inert={!!review}
+            initial={false}
+            transition={gentle}
+            animate={{ opacity: review ? 0 : 1, x: review ? '-8%' : '0%' }}
+          >
+            {children(hidden)}
+          </motion.div>
+          <div inert={!review}>
+            <AnimatePresence initial={false}>
+              {review && (
+                <motion.div
+                  className="kc-trade-scene"
+                  initial={{ opacity: 0, x: '8%' }}
+                  animate={{ opacity: 1, x: '0%' }}
+                  exit={{ opacity: 0, x: '8%' }}
+                  transition={gentle}
+                >
+                  <TradeReview
+                    key={account?.id}
+                    ledger={controller.ledger}
+                    rows={rows}
+                    accountName={account?.name ?? null}
+                    trip={review.account === account?.id ? review.trip : undefined}
+                    onReturn={back}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </div>
+    </LayoutGroup>
+  )
+}

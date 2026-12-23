@@ -20,6 +20,7 @@ import {
   WORKSPACE_TEMPLATES,
 } from './templates'
 import { isTradingDesk } from './trading-desk'
+import { foldedMarket, marketPair, unfoldMarket } from './trade-panes'
 import { buildLayout, parseWorkspaceSpec, type LayoutSpec } from '../workspace-spec'
 
 const make = (kind: PanelKind): PanelInstance => ({
@@ -97,16 +98,43 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(tradingDeskTree(['p1', 'p2', 'p3', 'p4'])).toEqual(buildLayout(spec, make).tree)
   })
 
-  it('重命名后也能从所有页签识别交易工作区，五种必需面板缺一不可', () => {
+  it('旧交易布局展开后，订单簿仍有焦点，主图和每个面板实例都保留，只拆一次', () => {
+    const layout = buildLayout(byId('trading-desk').spec(), make)
+    const [side, chart, ticket, account] = layout.panes
+    const all = [...chart.widgets, ...side.widgets]
+    const folded = {
+      ...layout,
+      panes: [{ ...chart, widgets: all, activeWidgetIndex: all.length - 1 }, ticket, account],
+      focusedPaneId: chart.id,
+    }
+    expect(foldedMarket(folded)?.market).toEqual(side.widgets)
+    expect(unfoldMarket(folded, chart.id)).toBe(folded)
+    const open = unfoldMarket(folded, 'left')
+    expect(marketPair(open)).toEqual({ side: 'left', chart: chart.id })
+    expect(open.focusedPaneId).toBe('left')
+    expect(open.panes[0].widgets[open.panes[0].activeWidgetIndex].kind).toBe('orderBook')
+    expect(open.panes[1].widgets[open.panes[1].activeWidgetIndex].kind).toBe('chart')
+    expect(splitLeaves(open.tree)).toEqual(open.panes.map((pane) => pane.id))
+    const widgets = open.panes.flatMap((pane) => pane.widgets)
+    layout.panes.flatMap((pane) => pane.widgets).forEach((widget, i) => expect(widgets[i]).toBe(widget))
+    expect(unfoldMarket(open, 'again')).toBe(open)
+  })
+
+  it('交易工作区只依赖主图、票据和账户，改名或关掉自选与盘口仍可复盘', () => {
     const layout = buildLayout(byId('trading-desk').spec(), make)
     const desk = { ...emptyWorkspaceState().workspaces[0], name: '自用布局', layout }
     expect(isTradingDesk(desk)).toBe(true)
+    const [side, chart, ticket, account] = layout.panes
+    const stacked = { ...account, widgets: [...account.widgets, ...ticket.widgets] }
+    expect(isTradingDesk({ ...desk, layout: { ...layout, panes: [side, chart, stacked] } })).toBe(false)
     for (const kind of ['watchlist', 'orderBook', 'chart', 'orderTicket', 'accounts']) {
       const panes = layout.panes.map((pane) => ({
         ...pane,
         widgets: pane.widgets.filter((widget) => widget.kind !== kind),
       }))
-      expect(isTradingDesk({ ...desk, name: '交易', layout: { ...layout, panes } }), kind).toBe(false)
+      expect(isTradingDesk({ ...desk, name: '交易', layout: { ...layout, panes } }), kind).toBe(
+        kind === 'watchlist' || kind === 'orderBook',
+      )
     }
   })
 
