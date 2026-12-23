@@ -7,6 +7,7 @@ import type {
   OrderType,
   SellableTrade,
   Side,
+  TradePricing,
   TriggerPxType,
 } from '@katanaview/ledger'
 
@@ -44,9 +45,12 @@ export type OrderRequest = {
   comment?: string
 }
 
-/** 有效期：GTC 撤销前有效、IOC 立即成交否则撤、FOK 全部成交否则撤、post_only 只做 maker（会吃单就撤）。 */
-export type Tif = 'GTC' | 'IOC' | 'FOK' | 'post_only'
-export const TIFS: readonly Tif[] = ['GTC', 'IOC', 'FOK', 'post_only']
+/**
+ * 有效期：GTC 撤销前有效、IOC 立即成交否则撤、FOK 全部成交否则撤、post_only 只做 maker（会吃单就撤）；
+ * at_open 次日开盘、at_close 今日收盘（#3044，只有 A 股模拟盘的市价单能选：按集合竞价价成交，见 paper-orders.ts）。
+ */
+export type Tif = 'GTC' | 'IOC' | 'FOK' | 'post_only' | 'at_open' | 'at_close'
+export const TIFS: readonly Tif[] = ['GTC', 'IOC', 'FOK', 'post_only', 'at_open', 'at_close']
 
 /** 拒绝的原因，界面与测试按它分；message 是给人看的。 */
 export type RejectCode =
@@ -192,6 +196,9 @@ export type VenueRestoreIn = VenueOrderIn & {
   avgPrice: string | null
   /** 已经成交过几笔（成交号接着数）。 */
   fills: number
+  /** 集合竞价单（#3044）：已经顺延了几次（过程里 deferred 的条数），从哪一刻起算它等的下一次（最后一次顺延或下单的时刻）。 */
+  deferrals?: number
+  auctionSince?: number
 }
 
 export type VenueFill = {
@@ -205,6 +212,8 @@ export type VenueFill = {
   qty: string
   time: number
   liquidity: 'maker' | 'taker'
+  /** 成交价的来历（模拟盘给，#3044）：按哪个价成交、滑点前的价、当时的比例滑点。 */
+  pricing?: TradePricing
 }
 
 export type VenueOrderChange = {
@@ -222,6 +231,8 @@ export type VenueOrderChange = {
   triggerPxType?: TriggerPxType
   /** 交易所给的委托号（场所收到交易所的回执时带上）。 */
   exchangeOrderId?: string
+  /** 场所把这张单顺延了一次（#3044）：原因，记进委托的过程（deferred）。 */
+  deferred?: string
 }
 
 /**
@@ -279,6 +290,13 @@ export type PaperRules = {
     pendingSells: readonly string[]
   }) => { ok: true; context: AshareContext } | { ok: false; code: RejectCode; message: Message }
   sealed: (instrument: string, price: number, now: number) => 'up' | 'down' | null
+  /** 这一刻的涨跌停价（#3044：滑点封顶、集合竞价判一字板用）；不是 A 股、没有涨跌幅、还没有昨收是 null。不给就不封顶。 */
+  limits?: (instrument: string, now: number) => { up: number; down: number } | null
+  /**
+   * 下一次集合竞价（#3044）：after 这一刻之后（不含）的第一个开盘（kind open，连续竞价开始的 9:30）或收盘（close，收盘集合竞价结束的 15:00），
+   * day 是那个交易日（交易所当地 YYYY-MM-DD），at 是那一刻。不是 A 股是 null。不给就不收集合竞价单。
+   */
+  auction?: (instrument: string, kind: 'open' | 'close', after: number) => { day: string; at: number } | null
 }
 
 /** 场所读台账的只读句柄（场所不能写台账：写只有网关经适配器写入口）。 */
@@ -387,6 +405,8 @@ export type Venue = {
   ashare?: (
     account: Account,
     instrument: string,
+    /** 下单的有效期：at_open 的单按它要成交的那一刻（下一个开盘）判时段与 T+1 可卖（#3044）。 */
+    tif?: Tif,
   ) => { ok: true; context: AshareContext | null } | { ok: false; code: RejectCode; message: Message }
   configure: (accountId: string, config: AccountVenueConfig) => void
   submit: (order: VenueOrderIn, account: Account) => VenueResult
