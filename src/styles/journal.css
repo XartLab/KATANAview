@@ -63,7 +63,6 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.kc-jr-slash,
 .kc-jr-sub {
   color: var(--ink-300);
 }
@@ -82,39 +81,30 @@
   flex-direction: column;
   gap: var(--space-3);
 }
-.kc-jr-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-2);
-}
 .kc-jr-card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 12px;
-  background: var(--bg-200);
-  border: 1px solid var(--line-100);
-  border-radius: var(--radius-md);
+  display: grid;
+  min-width: 0;
 }
-.kc-jr-card h4 {
-  margin: 0;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
-}
-.kc-jr-card-main {
-  font-family: var(--font-mono);
+.kc-jr-card .k-metric-value {
   font-size: var(--text-title-size);
-  line-height: 26px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-100);
+  overflow-wrap: anywhere;
 }
-.kc-jr-card-main strong {
-  font-weight: 500;
+.kc-jr-card .is-up .k-metric-value {
+  color: var(--pnl-up);
 }
-.kc-jr-card-foot {
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-mono);
+.kc-jr-card .is-down .k-metric-value {
+  color: var(--pnl-down);
+}
+/* 平均盈亏同卡，第二个读数占单位位，保留原精度、字号与独立的亏损色。 */
+.kc-jr-card [data-average-loss] small {
+  color: var(--k-content-primary-foreground);
+  font: inherit;
+}
+.kc-jr-card [data-average-loss='is-down'] small {
+  color: var(--pnl-down);
+}
+.kc-jr-card .k-live-flash[data-flash] {
+  animation: none;
 }
 .kc-jr-panel {
   display: flex;

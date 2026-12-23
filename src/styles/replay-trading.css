@@ -48,45 +48,26 @@
   padding: 0 12px 12px;
   overflow: auto;
 }
-/* 概览的 KPI 行（组件卡 PerformanceReport）：6 格一行，格间 6px；窄了折成 3 + 3，最窄折成 2 × 3，不把数字挤断。 */
-.kc-rt-kpi {
-  container-type: inline-size;
-}
-.kc-rt-kpi-row {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
-}
 .kc-rt-kpi-cell {
-  display: flex;
+  display: grid;
   min-width: 0;
 }
-.kc-rt-kpi-cell .k-lcd {
-  flex: 1;
+.kc-rt-kpi-cell .k-metric-value {
+  font-size: var(--text-title-size);
+  overflow-wrap: anywhere;
 }
-@container (max-width: 640px) {
-  .kc-rt-kpi-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.kc-rt-kpi-cell [data-tone='up'] .k-metric-value {
+  color: var(--pnl-up);
 }
-/* 最窄（320px 布局，面板内宽约 300px）：3 列每格只剩 90px 上下，LCD 数字与小字写不下；折成 2 列，每格约 145px。
-   格子再窄时（比如面板更窄）文字被格子收住、尾部省略，不盖到隔壁格。 */
-@container (max-width: 380px) {
-  .kc-rt-kpi-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.kc-rt-kpi-cell [data-tone='down'] .k-metric-value {
+  color: var(--pnl-down);
 }
-.kc-rt-kpi-cell .k-lcd {
-  overflow: hidden;
+.kc-rt-kpi-cell .k-live-flash[data-flash] {
+  animation: none;
 }
-.kc-rt-kpi-cell .k-lcd .v,
-.kc-rt-kpi-cell .k-lcd .n {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* 小字可以写两行（笔数那格的「未平仓：多 1」，#1680）：按换行显示，不折行 */
-.kc-rt-kpi-cell .k-lcd .n {
-  white-space: pre;
+/* #1680：已平仓和未平仓各占一行。 */
+.kc-rt-kpi-cell .k-metric-foot {
+  white-space: pre-wrap;
 }
 .kc-rt-page.is-trades {
   overflow: hidden;
