@@ -2514,11 +2514,6 @@ msgstr "偏离倍数（Deviation）"
 msgid "study.auto-fib-retracement.input.deviation"
 msgstr "偏离倍数（Deviation）"
 
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgctxt "内置策略示例的信号名（MA Cross 的 Long）"
-msgid "做多"
-msgstr "做多"
-
 #: src/panels/chart/intraday/intraday-runner.ts
 msgid "停牌，或数据源缺这一天"
 msgstr "停牌，或数据源缺这一天"
@@ -9273,11 +9268,6 @@ msgstr "涡旋指标 VI"
 msgid "涨停"
 msgstr "涨停"
 
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgctxt "内置策略示例的信号名（Limit-up Next Day 的 Limit-up）"
-msgid "涨停"
-msgstr "涨停"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.limit-board.text.verdictUp"
@@ -9292,6 +9282,11 @@ msgstr "涨停价 {price}（收盘 ≥ {at} 算涨停）"
 msgctxt "tooltip"
 msgid "涨停价和跌停价：值是价格轴上的标签，线形图是横线，都不选就是隐藏。价按交易规则的涨跌幅乘行情里交易所给的昨收算（除权日是除权参考价），取整到最小变动价位；新股不设涨跌幅的那几天不画"
 msgstr "涨停价和跌停价：值是价格轴上的标签，线形图是横线，都不选就是隐藏。价按交易规则的涨跌幅乘行情里交易所给的昨收算（除权日是除权参考价），取整到最小变动价位；新股不设涨跌幅的那几天不画"
+
+#: src/panels/chart/indicators/ExampleScripts.tsx
+msgctxt "内置策略示例的信号名（Limit-up Next Day 的 Limit-up）"
+msgid "涨停次日"
+msgstr "涨停次日"
 
 #: src/panels/chart/appearance/style-appearance.ts
 msgctxt "tooltip"
@@ -12334,6 +12329,11 @@ msgstr "量程比"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.volume-bar-range-ratio.title"
 msgstr "量程比"
+
+#: src/panels/chart/indicators/ExampleScripts.tsx
+msgctxt "内置策略示例的信号名（MA Cross 的 Long）"
+msgid "金叉"
+msgstr "金叉"
 
 #: src/panels/chart/trade/position-pnl.ts
 msgid "金额"

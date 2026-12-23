@@ -49,10 +49,11 @@ export const exampleReportName = (id: ExampleScript['id']): MessageDescriptor | 
 
 // 内置策略示例的信号名（#3028 评审）：脚本里 strategy.signals 是我们起的固定英文标识（examples.ts），回测报告与交易 K 线弹层
 // 按界面语言写这里的译名，不在中文界面里混英文。次序同脚本声明里的 signals；用户改过的脚本不用这里（名字是作者的）。
+// 中文按进场的缘由起名（金叉、突破、涨停次日）：打板不写「涨停」，免得跟弹层里「涨停日买入」的标注混；英文照旧是脚本里的标识。
 const SIGNAL_NAMES: Partial<Record<ExampleScript['id'], readonly MessageDescriptor[]>> = {
-  'ma-cross': [msg({ message: '做多', context: '内置策略示例的信号名（MA Cross 的 Long）' })],
+  'ma-cross': [msg({ message: '金叉', context: '内置策略示例的信号名（MA Cross 的 Long）' })],
   turtle: [msg({ message: '突破', context: '内置策略示例的信号名（Turtle 的 Breakout）' })],
-  'limit-up': [msg({ message: '涨停', context: '内置策略示例的信号名（Limit-up Next Day 的 Limit-up）' })],
+  'limit-up': [msg({ message: '涨停次日', context: '内置策略示例的信号名（Limit-up Next Day 的 Limit-up）' })],
 }
 
 export const exampleSignalNames = (id: ExampleScript['id']): readonly MessageDescriptor[] | undefined =>
