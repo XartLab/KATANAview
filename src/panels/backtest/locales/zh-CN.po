@@ -558,8 +558,8 @@ msgid "未平"
 msgstr "未平"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见逐 K 概览与对照绩效。"
-msgstr "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见逐 K 概览与对照绩效。"
+msgid "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见权益与回撤和对照绩效。"
+msgstr "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见权益与回撤和对照绩效。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "未平盈亏"
@@ -772,6 +772,10 @@ msgstr "表格视图"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "规则取自交易所规则表（按品种与日期分层），费率取自模拟盘默认值；日线策略在 K 线收盘出信号、下一根开盘成交，所以日线上不会触发 T+1，要看 T+1 请用分钟线。"
 msgstr "规则取自交易所规则表（按品种与日期分层），费率取自模拟盘默认值；日线策略在 K 线收盘出信号、下一根开盘成交，所以日线上不会触发 T+1，要看 T+1 请用分钟线。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "请先切到图表标签，或将图表拆到旁边再回测"
+msgstr "请先切到图表标签，或将图表拆到旁边再回测"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "费用合计"

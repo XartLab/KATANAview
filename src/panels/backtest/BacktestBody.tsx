@@ -42,22 +42,24 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const { t, i18n } = useLingui()
   const host = usePanelHost()
   const workspaces = useSelector(host.store, (state) => state.workspace)
-  const charts =
-    workspaces.workspaces
-      .find((entry) => entry.id === ctx.workspaceId)
-      ?.layout.panes.flatMap((pane) => pane.widgets)
-      .filter((widget) => widget.kind === 'chart') ?? []
+  const panes = workspaces.workspaces.find((entry) => entry.id === ctx.workspaceId)?.layout.panes ?? []
+  const charts = panes.flatMap((pane) =>
+    pane.widgets.filter((widget, index) => index === pane.activeWidgetIndex && widget.kind === 'chart'),
+  )
   const runs = useStrategyRuns().filter((run) => charts.some((chart) => chart.id === run.chartId))
-  const [chosen, setChosen] = useState<string | null>(null)
+  const newest = runs.at(-1)
+  const [chosen, setChosen] = useState<{ key: string; latest: string } | null>(null)
   const [tab, setTab] = useState<Tab>('overview')
   const [chartId, setChartId] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
-  const run = runs.find((entry) => entry.key === chosen) ?? runs[0] ?? null
+  const run = (chosen && chosen.latest === newest?.key && runs.find((entry) => entry.key === chosen.key)) || newest
   // 面板设置：A 股约束开关（图上的策略跟着重跑）、无风险利率（年化 %，默认 TradingView 的 2%，A 股口径待定）。
   const ashareOn = ctx.settings.ashare !== false
   const riskFree = typeof ctx.settings.riskFree === 'number' ? ctx.settings.riskFree : DEFAULT_RISK_FREE_PERCENT
   useEffect(() => setStrategyOptions({ ashare: ashareOn }), [ashareOn])
   if (!run) {
+    if (!charts.length && panes.some((pane) => pane.widgets.some((item) => item.kind === 'chart')))
+      return <PanelState title={t`请先切到图表标签，或将图表拆到旁边再回测`} />
     const targets = charts.filter((item) => item.symbol)
     const target = targets.find((item) => item.id === chartId) ?? targets[0]
     if (!target)
@@ -117,7 +119,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
             label={t`哪个策略`}
             value={run.key}
             options={runs.map((entry) => [entry.key, reportTitle(entry, (message) => i18n._(message))] as const)}
-            onValue={setChosen}
+            onValue={(key) => setChosen({ key, latest: newest!.key })}
           />
         )}
         <span className="kc-backtest-title">{reportTitle(run, (message) => i18n._(message))}</span>
@@ -461,7 +463,7 @@ function ClosedReport({
   return (
     <>
       <p className="kc-backtest-note">
-        {t`未平 ${open} 笔，浮动盈亏 ${pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见逐 K 概览与对照绩效。`}
+        {t`未平 ${open} 笔，浮动盈亏 ${pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见权益与回撤和对照绩效。`}
       </p>
       {missing > 0 && (
         <p className="kc-backtest-note">{t`${missing} 笔缺少出场时间或价格，未计入本页，可在交易列表查看。`}</p>
