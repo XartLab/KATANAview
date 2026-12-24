@@ -110,5 +110,5 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
   const created = (row: Pick<StrategyInstance, 'id' | 'account' | 'catalogId' | 'catalogVersion'>) => {
     if (source) setSelection({ key: instanceKey({ ...row, engine: engineKey(source) }) })
   }
-  return { view, fresh, pickInstance, created, hasSelection: !!selection.key }
+  return { view, trips, fresh, pickInstance, created, hasSelection: !!selection.key }
 }
