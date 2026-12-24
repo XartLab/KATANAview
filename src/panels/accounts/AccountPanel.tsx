@@ -6,10 +6,12 @@ import { useCallback, useState, type KeyboardEvent, type MouseEvent, type ReactN
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@katana-ui/react'
+import { useGridCountTexts } from '../../ui/grid-texts'
 import { accountTabScroll } from './account-tab-scroll'
 import {
   AccountEquity,
   DataGrid,
+  DataGridHostProvider,
   OrdersTable,
   PositionsTable,
   type GridColumn,
@@ -101,6 +103,7 @@ export function AccountPanel({
   risk?: () => ReactNode
 }) {
   const { t } = useLingui()
+  const texts = useGridCountTexts()
   const labels = accountLabels()
   const places = useInstrumentPlaces()
   const [sort, setSort] = useState<SortSpec | null>(null)
@@ -261,137 +264,141 @@ export function AccountPanel({
     if (accountTab !== next) ctx.dispatch({ type: 'set', key: 'accountTab', value: next })
   }
   return (
-    <Tabs className="k-pot" value={tab} onValueChange={select}>
-      <div className="kc-account-switch kc-account-bar" ref={accountTabScroll}>
-        <TabsList variant="line" aria-label={t`账户明细`}>
-          <TabsTrigger value="positions">
-            {t`仓位`} {positions.length}
-          </TabsTrigger>
-          <TabsTrigger value="orders">
-            {t`当前委托`} {active?.length ?? orders.length}
-          </TabsTrigger>
-          <TabsTrigger value="history">{bit ? (uta ? t`近 24 小时委托` : t`今日委托`) : t`全部委托`}</TabsTrigger>
-          <TabsTrigger value="fills">
-            {bit && !uta ? t`今日成交` : t`成交`} {!uta && fills.length}
-          </TabsTrigger>
-          {!bit && journal && <TabsTrigger value="journal">{t`交易日志`}</TabsTrigger>}
-          <TabsTrigger value="assets">{t`资产`}</TabsTrigger>
-          {!bit && risk && <TabsTrigger value="risk">{t`风险管理`}</TabsTrigger>}
-        </TabsList>
-        {tab === 'orders' &&
-          canCancel &&
-          account.source === 'paper' &&
-          manageable(account) &&
-          host.execution.canAttachBrackets(account) && (
-            <OrderBracketsButton ctx={ctx} accountId={accountId} canceling={canceling} />
-          )}
-        {controls}
-      </div>
-      {bit && (
-        <p className="kc-lt-note">
-          {t`BIT 只读`} · {utc(bit.at)} UTC
-          {uta && tab === 'history' && <> · {t`UTA 仅查询持仓、跟踪和在途品种，历史委托可能不全`}</>}
-        </p>
-      )}
-      {tab !== 'assets' && equityExpanded === true && readouts}
-      <TabsContent value="positions" {...rowActions(positions, openChart)}>
-        {positionFailure && (
-          <p role="alert" className="kc-lt-note is-warn">
-            {positionFailure}
+    <DataGridHostProvider value={{ texts }}>
+      <Tabs className="k-pot" value={tab} onValueChange={select}>
+        <div className="kc-account-switch kc-account-bar" ref={accountTabScroll}>
+          <TabsList variant="line" aria-label={t`账户明细`}>
+            <TabsTrigger value="positions">
+              {t`仓位`} {positions.length}
+            </TabsTrigger>
+            <TabsTrigger value="orders">
+              {t`当前委托`} {active?.length ?? orders.length}
+            </TabsTrigger>
+            <TabsTrigger value="history">{bit ? (uta ? t`近 24 小时委托` : t`今日委托`) : t`全部委托`}</TabsTrigger>
+            <TabsTrigger value="fills">
+              {bit && !uta ? t`今日成交` : t`成交`} {!uta && fills.length}
+            </TabsTrigger>
+            {!bit && journal && <TabsTrigger value="journal">{t`交易日志`}</TabsTrigger>}
+            <TabsTrigger value="assets">{t`资产`}</TabsTrigger>
+            {!bit && risk && <TabsTrigger value="risk">{t`风险管理`}</TabsTrigger>}
+          </TabsList>
+          {tab === 'orders' &&
+            canCancel &&
+            account.source === 'paper' &&
+            manageable(account) &&
+            host.execution.canAttachBrackets(account) && (
+              <OrderBracketsButton ctx={ctx} accountId={accountId} canceling={canceling} />
+            )}
+          {controls}
+        </div>
+        {bit && (
+          <p className="kc-lt-note">
+            {t`BIT 只读`} · {utc(bit.at)} UTC
+            {uta && tab === 'history' && <> · {t`UTA 仅查询持仓、跟踪和在途品种，历史委托可能不全`}</>}
           </p>
         )}
-        <PositionsTable
-          positions={positions}
-          onClose={positionAction('close')}
-          onSetTpsl={positionAction('protect')}
-          labels={
-            bit
-              ? {
-                  ...labels.POSITIONS_LABELS,
-                  columns: { ...labels.POSITIONS_LABELS.columns, quantity: t`持仓 / 可用` },
-                }
-              : showProtection
-                ? {
-                    ...labels.POSITIONS_LABELS,
-                    tpsl:
-                      positions.length === 1
-                        ? (protection.get(positions[0]!.id) ?? labels.POSITIONS_LABELS.tpsl)
-                        : labels.POSITIONS_LABELS.tpsl,
-                    tpslFor: (row) =>
-                      [labels.POSITIONS_LABELS.tpslFor(row), protection.get(row.id)].filter(Boolean).join(' · '),
-                  }
-                : labels.POSITIONS_LABELS
-          }
-          // KatanaUI 0.8 的操作文案整表共用，多仓时逐行显示在数量旁。
-          formatQuantity={
-            bit
-              ? (value, row) => `${value} / ${holding.get(row.id)?.available ?? '—'}`
-              : showProtection && positions.length > 1
-                ? (value, row) => [value, protection.get(row.id)].filter((item) => item !== undefined).join(' · ')
-                : undefined
-          }
-          formatAmount={amount}
-          formatPrice={(value, p) =>
-            Number.isFinite(value) ? formatPrice(String(value), p.pricePrecision ?? null) : '—'
-          }
-          hideTotals={positions.some((p) => p.margin === null || !Number.isFinite(p.unrealizedPnl))}
-        />
-      </TabsContent>
-      {active ? (
-        <TabsContent value="orders">
-          <BitOrders rows={active} onOpen={openChart} />
-        </TabsContent>
-      ) : (
-        <TabsContent value="orders" {...rowActions(orders, openChart)}>
-          {failure && (
-            <p className="kc-lt-note is-warn" role="alert">
-              {failure}
+        {tab !== 'assets' && equityExpanded === true && readouts}
+        <TabsContent value="positions" {...rowActions(positions, openChart)}>
+          {positionFailure && (
+            <p role="alert" className="kc-lt-note is-warn">
+              {positionFailure}
             </p>
           )}
-          {!failure && !canCancel && orders.length > 0 && (
-            <p className="kc-lt-note" role="status">{t`当前账户暂不可撤单`}</p>
-          )}
-          <OrdersTable
-            orders={
-              canceling.size
-                ? orders.map((order) => (canceling.has(order.id) ? { ...order, status: 'canceling' as const } : order))
-                : orders
+          <PositionsTable
+            positions={positions}
+            onClose={positionAction('close')}
+            onSetTpsl={positionAction('protect')}
+            labels={
+              bit
+                ? {
+                    ...labels.POSITIONS_LABELS,
+                    columns: { ...labels.POSITIONS_LABELS.columns, quantity: t`持仓 / 可用` },
+                  }
+                : showProtection
+                  ? {
+                      ...labels.POSITIONS_LABELS,
+                      tpsl:
+                        positions.length === 1
+                          ? (protection.get(positions[0]!.id) ?? labels.POSITIONS_LABELS.tpsl)
+                          : labels.POSITIONS_LABELS.tpsl,
+                      tpslFor: (row) =>
+                        [labels.POSITIONS_LABELS.tpslFor(row), protection.get(row.id)].filter(Boolean).join(' · '),
+                    }
+                  : labels.POSITIONS_LABELS
             }
-            labels={labels.ORDERS_LABELS}
-            onCancel={canCancel ? cancel : undefined}
+            // KatanaUI 0.8 的操作文案整表共用，多仓时逐行显示在数量旁。
+            formatQuantity={
+              bit
+                ? (value, row) => `${value} / ${holding.get(row.id)?.available ?? '—'}`
+                : showProtection && positions.length > 1
+                  ? (value, row) => [value, protection.get(row.id)].filter((item) => item !== undefined).join(' · ')
+                  : undefined
+            }
+            formatAmount={amount}
+            formatPrice={(value, p) =>
+              Number.isFinite(value) ? formatPrice(String(value), p.pricePrecision ?? null) : '—'
+            }
+            hideTotals={positions.some((p) => p.margin === null || !Number.isFinite(p.unrealizedPnl))}
           />
         </TabsContent>
-      )}
-      <TabsContent value="history">
-        {tab === 'history' &&
-          (bit ? (
-            <BitOrders rows={bitOrders(bit.orders, true)} onOpen={openChart} />
-          ) : (
-            <AccountOrderHistory ctx={ctx} accountId={accountId} />
-          ))}
-      </TabsContent>
-      <TabsContent value="fills">
-        {uta ? (
-          <p role="status" className="k-pos-empty">{t`UTA 股票 API 不提供独立逐笔成交`}</p>
-        ) : fills.length === 0 ? (
-          <p role="status" className="k-pos-empty">{t`还没有成交`}</p>
+        {active ? (
+          <TabsContent value="orders">
+            <BitOrders rows={active} onOpen={openChart} />
+          </TabsContent>
         ) : (
-          <DataGrid
-            label={t`账户成交`}
-            columns={columns}
-            layout={layout}
-            rows={fills}
-            rowId={(row) => row.id}
-            onOpen={openChart}
-            density="relaxed"
-            sort={sort}
-            onSortChange={setSort}
-          />
+          <TabsContent value="orders" {...rowActions(orders, openChart)}>
+            {failure && (
+              <p className="kc-lt-note is-warn" role="alert">
+                {failure}
+              </p>
+            )}
+            {!failure && !canCancel && orders.length > 0 && (
+              <p className="kc-lt-note" role="status">{t`当前账户暂不可撤单`}</p>
+            )}
+            <OrdersTable
+              orders={
+                canceling.size
+                  ? orders.map((order) =>
+                      canceling.has(order.id) ? { ...order, status: 'canceling' as const } : order,
+                    )
+                  : orders
+              }
+              labels={labels.ORDERS_LABELS}
+              onCancel={canCancel ? cancel : undefined}
+            />
+          </TabsContent>
         )}
-      </TabsContent>
-      {!bit && journal && <TabsContent value="journal">{tab === 'journal' && journal()}</TabsContent>}
-      <TabsContent value="assets">{tab === 'assets' && readouts}</TabsContent>
-      {!bit && risk && <TabsContent value="risk">{tab === 'risk' && risk()}</TabsContent>}
-    </Tabs>
+        <TabsContent value="history">
+          {tab === 'history' &&
+            (bit ? (
+              <BitOrders rows={bitOrders(bit.orders, true)} onOpen={openChart} />
+            ) : (
+              <AccountOrderHistory ctx={ctx} accountId={accountId} />
+            ))}
+        </TabsContent>
+        <TabsContent value="fills">
+          {uta ? (
+            <p role="status" className="k-pos-empty">{t`UTA 股票 API 不提供独立逐笔成交`}</p>
+          ) : fills.length === 0 ? (
+            <p role="status" className="k-pos-empty">{t`还没有成交`}</p>
+          ) : (
+            <DataGrid
+              label={t`账户成交`}
+              columns={columns}
+              layout={layout}
+              rows={fills}
+              rowId={(row) => row.id}
+              onOpen={openChart}
+              density="relaxed"
+              sort={sort}
+              onSortChange={setSort}
+            />
+          )}
+        </TabsContent>
+        {!bit && journal && <TabsContent value="journal">{tab === 'journal' && journal()}</TabsContent>}
+        <TabsContent value="assets">{tab === 'assets' && readouts}</TabsContent>
+        {!bit && risk && <TabsContent value="risk">{tab === 'risk' && risk()}</TabsContent>}
+      </Tabs>
+    </DataGridHostProvider>
   )
 }

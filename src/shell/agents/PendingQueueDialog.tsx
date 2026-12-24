@@ -6,6 +6,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import { AGENT_KIND_NAMES, RESOURCE_INFO } from '../../connections/agent/agent-permissions'
 import type { PendingItem } from '../../workspace/proposals'
+import { readAccounts, SOURCE_NAMES } from '../../panels/ledger-tables/ledger-view'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import type { ConsoleController } from '../../workspace/store'
@@ -45,6 +46,14 @@ export function PendingQueueDialog({
   }
   useDisplayZone()
   const items = usePendingItems(controller)
+  const accounts = new Map(readAccounts(controller.ledger).map((account) => [account.id, account]))
+  const summary = (item: PendingItem) => {
+    if (item.kind !== 'order') return item.summary
+    const { account: id } = item.detail as { account: string }
+    const account = accounts.get(id)
+    const target = account ? `${i18n._(SOURCE_NAMES[account.source])} · ${account.name}` : id
+    return `${target} · ${item.summary}`
+  }
   const locked = useSelector(controller.execution.store, (state) => state.locked)
   const [message, setMessage] = useState('')
   const waiting = items.filter((item) => item.state === 'pending')
@@ -76,7 +85,7 @@ export function PendingQueueDialog({
               <div>
                 <span className="kc-pending-title">
                   <span className={`kc-pending-kind is-${item.kind}`}>{i18n._(KIND_NAMES[item.kind])}</span>
-                  <b>{item.summary}</b>
+                  <b>{summary(item)}</b>
                 </span>
                 <small>
                   {item.agentName} · {AGENT_KIND_NAMES[item.agentKind]} · {RESOURCE_INFO[item.resource].name} ·{' '}
@@ -137,7 +146,7 @@ export function PendingQueueDialog({
                 <div>
                   <span className="kc-pending-title">
                     <span className={`kc-pending-kind is-${item.kind}`}>{i18n._(KIND_NAMES[item.kind])}</span>
-                    <b>{item.summary}</b>
+                    <b>{summary(item)}</b>
                   </span>
                   <small>{item.state === 'accepted' ? t`已接受：${item.outcome}` : t`没有执行：${item.outcome}`}</small>
                 </div>

@@ -208,6 +208,24 @@
   gap: 0;
   padding: 0;
 }
+.kc-paper-ticket [data-slot='order-ticket'] {
+  row-gap: 0;
+  padding: var(--space-1) var(--space-2);
+}
+.kc-paper-ticket [data-slot='order-ticket'] > [data-slot='collapsible'] {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+}
+.kc-paper-ticket [data-slot='order-ticket'] > [role='group']:has(> [data-slot='ticket-submit']) {
+  margin-top: var(--space-2);
+}
+.kc-paper-ticket [data-slot='order-ticket'] [data-slot='ticket-details'] {
+  column-gap: var(--space-1);
+  row-gap: 0;
+}
+.kc-paper-ticket [data-slot='order-ticket'] > [data-slot='ticket-summary'] + :has([data-slot='ticket-fee-rate']) {
+  margin-top: var(--space-1);
+}
 .kc-paper-ticket > .kc-ot-top,
 .kc-paper-ticket > .kc-ot-feedback {
   align-items: center;
