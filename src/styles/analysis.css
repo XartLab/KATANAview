@@ -2323,8 +2323,17 @@
 .kc-an-sentiment .k-sentiment-names {
   grid-template-columns: var(--kc-sentiment-band);
 }
+.kc-an-sentiment .k-sentiment {
+  container-type: inline-size;
+}
 .kc-an-sentiment .k-sentiment-names span {
   white-space: nowrap;
+}
+/* 最窄的「震荡」只占 10 分：格子窄到 320px 以下时（实测 270px 宽英文「Weak Neutral Firm」挤到一起）档名从 caption 的 11px 降到 micro 的 10px，溢出也碰不到邻档。 */
+@container (max-width: 320px) {
+  .kc-an-sentiment .k-sentiment-names {
+    font-size: var(--text-micro-size);
+  }
 }
 .kc-an-sentiment .k-sentiment-seg[data-current] {
   opacity: 0.35;
