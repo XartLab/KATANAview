@@ -24,7 +24,12 @@ export const CELL_ITEMS = [
   'symbol',
   'dayStrip',
 ] as const
-export type CellItem = (typeof CELL_ITEMS)[number]
+/**
+ * 只给内置工具用的格子（#3004「最强题材」的池子明细，目录的 Table 不收，所以不进 Agent 的说明）：
+ * window 几天几板（值是「天数/板数」文字，如 3/2），themes 一排题材药丸（值是「A+B」的涨停原因，第一个是主题材）。
+ */
+export const POOL_CELL_ITEMS = ['window', 'themes'] as const
+export type CellItem = (typeof CELL_ITEMS)[number] | (typeof POOL_CELL_ITEMS)[number]
 export const BADGE_TONES = ['neutral', 'up', 'down', 'warn'] as const
 export type BadgeTone = (typeof BADGE_TONES)[number]
 
@@ -55,6 +60,11 @@ export type TableColumn = {
   pin?: boolean
   /** 文字列最宽多少像素（超出省略号，全名在悬停提示里）；不给是表格统一的文字列上限。只给内置工具用，目录的 schema 不收。 */
   maxWidth?: number
+  /**
+   * window 列（几天几板）：这一行的哪个字段是连板数。几天几板就是这个连板（天数等于板数、板数等于它）时格子留空，
+   * 只在真的断过板（「N天M板」）或连板列没有数（昨天涨停今天没接上的）时画；复制、导出与排序照旧用几天几板。只给内置工具用。
+   */
+  sameAs?: string
   /**
    * 规则上色（#2194，学 OpenBB Workspace 的 columnsDefs colorRules：#2194 的补充评论引它的 widgets.json 文档，2026-11-21 读，只学契约，没抄代码）：按这一格的数，第一条满足的生效，
    * 字用语义色调（涨、跌、弱），fill 为真时整格铺底色。不收色值。只用在数列上。

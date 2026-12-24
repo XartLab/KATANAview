@@ -96,7 +96,8 @@ async function setup(decorateVenue?: GatewayDeps['decorateVenue'], qtyStep = '0'
   }
   const print = (instrument: string, price: number, step = 1000) => batch(instrument, [{ price }], step)
   const open = (market: 'ashare' | 'crypto', cash = '100000') => {
-    const opened = gateway.openPaperAccount({ name: '模拟', market, initialCash: cash })
+    // 这里的用例按原价断言成交价：滑点设 0（比例滑点的用例在 paper-auction-gateway.test.ts）
+    const opened = gateway.openPaperAccount({ name: '模拟', market, initialCash: cash, slippageBps: '0' })
     if (!opened.ok) throw new Error(why(opened))
     return opened.id!
   }

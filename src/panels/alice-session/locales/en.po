@@ -32,6 +32,10 @@ msgstr " ({name}, {when})"
 msgid "（{when}）"
 msgstr " ({when})"
 
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "（没有标题）"
+msgstr "(Untitled)"
+
 #. placeholder {0}: rows.shown
 #. placeholder {1}: rows.total
 #: src/panels/alice-session/ToolStep.tsx
@@ -61,9 +65,21 @@ msgstr "{count} components, numbers from platform functions {names}"
 msgid "{count} 个组件，没有用平台函数"
 msgstr "{count} components, no platform functions"
 
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "{count} 条"
+msgstr "{count, plural, one {# message} other {# messages}}"
+
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "{errors} 个错误"
 msgstr "{errors, plural, one {# error} other {# errors}}"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "{month}月{day}日"
+msgstr "{month}/{day}"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "{name} 不提供会话列表"
+msgstr "{name} has no conversation list"
 
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "{name} 在回话…"
@@ -72,6 +88,10 @@ msgstr "{name} is replying…"
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "{tools} 次工具调用"
 msgstr "{tools, plural, one {# tool call} other {# tool calls}}"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "{year}年{month}月{day}日"
+msgstr "{year}/{month}/{day}"
 
 #. placeholder {0}: parsed.doc.tradeDate
 #: src/panels/alice-session/BriefCard.tsx
@@ -114,6 +134,18 @@ msgstr "Indicator script from the agent"
 msgid "AI 生成，仅供参考，不构成投资建议"
 msgstr "AI-generated, for reference only. Not investment advice."
 
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "上一轮出错了"
+msgstr "The last turn failed"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "今天 · {date} {weekday}"
+msgstr "Today · {weekday} {date}"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "休市"
+msgstr "Market closed"
+
 #: src/panels/alice-session/spec.tsx
 msgid "会话"
 msgstr "Session"
@@ -121,6 +153,19 @@ msgstr "Session"
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "会话出错了"
 msgstr "Session error"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "会话列表取不到"
+msgstr "Could not load the conversation list"
+
+#: src/panels/alice-session/spec.tsx
+msgctxt "tooltip"
+msgid "会话历史：本机服务里的全部会话，换设备也在"
+msgstr "History: every conversation in the local service, on any device"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "会话存在本机服务里，换浏览器、换设备也能打开。↑↓ 选，回车打开，F2 改名。"
+msgstr "Conversations live in the local service and open from any browser or device. ↑↓ to pick, Enter to open, F2 to rename."
 
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "会话没了"
@@ -133,6 +178,10 @@ msgstr "The session process stopped. Send another message to reopen it"
 #: src/panels/alice-session/RequestCard.tsx
 msgid "你的回答"
 msgstr "Your answer"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "保存标题"
+msgstr "Save title"
 
 #: src/panels/alice-session/ChatComposer.tsx
 msgid "停止"
@@ -167,6 +216,36 @@ msgstr "Faulted"
 msgid "分析工具（不合规）"
 msgstr "Analysis tool (invalid)"
 
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "列不出"
+msgstr "No list"
+
+#. placeholder {0}: list.error
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "列表没刷新：{0}"
+msgstr "List not refreshed: {0}"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "删掉本机服务里的这个会话"
+msgstr "Delete this conversation from the local service"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "删掉的是本机服务里的这个会话：所有浏览器和设备上都看不到了，不能恢复。正在写的回答会先停下。"
+msgstr "This deletes the conversation from the local service: it disappears from every browser and device and cannot be restored. A reply being written stops first."
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "删除"
+msgstr "Delete"
+
+#. placeholder {0}: row.title
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "删除：{0}"
+msgstr "Delete: {0}"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "删除这个会话？"
+msgstr "Delete this conversation?"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "加到哪张图"
 msgstr "Add to which chart"
@@ -187,6 +266,14 @@ msgstr "Range summary not accepted"
 msgid "区间总结认不出"
 msgstr "Range summary could not be read"
 
+#: src/panels/alice-session/spec.tsx
+msgid "历史"
+msgstr "History"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "历史会话"
+msgstr "Conversation history"
+
 #: src/panels/alice-session/ToolStep.tsx
 msgid "参数"
 msgstr "Parameters"
@@ -204,6 +291,14 @@ msgctxt "tooltip"
 msgid "发送"
 msgstr "Send"
 
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "取消"
+msgstr "Cancel"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "取消改名"
+msgstr "Cancel rename"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "叠在主图上，画："
 msgstr "Overlays the price chart, drawing:"
@@ -211,6 +306,38 @@ msgstr "Overlays the price chart, drawing:"
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "可能是在 {name} 里删掉了。开一个新对话接着聊。"
 msgstr "It may have been deleted in {name}. Start a new chat to continue."
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "周一"
+msgstr "Mon"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "周三"
+msgstr "Wed"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "周二"
+msgstr "Tue"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "周五"
+msgstr "Fri"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "周六"
+msgstr "Sat"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "周四"
+msgstr "Thu"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "周日"
+msgstr "Sun"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "回到对话"
+msgstr "Back to chat"
 
 #: src/panels/alice-session/RequestCard.tsx
 msgid "回答"
@@ -235,6 +362,10 @@ msgstr "Failed"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "存为我的脚本"
 msgstr "Save to My scripts"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "它的对话接口没有列会话的功能，这里只能接着本面板开着的会话。"
+msgstr "Its chat interface cannot list conversations; this panel can only continue the one it has open."
 
 #: src/panels/alice-session/ToolStep.tsx
 msgid "完成"
@@ -319,9 +450,26 @@ msgstr "Press {0}–{1} to choose, {2} to answer"
 msgid "接着问 {name}"
 msgstr "Ask {name} more"
 
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "搜会话的标题和内容"
+msgstr "Search conversation titles and content"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "搜标题和内容"
+msgstr "Search titles and content"
+
 #: src/panels/alice-session/DataBasis.tsx
 msgid "收起"
 msgstr "Less"
+
+#. placeholder {0}: row.title
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "改名：{0}"
+msgstr "Rename: {0}"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "改名（F2）"
+msgstr "Rename (F2)"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到工作区"
@@ -354,12 +502,20 @@ msgstr "New chat"
 
 #: src/panels/alice-session/spec.tsx
 msgctxt "tooltip"
-msgid "新对话：这个面板换一个新的会话（旧的还在 OpenAlice 里）"
-msgstr "New chat: start a fresh session in this panel (the old one stays in OpenAlice)"
+msgid "新对话：这个面板换一个新的会话（旧的还在，「历史」里能再打开）"
+msgstr "New chat: start a new conversation in this panel (the old one stays and opens again from History)"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "新标题"
+msgstr "New title"
 
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "无时间"
 msgstr "No timing"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "昨天 · {date} {weekday}"
+msgstr "Yesterday · {weekday} {date}"
 
 #. placeholder {0}: placed.shown
 #. placeholder {1}: placed.hidden
@@ -371,13 +527,34 @@ msgstr ""
 msgid "显示 {shown} 句，{hidden} 句没显示。总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
 msgstr "{shown} sentences shown, {hidden} not shown. The summary is at the top of the chart's range events rail. It can only be copied; it is not saved and takes no effect."
 
+#. placeholder {0}: snapshot.elsewhere
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "有 {0} 个工具调用正在另一个浏览器或设备上执行，这里不重复执行，等那边交回结果"
+msgstr "{0, plural, one {# tool call is} other {# tool calls are}} running in another browser or device; this page will not run {0, plural, one {it} other {them}} again and waits for the result"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "本面板"
+msgstr "This panel"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "标题和对话内容里都没有这几个字。"
+msgstr "No title or message contains these words."
+
 #: src/panels/alice-session/agent-name.ts
 msgid "模拟 Agent"
 msgstr "Simulated Agent"
 
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "正在写"
+msgstr "Writing"
+
 #: src/panels/alice-session/ChatTurn.tsx
 msgid "正在写分析工具…"
 msgstr "Writing an analysis tool…"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "正在写回答"
+msgstr "Writing a reply"
 
 #: src/panels/alice-session/ChatTurn.tsx
 msgid "正在写指标脚本…"
@@ -395,6 +572,10 @@ msgstr "Starting session…"
 msgid "正在打开会话…"
 msgstr "Opening session…"
 
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "正在读会话列表"
+msgstr "Loading conversations"
+
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。"
 msgstr "For example: \"Which watchlist symbols moved the most in the past day?\" What it says is only a suggestion; it cannot place orders."
@@ -402,6 +583,16 @@ msgstr "For example: \"Which watchlist symbols moved the most in the past day?\"
 #: src/panels/alice-session/DataBasis.tsx
 msgid "没取到，无数据时刻"
 msgstr "not read, no data time"
+
+#. placeholder {0}: editing.error
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "没改成：{0}"
+msgstr "Not renamed: {0}"
+
+#. placeholder {0}: query.trim()
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "没有搜到「{0}」"
+msgstr "Nothing found for “{0}”"
 
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "没有连 Agent"
@@ -411,9 +602,21 @@ msgstr "No Agent connected"
 msgid "没能打开研究白板"
 msgstr ""
 
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "清空搜索"
+msgstr "Clear search"
+
 #: src/panels/alice-session/BriefCard.tsx
 msgid "点「放进看板」才作为草稿落进那一格；不点就只留在对话里。"
 msgstr ""
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "留空就用第一句话"
+msgstr "Leave empty to use the first message"
+
+#: src/panels/alice-session/spec.tsx
+msgid "视图"
+msgstr "View"
 
 #: src/panels/alice-session/BriefCard.tsx
 msgid "稿认不出，放不进看板"
@@ -423,9 +626,17 @@ msgstr ""
 msgid "稿里有 {advice} 处像买卖指令的措辞，放进看板后逐句标出"
 msgstr "{advice, plural, one {# phrase} other {# phrases}} in this draft read like trade instructions; they are marked sentence by sentence once it is on the board"
 
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "空闲"
+msgstr "Idle"
+
 #: src/panels/alice-session/DataBasis.tsx
 msgid "等 {more} 个"
 msgstr "and {more} more"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "等你回答"
+msgstr "Waiting for you"
 
 #: src/panels/alice-session/ToolStep.tsx
 msgid "结果"
@@ -459,6 +670,10 @@ msgstr "Unrecognized record"
 msgid "调用 <0>{toolName}</0>"
 msgstr "Call <0>{toolName}</0>"
 
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "还没有会话"
+msgstr "No conversations yet"
+
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "这一轮"
 msgstr "This turn"
@@ -475,6 +690,10 @@ msgstr "This session can no longer be found in {name}"
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "There's no chart in this workspace yet. Open a chart first."
 
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "这个面板正开着它，删掉后换成新对话。"
+msgstr "This panel has it open; after deleting, it starts a new chat."
+
 #: src/panels/alice-session/TurnAdviceNote.tsx
 msgid "这条回答里有 {count} 处像买卖指令的措辞"
 msgstr "{count, plural, one {# phrase} other {# phrases}} in this answer read like trade instructions"
@@ -488,9 +707,17 @@ msgstr "Open"
 msgid "连接…"
 msgstr "Connections…"
 
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "重试"
+msgstr "Retry"
+
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "问 {name} 点什么"
 msgstr "Ask {name} something"
+
+#: src/panels/alice-session/SessionHistory.tsx
+msgid "问一句，会话就记在本机服务里；换浏览器、换设备也能在这里打开。"
+msgstr "Ask something and the conversation is kept in the local service; open it here from any browser or device."
 
 #: src/panels/alice-session/RequestCard.tsx
 msgid "需要你允许"

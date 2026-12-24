@@ -218,11 +218,10 @@ msgstr "{panelName}设置"
 msgid "{said}，点一下重新取数"
 msgstr "{said}，点一下重新取数"
 
-#. placeholder {0}: request.qty
-#. placeholder {1}: bracket ? t`（${bracket}）` : ''
+#. placeholder {0}: bracket ? t`（${bracket}）` : ''
 #: src/panels/kit/order/order-ticket-model.ts
-msgid "{side} {0} · {name}{price}{1}"
-msgstr "{side} {0} · {name}{price}{1}"
+msgid "{side} {qty} · {name}{price}{0}"
+msgstr "{side} {qty} · {name}{price}{0}"
 
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "{status}：{reading}"
@@ -425,6 +424,10 @@ msgstr "交易日"
 #: src/panels/kit/alerts/alerts.ts
 msgid "仅一次"
 msgstr "仅一次"
+
+#: src/panels/kit/order/order-ticket-model.ts
+msgid "今日收盘"
+msgstr "今日收盘"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "从图上移除"
@@ -1798,6 +1801,10 @@ msgstr "橙"
 msgctxt "newdata"
 msgid "橙旗"
 msgstr "橙旗"
+
+#: src/panels/kit/order/order-ticket-model.ts
+msgid "次日开盘"
+msgstr "次日开盘"
 
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损"

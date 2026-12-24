@@ -132,6 +132,50 @@ test('ashare-tools-pools', async ({ page }) => {
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
+test('ashare-tools-theme-pool', async ({ page }) => {
+  // 最强题材的池子明细（#3004）：默认按题材分组，组头写题材名与家数；几天几板与连板并列、有值；点表头按几天几板排，组里的顺序跟着变；
+  // 点「按题材分组」切成平铺，组头没了。模拟源：605990 当天 3 连板（模拟题材 A+B），309790 今天首板、前天也涨停（3 天 2 板，模拟题材 A），
+  // 昨天首板今天没接上的两只（没有题材，2 天 1 板）。
+  await open(page, 'cn-theme-pool', { width: 980, height: 820 })
+  const heads = page.locator('.kc-an-pool-head')
+  await expect(heads.first()).toBeVisible()
+  await expect(heads.locator('.kc-an-group-title')).toHaveText(['模拟题材 A', '模拟题材 B', '没有题材'])
+  await expect(heads.first()).toContainText('2 只')
+  // 模拟题材 B 组只有 605990 一只，它主归模拟题材 A：小标题写「这 1 只都主归其他题材，淡显」；A 组没有跨题材的票，不出这一行。
+  await expect(page.locator('.kc-an-subgroup')).toHaveText(['这 1 只都主归其他题材，淡显'])
+  // 跨题材的那一行（605990 在模拟题材 B 组里）是淡的：字退成辅助色，跟主组里同一只的字色不一样。
+  const muted = page.locator('.k-grid-row.is-muted')
+  await expect(muted).toHaveCount(1)
+  const symbol = await muted.getAttribute('aria-label')
+  const colorOf = (row: Locator) =>
+    row.locator('[data-col="changePercent"]').evaluate((cell) => getComputedStyle(cell).color)
+  const main = page.locator(`.k-grid-row:not(.is-muted)[aria-label="${symbol}"]`).first()
+  expect(await colorOf(muted)).not.toBe(await colorOf(main))
+  const window = page.locator('[data-col="window"]')
+  await expect(window.filter({ hasText: '3天2板' }).first()).toBeVisible()
+  await expect(window.filter({ hasText: '2天1板' }).first()).toBeVisible()
+  // 连板的票（605990 当天 3 连板）几天几板跟连板列一样，格子留空（悬停写「3连板」），不再重复画药丸。
+  await expect(window.locator('[title="3连板"]').first()).toBeAttached()
+  await expect(window.filter({ hasText: /^\d+连板$/ })).toHaveCount(0)
+  // 几天几板在连板右边。
+  const headers = await page.getByRole('columnheader').allTextContents()
+  expect(headers.indexOf('几天几板')).toBe(headers.indexOf('连板') + 1)
+  // 第一组（模拟题材 A）里的顺序：默认照梯队（3 连板在前，几天几板格留空）；按几天几板从少到多排，3 天 2 板换到前面。
+  const firstGroup = page.locator('.kc-an-grid').first().locator('[data-row]')
+  const order = () => firstGroup.locator('[data-col="window"]').allTextContents()
+  await expect.poll(order).toEqual(['', '3天2板'])
+  const header = page.getByRole('columnheader', { name: '几天几板' })
+  await header.click()
+  if ((await header.getAttribute('aria-sort')) === 'descending') await header.click()
+  await expect(header).toHaveAttribute('aria-sort', 'ascending')
+  await expect.poll(order).toEqual(['3天2板', ''])
+  // 切成平铺：组头没了，行还在。
+  await page.getByRole('button', { name: '按题材分组' }).click()
+  await expect(heads).toHaveCount(0)
+  await expect(dataRows(page).first()).toBeVisible()
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
 test('ashare-tools-boards', async ({ page }) => {
   await open(page, 'cn-hot-boards')
   const rows = dataRows(page)

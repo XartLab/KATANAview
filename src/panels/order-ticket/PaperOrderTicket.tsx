@@ -6,7 +6,8 @@ import { OrderTicket, type OrderDraft } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useContext, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { dec, formatMoneyAmount, formatPrice, type Account } from '@katanaview/ledger'
+import { dec, formatMoneyAmount, formatPrice, type Account, type Dec } from '@katanaview/ledger'
+import type { SessionPhase } from '@katanaview/market/rules'
 import type { TicketPrice } from '../kit/order/ticket-price'
 import type { OrderRequest } from '../../execution/client'
 import { appDefaultQty, appQtyStep } from '../../execution/replay-hints'
@@ -21,10 +22,16 @@ import { describeRequest } from '../kit/order/order-ticket-model'
 import type { TopOfBook } from '../kit/order/order-ticket-offset'
 import type { TradingState } from '../kit/order/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
-import { instrumentCode, readSummaries } from '../ledger-tables/ledger-view'
+import { instrumentCode, readLiveOrders, readSummaries } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { AccountModeTag } from './AccountModeTag'
+import { AuctionTicket } from './AuctionTicket'
+import { type Timing } from './auction-ticket'
+import { paperFreeCash } from '../ledger-tables/paper-cash'
+import { Segmented } from '../../ui/Segmented'
+import { useNow } from '../../ui/use-now'
+import { now as clockNow } from '../../connections/clock'
 import { applyMarginChange } from './margin-change'
 import { OrderEditCard } from './OrderEditCard'
 import { paperRequest } from './paper-draft'
@@ -44,6 +51,11 @@ type Props = {
   book: TopOfBook | null
   blocked: string | null
   openMarket: 'crypto' | null
+  /** A 股模拟盘账户（#3044）：下一次开盘、收盘集合竞价与现在的时段；别的账户是 null。 */
+  ashare?: {
+    auction: (kind: 'open' | 'close', at: number) => { day: string; at: number } | null
+    phase: (at: number) => SessionPhase | null
+  } | null
 }
 
 // design/account-board/PaperTicket.tsx 用的同一个 0.8.0 票据。工作台只接台账、联动与执行网关。
@@ -59,6 +71,7 @@ export function PaperOrderTicket({
   book,
   blocked,
   openMarket,
+  ashare = null,
 }: Props) {
   const { t, i18n } = useLingui()
   const host = usePanelHost()
@@ -78,7 +91,31 @@ export function PaperOrderTicket({
     [version, quoteVersion, summaries, setting],
   )
   const snapshot = useMarginAccount(execution, margin && trading.connected && !blocked ? account.id : null, trigger)
+  const liveOrders = useLedgerRead(readLiveOrders)
   const available = margin ? paperMarginAvailable(account, snapshot) : (summaries.get(account.id)?.balance ?? null)
+  // A 股模拟盘：成交时机（#3044）。即时是 KatanaUI 的票据；次日开盘、今日收盘是集合竞价单（AuctionTicket）
+  const [timing, setTiming] = useState<Timing>('now')
+  // 按哪天几点成交要跟着时钟走：越过 9:30、15:00 那一刻几秒内换成下一次（规则表算，同服务撮合用的 nextAuction）
+  const now = useNow(5_000, clockNow)
+  const phase = ashare?.phase(now) ?? null
+  // 今日收盘单只在交易时段收（同网关的 A 股规则）：午休、收盘以后、不开市的日子选不了，悬停写为什么
+  const closeBlocked =
+    ashare === null
+      ? null
+      : phase === 'break'
+        ? t`午间休市（11:30–13:00），13:00 以后再下今日收盘单`
+        : phase === 'open_auction' || phase === 'continuous' || phase === 'close_auction'
+          ? null
+          : t`今天的收盘集合竞价已经过了或今天不开市：用次日开盘单`
+  const auctionTif = ashare && timing !== 'now' && !(timing === 'at_close' && closeBlocked) ? timing : null
+  const freeCash = ashare
+    ? paperFreeCash(
+        available,
+        execution.positions(account.id),
+        liveOrders.filter((order) => order.accountId === account.id && order.side === 'buy' && !order.parentId),
+        (ref) => (ref === instrument ? last : null),
+      )
+    : null
   const held = execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero())
   const step = Number(spec.qtyStep) > 0 ? spec.qtyStep : (appQtyStep(instrument) ?? '0')
   const fee = Number(account.paper?.commissionRate ?? 0)
@@ -167,6 +204,32 @@ export function PaperOrderTicket({
       if (!request.reduceOnly) rememberQty(instrument, request.qty)
       chart.submitted()
       setMessage({ text: t`已提交：${describeRequest(request)}`, bad: false })
+    } finally {
+      setBusy(false)
+    }
+  }
+  const submitAuction = async (request: OrderRequest, notional: Dec) => {
+    if (busy || pending || locked) return
+    setMessage(null)
+    setBusy(true)
+    try {
+      const checked = await execution.check(request)
+      if (!active.current) return
+      if (!checked.ok) return fail(checked.message)
+      if (needsConfirm(host, notional)) {
+        const value = formatMoneyAmount(notional.toFixed(), account.currency)
+        setPending({
+          request,
+          lines: [
+            account.name,
+            code,
+            describeRequest(request),
+            t`名义价值约 ${value} ${account.currency}（按参考价估算）`,
+          ],
+        })
+        return
+      }
+      await send(request)
     } finally {
       setBusy(false)
     }
@@ -275,6 +338,22 @@ export function PaperOrderTicket({
           {t`开加密模拟盘账户`}
         </Button>
       )}
+      {ashare && (
+        <div className="kc-auction-timing">
+          <Segmented
+            size="sm"
+            label={t`成交时机`}
+            value={timing}
+            options={[
+              ['now', t`即时`],
+              ['at_open', t`次日开盘`],
+              ['at_close', t`今日收盘`],
+            ]}
+            disabled={closeBlocked ? { at_close: closeBlocked } : undefined}
+            onValue={(next) => setTiming(next === 'at_open' || next === 'at_close' ? next : 'now')}
+          />
+        </div>
+      )}
       {message && (
         <div className="kc-ot-feedback">
           <FormMessage text={message.text} bad={message.bad} />
@@ -294,7 +373,26 @@ export function PaperOrderTicket({
           }
         />
       )}
-      <div ref={chart.root} hidden={!!chart.edit}>
+      {auctionTif && account.paper && (
+        <AuctionTicket
+          key={auctionTif}
+          account={{ id: account.id, currency: account.currency, paper: account.paper }}
+          instrument={instrument}
+          tif={auctionTif}
+          last={last}
+          tickSize={spec.tickSize}
+          lot={{ min: Number(spec.minQty ?? step), step: Number(step) }}
+          available={freeCash}
+          held={held ? dec(held.qty) : dec('0')}
+          target={ashare!.auction(auctionTif === 'at_open' ? 'open' : 'close', now)}
+          pricePlaces={places}
+          defaultQty={rememberedQty(instrument) ?? spec.minQty ?? step}
+          busy={busy || !!pending}
+          locked={blocked ?? (trading.connected ? null : t`未连接本机服务，不能下单。`)}
+          onSubmit={(request, notional) => void submitAuction(request, notional)}
+        />
+      )}
+      <div ref={chart.root} hidden={!!chart.edit || auctionTif !== null}>
         {trading.connected && trading.locked && (
           <p className="kc-ot-locked">{t`交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。`}</p>
         )}

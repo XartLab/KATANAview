@@ -12,7 +12,7 @@ import { formatDateTime, formatTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone } from '../time/zone'
 import { sourcesOf } from './cite-source'
-import { staleIn, themeCardsOf, timelineItems, valueOf } from './cn-pieces'
+import { staleIn, themeCardsOf, timelineItems, valueOf, windowOfRow } from './cn-pieces'
 import { formatValue, isStaleValue, plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { BADGE_TONES, tableData, type TableRow } from './table-rows'
@@ -35,6 +35,7 @@ import { createEmotionCurvesComponents } from './emotion-curves-catalog'
 import { createCnEventsComponents } from './cn-events-catalog'
 import { createKeyNewsComponents } from './key-news-catalog'
 import { createReminderComponents } from './reminder-catalog'
+import { createThemePoolComponents } from './theme-pool-catalog'
 
 // A 股的四个件（#2194）：MarketPulse 市场全景条、ThemeCards 题材卡、LimitTimeline 涨停时间线、Sentiment 情绪温度。
 // 件是 KatanaUI 的 A 股件包（@katana-ui/react/cn，#110），这里只登记目录：名字中性（不带数据源名），数与字段都由定义里的平台函数与字段名给，
@@ -337,6 +338,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
                     ? (valueOf(row[props.stocks!.amountField], () => '').value ?? null)
                     : null,
                   spark: props.stocks!.sparkField ? parseSpark(row[props.stocks!.sparkField]) : null,
+                  // 个股表带几天几板（cn.ladder 的 statDays、statCount，#3004）就带上：成员徽标写它，卡上补最强的那个。不进 schema，表里没有这两列就没有。
+                  window: windowOfRow(row),
                 },
               ]),
             )
@@ -476,5 +479,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createKeyNewsComponents(env),
     // 今日重要提醒（ReminderList）：登记与实现在 reminder-catalog.tsx。
     ...createReminderComponents(env),
+    // 最强题材的池子明细（ThemePool，#3004）：登记与实现在 theme-pool-catalog.tsx。
+    ...createThemePoolComponents(env),
   ]
 }

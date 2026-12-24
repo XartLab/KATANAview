@@ -248,6 +248,14 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
           context: 'tooltip',
         }),
       },
+      {
+        id: 'voice',
+        title: msg`语音播报`,
+        description: msg({
+          message: '价格提醒与 A 股异动用语音念出来：开关、语音、语速、音量、念哪几档、试听',
+          context: 'tooltip',
+        }),
+      },
     ],
     Page: SoundSettingsPage,
   },

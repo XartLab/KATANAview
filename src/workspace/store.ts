@@ -92,6 +92,7 @@ import { collectPending, createProposals, PENDING_TIMEOUT_MS, stalePending, type
 import { placeWithRoom } from './pane/room-for-panel'
 import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alerts/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alerts/alert-sound'
+import { decodeVoicePrefs, sameVoicePrefs, type VoicePrefs } from '../panels/kit/alerts/voice-prefs'
 import {
   allowsSound,
   decodeSoundEvents,
@@ -300,6 +301,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     targets: [],
     sound: decodeSoundSettings(null),
     soundEvents: decodeSoundEvents(null),
+    voice: decodeVoicePrefs(null),
     appearance: decodeAppearance(null),
     confirmAbove: '',
     nativeBracketAttach: true,
@@ -347,6 +349,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       targets: decodeTargets(value.targets),
       sound: decodeSoundSettings(value.sound),
       soundEvents: decodeSoundEvents(value.soundEvents),
+      voice: decodeVoicePrefs(value.voice),
       appearance: decodeAppearance(value.appearance),
       confirmAbove: typeof value.confirmAbove === 'string' ? value.confirmAbove.trim().slice(0, 24) : '',
       nativeBracketAttach: value.nativeBracketAttach !== false,
@@ -2152,6 +2155,12 @@ export function createConsoleController(
       if (patch.sound !== undefined && !allowsSound(id, patch.sound)) return
       const soundEvents = decodeSoundEvents({ ...prefs.soundEvents, [id]: { ...prefs.soundEvents[id], ...patch } })
       if (!sameSoundEvents(soundEvents, prefs.soundEvents)) commitPrefs({ ...prefs, soundEvents })
+    },
+    /** 语音播报的设置（#3048）：从存储现读再改。 */
+    setVoice: (patch: Partial<VoicePrefs>) => {
+      const prefs = freshPrefs()
+      const voice = decodeVoicePrefs({ ...prefs.voice, ...patch })
+      if (!sameVoicePrefs(voice, prefs.voice)) commitPrefs({ ...prefs, voice })
     },
     /** 告警的显示与通知设置：从存储现读再改。 */
     setAlertPrefs: (patch: Partial<AlertPrefs>) => {
