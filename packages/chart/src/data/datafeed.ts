@@ -272,7 +272,13 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
     (bar) => {
       if (detached) return
       if (pending) pending.push(bar)
-      else series.update(bar)
+      else if (status.state === 'empty') {
+        series.setData([bar])
+        firstTime = bar.time
+        count = 1
+        report({ state: 'ready', exhausted: false })
+        if (options.series) follow()
+      } else series.update(bar)
     },
     (live, message) => report({ live, message }),
     () => void resetData(),
@@ -331,11 +337,11 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
       if (detached) return
       const queued = pending ?? []
       pending = null
+      series.setData(bars)
       if (bars.length === 0 && queued.length === 0) {
         report({ state: 'empty', exhausted: true })
         return
       }
-      series.setData(bars)
       count = bars.length
       firstTime = bars[0]?.time ?? queued[0].time
       for (const bar of queued) series.update(bar)
@@ -354,6 +360,7 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
    */
   let resetting = 0
   const resetData = async () => {
+    if (detached || status.state === 'empty') return
     // 同步先排上：通知到取数开始之间到的实时柱不能直接放进图（马上要被整张换掉）。
     pending ??= []
     await initialLoad

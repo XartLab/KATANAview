@@ -115,6 +115,35 @@ const buyPixels = (page: Page, at: { x: number; lowY: number }) =>
     return hits / (scale * scale)
   }, at)
 
+test('切换周期等待新历史，空响应不能沿用上一周期报告', async ({ page }) => {
+  let hold = false
+  const pending: Array<() => void> = []
+  await page.routeWebSocket('**/*', (socket) => {
+    const server = socket.connectToServer()
+    socket.onMessage((message) => {
+      // 测试行情会主动推送当前柱，这里保留无历史也无实时柱的场景。
+      if (hold && typeof message === 'string' && message.includes('"bars.subscribe"')) return
+      if (hold && typeof message === 'string' && message.includes('"bars.get"')) {
+        const request = JSON.parse(message)
+        pending.push(() => socket.send(JSON.stringify({ type: 'done', id: request.id })))
+        return
+      }
+      server.send(message)
+    })
+  })
+  await addStrategy(page)
+  const report = page.locator('#pane2')
+  const trades = report.getByRole('button', { name: '交易列表' })
+  await expect(trades).toBeVisible()
+  hold = true
+  await page.locator('#pane').getByRole('button', { name: '1h', exact: true }).click()
+  await expect.poll(() => pending.length).toBeGreaterThan(0)
+  await expect(trades).toBeHidden()
+  for (const finish of pending) finish()
+  await expect(page.locator('#pane')).toContainText('没有数据')
+  await expect(trades).toBeHidden()
+})
+
 test('research-strategy-report', async ({ page }) => {
   // 第一次要下载编译器、服务里要冷加载编译器：比默认的 30 秒长。
   test.setTimeout(90_000)

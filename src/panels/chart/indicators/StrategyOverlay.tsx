@@ -2,7 +2,7 @@
 import { resolveInputs, type ChartApi, type SeriesMarker } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useMemo } from 'react'
-import { inputValues, scriptStudy, subscribeScriptOutputs } from '../../../analysis/script/study'
+import { inputValues, scriptStudy, subscribeScripts } from '../../../analysis/script/study'
 import { research } from '../../../connections/sources/research'
 import { SERVICE_PREFIX, serviceLink } from '../../../connections/sources/service-sources'
 import { EXAMPLE_SCRIPTS } from '../../../analysis/script/examples'
@@ -32,7 +32,7 @@ import { currentInterval } from '../timeframe/timeframes'
 
 // 图上的脚本策略（M3，#1993；决策记录 2026-11-15「脚本策略接口」）：声明里写了 strategy 的脚本图层，拿图上同一段 K 线交给本机服务跑
 // （服务里同一份运行时出意图、回放撮合成交），交易画成序列标记（买在低点下方的上箭头、卖在高点上方的下箭头，照 TradingView 策略的成交标记），
-// 结果登进 kit/strategy-runs，「回测」面板出报告。K 线的指纹（根数、头尾的开盘时刻）变了才重跑：实时那根在跳不重跑，收盘出新根才跑。
+// 结果登进 kit/strategy-runs，「回测」面板出报告。后续是否重跑由 runFingerprint 判定。
 
 /** 脚本结果一来就会连着来几次（每个脚本各算完一次）：等这么久没有新的再发请求（起步值，待定：只为合并同一批通知，跟行情频率无关）。 */
 const SETTLE_MS = 300
@@ -164,25 +164,35 @@ export function StrategyOverlay({
     let timer: ReturnType<typeof setTimeout> | null = null
     let controller: AbortController | null = null
     const schedule = () => {
-      if (timer) clearTimeout(timer)
-      timer = setTimeout(() => {
-        const bars = api.mainSeries().bars()
-        const print = runFingerprint(bars, adjust)
-        // 还没有 K 线：不跑（报告面板写「没有数据」），等数据到了脚本算完再来。
-        if (print === last || bars.length === 0) return
-        last = print
-        controller?.abort()
-        const current = new AbortController()
-        controller = current
-        void run(api, current.signal, first).then((ok) => {
-          // 没连上本机服务或网络断了：下次脚本结果或链路一变就重跑，不等下一根收盘。
-          if (!ok && !current.signal.aborted) last = null
-        })
-        first = false
-      }, SETTLE_MS)
+      // 首次已有行情就发起回测。合并同轮通知，连续报价也不能把首轮不断往后推。
+      if (timer !== null) {
+        if (first) return
+        clearTimeout(timer)
+      }
+      timer = setTimeout(
+        () => {
+          timer = null
+          const bars = api.mainSeries().bars()
+          const print = runFingerprint(bars, adjust)
+          if (print === last || bars.length === 0) return
+          last = print
+          controller?.abort()
+          const current = new AbortController()
+          controller = current
+          void run(api, current.signal, first).then((ok) => {
+            // 没连上本机服务或网络断了：下次脚本结果或链路一变就重跑，不等下一根收盘。
+            if (!ok && !current.signal.aborted) last = null
+          })
+          first = false
+        },
+        first ? 0 : SETTLE_MS,
+      )
     }
     schedule()
-    const stop = subscribeScriptOutputs(schedule)
+    const stop = subscribeScripts(
+      wanted.map(({ layer }) => layer.script!),
+      schedule,
+    )
     // 本机服务连上、换了地址：之前没跑成的这时重跑（「未连接」的报告自动出来）。
     const stopLink = serviceLink.subscribe(() => {
       if (last === null) schedule()
@@ -190,7 +200,7 @@ export function StrategyOverlay({
     return () => {
       stop()
       stopLink()
-      if (timer) clearTimeout(timer)
+      if (timer !== null) clearTimeout(timer)
       controller?.abort()
       setStrategyMarkers(api, 'script', [])
     }

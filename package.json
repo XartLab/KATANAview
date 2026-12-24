@@ -11,7 +11,7 @@
     "dev:verify": "vp run workbench:verify",
     "dev:debug": "vp dev --debug deps,transform,hmr",
     "dev:preview": "vp build --outDir dist/workbench-preview --manifest && node scripts/dev-all.mjs --preview",
-    "dev:bundle": "vp dev --experimentalBundle",
+    "dev:bundle": "vp dev --experimentalBundle --config vite.workbench.config.ts",
     "dev:service": "pnpm --filter @katanaview/service start",
     "dev:all": "node scripts/dev-all.mjs",
     "dev:workbench": "node scripts/dev-all.mjs --workbench",
