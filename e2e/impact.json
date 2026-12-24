@@ -44,6 +44,7 @@
     "e2e/tdx-local.spec.ts",
     "e2e/template-library.spec.ts",
     "e2e/trade-advice.spec.ts",
+    "e2e/voice-broadcast.spec.ts",
     "e2e/web-page-tile.spec.ts"
   ],
   "src/**": ["*smoke*"],
