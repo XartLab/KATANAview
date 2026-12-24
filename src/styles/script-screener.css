@@ -156,3 +156,34 @@
   position: fixed;
   pointer-events: none;
 }
+/* 结果表的评分与失效行（#3068）。 */
+/* 脚本输出的数用它在图上的颜色（经变量给，失效行好统一换灰）。 */
+.kc-sscan-out {
+  color: var(--kc-out);
+}
+.kc-sscan-sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 2px 2px;
+  background: var(--line-200);
+}
+.kc-sscan-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-300);
+  white-space: nowrap;
+}
+/* 「只看前 N 只」的数跟表里的数一样：右对齐、等宽。 */
+.kc-sscan-top input {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/*
+ * 失效行：整行（含涨跌色、脚本输出的颜色）换成次要文字档，不用透明度——透明度把字压到对比度不够（WCAG 4.5:1），
+ * 次要档是 --k-content-secondary-foreground。
+ */
+.kc-sscan-grid .k-grid-row.is-expired,
+.kc-sscan-grid .k-grid-row.is-expired :is(.k-grid-cell, .kc-sscan-out, .k-grid-cell *) {
+  color: var(--k-content-secondary-foreground);
+}

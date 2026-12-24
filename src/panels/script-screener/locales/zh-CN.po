@@ -12,6 +12,11 @@ msgstr ""
 msgid "，另有 {0} 个"
 msgstr "，另有 {0} 个"
 
+#. placeholder {0}: expired.length
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "；今天另有 {0} 只不再命中，在表尾"
+msgstr "；今天另有 {0} 只不再命中，在表尾"
+
 #. placeholder {0}: hits.length
 #. placeholder {1}: shown.rows.length
 #: src/panels/script-screener/ScriptScreenerBody.tsx
@@ -35,6 +40,18 @@ msgstr "{0} 个品种，点「扫描」才算"
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "{0} 个品种送进了「{1}」"
 msgstr "{0} 个品种送进了「{1}」"
+
+#. placeholder {0}: clock(row.missedAt)
+#. placeholder {1}: clock(row.lastHitAt)
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "{0} 那次扫描起不再命中；这一行是 {1} 最后一次命中时的读数"
+msgstr "{0} 那次扫描起不再命中；这一行是 {1} 最后一次命中时的读数"
+
+#. placeholder {0}: beijingClock(row.missedAt, true)
+#. placeholder {0}: clock(row.missedAt)
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "{0} 那次起不再命中"
+msgstr "{0} 那次起不再命中"
 
 #. placeholder {0}: scopeName(scope)
 #: src/panels/script-screener/ScriptScreenerBody.tsx
@@ -125,6 +142,14 @@ msgid "不是 A 股，没有涨跌停规则"
 msgstr "不是 A 股，没有涨跌停规则"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "不评分"
+msgstr "不评分"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "不评分，按代码排，{total} 只命中"
+msgstr "不评分，按代码排，{total} 只命中"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 #: src/panels/script-screener/spec.tsx
 msgid "交易日"
 msgstr "交易日"
@@ -184,6 +209,10 @@ msgid "全市场快照里没有这只票或这一项（ETF、指数、停牌）"
 msgstr "全市场快照里没有这只票或这一项（ETF、指数、停牌）"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "全部"
+msgstr "全部"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "最近 20 个交易日的累计涨幅，口径同 5 日涨幅。"
 msgstr "最近 20 个交易日的累计涨幅，口径同 5 日涨幅。"
 
@@ -217,11 +246,6 @@ msgstr "加自选"
 msgid "勾选 {0}"
 msgstr "勾选 {0}"
 
-#. placeholder {0}: pickedRefs.length
-#: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "勾选 {0} 个；右键表格也能加自选、导出 CSV、复制"
-msgstr "勾选 {0} 个；右键表格也能加自选、导出 CSV、复制"
-
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "勾选全部结果"
 msgstr "勾选全部结果"
@@ -239,8 +263,21 @@ msgid "取消"
 msgstr "取消"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "只"
+msgstr "只"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "只在日线周期算（换成日线再扫）"
 msgstr "只在日线周期算（换成日线再扫）"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "只看前"
+msgstr "只看前"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+#: src/panels/script-screener/spec.tsx
+msgid "只看前几只"
+msgstr "只看前几只"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "同一联动组的图换到这个品种"
@@ -332,6 +369,15 @@ msgstr "扫描设置"
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "指标"
 msgstr "指标"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "按 {scoreTitle} 评分，{total} 只命中"
+msgstr "按 {scoreTitle} 评分，{total} 只命中"
+
+#. placeholder {0}: ranked.rows.length
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "按 {scoreTitle} 评分显示前 {0} 只，共 {total} 只命中"
+msgstr "按 {scoreTitle} 评分显示前 {0} 只，共 {total} 只命中"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "按价位挂（脚本条件本身挂告警还没做）"
@@ -432,6 +478,10 @@ msgid "没有自选列表"
 msgstr "没有自选列表"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "没有评分列，按代码排，{total} 只命中"
+msgstr "没有评分列，按代码排，{total} 只命中"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "没有连接 A 股数据源：涨停池与全市场要从 A 股数据源取名单。"
 msgstr "没有连接 A 股数据源：涨停池与全市场要从 A 股数据源取名单。"
 
@@ -473,8 +523,20 @@ msgid "清空范围"
 msgstr "清空范围"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "灰字是最后一次命中时的读数"
+msgstr "灰字是最后一次命中时的读数"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "点了表头，按那一列排；"
+msgstr "点了表头，按那一列排；"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "结果操作"
 msgstr "结果操作"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "结果的次序"
+msgstr "结果的次序"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "股票"
@@ -515,6 +577,15 @@ msgstr "范围过滤后的命中数"
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "行情"
 msgstr "行情"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "评分"
+msgstr "评分"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+#: src/panels/script-screener/spec.tsx
+msgid "评分列"
+msgstr "评分列"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "跟什么比"
