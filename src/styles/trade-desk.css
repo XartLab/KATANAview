@@ -122,13 +122,21 @@
   pointer-events: none;
 }
 
-.kc-trade-desk .kc-split-row:has(> .kc-split-child:first-child > .kc-pane-slot[hidden]) {
+.kc-desk-sides {
+  display: flex;
+  position: sticky;
+  left: 0;
+  flex: none;
+  background: var(--bg-100);
+}
+
+.kc-trade-desk .kc-split-row:has(> .kc-split-child[hidden]) {
   display: block;
-  & > .kc-split-child:first-child,
+  & > .kc-split-child[hidden],
   & > .kc-splitter {
     display: none;
   }
-  & > .kc-split-child:last-child {
+  & > .kc-split-child {
     height: 100%;
   }
 }

@@ -20,7 +20,7 @@ import {
   WORKSPACE_TEMPLATES,
 } from './templates'
 import { isTradingDesk } from './trading-desk'
-import { foldedMarket, marketPair, unfoldMarket } from './trade-panes'
+import { foldedMarket, marketPair, tradeSides, unfoldMarket, visibleFolds } from './trade-panes'
 import { buildLayout, parseWorkspaceSpec, type LayoutSpec } from '../workspace-spec'
 
 const make = (kind: PanelKind): PanelInstance => ({
@@ -104,6 +104,49 @@ describe('监控模板与按任务命名（#2355）', () => {
     for (const top of [side, chart, ticket]) expect(top.height).toBeCloseTo(account.y)
   })
 
+  it('交易台按分格树识别左右栏，换边后不看原来的格子顺序，也不收起底部账户', () => {
+    const layout = buildLayout(byId('trading-desk-wide').spec(), make)
+    const [side, chart, ticket, account] = layout.panes
+    expect(tradeSides(layout)).toEqual({ chart: chart.id, left: [side.id], right: [ticket.id] })
+    const tree = tradingDeskTree([ticket.id, chart.id, side.id, account.id])
+    expect(tradeSides({ ...layout, tree })).toEqual({ chart: chart.id, left: [ticket.id], right: [side.id] })
+    const desk = buildLayout(byId('trading-desk').spec(), make)
+    expect(tradeSides(desk)).toEqual({ chart: 'p1', left: [], right: ['p3'] })
+  })
+
+  it('侧栏上下分格一起收起，含账户或其他图表的分支保持可见', () => {
+    const cell = (kind: PanelKind): LayoutSpec => ({ panels: [{ kind }] })
+    const desk = (kind: PanelKind) =>
+      buildLayout(
+        {
+          layout: {
+            split: 'row',
+            children: [cell('chart'), { split: 'column', children: [cell('orderBook'), cell(kind)] }],
+          },
+        },
+        make,
+      )
+    expect(tradeSides(desk('orderTicket')).right).toEqual(['p2', 'p3'])
+    expect(tradeSides(desk('accounts')).right).toEqual([])
+    expect(tradeSides(desk('chart')).right).toEqual([])
+  })
+
+  it('两栏可同时收起，图表打开票据只展开票据栏，关闭或换边的格子不再隐藏', () => {
+    const layout = buildLayout(byId('trading-desk-wide').spec(), make)
+    const [side, chart, ticket, account] = layout.panes
+    const left = { ids: [side.id], restore: side.id }
+    const right = { ids: [ticket.id], restore: null }
+    const both = { left, right }
+    const sides = tradeSides(layout)
+    expect(visibleFolds(both, sides, chart.id)).toBe(both)
+    const opened = visibleFolds(both, sides, ticket.id)
+    expect(opened).toEqual({ left, right: null })
+    expect(visibleFolds(opened, sides, chart.id)).toBe(opened)
+    const tree = tradingDeskTree([ticket.id, chart.id, side.id, account.id])
+    expect(visibleFolds(both, tradeSides({ ...layout, tree }), chart.id)).toEqual({ left: null, right: null })
+    expect(visibleFolds(both, { ...sides, left: [] }, chart.id)).toEqual({ left: null, right })
+  })
+
   it('重排既有面板沿用模板的分格比例，格子编号由调用方传入', () => {
     const tree = tradingDeskTree(['side', 'chart', 'ticket', 'account'])
     expect(splitLeaves(tree)).toEqual(['side', 'chart', 'ticket', 'account'])
@@ -157,6 +200,9 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(parseWorkspaceSpec(spec).ok).toBe(true)
     expect(kinds(spec.layout)).toEqual(['chart', 'depthChart', 'watchlist', 'accounts', 'orderBook'])
     const layout = buildLayout(spec, make)
+    const origin = { kind: 'template', template: 'order-flow-desk' } as const
+    expect(isTradingDesk({ ...emptyWorkspaceState().workspaces[0], layout, origin })).toBe(true)
+    expect(tradeSides(layout)).toEqual({ chart: 'p1', left: [], right: ['p3'] })
     expect(layout.panes.at(-1)?.widgets.map((w) => [w.kind, w.group])).toEqual([['orderBook', 'A']])
     const right = specCells(spec).at(-1)!
     expect(right.width).toBeCloseTo(0.3)

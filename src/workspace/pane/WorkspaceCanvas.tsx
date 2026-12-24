@@ -63,7 +63,7 @@ import { CloseConfirmDialog } from '../close/CloseConfirmDialog'
 import { useCloseConfirm } from '../close/use-close-confirm'
 import { gentle } from '../../styles/motion'
 import { usePaneFlip } from './use-pane-flip'
-import { byDirection, clampSplitRatio, minimumSpan, paneNeighbour, type SplitNode } from './split-tree'
+import { byDirection, clampSplitRatio, minimumSpan, paneNeighbour, splitLeaves, type SplitNode } from './split-tree'
 import type { ConsoleController } from '../store'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
@@ -83,11 +83,13 @@ const splitText = (row: boolean, value: number) => {
 
 function SplitBranch({
   node,
+  hiddenPanes,
   path,
   onResize,
   renderPane,
 }: {
   node: SplitBranchNode
+  hiddenPanes: readonly PaneId[]
   path: number[]
   onResize: (ratio: number, path: number[]) => void
   renderPane: (id: string) => ReactNode
@@ -118,16 +120,26 @@ function SplitBranch({
     if (row) ref.current.style.gridTemplateColumns = tracks(value)
     else ref.current.style.gridTemplateRows = tracks(value)
   }
+  const hidden = (child: SplitNode) =>
+    hiddenPanes.length > 0 && splitLeaves(child).every((id) => hiddenPanes.includes(id))
   const render = (child: SplitNode, index: number) =>
     child.kind === 'pane' ? (
       renderPane(child.instanceId)
     ) : (
-      <SplitBranch node={child} path={[...path, index]} onResize={onResize} renderPane={renderPane} />
+      <SplitBranch
+        node={child}
+        hiddenPanes={hiddenPanes}
+        path={[...path, index]}
+        onResize={onResize}
+        renderPane={renderPane}
+      />
     )
 
   return (
     <div ref={ref} className={`kc-split-branch kc-split-${node.axis}`} style={style}>
-      <div className="kc-split-child">{render(node.children[0], 0)}</div>
+      <div className="kc-split-child" hidden={hidden(node.children[0])}>
+        {render(node.children[0], 0)}
+      </div>
       <Splitter
         axis={node.axis}
         ratio={ratio}
@@ -145,7 +157,9 @@ function SplitBranch({
         className="kc-splitter"
         gripClassName="kc-splitter-grip"
       />
-      <div className="kc-split-child">{render(node.children[1], 1)}</div>
+      <div className="kc-split-child" hidden={hidden(node.children[1])}>
+        {render(node.children[1], 1)}
+      </div>
     </div>
   )
 }
@@ -269,7 +283,7 @@ export function WorkspaceCanvas({
   onOpenWorkspace,
   openDialog,
   catalogHost,
-  hiddenPane,
+  hiddenPanes = [],
   rememberScene,
   tradingDesk = false,
   embedded = false,
@@ -281,7 +295,7 @@ export function WorkspaceCanvas({
   /** 面板目录要的工作区现状写到这里（#2280）：外壳建好、顶栏的「+」也读它；不给就只给画布里的目录用。 */
   catalogHost?: CatalogHostStore
   /** 收起交易侧栏时只隐藏格子，保留页签状态、订阅和分割比例。 */
-  hiddenPane?: PaneId | null
+  hiddenPanes?: readonly PaneId[]
   rememberScene?: (id: string, ids: string) => { id: string; ids: string } | null
   tradingDesk?: boolean
   /** 同页嵌入多个工作区时由宿主提供主区域和跳转目标。 */
@@ -520,7 +534,6 @@ export function WorkspaceCanvas({
           className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`}
           data-pane-id={id}
           data-panel-kind={widget?.kind}
-          hidden={!visiblePaneId && hiddenPane === id}
         >
           <FloatingPane title={widget ? widgetLabel(widget) : workspace.name}>
             {widget ? (
@@ -580,6 +593,7 @@ export function WorkspaceCanvas({
             <button
               type="button"
               key={pane.id}
+              hidden={hiddenPanes.includes(pane.id)}
               aria-current={layout.focusedPaneId === pane.id ? 'page' : undefined}
               onClick={() => controller.focusPane(workspace.id, pane.id)}
             >
@@ -599,6 +613,7 @@ export function WorkspaceCanvas({
           <SplitBranch
             key={workspace.id}
             node={layout.tree}
+            hiddenPanes={visiblePaneId ? [] : hiddenPanes}
             path={[]}
             onResize={(ratio, path) => controller.resizeWorkspace(workspace.id, ratio, path)}
             renderPane={renderPane}
