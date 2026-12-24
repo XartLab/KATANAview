@@ -1921,6 +1921,10 @@ msgid "交易面板"
 msgstr "交易面板"
 
 #: src/panels/chart/trade/trade-menu.ts
+msgid "仅填入独立票据，不联动图上草稿"
+msgstr "仅填入独立票据，不联动图上草稿"
+
+#: src/panels/chart/trade/trade-menu.ts
 msgid "仅本机模拟盘支持从图上打开下单面板"
 msgstr "仅本机模拟盘支持从图上打开下单面板"
 
@@ -5555,6 +5559,10 @@ msgstr "定位图外交易线（{outside}）"
 msgid "study.bars-pattern.input.location.option.body"
 msgstr "实体"
 
+#: src/panels/chart/hud/book-heat.ts
+msgid "实时挂单 · 越亮量越大"
+msgstr "实时挂单 · 越亮量越大"
+
 #: src/panels/chart/appearance/axis-values.ts
 msgid "实时订单簿的最优买价（Bid）、卖价（Ask）：值是价格轴上的标签，线形图是横线，都不选就是隐藏；没有订单簿（数据源没提供、断线）时不画"
 msgstr "实时订单簿的最优买价（Bid）、卖价（Ask）：值是价格轴上的标签，线形图是横线，都不选就是隐藏；没有订单簿（数据源没提供、断线）时不画"
@@ -7021,6 +7029,10 @@ msgstr "持仓量"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.oi-analyzer.title"
 msgstr "持仓量分析"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "挂单 · 越亮量越大"
+msgstr "挂单 · 越亮量越大"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -9603,6 +9615,34 @@ msgstr "点线"
 #: src/panels/chart/indicators/indicators.ts
 msgid "indicator.category.heat.title"
 msgstr "热力"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 仅历史挂单"
+msgstr "热力 · 仅历史挂单"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 后复权时暂停"
+msgstr "热力 · 后复权时暂停"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 回放中暂停"
+msgstr "热力 · 回放中暂停"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 数据源不提供盘口"
+msgstr "热力 · 数据源不提供盘口"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 暂无挂单"
+msgstr "热力 · 暂无挂单"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 盘口已断开"
+msgstr "热力 · 盘口已断开"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 等待订单簿"
+msgstr "热力 · 等待订单簿"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts

@@ -1125,6 +1125,14 @@ msgstr "{joined} 等 {0} 条"
 msgid "ledger.backup.duplicateId"
 msgstr "{kind} 里有重复的 id {id}"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "{label} {symbol} 价格轴"
+msgstr "{label} {symbol} 价格轴"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "{label} {symbol} 联动组"
+msgstr "{label} {symbol} 联动组"
+
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "{label} ← {name}"
 msgstr "{label} ← {name}"
@@ -1134,10 +1142,6 @@ msgstr "{label} ← {name}"
 msgid "{label} ← {name}（不能用：{0}）"
 msgstr "{label} ← {name}（不能用：{0}）"
 
-#: src/shell/workspace/DockSync.tsx
-msgid "{label} 价格轴"
-msgstr "{label} 价格轴"
-
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "{label} 的数据源"
 msgstr "{label} 的数据源"
@@ -1145,10 +1149,6 @@ msgstr "{label} 的数据源"
 #: src/analysis/adapters/KpiTile.tsx
 msgid "{label} 的走势，{points} 个点"
 msgstr "{label} 的走势，{points} 个点"
-
-#: src/shell/workspace/DockSync.tsx
-msgid "{label} 联动组"
-msgstr "{label} 联动组"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "{label}，版本 {serviceVersion}"
@@ -7854,6 +7854,10 @@ msgctxt "tooltip"
 msgid "切换到 {0}"
 msgstr "切换到 {0}"
 
+#: src/workspace/pane/DockBook.tsx
+msgid "切换到页签"
+msgstr "切换到页签"
+
 #: src/shell/menus/QuickSearch.tsx
 msgid "切换周期"
 msgstr "切换周期"
@@ -8126,10 +8130,6 @@ msgstr "加入到"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "加入到哪个列表"
 msgstr "加入到哪个列表"
-
-#: src/shell/workspace/DockSync.tsx
-msgid "加入已有组会跟随该组品种。账户选择不变。"
-msgstr "加入已有组会跟随该组品种。账户选择不变。"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "加入自选"
@@ -9903,6 +9903,10 @@ msgstr "图表截图"
 msgid "图表模板"
 msgstr "图表模板"
 
+#: src/workspace/store.ts
+msgid "图表联动组已变化，请重新选择价格"
+msgstr "图表联动组已变化，请重新选择价格"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.settings.name"
@@ -10597,6 +10601,10 @@ msgstr "定义要是一个对象，有 title、components、dataModel 三项"
 msgid "定义里有网址：分析组件不取外部地址，数据只走平台函数"
 msgstr "定义里有网址：分析组件不取外部地址，数据只走平台函数"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "定位到 {label} {symbol}"
+msgstr "定位到 {label} {symbol}"
+
 #: src/workspace/pane/FloatingPane.tsx
 msgid "定位浮窗"
 msgstr "定位浮窗"
@@ -11009,6 +11017,14 @@ msgstr "展开 {0} 的权限"
 #: src/ui/DefinitionDiff.tsx
 msgid "展开 {count} 行"
 msgstr "展开 {count} 行"
+
+#: src/shell/TradeDesk.tsx
+msgid "展开右栏"
+msgstr "展开右栏"
+
+#: src/shell/TradeDesk.tsx
+msgid "展开左栏"
+msgstr "展开左栏"
 
 #: src/shell/TradeDesk.tsx
 msgid "展开自选与盘口"
@@ -12135,7 +12151,7 @@ msgstr "平盘"
 msgid "年报"
 msgstr "年报"
 
-#: src/shell/workspace/DockBook.tsx
+#: src/workspace/pane/DockBook.tsx
 msgid "并回订单簿"
 msgstr "并回订单簿"
 
@@ -12436,6 +12452,10 @@ msgstr "归母净利润同比（累计对累计）"
 #: src/analysis/financials-model.ts
 msgid "归母所有者权益"
 msgstr "归母所有者权益"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "当前"
+msgstr "当前"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgctxt "tooltip"
@@ -13279,13 +13299,29 @@ msgstr "拆不出新格子"
 msgid "拆分与合并"
 msgstr "拆分与合并"
 
-#: src/shell/workspace/DockBook.tsx
+#: src/workspace/pane/DockBook.tsx
+msgid "拆分当前盘口"
+msgstr "拆分当前盘口"
+
+#: src/workspace/pane/DockBook.tsx
 msgid "拆分盘口"
 msgstr "拆分盘口"
 
-#: src/shell/workspace/DockBook.tsx
+#: src/workspace/pane/DockBook.tsx
+msgid "拆到上方"
+msgstr "拆到上方"
+
+#: src/workspace/pane/DockBook.tsx
 msgid "拆到下方"
 msgstr "拆到下方"
+
+#: src/workspace/pane/DockBook.tsx
+msgid "拆到右侧"
+msgstr "拆到右侧"
+
+#: src/workspace/pane/DockBook.tsx
+msgid "拆到左侧"
+msgstr "拆到左侧"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "拆解"
@@ -14072,6 +14108,14 @@ msgstr "收起 {0} 的权限"
 msgid "收起，用默认费率"
 msgstr "收起，用默认费率"
 
+#: src/shell/TradeDesk.tsx
+msgid "收起右栏"
+msgstr "收起右栏"
+
+#: src/shell/TradeDesk.tsx
+msgid "收起左栏"
+msgstr "收起左栏"
+
 #: src/panels/CatalogItems.tsx
 msgid "收起未实装（{count}）"
 msgstr "收起未实装（{count}）"
@@ -14662,9 +14706,9 @@ msgstr "无人值守任务"
 msgid "无异常"
 msgstr "无异常"
 
-#: src/shell/workspace/DockBook.tsx
-msgid "无法拆分，请尝试添加为页签"
-msgstr "无法拆分，请尝试添加为页签"
+#: src/workspace/pane/DockBook.tsx
+msgid "无法并入，请腾出页签位置"
+msgstr "无法并入，请腾出页签位置"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -15263,6 +15307,10 @@ msgstr "未连接"
 #: src/connections/service/local-service.ts
 msgid "未连接本机服务"
 msgstr "未连接本机服务"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "未选品种"
+msgstr "未选品种"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "未选择交易账户"
@@ -18210,7 +18258,7 @@ msgctxt "tooltip"
 msgid "添加{name}"
 msgstr "添加{name}"
 
-#: src/shell/workspace/DockBook.tsx
+#: src/workspace/pane/DockBook.tsx
 msgid "添加为页签"
 msgstr "添加为页签"
 
@@ -18446,6 +18494,10 @@ msgstr "点一个板块看成分"
 #: src/analysis/ashare-tools.ts
 msgid "点位"
 msgstr "点位"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "点名称定位面板。加入已有组会跟随该组品种，账户选择不变。"
+msgstr "点名称定位面板。加入已有组会跟随该组品种，账户选择不变。"
 
 #: src/connections/agent/alice-sim.ts
 msgid "点对话里这一轮下面的「这一轮」展开时间线，看每一步花了多久。"
@@ -19275,9 +19327,9 @@ msgstr "空白区域"
 msgid "空着的项用默认（开好以后在账户那一行的「费率」里看得到、能改）。"
 msgstr "空着的项用默认（开好以后在账户那一行的「费率」里看得到、能改）。"
 
-#: src/shell/workspace/DockBook.tsx
-msgid "空间不足，请拖动页签选择停靠位置"
-msgstr "空间不足，请拖动页签选择停靠位置"
+#: src/workspace/pane/DockBook.tsx
+msgid "空间不足，请选择其他方向或页签"
+msgstr "空间不足，请选择其他方向或页签"
 
 #: src/analysis/pine/session-stats.ts
 msgid "突破前一日最高价"
@@ -21126,7 +21178,7 @@ msgstr "说明"
 msgid "ledger.fail.descriptionTooLong"
 msgstr "说明不超过 500 字"
 
-#: src/shell/workspace/DockBook.tsx
+#: src/workspace/pane/DockBook.tsx
 msgid "请先切换到单一市场"
 msgstr "请先切换到单一市场"
 
@@ -21134,10 +21186,6 @@ msgstr "请先切换到单一市场"
 #: packages/service/src/exchanges/bit/market.ts
 msgid "service.bit.notConfigured"
 msgstr "请先在连接中配置 BIT 证券账户"
-
-#: src/workspace/store.ts
-msgid "请先把图表和下单面板加入同一联动组"
-msgstr "请先把图表和下单面板加入同一联动组"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "请先返回看盘，选择交易账户。"
