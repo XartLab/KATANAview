@@ -74,6 +74,14 @@ msgid "交易服务已断开，请恢复连接后重试"
 msgstr "交易服务已断开，请恢复连接后重试"
 
 #: src/panels/accounts/AccountPanel.tsx
+msgid "仅止损"
+msgstr "仅止损"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "仅止盈"
+msgstr "仅止盈"
+
+#: src/panels/accounts/AccountPanel.tsx
 msgid "今日委托"
 msgstr "今日委托"
 
@@ -98,6 +106,10 @@ msgstr "价格要大于 0"
 #: src/panels/accounts/accounts-columns.tsx
 msgid "余额"
 msgstr "余额"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "保护 {count} 档"
+msgstr "保护 {count} 档"
 
 #: src/panels/accounts/account-labels.ts
 msgid "保证金"
@@ -453,6 +465,10 @@ msgstr "未实现盈亏"
 msgid "未知"
 msgstr "未知"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "未设保护"
+msgstr "未设保护"
+
 #: src/panels/accounts/AccountsBody.tsx
 msgid "权益"
 msgstr "权益"
@@ -485,6 +501,10 @@ msgstr "止损限价"
 #: src/panels/accounts/OrderBracketsButton.tsx
 msgid "止盈止损"
 msgstr "止盈止损"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "止盈止损 1 档"
+msgstr "止盈止损 1 档"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/BitOrders.tsx

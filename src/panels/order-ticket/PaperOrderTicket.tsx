@@ -261,9 +261,9 @@ export function PaperOrderTicket({
             <PopoverTrigger className={iconButtonClass()} aria-label={t`从图表带入限价`}>
               <ChartCandlestick aria-hidden="true" size={16} />
             </PopoverTrigger>
-            <PopoverContent variant="menu" align="end" aria-label={t`从图表带入限价`}>
-              <p>{t`在同品种图表上右键，或点价格轴旁的「＋」，选择「在 … 下单」。`}</p>
-              <p>{t`只带入限价，仍需在票据中确认下单。`}</p>
+            <PopoverContent align="end" aria-label={t`从图表带入限价`}>
+              <p>{t`在同品种图上右键或点价格轴「＋」，选「在 … 下单」。`}</p>
+              <p>{t`只填入限价，确认后才下单。`}</p>
             </PopoverContent>
           </Popover>
         )}
