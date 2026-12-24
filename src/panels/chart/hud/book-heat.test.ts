@@ -27,9 +27,10 @@ function paint(layer: ChartPrimitive, zoom = 1, offset = 0) {
     width: 200,
     height: 200,
     bars: Array.from({ length: 16 }, (_, index) => ({ time: end - (15 - index) * 60_000 })),
-    options: { intervalMs: 60_000, colors: { bid: 'blue', ask: 'red' } },
+    options: { intervalMs: 60_000, colors: { bid: 'blue', ask: 'red' }, priceScale: { mode: 'normal' } },
     x: (index: number) => zoom * (index - 14) * 60 - offset,
     y: (price: number) => 100 - (price - 100) * 10 * zoom,
+    priceAt: (y: number) => 100 + (100 - y) / (10 * zoom),
   } as unknown as PrimitiveScope)
   return cells
 }
@@ -79,6 +80,21 @@ describe('主图订单簿热力（#838）', () => {
     expect(cells).toHaveLength(7)
     expect(cells.every((cell) => cell.left === 0 && cell.width === 1)).toBe(true)
     expect(new Set(cells.map((cell) => cell.top)).size).toBe(cells.length)
+    expect(paint(heat.primitive, 0.001)).toEqual(cells)
+    expect(paint(heat.primitive, 1)).not.toEqual(cells)
+  })
+
+  it('模拟行情线协议同时返回了真实整本和按秒历史', async () => {
+    const { link, info } = simWire({ now: () => end, every: () => () => {} })
+    const feed = createRemoteSource(link, info).feed!
+    const api = { attachPrimitive: vi.fn((_layer: ChartPrimitive) => () => {}) }
+    const report = vi.fn()
+    const stop = attachBookHeat(api, feed, symbol, 0.01, end, report)!
+    try {
+      await vi.waitFor(() => expect(report).toHaveBeenLastCalledWith('both'))
+    } finally {
+      stop()
+    }
   })
 
   it('缺盘口不挂层；断线撤掉已画挂单，晚到的旧历史、已释放订阅的回调不复活', async () => {
@@ -91,8 +107,11 @@ describe('主图订单簿热力（#838）', () => {
     attachBookHeat(api, missing, symbol, 1, end, report)
     expect(report).toHaveBeenLastCalledWith('missing')
     expect(api.attachPrimitive).not.toHaveBeenCalled()
-    const pending = Promise.withResolvers<DepthSnapshot[]>()
-    const history = vi.spyOn(feed, 'getDepthHistory').mockReturnValue(pending.promise)
+    let resolve!: (books: DepthSnapshot[]) => void
+    const pending = new Promise<DepthSnapshot[]>((done) => {
+      resolve = done
+    })
+    const history = vi.spyOn(feed, 'getDepthHistory').mockReturnValue(pending)
     const unsubscribe = vi.fn()
     const depth = vi.spyOn(feed, 'subscribeDepth').mockReturnValue(unsubscribe)
     const stop = attachBookHeat(api, feed, symbol, 1, end, report)!
@@ -111,8 +130,8 @@ describe('主图订单簿热力（#838）', () => {
     status!(false)
     expect(report).toHaveBeenLastCalledWith('offline')
     expect(history.mock.calls[0][0].signal.aborted).toBe(true)
-    pending.resolve([sample(end - 30_000)])
-    await pending.promise
+    resolve([sample(end - 30_000)])
+    await pending
     status!(true)
     update({ ...sample(end), snapshot: false })
     expect(paint(layer)).toEqual([])
@@ -120,7 +139,7 @@ describe('主图订单簿热力（#838）', () => {
     expect(report).toHaveBeenLastCalledWith('live')
     stop()
     update({ ...sample(end + 2_000), snapshot: true })
-    expect(paint(layer)).toHaveLength(1)
+    expect(paint(layer)).toEqual([])
     expect(detach).toHaveBeenCalledOnce()
     expect(unsubscribe).toHaveBeenCalledOnce()
   })

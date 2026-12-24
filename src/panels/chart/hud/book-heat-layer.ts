@@ -33,6 +33,7 @@ const populated = (sample: DepthSnapshot) => sample.bids.length > 0 || sample.as
 /** 一秒内保留最后一次实测，没收到更新的秒留空。只在数据源给的时间轴上滚动。 */
 export class BookHeat {
   private book = new OrderBook()
+  private cache: Cache = { scale: '', columns: new Map() }
   private samples = new Map<number, DepthSnapshot>()
   private redraw = () => {}
   constructor(private readonly tick: number) {}
@@ -45,12 +46,13 @@ export class BookHeat {
     detached: () => {
       this.redraw = () => {}
     },
-    draw: (scope) => drawHeat(scope, this.samples.values(), this.tick),
+    draw: (scope) => drawHeat(scope, this.samples.values(), this.tick, this.cache),
   }
 
   reset() {
     this.book = new OrderBook()
     this.samples.clear()
+    this.cache.columns.clear()
     this.redraw()
   }
 
@@ -87,50 +89,74 @@ export class BookHeat {
   }
 }
 
-type Column = { right: number; levels: Map<number, number> }
+type Column = { right: number; books: DepthSnapshot[] }
+type Rows = Map<number, { value: number; height: number }>
+type Cache = { scale: string; columns: Map<DepthSnapshot, ReturnType<typeof project>> }
 
 /** 同一像素只画一次，取最强的实际挂单（同 HeatGrid 的缩小口径），防止叠色把频繁更新误画成大单。 */
-function drawHeat(scope: PrimitiveScope, samples: Iterable<DepthSnapshot>, tick: number) {
-  const { ctx, dpr, bars, options, x, y } = scope
-  if (!bars.length) return
-  const step = barStep(bars, options.intervalMs)
-  const columns = new Map<number, Column>()
-  for (const sample of samples) {
-    if (sample.time < bars[0].time || !populated(sample)) continue
-    const at = (time: number) => Math.round(x(step ? logicalAtTime(bars, time, step) : bars.length - 1) * dpr)
-    const left = at(sample.time)
-    const right = Math.max(left + 1, at(sample.time + SAMPLE_MS))
-    if (right <= 0 || left >= scope.width * dpr) continue
-    let column = columns.get(left)
-    if (!column) {
-      column = { right, levels: new Map() }
-      columns.set(left, column)
-    }
+function project({ dpr, height, y }: PrimitiveScope, books: DepthSnapshot[], tick: number) {
+  const levels = new Map<number, number>()
+  for (const sample of books) {
     for (const side of [sample.bids, sample.asks]) {
       for (const { price, amount } of side) {
-        if (amount > Math.abs(column.levels.get(price) ?? 0)) {
-          column.levels.set(price, side === sample.bids ? amount : -amount)
-        }
+        if (amount > Math.abs(levels.get(price) ?? 0)) levels.set(price, side === sample.bids ? amount : -amount)
       }
     }
   }
-
-  const cells = []
+  const rows: Rows = new Map()
   let peak = 0
-  for (const [left, { right, levels }] of columns) {
-    const rows = new Map<number, { value: number; height: number }>()
-    for (const [price, value] of levels) {
-      const a = y(price + tick / 2) * dpr
-      const b = y(price - tick / 2) * dpr
-      const top = Math.round(Math.min(a, b))
-      const bottom = Math.max(top + 1, Math.round(Math.max(a, b)))
-      if (bottom <= 0 || top >= scope.height * dpr || !Number.isFinite(top)) continue
-      if (Math.abs(value) > Math.abs(rows.get(top)?.value ?? 0)) {
-        rows.set(top, { value, height: bottom - top })
-        peak = Math.max(peak, Math.abs(value))
-      }
+  for (const [price, value] of levels) {
+    const a = y(price + tick / 2) * dpr
+    const b = y(price - tick / 2) * dpr
+    const top = Math.round(Math.min(a, b))
+    const bottom = Math.max(top + 1, Math.round(Math.max(a, b)))
+    if (bottom <= 0 || top >= height * dpr || !Number.isFinite(top)) continue
+    if (Math.abs(value) > Math.abs(rows.get(top)?.value ?? 0)) {
+      rows.set(top, { value, height: bottom - top })
+      peak = Math.max(peak, Math.abs(value))
     }
-    cells.push({ left, width: right - left, rows })
+  }
+  return { books, rows, peak }
+}
+
+function drawHeat(scope: PrimitiveScope, samples: Iterable<DepthSnapshot>, tick: number, cache: Cache) {
+  const { ctx, dpr, bars, options, x, priceAt, height } = scope
+  if (!bars.length) return
+  const step = barStep(bars, options.intervalMs)
+  const at = (time: number) => Math.round(x(step ? logicalAtTime(bars, time, step) : bars.length - 1) * dpr)
+  const columns = new Map<number, Column>()
+  for (const sample of samples) {
+    if (sample.time < bars[0].time || !populated(sample)) continue
+    const left = at(sample.time)
+    const right = Math.max(left + 1, at(sample.time + SAMPLE_MS))
+    if (right <= 0 || left >= scope.width * dpr) continue
+    const column = columns.get(left)
+    if (column) {
+      column.books.push(sample)
+      column.right = Math.max(column.right, right)
+    } else columns.set(left, { right, books: [sample] })
+  }
+
+  // 只留上一帧的投影。横向滚动重新算列，列里的整本和纵轴都没变时复用行。
+  const scale = [dpr, height, options.priceScale.mode, priceAt(0), priceAt(height)].join('/')
+  const previous = cache.columns
+  if (scale !== cache.scale) previous.clear()
+  cache.scale = scale
+  cache.columns = new Map()
+  const cells: { left: number; width: number; rows: Rows }[] = []
+  let peak = 0
+  for (const [left, { right, books }] of [...columns].sort(([a], [b]) => a - b)) {
+    const old = previous.get(books[0])
+    const column =
+      old && old.books.length === books.length && books.every((book, i) => book === old.books[i])
+        ? old
+        : project(scope, books, tick)
+    cache.columns.set(books[0], column)
+    peak = Math.max(peak, column.peak)
+    // 实时采样的毫秒偏移会变，连续两列有交叠时在后一本的采样位置截断。
+    const prior = cells.at(-1)
+    if (prior) prior.width = Math.min(prior.width, left - prior.left)
+    cells.push({ left, width: right - left, rows: column.rows })
   }
   ctx.save()
   for (const { left, width, rows } of cells) {

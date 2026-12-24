@@ -41,12 +41,12 @@ export function useBookHeatNote(id: string) {
 export function useBookHeat({ api, ctx, symbol, replay }: ChartFeatureEnv) {
   const id = ctx.instance.id
   const enabled = ctx.settings.heatmapLayer === true
-  const resolved = useResolvedSymbol(symbol, id)
+  const resolved = useResolvedSymbol(enabled ? symbol : null, id)
   const ready = resolved.state === 'ready' ? resolved : null
   const source = ready?.source
   const feed = ready?.feed
   const tick = ready ? tickSizeOf(ready.instrument) : null
-  const adjusted = rescaledPrices(ctx.settings, source ?? null, ctx.instance.config.layers)
+  const adjusted = enabled && rescaledPrices(ctx.settings, source ?? null, ctx.instance.config.layers)
   useLayoutEffect(() => {
     if (!api || !enabled || !source || !feed || !tick) return
     const report = (state: State) => {
@@ -121,5 +121,6 @@ export function attachBookHeat(
     controller.abort()
     stop?.()
     detach()
+    heat.reset()
   }
 }

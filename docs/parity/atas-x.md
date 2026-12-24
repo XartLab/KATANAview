@@ -1045,7 +1045,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 31 | Heatmap rendering settings | 渲染设置（Video adapter、FPS cap mode、Manual FPS cap、Startup levels） | 没有 | 帧率内部固定最高 240，不可设；建议不做显卡选择 | [#171] | [KB-common] |
 | 32 | Delay indicator colors | 延迟指示颜色（8.0.14） | 没有 | 没有延迟指示 | [#746] | [CL-14] |
 | 33 | Multi-module workspace | 组合工作区（与 Smart DOM、Smart Tape、footprint、Watchlist、widgets 同窗） | 有 | 工作区分格，热力图与市场深度、磁带、图表、自选并排 | — | [KB-heatmap] |
-| 34 | Heatmap inside DOM Trader / DOM Levels | 内嵌热力（DOM Trader Liquidity Map；DOM levels 指标） | 没有 | 有入口：图表「订单簿热力层」开关与 Alt+Shift+H（`heatmapLayer` 没人读）、指标「盘口价位」（`dom-levels`）只有目录 | [#838] | [KB-heatmap]; [KB-domtrader] |
+| 34 | Heatmap inside DOM Trader / DOM Levels | 内嵌热力（DOM Trader Liquidity Map；DOM levels 指标） | 没有 | 主图能在 K 线下画订单簿热力，DOM Trader 内嵌仍缺，指标「盘口价位」（`dom-levels`）只有目录 | [#838] | [KB-heatmap]; [KB-domtrader] |
 | 35 | VWAP/TWAP on Heatmap | 热力图 VWAP/TWAP | 没有 | 热力图没有指标（#863） | — | [CL-16] |
 | 36 | Drawings linked chart↔Heatmap | 图表与热力图共享全局绘图 | 没有 | #926 | — | [CL-16] |
 | 37 | Undo/redo on Heatmap | 热力图撤销重做 | 没有 | 撤销只在图表与布局 | — | [CL-16] |
