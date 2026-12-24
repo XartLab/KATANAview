@@ -15,6 +15,7 @@ import { Button } from '../../../ui/Button'
 import { instanceKey } from './selection'
 import { averageText, instanceActivity, orderStatus, quantityText } from './activity'
 import { ActivityTimeline } from './ActivityTimeline'
+import { InstanceReturns, type InstanceReview } from './InstanceReturns'
 import type { AuditRow, BoardFill, BoardOrder, StrategyView } from './types'
 import './views.css'
 
@@ -324,10 +325,10 @@ function Audit({ view, auditId }: { view: StrategyView; auditId?: string | null 
   )
 }
 
-export function StrategyPane({ view }: { view: StrategyView }) {
+export function StrategyPane({ view, review }: { view: StrategyView; review?: InstanceReview }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
-  const [tab, setTab] = useState('activity')
+  const [tab, setTab] = useState(review?.trips.some((trip) => trip.status === 'closed') ? 'returns' : 'activity')
   const [picked, setPicked] = useState<{ key: string; id: string } | null>(null)
   const { selected, scope, orderId } = view
   const activity = useMemo(() => selected && instanceActivity(selected), [selected])
@@ -382,6 +383,7 @@ export function StrategyPane({ view }: { view: StrategyView }) {
         </span>
       )}
       <TabsList variant="line" aria-label={t`实例明细`}>
+        {review && <TabsTrigger value="returns">{t`盈亏`}</TabsTrigger>}
         <TabsTrigger value="activity">{t`事件`}</TabsTrigger>
         {panes.map(({ id, label }) => (
           <TabsTrigger key={id} value={id}>
@@ -389,6 +391,11 @@ export function StrategyPane({ view }: { view: StrategyView }) {
           </TabsTrigger>
         ))}
       </TabsList>
+      {review && (
+        <TabsContent value="returns">
+          <InstanceReturns key={key} view={view} review={review} />
+        </TabsContent>
+      )}
       <TabsContent value="activity">
         <ActivityTimeline
           key={key}

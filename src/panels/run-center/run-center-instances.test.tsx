@@ -435,6 +435,14 @@ describe('实例的今日盈亏、成交笔数与选中一个实例', () => {
     expect([pnlTone('0'), pnlTone(null)]).toEqual([null, null])
   })
 
+  it('跨本地午夜仍标出引擎统计的 UTC 日期，缺快照时间不猜日期', () => {
+    const data = snapshot([instance({ pnlToday: '2.30', fillsToday: 4 })])
+    data.engine.ts = Date.UTC(2026, 11, 24, 16, 3)
+    expect(render(data)).toContain('2026-12-24 UTC')
+    data.engine.ts = null
+    expect(render(data)).not.toMatch(/\d{4}-\d{2}-\d{2} UTC/)
+  })
+
   it('选中一个实例：计划、订单、成交、仓位只留它的（按 strategy_id）；没选是全部', () => {
     const base = snapshot([instance({ id: 'A' }), instance({ id: 'B' })])
     const order = (strategyId: string, id: string) => ({
