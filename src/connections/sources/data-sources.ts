@@ -168,6 +168,23 @@ export function loadDirectory(connections: readonly string[], force = false, onl
 /** 现在的品种目录（不订阅；组件用 useDirectory）。 */
 export const currentDirectory = (): DirectoryState => directory
 
+/**
+ * 不在 React 里要一份品种目录（Agent 的 market 工具，#3105）：按这些连接拉（一分钟内拉过的不重拉，同 loadDirectory），
+ * 等这些源都回了（取到或没取到）再给。不另设超时：每个源的目录请求自己会成功或失败，没取到的源照样记在 failures 里。
+ */
+export function awaitDirectory(connections: readonly string[]): Promise<DirectoryState> {
+  loadDirectory(connections)
+  const settled = () => directory.status !== 'loading' && !directory.pending?.length
+  if (settled()) return Promise.resolve(directory)
+  return new Promise((resolve) => {
+    const stop = subscribe(() => {
+      if (!settled()) return
+      stop()
+      resolve(directory)
+    })
+  })
+}
+
 /** 现在拉到的品种目录里的这个品种（回放场所按它定合约规格与默认数量）；目录还没到、没有这个品种时是 undefined。 */
 export const knownInstrument = (ref: string): Instrument | undefined => directory.byRef.get(ref)
 

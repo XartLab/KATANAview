@@ -80,6 +80,8 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   'datasets.read': { args: ['sim.movers'] },
   'datasets.lookup': { args: ['600519'] },
   'datasets.health': { args: [] },
+  'market.search': { args: ['600519'] },
+  'market.bars': { args: ['600519', { count: 20 }] },
   history: { args: [] },
   pending: { args: [] },
   permissions: { args: [] },
