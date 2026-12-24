@@ -79,8 +79,6 @@ msgstr ", "
 
 #: src/connections/sources/custom-source-state.ts
 #: src/shell/connections/CustomVenues.tsx
-#: src/shell/connections/sources-transfer-texts.ts
-#: src/shell/connections/SourcesImport.tsx
 msgid "；"
 msgstr "; "
 
@@ -99,11 +97,6 @@ msgstr "; also {0, plural, one {# entry} other {# entries}} unchanged and {1, pl
 msgid "；运行器命令："
 msgstr "; runner commands: "
 
-#. placeholder {0}: item.message ?? ''
-#: src/shell/connections/SourcesImport.tsx
-msgid "：{0}"
-msgstr ": {0}"
-
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "…（太长，后面没列出）"
 msgstr "… (too long, the rest is not shown)"
@@ -117,19 +110,10 @@ msgstr "…and {0, plural, one {# more entry} other {# more entries}}"
 msgid "（{joined}）"
 msgstr " ({joined})"
 
-#: src/shell/connections/SourcesExport.tsx
-msgid "（一次最多 {MAX_SOURCES} 份）"
-msgstr " (at most {MAX_SOURCES} at a time)"
-
 #. placeholder {0}: cnAmountText(event.before)
 #: src/analysis/adapters/SealBookView.tsx
 msgid "（之前 {0}）"
 msgstr " (was {0})"
-
-#. placeholder {0}: portable.authParam
-#: src/shell/connections/SourcesExport.tsx
-msgid "（导入后要填 token，经 URL 参数 {0} 带上）"
-msgstr " (needs a token after import, sent as URL parameter {0})"
 
 #: src/agent/ops.ts
 msgid "（无）"
@@ -157,6 +141,11 @@ msgstr "{0, plural, one {# position} other {# positions}}"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "{0, plural, other {# 个交易所}}"
 msgstr "{0, plural, one {# exchange} other {# exchanges}}"
+
+#. placeholder {0}: counts.marketOnly
+#: src/connections/connect/connection-summary.ts
+msgid "{0, plural, other {# 个仅行情}}"
+msgstr "{0, plural, other {# market data only}}"
 
 #. placeholder {0}: counts.error
 #: src/connections/connect/connection-summary.ts
@@ -187,11 +176,6 @@ msgstr "{0, plural, one {# account} other {# accounts}}"
 #: src/connections/connect/connection-summary.ts
 msgid "{0, plural, other {# 个连接中}}"
 msgstr "{0, plural, one {# connecting} other {# connecting}}"
-
-#. placeholder {0}: cards.length
-#: src/shell/connections/SourcesImport.tsx
-msgid "{0, plural, other {# 份}}（没有清单，按包里的 .yaml 读）"
-msgstr "{0, plural, one {# config} other {# configs}} (no manifest; reading the .yaml files in the archive)"
 
 #. placeholder {0}: open.length
 #: src/shell/AccountSummary.tsx
@@ -270,6 +254,11 @@ msgstr "{0} {1} limit-up stocks"
 msgid "{0} {1}，{2} 件"
 msgstr "{0} {1}, {2} events"
 
+#. placeholder {0}: testedAt()
+#: src/shell/connections/ConnectionList.tsx
+msgid "{0} BIT 账户已连接，只读同步。"
+msgstr ""
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
@@ -306,21 +295,6 @@ msgstr "No reading before {0}"
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "{0} 件"
 msgstr "{0} events"
-
-#. placeholder {0}: sources.length
-#: src/shell/connections/SourcesTransferPane.tsx
-msgid "{0} 份"
-msgstr "{0}"
-
-#. placeholder {0}: tally.broken
-#: src/shell/connections/SourcesImport.tsx
-msgid "{0} 份不能导入"
-msgstr "{0} can't be imported"
-
-#. placeholder {0}: tally.clashing
-#: src/shell/connections/SourcesImport.tsx
-msgid "{0} 份撞名待改"
-msgstr "{0} need a new ID"
 
 #. placeholder {0}: event.value.toFixed(2)
 #: src/analysis/adapters/CnEventsView.tsx
@@ -385,11 +359,6 @@ msgstr ""
 msgid "{0} 是内置数据源的 id，不能用"
 msgstr "{0} is the id of a built-in source and cannot be used"
 
-#. placeholder {0}: card.id
-#: src/shell/connections/SourcesImport.tsx
-msgid "{0} 是内置数据源的 id，不能用：改个标识"
-msgstr "{0} belongs to a built-in source. Pick another ID"
-
 #. placeholder {0}: clock(now)
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "{0} 更新"
@@ -417,11 +386,6 @@ msgstr "{0}B"
 #: src/workspace/templates/template-library.ts
 msgid "{0} 格：{1}{2}"
 msgstr "{0} panes: {1}{2}"
-
-#. placeholder {0}: row.name
-#: src/shell/settings/McpTokens.tsx
-msgid "{0} 每分钟上限"
-msgstr "Per-minute limit for {0}"
 
 #. placeholder {0}: day.date.slice(5)
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -659,6 +623,10 @@ msgstr "{0} tab menu"
 #: src/shell/menus/quick-search-model.ts
 msgid "{0}设置"
 msgstr "{0} settings"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "{accountName}还没有已平仓交易"
+msgstr "{accountName} has no closed trades yet"
 
 #: src/workspace/proposals.ts
 msgid "{action} {added, plural, other {# 条}}"
@@ -953,6 +921,10 @@ msgstr "{count} rows"
 msgid "{count} 项"
 msgstr "{count} items"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "{date} · {count} 次成交"
+msgstr "{date} · Fills: {count}"
+
 #. placeholder {0}: fmtCount(total)
 #: src/analysis/adapters/EmotionMembers.tsx
 msgid "{date} 压力高度 {0}：大面或收跌停的票，按昨日连板排"
@@ -1002,6 +974,11 @@ msgstr "{field} is a decimal string (qty greater than 0)"
 #: packages/ledger/src/actions.ts
 msgid "ledger.update.badDecimalOrNull"
 msgstr "{field} is a decimal string or null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/paper-fees.ts
+msgid "ledger.paper.rateRange"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1089,6 +1066,10 @@ msgstr "{label} ← {name}"
 msgid "{label} ← {name}（不能用：{0}）"
 msgstr "{label} ← {name} (unavailable: {0})"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "{label} 价格轴"
+msgstr "{label} price scale"
+
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "{label} 的数据源"
 msgstr "Data source for {label}"
@@ -1096,6 +1077,10 @@ msgstr "Data source for {label}"
 #: src/analysis/adapters/KpiTile.tsx
 msgid "{label} 的走势，{points} 个点"
 msgstr "{label} trend, {points} points"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "{label} 联动组"
+msgstr "{label} link group"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "{label}，版本 {serviceVersion}"
@@ -1174,6 +1159,10 @@ msgstr "{MAX_MY_TOOL_NAME, plural, one {Name must be 1 to # character} other {Na
 msgid "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
 msgstr "{MAX_MY_TOOLS, plural, one {Too many custom tools (max #); delete some first} other {Too many custom tools (max #); delete some first}}"
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "{min}–{max}"
+msgstr "{min}–{max}"
+
 #: src/shell/agents/handover-model.ts
 msgid "{minutes, plural, other {离开 # 分钟}}"
 msgstr "{minutes, plural, one {Away for # minute} other {Away for # minutes}}"
@@ -1232,6 +1221,10 @@ msgstr "{n, plural, one {# month} other {# months}}"
 msgid "{n} 条新消息"
 msgstr "{n, plural, one {# new item} other {# new items}}"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "{n} 次成交"
+msgstr "Fills: {n}"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.label.S"
@@ -1287,10 +1280,6 @@ msgstr "{name} Paper"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "{name} 的数字徽标"
 msgstr "Count badge for {name}"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "{name} 的问题"
-msgstr "Problems in {name}"
 
 #: src/analysis/script/definition.ts
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
@@ -1389,11 +1378,6 @@ msgstr "{name} must be a decimal number"
 #: packages/service/src/exchanges/custom/sources.ts
 msgid "service.custom.polling"
 msgstr ""
-
-#. placeholder {0}: list.join('、')
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "{owner}：{0}"
-msgstr "{owner}: {0}"
 
 #. placeholder {0}: sub(problem)
 #: src/analysis/transform-steps.ts
@@ -1619,10 +1603,6 @@ msgstr "{running, plural, one {# running} other {# running}}, {0, plural, one {#
 msgid "{running, plural, other {# 个在运行}}，没有异常"
 msgstr "{running, plural, one {# running} other {# running}}, none abnormal"
 
-#: src/ui/FreshnessBadge.tsx
-msgid "{said}，点一下重新取数"
-msgstr "{said}, click to fetch again"
-
 #: src/connections/sources/feed-health.ts
 msgid "{seconds} 秒前"
 msgstr "{seconds}s ago"
@@ -1639,6 +1619,10 @@ msgstr "{shown} is already used by {names}; not saved"
 msgid "{shown} 秒"
 msgstr "{shown} s"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "{side}{action}"
+msgstr "{side} to {action}"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts
 msgid "service.ashare.probe.notDeclared"
@@ -1653,10 +1637,6 @@ msgstr "{source} does not provide {capability}"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.sourceNoVenue"
 msgstr "The {source} account has no venue yet"
-
-#: src/ui/FreshnessBadge.tsx
-msgid "{status}：{reading}"
-msgstr "{status}: {reading}"
 
 #: src/analysis/brief/book.ts
 msgid "{target} 不是交易日"
@@ -1953,6 +1933,11 @@ msgstr "{where}: price must be a decimal string greater than 0"
 #: packages/ledger/src/actions.ts
 msgid "ledger.order.badPrices"
 msgstr "{where}: price, stopPrice, avgPrice and filledQty must be decimal strings"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.badPricing"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2289,6 +2274,16 @@ msgstr "{zone} ({0})"
 #: src/shell/settings/McpTokens.tsx
 msgid "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
 msgstr ""
+
+#. placeholder {0}: account.name
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "「{0}」的费率"
+msgstr "Fees for “{0}”"
+
+#. placeholder {0}: account.name
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "「{0}」的费率已改：之后的成交按新费率记"
+msgstr "Fees for “{0}” updated: fills from now on use the new rates"
 
 #: src/shell/settings/ConflictRow.tsx
 msgid "「{label}」怎么处理"
@@ -3114,6 +3109,66 @@ msgstr "Bid/Ask Tape"
 msgid "bind 绑到页面控件，用输入控件组件"
 msgstr "bind to a page control; use an input control component"
 
+#: src/connections/connect/connection-state.ts
+msgid "BIT 只同步账户、持仓和订单。"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.noQuote"
+msgstr ""
+
+#: src/connections/connect/connection.ts
+msgid "BIT 美股"
+msgstr "BIT US stocks"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.noData"
+msgstr ""
+
+#: src/shell/connections/ConnectionList.tsx
+msgid "BIT 美股配置已保存，连接状态见下方。"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.denied"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.failed"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.quota"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.sessionChanged"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.scope"
+msgstr ""
+
+#: src/connections/connect/connection-state.ts
+msgid "BIT 账户同步失败。"
+msgstr ""
+
+#: src/shell/connections/ConnectionList.tsx
+msgid "BIT 账户尚未连接。"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/manager.ts
+msgid "service.bit.accountFailed"
+msgstr ""
+
 #: src/analysis/financials-model.ts
 msgid "BPS"
 msgstr "BPS"
@@ -3159,6 +3214,11 @@ msgstr "data may only have name"
 #: src/analysis/definition.ts
 msgid "dataModel 要是一个对象"
 msgstr "dataModel must be an object"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badDeferred"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -4364,17 +4424,12 @@ msgstr "time_utc \"{timeText}\" is not ISO 8601 (UTC ending in Z)"
 msgid "title 要是 1 到 {MAX_TITLE} 个字的名字"
 msgstr "title must be a name of 1 to {MAX_TITLE} characters"
 
-#: src/shell/connections/SourcesExport.tsx
-msgid "token 在本机保险箱里，不进文件"
-msgstr "The token stays in the local vault and is not exported"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.badToken"
 msgstr "The token must be at least 16 characters"
 
 #: src/shell/connections/CustomSourceEditor.tsx
-#: src/shell/connections/SourcesImport.tsx
 msgid "Token（可选）"
 msgstr "Token (optional)"
 
@@ -4424,14 +4479,18 @@ msgstr "Review {id} in tripReviews points to a tag that does not exist"
 msgid "execution.invalid.badType"
 msgstr "Invalid type"
 
-#. placeholder {0}: item.name
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "URL 参数 {0}"
-msgstr "URL parameter {0}"
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/manager.ts
+msgid "service.bit.utaFailed"
+msgstr ""
 
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "URL 用户名与密码"
-msgstr "URL user name and password"
+#: src/shell/connections/ConnectionForm.tsx
+msgid "UTA 股票 API"
+msgstr ""
+
+#: src/connections/connect/connection-state.ts
+msgid "UTA 行情需另接数据源。"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -4464,14 +4523,6 @@ msgstr "Worker"
 #: src/connections/sources/custom-sources.ts
 msgid "YAML 写得不对：{detail}"
 msgstr "The YAML is invalid: {detail}"
-
-#: src/shell/connections/SourcesExport.tsx
-msgid "YAML 读不懂，不能导出：先在编辑器里改好"
-msgstr "Can't read this YAML. Fix it in the editor before exporting"
-
-#: src/shell/connections/CustomSourceEditor.tsx
-msgid "YAML 读不懂，先改好再导出"
-msgstr "Can't read this YAML. Fix it before exporting"
 
 #: src/shell/settings/backup-texts.ts
 msgid "ZIP 读不出来，文件可能不完整"
@@ -4528,8 +4579,8 @@ msgid "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与�
 msgstr "The whole A-share market on one screen: a market status strip on top, sector heat and the limit-up ladder in the middle, market breadth and gainer, loser and turnover rankings below, intraday moves on the right"
 
 #: src/workspace/templates/templates.ts
-msgid "一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志"
-msgstr "One large chart, order ticket and DOM as tabs on the right, positions, orders, accounts and journal at the bottom"
+msgid "一张大图表，右边下单、市场深度与深度曲线，底栏账户与交易日志"
+msgstr "Large chart with order ticket, DOM and depth curve on the right. Account and journal below."
 
 #. placeholder {0}: band.y
 #. placeholder {1}: band.h
@@ -4568,14 +4619,6 @@ msgstr "At most {MAX_ROWS} records at a time"
 msgid "ledger.import.tooManyTrades"
 msgstr "At most {MAX_ROWS} trades at a time"
 
-#: src/shell/connections/SourcesExport.tsx
-msgid "一次最多导出 {MAX_SOURCES} 份"
-msgstr "You can export at most {MAX_SOURCES} at a time"
-
-#: src/shell/connections/SourcesTransferPane.tsx
-msgid "一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。"
-msgstr "Export several configs as one ZIP, with tokens and credential-like parameters removed. Imports are previewed one by one and only create new sources; existing ones are never overwritten."
-
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "一直留着，点 × 或「全部关掉」才收"
 msgstr "Stays until you click × or Close all"
@@ -4603,6 +4646,10 @@ msgstr "1→2 promotion rate"
 #: src/analysis/ashare-tools.ts
 msgid "七项情绪成分各按近一年分位合成的恐贪读数，带档位、往日对照、逐日走势与成分拆解"
 msgstr "Fear & greed reading from seven sentiment components ranked against their past year, with bands, past comparisons, daily trend and component breakdown"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "万分之"
+msgstr "‱"
 
 #: src/analysis/adapters/DailyDigestView.tsx
 msgctxt "星期几的单字"
@@ -4892,6 +4939,10 @@ msgstr ""
 msgid "下个月"
 msgstr "Next month"
 
+#: src/workspace/templates/templates.ts
+msgid "下单"
+msgstr "Order"
+
 #: src/shell/settings/PackDetail.tsx
 msgid "下单、账户、密钥：永远没有"
 msgstr "Orders, accounts, keys: never"
@@ -4962,6 +5013,10 @@ msgstr "No grouping"
 msgid "不叠指数"
 msgstr "No index"
 
+#: src/connections/connect/connection-state.ts
+msgid "不可下单"
+msgstr ""
+
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "不可判定"
@@ -4978,10 +5033,6 @@ msgstr ""
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "不在池"
 msgstr ""
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "不填也行，导入后再填"
-msgstr "Optional. You can add it after importing"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "不填就不更换"
@@ -5119,10 +5170,6 @@ msgstr "hard-coded data (data.values) is not allowed: data only comes from platf
 msgid "不能在规格里写数据集：数据只从平台函数进，用 Plot 的 data 属性把 data.name 映射到函数"
 msgstr "datasets cannot be written in the spec: data only comes from platform functions; use the Plot data property to map data.name to a function"
 
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "不能导入"
-msgstr "Can't import"
-
 #: src/analysis/web-page.ts
 msgid "不能嵌本应用自己的页面：同源的页面在格子里不受隔离"
 msgstr ""
@@ -5149,7 +5196,6 @@ msgid "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这�
 msgstr "cannot call the method .{name}(): an expression may only call functions written as {name}(…) and on the allow list"
 
 #: src/shell/connections/ImportPreview.tsx
-#: src/shell/connections/SourcesImport.tsx
 msgid "不要 token"
 msgstr "No token needed"
 
@@ -5202,11 +5248,6 @@ msgstr "Never expires"
 #: src/connections/connect/connection-state.ts
 msgid "不适用"
 msgstr "N/A"
-
-#: src/shell/settings/McpTokens.tsx
-msgctxt "MCP 令牌的每分钟上限"
-msgid "不限"
-msgstr "No limit"
 
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "不限市场"
@@ -5311,6 +5352,11 @@ msgstr "China"
 #: src/analysis/ashare-tools.ts
 msgid "中国、亚洲、美洲、欧非的主要指数，涨跌幅与报价时刻"
 msgstr "Main indices of China, Asia, the Americas and EMEA, with change and quote time"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.cgb.name"
+msgstr "Ministry of Finance of China"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/adapters/RatingDial.tsx
@@ -5447,6 +5493,7 @@ msgid "买 {0}"
 msgstr "Bid {0}"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/shell/trade-review/TradeReview.tsx
 #: src/workspace/proposals.ts
 msgid "买入"
 msgstr "Buy"
@@ -5462,6 +5509,10 @@ msgstr "Buy side"
 #: src/analysis/ashare-tools.ts
 msgid "买入额"
 msgstr "Buy value"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "买卖"
+msgstr "Side"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "事件日不是交易日，归到下一个交易日"
@@ -5548,6 +5599,10 @@ msgctxt "工作区模板名"
 msgid "交易"
 msgstr "Trading"
 
+#: src/shell/TradeDesk.tsx
+msgid "交易台"
+msgstr "Trading desk"
+
 #: src/shell/settings/backup-texts.ts
 #: src/workspace/backup/backup-entries.ts
 msgid "交易台账"
@@ -5556,6 +5611,15 @@ msgstr "Trade ledger"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "交易场所"
 msgstr "Exchange"
+
+#: src/shell/TradeDesk.tsx
+msgid "交易场景"
+msgstr "Trading views"
+
+#: src/shell/trade-review/TradeReview.tsx
+#: src/shell/TradeDesk.tsx
+msgid "交易复盘"
+msgstr "Trade review"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -5651,6 +5715,10 @@ msgstr "Exchange account, not imported from files"
 msgid "ledger.account.venueByAdapter"
 msgstr "An exchange account's link state and reconciliation result are written only by adapters, on paper or live accounts"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "交易日"
+msgstr "Trade date"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.journal.title"
@@ -5660,6 +5728,14 @@ msgstr "Trading Journal"
 msgctxt "tooltip"
 msgid "交易未锁定。点一下锁上：锁上后只许减仓，不能开仓、加仓"
 msgstr "Trading is not locked. Click to lock: once locked, only reducing is allowed, no new positions or adding"
+
+#: src/shell/TradeDesk.tsx
+msgid "交易栏置顶"
+msgstr "Dock trading bar at top"
+
+#: src/shell/TradeDesk.tsx
+msgid "交易栏设置"
+msgstr "Trading bar settings"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -5717,6 +5793,10 @@ msgstr "Popularity"
 msgid "人气榜、飙升榜与题材热点并排"
 msgstr "Popularity board, fast-risers board and limit-up themes side by side"
 
+#: src/connections/connect/connection-summary.ts
+msgid "仅行情 · 账户未配置"
+msgstr "Market data only · Account not configured"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.notifyOnly"
@@ -5733,11 +5813,6 @@ msgstr "Today"
 #: src/analysis/ashare-tools.ts
 msgid "今天"
 msgstr "Today"
-
-#. placeholder {0}: formatTime(time)
-#: src/shell/settings/McpTokens.tsx
-msgid "今天 {0}"
-msgstr "today {0}"
 
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "今天不再问"
@@ -6102,6 +6177,10 @@ msgstr "Price must be greater than 0"
 msgid "价格要大于 0"
 msgstr "Price must be greater than 0"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "价格轴"
+msgstr "Price scale"
+
 #: src/shell/menus/quick-search-model.ts
 msgid "价格轴：{label}"
 msgstr "Price scale: {label}"
@@ -6120,6 +6199,10 @@ msgstr "Price scale: logarithmic"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.priceScalePercent.name"
 msgstr "Price scale: percentage"
+
+#: src/workspace/store.ts
+msgid "价格须为正数"
+msgstr "Price must be positive"
 
 #: src/workspace/backup/backup-entries.ts
 msgid "任务"
@@ -6140,11 +6223,6 @@ msgstr "Business"
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
 msgstr "This deletes all history stored on this machine and cannot be undone; viewing it again means downloading it from the exchange again. It only happens when you press \"Confirm clear\" a second time."
-
-#. placeholder {0}: strippedSummary(stripped)
-#: src/shell/connections/SourcesExport.tsx
-msgid "会去掉：{0}"
-msgstr "Will remove: {0}"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6202,6 +6280,23 @@ msgstr "While you were away"
 msgid "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
 msgstr "You declined this read; the simulated agent no longer reads the watchlist."
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgctxt "tooltip"
+msgid "佣金、每笔最低、印花税、过户费、比例滑点"
+msgstr "Commission, minimum per fill, stamp duty, transfer fee, slippage"
+
+#. placeholder {0}: rates.commissionRate
+#. placeholder {1}: rates.commissionMin
+#. placeholder {2}: rates.stampRate
+#. placeholder {3}: rates.slippageBps
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "佣金万 {0} · 最低 {1} {currency} · 印花税万 {2} · 滑点 {3} bp"
+msgstr "Commission {0}‱ · min {1} {currency} · stamp duty {2}‱ · slippage {3} bp"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "佣金率"
+msgstr "Commission"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badCommission"
@@ -6254,6 +6349,15 @@ msgstr "Save and next"
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.unreadable"
 msgstr "The saved bridge address and token cannot be read: delete the connection and connect again"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "保存费率"
+msgstr "Save fees"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.tooMuch"
+msgstr "Total exit size cannot exceed the open position"
 
 #: src/shell/settings/ConflictRow.tsx
 #: src/shell/settings/ImportPreviewCard.tsx
@@ -6314,6 +6418,10 @@ msgstr "Info"
 msgid "修复"
 msgstr ""
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "修改接口或跟踪列表后，请重新填写密钥。"
+msgstr ""
+
 #: src/shell/settings/AppSettingsDialog.tsx
 msgctxt "tooltip"
 msgid "修改整个应用的设置，改动即时生效；左栏选页，左栏顶上搜索所有页。"
@@ -6327,6 +6435,11 @@ msgstr "Rename this panel; leave it empty to restore the default name."
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "倍"
 msgstr "×"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.bonds"
+msgstr "Bonds"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "债券"
@@ -6355,9 +6468,17 @@ msgstr "Firm"
 msgid "偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅。接近度 = |偏离| ÷ 交易所规定的异常波动阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。现在只有模拟行情提供这张表。"
 msgstr "Deviation = the stock's 3, 10 and 30-day cumulative change − the sector benchmark's over the same span. Proximity = |deviation| ÷ the exchange's abnormal-move threshold: ≥ 100% triggered, ≥ 70% edge; only ≥ 50% is listed, up to 200 stocks. Only the simulated feed provides this table for now."
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "做多"
+msgstr "Long"
+
 #: src/ledger/csv.ts
 msgid "做市 / 吃单"
 msgstr "Maker / taker"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "做空"
+msgstr "Short"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
@@ -6398,6 +6519,10 @@ msgstr "Trading halt"
 msgid "停用"
 msgstr "Stop using"
 
+#: src/workspace/pane/FloatingPane.tsx
+msgid "停靠回工作区"
+msgstr "Dock in workspace"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "健康"
 msgstr "Health"
@@ -6422,10 +6547,6 @@ msgstr "Allow"
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "元"
 msgstr "CNY"
-
-#: src/shell/connections/SourcesExport.tsx
-msgid "先勾要导出的数据源"
-msgstr "Select the sources to export first"
 
 #: src/analysis/history-tools.ts
 msgid "先在「新浪板块」里点一个板块"
@@ -6591,7 +6712,6 @@ msgstr "Global indices"
 msgid "全球指数、隔夜外盘与国内期货"
 msgstr "Global indices, overnight overseas markets and domestic futures"
 
-#: src/shell/connections/SourcesExport.tsx
 #: src/shell/menus/SymbolSearch.tsx
 msgid "全选"
 msgstr "Select all"
@@ -6687,6 +6807,7 @@ msgstr "Company"
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/analysis/key-news-catalog.tsx
 #: src/analysis/premarket-tools.ts
+#: src/shell/trade-review/TradeReview.tsx
 msgid "公告"
 msgstr "Announcement"
 
@@ -6739,11 +6860,6 @@ msgstr "Formula instrument"
 msgctxt "星期几的单字"
 msgid "六"
 msgstr "Sat"
-
-#. placeholder {0}: sources.length
-#: src/shell/connections/SourcesExport.tsx
-msgid "共 {0, plural, other {# 份}}"
-msgstr "{0, plural, one {# source} other {# sources}}"
 
 #. placeholder {0}: entries.length
 #: src/shell/workspace/TemplateLibraryDialog.tsx
@@ -6906,10 +7022,6 @@ msgstr "Content can't be read"
 msgid "内置"
 msgstr "Built-in"
 
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "内置 id"
-msgstr "Built-in ID"
-
 #. js-lingui-explicit-id
 #: src/panels/pack-catalog.ts
 msgid "panel.pack.builtin-source"
@@ -6923,7 +7035,6 @@ msgstr "Built-in translation"
 msgid "内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，导入后会超过。请改成「新建语言」，整套存起来没有这个上限。"
 msgstr "Up to {MAX_OVERRIDES_PER_LOCALE, plural, one {# entry} other {# entries}} can be changed per built-in language, and the import would go over. Use \"New language\" instead; a whole saved set has no such limit."
 
-#: src/shell/connections/SourcesImport.tsx
 #: src/shell/settings/ImportCenter.tsx
 msgid "再导一个"
 msgstr "Import another"
@@ -7075,11 +7186,6 @@ msgstr "Highest tier"
 msgid "最近"
 msgstr "Recent"
 
-#. placeholder {0}: when(row.lastLimitedAt)
-#: src/shell/settings/McpTokens.tsx
-msgid "最近 {0}"
-msgstr "Last {0}"
-
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "最近 {n} 次"
 msgstr "Last {n}"
@@ -7088,7 +7194,7 @@ msgstr "Last {n}"
 msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
 msgstr "The latest session's intraday moves (seals, breaks, spikes, dives, block trades), newest first, filterable by kind"
 
-#. placeholder {0}: when(row.lastUsedAt)
+#. placeholder {0}: formatDateTime(row.lastUsedAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "最近使用 {0}"
 msgstr ""
@@ -7101,6 +7207,10 @@ msgstr "Recent pushes: which channel, whether it went through, and why it failed
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "最近处理的"
 msgstr "Recently handled"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "最近平仓"
+msgstr "Last exit"
 
 #: src/analysis/RawDataView.tsx
 msgid "最近成功"
@@ -7207,6 +7317,10 @@ msgstr "Net inflow"
 msgid "净现比"
 msgstr "Cash conversion"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "净盈亏"
+msgstr "Net P&L"
+
 #: src/analysis/financials-model.ts
 msgid "净资产收益率"
 msgstr "ROE"
@@ -7218,6 +7332,10 @@ msgstr "Weighted ROE (year to date, not annualized)"
 #: src/analysis/ashare-tools.ts
 msgid "净额"
 msgstr "Net"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "减仓"
+msgstr "reduce"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -7318,6 +7436,11 @@ msgstr "Analysis tool definitions"
 #: src/panels/catalog.ts
 msgid "panel.analysis.title"
 msgstr "Analysis"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.paperOnly"
+msgstr "Multiple exits are available for local crypto paper trading only"
 
 #: src/analysis/adapters/DistributionChart.tsx
 msgid "分档分布"
@@ -7504,10 +7627,6 @@ msgstr "Switch to it"
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "列表"
 msgstr "List"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "刚刚有人建了同名的数据源，没有覆盖它"
-msgstr "A source with this ID was just created elsewhere; it was not overwritten"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "刚才"
@@ -7734,6 +7853,10 @@ msgstr "Playbooks can only be created, edited and deleted in the interface"
 msgid "ledger.playbook.needsName"
 msgstr "A playbook needs a name (1 to 64 characters)"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "加仓"
+msgstr "add"
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "加入 / 去掉"
 msgstr "Add / remove"
@@ -7745,6 +7868,10 @@ msgstr "Add to"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "加入到哪个列表"
 msgstr "Which list to add to"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "加入已有组会跟随该组品种。账户选择不变。"
+msgstr "Joining a group follows its symbol without changing the account."
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "加入自选"
@@ -7839,27 +7966,9 @@ msgstr "Invalid action"
 msgid "募资额"
 msgstr "Deal size"
 
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "包内重名"
-msgstr "Duplicate in archive"
-
 #: src/shell/settings/backup-texts.ts
 msgid "包解压后超过 64 MiB，没有读"
 msgstr "The backup is over 64 MiB unpacked; not read"
-
-#. placeholder {0}: card.id
-#: src/shell/connections/SourcesImport.tsx
-msgid "包里另一份也叫 {0}：改个标识，或只勾其中一份"
-msgstr "Another config in this archive is also {0}. Rename one, or select only one of them"
-
-#. placeholder {0}: extra.count ?? '?'
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "包里有 {0} 份配置，一次最多 {MAX_SOURCES} 份，请分开打包"
-msgstr "The archive has {0} configs; at most {MAX_SOURCES} can be imported at once. Split it into smaller archives"
-
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "包里没有数据源配置（.yaml）"
-msgstr "The archive contains no source configs (.yaml)"
 
 #: src/shell/settings/backup-texts.ts
 msgid "包里缺这一类的文件"
@@ -7947,6 +8056,10 @@ msgstr "A range summary can only cite one news item, not a whole table"
 msgid "区间成交额"
 msgstr "Turnover in window"
 
+#: src/shell/TradeDesk.tsx
+msgid "区间按钮跟随图表"
+msgstr "Keep range controls with each chart"
+
 #: src/connections/sources/dataset-names.ts
 msgid "区间涨停次数"
 msgstr ""
@@ -7998,6 +8111,10 @@ msgstr ""
 msgid "hotkey.chart.draw.cross-line.name"
 msgstr "Cross line"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "十字线"
+msgstr "Crosshair"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.break"
@@ -8028,6 +8145,10 @@ msgstr "Quarterly"
 msgid "service.okx.level.2"
 msgstr "Single-currency margin mode"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "单笔复盘"
+msgstr "Trade details"
+
 #: src/shell/settings/backup-texts.ts
 msgid "单类备份"
 msgstr "Single-category backup"
@@ -8047,6 +8168,7 @@ msgid "卖 {0}"
 msgstr "Ask {0}"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/shell/trade-review/TradeReview.tsx
 #: src/workspace/proposals.ts
 msgid "卖出"
 msgstr "Sell"
@@ -8089,6 +8211,10 @@ msgstr "{0}% of float"
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "卡片"
 msgstr "Cards"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "印花税（卖出）"
+msgstr "Stamp duty (sells)"
 
 #: src/shell/settings/PackDetail.tsx
 msgid "卸载"
@@ -8148,11 +8274,6 @@ msgstr "Raw value"
 #: src/ui/Cite.tsx
 msgid "原文"
 msgstr "Source"
-
-#. placeholder {0}: stripped.length
-#: src/shell/connections/SourcesExport.tsx
-msgid "去掉 {0} 项"
-msgstr "{0} removed"
 
 #: src/shell/workspace/SavedViewOption.tsx
 msgid "去连接"
@@ -8223,6 +8344,10 @@ msgstr "Parameter \"{key}\" must be text"
 msgid "参照"
 msgstr "Reference"
 
+#: src/shell/menus/SymbolSearch.tsx
+msgid "参考"
+msgstr "Reference"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "双击回到最新"
 msgstr "Double-click for latest"
@@ -8254,10 +8379,6 @@ msgstr ""
 msgid "hotkey.chart.trade.reverse.name"
 msgstr "Reverse position"
 
-#: src/shell/connections/SourcesExport.tsx
-msgid "反选"
-msgstr "Invert"
-
 #: src/shell/menus/MainMenu.tsx
 msgid "反馈问题"
 msgstr "Report an issue"
@@ -8274,7 +8395,7 @@ msgstr ""
 msgid "发布于 {date}"
 msgstr "Released {date}"
 
-#. placeholder {0}: when(row.createdAt)
+#. placeholder {0}: formatDateTime(row.createdAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "发放于 {0}"
 msgstr ""
@@ -8323,8 +8444,8 @@ msgstr "Fetch status"
 #: src/shell/connections/ConnectionForm.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
+#: src/shell/connections/PaperAccountsPane.tsx
 #: src/shell/connections/ProviderCards.tsx
-#: src/shell/connections/SourcesExport.tsx
 #: src/shell/settings/BuiltinCredentials.tsx
 #: src/shell/settings/HotkeySettingsPage.tsx
 #: src/shell/settings/ImportBatchRow.tsx
@@ -8653,6 +8774,7 @@ msgid "execution.risk.mode.reduceOnly"
 msgstr "Reduce-only"
 
 #: src/connections/agent/agent-permissions.ts
+#: src/connections/connect/connection.ts
 msgid "只读"
 msgstr "Read-only"
 
@@ -8682,6 +8804,11 @@ msgstr "Available at"
 #: src/shell/SortableList.tsx
 msgid "可排序项"
 msgstr "sortable item"
+
+#. js-lingui-explicit-id
+#: src/shell/menus/SymbolSearch.tsx
+msgid "symbol.kind.convertible"
+msgstr ""
 
 #: src/logging/log.ts
 msgid "台账"
@@ -8810,12 +8937,17 @@ msgstr "{n} merged"
 msgid "合并后的完整目录"
 msgstr "Full merged catalog"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "合并显示 {n} 次成交"
+msgstr "Grouped fills: {n}"
+
 #. js-lingui-explicit-id
 #: packages/market/src/resample-feed.ts
 msgid "market.resample.baseFailed"
 msgstr "Failed to fill in the base bars within the bucket while building {interval}: {reason}"
 
 #: src/analysis/premarket-tools.ts
+#: src/shell/trade-review/TradeReview.tsx
 msgid "合约"
 msgstr "Contract"
 
@@ -8830,6 +8962,11 @@ msgstr "Too many drawings combined to store"
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "Pick which source to use when a dataset has several. \"Auto\" uses the first one that can serve it; a chosen source is the only one used, and it is never swapped for another when it can't serve."
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.multiplePaperExits"
+msgstr "This position has multiple exits of the same kind. Edit each order on the chart."
 
 #: src/shell/workspace/workspace-tour.ts
 msgid "同一组的面板一起换品种；周期、板块、交易日、十字线、时间跟不跟，在同一个菜单的「组内同步」里逐项开关。"
@@ -8865,6 +9002,14 @@ msgstr "YoY"
 #: src/analysis/ashare-tools.ts
 msgid "同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着"
 msgstr "Same as the limit-up ladder, without the highest board and seal rate (for boards whose masthead already shows both); the promotion rates stay"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "同组切换品种"
+msgstr "Link symbols by group"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "同组同品种的面板各自开启后同步价格范围。双列或单侧盘口独立滚动。"
+msgstr "Enable on each panel with the same group and symbol to sync price ranges. Two-column and single-sided books scroll independently."
 
 #: src/analysis/tools.ts
 msgid "名义价值（USDT）"
@@ -9085,6 +9230,7 @@ msgstr "Sun"
 
 #: src/analysis/adapters/RatingDial.tsx
 #: src/analysis/tools.ts
+#: src/shell/workspace/DockSync.tsx
 msgid "周期"
 msgstr "Interval"
 
@@ -9161,6 +9307,7 @@ msgid "service.ashare.cap.directory"
 msgstr "Symbol directory"
 
 #: src/shell/menus/SymbolSearch.tsx
+#: src/shell/workspace/SavedViewOption.tsx
 msgid "品种目录没取到"
 msgstr "Instrument list could not be loaded"
 
@@ -9204,6 +9351,10 @@ msgstr "The four pools do not share all columns: the broken pool has no consecut
 #: src/analysis/board.ts
 msgid "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
 msgstr "Four time streams side by side: fast risers, fast fallers, large-order anomalies and all market changes"
+
+#: src/workspace/templates/templates.ts
+msgid "四格交易"
+msgstr "Four-pane trading"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -9328,14 +9479,13 @@ msgstr "Pin to toolbar"
 msgid "固定到工具栏：{0}"
 msgstr "Pin to toolbar: {0}"
 
-#. placeholder {0}: item.name
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "固定参数 {0}"
-msgstr "fixed parameter {0}"
-
 #: src/shell/menus/PinnedTools.tsx
 msgid "固定的面板"
 msgstr "Pinned panels"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "国债现券"
+msgstr "Government bond"
 
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
@@ -9426,10 +9576,6 @@ msgstr "Chart"
 msgid "图表 · 新建默认"
 msgstr "Chart · Default for new"
 
-#: src/workspace/templates/templates.ts
-msgid "图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户"
-msgstr "Chart, watchlist and symbol details, with market depth, positions, orders and accounts stacked in the lower right"
-
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
 msgstr "Candles that charts and replay have loaded are stored on this machine. Next time they are read locally and only the missing part is requested from the exchange, so they stay viewable offline. Nothing is deleted automatically"
@@ -9438,6 +9584,10 @@ msgstr "Candles that charts and replay have loaded are stored on this machine. N
 msgctxt "tooltip"
 msgid "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
 msgstr "Candles that charts and replay have loaded are stored on this machine: see the space used, clear local history"
+
+#: src/workspace/store.ts
+msgid "图表品种已变化，请重新选择价格"
+msgstr "Chart symbol changed. Pick a new price."
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "图表对比"
@@ -9683,6 +9833,10 @@ msgstr "vipdoc path needed"
 msgid "填充 {n} 的颜色"
 msgstr "Fill {n} color"
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "填费率…"
+msgstr "Set fees…"
+
 #: src/analysis/premarket-tools.ts
 msgid "增减"
 msgstr "Change"
@@ -9704,7 +9858,7 @@ msgstr "Sounds and alerts"
 msgid "备份"
 msgstr "Backup"
 
-#. placeholder {0}: formatMonthDayMinute(createdAt)
+#. placeholder {0}: formatMonthDayMinute(createdAt, zone)
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "备份于 {0}"
 msgstr "Backed up {0}"
@@ -10029,6 +10183,10 @@ msgctxt "preset"
 msgid "委托"
 msgstr "Delegate"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "委托号"
+msgstr "Order ID"
+
 #: src/ui/Cite.tsx
 msgid "字段"
 msgstr "Fields"
@@ -10084,7 +10242,6 @@ msgid "安装扩展"
 msgstr "Install extension"
 
 #: src/shell/agents/PendingQueueDialog.tsx
-#: src/shell/connections/SourcesImport.tsx
 #: src/shell/menus/SymbolSearch.tsx
 #: src/shell/settings/AppSettingsDialog.tsx
 #: src/shell/workspace/MyStuffDialog.tsx
@@ -10128,6 +10285,10 @@ msgstr "The definition must be an object with title, components and dataModel"
 #: src/analysis/definition.ts
 msgid "定义里有网址：分析组件不取外部地址，数据只走平台函数"
 msgstr "The definition contains a URL: analysis components do not fetch external addresses; data only goes through platform functions"
+
+#: src/workspace/pane/FloatingPane.tsx
+msgid "定位浮窗"
+msgstr "Focus window"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -10191,6 +10352,11 @@ msgstr "Password"
 #: src/shell/settings/backup-texts.ts
 msgid "密钥"
 msgstr "Secrets"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/manager.ts
+msgid "service.bit.vault"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
@@ -10283,20 +10449,10 @@ msgstr "Import"
 msgid "导入 .po"
 msgstr "Import .po"
 
-#. placeholder {0}: tally.ready
-#: src/shell/connections/SourcesImport.tsx
-msgid "导入 {0} 份"
-msgstr "Import {0}"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "导入 {name}"
-msgstr "Import {name}"
-
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "导入 {steps, plural, other {# 项}}"
 msgstr "Import {steps, plural, one {# item} other {# items}}"
 
-#: src/shell/connections/SourcesTransferPane.tsx
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "导入…"
 msgstr "Import…"
@@ -10304,10 +10460,6 @@ msgstr "Import…"
 #: src/shell/settings/settings-pages.ts
 msgid "导入与备份"
 msgstr "Import & backup"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "导入前逐份预览；只新建，不覆盖已有的配置与 token。ZIP 最多 {MAX_SOURCES} 份、4 MiB"
-msgstr "Each config is previewed before importing. Only new sources are created; existing configs and tokens are left alone. ZIP: up to {MAX_SOURCES} configs, 4 MiB"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10317,10 +10469,6 @@ msgstr "Imports can only go into accounts with the \"Import\" source"
 #: src/workspace/proposals.ts
 msgid "导入成交"
 msgstr "Import trades"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "导入数据源配置"
-msgstr "Import source configs"
 
 #: src/shell/settings/BackupSection.tsx
 msgid "导入时要用，忘了就解不开"
@@ -10361,29 +10509,9 @@ msgstr "Export CSV"
 msgid "hotkey.table.save.name"
 msgstr "Export CSV"
 
-#: src/shell/connections/SourcesExport.tsx
-msgid "导出 ZIP"
-msgstr "Export ZIP"
-
-#: src/shell/connections/SourcesTransferPane.tsx
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "导出…"
 msgstr "Export…"
-
-#. placeholder {0}: new Date(phase.manifest.createdAt).toLocaleString()
-#. placeholder {1}: cards.length
-#: src/shell/connections/SourcesImport.tsx
-msgid "导出于 {0} · {1, plural, other {# 份}}"
-msgstr "Exported {0} · {1, plural, one {# config} other {# configs}}"
-
-#: src/shell/connections/SourcesExport.tsx
-msgid "导出数据源配置"
-msgstr "Export source configs"
-
-#. placeholder {0}: strippedSummary(stripped)
-#: src/shell/connections/SourcesImport.tsx
-msgid "导出时去掉了：{0}"
-msgstr "Removed on export: {0}"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "导出范围"
@@ -10533,6 +10661,10 @@ msgstr "Expand {0}'s permissions"
 msgid "展开 {count} 行"
 msgstr "Expand {count} lines"
 
+#: src/shell/TradeDesk.tsx
+msgid "展开自选与盘口"
+msgstr "Show watchlist and order book"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.recoveryUnreadable"
@@ -10674,9 +10806,21 @@ msgstr "3 on the left, 1 on the right"
 msgid "左上"
 msgstr "Top left"
 
+#: src/workspace/templates/templates.ts
+msgid "左上主图、左下账户，右侧切换订单簿、下单与自选"
+msgstr "Chart above account, with order book, order entry and watchlist tabs on the right"
+
+#: src/workspace/templates/templates.ts
+msgid "左上可切换图表、深度曲线与自选，左下账户与交易日志，右侧订单簿内含 Delta 和 DOM"
+msgstr "Chart, depth curve and watchlist tabs above the account and journal. The full-height order book on the right includes Delta and DOM."
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "左下"
 msgstr "Bottom left"
+
+#: src/workspace/templates/templates.ts
+msgid "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
+msgstr "Switch between the watchlist and order book on the left. View charts, symbol details, depth and trades in the center, place orders on the right and manage your account below."
 
 #: src/workspace/pane/WorkspaceCanvas.tsx
 msgid "左侧窗格占 {percent}%"
@@ -10687,20 +10831,20 @@ msgid "左边"
 msgstr "Left"
 
 #: src/workspace/templates/templates.ts
-msgid "左边下单面板，中间图表，右边盘口与成交，底栏仓位、订单、账户"
-msgstr "Order ticket on the left, chart in the middle, order book and trades on the right, positions, orders and accounts below"
+msgid "左边下单面板，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
+msgstr "Order ticket on the left, chart in the middle, book, depth curve and trades on the right. Account and journal below."
 
 #: src/workspace/templates/templates.ts
-msgid "左边盘口与成交，中间图表，右边下单面板，底栏仓位、订单、账户"
-msgstr "Order book and trades on the left, chart in the middle, order ticket on the right, positions, orders and accounts below"
+msgid "左边盘口、深度曲线与成交，中间图表，右边下单面板，底栏账户与交易日志"
+msgstr "Book, depth curve and trades on the left, chart in the middle and order ticket on the right. Account and journal below."
 
 #: src/workspace/templates/templates.ts
-msgid "左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户"
-msgstr "Watchlist on the left, chart in the middle, order book and trades on the right, positions, orders and accounts below"
+msgid "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
+msgstr "Watchlist on the left, chart in the middle, book, depth curve and trades on the right. Account and journal below."
 
 #: src/workspace/templates/templates.ts
-msgid "左边运行中心的策略列表，右边账户、订单、成交、日志页签，下面交易日志的统计与盈亏日历"
-msgstr ""
+msgid "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
+msgstr "Strategies on the left, account and trading journal at the top right, system logs and order ticket below"
 
 #: src/analysis/key-news-catalog.tsx
 msgid "巨潮资讯"
@@ -10801,11 +10945,6 @@ msgstr "Deleted account \"{name}\""
 #: src/shell/workspace/MyStuff.tsx
 msgid "已删除「{0}」"
 msgstr "Deleted \"{0}\""
-
-#. placeholder {0}: tally.ready
-#: src/shell/connections/SourcesImport.tsx
-msgid "已勾 {0} 份"
-msgstr "{0} selected"
 
 #. placeholder {0}: entry.id
 #: src/shell/settings/PacksSettingsPage.tsx
@@ -10908,27 +11047,6 @@ msgstr "Exported {0} stocks; {1} with an unknown exchange were left out"
 msgid "已导出 {0} 行"
 msgstr "Exported {0} rows"
 
-#. placeholder {0}: target.id
-#. placeholder {1}: portable.stripped.length
-#: src/shell/connections/CustomSourceEditor.tsx
-msgid "已导出 {0}.yaml，去掉了 {1} 项凭据（token 本来就不在文件里）"
-msgstr "Exported {0}.yaml with {1} credential(s) removed (tokens are never in the file)"
-
-#. placeholder {0}: target.id
-#: src/shell/connections/CustomSourceEditor.tsx
-msgid "已导出 {0}.yaml（token 不在文件里）"
-msgstr "Exported {0}.yaml (the token is not in the file)"
-
-#. placeholder {0}: picked.length
-#: src/shell/connections/SourcesExport.tsx
-msgid "已导出 {name}：{0, plural, other {# 份}}，去掉了 {strippedCount, plural, other {# 项凭据}}"
-msgstr "Exported {name}: {0, plural, one {# source} other {# sources}}, {strippedCount, plural, one {# credential} other {# credentials}} removed"
-
-#. placeholder {0}: picked.length
-#: src/shell/connections/SourcesExport.tsx
-msgid "已导出 {name}：{0, plural, other {# 份}}，没有要去掉的凭据"
-msgstr "Exported {name}: {0, plural, one {# source} other {# sources}}, no credentials to remove"
-
 #: src/shell/connections/DerivativesWatchNotice.tsx
 msgid "已常驻记录 {watching} / {total} 个永续的强平；超出的没开着图的时候不记"
 msgstr "Recording liquidations for {watching} of {total} perpetuals; the rest are not recorded while their chart is closed"
@@ -10937,6 +11055,14 @@ msgstr "Recording liquidations for {watching} of {total} perpetuals; the rest ar
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closed"
 msgstr "Closed"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "已平仓 {count} 笔"
+msgstr "Closed trades: {count}"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "已平仓交易"
+msgstr "Closed trades"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -11122,11 +11248,6 @@ msgstr "Created {0}, copied {1, plural, one {# entry} other {# entries}}. Entrie
 msgid "已是最新版本 {version}"
 msgstr "You are on the latest version, {version}"
 
-#. placeholder {0}: card.id
-#: src/shell/connections/SourcesImport.tsx
-msgid "已有 id 为 {0} 的数据源，不会覆盖它；换个标识就能另存为新的一份"
-msgstr "A source with ID {0} already exists and won't be overwritten. Give this one a new ID to save it as a new source"
-
 #: src/panels/CatalogItems.tsx
 msgid "已添加此组件"
 msgstr "Already added"
@@ -11280,16 +11401,6 @@ msgstr "Local service connected"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "已连的数据源都没取到，原因在上面。修好连接后点「重试」。"
 msgstr "None of the connected data sources responded. The reasons are above; fix the connection, then press Retry."
-
-#. placeholder {0}: picked.length
-#: src/shell/connections/SourcesExport.tsx
-msgid "已选 {0} 份 · 将去掉 {strippedCount} 项凭据"
-msgstr "{0} selected · {strippedCount} credential(s) will be removed"
-
-#. placeholder {0}: picked.length
-#: src/shell/connections/SourcesExport.tsx
-msgid "已选 {0} 份 · 没有要去掉的凭据"
-msgstr "{0} selected · no credentials to remove"
 
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "已隐藏"
@@ -11538,6 +11649,11 @@ msgstr "Help"
 msgid "常用"
 msgstr "Common"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.note"
+msgstr ""
+
 #: src/shell/alerts/AlertDialog.tsx
 msgid "幅度"
 msgstr "Move"
@@ -11571,6 +11687,22 @@ msgstr "Closed {done}, {failed} not closed: {message}"
 msgid "hotkey.chart.trade.close.name"
 msgstr "Close position"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "平仓"
+msgstr "Close"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "平仓后可在这里核对成交与费用。"
+msgstr "Review fills and fees here after closing a position."
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "平仓均价"
+msgstr "Avg exit"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "平仓时间"
+msgstr "Close time"
+
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
 msgstr "Platform function failed"
@@ -11603,6 +11735,10 @@ msgstr "Unchanged"
 #: src/analysis/financials-model.ts
 msgid "年报"
 msgstr "Annual"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "并回订单簿"
+msgstr "Dock with order book"
 
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "序"
@@ -11669,6 +11805,14 @@ msgstr "The My templates entry this workspace was created from can no longer be 
 msgid "开为「{0}」"
 msgstr "Set to \"{0}\""
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "开仓"
+msgstr "Opened"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "开仓均价"
+msgstr "Avg open price"
+
 #: src/shell/app-info.ts
 msgid "开发"
 msgstr "Development"
@@ -11686,6 +11830,10 @@ msgstr "A demo in the dev build: replies follow a script, not a real model"
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "开始日期"
 msgstr "Start date"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "开户费率"
+msgstr "Fees for the new account"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -11732,6 +11880,7 @@ msgstr "Stocks that opened and sealed limit up again, latest seal on top"
 
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/trade-review/TradeReview.tsx
 msgid "异动"
 msgstr "Anomaly"
 
@@ -11919,6 +12068,10 @@ msgstr "Merge current pane with neighbour: {where}"
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
 msgstr "This environment does not allow file downloads"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "当前目录未覆盖这个类别"
+msgstr "No listings in this category yet"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -12140,6 +12293,10 @@ msgstr "Daily fear & greed reading, {count} trading days; arrow keys move, Enter
 msgid "hotkey.dom.restoreTrades.name"
 msgstr "Restore aggressive trades"
 
+#: src/shell/TradeDesk.tsx
+msgid "恢复交易栏默认设置"
+msgstr "Reset trading bar"
+
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "恢复默认"
 msgstr "Reset"
@@ -12253,6 +12410,7 @@ msgid "ledger.prov.intents"
 msgstr "intent"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/trade-review/TradeReview.tsx
 msgid "成交"
 msgstr "Fills"
 
@@ -12270,14 +12428,35 @@ msgstr "Fills, orders and cash flows go into a pending-confirmation batch first;
 msgid "panel.tradesLiquidations.title"
 msgstr "Trades & Liquidations"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "成交价"
+msgstr "Fill price"
+
 #: src/ledger/csv.ts
+#: src/shell/trade-review/TradeReview.tsx
 msgid "成交号"
 msgstr "Trade ID"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "成交后持仓"
+msgstr "Position after fill"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.trade.accountMissing"
 msgstr "The account of the trade does not exist"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "成交时间"
+msgstr "Fill time"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "成交时间线"
+msgstr "Fill timeline"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "成交明细"
+msgstr "Fill details"
 
 #: src/analysis/ashare-tools.ts
 msgid "成交量"
@@ -12414,6 +12593,7 @@ msgid "ledger.account.manualNoExternal"
 msgstr "A manual account has no external"
 
 #: src/ledger/csv.ts
+#: src/shell/trade-review/TradeReview.tsx
 msgid "手续费"
 msgstr "Fee"
 
@@ -12594,10 +12774,6 @@ msgstr "Error while looking for the local service"
 msgid "技术评级"
 msgstr "Technical rating"
 
-#: src/shell/connections/SourcesImport.tsx
-msgid "把 .zip 或 .yaml 拖到这里"
-msgstr "Drop a .zip or .yaml here"
-
 #: src/agent/ops.ts
 msgid "把{where}挪到另一格的 {zone}"
 msgstr "Move {where} to another cell: {zone}"
@@ -12677,6 +12853,14 @@ msgstr "Cannot split a new pane"
 msgid "拆分与合并"
 msgstr "Split and merge"
 
+#: src/shell/workspace/DockBook.tsx
+msgid "拆分盘口"
+msgstr "Split order book"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "拆到下方"
+msgstr "Split below"
+
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "拆解"
 msgstr "Breakdown"
@@ -12729,6 +12913,15 @@ msgstr "Long"
 #: src/analysis/premarket-tools.ts
 msgid "持仓"
 msgstr "Open interest"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.stale"
+msgstr "The position or its exits changed. Refresh and try again."
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "持仓时长"
+msgstr "Holding time"
 
 #: src/shell/AccountSummary.tsx
 msgid "持仓模式"
@@ -12888,10 +13081,6 @@ msgstr "Limit-up stocks grouped by consecutive boards: seal value, first-seal ti
 msgid "按配置接"
 msgstr "From a config"
 
-#: src/shell/connections/SourcesTransferPane.tsx
-msgid "按配置接的数据源"
-msgstr "Config-based sources"
-
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "挤不下的线没标名字，悬停线或看十字线读数"
 msgstr "Lines without room are not labeled; hover a line or read the crosshair"
@@ -12920,10 +13109,6 @@ msgstr "Try another keyword or loosen the filters on the left."
 #: src/shell/menus/SymbolSearch.tsx
 msgid "换个关键词，放宽左边的筛选，或者关掉「只看收藏」看全部。"
 msgstr "Try another keyword, loosen the filters on the left, or turn off \"Favorites only\" to see everything."
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "换个文件"
-msgstr "Choose another file"
 
 #: src/shell/connections/ImportPreview.tsx
 msgid "换个标识"
@@ -12998,6 +13183,10 @@ msgstr ""
 #. placeholder {2}: versions + 1
 #: src/analysis/brief/book.ts
 msgid "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
+msgstr ""
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "接口"
 msgstr ""
 
 #: src/connections/agent/alice-sim.ts
@@ -13137,10 +13326,6 @@ msgstr "Search drawing tools, indicators, commands, settings…"
 msgid "搜索"
 msgstr "Search"
 
-#: src/shell/menus/SymbolSearch.tsx
-msgid "搜索，或输入比值，如 SPY/GLD"
-msgstr "Search, or type a ratio such as SPY/GLD"
-
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "搜索、筛选、收藏模板，选一份照它新建工作区"
 msgstr "Search, filter and star templates, then pick one to create a workspace from it"
@@ -13152,6 +13337,10 @@ msgstr "Search: action or key, e.g. screenshot, Alt+R"
 #: src/shell/settings/TimeZoneSettingsPage.tsx
 msgid "搜索：纽约、new york、北美东部、UTC+8"
 msgstr "Search: New York, new york, US Eastern, UTC+8"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "搜索代码、名称或拼音，如 00700、AAPL、US10Y、EURUSD"
+msgstr "Search by symbol or name, e.g. 00700, AAPL, US10Y or EURUSD"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "搜索品种"
@@ -13205,10 +13394,6 @@ msgstr "Search panels"
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "搜股票、代码、题材、原因"
 msgstr "Stock, code, theme or reason"
-
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "撞名"
-msgstr "ID taken"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -13336,6 +13521,11 @@ msgstr "Return distribution: where the latest bar sits"
 msgid "panel.analysis-tool.return-histogram.title"
 msgstr "Return distribution: where the latest bar sits"
 
+#: src/shell/menus/SymbolSearch.tsx
+msgctxt "国债收益率"
+msgid "收益率"
+msgstr "Yield"
+
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/cycle-tools.ts
 msgid "收盘"
@@ -13402,7 +13592,6 @@ msgstr "No favorite instruments match"
 
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
-#: src/shell/connections/SourcesImport.tsx
 msgid "收起"
 msgstr "Less"
 
@@ -13416,13 +13605,25 @@ msgstr "Collapse"
 msgid "收起 {0} 的权限"
 msgstr "Collapse {0}'s permissions"
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "收起，用默认费率"
+msgstr "Hide, use default fees"
+
 #: src/panels/CatalogItems.tsx
 msgid "收起未实装（{count}）"
 msgstr "Hide not built ({count})"
 
+#: src/shell/TradeDesk.tsx
+msgid "收起自选与盘口"
+msgstr "Hide watchlist and order book"
+
 #: src/shell/agents/AgentRow.tsx
 msgid "改为全部工作区"
 msgstr "Change to all workspaces"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "改了只影响之后的成交：已经记下的成交、费用与净值不重算。"
+msgstr "Changes apply to later fills only: recorded fills, fees and NAV are not recalculated."
 
 #: src/agent/ops.ts
 msgid "改列 {id}"
@@ -13436,10 +13637,6 @@ msgstr "Rename: {0}"
 #: src/agent/ops.ts
 msgid "改名为 {title}"
 msgstr "Rename to {title}"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "改名后新建"
-msgstr "New (renamed)"
 
 #: src/agent/ops.ts
 msgid "改图层 {id}"
@@ -13633,11 +13830,6 @@ msgstr "Data exceeds {MAX_TABLE_ROWS} rows; narrow the scope in the function arg
 msgid "数据集"
 msgstr "Datasets"
 
-#. placeholder {0}: preview.datasets.join('、')
-#: src/shell/connections/SourcesImport.tsx
-msgid "数据集 {0}"
-msgstr "Datasets {0}"
-
 #. placeholder {0}: subject.dataset
 #: src/analysis/brief/resolve.ts
 msgid "数据集 {0} 不能事后核：它没有按交易日存档，第二天取不回那天的数"
@@ -13661,11 +13853,6 @@ msgstr ""
 msgid "数据集 {dataset} 没有字段 {column}"
 msgstr ""
 
-#. placeholder {0}: kinds.join('、')
-#: src/shell/connections/SourcesExport.tsx
-msgid "数据集：{0}"
-msgstr "Datasets: {0}"
-
 #: src/analysis/RawDataView.tsx
 msgid "数据集回了 0 行"
 msgstr "The dataset returned 0 rows"
@@ -13675,6 +13862,7 @@ msgid "数据集来源"
 msgstr "Dataset sources"
 
 #: src/ledger/csv.ts
+#: src/shell/trade-review/TradeReview.tsx
 msgid "数量"
 msgstr "Qty"
 
@@ -13711,20 +13899,10 @@ msgstr "Paste the whole block (apikey = … secretkey = …) to fill in Key and 
 msgid "文件不是 {name} 编码，换一种编码试试"
 msgstr "The file is not {name} encoded; try another encoding"
 
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "文件太大：ZIP 最多 4 MiB，单个 .yaml 最多 1 MiB"
-msgstr "File too large: a ZIP can be up to 4 MiB, a single .yaml up to 1 MiB"
-
 #: src/ledger/csv.ts
-#: src/shell/connections/sources-transfer-texts.ts
 #: src/shell/settings/backup-texts.ts
 msgid "文件是空的"
 msgstr "The file is empty"
-
-#. placeholder {0}: strippedSummary(card.strippedOnRead)
-#: src/shell/connections/SourcesImport.tsx
-msgid "文件里带着凭据，导入时去掉了：{0}"
-msgstr "The file contained credentials; removed on import: {0}"
 
 #: src/ledger/csv.ts
 msgid "文件里没有最小价位，跳数暂时算不出；在台账里补上品种规格后才有"
@@ -13833,7 +14011,6 @@ msgstr "The new workspace was created, but the panel was not added"
 msgid "新工具的编号不合法"
 msgstr "Invalid new tool ID"
 
-#: src/shell/connections/sources-transfer-texts.ts
 #: src/shell/menus/AddMenu.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "新建"
@@ -13843,17 +14020,6 @@ msgstr "New"
 msgctxt "tooltip"
 msgid "新建"
 msgstr "New"
-
-#. placeholder {0}: made.length
-#. placeholder {1}: failed.length
-#: src/shell/connections/SourcesImport.tsx
-msgid "新建了 {0, plural, other {# 份}}，{1, plural, other {# 份}}没导入。已有的数据源、配置与 token 都没动"
-msgstr "Created {0, plural, one {# source} other {# sources}}; {1, plural, one {# was} other {# were}} not imported. Existing sources, configs and tokens were not changed"
-
-#. placeholder {0}: made.length
-#: src/shell/connections/SourcesImport.tsx
-msgid "新建了 {0, plural, other {# 份}}。已有的数据源、配置与 token 都没动"
-msgstr "Created {0, plural, one {# source} other {# sources}}. Existing sources, configs and tokens were not changed"
 
 #: src/shell/workspace/WorkspaceInUse.tsx
 msgid "新建工作区"
@@ -13870,10 +14036,6 @@ msgstr "New alert"
 #: src/analysis/adapters/DataTable.tsx
 msgid "新建提醒…"
 msgstr "New alert…"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "新建的"
-msgstr "Created"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
@@ -13900,10 +14062,6 @@ msgstr ""
 #: src/shell/menus/AddMenu.tsx
 msgid "新标签"
 msgstr "New tab"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "新标识"
-msgstr "New ID"
 
 #: src/shell/workspace/pane-full-notice.ts
 msgid "新格子拆出来了，面板没加进去"
@@ -13962,6 +14120,7 @@ msgstr "Freshness"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/ledger/csv.ts
+#: src/shell/trade-review/TradeReview.tsx
 msgid "方向"
 msgstr "Side"
 
@@ -13995,6 +14154,10 @@ msgstr "Unattended tasks"
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "无异常"
 msgstr "No issues"
+
+#: src/shell/workspace/DockBook.tsx
+msgid "无法拆分，请尝试添加为页签"
+msgstr "Cannot split here. Try adding a tab."
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -14112,6 +14275,7 @@ msgstr "Time not provided"
 #: src/analysis/premarket-tools.ts
 #: src/ledger/csv.ts
 #: src/shell/connections/SourceProbePane.tsx
+#: src/shell/trade-review/TradeReview.tsx
 msgid "时间"
 msgstr "Time"
 
@@ -14134,6 +14298,10 @@ msgstr "Time \"{textValue}\" does not exist in {zone} (DST gap); use a fixed off
 #: src/analysis/view-switch.ts
 msgid "时间线"
 msgstr "Timeline"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "时间范围"
+msgstr "Time range"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "明天"
@@ -14251,6 +14419,10 @@ msgstr "Show {name}"
 msgid "显示全部 {0} 条（另有 {1} 条）"
 msgstr "Show all {0} ({1} more)"
 
+#: src/shell/TradeDesk.tsx
+msgid "显示最近平仓"
+msgstr "Show last exit"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "显示哪些板块"
 msgstr "Which sectors"
@@ -14259,10 +14431,18 @@ msgstr "Which sectors"
 msgid "显示工具 {id}"
 msgstr "Show tool {id}"
 
+#: src/shell/TradeDesk.tsx
+msgid "显示当前账户"
+msgstr "Show current account"
+
 #: src/shell/settings/settings-pages.ts
 #: src/shell/settings/TimeZoneSettingsPage.tsx
 msgid "显示时区"
 msgstr "Display time zone"
+
+#: src/shell/TradeDesk.tsx
+msgid "显示时钟与延迟"
+msgstr "Show clock and latency"
 
 #: src/panels/CatalogItems.tsx
 msgid "显示未实装（{count}）"
@@ -14439,6 +14619,14 @@ msgstr "The service has no key for this connection: open Settings and enter it a
 msgid "服务里没有这个连接的设置：打开设置，重新填一次"
 msgstr ""
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "服务验证通过，尚未保存。"
+msgstr ""
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "期初持仓"
+msgstr "Starting position"
+
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "期指会员持仓"
@@ -14505,6 +14693,10 @@ msgstr "Not built"
 msgid "未接数据源"
 msgstr "No data source yet"
 
+#: src/shell/menus/SymbolSearch.tsx
+msgid "未接行情"
+msgstr "No live feed"
+
 #: src/ui/AgentMark.tsx
 msgid "未核对"
 msgstr "Unchecked"
@@ -14548,6 +14740,10 @@ msgstr "Not connected"
 msgid "未连接本机服务"
 msgstr "Not connected to the local service"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "未选择交易账户"
+msgstr "No trading account selected"
+
 #: src/connections/connect/connection-state.ts
 #: src/connections/service/engine.ts
 msgid "未配置"
@@ -14585,10 +14781,6 @@ msgstr "Local ({0}, {1})"
 #: src/shell/settings/settings-pages.ts
 msgid "本地历史数据"
 msgstr "Local history data"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "本地文件"
-msgstr "local file"
 
 #. placeholder {0}: item.file
 #: src/shell/connections/CapabilityTable.tsx
@@ -14654,6 +14846,7 @@ msgstr "Your computer's clock is too far from OKX's: sync the system time and tr
 #: src/shell/connections/LocalServiceStatus.tsx
 #: src/shell/Gate.tsx
 #: src/shell/settings/settings-pages.ts
+#: src/shell/TradeDesk.tsx
 msgid "本机服务"
 msgstr "Local service"
 
@@ -14937,6 +15130,23 @@ msgctxt "tooltip"
 msgid "本次打开页面以来，这个 Agent 被拒绝的调用数"
 msgstr "Calls this Agent was denied since the page was opened"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "本笔成交"
+msgstr "Fills in this trade"
+
+#. placeholder {0}: fills.length
+#: src/shell/trade-review/TradeReview.tsx
+msgid "本笔成交 · {0} 次"
+msgstr "Trade fills · {0}"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "本笔成交时间线"
+msgstr "Trade fill timeline"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "本笔结算"
+msgstr "Trade settlement"
+
 #: src/shell/settings/AboutSettingsPage.tsx
 msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
@@ -15071,6 +15281,7 @@ msgstr "No seal at limit"
 #: src/analysis/history-tools.ts
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
+#: src/shell/workspace/DockSync.tsx
 msgid "板块"
 msgstr "Sector boards"
 
@@ -15223,6 +15434,14 @@ msgstr "Review and approve…"
 msgid "查看新版"
 msgstr "View new version"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "查看时间线"
+msgstr "View timeline"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "查看明细"
+msgstr "View details"
+
 #: src/ui/AgentMark.tsx
 msgid "标为已核对"
 msgstr "Mark as checked"
@@ -15253,14 +15472,6 @@ msgstr "The tag group is {list}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.tag.needsName"
 msgstr "A tag needs a name (1 to 64 characters)"
-
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "标识不合规"
-msgstr "Invalid ID"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "标识要小写字母开头，只用小写字母、数字、短横线，2 到 32 位"
-msgstr "IDs start with a lowercase letter and use only lowercase letters, digits and hyphens, 2 to 32 characters"
 
 #. placeholder {0}: day.sample
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -15368,10 +15579,6 @@ msgstr "The ladder can only be filtered by industry, not by concept board"
 #: src/analysis/cycle-tools.ts
 msgid "梯队完整度"
 msgstr ""
-
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "检查中"
-msgstr "Checking"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -15548,6 +15755,10 @@ msgstr "Simulated EMA"
 msgid "ledger.account.adapterCreates"
 msgstr "Sim, replay and live accounts are created by the adapter only"
 
+#: src/shell/connections/ConnectionsDialog.tsx
+msgid "模拟交易"
+msgstr ""
+
 #: src/connections/service/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "Simulated fills (live data)"
@@ -15625,6 +15836,10 @@ msgstr "Simulated market"
 msgid "service.sim.noAccount"
 msgstr "The simulated market has no account"
 
+#: src/workspace/store.ts
+msgid "模拟账户已变化，请重新选择价格"
+msgstr "Paper account changed. Pick a new price."
+
 #: src/panels/panel-menu.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "模板"
@@ -15654,10 +15869,6 @@ msgstr "Templates are full ({MAX_MY_TEMPLATES} at most). Delete some first"
 msgid "模板要有 name 和 layout"
 msgstr "A template needs a name and a layout"
 
-#: src/shell/settings/McpTokens.tsx
-msgid "次/分"
-msgstr "/min"
-
 #: src/analysis/ashare-tools.ts
 msgid "次序"
 msgstr "Order"
@@ -15669,6 +15880,21 @@ msgstr "Next-day seal rate"
 #: src/analysis/history-tools.ts
 msgid "次日封板率（均值）"
 msgstr "Next-day seal rate (mean)"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.auctionNoBrackets"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.paper.auctionAshareOnly"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.paper.auctionMarketOnly"
+msgstr ""
 
 #: src/analysis/history-tools.ts
 msgid "次日打板溢价"
@@ -15693,6 +15919,11 @@ msgstr "Next-day broken"
 #: src/analysis/history-tools.ts
 msgid "次日炸板（均值）"
 msgstr "Next-day broken (mean)"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.fx.name"
+msgstr "European Central Bank"
 
 #: src/analysis/premarket-tools.ts
 msgid "欧非"
@@ -15760,6 +15991,7 @@ msgid "正在取 K 线…"
 msgstr ""
 
 #: src/shell/menus/SymbolSearch.tsx
+#: src/shell/workspace/SavedViewOption.tsx
 msgid "正在取品种目录"
 msgstr "Loading instrument list"
 
@@ -15842,7 +16074,6 @@ msgstr "Waiting for your Agent"
 msgid "正在装进来并读清单…"
 msgstr "Installing and reading the manifest…"
 
-#: src/shell/connections/SourcesImport.tsx
 #: src/shell/settings/AboutDocDialog.tsx
 #: src/shell/settings/ImportCenter.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
@@ -15863,10 +16094,6 @@ msgstr "Reading notification channels…"
 #: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
 msgstr "Loading"
-
-#: src/shell/connections/SourcesTransferPane.tsx
-msgid "正在载入…"
-msgstr "Loading…"
 
 #: src/analysis/views/TableLoading.tsx
 msgid "正在载入表格"
@@ -15901,10 +16128,6 @@ msgstr "Connecting to the local service…"
 #: src/connections/service/service-link-view.ts
 msgid "正在连接本机服务的行情通道…"
 msgstr "Connecting to the local service's market data channel…"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "正在逐份检查（还剩 {checking} 份）…"
-msgstr "Checking each config ({checking} left)…"
 
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "正在问本机服务…"
@@ -15955,10 +16178,6 @@ msgstr "Each item's quote time is the one upstream gives; markets close at diffe
 #: src/shell/connections/ConnectionList.tsx
 msgid "每个连接可以同时给行情和交易账户用。"
 msgstr "A connection can serve both market data and a trading account."
-
-#: src/shell/settings/McpTokens.tsx
-msgid "每分钟上限按令牌算，改了立即生效，0 是不限；超过的调用回 429，并告诉 Agent 等几秒再试。"
-msgstr "The per-minute limit applies to each token and takes effect at once; 0 means no limit. Calls over the limit get a 429 that tells the agent how many seconds to wait."
 
 #: src/analysis/cycle-tools.ts
 msgid "每天按成分股平均涨幅给板块排名，名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号分主线、新晋、退潮、稳定、波动，每类只标前 8 个。点一行把板块写进联动组，「题材成分」跟着换。现在只有模拟行情提供这张表。"
@@ -16013,6 +16232,10 @@ msgstr "Fires every time"
 msgid "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 msgstr "Up to {MAX_OVERRIDES_PER_LOCALE, plural, one {# entry} other {# entries}} can be changed per built-in language; {rejected, plural, one {# entry} other {# entries}} weren't saved. For more, use \"New language\"; a whole saved set has no such limit."
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "每笔最低佣金"
+msgstr "Min commission"
+
 #: src/analysis/financials-model.ts
 msgid "每股净资产"
 msgstr "Book value per share"
@@ -16048,6 +16271,10 @@ msgstr "Scale"
 #: src/analysis/view-switch.ts
 msgid "比例条"
 msgstr "Segment bar"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "比例滑点"
+msgstr "Slippage"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "比值"
@@ -16110,6 +16337,10 @@ msgstr "Frosted glass turns solid. It is always solid when the system has reduce
 msgctxt "tooltip"
 msgid "毛玻璃变成实色。系统开了「降低透明度」时不管这里怎么设都是实色；Console 本来就没有玻璃。"
 msgstr "Frosted glass turns solid. When the system has \"reduce transparency\" on, it is always solid no matter what is set here. Console never had glass."
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "毛盈亏"
+msgstr "Gross P&L"
 
 #: src/analysis/script/study.ts
 msgid "水平区间 {n} 的颜色"
@@ -16213,10 +16444,6 @@ msgstr "Not saved: the browser storage could not be written (full or disabled). 
 msgid "没存到的日子写「—」，悬停日期看缺什么。炸板率 = 炸板 ÷（涨停 + 炸板），赚钱效应是昨日涨停今天的平均涨跌幅。"
 msgstr "Days not stored show —; hover the date to see what is missing. Broken rate = broken ÷ (limit-ups + broken); money effect is the average change today of yesterday's limit-ups."
 
-#: src/shell/connections/SourcesImport.tsx
-msgid "没导入的"
-msgstr "Not imported"
-
 #: src/analysis/cycle-tools.ts
 msgid "没封住"
 msgstr ""
@@ -16285,10 +16512,6 @@ msgstr ""
 msgid "service.vault.missing"
 msgstr "Nothing saved"
 
-#: src/shell/connections/SourcesExport.tsx
-msgid "没有凭据，原样导出"
-msgstr "No credentials; exported as is"
-
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "没有分时"
 msgstr ""
@@ -16330,10 +16553,6 @@ msgstr "No matching panels"
 msgid "没有匹配的项"
 msgstr "No matches"
 
-#: src/shell/connections/SourcesImport.tsx
-msgid "没有可以导入的：每份的原因写在卡上"
-msgstr "Nothing can be imported; each card says why"
-
 #: src/workspace/store.ts
 msgid "没有可撤销的"
 msgstr "Nothing to undo"
@@ -16352,6 +16571,7 @@ msgid "service.network.noVault"
 msgstr "No vault is available: saving the proxy username and password requires the desktop app"
 
 #: src/shell/menus/SymbolSearch.tsx
+#: src/shell/workspace/SavedViewOption.tsx
 msgid "没有可用的品种"
 msgstr "No instruments available"
 
@@ -16432,6 +16652,10 @@ msgstr "Nothing is pending."
 msgid "ledger.import.noTrades"
 msgstr "No trades"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "没有成交"
+msgstr "No executions"
+
 #. placeholder {0}: item.outcome
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "没有执行：{0}"
@@ -16469,10 +16693,6 @@ msgstr "No indicator template \"{name}\""
 #: src/shell/menus/QuickSearch.tsx
 msgid "没有改成：格子或标签满了，或那一边没有格子"
 msgstr "Nothing changed: the panes or tabs are full, or there is no pane on that side"
-
-#: src/shell/settings/McpTokens.tsx
-msgid "没有改成上限：本机服务没有答复。"
-msgstr "The limit was not changed: the local service did not answer."
 
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "没有数据"
@@ -16857,10 +17077,6 @@ msgstr "Couldn't reject: {0}"
 msgid "没能进入工作台：{enterError}"
 msgstr "Could not open the workspace: {enterError}"
 
-#: src/shell/settings/McpTokens.tsx
-msgid "没被限过"
-msgstr "Never limited"
-
 #: src/shell/settings/backup-texts.ts
 msgid "没装，到「扩展」页安装"
 msgstr "Not installed; install it on the Extensions page"
@@ -17004,6 +17220,10 @@ msgstr "Test failed: {0}"
 msgid "测试没通过：{reason}"
 msgstr "Test failed: {reason}"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "测试连接"
+msgstr ""
+
 #: src/shell/menus/AddMenu.tsx
 msgid "浏览全部模板…"
 msgstr "Browse all templates…"
@@ -17011,6 +17231,10 @@ msgstr "Browse all templates…"
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
+
+#: src/workspace/pane/FloatingPane.tsx
+msgid "浮窗被拦截，请允许此站点打开弹窗"
+msgstr "Popup blocked. Allow popups for this site."
 
 #: src/analysis/tool-groups.ts
 msgid "海外"
@@ -17334,6 +17558,10 @@ msgctxt "tooltip"
 msgid "添加{name}"
 msgstr "Add {name}"
 
+#: src/shell/workspace/DockBook.tsx
+msgid "添加为页签"
+msgstr "Add as tab"
+
 #: src/shell/menus/QuickSearch.tsx
 msgid "添加指标"
 msgstr "Add indicator"
@@ -17372,10 +17600,6 @@ msgstr "Add panel"
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "清 token"
 msgstr "Clear token"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "清单里有这份，包里却没有这个文件"
-msgstr "Listed in the manifest but missing from the archive"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -17558,10 +17782,6 @@ msgstr "One click to connect"
 msgid "点一下水面，喂鱼"
 msgstr "Click the water to feed the koi"
 
-#: src/ui/FreshnessBadge.tsx
-msgid "点一下重新取数"
-msgstr "Click to fetch again"
-
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "点一个板块看成分"
 msgstr "Pick a sector to see its members"
@@ -17672,6 +17892,10 @@ msgstr "Status: none"
 msgid "execution.engine.state.unknown"
 msgstr "in an unknown state"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "独立"
+msgstr "Independent"
+
 #: src/shell/connections/ConnectionForm.tsx
 msgid "环境"
 msgstr "Environment"
@@ -17705,6 +17929,7 @@ msgstr "Last price not reached yet"
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
+#: src/shell/trade-review/TradeReview.tsx
 msgid "现在"
 msgstr "Now"
 
@@ -17716,10 +17941,6 @@ msgstr "Unavailable right now"
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.closed"
 msgstr "Outside trading hours, orders are not accepted: trading days 09:15-11:30 and 13:00-15:00"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "现在填 token"
-msgstr "Enter token now"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -17785,10 +18006,6 @@ msgstr "The reason is at most {MAX_COMMENT} characters"
 msgid "生成备份"
 msgstr "Create backup"
 
-#: src/shell/connections/SourcesImport.tsx
-msgid "用 {suggested}"
-msgstr "Use {suggested}"
-
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "用 12 秒重放当天走势"
 msgstr "Replay the day in 12 seconds"
@@ -17798,8 +18015,8 @@ msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保�
 msgstr "Connects to the public OKX time endpoint once with the settings above; no need to save first"
 
 #: src/shell/connections/PaperAccountsPane.tsx
-msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
-msgstr "Practice accounts on live quotes, no real money. Orders use the same order panel and on-chart trading; A-shares follow T+1, price limits and a 100-share minimum."
+msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股，能下次日开盘单、今日收盘单。"
+msgstr "Practice accounts on live quotes, no real money. Orders go through the same order panel and chart trading; China A-shares follow T+1, price limits and 100-share lots, with next-open and today's-close orders."
 
 #: src/shell/settings/ConflictRow.tsx
 #: src/shell/settings/ImportPreviewCard.tsx
@@ -18053,6 +18270,10 @@ msgstr "Large buy and sell orders from market changes, plus large bid and ask or
 msgid "盘口异动里的火箭发射与快速反弹，新的在上面"
 msgstr "Rocket launches and quick rebounds from the market changes, newest on top"
 
+#: src/workspace/templates/templates.ts
+msgid "盘口盯盘"
+msgstr "Order flow desk"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/board.ts
 msgid "盘后"
@@ -18153,6 +18374,10 @@ msgstr "Sealed: the other side is empty at the limit price and orders are queued
 #: src/connections/agent/alice-sim.ts
 msgid "真正的分析要连上本机的 OpenAlice。"
 msgstr "Real analysis needs a connection to the local OpenAlice."
+
+#: src/workspace/pane/FloatingPane.tsx
+msgid "知道了"
+msgstr "Got it"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -18317,6 +18542,10 @@ msgstr "Move to the right"
 msgid "移到左边"
 msgstr "Move to the left"
 
+#: src/workspace/pane/FloatingPane.tsx
+msgid "移到浮窗"
+msgstr "Move to window"
+
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "移动"
 msgstr "Move"
@@ -18370,6 +18599,14 @@ msgstr "Blank"
 #: src/workspace/pane/WorkspaceCanvas.tsx
 msgid "空白区域"
 msgstr "Empty area"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "空着的项用默认（开好以后在账户那一行的「费率」里看得到、能改）。"
+msgstr "Blank fields use the defaults (you can see and change them under “Fees” on the account row afterwards)."
+
+#: src/shell/workspace/DockBook.tsx
+msgid "空间不足，请拖动页签选择停靠位置"
+msgstr "Not enough room. Drag a tab to a docking area."
 
 #: src/analysis/pine/session-stats.ts
 msgid "突破前一日最高价"
@@ -18582,6 +18819,7 @@ msgstr "Similar days"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/ledger/csv.ts
+#: src/shell/trade-review/TradeReview.tsx
 msgid "类别"
 msgstr "Kind"
 
@@ -18662,6 +18900,10 @@ msgstr "Cumulative"
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "线协议"
 msgstr "Wire protocol"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "练习"
+msgstr ""
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "组"
@@ -18774,6 +19016,10 @@ msgstr "Component error"
 #: src/analysis/definition.ts
 msgid "组件太多（超过 {MAX_COMPONENTS} 个）"
 msgstr "Too many components (more than {MAX_COMPONENTS})"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "组内同步"
+msgstr "Group sync"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -18969,6 +19215,11 @@ msgstr "The instrument is missing"
 msgid "缺少 {0}"
 msgstr "missing {0}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.noLast"
+msgstr "Waiting for the last price to check the exit levels"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "缺数"
 msgstr ""
@@ -19032,6 +19283,11 @@ msgstr "The web version cannot store API keys: keys are handed to the local serv
 msgid "market.scope.us_futures.name"
 msgstr "US futures"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.ust.name"
+msgstr "US Treasury"
+
 #: src/analysis/premarket-tools.ts
 msgid "美洲"
 msgstr "Americas"
@@ -19054,6 +19310,11 @@ msgstr ""
 msgid "service.alpaca.name"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.name"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 msgid "美股三大指数、纳指期货、恒生与恒生科技、日经、韩国综指、VIX、原油、黄金，每项写自己的报价时刻"
 msgstr "The three US indices, Nasdaq futures, Hang Seng and Hang Seng TECH, Nikkei, KOSPI, VIX, crude oil and gold, each with its own quote time"
@@ -19066,6 +19327,14 @@ msgstr ""
 #: src/analysis/cn-pending.ts
 msgid "美股主题"
 msgstr "US-stock themes"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "美股实时行情。账户、持仓和订单只读，不可下单。"
+msgstr ""
+
+#: src/connections/connect/connection.ts
+msgid "美股行情与账户同步 · 只读"
+msgstr ""
 
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/cycle-tools.ts
@@ -19104,6 +19373,10 @@ msgstr "Translate interface"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "耗时"
 msgstr "Took"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "联动"
+msgstr "Link"
 
 #. placeholder {0}: String(row.name)
 #. placeholder {0}: event.name
@@ -19163,6 +19436,10 @@ msgstr "Linked sector \"{linkedName}\" is not among these sectors"
 #: src/shell/workspace/workspace-tour.ts
 msgid "联动组"
 msgstr "Link group"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "联动组 {group}"
+msgstr "Link group {group}"
 
 #: src/analysis/ashare-tools.ts
 msgid "联动组当前（新浪）板块里的票与最新涨停标记"
@@ -19698,11 +19975,6 @@ msgstr "Rate-limited by the upstream: wait a minute or two before checking again
 msgid "被本机服务拒绝"
 msgstr "Rejected by the local service"
 
-#. placeholder {0}: count.format(row.limitedCount)
-#: src/shell/settings/McpTokens.tsx
-msgid "被限 {0} 次"
-msgstr "Limited {0} times"
-
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "装载失败"
 msgstr "Failed to load"
@@ -19710,10 +19982,6 @@ msgstr "Failed to load"
 #: src/shell/settings/PackDetail.tsx
 msgid "装进数据目录的扩展。"
 msgstr "An extension installed into the data directory."
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "要 token（文件里不带）"
-msgstr "Needs a token (not in the file)"
 
 #: src/shell/connections/ImportPreview.tsx
 msgid "要 token（配置里不带，载入后在下面的 Token 框里填）"
@@ -19731,21 +19999,13 @@ msgstr "Enter a passphrase first"
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} of the panels being closed have changed settings, indicators or drawings. Closing them discards these changes."
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "要在 {min} 到 {max} 之间"
+msgstr "Must be between {min} and {max}"
+
 #: src/connections/sources/custom-sources.ts
 msgid "要在 instruments 里列出这个源提供的品种"
 msgstr ""
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "要填 token"
-msgstr "needs a token"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "要导入的数据源"
-msgstr "Sources to import"
-
-#: src/shell/connections/SourcesExport.tsx
-msgid "要导出的数据源"
-msgstr "Sources to export"
 
 #: src/analysis/pine/session-stats.ts
 msgid "要小时线或日线"
@@ -19883,6 +20143,11 @@ msgstr "Order flow worker"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.orderBook.title"
+msgstr "Order book"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.bookDelta.title"
 msgstr "Order Book Delta"
 
@@ -19920,10 +20185,6 @@ msgstr "Order book buffer overflow"
 msgid "认不出这个文件"
 msgstr "This file isn't recognized"
 
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "认不出这个文件：要 .zip 或 .yaml"
-msgstr "Unrecognized file: use a .zip or .yaml"
-
 #: src/ledger/csv.ts
 msgid "认不出这份文件的格式（支持：KATANA 台账、币安 U 本位永续成交）"
 msgstr "Cannot recognize the file format (supported: KATANA ledger, Binance USDT-M perpetual trades)"
@@ -19944,11 +20205,6 @@ msgstr ""
 #: src/shell/menus/MainMenu.tsx
 msgid "训练场 · 看盘快问（demo）"
 msgstr "Training ground · quick market questions (demo)"
-
-#. placeholder {0}: preview.schemas .map((item) => `${item.schema}（${item.source === 'file' ? t`本地文件` : 'HTTP'}）`) .join('、')
-#: src/shell/connections/SourcesImport.tsx
-msgid "记录型 {0}"
-msgstr "Record schemas {0}"
 
 #. placeholder {0}: item.schema
 #: src/shell/connections/ImportPreview.tsx
@@ -20014,6 +20270,10 @@ msgstr "Settings pages"
 msgid "execution.risk.needsConfirm"
 msgstr "Setting a limit needs confirmation first"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "证券 API"
+msgstr ""
+
 #: src/analysis/view-switch.ts
 msgid "评级"
 msgstr "Rating"
@@ -20060,6 +20320,11 @@ msgstr "Preview"
 msgid "试穿中"
 msgstr "Previewing"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/quotes.ts
+msgid "service.bit.invalidSymbol"
+msgstr ""
+
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "语言"
 msgstr "Language"
@@ -20087,10 +20352,42 @@ msgstr "Description"
 msgid "ledger.fail.descriptionTooLong"
 msgstr "The description is at most 500 characters"
 
+#: src/shell/workspace/DockBook.tsx
+msgid "请先切换到单一市场"
+msgstr "Switch to a single market first"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/market.ts
+msgid "service.bit.notConfigured"
+msgstr ""
+
+#: src/workspace/store.ts
+msgid "请先把图表和下单面板加入同一联动组"
+msgstr "Link the chart and order ticket to the same group first"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "请先返回看盘，选择交易账户。"
+msgstr "Return to the trading desk to select a trading account."
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.invalid"
+msgstr "Submit one to four take-profit and stop-loss pairs on their own"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.pairQty"
+msgstr "Edit both exit sizes together in the levels editor"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/vipdoc.ts
 msgid "service.tdxLocal.pathInvalid"
 msgstr "Enter the full path of the vipdoc folder (starting from the drive letter or /)"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/bit/manager.ts
+msgid "service.bit.invalid"
+msgstr ""
 
 #: src/analysis/pine/session-stats.ts
 msgid "请求不对"
@@ -20132,6 +20429,10 @@ msgstr "Request rate limit (calls per minute) and the most symbols per call; loc
 #: src/connections/connect/connection-view.ts
 msgid "请确认本机服务在运行，再点「重新检查」。"
 msgstr "Make sure the local service is running, then click \"Recheck\"."
+
+#: src/connections/connect/connection-state.ts
+msgid "请重新填写 BIT 密钥。"
+msgstr ""
 
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "读不出来（主密钥换了或格式不对）：删掉重填"
@@ -20232,6 +20533,7 @@ msgid "警告"
 msgstr "Warning"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/trade-review/TradeReview.tsx
 msgid "警报"
 msgstr "Alert"
 
@@ -20285,6 +20587,10 @@ msgstr "Account"
 #: src/panels/catalog.ts
 msgid "panel.accounts.title"
 msgstr "Accounts"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -20409,6 +20715,10 @@ msgid "账户通道一次只接一个连接"
 msgstr "The account channel serves one connection at a time"
 
 #: src/connections/connect/connection-state.ts
+msgid "账户通道已被其他连接占用。"
+msgstr ""
+
+#: src/connections/connect/connection-state.ts
 msgid "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
 msgstr "The account channel is held by \"{holder}\": only one connection at a time, first connected wins. This one gets it after that connection disconnects."
 
@@ -20442,10 +20752,9 @@ msgstr "Capital expenditure"
 msgid "贸易"
 msgstr "Trade"
 
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.paper.badFees"
-msgstr ""
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "费率"
+msgstr "Fee rate"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "资产"
@@ -20679,6 +20988,14 @@ msgstr "Merge with the pane on the left"
 msgid "跟电脑一致"
 msgstr "Same as this computer"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "跟踪列表最多 200 个字符。"
+msgstr ""
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "跟踪美股"
+msgstr ""
+
 #: src/analysis/brief/display.ts
 msgid "跟阈值持平"
 msgstr "Level with the threshold"
@@ -20885,11 +21202,16 @@ msgstr "The rail must touch the right edge (x + w = {BOARD_COLS}); this tile end
 msgid "边缘"
 msgstr ""
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "过户费"
+msgstr "Transfer fee"
+
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "过滤"
 msgstr "Filter"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/trade-review/TradeReview.tsx
 msgid "运行"
 msgstr "Running"
 
@@ -20907,8 +21229,8 @@ msgid "panel.runCenter.title"
 msgstr "Run Center"
 
 #: src/workspace/templates/templates.ts
-msgid "运行中心、收件箱、仓位订单账户页签、一张小图表：先看系统怎么样、哪里要处理"
-msgstr "Run Center, Inbox, Positions / Orders / Accounts tabs and a small chart: see how the system is doing and what needs attention first"
+msgid "运行中心、收件箱、账户面板、一张小图表：先看系统怎么样、哪里要处理"
+msgstr "Run Center, Inbox, the account panel and a small chart: see how the system is doing and what needs attention first"
 
 #: src/shell/settings/packs-model.ts
 msgid "运行器"
@@ -21030,6 +21352,14 @@ msgstr "Only {days} recent days of intraday data, no estimate yet"
 msgid "近期成交"
 msgstr "Recent fills"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "返回列表"
+msgstr "Back to list"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "返回看盘"
+msgstr "Back to trading desk"
+
 #: src/panels/panel-menu.tsx
 #: src/shell/TrialBar.tsx
 #: src/workspace/pane/PaneFrame.tsx
@@ -21150,10 +21480,6 @@ msgstr "No extension packs yet"
 msgctxt "tooltip"
 msgid "还没有扩展带配色；在「设置 › 扩展」里装带配色的扩展后，这里就能选。"
 msgstr "No extension brings a palette yet; install one in Settings › Extensions and it appears here."
-
-#: src/shell/connections/SourcesTransferPane.tsx
-msgid "还没有按配置接的数据源：在上面「添加 › 自定义 API…」加，或导入别人分享的配置包。"
-msgstr "No config-based sources yet. Add one under Add › Custom API… above, or import a shared config archive."
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "还没有收藏的品种"
@@ -21390,10 +21716,6 @@ msgstr ""
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.cidReused"
 msgstr "This cid was already used for a different request"
-
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "这个 ZIP 不是数据源配置包"
-msgstr "This ZIP isn't a source config archive"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
@@ -21676,18 +21998,10 @@ msgstr "No templates under these tags"
 msgid "这份「我的工具」已经删了；在工具条上换一份"
 msgstr "This \"My tool\" was deleted; pick another on the toolbar"
 
-#: src/shell/connections/SourcesImport.tsx
-msgid "这份不是文本（UTF-8），读不了"
-msgstr "Not UTF-8 text; can't be read"
-
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.notExported"
 msgstr "This ledger has not been exported; export first, or confirm discarding explicitly (discard: true)"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "这份太大（超过 1 MiB），没有读"
-msgstr "Larger than 1 MiB; not read"
 
 #: src/analysis/RawDataView.tsx
 msgid "这份工具没有取数"
@@ -21712,15 +22026,6 @@ msgstr ""
 #: src/analysis/brief/book.ts
 msgid "这份草稿已经处理过了"
 msgstr ""
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "这份跟导出时不一样（包里的文件后来改过），按现在的内容预览"
-msgstr "Differs from the exported file (edited afterwards); previewing the current content"
-
-#. placeholder {0}: (made.ids ?? []).join('、')
-#: src/shell/connections/SourcesExport.tsx
-msgid "这几份的 YAML 读不懂，先在编辑器里改好：{0}"
-msgstr "Can't read the YAML of these; fix them in the editor first: {0}"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "这只票的 K 线没取到"
@@ -21892,10 +22197,6 @@ msgstr "This is the simulated agent's timeline scenario: this turn called 3 tool
 #: src/connections/agent/alice-sim.ts
 msgid "这是**模拟 Agent** 的回复，只在开发与测试里有，用来把对话走一遍："
 msgstr "This is a reply from the **simulated agent**, present only in development and tests, to walk through the conversation:"
-
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "这是整包备份，到「设置 › 导入与备份」导入"
-msgstr "This is a full backup. Import it under Settings › Import & backup"
 
 #: src/analysis/tools.ts
 msgid "这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。"
@@ -22343,14 +22644,9 @@ msgstr "Choose a .po file"
 msgid "选择一个面板"
 msgstr "Choose a panel"
 
-#: src/shell/connections/SourcesImport.tsx
 #: src/shell/settings/ImportCenter.tsx
 msgid "选择文件…"
 msgstr "Choose file…"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "选择要导入的数据源配置"
-msgstr "Choose source configs to import"
 
 #: src/shell/settings/ImportCenter.tsx
 msgid "选择要导入的文件"
@@ -22542,16 +22838,6 @@ msgstr "Config (YAML)"
 msgid "配置不对"
 msgstr "The config is invalid"
 
-#. placeholder {0}: extra.version ?? '?'
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "配置包的版本是 {0}，这一版只认 1"
-msgstr "This archive is version {0}; this release only reads version 1"
-
-#. placeholder {0}: needToken.map((item) => item.name).join('、')
-#: src/shell/connections/SourcesImport.tsx
-msgid "配置文件不带 token：{0} 要重新填。在上面的连接列表里点这一行的「设置」，填进 Token 框保存。"
-msgstr "Config files don't carry tokens: {0} need one again. Click Settings on that row in the connection list above, enter the token and save."
-
 #. placeholder {0}: failure.problems.length
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "配置有 {0} 处要改"
@@ -22560,10 +22846,6 @@ msgstr "The config has {0} problems to fix"
 #: src/connections/sources/custom-source-state.ts
 msgid "配置里没有写任何数据集"
 msgstr "The config does not list any dataset"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "配置里没有单独一行「id:」，改不了标识：先在编辑器里把 id 写成单独一行"
-msgstr "The config has no separate \"id:\" line, so its ID can't be changed. Put id on its own line in the editor first"
 
 #: src/shell/connections/CustomVenues.tsx
 msgid "配置里的 venue 写内置的场所，或在这里登记自己的（大写字母开头，3 到 16 位大写字母与数字）。"
@@ -22958,6 +23240,14 @@ msgstr "The colored dot on the left of a panel toolbar is its link group: click 
 msgid "面板模板"
 msgstr "Panel templates"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "面板联动"
+msgstr "Link panels"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "面板联动设置"
+msgstr "Panel linking"
+
 #: src/shell/settings/RefreshSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "面板自动刷新"
@@ -22971,10 +23261,6 @@ msgstr "Panel menu"
 #: src/shell/settings/SoundSettingsPage.tsx
 msgid "音量"
 msgstr "Volume"
-
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "顶层"
-msgstr "top level"
 
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏。改了就生效，所有工作区共用。"
@@ -23246,6 +23532,10 @@ msgstr ""
 msgid "首板 {0}"
 msgstr "First board {0}"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "首笔成交号"
+msgstr "First fill ID"
+
 #: src/time/zone.ts
 msgid "香港"
 msgstr "Hong Kong"
@@ -23295,6 +23585,10 @@ msgstr "Advanced"
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "高级：数据来源优先级"
 msgstr "Advanced: data source priority"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "默认"
+msgstr "Default"
 
 #: src/connections/connect/connection.ts
 msgid "默认：k-atana 状态目录下的 engine/engine.toml"
@@ -23402,15 +23696,497 @@ msgstr ""
 msgid "龙虎榜成交额"
 msgstr ""
 
-#. placeholder {0}: counts.marketOnly
-#: src/connections/connect/connection-summary.ts
-msgid "{0, plural, other {# 个仅行情}}"
-msgstr "{0, plural, other {# market data only}}"
+#. placeholder {0}: item.message ?? ''
+#: src/shell/connections/SourcesImport.tsx
+msgid "：{0}"
+msgstr ": {0}"
 
-#. placeholder {0}: testedAt()
-#: src/shell/connections/ConnectionList.tsx
-msgid "{0} BIT 账户已连接，只读同步。"
+#: src/shell/connections/SourcesExport.tsx
+msgid "（一次最多 {MAX_SOURCES} 份）"
+msgstr " (at most {MAX_SOURCES} at a time)"
+
+#. placeholder {0}: portable.authParam
+#: src/shell/connections/SourcesExport.tsx
+msgid "（导入后要填 token，经 URL 参数 {0} 带上）"
+msgstr " (needs a token after import, sent as URL parameter {0})"
+
+#. placeholder {0}: cards.length
+#: src/shell/connections/SourcesImport.tsx
+msgid "{0, plural, other {# 份}}（没有清单，按包里的 .yaml 读）"
+msgstr "{0, plural, one {# config} other {# configs}} (no manifest; reading the .yaml files in the archive)"
+
+#. placeholder {0}: sources.length
+#: src/shell/connections/SourcesTransferPane.tsx
+msgid "{0} 份"
+msgstr "{0}"
+
+#. placeholder {0}: tally.broken
+#: src/shell/connections/SourcesImport.tsx
+msgid "{0} 份不能导入"
+msgstr "{0} can't be imported"
+
+#. placeholder {0}: tally.clashing
+#: src/shell/connections/SourcesImport.tsx
+msgid "{0} 份撞名待改"
+msgstr "{0} need a new ID"
+
+#. placeholder {0}: card.id
+#: src/shell/connections/SourcesImport.tsx
+msgid "{0} 是内置数据源的 id，不能用：改个标识"
+msgstr "{0} belongs to a built-in source. Pick another ID"
+
+#. placeholder {0}: row.name
+#: src/shell/settings/McpTokens.tsx
+msgid "{0} 每分钟上限"
+msgstr "Per-minute limit for {0}"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "{name} 的问题"
+msgstr "Problems in {name}"
+
+#. placeholder {0}: list.join('、')
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "{owner}：{0}"
+msgstr "{owner}: {0}"
+
+#: src/ui/FreshnessBadge.tsx
+msgid "{said}，点一下重新取数"
+msgstr "{said}, click to fetch again"
+
+#: src/ui/FreshnessBadge.tsx
+msgid "{status}：{reading}"
+msgstr "{status}: {reading}"
+
+#: src/shell/connections/SourcesExport.tsx
+msgid "token 在本机保险箱里，不进文件"
+msgstr "The token stays in the local vault and is not exported"
+
+#. placeholder {0}: item.name
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "URL 参数 {0}"
+msgstr "URL parameter {0}"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "URL 用户名与密码"
+msgstr "URL user name and password"
+
+#: src/shell/connections/SourcesExport.tsx
+msgid "YAML 读不懂，不能导出：先在编辑器里改好"
+msgstr "Can't read this YAML. Fix it in the editor before exporting"
+
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "YAML 读不懂，先改好再导出"
+msgstr "Can't read this YAML. Fix it before exporting"
+
+#: src/workspace/templates/templates.ts
+msgid "一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志"
+msgstr "One large chart, order ticket and DOM as tabs on the right, positions, orders, accounts and journal at the bottom"
+
+#: src/shell/connections/SourcesExport.tsx
+msgid "一次最多导出 {MAX_SOURCES} 份"
+msgstr "You can export at most {MAX_SOURCES} at a time"
+
+#: src/shell/connections/SourcesTransferPane.tsx
+msgid "一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。"
+msgstr "Export several configs as one ZIP, with tokens and credential-like parameters removed. Imports are previewed one by one and only create new sources; existing ones are never overwritten."
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "不填也行，导入后再填"
+msgstr "Optional. You can add it after importing"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "不能导入"
+msgstr "Can't import"
+
+#: src/shell/settings/McpTokens.tsx
+msgctxt "MCP 令牌的每分钟上限"
+msgid "不限"
+msgstr "No limit"
+
+#. placeholder {0}: formatTime(time)
+#: src/shell/settings/McpTokens.tsx
+msgid "今天 {0}"
+msgstr "today {0}"
+
+#. placeholder {0}: strippedSummary(stripped)
+#: src/shell/connections/SourcesExport.tsx
+msgid "会去掉：{0}"
+msgstr "Will remove: {0}"
+
+#: src/shell/connections/SourcesExport.tsx
+msgid "先勾要导出的数据源"
+msgstr "Select the sources to export first"
+
+#. placeholder {0}: sources.length
+#: src/shell/connections/SourcesExport.tsx
+msgid "共 {0, plural, other {# 份}}"
+msgstr "{0, plural, one {# source} other {# sources}}"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "内置 id"
+msgstr "Built-in ID"
+
+#. placeholder {0}: when(row.lastLimitedAt)
+#: src/shell/settings/McpTokens.tsx
+msgid "最近 {0}"
+msgstr "Last {0}"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "刚刚有人建了同名的数据源，没有覆盖它"
+msgstr "A source with this ID was just created elsewhere; it was not overwritten"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "包内重名"
+msgstr "Duplicate in archive"
+
+#. placeholder {0}: card.id
+#: src/shell/connections/SourcesImport.tsx
+msgid "包里另一份也叫 {0}：改个标识，或只勾其中一份"
+msgstr "Another config in this archive is also {0}. Rename one, or select only one of them"
+
+#. placeholder {0}: extra.count ?? '?'
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "包里有 {0} 份配置，一次最多 {MAX_SOURCES} 份，请分开打包"
+msgstr "The archive has {0} configs; at most {MAX_SOURCES} can be imported at once. Split it into smaller archives"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "包里没有数据源配置（.yaml）"
+msgstr "The archive contains no source configs (.yaml)"
+
+#. placeholder {0}: stripped.length
+#: src/shell/connections/SourcesExport.tsx
+msgid "去掉 {0} 项"
+msgstr "{0} removed"
+
+#: src/shell/connections/SourcesExport.tsx
+msgid "反选"
+msgstr "Invert"
+
+#. placeholder {0}: item.name
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "固定参数 {0}"
+msgstr "fixed parameter {0}"
+
+#: src/workspace/templates/templates.ts
+msgid "图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户"
+msgstr "Chart, watchlist and symbol details, with market depth, positions, orders and accounts stacked in the lower right"
+
+#. placeholder {0}: tally.ready
+#: src/shell/connections/SourcesImport.tsx
+msgid "导入 {0} 份"
+msgstr "Import {0}"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "导入 {name}"
+msgstr "Import {name}"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "导入前逐份预览；只新建，不覆盖已有的配置与 token。ZIP 最多 {MAX_SOURCES} 份、4 MiB"
+msgstr "Each config is previewed before importing. Only new sources are created; existing configs and tokens are left alone. ZIP: up to {MAX_SOURCES} configs, 4 MiB"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "导入数据源配置"
+msgstr "Import source configs"
+
+#: src/shell/connections/SourcesExport.tsx
+msgid "导出 ZIP"
+msgstr "Export ZIP"
+
+#. placeholder {0}: new Date(phase.manifest.createdAt).toLocaleString()
+#. placeholder {1}: cards.length
+#: src/shell/connections/SourcesImport.tsx
+msgid "导出于 {0} · {1, plural, other {# 份}}"
+msgstr "Exported {0} · {1, plural, one {# config} other {# configs}}"
+
+#: src/shell/connections/SourcesExport.tsx
+msgid "导出数据源配置"
+msgstr "Export source configs"
+
+#. placeholder {0}: strippedSummary(stripped)
+#: src/shell/connections/SourcesImport.tsx
+msgid "导出时去掉了：{0}"
+msgstr "Removed on export: {0}"
+
+#: src/workspace/templates/templates.ts
+msgid "左边下单面板，中间图表，右边盘口与成交，底栏仓位、订单、账户"
+msgstr "Order ticket on the left, chart in the middle, order book and trades on the right, positions, orders and accounts below"
+
+#: src/workspace/templates/templates.ts
+msgid "左边盘口与成交，中间图表，右边下单面板，底栏仓位、订单、账户"
+msgstr "Order book and trades on the left, chart in the middle, order ticket on the right, positions, orders and accounts below"
+
+#: src/workspace/templates/templates.ts
+msgid "左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户"
+msgstr "Watchlist on the left, chart in the middle, order book and trades on the right, positions, orders and accounts below"
+
+#: src/workspace/templates/templates.ts
+msgid "左边运行中心的策略列表，右边账户、订单、成交、日志页签，下面交易日志的统计与盈亏日历"
 msgstr ""
+
+#. placeholder {0}: tally.ready
+#: src/shell/connections/SourcesImport.tsx
+msgid "已勾 {0} 份"
+msgstr "{0} selected"
+
+#. placeholder {0}: target.id
+#. placeholder {1}: portable.stripped.length
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "已导出 {0}.yaml，去掉了 {1} 项凭据（token 本来就不在文件里）"
+msgstr "Exported {0}.yaml with {1} credential(s) removed (tokens are never in the file)"
+
+#. placeholder {0}: target.id
+#: src/shell/connections/CustomSourceEditor.tsx
+msgid "已导出 {0}.yaml（token 不在文件里）"
+msgstr "Exported {0}.yaml (the token is not in the file)"
+
+#. placeholder {0}: picked.length
+#: src/shell/connections/SourcesExport.tsx
+msgid "已导出 {name}：{0, plural, other {# 份}}，去掉了 {strippedCount, plural, other {# 项凭据}}"
+msgstr "Exported {name}: {0, plural, one {# source} other {# sources}}, {strippedCount, plural, one {# credential} other {# credentials}} removed"
+
+#. placeholder {0}: picked.length
+#: src/shell/connections/SourcesExport.tsx
+msgid "已导出 {name}：{0, plural, other {# 份}}，没有要去掉的凭据"
+msgstr "Exported {name}: {0, plural, one {# source} other {# sources}}, no credentials to remove"
+
+#. placeholder {0}: card.id
+#: src/shell/connections/SourcesImport.tsx
+msgid "已有 id 为 {0} 的数据源，不会覆盖它；换个标识就能另存为新的一份"
+msgstr "A source with ID {0} already exists and won't be overwritten. Give this one a new ID to save it as a new source"
+
+#. placeholder {0}: picked.length
+#: src/shell/connections/SourcesExport.tsx
+msgid "已选 {0} 份 · 将去掉 {strippedCount} 项凭据"
+msgstr "{0} selected · {strippedCount} credential(s) will be removed"
+
+#. placeholder {0}: picked.length
+#: src/shell/connections/SourcesExport.tsx
+msgid "已选 {0} 份 · 没有要去掉的凭据"
+msgstr "{0} selected · no credentials to remove"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "把 .zip 或 .yaml 拖到这里"
+msgstr "Drop a .zip or .yaml here"
+
+#: src/shell/connections/SourcesTransferPane.tsx
+msgid "按配置接的数据源"
+msgstr "Config-based sources"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "换个文件"
+msgstr "Choose another file"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "搜索，或输入比值，如 SPY/GLD"
+msgstr "Search, or type a ratio such as SPY/GLD"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "撞名"
+msgstr "ID taken"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "改名后新建"
+msgstr "New (renamed)"
+
+#. placeholder {0}: preview.datasets.join('、')
+#: src/shell/connections/SourcesImport.tsx
+msgid "数据集 {0}"
+msgstr "Datasets {0}"
+
+#. placeholder {0}: kinds.join('、')
+#: src/shell/connections/SourcesExport.tsx
+msgid "数据集：{0}"
+msgstr "Datasets: {0}"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "文件太大：ZIP 最多 4 MiB，单个 .yaml 最多 1 MiB"
+msgstr "File too large: a ZIP can be up to 4 MiB, a single .yaml up to 1 MiB"
+
+#. placeholder {0}: strippedSummary(card.strippedOnRead)
+#: src/shell/connections/SourcesImport.tsx
+msgid "文件里带着凭据，导入时去掉了：{0}"
+msgstr "The file contained credentials; removed on import: {0}"
+
+#. placeholder {0}: made.length
+#. placeholder {1}: failed.length
+#: src/shell/connections/SourcesImport.tsx
+msgid "新建了 {0, plural, other {# 份}}，{1, plural, other {# 份}}没导入。已有的数据源、配置与 token 都没动"
+msgstr "Created {0, plural, one {# source} other {# sources}}; {1, plural, one {# was} other {# were}} not imported. Existing sources, configs and tokens were not changed"
+
+#. placeholder {0}: made.length
+#: src/shell/connections/SourcesImport.tsx
+msgid "新建了 {0, plural, other {# 份}}。已有的数据源、配置与 token 都没动"
+msgstr "Created {0, plural, one {# source} other {# sources}}. Existing sources, configs and tokens were not changed"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "新建的"
+msgstr "Created"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "新标识"
+msgstr "New ID"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "本地文件"
+msgstr "local file"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "标识不合规"
+msgstr "Invalid ID"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "标识要小写字母开头，只用小写字母、数字、短横线，2 到 32 位"
+msgstr "IDs start with a lowercase letter and use only lowercase letters, digits and hyphens, 2 to 32 characters"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "检查中"
+msgstr "Checking"
+
+#: src/shell/settings/McpTokens.tsx
+msgid "次/分"
+msgstr "/min"
+
+#: src/shell/connections/SourcesTransferPane.tsx
+msgid "正在载入…"
+msgstr "Loading…"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "正在逐份检查（还剩 {checking} 份）…"
+msgstr "Checking each config ({checking} left)…"
+
+#: src/shell/settings/McpTokens.tsx
+msgid "每分钟上限按令牌算，改了立即生效，0 是不限；超过的调用回 429，并告诉 Agent 等几秒再试。"
+msgstr "The per-minute limit applies to each token and takes effect at once; 0 means no limit. Calls over the limit get a 429 that tells the agent how many seconds to wait."
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "没导入的"
+msgstr "Not imported"
+
+#: src/shell/connections/SourcesExport.tsx
+msgid "没有凭据，原样导出"
+msgstr "No credentials; exported as is"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "没有可以导入的：每份的原因写在卡上"
+msgstr "Nothing can be imported; each card says why"
+
+#: src/shell/settings/McpTokens.tsx
+msgid "没有改成上限：本机服务没有答复。"
+msgstr "The limit was not changed: the local service did not answer."
+
+#: src/shell/settings/McpTokens.tsx
+msgid "没被限过"
+msgstr "Never limited"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "清单里有这份，包里却没有这个文件"
+msgstr "Listed in the manifest but missing from the archive"
+
+#: src/ui/FreshnessBadge.tsx
+msgid "点一下重新取数"
+msgstr "Click to fetch again"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "现在填 token"
+msgstr "Enter token now"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "用 {suggested}"
+msgstr "Use {suggested}"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
+msgstr "Practice accounts on live quotes, no real money. Orders use the same order panel and on-chart trading; A-shares follow T+1, price limits and a 100-share minimum."
+
+#. placeholder {0}: count.format(row.limitedCount)
+#: src/shell/settings/McpTokens.tsx
+msgid "被限 {0} 次"
+msgstr "Limited {0} times"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "要 token（文件里不带）"
+msgstr "Needs a token (not in the file)"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "要填 token"
+msgstr "needs a token"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "要导入的数据源"
+msgstr "Sources to import"
+
+#: src/shell/connections/SourcesExport.tsx
+msgid "要导出的数据源"
+msgstr "Sources to export"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "认不出这个文件：要 .zip 或 .yaml"
+msgstr "Unrecognized file: use a .zip or .yaml"
+
+#. placeholder {0}: preview.schemas .map((item) => `${item.schema}（${item.source === 'file' ? t`本地文件` : 'HTTP'}）`) .join('、')
+#: src/shell/connections/SourcesImport.tsx
+msgid "记录型 {0}"
+msgstr "Record schemas {0}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.badFees"
+msgstr ""
+
+#: src/workspace/templates/templates.ts
+msgid "运行中心、收件箱、仓位订单账户页签、一张小图表：先看系统怎么样、哪里要处理"
+msgstr "Run Center, Inbox, Positions / Orders / Accounts tabs and a small chart: see how the system is doing and what needs attention first"
+
+#: src/shell/connections/SourcesTransferPane.tsx
+msgid "还没有按配置接的数据源：在上面「添加 › 自定义 API…」加，或导入别人分享的配置包。"
+msgstr "No config-based sources yet. Add one under Add › Custom API… above, or import a shared config archive."
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "这个 ZIP 不是数据源配置包"
+msgstr "This ZIP isn't a source config archive"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "这份不是文本（UTF-8），读不了"
+msgstr "Not UTF-8 text; can't be read"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "这份太大（超过 1 MiB），没有读"
+msgstr "Larger than 1 MiB; not read"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "这份跟导出时不一样（包里的文件后来改过），按现在的内容预览"
+msgstr "Differs from the exported file (edited afterwards); previewing the current content"
+
+#. placeholder {0}: (made.ids ?? []).join('、')
+#: src/shell/connections/SourcesExport.tsx
+msgid "这几份的 YAML 读不懂，先在编辑器里改好：{0}"
+msgstr "Can't read the YAML of these; fix them in the editor first: {0}"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "这是整包备份，到「设置 › 导入与备份」导入"
+msgstr "This is a full backup. Import it under Settings › Import & backup"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "选择要导入的数据源配置"
+msgstr "Choose source configs to import"
+
+#. placeholder {0}: extra.version ?? '?'
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "配置包的版本是 {0}，这一版只认 1"
+msgstr "This archive is version {0}; this release only reads version 1"
+
+#. placeholder {0}: needToken.map((item) => item.name).join('、')
+#: src/shell/connections/SourcesImport.tsx
+msgid "配置文件不带 token：{0} 要重新填。在上面的连接列表里点这一行的「设置」，填进 Token 框保存。"
+msgstr "Config files don't carry tokens: {0} need one again. Click Settings on that row in the connection list above, enter the token and save."
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "配置里没有单独一行「id:」，改不了标识：先在编辑器里把 id 写成单独一行"
+msgstr "The config has no separate \"id:\" line, so its ID can't be changed. Put id on its own line in the editor first"
+
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "顶层"
+msgstr "top level"
 
 #. placeholder {0}: from!.slice(0, 5)
 #: src/analysis/adapters/ReminderListView.tsx
@@ -23422,14 +24198,6 @@ msgstr "{0}, full day"
 msgid "{0} 读取"
 msgstr "Read at {0}"
 
-#: src/shell/trade-review/TradeReview.tsx
-msgid "{accountName}还没有已平仓交易"
-msgstr "{accountName} has no closed trades yet"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "{date} · {count} 次成交"
-msgstr "{date} · Fills: {count}"
-
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "{from} 以来"
 msgstr "Since {from}"
@@ -23439,102 +24207,9 @@ msgstr "Since {from}"
 msgid "{joined} 等 {0} 条"
 msgstr "{joined} and others ({0} in all)"
 
-#: src/shell/workspace/DockSync.tsx
-msgid "{label} 价格轴"
-msgstr "{label} price scale"
-
-#: src/shell/workspace/DockSync.tsx
-msgid "{label} 联动组"
-msgstr "{label} link group"
-
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "{n} 条新提醒"
 msgstr "{n} new alerts"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "{n} 次成交"
-msgstr "Fills: {n}"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "{side}{action}"
-msgstr "{side} to {action}"
-
-#: src/connections/connect/connection-state.ts
-msgid "BIT 只同步账户、持仓和订单。"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/quotes.ts
-msgid "service.bit.noQuote"
-msgstr ""
-
-#: src/connections/connect/connection.ts
-msgid "BIT 美股"
-msgstr "BIT US stocks"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/market.ts
-msgid "service.bit.noData"
-msgstr ""
-
-#: src/shell/connections/ConnectionList.tsx
-msgid "BIT 美股配置已保存，连接状态见下方。"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/quotes.ts
-msgid "service.bit.denied"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/quotes.ts
-msgid "service.bit.failed"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/quotes.ts
-msgid "service.bit.quota"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/quotes.ts
-msgid "service.bit.sessionChanged"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/market.ts
-msgid "service.bit.scope"
-msgstr ""
-
-#: src/connections/connect/connection-state.ts
-msgid "BIT 账户同步失败。"
-msgstr ""
-
-#: src/shell/connections/ConnectionList.tsx
-msgid "BIT 账户尚未连接。"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/manager.ts
-msgid "service.bit.accountFailed"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/manager.ts
-msgid "service.bit.utaFailed"
-msgstr ""
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "UTA 股票 API"
-msgstr ""
-
-#: src/connections/connect/connection-state.ts
-msgid "UTA 行情需另接数据源。"
-msgstr ""
-
-#: src/workspace/templates/templates.ts
-msgid "一张大图表，右边下单、市场深度与深度曲线，底栏账户与交易日志"
-msgstr "Large chart with order ticket, DOM and depth curve on the right. Account and journal below."
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "上次收盘（15:00）以来的公告，按标题归类，会有漏的和错的；没写增减的权益变动不收。要当心的是退市风险、监管、严重异动、减持。读取时刻不是公告的发布时刻。"
@@ -23544,60 +24219,14 @@ msgstr "Announcements since the last close (15:00), sorted by title, so some are
 msgid "上次收盘以来的公告按类别归好：退市、监管、异常波动、停复牌、增减持，自选与持仓置顶，写明取没取全；点一行联动"
 msgstr "Announcements since the last close by type: delisting, regulatory, unusual moves, halts, shareholder trades. Your symbols first, says if the read is complete; click a row to link"
 
-#: src/workspace/templates/templates.ts
-msgid "下单"
-msgstr "Order"
-
-#: src/connections/connect/connection-state.ts
-msgid "不可下单"
-msgstr ""
-
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "严重异动"
 msgstr "Severe moves"
-
-#. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.venue.cgb.name"
-msgstr "Ministry of Finance of China"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "中文的排在前面；句子的语言跟着语音走"
 msgstr "Chinese voices are listed first; sentences follow the voice's language"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "买卖"
-msgstr "Side"
-
-#: src/shell/TradeDesk.tsx
-msgid "交易台"
-msgstr "Trading desk"
-
-#: src/shell/TradeDesk.tsx
-msgid "交易场景"
-msgstr "Trading views"
-
-#: src/shell/trade-review/TradeReview.tsx
-#: src/shell/TradeDesk.tsx
-msgid "交易复盘"
-msgstr "Trade review"
-
-#: src/shell/workspace/DockSync.tsx
-msgid "交易日"
-msgstr "Trade date"
-
-#: src/shell/TradeDesk.tsx
-msgid "交易栏置顶"
-msgstr "Dock trading bar at top"
-
-#: src/shell/TradeDesk.tsx
-msgid "交易栏设置"
-msgstr "Trading bar settings"
-
-#: src/connections/connect/connection-summary.ts
-msgid "仅行情 · 账户未配置"
-msgstr "Market data only · Account not configured"
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "今天 {day}"
@@ -23626,43 +24255,9 @@ msgctxt "tooltip"
 msgid "价格提醒与 A 股异动用语音念出来：开关、语音、语速、音量、念哪几档、试听"
 msgstr "Read price alerts and China A-share moves aloud: on/off, voice, rate, volume, which levels, preview"
 
-#: src/shell/workspace/DockSync.tsx
-msgid "价格轴"
-msgstr "Price scale"
-
-#: src/workspace/store.ts
-msgid "价格须为正数"
-msgstr "Price must be positive"
-
 #: src/shell/settings/VoiceSettings.tsx
 msgid "会念："
 msgstr "Will say: "
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.levels.tooMuch"
-msgstr "Total exit size cannot exceed the open position"
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "修改接口或跟踪列表后，请重新填写密钥。"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.category.bonds"
-msgstr "Bonds"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "做多"
-msgstr "Long"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "做空"
-msgstr "Short"
-
-#: src/workspace/pane/FloatingPane.tsx
-msgid "停靠回工作区"
-msgstr "Dock in workspace"
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "全部公司"
@@ -23698,198 +24293,33 @@ msgstr "Oldest"
 msgid "最近一句是「{0}」。没有单独提示的：{list}"
 msgstr "Latest: “{0}”. Not shown separately: {list}"
 
-#: src/shell/trade-review/TradeReview.tsx
-msgid "最近平仓"
-msgstr "Last exit"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "净盈亏"
-msgstr "Net P&L"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "减仓"
-msgstr "reduce"
-
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "减持"
 msgstr "Sales"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.levels.paperOnly"
-msgstr "Multiple exits are available for local crypto paper trading only"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "加仓"
-msgstr "add"
-
-#: src/shell/workspace/DockSync.tsx
-msgid "加入已有组会跟随该组品种。账户选择不变。"
-msgstr "Joining a group follows its symbol without changing the account."
-
-#: src/shell/TradeDesk.tsx
-msgid "区间按钮跟随图表"
-msgstr "Keep range controls with each chart"
-
-#: src/shell/workspace/DockSync.tsx
-msgid "十字线"
-msgstr "Crosshair"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "单笔复盘"
-msgstr "Trade details"
-
-#: src/shell/menus/SymbolSearch.tsx
-msgid "参考"
-msgstr "Reference"
-
-#. js-lingui-explicit-id
-#: src/shell/menus/SymbolSearch.tsx
-msgid "symbol.kind.convertible"
-msgstr ""
 
 #: src/shell/alerts/AlertToasts.tsx
 msgid "合并念"
 msgstr "Read together"
 
-#: src/shell/trade-review/TradeReview.tsx
-msgid "合并显示 {n} 次成交"
-msgstr "Grouped fills: {n}"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.invalid.multiplePaperExits"
-msgstr "This position has multiple exits of the same kind. Edit each order on the chart."
-
-#: src/shell/workspace/DockSync.tsx
-msgid "同组切换品种"
-msgstr "Link symbols by group"
-
-#: src/shell/workspace/DockSync.tsx
-msgid "同组同品种的面板各自开启后同步价格范围。双列或单侧盘口独立滚动。"
-msgstr "Enable on each panel with the same group and symbol to sync price ranges. Two-column and single-sided books scroll independently."
-
-#: src/workspace/templates/templates.ts
-msgid "四格交易"
-msgstr "Four-pane trading"
-
-#: src/shell/menus/SymbolSearch.tsx
-msgid "国债现券"
-msgstr "Government bond"
-
-#: src/workspace/store.ts
-msgid "图表品种已变化，请重新选择价格"
-msgstr "Chart symbol changed. Pick a new price."
-
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "增持与不减持"
 msgstr "Buys and no-sale pledges"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "委托号"
-msgstr "Order ID"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgid "它没有语音合成（speechSynthesis）。换用新版的 Chrome、Edge 或 Safari 打开 KATANA。"
 msgstr "It has no speech synthesis (speechSynthesis). Open KATANA in a recent Chrome, Edge or Safari."
 
-#: src/workspace/pane/FloatingPane.tsx
-msgid "定位浮窗"
-msgstr "Focus window"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/manager.ts
-msgid "service.bit.vault"
-msgstr ""
-
-#: src/shell/TradeDesk.tsx
-msgid "展开自选与盘口"
-msgstr "Show watchlist and order book"
-
-#: src/workspace/templates/templates.ts
-msgid "左上主图、左下账户，右侧切换订单簿、下单与自选"
-msgstr "Chart above account, with order book, order entry and watchlist tabs on the right"
-
-#: src/workspace/templates/templates.ts
-msgid "左上可切换图表、深度曲线与自选，左下账户与交易日志，右侧订单簿内含 Delta 和 DOM"
-msgstr "Chart, depth curve and watchlist tabs above the account and journal. The full-height order book on the right includes Delta and DOM."
-
-#: src/workspace/templates/templates.ts
-msgid "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
-msgstr "Switch between the watchlist and order book on the left. View charts, symbol details, depth and trades in the center, place orders on the right and manage your account below."
-
 #: src/workspace/templates/templates.ts
 msgid "左侧图表与策略回测同屏，右侧切换运行中心和账户交易日志"
 msgstr "Chart and backtest on the left, run center and trading journal on the right"
-
-#: src/workspace/templates/templates.ts
-msgid "左边下单面板，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
-msgstr "Order ticket on the left, chart in the middle, book, depth curve and trades on the right. Account and journal below."
-
-#: src/workspace/templates/templates.ts
-msgid "左边盘口、深度曲线与成交，中间图表，右边下单面板，底栏账户与交易日志"
-msgstr "Book, depth curve and trades on the left, chart in the middle and order ticket on the right. Account and journal below."
-
-#: src/workspace/templates/templates.ts
-msgid "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
-msgstr "Watchlist on the left, chart in the middle, book, depth curve and trades on the right. Account and journal below."
-
-#: src/workspace/templates/templates.ts
-msgid "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
-msgstr "Strategies on the left, account and trading journal at the top right, system logs and order ticket below"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "已平仓 {count} 笔"
-msgstr "Closed trades: {count}"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "已平仓交易"
-msgstr "Closed trades"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgid "已选的语音在这台电脑上没有（现在用自动）"
 msgstr "The chosen voice isn't on this computer (using Automatic)"
 
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/market.ts
-msgid "service.bit.note"
-msgstr ""
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "平仓"
-msgstr "Close"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "平仓后可在这里核对成交与费用。"
-msgstr "Review fills and fees here after closing a position."
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "平仓均价"
-msgstr "Avg exit"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "平仓时间"
-msgstr "Close time"
-
-#: src/shell/workspace/DockBook.tsx
-msgid "并回订单簿"
-msgstr "Dock with order book"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "开仓"
-msgstr "Opened"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "开仓均价"
-msgstr "Avg open price"
-
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "异常波动"
 msgstr "Unusual moves"
-
-#: src/shell/menus/SymbolSearch.tsx
-msgid "当前目录未覆盖这个类别"
-msgstr "No listings in this category yet"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
@@ -23905,50 +24335,9 @@ msgctxt "tooltip"
 msgid "念完了。没听到：看系统音量与上面的音量"
 msgstr "Done. Heard nothing? Check the system volume and the volume above"
 
-#: src/shell/TradeDesk.tsx
-msgid "恢复交易栏默认设置"
-msgstr "Reset trading bar"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "成交价"
-msgstr "Fill price"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "成交后持仓"
-msgstr "Position after fill"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "成交时间"
-msgstr "Fill time"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "成交时间线"
-msgstr "Fill timeline"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "成交明细"
-msgstr "Fill details"
-
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "我的票"
 msgstr "My symbols"
-
-#: src/shell/workspace/DockBook.tsx
-msgid "拆分盘口"
-msgstr "Split order book"
-
-#: src/shell/workspace/DockBook.tsx
-msgid "拆到下方"
-msgstr "Split below"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.levels.stale"
-msgstr "The position or its exits changed. Refresh and try again."
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "持仓时长"
-msgstr "Holding time"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
@@ -23959,125 +24348,30 @@ msgstr "Reads one sentence with the current voice, rate and volume"
 msgid "按类别分组"
 msgstr "Group by type"
 
-#: src/shell/connections/ConnectionForm.tsx
-msgid "接口"
-msgstr ""
-
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "搜代码、简称、标题"
 msgstr "Search code, name, title"
-
-#: src/shell/menus/SymbolSearch.tsx
-msgid "搜索代码、名称或拼音，如 00700、AAPL、US10Y、EURUSD"
-msgstr "Search by symbol or name, e.g. 00700, AAPL, US10Y or EURUSD"
-
-#: src/shell/menus/SymbolSearch.tsx
-msgctxt "国债收益率"
-msgid "收益率"
-msgstr "Yield"
-
-#: src/shell/TradeDesk.tsx
-msgid "收起自选与盘口"
-msgstr "Hide watchlist and order book"
-
-#: src/shell/workspace/DockBook.tsx
-msgid "无法拆分，请尝试添加为页签"
-msgstr "Cannot split here. Try adding a tab."
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "时间次序"
 msgstr "Time order"
 
-#: src/shell/workspace/DockSync.tsx
-msgid "时间范围"
-msgstr "Time range"
-
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "昨 {clock}"
 msgstr "Yday {clock}"
-
-#: src/shell/TradeDesk.tsx
-msgid "显示最近平仓"
-msgstr "Show last exit"
-
-#: src/shell/TradeDesk.tsx
-msgid "显示当前账户"
-msgstr "Show current account"
-
-#: src/shell/TradeDesk.tsx
-msgid "显示时钟与延迟"
-msgstr "Show clock and latency"
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "服务验证通过，尚未保存。"
-msgstr ""
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "期初持仓"
-msgstr "Starting position"
-
-#: src/shell/menus/SymbolSearch.tsx
-msgid "未接行情"
-msgstr "No live feed"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "未选择交易账户"
-msgstr "No trading account selected"
 
 #: src/connections/agent/builtin-chat.ts
 msgid "本机服务在写这一轮时停了，这一轮没写完。再发一句接着聊。"
 msgstr "The local service stopped while writing this turn, so it is unfinished. Send another message to carry on."
 
-#: src/shell/trade-review/TradeReview.tsx
-msgid "本笔成交"
-msgstr "Fills in this trade"
-
-#. placeholder {0}: fills.length
-#: src/shell/trade-review/TradeReview.tsx
-msgid "本笔成交 · {0} 次"
-msgstr "Trade fills · {0}"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "本笔成交时间线"
-msgstr "Trade fill timeline"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "本笔结算"
-msgstr "Trade settlement"
-
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "查到的部分里还没有要提醒的"
 msgstr "Nothing to flag in what has been read so far"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "查看时间线"
-msgstr "View timeline"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "查看明细"
-msgstr "View details"
-
-#: src/shell/connections/ConnectionsDialog.tsx
-msgid "模拟交易"
-msgstr ""
-
-#: src/workspace/store.ts
-msgid "模拟账户已变化，请重新选择价格"
-msgstr "Paper account changed. Pick a new price."
-
-#. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.venue.fx.name"
-msgstr "European Central Bank"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "正在念…"
 msgstr "Speaking…"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "毛盈亏"
-msgstr "Gross P&L"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
@@ -24098,10 +24392,6 @@ msgstr "Not finished: the speech engine never answered"
 msgid "没有中文语音"
 msgstr "No Chinese voice"
 
-#: src/shell/trade-review/TradeReview.tsx
-msgid "没有成交"
-msgstr "No executions"
-
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "没有符合筛选的提醒"
 msgstr "No alerts match the filters"
@@ -24113,10 +24403,6 @@ msgstr "Incomplete: read back to {reached}. Anything earlier (to {from}) can’t
 #: src/analysis/premarket-tools.ts
 msgid "没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。表里列最新的 90 条，一共几条看上面的读数。「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。"
 msgstr "With no trading day selected, covers disclosures since the last close (15:00); otherwise that day’s. The table lists the latest 90; the total is above. Shareholder trades are equity-change announcements whose titles mention buying or selling. Titles are the companies’ own. Data from CNINFO’s public web interface."
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "测试连接"
-msgstr ""
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
@@ -24136,47 +24422,19 @@ msgstr "The browser only allows sound after the page has been clicked (autoplay 
 msgid "浏览器还没报来语音列表。一直是空的，说明系统里没装语音：Linux 要装 speech-dispatcher 一类的语音引擎；装好后重开浏览器。"
 msgstr "The browser hasn't reported any voices yet. If the list stays empty, the system has no voices installed: on Linux install a speech engine such as speech-dispatcher, then restart the browser."
 
-#: src/workspace/pane/FloatingPane.tsx
-msgid "浮窗被拦截，请允许此站点打开弹窗"
-msgstr "Popup blocked. Allow popups for this site."
-
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "涨停、炸板、回封"
 msgstr "Limit up, broken limit, resealed"
 
-#: src/shell/workspace/DockBook.tsx
-msgid "添加为页签"
-msgstr "Add as tab"
-
-#: src/shell/workspace/DockSync.tsx
-msgid "独立"
-msgstr "Independent"
-
 #: src/shell/settings/VoiceSettings.tsx
 msgid "用语音念提醒"
 msgstr "Read alerts aloud"
-
-#: src/workspace/templates/templates.ts
-msgid "盘口盯盘"
-msgstr "Order flow desk"
 
 #. placeholder {0}: coverage.scanned.toLocaleString('en-US')
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "看了 {0} 条公告"
 msgstr "{0} announcements checked"
-
-#: src/workspace/pane/FloatingPane.tsx
-msgid "知道了"
-msgstr "Got it"
-
-#: src/workspace/pane/FloatingPane.tsx
-msgid "移到浮窗"
-msgstr "Move to window"
-
-#: src/shell/workspace/DockBook.tsx
-msgid "空间不足，请拖动页签选择停靠位置"
-msgstr "Not enough room. Drag a tab to a docking area."
 
 #. placeholder {0}: shown.length
 #. placeholder {1}: items.length
@@ -24193,45 +24451,6 @@ msgstr "The system speech engine couldn't speak ({0})"
 #: src/shell/settings/VoiceSettings.tsx
 msgid "系统里没装中文语音，现在念英文句子。要念中文：Windows 在「设置 › 时间和语言 › 语音」添加中文语音，macOS 在「系统设置 › 辅助功能 › 朗读内容」下载中文语音；装好后重开浏览器。"
 msgstr "No Chinese voice is installed, so English sentences are read. For Chinese: on Windows add a Chinese voice in Settings › Time & language › Speech; on macOS download one in System Settings › Accessibility › Spoken Content; then restart the browser."
-
-#: src/shell/connections/PaperAccountsPane.tsx
-msgid "练习"
-msgstr ""
-
-#: src/shell/workspace/DockSync.tsx
-msgid "组内同步"
-msgstr "Group sync"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.levels.noLast"
-msgstr "Waiting for the last price to check the exit levels"
-
-#. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.venue.ust.name"
-msgstr "US Treasury"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/market.ts
-msgid "service.bit.name"
-msgstr ""
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "美股实时行情。账户、持仓和订单只读，不可下单。"
-msgstr ""
-
-#: src/connections/connect/connection.ts
-msgid "美股行情与账户同步 · 只读"
-msgstr ""
-
-#: src/shell/workspace/DockSync.tsx
-msgid "联动"
-msgstr "Link"
-
-#: src/shell/workspace/DockSync.tsx
-msgid "联动组 {group}"
-msgstr "Link group {group}"
 
 #. placeholder {0}: auto.name
 #: src/shell/settings/VoiceSettings.tsx
@@ -24251,24 +24470,10 @@ msgstr "Action"
 msgid "要当心"
 msgstr "Watch out"
 
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.orderBook.title"
-msgstr "Order book"
-
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "level"
 msgid "记录"
 msgstr "Record"
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "证券 API"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/quotes.ts
-msgid "service.bit.invalidSymbol"
-msgstr ""
 
 #: src/shell/settings/VoiceSettings.tsx
 msgid "语速"
@@ -24300,74 +24505,10 @@ msgstr "Voice announcements can't speak yet"
 msgid "语音的音量"
 msgstr "Voice volume"
 
-#: src/shell/workspace/DockBook.tsx
-msgid "请先切换到单一市场"
-msgstr "Switch to a single market first"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/market.ts
-msgid "service.bit.notConfigured"
-msgstr ""
-
-#: src/workspace/store.ts
-msgid "请先把图表和下单面板加入同一联动组"
-msgstr "Link the chart and order ticket to the same group first"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "请先返回看盘，选择交易账户。"
-msgstr "Return to the trading desk to select a trading account."
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.levels.invalid"
-msgstr "Submit one to four take-profit and stop-loss pairs on their own"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.levels.pairQty"
-msgstr "Edit both exit sizes together in the levels editor"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/bit/manager.ts
-msgid "service.bit.invalid"
-msgstr ""
-
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "level"
 msgid "请知悉"
 msgstr "Notice"
-
-#: src/connections/connect/connection-state.ts
-msgid "请重新填写 BIT 密钥。"
-msgstr ""
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。"
-msgstr ""
-
-#: src/connections/connect/connection-state.ts
-msgid "账户通道已被其他连接占用。"
-msgstr ""
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "跟踪列表最多 200 个字符。"
-msgstr ""
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "跟踪美股"
-msgstr ""
-
-#: src/workspace/templates/templates.ts
-msgid "运行中心、收件箱、账户面板、一张小图表：先看系统怎么样、哪里要处理"
-msgstr "Run Center, Inbox, the account panel and a small chart: see how the system is doing and what needs attention first"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "返回列表"
-msgstr "Back to list"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "返回看盘"
-msgstr "Back to trading desk"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgid "还不能出声"
@@ -24420,14 +24561,6 @@ msgstr "Quant research"
 msgid "静音时语音播报也不念；在顶栏的喇叭上取消静音。"
 msgstr "While muted, voice announcements are silent too; unmute with the speaker in the top bar."
 
-#: src/shell/workspace/DockSync.tsx
-msgid "面板联动"
-msgstr "Link panels"
-
-#: src/shell/workspace/DockSync.tsx
-msgid "面板联动设置"
-msgstr "Panel linking"
-
 #: src/shell/settings/VoiceSettings.tsx
 msgid "顶栏静音开着"
 msgstr "Top bar mute is on"
@@ -24435,7 +24568,3 @@ msgstr "Top bar mute is on"
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "风险解除"
 msgstr "Risk lifted"
-
-#: src/shell/trade-review/TradeReview.tsx
-msgid "首笔成交号"
-msgstr "First fill ID"

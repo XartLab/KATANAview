@@ -5069,6 +5069,86 @@ button.kc-object-name:hover {
   gap: 8px;
   flex-wrap: wrap;
 }
+/* 模拟盘那一行的费率摘要与编辑（#3044）：摘要是次要的读数（等宽、淡一档），操作按钮靠右；编辑区是分组底上的一格，
+   五个数字框按可用宽度排（窄时一列、宽时三列），框下写上限，越界的那一项标红。 */
+.kc-paper-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-paper-cash,
+.kc-paper-ratesum {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.kc-paper-ratesum {
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-paper-item > .kc-paper-row {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.kc-paper-who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kc-paper-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.kc-paper-actions {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+}
+.kc-paper-rates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-inner);
+  background: var(--k-container-subtle-background);
+}
+.kc-paper-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+.kc-paper-rate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-paper-rate-box {
+  height: var(--k-size-base);
+}
+.kc-paper-rate-box input {
+  font-variant-numeric: tabular-nums;
+}
+.kc-paper-rate small {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-paper-rate small.is-error {
+  color: var(--signal-red);
+}
+.kc-paper-rates-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-paper-rates-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
 /* 入口（撤单、SL/TP 设置）：能点时是普通链接；.is-off 置灰，看得见、点不动，悬停说为什么。 */
 .kc-dt-link {
   padding: 0;
@@ -6510,4 +6590,15 @@ button.kc-object-name:hover {
 .kc-ob-viewport[data-fixed] > [data-side='bid'] {
   grid-row: 3;
   align-self: start;
+}
+
+/* 账户条上 A 股模拟盘的「估」与定版（#3044）：小标记加按哪一刻的价，读数下面一行，淡一档、等宽 */
+.kc-lt-estimate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

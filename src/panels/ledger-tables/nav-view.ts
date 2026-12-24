@@ -13,6 +13,7 @@ import {
   type FillIn,
   type NavFill,
   type NavInput,
+  type NavPoint,
   type NavSeries,
   type Round,
   type RoundExcursion,
@@ -202,7 +203,16 @@ export type NavCurve = {
   /** 定版点的时刻与日子（横轴刻度用）。 */
   days: { time: number; day: string }[]
   /** 未定版的当日估算点；没有是 null。 */
-  provisional: { time: number; nav: number; text: string; holding: boolean } | null
+  provisional: {
+    time: number
+    nav: number
+    text: string
+    holding: boolean
+    /**
+     * 跟上一个定版点比（#3044，P12「估与定版的差」）：哪天定版、定版值、估算减定版（带号的金额与比例）。没有定版点是 null。
+     */
+    versus: { day: string; text: string; diff: string; ratio: number | null } | null
+  } | null
 }
 
 /**
@@ -259,8 +269,22 @@ export function navCurve(
           text: formatMoneyAmount(provisional.nav.toFixed(), options.currency),
           // 手上有仓位才是「按最新价估」；空仓时估算点就是现金
           holding: !(provisional.marketValue?.isZero() ?? false) || !(provisional.unrealized?.isZero() ?? true),
+          versus: versusOf(provisional.nav, settled.at(-1), options.currency),
         }
       : null,
+  }
+}
+
+/** 估算点跟上一个定版点的差（#3044）：金额带号（「+1,234.00」「−56.00」），比例按定版值算。 */
+function versusOf(nav: Dec, last: NavPoint | undefined, currency: string) {
+  if (!last?.nav) return null
+  const diff = nav.minus(last.nav)
+  const sign = diff.gt(0) ? '+' : diff.lt(0) ? '−' : ''
+  return {
+    day: last.day,
+    text: formatMoneyAmount(last.nav.toFixed(), currency),
+    diff: `${sign}${formatMoneyAmount(diff.abs().toFixed(), currency)}`,
+    ratio: last.nav.isZero() ? null : diff.div(last.nav).toNumber(),
   }
 }
 

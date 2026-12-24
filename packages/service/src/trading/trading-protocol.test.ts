@@ -365,7 +365,15 @@ describe('四条订阅', () => {
     expect(states()[0]).toMatchObject({ locked: { locked: false }, storage: { state: 'ok' } })
     expect(states()[0].venues).toEqual([
       { id: 'replay', source: 'replay', amend: true, tifs: ['GTC'], triggerPxTypes: ['last', 'mark'], state: 'ready' },
-      { id: 'paper', source: 'paper', amend: true, tifs: ['GTC'], triggerPxTypes: ['last', 'mark'], state: 'ready' },
+      // 模拟盘多两种：次日开盘、今日收盘（#3044，只有 A 股模拟盘的市价单能选，网关校验）
+      {
+        id: 'paper',
+        source: 'paper',
+        amend: true,
+        tifs: ['GTC', 'at_open', 'at_close'],
+        triggerPxTypes: ['last', 'mark'],
+        state: 'ready',
+      },
     ])
     await t.lock(true)
     await watch.until(() => states().at(-1)?.locked.locked === true)

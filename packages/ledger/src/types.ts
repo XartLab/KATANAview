@@ -59,6 +59,11 @@ export type PaperMeta = {
   commissionMin: string
   stampRate: string
   transferRate: string
+  /**
+   * 比例滑点（#3044，基点，「5」= 万分之 5）：市价、止损与集合竞价单的成交价按它往不利方向挪（买加卖减），A 股按最小价位取整、不越过涨跌停价。
+   * 可选字段、不升格式版本：旧账户没有它，读成 0（开户时没有这一项）。改了只影响之后的成交，旧成交不重算。
+   */
+  slippageBps?: string
   resets: number
   lastResetAt: number | null
 }
@@ -205,6 +210,17 @@ export type FeeKind = 'commission' | 'tax' | 'exchange' | 'other'
 export type Fee = { kind: FeeKind; amount: string; currency: string }
 export type Money = { currency: string; amount: string }
 
+/**
+ * 一笔成交按哪个价成交（#3044，模拟盘写）：basis 是价的来历——open_auction 开盘集合竞价、close_auction 收盘集合竞价、
+ * last 盘中最新价（市价、止损触发后）、limit 限价单按限价或更好的价；raw 是加滑点之前的那个价，slippageBps 是当时账户的比例滑点。
+ * 成交价 price 已含滑点，raw 与 price 之差就是这一笔每股的滑点（涨跌停价封顶以后的）。
+ */
+export type TradePricing = {
+  basis: 'open_auction' | 'close_auction' | 'last' | 'limit'
+  raw: string
+  slippageBps: string
+}
+
 export type Trade = Meta & {
   id: string
   accountId: string
@@ -226,6 +242,8 @@ export type Trade = Meta & {
   effectHint: 'open' | 'close' | null
   note: string
   playbookId: string | null
+  /** 成交价的来历（模拟盘写，可选字段、不升格式版本）；别的来源没有。 */
+  pricing?: TradePricing | null
   batchId: string
   origin: Origin
   /** 去重键（ledger 内唯一）；墓碑上是 null，让同一笔以后还能再导入。 */
@@ -291,8 +309,20 @@ export type Order = Meta & {
   origin: Origin
 }
 
-/** 委托的一步过程：sent 发给场所；ack 场所确认收到（拿到交易所委托号）；amended 改了价或量；partial、filled、canceled、rejected、expired 是状态变化。 */
-export type OrderEventKind = 'sent' | 'ack' | 'amended' | 'partial' | 'filled' | 'canceled' | 'rejected' | 'expired'
+/**
+ * 委托的一步过程：sent 发给场所；ack 场所确认收到（拿到交易所委托号）；amended 改了价或量；partial、filled、canceled、rejected、expired 是状态变化；
+ * deferred 场所把这张单顺延到下一个时机（#3044：模拟盘的集合竞价单碰到一字涨停买不进 / 一字跌停卖不出，排到下一交易日开盘），note 写原因与第几次。
+ */
+export type OrderEventKind =
+  | 'sent'
+  | 'ack'
+  | 'amended'
+  | 'deferred'
+  | 'partial'
+  | 'filled'
+  | 'canceled'
+  | 'rejected'
+  | 'expired'
 export type OrderEvent = {
   time: number
   kind: OrderEventKind
