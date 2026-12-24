@@ -446,8 +446,14 @@ export function createConsoleController(
   const savedTemplates = loadTemplates(storage)
   // 内置模板设置初始视图，个人默认面板模板优先，交易数量和账户沿用工作台。
   function deskPanel(item: PanelInstance, template: string | undefined): PanelInstance {
-    if (template === 'quant-research' && item.kind === 'chart' && !item.config.template) {
-      const config = setSetting(specFor(item.kind), item.config, 'legendTradeButtons', false)
+    if (
+      (template === 'quant-research' || template === 'strategy-run') &&
+      item.kind === 'chart' &&
+      !item.config.template
+    ) {
+      const spec = specFor(item.kind)
+      const minute = setSetting(spec, item.config, 'timeframe', 'M1')
+      const config = setSetting(spec, typeof minute === 'string' ? item.config : minute, 'legendTradeButtons', false)
       return typeof config === 'string' ? item : { ...item, config }
     }
     if (template !== 'trading-desk' || item.config.template) return item
@@ -1695,7 +1701,7 @@ export function createConsoleController(
    * 按模板新建（#782）：内置模板照规格搭，并记下来源给「恢复默认布局」（#2278）；
    * 我的模板（#2279）走导入那条路。新标签的默认首屏（#2236 的 DEFAULT_TEMPLATE）也走这里。
    */
-  const createFromTemplate = (id: string, templateId: string): string | null => {
+  const createFromTemplate = (id: string, templateId: string, initialSymbol?: string): string | null => {
     const template = WORKSPACE_TEMPLATES.find((item) => item.id === templateId)
     if (!template) {
       const mine = myTemplateById(templateId)
@@ -1711,8 +1717,8 @@ export function createConsoleController(
       return logCreated(created(named, id), '从模板新建')
     }
     // 新建会切换活动工作区，先记住正在看的品种。只给新交易与量化布局的 A 组，不向原工作区或别的窗口广播。
-    let symbol: string | null = null
-    if (templateId === 'trading-desk' || templateId === 'trading-desk-wide' || templateId === 'quant-research') {
+    let symbol = initialSymbol ?? null
+    if (!symbol && ['trading-desk', 'trading-desk-wide', 'quant-research', 'strategy-run'].includes(templateId)) {
       const source = activeWorkspace(store.state.workspace)
       const { panes, focusedPaneId } = source.layout
       const focus = panes.find((pane) => pane.id === focusedPaneId)
@@ -1829,8 +1835,8 @@ export function createConsoleController(
      * 没有这份模板、或者工作区开满了，返回 null。搭出来的就是普通工作区，之后随便改。
      * 我的模板（#2279）走导入那条路：存下的工作区原样搭出来、面板换新 id，名字用模板的。
      */
-    createWorkspaceFromTemplate: (id: string, templateId: string): string | null => {
-      const made = createFromTemplate(id, templateId)
+    createWorkspaceFromTemplate: (id: string, templateId: string, initialSymbol?: string): string | null => {
+      const made = createFromTemplate(id, templateId, initialSymbol)
       // 模板库的「最近用过」（#2723）：只记人从菜单或模板库选的；新标签的默认首屏也走 createFromTemplate，不算。
       if (made) {
         const prefs = freshPrefs()
