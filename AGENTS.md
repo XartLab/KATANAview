@@ -86,6 +86,10 @@ KatanaConsole 是 KATANAview 的前端。KATANAview 是独立工作台，OpenAli
   - 门禁没全过不合。门禁以本机为准（2026-12-14 用户定）：PR 里贴本机门禁回执，CI 排队或红灯不拦合并，见 [本地 CI](docs/contributing/local-ci.md)。
   - 用户确认的决定记进 `decisions.md`；架构上的决定加一条决策记录。
 
+## 开发机必须使用 Vite+
+
+日常开发必须按[本地开发流程](docs/contributing/setup.md#开发机工作流)使用仓库锁定的 Vite+。开始时检查工具链，改界面开工作台和增量测试，按改动范围运行相关测试与缓存任务。涉及首屏、切换、卡顿时采集优化前后的 CPU 和浏览器记录。发布前用构建产物复核。升级时核对最新稳定版和配套核心，验证后连锁文件一起交付。完整门禁仍按下节执行。
+
 ## 门禁
 
 完成的判据是这几项一起过，在本机跑（[本地 CI](docs/contributing/local-ci.md)）；CI 跑同样的几项，当参考：

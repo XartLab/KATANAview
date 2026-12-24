@@ -796,6 +796,28 @@
       }
     },
     {
+      "name": "execution_connections",
+      "description": "KATANA platform function execution.connections (read-only, resource tradeRead). Arguments: []. Active connections, venues, market, account and trading status, and global trade lock. Preferred marks connected accounts with healthy market data. Never grants permission to trade. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "execution.connections",
+        "access": "read",
+        "resource": "tradeRead"
+      }
+    },
+    {
       "name": "execution_status",
       "description": "KATANA platform function execution.status (read-only, resource tradeRead). Pass its positional arguments, in order, as args.",
       "inputSchema": {

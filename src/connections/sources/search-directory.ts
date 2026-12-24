@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { PreferredVenues, preferBoundMarkets } from '../connect/connection-capabilities'
+import { useContext, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { isCnVenue } from '@katanaview/market/catalog'
 import type { AssetRow } from '@katanaview/market/instruments'
 import type { Directory } from '@katanaview/market/wire/source'
@@ -111,7 +112,9 @@ export function useSearchDirectory(connections: readonly string[], enabled = tru
 }
 
 // 盘后包的成交额仍供排序，搜索结果的价格与涨跌只看当前订阅。只订阅命中页，不轮询整份目录。
-export function useSearchQuotes(matches: AssetRow[], connections: readonly string[]): AssetRow[] {
+export function useSearchQuotes(candidates: AssetRow[], connections: readonly string[]): AssetRow[] {
+  const preferred = useContext(PreferredVenues)
+  const matches = useMemo(() => preferBoundMarkets(candidates, preferred), [candidates, preferred])
   const refs = useMemo(
     () =>
       connections.includes('service:ashare')
