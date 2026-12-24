@@ -27,12 +27,14 @@ import { TaskRuns } from './TaskRuns'
 import {
   allOrders,
   catalogRows,
+  effectiveState,
   engineIdle,
   type EngineIdle,
   catalogStatusName,
   interventionActionName,
   interventionOutcomeName,
   interventionSourceName,
+  isLiveExec,
   lastOrderAt,
   paramText,
   planRows,
@@ -78,7 +80,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const now = useNow()
   // 时间按显示时区写：时区变了要重画（子组件跟着这一层重画）。
   useDisplayZone()
-  const light = describeEngine(state, now)
+  // 服务断线会保留最后一帧。即使还在心跳时限内，也不能用旧帧点亮引擎灯。
+  const light = describeEngine(state.code === 'disconnected' ? { ...state, view: null } : state, now)
   const locked = useTradeLocked()
   const hosted = useContext(PanelHostContext) !== null
   const snapshot = state.view?.snapshot ?? null
@@ -90,6 +93,10 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const [attaching, setAttaching] = useState(false)
   const [reason, setReason] = useState('')
   const running = snapshot?.engine.state === 'running'
+  const runningCount =
+    snapshot && fresh && running && !snapshot.engine.halted && !state.view?.protocolMismatch
+      ? snapshot.instances.filter((row) => effectiveState(row, state.view?.budgets[row.id]) === 'running').length
+      : null
   const canAttach = running && fresh && !snapshot?.engine.halted && !locked
   const instances = snapshot && (
     <>
@@ -149,16 +156,32 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
             </span>
           </span>
         ) : (
-          <span className="kc-run-light">
-            <Led state={light.led} label={t`引擎：${light.text}`} />
-            <strong>{light.text}</strong>
-            <span className="kc-run-detail">{light.detail}</span>
-          </span>
-        )}
-        {snapshot && snapshot.engine.exec !== 'sandbox' && (
-          <span className={`kc-run-exec${snapshot.engine.exec === 'okx-live' ? ' is-live' : ''}`} title={t`执行端`}>
-            {execName(snapshot.engine.exec)}
-          </span>
+          <>
+            <span className="kc-run-status">
+              <span className="kc-run-light">
+                <Led state={light.led} label={t`引擎：${light.text}`} />
+                <strong>{t`引擎：${light.text}`}</strong>
+              </span>
+              {snapshot && (
+                <>
+                  <span
+                    className={`kc-run-exec${isLiveExec(snapshot.engine.exec) ? ' is-live' : ''}`}
+                    title={t`执行端`}
+                  >
+                    {execName(snapshot.engine.exec)}
+                  </span>
+                  <span>
+                    {runningCount === null
+                      ? t`策略状态待核实`
+                      : t`策略运行 ${runningCount}/${snapshot.instances.length}`}
+                  </span>
+                </>
+              )}
+            </span>
+            <span className="kc-run-detail" title={light.detail}>
+              {light.detail}
+            </span>
+          </>
         )}
         {snapshot && snapshot.instances.length > 0 && (
           <Button size="sm" disabled={!view.selected} onClick={() => setReview(true)}>{t`实例复盘`}</Button>

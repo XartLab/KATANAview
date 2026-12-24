@@ -24,9 +24,17 @@
   background: var(--bg-300);
   border-bottom: 1px solid var(--line-100);
 }
+.kc-run-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
 .kc-run-light {
   display: flex;
-  flex: 1 1 10ch;
   align-items: center;
   gap: 6px;
   min-width: 0;
@@ -45,6 +53,7 @@
   text-decoration: underline;
 }
 .kc-run-detail {
+  flex: 1 1 auto;
   overflow: hidden;
   color: var(--ink-300);
   font-size: var(--text-caption-size);

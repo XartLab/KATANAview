@@ -296,6 +296,15 @@ describe('运行中心', () => {
     expect(planRows(short)[0]!.locked).toBe('499.5')
   })
 
+  it('本机服务断线但最后一帧还没超时，头部也不能继续报正常', () => {
+    const header = render({ ...connected(), code: 'disconnected', message: '本机服务已断开' }).split('</header>')[0]
+    expect(header).toContain('本机服务已断开')
+    expect(header).toContain('策略状态待核实')
+    expect(header).not.toContain('运行中')
+    expect(header).toContain('停止引擎')
+    expect(header).not.toContain('启动策略')
+  })
+
   it('实盘：执行端标签写「OKX 实盘（真钱）」并标红', () => {
     const live = { ...SNAPSHOT, engine: { ...SNAPSHOT.engine, exec: 'okx-live' } }
     const html = render(connected(live))

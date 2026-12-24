@@ -148,6 +148,31 @@ describe('启动策略的入口', () => {
 })
 
 describe('实例列表', () => {
+  it('头部区分引擎、执行端与运行实例，暂停、只停开仓和停止都不算运行中', () => {
+    const stopped = instance({ state: 'stopped' })
+    const header = render(snapshot([stopped])).split('</header>')[0]
+    expect(header).toContain('>引擎：运行中<')
+    expect(header).toContain('模拟撮合（实时行情）')
+    expect(header).toContain('策略运行 0/1')
+    expect(header).toContain('停止引擎')
+    const mixed = snapshot(
+      [
+        stopped,
+        instance({ id: 'eth' }),
+        instance({ id: 'dot', state: 'paused' }),
+        instance({ id: 'sol', state: 'entries_stopped' }),
+      ],
+      'okx-demo',
+    )
+    const active = render(mixed).split('</header>')[0]
+    expect(active).toContain('策略运行 1/4')
+    expect(active).toContain('OKX 模拟盘')
+    const stale = render(mixed, false, {}, { receivedAt: null }).split('</header>')[0]
+    expect(stale).toContain('策略状态待核实')
+    expect(stale).not.toContain('策略运行 1/4')
+    expect(stale).not.toContain('引擎：运行中')
+  })
+
   it('明细直接沿用实例和执行账户，快照过时不显示实例数据、不开放挂载或复盘', () => {
     const source = snapshot([instance({ id: 'trend-btc' }), instance({ id: 'trend-eth' })])
     const html = render(source)
