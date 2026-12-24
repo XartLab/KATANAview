@@ -6,7 +6,7 @@ import { PendingDialog } from '../../panels/ledger-tables/PendingDialog'
 import type { ConsoleController } from '../../workspace/store'
 import { peekOpenPending, takeOpenPending } from '../connections/entry-request'
 import { PendingQueueDialog } from './PendingQueueDialog'
-import { usePendingItems } from './use-pending-items'
+import { savePaperReceipts, usePendingItems } from './use-pending-items'
 
 // 顶栏上唯一的「待确认 N」入口（决策记录 0018，取代 0016 的「待确认订单」）：Agent 权限为「先问」的东西都在这里等人，
 // 订单、台账补录、改面板 / 自选 / 告警等动作三种读成同一种 PendingItem。有历史回执时保留安静的查阅入口。
@@ -21,6 +21,7 @@ export function PendingQueue({ controller }: { controller: ConsoleController }) 
   useEffect(() => {
     takeOpenPending()
   }, [])
+  useEffect(() => savePaperReceipts(items), [items])
   return (
     <>
       {items.length > 0 && (
