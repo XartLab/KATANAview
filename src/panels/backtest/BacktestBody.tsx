@@ -3,8 +3,8 @@ import { StrategyReport } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
-import { SCRIPT_REF } from '../../analysis/script/definition'
-import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
+import { OKX_SERVICE_SOURCE } from '../../connections/connect/okx-account'
+import { textOf } from '../../i18n/text'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { formatDateTime, formatDate } from '../../time/format'
 import { Button } from '../../ui/Button'
@@ -19,7 +19,10 @@ import { usePanelHost } from '../kit/host'
 import { ListTable } from '../kit/table/ListTable'
 import { PanelState } from '../kit/PanelState'
 import { setStrategyOptions, useStrategyRuns, type StrategyRun } from '../kit/order/strategy-runs'
+import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { PanelContext } from '../kit/types'
+import { BacktestSetup } from './BacktestSetup'
+import { tsmomHandoff } from './tsmom'
 import type { BacktestResult, BacktestTrade } from '../../connections/sources/research'
 import { analyze, type Analysis, type CurveReading } from './analysis-model'
 import { sectionsCsv, symbolRows, type SymbolRun } from './export-model'
@@ -53,67 +56,37 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const newest = runs.at(-1)
   const [chosen, setChosen] = useState<{ key: string; latest: string } | null>(null)
   const [tab, setTab] = useState<Tab>('overview')
-  const [chartId, setChartId] = useState<string | null>(null)
+  const [setup, setSetup] = useState(false)
+  const zone = useDisplayZone()
   const [failure, setFailure] = useState<string | null>(null)
   const run = (chosen && chosen.latest === newest?.key && runs.find((entry) => entry.key === chosen.key)) || newest
   // 面板设置：A 股约束开关（图上的策略跟着重跑）、无风险利率（年化 %，默认 TradingView 的 2%，A 股口径待定）。
   const ashareOn = ctx.settings.ashare !== false
   const riskFree = typeof ctx.settings.riskFree === 'number' ? ctx.settings.riskFree : DEFAULT_RISK_FREE_PERCENT
   useEffect(() => setStrategyOptions({ ashare: ashareOn }), [ashareOn])
-  if (!run) {
+  const chart = charts.find((item) => item.id === run?.chartId)
+  const resolved = useResolvedSymbol(run?.symbol ?? null, chart?.id)
+  if (!run || setup) {
     if (!charts.length && panes.some((pane) => pane.widgets.some((item) => item.kind === 'chart')))
       return <PanelState title={t`请先切到图表标签，或将图表拆到旁边再回测`} />
-    const targets = charts.filter((item) => item.symbol)
-    const target = targets.find((item) => item.id === chartId) ?? targets[0]
-    if (!target)
-      return (
-        <PanelState
-          title={t`先选回测品种`}
-          actions={
-            <Button
-              size="sm"
-              onClick={() =>
-                ctx.openDialog({ type: 'instruments', widgetId: charts[0]?.id, placeChart: !charts.length })
-              }
-            >{t`选择品种`}</Button>
-          }
-        />
-      )
     return (
-      <PanelState
-        title={t`选择回测策略`}
-        actions={
-          <>
-            {targets.length > 1 && (
-              <Select
-                label={t`回测图表`}
-                value={target.id}
-                options={targets.map((item, i) => [item.id, `${i + 1} · ${item.symbol}`] as const)}
-                onValue={setChartId}
-              />
-            )}
-            {EXAMPLE_SCRIPTS.filter((item) => item.id === 'ma-cross' || item.id === 'turtle').map(({ id, script }) => (
-              <Button
-                key={id}
-                size="sm"
-                disabled={target.config.layers.some((layer) => layer.ref === SCRIPT_REF && layer.script === script)}
-                onClick={() => {
-                  const added = host.panelAction(target.id, { type: 'addLayer', ref: SCRIPT_REF, script })
-                  setFailure(added.ok ? null : added.message)
-                  if (added.ok) setTab('overview')
-                }}
-              >
-                {id === 'ma-cross' ? t`均线交叉` : t`海龟突破`}
-              </Button>
-            ))}
-          </>
-        }
-      >
-        <p>{t`在 ${target.symbol} 图表上回测，不向交易账户下单。`}</p>
-        {failure && <p role="alert">{failure}</p>}
-      </PanelState>
+      <BacktestSetup
+        ctx={ctx}
+        charts={charts}
+        onCancel={run ? () => setSetup(false) : undefined}
+        onRun={(key) => {
+          setChosen({ key, latest: newest?.key ?? key })
+          setTab('overview')
+          setSetup(false)
+          setFailure(null)
+        }}
+      />
     )
   }
+  const handoff =
+    chart && resolved.state === 'ready' && resolved.source.id === OKX_SERVICE_SOURCE
+      ? tsmomHandoff(run, chart, resolved.instrument)
+      : null
   return (
     <div className="kc-backtest">
       <div className="kc-backtest-bar">
@@ -165,7 +138,32 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           />
         </span>
         <ExportButton run={run} runs={runs} riskFree={riskFree} />
+        <Button size="sm" onClick={() => setSetup(true)}>{t`选择策略`}</Button>
+        {handoff && host.openStrategyRun && (
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => {
+              const result = host.openStrategyRun?.(handoff)
+              setFailure(result && !result.ok ? result.message : null)
+            }}
+          >
+            {t`带参数去模拟运行`}
+          </Button>
+        )}
       </div>
+      {handoff && resolved.state === 'ready' ? (
+        <div className="kc-backtest-basis">
+          <p>{t`${textOf(resolved.source.name)} · 1 分钟 · ${formatDateTime(run.times[0]!, zone)} 至 ${formatDateTime(run.times.at(-1)!, zone)}（${zone}）· 不复权`}</p>
+          <p>{t`v${handoff.version} · ${run.initialCapital} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍`}</p>
+          <p>{t`回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。模拟按仓位差下单。`}</p>
+        </div>
+      ) : (
+        run.status.kind === 'done' && (
+          <p className="kc-backtest-note">{t`此报告的脚本、品种或周期没有匹配的模拟运行配置。`}</p>
+        )
+      )}
+      {failure && <p role="alert">{failure}</p>}
       <RunView run={run} runs={runs} tab={tab} riskFree={riskFree} />
     </div>
   )
