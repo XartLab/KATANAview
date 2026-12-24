@@ -76,7 +76,7 @@ export function TradeReview({ api, ctx, trips }: { api: ChartApi; ctx: PanelCont
   if (!trade || !symbol) return null
   const change = (replay: boolean) => {
     if (active && strategy) focusChartTrade(workspaceId, strategy.run, active, replay)
-    else if (ledger) setFocusedTrip(id, { symbol, trip: ledger.id, replay })
+    else if (ledger && journal) setFocusedTrip(id, { ...journal, replay })
   }
   if (active ? focus?.replay : journal?.replay) {
     return (
@@ -89,7 +89,7 @@ export function TradeReview({ api, ctx, trips }: { api: ChartApi; ctx: PanelCont
     )
   }
   return (
-    <div className="kc-trade-review">
+    <div className="kc-trade-review" style={{ marginRight: api.panes()[0]?.right }}>
       {active && <span>{t`交易 #${active.id + 1}`}</span>}
       {!trade.open && <Button size="sm" onClick={() => change(true)}>{t`单笔回放`}</Button>}
       <Button

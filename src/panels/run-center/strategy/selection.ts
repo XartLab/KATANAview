@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Ledger, Trip } from '@katanaview/ledger'
 import type { EngineView } from '@katanaview/market/wire/engine'
 import type { BoardFill, StrategyInstance } from './types'
 
@@ -39,3 +40,41 @@ export const fillSelection = (key: string, fill: BoardFill): Selection => ({
   orderId: fill.clientOrderId,
   fillId: fill.tradeId,
 })
+
+// ADR 0027 的一笔交易可以跨好几张委托。用实例全部已核实的成交判断归属，
+// 再用所选委托缩小范围。混入别的策略或缺一条成交时不拿整笔账户交易代替。
+export function instanceTrips(
+  ledger: Ledger | null,
+  instance: StrategyInstance | null,
+  symbol: string | null,
+  orderId: string | null,
+): Trip[] {
+  const account = instance?.ledgerAccountId
+  if (!ledger || !account || !instance || !symbol) return []
+  const owned = new Set<string>()
+  const visible = new Set<string>()
+  for (const fill of instance.fills) {
+    if (!fill.ledgerId || fill.strategyId !== instance.id || fill.instrumentId !== symbol) continue
+    owned.add(fill.ledgerId)
+    if (orderId === null || orderId === fill.clientOrderId) visible.add(fill.ledgerId)
+  }
+  if (!visible.size) return []
+  const trips = ledger.queryAll({ kind: 'trips', account, instrument: symbol }) as Trip[]
+  return trips.filter(
+    (trip) =>
+      trip.accountId === account &&
+      trip.instrument === symbol &&
+      !trip.flags.includes('missingOpen') &&
+      !trip.flags.includes('fromOpening') &&
+      trip.fillIds.every((id) => owned.has(id)) &&
+      trip.fillIds.some((id) => visible.has(id)),
+  )
+}
+
+export function tripForFill(trips: readonly Trip[], fill: BoardFill | undefined) {
+  const id = fill?.ledgerId
+  if (!id || fill.tsEvent === null) return
+  // 反手的一笔成交可能同时连着前后两段，不替用户选其中一段。
+  const hits = trips.filter((trip) => trip.fillIds.includes(id))
+  return hits.length === 1 ? hits[0].id : undefined
+}

@@ -4,7 +4,7 @@ import type { EngineFill, EngineSnapshot, EngineView } from '@katanaview/market/
 import { beforeAll, expect, it, vi } from 'vite-plus/test'
 import { engineInstances, strategyScope } from './analysis'
 import { instanceActivity, activityDay, activityWindow, inspectActivity, quantityText, averageText } from './activity'
-import { fillSelection, instanceKey, selectionFor } from './selection'
+import { fillSelection, instanceKey, instanceTrips, selectionFor, tripForFill } from './selection'
 import { activateLocale } from '../../../i18n/i18n'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -201,6 +201,7 @@ function ledger(instrument = 'BTCUSDT-PERP.OKX', ref = 'engine:OKX-001:demo'): L
         arrival: { time: 14, bid: '99', ask: '101', last: null, source: 'book' },
       },
     ],
+    trips: [],
     trades: [
       {
         ...identity,
@@ -238,7 +239,7 @@ it('核对环境、账户、实例、品种、订单及成交号，追踪以真�
   expect(engineInstances(changed, data)[0].fills[0].ledgerId).toBeUndefined()
 })
 
-function table(data: Ledger, kind: 'orders' | 'accounts' | 'trades' | 'intents') {
+function table(data: Ledger, kind: 'orders' | 'accounts' | 'trades' | 'intents' | 'trips') {
   return data.queryAll({ kind }) as unknown as Record<string, unknown>[]
 }
 
@@ -387,4 +388,42 @@ it('活动窗口覆盖首尾两次成交的整分钟，不把午夜、单笔与�
   expect(
     activityWindow([{ at: Date.UTC(2026, 10, 1, 6, 1) }, { at: Date.UTC(2026, 10, 1, 5, 58) }], 'America/New_York'),
   ).toBeNull()
+})
+
+it('筛开仓订单仍能看完整一笔，不能捎带同账户的别的策略、缺口或别的品种', () => {
+  const data = ledger()
+  const [alpha, beta] = engineInstances(view(), data)
+  const buy = alpha.fills[0]
+  const symbol = buy.instrumentId
+  const sell = { ...buy, clientOrderId: 'C2', orderSide: 'SELL', tradeId: 'F2', ledgerId: 'T2' }
+  alpha.fills.push(
+    sell,
+    { ...sell, strategyId: 'beta', ledgerId: 'T3' },
+    { ...sell, instrumentId: 'ETH', ledgerId: 'T4' },
+  )
+  const trip = { accountId: 'A', instrument: symbol, id: 'round', fillIds: ['T1', 'T2'], flags: [] }
+  table(data, 'trips').push(
+    trip,
+    { ...trip, accountId: 'B' },
+    { ...trip, instrument: 'ETH' },
+    { ...trip, flags: ['fromOpening'] },
+    { ...trip, flags: ['missingOpen'] },
+    { ...trip, fillIds: ['T1', 'T3'] },
+    { ...trip, fillIds: ['T1', 'T4'] },
+    { ...trip, fillIds: ['T1', 'missing'] },
+  )
+  for (const order of ['C1', 'C2', null]) {
+    const visible = instanceTrips(data, alpha, symbol, order)
+    expect(visible).toEqual([trip])
+    expect(tripForFill(visible, buy)).toBe('round')
+    expect(tripForFill(visible, { ...buy, tsEvent: null })).toBeUndefined()
+    expect(tripForFill(visible, { ...buy, ledgerId: undefined })).toBeUndefined()
+  }
+  expect(instanceTrips(data, alpha, symbol, 'C3')).toEqual([])
+  expect(instanceTrips(data, beta, symbol, null)).toEqual([])
+  expect(instanceTrips(null, alpha, symbol, null)).toEqual([])
+  expect(instanceTrips(data, null, symbol, null)).toEqual([])
+  expect(instanceTrips(data, { ...alpha, ledgerAccountId: undefined }, symbol, null)).toEqual([])
+  table(data, 'trips').push({ ...trip, id: 'reverse', fillIds: ['T2'], flags: ['reversedIn'] })
+  expect(tripForFill(instanceTrips(data, alpha, symbol, 'C2'), sell)).toBeUndefined()
 })

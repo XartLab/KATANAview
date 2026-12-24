@@ -8,7 +8,15 @@ import { PanelHostContext } from '../../kit/host'
 import { usePublishInstanceFocus } from '../../kit/order/instance-focus'
 import type { PanelContext } from '../../kit/types'
 import { engineInstances, strategyScope } from './analysis'
-import { engineKey, fillSelection, instanceKey, selectionFor, type Selection } from './selection'
+import {
+  engineKey,
+  fillSelection,
+  instanceKey,
+  instanceTrips,
+  selectionFor,
+  tripForFill,
+  type Selection,
+} from './selection'
 import type { StrategyInstance, StrategyView } from './types'
 
 // 页签切换会卸载面板。只按宿主和窗格记选择，行情与台账始终从新快照解析。
@@ -43,12 +51,18 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
   const key = selected && instanceKey(selected)
   // 第一帧才默认选首行。之后固定实例身份，避免重排、删除、失联时误切别的实例。
   if (!selection.key && key) setSelection({ key })
-  const scope = useMemo(() => strategyScope(selected, orderId, data), [selected, orderId, data])
+  const { scope, trips, trip } = useMemo(() => {
+    const scoped = strategyScope(selected, orderId, data)
+    const matches = instanceTrips(data, selected, symbol, orderId)
+    return { scope: scoped, trips: matches, trip: tripForFill(matches, fill) }
+  }, [data, selected, symbol, orderId, fill])
   const focus = useMemo(
     () =>
       selected
         ? {
             symbol,
+            trips,
+            reviewKey: JSON.stringify([key, selected.ledgerAccountId, orderId, fillId]),
             selected: {
               ...selected,
               orders: orderId ? selected.orders.filter((o) => o.clientOrderId === orderId) : selected.orders,
@@ -56,7 +70,7 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
             },
           }
         : null,
-    [selected, symbol, orderId, scope],
+    [selected, symbol, orderId, scope, trips, key, fillId],
   )
   usePublishInstanceFocus(ctx, focus)
 
@@ -64,12 +78,13 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
   const follow = useEffectEvent((instrument: string, at: number | null) => {
     if (ctx.instance?.group == null) return
     if (ctx.instance.symbol !== instrument) ctx.dispatch({ type: 'symbol', symbol: instrument })
-    if (at !== null) ctx.dispatch({ type: 'showRange', symbol: instrument, from: at, to: at })
+    if (at !== null)
+      ctx.dispatch({ type: 'showRange', symbol: instrument, from: at, to: at, ...(trip ? { trip } : {}) })
   })
   const at = fill?.tsEvent ?? null
   useEffect(() => {
     if (symbol) follow(symbol, at)
-  }, [key, symbol, orderId, fillId, at])
+  }, [key, symbol, orderId, fillId, at, selection])
 
   const view: StrategyView = {
     selected,
