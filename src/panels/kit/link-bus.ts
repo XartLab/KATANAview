@@ -15,6 +15,8 @@ import type { SyncFlag } from './types'
  */
 export type LinkMessage =
   | { type: 'crosshair'; at: { time: number; symbol: string | null; price: number | null } | null }
+  /** 回测曲线只对准生成报告的图表，不经过同组广播。time 是该根开盘时间，null 表示移出。 */
+  | { type: 'reportTime'; workspaceId: string; reportId: string; symbol: string; time: number | null }
   | { type: 'range'; from: number; to: number }
   | { type: 'priceRangeEnd'; group: LinkGroup; symbol: string }
   | { type: 'priceRangeAsk'; symbol: string }
@@ -84,6 +86,7 @@ export type OrderEditLook = {
  */
 export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
   crosshair: 'crosshair',
+  reportTime: null,
   range: 'time',
   priceRangeEnd: null,
   priceRangeAsk: null,
@@ -117,7 +120,7 @@ export type LinkBus = {
   publish(widgetId: string, message: LinkMessage): void
   /** widgetId 收同组别的面板发来的；返回退订的函数。 */
   subscribe(widgetId: string, listener: (message: LinkMessage) => void): () => void
-  /** 别的窗口发来的消息（link-bridge.ts）：直接投递给宿主算好的这几个面板，不再往外发。 */
+  /** 定向交给指定面板（如回测来源图、绘图工具或其他窗口发来的消息），不广播。 */
   deliver(widgetIds: readonly string[], message: LinkMessage): void
 }
 
