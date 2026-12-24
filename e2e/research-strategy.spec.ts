@@ -119,6 +119,7 @@ test('research-strategy-report', async ({ page }) => {
   test.setTimeout(90_000)
   await addStrategy(page)
   const report = page.locator('#pane2')
+  await report.getByRole('button', { name: '已平仓', exact: true }).click({ timeout: 45_000 })
   // 编译器第一次要下载、服务要编译：给足时间。
   await expect(report.locator('[data-metric="tradeCount"]')).toBeVisible({ timeout: 45_000 })
   const want = await expected(page)

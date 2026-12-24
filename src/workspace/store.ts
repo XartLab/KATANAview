@@ -444,8 +444,12 @@ export function createConsoleController(
   const ticketPrices = createTicketPriceInbox()
   const read = loadWorkspaceState(storage)
   const savedTemplates = loadTemplates(storage)
-  // 只在内置三格交易模板上套用白板外观，个人默认面板模板优先，交易数量和账户沿用工作台。
+  // 内置模板设置初始视图，个人默认面板模板优先，交易数量和账户沿用工作台。
   function deskPanel(item: PanelInstance, template: string | undefined): PanelInstance {
+    if (template === 'quant-research' && item.kind === 'accounts' && !item.config.template) {
+      const config = setSetting(specFor(item.kind), item.config, 'accountTab', 'journal')
+      return typeof config === 'string' ? item : { ...item, config }
+    }
     if (template !== 'trading-desk' || item.config.template) return item
     if (item.kind !== 'chart' && item.kind !== 'orderBook') return item
     const spec = specFor(item.kind)
@@ -1706,9 +1710,9 @@ export function createConsoleController(
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       return logCreated(created(named, id), '从模板新建')
     }
-    // 新建会切换活动工作区，先记住正在看的品种。只给新交易布局的 A 组，不向原工作区或别的窗口广播。
+    // 新建会切换活动工作区，先记住正在看的品种。只给新交易与量化布局的 A 组，不向原工作区或别的窗口广播。
     let symbol: string | null = null
-    if (templateId === 'trading-desk' || templateId === 'trading-desk-wide') {
+    if (templateId === 'trading-desk' || templateId === 'trading-desk-wide' || templateId === 'quant-research') {
       const source = activeWorkspace(store.state.workspace)
       const { panes, focusedPaneId } = source.layout
       const focus = panes.find((pane) => pane.id === focusedPaneId)

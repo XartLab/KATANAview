@@ -7167,6 +7167,10 @@ msgid "搜索内置指标或脚本，一点就添加到当前图表。"
 msgstr "搜索内置指标或脚本，一点就添加到当前图表。"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
+msgid "搜索回测策略"
+msgstr "搜索回测策略"
+
+#: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "搜索我的脚本"
 msgstr "搜索我的脚本"
 
@@ -9375,6 +9379,10 @@ msgstr "深浅只按看得见的柱"
 msgid "添加"
 msgstr "添加"
 
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+msgid "添加到图表回测，不会下单"
+msgstr "添加到图表回测，不会下单"
+
 #: src/panels/chart/context-menu.ts
 msgid "添加提醒…"
 msgstr "添加提醒…"
@@ -10274,6 +10282,19 @@ msgstr "第二足迹 · 配色"
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.rci.title"
 msgstr "等级相关指数 RCI"
+
+#: src/panels/chart/spec.tsx
+msgid "策略"
+msgstr "策略"
+
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/spec.tsx
+msgid "策略回测"
+msgstr "策略回测"
+
+#: src/panels/chart/spec.tsx
+msgid "策略回测…"
+msgstr "策略回测…"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts

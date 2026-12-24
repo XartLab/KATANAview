@@ -2,6 +2,8 @@
 import { useLayoutEffect, useRef } from 'react'
 import { symbolCode } from '../../panels/kit/symbol/symbol-identity'
 import type { ConsoleWorkspace } from '../../workspace/model'
+import type { ConsoleController } from '../../workspace/store'
+import { installTabDrag } from './workspace-tab-drag'
 
 // 限在标签上消歧，不改存档名和重命名时的草稿。
 export function tabLabels(workspaces: readonly ConsoleWorkspace[], nameOf: (item: ConsoleWorkspace) => string) {
@@ -22,12 +24,13 @@ export function tabLabels(workspaces: readonly ConsoleWorkspace[], nameOf: (item
   })
 }
 
-export function useWorkspaceStrip(activeId: string | undefined, order: string) {
+export function useWorkspaceStrip(controller: ConsoleController, activeId: string | undefined, order: string) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const strip = ref.current
     if (!strip) return
     const current = strip.querySelector<HTMLElement>('.kc-tab-shell.active')
+    const stopDrag = installTabDrag(strip, controller)
     const reveal = () => current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     reveal()
     const observer = new ResizeObserver(reveal)
@@ -39,9 +42,10 @@ export function useWorkspaceStrip(activeId: string | undefined, order: string) {
     }
     strip.addEventListener('wheel', wheel, { passive: false })
     return () => {
+      stopDrag()
       observer.disconnect()
       strip.removeEventListener('wheel', wheel)
     }
-  }, [activeId, order])
+  }, [controller, activeId, order])
   return ref
 }

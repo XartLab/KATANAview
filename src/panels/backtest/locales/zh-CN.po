@@ -203,6 +203,10 @@ msgctxt "exit reason"
 msgid "信号"
 msgstr "信号"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "先选回测品种"
+msgstr "先选回测品种"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "全屏"
 msgstr "全屏"
@@ -401,6 +405,10 @@ msgstr "回撤"
 msgid "回测"
 msgstr "回测"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回测图表"
+msgstr "回测图表"
+
 #: src/panels/backtest/BacktestRules.tsx
 msgid "回测用的就是图上这段 K 线：图上切复权，回测跟着重跑"
 msgstr "回测用的就是图上这段 K 线：图上切复权，回测跟着重跑"
@@ -421,9 +429,14 @@ msgstr "因子日期未知"
 msgid "图工具"
 msgstr "图工具"
 
+#. placeholder {0}: target.symbol
 #: src/panels/backtest/BacktestBody.tsx
-msgid "在图表上加一个策略脚本（指标库 › 示例里有均线交叉、海龟突破、打板），这里就出它的策略报告。"
-msgstr "在图表上加一个策略脚本（指标库 › 示例里有均线交叉、海龟突破、打板），这里就出它的策略报告。"
+msgid "在 {0} 图表上回测，不向交易账户下单。"
+msgstr "在 {0} 图表上回测，不向交易账户下单。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "均线交叉"
+msgstr "均线交叉"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "夏普"
@@ -660,8 +673,8 @@ msgid "未平"
 msgstr "未平"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见逐 K 概览与对照绩效。"
-msgstr "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见逐 K 概览与对照绩效。"
+msgid "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见权益与回撤和对照绩效。"
+msgstr "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见权益与回撤和对照绩效。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "未平盈亏"
@@ -674,6 +687,10 @@ msgstr "未连接"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益"
 msgstr "权益"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "权益与回撤"
+msgstr "权益与回撤"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益曲线"
@@ -775,10 +792,6 @@ msgstr "没有已平仓交易"
 msgid "没有成交约束的记录"
 msgstr "没有成交约束的记录"
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "没有策略"
-msgstr "没有策略"
-
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "没有被涨跌停或 T+1 推迟的出场。"
 msgstr "没有被涨跌停或 T+1 推迟的出场。"
@@ -808,6 +821,10 @@ msgstr "沪深 300 对照：这次回测用的是周线或月线，没有对应�
 #: src/panels/backtest/BacktestBody.tsx
 msgid "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
 msgstr "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "海龟突破"
+msgstr "海龟突破"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "涨停开盘买不到（撤单）"
@@ -959,6 +976,10 @@ msgstr "表格视图"
 msgid "规则与口径"
 msgstr "规则与口径"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "请先切到图表标签，或将图表拆到旁边再回测"
+msgstr "请先切到图表标签，或将图表拆到旁边再回测"
+
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "费用合计"
 msgstr "费用合计"
@@ -1038,8 +1059,12 @@ msgid "连续盈亏"
 msgstr "连续盈亏"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "逐 K 概览"
-msgstr "逐 K 概览"
+msgid "选择品种"
+msgstr "选择品种"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "选择回测策略"
+msgstr "选择回测策略"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "项"
