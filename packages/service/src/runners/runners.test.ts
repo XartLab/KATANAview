@@ -528,6 +528,39 @@ describe('缓存', () => {
     }
   })
 
+  it('最后一人取消后立即重取，旧任务退出不能清掉新任务；后来的人仍能共享结果', async () => {
+    await load({ cacheKey: { ...cacheKey, ignore: ['stepMs'] }, concurrency: 1 })
+    const runner = runnerOf()
+    const running = started(runner, 'test.slow')
+    const old = runner.submit('test.slow', { steps: 3, stepMs: 100 })
+    await running
+    old.cancel()
+    const params = { steps: 3, stepMs: 1 }
+    const next = runner.submit('test.slow', params)
+    await expect(old.result).rejects.toMatchObject({ code: 'cancelled' })
+    expect(next.id).not.toBe(old.id)
+    expect(runner.status('test.slow')).toMatchObject({ state: 'running' })
+    const shared = runner.submit('test.slow', params)
+    expect(shared.id).toBe(next.id)
+    next.cancel()
+    expect((await shared.result).rows).toHaveLength(3)
+    expect(runner.status('test.slow')).toMatchObject({ state: 'done', cached: false })
+    await runner.submit('test.slow', params).result
+    expect(runner.status('test.slow')).toMatchObject({ state: 'done', cached: true })
+  })
+
+  it('强制取消后立即重取，同参数请求不继承上次的取消', async () => {
+    await load({ cacheKey })
+    const runner = runnerOf()
+    const params = { symbol: 'AAA' }
+    const old = runner.submit('test.quotes', params)
+    expect(runner.cancel(old.id)).toBe(true)
+    const next = runner.submit('test.quotes', params)
+    await expect(old.result).rejects.toMatchObject({ code: 'cancelled' })
+    expect((await next.result).rows[0]).toMatchObject({ symbol: 'AAA' })
+    expect(runner.status('test.quotes')).toMatchObject({ state: 'done', cached: false })
+  })
+
   it('同一份请求正在跑就共用一个进程；等的人都放弃才取消', async () => {
     await load({ cacheKey: { ttlMs: 60_000 } })
     const params = { steps: 200, stepMs: 50 }
