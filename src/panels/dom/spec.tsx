@@ -12,10 +12,12 @@ import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import { templateEntries } from '../kit/settings/TemplatesDialog'
 import type { Text } from '../../i18n/text'
-import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
+import type { ColumnSpec, FieldSpec, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { CloseDialog } from '../ledger-tables/CloseDialog'
 import { DomBody } from './DomBody'
-import { domViews } from './dom-views'
+import { useContext } from 'react'
+import { BookVenues } from '../kit/market/book-venues'
+import { domMenu, domViews } from './dom-views'
 
 // 市场深度（DOM）：功能照 OpenMarket 的 Order Book DOM（六列、单位、价位合并、灵敏度、主题、回到中间、Link）。
 // ATAS Smart DOM 补上的（2026-10-22 照其知识库的列、设置与热键）：成交自清、清空、笔数模式、直方 / 数字、成交量、最新成交、
@@ -147,7 +149,7 @@ const fields: FieldSpec[] = [
       ['last', msg`最新成交`],
     ],
   },
-  { key: 'tradeBar', label: msg`显示交易条并允许点价交易`, tab: 'trades', type: 'bool', default: true },
+  { key: 'tradeBar', label: msg`显示交易条并允许点价交易`, tab: 'trades', type: 'bool', default: false },
   {
     key: 'units',
     label: msg`单位`,
@@ -364,9 +366,21 @@ const columns: ColumnSpec[] = [
 const center = (id: string) => domViews.get(id)?.center()
 const clearTrades = (id: string) => domViews.get(id)?.clearTrades()
 
+function DomActions({ ctx }: { ctx: PanelContext }) {
+  const aggregate = useContext(BookVenues) !== null
+  return <DropdownTool title={t`DOM 交易与清理`} label={t`交易`} entries={domMenu(ctx, aggregate)} />
+}
+
 const tools: ToolSpec[] = [
   groupTool,
   symbolTool,
+  {
+    id: 'domActions',
+    label: msg`DOM 交易与清理`,
+    side: 'left',
+    render: (ctx) => <DomActions ctx={ctx} />,
+    menu: (ctx) => ({ type: 'submenu', label: t`DOM 交易与清理`, entries: domMenu(ctx, false) }),
+  },
   {
     id: 'center',
     label: msg`回到中间`,
