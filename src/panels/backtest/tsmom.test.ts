@@ -13,15 +13,18 @@ const instrument = { qtyStep: 0.0001, minQty: 0.0001 }
 const script = tsmomScript(1000, instrument)
 const layer = { id: 'l1', ref: SCRIPT_REF, script, hidden: false }
 const chart = { id: 'c1', symbol: TSMOM.symbol, config: { settings: { timeframe: 'M1' }, layers: [layer] } }
-const run = {
+const run: StrategyRun = {
+  key: 'c1:l1',
+  title: 'crypto_tsmom · 1000 USDT',
+  signals: ['Long'],
   chartId: 'c1',
   layerId: layer.id,
   origin: 'script',
   symbol: TSMOM.symbol,
   initialCapital: 1000,
   times: [0, 60_000, 120_000, 180_000],
-  status: { kind: 'done', result: { equity: [1000, 1000, 1000, 1001] } },
-} as StrategyRun
+  status: { kind: 'done', result: { trades: [], fills: [], skipped: [], equity: [1000, 1000, 1000, 1001] } },
+}
 
 describe('时间序列动量', () => {
   it('编译并逐根跑实际回测脚本，两期样本波动按引擎的 365 年化，跌或平时平仓', async () => {
@@ -46,6 +49,11 @@ describe('时间序列动量', () => {
     ])
     expect(runBars([100, 99])).toEqual([])
     expect(runBars([100, 99, 98])).toEqual([])
+    expect(runBars([100, 100, 110, 121])).toEqual([
+      { bar: 2, kind: 'entry', signal: 0, direction: 1, qty: 1.4121 },
+      { bar: 3, kind: 'close', signal: 0 },
+      { bar: 3, kind: 'entry', signal: 0, direction: 1, qty: 8.2644 },
+    ])
   })
 
   it('匹配完整脚本、图表、周期与成功报告才交给运行中心，带上研究本金', () => {
@@ -78,6 +86,11 @@ describe('时间序列动量', () => {
     expect(tsmomHandoff({ ...run, times: [] }, chart, instrument)).toBeNull()
     expect(tsmomHandoff({ ...run, status: { kind: 'absent' } }, chart, instrument)).toBeNull()
     expect(tsmomHandoff({ ...run, initialCapital: 2500 }, chart, instrument)).toBeNull()
+    const updated = {
+      ...chart,
+      config: { ...chart.config, layers: [{ ...layer, script: tsmomScript(2500, instrument) }] },
+    }
+    expect(tsmomHandoff({ ...run, initialCapital: 2500 }, updated, instrument)?.params.capital).toEqual('2500')
     expect(tsmomHandoff(run, chart, { qtyStep: 0.01 })).toBeNull()
   })
 })
