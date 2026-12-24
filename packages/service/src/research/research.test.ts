@@ -9,7 +9,7 @@ import { createScope } from '../sources.ts'
 import { request } from 'node:http'
 import { goodHeaders, send } from '../test-support.ts'
 import type { DailyArchive } from './market-data.ts'
-import { alignBenchmark, ashareBarLimits, routeResearch } from './route.ts'
+import { alignBenchmark, ashareBarLimits, routeResearch, tradingDayIndex } from './route.ts'
 import { COMPILE_TIMEOUT, createScriptRunner } from './script-runner.ts'
 
 // 研究工作流的 HTTP 接口（#1993）：回测在 Worker 线程里跑脚本、交给回放撮合成交；扫描按品种自己取 K 线，交回最后两根的输出。
@@ -346,6 +346,36 @@ describe('研究工作流的接口', () => {
     expect(normal.body.trades).toMatchObject([{ entryBar: 2, entryPrice: 13.5, quantity: 100, open: true }])
     expect((normal.body.costs as { commission: number }).commission).toBe(5)
     expect((await post('/research/backtest', { ...base, strategy, ashare: { settlement: 'T+2' } })).status).toBe(400)
+
+    // 离场规则（#3039）：最长持有 1 个交易日，第 2 根买进、第 3 根收盘按到期卖；写坏的规则 400。
+    const held = await post('/research/backtest', {
+      ...base,
+      bars: [day(0, 10, 10), day(1, 10, 13), day(2, 13.5, 13.5), day(3, 13.6, 13.8), day(4, 14, 14)],
+      strategy: { ...strategy, initial_capital: 100_000, qty_value: 150 },
+      ashare,
+      exits: { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: 1 },
+    })
+    expect(held.body.trades).toMatchObject([{ entryBar: 2, exitBar: 3, exitPrice: 13.8, exitReason: 'max-hold' }])
+    for (const exits of [
+      { stopLossPercent: 0, takeProfitPercent: null, maxHoldDays: null },
+      { stopLossPercent: 120, takeProfitPercent: null, maxHoldDays: null },
+      { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: 1.5 },
+      { stopLossPercent: '5', takeProfitPercent: null, maxHoldDays: null },
+    ])
+      expect((await post('/research/backtest', { ...base, strategy, exits })).status).toBe(400)
+  })
+
+  it('交易日序号：北京时间的日历日，有 K 线的日子才数', () => {
+    const at = (date: string, clock: string) => Date.parse(`${date}T${clock}:00+08:00`)
+    expect(
+      tradingDayIndex([
+        { time: at('2026-09-04', '09:30') },
+        { time: at('2026-09-04', '14:59') },
+        // 周末没有 K 线：周一是下一个交易日。
+        { time: at('2026-09-07', '09:30') },
+        { time: at('2026-09-08', '00:30') },
+      ]),
+    ).toEqual([0, 0, 1, 2])
   })
 
   it('基准：取日线对齐到每根 K 线；取不到的写原因', async () => {

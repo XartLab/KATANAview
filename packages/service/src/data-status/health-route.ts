@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A 股数据体检的 HTTP 接口（#2787），同数据状态（route.ts）一样只给 ui 角色、过同样的关（Host、Origin、Bearer token）：
 //   GET  /data-status/health?instrument=&from=&to=   → {warehouse, at, today, profile, series, skipped, groups}（health.ts）；只读
+//   GET  /data-status/health/coverage?instrument=      → 停更、滞后、财务缺期、每日存档的覆盖（health-coverage.ts，#2859）；只读。
+//                                                     滞后与财务要问来源，只在给了 instrument 时查
 //   POST /data-status/health/refetch                 {kind, instrument, date} → {value}：按来源重取那一天（health-refetch.ts），
 //                                                     一条一个请求，界面逐条发、逐条画结果
 // 路径在 /data-status 下面，所以服务里要排在 routeDataStatus 之前（它认整族路径，不认的回 404）。
@@ -8,6 +10,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
+import { readCoverageHealth, type HealthScope } from './health-coverage.ts'
 import { readDataHealth, type HealthFilter } from './health.ts'
 import { parseHealthRefetch, refetchHealthIssue } from './health-refetch.ts'
 import { DATA_STATUS_PATH, type DataStatusService } from './route.ts'
@@ -48,7 +51,9 @@ export async function routeDataHealth(
   cors: Record<string, string>,
   log?: (message: string, error?: unknown) => void,
 ): Promise<boolean> {
-  if (pathname !== DATA_HEALTH_PATH && pathname !== `${DATA_HEALTH_PATH}/refetch`) return false
+  const coveragePath = `${DATA_HEALTH_PATH}/coverage`
+  if (pathname !== DATA_HEALTH_PATH && pathname !== `${DATA_HEALTH_PATH}/refetch` && pathname !== coveragePath)
+    return false
   const reply = (status: number, body: unknown) => {
     response.writeHead(status, {
       'content-type': 'application/json; charset=utf-8',
@@ -69,6 +74,22 @@ export async function routeDataHealth(
       if (!scope?.warehouse) return reply(200, { warehouse: 'none', at: (scope?.now ?? Date.now)() })
       const health = await readDataHealth(scope.warehouse, scope.now, filter)
       return reply(200, { warehouse: scope.warehouse.readOnly ? 'read-only' : 'ready', ...health })
+    }
+    if (pathname === coveragePath) {
+      if (request.method !== 'GET') return reply(405, { error: 'method_not_allowed' })
+      const filter = parseHealthQuery(new URL(request.url ?? '/', 'http://localhost').searchParams)
+      if (!filter) return reply(400, { error: 'invalid' })
+      if (!scope?.warehouse) return reply(200, { warehouse: 'none', at: (scope?.now ?? Date.now)() })
+      const controller = new AbortController()
+      response.on('close', () => {
+        if (!response.writableEnded) controller.abort()
+      })
+      const coverage = await readCoverageHealth(
+        { ...(scope as HealthScope), warehouse: scope.warehouse },
+        filter.instrument === undefined ? {} : { instrument: filter.instrument },
+        controller.signal,
+      )
+      return reply(200, { warehouse: scope.warehouse.readOnly ? 'read-only' : 'ready', ...coverage })
     }
     if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
     // 请求体上限 1024 字节：三个字段远用不到（同 route.ts 的重新取，起步值，待定，#2388）

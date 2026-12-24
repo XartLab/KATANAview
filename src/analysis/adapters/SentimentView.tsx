@@ -2,6 +2,8 @@
 import { SentimentGauge, type SentimentStats } from '@katana-ui/react/cn'
 import { useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
+import { StaleNote } from '../../ui/StaleNote'
+import type { Stale } from '../format'
 import { cnLabelsFor } from './cn-labels'
 
 // A 股件的画法（#2194）：KatanaUI 的 A 股件包（SentimentGauge）。目录的 schema 与取数在 cn-catalog.tsx，这里只管把取到的值交给件、把文案按界面语言传进去。
@@ -13,15 +15,18 @@ export function SentimentView({
   basis,
   today,
   yesterday,
+  stale,
 }: {
   score: number | null
   reason?: string
   basis?: ReactNode
   today?: SentimentStats
   yesterday?: SentimentStats
+  /** 分数取自停住的表（决策记录 0037）：照最后一次的分数画，下面写停在什么时候、为什么。 */
+  stale?: Stale
 }) {
   const { i18n } = useLingui()
-  return (
+  const gauge = (
     <SentimentGauge
       score={score}
       reason={reason}
@@ -30,5 +35,12 @@ export function SentimentView({
       yesterday={yesterday}
       labels={cnLabelsFor(i18n.locale).sentiment}
     />
+  )
+  if (!stale) return gauge
+  return (
+    <>
+      {gauge}
+      <StaleNote className="is-inline kc-an-pulse-stale" at={stale.at} reason={stale.reason} />
+    </>
   )
 }

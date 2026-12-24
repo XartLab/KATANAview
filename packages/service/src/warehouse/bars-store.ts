@@ -5,7 +5,7 @@ import {
   intervalOfOhlcvSchema,
   ohlcvSchemaOfInterval,
 } from '@katanaview/market/bars-standard'
-import { type HistoryChunkId, type HistoryStore } from '@katanaview/market/history-cache'
+import { type HistoryChunkAccept, type HistoryChunkId, type HistoryStore } from '@katanaview/market/history-cache'
 import { type Bar } from '@katanaview/market/datafeed'
 import { isKnownVenue, parseInstrumentId } from '@katanaview/market/wire/standard/venue'
 import { msToNs } from '@katanaview/market/wire/standard/fixed'
@@ -223,6 +223,7 @@ export async function fetchFeedBars(
 export function createFeedBackfillSource(
   feeds: ReadonlyMap<string, ServedFeed>,
   sourceId: string,
+  accept?: HistoryChunkAccept,
 ): BackfillSource | undefined {
   const feed = feeds.get(sourceId)
   if (!feed) return undefined
@@ -231,9 +232,16 @@ export function createFeedBackfillSource(
     async fetch(series, from, to, signal) {
       const interval = intervalOfOhlcvSchema(series.schema as Parameters<typeof intervalOfOhlcvSchema>[0])
       const schema = ohlcvSchemaOfInterval(interval)!
-      return (await fetchFeedBars(feed, series.instrument, interval, from, to, signal)).map((bar) =>
-        barToOhlcv(schema, series.instrument, bar),
+      const bars = await fetchFeedBars(feed, series.instrument, interval, from, to, signal)
+      // 连接器给了整块检查（A 股分钟线按交易时段模板对根数，#3031）：对不上就抛，回补记原因、跳过，不把残缺的写进仓库。
+      const start = Number(from / 1_000_000n)
+      const end = Number(to / 1_000_000n)
+      const refused = accept?.(
+        { source: sourceId, symbol: series.instrument, dataset: 'bars', interval, start, end },
+        bars,
       )
+      if (refused) throw new Error(`回补取到的不齐，不写进仓库：${refused}`)
+      return bars.map((bar) => barToOhlcv(schema, series.instrument, bar))
     },
   }
 }

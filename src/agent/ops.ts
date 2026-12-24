@@ -31,8 +31,7 @@ import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
 import { ANALYSIS_DEFINITIONS, datasetTrust } from '../connections/agent/agent-trust'
 import { alertMirror } from '../connections/service/alerts-mirror'
-import { datasetHealth, lookupSymbol } from './dataset-lookup'
-import { listDatasets, readDataset } from './datasets'
+import { datasetHealth, listDatasets, lookupSymbol, readDataset } from './datasets'
 import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
 
 // window.katana 的全部调用都在这张表里（决策记录 0018）：每个调用声明它属于哪项资源、是读还是写、改的是哪个工作区，

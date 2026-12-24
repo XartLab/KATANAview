@@ -4,7 +4,7 @@ import { latestFactor, type AdjustFactor } from '@katanaview/market/adjust'
 import { useEffect, useState } from 'react'
 import { serviceSources } from '../../../connections/sources/service-sources'
 
-// 复权标注：图上复权时写当前方式与最近一次因子的日期。因子跟图表同一个数据源取（cn.adjustFactors），
+// 复权标注：图上复权时写当前方式与最近一次因子的日期；回测报告写价格口径也用它（#3039，所以放在 kit，图表与回测两个面板共用）。因子跟图表同一个数据源取（cn.adjustFactors），
 // 数据源没有这个数据集或取不到时不写日期（null），不猜。只在复权开着时取，一个品种取一次。
 
 /** 最近一次因子：ready 带生效日（UTC 0 点，跟日线时间同一个约定；没有除权是 null）；unknown 是取不到。 */

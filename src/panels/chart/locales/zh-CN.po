@@ -3273,6 +3273,10 @@ msgctxt "周期节"
 msgid "分钟"
 msgstr "分钟"
 
+#: src/panels/chart/history-edge.ts
+msgid "分钟线更早的没有：东方财富最早到 {date}"
+msgstr "分钟线更早的没有：东方财富最早到 {date}"
+
 #. placeholder {0}: intervalLabel(bar)
 #: src/panels/chart/timeframe/CustomIntervalDialog.tsx
 msgid "列表里已经有 {0}"
@@ -8138,6 +8142,14 @@ msgstr "更多"
 #: src/panels/chart/appearance/time-axis-menu.ts
 msgid "更多设置…"
 msgstr "更多设置…"
+
+#: src/panels/chart/history-edge.ts
+msgid "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
+msgstr "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
+
+#: src/panels/chart/ChartBody.tsx
+msgid "更早的这次没取到（{historyError}），再往回拖可以重试"
+msgstr "更早的这次没取到（{historyError}），再往回拖可以重试"
 
 #: src/panels/chart/appearance/TemplateNameDialog.tsx
 msgid "替换"

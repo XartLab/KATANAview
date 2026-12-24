@@ -3,6 +3,7 @@
 **状态：** 已采纳 · **来源：** 用户 2026-11-30（#2499、#2500）：「纯 Rust 的 Polars 加 DuckLake；ClickHouse 只是可选后端，有接口、用户自己部署，不是默认」；
 纯 Rust、一步到位，不先写别的再重构；浏览器里不跑查询引擎；湖在服务数据目录下的 `data/lake/`。见 [decisions.md](../../decisions.md) 2026-11-30。
 本机数据仓库（[0045](./0045-local-warehouse.md)，DBN 文件，按品种存 K 线）不在这次范围里，照旧。
+第 2 步（2026-11-30）：A 股全市场日线存档（`ashare/day-bars.ts`）改存 `daily_raw`，旧的 `ashare/day-bars/*.json.gz` 头一次用到时导进湖、导完即删，不留双写。
 
 ## 背景
 

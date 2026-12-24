@@ -48,6 +48,7 @@ import { createCredentialStore } from './chat/credentials.ts'
 import { createChatService, type ChatService } from './chat/route.ts'
 import { backfillInbox } from './inbox/backfill.ts'
 import { createMainDataStatus, type DataStatusService } from './data-status/route.ts'
+import { withHealthSources } from './data-status/health-coverage.ts'
 import { createInboxService, type InboxService } from './inbox/route.ts'
 import { createTasksService, type TasksService } from './tasks/route.ts'
 import { createMcpService, type McpService } from './mcp/service.ts'
@@ -276,6 +277,8 @@ export function createProductionSources({
     calls: pageCalls,
     // 报告推送走监控的通知渠道（#2774）：监控服务在下面才造，用到时才取；只有主范围有。
     channels: (principal) => (principal === MAIN_PRINCIPAL ? (monitor?.reports ?? null) : null),
+    // 四个只读数据集工具由服务直接执行（决策记录 0064）：取数用这个范围的数据源。
+    sources: (principal) => sources.hub.scope(principal),
   })
   const mcp = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
   const mainScope = sources.hub.scope(MAIN_PRINCIPAL)
@@ -355,7 +358,11 @@ export function createProductionSources({
     refresh,
     chat,
     inbox,
-    dataStatus: createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }),
+    // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
+    dataStatus: withHealthSources(createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }), {
+      served: (id) => mainScope?.resolve(id, mainScope.clock),
+      ...(dataDir ? { archiveDir: join(dataDir, 'ashare', 'archive') } : {}),
+    }),
     tasks,
     pageCalls,
     mcp,

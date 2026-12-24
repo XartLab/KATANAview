@@ -28,6 +28,7 @@ import { useSelector } from '@tanstack/react-store'
 import { matchHotkey } from '../../hotkeys/match'
 import { useDirectory } from '../../connections/sources/data-sources'
 import { sourceFor } from '../../connections/sources/sources'
+import type { DataSource } from '../../connections/sources/source-types'
 import { Badges } from '../../ui/Badges'
 import { Led } from '../../ui/Led'
 import { usePanelHost } from '../kit/host'
@@ -117,6 +118,8 @@ import {
 import { SelectedToolbar } from './drawings/SelectedToolbar'
 import { usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
+import { historyEdgeNotes } from './history-edge'
+import { useFirstBarX } from './use-first-bar-x'
 import { chartAskText, volumeUnitOf } from './chart-ask'
 import { ZoomBox } from './ZoomBox'
 import { contextEntries } from './context-menu'
@@ -1024,7 +1027,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 ) : null}
                 {live && resolved.state === 'ready' && status?.state === 'ready' && <IntradayLimit ctx={ctx} />}
                 {live && (
-                  <ChartBadges ctx={ctx} status={status} nativeBars={ready?.source.nativeBars} onRoot={setBadgesNote} />
+                  <ChartBadges ctx={ctx} status={status} source={ready?.source ?? null} onRoot={setBadgesNote} />
                 )}
                 {armedName && (
                   <div className="kc-chart-armed" role="status" ref={setArmedNote}>
@@ -1105,13 +1108,13 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 function ChartBadges({
   ctx,
   status,
-  nativeBars,
+  source,
   onRoot,
 }: {
   ctx: PanelContext
   status: ChartStatus | null
-  /** 这张图的数据源原生有哪些 K 线周期；没声明是 undefined。 */
-  nativeBars: readonly string[] | undefined
+  /** 这张图的数据源（原生有哪些 K 线周期、能力声明的 note）；品种还没接上是 null。 */
+  source: DataSource | null
   /** 牌子的根节点：图表拿去量，HUD 卡、绘图提示排到它下面，主图例让开它（use-hud-inset.ts）。 */
   onRoot: (element: HTMLDivElement | null) => void
 }) {
@@ -1128,10 +1131,27 @@ function ChartBadges({
   else if (!status || status.state === 'loading') notes.push(t`正在加载行情…`)
   else if (status.state === 'ready' && !status.live && status.message) notes.push(status.message)
   // 图表要的周期数据源没有、由它较细的原生周期合成时，写出来（不让人把合成的柱当成交易所原生的）。
+  const nativeBars = source?.nativeBars
   const base = timeBars && nativeBars ? synthesisBase(String(settings.timeframe), nativeBars) : null
   if (base && status?.state === 'ready') notes.push(t`由 ${frameTag(base)} 合成`)
   if (status?.loadingHistory) notes.push(timeBars ? t`正在补更早的 K 线…` : t`正在用逐笔补更早的柱…`)
   if (status?.history) notes.push(status.history)
+  // A 股公开数据的分钟线往回翻到头（#3031）：写明是东方财富到哪天、更早的怎么补，两行一块，只在看得到最早那根时出，排在这一摞的最前面。
+  // 图上始终只有一摞状态牌：往回拖到头时最早那根常在右边、左边是空的，左边空出来够宽就把整摞挪到最早那根左边的空白里（不压 K 线），
+  // 不够宽就留在右上角。
+  const exhausted = status?.state === 'ready' && status.exhausted && !status.loadingHistory
+  const firstX = useFirstBarX(ctx.instance.id, exhausted)
+  const edge = historyEdgeNotes({
+    source,
+    interval: timeBars ? String(settings.timeframe) : null,
+    exhausted: exhausted && firstX !== null,
+    first: liveCharts.get(ctx.instance.id)?.mainSeries().bars()[0]?.time ?? null,
+  })
+  if (edge) notes.unshift(edge.join('\n'))
+  // 往左补的这一页没取到（#3032）：跟「到头」不同，写原因、说再往回拖能重试；排在这一摞最前。
+  const historyError = status?.state === 'ready' ? status.historyError : undefined
+  if (historyError) notes.unshift(t`更早的这次没取到（${historyError}），再往回拖可以重试`)
+  const aside = edge !== null && firstX !== null && firstX >= EDGE_ASIDE_MIN ? firstX : null
   if (viewNote) notes.push(viewNote)
   // 分时（K16）：纵轴的基准是哪一天的昨收、只取到几日，常驻在图头。
   if (intraday && isIntradayMode(settings)) notes.push(...intradayCaption(intraday))
@@ -1146,7 +1166,17 @@ function ChartBadges({
     },
     [onRoot],
   )
-  if (newsNote && !compact) notes.push(newsNote)
+  // 整摞挪到左边空白时不占右上角：HUD 卡、绘图提示不用再给它让位。
+  const attachAside = useCallback(
+    (element: HTMLDivElement | null) => {
+      setRoot(element)
+      onRoot(null)
+    },
+    [onRoot],
+  )
+  // 到头的说明出来时新闻的说明让位（同一摞里只留要紧的，走查里两块叠在一个角上，主会话 2026-12-23 定）。
+  const news = edge ? null : newsNote
+  if (news && !compact) notes.push(news)
   if (!isNativeSeries(chartType)) notes.push(t`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
   const trades = tradesFor(settings, ctx.instance.config.layers)
   if (trades && timeBars && !chartRule(settings, ctx.instance.config.layers))
@@ -1157,17 +1187,22 @@ function ChartBadges({
     )
   // 买卖量里含补推的方向时写明（设置 › 数据源 › 补推主动方向），不让人把推断当成交易所给的。
   if (settings.inferSide === true && chartRule(settings, ctx.instance.config.layers)) notes.push(t`方向含推断`)
-  const newsIcon = newsNote !== null && compact
+  const newsIcon = news !== null && compact
   if (notes.length === 0 && !replaying && !newsIcon) return null
   return (
-    <div className="kc-chart-badges" role="status" ref={attach}>
+    <div
+      className={aside === null ? 'kc-chart-badges' : 'kc-chart-badges kc-chart-badges-aside'}
+      role="status"
+      ref={aside === null ? attach : attachAside}
+      style={aside === null ? undefined : { left: aside - EDGE_ASIDE_GAP, maxWidth: aside - 2 * EDGE_ASIDE_GAP }}
+    >
       <ReplayStatus panelId={ctx.instance.id} zone={zone} />
       {notes.map((note) => (
         <span key={note}>{note}</span>
       ))}
-      {newsIcon && (
-        <Tooltip label={newsNote} side="bottom">
-          <span className="kc-chart-badge-icon" tabIndex={0} aria-label={newsNote}>
+      {newsIcon && news && (
+        <Tooltip label={news} side="bottom">
+          <span className="kc-chart-badge-icon" tabIndex={0} aria-label={news}>
             <Newspaper aria-hidden />
           </span>
         </Tooltip>
@@ -1175,6 +1210,14 @@ function ChartBadges({
     </div>
   )
 }
+
+/**
+ * 状态牌整摞挪进最早那根左边的空白时，那片空白至少多宽（像素）：去掉两边的间距剩 136 像素，caption 字号 12 像素一行还能放 11 个字，
+ * 说明折成六七行也还在最早那根左边、不压 K 线。再窄就只能进右上角的状态牌（那里会压住右上角的柱，走查第三轮在 720 宽的窗口里看到过）。
+ */
+const EDGE_ASIDE_MIN = 160
+/** 整摞贴在最早那根左边时，离它、离绘图区左边各留多少（像素）。 */
+const EDGE_ASIDE_GAP = 12
 
 /** 比较的品种还接不上时图例上写的原因（照面板的空态说法）；接得上是 null。 */
 function compareNote(resolved: ResolvedSymbol): string | null {
