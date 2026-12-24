@@ -60,6 +60,7 @@ export const MAX_CONNECTIONS = 16
 export type DevExtension = {
   /** 车道的 token 对应哪条车道；不认识返回 null。 */
   resolveToken(token: string): Credential | null
+  dataSourcesOf?(principal: Credential['principal']): DataSourceAdmin | undefined
   /** 处理 /__test/ 下的请求（自己验管理 token）；返回 true 表示处理了。 */
   route(request: IncomingMessage, response: ServerResponse, port: number): Promise<boolean>
   /** 服务要关了。 */
@@ -261,7 +262,11 @@ export function createService(options: ServiceOptions): Service {
         return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: 'POST, OPTIONS' })
       return send(response, 200, { url: options.site.launchUrl(port) }, cors)
     }
-    const dataSources = await options.dataSources?.(request, pathname, decision.role)
+    const admin =
+      decision.principal !== MAIN_PRINCIPAL && options.dev?.dataSourcesOf
+        ? options.dev.dataSourcesOf(decision.principal)
+        : options.dataSources
+    const dataSources = await admin?.(request, pathname, decision.role)
     if (dataSources) return send(response, dataSources.status, dataSources.body, cors)
     const listReply = await routeConnectionList(
       options.connectionList,

@@ -440,15 +440,12 @@ async function main() {
     sources: (principal) => hub.scope(principal),
   })
   tasks = tasksService
-  // 扩展包登记表（#2061）：开发 / 测试入口里只有测试车道的 /__test/packs 往里装包（浏览器测试装夹具包）。
-  // 运行器宿主单独建、交给车道：装进来的包的运行器登记的数据集要进车道的数据源清单（同 production.ts），
-  // 不然新闻包装上了、运行器也起了，页面的数据源清单里还是没有它（j13 第 1 步，PR #2433）。
+  // 部件登记表服务于部件子域。测试行情运行器另按车道登记。
   const packRunners = createRunnerHost()
   const packRegistry = createDefaultPackRegistry({}, packRunners)
   const lanes = adminToken
     ? createLanes({
         packs: packRegistry,
-        runners: packRunners.adapters,
         adapters,
         main: mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine),
         adminToken,

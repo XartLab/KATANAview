@@ -140,12 +140,16 @@ test('research-ashare-backtest', async ({ page }) => {
     await report.getByRole('button', { name: '交易列表' }).click()
     const table = report.getByRole('table', { name: '交易列表' })
     await expect(table.getByRole('row').nth(1)).toBeVisible()
-    return table.getByRole('row').allTextContents()
+    return table.getByRole('row').evaluateAll((rows) =>
+      rows.map((row) => ({
+        side: row.querySelector('[data-col="side"]')?.textContent,
+        entry: row.querySelector('[data-col="entry"]')?.textContent,
+      })),
+    )
   }
-  // 信号在 02-24、06-29 收盘（涨停），下一个交易日开盘还是涨停价：买入撤单、不成交，没有 02-25 与 06-30 进场的交易；
-  // 02-25 收盘又是涨停，02-26 才买进。行文本是「序号 方向 进场信号 · 进场时间 …」。
-  const enteredOn = (rows: string[], day: string) =>
-    rows.some((row) => new RegExp(`^\\d+多Limit-up · ${day} `).test(row))
+  // 日线只显示日期。分格读方向和进场信号，避免把出场日或紧邻的价格算进去。
+  const enteredOn = (rows: Awaited<ReturnType<typeof entryRows>>, day: string) =>
+    rows.some(({ side, entry }) => side === '多' && entry === 'Limit-up · ' + day)
   const fillsOn = await entryRows()
   expect(enteredOn(fillsOn, '2026-02-26'), '02-26 的买入是成交的').toBe(true)
   expect(enteredOn(fillsOn, '2026-02-25'), '02-25 开盘涨停价：买入不成交').toBe(false)

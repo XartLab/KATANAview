@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Narrow dashboard tiles keep the data freshness light visible without squeezing the header. The full reading returns when the tile widens.
+time: 2026-12-24T12:25:27.0168696+08:00

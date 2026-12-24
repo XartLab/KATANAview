@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createRemoteSource, setReplay } from '@katanaview/market/wire/remote'
 import { generateToken } from '../access.ts'
 import { createService, type Service } from '../server.ts'
-import { createScope, systemClock, type AdapterSet, type SourceAdapter } from '../sources.ts'
+import { createScope, systemClock } from '../sources.ts'
 import { closedWith, connectLink, getTicket, goodHeaders, send, upgrade } from '../test-support.ts'
 import { createLanes } from './lanes.ts'
 import { simAdapter, simSourceInfo } from './sim-source.ts'
@@ -204,36 +205,66 @@ describe('车道隔离', () => {
   })
 })
 
+it('两条车道的配置源各自可写同名配置，列表和订阅互不可见', async () => {
+  const { port, lanes } = await start()
+  const a = await newLane(port, T1)
+  const b = await newLane(port, T2)
+  const text = `id: my-indices
+name: Indices
+datasets:
+  cn.indices:
+    url: https://indices.example.invalid/data
+    response_path: data
+    field_map: { code: symbol, pct: changePercent }
+    formats: { symbol: suffix, changePercent: percent }`
+  const call = (token: string, method: string) =>
+    send({
+      port,
+      method,
+      path: '/data-sources',
+      headers: { ...goodHeaders(port, ORIGIN, token), 'content-type': 'application/json' },
+      body: method === 'POST' ? JSON.stringify({ text }) : undefined,
+    })
+  expect((await call(a.token, 'POST')).status).toBe(200)
+  expect(JSON.parse((await call(a.token, 'GET')).body)).toHaveLength(1)
+  expect(JSON.parse((await call(b.token, 'GET')).body)).toEqual([])
+  const ids = (id: string) =>
+    lanes
+      .scope(id)!
+      .sources.list()
+      .map((source) => source.id)
+  expect(ids(a.lane)).toContain('my-indices')
+  expect(ids(b.lane)).not.toContain('my-indices')
+  expect((await call(b.token, 'POST')).status).toBe(200)
+})
+
 describe('装进来的扩展包的运行器（PR #2433，j13 第 1 步）', () => {
-  it('运行器登记的数据源并进每条车道的数据源清单，装上以后才出现，清单变了通知订阅的', async () => {
-    const adapters = [simAdapter()]
-    // 一组会变的适配器，代替运行器宿主的 adapters（runners/host.ts）：装包时往里加一个。
-    const loaded: SourceAdapter[] = []
-    const listeners = new Set<() => void>()
-    const runners: AdapterSet = {
-      list: () => loaded,
-      watch: (listener) => {
-        listeners.add(listener)
-        return () => void listeners.delete(listener)
-      },
-    }
-    const lanes = createLanes({ adapters, runners, main: createScope(adapters, systemClock), adminToken: ADMIN })
-    const service = createService({ token: TOKEN, allowedOrigins: [ORIGIN], version: '1.2.3', hub: lanes, dev: lanes })
-    running.push(service)
-    const port = await service.listen()
+  it('装卸运行器只改变本车道的数据源清单，另一条车道收不到变更', async () => {
+    const { port, lanes } = await start()
     const lane = await newLane(port, T1)
-    const ids = () =>
+    const other = await newLane(port, T2)
+    const ids = (id = lane.lane) =>
       lanes
-        .scope(lane.lane)!
+        .scope(id)!
         .sources.list()
         .map((info) => info.id)
     expect(ids()).toEqual(['sim'])
     let changed = 0
     const stop = lanes.scope(lane.lane)!.sources.subscribe(() => changed++)
-    loaded.push({ info: () => ({ ...simSourceInfo(), id: 'news:news' }), open: () => ({}) } as unknown as SourceAdapter)
-    for (const listener of listeners) listener()
-    expect(ids()).toEqual(['sim', 'news:news'])
+    let otherChanged = 0
+    const stopOther = lanes.scope(other.lane)!.sources.subscribe(() => otherChanged++)
+    const path = '/__test/lanes/' + lane.lane + '/packs'
+    const dir = join(import.meta.dirname, '..', '..', 'example-packs', 'news')
+    const installed = await control(port, 'POST', path, { dir })
+    expect(installed.status, installed.body).toBe(200)
+    expect(ids()).toEqual(['sim', 'ext-news-news'])
     expect(changed).toBe(1)
+    expect(ids(other.lane)).toEqual(['sim'])
+    expect((await control(port, 'DELETE', path + '/news')).status).toBe(200)
+    expect(ids()).toEqual(['sim'])
+    expect(changed).toBe(2)
+    expect(otherChanged).toBe(0)
+    stopOther()
     stop()
   })
 })

@@ -51,9 +51,9 @@ export type LaneClient = {
   seedDataHealth(lane: Lane, fixture: DataHealthFixture): Promise<void>
   remove(lane: Lane): Promise<void>
   /** 把一个扩展包目录装进服务的登记表（权限照清单确认），回包 id。 */
-  installPack(dir: string): Promise<string>
+  installPack(lane: Lane, dir: string): Promise<string>
   /** 卸载扩展包。 */
-  removePack(id: string): Promise<void>
+  removePack(lane: Lane, id: string): Promise<void>
 }
 
 export function laneClient(url: string, admin: string): LaneClient {
@@ -95,8 +95,8 @@ export function laneClient(url: string, admin: string): LaneClient {
     async remove(lane) {
       await control(`/${lane.lane}`, { method: 'DELETE' })
     },
-    async installPack(dir) {
-      const reply = await fetch(`${url}/__test/packs`, {
+    async installPack(lane, dir) {
+      const reply = await fetch(`${url}/__test/lanes/${lane.lane}/packs`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${admin}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ dir }),
@@ -106,8 +106,11 @@ export function laneClient(url: string, admin: string): LaneClient {
         throw new Error(`装不上扩展包 ${dir}：${body.message ?? reply.status}`)
       return body.id
     },
-    async removePack(id) {
-      await fetch(`${url}/__test/packs/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${admin}` } })
+    async removePack(lane, id) {
+      await fetch(`${url}/__test/lanes/${lane.lane}/packs/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${admin}` },
+      })
     },
   }
 }
