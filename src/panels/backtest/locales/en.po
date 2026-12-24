@@ -314,7 +314,20 @@ msgstr "Max drawdown"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "最大回撤比例"
+msgstr "Max relative drawdown"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "最大回撤率"
 msgstr "Max drawdown %"
+
+#. placeholder {0}: percent(stats.maxDrawdownPct)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "最大回撤率 {0}"
+msgstr "Max relative drawdown {0}"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "最大回撤额"
+msgstr "Max drawdown amount"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "最大浮亏"
@@ -531,6 +544,18 @@ msgstr ""
 #: src/panels/backtest/use-report-labels.ts
 msgid "回撤"
 msgstr "Drawdown"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回撤口径"
+msgstr "Drawdown basis"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回撤率"
+msgstr "Drawdown %"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回撤额"
+msgstr "Drawdown amount"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回放这笔"

@@ -96,6 +96,7 @@ export function EquityCurve({
   label,
   zone,
   references = [],
+  drawdownLegend,
   readout,
   summary,
   actions,
@@ -114,6 +115,8 @@ export function EquityCurve({
   zone: TimeZoneMode
   /** 对照曲线（买入持有、沪深 300）。 */
   references?: readonly EquityReference[]
+  /** 宿主可在原图例位置切换回撤口径。 */
+  drawdownLegend?: ReactNode
   readout?: (point: EquityCurvePoint, index: number) => ReactNode
   /** 选区摘要。悬停时原位切换为该时刻的读数。 */
   summary?: ReactNode
@@ -218,10 +221,12 @@ export function EquityCurve({
           <i className="k-eq-key-line" />
           {name}
         </span>
-        <span aria-hidden="true">
-          <i className="k-eq-key-dots" />
-          {t`回撤`}
-        </span>
+        {drawdownLegend ?? (
+          <span aria-hidden="true">
+            <i className="k-eq-key-dots" />
+            {t`回撤`}
+          </span>
+        )}
         {references.map((reference, index) => (
           <span key={reference.id} data-reference={reference.id}>
             <i className={`k-eq-key-line k-eq-ref-${(index % 2) + 1}`} />

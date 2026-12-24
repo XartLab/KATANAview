@@ -254,6 +254,7 @@ function RunView({
   const status = run.status
   const focus = useTradeFocus(workspaceId, run.chartId)
   const [range, setRange] = useState<string | { first: number; last: number }>('all')
+  const [rate, setRate] = useState(false)
   const [interval, setDetailPeriod] = useState<{ from: number; to: number } | null>(null)
   const result = status.kind === 'done' ? status.result : null
   const stats = useMemo(
@@ -319,12 +320,16 @@ function RunView({
     )
   }
   if (tab === 'overview') {
-    const points = equityPoints(run.times, result.equity, run.initialCapital).map((point, index) => ({
-      ...point,
-      title: `#${index + 1} · ${formatDateTime(point.time, zone)}`,
-      equityText: money(point.equity),
-      drawdownText: money(point.drawdown),
-    }))
+    const canRate = run.initialCapital > 0
+    const byRate = canRate && rate
+    const points = equityPoints(run.times, result.equity, run.initialCapital, byRate ? 'rate' : 'amount').map(
+      (point, index) => ({
+        ...point,
+        title: `#${index + 1} · ${formatDateTime(point.time, zone)}`,
+        equityText: money(point.equity),
+        drawdownText: byRate ? percent(point.drawdown) : money(point.drawdown),
+      }),
+    )
     const endTime = points.at(-1)?.time ?? 0
     const span = endTime - (points[0]?.time ?? endTime)
     const hour = 60 * 60 * 1000
@@ -338,6 +343,7 @@ function RunView({
     const active = available.find(([key]) => key === range)
     const worst = drawdownWindow(points)
     const drawdown = range === 'drawdown' ? worst : null
+    const worstPoint = worst && points[worst.trough]
     // 选区按时刻保存。图表补更早历史后，下标变了，窗口仍停在选中的 K 线上。
     const first = typeof range === 'string' ? -1 : points.findIndex((point) => point.time === range.first)
     const last = typeof range === 'string' ? -1 : points.findIndex((point) => point.time === range.last)
@@ -388,9 +394,10 @@ function RunView({
               <PnlText value={analysis.strategy.totalReturn}>{percent(analysis.strategy.totalReturn)}</PnlText>
             )}
           </span>
-          {worst && (
+          {worstPoint && (
             <Button size="sm" aria-pressed={!!drawdown} onClick={() => setRange(drawdown ? 'all' : 'drawdown')}>
-              {t`最大回撤`} <PnlText value={stats.maxDrawdown}>{money(stats.maxDrawdown)}</PnlText>
+              {byRate ? t`最大回撤率` : t`最大回撤额`}{' '}
+              <PnlText value={worstPoint.drawdown}>{worstPoint.drawdownText}</PnlText>
             </Button>
           )}
           {(available.length > 0 || drawdown || brushed) && (
@@ -405,6 +412,20 @@ function RunView({
         </div>
         <EquityCurve
           key={view}
+          drawdownLegend={
+            canRate ? (
+              <Segmented
+                size="sm"
+                label={t`回撤口径`}
+                value={byRate ? 'rate' : 'amount'}
+                onValue={(value) => setRate(value === 'rate')}
+                options={[
+                  ['amount', t`回撤额`],
+                  ['rate', t`回撤率`],
+                ]}
+              />
+            ) : undefined
+          }
           actions={
             view !== 'all' &&
             from != null &&
@@ -525,10 +546,10 @@ function RunView({
           </span>
           <span data-metric="maxDrawdown">
             <Lcd
-              label={t`最大回撤`}
+              label={t`最大回撤额`}
               value={money(stats.maxDrawdown)}
               tone={tone(stats.maxDrawdown)}
-              note={percent(stats.maxDrawdownPct)}
+              note={run.initialCapital > 0 ? t`最大回撤率 ${percent(stats.maxDrawdownPct)}` : undefined}
               fill
             />
           </span>
