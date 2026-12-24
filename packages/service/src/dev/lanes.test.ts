@@ -21,9 +21,9 @@ const T1 = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
 const T2 = T1 + 40 * DAY
 const running: Service[] = []
 
-async function start() {
+async function start(reserved: readonly string[] = []) {
   const adapters = [simAdapter()]
-  const lanes = createLanes({ adapters, main: createScope(adapters, systemClock), adminToken: ADMIN })
+  const lanes = createLanes({ adapters, reserved, main: createScope(adapters, systemClock), adminToken: ADMIN })
   const service = createService({
     token: TOKEN,
     allowedOrigins: [ORIGIN],
@@ -205,8 +205,8 @@ describe('车道隔离', () => {
   })
 })
 
-it('两条车道的配置源各自可写同名配置，列表和订阅互不可见', async () => {
-  const { port, lanes } = await start()
+it('两条车道的配置源各自可写同名配置，保留内置标识，列表和订阅互不可见', async () => {
+  const { port, lanes } = await start(['offline-feed'])
   const a = await newLane(port, T1)
   const b = await newLane(port, T2)
   const text = `id: my-indices
@@ -217,14 +217,19 @@ datasets:
     response_path: data
     field_map: { code: symbol, pct: changePercent }
     formats: { symbol: suffix, changePercent: percent }`
-  const call = (token: string, method: string) =>
+  const call = (token: string, method: string, config = text) =>
     send({
       port,
       method,
       path: '/data-sources',
       headers: { ...goodHeaders(port, ORIGIN, token), 'content-type': 'application/json' },
-      body: method === 'POST' ? JSON.stringify({ text }) : undefined,
+      body: method === 'POST' ? JSON.stringify({ text: config }) : undefined,
     })
+  for (const id of ['sim', 'offline-feed']) {
+    const refused = await call(a.token, 'POST', text.replace('my-indices', id))
+    expect(refused.status).toBe(422)
+    expect(JSON.parse(refused.body)).toMatchObject({ error: 'invalid_config', problems: [{ code: 'reserved_id' }] })
+  }
   expect((await call(a.token, 'POST')).status).toBe(200)
   expect(JSON.parse((await call(a.token, 'GET')).body)).toHaveLength(1)
   expect(JSON.parse((await call(b.token, 'GET')).body)).toEqual([])

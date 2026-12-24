@@ -110,6 +110,7 @@ function reply(response: ServerResponse, status: number, body: unknown) {
 
 export function createLanes({
   adapters,
+  reserved = [],
   main,
   adminToken,
   trading,
@@ -121,6 +122,8 @@ export function createLanes({
   packs: widgetPacks,
 }: {
   adapters: readonly SourceAdapter[]
+  /** 未启用的内置源也要保留标识。 */
+  reserved?: readonly string[]
   /** 外部引擎的桥：车道共用服务的那一个（引擎在服务外面，不按车道分）。 */
   engine?: EngineHost
   /** 收件箱：车道各有一份内存库；测试用 backfill-report 接口让「回补有结果」这件事发生一次（走的是真路径：回补报告 → 条目 → 库 → 接口）。 */
@@ -158,7 +161,7 @@ export function createLanes({
     const clock = createManualClock(now)
     const connections = new Set<TrackedConnection>()
     const fault: SimFault = { reason: null }
-    const sources = createLaneSources(adapters)
+    const sources = createLaneSources([...reserved, ...adapters.map((adapter) => adapter.info().id)])
     const scope: SourceScope = {
       ...createScope(
         adapterSet(

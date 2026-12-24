@@ -369,9 +369,18 @@ async function main() {
   const tokens = createSourceTokens(devVault)
   const logSources = (message: string, error?: unknown) => console.error(`[data-sources] ${message}`, error ?? '')
   const venues = createVenueRegistry({ dataDir, usedBy: (code) => custom.usingVenue(code), log: logSources })
+  // 关闭某个数据源不释放内置标识。主范围和测试车道的导入预览、保存共用这份名单。
+  const reserved = [
+    SIM_SOURCE_ID,
+    OKX_SOURCE_ID,
+    BINANCE_SOURCE_ID,
+    ASHARE_SOURCE_ID,
+    NASDAQ_SOURCE_ID,
+    ALPACA_SOURCE_ID,
+  ]
   const custom = createCustomSources({
     dataDir,
-    reserved: [SIM_SOURCE_ID, OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID, ALPACA_SOURCE_ID],
+    reserved,
     tokenOf: tokens.tokenOf,
     venues: venues.codes,
     log: logSources,
@@ -447,6 +456,7 @@ async function main() {
     ? createLanes({
         packs: packRegistry,
         adapters,
+        reserved,
         main: mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine),
         adminToken,
         trading: { replayVenues, paperVenues, decorateVenue },
