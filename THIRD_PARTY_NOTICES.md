@@ -41,7 +41,7 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 ## 收录的第三方代码
 
 - 设计用的[账户组件白板](design/account-board/index.html)使用 [XartLab/design-pipeline 的画布与批注](https://github.com/XartLab/design-pipeline/tree/d33252382a63f89a8ec61914e4a435d2d5d9cc9a/skill/vendor/ibelick-skills/upstream/skills/extract-taste/canvas)。`canvas.js` 与 `annotate.js` 仅在原文件前补充 MIT 许可证标识，Copyright (c) 2026 Julien Thibeaut，[MIT](design/account-board/LICENSE)。只供本地设计预览。
-- 白板的交易流程原例（`design/account-board/gallery/`，调整包导入并导出示例配置）、账户面板的组件组合、演示数据和中文标签来自 [KatanaUI 0.8.0 的账户示例](https://github.com/XartLab/KatanaUI/tree/e0e1a15766f45b45000619fb05711e745cd3e325/packages/react/gallery)，包括 `patterns/position-monitoring.tsx`、`patterns/order-to-confirmation.tsx` 与 `usage/` 下的账户、仓位、委托、行情、回放和回撤等示例。Copyright (c) 2026 Curry，[MIT](design/account-board/LICENSE-katanaui)。
+- 白板的交易流程原例（`design/account-board/gallery/`，调整包导入并导出示例配置）、账户面板的组件组合、演示数据和中文标签来自 [KatanaUI 0.8.0 的账户示例](https://github.com/XartLab/KatanaUI/tree/67cd030996749b4302848856703eaa0761af5f46/packages/react/gallery)，包括 `patterns/position-monitoring.tsx`、`patterns/order-to-confirmation.tsx` 与 `usage/` 下的账户、仓位、委托、行情、回放和回撤等示例。Copyright (c) 2026 Curry，[MIT](design/account-board/LICENSE-katanaui)。
 
 本仓库收录的第三方材料包括 [`.claude/skills/`](.claude/skills/README.md) 中的一组 Claude Code 技能（以 Markdown 编写的代理指令，不随构建应用分发）：
 
