@@ -123,6 +123,31 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
     expect(await bridge!.setBudget('trend-btc', BUDGET)).toMatchObject({ ok: false })
   })
 
+  it('0042 实例已建但额度档案不可读时保留两份结果，不重复创建', async () => {
+    dir = await mkdtemp(join(tmpdir(), 'katana-budgets-'))
+    const path = join(dir, 'engine-budgets.json')
+    await writeFile(path, '{ broken')
+    const { latest } = await setup({ path })
+    const result = await bridge!.create({
+      catalogId: 'trend_donchian',
+      name: 'sol',
+      instrument: 'SOL-USDT-SWAP.OKX',
+      params: { risk: '10', entry_period: 5 },
+      budget: BUDGET,
+    })
+    expect(result).toMatchObject({
+      ok: true,
+      id: 'Trend-sol',
+      budget: { ok: false, message: expect.stringContaining('unreadable') },
+    })
+    await until(() => latest().snapshot?.instances.some((item) => item.id === 'Trend-sol') === true)
+    expect(fake.commands).toEqual([
+      { type: 'catalog' },
+      expect.objectContaining({ type: 'instance.create', id: 'sol' }),
+    ])
+    expect(latest().budgets['Trend-sol']).toMatchObject({ budget: null, pending: null })
+  })
+
   it('额度存进数据目录，重启（新建一座桥）还在；存档读不出来就不覆盖、不让改', async () => {
     dir = await mkdtemp(join(tmpdir(), 'katana-budgets-'))
     const path = join(dir, 'engine-budgets.json')
