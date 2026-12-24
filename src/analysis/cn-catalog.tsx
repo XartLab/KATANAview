@@ -12,7 +12,7 @@ import { formatDateTime, formatTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone } from '../time/zone'
 import { sourcesOf } from './cite-source'
-import { themeCardsOf, timelineItems, valueOf } from './cn-pieces'
+import { staleIn, themeCardsOf, timelineItems, valueOf } from './cn-pieces'
 import { formatValue, isStaleValue, plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { BADGE_TONES, tableData, type TableRow } from './table-rows'
@@ -300,6 +300,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           reason={data?.reason}
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
           asOf={asOfText}
+          stale={staleIn([...Object.values(counts), ...Object.values(given), distribution?.rows])}
         />
       )
     }),
@@ -419,6 +420,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
           today={stats(props.today)}
           yesterday={stats(props.yesterday)}
+          stale={staleIn([props.score, props.today, props.yesterday])}
         />
       )
     }),

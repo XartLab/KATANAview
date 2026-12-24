@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { GaugeBar } from '@katana-ui/react'
-import { StaleNote } from '../../ui/StaleNote'
 import type { Formatted } from '../format'
+import { StaleLine } from './ReasonGroup'
 
 /**
  * 进度条加一句解释（#443）：照 TradingView 的进度条与长桥的「情绪」。上面一行名字、数和档位词，中间一条进度条（标出数的位置），
@@ -42,7 +42,7 @@ export function GaugeView({
           note: 'kc-an-gauge-note',
         }}
       />
-      {value.stale && <StaleNote className="is-inline" at={value.stale.at} reason={value.stale.reason} />}
+      <StaleLine stale={value.stale} />
     </div>
   )
 }

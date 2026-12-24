@@ -175,6 +175,16 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(ladder.getByText('模拟沪主板').first()).toBeVisible()
   await expect(ladder.getByText('模拟创业板')).toHaveCount(0)
 
+  // 取到过、重取失败（决策记录 0037，#2874）：市场状态里的数照旧是最后一次的，下面写停在什么时候、为什么，不装成现价。
+  // 指数表 5 秒重取一次，打开故障后下一轮就停住；三只指数经 transform 按编号筛出来，说明要跟着带到读数上。
+  await lanes.setDatasetFault(lane!, { code: 'timeout', text: '上游超时' })
+  const strip = tile(page, '市场状态')
+  const staleNote = strip.locator('.kc-stale-note').first()
+  await expect(staleNote).toContainText(/停在 \d{2}:\d{2} · 上游超时/, { timeout: 20_000 })
+  await expect(staleNote).toBeVisible()
+  await expect(strip.locator('.kc-an-headline-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
+  await lanes.setDatasetFault(lane!, null)
+
   // 断开数据源：每一格写原因，不留旧数、不放样本。
   await page.getByRole('button', { name: /个连接/ }).click()
   await page.getByRole('button', { name: '管理连接…' }).click()

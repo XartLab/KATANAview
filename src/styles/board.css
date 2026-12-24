@@ -719,6 +719,19 @@
   overflow-wrap: normal;
   text-overflow: ellipsis;
 }
+/* 一排读数停住的说明（ReasonGroup，#2874）：报头只有一行的地方几条接成一行，放得下写全文，窄了每条各自用省略号，
+   不往下排第二行把上面的数挤出报头；全文在放大这一格或单开「市场状态」时看。左右留白跟每一项一样 12px。 */
+.kc-board-tile.is-masthead:not(.is-max) .kc-an-stale-group {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  padding: 0 12px 2px;
+  overflow: hidden;
+}
+.kc-board-tile.is-masthead:not(.is-max) .kc-an-stale-group > .kc-stale-note {
+  min-width: 0;
+  max-width: none;
+}
 /* 取不到的数写「—」，原因在这一排下面写一行、同一条只写一次（ReasonGroup）：报头只有这一行的地方，几条用「 · 」接成一行，
    放不下用省略号，悬停看全文（title），全文也在放大这一格或单开「市场状态」时看。左右留白跟每一项一样 12px。 */
 .kc-board-tile.is-masthead:not(.is-max) .kc-an-headline-reason {

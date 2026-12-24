@@ -622,6 +622,10 @@
 }
 
 /* 市场全景条下面的数据时间（#2194）：同涨跌分布柱头上的时间一个写法。 */
+/* 全景条、情绪温度的数取自停住的表（#2874）：停住说明跟数据时间一样缩进，贴在件下面。 */
+.kc-an .kc-stale-note.is-inline.kc-an-pulse-stale {
+  padding: 4px 12px 0;
+}
 .kc-an-pulse-asof {
   display: block;
   padding: 4px 12px;
