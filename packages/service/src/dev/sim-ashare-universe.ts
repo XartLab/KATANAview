@@ -3,6 +3,7 @@ import {
   simAshareBoards,
   simAshareBreadth,
   simAshareHistory,
+  simAshareIntradayQuotes,
   simAshareListing,
   simAshareMinutes,
   simAshareUniverseDay,
@@ -36,6 +37,14 @@ const dayOf = (time: number) => new Date(time).toISOString().slice(0, 10)
 const beijing = (date: string, clock: string) => Date.parse(`${date}T${clock}:00+08:00`)
 /** 第 m 根分钟线（0–239）的开始时刻：上午 9:30 起 120 根，下午 13:00 起 120 根。 */
 const minuteStart = (date: string, m: number) => beijing(date, '09:30') + (m < 120 ? m : m + 90) * MINUTE
+
+/** 已开始的分钟线根数。午休沿用上午最后一根，收盘后改用日 K 的成交额。 */
+function minuteCount(date: string, now: number): number | null {
+  if (now >= beijing(date, '15:00')) return null
+  const afternoon = beijing(date, '13:00')
+  if (now >= afternoon) return 120 + Math.floor((now - afternoon) / MINUTE) + 1
+  return Math.min(120, Math.max(0, Math.floor((now - beijing(date, '09:30')) / MINUTE) + 1))
+}
 
 type Lru<V> = { get(key: string, make: () => V): V }
 function lru<V>(size: number): Lru<V> {
@@ -134,23 +143,20 @@ export function createAshareUniverse(): AshareUniverse {
     }
   }
 
-  /** 第 m 根分钟线收盘时（含）以前、到 now 为止的当天行情：开、高、低、最新、成交额。 */
-  function partial(ref: string, date: string, now: number) {
+  function partial(ref: string, date: string, count: number | null) {
+    if (!count) return null
     const m = minutes(ref, date)
-    let last = -1
-    for (let i = 0; i < 240; i++) if (minuteStart(date, i) <= now) last = i
-    if (last < 0) return null
     let high = -Infinity
     let low = Infinity
     let volume = 0
     let amount = 0
-    for (let i = 0; i <= last; i++) {
+    for (let i = 0; i < count; i++) {
       high = Math.max(high, m.high[i]!)
       low = Math.min(low, m.low[i]!)
       volume += m.volume[i]!
       amount += (m.volume[i]! * (m.open[i]! + m.close[i]!)) / 2
     }
-    return { open: m.open[0]!, high, low, close: m.close[last]!, volume, amount: Math.round(amount) }
+    return { open: m.open[0]!, high, low, close: m.close[count - 1]!, volume, amount: Math.round(amount) }
   }
 
   function quote(ref: string, now: number): Quote24h | null {
@@ -158,12 +164,21 @@ export function createAshareUniverse(): AshareUniverse {
     if (index === undefined) return null
     const date = sessionDay(now)
     const row = day(date)[index]!
-    const live = now < beijing(date, '15:00') ? partial(ref, date, now) : null
-    const last = live?.close ?? (now < beijing(date, '09:30') ? row.prevClose : row.close)
+    const count = minuteCount(date, now)
+    const live = partial(ref, date, count)
+    return quoteOf(row, count === 0, live)
+  }
+
+  function quoteOf(
+    row: AshareUniverseRow,
+    beforeOpen: boolean,
+    live: { close: number; amount: number } | null,
+  ): Quote24h {
+    const last = live?.close ?? (beforeOpen ? row.prevClose : row.close)
     return {
       last,
       changePercent: round2((last / row.prevClose - 1) * 100),
-      quoteVolume: live ? live.amount : now < beijing(date, '09:30') ? 0 : row.amount,
+      quoteVolume: live?.amount ?? (beforeOpen ? 0 : row.amount),
       prevClose: row.prevClose,
       limitUp: row.limitUp,
       limitDown: row.limitDown,
@@ -287,21 +302,27 @@ export function createAshareUniverse(): AshareUniverse {
     }
   }
 
+  // 情绪、全市场和按场所取的快照共用当前交易分钟的两列。每次另建返回行，不共享调用方能改的表。
+  const snapshotCache = lru<ReturnType<typeof simAshareIntradayQuotes>>(1)
   function snapshotRows(now: number, venue?: string): DatasetRow[] {
     const date = sessionDay(now)
     const rows = day(date)
+    const count = minuteCount(date, now)
+    const live = count
+      ? snapshotCache.get(`${date}|${count}`, () => simAshareIntradayQuotes(datesUntil(date), count))
+      : null
     return list().flatMap((item, i) => {
       if (venue && !item.symbol.endsWith(`.${venue}`)) return []
       const row = rows[i]!
-      const q = quote(item.symbol, now)
+      const q = quoteOf(row, count === 0, live && { close: live.last[i]!, amount: live.amount[i]! })
       return [
         {
           symbol: item.symbol,
           name: item.name,
           board: item.board,
-          last: q?.last ?? row.close,
-          changePercent: q?.changePercent ?? round2(row.change * 100),
-          amount: q?.quoteVolume ?? row.amount,
+          last: q.last,
+          changePercent: q.changePercent,
+          amount: q.quoteVolume,
           volume: row.volume,
           turnoverRate: round2((row.volume / item.floatShares) * 100),
           floatMarketCap: Math.round(item.floatShares * row.close),
@@ -439,7 +460,7 @@ export function createAshareUniverse(): AshareUniverse {
       close: bar.close,
       volume: bar.volume,
     }))
-    const live = to < beijing(date, '15:00') ? partial(ref, date, to) : null
+    const live = partial(ref, date, minuteCount(date, to))
     if (to < beijing(date, '09:30')) all.pop()
     else if (live) all[all.length - 1] = { time: Date.parse(`${date}T00:00:00Z`), ...live }
     return all

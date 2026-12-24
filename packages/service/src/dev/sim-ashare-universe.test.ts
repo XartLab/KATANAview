@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { existsSync } from 'node:fs'
-import { nativeModulePath } from '@katanaview/data-engine'
-import { describe, expect, it } from 'vite-plus/test'
+import * as engine from '@katanaview/data-engine'
+import { querySimCnPool, querySimCnSnapshot } from '@katanaview/market/sim'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { querySimCnCycle } from './sim-ashare-cycle.ts'
 import { createAshareUniverse } from './sim-ashare-universe.ts'
 
 // 同一块看板里的数要对得上：涨停池、涨跌分布、情绪周期、日线梯队、个股的日 K 与分钟 K 都出自同一个模拟市场。原生模块没编时跳过。
-const built = existsSync(nativeModulePath())
+const built = existsSync(engine.nativeModulePath())
 const DATE = '2026-12-17'
 const now = Date.parse('2026-12-18T09:00:00Z')
 const clock = { now: () => now }
@@ -14,6 +15,57 @@ const signal = new AbortController().signal
 
 describe.skipIf(!built)('模拟全市场：各处的数一致', () => {
   const universe = createAshareUniverse()
+
+  it('情绪、全市场和分场所快照在同一分钟只取一次全市场，不逐只拉分钟线', async () => {
+    const market = createAshareUniverse()
+    const current = { now: () => Date.parse(`${DATE}T13:01:00+08:00`) }
+    const single = vi.spyOn(engine, 'simAshareMinutes')
+    const batch = vi.spyOn(engine, 'simAshareIntradayQuotes')
+    try {
+      await querySimCnPool(current, 'cn.sentiment', {}, market)
+      const snapshot = await querySimCnSnapshot(current, {}, 'cn.snapshot', market)
+      expect(snapshot.rows).toHaveLength(5000)
+      const shanghai = market.snapshotRows(current.now() + 59_999, 'XSHG')
+      expect(shanghai.length).toBeGreaterThan(0)
+      expect(shanghai).toEqual(snapshot.rows.filter((row) => String(row.symbol).endsWith('.XSHG')))
+      expect(batch).toHaveBeenCalledTimes(1)
+      expect(single.mock.calls.length).toBe(0)
+    } finally {
+      batch.mockRestore()
+      single.mockRestore()
+    }
+  })
+
+  it('按交易日和实际分钟换快照，午休不换，盘前和收盘直接读日线', () => {
+    const market = createAshareUniverse()
+    const batch = vi.spyOn(engine, 'simAshareIntradayQuotes')
+    const check = (time: string, date = DATE) => {
+      const at = Date.parse(`${date}T${time}+08:00`)
+      const row = market.snapshotRows(at)[0]!
+      const quote = market.quote(String(row.symbol), at)!
+      expect(row).toMatchObject({ last: quote.last, changePercent: quote.changePercent, amount: quote.quoteVolume })
+      return row
+    }
+    try {
+      expect(check('09:29:59').amount).toBe(0)
+      check('09:30:00')
+      const morning = check('11:29:00')
+      expect(check('12:59:59')).toEqual(morning)
+      check('13:00:00')
+      check('13:00:00', '2026-12-18')
+      check('14:59:59')
+      check('15:00:00')
+      expect(batch.mock.calls.map(([dates, count]) => [dates.at(-1), count])).toEqual([
+        [DATE, 1],
+        [DATE, 120],
+        [DATE, 121],
+        ['2026-12-18', 121],
+        [DATE, 240],
+      ])
+    } finally {
+      batch.mockRestore()
+    }
+  })
 
   it('涨停池、涨跌分布、情绪周期、日线梯队的涨停只数一样', async () => {
     const limitUp = universe.poolRows('cn.limitUp', DATE)

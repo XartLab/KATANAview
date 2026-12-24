@@ -280,6 +280,10 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 只提供表格、没有 K 线的数据源（`ServedSource.feed` 可选；`servesBars(info)` 为假：没写 `bars`、或写明本来就没有）照样登记、出现在 `sources.watch` 里；它的 K 线这一类请求回 `unsupported`。
 前端不把它当行情源：不进 `ServiceSources.list()`，品种路由和「有没有连上」都不看它，表经 `ServiceSources.query(id)` 取。K 线暂时断开（`disconnected`）的仍是行情源。
 开发与测试的模拟行情有一张确定性的 `sim.movers`（模拟涨跌排行，`@katanaview/market/sim`），正式构建里没有。
+
+开发服务的 A 股模拟行情在编好原生模块时默认用全市场（#2891，5,000 只）。看板的市场情绪和行情快照会在同一分钟多次读取全市场。
+服务按交易日和已开始的分钟线根数复用当前快照的最新价、累计成交额，按场所筛选在复用之后做。午休沿用上午最后一根，收盘读日 K。
+更新原生接口后运行 `pnpm --filter @katanaview/data-engine build:native` 并重启开发服务。验证这条路径须使用默认模拟行情，测试车道的固定夹具不覆盖全市场。
 加密的标准数据集 `crypto.tickers`（#705，市场包 `wire/crypto.ts`）：一个数据源里 USDT 计价、正在交易的现货与永续的 24 小时行情（最新价、涨跌幅、最高最低、成交额、资金费率，百分比写百分数），筛选器面板用它。币安提供（`binance/tickers.ts`：现货 `ticker/24hr?type=MINI`、U 本位 `ticker/24hr` 与 `premiumIndex`，整张缓存 10 秒；一个产品取不到时给另一半、`source.difference` 写缺了哪一半），模拟行情也有一张。
 
 ### 数据接口标准 v1（决策记录 0044，#1613）

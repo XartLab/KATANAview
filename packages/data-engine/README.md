@@ -62,6 +62,9 @@ Rust 侧的接口是 `Storage`（`scan` / `append` / `days`，`src/storage.rs`�
 `sim.rs` 是给开发与测试的模拟全市场（五千只票，按交易日与序号确定地生成）。本机服务的模拟行情源经 `simAshareMarketPhase`、`simAshareMainline`、
 `simAshareAbnormalEdge` 调它，出的是标准数据集 `cn.marketPhase`、`cn.mainline`、`cn.abnormalEdge`（市场包 `wire/cn/cycle.ts`）。原生模块没编时这三张表报「未配置」。
 
+盘中快照用 `simAshareIntradayQuotes(dates, count)`，交易日序列从模拟起点到目标日，`count` 为当日已开始的分钟线根数（1–240，不计午休）。
+按 `simAshareListing` 的顺序一次取回全部股票的最新价和累计成交额。与个股分钟线共用日 K 和分钟路径，服务在同一交易分钟复用这两列。
+
 ## 构建与测试
 
 ```bash
