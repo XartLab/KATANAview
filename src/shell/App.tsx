@@ -58,6 +58,7 @@ import { WorkspaceTour } from './workspace/WorkspaceTour'
 import { InspectContextMenu } from './menus/InspectContextMenu'
 import { PinnedTools } from './menus/PinnedTools'
 import { LocalServiceStatus } from './connections/LocalServiceStatus'
+import { PreferredVenues } from '../connections/connect/connection-capabilities'
 import { useConnectionSummary } from './connections/use-connection-summary'
 import { MainMenu } from './menus/MainMenu'
 import { layoutKeyStep } from './workspace/layout-keys'
@@ -380,7 +381,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     />
   )
 
-  return (
+  const view = (
     <div className="console-mode kc-app kc-dock-board">
       <SkipLink />
       <header className="kc-topbar">
@@ -676,4 +677,5 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       )}
     </div>
   )
+  return <PreferredVenues value={connectionSummary.preferredVenues}>{view}</PreferredVenues>
 }
