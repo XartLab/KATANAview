@@ -158,7 +158,11 @@ export default defineConfig({
         command: `vp test watch --ui --api.host 127.0.0.1 --api.port 51204 --api.strictPort ${workbenchTests}`,
         cache: false,
       },
-      'workbench:serve': { command: 'vp dev --host 127.0.0.1 --port 5173 --strictPort', cache: false },
+      'workbench:serve': {
+        command:
+          'vp dev --experimentalBundle --config vite.workbench.config.ts --host 127.0.0.1 --port 5173 --strictPort',
+        cache: false,
+      },
       'workbench:loop': {
         command: 'echo workbench:loop',
         dependsOn: ['workbench:serve', 'workbench:watch'],

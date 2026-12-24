@@ -7,6 +7,7 @@
     ".": {
       "entry": [
         "e2e/harness/*.{ts,tsx}",
+        "vite.workbench.config.ts",
         "e2e/vite.config.ts",
         "e2e/vite.app.config.ts",
         "scripts/list-related-tests.mjs",
