@@ -3489,6 +3489,11 @@ msgstr "KATANA Console could not start"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.cnThemeHeat.reference"
+msgstr "KATANA built-in · theme heat (method after TSP concept rotation signals, features after Arc Cohort retention)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-period-rank.reference"
 msgstr "Built-in KATANA analysis tool · 5, 10, 20, 30 and 60-day gainers and losers (modelled on the reference site’s period rankings; computed from the local all-market daily bars)"
 
@@ -14604,7 +14609,7 @@ msgstr "The new quantity cannot be less than the filled quantity"
 
 #: src/analysis/cycle-tools.ts
 msgid "新晋"
-msgstr ""
+msgstr "New"
 
 #: src/shell/menus/AddMenu.tsx
 msgid "新标签"
@@ -23446,7 +23451,7 @@ msgstr "Delisting risk warning"
 
 #: src/analysis/cycle-tools.ts
 msgid "退潮"
-msgstr ""
+msgstr "Cooling off"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -24302,6 +24307,11 @@ msgstr "Themes and sectors"
 #: src/connections/agent/alice-sim.ts
 msgid "题材与梯队"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnThemeHeat.title"
+msgstr "Theme heat"
 
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/view-switch.ts

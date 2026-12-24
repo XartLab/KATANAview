@@ -76,7 +76,8 @@ export function createLimitUpReasons(options: ReasonsOptions) {
     },
     /**
      * 最近 5 个交易日的题材矩阵：每天取同一张涨停原因表（走存档），一天取不到就那天的格子空着（不写 0）；
-     * 5 天一天都没取到才算失败。asOf、availableAt、来源跟所选那天的那张表。
+     * 5 天一天都没取到才算失败。来源跟所选那天的那张表（没取到就跟最近取到的那天）；asOf、availableAt 一律是所选那天
+     * （收盘或此刻），因为列头由 asOf 按交易日往前数，借最后取到那天的 asOf 会把五列整体错一天（#3150 评审）。
      */
     async themeMatrix(requested: string | undefined, signal?: AbortSignal): Promise<DatasetTable> {
       const selected = tradeDate(requested, now())
@@ -86,8 +87,11 @@ export function createLimitUpReasons(options: ReasonsOptions) {
       if (tables.every((table) => table.status === 'rejected')) throw (last as PromiseRejectedResult).reason
       const fulfilled = [...tables].reverse().find((table) => table.status === 'fulfilled')
       const base = (fulfilled as PromiseFulfilledResult<DatasetTable>).value
+      const asOf = Math.min(now(), closeOf(selected))
       return {
         ...base,
+        asOf,
+        availableAt: asOf,
         dataset: CN_THEME_MATRIX.id,
         rows: cnThemeMatrixRows(tables.map((table) => (table.status === 'fulfilled' ? table.value.rows : null))),
       }

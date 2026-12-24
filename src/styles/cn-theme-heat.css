@@ -1,0 +1,459 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 题材升温退潮（#3145）：上读数格、中矩阵（KatanaUI ThemeHeatMatrix）、下答案或聚焦明细。面板矮时整块滚。
+   颜色只读语义 token：
+   - 热度面积是单色相的顺序色阶：--signal-blue（信息蓝，不是涨跌色、不是品牌橙）跟面板底色 --bg-100 按 16 / 30 / 50 / 86 / 100% 混，从深底到亮；
+     件的灰阶写死在它的 --theme-heat-0…4 上，这里在应用里覆盖这五个变量（格子与色例读的是同一份）。
+   - 格内字：前三档用主文字色 --ink-100，后两档（亮格）换深字 --bg-000（浅色主题 paper 里亮格是深蓝，换白字 --k-color-white）。
+     七个主题逐档的对比度都 ≥ 4.5:1，由 src/panels/cn-theme-heat/heat-ramp.test.ts 用 tokens.json 的真颜色算（最低是 dim 第 4 档 4.69）。
+   - 涨 / 跌读 --pnl-up / --pnl-down（根上 data-updown 互换，红涨绿跌跟用户设置走），只给记号、走势、读数格与答案里的变化。 */
+
+.kc-cth {
+  container: kc-cth / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 8px 12px 12px;
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+/* 面板矮时整块滚，各块按内容高，不被 flex 压扁（压扁了读数折行后会盖到排序开关上）。 */
+.kc-cth > * {
+  flex: none;
+  /* 读数、矩阵、答案对齐在同一列：最宽 800px（14 + 题材名 200 + 5 × 88 + 走势 112 + 间距），再宽靠左。 */
+  max-width: 800px;
+}
+
+.kc-cth [data-tone='up'] {
+  color: var(--pnl-up);
+}
+.kc-cth [data-tone='down'] {
+  color: var(--pnl-down);
+}
+
+/* ---- 读数格（六条之一），照 Arc Cohort retention 的 KPI 区：名目一行小字、大号的数、下面一行写变化。宽了一排，窄了自动换行成两列。 ---- */
+.kc-cth-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.kc-cth-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--alpha-white-3);
+  transition: background-color var(--dur-hover) var(--ease-hover);
+}
+/* 放题材名的格（最热、聚焦的题材）占两列：大号字的题材名要地方，不被切成「模拟…」。 */
+.kc-cth-tile[data-wide] {
+  grid-column: span 2;
+}
+.kc-cth-readout[data-focused] .kc-cth-tile {
+  background: var(--alpha-white-6);
+}
+/* 窄面板（< 420px）：读数格排三列、内边距收紧，「最热」后面的只数不写（下面一行的变化里有）。 */
+@container kc-cth (max-width: 419.98px) {
+  .kc-cth-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .kc-cth-tile {
+    padding: 6px 8px;
+  }
+  .kc-cth-tile-value small {
+    display: none;
+  }
+  /* 题材名那一格（上面已占两列）与 5 日那一格占两列：五格排成「涨停题材 + 最热 / 升温 退潮 新晋」两行。 */
+  .kc-cth-tile:has(.kc-cth-days) {
+    grid-column: span 2;
+  }
+}
+.kc-cth-tile dt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+  white-space: nowrap;
+}
+.kc-cth-tile dt .kc-cth-mark {
+  order: 0;
+}
+.kc-cth-tile dd {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-cth-tile-value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  font-size: var(--text-display-size);
+  line-height: 1.15;
+  font-weight: 500;
+  color: var(--k-content-primary-foreground);
+}
+.kc-cth-tile-value small {
+  flex: none;
+  font-size: var(--text-caption-size);
+  color: var(--k-content-body-foreground);
+}
+.kc-cth-scope {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-cth-tile-sub {
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+}
+/* 5 日只数：一天一个数，悬停的那一天加粗、加下划线（一条线管全图：扫到哪天，读数指到哪天）。 */
+.kc-cth-days {
+  display: inline-flex;
+  gap: 8px;
+  font-size: var(--text-title-size);
+}
+.kc-cth-days span {
+  min-width: 1.2em;
+  text-align: center;
+  color: var(--k-content-body-foreground);
+  transition: color var(--dur-hover) var(--ease-hover);
+}
+.kc-cth-days span:last-child,
+.kc-cth-days span[data-col] {
+  color: var(--k-content-primary-foreground);
+  font-weight: 700;
+}
+.kc-cth-days span[data-col] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.kc-cth-asof {
+  margin-left: auto;
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+  white-space: nowrap;
+}
+
+/* ---- 排序与交易日 ---- */
+.kc-cth-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-caption-size);
+  color: var(--k-content-body-foreground);
+}
+
+/* ---- 矩阵：件的每一行前加一列记号、后加一列 5 日走势（RowSlots.tsx 用 portal 挂进去）。窄面板（< 420px）把下限收紧，320px 宽也放得下。 ---- */
+.kc-cth-plot {
+  position: relative;
+  /* 件的 .k-theme-heat 自带左右内边距，外层已经有了，去掉免得窄面板里白白丢 2 × 12px。 */
+  --inset-x: 0px;
+}
+/* 顺序色阶：覆盖件的五档灰（件的 --theme-heat-* 写在 .k-theme-heat 上，这里选择器更具体）。百分比与对比度见文件头。 */
+.kc-cth-plot .k-theme-heat {
+  --theme-heat-0: color-mix(in srgb, var(--signal-blue) 16%, var(--bg-100));
+  --theme-heat-1: color-mix(in srgb, var(--signal-blue) 30%, var(--bg-100));
+  --theme-heat-2: color-mix(in srgb, var(--signal-blue) 50%, var(--bg-100));
+  --theme-heat-3: color-mix(in srgb, var(--signal-blue) 86%, var(--bg-100));
+  --theme-heat-4: var(--signal-blue);
+  --kc-cth-ink-low: var(--ink-100);
+  --kc-cth-ink-high: var(--bg-000);
+}
+:root[data-theme='paper'] .kc-cth-plot .k-theme-heat {
+  --kc-cth-ink-high: var(--k-color-white);
+}
+.kc-cth-plot .k-theme-heat-cell:is([data-seq='0'], [data-seq='1'], [data-seq='2']) {
+  color: var(--kc-cth-ink-low);
+}
+.kc-cth-plot .k-theme-heat-cell:is([data-seq='3'], [data-seq='4']) {
+  color: var(--kc-cth-ink-high);
+}
+/* 0 只：那天取到了、这个题材没有涨停。几乎透明，只留一个淡「0」，跟有数的格一眼分开。 */
+.kc-cth-plot .k-theme-heat-cell:not([data-seq]):not([data-empty]) {
+  --k-cell: transparent;
+  color: var(--k-content-secondary-foreground);
+}
+.kc-cth-plot .k-theme-heat-cell:not([data-seq]):not([data-empty]) .k-theme-heat-count {
+  font-weight: 400;
+}
+/* 没取到的天：格子全空（不着色、不写字），列头标「缺」并加虚线下划线。 */
+.kc-cth-plot .k-theme-heat-cell[data-empty] {
+  --k-cell: transparent;
+}
+.kc-cth-plot .k-theme-heat-date[data-kc-missing] {
+  text-decoration: underline dashed;
+  text-underline-offset: 3px;
+}
+.kc-cth-plot .k-theme-heat-date[data-kc-missing]::after {
+  content: ' ' attr(data-kc-missing);
+}
+.kc-cth-plot .k-theme-heat-row {
+  /* 宽面板里格子封顶 88px、题材名封顶 200px（再宽只是一大片色块，名字离数越来越远），整行靠左。走势一列 112px：72px 的线 + 当日只数。 */
+  grid-template-columns: 14px minmax(88px, 200px) repeat(var(--kc-cth-days, 5), minmax(36px, 88px)) 112px;
+  transition: opacity var(--dur-hover) var(--ease-hover);
+}
+@container kc-cth (max-width: 419.98px) {
+  .kc-cth-plot .k-theme-heat-row {
+    grid-template-columns: 12px minmax(56px, 1.2fr) repeat(var(--kc-cth-days, 5), minmax(26px, 1fr)) 56px;
+  }
+  .kc-cth-plot .k-theme-heat-count {
+    font-size: var(--text-data-size);
+  }
+  /* 格子只有 26px 上下，列头「09-30」11px 放不下会折成两行：缩到 micro 档（10px）、字距收一点、不折行。 */
+  .kc-cth-plot .k-theme-heat-date {
+    font-size: var(--text-micro-size);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  /* 窄了走势缩到 56px 宽，不写当日只数（最右一格就是它）。 */
+  .kc-cth-spark {
+    width: 52px;
+    height: auto;
+  }
+  .kc-cth-trail-count {
+    display: none;
+  }
+  .kc-cth-plot .k-theme-heat-date[data-kc-missing]::after {
+    content: none;
+  }
+}
+.kc-cth-plot .k-theme-heat-row:not(.is-head) .k-theme-heat-name {
+  cursor: pointer;
+}
+/* 聚焦时别的退后（六条之五）：别的行退到 30% 不透明，聚焦行不动。 */
+.kc-cth-plot[data-focus] .k-theme-heat-row:not(.is-head):not([data-kc-active]) {
+  opacity: 0.3;
+}
+.kc-cth-plot .k-theme-heat-row[data-kc-active] .k-theme-heat-name {
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+}
+.kc-cth-plot .k-theme-heat-date[data-kc-col] {
+  color: var(--k-content-primary-foreground);
+  font-weight: 700;
+}
+
+.kc-cth-mark,
+.kc-cth-mark-head {
+  order: -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-micro-size);
+  line-height: 1;
+  color: var(--k-content-body-foreground);
+}
+.kc-cth-mark[data-verdict='new'] {
+  font-weight: 700;
+}
+.kc-cth-mark[data-verdict='flat'] {
+  opacity: 0.6;
+}
+.kc-cth-trail,
+.kc-cth-trail-head {
+  order: 99;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 4px;
+}
+.kc-cth-trail-head {
+  color: var(--k-content-secondary-foreground);
+}
+/* 走势、末点与末点旁的当日只数同色：升温、新晋涨色，退潮跌色，持平中性。 */
+.kc-cth-trail {
+  color: var(--k-content-body-foreground);
+}
+.kc-cth-trail:has([data-tone='up']) {
+  color: var(--pnl-up);
+}
+.kc-cth-trail:has([data-tone='down']) {
+  color: var(--pnl-down);
+}
+.kc-cth-spark {
+  flex: none;
+  overflow: visible;
+}
+.kc-cth-spark line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.kc-cth-spark .kc-cth-spark-gap {
+  stroke-dasharray: 2 3;
+  opacity: 0.6;
+}
+.kc-cth-spark-lone,
+.kc-cth-spark-end {
+  fill: currentColor;
+}
+.kc-cth-trail:not(:has([data-tone])) .kc-cth-spark-end {
+  fill: var(--k-content-primary-foreground);
+}
+.kc-cth-trail-count {
+  font-size: var(--text-data-size);
+  font-weight: 600;
+}
+
+/* ---- 图下答案（六条之六）：三列，窄了一列。 ---- */
+.kc-cth-answers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+@container kc-cth (max-width: 559.98px) {
+  .kc-cth-answers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.kc-cth-answer h3,
+.kc-cth-detail h3 {
+  margin: 0 0 4px;
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  color: var(--k-content-body-foreground);
+}
+.kc-cth-answer ol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-cth-row {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--k-content-primary-foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-hover);
+}
+.kc-cth-row:hover,
+.kc-cth-row:focus-visible {
+  background: var(--alpha-white-6);
+  outline: none;
+}
+.kc-cth-row .kc-cth-mark {
+  order: 0;
+}
+.kc-cth-row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-cth-row-value {
+  font-weight: 600;
+}
+.kc-cth-empty {
+  margin: 0;
+  padding: 2px 6px;
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+}
+
+/* ---- 聚焦明细 ---- */
+.kc-cth-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--k-separable-borderColor, transparent);
+  border-radius: 6px;
+}
+.kc-cth-detail header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.kc-cth-detail header .kc-cth-mark {
+  order: 0;
+}
+.kc-cth-detail header h3 {
+  overflow: hidden;
+  margin: 0;
+  color: var(--k-content-primary-foreground);
+  font-size: var(--text-title-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-cth-detail header > span:not(.kc-cth-mark) {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kc-cth-close {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--alpha-white-6);
+  color: var(--k-content-primary-foreground);
+  font: inherit;
+  font-size: var(--text-caption-size);
+  cursor: pointer;
+}
+.kc-cth-detail-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--k-content-primary-foreground);
+}
+.kc-cth-detail-key {
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+}
+.kc-cth-leader {
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--alpha-white-6);
+  color: var(--k-content-primary-foreground);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.kc-cth-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-cth-more {
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+}
+
+.kc-cth-missing {
+  margin: 0;
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+}
+.kc-cth-note {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+}

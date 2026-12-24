@@ -172,4 +172,16 @@ describe('连接器', () => {
       await fake.close()
     }
   })
+  it('题材矩阵：所选那天没取到、前几天取到时，asOf 仍是所选那天收盘，不借最后取到那天的（列头按 asOf 排，借了会整体错一天）', async () => {
+    // 只回往日的空池（行为空则不校验首封日期），所选的 10-22 回 status_code -1。
+    const fetch = (async (input: string | URL | Request) => {
+      const date = new URL(String(input instanceof Request ? input.url : input)).searchParams.get('date') ?? ''
+      if (date === '20261022') return json({ status_code: -1, status_msg: 'date参数不合法' })
+      return json(page([], { date }))
+    }) as unknown as typeof globalThis.fetch
+    const source = ashareAdapter({ fetch, now: () => EVENING }).open(clock)
+    const table = await source.query!('cn.themeMatrix', { date: '2026-10-22' }, signal)
+    expect(table.asOf).toBe(utc('2026-10-22T07:00:00'))
+    expect(table.availableAt).toBe(utc('2026-10-22T07:00:00'))
+  })
 })

@@ -45,6 +45,7 @@ const BASELINE: readonly (readonly [string, string])[] = [
   ['rebalanceDesk', '再平衡台'],
   ['screener', '筛选器'],
   ['scriptScreener', '脚本扫描'],
+  ['cnThemeHeat', '题材升温退潮'],
   ['backtest', '回测'],
   ['replayTrading', '回放交易'],
   ['riskBoard', '风险看板'],
@@ -60,7 +61,7 @@ const PACK_PANELS: Readonly<Record<string, readonly string[]>> = {
   workbench: ['logs', 'help', 'dataStatus'],
   widgets: ['extensionWidget', 'web'],
   'core-chart': ['chart', 'objects'],
-  'market-watch': ['watchlist', 'symbolDetails', 'tickerTape', 'multiMinute', 'screener', 'news'],
+  'market-watch': ['watchlist', 'symbolDetails', 'tickerTape', 'multiMinute', 'screener', 'news', 'cnThemeHeat'],
   orderflow: [
     'dom',
     'smartTape',
