@@ -37,6 +37,7 @@
     "lint:packs": "pnpm --workspace-concurrency=1 --filter @katanaview/chart --filter @katanaview/market run pack:check",
     "data:check": "node --no-warnings --experimental-strip-types packages/service/src/data-check/cli.ts",
     "schema:data": "node --experimental-strip-types scripts/data-schema.mjs",
+    "contract:mcp": "node scripts/mcp-contract.mjs",
     "parity:fix": "python3 scripts/parity/fix.py .",
     "parity:check": "python3 scripts/parity/verify.py .",
     "parity:check:counts": "python3 scripts/parity/verify.py . --counts",

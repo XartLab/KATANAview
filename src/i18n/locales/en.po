@@ -418,6 +418,11 @@ msgstr "{0}B"
 msgid "{0} 格：{1}{2}"
 msgstr "{0} panes: {1}{2}"
 
+#. placeholder {0}: row.name
+#: src/shell/settings/McpTokens.tsx
+msgid "{0} 每分钟上限"
+msgstr "Per-minute limit for {0}"
+
 #. placeholder {0}: day.date.slice(5)
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "{0} 没有读数"
@@ -5198,6 +5203,11 @@ msgstr "Never expires"
 msgid "不适用"
 msgstr "N/A"
 
+#: src/shell/settings/McpTokens.tsx
+msgctxt "MCP 令牌的每分钟上限"
+msgid "不限"
+msgstr "No limit"
+
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "不限市场"
 msgstr "Any market"
@@ -5723,6 +5733,11 @@ msgstr "Today"
 #: src/analysis/ashare-tools.ts
 msgid "今天"
 msgstr "Today"
+
+#. placeholder {0}: formatTime(time)
+#: src/shell/settings/McpTokens.tsx
+msgid "今天 {0}"
+msgstr "today {0}"
 
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "今天不再问"
@@ -7060,6 +7075,11 @@ msgstr "Highest tier"
 msgid "最近"
 msgstr "Recent"
 
+#. placeholder {0}: when(row.lastLimitedAt)
+#: src/shell/settings/McpTokens.tsx
+msgid "最近 {0}"
+msgstr "Last {0}"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "最近 {n} 次"
 msgstr "Last {n}"
@@ -7068,7 +7088,7 @@ msgstr "Last {n}"
 msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
 msgstr "The latest session's intraday moves (seals, breaks, spikes, dives, block trades), newest first, filterable by kind"
 
-#. placeholder {0}: formatDateTime(row.lastUsedAt)
+#. placeholder {0}: when(row.lastUsedAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "最近使用 {0}"
 msgstr ""
@@ -8254,7 +8274,7 @@ msgstr ""
 msgid "发布于 {date}"
 msgstr "Released {date}"
 
-#. placeholder {0}: formatDateTime(row.createdAt)
+#. placeholder {0}: when(row.createdAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "发放于 {0}"
 msgstr ""
@@ -15634,6 +15654,10 @@ msgstr "Templates are full ({MAX_MY_TEMPLATES} at most). Delete some first"
 msgid "模板要有 name 和 layout"
 msgstr "A template needs a name and a layout"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "次/分"
+msgstr "/min"
+
 #: src/analysis/ashare-tools.ts
 msgid "次序"
 msgstr "Order"
@@ -15931,6 +15955,10 @@ msgstr "Each item's quote time is the one upstream gives; markets close at diffe
 #: src/shell/connections/ConnectionList.tsx
 msgid "每个连接可以同时给行情和交易账户用。"
 msgstr "A connection can serve both market data and a trading account."
+
+#: src/shell/settings/McpTokens.tsx
+msgid "每分钟上限按令牌算，改了立即生效，0 是不限；超过的调用回 429，并告诉 Agent 等几秒再试。"
+msgstr "The per-minute limit applies to each token and takes effect at once; 0 means no limit. Calls over the limit get a 429 that tells the agent how many seconds to wait."
 
 #: src/analysis/cycle-tools.ts
 msgid "每天按成分股平均涨幅给板块排名，名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号分主线、新晋、退潮、稳定、波动，每类只标前 8 个。点一行把板块写进联动组，「题材成分」跟着换。现在只有模拟行情提供这张表。"
@@ -16442,6 +16470,10 @@ msgstr "No indicator template \"{name}\""
 msgid "没有改成：格子或标签满了，或那一边没有格子"
 msgstr "Nothing changed: the panes or tabs are full, or there is no pane on that side"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "没有改成上限：本机服务没有答复。"
+msgstr "The limit was not changed: the local service did not answer."
+
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "没有数据"
 msgstr "No data"
@@ -16824,6 +16856,10 @@ msgstr "Couldn't reject: {0}"
 #: src/shell/Gate.tsx
 msgid "没能进入工作台：{enterError}"
 msgstr "Could not open the workspace: {enterError}"
+
+#: src/shell/settings/McpTokens.tsx
+msgid "没被限过"
+msgstr "Never limited"
 
 #: src/shell/settings/backup-texts.ts
 msgid "没装，到「扩展」页安装"
@@ -19661,6 +19697,11 @@ msgstr "Rate-limited by the upstream: wait a minute or two before checking again
 #: src/connections/connect/connection-view.ts
 msgid "被本机服务拒绝"
 msgstr "Rejected by the local service"
+
+#. placeholder {0}: count.format(row.limitedCount)
+#: src/shell/settings/McpTokens.tsx
+msgid "被限 {0} 次"
+msgstr "Limited {0} times"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "装载失败"

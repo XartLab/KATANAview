@@ -418,6 +418,11 @@ msgstr "{0} 板"
 msgid "{0} 格：{1}{2}"
 msgstr "{0} 格：{1}{2}"
 
+#. placeholder {0}: row.name
+#: src/shell/settings/McpTokens.tsx
+msgid "{0} 每分钟上限"
+msgstr "{0} 每分钟上限"
+
 #. placeholder {0}: day.date.slice(5)
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "{0} 没有读数"
@@ -5198,6 +5203,11 @@ msgstr "不过期"
 msgid "不适用"
 msgstr "不适用"
 
+#: src/shell/settings/McpTokens.tsx
+msgctxt "MCP 令牌的每分钟上限"
+msgid "不限"
+msgstr "不限"
+
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "不限市场"
 msgstr "不限市场"
@@ -5723,6 +5733,11 @@ msgstr "今天"
 #: src/analysis/ashare-tools.ts
 msgid "今天"
 msgstr "今天"
+
+#. placeholder {0}: formatTime(time)
+#: src/shell/settings/McpTokens.tsx
+msgid "今天 {0}"
+msgstr "今天 {0}"
 
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "今天不再问"
@@ -7060,6 +7075,11 @@ msgstr "最新高度"
 msgid "最近"
 msgstr "最近"
 
+#. placeholder {0}: when(row.lastLimitedAt)
+#: src/shell/settings/McpTokens.tsx
+msgid "最近 {0}"
+msgstr "最近 {0}"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "最近 {n} 次"
 msgstr "最近 {n} 次"
@@ -7068,7 +7088,7 @@ msgstr "最近 {n} 次"
 msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
 msgstr "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
 
-#. placeholder {0}: formatDateTime(row.lastUsedAt)
+#. placeholder {0}: when(row.lastUsedAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "最近使用 {0}"
 msgstr "最近使用 {0}"
@@ -8254,7 +8274,7 @@ msgstr "发令牌"
 msgid "发布于 {date}"
 msgstr "发布于 {date}"
 
-#. placeholder {0}: formatDateTime(row.createdAt)
+#. placeholder {0}: when(row.createdAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "发放于 {0}"
 msgstr "发放于 {0}"
@@ -15634,6 +15654,10 @@ msgstr "模板满了（最多 {MAX_MY_TEMPLATES} 份），先删几份"
 msgid "模板要有 name 和 layout"
 msgstr "模板要有 name 和 layout"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "次/分"
+msgstr "次/分"
+
 #: src/analysis/ashare-tools.ts
 msgid "次序"
 msgstr "次序"
@@ -15931,6 +15955,10 @@ msgstr "每一项的报价时刻是上游自己写的，各市场收盘时间不
 #: src/shell/connections/ConnectionList.tsx
 msgid "每个连接可以同时给行情和交易账户用。"
 msgstr "每个连接可以同时给行情和交易账户用。"
+
+#: src/shell/settings/McpTokens.tsx
+msgid "每分钟上限按令牌算，改了立即生效，0 是不限；超过的调用回 429，并告诉 Agent 等几秒再试。"
+msgstr "每分钟上限按令牌算，改了立即生效，0 是不限；超过的调用回 429，并告诉 Agent 等几秒再试。"
 
 #: src/analysis/cycle-tools.ts
 msgid "每天按成分股平均涨幅给板块排名，名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号分主线、新晋、退潮、稳定、波动，每类只标前 8 个。点一行把板块写进联动组，「题材成分」跟着换。现在只有模拟行情提供这张表。"
@@ -16442,6 +16470,10 @@ msgstr "没有指标模板「{name}」"
 msgid "没有改成：格子或标签满了，或那一边没有格子"
 msgstr "没有改成：格子或标签满了，或那一边没有格子"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "没有改成上限：本机服务没有答复。"
+msgstr "没有改成上限：本机服务没有答复。"
+
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "没有数据"
 msgstr "没有数据"
@@ -16824,6 +16856,10 @@ msgstr "没能拒绝：{0}"
 #: src/shell/Gate.tsx
 msgid "没能进入工作台：{enterError}"
 msgstr "没能进入工作台：{enterError}"
+
+#: src/shell/settings/McpTokens.tsx
+msgid "没被限过"
+msgstr "没被限过"
 
 #: src/shell/settings/backup-texts.ts
 msgid "没装，到「扩展」页安装"
@@ -19661,6 +19697,11 @@ msgstr "被上游限频了：过一两分钟再检测，别连着点"
 #: src/connections/connect/connection-view.ts
 msgid "被本机服务拒绝"
 msgstr "被本机服务拒绝"
+
+#. placeholder {0}: count.format(row.limitedCount)
+#: src/shell/settings/McpTokens.tsx
+msgid "被限 {0} 次"
+msgstr "被限 {0} 次"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "装载失败"
