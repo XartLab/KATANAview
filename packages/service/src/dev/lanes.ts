@@ -161,7 +161,7 @@ export function createLanes({
     const clock = createManualClock(now)
     const connections = new Set<TrackedConnection>()
     const fault: SimFault = { reason: null }
-    const sources = createLaneSources([...reserved, ...adapters.map((adapter) => adapter.info().id)])
+    const sources = createLaneSources([...reserved, ...adapters.map((adapter) => adapter.info().id)], clock)
     const scope: SourceScope = {
       ...createScope(
         adapterSet(
@@ -228,7 +228,7 @@ export function createLanes({
 
   return {
     count: () => lanes.size,
-    dataSourcesOf: (principal) => lanes.get(principal)?.sources.admin,
+    sourceManagementOf: (principal) => lanes.get(principal)?.sources.management,
     async dataStatusOf(principal) {
       const lane = lanes.get(principal)
       if (!lane) return null

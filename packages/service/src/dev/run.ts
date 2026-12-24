@@ -16,9 +16,7 @@ import { createSeriesStore, withDaySeries, type SeriesStore } from '../exchanges
 import { createBoardIntradayStore, withBoardIntraday } from '../exchanges/ashare/board-intraday.ts'
 import { withSealBook } from '../exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
-import { createAshareProbeAdmin, CUSTOM_PROBE_PATH } from '../exchanges/ashare/probe-admin.ts'
-import { createAshareProbe } from '../exchanges/ashare/probe.ts'
-import { customProbeTargets } from '../exchanges/custom/probe-targets.ts'
+import { createAshareProbeAdmin } from '../exchanges/ashare/probe-admin.ts'
 import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet, type AshareProvider } from '../exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from '../exchanges/tdx-local/admin.ts'
@@ -64,7 +62,8 @@ import {
   type SourceScope,
   type TradingFactory,
 } from '../sources.ts'
-import { createDataSourceAdmin, createSourceTokens } from '../exchanges/custom/admin.ts'
+import { createSourceTokens } from '../exchanges/custom/admin.ts'
+import { createSourceManagement } from '../exchanges/custom/management.ts'
 import { textOf } from '@katanaview/market/wire/message'
 import { type EngineHost } from '@katanaview/market/wire/engine'
 import { createCustomSources } from '../exchanges/custom/sources.ts'
@@ -363,7 +362,7 @@ async function main() {
     adapters.push(alpaca.adapter)
     admins.alpaca = alpaca.admin
   }
-  // 按配置接的数据源（#450）：只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
+  // 主范围的配置源（#450）给了 KATANA_DATA_DIR 才落盘。车道的配置与密钥各自只存在内存里。
   // 数据源的 token、告警渠道的地址、导入与备份的密钥共用这一个内存保险箱：备份里的密钥一类要看到它们。
   const devVault = createMemoryVault()
   const tokens = createSourceTokens(devVault)
@@ -505,7 +504,7 @@ async function main() {
     ...(monitorService ? { monitor: mainOnly(monitorService) } : {}),
     packs: mainOnlyPacks(packAdmin),
     backup: mainOnlyBackup(createSecretsBackup({ vault: devVault })),
-    credentials: () => tokens.admins(custom),
+    ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({ ...admins, engine: engineProcess.admin }),
     connectionList: createConnectionList({
       dataDir,
@@ -539,18 +538,6 @@ async function main() {
           }),
       log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),
     }),
-    dataSources: firstAdmin(
-      createDataSourceAdmin(custom, tokens, { venues }),
-      createAshareProbeAdmin(
-        createAshareProbe({
-          providers: customProbeTargets(custom, systemClock),
-          clock: systemClock,
-          ...(dataDir ? { dataDir } : {}),
-          file: join('data-sources', 'probe.json'),
-        }),
-        CUSTOM_PROBE_PATH,
-      ),
-    ),
     network,
     chat,
     inbox,
