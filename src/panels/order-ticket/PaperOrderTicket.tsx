@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
+import { ChartCandlestick } from 'lucide-react'
+import { iconButtonClass } from '../../ui/IconButton'
 import { OrderTicket, type OrderDraft } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -253,6 +256,17 @@ export function PaperOrderTicket({
           <span className="kc-ot-account">{account.name}</span>
         )}
         <AccountModeTag source={account.source} />
+        {account.source === 'paper' && !blocked && !chart.edit && !pending && (
+          <Popover>
+            <PopoverTrigger className={iconButtonClass()} aria-label={t`从图表带入限价`}>
+              <ChartCandlestick aria-hidden="true" size={16} />
+            </PopoverTrigger>
+            <PopoverContent variant="menu" align="end" aria-label={t`从图表带入限价`}>
+              <p>{t`在同品种图表上右键，或点价格轴旁的「＋」，选择「在 … 下单」。`}</p>
+              <p>{t`只带入限价，仍需在票据中确认下单。`}</p>
+            </PopoverContent>
+          </Popover>
+        )}
       </header>
       {openMarket && (
         <Button
