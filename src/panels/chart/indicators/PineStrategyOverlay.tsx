@@ -10,7 +10,7 @@ import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { publishStrategyRun, pruneStrategyRuns } from '../../kit/order/strategy-runs'
 import type { PanelContext } from '../../kit/types'
 import { token } from '../appearance/css-token'
-import { setStrategyMarkers, strategyMarkers } from './strategy-overlay'
+import { intervalCadence, setStrategyMarkers, strategyMarkers } from './strategy-overlay'
 import { pineSource } from './studies'
 
 // 图上的 Pine 策略（#2151 第 2 步）：声明里写了 strategy() 的 Pine 图层，回测跟指标一起在 Worker 里的引擎算完（不下单、不碰任何账户；
@@ -22,7 +22,9 @@ export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null
   const chartId = ctx.instance.id
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
-  const intervalKey = JSON.stringify(currentInterval(ctx.settings))
+  const interval = currentInterval(ctx.settings)
+  const intervalKey = JSON.stringify(interval)
+  const cadence = intervalCadence(interval.kind === 'time' ? interval.id : null)
   const layers = ctx.instance.config.layers
   const wanted = useMemo(
     () =>
@@ -53,6 +55,7 @@ export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null
           key,
           configKey,
           origin: 'pine' as const,
+          cadence,
           chartId,
           layerId: layer.id,
           symbol,
@@ -94,7 +97,7 @@ export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null
     }
     // words 随语言变，换语言时重画标记即可，不必每次渲染都重订阅。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, wanted, chartId, symbol, symbolName])
+  }, [api, wanted, chartId, symbol, symbolName, cadence])
 
   // 图关了：摘掉这张图的结果。
   useEffect(() => () => pruneStrategyRuns(chartId, 'pine', new Set()), [chartId])

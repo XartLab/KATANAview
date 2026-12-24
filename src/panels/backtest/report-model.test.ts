@@ -4,7 +4,7 @@ import type { BacktestTrade } from '../../connections/sources/research'
 import type { MessageDescriptor } from '@lingui/core'
 import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
 import { exampleReportName } from '../chart/indicators/ExampleScripts'
-import { closedTrades, equityPoints, focusedTrade, reportStats, reportTitle } from './report-model'
+import { closedTrades, equityPoints, focusedTrade, reportStats, reportTitle, tradingHours } from './report-model'
 
 const trade = (pnl: number, open = false): BacktestTrade => ({
   id: 0,
@@ -26,6 +26,47 @@ const trade = (pnl: number, open = false): BacktestTrade => ({
 })
 
 describe('策略报告的读数', () => {
+  it('只按完整平仓的进场时段合计，零净盈亏仍能查到原交易，切换时区跨周重新分组', () => {
+    const entryTime = Date.UTC(2026, 11, 20, 23, 59)
+    const first = { ...trade(8), entryTime, exitTime: Date.UTC(2026, 11, 21, 2) }
+    const second = { ...first, id: 1, pnl: -8 }
+    const next = { ...first, id: 2, entryTime: Date.UTC(2026, 11, 21), pnl: -1 }
+    const trades = [
+      first,
+      second,
+      next,
+      { ...first, open: true },
+      { ...first, exitTime: null },
+      { ...first, exitPrice: null },
+    ]
+    const utc = tradingHours(trades, 'utc')
+    expect(utc[6]![23]).toEqual({ pnl: 0, trades: [first, second] })
+    expect(utc[0]![0]).toEqual({ pnl: -1, trades: [next] })
+    expect(utc[0]![2]).toBeNull()
+    const shanghai = tradingHours(trades, 'Asia/Shanghai')
+    expect(shanghai[6]![23]).toBeNull()
+    expect(shanghai[0]![7]?.trades[1]).toBe(second)
+    expect(shanghai[0]![8]?.pnl).toBe(-1)
+  })
+
+  it('没有已平仓交易时全周 24 小时都没有读数', () => {
+    expect(tradingHours([trade(7, true)], 'utc').flat()).toEqual(Array(7 * 24).fill(null))
+  })
+
+  it('夏令时退回同一小时，保留两段的全部交易，切换时段后不沿用原交易的回放', () => {
+    const run = { key: 'chart:ma', symbol: 'BTCUSDT' }
+    const trades = Array.from({ length: 10_000 }, (_, id) => {
+      const entryTime = Date.UTC(2026, 10, 1, 5, 0, id)
+      return { ...trade(-1), id, entryTime, exitTime: entryTime + 1000 }
+    })
+    const sunday = tradingHours(trades, 'America/New_York')[6]!
+    expect(sunday[1]?.pnl).toBe(-7200)
+    expect(sunday[2]?.trades).toHaveLength(2800)
+    const focus = { runKey: run.key, symbol: run.symbol, trade: trades[0]! }
+    expect(focusedTrade(run, sunday[1]!.trades, focus)).toBe(trades[0])
+    expect(focusedTrade(run, sunday[2]!.trades, focus)).toBeUndefined()
+  })
+
   it('重算后只选中同一策略、品种、编号和进场时间的交易，回放用最新的平仓信息', () => {
     const run = { key: 'chart:ma', symbol: 'BTCUSDT' }
     const focus = { runKey: run.key, symbol: run.symbol, trade: trade(3, true) }

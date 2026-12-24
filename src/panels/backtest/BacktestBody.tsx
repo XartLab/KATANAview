@@ -33,13 +33,14 @@ import { closedTrades, equityPoints, focusedTrade, reportStats, reportTitle } fr
 import { DEFAULT_RISK_FREE_PERCENT, MIN_SAMPLE_HELD_DAYS, MIN_SAMPLE_TRADES } from './risk-model'
 import { BacktestRules, PriceBasisNote } from './BacktestRules'
 import { ConstraintsReport } from './ConstraintsReport'
+import { TradingHours } from './TradingHours'
 import { exitOptions } from './exit-model'
 import { useExitLabel } from './use-exit-labels'
 import '../../styles/backtest.css'
 
 // 回测面板（策略报告，M3 #1993）：图上加了策略脚本（声明里有 strategy），这里出那份策略在回放撮合上的报告。
 // #2997，KatanaUI StrategyReport 由平仓重算。逐 K 权益、基准、成交约束、跨标的和含未平的原始明细保留独立入口。
-type Tab = 'closed' | 'overview' | 'performance' | 'constraints' | 'symbols' | 'trades'
+type Tab = 'closed' | 'overview' | 'hours' | 'performance' | 'constraints' | 'symbols' | 'trades'
 
 const money = (value: number) => (Number.isFinite(value) ? value.toFixed(2) : '—')
 const signed = (value: number) => (value > 0 ? `+${money(value)}` : money(value))
@@ -125,6 +126,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           options={[
             ['overview', t`权益与回撤`],
             ['closed', t`已平仓`],
+            ['hours', t`交易时段`],
             ['performance', t`对照绩效`],
             ['constraints', t`成交约束`],
             ['symbols', t`分标的`],
@@ -241,8 +243,7 @@ function RunView({
       </PanelState>
     )
   if (!result || !stats || !analysis) return null
-  const selected = focusedTrade(run, result.trades, focus)
-  const replay = (
+  const replay = (selected: BacktestTrade | undefined) => (
     <div className="kc-backtest-bar">
       <Button
         size="sm"
@@ -268,12 +269,13 @@ function RunView({
       {t`有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。`}
     </p>
   )
-  if (tab === 'closed')
+  if (tab === 'closed') {
+    const selected = focusedTrade(run, result.trades, focus)
     return (
       <>
         {unfilledNote}
         <SampleNote analysis={analysis} />
-        {selected && !selected.open && selected.exitTime !== null && selected.exitPrice !== null && replay}
+        {selected && !selected.open && selected.exitTime !== null && selected.exitPrice !== null && replay(selected)}
         <ClosedReport
           run={run}
           result={result}
@@ -283,6 +285,7 @@ function RunView({
         />
       </>
     )
+  }
   if (tab === 'overview') {
     const points = equityPoints(run.times, result.equity, run.initialCapital).map((point, index) => ({
       ...point,
@@ -573,27 +576,44 @@ function RunView({
     },
     { id: 'exitReason', label: t`出场原因`, width: 110, text: exitLabel },
   ]
-  return (
-    <>
-      {replay}
-      <DataGrid
-        key={run.key}
-        label={t`交易列表`}
-        rows={result.trades}
-        rowId={tradeRowId}
-        restoreRow={selected && tradeRowId(selected)}
-        onOpen={(trade) => focusChartTrade(workspaceId, run, trade)}
-        isOpened={(trade) => trade === selected}
-        columns={columns}
-        layout={columns.map(({ id, label, width, align }) => ({ id, label, width, align, visible: true }))}
-        timeZone={zone}
-        fit
-        stretch
-        maxHeight={360}
-        collapseColumns={false}
+  const renderTrades = (rows: readonly BacktestTrade[], key = run.key) => {
+    const selected = focusedTrade(run, rows, focus)
+    return (
+      <>
+        {replay(selected)}
+        <DataGrid
+          key={key}
+          label={t`交易列表`}
+          rows={rows}
+          rowId={tradeRowId}
+          restoreRow={selected && tradeRowId(selected)}
+          onOpen={(trade) => focusChartTrade(workspaceId, run, trade)}
+          isOpened={(trade) => trade === selected}
+          columns={columns}
+          layout={columns.map(({ id, label, width, align }) => ({ id, label, width, align, visible: true }))}
+          timeZone={zone}
+          fit
+          stretch
+          maxHeight={360}
+          collapseColumns={false}
+        />
+      </>
+    )
+  }
+  if (tab === 'hours') {
+    if (run.cadence !== 'intraday')
+      return <p className="kc-backtest-note">{t`当前周期没有进场小时。请切换到日内周期查看交易时段。`}</p>
+    return (
+      <TradingHours
+        key={JSON.stringify([run.key, run.symbol, run.configKey, zone])}
+        zone={zone}
+        trades={result.trades}
+        signed={signed}
+        renderTrades={renderTrades}
       />
-    </>
-  )
+    )
+  }
+  return renderTrades(result.trades)
 }
 
 // KatanaUI StrategyReport 未透传 onOpen（2026-12-24 核对）。与账户页相同，排序、筛选后仍按 data-row 对应原交易。

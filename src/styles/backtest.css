@@ -27,6 +27,34 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.kc-backtest-bar > .k-seg {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.kc-backtest-hours {
+  flex: none;
+}
+/* 同一小时共享列宽，大额盈亏撑开本列。仅矩阵横滚，星期和图例留在视口内。 */
+.kc-backtest-hours [role='grid'] {
+  display: grid;
+  grid-template-columns: max-content repeat(24, minmax(max-content, 1fr));
+  overflow-x: auto;
+  scroll-padding-inline-start: 5em;
+}
+.kc-backtest-hours [role='row'] {
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+}
+.kc-backtest-hours [role='gridcell'] {
+  min-width: max-content;
+  padding-inline: var(--space-1);
+}
+.kc-backtest-hours [role='row'] > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--k-container-primary-background);
+}
 .kc-backtest-kpi {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

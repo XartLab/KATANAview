@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: Explore closed backtest trades by entry weekday and hour, then open individual trades on the chart.
+time: 2026-12-24T21:32:53.3786475+08:00
