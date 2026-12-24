@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { savePaperReceipts, withPaperReceipts } from './use-pending-items'
+import { receiptCount, savePaperReceipts, withPaperReceipts } from './use-pending-items'
 
 const receipt = {
   id: 'action:old',
@@ -37,5 +37,39 @@ describe('顶栏在热更新和重载后只读已结束的模拟计划回执（#
     expect(JSON.parse(data)).toEqual([{ ...receipt, id: 'action:new' }])
     savePaperReceipts(withPaperReceipts([]))
     expect(setItem).toHaveBeenCalledTimes(1)
+  })
+
+  it('先排除脏数据和同编号旧回执，再按处理时间保留最近的计划', () => {
+    const rows = Array.from({ length: receiptCount + 1 }, (_, index) => ({
+      ...receipt,
+      id: 'action:' + index,
+      decidedAt: 10 + index,
+    }))
+    let data = JSON.stringify([
+      null,
+      { ...receipt, decidedAt: Number.MAX_SAFE_INTEGER },
+      { ...receipt, state: 'pending' },
+      { ...receipt, running: true, decidedAt: 555 },
+      { ...rows[1], decidedAt: 3, outcome: '旧回执' },
+      ...rows,
+    ])
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => data,
+      setItem: (_key: string, value: string) => {
+        data = value
+      },
+    })
+    const loaded = withPaperReceipts([])
+    expect(loaded).toHaveLength(receiptCount)
+    expect(loaded.every((row) => row.outcome === receipt.outcome)).toBe(true)
+    const latest = { ...loaded[0], id: 'action:latest', submittedAt: 0, decidedAt: 99 }
+    savePaperReceipts([...loaded, latest])
+    expect(JSON.parse(data).map((row: typeof receipt) => row.id)).toEqual([
+      latest.id,
+      ...rows
+        .slice(2)
+        .reverse()
+        .map((row) => row.id),
+    ])
   })
 })

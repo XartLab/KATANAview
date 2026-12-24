@@ -11,7 +11,7 @@ import { readAccounts, SOURCE_NAMES } from '../../panels/ledger-tables/ledger-vi
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import type { ConsoleController } from '../../workspace/store'
-import { receiptCount, usePendingItems } from './use-pending-items'
+import { latestPaperReceipts, receiptCount, usePendingItems } from './use-pending-items'
 import { ExternalReason } from '../connections/ExternalReason'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -92,7 +92,16 @@ export function PendingQueueDialog({
     }
   }
   const waiting = items.filter((item) => item.state === 'pending')
-  const done = items.filter((item) => item.state !== 'pending').slice(0, receiptCount)
+  const receipts = latestPaperReceipts(items)
+  const receiptIds = new Set(receipts.map((item) => item.id))
+  const done = [
+    ...receipts,
+    ...items
+      .filter(
+        (item) => item.state !== 'pending' && item.op !== 'execution.requestPaperCycle' && !receiptIds.has(item.id),
+      )
+      .slice(0, receiptCount),
+  ]
   return (
     <ConsoleDialog
       open={open}
@@ -189,7 +198,7 @@ export function PendingQueueDialog({
             </li>
           ))}
         </ul>
-        {done.length > 0 && !waiting.some((item) => item.op === 'execution.requestPaperCycle') && (
+        {done.length > 0 && (
           <ul aria-live="polite" className="is-done" aria-label={t`最近处理的`}>
             {done.map((item) => (
               <li key={item.id} data-state={item.state}>
