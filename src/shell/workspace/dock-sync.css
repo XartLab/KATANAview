@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 .dock-sync {
-  width: min(420px, 95vw);
-  max-height: min(75vh, var(--radix-popover-content-available-height, 75vh));
+  width: min(420px, var(--available-width, 95vw));
+  max-height: min(75vh, var(--available-height, 75vh));
   overflow: auto;
   padding: var(--space-3);
   font: var(--text-data) var(--font-sans);
@@ -11,18 +11,56 @@
   color: var(--ink-300);
   margin: var(--space-2) 0;
 }
+.dock-sync-groups,
 .dock-sync-row,
 .dock-sync label {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  min-height: 32px;
 }
-.dock-sync-row > span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.dock-sync-groups,
+.dock-sync-row {
+  flex-wrap: wrap;
+  padding-top: var(--space-2);
+  row-gap: var(--space-1);
+}
+.dock-sync-groups {
+  justify-content: flex-start;
+}
+.dock-sync-groups > span,
+.dock-sync-symbol {
+  font: var(--text-data) var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.dock-sync-groups > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.dock-sync-row {
+  border-top: 1px solid var(--line-100);
+  padding-bottom: var(--space-2);
+}
+.dock-sync .dock-sync-target {
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  padding: var(--space-1);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dock-sync-target[aria-current] {
+  color: var(--signal-amber);
+}
+.dock-sync-symbol {
+  color: var(--ink-200);
+  margin-right: auto;
+}
+.dock-sync-options label {
+  min-height: 32px;
 }
 .dock-sync strong {
   display: block;

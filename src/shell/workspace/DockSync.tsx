@@ -3,6 +3,7 @@ import {
   LINK_GROUPS,
   Led,
   Popover,
+  PopoverClose,
   PopoverContent,
   PopoverTrigger,
   Switch,
@@ -30,24 +31,35 @@ function useSyncOptions() {
   ] as const
 }
 
-// 复用 common-tools.tsx 的联动组与 use-group-sync.ts 的图表价格轴，组别跟面板走，拖到别格不变。
+// 同一入口选择同步项，参考 TradingView（2026-12-24）：https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/
 export function DockSync({ controller, ws }: { controller: ConsoleController; ws: string }) {
   const { t } = useLingui()
   const options = useSyncOptions()
   const workspace = useSelector(controller.store, (s) => s.workspace.workspaces.find((w) => w.id === ws))
   const [error, setError] = useState('')
   if (!workspace) return null
-  const items = workspace.layout.panes.flatMap((pane, i) =>
-    pane.widgets
-      .filter((w) => specFor(w.kind).tools?.some((tool) => tool.id === 'group'))
-      .map((w) => ({ widget: w, label: i + 1 + ' · ' + (w.title || panelName(w.kind)) })),
+  const { panes, focusedPaneId, maximizedPaneId } = workspace.layout
+  const tabs = panes.flatMap((pane, i) =>
+    pane.widgets.map((widget, index) => ({
+      widget,
+      paneId: pane.id,
+      index,
+      focused: pane.id === focusedPaneId && pane.activeWidgetIndex === index,
+      label: `${i + 1}.${index + 1} · ${widget.title || panelName(widget.kind)}`,
+      symbol: widget.symbol || t`未选品种`,
+    })),
   )
+  const items = tabs.filter(({ widget }) => specFor(widget.kind).tools?.some((tool) => tool.id === 'group'))
   if (!items.length) return null
   function change(id: string, action: PanelAction) {
     const result = controller.panelAction(id, action)
     setError(result.ok ? '' : result.message)
   }
-  const groups = LINK_GROUPS.filter((g) => items.some(({ widget }) => widget.group === g))
+  // 对齐 setWidgetGroup，目标品种取工作区中该组第一个面板，含未提供分组工具的页签。
+  const groups = LINK_GROUPS.flatMap((group) => {
+    const leader = tabs.find(({ widget }) => widget.group === group)
+    return leader ? [{ group, symbol: leader.symbol }] : []
+  })
   return (
     <Popover>
       <PopoverTrigger
@@ -57,19 +69,41 @@ export function DockSync({ controller, ws }: { controller: ConsoleController; ws
       >
         <Link2 size={14} />
         <span className="kc-dock-caption">{t`联动`}</span>
-        {groups.map((group) => (
+        {groups.map(({ group }) => (
           <Led key={group} bare group={group} label={t`联动组 ${group}`} />
         ))}
       </PopoverTrigger>
       <PopoverContent variant="menu" side="bottom" align="end" className="dock-sync" aria-label={t`面板联动设置`}>
         <strong>{t`同组切换品种`}</strong>
-        <p>{t`加入已有组会跟随该组品种。账户选择不变。`}</p>
-        {items.map(({ widget, label }) => (
+        {groups.length > 0 && (
+          <div className="dock-sync-groups">
+            {groups.map(({ group, symbol }) => (
+              <span key={group}>
+                <Led bare group={group} label={group} />
+                {group} {symbol}
+              </span>
+            ))}
+          </div>
+        )}
+        <p>{t`点名称定位面板。加入已有组会跟随该组品种，账户选择不变。`}</p>
+        {items.map(({ widget, paneId, index, focused, label, symbol }) => (
           <div key={widget.id} className="dock-sync-row">
-            <span title={widget.symbol || label}>{label}</span>
+            <PopoverClose
+              className={buttonClass({ variant: 'ghost', size: 'sm', className: 'dock-sync-target' })}
+              aria-label={t`定位到 ${label} ${symbol}`}
+              aria-current={focused || undefined}
+              onClick={() => {
+                if (maximizedPaneId !== null) controller.maximizePane(ws, maximizedPaneId)
+                controller.selectWidgetTab(ws, paneId, index)
+              }}
+            >
+              <span>{label}</span>
+              <span className="dock-sync-symbol">{symbol}</span>
+              {focused && <span>{t`当前`}</span>}
+            </PopoverClose>
             <ToggleGroup
               size="sm"
-              aria-label={t`${label} 联动组`}
+              aria-label={t`${label} ${symbol} 联动组`}
               value={widget.group ?? 'off'}
               onValueChange={(value) => {
                 const group = LINK_GROUPS.find((g) => g === value)
@@ -78,12 +112,26 @@ export function DockSync({ controller, ws }: { controller: ConsoleController; ws
             >
               <ToggleGroupItem value="off">{t`独立`}</ToggleGroupItem>
               {LINK_GROUPS.map((group) => (
-                <ToggleGroupItem key={group} value={group}>
+                <ToggleGroupItem
+                  key={group}
+                  value={group}
+                  title={groups.find((target) => target.group === group)?.symbol}
+                >
                   <Led bare group={group} label={group} />
                   {group}
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
+            {widget.group && ['chart', 'orderBook', 'dom'].includes(widget.kind) && (
+              <label>
+                {t`价格轴`}
+                <Switch
+                  aria-label={t`${label} ${symbol} 价格轴`}
+                  checked={widget.config.settings.linkPriceAxis === true}
+                  onCheckedChange={(value) => change(widget.id, { type: 'set', key: 'linkPriceAxis', value })}
+                />
+              </label>
+            )}
           </div>
         ))}
         <strong>{t`组内同步`}</strong>
@@ -99,18 +147,6 @@ export function DockSync({ controller, ws }: { controller: ConsoleController; ws
             </label>
           ))}
         </div>
-        {items
-          .filter(({ widget }) => ['chart', 'orderBook', 'dom'].includes(widget.kind) && widget.group)
-          .map(({ widget, label }) => (
-            <label key={widget.id}>
-              {label} · {t`价格轴`}
-              <Switch
-                aria-label={t`${label} 价格轴`}
-                checked={widget.config.settings.linkPriceAxis === true}
-                onCheckedChange={(value) => change(widget.id, { type: 'set', key: 'linkPriceAxis', value })}
-              />
-            </label>
-          ))}
         <p>{t`同组同品种的面板各自开启后同步价格范围。双列或单侧盘口独立滚动。`}</p>
         {error && <div role="alert">{error}</div>}
       </PopoverContent>
