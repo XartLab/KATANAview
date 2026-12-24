@@ -13,7 +13,7 @@ function boldParts(text: string) {
 }
 
 /** 发出去的文本带 Markdown 记号、渠道里会渲染成格式的预设：预览给原文，不半渲染。 */
-const MARKUP = new Set(['discord', 'wecom', 'dingtalk', 'slack'])
+const MARKUP = new Set(['discord', 'wecom', 'wecom-bot', 'dingtalk', 'slack'])
 
 export function PushPreviewList({ items }: { items: readonly PushPreview[] }) {
   const { t } = useLingui()

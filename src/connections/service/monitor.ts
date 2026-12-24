@@ -79,15 +79,33 @@ export type MailView = {
   username?: string
   passwordSet: boolean
 }
+/** 企业微信智能机器人记下的一个会话（#3104）：单聊是对方的 userid，群是群的 chatid；at 是最近一次有动静的时刻。 */
+export type BotChat = { id: string; type: 'single' | 'group'; at: number }
+/** 智能机器人长连接的状态（形状同服务的 alerts/wecom-bot.ts 的 BotState）。 */
+export type BotState =
+  | { kind: 'connecting'; since: number }
+  | { kind: 'online'; since: number }
+  | { kind: 'auth'; since: number; code: number | null }
+  | { kind: 'kicked'; since: number }
+  | { kind: 'retrying'; since: number; attempt: number; next: number }
+  | { kind: 'stopped'; since: number }
+/** 智能机器人渠道的设置：BotID、记下的会话、勾了哪几个；Secret 不回。 */
+export type BotView = { botId: string; chats: BotChat[]; picked: string[] }
+/** 添加中的草稿连接：状态与记下的会话。 */
+export type BotDraft = { state: BotState; chats: BotChat[] }
+
 export type Destination = {
   id: string
   name: string
-  preset: 'feishu' | 'wecom' | 'dingtalk' | 'slack' | 'discord' | 'telegram' | 'json' | 'email'
+  preset: 'feishu' | 'wecom' | 'dingtalk' | 'slack' | 'discord' | 'telegram' | 'json' | 'email' | 'wecom-bot'
   chatId?: string
   enabled: boolean
   host: string | null
   signed: boolean
   mail?: MailView
+  bot?: BotView
+  /** 智能机器人渠道的连接状态（服务按长连接填）。 */
+  botState?: BotState
 }
 /** 添加邮件渠道的输入；收件人可以是一串（服务按逗号、分号、换行拆）。 */
 export type EmailChannelInput = {
@@ -279,7 +297,7 @@ export function createMonitorClient(
     addDestination: (input: {
       name: string
       url: string
-      preset: Exclude<Destination['preset'], 'email'>
+      preset: Exclude<Destination['preset'], 'email' | 'wecom-bot'>
       chatId?: string
       secret?: string
     }) => write('/monitor/destinations', 'POST', input),
@@ -293,6 +311,23 @@ export function createMonitorClient(
     /** 机器人收到过消息的对话，给 Telegram 渠道自动填对话号。 */
     telegramChats: (token: string) => write('/monitor/destinations/telegram-chats', 'POST', { token }),
     testDestination: (id: string) => write(`/monitor/destinations/${encodeURIComponent(id)}/test`, 'POST', {}),
+    /** 企业微信智能机器人（#3104）：先连一条草稿（不存），回 {id}。 */
+    connectWecomBot: (input: { botId: string; secret: string }) => write('/monitor/wecom-bot/connect', 'POST', input),
+    /** 草稿的状态与记下的会话；草稿没了（超时关了、服务重启）是 null。 */
+    async wecomBotDraft(id: string): Promise<BotDraft | null> {
+      const response = await call(`/monitor/wecom-bot/drafts/${encodeURIComponent(id)}`)
+      if (!response?.ok) return null
+      const value: unknown = await response.json().catch(() => null)
+      return isRecord(value) && isRecord(value.state) && Array.isArray(value.chats) ? (value as BotDraft) : null
+    },
+    /** 先给勾的会话发测试消息，都发到了才存：回 {ok:true, destination} 或 {ok:false, reason}。 */
+    saveWecomBot: (id: string, input: { name: string; picked: string[] }) =>
+      write(`/monitor/wecom-bot/drafts/${encodeURIComponent(id)}/save`, 'POST', input),
+    cancelWecomBot: (id: string) => write(`/monitor/wecom-bot/drafts/${encodeURIComponent(id)}`, 'DELETE'),
+    /** 智能机器人渠道勾哪几个会话收提醒。 */
+    setBotChats: (id: string, picked: string[]) =>
+      write(`/monitor/destinations/${encodeURIComponent(id)}/chats`, 'POST', { picked }),
+    reconnectBot: (id: string) => write(`/monitor/destinations/${encodeURIComponent(id)}/reconnect`, 'POST', {}),
   }
 }
 

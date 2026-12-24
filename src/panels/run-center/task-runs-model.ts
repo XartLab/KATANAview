@@ -198,6 +198,7 @@ const KNOWN_PRESETS: readonly ChannelPreset[] = [
   'telegram',
   'json',
   'email',
+  'wecom-bot',
 ]
 /** 服务给的预设名里认得的那几种（品牌标用）；以后新加的预设认不出是 null，标记画成通用的。 */
 export const channelPreset = (preset: string): ChannelPreset | null =>
@@ -221,6 +222,8 @@ export function presetName(preset: string): string {
       return 'Telegram'
     case 'email':
       return t`邮件`
+    case 'wecom-bot':
+      return t`企业微信智能机器人`
     default:
       return preset
   }
@@ -299,7 +302,12 @@ export function previewShape(item: PushPreview): PreviewShape {
   }
   if (item.preset === 'discord' && isRecord(body) && typeof body.content === 'string')
     return { kind: 'text', text: body.content }
-  if (item.preset === 'wecom' && isRecord(body) && isRecord(body.markdown) && typeof body.markdown.content === 'string')
+  if (
+    (item.preset === 'wecom' || item.preset === 'wecom-bot') &&
+    isRecord(body) &&
+    isRecord(body.markdown) &&
+    typeof body.markdown.content === 'string'
+  )
     return { kind: 'text', text: body.markdown.content }
   if (item.preset === 'dingtalk' && isRecord(body) && isRecord(body.markdown) && typeof body.markdown.text === 'string')
     return { kind: 'text', text: body.markdown.text }

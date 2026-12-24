@@ -17,10 +17,14 @@ import { Segmented } from '../../ui/Segmented'
 import { detectChannel } from './channel-detect'
 import { ChannelMark } from '../../ui/ChannelMark'
 import { Toggle } from '../../ui/Toggle'
+import { BotChats } from './BotChats'
+import { BotStatus } from './BotStatus'
 import { EmailChannelForm } from './EmailChannelForm'
 import { SecretInput } from './SecretInput'
+import { WecomBotForm } from './WecomBotForm'
 
-// 「设置 › 通知渠道」的内容：渠道（Webhook：飞书、企业微信、钉钉、Slack、Discord、Telegram、通用 JSON；邮件 SMTP，#3089）和最近的推送。
+// 「设置 › 通知渠道」的内容：渠道（Webhook：飞书、企业微信、钉钉、Slack、Discord、Telegram、通用 JSON；邮件 SMTP，#3089；
+// 企业微信智能机器人长连接，#3104）和最近的推送。
 // 渠道只管「发到哪」：开着的渠道会自动收到所有要处理的告警（价格、监控、断线、急停），不用再逐条配；
 // 价格提醒、监控规则、静默在运行中心的「告警规则」里（AlertRouting.tsx）。渠道的地址是秘密：只存进服务的保险箱，
 // 保险箱用不了（不是桌面版）就不能保存渠道，界面写明，不退回明文。
@@ -82,9 +86,11 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
   const [lookupNote, setLookupNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [secret, setSecret] = useState('')
-  const [help, setHelp] = useState<Exclude<Destination['preset'], 'json' | 'email'> | null>(null)
-  /** 添加哪一类：贴机器人地址，或填邮箱（#3089）。 */
-  const [kind, setKind] = useState<'hook' | 'email'>('hook')
+  const [help, setHelp] = useState<Exclude<Destination['preset'], 'json' | 'email' | 'wecom-bot'> | null>(null)
+  /** 添加哪一类：贴机器人地址、填邮箱（#3089），或连企业微信智能机器人（#3104）。 */
+  const [kind, setKind] = useState<'hook' | 'email' | 'bot'>('hook')
+  /** 正在改哪个智能机器人渠道的会话勾选。 */
+  const [choosing, setChoosing] = useState<string | null>(null)
   const open = adding || list.length === 0
   const names: Record<Destination['preset'], string> = {
     feishu: t`飞书`,
@@ -95,6 +101,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
     telegram: 'Telegram',
     json: t`通用 JSON 地址`,
     email: t`邮件`,
+    'wecom-bot': t`企业微信智能机器人`,
   }
   const how = {
     feishu: t`飞书：群设置 → 群机器人 → 添加机器人 → 自定义机器人，复制 Webhook 地址。安全设置里选了「签名校验」的话，把密钥填到下面。`,
@@ -192,20 +199,31 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
       {list.length > 0 && (
         <ul className="kc-chan-list">
           {list.map((item) => (
-            <li key={item.id} className="kc-chan-row">
+            <li key={item.id} className="kc-chan-row" data-preset={item.preset}>
               <ChannelMark preset={item.preset} />
               <span className="kc-chan-text">
                 <strong>{item.name}</strong>
-                <small>
-                  {item.enabled ? t`已开启` : t`已关闭`} ·{' '}
-                  {item.preset === 'email'
-                    ? item.mail
-                      ? t`${item.mail.host}:${item.mail.port} → ${item.mail.to.length} 个收件人`
-                      : t`保险箱里读不出这个邮箱的设置，删掉重新添加`
-                    : (item.host ?? t`地址读不出来`)}
-                  {item.signed ? ` · ${t`已加签`}` : ''}
-                </small>
+                {item.preset === 'wecom-bot' ? (
+                  <BotRowDetail item={item} />
+                ) : (
+                  <small>
+                    {item.enabled ? t`已开启` : t`已关闭`} ·{' '}
+                    {item.preset === 'email'
+                      ? item.mail
+                        ? t`${item.mail.host}:${item.mail.port} → ${item.mail.to.length} 个收件人`
+                        : t`保险箱里读不出这个邮箱的设置，删掉重新添加`
+                      : (item.host ?? t`地址读不出来`)}
+                    {item.signed ? ` · ${t`已加签`}` : ''}
+                  </small>
+                )}
               </span>
+              {item.preset === 'wecom-bot' &&
+                item.enabled &&
+                (item.botState?.kind === 'kicked' || item.botState?.kind === 'auth') && (
+                  <Button size="sm" onClick={() => void run(monitorClient.reconnectBot(item.id), t`正在重新连接…`)}>
+                    {t`重新连接`}
+                  </Button>
+                )}
               <Toggle
                 checked={item.enabled}
                 label={t`开关：${item.name}`}
@@ -234,11 +252,32 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
                   >
                     <MenuItemLabel>{item.preset === 'email' ? t`发测试邮件` : t`发测试消息`}</MenuItemLabel>
                   </DropdownMenuItem>
+                  {item.preset === 'wecom-bot' && item.bot && (
+                    <DropdownMenuItem onSelect={() => setChoosing(choosing === item.id ? null : item.id)}>
+                      <MenuItemLabel>{t`选收提醒的会话`}</MenuItemLabel>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem onSelect={() => void run(monitorClient.removeDestination(item.id))}>
                     <MenuItemLabel>{t`删除`}</MenuItemLabel>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+              {choosing === item.id && item.bot && (
+                <div className="kc-bot-choose">
+                  {item.bot.chats.length === 0 ? (
+                    <small>{t`还没有会话：在企业微信里给机器人发一句话或把它拉进群，会话会出现在这里。`}</small>
+                  ) : (
+                    <BotChats
+                      chats={item.bot.chats}
+                      picked={item.bot.picked}
+                      onPick={(next) => void run(monitorClient.setBotChats(item.id, next))}
+                    />
+                  )}
+                  <Button size="sm" onClick={() => setChoosing(null)}>
+                    {t`收起`}
+                  </Button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -251,9 +290,10 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
             options={[
               ['hook', t`机器人地址`],
               ['email', t`邮件`],
+              ['bot', t`智能机器人`],
             ]}
             onValue={(value) => {
-              setKind(value as 'hook' | 'email')
+              setKind(value as 'hook' | 'email' | 'bot')
               // 选了类别就算在添加：列表从空变成有（保存后到测试回来之间的一次刷新）时表单不收起、不丢填的内容。
               setAdding(true)
             }}
@@ -265,6 +305,17 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
           takenNames={list.map((item) => item.name)}
           onStart={() => setAdding(true)}
           {...(view.alerts.updown ? { updown: view.alerts.updown } : {})}
+          onSaved={(note) => {
+            reset()
+            void run(Promise.resolve({ ok: true }), note)
+          }}
+          {...(list.length > 0 ? { onCancel: reset } : {})}
+        />
+      )}
+      {open && kind === 'bot' && (
+        <WecomBotForm
+          takenNames={list.map((item) => item.name)}
+          onStart={() => setAdding(true)}
           onSaved={(note) => {
             reset()
             void run(Promise.resolve({ ok: true }), note)
@@ -362,6 +413,21 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
         </form>
       )}
     </div>
+  )
+}
+
+/** 智能机器人渠道那一行的第二行：连接状态，和勾了几个会话。 */
+function BotRowDetail({ item }: { item: Destination }) {
+  const { t } = useLingui()
+  if (!item.bot) return <small>{t`保险箱里读不出这个机器人的 BotID 与 Secret，删掉重新添加`}</small>
+  const picked = item.bot.picked.length
+  return (
+    <small className="kc-bot-row">
+      {item.botState && <BotStatus state={item.botState} />}
+      <span>
+        {picked === 0 ? t`还没勾会话，提醒发不出去` : t`发给 ${picked} 个会话（共记下 ${item.bot.chats.length} 个）`}
+      </span>
+    </small>
   )
 }
 

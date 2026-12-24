@@ -5,7 +5,9 @@ import type { Destination } from '../../connections/service/monitor'
 // 飞书：open.feishu.cn / open.larksuite.com 的 /open-apis/bot/v2/hook/；企业微信：qyapi.weixin.qq.com/cgi-bin/webhook/send；钉钉：oapi.dingtalk.com/robot/send；
 // Slack：hooks.slack.com/services/；Discord：discord.com/api/webhooks；Telegram：bot token 或带 token 的 api.telegram.org 地址。
 
-export type Detected = { preset: Destination['preset']; secret: string } | { preset: null; secret: string }
+export type Detected =
+  | { preset: Exclude<Destination['preset'], 'wecom-bot'>; secret: string }
+  | { preset: null; secret: string }
 
 const TELEGRAM_TOKEN = /^\d{5,}:[A-Za-z0-9_-]{20,}$/
 const TELEGRAM_URL = /^https:\/\/api\.telegram\.org\/bot(\d{5,}:[A-Za-z0-9_-]{20,})(?:\/|$)/

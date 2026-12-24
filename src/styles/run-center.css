@@ -974,6 +974,7 @@ label.kc-run-field {
 }
 .kc-chan-mark[data-preset='feishu'],
 .kc-chan-mark[data-preset='wecom'],
+.kc-chan-mark[data-preset='wecom-bot'],
 .kc-chan-mark[data-preset='slack'] {
   background: #fff;
 }
@@ -1303,6 +1304,115 @@ label.kc-run-field {
 .kc-form-foot {
   margin: 0;
   padding: 0 12px;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+
+/* 企业微信智能机器人（#3104）：连接状态是灯加一句话；会话表是一张等宽网格（勾选 | 单聊/群 | 编号 | 最近时刻），
+   编号与时刻用等宽字、时刻右对齐，长编号在格里截断（悬停看全），窄宽时编号那一列先让。 */
+.kc-bot-form {
+  max-width: 520px;
+}
+.kc-bot-form .kc-mon-field {
+  min-width: 0;
+}
+.kc-bot-draft {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: stretch;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-bot-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-200);
+}
+.kc-bot-status > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-bot-status[data-state='auth'],
+.kc-bot-status[data-state='kicked'] {
+  color: var(--ink-100);
+}
+.kc-bot-chats {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--k-selectable-groupBorderColor, var(--line-200));
+  border-radius: var(--radius-control);
+  background: var(--k-selectable-groupBackground, var(--bg-400));
+  overflow: hidden;
+}
+.kc-bot-chat {
+  display: grid;
+  grid-template-columns: auto 3.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 10px;
+  color: var(--ink-200);
+}
+.kc-bot-chat + .kc-bot-chat {
+  border-top: 1px solid var(--line-100);
+}
+.kc-bot-chat:hover {
+  background: var(--k-selectable-background-hover, var(--bg-500));
+}
+.kc-bot-chat[data-picked='true'] {
+  background: var(--k-selectable-background-selected, var(--bg-500));
+  color: var(--ink-100);
+}
+.kc-bot-chat-kind {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-bot-chat-id,
+.kc-bot-chat-at {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+.kc-bot-chat-id {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bot-chat-at {
+  color: var(--ink-300);
+  text-align: right;
+  white-space: nowrap;
+}
+/* 渠道列表里的智能机器人：第二行是状态加会话数；「选会话」展开在行下面，占满一整行。 */
+.kc-chan-row[data-preset='wecom-bot'] {
+  flex-wrap: wrap;
+}
+.kc-chan-text small.kc-bot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  white-space: normal;
+}
+.kc-bot-choose {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-left: 40px;
+}
+.kc-bot-choose .kc-bot-chats {
+  align-self: stretch;
+}
+.kc-bot-choose small,
+.kc-bot-wait {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }

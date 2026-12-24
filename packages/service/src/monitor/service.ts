@@ -155,7 +155,8 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
   const bots = createBotChannels({
     store,
     ...(options.wecomBot ? { link: options.wecomBot } : {}),
-    now: clock.now,
+    // 长连接的心跳、退避是真定时器，状态里的时刻（几时再试、会话最近一次）也按墙上时钟，不跟范围的时钟（测试里是手动时钟）。
+    now: Date.now,
     down: (name, detail) => events.append({ tier: 'notice', code: 'channel.failed', subject: name, detail }),
   })
 

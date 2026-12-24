@@ -31,6 +31,8 @@ export type FakeWecomBot = {
   sendErrcode: number
   /** 不回心跳。 */
   ignorePings: boolean
+  /** 新连接一连上就断（造「重连中」：服务端或网络一直不通）。 */
+  refuse: boolean
   /** 等收到第 n 条主动发送（从 1 数）。 */
   waitFor(count: number, timeoutMs?: number): Promise<SentMessage>
   /** 等到在线或掉线。 */
@@ -47,7 +49,7 @@ export async function startFakeWecomBot(
   const secret = options.secret ?? 'right-secret'
   const sent: SentMessage[] = []
   const counters = { subscribes: 0 }
-  const flags = { sendErrcode: 0, ignorePings: false }
+  const flags = { sendErrcode: 0, ignorePings: false, refuse: false }
   let current: WebSocket | null = null
   const wakes: (() => void)[] = []
   const wake = () => {
@@ -68,6 +70,10 @@ export async function startFakeWecomBot(
 
   server.on('connection', (socket) => {
     socket.on('error', () => {})
+    if (flags.refuse) {
+      socket.terminate()
+      return
+    }
     socket.on('close', () => {
       if (current === socket) current = null
       wake()
@@ -137,6 +143,12 @@ export async function startFakeWecomBot(
     },
     set sendErrcode(value) {
       flags.sendErrcode = value
+    },
+    get refuse() {
+      return flags.refuse
+    },
+    set refuse(value) {
+      flags.refuse = value
     },
     get ignorePings() {
       return flags.ignorePings
