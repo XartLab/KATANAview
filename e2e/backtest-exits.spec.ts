@@ -50,7 +50,7 @@ test('backtest-exits', async ({ page }) => {
 
   // 交易列表：出场原因一列有止损或到期（最长持有 2 天，信号出场来不及的都按到期卖）。
   await report.getByRole('button', { name: '交易列表' }).click()
-  const trades = report.getByRole('table', { name: '交易列表' })
+  const trades = report.getByRole('grid', { name: '交易列表' })
   await expect
     .poll(async () => (await trades.getByRole('row').allTextContents()).join('\n'), { timeout: 30_000 })
     .toMatch(/到期|止损/)

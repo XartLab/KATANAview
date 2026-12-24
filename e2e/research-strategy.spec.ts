@@ -75,7 +75,7 @@ const expected = (page: Page) =>
         visible[0]
       return {
         count: closed.length,
-        entries: trades.map((trade) => trade.entry),
+        entries: trades.map((trade) => bars[trade.entry].time),
         range: [range.from, range.to, bars.length],
         net: net > 0 ? `+${net.toFixed(2)}` : net.toFixed(2),
         thin,
@@ -155,10 +155,18 @@ test('research-strategy-report', async ({ page }) => {
   await first.click()
   await expect(first).toHaveAttribute('aria-selected', 'true')
   await expect
-    .poll(async () => {
-      const range = await page.evaluate(() => window.panelHarness.chart()!.visibleLogicalRange()!)
-      return range.from <= want.entries[0] && range.to >= want.entries[0]
-    })
+    .poll(() =>
+      page.evaluate((time) => {
+        // 向前补历史会改变下标。用原交易的进场时间检查定位到的仍是同一根。
+        const chart = window.panelHarness.chart()!
+        const range = chart.visibleLogicalRange()!
+        const index = chart
+          .mainSeries()
+          .bars()
+          .findIndex((bar) => bar.time === time)
+        return index >= 0 && range.from <= index && range.to >= index
+      }, want.entries[0]),
+    )
     .toBe(true)
   await report.getByRole('button', { name: '已平仓', exact: true }).click()
   await report.getByRole('button', { name: '交易列表' }).click()
