@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-.dock-sync {
-  width: min(420px, var(--available-width, 95vw));
+.dock-sync[data-slot='popover-content'] {
+  /* 品种与标题两行，加上组选择和价轴开关。可用宽度不够时由每一行自行折行。 */
+  width: min(32rem, var(--available-width, 95vw));
   max-height: min(75vh, var(--available-height, 75vh));
   overflow: auto;
   padding: var(--space-3);
   font: var(--text-data) var(--font-sans);
   color: var(--ink-100);
+  container-type: inline-size;
 }
 .dock-sync p {
   color: var(--ink-300);
@@ -39,11 +41,20 @@
   gap: var(--space-1);
 }
 .dock-sync-row {
+  justify-content: flex-start;
   border-top: 1px solid var(--line-100);
-  padding-bottom: var(--space-2);
+  padding-block: var(--space-1);
+}
+/* 实测中文分组控件约 180px、价轴约 86px，加两处间距，余下至少留 8rem 给品种。 */
+@container (min-width: 26rem) {
+  .dock-sync-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content 6rem;
+  }
 }
 .dock-sync .dock-sync-target {
-  width: 100%;
+  flex: 1 0 21ch;
+  min-width: 0;
   height: auto;
   justify-content: flex-start;
   flex-wrap: wrap;
@@ -57,7 +68,8 @@
 }
 .dock-sync-symbol {
   color: var(--ink-200);
-  margin-right: auto;
+  flex-basis: 100%;
+  order: 1;
 }
 .dock-sync-options label {
   min-height: 32px;

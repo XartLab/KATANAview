@@ -73,7 +73,15 @@ export function DockSync({ controller, ws }: { controller: ConsoleController; ws
           <Led key={group} bare group={group} label={t`联动组 ${group}`} />
         ))}
       </PopoverTrigger>
-      <PopoverContent variant="menu" side="bottom" align="end" className="dock-sync" aria-label={t`面板联动设置`}>
+      {/* 触发器本身就在固定顶栏内，不能按被顶栏挡住的滚动内容处理。 */}
+      <PopoverContent
+        variant="menu"
+        side="bottom"
+        align="end"
+        hideWhenDetached={false}
+        className="dock-sync"
+        aria-label={t`面板联动设置`}
+      >
         <strong>{t`同组切换品种`}</strong>
         {groups.length > 0 && (
           <div className="dock-sync-groups">
