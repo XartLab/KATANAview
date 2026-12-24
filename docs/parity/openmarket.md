@@ -585,7 +585,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | S143 | Fill simulation | 成交模拟：下一根开盘成交、一根内先碰哪个（悲观模型） | 不做 | 同上 | — | https://openmarket.xyz/wrun/strategies/fill-simulation |
 | S144 | Perps mode | 永续：逐仓保证金、强平、maker / taker、资金费 | 不做 | 同上 | — | https://openmarket.xyz/wrun/strategies/perps |
 | S145 | Tester dock / strip | 回测器停靠图表下方；折叠时一条：名字、权益迷你图、Net、Win、DD、Trades | 部分 | 量化研究默认停靠在主图下，支持折叠回测参数。收成带迷你权益的摘要条仍缺（#3136） | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-overview.png |
-| S146 | Overview | 概览：净利、胜率、盈亏比、最大回撤、Sharpe、笔数；权益曲线 + DD 条 + Buy & hold | 部分 | 回测有权益、买入持有、回撤额与回撤率、峰谷恢复区间和区间交易，胜率、笔数等在已平仓和对照绩效中（#3136、#3146） | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
+| S146 | Overview | 概览：净利、胜率、盈亏比、最大回撤、Sharpe、笔数；权益曲线 + DD 条 + Buy & hold | 部分 | 回测有权益、买入持有、回撤额与回撤率、峰谷恢复区间和区间交易，悬停对准来源图同一根 K 线。胜率、笔数等在已平仓和对照绩效中（#3136、#3146、#3149） | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
 | S147 | Performance | 绩效：Returns、Risk、Trades 三组，多空对比，盈亏分布与连胜连亏 | 部分 | 对照绩效比较策略与基准，已平仓报告和交易时段展示交易结果。分组与连胜连亏未逐项核对 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-performance.png |
 | S148 | Trades | 交易：已平（Exit via、± fill 徽标、可排序、累计）、未平、挂单 | 部分 | 回测保留交易列表、已平仓报告和未平盈亏，区间交易可定位到图表。挂单与成交徽标未逐项核对 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-trades.png |
 | S149 | On the chart | 图上成交标记（Chevron / Bubble / Badge、止损止盈轨、超过 150 笔聚成计数） | 部分 | 图表有价格、持仓区间、开平连线和买卖标记，支持单笔回放（#3142）。大量标记聚合仍缺（#719） | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |

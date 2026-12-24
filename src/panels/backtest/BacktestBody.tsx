@@ -4,7 +4,7 @@ import { BrushStrip } from '@katana-ui/react/quant'
 import { PnlText } from '@katana-ui/react/quotes'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { OKX_SERVICE_SOURCE } from '../../connections/connect/okx-account'
 import { textOf } from '../../i18n/text'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -214,6 +214,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       <RunView
         key={JSON.stringify([run.key, run.symbol, run.configKey])}
         workspaceId={ctx.workspaceId}
+        reportId={ctx.instance.id}
         run={run}
         runs={runs}
         tab={tab}
@@ -228,6 +229,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
 
 function RunView({
   workspaceId,
+  reportId,
   run,
   runs,
   tab,
@@ -237,6 +239,7 @@ function RunView({
   tick,
 }: {
   workspaceId: string
+  reportId: string
   run: StrategyRun
   runs: readonly StrategyRun[]
   tab: Tab
@@ -253,6 +256,13 @@ function RunView({
     run.cadence === 'daily' || run.cadence === 'coarse' ? formatDate(time, zone) : formatDateTime(time, zone)
   const status = run.status
   const focus = useTradeFocus(workspaceId, run.chartId)
+  const { link } = usePanelHost()
+  const inspectTime = useCallback(
+    (time: number | null) => {
+      link.deliver([run.chartId], { type: 'reportTime', workspaceId, reportId, symbol: run.symbol, time })
+    },
+    [link, workspaceId, reportId, run.chartId, run.symbol],
+  )
   const [range, setRange] = useState<string | { first: number; last: number }>('all')
   const [rate, setRate] = useState(false)
   const [interval, setDetailPeriod] = useState<{ from: number; to: number } | null>(null)
@@ -412,6 +422,7 @@ function RunView({
         </div>
         <EquityCurve
           key={view}
+          onInspectTime={focus?.replay ? undefined : inspectTime}
           drawdownLegend={
             canRate ? (
               <Segmented
