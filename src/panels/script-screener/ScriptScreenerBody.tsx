@@ -35,7 +35,6 @@ import {
   activeRanges,
   alertOf,
   applyRanges,
-  basicCell,
   BASIC_FIELDS,
   beijingClock,
   clockOf,
@@ -50,8 +49,9 @@ import {
   readTop,
   scoreDigits,
   scanDay,
+  settleScan,
+  rowCell,
   scoreOutput,
-  SNAPSHOT_FIELDS,
   filterScan,
   formatCnAmount,
   AMOUNT_UNIT,
@@ -83,6 +83,7 @@ import {
   type ScanOp,
   type ScanScope,
   type HitLedger,
+  type PendingScan,
 } from './scan-model'
 import { hitOf, liftColumn, resultRows, rowKey, type ResultRow } from './result-rows'
 import '../../styles/script-screener.css'
@@ -134,8 +135,12 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   const [addTo, setAddTo] = useState<string | null>(null)
   // 数值范围十一项占地方：窄面板里可以收起来，只留命中数与「清空」。
   const [rangesOpen, setRangesOpen] = useState(true)
-  // 今天这份扫描的命中累计（失效行从这里来）：只在面板开着期间记，跟结果一样不存档。
-  const [ledger, setLedger] = useState<HitLedger | null>(null)
+  // 今天这份扫描的命中累计（失效行从这里来）：只在面板开着期间记，跟结果一样不存档。最近一次扫描先挂在 pending 上，
+  // 等全市场快照有了着落再按它判命中、冻结读数（#3074 评审：首次扫描时快照还没取到）；下一次扫描开始时落定进 ledger。
+  const [track, setTrack] = useState<{ ledger: HitLedger | null; pending: PendingScan | null }>({
+    ledger: null,
+    pending: null,
+  })
   const running = useRef<AbortController | null>(null)
   // 最后一次因为点行或键盘换行发出去的品种：点行时 onOpen 与所在行变了各报一次，只发一次。
   const sent = useRef<string | null>(null)
@@ -200,6 +205,13 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
         ? { status: 'ready', byRef, day: beijingDay(snapshot.asOf) }
         : { status: 'pending' }
   const hits = applyRanges(matched, ranges, shares)
+  // 累计的现状：挂着的那次扫描在快照有了着落后才并进来（快照还在取时先不判）。
+  const ledger = useMemo(() => {
+    const settled = track.pending ? settleScan(track.pending, shares) : null
+    return settled ? mergeHits(track.ledger, settled) : track.ledger
+    // shares 每次渲染都是新对象，按它的状态与内容（byRef、快照日）算。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [track, shares.status, byRef])
 
   const stop = () => running.current?.abort()
 
@@ -211,10 +223,10 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
     }
     const asOf = interval === 'D' ? asOfInput.asOf : null
     const ledgerKey = currentKey
-    // 开扫时的条件、范围与快照：命中按这一刻的口径记（扫描中途改条件不影响这一次）。
+    // 开扫时的条件与范围：命中按这一刻的口径记（扫描中途改条件不影响这一次）。上一次扫描若还挂着，按现在的快照落定。
     const scanConditions = conditions
     const scanRanges = ranges
-    const scanShares = shares
+    const committed = track.pending ? mergeHits(track.ledger, settleScan(track.pending, shares, true)!) : track.ledger
     const controller = new AbortController()
     running.current = controller
     setProblem(null)
@@ -308,22 +320,19 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
     }
     running.current = null
     setBusy(null)
-    // 并进今天的命中累计：命中 = 满足条件与数值范围；扫到了（算出了值）却没命中的才算落空。快照还在取、范围又设在要快照的列上时，
-    // 判不了这些行，这一次只记命中、不记落空（不把「还不知道」当成「不命中」）。
-    const scannedHits = rows.filter((row): row is ScanHit => !('error' in row))
+    // 这一次扫描挂起来：命中 = 满足条件与数值范围，扫到了（算出了值）却没命中的才算落空；判命中要等快照（settleScan）。
     const at = Date.now()
-    const hitNow = applyRanges(filterScan(scannedHits, scanConditions).hits, scanRanges, scanShares)
-    const unsure =
-      scanShares.status === 'pending' && activeRanges(scanRanges).some((range) => SNAPSHOT_FIELDS.has(range.column))
-    setLedger((previous) =>
-      mergeHits(previous, {
+    setTrack({
+      ledger: committed,
+      pending: {
         key: ledgerKey,
         day: scanDay(reportedAsOf, at),
         at,
-        hits: hitNow,
-        scanned: new Set((unsure ? hitNow : scannedHits).map((row) => row.symbol)),
-      }),
-    )
+        rows: rows.filter((row): row is ScanHit => !('error' in row)),
+        conditions: scanConditions,
+        ranges: scanRanges,
+      },
+    })
     if (rows.length === 0 && stoppedAt === null && missing.length === 0) return
     setResult({
       rows: [...rows, ...missing],
@@ -348,6 +357,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   // 失效行只对同一套口径：改了条件或数值范围、还没重扫时不出（下一次扫描从头记）。
   const expired = shown && ledger?.key === currentKey ? expiredHits(ledger, new Set(hits.map((row) => row.symbol))) : []
   const rows = resultRows(ranked.rows, expired)
+  const frozenOf = new Map(expired.map((record) => [record.last.symbol, record.frozen]))
   // 失效行写「几点那次」：同一分钟里有两次扫描时写到秒。
   const clock = clockOf(expired.flatMap((record) => [record.missedAt, record.lastHitAt]))
   const digits =
@@ -358,7 +368,8 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
 
   const columns = useMemo((): GridColumn<ResultRow>[] => {
     const basicColumn = (field: BasicField): GridColumn<ScanHit> => {
-      const cellOf = (row: ScanHit): Cell => basicCell(row, field, shares)
+      // 失效行的换手率、市值写记命中时冻结的读数（快照之后刷新了也不变）；失效行与命中的行不会是同一只票。
+      const cellOf = (row: ScanHit): Cell => rowCell(row, field, shares, frozenOf.get(row.symbol))
       const title = (row: ScanHit) => {
         const cell = cellOf(row)
         return cell.value === null ? whyText(cell.why) : undefined
@@ -435,7 +446,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
     )
     // checked 变了要重画勾选列；shares 变了（快照取到）要重画股本列；语言变了表头由 layout 的 label 重算，列本身只带 title 与 csvHeader 的文案。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [outputKey, checked, t, shares, score, digits])
+  }, [outputKey, checked, t, shares, score, digits, frozenOf])
   const defaultLayout = useMemo((): GridColumnLayout[] => {
     // 评分列的表头第二行写「评分」：哪一列是评分一眼看得到（表上方的统计行再写一遍口径）。
     const outputColumns = outputs.map((output, index) => ({

@@ -7,6 +7,9 @@ import {
   clockOf,
   defaultScoreOutput,
   expiredHits,
+  freezeCells,
+  rowCell,
+  settleScan,
   ledgerKeyOf,
   mergeHits,
   NO_SCORE,
@@ -397,5 +400,75 @@ describe('命中累计的口径', () => {
     expect(ledgerKeyOf({ ...base, source: 't' })).not.toBe(key)
     expect(ledgerKeyOf({ ...base, interval: 'M5' })).not.toBe(key)
     expect(ledgerKeyOf({ ...base, members: 'fund' })).not.toBe(key)
+  })
+})
+
+// #3074 评审：首次扫描时快照还没取到；失效行的快照派生读数要冻结在命中那一刻。
+describe('快照与命中累计', () => {
+  const day = Date.UTC(2026, 11, 24)
+  const hitAt = (symbol: string, close: number) => row([1], [1], { symbol, time: day, last: { ...last, close } })
+  const ready = (total: number, turnoverRate: number): ShareData => ({
+    status: 'ready',
+    byRef: new Map([
+      ['A', { total, float: total / 2, turnoverRate }],
+      ['B', { total, float: total / 2, turnoverRate }],
+    ]),
+    day: '2026-12-24',
+  })
+  const capRange = [{ column: 'marketCap' as const, min: 0, max: null }]
+  const pending = (at: number, rows: ScanHit[]) => ({
+    key: 'k',
+    day: '2026-12-24',
+    at,
+    rows,
+    conditions: [] as ScanCondition[],
+    ranges: capRange,
+  })
+
+  it('快照还在取：先不判（null）；取到后按它判命中，首次扫描的命中也进累计', () => {
+    const first = pending(1, [hitAt('A', 10), hitAt('B', 20)])
+    expect(settleScan(first, { status: 'pending' })).toBeNull()
+    const settled = settleScan(first, ready(1e8, 1.5))!
+    expect(settled.hits.map((item) => item.symbol)).toEqual(['A', 'B'])
+    // 第二次扫描 B 跌到 12 元、总市值 12 亿 < 15 亿：扫到了、没命中，成了失效行。
+    const tight = [{ column: 'marketCap' as const, min: 15, max: null }]
+    let ledger = mergeHits(null, settleScan({ ...first, ranges: tight }, ready(1e8, 1.5))!)
+    expect([...ledger.records.keys()]).toEqual(['B'])
+    ledger = mergeHits(
+      ledger,
+      settleScan({ ...pending(2, [hitAt('A', 10), hitAt('B', 12)]), ranges: tight }, ready(1e8, 1.5))!,
+    )
+    expect(expiredHits(ledger, new Set()).map((item) => item.last.symbol)).toEqual(['B'])
+  })
+
+  it('下一次扫描开始时快照还没着落：照样记命中，但范围设在快照列上时不记落空', () => {
+    const forced = settleScan(pending(1, [hitAt('A', 10)]), { status: 'pending' }, true)!
+    expect(forced.hits).toEqual([])
+    expect([...forced.scanned]).toEqual([])
+    const noSnapshotRange = settleScan({ ...pending(1, [hitAt('A', 10)]), ranges: [] }, { status: 'pending' }, true)!
+    expect(noSnapshotRange.hits.map((item) => item.symbol)).toEqual(['A'])
+  })
+
+  it('失效行的换手率、市值是命中那一刻的：快照之后刷新了也不变', () => {
+    const tight = [{ column: 'marketCap' as const, min: 15, max: null }]
+    let ledger = mergeHits(
+      null,
+      settleScan({ ...pending(1, [hitAt('A', 30), hitAt('B', 20)]), ranges: tight }, ready(1e8, 1.5))!,
+    )
+    ledger = mergeHits(
+      ledger,
+      settleScan({ ...pending(2, [hitAt('A', 30), hitAt('B', 12)]), ranges: tight }, ready(1e8, 1.5))!,
+    )
+    const [gone] = expiredHits(ledger, new Set(['A']))
+    expect(gone.last.symbol).toBe('B')
+    const later = ready(3e8, 9.9)
+    // 冻结的：B 命中时 20 元 × 1 亿股 = 20 亿，换手率 1.5%。
+    expect(rowCell(gone.last, 'marketCap', later, gone.frozen).value).toBeCloseTo(20)
+    expect(rowCell(gone.last, 'turnover', later, gone.frozen).value).toBe(1.5)
+    expect(rowCell(gone.last, 'floatCap', later, gone.frozen).value).toBeCloseTo(10)
+    // 别的字段照常算；不给冻结读数时按现在的快照。
+    expect(rowCell(gone.last, 'close', later, gone.frozen).value).toBe(20)
+    expect(rowCell(gone.last, 'marketCap', later).value).toBeCloseTo(60)
+    expect(freezeCells(gone.last, { status: 'pending' }).turnover.why).toBe('snapshotPending')
   })
 })

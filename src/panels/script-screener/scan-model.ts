@@ -436,8 +436,14 @@ export function scoreDigits(values: readonly (number | null | undefined)[]): num
   return largest === 0 || largest >= 1 ? 2 : 4
 }
 
-/** 一只票在今天的命中记录：最后一次命中时的那一行与时刻；missedAt 是它从哪一次扫描起不再命中（还命中着是 null）。 */
-export type HitRecord = { last: ScanHit; lastHitAt: number; missedAt: number | null }
+/** 要全市场快照（股本、换手率）才算得出的基础字段。 */
+export const SNAPSHOT_BASICS = ['turnover', 'marketCap', 'floatCap'] as const
+export type SnapshotBasic = (typeof SNAPSHOT_BASICS)[number]
+/** 命中那一刻由快照派生的读数（换手率、总市值、流通市值）：快照之后刷新了，失效行仍写命中时的数（#3074 评审）。 */
+export type FrozenCells = Readonly<Record<SnapshotBasic, Cell>>
+
+/** 一只票在今天的命中记录：最后一次命中时的那一行、快照派生的读数与时刻；missedAt 是它从哪一次扫描起不再命中（还命中着是 null）。 */
+export type HitRecord = { last: ScanHit; frozen: FrozenCells; lastHitAt: number; missedAt: number | null }
 /** 同一交易日、同一份扫描（脚本、范围、周期）的命中累计；key 换了或交易日换了就从头记。 */
 export type HitLedger = { key: string; day: string; records: ReadonlyMap<string, HitRecord> }
 
@@ -447,7 +453,15 @@ export type HitLedger = { key: string; day: string; records: ReadonlyMap<string,
  */
 export function mergeHits(
   previous: HitLedger | null,
-  scan: { key: string; day: string; at: number; hits: readonly ScanHit[]; scanned: ReadonlySet<string> },
+  scan: {
+    key: string
+    day: string
+    at: number
+    hits: readonly ScanHit[]
+    scanned: ReadonlySet<string>
+    /** 记命中时的快照：换手率、市值按它冻结在记录里。 */
+    shares?: ShareData
+  },
 ): HitLedger {
   const base = previous && previous.key === scan.key && previous.day === scan.day ? previous.records : new Map()
   const hits = new Map(scan.hits.map((row) => [row.symbol, row]))
@@ -459,8 +473,53 @@ export function mergeHits(
       record.missedAt === null && scan.scanned.has(symbol) ? { ...record, missedAt: scan.at } : record,
     )
   }
-  for (const [symbol, row] of hits) records.set(symbol, { last: row, lastHitAt: scan.at, missedAt: null })
+  const shares = scan.shares ?? NO_SHARES
+  for (const [symbol, row] of hits)
+    records.set(symbol, { last: row, frozen: freezeCells(row, shares), lastHitAt: scan.at, missedAt: null })
   return { key: scan.key, day: scan.day, records }
+}
+
+/** 记下这一行此刻由快照派生的读数。 */
+export const freezeCells = (row: ScanHit, shares: ShareData): FrozenCells =>
+  Object.fromEntries(SNAPSHOT_BASICS.map((field) => [field, basicCell(row, field, shares)])) as Record<
+    SnapshotBasic,
+    Cell
+  >
+
+/** 表里一格的数：失效行的快照派生字段用记命中时冻结的读数，别的照现在的快照算（命中的行读数本来就是这一次的）。 */
+export function rowCell(row: ScanHit, field: BasicField, shares: ShareData, frozen?: FrozenCells): Cell {
+  const stored =
+    frozen && (SNAPSHOT_BASICS as readonly string[]).includes(field) ? frozen[field as SnapshotBasic] : undefined
+  return stored ?? basicCell(row, field, shares)
+}
+
+/** 扫完、还没记进累计的一次扫描：命中按开扫时的条件与范围判，但要等全市场快照有了着落（取到或确定取不到）才判。 */
+export type PendingScan = {
+  key: string
+  day: string
+  at: number
+  rows: readonly ScanHit[]
+  conditions: readonly ScanCondition[]
+  ranges: readonly RangeFilter[]
+}
+
+/**
+ * 一次扫描按现在的快照判命中，交给 mergeHits（#3074 评审：首次扫描时快照往往还没取到，不能拿「还在取」当「不满足范围」）。
+ * 快照还在取时返回 null（等它）；force 时（下一次扫描开始了、快照还没着落）照样记，但范围设在要快照的列上时只记命中、不记落空。
+ */
+export function settleScan(pending: PendingScan, shares: ShareData, force = false) {
+  const waiting = shares.status === 'pending'
+  if (waiting && !force) return null
+  const hits = applyRanges(filterScan(pending.rows, pending.conditions).hits, pending.ranges, shares)
+  const unsure = waiting && activeRanges(pending.ranges).some((range) => SNAPSHOT_FIELDS.has(range.column))
+  return {
+    key: pending.key,
+    day: pending.day,
+    at: pending.at,
+    hits,
+    scanned: new Set((unsure ? hits : pending.rows).map((row) => row.symbol)),
+    shares,
+  }
 }
 
 /**
@@ -512,4 +571,4 @@ export function clockOf(times: readonly number[]): (at: number) => string {
 }
 
 /** 要全市场快照（股本、换手率）才算得出的列：快照还在取时，范围设在这些列上的行判不了命不命中。 */
-export const SNAPSHOT_FIELDS: ReadonlySet<RangeColumn> = new Set(['turnover', 'marketCap', 'floatCap'])
+export const SNAPSHOT_FIELDS: ReadonlySet<RangeColumn> = new Set(SNAPSHOT_BASICS)

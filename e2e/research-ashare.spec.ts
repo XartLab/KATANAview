@@ -228,6 +228,51 @@ test('research-ashare-score-expired', async ({ page }) => {
   await expect(table.locator('[data-expired]')).toHaveCount(0)
 })
 
+// 首次扫描前就设了要全市场快照的范围（总市值）：扫完时快照还在取，命中要等快照到了再记（#3074 评审），
+// 不然 11:00 那次的命中没进累计，13:00 掉出去的 309790 就不会出失效行。失效行的总市值是 11:00 那次记下的读数。
+test('research-ashare-expired-snapshot-range', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1400, height: 800 })
+  const ranges = [
+    { column: 'marketCap', min: 0, max: null },
+    { column: 'change', min: 0, max: null },
+  ]
+  await openPanel(page, {
+    kind: 'scriptScreener',
+    symbol: null,
+    width: 1360,
+    height: 760,
+    watchlists: [{ id: 'w-a', name: '来源', items: [], sort: null }],
+    settings: {
+      list: 'w-a',
+      script: 'example:ma-cross',
+      scope: 'all',
+      asset: 'stock',
+      score: 'Fast',
+      ranges: JSON.stringify(ranges),
+    },
+  })
+  const scan = () => page.getByRole('button', { name: '扫描', exact: true }).click()
+  const table = page.getByRole('grid', { name: '扫描结果' }).or(page.getByRole('treegrid', { name: '扫描结果' }))
+  const order = page.getByRole('status', { name: '结果的次序' })
+  await scan()
+  await expect(order).toHaveText('按 Fast 评分，2 只命中', { timeout: 60_000 })
+  const capOf = (symbol: string) =>
+    table
+      .getByRole('row')
+      .filter({ has: page.getByRole('rowheader', { name: symbol }) })
+      .locator('[data-col="marketCap"]')
+  await expect(capOf('309790.XSHE')).toHaveText(/亿$/)
+  const cap = await capOf('309790.XSHE').textContent()
+  await setTime(page, FIXED_TIME + 2 * 3_600_000)
+  await scan()
+  await expect(order).toHaveText('按 Fast 评分，1 只命中；今天另有 1 只不再命中，在表尾', { timeout: 60_000 })
+  const expired = table.locator('[data-expired]')
+  await expect(expired.getByRole('rowheader')).toHaveText('309790.XSHE')
+  await expect(expired).toHaveAttribute('data-expired', '13:00')
+  await expect(capOf('309790.XSHE')).toHaveText(cap!)
+})
+
 /** 读数窗里「名字 数 小字」整个对上：返回数那一段文字。 */
 const metric = (page: Page, id: string) => page.locator(`#pane2 [data-metric="${id}"]`)
 
