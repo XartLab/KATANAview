@@ -15209,6 +15209,10 @@ msgstr "未定价"
 msgid "未实装"
 msgstr "未实装"
 
+#: src/agent/ops.ts
+msgid "未找到可撤销的模拟盘委托"
+msgstr "未找到可撤销的模拟盘委托"
+
 #: src/analysis/cn-pending.ts
 msgid "未接数据源"
 msgstr "未接数据源"
@@ -16337,6 +16341,14 @@ msgstr "模拟盘"
 msgid "模拟盘"
 msgstr "模拟盘"
 
+#: src/agent/ops.ts
+msgid "模拟盘 {account}：平仓 {instrument}（持仓 {qty}）"
+msgstr "模拟盘 {account}：平仓 {instrument}（持仓 {qty}）"
+
+#: src/agent/ops.ts
+msgid "模拟盘 {account}：撤销委托 {order}"
+msgstr "模拟盘 {account}：撤销委托 {order}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.reset"
@@ -16345,6 +16357,10 @@ msgstr "模拟盘「{name}」已重置"
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "模拟盘市场"
 msgstr "模拟盘市场"
+
+#: src/agent/ops.ts
+msgid "模拟盘持仓已变化或不存在，请重新查询"
+msgstr "模拟盘持仓已变化或不存在，请重新查询"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
