@@ -225,7 +225,7 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
             <span className="kc-lot-none">—</span>
           )}
         </td>
-        <td className="is-num">
+        <td className="is-num is-target">
           <span className="kc-lot-main is-up">{price(target)}</span>
           <small className="kc-lot-note">
             {target !== null && limit && target > limit.up ? t`今日到不了（涨停价 ${price(limit.up)}）` : gap(target)}
@@ -376,7 +376,7 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
                   <th className="is-num">{t`成本`}</th>
                   <th className="is-num">{t({ message: '止损', context: '持仓提醒' })}</th>
                   <th className="kc-lot-bar">{t`现价在哪`}</th>
-                  <th className="is-num">{t({ message: '止盈', context: '持仓提醒' })}</th>
+                  <th className="is-num is-target">{t({ message: '止盈', context: '持仓提醒' })}</th>
                   <th className="is-num">{t({ message: '到期', context: '持仓提醒' })}</th>
                   <th>{t`提醒`}</th>
                 </tr>

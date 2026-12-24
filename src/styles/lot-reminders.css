@@ -129,10 +129,9 @@
   font-variant-numeric: tabular-nums;
   line-height: 16px;
 }
-.kc-lot-table td.is-num .kc-lot-note {
-  max-width: 10em;
-  margin-left: auto;
-  white-space: normal;
+/* 止损在刻度左边、止盈在刻度右边：止损靠右、止盈靠左，两个价都贴着刻度的两端（同一列的数位数相同，左对齐也对得齐）。 */
+.kc-lot-table .is-num.is-target {
+  text-align: left;
 }
 .kc-lot-note.is-warn {
   color: var(--signal-amber);
