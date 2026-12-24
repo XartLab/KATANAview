@@ -112,6 +112,22 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
     expect(env.client.store.state.connected).toBe(true)
   })
 
+  it('镜像清空、重新首推期间台账没有记录时，ledgerSynced 已经是 false（持仓提醒不会把没推到的账户当成删了，#3078）', async () => {
+    env = await tradingEnv()
+    await env.openReplay({ initialCash: '10000' })
+    const seen: { accounts: number; synced: boolean }[] = []
+    const subscription = env.ledger.store.subscribe(() =>
+      seen.push({
+        accounts: env.ledger.queryAll({ kind: 'accounts' }).length,
+        synced: env.client.store.state.ledgerSynced,
+      }),
+    )
+    await env.restartService()
+    subscription.unsubscribe()
+    expect(seen.some((item) => item.accounts === 0)).toBe(true)
+    expect(seen.filter((item) => item.accounts === 0 && item.synced)).toEqual([])
+  })
+
   it('删除回放记录：服务删了，镜像里也没了', async () => {
     env = await tradingEnv()
     const account = await env.openReplay({ initialCash: '10000' })

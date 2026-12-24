@@ -55,6 +55,7 @@ function rig() {
       execution.store.setState((state) => ({ ...state, ledgerSynced: true }))
       mirror.store.setState((state) => ({ ...state, link: 'online' }))
     },
+    disconnect: () => execution.store.setState(() => ({ connected: false, ledgerSynced: false })),
     /** 告警镜像读到了、交易账户首推也到了，只有台账还在读。 */
     othersReady: () => {
       execution.store.setState((state) => ({ ...state, ledgerSynced: true }))
@@ -69,6 +70,15 @@ describe('持仓提醒跟着台账停', () => {
   it('台账还没读好时不动（启动时批次还没出来，不能当成卖完）', async () => {
     const { sent, sell, othersReady } = rig()
     othersReady()
+    sell()
+    await flush()
+    expect(sent).toEqual([])
+  })
+
+  it('交易链路还没连上（首推没开始）时不动：本机账户读好了，服务的账户还没推来（#3078）', async () => {
+    const { sent, sell, ready, disconnect } = rig()
+    ready()
+    disconnect()
     sell()
     await flush()
     expect(sent).toEqual([])

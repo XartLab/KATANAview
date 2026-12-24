@@ -6,7 +6,8 @@ import type { ExecutionClient } from '../../execution/client'
 import type { ActionResult } from '../../panels/kit/types'
 
 // 持仓提醒（#3067）跟着台账停：批次卖完（FIFO 扣光）、账户删了，它的提醒停下并写明原因（endLots）。台账在页面里，告警簿在本机服务里，
-// 所以由页面来对：台账读好了（ready）、交易账户的镜像首推到了（连着本机服务时）、告警镜像读到了，三样都齐才对，免得启动时台账还空着就把提醒全停了。
+// 所以由页面来对：台账读好了（ready）、交易账户的镜像连上并首推完了、告警镜像读到了，三样都齐才对，免得启动时台账还空着就把提醒全停了。
+// 交易链路一直连不上时不停（宁可多提醒，不凭缺的记录停掉）。
 // 几个标签页各对各的：endLots 对已经标过的不再改，重复发也无害。卖出发生在页面关着的时候（模拟盘的委托在服务里成交），下次打开页面时停。
 
 type Sources = {
@@ -25,8 +26,9 @@ export function followLotReminders({ ledger, execution, mirror, act }: Sources):
       return
     }
     const { link, book } = mirror.store.state
-    const syncing = execution.store.state.connected && !execution.store.state.ledgerSynced
-    if (link !== 'online' || ledger.store.state.status !== 'ready' || syncing) return
+    // 交易账户的镜像要确认首推完了（连上且 ledgerSynced）：还没连上、首推中、换库重推中，缺的记录不代表卖完或删了（#3078）。
+    const synced = execution.store.state.connected && execution.store.state.ledgerSynced
+    if (link !== 'online' || ledger.store.state.status !== 'ready' || !synced) return
     if (!book.alerts.some((alert) => alert.lot && !alert.lot.ended)) return
     const accounts = (ledger.query({ kind: 'accounts' }) as Account[]).map((account) => account.id)
     const lots = (ledger.query({ kind: 'positions' }) as PositionRow[]).flatMap((row) =>
