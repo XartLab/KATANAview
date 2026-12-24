@@ -277,6 +277,9 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 `query.get` 回一张 `DatasetTable`：`asOf` 是数据描述的是哪一刻，`availableAt` 是什么时候拿得到（复盘时不把收盘后才有的数当成盘前就有），`source` 写实际用了哪个来源（备源要写口径差 `difference`），
 `rows` 是一行一个对象（线上先发表头、再把行切块发，全市场快照几千行也不挡别的通道）。取不到不回空表：数据源抛 `source_error`，`reason` 的代码写清是哪一种（见上「能力声明」）。推送型的数据集以后再加订阅。
 
+[扩展运行器](adr/0054-extension-runners-over-mcp.md)对开启缓存的同键请求共用一次计算。还有人在等时，单个面板取消不影响其他面板。
+最后一人放弃或任务被强制取消后，即使原进程尚未退出，重取也会提交新任务。旧进程退出时释放并发名额，不改新任务的进度、状态或缓存。
+
 只提供表格、没有 K 线的数据源（`ServedSource.feed` 可选；`servesBars(info)` 为假：没写 `bars`、或写明本来就没有）照样登记、出现在 `sources.watch` 里；它的 K 线这一类请求回 `unsupported`。
 前端不把它当行情源：不进 `ServiceSources.list()`，品种路由和「有没有连上」都不看它，表经 `ServiceSources.query(id)` 取。K 线暂时断开（`disconnected`）的仍是行情源。
 开发与测试的模拟行情有一张确定性的 `sim.movers`（模拟涨跌排行，`@katanaview/market/sim`），正式构建里没有。
