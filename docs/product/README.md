@@ -1,6 +1,6 @@
 # KATANA Console 产品设计
 
-开发前按交易任务查[产品交互 ARD 与本地参考图索引](ard/README.md)。这里把参考行为、现有组件、验收动作和还没验证的部分放在一起，不改变已定产品规则。
+先从[业务总纲](ard/README.md)确定功能归属与交接条件。业务逻辑以 OpenMarket 为主，可直接按问题查[原厂手册与原图](ard/sources.md#按业务回查-openmarket)。研究、运行和复盘涉及的数据归属看 [SSoT 模型](../architecture/quant/README.md)，操作入口见[工作台使用手册](../user/README.md)。
 
 2026-10-20 与用户对齐的产品规格。本篇管「做什么、为什么」；「怎么做」看[架构文档](../architecture/overview.md)和[决策记录](../architecture/adr/README.md)。
 
