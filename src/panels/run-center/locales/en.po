@@ -432,6 +432,10 @@ msgstr ""
 msgid "保证金"
 msgstr "Margin"
 
+#: src/panels/run-center/Channels.tsx
+msgid "保险箱里读不出这个邮箱的设置，删掉重新添加"
+msgstr "Can't read this mailbox's settings from the vault; delete and add it again"
+
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx

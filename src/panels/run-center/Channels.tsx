@@ -198,8 +198,10 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
                 <strong>{item.name}</strong>
                 <small>
                   {item.enabled ? t`已开启` : t`已关闭`} ·{' '}
-                  {item.preset === 'email' && item.mail
-                    ? t`${item.mail.host}:${item.mail.port} → ${item.mail.to.length} 个收件人`
+                  {item.preset === 'email'
+                    ? item.mail
+                      ? t`${item.mail.host}:${item.mail.port} → ${item.mail.to.length} 个收件人`
+                      : t`保险箱里读不出这个邮箱的设置，删掉重新添加`
                     : (item.host ?? t`地址读不出来`)}
                   {item.signed ? ` · ${t`已加签`}` : ''}
                 </small>
