@@ -116,7 +116,10 @@ export function strategyTradeSelection(
       ? [{ run, trades: run.status.result.trades }]
       : [],
   )
-  const chosen = focus?.symbol === symbol ? ready.find(({ run }) => run.key === focus.runKey) : undefined
+  const chosen =
+    focus?.symbol === symbol
+      ? ready.find(({ run }) => run.key === focus.runKey && run.configKey === focus.configKey)
+      : undefined
   // 没点选时跟回测面板一样，默认显示最近加入的策略。重算后编号可能复用，不能只比编号。
   const current = chosen ?? ready.at(-1)
   if (!current) return null

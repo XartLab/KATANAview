@@ -42,6 +42,8 @@ export function tradeScopeNow(
   ctx: PanelContext,
   accounts = readAccounts(host.ledger),
 ): TradeScope | null {
+  // 联动实例时图上不显示手动账户的委托，快捷键和菜单也不能操作它们。
+  if (instanceFocus(host, ctx) !== undefined) return null
   return chartScopeOf({
     replayAccount: host.execution.replayAccount(),
     following: replayFollows(currentReplay(), ctx.instance.id),

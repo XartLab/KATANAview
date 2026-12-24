@@ -11,6 +11,7 @@ const venueNames = {
   sent: () => t`发单`,
   ack: () => t`确认`,
   amended: () => t`改单`,
+  deferred: () => t`顺延`,
   partial: () => t`部分成交`,
   filled: () => t`全部成交`,
   canceled: () => t`撤单`,

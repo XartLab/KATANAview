@@ -25,7 +25,7 @@
   flex: 1;
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 10px;
+  gap: 2px 8px;
   min-width: 0;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -47,7 +47,7 @@
   flex: none;
   padding: 4px 8px;
   border-top: var(--hairline);
-  gap: 3px;
+  gap: 4px;
 }
 .kc-single-trade-replay .k-replay-row {
   gap: 4px 8px;

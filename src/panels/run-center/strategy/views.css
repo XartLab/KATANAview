@@ -42,7 +42,7 @@
   display: grid;
   min-width: 0;
   gap: 2px;
-  padding-block: 1px;
+  padding-block: 2px;
   overflow-wrap: anywhere;
   white-space: normal;
 }

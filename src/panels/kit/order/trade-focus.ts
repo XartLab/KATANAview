@@ -7,6 +7,7 @@ export type TradeFocus = {
   workspaceId: string
   chartId: string
   runKey: string
+  configKey?: string
   symbol: string
   trade: BacktestTrade
   replay: boolean
@@ -28,6 +29,7 @@ export function focusChartTrade(workspaceId: string, run: StrategyRun, trade: Ba
     workspaceId,
     chartId,
     runKey,
+    configKey: run.configKey,
     symbol,
     trade,
     replay,
@@ -57,6 +59,7 @@ export function useReviewedRuns(workspaceId: string) {
     const chosen = current.get(keyOf(workspaceId, run.chartId))
     return chosen &&
       chosen.runKey === run.key &&
+      chosen.configKey === run.configKey &&
       chosen.symbol === run.symbol &&
       run.status.kind === 'done' &&
       chosen.report.title === run.title &&

@@ -90,7 +90,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const [attaching, setAttaching] = useState(false)
   const [reason, setReason] = useState('')
   const running = snapshot?.engine.state === 'running'
-  const canAttach = running && fresh && !snapshot?.engine.halted
+  const canAttach = running && fresh && !snapshot?.engine.halted && !locked
   const instances = snapshot && (
     <>
       <InstancesView
@@ -185,7 +185,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       <StopLine state={state.stop} />
       {research && !canAttach && (
         <p className="kc-run-note is-warn" role="status">
-          {research.strategyId} · {research.version} · {t`等待引擎就绪`}
+          {research.strategyId} · {research.version} · {locked ? t`交易已锁定` : t`等待引擎就绪`}
           <Button size="sm" onClick={() => clearStrategyRunDraft(ctx.workspaceId)}>{t`取消`}</Button>
         </p>
       )}

@@ -5,6 +5,7 @@ import { useEffect, useMemo } from 'react'
 import { toBacktest } from '../../../analysis/pine/strategy'
 import { pineError, pineKind, pineStrategyResult, pineStudy, pineTitle } from '../../../analysis/pine/study'
 import { subscribeScripts } from '../../../analysis/script/study'
+import { currentInterval } from '../timeframe/timeframes'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { publishStrategyRun, pruneStrategyRuns } from '../../kit/order/strategy-runs'
 import type { PanelContext } from '../../kit/types'
@@ -21,14 +22,17 @@ export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null
   const chartId = ctx.instance.id
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
+  const intervalKey = JSON.stringify(currentInterval(ctx.settings))
   const layers = ctx.instance.config.layers
   const wanted = useMemo(
     () =>
       layers.flatMap((layer) => {
         const source = layer.hidden ? undefined : pineSource(layer)
-        return source === undefined ? [] : [{ layer, source }]
+        return source === undefined
+          ? []
+          : [{ layer, source, configKey: JSON.stringify([source, layer.params, intervalKey]) }]
       }),
-    [layers],
+    [layers, intervalKey],
   )
   const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
 
@@ -39,7 +43,7 @@ export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null
       const keep = new Set<string>()
       const markers: ReturnType<typeof strategyMarkers> = []
       const colors = { buy: token('--pnl-up', '#5bd36b'), sell: token('--pnl-down', '#ff5a5a') }
-      for (const { layer, source } of wanted) {
+      for (const { layer, source, configKey } of wanted) {
         // 还没算过（声明没交回）或不是策略脚本：不登。
         if (pineKind(source) !== 'strategy') continue
         const key = `${chartId}:${layer.id}`
@@ -47,6 +51,7 @@ export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null
         const title = pineTitle(source) ?? 'Pine'
         const base = {
           key,
+          configKey,
           origin: 'pine' as const,
           chartId,
           layerId: layer.id,

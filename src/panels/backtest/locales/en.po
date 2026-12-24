@@ -7,6 +7,19 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#. placeholder {0}: textOf(resolved.source.name)
+#. placeholder {1}: resolved.instrument.code
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "{0} · {1} · 1 分钟 · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
+msgstr ""
+
+#. placeholder {0}: textOf(resolved.source.name)
+#. placeholder {1}: formatDateTime(run.times[0]!, zone)
+#. placeholder {2}: formatDateTime(run.times.at(-1)!, zone)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} · 1 分钟 · {1} 至 {2}（{zone}）· 不复权"
+msgstr ""
+
 #. placeholder {0}: analysis.strategy.periods
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 个交易日"
@@ -16,6 +29,11 @@ msgstr "{0, plural, one {# trading day} other {# trading days}}"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "{0} 个交易日，到期按收盘价卖"
 msgstr "{0} trading days, sold at the close when due"
+
+#. placeholder {0}: ((strategy - hold) * 100).toFixed(2)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} 个百分点"
+msgstr "{0} pp"
 
 #. placeholder {0}: money(result.costs.commission + result.costs.stamp + result.costs.transfer)
 #. placeholder {0}: money(result.costs.slippage)
@@ -111,6 +129,12 @@ msgstr "Sells held by T+1 (deferred)"
 msgid "T+1：当天买的当天不能卖"
 msgstr "T+1: shares bought today can't be sold today"
 
+#. placeholder {0}: handoff.version
+#. placeholder {1}: run.initialCapital
+#: src/panels/backtest/BacktestBody.tsx
+msgid "v{0} · {1} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
+msgstr ""
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
 msgstr ""
@@ -197,20 +221,21 @@ msgstr "You turned off “A-share rules” in the backtest settings: this report
 msgid "佣金"
 msgstr "Commission"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "使用图表已加载的历史行情回测，不向交易账户下单。"
+msgstr ""
+
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/use-exit-labels.ts
 msgctxt "exit reason"
 msgid "信号"
 msgstr "Signal"
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "先选回测品种"
-msgstr "Select a symbol to backtest"
-
 #: src/panels/backtest/use-report-labels.ts
 msgid "全屏"
 msgstr "Full screen"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "全部"
 msgstr "All"
@@ -333,6 +358,10 @@ msgstr ""
 msgid "分标的统计"
 msgstr ""
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "切换到 BTC 永续 1 分钟并回测"
+msgstr ""
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "初始资金"
 msgstr "Initial capital"
@@ -360,6 +389,10 @@ msgstr ""
 msgid "区间收益（权益）"
 msgstr ""
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "区间策略"
+msgstr "Period return"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "卡玛比率"
 msgstr "Calmar ratio"
@@ -385,6 +418,10 @@ msgid "名称"
 msgstr "Description"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "启动"
+msgstr "Start"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "周线/月线没有日频指标"
 msgstr "No daily metrics for weekly/monthly bars"
 
@@ -401,13 +438,25 @@ msgstr ""
 msgid "回撤"
 msgstr "Drawdown"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回放这笔"
+msgstr "Replay trade"
+
 #: src/panels/backtest/spec.tsx
 msgid "回测"
 msgstr ""
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BacktestSetup.tsx
 msgid "回测图表"
 msgstr "Backtest chart"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。"
+msgstr "Backtests fill at the next open and close before reopening on same-side adjustments. Fees, slippage and funding are excluded. Once started, the strategy orders only the position difference."
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "回测时间序列动量"
+msgstr ""
 
 #: src/panels/backtest/BacktestRules.tsx
 msgid "回测用的就是图上这段 K 线：图上切复权，回测跟着重跑"
@@ -429,12 +478,7 @@ msgstr "factor date unknown"
 msgid "图工具"
 msgstr "Chart tools"
 
-#. placeholder {0}: target.symbol
-#: src/panels/backtest/BacktestBody.tsx
-msgid "在 {0} 图表上回测，不向交易账户下单。"
-msgstr "Backtest on the {0} chart. No orders will be sent to your account."
-
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BacktestSetup.tsx
 msgid "均线交叉"
 msgstr "Moving average crossover"
 
@@ -484,6 +528,10 @@ msgstr "Performance comparison"
 msgid "导出 CSV"
 msgstr "Export CSV"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "尚未平仓"
+msgstr "Still open"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "属性"
 msgstr "Properties"
@@ -495,6 +543,10 @@ msgstr ""
 #: src/panels/backtest/BacktestBody.tsx
 msgid "已平仓"
 msgstr "Closed"
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "已添加策略，等待图表历史行情。"
+msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "平仓"
@@ -536,6 +588,14 @@ msgstr "Periods per year"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "序号"
 msgstr ""
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "当前图表策略"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "当前策略、品种或周期不支持启动。"
+msgstr "Cannot start with this strategy, symbol or interval."
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "总亏损"
@@ -650,6 +710,10 @@ msgstr "Time"
 msgid "时间"
 msgstr "Time"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "时间序列动量"
+msgstr ""
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。"
 msgstr ""
@@ -684,6 +748,14 @@ msgstr ""
 msgid "未连接"
 msgstr "Not connected"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "未选品种"
+msgstr "No instrument"
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "本金"
+msgstr ""
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益"
 msgstr "Equity"
@@ -691,6 +763,10 @@ msgstr "Equity"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益与回撤"
 msgstr "Equity and drawdown"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "权益图显示区间"
+msgstr "Equity chart range"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益曲线"
@@ -766,6 +842,10 @@ msgstr "Take profit (% above cost)"
 msgid "正在回测…"
 msgstr ""
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "正在读取 OKX 品种目录…"
+msgstr ""
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "每平一笔记录一次累计净盈亏"
 msgstr "Cumulative net P&L is recorded each time a trade closes"
@@ -822,7 +902,7 @@ msgstr "CSI 300 comparison: this backtest uses weekly or monthly bars, which hav
 msgid "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
 msgstr ""
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BacktestSetup.tsx
 msgid "海龟突破"
 msgstr "Turtle breakout"
 
@@ -855,6 +935,10 @@ msgstr "Slippage (ticks)"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "滑点让成交价变差"
 msgstr "Cost of slippage"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "点选交易可在图表中定位"
+msgstr "Select a trade to locate it on the chart"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "申报单位"
@@ -968,6 +1052,10 @@ msgstr "Performance"
 msgid "胜率"
 msgstr "Win rate"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "行情连接"
+msgstr ""
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "表格视图"
 msgstr "Table view"
@@ -979,6 +1067,10 @@ msgstr "Rules and basis"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "请先切到图表标签，或将图表拆到旁边再回测"
 msgstr "Switch to the chart tab or split the chart into a separate pane before backtesting."
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "请连接 OKX 行情并确认目录中有 BTC/USDT 永续合约。"
+msgstr ""
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "费用合计"
@@ -997,6 +1089,10 @@ msgstr "Minimum {0} shares, then in steps of {1}"
 #: src/panels/backtest/use-report-labels.ts
 msgid "起点"
 msgstr "Start"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "超额"
+msgstr "Excess"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "超额收益（对沪深 300）"
@@ -1023,6 +1119,10 @@ msgstr "ticks"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "过户费"
 msgstr "Transfer fee"
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "返回报告"
+msgstr ""
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。"
@@ -1054,17 +1154,25 @@ msgstr "Entry signal"
 msgid "进场时间"
 msgstr "Entry time"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "连接 OKX 行情"
+msgstr ""
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "连续盈亏"
 msgstr "Winning and losing streaks"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BacktestSetup.tsx
 msgid "选择品种"
 msgstr "Select instrument"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BacktestSetup.tsx
 msgid "选择回测策略"
 msgstr "Choose a strategy to backtest"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "选择策略"
+msgstr "Select strategy"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "项"
@@ -1078,154 +1186,3 @@ msgstr "{0} exits filled after a deferral"
 #: src/panels/backtest/use-report-labels.ts
 msgid "风险比率"
 msgstr "Risk ratios"
-
-#. placeholder {0}: textOf(resolved.source.name)
-#. placeholder {1}: resolved.instrument.code
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "{0} · {1} · 1 分钟 · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
-msgstr ""
-
-#. placeholder {0}: textOf(resolved.source.name)
-#. placeholder {1}: formatDateTime(run.times[0]!, zone)
-#. placeholder {2}: formatDateTime(run.times.at(-1)!, zone)
-#: src/panels/backtest/BacktestBody.tsx
-msgid "{0} · 1 分钟 · {1} 至 {2}（{zone}）· 不复权"
-msgstr ""
-
-#. placeholder {0}: ((strategy - hold) * 100).toFixed(2)
-#: src/panels/backtest/BacktestBody.tsx
-msgid "{0} 个百分点"
-msgstr "{0} pp"
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "T+0"
-msgstr ""
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "T+1 挡住的卖出"
-msgstr ""
-
-#. placeholder {0}: handoff.version
-#. placeholder {1}: run.initialCapital
-#: src/panels/backtest/BacktestBody.tsx
-msgid "v{0} · {1} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
-msgstr ""
-
-#. placeholder {0}: money(result.costs.commission)
-#. placeholder {1}: money(result.costs.stamp)
-#. placeholder {2}: money(result.costs.transfer)
-#: src/panels/backtest/BacktestBody.tsx
-msgid "佣金 {0}，印花税 {1}，过户费 {2}"
-msgstr ""
-
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "使用图表已加载的历史行情回测，不向交易账户下单。"
-msgstr ""
-
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "切换到 BTC 永续 1 分钟并回测"
-msgstr ""
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "区间策略"
-msgstr "Period return"
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "启动"
-msgstr "Start"
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "回放这笔"
-msgstr "Replay trade"
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。"
-msgstr "Backtests fill at the next open and close before reopening on same-side adjustments. Fees, slippage and funding are excluded. Once started, the strategy orders only the position difference."
-
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "回测时间序列动量"
-msgstr ""
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "图上是不复权价：涨跌停价按前收盘价算"
-msgstr ""
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "图上是复权价：涨跌停价按复权价算，会偏"
-msgstr ""
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "尚未平仓"
-msgstr "Still open"
-
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "已添加策略，等待图表历史行情。"
-msgstr ""
-
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "当前图表策略"
-msgstr ""
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "当前策略、品种或周期不支持启动。"
-msgstr "Cannot start with this strategy, symbol or interval."
-
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "时间序列动量"
-msgstr ""
-
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "未选品种"
-msgstr "No instrument"
-
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "本金"
-msgstr ""
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "权益图显示区间"
-msgstr "Equity chart range"
-
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "正在读取 OKX 品种目录…"
-msgstr ""
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "涨跌幅"
-msgstr "Change"
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "点选交易可在图表中定位"
-msgstr "Select a trade to locate it on the chart"
-
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "行情连接"
-msgstr ""
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "规则取自交易所规则表（按品种与日期分层），费率取自模拟盘默认值；日线策略在 K 线收盘出信号、下一根开盘成交，所以日线上不会触发 T+1，要看 T+1 请用分钟线。"
-msgstr ""
-
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "请连接 OKX 行情并确认目录中有 BTC/USDT 永续合约。"
-msgstr ""
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "超额"
-msgstr "Excess"
-
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "返回报告"
-msgstr ""
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "这次的值"
-msgstr ""
-
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "连接 OKX 行情"
-msgstr ""
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "选择策略"
-msgstr "Select strategy"

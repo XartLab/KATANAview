@@ -11,11 +11,15 @@ import { engineInstances, strategyScope } from './analysis'
 import { engineKey, fillSelection, instanceKey, selectionFor, type Selection } from './selection'
 import type { StrategyInstance, StrategyView } from './types'
 
+// 页签切换会卸载面板。只按宿主和窗格记选择，行情与台账始终从新快照解析。
+const selections = new WeakMap<object, Map<string, Selection>>()
+
 const NO_LEDGER = createStore<LedgerState>({ version: 0, status: 'unavailable', formatFound: null, exported: false })
 
 export function useInstanceView(ctx: PanelContext, source: EngineView | null, now: number) {
   const { t, i18n } = useLingui()
-  const ledger = useContext(PanelHostContext)?.ledger
+  const host = useContext(PanelHostContext)
+  const ledger = host?.ledger
   const { version, status } = useSelector<LedgerState>(ledger?.store ?? NO_LEDGER)
   const data = status === 'ready' || status === 'unsaved' ? (ledger ?? null) : null
   const fresh = !!source && engineFresh(source, now)
@@ -25,7 +29,16 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     // oxlint-disable-next-line react/exhaustive-deps
     [source, fresh, data, version, i18n.locale],
   )
-  const [selection, setSelection] = useState<Selection>({ key: null })
+  const panel = JSON.stringify([ctx.workspaceId, ctx.instance?.id])
+  const [selection, setSelection] = useState<Selection>(
+    () => (host && selections.get(host)?.get(panel)) ?? { key: null },
+  )
+  useEffect(() => {
+    if (!host || !selection.key) return
+    const saved = selections.get(host) ?? new Map<string, Selection>()
+    saved.set(panel, selection)
+    selections.set(host, saved)
+  }, [host, panel, selection])
   const { selected, symbol, orderId, fillId, fill } = selectionFor(instances, selection)
   const key = selected && instanceKey(selected)
   // 第一帧才默认选首行。之后固定实例身份，避免重排、删除、失联时误切别的实例。

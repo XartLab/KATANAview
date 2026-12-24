@@ -128,6 +128,21 @@ describe('交易锁锁着时不恢复实例（#1494，ADR 0042 写指令那张�
     ])
   })
 
+  it('交易锁不允许新建运行实例，引擎不接收创建命令', async () => {
+    const { gateway, lock } = stub()
+    await setup(gateway)
+    await bridge!.catalog()
+    lock(true)
+    const result = await bridge!.create({
+      catalogId: 'trend_donchian',
+      name: 'sol',
+      instrument: 'SOL-USDT-SWAP.OKX',
+      params: { risk: '10', entry_period: 5 },
+    })
+    expect(result).toMatchObject({ ok: false, message: expect.stringContaining('trading is locked') })
+    expect(fake.commands).not.toContainEqual(expect.objectContaining({ type: 'instance.create' }))
+  })
+
   it('解锁以后 resume 照常转发，带回引擎的回执', async () => {
     const { gateway, lock } = stub()
     lock(true)

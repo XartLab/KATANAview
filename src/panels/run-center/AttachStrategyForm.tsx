@@ -2,8 +2,8 @@
 import { useLingui } from '@lingui/react/macro'
 import { BUDGET_FIELDS } from '@katanaview/market/wire/engine-budget'
 import type { EngineAttachCatalog } from '@katanaview/market/wire/engine'
-import { useEffect, useEffectEvent, useId, useState } from 'react'
-import type { StrategyRunDraft } from '../kit/host'
+import { useContext, useEffect, useEffectEvent, useId, useState } from 'react'
+import { PanelHostContext, type StrategyRunDraft } from '../kit/host'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
@@ -19,6 +19,7 @@ import {
   initialDraft,
   instanceNameOf,
   paramLabel,
+  barCountParams,
   parseOptionalBudget,
   researchPrefill,
   suggestInstanceName,
@@ -68,6 +69,7 @@ export function AttachStrategyForm({
   const [busy, setBusy] = useState(false)
   const listId = useId()
 
+  const host = useContext(PanelHostContext)
   const names = taken.map(instanceNameOf)
   const venue = catalog?.venues[0] ?? null
   const entry = catalog?.strategies.find((item) => item.id === catalogId) ?? null
@@ -75,6 +77,7 @@ export function AttachStrategyForm({
   const typed = instrument.trim().toUpperCase()
   const ready = !!entry?.attachable && !busy && (!entry.instrumentParam || !!venue?.instruments.includes(typed))
   const matching = (venue?.instruments ?? []).filter((id) => id.includes(typed)).slice(0, 50)
+  const byBar = barCountParams(entry?.id, draft.bar)
   const fields = entry
     ? Object.entries(entry.paramsSchema.properties).filter(([key]) => key !== entry.instrumentParam)
     : []
@@ -131,6 +134,7 @@ export function AttachStrategyForm({
 
   const submit = async () => {
     if (!entry || !ready) return
+    if (host?.execution.store.state.locked) return setNotice(t`交易已锁定`)
     const { values, errors: draftErrors } = changedParams(entry.paramsSchema, {}, draft)
     const parsedBudget = parseOptionalBudget(budget)
     const local: Errors = { ...draftErrors, ...(parsedBudget.ok ? {} : parsedBudget.errors) }
@@ -275,15 +279,25 @@ export function AttachStrategyForm({
                 {fieldError('name')}
               </label>
             </div>
-            {entry && <p className="kc-run-strategy-summary">{entry.summary}</p>}
+            {entry && (
+              <p className="kc-run-strategy-summary">
+                {byBar ? t`按每根 K 线的收盘价计算动量并调整仓位` : entry.summary}
+              </p>
+            )}
             {fields.length > 0 && (
               <fieldset className="kc-run-fields">
                 <legend>{t`参数`}</legend>
                 {fields.map(([key, property]) => {
-                  const label = paramLabel(key, property)
+                  const window = byBar && (key === 'lookback' || key === 'vol_window')
+                  const label = window
+                    ? key === 'lookback'
+                      ? t`回看窗口（根）`
+                      : t`波动率窗口（根）`
+                    : paramLabel(key, property)
+                  const description = window ? undefined : property.description
                   const value = draft[key]
                   return (
-                    <div key={key} className="kc-run-field" title={property.description}>
+                    <div key={key} className="kc-run-field" title={description}>
                       {property.type === 'boolean' ? (
                         <Checkbox
                           checked={value === true}
@@ -322,7 +336,7 @@ export function AttachStrategyForm({
                           )}
                         </label>
                       )}
-                      {property.description && <p className="kc-run-field-help">{property.description}</p>}
+                      {description && <p className="kc-run-field-help">{description}</p>}
                       {fieldError(key)}
                     </div>
                   )

@@ -94,6 +94,7 @@ export function StrategyOverlay({
       wanted.map(async ({ layer, definition }) => {
         const base: Omit<StrategyRun, 'status'> = {
           key: `${chartId}:${layer.id}`,
+          configKey: JSON.stringify([layer.script, layer.params, interval, basis, ashareOn, optionsKey]),
           origin: 'script',
           chartId,
           layerId: layer.id,

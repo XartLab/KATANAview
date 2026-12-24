@@ -9,6 +9,7 @@ import {
   instanceActions,
   instanceNameOf,
   paramLabel,
+  barCountParams,
   parseOptionalBudget,
   suggestInstanceName,
 } from './run-center-model'
@@ -80,6 +81,11 @@ describe('删除与字段错误', () => {
 })
 
 describe('paramLabel', () => {
+  it('动量策略只有日线能按天展示，其他策略沿用目录', () => {
+    expect(barCountParams('crypto_tsmom', '1-MINUTE-LAST-INTERNAL')).toBe(true)
+    expect(barCountParams('crypto_tsmom', '1-DAY-LAST-INTERNAL')).toBe(false)
+    expect(barCountParams('other', '1-MINUTE-LAST-INTERNAL')).toBe(false)
+  })
   it('中文标题接单位，没有标题露出键名', () => {
     expect(paramLabel('risk', { title: '单笔风险', unit: 'USDT' })).toBe('单笔风险（USDT）')
     expect(paramLabel('sides', { title: '方向' })).toBe('方向')

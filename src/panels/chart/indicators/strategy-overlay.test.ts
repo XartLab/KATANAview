@@ -62,6 +62,13 @@ function result(layerId: string, trades = [closed]): StrategyRun {
 }
 
 describe('策略交易视图', () => {
+  it('同图层修改参数后即使成交编号和时间相同也不能回放旧报告', () => {
+    const run = { ...result('momentum'), configKey: 'new' }
+    const focus = { workspaceId: 'w', chartId: 'c', symbol: 'A', runKey: run.key, trade: closed, replay: true }
+    expect(strategyTradeSelection([run], 'c', 'A', { ...focus, configKey: 'old' })?.selected).toBeNull()
+    expect(strategyTradeSelection([run], 'c', 'A', { ...focus, configKey: 'new' })?.selected).toBe(0)
+  })
+
   it('默认只看价格，异步标记只在标记视图显示，切回来直接恢复两个来源的最新结果', () => {
     const draw = vi.fn()
     const api = { setSeriesMarkers: draw } as unknown as ChartApi

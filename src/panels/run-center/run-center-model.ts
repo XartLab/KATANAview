@@ -370,6 +370,11 @@ export function instanceRows(snapshot: EngineSnapshot): InstanceRow[] {
 /** 引擎的执行端是实盘（真钱）；回放、模拟撮合、交易所模拟盘都不是。 */
 export const isLiveExec = (exec: string): boolean => exec === 'okx-live'
 
+// crypto_tsmom 的窗口按 K 线根数计算。引擎目录的天数说明只适用于单日线。
+export function barCountParams(strategy: string | undefined, bar: ParamDraft | undefined): boolean {
+  return strategy === 'crypto_tsmom' && typeof bar === 'string' && !!bar && !bar.startsWith('1-DAY-')
+}
+
 /** 参数的标签：引擎给的中文标题接单位；没有标题露出键名。 */
 export function paramLabel(key: string, property: Pick<ParamProperty, 'title' | 'unit'>): string {
   const title = property.title ?? key

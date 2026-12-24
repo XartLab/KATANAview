@@ -584,6 +584,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
             .map(([key, text]) => `${key}: ${text}`)
             .join('; '),
         }
+      // 目录可能异步返回，在发出创建命令前复核交易锁（与恢复实例相同）。
+      if (orders?.locked()) return { ok: false, message: 'trading is locked; unlock before creating an instance' }
       const result = await send(
         {
           type: 'instance.create',

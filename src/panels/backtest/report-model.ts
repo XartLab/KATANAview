@@ -7,11 +7,11 @@ import type { TradeFocus } from '../kit/order/trade-focus'
 
 /** 重跑可能复用交易编号，也可能补上原先未平仓的出场信息。 */
 export function focusedTrade(
-  run: Pick<StrategyRun, 'key' | 'symbol'>,
+  run: Pick<StrategyRun, 'key' | 'symbol' | 'configKey'>,
   trades: readonly BacktestTrade[],
-  focus: Pick<TradeFocus, 'runKey' | 'symbol' | 'trade'> | null,
+  focus: Pick<TradeFocus, 'runKey' | 'symbol' | 'trade' | 'configKey'> | null,
 ) {
-  if (focus?.runKey !== run.key || focus.symbol !== run.symbol) return undefined
+  if (focus?.runKey !== run.key || focus.symbol !== run.symbol || focus.configKey !== run.configKey) return undefined
   return trades.find((trade) => trade.id === focus.trade.id && trade.entryTime === focus.trade.entryTime)
 }
 

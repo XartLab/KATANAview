@@ -9882,6 +9882,10 @@ msgctxt "tooltip"
 msgid "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
 msgstr "Candles that charts and replay have loaded are stored on this machine: see the space used, clear local history"
 
+#: src/workspace/templates/templates.ts
+msgid "图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例"
+msgstr "Research strategies with the chart, backtest, and script editor. No execution instance is attached."
+
 #: src/workspace/store.ts
 msgid "图表品种已变化，请重新选择价格"
 msgstr "Chart symbol changed. Pick a new price."
@@ -11049,6 +11053,10 @@ msgstr "Workspace not found"
 msgid "工作区区域"
 msgstr "Workspace panes"
 
+#: src/router.tsx
+msgid "工作区已满，请关闭一个标签后重试"
+msgstr ""
+
 #: src/shell/App.tsx
 msgid "工作区市场"
 msgstr "Workspace market"
@@ -11167,10 +11175,6 @@ msgstr "Bottom left"
 msgid "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 msgstr "Switch between the watchlist and order book on the left. View charts, symbol details, depth and trades in the center, place orders on the right and manage your account below."
 
-#: src/workspace/templates/templates.ts
-msgid "左侧图表与策略回测同屏，右侧切换运行中心和账户交易日志"
-msgstr "Chart and backtest on the left, run center and trading journal on the right"
-
 #: src/workspace/pane/WorkspaceCanvas.tsx
 msgid "左侧窗格占 {percent}%"
 msgstr "Left pane takes {percent}%"
@@ -11190,10 +11194,6 @@ msgstr "Book, depth curve and trades on the left, chart in the middle and order 
 #: src/workspace/templates/templates.ts
 msgid "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
 msgstr "Watchlist on the left, chart in the middle, book, depth curve and trades on the right. Account and journal below."
-
-#: src/workspace/templates/templates.ts
-msgid "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
-msgstr "Strategies on the left, account and trading journal at the top right, system logs and order ticket below"
 
 #: src/analysis/key-news-catalog.tsx
 msgid "巨潮资讯"
@@ -13483,6 +13483,10 @@ msgstr "Reads one sentence with the current voice, rate and volume"
 msgctxt "tooltip"
 msgid "按现在的音量"
 msgstr "At the current volume"
+
+#: src/workspace/templates/templates.ts
+msgid "按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板"
+msgstr ""
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "按类别分组"
@@ -23842,11 +23846,6 @@ msgstr "Failed to backfill trades after reconnecting: {reason} (a few trades may
 msgid "panel.group.quant.title"
 msgstr "Quant"
 
-#: src/shell/App.tsx
-msgid "量化"
-msgstr "Quant"
-
-#: src/shell/App.tsx
 #: src/workspace/templates/templates.ts
 msgid "量化研究"
 msgstr "Quant research"
@@ -24563,60 +24562,3 @@ msgstr ""
 #: src/connections/sources/dataset-names.ts
 msgid "龙虎榜成交额"
 msgstr ""
-
-#: src/analysis/ashare-tools.ts
-msgid "公告里的监管 / 异常波动、停牌、复牌、增减持，按类别筛选并计数；点一行联动"
-msgstr "Regulatory and unusual-move notices, trading halts, resumptions and shareholder buying and selling from announcements, filtered and counted by type; click a row to link the symbol"
-
-#: src/analysis/premarket-tools.ts
-msgid "关联证券"
-msgstr "Securities involved"
-
-#: src/analysis/premarket-tools.ts
-msgid "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
-msgstr "Only announcements whose title mentions an unusual price move, an inquiry letter, an attention letter, regulatory action, a trading halt, a resumption, or a shareholder increase or reduction are listed, each under one type; the rest are in Announcements and shareholding changes. The types come from common wording in titles, not from the upstream classification, so some will be missed or misfiled. With no trading day chosen, it covers announcements since the last close (15:00), picking from the latest 90 only. Data comes from the public CNINFO web interface."
-
-#: src/workspace/templates/templates.ts
-msgid "图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例"
-msgstr "Research strategies with the chart, backtest, and script editor. No execution instance is attached."
-
-#: src/router.tsx
-msgid "工作区已满，请关闭一个标签后重试"
-msgstr ""
-
-#: src/workspace/templates/templates.ts
-msgid "按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板"
-msgstr ""
-
-#: src/analysis/ashare-tools.ts
-msgid "明细是今天封住的票，加上昨天涨停今天没接上的（炸板、跌停、没涨停）。点题材卡脚或题材药丸只看这个题材，再点一下药丸回到全部。封成比 = 封单额 ÷ 成交额。"
-msgstr "The table lists stocks sealed today plus yesterday's limit-ups that did not follow through (broken, limit-down, no limit-up). Click a theme card footer or a theme pill to see only that theme; click the pill again for all. Seal / turnover = seal order value ÷ turnover value."
-
-#: src/analysis/premarket-tools.ts
-msgid "没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。「全部公告」只取最新的 90 条；「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。"
-msgstr "Without a trading day selected this shows announcements disclosed since the last close (15:00); with a day selected, those disclosed that day. \"All announcements\" takes only the newest 90; \"Holdings changes\" takes the equity-change category and keeps titles that mention an increase or reduction. Titles are the companies' own text. Data comes from CNINFO's public web interface."
-
-#: src/analysis/premarket-tools.ts
-msgid "涉及类别"
-msgstr "Types involved"
-
-#: src/shell/connections/PaperAccountsPane.tsx
-msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
-msgstr "Practice accounts on live quotes, no real money. Orders use the same order panel and on-chart trading; A-shares follow T+1, price limits and a 100-share minimum."
-
-#: src/analysis/premarket-tools.ts
-msgid "监管 / 异常波动"
-msgstr "Regulatory / unusual move"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.paper.badFees"
-msgstr ""
-
-#: src/analysis/premarket-tools.ts
-msgid "这段时间没有重要提醒"
-msgstr "No key alerts in this period"
-
-#: src/analysis/premarket-tools.ts
-msgid "重要提醒"
-msgstr "Key alerts"

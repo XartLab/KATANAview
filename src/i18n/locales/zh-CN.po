@@ -9882,6 +9882,10 @@ msgctxt "tooltip"
 msgid "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
 msgstr "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
 
+#: src/workspace/templates/templates.ts
+msgid "图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例"
+msgstr "图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例"
+
 #: src/workspace/store.ts
 msgid "图表品种已变化，请重新选择价格"
 msgstr "图表品种已变化，请重新选择价格"
@@ -11049,6 +11053,10 @@ msgstr "工作区不存在"
 msgid "工作区区域"
 msgstr "工作区区域"
 
+#: src/router.tsx
+msgid "工作区已满，请关闭一个标签后重试"
+msgstr "工作区已满，请关闭一个标签后重试"
+
 #: src/shell/App.tsx
 msgid "工作区市场"
 msgstr "工作区市场"
@@ -11167,10 +11175,6 @@ msgstr "左下"
 msgid "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 msgstr "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 
-#: src/workspace/templates/templates.ts
-msgid "左侧图表与策略回测同屏，右侧切换运行中心和账户交易日志"
-msgstr "左侧图表与策略回测同屏，右侧切换运行中心和账户交易日志"
-
 #: src/workspace/pane/WorkspaceCanvas.tsx
 msgid "左侧窗格占 {percent}%"
 msgstr "左侧窗格占 {percent}%"
@@ -11190,10 +11194,6 @@ msgstr "左边盘口、深度曲线与成交，中间图表，右边下单面板
 #: src/workspace/templates/templates.ts
 msgid "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
 msgstr "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
-
-#: src/workspace/templates/templates.ts
-msgid "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
-msgstr "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
 
 #: src/analysis/key-news-catalog.tsx
 msgid "巨潮资讯"
@@ -13483,6 +13483,10 @@ msgstr "按现在的语音、语速、音量念一句"
 msgctxt "tooltip"
 msgid "按现在的音量"
 msgstr "按现在的音量"
+
+#: src/workspace/templates/templates.ts
+msgid "按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板"
+msgstr "按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板"
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "按类别分组"
@@ -23842,11 +23846,6 @@ msgstr "重连后补逐笔失败：{reason}（中间可能缺几笔）"
 msgid "panel.group.quant.title"
 msgstr "量化"
 
-#: src/shell/App.tsx
-msgid "量化"
-msgstr "量化"
-
-#: src/shell/App.tsx
 #: src/workspace/templates/templates.ts
 msgid "量化研究"
 msgstr "量化研究"
@@ -24563,60 +24562,3 @@ msgstr "龙虎榜成交占比"
 #: src/connections/sources/dataset-names.ts
 msgid "龙虎榜成交额"
 msgstr "龙虎榜成交额"
-
-#: src/analysis/ashare-tools.ts
-msgid "公告里的监管 / 异常波动、停牌、复牌、增减持，按类别筛选并计数；点一行联动"
-msgstr "公告里的监管 / 异常波动、停牌、复牌、增减持，按类别筛选并计数；点一行联动"
-
-#: src/analysis/premarket-tools.ts
-msgid "关联证券"
-msgstr "关联证券"
-
-#: src/analysis/premarket-tools.ts
-msgid "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
-msgstr "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
-
-#: src/workspace/templates/templates.ts
-msgid "图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例"
-msgstr "图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例"
-
-#: src/router.tsx
-msgid "工作区已满，请关闭一个标签后重试"
-msgstr "工作区已满，请关闭一个标签后重试"
-
-#: src/workspace/templates/templates.ts
-msgid "按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板"
-msgstr "按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板"
-
-#: src/analysis/ashare-tools.ts
-msgid "明细是今天封住的票，加上昨天涨停今天没接上的（炸板、跌停、没涨停）。点题材卡脚或题材药丸只看这个题材，再点一下药丸回到全部。封成比 = 封单额 ÷ 成交额。"
-msgstr "明细是今天封住的票，加上昨天涨停今天没接上的（炸板、跌停、没涨停）。点题材卡脚或题材药丸只看这个题材，再点一下药丸回到全部。封成比 = 封单额 ÷ 成交额。"
-
-#: src/analysis/premarket-tools.ts
-msgid "没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。「全部公告」只取最新的 90 条；「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。"
-msgstr "没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。「全部公告」只取最新的 90 条；「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。"
-
-#: src/analysis/premarket-tools.ts
-msgid "涉及类别"
-msgstr "涉及类别"
-
-#: src/shell/connections/PaperAccountsPane.tsx
-msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
-msgstr "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
-
-#: src/analysis/premarket-tools.ts
-msgid "监管 / 异常波动"
-msgstr "监管 / 异常波动"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.paper.badFees"
-msgstr "费率要是不小于 0 的十进制字符串，比例小于 1"
-
-#: src/analysis/premarket-tools.ts
-msgid "这段时间没有重要提醒"
-msgstr "这段时间没有重要提醒"
-
-#: src/analysis/premarket-tools.ts
-msgid "重要提醒"
-msgstr "重要提醒"

@@ -528,9 +528,7 @@ function RunView({
       value: (trade) => trade.exitTime,
       text: (trade) => (trade.open || trade.exitTime === null ? t`未平` : when(trade.exitTime)),
       title: (trade) =>
-        trade.open || trade.exitTime === null
-          ? t`未平`
-          : `${signal(trade.exitSignal)} · ${when(trade.exitTime)}`,
+        trade.open || trade.exitTime === null ? t`未平` : `${signal(trade.exitSignal)} · ${when(trade.exitTime)}`,
     },
     {
       id: 'entryPrice',
