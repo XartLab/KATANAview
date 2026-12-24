@@ -122,6 +122,21 @@
 .kc-cng .k-galaxy-legend li {
   color: var(--k-content-primary-foreground);
 }
+/* 最外两档的字：按换过的底色（整色涨跌色）的亮度现算黑字或白字，算法同件的 symbol-galaxy.css（那里按 --div-*-200 算，底色换了要跟着换）。 */
+.kc-cng .k-galaxy-legend .is-step2 {
+  color: color(
+    from var(--pnl-up) srgb clamp(0, calc((0.44 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000), 1)
+      clamp(0, calc((0.44 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000), 1)
+      clamp(0, calc((0.44 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000), 1)
+  );
+}
+.kc-cng .k-galaxy-legend .is-step-2 {
+  color: color(
+    from var(--pnl-down) srgb clamp(0, calc((0.44 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000), 1)
+      clamp(0, calc((0.44 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000), 1)
+      clamp(0, calc((0.44 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000), 1)
+  );
+}
 
 /* 聚焦压暗（六条之五，GalaxyVeil）：面板底色的纱盖在图上，只在聚焦的团上开洞；那一团的团名与悬停提示抬到纱上面。 */
 .kc-cng-veil {
@@ -170,8 +185,9 @@
   width: var(--kc-cng-w);
   margin-inline: auto;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 8px 16px;
+  /* 图最窄 480px 时三列也放得下：3 × 148 + 2 × 12 = 468。 */
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 8px 12px;
 }
 .kc-cng-answer h3 {
   margin: 0 0 4px;
@@ -217,7 +233,7 @@
   font-weight: 600;
 }
 .kc-cng-row-meta {
-  min-width: 56px;
+  min-width: 44px;
   color: var(--k-content-body-foreground);
   text-align: right;
 }
