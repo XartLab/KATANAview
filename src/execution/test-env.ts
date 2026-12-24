@@ -19,6 +19,7 @@ export const SPECS: Record<string, InstrumentInput> = {
 }
 
 export type TradingEnvOptions = {
+  paper?: Parameters<typeof createTestTrading>[0]['paper']
   specs?: Record<string, InstrumentInput>
   hints?: Partial<ExecutionHints>
   /** 服务的时钟（默认固定在 T0 后一天；待生效倒计时这类要和页面的 Date.now() 对上的传真时钟）。 */
@@ -29,6 +30,7 @@ export async function tradingEnv(options: TradingEnvOptions = {}) {
   const specs = options.specs ?? SPECS
   const fake = createFakeReplayPort()
   const service: TestTrading = await createTestTrading({
+    ...(options.paper ? { paper: options.paper } : {}),
     replay: fake.port,
     specFor: (ref) => specs[ref] ?? null,
     now: options.now ?? (() => T0 + 24 * 3600_000),
@@ -93,6 +95,7 @@ export async function tradingEnv(options: TradingEnvOptions = {}) {
   const restartService = async () => {
     const old = current.service
     current.service = await createTestTrading({
+      ...(options.paper ? { paper: options.paper } : {}),
       replay: fake.port,
       specFor: (ref) => specs[ref] ?? null,
       now: options.now ?? (() => T0 + 24 * 3600_000),

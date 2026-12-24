@@ -15209,6 +15209,10 @@ msgstr "Not priced"
 msgid "未实装"
 msgstr "Not built"
 
+#: src/agent/ops.ts
+msgid "未找到可撤销的模拟盘委托"
+msgstr "No working paper order found to cancel"
+
 #: src/analysis/cn-pending.ts
 msgid "未接数据源"
 msgstr "No data source yet"
@@ -16337,6 +16341,14 @@ msgstr ""
 msgid "模拟盘"
 msgstr "Paper"
 
+#: src/agent/ops.ts
+msgid "模拟盘 {account}：平仓 {instrument}（持仓 {qty}）"
+msgstr "Paper account {account}: close {instrument} (position {qty})"
+
+#: src/agent/ops.ts
+msgid "模拟盘 {account}：撤销委托 {order}"
+msgstr "Paper account {account}: cancel order {order}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.reset"
@@ -16345,6 +16357,10 @@ msgstr ""
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "模拟盘市场"
 msgstr ""
+
+#: src/agent/ops.ts
+msgid "模拟盘持仓已变化或不存在，请重新查询"
+msgstr "Paper position changed or no longer exists. Check positions again."
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts

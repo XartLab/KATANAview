@@ -19,6 +19,7 @@ export type TestHost = {
 }
 
 export type TestTradingOptions = {
+  paper?: Parameters<typeof createGateway>[0]['paper']
   /** 回放的来源（测试自己决定回放到哪一刻、放哪几笔逐笔）：createFakeReplayPort().port。 */
   replay: ReplayPort
   /** 品种规格；认不得返回 null。 */
@@ -54,6 +55,7 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
     ledger,
     storage: { getItem: (key) => kv.get(key) ?? null, setItem: (key, value) => void kv.set(key, value) },
     replay: options.replay,
+    ...(options.paper ? { paper: options.paper } : {}),
     specFor: options.specFor,
     wallNow: now,
     riskPollMs: 0,
@@ -116,6 +118,7 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
         ? gateway.setLeverage(change.account, change.instrument, change.leverage, 'ui')
         : gateway.setMarginMode(change.account, change.instrument, change.mode, 'ui')
     },
+    'account.paper.open': (p) => gateway.openPaperAccount(p.input as Parameters<typeof gateway.openPaperAccount>[0]),
     'account.replay.open': (p) => gateway.openReplayAccount(p.input as never),
     'account.replay.resume': (p) => gateway.resumeReplayAccount(p.account as string),
     'account.replay.finish': (p) => gateway.finishReplayAccount(p.account as string),
