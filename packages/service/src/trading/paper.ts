@@ -3,7 +3,7 @@
 // 这里不撮合、不碰台账，只回答三件事：现在几点（服务时钟）、品种这一刻成交在什么价、A 股规则判断要的情形（涨跌停、T+1 可卖、时段）。
 import type { PaperFeed, PaperRules, RawPrint } from '@katanaview/execution/venues'
 import { sellableOfTrades } from '@katanaview/ledger'
-import { limitPrices, rulesFor, settlementBasis } from '@katanaview/market/rules'
+import { limitPrices, nextAuction, rulesFor, settlementBasis } from '@katanaview/market/rules'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { sourceOf, toRaw, type ReplayScope } from './venues.ts'
 import { kindOf, parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
@@ -65,6 +65,12 @@ export function createPaper(
     return limitPrices(rules, prevClose, info.tickSize)
   }
 
+  // 下一次集合竞价（#3044）：时段与休市日由规则表给，算法在市场包（下单面板写「按哪天几点成交」用同一个函数）
+  const auction: NonNullable<PaperRules['auction']> = (instrument, kind, after) => {
+    const info = ashareInstrument(instrument)
+    return info ? nextAuction(info, kind, after) : null
+  }
+
   const rules: PaperRules = {
     market: (instrument) => (ashareInstrument(instrument) ? 'ashare' : knows(instrument) ? 'crypto' : null),
     ashare: ({ instrument, now, held, fills, pendingSells }) => {
@@ -120,6 +126,8 @@ export function createPaper(
       if (!limits) return null
       return price >= limits.up ? 'up' : price <= limits.down ? 'down' : null
     },
+    limits: limitsOf,
+    auction,
   }
   return { feed, rules }
 }

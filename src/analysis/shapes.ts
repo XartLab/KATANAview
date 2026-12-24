@@ -76,6 +76,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   KeyNews: ['event'],
   // 今日重要提醒（#2745）：只认 cn.announcements 的列与表头的 coverage，同上不进「换个画法」的候选。
   ReminderList: ['event'],
+  // 最强题材的池子明细（#3004）：只认 cn.ladder 的列（涨停原因、连板、成交额、几天几板），同上不进「换个画法」的候选。
+  ThemePool: ['table'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

@@ -623,6 +623,22 @@ datasets:
 信封（`envelope.ts`）：`{format: "katana-secrets", version: 1, kdf: {name: "scrypt", salt, N, r, p}, cipher: "aes-256-gcm", iv, tag, data}`，base64；派生用 OWASP 给 scrypt 的最低参数 N=2^17、r=8、p=1，附加认证数据是 `katana-secrets:v1`。
 备份包本身（ZIP 与 `manifest.json`）在页面里拼和拆，格式见 `src/workspace/backup/backup-format.ts` 与[用户文档](../user/backup-import.md)。
 
+## 自带助手的会话历史（#3022，TSP H06）
+
+自带助手的会话由本机服务的对话引擎（`packages/service/src/chat/engine.ts`）管，接口写在 `chat/route.ts` 的文件头（只给 `ui` 角色）。会话清单以服务为准，页面不另存一份：
+`GET /chat/sessions[?q=]` 列出（最后更新的在前；`q` 搜标题与人和 Agent 说的话，内容命中带 `match` 片段），`POST /chat/sessions/<id>/title` 改名（空白改回第一句话），`DELETE /chat/sessions/<id>` 删（正在写先停下，订着 `events` 的流随之断开）。
+改名用 POST 子路径不用 PATCH：服务的 CORS 只放 GET / POST / PUT / DELETE。`GET /chat/sessions/<id>` 没带 `revision` 一定回快照。
+
+**落盘**：给了 `KATANA_DATA_DIR` 就一会话一文件存在 `<数据目录>/chat/sessions/<id>.json`（`chat/session-store.ts`，原子替换），只在落点写：人发出一句话、一轮写完或停下、交回工具结果、改名；流式的每一小段不写。
+服务重启后读回，落盘时还在写的那一轮接一条 `interrupted` 提示（页面翻成「本机服务在写这一轮时停了」），接着聊时按建会话时选的凭据重新取模型，取不到就停在 `failed` 写明原因。坏文件、文件名与 id 对不上的不认。
+会话数上限 200（`MAX_SESSIONS`，起步值，待定），丢最后更新最早的、不丢正在写的。
+
+**接回**：`events` 每帧是整份快照（带 `revision`，不是增量），刷新或在另一处打开正在写的会话，第一帧就是写到哪的全貌，之后接着收。
+页面一侧（`src/connections/agent/builtin-chat.ts`）流断了（服务重启、连不上）下一次读不信缓存、重新取；重启后读回的会话 `revision` 从 0 数、比面板收过的小时抛 `ChatGone`，面板重开再收。
+OpenAlice 的 Web 对话接口没有列会话的，`ChatBackend.directory` 是可选的，没有它面板写「不提供会话列表」。
+
+**工具调用先认领再执行**（#3023 评审）：两台设备开着同一个会话时，快照里的 `pendingTools` 两边都收得到。页面执行前先 `POST /chat/sessions/<id>/claim {callId, owner}`（`owner` 是页面自己生成的随机标识），服务先到先得：认领到的执行并带同一个 `owner` 交回结果，别的页面拿到 409，不执行，面板写「有 N 个工具调用正在另一个浏览器或设备上执行」；快照里 `claimed` 标出已被认领的。`owner` 对不上的交回结果回 409。认领的页面执行到一半关了，这个调用会一直等着（跟以前没开页面时一样），没有超时收回。
+
 ## 本机服务的 MCP（#451，决策记录 [0060](adr/0060-mcp-endpoint-relays-to-the-page.md)）
 
 Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 `POST http://127.0.0.1:<端口>/mcp`（Streamable HTTP，官方 SDK 的低层 `Server`，无会话、每个请求一对新的 Server 与传输，直接回 JSON，不开 SSE；`GET`、`DELETE` 回 405）。代码在 `packages/service/src/mcp/`。
@@ -632,7 +648,21 @@ Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 
 
 **工具表**就是自带助手的那一张（`src/agent/builtin-tools.ts`，名字是路径用下划线连，参数是 `{ args: [...] }`），读写全列、不按权限过滤。页面连上服务后用 `PUT /mcp/tools` 把当前说明交过来（只给 ui 角色），服务存进数据目录的 `mcp-tools.json`，下次启动页面没开也回得出 `tools/list`；从没交过回空表，`instructions` 写原因。
 
-**令牌**（`mcp/tokens.ts`）：界面按名字发（`POST /mcp/tokens {name}` → `{name, token, url}`，明文只在这一次回答里；`GET /mcp/tokens` 列名字、发放时间、最近使用；`DELETE /mcp/tokens/<名字>` 作废；都只给 ui 角色，走原有三关）。名字 1 到 64 个字符、只许小写字母、数字、`-`；同名再发即换新；最多 32 个。32 字节随机数（base64url），只存 sha256 摘要到数据目录的 `mcp-tokens.json`（没有数据目录只在内存），比较是摘要的常量时间比较。令牌记着是哪个范围（`Principal`）发的，工具调用就放进那个范围的队列，所以测试车道里发的令牌只碰到那条车道的页面。第一次调用照 0018 自动登记 `cli:<名字>`，默认只有读界面状态；作废令牌不删授权，作废后的调用回 401。
+**工具契约**（#3049，对齐 TSP O05）：[`mcp-tools.contract.json`](mcp-tools.contract.json) 是 `tools/list` 那张表的机器可读快照：每个工具的名字、说明、参数 JSON Schema，MCP 规范的工具注解 `readOnlyHint`（读为 true、写为 false），以及 `katana` 一栏（平台函数路径、`read` / `write`、0018 的哪项资源）。
+它从工具表的权威来源生成：页面里的 `src/agent/ops.ts` 经 `builtin-tools.ts` 的 `mcpToolContract()`，跟页面 `PUT /mcp/tools` 交给服务的是同一段代码（`src/agent/mcp-contract.test.ts` 也比对两者），不从服务存下的 `mcp-tools.json` 读。
+快照测试守着它：加删、改名、改参数或说明、读写换了而没重新生成就红，失败信息写怎么办；重新生成用 `pnpm contract:mcp`（`scripts/mcp-contract.mjs`，跑那条测试带 `-u`）。
+不用 OpenAPI：`/mcp` 只有一个 `POST` 端点，所有工具都是 JSON-RPC 体里的 `tools/call`，OpenAPI 按路径与方法描述，写出来只有一条，工具表还是得塞进一个大 schema；MCP 自己的 `tools/list` 结构就是业界的工具描述格式，客户端拿来就能对。`/mcp/tokens`、`/mcp/tools` 只给界面用，不是对外的契约，照旧写在本页。
+现在每个工具的参数都是同一个 `{ args: [...] }`（位置参数，不分工具描述类型），所以契约守住的是工具的有无、名字、说明与读写，参数的类型要等工具表给每个函数写参数 schema 之后才进来。
+
+**令牌**（`mcp/tokens.ts`）：界面按名字发（`POST /mcp/tokens {name}` → `{name, token, url}`，明文只在这一次回答里；`GET /mcp/tokens` 列名字、发放时间、最近使用、每分钟上限、被限次数与最近被限时刻；`DELETE /mcp/tokens/<名字>` 作废；都只给 ui 角色，走原有三关）。名字 1 到 64 个字符、只许小写字母、数字、`-`；同名再发即换新；最多 32 个。32 字节随机数（base64url），只存 sha256 摘要到数据目录的 `mcp-tokens.json`（没有数据目录只在内存），比较是摘要的常量时间比较。令牌记着是哪个范围（`Principal`）发的，工具调用就放进那个范围的队列，所以测试车道里发的令牌只碰到那条车道的页面。第一次调用照 0018 自动登记 `cli:<名字>`，默认只有读界面状态；作废令牌不删授权，作废后的调用回 401。
+
+**限流**（#3049，`mcp/rate-limit.ts` 是纯函数令牌桶，不带 Node 与 DOM）：`/mcp` 过了三关、读完请求体之后，按令牌过令牌桶，一次 HTTP 请求算一次（`initialize`、`tools/list`、`tools/call` 都算）。
+默认每分钟 120 次（取 TSP 的默认值，tick-stock-panel e86be45 `api_gateway.py`），每个令牌可在界面里改（`PUT /mcp/tokens/<名字>/limit {perMinute}`，0 到 10000 的整数，**0 = 不限**），存在令牌记录里，改了立即生效：已用掉的次数照旧，调高马上多出额度，调低马上收紧。
+桶的容量就是每分钟上限（允许一次用完），每 60000 / 上限 毫秒回一次；内部按整数单位记账；时钟往回拨不回填。桶的状态只在内存里，服务重启回满。
+超限回 **429**：`Retry-After`（整秒，向上取整）、`RateLimit-Policy: "mcp";q=<上限>;w=60` 与 `RateLimit: "mcp";a=<剩余>;w=<回满秒数>`（IETF 草案 draft-ietf-httpapi-ratelimit-headers-12 的写法），以及旧草案（-06 及以前）的 `RateLimit-Limit`、`RateLimit-Remaining`、`RateLimit-Reset`（很多客户端只认这三个）；放行的响应也带这些头（不带 `Retry-After`）。上限 0 的令牌一个限流头都不带。
+体是 JSON-RPC 错误：`{jsonrpc: "2.0", id: <请求的 id 或 null>, error: {code: -32000, message: "KATANA rate limit for agent …: Try again in N seconds; the full quota is back at <时刻>.", data: {reason: "rate_limited", limitPerMinute, retryAfterSeconds, fullAt}}}`。
+每次被限记一次：令牌记录里的 `limitedCount`、`lastLimitedAt`（落盘最多每分钟一次，同「最近使用」），`GET /mcp/tokens` 带出来给界面看。令牌存档 `mcp-tokens.json` 因此升到 version 2，旧的 version 1 不迁移，令牌要重发。
+同时等着的调用上限 `MAX_WAITING_CALLS` 照旧，与限流各管各的：限流管「多快」，它管「同时多少」。
 
 **`/mcp` 的三关与别的接口相反**（`server.ts` 在原有三关之前单独处理它）：
 

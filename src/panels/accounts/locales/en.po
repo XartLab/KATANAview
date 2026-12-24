@@ -181,6 +181,10 @@ msgstr "Only connected exchange accounts have this: the ledger cannot work it ou
 msgid "可用"
 msgstr "Free"
 
+#: src/panels/accounts/CashEquity.tsx
+msgid "可用（扣挂单）"
+msgstr "Available (after open orders)"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "各币种余额"
 msgstr "Balances by currency"
@@ -318,6 +322,7 @@ msgid "待触发"
 msgstr "Pending trigger"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/CashEquity.tsx
 msgid "总权益"
 msgstr "Total equity"
 
@@ -329,6 +334,10 @@ msgstr "Fills"
 #: src/panels/accounts/AccountPanel.tsx
 msgid "成交价"
 msgstr "Fill price"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "成交价依据"
+msgstr "Fill price basis"
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "成交均价"
@@ -367,6 +376,10 @@ msgstr ""
 #: src/panels/accounts/AccountsBody.tsx
 msgid "持仓与交易所不符，以交易所为准"
 msgstr "Positions differ from exchange records. Check the exchange for current positions."
+
+#: src/panels/accounts/CashEquity.tsx
+msgid "持仓市值"
+msgstr "Market value"
 
 #. placeholder {0}: leg.qty
 #. placeholder {1}: held.qty
@@ -458,6 +471,7 @@ msgid "更新时间（UTC）"
 msgstr ""
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/CashEquity.tsx
 msgid "未实现盈亏"
 msgstr "Unrealized P&L"
 
@@ -526,8 +540,13 @@ msgid "状态"
 msgstr "Status"
 
 #: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/CashEquity.tsx
 msgid "现金"
 msgstr "Cash"
+
+#: src/panels/accounts/CashEquity.tsx
+msgid "现金账户权益"
+msgstr "Cash account equity"
 
 #: src/panels/accounts/account-labels.ts
 msgid "空"

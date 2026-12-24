@@ -26,6 +26,7 @@
 // 没给、或哪个维度缺数，就不给总分（emotionScore 为空），不拿中性 50 充数。
 
 import type { DatasetCell, DatasetRow } from './wire/dataset'
+import { nextWindow, type LimitWindow } from './cn-limit-window'
 import { emotionScore, TSP_EMOTION_CONFIG, type EmotionConfig, type Metrics } from './emotion-score'
 
 export type CnPools = {
@@ -218,6 +219,18 @@ export function parseSpark(value: unknown): number[] {
   }
 }
 
+/** 池子行里的「N 天 M 板」（statDays / statCount，东方财富涨停池的 zttj）；缺一个或不是正数是 null。 */
+function windowOf(row: DatasetRow): LimitWindow | null {
+  const days = numberOf(row.statDays)
+  const boards = numberOf(row.statCount)
+  return days !== null && boards !== null && days >= 1 && boards >= 1 ? { days, boards } : null
+}
+
+const windowCells = (window: LimitWindow | null) => ({
+  statDays: window?.days ?? null,
+  statCount: window?.boards ?? null,
+})
+
 export function cnLadderRows(pools: CnPools, extras: LadderExtras = {}): DatasetRow[] {
   const extra = (symbol: unknown) => {
     const key = String(symbol)
@@ -272,6 +285,7 @@ export function cnLadderRows(pools: CnPools, extras: LadderExtras = {}): Dataset
         ...traded(row),
         ...summary,
         ...extra(row.symbol),
+        ...windowCells(windowOf(row)),
       })
     for (const row of missed)
       rows.push({
@@ -288,6 +302,9 @@ export function cnLadderRows(pools: CnPools, extras: LadderExtras = {}): Dataset
         ...traded(row),
         ...summary,
         ...extra(row.symbol),
+        // 昨日涨停池的读数当作到昨天为止的（昨天涨停，所以昨天之前没有连着断的天）；今天没封住，往后接一天。
+        // 东方财富昨日涨停池的 zttj 是不是到昨天为止，没在真实回包上核对过（沙箱连不上），待核对；模拟源按到昨天为止给。
+        ...windowCells(nextWindow(windowOf(row), false)),
       })
   }
   return rows

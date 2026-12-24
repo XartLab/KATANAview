@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Export and import config-based data sources in bulk.** In the connections window, the new Config-based sources section exports any selection of sources as one ZIP: credential-like URL and fixed parameters are removed (and listed before you export), and tokens never leave this computer. Importing a ZIP or .yaml previews each config on its own card: what it registers, whether it needs a token, and whether its ID is taken. Rename a clashing ID in place and it is re-checked straight away; a broken config is marked with its reason without blocking the rest. Imports only create new sources and never overwrite existing configs or tokens.'
+time: 2026-12-23T09:52:57.422011214+08:00

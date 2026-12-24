@@ -30,7 +30,7 @@ async function rendered(id: string): Promise<{ tables: string[]; values: string[
   const values: string[] = []
   for (const item of tool.definition.components) {
     const spec = component(item.id)
-    if (item.component === 'Table' || item.component === 'GroupedList') {
+    if (item.component === 'Table' || item.component === 'GroupedList' || item.component === 'ThemePool') {
       const raw = await resolve<unknown>(context, spec.rows, (got) => got !== undefined)
       const data = tableData(raw)
       const columns = (spec.columns as TableColumn[] | undefined) ?? autoColumns(data.fields ?? [])
