@@ -325,7 +325,8 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
                     lotRoleText(alert),
                     alert.condition === 'date' ? t`北京时间` : null,
                     lotCostText(alert, precision(alert.symbol)),
-                    repeat(alert),
+                    // 持仓提醒都只提醒一次，不再写「触发一次」（窄格子里放不下一行）；判断不了照样写。
+                    alert.lot && alert.repeat === 'once' && !mirror.unjudged.includes(alert.id) ? null : repeat(alert),
                   ]
                     .filter(Boolean)
                     .join(' · ')}
