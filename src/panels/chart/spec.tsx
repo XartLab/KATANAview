@@ -1499,8 +1499,8 @@ const tools: ToolSpec[] = [
     label: msg`订单簿热力`,
     side: 'left',
     cluster: 'analyze',
-    // 与指标同档保留；窄屏的 ⋮ 已有「覆盖层」平铺出的同一个开关。
-    fold: 2,
+    // 双图并排时不挤掉回放（J09）。热力随覆盖层收起，窄屏菜单保留同一个开关。
+    fold: 4,
     render: (ctx) => (
       <ToolButton
         label={t`订单簿热力`}
