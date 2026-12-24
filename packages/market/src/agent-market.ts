@@ -70,7 +70,16 @@ export type AgentInstrumentHit = {
 }
 
 export type MarketSearch =
-  | { ok: true; query: string; limit: number; count: number; results: AgentInstrumentHit[]; note?: string }
+  | {
+      ok: true
+      query: string
+      limit: number
+      count: number
+      results: AgentInstrumentHit[]
+      note?: string
+      /** 品种目录没取到的数据源（部分没取到时）：它们的品种可能不在结果里。 */
+      missingSources?: DirectoryMissing[]
+    }
   | { ok: false; message: string }
 
 /** 品种的类型（给模型看，英文短词）。ETF 与别的基金按简称里有没有 ETF 分：目录里基金只有一个类别。 */
@@ -259,6 +268,8 @@ export type MarketBars =
       haltedDays?: string[]
       notes: string[]
       bars: AgentBar[]
+      /** 品种目录没取到的别的数据源（这一只照常取到了）。 */
+      missingSources?: DirectoryMissing[]
     }
   | { ok: false; message: string }
 
@@ -453,12 +464,20 @@ export type AgentBarsConnection = {
   now(): number
 }
 
+/** 品种目录没取到的一个数据源（应用 data-sources.ts 的 DirectoryFailure：一个源坏了只坏它自己，决策记录 0037）。 */
+export type DirectoryMissing = { source: string; name: string; message: string }
+
 /** 应用（页面）给的上下文：品种目录、按品种找连接。以后服务直接执行时给它自己的那一份（同 agent-datasets.ts 的 AgentDatasetsContext）。 */
 export type AgentMarketContext = {
-  /** 品种目录（开着的连接合起来的那一份）；目录还没到时应用先等它到。 */
-  instruments(): Promise<{ instruments: readonly Instrument[]; quotes?: ReadonlyMap<string, Quote24h> }>
-  /** 目录里的这只；目录里没有是 null。 */
-  instrument(ref: string): Promise<Instrument | null>
+  /**
+   * 品种目录（开着的连接合起来的那一份）；目录还没到时应用先等它到。failures 是没取到、手里也没有上次结果的数据源：
+   * 全部没取到时回读取错误，部分没取到时照常用能用的那些、结果里写明缺哪些（#3108 评审），不把取数故障说成「没有这只」。
+   */
+  instruments(): Promise<{
+    instruments: readonly Instrument[]
+    quotes?: ReadonlyMap<string, Quote24h>
+    failures?: readonly DirectoryMissing[]
+  }>
   /** 现在由哪个连接取这只的数；没有开着的连接是 null。 */
   connection(ref: string): AgentBarsConnection | null
 }
@@ -474,6 +493,13 @@ export function agentSymbolRef(text: unknown): string | null {
   return /^[^.\s]+\.[A-Z0-9]+$/.test(trimmed) ? trimmed : null
 }
 
+/** 没取到的数据源写成一句：名字（id）：原因，几个用分号连。 */
+const missingText = (failures: readonly DirectoryMissing[]) =>
+  failures.map((item) => `${item.name}（${item.source}）：${item.message}`).join('；')
+
+const MISSING_NOTE =
+  'missingSources lists connections whose instrument directory could not be read; instruments of those connections may be missing from this result. Say so instead of claiming an instrument does not exist.'
+
 /** market.search：在品种目录里搜。 */
 export async function agentMarketSearch(
   context: AgentMarketContext,
@@ -486,12 +512,21 @@ export async function agentMarketSearch(
   } catch (error) {
     return { ok: false, message: `品种目录没取到：${reasonOf(error)}` }
   }
-  return searchAgentMarket({
+  const failures = directory.failures ?? []
+  if (directory.instruments.length === 0 && failures.length > 0)
+    return { ok: false, message: `品种目录没取到：${missingText(failures)}` }
+  const result = searchAgentMarket({
     ...directory,
     text,
     options,
     connectionOf: (ref) => context.connection(ref)?.connection ?? null,
   })
+  if (!result.ok || failures.length === 0) return result
+  return {
+    ...result,
+    note: result.note ? `${MISSING_NOTE} ${result.note}` : MISSING_NOTE,
+    missingSources: [...failures],
+  }
 }
 
 /**
@@ -524,13 +559,21 @@ export async function agentMarketBars(
     }
   const link = context.connection(ref)
   if (!link) return { ok: false, message: `没有开着的连接提供 ${ref} 的行情：先在「连接」里打开它所在市场的数据源` }
-  let instrument: Instrument | null
+  let directory: Awaited<ReturnType<AgentMarketContext['instruments']>>
   try {
-    instrument = await context.instrument(ref)
+    directory = await context.instruments()
   } catch (error) {
     return { ok: false, message: `品种目录没取到：${reasonOf(error)}` }
   }
-  if (!instrument) return { ok: false, message: `品种目录里没有 ${ref}：用 market_search 按代码、名称或拼音找` }
+  const failures = directory.failures ?? []
+  const instrument = directory.instruments.find((item) => item.ref === ref) ?? null
+  if (!instrument) {
+    // 这一只所在连接的目录没取到：说没取到，不说目录里没有（取数故障不当成品种不存在）。
+    const own = failures.filter((item) => item.source === link.connection.id)
+    if (own.length > 0) return { ok: false, message: `${ref} 所在连接的品种目录没取到：${missingText(own)}` }
+    const others = failures.length > 0 ? `（另外这些数据源的品种目录没取到：${missingText(failures)}）` : ''
+    return { ok: false, message: `品种目录里没有 ${ref}：用 market_search 按代码、名称或拼音找${others}` }
+  }
   const request = parseBarsOptions(options, { instrument, canAdjust: link.canAdjust })
   if (!request.ok) return request
   const plan = agentBarsPlan(request, instrument, link.canAdjust)
@@ -541,7 +584,7 @@ export async function agentMarketBars(
     return { ok: false, message: `取 K 线出错：${reasonOf(error)}` }
   }
   const byAdjust = new Map(plan.adjusts.map((adjust, index) => [adjust, series[index]]))
-  return shapeAgentBars({
+  const shaped = shapeAgentBars({
     symbol: ref,
     instrument,
     request,
@@ -551,4 +594,7 @@ export async function agentMarketBars(
     connection: link.connection,
     fetchedAt: link.now(),
   })
+  return shaped.ok && failures.length > 0
+    ? { ...shaped, notes: [...shaped.notes, MISSING_NOTE], missingSources: [...failures] }
+    : shaped
 }

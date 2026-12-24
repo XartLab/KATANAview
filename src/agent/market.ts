@@ -22,11 +22,15 @@ export type { MarketBars, MarketSearch }
 export function pageMarketContext(controller: ConsoleController): AgentMarketContext {
   const open = () => openSourceIds(controller.store.state.prefs.connections)
   return {
+    // 没取到的数据源（failures）一并交出去：全部没取到时回读取错误，部分没取到时写明缺哪些（#3108 评审）。
     instruments: async () => {
       const directory = await awaitDirectory(open())
-      return { instruments: directory.instruments, quotes: directory.quotes }
+      return {
+        instruments: directory.instruments,
+        quotes: directory.quotes,
+        failures: directory.failures.map(({ source, name, message }) => ({ source, name, message })),
+      }
     },
-    instrument: async (ref) => (await awaitDirectory(open())).byRef.get(ref) ?? null,
     connection: (ref) => {
       const source = sourceFor(ref, open())
       if (!source) return null

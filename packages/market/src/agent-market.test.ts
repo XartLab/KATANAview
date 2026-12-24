@@ -52,10 +52,8 @@ function factorsOf(events: { date: string; prevClose: number; cash?: number; bon
 }
 
 function context(): AgentMarketContext {
-  const byRef = new Map(data.instruments.map((item) => [item.ref, item]))
   return {
     instruments: () => Promise.resolve({ instruments: data.instruments }),
-    instrument: (ref) => Promise.resolve(byRef.get(ref) ?? null),
     connection: (ref): AgentBarsConnection | null => {
       const venue = ref.slice(ref.lastIndexOf('.') + 1)
       const link = data.connections[venue]
@@ -118,5 +116,49 @@ describe('品种搜索与 K 线的金样例', () => {
     const result = (await run(data.calls[index])) as { rowCount: number; truncated?: { omittedRows: number } }
     expect(result.rowCount).toBe(MARKET_BARS_MAX)
     expect(result.truncated?.omittedRows).toBe(100)
+  })
+})
+
+describe('目录没取到（#3108 评审）', () => {
+  const failure = { source: 'service:sim', name: '模拟行情', message: 'HTTP 503' }
+  /** 同金样例的上下文，品种目录换成 instruments、并带上没取到的数据源。 */
+  function withDirectory(instruments: Instrument[], failures: (typeof failure)[]): AgentMarketContext {
+    const base = context()
+    return { ...base, instruments: () => Promise.resolve({ instruments, failures }) }
+  }
+
+  it('目录全部没取到：搜索与 K 线都回 ok: false 和原因，不说「没有这只」', async () => {
+    const ctx = withDirectory([], [failure])
+    const search = await agentMarketSearch(ctx, '605990')
+    expect(search).toEqual({ ok: false, message: '品种目录没取到：模拟行情（service:sim）：HTTP 503' })
+    const bars = await agentMarketBars(ctx, '605990', { count: 2 })
+    expect(bars).toEqual({
+      ok: false,
+      message: '605990.XSHG 所在连接的品种目录没取到：模拟行情（service:sim）：HTTP 503',
+    })
+  })
+
+  it('部分没取到：保留能用的结果，写明缺哪些数据源', async () => {
+    const tdx = { source: 'service:tdx', name: '通达信', message: '超时' }
+    // 通达信（北交所）的目录没取到：目录里只有别的源的品种。
+    const ctx = withDirectory(
+      data.instruments.filter((item) => item.venue !== 'BJSE'),
+      [tdx],
+    )
+    const search = (await agentMarketSearch(ctx, '605990')) as {
+      ok: boolean
+      results: unknown[]
+      missingSources?: unknown
+    }
+    expect(search.ok).toBe(true)
+    expect(search.results).toHaveLength(1)
+    expect(search.missingSources).toEqual([tdx])
+    // 别的源没取到不影响这一只：照常取数，结果里也写明缺哪些源。
+    const bars = (await agentMarketBars(ctx, '605990', { count: 2 })) as { ok: boolean; missingSources?: unknown }
+    expect(bars.ok).toBe(true)
+    expect(bars.missingSources).toEqual([tdx])
+    // 这一只所在的连接没取到目录：说没取到，不说目录里没有。
+    const missing = await agentMarketBars(ctx, '920999', { count: 2 })
+    expect(missing).toEqual({ ok: false, message: '920999.BJSE 所在连接的品种目录没取到：通达信（service:tdx）：超时' })
   })
 })

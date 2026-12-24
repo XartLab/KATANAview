@@ -21,6 +21,27 @@ vi.mock('../connections/sources/service-sources', async (importOriginal) => {
   return { ...actual, serviceSources: sources }
 })
 
+/** 设了就让品种目录「全部没取到」（模拟行情的目录请求失败、手里也没有上次的），看页面版把原因交出去（#3108 评审）。 */
+const directoryDown = { on: false }
+vi.mock('../connections/sources/data-sources', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../connections/sources/data-sources')>()
+  return {
+    ...actual,
+    awaitDirectory: async (connections: readonly string[]) => {
+      const state = await actual.awaitDirectory(connections)
+      return directoryDown.on
+        ? {
+            ...state,
+            status: 'error' as const,
+            instruments: [],
+            byRef: new Map(),
+            failures: [{ source: 'service:sim', name: '模拟行情', message: 'HTTP 503' }],
+          }
+        : state
+    },
+  }
+})
+
 const AGENT = 'anthropic/claude-x'
 const KEY = agentKey({ kind: 'builtin', name: AGENT })
 const CALLER = { kind: 'builtin' as const, name: AGENT }
@@ -29,6 +50,7 @@ const EVENING = Date.parse('2026-09-30T20:00:00+08:00')
 
 afterEach(() => {
   vi.useRealTimers()
+  directoryDown.on = false
 })
 
 async function setup(connected = true) {
@@ -121,5 +143,23 @@ describe('Agent 的品种搜索与 K 线（页面版）', () => {
     }
     expect(result.ok).toBe(false)
     expect(result.message).toContain('没有开着的连接')
+  })
+
+  it('品种目录没取到：两个工具都回读取错误与原因，不说「没有这只」（#3108 评审）', async () => {
+    const { host } = await setup()
+    directoryDown.on = true
+    const search = JSON.parse((await host.run(CALLER, 'market_search', ['605990'])).text) as {
+      ok: boolean
+      message: string
+    }
+    expect(search).toEqual({ ok: false, message: '品种目录没取到：模拟行情（service:sim）：HTTP 503' })
+    const bars = JSON.parse((await host.run(CALLER, 'market_bars', ['605990'])).text) as {
+      ok: boolean
+      message: string
+    }
+    expect(bars).toEqual({
+      ok: false,
+      message: '605990.XSHG 所在连接的品种目录没取到：模拟行情（service:sim）：HTTP 503',
+    })
   })
 })
