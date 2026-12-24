@@ -10,6 +10,7 @@
     "e2e/ashare-table-sequence.spec.ts",
     "e2e/ashare-tools.spec.ts",
     "e2e/ashare-watch.spec.ts",
+    "e2e/backtest-exits.spec.ts",
     "e2e/backup-import.spec.ts",
     "e2e/connect-from-empty.spec.ts",
     "e2e/data-health.spec.ts",
