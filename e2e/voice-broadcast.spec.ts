@@ -114,11 +114,7 @@ test('语音播报：设置里打开、试听；A 股涨停念出来，念着时
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.addInitScript(stubSpeech)
-  // 页面拉 A 股异动的请求（收件箱的 cn-watch 来源）：用它确认页面已经看过收件箱的最新内容。
   let feedReads = 0
-  page.on('response', (response) => {
-    if (/\/inbox\?.*source=cn-watch/.test(response.url())) feedReads += 1
-  })
 
   await test.step('1. 连上模拟行情，在「设置 › 声音」打开语音播报并试听。', async () => {
     await openAndConnect(page)
@@ -129,8 +125,17 @@ test('语音播报：设置里打开、试听；A 股涨停念出来，念着时
     const group = dialog.getByRole('region', { name: '语音播报' })
     const toggle = group.getByRole('switch', { name: '用语音念提醒' })
     await expect(toggle).not.toBeChecked()
-    await toggle.click()
+    // 首次成功读取只建立基线，不补念旧消息。拨钟前等页面拿到这一页（#3111）。
+    const [first] = await Promise.all([
+      page.waitForResponse((res) => res.ok() && /\/inbox\?.*source=cn-watch/.test(res.url())),
+      toggle.click(),
+    ])
     await expect(toggle).toBeChecked()
+    expect(await first.finished()).toBeNull()
+    // 只认页面的轮询地址，inboxCount 另发的核对请求不计入。
+    page.on('response', (res) => {
+      if (res.ok() && res.url() === first.url()) feedReads += 1
+    })
     // 自动挑的是中文语音；试听念一句读法示例（代码逐位、价格读到元）。
     await expect(group.getByRole('combobox', { name: '语音' })).toContainText('自动（Stub Chinese）')
     await group.getByRole('button', { name: '试听' }).click()
