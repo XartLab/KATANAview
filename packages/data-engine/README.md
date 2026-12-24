@@ -77,7 +77,9 @@ pnpm exec vp test run packages/data-engine           # Node 侧（要先 build:n
 ## 原生模块不进仓库
 
 `native/data-engine.<平台>-<架构>.node` 由 `build:native` 在本机编出来，不提交：一份 77.1 MB（gzip 后 23.9 MB，2026-11-30 在 Linux x64 上量），每个平台各一份、每次改 Rust 都变。
-改了 `src/**/*.rs` 或 `Cargo.toml` 以后重编。CI 与发版怎么出各平台的产物见 [#2501](https://github.com/XartLab/KATANAview/issues/2501)（基础设施线程）；
+本地 `pnpm install` 复用已有缓存，启动开发服务、快检或全量测试前自动核对并补编。Git 工作树共享公共 Git 目录下的 `katana-native/`，无 Git 时只用本包的 target。缓存按平台、架构、构建选项、Cargo.toml、Cargo.lock、build.rs 和 src 下的 Rust 源文件内容区分。复制前校验 SHA-256，工作树之间不共享可写副本。手动运行 `build:native` 可强制 Cargo 核对工具链。切分支后重启正在运行的服务。
+
+CI 与发版怎么出各平台的产物见 [#2501](https://github.com/XartLab/KATANAview/issues/2501)（基础设施线程）；
 它落地之前，CI 上 Node 侧的测试是跳过的（没有产物），设 `DATA_ENGINE_REQUIRED=1` 时没有产物算失败。
 
 ## 用到的库

@@ -15,7 +15,7 @@
     "./protocol": "./src/protocol.ts"
   },
   "scripts": {
-    "start": "node --no-warnings --experimental-strip-types src/standalone.ts",
+    "start": "node ../data-engine/scripts/build-native.mjs --service && node --no-warnings --experimental-strip-types src/standalone.ts",
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json",
     "katana": "node --no-warnings --experimental-strip-types src/packs/cli.ts",
