@@ -11897,6 +11897,11 @@ msgid "hotkey.chart.trade.buy.name"
 msgstr "市价买"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.waitMarketFill"
+msgstr "市价入场单还没收到最终回报，本次未改动止盈止损。请先核对成交和保护单状态。"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.trade.sell.name"
 msgstr "市价卖"

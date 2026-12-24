@@ -11897,6 +11897,11 @@ msgid "hotkey.chart.trade.buy.name"
 msgstr "Buy market"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.waitMarketFill"
+msgstr "The market entry is awaiting its final status. Take profit and stop loss were left unchanged. Check the fill and protective orders first."
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.trade.sell.name"
 msgstr "Sell market"
