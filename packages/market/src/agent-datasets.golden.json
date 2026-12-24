@@ -1113,7 +1113,8 @@
       "BoardStrength",
       "Financials",
       "LimitDesk",
-      "SealBook"
+      "SealBook",
+      "ThemePool"
     ],
     "series": [
       "Table",
@@ -1605,7 +1606,8 @@
             "BoardStrength",
             "Financials",
             "LimitDesk",
-            "SealBook"
+            "SealBook",
+            "ThemePool"
           ]
         },
         {
@@ -1924,7 +1926,8 @@
             "BoardStrength",
             "Financials",
             "LimitDesk",
-            "SealBook"
+            "SealBook",
+            "ThemePool"
           ]
         },
         {
@@ -2323,7 +2326,8 @@
             "BoardStrength",
             "Financials",
             "LimitDesk",
-            "SealBook"
+            "SealBook",
+            "ThemePool"
           ]
         },
         {
@@ -2453,7 +2457,8 @@
             "BoardStrength",
             "Financials",
             "LimitDesk",
-            "SealBook"
+            "SealBook",
+            "ThemePool"
           ]
         }
       ]
