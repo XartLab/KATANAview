@@ -13386,6 +13386,7 @@ msgstr "Indicator · Pane"
 msgid "指标 · 叠主图"
 msgstr "Indicator · Overlay"
 
+#: src/connections/agent/agent-trust.ts
 #: src/shell/settings/packs-model.ts
 msgid "指标脚本"
 msgstr "Indicator scripts"

@@ -25,8 +25,9 @@ k.describe()
   返回 `{ ok: true, status: 'trial', message }`（`addPanel` 另带 `widgetId`，`setWorkspace` 另带 `ids`），但不存进工作区。人在顶上的提示条点「接受」才存；
   点「还原」、切走工作区或关掉窗口，就回到试穿前。试穿没结束时同一个 Agent 再改，叠进这一次。改的不是当前工作区、牵涉所有工作区
   （共用模板簿的操作），或者另一个 Agent 正在试穿，照旧进待确认。
-- **读过外部内容以后，改动一律先问**（#713）：调过 `trust` 为 `external` 的数据集（新闻等）以后，这个 Agent 的改动不管权限设成什么都按「先问」走
+- **读过外部内容以后，改动一律先问**（#713、#1272、#2304）：调过 `trust` 为 `external` 的数据集（新闻等），或经 `describe()`、`widget(id)` 读到未核对的 Agent 分析工具定义或图层脚本后，这个 Agent 的「允许」按「先问」走
   （改面板试穿，别的进待确认），返回的 `message` 末尾写着「读过外部内容，刷新页面以前改动一律先问」，人看到的卡片和试穿条写出读过哪些。
+  只看返回的面板。图层的 `script` 非空、带 Agent 的 `origin` 且 `verified: false` 时计入「指标脚本」，与面板自身的标记无关。
   按 `kind` 加 `name` 记，重连、换 `session` 都清不掉，刷新页面才清。详见 [Agent 权限](agent-permissions.md#读过外部内容以后改动一律先问)。
 - **Agent 做的东西常驻「Agent · 未核对」**（#712）：经 `addPanel`、`setWorkspace` 加的面板，经 `exec` 加的图层（`addLayer`），
   经 `exec` 写了分析工具定义（分析组件的 `definition` 设置）的面板，在工作区存档里带 `origin: { kind: 'agent', agent, at }`（`agent` 是授权键 `kind:name`，

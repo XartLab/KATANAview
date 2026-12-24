@@ -13386,6 +13386,7 @@ msgstr "指标 · 副图"
 msgid "指标 · 叠主图"
 msgstr "指标 · 叠主图"
 
+#: src/connections/agent/agent-trust.ts
 #: src/shell/settings/packs-model.ts
 msgid "指标脚本"
 msgstr "指标脚本"
