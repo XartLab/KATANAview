@@ -2607,6 +2607,10 @@ msgid "邮件主题：{0}"
 msgstr "Subject: {0}"
 
 #: src/panels/run-center/EmailChannelForm.tsx
+msgid "邮件明文过网络：只给内网或本机的邮件服务器用。"
+msgstr "Email crosses the network in plain text: only for a mail server on your LAN or this computer."
+
+#: src/panels/run-center/EmailChannelForm.tsx
 msgid "邮件有纯文本和 HTML 两份；HTML 里的涨跌色跟「设置 › 外观」的涨跌颜色走"
 msgstr "Emails come in plain text and HTML; up/down colors in the HTML follow Settings › Appearance"
 

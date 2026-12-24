@@ -204,7 +204,9 @@ export function EmailChannelForm({
             ? t`连上就加密，常见端口 465。`
             : security === 'starttls'
               ? t`先连上再升级加密，常见端口 587；服务器不支持就不发，不退回明文。`
-              : t`授权码和邮件都明文过网络：只给内网或本机的邮件服务器用。`}
+              : withoutLogin
+                ? t`邮件明文过网络：只给内网或本机的邮件服务器用。`
+                : t`授权码和邮件都明文过网络：只给内网或本机的邮件服务器用。`}
         </small>
       </div>
       <label className="kc-mon-field">
