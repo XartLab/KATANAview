@@ -23368,6 +23368,10 @@ msgstr "Too many connections (at most {MAX_CONNECTIONS}): delete some first"
 msgid "连接太多了：先删掉不用的"
 msgstr "Too many connections: delete the ones you do not use first"
 
+#: src/agent/paper-cycle.ts
+msgid "连接或授权已变化，已发指令结果待核实"
+msgstr "Connection or authorization changed. Check the outcome of orders already sent."
+
 #: src/workspace/monitors/connection-sync.ts
 msgid "连接没改成：{reason}，已恢复成本机服务里的样子"
 msgstr "Connection change failed: {reason}. Restored to what the local service has."

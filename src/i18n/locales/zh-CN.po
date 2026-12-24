@@ -23368,6 +23368,10 @@ msgstr "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
 msgid "连接太多了：先删掉不用的"
 msgstr "连接太多了：先删掉不用的"
 
+#: src/agent/paper-cycle.ts
+msgid "连接或授权已变化，已发指令结果待核实"
+msgstr "连接或授权已变化，已发指令结果待核实"
+
 #: src/workspace/monitors/connection-sync.ts
 msgid "连接没改成：{reason}，已恢复成本机服务里的样子"
 msgstr "连接没改成：{reason}，已恢复成本机服务里的样子"
