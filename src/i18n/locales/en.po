@@ -16798,10 +16798,6 @@ msgstr "Daily digest"
 msgid "每日汇总里没有前一个交易日 {before} 的存档"
 msgstr "No daily digest archive for the previous trading day {before}"
 
-#: src/analysis/sentiment-compare.ts
-msgid "每日汇总里还没有 {date} 这一行（收盘存档后才有）"
-msgstr "The daily digest has no row for {date} yet (it is archived after the close)"
-
 #: src/analysis/tools.ts
 msgid "每根收益"
 msgstr "Per-bar return"
@@ -22290,6 +22286,10 @@ msgstr "No saved indicator scripts yet. Click \"Save to My scripts\" on a script
 #: src/shell/settings/ImportHistory.tsx
 msgid "还没有导入过"
 msgstr "No imports yet"
+
+#: src/analysis/sentiment-compare.ts
+msgid "还没有当天的市场情绪"
+msgstr "No market sentiment for that day yet"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "还没有扩展包"

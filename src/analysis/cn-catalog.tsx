@@ -168,8 +168,8 @@ const SentimentApi = {
       score: VALUE.describe('评分 0 到 100，用 field 取'),
       level: VALUE.optional().describe('档位 emotionLabel'),
       basis: DynamicStringSchema.optional().describe('评分口径一句话'),
-      date: VALUE.optional().describe('分数那天'),
-      digest: VALUE.optional().describe('cn.dailyDigest 表，今昨取 date 与前一交易日'),
+      sentiment: VALUE.optional().describe('cn.sentiment 表：今列'),
+      digest: VALUE.optional().describe('cn.dailyDigest 表：昨列取前一交易日'),
       today: VALUE.optional().describe('今日四项 { limitUp, limitDown, sealRate（小数）, broken }'),
       yesterday: VALUE.optional().describe('昨日四项，同 today'),
     })
@@ -410,15 +410,15 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
       const score = valueOf(props.score, reason)
       const raw = (value: unknown) => (isStaleValue(value) ? value.value : value)
       const level = raw(props.level)
-      const date = raw(props.date)
-      // 今昨两列（#3115）：给了汇总表就按日期从里面挑（汇总表只有两行，每次渲染现挑）；没给用 today / yesterday（Agent 自己取的数）。
-      const digest = props.digest === undefined ? undefined : tableData(props.digest)
+      // 今昨两列（#3115）：给了两张表就按日期挑（今列 cn.sentiment 那天、昨列每日汇总的前一交易日，每次渲染现挑）；没给用 today / yesterday（Agent 自己取的数）。
+      const source = (value: unknown) => {
+        const data = tableData(value)
+        return data.reason === null ? { rows: data.rows } : { rows: [], failure: reason(data.reason) }
+      }
       const picked =
-        digest === undefined
+        props.sentiment === undefined || props.digest === undefined
           ? undefined
-          : digest.reason !== null
-            ? sentimentCompare([], null, reason(digest.reason))
-            : sentimentCompare(digest.rows, typeof date === 'string' ? date : null)
+          : sentimentCompare(source(props.sentiment), source(props.digest))
       const stats = (value: unknown) => {
         if (value === undefined) return undefined
         const record = asRecord(raw(value))
@@ -441,7 +441,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
           today={picked ? picked.today : stats(props.today)}
           yesterday={picked ? picked.yesterday : stats(props.yesterday)}
-          stale={staleIn([props.score, props.digest, props.today, props.yesterday])}
+          stale={staleIn([props.score, props.sentiment, props.digest, props.today, props.yesterday])}
         />
       )
     }),

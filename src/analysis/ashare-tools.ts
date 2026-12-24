@@ -740,8 +740,9 @@ const pulseComponent = (id: string) => {
 
 /**
  * 情绪温度：总分、档位、口径一句话与今昨四项。口径写实话：规则评分，没有用历史校准过（#2194 规格）。
- * 档位给数据里的 emotionLabel，件上的档名与色带切点照它（#3115）。今昨两列取每日汇总（cn.dailyDigest）里分数那天与前一个交易日两行，
- * 复盘往日跟着 /tradeDate 走；挑哪两行在件里按 date 认（cn-catalog.tsx），缺哪天那一列写「—」带原因，不拿别的表凑。
+ * 档位给数据里的 emotionLabel，件上的档名与色带切点照它（#3115）。今列是 cn.sentiment 分数那天那一行（与分数同源，盘中实时）；
+ * 昨列是每日汇总（cn.dailyDigest）里按 A 股日历算的前一个交易日那一行，缺了写「—」带原因，不拿别的表凑。都跟着 /tradeDate 走，
+ * 挑行在件里按日期认（sentiment-compare.ts）。
  */
 const sentimentComponent = (id: string) => {
   const sentiment = sentimentOf(DATE)
@@ -751,7 +752,7 @@ const sentimentComponent = (id: string) => {
     score: field(sentiment, 'emotionScore'),
     level: field(sentiment, 'emotionLabel'),
     basis: t`规则评分 · 未历史校准`,
-    date: field(sentiment, 'date'),
+    sentiment,
     digest: query('cn.dailyDigest', { ...DATE, days: 2 }),
   }
 }

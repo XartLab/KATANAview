@@ -9,7 +9,7 @@ import { EMOTION_LEVELS, emotionLevelIndex, emotionLevelNames, levelTextExpressi
 import { sentimentCompare } from './sentiment-compare'
 import { runTransform } from './vega/run-transform'
 
-// 情绪温度的今昨四项与档名（#3115）：今昨取每日汇总里分数那天与前一个交易日两行（按日期认，不按位置），缺前一天写「—」带原因；
+// 情绪温度的今昨四项与档名（#3115）：今列取 cn.sentiment 分数那天（盘中也有），昨列取每日汇总的前一个交易日（按日期认，不按位置），缺了写「—」带原因；
 // 同一个 emotionLabel 在件上、报头条与情绪表（levelText 表达式）是同一个名字。
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -34,23 +34,37 @@ const render = (props: Parameters<typeof SentimentView>[0]) =>
 const cell = (html: string, key: string, col: 'today' | 'yesterday') =>
   new RegExp(`data-key="${key}".*?data-col="${col}"[^>]*>([^<]*)<`).exec(html)?.[1]
 
+/** 今列的来源：cn.sentiment 那天一行（query 已把封板率换成小数，同每日汇总）。 */
+const live = (date: string, limitUp: number) => ({ rows: [row(date, limitUp)] })
+const digest = (...rows: ReturnType<typeof row>[]) => ({ rows })
+
 describe('情绪温度的今昨四项', () => {
-  it('今昨取分数那天与前一个交易日（跨周末），封板率按百分数写', () => {
-    // 2026-09-14 是周一，前一个交易日是 09-11（周五）；表里另有一行更早的 09-10 不该被挑上。
+  it('今列取 cn.sentiment 那天，昨列取每日汇总的前一个交易日（跨周末），封板率按百分数写', () => {
+    // 2026-09-14 是周一，前一个交易日是 09-11（周五）；汇总里另有一行更早的 09-10 不该被挑上，汇总里 09-14 的行也不用。
     const { today, yesterday } = sentimentCompare(
-      [row('2026-09-10', 11), row('2026-09-11', 40), row('2026-09-14', 52)],
-      '2026-09-14',
+      live('2026-09-14', 52),
+      digest(row('2026-09-10', 11), row('2026-09-11', 40), row('2026-09-14', 99)),
     )
     expect(today).toEqual({ limitUp: 52, limitDown: 3, sealRate: 80, broken: 9 })
-    expect(yesterday.limitUp).toBe(40)
+    expect(yesterday).toEqual({ limitUp: 40, limitDown: 3, sealRate: 80, broken: 9 })
     const html = render({ score: 60, level: 3, today, yesterday })
     expect(cell(html, 'limitUp', 'today')).toBe('52')
     expect(cell(html, 'limitUp', 'yesterday')).toBe('40')
     expect(cell(html, 'sealRate', 'today')).toBe('80.0%')
+    expect(cell(html, 'sealRate', 'yesterday')).toBe('80.0%')
+  })
+
+  it('盘中：每日汇总只到昨天、没有今天的行，今列照样有数', () => {
+    const { today, yesterday } = sentimentCompare(
+      live('2026-09-14', 52),
+      digest(row('2026-09-10', 11), row('2026-09-11', 40)),
+    )
+    expect(today.limitUp).toBe(52)
+    expect(yesterday.limitUp).toBe(40)
   })
 
   it('存档缺了前一个交易日：昨列四项写「—」并带原因，不拿更早的一天凑', () => {
-    const { today, yesterday } = sentimentCompare([row('2026-09-10', 11), row('2026-09-14', 52)], '2026-09-14')
+    const { today, yesterday } = sentimentCompare(live('2026-09-14', 52), digest(row('2026-09-10', 11)))
     expect(today.limitUp).toBe(52)
     expect(yesterday.limitUp).toEqual({ value: null, reason: expect.stringContaining('2026-09-11') })
     const html = render({ score: 60, level: 3, today, yesterday })
@@ -58,19 +72,27 @@ describe('情绪温度的今昨四项', () => {
     expect(html).toContain('前一个交易日 2026-09-11')
   })
 
-  it('那天的行在、数是空的：写「—」，原因用行里的 missing', () => {
-    const { yesterday } = sentimentCompare([row('2026-09-11', null, '那天没存档'), row('2026-09-14', 52)], '2026-09-14')
+  it('那天的行在、数是空的：写「—」，原因用行里的 missing；汇总取不到：昨列写取不到的原因', () => {
+    const { yesterday } = sentimentCompare(live('2026-09-14', 52), digest(row('2026-09-11', null, '那天没存档')))
     expect(yesterday.broken).toEqual({ value: null, reason: '那天没存档' })
+    const failed = sentimentCompare(live('2026-09-14', 52), { rows: [], failure: '服务没连上' })
+    expect(failed.today.limitUp).toBe(52)
+    expect(failed.yesterday.limitUp).toEqual({ value: null, reason: '服务没连上' })
   })
 
-  it('市场宽度的情绪温度从每日汇总取今昨，交易日跟看板的 /tradeDate 走', () => {
+  it('市场宽度的情绪温度：今列与分数同一张 cn.sentiment，昨列取每日汇总，交易日都跟看板的 /tradeDate 走', () => {
     const tool = ashareTools.find((item) => item.id === 'cn-market-breadth')!
     const gauge = tool.definition.components.find((item) => item.component === 'Sentiment')!
+    const sentiment = {
+      '@call': 'query',
+      args: { dataset: 'cn.sentiment', params: { date: { '@path': '/tradeDate' } } },
+    }
+    expect(gauge.sentiment).toEqual(sentiment)
+    expect(gauge.score).toMatchObject({ args: { table: sentiment, column: 'emotionScore' } })
     expect(gauge.digest).toEqual({
       '@call': 'query',
       args: { dataset: 'cn.dailyDigest', params: { date: { '@path': '/tradeDate' }, days: 2 } },
     })
-    expect(gauge.date).toMatchObject({ '@call': 'field', args: { column: 'date' } })
     expect(gauge.level).toMatchObject({ '@call': 'field', args: { column: 'emotionLabel' } })
   })
 })
