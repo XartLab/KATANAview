@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // /backup/secrets 的接口：只给 ui 角色、只认 POST、口令错与没口令的状态码、回答里没有密钥的值。
+import { listenHttp } from '../listen-http.ts'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -26,7 +27,7 @@ async function serve(role = 'ui') {
       }
     })
   })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  await listenHttp(server)
   servers.push(server)
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   const post = (path: string, body: unknown) =>

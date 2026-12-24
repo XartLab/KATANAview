@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { ashareTools } from './ashare-tools'
 import { checkDefinition } from './definition'
+import { coverageOf } from './reminder-model'
 import { open, resolve, table } from './ashare-test-env'
 import type { Row } from './tables'
 import { BUILT_IN_TOOLS } from './tools'
@@ -429,14 +430,16 @@ describe('A 股的内置工具', () => {
     }
   })
 
-  it('公告与增减持：全部公告新的在前；下拉选增减持只剩带增减持标记的', async () => {
+  it('公告与增减持：全部公告新的在前，总条数写在读数里；下拉选增减持只剩标题带增持、减持的', async () => {
     const { surface, context, component } = open('cn-announcements')
     const all = await table(context, component('table').rows, (got) => got.length > 0)
-    expect(all.length).toBe(8)
+    // 模拟源 09-30 15:00 到 20:00 的 145 条（packages/market/src/sim/cn-announcements.ts）；表只画 90 条，读数是全部的条数。
+    expect(all.length).toBe(145)
+    expect(await resolve<number>(context, component('count').value, (got) => got === 145)).toBe(145)
     surface.dataModel.set('/params/kind', 'holdings')
     const holdings = await table(context, component('table').rows, (got) => got.length > 0 && got.length < all.length)
-    expect(holdings.length).toBe(2)
-    expect(holdings[0].symbol).toMatch(/^\d{6}\.(XSHG|XSHE)$/)
+    expect(holdings.length).toBe(4)
+    expect(holdings.every((row) => /增持|减持/.test(String(row.title)))).toBe(true)
   })
 
   it(
@@ -502,51 +505,15 @@ describe('A 股的内置工具', () => {
     },
   )
 
-  it(
-    '今日重要提醒：只列归得进四类的公告；选了类别表只剩这一类，药丸上的条数和读数是从同一张表另算的',
-    { timeout: 20_000 },
-    async () => {
-      const { surface, context, component } = open('cn-reminders')
-      const all = await table(context, component('table').rows, (got) => got.length > 0)
-      // 模拟源 8 条公告里回购、股东大会两条归不进任何一类，不显示；每一类至少一条。
-      expect(all.length).toBe(6)
-      const kinds = ['regulatory', 'suspend', 'resume', 'holdings'] as const
-      const own = (kind: string) => all.filter((row) => row.kind === kind)
-      for (const kind of kinds) expect(own(kind).length, kind).toBeGreaterThan(0)
-      // 药丸上的条数是不筛的各类条数。
-      const counts = await table(context, component('kinds').counts, (got) => got.length === 1)
-      for (const kind of kinds) expect(counts[0]![kind], kind).toBe(own(kind).length)
-      // 不选：读数是整张表的数。
-      const distinct = (rows: readonly Row[], column: string) => new Set(rows.map((row) => row[column])).size
-      expect(await resolve<number>(context, component('count').value, (got) => got === all.length)).toBe(all.length)
-      expect(await resolve<number>(context, component('categories').value, (got) => got === 4)).toBe(4)
-      expect(await resolve<number>(context, component('symbols').value, (got) => got === distinct(all, 'symbol'))).toBe(
-        distinct(all, 'symbol'),
-      )
-      // 选了增减持：表只剩增减持，读数跟着变；药丸上的条数不动。
-      surface.dataModel.set('/params/kinds', ['holdings'])
-      const holdings = await table(context, component('table').rows, (got) => got.length === own('holdings').length)
-      expect(holdings.every((row) => row.kind === 'holdings')).toBe(true)
-      expect(holdings.every((row) => /增持|减持/.test(String(row.title)))).toBe(true)
-      expect(await resolve<number>(context, component('count').value, (got) => got === holdings.length)).toBe(
-        holdings.length,
-      )
-      expect(await resolve<number>(context, component('categories').value, (got) => got === 1)).toBe(1)
-      expect(
-        await resolve<number>(context, component('symbols').value, (got) => got === distinct(holdings, 'symbol')),
-      ).toBe(distinct(holdings, 'symbol'))
-      const after = await table(context, component('kinds').counts, (got) => got.length === 1)
-      expect(after[0]!.holdings).toBe(own('holdings').length)
-      // 多选：监管加停牌。
-      surface.dataModel.set('/params/kinds', ['regulatory', 'suspend'])
-      const two = await table(
-        context,
-        component('table').rows,
-        (got) => got.length === own('regulatory').length + own('suspend').length,
-      )
-      expect(new Set(two.map((row) => row.kind))).toEqual(new Set(['regulatory', 'suspend']))
-    },
-  )
+  it('今日重要提醒：件拿到的只有归得进类的公告，表头带覆盖范围；/mine 与 /params 绑好', async () => {
+    const { context, component } = open('cn-reminders')
+    const list = component('list')
+    const table = await resolve<{ rows: Row[] }>(context, list.rows, (got) => got !== undefined && 'rows' in got)
+    expect(table.rows.length).toBeGreaterThan(0)
+    expect(table.rows.some((row) => row.type === 'other')).toBe(false)
+    expect(coverageOf(table).coverage).toMatchObject({ complete: true, scanned: 145 })
+    expect(list).toMatchObject({ mine: { '@path': '/mine' }, params: { '@path': '/params' } })
+  })
 
   it('竞价：明细榜有行；高开、低开家数与总额是从明细算出来的数', async () => {
     const { context, component } = open('cn-auction')

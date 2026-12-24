@@ -38,6 +38,8 @@ const ISOLATED = [
   'src/panels/ledger-tables/empty-states.test.tsx',
   // 自选的服务端渲染替换订阅和日线准备，不能复用已加载真实订阅的模块。
   'src/panels/watchlist/WatchlistBody.test.tsx',
+  // 监控页 vi.mock 了 use-monitor 与 use-ledger：RunCenterBody.test 先在共用 worker 里加载了真模块时 mock 不生效（#3035 改了运行中心的引入后文件次序变了，两条红）。
+  'src/panels/run-center/MonitorView.test.tsx',
 ]
 // 计时门限的性能测试：门限按安静机器上的热读定（见各文件开头），跟其余几百个文件并发跑时会被抢 CPU。
 // 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
@@ -173,10 +175,8 @@ export default defineConfig({
         cache: false,
       },
       'g:check': { command: 'vp check' },
-      'g:lsl': { command: 'node scripts/ls-lint.mjs', cache: { input: [{ auto: true }, '!node_modules/**'] } },
-      'g:depcruise': { command: 'depcruise src packages --config .dependency-cruiser.cjs --ignore-known' },
-      'g:components': { command: 'node scripts/check-components.mjs src' },
-      'g:typography': { command: 'node scripts/check-typography.mjs' },
+      // 结构规则只在 package.json 定义。还要检查未跟踪的新目录，不能复用只有旧文件的检查结果（#3079）。
+      'g:structure': { command: 'pnpm lint:structure', cache: false },
       'g:docs': { command: 'pnpm lint:docs' },
       'g:dead': { command: 'pnpm lint:dead' },
       'g:license': { command: 'pnpm lint:license' },
@@ -193,10 +193,7 @@ export default defineConfig({
         // 先不进聚合：一个任务红会中止其余，等它们在 main 上绿了再并进来。
         dependsOn: [
           'g:check',
-          'g:lsl',
-          'g:depcruise',
-          'g:components',
-          'g:typography',
+          'g:structure',
           'g:docs',
           'g:dead',
           'g:license',

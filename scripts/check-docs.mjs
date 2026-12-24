@@ -11,7 +11,8 @@ engine(
     processor: remark().use(remarkValidateLinks),
     files: ['.'],
     extensions: ['md'],
-    ignoreName: '.remarkignore',
+    // 只用当前工作树的规则，避免父仓的个人草稿目录规则把嵌套 worktree 整棵忽略。
+    ignorePath: '.remarkignore',
     quiet: true,
     frail: true,
     out: false,

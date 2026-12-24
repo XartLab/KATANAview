@@ -13,9 +13,7 @@ import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.
 import { createBoardIntradayStore, withBoardIntraday } from './exchanges/ashare/board-intraday.ts'
 import { withSealBook } from './exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
-import { createAshareProbeAdmin, CUSTOM_PROBE_PATH } from './exchanges/ashare/probe-admin.ts'
-import { createAshareProbe } from './exchanges/ashare/probe.ts'
-import { customProbeTargets } from './exchanges/custom/probe-targets.ts'
+import { createAshareProbeAdmin } from './exchanges/ashare/probe-admin.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
@@ -26,7 +24,8 @@ import { createEngineConnections } from './engines/engine-process.ts'
 import { createDefaultDetection } from './detectors.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
-import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
+import { createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
+import { createSourceManagement } from './exchanges/custom/management.ts'
 import { createCustomSources } from './exchanges/custom/sources.ts'
 import { createVenueRegistry } from './exchanges/custom/venues.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
@@ -45,9 +44,11 @@ import { createDerivativesStore } from './exchanges/derivatives-store.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
 import { chatModelFromEnv } from './chat/config.ts'
 import { createCredentialStore } from './chat/credentials.ts'
+import { createFileChatStore } from './chat/session-store.ts'
 import { createChatService, type ChatService } from './chat/route.ts'
 import { backfillInbox } from './inbox/backfill.ts'
 import { createMainDataStatus, type DataStatusService } from './data-status/route.ts'
+import { withHealthSources } from './data-status/health-coverage.ts'
 import { createInboxService, type InboxService } from './inbox/route.ts'
 import { createTasksService, type TasksService } from './tasks/route.ts'
 import { createMcpService, type McpService } from './mcp/service.ts'
@@ -267,7 +268,11 @@ export function createProductionSources({
     closeSources()
   }
   const account = sources.account
-  const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) })
+  // 会话历史落盘（#3022）：给了数据目录就存在 <数据目录>/chat/sessions/，服务重启后照样列出、接着聊。
+  const chat = createChatService(chatModelFromEnv(process.env), {
+    credentials: createCredentialStore(vault),
+    ...(dataDir ? { store: createFileChatStore(join(dataDir, 'chat', 'sessions')) } : {}),
+  })
   const pageCalls = createPageCallsService()
   tasks = createTasksService({
     ...(dataDir ? { dataDir } : {}),
@@ -276,6 +281,8 @@ export function createProductionSources({
     calls: pageCalls,
     // 报告推送走监控的通知渠道（#2774）：监控服务在下面才造，用到时才取；只有主范围有。
     channels: (principal) => (principal === MAIN_PRINCIPAL ? (monitor?.reports ?? null) : null),
+    // 四个只读数据集工具由服务直接执行（决策记录 0064）：取数用这个范围的数据源。
+    sources: (principal) => sources.hub.scope(principal),
   })
   const mcp = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
   const mainScope = sources.hub.scope(MAIN_PRINCIPAL)
@@ -312,7 +319,7 @@ export function createProductionSources({
     sources,
     historyControl,
     flushDerivatives: () => derivatives.close(),
-    credentials: () => tokens.admins(custom),
+    ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({
       okx: sources.connections,
       qmt: createQmtConnectionAdmin(qmt, () => vault.status()),
@@ -339,23 +346,15 @@ export function createProductionSources({
       detect: createDefaultDetection(log, ['qmt', 'engine']).list,
       log,
     }),
-    dataSources: firstAdmin(
-      createDataSourceAdmin(custom, tokens, { venues }),
-      createAshareProbeAdmin(
-        createAshareProbe({
-          providers: customProbeTargets(custom, systemClock),
-          clock: systemClock,
-          ...(dataDir ? { dataDir } : {}),
-          file: join('data-sources', 'probe.json'),
-        }),
-        CUSTOM_PROBE_PATH,
-      ),
-    ),
     network,
     refresh,
     chat,
     inbox,
-    dataStatus: createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }),
+    // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
+    dataStatus: withHealthSources(createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }), {
+      served: (id) => mainScope?.resolve(id, mainScope.clock),
+      ...(dataDir ? { archiveDir: join(dataDir, 'ashare', 'archive') } : {}),
+    }),
     tasks,
     pageCalls,
     mcp,

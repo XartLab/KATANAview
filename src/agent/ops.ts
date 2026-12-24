@@ -29,10 +29,9 @@ import { isLayoutPreset, LAYOUT_PRESETS } from '../workspace/pane/split-tree'
 import { DROP_ZONES, isDropZone } from '../workspace/pane/pane-drop'
 import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
-import { ANALYSIS_DEFINITIONS, datasetTrust } from '../connections/agent/agent-trust'
+import { ANALYSIS_DEFINITIONS, LAYER_SCRIPTS, datasetTrust } from '../connections/agent/agent-trust'
 import { alertMirror } from '../connections/service/alerts-mirror'
-import { datasetHealth, lookupSymbol } from './dataset-lookup'
-import { listDatasets, readDataset } from './datasets'
+import { datasetHealth, listDatasets, lookupSymbol, readDataset } from './datasets'
 import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
 
 // window.katana 的全部调用都在这张表里（决策记录 0018）：每个调用声明它属于哪项资源、是读还是写、改的是哪个工作区，
@@ -113,10 +112,10 @@ export type OpContext = {
 }
 
 /**
- * 读到的东西可信吗（#713，connections/agent-trust.ts）：platform，或 external 并写明读的是哪一份（数据集编号）。
+ * 读到的东西可信吗（#713，connections/agent/agent-trust.ts）：platform，或 external 并列出读到的外部来源。
  * gate.ts 据此记「读过外部内容」。
  */
-export type ReadTrust = { trust: 'platform' } | { trust: 'external'; source: string }
+export type ReadTrust = { trust: 'platform' } | { trust: 'external'; sources: string[] }
 export const PLATFORM: ReadTrust = { trust: 'platform' }
 
 /** 读：返回数据，只有允许 / 拒绝；拒绝时抛 AgentDenied。每个读都要声明 trust（读数据集的按编号算）。 */
@@ -185,9 +184,17 @@ function externalDefinition(widget: PanelInstance): boolean {
     return field.authored === true && value !== undefined && value !== ''
   })
 }
-/** 读回的这些面板里只要有一个的定义是外部文字，这次读就按 external 记（来源「分析工具定义」）。 */
-const definitionsTrust = (widgets: readonly PanelInstance[]): ReadTrust =>
-  widgets.some(externalDefinition) ? { trust: 'external', source: ANALYSIS_DEFINITIONS } : PLATFORM
+
+/** 人建的图也能有 Agent 加的图层。describeWidget 返回所有图层的脚本文本，按图层自己的标记判（#2304）。 */
+function widgetsTrust(widgets: readonly PanelInstance[]): ReadTrust {
+  const sources: string[] = []
+  if (widgets.some(externalDefinition)) sources.push(ANALYSIS_DEFINITIONS)
+  const hasScript = widgets.some((widget) =>
+    widget.config.layers.some((layer) => layer.origin?.kind === 'agent' && layer.verified === false && layer.script),
+  )
+  if (hasScript) sources.push(LAYER_SCRIPTS)
+  return sources.length ? { trust: 'external', sources } : PLATFORM
+}
 
 function describeWidget(controller: ConsoleController, widget: PanelInstance) {
   const spec = specFor(widget.kind)
@@ -379,7 +386,7 @@ export const OPS = {
   describe: read(
     'state',
     ({ controller, visible }) =>
-      definitionsTrust(
+      widgetsTrust(
         controller.store.state.workspace.workspaces
           .filter((workspace) => visible(workspace.id))
           .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets)),
@@ -433,7 +440,7 @@ export const OPS = {
     'state',
     ({ controller, visible }, widgetId: string) => {
       const found = findWidget(controller.store.state.workspace, widgetId)
-      return definitionsTrust(found && visible(found.workspace.id) ? [found.widget] : [])
+      return widgetsTrust(found && visible(found.workspace.id) ? [found.widget] : [])
     },
     ({ controller, visible }, widgetId: string) => {
       const found = findWidget(controller.store.state.workspace, widgetId)
@@ -554,7 +561,7 @@ export const OPS = {
     read: read(
       'state',
       (_ctx, id: string): ReadTrust =>
-        datasetTrust(String(id)) === 'external' ? { trust: 'external', source: String(id) } : PLATFORM,
+        datasetTrust(String(id)) === 'external' ? { trust: 'external', sources: [String(id)] } : PLATFORM,
       ({ controller }, id: string, params?: Record<string, unknown>) => readDataset(controller, id, params),
       DATASETS_READ_HINT,
     ),

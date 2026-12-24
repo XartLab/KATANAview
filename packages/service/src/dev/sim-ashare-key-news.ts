@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { querySimCnAttention, querySimCnPremarket, type SimAshareRows } from '@katanaview/market/sim'
+import { querySimCnAttention, simLatestAnnouncements, type SimAshareRows } from '@katanaview/market/sim'
 import { CN_KEY_NEWS } from '@katanaview/market/wire/cn/attention'
 import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
@@ -17,9 +17,6 @@ export async function querySimCnKeyNews(
   source?: SimAshareRows,
 ): Promise<DatasetTable> {
   if (!CN_KEY_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
-  const [news, announcements] = await Promise.allSettled([
-    querySimCnAttention(clock, 'cn.news', {}, source),
-    querySimCnPremarket(clock, 'cn.announcements', { kind: 'all' }),
-  ])
-  return keyNewsTable(news, announcements)
+  const [news] = await Promise.allSettled([querySimCnAttention(clock, 'cn.news', {}, source)])
+  return keyNewsTable(news, { status: 'fulfilled', value: simLatestAnnouncements(clock.now()) })
 }

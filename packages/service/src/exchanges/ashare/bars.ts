@@ -2,7 +2,10 @@
 // A 股的 K 线（Datafeed 的 getBars / subscribeBars）：沪深走腾讯，腾讯失败时用东方财富补；北交所只有东方财富。
 // - 日、周、月线：没给区间、要的不超过 640 根时一次取最近的；否则从 end 往回一段一段拉（每段不超过 640 根），拉够 limit 根、过了 start、
 //   或者已经拉到过数据之后碰到一段空的（上市之前）就停。
-// - 分钟线：腾讯只有最近 320 根，按 [start, end] 截；更早的没有就是没有（返回空，图表当到头了）。
+// - 分钟线（#3031）：腾讯只有最近 320 根；要的超出这个窗口（往回翻、或一次要的多于 320 根）时，窗口之前的向东方财富一段一段往回取（minuteHistory），
+//   拼起来按时间去重。北交所本来就只走东方财富。东方财富也有回溯的尽头（5 分钟约 31 个交易日，见 eastmoney.ts 的实测；别的周期待核对），
+//   到了尽头返回空，图表当到头了，界面写明「东方财富最早到哪天」（ChartBody 的状态牌）；不补假柱、不插值。
+//   开盘集合竞价若单成一根（1 分钟线里标 09:30 的那根，真接口待核对），并进开盘第一根（市场包 cn-minute-day.ts 的口径）。
 // - 实时：A 股公开接口没有推送，按周期轮询最近两根（盘中 10 秒、收盘后 5 分钟一次），有变化才推。盘中间隔与实时行情开关每轮现读
 //   （refresh/settings.ts 的 PollingSettings，设置页改的）：改了马上按新的重排，开关关了不再排，订阅时那一次照取。
 // 单位已在解析时统一：量是股，时间是柱的开盘时间（periods.ts）。
@@ -10,17 +13,16 @@
 import type { Bar, BarsRequest } from '@katanaview/market/datafeed'
 import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import { createRefreshStore, pollingOf, type PollingSettings } from '../../refresh/settings.ts'
-import type { Eastmoney } from './eastmoney.ts'
+import { EASTMONEY_MAX, type Eastmoney } from './eastmoney.ts'
 import { UpstreamError } from '../http.ts'
 import { beijingDate, isoDate, marketHours, periodOf, type Period } from './periods.ts'
 import { parseRef, type AshareSymbol } from './symbols.ts'
-import { DAILY_MAX, DAILY_SPAN_DAYS, MINUTE_MAX, type Tencent } from './tencent.ts'
+import { createMinuteHistory, touchesSession } from './minute-history.ts'
+import { DAILY_MAX, DAILY_SPAN_DAYS, type Tencent } from './tencent.ts'
 
 const DAY = 86_400_000
 /** 往回拉日线时，连续几段空的就当到头（还没拉到任何数据时：end 落在上市之前、长期停牌）。 */
 const EMPTY_WINDOWS = 3
-/** 东方财富一次最多要几根。 */
-const EASTMONEY_MAX = 5000
 /** 往回最早拉到上交所开业那天。 */
 const FIRST_DATE = '1990-12-19'
 
@@ -95,15 +97,17 @@ export function createBars(options: BarsOptions): AshareBars {
     return collected
   }
 
+  const minutes = createMinuteHistory({ tencent, eastmoney, now })
+
   async function fromTencent(symbol: AshareSymbol, period: Period, request: BarsRequest) {
     if (period.kind === 'daily') return tencentDaily(symbol, period.unit, request)
-    const latest = request.start === undefined && request.end === undefined
-    return tencent.minutes(symbol, period.minutes, latest ? request.limit : MINUTE_MAX, request.signal)
+    return minutes.get(symbol, period, request, 'tencent')
   }
 
   function fromEastmoney(symbol: AshareSymbol, period: Period, request: BarsRequest) {
-    const date = period.kind === 'daily' ? isoDate : beijingDate
-    const pad = period.kind === 'daily' ? 31 : 0
+    if (period.kind === 'minute') return minutes.get(symbol, period, request, 'eastmoney')
+    const date = isoDate
+    const pad = 31
     const last = request.end === undefined ? beijingDate(now()) : shift(date(request.end), pad)
     const end = request.end === undefined ? '20500101' : ymd(last)
     // 东方财富在 beg=0 时不管 lmt、回全部历史（2026-10-23 实测：lmt=5 回了 973 根日线、1488 根 5 分钟线）：
@@ -127,6 +131,9 @@ export function createBars(options: BarsOptions): AshareBars {
     if (!symbol) throw new Error(`不是 A 股的品种：${request.symbol}`)
     const period = periodOf(request.interval)
     if (!period) throw new Error(`A 股公开数据不提供这个周期：${request.interval}`)
+    // 分钟线问的这一段里一个交易时段都没有（周末、长假；历史块缓存按天切块，会一天一天地问）：不问上游。
+    if (period.kind === 'minute' && !touchesSession(request))
+      return { bars: [], provider: symbol.venue === 'BJSE' ? 'eastmoney' : 'tencent', fallback: false }
     if (symbol.venue === 'BJSE')
       return {
         bars: clip(await fromEastmoney(symbol, period, request), request),

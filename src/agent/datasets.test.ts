@@ -15,7 +15,7 @@ import { serviceSources } from '../connections/sources/service-sources'
 import { WORKSPACE_STORAGE_KEY, emptyWorkspaceState, serializeWorkspaceState } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
 import { listDatasets, readDataset } from './datasets'
-import { MAX_RESULT_CHARS, rowsThatFit } from './result-limit'
+import { MAX_RESULT_CHARS, rowsThatFit } from '@katanaview/market/agent-result-limit'
 
 afterEach(() => {
   serviceSources.set([])
@@ -60,7 +60,7 @@ describe('Agent 列数据集', () => {
     expect(byId['cn.indices'].views).toContain('Treemap')
     expect(byId['cn.news']).toMatchObject({
       shape: 'event',
-      views: ['Table', 'Feed', 'Timeline', 'Calendar', 'CnEvents', 'KeyNews'],
+      views: ['Table', 'Feed', 'Timeline', 'Calendar', 'CnEvents', 'KeyNews', 'ReminderList'],
     })
   })
 

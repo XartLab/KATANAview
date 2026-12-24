@@ -486,6 +486,44 @@ describe('保护单的数量跟成交量走，不跟原委托量走（#2332）',
 })
 
 describe('D：随单挂止盈止损（attachAlgoOrds）进台账', () => {
+  it('限价入场还挂着：撤止损只改单，保留原入场单', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000', qty: '0.02', stopLoss: '48000' })
+    const [entry, stop] = (placed as { ids?: string[] }).ids!
+    await until(() => !!t.records.orders.get(entry)?.exchangeOrderId, '交易所确认入场单')
+    expect((await t.send('order.cancel', { order: stop })).ok).toBe(true)
+    await until(() => t.records.orders.get(stop)?.state === 'canceled', '撤掉随单止损')
+    expect(t.records.orders.get(entry)).toMatchObject({ state: 'working', filledQty: '0' })
+    expect(posts(t.okx, '/api/v5/trade/amend-order').map((item) => item.body)).toEqual([
+      expect.objectContaining({
+        clOrdId: clientOrderIdOf(entry),
+        attachAlgoOrds: [{ attachAlgoClOrdId: clientOrderIdOf(stop), newSlTriggerPx: '0' }],
+      }),
+    ])
+    expect(posts(t.okx, '/api/v5/trade/cancel-algos')).toHaveLength(0)
+  })
+
+  it('市价入场在场所已成交但回报还在路上：明确拒绝改保护，不代人补撤', async () => {
+    const t = await start()
+    const release = t.okx.holdOrders()
+    const placed = await t.placeReady({ type: 'market', qty: '0.02', stopLoss: '58000' })
+    const [entry, stop] = (placed as { ids?: string[] }).ids!
+    await until(() => t.okx.account.positionSize(INST) === '2', '假交易所已成交两张')
+    expect(t.records.orders.get(entry)?.state).toBe('working')
+    const result = await t.send('order.cancel', { order: stop })
+    release()
+    await until(() => t.records.orders.get(entry)?.state === 'filled', '同一入场单收到成交回报')
+    expect(result).toMatchObject({ ok: false, code: 'venue', message: { id: 'service.okx.trade.waitMarketFill' } })
+    expect(t.records.orders.get(stop)).toMatchObject({ parentId: entry, state: 'working' })
+    expect(posts(t.okx, '/api/v5/trade/amend-order')).toHaveLength(0)
+    expect(posts(t.okx, '/api/v5/trade/cancel-algos')).toHaveLength(0)
+    expect((await t.send('order.cancel', { order: stop })).ok).toBe(true)
+    await until(() => t.records.orders.get(stop)?.state === 'canceled', '明确再撤，撤到同一张止损')
+    expect(posts(t.okx, '/api/v5/trade/cancel-algos').map((item) => item.body)).toEqual([
+      [{ instId: INST, algoClOrdId: clientOrderIdOf(stop) }],
+    ])
+  })
+
   it('带止损的市价开多：请求里是 attachAlgoOrds（触发后市价），台账里有止损子单；撤销子单走 cancel-algos', async () => {
     const t = await start()
     const placed = await t.placeReady({ type: 'market', qty: '0.02', stopLoss: '58000' })
@@ -507,9 +545,11 @@ describe('D：随单挂止盈止损（attachAlgoOrds）进台账', () => {
     })
     expect(t.orders()).toHaveLength(2)
 
+    await until(() => t.records.orders.get(placed.id!)?.state === 'filled', '入场成交已进台账，保护已独立')
     const canceled = await t.send('order.cancel', { order: stopId })
     expect(canceled.ok).toBe(true)
     await until(() => t.orders().find((item) => item.id === stopId)!.state === 'canceled', '止损子单撤销写进台账')
+    expect(posts(t.okx, '/api/v5/trade/amend-order')).toHaveLength(0)
     expect(posts(t.okx, '/api/v5/trade/cancel-algos')[0].body).toEqual([
       { instId: INST, algoClOrdId: clientOrderIdOf(stopId!) },
     ])

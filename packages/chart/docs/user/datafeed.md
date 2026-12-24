@@ -140,11 +140,13 @@ const feed = attachDatafeed(chart, datafeed, {
 })
 ```
 
-`status` 是 `{ state, live, loadingHistory, exhausted, message? }`：
+`status` 是 `{ state, live, loadingHistory, exhausted, message?, historyError? }`：
 
 - `state`：`loading` / `ready` / `empty` / `error`。
 - `live`：实时订阅是否连着。
-- `loadingHistory`：正在往左补一页；`exhausted`：再往前没有了。
+- `loadingHistory`：正在往左补一页；`exhausted`：再往前没有了（往左补一页回了空）。第一次拉到的不满 `initial` 根也不直接算到头，
+  看到左边时再补一页，回空才算。
+- `historyError`：往左补的这一页出错了（数据源抛了错）的原因；不算到头，再往左拖会重试，下一页取到就清掉。
 
 可见范围离左边 40 根以内时自动补下一页；补进来的部分淡入，视图不动。`feed.detach()` 取消订阅并取消进行中的请求。
 

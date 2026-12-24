@@ -6,6 +6,7 @@
 // 假在哪里要说清楚：它只实现适配器用到的那几个接口，分页、限条数、「近期接口只留最新一段」这些行为是按记忆里的 OKX 规则写的（待核对），
 // 所以它能证明「适配器按这套规则处理对了」，证明不了「OKX 真的是这套规则」，后者要本机连真行情验。
 
+import { listenHttp } from '../listen-http.ts'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { WebSocket, WebSocketServer } from 'ws'
@@ -74,6 +75,8 @@ export type FakeOkx = {
   refuseConnections(count: number): void
   /** 私有账户（#405）：验签、账户数据、推送。 */
   account: FakeAccount
+  /** 暂存委托频道的推送；返回的函数按原顺序放行，REST 与撮合照常。 */
+  holdOrders(): () => void
   /** WebSocket 登录请求的结果：登录成功 / 被拒的次数在 account.counts；这里是收到过多少条 login。 */
   logins(): number
   /** 接下来 times 次打到 path 的 REST 请求回 OKX 的错误体。 */
@@ -309,7 +312,13 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       send(socket, { arg: privateArg(channel), data })
     }
   }
-  const account = createFakeAccount({ push: pushPrivate })
+  let heldOrders: unknown[][] | null = null
+  const account = createFakeAccount({
+    push(channel, data) {
+      if (channel === 'orders' && heldOrders) heldOrders.push(data)
+      else pushPrivate(channel, data)
+    },
+  })
 
   const book = (instId: string): Book => {
     let current = books.get(instId)
@@ -395,7 +404,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     })
   })
 
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  await listenHttp(server)
   const port = (server.address() as AddressInfo).port
 
   return {
@@ -405,6 +414,16 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     subscriptions,
     sockets: () => sockets.size,
     account: account.api,
+    holdOrders() {
+      if (heldOrders) throw new Error('委托推送已暂停')
+      const queue: unknown[][] = []
+      heldOrders = queue
+      return () => {
+        if (heldOrders !== queue) return
+        heldOrders = null
+        for (const data of queue) pushPrivate('orders', data)
+      }
+    },
     logins: () => logins,
     push,
     setBook(instId, bids, asks) {

@@ -10,9 +10,12 @@
 //   POST   /tasks/runs/<id>/rerun          按当时的任务再跑一次 → {run}
 //   POST   /tasks/runs/<id>/push           {channels: [渠道 id], test?: true} 把这次的报告推一次（人点的推送 / 表单里的测试发送），等各渠道有结果 → {run}（结果在 run.pushes）
 //   POST   /tasks/runs/<id>/preview        {channels: [渠道 id], taskName?} 按渠道排好的消息，不发 → {messages: [{id, name, preset, body, truncated}]}
+//   PUT    /tasks/dataset-sources          页面同步来源选择（service-tools.ts 的 DatasetSourcesSnapshot）→ {syncedAt}；形状不对 400 {error: 'invalid', field: 'body'}
+//   GET    /tasks/dataset-sources          {synced}：最近一次同步，从没同步过是 null
 //   两个推送接口：这次没有报告 409 no_report；没有通知渠道（测试车道）503 no_channels。GET /tasks 另带 channels（可选的通知渠道，不含地址）与 pushAvailable。
 // 完成后推送（#2774）：任务的 push.mode 为 auto 时，报告进收件箱之后经通知路由推到 push.channels（report-push.ts），结果记在运行上。
-// 运行里的工具调用放进页面待执行队列，页面经 /page-calls 取走与交回（page-calls/route.ts）。
+// 运行里的四个只读数据集工具由服务直接执行，按页面最近一次同步的来源选择取数（service-tools.ts，决策记录 0064）；
+// 别的工具调用放进页面待执行队列，页面经 /page-calls 取走与交回（page-calls/route.ts）。
 // 服务没开时不跑：任务只在这个进程里被调度；开服务时错过的定时按任务的策略补一次或跳过（scheduler.ts）。过的关同别的接口：Host、Origin、Bearer token。
 
 import { randomUUID } from 'node:crypto'
@@ -26,12 +29,18 @@ import type { ChatService } from '../chat/route.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
 import type { InboxService } from '../inbox/route.ts'
 import type { PageCallsService } from '../page-calls/queue.ts'
-import { systemClock } from '../sources.ts'
+import { systemClock, type SourceScope } from '../sources.ts'
 import { createFiredMarkers } from './fired-marker.ts'
 import type { ReportChannels } from '../monitor/service.ts'
 import { createReportPusher, type ReportPusher } from './report-push.ts'
 import { createRuns, type Run, type RunVia } from './runs.ts'
 import { createScanner } from './scheduler.ts'
+import {
+  createDatasetSourcesStore,
+  createServiceTools,
+  parseDatasetSources,
+  type DatasetSourcesStore,
+} from './service-tools.ts'
 import { MAX_NAME, MAX_PROMPT, MAX_TASKS, MAX_TOOLS, parsePush, parseTask, type Task } from './task.ts'
 
 export const TASKS_PATH = '/tasks'
@@ -42,6 +51,9 @@ export const SCAN_MS = 1000
 /** 任务文件的版本：Task 的形状变了就加一，旧文件不读（不写迁移，见 AGENTS.md「不保留兼容层」）。2：加了 push（#2774）。 */
 export const TASKS_VERSION = 2
 const MAX_PUSH_REQUEST = 4096
+/** 来源选择的请求体上限：几张表（可信度按数据集一条、组件按形状一张），实际几 KB；起步值，待定（#1981）。 */
+const MAX_SOURCES_REQUEST = 256 * 1024
+export const DATASET_SOURCES_PATH = `${TASKS_PATH}/dataset-sources`
 
 /** 事件触发：来自服务里别的东西（仓库回补跑完）。 */
 export type TaskEvent = 'backfillDone'
@@ -54,6 +66,7 @@ type Scope = {
   save: () => void
   start: (task: Task, via: RunVia) => Run | null
   pusher: ReportPusher
+  datasetSources: DatasetSourcesStore
 }
 
 export type TasksService = {
@@ -74,6 +87,8 @@ export function createTasksService(options: {
   calls: PageCallsService
   /** 报告推送用的通知渠道（监控服务的 reports）；没有（测试车道、没起监控）就不能推。在调用时才取：监控服务比任务服务晚造。 */
   channels?: (principal: Principal) => ReportChannels | null
+  /** 这个范围的数据源（四个只读数据集工具由服务直接执行时取数用）；不给就全部工具都等页面。在调用时才取：数据源中心可能比任务服务晚造。 */
+  sources?: (principal: Principal) => SourceScope | null
 }): TasksService {
   const scopes = new Map<Principal, Scope>()
   const clocks = new Map<Principal, ServiceClock>()
@@ -92,11 +107,14 @@ export function createTasksService(options: {
       }
     }
     const pusher = createReportPusher(() => options.channels?.(principal) ?? null)
+    const datasetSources = createDatasetSourcesStore(dir ? join(dir, 'dataset-sources.json') : undefined)
+    const sources = options.sources
     const runs = createRuns({
       clock,
       chat: options.chat,
       inbox: options.inbox.of(principal),
       calls: options.calls.of(principal),
+      ...(sources ? { tools: createServiceTools(() => sources(principal), datasetSources) } : {}),
       ...(dir ? { path: join(dir, 'runs.json') } : {}),
       // 报告已经进了收件箱：按任务的设置自动推，结果记在运行上；推送失败不影响归档。
       onDone: (run, task) => {
@@ -131,6 +149,7 @@ export function createTasksService(options: {
       save,
       start,
       pusher,
+      datasetSources,
       stop: () => {
         stopScan()
         runs.close()
@@ -215,6 +234,13 @@ export async function routeTasks(
       scope.tasks.push(task)
       scope.save()
       return reply(200, { task })
+    }
+    if (pathname === DATASET_SOURCES_PATH) {
+      if (method === 'GET') return reply(200, { synced: scope.datasetSources.get() })
+      if (method !== 'PUT') return reply(405, { error: 'method_not_allowed' })
+      const snapshot = parseDatasetSources(await readJson(request, MAX_SOURCES_REQUEST))
+      if (!snapshot) return reply(400, { error: 'invalid', field: 'body' })
+      return reply(200, { syncedAt: scope.datasetSources.set(snapshot, scope.clock.now()).syncedAt })
     }
     const runMatch = /^\/tasks\/runs\/([^/]+)(?:\/(stop|rerun|push|preview))?$/.exec(pathname)
     if (runMatch) {

@@ -50,8 +50,8 @@ import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type
 import { LAUNCH_PATH, type Site } from './site.ts'
 import { createMainHub, type SourceHub } from './sources.ts'
 
-/** 只绑回环地址，不开放配置：本机服务不给局域网用。 */
-export const LISTEN_HOST = '127.0.0.1'
+import { listenHttp, LISTEN_HOST } from './listen-http.ts'
+export { LISTEN_HOST }
 
 /** 同时最多多少条 WebSocket 连接：主线程、两个 Worker，加上开发热更新留下的；起步值。 */
 export const MAX_CONNECTIONS = 16
@@ -60,6 +60,9 @@ export const MAX_CONNECTIONS = 16
 export type DevExtension = {
   /** 车道的 token 对应哪条车道；不认识返回 null。 */
   resolveToken(token: string): Credential | null
+  sourceManagementOf?(
+    principal: Credential['principal'],
+  ): Required<Pick<ServiceOptions, 'dataSources' | 'credentials'>> | undefined
   /** 处理 /__test/ 下的请求（自己验管理 token）；返回 true 表示处理了。 */
   route(request: IncomingMessage, response: ServerResponse, port: number): Promise<boolean>
   /** 服务要关了。 */
@@ -261,7 +264,9 @@ export function createService(options: ServiceOptions): Service {
         return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: 'POST, OPTIONS' })
       return send(response, 200, { url: options.site.launchUrl(port) }, cors)
     }
-    const dataSources = await options.dataSources?.(request, pathname, decision.role)
+    const management =
+      decision.principal === MAIN_PRINCIPAL ? options : options.dev?.sourceManagementOf?.(decision.principal)
+    const dataSources = await management?.dataSources?.(request, pathname, decision.role)
     if (dataSources) return send(response, dataSources.status, dataSources.body, cors)
     const listReply = await routeConnectionList(
       options.connectionList,
@@ -296,7 +301,7 @@ export function createService(options: ServiceOptions): Service {
     if (await routeMcpAdmin(options.mcp, request, response, pathname, decision.role, decision.principal, port, cors))
       return
     if (await routeResearch(research, hub, request, response, pathname, decision.role, decision.principal, cors)) return
-    const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
+    const credentials = await routeCredentials(management?.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)
     if (request.method !== 'GET')
       return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: CORS_METHODS })
@@ -352,19 +357,11 @@ export function createService(options: ServiceOptions): Service {
       server.on('upgrade', upgrade)
       listening = server
       try {
-        await new Promise<void>((resolve, reject) => {
-          server.once('error', reject)
-          // 端口 0：让系统挑一个空闲的，每次启动不同。
-          server.listen(port, LISTEN_HOST, () => {
-            server.off('error', reject)
-            resolve()
-          })
-        })
+        return await listenHttp(server, port)
       } catch (error) {
         listening = null
         throw error
       }
-      return (server.address() as AddressInfo).port
     },
     async close() {
       const server = listening

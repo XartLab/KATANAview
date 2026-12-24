@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { listenHttp } from '../listen-http.ts'
 import { readFileSync } from 'node:fs'
 import { createServer as createHttpServer, type Server } from 'node:http'
 import { connect, type AddressInfo } from 'node:net'
@@ -69,10 +70,10 @@ async function rig(expectedHost: string) {
       track(tunnel)
     })
     proxies.push(proxy)
-    await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve))
+    await listenHttp(proxy)
     return (proxy.address() as AddressInfo).port
   }
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  await listenHttp(server)
   const firstPort = await startProxy(connects)
   for (const name of [
     'HTTPS_PROXY',
@@ -142,7 +143,7 @@ describe('真实 OKX 客户端经本地 CONNECT 代理（设置里选自定义�
       socket.on('error', () => {})
       held.add(socket)
     })
-    await new Promise<void>((resolve) => stuck.listen(0, '127.0.0.1', resolve))
+    await listenHttp(stuck)
     through((stuck.address() as AddressInfo).port)
     const stream = createOkxStream({ log: () => {}, network, reconnectMs: 20 })
     const links: string[] = []

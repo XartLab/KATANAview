@@ -162,6 +162,10 @@ export type FeedStatus = {
   loadingHistory: boolean
   exhausted: boolean
   message?: string
+  /**
+   * 往左翻页这次没取到的原因（数据源抛了错）：跟 exhausted（数据源说没有更早的了）不同，再往左拖会重试；下一页取到了就清掉。
+   */
+  historyError?: string
 }
 
 /** 接数据的序列：主序列或加上的序列（chart.mainSeries() / chart.addSeries() 给的）。 */
@@ -280,9 +284,10 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
     report({ loadingHistory: true })
     void hold(
       loadOlder()
-        .then((added) => report({ loadingHistory: false, exhausted: added === 0 }))
+        .then((added) => report({ loadingHistory: false, exhausted: added === 0, historyError: undefined }))
         .catch((error: unknown) => {
-          if (!detached) report({ loadingHistory: false, message: errorText(error) })
+          // 这一页没取到不是到头：不标 exhausted，看到左边时再翻会重试；原因单独报，宿主写在图上（不跟实时行情的说明混在 message 里）。
+          if (!detached) report({ loadingHistory: false, historyError: errorText(error) })
         }),
     )
   }
@@ -334,7 +339,9 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
       count = bars.length
       firstTime = bars[0]?.time ?? queued[0].time
       for (const bar of queued) series.update(bar)
-      report({ state: 'ready', exhausted: bars.length < initial })
+      // 第一批不满 initial 根时不直接当到头：数据源可能只是这次没取全（A 股分钟线腾讯给了最近 320 根、更早的那段这次没取到，#3032），
+      // 看到左边时再翻一页，回空才到头。多花一次请求，换来不把「这次没取到」误报成「没有了」。
+      report({ state: 'ready', exhausted: false })
       if (options.series) follow()
     })
     .catch((error: unknown) => {

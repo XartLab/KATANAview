@@ -38,6 +38,12 @@ To enable: replace RELEASES_URL with the releases page and remove the comment ma
 - **Practice without risk.** Replay history and trade it on a virtual account; a global trade lock keeps orders off real ones.
 - **No fake data.** A panel without a feed says so. It never draws a sample chart.
 
+## What KATANAview is, and is not
+
+KATANAview is professional market-analysis software. You connect your own broker and exchange accounts through their APIs, see your market data and accounts in one workspace, and analyse volume, order flow and liquidity to make your own decisions. Orders you place go through your own broker or exchange.
+
+It is not a broker, an exchange or a trading venue: it does not match orders, trade on your behalf, or hold funds. It does not give investment advice or trading signals; any analysis it shows comes with its sources, and every decision is yours.
+
 <h2><a id="highlights"></a><img src="docs/assets/readme/plate-01-highlights.png" alt="Highlights" width="100%"></h2>
 
 <p align="center">

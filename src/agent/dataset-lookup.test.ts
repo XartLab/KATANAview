@@ -15,8 +15,9 @@ import '../i18n/test-locale'
 import { serviceSources } from '../connections/sources/service-sources'
 import { WORKSPACE_STORAGE_KEY, emptyWorkspaceState, serializeWorkspaceState } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
-import { LOOKUP_ROWS_PER_TABLE, datasetHealth, lookupSymbol } from './dataset-lookup'
-import { MAX_RESULT_CHARS } from './result-limit'
+import { LOOKUP_ROWS_PER_TABLE } from '@katanaview/market/agent-datasets'
+import { datasetHealth, lookupSymbol } from './datasets'
+import { MAX_RESULT_CHARS } from '@katanaview/market/agent-result-limit'
 
 // 按品种查遍数据集与数据集的健康（#2773，TSP H02 / H07）。
 // 「功能不在就会失败」：把 cellHas 里的 cnRefOf 换成原样相等，表里写法不同的（北交所、类别列）两条红；把 capRows 换成全收，截断那条红；

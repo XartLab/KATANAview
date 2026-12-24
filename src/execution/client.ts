@@ -14,6 +14,7 @@ import {
   type PendingExecution,
   type RejectCode,
   type PaperAccountInput,
+  type PaperSettingsInput,
   type ReplayAccountInput,
   type RiskActionInput,
   type RiskProbeResult as WireRiskProbeResult,
@@ -61,7 +62,7 @@ export type MarginAccountResult = Translated<WireMarginAccountResult>
 export type OrderRequest = OrderRequestInput
 /** 有效期（网关校验账户的场所支不支持）。 */
 export type Tif = NonNullable<OrderRequestInput['tif']>
-export type { PaperAccountInput, PendingExecution, ReplayAccountInput }
+export type { PaperAccountInput, PaperSettingsInput, PendingExecution, ReplayAccountInput }
 
 /** 全平里每一条（账户，品种）的结果。 */
 export type FlattenLeg = { accountId: string; instrument: string; ok: boolean; message: string }
@@ -524,6 +525,9 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     openPaperAccount: (input: PaperAccountInput) => command('account.paper.open', { input }),
     /** 重置模拟盘账户：挂单撤掉，持仓与成交清空，资金回初始。 */
     resetPaperAccount: (account: string) => command('account.paper.reset', { account }),
+    /** 改模拟盘的费率与滑点（#3044）：只影响之后的成交。 */
+    updatePaperSettings: (account: string, input: PaperSettingsInput) =>
+      command('account.paper.settings', { account, input }),
     resumeReplayAccount: (account: string) => command('account.replay.resume', { account }),
     finishReplayAccount: (account: string) => command('account.replay.finish', { account }),
     deleteReplayRecord: (account: string) => command('account.replay.delete', { account }),

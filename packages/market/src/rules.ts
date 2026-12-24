@@ -3,6 +3,7 @@ import { venueById } from './catalog'
 import type { Instrument } from './instruments'
 import type { Message } from './wire/message'
 import { BSE_RULES, RULE_LAYERS, TRADING_CALENDARS } from './rules-cn'
+import { ETF_RULE_HISTORY, ETF_SAME_DAY, ETF_TWENTY_PERCENT } from './etf-rules-cn'
 
 // 交易规则（决策记录 0019）：规则跟着品种走，写成「交易所默认值 + 板块 / 标记 / 品种类别的分层 + 数据源按品种的覆盖」，面板只读规则、不按市场写分支。
 // 形状照 TradingView 图表库的 LibrarySymbolInfo（时区、交易时段、最小价位由数据源随品种给，2026-10-15 读，见 0019）。
@@ -123,13 +124,42 @@ const matches = (layer: RuleLayer, instrument: PricedInstrument, date: string): 
  * 这个品种在这一刻（毫秒时间戳）适用的规则：交易所默认值，叠板块 / 标记 / 类别的分层，再叠数据源给的品种覆盖；
  * 新上市前几个交易日不设涨跌幅。交易所没有规则（加密货币交易所等）时是 null，调用方当「没有这些规则」处理。
  */
+/**
+ * 沪深 ETF 按交易所名单（etf-rules-cn.ts，#3039）：名单上的从生效日起 T+0、涨跌幅 20%；不在名单上的照交易所默认（±10%、T+1）。
+ * 不按简称、不按代码段猜（同 TSP etf_rules.py 的口径）。叠在分层之后、数据源的品种覆盖之前。
+ */
+function etfPatch(instrument: PricedInstrument, date: string): RulesPatch {
+  if (instrument.kind !== 'fund' || !instrument.symbol) return {}
+  const ref = `${instrument.symbol}.${instrument.venue}`
+  const patch: RulesPatch = {}
+  const sameDay = ETF_SAME_DAY[ref]
+  if (sameDay && sameDay <= date) patch.settlement = 'T+0'
+  const twenty = ETF_TWENTY_PERCENT[ref]
+  if (twenty && twenty <= date) patch.priceLimitPercent = 20
+  for (const span of ETF_RULE_HISTORY)
+    if (span.ref === ref && span.from <= date && date <= span.until) {
+      if (span.priceLimitPercent !== undefined) patch.priceLimitPercent = span.priceLimitPercent
+      if (span.settlement !== undefined) patch.settlement = span.settlement
+    }
+  return patch
+}
+
+/** 这个品种在名单上的那几个生效日（priceLimitSchedule 取样用）。 */
+function etfDates(instrument: PricedInstrument): string[] {
+  if (instrument.kind !== 'fund' || !instrument.symbol) return []
+  const ref = `${instrument.symbol}.${instrument.venue}`
+  const dates = [ETF_TWENTY_PERCENT[ref]].filter((date): date is string => date !== undefined)
+  for (const span of ETF_RULE_HISTORY) if (span.ref === ref) dates.push(span.from, nextDay(span.until))
+  return dates
+}
+
 export function rulesFor(instrument: PricedInstrument, time: number): TradingRules | null {
   const base = venueById(instrument.venue)?.rules
   if (!base) return null
   const { date } = localClock(time, base.timeZone)
   let rules: TradingRules = { ...base }
   for (const layer of RULE_LAYERS) if (matches(layer, instrument, date)) rules = { ...rules, ...layer.rules }
-  rules = { ...rules, ...instrument.rules }
+  rules = { ...rules, ...etfPatch(instrument, date), ...instrument.rules }
   const days = rules.noLimitListingDays ?? 0
   if (days > 0 && instrument.listedOn && instrument.listedOn <= date) {
     if (tradingDaysBetween(instrument.listedOn, date, rules.calendar) <= days)
@@ -158,6 +188,7 @@ export function priceLimitSchedule(instrument: Instrument): { from: string | nul
     if (layer.from) dates.add(layer.from)
     if (layer.until) dates.add(layer.until)
   }
+  for (const date of etfDates(instrument)) dates.add(date)
   const listed = instrument.listedOn
   if (listed) {
     dates.add(listed)
@@ -191,7 +222,7 @@ const decimals = (step: number) => {
 
 /** 价格精度要读的品种字段（图表的 PriceGrid 只带这些也能算）。 */
 export type PricedInstrument = Pick<Instrument, 'venue' | 'precision' | 'tickSize'> &
-  Partial<Pick<Instrument, 'board' | 'flags' | 'kind' | 'rules' | 'listedOn'>>
+  Partial<Pick<Instrument, 'board' | 'flags' | 'kind' | 'rules' | 'listedOn' | 'symbol'>>
 
 /** 这一刻的最小变动价位：规则表（类别层，基金 0.001 元）与数据源的品种覆盖盖过目录里的；交易所没有规则的用目录的。 */
 export const tickSizeOf = (instrument: PricedInstrument, at: number = Date.now()): number =>
@@ -258,6 +289,47 @@ export function settlementBasis(
   if (!rules) return null
   const tradeDateOf = (at: number) => tradingDayOn(localClock(at, rules.timeZone).date, rules.calendar)
   return { settlement: rules.settlement, today: tradeDateOf(time), tradeDateOf }
+}
+
+/** 往后找下一次集合竞价最多看几天：最长的休市（春节）连周末不超过 10 个自然日，取 30 天的余量。 */
+const AUCTION_LOOKAHEAD_DAYS = 30
+
+/** 交易所当地某天某个钟点的 UTC 毫秒（时区偏移从那一刻反推，跟 sim/ashare.ts 的 barSpans 同一种写法）。 */
+function localMoment(date: string, clock: string, timeZone: string): number {
+  const guess = Date.parse(`${date}T${clock}:00Z`)
+  const local = localClock(guess, timeZone)
+  return guess - (Date.parse(`${local.date}T${local.clock}:00Z`) - guess)
+}
+
+/**
+ * 下一次集合竞价（#3044，模拟盘的次日开盘单、今日收盘单）：after 这一刻之后（不含）的第一个开盘或收盘。
+ * 开盘取连续竞价开始那一刻（沪深 9:30：9:25 撮合出的开盘价在 9:30 前不变，模拟行情 9:30 才出第一根）；
+ * 收盘取收盘集合竞价结束那一刻（沪深 15:00）。时段与休市日由规则表给（rules-cn.ts），不写死钟点。交易所没有规则（加密）是 null。
+ * from 是这一次集合竞价开始的时刻（开盘 9:15、收盘 14:57）。
+ */
+export function nextAuction(
+  instrument: PricedInstrument,
+  kind: 'open' | 'close',
+  after: number,
+): { day: string; at: number; from: number } | null {
+  const rules = rulesFor(instrument, after)
+  if (!rules) return null
+  const span =
+    kind === 'open'
+      ? rules.sessions.find((item) => item.phase === 'continuous')
+      : [...rules.sessions].reverse().find((item) => item.phase === 'close_auction')
+  if (!span) return null
+  const clock = kind === 'open' ? span.from : span.to
+  // 这一次集合竞价从什么时候开始（开盘集合竞价 9:15、收盘集合竞价 14:57）：场所要在这之后看到过行情，才认越过 at 的那一笔是它的价
+  const auction = rules.sessions.find((item) => item.phase === (kind === 'open' ? 'open_auction' : 'close_auction'))
+  const start = Date.parse(`${localClock(after, rules.timeZone).date}T00:00:00Z`)
+  for (let index = 0; index <= AUCTION_LOOKAHEAD_DAYS; index += 1) {
+    const day = new Date(start + index * DAY).toISOString().slice(0, 10)
+    if (!isTradingDay(day, rules.calendar)) continue
+    const at = localMoment(day, clock, rules.timeZone)
+    if (at > after) return { day, at, from: auction ? localMoment(day, auction.from, rules.timeZone) : at }
+  }
+  return null
 }
 
 /**

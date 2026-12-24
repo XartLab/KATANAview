@@ -27,6 +27,7 @@ import {
   type Changes,
   type CostMethod,
   type Fee,
+  type TradePricing,
   type FeeKind,
   type FileMeta,
   type InstrumentKind,
@@ -108,6 +109,8 @@ export type TradeInput = {
   effectHint?: 'open' | 'close' | null
   note?: string
   playbookId?: string | null
+  /** 成交价的来历（模拟盘写，#3044）。 */
+  pricing?: TradePricing | null
 }
 
 export type OrderInput = {
@@ -151,6 +154,8 @@ export type OrderPatch = {
   parentId?: string
   /** 回放场所用它记括号单、保护单的归属（'bracket:<入场单号>'、'oco:<组首单号>'），恢复会话时据此接回。 */
   exchangeOrderId?: string | null
+  /** 场所把这张单顺延了一次（#3044）：写原因，过程里记一步 deferred；不改别的字段。 */
+  deferred?: string
 }
 
 export type CashflowInput = {
@@ -269,6 +274,10 @@ export type LedgerAction =
         margin?: MarginSetting
         /** 交易所账户的通道状态与对账结果（只由适配器改，只在模拟、实盘账户上；整条替换）。 */
         venue?: VenueMeta
+        /** 模拟盘的费率与滑点（只由适配器改，只在模拟盘账户上；#3044）：给了的项替换，只影响之后的成交。 */
+        paper?: Partial<
+          Pick<PaperMeta, 'commissionRate' | 'commissionMin' | 'stampRate' | 'transferRate' | 'slippageBps'>
+        >
       }
     }
   | { type: 'account.delete'; account: string; withRecords?: boolean }
@@ -605,6 +614,8 @@ function paperMetaFrom(value: unknown): PaperMeta | Message {
   const commissionMin = dec(value.commissionMin)
   const stampRate = dec(value.stampRate)
   const transferRate = dec(value.transferRate)
+  const slippageBps = value.slippageBps === undefined ? undefined : dec(value.slippageBps)
+  if (slippageBps === null || (slippageBps !== undefined && Number(slippageBps) < 0)) return bad
   if (
     initialCash === null ||
     commissionRate === null ||
@@ -626,6 +637,7 @@ function paperMetaFrom(value: unknown): PaperMeta | Message {
     commissionMin,
     stampRate,
     transferRate,
+    ...(slippageBps !== undefined ? { slippageBps } : {}),
     resets,
     lastResetAt,
   }
@@ -770,6 +782,14 @@ function parseTrade(
   const orderId = optText(input.orderId, MAX_ID)
   const note = optText(input.note, MAX_NOTE)
   const playbookId = optText(input.playbookId, MAX_ID)
+  const pricing = pricingFrom(input.pricing)
+  if (pricing === undefined)
+    return /*i18n*/ {
+      id: 'ledger.trade.badPricing',
+      message:
+        '{where}：pricing 要有 basis（open_auction、close_auction、last、limit）、raw（大于 0）与 slippageBps（不小于 0）',
+      values: { where },
+    }
   if (execId === undefined || orderId === undefined || note === undefined || playbookId === undefined)
     return /*i18n*/ {
       id: 'ledger.trade.badTextFields',
@@ -791,7 +811,20 @@ function parseTrade(
     effectHint,
     note: note ?? '',
     playbookId,
+    ...(pricing ? { pricing } : {}),
   }
+}
+
+const PRICING_BASES: readonly TradePricing['basis'][] = ['open_auction', 'close_auction', 'last', 'limit']
+
+/** 成交价的来历（#3044）：不给是 null；给了三项都要对。 */
+function pricingFrom(value: unknown): TradePricing | null | undefined {
+  if (value === undefined || value === null) return null
+  if (!isRecord(value) || !PRICING_BASES.includes(value.basis as TradePricing['basis'])) return undefined
+  const raw = typeof value.raw === 'string' ? normalize(value.raw) : null
+  const bps = typeof value.slippageBps === 'string' ? normalize(value.slippageBps) : null
+  if (raw === null || bps === null || !parseDec(raw)!.gt(0) || parseDec(bps)!.lt(0)) return undefined
+  return { basis: value.basis as TradePricing['basis'], raw, slippageBps: bps }
 }
 
 /** 有交易所成交号用成交号；没有就用字段拼的键，加上「文件里第几条完全相同的」，这样同一份文件再导入能一条条对上，文件里确实重复的两笔仍是两笔。 */
@@ -1379,6 +1412,8 @@ function updateOrders(
         return fail(/*i18n*/ { id: 'ledger.update.badExchangeOrderId', message: 'exchangeOrderId 不合法' })
       next.exchangeOrderId = ref
     }
+    if (patch.deferred !== undefined && optText(patch.deferred, MAX_NOTE) == null)
+      return fail(/*i18n*/ { id: 'ledger.update.badDeferred', message: 'deferred 是不超过 500 字的原因' })
     if (patch.parentId !== undefined) {
       const parent = text(patch.parentId, MAX_ID)
       if (parent === null || (order.parentId != null && order.parentId !== parent) || parent === order.id)
@@ -1419,6 +1454,7 @@ function orderSteps(before: Order, after: Order, patch: Record<string, unknown>,
   if ((before.triggerPxType ?? 'last') !== (after.triggerPxType ?? 'last'))
     changes.push(`trigger ${before.triggerPxType ?? 'last'} → ${after.triggerPxType ?? 'last'}`)
   if (changes.length > 0) steps.push({ time: at, kind: 'amended', note: changes.join('; ') })
+  if (typeof patch.deferred === 'string') steps.push({ time: at, kind: 'deferred', note: patch.deferred })
   if (before.state !== after.state && after.state !== 'working') {
     const note = after.state === 'rejected' || after.state === 'canceled' ? after.comment : ''
     steps.push({ time: at, kind: after.state, note })
@@ -2581,6 +2617,23 @@ export function applyLedgerAction(
           if (isMessage(merged)) return fail(merged)
           next.replay = merged
         }
+      }
+      if (patch.paper !== undefined) {
+        if (!isAdapter(ctx.origin) || account.source !== 'paper' || !account.paper || !isRecord(patch.paper))
+          return fail(
+            /*i18n*/ { id: 'ledger.account.paperByAdapter', message: '模拟盘的设置只由适配器记在模拟盘账户上' },
+          )
+        const { commissionRate, commissionMin, stampRate, transferRate, slippageBps } = patch.paper
+        const merged = paperMetaFrom({
+          ...account.paper,
+          ...(commissionRate !== undefined ? { commissionRate } : {}),
+          ...(commissionMin !== undefined ? { commissionMin } : {}),
+          ...(stampRate !== undefined ? { stampRate } : {}),
+          ...(transferRate !== undefined ? { transferRate } : {}),
+          ...(slippageBps !== undefined ? { slippageBps } : {}),
+        })
+        if (isMessage(merged)) return fail(merged)
+        next.paper = merged
       }
       if (patch.venue !== undefined) {
         const bitAccount = account.external?.provider === 'bit'

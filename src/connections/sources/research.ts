@@ -33,6 +33,21 @@ export type BacktestTrade = {
   maxRunup: number
   maxDrawdown: number
   open: boolean
+  /** 出场原因、止损止盈的触发价、被推迟的原因与原定的价（执行包 strategy-sim 的 X5，#3039）；Pine 路径没有，未平的是 null。 */
+  exitReason?: BacktestExitReason | null
+  exitTrigger?: number | null
+  exitDeferred?: BacktestBlock['reason'] | null
+  exitIntended?: number | null
+}
+
+export const EXIT_REASONS = ['signal', 'stop-loss', 'take-profit', 'max-hold'] as const
+export type BacktestExitReason = (typeof EXIT_REASONS)[number]
+
+/** 回测面板里设的离场规则（百分数、交易日数，null 是不开），随请求交给服务。 */
+export type BacktestExits = {
+  stopLossPercent: number | null
+  takeProfitPercent: number | null
+  maxHoldDays: number | null
 }
 
 export type BacktestFill = {
@@ -52,8 +67,8 @@ export type BacktestSkip = { bar: number; reason: 'zero-qty' | 'last-bar' | 'unf
 /** A 股约束拦下的出场（这一根没卖成、留到下一根）：跌停卖不掉、T+1 当天不能卖。 */
 export type BacktestBlock = { bar: number; reason: 'limit-down' | 't1' }
 
-/** 手续费的三个部分：佣金、印花税、过户费（没开 A 股约束时只有佣金）。 */
-export type BacktestCosts = { commission: number; stamp: number; transfer: number }
+/** 手续费的三个部分：佣金、印花税、过户费（没开 A 股约束时只有佣金）；slippage 是滑点让成交价变差的金额（已在成交价里，不是手续费）。 */
+export type BacktestCosts = { commission: number; stamp: number; transfer: number; slippage?: number }
 
 /** 日线基准对齐到每根 K 线的收盘（closes 与 K 线等长，起点之前没有是 null）；取不到时是 error 加原因。 */
 export type BacktestBenchmark =
@@ -164,6 +179,13 @@ function isTrade(value: unknown): value is BacktestTrade {
       'maxDrawdown',
     ].every((key) => isNum(value[key])) &&
     ['exitSignal', 'exitBar', 'exitTime', 'exitPrice'].every((key) => isNumOrNull(value[key])) &&
+    ['exitTrigger', 'exitIntended'].every((key) => value[key] === undefined || isNumOrNull(value[key])) &&
+    (value.exitReason === undefined ||
+      value.exitReason === null ||
+      (EXIT_REASONS as readonly unknown[]).includes(value.exitReason)) &&
+    (value.exitDeferred === undefined ||
+      value.exitDeferred === null ||
+      (BLOCK_REASONS as readonly unknown[]).includes(value.exitDeferred)) &&
     typeof value.open === 'boolean'
   )
 }
@@ -203,7 +225,13 @@ export function parseBacktest(value: unknown): BacktestResult | null {
   if (blocks !== undefined && (!Array.isArray(blocks) || !blocks.every(isBlock))) return null
   if (
     costs !== undefined &&
-    !(isRecord(costs) && isNum(costs.commission) && isNum(costs.stamp) && isNum(costs.transfer))
+    !(
+      isRecord(costs) &&
+      isNum(costs.commission) &&
+      isNum(costs.stamp) &&
+      isNum(costs.transfer) &&
+      (costs.slippage === undefined || isNum(costs.slippage))
+    )
   )
     return null
   if (
@@ -346,6 +374,8 @@ export function createResearchClient(
         qtyStep: string
         /** A 股约束（T+1、涨跌停、申报单位、费率）：不给就不约束。 */
         ashare?: AshareConstraints
+        /** 离场规则（止损止盈、最长持有）：不给就只按信号出场。 */
+        exits?: BacktestExits
         /** 日线基准：数据源 id、品种与实际图表周期（非时间柱传 null）。 */
         benchmark?: { source: string; symbol: string; interval: string | null }
       },

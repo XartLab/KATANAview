@@ -3,8 +3,8 @@
 - **先补测试再改行为。** 交付前 `pnpm test`、`pnpm typecheck`、`pnpm build` 都要过；动了界面、图表或启动与连接的路径再跑 `pnpm test:e2e`（只有冒烟集，见下），改了界面还要自己点一遍、贴截图。
 - **开发中用快门禁 `pnpm test:quick`**（`scripts/test-quick.mjs`，#1008）：取相对主干 main 的改动（含未提交与未跟踪；远端按地址认 `XartLab/KATANAview`，
   不认名字，#2294），只对改动文件跑 `vp check`，
-  跑便宜的结构检查，再用 `vp test related` 只跑 import 图上碰得到改动的单测，每项打印耗时；没有改动就只跑全仓库的 `vp check`。
-  不跑 knip、文档链接、许可证、内部名、国际化、包打包。**推送前仍要跑一次全量 `pnpm test`**，CI 也跑全量。
+  跑结构与[决定检查](../agents/domain.md)。除 import 图上的相关单测，还按改动、直接依赖与业务流程补跑对端单测，例如改 A 股存档也查内置工具的交易日。删除或改名也按原路径匹配。指定测试若未被测试框架识别或未入执行清单，快检失败。关联测试通过仅说明覆盖到的条件成立，用户流程仍要核对未测环节和跳过的步骤。
+  knip、文档链接、许可证、内部名、国际化、包打包留给[本机整批门禁](local-ci.md)。
   `TEST_QUICK_BASE=HEAD pnpm test:quick` 把基准换成 HEAD（只看还没提交的改动）。
   **相关单测有预算（#2232）**：先用 `scripts/list-related-tests.mjs`（vitest Node API，只列不跑）列出每个改动文件的相关测试；超过 `QUICK_TEST_FILE_BUDGET`（80，`scripts/quick-related.mjs`）个的枢纽文件
   （经 `export *` 总出口导出的文件会让 `vitest related` 退化成近全量，2026-11-21 实测 `packages/market/src/wire/dataset.ts` 是 340 个、494 s）只跑同目录与同名的测试，汇总标「部分（超预算）」，并打印被削的枢纽文件；
@@ -30,6 +30,8 @@
   不要再起一套进程内的假 Datafeed。冒烟集一律经本机服务的测试车道收行情（下面「浏览器测试：只留冒烟集」）。
 - **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`pnpm dev:all` 起界面和本机服务，打开它打印的界面地址，
   连上「模拟行情」、选品种、看图；纯 `build` + `vp preview` 的页面没有服务，见下），看过截图（给自己看的，不进仓库）、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
+
+本机 HTTP 夹具用 `packages/service/src/listen-http.ts` 的 `listenHttp(server)`。它只绑定回环地址，动态端口遇到 Fetch 禁用值时先释放再分配，显式端口不改。不要在业务请求上重试来掩盖监听错误。
 
 ## 浏览器测试：只留冒烟集
 
@@ -73,7 +75,7 @@ pnpm test:journeys                                   # 只跑 journeys/，跑完
 
 - 冒烟集走完整界面：`playwright.config.ts` 起本机服务（`packages/service/src/standalone.ts`，测试车道，时间固定）和整个应用的打包产物预览（先 `scripts/e2e-build.mjs app` 打包，源码哈希没变就跳过，`E2E_REBUILD=1` 强制重打；#1678）。
   `E2E_DEV=1` 改连开发服务器，本地改一点跑一条时不必先打包。端口默认 5330 起连用三个，同一台机器上几个工作副本同时跑各设一个 `E2E_PORT`。
-- 行情只走本机服务的测试车道（`e2e/lanes.ts`、`e2e/journeys/app.ts` 的 `lane` 夹具）：每条用例一条车道，自己的 token 与时钟，不往存储里预先塞工作区，不连外网。
+- 行情只走本机服务的测试车道（`e2e/lanes.ts`、`e2e/journeys/app.ts` 的 `lane` 夹具）：每条用例一条车道，自己的 token、时钟、自定义行情源和扩展运行器，不往存储里预先塞工作区，不连外网。配置、密钥与重新检测都跟随当前车道，即使同名也不读写主范围或其他车道。用 `installPack(lane, dir)` 把运行器装进当前车道。共用服务的引擎桥指向测试服务拒绝升级的地址，避免连接开发机正在运行的引擎。
 - 只跑 1 倍缩放（`E2E_DPR` 可以另给）。CI 上 4 个 worker（`E2E_WORKERS` 可覆盖，起始值，#2366）、失败重试 1 次（重试后过的在报告里标 flaky）。
 - `scripts/e2e.mjs` 仍按图表包、面板组、整个应用组三组分派（`scripts/e2e-route.mjs`、`e2e/app-specs.ts`），没有用例的组不跑。现在面板组没有用例，跑的是图表包和整个应用组。
 - 面板测试台（`e2e/harness/`，`panel.html` 挂单个面板）不再有浏览器测试，留着给出截图和[组件工作台](component-workbench.md)单独打开一个面板。

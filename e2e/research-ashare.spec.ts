@@ -140,14 +140,17 @@ test('research-ashare-backtest', async ({ page }) => {
     await report.getByRole('button', { name: '交易列表' }).click()
     const table = report.getByRole('grid', { name: '交易列表' })
     await expect(table.getByRole('row').nth(1)).toBeVisible()
-    return table
-      .locator('[role=gridcell][data-col=entry]')
-      .evaluateAll((cells) => cells.map((cell) => ({ text: cell.textContent, signal: cell.getAttribute('title') })))
+    return table.getByRole('row').evaluateAll((rows) =>
+      rows.map((row) => ({
+        side: row.querySelector('[data-col="side"]')?.textContent,
+        signal: row.querySelector('[data-col="entry"]')?.getAttribute('title'),
+        entry: row.querySelector('[data-col="entry"]')?.textContent,
+      })),
+    )
   }
-  // 信号在 02-24、06-29 收盘（涨停），下一个交易日开盘还是涨停价：买入撤单、不成交，没有 02-25 与 06-30 进场的交易；
-  // 02-25 收盘又是涨停，02-26 才买进。进场列显示时间，悬停读信号。
+  // 日线只显示日期。分格读方向和进场信号，避免把出场日或紧邻的价格算进去。
   const enteredOn = (rows: Awaited<ReturnType<typeof entryRows>>, day: string) =>
-    rows.some(({ text, signal }) => text?.startsWith(`${day} `) && signal === `Limit-up · ${text}`)
+    rows.some(({ side, entry, signal }) => side === '多' && entry === day && signal === 'Limit-up · ' + day)
   const fillsOn = await entryRows()
   expect(enteredOn(fillsOn, '2026-02-26'), '02-26 的买入是成交的').toBe(true)
   expect(enteredOn(fillsOn, '2026-02-25'), '02-25 开盘涨停价：买入不成交').toBe(false)
@@ -156,7 +159,10 @@ test('research-ashare-backtest', async ({ page }) => {
   // 成交约束页：规则（ST 的幅度随日期变：2026-07-06 起由 5% 改 10%）、挡了几次。
   await report.getByRole('button', { name: '成交约束' }).click()
   const rules = report.getByRole('table', { name: '成交约束' })
-  await expect(rules.getByRole('row', { name: /涨停开盘买不到/ })).not.toContainText(/ 0 次$/)
+  // 挡了几次在「约束挡下的」那张表（#3039 把成交约束页分成出场原因、约束挡下的、规则与口径三块）。
+  await expect(
+    report.getByRole('table', { name: '约束挡下的' }).getByRole('row', { name: /涨停开盘买不到/ }),
+  ).not.toContainText(/ 0 次$/)
   await expect(rules.getByRole('row', { name: /涨跌幅/ })).toContainText('±5%')
   await expect(rules.getByRole('row', { name: /涨跌幅/ })).toContainText('±10%')
   await expect(rules.getByRole('row', { name: /交收/ })).toContainText('T+1')

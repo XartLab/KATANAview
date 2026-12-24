@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Review changes after an agent reads an unverified indicator script.** Panel edits stay in preview until you accept them, even if the agent has permission to edit directly.'
+time: 2026-12-24T11:20:47.827135+08:00
