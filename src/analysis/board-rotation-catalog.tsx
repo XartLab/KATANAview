@@ -4,6 +4,7 @@ import type { ComponentApi } from '@a2ui/web_core/catalog'
 import { DynamicValueSchema } from '@a2ui/web_core/v1_0'
 import { tradingMinute } from '@katanaview/market/cn-board-intraday'
 import { useLingui } from '@lingui/react/macro'
+import { useState } from 'react'
 import { z } from 'zod'
 import { BoardRotationView, type RotationPoint } from './adapters/BoardRotationView'
 import { linesOf, type Metric, type Side } from './board-rotation-model'
@@ -33,13 +34,30 @@ const BoardRotationApi = {
 
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 
+const paramsOf = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
+const metricOf = (params: unknown): Metric => (plainText(paramsOf(params).metric) === 'change' ? 'change' : 'flow')
+
+/** 取数的函数还没回来时值是 undefined：留着上一份，连同那一份是按什么取的（key）。 */
+function useHeld<K>(key: K, value: unknown): { key: K; value: unknown } {
+  const [held, setHeld] = useState({ key, value })
+  if (value !== undefined && held.value !== value) setHeld({ key, value })
+  return value === undefined ? held : { key, value }
+}
+
 export function createBoardRotationComponents(env: AnalysisEnv): ReactComponentImplementation[] {
   return [
     createComponentImplementation(BoardRotationApi, ({ props }) => {
       const { t } = useLingui()
-      const lines = tableData(props.lines)
-      const rotation = tableData(props.rotation)
-      const rank = tableData(props.rank)
+      // 换板块类型、曲线或点名的板块要重取。新的到之前照画手里这份，图淡一点表示在等；到了一次换过去：
+      // 曲线与读数跟「这份是按什么取的」（shown）走，工具条跟用户刚点的走。这样图不闪空、不误报没有数据，也不会先按旧的一批变一次、再按新的一批变一次。
+      const asked = { type: plainText(paramsOf(props.params).type), metric: metricOf(props.params) }
+      const shown = useHeld(asked, props.lines)
+      const shownRank = useHeld(asked.type, props.rank)
+      const shownRotation = useHeld(asked.type, props.rotation)
+      const lines = tableData(shown.value)
+      const rotation = tableData(shownRotation.value)
+      const rank = tableData(shownRank.value)
       const index = props.index === undefined ? null : tableData(props.index)
       const indexOptions: (readonly [string, string])[] = [
         ['000001.XSHG', t`上证指数`],
@@ -47,19 +65,15 @@ export function createBoardRotationComponents(env: AnalysisEnv): ReactComponentI
         ['399006.XSHE', t`创业板指`],
         ['000688.XSHG', t`科创 50`],
       ]
-      const params: Record<string, unknown> =
-        typeof props.params === 'object' && props.params !== null && !Array.isArray(props.params)
-          ? (props.params as Record<string, unknown>)
-          : {}
+      const params = paramsOf(props.params)
       const setParams: unknown = (props as { setParams?: unknown }).setParams
       const write =
         typeof setParams === 'function'
           ? (key: string) => (value: string) => (setParams as (next: unknown) => void)({ ...params, [key]: value })
           : () => undefined
       const symbol = plainText(params.index) || '000001.XSHG'
-      const source = (props.lines as { source?: { incomplete?: unknown } } | null)?.source
-      const asOf = num((props.lines as { asOf?: unknown } | null)?.asOf)
-      const metric: Metric = plainText(params.metric) === 'change' ? 'change' : 'flow'
+      const source = (shown.value as { source?: { incomplete?: unknown } } | null)?.source
+      const asOf = num((shown.value as { asOf?: unknown } | null)?.asOf)
       const sideText = plainText(params.side)
       const side: Side = sideText === 'top' || sideText === 'bottom' ? sideText : 'all'
       const rotationPoints: RotationPoint[] = rotation.rows.flatMap((row) => {
@@ -88,10 +102,14 @@ export function createBoardRotationComponents(env: AnalysisEnv): ReactComponentI
           indexName={indexOptions.find(([id]) => id === symbol)?.[1]}
           asOf={asOf}
           incomplete={typeof source?.incomplete === 'string' ? source.incomplete : undefined}
-          metric={metric}
+          metric={asked.metric}
+          shownMetric={shown.key.metric}
+          pending={props.lines === undefined}
           onMetric={write('metric')}
           side={side}
           onSide={write('side')}
+          view={plainText(params.view) === 'lines' ? 'lines' : 'bands'}
+          onView={write('view')}
           boardType={plainText(params.type) === 'concept' ? 'concept' : 'industry'}
           onBoardType={write('type')}
           indexSymbol={symbol}

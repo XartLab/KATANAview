@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**See at a glance which A-share sector moved, and when.** *Intraday sector rotation* now opens as one band per sector from 09:30 to 15:00, stronger colour for stronger flow, instead of twenty overlapping lines. Point at any minute and every sector reads that minute; sort by latest, by peak or by who turned positive first. Below the chart it names the sectors that turned positive after lunch, faded from their high or recovered from their low. The line view is one click away."
+time: 2026-12-24T20:35:00+08:00

@@ -1,0 +1,102 @@
+[
+  { "name": "空", "points": [], "turns": null },
+  {
+    "name": "午后翻红并保持",
+    "points": [
+      [0, -1],
+      [60, -3],
+      [121, 0],
+      [130, 2],
+      [200, 5]
+    ],
+    "turns": {
+      "now": 5,
+      "nowAt": 200,
+      "high": 5,
+      "highAt": 200,
+      "low": -3,
+      "lowAt": 60,
+      "redSince": 130,
+      "fade": 0,
+      "rebound": 8
+    }
+  },
+  {
+    "name": "早盘冲高后翻绿",
+    "points": [
+      [0, 1],
+      [40, 9],
+      [120, 2],
+      [180, -4]
+    ],
+    "turns": {
+      "now": -4,
+      "nowAt": 180,
+      "high": 9,
+      "highAt": 40,
+      "low": -4,
+      "lowAt": 180,
+      "redSince": null,
+      "fade": 13,
+      "rebound": 0
+    }
+  },
+  {
+    "name": "红了又绿再红：只认最后一次",
+    "points": [
+      [0, 2],
+      [30, -1],
+      [50, 1],
+      [70, -2],
+      [90, 3]
+    ],
+    "turns": {
+      "now": 3,
+      "nowAt": 90,
+      "high": 3,
+      "highAt": 90,
+      "low": -2,
+      "lowAt": 70,
+      "redSince": 90,
+      "fade": 0,
+      "rebound": 5
+    }
+  },
+  {
+    "name": "全天为正：从第一份算起，没有探底",
+    "points": [
+      [0, 1],
+      [100, 4],
+      [240, 2]
+    ],
+    "turns": {
+      "now": 2,
+      "nowAt": 240,
+      "high": 4,
+      "highAt": 100,
+      "low": 1,
+      "lowAt": 0,
+      "redSince": 0,
+      "fade": 2,
+      "rebound": null
+    }
+  },
+  {
+    "name": "全天为负：没有冲高",
+    "points": [
+      [0, -1],
+      [100, -4]
+    ],
+    "turns": {
+      "now": -4,
+      "nowAt": 100,
+      "high": -1,
+      "highAt": 0,
+      "low": -4,
+      "lowAt": 100,
+      "redSince": null,
+      "fade": null,
+      "rebound": 0
+    }
+  }
+]
