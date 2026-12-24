@@ -398,6 +398,8 @@ export function LiveChart({
   /** 图上的比较品种：按比较图层的 id。品种、样式、周期、数据源变了才重接，颜色、坐标轴、显示只改选项。 */
   const series = useRef(new Map<string, CompareEntry>())
   const [api, setApi] = useState<ChartApi | null>(null)
+  // 切换周期或复权会复用画布。只有当前连接已写入历史，才允许用画布上的柱计算报告。
+  const [readyConnect, setReadyConnect] = useState<ChartConnect | null>(null)
   const id = ctx.instance.id
   // 品种水印写品种与周期（图例里的那两个）；设置里打开了才用。
   const code = symbolCode(symbol)
@@ -464,7 +466,10 @@ export function LiveChart({
     if (!api) return
     // 线类图最新一点的脉冲只在实时行情连着时出现，断线或历史数据时不跳。
     let pinTo = takeLeftEdge(id, symbol)
+    let active = true
     const detach = connect(api, (status) => {
+      if (!active) return
+      setReadyConnect(() => (status.state === 'ready' ? connect : null))
       api.applyOptions({ lastPrice: { pulse: status.state === 'ready' && status.live } })
       onStatus(status)
       if (pinTo !== null && status.state === 'ready') {
@@ -473,6 +478,7 @@ export function LiveChart({
       }
     })
     return () => {
+      active = false
       detach()
       // 图已经拆了（换品种、关面板）不记。
       if (latest.current.settings.pinLeftOnIntervalChange === true && liveCharts.get(id) === api)
@@ -641,8 +647,12 @@ export function LiveChart({
       )}
       <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
       <NewsMarks api={api} ctx={ctx} symbol={symbol} replay={replay} />
-      <StrategyOverlay api={api} ctx={ctx} symbol={symbol} grid={grid} />
-      <PineStrategyOverlay api={api} ctx={ctx} symbol={symbol} />
+      {readyConnect === connect && (
+        <>
+          <StrategyOverlay api={api} ctx={ctx} symbol={symbol} grid={grid} />
+          <PineStrategyOverlay api={api} ctx={ctx} symbol={symbol} />
+        </>
+      )}
       <StrategyTradeView api={api} ctx={ctx} />
       <TradePlus api={api} ctx={ctx} />
     </>

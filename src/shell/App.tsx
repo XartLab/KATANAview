@@ -16,7 +16,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { useDerivativesWatch } from './connections/derivatives-watch'
 import { X } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/sources/data-sources'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { Tooltip } from '../ui/Tooltip'
@@ -30,7 +30,8 @@ import { createCatalogHostStore } from '../panels/catalog-host'
 import type { MyWorkspaceTemplate } from '../panels/kit/host'
 import type { ShellDialog } from '../panels/kit/types'
 import { MENU_CATALOG } from '../panels/registry'
-import { MAIN_ID, NARROW_WIDTH, WorkspaceCanvas } from '../workspace/pane/WorkspaceCanvas'
+import { preloadPanels } from '../workspace/preload-panels'
+import { MAIN_ID, NARROW_WIDTH, WorkspaceCanvas as Canvas } from '../workspace/pane/WorkspaceCanvas'
 import { CloseConfirmDialog } from '../workspace/close/CloseConfirmDialog'
 import { useCloseConfirm } from '../workspace/close/use-close-confirm'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
@@ -85,6 +86,9 @@ const openWindow = (id?: string) =>
   )
 
 // 顶栏照 ATAS X：菜单 · 工作区标签（右键：重命名标签 / 关闭 / 克隆，另加我们的「市场」）· + · 固定的面板。
+// 申请窗口锁时顶栏和路由先后更新，工作区与回调没变时不重画旧画布。
+const WorkspaceCanvas = memo(Canvas)
+
 export function App({ controller, workspaceId }: { controller: ConsoleController; workspaceId: string }) {
   const { t } = useLingui()
   const navigate = useNavigate()
@@ -122,20 +126,28 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   // 关工作区标签时，里面有改过的面板先问一次（#750），不一个一个问。
   const closing = useCloseConfirm(controller)
   const connectionSummary = useConnectionSummary(controller)
-  const [quickSearch, setQuickSearch] = useState(false)
+  // 搜索关闭时不量画布、不建命令索引。等 Radix 退场并归还焦点后再卸载。
+  const [searchState, setSearchState] = useState<'closed' | 'open' | 'closing'>('closed')
+  const quickSearch = searchState === 'open'
   // 工作区教程（#2290）：没看过的第一次进工作区自己弹；菜单 › 帮助 › 工作区教程 再看（session 换 key，每次从第 1 步开始）。
   const tourSeen = useSelector(controller.store, (current) => current.prefs.workspaceTourSeen)
   const [tourAgain, setTourAgain] = useState<{ session: number } | null>(null)
   // 对话框关上以后焦点回到打开它的控件（#471）：从没有对话框到有的那一刻记下是谁点的；对话框之间互相跳（品种搜索里点「连接」）不改记录。
   const dialogOpener = useRef<HTMLElement | null>(null)
-  const showDialog = (next: ShellDialog) => {
-    if (dialog === null) dialogOpener.current = activeOpener()
-    setDialog(next)
-  }
+  const showDialog = useCallback(
+    (next: ShellDialog) => {
+      if (dialog === null) dialogOpener.current = activeOpener()
+      setDialog(next)
+    },
+    [dialog],
+  )
   const workspace = state.workspaces.find((item) => item.id === workspaceId)
-  const go = (id: string) => {
-    void navigate({ to: '/w/$workspaceId', params: { workspaceId: id } })
-  }
+  const go = useCallback(
+    (id: string) => {
+      void navigate({ to: '/w/$workspaceId', params: { workspaceId: id } })
+    },
+    [navigate],
+  )
 
   useEffect(() => {
     if (!workspace)
@@ -220,7 +232,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         if (!quickSearch && dialog !== null) return
         event.preventDefault()
         if (!quickSearch) dialogOpener.current = activeOpener()
-        setQuickSearch(!quickSearch)
+        setSearchState(quickSearch ? 'closing' : 'open')
         return
       }
       if (action === 'workspace.menu') {
@@ -305,6 +317,21 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const catalog = usePackCatalog(MENU_CATALOG)
   // 面板目录要的工作区现状（已开、能不能拖，#2280）：画布写、顶栏「+」的目录读。
   const [catalogHost] = useState(createCatalogHostStore)
+  // 在新窗口打开某个工作区：先把存档写下去，新窗口才读得到；写不下去就在本窗口切过去。
+  const openWorkspace = useCallback(
+    (id: string, newWindow: boolean) => {
+      if (newWindow && controller.saveArchive()) openWindow(id)
+      else go(id)
+    },
+    [controller, go],
+  )
+  // 交易台与普通工作区的画布不在同一个挂载点，只共享上一次的工作区编号与顺序。
+  const sceneHistory = useRef<{ id: string; ids: string } | null>(null)
+  const rememberScene = useCallback((id: string, ids: string) => {
+    const previous = sceneHistory.current
+    sceneHistory.current = { id, ids }
+    return previous
+  }, [])
   if (!workspace)
     return (
       <div className="console-mode kc-app kc-route-message" role="alert">
@@ -339,18 +366,6 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     setEditingId(item.id)
   }
   const panelCount = workspace.layout.panes.reduce((sum, pane) => sum + pane.widgets.length, 0)
-  // 在新窗口打开某个工作区：先把存档写下去，新窗口才读得到；写不下去就在本窗口切过去。
-  const openWorkspace = (id: string, newWindow: boolean) => {
-    if (newWindow && controller.saveArchive()) openWindow(id)
-    else go(id)
-  }
-  // 交易台与普通工作区的画布不在同一个挂载点，只共享上一次的工作区编号与顺序。
-  const sceneHistory = useRef<{ id: string; ids: string } | null>(null)
-  const rememberScene = useCallback((id: string, ids: string) => {
-    const previous = sceneHistory.current
-    sceneHistory.current = { id, ids }
-    return previous
-  }, [])
   const tradingDesk = isTradingDesk(workspace)
   const canvas = (hiddenPane: string | null) => (
     <WorkspaceCanvas
@@ -426,6 +441,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                           to="/w/$workspaceId"
                           params={{ workspaceId: item.id }}
                           className="kc-tab"
+                          onPointerEnter={() => preloadPanels(item)}
+                          onFocus={() => preloadPanels(item)}
                           draggable={false}
                           aria-current={item.id === workspaceId ? 'page' : undefined}
                           onDoubleClick={() => startRename(item)}
@@ -575,27 +592,32 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       <FocusReturnContext.Provider value={() => dialogOpener.current}>
         <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={showDialog} />
         {/* 从命令搜索打开的窗口沿用打开命令搜索时记下的入口（不改记成命令搜索的输入框，它马上就拆了）。 */}
-        <QuickSearch
-          open={quickSearch}
-          onClose={() => setQuickSearch(false)}
-          controller={controller}
-          workspace={workspace}
-          openDialog={setDialog}
-          onResetLayout={setResetId}
-        />
+        {searchState !== 'closed' && (
+          <QuickSearch
+            open={quickSearch}
+            onClose={() => setSearchState('closing')}
+            onClosed={() => setSearchState((state) => (state === 'closing' ? 'closed' : state))}
+            controller={controller}
+            workspace={workspace}
+            openDialog={setDialog}
+            onResetLayout={setResetId}
+          />
+        )}
       </FocusReturnContext.Provider>
       <FocusReturnContext.Provider value={() => managerOpener.current}>
-        <WorkspaceManagerDialog
-          key={managerSession}
-          open={managerOpen}
-          onOpenChange={setManagerOpen}
-          controller={controller}
-          workspaceId={workspaceId}
-          workspaces={state.workspaces}
-          archiveStatus={archiveStatus}
-          onCreate={createTab}
-          onLoad={go}
-        />
+        {managerSession > 0 && (
+          <WorkspaceManagerDialog
+            key={managerSession}
+            open={managerOpen}
+            onOpenChange={setManagerOpen}
+            controller={controller}
+            workspaceId={workspaceId}
+            workspaces={state.workspaces}
+            archiveStatus={archiveStatus}
+            onCreate={createTab}
+            onLoad={go}
+          />
+        )}
       </FocusReturnContext.Provider>
       {libraryOpen && (
         <TemplateLibraryDialog

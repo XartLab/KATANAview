@@ -8,6 +8,7 @@
     "src",
     "packages/*/src",
     "vite.config.ts",
+    "vite.workbench.config.ts",
     "e2e",
     "playwright.config.ts",
     "scripts/service-handoff-plugin.ts",
