@@ -3,6 +3,8 @@ import { StrategyReport } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
+import { SCRIPT_REF } from '../../analysis/script/definition'
+import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { formatDateTime, formatDate } from '../../time/format'
 import { Button } from '../../ui/Button'
@@ -40,27 +42,78 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const { t, i18n } = useLingui()
   const host = usePanelHost()
   const workspaces = useSelector(host.store, (state) => state.workspace)
-  const charts = new Set(
-    workspaces.workspaces
-      .find((entry) => entry.id === ctx.workspaceId)
-      ?.layout.panes.flatMap((pane) => pane.widgets)
-      .filter((widget) => widget.kind === 'chart')
-      .map((widget) => widget.id) ?? [],
+  const panes = workspaces.workspaces.find((entry) => entry.id === ctx.workspaceId)?.layout.panes ?? []
+  const charts = panes.flatMap((pane) =>
+    pane.widgets.filter(
+      (widget, index) =>
+        (pane.activeWidgetIndex === undefined || index === pane.activeWidgetIndex) && widget.kind === 'chart',
+    ),
   )
-  const runs = useStrategyRuns().filter((run) => charts.has(run.chartId))
-  const [chosen, setChosen] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('closed')
-  const run = runs.find((entry) => entry.key === chosen) ?? runs[0] ?? null
+  const runs = useStrategyRuns().filter((run) => charts.some((chart) => chart.id === run.chartId))
+  const newest = runs.at(-1)
+  const [chosen, setChosen] = useState<{ key: string; latest: string } | null>(null)
+  const [tab, setTab] = useState<Tab>('overview')
+  const [chartId, setChartId] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+  const run = (chosen && chosen.latest === newest?.key && runs.find((entry) => entry.key === chosen.key)) || newest
   // 面板设置：A 股约束开关（图上的策略跟着重跑）、无风险利率（年化 %，默认 TradingView 的 2%，A 股口径待定）。
   const ashareOn = ctx.settings.ashare !== false
   const riskFree = typeof ctx.settings.riskFree === 'number' ? ctx.settings.riskFree : DEFAULT_RISK_FREE_PERCENT
   useEffect(() => setStrategyOptions({ ashare: ashareOn }), [ashareOn])
-  if (!run)
+  if (!run) {
+    if (!charts.length && panes.some((pane) => pane.widgets.some((item) => item.kind === 'chart')))
+      return <PanelState title={t`请先切到图表标签，或将图表拆到旁边再回测`} />
+    const targets = charts.filter((item) => item.symbol)
+    const target = targets.find((item) => item.id === chartId) ?? targets[0]
+    if (!target)
+      return (
+        <PanelState
+          title={t`先选回测品种`}
+          actions={
+            <Button
+              size="sm"
+              onClick={() =>
+                ctx.openDialog({ type: 'instruments', widgetId: charts[0]?.id, placeChart: !charts.length })
+              }
+            >{t`选择品种`}</Button>
+          }
+        />
+      )
     return (
-      <PanelState title={t`没有策略`}>
-        <p>{t`在图表上加一个策略脚本（指标库 › 示例里有均线交叉、海龟突破、打板），这里就出它的策略报告。`}</p>
+      <PanelState
+        title={t`选择回测策略`}
+        actions={
+          <>
+            {targets.length > 1 && (
+              <Select
+                label={t`回测图表`}
+                value={target.id}
+                options={targets.map((item, i) => [item.id, `${i + 1} · ${item.symbol}`] as const)}
+                onValue={setChartId}
+              />
+            )}
+            {EXAMPLE_SCRIPTS.filter((item) => item.id === 'ma-cross' || item.id === 'turtle').map(({ id, script }) => (
+              <Button
+                key={id}
+                size="sm"
+                disabled={target.config.layers.some((layer) => layer.ref === SCRIPT_REF && layer.script === script)}
+                onClick={() => {
+                  const added = host.panelAction(target.id, { type: 'addLayer', ref: SCRIPT_REF, script })
+                  setFailure(added.ok ? null : added.message)
+                  if (added.ok) setTab('overview')
+                }}
+              >
+                {id === 'ma-cross' ? t`均线交叉` : t`海龟突破`}
+              </Button>
+            ))}
+          </>
+        }
+      >
+        <p>{t`在 ${target.symbol} 图表上回测，不向交易账户下单。`}</p>
+        {failure && <p role="alert">{failure}</p>}
       </PanelState>
     )
+  }
   return (
     <div className="kc-backtest">
       <div className="kc-backtest-bar">
@@ -69,7 +122,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
             label={t`哪个策略`}
             value={run.key}
             options={runs.map((entry) => [entry.key, reportTitle(entry, (message) => i18n._(message))] as const)}
-            onValue={setChosen}
+            onValue={(key) => setChosen({ key, latest: newest!.key })}
           />
         )}
         <span className="kc-backtest-title">{reportTitle(run, (message) => i18n._(message))}</span>
@@ -79,8 +132,8 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           value={tab}
           onValue={(value) => setTab(value as Tab)}
           options={[
+            ['overview', t`权益与回撤`],
             ['closed', t`已平仓`],
-            ['overview', t`逐 K 概览`],
             ['performance', t`对照绩效`],
             ['constraints', t`成交约束`],
             ['symbols', t`分标的`],
@@ -89,14 +142,16 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         />
       </div>
       <div className="kc-backtest-bar" role="group" aria-label={t`回测设置`}>
-        <span className="kc-backtest-opt">
-          <Toggle
-            label={t`A 股约束`}
-            checked={ashareOn}
-            onChange={(on) => ctx.dispatch({ type: 'set', key: 'ashare', value: on })}
-          />
-          {t`A 股约束`}
-        </span>
+        {!(run.constraints?.kind === 'off' && run.constraints.reason !== 'user') && (
+          <span className="kc-backtest-opt">
+            <Toggle
+              label={t`A 股约束`}
+              checked={ashareOn}
+              onChange={(on) => ctx.dispatch({ type: 'set', key: 'ashare', value: on })}
+            />
+            {t`A 股约束`}
+          </span>
+        )}
         <span className="kc-backtest-opt">
           {t`无风险利率 %/年`}
           <NumberInput
@@ -199,6 +254,16 @@ function RunView({
     ]
     return (
       <>
+        <EquityCurve
+          references={references}
+          points={points}
+          title={t`权益曲线`}
+          hint={t({ message: '初始资金 + 已平与未平盈亏，每根 K 线收盘一点', context: 'tooltip' })}
+          name={t`权益`}
+          axis={money}
+          label={t`权益曲线与回撤`}
+          zone={zone}
+        />
         <div className="kc-backtest-kpi" role="group" aria-label={t`概览读数`}>
           <span data-metric="finalEquity">
             <Lcd
@@ -250,16 +315,6 @@ function RunView({
         <DailyMetricsNote analysis={analysis} />
         <SampleNote analysis={analysis} />
         <BenchmarkNote analysis={analysis} />
-        <EquityCurve
-          references={references}
-          points={points}
-          title={t`权益曲线`}
-          hint={t({ message: '初始资金 + 已平与未平盈亏，每根 K 线收盘一点', context: 'tooltip' })}
-          name={t`权益`}
-          axis={money}
-          label={t`权益曲线与回撤`}
-          zone={zone}
-        />
       </>
     )
   }
@@ -411,7 +466,7 @@ function ClosedReport({
   return (
     <>
       <p className="kc-backtest-note">
-        {t`未平 ${open} 笔，浮动盈亏 ${pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见逐 K 概览与对照绩效。`}
+        {t`未平 ${open} 笔，浮动盈亏 ${pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见权益与回撤和对照绩效。`}
       </p>
       {missing > 0 && (
         <p className="kc-backtest-note">{t`${missing} 笔缺少出场时间或价格，未计入本页，可在交易列表查看。`}</p>

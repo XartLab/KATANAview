@@ -9,6 +9,33 @@ import { openApp } from './enter-app'
 // 最大化的键（Alt+Enter）在格子上管用，焦点在文字输入框里时不管用。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
 
+test('工作区标签：拖动未选中的文字，取消或保存顺序，不切走', async ({ page }) => {
+  await page.setViewportSize({ width: 905, height: 828 })
+  await openApp(page)
+  const tabs = page.getByRole('navigation', { name: '工作区' }).getByRole('link')
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: '新标签', exact: true }).click()
+  await expect(tabs).toHaveCount(2)
+  const first = await tabs.first().innerText()
+  const second = await tabs.last().innerText()
+  const drag = async () => {
+    await tabs.first().hover()
+    await page.mouse.down()
+    const target = (await tabs.last().boundingBox())!
+    await page.mouse.move(target.x + target.width - 2, target.y + target.height / 2, { steps: 10 })
+  }
+  await drag()
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect(tabs).toHaveText([first, second])
+  await drag()
+  await page.mouse.up()
+  await expect(tabs).toHaveText([second, first])
+  await expect(tabs.first()).toHaveAttribute('aria-current', 'page')
+  await page.reload()
+  await expect(tabs).toHaveText([second, first])
+})
+
 const panes = (page: Page) => page.getByRole('region', { name: /（窗格 \d+）/ })
 const tabsOf = (page: Page) => page.getByRole('tablist', { name: '格子内的面板' }).getByRole('tab')
 const labelsOf = (page: Page) => tabsOf(page).locator('.kc-widget-tab-label')

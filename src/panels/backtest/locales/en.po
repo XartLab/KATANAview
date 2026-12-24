@@ -165,6 +165,10 @@ msgstr "Commission"
 msgid "佣金 {0}，印花税 {1}，过户费 {2}"
 msgstr ""
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "先选回测品种"
+msgstr "Select a symbol to backtest"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "全屏"
 msgstr "Full screen"
@@ -317,6 +321,10 @@ msgid "回测"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "回测图表"
+msgstr "Backtest chart"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "回测设置"
 msgstr ""
 
@@ -332,9 +340,14 @@ msgstr ""
 msgid "图工具"
 msgstr "Chart tools"
 
+#. placeholder {0}: target.symbol
 #: src/panels/backtest/BacktestBody.tsx
-msgid "在图表上加一个策略脚本（指标库 › 示例里有均线交叉、海龟突破、打板），这里就出它的策略报告。"
-msgstr ""
+msgid "在 {0} 图表上回测，不向交易账户下单。"
+msgstr "Backtest on the {0} chart. No orders will be sent to your account."
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "均线交叉"
+msgstr "Moving average crossover"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "夏普"
@@ -545,8 +558,8 @@ msgid "未平"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见逐 K 概览与对照绩效。"
-msgstr "Open trades: {open}. Unrealized P&L: {pnl}. This page covers closed trades only. Sharpe and Sortino ratios use UTC calendar days. For equity including unrealized P&L and risk by trading day, see Bar-by-bar overview and Performance comparison."
+msgid "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见权益与回撤和对照绩效。"
+msgstr "Open trades: {open}. Unrealized P&L: {pnl}. Only closed trades are included here. Sharpe and Sortino ratios use UTC calendar days. See Equity and drawdown and Performance comparison for unrealized P&L and trading-day risk."
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "未平盈亏"
@@ -559,6 +572,10 @@ msgstr "Not connected"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益"
 msgstr "Equity"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "权益与回撤"
+msgstr "Equity and drawdown"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益曲线"
@@ -611,10 +628,6 @@ msgid "没有成交约束的记录"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "没有策略"
-msgstr ""
-
-#: src/panels/backtest/BacktestBody.tsx
 msgid "沪深 300"
 msgstr "CSI 300"
 
@@ -639,6 +652,10 @@ msgstr "CSI 300 comparison: this backtest uses weekly or monthly bars, which hav
 #: src/panels/backtest/BacktestBody.tsx
 msgid "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
 msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "海龟突破"
+msgstr "Turtle breakout"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "涨停开盘买不到（撤单）"
@@ -757,6 +774,10 @@ msgid "规则取自交易所规则表（按品种与日期分层），费率取�
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "请先切到图表标签，或将图表拆到旁边再回测"
+msgstr "Switch to the chart tab or split the chart into a separate pane before backtesting."
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "费用合计"
 msgstr ""
 
@@ -817,8 +838,12 @@ msgid "连续盈亏"
 msgstr "Winning and losing streaks"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "逐 K 概览"
-msgstr "Bar-by-bar overview"
+msgid "选择品种"
+msgstr "Select instrument"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "选择回测策略"
+msgstr "Choose a strategy to backtest"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "项"

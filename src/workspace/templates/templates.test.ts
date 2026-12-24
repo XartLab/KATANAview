@@ -206,6 +206,23 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(order.indexOf('cn-watch')).toBeLessThan(order.indexOf('cn-compare'))
   })
 
+  it('量化研究：图表在回测上方，运行中心和账户共用右侧，未预设品种', () => {
+    const spec = byId('quant-research').spec()
+    expect(parseWorkspaceSpec(spec).ok).toBe(true)
+    const { tree, panes } = buildLayout(spec, make)
+    expect(panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
+      ['chart'],
+      ['backtest'],
+      ['runCenter', 'accounts'],
+    ])
+    const [chart, report, side] = splitCells(tree)
+    expect(report.y).toBeCloseTo(chart.height)
+    expect(report.width).toBe(chart.width)
+    expect(side.x).toBeCloseTo(chart.width)
+    expect(side.height).toBe(1)
+    expect(panes[0].widgets[0].symbol).toBeNull()
+  })
+
   it('策略运行：左边运行中心，右上账户含交易日志，右下系统日志与下单面板', () => {
     const spec = byId('strategy-run').spec()
     const parsed = parseWorkspaceSpec(spec)
