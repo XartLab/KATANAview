@@ -93,6 +93,7 @@ type NativeModule = {
   simAshareBreadth(dates: string[]): { buckets: number[]; amount: number }
   simAshareHistory(symbol: string, dates: string[]): AshareDayBar[]
   simAshareMinutes(symbol: string, dates: string[]): AshareMinutes
+  simAshareIntradayQuotes(dates: string[], count: number): AshareIntradayQuotes
   ashareEvents(raw: AshareRawEvent[], tradingDays: string[], from: string, to: string, anchor: string): AshareEvent[]
   ashareDailyDigest(history: AshareDigestDay[], end: string, keep: number): AshareDigestDay[]
   ashareCloseCompare(history: AshareDigestDay[], end: string): AshareCompareItem[]
@@ -414,6 +415,7 @@ export type AshareMinutes = {
   close: Float64Array
   volume: Float64Array
 }
+export type AshareIntradayQuotes = { last: Float64Array; amount: Float64Array }
 
 export const simAshareListing = (): AshareListing[] => native().simAshareListing()
 export const simAshareUniverseDay = (dates: readonly string[]): AshareUniverseRow[] =>
@@ -426,6 +428,9 @@ export const simAshareHistory = (symbol: string, dates: readonly string[]): Asha
   native().simAshareHistory(symbol, [...dates])
 export const simAshareMinutes = (symbol: string, dates: readonly string[]): AshareMinutes =>
   native().simAshareMinutes(symbol, [...dates])
+/** 截至当日第 count 根分钟线（含）的最新价和累计成交额，顺序同 simAshareListing。 */
+export const simAshareIntradayQuotes = (dates: readonly string[], count: number): AshareIntradayQuotes =>
+  native().simAshareIntradayQuotes([...dates], count)
 /** 原生模块编出来了没有（模拟行情据此决定 A 股用不用 Rust 的模拟全市场）。 */
 export const hasNativeEngine = (): boolean => existsSync(nativeModulePath())
 

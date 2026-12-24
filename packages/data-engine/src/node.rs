@@ -943,6 +943,22 @@ pub fn sim_ashare_minutes(symbol: String, dates: Vec<String>) -> napi::Result<Na
     })
 }
 
+/// 与 sim_ashare_listing 同序，只传盘中快照需要的两列。
+#[napi(object)]
+pub struct NativeIntradayQuotes {
+    pub last: Float64Array,
+    pub amount: Float64Array,
+}
+
+#[napi]
+pub fn sim_ashare_intraday_quotes(dates: Vec<String>, count: u32) -> napi::Result<NativeIntradayQuotes> {
+    let (last, amount) = crate::ashare::market::intraday_quotes(&dates, count as usize)?;
+    Ok(NativeIntradayQuotes {
+        last: Float64Array::new(last),
+        amount: Float64Array::new(amount),
+    })
+}
+
 // ---- 封板盘口（ashare/seal.rs）：真实源与模拟源共用，服务按五档快照调 ----
 
 use crate::ashare::seal;
