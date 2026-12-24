@@ -48,7 +48,7 @@ export function ensureWinldd({ file, url }, extract = download, expected = diges
 export function prepareBrowserHost() {
   if (process.platform !== 'win32') return
   // 按当前 Playwright 的注册表定位，包含 PLAYWRIGHT_BROWSERS_PATH 和本地安装。
-  const require = createRequire(import.meta.resolve('playwright'))
+  const require = createRequire(import.meta.url)
   const core = dirname(require.resolve('playwright-core/package.json'))
   const { registry } = require(join(core, 'lib/server/registry/index.js'))
   const tool = registry.findExecutable('winldd')
