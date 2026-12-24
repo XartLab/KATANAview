@@ -1,4 +1,4 @@
 project: app
 kind: Changed
-body: "**The A-share sentiment gauge now compares today with the previous trading day and uses one set of level names.** Limit-ups, limit-downs, seal rate and broken limit-ups come from the daily digest for the score's day and the trading day before it, follow the replay date, and show a dash with the reason when the previous day was not archived. The gauge's level names and band cut-offs now match the market status strip (Very weak to Strong)."
+body: "**The A-share sentiment gauge now compares today with the previous trading day and uses one set of level names.** Today's limit-ups, limit-downs, seal rate and broken limit-ups update live with the score; yesterday's come from the daily digest for the previous trading day. Both follow the replay date, and yesterday shows a dash with the reason when that day was not archived. The gauge's level names and band cut-offs now match the market status strip (Very weak to Strong)."
 time: 2026-12-24T19:00:00Z
