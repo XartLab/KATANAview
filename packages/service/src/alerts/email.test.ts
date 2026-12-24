@@ -243,6 +243,12 @@ describe('邮件内容', () => {
     }
   })
 
+  it('时刻：A 股写北京时间，别的写 UTC，精确到分', () => {
+    expect(eventEmail(input, 'cn').html).toContain('2026-12-26 10:00 北京时间')
+    const crypto = eventEmail({ ...input, events: [{ ...input.events[0]!, subject: 'BTCUSDT.OKX' }] }, 'cn')
+    expect(crypto.html).toContain('2026-12-26 02:00 UTC')
+  })
+
   it('不是 A 股的品种不写交易日', () => {
     expect(eventEmail({ ...input, events: [{ ...input.events[0]!, subject: 'BTCUSDT.OKX' }] }, 'cn').subject).toBe(
       '[KATANA] 价格告警：BTCUSDT.OKX',

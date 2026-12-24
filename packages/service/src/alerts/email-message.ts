@@ -135,6 +135,16 @@ export type EventEmailInput = {
 
 const SOURCE_LINE = '来源：KATANAview 本机服务'
 
+/** 邮件里的时刻：A 股品种写北京时间（盘面按它看），别的写 UTC（服务端不知道用户的显示时区，同 webhook.ts 用 UTC）。精确到分。 */
+export function mailTime(at: number, aShare: boolean): string {
+  if (aShare) {
+    const { date, clock } = localClock(at, 'Asia/Shanghai')
+    return `${date} ${clock} 北京时间`
+  }
+  const iso = new Date(at).toISOString()
+  return `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`
+}
+
 /** 通知事件 → 邮件。主题写事件标题；事件都是 A 股品种时带上 A 股交易日（按第一条事件的时刻算）。 */
 export function eventEmail(input: EventEmailInput, updown: UpDown): EmailMessage {
   const first = input.events[0]
@@ -145,9 +155,7 @@ export function eventEmail(input: EventEmailInput, updown: UpDown): EmailMessage
     subjects.length === 1 ? `：${subjects[0]}` : subjects.length > 1 ? `：${subjects[0]} 等 ${subjects.length} 个` : ''
   const subject = `[KATANA] ${input.title}${who}${day}`
   const footer = [`${SOURCE_LINE}（事件 ${input.code}）`, DISCLAIMER_NOTE]
-  const lines = input.events.map(
-    (event) => `- ${event.subject}：${event.detail}（${new Date(event.at).toISOString()}）`,
-  )
+  const lines = input.events.map((event) => `- ${event.subject}：${event.detail}（${mailTime(event.at, aShare)}）`)
   const text = [input.text, ...(input.events.length > 1 ? ['', ...lines] : []), '', '—', ...footer].join('\n')
   const colors = toneColors(updown)
   const rows = input.events
@@ -157,7 +165,7 @@ export function eventEmail(input: EventEmailInput, updown: UpDown): EmailMessage
         '<tr>',
         `<td style="padding:6px 8px 6px 0;vertical-align:top;white-space:nowrap;font-weight:600;${color}">${escapeHtml(event.subject)}</td>`,
         `<td style="padding:6px 0;vertical-align:top;word-break:break-word">${inlineHtml(event.detail, updown)}`,
-        `<div style="font-size:12px;color:#6b7280">${escapeHtml(new Date(event.at).toISOString())}</div></td>`,
+        `<div style="font-size:12px;color:#6b7280">${escapeHtml(mailTime(event.at, aShare))}</div></td>`,
         '</tr>',
       ].join('')
     })
