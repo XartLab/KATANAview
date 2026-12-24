@@ -58,6 +58,9 @@ import { SETTINGS_PAGES } from '../settings/settings-pages'
 // 搜什么、怎么排、选了以后经哪个入口做都在 quick-search-model.ts；图表的改动只走 panelAction，布局命令经控制器（跟格子菜单同一个入口）。
 // ↑↓ 走行、回车做选中的那一条、Esc 关；做成了就关上并记进「最近」，没做成在底下写原因、窗口不关。
 
+// 按产品稿「流畅」的 200 ms 交互预算，留一半给查锁和渲染，其余是等到下一次检查的时间。
+const LOCK_REFRESH_MS = 100
+
 /** 行尾写的类别（说的是选了会做什么）。 */
 const KIND_NAMES = {
   drawing: msg`画图工具`,
@@ -132,6 +135,17 @@ export function QuickSearch({
     session.current += 1
     if (open) void controller.locks.refresh()
   }, [open, controller])
+  // 关窗自动放锁没有广播，打开搜索时那次查询也可能早于放锁（#2631）。
+  // 只在搜索还开着且有工作区被占用时补查。占用变化不能重置正在执行的搜索会话。
+  const hasOccupied = elsewhere.size > 0
+  useEffect(() => {
+    if (!open || !hasOccupied) return
+    const timer = setInterval(() => {
+      if (!document.hidden) void controller.locks.refresh()
+    }, LOCK_REFRESH_MS)
+    return () => clearInterval(timer)
+  }, [open, hasOccupied, controller])
+
   const layout = quickSearchLayout(workspace, narrow)
   const layoutKey = JSON.stringify(layout)
   // 一个工作区只放一份的面板（下单面板、账户）已经有了就不列「新开」，跟「+」目录里置灰同一个判据（#2348）。

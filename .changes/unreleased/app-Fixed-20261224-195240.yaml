@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Reopen workspaces from command search.** When another window closes, its workspace becomes available again without reloading or reopening search.'
+time: 2026-12-24T19:52:40.8050905+08:00
