@@ -1521,7 +1521,7 @@ const tools: ToolSpec[] = [
     label: msg`交易显示`,
     side: 'left',
     cluster: 'analyze',
-    fold: 1,
+    fold: 3,
     render: (ctx) => (
       <ViewSwitcher
         labels={{ trigger: t`交易显示` }}
