@@ -1,0 +1,20 @@
+{
+  "matrix": [
+    { "theme": "持平：天天 2 只", "day1": 2, "day2": 2, "day3": 2, "day4": 2, "day5": 2 },
+    { "theme": "升温：均 2 到 7", "day1": 1, "day2": 2, "day3": 2, "day4": 3, "day5": 7 },
+    { "theme": "退潮：均 6 到 1", "day1": 8, "day2": 6, "day3": 5, "day4": 5, "day5": 1 },
+    { "theme": "新晋：前 4 日都是 0", "day1": 0, "day2": 0, "day3": 0, "day4": 0, "day5": 4 },
+    { "theme": "当日只有 1 只不算新晋", "day1": 0, "day2": 0, "day3": 0, "day4": 0, "day5": 1 },
+    { "theme": "大题材小波动 10 到 12 是持平", "day1": 10, "day2": 10, "day3": 10, "day4": 10, "day5": 12 },
+    { "theme": "差 1 只不算升温", "day1": 1, "day2": 1, "day3": 1, "day4": 1, "day5": 2 },
+    { "theme": "前 1 日骤升当日回落按 4 日均判持平", "day1": 0, "day2": 0, "day3": 0, "day4": 8, "day5": 3 },
+    { "theme": "当日没取到判不了", "day1": 3, "day2": 3, "day3": 3, "day4": 3, "day5": null },
+    { "theme": "缺一天按取到的 3 天平均", "day1": 1, "day2": null, "day3": 1, "day4": 1, "day5": 3 },
+    { "theme": "缺的天不当 0：只取到 1 天判不了", "day1": null, "day2": null, "day3": null, "day4": 0, "day5": 5 },
+    { "theme": "缺天里取到的都是 0 仍是新晋", "day1": 0, "day2": null, "day3": 0, "day4": 0, "day5": 3 },
+    { "theme": "当日 0 只基准 2 是退潮", "day1": 2, "day2": 2, "day3": 2, "day4": 2, "day5": 0 },
+    { "theme": "基准不到 2 只不判退潮", "day1": 1, "day2": 2, "day3": 1, "day4": 2, "day5": 0 },
+    { "theme": "倍数刚好 1.5 算升温", "day1": 4, "day2": 4, "day3": 4, "day4": 4, "day5": 6 },
+    { "theme": "倍数刚好 1.5 算退潮", "day1": 6, "day2": 6, "day3": 6, "day4": 6, "day5": 4 }
+  ]
+}
