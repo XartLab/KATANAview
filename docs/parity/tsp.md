@@ -220,7 +220,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | M14 | 页面弹窗与声效 | 命中后右下角弹窗，可配声效 | 有 | 触发时弹出提示（品种、条件、告警价、触发时刻、备注），默认右下角、10 秒后收起，位置与时长可在设置 › 告警改（#747）；设置里有「声音」页 | — | `docs/features.md:141`；`components/AlertToast.tsx` |
 | M15 | 语音播报 | 触发时语音朗读，可选语音 | 有 | 「设置 › 声音 › 语音播报」（#3048）：价格提醒与 A 股异动用浏览器语音念，可选语音（中文在前）、语速、音量、按三档选念哪些、试听；A 股读法（代码逐位、价格读到元、涨停 / 炸板 / 回封等事件词），英文语音念英文句子；念着时来的不丢，合成「另有 N 条」：价格提醒的提示上标「合并念」，A 股异动合并时留一条累加的提示；顶栏静音与运行中心的静默期照样管它；还没交互过、不支持、没有中文语音时设置里写明原因（`src/panels/kit/alerts/voice-text.ts`、`src/workspace/monitors/voice-broadcast.ts`） | [#3048] | `操作说明书.md:755-767`；`frontend/src/lib/voiceBroadcast.ts` |
 | M16 | 页面关闭后仍评估 | 服务常驻，规则由服务端按轮评估并推送 | 部分 | 本机服务有服务端告警簿与判定（`packages/service/src/alerts/store.ts`、`packages/alerts/src/judge.ts`，#2000）：价格告警面板、图上的提醒窗与运行中心「告警规则」里的价格提醒用的是同一份服务端告警簿，页面关了也判（#732） | [#2169] | `docs/features.md:124-126`；`操作说明书.md:693-696` |
-| M17 | 飞书与企业微信推送 | 飞书群 Webhook、企业微信群 Webhook、企业微信智能机器人长连接 | 部分 | 告警渠道：Webhook 七种预设（飞书、企业微信、钉钉、Slack、Discord、Telegram、通用 JSON，`packages/service/src/alerts/webhook.ts`，#1723、#2000、#2921），地址与签名密钥只存系统保险箱，飞书、钉钉可加签，企业微信按 2048 字节截断，超时 5 秒、重试 2 次，渠道互相隔离；还没有企业微信智能机器人长连接。真实飞书、企业微信、钉钉投递未验证（只对着文档的签名算例与本地接收端测过） | [#2169] | `docs/features.md:147`；`screenshots/推送飞书-个股监控.png` |
+| M17 | 飞书与企业微信推送 | 飞书群 Webhook、企业微信群 Webhook、企业微信智能机器人长连接 | 有 | 告警渠道：Webhook 七种预设（飞书、企业微信、钉钉、Slack、Discord、Telegram、通用 JSON，`packages/service/src/alerts/webhook.ts`，#1723、#2000、#2921），地址与签名密钥只存系统保险箱，飞书、钉钉可加签，企业微信按 2048 字节截断，超时 5 秒、重试 2 次，渠道互相隔离。企业微信智能机器人长连接（#3104，`packages/service/src/alerts/wecom-bot.ts`）：订阅、30 秒心跳、1 秒起翻倍封顶 30 秒重连（数照官方 Node SDK），状态写成人话（凭证不对、被挤下线不抢回、重连第几次），记下单聊与群、勾哪些会话收提醒，主动发送 Markdown（20480 字节截断），保存前发测试消息、没发到不存，Secret 只存保险箱；TSP 只做了保活。真实飞书、企业微信、钉钉投递与真实智能机器人长连接未验证（只对着文档的签名算例、本地接收端与按官方帧格式应答的本机假服务端测过） | [#2169] [#3104] | `docs/features.md:147`；`screenshots/推送飞书-个股监控.png` |
 | M18 | 第三方 Webhook 与邮件 | 稳定 JSON 信封加可选 HMAC-SHA256 签名；SMTP 邮件（SSL、STARTTLS、无加密） | 有 | 通用 JSON Webhook 有（同 M17）；邮件（#3089）：SSL、STARTTLS、不加密三种，常见邮箱预设，保存时发测试邮件，授权码只存保险箱，失败原因是人话，纯文本加 HTML（涨跌色跟外观设置），监控规则与任务的「发给」能选；真实邮箱（QQ、Gmail 等）的投递还没验 | [#2169] [#3089] | `docs/features.md:147` |
 | M19 | 规则级渠道选择与测试发送 | 每条规则多选渠道；设置里选默认渠道，各渠道发测试消息 | 部分 | 运行中心「通知渠道」里每个渠道可「测试发送」（`src/panels/run-center/AlertRouting.tsx`）；监控规则可多选只发给哪些渠道（不选＝所有开着的，`packages/service/src/alerts/router.ts` 的 `routeOf`，#2921）；价格提醒还不能按条选渠道 | [#2169] | `components/monitor/RuleEditor.tsx:97-112, 379-383, 1511-1520` |
 
@@ -469,3 +469,4 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#3049]: https://github.com/XartLab/KATANAview/issues/3049
 [#3044]: https://github.com/XartLab/KATANAview/issues/3044
 [#3089]: https://github.com/XartLab/KATANAview/issues/3089
+[#3104]: https://github.com/XartLab/KATANAview/issues/3104

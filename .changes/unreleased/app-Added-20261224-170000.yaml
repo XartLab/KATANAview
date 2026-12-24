@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Alerts can now go to a WeCom smart bot.** Settings › Push channels has a Smart bot option: enter the bot's BotID and Secret, connect, and the connection status shows live (connected, wrong credentials, signed out by another connection, reconnecting). Direct chats and groups that message the bot show up in a list, and only the ones you tick get alerts. Saving sends a test message to each ticked chat first and doesn't save if it fails. A bot can only be connected in one place, so if another connection takes over, KATANAview says so and waits for you to reconnect instead of fighting back. The Secret stays in the local vault."
+time: 2026-12-24T17:00:00Z
