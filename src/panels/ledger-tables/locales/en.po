@@ -2206,6 +2206,14 @@ msgstr "Last"
 msgid "现价在哪"
 msgstr "Where the price is"
 
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "现价已到止损价"
+msgstr "Already at the stop price"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "现价已到止盈价"
+msgstr "Already at the take-profit price"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "现货"
 msgstr "Spot"

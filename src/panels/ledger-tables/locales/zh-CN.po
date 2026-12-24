@@ -2206,6 +2206,14 @@ msgstr "现价"
 msgid "现价在哪"
 msgstr "现价在哪"
 
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "现价已到止损价"
+msgstr "现价已到止损价"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "现价已到止盈价"
+msgstr "现价已到止盈价"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "现货"
 msgstr "现货"

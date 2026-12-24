@@ -17,7 +17,7 @@ import { Checkbox } from '../../ui/Checkbox'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { NumberInput } from '../../ui/NumberInput'
 import { Segmented } from '../../ui/Segmented'
-import { TextInput } from '../../ui/TextInput'
+import { DateTimeInput } from '../../ui/DateTimeInput'
 import { LOT_ROLES, statusName } from '../kit/alerts/alerts'
 import { usePanelHost } from '../kit/host'
 import { limitOf } from '../kit/symbol/watchlist-model'
@@ -185,9 +185,12 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
         : null
     const cost = Number(line.cost)
     const range = rangeOf(cost, last, stop, target)
-    const gap = (level: number | null) => {
+    // 离止盈 / 止损还差多少（从现价算，带方向）；现价已经到了或过了那一价，直说。
+    const gap = (level: number | null, role: 'target' | 'stop') => {
       const value = level === null ? null : gapPercent(last, level)
-      return value === null ? '' : t`差 ${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(2)}%`
+      if (value === null) return ''
+      if (role === 'target' ? value <= 0 : value >= 0) return role === 'target' ? t`现价已到止盈价` : t`现价已到止损价`
+      return t`差 ${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(2)}%`
     }
     const left = dueDay ? tradingDaysLeft(today, dueDay, rules?.calendar) : null
     const code = instrumentCode(request.instrument)
@@ -210,7 +213,9 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
         <td className="is-num">
           <span className="kc-lot-main is-down">{price(stop)}</span>
           <small className="kc-lot-note">
-            {stop !== null && limit && stop < limit.down ? t`今日到不了（跌停价 ${price(limit.down)}）` : gap(stop)}
+            {stop !== null && limit && stop < limit.down
+              ? t`今日到不了（跌停价 ${price(limit.down)}）`
+              : gap(stop, 'stop')}
           </small>
         </td>
         <td className="kc-lot-bar">
@@ -228,7 +233,9 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
         <td className="is-num is-target">
           <span className="kc-lot-main is-up">{price(target)}</span>
           <small className="kc-lot-note">
-            {target !== null && limit && target > limit.up ? t`今日到不了（涨停价 ${price(limit.up)}）` : gap(target)}
+            {target !== null && limit && target > limit.up
+              ? t`今日到不了（涨停价 ${price(limit.up)}）`
+              : gap(target, 'target')}
           </small>
         </td>
         <td className="is-num">
@@ -336,13 +343,12 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
                 />
               )}
               {draft.dueMode === 'date' && (
-                <TextInput
+                <DateTimeInput
                   size="sm"
-                  type="date"
-                  aria-label={t`到期日`}
-                  value={draft.date}
-                  disabled={!!why || busy}
-                  onChange={(event) => patch({ date: event.target.value })}
+                  label={t`到期日`}
+                  date={draft.date}
+                  min={lines[0]?.buyDay}
+                  onDate={(date) => patch({ date })}
                 />
               )}
             </span>
