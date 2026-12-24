@@ -19,6 +19,7 @@ import { X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/sources/data-sources'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
+import { Button } from '../ui/Button'
 import { Tooltip } from '../ui/Tooltip'
 import { tabLabels, useWorkspaceStrip } from './workspace/workspace-strip'
 import { matchHotkey } from '../hotkeys/match'
@@ -333,6 +334,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     const id = controller.cloneWorkspaceTab(`ws-${crypto.randomUUID()}`, sourceId)
     if (id) go(id)
   }
+  const quant = state.workspaces.find(
+    (item) => item.origin?.kind === 'template' && item.origin.template === 'quant-research' && !elsewhere.has(item.id),
+  )
   const focusedPane = workspace.layout.focusedPaneId
   const startRename = (item: ConsoleWorkspace) => {
     setDraftName(nameOf(item))
@@ -547,6 +551,20 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
           onUnpin={(kind) => controller.togglePinned(workspaceId, kind)}
         />
+        <Tooltip label={t`量化研究`}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-pressed={quant?.id === workspaceId}
+            disabled={!quant && state.workspaces.length >= MAX_WORKSPACES}
+            onClick={() => {
+              const id = quant?.id ?? controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, 'quant-research')
+              if (id && id !== workspaceId) go(id)
+            }}
+          >
+            {t`量化`}
+          </Button>
+        </Tooltip>
         <DockBook controller={controller} ws={workspaceId} />
         <DockSync controller={controller} ws={workspaceId} />
         <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
