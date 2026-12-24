@@ -30,7 +30,7 @@ async function rendered(id: string): Promise<{ tables: string[]; values: string[
   const values: string[] = []
   for (const item of tool.definition.components) {
     const spec = component(item.id)
-    if (item.component === 'Table' || item.component === 'GroupedList') {
+    if (item.component === 'Table' || item.component === 'GroupedList' || item.component === 'ThemePool') {
       const raw = await resolve<unknown>(context, spec.rows, (got) => got !== undefined)
       const data = tableData(raw)
       const columns = (spec.columns as TableColumn[] | undefined) ?? autoColumns(data.fields ?? [])
@@ -125,10 +125,12 @@ describe('市场全景条的分布柱档名', () => {
     )
 
   it('区间档上下两行写两端，开口档去掉百分号，完整写法放悬停；件的省略号截不到它们', () => {
-    const out = html(['<-7%', '-7~-5%', '0~3%', '>7%', '平'])
+    const out = html(['<-7%', '-7~-5%', '0~3%', '>7%', '平', '跌停'])
     expect(out).toContain('<span class="kc-an-bin" title="-7~-5%"><span>-7</span><span>-5</span></span>')
-    expect(out).toContain('<span title="&lt;-7%">&lt;-7</span>')
-    expect(out).toContain('<span title="&gt;7%">&gt;7</span>')
+    // 开口档与两个字的档名拆成两段：平时一行，柱区窄了折成上下两行（#2870）。
+    expect(out).toContain('<span class="kc-an-bin is-fold" title="&lt;-7%"><span>&lt;</span><span>-7</span></span>')
+    expect(out).toContain('<span class="kc-an-bin is-fold" title="&gt;7%"><span>&gt;</span><span>7</span></span>')
+    expect(out).toContain('<span class="kc-an-bin is-fold"><span>跌</span><span>停</span></span>')
     expect(out).toContain('>平<')
   })
 })

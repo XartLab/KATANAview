@@ -6,6 +6,8 @@
 // 过户费 0.001%（0.01‰）：中国结算 2022-04-28 通知，2022-04-29 起沪深、北京市场 A 股统一按成交金额 0.01‰ 双向收取，
 // 2026-11-14 读自 https://www.cs.com.cn/gppd/gsyj/202204/t20220429_6265460.html（媒体转述，中国结算原通知没读到）。
 // 加密：taker 0.1%（币安现货的基础费率，规格定的默认值，待核对）。
+// 比例滑点（#3044，基点）：A 股 5 bps 取 tick-stock-panel（MIT）e86be45 backend/app/strategy/paper.py 63 行的 DEFAULT_SLIPPAGE_BPS（2026-12-24 读）；
+// 加密 0：TSP 只有 A 股，没有加密的口径，待定，挂测量票 #2400（量一下主流永续的实际滑点再定）。
 export const PAPER_DEFAULTS = {
   ashare: {
     currency: 'CNY',
@@ -13,6 +15,7 @@ export const PAPER_DEFAULTS = {
     commissionMin: '5',
     stampRate: '0.0005',
     transferRate: '0.00001',
+    slippageBps: '5',
   },
   crypto: {
     currency: 'USDT',
@@ -20,5 +23,6 @@ export const PAPER_DEFAULTS = {
     commissionMin: '0',
     stampRate: '0',
     transferRate: '0',
+    slippageBps: '0',
   },
 } as const

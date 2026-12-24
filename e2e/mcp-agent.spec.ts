@@ -119,3 +119,60 @@ test('发令牌：只显示一次明文、地址与登记命令；Agent 带它�
   // 授权不删：登记还在，要删在 Agent 行里点。
   await expect(agentName).toBeVisible()
 })
+
+// 限流（#3049）：在令牌行里把每分钟上限改成 1（停手后自动交给服务、立即生效），Agent 连打两次 /mcp，第二次 429；
+// 回到窗口时列表重读，行里出现「被限 1 次」和最近一次的时刻；上限的数字框还是 1（存进了令牌记录，不是页面里的草稿）。
+test('令牌行改每分钟上限；超限的调用回 429，行里看到被限的次数与时刻', async ({ page }) => {
+  service = await startService()
+  const lane = await service.lane(NOW)
+  const dialog = await openAgentPage(page, lane)
+  const section = dialog.getByRole('region', { name: 'MCP 令牌' })
+  await section.getByRole('textbox', { name: 'Agent 的名字' }).fill('rate-agent')
+  await section.getByRole('button', { name: '发令牌' }).click()
+  const issued = section.getByRole('status', { name: '新发的令牌' })
+  const token = (await issued.getByTestId('mcp-token').innerText()).trim()
+  const url = (await issued.getByTestId('mcp-url').innerText()).trim()
+  const row = section.getByRole('listitem').filter({ hasText: 'rate-agent' })
+  await expect(row.getByTestId('mcp-limited')).toHaveText('没被限过')
+
+  const limit = row.getByRole('spinbutton', { name: 'rate-agent 每分钟上限' })
+  await expect(limit).toHaveAttribute('aria-valuenow', '120')
+  await limit.fill('1')
+  await limit.press('Enter')
+  await expect(limit).toHaveAttribute('aria-valuenow', '1')
+
+  // Agent 那头：不带 Origin 的 POST。上限交给服务有 400 毫秒的停顿，等到第二次真的被限。
+  const hit = () =>
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${token}`,
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+    })
+  let limited: Response | null = null
+  await expect
+    .poll(
+      async () => {
+        const reply = await hit()
+        if (reply.status === 429) limited = reply
+        return reply.status
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(429)
+  const reply = limited as unknown as Response
+  expect(Number(reply.headers.get('retry-after'))).toBeGreaterThanOrEqual(1)
+  expect(reply.headers.get('ratelimit-limit')).toBe('1')
+  expect(((await reply.json()) as { error: { message: string } }).error.message).toContain('Try again in')
+
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  const record = row.getByTestId('mcp-limited')
+  await expect(record).toContainText(/被限 \d+ 次/)
+  // 今天的写「今天 时:分:秒」，别的天写全日期
+  await expect(record).toContainText(/最近 (今天 |\d{4}-\d{2}-\d{2} )\d{2}:\d{2}:\d{2}/)
+  // 上限是服务里存着的：重读之后还是 1
+  await expect(limit).toHaveAttribute('aria-valuenow', '1')
+})

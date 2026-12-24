@@ -41,6 +41,12 @@ msgstr "{0} 分钟前"
 msgid "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
 msgstr "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
 
+#. placeholder {0}: Math.floor(minutes / 60)
+#. placeholder {1}: minutes % 60
+#: src/panels/run-center/task-runs-model.ts
+msgid "{0} 小时 {1} 分"
+msgstr "{0} 小时 {1} 分"
+
 #. placeholder {0}: age.value
 #: src/panels/run-center/MonitorView.tsx
 msgid "{0} 小时前"
@@ -80,6 +86,11 @@ msgstr "{id} 的额度"
 msgid "{label}：{from} → {to}"
 msgstr "{label}：{from} → {to}"
 
+#. placeholder {0}: seconds % 60
+#: src/panels/run-center/task-runs-model.ts
+msgid "{minutes} 分 {0} 秒"
+msgstr "{minutes} 分 {0} 秒"
+
 #. placeholder {0}: instance.id
 #: src/panels/run-center/InstancesView.tsx
 msgid "{name} {0}"
@@ -92,6 +103,10 @@ msgstr "{name} {id} 没成功：{message}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "{name}实例"
 msgstr "{name}实例"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "{seconds} 秒"
+msgstr "{seconds} 秒"
 
 #. placeholder {0}: property.unit
 #: src/panels/run-center/run-center-model.ts
@@ -1148,6 +1163,10 @@ msgstr "手动"
 msgid "手续费"
 msgstr "手续费"
 
+#: src/panels/run-center/RunLog.tsx
+msgid "打开 KATANAview 后会接着跑"
+msgstr "打开 KATANAview 后会接着跑"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
 msgstr "执行端：回放、模拟、实盘不混"
@@ -1188,6 +1207,11 @@ msgstr "挂单 {working}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂策略"
 msgstr "挂策略"
+
+#. placeholder {0}: formatDateTime(basis.syncedAt)
+#: src/panels/run-center/task-runs-model.ts
+msgid "按 {0} 页面同步的来源选择取数"
+msgstr "按 {0} 页面同步的来源选择取数"
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/panels/run-center/MonitorView.tsx
@@ -1479,6 +1503,10 @@ msgstr "更多操作"
 msgid "有缺口"
 msgstr "有缺口"
 
+#: src/panels/run-center/task-runs-model.ts
+msgid "服务"
+msgstr "服务"
+
 #. placeholder {0}: result.field ?? result.status
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务不收这个任务（{0}）"
@@ -1520,6 +1548,14 @@ msgstr "未运行"
 #: src/panels/run-center/MonitorView.tsx
 msgid "未连接"
 msgstr "未连接"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "本机服务执行"
+msgstr "本机服务执行"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "本机服务执行，{why}"
+msgstr "本机服务执行，{why}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "本机服务没有配外部引擎"
@@ -1724,6 +1760,10 @@ msgstr "没有连上本机服务：监控与告警跑在本机服务里"
 msgid "没有静默"
 msgstr "没有静默"
 
+#: src/panels/run-center/RunLog.tsx
+msgid "没等到页面，没执行"
+msgstr "没等到页面，没执行"
+
 #. placeholder {0}: result.field ?? result.status
 #: src/panels/run-center/TaskForm.tsx
 msgid "没能测试发送（{0}）"
@@ -1896,6 +1936,11 @@ msgstr "空"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
 msgstr "等信号"
+
+#. placeholder {0}: waitedText(at - since)
+#: src/panels/run-center/RunLog.tsx
+msgid "等页面打开 · 已等 {0}"
+msgstr "等页面打开 · 已等 {0}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -2397,6 +2442,18 @@ msgstr "静默已设：这段时间内不推送，通知中心照常记录"
 #: src/panels/run-center/run-center-model.ts
 msgid "面板"
 msgstr "面板"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "页面"
+msgstr "页面"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "页面从没同步过来源选择，按服务默认（每个数据集第一个能供数的源）取数"
+msgstr "页面从没同步过来源选择，按服务默认（每个数据集第一个能供数的源）取数"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "页面执行"
+msgstr "页面执行"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "预览消息"

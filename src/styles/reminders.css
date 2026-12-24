@@ -1,0 +1,184 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 今日重要提醒件（ReminderListView.tsx，#2745）：列表、标签、分组行、药丸都是 KatanaUI 的，这里排上面那几行，
+   和窄格里把 NewsFeed 的卡片压成两行一条。颜色只用 token；要当心的用琥珀色，不用涨跌色。 */
+
+.kc-rm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+}
+/* 列表在格子里自己滚，头一行的答案、搜索与药丸一直看得见，上千条时 NewsFeed 的虚拟化也才起作用：
+   把格子的高度一层层传下来。格子太矮时整件至少 320px（上面几行约 150px，加四五行提醒），由格子滚。 */
+.kc-an-stack.is-column:has(.kc-rm) {
+  flex: 1 0 320px;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-rm) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-an-slot :has(> .kc-rm) {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.kc-rm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+/* 头一行是答案：数用标题档，字跟着小一档，靠基线对齐。 */
+.kc-rm-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-rm-answer > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+.kc-rm-answer b {
+  color: var(--k-content-primary-foreground);
+  font: 600 var(--text-title-size) / 1.2 var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-rm-answer b[data-level='risk'] {
+  color: var(--k-status-warn-foreground);
+}
+.kc-rm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-rm-warn {
+  margin: 0;
+  color: var(--k-status-warn-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-rm-rule {
+  max-width: 320px;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* 8rem 是 330px 格里跟次序、分组排在一行时剩下的宽；写宽了会先折行再收回来，分段的选中块停在折行时的位置上。 */
+.kc-rm-search {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+.kc-rm-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--k-content-body-foreground);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-rm-found {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-rm-empty {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-rm-blank {
+  padding: var(--space-6) var(--space-3);
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-data) var(--font-sans);
+  text-align: center;
+}
+/* 药丸与代码钮是能点的文字钮，照应用的控件圆角（decisions.md 2026-12-20）。 */
+.kc-rm .k-chip,
+.kc-rm .k-news-symbols[data-style='chips'] .k-news-symbol {
+  border-radius: var(--radius-control);
+}
+.kc-rm-list {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-rm-list .k-news-item {
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .kc-rm-list .k-news-item:hover {
+    background: var(--k-actionable-subtle-background-hover);
+  }
+}
+.kc-rm-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--k-content-body-foreground);
+}
+/* 组头里图标跟字对齐，条数也跟字在一条中线上。 */
+.kc-rm .k-news-group-label {
+  display: inline-flex;
+}
+.kc-rm-group svg {
+  width: 14px;
+  height: 14px;
+}
+.kc-rm-group[data-level='risk'] svg {
+  color: var(--k-status-warn-foreground);
+}
+
+/* 窄格：药丸排成一行、横着滑，不占三行；右边淡出，看得出后面还有。 */
+.kc-rm[data-narrow] .k-chips {
+  /* 能横滚的弹性子项最小高是 0，不写会被列表压扁。 */
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-inline-end: var(--space-6);
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--space-6)), transparent);
+}
+.kc-rm[data-narrow] .k-chip {
+  flex-shrink: 0;
+}
+/* 窄格：NewsFeed 的卡片排法一列到底，去掉卡片的框，压成两行一条：上面公司、时间与徽标，下面标题。 */
+.kc-rm[data-narrow] .k-news[data-layout='card'] .k-news-items {
+  display: block;
+}
+.kc-rm[data-narrow] .k-news[data-layout='card'] .k-news-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px var(--space-2);
+  padding: 6px var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--k-separable-secondary-borderColor);
+  border-radius: 0;
+  background: none;
+  /* 高峰日上千条、卡片排法不虚拟化：屏外的行不排版。60px 是两行标题一条的高度，只当占位用。 */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 60px;
+}
+.kc-rm[data-narrow] .k-news[data-layout='card'] .k-news-body {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}

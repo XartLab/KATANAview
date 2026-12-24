@@ -366,7 +366,19 @@ export type FakeAshareOptions = {
   missingQuotes?: readonly string[]
   /** 行情快照里这些代码的涨跌停价（第 47、48 位）留空：腾讯哪类票会这样没实测到，测的是留空时回到规则表。 */
   blankLimits?: readonly string[]
+  /**
+   * 分钟线往回有几个交易日（含今天）：默认 FAKE_MINUTE_DAYS。腾讯只回最近的 320 根，东方财富回这几天里 beg / end / lmt 圈住的。
+   */
+  minuteDays?: number
+  /** 这几天（'YYYY-MM-DD'）的分钟线少最后一根（上游残缺），两家都一样。 */
+  partialMinuteDays?: readonly string[]
 }
+
+/**
+ * 假上游的分钟线往回几个交易日：31 天，照东方财富 5 分钟线的实测深度（eastmoney.ts 的注释：2026-10-23 beg=0 回 1488 根 5 分钟线，1488 / 48 = 31 天）。
+ * 别的周期真上游有多深没测到（待核对），假上游一律按这个天数。
+ */
+export const FAKE_MINUTE_DAYS = 31
 
 export type FakeAshare = {
   endpoints: AshareEndpoints
@@ -422,13 +434,18 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     return group(security, tradingDays(start, end), unit).slice(-count)
   }
 
+  /** 分钟线：最近 minuteDays 个交易日（今天只到现在），升序。价格在每天的开盘价与收盘价之间线性走。 */
   function minuteRows(security: FakeSecurity, minutes: number) {
-    const date = lastDay(9 * 60 + 31)
+    const last = lastDay(9 * 60 + 31)
     const { date: today, clock } = local()
-    const day = fakeDay(security, date)
-    return minuteEnds(minutes)
-      .filter((end) => date !== today || Number(end.slice(0, 2)) * 60 + Number(end.slice(3)) <= clock)
-      .map((end, index) => {
+    const count = options.minuteDays ?? FAKE_MINUTE_DAYS
+    const days = tradingDays(iso(Date.parse(`${last}T00:00:00Z`) - (count * 2 + 20) * DAY), last).slice(-count)
+    return days.flatMap((date) => {
+      const day = fakeDay(security, date)
+      const ends = minuteEnds(minutes).filter(
+        (end) => date !== today || Number(end.slice(0, 2)) * 60 + Number(end.slice(3)) <= clock,
+      )
+      return (options.partialMinuteDays?.includes(date) ? ends.slice(0, -1) : ends).map((end, index) => {
         const close = round(day.open + ((day.close - day.open) * (index + 1)) / (240 / minutes))
         return {
           stamp: `${date.replaceAll('-', '')}${end.replace(':', '')}`,
@@ -437,6 +454,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
           volume: 100 * minutes,
         }
       })
+    })
   }
 
   function tencent(path: string, param: string) {

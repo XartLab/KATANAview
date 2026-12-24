@@ -422,8 +422,22 @@
   background: var(--bg-300);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
-.kc-tab-shell[draggable='true'] {
+.kc-tab-shell[data-workspace-tab],
+.kc-tab-shell[data-workspace-tab] .kc-tab {
   cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.kc-workspace-strip.is-reordering .kc-tab-shell:not(.is-dragging) {
+  transition: transform var(--dur-hover) var(--ease-hover);
+}
+.kc-workspace-strip.is-reordering .kc-tab-shell.is-dragging {
+  z-index: 1;
+  background: var(--bg-300);
+  box-shadow: inset 0 0 0 1px var(--line-100);
+}
+.kc-workspace-strip.is-reordering .kc-tab-shell * {
+  cursor: grabbing;
 }
 .kc-tab {
   display: flex;
@@ -2677,4 +2691,62 @@ html.is-pane-dragging * {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+/* 「设置 › 声音 › 语音播报」（#3048）：跟「按事件」一样的一节；行内提示贴着开关那一行；档的勾选一档一行、靠右对齐；
+   试听那一行下面另起一行写「会念：…」，整句可折行，不截断（截断了就听不出读法）。 */
+.kc-voice-note {
+  margin: 4px 0 8px;
+}
+/* 说明折成两行的行（英文界面常见）上下留一点，不跟下一行的名字贴在一起。 */
+.kc-voice .kc-alert-row {
+  padding-block: 4px;
+}
+.kc-voice-tiers-row {
+  align-items: flex-start;
+  padding-block: 8px;
+}
+.kc-voice-tiers {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 240px;
+}
+.kc-voice-tier-hint {
+  margin-left: 8px;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-voice-sample {
+  margin: -6px 0 8px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 17px;
+}
+.kc-voice-sample q {
+  color: var(--ink-200);
+}
+/* 跟界面文字一样用直角引号（浏览器给中文的默认是弯引号）。 */
+.kc-voice-sample q:lang(zh) {
+  quotes: '「' '」';
+}
+/* 提示上的「合并念」标记（#3048，主会话评审 #3051）：喇叭加次要字色的短字，跟在说明下面；悬停出这一句合并了哪几条。 */
+.kc-toast-voice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  width: fit-content;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 16px;
+  cursor: default;
+}
+.kc-toast-voice svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-toast-voice:focus-visible {
+  outline: 1px solid var(--line-200, currentColor);
+  outline-offset: 2px;
 }

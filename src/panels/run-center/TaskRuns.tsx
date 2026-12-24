@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { tasksClient, type Run, type Task } from '../../connections/sources/tasks'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -10,7 +10,7 @@ import { RunLog } from './RunLog'
 import { RunPushes } from './RunPushes'
 import { TaskForm } from './TaskForm'
 import { lastReportRun, liveRun, pushSummary, statusName, stopText, triggerName, viaName } from './task-runs-model'
-import { useTasks } from './use-tasks'
+import { TASKS_POLL_MS, useTasks } from './use-tasks'
 
 // 无人值守任务（#1915 第五刀）：任务的定义、每次运行的状态与记录，能停、能重跑。
 // 概念与界面的骨架照 OpenAlice 的运行中心（TraderAlice/OpenAlice 89f6eed 的 ui/src/pages/AutomationRunsSection.tsx，AGPL-3.0，2026-11-14 读取）：
@@ -30,6 +30,30 @@ export function TaskRuns() {
   const tasks = useTasks()
   const [editing, setEditing] = useState<Task | 'new' | null>(null)
   const [open, setOpen] = useState<Run | null>(null)
+  // 打开的那次还在跑：每一步跟着刷新（服务执行的一步步出结果，等页面的那一步写已等多久，#3035）。
+  const openId = open?.id ?? null
+  const openRunning = openId !== null && tasks.view?.runs.find((run) => run.id === openId)?.status === 'running'
+  const { detail } = tasks
+  useEffect(() => {
+    if (!openId) return
+    let alive = true
+    const pull = () =>
+      void detail(openId).then((next) => {
+        if (alive && next) setOpen((current) => (current?.id === next.id ? next : current))
+      })
+    // 跑完的那一刻再取一次：最后一步的结果在这次里。
+    if (!openRunning) {
+      pull()
+      return () => {
+        alive = false
+      }
+    }
+    const timer = setInterval(pull, TASKS_POLL_MS)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [openId, openRunning, detail])
 
   if (tasks.view === null)
     return (

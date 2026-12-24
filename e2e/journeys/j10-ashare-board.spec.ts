@@ -15,6 +15,79 @@ const tile = (page: Page, name: string) => board(page).locator(`.kc-board-tile[a
 const tabs = (page: Page) => page.getByRole('navigation', { name: '工作区' })
 
 /**
+ * 格头里越过格头的件（#2870）：格号、页签、说明钮、新鲜度徽标、控件各自左右沿都要在格头里，每个页签都要整个落在页签条里
+ * （窄了收成省略号，不被裁成半个字）。返回越界的件（类名或页签的字），空的就是都在。报头平时不带格头，宽是 0，跳过。
+ */
+const headOverflow = (page: Page) =>
+  board(page)
+    .locator('.kc-board-tile-head')
+    .evaluateAll((heads) =>
+      heads.flatMap((head) => {
+        const box = head.getBoundingClientRect()
+        if (box.width === 0) return []
+        const out: string[] = []
+        for (const item of head.children) {
+          const rect = item.getBoundingClientRect()
+          if (rect.width > 0 && (rect.left < box.left - 0.5 || rect.right > box.right + 0.5))
+            out.push(String(item.className))
+        }
+        for (const strip of head.querySelectorAll('.kc-board-tabs')) {
+          const edge = strip.getBoundingClientRect().right
+          for (const tab of strip.children)
+            if (tab.getBoundingClientRect().right > edge + 0.5) out.push(tab.textContent ?? '')
+        }
+        return out
+      }),
+    )
+
+/**
+ * 市场宽度那一格里的全景条（#2870）：五个大数（涨跌家数）各自整个落在格子正文里吗（counts）；整条全景条连下面的数据时间都在吗（whole）。
+ * 正文停在最上面（刚打开）时量；被格底、来源行切掉一截就是 false。
+ */
+const pulseFits = (tile: Locator) =>
+  tile.evaluate((el) => {
+    const body = el.querySelector('.kc-board-tile-body')!.getBoundingClientRect()
+    const inside = (item: Element | null) => {
+      if (!item) return false
+      const rect = item.getBoundingClientRect()
+      return rect.height > 0 && rect.top >= body.top - 0.5 && rect.bottom <= body.bottom + 0.5
+    }
+    const counts = [...el.querySelectorAll('[data-slot="pulse-count"]')]
+    return {
+      counts: counts.length === 5 && counts.every(inside),
+      whole: inside(el.querySelector('[data-slot="market-pulse"]')) && inside(el.querySelector('.kc-an-pulse-asof')),
+    }
+  })
+
+/**
+ * 格子正文里被裁的字（#2870）：只要露出一点（跟正文的矩形有交）的字，就要整个落在正文里——被格底、来源行切掉半行的算；
+ * 自己的框装不下（scrollWidth 比 clientWidth 大）、或往上哪一层裁内容的框横向装不下它（出了省略号、被裁成半个字）的也算。正文停在最上面时量，滚到下面去的不算。返回被裁的字，空的就是都完整。
+ */
+const clippedText = (tile: Locator) =>
+  tile.evaluate((el) => {
+    const body = el.querySelector('.kc-board-tile-body')!.getBoundingClientRect()
+    const out: string[] = []
+    for (const item of el.querySelectorAll<HTMLElement>('.kc-board-tile-body *')) {
+      const own = [...item.childNodes].some(
+        (node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== '',
+      )
+      if (!own) continue
+      const rect = item.getBoundingClientRect()
+      const shown = rect.width > 0 && rect.height > 0 && rect.bottom > body.top && rect.top < body.bottom
+      if (!shown) continue
+      let cut = rect.top < body.top - 0.5 || rect.bottom > body.bottom + 0.5 || item.scrollWidth > item.clientWidth
+      // 往上每一层裁内容的框（overflow 不是 visible，如分布柱的档名格）都要横向装得下它：档名出省略号、被裁成「跌…」就是装不下。
+      for (let box = item.parentElement; box && !cut && box !== el; box = box.parentElement) {
+        if (getComputedStyle(box).overflowX === 'visible') continue
+        const edge = box.getBoundingClientRect()
+        cut = rect.left < edge.left - 0.5 || rect.right > edge.right + 0.5
+      }
+      if (cut) out.push(item.textContent!.trim())
+    }
+    return out
+  })
+
+/**
  * 把图表放到看板旁边：新建 › 新面板 › 图表（先落在看板那一格里当页签），再把它的页签拖到那一格的右边缘分成独立的一格。
  * 落点要在右边缘区里；新开的面板跟着那一格当前页签的联动组走（看板在联动组 A），所以不用手动接联动组。
  */
@@ -86,6 +159,48 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await expect(board(page).locator('.kc-board-lack')).toHaveCount(0)
     await expect(board(page).locator('.kc-board-sources')).toHaveText(/^来源 · 模拟行情 · \d+ 秒刷新 · 非官方 API$/)
     await expect(board(page)).not.toContainText(/USDT/)
+    // 格子不裁（#2870）：市场宽度那一格先摆全景条，1600×900 下整条连数据时间都在格子里，涨跌家数的大字不被格底与来源行切掉；格头里没有件越界。
+    await expect.poll(() => pulseFits(breadth)).toEqual({ counts: true, whole: true })
+    await expect.poll(() => clippedText(breadth)).toEqual([])
+    await expect.poll(() => headOverflow(page)).toEqual([])
+  })
+
+  await test.step('2b. 面板窄了（格子约 300px、250px、210px）格头与格子里的字都不被裁。', async () => {
+    // 1200 宽时一格 10 列 300px：市场宽度那一格首屏没有被切掉半行的字（全景条占满首屏，分布柱下面的合计收起，档名不出省略号），
+    // 涨跌家数的大字整个在格子里。
+    await page.setViewportSize({ width: 1200, height: 900 })
+    const breadth = tile(page, '市场宽度')
+    await expect.poll(() => breadth.evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(300)
+    await expect.poll(() => clippedText(breadth)).toEqual([])
+    await expect.poll(() => pulseFits(breadth)).toMatchObject({ counts: true })
+    await expect.poll(() => headOverflow(page)).toEqual([])
+    // 1000 宽时一格约 250px（还在原样排的一档，board-fit.ts 的 MIN_TILE_PX 是 210）：徽标只留灯、没选中的页签收成省略号，
+    // 格头里每一样都在格头里；全景条的五个大数放不下一行就折行，照样整个落在格子里。
+    await page.setViewportSize({ width: 1000, height: 900 })
+    await expect.poll(() => breadth.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(270)
+    await expect.poll(() => headOverflow(page)).toEqual([])
+    await expect(breadth.locator('.kc-fresh .kc-fresh-text')).toBeHidden()
+    await expect(breadth.locator('.kc-fresh .k-led')).toBeVisible()
+    await expect.poll(() => pulseFits(breadth)).toMatchObject({ counts: true })
+    // 840 宽时一格 210px（MIN_TILE_PX，原样排的最窄一档）。矮的视口（840×800，正文 213px）里，全景条连数据时间整个在首屏、
+    // 分布柱的档名不落在滚动折线上（柱区缩短、收起小字读数）；高的视口（840×1400，正文约 440px）里全景条占满首屏，
+    // 数据时间贴着格底，首屏下半不空一大段（柱区伸长）。
+    await page.setViewportSize({ width: 840, height: 800 })
+    await expect.poll(() => breadth.evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(210)
+    await expect.poll(() => pulseFits(breadth)).toEqual({ counts: true, whole: true })
+    await expect.poll(() => clippedText(breadth)).toEqual([])
+    await page.setViewportSize({ width: 840, height: 1400 })
+    await expect
+      .poll(() =>
+        breadth.evaluate((el) => {
+          const body = el.querySelector('.kc-board-tile-body')!.getBoundingClientRect()
+          const asof = el.querySelector('.kc-an-pulse-asof')!.getBoundingClientRect()
+          return body.height > 400 && body.bottom - asof.bottom <= 8
+        }),
+      )
+      .toBe(true)
+    await expect.poll(() => pulseFits(breadth)).toEqual({ counts: true, whole: true })
+    await page.setViewportSize({ width: 1600, height: 900 })
   })
 
   await test.step('3. 点一只票，图表跳过去。', async () => {

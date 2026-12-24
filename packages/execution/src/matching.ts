@@ -180,6 +180,11 @@ export function matchPrint(
 //  B7. 一个路径点上止损单先于别的单（同一段里互斥的两张都到价时止损先成交）；其余按提交次序。
 //  B8. 额度（room）在每个路径点开始时取一次，这个点上别的单成交了也不加：入场单在这一段成交，它的出场单从下一个路径点起才参与
 //      （同一段里价格先到哪个、后到哪个我们不知道）。
+//  B9. 同一根分几次撮合（progress）：后一次只从 progress.from 那个路径点起、用前一次剩下的量（strategy-sim 里进场成交以后才挂的止损止盈，
+//      只能用进场之后的路径点与剩下的量，#3041 审阅）。不给 progress 是整根、量从头分。
+
+/** 同一根分几次撮合时共用的路径进度（B9）：每个路径点还剩多少量，这一次从第几个路径点起。matchBar 会改 available。 */
+export type BarProgress = { available: Dec[]; from: number }
 
 /** 一根已收盘的最细 K 线：time 开盘时刻，end 收盘时刻（不含）。 */
 export type BarPrint = { time: number; end: number; open: Dec; high: Dec; low: Dec; close: Dec; volume: Dec }
@@ -226,10 +231,11 @@ export function matchBar(
   room: (order: EngineOrder) => Dec = remaining,
   rivals: (order: EngineOrder) => readonly EngineOrder[] = () => [],
   onFill?: (order: EngineOrder, qty: Dec) => void,
+  progress?: BarProgress,
 ): EngineFill[] {
   const fills: EngineFill[] = []
   const legs = barPath(bar)
-  const available = legs.map((leg) => leg.amount)
+  const available = progress?.available ?? legs.map((leg) => leg.amount)
   const slip = rules.tickSize.times(rules.slippageTicks)
   const inRange = (price: Dec) => price.gte(bar.low) && price.lte(bar.high)
   const active = orders.filter((order) => bar.time >= order.activeFrom && remaining(order).gt(0))
@@ -249,6 +255,7 @@ export function matchBar(
     .sort((a, b) => Number(isStop(b) && !b.triggered) - Number(isStop(a) && !a.triggered) || a.seq - b.seq)
 
   legs.forEach((leg, k) => {
+    if (progress && k < progress.from) return
     const from = k === 0 ? leg.price : at(legs, k - 1).price
     const to = leg.price
     // B8：额度在这个路径点开始时取一次。

@@ -124,8 +124,8 @@ export function MonitorView({
         {host && <EstopButton instances={view.instances} onConfirm={() => void estop()} />}
       </header>
       {stop && <EstopOutcome outcome={stop} />}
-      <Overview view={view} />
       <Instances instances={view.instances} engineIdle={engineIdle} />
+      <Overview view={view} />
       {/* 渠道在「设置 › 推送渠道」；价格提醒、监控规则、静默的表单不摆在正文里：一行一个入口（#2355）。 */}
       <p className="kc-mon-line">
         <span>
@@ -317,6 +317,7 @@ function Overview({ view }: { view: View }) {
   const { t } = useLingui()
   const title = useTitles()
   const [all, setAll] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const { events } = view
   const { shown, beyond, canExpand } = eventWindow(events, all)
   const components = sortComponents(
@@ -382,8 +383,12 @@ function Overview({ view }: { view: View }) {
   }
   return (
     <>
+      <Button size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {expanded ? '▾' : '▸'} {labels.links} · {labels.linkState.ok}{' '}
+        {links.filter((link) => link.state === 'ok').length}/{links.length}
+      </Button>
       <SystemMonitor
-        className={`kc-monitor-overview${strategies.length ? '' : ' no-strategies'}${events.length ? '' : ' no-events'}`}
+        className={`kc-monitor-overview${expanded ? '' : ' compact'}${strategies.length ? '' : ' no-strategies'}${events.length ? '' : ' no-events'}`}
         links={links}
         strategies={strategies}
         metrics={components.flatMap((component, index) =>
@@ -432,13 +437,16 @@ function Overview({ view }: { view: View }) {
           {t`另有 ${beyond} 条更早的没有列出`}
         </p>
       )}
-      {details.length > 0 && (
-        <div className="kc-mon-strip" role="group" aria-label={t`连接详情`}>
-          {details.map((component) => (
-            <ConnectionDetails key={component.id} component={component} />
-          ))}
-        </div>
-      )}
+      {(expanded || links.some((link) => link.state === 'error' || link.state === 'degraded')) &&
+        details.length > 0 && (
+          <div className="kc-mon-strip" role="group" aria-label={t`连接详情`}>
+            {details
+              .filter((component) => expanded || component.state === 'down' || component.stale)
+              .map((component) => (
+                <ConnectionDetails key={component.id} component={component} />
+              ))}
+          </div>
+        )}
     </>
   )
 }

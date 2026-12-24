@@ -25,6 +25,14 @@ export type NewsEvent = {
 
 export type MineSymbols = { watchlist: readonly string[]; holdings: readonly string[] }
 
+/** 面板给的 /mine（AnalysisBody）→ 自选与持仓的品种；没给是两张空的。 */
+export function mineOf(value: unknown): MineSymbols {
+  const mine = value as { watchlist?: unknown; holdings?: unknown } | null | undefined
+  const strings = (list: unknown) =>
+    Array.isArray(list) ? list.filter((item): item is string => typeof item === 'string' && item !== '') : []
+  return { watchlist: strings(mine?.watchlist), holdings: strings(mine?.holdings) }
+}
+
 /** 首屏几张卡：复盘吧 Z33「Top6 加更多」。 */
 export const KEY_NEWS_TOP = 6
 

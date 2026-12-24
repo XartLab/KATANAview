@@ -6,7 +6,7 @@ import sys
 
 root = sys.argv[1]
 STATUS = ['有', '部分', '没有', '等后端', '不做']
-files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP', 'qmt': 'QMT', 'institutional': 'INST'}
+files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP', 'qmt': 'QMT', 'dsa': 'DSA', 'institutional': 'INST'}
 
 
 def rows(text):

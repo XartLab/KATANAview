@@ -3,6 +3,8 @@
 .kc-monitor-overview.k-sysmon {
   height: auto;
 }
+.kc-monitor-overview.compact .k-sysmon-links,
+.kc-monitor-overview.compact .k-sysmon-metrics,
 .kc-monitor-overview.no-strategies .k-sysmon-strategies,
 .kc-monitor-overview.no-events .k-sysmon-events,
 .kc-monitor-overview .k-sysmon-metrics:has(.k-sysmon-empty) {

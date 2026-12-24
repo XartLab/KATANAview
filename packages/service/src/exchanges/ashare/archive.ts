@@ -12,7 +12,7 @@ import type { DatasetTable } from '@katanaview/market/wire/dataset'
 
 const BEIJING = 8 * 3_600_000
 /** 北京时间 15:05：这之后那天的数算定了。 */
-const SETTLE_MINUTE = 15 * 60 + 5
+export const SETTLE_MINUTE = 15 * 60 + 5
 
 /** 'YYYY-MM-DD' 那天北京时间 15:05 的毫秒 epoch。 */
 export const settledAt = (date: string): number => Date.parse(`${date}T00:00:00Z`) - BEIJING + SETTLE_MINUTE * 60_000

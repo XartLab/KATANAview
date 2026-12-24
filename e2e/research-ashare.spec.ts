@@ -133,8 +133,9 @@ test('research-ashare-backtest', async ({ page }) => {
     layers: [{ id: 'l1', ref: 'script', hidden: false, script: LIMIT_UP, params: { limit: 5 } }],
     peer: { kind: 'backtest', symbol: null },
   })
-  await expect(metric(page, 'tradeCount')).toBeVisible({ timeout: 60_000 })
   const report = page.locator('#pane2')
+  await report.getByRole('button', { name: '已平仓', exact: true }).click({ timeout: 60_000 })
+  await expect(metric(page, 'tradeCount')).toBeVisible({ timeout: 60_000 })
   const entryRows = async () => {
     await report.getByRole('button', { name: '交易列表' }).click()
     const table = report.getByRole('table', { name: '交易列表' })
@@ -153,7 +154,10 @@ test('research-ashare-backtest', async ({ page }) => {
   // 成交约束页：规则（ST 的幅度随日期变：2026-07-06 起由 5% 改 10%）、挡了几次。
   await report.getByRole('button', { name: '成交约束' }).click()
   const rules = report.getByRole('table', { name: '成交约束' })
-  await expect(rules.getByRole('row', { name: /涨停开盘买不到/ })).not.toContainText(/ 0 次$/)
+  // 挡了几次在「约束挡下的」那张表（#3039 把成交约束页分成出场原因、约束挡下的、规则与口径三块）。
+  await expect(
+    report.getByRole('table', { name: '约束挡下的' }).getByRole('row', { name: /涨停开盘买不到/ }),
+  ).not.toContainText(/ 0 次$/)
   await expect(rules.getByRole('row', { name: /涨跌幅/ })).toContainText('±5%')
   await expect(rules.getByRole('row', { name: /涨跌幅/ })).toContainText('±10%')
   await expect(rules.getByRole('row', { name: /交收/ })).toContainText('T+1')
@@ -166,7 +170,7 @@ test('research-ashare-backtest', async ({ page }) => {
   await expect(sharpe.getByRole('cell').nth(2)).toHaveText(/^-?\d+\.\d{2}$/)
   await expect(sharpe.getByRole('cell').nth(3)).toHaveText('—')
   await expect(report.locator('[data-benchmark="error"]')).toContainText('沪深 300 对照没有出来')
-  await report.getByRole('button', { name: '概览' }).click()
+  await report.getByRole('button', { name: '权益与回撤' }).click()
   await expect(metric(page, 'sharpe')).toHaveText(/\d\.\d{2}/)
   await expect(report.locator('path[data-reference="buyHold"]')).toHaveAttribute('d', /^M[\d.]+ [\d.]+ L/)
   await expect(report.getByRole('group', { name: '概览读数' })).toContainText('年化收益')
