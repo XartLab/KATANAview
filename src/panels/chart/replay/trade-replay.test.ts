@@ -26,6 +26,14 @@ const trade: BacktestTrade = {
 }
 
 describe('单笔回放', () => {
+  it('标签按主图精度显示，不改变原始成交价', () => {
+    const exitPrice = 54644.200000000004
+    const replay = tradeReplay(bars, settings, { ...trade, exitPrice })!
+    const fill = replayFrame(replay, replay.end, 1).fills[1]
+    expect(fill.price).toBe(exitPrice)
+    expect(fill.text?.replaceAll(',', '')).toBe('54644.2')
+  })
+
   it('逐根露出主图上的真实行情，按成交时间定位，不沿用报告下标，退回进场前清掉开平信息', () => {
     const replay = tradeReplay(bars, settings, trade)!
     const first = replayFrame(replay, 0)

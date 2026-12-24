@@ -30,12 +30,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.kc-single-trade-info .gain {
-  color: var(--pnl-up);
-}
-.kc-single-trade-info .loss {
-  color: var(--pnl-down);
-}
 .kc-single-trade-view {
   flex: 1;
   min-height: 0;

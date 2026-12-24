@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ReplayTransport } from '@katana-ui/react/blocks'
+import { PnlText } from '@katana-ui/react/quotes'
 import { createChart, type ChartApi } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -13,8 +14,8 @@ import { replayFrame, tradeReplay, STEP_MS, TRADE_SPEEDS, type ReplayTrade } fro
 import './single-trade-replay.css'
 
 type Props = {
-  ctx: PanelContext
-  api: ChartApi
+  ctx: Pick<PanelContext, 'settings'>
+  api: Pick<ChartApi, 'options'> & { mainSeries: () => Pick<ReturnType<ChartApi['mainSeries']>, 'bars'> }
   focus: Pick<TradeFocus, 'workspaceId' | 'chartId' | 'runKey' | 'symbol'> & { trade: ReplayTrade }
   onClose: () => void
 }
@@ -36,8 +37,8 @@ function Player({ ctx, api, focus, onClose }: Props) {
   const [speed, setSpeed] = useState(1)
   const host = useRef<HTMLDivElement>(null)
   const chart = useRef<ChartApi | null>(null)
-  const frame = useMemo(() => replay && replayFrame(replay, step), [replay, step])
-  const zone = api.options().timeZone
+  const { precision, timeZone: zone } = api.options()
+  const frame = useMemo(() => replay && replayFrame(replay, step, precision), [replay, step, precision])
   const end = replay?.end ?? 0
   const playing = running && step < end
   const move = (next: number, play = false) => {
@@ -64,7 +65,7 @@ function Player({ ctx, api, focus, onClose }: Props) {
       dayBars,
       intervalMs,
       volume: { visible: false },
-      lastPrice: { line: false, label: 'off', countdown: false, pulse: false },
+      lastPrice: { line: false, label: 'off', countdown: false, pulse: false, momentum: false },
       highLow: 'off',
       maxima: 'off',
     })
@@ -112,10 +113,10 @@ function Player({ ctx, api, focus, onClose }: Props) {
               <span>
                 {t`平仓`} {priceText(trade.quantity)} @ {frame.fills[1].text}
               </span>
-              <b className={trade.pnl > 0 ? 'gain' : trade.pnl < 0 ? 'loss' : undefined}>
+              <PnlText as="strong" value={trade.pnl}>
                 {t`盈亏`} {trade.pnl > 0 ? '+' : ''}
-                {priceText(trade.pnl)}
-              </b>
+                {trade.pnl.toFixed(2)}
+              </PnlText>
             </>
           )}
         </div>

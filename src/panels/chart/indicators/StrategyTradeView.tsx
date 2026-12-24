@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartApi } from '@katanaview/chart'
 import { useEffect } from 'react'
-import { useStrategyRuns } from '../../kit/order/strategy-runs'
-import { focusChartTrade, useTradeFocus } from '../../kit/order/trade-focus'
+import { focusChartTrade, useTradeFocus, useReviewedRuns } from '../../kit/order/trade-focus'
 import type { PanelContext } from '../../kit/types'
 import { setChartTradeLinks } from '../trade/trade-links'
 import { drawHoldingStrip } from './holding-strip'
@@ -12,7 +11,7 @@ export function StrategyTradeView({ api, ctx }: { api: ChartApi | null; ctx: Pan
   const { workspaceId, instance, settings } = ctx
   const view = settings.strategyTradeView ?? 'price'
   const focus = useTradeFocus(workspaceId, instance.id)
-  const runs = useStrategyRuns()
+  const runs = useReviewedRuns(ctx.workspaceId)
   const { run, trades, selected = null } = strategyTradeSelection(runs, instance.id, instance.symbol, focus) ?? {}
 
   useEffect(() => {

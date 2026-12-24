@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, FillMarker, TradeLink } from '@katanaview/chart'
+import { formatPrice } from '@katana-ui/react/quant/format'
 import type { BacktestTrade } from '../../../connections/sources/research'
 import type { Settings } from '../../kit/types'
-import { priceText } from '../trade/trade-overlay'
 import { barOpenAt } from './replay'
 
 // 沿用 design/account-board/TradeStudy.tsx 的预留根数、播放速度和可见范围（2026-12-24）。
@@ -28,10 +28,10 @@ export function tradeReplay(bars: readonly Bar[], settings: Settings, trade: Rep
   if (entry < 0 || exit < entry) return null
   const start = Math.max(0, entry - LEAD)
   const count = Math.max(20, exit - start + 10)
-  const to = Math.max(count - 1, exit + 2)
+  const to = exit + 2
   return {
     bars: bars.slice(0, exit + 1),
-    range: { from: Math.max(-1, to - count), to },
+    range: { from: to - count, to },
     trade: { ...trade, exitTime, exitPrice },
     start,
     entry,
@@ -42,7 +42,7 @@ export function tradeReplay(bars: readonly Bar[], settings: Settings, trade: Rep
 
 export type TradeReplay = NonNullable<ReturnType<typeof tradeReplay>>
 
-export function replayFrame(replay: TradeReplay, step: number) {
+export function replayFrame(replay: TradeReplay, step: number, precision?: number | null) {
   const { bars, trade, entry, exit, start, end } = replay
   const at = Math.min(start + step, exit)
   const done = step === end
@@ -56,7 +56,7 @@ export function replayFrame(replay: TradeReplay, step: number) {
       time: trade.entryTime,
       side: long ? 'buy' : 'sell',
       price: trade.entryPrice,
-      text: priceText(trade.entryPrice),
+      text: formatPrice(trade.entryPrice, { precision }),
     })
   }
   let link: TradeLink | null = null
@@ -66,7 +66,7 @@ export function replayFrame(replay: TradeReplay, step: number) {
       time: trade.exitTime,
       side: long ? 'sell' : 'buy',
       price: trade.exitPrice,
-      text: priceText(trade.exitPrice),
+      text: formatPrice(trade.exitPrice, { precision }),
     })
     link = {
       id: String(trade.id),

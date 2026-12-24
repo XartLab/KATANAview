@@ -349,6 +349,10 @@ msgstr "哪个策略"
 msgid "回撤"
 msgstr "回撤"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回放这笔"
+msgstr "回放这笔"
+
 #: src/panels/backtest/spec.tsx
 msgid "回测"
 msgstr "回测"
@@ -430,6 +434,10 @@ msgstr "对照绩效"
 #: src/panels/backtest/use-report-labels.ts
 msgid "导出 CSV"
 msgstr "导出 CSV"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "尚未平仓"
+msgstr "尚未平仓"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "属性"
@@ -736,6 +744,10 @@ msgstr "涨停开盘买不到（撤单）"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "涨跌幅"
 msgstr "涨跌幅"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "点选交易可在图表中定位"
+msgstr "点选交易可在图表中定位"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "申报单位"

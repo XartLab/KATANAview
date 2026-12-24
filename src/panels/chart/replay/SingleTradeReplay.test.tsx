@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ChartApi } from '@katanaview/chart'
+import { DEFAULT_OPTIONS } from '@katanaview/chart'
 import { SIM_INSTRUMENTS, simBars } from '@katanaview/market/sim'
 import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../../i18n/i18n'
-import type { PanelContext } from '../../kit/types'
 import { SingleTradeReplay } from './SingleTradeReplay'
 import type { ReplayTrade } from './trade-replay'
 
@@ -25,8 +24,8 @@ const trade: ReplayTrade = {
 }
 
 function render(row: ReplayTrade) {
-  const ctx = { settings: { barType: 'time', timeframe: 'M1' } } as PanelContext
-  const api = { mainSeries: () => ({ bars: () => bars }), options: () => ({ timeZone: 'utc' }) } as ChartApi
+  const ctx = { settings: { barType: 'time', timeframe: 'M1' } }
+  const api = { mainSeries: () => ({ bars: () => bars }), options: () => DEFAULT_OPTIONS }
   const focus = { workspaceId: 'w', chartId: 'c', runKey: 'r', symbol: 'SIM1USDT-PERP.SIM', trade: row }
   return renderToStaticMarkup(
     <I18nProvider i18n={i18n}>

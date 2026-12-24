@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ViewSwitcher } from '@katana-ui/react'
 import { msg, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
@@ -1050,6 +1051,20 @@ const fields: FieldSpec[] = [
   { key: 'positionUp', label: msg`仓位盈利色`, tab: 'trading', type: 'color', default: '', tip: COLOR_HINT },
   { key: 'positionDown', label: msg`仓位亏损色`, tab: 'trading', type: 'color', default: '', tip: COLOR_HINT },
   {
+    key: 'strategyTradeView',
+    label: msg`交易显示`,
+    tab: 'trading',
+    type: 'enum',
+    default: 'price',
+    options: [
+      ['price', msg`只看价格`],
+      ['intervals', msg`持仓区间`],
+      ['links', msg`开平连线`],
+      ['markers', msg`买卖标记`],
+    ],
+    tip: msg({ message: '选择交易记录在主图上的显示方式。挂单、仓位和止盈止损线单独设置。', context: 'tooltip' }),
+  },
+  {
     key: 'showExecutions',
     label: msg`成交标记`,
     tab: 'trading',
@@ -1306,6 +1321,23 @@ const chartTypeButtons = (ctx: PanelContext) => {
   )
 }
 
+function tradeViewOptions() {
+  return [
+    ['price', t`只看价格`],
+    ['intervals', t`持仓区间`],
+    ['links', t`开平连线`],
+    ['markers', t`买卖标记`],
+  ] as const
+}
+
+const tradeViewEntries = (ctx: PanelContext): MenuEntry[] =>
+  tradeViewOptions().map(([value, label]) => ({
+    type: 'item',
+    label,
+    checked: (ctx.settings.strategyTradeView ?? 'price') === value,
+    onSelect: () => ctx.dispatch({ type: 'set', key: 'strategyTradeView', value }),
+  }))
+
 const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
   {
     type: 'item',
@@ -1483,6 +1515,22 @@ const tools: ToolSpec[] = [
       label: t`策略回测…`,
       onSelect: () => ctx.openPanelDialog('indicators', 'strategies'),
     }),
+  },
+  {
+    id: 'tradeView',
+    label: msg`交易显示`,
+    side: 'left',
+    cluster: 'analyze',
+    fold: 1,
+    render: (ctx) => (
+      <ViewSwitcher
+        labels={{ trigger: t`交易显示` }}
+        views={tradeViewOptions().map(([key, label]) => ({ key, label }))}
+        value={String(ctx.settings.strategyTradeView ?? 'price')}
+        onValueChange={(value) => ctx.dispatch({ type: 'set', key: 'strategyTradeView', value })}
+      />
+    ),
+    menu: (ctx) => ({ type: 'submenu', label: t`交易显示`, entries: tradeViewEntries(ctx) }),
   },
   {
     id: 'indicatorTemplates',

@@ -1470,6 +1470,10 @@ msgstr "Only visible when Indicator background above is on; 0 is fully transpare
 msgid "下"
 msgstr "Lower"
 
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+msgid "下一根"
+msgstr "Next bar"
+
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "下偏差"
 msgstr "Lower deviation"
@@ -1850,6 +1854,10 @@ msgstr "Up/Down"
 msgid "study.volume-profile-visible.input.volume.option.upDown"
 msgstr "Up/Down"
 
+#: src/panels/chart/spec.tsx
+msgid "买卖标记"
+msgstr "Buy and sell markers"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.ask-bid-volume-difference.title"
@@ -1873,6 +1881,11 @@ msgstr "Event"
 msgctxt "设置页签"
 msgid "交易"
 msgstr "Trading"
+
+#. placeholder {0}: active.id + 1
+#: src/panels/chart/trade/TradeReview.tsx
+msgid "交易 #{0}"
+msgstr "Trade #{0}"
 
 #: src/panels/chart/symbol-info.ts
 msgid "交易所"
@@ -1898,6 +1911,10 @@ msgstr "Session breaks"
 #: src/panels/chart/symbol-info.ts
 msgid "交易时段"
 msgstr "Session"
+
+#: src/panels/chart/spec.tsx
+msgid "交易显示"
+msgstr "Trade display"
 
 #: src/panels/chart/spec.tsx
 msgid "交易面板"
@@ -2500,6 +2517,10 @@ msgstr "Multiplier 1"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.block-ma.input.multiplier2"
 msgstr "Multiplier 2"
+
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+msgid "倍速"
+msgstr "Speed"
 
 #: src/panels/chart/appearance/price-scale.ts
 #: src/panels/chart/spec.tsx
@@ -3740,6 +3761,11 @@ msgstr "Click the chart to place"
 msgid "单图"
 msgstr "Single chart"
 
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+#: src/panels/chart/trade/TradeReview.tsx
+msgid "单笔回放"
+msgstr "Trade replay"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.absorption.input.dominance"
@@ -3893,6 +3919,10 @@ msgstr "Loading failed and the service gave no reason"
 msgid "取消"
 msgstr "Cancel"
 
+#: src/panels/chart/trade/TradeReview.tsx
+msgid "取消交易定位"
+msgstr "Clear trade selection"
+
 #: src/panels/chart/timeframe/TimeframePanel.tsx
 msgid "取消收藏"
 msgstr "Remove from favorites"
@@ -4000,6 +4030,10 @@ msgstr "Scale on main series only"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-profile-tpo.input.count"
 msgstr "Only the last periods (0 = all)"
+
+#: src/panels/chart/spec.tsx
+msgid "只看价格"
+msgstr "Price only"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "只看收藏"
@@ -4225,6 +4259,10 @@ msgstr "Same color"
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.relative-volume-at-time.title"
 msgstr "Relative Volume at Time"
+
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+msgid "同步中 · {n} 个面板"
+msgstr "Syncing · {n} panels"
 
 #. placeholder {0}: t(DRAWING_SYNC_LABELS[state.sync])
 #: src/panels/chart/drawings/drawing-rail/DrawingRail.tsx
@@ -4643,6 +4681,10 @@ msgstr "Replay scope"
 msgid "回放起点"
 msgstr "Replay start"
 
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+msgid "回放进度"
+msgstr "Replay progress"
+
 #: src/panels/chart/replay/ReplayBar.tsx
 msgid "回放速度"
 msgstr "Replay speed"
@@ -4761,6 +4803,10 @@ msgstr "The volume bars below the chart; whether the legend shows volume is set 
 msgctxt "tooltip"
 msgid "图下方的缩小、放大、向左滚、向右滚、重置视图。悬停：指针在图上才出现"
 msgstr "Zoom out, zoom in, scroll left, scroll right and reset view below the chart. On hover: only shown while the pointer is over the chart"
+
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+msgid "图中缺少开仓或平仓时的 K 线。"
+msgstr "The chart is missing the entry or exit bar."
 
 #: src/panels/chart/appearance/style-appearance.ts
 msgctxt "tooltip"
@@ -5249,6 +5295,8 @@ msgctxt "tooltip"
 msgid "复权：后复权。点一下关"
 msgstr "Adjustment: backward adjusted. Click to turn off"
 
+#: src/panels/chart/indicators/holding-strip.ts
+#: src/panels/chart/indicators/strategy-overlay.ts
 #: src/panels/chart/trade/order-layer/ticket-drag.ts
 msgid "多"
 msgstr "Long"
@@ -6007,8 +6055,15 @@ msgstr "Pitchfork"
 msgid "干草叉样式"
 msgstr "Pitchfork style"
 
+#. placeholder {0}: date(trade.exitTime)
+#. placeholder {1}: format(trade.exitPrice)
+#: src/panels/chart/indicators/holding-strip.ts
+msgid "平   {0}   @ {1}"
+msgstr "Exit   {0}   @ {1}"
+
 #: src/panels/chart/indicators/PineStrategyOverlay.tsx
 #: src/panels/chart/indicators/StrategyOverlay.tsx
+#: src/panels/chart/replay/SingleTradeReplay.tsx
 #: src/panels/chart/trade/trade-menu.ts
 msgid "平仓"
 msgstr "Close"
@@ -6223,6 +6278,12 @@ msgstr "Extend line"
 msgid "开"
 msgstr "O"
 
+#. placeholder {0}: date(trade.entryTime)
+#. placeholder {1}: format(trade.entryPrice)
+#: src/panels/chart/indicators/holding-strip.ts
+msgid "开   {0}   @ {1}"
+msgstr "Entry   {0}   @ {1}"
+
 #. placeholder {0}: price(stats.open)
 #. placeholder {1}: price(stats.close)
 #. placeholder {2}: price(stats.high)
@@ -6240,6 +6301,7 @@ msgstr "O {open} H {high} L {low} C {close} Vol {amount}"
 msgid "开仓/平仓盈亏"
 msgstr "Open/closed P&L"
 
+#: src/panels/chart/replay/SingleTradeReplay.tsx
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "开多"
 msgstr "Open long"
@@ -6257,6 +6319,10 @@ msgstr "Start (hour)"
 #: src/panels/chart/hud/status-line.ts
 msgid "开市状态"
 msgstr "Market status"
+
+#: src/panels/chart/spec.tsx
+msgid "开平连线"
+msgstr "Entry and exit lines"
 
 #: src/panels/chart/indicators/ExampleScripts.tsx
 msgid "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出"
@@ -6292,6 +6358,7 @@ msgstr "Opening auction"
 msgid "开着交易面板时显示"
 msgstr "Show when the trading panel is on"
 
+#: src/panels/chart/replay/SingleTradeReplay.tsx
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "开空"
 msgstr "Open short"
@@ -6924,6 +6991,14 @@ msgstr "Split (each block at its own time)"
 msgid "拖动"
 msgstr "Drag"
 
+#: src/panels/chart/indicators/holding-strip.ts
+msgid "持仓中"
+msgstr "Open position"
+
+#: src/panels/chart/spec.tsx
+msgid "持仓区间"
+msgstr "Holding periods"
+
 #: src/panels/chart/hud/header-quote.ts
 msgid "持仓量"
 msgstr "Open interest"
@@ -7058,6 +7133,10 @@ msgstr "A volume-weighted RSI, 0 to 100."
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-chaikin-money-flow.description"
 msgstr "Weights each bar's volume by where it closed inside its range and sums over N bars. Above zero means closes lean toward the highs (buying pressure). It needs volume."
+
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+msgid "按根跳过"
+msgstr "Skip bars"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -7199,6 +7278,7 @@ msgid "撤销 / 重做"
 msgstr "Undo / Redo"
 
 #: src/panels/chart/replay/ReplayBar.tsx
+#: src/panels/chart/replay/SingleTradeReplay.tsx
 msgid "播放"
 msgstr "Play"
 
@@ -8118,6 +8198,7 @@ msgstr "Normal"
 
 #: src/panels/chart/replay/ReplayBar.tsx
 #: src/panels/chart/replay/ReplayStatus.tsx
+#: src/panels/chart/replay/SingleTradeReplay.tsx
 msgid "暂停"
 msgstr "Pause"
 
@@ -9278,6 +9359,10 @@ msgstr "Measurers"
 msgid "浮动数据窗"
 msgstr "Floating data window"
 
+#: src/panels/chart/indicators/holding-strip.ts
+msgid "浮动盈亏"
+msgstr "Unrealized P&L"
+
 #: src/panels/chart/indicators/ExampleScripts.tsx
 msgid "海龟突破"
 msgstr "Turtle breakout"
@@ -9788,6 +9873,11 @@ msgstr "Century"
 msgid "皮尔逊 R"
 msgstr "Pearson's R"
 
+#: src/panels/chart/indicators/holding-strip.ts
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+msgid "盈亏"
+msgstr "P&L"
+
 #: src/panels/chart/symbol-info.ts
 msgid "盘后固定价格交易"
 msgstr "After-hours fixed-price trading"
@@ -10098,6 +10188,8 @@ msgctxt "tooltip"
 msgid "移除"
 msgstr "Remove"
 
+#: src/panels/chart/indicators/holding-strip.ts
+#: src/panels/chart/indicators/strategy-overlay.ts
 #: src/panels/chart/trade/order-layer/ticket-drag.ts
 msgid "空"
 msgstr "Short"
@@ -11511,6 +11603,10 @@ msgstr "Please summarize the news events for {symbol} from {from} to {to}. Range
 msgid "请用 JPG、PNG 或 WEBP 图片"
 msgstr "Use a JPG, PNG or WEBP image"
 
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+msgid "请输入 YYYY-MM-DD HH:mm:ss"
+msgstr "Enter YYYY-MM-DD HH:mm:ss"
+
 #: src/panels/chart/replay/ReplayDateDialog.tsx
 #: src/panels/chart/timeframe/GoToDateDialog.tsx
 msgid "请选一个日期"
@@ -11843,6 +11939,10 @@ msgstr "Path"
 msgid "路标"
 msgstr "Signpost"
 
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+msgid "跳到时刻"
+msgstr "Go to time"
+
 #: src/panels/chart/replay/ReplayBar.tsx
 msgid "跳回实时"
 msgstr "Jump to live"
@@ -11851,6 +11951,14 @@ msgstr "Jump to live"
 #: src/panels/chart/trade/position-pnl.ts
 msgid "跳数"
 msgstr "Ticks"
+
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+msgid "跳转"
+msgstr "Go"
+
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+msgid "跳过 K 线数"
+msgstr "Bars to skip"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -12096,6 +12204,10 @@ msgstr "News marks are not shown for this bar type"
 msgid "这种绘图没有文字选项。"
 msgstr "This kind of drawing has no text options."
 
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+msgid "这笔交易还没有平仓。"
+msgstr "This trade is still open."
+
 #: src/panels/chart/trade/ChartAccountStrip.tsx
 msgctxt "动作"
 msgid "连接"
@@ -12149,6 +12261,7 @@ msgstr "Exit fullscreen"
 
 #: src/panels/chart/replay/ReplayBar.tsx
 #: src/panels/chart/replay/ReplayTool.tsx
+#: src/panels/chart/replay/SingleTradeReplay.tsx
 msgid "退出回放"
 msgstr "Exit replay"
 
@@ -12191,6 +12304,11 @@ msgstr "Choose the earliest moment with ticks"
 #: src/panels/chart/ChartBody.tsx
 msgid "选择一个品种开始看图"
 msgstr "Select an instrument to start charting"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "选择交易记录在主图上的显示方式。挂单、仓位和止盈止损线单独设置。"
+msgstr "Choose how to show past trades on the main chart. Pending orders, positions and protective orders have separate controls."
 
 #: src/panels/chart/replay/ReplayDateDialog.tsx
 msgid "选择回放起点"
@@ -12292,6 +12410,10 @@ msgstr "Redo"
 msgid "重命名"
 msgstr "Rename"
 
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+msgid "重播"
+msgstr "Replay"
+
 #: src/panels/chart/appearance/price-scale.ts
 msgid "重置价格轴"
 msgstr "Reset price scale"
@@ -12316,6 +12438,7 @@ msgstr "Reset time scale"
 
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/news/NewsRail.tsx
+#: src/panels/chart/replay/SingleTradeReplay.tsx
 msgid "重试"
 msgstr "Retry"
 

@@ -20,6 +20,12 @@
 
 [追踪计算](../../../packages/ledger/src/order-trace.ts)、[订单追踪对话框](../../../src/panels/ledger-tables/OrderTraceDialog.tsx)、[显示口径](../../../src/panels/ledger-tables/order-trace-view.ts)、[回到图表](../../../src/panels/journal/trip-focus.ts)、[复盘页](../../../src/panels/journal/TripReviewPage.tsx) 均为现有入口。[引擎镜像](../../../packages/service/src/engines/engine-ledger.ts) 与直接经网关记下的订单可用字段不同。不能按时间近似把两份成交合并。
 
+## 在工作台回看一笔交易
+
+图表工具栏的「交易显示」默认选「只看价格」，可切到「持仓区间」「开平连线」或原来的「买卖标记」。各图独立设置，挂单、当前持仓和保护单仍由各自的开关控制。
+
+回测下方点「交易列表」中的一行，来源图表定位到这笔交易。定位期间保留点选时的报告，补载历史不会把交易编号指向另一笔。已平仓交易可点「回放这笔」，按原图周期逐根看 K 线，支持暂停、单步、变速和拖动进度。退出后回到原图，取消定位后继续显示最新报告。回放不发送订单，也不改变其他面板的时钟。
+
 ## 验收反例
 
 同一品种、两个实例、客户单号相同，其中一单分两次成交，另一单撤销。断线重连后重复收到一笔成交。核对同一笔只记一次，各实例数量、币种和手续费可分别还原。若快照截断，界面注明“已知费用”，只有核对过的台账回补才能参与合计。记录的复盘意见与成交事实按 [ADR 0027](../../architecture/adr/0027-trips-are-derived-reviews-are-ledger-records.md) 分开。

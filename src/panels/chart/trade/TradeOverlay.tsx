@@ -11,6 +11,8 @@ import { readAccounts, readPositions, readSpecs } from '../../ledger-tables/ledg
 import { useInstrumentPlaces, useLedgerRead, usePrices } from '../../ledger-tables/use-ledger'
 import { useRescaled } from '../appearance/adjust-mode'
 import { clearFocusedTrip, useFocusedTrip } from './focused-trip'
+import { setChartTradeLinks } from './trade-links'
+import { TradeReview } from './TradeReview'
 import { attachLeg, closeLine, dropProtection, moveLine, setLeg, type TradeScope } from './trade-actions'
 import { traceFillMarker } from './trade-menu'
 import { needsConfirm, notionalOf } from '../../kit/order/confirm-rule'
@@ -124,7 +126,10 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const bracketAccounts = new Set(
     accounts.filter((account) => host.execution.canAttachBrackets(account)).map((account) => account.id),
   )
-  const showFills = settings.showExecutions !== false
+  const view = settings.strategyTradeView ?? 'price'
+  const focusedTrip = useFocusedTrip(chartId)
+  const focus = focusedTrip?.symbol === symbol ? focusedTrip.trip : null
+  const showFills = settings.showExecutions !== false && (view !== 'price' || focus !== null)
   const labels = settings.showExecutionLabels !== false
   const accountPlan =
     managed || scope
@@ -219,14 +224,20 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     : showFills && scope
       ? (host.ledger.queryAll({ kind: 'trips', instrument: symbol, account: scope.accountId }) as Trip[])
       : []
-  const markers = idle ? idle.markers : showFills ? planFillMarkers(trades, symbol, places.qty, labels, tripList) : []
+  const markers =
+    view !== 'markers'
+      ? []
+      : idle
+        ? idle.markers
+        : showFills
+          ? planFillMarkers(trades, symbol, places.qty, labels, tripList)
+          : []
   // 聚焦的那一笔（日志「在图上看」，见 focused-trip.ts）：只在这张图还是那个品种时有效；换了品种就清
-  const focusedTrip = useFocusedTrip(chartId)
-  const focus = focusedTrip?.symbol === symbol ? focusedTrip.trip : null
   useEffect(() => {
     if (focusedTrip && focusedTrip.symbol !== symbol) clearFocusedTrip(chartId)
   }, [chartId, focusedTrip, symbol])
-  const links = planTradeLinks(tripList, symbol, { trip: focus, spec: instrumentSpec, qtyPlaces: places.qty })
+  const visibleTrips = view === 'links' || view === 'markers' ? tripList : tripList.filter((trip) => trip.id === focus)
+  const links = planTradeLinks(visibleTrips, symbol, { trip: focus, spec: instrumentSpec, qtyPlaces: places.qty })
   // 同一张委托的几笔成交并成一个箭头（id 是第一笔的）：后面的笔成交了，数量与均价变，文字要跟着换，所以签名里带上它们
   const markerSignature = markers
     .map((marker) => `${marker.id}:${marker.time}:${marker.side}:${marker.price}:${marker.text}`)
@@ -241,7 +252,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   useEffect(() => {
     if (api) drawFills(api)
   }, [api, markerSignature])
-  const drawLinks = useEffectEvent((chart: ChartApi) => chart.setTradeLinks(links))
+  const drawLinks = useEffectEvent((chart: ChartApi) => setChartTradeLinks(chart, 'ledger', links))
   useEffect(() => {
     if (api) drawLinks(api)
   }, [api, linkSignature])
@@ -342,6 +353,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   ])
   return (
     <>
+      {api && <TradeReview api={api} ctx={ctx} trips={tripList} />}
       <OrderLayer
         key={identity}
         ref={layer}

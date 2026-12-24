@@ -349,6 +349,10 @@ msgstr ""
 msgid "回撤"
 msgstr "Drawdown"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回放这笔"
+msgstr "Replay trade"
+
 #: src/panels/backtest/spec.tsx
 msgid "回测"
 msgstr ""
@@ -430,6 +434,10 @@ msgstr "Performance comparison"
 #: src/panels/backtest/use-report-labels.ts
 msgid "导出 CSV"
 msgstr "Export CSV"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "尚未平仓"
+msgstr "Still open"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "属性"
@@ -736,6 +744,10 @@ msgstr ""
 #: src/panels/backtest/BacktestBody.tsx
 msgid "涨跌幅"
 msgstr "Change"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "点选交易可在图表中定位"
+msgstr "Select a trade to locate it on the chart"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "申报单位"

@@ -14,6 +14,7 @@ async function addStrategy(page: Page) {
   await page.setViewportSize({ width: 1000, height: 1200 })
   await openPanel(page, {
     kind: 'chart',
+    toolbar: true,
     symbol: SIM1,
     width: 960,
     height: 540,
@@ -141,13 +142,9 @@ test('research-strategy-report', async ({ page }) => {
   // 默认只看价格，切到买卖标记后，买入箭头打在成交那一根的低点下方。
   const chart = page.locator('#pane')
   const display = chart.getByRole('button', { name: '交易显示' })
-  if (await display.isVisible()) await display.click()
-  else {
-    await chart.getByRole('button', { name: '更多工具' }).click()
-    await page.getByRole('menuitem', { name: '交易显示' }).hover()
-  }
-  await expect(page.getByRole('menuitemcheckbox', { name: '只看价格' })).toBeChecked()
-  await page.getByRole('menuitemcheckbox', { name: '买卖标记' }).click()
+  await display.click()
+  await expect(page.getByRole('menuitemradio', { name: '只看价格' })).toBeChecked()
+  await page.getByRole('menuitemradio', { name: '买卖标记' }).click()
   expect(want.marked, `可见范围里要有一笔进场：${JSON.stringify(want)}`).not.toBeNull()
   await expect
     .poll(async () => buyPixels(page, (await expected(page)).marked!), { timeout: 20_000 })
