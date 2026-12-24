@@ -36,6 +36,7 @@ import { createServiceHistoryCache } from '../warehouse/service-cache.ts'
 import { chatModelFromEnv } from '../chat/config.ts'
 import { createChatService } from '../chat/route.ts'
 import { backfillInbox } from '../inbox/backfill.ts'
+import { withHealthSources } from '../data-status/health-coverage.ts'
 import { createMainDataStatus } from '../data-status/route.ts'
 import { createInboxService } from '../inbox/route.ts'
 import { createTasksService, type TasksService } from '../tasks/route.ts'
@@ -541,11 +542,18 @@ async function main() {
     network,
     chat,
     inbox,
-    dataStatus: createMainDataStatus({
-      warehouse: history.warehouse,
-      sourceOf: history.sourceOf,
-      ...(lanes ? { other: (principal) => lanes.dataStatusOf(principal) } : {}),
-    }),
+    // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
+    dataStatus: withHealthSources(
+      createMainDataStatus({
+        warehouse: history.warehouse,
+        sourceOf: history.sourceOf,
+        ...(lanes ? { other: (principal) => lanes.dataStatusOf(principal) } : {}),
+      }),
+      {
+        served: (id) => mainScope?.resolve(id, mainScope.clock),
+        ...(dataDir ? { archiveDir: join(dataDir, 'ashare', 'archive') } : {}),
+      },
+    ),
     tasks: tasksService,
     pageCalls,
     mcp: mcpService,
