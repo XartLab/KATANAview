@@ -65,7 +65,7 @@ const TEST_TMPDIR = (() => {
 const devEntries = ['index.html', 'design/account-board/index.html']
 const root = normalizePath(import.meta.dirname)
 const workbenchTests =
-  'src/ui/Loading.test.tsx src/panels/backtest src/panels/run-center src/panels/chart/indicators src/panels/chart/replay src/panels/chart/trade src/panels/chart/spec.test.ts'
+  'src/ui/Loading.test.tsx src/panels/kit/lazy-body.test.ts src/shell/menus/quick-search-model.test.ts packages/chart/src/data/datafeed.test.ts src/panels/backtest src/panels/run-center src/panels/chart/indicators src/panels/chart/replay src/panels/chart/trade src/panels/chart/spec.test.ts'
 
 export default defineConfig({
   // 版本号注入（scripts/app-version-define.ts）。
@@ -171,7 +171,8 @@ export default defineConfig({
       'workbench:unit': { command: `vp test run ${workbenchTests}` },
       'workbench:types': { command: 'tsrs -p tsconfig.json' },
       'workbench:lint': {
-        command: 'vp lint vite.config.ts src/ui src/panels/backtest src/panels/run-center src/panels/chart',
+        command:
+          'vp lint vite.config.ts vite.workbench.config.ts src/router.tsx src/shell/App.tsx src/shell/menus/QuickSearch.tsx src/workspace/preload-panels.ts src/panels/kit/lazy-body.ts src/ui src/panels/backtest src/panels/run-center src/panels/chart',
       },
       'workbench:verify': {
         command: 'echo workbench:verify',
