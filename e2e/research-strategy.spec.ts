@@ -135,14 +135,52 @@ test('research-strategy-report', async ({ page }) => {
 
   // 交易列表：已平的笔数 + 可能有一笔未平。
   await report.getByRole('button', { name: '交易列表' }).click()
-  const rows = report.getByRole('table', { name: '交易列表' }).getByRole('row')
-  await expect.poll(async () => (await rows.count()) - 1).toBeGreaterThanOrEqual(want.count)
+  const list = report.getByRole('grid', { name: '交易列表' })
+  await expect(list).toHaveAttribute('aria-rowcount', String(want.entries.length + 1))
 
-  // 图上：买入的上箭头打在成交那一根的低点下方。
+  // 默认只看价格，切到买卖标记后，买入箭头打在成交那一根的低点下方。
+  const chart = page.locator('#pane')
+  const display = chart.getByRole('button', { name: '交易显示' })
+  if (await display.isVisible()) await display.click()
+  else {
+    await chart.getByRole('button', { name: '更多工具' }).click()
+    await page.getByRole('menuitem', { name: '交易显示' }).hover()
+  }
+  await expect(page.getByRole('menuitemcheckbox', { name: '只看价格' })).toBeChecked()
+  await page.getByRole('menuitemcheckbox', { name: '买卖标记' }).click()
   expect(want.marked, `可见范围里要有一笔进场：${JSON.stringify(want)}`).not.toBeNull()
   await expect
     .poll(async () => buyPixels(page, (await expected(page)).marked!), { timeout: 20_000 })
     .toBeGreaterThan(15)
+
+  // 交易行定位的是实际进场那根 K 线。切换报告页后，仍可回放同一笔。
+  const first = list.getByRole('row').nth(1)
+  await first.click()
+  await expect(first).toHaveAttribute('aria-selected', 'true')
+  await expect
+    .poll(async () => {
+      const range = await page.evaluate(() => window.panelHarness.chart()!.visibleLogicalRange()!)
+      return range.from <= want.entries[0] && range.to >= want.entries[0]
+    })
+    .toBe(true)
+  await report.getByRole('button', { name: '已平仓', exact: true }).click()
+  await report.getByRole('button', { name: '交易列表' }).click()
+  await expect(first).toHaveAttribute('aria-selected', 'true')
+  await report.getByRole('button', { name: '回放这笔' }).click()
+  const replay = page.getByRole('region', { name: '单笔回放' })
+  await expect(replay).toBeVisible()
+  await expect(replay.getByRole('slider', { name: '回放进度' })).toBeVisible()
+  await replay.getByRole('button', { name: '退出回放' }).click()
+  await expect(replay).toBeHidden()
+
+  // 平仓明细按出场时间倒排。点第一行后，外层列表应选中同一笔，保留原来的展开操作。
+  await report.getByRole('button', { name: '已平仓', exact: true }).click()
+  await report.getByRole('tab', { name: '平仓明细' }).click()
+  const lastClosed = report.getByRole('treegrid', { name: '平仓明细' }).getByRole('row').nth(1)
+  await lastClosed.click()
+  await expect(lastClosed).toHaveAttribute('aria-expanded', 'true')
+  await report.getByRole('button', { name: '交易列表' }).click()
+  await expect(list.getByRole('row', { selected: true }).getByRole('gridcell').first()).toHaveText(String(want.count))
 })
 
 const SIMS = [SIM1, 'SIM2USDT-PERP.SIM', SIM3]

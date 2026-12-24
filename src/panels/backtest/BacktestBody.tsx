@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { StrategyReport } from '@katana-ui/react/blocks'
+import { DataGrid, StrategyReport } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { OKX_SERVICE_SOURCE } from '../../connections/connect/okx-account'
 import { textOf } from '../../i18n/text'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -16,9 +16,10 @@ import { Toggle } from '../../ui/Toggle'
 import { downloadText } from '../kit/download'
 import { EquityCurve } from '../kit/table/EquityCurve'
 import { usePanelHost } from '../kit/host'
-import { ListTable } from '../kit/table/ListTable'
+import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import { PanelState } from '../kit/PanelState'
 import { setStrategyOptions, useStrategyRuns, type StrategyRun } from '../kit/order/strategy-runs'
+import { focusChartTrade, useTradeFocus } from '../kit/order/trade-focus'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { PanelContext } from '../kit/types'
 import { BacktestSetup } from './BacktestSetup'
@@ -27,7 +28,7 @@ import type { BacktestResult, BacktestTrade } from '../../connections/sources/re
 import { analyze, type Analysis, type CurveReading } from './analysis-model'
 import { sectionsCsv, symbolRows, type SymbolRun } from './export-model'
 import { useReportLabels } from './use-report-labels'
-import { closedTrades, equityPoints, reportStats, reportTitle } from './report-model'
+import { closedTrades, equityPoints, focusedTrade, reportStats, reportTitle } from './report-model'
 import { DEFAULT_RISK_FREE_PERCENT, MIN_SAMPLE_HELD_DAYS, MIN_SAMPLE_TRADES } from './risk-model'
 import '../../styles/backtest.css'
 
@@ -40,6 +41,7 @@ const signed = (value: number) => (value > 0 ? `+${money(value)}` : money(value)
 const percent = (value: number | null) => (value === null ? '—' : `${(value * 100).toFixed(2)}%`)
 const ratio = (value: number | null) => (value === null ? '—' : value.toFixed(2))
 const tone = (value: number) => (value > 0 ? 'up' : value < 0 ? 'down' : undefined)
+const tradeRowId = (trade: BacktestTrade) => `${trade.id}:${trade.entryTime}`
 
 export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const { t, i18n } = useLingui()
@@ -88,7 +90,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       ? tsmomHandoff(run, chart, resolved.instrument)
       : null
   return (
-    <div className="kc-backtest">
+    <div className="kc-backtest" {...(tab === 'closed' && closedTradeActions(ctx.workspaceId, run))}>
       <div className="kc-backtest-bar">
         {runs.length > 1 && (
           <Select
@@ -164,17 +166,19 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         )
       )}
       {failure && <p role="alert">{failure}</p>}
-      <RunView run={run} runs={runs} tab={tab} riskFree={riskFree} />
+      <RunView workspaceId={ctx.workspaceId} run={run} runs={runs} tab={tab} riskFree={riskFree} />
     </div>
   )
 }
 
 function RunView({
+  workspaceId,
   run,
   runs,
   tab,
   riskFree,
 }: {
+  workspaceId: string
   run: StrategyRun
   runs: readonly StrategyRun[]
   tab: Tab
@@ -183,6 +187,7 @@ function RunView({
   const { t } = useLingui()
   const zone = useDisplayZone()
   const status = run.status
+  const focus = useTradeFocus(workspaceId, run.chartId)
   const [range, setRange] = useState('all')
   const result = status.kind === 'done' ? status.result : null
   const stats = useMemo(
@@ -204,6 +209,27 @@ function RunView({
       </PanelState>
     )
   if (!result || !stats || !analysis) return null
+  const selected = focusedTrade(run, result.trades, focus)
+  const replay = (
+    <div className="kc-backtest-bar">
+      <Button
+        size="sm"
+        variant="primary"
+        disabled={!selected}
+        onClick={() => selected && focusChartTrade(workspaceId, run, selected, true)}
+      >
+        {t`回放这笔`}
+      </Button>
+      {selected ? (
+        <span>
+          #{selected.id + 1} · {selected.side === 'long' ? t`多` : t`空`} · {formatDateTime(selected.entryTime, zone)} ·{' '}
+          {signed(selected.pnl)}
+        </span>
+      ) : (
+        <span>{t`点选交易可在图表中定位`}</span>
+      )}
+    </div>
+  )
   const signal = (index: number | null) => (index === null ? t`平仓` : (run.signals[index] ?? `#${index}`))
   const unfilledNote = result.skipped.some((skip) => skip.reason === 'unfilled') && (
     <p className="kc-backtest-note">
@@ -215,6 +241,7 @@ function RunView({
       <>
         {unfilledNote}
         <SampleNote analysis={analysis} />
+        {selected && !selected.open && selected.exitTime !== null && selected.exitPrice !== null && replay}
         <ClosedReport
           run={run}
           result={result}
@@ -446,43 +473,91 @@ function RunView({
   }
   if (tab === 'constraints') return <Constraints run={run} result={result} />
   if (tab === 'symbols') return <Symbols run={run} runs={runs} />
+  const columns: ListColumn<BacktestTrade>[] = [
+    { id: 'id', label: '#', width: 40, text: (trade: BacktestTrade) => String(trade.id + 1) },
+    { id: 'side', label: t`方向`, width: 60, text: (trade) => (trade.side === 'long' ? t`多` : t`空`) },
+    {
+      id: 'entry',
+      label: t`进场`,
+      width: 150,
+      text: (trade) => `${signal(trade.signal)} · ${formatDateTime(trade.entryTime, zone)}`,
+    },
+    { id: 'entryPrice', label: t`进场价`, width: 90, align: 'end', text: (trade) => String(trade.entryPrice) },
+    {
+      id: 'exit',
+      label: t`出场`,
+      width: 150,
+      text: (trade) =>
+        trade.open || trade.exitTime === null
+          ? t`未平`
+          : `${signal(trade.exitSignal)} · ${formatDateTime(trade.exitTime, zone)}`,
+    },
+    {
+      id: 'exitPrice',
+      label: t`出场价`,
+      width: 90,
+      align: 'end',
+      text: (trade) => (trade.exitPrice === null ? '—' : String(trade.exitPrice)),
+    },
+    { id: 'quantity', label: t`数量`, width: 70, align: 'end', text: (trade) => String(trade.quantity) },
+    { id: 'pnl', label: t`净盈亏`, width: 90, align: 'end', text: (trade) => signed(trade.pnl) },
+  ]
   return (
-    <ListTable
-      label={t`交易列表`}
-      rows={result.trades}
-      rowId={(trade) => String(trade.id)}
-      maxHeight={360}
-      columns={[
-        { id: 'id', label: '#', width: 40, text: (trade: BacktestTrade) => String(trade.id + 1) },
-        { id: 'side', label: t`方向`, width: 60, text: (trade) => (trade.side === 'long' ? t`多` : t`空`) },
-        {
-          id: 'entry',
-          label: t`进场`,
-          width: 150,
-          text: (trade) => `${signal(trade.signal)} · ${formatDateTime(trade.entryTime, zone)}`,
-        },
-        { id: 'entryPrice', label: t`进场价`, width: 90, align: 'end', text: (trade) => String(trade.entryPrice) },
-        {
-          id: 'exit',
-          label: t`出场`,
-          width: 150,
-          text: (trade) =>
-            trade.open || trade.exitTime === null
-              ? t`未平`
-              : `${signal(trade.exitSignal)} · ${formatDateTime(trade.exitTime, zone)}`,
-        },
-        {
-          id: 'exitPrice',
-          label: t`出场价`,
-          width: 90,
-          align: 'end',
-          text: (trade) => (trade.exitPrice === null ? '—' : String(trade.exitPrice)),
-        },
-        { id: 'quantity', label: t`数量`, width: 70, align: 'end', text: (trade) => String(trade.quantity) },
-        { id: 'pnl', label: t`净盈亏`, width: 90, align: 'end', text: (trade) => signed(trade.pnl) },
-      ]}
-    />
+    <>
+      {replay}
+      <DataGrid
+        key={run.key}
+        label={t`交易列表`}
+        rows={result.trades}
+        rowId={tradeRowId}
+        restoreRow={selected && tradeRowId(selected)}
+        onOpen={(trade) => focusChartTrade(workspaceId, run, trade)}
+        isOpened={(trade) => trade === selected}
+        columns={columns}
+        layout={columns.map(({ id, label, width, align }) => ({ id, label, width, align, visible: true }))}
+        timeZone={zone}
+        fit
+        stretch
+        maxHeight={360}
+        collapseColumns={false}
+      />
+    </>
   )
+}
+
+// KatanaUI StrategyReport 未透传 onOpen（2026-12-24 核对）。与账户页相同，排序、筛选后仍按 data-row 对应原交易。
+function closedTradeActions(workspaceId: string, run: StrategyRun) {
+  const open = (id?: string) => {
+    if (run.status.kind !== 'done') return
+    const trade = run.status.result.trades.find((item) => String(item.id) === id)
+    if (trade && !trade.open && trade.exitTime !== null && trade.exitPrice !== null)
+      focusChartTrade(workspaceId, run, trade)
+  }
+  return {
+    onClick(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      )
+        return
+      const target = event.target
+      if (!(target instanceof Element) || target.closest('button, a, input, select, textarea, [role="button"]')) return
+      const row = target.closest<HTMLElement>('[role="treegrid"] [role="row"][data-row]')
+      if (row && event.currentTarget.contains(row)) open(row.dataset.row)
+    },
+    onKeyDownCapture(event: KeyboardEvent) {
+      if (event.key !== 'Enter' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      const grid = event.target
+      if (!(grid instanceof HTMLElement) || grid.role !== 'treegrid') return
+      const active = grid.getAttribute('aria-activedescendant')
+      const row = active && grid.ownerDocument.getElementById(active)
+      if (row && grid.contains(row)) open(row.dataset.row)
+    },
+  }
 }
 
 // 显示时长沿用 XartLab/KatanaUI StrategyReportUsage 的分钟、小时和天（MIT，2026-12-23），日内短单保留秒。
