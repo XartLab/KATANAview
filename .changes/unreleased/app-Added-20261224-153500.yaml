@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**The assistant and MCP agents can search instruments and read candlesticks.** Two new read-only tools, `market_search` (by code, name or pinyin initials) and `market_bars` (stocks and indices, 1 minute to monthly, unadjusted, forward or backward adjusted), work with the instrument directory and charts of your open connections. A-share daily bars also carry the change and limit-up, limit-down or broken-board flags judged on unadjusted prices; suspended days are listed instead of filled in, and every result names its connection and data time. Setting an agent's \"Read app state\" permission to deny blocks both."
+time: 2026-12-24T15:35:00Z
