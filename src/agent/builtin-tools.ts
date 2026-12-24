@@ -3,7 +3,7 @@ import { agentKey, clampLevel, type AgentGrant, type Resource } from '../connect
 import type { BuiltinToolHost, BuiltinToolSpec } from '../connections/agent/builtin-chat'
 import { OPS, type Spec, type SpecTree } from './ops'
 import type { KatanaAgentApi } from './bridge'
-import { MAX_RESULT_CHARS } from './result-limit'
+import { toolResultText } from '@katanaview/market/agent-datasets'
 
 // 自带助手的工具（#1915 第二、三刀）：从 ops.ts 那张平台函数表生成。读（state、tradeRead）一直列给模型；
 // 写（panels、watch、ledgerWrite、orders）只在这个 Agent 的这项资源不是「拒绝」时才列（默认全拒，人在「连接 → Agent 权限」里按项开）。
@@ -71,9 +71,9 @@ export function builtinToolHost(
         let node: unknown = handle
         for (const step of tool.path) node = (node as Record<string, unknown>)[step]
         const result = await (node as (...rest: unknown[]) => unknown)(...args)
-        const text = JSON.stringify(result ?? null)
         return {
-          text: text.length > MAX_RESULT_CHARS ? `${text.slice(0, MAX_RESULT_CHARS)}…[truncated]` : text,
+          // 写成字、超了上限就截：同本机服务直接执行数据集工具时的那一份（决策记录 0064）。
+          text: toolResultText(result),
           isError: tool.spec.kind === 'write' && failed(result),
         }
       } catch (error) {

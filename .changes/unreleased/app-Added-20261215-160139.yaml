@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Data health check covers staleness, lag, financial gaps and archived tables.** The Health page now flags A-share series that stopped updating (on the real trading calendar, with halts and delisting listed separately), compares one instrument against its source, finds missing financial reports by statutory deadline, and shows coverage of the daily cn.* archive.'
+time: 2026-12-15T16:01:39.175126763+08:00

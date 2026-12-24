@@ -3,6 +3,7 @@
 //   POST /research/backtest  {source, slots, inputs, bars: [[time, open, high, low, close, volume], …], strategy, tickSize, qtyStep, ashare?, benchmark?}
 //                            → {trades, fills, equity, skipped, blocks, costs, benchmark?}；脚本编译不过、超时 → 422 {error: 'script', message}
 //                            ashare：A 股约束（T+1、涨跌幅与它随日期的变化 limitSchedule、申报单位、卖出收不收印花税 stampDuty，数值由页面从规则表取来；费率由服务取模拟盘默认值，随结果交回 fees）；服务按每根 K 线的前收算涨跌停价与交易日序号，交给 strategy-sim（S8–S12）
+//                            exits：离场规则 {stopLossPercent, takeProfitPercent, maxHoldDays}（百分数、交易日数，null 是不开；#3039）：服务按北京时间的日历日给每根 K 线编交易日序号，交给 strategy-sim（X1–X5）
 //                            benchmark：{source, symbol, interval} 日线基准（interval 是图表实际周期 id，非时间柱传 null；日线及更粗取当天收盘，日内取上一个交易日收盘）（沪深 300）：服务取日线、对齐到每根 K 线，回 {symbol, closes: (number|null)[], mode} 或 {symbol, error}
 //   POST /research/scan      {source, slots, inputs, symbols: [{source, symbol, name?, asset?}], interval, asOf?}
 //                            → {rows: [{symbol, name, time, values, previous, last, gaps?} | {symbol, name, error, message?}]}；values、previous 是最后一根与前一根每个输出槽的值（没值是 null），
@@ -14,7 +15,7 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { PAPER_DEFAULTS } from '@katanaview/execution/paper-defaults'
-import type { AshareSettings, StrategyBar, StrategySettings } from '@katanaview/execution/strategy'
+import type { AshareSettings, ExitSettings, StrategyBar, StrategySettings } from '@katanaview/execution/strategy'
 import { type Frame, parseFrame } from '@katanaview/market/frames'
 import { limitPrices, rulesFor } from '@katanaview/market/rules'
 import type { Role } from '@katanaview/market/wire/trading'
@@ -159,6 +160,39 @@ function readAshare(body: Record<string, unknown>): AshareIn | null | undefined 
 
 const BEIJING = 8 * 3_600_000
 const beijingDay = (time: number) => Math.floor((time + BEIJING) / 86_400_000)
+
+/** 止损最多亏多少、止盈最多赚多少、最长持有多少个交易日：只挡明显写错的数（止损 100% 以上没有意义），不是建议值。 */
+const MAX_STOP_PERCENT = 100
+const MAX_TAKE_PERCENT = 1000
+const MAX_HOLD_DAYS = 10_000
+
+const isPercent = (value: unknown, max: number): value is number | null =>
+  value === null || (isFiniteNumber(value) && value > 0 && value < max)
+
+/** 请求里的离场规则：没写是 undefined，写坏了是 null。 */
+function readExits(value: unknown): Omit<ExitSettings, 'days'> | null | undefined {
+  if (value === undefined) return undefined
+  if (!isRecord(value)) return null
+  const { stopLossPercent, takeProfitPercent, maxHoldDays } = value
+  if (!isPercent(stopLossPercent, MAX_STOP_PERCENT) || !isPercent(takeProfitPercent, MAX_TAKE_PERCENT)) return null
+  if (maxHoldDays !== null && (!Number.isInteger(maxHoldDays) || (maxHoldDays as number) < 1)) return null
+  if (maxHoldDays !== null && (maxHoldDays as number) > MAX_HOLD_DAYS) return null
+  return { stopLossPercent, takeProfitPercent, maxHoldDays: maxHoldDays as number | null }
+}
+
+/** 每根 K 线属于第几个交易日：北京时间的日历日，有 K 线的日子才数（周末与休市日本来就没有 K 线，最长持有按它数，#3039）。 */
+export function tradingDayIndex(bars: readonly { time: number }[]): number[] {
+  let day = Number.NaN
+  let index = -1
+  return bars.map((bar) => {
+    const today = beijingDay(bar.time)
+    if (today !== day) {
+      day = today
+      index++
+    }
+    return index
+  })
+}
 
 /**
  * 每根 K 线的涨跌停价与交易日序号（北京时间的日历日，周末与休市日本来就没有 K 线）。前收盘取上一个交易日最后一根的收盘价：
@@ -329,6 +363,9 @@ export async function routeResearch(
         settings.ashare = { settlement: rules.settlement, lot: rules.lot, fees, limits, days }
         settings.qtyStep = String(rules.lot.step)
       }
+      const exits = readExits(body.exits)
+      if (exits === null) return reply(400, { error: 'invalid', field: 'exits' })
+      if (exits) settings.exits = { ...exits, days: settings.ashare?.days ?? tradingDayIndex(bars) }
       const benchmark = readBenchmark(body.benchmark)
       if (benchmark === null) return reply(400, { error: 'invalid', field: 'benchmark' })
       // 模拟成交也在脚本线程里跑（script-thread.ts），受同一个超时管住，不占服务的主线程。

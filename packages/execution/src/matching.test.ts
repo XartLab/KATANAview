@@ -232,6 +232,35 @@ describe('按 K 线估算（规则 B1～B8，决策记录 0032）', () => {
     expect(barPath(bar(100, 103, 97, 102)).map((leg) => leg.leg)).toEqual(['O', 'L', 'H', 'C'])
   })
 
+  it('B9：同一根分两次撮合，后一次只从 progress.from 的路径点起、用前一次剩下的量', () => {
+    // 开100 高104 低97 收102，量 100：O L H C 各 25。先一张买 60：O 吃 25、L 25、H 10（用到第 2 个路径点）。
+    const one = bar(100, 104, 97, 102, 100)
+    const progress = { available: barPath(one).map((leg) => leg.amount), from: 0 }
+    const buy = at({ qty: 60 })
+    expect(
+      matchBar([buy], one, RULES, undefined, undefined, undefined, progress).map((fill) => canon(fill.qty)),
+    ).toEqual(['25', '25', '10'])
+    // 再一张卖 100 的止损 98，从第 3 个路径点（C）起：前面的 L97 不算，C 102 也到不了 98，不触发；
+    // 同一张换成市价卖，只能吃 C 点剩下的 25（H 点剩的 15 在 from 之前）。
+    progress.from = 3
+    expect(
+      matchBar(
+        [at({ side: 'sell', type: 'stop', stop: 98, qty: 100 })],
+        one,
+        RULES,
+        undefined,
+        undefined,
+        undefined,
+        progress,
+      ),
+    ).toEqual([])
+    const sell = at({ side: 'sell', qty: 100 })
+    expect(
+      matchBar([sell], one, RULES, undefined, undefined, undefined, progress).map((fill) => canon(fill.qty)),
+    ).toEqual(['25'])
+    expect(progress.available.map(canon)).toEqual(['0', '0', '15', '0'])
+  })
+
   it('量平分给四个点，余数给收盘点', () => {
     // 10 / 4 = 2.5；1 / 3 这类除不尽的：前三个向下取到 18 位，收盘点拿剩下的，四个加起来正好是总量
     expect(barPath(bar(100, 104, 97, 102, 10)).map((leg) => canon(leg.amount))).toEqual(['2.5', '2.5', '2.5', '2.5'])

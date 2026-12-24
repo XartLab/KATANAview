@@ -5520,6 +5520,20 @@ packages:
     cpu: [x64]
     os: [darwin]
 
+  longbridge-linux-arm64-gnu@5.2.2:
+    resolution: {integrity: sha512-0BJjjezuvf/LIDQF3XBhKwsvV+BNGvCGloBxwc3HFlA6lQPBtMJCae776ql6EJX/ip53g16ITy2cl5fpvSW/bw==}
+    engines: {node: '>= 10'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  longbridge-linux-x64-gnu@5.2.2:
+    resolution: {integrity: sha512-JcLTCwDeFc+P5wqwftJ46nJxgRsLmf9cTxH48V2iU+1RV5KN/T5pijlZye/Duq53toAMYWa6hjjT9CYxN/5/gg==}
+    engines: {node: '>= 10'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
   longbridge-win32-x64-msvc@5.2.2:
     resolution: {integrity: sha512-FmhBoRFrUUXRIOUfcJzxkGw0/Er+ine6VjXnEYaHV18GWl8TgnfiaZuFjauA5xFwJiqoVbVMI1wnzN6/CZ0azw==}
     engines: {node: '>= 10'}
@@ -12309,6 +12323,12 @@ snapshots:
   longbridge-darwin-x64@5.2.2:
     optional: true
 
+  longbridge-linux-arm64-gnu@5.2.2:
+    optional: true
+
+  longbridge-linux-x64-gnu@5.2.2:
+    optional: true
+
   longbridge-win32-x64-msvc@5.2.2:
     optional: true
 
@@ -12316,6 +12336,8 @@ snapshots:
     optionalDependencies:
       longbridge-darwin-arm64: 5.2.2
       longbridge-darwin-x64: 5.2.2
+      longbridge-linux-arm64-gnu: 5.2.2
+      longbridge-linux-x64-gnu: 5.2.2
       longbridge-win32-x64-msvc: 5.2.2
 
   longest-streak@3.1.0: {}

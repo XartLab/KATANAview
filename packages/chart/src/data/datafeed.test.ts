@@ -104,6 +104,50 @@ describe('数据控制器', () => {
     expect(feed.getBars).toHaveBeenCalledTimes(4)
   })
 
+  it('第一批不满 initial 根不直接当到头：看到左边再翻一页，回空才报 exhausted', async () => {
+    const chart = memoryChart()
+    const { feed } = memoryFeed(history.slice(0, 300))
+    const statuses: FeedStatus[] = []
+    attachDatafeed(chart, feed, {
+      symbol: 'X',
+      interval: '1m',
+      initial: 500,
+      onStatus: (status) => statuses.push(status),
+    })
+    await settle()
+    expect(statuses.at(-1)).toMatchObject({ state: 'ready', exhausted: false })
+    chart.scroll(0)
+    await settle()
+    expect(feed.getBars).toHaveBeenCalledTimes(2)
+    expect(statuses.at(-1)).toMatchObject({ exhausted: true })
+  })
+
+  it('往左翻一页出错：报 historyError、不标 exhausted，再看到左边会重试，取到了就清掉原因', async () => {
+    const chart = memoryChart()
+    const { feed } = memoryFeed()
+    const statuses: FeedStatus[] = []
+    attachDatafeed(chart, feed, {
+      symbol: 'X',
+      interval: '1m',
+      initial: 500,
+      onStatus: (status) => statuses.push(status),
+    })
+    await settle()
+    vi.mocked(feed.getBars).mockRejectedValueOnce(new Error('东方财富：上游回了 504'))
+    chart.scroll(0)
+    await settle()
+    expect(statuses.at(-1)).toMatchObject({
+      loadingHistory: false,
+      exhausted: false,
+      historyError: '东方财富：上游回了 504',
+    })
+    expect(chart.bars).toHaveLength(500)
+    chart.scroll(1)
+    await settle()
+    expect(chart.bars).toHaveLength(1000)
+    expect(statuses.at(-1)).toMatchObject({ exhausted: false, historyError: undefined })
+  })
+
   it('边缘挪了不到一根发来的重复事件不再翻页：整根序号没变就跟没来过一样', async () => {
     const chart = memoryChart()
     const { feed } = memoryFeed()

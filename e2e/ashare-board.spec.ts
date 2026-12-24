@@ -175,6 +175,16 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(ladder.getByText('模拟沪主板').first()).toBeVisible()
   await expect(ladder.getByText('模拟创业板')).toHaveCount(0)
 
+  // 取到过、重取失败（决策记录 0037，#2874）：市场状态里的数照旧是最后一次的，下面写停在什么时候、为什么，不装成现价。
+  // 指数表 5 秒重取一次，打开故障后下一轮就停住；三只指数经 transform 按编号筛出来，说明要跟着带到读数上。
+  await lanes.setDatasetFault(lane!, { code: 'timeout', text: '上游超时' })
+  const strip = tile(page, '市场状态')
+  const staleNote = strip.locator('.kc-stale-note').first()
+  await expect(staleNote).toContainText(/停在 \d{2}:\d{2} · 上游超时/, { timeout: 20_000 })
+  await expect(staleNote).toBeVisible()
+  await expect(strip.locator('.kc-an-headline-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
+  await lanes.setDatasetFault(lane!, null)
+
   // 断开数据源：每一格写原因，不留旧数、不放样本。
   await page.getByRole('button', { name: /个连接/ }).click()
   await page.getByRole('button', { name: '管理连接…' }).click()
@@ -448,5 +458,65 @@ test('从模板新建「选股分析」：主位只有接上的格，没接上�
   await expect(tile(page, '恐贪指数')).toContainText(/分位等权合成/)
   await expect(tile(page, '恐贪指数').locator('.kc-an-fg-score')).toHaveText(/^\d{1,3}$/)
   await expect(board(page).getByRole('group', { name: '还没接上的组件' })).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+// 复盘总结的四段条（#2977，复盘吧 Z40）：盘后页「复盘总结」格顶上，没连 Agent 也在。上证分时切成开盘 / 上午 / 下午 / 尾盘四格，
+// 每格有段涨跌、形态词、成交占比；点「上午」展开这一段的分钟明细；切到「并排」三个指数各一行。
+test('复盘总结的四段条：四格各有涨跌、形态与成交占比，点一段看分钟明细，三个指数能并排', async ({ page }) => {
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await openBoard(page, '盘前盘中盘后')
+  await board(page).getByRole('tablist', { name: '看板的页' }).getByRole('tab', { name: '盘后' }).click()
+  await tile(page, '今昨对比').getByRole('tab', { name: '复盘总结' }).click()
+  const strip = tile(page, '复盘总结').getByRole('group', { name: '上证指数 四个时段' })
+  await expect(strip).toBeVisible({ timeout: 40_000 })
+  const cells = strip.getByRole('button')
+  await expect(cells).toHaveCount(4)
+  // 每格的读屏名是整句：段名、时段、段涨跌、形态、成交占比（2026-09-30 收盘后，四段都齐）。
+  const shape = '(单边上行|单边下行|冲高回落|探底回升|窄幅震荡)'
+  for (const [i, name] of [
+    [0, '开盘 09:30 到 10:00'],
+    [1, '上午 10:00 到 11:30'],
+    [2, '下午 13:00 到 14:30'],
+    [3, '尾盘 14:30 到 15:00'],
+  ] as const)
+    await expect(cells.nth(i)).toHaveAccessibleName(
+      new RegExp(`^上证指数 ${name}：([+−]\\d+\\.\\d{2}%|0\\.00%)，${shape}，成交占 (\\d+%|<1%)$`),
+    )
+  // 迷你走势画出来了：每格一条有长度的线。
+  await expect
+    .poll(async () =>
+      Math.min(
+        ...(await cells.evaluateAll((els) =>
+          els.map((el) => (el.querySelector('svg path') as SVGPathElement | null)?.getTotalLength() ?? 0),
+        )),
+      ),
+    )
+    .toBeGreaterThan(10)
+  // 四段成交占比加起来约是 100%（各自取整，差几个点以内）。
+  await expect
+    .poll(async () => {
+      const shares = await cells.evaluateAll((els) =>
+        els.map((el) => Number(/成交占 (\d+)%/.exec(el.getAttribute('aria-label') ?? '')?.[1] ?? 'NaN')),
+      )
+      return Math.abs(shares.reduce((a, b) => a + b, 0) - 100)
+    })
+    .toBeLessThanOrEqual(3)
+
+  await cells.nth(1).click()
+  await expect(cells.nth(1)).toHaveAttribute('aria-expanded', 'true')
+  const detail = tile(page, '复盘总结').getByRole('region', { name: /上证指数 · 上午 10:00–11:30 的分钟明细/ })
+  await expect(detail).toBeVisible()
+  await expect(detail.getByText('段首', { exact: true })).toBeVisible()
+  await expect(detail).toContainText('10:00')
+  await expect(detail).toContainText('90/90')
+  await detail.getByRole('button', { name: '收起' }).click()
+  await expect(detail).toHaveCount(0)
+
+  await tile(page, '复盘总结').getByRole('button', { name: '并排', exact: true }).click()
+  for (const name of ['上证指数', '深证成指', '创业板指'])
+    await expect(tile(page, '复盘总结').getByRole('group', { name: `${name} 四个时段` })).toBeVisible()
   expect(errors).toEqual([])
 })

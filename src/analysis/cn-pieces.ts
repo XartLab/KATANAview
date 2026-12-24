@@ -8,7 +8,7 @@ import {
 } from '@katana-ui/react/cn'
 import { formatTime } from '../time/format'
 import type { DisplayZone } from '../time/zone-core'
-import { isStaleValue, isUnavailable, plainText } from './format'
+import { isStaleValue, isUnavailable, plainText, staleOf, type Stale } from './format'
 import type { TableRow } from './table-rows'
 
 // A 股件（MarketPulse、ThemeCards、LimitTimeline、Sentiment，#2194）要的几处纯转换：行 → 件的数据。
@@ -203,4 +203,16 @@ export function valueOf(
   const raw = isStaleValue(value) ? value.value : value
   if (isUnavailable(raw)) return { value: null, reason: reason(raw.unavailable) }
   return { value: finite(raw) }
+}
+
+/**
+ * 几个值里第一个停住的说明（决策记录 0037）：field 给的 { stale, value }，或 query、transform 给的停住的表。
+ * A 股件的数各取自几张表，件按最后一次的数画，这一行写停在什么时候、为什么（#2874）。
+ */
+export function staleIn(values: readonly unknown[]): Stale | undefined {
+  for (const value of values) {
+    const stale = isStaleValue(value) ? value.stale : staleOf(value)
+    if (stale) return stale
+  }
+  return undefined
 }

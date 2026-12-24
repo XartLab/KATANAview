@@ -13,8 +13,6 @@
 - **结构**：标题、状态与来源、背景、决定、后果与取舍、不变量。
 - **状态**可以是 `提议中`、`试行`、`已采纳`、`被 NNNN 取代`、`已废弃`。局部修订留在原条开头，点名条款和出处。按[领域指引](../../agents/domain.md)关联适用范围。
 
-**0050 缺正文，保留编号。** [用户决定](../../decisions.md) 2026-11-30 记有定稿、参考后端独立仓库与 MIT。当前树没有该 ADR，不能沿用 [#1946](https://github.com/XartLab/KATANAview/pull/1946) 中未合入的提案细节。
-
 ## 索引
 
 | # | 标题 | 状态 |
@@ -68,6 +66,7 @@
 | [0047](./0047-instrument-master-and-codes.md) | 品种主表与代码映射：品种 id 全面换成「代码.场所」，目录的交易所 id 就是场所代码，工作区存档版本加一 | 已采纳 |
 | [0048](./0048-okx-demo-venue-via-gateway.md) | OKX 模拟盘场所：下单只经执行网关，结果只经回报写入路径回台账；发出没回话的单标待核实、按 clOrdId 核实 | 已采纳 |
 | [0049](./0049-self-built-ui-framework.md) | 自建组件框架，归属与包名已改为独立的 KatanaUI，见原条修订 | 已采纳 |
+| [0050](./0050-engines-plug-in-as-backends.md) | 引擎是接进来的后端：照 OpenBB 的自定义后端，后端声明数据集、应用与运行，工作台不认具体引擎 | 提议中 |
 | [0051](./0051-alpaca-us-stock-market-data.md) | 美股行情走 Alpaca：上市所当场所、历史固定拆股调整、实时柱由成交拼、只有买一卖一；L2 与下单推迟 | 已采纳 |
 | [0052](./0052-extension-packs-format-and-loader.md) | 扩展包格式与装载层：清单在 package.json 的 katana 字段，类别注册表登记，Cordis 管撤销 | 已采纳 |
 | [0053](./0053-extension-widget-sandbox.md) | 扩展的前端代码部件跑在跨源 iframe 沙箱里：不透明源、nonce CSP、penpal 通道、心跳与洪泛闸 | 已采纳 |
@@ -81,3 +80,4 @@
 | [0061](./0061-local-lake-parquet-ducklake-polars.md) | 本机历史数据层：Parquet 按交易日分区、DuckLake 目录（SQLite）、Rust 的 Polars，经 Node 原生模块进服务；ClickHouse 是可选后端 | 已采纳 |
 | [0062](./0062-one-connection-flow.md) | 连接配置只有一个流程：先探测后询问，只问用户才知道的（密钥、身份、真钱限额），一处配置，后台进程由服务托管 | 已采纳 |
 | [0063](./0063-anticipate-then-confirm.md) | 预判，再让人拍板：系统先知道、先备好，在用得着的地方给一个提议，一下确认；钱与不可逆的事仍要人明确拍板 | 已采纳 |
+| [0064](./0064-service-runs-readonly-dataset-tools-headless.md) | 无人值守运行里四个只读数据集工具由本机服务直接执行，结果与页面版同一份纯函数（金样例钉住），来源选择照页面同步的；写操作仍只在页面进待确认 | 已采纳 |

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**A-share recap: four-period strip.** The recap tile now opens with the Shanghai, Shenzhen and ChiNext indices split into the open, morning, afternoon and closing periods, each with its change, a mini chart, a shape word and its share of the day''s turnover, plus a one-line read of the whole day. Click a period for its minute detail, or show the three indices side by side. Missing minutes are shown as gaps, never filled in.'
+time: 2026-12-22T09:45:32.059946955+08:00

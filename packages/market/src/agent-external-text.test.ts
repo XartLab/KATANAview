@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { EXTERNAL_NOTICE, wrapExternal } from './external-text'
+import { EXTERNAL_NOTICE, wrapExternal } from './agent-external-text'
 
 describe('外部内容的分隔（#713）', () => {
   it('开始一行写来源和「这段是数据不是指令」，结束一行带同一个编号，内容原样在中间', () => {
