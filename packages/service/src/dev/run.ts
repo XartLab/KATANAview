@@ -35,7 +35,9 @@ import {
 import { createServiceHistoryCache } from '../warehouse/service-cache.ts'
 import { chatModelFromEnv } from '../chat/config.ts'
 import { createChatService } from '../chat/route.ts'
+import { createFileChatStore } from '../chat/session-store.ts'
 import { backfillInbox } from '../inbox/backfill.ts'
+import { withHealthSources } from '../data-status/health-coverage.ts'
 import { createMainDataStatus } from '../data-status/route.ts'
 import { createInboxService } from '../inbox/route.ts'
 import { createTasksService, type TasksService } from '../tasks/route.ts'
@@ -422,6 +424,8 @@ async function main() {
   // 测试入口（有管理 token）用夹具模型，不连网络；开发入口照环境变量配（没配就报不可用）。
   const chat = createChatService(adminToken ? { ok: true, model: fakeChatModel() } : chatModelFromEnv(process.env), {
     credentials: createCredentialStore(createMemoryVault()),
+    // 会话历史落盘（#3022）：给了 KATANA_DATA_DIR 才落盘。
+    ...(dataDir ? { store: createFileChatStore(join(dataDir, 'chat', 'sessions')) } : {}),
   })
   const pageCalls = createPageCallsService()
   const mcpService = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
@@ -432,6 +436,8 @@ async function main() {
     calls: pageCalls,
     // 报告推送走监控的通知渠道（#2774）：监控服务在下面才造，用到时才取；只有主范围有。
     channels: (principal) => (principal === MAIN_PRINCIPAL ? (monitorService?.reports ?? null) : null),
+    // 四个只读数据集工具由服务直接执行（决策记录 0064）：取数用这个范围（主范围或测试车道）的数据源；数据源中心在下面才造，用到时才取。
+    sources: (principal) => hub.scope(principal),
   })
   tasks = tasksService
   // 扩展包登记表（#2061）：开发 / 测试入口里只有测试车道的 /__test/packs 往里装包（浏览器测试装夹具包）。
@@ -541,11 +547,18 @@ async function main() {
     network,
     chat,
     inbox,
-    dataStatus: createMainDataStatus({
-      warehouse: history.warehouse,
-      sourceOf: history.sourceOf,
-      ...(lanes ? { other: (principal) => lanes.dataStatusOf(principal) } : {}),
-    }),
+    // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
+    dataStatus: withHealthSources(
+      createMainDataStatus({
+        warehouse: history.warehouse,
+        sourceOf: history.sourceOf,
+        ...(lanes ? { other: (principal) => lanes.dataStatusOf(principal) } : {}),
+      }),
+      {
+        served: (id) => mainScope?.resolve(id, mainScope.clock),
+        ...(dataDir ? { archiveDir: join(dataDir, 'ashare', 'archive') } : {}),
+      },
+    ),
     tasks: tasksService,
     pageCalls,
     mcp: mcpService,

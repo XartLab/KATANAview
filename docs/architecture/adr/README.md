@@ -11,7 +11,7 @@
 - **编号**：四位数字补零、只增不减，编号不重用，被取代的记录也不删。
 - **文件名**：`NNNN-short-kebab-title.md`，标题写成决定本身。
 - **结构**：标题、状态与来源、背景、决定、后果与取舍、不变量。
-- **状态**：`提议中`、`已采纳`、`被 NNNN 取代`、`已废弃`。
+- **状态**可以是 `提议中`、`试行`、`已采纳`、`被 NNNN 取代`、`已废弃`。局部修订留在原条开头，点名条款和出处。按[领域指引](../../agents/domain.md)关联适用范围。
 
 ## 索引
 
@@ -49,12 +49,12 @@
 | [0030](./0030-data-panels-are-analysis-tools.md) | 只读展示数据的面板做成分析工具：数据集契约、视图目录、联动通道 | 已采纳 |
 | [0031](./0031-replay-real-history-through-the-service.md) | 回放真实历史：交易所的历史经本机服务按回放时钟放出来 | 已采纳 |
 | [0032](./0032-replay-fills-estimated-from-bars.md) | 回放里没有逐笔的那一段，按已收盘的 K 线估算成交 | 已采纳 |
-| [0033](./0033-replay-history-disk-cache.md) | 回放历史的磁盘缓存：取过的历史按块存在本机服务的数据目录里 | 已采纳 |
+| [0033](./0033-replay-history-disk-cache.md) | 回放历史的磁盘缓存，内存合并请求仍见原条 | 已被 0045 取代 |
 | [0034](./0034-i18n-with-lingui.md) | 界面语言用 Lingui：中文是源语言，文案留在代码里 | 已采纳 |
 | [0035](./0035-web-edition-served-by-the-local-service.md) | 网页版：本机服务自己托管界面，固定端口，一次性登录链接换会话 | 已采纳 |
 | [0036](./0036-indicator-scripts-compile-to-wasm.md) | 指标脚本编译成 WASM，按根推进，只碰得到递进去的数 | 已采纳 |
 | [0037](./0037-workbench-is-a-host.md) | 工作台是宿主：照 Tern 的产品理念定 Agent 与扩展的位置；界面类的「先问」改成试穿 | 已采纳 |
-| [0038](./0038-agents-are-deployed-separately-and-connect-by-protocol.md) | Agent 接入：OpenAlice 原样用、不改不 fork；工具经 Agent CLI 自己的用户级 MCP 进去；我们只做一层薄的连接 | 已采纳 |
+| [0038](./0038-agents-are-deployed-separately-and-connect-by-protocol.md) | Agent 接入，OpenAlice 已改为可选后端，见原条修订 | 已采纳 |
 | [0039](./0039-analysis-grammar-vega-lite-subset.md) | 分析组件加一套语法：Vega-Lite 子集的变换与图，Agent 可以写声明式表达式（试行，MVP 后复核） | 试行 |
 | [0040](./0040-external-widgets-are-reference-only.md) | 外部小组件只做参考：常驻标来源，不进联动、告警、纪律规则与 Agent 判断 | 已采纳 |
 | [0041](./0041-alerts-judged-in-local-service.md) | 价格告警在本机服务里判断，页面关着也触发；判定的纯核心是 `@katanaview/alerts`，推送默认桌面通知加日志、Webhook 可选 | 已采纳 |
@@ -65,7 +65,8 @@
 | [0046](./0046-data-check-command.md) | 数据体检命令：对真上游与本地仓库跑同一套契约，只读，装不下的记未核对 | 已采纳 |
 | [0047](./0047-instrument-master-and-codes.md) | 品种主表与代码映射：品种 id 全面换成「代码.场所」，目录的交易所 id 就是场所代码，工作区存档版本加一 | 已采纳 |
 | [0048](./0048-okx-demo-venue-via-gateway.md) | OKX 模拟盘场所：下单只经执行网关，结果只经回报写入路径回台账；发出没回话的单标待核实、按 clOrdId 核实 | 已采纳 |
-| [0049](./0049-self-built-ui-framework.md) | 自建组件框架 `@katanaview/ui`：Radix 做行为底座、shadcn 代码做起步、Tailwind v4 接 token、独立成包 | 已采纳 |
+| [0049](./0049-self-built-ui-framework.md) | 自建组件框架，归属与包名已改为独立的 KatanaUI，见原条修订 | 已采纳 |
+| [0050](./0050-engines-plug-in-as-backends.md) | 引擎是接进来的后端：照 OpenBB 的自定义后端，后端声明数据集、工具、应用与运行，工作台不认具体引擎 | 已采纳 |
 | [0051](./0051-alpaca-us-stock-market-data.md) | 美股行情走 Alpaca：上市所当场所、历史固定拆股调整、实时柱由成交拼、只有买一卖一；L2 与下单推迟 | 已采纳 |
 | [0052](./0052-extension-packs-format-and-loader.md) | 扩展包格式与装载层：清单在 package.json 的 katana 字段，类别注册表登记，Cordis 管撤销 | 已采纳 |
 | [0053](./0053-extension-widget-sandbox.md) | 扩展的前端代码部件跑在跨源 iframe 沙箱里：不透明源、nonce CSP、penpal 通道、心跳与洪泛闸 | 已采纳 |
@@ -79,3 +80,4 @@
 | [0061](./0061-local-lake-parquet-ducklake-polars.md) | 本机历史数据层：Parquet 按交易日分区、DuckLake 目录（SQLite）、Rust 的 Polars，经 Node 原生模块进服务；ClickHouse 是可选后端 | 已采纳 |
 | [0062](./0062-one-connection-flow.md) | 连接配置只有一个流程：先探测后询问，只问用户才知道的（密钥、身份、真钱限额），一处配置，后台进程由服务托管 | 已采纳 |
 | [0063](./0063-anticipate-then-confirm.md) | 预判，再让人拍板：系统先知道、先备好，在用得着的地方给一个提议，一下确认；钱与不可逆的事仍要人明确拍板 | 已采纳 |
+| [0064](./0064-service-runs-readonly-dataset-tools-headless.md) | 无人值守运行里四个只读数据集工具由本机服务直接执行，结果与页面版同一份纯函数（金样例钉住），来源选择照页面同步的；写操作仍只在页面进待确认 | 已采纳 |

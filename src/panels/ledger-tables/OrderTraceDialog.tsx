@@ -113,6 +113,7 @@ const EVENT_NAMES: Record<OrderEventKind, MessageDescriptor> = {
   sent: msg`发给场所`,
   ack: msg`交易所确认收到`,
   amended: msg`改单`,
+  deferred: msg`顺延`,
   partial: msg`部分成交`,
   filled: msg`全部成交`,
   canceled: msg`已撤销`,

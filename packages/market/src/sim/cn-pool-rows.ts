@@ -86,8 +86,9 @@ export function simPoolRows(dataset: string, date: string): DatasetRow[] {
           lastSealedAt: at(date, 9, 25),
           sealAmount: 8e7,
           breaks: 0,
-          statDays: 1,
-          statCount: 1,
+          // 几天几板（#3004）：今天首板，但前天也涨停过、昨天断了一天，所以是「3 天 2 板」；池子明细的几天几板列与连板列在这只上不一样。
+          statDays: 3,
+          statCount: 2,
         },
       ]
     case 'cn.broken':

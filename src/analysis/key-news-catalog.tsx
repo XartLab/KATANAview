@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone } from '../time/zone'
 import { KeyNewsView, type KeyNewsFilters, type NewsSource, type SymbolFact } from './adapters/KeyNewsView'
-import { eventsOf, filterNews, sourcesOf, splitTop } from './key-news-model'
+import { eventsOf, filterNews, mineOf, sourcesOf, splitTop } from './key-news-model'
 import type { AnalysisEnv } from './functions'
 import { tableData } from './table-rows'
 import { TableLoading } from './views/TableLoading'
@@ -88,9 +88,7 @@ export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImpleme
         : incomplete.startsWith('Market news unavailable')
           ? ('news' as const)
           : null
-      const mineValue = props.mine as { watchlist?: unknown; holdings?: unknown } | null | undefined
-      const watchlist = strings(mineValue?.watchlist)
-      const holdings = strings(mineValue?.holdings)
+      const { watchlist, holdings } = mineOf(props.mine)
       const mineKey = `${watchlist.join(',')}|${holdings.join(',')}`
       const events = useMemo(
         () => eventsOf(news.rows, { watchlist, holdings }),

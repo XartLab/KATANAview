@@ -25,14 +25,18 @@ describe('票据按市场选模拟账户与申报单位', () => {
       expect(ticketReadOnly('BTCUSDT-PERP.BINANCE', ref)).toBe(true)
     }
     expect(ticketReadOnly(null)).toBe(false)
+    // #3044：下单账户是 A 股模拟盘时，沪深北的股票能下单；回放里的 A 股照旧不行
+    expect(ticketReadOnly('605990.XSHG', null, true)).toBe(false)
+    expect(ticketReadOnly(null, '605990.XSHG', true)).toBe(true)
     expect(ticketReadOnly('AAPL.XNAS')).toBe(false)
     expect(ticketReadOnly('BTCUSDT-PERP.BINANCE', 'SIM1USDT-PERP.SIM')).toBe(false)
   })
 
   it('本机只给加密品种开模拟盘，不把沪深北证券、指数和美股当作币', () => {
-    expect(paperMarketFor(stock)).toBeNull()
-    expect(paperMarketFor({ category: 'stocks', venue: 'XSHE' })).toBeNull()
-    expect(paperMarketFor({ category: 'stocks', venue: 'BJSE' })).toBeNull()
+    // #3044：沪深北的股票归 A 股模拟盘
+    expect(paperMarketFor(stock)).toBe('ashare')
+    expect(paperMarketFor({ category: 'stocks', venue: 'XSHE' })).toBe('ashare')
+    expect(paperMarketFor({ category: 'stocks', venue: 'BJSE' })).toBe('ashare')
     expect(paperMarketFor({ category: 'crypto', venue: 'XSHG' })).toBeNull()
     expect(paperMarketFor({ category: 'indices', venue: 'XSHG' })).toBeNull()
     expect(paperMarketFor({ category: 'stocks', venue: 'XNAS' })).toBeNull()

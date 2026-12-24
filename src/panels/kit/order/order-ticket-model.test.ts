@@ -79,6 +79,10 @@ describe('下单面板：表单变请求', () => {
     const stop = ticketRequest('a', 'X', draft({ type: 'stop', stopPrice: '101' }))
     const stopLimit = ticketRequest('a', 'X', draft({ type: 'stop_limit', stopPrice: '101', price: '100' }))
     expect(typeof stop === 'string' ? stop : describeRequest(stop)).toBe('买 1 · 计划委托 触发 101')
+    // 数量带千分位（#3044）
+    expect(
+      describeRequest({ account: 'a', instrument: 'x', side: 'buy', type: 'market', qty: '12800', tif: 'at_open' }),
+    ).toBe('买 12,800 · 次日开盘')
     expect(typeof stopLimit === 'string' ? stopLimit : describeRequest(stopLimit)).toBe(
       '买 1 · 计划委托 触发 101 限价 100',
     )

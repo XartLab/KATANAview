@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { createHistoryCache, type HistoryCache, type HistoryStore } from '@katanaview/market/history-cache'
+import {
+  createHistoryCache,
+  type HistoryCache,
+  type HistoryChunkAccept,
+  type HistoryStore,
+} from '@katanaview/market/history-cache'
 import type { HistoryCacheControl } from '@katanaview/market/wire/serve'
 import type { HistoryCacheStatus } from '@katanaview/market/wire/protocol'
 import type { ServedFeed } from '@katanaview/market/wire/source'
@@ -72,6 +77,8 @@ export function createServiceHistoryCache(
   options: ServiceHistoryCacheOptions = {},
 ): ServiceHistoryCache {
   const feeds = new Map<string, ServedFeed>()
+  // 连接器包缓存时给的整块检查（A 股分钟线，#3031）：回补写仓库之前也过一遍，残缺的不进仓库（history-cache.ts 的 accept）。
+  const accepts = new Map<string, HistoryChunkAccept>()
   const now = options.now ?? (() => Date.now())
   let stopAshare: { stop(): void } | undefined
   let backfill: Backfill | undefined
@@ -89,7 +96,8 @@ export function createServiceHistoryCache(
       if (options.backfill !== false) {
         backfill = createBackfill({
           warehouse,
-          sourceOf: (series) => (series.source ? createFeedBackfillSource(feeds, series.source) : undefined),
+          sourceOf: (series) =>
+            series.source ? createFeedBackfillSource(feeds, series.source, accepts.get(series.source)) : undefined,
           now,
           log,
           onReport: (report) => {
@@ -131,9 +139,10 @@ export function createServiceHistoryCache(
 
   const inner = createHistoryCache({ ...(store ? { store } : {}), ...(options.now ? { wall: options.now } : {}), log })
   const cache: HistoryCache = {
-    wrap(feed, source) {
+    wrap(feed, source, wrapOptions) {
       feeds.set(source, feed)
-      return inner.wrap(feed, source)
+      if (wrapOptions?.accept) accepts.set(source, wrapOptions.accept)
+      return inner.wrap(feed, source, wrapOptions)
     },
     clearMemory: inner.clearMemory,
   }
@@ -148,7 +157,7 @@ export function createServiceHistoryCache(
     cache,
     warehouse: ready,
     backfill: ready.then(() => backfill),
-    sourceOf: (source) => createFeedBackfillSource(feeds, source),
+    sourceOf: (source) => createFeedBackfillSource(feeds, source, accepts.get(source)),
     reconnected(source) {
       backfill?.trigger('reconnected', source)
     },

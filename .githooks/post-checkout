@@ -1,0 +1,5 @@
+#!/bin/sh
+# 新 worktree 还没装依赖。只在切分支时给出开工依据，离线也能检出，强制检查由本机门禁承担。
+[ "$3" = 1 ] && [ -f scripts/decisions.mjs ] || exit 0
+node scripts/decisions.mjs --start >&2 || echo '开工依据未加载，按 AGENTS.md 检查。' >&2
+exit 0

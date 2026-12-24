@@ -10,11 +10,22 @@ msgstr ""
 #. placeholder {0}: analysis.strategy.periods
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 个交易日"
-msgstr ""
+msgstr "{0, plural, one {# trading day} other {# trading days}}"
+
+#. placeholder {0}: exits.maxHoldDays
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "{0} 个交易日，到期按收盘价卖"
+msgstr "{0} trading days, sold at the close when due"
+
+#. placeholder {0}: money(result.costs.commission + result.costs.stamp + result.costs.transfer)
+#. placeholder {0}: money(result.costs.slippage)
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "{0} 元"
+msgstr "CNY {0}"
 
 #. placeholder {0}: count('limit-down')
 #. placeholder {0}: count('t1')
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "{0} 次"
 msgstr "{0}×"
 
@@ -24,58 +35,81 @@ msgstr "{0}×"
 msgid "{0} 笔交易 · 持仓 {1} 天"
 msgstr ""
 
+#. placeholder {0}: run.slippage.ticks
+#. placeholder {1}: run.slippage.tick
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "{0} 跳 × {1}（买加卖减，涨跌停价封顶）"
+msgstr "{0} ticks × {1}, capped at price limits"
+
 #. placeholder {0}: fees.commissionRate * 100
 #. placeholder {1}: fees.commissionMin
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "{0}%，最低 {1} 元（买卖都收）"
-msgstr ""
+msgstr "{0}%, minimum ¥{1} (both sides)"
 
 #. placeholder {0}: fees.transferRate * 100
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "{0}%（买卖都收）"
-msgstr ""
+msgstr "{0}% (both sides)"
 
 #. placeholder {0}: fees.stampRate * 100
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "{0}%（只收卖出）"
-msgstr ""
+msgstr "{0}% (sells only)"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "{from} 到 {to}：{count} 笔"
 msgstr "{from} to {to}: {count, plural, one {# trade} other {# trades}}"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "{limitUp} 次"
-msgstr ""
+msgstr "{limitUp}×"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{missing} 笔缺少出场时间或价格，未计入本页，可在交易列表查看。"
 msgstr "{missing, plural, one {# trade was excluded} other {# trades were excluded}} from this page due to a missing exit time or price. See the Trades list for details."
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-exit-labels.ts
+msgid "{reason} · 收盘"
+msgstr "{reason} · at close"
+
+#: src/panels/backtest/use-exit-labels.ts
+msgid "{reason} · 顺延到开盘（{why}）"
+msgstr "{reason} · deferred to open ({why})"
+
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "{width}（{date} 起）"
-msgstr ""
+msgstr "{width} (from {date})"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/spec.tsx
 msgid "A 股约束"
 msgstr ""
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "Pine 策略在外部的 WASM 引擎里撮合，A 股的涨跌停、T+1、整手与印花税管不到：这份报告没有 A 股约束，成交按引擎自己的规则。"
-msgstr ""
+msgstr "Pine strategies are matched in the external WASM engine, which can't apply A-share price limits, T+1, board lots or stamp duty: this report has no A-share constraints and fills by the engine's own rules."
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "T+0"
-msgstr ""
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "T+0：当天买的当天能卖"
+msgstr "T+0: shares bought today can be sold today"
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "T+1 挡住的卖出"
-msgstr ""
+#: src/panels/backtest/use-exit-labels.ts
+msgid "T+1"
+msgstr "T+1"
 
-#: src/panels/backtest/BacktestBody.tsx
+#. placeholder {0}: deferred.t1
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "T+1 挡住 {0} 笔"
+msgstr "{0} by T+1"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "T+1 挡住的卖出（顺延）"
+msgstr "Sells held by T+1 (deferred)"
+
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "T+1：当天买的当天不能卖"
-msgstr ""
+msgstr "T+1: shares bought today can't be sold today"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
@@ -85,13 +119,13 @@ msgstr ""
 msgid "一年的期数 N = {perYear}（有周末的 K 线取 365，没有取 252）。"
 msgstr ""
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "不收（ETF 与可转债免收）"
-msgstr ""
+msgstr "None (ETFs and convertibles are exempt)"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "不设"
-msgstr ""
+msgstr "None"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
@@ -114,9 +148,9 @@ msgstr "Avg. holding time for losing trades"
 msgid "亏损笔数"
 msgstr "Losing trades"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "交收"
-msgstr ""
+msgstr "Settlement"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "交易"
@@ -134,6 +168,11 @@ msgstr "Trade analysis readouts"
 msgid "交易列表"
 msgstr "Trades list"
 
+#: src/panels/backtest/BacktestRules.tsx
+msgctxt "unit"
+msgid "交易日"
+msgstr "days"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "交易笔数"
 msgstr "Total trades"
@@ -146,24 +185,27 @@ msgstr ""
 msgid "仅已平仓"
 msgstr "Closed trades only"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "价格口径"
-msgstr ""
+msgstr "Price basis"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "你在回测设置里关了「A 股约束」：这份报告按没有涨跌停、T+1、整手与印花税的成交算。"
-msgstr ""
+msgstr "You turned off “A-share rules” in the backtest settings: this report fills without price limits, T+1, board lots or stamp duty."
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "佣金"
 msgstr "Commission"
 
-#. placeholder {0}: money(result.costs.commission)
-#. placeholder {1}: money(result.costs.stamp)
-#. placeholder {2}: money(result.costs.transfer)
+#: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/use-exit-labels.ts
+msgctxt "exit reason"
+msgid "信号"
+msgstr "Signal"
+
 #: src/panels/backtest/BacktestBody.tsx
-msgid "佣金 {0}，印花税 {1}，过户费 {2}"
-msgstr ""
+msgid "先选回测品种"
+msgstr "Select a symbol to backtest"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "全屏"
@@ -172,6 +214,15 @@ msgstr "Full screen"
 #: src/panels/backtest/use-report-labels.ts
 msgid "全部"
 msgstr "All"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "关"
+msgstr "Off"
+
+#: src/panels/backtest/BacktestRules.tsx
+msgctxt "exit rule off"
+msgid "关"
+msgstr "Off"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "最大上冲"
@@ -202,9 +253,24 @@ msgstr "Max favorable excursion (MFE)"
 msgid "最大盈利"
 msgstr "Largest win"
 
+#. placeholder {0}: new Date(date.time).toISOString().slice(0, 10)
+#: src/panels/backtest/BacktestRules.tsx
+msgid "最近一次因子 {0}"
+msgstr "last factor {0}"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "最长回撤时长"
 msgstr "Longest drawdown"
+
+#: src/panels/backtest/BacktestRules.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/spec.tsx
+msgid "最长持有"
+msgstr "Max hold"
+
+#: src/panels/backtest/BacktestRules.tsx
+msgid "最长持有几个交易日"
+msgstr "Maximum holding period in trading days"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "最长连亏"
@@ -228,6 +294,10 @@ msgstr "Net income"
 msgid "净盈亏"
 msgstr "Net P&L"
 
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "净盈亏（元）"
+msgstr "Net P&L (CNY)"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "净盈亏曲线与回撤"
 msgstr "Net P&L curve and drawdown"
@@ -244,6 +314,11 @@ msgstr "Exit price"
 #: src/panels/backtest/use-report-labels.ts
 msgid "出场信号"
 msgstr "Exit signal"
+
+#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "出场原因"
+msgstr "Exit reason"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
@@ -267,6 +342,16 @@ msgctxt "tooltip"
 msgid "初始资金 + 已平与未平盈亏，每根 K 线收盘一点"
 msgstr ""
 
+#: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/use-exit-labels.ts
+msgctxt "exit reason"
+msgid "到期"
+msgstr "Max hold"
+
+#: src/panels/backtest/BacktestRules.tsx
+msgid "区间内无除权"
+msgstr "no ex-rights in range"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "区间收益"
 msgstr ""
@@ -279,9 +364,13 @@ msgstr ""
 msgid "卡玛比率"
 msgstr "Calmar ratio"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "印花税"
-msgstr ""
+msgstr "Stamp duty"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "原因"
+msgstr "Reason"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "口径"
@@ -317,24 +406,37 @@ msgid "回测"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "回测图表"
+msgstr "Backtest chart"
+
+#: src/panels/backtest/BacktestRules.tsx
+msgid "回测用的就是图上这段 K 线：图上切复权，回测跟着重跑"
+msgstr "The backtest uses the bars on the chart: switch the adjustment there and it reruns"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "回测设置"
 msgstr ""
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "图上是不复权价：涨跌停价按前收盘价算"
-msgstr ""
+#: src/panels/backtest/BacktestRules.tsx
+msgid "因子日期取数中"
+msgstr "loading factor date"
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "图上是复权价：涨跌停价按复权价算，会偏"
-msgstr ""
+#: src/panels/backtest/BacktestRules.tsx
+msgid "因子日期未知"
+msgstr "factor date unknown"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "图工具"
 msgstr "Chart tools"
 
+#. placeholder {0}: target.symbol
 #: src/panels/backtest/BacktestBody.tsx
-msgid "在图表上加一个策略脚本（指标库 › 示例里有均线交叉、海龟突破、打板），这里就出它的策略报告。"
-msgstr ""
+msgid "在 {0} 图表上回测，不向交易账户下单。"
+msgstr "Backtest on the {0} chart. No orders will be sent to your account."
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "均线交叉"
+msgstr "Moving average crossover"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "夏普"
@@ -414,6 +516,10 @@ msgstr "Avg. drawdown"
 msgid "平均持仓时长"
 msgstr "Avg. holding time"
 
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "平均每笔（元）"
+msgstr "Avg per trade (CNY)"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "平均盈利"
 msgstr "Avg. win"
@@ -448,8 +554,9 @@ msgid "恢复因子"
 msgstr "Recovery factor"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "成交约束"
-msgstr ""
+msgstr "Fill constraints"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "手续费"
@@ -482,6 +589,26 @@ msgstr "Breakeven trades"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "指标"
 msgstr "Indicators"
+
+#: src/panels/backtest/BacktestRules.tsx
+msgid "按不复权价回测"
+msgstr "Backtested on unadjusted prices"
+
+#: src/panels/backtest/BacktestRules.tsx
+msgid "按前复权价回测"
+msgstr "Backtested on forward-adjusted prices"
+
+#: src/panels/backtest/BacktestRules.tsx
+msgid "按后复权价回测"
+msgstr "Backtested on backward-adjusted prices"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "按复权后的前收盘算，跟交易所的会差一点"
+msgstr "From the adjusted previous close, so slightly off the exchange's"
+
+#: src/panels/backtest/BacktestRules.tsx
+msgid "按脚本"
+msgstr "Script"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1（第一天对着初始资金），共 {periods} 个交易日；日历按北京时间。"
@@ -541,12 +668,13 @@ msgid "期末权益"
 msgstr "Final equity"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "未平"
-msgstr ""
+msgstr "Open"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见逐 K 概览与对照绩效。"
-msgstr "Open trades: {open}. Unrealized P&L: {pnl}. This page covers closed trades only. Sharpe and Sortino ratios use UTC calendar days. For equity including unrealized P&L and risk by trading day, see Bar-by-bar overview and Performance comparison."
+msgid "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算，夏普和索提诺按 UTC 自然日统计。含浮盈浮亏的权益和交易日风险见权益与回撤和对照绩效。"
+msgstr "Open trades: {open}. Unrealized P&L: {pnl}. Only closed trades are included here. Sharpe and Sortino ratios use UTC calendar days. See Equity and drawdown and Performance comparison for unrealized P&L and trading-day risk."
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "未平盈亏"
@@ -559,6 +687,10 @@ msgstr "Not connected"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益"
 msgstr "Equity"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "权益与回撤"
+msgstr "Equity and drawdown"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益曲线"
@@ -590,6 +722,46 @@ msgstr "Overview"
 msgid "概览读数"
 msgstr "Overview readouts"
 
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "次数 / 金额"
+msgstr "Count / amount"
+
+#: src/panels/backtest/BacktestRules.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/spec.tsx
+msgid "止损"
+msgstr "Stop"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/use-exit-labels.ts
+msgctxt "exit reason"
+msgid "止损"
+msgstr "Stop loss"
+
+#: src/panels/backtest/BacktestRules.tsx
+msgid "止损（持仓成本下方 %）"
+msgstr "Stop loss (% below cost)"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "止损止盈按持仓成本的百分比：盘中到线按线价，开盘就越过按开盘价（取更差的那个）；同一根两条线都到，止损先走。日线策略在收盘出信号、下一根开盘成交。"
+msgstr "Stop loss and take profit are a percentage of the position cost: touched intraday they fill at the line, gapped through at the open they fill at the open (whichever is worse); if a bar touches both, the stop goes first. Daily strategies signal at the close and fill at the next open."
+
+#: src/panels/backtest/BacktestRules.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/spec.tsx
+msgid "止盈"
+msgstr "Take profit"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/use-exit-labels.ts
+msgctxt "exit reason"
+msgid "止盈"
+msgstr "Take profit"
+
+#: src/panels/backtest/BacktestRules.tsx
+msgid "止盈（持仓成本上方 %）"
+msgstr "Take profit (% above cost)"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "正在回测…"
 msgstr ""
@@ -602,17 +774,27 @@ msgstr "Cumulative net P&L is recorded each time a trade closes"
 msgid "每笔期望"
 msgstr "Expectancy per trade"
 
+#. placeholder {0}: money(deferred.impact)
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "比原定价多卖 {0} 元"
+msgstr "{0} CNY more than planned"
+
+#. placeholder {0}: money(-deferred.impact)
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "比原定价少卖 {0} 元"
+msgstr "{0} CNY less than planned"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "没有已平仓交易"
 msgstr "No closed trades"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "没有成交约束的记录"
-msgstr ""
+msgstr "No fill constraint records"
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "没有策略"
-msgstr ""
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "没有被涨跌停或 T+1 推迟的出场。"
+msgstr "No exits were deferred by price limits or T+1."
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "沪深 300"
@@ -641,16 +823,42 @@ msgid "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响�
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "海龟突破"
+msgstr "Turtle breakout"
+
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "涨停开盘买不到（撤单）"
-msgstr ""
+msgstr "Buys blocked at limit-up open (cancelled)"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "涨跌停价"
+msgstr "Limit up/down prices"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgctxt "price limit"
 msgid "涨跌幅"
-msgstr "Change"
+msgstr "Price limit"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BacktestRules.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "滑点"
+msgstr "Slippage"
+
+#: src/panels/backtest/BacktestRules.tsx
+msgid "滑点（最小价位的跳数）"
+msgstr "Slippage (ticks of the minimum price step)"
+
+#: src/panels/backtest/spec.tsx
+msgid "滑点（跳）"
+msgstr "Slippage (ticks)"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "滑点让成交价变差"
+msgstr "Cost of slippage"
+
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "申报单位"
-msgstr ""
+msgstr "Board lot"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "盈亏"
@@ -680,6 +888,10 @@ msgstr "Avg. holding time for winning trades"
 msgid "盈利笔数"
 msgstr "Winning trades"
 
+#: src/panels/backtest/BacktestRules.tsx
+msgid "离场与滑点"
+msgstr "Exits and slippage"
+
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "空"
@@ -696,6 +908,10 @@ msgstr "Window end"
 #: src/panels/backtest/use-report-labels.ts
 msgid "窗口起点"
 msgstr "Window start"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "笔数"
+msgstr "Trades"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "第 {index} 笔：{name}"
@@ -717,6 +933,10 @@ msgstr "Strategy report"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "策略没跑成"
 msgstr ""
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "约束挡下的"
+msgstr "Held by constraints"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "索提诺"
@@ -752,19 +972,27 @@ msgstr "Win rate"
 msgid "表格视图"
 msgstr "Table view"
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "规则取自交易所规则表（按品种与日期分层），费率取自模拟盘默认值；日线策略在 K 线收盘出信号、下一根开盘成交，所以日线上不会触发 T+1，要看 T+1 请用分钟线。"
-msgstr ""
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "规则与口径"
+msgstr "Rules and basis"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "请先切到图表标签，或将图表拆到旁边再回测"
+msgstr "Switch to the chart tab or split the chart into a separate pane before backtesting."
+
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "费用合计"
-msgstr ""
+msgstr "Total fees"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "赚的"
+msgstr "Winners"
 
 #. placeholder {0}: constraints.lot.min
 #. placeholder {1}: constraints.lot.step
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "起买 {0} 股，之后按 {1} 股递增"
-msgstr ""
+msgstr "Minimum {0} shares, then in steps of {1}"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "起点"
@@ -774,25 +1002,39 @@ msgstr "Start"
 msgid "超额收益（对沪深 300）"
 msgstr ""
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/use-exit-labels.ts
+msgid "跌停"
+msgstr "Limit down"
+
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "跌停开盘卖不出（顺延）"
-msgstr ""
+msgstr "Sells blocked at limit-down open (deferred)"
 
-#: src/panels/backtest/BacktestBody.tsx
+#. placeholder {0}: deferred.limitDown
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "跌停挡住 {0} 笔"
+msgstr "{0} by limit-down"
+
+#: src/panels/backtest/BacktestRules.tsx
+msgctxt "unit"
+msgid "跳"
+msgstr "ticks"
+
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "过户费"
-msgstr ""
+msgstr "Transfer fee"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。"
-msgstr ""
+msgstr "This symbol isn't an A-share (no exchange rule table): no A-share constraints."
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "这次"
+msgstr "This run"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。"
 msgstr "This backtest uses weekly or monthly bars, so there are no daily returns. Daily annualised return, Sharpe and Sortino are not provided; period return and the curve are still available."
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "这次的值"
-msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "进场"
@@ -817,12 +1059,21 @@ msgid "连续盈亏"
 msgstr "Winning and losing streaks"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "逐 K 概览"
-msgstr "Bar-by-bar overview"
+msgid "选择品种"
+msgstr "Select instrument"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "选择回测策略"
+msgstr "Choose a strategy to backtest"
+
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "项"
-msgstr ""
+msgstr "Item"
+
+#. placeholder {0}: deferred.trades
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "顺延后成交 {0} 笔"
+msgstr "{0} exits filled after a deferral"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "风险比率"

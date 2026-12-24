@@ -3273,6 +3273,10 @@ msgctxt "周期节"
 msgid "分钟"
 msgstr "Minutes"
 
+#: src/panels/chart/history-edge.ts
+msgid "分钟线更早的没有：东方财富最早到 {date}"
+msgstr "No earlier minute bars: Eastmoney goes back to {date}"
+
 #. placeholder {0}: intervalLabel(bar)
 #: src/panels/chart/timeframe/CustomIntervalDialog.tsx
 msgid "列表里已经有 {0}"
@@ -5016,7 +5020,7 @@ msgstr "Moving averages, MACD, KDJ, Bollinger Bands, volume"
 
 #: src/panels/chart/indicators/ExampleScripts.tsx
 msgid "均线交叉"
-msgstr ""
+msgstr "Moving average crossover"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
@@ -7163,6 +7167,10 @@ msgid "搜索内置指标或脚本，一点就添加到当前图表。"
 msgstr "Search built-in indicators or scripts and add them to the current chart with one click."
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
+msgid "搜索回测策略"
+msgstr "Search strategies"
+
+#: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "搜索我的脚本"
 msgstr "Search my scripts"
 
@@ -8134,6 +8142,14 @@ msgstr "More"
 #: src/panels/chart/appearance/time-axis-menu.ts
 msgid "更多设置…"
 msgstr "More settings…"
+
+#: src/panels/chart/history-edge.ts
+msgid "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
+msgstr "Earlier: use local TDX 1/5-minute files (Connections › China A-share data sources › Minute bars)"
+
+#: src/panels/chart/ChartBody.tsx
+msgid "更早的这次没取到（{historyError}），再往回拖可以重试"
+msgstr "Earlier bars didn't load this time ({historyError}); drag back again to retry"
 
 #: src/panels/chart/appearance/TemplateNameDialog.tsx
 msgid "替换"
@@ -9276,7 +9292,7 @@ msgstr "Floating data window"
 
 #: src/panels/chart/indicators/ExampleScripts.tsx
 msgid "海龟突破"
-msgstr ""
+msgstr "Turtle breakout"
 
 #: src/panels/chart/indicators/ExampleScripts.tsx
 msgid "海龟突破（策略）"
@@ -9362,6 +9378,10 @@ msgstr "Shade by visible bars only"
 #: src/panels/chart/timeframe/CustomIntervalDialog.tsx
 msgid "添加"
 msgstr "Add"
+
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+msgid "添加到图表回测，不会下单"
+msgstr "Add to chart for backtesting without placing orders"
 
 #: src/panels/chart/context-menu.ts
 msgid "添加提醒…"
@@ -10262,6 +10282,19 @@ msgstr "Second footprint · Colors"
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.rci.title"
 msgstr "Rank Correlation Index (RCI)"
+
+#: src/panels/chart/spec.tsx
+msgid "策略"
+msgstr "Strategy"
+
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/spec.tsx
+msgid "策略回测"
+msgstr "Strategy backtest"
+
+#: src/panels/chart/spec.tsx
+msgid "策略回测…"
+msgstr "Strategy backtest…"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts

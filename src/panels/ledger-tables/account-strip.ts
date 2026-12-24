@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseDec, type Dec } from '@katanaview/ledger'
+import { dec, parseDec, ZERO, type Dec } from '@katanaview/ledger'
+import { isTradingDay, localClock, previousTradingDay } from '@katanaview/market/rules'
 import type { AccountMarginView } from '@katanaview/market/wire/trading'
 import type { AccountRow } from './ledger-view'
 
@@ -20,6 +21,47 @@ export type StripValues = {
 
 const read = (value: string | null | undefined): Dec | null => (value == null ? null : parseDec(value))
 
+/** 账户条上画哪几格：保证金口径（加密、保证金账户）与现金账户口径（A 股模拟盘，#3044：没有保证金，不画占用保证金与保证金余量）。 */
+export const STRIP_ITEMS = {
+  margin: ['unrealized', 'realized', 'equity', 'margin', 'available', 'buffer'],
+  cash: ['unrealized', 'realized', 'equity', 'cash', 'marketValue', 'available'],
+} as const
+
+/**
+ * 现金账户（A 股模拟盘）的读数：现金 = 记的余额 − 持仓成本，持仓市值 = Σ 数量 × 最新价，权益 = 现金 + 持仓市值，
+ * 可用 = 现金 − 挂着的买单冻结（limit 按限价、市价按最新价；口径同网关的 paperAvailable）。缺价的项是 null。
+ */
+export function cashStripValues(
+  balance: string | null | undefined,
+  positions: readonly { instrument: string; qty: string; avgPrice: string | null }[],
+  liveBuys: readonly { instrument: string; qty: string; filledQty: string; price: string | null }[],
+  priceOf: (instrument: string) => string | null,
+): { equity: Dec | null; cash: Dec | null; marketValue: Dec | null; available: Dec | null } {
+  if (balance == null) return { equity: null, cash: null, marketValue: null, available: null }
+  const cost = positions.reduce(
+    (sum, row) => (row.avgPrice === null ? sum : sum.plus(dec(row.qty).times(dec(row.avgPrice)))),
+    ZERO,
+  )
+  const cash = dec(balance).minus(cost)
+  let marketValue: Dec | null = ZERO
+  for (const row of positions) {
+    const price = priceOf(row.instrument)
+    marketValue = price === null || marketValue === null ? null : marketValue.plus(dec(row.qty).times(dec(price)))
+  }
+  let frozen: Dec | null = ZERO
+  for (const order of liveBuys) {
+    const at = order.price ?? priceOf(order.instrument)
+    frozen =
+      at === null || frozen === null ? null : frozen.plus(dec(order.qty).minus(dec(order.filledQty)).times(dec(at)))
+  }
+  return {
+    equity: marketValue === null ? null : cash.plus(marketValue),
+    cash,
+    marketValue,
+    available: frozen === null ? null : cash.minus(frozen),
+  }
+}
+
 export function stripValues(
   view: AccountMarginView | null,
   row: Pick<AccountRow, 'balance' | 'closedPnl' | 'openPnl'> | undefined,
@@ -39,3 +81,21 @@ export function stripValues(
     buffer: equity && maintenance && equity.gt(0) ? equity.minus(maintenance).div(equity).toNumber() : null,
   }
 }
+
+/**
+ * A 股模拟盘的权益、浮动盈亏是「估」还是定版（#3044，TSP P12）：交易日 09:15（开盘集合竞价起）到 15:05（定版时刻，同净值页的 settledAt，#2728）
+ * 之间按最新价估，标「估」并写按哪一刻的价；别的时候行情停在最近一个交易日的收盘上，跟那天 15:05 的定版点同一个价，写「定版」与那一天。
+ * 交易日与时区按市场包的规则（沪深的休市日历）。不是 A 股的账户（加密 7×24）没有这一分，返回 null。
+ */
+export function intradayMark(time: number): { kind: 'estimate' } | { kind: 'settled'; day: string } {
+  const { date, clock } = localClock(time, ASHARE_ZONE)
+  const trading = isTradingDay(date, ASHARE_CALENDAR)
+  if (trading && clock >= ESTIMATE_FROM && clock < SETTLE_AT) return { kind: 'estimate' }
+  return { kind: 'settled', day: trading && clock >= SETTLE_AT ? date : previousTradingDay(date, ASHARE_CALENDAR) }
+}
+const ASHARE_ZONE = 'Asia/Shanghai'
+const ASHARE_CALENDAR = 'cn'
+/** 开盘集合竞价开始（rules-cn.ts 的沪深时段第一段）。 */
+const ESTIMATE_FROM = '09:15'
+/** 每日定版（nav-view.ts settleOf：收盘 15:00，留 5 分钟给上游落定）。 */
+const SETTLE_AT = '15:05'

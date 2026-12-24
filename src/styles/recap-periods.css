@@ -1,0 +1,305 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 复盘总结格顶上的四段条（RecapPeriodsStrip.tsx，#2977）与时段条（src/ui/PeriodStrip.tsx）。
+   字号三级：段名与脚注 caption（11px，次要色），读数 data（12px，等宽数字，涨跌色），全天一句话 title 那一行用 body（13px）。
+   涨跌色只上在读数上（--pnl-up / --pnl-down 跟设置里的涨跌配色走），词与段名不上色：颜色只表示方向。
+   窄格：条宽不到 480px 收起格里的时间范围；不到 360px（看板最窄的格子 330px）再收起振幅、收紧内距，读数不缩，四格照旧等宽。 */
+
+.kc-rp {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-2);
+  border-bottom: var(--hairline);
+}
+.kc-rp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.kc-rp-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.kc-rp-name {
+  color: var(--k-content-primary-foreground);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+}
+.kc-rp-summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+.kc-rp-phrase {
+  color: var(--k-content-primary-foreground);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-rp-live {
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rp-amp {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-rp-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+.kc-rp-rule {
+  max-width: 340px;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rp-note {
+  margin: 0 0 var(--space-2);
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rp-num {
+  font: var(--text-data) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  color: var(--k-content-primary-foreground);
+  white-space: nowrap;
+}
+.kc-rp-num.is-up,
+.kc-period-cell.is-up .kc-period-value {
+  color: var(--pnl-up);
+}
+.kc-rp-num.is-down,
+.kc-period-cell.is-down .kc-period-value {
+  color: var(--pnl-down);
+}
+
+/* 时段条：四格等宽，格子是按钮（点开明细）。 */
+.kc-period-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-period-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-control);
+  background: var(--alpha-white-2);
+  color: var(--k-content-secondary-foreground);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-period-cell:hover:not(:disabled) {
+  background: var(--alpha-white-5);
+}
+.kc-period-cell:active:not(:disabled) {
+  background: var(--alpha-white-7);
+}
+.kc-period-cell:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.kc-period-cell.is-open {
+  border-color: var(--alpha-white-14);
+  background: var(--alpha-white-6);
+}
+.kc-period-cell.is-muted {
+  cursor: default;
+  background: transparent;
+  border-style: dashed;
+}
+.kc-period-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-period-name {
+  color: var(--k-content-primary-foreground);
+  white-space: nowrap;
+}
+.kc-period-range {
+  overflow: hidden;
+  color: var(--k-content-tertiary-foreground);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+.kc-period-spark {
+  display: block;
+  height: 22px;
+  min-width: 0;
+}
+.kc-period-spark > svg {
+  display: block;
+  width: 100%;
+  height: 22px;
+}
+.kc-period-value {
+  color: var(--k-content-primary-foreground);
+  font: var(--text-data) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-period-cell.is-muted .kc-period-value {
+  color: var(--k-content-tertiary-foreground);
+}
+.kc-period-word {
+  overflow: hidden;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-period-foot {
+  overflow: hidden;
+  min-height: 16px;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 并排：每个指数一行，左边名字与全天，右边四格（只写读数与词）；段名只在表头写一次。 */
+.kc-rp-matrix {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-2);
+  align-items: stretch;
+}
+.kc-rp-row {
+  display: contents;
+}
+.kc-rp-row-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rp-row-phrase {
+  color: var(--k-content-secondary-foreground);
+}
+.kc-rp-matrix .kc-period-strip.is-compact .kc-period-head {
+  display: none;
+}
+.kc-rp-matrix-head {
+  display: contents;
+}
+.kc-rp-matrix-head > .kc-period-strip > span {
+  padding: 0 var(--space-2);
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+
+/* 展开的一段。 */
+.kc-rp-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-control);
+  background: var(--alpha-white-2);
+}
+.kc-rp-detail-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rp-detail-title {
+  overflow: hidden;
+  color: var(--k-content-primary-foreground);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-rp-detail-shape,
+.kc-rp-detail-live {
+  color: var(--k-content-secondary-foreground);
+  white-space: nowrap;
+}
+.kc-rp-detail-close {
+  margin-left: auto;
+}
+.kc-rp-detail-chart {
+  height: 64px;
+  min-width: 0;
+}
+.kc-rp-detail-chart > svg,
+.kc-rp-detail-chart > div {
+  width: 100%;
+  height: 64px;
+}
+.kc-rp-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 2px var(--space-3);
+  margin: 0;
+}
+.kc-rp-fact {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-rp-fact > dt {
+  min-width: 3.5em;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rp-fact > dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+  min-width: 0;
+}
+.kc-rp-clock {
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-rp-detail-note {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 时间范围要约 70px，段名再要 25px：格子不到约 110px（整条不到 480px）就收起范围（读屏名里仍有），不截成半个时刻。 */
+@container (width < 480px) {
+  .kc-period-range {
+    display: none;
+  }
+}
+@container (width < 360px) {
+  .kc-period-cell {
+    padding: var(--space-1);
+  }
+  .kc-rp-amp {
+    display: none;
+  }
+}

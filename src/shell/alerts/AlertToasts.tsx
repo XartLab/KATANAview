@@ -14,6 +14,7 @@ import {
   type StatusIconStatus,
 } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
+import { Volume2 } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState, type FocusEvent } from 'react'
 import { createPortal } from 'react-dom'
@@ -22,9 +23,11 @@ import { alertMirror } from '../../connections/service/alerts-mirror'
 import { panelName } from '../../panels/registry'
 import type { ActionResult } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
+import { Tooltip } from '../../ui/Tooltip'
 import type { ConsoleController } from '../../workspace/store'
 import { alertText, alertTitle } from './alert-notify'
 import { onConnected } from '../connections/connected-notice'
+import { foldMerge, onVoiceNotice, type MergeToast, type VoiceNotice } from '../../workspace/monitors/voice-notice'
 import { onPaneFull, openInNewPane, openInNewWorkspace, type PaneFullOffer } from '../workspace/pane-full-notice'
 import { resumeAfterPause, toastsToClose, type QueuedToast } from '../toast-queue'
 import { useOkxAccount } from '../connections/use-okx-account'
@@ -46,8 +49,19 @@ type ToastContent = {
   description: string
   status?: StatusIconStatus
   actions?: readonly { label: string; run: () => void }[]
+  /** 这条提示说的是哪件事（价格告警是触发记录的 id）：语音播报按它给提示加「合并念」标记。 */
+  key?: string
+  /** 「合并念」标记的悬停说明：有就在提示里画喇叭加「合并念」（#3048）。 */
+  voice?: string
 }
-type Show = (options: ToastContent, sticky: boolean) => void
+/** 弹一条，返回它的 id。 */
+type Show = (options: ToastContent, sticky: boolean) => string
+/** 语音播报对已有提示的几件事：按 key 加标记、问一条是不是还开着、改一条还开着的提示。 */
+type Retouch = {
+  mark: (key: string, voice: string) => void
+  isOpen: (id: string) => boolean
+  update: (id: string, options: ToastContent) => void
+}
 
 export function AlertToasts({ controller }: { controller: ConsoleController }) {
   return <ToastHost controller={controller} />
@@ -81,13 +95,16 @@ function useToastList() {
     )
     return id
   }
+  /** 改一条还在的提示（不重新进场）。 */
+  const update = (match: (toast: ToastItem) => boolean, patch: Partial<ToastContent>) =>
+    setToasts((list) => list.map((toast) => (match(toast) ? { ...toast, ...patch } : toast)))
   const close = (id?: string) => {
     setToasts((list) =>
       list.map((toast) => (id === undefined || toast.id === id ? { ...toast, closing: true } : toast)),
     )
     after(TOAST_EXIT_MS, () => setToasts((list) => list.filter((toast) => !toast.closing)))
   }
-  return { toasts, add, close }
+  return { toasts, add, update, close }
 }
 
 /** 记下每条提示什么时候弹的，定时按设置收起到时的与超出条数的；暂停时只按条数收。 */
@@ -138,6 +155,17 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
     const id = manager.add(options)
     queue.current = [...queue.current, { id, shownAt: Date.now(), sticky }]
     sweep()
+    return id
+  }
+  const retouch: Retouch = {
+    mark: (key, voice) => manager.update((toast) => toast.key === key && !toast.closing, { voice }),
+    // 队列里没有了就是已经收起（到时、超条数、被关掉）。
+    isOpen: (id) => queue.current.some((toast) => toast.id === id),
+    update: (id, options) => {
+      manager.update((toast) => toast.id === id && !toast.closing, options)
+      // 内容换了从头计时，不让刚更新的那条马上到时收起。
+      queue.current = queue.current.map((toast) => (toast.id === id ? { ...toast, shownAt: Date.now() } : toast))
+    },
   }
   useEffect(() => {
     const timer = setInterval(sweep, SWEEP_MS)
@@ -148,6 +176,7 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
       <AlertFeed show={show} sticky={!prefs.autoHide} />
       <ExternalOrderFeed show={show} />
       <ConnectedFeed show={show} />
+      <VoiceFeed show={show} retouch={retouch} sticky={!prefs.autoHide} />
       <PaneFullFeed controller={controller} show={show} />
       {createPortal(
         // 常驻的 live region（ToastViewport：assertive，新插入的条目由它播报，动态插入的 role=status 读屏器常漏播）。assertive 对应 main 上 Base UI 的 priority: 'high'。
@@ -180,7 +209,7 @@ function AlertFeed({ show, sticky }: { show: Show; sticky: boolean }) {
     const { alerts } = alertMirror.get().book
     for (const item of fired) {
       const note = alerts.find((alert) => alert.id === item.alert)?.note
-      show({ title: alertTitle(item), description: alertText(item, note) }, sticky)
+      show({ title: alertTitle(item), description: alertText(item, note), key: item.id }, sticky)
     }
   })
   useEffect(() => {
@@ -225,6 +254,52 @@ function ConnectedFeed({ show }: { show: Show }) {
   return null
 }
 
+/** 合并提示里最多列几条：再多就写「等 N 条」，提示不撑满屏（同时最多 4 条提示的默认，一条再长也不过十来行）。 */
+const VOICE_LIST_MAX = 8
+
+// 语音播报（#3048）：一句合并了几条时，不为它另叠一条提示（主会话评审 #3051：同一件事在右下角出现两遍是噪音）——
+// 有自己提示的（价格告警）在那几条提示上加「合并念」标记；合并里有没有自己提示的（A 股异动）才弹一条，
+// 同一时刻最多一条，后来的合并更新它、计数累加（取舍在 voice-notice.ts 的 foldMerge）。
+// 还没解锁就来了要念的事，说一声怎么办。播报器在 Web Locks 选出的那个标签页里，标记与提示也只在那一页（念也只在那一页念）。
+function VoiceFeed({ show, retouch, sticky }: { show: Show; retouch: Retouch; sticky: boolean }) {
+  const { i18n, t } = useLingui()
+  const merged = useRef<{ id: string; toast: MergeToast } | null>(null)
+  const announce = useEffectEvent((notice: VoiceNotice) => {
+    if (notice.kind === 'locked') {
+      show(
+        {
+          title: t`语音播报还不能出声`,
+          description: t`浏览器要页面先被点过才让出声：在页面任意处点一下或按一个键。刚才的 ${notice.count} 条没有念。`,
+          status: 'warning',
+        },
+        false,
+      )
+      return
+    }
+    // 那一条还开着就接着它数；收起了（或还没有）从头数。
+    const open = merged.current && retouch.isOpen(merged.current.id) ? merged.current : null
+    const { marks, toast } = foldMerge(open?.toast ?? null, notice)
+    for (const [key, { others, spoken }] of marks)
+      retouch.mark(key, t`这条和另外 ${others} 条合成一句念了：「${spoken}」`)
+    if (!toast) return
+    const shown = toast.labels.slice(0, VOICE_LIST_MAX)
+    // 中文用顿号、英文用逗号：按界面语言的列表写法。
+    const joined = new Intl.ListFormat(i18n.locale, { style: 'narrow', type: 'conjunction' }).format(shown)
+    const list = toast.labels.length > shown.length ? t`${joined} 等 ${toast.labels.length} 条` : joined
+    const content: ToastContent = {
+      title: t`语音合并念了 ${toast.count} 条`,
+      description: t`最近一句是「${toast.spoken}」。没有单独提示的：${list}`,
+      status: 'info',
+    }
+    if (open) {
+      retouch.update(open.id, content)
+      merged.current = { id: open.id, toast }
+    } else merged.current = { id: show(content, sticky), toast }
+  })
+  useEffect(() => onVoiceNotice(announce), [])
+  return null
+}
+
 // 往放满页签的格子里开面板（#1668）：pane-full-notice.ts 算出出路，这里弹提示、按用户点的那条做；做不成再弹一条说原因。
 function PaneFullFeed({ controller, show }: { controller: ConsoleController; show: Show }) {
   const { t } = useLingui()
@@ -266,6 +341,15 @@ function ToastList({ toasts, close }: { toasts: readonly ToastItem[]; close: (id
         <ToastText>
           <ToastTitle className="kc-toast-title">{toast.title}</ToastTitle>
           {toast.description && <ToastDescription>{toast.description}</ToastDescription>}
+          {toast.voice && (
+            // 「合并念」标记：喇叭加次要字色的短字，悬停（或键盘聚焦）出说明，出在左边（提示贴着窗口右边，出在上面会盖住上一条提示）；读屏直接读说明。
+            <Tooltip label={toast.voice} side="left">
+              <span className="kc-toast-voice" tabIndex={0} role="note" aria-label={toast.voice}>
+                <Volume2 aria-hidden="true" />
+                {t`合并念`}
+              </span>
+            </Tooltip>
+          )}
           {toast.actions && toast.actions.length > 0 && (
             <div className="kc-toast-actions">
               {toast.actions.map((action) => (

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**China A-share paper accounts: editable fees, next-open and today''s-close orders, sizing by amount, intraday estimates.** Set commission, minimum fee, stamp duty, transfer fee and a slippage in basis points when opening a paper account or later on its row. In the order panel, A-share paper accounts can place next-open and today''s-close orders that fill at the auction price, with limit-locked orders rolled to the next open for up to three trading days, and can size an order by amount. Every fill shows which price it used, the slippage and each fee; equity shows an estimate during the session and the settled value after the close. Pending paper orders now survive a service restart.'
+time: 2026-12-24T04:22:49.662712808+08:00

@@ -3273,6 +3273,10 @@ msgctxt "周期节"
 msgid "分钟"
 msgstr "分钟"
 
+#: src/panels/chart/history-edge.ts
+msgid "分钟线更早的没有：东方财富最早到 {date}"
+msgstr "分钟线更早的没有：东方财富最早到 {date}"
+
 #. placeholder {0}: intervalLabel(bar)
 #: src/panels/chart/timeframe/CustomIntervalDialog.tsx
 msgid "列表里已经有 {0}"
@@ -7163,6 +7167,10 @@ msgid "搜索内置指标或脚本，一点就添加到当前图表。"
 msgstr "搜索内置指标或脚本，一点就添加到当前图表。"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
+msgid "搜索回测策略"
+msgstr "搜索回测策略"
+
+#: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "搜索我的脚本"
 msgstr "搜索我的脚本"
 
@@ -8134,6 +8142,14 @@ msgstr "更多"
 #: src/panels/chart/appearance/time-axis-menu.ts
 msgid "更多设置…"
 msgstr "更多设置…"
+
+#: src/panels/chart/history-edge.ts
+msgid "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
+msgstr "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
+
+#: src/panels/chart/ChartBody.tsx
+msgid "更早的这次没取到（{historyError}），再往回拖可以重试"
+msgstr "更早的这次没取到（{historyError}），再往回拖可以重试"
 
 #: src/panels/chart/appearance/TemplateNameDialog.tsx
 msgid "替换"
@@ -9363,6 +9379,10 @@ msgstr "深浅只按看得见的柱"
 msgid "添加"
 msgstr "添加"
 
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+msgid "添加到图表回测，不会下单"
+msgstr "添加到图表回测，不会下单"
+
 #: src/panels/chart/context-menu.ts
 msgid "添加提醒…"
 msgstr "添加提醒…"
@@ -10262,6 +10282,19 @@ msgstr "第二足迹 · 配色"
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.rci.title"
 msgstr "等级相关指数 RCI"
+
+#: src/panels/chart/spec.tsx
+msgid "策略"
+msgstr "策略"
+
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/spec.tsx
+msgid "策略回测"
+msgstr "策略回测"
+
+#: src/panels/chart/spec.tsx
+msgid "策略回测…"
+msgstr "策略回测…"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts

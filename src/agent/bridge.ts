@@ -4,6 +4,7 @@ import type { AgentKind } from '../connections/agent/agent-permissions'
 import { setBuiltinToolHost } from '../connections/agent/builtin-chat'
 import { startRunHost } from '../connections/sources/tasks'
 import { builtinToolHost } from './builtin-tools'
+import { startDatasetSourcesSync } from './dataset-sources-sync'
 import { createGate, type ConnectedAgent } from './gate'
 
 // Agent 接口（window.katana，决策记录 0018）：页面上只有两样东西：`version` 和 `connect({ kind, name, session? })`。
@@ -34,6 +35,7 @@ declare global {
 }
 
 let stopRunHost: (() => void) | null = null
+let stopSourcesSync: (() => void) | null = null
 
 export function installAgentBridge(controller: ConsoleController) {
   const api = createAgentApi(controller)
@@ -43,4 +45,7 @@ export function installAgentBridge(controller: ConsoleController) {
   // 无人值守的运行（#1915 第五刀）等着的工具调用也在这里执行：服务里的运行循环要用页面里的状态，页面开着才有人执行。
   stopRunHost?.()
   stopRunHost = startRunHost()
+  // 只读的数据集工具在无人值守运行里由服务直接执行（决策记录 0064）：页面开着时把来源选择同步过去，服务按它取数。
+  stopSourcesSync?.()
+  stopSourcesSync = startDatasetSourcesSync(controller)
 }

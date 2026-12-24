@@ -15,7 +15,8 @@ import {
   type Trade,
 } from '@katanaview/ledger'
 import type { CloseLeg } from '../ledger-tables/position-book'
-import { feeText, instrumentCode } from '../ledger-tables/ledger-view'
+import { feeItemsText, feeText, feeTotalText, instrumentCode } from '../ledger-tables/ledger-view'
+import { paperFreeCash } from '../ledger-tables/paper-cash'
 
 export function selectedAccount(accounts: readonly Account[], selectedId: unknown, trading?: Account | null) {
   if (selectedId) return accounts.find((item) => item.id === selectedId)
@@ -78,6 +79,7 @@ export function accountDetails(
       positions,
       orders: [],
       estimated: false,
+      cashEquity: null,
       equity: {
         equity: numberOrMissing(bit.equityUsd),
         available: numberOrMissing(bit.available),
@@ -149,13 +151,42 @@ export function accountDetails(
     time: o.createdAt,
     pricePrecision: input.pricePlaces?.(o.instrument) ?? undefined,
   }))
+  // A 股模拟盘是现金账户（#3044，P12 的盘中估算）：权益 = 记的余额 + 持仓浮动盈亏（按最新价），可用 = 余额 − 持仓成本 − 挂着的买单，
+  // 跟网关撮合时核的可用资金同一个口径（paperAvailable）；保证金视图只算保证金品种，股票的浮盈不在里面。
+  const cash = account.source === 'paper' && account.paper?.market === 'ashare' && summary ? cashView() : null
+  function cashView() {
+    const cost = held.reduce(
+      (sum, p) => (p.avgPrice === null ? sum : sum.plus(dec(p.qty).times(dec(p.avgPrice)))),
+      dec('0'),
+    )
+    const value = held.some((p) => p.last === null)
+      ? null
+      : held.reduce((sum, p) => sum.plus(dec(p.qty).times(dec(p.last!))), dec('0'))
+    const free = paperFreeCash(
+      summary!.balance,
+      held.map((p) => ({ qty: p.qty, avgPrice: p.avgPrice })),
+      active.filter((o) => o.side === 'buy' && !o.parentId),
+      (ref) => held.find((p) => p.instrument === ref)?.last ?? null,
+    )
+    return {
+      equity: Number.isNaN(pnl) ? Number.NaN : dec(summary!.balance).plus(pnl).toNumber(),
+      /** 现金 = 记的余额 − 持仓成本（买股票花掉的钱）；总权益 = 现金 + 持仓市值。 */
+      cash: dec(summary!.balance).minus(cost).toNumber(),
+      marketValue: value === null ? Number.NaN : value.toNumber(),
+      available: free?.toNumber() ?? Number.NaN,
+      unrealizedPnl: pnl,
+      currency: account.currency,
+    }
+  }
   return {
     orders,
     positions,
-    estimated: margin !== null,
+    // 现金账户（A 股模拟盘）没有保证金：不标「保证金估算」，权益读数换成现金账户的几项（cashEquity）
+    estimated: margin !== null && cash === null,
+    cashEquity: cash,
     equity: {
-      equity: numberOrMissing(venue?.equity ?? margin?.equity),
-      available: numberOrMissing(venue?.available ?? margin?.available),
+      equity: cash ? cash.equity : numberOrMissing(venue?.equity ?? margin?.equity),
+      available: cash ? cash.available : numberOrMissing(venue?.available ?? margin?.available),
       usedMargin,
       unrealizedPnl: pnl,
       currency: account.currency,
@@ -184,6 +215,9 @@ export function accountFills(trades: readonly Trade[], accountId: string, bit?: 
         price: f.price,
         quantity: f.qty,
         fees: f.fee ?? '—',
+        feeItems: undefined as string | undefined,
+        pricing: null as Trade['pricing'],
+        trade: null as Trade | null,
       }))
   return trades
     .filter((trade) => trade.accountId === accountId && trade.kind === 'fill')
@@ -196,6 +230,10 @@ export function accountFills(trades: readonly Trade[], accountId: string, bit?: 
       side: trade.side,
       price: trade.price,
       quantity: trade.qty,
-      fees: feeText(trade.fees),
+      // 模拟盘的费用按不舍入的值记（#1108），表里合计到分，逐项写在悬停里（#3044）；别的来源照原样逐笔写
+      fees: trade.pricing ? feeTotalText(trade.fees) : feeText(trade.fees),
+      feeItems: trade.fees.length > 0 ? feeItemsText(trade.fees) : undefined,
+      pricing: trade.pricing ?? null,
+      trade,
     }))
 }

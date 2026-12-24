@@ -48,12 +48,14 @@ const REPORT_NAMES: Partial<Record<ExampleScript['id'], MessageDescriptor>> = {
 export const exampleReportName = (id: ExampleScript['id']): MessageDescriptor | undefined => REPORT_NAMES[id]
 
 export function ExampleScripts({
+  title: heading,
   examples,
   active,
   onChart,
   onActive,
   onAdd,
 }: {
+  title?: string
   examples: readonly ExampleScript[]
   active: number
   /** 每个示例在这张图上有几个。 */
@@ -62,7 +64,7 @@ export function ExampleScripts({
   onAdd: (example: ExampleScript) => void
 }) {
   const { t, i18n } = useLingui()
-  const title = t`示例`
+  const title = heading ?? t`示例`
   return (
     <>
       <div className="k-label kc-ib-head">

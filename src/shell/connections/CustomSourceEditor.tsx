@@ -68,6 +68,7 @@ export function CustomSourceEditor({
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome>(null)
+  const [exported, setExported] = useState<string | null>(null)
   // 新加时选了文件：先预览（#2377），载入前不动文本框。
   const [incoming, setIncoming] = useState<{ text: string; preview: Incoming } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -129,6 +130,22 @@ export function CustomSourceEditor({
     }
     setBusy(false)
     onSaved({ ...saved.value, tokenStored: saved.value.tokenStored || (token !== '' && saved.value.auth !== 'none') })
+  }
+
+  // 单份导出跟批量导出（#3015）同一套：URL 与固定参数里的凭据去掉再给文件；读写 YAML 的库点了才载入。
+  const exportOne = async (target: CustomSourceSummary) => {
+    const { portableSource } = await import('../../connections/sources/custom-source-transfer')
+    const portable = portableSource(target.text)
+    if (!portable.ok) {
+      setOutcome({ kind: 'failure', failure: { ok: false, error: 'invalid', message: t`YAML 读不懂，先改好再导出` } })
+      return
+    }
+    download(`${target.id}.yaml`, portable.text)
+    setExported(
+      portable.stripped.length > 0
+        ? t`已导出 ${target.id}.yaml，去掉了 ${portable.stripped.length} 项凭据（token 本来就不在文件里）`
+        : t`已导出 ${target.id}.yaml（token 不在文件里）`,
+    )
   }
 
   const clearToken = async (target: CustomSourceSummary) => {
@@ -253,7 +270,7 @@ export function CustomSourceEditor({
           {t`取消`}
         </Button>
         {editing && (
-          <Button size="sm" disabled={busy} onClick={() => download(`${editing.id}.yaml`, editing.text)}>
+          <Button size="sm" disabled={busy} onClick={() => void exportOne(editing)}>
             {t`导出配置`}
           </Button>
         )}
@@ -275,6 +292,11 @@ export function CustomSourceEditor({
           }}
           onDismiss={() => setIncoming(null)}
         />
+      )}
+      {exported && (
+        <p className="kc-okx-note is-ok" role="status">
+          {exported}
+        </p>
       )}
       {outcome?.kind === 'failure' && <FailureNote failure={outcome.failure} />}
       {outcome?.kind === 'preview' && <PreviewTable preview={outcome.preview} />}

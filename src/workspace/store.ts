@@ -92,6 +92,7 @@ import { collectPending, createProposals, PENDING_TIMEOUT_MS, stalePending, type
 import { placeWithRoom } from './pane/room-for-panel'
 import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alerts/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alerts/alert-sound'
+import { decodeVoicePrefs, sameVoicePrefs, type VoicePrefs } from '../panels/kit/alerts/voice-prefs'
 import {
   allowsSound,
   decodeSoundEvents,
@@ -300,6 +301,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     targets: [],
     sound: decodeSoundSettings(null),
     soundEvents: decodeSoundEvents(null),
+    voice: decodeVoicePrefs(null),
     appearance: decodeAppearance(null),
     confirmAbove: '',
     nativeBracketAttach: true,
@@ -347,6 +349,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       targets: decodeTargets(value.targets),
       sound: decodeSoundSettings(value.sound),
       soundEvents: decodeSoundEvents(value.soundEvents),
+      voice: decodeVoicePrefs(value.voice),
       appearance: decodeAppearance(value.appearance),
       confirmAbove: typeof value.confirmAbove === 'string' ? value.confirmAbove.trim().slice(0, 24) : '',
       nativeBracketAttach: value.nativeBracketAttach !== false,
@@ -444,8 +447,12 @@ export function createConsoleController(
   const ticketPrices = createTicketPriceInbox()
   const read = loadWorkspaceState(storage)
   const savedTemplates = loadTemplates(storage)
-  // 只在内置三格交易模板上套用白板外观，个人默认面板模板优先，交易数量和账户沿用工作台。
+  // 内置模板设置初始视图，个人默认面板模板优先，交易数量和账户沿用工作台。
   function deskPanel(item: PanelInstance, template: string | undefined): PanelInstance {
+    if (template === 'quant-research' && item.kind === 'accounts' && !item.config.template) {
+      const config = setSetting(specFor(item.kind), item.config, 'accountTab', 'journal')
+      return typeof config === 'string' ? item : { ...item, config }
+    }
     if (template !== 'trading-desk' || item.config.template) return item
     if (item.kind !== 'chart' && item.kind !== 'orderBook') return item
     const spec = specFor(item.kind)
@@ -1706,9 +1713,9 @@ export function createConsoleController(
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       return logCreated(created(named, id), '从模板新建')
     }
-    // 新建会切换活动工作区，先记住正在看的品种。只给新交易布局的 A 组，不向原工作区或别的窗口广播。
+    // 新建会切换活动工作区，先记住正在看的品种。只给新交易与量化布局的 A 组，不向原工作区或别的窗口广播。
     let symbol: string | null = null
-    if (templateId === 'trading-desk' || templateId === 'trading-desk-wide') {
+    if (templateId === 'trading-desk' || templateId === 'trading-desk-wide' || templateId === 'quant-research') {
       const source = activeWorkspace(store.state.workspace)
       const { panes, focusedPaneId } = source.layout
       const focus = panes.find((pane) => pane.id === focusedPaneId)
@@ -2148,6 +2155,12 @@ export function createConsoleController(
       if (patch.sound !== undefined && !allowsSound(id, patch.sound)) return
       const soundEvents = decodeSoundEvents({ ...prefs.soundEvents, [id]: { ...prefs.soundEvents[id], ...patch } })
       if (!sameSoundEvents(soundEvents, prefs.soundEvents)) commitPrefs({ ...prefs, soundEvents })
+    },
+    /** 语音播报的设置（#3048）：从存储现读再改。 */
+    setVoice: (patch: Partial<VoicePrefs>) => {
+      const prefs = freshPrefs()
+      const voice = decodeVoicePrefs({ ...prefs.voice, ...patch })
+      if (!sameVoicePrefs(voice, prefs.voice)) commitPrefs({ ...prefs, voice })
     },
     /** 告警的显示与通知设置：从存储现读再改。 */
     setAlertPrefs: (patch: Partial<AlertPrefs>) => {
