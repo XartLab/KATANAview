@@ -2,6 +2,10 @@
 
 只记用户确认过的决定。每条写日期与来源。
 
+## 2026-12-25 · 业务逻辑以 OpenMarket 为主，先梳理功能分类和业务交接（用户定，#3158）
+
+用户明确「业务逻辑就是 Open Market」，建议用 SSoT 辅助理清逻辑。[业务总纲](product/ard/README.md)按交易任务说明数据从哪里来、谁能执行、结果归谁，附上[快速接入](user/getting-started.md#快速接入)与[原厂手册](product/ard/sources.md#按业务回查-openmarket)。用 [SSoT](architecture/quant/README.md)核对容易混淆的业务规则。算法运行及回测分析仍是重点，自由停靠、账户权限、交易锁和执行网关沿用已有决定。
+
 ## 2026-12-24 · 工作台优先服务算法交易的运行观察与回测分析（用户定，#3130、#3131、#3132）
 
 用户明确算法交易可视化是工作台的核心，保留手动下单能力。以 OpenMarket 的工作区与报告交互为主要参照，结合 TradingView 的联动、QuantConnect 的研究与运行边界和 ATAS 的订单流。沿用现有工作区引擎，预设可以拆分、停靠和联动。研究按本次回测看权益、回撤与相关交易，运行按实例看状态和执行证据。见[研究](product/ard/04-research.md)与[策略运行](product/ard/05-execution.md)。
