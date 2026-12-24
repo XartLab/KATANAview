@@ -7,6 +7,7 @@ import {
   groupKeyOf,
   groupStats,
   median,
+  mostLimits,
   sizeOf,
   stocksOf,
   strongestWeakest,
@@ -144,6 +145,24 @@ describe('图下的答案', () => {
 
   it('成交额最大的几只', () => {
     expect(topByAmount(stocks, 2).map((stock) => stock.ref)).toEqual(['300750.XSHE', '688981.XSHG'])
+  })
+})
+
+describe('涨跌停最多的团（涨跌档分组下的答案）', () => {
+  const stat = (key: string, count: number, limitUp: number, limitDown = 0) => ({
+    key,
+    ...breadthOf([]),
+    count,
+    limitUp,
+    limitDown,
+  })
+  it('按家数从多到少，同家数比例高的在前，0 家的不列', () => {
+    const stats = [stat('a', 100, 3), stat('b', 10, 3), stat('c', 50, 5), stat('d', 20, 0)]
+    expect(mostLimits(stats, 'up').map((item) => item.key)).toEqual(['c', 'b', 'a'])
+  })
+  it('跌停看 limitDown；一家都没有是空的', () => {
+    expect(mostLimits([stat('a', 10, 1, 2), stat('b', 10, 0, 4)], 'down').map((item) => item.key)).toEqual(['b', 'a'])
+    expect(mostLimits([stat('a', 10, 1)], 'down')).toEqual([])
   })
 })
 

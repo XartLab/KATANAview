@@ -210,3 +210,19 @@ export function topByAmount(stocks: readonly GalaxyStock[], n: number = TOP_STOC
     .sort((a, b) => b.amount! - a.amount! || (a.ref < b.ref ? -1 : 1))
     .slice(0, n)
 }
+
+/**
+ * 涨停（或跌停）家数最多的几团，家数为 0 的不列；同家数按占这一团的比例、再按编号排。
+ * 用在「涨跌档」分组下的图下答案：那时团本身就是涨跌档，按中位涨跌排出来的「最强三团」永远是涨停 / 大涨 / 小涨，是同义反复；
+ * 换个维度问「涨停集中在哪个板块」才是图上看不出来的答案（调用方传交易所板块的分组读数）。
+ */
+export function mostLimits(stats: readonly GroupStat[], side: 'up' | 'down', n: number = TOP_GROUPS): GroupStat[] {
+  const hits = (stat: GroupStat) => (side === 'up' ? stat.limitUp : stat.limitDown)
+  return stats
+    .filter((stat) => hits(stat) > 0)
+    .sort(
+      (a, b) =>
+        hits(b) - hits(a) || hits(b) / b.count - hits(a) / a.count || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
+    )
+    .slice(0, n)
+}
