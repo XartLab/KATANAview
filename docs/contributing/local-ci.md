@@ -11,7 +11,8 @@
 | 边改边跑 | `pnpm test:quick` |
 | 每个 PR 推送前 | `pnpm test:quick`、`pnpm typecheck` |
 | 一批 PR 合并前 | `pnpm merge:batch <PR号...>`（在合出来的结果上跑一次全套，红了自己二分） |
-| 全套 | `pnpm gate`（16 核）；2 核机器用 `pnpm test && pnpm typecheck && pnpm build` |
+| 本机并行检查 | `pnpm gate` 包含与快检、全量相同的 `lint:structure`，不含全部单测和生产构建 |
+| 全套 | `pnpm test && pnpm typecheck && pnpm build`，涉及界面、图表、启动或连接时加跑对应的浏览器测试 |
 | 只改文案 | `pnpm lint:docs` / `pnpm lint:i18n` |
 
 ## PR 里贴的回执

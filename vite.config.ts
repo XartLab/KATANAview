@@ -117,10 +117,8 @@ export default defineConfig({
   run: {
     tasks: {
       'g:check': { command: 'vp check' },
-      'g:lsl': { command: 'node scripts/ls-lint.mjs', cache: { input: [{ auto: true }, '!node_modules/**'] } },
-      'g:depcruise': { command: 'depcruise src packages --config .dependency-cruiser.cjs --ignore-known' },
-      'g:components': { command: 'node scripts/check-components.mjs src' },
-      'g:typography': { command: 'node scripts/check-typography.mjs' },
+      // 结构规则只在 package.json 定义。还要检查未跟踪的新目录，不能复用只有旧文件的检查结果（#3079）。
+      'g:structure': { command: 'pnpm lint:structure', cache: false },
       'g:docs': { command: 'pnpm lint:docs' },
       'g:dead': { command: 'pnpm lint:dead' },
       'g:license': { command: 'pnpm lint:license' },
@@ -137,10 +135,7 @@ export default defineConfig({
         // 先不进聚合：一个任务红会中止其余，等它们在 main 上绿了再并进来。
         dependsOn: [
           'g:check',
-          'g:lsl',
-          'g:depcruise',
-          'g:components',
-          'g:typography',
+          'g:structure',
           'g:docs',
           'g:dead',
           'g:license',
