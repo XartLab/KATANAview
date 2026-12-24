@@ -266,10 +266,6 @@ msgstr "今日成交"
 msgid "今日盈亏"
 msgstr "今日盈亏"
 
-#: src/panels/run-center/AttachStrategyForm.tsx
-msgid "从引擎的策略库挂一个实例"
-msgstr "从引擎的策略库挂一个实例"
-
 #: src/panels/run-center/AlertRouting.tsx
 msgid "从现在起静默"
 msgstr "从现在起静默"
@@ -728,9 +724,19 @@ msgstr "同步"
 msgid "名称"
 msgstr "名称"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/MonitorView.tsx
 msgid "启动"
 msgstr "启动"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "启动（实盘）"
+msgstr "启动（实盘）"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "启动策略"
+msgstr "启动策略"
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/MonitorView.tsx
@@ -950,8 +956,8 @@ msgid "实盘"
 msgstr "实盘"
 
 #: src/panels/run-center/InstancesView.tsx
-msgid "实盘，真钱"
-msgstr "实盘，真钱"
+msgid "实盘账户 {account} 恢复后将重新下单。"
+msgstr "实盘账户 {account} 恢复后将重新下单。"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "审计"
@@ -986,7 +992,6 @@ msgstr "已保存，但测试消息没发出去（{0}）。检查一下地址对
 msgid "已保存，测试消息已发出，去看看有没有收到"
 msgstr "已保存，测试消息已发出，去看看有没有收到"
 
-#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/task-runs-model.ts
 msgid "已停"
 msgstr "已停"
@@ -1329,8 +1334,8 @@ msgid "手续费"
 msgstr "手续费"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "执行端：回放、模拟、实盘不混"
-msgstr "执行端：回放、模拟、实盘不混"
+msgid "执行端"
+msgstr "执行端"
 
 #: src/panels/run-center/Channels.tsx
 msgid "找到对话"
@@ -1360,14 +1365,6 @@ msgstr "持仓"
 msgid "持仓量"
 msgstr "持仓量"
 
-#: src/panels/run-center/AttachStrategyForm.tsx
-msgid "挂上"
-msgstr "挂上"
-
-#: src/panels/run-center/AttachStrategyForm.tsx
-msgid "挂上（实盘）"
-msgstr "挂上（实盘）"
-
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单"
 msgstr "挂单"
@@ -1375,11 +1372,6 @@ msgstr "挂单"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单 {working}"
 msgstr "挂单 {working}"
-
-#: src/panels/run-center/AttachStrategyForm.tsx
-#: src/panels/run-center/RunCenterBody.tsx
-msgid "挂策略"
-msgstr "挂策略"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "挂载实例"
@@ -1778,10 +1770,6 @@ msgstr "查看订单追踪"
 msgid "模型"
 msgstr "模型"
 
-#: src/panels/run-center/InstancesView.tsx
-msgid "模拟"
-msgstr "模拟"
-
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
 msgstr "模拟盘"
@@ -1817,8 +1805,8 @@ msgid "正在停"
 msgstr "正在停"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "正在停…"
-msgstr "正在停…"
+msgid "正在停止…"
+msgstr "正在停止…"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "正在发送"
@@ -1829,8 +1817,8 @@ msgid "正在启动"
 msgstr "正在启动"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
-msgid "正在挂…"
-msgstr "正在挂…"
+msgid "正在启动…"
+msgstr "正在启动…"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "正在排版"
@@ -2110,10 +2098,6 @@ msgstr "研究参数与引擎策略的参数定义不匹配"
 msgid "研究合约与执行端的可交易品种不匹配"
 msgstr "研究合约与执行端的可交易品种不匹配"
 
-#: src/panels/run-center/AttachStrategyForm.tsx
-msgid "研究移交"
-msgstr "研究移交"
-
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/strategy/analysis.ts
 msgid "确认"
@@ -2143,6 +2127,10 @@ msgstr "确认放宽实例的额度"
 msgid "确认放宽限额"
 msgstr "确认放宽限额"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "确认账户、品种和参数"
+msgstr "确认账户、品种和参数"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "空"
@@ -2152,8 +2140,8 @@ msgid "等信号"
 msgstr "等信号"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "等待模拟引擎可用后核对挂载"
-msgstr "等待模拟引擎可用后核对挂载"
+msgid "等待引擎就绪"
+msgstr "等待引擎就绪"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -2386,8 +2374,8 @@ msgid "账户 {0}"
 msgstr "账户 {0}"
 
 #: src/panels/run-center/InstancesView.tsx
-msgid "账户 {account}（{mode}）：恢复后策略会按规则重新下单。"
-msgstr "账户 {account}（{mode}）：恢复后策略会按规则重新下单。"
+msgid "账户 {account} 恢复后将重新下单。"
+msgstr "账户 {account} 恢复后将重新下单。"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"
@@ -2431,7 +2419,6 @@ msgstr "跳过"
 msgid "过期"
 msgstr "过期"
 
-#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/TaskRuns.tsx
 msgid "运行"
 msgstr "运行"
@@ -2626,8 +2613,8 @@ msgid "选择实例"
 msgstr "选择实例"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
-msgid "选择引擎策略。图表回测的脚本和参数不会自动带入。"
-msgstr "选择引擎策略。图表回测的脚本和参数不会自动带入。"
+msgid "选择策略"
+msgstr "选择策略"
 
 #: src/panels/run-center/PushPreviewList.tsx
 msgid "选的渠道都不在了，没有可预览的消息"

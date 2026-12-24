@@ -151,7 +151,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
               setFailure(result && !result.ok ? result.message : null)
             }}
           >
-            {t`带参数去模拟运行`}
+            {t`启动`}
           </Button>
         )}
       </div>
@@ -161,12 +161,10 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           <div className="kc-backtest-basis">
             <p>{t`${textOf(resolved.source.name)} · 1 分钟 · ${formatDateTime(run.times[0]!, zone)} 至 ${formatDateTime(run.times.at(-1)!, zone)}（${zone}）· 不复权`}</p>
             <p>{t`v${handoff.version} · ${run.initialCapital} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍`}</p>
-            <p>{t`回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。模拟按仓位差下单。`}</p>
+            <p>{t`回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。`}</p>
           </div>
         ) : (
-          run.status.kind === 'done' && (
-            <p className="kc-backtest-note">{t`此报告的脚本、品种或周期没有匹配的模拟运行配置。`}</p>
-          )
+          run.status.kind === 'done' && <p className="kc-backtest-note">{t`当前策略、品种或周期不支持启动。`}</p>
         ))}
       {failure && <p role="alert">{failure}</p>}
       <RunView

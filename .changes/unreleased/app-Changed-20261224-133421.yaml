@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Strategies** Shorter start and stop controls keep account names separate from strategy status.'
+time: 2026-12-24T13:34:21.4170553+08:00

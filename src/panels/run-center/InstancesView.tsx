@@ -88,7 +88,7 @@ export function InstancesView({
             <span className="kc-run-instance-state">
               <Led state={instanceLed(state)} label={t`状态：${stateText}`} />
               {stateText}
-              <span className={`kc-run-exec${live ? ' is-live' : ''}`}>{live ? t`实盘` : t`模拟`}</span>
+              {live && <span className="kc-run-exec is-live">{t`实盘`}</span>}
             </span>
             <div>
               <strong>{row.name}</strong> <span className="kc-run-strategy-id">{row.version}</span>
@@ -276,7 +276,6 @@ function CommandDialog({
   const name = instanceActionName(command)
   const send = () => onSend(command, id, reason)
   const account = row.instance.account
-  const mode = live ? t`实盘，真钱` : t`模拟`
   return (
     <ConsoleDialog
       open={dialog !== null}
@@ -298,9 +297,11 @@ function CommandDialog({
         <p>{instanceCommandHint(command, id)}</p>
         {command === 'resume' && (
           <p className="kc-run-warn">
-            <Trans>
-              账户 {account}（{mode}）：恢复后策略会按规则重新下单。
-            </Trans>
+            {live ? (
+              <Trans>实盘账户 {account} 恢复后将重新下单。</Trans>
+            ) : (
+              <Trans>账户 {account} 恢复后将重新下单。</Trans>
+            )}
           </p>
         )}
         {command === 'resume' && budgets[id]?.riskPaused && (

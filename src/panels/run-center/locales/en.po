@@ -266,10 +266,6 @@ msgstr ""
 msgid "今日盈亏"
 msgstr "Today's P&L"
 
-#: src/panels/run-center/AttachStrategyForm.tsx
-msgid "从引擎的策略库挂一个实例"
-msgstr "Attach an instance from the engine's strategy library"
-
 #: src/panels/run-center/AlertRouting.tsx
 msgid "从现在起静默"
 msgstr "Silence from now"
@@ -728,9 +724,19 @@ msgstr ""
 msgid "名称"
 msgstr "Description"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/MonitorView.tsx
 msgid "启动"
 msgstr "Start"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "启动（实盘）"
+msgstr "Start (live)"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "启动策略"
+msgstr "Start strategy"
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/MonitorView.tsx
@@ -950,8 +956,8 @@ msgid "实盘"
 msgstr "Live"
 
 #: src/panels/run-center/InstancesView.tsx
-msgid "实盘，真钱"
-msgstr "live, real money"
+msgid "实盘账户 {account} 恢复后将重新下单。"
+msgstr "Resuming will place orders on live account {account}."
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "审计"
@@ -986,7 +992,6 @@ msgstr "Saved, but the test message failed ({0}). Check the address."
 msgid "已保存，测试消息已发出，去看看有没有收到"
 msgstr "Saved. A test message was sent; check that it arrived."
 
-#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/task-runs-model.ts
 msgid "已停"
 msgstr "Stopped"
@@ -1329,8 +1334,8 @@ msgid "手续费"
 msgstr "Fee"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "执行端：回放、模拟、实盘不混"
-msgstr "Execution: replay, simulated and live are never mixed"
+msgid "执行端"
+msgstr "Execution"
 
 #: src/panels/run-center/Channels.tsx
 msgid "找到对话"
@@ -1360,14 +1365,6 @@ msgstr "Open interest"
 msgid "持仓量"
 msgstr "Open interest"
 
-#: src/panels/run-center/AttachStrategyForm.tsx
-msgid "挂上"
-msgstr "Attach"
-
-#: src/panels/run-center/AttachStrategyForm.tsx
-msgid "挂上（实盘）"
-msgstr "Attach (live)"
-
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单"
 msgstr "Working orders"
@@ -1375,11 +1372,6 @@ msgstr "Working orders"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单 {working}"
 msgstr "{working} working"
-
-#: src/panels/run-center/AttachStrategyForm.tsx
-#: src/panels/run-center/RunCenterBody.tsx
-msgid "挂策略"
-msgstr "Attach strategy"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "挂载实例"
@@ -1778,10 +1770,6 @@ msgstr ""
 msgid "模型"
 msgstr "Model"
 
-#: src/panels/run-center/InstancesView.tsx
-msgid "模拟"
-msgstr "Simulated"
-
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
 msgstr "Paper"
@@ -1817,7 +1805,7 @@ msgid "正在停"
 msgstr "Stopping"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "正在停…"
+msgid "正在停止…"
 msgstr "Stopping…"
 
 #: src/panels/run-center/TaskForm.tsx
@@ -1829,8 +1817,8 @@ msgid "正在启动"
 msgstr "Starting"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
-msgid "正在挂…"
-msgstr "Attaching…"
+msgid "正在启动…"
+msgstr "Starting…"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "正在排版"
@@ -2110,10 +2098,6 @@ msgstr ""
 msgid "研究合约与执行端的可交易品种不匹配"
 msgstr ""
 
-#: src/panels/run-center/AttachStrategyForm.tsx
-msgid "研究移交"
-msgstr ""
-
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/strategy/analysis.ts
 msgid "确认"
@@ -2143,6 +2127,10 @@ msgstr "Confirm loosening the instance budget"
 msgid "确认放宽限额"
 msgstr "Limits loosen confirmed"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "确认账户、品种和参数"
+msgstr "Check account, symbol and parameters"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "Short"
@@ -2152,8 +2140,8 @@ msgid "等信号"
 msgstr "Waiting for signal"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "等待模拟引擎可用后核对挂载"
-msgstr ""
+msgid "等待引擎就绪"
+msgstr "Waiting for engine"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -2386,8 +2374,8 @@ msgid "账户 {0}"
 msgstr "Account {0}"
 
 #: src/panels/run-center/InstancesView.tsx
-msgid "账户 {account}（{mode}）：恢复后策略会按规则重新下单。"
-msgstr "Account {account} ({mode}): after resuming, the strategy places orders again by its rules."
+msgid "账户 {account} 恢复后将重新下单。"
+msgstr "Resuming will place orders on account {account}."
 
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"
@@ -2431,7 +2419,6 @@ msgstr "Skip"
 msgid "过期"
 msgstr ""
 
-#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/TaskRuns.tsx
 msgid "运行"
 msgstr "Running"
@@ -2626,8 +2613,8 @@ msgid "选择实例"
 msgstr "Choose instance"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
-msgid "选择引擎策略。图表回测的脚本和参数不会自动带入。"
-msgstr "Choose an engine strategy. Chart scripts and backtest parameters are not imported."
+msgid "选择策略"
+msgstr "Select strategy"
 
 #: src/panels/run-center/PushPreviewList.tsx
 msgid "选的渠道都不在了，没有可预览的消息"

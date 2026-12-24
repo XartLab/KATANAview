@@ -333,6 +333,10 @@ msgid "名称"
 msgstr "名称"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "启动"
+msgstr "启动"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "周线/月线没有日频指标"
 msgstr "周线/月线没有日频指标"
 
@@ -362,8 +366,8 @@ msgid "回测图表"
 msgstr "回测图表"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。模拟按仓位差下单。"
-msgstr "回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。模拟按仓位差下单。"
+msgid "回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。"
+msgstr "回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。"
 
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "回测时间序列动量"
@@ -456,10 +460,6 @@ msgid "已添加策略，等待图表历史行情。"
 msgstr "已添加策略，等待图表历史行情。"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "带参数去模拟运行"
-msgstr "带参数去模拟运行"
-
-#: src/panels/backtest/BacktestBody.tsx
 msgid "平仓"
 msgstr "平仓"
 
@@ -499,6 +499,10 @@ msgstr "序号"
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "当前图表策略"
 msgstr "当前图表策略"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "当前策略、品种或周期不支持启动。"
+msgstr "当前策略、品种或周期不支持启动。"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "总亏损"
@@ -686,10 +690,6 @@ msgstr "正在回测…"
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "正在读取 OKX 品种目录…"
 msgstr "正在读取 OKX 品种目录…"
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "此报告的脚本、品种或周期没有匹配的模拟运行配置。"
-msgstr "此报告的脚本、品种或周期没有匹配的模拟运行配置。"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "每平一笔记录一次累计净盈亏"

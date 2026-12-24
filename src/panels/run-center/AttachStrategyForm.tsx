@@ -174,23 +174,23 @@ export function AttachStrategyForm({
     <ConsoleDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={t`挂策略`}
-      description={t`从引擎的策略库挂一个实例`}
-      meta={venue ? `${venue.account} · ${venue.exec}` : undefined}
+      title={t`启动策略`}
+      description={t`确认账户、品种和参数`}
+      meta={venue?.account}
       led={live ? 'warn' : 'off'}
       width={560}
       footer={
         <>
           <Button onClick={() => onOpenChange(false)}>{t`取消`}</Button>
           <Button variant={live ? 'danger' : 'primary'} disabled={!ready} onClick={() => void submit()}>
-            {busy ? t`正在挂…` : live ? t`挂上（实盘）` : t`挂上`}
+            {busy ? t`正在启动…` : live ? t`启动（实盘）` : t`启动`}
           </Button>
         </>
       }
     >
       <form
         className="kc-run-attach"
-        aria-label={t`挂策略`}
+        aria-label={t`启动策略`}
         onSubmit={(event) => {
           event.preventDefault()
           void submit()
@@ -204,7 +204,7 @@ export function AttachStrategyForm({
         {!catalog && !loadError && <p className="kc-run-empty">{t`正在读引擎的策略库…`}</p>}
         {catalog && !entry && !loadError && (
           <>
-            <p className="kc-run-strategy-summary">{t`选择引擎策略。图表回测的脚本和参数不会自动带入。`}</p>
+            <p className="kc-run-strategy-summary">{t`选择策略`}</p>
             {catalog.strategies.map((item) => (
               <Button key={item.id} type="button" disabled={!item.attachable} onClick={() => pick(catalog, item.id)}>
                 {item.name} · {item.version}
@@ -214,11 +214,6 @@ export function AttachStrategyForm({
         )}
         {catalog && entry && (
           <>
-            {research && (
-              <p className="kc-run-strategy-summary">
-                {t`研究移交`} · {research.strategyId} · {research.version} · {research.instrumentId}
-              </p>
-            )}
             {!research && entry.instrumentParam && !engineInstrumentFor(symbol, venue?.instruments ?? []) && (
               <p className="kc-run-note-inline is-warn">
                 {symbol

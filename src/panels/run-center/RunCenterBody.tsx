@@ -155,11 +155,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
             <span className="kc-run-detail">{light.detail}</span>
           </span>
         )}
-        {snapshot && (
-          <span
-            className={`kc-run-exec${snapshot.engine.exec === 'okx-live' ? ' is-live' : ''}`}
-            title={t`执行端：回放、模拟、实盘不混`}
-          >
+        {snapshot && snapshot.engine.exec !== 'sandbox' && (
+          <span className={`kc-run-exec${snapshot.engine.exec === 'okx-live' ? ' is-live' : ''}`} title={t`执行端`}>
             {execName(snapshot.engine.exec)}
           </span>
         )}
@@ -168,7 +165,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         )}
         {canAttach && (
           <Button size="sm" variant="primary" onClick={() => setAttaching(true)}>
-            {t`挂策略`}
+            {t`启动策略`}
           </Button>
         )}
         {running && (
@@ -181,14 +178,14 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
               setConfirming(true)
             }}
           >
-            {state.stop.status === 'pending' ? t`正在停…` : t`停止引擎`}
+            {state.stop.status === 'pending' ? t`正在停止…` : t`停止引擎`}
           </Button>
         )}
       </header>
       <StopLine state={state.stop} />
       {research && !canAttach && (
         <p className="kc-run-note is-warn" role="status">
-          {research.strategyId} · {research.version} · {t`等待模拟引擎可用后核对挂载`}
+          {research.strategyId} · {research.version} · {t`等待引擎就绪`}
           <Button size="sm" onClick={() => clearStrategyRunDraft(ctx.workspaceId)}>{t`取消`}</Button>
         </p>
       )}

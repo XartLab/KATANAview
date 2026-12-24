@@ -285,11 +285,11 @@ export function interventionSourceName(source: string): string {
 
 // ---- 实例（#1478，ADR 0042）：一行一个实例，按钮只给当下合法的，参数表单照 params_schema 生成 ----
 
-/** 实例的状态名：运行、暂停、只停开仓、风控暂停、已停、出错（英文照 Freqtrade、ATAS：Running、Paused、Entries stopped、Risk paused、Stopped、Error）。 */
+/** 实例的状态名（英文照 Freqtrade、ATAS：Running、Paused、Entries stopped、Risk paused、Stopped、Error）。 */
 export function instanceStateName(state: EngineInstanceState): string {
   switch (state) {
     case 'running':
-      return t`运行`
+      return t`运行中`
     case 'paused':
       return t`暂停`
     case 'entries_stopped':
@@ -297,7 +297,7 @@ export function instanceStateName(state: EngineInstanceState): string {
     case 'risk_paused':
       return t`风控暂停`
     case 'stopped':
-      return t`已停`
+      return t`已停止`
     case 'error':
       return t`出错`
   }
