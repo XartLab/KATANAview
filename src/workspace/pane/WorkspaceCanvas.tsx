@@ -30,6 +30,8 @@ import {
 import { catalogSettings } from '../../panels/catalog-settings'
 import { openPanels } from '../../panels/catalog-view'
 import { resolveSettings } from '../../panels/kit/config'
+import { BookDockSlot } from '../../panels/order-book/book-dock-slot'
+import { DockBook } from './DockBook'
 import { DockLayout } from '../../panels/kit/DockLayout'
 import { settingsOpeners } from '../../panels/kit/settings/settings-opener'
 import { sameConfig } from '../../panels/kit/settings/settings-model'
@@ -251,7 +253,15 @@ function ActivePanel({
         <DockLayout ctx={ctx} panelName={panelName(widget.kind)}>
           <PanelBoundary resetKey={widget}>
             <LoadingBoundary what={widgetLabel(widget)} fill>
-              <Body ctx={ctx} />
+              {widget.kind === 'orderBook' ? (
+                <BookDockSlot.Provider
+                  value={<DockBook controller={controller} ws={workspace.id} bookId={widget.id} />}
+                >
+                  <Body ctx={ctx} />
+                </BookDockSlot.Provider>
+              ) : (
+                <Body ctx={ctx} />
+              )}
             </LoadingBoundary>
           </PanelBoundary>
         </DockLayout>

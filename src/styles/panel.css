@@ -2865,20 +2865,26 @@ button.kc-object-name:hover {
     var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
-.kc-book-tools {
+.kc-book-tools,
+.kc-book-actions {
   display: flex;
   align-items: center;
-  gap: 0;
+  flex-wrap: wrap;
+}
+.kc-book-tools {
   padding: 0 4px;
-  flex: 0 0 36px;
+  flex: none;
+  min-height: 36px;
   overflow-x: auto;
   border-bottom: 1px solid var(--line-100);
 }
-.kc-book-tools > * {
-  flex-shrink: 0;
+.kc-book-actions {
+  max-width: 100%;
+  margin-left: auto;
 }
-.kc-book-tools .k-seg {
-  margin-right: auto;
+.kc-book-tools > *,
+.kc-book-actions > * {
+  flex-shrink: 0;
 }
 .kc-book-tools svg {
   width: 15px;
