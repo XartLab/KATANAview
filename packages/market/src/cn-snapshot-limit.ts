@@ -41,8 +41,12 @@ export type SnapshotLimitRow = {
 
 /** 涨跌幅两位小数是 0.00 的算平。 */
 const FLAT_BELOW = 0.005
-/** 超过涨跌幅这么多（百分点）的，当天必然不设涨跌幅（新股窗口等），不判涨跌停。半个百分点盖住价位取整（最多差半个价位）。 */
-const BEYOND_LIMIT = 0.5
+/**
+ * 超出涨跌幅多少（百分点）以上的，当天必然不设涨跌幅（新股窗口等），不判涨跌停。容差按价位相对前收算（#3137 评审）：
+ * 涨跌停价四舍五入到价位，最多差半个价位；前收反推再差至多半个价位，合起来一个价位，换成百分点是 价位 ÷ 前收 × 100。
+ * 低价股这一项很大：前收 0.85 元时涨停价 0.94 元，实际涨幅 10.59%，容差 1.18 个百分点；固定半个百分点会漏判。
+ */
+const beyondLimit = (tick: number, prev: number) => (tick / prev) * 100
 /** A 股股票的默认最小价位（元）：交易所默认值（rules-cn.ts）；rulesFor 有分层时以 tickSizeOf 为准。 */
 const STOCK_TICK = 0.01
 
@@ -70,7 +74,7 @@ const roundTo = (value: number, tick: number) => Math.round(value / tick) * tick
 
 /**
  * 封在涨停（up）、封在跌停（down）或都不是（null）。缺最新价或涨跌幅、规则表认不出、不设涨跌幅的是 null；
- * 涨跌幅超出涨跌停幅度 BEYOND_LIMIT 以上的（新股前几天，快照没有上市日判不了窗口）也是 null。
+ * 涨跌幅超出涨跌停幅度一个价位（相对前收）以上的（新股前几天，快照没有上市日判不了窗口）也是 null。
  */
 export function snapshotLimit(row: SnapshotLimitRow, at: number): 'up' | 'down' | null {
   const { last, changePercent } = row
@@ -78,10 +82,11 @@ export function snapshotLimit(row: SnapshotLimitRow, at: number): 'up' | 'down' 
   const instrument = instrumentOf(row)
   if (!instrument) return null
   const percent = rulesFor(instrument, at)?.priceLimitPercent ?? null
-  if (percent === null || Math.abs(changePercent) > percent + BEYOND_LIMIT) return null
+  if (percent === null) return null
   const tick = tickSizeOf(instrument, at)
   const given = row.prevClose ?? null
   const prev = given !== null && given > 0 ? given : roundTo(last / (1 + changePercent / 100), tick)
+  if (!(prev > 0) || Math.abs(changePercent) > percent + beyondLimit(tick, prev)) return null
   const limits = limitPrices({ priceLimitPercent: percent }, prev, tick)
   if (!limits) return null
   if (last >= limits.up - tick / 2) return 'up'

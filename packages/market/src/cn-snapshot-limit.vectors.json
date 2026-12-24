@@ -285,6 +285,35 @@
       "percent": null,
       "limit": null,
       "band": null
+    },
+    {
+      "note": "低价主板（#3137 评审）：前收 0.85，涨停价 0.935 取到 0.94，实际涨 10.59%，超出 10% 不到一个价位（1.18 个百分点），仍算涨停",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "600100.XSHG",
+        "name": "低价甲",
+        "board": "main",
+        "last": 0.94,
+        "changePercent": 10.59,
+        "prevClose": 0.85
+      },
+      "percent": 10,
+      "limit": "up",
+      "band": "limitUp"
+    },
+    {
+      "note": "低价主板（#3137 评审）：前收 0.76，跌停价 0.684 取到 0.68，实际跌 10.53%，不带前收由最新价反推，仍算跌停",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "600101.XSHG",
+        "name": "低价乙",
+        "board": "main",
+        "last": 0.68,
+        "changePercent": -10.53
+      },
+      "percent": 10,
+      "limit": "down",
+      "band": "limitDown"
     }
   ]
 }
