@@ -97,6 +97,7 @@ export function EquityCurve({
   zone,
   references = [],
   drawdownLegend,
+  onInspectTime,
   readout,
   summary,
   actions,
@@ -117,6 +118,8 @@ export function EquityCurve({
   references?: readonly EquityReference[]
   /** 宿主可在原图例位置切换回撤口径。 */
   drawdownLegend?: ReactNode
+  /** 传选区内样本的原始时刻，离开图或卸载时收起来源图的定位。 */
+  onInspectTime?: (time: number | null) => void
   readout?: (point: EquityCurvePoint, index: number) => ReactNode
   /** 选区摘要。悬停时原位切换为该时刻的读数。 */
   summary?: ReactNode
@@ -131,6 +134,17 @@ export function EquityCurve({
 
   const count = points.length
   const empty = count === 0
+  const index = Math.min(hover ?? count - 1, count - 1)
+  const shown = hover === null ? null : points[index]
+  const time = shown?.time
+  const inspecting = time !== undefined
+  useEffect(() => {
+    if (time !== undefined) onInspectTime?.(time)
+  }, [onInspectTime, time])
+  useEffect(() => {
+    if (inspecting && onInspectTime) return () => onInspectTime(null)
+  }, [inspecting, onInspectTime])
+
   useEffect(() => {
     const element = host.current
     if (!element) return
@@ -207,8 +221,6 @@ export function EquityCurve({
       if (Math.abs(x(index) - at) <= Math.abs(x(nearest) - at)) nearest = index
     setHover(nearest)
   }
-  const index = Math.min(hover ?? count - 1, count - 1)
-  const shown = hover === null ? null : points[index]
   const shownX = hover === null ? 0 : x(index)
 
   return (
@@ -295,6 +307,7 @@ export function EquityCurve({
           height={zero + drawdownHeight - TOP}
           onPointerMove={move}
           onPointerLeave={() => setHover(null)}
+          onPointerCancel={() => setHover(null)}
         />
       </svg>
       {shown && (
