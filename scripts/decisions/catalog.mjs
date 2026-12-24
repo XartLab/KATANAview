@@ -89,6 +89,22 @@ export function catalog(read = source, extra = []) {
     }
     for (const id of rows.keys()) errors.push(`${dir} 索引 ${id} 缺正文`)
   }
+  const journeys = new Map()
+  for (const [, key, title] of read('docs/product/journeys.md').matchAll(/^### (J\d+) (.+)$/gm)) {
+    if (journeys.has(key)) errors.push('流程编号重复 ' + key)
+    journeys.set(key, title)
+  }
+  const flows = new Set(routes.flatMap((r) => r.flows?.split(' ') ?? []))
+  for (const id of flows) if (!journeys.has(id)) errors.push('没有对应产品流程 ' + id)
+  for (const id of journeys.keys()) if (!flows.has(id)) errors.push('产品流程未关联开发入口 ' + id)
+  const owners = new Set()
+  for (const r of routes) {
+    if (r.ids && !r.tests?.length && !r.probe) errors.push('决定缺少关联测试或人工复核依据 ' + r.ids)
+    for (const name of r.owns?.split(' ') ?? []) {
+      if (owners.has(name) || !r.ids || !existsSync(name)) errors.push('代码归属重复、缺失或没有 ADR ' + name)
+      owners.add(name)
+    }
+  }
   const linked = new Set(routes.flatMap((r) => r.ids?.split(' ') ?? []))
   for (const id of linked) if (!entries.has(id)) errors.push(`${id} 路由没有对应 ADR`)
   for (const { key, file, amendments, state } of entries.values()) {
@@ -126,7 +142,7 @@ export function catalog(read = source, extra = []) {
     .split(/\r?\n/)
     .filter((s) => s.startsWith('- '))
   if (!invariants.length) errors.push('docs/agents/invariants.md 没有可读取的不变量')
-  return { errors, entries, history, docs, invariants }
+  return { errors, entries, history, docs, invariants, journeys }
 }
 
 export function inspect(read = source, extra = []) {

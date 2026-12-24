@@ -7,7 +7,7 @@ KatanaConsole 是 KATANAview 的前端。KATANAview 是独立工作台，OpenAli
 
 ## 开工前
 
-- **自动查决定。** 拿到任务先看本次切分支的「开工与复核」。没有、换任务或上下文已丢失时，自己在仓库根跑 `pnpm decisions --issue <票号>` 或 `pnpm decisions "任务原意"`。派活带上命中的修订与反例，审查用 `pnpm decisions --issue <票号> --diff` 独立复查。按[领域指引](docs/agents/domain.md)核对原条、未匹配范围与冲突。已定事项不重复问用户。未装依赖时把 `pnpm decisions` 换成 `node scripts/decisions.mjs`。
+- **自动查决定。** 拿到任务先看本次切分支的「开工与复核」，没有时自己在仓库根跑 `pnpm decisions "任务原意"`。按用户最终要看到的结果核对流程索引，自己查票。写代码前把相关流程编号、生产端和消费端一起查（如 `pnpm decisions J05 --issue <票号> --file <路径>`，参数按需取）。按[领域指引](docs/agents/domain.md)核对修订与冲突，已定事项不重问用户。派活带上决定与反例，审查用 `pnpm decisions --diff` 独立复查。未装依赖用 `node scripts/decisions.mjs` 查。提交查暂存区，快检按实际改动选测。交付分清静态检查、行为测试和仍未验证的结果。
 
 - **草稿目录。** 临时数据、笔记、一次性脚本、截图放仓库根目录的 `.scratchpad/`（已在 `.gitignore` 里）。它只属于你自己，
   仓库里的代码、测试、文档不引用它（`pnpm lint:scratchpad` 查）。
