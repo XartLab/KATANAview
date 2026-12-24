@@ -1354,7 +1354,8 @@ label.kc-run-field {
 /* 分组里的 li 默认是换行的 flex（.kc-mon-group li），这里要等宽网格：选择器多一层压过它。 */
 .kc-mon-group .kc-bot-chats > .kc-bot-chat {
   display: grid;
-  grid-template-columns: auto 3.5em minmax(0, 1fr) auto;
+  /* 第二列放「单聊」「群」：说明字号下两个汉字约 2em，留一点空。 */
+  grid-template-columns: auto 2.5em minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   min-height: 32px;

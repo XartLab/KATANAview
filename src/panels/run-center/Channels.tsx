@@ -223,7 +223,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
                   aria-expanded={choosing === item.id}
                   onClick={() => setChoosing(choosing === item.id ? null : item.id)}
                 >
-                  {t`选会话`}
+                  {choosing === item.id ? t`收起会话` : t`选会话`}
                 </Button>
               )}
               {item.preset === 'wecom-bot' &&
@@ -277,9 +277,6 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
                       onPick={(next) => void run(monitorClient.setBotChats(item.id, next))}
                     />
                   )}
-                  <Button size="sm" onClick={() => setChoosing(null)}>
-                    {t`收起`}
-                  </Button>
                 </div>
               )}
             </li>

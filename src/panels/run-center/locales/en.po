@@ -1569,10 +1569,13 @@ msgstr "After-close review (15:30)"
 msgid "收紧限额"
 msgstr "Limits tightened"
 
-#: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "收起"
 msgstr "Less"
+
+#: src/panels/run-center/Channels.tsx
+msgid "收起会话"
+msgstr "Hide chats"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "收起这次运行的详情"

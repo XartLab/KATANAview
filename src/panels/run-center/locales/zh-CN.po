@@ -1569,10 +1569,13 @@ msgstr "收盘后复盘（15:30）"
 msgid "收紧限额"
 msgstr "收紧限额"
 
-#: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "收起"
 msgstr "收起"
+
+#: src/panels/run-center/Channels.tsx
+msgid "收起会话"
+msgstr "收起会话"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "收起这次运行的详情"
