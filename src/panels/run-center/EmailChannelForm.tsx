@@ -5,6 +5,7 @@ import { monitorClient, type EmailSecurity } from '../../connections/service/mon
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { TextInput } from '../../ui/TextInput'
+import { Toggle } from '../../ui/Toggle'
 import { DEFAULT_PORT, EMAIL_PRESETS, looksLikeMailbox, presetOf, splitRecipients } from './email-presets'
 import { SecretInput } from './SecretInput'
 
@@ -13,6 +14,8 @@ import { SecretInput } from './SecretInput'
 // 常见邮箱预设（选了就填好服务器、端口、加密，授权码一栏写这家去哪生成）；登录用户名默认就是发件邮箱；
 // 保存时先发一封测试邮件，没发出去就不留这个渠道、表单不清空，原因写在按钮下（TSP 是先存再测，失败只说「详情见后端日志」）。
 // 授权码只经一次请求交给本机服务、存进保险箱，界面以后只看得到「已设置」。
+// 内网或本机的邮件服务器常常不要登录（TSP 的 send_email 也是用户名为空就不 login）：选「其他邮箱」时可以打开「不需要登录」，
+// 用户名与授权码两栏收起、都不发；公共邮箱的预设都要登录，不给这个开关（#3093 评审）。
 
 const CUSTOM = 'custom'
 
@@ -38,23 +41,32 @@ export function EmailChannelForm({
   const [from, setFrom] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  /** 服务器不要登录（只有「其他邮箱」能开）。 */
+  const [noAuth, setNoAuth] = useState(false)
   const [to, setTo] = useState('')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
   const picked = EMAIL_PRESETS.find((item) => item.id === preset)
+  const withoutLogin = noAuth && picked === undefined
   const recipients = splitRecipients(to)
   const badRecipients = recipients.filter((item) => !looksLikeMailbox(item))
   const portNumber = Number(port)
   const portOk = Number.isInteger(portNumber) && portNumber >= 1 && portNumber <= 65535
   const fromOk = looksLikeMailbox(from.trim())
   const ready =
-    host.trim() !== '' && portOk && fromOk && password !== '' && recipients.length > 0 && badRecipients.length === 0
+    host.trim() !== '' &&
+    portOk &&
+    fromOk &&
+    (withoutLogin || password !== '') &&
+    recipients.length > 0 &&
+    badRecipients.length === 0
 
   const choose = (id: string) => {
     setPreset(id)
     setFailure(null)
     const next = EMAIL_PRESETS.find((item) => item.id === id)
+    if (next) setNoAuth(false)
     if (!next) {
       // 「其他邮箱」：清空服务器让用户自己填，加密与端口留着当前的。
       if (presetOf(host)) setHost('')
@@ -91,8 +103,8 @@ export function EmailChannelForm({
       security,
       from: sender,
       to,
-      username: username.trim() || sender,
-      password,
+      // 不需要登录：两者都不带（服务端两者都空就不登录）；要登录时用户名不填就用发件邮箱。
+      ...(withoutLogin ? {} : { username: username.trim() || sender, password }),
     })
     const id = added.ok ? (added.value as { id?: string } | null)?.id : undefined
     if (!added.ok || !id) {
@@ -208,12 +220,30 @@ export function EmailChannelForm({
         />
         {from.trim() !== '' && !fromOk && <small className="kc-mon-bad">{t`这不像一个邮箱地址`}</small>}
       </label>
-      <div className="kc-mon-field">
-        <span>{t`授权码`}</span>
-        <SecretInput value={password} onValue={setPassword} label={t`授权码`} placeholder={t`邮箱设置里生成的授权码`} />
-        <small>{picked ? i18n._(picked.secretHint) : t`多数邮箱要在设置里开 SMTP 并生成授权码，不是登录密码。`}</small>
-        <small>{t`只存在本机保险箱，保存后这里只显示「已设置」。`}</small>
-      </div>
+      {picked === undefined && (
+        <div className="kc-mail-noauth">
+          <Toggle checked={noAuth} onChange={setNoAuth} label={t`不需要登录（内网或本机邮件服务器）`} />
+          <span className="kc-mon-field">
+            <span>{t`不需要登录（内网或本机邮件服务器）`}</span>
+            <small>{t`服务器不要用户名和授权码时打开；公共邮箱都要登录。`}</small>
+          </span>
+        </div>
+      )}
+      {!withoutLogin && (
+        <div className="kc-mon-field">
+          <span>{t`授权码`}</span>
+          <SecretInput
+            value={password}
+            onValue={setPassword}
+            label={t`授权码`}
+            placeholder={t`邮箱设置里生成的授权码`}
+          />
+          <small>
+            {picked ? i18n._(picked.secretHint) : t`多数邮箱要在设置里开 SMTP 并生成授权码，不是登录密码。`}
+          </small>
+          <small>{t`只存在本机保险箱，保存后这里只显示「已设置」。`}</small>
+        </div>
+      )}
       <label className="kc-mon-field">
         <span>{t`收件人`}</span>
         <TextInput
@@ -232,16 +262,18 @@ export function EmailChannelForm({
               : t`可以写自己，也可以写几个人`}
         </small>
       </label>
-      <label className="kc-mon-field">
-        <span>{t`登录用户名（可选）`}</span>
-        <TextInput
-          value={username}
-          spellCheck={false}
-          autoComplete="off"
-          placeholder={fromOk ? from.trim() : t`不填就用发件邮箱`}
-          onChange={(event) => setUsername(event.target.value)}
-        />
-      </label>
+      {!withoutLogin && (
+        <label className="kc-mon-field">
+          <span>{t`登录用户名（可选）`}</span>
+          <TextInput
+            value={username}
+            spellCheck={false}
+            autoComplete="off"
+            placeholder={fromOk ? from.trim() : t`不填就用发件邮箱`}
+            onChange={(event) => setUsername(event.target.value)}
+          />
+        </label>
+      )}
       <p className="kc-mon-hint">
         {t`邮件有纯文本和 HTML 两份；HTML 里的涨跌色跟「设置 › 外观」的涨跌颜色走`}
         {updown === 'cn' ? t`（现在是红涨绿跌）` : updown === 'intl' ? t`（现在是绿涨红跌）` : ''}

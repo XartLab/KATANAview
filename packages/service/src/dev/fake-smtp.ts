@@ -40,6 +40,8 @@ export async function startFakeSmtp(
     password?: string
     /** 收到 MAIL FROM 之前先停这么久（造超时）。 */
     stallMs?: number
+    /** 不要求登录（内网或本机的邮件服务器那样）。 */
+    authOptional?: boolean
     /** 指定端口（测「重试时服务器起来了」）；不给是系统挑一个空的。 */
     port?: number
   } = {},
@@ -57,6 +59,7 @@ export async function startFakeSmtp(
     logger: false,
     // 不加密时也让登录（真服务器多半不让，这里只为测「不加密」这条路通不通）。
     allowInsecureAuth: true,
+    authOptional: options.authOptional === true,
     ...(security === 'none' ? { disabledCommands: ['STARTTLS'] } : {}),
     onAuth(auth, _session, callback) {
       if (auth.username === user && auth.password === password) callback(null, { user: auth.username })

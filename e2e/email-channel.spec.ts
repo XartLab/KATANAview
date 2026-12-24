@@ -8,22 +8,29 @@ import { FIXED_TIME } from './support'
 // 邮件推送渠道（#3089）：在「设置 › 推送渠道」里加一个邮件渠道，保存时发测试邮件，本机的假收件端收到、界面写成功；
 // 授权码错时写认证失败的人话、不留这个渠道、表单不清空。断言用户看到的（列表行、提示）与收件端真收到的信。
 
-const test = base.extend<{ smtp: FakeSmtp }>({
+const test = base.extend<{ smtp: FakeSmtp; openRelay: boolean }>({
   baseURL: APP_ORIGIN,
   viewport: { width: 1280, height: 860 },
-  smtp: async ({ page }, use) => {
-    await withMailService(APP_ORIGIN, FIXED_TIME, async (endpoint, smtp) => {
-      await page.addInitScript((service) => {
-        Object.assign(window, {
-          katanaDesktop: { service: () => Promise.resolve(service), onServiceChanged: () => () => {} },
-        })
-      }, endpoint)
-      await use(smtp)
-    })
+  /** 假收件端不要求登录（内网或本机的邮件服务器）。 */
+  openRelay: [false, { option: true }],
+  smtp: async ({ page, openRelay }, use) => {
+    await withMailService(
+      APP_ORIGIN,
+      FIXED_TIME,
+      async (endpoint, smtp) => {
+        await page.addInitScript((service) => {
+          Object.assign(window, {
+            katanaDesktop: { service: () => Promise.resolve(service), onServiceChanged: () => () => {} },
+          })
+        }, endpoint)
+        await use(smtp)
+      },
+      { authOptional: openRelay },
+    )
   },
 })
 
-async function openMailForm(page: import('@playwright/test').Page, smtp: FakeSmtp, password: string) {
+async function openMailForm(page: import('@playwright/test').Page, smtp: FakeSmtp, password: string | null) {
   await openApp(page)
   await page.getByRole('button', { name: '打开菜单' }).click()
   await page.getByRole('menuitem', { name: '设置…' }).click()
@@ -39,7 +46,11 @@ async function openMailForm(page: import('@playwright/test').Page, smtp: FakeSmt
   await form.getByLabel('加密方式').getByText('不加密', { exact: true }).click()
   await form.getByLabel('端口').fill(String(smtp.port))
   await form.getByLabel('发件邮箱').fill('bot@example.test')
-  await form.getByLabel('授权码').fill(password)
+  if (password === null) {
+    // 不要登录的服务器：打开「不需要登录」，用户名与授权码两栏收起。
+    await form.getByRole('switch', { name: /不需要登录/ }).click()
+    await expect(form.getByLabel('授权码')).toHaveCount(0)
+  } else await form.getByLabel('授权码').fill(password)
   await form.getByLabel('收件人').fill('me@example.test；desk@example.test')
   await expect(form).toContainText('发给 2 个地址')
   return { dialog, form }
@@ -71,4 +82,16 @@ test('邮件渠道：授权码错，写认证失败的人话，不留渠道、�
   expect(smtp.received).toEqual([])
   await expect(form.getByLabel('发件邮箱')).toHaveValue('bot@example.test')
   await expect(dialog.getByRole('group', { name: '通知渠道' }).getByRole('listitem')).toHaveCount(0)
+})
+
+test.describe('不要求登录的服务器', () => {
+  test.use({ openRelay: true })
+  test('邮件渠道：「不需要登录」打开后不填授权码也能保存，收件端收到、没有登录', async ({ page, smtp }) => {
+    const { dialog, form } = await openMailForm(page, smtp, null)
+    await form.getByRole('button', { name: '保存并发测试邮件' }).click()
+    await expect(dialog.getByRole('status')).toContainText('已保存，测试邮件已发到 2 个收件人')
+    const mail = await smtp.waitFor(1)
+    expect(mail.user).toBeNull()
+    expect(mail.to).toEqual(['me@example.test', 'desk@example.test'])
+  })
 })

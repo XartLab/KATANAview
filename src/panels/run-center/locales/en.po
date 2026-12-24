@@ -259,6 +259,10 @@ msgstr "Must not exceed {0}"
 msgid "不能小于 {0}"
 msgstr "Must not be below {0}"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "不需要登录（内网或本机邮件服务器）"
+msgstr "No login needed (LAN or local mail server)"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "买"
 msgstr "Buy"
@@ -1653,6 +1657,10 @@ msgstr "Service"
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务不收这个任务（{0}）"
 msgstr ""
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "服务器不要用户名和授权码时打开；公共邮箱都要登录。"
+msgstr "Turn on when the server takes no username or code; public providers always need a login."
 
 #: src/panels/run-center/EmailChannelForm.tsx
 msgid "服务没回渠道号"

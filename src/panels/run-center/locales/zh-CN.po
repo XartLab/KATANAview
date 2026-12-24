@@ -259,6 +259,10 @@ msgstr "不能大于 {0}"
 msgid "不能小于 {0}"
 msgstr "不能小于 {0}"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "不需要登录（内网或本机邮件服务器）"
+msgstr "不需要登录（内网或本机邮件服务器）"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "买"
 msgstr "买"
@@ -1653,6 +1657,10 @@ msgstr "服务"
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务不收这个任务（{0}）"
 msgstr "服务不收这个任务（{0}）"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "服务器不要用户名和授权码时打开；公共邮箱都要登录。"
+msgstr "服务器不要用户名和授权码时打开；公共邮箱都要登录。"
 
 #: src/panels/run-center/EmailChannelForm.tsx
 msgid "服务没回渠道号"

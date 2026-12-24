@@ -1046,6 +1046,12 @@ label.kc-run-field {
   background: var(--k-selectable-background-selected, var(--bg-500));
   color: var(--ink-100);
 }
+.kc-mail-noauth {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  align-self: stretch;
+}
 .kc-mail-server {
   display: flex;
   gap: 8px;

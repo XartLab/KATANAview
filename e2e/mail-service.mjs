@@ -14,8 +14,13 @@ import { createMonitorService } from '../packages/service/src/monitor/service.ts
 import { createService } from '../packages/service/src/server.ts'
 import { createScope } from '../packages/service/src/sources.ts'
 
-export async function withMailService(origin, start, use) {
-  const smtp = await startFakeSmtp({ security: 'none', user: 'bot@example.test', password: 'right-code' })
+export async function withMailService(origin, start, use, options = {}) {
+  const smtp = await startFakeSmtp({
+    security: 'none',
+    user: 'bot@example.test',
+    password: 'right-code',
+    authOptional: options.authOptional === true,
+  })
   const token = generateToken()
   const scope = createScope([simAdapter()], createManualClock(start))
   // 测试里不等 1 秒的重试间隔：失败路径（授权码错）本来就不重试，连不上才重试。
