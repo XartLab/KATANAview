@@ -1359,7 +1359,7 @@ label.kc-run-field {
   align-items: center;
   gap: 8px;
   min-height: 32px;
-  padding: 0 10px;
+  padding: 0 8px;
   color: var(--ink-200);
 }
 .kc-bot-chat + .kc-bot-chat {
@@ -1400,7 +1400,7 @@ label.kc-run-field {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 10px;
+  gap: 2px 8px;
   /* 灯变色时外圈闪一下：不裁掉。 */
   overflow: visible;
   white-space: normal;
@@ -1411,7 +1411,9 @@ label.kc-run-field {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding-left: 40px;
+  /* 跟上面那行的文字对齐：图标方块 28px 加行里的间距 12px，共 40px，拆成刻度里的 32 + 8。 */
+  margin-left: 8px;
+  padding-left: 32px;
 }
 .kc-bot-choose .kc-bot-chats {
   align-self: stretch;

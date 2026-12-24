@@ -107,9 +107,9 @@ test('智能机器人：被别处挤下线，列表写明、不自动抢回；�
   await expect(row).toContainText('已连上')
   bot.kick()
   await expect(row).toContainText('被别处挤下线（不自动抢回）')
-  // 不自动抢回：等过一个退避周期仍然没连。
-  await page.waitForTimeout(1500)
+  // 不自动抢回（隔一段时间仍不重连由单测 wecom-bot.test.ts 量）：这里看到的是没有连着、行里没有「重连中」。
   expect(bot.online()).toBe(false)
+  await expect(row).not.toContainText('重连中')
   await row.getByRole('button', { name: '重新连接' }).click()
   await expect(row).toContainText('已连上')
   expect(bot.online()).toBe(true)
