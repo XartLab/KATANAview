@@ -2,7 +2,7 @@
 import type { MatrixHeatColumn, MatrixHeatRow } from '@katana-ui/react/quant'
 import type { TableRow } from './table-rows'
 
-/** 立体的柱子行数多了互相挡住：最多画这么多行（表格那边照样有全部）。20 是估的，按 KatanaUI 演示页 12 行仍分得清往上放宽。 */
+/** 立体的柱子行数多了互相挡住：最多画这么多行（表格那边照样有全部）。依据：待定，20 是起始值，由 #3135 量了再定。 */
 export const TERRAIN_ROWS = 20
 
 export type TerrainMatrix = {
