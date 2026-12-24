@@ -7,9 +7,11 @@
 //   POST   /monitor/rules                    {name, target, metric, threshold, tier} → 规则；DELETE /monitor/rules/<id>
 //   POST   /monitor/silences                 {from, to, code?, subject?, note?} → 静默；DELETE /monitor/silences/<id>
 //   POST   /monitor/destinations             {name, url, preset, chatId?, secret?} → 渠道（回里没有 url）；DELETE /monitor/destinations/<id>
+//   POST   /monitor/destinations/email       {name, host, port, security, from, to, username?, password?} → 邮件渠道（回里没有授权码，#3089）
 //   POST   /monitor/destinations/telegram-chats {token}       机器人收到过消息的对话 → {ok, chats:[{id,title}]} 或 {ok:false, reason}
 //   POST   /monitor/destinations/<id>/enabled {enabled}       开关
-//   POST   /monitor/destinations/<id>/test                    发一条测试消息，回 {ok, reason?}
+//   POST   /monitor/destinations/<id>/test                    发一条测试消息（邮件渠道发一封测试邮件），回 {ok, reason?}
+//   POST   /monitor/updown                   {updown: 'intl'|'cn'} 页面同步外观里的涨跌约定，推送邮件的涨跌色跟它
 // 错误回答是 {error} 加状态码：400 invalid（含渠道地址不合规的原因）、404 not_found、409/507 too_many、503 vault_unavailable。过的关同别的接口：Host、Origin、Bearer token（access.ts）。
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -107,7 +109,43 @@ export async function routeMonitor(
       if (method === 'DELETE' && id && parts.length === 2)
         return service.silences.removeSilence(id) ? reply(200, { ok: true }) : reply(404, { error: 'not_found' })
     }
+    if (kind === 'updown' && parts.length === 1) {
+      if (method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+      const body = await readJson(request, 1024)
+      if (!isRecord(body) || (body.updown !== 'intl' && body.updown !== 'cn')) return reply(400, { error: 'invalid' })
+      service.setUpdown(body.updown)
+      return reply(200, { ok: true })
+    }
     if (kind === 'destinations') {
+      if (method === 'POST' && parts.length === 2 && parts[1] === 'email') {
+        const body = await readJson(request, MAX_BODY)
+        const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
+        if (
+          !isRecord(body) ||
+          typeof body.name !== 'string' ||
+          typeof body.host !== 'string' ||
+          typeof body.port !== 'number' ||
+          typeof body.security !== 'string' ||
+          typeof body.from !== 'string' ||
+          !(
+            typeof body.to === 'string' ||
+            (Array.isArray(body.to) && body.to.every((item) => typeof item === 'string'))
+          )
+        )
+          return reply(400, { error: 'invalid' })
+        return added(
+          service.destinations.addEmailDestination({
+            name: body.name,
+            host: body.host,
+            port: body.port,
+            security: body.security as never,
+            from: body.from,
+            to: body.to as string | string[],
+            ...(text(body.username) ? { username: text(body.username) } : {}),
+            ...(text(body.password) ? { password: text(body.password) } : {}),
+          }),
+        )
+      }
       if (method === 'POST' && parts.length === 2 && parts[1] === 'telegram-chats') {
         const body = await readJson(request, 1024)
         if (!isRecord(body) || typeof body.token !== 'string') return reply(400, { error: 'invalid' })

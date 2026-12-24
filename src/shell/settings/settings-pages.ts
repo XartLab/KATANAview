@@ -316,7 +316,8 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'list',
         title: msg`通知渠道`,
         description: msg({
-          message: '告警发到哪：飞书、Discord、Telegram 或通用 JSON 地址；开着的渠道自动收到所有要处理的告警',
+          message:
+            '告警发到哪：飞书、企业微信、钉钉、Slack、Discord、Telegram、通用 JSON 地址或邮件（SMTP）；开着的渠道自动收到所有要处理的告警',
           context: 'tooltip',
         }),
       },

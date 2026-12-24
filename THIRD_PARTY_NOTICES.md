@@ -24,6 +24,7 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 ## 借用的做法与库
 
 - BIT 证券连接采用 [Longbridge OpenAPI Node.js SDK](https://github.com/longbridge/openapi) 5.2.2（MIT OR Apache-2.0）。
+- 推送渠道的邮件（SMTP，#3089）由本机服务用 [Nodemailer](https://github.com/nodemailer/nodemailer) 11.1.0 发送（MIT-0，Copyright (c) 2011-2023 Andris Reinman；MIT-0 不要求保留声明，这里照列）。服务的测试用同一作者的 `smtp-server` 3.23.1（MIT-0）起本机假收件端、`mailparser` 3.15.9（MIT）拆收到的信，两个都只是开发依赖，不随应用分发。
 
 - 看板的网格（[`src/panels/analysis/BoardBody.tsx`](src/panels/analysis/BoardBody.tsx)）用 `react-grid-layout` 2.3.0（MIT，Copyright (c) 2016 Samuel Reed）做拖动与改大小。
 - 接法照 zadescoxp/order-flow-screener 的 `components/GridWorkspace.tsx` 与 `lib/layout/gridPanels.ts`（https://github.com/zadescoxp/order-flow-screener ，Apache-2.0，2026-11-12 读）：

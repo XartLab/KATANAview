@@ -9468,8 +9468,8 @@ msgstr "Alert"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
-msgid "告警发到哪：飞书、Discord、Telegram 或通用 JSON 地址；开着的渠道自动收到所有要处理的告警"
-msgstr "Where alerts go: Feishu, Discord, Telegram or a generic JSON URL; enabled channels automatically receive every alert that needs action"
+msgid "告警发到哪：飞书、企业微信、钉钉、Slack、Discord、Telegram、通用 JSON 地址或邮件（SMTP）；开着的渠道自动收到所有要处理的告警"
+msgstr "Where alerts go: Feishu, WeCom, DingTalk, Slack, Discord, Telegram, a generic JSON URL or email (SMTP); enabled channels automatically receive every alert that needs action"
 
 #: src/connections/service/alerts-mirror.ts
 msgid "告警由本机服务判断，现在连不上"
