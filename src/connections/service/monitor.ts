@@ -68,14 +68,37 @@ export type MonitorEvent = {
   resolvedAt: number | null
 }
 
+export type EmailSecurity = 'ssl' | 'starttls' | 'none'
+/** 邮件渠道的设置（#3089）：授权码不回，只回有没有。 */
+export type MailView = {
+  host: string
+  port: number
+  security: EmailSecurity
+  from: string
+  to: string[]
+  username?: string
+  passwordSet: boolean
+}
 export type Destination = {
   id: string
   name: string
-  preset: 'feishu' | 'wecom' | 'dingtalk' | 'slack' | 'discord' | 'telegram' | 'json'
+  preset: 'feishu' | 'wecom' | 'dingtalk' | 'slack' | 'discord' | 'telegram' | 'json' | 'email'
   chatId?: string
   enabled: boolean
   host: string | null
   signed: boolean
+  mail?: MailView
+}
+/** 添加邮件渠道的输入；收件人可以是一串（服务按逗号、分号、换行拆）。 */
+export type EmailChannelInput = {
+  name: string
+  host: string
+  port: number
+  security: EmailSecurity
+  from: string
+  to: string
+  username?: string
+  password?: string
 }
 export type HealthRule = {
   id: string
@@ -119,6 +142,8 @@ export type MonitorView = {
     silences: Silence[]
     destinations: Destination[]
     deliveries: Delivery[]
+    /** 服务记下的涨跌约定（页面同步过去的外观设置），推送邮件按它上色；旧版服务没有这一项。 */
+    updown?: 'intl' | 'cn'
   }
 }
 
@@ -254,10 +279,14 @@ export function createMonitorClient(
     addDestination: (input: {
       name: string
       url: string
-      preset: Destination['preset']
+      preset: Exclude<Destination['preset'], 'email'>
       chatId?: string
       secret?: string
     }) => write('/monitor/destinations', 'POST', input),
+    /** 添加邮件渠道（#3089）：连接与授权码只存服务的保险箱。 */
+    addEmailDestination: (input: EmailChannelInput) => write('/monitor/destinations/email', 'POST', input),
+    /** 把外观里的涨跌约定告诉服务：推送邮件的涨跌色跟它。 */
+    setUpdown: (updown: 'intl' | 'cn') => write('/monitor/updown', 'POST', { updown }),
     removeDestination: (id: string) => write(`/monitor/destinations/${encodeURIComponent(id)}`, 'DELETE'),
     setDestinationEnabled: (id: string, enabled: boolean) =>
       write(`/monitor/destinations/${encodeURIComponent(id)}/enabled`, 'POST', { enabled }),

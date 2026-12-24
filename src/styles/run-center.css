@@ -989,6 +989,70 @@ label.kc-run-field {
   background: #26a5e4;
   color: #fff;
 }
+/* 邮件（#3089）：没有品牌，用系统「邮件」那种蓝底白信封。 */
+.kc-chan-mark[data-preset='email'] {
+  background: #1f7aec;
+  color: #fff;
+}
+/* 添加渠道时先选类别：机器人地址或邮件。 */
+.kc-chan-kind {
+  display: flex;
+  margin-top: 8px;
+}
+/* 邮件表单：服务器与端口一行，端口窄；长地址在框里滚，不撑破表单。 */
+.kc-mail-form {
+  max-width: 520px;
+}
+.kc-mail-form .kc-mon-field {
+  min-width: 0;
+}
+.kc-mail-pick {
+  padding: 4px 8px;
+}
+/* 选中的预设要一眼认出：强调色描边（共用的 .kc-chan-pick 选中只换了底色，铺满一排时太淡）。 */
+.kc-mail-pick[aria-checked='true'] {
+  border-color: var(--accent);
+}
+.kc-mail-server {
+  display: flex;
+  gap: 8px;
+  align-self: stretch;
+}
+.kc-mail-host {
+  flex: 1;
+}
+.kc-mail-port {
+  flex: none;
+  width: 88px;
+}
+.kc-mail-form .kc-mon-secret > .k-in {
+  flex: 1;
+  min-width: 0;
+}
+.kc-mail-form small {
+  overflow-wrap: anywhere;
+}
+/* 分段切换按内容宽，不拉满一行（拉满时三个选项挤在左边、右边一大块空轨道）。 */
+.kc-mail-form .k-seg {
+  align-self: flex-start;
+}
+.kc-mail-form .kc-mon-field small.kc-mon-bad {
+  color: var(--danger, var(--ink-100));
+}
+.kc-mail-form .kc-mon-field small.kc-mail-caveat {
+  color: var(--signal-amber);
+}
+.kc-mail-result {
+  align-self: stretch;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--signal-red) 45%, transparent);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--signal-red) 10%, transparent);
+  color: var(--ink-100);
+  font-size: var(--text-caption-size);
+  overflow-wrap: anywhere;
+}
 .kc-chan-list {
   display: flex;
   flex-direction: column;
@@ -1053,7 +1117,8 @@ label.kc-run-field {
   font: inherit;
   cursor: pointer;
 }
-.kc-chan-pick[aria-pressed='true'] {
+.kc-chan-pick[aria-pressed='true'],
+.kc-chan-pick[aria-checked='true'] {
   border-color: var(--line-200);
   background: var(--bg-400);
   color: var(--ink-100);

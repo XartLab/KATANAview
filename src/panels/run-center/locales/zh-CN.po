@@ -15,6 +15,14 @@ msgstr "、请引擎停下"
 msgid "（失败）"
 msgstr "（失败）"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "（现在是红涨绿跌）"
+msgstr "（现在是红涨绿跌）"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "（现在是绿涨红跌）"
+msgstr "（现在是绿涨红跌）"
+
 #. placeholder {0}: rows.length
 #: src/panels/run-center/InstancesView.tsx
 msgid "{0} 个实例"
@@ -68,6 +76,13 @@ msgstr "{0} 的参数"
 msgid "{0} 秒前"
 msgstr "{0} 秒前"
 
+#. placeholder {0}: item.mail.host
+#. placeholder {1}: item.mail.port
+#. placeholder {2}: item.mail.to.length
+#: src/panels/run-center/Channels.tsx
+msgid "{0}:{1} → {2} 个收件人"
+msgstr "{0}:{1} → {2} 个收件人"
+
 #. placeholder {0}: names[dimension]
 #: src/panels/run-center/MonitorView.tsx
 msgid "{0}：{label}"
@@ -117,9 +132,17 @@ msgstr "{title}（{0}）"
 msgid "1 小时"
 msgstr "1 小时"
 
+#: src/panels/run-center/email-presets.ts
+msgid "126 邮箱：设置 → POP3/SMTP/IMAP → 开启 SMTP 服务后生成的授权码，不是登录密码。"
+msgstr "126 邮箱：设置 → POP3/SMTP/IMAP → 开启 SMTP 服务后生成的授权码，不是登录密码。"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "15 分钟"
 msgstr "15 分钟"
+
+#: src/panels/run-center/email-presets.ts
+msgid "163 邮箱：设置 → POP3/SMTP/IMAP → 开启 SMTP 服务后生成的授权码，不是登录密码。"
+msgstr "163 邮箱：设置 → POP3/SMTP/IMAP → 开启 SMTP 服务后生成的授权码，不是登录密码。"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "4 小时"
@@ -153,10 +176,42 @@ msgstr "cron 表达式（分 时 日 月 周）"
 msgid "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
 msgstr "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
 
+#: src/panels/run-center/email-presets.ts
+msgid "Gmail"
+msgstr "Gmail"
+
+#: src/panels/run-center/email-presets.ts
+msgid "Gmail：Google 账号开两步验证后，在「应用专用密码」里生成的 16 位密码。"
+msgstr "Gmail：Google 账号开两步验证后，在「应用专用密码」里生成的 16 位密码。"
+
+#: src/panels/run-center/email-presets.ts
+msgid "Microsoft 365：工作账号的密码或应用密码。"
+msgstr "Microsoft 365：工作账号的密码或应用密码。"
+
+#: src/panels/run-center/email-presets.ts
+msgid "Microsoft 365（Office 365）"
+msgstr "Microsoft 365（Office 365）"
+
+#: src/panels/run-center/email-presets.ts
+msgid "Outlook.com"
+msgstr "Outlook.com"
+
+#: src/panels/run-center/email-presets.ts
+msgid "Outlook.com：微软账号的密码或应用密码。"
+msgstr "Outlook.com：微软账号的密码或应用密码。"
+
 #. placeholder {0}: milliseconds(ms)
 #: src/panels/run-center/MonitorView.tsx
 msgid "P50 {0} 毫秒"
 msgstr "P50 {0} 毫秒"
+
+#: src/panels/run-center/email-presets.ts
+msgid "QQ 邮箱"
+msgstr "QQ 邮箱"
+
+#: src/panels/run-center/email-presets.ts
+msgid "QQ 邮箱：设置 → 账号 → 开启「POP3/SMTP 服务」后生成的授权码，不是 QQ 密码。"
+msgstr "QQ 邮箱：设置 → 账号 → 开启「POP3/SMTP 服务」后生成的授权码，不是 QQ 密码。"
 
 #: src/panels/run-center/Channels.tsx
 msgid "Slack：在 api.slack.com/apps 新建 App → Incoming Webhooks → 开启并添加到频道，复制 Webhook URL。"
@@ -182,9 +237,17 @@ msgstr "下单前拦：超额的单进不了网关"
 msgid "下面是发出去的原文，渠道里会按格式显示。"
 msgstr "下面是发出去的原文，渠道里会按格式显示。"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "不加密"
+msgstr "不加密"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
 msgstr "不在可选项里"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "不填就用发件邮箱"
+msgstr "不填就用发件邮箱"
 
 #. placeholder {0}: most[1]
 #: src/panels/run-center/run-center-model.ts
@@ -341,6 +404,14 @@ msgstr "保存参数"
 msgid "保存并发测试消息"
 msgstr "保存并发测试消息"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "保存并发测试邮件"
+msgstr "保存并发测试邮件"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "保存并发送中…"
+msgstr "保存并发送中…"
+
 #: src/panels/run-center/Channels.tsx
 msgid "保存并测试中…"
 msgstr "保存并测试中…"
@@ -385,6 +456,10 @@ msgstr "停止引擎"
 msgid "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
 msgstr "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "先连上再升级加密，常见端口 587；服务器不支持就不发，不退回明文。"
+msgstr "先连上再升级加密，常见端口 587；服务器不支持就不发，不退回明文。"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "入场"
@@ -409,6 +484,10 @@ msgstr "关"
 #: src/panels/run-center/run-center-model.ts
 msgid "其他"
 msgstr "其他"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "其他邮箱"
+msgstr "其他邮箱"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
@@ -535,6 +614,10 @@ msgstr "到 {0}"
 msgid "到今天结束"
 msgstr "到今天结束"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "加密方式"
+msgstr "加密方式"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
 msgstr "动作"
@@ -585,6 +668,14 @@ msgstr "参数 {0}"
 msgid "参数已保存"
 msgstr "参数已保存"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "发件邮箱"
+msgstr "发件邮箱"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "发信服务器"
+msgstr "发信服务器"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "发出 {sent}"
 msgstr "发出 {sent}"
@@ -597,13 +688,23 @@ msgstr "发到哪个对话"
 msgid "发测试消息"
 msgstr "发测试消息"
 
+#: src/panels/run-center/Channels.tsx
+msgid "发测试邮件"
+msgstr "发测试邮件"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "发给"
 msgstr "发给"
 
+#. placeholder {0}: recipients.length
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "发给 {0} 个地址"
+msgstr "发给 {0} 个地址"
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/EmailChannelForm.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -634,6 +735,10 @@ msgstr "只发给 {0}"
 msgid "只在 A 股交易日跑（休市日跳过，不补）"
 msgstr "只在 A 股交易日跑（休市日跳过，不补）"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "只存在本机保险箱，保存后这里只显示「已设置」。"
+msgstr "只存在本机保险箱，保存后这里只显示「已设置」。"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "只看最近几条"
 msgstr "只看最近几条"
@@ -653,6 +758,10 @@ msgstr "叫引擎节点停下"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "可不填"
 msgstr "可不填"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "可以写自己，也可以写几个人"
+msgstr "可以写自己，也可以写几个人"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "可以用写工具（只进待确认，人不点不生效）"
@@ -758,6 +867,14 @@ msgstr "备注"
 #: src/panels/run-center/run-center-model.ts
 msgid "多"
 msgstr "多"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "多个用逗号或空格分开"
+msgstr "多个用逗号或空格分开"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "多数邮箱要在设置里开 SMTP 并生成授权码，不是登录密码。"
+msgstr "多数邮箱要在设置里开 SMTP 并生成授权码，不是登录密码。"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "失联"
@@ -895,6 +1012,11 @@ msgstr "已保存，但测试消息没发出去（{0}）。检查一下地址对
 #: src/panels/run-center/Channels.tsx
 msgid "已保存，测试消息已发出，去看看有没有收到"
 msgstr "已保存，测试消息已发出，去看看有没有收到"
+
+#. placeholder {0}: recipients.length
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "已保存，测试邮件已发到 {0} 个收件人，去收件箱看看（也看看垃圾邮件）"
+msgstr "已保存，测试邮件已发到 {0} 个收件人，去收件箱看看（也看看垃圾邮件）"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/task-runs-model.ts
@@ -1100,6 +1222,10 @@ msgstr "当前回撤 {0}"
 msgid "待处理"
 msgstr "待处理"
 
+#: src/panels/run-center/email-presets.ts
+msgid "微软的帮助页写 Outlook.com 要求 OAuth2 登录，用密码可能发不出去；发不出去就换一个邮箱。"
+msgstr "微软的帮助页写 Outlook.com 要求 OAuth2 登录，用密码可能发不出去；发不出去就换一个邮箱。"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "怎么启动"
 msgstr "怎么启动"
@@ -1242,6 +1368,14 @@ msgstr "按时间"
 msgid "按状态"
 msgstr "按状态"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "授权码"
+msgstr "授权码"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "授权码和邮件都明文过网络：只给内网或本机的邮件服务器用。"
+msgstr "授权码和邮件都明文过网络：只给内网或本机的邮件服务器用。"
+
 #: src/panels/run-center/RunPushes.tsx
 #: src/panels/run-center/TaskForm.tsx
 msgid "推到哪些渠道"
@@ -1317,6 +1451,10 @@ msgstr "撤掉的单"
 #: src/panels/run-center/MonitorView.tsx
 msgid "操作"
 msgstr "操作"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "收件人"
+msgstr "收件人"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "收盘后（A 股交易日 15:05 上海）"
@@ -1468,7 +1606,7 @@ msgstr "时长"
 msgid "时间"
 msgstr "时间"
 
-#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/SecretInput.tsx
 msgid "显示"
 msgstr "显示"
 
@@ -1511,6 +1649,10 @@ msgstr "服务"
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务不收这个任务（{0}）"
 msgstr "服务不收这个任务（{0}）"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "服务没回渠道号"
+msgstr "服务没回渠道号"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务没开、错过了一次"
@@ -1568,6 +1710,10 @@ msgstr "本机服务没连上"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "本机服务没配外部引擎"
 msgstr "本机服务没配外部引擎"
+
+#: src/panels/run-center/Channels.tsx
+msgid "机器人地址"
+msgstr "机器人地址"
 
 #: src/panels/run-center/Channels.tsx
 msgid "机器人开了签名校验才要填"
@@ -1697,6 +1843,11 @@ msgstr "没有仓位"
 msgid "没有余额"
 msgstr "没有余额"
 
+#. placeholder {0}: added.ok ? t`服务没回渠道号` : added.error
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "没有保存：{0}"
+msgstr "没有保存：{0}"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有历史序列"
 msgstr "没有历史序列"
@@ -1786,6 +1937,14 @@ msgstr "测试发送结果"
 msgid "测试消息已发出"
 msgstr "测试消息已发出"
 
+#: src/panels/run-center/Channels.tsx
+msgid "测试邮件已发出，去收件箱看看"
+msgstr "测试邮件已发出，去收件箱看看"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "测试邮件没发出去，没有保存："
+msgstr "测试邮件没发出去，没有保存："
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
@@ -1803,8 +1962,16 @@ msgid "深度"
 msgstr "深度"
 
 #: src/panels/run-center/Channels.tsx
+msgid "添加哪一类渠道"
+msgstr "添加哪一类渠道"
+
+#: src/panels/run-center/Channels.tsx
 msgid "添加渠道"
 msgstr "添加渠道"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "添加邮件渠道"
+msgstr "添加邮件渠道"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "清空"
@@ -1868,6 +2035,10 @@ msgstr "留着的仓位"
 #: src/panels/run-center/MonitorView.tsx
 msgid "留着的单"
 msgstr "留着的单"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "登录用户名（可选）"
+msgstr "登录用户名（可选）"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "监控"
@@ -1933,6 +2104,10 @@ msgstr "确认放宽限额"
 msgid "空"
 msgstr "空"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "端口"
+msgstr "端口"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
 msgstr "等信号"
@@ -1984,9 +2159,25 @@ msgstr "系统监控"
 msgid "结果"
 msgstr "结果"
 
+#: src/panels/run-center/email-presets.ts
+msgid "网易 126 邮箱"
+msgstr "网易 126 邮箱"
+
+#: src/panels/run-center/email-presets.ts
+msgid "网易 163 邮箱"
+msgstr "网易 163 邮箱"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "耗时"
 msgstr "耗时"
+
+#: src/panels/run-center/email-presets.ts
+msgid "腾讯企业邮"
+msgstr "腾讯企业邮"
+
+#: src/panels/run-center/email-presets.ts
+msgid "腾讯企业邮：开了安全登录的话，用「客户端专用密码」。"
+msgstr "腾讯企业邮：开了安全登录的话，用「客户端专用密码」。"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "自动"
@@ -2047,6 +2238,10 @@ msgstr "要是整数"
 #: src/panels/run-center/run-center-model.ts
 msgid "要是文字"
 msgstr "要是文字"
+
+#: src/panels/run-center/email-presets.ts
+msgid "要管理员给这个邮箱开 SMTP 身份验证；微软在收回密码登录，发不出去先问管理员。"
+msgstr "要管理员给这个邮箱开 SMTP 身份验证；微软在收回密码登录，发不出去先问管理员。"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "规则列表"
@@ -2257,6 +2452,10 @@ msgstr "这一轮 token"
 msgid "这一项还没填对"
 msgstr "这一项还没填对"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "这不像一个邮箱地址"
+msgstr "这不像一个邮箱地址"
+
 #: src/panels/run-center/Channels.tsx
 msgid "这个 token 不对，回 @BotFather 再复制一次"
 msgstr "这个 token 不对，回 @BotFather 再复制一次"
@@ -2281,9 +2480,18 @@ msgstr "这个服务没有推送渠道，推不了"
 msgid "这个策略没有这项参数"
 msgstr "这个策略没有这项参数"
 
+#. placeholder {0}: badRecipients.join('、')
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "这些不像邮箱地址：{0}"
+msgstr "这些不像邮箱地址：{0}"
+
 #: src/panels/run-center/RunPushes.tsx
 msgid "这份报告还没推过"
 msgstr "这份报告还没推过"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），授权码存不下来"
+msgstr "这台机器的保险箱用不了（只有桌面版能保存密钥），授权码存不下来"
 
 #: src/panels/run-center/Channels.tsx
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
@@ -2302,6 +2510,10 @@ msgstr "这次运行没有写出报告，没有可推的"
 #: src/panels/run-center/RunLog.tsx
 msgid "这次运行没有调用工具"
 msgstr "这次运行没有调用工具"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "连上就加密，常见端口 465。"
+msgstr "连上就加密，常见端口 465。"
 
 #: src/panels/run-center/Channels.tsx
 msgid "连不上 Telegram，稍后再试"
@@ -2372,6 +2584,28 @@ msgstr "通知渠道：未设置"
 msgid "通知渠道发送失败"
 msgstr "通知渠道发送失败"
 
+#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/task-runs-model.ts
+msgid "邮件"
+msgstr "邮件"
+
+#. placeholder {0}: body.subject
+#: src/panels/run-center/task-runs-model.ts
+msgid "邮件主题：{0}"
+msgstr "邮件主题：{0}"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "邮件有纯文本和 HTML 两份；HTML 里的涨跌色跟「设置 › 外观」的涨跌颜色走"
+msgstr "邮件有纯文本和 HTML 两份；HTML 里的涨跌色跟「设置 › 外观」的涨跌颜色走"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "邮箱"
+msgstr "邮箱"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "邮箱设置里生成的授权码"
+msgstr "邮箱设置里生成的授权码"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "重试"
 msgstr "重试"
@@ -2415,11 +2649,19 @@ msgstr "错误次数要填整数"
 msgid "错过了怎么办"
 msgstr "错过了怎么办"
 
+#: src/panels/run-center/email-presets.ts
+msgid "阿里邮箱：邮箱密码；开了「三方客户端安全密码」的话填那个。"
+msgstr "阿里邮箱：邮箱密码；开了「三方客户端安全密码」的话填那个。"
+
+#: src/panels/run-center/email-presets.ts
+msgid "阿里邮箱（企业版）"
+msgstr "阿里邮箱（企业版）"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"
 msgstr "降级"
 
-#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/SecretInput.tsx
 msgid "隐藏"
 msgstr "隐藏"
 

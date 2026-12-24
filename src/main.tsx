@@ -25,6 +25,7 @@ import { alertMirror } from './connections/service/alerts-mirror'
 import { followAlertLog } from './workspace/monitors/alert-log'
 import { notifyDesktop } from './shell/alerts/alert-notify'
 import { followAppearance } from './workspace/follow/follow-appearance'
+import { followUpdownToService } from './workspace/follow/follow-updown-to-service'
 import { followDisplayZone } from './workspace/follow/follow-display-zone'
 import { followHotkeys } from './workspace/follow/follow-hotkeys'
 import { followPacks } from './workspace/follow/follow-packs'
@@ -107,6 +108,9 @@ installAgentBridge(controller)
 // 外观（主题、减少透明度）在第一次渲染之前套到根节点，之后跟着个人偏好走。
 const stopAppearance = followAppearance(controller)
 import.meta.hot?.dispose(stopAppearance)
+// 涨跌约定同步给本机服务：服务推的邮件按它给涨跌上色（#3089）。
+const stopUpdownSync = followUpdownToService(controller)
+import.meta.hot?.dispose(stopUpdownSync)
 // 提示音的总音量与静音跟着个人偏好走（别的标签页改了也跟上）。
 const stopSound = followSoundSettings(controller)
 import.meta.hot?.dispose(stopSound)

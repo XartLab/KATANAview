@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Alerts can now be sent by email.** Settings › Push channels has an Email option with presets for common providers (QQ, 163, 126, Gmail, Outlook.com, Microsoft 365, Alibaba Mail, Tencent Exmail) and SSL, STARTTLS or no encryption. Saving sends a test email first and explains plainly why it failed (wrong code, can't connect, certificate problem, rejected recipient, timeout). The authorization code stays in the local vault. Emails come as plain text and HTML, and the HTML uses your up/down colors. Monitor rules and scheduled tasks can pick email channels like any other."
+time: 2026-12-24T13:00:00Z
