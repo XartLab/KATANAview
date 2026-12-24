@@ -35,6 +35,8 @@
 
 ## Git 钩子（DCO 自动签名）
 
+`post-checkout` 在切到形如 `agent/123-…`、`codex/123-…` 的票号分支时，通过 `gh api` 只读原票，直接打印适用决定与反例。离线时提示降级，仍可检出。已有分支新会话、未安装钩子或没有票号时见[领域指引](../agents/domain.md)。
+
 `pnpm install` 的 `prepare` 会把 `core.hooksPath` 指到仓库里的 `.githooks`（`scripts/install-git-hooks.mjs`；已经指到别处的不覆盖，只提示）。里面的 `prepare-commit-msg` 在提交说明没有 `Signed-off-by:` 时按 `git commit -s` 的办法补一行，不用每次记得 `-s`，CI 的 DCO 检查（`scripts/ci/check-dco.mjs`）就不会因为漏签变红。已有签名、说明为空时不动。没装上（没跑过 `pnpm install`）时手动跑 `node scripts/install-git-hooks.mjs`。
 
 ## 网络代理
