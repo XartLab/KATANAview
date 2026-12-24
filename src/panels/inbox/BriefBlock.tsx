@@ -95,10 +95,10 @@ export function BriefBlock({ code, origin, agent }: { code: string; origin: stri
         <div key={section.title}>
           <h4>{section.title}</h4>
           {section.sentences.map((sentence) => (
-            <p key={sentence.id}>
+            <div key={sentence.id}>
               <SegmentsView segments={sentenceSegments(sentence.text, sentence.slots, resolved.cites)} marks={marks} />
               <CiteView sources={sentenceSources(i18n, sentence.cites, resolved.cites)} />
-            </p>
+            </div>
           ))}
         </div>
       ))}
@@ -106,13 +106,13 @@ export function BriefBlock({ code, origin, agent }: { code: string; origin: stri
         <div>
           <h4>{t`要验证的条件`}</h4>
           {resolved.checks.map((check, index) => (
-            <p key={index}>
+            <div key={index}>
               <SegmentsView
                 segments={sentenceSegments(check.text, check.slots, resolved.cites, check.threshold, check.percent)}
                 marks={marks}
               />
               <CiteView sources={sentenceSources(i18n, check.cites, resolved.cites)} />
-            </p>
+            </div>
           ))}
         </div>
       )}
