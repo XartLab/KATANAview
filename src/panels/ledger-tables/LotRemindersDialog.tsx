@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { lotReminderPlan, type AlertStatus, type LotPlan, type PriceAlert } from '@katanaview/alerts'
+import type { AlertStatus, LotPlan, PriceAlert } from '@katanaview/alerts'
 import { formatPrice } from '@katana-ui/react/quant/format'
 import { formatQty } from '@katanaview/ledger'
 import { rulesFor, settlementBasis, tickSizeOf } from '@katanaview/market/rules'
@@ -30,7 +30,7 @@ import {
   lotLines,
   rangeOf,
   settingOf,
-  tradingDaysFrom,
+  planLot,
   tradingDaysLeft,
   type LotForm,
   type LotLine,
@@ -96,19 +96,15 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const days = lines[0] ? tradingDaysFrom(lines[0].buyDay, rules?.calendar) : []
+  // 日历按每个批次自己的买入日与到期生成（planLot），旧批次不卡新批次。
   const planOf = (line: LotLine): LotPlan =>
-    lotReminderPlan({
-      lot: {
-        account: request.accountId,
-        trade: line.trade,
-        symbol: request.instrument,
-        cost: line.cost,
-        buyDay: line.buyDay,
-      },
+    planLot({
+      account: request.accountId,
+      symbol: request.instrument,
+      line,
       tick: tick ?? 0.01,
-      ...settingOf(draft),
-      tradingDays: days.filter((day) => day >= line.buyDay),
+      setting: settingOf(draft),
+      calendar: rules?.calendar,
     })
 
   const why =
@@ -181,7 +177,7 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
         ? (plan.due?.day ?? null)
         : null
       : line.reminders.some((alert) => alert.lot?.role === 'due')
-        ? savedDue(line, days)
+        ? savedDue(line, rules?.calendar)
         : null
     const cost = Number(line.cost)
     const range = rangeOf(cost, last, stop, target)
@@ -410,16 +406,8 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
 }
 
 /** 没勾上的批次：到期日照它上次设的参数重算（提醒里只存了提醒的时刻）。 */
-function savedDue(line: LotLine, days: readonly string[]): string | null {
+function savedDue(line: LotLine, calendar: string | undefined): string | null {
   if (!line.setting?.due) return null
-  const plan = lotReminderPlan({
-    lot: { account: '', trade: line.trade, symbol: '', cost: line.cost, buyDay: line.buyDay },
-    tick: 0.01,
-    targetPct: 0,
-    stopPct: 0,
-    due: line.setting.due,
-    leadDays: line.setting.leadDays,
-    tradingDays: days.filter((day) => day >= line.buyDay),
-  })
+  const plan = planLot({ account: '', symbol: '', line, tick: 0.01, setting: line.setting, calendar })
   return plan.ok ? (plan.due?.day ?? null) : null
 }

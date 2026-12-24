@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { LotSetting, PriceAlert } from '@katanaview/alerts'
+import { lotReminderPlan, type LotPlan, type LotSetting, type PriceAlert } from '@katanaview/alerts'
 import type { Account, PositionRow } from '@katanaview/ledger'
 import { isCnVenue } from '@katanaview/market/catalog'
 import { isTradingDay } from '@katanaview/market/rules'
@@ -23,6 +23,38 @@ export function tradingDaysFrom(from: string, calendar: string | undefined, span
     if (isTradingDay(day, calendar)) out.push(day)
   }
   return out
+}
+
+const naturalDays = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY)
+
+/**
+ * 一个批次要的交易日：从它自己的买入日起，覆盖到它要的到期（#3078：原来整条仓位共用一份、从最早的批次起 400 天，新批次被旧批次卡住）。
+ * 到期日：到那天再加两周；持有 N 个交易日：一个交易日按 1.6 个自然日折（A 股一年约 242 个交易日 / 365 天，春节、国庆长假在里面）再加一个月；
+ * 都不少于 400 天（对话框里改参数时不用每次重算一份更长的）。
+ */
+export function lotCalendar(buyDay: string, due: LotSetting['due'], calendar: string | undefined): string[] {
+  const span =
+    due === null ? 0 : 'date' in due ? naturalDays(buyDay, due.date) + 14 : Math.ceil(due.holdDays * 1.6) + 30
+  return tradingDaysFrom(buyDay, calendar, Math.max(400, span))
+}
+
+/** 一个批次按 setting 算提醒（日历按这个批次自己生成）。 */
+export function planLot(input: {
+  account: string
+  symbol: string
+  line: Pick<LotLine, 'trade' | 'cost' | 'buyDay'>
+  tick: number
+  setting: LotSetting
+  calendar: string | undefined
+}): LotPlan {
+  const { account, symbol, line, tick, setting, calendar } = input
+  return lotReminderPlan({
+    lot: { account, trade: line.trade, symbol, cost: line.cost, buyDay: line.buyDay },
+    tick,
+    ...setting,
+    tradingDays: lotCalendar(line.buyDay, setting.due, calendar),
+  })
 }
 
 /** 到期还剩几个交易日：today 之后到 due（含）之间的交易日数；当天是 0，过了是负数（过了几个交易日）。 */

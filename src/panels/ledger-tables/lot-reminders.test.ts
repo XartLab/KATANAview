@@ -5,6 +5,7 @@ import {
   lotAvailability,
   lotForm,
   lotLines,
+  planLot,
   rangeOf,
   settingOf,
   tradingDaysFrom,
@@ -95,5 +96,29 @@ describe('仓位簿的铃', () => {
     expect(lotAvailability({ ...leg, qty: '-100' }, { costMethod: 'fifo' }, [])).toBeNull()
     expect(lotAvailability(leg, { costMethod: 'average' }, [])?.ok).toBe(false)
     expect(lotAvailability(leg, { costMethod: 'fifo' }, bookWith('b1', 'other'))?.count).toBe(0)
+  })
+})
+
+describe('每个批次按自己的买入日算日历（#3078）', () => {
+  const setting = (due: { holdDays: number } | { date: string }) => ({ targetPct: 0, stopPct: 5, due, leadDays: 1 })
+  const plan = (buyDay: string, due: { holdDays: number } | { date: string }) =>
+    planLot({
+      account: 'acc',
+      symbol: '600519.XSHG',
+      line: { trade: 't', cost: '10', buyDay },
+      tick: 0.01,
+      setting: setting(due),
+      calendar: 'cn',
+    })
+  it('两年前买的批次也能设到今年年底的到期日', () => {
+    const old = plan('2025-01-02', { date: '2026-12-30' })
+    expect(old.ok && old.due?.day).toBe('2026-12-30')
+  })
+  it('新批次持有 20 个交易日不受旧批次影响', () => {
+    const fresh = plan('2026-12-24', { holdDays: 20 })
+    expect(fresh.ok && fresh.due?.day).toBeTruthy()
+  })
+  it('持有 250 个交易日（对话框的上限）也算得出', () => {
+    expect(plan('2026-09-28', { holdDays: 250 }).ok).toBe(true)
   })
 })
