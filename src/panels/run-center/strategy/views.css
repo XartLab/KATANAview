@@ -12,8 +12,21 @@
 }
 
 .kc-run-pane .k-grid.is-auto .k-grid-cell {
-  padding-inline: 6px;
+  padding-inline: 4px;
   line-height: 1.3;
+}
+
+.kc-run-pane .k-grid-head-text {
+  padding-inline: 4px;
+}
+
+/* 狭窄的订单表保留区分委托的尾号，完整编号仍可悬停查看、选中复制。 */
+.kc-run-pane [data-col='order'] .kc-run-pair > :last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
 }
 
 .kc-run-pane .k-grid-cell.is-end,
@@ -136,9 +149,9 @@
   overflow-wrap: anywhere;
 }
 
-/* 表头与四行双行读数共用同一高度，切页不挤动下方的监控与告警。 */
+/* #3138 实测 12px 数据字号：表头 30px、四行各 47px、费用合计 25px，共 243px。 */
 .kc-run-tabs .kc-run-pane {
-  height: 16em;
+  height: 20.25em;
 }
 .kc-run-activity-summary,
 .kc-run-activity,

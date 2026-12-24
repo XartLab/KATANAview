@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Strategy monitoring is easier to read.** Check the engine heartbeat and sync status next to the instance list, focus the timeline on actual activity, and expand raw quantities when reviewing fills.'
+time: 2026-12-24T22:49:46.7051195+08:00

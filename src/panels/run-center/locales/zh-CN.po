@@ -50,11 +50,6 @@ msgstr "{0} 分钟"
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
 
-#. placeholder {0}: fill.lastQty
-#: src/panels/run-center/strategy/activity.ts
-msgid "{0} 原量"
-msgstr "{0} 原量"
-
 #. placeholder {0}: instance.id
 #. placeholder {1}: instance.account
 #: src/panels/run-center/InstanceParamsForm.tsx
@@ -149,10 +144,6 @@ msgstr "{name} {id} 没成功：{message}"
 msgid "{name}实例"
 msgstr "{name}实例"
 
-#: src/panels/run-center/strategy/StrategyPane.tsx
-msgid "{qty} 原量"
-msgstr "{qty} 原量"
-
 #: src/panels/run-center/task-runs-model.ts
 msgid "{seconds} 秒"
 msgstr "{seconds} 秒"
@@ -161,6 +152,10 @@ msgstr "{seconds} 秒"
 #: src/panels/run-center/run-center-model.ts
 msgid "{title}（{0}）"
 msgstr "{title}（{0}）"
+
+#: src/panels/run-center/strategy/activity.ts
+msgid "{value} 原量"
+msgstr "{value} 原量"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "1 小时"
@@ -177,6 +172,10 @@ msgstr "4 小时"
 #: src/panels/run-center/alert-forms-model.ts
 msgid "5 分钟内错误 ≥ {threshold} 次"
 msgstr "5 分钟内错误 ≥ {threshold} 次"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "5 分钟错误 {errors}"
+msgstr "5 分钟错误 {errors}"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "A 股复盘模板"
@@ -235,10 +234,6 @@ msgstr "下单意图"
 msgid "下面是发出去的原文，渠道里会按格式显示。"
 msgstr "下面是发出去的原文，渠道里会按格式显示。"
 
-#: src/panels/run-center/strategy/StrategyPane.tsx
-msgid "不可算"
-msgstr "不可算"
-
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
 msgstr "不在可选项里"
@@ -262,6 +257,10 @@ msgstr "买"
 #: src/panels/run-center/task-runs-model.ts
 msgid "事件"
 msgstr "事件"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "事件区间"
+msgstr "事件区间"
 
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "事件日期"
@@ -317,7 +316,6 @@ msgstr "今日盈亏"
 msgid "从现在起静默"
 msgstr "从现在起静默"
 
-#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "仓位"
 msgstr "仓位"
@@ -325,6 +323,10 @@ msgstr "仓位"
 #: src/panels/run-center/run-center-model.ts
 msgid "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
 msgstr "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "仓位（引擎原量）"
+msgstr "仓位（引擎原量）"
 
 #. placeholder {0}: entry.path
 #: src/panels/run-center/RunCenterBody.tsx
@@ -461,6 +463,10 @@ msgstr "入场"
 #: src/panels/run-center/strategy/analysis.ts
 msgid "入账"
 msgstr "入账"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "全天"
+msgstr "全天"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "全部"
@@ -784,6 +790,10 @@ msgstr "合计费用"
 msgid "同步"
 msgstr "同步"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "同步待核实"
+msgstr "同步待核实"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "名称"
 msgstr "名称"
@@ -1021,6 +1031,10 @@ msgstr "实例状态变了"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "实例订单"
 msgstr "实例订单"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "实例诊断"
+msgstr "实例诊断"
 
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -1268,6 +1282,10 @@ msgstr "引擎仅返回部分成交，已合并可核实的台账记录"
 msgid "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
 msgstr "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎原始记录"
+msgstr "引擎原始记录"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎只有一个账户"
 msgstr "引擎只有一个账户"
@@ -1275,6 +1293,10 @@ msgstr "引擎只有一个账户"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎已确认停止（{at}）。交易所上的止损仍在。"
 msgstr "引擎已确认停止（{at}）。交易所上的止损仍在。"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎心跳"
+msgstr "引擎心跳"
 
 #: src/panels/run-center/strategy/use-instance-view.ts
 msgid "引擎快照已过时"
@@ -1371,7 +1393,7 @@ msgstr "总额"
 msgid "恢复"
 msgstr "恢复"
 
-#. placeholder {0}: units(view, r.instrumentId, r.filledQty)
+#. placeholder {0}: quantityText(view.selected, r.instrumentId, r.filledQty)
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "成 {0}"
 msgstr "成 {0}"
@@ -1388,6 +1410,10 @@ msgstr "成交"
 msgid "成交 {0}"
 msgstr "成交 {0}"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "成交（原量）"
+msgstr "成交（原量）"
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "成交与成本"
 msgstr "成交与成本"
@@ -1395,10 +1421,6 @@ msgstr "成交与成本"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "成交价"
 msgstr "成交价"
-
-#: src/panels/run-center/RunCenterBody.tsx
-msgid "成交量"
-msgstr "成交量"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunLog.tsx
@@ -1453,6 +1475,11 @@ msgstr "拦在"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "持仓"
 msgstr "持仓"
+
+#. placeholder {0}: selected.positions.length
+#: src/panels/run-center/strategy/StrategyPane.tsx
+msgid "持仓 {0}"
+msgstr "持仓 {0}"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "持仓量"
@@ -1677,8 +1704,8 @@ msgid "数据源"
 msgstr "数据源"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "数量"
-msgstr "数量"
+msgid "数量（原量）"
+msgstr "数量（原量）"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "断了"
@@ -1849,6 +1876,10 @@ msgstr "服务重启时被打断"
 #: src/panels/run-center/MonitorView.tsx
 msgid "未同步"
 msgstr "未同步"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "未同步 {unsynced}"
+msgstr "未同步 {unsynced}"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "未实现"
@@ -2037,6 +2068,10 @@ msgstr "没有余额"
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有历史序列"
 msgstr "没有历史序列"
+
+#: src/panels/run-center/strategy/StrategyPane.tsx
+msgid "没有可核实的订单到达价，无法计算滑点"
+msgstr "没有可核实的订单到达价，无法计算滑点"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "没有可用的模型"
@@ -2231,6 +2266,10 @@ msgid "监控告警"
 msgstr "监控告警"
 
 #: src/panels/run-center/MonitorView.tsx
+msgid "监控快照已过期"
+msgstr "监控快照已过期"
+
+#: src/panels/run-center/MonitorView.tsx
 msgid "监控指标"
 msgstr "监控指标"
 
@@ -2380,8 +2419,8 @@ msgid "缺合约乘数，显示引擎原始单位"
 msgstr "缺合约乘数，显示引擎原始单位"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
-msgid "缺少到达价或计算依据"
-msgstr "缺少到达价或计算依据"
+msgid "缺基准价"
+msgstr "缺基准价"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "缺少对应台账记录"

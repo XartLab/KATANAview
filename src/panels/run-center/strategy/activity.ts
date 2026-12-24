@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { zoneOffsetMs, zonedParts } from '@katanaview/chart'
+import { formatAvgPrice } from '@katanaview/ledger'
 import type { TimelineEvent } from '@katana-ui/react/blocks'
 import { i18n } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
@@ -26,6 +28,17 @@ export function orderStatus(value: string) {
 }
 
 export type ActivityEvent = TimelineEvent & { detail: string; fill?: BoardFill; orderId?: string }
+
+// 与账户仓位表共用加权均价格式（#336）。只格式化读数，追踪与成本仍取原始值。
+export function averageText(instance: StrategyInstance | null, ref: string, value: string | null) {
+  return value === null ? '—' : formatAvgPrice(value, instance?.pricePlaces?.get(ref) ?? null)
+}
+
+export function quantityText(instance: StrategyInstance | null, ref: string, value: string, fromLedger = false) {
+  if (!fromLedger && instance?.rawQuantitySymbols?.includes(ref)) return t`${value} 原量`
+  const unit = instance?.quantityUnits?.get(ref)
+  return unit ? `${value} ${unit}` : value
+}
 
 export function inspectActivity(event: ActivityEvent, view: Pick<StrategyView, 'pickFill' | 'pickOrder' | 'orderId'>) {
   if (event.fill) {
@@ -68,7 +81,7 @@ export function instanceActivity(instance: StrategyInstance) {
   }
   for (const fill of fills) {
     const side = fill.orderSide === 'BUY' ? 'buy' : fill.orderSide === 'SELL' ? 'sell' : undefined
-    const qty = instance.rawQuantitySymbols?.includes(fill.instrumentId) ? t`${fill.lastQty} 原量` : fill.lastQty
+    const qty = quantityText(instance, fill.instrumentId, fill.lastQty, fill.fromLedger)
     add(fill.tsEvent, {
       id: JSON.stringify(['fill', fill.instrumentId, fill.clientOrderId, fill.tradeId]),
       // KatanaUI 缺方向时默认画买入三角，未知方向改用普通更新标记。
@@ -100,4 +113,15 @@ export function activityDay(events: ActivityEvent[], zone: DisplayZone, id: stri
   }
   const day = current ? formatDate(current.at, zone) : ''
   return { current, day, days, events: days.get(day) ?? [] }
+}
+
+// activityDay 给出同日、时间倒序的事件。轴的右端是末次事件所在分钟的下一分钟。
+// 夏令时切换日同一钟点可能重复，跨偏移时不收窄。
+export function activityWindow(rows: readonly Pick<ActivityEvent, 'at'>[], zone: DisplayZone) {
+  const first = rows.at(-1)
+  const last = rows[0]
+  if (!first || !last || zoneOffsetMs(first.at, zone) !== zoneOffsetMs(last.at, zone)) return null
+  const start = zonedParts(first.at, zone)
+  const end = zonedParts(last.at, zone)
+  return [start.hour * 60 + start.minute, end.hour * 60 + end.minute + 1] as const
 }

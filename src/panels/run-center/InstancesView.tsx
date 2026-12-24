@@ -171,9 +171,10 @@ export function InstancesView({
       },
     },
   ]
+  // 905px 工作台右栏实测内容宽 301px。与成交和订单表一样留出滚动条位置，宽栏由 DataGrid 等比铺开。
   const layout: GridColumnLayout[] = [
-    { id: 'strategy', label: t`策略`, width: 154, visible: true },
-    { id: 'actions', label: t`操作`, width: 224, visible: true },
+    { id: 'strategy', label: t`策略`, width: 128, visible: true },
+    { id: 'actions', label: t`操作`, width: 168, visible: true },
   ]
   return (
     <section aria-label={t`实例`}>

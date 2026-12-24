@@ -38,12 +38,12 @@ const instance: Instance = {
     riskPaused: false,
   },
 }
-const render = (view: View | null) => {
+const render = (view: View | null, withControls = false) => {
   vi.mocked(useMonitor).mockReturnValue({ view, failed: view === null, refresh: vi.fn() })
   return renderToString(
     <I18nProvider i18n={i18n}>
       <PanelHostContext.Provider value={{} as PanelHost}>
-        <MonitorView />
+        <MonitorView>{withControls ? <section>实例操作</section> : null}</MonitorView>
       </PanelHostContext.Provider>
     </I18nProvider>,
   )
@@ -78,4 +78,33 @@ it('监控展示实例和事件原值，不把引擎特有状态归为运行，�
   expect(html).toContain('data-severity="error"')
   expect(html).toContain('应为 0')
   expect(html).not.toContain('role="meter"')
+})
+
+const engine: NonNullable<View['engine']> = {
+  link: 'connected',
+  fresh: true,
+  node: 'sandbox',
+  exec: 'sandbox',
+  state: 'running',
+  halted: null,
+  receivedAt: 800,
+  lockStop: null,
+}
+
+it('已有实例操作表时首屏保留心跳与同步风险，原量只在诊断里看', () => {
+  const html = render({ ...empty, engine, instances: [instance] }, true)
+  expect(html).toContain('实例操作')
+  expect(html).toContain('引擎心跳')
+  expect(html).toContain('未同步 1')
+  expect(html).toContain('实例诊断')
+  expect(html).not.toContain('data-strategy-id=')
+  expect(html).not.toContain('-0.00000001')
+})
+
+it('快照过期不显示已同步；没有实例时不再指向计划文件', () => {
+  const synced: Instance = { ...instance, sync: { state: 'synced' } }
+  const html = render({ ...empty, engine: { ...engine, fresh: false }, instances: [synced] }, true)
+  expect(html).toContain('监控快照已过期')
+  expect(html).not.toContain('已同步')
+  expect(render({ ...empty, engine }, true)).not.toContain('去建一个')
 })

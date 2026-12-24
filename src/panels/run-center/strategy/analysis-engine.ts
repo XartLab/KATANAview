@@ -18,8 +18,9 @@ import type { BoardFill, BoardOrder, StrategyInstance } from './types'
 
 // 与 packages/service/src/engines/engine-ledger.ts 一致。镜像的 OKX 和 A 股数量经过合约乘数，
 // 本地网关（engine-feed.ts）推送的本来就是台账数量。没有规格不猜单位。
+const okxSymbol = /^([^-]+)-([^-]+)(-SWAP)?\.OKX$/
 function symbolRef(id: string): string {
-  const match = /^([^-]+)-([^-]+)(-SWAP)?\.OKX$/.exec(id)
+  const match = okxSymbol.exec(id)
   return match ? formatSymbolRef(match[1] + match[2], 'OKX', match[3] ? 'perp' : 'spot') : id
 }
 
@@ -110,6 +111,11 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
   const accounts = ledger ? (ledger.queryAll({ kind: 'accounts' }) as Account[]) : []
   const indexes = new Map<string, LedgerIndex>()
   const scale = multipliers(snapshot)
+  const pricePlaces = new Map<string, number>()
+  for (const { instrumentId, priceIncrement } of snapshot.instruments) {
+    const tick = parseDec(priceIncrement)
+    if (tick?.gt(0)) pricePlaces.set(symbolRef(instrumentId), tick.decimalPlaces() ?? 0)
+  }
   const { accountId } = snapshot.account
   const live = ['okx-live', 'gateway'].includes(snapshot.engine.exec)
   const ref = `engine:${accountId}:${live ? 'live' : 'demo'}`
@@ -134,10 +140,15 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       indexes.set(key, index)
     }
     const raw = new Set<string>()
+    const quantityUnits = new Map<string, string>()
     const qty = (instrument: string, value: string) => {
       if (direct) return value
       const multiplier = scale.get(instrument)
-      if (multiplier) return canon(dec(value).times(multiplier))
+      if (multiplier) {
+        const base = okxSymbol.exec(instrument)?.[1]
+        if (base) quantityUnits.set(symbolRef(instrument), base)
+        return canon(dec(value).times(multiplier))
+      }
       raw.add(symbolRef(instrument))
       return value
     }
@@ -177,6 +188,8 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       fills,
       fillsTruncated: snapshot.fillsTruncated,
       rawQuantitySymbols: [...raw],
+      quantityUnits,
+      pricePlaces,
       audit: (view.orderRejects ?? [])
         .filter((reject) => reject.instance === id)
         .map((reject) => ({

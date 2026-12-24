@@ -3,7 +3,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@katana-ui/react'
 import { DataGrid, type DataGridProps } from '@katana-ui/react/blocks'
 import type { Fee } from '@katanaview/ledger'
 import type { EnginePosition } from '@katanaview/market/wire/engine'
-import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState, type ReactNode } from 'react'
 import { PanelState } from '../../kit/PanelState'
@@ -14,7 +13,7 @@ import { formatDateTime, formatIso, formatTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { instanceKey } from './selection'
-import { instanceActivity, orderStatus } from './activity'
+import { averageText, instanceActivity, orderStatus, quantityText } from './activity'
 import { ActivityTimeline } from './ActivityTimeline'
 import type { AuditRow, BoardFill, BoardOrder, StrategyView } from './types'
 import './views.css'
@@ -23,8 +22,6 @@ const dash = '—'
 const time = (ms: number | null) => (ms === null ? dash : formatTime(ms))
 const stamp = (ms: number | null) => (ms === null ? dash : formatDateTime(ms))
 const feesText = (fees?: Fee[]) => fees?.map((f) => `${f.amount} ${f.currency}`).join(' · ') || dash
-const units = (view: StrategyView, ref: string, qty: string) =>
-  view.selected?.rawQuantitySymbols?.includes(ref) ? t`${qty} 原量` : qty
 const direction = (side: string) =>
   side === 'BUY' || side === 'LONG' ? 'up' : side === 'SELL' || side === 'SHORT' ? 'down' : undefined
 
@@ -90,12 +87,19 @@ function Positions({ view }: { view: StrategyView }) {
           label: t`持仓量`,
           width: 56,
           align: 'end',
-          text: (r) => units(view, r.instrumentId, r.quantity),
+          text: (r) => quantityText(view.selected, r.instrumentId, r.quantity),
           title: (r) =>
             view.selected?.rawQuantitySymbols?.includes(r.instrumentId) ? t`缺合约乘数，显示引擎原始单位` : r.quantity,
           tone: (r) => direction(r.positionSide),
         },
-        { id: 'entry', label: t`均价`, width: 66, align: 'end', text: (r) => r.avgPxOpen ?? dash },
+        {
+          id: 'entry',
+          label: t`均价`,
+          width: 66,
+          align: 'end',
+          text: (r) => averageText(view.selected, r.instrumentId, r.avgPxOpen),
+          title: (r) => r.avgPxOpen ?? dash,
+        },
         {
           id: 'pnl',
           label: t`未实现`,
@@ -141,47 +145,55 @@ function Orders({ view }: { view: StrategyView }) {
         {
           id: 'order',
           label: t`品种 / 单号`,
-          width: 98,
+          width: 70,
           text: (r) => r.clientOrderId,
           title: (r) => `${r.instrumentId} · ${r.clientOrderId} · ${stamp(r.tsLast)}`,
-          cell: (r) => <Pair main={instrumentCode(r.instrumentId)} sub={r.clientOrderId} />,
+          cell: (r) => <Pair main={instrumentCode(r.instrumentId)} sub={<bdi>{r.clientOrderId}</bdi>} />,
         },
         {
           id: 'status',
           label: t`状态`,
-          width: 70,
+          width: 58,
           text: (r) => orderStatus(r.orderStatus),
           cell: (r) => <Pair main={orderStatus(r.orderStatus)} sub={time(r.tsLast)} />,
         },
         {
           id: 'qty',
           label: t`委托量`,
-          width: 65,
+          width: 58,
           align: 'end',
-          text: (r) => `${sideName(r.orderSide)} ${r.quantity}`,
+          text: (r) => `${sideName(r.orderSide)} ${quantityText(view.selected, r.instrumentId, r.quantity)}`,
           tone: (r) => direction(r.orderSide),
-          cell: (r) => (
-            <Pair
-              main={`${sideName(r.orderSide)} ${units(view, r.instrumentId, r.quantity)}`}
-              sub={t`成 ${units(view, r.instrumentId, r.filledQty)}`}
-            />
-          ),
+          cell: (r) => {
+            const side = sideName(r.orderSide)
+            const quantity = quantityText(view.selected, r.instrumentId, r.quantity)
+            if (r.orderStatus === 'FILLED' && r.quantity === r.filledQty) return <Pair main={side} sub={quantity} />
+            return (
+              <Pair
+                main={`${side} ${quantity}`}
+                sub={t`成 ${quantityText(view.selected, r.instrumentId, r.filledQty)}`}
+              />
+            )
+          },
         },
         {
           id: 'price',
           label: t`委托价`,
-          width: 74,
+          width: 65,
           align: 'end',
           text: (r) => r.price ?? r.orderType,
           title: (r) => t`${r.orderType} · 成交均价 ${r.avgPx ?? dash}`,
           cell: (r) => (
-            <Pair main={r.price ?? (r.orderType === 'MARKET' ? t`市价` : r.orderType)} sub={r.avgPx ?? dash} />
+            <Pair
+              main={r.price ?? (r.orderType === 'MARKET' ? t`市价` : r.orderType)}
+              sub={averageText(view.selected, r.instrumentId, r.avgPx)}
+            />
           ),
         },
         {
           id: 'trace',
           label: t`追踪`,
-          width: 55,
+          width: 45,
           title: (r) => (r.ledgerId ? t`查看订单追踪` : t`缺少对应台账记录`),
           cell: (r) =>
             r.ledgerId ? <Trace open={() => view.trace({ orderId: r.ledgerId! })} label={r.clientOrderId} /> : dash,
@@ -209,7 +221,7 @@ function Fills({ view }: { view: StrategyView }) {
           {
             id: 'fill',
             label: t`品种 / 时间`,
-            width: 96,
+            width: 74,
             text: (r) => time(r.tsEvent),
             title: (r) => `${stamp(r.tsEvent)} · ${r.instrumentId} · ${r.clientOrderId} · ${r.tradeId}`,
             cell: (r) => (
@@ -229,20 +241,20 @@ function Fills({ view }: { view: StrategyView }) {
             cell: (r) => (
               <Pair
                 main={r.lastPx}
-                sub={`${sideName(r.orderSide)} ${r.fromLedger ? r.lastQty : units(view, r.instrumentId, r.lastQty)}`}
+                sub={`${sideName(r.orderSide)} ${quantityText(view.selected, r.instrumentId, r.lastQty, r.fromLedger)}`}
               />
             ),
           },
           {
             id: 'slip',
             label: t`滑点 bp`,
-            width: 79,
+            width: 60,
             align: 'end',
-            text: (r) => costs.get(r)?.bps ?? t`不可算`,
+            text: (r) => costs.get(r)?.bps ?? t`缺基准价`,
             tone: (r) => costs.get(r)?.tone,
             title: (r) => {
               const cost = costs.get(r)
-              if (cost?.bps == null) return t`缺少到达价或计算依据`
+              if (cost?.bps == null) return t`没有可核实的订单到达价，无法计算滑点`
               const hint = t`正值为不利滑点，负值为有利滑点`
               return cost.rawBps == null ? hint : `${cost.rawBps} bp · ${hint}`
             },
@@ -250,7 +262,7 @@ function Fills({ view }: { view: StrategyView }) {
           {
             id: 'fees',
             label: t`费用`,
-            width: 104,
+            width: 84,
             align: 'end',
             text: (r) => feesText(costs.get(r)?.fees),
           },
@@ -328,6 +340,7 @@ export function StrategyPane({ view }: { view: StrategyView }) {
   const key = instanceKey(selected)
   const eventId = picked?.key === key ? picked.id : null
   const latest = activity.events[0]
+  const [position] = selected.positions
   const panes = [
     { id: 'positions', label: t`持仓`, Pane: Positions },
     { id: 'orders', label: t`订单`, Pane: Orders },
@@ -347,6 +360,13 @@ export function StrategyPane({ view }: { view: StrategyView }) {
           {t`订单 ${selected.orders.length}`} ·{' '}
           {selected.fillsTruncated ? t`已知成交 ${activity.fillCount}` : t`成交 ${activity.fillCount}`}
         </span>
+        {selected.positions.length === 1 && (
+          <span>
+            {instrumentCode(position.instrumentId)} · {sideName(position.positionSide)}{' '}
+            {quantityText(view.selected, position.instrumentId, position.quantity)}
+          </span>
+        )}
+        {selected.positions.length > 1 && <span>{t`持仓 ${selected.positions.length}`}</span>}
         {latest && (
           <span>
             {t`最近事件`} {formatIso(latest.at, zone).replace('T', ' ')}
