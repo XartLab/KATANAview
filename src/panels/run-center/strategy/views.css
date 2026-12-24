@@ -115,6 +115,11 @@
 .kc-run-tabs {
   min-width: 0;
 }
+.kc-run-tabs > [data-slot='tabs-list'] {
+  max-width: 100%;
+  justify-content: flex-start;
+  overflow-x: auto;
+}
 
 .kc-run-context {
   display: flex;
@@ -134,4 +139,42 @@
 /* 表头与四行双行读数共用同一高度，切页不挤动下方的监控与告警。 */
 .kc-run-tabs .kc-run-pane {
   height: 16em;
+}
+.kc-run-activity-summary,
+.kc-run-activity,
+.kc-run-activity-row {
+  display: flex;
+  gap: 4px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--k-content-body-foreground);
+}
+.kc-run-activity-summary,
+.kc-run-activity-row {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.kc-run-activity {
+  flex-direction: column;
+}
+.kc-run-activity .k-tl,
+.kc-run-activity .k-tl-top {
+  gap: 4px;
+}
+.kc-run-activity .k-tl-kinds {
+  flex-wrap: wrap;
+}
+.kc-run-activity .k-tl-kind {
+  padding-inline: 5px;
+  gap: 3px;
+}
+.kc-run-activity .k-tl-body:has(table) {
+  max-height: 16em;
+  overflow: auto;
+}
+.kc-run-activity > span {
+  color: var(--k-content-secondary-foreground);
+  font-family: var(--font-mono);
 }

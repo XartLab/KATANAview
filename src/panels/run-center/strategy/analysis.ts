@@ -57,6 +57,17 @@ function fillCost(fill: BoardFill, trace?: TraceFill): FillCost {
   }
 }
 
+// 历史回补与推送可能重叠。时间线和成交表按完整身份去重，保留原行对象给成交表查逐笔成本。
+export function uniqueFills(rows: BoardFill[]) {
+  const seen = new Set<string>()
+  return rows.filter((fill) => {
+    const key = JSON.stringify([fill.instrumentId, fill.clientOrderId, fill.tradeId])
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 export function strategyScope(
   instance: StrategyInstance | null,
   orderId: string | null,
@@ -65,7 +76,7 @@ export function strategyScope(
   const focused = (row: { clientOrderId?: string }) => orderId === null || orderId === row.clientOrderId
   const orders = instance?.orders ?? []
   const audit = instance?.audit.filter(focused) ?? []
-  const fills: BoardFill[] = []
+  const fills = uniqueFills(instance?.fills.filter(focused) ?? [])
   const costs = new Map<BoardFill, FillCost>()
   const traces = new Map<string, TraceFill>()
   const selected = orders.filter(focused)
@@ -105,14 +116,8 @@ export function strategyScope(
     })
   }
 
-  // 历史回补与推送可能重叠。先按完整成交身份去重，保留原行对象给成交表查逐笔成本。
-  const seen = new Set<string>()
-  for (const fill of instance?.fills ?? []) {
-    if (!focused(fill)) continue
+  for (const fill of fills) {
     const key = JSON.stringify([fill.instrumentId, fill.clientOrderId, fill.tradeId])
-    if (seen.has(key)) continue
-    seen.add(key)
-    fills.push(fill)
     const trace = fill.ledgerId ? traces.get(fill.ledgerId) : undefined
     costs.set(fill, fillCost(fill, trace))
     if (!trace)

@@ -152,6 +152,29 @@ describe('实例列表', () => {
     const source = snapshot([instance({ id: 'trend-btc' }), instance({ id: 'trend-eth' })])
     const html = render(source)
     expect(html).toContain('实例明细')
+    expect(html).toContain('暂无订单、成交或拒单')
+    const partial = render(
+      { ...source, fillsTruncated: true },
+      false,
+      {},
+      {
+        orderRejects: [
+          {
+            at: 1703430010000,
+            instance: 'trend-btc',
+            clientOrderId: 'KT-trend-btc-20231224-000218',
+            reason: '交易锁',
+            check: 'lock',
+          },
+        ],
+      },
+    )
+    expect(partial).toContain('实例事件时间线')
+    expect(partial).toContain('最近事件')
+    expect(partial).toContain('KT-trend-btc-20231224-000218')
+    expect(partial).toContain('查看审计')
+    expect(partial).toContain('仅返回部分成交')
+    expect(partial).not.toContain('event-timeline-now')
     expect(html).toMatch(/kc-run-context[^>]*><span>trend-btc/)
     expect(html).toContain('成交与成本')
     expect(html).toContain('审计')
