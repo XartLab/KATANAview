@@ -7,7 +7,7 @@ import { createChart, type ChartApi, type TradeLink } from '@katanaview/chart'
 import { chartOptions } from '../../src/panels/chart/LiveChart'
 import { token } from '../../src/panels/chart/appearance/css-token'
 import { strategyMarkers } from '../../src/panels/chart/indicators/strategy-overlay'
-import { drawHoldingStrip } from './holding-strip'
+import { drawHoldingStrip } from '../../src/panels/chart/indicators/holding-strip'
 import { loadTradeStudy } from './trade-study'
 import './trade-study.css'
 

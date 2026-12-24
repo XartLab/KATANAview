@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { formatBarTime, type ChartApi, type PrimitiveHost, type PrimitiveScope } from '@katanaview/chart'
-import type { BacktestTrade } from '../../src/connections/sources/research'
+import type { BacktestTrade } from '../../../connections/sources/research'
 
-// 白板的时间轴上沿留一行图表字号的高度。空仓只见细底线，持仓从入场柱中心连到平仓柱中心。
+export type StripTrade = Pick<
+  BacktestTrade,
+  'entryTime' | 'exitTime' | 'entryPrice' | 'exitPrice' | 'side' | 'pnl' | 'quantity' | 'open' | 'entryBar' | 'exitBar'
+>
+
+// 沿用交易白板的时间轴上沿。空仓只见细底线，持仓从入场柱中心连到平仓柱中心。
 type Segment = { index: number; left: number; right: number; top: number; bottom: number }
 const hitId = (index: number) => `holding-strip:${index}`
 
@@ -20,7 +25,7 @@ function barIndex(bars: PrimitiveScope['bars'], time: number, hint: number | nul
   return lo - 1
 }
 
-function detail(scope: PrimitiveScope, segment: Segment, trade: BacktestTrade) {
+function detail(scope: PrimitiveScope, segment: Segment, trade: StripTrade) {
   const { ctx, options, format } = scope
   const date = (time: number) => options.timeFormatter?.(time) ?? formatBarTime(time, options)
   const pnl = trade.pnl.toLocaleString('zh-CN', { signDisplay: 'exceptZero', maximumFractionDigits: 6 })
@@ -50,7 +55,7 @@ function detail(scope: PrimitiveScope, segment: Segment, trade: BacktestTrade) {
 
 export function drawHoldingStrip(
   api: ChartApi,
-  trades: readonly BacktestTrade[],
+  trades: readonly StripTrade[],
   selected: number | null,
   pick: (index: number) => void,
 ): () => void {
@@ -84,8 +89,9 @@ export function drawHoldingStrip(
       ctx.fillStyle = colors.grid
       ctx.fillRect(0, align((top + bottom) / 2), width, pixel)
       for (const [index, trade] of trades.entries()) {
-        if (trade.entryTime > bars[bars.length - 1].time || (trade.exitTime !== null && trade.exitTime < bars[0].time))
-          continue
+        // 账户逐笔没有柱号，和原生成交标记一样，最新柱开盘之后的成交也落在这根柱上。
+        if (trade.entryBar >= 0 && trade.entryTime > bars[bars.length - 1].time) continue
+        if (trade.exitTime !== null && trade.exitTime < bars[0].time) continue
         const from = barIndex(bars, trade.entryTime, trade.entryBar)
         const to = trade.exitTime === null ? bars.length - 1 : barIndex(bars, trade.exitTime, trade.exitBar)
         const entry = align(scope.x(from))

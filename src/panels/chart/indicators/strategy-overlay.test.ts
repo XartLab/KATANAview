@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
-import { intervalCadence } from './strategy-overlay'
+import type { ChartApi, ChartMouseEvent, ChartPrimitive, PrimitiveScope, SeriesMarker } from '@katanaview/chart'
+import { describe, expect, it, vi } from 'vite-plus/test'
+import type { BacktestTrade } from '../../../connections/sources/research'
+import type { StrategyRun } from '../../kit/order/strategy-runs'
+import { drawHoldingStrip } from './holding-strip'
+import {
+  intervalCadence,
+  setStrategyMarkers,
+  showStrategyMarkers,
+  strategyTradeLinks,
+  strategyTradeSelection,
+} from './strategy-overlay'
 
 describe('图表周期的粗细', () => {
   it('周、月（含年）是 coarse，日线是 daily，分钟小时与非时间柱按日内', () => {
@@ -11,5 +21,142 @@ describe('图表周期的粗细', () => {
     expect(intervalCadence('M1')).toBe('intraday')
     expect(intervalCadence('H4')).toBe('intraday')
     expect(intervalCadence(null)).toBe('intraday')
+  })
+})
+
+const closed: BacktestTrade = {
+  id: 0,
+  side: 'short',
+  signal: 0,
+  exitSignal: null,
+  entryBar: 0,
+  entryTime: 10,
+  entryPrice: 100,
+  exitBar: 1,
+  exitTime: 20,
+  exitPrice: 101,
+  quantity: 1,
+  commission: 0,
+  pnl: -1,
+  maxRunup: 0,
+  maxDrawdown: 1,
+  open: false,
+}
+
+function result(layerId: string, trades = [closed]): StrategyRun {
+  return {
+    chartId: 'c',
+    layerId,
+    key: `c:${layerId}`,
+    origin: 'script',
+    symbol: 'A',
+    title: layerId,
+    signals: [],
+    initialCapital: 1000,
+    times: [10, 20],
+    status: { kind: 'done', result: { trades, fills: [], equity: [], skipped: [] } },
+  }
+}
+
+describe('策略交易视图', () => {
+  it('默认只看价格，异步标记只在标记视图显示，切回来直接恢复两个来源的最新结果', () => {
+    const draw = vi.fn()
+    const api = { setSeriesMarkers: draw } as unknown as ChartApi
+    const marker: SeriesMarker = { id: 's', time: 10, position: 'belowBar', shape: 'arrowUp', color: 'red' }
+    const pine = { ...marker, id: 'p' }
+    setStrategyMarkers(api, 'script', [marker])
+    expect(draw).not.toHaveBeenCalled()
+    const hide = showStrategyMarkers(api)
+    expect(draw).toHaveBeenLastCalledWith([marker])
+    setStrategyMarkers(api, 'pine', [pine])
+    expect(draw).toHaveBeenLastCalledWith([marker, pine])
+    hide()
+    setStrategyMarkers(api, 'script', [])
+    expect(draw).toHaveBeenLastCalledWith([])
+    const stop = showStrategyMarkers(api)
+    expect(draw).toHaveBeenLastCalledWith([pine])
+    stop()
+  })
+
+  it('只看本图本品种已完成的交易，默认跟最近的报告，点选后按策略和开仓时刻核对', () => {
+    const script = result('s')
+    const pine: StrategyRun = { ...result('p'), origin: 'pine' }
+    const runs = [
+      script,
+      pine,
+      result('empty', []),
+      { ...result('wrong'), symbol: 'B' },
+      { ...result('other'), chartId: 'd' },
+    ]
+    const focus = { workspaceId: 'ws', chartId: 'c', symbol: 'A', runKey: script.key, trade: closed, replay: false }
+    expect(strategyTradeSelection([], 'c', 'A', null)).toBeNull()
+    expect(strategyTradeSelection(runs, 'c', 'A', null)).toMatchObject({ run: pine, selected: null })
+    expect(strategyTradeSelection(runs, 'c', 'A', focus)).toMatchObject({ run: script, selected: 0 })
+    const stale = { ...focus, trade: { ...closed, entryTime: 1 } }
+    expect(strategyTradeSelection(runs, 'c', 'A', stale)?.selected).toBeNull()
+    expect(strategyTradeSelection(runs, 'c', 'A', { ...focus, symbol: 'B' })?.selected).toBeNull()
+  })
+
+  it('只给有完整出场的交易连线，允许同柱开平，只有焦点带方向和盈亏', () => {
+    const sameBar = { ...closed, id: 1, exitTime: closed.entryTime, exitBar: 0, pnl: 0 }
+    const links = strategyTradeLinks(
+      [closed, sameBar, { ...closed, open: true }, { ...closed, exitTime: null }, { ...closed, exitPrice: null }],
+      0,
+      'links',
+    )
+    expect(links).toHaveLength(2)
+    expect(links[0]).toMatchObject({
+      fromTime: 10,
+      fromPrice: 100,
+      toTime: 20,
+      toPrice: 101,
+      profit: false,
+      focus: { title: '空', body: '-1', exit: 'buy' },
+    })
+    expect(links[1]).toMatchObject({ fromTime: 10, toTime: 10, profit: true })
+    expect(links[1].focus).toBeUndefined()
+  })
+
+  it('只看价格时选中仅聚焦该笔，清空选择后不留下连线', () => {
+    const trades = [closed, { ...closed, id: 1, entryTime: 12, side: 'long' as const, pnl: 1 }]
+    expect(strategyTradeLinks(trades, null, 'price')).toEqual([])
+    expect(strategyTradeLinks(trades, 1, 'price')).toMatchObject([
+      { fromTime: 12, profit: true, focus: { title: '多', body: '+1', exit: 'sell' } },
+    ])
+  })
+
+  it('向前补历史后按时间重定位持仓带，点击命中选中该笔，切换时卸下图层和监听', () => {
+    const detach = vi.fn()
+    const unsubscribe = vi.fn()
+    const attachPrimitive = vi.fn((_layer: ChartPrimitive) => detach)
+    const subscribeClick = vi.fn((_listener: (event: ChartMouseEvent) => void) => unsubscribe)
+    const api = { attachPrimitive, subscribeClick } as unknown as ChartApi
+    const pick = vi.fn()
+    const open = { ...closed, entryBar: -1, entryTime: 21, exitTime: null, exitPrice: null, exitBar: null, open: true }
+    const stop = drawHoldingStrip(api, [closed, open], 0, pick)
+    const layer = attachPrimitive.mock.calls[0][0]
+    const strokeRect = vi.fn()
+    layer.draw?.({
+      bars: [{ time: 0 }, { time: 10 }, { time: 20 }],
+      ctx: { save: vi.fn(), scale: vi.fn(), fillRect: vi.fn(), strokeRect, restore: vi.fn() },
+      dpr: 2,
+      width: 100,
+      height: 50,
+      barSpacing: 20,
+      options: { colors: {} },
+      x: (index: number) => index * 20,
+    } as unknown as PrimitiveScope)
+    expect(strokeRect).toHaveBeenCalledOnce()
+    expect(layer.hitTest?.(10, 45)).toBeNull()
+    const hit = layer.hitTest?.(30, 45)
+    expect(hit?.cursor).toBe('pointer')
+    subscribeClick.mock.calls[0][0]({ hovered: hit?.id } as ChartMouseEvent)
+    expect(pick).toHaveBeenCalledWith(0)
+    const latest = layer.hitTest?.(45, 45)
+    subscribeClick.mock.calls[0][0]({ hovered: latest?.id } as ChartMouseEvent)
+    expect(pick).toHaveBeenLastCalledWith(1)
+    stop()
+    expect(unsubscribe).toHaveBeenCalledOnce()
+    expect(detach).toHaveBeenCalledOnce()
   })
 })
