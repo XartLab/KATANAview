@@ -125,7 +125,9 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
             onValue={(key) => setChosen({ key, latest: newest!.key })}
           />
         )}
-        <span className="kc-backtest-title">{reportTitle(run, (message) => i18n._(message))}</span>
+        {runs.length === 1 && (
+          <span className="kc-backtest-title">{reportTitle(run, (message) => i18n._(message))}</span>
+        )}
         <Segmented
           size="sm"
           label={t`报告页`}
@@ -183,6 +185,7 @@ function RunView({
   const { t } = useLingui()
   const zone = useDisplayZone()
   const status = run.status
+  const [range, setRange] = useState('all')
   const result = status.kind === 'done' ? status.result : null
   const stats = useMemo(
     () => (result ? reportStats(result.trades, result.equity, run.initialCapital) : null),
@@ -230,6 +233,18 @@ function RunView({
       equityText: money(point.equity),
       drawdownText: money(point.drawdown),
     }))
+    const endTime = points.at(-1)?.time ?? 0
+    const span = endTime - (points[0]?.time ?? endTime)
+    const hour = 60 * 60 * 1000
+    const windows = [
+      ['1H', hour],
+      ['1D', 24 * hour],
+      ['1W', 7 * 24 * hour],
+      ['30D', 30 * 24 * hour],
+    ] as const
+    const available = windows.filter(([, length]) => length < span && (points.at(-2)?.time ?? 0) >= endTime - length)
+    const active = available.find(([key]) => key === range)
+    const start = active ? points.findIndex((point) => point.time >= endTime - active[1]) : 0
     const references = [
       ...(analysis.buyHold
         ? [
@@ -255,27 +270,51 @@ function RunView({
     return (
       <>
         <EquityCurve
-          references={references}
+          key={active?.[0] ?? 'all'}
+          rangePicker={
+            available.length > 0 && (
+              <Segmented
+                size="sm"
+                label={t`权益图显示区间`}
+                value={active?.[0] ?? 'all'}
+                onValue={setRange}
+                options={[...available.map(([key]) => [key, key] as const), ['all', t`全部`]]}
+              />
+            )
+          }
+          references={references.map((ref) => ({
+            ...ref,
+            values: ref.values.slice(start),
+            texts: ref.texts.slice(start),
+          }))}
           readout={(point, index) => {
-            const base = run.initialCapital
-            const held = analysis.buyHold?.curve[index]
-            const comparable = base > 0 && held != null && Number.isFinite(held)
+            const base = active ? points[start]!.equity : run.initialCapital
+            const held = analysis.buyHold?.curve[start + index]
+            const heldBase = active ? analysis.buyHold?.curve[start] : run.initialCapital
+            const strategy = base > 0 ? (point.equity - base) / base : null
+            const hold =
+              heldBase != null && heldBase > 0 && held != null && Number.isFinite(held)
+                ? (held - heldBase) / heldBase
+                : null
             return (
               <>
                 <span>{formatDateTime(point.time, zone)}</span>
                 <span>
-                  {t`策略`} <b>{percent(base > 0 ? (point.equity - base) / base : null)}</b>
+                  {active ? t`区间策略` : t`策略`} <b>{percent(strategy)}</b>
                 </span>
                 <span>
-                  {t`买入持有`} <b>{percent(comparable ? (held - base) / base : null)}</b>
+                  {t`买入持有`} <b>{percent(hold)}</b>
                 </span>
                 <span>
-                  {t`超额`} <b>{comparable ? t`${(((point.equity - held) / base) * 100).toFixed(2)} 个百分点` : '—'}</b>
+                  {t`超额`}{' '}
+                  <b>
+                    {strategy !== null && hold !== null ? t`${((strategy - hold) * 100).toFixed(2)} 个百分点` : '—'}
+                  </b>
                 </span>
               </>
             )
           }}
-          points={points}
+          points={points.slice(start)}
           title={t`权益曲线`}
           hint={t({ message: '初始资金 + 已平与未平盈亏，每根 K 线收盘一点', context: 'tooltip' })}
           name={t`权益`}

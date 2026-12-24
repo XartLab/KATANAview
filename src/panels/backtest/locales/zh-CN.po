@@ -12,6 +12,11 @@ msgstr ""
 msgid "{0} 个交易日"
 msgstr "{0} 个交易日"
 
+#. placeholder {0}: ((strategy - hold) * 100).toFixed(2)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} 个百分点"
+msgstr "{0} 个百分点"
+
 #. placeholder {0}: count('limit-down')
 #. placeholder {0}: count('t1')
 #: src/panels/backtest/BacktestBody.tsx
@@ -173,6 +178,7 @@ msgstr "先选回测品种"
 msgid "全屏"
 msgstr "全屏"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "全部"
 msgstr "全部"
@@ -278,6 +284,10 @@ msgstr "区间收益"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "区间收益（权益）"
 msgstr "区间收益（权益）"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "区间策略"
+msgstr "区间策略"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "卡玛比率"
@@ -578,6 +588,10 @@ msgid "权益与回撤"
 msgstr "权益与回撤"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "权益图显示区间"
+msgstr "权益图显示区间"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "权益曲线"
 msgstr "权益曲线"
 
@@ -790,6 +804,10 @@ msgstr "起买 {0} 股，之后按 {1} 股递增"
 #: src/panels/backtest/use-report-labels.ts
 msgid "起点"
 msgstr "起点"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "超额"
+msgstr "超额"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "超额收益（对沪深 300）"

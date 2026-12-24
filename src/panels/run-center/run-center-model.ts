@@ -227,6 +227,10 @@ export function recentInterventions(snapshot: EngineSnapshot, limit = 50): Engin
 /** 干预的动作（k-atana engine_node/interventions.py 的 action）；认不得的原样写。 */
 export function interventionActionName(action: string): string {
   switch (action) {
+    case 'instance.create':
+      return t`挂载实例`
+    case 'instance.stop':
+      return t`停止实例`
     case 'stop':
       return t`停止`
     case 'resume':

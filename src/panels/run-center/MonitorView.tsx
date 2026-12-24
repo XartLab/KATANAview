@@ -418,7 +418,9 @@ function Overview({ view }: { view: View }) {
             at: event.at,
             severity: resolved ? 'info' : tier,
             kind: event.code,
-            text: [formatTime(event.at), count && `×${count}`, state, event.subject, event.detail].filter(Boolean).join(' · '),
+            text: [formatTime(event.at), count && `×${count}`, state, event.subject, event.detail]
+              .filter(Boolean)
+              .join(' · '),
           }
         })}
         eventKinds={Array.from(new Set(shown.map((event) => event.code)), (value) => ({ value, label: title(value) }))}

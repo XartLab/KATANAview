@@ -101,6 +101,7 @@ export function EquityCurve({
   zone,
   references = [],
   readout,
+  rangePicker,
 }: {
   points: readonly EquityCurvePoint[]
   /** 标题：一行只写名字，后面跟图例（组件卡 EquityCurve）。 */
@@ -117,6 +118,7 @@ export function EquityCurve({
   /** 对照曲线（买入持有、沪深 300）。 */
   references?: readonly EquityReference[]
   readout?: (point: EquityCurvePoint, index: number) => ReactNode
+  rangePicker?: ReactNode
 }) {
   const host = useRef<HTMLDivElement>(null)
   const { t } = useLingui()
@@ -216,6 +218,7 @@ export function EquityCurve({
             {reference.name}
           </span>
         ))}
+        {rangePicker}
       </div>
       {readout && <div className="k-eq-readout">{readout(points[index], index)}</div>}
       <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} role="img" aria-label={label}>

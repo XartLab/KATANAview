@@ -362,6 +362,10 @@ msgstr ""
 msgid "停止原因"
 msgstr "Stop reason"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "停止实例"
+msgstr "Stop instance"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止引擎"
 msgstr "Stop engine"
@@ -619,6 +623,10 @@ msgstr "Only to {0}"
 msgid "只在 A 股交易日跑（休市日跳过，不补）"
 msgstr "Run only on A-share trading days (skipped on closed days, not made up)"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "只显示所选引擎实例的订单和成交"
+msgstr "Only orders and fills for the selected engine instance are shown"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "只看最近几条"
 msgstr "Show latest only"
@@ -826,6 +834,10 @@ msgstr "Instance name"
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例回撤到线，已被暂停"
 msgstr ""
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "实例复盘"
+msgstr "Instance review"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例报了一条错误"
@@ -1076,6 +1088,10 @@ msgstr "The engine has no instances"
 msgid "引擎里没有计划"
 msgstr "No plans in the engine"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
+msgstr "The execution venue does not match {symbol}. Select another instrument."
+
 #. placeholder {0}: budget.drawdown
 #: src/panels/run-center/InstancesView.tsx
 msgid "当前回撤 {0}"
@@ -1188,6 +1204,10 @@ msgstr "{working} working"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂策略"
 msgstr "Attach strategy"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "挂载实例"
+msgstr "Attach instance"
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/panels/run-center/MonitorView.tsx
@@ -1474,6 +1494,10 @@ msgstr "More: {0}"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "更多操作"
 msgstr ""
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "更换"
+msgstr "Change"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "有缺口"
@@ -2055,8 +2079,16 @@ msgid "识别为：{0}"
 msgstr "Recognised as: {0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
+msgid "该实例已不在当前引擎快照中"
+msgstr "This instance is no longer in the current engine snapshot"
+
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "详情"
 msgstr "Details"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "请从执行端选择品种，核对交易所与合约类型。"
+msgstr "Choose an execution instrument and verify its venue and contract type."
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "请知悉"
@@ -2294,6 +2326,14 @@ msgstr "Retired"
 msgid "选一个品种"
 msgstr "Pick an instrument"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "选择实例"
+msgstr "Choose instance"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "选择引擎策略。图表回测的脚本和参数不会自动带入。"
+msgstr "Choose an engine strategy. Chart scripts and backtest parameters are not imported."
+
 #: src/panels/run-center/PushPreviewList.tsx
 msgid "选的渠道都不在了，没有可预览的消息"
 msgstr "None of the selected channels exist any more, so there is nothing to preview"
@@ -2412,8 +2452,8 @@ msgid "额度 {0}"
 msgstr "Budget {0}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
-msgid "额度（可不填）"
-msgstr "Budget (optional)"
+msgid "额度（可全部留空，设置时须填满三项）"
+msgstr "Limits (leave all blank or fill in all three)"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "额度已生效"

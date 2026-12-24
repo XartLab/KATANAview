@@ -9526,6 +9526,10 @@ msgctxt "tooltip"
 msgid "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
 msgstr "Candles that charts and replay have loaded are stored on this machine: see the space used, clear local history"
 
+#: src/workspace/templates/templates.ts
+msgid "图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例"
+msgstr "Research strategies with the chart, backtest, and script editor. No execution instance is attached."
+
 #: src/workspace/store.ts
 msgid "图表品种已变化，请重新选择价格"
 msgstr "Chart symbol changed. Pick a new price."
@@ -10758,10 +10762,6 @@ msgstr "Bottom left"
 #: src/workspace/templates/templates.ts
 msgid "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 msgstr "Switch between the watchlist and order book on the left. View charts, symbol details, depth and trades in the center, place orders on the right and manage your account below."
-
-#: src/workspace/templates/templates.ts
-msgid "左侧图表与策略回测同屏，右侧切换运行中心和账户交易日志"
-msgstr "Chart and backtest on the left, run center and trading journal on the right"
 
 #: src/workspace/pane/WorkspaceCanvas.tsx
 msgid "左侧窗格占 {percent}%"
@@ -22896,11 +22896,6 @@ msgstr "Failed to backfill trades after reconnecting: {reason} (a few trades may
 msgid "panel.group.quant.title"
 msgstr "Quant"
 
-#: src/shell/App.tsx
-msgid "量化"
-msgstr "Quant"
-
-#: src/shell/App.tsx
 #: src/workspace/templates/templates.ts
 msgid "量化研究"
 msgstr "Quant research"

@@ -362,6 +362,10 @@ msgstr "停止 {0}"
 msgid "停止原因"
 msgstr "停止原因"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "停止实例"
+msgstr "停止实例"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止引擎"
 msgstr "停止引擎"
@@ -619,6 +623,10 @@ msgstr "只发给 {0}"
 msgid "只在 A 股交易日跑（休市日跳过，不补）"
 msgstr "只在 A 股交易日跑（休市日跳过，不补）"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "只显示所选引擎实例的订单和成交"
+msgstr "只显示所选引擎实例的订单和成交"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "只看最近几条"
 msgstr "只看最近几条"
@@ -826,6 +834,10 @@ msgstr "实例名"
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例回撤到线，已被暂停"
 msgstr "实例回撤到线，已被暂停"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "实例复盘"
+msgstr "实例复盘"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例报了一条错误"
@@ -1076,6 +1088,10 @@ msgstr "引擎里没有实例"
 msgid "引擎里没有计划"
 msgstr "引擎里没有计划"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
+msgstr "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
+
 #. placeholder {0}: budget.drawdown
 #: src/panels/run-center/InstancesView.tsx
 msgid "当前回撤 {0}"
@@ -1188,6 +1204,10 @@ msgstr "挂单 {working}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂策略"
 msgstr "挂策略"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "挂载实例"
+msgstr "挂载实例"
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/panels/run-center/MonitorView.tsx
@@ -1474,6 +1494,10 @@ msgstr "更多：{0}"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "更多操作"
 msgstr "更多操作"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "更换"
+msgstr "更换"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "有缺口"
@@ -2055,8 +2079,16 @@ msgid "识别为：{0}"
 msgstr "识别为：{0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
+msgid "该实例已不在当前引擎快照中"
+msgstr "该实例已不在当前引擎快照中"
+
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "详情"
 msgstr "详情"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "请从执行端选择品种，核对交易所与合约类型。"
+msgstr "请从执行端选择品种，核对交易所与合约类型。"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "请知悉"
@@ -2294,6 +2326,14 @@ msgstr "退役"
 msgid "选一个品种"
 msgstr "选一个品种"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "选择实例"
+msgstr "选择实例"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "选择引擎策略。图表回测的脚本和参数不会自动带入。"
+msgstr "选择引擎策略。图表回测的脚本和参数不会自动带入。"
+
 #: src/panels/run-center/PushPreviewList.tsx
 msgid "选的渠道都不在了，没有可预览的消息"
 msgstr "选的渠道都不在了，没有可预览的消息"
@@ -2412,8 +2452,8 @@ msgid "额度 {0}"
 msgstr "额度 {0}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
-msgid "额度（可不填）"
-msgstr "额度（可不填）"
+msgid "额度（可全部留空，设置时须填满三项）"
+msgstr "额度（可全部留空，设置时须填满三项）"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "额度已生效"

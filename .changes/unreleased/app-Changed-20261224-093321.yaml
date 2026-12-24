@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Compare strategy returns over time, select execution instruments explicitly, and review orders and fills by engine instance.
+time: 2026-12-24T09:33:21.5313247+08:00

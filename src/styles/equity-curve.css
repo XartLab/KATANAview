@@ -6,6 +6,8 @@
 }
 .k-eq-legend {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-4);
   padding: 0 0 4px;
   color: var(--ink-200);

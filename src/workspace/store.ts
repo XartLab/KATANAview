@@ -446,8 +446,8 @@ export function createConsoleController(
   const savedTemplates = loadTemplates(storage)
   // 内置模板设置初始视图，个人默认面板模板优先，交易数量和账户沿用工作台。
   function deskPanel(item: PanelInstance, template: string | undefined): PanelInstance {
-    if (template === 'quant-research' && item.kind === 'accounts' && !item.config.template) {
-      const config = setSetting(specFor(item.kind), item.config, 'accountTab', 'journal')
+    if (template === 'quant-research' && item.kind === 'chart' && !item.config.template) {
+      const config = setSetting(specFor(item.kind), item.config, 'legendTradeButtons', false)
       return typeof config === 'string' ? item : { ...item, config }
     }
     if (template !== 'trading-desk' || item.config.template) return item

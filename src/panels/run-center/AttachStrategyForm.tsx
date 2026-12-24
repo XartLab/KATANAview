@@ -65,6 +65,7 @@ export function AttachStrategyForm({
   const entry = catalog?.strategies.find((item) => item.id === catalogId) ?? null
   // 品种候选只给跟输入对得上的前 50 个（依据：2026-12-18 实测 OKX 主表 1823 个品种整份塞进 datalist，读屏树大到 agent-browser 两分钟取不完；50 个一屏下拉翻两页）
   const typed = instrument.trim().toUpperCase()
+  const ready = !!entry?.attachable && !busy && (!entry.instrumentParam || !!venue?.instruments.includes(typed))
   const matching = (venue?.instruments ?? []).filter((id) => id.includes(typed)).slice(0, 50)
   const fields = entry
     ? Object.entries(entry.paramsSchema.properties).filter(([key]) => key !== entry.instrumentParam)
@@ -72,11 +73,10 @@ export function AttachStrategyForm({
 
   const pick = (next: EngineAttachCatalog, id: string) => {
     const chosen = next.strategies.find((item) => item.id === id)
-    if (!chosen) return
+    if (!chosen?.attachable) return
     const param = chosen.instrumentParam
-    const fallback = param ? chosen.paramsSchema.properties[param]?.default : undefined
     const fromChart = engineInstrumentFor(symbol, next.venues[0]?.instruments ?? [])
-    const start = param ? (fromChart ?? (typeof fallback === 'string' ? fallback : '')) : ''
+    const start = param ? (fromChart ?? '') : ''
     setCatalogId(id)
     setInstrument(start)
     setName(suggestInstanceName(id, start || null, names))
@@ -92,18 +92,17 @@ export function AttachStrategyForm({
       if (!active) return
       if (!result.ok) return setLoadError(result.message)
       setCatalog(result.catalog)
-      const first = result.catalog.strategies.find((item) => item.attachable)
-      if (first) pick(result.catalog, first.id)
     })
     return () => {
       active = false
       // 关上时清掉，下次打开从空白起；写在 effect 本体里会同步再渲染一次
       setCatalog(null)
+      setCatalogId(null)
+      setInstrument('')
+      setNotice(null)
       setLoadError(null)
       setBudget(budgetDraftOf(null))
     }
-    // 只在打开时取一次 catalog（pick 读的 symbol、names 用打开那一刻的）
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, store])
 
   const clear = (key: string) => {
@@ -112,7 +111,7 @@ export function AttachStrategyForm({
   }
 
   const submit = async () => {
-    if (!entry || busy) return
+    if (!entry || !ready) return
     const { values, errors: draftErrors } = changedParams(entry.paramsSchema, {}, draft)
     const parsedBudget = parseOptionalBudget(budget)
     const local: Errors = { ...draftErrors, ...(parsedBudget.ok ? {} : parsedBudget.errors) }
@@ -121,7 +120,7 @@ export function AttachStrategyForm({
     const result = await store.create({
       catalogId: entry.id,
       name: name.trim(),
-      ...(entry.instrumentParam ? { instrument: instrument.trim() } : {}),
+      ...(entry.instrumentParam ? { instrument: typed } : {}),
       ...(venue?.account ? { account: venue.account } : {}),
       params: values,
       ...(parsedBudget.ok && parsedBudget.budget ? { budget: parsedBudget.budget } : {}),
@@ -163,7 +162,7 @@ export function AttachStrategyForm({
       footer={
         <>
           <Button onClick={() => onOpenChange(false)}>{t`取消`}</Button>
-          <Button variant={live ? 'danger' : 'primary'} disabled={!entry || busy} onClick={() => void submit()}>
+          <Button variant={live ? 'danger' : 'primary'} disabled={!ready} onClick={() => void submit()}>
             {busy ? t`正在挂…` : live ? t`挂上（实盘）` : t`挂上`}
           </Button>
         </>
@@ -183,21 +182,32 @@ export function AttachStrategyForm({
           </p>
         )}
         {!catalog && !loadError && <p className="kc-run-empty">{t`正在读引擎的策略库…`}</p>}
-        {catalog && (
+        {catalog && !entry && (
           <>
+            <p className="kc-run-strategy-summary">{t`选择引擎策略。图表回测的脚本和参数不会自动带入。`}</p>
+            {catalog.strategies.map((item) => (
+              <Button key={item.id} type="button" disabled={!item.attachable} onClick={() => pick(catalog, item.id)}>
+                {item.name} · {item.version}
+              </Button>
+            ))}
+          </>
+        )}
+        {catalog && entry && (
+          <>
+            {entry.instrumentParam && !engineInstrumentFor(symbol, venue?.instruments ?? []) && (
+              <p className="kc-run-note-inline is-warn">
+                {symbol
+                  ? t`当前品种 ${symbol} 与执行端不匹配，请另选执行品种。`
+                  : t`请从执行端选择品种，核对交易所与合约类型。`}
+              </p>
+            )}
             <div className="kc-run-attach-head">
-              <label className="kc-run-field">
+              <div className="kc-run-field">
                 <span>{t`策略`}</span>
-                <Select
-                  label={t`策略`}
-                  value={catalogId}
-                  options={catalog.strategies.map((item) => [item.id, `${item.name} · ${item.version}`] as const)}
-                  disabledOptions={
-                    new Set(catalog.strategies.filter((item) => !item.attachable).map((item) => item.id))
-                  }
-                  onValue={(id) => pick(catalog, id)}
-                />
-              </label>
+                <Button type="button" disabled={busy} onClick={() => setCatalogId(null)}>
+                  {entry.name} · {t`更换`}
+                </Button>
+              </div>
               {entry?.instrumentParam && (
                 <label className="kc-run-field">
                   <span>{t`品种`}</span>
@@ -293,7 +303,7 @@ export function AttachStrategyForm({
               </fieldset>
             )}
             <fieldset className="kc-run-fields">
-              <legend>{t`额度（可不填）`}</legend>
+              <legend>{t`额度（可全部留空，设置时须填满三项）`}</legend>
               {BUDGET_FIELDS.map((field) => (
                 <div key={field} className="kc-run-field">
                   <label>

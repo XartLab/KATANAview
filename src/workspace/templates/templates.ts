@@ -339,11 +339,10 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'quant-research',
     group: 'general',
     name: () => t`量化研究`,
-    description: () => t`左侧图表与策略回测同屏，右侧切换运行中心和账户交易日志`,
+    description: () => t`图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例`,
     spec: () => ({
       name: t`量化研究`,
-      // 沿用盘口盯盘模板的主图区比例，窄屏保留整列供运行中心和账户轮换。
-      layout: row(0.7, column(0.58, cell('chart'), alone('backtest')), cell('runCenter', 'accounts')),
+      layout: row(0.7, column(0.58, cell('chart'), alone('backtest')), alone('editor')),
     }),
   },
   {
