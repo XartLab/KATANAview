@@ -22,6 +22,7 @@ import {
   instanceCommandHint,
   instanceLed,
   instanceRows,
+  instanceStatsDay,
   instanceStateName,
   isLiveExec,
   minutesUntil,
@@ -64,6 +65,7 @@ export function InstancesView({
 }) {
   const { t } = useLingui()
   const rows = instanceRows(snapshot)
+  const day = instanceStatsDay(snapshot)
   const live = isLiveExec(snapshot.engine.exec)
   const [open, setOpen] = useState<{ id: string; kind: 'params' | 'budget' } | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -179,7 +181,11 @@ export function InstancesView({
   return (
     <section aria-label={t`实例`}>
       <h4 className="kc-run-title">
-        {t`实例`} <span>{t`${rows.length} 个实例`}</span>
+        {t`实例`}{' '}
+        <span>
+          {rows.length > 0 && <>{day} · </>}
+          {t`${rows.length} 个实例`}
+        </span>
       </h4>
       {rows.length === 0 ? (
         <p className="kc-run-empty">{t`引擎里没有实例`}</p>

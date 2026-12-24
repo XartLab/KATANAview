@@ -89,7 +89,11 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const [confirming, setConfirming] = useState(false)
   const [review, setReview] = useState(false)
   const research = useStrategyRunDraft(ctx.workspaceId)
-  const { view, fresh, pickInstance, created, hasSelection } = useInstanceView(ctx, state.code ? null : state.view, now)
+  const { view, trips, fresh, pickInstance, created, hasSelection } = useInstanceView(
+    ctx,
+    state.code ? null : state.view,
+    now,
+  )
   const selected = view.selected?.id ?? null
   const [attaching, setAttaching] = useState(false)
   const [reason, setReason] = useState('')
@@ -218,24 +222,45 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           open
           onOpenChange={setReview}
           title={t`实例复盘`}
-          description={t`只显示所选引擎实例的订单和成交`}
+          description={t`查看所选实例的盈亏、订单和成交`}
           width={840}
         >
           <div className="kc-run-body">
-            <div role="group" aria-label={t`选择实例`}>
-              {snapshot.instances.map((item) => (
-                <Button
-                  key={item.id}
-                  size="sm"
-                  disabled={!fresh}
-                  aria-pressed={selected === item.id}
-                  onClick={() => pickInstance(item.id)}
-                >
-                  {item.id}
-                </Button>
-              ))}
-            </div>
-            <StrategyPane view={view} />
+            {(snapshot.instances.length > 1 || !view.selected) && (
+              <div role="group" aria-label={t`选择实例`}>
+                {snapshot.instances.map((item) => (
+                  <Button
+                    key={item.id}
+                    size="sm"
+                    disabled={!fresh}
+                    aria-pressed={selected === item.id}
+                    onClick={() => pickInstance(item.id)}
+                  >
+                    {item.id}
+                  </Button>
+                ))}
+              </div>
+            )}
+            <StrategyPane
+              view={view}
+              review={{
+                trips,
+                locate:
+                  ctx.instance?.group == null
+                    ? undefined
+                    : (trip, closeTime) => {
+                        const result = ctx.dispatch({
+                          type: 'showRange',
+                          symbol: trip.instrument,
+                          from: trip.openTime,
+                          to: closeTime,
+                          trip: trip.id,
+                        })
+                        if (result.ok) setReview(false)
+                        return result
+                      },
+              }}
+            />
             {view.selected && (
               <Collapsible key={selected}>
                 <CollapsibleTrigger
