@@ -5,6 +5,7 @@
     "e2e/ashare-day-series.spec.ts",
     "e2e/ashare-financials.spec.ts",
     "e2e/ashare-first-screen.spec.ts",
+    "e2e/ashare-minute-history.spec.ts",
     "e2e/ashare-routing.spec.ts",
     "e2e/ashare-table-sequence.spec.ts",
     "e2e/ashare-tools.spec.ts",
