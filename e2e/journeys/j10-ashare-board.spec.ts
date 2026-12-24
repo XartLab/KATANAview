@@ -71,7 +71,10 @@ const clippedText = (tile: Locator) =>
       const own = [...item.childNodes].some(
         (node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== '',
       )
-      if (!own) continue
+      // 字宽测量用的隐藏文字也有矩形，只检查实际画出来的字。
+      if (!own || !item.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
+      // 窄屏分布柱改用读屏文字，1px 的读屏框按设计裁掉，不参与视觉测量。
+      if (getComputedStyle(item).clipPath === 'inset(50%)') continue
       const rect = item.getBoundingClientRect()
       const shown = rect.width > 0 && rect.height > 0 && rect.bottom > body.top && rect.top < body.bottom
       if (!shown) continue
@@ -179,8 +182,12 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await page.setViewportSize({ width: 1000, height: 900 })
     await expect.poll(() => breadth.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(270)
     await expect.poll(() => headOverflow(page)).toEqual([])
-    await expect(breadth.locator('.kc-fresh .kc-fresh-text')).toBeHidden()
-    await expect(breadth.locator('.kc-fresh .k-led')).toBeVisible()
+    const badge = breadth.locator('[data-slot="freshness-badge"]')
+    const reading = badge.locator('.k-fresh-text')
+    await expect(reading).toHaveCount(1)
+    await expect(reading).toBeHidden()
+    await expect(badge.locator('.k-led')).toBeVisible()
+    await expect(badge).toHaveAccessibleName(/.+点一下重新取数/)
     await expect.poll(() => pulseFits(breadth)).toMatchObject({ counts: true })
     // 840 宽时一格 210px（MIN_TILE_PX，原样排的最窄一档）。矮的视口（840×800，正文 213px）里，全景条连数据时间整个在首屏、
     // 分布柱的档名不落在滚动折线上（柱区缩短、收起小字读数）；高的视口（840×1400，正文约 440px）里全景条占满首屏，
@@ -201,6 +208,8 @@ test('J10 A 股盘面', async ({ page, lane }) => {
       .toBe(true)
     await expect.poll(() => pulseFits(breadth)).toEqual({ counts: true, whole: true })
     await page.setViewportSize({ width: 1600, height: 900 })
+    await expect(reading).toBeVisible()
+    await expect(reading).not.toHaveText('')
   })
 
   await test.step('3. 点一只票，图表跳过去。', async () => {

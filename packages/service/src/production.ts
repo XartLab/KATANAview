@@ -13,9 +13,7 @@ import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.
 import { createBoardIntradayStore, withBoardIntraday } from './exchanges/ashare/board-intraday.ts'
 import { withSealBook } from './exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
-import { createAshareProbeAdmin, CUSTOM_PROBE_PATH } from './exchanges/ashare/probe-admin.ts'
-import { createAshareProbe } from './exchanges/ashare/probe.ts'
-import { customProbeTargets } from './exchanges/custom/probe-targets.ts'
+import { createAshareProbeAdmin } from './exchanges/ashare/probe-admin.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
@@ -26,7 +24,8 @@ import { createEngineConnections } from './engines/engine-process.ts'
 import { createDefaultDetection } from './detectors.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
-import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
+import { createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
+import { createSourceManagement } from './exchanges/custom/management.ts'
 import { createCustomSources } from './exchanges/custom/sources.ts'
 import { createVenueRegistry } from './exchanges/custom/venues.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
@@ -320,7 +319,7 @@ export function createProductionSources({
     sources,
     historyControl,
     flushDerivatives: () => derivatives.close(),
-    credentials: () => tokens.admins(custom),
+    ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({
       okx: sources.connections,
       qmt: createQmtConnectionAdmin(qmt, () => vault.status()),
@@ -347,18 +346,6 @@ export function createProductionSources({
       detect: createDefaultDetection(log, ['qmt', 'engine']).list,
       log,
     }),
-    dataSources: firstAdmin(
-      createDataSourceAdmin(custom, tokens, { venues }),
-      createAshareProbeAdmin(
-        createAshareProbe({
-          providers: customProbeTargets(custom, systemClock),
-          clock: systemClock,
-          ...(dataDir ? { dataDir } : {}),
-          file: join('data-sources', 'probe.json'),
-        }),
-        CUSTOM_PROBE_PATH,
-      ),
-    ),
     network,
     refresh,
     chat,

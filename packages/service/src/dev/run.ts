@@ -16,9 +16,7 @@ import { createSeriesStore, withDaySeries, type SeriesStore } from '../exchanges
 import { createBoardIntradayStore, withBoardIntraday } from '../exchanges/ashare/board-intraday.ts'
 import { withSealBook } from '../exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
-import { createAshareProbeAdmin, CUSTOM_PROBE_PATH } from '../exchanges/ashare/probe-admin.ts'
-import { createAshareProbe } from '../exchanges/ashare/probe.ts'
-import { customProbeTargets } from '../exchanges/custom/probe-targets.ts'
+import { createAshareProbeAdmin } from '../exchanges/ashare/probe-admin.ts'
 import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet, type AshareProvider } from '../exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from '../exchanges/tdx-local/admin.ts'
@@ -64,7 +62,8 @@ import {
   type SourceScope,
   type TradingFactory,
 } from '../sources.ts'
-import { createDataSourceAdmin, createSourceTokens } from '../exchanges/custom/admin.ts'
+import { createSourceTokens } from '../exchanges/custom/admin.ts'
+import { createSourceManagement } from '../exchanges/custom/management.ts'
 import { textOf } from '@katanaview/market/wire/message'
 import { type EngineHost } from '@katanaview/market/wire/engine'
 import { createCustomSources } from '../exchanges/custom/sources.ts'
@@ -363,15 +362,24 @@ async function main() {
     adapters.push(alpaca.adapter)
     admins.alpaca = alpaca.admin
   }
-  // 按配置接的数据源（#450）：只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
+  // 主范围的配置源（#450）给了 KATANA_DATA_DIR 才落盘。车道的配置与密钥各自只存在内存里。
   // 数据源的 token、告警渠道的地址、导入与备份的密钥共用这一个内存保险箱：备份里的密钥一类要看到它们。
   const devVault = createMemoryVault()
   const tokens = createSourceTokens(devVault)
   const logSources = (message: string, error?: unknown) => console.error(`[data-sources] ${message}`, error ?? '')
   const venues = createVenueRegistry({ dataDir, usedBy: (code) => custom.usingVenue(code), log: logSources })
+  // 关闭某个数据源不释放内置标识。主范围和测试车道的导入预览、保存共用这份名单。
+  const reserved = [
+    SIM_SOURCE_ID,
+    OKX_SOURCE_ID,
+    BINANCE_SOURCE_ID,
+    ASHARE_SOURCE_ID,
+    NASDAQ_SOURCE_ID,
+    ALPACA_SOURCE_ID,
+  ]
   const custom = createCustomSources({
     dataDir,
-    reserved: [SIM_SOURCE_ID, OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID, ALPACA_SOURCE_ID],
+    reserved,
     tokenOf: tokens.tokenOf,
     venues: venues.codes,
     log: logSources,
@@ -440,16 +448,14 @@ async function main() {
     sources: (principal) => hub.scope(principal),
   })
   tasks = tasksService
-  // 扩展包登记表（#2061）：开发 / 测试入口里只有测试车道的 /__test/packs 往里装包（浏览器测试装夹具包）。
-  // 运行器宿主单独建、交给车道：装进来的包的运行器登记的数据集要进车道的数据源清单（同 production.ts），
-  // 不然新闻包装上了、运行器也起了，页面的数据源清单里还是没有它（j13 第 1 步，PR #2433）。
+  // 部件登记表服务于部件子域。测试行情运行器另按车道登记。
   const packRunners = createRunnerHost()
   const packRegistry = createDefaultPackRegistry({}, packRunners)
   const lanes = adminToken
     ? createLanes({
         packs: packRegistry,
-        runners: packRunners.adapters,
         adapters,
+        reserved,
         main: mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine),
         adminToken,
         trading: { replayVenues, paperVenues, decorateVenue },
@@ -498,7 +504,7 @@ async function main() {
     ...(monitorService ? { monitor: mainOnly(monitorService) } : {}),
     packs: mainOnlyPacks(packAdmin),
     backup: mainOnlyBackup(createSecretsBackup({ vault: devVault })),
-    credentials: () => tokens.admins(custom),
+    ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({ ...admins, engine: engineProcess.admin }),
     connectionList: createConnectionList({
       dataDir,
@@ -532,18 +538,6 @@ async function main() {
           }),
       log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),
     }),
-    dataSources: firstAdmin(
-      createDataSourceAdmin(custom, tokens, { venues }),
-      createAshareProbeAdmin(
-        createAshareProbe({
-          providers: customProbeTargets(custom, systemClock),
-          clock: systemClock,
-          ...(dataDir ? { dataDir } : {}),
-          file: join('data-sources', 'probe.json'),
-        }),
-        CUSTOM_PROBE_PATH,
-      ),
-    ),
     network,
     chat,
     inbox,

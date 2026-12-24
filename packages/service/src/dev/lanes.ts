@@ -7,6 +7,7 @@
 //   POST   /__test/lanes/<lane>/dataset-fault {code, text}  让这条车道的模拟数据集取不到（code 是线上的原因码，如 format_changed）；不带 code 恢复（决策记录 0037 的浏览器测试用）
 //   POST   /__test/lanes/<lane>/backfill-report {filled, skipped}  这条车道的收件箱收到一次仓库回补的结果（filled: 补了几段、每段几行；skipped: 跳过几个序列）
 //   DELETE /__test/lanes/<lane>                清理：关掉这条车道上的连接
+//   POST   /__test/lanes/<lane>/packs {dir}    把行情运行器装到本车道，DELETE 同路径加 /<id> 卸载
 //   POST   /__test/packs {dir}                  把一个扩展包目录装进登记表（权限照清单确认，#2061 的浏览器测试装夹具包），回 { id }；dir 不合格回 400 与原因
 //   DELETE /__test/packs/<id>                   卸载
 // 管理接口要求 Host 是 127.0.0.1:端口、没有 Origin（页面里的脚本带着 Origin，够不着），再验管理 token。
@@ -20,14 +21,7 @@ import { type EngineHost } from '@katanaview/market/wire/engine'
 import { generateToken, MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import type { PackRegistry } from '../packs/types.ts'
 import type { DevExtension } from '../server.ts'
-import {
-  adapterSet,
-  createScope,
-  type AdapterSet,
-  type SourceAdapter,
-  type SourceHub,
-  type SourceScope,
-} from '../sources.ts'
+import { adapterSet, createScope, type SourceAdapter, type SourceHub, type SourceScope } from '../sources.ts'
 import { backfillInbox } from '../inbox/backfill.ts'
 import type { InboxService } from '../inbox/route.ts'
 import type { TasksService } from '../tasks/route.ts'
@@ -35,6 +29,7 @@ import type { McpService } from '../mcp/service.ts'
 import type { PageCallsService } from '../page-calls/queue.ts'
 import { createTrading } from '../trading/ops.ts'
 import type { HealthScope } from '../data-status/health-coverage.ts'
+import { createLaneSources } from './lane-sources.ts'
 import { createLaneDataStatus, type DataStatusFixture } from './lane-data-status.ts'
 import { createLaneHealth, parseHealthFixture, seedDataHealth, type LaneHealth } from './lane-data-health.ts'
 import { createCnWatchService, type CnWatchService } from '../watch/cn-watch.ts'
@@ -50,6 +45,7 @@ type Lane = {
   agentToken: string
   clock: ManualClock
   scope: SourceScope
+  sources: ReturnType<typeof createLaneSources>
   connections: Set<TrackedConnection>
   /** 模拟数据集现在取不取得到（POST /__test/lanes/<lane>/dataset-fault 改）。 */
   fault: SimFault
@@ -114,6 +110,7 @@ function reply(response: ServerResponse, status: number, body: unknown) {
 
 export function createLanes({
   adapters,
+  reserved = [],
   main,
   adminToken,
   trading,
@@ -122,15 +119,11 @@ export function createLanes({
   tasks,
   pageCalls,
   mcp,
-  packs,
-  runners,
+  packs: widgetPacks,
 }: {
   adapters: readonly SourceAdapter[]
-  /**
-   * 经 /__test/packs 装进来的扩展包的运行器登记的数据源（跟 packs 用同一个运行器宿主）：并进每条车道的数据源清单，
-   * 跟正式服务一样（production.ts 把运行器的适配器并进 custom）。不给的话装了包、运行器起了，车道上却看不到它的数据集。
-   */
-  runners?: AdapterSet
+  /** 未启用的内置源也要保留标识。 */
+  reserved?: readonly string[]
   /** 外部引擎的桥：车道共用服务的那一个（引擎在服务外面，不按车道分）。 */
   engine?: EngineHost
   /** 收件箱：车道各有一份内存库；测试用 backfill-report 接口让「回补有结果」这件事发生一次（走的是真路径：回补报告 → 条目 → 库 → 接口）。 */
@@ -168,6 +161,7 @@ export function createLanes({
     const clock = createManualClock(now)
     const connections = new Set<TrackedConnection>()
     const fault: SimFault = { reason: null }
+    const sources = createLaneSources([...reserved, ...adapters.map((adapter) => adapter.info().id)], clock)
     const scope: SourceScope = {
       ...createScope(
         adapterSet(
@@ -177,7 +171,7 @@ export function createLanes({
                 withDaySeries(simAdapter({ barsOnly, fault }), { store: createSeriesStore({}) })
               : adapter,
           ),
-          runners,
+          sources.adapters,
         ),
         clock,
         trading
@@ -206,6 +200,7 @@ export function createLanes({
       clock,
       scope,
       connections,
+      sources,
       fault,
       watch,
     }
@@ -228,10 +223,12 @@ export function createLanes({
     byToken.delete(digest(lane.agentToken).toString('base64url'))
     for (const connection of lane.connections) connection.shutdown()
     lane.scope.trading?.close()
+    lane.sources.close().catch((error: unknown) => console.error(`[lanes] 关车道 ${lane.id} 的扩展失败`, error))
   }
 
   return {
     count: () => lanes.size,
+    sourceManagementOf: (principal) => lanes.get(principal)?.sources.management,
     async dataStatusOf(principal) {
       const lane = lanes.get(principal)
       if (!lane) return null
@@ -264,35 +261,6 @@ export function createLanes({
         return true
       }
       const parts = new URL(request.url ?? '/', 'http://127.0.0.1').pathname.split('/').filter(Boolean)
-      if (packs && parts[1] === 'packs') {
-        if (request.method === 'POST' && parts.length === 2) {
-          const body = await readJson(request)
-          if (typeof body?.dir !== 'string') {
-            reply(response, 400, { error: 'invalid_request' })
-            return true
-          }
-          try {
-            const inspection = await packs.inspect(body.dir)
-            const status = await packs.load(body.dir, { confirmed: inspection.permissions })
-            reply(response, 200, { id: status.id })
-          } catch (error) {
-            reply(response, 400, {
-              error: 'invalid_pack',
-              message: error instanceof Error ? error.message : String(error),
-            })
-          }
-          return true
-        }
-        if (request.method === 'DELETE' && parts.length === 3) {
-          try {
-            await packs.unload(parts[2]!)
-            reply(response, 200, { ok: true })
-          } catch {
-            reply(response, 404, { error: 'not_found' })
-          }
-          return true
-        }
-      }
       // ['__test', 'lanes', <lane>?, 'clock'?]
       const lane = parts[2] === undefined ? undefined : lanes.get(parts[2])
       if (request.method === 'POST' && parts.length === 2 && parts[1] === 'lanes') {
@@ -314,6 +282,39 @@ export function createLanes({
       if (parts[1] === 'lanes' && parts.length >= 3 && !lane) {
         reply(response, 404, { error: 'not_found' })
         return true
+      }
+      // 部件走独立子域。行情运行器只装进调用方指定的车道。
+      const scoped = parts[1] === 'lanes' && parts[3] === 'packs'
+      const packs = scoped ? lane?.sources.packs : parts[1] === 'packs' ? widgetPacks : undefined
+      const base = scoped ? 4 : 2
+      if (packs) {
+        if (request.method === 'POST' && parts.length === base) {
+          const body = await readJson(request)
+          if (typeof body?.dir !== 'string') {
+            reply(response, 400, { error: 'invalid_request' })
+            return true
+          }
+          try {
+            const inspection = await packs.inspect(body.dir)
+            const status = await packs.load(body.dir, { confirmed: inspection.permissions })
+            reply(response, 200, { id: status.id })
+          } catch (error) {
+            reply(response, 400, {
+              error: 'invalid_pack',
+              message: error instanceof Error ? error.message : String(error),
+            })
+          }
+          return true
+        }
+        if (request.method === 'DELETE' && parts.length === base + 1) {
+          try {
+            await packs.unload(parts[base]!)
+            reply(response, 200, { ok: true })
+          } catch {
+            reply(response, 404, { error: 'not_found' })
+          }
+          return true
+        }
       }
       if (lane && request.method === 'POST' && parts.length === 4 && parts[3] === 'clock') {
         const body = await readJson(request)
