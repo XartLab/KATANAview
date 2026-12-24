@@ -24,7 +24,7 @@ import { focusChartTrade, useTradeFocus, useReviewedRuns } from '../kit/order/tr
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { PanelContext } from '../kit/types'
 import { BacktestSetup } from './BacktestSetup'
-import { tsmomHandoff } from './tsmom'
+import { hasBacktestRules, tsmomHandoff } from './tsmom'
 import type { BacktestResult, BacktestTrade } from '../../connections/sources/research'
 import { analyze, type Analysis, type CurveReading } from './analysis-model'
 import { sectionsCsv, symbolRows, type SymbolRun } from './export-model'
@@ -97,9 +97,10 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       />
     )
   }
+  const restricted = hasBacktestRules(run, { exits, slippageTicks })
   const handoff =
     chart && resolved.state === 'ready' && resolved.source.id === OKX_SERVICE_SOURCE
-      ? tsmomHandoff(run, chart, resolved.instrument)
+      ? tsmomHandoff(run, chart, resolved.instrument, { exits, slippageTicks })
       : null
   return (
     <div className="kc-backtest" {...(tab === 'closed' && closedTradeActions(ctx.workspaceId, run))}>
@@ -168,7 +169,11 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           </Button>
         )}
       </div>
-      {tab !== 'trades' &&
+      {restricted && run.status.kind === 'done' && (
+        <p className="kc-backtest-note">{t`离场规则和滑点仅用于回测。清除后重新回测才能启动。`}</p>
+      )}
+      {!restricted &&
+        tab !== 'trades' &&
         tab !== 'closed' &&
         (handoff && resolved.state === 'ready' ? (
           <div className="kc-backtest-basis">

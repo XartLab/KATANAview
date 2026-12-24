@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Instrument } from '@katanaview/market/instruments'
 import { SCRIPT_REF } from '../../analysis/script/definition'
-import type { StrategyRun } from '../kit/order/strategy-runs'
+import type { StrategyOptions, StrategyRun } from '../kit/order/strategy-runs'
 import type { PanelInstance } from '../kit/types'
 
 // k-atana 942ee1b56 backend/app/strategies/crypto_tsmom/{strategy.py,strategy.toml}，2026-12-24。
@@ -64,8 +64,23 @@ export function isMinuteChart(chart: Chart) {
   return chart.symbol === TSMOM.symbol && barType === 'time' && timeframe === 'M1'
 }
 
+// 当前引擎没有对应的离场参数。设置更新到报告重算完成之间，也不能用旧报告启动。
+export function hasBacktestRules(run: StrategyRun, current?: Pick<StrategyOptions, 'exits' | 'slippageTicks'>) {
+  return (
+    [run.exits, current?.exits].some((rules) => rules && Object.values(rules).some((x) => x != null)) ||
+    (run.slippage?.ticks ?? 0) > 0 ||
+    (current?.slippageTicks ?? 0) > 0
+  )
+}
+
 /** 不按脚本名认策略。切周期后上次报告可能仍在，另查成交所需的下一根与实际分钟间距。 */
-export function tsmomHandoff(run: StrategyRun, chart: Chart, lot: Lot) {
+export function tsmomHandoff(
+  run: StrategyRun,
+  chart: Chart,
+  lot: Lot,
+  current?: Pick<StrategyOptions, 'exits' | 'slippageTicks'>,
+) {
+  if (hasBacktestRules(run, current)) return null
   const { status, times } = run
   if (
     run.origin !== 'script' ||

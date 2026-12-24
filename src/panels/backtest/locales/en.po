@@ -977,6 +977,10 @@ msgid "离场与滑点"
 msgstr "Exits and slippage"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "离场规则和滑点仅用于回测。清除后重新回测才能启动。"
+msgstr "Exit rules and slippage apply only to backtests. Clear them and rerun the backtest before starting."
+
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "空"
 msgstr "Short"

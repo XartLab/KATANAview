@@ -56,6 +56,18 @@ describe('时间序列动量', () => {
     ])
   })
 
+  it('止损、止盈、持有期限和滑点不能静默丢弃，重算前后均拒绝移交', () => {
+    const none = { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: null }
+    for (const key of Object.keys(none)) {
+      const exits = { ...none, [key]: 1 }
+      expect(tsmomHandoff({ ...run, exits }, chart, instrument)).toBeNull()
+      expect(tsmomHandoff(run, chart, instrument, { exits, slippageTicks: null })).toBeNull()
+    }
+    expect(tsmomHandoff({ ...run, slippage: { ticks: 2, tick: '0.1' } }, chart, instrument)).toBeNull()
+    expect(tsmomHandoff(run, chart, instrument, { exits: none, slippageTicks: 2 })).toBeNull()
+    expect(tsmomHandoff(run, chart, instrument, { exits: none, slippageTicks: 0 })).not.toBeNull()
+  })
+
   it('匹配完整脚本、图表、周期与成功报告才交给运行中心，带上研究本金', () => {
     const handoff = tsmomHandoff(run, chart, instrument)
     expect(handoff).toEqual({
