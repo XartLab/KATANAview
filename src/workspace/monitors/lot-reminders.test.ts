@@ -55,7 +55,11 @@ function rig() {
       execution.store.setState((state) => ({ ...state, ledgerSynced: true }))
       mirror.store.setState((state) => ({ ...state, link: 'online' }))
     },
-    setLink: (link: string) => mirror.store.setState((state) => ({ ...state, link })),
+    /** 告警镜像读到了、交易账户首推也到了，只有台账还在读。 */
+    othersReady: () => {
+      execution.store.setState((state) => ({ ...state, ledgerSynced: true }))
+      mirror.store.setState((state) => ({ ...state, link: 'online' }))
+    },
   }
 }
 
@@ -63,7 +67,8 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('持仓提醒跟着台账停', () => {
   it('台账还没读好时不动（启动时批次还没出来，不能当成卖完）', async () => {
-    const { sent, sell } = rig()
+    const { sent, sell, othersReady } = rig()
+    othersReady()
     sell()
     await flush()
     expect(sent).toEqual([])
