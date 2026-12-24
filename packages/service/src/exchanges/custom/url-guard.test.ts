@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 按配置接的数据源请求谁（#2262 的审查）：链路本地与云主机元数据地址不连（字面的、域名解析出来的都判），不跟随跳转；
 // 回环与内网照常。请求口默认的 fetch 带这层判断。只连本机起的 HTTP 服务，不连外网。
+import { listenHttp } from '../../listen-http.ts'
 import { createServer, type Server } from 'node:http'
 import { type AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -31,7 +32,7 @@ async function serve(): Promise<string> {
       response.end('[]')
     }
   })
-  await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
+  await listenHttp(server)
   return `http://127.0.0.1:${(server!.address() as AddressInfo).port}`
 }
 

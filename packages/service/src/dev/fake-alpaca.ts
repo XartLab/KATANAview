@@ -8,6 +8,7 @@
 //   同一时刻只许一条连接，第二条回 406（真 Alpaca 多数套餐的限制）。测试里能推成交、报价、K 线、断开连接。
 // 密钥是测试自己约定的一对（FAKE_ALPACA_KEY、FAKE_ALPACA_SECRET）；假服务不记录也不回显收到的密钥。
 
+import { listenHttp } from '../listen-http.ts'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
@@ -319,7 +320,7 @@ export async function createFakeAlpaca(options: FakeAlpacaOptions = {}): Promise
     })
   })
 
-  await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve))
+  await listenHttp(server, port)
   const base = `127.0.0.1:${(server.address() as AddressInfo).port}`
 
   return {

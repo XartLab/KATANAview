@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { listenHttp } from '../listen-http.ts'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -168,7 +169,7 @@ describe('POST /network/proxy/test', () => {
       seen.push(`${request.method} ${request.url}`)
       response.writeHead(200, { 'content-type': 'application/json' }).end('{"code":"0","msg":"","data":[{"ts":"1"}]}')
     })
-    await new Promise<void>((resolve) => upstream!.listen(0, '127.0.0.1', resolve))
+    await listenHttp(upstream)
     return { port: (upstream.address() as AddressInfo).port, seen }
   }
 

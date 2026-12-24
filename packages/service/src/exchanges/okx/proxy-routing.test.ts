@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { listenHttp } from '../../listen-http.ts'
 import { createServer as createHttpServer, type Agent } from 'node:http'
 import { request } from 'node:https'
 import { createServer as createTcpServer } from 'node:net'
@@ -72,10 +73,7 @@ async function route(host: string, open: (wsUrl?: string) => { close(): void }, 
     connects.push(req.url ?? '')
     socket.destroy()
   })
-  await Promise.all([
-    new Promise<void>((resolve) => direct.listen(0, '127.0.0.1', resolve)),
-    new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve)),
-  ])
+  await Promise.all([listenHttp(direct), listenHttp(proxy)])
   const port = (direct.address() as AddressInfo).port
   const proxyPort = (proxy.address() as AddressInfo).port
   clearProxyEnv()

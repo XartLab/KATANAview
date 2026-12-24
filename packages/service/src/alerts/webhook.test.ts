@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { listenHttp } from '../listen-http.ts'
 import { createServer, type IncomingMessage, type Server } from 'node:http'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
@@ -295,7 +296,7 @@ describe('真实本地接收端', () => {
         else response.end('{}')
       })
     })
-    await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
+    await listenHttp(server)
     const { port } = server.address() as { port: number }
     return { url: `http://127.0.0.1:${port}/hook/SECRET-TOKEN-123`, received }
   }

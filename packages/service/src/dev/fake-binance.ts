@@ -6,6 +6,7 @@
 //   测试里能往某条连接的某个流推消息、断开连接、拒绝握手（返回指定 HTTP 状态）。
 // 地址形状照真币安，只是基址换成本机（见 endpoints 字段）。
 
+import { listenHttp } from '../listen-http.ts'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
@@ -156,7 +157,7 @@ export async function createFakeBinance(port = 0): Promise<FakeBinance> {
     })
   })
 
-  await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve))
+  await listenHttp(server, port)
   const base = `127.0.0.1:${(server.address() as AddressInfo).port}`
 
   return {
