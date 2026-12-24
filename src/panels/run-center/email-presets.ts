@@ -74,7 +74,7 @@ export const EMAIL_PRESETS: readonly EmailPreset[] = [
   },
   {
     id: 'office365',
-    name: msg`Microsoft 365（Office 365）`,
+    name: msg`Microsoft 365`,
     host: 'smtp.office365.com',
     port: 587,
     security: 'starttls',

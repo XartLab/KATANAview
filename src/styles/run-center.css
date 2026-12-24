@@ -1021,15 +1021,17 @@ label.kc-run-field {
   height: 32px;
   min-width: 0;
   padding: 0 8px;
-  overflow: hidden;
   border: 1px solid var(--k-selectable-groupBorderColor, var(--line-200));
   border-radius: var(--radius-control);
   background: var(--k-selectable-groupBackground, var(--bg-400));
   color: var(--ink-200);
   font: inherit;
   white-space: nowrap;
-  text-overflow: ellipsis;
   cursor: pointer;
+}
+.kc-mail-pick-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .kc-mail-pick:hover {
   background: var(--k-selectable-background-hover, var(--bg-500));

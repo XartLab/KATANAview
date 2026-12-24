@@ -185,12 +185,12 @@ msgid "Gmail：Google 账号开两步验证后，在「应用专用密码」里�
 msgstr "Gmail: the 16-character app password generated under App passwords after turning on 2-Step Verification."
 
 #: src/panels/run-center/email-presets.ts
-msgid "Microsoft 365：工作账号的密码或应用密码。"
-msgstr "Microsoft 365: your work account password or an app password."
+msgid "Microsoft 365"
+msgstr "Microsoft 365"
 
 #: src/panels/run-center/email-presets.ts
-msgid "Microsoft 365（Office 365）"
-msgstr "Microsoft 365 (Office 365)"
+msgid "Microsoft 365：工作账号的密码或应用密码。"
+msgstr "Microsoft 365: your work account password or an app password."
 
 #: src/panels/run-center/email-presets.ts
 msgid "Outlook.com"

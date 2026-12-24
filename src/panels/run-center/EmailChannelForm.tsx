@@ -148,7 +148,7 @@ export function EmailChannelForm({
               title={text}
               onClick={() => choose(id)}
             >
-              {text}
+              <span className="kc-mail-pick-text">{text}</span>
             </button>
           ))}
         </div>
