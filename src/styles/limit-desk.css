@@ -57,7 +57,6 @@
   padding: 0 0 var(--space-1);
   overflow-x: auto;
   list-style: none;
-  scrollbar-width: thin;
 }
 .kc-ld-card {
   display: flex;
@@ -151,7 +150,6 @@
   padding: 0;
   overflow-y: auto;
   list-style: none;
-  scrollbar-width: thin;
 }
 .kc-ld-member {
   display: grid;
@@ -252,7 +250,6 @@
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 .kc-ld-axis,
 .kc-ld-rows {

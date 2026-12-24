@@ -2,10 +2,11 @@
 // 2026-12-22 移自 design/account-board/AccountPanel.tsx，改编自 XartLab/KatanaUI 0a7c4963 的
 // gallery/patterns/position-monitoring.tsx 与 blocks/positions-table/positions-orders-tabs.tsx。
 // Copyright (c) 2026 Curry，许可见 design/account-board/LICENSE-katanaui。
-import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@katana-ui/react'
+import { accountTabScroll } from './account-tab-scroll'
 import {
   AccountEquity,
   DataGrid,
@@ -15,11 +16,12 @@ import {
   type GridColumnLayout,
   type SortSpec,
 } from '@katana-ui/react/blocks'
-import { formatMoneyAmount, formatPrice, formatQty, type Account } from '@katanaview/ledger'
+import { formatMoneyAmount, formatPrice, formatQty, type Account, type Ledger, type Order } from '@katanaview/ledger'
 import { OrderBracketsButton } from './OrderBracketsButton'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
+import { levelSnapshot } from '../ledger-tables/position-levels'
+import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { AccountOrderHistory } from './AccountOrderHistory'
 import { accountLabels } from './account-labels'
 import { cancelCurrentOrder } from './cancel-order'
@@ -166,6 +168,47 @@ export function AccountPanel({
   ]
   // 复用旧存档的订单页与范围，首行即可切换，不再套第二组页签。
   const { accountTab, orderHistory, equityExpanded } = ctx.settings
+  const showProtection =
+    accountTab === 'positions' &&
+    canCancel &&
+    manageable(account) &&
+    account.source === 'paper' &&
+    account.paper?.market === 'crypto' &&
+    positions.length > 0
+  const exits = useLedgerRead(
+    useCallback(
+      (ledger: Ledger) => {
+        const grouped = new Map<string, Order[]>()
+        if (!showProtection) return grouped
+        for (const order of ledger.queryAll({ kind: 'orders', account: accountId }) as Order[]) {
+          const rows = grouped.get(order.instrument)
+          if (rows) rows.push(order)
+          else grouped.set(order.instrument, [order])
+        }
+        return grouped
+      },
+      [showProtection, accountId],
+    ),
+  )
+  const protection = new Map<string, string>()
+  if (showProtection) {
+    for (const { id, closeLeg } of positions) {
+      if (!closeLeg) continue
+      const { levels } = levelSnapshot(exits.get(closeLeg.instrument) ?? [], closeLeg, closeLeg.qty)
+      const count = levels.length
+      const status =
+        count === 0
+          ? t`未设保护`
+          : count > 1
+            ? t`保护 ${count} 档`
+            : !levels[0]!.stopLoss
+              ? t`仅止盈`
+              : !levels[0]!.takeProfit
+                ? t`仅止损`
+                : t`止盈止损 1 档`
+      protection.set(id, status)
+    }
+  }
   if (!bit && account.external?.provider === 'bit')
     return (
       <>
@@ -200,7 +243,7 @@ export function AccountPanel({
   }
   return (
     <Tabs className="k-pot" value={tab} onValueChange={select}>
-      <div className="kc-account-switch kc-account-bar">
+      <div className="kc-account-switch kc-account-bar" ref={accountTabScroll}>
         <TabsList variant="line" aria-label={t`账户明细`}>
           <TabsTrigger value="positions">
             {t`仓位`} {positions.length}
@@ -248,9 +291,26 @@ export function AccountPanel({
                   ...labels.POSITIONS_LABELS,
                   columns: { ...labels.POSITIONS_LABELS.columns, quantity: t`持仓 / 可用` },
                 }
-              : labels.POSITIONS_LABELS
+              : showProtection
+                ? {
+                    ...labels.POSITIONS_LABELS,
+                    tpsl:
+                      positions.length === 1
+                        ? (protection.get(positions[0]!.id) ?? labels.POSITIONS_LABELS.tpsl)
+                        : labels.POSITIONS_LABELS.tpsl,
+                    tpslFor: (row) =>
+                      [labels.POSITIONS_LABELS.tpslFor(row), protection.get(row.id)].filter(Boolean).join(' · '),
+                  }
+                : labels.POSITIONS_LABELS
           }
-          formatQuantity={bit ? (value, row) => `${value} / ${holding.get(row.id)?.available ?? '—'}` : undefined}
+          // KatanaUI 0.8 的操作文案整表共用，多仓时逐行显示在数量旁。
+          formatQuantity={
+            bit
+              ? (value, row) => `${value} / ${holding.get(row.id)?.available ?? '—'}`
+              : showProtection && positions.length > 1
+                ? (value, row) => [value, protection.get(row.id)].filter((item) => item !== undefined).join(' · ')
+                : undefined
+          }
           formatAmount={amount}
           formatPrice={(value, p) =>
             Number.isFinite(value) ? formatPrice(String(value), p.pricePrecision ?? null) : '—'

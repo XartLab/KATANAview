@@ -6949,7 +6949,7 @@ msgctxt "tooltip"
 msgid "关闭"
 msgstr "关闭"
 
-#. placeholder {0}: nameOf(item)
+#. placeholder {0}: labels[index]
 #: src/shell/App.tsx
 msgid "关闭{0}"
 msgstr "关闭{0}"

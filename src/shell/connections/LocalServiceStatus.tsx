@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, Signal } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 import { serviceLink } from '../../connections/sources/service-sources'
 import type { ConnectionSummary } from '../../connections/connect/connection-summary'
@@ -39,15 +39,21 @@ export function LocalServiceStatus({
   const link = useServiceLink()
   const base = describeServiceStatus(service, link)
   const view = summary ? { ...base, tone: summary.tone, label: summary.label, hint: summary.hint } : base
+  const compact = view.tone === 'ok' || (base.tone === 'ok' && view.tone === 'warn' && !!summary?.counts.marketOnly)
   const refresh = () => (monitor ?? localService).refresh()
   return (
     <Popover>
-      <PopoverTrigger className="kc-service-status" title={view.hint}>
-        {/* 灯和旁边的字是同一句话；灯留给眼睛，不再单独带名字，否则按钮读成「已连接本机服务 已连接本机服务」。 */}
-        <span aria-hidden="true" className="kc-service-led">
-          <Led state={view.tone} label={view.label} />
-        </span>
-        <span>{view.label}</span>
+      <PopoverTrigger className="kc-service-status" title={view.hint} aria-label={view.label}>
+        {compact ? (
+          <Signal aria-hidden="true" size={16} />
+        ) : (
+          <>
+            <span aria-hidden="true" className="kc-service-led">
+              <Led state={view.tone} label={view.label} />
+            </span>
+            <span>{view.label}</span>
+          </>
+        )}
       </PopoverTrigger>
       <PopoverContent
         variant="menu"

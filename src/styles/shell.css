@@ -371,6 +371,12 @@
   gap: 2px;
   min-width: 0;
   height: 100%;
+}
+.kc-workspace-strip {
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  gap: 2px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -378,17 +384,34 @@
   position: relative;
   display: flex;
   align-items: center;
-  flex: 0 0 180px;
-  width: 180px;
+  flex: 0 0 auto;
   height: 32px;
-  min-width: 0;
+  min-width: 112px;
+  max-width: 148px;
   padding: 0 4px 0 8px;
   border-radius: 8px 8px 0 0;
   color: var(--ink-300);
   background: transparent;
   transition:
-    color 0.12s,
-    background-color 0.12s;
+    color var(--dur-hover) var(--ease-hover),
+    background-color var(--dur-hover) var(--ease-hover);
+}
+.kc-tab-shell::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 0;
+  height: 2px;
+  pointer-events: none;
+  background: var(--signal-orange);
+  opacity: 0;
+  transform: scaleX(0.8);
+  transition:
+    opacity var(--dur-hover) var(--ease-hover),
+    transform var(--dur-snappy) var(--ease-snappy);
+}
+.kc-tab-shell.active::after {
+  opacity: 1;
+  transform: scaleX(1);
 }
 .kc-tab-shell:hover {
   color: var(--ink-200);
@@ -424,13 +447,9 @@
   font-weight: 500;
   line-height: 1;
 }
-/* 快捷键提示用 ink-300：在标签底色上对比度 4.9，过 WCAG AA 的 4.5（ink-400 只有 1.8，axe 报 color-contrast，#5）。 */
-.kc-tab-hotkey {
-  margin-left: auto;
-  color: var(--ink-300);
-  font: var(--text-micro) var(--font-sans);
-  font-weight: 500;
-  line-height: 1;
+.kc-tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .kc-tab-close {
   display: grid;
@@ -624,8 +643,14 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 0.12s,
-    color 0.12s;
+    background-color var(--dur-hover) var(--ease-hover),
+    color var(--dur-hover) var(--ease-hover);
+}
+.kc-service-status > svg {
+  transition: opacity var(--dur-hover) var(--ease-hover);
+  @starting-style {
+    opacity: 0;
+  }
 }
 .kc-service-led {
   display: inline-flex;
@@ -1397,8 +1422,7 @@ html.is-pane-dragging * {
 
 @media (max-width: 600px) {
   .kc-tab-shell {
-    flex-basis: 104px;
-    width: 104px;
+    min-width: 104px;
   }
 }
 

@@ -126,7 +126,7 @@ export function summarizeConnections(
   } else if (counts.connecting > 0) {
     tone = 'on'
     tail = t`${plural(counts.connecting, { other: '# 个连接中' })}`
-  } else if (counts.marketOnly > 0) {
+  } else if (counts.marketOnly > 0 && counts.off === 0) {
     tone = 'warn'
     tail = t`${plural(counts.marketOnly, { other: '# 个仅行情' })}`
   } else if (counts.connected === total) tail = t`全部已连接`

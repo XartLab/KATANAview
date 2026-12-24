@@ -7312,6 +7312,10 @@ msgid "收藏的绘图工具"
 msgstr "收藏的绘图工具"
 
 #: src/panels/chart/drawings/drawing-rail/DrawingRail.tsx
+msgid "收藏绘图工具"
+msgstr "收藏绘图工具"
+
+#: src/panels/chart/drawings/drawing-rail/DrawingRail.tsx
 #: src/panels/chart/spec.tsx
 msgid "收起绘图栏"
 msgstr "收起绘图栏"

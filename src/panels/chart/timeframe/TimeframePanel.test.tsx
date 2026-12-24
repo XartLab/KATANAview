@@ -49,6 +49,13 @@ const sectionOf = (html: string, name: string) => {
 }
 
 describe('周期面板', () => {
+  it('按工具栏排序显示收藏周期快捷键，未收藏的周期不显示', () => {
+    const html = render({ favoriteTimeframes: ['H1', 'M5'] })
+    expect(sectionOf(html, '分钟')).toMatch(/5 分钟<\/button>.*?<kbd[^>]*>1<\/kbd>/)
+    expect(sectionOf(html, '小时')).toMatch(/1 小时<\/button>.*?<kbd[^>]*>2<\/kbd>/)
+    expect(sectionOf(html, '日以上')).not.toContain('<kbd')
+  })
+
   it('顶上有「添加自定义…」，十三个节按顺序排下来', () => {
     const html = render({})
     expect(html.indexOf('添加自定义…')).toBeLessThan(html.indexOf('role="group"'))

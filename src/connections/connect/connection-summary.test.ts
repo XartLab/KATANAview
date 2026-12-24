@@ -104,6 +104,15 @@ describe('状态药丸的汇总', () => {
     expect(all.tone).toBe('ok')
   })
 
+  it('仅行情不遮住另一条未连接的通道', () => {
+    const view = summarize([
+      [pub('a', { on: false })],
+      [pub('demo', { provider: 'okx', env: 'demo' }), { server: null }],
+    ])
+    expect(view.label).toBe('2 个连接 · 1 个未连接')
+    expect(view.tone).toBe('off')
+  })
+
   it('全部断开：文字变，灯不是绿的', () => {
     const view = summarize([[pub('a', { on: false })], [pub('b', { on: false })]])
     expect(view.label).toBe('2 个连接 · 全部未连接')

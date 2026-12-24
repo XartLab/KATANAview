@@ -47,6 +47,10 @@ msgid "Delta：这一档里 (主动买 − 主动卖) ÷ (主动买 + 主动卖)
 msgstr "Delta：这一档里 (主动买 − 主动卖) ÷ (主动买 + 主动卖)，从 −100% 到 +100%，正数带 +，主动买多是买色、主动卖多是卖色。一直按成交量算（成交统计改成笔数也不变），统计范围是{range}；只说这一档已成交的买卖谁多"
 
 #: src/panels/dom/spec.tsx
+msgid "DOM 交易与清理"
+msgstr "DOM 交易与清理"
+
+#: src/panels/dom/spec.tsx
 msgid "MBO 区块"
 msgstr "MBO 区块"
 
@@ -212,6 +216,10 @@ msgstr "买盘柱条"
 msgid "买量合计 {0}"
 msgstr "买量合计 {0}"
 
+#: src/panels/dom/spec.tsx
+msgid "交易"
+msgstr "交易"
+
 #: src/panels/dom/use-dom-trading.ts
 msgid "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
 msgstr "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
@@ -266,7 +274,7 @@ msgstr "信号"
 msgid "停在这里：点一下回到中间"
 msgstr "停在这里：点一下回到中间"
 
-#: src/panels/dom/DomBody.tsx
+#: src/panels/dom/dom-views.ts
 msgid "全部回到中间"
 msgstr "全部回到中间"
 
@@ -439,6 +447,7 @@ msgstr "合并"
 msgid "名义金额"
 msgstr "名义金额"
 
+#: src/panels/dom/dom-views.ts
 #: src/panels/dom/spec.tsx
 msgid "回到中间"
 msgstr "回到中间"
@@ -578,7 +587,7 @@ msgstr "快捷交易"
 msgid "总量"
 msgstr "总量"
 
-#: src/panels/dom/DomBody.tsx
+#: src/panels/dom/dom-views.ts
 msgid "恢复主动买卖"
 msgstr "恢复主动买卖"
 
@@ -758,6 +767,7 @@ msgstr "显示"
 msgid "显示两侧挂撤量"
 msgstr "显示两侧挂撤量"
 
+#: src/panels/dom/dom-views.ts
 #: src/panels/dom/spec.tsx
 msgid "显示交易条并允许点价交易"
 msgstr "显示交易条并允许点价交易"
@@ -845,6 +855,10 @@ msgstr "没有能下单的账户"
 msgid "海洋"
 msgstr "海洋"
 
+#: src/panels/dom/dom-views.ts
+msgid "清空主动买卖"
+msgstr "清空主动买卖"
+
 #. placeholder {0}: hotkeyText('dom.clearTrades')
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
@@ -855,7 +869,7 @@ msgstr "清空主动买卖与最新成交，设置不动（表有焦点时也可
 msgid "清空成交"
 msgstr "清空成交"
 
-#: src/panels/dom/DomBody.tsx
+#: src/panels/dom/dom-views.ts
 msgid "清空挂单增减"
 msgstr "清空挂单增减"
 
@@ -970,6 +984,10 @@ msgstr "统计窗口"
 msgid "美元"
 msgstr "美元"
 
+#: src/panels/dom/dom-views.ts
+msgid "聚合只读，切换到单一行情源后交易"
+msgstr "聚合只读，切换到单一行情源后交易"
+
 #: src/panels/dom/spec.tsx
 msgid "背景"
 msgstr "背景"
@@ -1024,7 +1042,7 @@ msgstr "订单数"
 msgid "设置"
 msgstr "设置"
 
-#: src/panels/dom/DomBody.tsx
+#: src/panels/dom/dom-views.ts
 #: src/panels/dom/spec.tsx
 msgid "设置…"
 msgstr "设置…"
@@ -1072,7 +1090,7 @@ msgstr "选择一个品种看它的订单簿"
 msgid "逐行"
 msgstr "逐行"
 
-#: src/panels/dom/DomBody.tsx
+#: src/panels/dom/dom-views.ts
 msgid "重置轮廓"
 msgstr "重置轮廓"
 
