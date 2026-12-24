@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TimeMarks, type TimeZoneMode } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { intlLocale } from '../../../i18n/intl-locale'
 import { DotMatrix } from '../../../ui/DotMatrix'
 import '../../../styles/equity-curve.css'
@@ -100,6 +100,7 @@ export function EquityCurve({
   label,
   zone,
   references = [],
+  readout,
 }: {
   points: readonly EquityCurvePoint[]
   /** 标题：一行只写名字，后面跟图例（组件卡 EquityCurve）。 */
@@ -115,6 +116,7 @@ export function EquityCurve({
   zone: TimeZoneMode
   /** 对照曲线（买入持有、沪深 300）。 */
   references?: readonly EquityReference[]
+  readout?: (point: EquityCurvePoint, index: number) => ReactNode
 }) {
   const host = useRef<HTMLDivElement>(null)
   const { t } = useLingui()
@@ -190,8 +192,9 @@ export function EquityCurve({
       if (Math.abs(x(index) - at) <= Math.abs(x(nearest) - at)) nearest = index
     setHover(nearest)
   }
-  const shown = hover === null ? null : points[Math.min(hover, count - 1)]
-  const shownX = hover === null ? 0 : x(Math.min(hover, count - 1))
+  const index = Math.min(hover ?? count - 1, count - 1)
+  const shown = hover === null ? null : points[index]
+  const shownX = hover === null ? 0 : x(index)
 
   return (
     <div ref={host} className="k-eq" data-eq-width={width}>
@@ -214,6 +217,7 @@ export function EquityCurve({
           </span>
         ))}
       </div>
+      {readout && <div className="k-eq-readout">{readout(points[index], index)}</div>}
       <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} role="img" aria-label={label}>
         <defs>
           <DotMatrix id={patternId} />
@@ -290,7 +294,7 @@ export function EquityCurve({
           </div>
           {references.map((reference) => (
             <div key={reference.id}>
-              {reference.name} <b>{reference.texts[Math.min(hover ?? 0, count - 1)] ?? '—'}</b>
+              {reference.name} <b>{reference.texts[index] ?? '—'}</b>
             </div>
           ))}
         </div>

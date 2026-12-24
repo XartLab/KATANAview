@@ -11,6 +11,21 @@
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
 }
+.k-eq-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.k-eq-readout span {
+  white-space: nowrap;
+}
+.k-eq-readout b {
+  color: var(--ink-100);
+  font-weight: 500;
+}
 .k-eq-title {
   margin: 0 var(--space-2) 0 0;
   color: var(--ink-100);

@@ -256,6 +256,25 @@ function RunView({
       <>
         <EquityCurve
           references={references}
+          readout={(point, index) => {
+            const base = run.initialCapital
+            const held = analysis.buyHold?.curve[index]
+            const comparable = base > 0 && held != null && Number.isFinite(held)
+            return (
+              <>
+                <span>{formatDateTime(point.time, zone)}</span>
+                <span>
+                  {t`策略`} <b>{percent(base > 0 ? (point.equity - base) / base : null)}</b>
+                </span>
+                <span>
+                  {t`买入持有`} <b>{percent(comparable ? (held - base) / base : null)}</b>
+                </span>
+                <span>
+                  {t`超额`} <b>{comparable ? t`${(((point.equity - held) / base) * 100).toFixed(2)} 个百分点` : '—'}</b>
+                </span>
+              </>
+            )
+          }}
           points={points}
           title={t`权益曲线`}
           hint={t({ message: '初始资金 + 已平与未平盈亏，每根 K 线收盘一点', context: 'tooltip' })}
