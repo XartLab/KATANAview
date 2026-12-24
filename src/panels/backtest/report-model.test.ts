@@ -9,6 +9,7 @@ import {
   drawdownWindow,
   equityPoints,
   focusedTrade,
+  overlappingTrades,
   reportStats,
   reportTitle,
   tradingHours,
@@ -34,6 +35,17 @@ const trade = (pnl: number, open = false): BacktestTrade => ({
 })
 
 describe('策略报告的读数', () => {
+  it('选区保留跨过前高的仓位、区间内开平的交易和未平仓，不猜测缺少出场时间的平仓', () => {
+    const before = { ...trade(1), entryTime: 1, exitTime: 2 }
+    const carry = { ...trade(2), entryTime: 2, exitTime: 5 }
+    const inside = { ...trade(3), entryTime: 4, exitTime: 4 }
+    const open = { ...trade(4, true), entryTime: 5 }
+    const later = { ...trade(-1), entryTime: 6, exitTime: 7 }
+    const unknown = { ...trade(0), entryTime: 1, exitTime: null }
+    expect(overlappingTrades([before, carry, inside, open, later, unknown], 3, 5)).toEqual([carry, inside, open])
+    expect(overlappingTrades([before, carry], 2, 2)).toEqual([before, carry])
+  })
+
   it('按回撤金额找最近前高、最早谷底和首次收复，百分比最大的一段不一定相同', () => {
     const window = (equity: number[]) =>
       drawdownWindow(

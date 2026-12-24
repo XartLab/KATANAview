@@ -98,6 +98,7 @@ export function EquityCurve({
   references = [],
   readout,
   summary,
+  actions,
 }: {
   points: readonly EquityCurvePoint[]
   /** 标题：一行只写名字，后面跟图例（组件卡 EquityCurve）。 */
@@ -116,6 +117,7 @@ export function EquityCurve({
   readout?: (point: EquityCurvePoint, index: number) => ReactNode
   /** 选区摘要。悬停时原位切换为该时刻的读数。 */
   summary?: ReactNode
+  actions?: ReactNode
 }) {
   const host = useRef<SVGSVGElement>(null)
   const { t } = useLingui()
@@ -226,6 +228,7 @@ export function EquityCurve({
             {reference.name}
           </span>
         ))}
+        {actions}
       </div>
       {readout && <div className="k-eq-readout">{!shown && summary ? summary : readout(points[index], index)}</div>}
       <svg ref={host} width="100%" height={HEIGHT} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}>

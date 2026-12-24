@@ -25,6 +25,13 @@ function isClosed(trade: BacktestTrade): trade is BacktestTrade & { exitTime: nu
 
 type TradingHour = { pnl: number; trades: BacktestTrade[] }
 
+/** 持仓与选中的 K 线区间相交。按两端的柱时刻比较，含在首根平仓和在末根开仓。 */
+export function overlappingTrades(trades: readonly BacktestTrade[], from: number, to: number) {
+  return trades.filter(
+    (trade) => trade.entryTime <= to && (trade.open || (trade.exitTime !== null && trade.exitTime >= from)),
+  )
+}
+
 /** #3131：周一到周日，按显示时区的进场小时归组。保留原交易供图表定位和回放。 */
 export function tradingHours(trades: readonly BacktestTrade[], zone: DisplayZone) {
   const clock = zonedClock(zone)

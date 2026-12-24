@@ -31,7 +31,15 @@ import type { BacktestResult, BacktestTrade } from '../../connections/sources/re
 import { analyze, type Analysis, type CurveReading } from './analysis-model'
 import { sectionsCsv, symbolRows, type SymbolRun } from './export-model'
 import { useReportLabels } from './use-report-labels'
-import { closedTrades, drawdownWindow, equityPoints, focusedTrade, reportStats, reportTitle } from './report-model'
+import {
+  closedTrades,
+  drawdownWindow,
+  equityPoints,
+  focusedTrade,
+  overlappingTrades,
+  reportStats,
+  reportTitle,
+} from './report-model'
 import { DEFAULT_RISK_FREE_PERCENT, MIN_SAMPLE_HELD_DAYS, MIN_SAMPLE_TRADES } from './risk-model'
 import { BacktestRules, PriceBasisNote } from './BacktestRules'
 import { ConstraintsReport } from './ConstraintsReport'
@@ -42,7 +50,7 @@ import '../../styles/backtest.css'
 
 // 回测面板（策略报告，M3 #1993）：图上加了策略脚本（声明里有 strategy），这里出那份策略在回放撮合上的报告。
 // #2997，KatanaUI StrategyReport 由平仓重算。逐 K 权益、基准、成交约束、跨标的和含未平的原始明细保留独立入口。
-type Tab = 'closed' | 'overview' | 'hours' | 'performance' | 'constraints' | 'symbols' | 'trades'
+type Tab = 'closed' | 'overview' | 'hours' | 'performance' | 'constraints' | 'symbols' | 'trades' | 'interval'
 
 const money = (value: number) => (Number.isFinite(value) ? value.toFixed(2) : '—')
 const signed = (value: number) => (value > 0 ? `+${money(value)}` : money(value))
@@ -110,7 +118,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
     <Segmented
       size="sm"
       label={t`报告页`}
-      value={tab}
+      value={tab === 'interval' ? 'trades' : tab}
       onValue={(value) => setTab(value as Tab)}
       options={[
         ['overview', t`权益与回撤`],
@@ -210,6 +218,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         runs={runs}
         tab={tab}
         tabs={tabs}
+        setTab={setTab}
         riskFree={riskFree}
         tick={resolved.state === 'ready' ? resolved.instrument.tickSize : undefined}
       />
@@ -223,6 +232,7 @@ function RunView({
   runs,
   tab,
   tabs,
+  setTab,
   riskFree,
   tick,
 }: {
@@ -231,6 +241,7 @@ function RunView({
   runs: readonly StrategyRun[]
   tab: Tab
   tabs: ReactNode
+  setTab: (tab: Tab) => void
   riskFree: number
   tick?: number
 }) {
@@ -243,6 +254,7 @@ function RunView({
   const status = run.status
   const focus = useTradeFocus(workspaceId, run.chartId)
   const [range, setRange] = useState<string | { first: number; last: number }>('all')
+  const [interval, setDetailPeriod] = useState<{ from: number; to: number } | null>(null)
   const result = status.kind === 'done' ? status.result : null
   const stats = useMemo(
     () => (result ? reportStats(result.trades, result.equity, run.initialCapital) : null),
@@ -340,6 +352,8 @@ function RunView({
     const windowLabel = (i: number) =>
       run.cadence === 'intraday' ? formatMonthDayMinute(points[i]!.time, zone) : when(points[i]!.time)
     const view = brushed ? 'brushed' : drawdown ? 'drawdown' : (active?.[0] ?? 'all')
+    const from = run.times[start]
+    const to = run.times[end - 1]
     const references = [
       ...(analysis.buyHold
         ? [
@@ -391,6 +405,21 @@ function RunView({
         </div>
         <EquityCurve
           key={view}
+          actions={
+            view !== 'all' &&
+            from != null &&
+            to != null && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  setDetailPeriod({ from, to })
+                  setTab('interval')
+                }}
+              >
+                {t`区间交易 ${overlappingTrades(result.trades, from, to).length}`}
+              </Button>
+            )
+          }
           summary={
             drawdown && (
               <>
@@ -672,6 +701,24 @@ function RunView({
           maxHeight={360}
           collapseColumns={false}
         />
+      </>
+    )
+  }
+  if (tab === 'interval' && interval) {
+    const { from, to } = interval
+    const related = overlappingTrades(result.trades, from, to)
+    return (
+      <>
+        <div className="kc-backtest-bar">
+          <Button size="sm" onClick={() => setTab('overview')}>{t`返回曲线`}</Button>
+          <span>{t`${when(from)} 至 ${when(to)} · 期间持仓 ${related.length} 笔`}</span>
+          <Button size="sm" onClick={() => setTab('trades')}>{t`全部交易`}</Button>
+        </div>
+        {related.length === 0 ? (
+          <p className="kc-backtest-note">{t`选区内没有持仓。`}</p>
+        ) : (
+          renderTrades(related, `${from}:${to}`)
+        )}
       </>
     )
   }
