@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { BacktestTrade } from '../../connections/sources/research'
 import { zoneLabel, type DisplayZone } from '../../time/zone'
+import { Button } from '../../ui/Button'
 import { tradingHours } from './report-model'
 
 // #3131：星期 × 小时参考 https://uiarc.dev/components/blocks/activity-terrain（2026-12-24），
@@ -26,8 +27,8 @@ export function TradingHours({
 }) {
   const { t } = useLingui()
   const week = useMemo(() => tradingHours(trades, zone), [trades, zone])
-  const [picked, setPicked] = useState<{ week: typeof week; row: number; col: number } | null>(null)
-  const selected = picked?.week === week ? picked : null
+  // 行情更新会替换回测数组。保留所选时段，逐次用新结果找交易；报告、参数或时区切换由外层 key 重置。
+  const [selected, setSelected] = useState<{ row: number; col: number } | null>(null)
   if (!week.some((day) => day.some(Boolean)))
     return <p className="kc-backtest-note">{t`暂无出场时间和价格完整的已平仓交易。`}</p>
   const days = [t`周一`, t`周二`, t`周三`, t`周四`, t`周五`, t`周六`, t`周日`]
@@ -38,6 +39,18 @@ export function TradingHours({
   }))
   const cell = selected && week[selected.row]![selected.col]
   const time = selected && `${days[selected.row]} · ${columns[selected.col]!.label}`
+  if (selected && cell)
+    return (
+      <>
+        <div className="kc-backtest-bar">
+          <Button size="sm" onClick={() => setSelected(null)}>{t`全部时段`}</Button>
+          <span>
+            {t`${time} · ${cell.trades.length} 笔 · 净盈亏 ${signed(cell.pnl)}`} · {zoneLabel(zone)}
+          </span>
+        </div>
+        {renderTrades(cell.trades, `${selected.row}:${selected.col}`)}
+      </>
+    )
   return (
     <>
       <p className="kc-backtest-note">
@@ -51,7 +64,7 @@ export function TradingHours({
         scale="diverging"
         formatValue={signed}
         selected={selected}
-        onSelect={(row, col) => setPicked({ week, row: Number(row), col: Number(col) })}
+        onSelect={(row, col) => setSelected({ row: Number(row), col: Number(col) })}
         labels={{
           grid: t`交易时段`,
           corner: t`进场`,
@@ -61,12 +74,7 @@ export function TradingHours({
           cell: (day, hour, value, count) => `${day} · ${hour} · ${value} · ${count ?? t`无交易`}`,
         }}
       />
-      {selected && (
-        <p aria-live="polite">
-          {cell ? t`${time} · ${cell.trades.length} 笔 · 净盈亏 ${signed(cell.pnl)}` : t`${time} · 无已平仓交易`}
-        </p>
-      )}
-      {cell && selected && renderTrades(cell.trades, `${selected.row}:${selected.col}`)}
+      {selected && <p aria-live="polite">{t`${time} · 无已平仓交易`}</p>}
     </>
   )
 }
