@@ -18,7 +18,7 @@ msgstr "{0} {date}：没取到数据"
 msgid "{0} {date}：涨停 {count} 只，{1}"
 msgstr "{0} {date}：涨停 {count} 只，{1}"
 
-#. placeholder {0}: countText(summary.hottest.today)
+#. placeholder {0}: countText(n)
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgctxt "涨停只数"
 msgid "{0} 只"
@@ -53,9 +53,10 @@ msgstr "5 日"
 msgid "5 日合计"
 msgstr "5 日合计"
 
+#. placeholder {0}: days[days.length - 1] ?? ''
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
-msgid "交易日 {date}"
-msgstr "交易日 {date}"
+msgid "交易日 {0}"
+msgstr "交易日 {0}"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "今日新晋"
@@ -68,6 +69,15 @@ msgid "共 {0} 只，列前 {1} 只"
 msgstr "共 {0} 只，列前 {1} 只"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "最右是当日"
+msgstr "最右是当日"
+
+#. placeholder {0}: list[0].theme
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "最快 {0}"
+msgstr "最快 {0}"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "最热"
 msgstr "最热"
 
@@ -76,12 +86,17 @@ msgid "判不了"
 msgstr "判不了"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
-msgid "判定"
-msgstr "判定"
-
-#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "判定：当日比前 4 日（取到的天）平均只数，当日至少 2 只、多出至少 2 只且到 1.5 倍算升温，反过来算退潮；前 4 日都是 0、当日至少 2 只算新晋。门槛是起步值，待定。某天没取到的格子空着，不当 0。"
 msgstr "判定：当日比前 4 日（取到的天）平均只数，当日至少 2 只、多出至少 2 只且到 1.5 倍算升温，反过来算退潮；前 4 日都是 0、当日至少 2 只算新晋。门槛是起步值，待定。某天没取到的格子空着，不当 0。"
+
+#. placeholder {0}: countText(yesterday)
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "前 1 日 {0}"
+msgstr "前 1 日 {0}"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "前 1 日没取到"
+msgstr "前 1 日没取到"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "前 4 日均 → 当日"
@@ -113,9 +128,10 @@ msgstr "取不到当日成员：{0}"
 msgid "取不到题材轮动矩阵"
 msgstr "取不到题材轮动矩阵"
 
+#. placeholder {0}: liftText(trend.lift)
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
-msgid "变化"
-msgstr "变化"
+msgid "变化 {0}"
+msgstr "变化 {0}"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgctxt "涨停只数"
@@ -128,6 +144,10 @@ msgid "少"
 msgstr "少"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "当日"
+msgstr "当日"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 #: src/panels/cn-theme-heat/spec.tsx
 msgid "当日只数"
 msgstr "当日只数"
@@ -137,10 +157,6 @@ msgstr "当日只数"
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "当日涨停 {0} 只，最高 {1} 板"
 msgstr "当日涨停 {0} 只，最高 {1} 板"
-
-#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
-msgid "当日涨停题材"
-msgstr "当日涨停题材"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "当日这个题材没有涨停，没有成员可列"
@@ -198,8 +214,17 @@ msgid "没有退潮的题材"
 msgstr "没有退潮的题材"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "涨停题材"
+msgstr "涨停题材"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "看全部"
 msgstr "看全部"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgctxt "这天没取到数据"
+msgid "缺"
+msgstr "缺"
 
 #. placeholder {0}: members.leader
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
@@ -212,6 +237,11 @@ msgstr "联动龙头 {0}"
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "聚焦{0}：前 4 日均 {1} 只，当日 {2} 只"
 msgstr "聚焦{0}：前 4 日均 {1} 只，当日 {2} 只"
+
+#. placeholder {0}: liftText(diff)
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "较前 1 日 {0}"
+msgstr "较前 1 日 {0}"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "这 5 个交易日都没有涨停题材"

@@ -26,9 +26,20 @@ test('题材升温退潮：读数、记号与走势、悬停换读数、聚焦�
   })
   const root = page.locator('.kc-cth')
   const readout = root.getByRole('status').first()
-  await expect(readout).toContainText('当日涨停题材2', { timeout: 30_000 })
-  await expect(readout).toContainText('模拟题材 A')
-  await expect(readout).toContainText('交易日 2026-09-30')
+  // 读数格：涨停题材 2（较前 1 日 0）、最热模拟题材 A；交易日在排序开关那一行。
+  const tiles = readout.locator('.kc-cth-tile')
+  await expect(tiles.first()).toContainText('涨停题材', { timeout: 30_000 })
+  await expect(tiles.first().locator('.kc-cth-tile-value')).toHaveText('2')
+  await expect(tiles.first()).toContainText('较前 1 日 0')
+  await expect(tiles.nth(1).locator('.kc-cth-scope')).toHaveText('模拟题材 A')
+  await expect(root.locator('.kc-cth-bar .kc-cth-asof')).toHaveText('交易日 2026-09-30')
+  // 读数格的数是大号字（不小于 24px）。
+  expect(
+    await tiles
+      .first()
+      .locator('.kc-cth-tile-value')
+      .evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize)),
+  ).toBeGreaterThanOrEqual(24)
 
   // 5 个交易日：09-25（中秋）休市，往前数跳过它。
   await expect(root.locator('.k-theme-heat-date')).toHaveText(['09-23', '09-24', '09-28', '09-29', '09-30'])
@@ -39,8 +50,22 @@ test('题材升温退潮：读数、记号与走势、悬停换读数、聚焦�
   await expect(first.locator('.kc-cth-mark')).toHaveAttribute('data-verdict', 'flat')
   const spark = first.locator('.kc-cth-spark')
   const box = (await spark.boundingBox())!
-  expect(box.width).toBeGreaterThan(20)
-  expect(box.height).toBeGreaterThan(8)
+  expect(box.width).toBeGreaterThanOrEqual(64)
+  expect(box.height).toBeGreaterThanOrEqual(16)
+  // 末点旁写当日只数。
+  await expect(first.locator('.kc-cth-trail-count')).toHaveText('2')
+  // 热度面积有色相（顺序色阶是信息蓝），不是灰：当日那一格的底色蓝通道明显高于红通道。
+  const fill = await first
+    .locator('.k-theme-heat-cell')
+    .last()
+    .evaluate((cell) => getComputedStyle(cell).backgroundColor)
+  // color-mix 算出来的颜色读回来是 color(srgb r g b)（0–1），普通颜色是 rgb(…)（0–255）。
+  const scale = fill.startsWith('color(') ? 255 : 1
+  const [red, , blue] = fill
+    .replace(/^color\(srgb/, '')
+    .match(/[\d.]+/g)!
+    .map((part) => Number(part) * scale)
+  expect(blue! - red!).toBeGreaterThan(40)
   await expect(spark.locator('line')).toHaveCount(4)
   await expect(spark.locator('.kc-cth-spark-end')).toHaveCount(1)
   // 走势在当日那一格的右边（行尾），记号在题材名左边（行首）。
@@ -57,7 +82,7 @@ test('题材升温退潮：读数、记号与走势、悬停换读数、聚焦�
   // 悬停模拟题材 B 的第一天：读数换成它的 5 日只数与判定，那一天的列头点亮，A 那一行变淡。
   const b = root.locator('.k-theme-heat-row[data-theme="模拟题材 B"]')
   await b.locator('.k-theme-heat-cell').first().hover()
-  await expect(readout.locator('.kc-cth-scope strong')).toHaveText('模拟题材 B')
+  await expect(readout.locator('.kc-cth-scope')).toHaveText('模拟题材 B')
   await expect(readout).toContainText('持平')
   await expect(readout).toContainText('悬停 2026-09-23')
   await expect(root.locator('.k-theme-heat-date[data-kc-col]')).toHaveText('09-23')
@@ -69,7 +94,7 @@ test('题材升温退潮：读数、记号与走势、悬停换读数、聚焦�
     root.locator(`.k-theme-heat-row[data-theme="${theme}"]`).evaluate((row) => Number(getComputedStyle(row).opacity))
   await expect.poll(() => opacity('模拟题材 B')).toBeLessThan(0.5)
   expect(await opacity('模拟题材 A')).toBe(1)
-  await expect(readout.locator('.kc-cth-scope strong')).toHaveText('模拟题材 A')
+  await expect(readout.locator('.kc-cth-scope')).toHaveText('模拟题材 A')
   const detail = root.getByRole('region', { name: '模拟题材 A的当日成员' })
   await expect(detail).toContainText('当日涨停 2 只')
   await expect(root.getByRole('region', { name: '升温最快' })).toHaveCount(0)

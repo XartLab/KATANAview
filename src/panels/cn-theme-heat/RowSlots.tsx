@@ -10,10 +10,10 @@ import { verdictTone } from './cn-theme-heat-model'
 // cn-theme-heat.css 给行加一列在最前（记号，order: -1）、一列在最后（走势，order: 99），件以后在行里插格子也不会把它们挤到中间。
 // 行跟着件按 key 搬家（换序），portal 的内容随行一起走，位移过渡（use-row-flip.ts）也就一起动。该搬回 KatanaUI：件加 lead / trail 插槽，见 PR 正文。
 
-/** 走势画布：40 × 16，左右各留 2 让末点的圆不被切。 */
-const W = 40
-const H = 16
-const PAD = 2
+/** 走势画布：72 × 18（评审：30px 宽看不出形状，要 64–80px），四边留 3 让末点的圆（半径 3）不被切。 */
+const W = 72
+const H = 18
+const PAD = 3
 
 /** 迷你走势：只数按这一行自己的最大值缩放（看走向；大小看格子的浓淡），没取到的天断开，末点按判定着色。 */
 export function Sparkline({ trend }: { trend: ThemeTrend }) {
@@ -41,13 +41,7 @@ export function Sparkline({ trend }: { trend: ThemeTrend }) {
         <circle className="kc-cth-spark-lone" cx={x(present[0]!.i)} cy={y(present[0]!.v)} r={1} />
       )}
       {last !== null && (
-        <circle
-          className="kc-cth-spark-end"
-          data-tone={verdictTone(trend.verdict)}
-          cx={x(n - 1)}
-          cy={y(last)}
-          r={2.25}
-        />
+        <circle className="kc-cth-spark-end" data-tone={verdictTone(trend.verdict)} cx={x(n - 1)} cy={y(last)} r={3} />
       )}
     </svg>
   )
@@ -129,6 +123,9 @@ export function RowSlots({
             <VerdictMark trend={trend} />
             <span className="kc-cth-trail" role="gridcell" aria-label={sparkLabel(trend)}>
               <Sparkline trend={trend} />
+              <span className="kc-cth-trail-count" data-tone={verdictTone(trend.verdict)} aria-hidden="true">
+                {trend.today ?? ''}
+              </span>
             </span>
           </>,
           row,

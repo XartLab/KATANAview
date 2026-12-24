@@ -18,7 +18,7 @@ msgstr "{0} {date}: no data"
 msgid "{0} {date}：涨停 {count} 只，{1}"
 msgstr "{0} {date}: {count} limit-ups, {1}"
 
-#. placeholder {0}: countText(summary.hottest.today)
+#. placeholder {0}: countText(n)
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgctxt "涨停只数"
 msgid "{0} 只"
@@ -53,9 +53,10 @@ msgstr "5 days"
 msgid "5 日合计"
 msgstr "5-day total"
 
+#. placeholder {0}: days[days.length - 1] ?? ''
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
-msgid "交易日 {date}"
-msgstr "Trading day {date}"
+msgid "交易日 {0}"
+msgstr "Trading day {0}"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "今日新晋"
@@ -68,6 +69,15 @@ msgid "共 {0} 只，列前 {1} 只"
 msgstr "{0} in total, first {1} shown"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "最右是当日"
+msgstr "Rightmost is today"
+
+#. placeholder {0}: list[0].theme
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "最快 {0}"
+msgstr "Fastest: {0}"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "最热"
 msgstr "Hottest"
 
@@ -76,12 +86,17 @@ msgid "判不了"
 msgstr "Unknown"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
-msgid "判定"
-msgstr "Verdict"
-
-#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "判定：当日比前 4 日（取到的天）平均只数，当日至少 2 只、多出至少 2 只且到 1.5 倍算升温，反过来算退潮；前 4 日都是 0、当日至少 2 只算新晋。门槛是起步值，待定。某天没取到的格子空着，不当 0。"
 msgstr "Verdict: today's count against the average of the prior 4 days (days with data). Heating up: at least 2 today, at least 2 more and at least 1.5×; cooling off is the reverse; new: zero on all prior days and at least 2 today. The thresholds are starting values, not final. A day without data is left empty, not counted as 0."
+
+#. placeholder {0}: countText(yesterday)
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "前 1 日 {0}"
+msgstr "Previous day {0}"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "前 1 日没取到"
+msgstr "No data for the previous day"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "前 4 日均 → 当日"
@@ -113,9 +128,10 @@ msgstr "Cannot load today's members: {0}"
 msgid "取不到题材轮动矩阵"
 msgstr "Cannot load the theme rotation matrix"
 
+#. placeholder {0}: liftText(trend.lift)
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
-msgid "变化"
-msgstr "Change"
+msgid "变化 {0}"
+msgstr "Change {0}"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgctxt "涨停只数"
@@ -128,6 +144,10 @@ msgid "少"
 msgstr "Fewer"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "当日"
+msgstr "Day 0"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 #: src/panels/cn-theme-heat/spec.tsx
 msgid "当日只数"
 msgstr "Today"
@@ -137,10 +157,6 @@ msgstr "Today"
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "当日涨停 {0} 只，最高 {1} 板"
 msgstr "{0} limit-ups today, highest streak {1}"
-
-#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
-msgid "当日涨停题材"
-msgstr "Themes with limit-ups today"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "当日这个题材没有涨停，没有成员可列"
@@ -198,8 +214,17 @@ msgid "没有退潮的题材"
 msgstr "No themes cooling off"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "涨停题材"
+msgstr "Limit-up themes"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "看全部"
 msgstr "Show all"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgctxt "这天没取到数据"
+msgid "缺"
+msgstr "missing"
 
 #. placeholder {0}: members.leader
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
@@ -212,6 +237,11 @@ msgstr "Link leader {0}"
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "聚焦{0}：前 4 日均 {1} 只，当日 {2} 只"
 msgstr "Focus {0}: prior 4-day average {1}, today {2}"
+
+#. placeholder {0}: liftText(diff)
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "较前 1 日 {0}"
+msgstr "{0} vs previous day"
 
 #: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
 msgid "这 5 个交易日都没有涨停题材"

@@ -19,6 +19,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  type ReactNode,
 } from 'react'
 import '../../styles/cn-theme-heat.css'
 import { Segmented } from '../../ui/Segmented'
@@ -89,6 +90,10 @@ function ThemeHeat({
   const matrixRows = useMemo(() => heatRows(sorted), [sorted])
   // 整列没取到的天（那天的涨停原因表取不到）：列空着，图下写明是哪天，免得当成那天没有涨停。
   const missing = days.filter((_, index) => trends.length > 0 && trends.every((trend) => trend.cells[index] === null))
+  // 前 1 日有涨停的题材数（读数格「较前 1 日」）；那天整列没取到是 null。
+  const prev = days.length - 2
+  const prevThemes =
+    prev < 0 || missing.includes(days[prev]!) ? null : trends.filter((trend) => (trend.cells[prev] ?? 0) > 0).length
 
   // 聚焦的题材在数据刷新后没了（换了交易日），清掉。
   const focusedTrend = focused === null ? undefined : byTheme.get(focused)
@@ -104,6 +109,7 @@ function ThemeHeat({
     flat: t({ message: '持平', context: '题材走向' }),
     unknown: t`判不了`,
   }
+  const missingLabel = t({ message: '缺', context: '这天没取到数据' })
   const sortNames: Record<ThemeTrendSort, string> = { today: t`当日只数`, total: t`5 日合计`, lift: t`升温幅度` }
 
   // 压暗：在件画的行上打标记（件没有受控的聚焦行，见 RowSlots.tsx 的说明），CSS 按 data-kc-active 把别的行退到背景。
@@ -116,6 +122,9 @@ function ThemeHeat({
     plot.querySelectorAll<HTMLElement>('.k-theme-heat-date').forEach((head, col) => {
       if (col === focusCol) head.dataset.kcCol = ''
       else delete head.dataset.kcCol
+      // 整列没取到的那天：列头标「缺」（CSS 的 ::after 读这个属性，字跟界面语言走），格子保持全空。
+      if (missing.includes(days[col] ?? '')) head.dataset.kcMissing = missingLabel
+      else delete head.dataset.kcMissing
     })
   })
 
@@ -159,6 +168,7 @@ function ThemeHeat({
         col={focusCol}
         days={days}
         summary={summary}
+        prevThemes={prevThemes}
         verdictNames={verdictNames}
         focused={active !== undefined}
       />
@@ -174,6 +184,7 @@ function ThemeHeat({
             ctx.dispatch({ type: 'set', key: 'sort', value })
           }}
         />
+        <span className="kc-cth-asof">{t`交易日 ${days[days.length - 1] ?? ''}`}</span>
       </div>
       <div
         className="kc-cth-plot"
@@ -224,12 +235,52 @@ function ThemeHeat({
   )
 }
 
-/** 图上方读数（六条之一）。没悬停：当日涨停题材数、最热题材、升温 / 退潮 / 新晋各几个、交易日；悬停或聚焦一个题材：它的 5 日只数、变化、判定。 */
+/** 一块读数格：上面一行小字是名目，中间大号的数，下面一行小字写变化。 */
+function Tile({
+  label,
+  value,
+  sub,
+  tone,
+  subTone,
+  mark,
+  wide,
+}: {
+  /** 窄面板里占两列（放题材名的格）。 */
+  wide?: boolean
+  label: string
+  value: ReactNode
+  sub: ReactNode
+  tone?: 'up' | 'down'
+  subTone?: 'up' | 'down'
+  mark?: ReactNode
+}) {
+  return (
+    <div className="kc-cth-tile" data-wide={wide || undefined}>
+      <dt>
+        {mark}
+        {label}
+      </dt>
+      <dd className="kc-cth-tile-value" data-tone={tone}>
+        {value}
+      </dd>
+      <dd className="kc-cth-tile-sub" data-tone={subTone}>
+        {sub}
+      </dd>
+    </div>
+  )
+}
+
+/**
+ * 图上方读数（六条之一），照 Arc Cohort retention 的 KPI 区做成几块读数格：大号的数，下面一行写变化。
+ * 没悬停：涨停题材数（较前 1 日）、最热题材（前 4 日均→当日）、升温 / 退潮 / 新晋各几个（最快的是谁）；
+ * 悬停或聚焦一个题材：题材与判定、当日只数（前 1 日）、前 4 日均→当日（变化）、5 日只数（悬停的那天加粗）。
+ */
 function Readout({
   trend,
   col,
   days,
   summary,
+  prevThemes,
   verdictNames,
   focused,
 }: {
@@ -237,79 +288,96 @@ function Readout({
   col: number | null
   days: readonly string[]
   summary: ReturnType<typeof themeTrendSummary>
+  prevThemes: number | null
   verdictNames: Record<ThemeVerdict, string>
   focused: boolean
 }) {
   const { t } = useLingui()
-  const date = days[days.length - 1] ?? ''
-  if (trend)
+  const pieces = (n: number | null) => t({ message: `${countText(n)} 只`, context: '涨停只数' })
+  if (trend) {
+    const tone = verdictTone(trend.verdict)
+    const yesterday = trend.cells.length > 1 ? (trend.cells[trend.cells.length - 2] ?? null) : null
     return (
       <div className="kc-cth-readout" role="status" aria-live="polite" data-focused={focused || undefined}>
-        <span className="kc-cth-scope">
-          <VerdictMark trend={trend} />
-          <strong>{trend.theme}</strong>
-        </span>
-        <dl className="kc-cth-stats">
-          <div className="kc-cth-days">
-            <dt>{t`5 日`}</dt>
-            <dd>
-              {trend.cells.map((cell, index) => (
-                <span key={days[index]} data-col={index === col || undefined} title={days[index]}>
-                  {countText(cell)}
-                </span>
-              ))}
-            </dd>
-          </div>
-          <div>
-            <dt>{t`前 4 日均 → 当日`}</dt>
-            <dd>{changeText(trend)}</dd>
-          </div>
-          <div>
-            <dt>{t`变化`}</dt>
-            <dd data-tone={verdictTone(trend.verdict)}>{liftText(trend.lift)}</dd>
-          </div>
-          <div>
-            <dt>{t`判定`}</dt>
-            <dd data-tone={verdictTone(trend.verdict)}>{verdictNames[trend.verdict]}</dd>
-          </div>
+        <dl className="kc-cth-tiles">
+          <Tile
+            wide
+            label={t`题材`}
+            value={<span className="kc-cth-scope">{trend.theme}</span>}
+            sub={verdictNames[trend.verdict]}
+            subTone={tone}
+            mark={<VerdictMark trend={trend} />}
+          />
+          <Tile label={t`当日`} value={pieces(trend.today)} sub={t`前 1 日 ${countText(yesterday)}`} />
+          <Tile
+            label={t`前 4 日均 → 当日`}
+            value={changeText(trend)}
+            tone={tone}
+            sub={t`变化 ${liftText(trend.lift)}`}
+            subTone={tone}
+          />
+          <Tile
+            label={t`5 日`}
+            value={
+              <span className="kc-cth-days">
+                {trend.cells.map((cell, index) => (
+                  <span key={days[index]} data-col={index === col || undefined} title={days[index]}>
+                    {countText(cell)}
+                  </span>
+                ))}
+              </span>
+            }
+            sub={col === null ? t`最右是当日` : t`悬停 ${days[col] ?? ''}`}
+          />
         </dl>
-        <span className="kc-cth-asof">{col === null ? t`交易日 ${date}` : t`悬停 ${days[col] ?? ''}`}</span>
       </div>
     )
+  }
+  const diff = summary.themesToday !== null && prevThemes !== null ? summary.themesToday - prevThemes : null
+  const fastest = (list: readonly ThemeTrend[]) => (list[0] ? t`最快 ${list[0].theme}` : '—')
   return (
     <div className="kc-cth-readout" role="status" aria-live="polite">
-      <dl className="kc-cth-stats">
-        <div>
-          <dt>{t`当日涨停题材`}</dt>
-          <dd>{summary.themesToday === null ? '—' : summary.themesToday}</dd>
-        </div>
-        <div>
-          <dt>{t`最热`}</dt>
-          <dd>
-            {summary.hottest ? (
+      <dl className="kc-cth-tiles">
+        <Tile
+          label={t`涨停题材`}
+          value={summary.themesToday === null ? '—' : summary.themesToday}
+          sub={diff === null ? t`前 1 日没取到` : t`较前 1 日 ${liftText(diff)}`}
+        />
+        <Tile
+          wide
+          label={t`最热`}
+          value={
+            summary.hottest ? (
               <>
-                {summary.hottest.theme}{' '}
-                <small>{t({ message: `${countText(summary.hottest.today)} 只`, context: '涨停只数' })}</small>
+                <span className="kc-cth-scope">{summary.hottest.theme}</span>
+                <small>{pieces(summary.hottest.today)}</small>
               </>
             ) : (
               '—'
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>{t`升温`}</dt>
-          <dd data-tone={summary.counts.rising > 0 ? 'up' : undefined}>{summary.counts.rising}</dd>
-        </div>
-        <div>
-          <dt>{t`退潮`}</dt>
-          <dd data-tone={summary.counts.fading > 0 ? 'down' : undefined}>{summary.counts.fading}</dd>
-        </div>
-        <div>
-          <dt>{t`新晋`}</dt>
-          <dd data-tone={summary.counts.new > 0 ? 'up' : undefined}>{summary.counts.new}</dd>
-        </div>
+            )
+          }
+          sub={summary.hottest ? changeText(summary.hottest) : '—'}
+          subTone={summary.hottest ? verdictTone(summary.hottest.verdict) : undefined}
+        />
+        <Tile
+          label={t`升温`}
+          value={summary.counts.rising}
+          tone={summary.counts.rising > 0 ? 'up' : undefined}
+          sub={fastest(summary.rising)}
+        />
+        <Tile
+          label={t`退潮`}
+          value={summary.counts.fading}
+          tone={summary.counts.fading > 0 ? 'down' : undefined}
+          sub={fastest(summary.fading)}
+        />
+        <Tile
+          label={t`新晋`}
+          value={summary.counts.new}
+          tone={summary.counts.new > 0 ? 'up' : undefined}
+          sub={summary.fresh[0] ? summary.fresh[0].theme : '—'}
+        />
       </dl>
-      <span className="kc-cth-asof">{t`交易日 ${date}`}</span>
     </div>
   )
 }
