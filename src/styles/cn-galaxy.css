@@ -1,0 +1,223 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 全市场星系（#3129）：上读数、中星系、下答案。面板矮时整块滚；星系按剩下的高定宽（件的宽高比 800:520）。
+   颜色只读语义 token：涨 / 跌读 --pnl-up / --pnl-down（根上 data-updown 互换，红涨绿跌跟用户设置走）。 */
+
+.kc-cng {
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 8px 12px 12px;
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+  /* 图的宽：读数约 48、件的工具行 34、色例 22、读数行与来源 44、答案五行约 150（标题 18 + 5 × 24 + 间距），合计约 300px；
+     余下的高 × 800/520（件的宽高比）是图能放的宽，不小于 480px（分组开关、大小开关与右上按钮排一行要这么宽）。 */
+  --kc-cng-w: max(480px, min(100%, calc((100cqh - 300px) * 800 / 520)));
+}
+
+.kc-cng [data-tone='up'] {
+  color: var(--pnl-up);
+}
+.kc-cng [data-tone='down'] {
+  color: var(--pnl-down);
+}
+
+/* ---- 读数（六条之一） ---- */
+.kc-cng-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--k-separable-borderColor, transparent);
+  border-radius: 6px;
+  transition: background-color var(--dur-snappy) var(--ease-snappy);
+}
+.kc-cng-readout[data-focused] {
+  background: var(--alpha-white-4);
+}
+.kc-cng-scope strong {
+  font-size: var(--text-title-size);
+  font-weight: 600;
+  color: var(--k-content-primary-foreground);
+}
+.kc-cng-scope small {
+  color: var(--k-content-body-foreground);
+}
+.kc-cng-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+}
+.kc-cng-stats div {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.kc-cng-stats dt {
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+}
+.kc-cng-stats dd {
+  margin: 0;
+  font-size: var(--text-title-size);
+  font-weight: 600;
+  color: var(--k-content-primary-foreground);
+}
+.kc-cng-stats dd[data-tone='up'] {
+  color: var(--pnl-up);
+}
+.kc-cng-stats dd[data-tone='down'] {
+  color: var(--pnl-down);
+}
+.kc-cng-asof {
+  margin-left: auto;
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+}
+
+/* ---- 大小口径：叠在件的分组开关那一行的右边，留出图右上三个按钮（表格、导出，约 64px）。 ---- */
+.kc-cng-size {
+  position: absolute;
+  top: 0;
+  right: 72px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  font-size: var(--text-caption-size);
+  color: var(--k-content-body-foreground);
+}
+
+/* ---- 星系 ---- */
+.kc-cng-chart {
+  position: relative;
+  flex: none;
+  width: var(--kc-cng-w);
+  margin-inline: auto;
+}
+/* 颜色敢给（六条之二）：件的发散色在深色底上 ±100 一档几乎看不见（#1f3a30 压在近黑的底上）。应用里把五档拉开：
+   ±2 用整色的涨跌色，±1 用涨跌色与中点灰对半混，深浅两个主题都看得清最外一档。canvas 画法从色例的底色取色，所以连色例一起改。
+   该搬回 KatanaUI：件或 token 出一套「面积可用」的高对比发散色，见 PR 正文。 */
+.kc-cng .k-galaxy .is-step2 {
+  background: var(--pnl-up);
+  fill: var(--pnl-up);
+}
+.kc-cng .k-galaxy .is-step1 {
+  background: color-mix(in srgb, var(--pnl-up) 55%, var(--div-mid));
+  fill: color-mix(in srgb, var(--pnl-up) 55%, var(--div-mid));
+}
+.kc-cng .k-galaxy .is-step-1 {
+  background: color-mix(in srgb, var(--pnl-down) 55%, var(--div-mid));
+  fill: color-mix(in srgb, var(--pnl-down) 55%, var(--div-mid));
+}
+.kc-cng .k-galaxy .is-step-2 {
+  background: var(--pnl-down);
+  fill: var(--pnl-down);
+}
+.kc-cng .k-galaxy-legend li {
+  color: var(--k-content-primary-foreground);
+}
+
+/* 聚焦压暗（六条之五，GalaxyVeil）：面板底色的纱盖在图上，只在聚焦的团上开洞；那一团的团名与悬停提示抬到纱上面。 */
+.kc-cng-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: kc-cng-veil-in var(--dur-snappy) var(--ease-snappy);
+}
+/* 压到大约两成可见（Arc 的悬停压暗在页面上看是这个量级，2026-12-24 截图目测）；视觉取值。 */
+.kc-cng-veil-fill {
+  fill: var(--k-surface-raised-background);
+  opacity: 0.8;
+}
+@keyframes kc-cng-veil-in {
+  from {
+    opacity: 0;
+  }
+}
+.kc-cng .k-galaxy-name::after {
+  content: var(--kc-cng-sub, none);
+  margin-left: 4px;
+  font-weight: 600;
+  color: var(--k-content-body-foreground);
+}
+.kc-cng .k-galaxy-name[data-kc-crowded]::after {
+  content: none;
+}
+.kc-cng .k-galaxy-name[data-kc-tone='up']::after {
+  color: var(--pnl-up);
+}
+.kc-cng .k-galaxy-name[data-kc-tone='down']::after {
+  color: var(--pnl-down);
+}
+.kc-cng .k-galaxy-name[data-kc-active] {
+  z-index: 2;
+}
+.kc-cng .k-galaxy-tip {
+  z-index: 3;
+}
+
+/* ---- 答案（六条之六） ---- */
+.kc-cng-answers {
+  width: var(--kc-cng-w);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 16px;
+}
+.kc-cng-answer h3 {
+  margin: 0 0 4px;
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  color: var(--k-content-body-foreground);
+}
+.kc-cng-answer ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-cng-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--k-content-primary-foreground);
+  font: inherit;
+  font-size: var(--text-data-size);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-cng-row:hover,
+.kc-cng-row[aria-pressed='true'] {
+  background: var(--alpha-white-4);
+}
+.kc-cng-row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.kc-cng-row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-cng-row-value {
+  font-weight: 600;
+}
+.kc-cng-row-meta {
+  min-width: 56px;
+  color: var(--k-content-body-foreground);
+  text-align: right;
+}

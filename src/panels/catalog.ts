@@ -391,6 +391,17 @@ export const CATALOG: readonly CatalogEntry[] = [
   group(
     () => i18n._({ id: 'panel.group.ashare.title', message: 'A 股' }),
     [
+      // 全市场星系（#3129）：是面板，不是分析工具（分析组件要登记在枢纽文件 analysis/definition.ts，排队中），只在 A 股与跨市场工作区出现。
+      ours(
+        'cnGalaxy',
+        () => i18n._({ id: 'panel.cnGalaxy.title', message: '全市场星系' }),
+        () =>
+          i18n._({
+            id: 'panel.cnGalaxy.reference',
+            message: 'KATANA 内置 · 全市场星系（功能参照 Arc Customer galaxy、复盘吧题材星图）',
+          }),
+        ['cn'],
+      ),
       cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-indices.title', message: 'A 股指数' }),
         'cn-indices',
