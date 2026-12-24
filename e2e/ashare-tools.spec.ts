@@ -756,6 +756,49 @@ test('ashare-tools-daily-digest-replay', async ({ page }) => {
   await expect(rows.filter({ has: page.locator('[data-col="date"]', { hasText: /09-(29|30)/ }) })).toHaveCount(0)
 })
 
+test('ashare-tools-sentiment-compare', async ({ page }) => {
+  // 情绪温度的今昨四项（#3115）：取每日汇总里分数那天与前一个交易日两行；档名与色带切点照数据的 emotionLabel（30 / 45 / 55 / 70）。
+  await open(page, 'cn-market-breadth', { height: 900 })
+  const gauge = page.locator('[data-slot="sentiment-gauge"]')
+  const compare = gauge.locator('[data-slot="sentiment-compare"]')
+  const cell = (key: string, col: 'today' | 'yesterday') =>
+    compare.locator(`tr[data-key="${key}"] td[data-col="${col}"]`)
+  const [before, today] = (await simDigest(sim, 'cn.dailyDigest', { days: 2 })).rows
+  expect(today!.date).toBe('2026-09-30')
+  await expect(cell('limitUp', 'today')).toHaveText(String(today!.limitUp))
+  await expect(cell('broken', 'today')).toHaveText(String(today!.broken))
+  await expect(cell('limitUp', 'yesterday')).toHaveText(String(before!.limitUp))
+  await expect(cell('sealRate', 'yesterday')).toHaveText(`${Number(before!.sealRate).toFixed(1)}%`)
+  // 档名只有一套：头上的字是五档之一，色带下的名字也是这五个，亮着的那一段跟头上的字是同一档。
+  const names = ['弱势', '偏弱', '震荡', '偏强', '强势']
+  await expect(gauge.locator('.k-sentiment-names span')).toHaveText(names)
+  const level = await gauge
+    .locator('[data-slot="sentiment-level"]')
+    .evaluate((el) => getComputedStyle(el, '::after').content.replace(/"/g, ''))
+  expect(names).toContain(level)
+  const lit = await gauge
+    .locator('.k-sentiment-seg')
+    .evaluateAll((segs) => segs.findIndex((seg) => getComputedStyle(seg).opacity === '1'))
+  expect(names[lit]).toBe(level)
+  // 色带按出厂切点分段：最窄的「震荡」那段是两头的三分之一（10 分对 30 分）。
+  const widths = await gauge
+    .locator('.k-sentiment-seg')
+    .evaluateAll((segs) => segs.map((seg) => seg.getBoundingClientRect().width))
+  expect(widths[2]! / widths[0]!).toBeGreaterThan(0.3)
+  expect(widths[2]! / widths[0]!).toBeLessThan(0.37)
+
+  // 复盘往日跟回放日走：选 09-28，前一个交易日是 09-24（09-25 中秋休市），不是表里位置上的上一行。
+  await open(page, 'cn-market-breadth', {
+    height: 900,
+    settings: { tool: 'cn-market-breadth', tradeDate: '2026-09-28' },
+  })
+  const replay = (await simDigest(sim, 'cn.dailyDigest', { days: 2, date: '2026-09-28' })).rows
+  expect(replay.map((row) => row.date)).toEqual(['2026-09-24', '2026-09-28'])
+  await expect(cell('limitUp', 'today')).toHaveText(String(replay[1]!.limitUp))
+  await expect(cell('limitUp', 'yesterday')).toHaveText(String(replay[0]!.limitUp))
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
 test('ashare-tools-close-compare', async ({ page }) => {
   await open(page, 'cn-close-compare', { width: 520, height: 620 })
   const [before, today] = (await simDigest(sim, 'cn.dailyDigest', { days: 2 })).rows
