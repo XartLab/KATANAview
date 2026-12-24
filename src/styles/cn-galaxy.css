@@ -182,12 +182,23 @@
 
 /* ---- 答案（六条之六） ---- */
 .kc-cng-answers {
+  container: kc-cng-answers / inline-size;
   width: var(--kc-cng-w);
   margin-inline: auto;
   display: grid;
   /* 图最窄 480px 时三列也放得下：3 × 148 + 2 × 12 = 468。 */
   grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
   gap: 8px 12px;
+}
+/* 答案窄（图最窄 480px 时一列不到 160px）放不下「名字 · 涨跌 · 附注」一行：附注挪到第二行，名字不被截成「沪…」。 */
+@container kc-cng-answers (width < 600px) {
+  .kc-cng-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .kc-cng-row-meta {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
 }
 .kc-cng-answer h3 {
   margin: 0 0 4px;
