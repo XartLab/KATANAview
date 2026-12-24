@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { clockOf } from '@katanaview/market/cn-board-intraday'
 import { boardTurns, type BoardTurns } from '@katanaview/market/cn-board-turns'
 import { pointAt, valueOf, type Line, type Metric } from './board-rotation-model'
 
@@ -24,7 +25,7 @@ export function bandRows(lines: readonly Line[], metric: Metric, until: number):
     const turns = boardTurns(
       line.points.flatMap((point) => {
         const value = point.m <= until ? valueOf(point, metric) : null
-        return value === null ? [] : [{ m: point.m, value }]
+        return value === null ? [] : [{ time: point.time, value }]
       }),
     )
     return turns ? [{ line, values, turns }] : []
@@ -48,6 +49,9 @@ export function sortBands(rows: readonly BandRow[], sort: BandSort): BandRow[] {
 /** 每组答案列几个。依据：图下一行放得下（三组、每组三个，700px 宽时一组约 230px），推导。 */
 const PICKS = 3
 
+/** 这一刻是不是午后（北京时间 13:00 起）。 */
+export const isAfternoon = (time: number): boolean => clockOf(time) >= '13:00'
+
 export type BandAnswers = { turned: BandRow[]; faded: BandRow[]; rebounded: BandRow[] }
 
 /** 图下的答案：午后才翻红并保持的（按现在的读数）、从高点回落最多的、从低点回升最多的；没有就是空的，不凑数。 */
@@ -59,7 +63,7 @@ export function bandAnswers(rows: readonly BandRow[]): BandAnswers {
       .slice(0, PICKS)
   return {
     turned: top(
-      rows.filter((row) => (row.turns.redSince ?? 0) > NOON),
+      rows.filter((row) => row.turns.redSince !== null && isAfternoon(row.turns.redSince)),
       (row) => row.turns.now,
     ),
     faded: top(rows, (row) => row.turns.fade ?? 0),

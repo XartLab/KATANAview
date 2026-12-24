@@ -527,8 +527,8 @@ msgstr "{0} account"
 msgid "{0} 账户的记录由适配器写，不从文件导入"
 msgstr "{0} account records come from the adapter, not from files"
 
-#. placeholder {0}: clockOfMinute(row.turns.highAt)
-#. placeholder {0}: clockOfMinute(row.turns.lowAt)
+#. placeholder {0}: clockOf(row.turns.highAt)
+#. placeholder {0}: clockOf(row.turns.lowAt)
 #. placeholder {1}: show(-row.turns.fade!)
 #. placeholder {1}: show(row.turns.rebound)
 #: src/analysis/adapters/BoardBandsView.tsx

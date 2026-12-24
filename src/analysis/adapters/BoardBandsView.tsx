@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { HorizonChart, HorizonLegend } from '@katana-ui/react/quant'
+import { clockOf } from '@katanaview/market/cn-board-intraday'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Segmented } from '../../ui/Segmented'
-import { bandAnswers, bandRows, NOON, sortBands, type BandRow, type BandSort } from '../board-bands-model'
+import { bandAnswers, bandRows, isAfternoon, NOON, sortBands, type BandRow, type BandSort } from '../board-bands-model'
 import { clockOfMinute, type Line, type Metric } from '../board-rotation-model'
 
 // 板块盘中轮动的「地平带」画法（#3117）：一个板块一行，09:30–15:00 从左到右，颜色越深越强。20 条线叠一张图认不出谁是谁，分成行就认得出。
@@ -175,19 +176,19 @@ export function BoardBandsView({
         {group(
           t`午后翻红`,
           answers.turned,
-          (row) => clockOfMinute(row.turns.redSince ?? 0),
-          end <= NOON ? t`午后开盘才有` : t`没有`,
+          (row) => clockOf(row.turns.redSince!),
+          bands.some((row) => isAfternoon(row.turns.nowAt)) ? t`没有` : t`午后开盘才有`,
         )}
         {group(
           t`冲高回落`,
           answers.faded,
-          (row) => t`${clockOfMinute(row.turns.highAt)} 起 ${show(-row.turns.fade!)}`,
+          (row) => t`${clockOf(row.turns.highAt)} 起 ${show(-row.turns.fade!)}`,
           t`没有`,
         )}
         {group(
           t`探底回升`,
           answers.rebounded,
-          (row) => t`${clockOfMinute(row.turns.lowAt)} 起 ${show(row.turns.rebound)}`,
+          (row) => t`${clockOf(row.turns.lowAt)} 起 ${show(row.turns.rebound)}`,
           t`没有`,
         )}
       </div>
