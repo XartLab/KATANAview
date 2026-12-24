@@ -197,23 +197,29 @@ test('research-ashare-score-expired', async ({ page }) => {
   await expect(expired).toHaveAttribute('data-expired', '13:00')
   await expect(expired).toHaveAttribute('title', '13:00 那次扫描起不再命中；这一行是 11:00 最后一次命中时的读数')
   await expect(table.getByRole('row', { name: /13:00 那次起不再命中/ })).toBeVisible()
-  // 失效行在表尾、读数是 11:00 那次的（涨跌幅 +1.42%），字是次要档的灰，跟命中的行不一样。
-  expect((await symbols.allTextContents()).at(-1)).toBe('309790.XSHE')
+  // 失效行在表尾、读数是 11:00 那次的（涨跌幅 +1.42%）；字是次要文字档的灰（跟命中的行不一样，涨跌色也换成灰）。
+  await expect(symbols.last()).toHaveText('309790.XSHE')
   await expect(expired).toContainText('+1.42%')
-  const colorOf = (row: ReturnType<typeof table.locator>) =>
-    row.getByRole('rowheader').evaluate((cell) => getComputedStyle(cell).color)
+  // 把次要文字档的 token 解析成 rgb（挂一个临时元素读算出来的颜色），再拿来比。
+  const secondary = await page.evaluate(() => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--k-content-secondary-foreground)'
+    document.body.append(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  })
+  await expect(expired.getByRole('rowheader')).toHaveCSS('color', secondary)
+  await expect(expired.getByRole('gridcell').filter({ hasText: '+1.42%' })).toHaveCSS('color', secondary)
   const live = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: '920999.BJSE' }) })
-  expect(await colorOf(expired)).not.toBe(await colorOf(live))
-  const secondary = await page.evaluate(() =>
-    getComputedStyle(document.documentElement).getPropertyValue('--k-content-secondary-foreground').trim(),
-  )
-  expect(secondary).not.toBe('')
+  await expect(live.getByRole('rowheader')).not.toHaveCSS('color', secondary)
   // 点表头排序：失效行仍留在表尾（只在自己那一节里排）。
   await table
     .getByRole('columnheader', { name: /涨跌幅/ })
     .getByRole('button')
     .click()
-  expect((await symbols.allTextContents()).at(-1)).toBe('309790.XSHE')
+  await expect(table.getByRole('columnheader', { name: /涨跌幅/ })).toHaveAttribute('aria-sort', /ascending|descending/)
+  await expect(symbols.last()).toHaveText('309790.XSHE')
 
   // 换到第二天：交易日变了，失效行清空。
   await setTime(page, FIXED_TIME + 24 * 3_600_000)
