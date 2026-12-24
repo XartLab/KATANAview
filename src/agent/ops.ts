@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { runPaperCycle, paperCycleSummary } from './paper-cycle'
+import { runPaperCycle, paperCycleSummary, watchPendingPaperCycle } from './paper-cycle'
 import { emptyFilter } from '@katanaview/market/catalog'
 import { searchInstruments } from '@katanaview/market/instruments'
 import { parseSymbolQuery } from '@katanaview/market/query'
@@ -118,6 +118,8 @@ export type OpContext = {
   /** 这个句柄建好时日志的最后一条编号：history() 只读这之后的（日志是整个页面共用的一份）。 */
   since: number
   proposalId?: string
+  /** 等待人工确认期间已失效，恢复连接或权限不会使这份计划重新生效。 */
+  invalidated?: boolean
 }
 
 /**
@@ -151,6 +153,8 @@ export type WriteSpec<A extends unknown[], R> = {
   kind: 'write'
   hint?: string
   resource: Resource
+  requires?: readonly Resource[]
+  onQueued?: (ctx: OpContext, id: string) => void
   /** 这次调用碰到的工作区。 */
   target?: (controller: ConsoleController, ...args: A) => WriteTarget
   /**
@@ -1034,7 +1038,9 @@ export const OPS = {
     >({
       resource: 'orders',
       hint: 'Arguments: [paper account ID, OKX USDT spot ref, quantity string, limit price string]. One approval for a single cycle: limit buy, cancel unfilled, market buy, reduce-only market sell. Never retry automatically.',
+      requires: ['tradeRead'],
       queue: paperCycleSummary,
+      onQueued: watchPendingPaperCycle,
       entry: () => ({ execution: true, action: { type: 'paper.cycle' } }),
       run: runPaperCycle,
     }),

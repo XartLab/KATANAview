@@ -180,6 +180,7 @@ type Written = Exclude<
   'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate' | 'margin.account'
 >
 type WithoutCid<Op extends Written> = Omit<TradingOpInput<Op>, 'cid'>
+type SendOptions = { resendOnDisconnect?: boolean }
 
 export function createExecutionClient(deps: ExecutionClientDeps) {
   const { link, ledger } = deps
@@ -386,8 +387,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
 
   // ---- 命令 ----
 
-  /** 命令：发出去等回答；确知没发出去（链路不在）直接说被拒；发出后断线，等链路回来用同一个 cid 重发一次。 */
-  async function send(op: TradingRequestOp, params: object): Promise<unknown> {
+  /** 发出后断线默认用同一个 cid 重发一次。一次确认的模拟计划断线即失效，交回结果未知。 */
+  async function send(op: TradingRequestOp, params: object, options?: SendOptions): Promise<unknown> {
     if (link.state() !== 'up') {
       link.wake?.()
       return reject('venue', NOT_CONNECTED)
@@ -396,7 +397,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     try {
       return await ask()
     } catch (error) {
-      if (!(error instanceof WireError) || error.code !== 'disconnected') return faultResult(error)
+      if (options?.resendOnDisconnect === false || !(error instanceof WireError) || error.code !== 'disconnected')
+        return faultResult(error)
     }
     // 断线时命令可能已经到了服务：同一个 cid 再发，服务回第一次的结果（没收到过就当新的执行）
     const back = await new Promise<boolean>((resolve) => {
@@ -420,8 +422,11 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     }
   }
 
-  const command = <Op extends Written>(op: Op, params: WithoutCid<Op>): Promise<ExecutionResult> =>
-    send(op, { cid: newCid(), ...params }) as Promise<ExecutionResult>
+  const command = <Op extends Written>(
+    op: Op,
+    params: WithoutCid<Op>,
+    options?: SendOptions,
+  ): Promise<ExecutionResult> => send(op, { cid: newCid(), ...params }, options) as Promise<ExecutionResult>
 
   const risk = {
     /** 一个账户的风控读数（risk.watch 推来的）；服务没有这个账户是 undefined。 */
@@ -486,12 +491,13 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
   return {
     store,
     // 命令（都是意图：服务按锁、风控、账户、场所重新判，回答是服务算好的）
-    place: (orderRequest: OrderRequest) => command('order.place', { request: orderRequest }),
+    place: (orderRequest: OrderRequest, options?: SendOptions) =>
+      command('order.place', { request: orderRequest }, options),
     amend: (
       order: string,
       patch: { qty?: string; price?: string; stopPrice?: string; triggerPxType?: TriggerPxType },
     ) => command('order.amend', { order, patch }),
-    cancel: (order: string) => command('order.cancel', { order }),
+    cancel: (order: string, options?: SendOptions) => command('order.cancel', { order }, options),
     /** 撤挂单：filter 只撤买单 / 卖单（side）或限价 / 止损单（kind，#1732 F7）；不给是这个账户（这个品种）全撤。 */
     cancelAll: (
       account: string,
