@@ -139,8 +139,8 @@
   --inset-x: 0px;
 }
 .kc-cth-plot .k-theme-heat-row {
-  /* 宽面板里格子封顶 88px（再宽只是一大片灰，数反而离得远），多出来的宽给题材名。 */
-  grid-template-columns: 14px minmax(88px, 1fr) repeat(var(--kc-cth-days, 5), minmax(36px, 88px)) 44px;
+  /* 宽面板里格子封顶 88px、题材名封顶 200px（再宽只是一大片灰，名字离数越来越远，宽面板截图里名字和第一格隔了 300 多 px），整行靠左。 */
+  grid-template-columns: 14px minmax(88px, 200px) repeat(var(--kc-cth-days, 5), minmax(36px, 88px)) 44px;
   transition: opacity var(--dur-hover) var(--ease-hover);
 }
 @container kc-cth (max-width: 419.98px) {
