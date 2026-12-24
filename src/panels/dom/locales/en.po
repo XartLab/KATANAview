@@ -47,6 +47,10 @@ msgid "Delta：这一档里 (主动买 − 主动卖) ÷ (主动买 + 主动卖)
 msgstr "Delta: (aggressive buy − aggressive sell) ÷ (aggressive buy + aggressive sell) in this level, from −100% to +100%, positive values carry a +; buy color when buyers dominate, sell color when sellers do. Always computed on volume (unchanged when the trade statistic is set to trade count). Range: {range}. It only says who dominated the trades already done in this level"
 
 #: src/panels/dom/spec.tsx
+msgid "DOM 交易与清理"
+msgstr "DOM trading and reset"
+
+#: src/panels/dom/spec.tsx
 msgid "MBO 区块"
 msgstr "MBO blocks"
 
@@ -212,6 +216,10 @@ msgstr "Bid bars"
 msgid "买量合计 {0}"
 msgstr "Bid size total {0}"
 
+#: src/panels/dom/spec.tsx
+msgid "交易"
+msgstr "Trades"
+
 #: src/panels/dom/use-dom-trading.ts
 msgid "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
 msgstr "Trading is locked (reduce-only): cancel and close still work; unlock in the top bar to place new orders."
@@ -266,7 +274,7 @@ msgstr "Signals"
 msgid "停在这里：点一下回到中间"
 msgstr "Stays here: click to re-center"
 
-#: src/panels/dom/DomBody.tsx
+#: src/panels/dom/dom-views.ts
 msgid "全部回到中间"
 msgstr "Re-center all"
 
@@ -439,6 +447,7 @@ msgstr "Aggregated"
 msgid "名义金额"
 msgstr "Notional value"
 
+#: src/panels/dom/dom-views.ts
 #: src/panels/dom/spec.tsx
 msgid "回到中间"
 msgstr "Re-center"
@@ -578,7 +587,7 @@ msgstr "Quick trade"
 msgid "总量"
 msgstr "Total volume"
 
-#: src/panels/dom/DomBody.tsx
+#: src/panels/dom/dom-views.ts
 msgid "恢复主动买卖"
 msgstr "Restore buys/sells"
 
@@ -758,6 +767,7 @@ msgstr "Display"
 msgid "显示两侧挂撤量"
 msgstr "Show pulling and stacking on both sides"
 
+#: src/panels/dom/dom-views.ts
 #: src/panels/dom/spec.tsx
 msgid "显示交易条并允许点价交易"
 msgstr "Show trading controls and enable click-to-trade"
@@ -845,6 +855,10 @@ msgstr "No account that can place orders"
 msgid "海洋"
 msgstr "Ocean"
 
+#: src/panels/dom/dom-views.ts
+msgid "清空主动买卖"
+msgstr "Clear market buys and sells"
+
 #. placeholder {0}: hotkeyText('dom.clearTrades')
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
@@ -855,7 +869,7 @@ msgstr "Clears buys/sells and last trades, settings stay (also press {0} when th
 msgid "清空成交"
 msgstr "Clear trades"
 
-#: src/panels/dom/DomBody.tsx
+#: src/panels/dom/dom-views.ts
 msgid "清空挂单增减"
 msgstr "Clear order changes"
 
@@ -970,6 +984,10 @@ msgstr "Calculation window"
 msgid "美元"
 msgstr "USD"
 
+#: src/panels/dom/dom-views.ts
+msgid "聚合只读，切换到单一行情源后交易"
+msgstr "Aggregated depth is read-only. Switch to a single feed to trade."
+
 #: src/panels/dom/spec.tsx
 msgid "背景"
 msgstr "Background"
@@ -1024,7 +1042,7 @@ msgstr "Order count"
 msgid "设置"
 msgstr "Settings"
 
-#: src/panels/dom/DomBody.tsx
+#: src/panels/dom/dom-views.ts
 #: src/panels/dom/spec.tsx
 msgid "设置…"
 msgstr "Settings…"
@@ -1072,7 +1090,7 @@ msgstr "Pick an instrument to see its order book"
 msgid "逐行"
 msgstr "Row by row"
 
-#: src/panels/dom/DomBody.tsx
+#: src/panels/dom/dom-views.ts
 msgid "重置轮廓"
 msgstr "Reset profile"
 

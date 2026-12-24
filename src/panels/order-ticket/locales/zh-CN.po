@@ -106,6 +106,10 @@ msgstr "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先
 msgid "交易所托管"
 msgstr "交易所托管"
 
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "从图表带入限价"
+msgstr "从图表带入限价"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "仓位"
 msgstr "仓位"
@@ -248,6 +252,10 @@ msgstr "只减仓：不会开出反向仓位"
 msgid "只减仓（平仓固定）"
 msgstr "只减仓（平仓固定）"
 
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "只填入限价，仍需在票据中点下单。"
+msgstr "只填入限价，仍需在票据中点下单。"
+
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "可减 {0} {baseName}"
@@ -333,6 +341,10 @@ msgstr "图上预览"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "图上预览方向"
 msgstr "图上预览方向"
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "在同品种图上右键或点价格轴「＋」，选「在 … 下单」。"
+msgstr "在同品种图上右键或点价格轴「＋」，选「在 … 下单」。"
 
 #: src/panels/order-ticket/OrderEditCard.tsx
 msgid "在图上拖到的价；确认后经执行网关改单，放弃把线放回原价。"

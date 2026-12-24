@@ -74,6 +74,14 @@ msgid "交易服务已断开，请恢复连接后重试"
 msgstr ""
 
 #: src/panels/accounts/AccountPanel.tsx
+msgid "仅止损"
+msgstr "SL only"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "仅止盈"
+msgstr "TP only"
+
+#: src/panels/accounts/AccountPanel.tsx
 msgid "今日委托"
 msgstr ""
 
@@ -98,6 +106,10 @@ msgstr "Price must be greater than 0"
 #: src/panels/accounts/accounts-columns.tsx
 msgid "余额"
 msgstr "Balance"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "保护 {count} 档"
+msgstr "{count} exit levels"
 
 #: src/panels/accounts/account-labels.ts
 msgid "保证金"
@@ -453,6 +465,10 @@ msgstr "Unrealized P&L"
 msgid "未知"
 msgstr "Unknown"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "未设保护"
+msgstr "Unprotected"
+
 #: src/panels/accounts/AccountsBody.tsx
 msgid "权益"
 msgstr "Equity"
@@ -485,6 +501,10 @@ msgstr "Stop limit"
 #: src/panels/accounts/OrderBracketsButton.tsx
 msgid "止盈止损"
 msgstr "TP/SL"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "止盈止损 1 档"
+msgstr "TP/SL · 1 level"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/BitOrders.tsx

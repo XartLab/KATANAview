@@ -3,9 +3,9 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/
 import { pricePrecision } from '@katanaview/market/rules'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { symbolCode } from '../kit/symbol/symbol-identity'
-import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
+import { hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { Lock, LockOpen } from 'lucide-react'
 import { IconButton } from '../../ui/IconButton'
 import { domColumns, domDensity, domTracks } from './dom-layout'
@@ -14,13 +14,14 @@ import { resolveColumns } from '../kit/config'
 import { MenuEntries } from '../kit/toolbar/MenuEntries'
 import { GroupingTool } from '../kit/toolbar/GroupingTool'
 import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
+import { BookVenues } from '../kit/market/book-venues'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { missingReason } from '../kit/market/missing-reason'
 import { PanelState } from '../kit/PanelState'
 import { ChangeSymbolButton } from '../kit/ChangeSymbolButton'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { SymbolState } from '../kit/symbol/SymbolState'
-import type { MenuEntry, PanelContext } from '../kit/types'
+import type { PanelContext } from '../kit/types'
 import { layoutDomColumns, readPalette } from './dom-draw'
 import { domColumnHint } from './dom-hints'
 import { DomHoverReadout } from './DomHoverReadout'
@@ -44,7 +45,7 @@ import {
   type DomView,
 } from './dom-painter'
 import { canvasFont } from '../kit/paint/canvas-font'
-import { centerAllDoms, domViews, type DomCommands } from './dom-views'
+import { centerAllDoms, domMenu, domViews, type DomCommands } from './dom-views'
 
 // 市场深度主体（主线程这一半）：列头是 DOM；行交给画图 Worker 画，数据也在 Worker 里收（dom-painter.ts）。
 // 这里算画法参数（档位、颜色、字体）、显示状态，把滚轮与「回到中间」转过去。
@@ -117,7 +118,7 @@ function DomLadder({
   useLingui()
   const { settings, instance } = ctx
   const [status, setStatus] = useState<DomStatus>({ ready: false, live: false, summary: null, act: null })
-  const showTrade = settings.tradeBar !== false
+  const showTrade = settings.tradeBar === true
   const trading = useDomTrading(ctx, symbol, trade, price)
   const position = useDomPosition(symbol, trading.account)
   // 点价下单（#1700）：Worker 回报的动作带 seq，状态整个重发时按它去重
@@ -267,30 +268,8 @@ function DomLadder({
     element.addEventListener('wheel', onWheel, { capture: true, passive: false })
     return () => element.removeEventListener('wheel', onWheel, { capture: true })
   }, [])
-  const entries: MenuEntry[] = [
-    { type: 'item', label: t`全部回到中间`, keys: hotkeyKeys('dom.centerAll'), onSelect: centerAllDoms },
-    { type: 'separator' },
-    {
-      type: 'item',
-      label: t`恢复主动买卖`,
-      keys: hotkeyKeys('dom.restoreTrades'),
-      onSelect: () => commands.current?.restoreTrades(),
-    },
-    {
-      type: 'item',
-      label: t`重置轮廓`,
-      keys: hotkeyKeys('dom.resetProfile'),
-      onSelect: () => commands.current?.resetProfile(),
-    },
-    {
-      type: 'item',
-      label: t`清空挂单增减`,
-      keys: hotkeyKeys('dom.clearChanges'),
-      onSelect: () => commands.current?.clearChanges(),
-    },
-    { type: 'separator' },
-    { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
-  ]
+  const aggregate = useContext(BookVenues) !== null
+  const entries = domMenu(ctx, aggregate)
 
   const layout = layoutDomColumns(columns, 100)
   const priceTrack = layout.find((c) => c.id === 'price')
@@ -325,7 +304,7 @@ function DomLadder({
           style={{ backgroundColor: color(settings.backgroundColor), color: color(settings.textColor) }}
           onKeyDown={onKeyDown}
         >
-          {showTrade && <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} />}
+          {!aggregate && <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} positionOnly={!showTrade} />}
           {settings.showFunding !== false && <DomFunding source={source} symbol={symbol} now={now} />}
           {!settings.pressureLine && (
             <div
