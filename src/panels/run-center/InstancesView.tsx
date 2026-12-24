@@ -6,7 +6,6 @@ import { type EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import { type EngineGuardMode, type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import { useMemo, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
-import { formatDate } from '../../time/format'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
@@ -23,6 +22,7 @@ import {
   instanceCommandHint,
   instanceLed,
   instanceRows,
+  instanceStatsDay,
   instanceStateName,
   isLiveExec,
   minutesUntil,
@@ -65,7 +65,7 @@ export function InstancesView({
 }) {
   const { t } = useLingui()
   const rows = instanceRows(snapshot)
-  const day = snapshot.engine.ts === null ? 'UTC' : `${formatDate(snapshot.engine.ts, 'utc')} UTC`
+  const day = instanceStatsDay(snapshot)
   const live = isLiveExec(snapshot.engine.exec)
   const [open, setOpen] = useState<{ id: string; kind: 'params' | 'budget' } | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)

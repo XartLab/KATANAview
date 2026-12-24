@@ -5,6 +5,7 @@ import { t } from '@lingui/core/macro'
 import type { StrategyRunDraft } from '../kit/host'
 import { checkParams } from '@katanaview/market/wire/engine-params'
 import type { EngineState } from '../../connections/service/engine'
+import { formatDate } from '../../time/format'
 import type { LedState } from '../../ui/Led'
 import { BUDGET_FIELDS, instanceBudgetSchema } from '@katanaview/market/wire/engine-budget'
 import type { EngineGuardMode, EngineOrderCheck } from '@katanaview/market/wire/engine-orders'
@@ -351,6 +352,12 @@ export type InstanceRow = {
   version: string
   /** 这个实例那一版条目的参数 schema；找不到是 null（表单写明没有）。 */
   schema: ParamsSchema | null
+}
+
+/** 引擎按 UTC 日汇总成交和盈亏，切换显示时区不会改变统计区间。 */
+export function instanceStatsDay(snapshot: EngineSnapshot): string {
+  const { ts } = snapshot.engine
+  return ts === null ? 'UTC' : `${formatDate(ts, 'utc')} UTC`
 }
 
 export function instanceRows(snapshot: EngineSnapshot): InstanceRow[] {
