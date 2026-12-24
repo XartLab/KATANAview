@@ -152,15 +152,23 @@ export function reportStats(
 }
 
 /** 权益曲线的点：每根一点，回撤是离此前高点的距离（≤ 0）。 */
-export function equityPoints(times: readonly number[], equity: readonly number[], initialCapital: number) {
+export function equityPoints(
+  times: readonly number[],
+  equity: readonly number[],
+  initialCapital: number,
+  basis: 'amount' | 'rate' = 'amount',
+) {
+  // 分母取截至该根的权益前高，与 reportStats 一致。起始资金非正时整段没有可比的回撤率。
+  if (basis === 'rate' && !(initialCapital > 0)) return []
   let peak = initialCapital
   return equity.map((value, index) => {
     peak = Math.max(peak, value)
-    return { time: times[index] ?? index, equity: value, drawdown: value - peak }
+    const drop = value - peak
+    return { time: times[index] ?? index, equity: value, drawdown: basis === 'rate' ? drop / peak : drop }
   })
 }
 
-/** 逐 K 权益的最大金额回撤。第一根已经亏损时只知道初始资金，不能给它编一个前高时刻。 */
+/** 按传入的逐 K 回撤额或回撤率找对应窗口。第一根已经亏损时只知道初始资金，不能给它编一个前高时刻。 */
 export function drawdownWindow(points: readonly { drawdown: number }[]) {
   let peak: number | null = null
   let worst: { peak: number | null; trough: number; recovered: number | null } | null = null

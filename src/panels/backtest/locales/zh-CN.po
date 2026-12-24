@@ -316,6 +316,19 @@ msgstr "最大回撤"
 msgid "最大回撤比例"
 msgstr "最大回撤比例"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "最大回撤率"
+msgstr "最大回撤率"
+
+#. placeholder {0}: percent(stats.maxDrawdownPct)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "最大回撤率 {0}"
+msgstr "最大回撤率 {0}"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "最大回撤额"
+msgstr "最大回撤额"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "最大浮亏"
 msgstr "最大浮亏"
@@ -531,6 +544,18 @@ msgstr "哪个策略"
 #: src/panels/backtest/use-report-labels.ts
 msgid "回撤"
 msgstr "回撤"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回撤口径"
+msgstr "回撤口径"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回撤率"
+msgstr "回撤率"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回撤额"
+msgstr "回撤额"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回放这笔"

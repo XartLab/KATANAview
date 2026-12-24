@@ -167,6 +167,28 @@ describe('策略报告的读数', () => {
     expect(stats).toMatchObject({ count: 0, winRate: null, avgTrade: null, profitFactor: null, netProfit: 0 })
   })
 
+  it('最大回撤额与回撤率各按自己的谷底和恢复点定位，不把百分比除以期初资金', () => {
+    const equity = [100, 80, 100, 200, 170, 190, 201]
+    const times = equity.map((_, i) => i)
+    // 先从 100 跌到 80（-20%），再从 200 跌到 170（-15%），金额更深的是后一次。
+    const amounts = equityPoints(times, equity, 100)
+    const rates = equityPoints(times, equity, 100, 'rate')
+    const stats = reportStats([], equity, 100)
+    expect(drawdownWindow(amounts)).toEqual({ peak: 3, trough: 4, recovered: 6 })
+    expect(drawdownWindow(rates)).toEqual({ peak: 0, trough: 1, recovered: 2 })
+    expect(amounts[4]!.drawdown).toBe(stats.maxDrawdown)
+    expect(rates[1]!.drawdown).toBe(stats.maxDrawdownPct)
+    expect(rates[4]!.drawdown).toBeCloseTo(-0.15)
+    expect(rates.map((point) => point.equity)).toEqual(equity)
+    expect(drawdownWindow(equityPoints([1, 2], [80, 90], 100, 'rate'))).toEqual({
+      peak: null,
+      trough: 0,
+      recovered: null,
+    })
+    expect(drawdownWindow(equityPoints([1, 2], [110, 120], 100, 'rate'))).toBeNull()
+    expect(equityPoints([1], [0], 0, 'rate')).toEqual([])
+  })
+
   it('权益曲线每根一点，回撤离前高', () => {
     expect(equityPoints([1, 2, 3], [1000, 990, 1010], 1000)).toEqual([
       { time: 1, equity: 1000, drawdown: 0 },

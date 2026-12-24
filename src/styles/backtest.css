@@ -55,9 +55,26 @@
 .kc-backtest-ranges [aria-pressed='true'].k-btn {
   outline: 1px solid var(--focus-ring);
 }
-/* 研究模板在 1264×625 时报告格仅有 213px。两行工具条、间隙与一行图例占 26+32+8+18px。 */
+/* 概览条的手柄随容器等高。指标表留在下方滚动，不能让它挤扁手柄。 */
+.kc-backtest > .k-brush-strip {
+  flex: none;
+}
+/* 研究模板首屏给两行工具条、图例、三处间隙、概览条留 26+32+32+12+40px。 */
 .kc-backtest .k-eq > svg {
-  height: clamp(108px, calc(100cqh - 84px), 208px);
+  height: clamp(108px, calc(100cqh - 142px), 208px);
+}
+/* 中文标签、读数、定位按钮、区间与间距合计约 452+77+114+76+36px。
+   窄窗留出折行的工具条与读数，概览条至少能抓住两倍手柄宽度的高度。 */
+@container (max-width: 768px) {
+  .kc-backtest-ranges {
+    row-gap: 0;
+  }
+  .kc-backtest > .k-brush-strip {
+    max-height: 24px;
+  }
+  .kc-backtest .k-eq > svg {
+    height: clamp(108px, calc(100cqh - 174px), 208px);
+  }
 }
 .kc-backtest-bar > .k-seg {
   max-width: 100%;
