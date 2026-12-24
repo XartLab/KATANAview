@@ -42,14 +42,14 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const { t, i18n } = useLingui()
   const host = usePanelHost()
   const workspaces = useSelector(host.store, (state) => state.workspace)
-  const charts = workspaces.workspaces
+  const charts =
+    workspaces.workspaces
       .find((entry) => entry.id === ctx.workspaceId)
       ?.layout.panes.flatMap((pane) => pane.widgets)
-      .filter((widget) => widget.kind === 'chart')
-      ?? []
+      .filter((widget) => widget.kind === 'chart') ?? []
   const runs = useStrategyRuns().filter((run) => charts.some((chart) => chart.id === run.chartId))
   const [chosen, setChosen] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('closed')
+  const [tab, setTab] = useState<Tab>('overview')
   const [chartId, setChartId] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const run = runs.find((entry) => entry.key === chosen) ?? runs[0] ?? null
@@ -62,29 +62,48 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
     const target = targets.find((item) => item.id === chartId) ?? targets[0]
     if (!target)
       return (
-        <PanelState title={t`先选回测品种`} actions={
-          <Button size="sm" onClick={() => ctx.openDialog({type: 'instruments', widgetId: charts[0]?.id, placeChart: !charts.length})}>{t`选择品种`}</Button>
-        }/>
+        <PanelState
+          title={t`先选回测品种`}
+          actions={
+            <Button
+              size="sm"
+              onClick={() =>
+                ctx.openDialog({ type: 'instruments', widgetId: charts[0]?.id, placeChart: !charts.length })
+              }
+            >{t`选择品种`}</Button>
+          }
+        />
       )
     return (
-      <PanelState title={t`选择回测策略`} actions={
-        <>
-          {targets.length > 1 && <Select label={t`回测图表`} value={target.id}
-            options={targets.map((item, i) => [item.id, `${i+1} · ${item.symbol}`] as const)}
-            onValue={setChartId}/>}
-          {EXAMPLE_SCRIPTS.filter((item) => item.id === 'ma-cross' || item.id === 'turtle').map(({ id, script }) => (
-            <Button key={id} size="sm"
-              disabled={target.config.layers.some((layer) => layer.ref === SCRIPT_REF && layer.script === script)}
-              onClick={() => {
-                const added = host.panelAction(target.id, { type: 'addLayer', ref: SCRIPT_REF, script })
-                setFailure(added.ok ? null : added.message)
-                if (added.ok) setTab('overview')
-              }}>
-              {id === 'ma-cross' ? t`均线交叉` : t`海龟突破`}
-            </Button>
-          ))}
-        </>
-      }>
+      <PanelState
+        title={t`选择回测策略`}
+        actions={
+          <>
+            {targets.length > 1 && (
+              <Select
+                label={t`回测图表`}
+                value={target.id}
+                options={targets.map((item, i) => [item.id, `${i + 1} · ${item.symbol}`] as const)}
+                onValue={setChartId}
+              />
+            )}
+            {EXAMPLE_SCRIPTS.filter((item) => item.id === 'ma-cross' || item.id === 'turtle').map(({ id, script }) => (
+              <Button
+                key={id}
+                size="sm"
+                disabled={target.config.layers.some((layer) => layer.ref === SCRIPT_REF && layer.script === script)}
+                onClick={() => {
+                  const added = host.panelAction(target.id, { type: 'addLayer', ref: SCRIPT_REF, script })
+                  setFailure(added.ok ? null : added.message)
+                  if (added.ok) setTab('overview')
+                }}
+              >
+                {id === 'ma-cross' ? t`均线交叉` : t`海龟突破`}
+              </Button>
+            ))}
+          </>
+        }
+      >
         <p>{t`在 ${target.symbol} 图表上回测，不向交易账户下单。`}</p>
         {failure && <p role="alert">{failure}</p>}
       </PanelState>
@@ -118,14 +137,16 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         />
       </div>
       <div className="kc-backtest-bar" role="group" aria-label={t`回测设置`}>
-        <span className="kc-backtest-opt">
-          <Toggle
-            label={t`A 股约束`}
-            checked={ashareOn}
-            onChange={(on) => ctx.dispatch({ type: 'set', key: 'ashare', value: on })}
-          />
-          {t`A 股约束`}
-        </span>
+        {!(run.constraints?.kind === 'off' && run.constraints.reason !== 'user') && (
+          <span className="kc-backtest-opt">
+            <Toggle
+              label={t`A 股约束`}
+              checked={ashareOn}
+              onChange={(on) => ctx.dispatch({ type: 'set', key: 'ashare', value: on })}
+            />
+            {t`A 股约束`}
+          </span>
+        )}
         <span className="kc-backtest-opt">
           {t`无风险利率 %/年`}
           <NumberInput
@@ -289,7 +310,6 @@ function RunView({
         <DailyMetricsNote analysis={analysis} />
         <SampleNote analysis={analysis} />
         <BenchmarkNote analysis={analysis} />
-
       </>
     )
   }

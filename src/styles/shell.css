@@ -434,7 +434,7 @@
 .kc-workspace-strip.is-reordering .kc-tab-shell.is-dragging {
   z-index: 1;
   background: var(--bg-300);
-  box-shadow: inset 0 -2px var(--signal-orange);
+  box-shadow: inset 0 0 0 1px var(--line-100);
 }
 .kc-workspace-strip.is-reordering .kc-tab-shell * {
   cursor: grabbing;

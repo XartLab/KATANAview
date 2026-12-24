@@ -26,12 +26,13 @@
 }
 .kc-run-light {
   display: flex;
-  flex: 1;
+  flex: 1 1 10ch;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
 .kc-run-light strong {
+  white-space: nowrap;
   color: var(--ink-100);
   font-weight: 500;
 }

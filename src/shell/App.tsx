@@ -558,7 +558,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             aria-pressed={quant?.id === workspaceId}
             disabled={!quant && state.workspaces.length >= MAX_WORKSPACES}
             onClick={() => {
-              const id = quant?.id ?? controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, 'quant-research')
+              const id =
+                quant?.id ?? controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, 'quant-research')
               if (id && id !== workspaceId) go(id)
             }}
           >

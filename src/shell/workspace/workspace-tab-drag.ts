@@ -36,9 +36,12 @@ export function installTabDrag(strip: HTMLElement, controller: ConsoleController
         rects[0]!.left - rects[from]!.left,
         Math.min(rects[tabs.length - 1]!.right - rects[from]!.right, x - event.clientX + strip.scrollLeft - origin),
       )
-      // 用按下时的中心线判定，不让已经让位的标签把落点推回去。
-      const center = rects[from]!.left + width / 2 + dx
-      target = rects.filter((r, i) => i !== from && r.left + r.width / 2 < center).length
+      // 按下时相邻槽位的中点决定换位，首尾也能在触到边界之前让位。
+      target = rects.filter((r, i) => {
+        if (i === from) return false
+        const midpoint = r.left + r.width / 2
+        return midpoint < (i < from ? rects[from]!.left : rects[from]!.right) + dx
+      }).length
       tabs.forEach((el, i) => {
         const shift =
           i === from ? dx : i > from && i <= target ? -width - gap : i < from && i >= target ? width + gap : 0

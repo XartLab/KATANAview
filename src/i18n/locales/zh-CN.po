@@ -10759,6 +10759,10 @@ msgstr "左下"
 msgid "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 msgstr "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 
+#: src/workspace/templates/templates.ts
+msgid "左侧图表与策略回测同屏，右侧切换运行中心和账户交易日志"
+msgstr "左侧图表与策略回测同屏，右侧切换运行中心和账户交易日志"
+
 #: src/workspace/pane/WorkspaceCanvas.tsx
 msgid "左侧窗格占 {percent}%"
 msgstr "左侧窗格占 {percent}%"
@@ -22891,6 +22895,15 @@ msgstr "重连后补逐笔失败：{reason}（中间可能缺几笔）"
 #: src/panels/catalog.ts
 msgid "panel.group.quant.title"
 msgstr "量化"
+
+#: src/shell/App.tsx
+msgid "量化"
+msgstr "量化"
+
+#: src/shell/App.tsx
+#: src/workspace/templates/templates.ts
+msgid "量化研究"
+msgstr "量化研究"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts

@@ -241,10 +241,10 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
               strategies
                 ? t`搜索回测策略`
                 : source === 'builtin'
-                ? t`搜索内置指标（中文名或英文原名）`
-                : source === 'examples'
-                  ? t`搜索示例`
-                  : t`搜索我的脚本`
+                  ? t`搜索内置指标（中文名或英文原名）`
+                  : source === 'examples'
+                    ? t`搜索示例`
+                    : t`搜索我的脚本`
             }
             value={query}
             onChange={(event) => {
