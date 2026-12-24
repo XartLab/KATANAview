@@ -84,6 +84,63 @@ describe('一只票的走势', () => {
     expect(first!.from).toBeCloseTo(10 + 1 / 3)
     expect(second).toMatchObject({ to: null, low: 0.5 })
   })
+
+  it('同一分钟里先增厚再骤减：骤减前的封单额也算最厚', () => {
+    const track = holdTrack(
+      row(
+        'I',
+        [['09:40', 200]],
+        [
+          ['09:40:10', 'seal', 100, null],
+          ['09:40:40', 'drop', 200, 1000],
+        ],
+      ),
+    )
+    expect(track.points).toEqual([{ m: 10, amount: 2e6, left: 0.2 }])
+    expect(track.spells).toMatchObject([{ to: null, low: 0.2 }])
+    expect(holdRow(track, null, 0.5)).toMatchObject({ group: 'shaky', left: 0.2 })
+  })
+
+  it('分钟走势记的是那一分钟最后一次：封住后只增厚的不算薄过', () => {
+    const [spell] = holdTrack(row('J', [['09:40', 1000]], [['09:40:10', 'seal', 100, null]])).spells
+    expect(spell).toMatchObject({ to: null, low: 1 })
+  })
+
+  it('同一分钟里开了又封回：那一分钟最后的封单算回封这一回的', () => {
+    const { spells } = holdTrack(
+      row(
+        'K',
+        [
+          ['09:40', 1000],
+          ['09:50', 100],
+        ],
+        [
+          ['09:40:10', 'seal', 1000, null],
+          ['09:50:10', 'open', null, 1000],
+          ['09:50:40', 'reseal', 100, null],
+        ],
+      ),
+    )
+    expect(spells).toMatchObject([{ low: 1 }, { to: null, low: 0.1 }])
+  })
+
+  it('上午收盘那一分钟排在下午开盘的事前面', () => {
+    const { spells } = holdTrack(
+      row(
+        'L',
+        [
+          ['11:30', 1000],
+          ['13:00', 100],
+        ],
+        [
+          ['11:29:50', 'seal', 1000, null],
+          ['13:00:10', 'open', null, 1000],
+          ['13:00:40', 'reseal', 100, null],
+        ],
+      ),
+    )
+    expect(spells).toMatchObject([{ low: 1 }, { to: null, low: 0.1 }])
+  })
 })
 
 describe('此刻与往回拖', () => {
@@ -158,6 +215,43 @@ describe('答案', () => {
     const big = row('F', [['09:40', 9000]], [['09:40:00', 'seal', 9000, null]])
     const rows = [solid, open, leaky, big].flatMap((item) => holdRow(holdTrack(item), null, 0.6) ?? [])
     expect(sortHold(rows).map((item) => item.track.row.symbol)).toEqual(['A', 'F', 'B', 'E'])
+  })
+
+  it('往回拖时，开着的按那一刻以前最后开的先排，不看后来又开的', () => {
+    const early = row(
+      'M',
+      [
+        ['09:40', 100],
+        ['10:00', 0],
+        ['11:20', 0],
+        ['13:30', 100],
+        ['14:00', 0],
+      ],
+      [
+        ['09:40:00', 'seal', 100, null],
+        ['10:00:00', 'open', null, 100],
+        ['13:30:00', 'reseal', 100, null],
+        ['14:00:00', 'open', null, 100],
+      ],
+    )
+    const late = row(
+      'N',
+      [
+        ['09:40', 100],
+        ['11:00', 0],
+        ['11:20', 0],
+      ],
+      [
+        ['09:40:00', 'seal', 100, null],
+        ['11:00:00', 'open', null, 100],
+      ],
+    )
+    const order = (time: number | null) =>
+      sortHold([early, late].flatMap((item) => holdRow(holdTrack(item), time, 0.5) ?? [])).map(
+        (item) => item.track.row.symbol,
+      )
+    expect(order(110)).toEqual(['N', 'M'])
+    expect(order(null)).toEqual(['M', 'N'])
   })
 })
 

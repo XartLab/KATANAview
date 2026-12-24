@@ -297,7 +297,7 @@ export function lineRows(snapshots: readonly BoardSnapshot[], options: LineOptio
 }
 
 /** 领涨接力默认看近几个交易分钟。依据：TSP 的 _ACTIVITY_WINDOW_MIN = 30（「近 30 分钟」是它看盘中活跃的口径）。 */
-export const RELAY_WINDOW_MIN = ACTIVITY_WINDOW_MIN
+export const RELAY_WINDOW_MIN = 30
 /** 默认至少给几个板块。依据：一格 14 行高的面板放得下约 16 条带子，推导。 */
 export const RELAY_LIMIT = 16
 

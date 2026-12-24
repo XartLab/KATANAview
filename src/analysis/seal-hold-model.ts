@@ -41,41 +41,41 @@ export type HoldRow = {
   left: number | null
   /** 到这一刻开过几次板。 */
   opens: number
+  /** 到这一刻最后一次开板的交易分钟；没开过是 null。 */
+  lastOpen: number | null
   /** 只在往回拖时有：这一刻封着的，后来开没开。看现在时是 null。 */
   later: boolean | null
 }
 
-type Mark = { m: number; amount: number }
+type Mark = { time: number; amount: number }
 
-/** 一只票当天的记录 → 走势（剩几成）与每一回。 */
+/** 走势的一格记的是那一分钟最后一次读数，排在这一分钟里所有事情的后面。 */
+const minuteEnd = (time: number) => time + 60_000 - 1
+
+/** 一只票当天的记录 → 走势（剩几成）与每一回。先后一律按真实时刻排，午休两头不会混。 */
 export function holdTrack(row: SealRowView): HoldTrack {
-  // 事件里带着那一刻的封单额（开板带的是开之前最后一次的），跟分钟走势合在一起看：最厚、最薄常常落在一分钟中间。
-  const marks: Mark[] = row.trail
-    .filter(([, amount]) => amount > 0)
-    .map(([time, amount]) => ({ m: tradingMinute(time), amount }))
-  for (const event of row.events) {
-    const m = tradingMinute(event.time)
-    const amount = event.kind === 'open' ? event.before : event.amount
-    if (amount !== null && amount > 0) marks.push({ m, amount })
+  // 最厚、最薄常常落在一分钟中间，所以事件里带的封单额也算：骤减带减之前与之后的，开板带开之前最后一次的。
+  const marks: Mark[] = row.trail.map(([time, amount]) => ({ time: minuteEnd(time), amount }))
+  for (const { time, before, amount } of row.events) {
+    // 减之前的先放：同一时刻的按放进来的先后排。
+    for (const value of [before, amount]) if (value !== null) marks.push({ time, amount: value })
   }
-  marks.sort((a, b) => a.m - b.m)
-  /** 到 m 为止最厚的封单额。问的时刻只会往后走，所以指针不回头。 */
+  const sealed = marks.filter((mark) => mark.amount > 0).sort((a, b) => a.time - b.time)
+  /** 到这一刻为止最厚的封单额。问的时刻只会往后走，所以指针不回头。 */
   const peakUntil = () => {
     let next = 0
     let peak = 0
-    return (m: number) => {
-      while (next < marks.length && marks[next]!.m <= m) peak = Math.max(peak, marks[next++]!.amount)
+    return (time: number) => {
+      while (next < sealed.length && sealed[next]!.time <= time) peak = Math.max(peak, sealed[next++]!.amount)
       return peak
     }
   }
   const pointPeak = peakUntil()
-  const points = row.trail
-    .map(([time, amount]) => ({ m: tradingMinute(time), amount }))
-    .sort((a, b) => a.m - b.m)
-    .map(({ m, amount }) => {
-      // 分钟格记的是那一分钟最后一次，事件可能更晚一点点：分母取这一分钟之内最厚的，剩几成不会超过 1。
-      const peak = Math.max(amount, pointPeak(m + 1 - 1e-6))
-      return { m, amount, left: peak > 0 ? amount / peak : 0 }
+  const points = [...row.trail]
+    .sort(([a], [b]) => a - b)
+    .map(([time, amount]) => {
+      const peak = pointPeak(minuteEnd(time))
+      return { m: tradingMinute(time), amount, left: peak > 0 ? amount / peak : 0 }
     })
   const spellPeak = peakUntil()
   const spells: HoldSpell[] = []
@@ -85,20 +85,19 @@ export function holdTrack(row: SealRowView): HoldTrack {
     const start = from
     let peak = spellPeak(start)
     let low = 1
-    for (const mark of marks) {
-      if (mark.m < start) continue
-      if (to !== null && mark.m > to) break
+    for (const mark of sealed) {
+      if (mark.time < start) continue
+      if (to !== null && mark.time > to) break
       peak = Math.max(peak, mark.amount)
       low = Math.min(low, mark.amount / peak)
     }
-    spells.push({ from: start, to, low })
+    spells.push({ from: tradingMinute(start), to: to === null ? null : tradingMinute(to), low })
     from = null
   }
   for (const event of [...row.events].sort((a, b) => a.time - b.time)) {
-    const m = tradingMinute(event.time)
     // 服务只留最近 30 件事：第一件不是封住，说明更早的丢了，这一回从看得到的第一件事算起。
-    if (event.kind === 'seal' || event.kind === 'reseal' || spells.length === 0) from ??= m
-    if (event.kind === 'open') close(m)
+    if (event.kind === 'seal' || event.kind === 'reseal' || spells.length === 0) from ??= event.time
+    if (event.kind === 'open') close(event.time)
   }
   close(null)
   return { row, points, spells }
@@ -122,7 +121,7 @@ export function holdRow(track: HoldTrack, at: number | null, thin: number): Hold
   const { row, points, spells } = track
   if (at === null) {
     const point = points.at(-1) ?? null
-    const base = { track, opens: row.opens, later: null }
+    const base = { track, opens: row.opens, lastOpen: openedBy(spells, null).at(-1)?.to ?? null, later: null }
     if (row.status === 'pending') return { ...base, group: 'unknown', amount: null, left: null }
     if (row.status !== 'real') return { ...base, group: 'open', amount: null, left: null }
     const left = point && point.amount > 0 ? point.left : null
@@ -130,16 +129,15 @@ export function holdRow(track: HoldTrack, at: number | null, thin: number): Hold
   }
   const point = lastPoint(points, at)
   if (!point) return null
-  const opens = openedBy(spells, at).length
-  if (at - point.m > GAP_MIN) return { track, group: 'unknown', amount: null, left: null, opens, later: null }
-  if (point.amount <= 0)
-    return opens > 0 ? { track, group: 'open', amount: null, left: null, opens, later: null } : null
+  const opened = openedBy(spells, at)
+  const base = { track, opens: opened.length, lastOpen: opened.at(-1)?.to ?? null, later: null }
+  if (at - point.m > GAP_MIN) return { ...base, group: 'unknown', amount: null, left: null }
+  if (point.amount <= 0) return opened.length > 0 ? { ...base, group: 'open', amount: null, left: null } : null
   return {
-    track,
+    ...base,
     group: point.left < thin ? 'shaky' : 'firm',
     amount: point.amount,
     left: point.left,
-    opens,
     later: spells.some((spell) => spell.to !== null && spell.to >= at + 1),
   }
 }
@@ -148,7 +146,6 @@ const GROUP_ORDER: Readonly<Record<HoldGroup, number>> = { shaky: 0, firm: 1, op
 
 /** 不稳的在最前（剩得少的先），再是稳的（封单大的先）、开了的（最后开的先）、不知道的。 */
 export function sortHold(rows: readonly HoldRow[]): HoldRow[] {
-  const lastOpen = (item: HoldRow) => Math.max(-1, ...item.track.spells.map((spell) => spell.to ?? -1))
   return [...rows].sort(
     (a, b) =>
       GROUP_ORDER[a.group] - GROUP_ORDER[b.group] ||
@@ -157,7 +154,7 @@ export function sortHold(rows: readonly HoldRow[]): HoldRow[] {
         : a.group === 'firm'
           ? (b.amount ?? 0) - (a.amount ?? 0)
           : a.group === 'open'
-            ? lastOpen(b) - lastOpen(a)
+            ? (b.lastOpen ?? -1) - (a.lastOpen ?? -1)
             : 0) ||
       a.track.row.symbol.localeCompare(b.track.row.symbol),
   )
