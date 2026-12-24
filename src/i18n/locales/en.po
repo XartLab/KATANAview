@@ -6647,12 +6647,20 @@ msgstr "Fake"
 msgid "偏好"
 msgstr "Preferences"
 
-#: src/analysis/ashare-tools.ts
+#. js-lingui-explicit-id
+#: src/analysis/emotion-levels.ts
+msgid "analysis.emotion-level.cold"
+msgstr "Weak"
+
 #: src/analysis/cycle-tools.ts
 msgid "偏弱"
 msgstr "Weak"
 
-#: src/analysis/ashare-tools.ts
+#. js-lingui-explicit-id
+#: src/analysis/emotion-levels.ts
+msgid "analysis.emotion-level.warm"
+msgstr "Firm"
+
 #: src/analysis/cycle-tools.ts
 msgid "偏强"
 msgstr "Firm"
@@ -12361,7 +12369,11 @@ msgstr ""
 msgid "引的是整张表（{0} 行）"
 msgstr ""
 
-#: src/analysis/ashare-tools.ts
+#. js-lingui-explicit-id
+#: src/analysis/emotion-levels.ts
+msgid "analysis.emotion-level.frozen"
+msgstr "Very weak"
+
 #: src/analysis/cycle-tools.ts
 msgid "弱势"
 msgstr "Very weak"
@@ -12379,7 +12391,11 @@ msgctxt "tooltip"
 msgid "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 msgstr "Which corner of the window notices appear in: bottom right, bottom left, top right, top left"
 
-#: src/analysis/ashare-tools.ts
+#. js-lingui-explicit-id
+#: src/analysis/emotion-levels.ts
+msgid "analysis.emotion-level.strong"
+msgstr "Strong"
+
 #: src/analysis/cycle-tools.ts
 msgid "强势"
 msgstr "Strong"
@@ -16777,6 +16793,10 @@ msgstr "Daily digest"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-daily-digest.title"
 msgstr "Daily digest"
+
+#: src/analysis/sentiment-compare.ts
+msgid "每日汇总里没有前一个交易日 {before} 的存档"
+msgstr "No daily digest archive for the previous trading day {before}"
 
 #: src/analysis/tools.ts
 msgid "每根收益"
@@ -22139,6 +22159,10 @@ msgstr "Back to list"
 msgid "返回看盘"
 msgstr "Back to trading desk"
 
+#: src/analysis/sentiment-compare.ts
+msgid "还不知道情绪分是哪一天的"
+msgstr "The sentiment score has no date yet"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgid "还不能出声"
 msgstr "Can't speak yet"
@@ -22262,6 +22286,10 @@ msgstr "No saved indicator scripts yet. Click \"Save to My scripts\" on a script
 #: src/shell/settings/ImportHistory.tsx
 msgid "还没有导入过"
 msgstr "No imports yet"
+
+#: src/analysis/sentiment-compare.ts
+msgid "还没有当天的市场情绪"
+msgstr "No market sentiment for that day yet"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "还没有扩展包"
@@ -23659,6 +23687,10 @@ msgstr ""
 msgid "那天没有 {key} 这一行"
 msgstr ""
 
+#: src/analysis/sentiment-compare.ts
+msgid "那天的存档里没有这一项"
+msgstr "Not in that day's archive"
+
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "那天的涨停原因里找不到带这个题材的票"
 msgstr "No stock with this theme in that day's limit-up reasons"
@@ -24057,7 +24089,11 @@ msgstr "Call-auction detail board: auction price, change, turnover and turnover 
 msgid "service.alpaca.note"
 msgstr ""
 
-#: src/analysis/ashare-tools.ts
+#. js-lingui-explicit-id
+#: src/analysis/emotion-levels.ts
+msgid "analysis.emotion-level.neutral"
+msgstr "Neutral"
+
 #: src/analysis/cycle-tools.ts
 msgid "震荡"
 msgstr "Range-bound"

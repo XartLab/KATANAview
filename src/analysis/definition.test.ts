@@ -83,6 +83,26 @@ describe('分析组件定义的校验', () => {
     expect(check({ component: 'FilterPills', label: 'x', value: { '@path': '/status' } }).ok).toBe(true)
   })
 
+  it('情绪温度的档位与今昨两张表只许来自平台函数，写死或绑数据模型都拒绝（#3115）', () => {
+    const score = { '@call': 'query', args: { dataset: 'cn.sentiment' } }
+    const sentiment = (extra: Record<string, unknown>) => {
+      const result = checkDefinition({
+        title: 't',
+        components: [{ id: 'root', component: 'Sentiment', score, ...extra }],
+      })
+      return result.ok ? [] : result.problems.map(shown)
+    }
+    expect(sentiment({})).toEqual([])
+    expect(sentiment({ level: score, sentiment: score, digest: score })).toEqual([])
+    for (const prop of ['level', 'sentiment', 'digest']) {
+      const problem = `组件 root 的 ${prop} 要来自平台函数（{ "@call": … }），不能写死或绑到数据模型`
+      expect(sentiment({ [prop]: prop === 'level' ? 'strong' : [{ date: '2026-09-30', limitUp: 99 }] })).toEqual([
+        problem,
+      ])
+      expect(sentiment({ [prop]: { '@path': '/fake' } })).toEqual([problem])
+    }
+  })
+
   it('Histogram 的汇总只认 up、neutral、down 各一项：写成 warn 或同色写两项的报错，告诉怎么改（#2192 独立审查）', () => {
     const histogram = (summary: unknown) => {
       const result = checkDefinition({

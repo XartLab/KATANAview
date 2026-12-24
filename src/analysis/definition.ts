@@ -161,6 +161,8 @@ const OPTIONAL_DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   BoardRotation: ['index'],
   LimitDesk: ['broken', 'reasons', 'prevLimitUp'],
   TurnoverForecast: ['sentiment'],
+  // 情绪温度的档位与今昨两张表（#3115）：今列、昨列与档名都从这里画，同 score 一样只许来自平台函数。
+  Sentiment: ['level', 'sentiment', 'digest'],
 }
 
 /**

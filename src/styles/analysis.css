@@ -2312,3 +2312,49 @@
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
+
+/* 情绪温度的档位跟数据的 emotionLabel 走（#3115，SentimentView.tsx）：KatanaUI 的件只会每档 20 分，这里在适配层改。
+   包一层 display: contents 不改排版；色带与档名一行按出厂切点分列（--kc-sentiment-band），当前档的高亮按 data-level，
+   头上的档名换成 --kc-sentiment-level（件按 20 分算的那个字藏起来，不占位、不进读屏）。KatanaUI 的件收 levels / edges / level 之后删掉。 */
+.kc-an-sentiment {
+  display: contents;
+}
+.kc-an-sentiment .k-sentiment-band,
+.kc-an-sentiment .k-sentiment-names {
+  grid-template-columns: var(--kc-sentiment-band);
+}
+.kc-an-sentiment .k-sentiment {
+  container-type: inline-size;
+}
+.kc-an-sentiment .k-sentiment-names span {
+  white-space: nowrap;
+}
+/* 最窄的「震荡」只占 10 分：格子窄到 320px 以下时（实测 270px 宽英文「Weak Neutral Firm」挤到一起）档名从 caption 的 11px 降到 micro 的 10px，溢出也碰不到邻档。 */
+@container (max-width: 320px) {
+  .kc-an-sentiment .k-sentiment-names {
+    font-size: var(--text-micro-size);
+  }
+}
+.kc-an-sentiment .k-sentiment-seg[data-current] {
+  opacity: 0.35;
+}
+.kc-an-sentiment[data-level='0'] .k-sentiment-seg[data-seg='0'],
+.kc-an-sentiment[data-level='1'] .k-sentiment-seg[data-seg='1'],
+.kc-an-sentiment[data-level='2'] .k-sentiment-seg[data-seg='2'],
+.kc-an-sentiment[data-level='3'] .k-sentiment-seg[data-seg='3'],
+.kc-an-sentiment[data-level='4'] .k-sentiment-seg[data-seg='4'] {
+  opacity: 1;
+}
+.kc-an-sentiment .k-sentiment-level,
+.kc-an-sentiment .k-sentiment[data-emphasis] .k-sentiment-level {
+  visibility: hidden;
+  font-size: 0;
+}
+.kc-an-sentiment .k-sentiment-level::after {
+  content: var(--kc-sentiment-level);
+  visibility: visible;
+  font: var(--text-data) var(--font-sans);
+}
+.kc-an-sentiment .k-sentiment[data-emphasis='hero'] .k-sentiment-level::after {
+  font: var(--text-title) var(--font-sans);
+}

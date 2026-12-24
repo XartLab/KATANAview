@@ -66,6 +66,7 @@ describe('给 Agent 看的分析工具说明', () => {
   it('够短：每个新对话都附一次', () => {
     // 14400 → 14500（#2463）：表格多了 seats 列类型、FilterPills 多了 counts，各一句说明。
     // 14500 → 14550（#2470）：绑定键加了 @（@path、@call），说明与例子里共 29 处各多一个字，14493 → 14522。
-    expect(guide.length).toBeLessThan(14550)
+    // 14550 → 14650（#3115）：情绪温度多了 level、sentiment、digest 三个属性（档位跟数据、今列取 cn.sentiment、昨列取每日汇总），说明各压到一短句，加完是 14633。
+    expect(guide.length).toBeLessThan(14650)
   })
 })

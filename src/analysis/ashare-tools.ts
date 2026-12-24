@@ -28,6 +28,7 @@ import {
   cnThemeMembers,
 } from './cycle-tools'
 import { cnLimitDesk, cnTurnoverForecast } from './limit-desk-tool'
+import { levelTextExpression } from './emotion-levels'
 import { cnSealBook } from './seal-book-tool'
 import { cnEvents } from './cn-events-tool'
 import { cnKeyNews } from './key-news-tool'
@@ -626,9 +627,8 @@ function boards(): AnalysisDefinition {
   }
 }
 
-/** 情绪档位的英文键 → 界面上的字（transform 的表达式里现拼）。 */
-const levelText = () =>
-  `datum.emotionLabel === 'strong' ? ${literal(t`强势`)} : datum.emotionLabel === 'warm' ? ${literal(t`偏强`)} : datum.emotionLabel === 'neutral' ? ${literal(t`震荡`)} : datum.emotionLabel === 'cold' ? ${literal(t`偏弱`)} : datum.emotionLabel === 'frozen' ? ${literal(t`弱势`)} : ''`
+/** 情绪档位的英文键 → 界面上的字（transform 的表达式里现拼；五档的字与情绪温度件同一套，emotion-levels.ts）。 */
+const levelText = () => levelTextExpression(literal)
 
 /** 涨跌幅十一档分布（市场宽度与按日涨跌分布共用）。 */
 const breadthHistogram = (id: string, rows: unknown) => ({
@@ -738,13 +738,24 @@ const pulseComponent = (id: string) => {
   }
 }
 
-/** 情绪温度：总分加口径一句话。口径写实话：规则评分，没有用历史校准过（#2194 规格）。今昨对比只有今天的，不画（昨日没有存档）。 */
-const sentimentComponent = (id: string) => ({
-  id,
-  component: 'Sentiment',
-  score: field(sentimentOf(DATE), 'emotionScore'),
-  basis: t`规则评分 · 未历史校准`,
-})
+/**
+ * 情绪温度：总分、档位、口径一句话与今昨四项。口径写实话：规则评分，没有用历史校准过（#2194 规格）。
+ * 档位给数据里的 emotionLabel，件上的档名与色带切点照它（#3115）。今列是 cn.sentiment 分数那天那一行（与分数同源，盘中实时）；
+ * 昨列是每日汇总（cn.dailyDigest）里按 A 股日历算的前一个交易日那一行，缺了写「—」带原因，不拿别的表凑。都跟着 /tradeDate 走，
+ * 挑行在件里按日期认（sentiment-compare.ts）。
+ */
+const sentimentComponent = (id: string) => {
+  const sentiment = sentimentOf(DATE)
+  return {
+    id,
+    component: 'Sentiment',
+    score: field(sentiment, 'emotionScore'),
+    level: field(sentiment, 'emotionLabel'),
+    basis: t`规则评分 · 未历史校准`,
+    sentiment,
+    digest: query('cn.dailyDigest', { ...DATE, days: 2 }),
+  }
+}
 
 // 五、市场宽度：主要指数、涨跌家数、涨跌幅分布、成交额，加照 TSP 口径的情绪分（六个维度与总分）。全是当天的。
 function breadth(): AnalysisDefinition {
