@@ -38,6 +38,7 @@
     "e2e/research-ashare.spec.ts",
     "e2e/research-strategy.spec.ts",
     "e2e/review-flow.spec.ts",
+    "e2e/session-history.spec.ts",
     "e2e/settings-detect.spec.ts",
     "e2e/settings-window.spec.ts",
     "e2e/tdx-local.spec.ts",

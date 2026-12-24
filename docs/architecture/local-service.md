@@ -623,6 +623,22 @@ datasets:
 信封（`envelope.ts`）：`{format: "katana-secrets", version: 1, kdf: {name: "scrypt", salt, N, r, p}, cipher: "aes-256-gcm", iv, tag, data}`，base64；派生用 OWASP 给 scrypt 的最低参数 N=2^17、r=8、p=1，附加认证数据是 `katana-secrets:v1`。
 备份包本身（ZIP 与 `manifest.json`）在页面里拼和拆，格式见 `src/workspace/backup/backup-format.ts` 与[用户文档](../user/backup-import.md)。
 
+## 自带助手的会话历史（#3022，TSP H06）
+
+自带助手的会话由本机服务的对话引擎（`packages/service/src/chat/engine.ts`）管，接口写在 `chat/route.ts` 的文件头（只给 `ui` 角色）。会话清单以服务为准，页面不另存一份：
+`GET /chat/sessions[?q=]` 列出（最后更新的在前；`q` 搜标题与人和 Agent 说的话，内容命中带 `match` 片段），`POST /chat/sessions/<id>/title` 改名（空白改回第一句话），`DELETE /chat/sessions/<id>` 删（正在写先停下，订着 `events` 的流随之断开）。
+改名用 POST 子路径不用 PATCH：服务的 CORS 只放 GET / POST / PUT / DELETE。`GET /chat/sessions/<id>` 没带 `revision` 一定回快照。
+
+**落盘**：给了 `KATANA_DATA_DIR` 就一会话一文件存在 `<数据目录>/chat/sessions/<id>.json`（`chat/session-store.ts`，原子替换），只在落点写：人发出一句话、一轮写完或停下、交回工具结果、改名；流式的每一小段不写。
+服务重启后读回，落盘时还在写的那一轮接一条 `interrupted` 提示（页面翻成「本机服务在写这一轮时停了」），接着聊时按建会话时选的凭据重新取模型，取不到就停在 `failed` 写明原因。坏文件、文件名与 id 对不上的不认。
+会话数上限 200（`MAX_SESSIONS`，起步值，待定），丢最后更新最早的、不丢正在写的。
+
+**接回**：`events` 每帧是整份快照（带 `revision`，不是增量），刷新或在另一处打开正在写的会话，第一帧就是写到哪的全貌，之后接着收。
+页面一侧（`src/connections/agent/builtin-chat.ts`）流断了（服务重启、连不上）下一次读不信缓存、重新取；重启后读回的会话 `revision` 从 0 数、比面板收过的小时抛 `ChatGone`，面板重开再收。
+OpenAlice 的 Web 对话接口没有列会话的，`ChatBackend.directory` 是可选的，没有它面板写「不提供会话列表」。
+
+**工具调用先认领再执行**（#3023 评审）：两台设备开着同一个会话时，快照里的 `pendingTools` 两边都收得到。页面执行前先 `POST /chat/sessions/<id>/claim {callId, owner}`（`owner` 是页面自己生成的随机标识），服务先到先得：认领到的执行并带同一个 `owner` 交回结果，别的页面拿到 409，不执行，面板写「有 N 个工具调用正在另一个浏览器或设备上执行」；快照里 `claimed` 标出已被认领的。`owner` 对不上的交回结果回 409。认领的页面执行到一半关了，这个调用会一直等着（跟以前没开页面时一样），没有超时收回。
+
 ## 本机服务的 MCP（#451，决策记录 [0060](adr/0060-mcp-endpoint-relays-to-the-page.md)）
 
 Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 `POST http://127.0.0.1:<端口>/mcp`（Streamable HTTP，官方 SDK 的低层 `Server`，无会话、每个请求一对新的 Server 与传输，直接回 JSON，不开 SSE；`GET`、`DELETE` 回 405）。代码在 `packages/service/src/mcp/`。

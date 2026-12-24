@@ -649,3 +649,254 @@
 .kc-chat-trace-errors {
   color: var(--pnl-down);
 }
+
+/* 会话历史（#3022，TSP H06）：搜索框在顶，清单按日期分组，底下一行说明。空、载入、出错都画在清单那一格里，外框不跳。
+   行：左边状态灯（正在写亮强调色，等回答黄，出错红，空闲空心），中间标题一行、命中片段一行、时刻与条数一行，右边改名与删除。 */
+.kc-history {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.kc-history-head {
+  flex: none;
+  padding: var(--space-3) var(--space-3) var(--space-2);
+}
+.kc-history-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-control);
+  background: var(--k-surface-sunken-background);
+  color: var(--ink-300);
+}
+.kc-history-search:focus-within {
+  border-color: var(--ink-400);
+}
+.kc-history-search > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.kc-history-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-history-search input::placeholder {
+  color: var(--ink-400);
+}
+.kc-history-clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-history-clear:hover {
+  background: var(--k-selectable-background-hover);
+  color: var(--ink-100);
+}
+.kc-history-clear svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-history-list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--space-2) var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.kc-history-group + .kc-history-group {
+  margin-top: var(--space-2);
+}
+.kc-history-day {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--space-2) 4px;
+  /* 吸顶时盖住下面滚上来的行：用面板的底（shell.css 的 .kc-panel），看不出是另一块。 */
+  background: var(--bg-300);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+}
+.kc-history-closed {
+  padding: 0 6px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  color: var(--ink-400);
+  font: var(--text-micro) var(--font-sans);
+  font-weight: 500;
+}
+.kc-history-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+  padding: 8px var(--space-2);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.kc-history-row[aria-selected='true'] {
+  background: var(--k-selectable-background-hover);
+}
+.kc-history-led {
+  display: grid;
+  place-items: center;
+  height: 20px;
+}
+.kc-history-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kc-history-title {
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-history-title i {
+  color: var(--ink-400);
+  font-style: normal;
+  font-weight: 400;
+}
+.kc-history-match {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.kc-history-match mark {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--ink-100);
+}
+.kc-history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 1.45;
+}
+.kc-history-meta .kc-num {
+  font-variant-numeric: tabular-nums;
+}
+.kc-history-live {
+  color: var(--accent);
+}
+.kc-history-here {
+  color: var(--ink-200);
+}
+.kc-history-error {
+  color: var(--signal-red);
+  overflow-wrap: anywhere;
+}
+.kc-history-side {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+}
+.kc-history-row[aria-selected='true'] .kc-history-side,
+.kc-history-row:focus-within .kc-history-side {
+  opacity: 1;
+}
+.kc-history-rename {
+  width: 100%;
+  height: 26px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--accent-edge);
+  border-radius: var(--radius-sm);
+  background: var(--k-surface-sunken-background);
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  outline: 0;
+}
+.kc-history-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 100%;
+  padding: 24px 16px;
+  text-align: center;
+}
+.kc-history-state[aria-busy='true'] {
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: var(--space-2);
+}
+.kc-history-state b {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+}
+.kc-history-state p {
+  max-width: 340px;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.kc-history-foot {
+  flex: none;
+  margin: 0;
+  padding: 6px var(--space-3) 8px;
+  overflow: hidden;
+  border-top: 1px solid var(--line-100);
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-history-stale {
+  color: var(--signal-amber);
+}
+.kc-history-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1.55;
+}
+.kc-history-confirm p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.kc-history-confirm b {
+  color: var(--ink-100);
+}
