@@ -352,7 +352,8 @@ export function shapeAgentBars(input: AgentBarsInput): MarketBars {
       high: roundTo(bar.high, places),
       low: roundTo(bar.low, places),
       close: roundTo(bar.close, places),
-      volume: bar.volume,
+      // A 股的量是股数，是整数；模拟源给的是带小数的平均值（sim/minute.ts），取整省字、不改意思。别的市场原样（加密的量是基础币数量，有小数）。
+      volume: cn ? Math.round(bar.volume) : bar.volume,
     }
     if (!flagged) return row
     const index = rawAt.get(bar.time)
