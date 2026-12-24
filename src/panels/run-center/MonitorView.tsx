@@ -28,7 +28,7 @@ import {
   countOpenPositions,
   ESTOP_HOLD_MS,
   EVENTS_MAX,
-  eventWindow,
+  monitorWindow,
   estopTone,
   milliseconds,
   openActions,
@@ -319,7 +319,7 @@ function Overview({ view }: { view: View }) {
   const [all, setAll] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const { events } = view
-  const { shown, beyond, canExpand } = eventWindow(events, all)
+  const { shown, beyond, canExpand, counts } = monitorWindow(events, all)
   const components = sortComponents(
     view.components.filter(
       (item) =>
@@ -412,12 +412,13 @@ function Overview({ view }: { view: View }) {
           const resolved = event.resolvedAt !== null && event.tier !== 'record'
           const tier = event.tier === 'action' ? 'error' : event.tier === 'notice' ? 'warn' : 'info'
           const state = resolved ? t`已解除` : labels.severity[tier]
+          const count = counts.get(event.id)
           return {
             id: event.id,
             at: event.at,
             severity: resolved ? 'info' : tier,
             kind: event.code,
-            text: [formatTime(event.at), state, event.subject, event.detail].filter(Boolean).join(' · '),
+            text: [formatTime(event.at), count && `×${count}`, state, event.subject, event.detail].filter(Boolean).join(' · '),
           }
         })}
         eventKinds={Array.from(new Set(shown.map((event) => event.code)), (value) => ({ value, label: title(value) }))}
