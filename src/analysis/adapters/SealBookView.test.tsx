@@ -68,7 +68,7 @@ const rowsAt = async (_text: string, params: Record<string, unknown> = {}) => {
 const render = (props: Partial<SealBookProps> & { rows: readonly SealRowView[] }) =>
   renderToStaticMarkup(
     <I18nProvider i18n={i18n}>
-      <SealBookView asOf={null} side="up" metric="amount" sort="seal" {...props} />
+      <SealBookView asOf={null} view="list" thin={5} side="up" metric="amount" sort="seal" {...props} />
     </I18nProvider>,
   )
 
@@ -90,6 +90,45 @@ describe('封板盘口件', () => {
     expect(textOf(html)).toContain('骤减 10:30')
     expect(textOf(html)).toContain('回封 10:55')
     expect(statuses.length).toBe(up.length)
+  })
+
+  it('封得牢吗：不稳的在前，答案里的只数、回数跟列表对得上；没封死的写原因不写数', () => {
+    // 三只封着的：一只剩 2 成、一只满、一只炸过又封回来；一只炸了没回来；一只假封。
+    const trail = (...points: [string, number][]) => JSON.stringify(points.map(([hhmm, wan]) => [at(hhmm), wan * 1e4]))
+    const rows = [
+      sealed({ name: '还满着', amount: 9e6, trail: trail(['09:30', 900], ['14:56', 900]) }, [['09:30', 'seal']]),
+      sealed({ name: '快没了', amount: 2e6, trail: trail(['09:30', 1000], ['14:56', 200]) }, [['09:30', 'seal']]),
+      sealed(
+        {
+          name: '炸了没回来',
+          status: 'none',
+          amount: null,
+          trail: trail(['09:40', 500], ['13:44', 400], ['13:45', 0]),
+        },
+        [
+          ['09:40', 'seal'],
+          ['13:45', 'open'],
+        ],
+      ),
+      sealed({ name: '从没封死', status: 'fake', amount: 0, trail: trail(['09:30', 0]) }),
+    ].flatMap((raw) => sealRowOf(raw) ?? [])
+    const html = render({ rows, view: 'hold', asOf: at('14:56') })
+    const names = [...html.matchAll(/data-key="[^"]+" data-group="(\w+)"/g)].map((match) => match[1])
+    expect(names).toEqual(['shaky', 'firm', 'open', 'open'])
+    const text = textOf(html)
+    expect(text).toContain('薄过 1 回 炸了 0 0%')
+    expect(text).toContain('没薄过 2 回 炸了 1 50%')
+    expect(text).toContain('2 成')
+    expect(text).toContain('假封')
+    expect(html).not.toContain('NaN')
+  })
+
+  it('封得牢吗：整块取不到时写原因、照列明细，不画空图', async () => {
+    const { rows } = await rowsAt('2026-12-07T10:00:00', { date: '2026-12-04' })
+    const html = render({ rows, view: 'hold' })
+    expect(html).toContain('data-reason="historical"')
+    expect(html).not.toContain('data-testid="seal-hold"')
+    expect(html).toContain('<tbody>')
   })
 
   it('跌停池：翘板带时刻，真封用跌停一侧的颜色', async () => {

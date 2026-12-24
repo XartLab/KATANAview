@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useLayoutEffect, useRef } from 'react'
+
+// 「一行一条当天带子、上面一根能拖的时间刻度」这种画法共用的零件（封得牢吗、轮到谁，#3124）：列宽与外观在 styles/day-tape.css，刻度在 DayScrub.tsx。
+
+/** 一天的交易分钟：09:30 是 0，15:00 是 240，午休不占。 */
+export const DAY = 240
+/** 一行的高（px），跟 day-tape.css 的 .kc-dt-row 一致；格子高时「轮到谁」的行会长高（board-relay.css），滑动按量到的算。 */
+export const ROW_H = 24
+
+/** 交易分钟 → 时刻。11:30 与 13:00 是同一分钟，写上午的。 */
+export function clockOfMinute(m: number): string {
+  const wall = m <= 120 ? 570 + m : 660 + m
+  return `${String(Math.floor(wall / 60)).padStart(2, '0')}:${String(wall % 60).padStart(2, '0')}`
+}
+
+/**
+ * 拖动时换序：行从旧名次滑到新名次。连着拖时每一段位移叠加（composite: add），不会一跳一跳。
+ * cause 没变（只是数据刷新）不动：行情类的面不加装饰动效（docs/agents/ui-skills.md）。每一行要带 data-key。
+ */
+export function useSlide(order: readonly string[], cause: string) {
+  const list = useRef<HTMLUListElement>(null)
+  const last = useRef<{ rank: Map<string, number>; cause: string } | null>(null)
+  useLayoutEffect(() => {
+    const before = last.current
+    const rank = new Map(order.map((key, index) => [key, index]))
+    last.current = { rank, cause }
+    const host = list.current
+    const scroller = host?.closest('.kc-dt-scroll')
+    if (!before || before.cause === cause || !host || !scroller || typeof host.animate !== 'function') return
+    const style = getComputedStyle(host)
+    const duration = Number.parseFloat(style.getPropertyValue('--dur-reorder'))
+    const easing = style.getPropertyValue('--ease-snappy').trim()
+    if (!(duration > 0)) return
+    const height = (host.firstElementChild as HTMLElement | null)?.offsetHeight || ROW_H
+    const top = scroller.scrollTop - height
+    const bottom = scroller.scrollTop + scroller.clientHeight
+    const seen = (index: number) => index * height >= top && index * height <= bottom
+    for (const element of host.children) {
+      const key = (element as HTMLElement).dataset.key ?? ''
+      const now = rank.get(key)
+      const from = before.rank.get(key)
+      if (now === undefined || from === undefined || now === from || (!seen(now) && !seen(from))) continue
+      element.animate([{ transform: `translateY(${(from - now) * height}px)` }, { transform: 'none' }], {
+        duration,
+        easing,
+        composite: 'add',
+      })
+    }
+  }, [order, cause])
+  return list
+}

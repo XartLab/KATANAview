@@ -865,12 +865,37 @@ test('ashare-tools-board-rotation-closed-day', async ({ page }) => {
   await expect(page.locator('.kc-br-line')).toHaveCount(0)
 })
 
-// 封板盘口（#2768，TSP L06 / L07 / L08）：车道拨到 2026-10-22（周四）15:30，模拟源给全天的五档判定（一百多只涨停、几只跌停）。
+// 封得牢吗（#3124，封板盘口的默认画法）：拖门槛，不稳的只数跟着变；拖时间轴回到上午，列表换成那一刻封着的票并标出后来炸的，按「回到现在」复原。
+test('ashare-tools-seal-hold', async ({ page }) => {
+  await open(page, 'cn-seal-book', { width: 980, height: 620, time: Date.parse('2026-10-22T15:30:00+08:00') })
+  const hold = page.getByTestId('seal-hold')
+  await expect(hold.locator('li')).toHaveCount(114)
+  const shaky = async () => hold.locator('li[data-group="shaky"]').count()
+  const before = await shaky()
+  expect(before).toBeGreaterThan(0)
+  await expect(hold.locator('li').first()).toHaveAttribute('data-group', 'shaky')
+  // 门槛降到最低：不稳的变少。
+  await hold.getByRole('slider', { name: '封单剩不到几成算不稳' }).press('Home')
+  await expect.poll(shaky).toBeLessThan(before)
+  // 时间拖回 10:20：13:45 炸的那些那时还封着，标「后来炸」。
+  const time = hold.getByRole('slider', { name: '看哪一刻的封单' })
+  await expect(hold.getByText('后来炸', { exact: true })).toHaveCount(0)
+  await time.press('Home')
+  for (let step = 0; step < 5; step += 1) await time.press('Shift+ArrowRight')
+  await expect(time).toHaveAttribute('aria-valuetext', '10:20')
+  await expect(hold.getByText('后来炸', { exact: true }).first()).toBeAttached()
+  await hold.getByRole('button', { name: '回到现在' }).click()
+  await expect(time).toHaveAttribute('aria-valuetext', '现在')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+// 封板盘口的明细（#2768，TSP L06 / L07 / L08）：车道拨到 2026-10-22（周四）15:30，模拟源给全天的五档判定（一百多只涨停、几只跌停）。
 // 断言用户看得见的：计数一行跟列表对得上、真封排在假封前面并按封单额从大到小、切到封单量读数写股、跌停池的翘板带时刻且用跌停色、
 // 按异动排时最新的事在最前、往日整块写原因且不逐行重复。
 test('ashare-tools-seal-book', async ({ page }) => {
   await open(page, 'cn-seal-book', { width: 980, height: 620, time: Date.parse('2026-10-22T15:30:00+08:00') })
   const book = page.getByTestId('seal-book')
+  await book.getByRole('button', { name: '明细', exact: true }).click()
   const rows = book.locator('tbody tr')
   await expect(rows).toHaveCount(114)
   const counts = page.getByTestId('seal-counts')
