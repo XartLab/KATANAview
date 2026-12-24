@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Theme heat for A-shares.** A new panel draws the limit-up count of every theme over the last five trading days (holidays skipped) as a heat matrix and tags each theme as heating up, flat, cooling off or new, with a mark at the start of the row and a five-day sparkline at the end; the marks follow your red-up / green-up setting. A readout above gives the number of themes with limit-ups, the hottest theme and how many are heating up, cooling off or new; hovering a theme switches it to that theme. Switch the sort (today, five-day total, rise) and the rows slide to their new places. Click a theme to dim the rest and list its members and leader for the day; click the leader to send it to linked panels. Below the matrix are the fastest risers, the faders and the new themes, each with its count change. A day without data stays empty instead of counting as zero.'
+time: 2026-12-25T00:45:00.000000000+08:00

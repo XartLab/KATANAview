@@ -77,7 +77,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | E06 | 情绪周期阶段 | 冰点 / 启动 / 主升 / 高潮 / 退潮 / 修复 6 个阶段，由连板高度、宽度、晋级率、梯队完整度判定 | 部分 | 内置工具「情绪周期」（`cn.marketPhase`，#2889）：六个阶段照 TSP 的 `market_phase.py` 判，写当前阶段、六个驱动量与逐日表；计算在 Rust 数据层，现在只有模拟行情提供，真实数据源没登记（#2969） | [#2969] | `docs/market-phase.md:36-58`；`pages/Regime.tsx:768-774` |
 | E07 | 阶段规律与时间轴 | 各阶段区间、平均段长、持续天数超均值提示 | 部分 | 内置工具「情绪周期」的「阶段与主线」表（`cn.phaseSegments`，#2889）：每段起止、天数、平均高度、平均晋级率、下一段；没有平均段长与「持续天数超均值」的提示，没有时间轴视图；计算在 Rust 数据层，现在只有模拟行情提供，真实数据源没登记（#2969） | [#2969] | `pages/Regime.tsx:807-843` |
 | E08 | 梯队五项指标 | 市场高度、首板宽度、2 板以上宽度、晋级率、梯队完整度，各带历史分位 | 部分 | 内置工具「涨停梯队」有最高板、2 板及以上只数、1 进 2 与 2 进 3 晋级率的读数（`cn.sentiment`）；首板宽度、梯队完整度与历史分位没有 | [#2167] | `pages/Regime.tsx:768-779`；`docs/market-phase.md:26-34` |
-| E09 | 主线排行 | 概念、行业按涨停聚合排名，看 top1 天数、日均分、最高板 | 部分 | 内置工具「市场主线」（`cn.mainline`、`cn.mainlineLeaders`，#2889）：概念或行业按涨停聚合出主线分，下表是区间里当第一的天数、平均主线分、最高板；计算在 Rust 数据层，现在只有模拟行情提供，真实数据源没登记（#2969）。真实数据上能用的是「题材热点」（`cn-themes`）与「题材轮动」（`cn-theme-rotation`，最近 5 个交易日） | [#2969] | `pages/Regime.tsx:960-1007`；`docs/market-phase.md:59-67` |
+| E09 | 主线排行 | 概念、行业按涨停聚合排名，看 top1 天数、日均分、最高板 | 部分 | 内置工具「市场主线」（`cn.mainline`、`cn.mainlineLeaders`，#2889）：概念或行业按涨停聚合出主线分，下表是区间里当第一的天数、平均主线分、最高板；计算在 Rust 数据层，现在只有模拟行情提供，真实数据源没登记（#2969）。真实数据上能用的是「题材热点」（`cn-themes`）与「题材轮动」（`cn-theme-rotation`，最近 5 个交易日），以及按题材轮动矩阵判升温退潮的面板「题材升温退潮」（`cnThemeHeat`，#3145） | [#2969] | `pages/Regime.tsx:960-1007`；`docs/market-phase.md:59-67` |
 | E10 | 阶段 × 主线 | 每个阶段里领涨的主线 | 部分 | 「情绪周期」的「阶段与主线」表每段写主导主线与龙头（`cn.phaseSegments`，#2889）；计算在 Rust 数据层，现在只有模拟行情提供，真实数据源没登记（#2969） | [#2969] | `pages/Regime.tsx:899-956` |
 | E11 | 主线过滤面板 | 成员数上下限、名称黑名单、ST 剔除，保存后重算 | 部分 | 「市场主线」里能改成分上下限、排除题材（#2891，默认 4 与 600，照 TSP），改了就按新条件重取；ST 固定不算，没有开关；计算在 Rust 数据层，现在只有模拟行情提供，真实数据源没登记（#2969） | [#2969] | `pages/Regime.tsx:1171-1276`；`docs/market-phase.md:68-77` |
 | E12 | 口径提示 | 概念成分是当前快照回看历史，主线早年有归属漂移，页面显示说明 | 部分 | 原数视图写来源、备源口径差与数据时点；概念成分是当前快照、历史有归属漂移这类说明没有 | [#2167] | `docs/market-phase.md:78-81`；`pages/Regime.tsx:1171-1197` |
@@ -277,7 +277,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| L12 | 概念涨幅与 RPS 轮动 | 概念板块涨幅，RPS 轮动矩阵对话框 | 部分 | 内置工具「题材轮动」（`cn-theme-rotation`，题材 × 最近 5 个交易日的涨停只数）与「板块排行」；没有 RPS 轮动（全市场日线存档已有，`cn-board-members` 也已做，个股的 RPS 池回溯也有了（「RPS 强度」，#2674），但板块 × RPS 的矩阵没做，口径没定） | [#2167] | `custom/concept-analysis/extension.tsx`；`components/RpsRotationDialog.tsx`；`操作说明书.md:634-643` |
+| L12 | 概念涨幅与 RPS 轮动 | 概念板块涨幅，RPS 轮动矩阵对话框 | 部分 | 内置工具「题材轮动」（`cn-theme-rotation`，题材 × 最近 5 个交易日的涨停只数）与「板块排行」；面板「题材升温退潮」（`cnThemeHeat`，#3145）把同一份矩阵画成热度矩阵，照 `concept_rotation_analyzer.py` 的 `_compute_rotation_signals` 思路按涨停只数判升温 / 持平 / 退潮 / 新晋（口径与金样例在 `cn-theme-trend.ts`，门槛待定），TSP 只把轮动信号写进 AI 提示词与一行摘要；没有 RPS 轮动（全市场日线存档已有，`cn-board-members` 也已做，个股的 RPS 池回溯也有了（「RPS 强度」，#2674），但板块 × RPS 的矩阵没做，口径没定） | [#2167] [#3145] | `custom/concept-analysis/extension.tsx`；`components/RpsRotationDialog.tsx`；`操作说明书.md:634-643` |
 | L13 | 领涨主线与领跌方向 | 两张榜单 | 部分 | 内置工具「概念强度」（`cn-board-strength`，#2856）：概念 / 行业分开算，领涨主线只收均涨幅 > 0 的板块、按强度排，领跌方向只收均涨幅 < 0 的、按均涨幅从低到高，各最多 6 个（一边没有就写空态，不拿另一边的填；TSP 不看正负），每行写强度、均涨幅、上涨占比（涨平跌三段条）、前三龙头，点板块联动、点龙头换品种；强度口径照 TSP 写成市场包纯函数（`cn-board-strength.ts`）加 TSP 原函数跑出的金样例。只算资金流向表里涨幅最高与最低各 6 个板块（每个板块的成分要单独向新浪取一次，限频），不是全部板块；量比数据源没有，龙头分照实标缺、按 5/6 项算 | [#2856] | `custom/concept-analysis/extension.tsx`；`custom/concept-analysis/Page.tsx` |
 | L14 | 概念矩阵 | 按强度、涨幅、龙头、成交、跌幅切换的矩阵 | 部分 | 「概念强度」的板块矩阵（表）：强度 / 涨幅 / 龙头 / 成交 / 跌幅 5 种排序，列写强度、均涨幅、上涨占比、强势股、成交额、龙头与龙头分、风险分、覆盖率（有行情的成分 / 全部成分）；点板块看成分表，按龙头分排，龙头分拆成 6 段条，悬停写原值、分、权重与贡献。跟 L13 同样只含取到成分的那几个板块；TSP 的涨幅 RPS 轮动矩阵没做（要板块成分逐日的历史，见 L12） | [#2856] | `custom/concept-analysis/extension.tsx`；`custom/concept-analysis/Page.tsx` |
 | L15 | 龙头候选与评分拆解 | 6 因子龙头分（强势、承接、容量），主龙头加辅龙 | 没有 | 建议不做：龙头分是 TSP 自己的综合评分，派生指标不内置（#350） | [#171] | `custom/concept-analysis/extension.tsx` |
@@ -468,3 +468,4 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#3015]: https://github.com/XartLab/KATANAview/issues/3015
 [#3049]: https://github.com/XartLab/KATANAview/issues/3049
 [#3044]: https://github.com/XartLab/KATANAview/issues/3044
+[#3145]: https://github.com/XartLab/KATANAview/issues/3145
