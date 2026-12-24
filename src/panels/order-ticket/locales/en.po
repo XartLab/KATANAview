@@ -158,6 +158,10 @@ msgstr "Today's closing auction has passed or the market is closed today: use a 
 msgid "今日收盘"
 msgstr "Today's close"
 
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "从图表带入限价"
+msgstr "Pick a limit price on the chart"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "仓位"
 msgstr "Positions"
@@ -336,6 +340,10 @@ msgstr "Reduce only: will not open a position in the opposite direction"
 msgid "只减仓（平仓固定）"
 msgstr "Reduce only (fixed for closing)"
 
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "只填入限价，仍需在票据中点下单。"
+msgstr "This fills in the price. Submit the order in the ticket."
+
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "可减 {0} {baseName}"
@@ -440,6 +448,10 @@ msgstr ""
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "图上预览方向"
 msgstr ""
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "在同品种图上右键或点价格轴「＋」，选「在 … 下单」。"
+msgstr "On the same symbol, right-click the chart or click + on the price scale, then choose Place order at …."
 
 #: src/panels/order-ticket/OrderEditCard.tsx
 msgid "在图上拖到的价；确认后经执行网关改单，放弃把线放回原价。"
@@ -1213,15 +1225,3 @@ msgstr "Advanced"
 #: src/panels/order-ticket/spec.tsx
 msgid "默认"
 msgstr "Default"
-
-#: src/panels/order-ticket/PaperOrderTicket.tsx
-msgid "从图表带入限价"
-msgstr "Pick a limit price on the chart"
-
-#: src/panels/order-ticket/PaperOrderTicket.tsx
-msgid "只填入限价，仍需在票据中点下单。"
-msgstr "This fills in the price. Submit the order in the ticket."
-
-#: src/panels/order-ticket/PaperOrderTicket.tsx
-msgid "在同品种图上右键或点价格轴「＋」，选「在 … 下单」。"
-msgstr "On the same symbol, right-click the chart or click + on the price scale, then choose Place order at …."
