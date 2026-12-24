@@ -5,7 +5,8 @@ import './workspace-scroll.css'
 export function installWorkspaceScroll(doc: Document): () => void {
   const view = doc.defaultView
   if (!view || view.matchMedia('(forced-colors: active)').matches) return () => {}
-  const tokens = view.getComputedStyle(doc.documentElement)
+  // 浮窗刚挂载时外链样式可能还没加载，动效令牌跟随创建它的工作台。
+  const tokens = window.getComputedStyle(document.documentElement)
   const delay = Number.parseFloat(tokens.getPropertyValue('--dur-settle'))
   const duration = Number.parseFloat(tokens.getPropertyValue('--dur-exit'))
   const fades = new WeakMap<Element, Animation>()
