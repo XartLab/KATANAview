@@ -2,7 +2,7 @@
 // 监控与告警的 HTTP 接口（#1991 M1），只给 ui 角色（agent 角色一律 403：告警的渠道与静默是人的事），只有主范围有（测试车道没有）：
 //   GET    /monitor                          现状：连接与引擎的灯、实例表（含同步与额度）、事件流（异常在前）、告警（价格告警簿、规则、静默、渠道、投递记录）
 //   GET    /monitor/alerts[?rev=<指纹>]     页面只读的价格告警镜像（轻：{rev, at, alerts, log, escalated, unjudged}）；rev（或 If-None-Match）跟现在的一样回 304、没有正文
-//   POST   /monitor/alerts                   {action: AlertAction}  价格告警的增删改（同 @katanaview/alerts 的 applyAlertAction），回 AlertResult
+//   POST   /monitor/alerts                   {action: AlertAction}  价格告警的增删改（同 @katanaview/alerts 的 applyAlertAction，含持仓提醒的 setLot / endLots），回 AlertResult
 //   POST   /monitor/ack/<告警 id>           确认一条价格告警的触发（解除待处理事件，不再升级）
 //   POST   /monitor/rules                    {name, target, metric, threshold, tier} → 规则；DELETE /monitor/rules/<id>
 //   POST   /monitor/silences                 {from, to, code?, subject?, note?} → 静默；DELETE /monitor/silences/<id>
@@ -86,6 +86,24 @@ export async function routeMonitor(
       if (type === 'edit' && (typeof body.action.id !== 'string' || !isRecord(body.action.patch)))
         return reply(400, { error: 'invalid' })
       if ((type === 'stop' || type === 'resume' || type === 'delete') && typeof body.action.id !== 'string')
+        return reply(400, { error: 'invalid' })
+      // 持仓提醒（#3067）：setLot 要批次与草稿列表，endLots 要批次列表。
+      if (
+        type === 'setLot' &&
+        (typeof body.action.account !== 'string' ||
+          typeof body.action.trade !== 'string' ||
+          typeof body.action.symbol !== 'string' ||
+          !Array.isArray(body.action.drafts) ||
+          !body.action.drafts.every(isRecord))
+      )
+        return reply(400, { error: 'invalid' })
+      if (
+        type === 'endLots' &&
+        (!Array.isArray(body.action.lots) ||
+          !body.action.lots.every(
+            (lot) => isRecord(lot) && typeof lot.account === 'string' && typeof lot.trade === 'string',
+          ))
+      )
         return reply(400, { error: 'invalid' })
       return reply(200, service.act(body.action as never))
     }
