@@ -197,7 +197,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | G03 | 盘中信号（分钟 K） | 基于已完成的一分钟 K 算分时均价、相对昨收 / 开盘涨跌幅、1 / 3 / 5 分钟放量比、距日内与开盘 30 分钟高低点；上穿下穿；条件上升沿才触发 | 没有 | 【#1642 要做】告警只做价格上穿下穿（2026-10-08 记录不做指标、脚本、成交量类告警）；要的话由外部引擎算好，以数据集给 | [#2169] | `docs/features.md:116-121` |
 | G04 | 盘中信号回放验证 | 用本地历史分钟 K 重放信号触发时点（区间 ≤60 天、标的 ≤200） | 没有 | 【#1642 要做】同 G03；图表的回放是 Bar Replay，不重放信号 | [#2169] | `docs/features.md:120` |
 | G05 | 日内分时穿越信号 | 分时价上穿 / 下穿均价、指标上穿 / 下穿零轴 | 没有 | 【#1642 要做】同 G03 | [#2169] | `操作说明书.md:719-728` |
-| G06 | 持仓提醒 | 记录个股 / ETF 的买入批次（价格、数量、日期），自动生成止盈止损和到期监控 | 部分 | 交易台账能记成交与批次（决策记录 0014）；价格告警可手工建；没有按批次自动生成止盈止损告警 | [#2169] | `操作说明书.md:566-569`；`custom/lots/extension.tsx` |
+| G06 | 持仓提醒 | 记录个股 / ETF 的买入批次（价格、数量、日期），自动生成止盈止损和到期监控 | 有 | 批次取交易台账的 FIFO 买入批次，不另录；仓位簿 A 股多头行的铃（设持仓提醒…）按批次设止盈 %、止损 %、到期（持有 N 个交易日或到期日）、提前几个交易日，进本机服务的告警簿（页面关着也判）；价格按最小变动价位取整，到期按 A 股交易日，超出涨跌停写「今日到不了」，T+1 当天写「明日起可卖」；批次卖完提醒自动停并写明原因；口径与 TSP `lot_to_rules`（e86be45）的金样例逐项对上（#3067）。真实数据源未验证，只在模拟行情下跑过 | [#3067] | `操作说明书.md:581-583`；`backend/app/strategy/lots.py`；`frontend/src/custom/lots/Page.tsx` |
 | G07 | 统一定义目录与冒烟 | 自定义信号、因子、策略、数据集走同一条「契约校验、编译、依赖可解析」链路；目录里逐条「冒烟」，拼错列名（W001）不跑回测就发现；导入配置备份时同样自动执行 | 不做 | 不做：信号、因子、策略的统一定义目录与冒烟属于引擎，决策记录 2026-11-25「机构级对齐」（#2314，用户定）：策略、回测、因子这些引擎不做，引擎类的行记「不做」。 | — | `frontend/src/pages/settings/Definitions.tsx`；`frontend/src/components/DefinitionPicker.tsx` |
 
 ## 8. 监控中心与推送（规则、触发记录、通知、推送渠道）
@@ -442,6 +442,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2746]: https://github.com/XartLab/KATANAview/issues/2746
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169
+[#3067]: https://github.com/XartLab/KATANAview/issues/3067
 [#2768]: https://github.com/XartLab/KATANAview/issues/2768
 [#2774]: https://github.com/XartLab/KATANAview/issues/2774
 [#2170]: https://github.com/XartLab/KATANAview/issues/2170
