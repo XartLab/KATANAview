@@ -5,6 +5,8 @@
 // 保险箱用不了就拒绝保存，不退回明文。接口返回给界面的渠道只带主机名，不带完整地址。
 // 邮件渠道（#3089）：发信服务器、端口、加密方式、发件人、收件人、用户名、授权码整份存进保险箱（同一个名字 alert-dest-<id>），alerts.json 里同样只有名字、预设、开关；
 // 界面看到服务器、端口、加密方式与收发件人（是用户自己填的、要认得出），授权码只回「已设置」。
+// 企业微信智能机器人渠道（#3104）：BotID 与 Secret 存进保险箱（同一个名字 alert-dest-<id>）；记下的会话（编号、单聊或群、最近一次时刻）与勾了哪几个
+// 在 alerts.json 里（不是秘密，要在设置里列出来勾），会话表最多 MAX_CHATS 个。界面看得到 BotID（认得出是哪个机器人），Secret 只回「已设置」。
 // 邮件 HTML 的涨跌色跟外观设置里的涨跌约定：页面同步过来的最后一次存在 alerts.json 的 updown（不是秘密）。
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -22,6 +24,7 @@ import {
   type EmailSecurity,
 } from './email.ts'
 import { DEFAULT_UPDOWN, UPDOWNS, type UpDown } from './email-message.ts'
+import { MAX_CHATS, rememberChat, type BotChat, type WecomBotDestination } from './wecom-bot.ts'
 import type { Destination, Silence } from './router.ts'
 
 const PRESETS: readonly ChannelPreset[] = [
@@ -33,9 +36,10 @@ const PRESETS: readonly ChannelPreset[] = [
   'telegram',
   'json',
   'email',
+  'wecom-bot',
 ]
 
-export type ChannelPreset = WebhookPreset | 'email'
+export type ChannelPreset = WebhookPreset | 'email' | 'wecom-bot'
 const DESTINATION_ID = /^d[0-9a-f]{8}$/
 export const MAX_RULES = 50
 export const MAX_SILENCES = 50
@@ -56,7 +60,20 @@ export type HealthRule = {
   destinations?: string[]
 }
 
-export type DestinationMeta = { id: string; name: string; preset: ChannelPreset; chatId?: string; enabled: boolean }
+/** 智能机器人渠道记下的会话与勾了哪几个（#3104）。 */
+export type BotMeta = { chats: BotChat[]; picked: string[] }
+
+export type DestinationMeta = {
+  id: string
+  name: string
+  preset: ChannelPreset
+  chatId?: string
+  enabled: boolean
+  bot?: BotMeta
+}
+
+/** 智能机器人渠道给界面看的：BotID、记下的会话、勾了哪几个；Secret 不回。连接状态由监控服务另外填。 */
+export type BotView = { botId: string; chats: BotChat[]; picked: string[] }
 
 /** 邮件渠道给界面看的：除了授权码都回（用户自己填的，要认得出发到哪），授权码只回有没有。 */
 export type MailView = {
@@ -70,7 +87,24 @@ export type MailView = {
 }
 
 /** 界面看到的渠道：不含地址与密钥，只有主机名（认得出是哪个）和有没有设签名密钥；邮件渠道多一份 mail。 */
-export type DestinationView = DestinationMeta & { host: string | null; signed: boolean; mail?: MailView }
+export type DestinationView = Omit<DestinationMeta, 'bot'> & {
+  host: string | null
+  signed: boolean
+  mail?: MailView
+  bot?: BotView
+}
+
+/** 添加智能机器人渠道的输入：连好的那一条记下的会话一起存下。 */
+export type BotInput = {
+  name: string
+  botId: string
+  secret: string
+  chats: readonly BotChat[]
+  picked: readonly string[]
+}
+
+const BOT_ID = /^[\x21-\x7e]{1,128}$/
+const CHAT_ID = /^[^\s]{1,128}$/
 
 /** 添加邮件渠道的输入（收件人可以是一串，按 parseRecipients 拆）。 */
 export type EmailInput = {
@@ -140,6 +174,24 @@ export function decodeSilence(value: unknown): Silence | null {
   }
 }
 
+function decodeChat(value: unknown): BotChat | null {
+  if (!isRecord(value)) return null
+  const { id, type, at } = value
+  if (typeof id !== 'string' || !CHAT_ID.test(id) || (type !== 'single' && type !== 'group') || !finite(at)) return null
+  return { id, type, at }
+}
+
+function decodeBot(value: unknown): BotMeta {
+  const raw = isRecord(value) ? value : {}
+  const chats = (Array.isArray(raw.chats) ? raw.chats : [])
+    .flatMap((item) => decodeChat(item) ?? [])
+    .reduce<BotChat[]>((list, chat) => rememberChat(list, chat), [])
+  const picked = Array.isArray(raw.picked)
+    ? [...new Set(raw.picked.filter((item): item is string => typeof item === 'string' && CHAT_ID.test(item)))]
+    : []
+  return { chats, picked: picked.slice(0, MAX_CHATS) }
+}
+
 function decodeMeta(value: unknown): DestinationMeta | null {
   if (!isRecord(value)) return null
   const { id, name, preset, chatId, enabled } = value
@@ -151,6 +203,7 @@ function decodeMeta(value: unknown): DestinationMeta | null {
     preset: preset as ChannelPreset,
     ...(typeof chatId === 'string' && chatId !== '' ? { chatId } : {}),
     enabled: enabled !== false,
+    ...(preset === 'wecom-bot' ? { bot: decodeBot(value.bot) } : {}),
   }
 }
 
@@ -175,6 +228,14 @@ export type AlertStore = {
   }): DestinationView | { error: string }
   /** 添加邮件渠道（#3089）：连接与收发件人、授权码整份进保险箱。 */
   addEmailDestination(input: EmailInput): DestinationView | { error: string }
+  /** 添加智能机器人渠道（#3104）：BotID 与 Secret 进保险箱，会话与勾选进 alerts.json。同一个 BotID 只能有一个渠道（一个机器人只能连一处）。 */
+  addBotDestination(input: BotInput): DestinationView | { error: string }
+  /** 智能机器人渠道勾哪几个会话收提醒；只能勾记下的会话。 */
+  setBotPicked(id: string, picked: readonly string[]): boolean | { error: string }
+  /** 长连接记下了新会话（或时刻更新）：落盘。 */
+  setBotChats(id: string, chats: readonly BotChat[]): void
+  /** 已有的智能机器人渠道用的 BotID（添加时查重）。 */
+  botIds(): string[]
   removeDestination(id: string): boolean
   setEnabled(id: string, enabled: boolean): boolean
   /** 测试发送要用的一个渠道。 */
@@ -234,6 +295,16 @@ export function createAlertStore(options: {
       ? read.value.secret
       : null
   }
+  /** 智能机器人渠道在保险箱里的 BotID 与 Secret；读不出是 null。 */
+  const botOf = (meta: DestinationMeta): { botId: string; secret: string } | null => {
+    if (meta.preset !== 'wecom-bot') return null
+    const read = vault.read(vaultName(meta.id))
+    if (!read.ok || !isRecord(read.value) || !isRecord(read.value.bot)) return null
+    const { botId, secret } = read.value.bot
+    return typeof botId === 'string' && BOT_ID.test(botId) && typeof secret === 'string' && secret !== ''
+      ? { botId, secret }
+      : null
+  }
   /** 邮件渠道在保险箱里的那一份；读不出或形状不对是 null。 */
   const mailOf = (meta: DestinationMeta): EmailDestination | null => {
     if (meta.preset !== 'email') return null
@@ -254,11 +325,23 @@ export function createAlertStore(options: {
     return checkEmailDestination(value) === null ? value : null
   }
   const viewOf = (meta: DestinationMeta): DestinationView => {
-    if (meta.preset !== 'email') return { ...meta, host: hostOf(meta.id), signed: secretOf(meta.id) !== null }
+    const { bot: stored, ...rest } = meta
+    if (meta.preset === 'wecom-bot') {
+      const creds = botOf(meta)
+      return {
+        ...rest,
+        host: null,
+        signed: false,
+        ...(creds
+          ? { bot: { botId: creds.botId, chats: [...(stored?.chats ?? [])], picked: [...(stored?.picked ?? [])] } }
+          : {}),
+      }
+    }
+    if (meta.preset !== 'email') return { ...rest, host: hostOf(meta.id), signed: secretOf(meta.id) !== null }
     const mail = mailOf(meta)
-    if (!mail) return { ...meta, host: null, signed: false }
+    if (!mail) return { ...rest, host: null, signed: false }
     return {
-      ...meta,
+      ...rest,
       host: `${mail.host}:${mail.port}`,
       signed: false,
       mail: {
@@ -273,6 +356,17 @@ export function createAlertStore(options: {
     }
   }
   const destinationOf = (meta: DestinationMeta): Destination | null => {
+    if (meta.preset === 'wecom-bot') {
+      const creds = botOf(meta)
+      if (!creds) return null
+      const bot: WecomBotDestination = {
+        name: meta.name,
+        preset: 'wecom-bot',
+        ...creds,
+        picked: [...(meta.bot?.picked ?? [])],
+      }
+      return { ...bot, id: meta.id, enabled: meta.enabled }
+    }
     if (meta.preset === 'email') {
       const mail = mailOf(meta)
       return mail ? { ...mail, id: meta.id, enabled: meta.enabled } : null
@@ -385,10 +479,55 @@ export function createAlertStore(options: {
       save()
       return viewOf(meta)
     },
+    addBotDestination(input) {
+      if (metas.length >= MAX_DESTINATIONS) return { error: 'too_many' }
+      const botId = input.botId.trim()
+      const secret = input.secret.trim()
+      if (!input.name.trim() || !BOT_ID.test(botId) || secret === '') return { error: 'invalid' }
+      if (metas.some((meta) => botOf(meta)?.botId === botId)) return { error: 'bot_exists' }
+      if (vault.status().state !== 'ready') return { error: 'vault_unavailable' }
+      const id = newDestinationId()
+      if (metas.some((meta) => meta.id === id)) return { error: 'exists' }
+      const bot = decodeBot({ chats: input.chats, picked: input.picked })
+      bot.picked = bot.picked.filter((item) => bot.chats.some((chat) => chat.id === item))
+      const meta = decodeMeta({ id, name: input.name, preset: 'wecom-bot', enabled: true, bot })
+      if (!meta) return { error: 'invalid' }
+      try {
+        vault.write(vaultName(id), { bot: { botId, secret } })
+      } catch {
+        // 写失败：不存半截配置；不带异常内容，免得带出 Secret。
+        vault.remove(vaultName(id))
+        return { error: 'vault_unavailable' }
+      }
+      metas = [...metas, meta]
+      save()
+      return viewOf(meta)
+    },
+    setBotPicked(id, picked) {
+      const meta = metas.find((item) => item.id === id)
+      if (!meta || meta.preset !== 'wecom-bot') return false
+      const known = new Set((meta.bot?.chats ?? []).map((chat) => chat.id))
+      const next = [...new Set(picked)]
+      if (next.some((item) => !known.has(item))) return { error: 'invalid' }
+      metas = metas.map((item) =>
+        item.id === id ? { ...item, bot: { chats: item.bot?.chats ?? [], picked: next } } : item,
+      )
+      save()
+      return true
+    },
+    setBotChats(id, chats) {
+      const meta = metas.find((item) => item.id === id)
+      if (!meta || meta.preset !== 'wecom-bot') return
+      const bot = decodeBot({ chats, picked: meta.bot?.picked ?? [] })
+      metas = metas.map((item) => (item.id === id ? { ...item, bot } : item))
+      save()
+    },
+    botIds: () => metas.flatMap((meta) => botOf(meta)?.botId ?? []),
     addDestination(input) {
       if (metas.length >= MAX_DESTINATIONS) return { error: 'too_many' }
-      // 邮件渠道走 addEmailDestination：这里只收 Webhook 的预设。
-      if (!PRESETS.includes(input.preset) || (input.preset as ChannelPreset) === 'email') return { error: 'invalid' }
+      // 邮件渠道走 addEmailDestination、智能机器人走 addBotDestination：这里只收 Webhook 的预设。
+      const preset = input.preset as ChannelPreset
+      if (!PRESETS.includes(preset) || preset === 'email' || preset === 'wecom-bot') return { error: 'invalid' }
       const secret = input.secret?.trim() || undefined
       const problem = checkDestination({
         name: input.name,
@@ -412,7 +551,7 @@ export function createAlertStore(options: {
       }
       metas = [...metas, meta]
       save()
-      return { ...meta, host: hostOf(id), signed: secret !== undefined }
+      return viewOf(meta)
     },
     removeDestination(id) {
       const before = metas.length

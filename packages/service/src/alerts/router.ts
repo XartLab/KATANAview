@@ -12,6 +12,8 @@ import type { InboxInput } from '../inbox/store.ts'
 import type { MonitorEvent } from '../monitor/events.ts'
 import { sendEmail, type EmailDestination, type EmailSendOptions } from './email.ts'
 import { DEFAULT_UPDOWN, eventEmail, type EmailMessage, type UpDown } from './email-message.ts'
+import { eventMarkdown } from './wecom-bot-message.ts'
+import type { WecomBotDestination } from './wecom-bot.ts'
 import {
   sendWebhookBody,
   sendWebhookText,
@@ -27,9 +29,21 @@ export const ESCALATE_AFTER_MS = 15 * 60_000
 /** 最近的投递记录留多少条。 */
 export const MAX_DELIVERIES = 100
 
-/** 一个通知渠道：Webhook 的各家预设，或邮件（preset 为 email，#3089）。 */
-export type ChannelDestination = WebhookDestination | EmailDestination
+/** 一个通知渠道：Webhook 的各家预设，邮件（preset 为 email，#3089），或企业微信智能机器人（preset 为 wecom-bot，#3104）。 */
+export type ChannelDestination = WebhookDestination | EmailDestination | WecomBotDestination
 export type Destination = ChannelDestination & { id: string; enabled: boolean }
+
+/**
+ * 智能机器人渠道怎么发（#3104）：机器人的长连接在监控服务里（一个渠道一条），路由只把 markdown 交出去。
+ * 没给（测试、没有长连接的场合）就当发不出去。
+ */
+export type BotSender = (destination: WecomBotDestination & { id: string }, content: string) => Promise<SendResult>
+
+/** 点名发送给智能机器人的请求体：markdown 一段（report-message.ts 的 wecom-bot 排版）。 */
+const markdownContent = (body: object): string | null => {
+  const markdown = (body as { markdown?: { content?: unknown } }).markdown
+  return typeof markdown?.content === 'string' ? markdown.content : null
+}
 
 /** 点名发送给邮件渠道的请求体就是一封排好的信（主题、纯文本、HTML）。 */
 const isEmailMessage = (body: object): body is EmailMessage =>
@@ -37,12 +51,20 @@ const isEmailMessage = (body: object): body is EmailMessage =>
   typeof (body as EmailMessage).text === 'string' &&
   typeof (body as EmailMessage).html === 'string'
 
-/** 按渠道发一个排好的请求体：邮件走 SMTP，别的走 Webhook。 */
+/** 按渠道发一个排好的请求体：邮件走 SMTP，智能机器人走长连接，别的走 Webhook。 */
 export function sendChannelBody(
-  destination: ChannelDestination,
+  destination: ChannelDestination & { id?: string },
   body: object,
-  options: { webhook?: SendOptions; email?: EmailSendOptions } = {},
+  options: { webhook?: SendOptions; email?: EmailSendOptions; bot?: BotSender } = {},
 ): Promise<SendResult> {
+  if (destination.preset === 'wecom-bot') {
+    const content = markdownContent(body)
+    if (content === null)
+      return Promise.resolve({ ok: false, attempts: 0, reason: `${destination.name}：消息内容没排好` })
+    if (!options.bot || destination.id === undefined)
+      return Promise.resolve({ ok: false, attempts: 0, reason: `${destination.name}：机器人没连上` })
+    return options.bot({ ...destination, id: destination.id }, content)
+  }
   if (destination.preset === 'email') {
     if (!isEmailMessage(body))
       return Promise.resolve({ ok: false, attempts: 0, reason: `${destination.name}：邮件内容没排好` })
@@ -147,11 +169,17 @@ export type RouterOptions = {
   isOpen: (key: string) => boolean
   /** 这个事件只发给哪几个渠道（渠道 id，监控规则里选的）；返回 undefined 是所有开着的渠道。 */
   routeOf?: (event: MonitorEvent) => readonly string[] | undefined
-  send?: (destination: ChannelDestination, text: string, data: Record<string, unknown>) => Promise<SendResult>
+  send?: (
+    destination: ChannelDestination & { id?: string },
+    text: string,
+    data: Record<string, unknown>,
+  ) => Promise<SendResult>
   /** 点名发送用：发一个排好的请求体；默认 sendChannelBody（邮件走 SMTP，别的走 Webhook）。 */
-  sendBody?: (destination: ChannelDestination, body: object) => Promise<SendResult>
+  sendBody?: (destination: ChannelDestination & { id?: string }, body: object) => Promise<SendResult>
   sendOptions?: SendOptions
   emailOptions?: EmailSendOptions
+  /** 智能机器人渠道经长连接发（#3104）；不给就发不出去。 */
+  bot?: BotSender
   /** 邮件里的涨跌色跟哪种约定（用户在外观设置里选的，页面同步给服务）；默认绿涨红跌，同前端的默认。 */
   updown?: () => UpDown
   /** 渠道发送失败了，告诉事件流（notice 级，只进通知中心，不再推）。 */
@@ -180,11 +208,21 @@ export function createRouter(options: RouterOptions): Router {
     ((destination, text, data) =>
       destination.preset === 'email'
         ? sendEmail(destination, eventEmail(data as unknown as EventEmailData, updown()), options.emailOptions)
-        : sendWebhookText(destination, text, data, options.sendOptions))
+        : destination.preset === 'wecom-bot'
+          ? sendChannelBody(
+              destination,
+              { msgtype: 'markdown', markdown: { content: eventMarkdown(data as unknown as EventEmailData) } },
+              options.bot ? { bot: options.bot } : {},
+            )
+          : sendWebhookText(destination, text, data, options.sendOptions))
   const sendBody =
     options.sendBody ??
     ((destination, body) =>
-      sendChannelBody(destination, body, { webhook: options.sendOptions, email: options.emailOptions }))
+      sendChannelBody(destination, body, {
+        webhook: options.sendOptions,
+        email: options.emailOptions,
+        ...(options.bot ? { bot: options.bot } : {}),
+      }))
   const groups = new Map<string, Group>()
   /** 推送过、带键的 action 事件：到点还没解除就升级。 */
   const watching = new Map<string, { event: MonitorEvent; notifiedAt: number; escalated: boolean }>()

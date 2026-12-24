@@ -478,6 +478,8 @@ async function main() {
         ...(Number(process.env.KATANA_ESCALATE_AFTER_MS) > 0
           ? { escalateAfterMs: Number(process.env.KATANA_ESCALATE_AFTER_MS) }
           : {}),
+        // 企业微信智能机器人（#3104）：开发入口可以把长连接指到本机假服务端（dev/fake-wecom-bot.ts）；正式入口（production.ts）不读它，只连官方地址。
+        ...(process.env.KATANA_WECOM_BOT_URL ? { wecomBot: { url: process.env.KATANA_WECOM_BOT_URL } } : {}),
         log: (message, error) => console.error(`[monitor] ${message}`, error ?? ''),
       })
     : null
