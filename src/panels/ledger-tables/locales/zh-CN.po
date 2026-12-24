@@ -1704,6 +1704,10 @@ msgstr "提醒"
 msgid "提醒参数"
 msgstr "提醒参数"
 
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "提醒在本机服务里判，页面关着也照常；批次卖完自动停。"
+msgstr "提醒在本机服务里判，页面关着也照常；批次卖完自动停。"
+
 #: src/panels/ledger-tables/CancelOrderButton.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "撤单"

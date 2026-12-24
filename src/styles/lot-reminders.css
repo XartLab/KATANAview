@@ -129,6 +129,11 @@
   font-variant-numeric: tabular-nums;
   line-height: 16px;
 }
+.kc-lot-table td.is-num .kc-lot-note {
+  max-width: 10em;
+  margin-left: auto;
+  white-space: normal;
+}
 .kc-lot-note.is-warn {
   color: var(--signal-amber);
 }
@@ -140,6 +145,11 @@
 }
 .kc-lot-clear {
   margin-right: auto;
+}
+.kc-lot-hint {
+  margin: 0 auto 0 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
 }
 
 /* 双向刻度：左端止损、右端止盈；底轨两端淡淡地带上跌、涨色，成本是竖线，现价是圆点，成本到现价涂实。 */
@@ -162,10 +172,10 @@ td.kc-lot-bar {
   border-radius: 3px;
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--pnl-down) 34%, transparent),
-    var(--bg-300) 38%,
-    var(--bg-300) 62%,
-    color-mix(in srgb, var(--pnl-up) 34%, transparent)
+    color-mix(in srgb, var(--pnl-down) 40%, transparent),
+    color-mix(in srgb, var(--ink-300) 24%, transparent) 36%,
+    color-mix(in srgb, var(--ink-300) 24%, transparent) 64%,
+    color-mix(in srgb, var(--pnl-up) 40%, transparent)
   );
 }
 .kc-lot-range-fill {
@@ -205,6 +215,9 @@ td.kc-lot-bar {
 .kc-lot-range-dot.is-down {
   background: var(--pnl-down);
 }
+.kc-lot-range-dot.is-flat {
+  background: var(--ink-100);
+}
 /* 现价跑出了一端：端上那一头描一圈，说明已经过了。 */
 .kc-lot-range.is-over-low .kc-lot-range-dot,
 .kc-lot-range.is-over-high .kc-lot-range-dot {
@@ -218,6 +231,10 @@ td.kc-lot-bar {
 }
 
 /* 告警面板里认批次：条件格下面一个小标签「批次 09-28 · 成本 10.00 · 止损」。 */
+.kc-alerts-symbol .kc-alerts-lot {
+  width: auto;
+  min-width: 0;
+}
 .kc-alerts-lot {
   display: inline-flex;
   align-items: center;

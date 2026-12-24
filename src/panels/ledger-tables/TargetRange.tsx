@@ -17,24 +17,20 @@ export function TargetRange({
   label: string
 }) {
   const percent = (value: number) => `${(value * 100).toFixed(2)}%`
-  const rising = last !== null && last >= cost
+  const tone = last === null || last === cost ? 'is-flat' : last > cost ? 'is-up' : 'is-down'
   return (
     <span className={`kc-lot-range${over ? ` is-over-${over}` : ''}`} role="img" aria-label={label} title={label}>
       <span className="kc-lot-range-track" aria-hidden="true" />
       {last !== null && (
         <span
-          className={`kc-lot-range-fill ${rising ? 'is-up' : 'is-down'}`}
+          className={`kc-lot-range-fill ${tone}`}
           aria-hidden="true"
           style={{ left: percent(Math.min(cost, last)), width: percent(Math.abs(last - cost)) }}
         />
       )}
       <span className="kc-lot-range-cost" aria-hidden="true" style={{ left: percent(cost) }} />
       {last !== null && (
-        <span
-          className={`kc-lot-range-dot ${rising ? 'is-up' : 'is-down'}`}
-          aria-hidden="true"
-          style={{ left: percent(last) }}
-        />
+        <span className={`kc-lot-range-dot ${tone}`} aria-hidden="true" style={{ left: percent(last) }} />
       )}
     </span>
   )

@@ -388,6 +388,7 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
         {message && <FormMessage text={message.text} bad={message.bad} />}
       </div>
       <footer className="k-dlg-foot">
+        {!anySet && <p className="kc-lot-hint">{t`提醒在本机服务里判，页面关着也照常；批次卖完自动停。`}</p>}
         {anySet && (
           <Button className="kc-lot-clear" disabled={busy || !!why} onClick={() => void save(true)}>
             {t`删除所选批次的提醒`}
