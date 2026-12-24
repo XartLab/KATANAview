@@ -56,12 +56,16 @@ export const symbolCode = (ref: string) => parseSymbolRef(ref).code
 export const conditionText = (alert: AlertRule, precision: number | null) =>
   describeRule(alert, (value) => formatLevel(value, precision))
 
-/** 持仓提醒（#3067）在告警面板里认批次：「09-28 买入 · 成本 10.00」；不是持仓提醒是 null。 */
-export const lotLabel = (alert: PriceAlert, precision: number | null): string | null => {
+/** 持仓提醒（#3067）在告警面板里认批次：品种下的小标签写「09-30 买入」，条件下写「止损 · 成本 21.50」；不是持仓提醒是 null。 */
+export const lotLabel = (alert: PriceAlert): string | null => {
   if (!alert.lot) return null
   const day = alert.lot.day.slice(5)
+  return t`${day} 买入`
+}
+export const lotCostText = (alert: PriceAlert, precision: number | null): string | null => {
+  if (!alert.lot) return null
   const cost = formatLevel(alert.lot.cost, precision)
-  return t`${day} 买入 · 成本 ${cost}`
+  return t`成本 ${cost}`
 }
 
 /** 持仓提醒是哪一条（止盈、止损、到期）；批次卖完的写原因。 */

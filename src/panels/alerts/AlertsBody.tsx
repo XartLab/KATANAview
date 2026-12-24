@@ -28,6 +28,7 @@ import {
   formatLevel,
   logCsv,
   logFileName,
+  lotCostText,
   lotEndText,
   lotLabel,
   lotRoleText,
@@ -296,7 +297,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
             text: (alert) => symbolCode(alert.symbol),
             title: (alert) => alert.note || alert.symbol,
             cell: (alert) => {
-              const lot = lotLabel(alert, precision(alert.symbol))
+              const lot = lotLabel(alert)
               return (
                 <span className="kc-alerts-symbol">
                   <OpenButton symbol={alert.symbol} onOpen={open} />
@@ -318,7 +319,11 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
             cell: (alert) => (
               <span className="kc-alerts-condition">
                 <span className="kc-alerts-num">{conditionText(alert, precision(alert.symbol))}</span>
-                <small>{lotRoleText(alert) ? `${lotRoleText(alert)} · ${repeat(alert)}` : repeat(alert)}</small>
+                <small>
+                  {[lotRoleText(alert), lotCostText(alert, precision(alert.symbol)), repeat(alert)]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </small>
               </span>
             ),
           },

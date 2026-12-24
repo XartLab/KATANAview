@@ -8,8 +8,8 @@ msgstr ""
 "Language: en\n"
 
 #: src/panels/alerts/alerts-view.ts
-msgid "{day} 买入 · 成本 {cost}"
-msgstr "Bought {day} · cost {cost}"
+msgid "{day} 买入"
+msgstr "Bought {day}"
 
 #: src/panels/alerts/alerts-view.ts
 msgid "{name} · 磁带 {nth}"
@@ -157,6 +157,10 @@ msgstr "Resume: {code} {condition}"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "成交价"
 msgstr "Fill price"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "成本 {cost}"
+msgstr "Cost {cost}"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "持仓提醒的标签"

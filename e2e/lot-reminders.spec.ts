@@ -110,10 +110,10 @@ test('持仓提醒：按买入批次设止盈止损，行情碰到止损触发�
     await page.getByRole('tab', { name: /^市场深度/ }).click()
     await page.getByRole('button', { name: '打开菜单' }).click()
     await page.getByRole('menuitem', { name: '提醒' }).click()
-    const lot = rows().filter({ hasText: '09-30 买入 · 成本 21.50' })
+    const lot = rows().filter({ hasText: '09-30 买入' }).filter({ hasText: '成本 21.50' })
     await expect(lot).toHaveCount(3)
     await expect(lot.filter({ hasText: '不高于 21.07' })).toContainText('止损')
-    await expect(rows().filter({ hasText: '10-08 买入 · 成本 21.09' })).toHaveCount(3)
+    await expect(rows().filter({ hasText: '10-08 买入' }).filter({ hasText: '成本 21.09' })).toHaveCount(3)
   })
 
   await test.step('4. 行情跌到第一批的止损价：服务判定触发，告警面板里变「已触发」。', async () => {
@@ -137,9 +137,11 @@ test('持仓提醒：按买入批次设止盈止损，行情碰到止损触发�
     await expect(sell).toHaveCount(0)
     await expect(account(page).getByRole('list', { name: '持仓提醒' })).toContainText('按买入批次 3 条提醒生效')
     await page.getByRole('tab', { name: /^提醒/ }).click()
-    const first = rows().filter({ hasText: '09-30 买入 · 成本 21.50' })
+    const first = rows().filter({ hasText: '09-30 买入' }).filter({ hasText: '成本 21.50' })
     await expect(first.filter({ hasText: '批次已卖完' })).toHaveCount(3)
     await expect(first.filter({ hasText: '已停止' })).toHaveCount(2)
-    await expect(rows().filter({ hasText: '10-08 买入 · 成本 21.09' }).filter({ hasText: '生效' })).toHaveCount(3)
+    await expect(
+      rows().filter({ hasText: '10-08 买入' }).filter({ hasText: '成本 21.09' }).filter({ hasText: '生效' }),
+    ).toHaveCount(3)
   })
 })

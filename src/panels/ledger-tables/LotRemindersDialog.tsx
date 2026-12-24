@@ -313,37 +313,39 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
           </div>
           <div className="kc-lot-field is-wide">
             <span>{t({ message: '到期', context: '持仓提醒' })}</span>
-            <Segmented
-              size="sm"
-              label={t`到期的写法`}
-              value={draft.dueMode}
-              options={dueModes}
-              onValue={(value) => patch({ dueMode: value as LotForm['dueMode'] })}
-            />
-            {draft.dueMode === 'hold' && (
-              <NumberInput
+            <span className="kc-lot-field-row">
+              <Segmented
                 size="sm"
-                width={120}
-                label={t`持有几个交易日`}
-                unit={t`交易日`}
-                min={1}
-                max={250}
-                step={1}
-                value={draft.holdDays}
-                disabled={!!why || busy}
-                onValue={(value) => patch({ holdDays: Math.round(value) })}
+                label={t`到期的写法`}
+                value={draft.dueMode}
+                options={dueModes}
+                onValue={(value) => patch({ dueMode: value as LotForm['dueMode'] })}
               />
-            )}
-            {draft.dueMode === 'date' && (
-              <TextInput
-                size="sm"
-                type="date"
-                aria-label={t`到期日`}
-                value={draft.date}
-                disabled={!!why || busy}
-                onChange={(event) => patch({ date: event.target.value })}
-              />
-            )}
+              {draft.dueMode === 'hold' && (
+                <NumberInput
+                  size="sm"
+                  width={120}
+                  label={t`持有几个交易日`}
+                  unit={t`交易日`}
+                  min={1}
+                  max={250}
+                  step={1}
+                  value={draft.holdDays}
+                  disabled={!!why || busy}
+                  onValue={(value) => patch({ holdDays: Math.round(value) })}
+                />
+              )}
+              {draft.dueMode === 'date' && (
+                <TextInput
+                  size="sm"
+                  type="date"
+                  aria-label={t`到期日`}
+                  value={draft.date}
+                  disabled={!!why || busy}
+                  onChange={(event) => patch({ date: event.target.value })}
+                />
+              )}
+            </span>
           </div>
           <div className="kc-lot-field">
             <span>{t`提前`}</span>
