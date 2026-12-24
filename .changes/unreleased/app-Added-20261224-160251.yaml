@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: Agents can search connected markets and request paper order cancellation or a full position close for human approval.
+time: 2026-12-24T16:02:51.9242241+08:00

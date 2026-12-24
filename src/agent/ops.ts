@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { readCapabilities } from '../connections/connect/connection-capabilities'
-import type { Resource } from '../connections/agent/agent-permissions'
+import { emptyFilter } from '@katanaview/market/catalog'
+import { searchInstruments } from '@katanaview/market/instruments'
+import { parseSymbolQuery } from '@katanaview/market/query'
+import type { Account, Order } from '@katanaview/ledger'
+import { openSourceIds } from '../connections/connect/connection'
+import { connectedSources } from '../connections/sources/sources'
+import { preferBoundMarkets, readCapabilities } from '../connections/connect/connection-capabilities'
+import { decide, type Resource } from '../connections/agent/agent-permissions'
 import type { DeniedFields } from '../connections/agent/agent-denials'
 import type { ExecutionResult, OrderRequest } from '../execution/client'
 import type { LedgerAction, LedgerQuery } from '@katanaview/ledger'
@@ -141,6 +147,7 @@ export type WriteTarget = { workspaces?: string[]; crossWorkspace?: boolean }
 
 export type WriteSpec<A extends unknown[], R> = {
   kind: 'write'
+  hint?: string
   resource: Resource
   /** 这次调用碰到的工作区。 */
   target?: (controller: ConsoleController, ...args: A) => WriteTarget
@@ -158,6 +165,12 @@ export type WriteSpec<A extends unknown[], R> = {
 
 export type Spec = ReadSpec<never[], unknown> | OwnSpec<never[], unknown> | WriteSpec<never[], unknown>
 export type SpecTree = { [name: string]: Spec | SpecTree }
+
+function isPaper(controller: ConsoleController, account: string) {
+  return (controller.ledger.queryAll({ kind: 'accounts' }) as Account[]).some(
+    (item) => item.id === account && item.source === 'paper',
+  )
+}
 
 const read = <A extends unknown[], R>(
   resource: Resource,
@@ -949,6 +962,46 @@ export const OPS = {
    * 下单要人接受（界面上「待确认」）才进 Gateway。Agent 不能直接下单、改单、撤单，也不能开关交易锁。
    */
   execution: {
+    search: read(
+      'state',
+      PLATFORM,
+      async ({ controller, agent }, query: string) => {
+        const sources = connectedSources(openSourceIds(controller.store.state.prefs.connections))
+        const parts = await Promise.all(
+          sources.map(async (source) => {
+            try {
+              return await source.directory()
+            } catch {
+              return null
+            }
+          }),
+        )
+        const rows = searchInstruments(
+          parts.flatMap((part) => part?.instruments ?? []),
+          new Map(parts.flatMap((part) => (part ? [...part.quotes] : []))),
+          parseSymbolQuery(query),
+          emptyFilter(),
+          undefined,
+          'markets',
+        )
+        const ranked = decide(controller.agentGrant(agent), { resources: ['tradeRead'] }).level === 'allow'
+        const venues = (ranked ? readCapabilities(controller) : [])
+          .filter((item) => item.preferred)
+          .flatMap((item) => item.venues)
+        return {
+          unavailable: parts.filter((part) => !part).length,
+          matches: preferBoundMarkets(rows, venues.join(',')).flatMap((row) =>
+            row.instruments.map(({ instrument }) => ({
+              ref: instrument.ref,
+              venue: instrument.venue,
+              base: row.base,
+              category: row.category,
+            })),
+          ),
+        }
+      },
+      'Arguments: [query]. Search enabled market directories. Use the exact ref with exec(widgetId, {type:"symbol", symbol:ref}). Unavailable counts failed directories.',
+    ),
     connections: read(
       'tradeRead',
       PLATFORM,
@@ -974,8 +1027,52 @@ export const OPS = {
       controller.execution.positions(account),
     ),
     /** 提交一张待确认的订单（可带止盈 takeProfit、止损 stopLoss）；note 写理由，给人看。 */
+    requestCancel: write<[account: string, order: string], Promise<{ ok: boolean; message?: string }>>({
+      resource: 'orders',
+      hint: 'Arguments: [account, orderId]. Request cancellation of one working paper order. Wait for human approval.',
+      queue: (_controller, account, order) => ({ summary: t`模拟盘 ${account}：撤销委托 ${order}` }),
+      entry: () => ({ execution: true, action: { type: 'order.cancel' } }),
+      run: async ({ controller }, account, order) => {
+        const orders = controller.ledger.queryAll({ kind: 'orders', account }) as Order[]
+        if (
+          !isPaper(controller, account) ||
+          !orders.some(
+            (item) =>
+              item.id === order && item.accountId === account && (item.state === 'working' || item.state === 'partial'),
+          )
+        ) {
+          return { ok: false, message: t`未找到可撤销的模拟盘委托` }
+        }
+        return controller.execution.cancel(order)
+      },
+    }),
+    requestClose: write<[account: string, instrument: string, qty: string], Promise<{ ok: boolean; message?: string }>>(
+      {
+        resource: 'orders',
+        hint: 'Arguments: [account, instrument, qty]. Request full paper close using the exact signed qty string returned by positions(account). Wait for human approval.',
+        queue: (_controller, account, instrument, qty) => ({
+          summary: t`模拟盘 ${account}：平仓 ${instrument}（持仓 ${qty}）`,
+        }),
+        entry: () => ({ execution: true, action: { type: 'position.close' } }),
+        run: async ({ controller }, account, instrument, qty) => {
+          if (
+            !isPaper(controller, account) ||
+            !controller.execution
+              .positions(account)
+              .some(
+                (item) =>
+                  item.accountId === account && item.instrument === instrument && item.qty === qty && Number(qty) !== 0,
+              )
+          ) {
+            return { ok: false, message: t`模拟盘持仓已变化或不存在，请重新查询` }
+          }
+          return controller.execution.close(account, instrument)
+        },
+      },
+    ),
     submit: write<[request: OrderRequest, note?: string], Promise<ExecutionResult>>({
       resource: 'orders',
+      hint: 'Arguments: [request, note?]. Request a pending order. Provide account, instrument ref, side (buy or sell), type (market or limit), qty string, price string for limit. Wait for human approval.',
       entry: () => ({ execution: true, action: { type: 'order.submit' } }),
       run: ({ controller, agent }, request, note = '') => controller.execution.submitPending(request, note, agent),
     }),

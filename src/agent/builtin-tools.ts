@@ -33,7 +33,7 @@ const WRITE_NOTE =
 
 const specOf = (name: string, { path, spec }: Tool): BuiltinToolSpec => ({
   name,
-  description: `KATANA platform function ${path.join('.')} (${spec.kind === 'read' ? 'read-only' : 'write'}, resource ${spec.resource}). ${spec.kind === 'write' ? `${WRITE_NOTE} ` : ''}${spec.kind === 'read' && spec.hint ? `${spec.hint} ` : ''}Pass its positional arguments, in order, as args.`,
+  description: `KATANA platform function ${path.join('.')} (${spec.kind === 'read' ? 'read-only' : 'write'}, resource ${spec.resource}). ${spec.kind === 'write' ? `${WRITE_NOTE} ` : ''}${spec.hint ? `${spec.hint} ` : ''}Pass its positional arguments, in order, as args.`,
   inputSchema: {
     type: 'object',
     properties: { args: { type: 'array', items: {}, description: 'Positional arguments of the function, in order' } },

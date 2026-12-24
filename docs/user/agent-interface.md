@@ -100,6 +100,9 @@ k.describe()
 | `symbolFavorite(action)` | 改品种收藏：`toggle`（`base`）、`set`（`base`、`on`）、`clear`；最多 200 个；记日志。 |
 | `alert(action)` | 改价格提醒：`create`、`edit`、`stop`、`resume`、`delete`、`clearLog`。新建的结果带新提醒的 `id`；记日志。 |
 | `ledger.action(action)` | 改交易台账（只记已经发生的事，不下单）：`account.create`、`account.update`、`instrument.upsert`、`trade.add`、`trade.annotate`（备注与剧本；剧本要是台账里已有的）、`order.add`、`cashflow.add`、`import.commit`。**Agent 只能补录**：成交、委托、资金流水的新增先进「待确认批次」，人工接受后才进仓位与统计；不能改、删已有记录，不能改记账方法、持仓模式、已有品种的规格，不能接受或撤销批次，不能建、改、删剧本，也不能建、改、删错误类型和写交易复盘（`playbook.*`、`tag.*`、`review.*` 只在界面上做），也不能写意图、策略版本、账户快照、对账记录（`intent.*`、`strategyVersion.*`、`snapshot.*`、`reconcile.*` 由网关和服务里的作业记）。开账户、改账户名、加品种规格、给成交写备注（`account.create`、`account.update`、`instrument.upsert`、`trade.annotate`）也要人确认：返回 `status: 'pending'`，接受后才生效。记日志（只记动作类型与结果）。 |
+| `execution.search(query)` | 需要「读界面状态」。从已开启的行情源搜索品种，返回 `matches` 和失败源数量 `unavailable`。另有「读交易数据」时按绑定账户优先排序。使用 `k.exec(widgetId, {type: 'symbol', symbol: ref})` 切换图表及联动组。 |
+| `execution.requestCancel(account, orderId)` | 申请撤销指定模拟盘的活动委托，确认时核对账户和订单。 |
+| `execution.requestClose(account, instrument, qty)` | 申请平掉该模拟盘品种的全部持仓。`qty` 原样传入持仓返回的带符号字符串，确认时不匹配则拒绝。 |
 | `execution.submit(request, note?)` | 提交一张**待确认**的订单（见下）；返回 `{ ok, id }` 或 `{ ok: false, code, message }`。记日志。 |
 
 ```js
@@ -215,8 +218,8 @@ k.pending()          // 等人在顶栏「待确认」里接受
 ```
 
 - 订单类型 `market`、`limit`、`stop`、`stop_limit`（`price` 是限价，`stopPrice` 是触发价）；可带止盈 `takeProfit`、止损 `stopLoss`（括号单，一边成交另一边撤）。
-- **Agent 只能提交待确认的订单。** 它不进台账、不进场所；人接受时锁、账户、场所、校验全重新过一遍。Agent 不能直接下单、改单、撤单，不能开关交易锁，不能开回放账户。
-- 交易锁上时，增加敞口的 `submit` 被拒（`code: 'locked'`），减仓的可以提交。账户要有场所：现在只有回放账户（`source: 'replay'`）能下单；手工、导入账户只记已经发生的事，被拒（`code: 'venue'`）。
+- **下单、撤单、平仓都要人工确认。** 下单申请在接受前不进台账、不进场所；人接受时锁、账户、场所、校验全重新过一遍。Agent 不能直接下单、改单、撤单，不能开关交易锁，不能开回放账户。
+- 交易锁上时，增加敞口的 `submit` 被拒（`code: 'locked'`），减仓的可以提交。账户要有场所：模拟盘和回放账户各自撮合；手工、导入账户只记已经发生的事，被拒（`code: 'venue'`）。
 - 成交、手续费进台账，订单表、交易表、仓位表读的是同一份。
 
 ## 规矩

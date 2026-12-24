@@ -796,6 +796,28 @@
       }
     },
     {
+      "name": "execution_search",
+      "description": "KATANA platform function execution.search (read-only, resource state). Arguments: [query]. Search enabled market directories. Use the exact ref with exec(widgetId, {type:\"symbol\", symbol:ref}). Unavailable counts failed directories. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "execution.search",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
       "name": "execution_connections",
       "description": "KATANA platform function execution.connections (read-only, resource tradeRead). Arguments: []. Active connections, venues, market, account and trading status, and global trade lock. Preferred marks connected accounts with healthy market data. Never grants permission to trade. Pass its positional arguments, in order, as args.",
       "inputSchema": {
@@ -884,8 +906,52 @@
       }
     },
     {
+      "name": "execution_requestCancel",
+      "description": "KATANA platform function execution.requestCancel (write, resource orders). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Arguments: [account, orderId]. Request cancellation of one working paper order. Wait for human approval. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "execution.requestCancel",
+        "access": "write",
+        "resource": "orders"
+      }
+    },
+    {
+      "name": "execution_requestClose",
+      "description": "KATANA platform function execution.requestClose (write, resource orders). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Arguments: [account, instrument, qty]. Request full paper close using the exact signed qty string returned by positions(account). Wait for human approval. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "execution.requestClose",
+        "access": "write",
+        "resource": "orders"
+      }
+    },
+    {
       "name": "execution_submit",
-      "description": "KATANA platform function execution.submit (write, resource orders). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
+      "description": "KATANA platform function execution.submit (write, resource orders). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Arguments: [request, note?]. Request a pending order. Provide account, instrument ref, side (buy or sell), type (market or limit), qty string, price string for limit. Wait for human approval. Pass its positional arguments, in order, as args.",
       "inputSchema": {
         "type": "object",
         "properties": {
