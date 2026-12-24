@@ -12,7 +12,7 @@ import { startFakeOkx, type FakeOkx } from '../../packages/service/src/dev/fake-
 import { readHandoff, type Handoff } from '../../packages/service/src/handoff.ts'
 import { APP_ORIGIN } from '../local-service-support'
 import { openApp } from '../enter-app'
-import { chart } from './app'
+import { addPanel, chart } from './app'
 
 export type OkxRig = {
   fake: FakeOkx
@@ -131,7 +131,5 @@ export async function pickBtcPerp(page: Page) {
 /** 在市场深度那一格里新开一个面板（和它同格、成了前台页签）。 */
 export async function addPanelInDepthCell(page: Page, name: string) {
   await page.getByRole('tab', { name: /^市场深度/ }).click()
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^新面板/ }).hover()
-  await page.getByRole('menuitem', { name, exact: true }).click()
+  await addPanel(page, name)
 }
