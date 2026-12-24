@@ -50,6 +50,10 @@ describe('Loading', () => {
   it('fill 给撑满父级的类', () => {
     expect(renderToStaticMarkup(<LoadingBoundary fill>内容</LoadingBoundary>)).toContain('is-fill')
   })
+  it('等待时用组件库的圆形加载，数据到达后卸载', () => {
+    expect(renderToStaticMarkup(<Loading phase="slow" />)).toContain('data-slot="motion-loader"')
+    expect(renderToStaticMarkup(<Loading pending={false}>内容</Loading>)).not.toContain('motion-loader')
+  })
 })
 
 // 画法按所处的一段（#1234）：计时在 loading-gate.test.ts，这里看每一段画了什么；点重试用 e2e/analysis.spec.ts 的真实点击。
