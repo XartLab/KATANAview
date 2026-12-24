@@ -10,7 +10,7 @@ import { datasetProvider } from '../../../connections/sources/sources'
 import { CRYPTO_OPEN_INTEREST } from '@katanaview/market/wire/crypto'
 import { usePanelHost } from '../../kit/host'
 import { usePanelSource } from '../../kit/symbol/resolve-symbol'
-import type { PanelContext } from '../../kit/types'
+import type { PanelDialogProps } from '../../kit/types'
 import { searchMarket, type SearchMarket } from '../../kit/symbol/search-market'
 import { PanelState } from '../../kit/PanelState'
 import { useLocaleLoaded } from '../../../i18n/use-locale-loaded'
@@ -18,7 +18,7 @@ import { SCRIPT_REF } from '../../../analysis/script/definition'
 import { searchSavedScripts, type SavedScript } from '../../../analysis/script/library'
 import { MyScripts } from './MyScripts'
 import { EXAMPLE_SCRIPTS, type ExampleScript } from '../../../analysis/script/examples'
-import { ExampleScripts, exampleName } from './ExampleScripts'
+import { ExampleScripts, exampleName, exampleReportName } from './ExampleScripts'
 import { Button } from '../../../ui/Button'
 import { closeAutoFocus, useFinalFocus } from '../../../ui/focus-return'
 import { Led } from '../../../ui/Led'
@@ -44,14 +44,15 @@ import {
 // 「我的脚本」列存下来的指标脚本（#182），加的是脚本图层。
 // 「发现」页是 KATANA 自己的：常用组合（内置指标成套添加）、最近使用、收藏。只有目录，不带数据。
 
-type Source = 'builtin' | 'scripts' | 'examples'
+type Source = 'builtin' | 'scripts' | 'examples' | 'strategies'
 type Tab = 'discover' | 'all'
 
-export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
+export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps) {
   const host = usePanelHost()
   const returnFocus = useFinalFocus()
   const prefs = useSelector(host.store, (state) => state.prefs)
-  const [source, setSource] = useState<Source>('builtin')
+  const [source, setSource] = useState<Source>(params === 'strategies' ? 'strategies' : 'builtin')
+  const strategies = source === 'strategies'
   const [category, setCategory] = useState<'all' | IndicatorCategory>('all')
   const [tab, setTab] = useState<Tab>('discover')
   const [query, setQuery] = useState('')
@@ -93,17 +94,19 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
   const scripts = useMemo(() => searchSavedScripts(prefs.scripts, query), [prefs.scripts, query])
   const examples = useMemo(() => {
     const needle = query.trim().toLowerCase()
+    const items = strategies ? EXAMPLE_SCRIPTS.filter((item) => exampleReportName(item.id)) : EXAMPLE_SCRIPTS
     return needle
-      ? EXAMPLE_SCRIPTS.filter((item) =>
+      ? items.filter((item) =>
           [item.id, i18n._(exampleName(item.id))].some((text) => text.toLowerCase().includes(needle)),
         )
-      : [...EXAMPLE_SCRIPTS]
+      : [...items]
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- 名字随界面语言，换语言要重搜
-  }, [query, i18n.locale])
+  }, [query, i18n.locale, strategies])
   const examplesOnChart = (example: ExampleScript) =>
     ctx.instance.config.layers.filter((layer) => layer.ref === SCRIPT_REF && layer.script === example.script).length
   const addExample = (example: ExampleScript) => {
     const result = ctx.dispatch({ type: 'addLayer', ref: SCRIPT_REF, script: example.script })
+    if (strategies && result.ok) return onClose()
     setMessage(
       result.ok
         ? { text: t`已添加 ${i18n._(exampleName(example.id))}`, bad: false }
@@ -136,7 +139,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
     setMessage({ text: t`${plural(preset.refs.length, { other: `已添加「${preset.title}」# 个指标` })}`, bad: false })
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (source === 'examples') {
+    if (source === 'examples' || strategies) {
       if (examples.length === 0) return
       if (event.key === 'ArrowDown') {
         event.preventDefault()
@@ -200,7 +203,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
         onCloseAutoFocus={closeAutoFocus(returnFocus)}
       >
         <DialogTitle bare className="kc-visually-hidden">
-          <Trans>指标</Trans>
+          {strategies ? t`策略回测` : t`指标`}
         </DialogTitle>
         <DialogDescription bare className="kc-visually-hidden">
           <Trans>搜索内置指标或脚本，一点就添加到当前图表。</Trans>
@@ -233,9 +236,11 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
           <Search />
           <input
             autoFocus
-            aria-label={t`搜索指标`}
+            aria-label={strategies ? t`搜索回测策略` : t`搜索指标`}
             placeholder={
-              source === 'builtin'
+              strategies
+                ? t`搜索回测策略`
+                : source === 'builtin'
                 ? t`搜索内置指标（中文名或英文原名）`
                 : source === 'examples'
                   ? t`搜索示例`
@@ -267,6 +272,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
             [
               ['builtin', t`内置`],
               ['examples', t`示例`],
+              ['strategies', t`策略回测`],
               ['scripts', t`我的脚本`],
             ] as const
           ).map(([id, label]) => (
@@ -301,9 +307,10 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
           </div>
         )}
         <section className="kc-ib-card" aria-label={t`指标`}>
-          {source === 'examples' ? (
+          {source === 'examples' || strategies ? (
             <div className="kc-ib-scroll">
               <ExampleScripts
+                title={strategies ? t`添加到图表回测，不会下单` : undefined}
                 examples={examples}
                 active={Math.min(active, examples.length - 1)}
                 onChart={examplesOnChart}

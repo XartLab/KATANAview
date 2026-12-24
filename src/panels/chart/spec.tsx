@@ -1462,6 +1462,21 @@ const tools: ToolSpec[] = [
     }),
   },
   {
+    id: 'strategies',
+    label: msg`策略`,
+    side: 'left',
+    cluster: 'analyze',
+    fold: 2,
+    render: (ctx) => (
+      <Tooltip label={t`策略回测`}>
+        <button type="button" className="k-tool kc-tool-text" onClick={() => ctx.openPanelDialog('indicators', 'strategies')}>
+          <Trans>策略</Trans>
+        </button>
+      </Tooltip>
+    ),
+    menu: (ctx) => ({ type: 'item', label: t`策略回测…`, onSelect: () => ctx.openPanelDialog('indicators', 'strategies') }),
+  },
+  {
     id: 'indicatorTemplates',
     label: msg`指标模板`,
     side: 'left',
