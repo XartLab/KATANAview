@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
+import config from '../vite.config.ts'
 import { catalog } from './decisions/catalog.mjs'
 import { affectedTests, context } from './decisions/context.mjs'
 import { examine, staged } from './decisions/guard.mjs'
@@ -9,6 +10,20 @@ import { initRepo, removeDir, run, tempDir, write } from './merge/repo-fixture.t
 
 const repo = catalog()
 const review = (text: string) => context(repo, text)
+
+it('聚合门禁与快检、全量共用结构入口，不能另列清单漏掉 ADR（#3079）', () => {
+  const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'))
+  expect(scripts['lint:structure']).toContain('node scripts/decisions.mjs --guard')
+  expect(scripts.test).toContain('pnpm lint:structure')
+  expect(config).toMatchObject({
+    run: {
+      tasks: {
+        'gate:all': { dependsOn: expect.arrayContaining(['g:structure']) },
+        'g:structure': { command: 'pnpm lint:structure', cache: false },
+      },
+    },
+  })
+})
 
 describe('决定不依赖提问用词或历史（#3075）', () => {
   it('没有票号也给出产品流程，不认识的任务不能静默结束', () => {
