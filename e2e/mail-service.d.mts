@@ -20,5 +20,5 @@ export function withMailService(
   start: number,
   use: (endpoint: Endpoint, smtp: FakeSmtp) => Promise<void>,
   /** authOptional：假收件端不要求登录（内网或本机的邮件服务器）。 */
-  options?: { authOptional?: boolean },
+  options?: { authOptional?: boolean; authDelayMs?: number },
 ): Promise<void>

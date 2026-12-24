@@ -22,9 +22,12 @@ const CUSTOM = 'custom'
 export function EmailChannelForm({
   takenNames,
   updown,
+  onStart,
   onSaved,
   onCancel,
 }: {
+  /** 开始保存：外面把表单钉住（保存后、测试回来前列表会刷新成「有渠道」，不能因此收起表单）。 */
+  onStart?: () => void
   takenNames: readonly string[]
   /** 服务记下的涨跌约定（外观设置同步过去的）；旧版服务没有。 */
   updown?: 'intl' | 'cn'
@@ -88,6 +91,7 @@ export function EmailChannelForm({
   }
 
   const save = async () => {
+    onStart?.()
     setBusy(true)
     setFailure(null)
     // 名字就用发件邮箱：几个邮件渠道并排时一眼分得清（「邮件」「邮件 2」分不清）。服务端名字最多 60 个字符。

@@ -20,6 +20,7 @@ export async function withMailService(origin, start, use, options = {}) {
     user: 'bot@example.test',
     password: 'right-code',
     authOptional: options.authOptional === true,
+    ...(options.authDelayMs ? { authDelayMs: options.authDelayMs } : {}),
   })
   const token = generateToken()
   const scope = createScope([simAdapter()], createManualClock(start))

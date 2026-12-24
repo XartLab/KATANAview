@@ -40,6 +40,8 @@ export async function startFakeSmtp(
     password?: string
     /** 收到 MAIL FROM 之前先停这么久（造超时）。 */
     stallMs?: number
+    /** 回登录结果之前先停这么久（造「测试发送要一会儿」：页面在这期间会刷新渠道列表）。 */
+    authDelayMs?: number
     /** 不要求登录（内网或本机的邮件服务器那样）。 */
     authOptional?: boolean
     /** 指定端口（测「重试时服务器起来了」）；不给是系统挑一个空的。 */
@@ -62,8 +64,12 @@ export async function startFakeSmtp(
     authOptional: options.authOptional === true,
     ...(security === 'none' ? { disabledCommands: ['STARTTLS'] } : {}),
     onAuth(auth, _session, callback) {
-      if (auth.username === user && auth.password === password) callback(null, { user: auth.username })
-      else callback(new Error('Invalid username or password'))
+      const answer = () =>
+        auth.username === user && auth.password === password
+          ? callback(null, { user: auth.username })
+          : callback(new Error('Invalid username or password'))
+      if (options.authDelayMs) setTimeout(answer, options.authDelayMs)
+      else answer()
     },
     onMailFrom(_address, _session, callback) {
       if (options.stallMs) setTimeout(() => callback(), options.stallMs)

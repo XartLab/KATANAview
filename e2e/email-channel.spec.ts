@@ -8,12 +8,14 @@ import { FIXED_TIME } from './support'
 // 邮件推送渠道（#3089）：在「设置 › 推送渠道」里加一个邮件渠道，保存时发测试邮件，本机的假收件端收到、界面写成功；
 // 授权码错时写认证失败的人话、不留这个渠道、表单不清空。断言用户看到的（列表行、提示）与收件端真收到的信。
 
-const test = base.extend<{ smtp: FakeSmtp; openRelay: boolean }>({
+const test = base.extend<{ smtp: FakeSmtp; openRelay: boolean; authDelayMs: number }>({
   baseURL: APP_ORIGIN,
   viewport: { width: 1280, height: 860 },
   /** 假收件端不要求登录（内网或本机的邮件服务器）。 */
   openRelay: [false, { option: true }],
-  smtp: async ({ page, openRelay }, use) => {
+  /** 收件端回登录结果前停多久：失败那条用它让页面在测试发送期间至少刷新一次渠道列表（轮询 1 秒一次）。 */
+  authDelayMs: [0, { option: true }],
+  smtp: async ({ page, openRelay, authDelayMs }, use) => {
     await withMailService(
       APP_ORIGIN,
       FIXED_TIME,
@@ -25,7 +27,7 @@ const test = base.extend<{ smtp: FakeSmtp; openRelay: boolean }>({
         }, endpoint)
         await use(smtp)
       },
-      { authOptional: openRelay },
+      { authOptional: openRelay, authDelayMs },
     )
   },
 })
@@ -72,16 +74,20 @@ test('邮件渠道：保存并发测试邮件，假收件端收到，列表里�
   await expect(form).toHaveCount(0)
 })
 
-test('邮件渠道：授权码错，写认证失败的人话，不留渠道、表单不清空', async ({ page, smtp }) => {
-  const { dialog, form } = await openMailForm(page, smtp, 'wrong-code')
-  await form.getByRole('button', { name: '保存并发测试邮件' }).click()
-  const alert = form.getByRole('alert')
-  await expect(alert).toContainText('测试邮件没发出去，没有保存')
-  await expect(alert).toContainText('认证失败：用户名或授权码不对')
-  await expect(alert).not.toContainText('wrong-code')
-  expect(smtp.received).toEqual([])
-  await expect(form.getByLabel('发件邮箱')).toHaveValue('bot@example.test')
-  await expect(dialog.getByRole('group', { name: '通知渠道' }).getByRole('listitem')).toHaveCount(0)
+test.describe('测试发送要一会儿', () => {
+  // 回认证失败前停 2.5 秒：这期间页面刷新渠道列表时会读到刚存的渠道，表单不能因此收起、丢掉填的内容。
+  test.use({ authDelayMs: 2500 })
+  test('邮件渠道：授权码错，写认证失败的人话，不留渠道、表单不清空', async ({ page, smtp }) => {
+    const { dialog, form } = await openMailForm(page, smtp, 'wrong-code')
+    await form.getByRole('button', { name: '保存并发测试邮件' }).click()
+    const alert = form.getByRole('alert')
+    await expect(alert).toContainText('测试邮件没发出去，没有保存')
+    await expect(alert).toContainText('认证失败：用户名或授权码不对')
+    await expect(alert).not.toContainText('wrong-code')
+    expect(smtp.received).toEqual([])
+    await expect(form.getByLabel('发件邮箱')).toHaveValue('bot@example.test')
+    await expect(dialog.getByRole('group', { name: '通知渠道' }).getByRole('listitem')).toHaveCount(0)
+  })
 })
 
 test.describe('不要求登录的服务器', () => {

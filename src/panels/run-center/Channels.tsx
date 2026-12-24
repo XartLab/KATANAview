@@ -252,13 +252,18 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
               ['hook', t`机器人地址`],
               ['email', t`邮件`],
             ]}
-            onValue={(value) => setKind(value as 'hook' | 'email')}
+            onValue={(value) => {
+              setKind(value as 'hook' | 'email')
+              // 选了类别就算在添加：列表从空变成有（保存后到测试回来之间的一次刷新）时表单不收起、不丢填的内容。
+              setAdding(true)
+            }}
           />
         </div>
       )}
       {open && kind === 'email' && (
         <EmailChannelForm
           takenNames={list.map((item) => item.name)}
+          onStart={() => setAdding(true)}
           {...(view.alerts.updown ? { updown: view.alerts.updown } : {})}
           onSaved={(note) => {
             reset()
