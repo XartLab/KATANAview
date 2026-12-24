@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { readCapabilities } from '../connections/connect/connection-capabilities'
 import type { Resource } from '../connections/agent/agent-permissions'
 import type { DeniedFields } from '../connections/agent/agent-denials'
 import type { ExecutionResult, OrderRequest } from '../execution/client'
@@ -948,6 +949,15 @@ export const OPS = {
    * 下单要人接受（界面上「待确认」）才进 Gateway。Agent 不能直接下单、改单、撤单，也不能开关交易锁。
    */
   execution: {
+    connections: read(
+      'tradeRead',
+      PLATFORM,
+      ({ controller }) => ({
+        locked: controller.execution.store.state.locked,
+        connections: readCapabilities(controller),
+      }),
+      'Arguments: []. Active connections, venues, market, account and trading status, and global trade lock. Preferred marks connected accounts with healthy market data. Never grants permission to trade.',
+    ),
     status: read('tradeRead', PLATFORM, ({ controller }) => {
       const { locked, pending } = controller.execution.store.state
       return { locked, pending: pending.filter((item) => item.state === 'pending').length }

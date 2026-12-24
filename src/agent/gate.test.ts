@@ -17,6 +17,7 @@ import {
 import { createConsoleController, type ConsoleController } from '../workspace/store'
 import { createWindowLocks, type WindowLocks } from '../workspace/window-locks'
 import { createAgentApi } from './bridge'
+import { publishCapabilities } from '../connections/connect/connection-capabilities'
 import { AgentDenied } from './gate'
 import { ANALYSIS_DEFINITIONS } from '../connections/agent/agent-trust'
 import { ExternalReason } from '../shell/connections/ExternalReason'
@@ -106,6 +107,7 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   'ledger.read': { args: [{ kind: 'accounts' }] },
   'ledger.action': { args: [{ type: 'account.create', name: '手工', currency: 'USDT' }], ask: 'queued' },
   'risk.status': { args: [] },
+  'execution.connections': { args: [] },
   'execution.status': { args: [] },
   'execution.orders': { args: [] },
   'execution.positions': { args: [] },
@@ -325,6 +327,31 @@ describe('先问', () => {
       ['watch', 'pending', ''],
     ])
     expect(b.pending()).toMatchObject([{ state: 'pending' }])
+  })
+
+  it('连接诊断遵守读交易权限，不改账户与交易锁', async () => {
+    const { controller, connect } = await setup()
+    const locked = controller.execution.store.state.locked
+    const stop = publishCapabilities(controller, [
+      {
+        provider: 'okx',
+        env: 'demo',
+        venues: ['OKX'],
+        preferred: false,
+        market: { state: 'connected' },
+        account: { state: 'missingCredentials' },
+        trading: { state: 'unconfigured' },
+      },
+    ])
+    const denied = connect('no-access', { tradeRead: 'deny' })
+    expect(() => denied.execution.connections()).toThrow(AgentDenied)
+    const agent = connect('read-only', { tradeRead: 'allow' })
+    expect(agent.execution.connections()).toMatchObject({
+      locked,
+      connections: [{ provider: 'okx', preferred: false, account: { state: 'missingCredentials' } }],
+    })
+    stop()
+    expect(agent.execution.connections()).toEqual({ locked, connections: [] })
   })
 
   it('台账：成交补录自己进待确认批次（带上是哪个 Agent）；开账户、加品种、写备注走通用待确认', async () => {

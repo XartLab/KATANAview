@@ -102,9 +102,12 @@ export function SymbolState({
         <PanelState
           title={t`${resolved.symbol} · 没有行情`}
           actions={
-            <Button onClick={() => ctx.openDialog({ type: 'connections' })}>
-              {t({ message: '连接…', context: 'button' })}
-            </Button>
+            <>
+              {connected && choose}
+              <Button onClick={() => ctx.openDialog({ type: 'connections' })}>
+                {t({ message: '连接…', context: 'button' })}
+              </Button>
+            </>
           }
         >
           <p>{t`这个品种的数据源还没连接，${offline}。`}</p>
@@ -117,7 +120,12 @@ export function SymbolState({
         <PanelState
           tag={t`出错`}
           title={t`品种目录没取到`}
-          actions={<Button onClick={() => loadDirectory(connections, true, resolved.source)}>{t`重试`}</Button>}
+          actions={
+            <>
+              {choose}
+              <Button onClick={() => loadDirectory(connections, true, resolved.source)}>{t`重试`}</Button>
+            </>
+          }
         >
           <p>{resolved.message}</p>
         </PanelState>
