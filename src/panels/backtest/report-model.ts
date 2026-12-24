@@ -152,3 +152,18 @@ export function equityPoints(times: readonly number[], equity: readonly number[]
     return { time: times[index] ?? index, equity: value, drawdown: value - peak }
   })
 }
+
+/** 逐 K 权益的最大金额回撤。第一根已经亏损时只知道初始资金，不能给它编一个前高时刻。 */
+export function drawdownWindow(points: readonly { drawdown: number }[]) {
+  let peak: number | null = null
+  let worst: { peak: number | null; trough: number; recovered: number | null } | null = null
+  for (const [index, point] of points.entries()) {
+    if (point.drawdown === 0) {
+      peak = index
+      if (worst && worst.recovered === null) worst.recovered = index
+    } else if (point.drawdown < (worst ? points[worst.trough]!.drawdown : 0)) {
+      worst = { peak, trough: index, recovered: null }
+    }
+  }
+  return worst
+}

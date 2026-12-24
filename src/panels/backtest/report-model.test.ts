@@ -4,7 +4,15 @@ import type { BacktestTrade } from '../../connections/sources/research'
 import type { MessageDescriptor } from '@lingui/core'
 import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
 import { exampleReportName } from '../chart/indicators/ExampleScripts'
-import { closedTrades, equityPoints, focusedTrade, reportStats, reportTitle, tradingHours } from './report-model'
+import {
+  closedTrades,
+  drawdownWindow,
+  equityPoints,
+  focusedTrade,
+  reportStats,
+  reportTitle,
+  tradingHours,
+} from './report-model'
 
 const trade = (pnl: number, open = false): BacktestTrade => ({
   id: 0,
@@ -26,6 +34,23 @@ const trade = (pnl: number, open = false): BacktestTrade => ({
 })
 
 describe('策略报告的读数', () => {
+  it('按回撤金额找最近前高、最早谷底和首次收复，百分比最大的一段不一定相同', () => {
+    const window = (equity: number[]) =>
+      drawdownWindow(
+        equityPoints(
+          equity.map((_, i) => i),
+          equity,
+          100,
+        ),
+      )
+    expect(window([100, 80, 100, 200, 200, 170, 170, 190, 201, 205])).toEqual({ peak: 4, trough: 5, recovered: 8 })
+    expect(window([100, 90, 100, 110, 85])).toEqual({ peak: 3, trough: 4, recovered: null })
+    expect(window([80, 85, 100])).toEqual({ peak: null, trough: 0, recovered: 2 })
+    expect(window([90])).toEqual({ peak: null, trough: 0, recovered: null })
+    expect(window([100, 100, 101])).toBeNull()
+    expect(window([])).toBeNull()
+  })
+
   it('只按完整平仓的进场时段合计，零净盈亏仍能查到原交易，切换时区跨周重新分组', () => {
     const entryTime = Date.UTC(2026, 11, 20, 23, 59)
     const first = { ...trade(8), entryTime, exitTime: Date.UTC(2026, 11, 21, 2) }

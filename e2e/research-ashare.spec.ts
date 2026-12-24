@@ -185,6 +185,7 @@ test('research-ashare-backtest', async ({ page }) => {
   await expect(report.locator('[data-sample="low"]')).toContainText('只供参考')
 
   // 对照：关掉「A 股约束」，同一份脚本在涨停开盘也买进了（上面的「不成交」断言靠这个约束）。
+  await report.getByRole('button', { name: '回测参数' }).click()
   await report.getByRole('switch', { name: 'A 股约束' }).click()
   await expect.poll(async () => enteredOn(await entryRows(), '2026-02-25'), { timeout: 30_000 }).toBe(true)
   await report.getByRole('button', { name: '成交约束' }).click()

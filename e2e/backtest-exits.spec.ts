@@ -43,6 +43,7 @@ test('backtest-exits', async ({ page }) => {
   const basis = report.getByTestId('backtest-price-basis')
   await expect(basis).toHaveText('按不复权价回测', { timeout: 60_000 })
 
+  await report.getByRole('button', { name: '回测参数' }).click()
   const rules = report.getByRole('group', { name: '离场与滑点' })
   await setNumber(rules, '止损（持仓成本下方 %）', '3')
   await setNumber(rules, '最长持有几个交易日', '2')
