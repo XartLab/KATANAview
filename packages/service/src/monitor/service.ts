@@ -216,18 +216,27 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       subject: trigger.symbol,
       key: priceKey(trigger.alert),
       ref: trigger.id,
-      detail: noticeText({
-        id: trigger.id,
-        alert: trigger.alert,
-        symbol: trigger.symbol,
-        condition: trigger.condition,
-        price: trigger.price,
-        upper: trigger.upper,
-        last: trigger.last,
-        at: trigger.at,
-      }),
+      detail:
+        lotText(trigger) +
+        noticeText({
+          id: trigger.id,
+          alert: trigger.alert,
+          symbol: trigger.symbol,
+          condition: trigger.condition,
+          price: trigger.price,
+          upper: trigger.upper,
+          last: trigger.last,
+          at: trigger.at,
+        }),
       at: trigger.at,
     })
+
+  // 持仓提醒（#3067）的推送前面写明是哪个批次的哪一条：手机上一眼认得出（推送文字这一版只有中文，同 alerts/webhook.ts 的说明）。
+  const LOT_ROLE_TEXT = { target: '止盈', stop: '止损', due: '到期' } as const
+  const lotText = (trigger: AlertTrigger) => {
+    const lot = store.prices().alerts.find((alert) => alert.id === trigger.alert)?.lot
+    return lot ? `[持仓提醒·${LOT_ROLE_TEXT[lot.role]}，${lot.day} 买入的批次，成本 ${lot.cost}] ` : ''
+  }
 
   const syncWatches = () => {
     const symbols = new Set(

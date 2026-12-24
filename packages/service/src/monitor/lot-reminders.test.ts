@@ -91,6 +91,9 @@ describe('持仓提醒在服务里判', () => {
     const stop = view.alerts.find((alert) => alert.lot?.role === 'stop')!
     expect(stop.status).toBe('triggered')
     expect(view.log.map((item) => [item.alert, item.condition, item.last])).toEqual([[stop.id, 'atMost', 9.5]])
+    // 推送的那一句写明是哪个批次的哪一条。
+    const event = service.view().events.find((item) => item.code === 'alert.price')
+    expect(event?.detail).toContain('[持仓提醒·止损，2026-09-28 买入的批次，成本 10]')
   })
 
   it('到期提醒到了提醒那天 9:15 才报，带最近一笔的价', () => {

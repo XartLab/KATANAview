@@ -124,7 +124,7 @@ test('持仓提醒：按买入批次设止盈止损，行情碰到止损触发�
       if (await stop.filter({ hasText: '已触发' }).count()) break
     }
     await expect(stop).toContainText('已触发')
-    await expect(page.locator('.kc-toasts')).toContainText('605990 不高于 21.07')
+    await expect(page.locator('.kc-toasts')).toContainText('605990 止损 不高于 21.07')
     // 第二批的止损 20.67 没碰到，照常生效。
     await expect(rows().filter({ hasText: '不高于 20.67' })).toContainText('生效')
   })
