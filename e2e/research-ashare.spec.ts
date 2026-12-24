@@ -155,6 +155,16 @@ test('research-ashare-score-expired', async ({ page }) => {
   const scores = await fast()
   expect(scores).toEqual([...scores].sort((a, b) => b - a))
   await expect(table.getByRole('columnheader', { name: /Fast/ })).toContainText('评分')
+  // 评分不是涨跌：评分列一律用脚本输出自己的颜色（Fast 是 #00b8d4），两个主题、两种涨跌配色都一样，不按正负染红绿。
+  for (const appearance of [
+    { theme: 'console', updown: 'intl' },
+    { theme: 'console', updown: 'cn' },
+    { theme: 'graphite', updown: 'intl' },
+  ] as const) {
+    await page.evaluate((patch) => window.panelHarness.setAppearance(patch), appearance)
+    for (const cell of await table.locator('[data-output="0"]').all())
+      await expect(cell).toHaveCSS('color', 'rgb(0, 184, 212)')
+  }
   // 评分列整列两位小数（按小数点对齐）。
   for (const text of await table.locator('[data-output="0"]').allTextContents()) expect(text).toMatch(/^-?\d+\.\d{2}$/)
 
