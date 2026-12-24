@@ -304,9 +304,7 @@ function DomLadder({
           style={{ backgroundColor: color(settings.backgroundColor), color: color(settings.textColor) }}
           onKeyDown={onKeyDown}
         >
-          {!aggregate && (showTrade || position) && (
-            <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} positionOnly={!showTrade} />
-          )}
+          {!aggregate && <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} positionOnly={!showTrade} />}
           {settings.showFunding !== false && <DomFunding source={source} symbol={symbol} now={now} />}
           {!settings.pressureLine && (
             <div
