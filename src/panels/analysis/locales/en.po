@@ -796,8 +796,8 @@ msgid "指数"
 msgstr "Indices"
 
 #: src/panels/analysis/RecapPeriodsStrip.tsx
-msgid "按指数分时（cn.intraday）算：开盘 09:30–10:00 从开盘价起，上午 10:00–11:30，下午从 11:30 接 13:00–14:30（午休不算），尾盘 14:30–15:00。段涨跌是段尾减段首（相对昨收），振幅是段内最高减最低，成交占比是这一段的成交额占全天。形态：振幅很小（不到 0.1 个百分点，或不到这段时长按全天振幅该有的一半）是窄幅震荡；净涨跌不少于振幅一半是单边；否则上影长是冲高回落、下影长是探底回升。缺的分钟不插值。形态的门槛还在校准。"
-msgstr "Computed from index intraday minutes (cn.intraday): open 09:30–10:00 from the opening price, morning 10:00–11:30, afternoon from 11:30 through 13:00–14:30 (lunch break excluded), close 14:30–15:00. Period change is end minus start (against the previous close), amplitude is high minus low within the period, turnover share is the period turnover over the day. Shapes: a very small amplitude (under 0.1 percentage points, or under half of what the period length implies from the day amplitude) is narrow range; a net move of at least half the amplitude is one-way; otherwise a longer upper shadow is spike and fade, a longer lower one dip and recover. Missing minutes are not interpolated. The shape thresholds are still being calibrated."
+msgid "按指数分时分四段算涨跌、振幅和成交占比；午休不计，缺的分钟不补。形态门槛仍在校准。"
+msgstr "Change, amplitude and turnover share for four periods of the index day. Lunch break excluded; gaps are not filled. Shape thresholds are still being calibrated."
 
 #: src/panels/analysis/MonitorTile.tsx
 msgid "按类型筛选"

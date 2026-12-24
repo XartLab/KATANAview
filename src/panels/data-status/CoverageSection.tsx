@@ -4,6 +4,7 @@ import { useId, useState, type ReactNode } from 'react'
 import type { FinancialPeriod, StaleIssue, TableCheck } from '../../connections/sources/data-health'
 import { datasetName } from '../../connections/sources/dataset-names'
 import { formatTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { StatStrip, type StatItem } from '../../ui/StatStrip'
 import { PanelState } from '../kit/PanelState'
@@ -40,6 +41,7 @@ type Props = {
 
 export function CoverageSection({ state, instrument, info, onShow, chartSymbol }: Props) {
   const { t, i18n } = useLingui()
+  useDisplayZone()
   const text = useCoverageText()
   const idBase = useId()
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())

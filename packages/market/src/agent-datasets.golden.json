@@ -1125,7 +1125,7 @@
       "TurnoverForecast",
       "EmotionCurves"
     ],
-    "event": ["Table", "Feed", "Timeline", "Calendar", "CnEvents", "KeyNews"]
+    "event": ["Table", "Feed", "Timeline", "Calendar", "CnEvents", "KeyNews", "ReminderList"]
   },
   "names": {
     "service:mkt": "行情源",
@@ -1984,7 +1984,7 @@
             "note": "eastmoney 的公开接口"
           },
           "shape": "event",
-          "views": ["Table", "Feed", "Timeline", "Calendar", "CnEvents", "KeyNews"]
+          "views": ["Table", "Feed", "Timeline", "Calendar", "CnEvents", "KeyNews", "ReminderList"]
         },
         {
           "id": "cn.intraday",
@@ -2194,7 +2194,7 @@
             "note": "eastmoney 的公开接口"
           },
           "shape": "event",
-          "views": ["Table", "Feed", "Timeline", "Calendar", "CnEvents", "KeyNews"]
+          "views": ["Table", "Feed", "Timeline", "Calendar", "CnEvents", "KeyNews", "ReminderList"]
         },
         {
           "id": "cn.boards",

@@ -13,6 +13,7 @@
     "e2e/backtest-exits.spec.ts",
     "e2e/backup-import.spec.ts",
     "e2e/connect-from-empty.spec.ts",
+    "e2e/data-coverage.spec.ts",
     "e2e/data-health.spec.ts",
     "e2e/data-status.spec.ts",
     "e2e/feed-health.spec.ts",

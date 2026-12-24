@@ -10,7 +10,7 @@ msgstr ""
 #. placeholder {0}: analysis.strategy.periods
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 个交易日"
-msgstr ""
+msgstr "{0, plural, one {# trading day} other {# trading days}}"
 
 #. placeholder {0}: exits.maxHoldDays
 #: src/panels/backtest/ConstraintsReport.tsx
