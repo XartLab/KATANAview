@@ -391,6 +391,17 @@ export const CATALOG: readonly CatalogEntry[] = [
   group(
     () => i18n._({ id: 'panel.group.ashare.title', message: 'A 股' }),
     [
+      // 题材升温退潮（#3145）：是面板，不是分析工具（分析组件要登记在枢纽文件 analysis/definition.ts），只在 A 股与跨市场工作区出现。
+      ours(
+        'cnThemeHeat',
+        () => i18n._({ id: 'panel.cnThemeHeat.title', message: '题材升温退潮' }),
+        () =>
+          i18n._({
+            id: 'panel.cnThemeHeat.reference',
+            message: 'KATANA 内置 · 题材升温退潮（口径参照 TSP 概念轮动信号，功能参照 Arc Cohort retention）',
+          }),
+        ['cn'],
+      ),
       cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-indices.title', message: 'A 股指数' }),
         'cn-indices',

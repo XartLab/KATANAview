@@ -1,0 +1,245 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-25 00:31+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#. placeholder {0}: row.name
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "{0} {date}：没取到数据"
+msgstr "{0} {date}：没取到数据"
+
+#. placeholder {0}: row.name
+#. placeholder {1}: verdictNames[byTheme.get(row.id)?.verdict ?? 'unknown']
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "{0} {date}：涨停 {count} 只，{1}"
+msgstr "{0} {date}：涨停 {count} 只，{1}"
+
+#. placeholder {0}: countText(summary.hottest.today)
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgctxt "涨停只数"
+msgid "{0} 只"
+msgstr "{0} 只"
+
+#. placeholder {0}: missing.map(dayLabel).join('、')
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "{0} 没取到数据，那一列空着（不是没有涨停）。"
+msgstr "{0} 没取到数据，那一列空着（不是没有涨停）。"
+
+#. placeholder {0}: trend.theme
+#. placeholder {1}: trend.cells.map(countText).join('、')
+#. placeholder {2}: countText(trend.prior)
+#. placeholder {3}: countText(trend.today)
+#. placeholder {4}: verdictNames[trend.verdict]
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "{0}：5 日 {1}，前 4 日均 {2} → 当日 {3}，{4}"
+msgstr "{0}：5 日 {1}，前 4 日均 {2} → 当日 {3}，{4}"
+
+#. placeholder {0}: trend.theme
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "{0}的当日成员"
+msgstr "{0}的当日成员"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+#: src/panels/cn-theme-heat/RowSlots.tsx
+msgid "5 日"
+msgstr "5 日"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+#: src/panels/cn-theme-heat/spec.tsx
+msgid "5 日合计"
+msgstr "5 日合计"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "交易日 {date}"
+msgstr "交易日 {date}"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "今日新晋"
+msgstr "今日新晋"
+
+#. placeholder {0}: members.count
+#. placeholder {1}: members.members.length
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "共 {0} 只，列前 {1} 只"
+msgstr "共 {0} 只，列前 {1} 只"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "最热"
+msgstr "最热"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "判不了"
+msgstr "判不了"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "判定"
+msgstr "判定"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "判定：当日比前 4 日（取到的天）平均只数，当日至少 2 只、多出至少 2 只且到 1.5 倍算升温，反过来算退潮；前 4 日都是 0、当日至少 2 只算新晋。门槛是起步值，待定。某天没取到的格子空着，不当 0。"
+msgstr "判定：当日比前 4 日（取到的天）平均只数，当日至少 2 只、多出至少 2 只且到 1.5 倍算升温，反过来算退潮；前 4 日都是 0、当日至少 2 只算新晋。门槛是起步值，待定。某天没取到的格子空着，不当 0。"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "前 4 日均 → 当日"
+msgstr "前 4 日均 → 当日"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "加载中"
+msgstr "加载中"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "升温"
+msgstr "升温"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "升温最快"
+msgstr "升温最快"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+#: src/panels/cn-theme-heat/spec.tsx
+msgid "升温幅度"
+msgstr "升温幅度"
+
+#. placeholder {0}: themes.reason
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "取不到当日成员：{0}"
+msgstr "取不到当日成员：{0}"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "取不到题材轮动矩阵"
+msgstr "取不到题材轮动矩阵"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "变化"
+msgstr "变化"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgctxt "涨停只数"
+msgid "多"
+msgstr "多"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgctxt "涨停只数"
+msgid "少"
+msgstr "少"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+#: src/panels/cn-theme-heat/spec.tsx
+msgid "当日只数"
+msgstr "当日只数"
+
+#. placeholder {0}: countText(members.count)
+#. placeholder {1}: countText(members.maxStreak)
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "当日涨停 {0} 只，最高 {1} 板"
+msgstr "当日涨停 {0} 只，最高 {1} 板"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "当日涨停题材"
+msgstr "当日涨停题材"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "当日这个题材没有涨停，没有成员可列"
+msgstr "当日这个题材没有涨停，没有成员可列"
+
+#. placeholder {0}: days[col] ?? ''
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "悬停 {0}"
+msgstr "悬停 {0}"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "成员"
+msgstr "成员"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgctxt "题材走向"
+msgid "持平"
+msgstr "持平"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+#: src/panels/cn-theme-heat/spec.tsx
+msgid "排序"
+msgstr "排序"
+
+#: src/panels/cn-theme-heat/RowSlots.tsx
+msgid "新"
+msgstr "新"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "新晋"
+msgstr "新晋"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "未连接"
+msgstr "未连接"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "正在取当日成员"
+msgstr "正在取当日成员"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "正在取题材轮动矩阵"
+msgstr "正在取题材轮动矩阵"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "没有升温的题材"
+msgstr "没有升温的题材"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "没有新晋的题材"
+msgstr "没有新晋的题材"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "没有退潮的题材"
+msgstr "没有退潮的题材"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "看全部"
+msgstr "看全部"
+
+#. placeholder {0}: members.leader
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "联动龙头 {0}"
+msgstr "联动龙头 {0}"
+
+#. placeholder {0}: trend.theme
+#. placeholder {1}: countText(trend.prior)
+#. placeholder {2}: countText(trend.today)
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "聚焦{0}：前 4 日均 {1} 只，当日 {2} 只"
+msgstr "聚焦{0}：前 4 日均 {1} 只，当日 {2} 只"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "这 5 个交易日都没有涨停题材"
+msgstr "这 5 个交易日都没有涨停题材"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "退潮"
+msgstr "退潮"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "题材"
+msgstr "题材"
+
+#. placeholder {0}: days.length
+#. placeholder {1}: sortNames[sort]
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "题材 × 最近 {0} 个交易日的涨停只数，按{1}排"
+msgstr "题材 × 最近 {0} 个交易日的涨停只数，按{1}排"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+#: src/panels/cn-theme-heat/spec.tsx
+msgid "题材升温退潮"
+msgstr "题材升温退潮"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "题材升温退潮只画本机服务给的涨停题材数据，不放样本数据。"
+msgstr "题材升温退潮只画本机服务给的涨停题材数据，不放样本数据。"
+
+#: src/panels/cn-theme-heat/CnThemeHeatBody.tsx
+msgid "龙头"
+msgstr "龙头"

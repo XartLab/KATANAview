@@ -3489,6 +3489,11 @@ msgstr "KATANA Console 没能启动"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.cnThemeHeat.reference"
+msgstr "KATANA 内置 · 题材升温退潮（口径参照 TSP 概念轮动信号，功能参照 Arc Cohort retention）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-period-rank.reference"
 msgstr "KATANA 内置分析工具 · 5、10、20、30、60 日涨幅榜与跌幅榜（照复盘吧区间榜单，数据由本机存的全市场日线算）"
 
@@ -24302,6 +24307,11 @@ msgstr "题材与板块"
 #: src/connections/agent/alice-sim.ts
 msgid "题材与梯队"
 msgstr "题材与梯队"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnThemeHeat.title"
+msgstr "题材升温退潮"
 
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/view-switch.ts

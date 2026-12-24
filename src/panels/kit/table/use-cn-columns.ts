@@ -107,6 +107,11 @@ export function useCnSnapshot(enabled: boolean): CnSnapshot {
   return useDataset('cn.snapshot', enabled)
 }
 
+/** 题材轮动矩阵与题材热点（题材升温退潮面板，#3145）：不带交易日（最近一个有数据的交易日），跟别的面板共用同一份取数。 */
+export function useCnThemeDataset(dataset: 'cn.themeMatrix' | 'cn.themes', enabled: boolean): CnSnapshot {
+  return useDataset(dataset, enabled)
+}
+
 /** 一只票今天的涨停原因（cn.limitUpReasons 里它那一行）：几天几板、首封时刻、原因（题材用「+」连）。 */
 export type CnLimitUpReason = { reasons: string | null; streakLabel: string | null; firstSealedAt: number | null }
 export type CnLimitUpInfo =

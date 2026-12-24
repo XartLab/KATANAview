@@ -1,0 +1,378 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 题材升温退潮（#3145）：上读数、中矩阵（KatanaUI ThemeHeatMatrix）、下答案或聚焦明细。面板矮时整块滚。
+   颜色只读语义 token：面积用件自己的中性五档（不改）；涨 / 跌读 --pnl-up / --pnl-down（根上 data-updown 互换，红涨绿跌跟用户设置走），
+   只给行首记号、走势末点、读数与答案里的变化。 */
+
+.kc-cth {
+  container: kc-cth / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 8px 12px 12px;
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+/* 面板矮时整块滚，各块按内容高，不被 flex 压扁（压扁了读数折行后会盖到排序开关上）。 */
+.kc-cth > * {
+  flex: none;
+  /* 读数、矩阵、答案对齐在同一列：最宽 760px（14 + 题材名 + 5 × 88 + 44，名字留 250 上下），再宽靠左。 */
+  max-width: 760px;
+}
+
+.kc-cth [data-tone='up'] {
+  color: var(--pnl-up);
+}
+.kc-cth [data-tone='down'] {
+  color: var(--pnl-down);
+}
+
+/* ---- 读数（六条之一） ---- */
+.kc-cth-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--k-separable-borderColor, transparent);
+  border-radius: 6px;
+  transition: background-color var(--dur-hover) var(--ease-hover);
+}
+.kc-cth-readout[data-focused] {
+  background: var(--alpha-white-4);
+}
+.kc-cth-scope {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-cth-scope strong {
+  overflow: hidden;
+  max-width: 16em;
+  font-size: var(--text-title-size);
+  font-weight: 600;
+  color: var(--k-content-primary-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-cth-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+}
+.kc-cth-stats > div {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+.kc-cth-stats dt {
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+  white-space: nowrap;
+}
+.kc-cth-stats dd {
+  overflow: hidden;
+  margin: 0;
+  font-size: var(--text-title-size);
+  font-weight: 600;
+  color: var(--k-content-primary-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-cth-stats dd small {
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+  color: var(--k-content-body-foreground);
+}
+.kc-cth-stats dd[data-tone='up'] {
+  color: var(--pnl-up);
+}
+.kc-cth-stats dd[data-tone='down'] {
+  color: var(--pnl-down);
+}
+/* 5 日只数：一天一个数，悬停的那一天加粗、点亮（一条线管全图：扫到哪天，读数指到哪天）。 */
+.kc-cth-days dd {
+  display: inline-flex;
+  gap: 6px;
+}
+.kc-cth-days dd span {
+  min-width: 1.2em;
+  text-align: center;
+  color: var(--k-content-body-foreground);
+  font-weight: 500;
+  transition: color var(--dur-hover) var(--ease-hover);
+}
+.kc-cth-days dd span:last-child,
+.kc-cth-days dd span[data-col] {
+  color: var(--k-content-primary-foreground);
+  font-weight: 700;
+}
+.kc-cth-days dd span[data-col] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.kc-cth-asof {
+  margin-left: auto;
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+  white-space: nowrap;
+}
+
+/* ---- 排序 ---- */
+.kc-cth-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-caption-size);
+  color: var(--k-content-body-foreground);
+}
+
+/* ---- 矩阵：件的每一行前加一列记号、后加一列 5 日走势（RowSlots.tsx 用 portal 挂进去）。
+   列宽照件的 --heat-cols（题材 minmax(88px, 1.4fr)、每天 minmax(40px, 1fr)），前后各加一列；窄面板（< 420px）把下限收紧，320px 宽也放得下。 ---- */
+.kc-cth-plot {
+  position: relative;
+  /* 件的 .k-theme-heat 自带左右内边距，外层已经有了，去掉免得窄面板里白白丢 2 × 12px。 */
+  --inset-x: 0px;
+}
+.kc-cth-plot .k-theme-heat-row {
+  /* 宽面板里格子封顶 88px（再宽只是一大片灰，数反而离得远），多出来的宽给题材名。 */
+  grid-template-columns: 14px minmax(88px, 1fr) repeat(var(--kc-cth-days, 5), minmax(36px, 88px)) 44px;
+  transition: opacity var(--dur-hover) var(--ease-hover);
+}
+@container kc-cth (max-width: 419.98px) {
+  .kc-cth-plot .k-theme-heat-row {
+    grid-template-columns: 12px minmax(56px, 1.2fr) repeat(var(--kc-cth-days, 5), minmax(26px, 1fr)) 40px;
+  }
+  .kc-cth-plot .k-theme-heat-count {
+    font-size: 12px;
+  }
+  /* 格子只有 26px 上下，列头「09-30」11px 放不下会折成两行：缩到 10px、字距收一点、不折行。 */
+  .kc-cth-plot .k-theme-heat-date {
+    font-size: 10px;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+}
+.kc-cth-plot .k-theme-heat-row:not(.is-head) .k-theme-heat-name {
+  cursor: pointer;
+}
+/* 聚焦时别的退后（六条之五）：别的行退到 30% 不透明，聚焦行不动。 */
+.kc-cth-plot[data-focus] .k-theme-heat-row:not(.is-head):not([data-kc-active]) {
+  opacity: 0.3;
+}
+.kc-cth-plot .k-theme-heat-row[data-kc-active] .k-theme-heat-name {
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+}
+.kc-cth-plot .k-theme-heat-date[data-kc-col] {
+  color: var(--k-content-primary-foreground);
+  font-weight: 700;
+}
+
+.kc-cth-mark,
+.kc-cth-mark-head {
+  order: -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--k-content-body-foreground);
+}
+.kc-cth-mark[data-verdict='new'] {
+  font-size: 10px;
+  font-weight: 700;
+}
+.kc-cth-mark[data-verdict='flat'] {
+  opacity: 0.6;
+}
+.kc-cth-trail,
+.kc-cth-trail-head {
+  order: 99;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kc-cth-trail-head {
+  color: var(--k-content-secondary-foreground);
+}
+.kc-cth-spark line {
+  fill: none;
+  stroke: var(--k-content-body-foreground);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.kc-cth-spark .kc-cth-spark-gap {
+  stroke-dasharray: 1.5 2;
+  opacity: 0.6;
+}
+.kc-cth-spark-lone {
+  fill: var(--k-content-body-foreground);
+}
+.kc-cth-spark-end {
+  fill: var(--k-content-primary-foreground);
+}
+.kc-cth-spark-end[data-tone='up'] {
+  fill: var(--pnl-up);
+}
+.kc-cth-spark-end[data-tone='down'] {
+  fill: var(--pnl-down);
+}
+
+/* ---- 图下答案（六条之六）：三列，窄了一列。 ---- */
+.kc-cth-answers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+@container kc-cth (max-width: 559.98px) {
+  .kc-cth-answers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.kc-cth-answer h3,
+.kc-cth-detail h3 {
+  margin: 0 0 4px;
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  color: var(--k-content-body-foreground);
+}
+.kc-cth-answer ol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-cth-row {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--k-content-primary-foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-hover);
+}
+.kc-cth-row:hover,
+.kc-cth-row:focus-visible {
+  background: var(--alpha-white-6);
+  outline: none;
+}
+.kc-cth-row .kc-cth-mark {
+  order: 0;
+}
+.kc-cth-row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-cth-row-value {
+  font-weight: 600;
+}
+.kc-cth-empty {
+  margin: 0;
+  padding: 2px 6px;
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+}
+
+/* ---- 聚焦明细 ---- */
+.kc-cth-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--k-separable-borderColor, transparent);
+  border-radius: 6px;
+}
+.kc-cth-detail header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.kc-cth-detail header .kc-cth-mark {
+  order: 0;
+}
+.kc-cth-detail header h3 {
+  overflow: hidden;
+  margin: 0;
+  color: var(--k-content-primary-foreground);
+  font-size: var(--text-title-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-cth-detail header > span:not(.kc-cth-mark) {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kc-cth-close {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--alpha-white-6);
+  color: var(--k-content-primary-foreground);
+  font: inherit;
+  font-size: var(--text-caption-size);
+  cursor: pointer;
+}
+.kc-cth-detail-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--k-content-primary-foreground);
+}
+.kc-cth-detail-key {
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+}
+.kc-cth-leader {
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--alpha-white-6);
+  color: var(--k-content-primary-foreground);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.kc-cth-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-cth-more {
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+}
+
+.kc-cth-missing {
+  margin: 0;
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-caption-size);
+}
+.kc-cth-note {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+}
