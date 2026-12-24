@@ -133,14 +133,24 @@ export type RelayAnswer = {
   toEnd: RideStat
 }
 
-/** 到 m 那一分钟为止最后一次的涨跌幅（%）。 */
-export const changeAt = (lane: RelayLane | undefined, m: number): number | null => {
-  let found: number | null = null
+/** 到 m 那一分钟为止最后一次的快照。 */
+const pointAt = (lane: RelayLane | undefined, m: number): RelayPoint | null => {
+  let found: RelayPoint | null = null
   for (const point of lane?.trail ?? []) {
     if (point.m > m) break
-    found = point.change
+    found = point
   }
   return found
+}
+
+/** 快照隔得比容许的远，就是那一刻没取到，跟曲线在哪断开是同一条线。 */
+const freshAt = (point: RelayPoint | null, m: number): point is RelayPoint =>
+  point !== null && m - point.m <= SNAPSHOT_SLACK_MIN
+
+/** m 那一分钟的涨跌幅（%）；那一刻没取到是 null，不拿断开之前的顶上。 */
+export const changeAt = (lane: RelayLane | undefined, m: number): number | null => {
+  const point = pointAt(lane, m)
+  return freshAt(point, m) ? point.change : null
 }
 
 const statOf = (values: readonly (number | null)[]): RideStat => {
@@ -205,9 +215,19 @@ export function relayOrder(lanes: readonly RelayLane[], legs: readonly RelayLeg[
   const first = new Map<string, number>()
   for (const [index, leg] of legs.entries()) if (!first.has(leg.code)) first.set(leg.code, index)
   return lanes
-    .map((lane) => ({ lane, rank: first.get(lane.code) ?? legs.length, gain: gainAt(lane, until) }))
+    .map((lane) => ({
+      lane,
+      rank: first.get(lane.code) ?? legs.length,
+      // 那一刻没取到的排在取到的后面。
+      stale: Number(!freshAt(pointAt(lane, until), until)),
+      gain: gainAt(lane, until),
+    }))
     .sort(
-      (a, b) => a.rank - b.rank || (a.gain === b.gain ? 0 : b.gain - a.gain) || (a.lane.code < b.lane.code ? -1 : 1),
+      (a, b) =>
+        a.rank - b.rank ||
+        a.stale - b.stale ||
+        (a.gain === b.gain ? 0 : b.gain - a.gain) ||
+        (a.lane.code < b.lane.code ? -1 : 1),
     )
     .map(({ lane }) => lane)
 }

@@ -72,6 +72,9 @@ const render = (props: Partial<SealBookProps> & { rows: readonly SealRowView[] }
     </I18nProvider>,
   )
 
+/** 分钟走势：[时刻, 封单额（万）]。 */
+const trail = (...points: [string, number][]) => JSON.stringify(points.map(([hhmm, wan]) => [at(hhmm), wan * 1e4]))
+
 const textOf = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
 describe('封板盘口件', () => {
@@ -94,7 +97,6 @@ describe('封板盘口件', () => {
 
   it('封得牢吗：不稳的在前，答案里的只数、回数跟列表对得上；没封死的写原因不写数', () => {
     // 三只封着的：一只剩 2 成、一只满、一只炸过又封回来；一只炸了没回来；一只假封。
-    const trail = (...points: [string, number][]) => JSON.stringify(points.map(([hhmm, wan]) => [at(hhmm), wan * 1e4]))
     const rows = [
       sealed({ name: '还满着', amount: 9e6, trail: trail(['09:30', 900], ['14:56', 900]) }, [['09:30', 'seal']]),
       sealed({ name: '快没了', amount: 2e6, trail: trail(['09:30', 1000], ['14:56', 200]) }, [['09:30', 'seal']]),
@@ -118,9 +120,18 @@ describe('封板盘口件', () => {
     const text = textOf(html)
     expect(text).toContain('薄过 1 回 炸了 0 0%')
     expect(text).toContain('没薄过 2 回 炸了 1 50%')
-    expect(text).toContain('2 成')
+    expect(text).toContain('2.0 成')
     expect(text).toContain('假封')
     expect(html).not.toContain('NaN')
+  })
+
+  it('封得牢吗：剩几成往下取到一位小数，跟门槛不矛盾', () => {
+    const rows = [
+      sealed({ name: '剩一半多', amount: 598e4, trail: trail(['09:40', 1000], ['14:56', 598]) }, [['09:40', 'seal']]),
+    ].flatMap((raw) => sealRowOf(raw) ?? [])
+    const html = render({ rows, view: 'hold', asOf: at('14:56'), thin: 6 })
+    expect(html).toContain('data-group="shaky"')
+    expect(textOf(html)).toContain('5.9 成')
   })
 
   it('封得牢吗：整块取不到时写原因、照列明细，不画空图', async () => {

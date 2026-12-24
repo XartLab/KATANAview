@@ -53,6 +53,22 @@ describe('轮到谁', () => {
     expect(html).not.toContain('NaN')
   })
 
+  it('同一个板块接了几次棒，名字旁写出来，行数跟上面的回数对得上', () => {
+    const again = lane(
+      '丙',
+      [
+        [1, 8],
+        [17, 24],
+      ],
+      (m) => m,
+    )
+    const html = render({ lanes: [again, lane('丁', [[9, 16]], (m) => m)] })
+    expect(textOf(html)).toContain('拿到现在 3 回 3 回涨')
+    expect(
+      [...html.matchAll(/kc-rl-turns[^>]*>([^/]*)<\//g)].map((match) => match[1]!.replace('<!-- -->', '')),
+    ).toEqual(['×2'])
+  })
+
   it('门槛比谁领得都久：没人领、没有棒子，行还在', () => {
     const text = textOf(render({ hold: 25 }))
     expect(text).toContain('现在没人领')

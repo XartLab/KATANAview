@@ -3,7 +3,7 @@ import { tradingMinute } from '@katanaview/market/cn-board-intraday'
 import type { SealPendingReason } from '@katanaview/market/wire/cn/seals'
 import { CN_TIME_ZONE } from '@katanaview/market/wire/cn/datasets'
 import { useLingui } from '@lingui/react/macro'
-import type { KeyboardEvent } from 'react'
+import { type KeyboardEvent, useMemo } from 'react'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
@@ -59,7 +59,7 @@ const clock = (time: number | null) => (time === null ? '—' : formatValue(time
 export function SealBookView(props: SealBookProps) {
   const { t } = useLingui()
   const { side, metric, sort } = props
-  const ofSide = props.rows.filter((row) => row.side === side)
+  const ofSide = useMemo(() => props.rows.filter((row) => row.side === side), [props.rows, side])
   const counts = sealCounts(ofSide)
   const block = blockReason(ofSide)
   // 整块都没有盘口（往日、没有五档）时画不出封单带：照旧列明细，至少看得到有哪些票、上游的封单额。

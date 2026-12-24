@@ -888,6 +888,12 @@ test('ashare-tools-board-relay', async ({ page }) => {
   const row = relay.locator('li').filter({ hasText: '软件开发' })
   await row.getByRole('button').click()
   await expect(page.getByTestId('relay-limit-up')).toContainText(/软件开发 涨停 \d+ 只/)
+  // 在曲线画法里换板块类型，点中的行业也一起清掉。
+  await page.getByRole('button', { name: '曲线', exact: true }).click()
+  await page.getByRole('button', { name: '概念', exact: true }).click()
+  await page.getByRole('button', { name: '轮到谁', exact: true }).click()
+  await expect(relay.locator('li').first()).toBeVisible()
+  await expect(relay).not.toContainText('软件开发')
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 

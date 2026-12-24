@@ -65,6 +65,11 @@ export function createBoardRotationComponents(env: AnalysisEnv): ReactComponentI
           ? (key: string) => (value: string | number) =>
               (setParams as (next: unknown) => void)({ ...params, [key]: value })
           : () => undefined
+      // 点中的是另一类里的板块，换类型时一起清掉；两种画法都走这里。
+      const writeType = (next: string) => {
+        if (typeof setParams === 'function')
+          (setParams as (next: unknown) => void)({ ...params, type: next, board: '' })
+      }
       const type = plainText(params.type) === 'concept' ? 'concept' : 'industry'
       const minutes = num(params.minutes)
       const near = CN_BOARD_RELAY_WINDOWS.find((value) => value === minutes) ?? RELAY_WINDOW_MIN
@@ -100,10 +105,7 @@ export function createBoardRotationComponents(env: AnalysisEnv): ReactComponentI
             incomplete={typeof origin?.source?.incomplete === 'string' ? origin.source.incomplete : undefined}
             asOf={num(origin?.asOf)}
             boardType={type}
-            onBoardType={(type) =>
-              // 点中的是另一类里的板块，一起清掉。
-              typeof setParams === 'function' && (setParams as (next: unknown) => void)({ ...params, type, board: '' })
-            }
+            onBoardType={writeType}
             onView={write('view')}
             near={near}
             drawn={kept.near}
@@ -163,7 +165,7 @@ export function createBoardRotationComponents(env: AnalysisEnv): ReactComponentI
           onSide={write('side')}
           onView={write('view')}
           boardType={type}
-          onBoardType={write('type')}
+          onBoardType={writeType}
           indexSymbol={symbol}
           indexOptions={indexOptions}
           onIndex={write('index')}

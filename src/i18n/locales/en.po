@@ -388,7 +388,7 @@ msgstr "{0} vs {1}"
 msgid "{0} 封在第 {1} 板。"
 msgstr ""
 
-#. placeholder {0}: left < 0.095 ? (left * 10).toFixed(1) : Math.round(left * 10)
+#. placeholder {0}: Math.max(0.1, Math.floor(left * 100 + 1e-9) / 10).toFixed(1)
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "{0} 成"
 msgstr "{0}/10"
@@ -452,10 +452,15 @@ msgstr "{0} panes: {1}{2}"
 msgid "{0} 每分钟上限"
 msgstr "Per-minute limit for {0}"
 
-#. placeholder {0}: clockOfMinute(at)
+#. placeholder {0}: clockOfPull(at)
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "{0} 没人领"
 msgstr "No leader at {0}"
+
+#. placeholder {0}: clockOfPull(at)
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "{0} 没取到"
+msgstr "{0}: no data"
 
 #. placeholder {0}: day.date.slice(5)
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -543,7 +548,7 @@ msgstr "{0} account"
 msgid "{0} 账户的记录由适配器写，不从文件导入"
 msgstr "{0} account records come from the adapter, not from files"
 
-#. placeholder {0}: clockOfMinute(at)
+#. placeholder {0}: clockOfPull(at)
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "{0} 还没有封住的票"
 msgstr "Nothing sealed yet at {0}"
@@ -7348,6 +7353,10 @@ msgstr "Run the KATANA program once more. It opens a new sign-in link (also prin
 msgid "最后一次取到盘口的时刻（北京时间）"
 msgstr "When the order book was last fetched (Beijing time)"
 
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "最后一次接棒到这一刻"
+msgstr "From the latest handoff to this moment"
+
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "最后封板"
@@ -9019,7 +9028,7 @@ msgstr "Only the 200 best-performing sectors. A sector change is the change of t
 msgid "只取一次"
 msgstr "Fetched once"
 
-#. placeholder {0}: clockOfMinute(at)
+#. placeholder {0}: clockOfPull(at)
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "只在 {0} 不稳"
 msgstr "shaky at {0}"
@@ -13785,6 +13794,10 @@ msgstr "Exclude ST and BSE"
 msgid "排除题材"
 msgstr ""
 
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "接了 {turns} 次棒"
+msgstr "Took the lead {turns} times"
+
 #: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
 msgid "接受"
@@ -13813,7 +13826,7 @@ msgstr "Since"
 msgid "接棒时跟，下一棒来就走"
 msgstr "Follow, leave at the next handoff"
 
-#. placeholder {0}: clockOfMinute(at)
+#. placeholder {0}: clockOfPull(at)
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "接棒时跟，拿到 {0}"
 msgstr "Follow, hold to {0}"
@@ -17214,6 +17227,7 @@ msgstr "Unchecked levels just aren't read aloud; notifications and the inbox are
 msgid "没卸载成：连不上本机服务"
 msgstr "Not uninstalled: cannot reach the local service"
 
+#: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "没取到"
 msgstr "Failed"

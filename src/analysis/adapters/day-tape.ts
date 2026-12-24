@@ -8,11 +8,14 @@ export const DAY = 240
 /** 一行的高（px），跟 day-tape.css 的 .kc-dt-row 一致；格子高时「轮到谁」的行会长高（board-relay.css），滑动按量到的算。 */
 export const ROW_H = 24
 
-/** 交易分钟 → 时刻。11:30 与 13:00 是同一分钟，写上午的。 */
+/** 交易分钟（可以带秒）→ 时刻。正好 120 是上午收盘那一刻，过了一点就是下午的。 */
 export function clockOfMinute(m: number): string {
-  const wall = m <= 120 ? 570 + m : 660 + m
+  const wall = Math.floor(m <= 120 ? 570 + m : 660 + m)
   return `${String(Math.floor(wall / 60)).padStart(2, '0')}:${String(wall % 60).padStart(2, '0')}`
 }
+
+/** 拖到的那一格 → 时刻。看的是那一分钟结束时，11:30 与 13:00 共用的一格已经含着 13:00 的，写 13:00。 */
+export const clockOfPull = (at: number): string => (at === 120 ? '13:00' : clockOfMinute(at))
 
 /**
  * 拖动时换序：行从旧名次滑到新名次。连着拖时每一段位移叠加（composite: add），不会一跳一跳。

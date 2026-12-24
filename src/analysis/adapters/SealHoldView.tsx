@@ -22,7 +22,7 @@ import {
   type HoldRow,
   type HoldTrack,
 } from '../seal-hold-model'
-import { clockOfMinute, DAY, useSlide } from './day-tape'
+import { clockOfMinute, clockOfPull, DAY, useSlide } from './day-tape'
 import { DayScrub } from './DayScrub'
 import '../../styles/seal-hold.css'
 
@@ -101,18 +101,18 @@ export function SealHoldView({ rows, side, asOf, thin, onThin, onPick }: SealHol
     if (item.group === 'open') {
       const last = openedBy(spells, at).at(-1)
       if (!last) return { amount: '—', left: row.status === 'fake' ? t`假封` : t`没封` }
-      return { amount: clockOfMinute(Math.floor(last.to!)), left: up ? t`炸了` : t`翘了` }
+      return { amount: clockOfMinute(last.to!), left: up ? t`炸了` : t`翘了` }
     }
     const left = item.left
     return {
       amount: item.amount === null ? '—' : cnAmountText(item.amount),
-      // 接近满的写「满」；不到一成的留一位小数，不写成 0 成。
+      // 接近满的写「满」；往下取到一位小数，跟门槛比大小时看着不矛盾（5.7 成在六成的门槛下不稳，不写成 6 成）。
       left:
         left === null
           ? '—'
           : left > 0.955
             ? t`满`
-            : t`${left < 0.095 ? (left * 10).toFixed(1) : Math.round(left * 10)} 成`,
+            : t`${Math.max(0.1, Math.floor(left * 100 + 1e-9) / 10).toFixed(1)} 成`,
     }
   }
 
@@ -148,7 +148,7 @@ export function SealHoldView({ rows, side, asOf, thin, onThin, onPick }: SealHol
             <b>
               <RollingText text={String(answer.shaky)} value={answer.shaky} animate resize />
             </b>
-            <span>{at === null ? t`只不稳` : t`只在 ${clockOfMinute(at)} 不稳`}</span>
+            <span>{at === null ? t`只不稳` : t`只在 ${clockOfPull(at)} 不稳`}</span>
           </p>
           <div className="kc-dt-rates">
             {rate(
@@ -209,7 +209,7 @@ export function SealHoldView({ rows, side, asOf, thin, onThin, onPick }: SealHol
           )}
         </div>
         {shown.length === 0 && (
-          <p className="kc-dt-none">{at === null ? t`还没有封住的票` : t`${clockOfMinute(at)} 还没有封住的票`}</p>
+          <p className="kc-dt-none">{at === null ? t`还没有封住的票` : t`${clockOfPull(at)} 还没有封住的票`}</p>
         )}
       </div>
     </div>

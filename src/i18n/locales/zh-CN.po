@@ -388,7 +388,7 @@ msgstr "{0} 对比 {1}"
 msgid "{0} 封在第 {1} 板。"
 msgstr "{0} 封在第 {1} 板。"
 
-#. placeholder {0}: left < 0.095 ? (left * 10).toFixed(1) : Math.round(left * 10)
+#. placeholder {0}: Math.max(0.1, Math.floor(left * 100 + 1e-9) / 10).toFixed(1)
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "{0} 成"
 msgstr "{0} 成"
@@ -452,10 +452,15 @@ msgstr "{0} 格：{1}{2}"
 msgid "{0} 每分钟上限"
 msgstr "{0} 每分钟上限"
 
-#. placeholder {0}: clockOfMinute(at)
+#. placeholder {0}: clockOfPull(at)
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "{0} 没人领"
 msgstr "{0} 没人领"
+
+#. placeholder {0}: clockOfPull(at)
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "{0} 没取到"
+msgstr "{0} 没取到"
 
 #. placeholder {0}: day.date.slice(5)
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -543,7 +548,7 @@ msgstr "{0} 账户"
 msgid "{0} 账户的记录由适配器写，不从文件导入"
 msgstr "{0} 账户的记录由适配器写，不从文件导入"
 
-#. placeholder {0}: clockOfMinute(at)
+#. placeholder {0}: clockOfPull(at)
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "{0} 还没有封住的票"
 msgstr "{0} 还没有封住的票"
@@ -7348,6 +7353,10 @@ msgstr "再运行一次 KATANA 程序，它会打开一个新的登录链接（�
 msgid "最后一次取到盘口的时刻（北京时间）"
 msgstr "最后一次取到盘口的时刻（北京时间）"
 
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "最后一次接棒到这一刻"
+msgstr "最后一次接棒到这一刻"
+
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "最后封板"
@@ -9019,7 +9028,7 @@ msgstr "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板�
 msgid "只取一次"
 msgstr "只取一次"
 
-#. placeholder {0}: clockOfMinute(at)
+#. placeholder {0}: clockOfPull(at)
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "只在 {0} 不稳"
 msgstr "只在 {0} 不稳"
@@ -13785,6 +13794,10 @@ msgstr "排除 ST 与北交所"
 msgid "排除题材"
 msgstr "排除题材"
 
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "接了 {turns} 次棒"
+msgstr "接了 {turns} 次棒"
+
 #: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
 msgid "接受"
@@ -13813,7 +13826,7 @@ msgstr "接棒后"
 msgid "接棒时跟，下一棒来就走"
 msgstr "接棒时跟，下一棒来就走"
 
-#. placeholder {0}: clockOfMinute(at)
+#. placeholder {0}: clockOfPull(at)
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "接棒时跟，拿到 {0}"
 msgstr "接棒时跟，拿到 {0}"
@@ -17214,6 +17227,7 @@ msgstr "没勾的只是不念，提示与收件箱照旧"
 msgid "没卸载成：连不上本机服务"
 msgstr "没卸载成：连不上本机服务"
 
+#: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "没取到"
 msgstr "没取到"

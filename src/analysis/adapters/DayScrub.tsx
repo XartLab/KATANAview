@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
-import { clockOfMinute, DAY } from './day-tape'
+import { clockOfPull, DAY } from './day-tape'
 import '../../styles/day-tape.css'
 
 // 当天带子上面的时间刻度：按住拖、方向键（Shift 一次 10 分钟）、Home、End 往回看，双击或 Esc 回到现在。at 是 null 就是看现在。
@@ -66,7 +66,7 @@ export function DayScrub({ label, end, at, onAt }: DayScrubProps) {
         aria-valuemin={0}
         aria-valuemax={end}
         aria-valuenow={here}
-        aria-valuetext={at === null ? t`现在` : clockOfMinute(at)}
+        aria-valuetext={at === null ? t`现在` : clockOfPull(at)}
         onKeyDown={onKey}
         onPointerDown={(event) => {
           dragging.current = true
@@ -101,7 +101,7 @@ export function DayScrub({ label, end, at, onAt }: DayScrubProps) {
           data-edge={here > 210 ? 'end' : here < 30 ? 'start' : undefined}
           style={{ left: `${(here / DAY) * 100}%` }}
         >
-          {at !== null && <span>{clockOfMinute(at)}</span>}
+          {at !== null && <span>{clockOfPull(at)}</span>}
         </b>
       </div>
     </>

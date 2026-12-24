@@ -150,6 +150,12 @@
   color: var(--dt-tone);
   font-weight: 700;
 }
+.kc-rl-turns {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
 .kc-rl li[data-picked] > .kc-dt-row {
   background: var(--k-selectable-background-hover);
 }
@@ -220,13 +226,14 @@
   font: var(--text-caption) var(--font-sans);
 }
 
-/* 窄格：名称收窄；不到 560px 收掉净流入，不到 440px 再收掉领了几分（带子上看得出来）。 */
+/* 窄格：名称收窄；不到 560px 收掉净流入和接了几次棒，不到 440px 再收掉领了几分（带子上看得出来）。 */
 @container (max-width: 560px) {
   .kc-dt.kc-rl {
     --dt-name: 88px;
     --dt-tail: 40px 54px 54px;
   }
-  .kc-rl-flow {
+  .kc-rl-flow,
+  .kc-rl-turns {
     display: none;
   }
 }

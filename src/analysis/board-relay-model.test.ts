@@ -2,6 +2,7 @@
 // 「轮到谁」的纯计算：谁接到棒、抖一下不算断、没人领就空着、跟进去的结果只用认出来以后的数。
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  changeAt,
   gainPath,
   holdMinutes,
   limitUpMarks,
@@ -150,6 +151,21 @@ describe('画法要的', () => {
     ]
     expect(relayOrder(lanes, relayLegs(lanes, 5, 10), 10).map((item) => item.code)).toEqual(['A', 'C', 'B'])
     expect(relayOrder(lanes, relayLegs(lanes, 5, 60), 60).map((item) => item.code)).toEqual(['A', 'B', 'C'])
+  })
+
+  it('快照断开的那段：不拿断开之前的涨跌顶上，跟进去的结果不数它，次序排在取到的后面', () => {
+    const all = lane('A', [[1, 10]], (m) => m)
+    const holed = (code: string, change: number): RelayLane => ({
+      ...lane(code, [], () => change),
+      trail: lane(code, [], () => change).trail.filter((point) => point.m < 20 || point.m > 40),
+    })
+    const lanes = [{ ...holed('B', 9), leads: [[11, 19]] as [number, number][] }, all, holed('C', 9), lane('D', [])]
+    expect([19, 21, 22, 40, 41].map((m) => changeAt(lanes[0], m))).toEqual([9, 9, null, null, 9])
+    const legs = relayLegs(lanes, 5, 30)
+    // A 拿到 30 分是 +25；B 那一刻没取到，不数。
+    expect(relayAnswer(lanes, legs, 30).toEnd).toEqual({ total: 1, up: 1, mean: 25 })
+    expect(relayOrder(lanes, legs, 30).map((item) => item.code)).toEqual(['A', 'B', 'D', 'C'])
+    expect(relayOrder(lanes, legs, 45).map((item) => item.code)).toEqual(['A', 'B', 'C', 'D'])
   })
 
   it('11:30 与 13:00 是同一个交易分钟：先开始领的在前，下午的接下去', () => {

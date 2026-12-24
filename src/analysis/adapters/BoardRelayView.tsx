@@ -20,7 +20,7 @@ import {
   type RideStat,
 } from '../board-relay-model'
 import { cnAmountText, formatValue } from '../format'
-import { clockOfMinute, DAY, ROW_H, useSlide } from './day-tape'
+import { clockOfPull, DAY, ROW_H, useSlide } from './day-tape'
 import { DayScrub } from './DayScrub'
 import '../../styles/board-rotation.css'
 import '../../styles/board-relay.css'
@@ -110,13 +110,18 @@ export function BoardRelayView(props: BoardRelayProps) {
   const nameOf = (code: string) => lanes.find((lane) => lane.code === code)?.name ?? code
   const closed = end >= DAY
 
+  /** 拖到的那一刻一个板块都没取到（服务那时没开着）。 */
+  const dark = at !== null && lanes.every((lane) => changeAt(lane, until) === null)
+
   const ride = (tone: 'next' | 'end', what: string, stat: RideStat) => (
     <p className="kc-dt-rate" data-testid={`relay-${tone}`}>
       <span>{what}</span>
       <span className="kc-dt-rate-bar" aria-hidden="true">
         <i style={{ width: `${stat.total > 0 ? (stat.up / stat.total) * 100 : 0}%` }} />
       </span>
-      <span>{stat.total > 0 ? t`${stat.total} 回 ${stat.up} 回涨` : t`还没有`}</span>
+      <span>
+        {stat.total > 0 ? t`${stat.total} 回 ${stat.up} 回涨` : dark && tone === 'end' ? t`没取到` : t`还没有`}
+      </span>
       <b data-sign={signOf(stat.mean)}>{pct(stat.mean)}</b>
     </p>
   )
@@ -201,7 +206,9 @@ export function BoardRelayView(props: BoardRelayProps) {
                 </p>
               ) : (
                 <p>
-                  <b data-none="">{at === null ? t`现在没人领` : t`${clockOfMinute(at)} 没人领`}</b>
+                  <b data-none="">
+                    {at === null ? t`现在没人领` : dark ? t`${clockOfPull(at)} 没取到` : t`${clockOfPull(at)} 没人领`}
+                  </b>
                 </p>
               )}
               <p>
@@ -214,7 +221,7 @@ export function BoardRelayView(props: BoardRelayProps) {
               {ride(
                 'end',
                 at !== null
-                  ? t`接棒时跟，拿到 ${clockOfMinute(at)}`
+                  ? t`接棒时跟，拿到 ${clockOfPull(at)}`
                   : closed
                     ? t`接棒时跟，拿到收盘`
                     : t`接棒时跟，拿到现在`,
@@ -227,7 +234,9 @@ export function BoardRelayView(props: BoardRelayProps) {
           <div className="kc-dt-axis kc-dt-cols">
             <DayScrub label={t`看哪一刻领到谁`} end={end} at={at} onAt={setPulled} />
             <span className="kc-dt-th kc-rl-led">{t`领了`}</span>
-            <span className="kc-dt-th">{t`接棒后`}</span>
+            <span className="kc-dt-th" title={t`最后一次接棒到这一刻`}>
+              {t`接棒后`}
+            </span>
             <span className="kc-dt-th">{t`涨跌`}</span>
             <span className="kc-dt-th kc-rl-flow">{t`净流入`}</span>
           </div>
@@ -236,6 +245,7 @@ export function BoardRelayView(props: BoardRelayProps) {
               {shown.map((lane) => {
                 const own = legs.filter((leg) => leg.code === lane.code)
                 const led = own.reduce((sum, leg) => sum + leg.to - leg.from + 1, 0)
+                const turns = own.filter((leg) => !leg.again).length
                 const change = changeAt(lane, until)
                 // 最后一次接棒、认出来那一分钟到此刻，跟答案里「拿到现在」是同一个数。
                 const seen = own.at(-1)?.seen
@@ -259,6 +269,12 @@ export function BoardRelayView(props: BoardRelayProps) {
                     >
                       <span className="kc-dt-name">
                         <span>{lane.name}</span>
+                        {/* 右边「接棒后」只写最后一次的，接过几次棒写在名字旁，跟上面的回数对得上。 */}
+                        {turns > 1 && (
+                          <em className="kc-rl-turns" title={t`接了 ${turns} 次棒`}>
+                            ×{turns}
+                          </em>
+                        )}
                       </span>
                       <span className="kc-rl-tape">
                         <Tape lane={lane} legs={own} peak={peak} />
