@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { EventTimeline, type EventTimelineLabels } from '@katana-ui/react/blocks'
+import { useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
-import { formatIso } from '../../../time/format'
+import { formatHourMinute, formatIso } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { localZoneName } from '../../../time/zone'
 import { Button } from '../../../ui/Button'
 import { Select } from '../../../ui/Select'
-import { activityDay, inspectActivity, type ActivityEvent } from './activity'
+import { activityDay, activityWindow, inspectActivity, type ActivityEvent } from './activity'
 import type { StrategyView } from './types'
 
 // 参照 OpenMarket 交易明细查单与图表回看（2026-12-24 读 https://openmarket.xyz/wrun/strategies/reading-the-tester）。
-// 实例可能跨市场，按显示时区的一整天排，不假设交易时段，也不把心跳画成事件。
+// 按显示时区分日，全天视图不假设某个市场的交易时段。
 const fullDay = [[0, 24 * 60]] as const
 
 export function ActivityTimeline({
@@ -32,6 +33,8 @@ export function ActivityTimeline({
   const zone = useDisplayZone()
   const timeZone = zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone
   const { current, day, days, events: rows } = activityDay(events, zone, picked)
+  const [allDay, setAllDay] = useState(false)
+  const interval = activityWindow(rows, zone)
   if (!current)
     return (
       <p className="kc-run-empty" role="status">
@@ -71,9 +74,14 @@ export function ActivityTimeline({
             onValue={(date) => pick(days.get(date)![0].id)}
           />
         ) : (
-          day
+          <span>{day}</span>
         )}
-        {timeZone}
+        <span>{timeZone}</span>
+        {interval && (
+          <Button size="sm" onClick={() => setAllDay(!allDay)}>
+            {allDay ? t`事件区间` : t`全天`}
+          </Button>
+        )}
         <Button
           size="sm"
           disabled={index === rows.length - 1}
@@ -84,7 +92,12 @@ export function ActivityTimeline({
       <EventTimeline
         label={t`实例事件时间线`}
         events={rows}
-        session={fullDay}
+        session={!allDay && interval ? [interval] : fullDay}
+        scope={
+          !allDay && interval
+            ? `${formatHourMinute(rows[rows.length - 1].at, zone)} – ${formatHourMinute(rows[0].at, zone)}`
+            : t`全天`
+        }
         timeZone={timeZone}
         labels={labels}
         onSelect={(event) => pick(event.id)}

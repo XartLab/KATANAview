@@ -3,7 +3,7 @@ import type { Ledger } from '@katanaview/ledger'
 import type { EngineFill, EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
 import { beforeAll, expect, it, vi } from 'vite-plus/test'
 import { engineInstances, strategyScope } from './analysis'
-import { instanceActivity, activityDay, inspectActivity } from './activity'
+import { instanceActivity, activityDay, activityWindow, inspectActivity, quantityText, averageText } from './activity'
 import { fillSelection, instanceKey, selectionFor } from './selection'
 import { activateLocale } from '../../../i18n/i18n'
 
@@ -253,9 +253,16 @@ it('镜像按引擎合约乘数换算基础数量，未知规格或未支持的�
   const [alpha] = engineInstances(source, null)
   expect(alpha.orders[0]).toMatchObject({ quantity: '0.1', filledQty: '0.1' })
   expect(alpha.fills[0].lastQty).toBe('0.1')
+  expect(averageText(alpha, alpha.fills[0].instrumentId, '48375.10096618357487922705314')).toBe('48,375.101')
+  expect(averageText(alpha, alpha.fills[0].instrumentId, '48215.7')).toBe('48,215.70')
+  expect(averageText(alpha, alpha.fills[0].instrumentId, null)).toBe('—')
   expect(alpha.positions[0].quantity).toBe('0.1')
+  expect(quantityText(alpha, alpha.positions[0].instrumentId, alpha.positions[0].quantity)).toBe('0.1 BTC')
+  expect(instanceActivity(alpha).events.find((item) => item.fill)?.detail).toContain('0.1 BTC')
   const [raw] = engineInstances(view(), null)
   expect(raw).toMatchObject({ rawQuantitySymbols: ['BTCUSDT-PERP.OKX'] })
+  expect(quantityText(raw, 'BTCUSDT-PERP.OKX', '1')).toBe('1 原量')
+  expect(quantityText(raw, 'BTCUSDT-PERP.OKX', '0.1', true)).toBe('0.1')
   expect(raw.fills[0].lastQty).toBe('1')
   const snapshot = source.snapshot!
   snapshot.instruments.push({ ...snapshot.instruments[0], instrumentId: 'ES.CME' })
@@ -368,4 +375,16 @@ it('实例切换后不跟随快照顺序，同号换执行端、账户或版本�
   expect(selectionFor([{ ...beta, account: 'other' }], chosen).selected).toBeNull()
   source.snapshot!.instances[1].catalogVersion = '2'
   expect(selectionFor(engineInstances(source, null), chosen).selected).toBeNull()
+})
+
+it('活动窗口覆盖首尾两次成交的整分钟，不把午夜、单笔与夏令时回拨压成同一瞬间', () => {
+  const start = Date.UTC(2026, 11, 24, 14, 34, 0, 23)
+  const end = Date.UTC(2026, 11, 24, 14, 38, 59, 999)
+  expect(activityWindow([{ at: end }, { at: start }], 'Asia/Shanghai')).toEqual([1354, 1359])
+  expect(activityWindow([{ at: Date.UTC(2026, 11, 24, 23, 59, 59) }], 'utc')).toEqual([1439, 1440])
+  expect(activityWindow([{ at: Date.UTC(2026, 11, 24) }], 'utc')).toEqual([0, 1])
+  expect(activityWindow([], 'utc')).toBeNull()
+  expect(
+    activityWindow([{ at: Date.UTC(2026, 10, 1, 6, 1) }, { at: Date.UTC(2026, 10, 1, 5, 58) }], 'America/New_York'),
+  ).toBeNull()
 })

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/run-center.css'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire/engine'
 import { createStore, useSelector } from '@tanstack/react-store'
@@ -7,7 +8,7 @@ import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/service/engine'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
-import { Button } from '../../ui/Button'
+import { Button, buttonClass } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
@@ -236,13 +237,19 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
             </div>
             <StrategyPane view={view} />
             {view.selected && (
-              <section>
-                <h4 className="kc-run-title">
-                  {execName(snapshot.engine.exec)} · {view.selected.catalogId} ·{' '}
-                  {view.selected.symbols.join(' / ') || DASH}
-                </h4>
-                <ExecutionTables scoped={scopedTo(snapshot, selected)} selected={selected} />
-              </section>
+              <Collapsible key={selected}>
+                <CollapsibleTrigger
+                  className={buttonClass({ variant: 'ghost', size: 'sm', className: 'kc-run-records' })}
+                >
+                  <span>
+                    {t`引擎原始记录`} · {execName(snapshot.engine.exec)} · {view.selected.catalogId} ·{' '}
+                    {view.selected.symbols.join(' / ') || DASH}
+                  </span>
+                </CollapsibleTrigger>
+                <CollapsibleContent bare>
+                  <ExecutionTables scoped={scopedTo(snapshot, selected)} selected={selected} />
+                </CollapsibleContent>
+              </Collapsible>
             )}
           </div>
         </ConsoleDialog>
@@ -467,7 +474,13 @@ function SnapshotView({
               columns={[
                 { id: 'instrument', label: t`品种`, width: 160, text: (position) => position.instrumentId },
                 { id: 'side', label: t`方向`, width: 70, text: (position) => sideName(position.positionSide) },
-                { id: 'quantity', label: t`数量`, width: 100, align: 'end', text: (position) => position.quantity },
+                {
+                  id: 'quantity',
+                  label: t`数量（原量）`,
+                  width: 100,
+                  align: 'end',
+                  text: (position) => position.quantity,
+                },
                 {
                   id: 'open',
                   label: t`开仓均价`,
@@ -651,7 +664,7 @@ function ExecutionTables({ scoped, selected }: { scoped: EngineSnapshot; selecte
               { id: 'role', label: t`用途`, width: 64, text: (order) => (order.role ? roleName(order.role) : DASH) },
               { id: 'side', label: t`方向`, width: 50, text: (order) => sideName(order.orderSide) },
               { id: 'type', label: t`类型`, width: 100, text: (order) => order.orderType },
-              { id: 'quantity', label: t`数量`, width: 90, align: 'end', text: (order) => order.quantity },
+              { id: 'quantity', label: t`数量（原量）`, width: 100, align: 'end', text: (order) => order.quantity },
               { id: 'price', label: t`价格`, width: 100, align: 'end', text: (order) => order.price ?? DASH },
               {
                 id: 'trigger',
@@ -660,7 +673,7 @@ function ExecutionTables({ scoped, selected }: { scoped: EngineSnapshot; selecte
                 align: 'end',
                 text: (order) => order.triggerPrice ?? DASH,
               },
-              { id: 'filled', label: t`成交量`, width: 90, align: 'end', text: (order) => order.filledQty },
+              { id: 'filled', label: t`成交（原量）`, width: 100, align: 'end', text: (order) => order.filledQty },
               {
                 id: 'avg',
                 label: t`均价`,
@@ -697,7 +710,7 @@ function ExecutionTables({ scoped, selected }: { scoped: EngineSnapshot; selecte
               },
               { id: 'instrument', label: t`品种`, width: 150, text: (fill) => fill.instrumentId },
               { id: 'side', label: t`方向`, width: 70, text: (fill) => sideName(fill.orderSide) },
-              { id: 'quantity', label: t`数量`, width: 90, align: 'end', text: (fill) => fill.lastQty },
+              { id: 'quantity', label: t`数量（原量）`, width: 100, align: 'end', text: (fill) => fill.lastQty },
               { id: 'price', label: t`价格`, width: 100, align: 'end', text: (fill) => fill.lastPx },
               {
                 id: 'commission',

@@ -30,6 +30,8 @@ export type StrategyInstance = {
   fills: BoardFill[]
   fillsTruncated?: boolean
   rawQuantitySymbols?: string[]
+  quantityUnits?: ReadonlyMap<string, string>
+  pricePlaces?: ReadonlyMap<string, number>
   audit: AuditRow[]
 }
 

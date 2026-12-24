@@ -5,15 +5,15 @@ import {
   type MonitorStrategy,
   type SystemMonitorLabels,
 } from '@katana-ui/react/blocks'
-import { HoldToConfirm } from '@katana-ui/react'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger, HoldToConfirm } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { EstopResult } from '@katanaview/market/wire/trading'
 import { useContext, useState, type ReactNode } from 'react'
 import type { Component, Instance, MonitorView as View } from '../../connections/service/monitor'
 import { textOf } from '../../i18n/text'
-import { formatTime } from '../../time/format'
+import { formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
-import { Button } from '../../ui/Button'
+import { Button, buttonClass } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { PanelHostContext } from '../kit/host'
@@ -127,9 +127,13 @@ export function MonitorView({
         {host && <EstopButton instances={view.instances} onConfirm={() => void estop()} />}
       </header>
       {stop && <EstopOutcome outcome={stop} />}
+      {children ? (
+        <InstanceDiagnostics view={view} failed={monitor.failed} />
+      ) : (
+        <Instances instances={view.instances} engineIdle={engineIdle} />
+      )}
       {children}
-      <Instances instances={view.instances} engineIdle={engineIdle} />
-      <Overview view={view} />
+      <Overview view={view} showInstances={!children} />
       {/* 渠道在「设置 › 推送渠道」；价格提醒、监控规则、静默的表单不摆在正文里：一行一个入口（#2355）。 */}
       <p className="kc-mon-line">
         <span>
@@ -236,10 +240,43 @@ function ConnectionDetails({ component }: { component: Component }) {
   )
 }
 
+function InstanceDiagnostics({ view, failed }: { view: View; failed: boolean }) {
+  const { t } = useLingui()
+  const { engine, instances } = view
+  const at = engine?.receivedAt
+  const stale = failed || engine?.link !== 'connected' || !engine.fresh
+  const unsynced = instances.filter((row) => row.sync.state === 'unsynced').length
+  const unknown = instances.some((row) => row.sync.state === 'unknown')
+  const errors = instances.reduce((sum, row) => sum + (row.health?.errors.count ?? 0), 0)
+  const summary = (
+    <span className="kc-mon-checks">
+      <span title={at == null ? undefined : formatDateTime(at)}>
+        {t`引擎心跳`} {at == null ? '—' : formatTime(at)}
+      </span>
+      {stale && <span className="kc-mon-bad">{t`监控快照已过期`}</span>}
+      {unsynced > 0 && <span className="kc-mon-bad">{t`未同步 ${unsynced}`}</span>}
+      {!stale && !unsynced && instances.length > 0 && <span>{unknown ? t`同步待核实` : t`已同步`}</span>}
+      {errors > 0 && <span className="kc-mon-bad">{t`5 分钟错误 ${errors}`}</span>}
+      {instances.length > 0 && <span>{t`实例诊断`}</span>}
+    </span>
+  )
+  if (!instances.length) return summary
+  return (
+    <Collapsible>
+      <CollapsibleTrigger className={buttonClass({ variant: 'ghost', size: 'sm', className: 'kc-mon-diagnostics' })}>
+        {summary}
+      </CollapsibleTrigger>
+      <CollapsibleContent bare>
+        <Instances instances={instances} engineIdle={null} />
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
 function Instances({ instances, engineIdle }: { instances: readonly Instance[]; engineIdle: EngineIdle | null }) {
   const { t } = useLingui()
   if (instances.length === 0) {
-    // 引擎连着：给去建一个的入口（链到文档，实例由引擎的计划文件建，面板不新建）；引擎没连：不说「去建」，说引擎的状况（#2358 审查）。
+    // 无引擎快照时保留启动说明。能挂载时由运行中心提供操作入口。
     const why: Record<EngineIdle, string> = {
       'service-down': t`还没有在跑的策略：本机服务没连上，读不到引擎`,
       'not-configured': t`还没有在跑的策略：本机服务没有接引擎`,
@@ -280,7 +317,13 @@ function Instances({ instances, engineIdle }: { instances: readonly Instance[]; 
           dash
         ),
     },
-    { id: 'position', label: t`仓位`, width: 90, align: 'end', cell: (row) => row.position ?? dash },
+    {
+      id: 'position',
+      label: t`仓位（引擎原量）`,
+      width: 120,
+      align: 'end',
+      cell: (row) => (row.symbols.length === 1 ? (row.position ?? dash) : dash),
+    },
     {
       id: 'errors',
       label: t`错误（5 分钟）`,
@@ -314,10 +357,20 @@ function Instances({ instances, engineIdle }: { instances: readonly Instance[]; 
 function strategyRow(instance: Instance): MonitorStrategy[] {
   const { state, id, account, symbols, position, budget } = instance
   if (state !== 'running' && state !== 'paused' && state !== 'stopped' && state !== 'error') return []
-  return [{ id, name: id, account, symbol: symbols.join(' · '), position, status: state, quota: budget.drawdownUsed }]
+  return [
+    {
+      id,
+      name: id,
+      account,
+      symbol: symbols.join(' · '),
+      position: symbols.length === 1 ? position : null,
+      status: state,
+      quota: budget.drawdownUsed,
+    },
+  ]
 }
 
-function Overview({ view }: { view: View }) {
+function Overview({ view, showInstances }: { view: View; showInstances: boolean }) {
   const { t } = useLingui()
   const title = useTitles()
   const [all, setAll] = useState(false)
@@ -331,7 +384,7 @@ function Overview({ view }: { view: View }) {
     ),
   )
   const details = components.filter((item) => item.kind === 'connection' || (item.state !== 'up' && item.reason))
-  const strategies = view.instances.flatMap(strategyRow)
+  const strategies = showInstances ? view.instances.flatMap(strategyRow) : []
   const links: MonitorLink[] = components.map((item) => ({
     id: item.id,
     name: item.id === 'engine' ? t`引擎` : item.name,
@@ -368,7 +421,7 @@ function Overview({ view }: { view: View }) {
       account: t`账户`,
       symbol: t`品种`,
       status: t`状态`,
-      position: t`仓位`,
+      position: t`仓位（引擎原量）`,
       pnl: t`今日盈亏`,
       quota: t`回撤占线`,
       lastTrade: t`最近成交`,
