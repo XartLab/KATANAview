@@ -12,6 +12,7 @@ import {
 } from '@tanstack/react-router'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect } from 'react'
+import { preloadPanels } from './workspace/preload-panels'
 import { App } from './shell/App'
 import { Gate } from './shell/Gate'
 import { trackLastSeen } from './shell/last-seen'
@@ -66,7 +67,9 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
     path: '/w/$workspaceId',
     // 激活工作区要先拿到它的锁（同一工作区只在一个窗口打开，决策记录 0028）；拿不到就不激活，页面显示「已在另一个窗口打开」。
     beforeLoad: async ({ params, preload }) => {
-      if (!controller.hasWorkspace(params.workspaceId)) throw notFound()
+      const next = controller.store.state.workspace.workspaces.find((w) => w.id === params.workspaceId)
+      if (!next) throw notFound()
+      preloadPanels(next)
       return { claimed: preload ? true : await controller.claimWorkspace(params.workspaceId) }
     },
     component: function WorkspaceRoute() {
