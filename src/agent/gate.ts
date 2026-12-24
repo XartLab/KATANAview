@@ -226,6 +226,7 @@ export function createGate(controller: ConsoleController) {
             )
             return { ok: false, code: 'queue-full', message: submitted.message } satisfies Refused
           }
+          ctx.proposalId = submitted.id
           record({ queued: true, op: name, id: submitted.id, action: { type: name } }, { ok: true })
           return {
             ok: true,

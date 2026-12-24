@@ -36,6 +36,7 @@ describe('Agent 接口：交易', () => {
       'positions',
       'requestCancel',
       'requestClose',
+      'requestPaperCycle',
       'search',
       'status',
       'submit',

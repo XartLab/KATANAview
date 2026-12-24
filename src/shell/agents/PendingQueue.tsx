@@ -9,10 +9,11 @@ import { PendingQueueDialog } from './PendingQueueDialog'
 import { usePendingItems } from './use-pending-items'
 
 // 顶栏上唯一的「待确认 N」入口（决策记录 0018，取代 0016 的「待确认订单」）：Agent 权限为「先问」的东西都在这里等人，
-// 订单、台账补录、改面板 / 自选 / 告警等动作三种读成同一种 PendingItem。没有在等的就不显示。
+// 订单、台账补录、改面板 / 自选 / 告警等动作三种读成同一种 PendingItem。有历史回执时保留安静的查阅入口。
 
 export function PendingQueue({ controller }: { controller: ConsoleController }) {
-  const waiting = usePendingItems(controller).filter((item) => item.state === 'pending').length
+  const items = usePendingItems(controller)
+  const waiting = items.filter((item) => item.state === 'pending').length
   // 从开屏页的交班清单点「待确认」进来：对话框一开始就是开的；请求在挂上以后取走（entry-request.ts，#2353）。
   const [open, setOpen] = useState(peekOpenPending)
   const [batches, setBatches] = useState(false)
@@ -22,15 +23,17 @@ export function PendingQueue({ controller }: { controller: ConsoleController }) 
   }, [])
   return (
     <>
-      {waiting > 0 && (
+      {items.length > 0 && (
         <button
           type="button"
           className="kc-pending-queue"
-          title={t({ message: 'Agent 想做的事，等你确认', context: 'tooltip' })}
+          data-waiting={waiting > 0}
+          aria-label={waiting ? undefined : t`最近处理的`}
+          title={waiting ? t({ message: 'Agent 想做的事，等你确认', context: 'tooltip' }) : t`最近处理的`}
           onClick={() => setOpen(true)}
         >
           <ClipboardCheck aria-hidden="true" />
-          {t`待确认 ${waiting}`}
+          {waiting > 0 && t`待确认 ${waiting}`}
         </button>
       )}
       <PendingQueueDialog

@@ -101,6 +101,7 @@ k.describe()
 | `alert(action)` | 改价格提醒：`create`、`edit`、`stop`、`resume`、`delete`、`clearLog`。新建的结果带新提醒的 `id`；记日志。 |
 | `ledger.action(action)` | 改交易台账（只记已经发生的事，不下单）：`account.create`、`account.update`、`instrument.upsert`、`trade.add`、`trade.annotate`（备注与剧本；剧本要是台账里已有的）、`order.add`、`cashflow.add`、`import.commit`。**Agent 只能补录**：成交、委托、资金流水的新增先进「待确认批次」，人工接受后才进仓位与统计；不能改、删已有记录，不能改记账方法、持仓模式、已有品种的规格，不能接受或撤销批次，不能建、改、删剧本，也不能建、改、删错误类型和写交易复盘（`playbook.*`、`tag.*`、`review.*` 只在界面上做），也不能写意图、策略版本、账户快照、对账记录（`intent.*`、`strategyVersion.*`、`snapshot.*`、`reconcile.*` 由网关和服务里的作业记）。开账户、改账户名、加品种规格、给成交写备注（`account.create`、`account.update`、`instrument.upsert`、`trade.annotate`）也要人确认：返回 `status: 'pending'`，接受后才生效。记日志（只记动作类型与结果）。 |
 | `execution.search(query)` | 需要「读界面状态」。从已开启的行情源搜索品种，返回 `matches` 和失败源数量 `unavailable`。另有「读交易数据」时按绑定账户优先排序。使用 `k.exec(widgetId, {type: 'symbol', symbol: ref})` 切换图表及联动组。 |
+| `execution.requestPaperCycle(account, instrument, qty, price)` | 仅本机加密货币模拟盘与 OKX 的 USDT 现货。数量和限价传十进制字符串。用户一次确认整份计划，依次限价买入、撤销零成交委托、市价买入、只减仓卖出等量持仓。要求空仓、无挂单且有读交易权限。用 `pending()` 查看进度。顶栏保留本标签页最近五条已结束的模拟计划回执，刷新不会恢复待执行计划或权限。异常停止，不重发，已提交的委托可能仍有效。 |
 | `execution.requestCancel(account, orderId)` | 申请撤销指定模拟盘的活动委托，确认时核对账户和订单。 |
 | `execution.requestClose(account, instrument, qty)` | 申请平掉该模拟盘品种的全部持仓。`qty` 原样传入持仓返回的带符号字符串，确认时不匹配则拒绝。 |
 | `execution.submit(request, note?)` | 提交一张**待确认**的订单（见下）；返回 `{ ok, id }` 或 `{ ok: false, code, message }`。记日志。 |

@@ -108,6 +108,7 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   'ledger.action': { args: [{ type: 'account.create', name: '手工', currency: 'USDT' }], ask: 'queued' },
   'risk.status': { args: [] },
   'execution.search': { args: ['BTC'] },
+  'execution.requestPaperCycle': { args: ['nope', 'ETHUSDT.OKX', '0.01', '1500'], ask: 'queued' },
   'execution.requestCancel': { args: ['nope', 'nope'], ask: 'queued' },
   'execution.requestClose': { args: ['nope', 'nope', '1'], ask: 'queued' },
   'execution.connections': { args: [] },

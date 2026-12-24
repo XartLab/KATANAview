@@ -969,7 +969,10 @@ export function createConsoleController(
     if (kind === 'action') return accept ? proposals.accept(rawId) : proposals.reject(rawId, reason)
     if (kind === 'order') {
       // 订单在服务里：接受时锁、账户、场所、风控全部重新判，结果是服务的回答
+      log.info('agent', `待确认 ${id}：${decision} 已请求`)
       const result = accept ? await execution.acceptPending(rawId) : await execution.rejectPending(rawId, reason)
+      if (result.ok) log.info('agent', `待确认 ${id}：${decision} 已收到网关回执`)
+      else log.warn('agent', `待确认 ${id}：${decision} 未完成（${result.code}）`)
       return result.ok ? ok(accept ? (result.message ?? t`已下单`) : undefined) : fail(result.message)
     }
     if (kind === 'batch') {

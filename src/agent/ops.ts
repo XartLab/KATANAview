@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { runPaperCycle, paperCycleSummary } from './paper-cycle'
 import { emptyFilter } from '@katanaview/market/catalog'
 import { searchInstruments } from '@katanaview/market/instruments'
 import { parseSymbolQuery } from '@katanaview/market/query'
@@ -116,6 +117,7 @@ export type OpContext = {
   visible: (workspaceId: string) => boolean
   /** 这个句柄建好时日志的最后一条编号：history() 只读这之后的（日志是整个页面共用的一份）。 */
   since: number
+  proposalId?: string
 }
 
 /**
@@ -1026,7 +1028,16 @@ export const OPS = {
     positions: read('tradeRead', PLATFORM, ({ controller }, account?: string) =>
       controller.execution.positions(account),
     ),
-    /** 提交一张待确认的订单（可带止盈 takeProfit、止损 stopLoss）；note 写理由，给人看。 */
+    requestPaperCycle: write<
+      [account: string, instrument: string, qty: string, price: string],
+      Promise<{ ok: boolean; message: string }>
+    >({
+      resource: 'orders',
+      hint: 'Arguments: [paper account ID, OKX USDT spot ref, quantity string, limit price string]. One approval for a single cycle: limit buy, cancel unfilled, market buy, reduce-only market sell. Never retry automatically.',
+      queue: paperCycleSummary,
+      entry: () => ({ execution: true, action: { type: 'paper.cycle' } }),
+      run: runPaperCycle,
+    }),
     requestCancel: write<[account: string, order: string], Promise<{ ok: boolean; message?: string }>>({
       resource: 'orders',
       hint: 'Arguments: [account, orderId]. Request cancellation of one working paper order. Wait for human approval.',

@@ -5,8 +5,19 @@
 import { useCallback, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@katana-ui/react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@katana-ui/react'
 import { useGridCountTexts } from '../../ui/grid-texts'
+import { ChevronDown } from 'lucide-react'
+import { buttonClass } from '../../ui/Button'
 import { accountTabScroll } from './account-tab-scroll'
 import {
   AccountEquity,
@@ -263,25 +274,45 @@ export function AccountPanel({
       ctx.dispatch({ type: 'set', key: 'orderHistory', value: value === 'history' })
     if (accountTab !== next) ctx.dispatch({ type: 'set', key: 'accountTab', value: next })
   }
+  const sections = [
+    { value: 'positions', label: t`仓位`, count: positions.length },
+    { value: 'orders', label: t`当前委托`, count: active?.length ?? orders.length },
+    { value: 'history', label: bit ? (uta ? t`近 24 小时委托` : t`今日委托`) : t`全部委托` },
+    { value: 'fills', label: bit && !uta ? t`今日成交` : t`成交`, count: uta ? undefined : fills.length },
+    ...(!bit && journal ? [{ value: 'journal', label: t`交易日志` }] : []),
+    { value: 'assets', label: t`资产` },
+    ...(!bit && risk ? [{ value: 'risk', label: t`风险管理` }] : []),
+  ]
   return (
     <DataGridHostProvider value={{ texts }}>
       <Tabs className="k-pot" value={tab} onValueChange={select}>
         <div className="kc-account-switch kc-account-bar" ref={accountTabScroll}>
           <TabsList variant="line" aria-label={t`账户明细`}>
-            <TabsTrigger value="positions">
-              {t`仓位`} {positions.length}
-            </TabsTrigger>
-            <TabsTrigger value="orders">
-              {t`当前委托`} {active?.length ?? orders.length}
-            </TabsTrigger>
-            <TabsTrigger value="history">{bit ? (uta ? t`近 24 小时委托` : t`今日委托`) : t`全部委托`}</TabsTrigger>
-            <TabsTrigger value="fills">
-              {bit && !uta ? t`今日成交` : t`成交`} {!uta && fills.length}
-            </TabsTrigger>
-            {!bit && journal && <TabsTrigger value="journal">{t`交易日志`}</TabsTrigger>}
-            <TabsTrigger value="assets">{t`资产`}</TabsTrigger>
-            {!bit && risk && <TabsTrigger value="risk">{t`风险管理`}</TabsTrigger>}
+            {sections.map(({ value, label, count }) => (
+              <TabsTrigger key={value} value={value}>
+                {label} {count}
+              </TabsTrigger>
+            ))}
           </TabsList>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className={buttonClass({ variant: 'ghost', size: 'sm' }) + ' kc-account-more'}
+              aria-label={t`更多`}
+            >
+              {t`更多`} <ChevronDown size={14} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" aria-label={t`账户明细`}>
+              {sections.map(({ value, label, count }) => (
+                <DropdownMenuItem
+                  key={value}
+                  onSelect={() => select(value)}
+                  aria-current={value === tab ? 'page' : undefined}
+                >
+                  {label} {count}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           {tab === 'orders' &&
             canCancel &&
             account.source === 'paper' &&

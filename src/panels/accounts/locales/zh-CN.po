@@ -458,6 +458,10 @@ msgstr "方向"
 msgid "时间（UTC）"
 msgstr "时间（UTC）"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "更多"
+msgstr "更多"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "更新于 {time}"
 msgstr "更新于 {time}"
