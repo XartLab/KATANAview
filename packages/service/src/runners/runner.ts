@@ -189,7 +189,7 @@ export async function createRunner(entry: RunnerEntry, ctx: RunnerContext): Prom
     let timer: NodeJS.Timeout | undefined
     const emitProgress = () => {
       timer = undefined
-      if (latest === null) return
+      if (latest === null || job.abort.signal.aborted) return
       lastEmit = Date.now()
       const progress = latest
       latest = null
@@ -233,7 +233,10 @@ export async function createRunner(entry: RunnerEntry, ctx: RunnerContext): Prom
 
   function finish(job: Job, dataset: string, outcome: DatasetTable | RunnerError) {
     jobs.delete(job.id)
-    if (job.key !== null) inflight.delete(job.key)
+    if (job.key !== null) {
+      if (inflight.get(job.key) !== job) return
+      inflight.delete(job.key)
+    }
     const others = running.get(dataset)
     others?.delete(job.id)
     if (others && others.size > 0) return
@@ -289,10 +292,12 @@ export async function createRunner(entry: RunnerEntry, ctx: RunnerContext): Prom
         return { id, dataset: datasetId, result: Promise.resolve(hit), cancel: () => {} }
       }
       const shared = inflight.get(key)
-      if (shared) {
+      if (shared && !shared.abort.signal.aborted) {
         shared.waiters += 1
         return handle(shared)
       }
+      // 取消到进程退出之间又来了同键请求。旧任务仍占并发槽，但数据集状态从这里交给新任务。
+      if (shared) running.get(datasetId)?.delete(shared.id)
     }
 
     const base = { id, dataset: datasetId, key, abort: new AbortController() }
@@ -303,7 +308,8 @@ export async function createRunner(entry: RunnerEntry, ctx: RunnerContext): Prom
     // execute 与下面的回调都在这一段同步代码之后才跑，所以能引用后面才赋值的 job。
     const result = execute(base, datasetId, params).then(
       (table) => {
-        if (key !== null && entry.cacheKey) cache.put(key, table, params, now(), entry.cacheKey.ttlMs)
+        if (key !== null && entry.cacheKey && !job.abort.signal.aborted)
+          cache.put(key, table, params, now(), entry.cacheKey.ttlMs)
         finish(job, datasetId, table)
         return table
       },
