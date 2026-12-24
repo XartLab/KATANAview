@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import type { ChartApi } from '@katanaview/chart'
 import type { Trip } from '@katanaview/ledger'
 import { useEffect, useEffectEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { Button } from '../../../ui/Button'
 import { clearTradeFocus, focusChartTrade, useTradeFocus, useReviewedRuns } from '../../kit/order/trade-focus'
 import type { PanelContext } from '../../kit/types'
@@ -28,7 +29,17 @@ function ledgerTrade(trip: Trip) {
   }
 }
 
-export function TradeReview({ api, ctx, trips }: { api: ChartApi; ctx: PanelContext; trips: readonly Trip[] }) {
+export function TradeReview({
+  api,
+  ctx,
+  trips,
+  legend,
+}: {
+  api: ChartApi
+  ctx: PanelContext
+  trips: readonly Trip[]
+  legend: HTMLElement | null
+}) {
   const { t } = useLingui()
   const { workspaceId, instance, settings } = ctx
   const { id, symbol } = instance
@@ -88,8 +99,10 @@ export function TradeReview({ api, ctx, trips }: { api: ChartApi; ctx: PanelCont
       />
     )
   }
-  return (
-    <div className="kc-trade-review" style={{ marginRight: api.panes()[0]?.right }}>
+  // 图例已有避让高低价标注的测量逻辑。回放操作一起参与测量，右侧价格轴留给行情。
+  if (!legend) return null
+  return createPortal(
+    <div className="kc-trade-review">
       {active && <span>{t`交易 #${active.id + 1}`}</span>}
       {!trade.open && <Button size="sm" onClick={() => change(true)}>{t`单笔回放`}</Button>}
       <Button
@@ -103,6 +116,7 @@ export function TradeReview({ api, ctx, trips }: { api: ChartApi; ctx: PanelCont
       >
         ×
       </Button>
-    </div>
+    </div>,
+    legend,
   )
 }

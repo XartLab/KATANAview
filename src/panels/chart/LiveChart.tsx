@@ -645,7 +645,7 @@ export function LiveChart({
       {armed?.kind === 'image' && (
         <DrawingImageDialog budget={edits.imageRoom} onConfirm={edits.addImage} onClose={onToolDone} />
       )}
-      <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
+      <TradeOverlay api={api} ctx={ctx} symbol={symbol} legend={legend} />
       <NewsMarks api={api} ctx={ctx} symbol={symbol} replay={replay} />
       {readyConnect === connect && (
         <>
