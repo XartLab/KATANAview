@@ -3,7 +3,8 @@
 ## 需要
 
 - Node.js 22.13 或更高（LTS）。
-- pnpm 12.18.0（`package.json` 的 `packageManager` 固定了版本）。
+- pnpm 版本跟随 `package.json` 的 `packageManager`。
+- 开发服务和本机门禁自动准备原生数据引擎。首次缓存未命中需要 Rust 1.94 以上及本平台编译工具，安装依赖时只复用已有产物。同仓不同工作树使用相同 Rust 输入时不重复编译。见[数据引擎](../../packages/data-engine/README.md)。
 - 浏览器测试要 Chromium：`pnpm --filter @katanaview/chart exec playwright install chromium`（只装一次）。
 - 浏览器里验证用 agent-browser（开发依赖，装依赖时就有）；它找本机的 Chrome，找不到时加 `--executable-path <chrome>`。见 [测试](testing.md#浏览器里验证用什么)。
 
