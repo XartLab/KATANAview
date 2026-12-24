@@ -167,8 +167,8 @@
   flex-wrap: wrap;
 }
 .kc-run-activity .k-tl-kind {
-  padding-inline: 5px;
-  gap: 3px;
+  padding-inline: var(--space-1);
+  gap: var(--space-1);
 }
 .kc-run-activity .k-tl-body:has(table) {
   max-height: 16em;
