@@ -645,6 +645,15 @@
     {
       "tool": "market_bars",
       "args": [
+        "605991",
+        {
+          "count": 600
+        }
+      ]
+    },
+    {
+      "tool": "market_bars",
+      "args": [
         "600519",
         {
           "period": "2h"
@@ -1585,7 +1594,7 @@
     },
     {
       "length": 57705,
-      "sha256": "fa058f6272ab80f7850c1daa2e8842162fe6fefd6e96e6676ba2c277ac0d2ec9",
+      "sha256": "7548bcab195c9295940b47bf9963f4d7c03035aba61832e3529f304664ae58bd",
       "sample": {
         "ok": true,
         "symbol": "605992.XSHG",
@@ -1602,7 +1611,7 @@
         "fetchedAt": 1781078400000,
         "zone": "Asia/Shanghai",
         "rowCount": 500,
-        "totalRows": 500,
+        "totalRows": 600,
         "truncated": {
           "omittedRows": 100,
           "note": "Only the latest 500 of the 600 bars asked for are included (at most 500 per call); earlier bars are left out. Say so when you answer."
@@ -1631,6 +1640,53 @@
             "close": 10.1,
             "volume": 1519,
             "changePct": 1,
+            "limit": null
+          }
+        ]
+      }
+    },
+    {
+      "value": {
+        "ok": true,
+        "symbol": "605991.XSHG",
+        "name": "模拟新股",
+        "type": "stock",
+        "period": "1d",
+        "interval": "D",
+        "adjust": "forward",
+        "connection": {
+          "id": "service:sim",
+          "name": "模拟行情"
+        },
+        "asOf": 1780358400000,
+        "fetchedAt": 1781078400000,
+        "zone": "Asia/Shanghai",
+        "rowCount": 2,
+        "totalRows": 2,
+        "haltedDays": [],
+        "notes": [
+          "limit flags and changePct use unadjusted prices and the exchange limit rules of that day (board, ST, new-listing window); on ex-dividend days the previous close is the ex-rights reference price.",
+          "Volume is as reported by the source. Turnover (amount) is not provided by this connection; do not estimate it."
+        ],
+        "bars": [
+          {
+            "time": "2026-06-01",
+            "open": 10,
+            "high": 10.6,
+            "low": 9.8,
+            "close": 10,
+            "volume": 900000,
+            "changePct": null,
+            "limit": null
+          },
+          {
+            "time": "2026-06-02",
+            "open": 11,
+            "high": 14.8,
+            "low": 10.9,
+            "close": 14.4,
+            "volume": 700000,
+            "changePct": 44,
             "limit": null
           }
         ]

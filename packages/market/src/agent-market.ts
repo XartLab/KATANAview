@@ -250,6 +250,8 @@ export type MarketBars =
       asOf: number | null
       fetchedAt: number
       zone: string
+      /** 交回几根；totalRows 是交回的加上截掉的（要了 600 根、上限 500 时是 600），会话面板的足迹据此写「500 / 600 行」。
+       * 连接本来就没有那么多根（新股）不算截掉：要 120 根只有 30 根时两个都是 30。 */
       rowCount: number
       totalRows: number
       truncated?: { omittedRows: number; note: string }
@@ -368,7 +370,7 @@ export function shapeAgentBars(input: AgentBarsInput): MarketBars {
   // 多取的那根（给第一根当前收）不交出去；要的超过上限的，最早的那几根本来就没取。
   const wanted = Math.min(request.count, all.length)
   let kept = all.slice(all.length - wanted)
-  const totalRows = kept.length
+  const available = kept.length
 
   // 停牌日：A 股日线这一段里开市、却没有柱的交易日（指数不停牌，不列）。
   let haltedDays: string[] | undefined
@@ -396,9 +398,10 @@ export function shapeAgentBars(input: AgentBarsInput): MarketBars {
   )
 
   const build = (rows: AgentBar[]): MarketBars => {
-    const omitted = request.requested - rows.length
-    const cappedByMax = request.requested > request.count
-    const short = omitted > 0 && (cappedByMax || rows.length < totalRows)
+    // 截掉的：放不下一次工具结果而丢的更早的几根，加上要的超过上限的那几根（连接给满了上限才算：给不满说明本来就没有更早的）。
+    const capped = available >= request.count ? request.requested - request.count : 0
+    const omitted = available - rows.length + capped
+    const short = omitted > 0
     return {
       ok: true,
       symbol: input.symbol,
@@ -413,12 +416,12 @@ export function shapeAgentBars(input: AgentBarsInput): MarketBars {
       fetchedAt: input.fetchedAt,
       zone,
       rowCount: rows.length,
-      totalRows,
+      totalRows: rows.length + (short ? omitted : 0),
       ...(short
         ? {
             truncated: {
               omittedRows: omitted,
-              note: `Only the latest ${rows.length} of the ${request.requested} bars asked for are included (at most ${MARKET_BARS_MAX} per call${rows.length < totalRows ? ', and the result had to fit the tool result size' : ''}); earlier bars are left out. Say so when you answer.`,
+              note: `Only the latest ${rows.length} of the ${request.requested} bars asked for are included (at most ${MARKET_BARS_MAX} per call${rows.length < available ? ', and the result had to fit the tool result size' : ''}); earlier bars are left out. Say so when you answer.`,
             },
           }
         : {}),
