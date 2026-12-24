@@ -68,6 +68,118 @@ const setup = () => {
   return { storage, controller, workspaceId }
 }
 
+describe('图表选价只写入指定票据的草稿', () => {
+  const instrument = 'SIM1USDT-PERP.SIM'
+  const spot = 'SIM1USDT.SIM'
+  async function desk(group?: 'A') {
+    const { controller, workspaceId } = setup()
+    await controller.ledger.ready
+    const apply = controller.ledger.claimAdapter('ticket-test')
+    const paper = apply({ type: 'account.create', name: '模拟', currency: 'USDT', source: 'paper' })
+    if (!paper.ok || !paper.id) throw Error('建账失败')
+    vi.spyOn(controller.execution, 'tradable').mockReturnValue(true)
+    controller.setTradeAccount(paper.id)
+    controller.setWorkspaceLayout(workspaceId, {
+      layout: {
+        split: 'row',
+        children: [
+          { panels: [{ kind: 'chart', group, symbol: instrument }] },
+          {
+            panels: [
+              { kind: 'orderTicket', group: 'B', symbol: instrument },
+              { kind: 'orderTicket', group, symbol: instrument },
+            ],
+          },
+        ],
+      },
+    })
+    const layout = () => controller.activeWorkspace().layout
+    const [chart, other, ticket] = layout().panes.flatMap((pane) => pane.widgets)
+    const quote = { accountId: paper.id, instrument, price: '95.25', group: group ?? null }
+    return { controller, workspaceId, layout, chart, other, ticket, quote }
+  }
+
+  it('显现同组的下单页签，退出图表最大化，同品种 B 组不收到价格', async () => {
+    const { controller, workspaceId, layout, chart, other, ticket, quote } = await desk('A')
+    const receive = vi.fn()
+    controller.ticketPrices.subscribe(other.id, receive)
+    controller.maximizePane(workspaceId, 'p1')
+    expect(controller.openOrderTicket(chart.id, quote)).toEqual({ ok: true, id: ticket.id })
+    expect(layout()).toMatchObject({ focusedPaneId: 'p2', maximizedPaneId: null })
+    expect(layout().panes[1].activeWidgetIndex).toBe(1)
+    expect(layout().panes[1].widgets[0]).toEqual(other)
+    expect(receive).not.toHaveBeenCalled()
+    controller.ticketPrices.subscribe(ticket.id, receive)
+    expect(receive).toHaveBeenCalledExactlyOnceWith(quote)
+  })
+
+  it('未联动时只带价，不自动编组，不拿同名现货票据接永续价格', async () => {
+    const { controller, layout, chart, ticket, quote } = await desk()
+    controller.panelAction(ticket.id, { type: 'symbol', symbol: spot })
+    const result = controller.openOrderTicket(chart.id, quote)
+    if (!result.ok) throw Error(result.message)
+    const widgets = layout().panes.flatMap((pane) => pane.widgets)
+    expect(widgets.find((w) => w.id === ticket.id)?.symbol).toBe(spot)
+    expect(widgets.find((w) => w.id === chart.id)).toEqual(chart)
+    expect(widgets.find((w) => w.id === result.id)).toMatchObject({
+      kind: 'orderTicket',
+      group: null,
+      symbol: instrument,
+    })
+    expect(controller.openOrderTicket(chart.id, quote)).toEqual(result)
+  })
+
+  it('已打开空白票据时，仍优先复用同品种的独立票据', async () => {
+    const { controller, layout, chart, other, ticket, quote } = await desk()
+    controller.panelAction(other.id, { type: 'group', group: null })
+    controller.panelAction(other.id, { type: 'symbol', symbol: null })
+    expect(controller.openOrderTicket(chart.id, quote)).toEqual({ ok: true, id: ticket.id })
+    expect(layout().panes[1].widgets[0].symbol).toBeNull()
+  })
+
+  it('打开菜单后图表改组，旧价格不能落到新组的同品种票据', async () => {
+    const { controller, layout, chart, quote } = await desk('A')
+    controller.panelAction(chart.id, { type: 'group', group: 'B' })
+    const before = layout()
+    expect(controller.openOrderTicket(chart.id, quote).ok).toBe(false)
+    expect(layout()).toBe(before)
+  })
+
+  it('打开菜单后切换账户或同名现货，拒绝旧价格并保留用户选择', async () => {
+    const { controller, layout, chart, quote } = await desk('A')
+    const apply = controller.ledger.claimAdapter('second-account')
+    const paper = apply({ type: 'account.create', name: '模拟二', currency: 'USDT', source: 'paper' })
+    if (!paper.ok || !paper.id) throw Error('建账失败')
+    controller.setTradeAccount(paper.id)
+    expect(controller.openOrderTicket(chart.id, quote).ok).toBe(false)
+    expect(controller.store.state.prefs.tradeAccount).toBe(paper.id)
+    controller.setTradeAccount(quote.accountId)
+    controller.panelAction(chart.id, { type: 'symbol', symbol: spot })
+    expect(controller.openOrderTicket(chart.id, quote).ok).toBe(false)
+    expect(layout().panes[1].widgets[1].symbol).toBe(spot)
+  })
+
+  it.each(['账户', '品种', '联动组'])('等待票据挂载时切换%s又切回，旧价格也作废', async (field) => {
+    const { controller, chart, ticket, quote } = await desk('A')
+    expect(controller.openOrderTicket(chart.id, quote).ok).toBe(true)
+    if (field === '账户') {
+      controller.setTradeAccount('other')
+      controller.setTradeAccount(quote.accountId)
+    } else if (field === '品种') {
+      controller.panelAction(chart.id, { type: 'symbol', symbol: spot })
+      controller.panelAction(chart.id, { type: 'symbol', symbol: instrument })
+    } else {
+      controller.panelAction(ticket.id, { type: 'group', group: null })
+      controller.panelAction(ticket.id, { type: 'group', group: 'A' })
+    }
+    const receive = vi.fn()
+    controller.ticketPrices.subscribe(ticket.id, receive)
+    expect(receive).not.toHaveBeenCalled()
+    expect(controller.openOrderTicket(chart.id, quote).ok).toBe(true)
+    expect(receive).toHaveBeenCalledExactlyOnceWith(quote)
+  })
+})
+
 describe('控制台状态', () => {
   it('交易栏逐工作区记忆，重置只影响本栏，不重建原有分格', () => {
     const { storage, controller, workspaceId } = setup()

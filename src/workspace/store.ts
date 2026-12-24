@@ -78,7 +78,6 @@ import {
   type Batch,
   messageText,
 } from '@katanaview/ledger'
-import { LINK_GROUPS } from '../ui/Led'
 import { createTicketPriceInbox, type TicketPrice } from '../panels/kit/order/ticket-price'
 import { pickTradeAccount, tradableAccounts } from '../panels/kit/order/trade-accounts'
 import { ledgerOutcome, type LedgerOutcome } from '../ledger/outcome'
@@ -1120,6 +1119,8 @@ export function createConsoleController(
       history: Object.fromEntries(Object.entries(current.history).filter(([id]) => alive.has(id))),
     }))
   })
+  // 挂载前一旦换过账户、品种或联动组，即使切回来也不能再填旧价格。
+  const stopTicketPruning = store.subscribe(ticketPrices.prune)
   // 布局的撤销与重做（#2278，做法见 layout-history.ts）：每个工作区一份历史，记在这里，不存档；布局改成了才记。
   const layoutHistories = new Map<string, LayoutHistory>()
   const setLayoutHistory = (workspaceId: string, history: LayoutHistory) => {
@@ -1811,6 +1812,7 @@ export function createConsoleController(
     dispose: () => {
       for (const stop of addedPriceStops) stop()
       stopPruning.unsubscribe()
+      stopTicketPruning.unsubscribe()
       stopLayoutPruning.unsubscribe()
       stopBridge()
       bridge.dispose()
@@ -2426,6 +2428,7 @@ export function createConsoleController(
         source.workspace.id !== store.state.workspace.activeWorkspaceId
       )
         return fail(t`图表品种已变化，请重新选择价格`)
+      if (source.widget.group !== quote.group) return fail(t`图表联动组已变化，请重新选择价格`)
       const accounts = ledger.queryAll({ kind: 'accounts' }) as Account[]
       const selected = pickTradeAccount(tradableAccounts({ execution }, accounts), store.state.prefs.tradeAccount)
       if (selected?.source !== 'paper' || selected.id !== quote.accountId)
@@ -2434,17 +2437,13 @@ export function createConsoleController(
       const { layout, id: ws } = source.workspace
       const items = layout.panes.flatMap((pane) => pane.widgets.map((widget, index) => ({ pane, widget, index })))
       const origin = items.find(({ widget }) => widget.id === chartId)!
-      // 不抢其它联动组的票据。独立图表优先和已有的独立票据使用空闲组。
-      const group = source.widget.group ?? LINK_GROUPS.find((g) => !items.some(({ widget }) => widget.group === g))
-      if (!group) return fail(t`请先把图表和下单面板加入同一联动组`)
-      const tickets = items.filter(
-        ({ widget }) =>
-          widget.kind === 'orderTicket' &&
-          widget.group === source.widget.group &&
-          (!widget.symbol || widget.symbol === quote.instrument),
-      )
+      // 独立图只向独立票据带价，不替用户加入联动组。
+      const tickets = items.filter(({ widget }) => widget.kind === 'orderTicket' && widget.group === quote.group)
+      const matching = tickets.filter(({ widget }) => widget.symbol === quote.instrument)
+      const candidates = matching.length ? matching : tickets.filter(({ widget }) => widget.symbol === null)
       const target =
-        tickets.find(({ pane, index }) => pane.id !== origin.pane.id && pane.activeWidgetIndex === index) ?? tickets[0]
+        candidates.find(({ pane, index }) => pane.id !== origin.pane.id && pane.activeWidgetIndex === index) ??
+        candidates[0]
       const ticket = target?.widget ?? newInstance('orderTicket')
       if (!target) {
         const placed = updateLayoutRecorded(ws, (current) =>
@@ -2452,20 +2451,31 @@ export function createConsoleController(
         )
         if (!placed) return fail(t`放不下：格子与这个格子的标签都满了`)
       } else {
-        update((current) => selectPaneWidget(current, ws, target.pane.id, target.index))
-        if (layout.maximizedPaneId && layout.maximizedPaneId !== target.pane.id)
-          update((current) => togglePaneMaximize(current, ws, layout.maximizedPaneId!))
+        update((current) => {
+          const max = layout.maximizedPaneId
+          const visible = max && max !== target.pane.id ? togglePaneMaximize(current, ws, max) : current
+          return selectPaneWidget(visible, ws, target.pane.id, target.index)
+        })
       }
-      for (const widget of [source.widget, ticket]) {
-        if (widget.group === group) continue
-        const result = panelAction(widget.id, { type: 'group', group })
+      if (ticket.group !== quote.group) {
+        const result = panelAction(ticket.id, { type: 'group', group: quote.group })
         if (!result.ok) return result
       }
       if (findWidget(store.state.workspace, ticket.id)?.widget.symbol !== quote.instrument) {
         const result = panelAction(ticket.id, { type: 'symbol', symbol: quote.instrument })
         if (!result.ok) return result
       }
-      ticketPrices.send(ticket.id, quote)
+      const { tradeAccount } = store.state.prefs
+      ticketPrices.send(ticket.id, quote, () => {
+        const { workspace, prefs } = store.state
+        if (workspace.activeWorkspaceId !== ws || prefs.tradeAccount !== tradeAccount) return false
+        return [chartId, ticket.id].every((id) => {
+          const found = findWidget(workspace, id)
+          return (
+            found?.workspace.id === ws && found.widget.group === quote.group && found.widget.symbol === quote.instrument
+          )
+        })
+      })
       return { ok: true, id: ticket.id }
     },
     /**
