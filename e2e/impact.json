@@ -16,6 +16,7 @@
     "e2e/data-status.spec.ts",
     "e2e/feed-health.spec.ts",
     "e2e/gate.spec.ts",
+    "e2e/headless-datasets.spec.ts",
     "e2e/import-preview.spec.ts",
     "e2e/journeys/j01-first-open.spec.ts",
     "e2e/journeys/j02-watchlist-chart.spec.ts",

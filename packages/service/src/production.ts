@@ -277,6 +277,8 @@ export function createProductionSources({
     calls: pageCalls,
     // 报告推送走监控的通知渠道（#2774）：监控服务在下面才造，用到时才取；只有主范围有。
     channels: (principal) => (principal === MAIN_PRINCIPAL ? (monitor?.reports ?? null) : null),
+    // 四个只读数据集工具由服务直接执行（决策记录 0064）：取数用这个范围的数据源。
+    sources: (principal) => sources.hub.scope(principal),
   })
   const mcp = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
   const mainScope = sources.hub.scope(MAIN_PRINCIPAL)

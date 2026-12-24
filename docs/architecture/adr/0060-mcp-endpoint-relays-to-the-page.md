@@ -25,7 +25,7 @@ Claude Code 的 `claude mcp add --transport http <名字> <地址> --header "Aut
 - 服务挂 `POST /mcp`（Streamable HTTP，无会话，回 JSON，不开 SSE 流；`GET`、`DELETE` 回 405）。协议用官方 SDK，不自写。
 - `tools/call` 不在服务里执行：服务把调用放进**页面待执行队列**，开着的页面取走，用身份 `cli:<令牌名>` 经 `api.connect` 拿句柄、走 guard 执行，结果交回，服务原样回给 Agent。
   这就是无人值守任务那条路：队列抽成服务里的一个模块，任务与 MCP 共用；页面的运行宿主一处取两种调用。
-- **服务里不直接执行任何工具**，下单也不例外：下单经页面的 `execution.submit` 进待确认（0018 的 `orders` 只有「先问」、「拒绝」），跟 `window.katana`、自带助手一样。
+- **服务里不直接执行任何工具**（无人值守运行里四个只读数据集工具例外，由 [0064](./0064-service-runs-readonly-dataset-tools-headless.md) 修订；MCP 不变），下单也不例外：下单经页面的 `execution.submit` 进待确认（0018 的 `orders` 只有「先问」、「拒绝」），跟 `window.katana`、自带助手一样。
   所以这里不需要 0029 的 `agent` 角色，也不新开服务里的权限判定；权限只有 0018 的一份，存在页面里。
 - 没有页面在取：页面最近一次来过（取、begin、交回都算）超过 3 秒（运行宿主每 `HOST_POLL_MS` = 1000 毫秒取一次，三次没来算没开），并且没有一个调用在 50 秒之内开始执行还没交回（慢调用执行期间页面不来取，不能因此误报），`tools/call` 立刻回错误「KATANA 没有打开的窗口：打开 KATANA 再试」，不排队。
   有页面在取但这次调用 50 秒内没开始执行：回错误「KATANA 的窗口没有在 50 秒内答复」。50 秒取自 SDK 客户端默认的 60 秒超时减去 10 秒余量，让 Agent 先收到我们的原因，而不是它自己的超时。
