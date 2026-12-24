@@ -2,6 +2,14 @@
 
 浏览器里的 `window.katana` 读应用状态、经同一个控制器改面板。Agent 的修改跟界面上的操作走同一条路，并记进 Agent 操作日志。
 
+## 行情与交易能力
+
+同一份连接状态用于连接窗口、品种搜索与 Agent。持有「读交易」权限的句柄调用 `k.execution.connections()`，MCP 对应 `execution_connections`，参数传 `args: []`。返回 `locked` 和当前开启的 `connections`。每项含 `provider`、`env`、`venues`、`market`、`account`、`trading` 和 `preferred`。不返回凭据、用户填写的连接名称、账户编号或远端错误原文。状态尚未发布或没有开启连接时返回空列表。
+
+- `market.state` 是行情状态。公开行情可独立连接。遇到 `error` 先看 `category`，地区限制不能靠反复重试解决。
+- `account.state` 是账户通道状态。账户和行情都已连接且未过期才标 `preferred`。品种搜索仅在相同代码、品类及计价币的候选之间优先展示这些交易所，保留其他来源与手选结果。
+- `trading.state` 表示连接的交易通道状态。全局交易锁、账户和风控仍由执行网关检查。切换品种走已有的面板操作和权限，不能隐式改交易账户或把公开行情当作交易授权。
+
 ## 连接与权限
 
 用户在 **连接 › Agent** 里复制一句话发给你的 Agent：`Read <界面地址>/llms.txt and connect yourself to KATANA`（`agentInvite`，`src/connections/connect/connection-view.ts`）。

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLayoutEffect } from 'react'
+import { connectionCapabilities, publishCapabilities } from '../../connections/connect/connection-capabilities'
 import { useSelector } from '@tanstack/react-store'
 import type { CustomSourceSummary } from '../../connections/sources/custom-sources'
 import {
@@ -22,7 +24,7 @@ import { useConnectionRows } from './use-connection-rows'
 import { useOkxAccount, useServiceSourceInfos } from './use-okx-account'
 
 /** 顶栏药丸用的连接汇总（#1651）：每个连接的状态照连接列表里同一个状态机算，再按「启动时自动连接」的那些取最差的。 */
-export function useConnectionSummary(controller: ConsoleController): ConnectionSummary {
+export function useConnectionSummary(controller: ConsoleController): ConnectionSummary & { preferredVenues: string } {
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
   const service = useLocalService()
   const link = useServiceLink()
@@ -58,7 +60,10 @@ export function useConnectionSummary(controller: ConsoleController): ConnectionS
       ]
     }),
   )
-  return summarizeConnections(connections, channels, describeServiceStatus(service, link))
+  const capabilities = connectionCapabilities(connections, channels, sources)
+  useLayoutEffect(() => publishCapabilities(controller, capabilities), [controller, capabilities])
+  const preferredVenues = capabilities.flatMap((item) => (item.preferred ? item.venues : [])).join(',')
+  return { ...summarizeConnections(connections, channels, describeServiceStatus(service, link)), preferredVenues }
 }
 
 /** 自定义 API 连接要的那一份：服务里它的配置和最近一次试取（连接窗里同一个状态机也用它）。 */

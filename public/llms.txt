@@ -16,6 +16,10 @@ k.describe()
 - `describe()` returns every workspace, pane and panel instance with its state. Start there.
 - The user sees a "waiting for your Agent" message until you connect, then your name appears in Settings > Connections > Agent.
 
+## Market and account capabilities
+
+With `tradeRead` permission, call `k.execution.connections()` to inspect the global lock and enabled connections. Check each provider, environment, venues, and the separate market, account and trading states. An error can include a category. An empty list means no active connection has been reported. A preferred venue has current market and account channels. Public quotes alone never authorize trading. Respect the selected exchange and use the existing panel action for an explicit symbol change. Never switch accounts as a side effect.
+
 ## Permissions
 
 - A newly connected agent can only read interface state. Everything else is refused until the user grants it.
