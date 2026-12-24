@@ -113,6 +113,11 @@ test('持仓提醒：按买入批次设止盈止损，行情碰到止损触发�
     const lot = rows().filter({ hasText: '09-30 买入' }).filter({ hasText: '成本 21.50' })
     await expect(lot).toHaveCount(3)
     await expect(lot.filter({ hasText: '不高于 21.07' })).toContainText('止损')
+    // 到期提醒按交易所时间写：第一批持有到 10-14，提前 1 个交易日，10-13 北京时间 09:15 提醒；「到期」列不写「不过期」。
+    const due = lot.filter({ hasText: '到期提醒' })
+    await expect(due).toContainText('到期提醒 10-13 09:15')
+    await expect(due).toContainText('北京时间')
+    await expect(due).not.toContainText('不过期')
     await expect(rows().filter({ hasText: '10-08 买入' }).filter({ hasText: '成本 21.09' })).toHaveCount(3)
   })
 

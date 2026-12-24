@@ -94,8 +94,10 @@ export function logCsv(log: readonly AlertTrigger[]): string {
 /** 导出触发记录的文件名：katana-alert-log-20261022.csv（显示时区里的日期）。 */
 export const logFileName = (now: number) => `katana-alert-log-${formatDate(now).replaceAll('-', '')}.csv`
 
+/** 「到期」列（告警自己的过期时间）。持仓提醒没有过期时间，跟着批次走：写「—」，悬停说「批次卖完自动停」，免得和「到期提醒」看着矛盾。 */
 export const expiryText = (alert: PriceAlert) =>
-  alert.expiresAt === null ? t`不过期` : formatDayMinute(alert.expiresAt)
+  alert.lot ? '—' : alert.expiresAt === null ? t`不过期` : formatDayMinute(alert.expiresAt)
+export const expiryTitle = (alert: PriceAlert) => (alert.lot ? t`持仓提醒不过期，批次卖完自动停` : expiryText(alert))
 
 export const timeText = (time: number | null) => (time === null ? '—' : formatDayMinute(time))
 

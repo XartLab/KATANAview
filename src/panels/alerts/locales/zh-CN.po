@@ -93,6 +93,10 @@ msgid "到期"
 msgstr "到期"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "北京时间"
+msgstr "北京时间"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "启用：{where} {code} {alertName}"
 msgstr "启用：{where} {code} {alertName}"
 
@@ -166,6 +170,10 @@ msgstr "成本 {cost}"
 msgctxt "持仓提醒的标签"
 msgid "批次"
 msgstr "批次"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "持仓提醒不过期，批次卖完自动停"
+msgstr "持仓提醒不过期，批次卖完自动停"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "持仓提醒在仓位簿那一行的铃（设持仓提醒…）里改"

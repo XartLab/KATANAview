@@ -4,7 +4,7 @@ import { conditionKind, isPercent } from '@katanaview/alerts'
 import { msg, plural, t } from '@lingui/core/macro'
 import { pricePrecision, type PricedInstrument } from '@katanaview/market/rules'
 import { textOf, type Text } from '../../../i18n/text'
-import { formatDayMinute } from '../../../time/format'
+import { formatMonthDayMinute } from '../../../time/format'
 
 // 价格告警（#40）界面上的中文名：条件、频率、窗口、状态，与条件的写法（describeRule）。
 // 告警本身（格式、编解码、增删改、判定）在 @katanaview/alerts（决策记录 0041）；这几张表的顺序与包里的 id 列表一致。
@@ -92,7 +92,8 @@ export function describeRule(rule: AlertRule, format: (value: number) => string)
     case 'level':
       return `${name} ${format(rule.price)}`
     case 'date':
-      // 日期类的 price 是提醒的时刻（显示时区里写到分钟）。
-      return `${name} ${formatDayMinute(rule.price)}`
+      // 日期类只由 A 股的持仓提醒生成（#3067），提醒时刻按交易所时间写（北京时间，「10-14 09:15」），不按应用的显示时区：
+      // 用户认的是「到期前一个交易日开盘前」，换成 UTC 的 01:15 看不懂。界面上在旁边注明「北京时间」。
+      return `${name} ${formatMonthDayMinute(rule.price, 'Asia/Shanghai')}`
   }
 }

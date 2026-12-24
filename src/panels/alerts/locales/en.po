@@ -93,6 +93,10 @@ msgid "到期"
 msgstr "Expiry"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "北京时间"
+msgstr "Beijing time"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "启用：{where} {code} {alertName}"
 msgstr "Enable: {where} {code} {alertName}"
 
@@ -166,6 +170,10 @@ msgstr "Cost {cost}"
 msgctxt "持仓提醒的标签"
 msgid "批次"
 msgstr "Lot"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "持仓提醒不过期，批次卖完自动停"
+msgstr "Lot reminders do not expire; they stop when the lot is sold out"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "持仓提醒在仓位簿那一行的铃（设持仓提醒…）里改"

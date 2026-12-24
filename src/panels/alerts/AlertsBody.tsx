@@ -25,6 +25,7 @@ import {
   type TapeAlertRow,
   conditionText,
   expiryText,
+  expiryTitle,
   formatLevel,
   logCsv,
   logFileName,
@@ -320,14 +321,19 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
               <span className="kc-alerts-condition">
                 <span className="kc-alerts-num">{conditionText(alert, precision(alert.symbol))}</span>
                 <small>
-                  {[lotRoleText(alert), lotCostText(alert, precision(alert.symbol)), repeat(alert)]
+                  {[
+                    lotRoleText(alert),
+                    alert.condition === 'date' ? t`北京时间` : null,
+                    lotCostText(alert, precision(alert.symbol)),
+                    repeat(alert),
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                 </small>
               </span>
             ),
           },
-          { id: 'expiry', text: expiryText },
+          { id: 'expiry', text: expiryText, title: expiryTitle },
           { id: 'created', text: (alert) => timeText(alert.createdAt) },
           { id: 'triggered', text: (alert) => timeText(alert.triggeredAt) },
           {
