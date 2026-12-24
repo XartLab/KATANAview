@@ -34,12 +34,14 @@ test('题材升温退潮：读数、记号与走势、悬停换读数、聚焦�
   await expect(tiles.nth(1).locator('.kc-cth-scope')).toHaveText('模拟题材 A')
   await expect(root.locator('.kc-cth-bar .kc-cth-asof')).toHaveText('交易日 2026-09-30')
   // 读数格的数是大号字（不小于 24px）。
-  expect(
-    await tiles
-      .first()
-      .locator('.kc-cth-tile-value')
-      .evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize)),
-  ).toBeGreaterThanOrEqual(24)
+  await expect
+    .poll(() =>
+      tiles
+        .first()
+        .locator('.kc-cth-tile-value')
+        .evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize)),
+    )
+    .toBeGreaterThanOrEqual(24)
 
   // 5 个交易日：09-25（中秋）休市，往前数跳过它。
   await expect(root.locator('.k-theme-heat-date')).toHaveText(['09-23', '09-24', '09-28', '09-29', '09-30'])
