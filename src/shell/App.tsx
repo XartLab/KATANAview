@@ -145,7 +145,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   // 页面标题带当前工作区名（WCAG 2.4.2），格式「<工作区名> · KATANA Console」，跟 TradingView 图表页标题「品种 · 产品名」同形；没有工作区时回到 index.html 的原标题。
   const nameOf = useWorkspaceName()
   const labels = tabLabels(state.workspaces, nameOf)
-  const strip = useWorkspaceStrip(workspace?.id, state.workspaces.map((item) => item.id).join('|'))
+  const strip = useWorkspaceStrip(controller, workspace?.id, state.workspaces.map((item) => item.id).join('|'))
   const workspaceTitle = workspace ? nameOf(workspace) : undefined
   useEffect(() => {
     document.title = workspaceTitle ? `${workspaceTitle} · KATANA Console` : 'KATANA Console'
@@ -392,25 +392,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
               <ContextMenu key={item.id}>
                 <ContextMenuTrigger
                   className={`kc-tab-shell${item.id === workspaceId ? ' active' : ''}`}
-                  draggable={editingId !== item.id}
-                  onDragStart={(event) => {
-                    if ((event.target as HTMLElement).closest('button, input')) {
-                      event.preventDefault()
-                      return
-                    }
-                    event.dataTransfer.setData('application/x-katana-workspace', item.id)
-                    event.dataTransfer.effectAllowed = 'move'
-                  }}
-                  onDragOver={(event) => {
-                    if (Array.from(event.dataTransfer.types).includes('application/x-katana-workspace'))
-                      event.preventDefault()
-                  }}
-                  onDrop={(event) => {
-                    const sourceId = event.dataTransfer.getData('application/x-katana-workspace')
-                    if (!sourceId) return
-                    event.preventDefault()
-                    controller.reorderWorkspaceTabs(sourceId, item.id)
-                  }}
+                  data-workspace-tab={editingId === item.id ? undefined : item.id}
                 >
                   {editingId === item.id ? (
                     <form
@@ -444,6 +426,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                           to="/w/$workspaceId"
                           params={{ workspaceId: item.id }}
                           className="kc-tab"
+                          draggable={false}
                           aria-current={item.id === workspaceId ? 'page' : undefined}
                           onDoubleClick={() => startRename(item)}
                         >

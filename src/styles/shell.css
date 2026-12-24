@@ -422,8 +422,22 @@
   background: var(--bg-300);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
-.kc-tab-shell[draggable='true'] {
+.kc-tab-shell[data-workspace-tab],
+.kc-tab-shell[data-workspace-tab] .kc-tab {
   cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.kc-workspace-strip.is-reordering .kc-tab-shell:not(.is-dragging) {
+  transition: transform var(--dur-hover) var(--ease-hover);
+}
+.kc-workspace-strip.is-reordering .kc-tab-shell.is-dragging {
+  z-index: 1;
+  background: var(--bg-300);
+  box-shadow: inset 0 -2px var(--signal-orange);
+}
+.kc-workspace-strip.is-reordering .kc-tab-shell * {
+  cursor: grabbing;
 }
 .kc-tab {
   display: flex;
