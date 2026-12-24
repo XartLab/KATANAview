@@ -263,7 +263,7 @@ export function PaperOrderTicket({
             </PopoverTrigger>
             <PopoverContent align="end" aria-label={t`从图表带入限价`}>
               <p>{t`在同品种图上右键或点价格轴「＋」，选「在 … 下单」。`}</p>
-              <p>{t`只填入限价，确认后才下单。`}</p>
+              <p>{t`只填入限价，仍需在票据中点下单。`}</p>
             </PopoverContent>
           </Popover>
         )}

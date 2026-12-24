@@ -253,8 +253,8 @@ msgid "只减仓（平仓固定）"
 msgstr "只减仓（平仓固定）"
 
 #: src/panels/order-ticket/PaperOrderTicket.tsx
-msgid "只填入限价，确认后才下单。"
-msgstr "只填入限价，确认后才下单。"
+msgid "只填入限价，仍需在票据中点下单。"
+msgstr "只填入限价，仍需在票据中点下单。"
 
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketBody.tsx

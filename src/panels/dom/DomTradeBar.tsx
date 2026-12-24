@@ -17,7 +17,17 @@ import type { DomTrading } from './use-dom-trading'
 // 没有账户的给「连接交易账户」入口，盘口照常看盘。下单、撤单、平仓都经 host.execution，这里不碰台账。
 // 单独成一个组件：它订阅最新价（持仓盈亏要跟着走），盘口梯不订阅。
 
-export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbol: string; trading: DomTrading }) {
+export function DomTradeBar({
+  ctx,
+  symbol,
+  trading,
+  positionOnly,
+}: {
+  ctx: PanelContext
+  symbol: string
+  trading: DomTrading
+  positionOnly: boolean
+}) {
   const { t } = useLingui()
   const host = usePanelHost()
   useSelector(host.execution.store, (state) => state.quoteVersion)
@@ -30,6 +40,7 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
     : null
   const held = position ? dec(position.qty) : null
   const pnl = position?.unrealized ? dec(position.unrealized.amount) : null
+  if (positionOnly && !position) return null
   return (
     <div className="kc-dom-trade" role="group" aria-label={t`盘口交易`}>
       <div className="kc-dom-trade-row">
@@ -50,7 +61,7 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
             t`无持仓`
           )}
         </span>
-        {trading.choices.length > 1 && account && (
+        {!positionOnly && trading.choices.length > 1 && account && (
           <Select
             label={t`下单账户`}
             value={account.id}
@@ -59,7 +70,7 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
           />
         )}
       </div>
-      {trading.reason !== null && (
+      {!positionOnly && trading.reason !== null && (
         <p className="kc-dom-trade-hint" role="status">
           {trading.reason}
           {!account && (
@@ -73,12 +84,12 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
           )}
         </p>
       )}
-      {note && (
+      {!positionOnly && note && (
         <p className="kc-dom-trade-hint is-bad" role="alert">
           {note.text}
         </p>
       )}
-      {trading.confirming && (
+      {!positionOnly && trading.confirming && (
         <ConfirmOrder
           side={trading.confirming.side}
           title={trading.confirming.title}

@@ -268,7 +268,8 @@ function DomLadder({
     element.addEventListener('wheel', onWheel, { capture: true, passive: false })
     return () => element.removeEventListener('wheel', onWheel, { capture: true })
   }, [])
-  const entries = domMenu(ctx, useContext(BookVenues) !== null)
+  const aggregate = useContext(BookVenues) !== null
+  const entries = domMenu(ctx, aggregate)
 
   const layout = layoutDomColumns(columns, 100)
   const priceTrack = layout.find((c) => c.id === 'price')
@@ -303,7 +304,9 @@ function DomLadder({
           style={{ backgroundColor: color(settings.backgroundColor), color: color(settings.textColor) }}
           onKeyDown={onKeyDown}
         >
-          {showTrade && <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} />}
+          {!aggregate && (showTrade || position) && (
+            <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} positionOnly={!showTrade} />
+          )}
           {settings.showFunding !== false && <DomFunding source={source} symbol={symbol} now={now} />}
           {!settings.pressureLine && (
             <div

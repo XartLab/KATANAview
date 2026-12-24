@@ -269,7 +269,7 @@ test('J06 模拟盘从图表右键将市价票据切到指定限价，只生成�
   const form = ticket.locator('[data-slot="order-ticket"]')
   const price = form.locator('input[data-slot="ticket-price"]')
   await ticket.getByRole('button', { name: '从图表带入限价' }).click()
-  await expect(page.getByText('只填入限价，确认后才下单。')).toBeVisible()
+  await expect(page.getByText('只填入限价，仍需在票据中点下单。')).toBeVisible()
   await page.keyboard.press('Escape')
   await form.getByRole('tab', { name: '市价', exact: true }).click()
   await expect(price).toHaveCount(0)
