@@ -48,6 +48,10 @@
   background: var(--alpha-white-3);
   transition: background-color var(--dur-hover) var(--ease-hover);
 }
+/* 放题材名的格（最热、聚焦的题材）占两列：大号字的题材名要地方，不被切成「模拟…」。 */
+.kc-cth-tile[data-wide] {
+  grid-column: span 2;
+}
 .kc-cth-readout[data-focused] .kc-cth-tile {
   background: var(--alpha-white-6);
 }
@@ -63,8 +67,7 @@
   .kc-cth-tile-value small {
     display: none;
   }
-  /* 题材名那一格与 5 日那一格占两列：五格排成「涨停题材 + 最热 / 升温 退潮 新晋」两行，题材名不被切成「机…」。 */
-  .kc-cth-tile[data-wide],
+  /* 题材名那一格（上面已占两列）与 5 日那一格占两列：五格排成「涨停题材 + 最热 / 升温 退潮 新晋」两行。 */
   .kc-cth-tile:has(.kc-cth-days) {
     grid-column: span 2;
   }
