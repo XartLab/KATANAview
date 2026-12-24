@@ -104,7 +104,8 @@ import {
   type LegendValues as LegendReadout,
 } from './LiveChart'
 import { compareViews, isCompare } from './appearance/compare'
-import { clearFocusedTrip } from './trade/focused-trip'
+import { clearFocusedTrip, useFocusedTrip } from './trade/focused-trip'
+import { clearTradeFocus, useTradeFocus } from '../kit/order/trade-focus'
 import { connectChart, setViewNote, useViewNote } from './timeframe/go-to'
 import {
   cloneDrawings,
@@ -497,6 +498,17 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const { settings, instance } = ctx
   const host = usePanelHost()
+  const tradeFocus = useTradeFocus(ctx.workspaceId, instance.id)
+  const journalFocus = useFocusedTrip(instance.id)
+  const reviewing = tradeFocus?.replay || journalFocus?.replay
+  useEffect(() => {
+    const chartId = instance.id
+    const workspaceId = ctx.workspaceId
+    return () => {
+      clearTradeFocus(workspaceId, chartId)
+      clearFocusedTrip(chartId)
+    }
+  }, [ctx.workspaceId, instance.id, settings.timeframe])
   const [armed, setArmed] = useState<Armed>(null)
   /** 图标与表情工具先挑字形：挑之前不拿工具，面板开着；挑完才拿起工具（字形随工具走）。 */
   const [glyphPick, setGlyphPick] = useState<{ tool: string; sticky: boolean } | null>(null)
@@ -668,6 +680,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   // 图表获得焦点时的快捷键（键在快捷键表里，src/hotkeys）：Alt+数字切收藏周期；Alt 组合照 TradingView / OpenMarket
   // （图型与足迹内容的键照 ATAS X，见 chart-keys.ts）；表里没有的单个字母键直接打字开品种搜索，数字或逗号开「改周期」小框。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (reviewing) {
+      if (event.key === 'Escape') {
+        clearTradeFocus(ctx.workspaceId, instance.id)
+        clearFocusedTrip(instance.id)
+      }
+      event.stopPropagation()
+      return
+    }
     // 图例上的周期弹层挂在 body 下（portal），它里面的键会沿 React 树冒泡到这里：不当成图上的快捷键（字母不开品种搜索，Esc 不取消绘图工具）。
     if (!event.currentTarget.contains(event.target as Node)) return
     if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable],[role="menu"]')) return
@@ -780,6 +800,10 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
           return event.preventDefault()
         }
         // 再是「在图上看」聚焦的那一笔交易（矩形与盈亏标签条）
+        if (tradeFocus) {
+          clearTradeFocus(ctx.workspaceId, instance.id)
+          return event.preventDefault()
+        }
         if (clearFocusedTrip(instance.id)) return event.preventDefault()
         if (armed) run(() => setArmed(null))
         return
@@ -868,6 +892,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 className="kc-chart-plot"
                 data-cursor={String(settings.cursor)}
                 onContextMenu={(event) => {
+                  if (reviewing) return event.preventDefault()
                   setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)
                   // 价格轴、时间轴上右键有自己的菜单（照 TradingView）；指标副图的价格轴没有自己的设置，仍弹图表菜单。
                   const region = live ? chartRegionAt(instance.id, event.clientX, event.clientY) : null
@@ -896,9 +921,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   setMenuPricePending(live && price === null && chartPricePending(instance.id) ? event.clientY : null)
                   const rescaled = rescaledNow(host, ctx)
                   setMenuRescaled(rescaled)
-                  setMenuFills(
-                    live ? fillOrdersAt(host, instance.symbol, chartBarSpanAt(instance.id, event.clientX)) : [],
-                  )
+                  setMenuFills(live ? fillOrdersAt(host, ctx, chartBarSpanAt(instance.id, event.clientX)) : [])
                   setMenuTrade({
                     orders: menuTradeOrders(price, rescaled),
                     line: live

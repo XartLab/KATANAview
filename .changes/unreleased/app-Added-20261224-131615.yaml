@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Trade review** Keep the chart clear by default, switch between holding periods, entry and exit lines or classic markers, and replay a closed trade from the backtest list.'
+time: 2026-12-24T13:16:15.1805498+08:00

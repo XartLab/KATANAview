@@ -60,6 +60,7 @@ import { timeFormatOptions } from './appearance/time-axis'
 import type { ChartStatus } from './trade/trade-feed'
 import { PineStrategyOverlay } from './indicators/PineStrategyOverlay'
 import { StrategyOverlay } from './indicators/StrategyOverlay'
+import { StrategyTradeView } from './indicators/StrategyTradeView'
 import { TradeOverlay } from './trade/TradeOverlay'
 import { NewsMarks } from './news/NewsMarks'
 import { TradePlus } from './trade/TradePlus'
@@ -642,6 +643,7 @@ export function LiveChart({
       <NewsMarks api={api} ctx={ctx} symbol={symbol} replay={replay} />
       <StrategyOverlay api={api} ctx={ctx} symbol={symbol} grid={grid} />
       <PineStrategyOverlay api={api} ctx={ctx} symbol={symbol} />
+      <StrategyTradeView api={api} ctx={ctx} />
       <TradePlus api={api} ctx={ctx} />
     </>
   )

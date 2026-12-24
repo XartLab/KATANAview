@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Workspace loading** Panels now show a small orbit while waiting, with the same timeout and retry controls.'
+time: 2026-12-24T13:26:22.5451766+08:00

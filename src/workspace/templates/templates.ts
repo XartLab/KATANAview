@@ -216,13 +216,14 @@ const monitor = (): WorkspaceSpec => ({
   layout: row(0.58, column(0.64, alone('runCenter'), account()), column(0.68, alone('inbox'), cell('chart'))),
 })
 
-// 策略运行（用户 2026-12-17 给的「实验室」截图）：左边运行中心（引擎里的策略列表），右上账户带交易日志与盈亏日历，右下系统日志。
-// 右下角放下单面板（用户 2026-12-17：「现在的组件连正常下单按钮都没有」）：手动下单与策略的单在同一屏看，它自成联动组 A，品种在它的标题栏里选。
-// 比例是体验值（同「监控」，没有实测）：策略列表 0.45（1600 宽下约 720 像素，放得下实例表的策略、状态、今日盈亏、成交、操作五列共 692 像素），右列上 0.58 给表格、
-// 下面给系统日志；下单面板占下面一行的 0.34，放得下买卖两块与数量框。
+// ARD 01、05。沿用交易台左侧主图和下方账户，给右侧实例操作留出约 480px（1360px × 0.36）。
 const strategyRun = (): WorkspaceSpec => ({
   name: t`策略运行`,
-  layout: row(0.45, alone('runCenter'), column(0.58, alone('accounts'), row(0.66, alone('logs'), cell('orderTicket')))),
+  layout: row(
+    0.64,
+    column(0.66, cell('chart'), { panels: [{ kind: 'accounts', group: 'A' }, { kind: 'logs' }] }),
+    cell('runCenter', 'orderTicket'),
+  ),
 })
 
 // 白板 dock-layout.ts 的 OpenMarket 布局（2026-12-23），品种由现有行情连接和联动组选取。
@@ -339,18 +340,17 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'quant-research',
     group: 'general',
     name: () => t`量化研究`,
-    description: () => t`左侧图表与策略回测同屏，右侧切换运行中心和账户交易日志`,
+    description: () => t`图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例`,
     spec: () => ({
       name: t`量化研究`,
-      // 沿用盘口盯盘模板的主图区比例，窄屏保留整列供运行中心和账户轮换。
-      layout: row(0.7, column(0.58, cell('chart'), alone('backtest')), cell('runCenter', 'accounts')),
+      layout: row(0.7, column(0.58, cell('chart'), alone('backtest')), alone('editor')),
     }),
   },
   {
     id: 'strategy-run',
     group: 'general',
     name: () => t`策略运行`,
-    description: () => t`左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板`,
+    description: () => t`按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板`,
     spec: strategyRun,
   },
   ...BUILT_IN_BOARDS.map((item): WorkspaceTemplate => ({

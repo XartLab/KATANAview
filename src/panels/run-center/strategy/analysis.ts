@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import { sumFees, traceOrder, type Fee, type Ledger, type TraceFill, type TraceStep } from '@katanaview/ledger'
+import { readTraceData, slippageBps, slippageTone } from '../../ledger-tables/order-trace-view'
+import { sideName } from '../run-center-model'
+import type { AuditRow, BoardFill, BoardOrder, FillCost, StrategyInstance, StrategyScope } from './types'
+
+export { engineInstances } from './analysis-engine'
+
+const venueNames = {
+  sent: () => t`发单`,
+  ack: () => t`确认`,
+  amended: () => t`改单`,
+  deferred: () => t`顺延`,
+  partial: () => t`部分成交`,
+  filled: () => t`全部成交`,
+  canceled: () => t`撤单`,
+  rejected: () => t`拒单`,
+  expired: () => t`过期`,
+}
+
+// 只记有来源的事件。图表标记是追踪的展示结果，不能把它当成一次审计操作。
+function event(step: TraceStep, order: BoardOrder): Pick<AuditRow, 'label' | 'detail'> | null {
+  switch (step.stage) {
+    case 'intent':
+      return step.time === null ? null : { label: t`下单意图`, detail: step.strategyId ?? order.strategyId }
+    case 'gate':
+      return step.verdict === 'unknown'
+        ? null
+        : { label: t`网关`, detail: step.rules.join(' · ') || (step.verdict === 'allowed' ? t`放行` : step.verdict) }
+    case 'venue':
+      return { label: venueNames[step.event](), detail: step.note || order.instrumentId }
+    case 'fill':
+      return { label: t`成交`, detail: `${sideName(order.orderSide)} ${step.fill.qty} @ ${step.fill.price}` }
+    case 'ledger':
+      return step.count === 0
+        ? null
+        : { label: t`入账`, detail: t`${step.count} 笔 · ${step.qty} ${order.instrumentId}` }
+    case 'chart':
+      return null
+  }
+}
+
+function fillCost(fill: BoardFill, trace?: TraceFill): FillCost {
+  const fees: Fee[] = trace?.fees.length
+    ? trace.fees
+    : fill.commission !== null && fill.commissionCurrency
+      ? [{ kind: 'commission', currency: fill.commissionCurrency, amount: fill.commission }]
+      : []
+  if (!trace) return { bps: null, fees }
+  const { slippage } = trace
+  return {
+    bps: slippageBps(slippage),
+    rawBps: slippage.slippage.computable ? slippage.slippage.bps : undefined,
+    tone: slippageTone(slippage),
+    fees,
+  }
+}
+
+export function strategyScope(
+  instance: StrategyInstance | null,
+  orderId: string | null,
+  ledger: Ledger | null,
+): StrategyScope {
+  const focused = (row: { clientOrderId?: string }) => orderId === null || orderId === row.clientOrderId
+  const orders = instance?.orders ?? []
+  const audit = instance?.audit.filter(focused) ?? []
+  const fills: BoardFill[] = []
+  const costs = new Map<BoardFill, FillCost>()
+  const traces = new Map<string, TraceFill>()
+  const selected = orders.filter(focused)
+  const data = ledger && selected.some((row) => row.ledgerId) ? readTraceData(ledger) : null
+  if (data) {
+    // 与费用表共用已核对的成交集合，防止只凭同一个委托编号混进其他账户或品种的记录。
+    const linked = new Set(instance?.fills.filter(focused).map((fill) => fill.ledgerId))
+    data.trades = data.trades.filter((trade) => linked.has(trade.id))
+  }
+  for (const order of selected) {
+    const { clientOrderId, ledgerId } = order
+    const trace = data && ledgerId ? traceOrder(ledgerId, data) : null
+    if (!trace || !trace.hasEvents) {
+      audit.push({
+        id: `snapshot:${clientOrderId}`,
+        time: order.tsLast,
+        label: t`引擎订单`,
+        detail: `${order.instrumentId} · ${order.orderStatus}`,
+        clientOrderId,
+        trace: trace ? { orderId: trace.order.id } : undefined,
+      })
+    }
+    if (!trace) continue
+    for (const fill of trace.fills) traces.set(fill.tradeId, fill)
+    trace.steps.forEach((step, index) => {
+      // 镜像订单可能只有末次状态，追踪视图合成的首尾步骤不充当独立场所事件。
+      if (step.stage === 'venue' && !trace.hasEvents) return
+      const row = event(step, order)
+      if (!row) return
+      audit.push({
+        ...row,
+        id: `trace:${trace.order.id}:${index}`,
+        time: step.time,
+        clientOrderId,
+        trace: { orderId: trace.order.id },
+      })
+    })
+  }
+
+  // 历史回补与推送可能重叠。先按完整成交身份去重，保留原行对象给成交表查逐笔成本。
+  const seen = new Set<string>()
+  for (const fill of instance?.fills ?? []) {
+    if (!focused(fill)) continue
+    const key = JSON.stringify([fill.instrumentId, fill.clientOrderId, fill.tradeId])
+    if (seen.has(key)) continue
+    seen.add(key)
+    fills.push(fill)
+    const trace = fill.ledgerId ? traces.get(fill.ledgerId) : undefined
+    costs.set(fill, fillCost(fill, trace))
+    if (!trace)
+      audit.push({
+        id: `fill:${key}`,
+        time: fill.tsEvent,
+        label: t`引擎成交`,
+        detail: `${sideName(fill.orderSide)} ${fill.lastQty} @ ${fill.lastPx}`,
+        clientOrderId: fill.clientOrderId,
+      })
+  }
+  audit.sort((a, b) => (b.time ?? -1) - (a.time ?? -1))
+  return { orders, fills, audit, costs, fees: sumFees([...costs.values()].flatMap((cost) => cost.fees)) }
+}

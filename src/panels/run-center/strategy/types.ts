@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Fee } from '@katanaview/ledger'
+import type { EngineFill, EngineOrder, EnginePosition } from '@katanaview/market/wire/engine'
+import type { TraceParams } from '../../ledger-tables/OrderTraceDialog'
+
+export type BoardOrder = EngineOrder & { ledgerId?: string }
+export type BoardFill = EngineFill & { ledgerId?: string; fromLedger?: boolean }
+
+export type AuditRow = {
+  id: string
+  time: number | null
+  label: string
+  detail: string
+  clientOrderId?: string
+  trace?: TraceParams
+}
+
+// 每次只读一个来源。实例的持仓不随订单聚焦变化。
+export type StrategyInstance = {
+  engine: string
+  catalogId: string
+  catalogVersion: string
+  id: string
+  name: string
+  account: string
+  state: string
+  symbols: string[]
+  positions: EnginePosition[]
+  orders: BoardOrder[]
+  fills: BoardFill[]
+  fillsTruncated?: boolean
+  rawQuantitySymbols?: string[]
+  audit: AuditRow[]
+}
+
+export type FillCost = {
+  bps: string | null
+  rawBps?: string
+  tone?: 'up' | 'down'
+  fees: Fee[]
+}
+
+export type StrategyScope = {
+  orders: BoardOrder[]
+  fills: BoardFill[]
+  audit: AuditRow[]
+  costs: Map<BoardFill, FillCost>
+  fees: Fee[]
+}
+
+export type StrategyView = {
+  selected: StrategyInstance | null
+  scope: StrategyScope
+  orderId: string | null
+  fillId: string | null
+  symbol: string | null
+  empty: string
+  pickOrder: (id: string | null) => void
+  pickFill: (fill: BoardFill) => void
+  pickSymbol: (symbol: string) => void
+  trace: (params: TraceParams) => void
+}

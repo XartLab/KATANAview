@@ -3,6 +3,17 @@ import type { ReportTrade } from '@katana-ui/react/blocks'
 import type { MessageDescriptor } from '@lingui/core'
 import type { BacktestTrade } from '../../connections/sources/research'
 import { symbolLabel, type StrategyRun } from '../kit/order/strategy-runs'
+import type { TradeFocus } from '../kit/order/trade-focus'
+
+/** 重跑可能复用交易编号，也可能补上原先未平仓的出场信息。 */
+export function focusedTrade(
+  run: Pick<StrategyRun, 'key' | 'symbol' | 'configKey'>,
+  trades: readonly BacktestTrade[],
+  focus: Pick<TradeFocus, 'runKey' | 'symbol' | 'trade' | 'configKey'> | null,
+) {
+  if (focus?.runKey !== run.key || focus.symbol !== run.symbol || focus.configKey !== run.configKey) return undefined
+  return trades.find((trade) => trade.id === focus.trade.id && trade.entryTime === focus.trade.entryTime)
+}
 
 // #2997，KatanaUI StrategyReport 只接受有完整出场时间与价格的平仓。服务的 pnl 已扣费。
 // 未平和缺出场信息的原始记录仍在交易列表和四段 CSV 里。

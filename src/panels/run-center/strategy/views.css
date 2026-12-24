@@ -1,0 +1,137 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-run-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  flex: 1;
+  color: var(--k-content-body-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-run-pane .k-grid.is-auto .k-grid-cell {
+  padding-inline: 6px;
+  line-height: 1.3;
+}
+
+.kc-run-pane .k-grid-cell.is-end,
+.kc-run-total > :last-child {
+  font-family: var(--font-num);
+}
+
+.kc-run-pane .k-grid-cell[data-col='state'] {
+  font-family: inherit;
+}
+
+/* DataGrid 的键盘光标与已打开行独立。其他格切换联查时，旧选择不再保留底色。 */
+.kc-run-grid .k-grid-row.is-opened,
+.kc-run-pane .k-grid-row.is-opened {
+  --dt-tint: var(--alpha-white-6_5);
+  background: var(--dt-tint);
+}
+
+.kc-run-grid .k-grid-body:not(:focus-visible) .k-grid-row.is-selected:not(.is-opened, :hover),
+.kc-run-pane .k-grid-body:not(:focus-visible) .k-grid-row.is-selected:not(.is-opened, :hover) {
+  --dt-tint: transparent;
+  background: transparent;
+}
+
+.kc-run-pair {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  padding-block: 2px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.kc-run-pair > :last-child {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-run-pane .k-grid-cell[data-col='trace'] {
+  justify-content: center;
+  padding-inline: 2px;
+}
+
+.kc-run-partial,
+.kc-run-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+}
+
+.kc-run-partial {
+  border-bottom: 1px solid var(--k-separable-tertiary-borderColor);
+}
+
+.kc-run-total > :first-child {
+  flex-shrink: 0;
+}
+
+.kc-run-total {
+  border-top: 1px solid var(--k-separable-tertiary-borderColor);
+}
+
+.kc-run-total > :last-child {
+  color: var(--k-content-primary-foreground);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.kc-run-grid .kc-run-cell {
+  padding-inline: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.kc-run-identity,
+.kc-run-control {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.kc-run-control .kc-run-budget-cell {
+  min-width: 0;
+}
+
+.kc-run-control .kc-run-actions {
+  gap: 2px;
+}
+
+.kc-run-control .kc-run-daily {
+  font: var(--text-caption) var(--font-sans-small);
+}
+
+.kc-run-tabs {
+  min-width: 0;
+}
+
+.kc-run-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.kc-run-partial {
+  overflow-wrap: anywhere;
+}
+
+/* 表头与四行双行读数共用同一高度，切页不挤动下方的监控与告警。 */
+.kc-run-tabs .kc-run-pane {
+  height: 16em;
+}

@@ -16,7 +16,9 @@ import { App } from './shell/App'
 import { Gate } from './shell/Gate'
 import { trackLastSeen } from './shell/last-seen'
 import { WorkspaceInUse } from './shell/workspace/WorkspaceInUse'
-import { PanelHostContext } from './panels/kit/host'
+import { t } from '@lingui/core/macro'
+import { PanelHostContext, type PanelHost } from './panels/kit/host'
+import { clearStrategyRunDraft, setStrategyRunDraft } from './panels/kit/strategy-run-draft'
 import type { ConsoleController } from './workspace/store'
 
 function WorkspaceNotFound() {
@@ -74,13 +76,26 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
       useEffect(() => (claimed ? trackLastSeen() : undefined), [claimed])
       if (!claimed) return <WorkspaceInUse controller={controller} workspaceId={workspaceId} />
       return (
-        <PanelHostContext value={controller}>
+        <PanelHostContext value={host}>
           <App controller={controller} workspaceId={workspaceId} />
         </PanelHostContext>
       )
     },
   })
-  return createRouter({ routeTree: rootRoute.addChildren([indexRoute, workspaceRoute]), history })
+  const router = createRouter({ routeTree: rootRoute.addChildren([indexRoute, workspaceRoute]), history })
+  const host: PanelHost = {
+    ...controller,
+    openStrategyRun(draft) {
+      const id = controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, 'strategy-run', draft.symbol)
+      if (!id) return { ok: false, message: t`工作区已满，请关闭一个标签后重试` }
+      setStrategyRunDraft(id, draft)
+      void router
+        .navigate({ to: '/w/$workspaceId', params: { workspaceId: id } })
+        .catch(() => clearStrategyRunDraft(id))
+      return { ok: true, id }
+    },
+  }
+  return router
 }
 
 export type ConsoleRouter = ReturnType<typeof createConsoleRouter>

@@ -4,7 +4,7 @@ import type { BacktestTrade } from '../../connections/sources/research'
 import type { MessageDescriptor } from '@lingui/core'
 import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
 import { exampleReportName } from '../chart/indicators/ExampleScripts'
-import { closedTrades, equityPoints, reportStats, reportTitle } from './report-model'
+import { closedTrades, equityPoints, focusedTrade, reportStats, reportTitle } from './report-model'
 
 const trade = (pnl: number, open = false): BacktestTrade => ({
   id: 0,
@@ -26,6 +26,18 @@ const trade = (pnl: number, open = false): BacktestTrade => ({
 })
 
 describe('策略报告的读数', () => {
+  it('重算后只选中同一策略、品种、编号和进场时间的交易，回放用最新的平仓信息', () => {
+    const run = { key: 'chart:ma', symbol: 'BTCUSDT' }
+    const focus = { runKey: run.key, symbol: run.symbol, trade: trade(3, true) }
+    const closed = trade(5)
+    const trades = [{ ...closed, id: 1 }, closed]
+    expect(focusedTrade(run, trades, focus)).toBe(closed)
+    expect(focusedTrade(run, trades, null)).toBeUndefined()
+    expect(focusedTrade({ ...run, key: 'chart:tsmom' }, trades, focus)).toBeUndefined()
+    expect(focusedTrade({ ...run, symbol: 'ETHUSDT' }, trades, focus)).toBeUndefined()
+    expect(focusedTrade(run, [{ ...closed, entryTime: 2 }], focus)).toBeUndefined()
+  })
+
   it('原件只收完整平仓，保留盈亏、浮盈浮亏、信号和精确价格', () => {
     const closed = { ...trade(-2), id: 4, entryPrice: 0.0000000125, maxRunup: 2, maxDrawdown: -3, exitSignal: 1 }
     const trades = [closed, trade(200, true), { ...trade(10), exitTime: null }, { ...trade(30), exitPrice: null }]

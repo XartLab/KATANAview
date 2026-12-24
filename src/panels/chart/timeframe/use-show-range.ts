@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef } from 'react'
 import { usePanelHost } from '../../kit/host'
+import { clearTradeFocus } from '../../kit/order/trade-focus'
 import type { ChartFeatureEnv } from '../feature-env'
 import { setFocusedTrip } from '../trade/focused-trip'
 import { showSymbolRange, viewOf } from './go-to'
@@ -20,6 +21,7 @@ export function useShowRange({ ctx }: ChartFeatureEnv) {
       host.link.subscribe(id, (message) => {
         if (message.type === 'show') {
           // 聚焦的那一笔跟着这次 showRange 换：带 trip 就设，不带就清（见 focused-trip.ts）
+          if (message.trip) clearTradeFocus(latest.current.workspaceId, id)
           setFocusedTrip(id, message.trip ? { trip: message.trip, symbol: message.symbol } : null)
           showSymbolRange(id, message.symbol, message.from, message.to, () =>
             viewOf(latest.current.settings, latest.current.instance.symbol),

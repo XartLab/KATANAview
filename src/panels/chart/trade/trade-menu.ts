@@ -14,6 +14,8 @@ import {
 import type { ExecutionClient, ExecutionResult } from '../../../execution/client'
 import { breakevenPrice } from '../../ledger-tables/position-protect'
 import type { PanelHost } from '../../kit/host'
+import { instanceFocus } from '../../kit/order/instance-focus'
+import { instanceTraceIds } from './instance-trades'
 import type { MenuEntry, PanelContext } from '../../kit/types'
 import { rescaledHint } from '../appearance/adjust-mode'
 import { closeLine, placeAt, tradeQty, type TradeScope } from './trade-actions'
@@ -40,6 +42,8 @@ export function tradeScopeNow(
   ctx: PanelContext,
   accounts = readAccounts(host.ledger),
 ): TradeScope | null {
+  // 联动实例时图上不显示手动账户的委托，快捷键和菜单也不能操作它们。
+  if (instanceFocus(host, ctx) !== undefined) return null
   return chartScopeOf({
     replayAccount: host.execution.replayAccount(),
     following: replayFollows(currentReplay(), ctx.instance.id),
@@ -285,12 +289,12 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
 }
 
 /** 这一根 K 线的时间段里这个品种有成交的委托号（去重，最多 3 张，按成交先后）；没有成交、没有时间段是空。 */
-export function fillOrdersAt(
-  host: PanelHost,
-  symbol: string | null,
-  span: { from: number; to: number } | null,
-): string[] {
+export function fillOrdersAt(host: PanelHost, ctx: PanelContext, span: { from: number; to: number } | null): string[] {
+  const symbol = ctx.instance.symbol
   if (symbol === null || span === null) return []
+  const focus = instanceFocus(host, ctx)
+  if (focus !== undefined)
+    return instanceTraceIds(focus, symbol, (fill) => fill.time >= span.from && fill.time < span.to).slice(0, 3)
   const ids: string[] = []
   for (const trade of host.ledger.queryAll({ kind: 'trades' }) as Trade[]) {
     if (trade.kind !== 'fill' || trade.instrument !== symbol || trade.orderId === null) continue
@@ -317,6 +321,15 @@ export function traceEntries(ctx: PanelContext, orderIds: readonly string[]): Me
 export function traceFillMarker(host: PanelHost, ctx: PanelContext, hovered: string | null | undefined): boolean {
   if (!hovered?.startsWith(FILL_MARKER_HIT)) return false
   const id = hovered.slice(FILL_MARKER_HIT.length)
+  const focus = instanceFocus(host, ctx)
+  if (focus !== undefined) {
+    const symbol = ctx.instance.symbol
+    if (!symbol) return false
+    const [orderId] = instanceTraceIds(focus, symbol, (fill) => fill.id === id)
+    if (!orderId) return false
+    ctx.openPanelDialog('trace', { orderId })
+    return true
+  }
   const trade = (host.ledger.queryAll({ kind: 'trades' }) as Trade[]).find((item) => item.id === id)
   if (!trade || trade.orderId === null) return false
   ctx.openPanelDialog('trace', { orderId: trade.orderId })

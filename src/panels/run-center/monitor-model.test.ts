@@ -11,6 +11,7 @@ import {
   hasLiveInstance,
   linkLed,
   milliseconds,
+  monitorWindow,
   percent,
   sortComponents,
 } from './monitor-model'
@@ -90,6 +91,41 @@ describe('急停常驻，颜色按有没有东西可停（#2358 审查）', () =
 
 describe('事件流列几条：超出的不悄悄丢（#2358 审查）', () => {
   const list = (n: number) => Array.from({ length: n }, (_, i) => i)
+  const up = {
+    id: 'latest',
+    at: 3,
+    tier: 'notice' as const,
+    needsAction: false,
+    code: 'link.up',
+    subject: 'source:okx',
+    detail: 'OKX',
+    resolvedAt: null,
+  }
+  it('同源恢复显示最新一条与次数，未满一屏也能展开核对原始记录', () => {
+    const down = { ...up, id: 'down', at: 2, code: 'link.down' }
+    const events = [up, down, { ...up, id: 'old', at: 1 }]
+    const compact = monitorWindow(events, false)
+    expect(compact.shown).toEqual([up, down])
+    expect(compact.counts.get(up.id)).toBe(2)
+    expect(compact.canExpand).toBe(true)
+    expect(monitorWindow(events, true).shown).toEqual(events)
+    expect(monitorWindow(events, true).counts.size).toBe(0)
+  })
+  it('不同来源、详情、断线、风险及待处理事件不折叠', () => {
+    for (const change of [
+      { subject: 'source:other' },
+      { detail: 'other' },
+      { code: 'link.down' },
+      { code: 'risk' },
+      { tier: 'action' as const },
+      { needsAction: true },
+    ]) {
+      const first = { ...up, ...change }
+      const next = { ...first, id: 'other' }
+      const separate = 'subject' in change || 'detail' in change ? up : first
+      expect(monitorWindow([separate, next], false).shown).toEqual([separate, next])
+    }
+  })
   it('收起列最近几条，展开列到上限；不够多就没有展开钮', () => {
     expect(eventWindow(list(3), false)).toEqual({ shown: [0, 1, 2], beyond: 0, canExpand: false })
     expect(eventWindow(list(EVENTS_SHOWN), false).canExpand).toBe(false)

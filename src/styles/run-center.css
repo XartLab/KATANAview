@@ -922,6 +922,7 @@
 .kc-run-attach > .kc-run-strategy-summary {
   margin: 0;
 }
+.kc-run-attach-head > .kc-run-field,
 label.kc-run-field {
   display: flex;
   flex-direction: column;

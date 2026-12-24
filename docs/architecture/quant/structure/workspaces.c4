@@ -1,0 +1,82 @@
+specification {
+  element actor
+  element system
+  element container
+  element store
+  element component
+  tag external
+}
+
+model {
+  trader = actor '交易员' {
+    description '检验策略，核对模拟参数，查看成交与风险'
+  }
+  katana = system 'KATANA 工作台' {
+    description '隔离研究和执行，按策略实例展示交易结果'
+
+    browser = container '工作台' {
+      technology 'React · KatanaUI'
+      description '组织可停靠面板和品种联动，保存布局'
+
+      research = component '量化研究' {
+        description '在历史 K 线上回测，报告记录输入与成本假设'
+      }
+      run = component '策略运行' {
+        description '核对参数和账户，控制并选择策略实例'
+      }
+      review = component '成交复盘' {
+        description '按实例核对订单、成交、费用与审计记录'
+      }
+      chart = component '联动图表' {
+        description '展示市场价格和选中实例的交易标记'
+      }
+    }
+
+    service = container '工作台本机服务' {
+      technology 'Node.js · WebSocket'
+      description '转发行情和引擎命令，分发快照与回报'
+    }
+  }
+  uta = system 'UTA 行情' {
+    #external
+    description '提供市场数据与合约标识'
+  }
+  engine = system 'KATANA 模拟引擎' {
+    #external
+    description '运行策略，管理模拟账户、委托、撮合与持仓'
+  }
+  trader -> katana '回测、确认启动与复盘'
+  katana -> uta '订阅市场数据'
+  katana -> engine '控制实例并读取回报'
+  engine -> uta '订阅策略所需的行情'
+
+  trader -> katana.browser '操作两个工作区'
+  katana.browser -> katana.service '请求行情、实例控制与快照'
+  katana.service -> uta '订阅行情'
+  katana.service -> engine '转发控制并订阅回报'
+
+  trader -> katana.browser.research '选择策略并运行回测'
+  trader -> katana.browser.run '核对并启动模拟实例'
+  katana.browser.research -> katana.browser.chart '读取研究区间与价格'
+  katana.browser.research -> katana.browser.run '传递待确认的研究参数'
+  katana.browser.run -> katana.service '提交实例命令'
+  katana.browser.run -> katana.browser.review '选择实例'
+  katana.browser.review -> katana.service '读取实例回报'
+  katana.browser.review -> katana.browser.chart '定位成交与持仓'
+  katana.browser.chart -> katana.service '订阅品种行情'
+}
+
+views {
+  view index {
+    title '交易员、工作台与模拟引擎'
+    include *
+  }
+  view katanaView of katana {
+    title '工作台与本机服务'
+    include *
+  }
+  view browserView of katana.browser {
+    title '量化研究、策略运行与成交复盘'
+    include *
+  }
+}

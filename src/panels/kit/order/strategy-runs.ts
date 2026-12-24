@@ -58,6 +58,8 @@ export type PriceBasis = { adjust: 'none' | 'forward' | 'backward'; source: stri
 export type StrategyRun = {
   /** `${图表面板 id}:${图层 id}`。 */
   key: string
+  /** 复盘定位允许图表补历史，但必须保持策略和计价设置一致。 */
+  configKey?: string
   /** 谁跑的：本机服务里的脚本策略，或 Worker 里的 Pine 策略（两路各管各的清理）。 */
   origin: 'script' | 'pine'
   chartId: string

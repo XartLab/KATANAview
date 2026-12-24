@@ -131,14 +131,14 @@ const render = (
 const buttons = (html: string, id: string): string[] =>
   [...html.matchAll(new RegExp(`aria-label="([^"]+) ${id}"`, 'g'))].map((match) => match[1]!)
 
-describe('挂策略的入口', () => {
-  // 「功能不在就会失败」：去掉头上的「挂策略」或删除动作，这两条红。
-  it('引擎运行中头上有「挂策略」；停了、停止记号在时没有', () => {
-    expect(render(snapshot([]))).toContain('>挂策略</button>')
+describe('启动策略的入口', () => {
+  // 「功能不在就会失败」：去掉头上的「启动策略」或删除动作，这两条红。
+  it('引擎运行中头上有「启动策略」；停了、停止记号在时没有', () => {
+    expect(render(snapshot([]))).toContain('>启动策略</button>')
     const stopped = snapshot([])
-    expect(render({ ...stopped, engine: { ...stopped.engine, state: 'stopped' } })).not.toContain('>挂策略</button>')
+    expect(render({ ...stopped, engine: { ...stopped.engine, state: 'stopped' } })).not.toContain('>启动策略</button>')
     expect(render({ ...stopped, engine: { ...stopped.engine, halted: '面板发来停止' } })).not.toContain(
-      '>挂策略</button>',
+      '>启动策略</button>',
     )
   })
 
@@ -148,7 +148,20 @@ describe('挂策略的入口', () => {
 })
 
 describe('实例列表', () => {
-  it('一行一个实例：策略名加版本、账户带模拟牌、品种、状态文字', () => {
+  it('明细直接沿用实例和执行账户，快照过时不显示实例数据、不开放挂载或复盘', () => {
+    const source = snapshot([instance({ id: 'trend-btc' }), instance({ id: 'trend-eth' })])
+    const html = render(source)
+    expect(html).toContain('实例明细')
+    expect(html).toMatch(/kc-run-context[^>]*><span>trend-btc/)
+    expect(html).toContain('成交与成本')
+    expect(html).toContain('审计')
+    const stale = render(source, false, {}, { receivedAt: null })
+    expect(stale).toContain('引擎快照已过时')
+    expect(stale).not.toContain('实例明细')
+    expect(stale).not.toContain('启动策略')
+    expect(stale).toMatch(/<button[^>]*disabled[^>]*>实例复盘<\/button>/)
+  })
+  it('一行一个实例：策略名加版本、状态旁不重复账户类型、品种、状态文字', () => {
     const html = render(
       snapshot([instance({}), instance({ id: 'trend-eth', state: 'risk_paused', symbols: ['ETH-USDT-SWAP.OKX'] })]),
     )
@@ -156,9 +169,9 @@ describe('实例列表', () => {
     expect(html).toContain('唐奇安突破')
     expect(html).toContain('OKX-001')
     expect(html).toContain('ETH-USDT-SWAP.OKX')
-    expect(html).toContain('>运行<')
+    expect(html).toContain('>运行中<')
     expect(html).toContain('>风控暂停<')
-    expect(html).toContain('>模拟<')
+    expect(html).not.toContain('>模拟<')
     expect(html).not.toContain('>实盘<')
   })
 
@@ -169,7 +182,7 @@ describe('实例列表', () => {
   it('状态文字和灯：六个状态各一个说法', () => {
     expect(
       (['running', 'paused', 'entries_stopped', 'risk_paused', 'stopped', 'error'] as const).map(instanceStateName),
-    ).toEqual(['运行', '暂停', '只停开仓', '风控暂停', '已停', '出错'])
+    ).toEqual(['运行中', '暂停', '只停开仓', '风控暂停', '已停止', '出错'])
     expect((['running', 'paused', 'stopped', 'error'] as const).map(instanceLed)).toEqual([
       'ok',
       'warn',

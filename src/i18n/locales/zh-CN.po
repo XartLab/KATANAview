@@ -9882,6 +9882,10 @@ msgctxt "tooltip"
 msgid "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
 msgstr "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
 
+#: src/workspace/templates/templates.ts
+msgid "图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例"
+msgstr "图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例"
+
 #: src/workspace/store.ts
 msgid "图表品种已变化，请重新选择价格"
 msgstr "图表品种已变化，请重新选择价格"
@@ -11049,6 +11053,10 @@ msgstr "工作区不存在"
 msgid "工作区区域"
 msgstr "工作区区域"
 
+#: src/router.tsx
+msgid "工作区已满，请关闭一个标签后重试"
+msgstr "工作区已满，请关闭一个标签后重试"
+
 #: src/shell/App.tsx
 msgid "工作区市场"
 msgstr "工作区市场"
@@ -11167,10 +11175,6 @@ msgstr "左下"
 msgid "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 msgstr "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 
-#: src/workspace/templates/templates.ts
-msgid "左侧图表与策略回测同屏，右侧切换运行中心和账户交易日志"
-msgstr "左侧图表与策略回测同屏，右侧切换运行中心和账户交易日志"
-
 #: src/workspace/pane/WorkspaceCanvas.tsx
 msgid "左侧窗格占 {percent}%"
 msgstr "左侧窗格占 {percent}%"
@@ -11190,10 +11194,6 @@ msgstr "左边盘口、深度曲线与成交，中间图表，右边下单面板
 #: src/workspace/templates/templates.ts
 msgid "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
 msgstr "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
-
-#: src/workspace/templates/templates.ts
-msgid "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
-msgstr "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
 
 #: src/analysis/key-news-catalog.tsx
 msgid "巨潮资讯"
@@ -13483,6 +13483,10 @@ msgstr "按现在的语音、语速、音量念一句"
 msgctxt "tooltip"
 msgid "按现在的音量"
 msgstr "按现在的音量"
+
+#: src/workspace/templates/templates.ts
+msgid "按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板"
+msgstr "按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板"
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "按类别分组"
@@ -23842,11 +23846,6 @@ msgstr "重连后补逐笔失败：{reason}（中间可能缺几笔）"
 msgid "panel.group.quant.title"
 msgstr "量化"
 
-#: src/shell/App.tsx
-msgid "量化"
-msgstr "量化"
-
-#: src/shell/App.tsx
 #: src/workspace/templates/templates.ts
 msgid "量化研究"
 msgstr "量化研究"

@@ -154,6 +154,14 @@ export type HostWorkspaces = {
   }[]
 }
 
+export type StrategyRunDraft = {
+  strategyId: string
+  instrumentId: string
+  symbol: string
+  version: string
+  params: Record<string, string | number | boolean>
+}
+
 export type PanelHost = {
   store: Readable<{ prefs: Prefs; workspace: HostWorkspaces }>
   toggleIndicatorFavorite: (ref: string) => void
@@ -195,6 +203,7 @@ export type PanelHost = {
   alertAction: (action: AlertAction) => Promise<ActionResult>
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
+  openStrategyRun?: (draft: StrategyRunDraft) => ActionResult
   openOrderTicket: (chartId: string, quote: TicketPrice) => ActionResult
   ticketPrices: Pick<ReturnType<typeof createTicketPriceInbox>, 'subscribe'>
   /**

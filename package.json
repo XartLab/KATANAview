@@ -6,6 +6,12 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
+    "dev:loop": "vp run workbench:loop",
+    "dev:watch": "vp run workbench:watch",
+    "dev:verify": "vp run workbench:verify",
+    "dev:debug": "vp dev --debug deps,transform,hmr",
+    "dev:preview": "vp build --outDir dist/workbench-preview --manifest && node scripts/dev-all.mjs --preview",
+    "dev:bundle": "vp dev --experimentalBundle",
     "dev:service": "pnpm --filter @katanaview/service start",
     "dev:all": "node scripts/dev-all.mjs",
     "dev:workbench": "node scripts/dev-all.mjs --workbench",
