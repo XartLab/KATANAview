@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DatasetRow, DatasetTable } from './wire/dataset'
-import type { CnBoardIntradayBy, CnBoardIntradayGroup } from './wire/cn/board-intraday'
+import { CN_BOARD_RELAY_MAX_LIMIT, type CnBoardIntradayBy, type CnBoardIntradayGroup } from './wire/cn/board-intraday'
 
 // 板块盘中轮动的派生量（TSP L16、复盘吧 Z103）：由「每分钟一份的板块快照」算出曲线、切换走势与榜单。服务端的存档与模拟源共用这一份，
 // 口径只在这里写一处。口径照 tick-stock-panel 的 backend/app/services/sector_rotation.py 文件头（shy3130/tick-stock-panel，MIT，2026-12-05 读），
@@ -296,6 +296,81 @@ export function lineRows(snapshots: readonly BoardSnapshot[], options: LineOptio
   )
 }
 
+/** 领涨接力默认看近几个交易分钟。依据：TSP 的 _ACTIVITY_WINDOW_MIN = 30（「近 30 分钟」是它看盘中活跃的口径）。 */
+export const RELAY_WINDOW_MIN = ACTIVITY_WINDOW_MIN
+/** 默认至少给几个板块。依据：一格 14 行高的面板放得下约 16 条带子，推导。 */
+export const RELAY_LIMIT = 16
+
+type Lane = {
+  last: BoardReading
+  minutes: number
+  /** 近 minutes 分钟的涨幅当天冲到过多高：补位时按它排。 */
+  peak: number
+  leads: [from: number, to: number][]
+  trail: [m: number, change: number, gain: number | null][]
+}
+
+/** 领涨接力（数据集 cn.boardRelay 的行）：口径见 wire/cn/board-intraday.ts 的 CN_BOARD_RELAY。 */
+export function relayRows(
+  snapshots: readonly BoardSnapshot[],
+  { minutes, limit }: { minutes: number; limit: number },
+): DatasetRow[] {
+  const lanes = new Map<string, Lane>()
+  /** 上一份快照谁在领（没人领是空串）、那是第几分钟。 */
+  let leader = { code: '', m: 0 }
+  for (const [index, snapshot] of snapshots.entries()) {
+    const m = tradingMinute(snapshot.time)
+    const back = referenceIndex(snapshots, index, minutes)
+    const then = back === null ? null : snapshots[back]!
+    const base =
+      then && m - tradingMinute(then.time) <= minutes + SNAPSHOT_SLACK_MIN
+        ? new Map(then.rows.map((row) => [row.code, row.changePercent]))
+        : null
+    let top: { code: string; gain: number } | null = null
+    for (const row of snapshot.rows) {
+      const change = row.changePercent
+      if (!finite(change)) continue
+      const before = base?.get(row.code) ?? null
+      const gain = finite(before) ? change - before : null
+      let lane = lanes.get(row.code)
+      if (!lane) lanes.set(row.code, (lane = { last: row, minutes: 0, peak: 0, leads: [], trail: [] }))
+      lane.last = row
+      lane.trail.push([m, round(change, 2)!, round(gain, 2)])
+      if (gain === null) continue
+      lane.peak = Math.max(lane.peak, gain)
+      if (gain > 0 && (!top || gain > top.gain || (gain === top.gain && row.code < top.code)))
+        top = { code: row.code, gain }
+    }
+    if (top) {
+      const lane = lanes.get(top.code)!
+      lane.minutes += 1
+      const open = lane.leads.at(-1)
+      if (open && leader.code === top.code && m - leader.m <= SNAPSHOT_SLACK_MIN) open[1] = m
+      else lane.leads.push([m, m])
+    }
+    leader = { code: top?.code ?? '', m }
+  }
+  const all = [...lanes].map(([code, lane]) => ({ code, ...lane }))
+  const led = all
+    .filter((lane) => lane.minutes > 0)
+    .sort((a, b) => b.minutes - a.minutes || (a.code < b.code ? -1 : 1))
+    .slice(0, CN_BOARD_RELAY_MAX_LIMIT)
+    .sort((a, b) => a.leads[0]![0] - b.leads[0]![0])
+  const rest = all
+    .filter((lane) => lane.minutes === 0)
+    .sort((a, b) => b.peak - a.peak || (a.code < b.code ? -1 : 1))
+    .slice(0, Math.max(0, limit - led.length))
+  return [...led, ...rest].map((lane) => ({
+    code: lane.code,
+    name: lane.last.name,
+    leadMinutes: lane.minutes,
+    changePercent: lane.last.changePercent,
+    netInflow: lane.last.netInflow,
+    leads: JSON.stringify(lane.leads),
+    trail: JSON.stringify(lane.trail),
+  }))
+}
+
 /** 这一天开盘以来该有几分钟（09:30 那一点算一分钟，11:30 与 13:00 各一点，同 cn.intraday 的 242 点）。 */
 export function expectedMinutes(until: number): number {
   const m = tradingMinute(until)
@@ -308,12 +383,12 @@ export function expectedMinutes(until: number): number {
 }
 
 /**
- * 三个数据集共用的出表：快照先清理（cleanSnapshots），再按数据集算行。asOf 是最后一分钟、availableAt 是它存下的时刻（决策记录 0030）；
+ * 四个数据集共用的出表：快照先清理（cleanSnapshots），再按数据集算行。asOf 是最后一分钟、availableAt 是它存下的时刻（决策记录 0030）；
  * until 是这一天该存到哪一刻（今天是此刻、往日是 15:00），少存的分钟写进 source.incomplete，不静默。
  */
 export function boardIntradayTable(
   dataset: string,
-  params: { by?: CnBoardIntradayBy; limit?: number; pin?: string },
+  params: { by?: CnBoardIntradayBy; limit?: number; pin?: string; minutes?: number },
   day: { snapshots: readonly BoardSnapshot[]; provider: string; until: number },
 ): { table: DatasetTable; dropped: number } {
   const { snapshots, dropped } = cleanSnapshots(day.snapshots)
@@ -324,7 +399,9 @@ export function boardIntradayTable(
       ? rotationRows(snapshots)
       : dataset === 'cn.boardIntradayRank'
         ? rankRows(snapshots)
-        : lineRows(snapshots, { by: params.by ?? 'flow', limit: params.limit ?? 10, pin: params.pin })
+        : dataset === 'cn.boardRelay'
+          ? relayRows(snapshots, { minutes: params.minutes ?? RELAY_WINDOW_MIN, limit: params.limit ?? RELAY_LIMIT })
+          : lineRows(snapshots, { by: params.by ?? 'flow', limit: params.limit ?? 10, pin: params.pin })
   const missing = expectedMinutes(Math.min(day.until, last.time)) - snapshots.length
   const lateEnd = tradingMinute(day.until) - tradingMinute(last.time)
   // 原因写在 new Error 里（决策记录 0034 只放行这里的中文，同 service 的 changes.ts）。

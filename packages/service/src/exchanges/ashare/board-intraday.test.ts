@@ -86,13 +86,14 @@ const reasonOf = (promise: Promise<unknown>) =>
   )
 
 describe('板块盘中快照存档', () => {
-  it('能力声明加上三个数据集（源有 cn.fundFlow 时）', () => {
+  it('能力声明加上四个数据集（源有 cn.fundFlow 时）', () => {
     const { wrapped } = setup(`${THU}T09:00:00`)
     expect(wrapped.info().datasets?.map((spec) => spec.id)).toEqual([
       'cn.fundFlow',
       'cn.boardIntraday',
       'cn.boardRotation',
       'cn.boardIntradayRank',
+      'cn.boardRelay',
     ])
   })
 

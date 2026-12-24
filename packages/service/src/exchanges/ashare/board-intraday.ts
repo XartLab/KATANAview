@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A 股板块盘中轮动的分钟快照存档（TSP L16、复盘吧 Z103）：板块资金流向（cn.fundFlow，新浪那一套板块：平均涨跌幅、流入、流出、净流入）
-// 上游只给此刻的一张表，不存就没有盘中走势。这里在交易时段每分钟取一份、存下来，由它算出三个数据集（wire/cn/board-intraday.ts，算法在
+// 上游只给此刻的一张表，不存就没有盘中走势。这里在交易时段每分钟取一份、存下来，由它算出四个数据集（wire/cn/board-intraday.ts，算法在
 // market 的 cn-board-intraday.ts）。做法同日序列存档（day-series.ts）与盘中分钟序列（#2374 的 intraday-series.ts）：
-// - 包在数据源适配器外面（withBoardIntraday）：不改 ashare/index.ts；源本身声明了这三个数据集（模拟源）就原样透传。
+// - 包在数据源适配器外面（withBoardIntraday）：不改 ashare/index.ts；源本身声明了这几个数据集（模拟源）就原样透传。
 // - 什么时候取：交易日（isTradingDay）北京时间 09:30–15:00 含两头、外加 15:01 那一轮（收盘那一分钟的表），每分钟一轮，概念、行业各问一次。
 //   依据：cn.fundFlow 的能力声明是 60 秒刷新、上游表盘中缓存 60 秒（sina-flow.ts 的 LIVE_TTL），再勤取到的也是同一张，推导。
 //   新浪限频按 IP（sina-flow.ts 文件头）：每分钟两次走它已有的串行请求口，跟看板上「资金流向」格子共用缓存；限频的余量没实测，待定（测量票 #2676）。
@@ -23,7 +23,11 @@ import {
 } from '@katanaview/market/cn-board-intraday'
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { CN_BOARD_TYPES, type CnBoardType } from '@katanaview/market/wire/cn/boards'
-import { CN_BOARD_INTRADAY_DATASETS, type CnBoardIntradayParams } from '@katanaview/market/wire/cn/board-intraday'
+import {
+  CN_BOARD_INTRADAY_DATASETS,
+  type CnBoardIntradayParams,
+  type CnBoardRelayParams,
+} from '@katanaview/market/wire/cn/board-intraday'
 import { CN_FUND_FLOW } from '@katanaview/market/wire/cn/flows'
 import { describeDataset, type DatasetRow } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
@@ -180,7 +184,7 @@ const hhmm = (time: number) => new Date(time + BEIJING).toISOString().slice(11, 
 
 export type BoardIntradayOptions = { store: BoardIntradayStore; log?: (message: string, error?: unknown) => void }
 
-/** 一个适配器包上板块盘中快照：数据源对象一打开就开始在盘中每分钟存；三个数据集由存下的快照算。 */
+/** 一个适配器包上板块盘中快照：数据源对象一打开就开始在盘中每分钟存；这几个数据集由存下的快照算。 */
 export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntradayOptions): SourceAdapter {
   const { store, log } = options
   const declares = (id: string) => adapter.info().datasets?.some((spec) => spec.id === id) ?? false
@@ -273,7 +277,7 @@ export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntraday
           const parsed = definition.params.safeParse(params)
           if (!parsed.success)
             throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-          const args = parsed.data as CnBoardIntradayParams
+          const args = parsed.data as CnBoardIntradayParams & Pick<CnBoardRelayParams, 'minutes'>
           const now = clock.now()
           const today = beijingDate(now)
           const local = new Date(now + BEIJING)

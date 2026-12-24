@@ -5,6 +5,7 @@ import {
   cleanSnapshots,
   lineRows,
   rankRows,
+  relayRows,
   rotationRows,
   tradingMinute,
   type BoardReading,
@@ -161,5 +162,77 @@ describe('板块盘中曲线', () => {
     expect(table.asOf).toBe(at('09:33'))
     expect(table.availableAt).toBe(at('09:33') + 5_000)
     expect(table.source.incomplete).toBe('09:33 之前缺 1 分钟的快照')
+  })
+})
+
+describe('领涨接力', () => {
+  const lead = (rows: ReturnType<typeof relayRows>, name: string) =>
+    JSON.parse(rows.find((row) => row.name === `板块${name}`)!.leads as string) as [number, number][]
+  const trail = (rows: ReturnType<typeof relayRows>, name: string) =>
+    JSON.parse(rows.find((row) => row.name === `板块${name}`)!.trail as string) as [number, number, number | null][]
+
+  it('比的是近几分钟的涨幅，不是累计涨幅：高开的板块不会一直领', () => {
+    const rows = relayRows(
+      [
+        snap('09:30', [board('a', 5), board('b', 0), board('c', 0)]),
+        snap('09:31', [board('a', 5.1), board('b', 0.4), board('c', 0)]),
+        snap('09:32', [board('a', 5.2), board('b', 0.9), board('c', 0)]),
+        snap('09:33', [board('a', 6.5), board('b', 0.9), board('c', 0)]),
+      ],
+      { minutes: 30, limit: 16 },
+    )
+    expect(lead(rows, 'b')).toEqual([[1, 2]])
+    expect(lead(rows, 'a')).toEqual([[3, 3]])
+    // 当过第一的按先后排在前，没当过的补在后面。
+    expect(rows.map((row) => [row.code, row.leadMinutes])).toEqual([
+      ['b', 2],
+      ['a', 1],
+      ['c', 0],
+    ])
+    expect(trail(rows, 'a')).toEqual([
+      [0, 5, null],
+      [1, 5.1, 0.1],
+      [2, 5.2, 0.2],
+      [3, 6.5, 1.5],
+    ])
+  })
+
+  it('往前满 minutes 分钟的那一份比，午休不计；都不涨就没人领', () => {
+    const rows = relayRows(
+      [
+        snap('11:15', [board('a', 1), board('b', 1)]),
+        snap('11:25', [board('a', 2), board('b', 1)]),
+        snap('13:05', [board('a', 1.5), board('b', 1.2)]),
+        snap('13:06', [board('a', 0.5), board('b', 0.5)]),
+      ],
+      { minutes: 10, limit: 16 },
+    )
+    // 13:05 往前 10 个交易分钟是 11:25：a 从 2 掉到 1.5，b 从 1 涨到 1.2。
+    expect(trail(rows, 'a').map((point) => point[2])).toEqual([null, 1, -0.5, -1.5])
+    expect(lead(rows, 'b')).toEqual([[125, 125]])
+  })
+
+  it('中间断了快照：往前那一份离得太远就不算，也不把断开的两段连成一段', () => {
+    const rows = relayRows(
+      [
+        snap('09:30', [board('a', 0)]),
+        snap('09:31', [board('a', 1)]),
+        snap('10:30', [board('a', 2)]),
+        snap('10:31', [board('a', 3)]),
+      ],
+      { minutes: 10, limit: 16 },
+    )
+    expect(trail(rows, 'a').map((point) => point[2])).toEqual([null, 1, null, null])
+    expect(lead(rows, 'a')).toEqual([[1, 1]])
+  })
+
+  it('当过第一的都给，不够 limit 才补没当过的', () => {
+    const day = [
+      snap('09:30', [board('a', 0), board('b', 0), board('c', 0), board('d', 0)]),
+      snap('09:31', [board('a', 1), board('b', 0), board('c', 0.5), board('d', 0.2)]),
+      snap('09:32', [board('a', 1), board('b', 2), board('c', 0.5), board('d', 0.2)]),
+    ]
+    expect(relayRows(day, { minutes: 30, limit: 1 }).map((row) => row.code)).toEqual(['a', 'b'])
+    expect(relayRows(day, { minutes: 30, limit: 3 }).map((row) => row.code)).toEqual(['a', 'b', 'c'])
   })
 })
