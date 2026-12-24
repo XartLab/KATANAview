@@ -137,14 +137,15 @@ export function EmailChannelForm({
       <div className="kc-mon-field">
         <span id="kc-mail-preset">{t`邮箱`}</span>
         {/* 预设是一排可点的块（同「地址去哪拿」那一排），一眼看全，不藏在下拉里。 */}
-        <div className="kc-chan-picks" role="radiogroup" aria-labelledby="kc-mail-preset">
+        <div className="kc-mail-picks" role="radiogroup" aria-labelledby="kc-mail-preset">
           {presetOptions.map(([id, text]) => (
             <button
               key={id}
               type="button"
               role="radio"
-              className="kc-chan-pick kc-mail-pick"
+              className="kc-mail-pick"
               aria-checked={preset === id}
+              title={text}
               onClick={() => choose(id)}
             >
               {text}
