@@ -408,6 +408,10 @@ msgstr "WeCom admin console › Smart bots: set message receiving to \"API mode\
 msgid "会话"
 msgstr "Session"
 
+#: src/panels/run-center/Channels.tsx
+msgid "会话表满了，又都勾着：新会话不再记下。取消勾几个，新会话才进得来。"
+msgstr "The chat list is full and every chat is ticked, so new chats are no longer added. Untick a few to make room."
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "你停下了这次运行"
 msgstr ""

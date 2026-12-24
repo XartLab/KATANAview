@@ -48,8 +48,11 @@ export function WecomBotForm({
     const read = async () => {
       const next = await monitorClient.wecomBotDraft(draftId)
       if (!live) return
-      if (next) setDraft(next)
-      else {
+      if (next) {
+        setDraft(next)
+        // 草稿的会话表满了会丢最旧的会话：勾过、又被丢掉的不留在勾选里（保存时服务只收表里有的）。
+        setPicked((current) => current.filter((id) => next.chats.some((chat) => chat.id === id)))
+      } else {
         // 草稿没了（服务重启、太久没问被关）：回到没连的样子，让人再点一次「连接」。
         setDraftId(null)
         setDraft(null)

@@ -1423,3 +1423,7 @@ label.kc-run-field {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
+/* 会话表满了又全勾着（新会话进不来）：琥珀色提醒，同邮件表单的注意事项。 */
+.kc-bot-choose small.kc-bot-full {
+  color: var(--signal-amber);
+}

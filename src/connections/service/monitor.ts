@@ -90,7 +90,13 @@ export type BotState =
   | { kind: 'retrying'; since: number; attempt: number; next: number }
   | { kind: 'stopped'; since: number }
 /** 智能机器人渠道的设置：BotID、记下的会话、勾了哪几个；Secret 不回。 */
-export type BotView = { botId: string; chats: BotChat[]; picked: string[] }
+export type BotView = {
+  botId: string
+  chats: BotChat[]
+  picked: string[]
+  /** 会话表满了、又全勾着：新会话不再记下（旧版服务没有这一项）。 */
+  full?: boolean
+}
 /** 添加中的草稿连接：状态与记下的会话。 */
 export type BotDraft = { state: BotState; chats: BotChat[] }
 

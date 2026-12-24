@@ -67,7 +67,11 @@ export type WecomBotLink = {
   /** 人点的「重新连接」：被挤下线、凭证不对、停了之后重新连。 */
   reconnect(): void
   /** 换掉会话表与状态的回调（草稿连接转成渠道的连接时用，连接本身不动）。 */
-  watch(handlers: { onChats?: (chats: BotChat[]) => void; onState?: (state: BotState) => void }): void
+  watch(handlers: {
+    onChats?: (chats: BotChat[]) => void
+    onState?: (state: BotState) => void
+    keep?: () => readonly string[]
+  }): void
   close(): void
 }
 
@@ -99,10 +103,26 @@ function chatOf(body: Record<string, unknown>, at: number): BotChat | null {
   return null
 }
 
-/** 记下一个会话：同一个只更新时刻；超过上限丢最久没动静的。返回新表（按最近在前）。 */
-export function rememberChat(list: readonly BotChat[], chat: BotChat, max = MAX_CHATS): BotChat[] {
-  const rest = list.filter((item) => item.id !== chat.id)
-  return [chat, ...rest].sort((a, b) => b.at - a.at).slice(0, max)
+/**
+ * 记下一个会话：同一个只更新时刻；表满了丢最久没动静、又没勾的那个。勾着的（keep）一个都不丢：丢了它照样收提醒，
+ * 列表里却看不到、取消不了勾（#3113 评审）。表满且全是勾着的，新会话不记（界面写明「会话表满了」）。返回新表（按最近在前）。
+ */
+export function rememberChat(
+  list: readonly BotChat[],
+  chat: BotChat,
+  max = MAX_CHATS,
+  keep: ReadonlySet<string> = new Set(),
+): BotChat[] {
+  const byRecent = (items: BotChat[]) => items.sort((a, b) => b.at - a.at)
+  if (list.some((item) => item.id === chat.id)) return byRecent(list.map((item) => (item.id === chat.id ? chat : item)))
+  const next = byRecent([chat, ...list])
+  while (next.length > max) {
+    const drop = next.findLastIndex((item) => item.id !== chat.id && !keep.has(item.id))
+    // 没有能丢的（全是勾着的）：新会话不记。
+    if (drop < 0) return byRecent([...list])
+    next.splice(drop, 1)
+  }
+  return next
 }
 
 export function createWecomBotLink(options: {
@@ -115,6 +135,10 @@ export function createWecomBotLink(options: {
   chats?: readonly BotChat[]
   /** 会话表变了（新会话进来或时刻更新）：调用方落盘。 */
   onChats?: (chats: BotChat[]) => void
+  /** 勾着的会话（表满了也不丢）。 */
+  keep?: () => readonly string[]
+  /** 会话表上限；默认 MAX_CHATS（测试里调小）。 */
+  maxChats?: number
   /** 状态变了。 */
   onState?: (state: BotState) => void
   /** 建好就连；false 时要等 reconnect()。 */
@@ -141,8 +165,13 @@ export function createWecomBotLink(options: {
   let subscribeTimer: ReturnType<typeof setTimeout> | undefined
   let retryTimer: ReturnType<typeof setTimeout> | undefined
   const pending = new Map<string, (frame: Frame) => void>()
-  let handlers: { onChats?: (chats: BotChat[]) => void; onState?: (state: BotState) => void } = {
+  let handlers: {
+    onChats?: (chats: BotChat[]) => void
+    onState?: (state: BotState) => void
+    keep?: () => readonly string[]
+  } = {
     ...(options.onChats ? { onChats: options.onChats } : {}),
+    ...(options.keep ? { keep: options.keep } : {}),
     ...(options.onState ? { onState: options.onState } : {}),
   }
 
@@ -225,7 +254,7 @@ export function createWecomBotLink(options: {
     if (frame.cmd === 'aibot_msg_callback' || frame.cmd === 'aibot_event_callback') {
       const chat = chatOf(body, now())
       if (chat) {
-        chats = rememberChat(chats, chat)
+        chats = rememberChat(chats, chat, options.maxChats ?? MAX_CHATS, new Set(handlers.keep?.() ?? []))
         handlers.onChats?.(chats)
       }
     }

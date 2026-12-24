@@ -85,6 +85,7 @@ export function createBotChannels(options: {
 
   const handlersFor = (bot: WecomBotDestination & { id: string }) => ({
     onChats: (next: BotChat[]) => store.setBotChats(bot.id, next),
+    keep: () => store.destinations().find((item) => item.id === bot.id)?.bot?.picked ?? [],
     onState: watchState(() => bots().find((item) => item.id === bot.id)?.name ?? bot.name),
   })
   const startLink = (bot: WecomBotDestination & { id: string }, chats: readonly BotChat[]) =>

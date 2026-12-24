@@ -189,6 +189,65 @@ describe('发送', () => {
   })
 })
 
+describe('会话表满了：勾着的会话不被挤掉（#3113 评审）', () => {
+  it('超过上限只淘汰没勾的最旧会话；全是勾着的就不再记新会话', () => {
+    let list = rememberChat([], { id: 'old-picked', type: 'single', at: 1 }, 2, new Set(['old-picked']))
+    list = rememberChat(list, { id: 'b', type: 'group', at: 2 }, 2, new Set(['old-picked']))
+    list = rememberChat(list, { id: 'c', type: 'single', at: 3 }, 2, new Set(['old-picked']))
+    expect(list.map((chat) => chat.id)).toEqual(['c', 'old-picked'])
+    const full = new Set(['c', 'old-picked'])
+    expect(rememberChat(list, { id: 'd', type: 'single', at: 4 }, 2, full).map((chat) => chat.id)).toEqual([
+      'c',
+      'old-picked',
+    ])
+  })
+
+  it('存档：51 个会话进来，最早勾上的那个还在表里、还能改勾选，表满时写明', () => {
+    const vault = createMemoryVault()
+    const store = createAlertStore({ vault })
+    const first = { id: 'u0', type: 'single' as const, at: 1 }
+    const added = store.addBotDestination({
+      name: '机器人',
+      botId: 'bot-1',
+      secret: 's',
+      chats: [first],
+      picked: ['u0'],
+    })
+    if ('error' in added) throw new Error(added.error)
+    const chats = [
+      first,
+      ...Array.from({ length: 50 }, (_, n) => ({ id: `u${n + 1}`, type: 'single' as const, at: n + 2 })),
+    ]
+    // 长连接那边按勾选淘汰后交过来的表，存档再按勾选收一遍。
+    store.setBotChats(added.id, chats)
+    const view = store.destinations()[0]!.bot!
+    expect(view.chats).toHaveLength(50)
+    expect(view.chats.some((chat) => chat.id === 'u0')).toBe(true)
+    expect(view.full).toBe(false)
+    expect(store.setBotPicked(added.id, ['u0', 'u50'])).toBe(true)
+    store.setBotPicked(
+      added.id,
+      view.chats.map((chat) => chat.id),
+    )
+    expect(store.destinations()[0]!.bot!.full).toBe(true)
+  })
+
+  it('长连接：表满时新会话不挤掉勾着的', async () => {
+    const server = await fake()
+    const picked = ['zhangsan']
+    const { link: bot } = link(server, 'right-secret', {
+      chats: [{ id: 'zhangsan', type: 'single', at: 1 }],
+      keep: () => picked,
+      maxChats: 1,
+    })
+    await until(() => bot.state().kind === 'online')
+    server.say({ type: 'single', userid: 'lisi' })
+    server.say({ type: 'single', userid: 'zhangsan' })
+    await until(() => (bot.chats()[0]?.at ?? 0) > 1)
+    expect(bot.chats().map((chat) => chat.id)).toEqual(['zhangsan'])
+  })
+})
+
 describe('进通知路由', () => {
   it('一条要处理的提醒经路由发到勾的会话，没勾的不收', async () => {
     const server = await fake()

@@ -268,6 +268,9 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
               </DropdownMenu>
               {choosing === item.id && item.bot && (
                 <div className="kc-bot-choose">
+                  {item.bot.full && (
+                    <small className="kc-bot-full">{t`会话表满了，又都勾着：新会话不再记下。取消勾几个，新会话才进得来。`}</small>
+                  )}
                   {item.bot.chats.length === 0 ? (
                     <small>{t`还没有会话：在企业微信里给机器人发一句话或把它拉进群，会话会出现在这里。`}</small>
                   ) : (

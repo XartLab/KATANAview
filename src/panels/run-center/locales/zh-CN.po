@@ -408,6 +408,10 @@ msgstr "企业微信管理后台 › 智能机器人：接收消息方式选「A
 msgid "会话"
 msgstr "会话"
 
+#: src/panels/run-center/Channels.tsx
+msgid "会话表满了，又都勾着：新会话不再记下。取消勾几个，新会话才进得来。"
+msgstr "会话表满了，又都勾着：新会话不再记下。取消勾几个，新会话才进得来。"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "你停下了这次运行"
 msgstr "你停下了这次运行"

@@ -73,7 +73,13 @@ export type DestinationMeta = {
 }
 
 /** 智能机器人渠道给界面看的：BotID、记下的会话、勾了哪几个；Secret 不回。连接状态由监控服务另外填。 */
-export type BotView = { botId: string; chats: BotChat[]; picked: string[] }
+export type BotView = {
+  botId: string
+  chats: BotChat[]
+  picked: string[]
+  /** 会话表满了、又全勾着：新会话不再记下（取消勾几个才能记新的）。 */
+  full: boolean
+}
 
 /** 邮件渠道给界面看的：除了授权码都回（用户自己填的，要认得出发到哪），授权码只回有没有。 */
 export type MailView = {
@@ -181,15 +187,19 @@ function decodeChat(value: unknown): BotChat | null {
   return { id, type, at }
 }
 
+/** 会话表按时刻收进上限，勾着的不丢（rememberChat 的规矩）。 */
+const chatsKeeping = (value: unknown, keep: ReadonlySet<string>) =>
+  (Array.isArray(value) ? value : [])
+    .flatMap((item) => decodeChat(item) ?? [])
+    .sort((a, b) => a.at - b.at)
+    .reduce<BotChat[]>((list, chat) => rememberChat(list, chat, MAX_CHATS, keep), [])
+
 function decodeBot(value: unknown): BotMeta {
   const raw = isRecord(value) ? value : {}
-  const chats = (Array.isArray(raw.chats) ? raw.chats : [])
-    .flatMap((item) => decodeChat(item) ?? [])
-    .reduce<BotChat[]>((list, chat) => rememberChat(list, chat), [])
   const picked = Array.isArray(raw.picked)
     ? [...new Set(raw.picked.filter((item): item is string => typeof item === 'string' && CHAT_ID.test(item)))]
     : []
-  return { chats, picked: picked.slice(0, MAX_CHATS) }
+  return { chats: chatsKeeping(raw.chats, new Set(picked)), picked: picked.slice(0, MAX_CHATS) }
 }
 
 function decodeMeta(value: unknown): DestinationMeta | null {
@@ -333,7 +343,16 @@ export function createAlertStore(options: {
         host: null,
         signed: false,
         ...(creds
-          ? { bot: { botId: creds.botId, chats: [...(stored?.chats ?? [])], picked: [...(stored?.picked ?? [])] } }
+          ? {
+              bot: {
+                botId: creds.botId,
+                chats: [...(stored?.chats ?? [])],
+                picked: [...(stored?.picked ?? [])],
+                full:
+                  (stored?.chats.length ?? 0) >= MAX_CHATS &&
+                  (stored?.chats ?? []).every((chat) => stored?.picked.includes(chat.id)),
+              },
+            }
           : {}),
       }
     }
