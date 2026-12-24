@@ -167,5 +167,7 @@ export function draftRule(draft: AlertDraft, last: number | null, precision: num
       return { condition, price: draft.amount ?? 0, upper: null, window: draft.window }
     case 'level':
       return { condition, price, upper: null, window: null }
+    case 'date':
+      return { condition, price: draft.price, upper: null, window: null }
   }
 }

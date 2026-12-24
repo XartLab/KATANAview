@@ -57,6 +57,10 @@ function holds(rule: AlertRule, price: number, trail: Trail): boolean {
       return price > rule.price
     case 'less':
       return price < rule.price
+    case 'atLeast':
+      return price >= rule.price
+    case 'atMost':
+      return price <= rule.price
     case 'inside':
       return inside(rule, price)
     case 'outside':
