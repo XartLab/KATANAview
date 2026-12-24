@@ -10,7 +10,7 @@
 | 开发工作台 | 先确认本机行情服务是否在运行。已有服务直接 `pnpm dev:loop`，没有则另开终端 `pnpm dev:service`。工作台和白板共享整包开发服务器，Vitest UI 监听工作区、搜索、行情和交易组件。最小复现、调试逐模块转换用 `pnpm dev:modules`。 |
 | 改一处 | 用 `pnpm dev:related src/panels/kit/lazy-body.ts` 运行直接关联的 Vitest 测试。跨模块用 `pnpm dev:changed origin/main`。配置或公共入口变化可能命中全仓。单独查格式、规则用 `pnpm exec vp check 路径`，只对本次编辑文件使用 `--fix`。 |
 | 检查与缓存 | `pnpm dev:plan` 先看任务图和失效原因，`pnpm dev:verify` 并行做工作台单测、类型和 lint。用 `pnpm exec vp run --last-details` 追踪缓存输入。怀疑误命中时用 `pnpm exec vp run --no-cache workbench:verify`。保持本地缓存，不上传源码或账户数据。 |
-| 首屏、切换卡顿 | 先建好仓库草稿目录。空闲端口运行 `pnpm dev:profile .scratchpad/before --port 5196`，打开同一个工作区，重复同一动作，终端按 p 再回车写出 CPU 记录。改完换成 after 复测。若需要服务数据，端口需在本机服务允许的来源内。浏览器 Performance 分别看首次内容绘制、点击到下一布局绘制、行情和报告就绪。对比同一账户和布局，记录冷启动与热切换，切换至少三轮取中位数，沿用 #3100 的对照方法。 |
+| 首屏、切换卡顿 | 在 PowerShell 选空闲端口运行 `pnpm dev:profile (Join-Path $env:TEMP katana-before) --port 5193`，打开同一个工作区，重复同一动作，终端按 p 再回车写出 CPU 记录。改完换成 katana-after 复测。若需要服务数据，端口需在本机服务允许的来源内。浏览器 Performance 分别看首次内容绘制、点击到下一布局绘制、行情和报告就绪。对比同一账户和布局，记录冷启动与热切换，切换至少三轮取中位数，沿用 #3100 的对照方法。 |
 | 热更新退化 | `pnpm dev:debug` 查依赖预构建、转换和刷新边界。改一处 CSS 后核对页面没有重载、活动标签和输入内容还在。 |
 | 交付与库 | `pnpm dev:inspect` 生成带清单和源码映射的本地分析构建，检查 `dist/workbench-inspect/.vite/manifest.json` 的入口和动态导入。源码映射仅供本机排查。用 `pnpm dev:preview` 验生产行为。改图表库时 `pnpm --filter @katanaview/chart build` 走 vp pack。提交前按[测试约定](testing.md)跑门禁。 |
 
