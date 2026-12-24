@@ -19,6 +19,7 @@ import { BriefBody } from './BriefBody'
 import { briefDate, briefRequest } from './brief-request'
 import { NextDayBody } from './NextDayBody'
 import { newsOverflow } from './news-overflow'
+import { RecapPeriodsStrip } from './RecapPeriodsStrip'
 // 稿件格画的是分析组件的样式（kc-an-*）。那份样式按需加载，平常由同一块看板里的 A2UI 格（AnalysisSurface）带进来；
 // 看板里只有稿件格时没人带，字号、间距全掉回浏览器默认（#2755 截图发现），所以这里自己引一次（同一份 CSS 只进一次）。
 import '../../styles/analysis.css'
@@ -56,6 +57,8 @@ export function BriefTile({ ctx, module }: { ctx: PanelContext; module: BriefMod
       </PanelState>
     )
   const ready = agent.connected !== null && agentReady(host)
+  // 复盘的四段条（#2977）：指数分时由哪个连接提供（没有就由四段条自己写一句缺什么）。
+  const intraday = module === 'recap' ? datasetProvider('cn.intraday', connections, choices) : null
   const ask = (note?: string) => {
     void (async () => {
       // 新闻一天可能不止一次给的行数：先问一共几条，多出来的写进请求（取不到也照实写）。
@@ -90,15 +93,26 @@ ${note}`
       {module === 'nextDay' ? (
         <NextDayBody date={date} time={time} ready={ready} onAsk={ask} onConnect={connectAgent} openTable={openTable} />
       ) : (
-        <BriefBody
-          module={module}
-          date={date}
-          time={time}
-          ready={ready}
-          onAsk={ask}
-          onConnect={connectAgent}
-          openTable={openTable}
-        />
+        <>
+          {module === 'recap' && (
+            <RecapPeriodsStrip
+              date={date}
+              time={time}
+              query={intraday && ((dataset, params, signal) => intraday.query(dataset, params, signal))}
+              source={intraday?.source ?? null}
+              seconds={intraday?.spec.refresh.kind === 'interval' ? intraday.spec.refresh.seconds : null}
+            />
+          )}
+          <BriefBody
+            module={module}
+            date={date}
+            time={time}
+            ready={ready}
+            onAsk={ask}
+            onConnect={connectAgent}
+            openTable={openTable}
+          />
+        </>
       )}
     </div>
   )
