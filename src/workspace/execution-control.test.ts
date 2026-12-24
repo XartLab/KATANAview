@@ -26,7 +26,7 @@ async function setup() {
 describe('Agent 接口：交易', () => {
   it('Agent 手里只有读和提交待确认订单：没有下单、改单、撤单、接受、开关交易锁', async () => {
     const { api } = await setup()
-    expect(Object.keys(api.execution).sort()).toEqual(['orders', 'positions', 'status', 'submit'])
+    expect(Object.keys(api.execution).sort()).toEqual(['connections', 'orders', 'positions', 'status', 'submit'])
   })
 
   it('提交的订单先待确认，不在订单里；人接受后才下单、成交，Agent 读得到订单与仓位；提交记进操作日志', async () => {
