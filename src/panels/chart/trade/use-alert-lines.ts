@@ -45,7 +45,8 @@ export function useAlertLines({ api, symbol, ctx: { openDialog } }: ChartFeature
     if (!api) return
     return api.subscribeDblClick((event) => {
       const id = alertOfLine(event.hovered)
-      if (id) openDialog({ type: 'alert', id })
+      // 持仓提醒不进单条编辑窗（在仓位的「设持仓提醒…」里改，#3078）。
+      if (id && !alertMirror.get().book.alerts.find((alert) => alert.id === id)?.lot) openDialog({ type: 'alert', id })
     })
   }, [api, openDialog])
   // 图表一起拆掉时线不用一条条摘（引擎已经没了），只退订。

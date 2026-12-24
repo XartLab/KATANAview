@@ -104,6 +104,14 @@ describe('批次的提醒进告警簿', () => {
     expect(cleared.book.alerts).toEqual([])
   })
 
+  it('持仓提醒不能单条编辑（图上拖线、单条编辑窗都走 edit）：参数一处说了算，在批次里整组改（#3078）', () => {
+    const { book } = setLot(decodeAlerts(null))
+    const stop = book.alerts.find((alert) => alert.lot?.role === 'stop')!
+    const outcome = applyAlertAction(book, { type: 'edit', id: stop.id, patch: { price: 9 } }, NOW, newId)
+    expect(outcome.result).toMatchObject({ ok: false, message: { id: 'alerts.lot.editInLot' } })
+    expect(outcome.book).toBe(book)
+  })
+
   it('一条建不成，整组不动', () => {
     const first = setLot(decodeAlerts(null))
     const plan = lotReminderPlan(input)

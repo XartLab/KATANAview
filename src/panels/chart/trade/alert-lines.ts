@@ -71,7 +71,8 @@ export function syncAlertLines(
       price,
       title: title(alert, edge),
       color: active ? colors.active : colors.inactive,
-      draggable: active,
+      // 持仓提醒的线不能拖：参数在批次里整组改（#3078）。
+      draggable: active && !alert.lot,
     }
     const existing = lines.get(key)
     if (existing) {
@@ -82,7 +83,7 @@ export function syncAlertLines(
     }
     const line = chart.createPriceLine({ ...look, lineStyle: 'dashed', id: `${ALERT_LINE}${key}` })
     const stop = line.subscribeDrag(({ phase, price: next }) => {
-      if (phase === 'end') onMoved(alert.id, next, edge)
+      if (phase === 'end' && !alert.lot) onMoved(alert.id, next, edge)
     })
     lines.set(key, { line, stop })
   }

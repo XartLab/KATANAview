@@ -208,6 +208,11 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
     case 'edit': {
       const alert = find(action.id)
       if (!alert) return same(fail(/*i18n*/ { id: 'alerts.action.notFound', message: '提醒不存在' }))
+      // 持仓提醒（#3067）的价与到期由批次的参数（lot.setting）算出来，单条改了参数就对不上：在批次里整组改（setLot）。
+      if (alert.lot)
+        return same(
+          fail(/*i18n*/ { id: 'alerts.lot.editInLot', message: '持仓提醒在仓位的「设持仓提醒…」里按批次一起改' }),
+        )
       const { symbol, condition, price, upper, window, repeat, expiresAt, note } = action.patch
       const rule = {
         condition: condition ?? alert.condition,

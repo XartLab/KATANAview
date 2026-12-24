@@ -13366,6 +13366,11 @@ msgstr "Open interest"
 msgid "execution.levels.stale"
 msgstr "The position or its exits changed. Refresh and try again."
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.lot.editInLot"
+msgstr "Edit lot reminders together from Set lot reminders… on the position"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "持仓时长"
 msgstr "Holding time"

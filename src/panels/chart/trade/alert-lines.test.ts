@@ -78,6 +78,35 @@ describe('图上的提醒线', () => {
     expect(moved).toEqual([['a', 105]])
   })
 
+  it('持仓提醒（#3078）的止盈止损线写明是哪条、不能拖：一个批次的参数在仓位的「设持仓提醒…」里一起改；到期提醒不画线', () => {
+    const { chart, created, drag } = fakeChart()
+    const moved: string[] = []
+    const lot = {
+      account: 'acc',
+      trade: 't',
+      cost: 10,
+      day: '2026-09-28',
+      setting: { targetPct: 10, stopPct: 5, due: null, leadDays: 1 },
+    }
+    syncAlertLines(
+      new Map(),
+      [
+        alert('tp', { condition: 'atLeast', price: 11, lot: { ...lot, role: 'target' } }),
+        alert('sl', { condition: 'atMost', price: 9.5, lot: { ...lot, role: 'stop' } }),
+        alert('due', { condition: 'date', price: Date.UTC(2026, 9, 13, 1, 15), lot: { ...lot, role: 'due' } }),
+      ],
+      chart,
+      COLORS,
+      (id) => moved.push(id),
+    )
+    expect(created.map(({ title, draggable }) => [title, draggable])).toEqual([
+      ['止盈 ≥', false],
+      ['止损 ≤', false],
+    ])
+    drag(`${ALERT_LINE}sl`, { phase: 'end', price: 9 })
+    expect(moved).toEqual([])
+  })
+
   it('提醒变了：价格、条件改的改线，没了的摘掉并退订，新的加上', () => {
     const { chart, created, removed, listening } = fakeChart()
     const lines = new Map<string, AlertLine>()

@@ -13366,6 +13366,11 @@ msgstr "持仓"
 msgid "execution.levels.stale"
 msgstr "持仓或保护单已变化，请刷新后重试"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.lot.editInLot"
+msgstr "持仓提醒在仓位的「设持仓提醒…」里按批次一起改"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "持仓时长"
 msgstr "持仓时长"
