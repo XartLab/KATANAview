@@ -44,10 +44,29 @@ describe('主图订单簿热力（#838）', () => {
     expect(cells).toMatchObject([
       { left: 121, top: 190, width: 2, height: 20, color: 'blue' },
       { left: 121, top: 150, width: 2, height: 20, color: 'red' },
+      { left: 368, top: 190, width: 32, height: 20, color: 'blue' },
+      { left: 241, top: 150, width: 159, height: 20, color: 'red' },
     ])
     expect(cells[0].alpha).toBeLessThan(cells[1].alpha)
     expect(paint(heat.primitive, 2, 10)[1]).toMatchObject({ left: 222, top: 100, width: 4, height: 40 })
     expect(paint(heat.primitive, 1, 70)).toEqual([])
+  })
+
+  it('右侧条形只取最新实测盘口，按同屏最大单档归一。历史、移出末根、无留白和断流不画条', () => {
+    const heat = new BookHeat(1)
+    heat.history([sample(end - 30_000, 500)])
+    expect(paint(heat.primitive)).toHaveLength(1)
+    heat.depth({ ...sample(end, 2), snapshot: true })
+    heat.depth({ ...sample(end + SAMPLE_MS, 1), snapshot: true })
+    const now = paint(heat.primitive)
+    expect(now).toHaveLength(4)
+    expect(now.at(-1)).toMatchObject({ left: 241, top: 190, width: 159, color: 'blue' })
+    expect(paint(heat.primitive, 2).every(({ width }) => width === 4)).toBe(true)
+    heat.reset()
+    heat.depth({ ...sample(end - SAMPLE_MS), snapshot: true })
+    expect(paint(heat.primitive)).toHaveLength(1)
+    heat.reset()
+    expect(paint(heat.primitive)).toEqual([])
   })
 
   it('先订后补，同秒以实时为准，增量绝对量与撤单不回写旧秒，过期或断流后清空', () => {
@@ -126,7 +145,7 @@ describe('主图订单簿热力（#838）', () => {
       start: end - HISTORY_MS,
     })
     update({ ...sample(end), snapshot: true })
-    expect(paint(layer)).toHaveLength(1)
+    expect(paint(layer)).toHaveLength(2)
     status!(false)
     expect(report).toHaveBeenLastCalledWith('offline')
     expect(history.mock.calls[0][0].signal.aborted).toBe(true)

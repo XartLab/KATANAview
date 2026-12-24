@@ -35,6 +35,7 @@ export class BookHeat {
   private book = new OrderBook()
   private cache: Cache = { scale: '', columns: new Map() }
   private samples = new Map<number, DepthSnapshot>()
+  private latest: DepthSnapshot | null = null
   private redraw = () => {}
   constructor(private readonly tick: number) {}
 
@@ -46,11 +47,12 @@ export class BookHeat {
     detached: () => {
       this.redraw = () => {}
     },
-    draw: (scope) => drawHeat(scope, this.samples.values(), this.tick, this.cache),
+    draw: (scope) => drawHeat(scope, this.samples.values(), this.tick, this.cache, this.latest),
   }
 
   reset() {
     this.book = new OrderBook()
+    this.latest = null
     this.samples.clear()
     this.cache.columns.clear()
     this.redraw()
@@ -79,6 +81,7 @@ export class BookHeat {
       asks: nearest(book.asks, book.bestAsk(), this.tick),
     }
     this.samples.set(second(sample.time), sample)
+    this.latest = populated(sample) ? sample : null
     const cutoff = second(sample.time - HISTORY_MS)
     for (const key of this.samples.keys()) {
       if (key >= cutoff) break
@@ -119,7 +122,13 @@ function project({ dpr, height, y }: PrimitiveScope, books: DepthSnapshot[], tic
   return { books, rows, peak }
 }
 
-function drawHeat(scope: PrimitiveScope, samples: Iterable<DepthSnapshot>, tick: number, cache: Cache) {
+function drawHeat(
+  scope: PrimitiveScope,
+  samples: Iterable<DepthSnapshot>,
+  tick: number,
+  cache: Cache,
+  latest: DepthSnapshot | null,
+) {
   const { ctx, dpr, bars, options, x, priceAt, height } = scope
   if (!bars.length) return
   const step = barStep(bars, options.intervalMs)
@@ -166,6 +175,20 @@ function drawHeat(scope: PrimitiveScope, samples: Iterable<DepthSnapshot>, tick:
       const strength = heatPosition(Math.abs(value), 0, peak) ?? 0
       ctx.globalAlpha = 0.16 + (0.5 - 0.16) * strength
       ctx.fillRect(left, top, width, height)
+    }
+  }
+  // OpenMarket 同页的最新挂单条。分钟图上单秒往往不足一个像素，不把热力带向前或向后拉长。
+  // 只用最后一根之后的留白，与时间列隔开一个设备像素；最新整本单独归一，不拿历史峰值压小现在的量。
+  const last = bars[bars.length - 1].time
+  const edge = Math.floor(scope.width * dpr)
+  const room = edge - Math.ceil(x(bars.length) * dpr) - 1
+  if (latest && latest.time >= last && latest.time < last + step && at(last) >= 0 && room > 0) {
+    const current = project(scope, [latest], tick)
+    for (const [top, { value, height }] of current.rows) {
+      const width = Math.max(1, Math.round((room * Math.abs(value)) / current.peak))
+      ctx.fillStyle = value > 0 ? options.colors.bid : options.colors.ask
+      ctx.globalAlpha = 0.5
+      ctx.fillRect(edge - width, top, width, height)
     }
   }
   ctx.restore()
