@@ -129,7 +129,7 @@ describe('install-git-hooks（prepare）', () => {
 
 // 钩子文件要有执行位，git 才会跑它（Windows 的 Git 不看这一位，Linux / macOS 看）；进仓库时的权限位就是 100755。
 describe('钩子文件', () => {
-  it.each(['prepare-commit-msg', 'post-checkout'])('%s 有执行位', (hook) => {
+  it.each(['prepare-commit-msg', 'post-checkout', 'pre-commit'])('%s 有执行位', (hook) => {
     const file = statSync(resolve(HOOKS, hook))
     expect(file.isFile()).toBe(true)
     // Windows 的 stat 不提供 Unix 执行位。各平台都核对 Git 索引，Unix 还要核对工作副本。

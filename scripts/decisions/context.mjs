@@ -3,15 +3,56 @@ import { common, routes } from './routes.mjs'
 
 const normalize = (p) => p.replaceAll('\\', '/').replace(/^\.\//, '')
 const unique = (items) => [...new Set(items)]
-const applies = (route, paths) => paths.some((p) => route.file.test(p))
+const owners = new Map(routes.flatMap((r) => (r.owns?.split(' ') ?? []).map((name) => [name, r])))
+export const businessFile = (p) => /^(?:src|packages\/[^/]+\/src)\/.*\.(?:[cm]?[jt]sx?|css|rs)$/.test(p)
+
+// 先按目录确定责任范围。新增面板、服务模块、包和应用层不能靠 .tsx 或文件名碰巧命中某条规则。
+export function owner(p) {
+  const key =
+    p.match(/^(?:src\/panels|packages\/service\/src)\/[^/]+(?=\/)/)?.[0] ?? p.match(/^(?:src|packages)\/[^/]+/)?.[0]
+  return owners.get(key)
+}
+const applies = (route, p) => owner(p) === route || route.file.test(p)
+
+// 短词完全落在长词里才丢弃。另一次独立出现仍然算，重叠但不包含的不同意图也都保留。
+function hints(text) {
+  const words = routes.flatMap((route) =>
+    [...text.matchAll(new RegExp(route.task.source, route.task.flags + 'g'))].map((m) => ({
+      route,
+      start: m.index,
+      end: m.index + m[0].length,
+    })),
+  )
+  words.sort((a, b) => a.start - b.start || b.end - a.end)
+  const selected = new Set()
+  let last
+  for (const word of words) {
+    if (last && word.end <= last.end && (word.start !== last.start || word.end !== last.end)) continue
+    selected.add(word.route)
+    last = word
+  }
+  return selected
+}
+
+function select(task, paths) {
+  const direct = hints(task)
+  // 来源只作匹配，不据原票中的路径读取文件。显式指到代码时即使没有业务术语也能定界。
+  const mentioned = task.match(/\b(?:src|packages)\/[\w./-]+\.(?:[cm]?[jt]sx?|rs|css)\b/g) ?? []
+  paths = [...paths, ...mentioned]
+  for (const route of routes) if (paths.some((p) => applies(route, p))) direct.add(route)
+  // 同一个用户流程的生产端和消费端一起查，不沿共享组件无限扩散到所有流程。
+  const flows = new Set([...direct].flatMap((r) => r.flows?.split(' ') ?? []))
+  for (const [, id] of task.matchAll(/\b(J\d+)\b/gi)) flows.add(id.toUpperCase())
+  return routes.filter((r) => direct.has(r) || r.flows?.split(' ').some((id) => flows.has(id)))
+}
 
 export function affectedTests(files) {
-  const paths = files.map(normalize).filter((p) => /^(?:src|packages)\/.*\.[cm]?[jt]sx?$/.test(p))
-  return unique(routes.filter((r) => applies(r, paths)).flatMap((r) => r.tests ?? []))
+  const paths = files.map(normalize).filter(businessFile)
+  return unique(select('', paths).flatMap((r) => r.tests ?? []))
 }
 
 function matches(repo, task, paths) {
-  const selected = routes.filter((r) => r.task.test(task) || applies(r, paths))
+  const selected = select(task, paths)
   const ids = new Set(selected.flatMap((r) => r.ids?.split(' ') ?? []))
   for (const { key, file } of repo.entries.values()) if (paths.includes(file)) ids.add(key)
   // 票里直接点名 ADR 时也要找得到，不能把 issue #0016 当成决定。
@@ -40,13 +81,20 @@ function describe(item) {
 export function context(repo, task = '', files = []) {
   const paths = unique(files.map(normalize))
   const { selected, ids } = matches(repo, task, paths)
-  const unknown = paths.filter((p) => !selected.some((r) => r.file.test(p)) && !common.includes(p))
+  const unknown = paths.filter((p) =>
+    businessFile(p) ? !owner(p) : !selected.some((r) => applies(r, p)) && !common.includes(p),
+  )
   const result = [
     '开工与复核 · 先查原条及修订，已定不重问。范围冲突点名出处，未决取舍交人。',
     'AGENTS.md · docs/agents/invariants.md · docs/product/README.md · docs/agents/domain.md',
     ...repo.invariants.filter((s) => /不画假数据|controller\.panelAction|Agent 的输出|阈值/.test(s)),
     '通用规范见 docs/contributing/{code-style,workflow,testing,local-ci}.md。核对真实结果、失败与恢复，未验证单列。',
   ]
+  if (!paths.length || !selected.some((r) => r.flows))
+    result.push(
+      '流程索引（按用户结果核对，非命中清单） · ' +
+        [...repo.journeys].map(([id, title]) => id + ' ' + title).join(' / '),
+    )
   if (!selected.length && !ids.size) result.push('未匹配专项规则，按领域文档核查任务、术语和边界。')
   if (unknown.length) result.push(`未匹配路径（需核对） ${JSON.stringify(unknown)}`)
   for (const r of selected) if (r.probe) result.push(`复核 · ${r.probe}`)
@@ -61,12 +109,14 @@ export function context(repo, task = '', files = []) {
   const related = unique(
     selected.flatMap((r) => {
       const pinned = repo.history.filter((h) => r.decisions?.some((word) => h.title.includes(word)))
-      const latest = repo.history.find((h) => r.task.test(h.title))
+      const latest = repo.history.find((h) => hints(h.title).has(r))
       return latest ? [...pinned, latest] : pinned
     }),
   )
   for (const h of related) result.push(`历史线索 · docs/decisions.md:${h.line} ${h.title}`)
   const tests = unique(selected.flatMap((r) => r.tests ?? []))
+  const manual = selected.filter((r) => r.ids && !r.tests?.length).map((r) => r.ids)
+  if (manual.length) result.push('无专项单测，需按原条复核 · ' + manual.join(' / '))
   if (tests.length) result.push(`关联单测（尚未运行） · ${tests.join(' ')}`)
   return result.join('\n')
 }

@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { catalog, inspect } from './decisions/catalog.mjs'
 import { affectedTests, context } from './decisions/context.mjs'
+import { working } from './decisions/guard.mjs'
 import {
   chunkArgs,
   hubNotice,
@@ -61,15 +62,17 @@ const untracked = paths(git(['ls-files', '--others', '--exclude-standard', '-z']
 const touched = [...new Set([...tracked, ...untracked])]
 const changed = touched.filter((f) => existsSync(f))
 const code = changed.filter((f) => CODE.test(f))
-const tested = [...new Set([...changed.filter((f) => TESTED.test(f)), ...affectedTests(touched)])]
+const impact = working(touched)
+const required = affectedTests(impact.paths)
+const tested = [...new Set([...changed.filter((f) => TESTED.test(f)), ...required])]
 
 console.log(`改动文件 ${changed.length} 个（基准 ${want} 的分叉点）`)
-const problems = inspect()
+const problems = [...inspect(), ...impact.errors]
 if (problems.length) {
   console.error(problems.join('\n'))
   process.exit(1)
 }
-console.log(context(catalog(), '', touched))
+console.log(context(catalog(), '', impact.paths))
 
 // 怎么调 pnpm 见 quick-related.mjs 的 pnpmCommand：不经 shell，Windows 上只认 pnpm 自己传进来的路径。
 const pnpm = pnpmCommand(process.env, process.platform, process.execPath)
@@ -148,6 +151,8 @@ else {
   if (!listing) fail('相关单测（列举）', '列不出相关测试，不知道该跑什么')
   else {
     const plan = planRun({ ...listing, budget, slow: slowTests })
+    const missing = required.filter((file) => !listing.testFiles.includes(file) || !plan.files.includes(file))
+    if (missing.length) fail('ADR 关联单测', '没有进入执行清单 ' + missing.join('、'))
     // 自检：改动的测试文件要认出它自己，认不出就是列举坏了（#2294 的路径写法就是这样），不许当「没有相关测试」放过。
     if (plan.broken.length) fail('相关单测（列举自检）', `改动的测试文件没被认出：${plan.broken.join('、')}，列举坏了`)
     console.log(

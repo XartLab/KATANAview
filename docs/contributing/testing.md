@@ -3,7 +3,7 @@
 - **先补测试再改行为。** 交付前 `pnpm test`、`pnpm typecheck`、`pnpm build` 都要过；动了界面、图表或启动与连接的路径再跑 `pnpm test:e2e`（只有冒烟集，见下），改了界面还要自己点一遍、贴截图。
 - **开发中用快门禁 `pnpm test:quick`**（`scripts/test-quick.mjs`，#1008）：取相对主干 main 的改动（含未提交与未跟踪；远端按地址认 `XartLab/KATANAview`，
   不认名字，#2294），只对改动文件跑 `vp check`，
-  跑结构与[决定检查](../agents/domain.md)。除 import 图上的相关单测，还按改动路径补跑对端单测，例如改 A 股存档也查内置工具的交易日。删除或改名也按原路径匹配。关联测试通过仅说明覆盖到的条件成立，用户流程仍要核对未测环节和跳过的步骤。
+  跑结构与[决定检查](../agents/domain.md)。除 import 图上的相关单测，还按改动、直接依赖与业务流程补跑对端单测，例如改 A 股存档也查内置工具的交易日。删除或改名也按原路径匹配。指定测试若未被测试框架识别或未入执行清单，快检失败。关联测试通过仅说明覆盖到的条件成立，用户流程仍要核对未测环节和跳过的步骤。
   knip、文档链接、许可证、内部名、国际化、包打包留给[本机整批门禁](local-ci.md)。
   `TEST_QUICK_BASE=HEAD pnpm test:quick` 把基准换成 HEAD（只看还没提交的改动）。
   **相关单测有预算（#2232）**：先用 `scripts/list-related-tests.mjs`（vitest Node API，只列不跑）列出每个改动文件的相关测试；超过 `QUICK_TEST_FILE_BUDGET`（80，`scripts/quick-related.mjs`）个的枢纽文件
