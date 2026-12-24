@@ -99,8 +99,8 @@ test('持仓提醒：按买入批次设止盈止损，行情碰到止损触发�
     await expect(todayLot).toContainText('20.67')
     // 双向刻度画出来了：有宽度，现价点用的是涨跌色（读出来的不是透明）。
     const dot = firstLot.locator('.kc-lot-range-dot')
-    expect((await dot.boundingBox())?.width ?? 0).toBeGreaterThan(0)
-    expect(await dot.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
+    await expect.poll(async () => (await dot.boundingBox())?.width ?? 0).toBeGreaterThan(0)
+    await expect(dot).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await dialog.getByRole('button', { name: '保存提醒' }).click()
     await expect(dialog).toHaveCount(0)
     await expect(account(page).getByRole('list', { name: '持仓提醒' })).toContainText('按买入批次 6 条提醒生效')

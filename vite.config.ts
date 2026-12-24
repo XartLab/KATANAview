@@ -36,6 +36,9 @@ const ISOLATED = [
   'src/shell/connections/DatasetSourcesPane.test.tsx',
   // 台账面板的空态单测 vi.mock 了数据源的订阅（#1076），共用 worker 里 mock 不生效。
   'src/panels/ledger-tables/empty-states.test.tsx',
+  // 运行中心的急停钮 vi.mock 了台账钩子（use-ledger）：同一个 worker 里别的文件先加载了真的 use-ledger，mock 就不生效
+  //（#3067 的相关单测把它和台账类面板的测试排进同一个 worker，稳定红在 host.ledger 是 undefined）。
+  'src/panels/run-center/MonitorView.test.tsx',
   // 自选的服务端渲染替换订阅和日线准备，不能复用已加载真实订阅的模块。
   'src/panels/watchlist/WatchlistBody.test.tsx',
 ]
