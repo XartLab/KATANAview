@@ -6647,12 +6647,20 @@ msgstr "假封"
 msgid "偏好"
 msgstr "偏好"
 
-#: src/analysis/ashare-tools.ts
+#. js-lingui-explicit-id
+#: src/analysis/emotion-levels.ts
+msgid "analysis.emotion-level.cold"
+msgstr "偏弱"
+
 #: src/analysis/cycle-tools.ts
 msgid "偏弱"
 msgstr "偏弱"
 
-#: src/analysis/ashare-tools.ts
+#. js-lingui-explicit-id
+#: src/analysis/emotion-levels.ts
+msgid "analysis.emotion-level.warm"
+msgstr "偏强"
+
 #: src/analysis/cycle-tools.ts
 msgid "偏强"
 msgstr "偏强"
@@ -12361,7 +12369,11 @@ msgstr "引的是 {0} 这一行"
 msgid "引的是整张表（{0} 行）"
 msgstr "引的是整张表（{0} 行）"
 
-#: src/analysis/ashare-tools.ts
+#. js-lingui-explicit-id
+#: src/analysis/emotion-levels.ts
+msgid "analysis.emotion-level.frozen"
+msgstr "弱势"
+
 #: src/analysis/cycle-tools.ts
 msgid "弱势"
 msgstr "弱势"
@@ -12379,7 +12391,11 @@ msgctxt "tooltip"
 msgid "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 msgstr "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 
-#: src/analysis/ashare-tools.ts
+#. js-lingui-explicit-id
+#: src/analysis/emotion-levels.ts
+msgid "analysis.emotion-level.strong"
+msgstr "强势"
+
 #: src/analysis/cycle-tools.ts
 msgid "强势"
 msgstr "强势"
@@ -16777,6 +16793,14 @@ msgstr "每日数据汇总"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-daily-digest.title"
 msgstr "每日数据汇总"
+
+#: src/analysis/sentiment-compare.ts
+msgid "每日汇总里没有前一个交易日 {before} 的存档"
+msgstr "每日汇总里没有前一个交易日 {before} 的存档"
+
+#: src/analysis/sentiment-compare.ts
+msgid "每日汇总里还没有 {date} 这一行（收盘存档后才有）"
+msgstr "每日汇总里还没有 {date} 这一行（收盘存档后才有）"
 
 #: src/analysis/tools.ts
 msgid "每根收益"
@@ -22139,6 +22163,10 @@ msgstr "返回列表"
 msgid "返回看盘"
 msgstr "返回看盘"
 
+#: src/analysis/sentiment-compare.ts
+msgid "还不知道情绪分是哪一天的"
+msgstr "还不知道情绪分是哪一天的"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgid "还不能出声"
 msgstr "还不能出声"
@@ -23659,6 +23687,10 @@ msgstr "那天不是交易日"
 msgid "那天没有 {key} 这一行"
 msgstr "那天没有 {key} 这一行"
 
+#: src/analysis/sentiment-compare.ts
+msgid "那天的存档里没有这一项"
+msgstr "那天的存档里没有这一项"
+
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "那天的涨停原因里找不到带这个题材的票"
 msgstr "那天的涨停原因里找不到带这个题材的票"
@@ -24057,7 +24089,11 @@ msgstr "集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 
 msgid "service.alpaca.note"
 msgstr "需要 Alpaca 的密钥（免费账户即可，模拟盘密钥也行）。默认 IEX 行情，只覆盖约 2.5% 的成交量，要全市场行情需订阅 SIP；盘口只有买一卖一，没有深度；成交不带主动方；历史按拆股调整；没有回放与下单"
 
-#: src/analysis/ashare-tools.ts
+#. js-lingui-explicit-id
+#: src/analysis/emotion-levels.ts
+msgid "analysis.emotion-level.neutral"
+msgstr "震荡"
+
 #: src/analysis/cycle-tools.ts
 msgid "震荡"
 msgstr "震荡"

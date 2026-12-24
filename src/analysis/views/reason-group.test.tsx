@@ -113,8 +113,8 @@ describe('一组读数的停住说明', () => {
       />,
     )
     expect(count(pulse, NOTE)).toBe(1)
-    const sentiment = render(<SentimentView score={57} stale={stale} />)
+    const sentiment = render(<SentimentView score={57} level={3} stale={stale} />)
     expect(count(sentiment, NOTE)).toBe(1)
-    expect(count(render(<SentimentView score={57} />), NOTE)).toBe(0)
+    expect(count(render(<SentimentView score={57} level={3} />), NOTE)).toBe(0)
   })
 })

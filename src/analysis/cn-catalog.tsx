@@ -23,6 +23,8 @@ import { FearGreedBoardView } from './adapters/FearGreedBoardView'
 import { RpsBoardView } from './adapters/RpsBoardView'
 import { rpsParams } from './rps-model'
 import { SentimentView } from './adapters/SentimentView'
+import { emotionLevelIndex } from './emotion-levels'
+import { sentimentCompare } from './sentiment-compare'
 import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
 import { createBoardRotationComponents } from './board-rotation-catalog'
@@ -164,7 +166,10 @@ const SentimentApi = {
   schema: z
     .object({
       score: VALUE.describe('评分 0 到 100，用 field 取'),
+      level: VALUE.optional().describe('档位 emotionLabel'),
       basis: DynamicStringSchema.optional().describe('评分口径一句话'),
+      date: VALUE.optional().describe('分数那天'),
+      digest: VALUE.optional().describe('cn.dailyDigest 表，今昨取 date 与前一交易日'),
       today: VALUE.optional().describe('今日四项 { limitUp, limitDown, sealRate（小数）, broken }'),
       yesterday: VALUE.optional().describe('昨日四项，同 today'),
     })
@@ -403,9 +408,20 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
       const { i18n } = useLingui()
       const reason = (problem: unknown) => renderProblem(problem as Parameters<typeof renderProblem>[0], i18n)
       const score = valueOf(props.score, reason)
+      const raw = (value: unknown) => (isStaleValue(value) ? value.value : value)
+      const level = raw(props.level)
+      const date = raw(props.date)
+      // 今昨两列（#3115）：给了汇总表就按日期从里面挑（汇总表只有两行，每次渲染现挑）；没给用 today / yesterday（Agent 自己取的数）。
+      const digest = props.digest === undefined ? undefined : tableData(props.digest)
+      const picked =
+        digest === undefined
+          ? undefined
+          : digest.reason !== null
+            ? sentimentCompare([], null, reason(digest.reason))
+            : sentimentCompare(digest.rows, typeof date === 'string' ? date : null)
       const stats = (value: unknown) => {
         if (value === undefined) return undefined
-        const record = asRecord(isStaleValue(value) ? value.value : value)
+        const record = asRecord(raw(value))
         const read = (key: string, scale = 1) => {
           const { value: number, reason: why } = valueOf(record[key], reason)
           return why === undefined ? (number === null ? null : number * scale) : { value: number, reason: why }
@@ -421,10 +437,11 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
         <SentimentView
           score={score.value}
           reason={score.reason}
+          level={emotionLevelIndex(level, score.value)}
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
-          today={stats(props.today)}
-          yesterday={stats(props.yesterday)}
-          stale={staleIn([props.score, props.today, props.yesterday])}
+          today={picked ? picked.today : stats(props.today)}
+          yesterday={picked ? picked.yesterday : stats(props.yesterday)}
+          stale={staleIn([props.score, props.digest, props.today, props.yesterday])}
         />
       )
     }),
