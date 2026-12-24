@@ -21,7 +21,11 @@ export type PriceScaleOptions = {
   centerOn?: number | null
 }
 
+/** 可画层在最高价和最低价之外分别需要的最小空间，单位 CSS 像素。 */
+export type ScaleMargins = { above: number; below: number }
+
 const TINY = 1e-12
+const MIN_INNER = 0.05
 /** 包络参数与缓动死区，照 OpenMarket（headroom 0.08、slack max(1.05 + 2 × headroom, 1.6)、0.5px）。 */
 const ENVELOPE = { headroom: 0.08, slack: 1.6 }
 const EASE_DEADBAND_PX = 0.5
@@ -113,27 +117,46 @@ export class PriceScale {
    * 用可见范围的最低、最高价与百分比基准更新；手动模式下只更新基准（force 时手动也贴合一次，锁定比例时量比例前用）。
    * ease：只定目标，由 ease() 逐帧追过去。
    */
-  autoFit(low: number, high: number, base: number, how: 'snap' | 'ease' = 'snap', force = false) {
+  autoFit(
+    low: number,
+    high: number,
+    base: number,
+    how: 'snap' | 'ease' = 'snap',
+    force = false,
+    margins?: ScaleMargins,
+  ) {
     this.base = base
     if (!this.autoScale && !force) return
     let a = this.toT(Math.min(low, high))
     let b = this.toT(Math.max(low, high))
     if (!Number.isFinite(a) || !Number.isFinite(b)) return
     // 围绕基准价对称：只在常规坐标下（对数、百分比的「正中」不是同一个意思）；上下取离基准价更远的那一边，边距照旧。
-    if (this.centerOn !== null && this.mode === 'normal' && Number.isFinite(this.centerOn)) {
-      const reach = Math.max(Math.abs(this.centerOn - a), Math.abs(b - this.centerOn))
-      a = this.centerOn - reach
-      b = this.centerOn + reach
+    const center = this.mode === 'normal' && Number.isFinite(this.centerOn) ? this.centerOn : null
+    if (center !== null) {
+      const reach = Math.max(Math.abs(center - a), Math.abs(b - center))
+      a = center - reach
+      b = center + reach
     }
     if (b - a < TINY) {
       const pad = this.mode === 'log' ? 0.005 : Math.abs(a) * 0.005 || 1
       a -= pad
       b += pad
     }
-    const inner = Math.max(0.05, 1 - this.marginTop - this.marginBottom)
+    let { marginTop, marginBottom } = this
+    if (margins && this.autoScale && this.height > 0) {
+      // 先在变换后的价格方向留白，反转只在 yOf 做一次。窗格小到放不下时优先保留价格。
+      const symmetric = center !== null ? Math.max(margins.above, margins.below) : null
+      const top = Math.max(marginTop, (symmetric ?? margins.above) / this.height)
+      const bottom = Math.max(marginBottom, (symmetric ?? margins.below) / this.height)
+      if (top + bottom <= 1 - MIN_INNER) {
+        marginTop = top
+        marginBottom = bottom
+      }
+    }
+    const inner = Math.max(MIN_INNER, 1 - marginTop - marginBottom)
     const span = (b - a) / inner
-    this.targetMin = a - span * this.marginBottom
-    this.targetMax = b + span * this.marginTop
+    this.targetMin = a - span * marginBottom
+    this.targetMax = b + span * marginTop
     if (this.envelope && this.fitted && !this.relative) this.applyEnvelope()
     if (how === 'snap' || !this.fitted || this.relative || force) {
       this.min = this.targetMin

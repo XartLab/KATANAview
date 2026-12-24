@@ -17,6 +17,27 @@ const make = (overrides: Partial<ConstructorParameters<typeof PriceScale>[0]> = 
 }
 
 describe('价格轴：自动范围 + 上下边距', () => {
+  it('倒置的对数轴仍在低价外留空间，移除标记后恢复用户边距', () => {
+    const scale = make({ mode: 'log', inverted: true })
+    scale.autoFit(100, 200, 150, 'snap', false, { above: 30, below: 90 })
+    expect(scale.yOf(100)).toBeCloseTo(90)
+    expect(scale.yOf(200)).toBeCloseTo(450)
+    scale.autoFit(100, 200, 150)
+    expect(scale.yOf(100)).toBeCloseTo(50)
+    expect(scale.yOf(200)).toBeCloseTo(450)
+  })
+
+  it('按基准价居中时两端留相同空间，收起窗格时优先保留行情', () => {
+    const scale = make({ centerOn: 150 })
+    const margins = { above: 90, below: 0 }
+    scale.autoFit(100, 200, 150, 'snap', false, margins)
+    expect(scale.yOf(200)).toBeCloseTo(90)
+    expect(scale.yOf(150)).toBeCloseTo(250)
+    scale.setHeight(50)
+    scale.autoFit(100, 200, 150, 'snap', false, margins)
+    expect(scale.yOf(200)).toBeCloseTo(5)
+  })
+
   it('可见最高价落在上边距处，最低价落在下边距处', () => {
     const scale = make()
     scale.autoFit(100, 200, 150)

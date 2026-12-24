@@ -19,7 +19,10 @@ import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
 /** 成交箭头在命中测试里的 id 前缀：单击 / 双击事件的 hovered 以它开头，后面是 FillMarker.id。 */
 export const FILL_MARKER_HIT = 'fill:'
 
-const ARROW = { half: 7, height: 11, gap: 4, line: 14, font: 12, weight: 600 }
+const ARROW = { half: 7, height: 11, gap: 4, line: 14, textGap: 1, font: 12, weight: 600 }
+
+// #719 约定超过三笔走聚合。这里仅限制自动留白，逐笔绘制和命中照旧。
+const MAX_RESERVED_ROWS = 3
 
 /** 开盘时间不晚于 time 的最后一根的序号；比第一根还早是 -1。 */
 function barOf(bars: PrimitiveScope['bars'], time: number): number {
@@ -96,6 +99,28 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
     }
   }
   const primitive: ChartPrimitive = {
+    // 参考 TradingView Lightweight Charts SeriesMarkersOptions.autoScale（2026-12-24 读）。
+    // 用实际画法计算，不把不同 K 线的高度相加，也不把像素当成价格。
+    autoscaleMargins(bars, from, to) {
+      if (!markers.length) return null
+      const stacks = new Map<string, { count: number; height: number }>()
+      let above = 0
+      let below = 0
+      for (const marker of markers) {
+        const index = barOf(bars, marker.time)
+        if (index < from || index > to) continue
+        const key = `${index}:${marker.side}`
+        // 最外一层到窗格边缘也留一个箭头间距。
+        const stack = stacks.get(key) ?? { count: 0, height: ARROW.gap }
+        if (stack.count >= MAX_RESERVED_ROWS) continue
+        stack.count++
+        stack.height += ARROW.gap + ARROW.height + (marker.text ? ARROW.line + ARROW.textGap : 0)
+        stacks.set(key, stack)
+        if (marker.side === 'buy') below = Math.max(below, stack.height)
+        else above = Math.max(above, stack.height)
+      }
+      return stacks.size ? { above, below } : null
+    },
     /** 最后画的在最上面，先从后往前找。 */
     hitTest(x, y) {
       for (let k = hitBoxes.length - 1; k >= 0; k--) {
@@ -145,13 +170,14 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
       /** 同一根同一侧已占到的外缘 y（设备像素；下一笔从它外面起画：箭头连文字一层一层往外叠）。 */
       const stacked = new Map<string, number>()
       const blocks = obstacles(scope)
+      // 按轴方向而非影线长度判断，开高低收相同的 K 线也能倒置。
+      const toLow = scope.priceAt(0) < scope.priceAt(scope.height) ? -1 : 1
       for (const marker of markers) {
         const index = barOf(scope.bars, marker.time)
         if (index < scope.visible.from || index > scope.visible.to) continue
         const bar = scope.bars[index]
         const buy = marker.side === 'buy'
         // 往外的方向（设备像素里 y 的正负）：买在最低价那一头、卖在最高价那一头（价格轴反过来时也对）
-        const toLow = scope.y(bar.low) >= scope.y(bar.high) ? 1 : -1
         const out = buy ? toLow : -toLow
         const edge = (buy ? scope.y(bar.low) : scope.y(bar.high)) * dpr
         if (edge < -40 || edge > (scope.height + 40) * dpr) continue
@@ -180,7 +206,8 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
         hitBoxes.push(area)
         if (!marker.text) continue
         const half = (ARROW.line / 2) * dpr
-        let textY = base + out * (half + dpr)
+        const gap = ARROW.textGap * dpr
+        let textY = base + out * (half + gap)
         const width = ctx.measureText(marker.text).width
         // 文字不出窗格：贴着右边缘时往左挪
         const margin = 2 * dpr
@@ -196,7 +223,7 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
               textY - half < block.bottom * dpr,
           )
           if (!hit) break
-          textY = out > 0 ? hit.bottom * dpr + half + dpr : hit.top * dpr - half - dpr
+          textY = out > 0 ? hit.bottom * dpr + half + gap : hit.top * dpr - half - gap
         }
         stacked.set(key, textY + out * half)
         ctx.fillStyle = withAlpha(options.colors.background, 0.7)

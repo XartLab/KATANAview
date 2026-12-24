@@ -56,6 +56,41 @@ const readoutColor = (page: Page, id: string) =>
   page.evaluate((id) => window.harness.chart!.studyReadout(null).find((item) => item.id === id)!.values[0].color, id)
 
 test.describe('导航按钮', () => {
+  test('悬停导航不盖住图底的标记，也不使价格轴跳动', async ({ page }) => {
+    await open(page, { buttons: { navigation: 'hover' } })
+    // 两层带字的成交箭头各 30px，最外侧留 4px。用录制行情的最低价量实际空间。
+    const height = 2 * 30 + 4
+    await page.evaluate((below) => {
+      document.getElementById('chart')!.style.right = '300px'
+      window.harness.chart!.attachPrimitive({ autoscaleMargins: () => ({ above: 0, below }) })
+    }, height)
+    const nav = page.locator(NAV)
+    const box = await plot(page)
+    const read = () =>
+      page.evaluate(() => {
+        const chart = window.harness.chart!
+        const { from, to } = chart.visibleTimeRange()!
+        const visible = chart
+          .mainSeries()
+          .bars()
+          .filter((bar) => bar.time >= from && bar.time <= to)
+        return chart.priceToCoordinate(Math.min(...visible.map((bar) => bar.low)))!
+      })
+    await page.mouse.move(box.x + box.width + 100, box.y + 100)
+    await expect(nav).toHaveCSS('opacity', '0')
+    const before = await stable(page, read)
+    await page.mouse.move(box.x + 200, box.y + 100)
+    await expect(nav).toHaveCSS('opacity', '1')
+    const after = await stable(page, read)
+    expect(after).toBeCloseTo(before)
+    const top = (await nav.boundingBox())!.y
+    // 使用行盒边缘判断，4px 外间距吸收价格轴缓动的亚像素余差。
+    expect(box.y + after + height - 4).toBeLessThan(top)
+    await page.evaluate(() => window.harness.chart!.applyOptions({ buttons: { navigation: 'hidden' } }))
+    await expect(nav).toHaveCount(0)
+    await expect.poll(read).toBeGreaterThan(after)
+  })
+
   test('悬停时指针在图上才出现，移开就收起；它在图下方居中，五个都点得到', async ({ page }) => {
     await open(page, { buttons: { navigation: 'hover' } })
     // 图缩到左边 500px，右边留出一块图外的地方给指针走开。

@@ -47,7 +47,7 @@ import { trackEngagement } from './engagement'
 import { attachInteraction } from './interaction'
 import { chartLabel, type ChartLabelId } from '../model/labels'
 import { createLatestButton } from './latest-button'
-import { createNavButtons, NAV_GAP } from './nav-buttons'
+import { createNavButtons, NAV_GAP, NAV_INSET } from './nav-buttons'
 import { createPaneButtons } from './pane-buttons'
 import { createStudyClock } from './study-clock'
 import { createSurface, type DeviceSize } from './surface'
@@ -586,11 +586,26 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   function primitiveExtent(pane: string, from: number, to: number, range: Extent) {
     for (const primitive of primitives) {
       if ((primitive.pane ?? 'main') !== pane) continue
+      const margins = primitive.autoscaleMargins?.(shown, from, to)
+      if (margins) {
+        range.margins = {
+          above: Math.max(range.margins?.above ?? 0, Number.isFinite(margins.above) ? margins.above : 0),
+          below: Math.max(range.margins?.below ?? 0, Number.isFinite(margins.below) ? margins.below : 0),
+        }
+      }
       const extent = primitive.autoscale?.(from, to)
       if (!extent) continue
       range.low = Math.min(range.low, extent.low)
       range.high = Math.max(range.high, extent.high)
     }
+    if (!range.margins || model.options.buttons.navigation === 'hidden') return
+    // 只给与按钮相交的窗格留空间。用户移入图表时再计算会让正要点的标记跳走。
+    const target = model.panes.find((item) => item.id === pane)
+    if (!target) return
+    const { box, price } = target
+    const overlap = Math.max(0, box.top + box.height - (layout.paneHeight - NAV_INSET))
+    const bottom = price.inverted ? 'above' : 'below'
+    if (range.margins[bottom] > 0) range.margins[bottom] += overlap
   }
 
   /** 一帧：先推进各个动画，再画。还有东西在动就预约下一帧。 */
