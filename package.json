@@ -72,6 +72,7 @@
     "changelog:new": "changie new",
     "changelog:preview": "changie merge --dry-run --include-unreleased '## [Unreleased]'",
     "test:e2e": "node scripts/e2e.mjs",
+    "evidence:capture": "node scripts/capture-evidence.mjs",
     "test:visual": "node scripts/visual.mjs",
     "visual:approve": "pixelgate approve --out-dir e2e/visual/pixelgate",
     "test:journeys": "node scripts/journeys.mjs"
