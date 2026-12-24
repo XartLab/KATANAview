@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Whole-market galaxy for A-shares.** A new panel draws every A-share in the market snapshot as a circle, clustered by exchange board, by price-move band (limit up, big up, small up, flat, small down, big down, limit down) or by market-cap quintile, and sized by market cap or turnover. Switching the grouping or the size flies the same circles to their new places. A readout above the chart gives advancers, unchanged, decliners, limit-up and limit-down counts, the median move and the snapshot time; hovering or keyboard-focusing a cluster switches it to that cluster and dims the rest. Below the chart are the three strongest and weakest clusters and the five stocks with the largest turnover: click a cluster to focus it, click a stock to send it to linked panels.'
+time: 2026-12-24T21:47:16.961462176+08:00
