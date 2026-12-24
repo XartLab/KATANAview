@@ -3,16 +3,19 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@katana-ui/react'
 import { DataGrid, type DataGridProps } from '@katana-ui/react/blocks'
 import type { Fee } from '@katanaview/ledger'
 import type { EnginePosition } from '@katanaview/market/wire/engine'
-import { msg, t } from '@lingui/core/macro'
+import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import type { ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { PanelState } from '../../kit/PanelState'
 import type { ListColumn } from '../../kit/table/ListTable'
 import { instrumentCode } from '../../ledger-tables/ledger-view'
 import { pnlTone, sideName } from '../run-center-model'
-import { formatDateTime, formatTime } from '../../../time/format'
+import { formatDateTime, formatIso, formatTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
+import { instanceKey } from './selection'
+import { instanceActivity, orderStatus } from './activity'
+import { ActivityTimeline } from './ActivityTimeline'
 import type { AuditRow, BoardFill, BoardOrder, StrategyView } from './types'
 import './views.css'
 
@@ -24,18 +27,6 @@ const units = (view: StrategyView, ref: string, qty: string) =>
   view.selected?.rawQuantitySymbols?.includes(ref) ? t`${qty} 原量` : qty
 const direction = (side: string) =>
   side === 'BUY' || side === 'LONG' ? 'up' : side === 'SELL' || side === 'SHORT' ? 'down' : undefined
-
-const statusLabels = new Map([
-  ['ACCEPTED', msg`已接单`],
-  ['SUBMITTED', msg`已提交`],
-  ['PARTIALLY_FILLED', msg`部分成交`],
-  ['FILLED', msg`已成交`],
-  ['PENDING_CANCEL', msg`待撤`],
-  ['CANCELED', msg`已撤`],
-  ['REJECTED', msg`已拒绝`],
-  ['DENIED', msg`已拦截`],
-  ['EXPIRED', msg`已过期`],
-])
 
 function Pair({ main, sub }: { main: ReactNode; sub: ReactNode }) {
   return (
@@ -136,11 +127,7 @@ function Trace({ open, label }: { open: () => void; label: string }) {
 }
 
 function Orders({ view }: { view: StrategyView }) {
-  const { t, i18n } = useLingui()
-  const status = (value: string) => {
-    const label = statusLabels.get(value)
-    return label ? i18n._(label) : value
-  }
+  const { t } = useLingui()
   return (
     <Grid<BoardOrder>
       label={t`实例订单`}
@@ -163,8 +150,8 @@ function Orders({ view }: { view: StrategyView }) {
           id: 'status',
           label: t`状态`,
           width: 70,
-          text: (r) => status(r.orderStatus),
-          cell: (r) => <Pair main={status(r.orderStatus)} sub={time(r.tsLast)} />,
+          text: (r) => orderStatus(r.orderStatus),
+          cell: (r) => <Pair main={orderStatus(r.orderStatus)} sub={time(r.tsLast)} />,
         },
         {
           id: 'qty',
@@ -281,7 +268,7 @@ function Fills({ view }: { view: StrategyView }) {
   )
 }
 
-function Audit({ view }: { view: StrategyView }) {
+function Audit({ view, auditId }: { view: StrategyView; auditId?: string | null }) {
   const { t } = useLingui()
   return (
     <Grid<AuditRow>
@@ -289,6 +276,8 @@ function Audit({ view }: { view: StrategyView }) {
       rows={view.scope.audit}
       empty={t`暂无可归属的审计记录`}
       rowId={(r) => r.id}
+      restoreRow={auditId}
+      isOpened={(r) => r.id === auditId}
       onOpen={(r) => {
         if (r.clientOrderId && view.scope.orders.some((o) => o.clientOrderId === r.clientOrderId))
           view.pickOrder(r.clientOrderId)
@@ -325,13 +314,20 @@ function Audit({ view }: { view: StrategyView }) {
 
 export function StrategyPane({ view }: { view: StrategyView }) {
   const { t } = useLingui()
+  const zone = useDisplayZone()
+  const [tab, setTab] = useState('activity')
+  const [picked, setPicked] = useState<{ key: string; id: string } | null>(null)
   const { selected, scope, orderId } = view
-  if (!selected)
+  const activity = useMemo(() => selected && instanceActivity(selected), [selected])
+  if (!selected || !activity)
     return (
       <p className="kc-run-empty" role="status">
         {view.empty || t`请选择策略实例`}
       </p>
     )
+  const key = instanceKey(selected)
+  const eventId = picked?.key === key ? picked.id : null
+  const latest = activity.events[0]
   const panes = [
     { id: 'positions', label: t`持仓`, Pane: Positions },
     { id: 'orders', label: t`订单`, Pane: Orders },
@@ -339,28 +335,58 @@ export function StrategyPane({ view }: { view: StrategyView }) {
     { id: 'journal', label: t`审计`, Pane: Audit },
   ]
   return (
-    <Tabs defaultValue="positions" className="kc-run-tabs">
+    <Tabs value={tab} onValueChange={setTab} className="kc-run-tabs">
       <div className="kc-run-context">
         <span>
-          {selected.id} · {selected.account} · {selected.catalogVersion}
+          {selected.id} · {selected.account} · {selected.catalogVersion} · {selected.state}
         </span>
         {orderId && <Button size="sm" onClick={() => view.pickOrder(null)}>{t`清除订单筛选`}</Button>}
       </div>
-      {orderId && <span className="kc-run-partial">{t`订单 ${orderId} · ${scope.fills.length} 笔成交`}</span>}
+      <div className="kc-run-activity-summary">
+        <span>
+          {t`订单 ${selected.orders.length}`} ·{' '}
+          {selected.fillsTruncated ? t`已知成交 ${activity.fillCount}` : t`成交 ${activity.fillCount}`}
+        </span>
+        {latest && (
+          <span>
+            {t`最近事件`} {formatIso(latest.at, zone).replace('T', ' ')}
+          </span>
+        )}
+        {selected.fillsTruncated && tab !== 'trades' && <span>{t`引擎仅返回部分成交`}</span>}
+        {activity.missing > 0 && <span>{t`${activity.missing} 条缺少有效时间，未上轴`}</span>}
+      </div>
+      {orderId && (
+        <span className="kc-run-partial">
+          {t`订单 ${orderId} · ${scope.fills.length} 笔成交`}
+          {tab === 'activity' && t`（事件按整个实例显示）`}
+        </span>
+      )}
       <TabsList variant="line" aria-label={t`实例明细`}>
+        <TabsTrigger value="activity">{t`事件`}</TabsTrigger>
         {panes.map(({ id, label }) => (
           <TabsTrigger key={id} value={id}>
             {label}
           </TabsTrigger>
         ))}
       </TabsList>
+      <TabsContent value="activity">
+        <ActivityTimeline
+          key={key}
+          events={activity.events}
+          missing={activity.missing}
+          picked={eventId}
+          pick={(id) => setPicked({ key, id })}
+          view={view}
+          open={setTab}
+        />
+      </TabsContent>
       {panes.map(({ id, Pane }) => (
         <TabsContent key={id} value={id}>
           <div className="kc-run-pane" data-view={id}>
             {selected.fillsTruncated && id === 'trades' && (
               <span className="kc-run-partial">{t`引擎仅返回部分成交，已合并可核实的台账记录`}</span>
             )}
-            <Pane key={selected.id} view={view} />
+            <Pane key={key} view={view} auditId={eventId} />
           </div>
         </TabsContent>
       ))}

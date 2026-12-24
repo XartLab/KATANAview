@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DataGrid, StrategyReport } from '@katana-ui/react/blocks'
+import { BrushStrip } from '@katana-ui/react/quant'
 import { PnlText } from '@katana-ui/react/quotes'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { OKX_SERVICE_SOURCE } from '../../connections/connect/okx-account'
 import { textOf } from '../../i18n/text'
 import { useDisplayZone } from '../../time/use-display-zone'
-import { formatDateTime, formatDate } from '../../time/format'
+import { formatDateTime, formatDate, formatMonthDayMinute } from '../../time/format'
+import { zoneLabel } from '../../time/zone'
 import { Button } from '../../ui/Button'
 import { Lcd } from '../../ui/Lcd'
 import { NumberInput } from '../../ui/NumberInput'
@@ -29,17 +31,26 @@ import type { BacktestResult, BacktestTrade } from '../../connections/sources/re
 import { analyze, type Analysis, type CurveReading } from './analysis-model'
 import { sectionsCsv, symbolRows, type SymbolRun } from './export-model'
 import { useReportLabels } from './use-report-labels'
-import { closedTrades, equityPoints, focusedTrade, reportStats, reportTitle } from './report-model'
+import {
+  closedTrades,
+  drawdownWindow,
+  equityPoints,
+  focusedTrade,
+  overlappingTrades,
+  reportStats,
+  reportTitle,
+} from './report-model'
 import { DEFAULT_RISK_FREE_PERCENT, MIN_SAMPLE_HELD_DAYS, MIN_SAMPLE_TRADES } from './risk-model'
 import { BacktestRules, PriceBasisNote } from './BacktestRules'
 import { ConstraintsReport } from './ConstraintsReport'
+import { TradingHours } from './TradingHours'
 import { exitOptions } from './exit-model'
 import { useExitLabel } from './use-exit-labels'
 import '../../styles/backtest.css'
 
 // 回测面板（策略报告，M3 #1993）：图上加了策略脚本（声明里有 strategy），这里出那份策略在回放撮合上的报告。
 // #2997，KatanaUI StrategyReport 由平仓重算。逐 K 权益、基准、成交约束、跨标的和含未平的原始明细保留独立入口。
-type Tab = 'closed' | 'overview' | 'performance' | 'constraints' | 'symbols' | 'trades'
+type Tab = 'closed' | 'overview' | 'hours' | 'performance' | 'constraints' | 'symbols' | 'trades' | 'interval'
 
 const money = (value: number) => (Number.isFinite(value) ? value.toFixed(2) : '—')
 const signed = (value: number) => (value > 0 ? `+${money(value)}` : money(value))
@@ -64,6 +75,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const [chosen, setChosen] = useState<{ key: string; latest: string } | null>(null)
   const [tab, setTab] = useState<Tab>('overview')
   const [setup, setSetup] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const zone = useDisplayZone()
   const [failure, setFailure] = useState<string | null>(null)
   const run = (chosen && chosen.latest === newest?.key && runs.find((entry) => entry.key === chosen.key)) || newest
@@ -102,9 +114,31 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
     chart && resolved.state === 'ready' && resolved.source.id === OKX_SERVICE_SOURCE
       ? tsmomHandoff(run, chart, resolved.instrument, { exits, slippageTicks })
       : null
+  const tabs = (
+    <Segmented
+      size="sm"
+      label={t`报告页`}
+      value={tab === 'interval' ? 'trades' : tab}
+      onValue={(value) => setTab(value as Tab)}
+      options={[
+        ['overview', t`权益与回撤`],
+        ['closed', t`已平仓`],
+        ['hours', t`交易时段`],
+        ['performance', t`对照绩效`],
+        ['constraints', t`成交约束`],
+        ['symbols', t`分标的`],
+        ['trades', t`交易列表`],
+      ]}
+    />
+  )
+  const title = reportTitle(run, (message) => i18n._(message))
+  const basis =
+    handoff && resolved.state === 'ready'
+      ? t`${textOf(resolved.source.name)} · 1 分钟 · ${formatDateTime(run.times[0]!, zone)} 至 ${formatDateTime(run.times.at(-1)!, zone)}（${zoneLabel(zone)}）· 不复权`
+      : null
   return (
     <div className="kc-backtest" {...(tab === 'closed' && closedTradeActions(ctx.workspaceId, run))}>
-      <div className="kc-backtest-bar">
+      <div className="kc-backtest-bar kc-backtest-head">
         {runs.length > 1 && (
           <Select
             label={t`哪个策略`}
@@ -114,46 +148,13 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           />
         )}
         {runs.length === 1 && (
-          <span className="kc-backtest-title">{reportTitle(run, (message) => i18n._(message))}</span>
-        )}
-        <PriceBasisNote run={run} />
-        <Segmented
-          size="sm"
-          label={t`报告页`}
-          value={tab}
-          onValue={(value) => setTab(value as Tab)}
-          options={[
-            ['overview', t`权益与回撤`],
-            ['closed', t`已平仓`],
-            ['performance', t`对照绩效`],
-            ['constraints', t`成交约束`],
-            ['symbols', t`分标的`],
-            ['trades', t`交易列表`],
-          ]}
-        />
-      </div>
-      <div className="kc-backtest-bar" role="group" aria-label={t`回测设置`}>
-        {!(run.constraints?.kind === 'off' && run.constraints.reason !== 'user') && (
-          <span className="kc-backtest-opt">
-            <Toggle
-              label={t`A 股约束`}
-              checked={ashareOn}
-              onChange={(on) => ctx.dispatch({ type: 'set', key: 'ashare', value: on })}
-            />
-            {t`A 股约束`}
+          <span className="kc-backtest-title" title={title}>
+            {title}
           </span>
         )}
-        <span className="kc-backtest-opt">
-          {t`无风险利率 %/年`}
-          <NumberInput
-            size="sm"
-            width={80}
-            label={t`无风险利率`}
-            value={riskFree}
-            onValue={(value) => ctx.dispatch({ type: 'set', key: 'riskFree', value })}
-          />
-        </span>
-        <BacktestRules ctx={ctx} />
+        <PriceBasisNote run={run} />
+        {basis && <span className="kc-backtest-summary" title={basis}>{t`OKX · 1 分钟 · 不计费用`}</span>}
+        <Button size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{t`回测参数`}</Button>
         <ExportButton run={run} runs={runs} riskFree={riskFree} />
         <Button size="sm" onClick={() => setSetup(true)}>{t`选择策略`}</Button>
         {handoff && host.openStrategyRun && (
@@ -169,15 +170,40 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           </Button>
         )}
       </div>
+      {(tab !== 'overview' || run.status.kind !== 'done') && <div className="kc-backtest-bar">{tabs}</div>}
+      {expanded && (
+        <div className="kc-backtest-bar" role="group" aria-label={t`回测设置`}>
+          {!(run.constraints?.kind === 'off' && run.constraints.reason !== 'user') && (
+            <span className="kc-backtest-opt">
+              <Toggle
+                label={t`A 股约束`}
+                checked={ashareOn}
+                onChange={(on) => ctx.dispatch({ type: 'set', key: 'ashare', value: on })}
+              />
+              {t`A 股约束`}
+            </span>
+          )}
+          <span className="kc-backtest-opt">
+            {t`无风险利率 %/年`}
+            <NumberInput
+              size="sm"
+              width={80}
+              label={t`无风险利率`}
+              value={riskFree}
+              onValue={(value) => ctx.dispatch({ type: 'set', key: 'riskFree', value })}
+            />
+          </span>
+          <BacktestRules ctx={ctx} />
+        </div>
+      )}
       {restricted && run.status.kind === 'done' && (
         <p className="kc-backtest-note">{t`离场规则和滑点仅用于回测。清除后重新回测才能启动。`}</p>
       )}
-      {!restricted &&
-        tab !== 'trades' &&
-        tab !== 'closed' &&
-        (handoff && resolved.state === 'ready' ? (
+      {expanded &&
+        !restricted &&
+        (handoff && basis ? (
           <div className="kc-backtest-basis">
-            <p>{t`${textOf(resolved.source.name)} · 1 分钟 · ${formatDateTime(run.times[0]!, zone)} 至 ${formatDateTime(run.times.at(-1)!, zone)}（${zone}）· 不复权`}</p>
+            <p>{basis}</p>
             <p>{t`v${handoff.version} · ${run.initialCapital} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍`}</p>
             <p>{t`回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。`}</p>
           </div>
@@ -186,10 +212,13 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         ))}
       {failure && <p role="alert">{failure}</p>}
       <RunView
+        key={JSON.stringify([run.key, run.symbol, run.configKey])}
         workspaceId={ctx.workspaceId}
         run={run}
         runs={runs}
         tab={tab}
+        tabs={tabs}
+        setTab={setTab}
         riskFree={riskFree}
         tick={resolved.state === 'ready' ? resolved.instrument.tickSize : undefined}
       />
@@ -202,6 +231,8 @@ function RunView({
   run,
   runs,
   tab,
+  tabs,
+  setTab,
   riskFree,
   tick,
 }: {
@@ -209,6 +240,8 @@ function RunView({
   run: StrategyRun
   runs: readonly StrategyRun[]
   tab: Tab
+  tabs: ReactNode
+  setTab: (tab: Tab) => void
   riskFree: number
   tick?: number
 }) {
@@ -220,7 +253,8 @@ function RunView({
     run.cadence === 'daily' || run.cadence === 'coarse' ? formatDate(time, zone) : formatDateTime(time, zone)
   const status = run.status
   const focus = useTradeFocus(workspaceId, run.chartId)
-  const [range, setRange] = useState('all')
+  const [range, setRange] = useState<string | { first: number; last: number }>('all')
+  const [interval, setDetailPeriod] = useState<{ from: number; to: number } | null>(null)
   const result = status.kind === 'done' ? status.result : null
   const stats = useMemo(
     () => (result ? reportStats(result.trades, result.equity, run.initialCapital) : null),
@@ -241,8 +275,7 @@ function RunView({
       </PanelState>
     )
   if (!result || !stats || !analysis) return null
-  const selected = focusedTrade(run, result.trades, focus)
-  const replay = (
+  const replay = (selected: BacktestTrade | undefined) => (
     <div className="kc-backtest-bar">
       <Button
         size="sm"
@@ -268,12 +301,13 @@ function RunView({
       {t`有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。`}
     </p>
   )
-  if (tab === 'closed')
+  if (tab === 'closed') {
+    const selected = focusedTrade(run, result.trades, focus)
     return (
       <>
         {unfilledNote}
         <SampleNote analysis={analysis} />
-        {selected && !selected.open && selected.exitTime !== null && selected.exitPrice !== null && replay}
+        {selected && !selected.open && selected.exitTime !== null && selected.exitPrice !== null && replay(selected)}
         <ClosedReport
           run={run}
           result={result}
@@ -283,6 +317,7 @@ function RunView({
         />
       </>
     )
+  }
   if (tab === 'overview') {
     const points = equityPoints(run.times, result.equity, run.initialCapital).map((point, index) => ({
       ...point,
@@ -301,7 +336,24 @@ function RunView({
     ] as const
     const available = windows.filter(([, length]) => length < span && (points.at(-2)?.time ?? 0) >= endTime - length)
     const active = available.find(([key]) => key === range)
-    const start = active ? points.findIndex((point) => point.time >= endTime - active[1]) : 0
+    const worst = drawdownWindow(points)
+    const drawdown = range === 'drawdown' ? worst : null
+    // 选区按时刻保存。图表补更早历史后，下标变了，窗口仍停在选中的 K 线上。
+    const first = typeof range === 'string' ? -1 : points.findIndex((point) => point.time === range.first)
+    const last = typeof range === 'string' ? -1 : points.findIndex((point) => point.time === range.last)
+    const brushed = first >= 0 && last > first
+    const start = brushed
+      ? first
+      : active
+        ? points.findIndex((point) => point.time >= endTime - active[1])
+        : (drawdown?.peak ?? 0)
+    const end = brushed ? last + 1 : drawdown?.recovered != null ? drawdown.recovered + 1 : points.length
+    const fromBar = brushed || !!active || drawdown?.peak != null
+    const windowLabel = (i: number) =>
+      run.cadence === 'intraday' ? formatMonthDayMinute(points[i]!.time, zone) : when(points[i]!.time)
+    const view = brushed ? 'brushed' : drawdown ? 'drawdown' : (active?.[0] ?? 'all')
+    const from = run.times[start]
+    const to = run.times[end - 1]
     const references = [
       ...(analysis.buyHold
         ? [
@@ -326,28 +378,68 @@ function RunView({
     ]
     return (
       <>
+        <div className="kc-backtest-bar kc-backtest-ranges">
+          {tabs}
+          <span className="kc-backtest-summary">
+            {t`全期收益`}{' '}
+            {analysis.strategy.totalReturn === null ? (
+              '—'
+            ) : (
+              <PnlText value={analysis.strategy.totalReturn}>{percent(analysis.strategy.totalReturn)}</PnlText>
+            )}
+          </span>
+          {worst && (
+            <Button size="sm" aria-pressed={!!drawdown} onClick={() => setRange(drawdown ? 'all' : 'drawdown')}>
+              {t`最大回撤`} <PnlText value={stats.maxDrawdown}>{money(stats.maxDrawdown)}</PnlText>
+            </Button>
+          )}
+          {(available.length > 0 || drawdown || brushed) && (
+            <Segmented
+              size="sm"
+              label={t`权益图显示区间`}
+              value={drawdown || brushed ? null : view}
+              onValue={setRange}
+              options={[...available.map(([key]) => [key, key] as const), ['all', t`全部`]]}
+            />
+          )}
+        </div>
         <EquityCurve
-          key={active?.[0] ?? 'all'}
-          rangePicker={
-            available.length > 0 && (
-              <Segmented
+          key={view}
+          actions={
+            view !== 'all' &&
+            from != null &&
+            to != null && (
+              <Button
                 size="sm"
-                label={t`权益图显示区间`}
-                value={active?.[0] ?? 'all'}
-                onValue={setRange}
-                options={[...available.map(([key]) => [key, key] as const), ['all', t`全部`]]}
-              />
+                onClick={() => {
+                  setDetailPeriod({ from, to })
+                  setTab('interval')
+                }}
+              >
+                {t`区间交易 ${overlappingTrades(result.trades, from, to).length}`}
+              </Button>
+            )
+          }
+          summary={
+            drawdown && (
+              <>
+                <span>{drawdown.peak === null ? t`初始资金` : t`前高 ${windowLabel(drawdown.peak)}`}</span>
+                <span>{t`谷底 ${windowLabel(drawdown.trough)}`}</span>
+                <span>
+                  {drawdown.recovered === null ? t`截至期末未恢复` : t`恢复 ${windowLabel(drawdown.recovered)}`}
+                </span>
+              </>
             )
           }
           references={references.map((ref) => ({
             ...ref,
-            values: ref.values.slice(start),
-            texts: ref.texts.slice(start),
+            values: ref.values.slice(start, end),
+            texts: ref.texts.slice(start, end),
           }))}
           readout={(point, index) => {
-            const base = active ? points[start]!.equity : run.initialCapital
+            const base = fromBar ? points[start]!.equity : run.initialCapital
             const held = analysis.buyHold?.curve[start + index]
-            const heldBase = active ? analysis.buyHold?.curve[start] : run.initialCapital
+            const heldBase = fromBar ? analysis.buyHold?.curve[start] : run.initialCapital
             const strategy = base > 0 ? (point.equity - base) / base : null
             const hold =
               heldBase != null && heldBase > 0 && held != null && Number.isFinite(held)
@@ -357,7 +449,7 @@ function RunView({
               <>
                 <span>{formatDateTime(point.time, zone)}</span>
                 <span>
-                  {active ? t`区间策略` : t`策略`} <b>{percent(strategy)}</b>
+                  {view === 'all' ? t`策略` : t`区间策略`} <b>{percent(strategy)}</b>
                 </span>
                 <span>
                   {t`买入持有`} <b>{percent(hold)}</b>
@@ -371,7 +463,7 @@ function RunView({
               </>
             )
           }}
-          points={points.slice(start)}
+          points={points.slice(start, end)}
           title={t`权益曲线`}
           hint={t({ message: '初始资金 + 已平与未平盈亏，每根 K 线收盘一点', context: 'tooltip' })}
           name={t`权益`}
@@ -379,6 +471,21 @@ function RunView({
           label={t`权益曲线与回撤`}
           zone={zone}
         />
+        {points.length > 2 && (
+          <BrushStrip
+            values={result.equity}
+            value={[start, end]}
+            onValueChange={([left, right]) =>
+              setRange(
+                left === 0 && right === points.length
+                  ? 'all'
+                  : { first: points[left]!.time, last: points[right - 1]!.time },
+              )
+            }
+            formatX={windowLabel}
+            labels={{ start: t`窗口起点`, end: t`窗口终点`, window: t`窗口` }}
+          />
+        )}
         <div className="kc-backtest-kpi" role="group" aria-label={t`概览读数`}>
           <span data-metric="finalEquity">
             <Lcd
@@ -573,27 +680,62 @@ function RunView({
     },
     { id: 'exitReason', label: t`出场原因`, width: 110, text: exitLabel },
   ]
-  return (
-    <>
-      {replay}
-      <DataGrid
-        key={run.key}
-        label={t`交易列表`}
-        rows={result.trades}
-        rowId={tradeRowId}
-        restoreRow={selected && tradeRowId(selected)}
-        onOpen={(trade) => focusChartTrade(workspaceId, run, trade)}
-        isOpened={(trade) => trade === selected}
-        columns={columns}
-        layout={columns.map(({ id, label, width, align }) => ({ id, label, width, align, visible: true }))}
-        timeZone={zone}
-        fit
-        stretch
-        maxHeight={360}
-        collapseColumns={false}
+  const renderTrades = (rows: readonly BacktestTrade[], key = run.key) => {
+    const selected = focusedTrade(run, rows, focus)
+    return (
+      <>
+        {replay(selected)}
+        <DataGrid
+          key={key}
+          label={t`交易列表`}
+          rows={rows}
+          rowId={tradeRowId}
+          restoreRow={selected && tradeRowId(selected)}
+          onOpen={(trade) => focusChartTrade(workspaceId, run, trade)}
+          isOpened={(trade) => trade === selected}
+          columns={columns}
+          layout={columns.map(({ id, label, width, align }) => ({ id, label, width, align, visible: true }))}
+          timeZone={zone}
+          fit
+          stretch
+          maxHeight={360}
+          collapseColumns={false}
+        />
+      </>
+    )
+  }
+  if (tab === 'interval' && interval) {
+    const { from, to } = interval
+    const related = overlappingTrades(result.trades, from, to)
+    return (
+      <>
+        <div className="kc-backtest-bar">
+          <Button size="sm" onClick={() => setTab('overview')}>{t`返回曲线`}</Button>
+          <span>{t`${when(from)} 至 ${when(to)} · 期间持仓 ${related.length} 笔`}</span>
+          <Button size="sm" onClick={() => setTab('trades')}>{t`全部交易`}</Button>
+        </div>
+        {related.length === 0 ? (
+          <p className="kc-backtest-note">{t`选区内没有持仓。`}</p>
+        ) : (
+          renderTrades(related, `${from}:${to}`)
+        )}
+      </>
+    )
+  }
+  if (tab === 'hours') {
+    if (run.cadence !== 'intraday')
+      return <p className="kc-backtest-note">{t`当前周期没有进场小时。请切换到日内周期查看交易时段。`}</p>
+    return (
+      <TradingHours
+        key={JSON.stringify([run.key, run.symbol, run.configKey, zone])}
+        zone={zone}
+        trades={result.trades}
+        signed={signed}
+        renderTrades={renderTrades}
       />
-    </>
-  )
+    )
+  }
+  return renderTrades(result.trades)
 }
 
 // KatanaUI StrategyReport 未透传 onOpen（2026-12-24 核对）。与账户页相同，排序、筛选后仍按 data-row 对应原交易。

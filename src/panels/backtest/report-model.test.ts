@@ -4,7 +4,16 @@ import type { BacktestTrade } from '../../connections/sources/research'
 import type { MessageDescriptor } from '@lingui/core'
 import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
 import { exampleReportName } from '../chart/indicators/ExampleScripts'
-import { closedTrades, equityPoints, focusedTrade, reportStats, reportTitle } from './report-model'
+import {
+  closedTrades,
+  drawdownWindow,
+  equityPoints,
+  focusedTrade,
+  overlappingTrades,
+  reportStats,
+  reportTitle,
+  tradingHours,
+} from './report-model'
 
 const trade = (pnl: number, open = false): BacktestTrade => ({
   id: 0,
@@ -26,6 +35,75 @@ const trade = (pnl: number, open = false): BacktestTrade => ({
 })
 
 describe('策略报告的读数', () => {
+  it('选区保留跨过前高的仓位、区间内开平的交易和未平仓，不猜测缺少出场时间的平仓', () => {
+    const before = { ...trade(1), entryTime: 1, exitTime: 2 }
+    const carry = { ...trade(2), entryTime: 2, exitTime: 5 }
+    const inside = { ...trade(3), entryTime: 4, exitTime: 4 }
+    const open = { ...trade(4, true), entryTime: 5 }
+    const later = { ...trade(-1), entryTime: 6, exitTime: 7 }
+    const unknown = { ...trade(0), entryTime: 1, exitTime: null }
+    expect(overlappingTrades([before, carry, inside, open, later, unknown], 3, 5)).toEqual([carry, inside, open])
+    expect(overlappingTrades([before, carry], 2, 2)).toEqual([before, carry])
+  })
+
+  it('按回撤金额找最近前高、最早谷底和首次收复，百分比最大的一段不一定相同', () => {
+    const window = (equity: number[]) =>
+      drawdownWindow(
+        equityPoints(
+          equity.map((_, i) => i),
+          equity,
+          100,
+        ),
+      )
+    expect(window([100, 80, 100, 200, 200, 170, 170, 190, 201, 205])).toEqual({ peak: 4, trough: 5, recovered: 8 })
+    expect(window([100, 90, 100, 110, 85])).toEqual({ peak: 3, trough: 4, recovered: null })
+    expect(window([80, 85, 100])).toEqual({ peak: null, trough: 0, recovered: 2 })
+    expect(window([90])).toEqual({ peak: null, trough: 0, recovered: null })
+    expect(window([100, 100, 101])).toBeNull()
+    expect(window([])).toBeNull()
+  })
+
+  it('只按完整平仓的进场时段合计，零净盈亏仍能查到原交易，切换时区跨周重新分组', () => {
+    const entryTime = Date.UTC(2026, 11, 20, 23, 59)
+    const first = { ...trade(8), entryTime, exitTime: Date.UTC(2026, 11, 21, 2) }
+    const second = { ...first, id: 1, pnl: -8 }
+    const next = { ...first, id: 2, entryTime: Date.UTC(2026, 11, 21), pnl: -1 }
+    const trades = [
+      first,
+      second,
+      next,
+      { ...first, open: true },
+      { ...first, exitTime: null },
+      { ...first, exitPrice: null },
+    ]
+    const utc = tradingHours(trades, 'utc')
+    expect(utc[6]![23]).toEqual({ pnl: 0, trades: [first, second] })
+    expect(utc[0]![0]).toEqual({ pnl: -1, trades: [next] })
+    expect(utc[0]![2]).toBeNull()
+    const shanghai = tradingHours(trades, 'Asia/Shanghai')
+    expect(shanghai[6]![23]).toBeNull()
+    expect(shanghai[0]![7]?.trades[1]).toBe(second)
+    expect(shanghai[0]![8]?.pnl).toBe(-1)
+  })
+
+  it('没有已平仓交易时全周 24 小时都没有读数', () => {
+    expect(tradingHours([trade(7, true)], 'utc').flat()).toEqual(Array(7 * 24).fill(null))
+  })
+
+  it('夏令时退回同一小时，保留两段的全部交易，切换时段后不沿用原交易的回放', () => {
+    const run = { key: 'chart:ma', symbol: 'BTCUSDT' }
+    const trades = Array.from({ length: 10_000 }, (_, id) => {
+      const entryTime = Date.UTC(2026, 10, 1, 5, 0, id)
+      return { ...trade(-1), id, entryTime, exitTime: entryTime + 1000 }
+    })
+    const sunday = tradingHours(trades, 'America/New_York')[6]!
+    expect(sunday[1]?.pnl).toBe(-7200)
+    expect(sunday[2]?.trades).toHaveLength(2800)
+    const focus = { runKey: run.key, symbol: run.symbol, trade: trades[0]! }
+    expect(focusedTrade(run, sunday[1]!.trades, focus)).toBe(trades[0])
+    expect(focusedTrade(run, sunday[2]!.trades, focus)).toBeUndefined()
+  })
+
   it('重算后只选中同一策略、品种、编号和进场时间的交易，回放用最新的平仓信息', () => {
     const run = { key: 'chart:ma', symbol: 'BTCUSDT' }
     const focus = { runKey: run.key, symbol: run.symbol, trade: trade(3, true) }

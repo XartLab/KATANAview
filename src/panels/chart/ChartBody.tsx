@@ -141,6 +141,7 @@ import { useReadoutMode } from './hud/use-readout-mode'
 import { useMarketStatus } from '../kit/market/use-market-status'
 import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market/market-status'
 import type { ReadoutMove } from './hud/readout-mode'
+import { useBookHeatNote } from './hud/book-heat'
 import { legendItems, legendTitle } from './hud/status-line'
 import { layerDef, scriptTexts, studySpecs } from './indicators/studies'
 import { LegendFeed } from './hud/LegendFeed'
@@ -1144,6 +1145,7 @@ function ChartBadges({
   const { t } = useLingui()
   const { settings } = ctx
   const viewNote = useViewNote(ctx.instance.id)
+  const heatNote = useBookHeatNote(ctx.instance.id)
   const intraday = useIntradayView(ctx.instance.id)
   const replaying = useFollowsReplay(ctx.instance.id)
   const zone = useChartZone(ctx)
@@ -1153,6 +1155,7 @@ function ChartBadges({
   if (status?.building !== undefined) notes.push(t`正在用逐笔建今天的柱 · ${Math.floor(status.building * 100)}%`)
   else if (!status || status.state === 'loading') notes.push(t`正在加载行情…`)
   else if (status.state === 'ready' && !status.live && status.message) notes.push(status.message)
+  if (heatNote && status?.state === 'ready') notes.push(heatNote)
   // 图表要的周期数据源没有、由它较细的原生周期合成时，写出来（不让人把合成的柱当成交易所原生的）。
   const nativeBars = source?.nativeBars
   const base = timeBars && nativeBars ? synthesisBase(String(settings.timeframe), nativeBars) : null

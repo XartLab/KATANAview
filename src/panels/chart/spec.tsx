@@ -10,6 +10,7 @@ import {
   Copy,
   Download,
   Eye,
+  Flame,
   Grid3x3,
   LayoutGrid,
   Layers,
@@ -1492,6 +1493,24 @@ const tools: ToolSpec[] = [
       keys: hotkeyKeys('chart.indicators'),
       onSelect: () => ctx.openPanelDialog('indicators'),
     }),
+  },
+  {
+    id: 'heatmapLayer',
+    label: msg`订单簿热力`,
+    side: 'left',
+    cluster: 'analyze',
+    // 双图并排时不挤掉回放（J09）。热力随覆盖层收起，窄屏菜单保留同一个开关。
+    fold: 4,
+    render: (ctx) => (
+      <ToolButton
+        label={t`订单簿热力`}
+        hotkey="chart.heatmapLayer"
+        pressed={ctx.settings.heatmapLayer === true}
+        onClick={() => toggle(ctx, 'heatmapLayer')}
+      >
+        <Flame />
+      </ToolButton>
+    ),
   },
   {
     id: 'strategies',

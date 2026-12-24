@@ -15,7 +15,17 @@ import {
 } from '@katana-ui/react'
 import { buttonClass } from '../ui/Button'
 import { gentle } from '@katana-ui/react/motion'
-import { BookOpen, ChartCandlestick, PanelLeftClose, PanelLeftOpen, Plus, Settings2, Wifi } from 'lucide-react'
+import {
+  BookOpen,
+  ChartCandlestick,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
+  Plus,
+  Settings2,
+  Wifi,
+} from 'lucide-react'
 import { animate, AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { AccountBadge } from '../panels/ledger-tables/AccountBadge'
 import { TradeRangeSlot } from '../panels/kit/trade-range-slot'
@@ -28,7 +38,7 @@ import { useLedgerRead } from '../panels/ledger-tables/use-ledger'
 import { panelName } from '../panels/registry'
 import type { ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
-import { foldedMarket, marketPair } from '../workspace/templates/trade-panes'
+import { foldedMarket, marketPair, tradeSides, visibleFolds, type TradeFolds } from '../workspace/templates/trade-panes'
 import { LastExit, TradeReview, useTradeRows } from './trade-review/TradeReview'
 import '../styles/trade-desk.css'
 
@@ -50,7 +60,7 @@ function DeskClock() {
 type Props = {
   workspace: ConsoleWorkspace
   controller: ConsoleController
-  children: (hiddenPane: string | null) => ReactNode
+  children: (hiddenPanes: readonly string[]) => ReactNode
 }
 
 function TradeBarSettings({ flags, save }: { flags: readonly string[]; save: (flags: readonly string[]) => void }) {
@@ -138,7 +148,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
     }
   }, [workspace.layout.panes])
   const [review, setReview] = useState<{ trip?: string; account?: string } | null>(null)
-  const [collapsed, setCollapsed] = useState<string | null>(null)
+  const [collapsed, setCollapsed] = useState<TradeFolds>({ left: null, right: null })
   const account = useReviewAccount(controller, workspace)
   const flags = useSelector(controller.store, (state) => state.prefs.tradeBars?.[workspace.id]) ?? []
   const rows = useTradeRows(controller.ledger, account?.id ?? null)
@@ -146,23 +156,34 @@ export function TradeDesk({ workspace, controller, children }: Props) {
   const [rangeSlot, setRangeSlot] = useState<HTMLDivElement | null>(null)
   const singleChart =
     workspace.layout.panes.filter((p) => p.widgets[p.activeWidgetIndex]?.kind === 'chart').length === 1
-  const folded = foldedMarket(workspace.layout)
+  const sides = tradeSides(workspace.layout)
+  const folded = !sides.left.length && foldedMarket(workspace.layout)
   const missing =
     pair &&
     (['watchlist', 'orderBook'] as const).find(
       (kind) => !workspace.layout.panes.some((pane) => pane.widgets.some((w) => w.kind === kind)),
     )
-  const hidden = pair && collapsed === pair.side && workspace.layout.focusedPaneId !== pair.side ? pair.side : null
-  const label = hidden || folded ? t`展开自选与盘口` : t`收起自选与盘口`
-  const toggle = () => {
-    if (folded) {
-      controller.unfoldMarket(workspace.id)
-      setCollapsed(null)
-    } else if (pair) {
-      if (workspace.layout.focusedPaneId === pair.side) controller.focusPane(workspace.id, pair.chart)
-      setCollapsed(hidden ? null : pair.side)
-    }
+  const { focusedPaneId, maximizedPaneId } = workspace.layout
+  const folds = visibleFolds(collapsed, sides, focusedPaneId)
+  if (folds !== collapsed) setCollapsed(folds)
+  const hidden = [...(folds.left?.ids ?? []), ...(folds.right?.ids ?? [])]
+  const toggle = (side: keyof TradeFolds) => {
+    const ids = sides[side]
+    const fold = folds[side]
+    const restore = ids.includes(focusedPaneId) ? focusedPaneId : null
+    const focus = fold ? fold.restore : restore && sides.chart
+    if (focus) controller.focusPane(workspace.id, focus)
+    setCollapsed({ ...folds, [side]: fold ? null : { ids, restore } })
   }
+  const leftLabel =
+    pair || folded
+      ? folds.left || folded
+        ? t`展开自选与盘口`
+        : t`收起自选与盘口`
+      : folds.left
+        ? t`展开左栏`
+        : t`收起左栏`
+  const rightLabel = folds.right ? t`展开右栏` : t`收起右栏`
   const back = () => {
     setReview(null)
     bar.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
@@ -180,10 +201,35 @@ export function TradeDesk({ workspace, controller, children }: Props) {
         }}
       >
         <footer className="kc-trade-scenes" data-top={flags.includes('top') || undefined}>
-          {(pair || folded) && (
-            <Button variant="icon" size="icon" title={label} aria-label={label} disabled={!!review} onClick={toggle}>
-              {hidden || folded ? <PanelLeftOpen /> : <PanelLeftClose />}
-            </Button>
+          {!maximizedPaneId && (sides.left.length > 0 || sides.right.length > 0 || folded) && (
+            <div className="kc-desk-sides">
+              {(sides.left.length > 0 || folded) && (
+                <Button
+                  variant="icon"
+                  size="icon"
+                  title={leftLabel}
+                  aria-label={leftLabel}
+                  aria-expanded={!folds.left && !folded}
+                  disabled={!!review}
+                  onClick={() => (folded ? controller.unfoldMarket(workspace.id) : toggle('left'))}
+                >
+                  {folds.left || folded ? <PanelLeftOpen /> : <PanelLeftClose />}
+                </Button>
+              )}
+              {sides.right.length > 0 && (
+                <Button
+                  variant="icon"
+                  size="icon"
+                  title={rightLabel}
+                  aria-label={rightLabel}
+                  aria-expanded={!folds.right}
+                  disabled={!!review}
+                  onClick={() => toggle('right')}
+                >
+                  {folds.right ? <PanelRightOpen /> : <PanelRightClose />}
+                </Button>
+              )}
+            </div>
           )}
           <div ref={bar}>
             <ToggleGroup
@@ -208,7 +254,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
               variant="ghost"
               size="sm"
               onClick={() => {
-                if (controller.addWidget(workspace.id, pair.side, missing)) setCollapsed(null)
+                controller.addWidget(workspace.id, pair.side, missing)
               }}
             >
               <Plus size={15} />

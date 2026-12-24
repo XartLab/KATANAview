@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { Layers, Settings } from 'lucide-react'
 import { useLingui } from '@lingui/react/macro'
+import { BookDockSlot } from './book-dock-slot'
 import { Segmented } from '../../ui/Segmented'
 import { IconButton } from '../../ui/IconButton'
 import { templateEntries } from '../kit/settings/TemplatesDialog'
@@ -19,6 +20,7 @@ export function BookControls({
   children?: ReactNode
 }) {
   const { t } = useLingui()
+  const dock = useContext(BookDockSlot)
   const view = String(ctx.settings.view)
   const presets: MenuEntry[] = (ctx.spec.presets ?? [])
     .filter((p) => !p.name.startsWith('DOM / '))
@@ -40,16 +42,19 @@ export function BookControls({
         ]}
         onValue={(value) => ctx.dispatch({ type: 'set', key: 'view', value })}
       />
-      <GroupingTool ctx={ctx} linkedStep={linkedStep} />
-      {children}
-      <DropdownTool
-        title={t`订单簿预设与模板`}
-        label={<Layers />}
-        entries={[...presets, { type: 'separator' }, ...templateEntries(ctx)]}
-      />
-      <IconButton label={t`订单簿设置`} onClick={() => ctx.toggleSettings(view === 'book' ? 'display' : view)}>
-        <Settings />
-      </IconButton>
+      {dock}
+      <div className="kc-book-actions">
+        <GroupingTool ctx={ctx} linkedStep={linkedStep} />
+        {children}
+        <DropdownTool
+          title={t`订单簿预设与模板`}
+          label={<Layers />}
+          entries={[...presets, { type: 'separator' }, ...templateEntries(ctx)]}
+        />
+        <IconButton label={t`订单簿设置`} onClick={() => ctx.toggleSettings(view === 'book' ? 'display' : view)}>
+          <Settings />
+        </IconButton>
+      </div>
     </div>
   )
 }

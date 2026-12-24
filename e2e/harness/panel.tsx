@@ -574,7 +574,8 @@ const host: PanelHost = {
   openOrderTicket: (_, quote) => {
     shownPanels.push('orderTicket')
     const ticket = panels.find((panel) => panel.kind === 'orderTicket')
-    if (ticket) ticketPrices.send(ticket.id, quote)
+    if (ticket)
+      ticketPrices.send(ticket.id, quote, () => ticket.symbol === quote.instrument && ticket.group === quote.group)
     return { ok: true, id: ticket?.id }
   },
   store,

@@ -11,6 +11,10 @@ msgstr ""
 msgid "、请引擎停下"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyPane.tsx
+msgid "（事件按整个实例显示）"
+msgstr "(Events cover the whole instance)"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "（失败）"
 msgstr ""
@@ -46,6 +50,11 @@ msgstr "{0} min"
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
 
+#. placeholder {0}: fill.lastQty
+#: src/panels/run-center/strategy/activity.ts
+msgid "{0} 原量"
+msgstr "{0} raw units"
+
 #. placeholder {0}: instance.id
 #. placeholder {1}: instance.account
 #: src/panels/run-center/InstanceParamsForm.tsx
@@ -62,6 +71,11 @@ msgstr "{0} h {1} min"
 #: src/panels/run-center/MonitorView.tsx
 msgid "{0} 小时前"
 msgstr "{0} h ago"
+
+#. placeholder {0}: activity.missing
+#: src/panels/run-center/strategy/StrategyPane.tsx
+msgid "{0} 条缺少有效时间，未上轴"
+msgstr "Missing a valid timestamp and excluded from the timeline: {0}"
 
 #. placeholder {0}: run.stepCount
 #. placeholder {1}: run.tokens
@@ -82,7 +96,7 @@ msgstr ""
 #. placeholder {0}: fills.length
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "{0} 笔"
-msgstr ""
+msgstr "{0} trades"
 
 #. placeholder {0}: step.count
 #. placeholder {1}: step.qty
@@ -113,6 +127,14 @@ msgstr "{label}: {from} → {to}"
 #: src/panels/run-center/task-runs-model.ts
 msgid "{minutes} 分 {0} 秒"
 msgstr "{minutes} min {0} s"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "{n} 条"
+msgstr "{n} items"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "{n} 条事件"
+msgstr "{n} events"
 
 #. placeholder {0}: instance.id
 #: src/panels/run-center/InstancesView.tsx
@@ -232,6 +254,7 @@ msgid "不能小于 {0}"
 msgstr "Must not be below {0}"
 
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "买"
 msgstr "Buy"
 
@@ -239,6 +262,10 @@ msgstr "Buy"
 #: src/panels/run-center/task-runs-model.ts
 msgid "事件"
 msgstr "Event"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "事件日期"
+msgstr "Event date"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "事件流"
@@ -455,9 +482,17 @@ msgstr "Fully filled"
 msgid "关"
 msgstr "Off"
 
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "关联"
+msgstr "Reference"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "其他"
 msgstr "Other"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "内容"
+msgstr "content"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
@@ -494,6 +529,10 @@ msgstr "Latest {0}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最近下单 {lastText}"
 msgstr "Last order {lastText}"
+
+#: src/panels/run-center/strategy/StrategyPane.tsx
+msgid "最近事件"
+msgstr "Last event"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "最近成交"
@@ -597,6 +636,7 @@ msgid "单笔名义上限"
 msgstr "Max notional per order"
 
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "卖"
 msgstr "Sell"
 
@@ -722,6 +762,10 @@ msgstr "Free"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "可用写工具（只进待确认）"
 msgstr ""
+
+#: src/panels/run-center/strategy/activity.ts
+msgid "台账成交"
+msgstr "Ledger fill"
 
 #. placeholder {0}: item.count
 #: src/panels/run-center/Channels.tsx
@@ -922,6 +966,10 @@ msgstr "Instance {id} stops and cannot be resumed from here afterwards."
 msgid "实例 {id} 恢复运行。"
 msgstr "Instance {id} resumes running."
 
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "实例事件时间线"
+msgstr "Instance timeline"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例仓位未同步"
 msgstr ""
@@ -1077,29 +1125,34 @@ msgstr "Realized"
 msgid "已开启"
 msgstr "On"
 
-#: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/strategy/activity.ts
 msgid "已成交"
 msgstr "Filled"
 
-#: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/strategy/activity.ts
 msgid "已拒绝"
 msgstr "Rejected"
 
-#: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/strategy/activity.ts
 msgid "已拦截"
 msgstr ""
 
-#: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/strategy/activity.ts
 msgid "已接单"
 msgstr ""
 
-#: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/strategy/activity.ts
 msgid "已提交"
 msgstr ""
 
-#: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/strategy/activity.ts
 msgid "已撤"
 msgstr "Canceled"
+
+#. placeholder {0}: activity.fillCount
+#: src/panels/run-center/strategy/StrategyPane.tsx
+msgid "已知成交 {0}"
+msgstr "Known fills {0}"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "已知费用"
@@ -1118,7 +1171,7 @@ msgid "已请求"
 msgstr "Requested"
 
 #: src/panels/run-center/AlertRouting.tsx
-#: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/strategy/activity.ts
 msgid "已过期"
 msgstr "Expired"
 
@@ -1204,6 +1257,10 @@ msgid "引擎：{idleLabel}"
 msgstr "Engine: {idleLabel}"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
+msgid "引擎仅返回部分成交"
+msgstr "The engine returned only part of the fill history."
+
+#: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "引擎仅返回部分成交，已合并可核实的台账记录"
 msgstr ""
 
@@ -1276,7 +1333,7 @@ msgstr "Drawdown now {0}"
 msgid "待处理"
 msgstr ""
 
-#: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/strategy/activity.ts
 msgid "待撤"
 msgstr ""
 
@@ -1320,9 +1377,16 @@ msgid "成 {0}"
 msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/strategy/activity.ts
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
 #: src/panels/run-center/strategy/analysis.ts
 msgid "成交"
 msgstr "Fills"
+
+#. placeholder {0}: activity.fillCount
+#: src/panels/run-center/strategy/StrategyPane.tsx
+msgid "成交 {0}"
+msgstr "Fills {0}"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "成交与成本"
@@ -1377,6 +1441,7 @@ msgstr "The report goes to the inbox first, then is pushed; nothing is pushed du
 msgid "报告推送"
 msgstr "Report pushes"
 
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
 #: src/panels/run-center/strategy/analysis.ts
 msgid "拒单"
 msgstr ""
@@ -1502,6 +1567,7 @@ msgstr ""
 msgid "搜索提醒"
 msgstr ""
 
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
 #: src/panels/run-center/strategy/analysis.ts
 msgid "撤单"
 msgstr "Cancel order"
@@ -1678,6 +1744,7 @@ msgstr "Duration"
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunLog.tsx
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "时间"
 msgstr "Time"
@@ -1704,9 +1771,21 @@ msgstr "Pause"
 msgid "暂停后才能改"
 msgstr "Pause first to edit"
 
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "暂无事件"
+msgstr "No events yet"
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "暂无可归属的审计记录"
 msgstr ""
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "暂无带有效时间的事件"
+msgstr "No events with valid timestamps"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "暂无订单、成交或拒单"
+msgstr "No orders, fills or rejections"
 
 #. placeholder {0}: item.name
 #: src/panels/run-center/Channels.tsx
@@ -1720,6 +1799,18 @@ msgstr ""
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "更换"
 msgstr "Change"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "更新"
+msgstr "Update"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "更早"
+msgstr "Earlier"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "更晚"
+msgstr "Later"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "有缺口"
@@ -1810,6 +1901,18 @@ msgstr "Source"
 #: src/panels/run-center/Channels.tsx
 msgid "查找中…"
 msgstr "Searching…"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "查看审计"
+msgstr "View audit"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "查看成交"
+msgstr "View fills"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "查看订单"
+msgstr "View order"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "查看订单追踪"
@@ -2087,6 +2190,10 @@ msgstr "Status"
 msgid "状态：{stateText}"
 msgstr "State: {stateText}"
 
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "现在"
+msgstr "Now"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "生效"
 msgstr "Active"
@@ -2138,6 +2245,14 @@ msgstr "Pre-market brief (08:30)"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "看什么"
 msgstr "Metric"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "看时间轴"
+msgstr "Show timeline"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "看表"
+msgstr "Show table"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "看谁"
@@ -2223,12 +2338,25 @@ msgid "策略恢复"
 msgstr "Strategy resumed"
 
 #: src/panels/run-center/RunCenterBody.tsx
+msgid "策略状态待核实"
+msgstr "Strategy status unconfirmed"
+
+#. placeholder {0}: snapshot.instances.length
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "策略运行 {runningCount}/{0}"
+msgstr "Running strategies {runningCount}/{0}"
+
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "策略错误"
 msgstr "Strategy errors"
 
 #: src/panels/run-center/Channels.tsx
 msgid "签名密钥（可选）"
 msgstr "Signing key (optional)"
+
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
+msgid "类别"
+msgstr "Kind"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "类型"
@@ -2364,6 +2492,11 @@ msgstr "Plans"
 msgid "订单"
 msgstr "Order"
 
+#. placeholder {0}: selected.orders.length
+#: src/panels/run-center/strategy/StrategyPane.tsx
+msgid "订单 {0}"
+msgstr "Orders {0}"
+
 #. placeholder {0}: scope.fills.length
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "订单 {orderId} · {0} 笔成交"
@@ -2477,6 +2610,7 @@ msgstr "Over the channel limit ({0}): the body has {1} characters, only the firs
 msgid "跳过"
 msgstr "Skip"
 
+#: src/panels/run-center/strategy/ActivityTimeline.tsx
 #: src/panels/run-center/strategy/analysis.ts
 msgid "过期"
 msgstr ""
@@ -2711,8 +2845,8 @@ msgstr "Notification channels: not set"
 msgid "通知渠道发送失败"
 msgstr ""
 
+#: src/panels/run-center/strategy/activity.ts
 #: src/panels/run-center/strategy/analysis.ts
-#: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "部分成交"
 msgstr "Partially filled"
 

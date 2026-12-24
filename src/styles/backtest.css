@@ -5,30 +5,91 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-height: 0;
   padding: 8px 12px;
   overflow: auto;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
-  container-type: inline-size;
+  container-type: size;
 }
 .kc-backtest-bar {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
 .kc-backtest-title {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 12em;
+  min-width: min(10em, 100%);
   overflow: hidden;
   color: var(--ink-100);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.kc-backtest-summary {
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-200);
+}
+.kc-backtest .k-eq {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: none;
+  gap: 0 var(--space-4);
+}
+.kc-backtest .k-eq-legend {
+  gap: var(--space-1) var(--space-3);
+  padding: 0;
+}
+.kc-backtest .k-eq-key-line {
+  height: 2px;
+  border: 0;
+}
+.kc-backtest .k-eq-readout,
+.kc-backtest-ranges .kc-backtest-summary {
+  margin-left: auto;
+}
+.kc-backtest-ranges [aria-pressed='true'].k-btn {
+  outline: 1px solid var(--focus-ring);
+}
+/* 研究模板在 1264×625 时报告格仅有 213px。两行工具条、间隙与一行图例占 26+32+8+18px。 */
+.kc-backtest .k-eq > svg {
+  height: clamp(108px, calc(100cqh - 84px), 208px);
+}
+.kc-backtest-bar > .k-seg {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.kc-backtest-hours {
+  flex: none;
+}
+/* 同一小时共享列宽，大额盈亏撑开本列。仅矩阵横滚，星期和图例留在视口内。 */
+.kc-backtest-hours [role='grid'] {
+  display: grid;
+  grid-template-columns: max-content repeat(24, minmax(max-content, 1fr));
+  overflow-x: auto;
+  scroll-padding-inline-start: 5em;
+}
+.kc-backtest-hours [role='row'] {
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+}
+.kc-backtest-hours [role='gridcell'] {
+  min-width: max-content;
+  padding-inline: var(--space-1);
+}
+.kc-backtest-hours [role='row'] > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--k-container-primary-background);
+}
 .kc-backtest-kpi {
   display: grid;
+  flex: none;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }

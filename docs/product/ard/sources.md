@@ -23,6 +23,12 @@
 | OM-13 | [挂撤、补单与时段成交](https://openmarket.xyz/chart/YxUvClo7) | `dom-signals.jpg` | 用户所选工作区实拍 |
 | OM-14 | [底栏算法页的实际对象](https://openmarket.xyz/chart/YxUvClo7) | `workspace-algo.jpg` | 用户所选工作区实拍 |
 
+2026-12-24 补读官方文档。以下编号对应操作说明，和上面的实拍分开记录。
+
+- OM-15　[工作区与部件](https://openmarket.xyz/learn/charting/workspaces-and-widgets)。参照主图、侧栏与底部明细的分工。KATANA 的面板去向仍由工作区布局树决定。
+- OM-16　[订单簿热力图](https://openmarket.xyz/learn/order-flow/order-book-heatmap)。历史盘口按时刻着色，当前盘口按价格显示。区分服务端提供的历史与打开视图后的实时采样。
+- OM-17　[策略说明](https://openmarket.xyz/wrun/strategies/overview)和[读回测报告](https://openmarket.xyz/wrun/strategies/reading-the-tester)。参照图下报告、权益与回撤、成交明细和成本口径。回测样本和运行实例各用自己的数据。
+
 ## ATAS
 
 本机目录 `images/atas/`。
@@ -47,6 +53,8 @@
 | TV-04 | [从挂单线进入改单](https://www.tradingview.com/support/solutions/43000664282-can-i-add-stop-loss-take-profit-levels-on-the-chart/) | `modify-order.png` | 产品界面原图 |
 | TV-05 | [图票对照止盈止损](https://www.tradingview.com/support/solutions/43000664282-can-i-add-stop-loss-take-profit-levels-on-the-chart/) | `bracket-order.png` | 产品界面原图 |
 | TV-06 | [侧栏核对订单](https://www.tradingview.com/support/solutions/43000784804-what-is-an-order-ticket/) | `order-ticket.png` | 产品界面原图 |
+
+2026-12-24 补读 [TradingView 的图表同步](https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/)与[策略报告](https://www.tradingview.com/support/solutions/43000764138-tradingview-strategy-report-how-to-start/)。联动范围按对象区分，策略结果从概览进入交易明细。星期与小时的分组参考 [Arc Activity Terrain](https://uiarc.dev/components/blocks/activity-terrain)，使用 KatanaUI 的 MatrixHeat 表现本策略的已平仓数据。
 
 ## OKX
 

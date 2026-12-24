@@ -128,6 +128,7 @@ export function orderTicketEntry(
   const valid = price !== null && Number.isFinite(price) && price > 0 ? price : null
   const limit =
     scope && account?.source === 'paper' && valid !== null ? ticketPrice(host, scope.instrument, valid) : valid
+  const group = ctx.instance.group
   const hint = rescaled
     ? rescaledHint()
     : account && account.source !== 'paper'
@@ -140,7 +141,7 @@ export function orderTicketEntry(
   return {
     type: 'item',
     label: limit === null ? t`下单…` : t`在 ${priceLabel(limit)} 下单…`,
-    hint,
+    hint: hint ?? (group === null ? t`仅填入独立票据，不联动图上草稿` : undefined),
     disabled: hint !== undefined,
     onSelect: () => {
       if (hint !== undefined || !scope || limit === null) return
@@ -148,6 +149,7 @@ export function orderTicketEntry(
         accountId: scope.accountId,
         instrument: scope.instrument,
         price: priceText(limit),
+        group,
       })
       if (!result.ok)
         void noteResult(ctx.instance.id, Promise.resolve({ ok: false, code: 'invalid', message: result.message }))

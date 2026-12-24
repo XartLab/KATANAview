@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Ledger } from '@katanaview/ledger'
 import type { EngineFill, EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
-import { beforeAll, expect, it } from 'vite-plus/test'
+import { beforeAll, expect, it, vi } from 'vite-plus/test'
 import { engineInstances, strategyScope } from './analysis'
+import { instanceActivity, activityDay, inspectActivity } from './activity'
 import { fillSelection, instanceKey, selectionFor } from './selection'
 import { activateLocale } from '../../../i18n/i18n'
 
@@ -96,6 +97,57 @@ it('实例相同品种、相同订单和成交编号，只看自己的快照与�
   expect(strategyScope(beta, null, null).audit[0].label).toBe('网关拒单')
   expect(engineInstances({ ...source, link: 'connecting' }, null)).toEqual([])
   expect(strategyScope(null, null, null)).toMatchObject({ fills: [], orders: [], audit: [], fees: [] })
+})
+
+it('事件只取当前实例的订单末态、实际成交与网关拒单，回补去重，缺时间不打点', () => {
+  const [alpha, beta] = engineInstances(view(), null)
+  const first = alpha.fills[0]
+  alpha.fills.push({ ...first, fromLedger: true }, { ...first, clientOrderId: 'C3', tsEvent: null })
+  const activity = instanceActivity(alpha)
+  expect(activity).toMatchObject({ fillCount: 2, missing: 1 })
+  expect(activity.events.map(({ kind, at }) => [kind, at])).toEqual([
+    ['run', 21],
+    ['fill', 20],
+  ])
+  expect(activity.events[1].fill).toBe(first)
+  expect(instanceActivity(beta).events[0]).toMatchObject({
+    kind: 'alert',
+    at: 23,
+    ref: 'C2',
+    detail: expect.stringContaining('交易锁'),
+  })
+  expect(instanceActivity({ ...alpha, orders: [], fills: [] })).toMatchObject({ events: [], missing: 0, fillCount: 0 })
+})
+
+it('事件检查沿用查单和逐笔成交入口，网关拒单能从其他订单的筛选里返回审计', () => {
+  const [, beta] = engineInstances(view(), null)
+  const [reject, order, trade] = instanceActivity(beta).events
+  const target = { pickOrder: vi.fn(), pickFill: vi.fn(), orderId: 'C1' }
+  expect(inspectActivity(order, target)).toBe('orders')
+  expect(target.pickOrder).toHaveBeenCalledWith('C1')
+  expect(inspectActivity(trade, target)).toBe('trades')
+  expect(target.pickFill).toHaveBeenCalledWith(beta.fills[0])
+  expect(inspectActivity(reject, target)).toBe('journal')
+  expect(target.pickOrder).toHaveBeenLastCalledWith(null)
+})
+
+it('按显示时区分日，事件按稳定身份选择，跨日更新和密集同秒成交不抢选', () => {
+  const [row] = engineInstances(view(), null)
+  const at = Date.UTC(2026, 11, 24, 15, 59, 59, 999)
+  row.orders[0].tsLast = at + 1
+  row.fills = Array.from({ length: 1000 }, (_, i) => ({
+    ...row.fills[0],
+    tradeId: String(i),
+    tsEvent: at,
+  }))
+  const { events } = instanceActivity(row)
+  const selected = events[250]
+  const day = activityDay(events, 'Asia/Shanghai', selected.id)
+  expect(day.current).toBe(selected)
+  expect(day.events).toHaveLength(1000)
+  expect(day.day).toBe('2026-12-24')
+  expect(activityDay(events, 'Asia/Shanghai', null).day).toBe('2026-12-25')
+  expect(activityDay(events, 'utc', selected.id).events).toHaveLength(1001)
 })
 
 it('回补成交不重复收费，缺费、零费、返佣和多币种各自保留，聚焦只汇总所选订单', () => {

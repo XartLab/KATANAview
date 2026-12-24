@@ -1921,6 +1921,10 @@ msgid "交易面板"
 msgstr "Trading panel"
 
 #: src/panels/chart/trade/trade-menu.ts
+msgid "仅填入独立票据，不联动图上草稿"
+msgstr "Only the unlinked ticket will change. The chart draft stays as is."
+
+#: src/panels/chart/trade/trade-menu.ts
 msgid "仅本机模拟盘支持从图上打开下单面板"
 msgstr "Open an order ticket from the chart with a local paper account"
 
@@ -5555,6 +5559,10 @@ msgstr ""
 msgid "study.bars-pattern.input.location.option.body"
 msgstr "Body"
 
+#: src/panels/chart/hud/book-heat.ts
+msgid "实时挂单 · 越亮量越大"
+msgstr "Live depth · Brighter means more size"
+
 #: src/panels/chart/appearance/axis-values.ts
 msgid "实时订单簿的最优买价（Bid）、卖价（Ask）：值是价格轴上的标签，线形图是横线，都不选就是隐藏；没有订单簿（数据源没提供、断线）时不画"
 msgstr "Best bid and ask of the live order book: Value is a label on the price scale, Line is a horizontal line; select neither to hide; nothing is drawn when there is no order book (not provided by the source, or disconnected)"
@@ -7021,6 +7029,10 @@ msgstr "Open Interest"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.oi-analyzer.title"
 msgstr "OI Analyzer"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "挂单 · 越亮量越大"
+msgstr "Depth · Brighter means more size"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -9603,6 +9615,34 @@ msgstr "Dotted"
 #: src/panels/chart/indicators/indicators.ts
 msgid "indicator.category.heat.title"
 msgstr "Heatmap"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 仅历史挂单"
+msgstr "Depth · Historical only"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 后复权时暂停"
+msgstr "Depth · Paused on backward-adjusted prices"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 回放中暂停"
+msgstr "Depth · Paused in replay"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 数据源不提供盘口"
+msgstr "Depth · Unavailable from this feed"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 暂无挂单"
+msgstr "Depth · No resting orders"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 盘口已断开"
+msgstr "Depth · Disconnected"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 等待订单簿"
+msgstr "Depth · Waiting for book"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts

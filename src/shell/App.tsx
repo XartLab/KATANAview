@@ -39,7 +39,7 @@ import { MAX_WORKSPACES, type ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { isTradingDesk } from '../workspace/templates/trading-desk'
 import { DockSync } from './workspace/DockSync'
-import { DockBook } from './workspace/DockBook'
+import { DockBook } from '../workspace/pane/DockBook'
 import { TradeDesk } from './TradeDesk'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './menus/AddMenu'
@@ -368,14 +368,14 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   }
   const panelCount = workspace.layout.panes.reduce((sum, pane) => sum + pane.widgets.length, 0)
   const tradingDesk = isTradingDesk(workspace)
-  const canvas = (hiddenPane: string | null) => (
+  const canvas = (hiddenPanes: readonly string[] = []) => (
     <WorkspaceCanvas
       workspace={workspace}
       controller={controller}
       openDialog={showDialog}
       onOpenWorkspace={openWorkspace}
       catalogHost={catalogHost}
-      hiddenPane={hiddenPane}
+      hiddenPanes={hiddenPanes}
       rememberScene={rememberScene}
       tradingDesk={tradingDesk}
     />
@@ -584,7 +584,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           {canvas}
         </TradeDesk>
       ) : (
-        canvas(null)
+        canvas()
       )}
       <InspectContextMenu
         controller={controller}

@@ -2,6 +2,8 @@
 import type { ReportTrade } from '@katana-ui/react/blocks'
 import type { MessageDescriptor } from '@lingui/core'
 import type { BacktestTrade } from '../../connections/sources/research'
+import { zonedClock } from '../../time/clock'
+import type { DisplayZone } from '../../time/zone'
 import { symbolLabel, type StrategyRun } from '../kit/order/strategy-runs'
 import type { TradeFocus } from '../kit/order/trade-focus'
 
@@ -17,6 +19,33 @@ export function focusedTrade(
 
 // #2997，KatanaUI StrategyReport 只接受有完整出场时间与价格的平仓。服务的 pnl 已扣费。
 // 未平和缺出场信息的原始记录仍在交易列表和四段 CSV 里。
+function isClosed(trade: BacktestTrade): trade is BacktestTrade & { exitTime: number; exitPrice: number } {
+  return !trade.open && trade.exitTime !== null && trade.exitPrice !== null
+}
+
+type TradingHour = { pnl: number; trades: BacktestTrade[] }
+
+/** 持仓与选中的 K 线区间相交。按两端的柱时刻比较，含在首根平仓和在末根开仓。 */
+export function overlappingTrades(trades: readonly BacktestTrade[], from: number, to: number) {
+  return trades.filter(
+    (trade) => trade.entryTime <= to && (trade.open || (trade.exitTime !== null && trade.exitTime >= from)),
+  )
+}
+
+/** #3131：周一到周日，按显示时区的进场小时归组。保留原交易供图表定位和回放。 */
+export function tradingHours(trades: readonly BacktestTrade[], zone: DisplayZone) {
+  const clock = zonedClock(zone)
+  const week = Array.from({ length: 7 }, () => Array<TradingHour | null>(24).fill(null))
+  for (const trade of trades) {
+    if (!isClosed(trade)) continue
+    const { weekday, hour } = clock.parts(trade.entryTime)
+    const cell: TradingHour = (week[weekday]![hour] ??= { pnl: 0, trades: [] })
+    cell.pnl += trade.pnl
+    cell.trades.push(trade)
+  }
+  return week
+}
+
 export function closedTrades(
   trades: readonly BacktestTrade[],
   signals: readonly string[],
@@ -24,7 +53,7 @@ export function closedTrades(
 ): ReportTrade[] {
   const signal = (index: number | null) => (index === null ? closeLabel : (signals[index] ?? `#${index}`))
   return trades.flatMap((trade) => {
-    if (trade.open || trade.exitTime === null || trade.exitPrice === null) return []
+    if (!isClosed(trade)) return []
     return [
       {
         id: String(trade.id),
@@ -129,4 +158,19 @@ export function equityPoints(times: readonly number[], equity: readonly number[]
     peak = Math.max(peak, value)
     return { time: times[index] ?? index, equity: value, drawdown: value - peak }
   })
+}
+
+/** 逐 K 权益的最大金额回撤。第一根已经亏损时只知道初始资金，不能给它编一个前高时刻。 */
+export function drawdownWindow(points: readonly { drawdown: number }[]) {
+  let peak: number | null = null
+  let worst: { peak: number | null; trough: number; recovered: number | null } | null = null
+  for (const [index, point] of points.entries()) {
+    if (point.drawdown === 0) {
+      peak = index
+      if (worst && worst.recovered === null) worst.recovered = index
+    } else if (point.drawdown < (worst ? points[worst.trough]!.drawdown : 0)) {
+      worst = { peak, trough: index, recovered: null }
+    }
+  }
+  return worst
 }

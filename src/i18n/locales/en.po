@@ -1125,6 +1125,14 @@ msgstr "{joined} and others ({0} in all)"
 msgid "ledger.backup.duplicateId"
 msgstr "{kind} has a duplicate id {id}"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "{label} {symbol} 价格轴"
+msgstr "{label} {symbol} price scale"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "{label} {symbol} 联动组"
+msgstr "{label} {symbol} link group"
+
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "{label} ← {name}"
 msgstr "{label} ← {name}"
@@ -1134,10 +1142,6 @@ msgstr "{label} ← {name}"
 msgid "{label} ← {name}（不能用：{0}）"
 msgstr "{label} ← {name} (unavailable: {0})"
 
-#: src/shell/workspace/DockSync.tsx
-msgid "{label} 价格轴"
-msgstr "{label} price scale"
-
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "{label} 的数据源"
 msgstr "Data source for {label}"
@@ -1145,10 +1149,6 @@ msgstr "Data source for {label}"
 #: src/analysis/adapters/KpiTile.tsx
 msgid "{label} 的走势，{points} 个点"
 msgstr "{label} trend, {points} points"
-
-#: src/shell/workspace/DockSync.tsx
-msgid "{label} 联动组"
-msgstr "{label} link group"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "{label}，版本 {serviceVersion}"
@@ -7854,6 +7854,10 @@ msgctxt "tooltip"
 msgid "切换到 {0}"
 msgstr "Switch to {0}"
 
+#: src/workspace/pane/DockBook.tsx
+msgid "切换到页签"
+msgstr "Move to tab"
+
 #: src/shell/menus/QuickSearch.tsx
 msgid "切换周期"
 msgstr "Change interval"
@@ -8126,10 +8130,6 @@ msgstr "Add to"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "加入到哪个列表"
 msgstr "Which list to add to"
-
-#: src/shell/workspace/DockSync.tsx
-msgid "加入已有组会跟随该组品种。账户选择不变。"
-msgstr "Joining a group follows its symbol without changing the account."
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "加入自选"
@@ -9903,6 +9903,10 @@ msgstr "Chart screenshot"
 msgid "图表模板"
 msgstr "Chart templates"
 
+#: src/workspace/store.ts
+msgid "图表联动组已变化，请重新选择价格"
+msgstr "The chart link group changed. Select the price again."
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.settings.name"
@@ -10597,6 +10601,10 @@ msgstr "The definition must be an object with title, components and dataModel"
 msgid "定义里有网址：分析组件不取外部地址，数据只走平台函数"
 msgstr "The definition contains a URL: analysis components do not fetch external addresses; data only goes through platform functions"
 
+#: src/shell/workspace/DockSync.tsx
+msgid "定位到 {label} {symbol}"
+msgstr "Go to {label} {symbol}"
+
 #: src/workspace/pane/FloatingPane.tsx
 msgid "定位浮窗"
 msgstr "Focus window"
@@ -11009,6 +11017,14 @@ msgstr "Expand {0}'s permissions"
 #: src/ui/DefinitionDiff.tsx
 msgid "展开 {count} 行"
 msgstr "Expand {count} lines"
+
+#: src/shell/TradeDesk.tsx
+msgid "展开右栏"
+msgstr "Expand right sidebar"
+
+#: src/shell/TradeDesk.tsx
+msgid "展开左栏"
+msgstr "Expand left sidebar"
 
 #: src/shell/TradeDesk.tsx
 msgid "展开自选与盘口"
@@ -12135,7 +12151,7 @@ msgstr "Unchanged"
 msgid "年报"
 msgstr "Annual"
 
-#: src/shell/workspace/DockBook.tsx
+#: src/workspace/pane/DockBook.tsx
 msgid "并回订单簿"
 msgstr "Dock with order book"
 
@@ -12436,6 +12452,10 @@ msgstr "Net income attributable to parent YoY (YTD vs YTD)"
 #: src/analysis/financials-model.ts
 msgid "归母所有者权益"
 msgstr "Equity attributable to parent"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "当前"
+msgstr "Current"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgctxt "tooltip"
@@ -13279,13 +13299,29 @@ msgstr "Cannot split a new pane"
 msgid "拆分与合并"
 msgstr "Split and merge"
 
-#: src/shell/workspace/DockBook.tsx
+#: src/workspace/pane/DockBook.tsx
+msgid "拆分当前盘口"
+msgstr "Split this order book"
+
+#: src/workspace/pane/DockBook.tsx
 msgid "拆分盘口"
 msgstr "Split order book"
 
-#: src/shell/workspace/DockBook.tsx
+#: src/workspace/pane/DockBook.tsx
+msgid "拆到上方"
+msgstr "Split above"
+
+#: src/workspace/pane/DockBook.tsx
 msgid "拆到下方"
 msgstr "Split below"
+
+#: src/workspace/pane/DockBook.tsx
+msgid "拆到右侧"
+msgstr "Split right"
+
+#: src/workspace/pane/DockBook.tsx
+msgid "拆到左侧"
+msgstr "Split left"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "拆解"
@@ -14072,6 +14108,14 @@ msgstr "Collapse {0}'s permissions"
 msgid "收起，用默认费率"
 msgstr "Hide, use default fees"
 
+#: src/shell/TradeDesk.tsx
+msgid "收起右栏"
+msgstr "Collapse right sidebar"
+
+#: src/shell/TradeDesk.tsx
+msgid "收起左栏"
+msgstr "Collapse left sidebar"
+
 #: src/panels/CatalogItems.tsx
 msgid "收起未实装（{count}）"
 msgstr "Hide not built ({count})"
@@ -14662,9 +14706,9 @@ msgstr "Unattended tasks"
 msgid "无异常"
 msgstr "No issues"
 
-#: src/shell/workspace/DockBook.tsx
-msgid "无法拆分，请尝试添加为页签"
-msgstr "Cannot split here. Try adding a tab."
+#: src/workspace/pane/DockBook.tsx
+msgid "无法并入，请腾出页签位置"
+msgstr "Make room for another tab to dock this panel."
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -15263,6 +15307,10 @@ msgstr "Not connected"
 #: src/connections/service/local-service.ts
 msgid "未连接本机服务"
 msgstr "Not connected to the local service"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "未选品种"
+msgstr "No instrument"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "未选择交易账户"
@@ -18210,7 +18258,7 @@ msgctxt "tooltip"
 msgid "添加{name}"
 msgstr "Add {name}"
 
-#: src/shell/workspace/DockBook.tsx
+#: src/workspace/pane/DockBook.tsx
 msgid "添加为页签"
 msgstr "Add as tab"
 
@@ -18446,6 +18494,10 @@ msgstr "Pick a sector to see its members"
 #: src/analysis/ashare-tools.ts
 msgid "点位"
 msgstr "Level"
+
+#: src/shell/workspace/DockSync.tsx
+msgid "点名称定位面板。加入已有组会跟随该组品种，账户选择不变。"
+msgstr "Select a name to find the panel. Joining a group follows its symbol and keeps your account."
 
 #: src/connections/agent/alice-sim.ts
 msgid "点对话里这一轮下面的「这一轮」展开时间线，看每一步花了多久。"
@@ -19275,9 +19327,9 @@ msgstr "Empty area"
 msgid "空着的项用默认（开好以后在账户那一行的「费率」里看得到、能改）。"
 msgstr "Blank fields use the defaults (you can see and change them under “Fees” on the account row afterwards)."
 
-#: src/shell/workspace/DockBook.tsx
-msgid "空间不足，请拖动页签选择停靠位置"
-msgstr "Not enough room. Drag a tab to a docking area."
+#: src/workspace/pane/DockBook.tsx
+msgid "空间不足，请选择其他方向或页签"
+msgstr "Not enough room. Choose another side or use a tab."
 
 #: src/analysis/pine/session-stats.ts
 msgid "突破前一日最高价"
@@ -21126,7 +21178,7 @@ msgstr "Description"
 msgid "ledger.fail.descriptionTooLong"
 msgstr "The description is at most 500 characters"
 
-#: src/shell/workspace/DockBook.tsx
+#: src/workspace/pane/DockBook.tsx
 msgid "请先切换到单一市场"
 msgstr "Switch to a single market first"
 
@@ -21134,10 +21186,6 @@ msgstr "Switch to a single market first"
 #: packages/service/src/exchanges/bit/market.ts
 msgid "service.bit.notConfigured"
 msgstr ""
-
-#: src/workspace/store.ts
-msgid "请先把图表和下单面板加入同一联动组"
-msgstr "Link the chart and order ticket to the same group first"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "请先返回看盘，选择交易账户。"
