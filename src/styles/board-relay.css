@@ -1,0 +1,241 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 板块盘中轮动的「轮到谁」画法（BoardRelayView.tsx，#3124）：在 day-tape.css 的共用外观上写接力自己的部分。
+   灰的面是近几分钟的涨幅，领着的那几段用涨色（跟「红涨绿跌」设置走）；棒子交接是一根竖线。 */
+
+/* 宿主那几层跟着格子的高走：件铺满一格，列表在件里滚（同 seal-book.css 的 .kc-sb）。 */
+.kc-an-stack.is-column:has(.kc-rl-host) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-rl-host) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-rl-host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+.kc-dt.kc-rl {
+  --dt-name: 116px;
+  --dt-tail: 40px 54px 54px 64px;
+}
+.kc-rl-hold {
+  min-width: 6ch;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-num);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-rl-now {
+  min-width: 0;
+  max-width: 100%;
+}
+.kc-rl-now p {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-rl-now b {
+  overflow: hidden;
+  max-width: 12em;
+  color: var(--dt-tone);
+  font: var(--text-title) var(--font-sans);
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+.kc-rl-now b[data-none] {
+  color: var(--ink-200);
+}
+.kc-rl-now p:first-child span {
+  color: var(--ink-100);
+}
+.kc-rl b[data-sign='up'] {
+  color: var(--pnl-up);
+}
+.kc-rl b[data-sign='down'] {
+  color: var(--pnl-down);
+}
+
+/* 板块不多（十几个），格子高的时候行跟着长高、带子画得更大，下面不留一大块空；一行最矮 24px，最高 56px（再高一屏反而看不全，推导）。
+   行里的带子、交接的竖线都按比例跟着长（SVG 自己拉），所以带子的高写成百分比：24px 的行里正好 20px。 */
+.kc-rl .kc-dt-scroll {
+  display: flex;
+  flex-direction: column;
+}
+.kc-rl .kc-dt-axis {
+  flex: none;
+}
+.kc-rl .kc-dt-body {
+  display: grid;
+  flex: 1 0 auto;
+  max-height: calc(var(--rl-rows) * 56px);
+}
+.kc-rl .kc-dt-list {
+  display: grid;
+  grid-auto-rows: minmax(24px, 1fr);
+}
+.kc-rl .kc-dt-list li {
+  display: grid;
+}
+.kc-rl .kc-dt-row {
+  height: auto;
+}
+.kc-rl-tape {
+  position: relative;
+  display: block;
+  height: 83.33%;
+}
+/* 脱开排版：SVG 自带的长宽比不能去撑行高。 */
+.kc-rl-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* 往回拖：那一刻以后压淡，还看得见后来怎样。 */
+  mask-image: linear-gradient(to right, #000 calc(var(--dt-at) * 100%), rgb(0 0 0 / 28%) calc(var(--dt-at) * 100%));
+}
+.kc-rl-base {
+  fill: none;
+  stroke: var(--line-200);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.kc-rl-all {
+  fill: color-mix(in srgb, var(--ink-300) 34%, transparent);
+}
+.kc-rl-leg path {
+  fill: color-mix(in srgb, var(--dt-tone) 62%, transparent);
+}
+.kc-rl-leg rect {
+  fill: var(--dt-tone);
+}
+.kc-rl-dot {
+  position: absolute;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  translate: -50%;
+  border: 1px solid var(--k-container-primary-background);
+  border-radius: 50%;
+  background: var(--signal-amber);
+}
+.kc-rl-dot[data-later] {
+  opacity: 0.35;
+}
+.kc-rl-num {
+  overflow: hidden;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-rl li:not([data-led]) > .kc-dt-row .kc-dt-name {
+  color: var(--ink-300);
+}
+.kc-rl li[data-now] > .kc-dt-row .kc-dt-name {
+  color: var(--dt-tone);
+  font-weight: 700;
+}
+.kc-rl li[data-picked] > .kc-dt-row {
+  background: var(--k-selectable-background-hover);
+}
+
+.kc-rl-batons {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* 拖着换了次序时，行滑到位之后棒子再淡进来；平时直接画。 */
+.kc-rl-batons[data-pulled] {
+  animation: kc-rl-batons-in var(--dur-reorder) var(--ease-snappy) backwards;
+}
+@keyframes kc-rl-batons-in {
+  from {
+    opacity: 0;
+  }
+}
+.kc-rl-batons path {
+  fill: none;
+  stroke: var(--ink-200);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.kc-rl-foot {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-rl-stocks {
+  display: flex;
+  flex: 1;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.kc-rl-stocks button {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-100);
+  font: inherit;
+  cursor: pointer;
+}
+.kc-rl-stocks button:hover {
+  text-decoration: underline;
+}
+.kc-rl-stocks time {
+  color: var(--ink-300);
+}
+.kc-rl-stocks em {
+  color: var(--signal-amber);
+  font-style: normal;
+}
+.kc-rl-gap {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 窄格：名称收窄；不到 560px 收掉净流入，不到 440px 再收掉领了几分（带子上看得出来）。 */
+@container (max-width: 560px) {
+  .kc-dt.kc-rl {
+    --dt-name: 88px;
+    --dt-tail: 40px 54px 54px;
+  }
+  .kc-rl-flow {
+    display: none;
+  }
+}
+@container (max-width: 440px) {
+  .kc-dt.kc-rl {
+    --dt-name: 72px;
+    --dt-tail: 50px 50px;
+  }
+  .kc-rl-led {
+    display: none;
+  }
+}

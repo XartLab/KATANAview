@@ -865,6 +865,32 @@ test('ashare-tools-board-rotation-closed-day', async ({ page }) => {
   await expect(page.locator('.kc-br-line')).toHaveCount(0)
 })
 
+// 轮到谁（#3124，板块盘中轮动的另一种画法）：换过去看得到棒子和答案，门槛拖大棒数变少，时间拖回上午只剩那时传过的棒，点一行写出这个板块今天的涨停。
+test('ashare-tools-board-relay', async ({ page }) => {
+  await open(page, 'cn-board-rotation', { width: 1100, height: 620, time: Date.parse('2026-10-22T15:30:00+08:00') })
+  await page.getByRole('button', { name: '轮到谁', exact: true }).click()
+  const relay = page.getByTestId('board-relay')
+  const led = relay.locator('li[data-led]')
+  await expect(led.first()).toBeVisible()
+  const all = await led.count()
+  expect(all).toBeGreaterThan(3)
+  await expect(page.getByTestId('relay-now')).toContainText(/传了 \d+ 棒/)
+  await expect(page.getByTestId('relay-next')).toContainText(/\d+ 回 \d+ 回涨/)
+  await relay.getByRole('slider', { name: '连着领够几分钟算接棒' }).press('End')
+  await expect.poll(() => led.count()).toBeLessThan(all)
+  await relay.getByRole('slider', { name: '连着领够几分钟算接棒' }).press('Home')
+  const time = relay.getByRole('slider', { name: '看哪一刻领到谁' })
+  await time.press('Home')
+  for (let step = 0; step < 4; step += 1) await time.press('Shift+ArrowRight')
+  await expect(time).toHaveAttribute('aria-valuetext', '10:10')
+  await expect.poll(() => led.count()).toBeLessThan(all)
+  await relay.getByRole('button', { name: '回到现在' }).click()
+  const row = relay.locator('li').filter({ hasText: '软件开发' })
+  await row.getByRole('button').click()
+  await expect(page.getByTestId('relay-limit-up')).toContainText(/软件开发 涨停 \d+ 只/)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
 // 封得牢吗（#3124，封板盘口的默认画法）：拖门槛，不稳的只数跟着变；拖时间轴回到上午，列表换成那一刻封着的票并标出后来炸的，按「回到现在」复原。
 test('ashare-tools-seal-hold', async ({ page }) => {
   await open(page, 'cn-seal-book', { width: 980, height: 620, time: Date.parse('2026-10-22T15:30:00+08:00') })

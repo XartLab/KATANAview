@@ -15,6 +15,7 @@ describe('给 Agent 看的分析工具说明', () => {
     const builtInOnly = [
       'RpsBoard',
       'FearGreedBoard',
+      'BoardRotation',
       'BoardStrength',
       'LimitDesk',
       'TurnoverForecast',
