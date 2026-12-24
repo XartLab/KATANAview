@@ -71,6 +71,10 @@ test('智能机器人：连上、会话进来、勾一个，保存时测试消�
   const row = dialog.getByRole('group', { name: '通知渠道' }).getByRole('listitem').filter({ hasText: 'katana-bot' })
   await expect(row).toContainText('已连上')
   await expect(row).toContainText('发给 1 个会话（共记下 2 个）')
+  // 存好以后在行里改勾选：再勾上单聊，行里写发给 2 个会话。
+  await row.getByRole('button', { name: '选会话' }).click()
+  await row.getByRole('checkbox', { name: '单聊 zhangsan' }).click()
+  await expect(row).toContainText('发给 2 个会话（共记下 2 个）')
   // 页面上任何地方都不出现 Secret。
   await expect(page.locator('body')).not.toContainText('right-secret')
 })
@@ -102,7 +106,7 @@ test('智能机器人：被别处挤下线，列表写明、不自动抢回；�
   const row = dialog.getByRole('group', { name: '通知渠道' }).getByRole('listitem').filter({ hasText: 'katana-bot' })
   await expect(row).toContainText('已连上')
   bot.kick()
-  await expect(row).toContainText('被别处的连接挤下线了')
+  await expect(row).toContainText('被别处挤下线（不自动抢回）')
   // 不自动抢回：等过一个退避周期仍然没连。
   await page.waitForTimeout(1500)
   expect(bot.online()).toBe(false)

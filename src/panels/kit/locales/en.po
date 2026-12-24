@@ -1966,7 +1966,7 @@ msgstr ""
 #. placeholder {0}: phase.message
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "没连上：{0}"
-msgstr ""
+msgstr "Not connected: {0}"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgctxt "button"

@@ -16,7 +16,8 @@ const TONE = {
   stopped: 'off',
 } as const
 
-export function BotStatus({ state }: { state: BotState }) {
+/** short：渠道列表那一行里用的短说法（行窄，长句会挤成两行）；完整的一句在添加表单里。 */
+export function BotStatus({ state, short = false }: { state: BotState; short?: boolean }) {
   const { t } = useLingui()
   const now = useNow(1000)
   const text = (() => {
@@ -26,14 +27,18 @@ export function BotStatus({ state }: { state: BotState }) {
       case 'online':
         return t`已连上`
       case 'auth':
+        if (short) return t`凭证不对`
         return state.code === null
           ? t`凭证不对：BotID 或 Secret 有误`
           : t`凭证不对：BotID 或 Secret 有误（errcode ${state.code}）`
       case 'kicked':
+        if (short) return t`被别处挤下线（不自动抢回）`
         return t`被别处的连接挤下线了：同一个机器人只能连一处，不会自动抢回`
       case 'retrying': {
         const seconds = Math.max(0, Math.ceil((state.next - now) / 1000))
-        return t`连接断了，重连中（第 ${state.attempt} 次，${seconds} 秒后）`
+        return short
+          ? t`重连中（第 ${state.attempt} 次，${seconds} 秒后）`
+          : t`连接断了，重连中（第 ${state.attempt} 次，${seconds} 秒后）`
       }
       case 'stopped':
         return t`已停用`

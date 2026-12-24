@@ -217,6 +217,15 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
                   </small>
                 )}
               </span>
+              {item.preset === 'wecom-bot' && item.bot && (
+                <Button
+                  size="sm"
+                  aria-expanded={choosing === item.id}
+                  onClick={() => setChoosing(choosing === item.id ? null : item.id)}
+                >
+                  {t`选会话`}
+                </Button>
+              )}
               {item.preset === 'wecom-bot' &&
                 item.enabled &&
                 (item.botState?.kind === 'kicked' || item.botState?.kind === 'auth') && (
@@ -252,11 +261,6 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
                   >
                     <MenuItemLabel>{item.preset === 'email' ? t`发测试邮件` : t`发测试消息`}</MenuItemLabel>
                   </DropdownMenuItem>
-                  {item.preset === 'wecom-bot' && item.bot && (
-                    <DropdownMenuItem onSelect={() => setChoosing(choosing === item.id ? null : item.id)}>
-                      <MenuItemLabel>{t`选收提醒的会话`}</MenuItemLabel>
-                    </DropdownMenuItem>
-                  )}
                   <DropdownMenuItem onSelect={() => void run(monitorClient.removeDestination(item.id))}>
                     <MenuItemLabel>{t`删除`}</MenuItemLabel>
                   </DropdownMenuItem>
@@ -423,7 +427,7 @@ function BotRowDetail({ item }: { item: Destination }) {
   const picked = item.bot.picked.length
   return (
     <small className="kc-bot-row">
-      {item.botState && <BotStatus state={item.botState} />}
+      {item.botState && <BotStatus state={item.botState} short />}
       <span>
         {picked === 0 ? t`还没勾会话，提醒发不出去` : t`发给 ${picked} 个会话（共记下 ${item.bot.chats.length} 个）`}
       </span>

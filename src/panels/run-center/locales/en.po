@@ -601,6 +601,10 @@ msgid "冷却已到：可以确认放宽，7 天内不确认就作废"
 msgstr "Cooldown is over: you can confirm the loosening; it expires if not confirmed within 7 days"
 
 #: src/panels/run-center/BotStatus.tsx
+msgid "凭证不对"
+msgstr "Wrong credentials"
+
+#: src/panels/run-center/BotStatus.tsx
 msgid "凭证不对：BotID 或 Secret 有误"
 msgstr "Wrong credentials: the BotID or Secret is incorrect"
 
@@ -2358,6 +2362,10 @@ msgid "行情"
 msgstr "Market data"
 
 #: src/panels/run-center/BotStatus.tsx
+msgid "被别处挤下线（不自动抢回）"
+msgstr "Signed out elsewhere (won't take it back)"
+
+#: src/panels/run-center/BotStatus.tsx
 msgid "被别处的连接挤下线了：同一个机器人只能连一处，不会自动抢回"
 msgstr "Signed out by a connection elsewhere: a bot can only connect in one place, so it won't take the connection back on its own"
 
@@ -2749,8 +2757,8 @@ msgid "选一个品种"
 msgstr "Pick an instrument"
 
 #: src/panels/run-center/Channels.tsx
-msgid "选收提醒的会话"
-msgstr "Choose chats for alerts"
+msgid "选会话"
+msgstr "Chats"
 
 #: src/panels/run-center/PushPreviewList.tsx
 msgid "选的渠道都不在了，没有可预览的消息"
@@ -2828,6 +2836,11 @@ msgstr ""
 #: src/panels/run-center/TaskRuns.tsx
 msgid "重跑 {0}"
 msgstr ""
+
+#. placeholder {0}: state.attempt
+#: src/panels/run-center/BotStatus.tsx
+msgid "重连中（第 {0} 次，{seconds} 秒后）"
+msgstr "Reconnecting (attempt {0}, in {seconds}s)"
 
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/task-runs-model.ts
