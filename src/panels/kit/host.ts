@@ -146,7 +146,7 @@ export type HostWorkspaces = {
     /** 自动起的名字的标记（kit/workspace-auto-name.ts）：有就按当前语言翻。 */
     autoName?: AutoName
     drawingSync?: Exclude<DrawingSync, 'off'>
-    layout: { panes: readonly { widgets: readonly PanelInstance[]; activeWidgetIndex: number }[] }
+    layout: { panes: readonly { widgets: readonly PanelInstance[]; activeWidgetIndex?: number }[] }
     replay?: ReplaySave | null
   }[]
 }

@@ -44,7 +44,10 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const workspaces = useSelector(host.store, (state) => state.workspace)
   const panes = workspaces.workspaces.find((entry) => entry.id === ctx.workspaceId)?.layout.panes ?? []
   const charts = panes.flatMap((pane) =>
-    pane.widgets.filter((widget, index) => index === pane.activeWidgetIndex && widget.kind === 'chart'),
+    pane.widgets.filter(
+      (widget, index) =>
+        (pane.activeWidgetIndex === undefined || index === pane.activeWidgetIndex) && widget.kind === 'chart',
+    ),
   )
   const runs = useStrategyRuns().filter((run) => charts.some((chart) => chart.id === run.chartId))
   const newest = runs.at(-1)

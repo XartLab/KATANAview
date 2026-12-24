@@ -133,8 +133,9 @@ test('research-ashare-backtest', async ({ page }) => {
     layers: [{ id: 'l1', ref: 'script', hidden: false, script: LIMIT_UP, params: { limit: 5 } }],
     peer: { kind: 'backtest', symbol: null },
   })
-  await expect(metric(page, 'tradeCount')).toBeVisible({ timeout: 60_000 })
   const report = page.locator('#pane2')
+  await report.getByRole('button', { name: '已平仓', exact: true }).click({ timeout: 60_000 })
+  await expect(metric(page, 'tradeCount')).toBeVisible({ timeout: 60_000 })
   const entryRows = async () => {
     await report.getByRole('button', { name: '交易列表' }).click()
     const table = report.getByRole('table', { name: '交易列表' })
@@ -166,7 +167,7 @@ test('research-ashare-backtest', async ({ page }) => {
   await expect(sharpe.getByRole('cell').nth(2)).toHaveText(/^-?\d+\.\d{2}$/)
   await expect(sharpe.getByRole('cell').nth(3)).toHaveText('—')
   await expect(report.locator('[data-benchmark="error"]')).toContainText('沪深 300 对照没有出来')
-  await report.getByRole('button', { name: '概览' }).click()
+  await report.getByRole('button', { name: '权益与回撤' }).click()
   await expect(metric(page, 'sharpe')).toHaveText(/\d\.\d{2}/)
   await expect(report.locator('path[data-reference="buyHold"]')).toHaveAttribute('d', /^M[\d.]+ [\d.]+ L/)
   await expect(report.getByRole('group', { name: '概览读数' })).toContainText('年化收益')
