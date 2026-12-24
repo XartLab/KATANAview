@@ -7,6 +7,7 @@ import golden from './agent-market.golden.json'
 import {
   agentMarketBars,
   agentMarketSearch,
+  agentSymbolRef,
   MARKET_BARS_MAX,
   type AgentBarsConnection,
   type AgentMarketContext,
@@ -119,7 +120,7 @@ describe('品种搜索与 K 线的金样例', () => {
   })
 })
 
-describe('目录没取到（#3108 评审）', () => {
+describe('目录没取到与代码里带点的品种（#3108 评审）', () => {
   const failure = { source: 'service:sim', name: '模拟行情', message: 'HTTP 503' }
   /** 同金样例的上下文，品种目录换成 instruments、并带上没取到的数据源。 */
   function withDirectory(instruments: Instrument[], failures: (typeof failure)[]): AgentMarketContext {
@@ -160,5 +161,14 @@ describe('目录没取到（#3108 评审）', () => {
     // 这一只所在的连接没取到目录：说没取到，不说目录里没有。
     const missing = await agentMarketBars(ctx, '920999', { count: 2 })
     expect(missing).toEqual({ ok: false, message: '920999.BJSE 所在连接的品种目录没取到：通达信（service:tdx）：超时' })
+  })
+
+  it('代码里带点的品种（BRK.B.BIT）按最后一个点分代码与场所，同 parseSymbolRef', () => {
+    expect(agentSymbolRef('BRK.B.BIT')).toBe('BRK.B.BIT')
+    expect(agentSymbolRef('BRK.B.XNYS')).toBe('BRK.B.XNYS')
+    expect(agentSymbolRef('00700.XHKG')).toBe('00700.XHKG')
+    // 场所不认识的不当品种 id
+    expect(agentSymbolRef('BRK.B')).toBeNull()
+    expect(agentSymbolRef('贵州茅台')).toBeNull()
   })
 })

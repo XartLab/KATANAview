@@ -2,7 +2,7 @@
 /* oxlint-disable katana-i18n/no-cjk-literal -- 返回给 Agent 的结果与说明，不是界面文案（同 agent-datasets.ts） */
 import type { Adjust, Bar } from '@katanaview/chart/datafeed'
 import { MAX_RESULT_CHARS } from './agent-result-limit'
-import { emptyFilter, isCnVenue, venueById } from './catalog'
+import { emptyFilter, isCnVenue, parseSymbolRef, venueById } from './catalog'
 import { cnRefOf } from './cn-code'
 import { searchInstruments, type Instrument, type Quote24h } from './instruments'
 import { parseSymbolQuery } from './query'
@@ -484,13 +484,16 @@ export type AgentMarketContext = {
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-/** 品种的写法认成品种 id：A 股代码的各种写法归一（cn-code.ts）；已经是「代码.场所」的原样用。 */
+/**
+ * 品种的写法认成品种 id：A 股代码的各种写法归一（cn-code.ts）；已经是「代码.场所」的原样用。代码里可以带点（BRK.B.BIT）：
+ * 同 catalog.ts 的 parseSymbolRef 按最后一个点分代码与场所，场所要认得（#3108 评审）。
+ */
 export function agentSymbolRef(text: unknown): string | null {
   if (typeof text !== 'string' || text.trim() === '') return null
   const cn = cnRefOf(text)
   if (cn) return cn
   const trimmed = text.trim()
-  return /^[^.\s]+\.[A-Z0-9]+$/.test(trimmed) ? trimmed : null
+  return !/\s/.test(trimmed) && parseSymbolRef(trimmed).venue !== null ? trimmed : null
 }
 
 /** 没取到的数据源写成一句：名字（id）：原因，几个用分号连。 */
