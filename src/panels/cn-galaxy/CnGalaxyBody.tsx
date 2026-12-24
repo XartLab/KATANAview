@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { SymbolGalaxy, type GalaxyNode } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { cnAmountText } from '../../analysis/format'
 import '../../styles/cn-galaxy.css'
 import { formatDayMinute } from '../../time/format'
@@ -16,6 +16,7 @@ import {
   capQuintiles,
   groupKeyOf,
   groupStats,
+  mostLimits,
   sizeOf,
   stocksOf,
   strongestWeakest,
@@ -118,6 +119,8 @@ function Galaxy({ ctx, rows, asOf }: { ctx: PanelContext; rows: readonly Record<
   )
   const market = useMemo(() => breadthOf(stocks), [stocks])
   const answers = useMemo(() => strongestWeakest(stats), [stats])
+  // 「涨跌档」分组下按中位涨跌排团是同义反复（最强永远是涨停 / 大涨 / 小涨），图下改问图上看不出来的：涨停、跌停集中在哪个交易所板块。
+  const boards = useMemo(() => groupStats(stocks, 'exchange', quintiles), [stocks, quintiles])
   const leaders = useMemo(() => topByAmount(stocks), [stocks])
 
   // 键盘聚焦优先于悬停：Tab 到一团时鼠标还停在别处，读数与压暗跟键盘走。
@@ -126,7 +129,7 @@ function Galaxy({ ctx, rows, asOf }: { ctx: PanelContext; rows: readonly Record<
 
   // 团名后面接这一团的中位涨跌幅（Arc 的团名下写合计，2026-12-24 读）：件的团名是它自己画的 span，没有副标题的插槽，
   // 这里把字放进 span 的 CSS 变量，由 cn-galaxy.css 的 ::after 画出来（件重画 span 时 React 只动 left / top，变量留着）。
-  // 件给团名排位时只量了团名本身，接上去的字可能压到邻团的圈或团名：压到了就不接（data-kc-crowded），团名挪完（过渡结束）再判一次。该搬回 KatanaUI。
+  // 件给团名排位时只量了团名本身，接上去的字可能压到邻团的圈或团名；团名挪完（过渡结束）再排一次（见下面的 fit）。该搬回 KatanaUI。
   useLayoutEffect(() => {
     if (!host) return
     const spans = [...host.querySelectorAll<HTMLElement>('.k-galaxy-name')]
@@ -137,24 +140,17 @@ function Galaxy({ ctx, rows, asOf }: { ctx: PanelContext; rows: readonly Record<
         span.dataset.kcTone = tone(stat.median) ?? 'flat'
       } else span.style.removeProperty('--kc-cng-sub')
     }
+    // 团名避让：件给每个团名挑了位置，小团挤在一起时（涨跌档下的涨停、跌停、平盘）还是会互相压。按团里的只数从多到少排，
+    // 先放大团的团名；放不下先去掉接上去的中位涨跌幅，还放不下就藏起这个团名（data-kc-hidden），悬停或聚焦那一团时再显示（data-kc-active 盖过它）。
     const fit = () => {
       const rings = [...host.querySelectorAll<SVGGElement>('.k-galaxy-group')].map((group) => ({
         key: group.dataset.group,
         box: group.querySelector('.k-galaxy-ring')!.getBoundingClientRect(),
       }))
-      for (const span of spans) delete span.dataset.kcCrowded
-      const boxes = spans.map((span) => span.getBoundingClientRect())
-      spans.forEach((span, i) => {
-        const box = boxes[i]!
-        const hitsLabel = boxes.some(
-          (other, j) =>
-            j !== i &&
-            box.left < other.right &&
-            other.left < box.right &&
-            box.top < other.bottom &&
-            other.top < box.bottom,
-        )
-        const hitsRing = rings.some(({ key, box: ring }) => {
+      const overlaps = (a: DOMRect, b: DOMRect) =>
+        a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+      const hitsRing = (span: HTMLElement, box: DOMRect) =>
+        rings.some(({ key, box: ring }) => {
           if (key === span.dataset.groupName || ring.width <= 0) return false
           const r = ring.width / 2
           const cx = ring.left + r
@@ -163,8 +159,22 @@ function Galaxy({ ctx, rows, asOf }: { ctx: PanelContext; rows: readonly Record<
           const ny = Math.min(Math.max(cy, box.top), box.bottom)
           return Math.hypot(nx - cx, ny - cy) < r
         })
-        if (hitsLabel || hitsRing) span.dataset.kcCrowded = ''
-      })
+      for (const span of spans) {
+        delete span.dataset.kcCrowded
+        delete span.dataset.kcHidden
+      }
+      const size = (span: HTMLElement) => statByName.get(span.dataset.groupName ?? '')?.count ?? 0
+      const placed: DOMRect[] = []
+      for (const span of [...spans].sort((a, b) => size(b) - size(a))) {
+        let box = span.getBoundingClientRect()
+        const blocked = () => placed.some((other) => overlaps(box, other)) || hitsRing(span, box)
+        if (blocked()) {
+          span.dataset.kcCrowded = ''
+          box = span.getBoundingClientRect()
+        }
+        if (placed.some((other) => overlaps(box, other))) span.dataset.kcHidden = ''
+        else placed.push(box)
+      }
     }
     fit()
     host.addEventListener('transitionend', fit)
@@ -190,6 +200,14 @@ function Galaxy({ ctx, rows, asOf }: { ctx: PanelContext; rows: readonly Record<
     [host],
   )
 
+  // 涨跌档下点「涨停最多的板块」：先换到交易所板块，等那一团的圈画出来（提交之后）再聚焦。
+  const pendingFocus = useRef<string | null>(null)
+  useEffect(() => {
+    const name = pendingFocus.current
+    if (name === null || grouping !== 'exchange') return
+    pendingFocus.current = null
+    host?.querySelector<SVGGElement>(`.k-galaxy-group[data-group="${CSS.escape(name)}"]`)?.focus()
+  }, [grouping, host])
   const focusGroup = (name: string) =>
     host?.querySelector<SVGGElement>(`.k-galaxy-group[data-group="${CSS.escape(name)}"]`)?.focus()
   const pick = (ref: string) => ctx.dispatch({ type: 'symbol', symbol: ref })
@@ -226,6 +244,43 @@ function Galaxy({ ctx, rows, asOf }: { ctx: PanelContext; rows: readonly Record<
     downloadText([head.join(','), ...lines].join('\n'), `cn-galaxy-${grouping}.csv`)
   }
 
+  /** 按中位涨跌排的一团（交易所板块、市值五分位下）：点了聚焦图上那一团。 */
+  const strengthRow = (stat: GroupStat): AnswerRow => {
+    const name = nameOf(grouping, stat.key)
+    return {
+      key: stat.key,
+      name,
+      value: percentText(stat.median),
+      tone: tone(stat.median),
+      meta: t`涨停 ${stat.limitUp}`,
+      label: t`聚焦${name}：中位涨跌 ${percentText(stat.median)}，涨停 ${stat.limitUp} 只，共 ${stat.count} 只`,
+      pressed: active === name,
+      onClick: () => focusGroup(name),
+    }
+  }
+  /** 涨跌档下的一个交易所板块：涨（跌）停几家、占这个板块的几成；点了换到交易所板块分组并聚焦它。 */
+  const boardRow = (stat: GroupStat, side: 'up' | 'down'): AnswerRow => {
+    const name = nameOf('exchange', stat.key)
+    const hits = side === 'up' ? stat.limitUp : stat.limitDown
+    const share = `${((hits / stat.count) * 100).toFixed(1)}%`
+    return {
+      key: stat.key,
+      name,
+      value: t`${hits} 家`,
+      tone: side,
+      meta: t`占 ${share}`,
+      label:
+        side === 'up'
+          ? t`${name}涨停 ${hits} 家，占这个板块的 ${share}；换到交易所板块并聚焦它`
+          : t`${name}跌停 ${hits} 家，占这个板块的 ${share}；换到交易所板块并聚焦它`,
+      pressed: false,
+      onClick: () => {
+        pendingFocus.current = name
+        ctx.dispatch({ type: 'set', key: 'grouping', value: 'exchange' })
+      },
+    }
+  }
+
   return (
     <div className="kc-cng" role="region" aria-label={t`全市场星系`}>
       <Readout
@@ -234,93 +289,109 @@ function Galaxy({ ctx, rows, asOf }: { ctx: PanelContext; rows: readonly Record<
         asOf={t`快照 ${formatDayMinute(asOf, zone)}`}
         focused={activeStat !== undefined}
       />
-      <div
-        className="kc-cng-chart"
-        ref={setHost}
-        onPointerMove={onPointerMove}
-        onPointerLeave={() => {
-          cancelAnimationFrame(frame.current)
-          setHovered(null)
-        }}
-        onFocus={(event) => {
-          const group = (event.target as Element).closest<SVGGElement>('.k-galaxy-group')
-          setFocused(group?.dataset.group ?? null)
-        }}
-        onBlur={() => setFocused(null)}
-      >
-        <SymbolGalaxy
-          nodes={nodes}
-          groupings={GROUPINGS.map((id) => ({ id, label: groupingLabels[id] }))}
-          groupBy={grouping}
-          onGroupByChange={(value) => {
+      <div className="kc-cng-main">
+        <div
+          className="kc-cng-chart"
+          ref={setHost}
+          onPointerMove={onPointerMove}
+          onPointerLeave={() => {
+            cancelAnimationFrame(frame.current)
             setHovered(null)
-            ctx.dispatch({ type: 'set', key: 'grouping', value })
           }}
-          label={t`全市场星系：按${groupingLabels[grouping]}分组，圆的大小是${metricLabels[metric]}`}
-          groupingLabel={t`分组方式`}
-          describe={describe}
-          groupText={(group, count) => {
-            const stat = statByName.get(group)
-            return stat
-              ? t`${group}，${count} 只，中位涨跌 ${percentText(stat.median)}，涨停 ${stat.limitUp} 只`
-              : t`${group}，${count} 只`
+          onFocus={(event) => {
+            const group = (event.target as Element).closest<SVGGElement>('.k-galaxy-group')
+            setFocused(group?.dataset.group ?? null)
           }}
-          legendText={(step) => [t`领跌 20%`, t`跌`, t`平`, t`涨`, t`领涨 20%`][step + 2] ?? ''}
-          tooltip={(node) => {
-            const stock = byRef.get(node.id)
-            return {
-              title: `${node.label} ${node.id.split('.')[0]}`,
-              rows: [
-                {
-                  key: 'change',
-                  label: t`涨跌`,
-                  value: <span data-tone={tone(stock?.change ?? null)}>{percentText(stock?.change ?? null)}</span>,
-                },
-                {
-                  key: 'size',
-                  label: metric === 'cap' && stock?.capIsFloat ? t`流通市值` : metricLabels[metric],
-                  value: stock ? sizeText(stock) : '—',
-                },
-                { key: 'group', label: groupingLabels[grouping], value: node.groups[grouping] ?? '' },
-              ],
+          onBlur={() => setFocused(null)}
+        >
+          <SymbolGalaxy
+            nodes={nodes}
+            groupings={GROUPINGS.map((id) => ({ id, label: groupingLabels[id] }))}
+            groupBy={grouping}
+            onGroupByChange={(value) => {
+              setHovered(null)
+              ctx.dispatch({ type: 'set', key: 'grouping', value })
+            }}
+            label={t`全市场星系：按${groupingLabels[grouping]}分组，圆的大小是${metricLabels[metric]}`}
+            groupingLabel={t`分组方式`}
+            describe={describe}
+            groupText={(group, count) => {
+              const stat = statByName.get(group)
+              return stat
+                ? t`${group}，${count} 只，中位涨跌 ${percentText(stat.median)}，涨停 ${stat.limitUp} 只`
+                : t`${group}，${count} 只`
+            }}
+            legendText={(step) => [t`领跌 20%`, t`跌`, t`平`, t`涨`, t`领涨 20%`][step + 2] ?? ''}
+            tooltip={(node) => {
+              const stock = byRef.get(node.id)
+              return {
+                title: `${node.label} ${node.id.split('.')[0]}`,
+                rows: [
+                  {
+                    key: 'change',
+                    label: t`涨跌`,
+                    value: <span data-tone={tone(stock?.change ?? null)}>{percentText(stock?.change ?? null)}</span>,
+                  },
+                  {
+                    key: 'size',
+                    label: metric === 'cap' && stock?.capIsFloat ? t`流通市值` : metricLabels[metric],
+                    value: stock ? sizeText(stock) : '—',
+                  },
+                  { key: 'group', label: groupingLabels[grouping], value: node.groups[grouping] ?? '' },
+                ],
+              }
+            }}
+            onSelect={(node) => pick(node.id)}
+            selectedId={ctx.instance.symbol}
+            idle={t`悬停一团看这一团的读数，点一只联动；Tab 在团间走，方向键在团内走`}
+            actionLabels={{ group: t`图表操作`, table: t`表格视图`, exportCsv: t`导出 CSV`, fullscreen: t`全屏` }}
+            tableLabel={t`全市场品种表`}
+            tableHead={[t`名称`, t`分组`, t`详情`]}
+            onExport={exportCsv}
+            source={
+              metric === 'cap' && floatCaps > 0
+                ? t`来源：全市场快照 cn.snapshot · ${formatDayMinute(asOf, zone)} · ${floatCaps} 只没有总市值，用流通市值`
+                : t`来源：全市场快照 cn.snapshot · ${formatDayMinute(asOf, zone)}`
             }
-          }}
-          onSelect={(node) => pick(node.id)}
-          selectedId={ctx.instance.symbol}
-          idle={t`悬停一团看这一团的读数，点一只联动；Tab 在团间走，方向键在团内走`}
-          actionLabels={{ group: t`图表操作`, table: t`表格视图`, exportCsv: t`导出 CSV`, fullscreen: t`全屏` }}
-          tableLabel={t`全市场品种表`}
-          tableHead={[t`名称`, t`分组`, t`详情`]}
-          onExport={exportCsv}
-          source={
-            metric === 'cap' && floatCaps > 0
-              ? t`来源：全市场快照 cn.snapshot · ${formatDayMinute(asOf, zone)} · ${floatCaps} 只没有总市值，用流通市值`
-              : t`来源：全市场快照 cn.snapshot · ${formatDayMinute(asOf, zone)}`
-          }
-        />
-        {/* 大小口径跟件的分组开关排在同一行（件没有给这一行留插槽，叠在它右边、图右上三个按钮的左边）。 */}
-        <div className="kc-cng-size">
-          <span>{t`大小`}</span>
-          <Segmented
-            size="sm"
-            label={t`圆的大小`}
-            value={metric}
-            options={SIZE_METRICS.map((id) => [id, metricLabels[id]] as const)}
-            onValue={(value) => ctx.dispatch({ type: 'set', key: 'size', value })}
           />
+          {/* 大小口径跟件的分组开关排在同一行（件没有给这一行留插槽，叠在它右边、图右上三个按钮的左边）。 */}
+          <div className="kc-cng-size">
+            <span>{t`大小`}</span>
+            <Segmented
+              size="sm"
+              label={t`圆的大小`}
+              value={metric}
+              options={SIZE_METRICS.map((id) => [id, metricLabels[id]] as const)}
+              onValue={(value) => ctx.dispatch({ type: 'set', key: 'size', value })}
+            />
+          </div>
+          <GalaxyVeil host={host} group={activeStat ? active : null} />
         </div>
-        <GalaxyVeil host={host} group={activeStat ? active : null} />
+        <Answers
+          sections={
+            grouping === 'band'
+              ? [
+                  {
+                    title: t`涨停最多的板块`,
+                    empty: t`今天没有涨停`,
+                    rows: mostLimits(boards, 'up').map((stat) => boardRow(stat, 'up')),
+                  },
+                  {
+                    title: t`跌停最多的板块`,
+                    empty: t`今天没有跌停`,
+                    rows: mostLimits(boards, 'down').map((stat) => boardRow(stat, 'down')),
+                  },
+                ]
+              : [
+                  { title: t`最强三团`, empty: '—', rows: answers.strongest.map(strengthRow) },
+                  { title: t`最弱三团`, empty: '—', rows: answers.weakest.map(strengthRow) },
+                ]
+          }
+          leaders={leaders}
+          selected={ctx.instance.symbol}
+          onStock={pick}
+        />
       </div>
-      <Answers
-        strongest={answers.strongest}
-        weakest={answers.weakest}
-        leaders={leaders}
-        nameOf={(key) => nameOf(grouping, key)}
-        active={active}
-        selected={ctx.instance.symbol}
-        onGroup={focusGroup}
-        onStock={pick}
-      />
     </div>
   )
 }
@@ -378,58 +449,64 @@ function Readout({
   )
 }
 
-/** 图下的答案（六条之六）：最强、最弱三团（中位涨跌幅，附涨停家数），成交额前五。点团聚焦那一团，点股票联动。 */
+/** 图下答案里的一行团。 */
+type AnswerRow = {
+  key: string
+  name: string
+  value: string
+  tone: 'up' | 'down' | undefined
+  meta: string
+  label: string
+  pressed: boolean
+  onClick: () => void
+}
+
+/**
+ * 图下的答案（六条之六）：两列团（按分组给：交易所板块、市值五分位下是最强 / 最弱三团；涨跌档下是涨停 / 跌停最多的交易所板块），
+ * 加成交额前五（点了联动）。
+ */
 function Answers({
-  strongest,
-  weakest,
+  sections,
   leaders,
-  nameOf,
-  active,
   selected,
-  onGroup,
   onStock,
 }: {
-  strongest: readonly GroupStat[]
-  weakest: readonly GroupStat[]
+  sections: readonly { title: string; empty: string; rows: readonly AnswerRow[] }[]
   leaders: readonly GalaxyStock[]
-  nameOf: (key: string) => string
-  active: string | null
   selected: string | null
-  onGroup: (name: string) => void
   onStock: (ref: string) => void
 }) {
   const { t } = useLingui()
-  const groupList = (title: string, list: readonly GroupStat[]) => (
-    <section className="kc-cng-answer" aria-label={title}>
-      <h3>{title}</h3>
-      <ol>
-        {list.map((stat) => {
-          const name = nameOf(stat.key)
-          return (
-            <li key={stat.key}>
-              <button
-                type="button"
-                className="kc-cng-row"
-                aria-pressed={active === name}
-                aria-label={t`聚焦${name}：中位涨跌 ${percentText(stat.median)}，涨停 ${stat.limitUp} 只，共 ${stat.count} 只`}
-                onClick={() => onGroup(name)}
-              >
-                <span className="kc-cng-row-name">{name}</span>
-                <span className="kc-cng-row-value" data-tone={tone(stat.median)}>
-                  {percentText(stat.median)}
-                </span>
-                <span className="kc-cng-row-meta">{t`涨停 ${stat.limitUp}`}</span>
-              </button>
-            </li>
-          )
-        })}
-      </ol>
-    </section>
-  )
   return (
     <div className="kc-cng-answers">
-      {groupList(t`最强三团`, strongest)}
-      {groupList(t`最弱三团`, weakest)}
+      {sections.map((section) => (
+        <section key={section.title} className="kc-cng-answer" aria-label={section.title}>
+          <h3>{section.title}</h3>
+          {section.rows.length === 0 ? (
+            <p className="kc-cng-empty">{section.empty}</p>
+          ) : (
+            <ol>
+              {section.rows.map((row) => (
+                <li key={row.key}>
+                  <button
+                    type="button"
+                    className="kc-cng-row"
+                    aria-pressed={row.pressed}
+                    aria-label={row.label}
+                    onClick={row.onClick}
+                  >
+                    <span className="kc-cng-row-name">{row.name}</span>
+                    <span className="kc-cng-row-value" data-tone={row.tone}>
+                      {row.value}
+                    </span>
+                    <span className="kc-cng-row-meta">{row.meta}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      ))}
       <section className="kc-cng-answer" aria-label={t`成交额前五`}>
         <h3>{t`成交额前五`}</h3>
         <ol>

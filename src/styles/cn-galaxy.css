@@ -3,7 +3,7 @@
    颜色只读语义 token：涨 / 跌读 --pnl-up / --pnl-down（根上 data-updown 互换，红涨绿跌跟用户设置走）。 */
 
 .kc-cng {
-  container-type: size;
+  container: kc-cng / size;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -93,6 +93,33 @@
   color: var(--k-content-body-foreground);
 }
 
+/* ---- 星系与答案：面板偏宽时并排（答案在图右侧一列），图吃满剩下的宽高；偏窄时上下排。 ---- */
+.kc-cng-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px 16px;
+}
+/* 宽是高的 4/3 以上且不窄于 760px 时并排：答案一列 280px（名字 · 涨跌 · 附注一行放得下）。
+   图的宽 = min(剩下的宽, 剩下的高 × 800/520)；高要扣掉的是读数 48、件的工具行 34、色例与读数行与来源 66、上下内边距 20，约 170px。 */
+@container kc-cng (min-aspect-ratio: 4 / 3) and (min-width: 760px) {
+  .kc-cng-main {
+    --kc-cng-w: max(480px, min(calc(100cqw - 24px - 280px - 16px), calc((100cqh - 170px) * 800 / 520)));
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .kc-cng-main .kc-cng-chart {
+    margin-inline: 0;
+  }
+  .kc-cng-main .kc-cng-answers {
+    margin-inline: 0;
+    width: 280px;
+    grid-template-columns: 1fr;
+    padding-top: 32px;
+  }
+}
+
 /* ---- 星系 ---- */
 .kc-cng-chart {
   position: relative;
@@ -173,6 +200,9 @@
 .kc-cng .k-galaxy-name[data-kc-tone='down']::after {
   color: var(--pnl-down);
 }
+.kc-cng .k-galaxy-name[data-kc-hidden]:not([data-kc-active]) {
+  visibility: hidden;
+}
 .kc-cng .k-galaxy-name[data-kc-active] {
   z-index: 2;
 }
@@ -182,7 +212,6 @@
 
 /* ---- 答案（六条之六） ---- */
 .kc-cng-answers {
-  container: kc-cng-answers / inline-size;
   width: var(--kc-cng-w);
   margin-inline: auto;
   display: grid;
@@ -190,8 +219,8 @@
   grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
   gap: 8px 12px;
 }
-/* 答案窄（图最窄 480px 时一列不到 160px）放不下「名字 · 涨跌 · 附注」一行：附注挪到第二行，名字不被截成「沪…」。 */
-@container kc-cng-answers (width < 600px) {
+/* 一列答案窄于 200px（上下排、图最窄 480px 时三列各约 150px）放不下「名字 · 涨跌 · 附注」一行：附注挪到第二行，名字不被截成「沪…」。 */
+@container kc-cng-answer (width < 200px) {
   .kc-cng-row {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -199,6 +228,15 @@
     grid-column: 1 / -1;
     text-align: left;
   }
+}
+.kc-cng-answer {
+  container: kc-cng-answer / inline-size;
+}
+.kc-cng-empty {
+  margin: 0;
+  padding: 4px 6px;
+  color: var(--k-content-body-foreground);
+  font-size: var(--text-data-size);
 }
 .kc-cng-answer h3 {
   margin: 0 0 4px;

@@ -31,6 +31,18 @@ msgid "{group}，{count} 只，中位涨跌 {0}，涨停 {1} 只"
 msgstr ""
 
 #: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "{hits} 家"
+msgstr ""
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "{name}涨停 {hits} 家，占这个板块的 {share}；换到交易所板块并聚焦它"
+msgstr ""
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "{name}跌停 {hits} 家，占这个板块的 {share}；换到交易所板块并聚焦它"
+msgstr ""
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
 msgid "上涨"
 msgstr "Up"
 
@@ -44,6 +56,14 @@ msgstr "Median change"
 
 #: src/panels/cn-galaxy/CnGalaxyBody.tsx
 msgid "交易所板块"
+msgstr ""
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "今天没有涨停"
+msgstr "No limit-up today"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "今天没有跌停"
 msgstr ""
 
 #: src/panels/cn-galaxy/CnGalaxyBody.tsx
@@ -109,6 +129,10 @@ msgstr "Loading"
 #: src/panels/cn-galaxy/CnGalaxyBody.tsx
 msgid "北交所"
 msgstr "BSE"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "占 {share}"
+msgstr "{share}"
 
 #: src/panels/cn-galaxy/CnGalaxyBody.tsx
 msgid "取不到全市场快照"
@@ -260,6 +284,10 @@ msgid "涨停 {0}"
 msgstr ""
 
 #: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "涨停最多的板块"
+msgstr ""
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
 msgid "涨跌"
 msgstr "Change"
 
@@ -308,6 +336,10 @@ msgstr ""
 #: src/panels/cn-galaxy/CnGalaxyBody.tsx
 msgid "跌停"
 msgstr "Limit down"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "跌停最多的板块"
+msgstr ""
 
 #: src/panels/cn-galaxy/CnGalaxyBody.tsx
 msgid "领涨 20%"

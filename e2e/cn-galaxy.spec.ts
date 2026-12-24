@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { openPanel, SIM1 } from './support'
 
 // 全市场星系（#3129）：测试车道的模拟 A 股全市场快照（模拟目录里的六只 A 股，五个板块各有），2026-10-22（周四，交易日）10:30 北京时间。
-// 断言用户看得见的：读数有数；点成交额第一只后，换分组时它的选中标记真的挪了位置（同一个点飞过去，没有消失），同组的图表换到它；
+// 断言用户看得见的：读数有数；涨跌档下图下答案换成涨跌停最多的板块；点成交额第一只后，换分组时它的选中标记真的挪了位置（同一个点飞过去，没有消失），同组的图表换到它；
 // 悬停一团时别的团的像素真的变暗、这一团不变；点「最强三团」第一行，图上真的聚焦那一团（键盘焦点、压暗、读数都换成它）。
 // 没连行情时写原因，不画样本。
 
@@ -86,6 +86,10 @@ test('全市场星系：读数、换分组点飞过去、悬停压暗、图下�
   // 换到涨跌档：同一个点的标记挪到新位置（过渡 333ms，等它落定），没有消失。
   await root.getByRole('button', { name: '涨跌档', exact: true }).click()
   await expect(root.locator('.k-galaxy-group[data-group="沪主板"]')).toHaveCount(0)
+  // 涨跌档下图下不再列「最强三团」（那是涨停 / 大涨 / 小涨，同义反复），改问涨停、跌停集中在哪个交易所板块。
+  await expect(root.getByRole('region', { name: '涨停最多的板块' })).toBeVisible()
+  await expect(root.getByRole('region', { name: '跌停最多的板块' })).toBeVisible()
+  await expect(root.getByRole('region', { name: '最强三团' })).toHaveCount(0)
   await settled(page)
   await expect(mark).toHaveCount(1)
   const after = await center(mark)
