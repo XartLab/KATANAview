@@ -52,6 +52,14 @@ export async function clickChartTool(page: Page, name: string | RegExp, done?: (
   }).toPass({ timeout: 15_000 })
 }
 
+export async function addPanel(page: Page, name: string) {
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^新面板/ }).hover()
+  await page.getByRole('menuitem', { name, exact: true }).click()
+  // 旧菜单卸载时才还焦点，过早打开下一次「新建」会被它关掉（#3097）。
+  await expect(page.getByRole('menu', { name: '新建', exact: true, includeHidden: true })).toHaveCount(0)
+}
+
 /**
  * 把面板加到市场深度那一格里，拖到那一格的下边缘分成独立的一格。
  * 落点要在下边缘区（格子最下面 25%）里；页签条已搬到标题栏（#2144），底边不再有页签条，取离底边 10 像素：格子矮时 40 像素会越出 25% 的边区而落成并页签。
@@ -59,9 +67,7 @@ export async function clickChartTool(page: Page, name: string | RegExp, done?: (
  */
 export async function addPanelBelowDepth(page: Page, name: string) {
   await page.getByRole('tab', { name: /^市场深度/ }).click()
-  await page.getByRole('button', { name: '新建' }).click()
-  await page.getByRole('menuitem', { name: '新面板' }).hover()
-  await page.getByRole('menuitem', { name, exact: true }).click()
+  await addPanel(page, name)
   const tab = page.getByRole('tab', { name: new RegExp(`^${name}`) })
   await expect(tab).toBeVisible()
   const from = (await tab.boundingBox())!
