@@ -19,3 +19,15 @@ it('新票据挂载只收到最后一次选价，同组别的票据和重挂载�
   expect(other).toHaveBeenCalledExactlyOnceWith(quote)
   expect(receive).toHaveBeenCalledTimes(1)
 })
+
+it('订阅时再次核对目标，收件人与报价不匹配时不投递', () => {
+  const inbox = createTicketPriceInbox()
+  const receive = vi.fn()
+  let matches = true
+  inbox.send('ticket', { accountId: 'paper', instrument: 'ETHUSDT.OKX', price: '1500', group: 'A' }, () => matches)
+  matches = false
+  inbox.subscribe('ticket', receive)()
+  matches = true
+  inbox.subscribe('ticket', receive)
+  expect(receive).not.toHaveBeenCalled()
+})

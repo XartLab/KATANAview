@@ -12,9 +12,9 @@ export function createTicketPriceInbox() {
     if (!pending) return
     const receive = receivers.get(pending.widget)
     if (!receive) return
-    const { quote } = pending
+    const { quote, valid } = pending
     pending = null
-    receive(quote)
+    if (valid()) receive(quote)
   }
   return {
     send(widget: string, quote: TicketPrice, valid: () => boolean) {
