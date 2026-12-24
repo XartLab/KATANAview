@@ -18,18 +18,29 @@ function changes(base, cwd) {
   ].filter(Boolean)
 }
 
-function issueText(id) {
+// 长票的参考清单、历史评论常提到所有模块。先认标题和目标首段，显式 ADR 始终保留，改动再按路径补齐。
+function scope(title, body) {
+  const goal = body.split(/^## +(?:目标|要做什么|需求|问题)\s*$/m)[1] ?? body
+  const paragraph = goal
+    .replace(/^#+ .*\r?\n/gm, '')
+    .trim()
+    .split(/\r?\n\s*\r?\n/)[0]
+  const refs = body.match(/(?:图表|应用|chart|app)?\s*ADR[ -]*\d{4}\b/gi) ?? []
+  return [title, paragraph, ...refs].join('\n')
+}
+
+function issueText(id, checkout = false) {
   if (!/^\d+$/.test(id)) throw new Error('issue 编号必须是数字')
   // 只让 GitHub 原文参与匹配，不执行、不回显、不写进工作树或工厂提示。
   const json = execFileSync('gh', ['api', `repos/XartLab/KATANAview/issues/${id}`], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, GH_PROMPT_DISABLED: '1' },
-    // 检出不等慢网络。主会话仍按 AGENTS.md 读原票，显式 --issue 失败则返回非零。
-    timeout: 3000,
+    // #3070 本机读 #2167、#3070、#2031 为 721、663、688 ms。检出留最慢一次的四倍并向上取整到秒。
+    ...(checkout ? { timeout: 3000 } : {}),
   })
   const { title, body } = JSON.parse(json)
-  return [title, body].join('\n')
+  return scope(title, body ?? '')
 }
 
 function main() {
@@ -59,14 +70,19 @@ function main() {
     const number = /^(?:agent|codex|feat|fix|chore|docs|test)\/(\d+)(?:-|$)/.exec(branch)?.[1]
     if (!number) return
     try {
-      tasks.push(issueText(number))
+      tasks.push(issueText(number, true))
     } catch {
       console.warn(`未取到 #${number}，只按分支名匹配。请用 pnpm decisions --issue ${number} 或传入任务。`)
       tasks.push(branch)
     }
   }
   if (values.issue !== undefined) tasks.push(issueText(values.issue))
-  if (values.stdin) tasks.push(readFileSync(0, 'utf8'))
+  if (values.stdin) {
+    const input = readFileSync(0, 'utf8')
+    const issue = input.match(/^# Issue #\d+: (.+)/)
+    const body = input.split(/^## Body\s*$/m)[1]?.split(/^## Comments\s*$/m)[0]
+    tasks.push(issue && body ? scope(issue[1], body.replace(/^> /gm, '')) : input)
+  }
   const paths = [...(values.file ?? [])]
   if (values.diff || values.base || (!tasks.some(Boolean) && !paths.length))
     paths.push(...changes(values.base, values.worktree))

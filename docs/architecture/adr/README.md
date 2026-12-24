@@ -66,7 +66,7 @@
 | [0047](./0047-instrument-master-and-codes.md) | 品种主表与代码映射：品种 id 全面换成「代码.场所」，目录的交易所 id 就是场所代码，工作区存档版本加一 | 已采纳 |
 | [0048](./0048-okx-demo-venue-via-gateway.md) | OKX 模拟盘场所：下单只经执行网关，结果只经回报写入路径回台账；发出没回话的单标待核实、按 clOrdId 核实 | 已采纳 |
 | [0049](./0049-self-built-ui-framework.md) | 自建组件框架，归属与包名已改为独立的 KatanaUI，见原条修订 | 已采纳 |
-| [0050](./0050-engines-plug-in-as-backends.md) | 引擎是接进来的后端：照 OpenBB 的自定义后端，后端声明数据集、应用与运行，工作台不认具体引擎 | 提议中 |
+| [0050](./0050-engines-plug-in-as-backends.md) | 引擎是接进来的后端：照 OpenBB 的自定义后端，后端声明数据集、工具、应用与运行，工作台不认具体引擎 | 已采纳 |
 | [0051](./0051-alpaca-us-stock-market-data.md) | 美股行情走 Alpaca：上市所当场所、历史固定拆股调整、实时柱由成交拼、只有买一卖一；L2 与下单推迟 | 已采纳 |
 | [0052](./0052-extension-packs-format-and-loader.md) | 扩展包格式与装载层：清单在 package.json 的 katana 字段，类别注册表登记，Cordis 管撤销 | 已采纳 |
 | [0053](./0053-extension-widget-sandbox.md) | 扩展的前端代码部件跑在跨源 iframe 沙箱里：不透明源、nonce CSP、penpal 通道、心跳与洪泛闸 | 已采纳 |

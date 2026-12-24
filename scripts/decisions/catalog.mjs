@@ -62,12 +62,10 @@ function entry(file, prefix, text, errors) {
 export function catalog(read = source, extra = []) {
   const errors = []
   const entries = new Map()
-  const reserved = []
   for (const [prefix, dir] of Object.entries(directories)) {
     const index = read(`${dir}/README.md`)
     const rows = new Map()
     for (const line of index.split(/\r?\n/)) {
-      if (line.startsWith('**') && line.includes('缺正文')) reserved.push(plain(line))
       const match = line.match(/^\| \[(\d{4})\]\((?:\.\/)?([^)]+)\) \| .+ \| ([^|]+) \|$/)
       if (!match) continue
       const [, id, name, field] = match
@@ -124,11 +122,16 @@ export function catalog(read = source, extra = []) {
   for (const needle of routes.flatMap((r) => r.decisions ?? [])) {
     if (!history.some((h) => h.title.includes(needle))) errors.push(`docs/decisions.md 找不到决定 ${needle}`)
   }
-  return { errors, entries, reserved, history, docs }
+  const invariants = read('docs/agents/invariants.md')
+    .split(/\r?\n/)
+    .filter((s) => s.startsWith('- '))
+  if (!invariants.length) errors.push('docs/agents/invariants.md 没有可读取的不变量')
+  return { errors, entries, history, docs, invariants }
 }
 
 export function inspect(read = source, extra = []) {
   const { errors } = catalog(read, extra)
+  if (read('CLAUDE.md').trim() !== '@AGENTS.md') errors.push('CLAUDE.md 应只导入 AGENTS.md，不能维护两份规则')
   try {
     const { ref, commit } = readCurrent({ pkg: read('package.json'), lock: read('pnpm-lock.yaml') })
     if (/^[0-9a-f]{7,40}$/i.test(ref) && !commit.startsWith(ref.toLowerCase()))

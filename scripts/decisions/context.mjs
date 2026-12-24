@@ -44,18 +44,17 @@ export function context(repo, task = '', files = []) {
   const result = [
     '开工与复核 · 先查原条及修订，已定不重问。范围冲突点名出处，未决取舍交人。',
     'AGENTS.md · docs/agents/invariants.md · docs/product/README.md · docs/agents/domain.md',
-    '工作台不画假数据，面板修改经 controller.panelAction，下单只经网关与交易锁，Agent 建议有来源且经人工接受。阈值要有依据。',
+    ...repo.invariants.filter((s) => /不画假数据|controller\.panelAction|Agent 的输出|阈值/.test(s)),
     '通用规范见 docs/contributing/{code-style,workflow,testing,local-ci}.md。核对真实结果、失败与恢复，未验证单列。',
   ]
   if (!selected.length && !ids.size) result.push('未匹配专项规则，按领域文档核查任务、术语和边界。')
-  if (unknown.length) result.push(`未匹配路径（需核对） ${unknown.join('、')}`)
+  if (unknown.length) result.push(`未匹配路径（需核对） ${JSON.stringify(unknown)}`)
   for (const r of selected) if (r.probe) result.push(`复核 · ${r.probe}`)
   for (const id of ids) {
     const item = repo.entries.get(id)
     if (item) result.push(describe(item))
     else result.push(`未找到 ADR ${id}，核对命名空间与原始决定。`)
   }
-  if (ids.has('0042') || ids.has('0050')) result.push(...repo.reserved)
   const docs = unique(selected.flatMap((r) => r.docs ?? []))
   if (docs.length) result.push(`同读 · ${docs.join('、')}`)
   // 历史按主题给出入口，日期只用于呈现顺序，不能据此裁决冲突。

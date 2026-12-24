@@ -2,7 +2,7 @@
 
 给参与 KatanaConsole 开发的 AI Agent（Claude Code、Codex 等）的工作指南。文中「用户」指指挥这次工作的人。
 
-KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面板）。它的很多行为只有在浏览器里跑起来才看得到，
+KatanaConsole 是 KATANAview 的前端。KATANAview 是独立工作台，OpenAlice 是可选后端（[0038 修订](docs/architecture/adr/0038-agents-are-deployed-separately-and-connect-by-protocol.md)）。它的很多行为只有在浏览器里跑起来才看得到，
 读代码确认不了。文档入口是 [docs/index.md](docs/index.md)。
 
 ## 开工前

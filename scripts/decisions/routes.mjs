@@ -119,7 +119,7 @@ export const routes = [
     probe: 'J06、J07 断网待核实，恢复不自动重发。按 0029 核对锁下减仓和加仓，区分账户与场所。',
   },
   {
-    task: /下单计划|初始风险|交易复盘|交易日志|意图|台账|复盘一笔|J0[678]\b|下单面板|订单票据/,
+    task: /下单计划|事前计划|风险 R|初始风险|交易复盘|交易日志|意图|台账|复盘一笔|J0[678]\b|下单面板|订单票据/,
     file: /(?:^(?:packages\/ledger|src\/ledger)\/|\/(?:journal|order-ticket|ledger-tables)\/|\/(?:gateway\.|intent-|j0[678]-))/,
     ids: '0006 0014 0027 0029',
     docs: [journeys, `${trading}/accounts.md`],
@@ -139,10 +139,10 @@ export const routes = [
   },
   { task: /OKX|模拟盘/i, file: /okx/, ids: '0048 0029' },
   {
-    task: /策略实例|挂策略|挂载策略|额度|量化|自动交易|策略回测|策略挂|下单策略|机器人|引擎后端|参考后端|nautilus|qmt/i,
+    task: /算法交易|策略实例|挂策略|挂载策略|额度|量化|自动交易|策略回测|策略挂|下单策略|机器人|引擎后端|参考后端|nautilus|qmt/i,
     file: /(?:\/(?:engines|run-center|backtest|research)\/|\/(?:engine[.-]|instance-|nautilus|qmt))/,
-    ids: '0021 0029 0042',
-    decisions: ['自动下单照 ATAS'],
+    ids: '0021 0029 0042 0050',
+    decisions: ['自动下单照 ATAS', '工具的核心是算法交易的心流', '默认限额与闸门改成用户配置'],
     docs: [`${trading}/engines.md`],
     tests: [
       'packages/service/src/engines/nautilus-bridge-attach.test.ts',
@@ -172,9 +172,17 @@ export const routes = [
     docs: [guide('desktop')],
   },
   {
+    task: /无人值守|只读数据集|定时任务|headless/i,
+    file: /\/tasks\/|service-tools/,
+    ids: '0018 0060 0064',
+    tests: ['packages/service/src/tasks/service-tools.test.ts'],
+    probe: '关掉页面核对四项只读工具的例外，不能把写操作或 MCP 调用放进无人值守通道。',
+  },
+  {
     task: /Agent\b|助手|智能体|MCP|OpenAlice|人工接受|J11\b/i,
     file: /(?:^src\/agent\/|\/(?:mcp|chat|alice-session|page-calls)\/|j11-)/,
-    ids: '0018 0037 0038 0043 0060',
+    ids: '0018 0037 0038 0043 0060 0064',
+    decisions: ['OpenAlice 降为可选后端'],
     docs: [journeys],
     tests: ['src/agent/single-gate.test.ts'],
     probe: 'J11 撤权后未执行建议不得生效，已发单仍跟踪。数字可追源，核对人工接受入口。',

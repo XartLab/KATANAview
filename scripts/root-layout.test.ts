@@ -21,6 +21,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   'CODE_OF_CONDUCT.md': '行为准则（Contributor Covenant 2.1）',
   'THIRD_PARTY_NOTICES.md': '第三方源码与许可证清单',
   'AGENTS.md': 'Agent 工作指南（单一来源）',
+  'CLAUDE.md': 'Claude Code 从根目录导入 AGENTS.md，复用同一套开工规则（#3070）',
   bridges: '跑在别的机器上的桥（QMT 桥是 Windows 上的 Python 进程，#1697），不进 pnpm 工作区',
   // 变更记录与仓库元数据
   '.changie.yaml': 'changie 配置',
