@@ -172,13 +172,13 @@ $AB a11y                         # 内置 axe-core
 $AB close
 ```
 
-交付证据（`<design-pipeline>` 是 design-pipeline 仓库的路径；开发服务器加载慢，超时给到 120 秒）：
+交付证据用 `pnpm evidence:capture`。它调用已安装的 design-pipeline（默认 `~/.agents/skills/design-pipeline`，可用 `DESIGN_PIPELINE_HOME` 指向其他安装目录），传入项目的 agent-browser、Playwright 和 Chromium。用同一浏览器会话流式记录 Chrome DevTools 性能时间线，随后执行 `evidence check --require-files`。任一步不完整就返回失败。需要支持 `--ready-selector` 的版本（XartLab/design-pipeline#558）。
+
+有后台轮询的页面用 `--ready-selector` 指向真实数据出现后才可见的结果。按要验的流程选，别用页面外壳。普通静态页面可省略，沿用网络空闲判断。需要先连接的，先在同一来源用 agent-browser 连上，再用 `state save` 保存状态；状态文件只放在私有草稿目录。示例以已连接的 A 股复盘成交额榜为准，替换实际工作区 URL 和状态路径：
 
 ```bash
-node <design-pipeline>/skill/scripts/designer-pipeline.cjs evidence capture --project-root . \
-  --adapter-path <design-pipeline>/skill/adapters/agent-browser.cjs \
-  --agent-browser node_modules/agent-browser/bin/agent-browser.js --chrome <chrome> \
-  --output-root $SCRATCH/evidence/<名字> --url http://localhost:5173/ --width 1440 --height 900 --timeout-ms 120000 --json
+pnpm evidence:capture --url "$WORKSPACE_URL" --agent-browser-state "$SCRATCH/state.json" \
+  --ready-selector '[data-tile=active] .k-grid-row' --output-root "$SCRATCH/evidence/board" --width 1000 --height 900
 ```
 
 agent-browser 0.38.2 的 `mouse wheel` 不管鼠标在哪，总在 (0, 0) 发（落到顶栏上）。要在某个面板上滚轮，在页面里派发：
