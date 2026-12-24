@@ -7,6 +7,8 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 ## 开工前
 
+- **自动查决定。** 拿到任务先看本次切分支的「开工与复核」。没有、换任务或上下文已丢失时，自己在仓库根跑 `pnpm decisions --issue <票号>` 或 `pnpm decisions "任务原意"`。派活带上命中的修订与反例，审查用 `pnpm decisions --issue <票号> --diff` 独立复查。按[领域指引](docs/agents/domain.md)核对原条、未匹配范围与冲突。已定事项不重复问用户。未装依赖时把 `pnpm decisions` 换成 `node scripts/decisions.mjs`。
+
 - **草稿目录。** 临时数据、笔记、一次性脚本、截图放仓库根目录的 `.scratchpad/`（已在 `.gitignore` 里）。它只属于你自己，
   仓库里的代码、测试、文档不引用它（`pnpm lint:scratchpad` 查）。
 - **浏览器。** 驱动真实浏览器用 agent-browser（开发依赖：`node node_modules/agent-browser/bin/agent-browser.js`，要本机有 Chrome 或 Chromium）。
@@ -137,7 +139,7 @@ PR 里写清跑了哪几项、在哪个提交上跑的。门禁红了先在 main
 
 ## 提交纪律
 
-- **用 issue 和 PR 干活。** 每件事先开 issue，每个改动走 PR（`Closes #N`），CI 全绿才合、squash 合并；改产品方向、推翻已记下的决定才等用户回复，其余照门禁合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
+- **用 issue 和 PR 干活。** 每件事先开 issue，每个改动走 PR（`Closes #N`），按[本地 CI](docs/contributing/local-ci.md)过门禁并留回执后 squash 合并。改产品方向、推翻已记下的决定才等用户回复，其余照门禁合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
 - **合进 main：** 分支落后 main 用 `pnpm merge:main`，一批 PR 用 `pnpm merge:batch <PR号...>`，见 [工作流程 · 合并](docs/contributing/workflow.md#合并整批测机械冲突自动解)。
 - 一次提交只做一件事；`feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。
 - **DCO 签名（#2234）。** `pnpm install` 装的 `.githooks/prepare-commit-msg` 自动补 `Signed-off-by:`；漏签要改历史、强推，所以在提交时就补上。见 [设置](docs/contributing/setup.md#git-钩子dco-自动签名)。
@@ -149,7 +151,7 @@ PR 里写清跑了哪几项、在哪个提交上跑的。门禁红了先在 main
 - **枢纽文件串行（2026-11-21 用户定，《人月神话》Brooks 定律）。** 枢纽文件：`packages/market/src/wire/` 的总出口与它导出的契约、`src/analysis/definition.ts`、`src/analysis/katana-catalog.tsx`、`src/analysis/board.ts`、`src/panels/kit/types.ts`、`src/workspace/model.ts`；判据是 `pnpm test:quick` 说它超了预算（#2232）。同一时间只有一张在做的票改它们：派活前查开着的 PR 碰没碰（`gh api` 列 PR 的文件），碰了就在 issue 上挂 blocked by，排队。
 - **不叠 PR（同日定）。** 依赖的 PR 先合，再从最新 main 切分支。真要并行，就从依赖的分支切、PR 的 base 写 `main` 并注明叠在哪个上；依赖合了以后用 `pnpm merge:main` 把 main 合进来（不 rebase、不强推）。来由：2026-11-21 #2228 叠在 #2227 上，#2227 squash 合并后冲突 4 个文件，手工解。
 - **不限制在做的 PR 数（2026-12-14 用户定，撤销 2026-12-08 的「超过 20 个不派新功能」）。** 积压要靠 CI 产能和按批合解决，少开 PR 不解决问题。CI 红先量根因：`pnpm ci:health`（通过率、排队、跑重活的 runner 数、卡住的运行），再修，不靠限流。
-- **积压按批合（同日定）。** 一批 PR 合成一个草稿 PR，CI 只在这一批上跑一次；门禁绿了就 squash 合进 main，把批内的 PR 逐个关掉并注明合在哪一批。每批由没写这份代码的 Claude 抽查 2–3 个看得见的功能，代替逐个独立审；抽查发现的问题合后开修复票。合之前查批次分支里没有冲突标记。做法与命令见 [工作流程 · 积压按批合](docs/contributing/workflow.md#积压按批合的做法2026-12-08-用户定)。
+- **积压按批合（同日定）。** 一批 PR 合成一个草稿 PR，在这一批上跑一次本机门禁，绿了就 squash 合进 main，把批内的 PR 逐个关掉并注明合在哪一批。每批由没写这份代码的 Claude 抽查 2–3 个看得见的功能，代替逐个独立审；抽查发现的问题合后开修复票。合之前查批次分支里没有冲突标记。做法与命令见 [工作流程 · 积压按批合](docs/contributing/workflow.md#积压按批合的做法2026-12-08-用户定)。
 
 ## Agent skills
 

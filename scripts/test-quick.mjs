@@ -2,11 +2,13 @@
 // 开发中的快门禁（`pnpm test:quick`，#1008）：只查改动涉及的部分，目标一分钟上下。
 // 改动 = 相对主干 main 的差异（含未提交与未跟踪）。检查：vp check（只查改动文件）、结构检查（ls-lint、
 // 依赖方向、组件文件、排版，全仓库但便宜）、与改动相关的单测（vitest related：沿 import 图找到会碰到改动的测试文件）。
-// 不跑 knip、文档链接、许可证、国际化、包打包检查：这些是全局的，推送前跑一次全量 `pnpm test`，CI 也跑。
+// 决策按改动范围补跨层反例。文档链接、knip 等全局检查留给整批合并前的 pnpm test。
 // 相关单测有预算（#2232）：改动碰到经总出口导出的枢纽文件时 vitest related 会退化成全量（实测 494 s），
 // 所以先只列不跑，超过 QUICK_TEST_FILE_BUDGET 个测试文件的枢纽文件只跑它近旁的，汇总标「部分（超预算）」。
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
+import { catalog, inspect } from './decisions/catalog.mjs'
+import { affectedTests, context } from './decisions/context.mjs'
 import {
   chunkArgs,
   hubNotice,
@@ -54,13 +56,20 @@ if (spawnSync('git', ['rev-parse', '--verify', '--quiet', `${want}^{commit}`]).s
 }
 // 跟分叉点比，不跟基准的最新一版比：分支落后 main 时，main 上别人的改动不算进这次的改动。
 const base = git(['merge-base', 'HEAD', want]).trim()
-const tracked = paths(git(['diff', '--name-only', '--diff-filter=d', '-z', base]))
+const tracked = paths(git(['diff', '--no-renames', '--name-only', '-z', base]))
 const untracked = paths(git(['ls-files', '--others', '--exclude-standard', '-z']))
-const changed = [...new Set([...tracked, ...untracked])].filter((f) => existsSync(f))
+const touched = [...new Set([...tracked, ...untracked])]
+const changed = touched.filter((f) => existsSync(f))
 const code = changed.filter((f) => CODE.test(f))
-const tested = changed.filter((f) => TESTED.test(f))
+const tested = [...new Set([...changed.filter((f) => TESTED.test(f)), ...affectedTests(touched)])]
 
 console.log(`改动文件 ${changed.length} 个（基准 ${want} 的分叉点）`)
+const problems = inspect()
+if (problems.length) {
+  console.error(problems.join('\n'))
+  process.exit(1)
+}
+console.log(context(catalog(), '', touched))
 
 // 怎么调 pnpm 见 quick-related.mjs 的 pnpmCommand：不经 shell，Windows 上只认 pnpm 自己传进来的路径。
 const pnpm = pnpmCommand(process.env, process.platform, process.execPath)
@@ -189,5 +198,5 @@ const total = (Date.now() - STARTED) / 1000
 console.log(
   `总耗时 ${total.toFixed(0)}s（标准 ${QUICK_BUDGET_SECONDS}s${total > QUICK_BUDGET_SECONDS ? '，超了：看上面哪一步慢，不要靠多等' : ''}）`,
 )
-console.log('没跑：knip、文档链接、许可证、内部名、国际化、包打包；推送前跑一次 pnpm test。')
+console.log('knip、文档链接、许可证、内部名、国际化、包打包留给整批合并前的 pnpm test。')
 process.exitCode = failed ? 1 : 0
