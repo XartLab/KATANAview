@@ -157,7 +157,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           </span>
         ) : (
           <>
-            <span className="kc-run-status">
+            <span className="kc-run-engine-status">
               <span className="kc-run-light">
                 <Led state={light.led} label={t`引擎：${light.text}`} />
                 <strong>{t`引擎：${light.text}`}</strong>

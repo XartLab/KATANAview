@@ -24,7 +24,7 @@
   background: var(--bg-300);
   border-bottom: 1px solid var(--line-100);
 }
-.kc-run-status {
+.kc-run-engine-status {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
