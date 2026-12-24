@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
-import { ensureWinldd } from './playwright-winldd.mjs'
+import { browserNodePackage, ensureWinldd } from './playwright-winldd.mjs'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -18,6 +18,13 @@ function fixture() {
   const extract = vi.fn((_url: string, stage: string) => writeFileSync(join(stage, 'PrintDeps.exe'), 'complete'))
   return { file, dir, hash, extract, tool: { file, url: 'https://example.invalid/official.zip' } }
 }
+
+it('仅 Windows Node 26 上的浏览器测试选用已验证的同架构 LTS', () => {
+  expect(browserNodePackage('win32', 'x64', '26.7.0')).toBe('node-win-x64@24.24.0')
+  expect(browserNodePackage('win32', 'arm64', '26.7.0')).toBe('node-win-arm64@24.24.0')
+  expect(browserNodePackage('win32', 'x64', '24.24.0')).toBeNull()
+  expect(browserNodePackage('linux', 'x64', '26.7.0')).toBeNull()
+})
 
 it('缺失和截断时修复，完整的宿主工具不联网', () => {
   const { file, hash, extract, tool } = fixture()

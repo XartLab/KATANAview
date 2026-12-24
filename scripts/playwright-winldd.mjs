@@ -45,8 +45,29 @@ export function ensureWinldd({ file, url }, extract = download, expected = diges
   }
 }
 
+// #3102：本机 Node 26.7.0 + Playwright 1.56.1 除了解压截断，还会在归档 trace.zip 时卡住。
+// 2026-12-24 同一条语音播报流程用 24.24.0 完整归档，197 项均通过 CRC 检查。
+export function browserNodePackage(platform, arch, version) {
+  if (platform !== 'win32' || !version.startsWith('26.')) return null
+  if (arch !== 'x64' && arch !== 'arm64') throw new Error('不支持的 Playwright Windows 架构 ' + arch)
+  return 'node-win-' + arch + '@24.24.0'
+}
+
 export function prepareBrowserHost() {
   if (process.platform !== 'win32') return
+  const runtime = browserNodePackage(process.platform, process.arch, process.versions.node)
+  if (runtime) {
+    const node = execFileSync('pnpm', ['--package=' + runtime, 'dlx', 'node', '-p', 'process.execPath'], {
+      shell: true,
+      windowsHide: true,
+      encoding: 'utf8',
+    }).trim()
+    if (execFileSync(node, ['--version'], { encoding: 'utf8' }).trim() !== 'v24.24.0') {
+      throw new Error('Playwright 的 Node 运行时版本不符')
+    }
+    process.env.PATH = dirname(node) + ';' + process.env.PATH
+    console.log('Playwright 使用 ' + runtime + '，只影响本次浏览器测试')
+  }
   // 按当前 Playwright 的注册表定位，包含 PLAYWRIGHT_BROWSERS_PATH 和本地安装。
   const require = createRequire(import.meta.url)
   const core = dirname(require.resolve('playwright-core/package.json'))

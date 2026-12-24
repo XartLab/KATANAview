@@ -37,6 +37,8 @@
 
 Windows 上 `pnpm test:e2e` 会先检查当前 Playwright 的 winldd 1007。Node 26.7.0 在本机解压该工具时曾留下截断的 PrintDeps.exe，导致 `spawn EFTYPE`（#3102）。缺失或损坏时从 Playwright 提供的下载地址取包，经系统解压、校验 SHA-256 后替换。完整时不下载。Playwright 仍自行执行宿主依赖校验。升级 winldd 时核对版本与摘要。
 
+Windows Node 26 还会在 Playwright 1.56.1 写 `trace.zip` 时留下不完整的归档。测试入口用 `pnpm dlx` 获取并缓存同架构的 Node 24.24.0（首次需联网），只在本次浏览器测试的子进程里选用它，不切换全局版本。升级后用 `pnpm test:e2e e2e/voice-broadcast.spec.ts --trace=on` 核对录制和 ZIP 完整性。
+
 **口径（用户 2026-11-17 定，#2135，见 [decisions.md](../decisions.md)）。** GUI 的浏览器测试只留一层薄回归：关键流程的冒烟测试，10 条左右，都在 `e2e/`。
 其余的（每个面板、每种画法、每个设置项的浏览器测试，无障碍、对比度、文字间距的扫描）都删了。
 图表包自己的浏览器测试（`packages/chart/e2e/`，17 个 spec）暂时留着：图表包单独成仓库，它自己的 CI 跑 `pnpm e2e`，删它要连那边的工作流一起改，等用户定。分工是：
