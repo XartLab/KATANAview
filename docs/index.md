@@ -44,6 +44,7 @@ flowchart TB
 - **给 Agent**：[问题跟踪](agents/issue-tracker.md) · [分流标签](agents/triage-labels.md) · [领域文档](agents/domain.md)，mattpocock/skills 的技能照这几页办事（见 `AGENTS.md` 的 Agent skills 一节）。
 - **决定记录**：[decisions.md](decisions.md)，按时间记用户确认过的决定（产品、设计、工程都在里面）；架构上的决定另外写成决策记录。
 - **路线**：[roadmap.md](roadmap.md)，接下来按什么顺序做什么。
+- **A 股参照资料**：[A 股看盘与复盘](product/ard/08-ashare.md)，复盘吧（站点已用不了）的全部页面、287 个组件与口径，TSP 的功能与公式地图。
 - **功能对齐**：[对齐表](parity/README.md)，ATAS X、TradingView 图表、OpenMarket 的功能逐项对我们，缺口按工作包跟踪。
 - **图表引擎**：[packages/chart/docs](../packages/chart/docs/index.md)。
 
