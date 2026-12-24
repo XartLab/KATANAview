@@ -1,4 +1,18 @@
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: AGPL-3.0-only AND MIT
+#
+# 下面 _copied_* 几个函数按原样抄自 tick-stock-panel（shy3130/tick-stock-panel，提交 e86be45，2026-12-24 读）。原许可证：
+#   MIT License
+#   Copyright (c) 2026 tick-stock-panel contributors
+#   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+#   documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+#   rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+#   persons to whom the Software is furnished to do so, subject to the following conditions:
+#   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+#   Software.
+#   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+#   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+#   COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+#   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 """持仓提醒 (#3067, TSP G06) 的参照脚本: 用 TSP 的 lot_to_rules 跑出期望值, 另按我们的口径算一份, 写金样例.
 
 TS 实现 (packages/alerts/src/lots.ts 的 lotReminderPlan) 逐项对上: TSP 口径的价 (raw) 逐位相等;
