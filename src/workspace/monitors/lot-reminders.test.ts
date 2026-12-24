@@ -26,7 +26,9 @@ function rig() {
   let held = true
   const ledger = {
     store: createStore({ status: 'loading' as string, version: 0 }),
-    query: (request: { kind: string }) =>
+    // query 是有展示上限（1000 条）的读口：这里假装它截断成空，只有 queryAll 给全量（#3078）。
+    query: () => [],
+    queryAll: (request: { kind: string }) =>
       request.kind === 'accounts' ? [{ id: 'acc' }] : [{ accountId: 'acc', lots: held ? [{ id: 'b1' }] : [] }],
   }
   const execution = { store: createStore({ connected: true, ledgerSynced: false }) }
@@ -80,6 +82,13 @@ describe('持仓提醒跟着台账停', () => {
     ready()
     disconnect()
     sell()
+    await flush()
+    expect(sent).toEqual([])
+  })
+
+  it('台账很大、有上限的 query 截断了也不当卖完：读的是不限条数的全量（#3078）', async () => {
+    const { sent, ready } = rig()
+    ready()
     await flush()
     expect(sent).toEqual([])
   })

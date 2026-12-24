@@ -11,7 +11,7 @@ import type { ActionResult } from '../../panels/kit/types'
 // 几个标签页各对各的：endLots 对已经标过的不再改，重复发也无害。卖出发生在页面关着的时候（模拟盘的委托在服务里成交），下次打开页面时停。
 
 type Sources = {
-  ledger: Pick<Ledger, 'query' | 'store'>
+  ledger: Pick<Ledger, 'queryAll' | 'store'>
   execution: Pick<ExecutionClient, 'store'>
   mirror: Pick<AlertMirror, 'store'>
   act: (action: AlertAction) => Promise<ActionResult>
@@ -30,8 +30,9 @@ export function followLotReminders({ ledger, execution, mirror, act }: Sources):
     const synced = execution.store.state.connected && execution.store.state.ledgerSynced
     if (link !== 'online' || ledger.store.state.status !== 'ready' || !synced) return
     if (!book.alerts.some((alert) => alert.lot && !alert.lot.ended)) return
-    const accounts = (ledger.query({ kind: 'accounts' }) as Account[]).map((account) => account.id)
-    const lots = (ledger.query({ kind: 'positions' }) as PositionRow[]).flatMap((row) =>
+    // 要判「缺了」，读不限条数的全量（query 有展示上限，超过 1000 条就截断，截掉的会被当成卖完，#3078）。
+    const accounts = (ledger.queryAll({ kind: 'accounts' }) as Account[]).map((account) => account.id)
+    const lots = (ledger.queryAll({ kind: 'positions' }) as PositionRow[]).flatMap((row) =>
       row.lots.map((lot) => ({ account: row.accountId, trade: lot.id })),
     )
     const ends = lotsToEnd(book.alerts, { accounts, lots })
