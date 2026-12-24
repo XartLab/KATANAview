@@ -886,7 +886,7 @@ test('ashare-tools-board-rotation-bands', async ({ page }) => {
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2)
   await expect(page.locator('.kc-br-clock')).toHaveText('10-22 10:42')
   await expect(page.locator('[data-slot="horizon-cross"]')).toHaveCount(20)
-  expect(await values.allInnerTexts()).not.toEqual(latest)
+  await expect.poll(() => values.allInnerTexts()).not.toEqual(latest)
   await page.mouse.move(box.x, box.y - 400)
   await expect(page.locator('.kc-br-clock')).toHaveText('10-22 截至 13:45')
   await expect(values).toHaveText(latest)
@@ -909,6 +909,7 @@ test('ashare-tools-board-rotation-bands', async ({ page }) => {
   await answer.click()
   await expect(page.locator('[data-slot="horizon-row"][data-selected] .k-hz-label')).toHaveAttribute('title', name)
   await expect(page.locator('.kc-br-rank tr.is-picked .kc-br-rank-name')).toHaveText(name)
+  // browser-practice-allow one-shot-read: 累计计数，上面已经等到换完，这里读的是全程空过几次，重试不会变小
   expect(await page.evaluate(() => (window as unknown as { gone: number }).gone)).toBe(0)
   // 色带折一档：层还是那些层，只剩一层看得见，铺满改成原高。
   await page.getByRole('group', { name: '色带折几档' }).getByText('1', { exact: true }).click()
@@ -926,6 +927,7 @@ test('ashare-tools-board-rotation-bands', async ({ page }) => {
   await expect(values.first()).toHaveText(/%$/)
   await page.getByRole('button', { name: '概念', exact: true }).click()
   await expect(page.locator('.k-hz-label[title="CPO"]')).toBeVisible()
+  // browser-practice-allow one-shot-read: 累计计数，上面已经等到换完，这里读的是全程空过几次，重试不会变小
   expect(await page.evaluate(() => (window as unknown as { gone: number }).gone)).toBe(0)
   await expect(page.getByRole('button', { name: '转强先后', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: '曲线', exact: true }).click()
