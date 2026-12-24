@@ -3489,6 +3489,11 @@ msgstr "KATANA Console could not start"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.cnGalaxy.reference"
+msgstr "KATANA built-in · whole-market galaxy (features after Arc Customer galaxy and Fupanba theme star map)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-period-rank.reference"
 msgstr "Built-in KATANA analysis tool · 5, 10, 20, 30 and 60-day gainers and losers (modelled on the reference site’s period rankings; computed from the local all-market daily bars)"
 
@@ -6874,6 +6879,11 @@ msgstr "The top {0} stocks across the market by change, highest first. Click a r
 #: src/analysis/cn-pending.ts
 msgid "全市场日线现在有了，但只存最近 260 个交易日（约一年），按年份归档没有素材；「历史上」要回溯多远、按题材归档的题材从哪来，规格没定，待定。"
 msgstr "All-market daily bars now exist, but only the latest 260 trading days (about a year) are kept, so there is nothing to archive by year; how far back “historical” goes and where the themes for archiving by theme come from are not decided yet (TBD)."
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnGalaxy.title"
+msgstr "Market galaxy"
 
 #: src/analysis/ashare-tools.ts
 msgid "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"

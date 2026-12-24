@@ -3489,6 +3489,11 @@ msgstr "KATANA Console 没能启动"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.cnGalaxy.reference"
+msgstr "KATANA 内置 · 全市场星系（功能参照 Arc Customer galaxy、复盘吧题材星图）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-period-rank.reference"
 msgstr "KATANA 内置分析工具 · 5、10、20、30、60 日涨幅榜与跌幅榜（照复盘吧区间榜单，数据由本机存的全市场日线算）"
 
@@ -6874,6 +6879,11 @@ msgstr "全市场按涨跌幅从高到低的前 {0} 只，点一行联动"
 #: src/analysis/cn-pending.ts
 msgid "全市场日线现在有了，但只存最近 260 个交易日（约一年），按年份归档没有素材；「历史上」要回溯多远、按题材归档的题材从哪来，规格没定，待定。"
 msgstr "全市场日线现在有了，但只存最近 260 个交易日（约一年），按年份归档没有素材；「历史上」要回溯多远、按题材归档的题材从哪来，规格没定，待定。"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnGalaxy.title"
+msgstr "全市场星系"
 
 #: src/analysis/ashare-tools.ts
 msgid "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"

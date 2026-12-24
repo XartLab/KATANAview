@@ -1,0 +1,350 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-24 21:36+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#. placeholder {0}: stock.name
+#. placeholder {1}: percentText(stock.change)
+#. placeholder {2}: stock.amount === null ? '—' : cnAmountText(stock.amount)
+#. placeholder {3}: stock.cap === null ? '—' : cnAmountText(stock.cap)
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "{0} {code}：涨跌 {1}，成交额 {2}，市值 {3}"
+msgstr "{0} {code}：涨跌 {1}，成交额 {2}，市值 {3}"
+
+#. placeholder {0}: breadth.count
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "{0} 只"
+msgstr "{0} 只"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "{group}，{count} 只"
+msgstr "{group}，{count} 只"
+
+#. placeholder {0}: percentText(stat.median)
+#. placeholder {1}: stat.limitUp
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "{group}，{count} 只，中位涨跌 {0}，涨停 {1} 只"
+msgstr "{group}，{count} 只，中位涨跌 {0}，涨停 {1} 只"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "{hits} 家"
+msgstr "{hits} 家"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "{name}涨停 {hits} 家，占这个板块的 {share}；换到交易所板块并聚焦它"
+msgstr "{name}涨停 {hits} 家，占这个板块的 {share}；换到交易所板块并聚焦它"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "{name}跌停 {hits} 家，占这个板块的 {share}；换到交易所板块并聚焦它"
+msgstr "{name}跌停 {hits} 家，占这个板块的 {share}；换到交易所板块并聚焦它"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "上涨"
+msgstr "上涨"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "下跌"
+msgstr "下跌"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "中位涨跌"
+msgstr "中位涨跌"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "交易所板块"
+msgstr "交易所板块"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "今天没有涨停"
+msgstr "今天没有涨停"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "今天没有跌停"
+msgstr "今天没有跌停"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "代码"
+msgstr "代码"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "全屏"
+msgstr "全屏"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "全市场"
+msgstr "全市场"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "全市场品种表"
+msgstr "全市场品种表"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+#: src/panels/cn-galaxy/spec.tsx
+msgid "全市场星系"
+msgstr "全市场星系"
+
+#. placeholder {0}: groupingLabels[grouping]
+#. placeholder {1}: metricLabels[metric]
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "全市场星系：按{0}分组，圆的大小是{1}"
+msgstr "全市场星系：按{0}分组，圆的大小是{1}"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "全市场星系只画本机服务给的 A 股快照，不放样本数据。"
+msgstr "全市场星系只画本机服务给的 A 股快照，不放样本数据。"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "其他"
+msgstr "其他"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "最弱三团"
+msgstr "最弱三团"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "最强三团"
+msgstr "最强三团"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+#: src/panels/cn-galaxy/spec.tsx
+msgid "分组"
+msgstr "分组"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "分组方式"
+msgstr "分组方式"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "创业板"
+msgstr "创业板"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "加载中"
+msgstr "加载中"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "北交所"
+msgstr "北交所"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "占 {share}"
+msgstr "占 {share}"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "取不到全市场快照"
+msgstr "取不到全市场快照"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "名称"
+msgstr "名称"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "图表操作"
+msgstr "图表操作"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "圆的大小"
+msgstr "圆的大小"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+#: src/panels/cn-galaxy/spec.tsx
+msgid "大小"
+msgstr "大小"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "大涨"
+msgstr "大涨"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "大跌"
+msgstr "大跌"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "导出 CSV"
+msgstr "导出 CSV"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "小涨"
+msgstr "小涨"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "小跌"
+msgstr "小跌"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "市值 20–40%"
+msgstr "市值 20–40%"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "市值 40–60%"
+msgstr "市值 40–60%"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "市值 60–80%"
+msgstr "市值 60–80%"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "市值（元）"
+msgstr "市值（元）"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "市值五分位"
+msgstr "市值五分位"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "市值前 20%"
+msgstr "市值前 20%"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "市值后 20%"
+msgstr "市值后 20%"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "平"
+msgstr "平"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "平盘"
+msgstr "平盘"
+
+#. placeholder {0}: formatDayMinute(asOf, zone)
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "快照 {0}"
+msgstr "快照 {0}"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "总市值"
+msgstr "总市值"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "悬停一团看这一团的读数，点一只联动；Tab 在团间走，方向键在团内走"
+msgstr "悬停一团看这一团的读数，点一只联动；Tab 在团间走，方向键在团内走"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "成交额"
+msgstr "成交额"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "成交额（元）"
+msgstr "成交额（元）"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "成交额前五"
+msgstr "成交额前五"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "未连接"
+msgstr "未连接"
+
+#. placeholder {0}: formatDayMinute(asOf, zone)
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "来源：全市场快照 cn.snapshot · {0}"
+msgstr "来源：全市场快照 cn.snapshot · {0}"
+
+#. placeholder {0}: formatDayMinute(asOf, zone)
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "来源：全市场快照 cn.snapshot · {0} · {floatCaps} 只没有总市值，用流通市值"
+msgstr "来源：全市场快照 cn.snapshot · {0} · {floatCaps} 只没有总市值，用流通市值"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "正在取全市场快照"
+msgstr "正在取全市场快照"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "没有市值"
+msgstr "没有市值"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "没有涨跌幅"
+msgstr "没有涨跌幅"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "沪主板"
+msgstr "沪主板"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "流通市值"
+msgstr "流通市值"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "涨"
+msgstr "涨"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "涨停"
+msgstr "涨停"
+
+#. placeholder {0}: stat.limitUp
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "涨停 {0}"
+msgstr "涨停 {0}"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "涨停最多的板块"
+msgstr "涨停最多的板块"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "涨跌"
+msgstr "涨跌"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "涨跌幅（%）"
+msgstr "涨跌幅（%）"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "涨跌档"
+msgstr "涨跌档"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "深主板"
+msgstr "深主板"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "科创板"
+msgstr "科创板"
+
+#. placeholder {0}: stock.name
+#. placeholder {1}: stock.amount === null ? '—' : cnAmountText(stock.amount)
+#. placeholder {2}: percentText(stock.change)
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "联动 {0}：成交额 {1}，涨跌 {2}"
+msgstr "联动 {0}：成交额 {1}，涨跌 {2}"
+
+#. placeholder {0}: percentText(stat.median)
+#. placeholder {1}: stat.limitUp
+#. placeholder {2}: stat.count
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "聚焦{name}：中位涨跌 {0}，涨停 {1} 只，共 {2} 只"
+msgstr "聚焦{name}：中位涨跌 {0}，涨停 {1} 只，共 {2} 只"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "表格视图"
+msgstr "表格视图"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "详情"
+msgstr "详情"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "跌"
+msgstr "跌"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "跌停"
+msgstr "跌停"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "跌停最多的板块"
+msgstr "跌停最多的板块"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "领涨 20%"
+msgstr "领涨 20%"
+
+#: src/panels/cn-galaxy/CnGalaxyBody.tsx
+msgid "领跌 20%"
+msgstr "领跌 20%"

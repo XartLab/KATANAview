@@ -152,7 +152,7 @@ export const routes = [
     file: /^src\/(?:analysis|panels\/(?:analysis|whiteboard))\//,
     ids: '0011 0030 0039 0058 0059',
     tests: ['src/analysis/board.test.ts', 'src/analysis/table-rows.test.ts'],
-    owns: 'src/analysis src/panels/analysis src/panels/whiteboard src/panels/screener src/panels/market-stats',
+    owns: 'src/analysis src/panels/analysis src/panels/whiteboard src/panels/screener src/panels/market-stats src/panels/cn-galaxy',
     probe: '换视图、截断和改变分量后，复制、导出、Agent 仍读全量。核对表头重复和字段单位。',
   },
   {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { cnGalaxySpec } from '../cn-galaxy/spec'
 import { multiMinuteSpec } from '../multi-minute/spec'
 import { newsSpec } from '../news/spec'
 import { screenerSpec } from '../screener/spec'
@@ -14,4 +15,5 @@ export const marketWatch = panelPack('market-watch', [
   multiMinuteSpec,
   screenerSpec,
   newsSpec,
+  cnGalaxySpec,
 ])

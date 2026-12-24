@@ -1,0 +1,319 @@
+{
+  "source": "#3129 手算：涨跌幅取 rules-cn.ts 的规则表，涨跌停价按 limitPrices（前收 ×（1 ± 涨跌幅）取到 0.01 元），封板判定照 limitUpDays（最新价 ≥ 涨停价 − 半个价位）；每条 note 写了推导。2026-12-24 写。",
+  "cases": [
+    {
+      "note": "主板，行里带前收，最新价正好是涨停价",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "600000.XSHG",
+        "name": "浦发银行",
+        "board": "main",
+        "last": 11.0,
+        "changePercent": 10.0,
+        "prevClose": 10.0
+      },
+      "percent": 10,
+      "limit": "up",
+      "band": "limitUp"
+    },
+    {
+      "note": "主板，没带前收：3.66÷1.0991 反推前收 3.33，涨停价 3.66",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "603000.XSHG",
+        "name": "人民网",
+        "board": "main",
+        "last": 3.66,
+        "changePercent": 9.91
+      },
+      "percent": 10,
+      "limit": "up",
+      "band": "limitUp"
+    },
+    {
+      "note": "主板，差一个价位没封住：3.65 < 3.66 − 0.005，过了 5% 算大涨",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "603000.XSHG",
+        "name": "人民网",
+        "board": "main",
+        "last": 3.65,
+        "changePercent": 9.61
+      },
+      "percent": 10,
+      "limit": null,
+      "band": "bigUp"
+    },
+    {
+      "note": "深主板，带前收封涨停",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "000001.XSHE",
+        "name": "平安银行",
+        "board": "main",
+        "last": 11.0,
+        "changePercent": 10.0,
+        "prevClose": 10.0
+      },
+      "percent": 10,
+      "limit": "up",
+      "band": "limitUp"
+    },
+    {
+      "note": "创业板 20%：前收 10 元，12 元封涨停",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "300750.XSHE",
+        "name": "宁德时代",
+        "board": "chinext",
+        "last": 12.0,
+        "changePercent": 20.0
+      },
+      "percent": 20,
+      "limit": "up",
+      "band": "limitUp"
+    },
+    {
+      "note": "创业板分界是 10%：涨 10.5% 算大涨",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "300750.XSHE",
+        "name": "宁德时代",
+        "board": "chinext",
+        "last": 11.05,
+        "changePercent": 10.5
+      },
+      "percent": 20,
+      "limit": null,
+      "band": "bigUp"
+    },
+    {
+      "note": "创业板涨 9% 是小涨（主板就算大涨了）",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "300750.XSHE",
+        "name": "宁德时代",
+        "board": "chinext",
+        "last": 10.9,
+        "changePercent": 9.0
+      },
+      "percent": 20,
+      "limit": null,
+      "band": "smallUp"
+    },
+    {
+      "note": "科创板 20% 跌停：前收 10 元，8 元",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "688981.XSHG",
+        "name": "中芯国际",
+        "board": "star",
+        "last": 8.0,
+        "changePercent": -20.0
+      },
+      "percent": 20,
+      "limit": "down",
+      "band": "limitDown"
+    },
+    {
+      "note": "北交所 30% 涨停",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "920001.BJSE",
+        "name": "北交测试",
+        "board": "bse",
+        "last": 13.0,
+        "changePercent": 30.0
+      },
+      "percent": 30,
+      "limit": "up",
+      "band": "limitUp"
+    },
+    {
+      "note": "北交所分界 15%：涨 14% 是小涨",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "920001.BJSE",
+        "name": "北交测试",
+        "board": "bse",
+        "last": 11.4,
+        "changePercent": 14.0
+      },
+      "percent": 30,
+      "limit": null,
+      "band": "smallUp"
+    },
+    {
+      "note": "主板 ST：2026-07-06 起涨跌幅 10%，涨 5% 不是涨停，是大涨",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "600123.XSHG",
+        "name": "ST兰花",
+        "board": "main",
+        "last": 10.5,
+        "changePercent": 5.0,
+        "prevClose": 10.0
+      },
+      "percent": 10,
+      "limit": null,
+      "band": "bigUp"
+    },
+    {
+      "note": "主板 ST：2026-07-06 之前涨跌幅 5%，涨 5% 是涨停",
+      "at": "2026-06-01T11:00:00+08:00",
+      "row": {
+        "symbol": "600123.XSHG",
+        "name": "ST兰花",
+        "board": "main",
+        "last": 10.5,
+        "changePercent": 5.0,
+        "prevClose": 10.0
+      },
+      "percent": 5,
+      "limit": "up",
+      "band": "limitUp"
+    },
+    {
+      "note": "创业板 *ST 同板块 20%",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "300123.XSHE",
+        "name": "*ST亚光",
+        "board": "chinext",
+        "last": 6.0,
+        "changePercent": 20.0,
+        "prevClose": 5.0
+      },
+      "percent": 20,
+      "limit": "up",
+      "band": "limitUp"
+    },
+    {
+      "note": "平盘：0.00%",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "600000.XSHG",
+        "name": "浦发银行",
+        "board": "main",
+        "last": 10.0,
+        "changePercent": 0.0
+      },
+      "percent": 10,
+      "limit": null,
+      "band": "flat"
+    },
+    {
+      "note": "平盘：两位小数是 0.00",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "600000.XSHG",
+        "name": "浦发银行",
+        "board": "main",
+        "last": 10.0,
+        "changePercent": 0.004
+      },
+      "percent": 10,
+      "limit": null,
+      "band": "flat"
+    },
+    {
+      "note": "小跌",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "600000.XSHG",
+        "name": "浦发银行",
+        "board": "main",
+        "last": 9.8,
+        "changePercent": -2.0
+      },
+      "percent": 10,
+      "limit": null,
+      "band": "smallDown"
+    },
+    {
+      "note": "大跌（跌 6%，过了主板分界 5%）",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "600000.XSHG",
+        "name": "浦发银行",
+        "board": "main",
+        "last": 9.4,
+        "changePercent": -6.0
+      },
+      "percent": 10,
+      "limit": null,
+      "band": "bigDown"
+    },
+    {
+      "note": "新股前几天不设涨跌幅：涨 150% 远超 10%，不判涨停，算大涨",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "603999.XSHG",
+        "name": "新股测试",
+        "board": "main",
+        "last": 25.0,
+        "changePercent": 150.0
+      },
+      "percent": 10,
+      "limit": null,
+      "band": "bigUp"
+    },
+    {
+      "note": "没有涨跌幅",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "600000.XSHG",
+        "name": "浦发银行",
+        "board": "main",
+        "last": null,
+        "changePercent": null
+      },
+      "percent": 10,
+      "limit": null,
+      "band": null
+    },
+    {
+      "note": "认不出板块（不是 A 股股票）",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "510300.XSHG",
+        "name": "沪深300ETF",
+        "board": null,
+        "last": 4.0,
+        "changePercent": 1.0
+      },
+      "percent": null,
+      "limit": null,
+      "band": null
+    },
+    {
+      "note": "低价主板（#3137 评审）：前收 0.85，涨停价 0.935 取到 0.94，实际涨 10.59%，超出 10% 不到一个价位（1.18 个百分点），仍算涨停",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "600100.XSHG",
+        "name": "低价甲",
+        "board": "main",
+        "last": 0.94,
+        "changePercent": 10.59,
+        "prevClose": 0.85
+      },
+      "percent": 10,
+      "limit": "up",
+      "band": "limitUp"
+    },
+    {
+      "note": "低价主板（#3137 评审）：前收 0.76，跌停价 0.684 取到 0.68，实际跌 10.53%，不带前收由最新价反推，仍算跌停",
+      "at": "2026-12-24T11:00:00+08:00",
+      "row": {
+        "symbol": "600101.XSHG",
+        "name": "低价乙",
+        "board": "main",
+        "last": 0.68,
+        "changePercent": -10.53
+      },
+      "percent": 10,
+      "limit": "down",
+      "band": "limitDown"
+    }
+  ]
+}
