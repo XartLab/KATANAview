@@ -26,7 +26,8 @@ function scope(title, body) {
     .trim()
     .split(/\r?\n\s*\r?\n/)[0]
   const refs = body.match(/(?:图表|应用|chart|app)?\s*ADR[ -]*\d{4}\b/gi) ?? []
-  return [title, paragraph, ...refs].join('\n')
+  const anchors = body.match(/\b(?:J\d{2}|(?:src|packages)\/[\w./-]+\.(?:[cm]?[jt]sx?|rs|css))\b/g) ?? []
+  return [title, paragraph, ...refs, ...anchors].join('\n')
 }
 
 function issueText(id, checkout = false) {
@@ -43,11 +44,13 @@ function issueText(id, checkout = false) {
   return scope(title, body ?? '')
 }
 
-function main() {
+async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
       check: { type: 'boolean' },
+      guard: { type: 'boolean' },
+      staged: { type: 'boolean' },
       start: { type: 'boolean' },
       stdin: { type: 'boolean' },
       issue: { type: 'string' },
@@ -62,18 +65,28 @@ function main() {
     const problems = inspect()
     if (problems.length) throw new Error(problems.join('\n'))
     console.log('两套 ADR、开发规范、关联测试入口与 KatanaUI 版本检查通过')
+    if (!values.guard) return
+  }
+  if (values.guard || values.staged) {
+    const { working, staged } = await import('./decisions/guard.mjs')
+    const result = values.staged ? staged(values.worktree) : working(undefined, values.worktree)
+    if (result.errors.length) throw new Error(result.errors.join('\n'))
+    if (values.staged && result.paths.length) console.log(context(catalog(), '', result.paths))
+    console.log('已检查代码归属与可静态判定的 ADR 边界，行为与交付仍需验证。')
     return
   }
   const tasks = [...positionals, values.task]
   if (values.start) {
-    const branch = git('branch', '--show-current').trim()
+    const branch = git('-C', values.worktree ?? '.', 'branch', '--show-current').trim()
     const number = /^(?:agent|codex|feat|fix|chore|docs|test)\/(\d+)(?:-|$)/.exec(branch)?.[1]
-    if (!number) return
-    try {
-      tasks.push(issueText(number, true))
-    } catch {
-      console.warn(`未取到 #${number}，只按分支名匹配。请用 pnpm decisions --issue ${number} 或传入任务。`)
-      tasks.push(branch)
+    if (!number) tasks.push(branch)
+    else {
+      try {
+        tasks.push(issueText(number, true))
+      } catch {
+        console.warn(`未取到 #${number}，只按分支名匹配。请用 pnpm decisions --issue ${number} 或传入任务。`)
+        tasks.push(branch)
+      }
     }
   }
   if (values.issue !== undefined) tasks.push(issueText(values.issue))
@@ -84,15 +97,28 @@ function main() {
     tasks.push(issue && body ? scope(issue[1], body.replace(/^> /gm, '')) : input)
   }
   const paths = [...(values.file ?? [])]
-  if (values.diff || values.base || (!tasks.some(Boolean) && !paths.length))
+  if (values.start) paths.push(...changes('HEAD', values.worktree))
+  else if (values.diff || values.base || (!tasks.some(Boolean) && !paths.length))
     paths.push(...changes(values.base, values.worktree))
   const repo = catalog()
   if (repo.errors.length) throw new Error(repo.errors.join('\n'))
-  console.log(context(repo, tasks.join('\n'), paths))
+  let related = paths
+  if (paths.length) {
+    try {
+      const { working } = await import('./decisions/guard.mjs')
+      const result = working(paths, values.worktree)
+      related = result.paths
+      if (result.errors.length) console.warn(result.errors.join('\n'))
+    } catch (error) {
+      if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error
+      console.warn('未安装分析依赖，只查路径和流程。提交与门禁需要 pnpm install。')
+    }
+  }
+  console.log(context(repo, tasks.join('\n'), related))
 }
 
 try {
-  main()
+  await main()
 } catch (error) {
   console.error('决定检查失败', error.message)
   process.exitCode = 1
