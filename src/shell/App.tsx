@@ -18,6 +18,9 @@ import { useDerivativesWatch } from './connections/derivatives-watch'
 import { X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/sources/data-sources'
+import type { HotkeyId } from '../hotkeys/hotkey-table'
+import { Tooltip } from '../ui/Tooltip'
+import { tabLabels, useWorkspaceStrip } from './workspace/workspace-strip'
 import { matchHotkey } from '../hotkeys/match'
 import { focusedPanelOwnsTyping, openSymbolDetails, wizardKey, wizardTarget } from './settings/keyboard-wizard'
 import { agentReady, askAgent, focusAgentInput, isAskAgentKey } from '../panels/kit/ask-agent'
@@ -141,6 +144,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
 
   // 页面标题带当前工作区名（WCAG 2.4.2），格式「<工作区名> · KATANA Console」，跟 TradingView 图表页标题「品种 · 产品名」同形；没有工作区时回到 index.html 的原标题。
   const nameOf = useWorkspaceName()
+  const labels = tabLabels(state.workspaces, nameOf)
+  const strip = useWorkspaceStrip(workspace?.id, state.workspaces.map((item) => item.id).join('|'))
   const workspaceTitle = workspace ? nameOf(workspace) : undefined
   useEffect(() => {
     document.title = workspaceTitle ? `${workspaceTitle} · KATANA Console` : 'KATANA Console'
@@ -382,144 +387,142 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onResetLayout={() => setResetId(workspaceId)}
         />
         <nav className="kc-workspaces" aria-label={t`工作区`}>
-          {state.workspaces.map((item, index) => (
-            <ContextMenu key={item.id}>
-              <ContextMenuTrigger
-                className={`kc-tab-shell${item.id === workspaceId ? ' active' : ''}`}
-                draggable={editingId !== item.id}
-                onDragStart={(event) => {
-                  if ((event.target as HTMLElement).closest('button, input')) {
-                    event.preventDefault()
-                    return
-                  }
-                  event.dataTransfer.setData('application/x-katana-workspace', item.id)
-                  event.dataTransfer.effectAllowed = 'move'
-                }}
-                onDragOver={(event) => {
-                  if (Array.from(event.dataTransfer.types).includes('application/x-katana-workspace'))
-                    event.preventDefault()
-                }}
-                onDrop={(event) => {
-                  const sourceId = event.dataTransfer.getData('application/x-katana-workspace')
-                  if (!sourceId) return
-                  event.preventDefault()
-                  controller.reorderWorkspaceTabs(sourceId, item.id)
-                }}
-              >
-                {editingId === item.id ? (
-                  <form
-                    className="kc-tab-rename"
-                    onSubmit={(event) => {
+          <div className="kc-workspace-strip" ref={strip}>
+            {state.workspaces.map((item, index) => (
+              <ContextMenu key={item.id}>
+                <ContextMenuTrigger
+                  className={`kc-tab-shell${item.id === workspaceId ? ' active' : ''}`}
+                  draggable={editingId !== item.id}
+                  onDragStart={(event) => {
+                    if ((event.target as HTMLElement).closest('button, input')) {
                       event.preventDefault()
-                      // 没改动就不动（动了就成了用户写的名字，不再跟着语言变）。
-                      if (draftName !== nameOf(item)) controller.renameWorkspaceTab(item.id, draftName)
-                      setEditingId(null)
-                    }}
-                  >
-                    <input
-                      autoFocus
-                      aria-label={t`标签名称`}
-                      value={draftName}
-                      maxLength={64}
-                      onChange={(event) => setDraftName(event.target.value)}
-                      onBlur={() => setEditingId(null)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Escape') {
-                          event.stopPropagation()
-                          setEditingId(null)
-                        }
+                      return
+                    }
+                    event.dataTransfer.setData('application/x-katana-workspace', item.id)
+                    event.dataTransfer.effectAllowed = 'move'
+                  }}
+                  onDragOver={(event) => {
+                    if (Array.from(event.dataTransfer.types).includes('application/x-katana-workspace'))
+                      event.preventDefault()
+                  }}
+                  onDrop={(event) => {
+                    const sourceId = event.dataTransfer.getData('application/x-katana-workspace')
+                    if (!sourceId) return
+                    event.preventDefault()
+                    controller.reorderWorkspaceTabs(sourceId, item.id)
+                  }}
+                >
+                  {editingId === item.id ? (
+                    <form
+                      className="kc-tab-rename"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        // 没改动就不动（动了就成了用户写的名字，不再跟着语言变）。
+                        if (draftName !== nameOf(item)) controller.renameWorkspaceTab(item.id, draftName)
+                        setEditingId(null)
                       }}
-                    />
-                  </form>
-                ) : (
-                  <>
-                    <Link
-                      to="/w/$workspaceId"
-                      params={{ workspaceId: item.id }}
-                      className="kc-tab"
-                      aria-current={item.id === workspaceId ? 'page' : undefined}
-                      title={nameOf(item)}
-                      onDoubleClick={() => startRename(item)}
                     >
-                      {nameOf(item)}
-                      {item.market !== 'all' && (
-                        <small className="kc-tab-market">
-                          {MARKET_SCOPES.find((scope) => scope.id === item.market)?.name}
-                        </small>
-                      )}
-                      {index < 9 && (
-                        <small className="kc-tab-hotkey" aria-hidden="true">
-                          ⌘{index + 1}
-                        </small>
-                      )}
-                    </Link>
-                    <button
-                      type="button"
-                      className="kc-tab-close"
-                      onClick={() => closeTab(item.id)}
-                      disabled={state.workspaces.length === 1}
-                      aria-label={t`关闭${nameOf(item)}`}
-                      title={
-                        state.workspaces.length === 1
-                          ? t({ message: '至少保留一个标签', context: 'tooltip' })
-                          : t({ message: '关闭', context: 'tooltip' })
-                      }
-                    >
-                      <X />
-                    </button>
-                  </>
-                )}
-              </ContextMenuTrigger>
-              <ContextMenuContent aria-label={t`${nameOf(item)}标签菜单`}>
-                <ContextMenuItem onSelect={() => startRename(item)}>{t`重命名标签`}</ContextMenuItem>
-                <ContextMenuItem onSelect={() => closeTab(item.id)} disabled={state.workspaces.length === 1}>
-                  {t`关闭`}
-                </ContextMenuItem>
-                <ContextMenuItem
-                  onSelect={() => cloneTab(item.id)}
-                  disabled={state.workspaces.length >= MAX_WORKSPACES}
-                >
-                  {t`克隆`}
-                </ContextMenuItem>
-                <ContextMenuItem onSelect={() => setTemplateOf(item)}>{t`存为模板…`}</ContextMenuItem>
-                <ContextMenuSeparator />
-                <ContextMenuItem
-                  onSelect={() => controller.undoLayout(item.id)}
-                  disabled={(layoutHistory[item.id]?.undo ?? 0) === 0}
-                >
-                  {t`撤销布局`}
-                </ContextMenuItem>
-                <ContextMenuItem
-                  onSelect={() => controller.redoLayout(item.id)}
-                  disabled={(layoutHistory[item.id]?.redo ?? 0) === 0}
-                >
-                  {t`重做布局`}
-                </ContextMenuItem>
-                <ContextMenuItem
-                  onSelect={() => setResetId(item.id)}
-                  disabled={controller.resetLayoutBlocker(item.id) !== null}
-                  title={controller.resetLayoutBlocker(item.id) ?? undefined}
-                >
-                  {t`恢复默认布局…`}
-                </ContextMenuItem>
-                <ContextMenuSeparator />
-                <ContextMenuSub>
-                  <ContextMenuSubTrigger>{t`市场`}</ContextMenuSubTrigger>
-                  <ContextMenuSubContent aria-label={t`工作区市场`}>
-                    {MARKET_SCOPES.map((scope) => (
-                      <ContextMenuCheckboxItem
-                        key={scope.id}
-                        checked={item.market === scope.id}
-                        onCheckedChange={() => controller.setMarket(item.id, scope.id)}
+                      <input
+                        autoFocus
+                        aria-label={t`标签名称`}
+                        value={draftName}
+                        maxLength={64}
+                        onChange={(event) => setDraftName(event.target.value)}
+                        onBlur={() => setEditingId(null)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Escape') {
+                            event.stopPropagation()
+                            setEditingId(null)
+                          }
+                        }}
+                      />
+                    </form>
+                  ) : (
+                    <>
+                      <Tooltip label={labels[index]} hotkey={`workspace.switch.${index + 1}` as HotkeyId}>
+                        <Link
+                          to="/w/$workspaceId"
+                          params={{ workspaceId: item.id }}
+                          className="kc-tab"
+                          aria-current={item.id === workspaceId ? 'page' : undefined}
+                          onDoubleClick={() => startRename(item)}
+                        >
+                          <span className="kc-tab-name">{labels[index]}</span>
+                          {item.market !== 'all' && (
+                            <small className="kc-tab-market">
+                              {MARKET_SCOPES.find((scope) => scope.id === item.market)?.name}
+                            </small>
+                          )}
+                        </Link>
+                      </Tooltip>
+                      <button
+                        type="button"
+                        className="kc-tab-close"
+                        onClick={() => closeTab(item.id)}
+                        disabled={state.workspaces.length === 1}
+                        aria-label={t`关闭${labels[index]}`}
+                        title={
+                          state.workspaces.length === 1
+                            ? t({ message: '至少保留一个标签', context: 'tooltip' })
+                            : t({ message: '关闭', context: 'tooltip' })
+                        }
                       >
-                        <MenuItemLabel>{scope.name}</MenuItemLabel>
-                      </ContextMenuCheckboxItem>
-                    ))}
-                  </ContextMenuSubContent>
-                </ContextMenuSub>
-              </ContextMenuContent>
-            </ContextMenu>
-          ))}
+                        <X />
+                      </button>
+                    </>
+                  )}
+                </ContextMenuTrigger>
+                <ContextMenuContent aria-label={t`${nameOf(item)}标签菜单`}>
+                  <ContextMenuItem onSelect={() => startRename(item)}>{t`重命名标签`}</ContextMenuItem>
+                  <ContextMenuItem onSelect={() => closeTab(item.id)} disabled={state.workspaces.length === 1}>
+                    {t`关闭`}
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    onSelect={() => cloneTab(item.id)}
+                    disabled={state.workspaces.length >= MAX_WORKSPACES}
+                  >
+                    {t`克隆`}
+                  </ContextMenuItem>
+                  <ContextMenuItem onSelect={() => setTemplateOf(item)}>{t`存为模板…`}</ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem
+                    onSelect={() => controller.undoLayout(item.id)}
+                    disabled={(layoutHistory[item.id]?.undo ?? 0) === 0}
+                  >
+                    {t`撤销布局`}
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    onSelect={() => controller.redoLayout(item.id)}
+                    disabled={(layoutHistory[item.id]?.redo ?? 0) === 0}
+                  >
+                    {t`重做布局`}
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    onSelect={() => setResetId(item.id)}
+                    disabled={controller.resetLayoutBlocker(item.id) !== null}
+                    title={controller.resetLayoutBlocker(item.id) ?? undefined}
+                  >
+                    {t`恢复默认布局…`}
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuSub>
+                    <ContextMenuSubTrigger>{t`市场`}</ContextMenuSubTrigger>
+                    <ContextMenuSubContent aria-label={t`工作区市场`}>
+                      {MARKET_SCOPES.map((scope) => (
+                        <ContextMenuCheckboxItem
+                          key={scope.id}
+                          checked={item.market === scope.id}
+                          onCheckedChange={() => controller.setMarket(item.id, scope.id)}
+                        >
+                          <MenuItemLabel>{scope.name}</MenuItemLabel>
+                        </ContextMenuCheckboxItem>
+                      ))}
+                    </ContextMenuSubContent>
+                  </ContextMenuSub>
+                </ContextMenuContent>
+              </ContextMenu>
+            ))}
+          </div>
           <AddMenu
             catalog={catalog}
             catalogHost={catalogHost}

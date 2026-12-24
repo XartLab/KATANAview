@@ -1,0 +1,60 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+@property --kc-scroll-opacity {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@media (forced-colors: none) {
+  /* 只让滚动容器自身的滑块继承淡出，不点亮内嵌列表。 */
+  html,
+  html * {
+    --kc-scroll-opacity: 0;
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+    /* Chromium 的标准 thin 会覆盖自定义滑块。保留组件显式的 none。 */
+    :root,
+    html * {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+
+    /* 命中区仍为 8px；两侧各留 3px 后画 2px，悬停或拖动时画 4px。 */
+    html ::-webkit-scrollbar,
+    html::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+      background: transparent;
+    }
+
+    html ::-webkit-scrollbar-thumb,
+    html::-webkit-scrollbar-thumb {
+      border: 3px solid transparent;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--ink-100) calc(24% * var(--kc-scroll-opacity)), transparent) content-box;
+    }
+
+    html ::-webkit-scrollbar-thumb:hover,
+    html ::-webkit-scrollbar-thumb:active,
+    html::-webkit-scrollbar-thumb:hover,
+    html::-webkit-scrollbar-thumb:active {
+      border-width: 2px;
+      background: color-mix(in srgb, var(--ink-100) 36%, transparent) content-box;
+    }
+
+    html ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    :root,
+    html * {
+      scrollbar-color: color-mix(in srgb, var(--ink-100) calc(24% * var(--kc-scroll-opacity)), transparent) transparent;
+    }
+    html *:hover {
+      scrollbar-color: color-mix(in srgb, var(--ink-100) 24%, transparent) transparent;
+    }
+  }
+}

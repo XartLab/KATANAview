@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { ExternalLink, Minimize2 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { installWorkspaceScroll } from '../../styles/workspace-scroll'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 
@@ -90,11 +91,13 @@ export function FloatingPane({ title, children }: { title: string; children: Rea
     }
     const close = () => popup.close()
     const disconnect = mountWindow(popup, host, parent)
+    const stopScroll = installWorkspaceScroll(popup.document)
     popup.addEventListener('pagehide', dock, { once: true })
     window.addEventListener('pagehide', close)
     return () => {
       popup.removeEventListener('pagehide', dock)
       window.removeEventListener('pagehide', close)
+      stopScroll()
       disconnect()
       parent.append(host)
       close()
