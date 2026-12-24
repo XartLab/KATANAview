@@ -13,6 +13,7 @@ KatanaConsole 是 KATANAview 的前端。KATANAview 是独立工作台，OpenAli
   仓库里的代码、测试、文档不引用它（`pnpm lint:scratchpad` 查）。
 - **浏览器。** 驱动真实浏览器用 agent-browser（开发依赖：`node node_modules/agent-browser/bin/agent-browser.js`，要本机有 Chrome 或 Chromium）。
   起不来也能干活，但要先告诉用户这次的验证弱。
+- **A 股功能。** 先读 [A 股看盘与复盘](docs/product/ard/08-ashare.md)：复盘吧（站点已用不了）和 TSP 都拆解完了，页面、组件、口径都在那里，不要重新去找。
 - **范围。** 只改这个仓库；改别的仓库要用户明确同意。
 - **先读。** 这件事的 issue 与相关 PR、[docs/product/README.md](docs/product/README.md)（产品设计，以它为准；最后的「待定」不当成已定去做）、
   [decisions.md](docs/decisions.md) 里相关的决定、要动的那层的文档。
