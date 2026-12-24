@@ -50,8 +50,16 @@ const journey = '交易工作流'
 // 画布 Fit 会在四周各留 56px 并为标题留一行。单独预览则用实际窗口尺寸。
 const deskWidth = Math.max(1160, window.innerWidth - 112)
 const deskHeight = Math.max(780, window.innerHeight - 144)
+// 两列分别给持仓和开平价差，两行各留一个原生白板标题与拖动间距。
+const studyWidth = Math.max(510, Math.floor((window.innerWidth - 148) / 2))
+const studyHeight = Math.max(304, Math.floor((window.innerHeight - 210) / 2))
+const tradeStudies: Piece[] = ['原版 · 买卖标记', '持仓区间', '开平连线', '单笔回放'].map((name, i) => [
+  ['study-original', 'study-hold', 'study-links', 'study-replay'][i], name,
+  studyWidth, studyHeight, (i % 2) * (studyWidth + 36), Math.floor(i / 2) * (studyHeight + 68),
+])
 const sets = new Map<string, Piece[]>([
   [dock, [['dock','自由工作区 · 模拟交易',deskWidth,deskHeight,0,0]]],
+  ['交易表达', tradeStudies],
   [journey, [['journey', '模拟交易 · 自选、看盘、下单、管仓与复盘', deskWidth, deskHeight, 0, 0]]],
   [previewGroup, previewPieces],
   [

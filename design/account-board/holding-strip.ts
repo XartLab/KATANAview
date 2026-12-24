@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { formatBarTime, type ChartApi, type PrimitiveHost, type PrimitiveScope } from '@katanaview/chart'
 import type { BacktestTrade } from '../../src/connections/sources/research'
 
@@ -24,11 +25,11 @@ function detail(scope: PrimitiveScope, segment: Segment, trade: BacktestTrade) {
   const date = (time: number) => options.timeFormatter?.(time) ?? formatBarTime(time, options)
   const pnl = trade.pnl.toLocaleString('zh-CN', { signDisplay: 'exceptZero', maximumFractionDigits: 6 })
   const lines = [
-    `#${segment.index + 1}   ${trade.side === 'long' ? '多' : '空'} × ${trade.quantity}     ${trade.open ? '浮动盈亏' : '盈亏'} ${pnl}`,
-    `开   ${date(trade.entryTime)}   @ ${format(trade.entryPrice)}`,
+    `#${segment.index + 1}   ${trade.side === 'long' ? t`多` : t`空`} × ${trade.quantity}     ${trade.open ? t`浮动盈亏` : t`盈亏`} ${pnl}`,
+    t`开   ${date(trade.entryTime)}   @ ${format(trade.entryPrice)}`,
     trade.exitTime === null || trade.exitPrice === null
-      ? '持仓中'
-      : `平   ${date(trade.exitTime)}   @ ${format(trade.exitPrice)}`,
+      ? t`持仓中`
+      : t`平   ${date(trade.exitTime)}   @ ${format(trade.exitPrice)}`,
   ]
   ctx.font = options.font
   ctx.textAlign = 'left'
