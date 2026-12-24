@@ -189,10 +189,6 @@ export function StrategyOverlay({
       )
     }
     schedule()
-    // 返回工作区时脚本可能命中缓存，不再通知。图表首批 K 线就绪也能唤醒首轮。
-    const stopRange = api.subscribeVisibleRange(({ count }) => {
-      if (first && count > 0) schedule()
-    })
     const stop = subscribeScripts(
       wanted.map(({ layer }) => layer.script!),
       schedule,
@@ -202,7 +198,6 @@ export function StrategyOverlay({
       if (last === null) schedule()
     })
     return () => {
-      stopRange()
       stop()
       stopLink()
       if (timer !== null) clearTimeout(timer)
