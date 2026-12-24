@@ -23,6 +23,7 @@ export type StrategyInstance = {
   id: string
   name: string
   account: string
+  ledgerAccountId?: string
   state: string
   symbols: string[]
   positions: EnginePosition[]

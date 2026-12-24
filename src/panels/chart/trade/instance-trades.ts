@@ -137,5 +137,6 @@ export function instanceTradePlan(focus: InstanceFocus | null, symbol: string, o
   const markers = options.showFills
     ? planFillMarkers(instanceFills(instance, symbol), symbol, places, options.labels)
     : []
-  return { lines, markers, trips: [] }
+  const trips = options.showFills ? (focus.trips ?? []).filter((trip) => trip.instrument === symbol) : []
+  return { lines, markers, trips }
 }

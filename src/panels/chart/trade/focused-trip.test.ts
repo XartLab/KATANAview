@@ -11,6 +11,15 @@ describe('聚焦的一笔交易', () => {
     expect(clearFocusedTrip('c1')).toBe(false)
   })
 
+  it('一笔交易分两次成交，前一次选中的清理不能取消后一次的定位', () => {
+    const previous = { trip: 'trip', symbol: 'BTC@x', reviewKey: 'first' }
+    const current = { ...previous, reviewKey: 'second' }
+    setFocusedTrip('c3', previous)
+    setFocusedTrip('c3', current)
+    expect(clearFocusedTrip('c3', previous)).toBe(false)
+    expect(clearFocusedTrip('c3', current)).toBe(true)
+  })
+
   it('导出 useFocusedTrip 给面板订阅', () => {
     expect(typeof useFocusedTrip).toBe('function')
   })

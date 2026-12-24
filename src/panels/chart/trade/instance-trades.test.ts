@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import type { Trip } from '@katanaview/ledger'
 import { FILL_MARKER_HIT } from '@katanaview/chart'
 import { activateLocale } from '../../../i18n/i18n'
 import type { PanelHost } from '../../kit/host'
@@ -7,7 +8,7 @@ import { instanceFocus, publishInstanceFocus, type InstanceFocus } from '../../k
 import type { PanelContext } from '../../kit/types'
 import { instanceTradePlan } from './instance-trades'
 import { fillOrdersAt, traceFillMarker } from './trade-menu'
-import { parseTradeLine } from './trade-overlay'
+import { parseTradeLine, planTradeLinks } from './trade-overlay'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -162,4 +163,27 @@ describe('运行中心的实例焦点', () => {
     stale?.()
     expect(fillOrdersAt(host, ctx, span)).toEqual(['other-order'])
   })
+})
+
+it('实例图表只取已核对的交易，关掉显示后不画，未平仓只留区间', () => {
+  const closed = {
+    id: 'closed',
+    instrument: symbol,
+    status: 'closed',
+    openTime: 1,
+    closeTime: 4,
+    avgEntry: '10',
+    avgExit: '11',
+    net: '2',
+  } as Trip
+  const open = { ...closed, id: 'open', status: 'open', closeTime: null, avgExit: null } as const
+  const selectedFocus = { ...focus, trips: [closed, open, { ...closed, instrument: 'OTHER' }] }
+  const plan = instanceTradePlan(selectedFocus, symbol, options)
+  expect(plan.trips).toEqual([closed, open])
+  expect(planTradeLinks(plan.trips, symbol)).toEqual([
+    { id: 'closed', fromTime: 1, toTime: 4, fromPrice: 10, toPrice: 11, profit: true },
+  ])
+  expect(instanceTradePlan(selectedFocus, symbol, { ...options, showFills: false }).trips).toEqual([])
+  expect(instanceTradePlan(selectedFocus, 'OTHER', options).trips).toEqual([])
+  expect(instanceTradePlan(null, symbol, options).trips).toEqual([])
 })

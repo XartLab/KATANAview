@@ -55,7 +55,7 @@ function indexLedger(ledger: Ledger, account: string, direct: boolean) {
     unique(byId, key, trade)
     fills.set(trade.orderId, byId)
   }
-  return { owners, orders, fills }
+  return { account, owners, orders, fills }
 }
 
 type LedgerIndex = ReturnType<typeof indexLedger>
@@ -181,6 +181,7 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       catalogVersion: instance.catalogVersion,
       name,
       account,
+      ledgerAccountId: index?.account,
       state: instanceStateName(effectiveState(instance, view.budgets[id])),
       symbols: instance.symbols.map(symbolRef),
       positions,

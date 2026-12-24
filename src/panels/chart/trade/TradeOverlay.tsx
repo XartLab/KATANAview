@@ -51,7 +51,17 @@ import {
 // 价格线与成交箭头（可画层）。不在回放交易里时（#716），这个品种上台账各账户的持仓、挂单画成只读线（不能拖、不能 ✕），成交画成交箭头。
 // 委托药丸、TP / SL 把手、止盈止损草稿的画法与状态在 order-layer/OrderLayer.tsx；这里从台账与设置填它的契约，单经网关发，结果写在买卖条右边。
 
-export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: PanelContext; symbol: string }) {
+export function TradeOverlay({
+  api,
+  ctx,
+  symbol,
+  legend,
+}: {
+  api: ChartApi | null
+  ctx: PanelContext
+  symbol: string
+  legend: HTMLElement | null
+}) {
   const { t } = useLingui()
   const { host, trading, scope: accountScope, draftAccount: ticketAccount } = useTradeScope(ctx)
   const instance = useInstanceFocus(host, ctx)
@@ -128,7 +138,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   )
   const view = settings.strategyTradeView ?? 'price'
   const focusedTrip = useFocusedTrip(chartId)
-  const focus = focusedTrip?.symbol === symbol ? focusedTrip.trip : null
+  const focus =
+    focusedTrip?.symbol === symbol && focusedTrip.reviewKey === instance?.reviewKey ? focusedTrip.trip : null
   const showFills = settings.showExecutions !== false && (view !== 'price' || focus !== null)
   const labels = settings.showExecutionLabels !== false
   const accountPlan =
@@ -232,10 +243,10 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         : showFills
           ? planFillMarkers(trades, symbol, places.qty, labels, tripList)
           : []
-  // 聚焦的那一笔（日志「在图上看」，见 focused-trip.ts）：只在这张图还是那个品种时有效；换了品种就清
+  // 日志和实例共用聚焦。切换实例或撤掉成交筛选后，同一品种也不再沿用旧焦点。
   useEffect(() => {
-    if (focusedTrip && focusedTrip.symbol !== symbol) clearFocusedTrip(chartId)
-  }, [chartId, focusedTrip, symbol])
+    if (focusedTrip && !focus) clearFocusedTrip(chartId, focusedTrip)
+  }, [chartId, focusedTrip, focus])
   const visibleTrips = view === 'links' || view === 'markers' ? tripList : tripList.filter((trip) => trip.id === focus)
   const links = planTradeLinks(visibleTrips, symbol, { trip: focus, spec: instrumentSpec, qtyPlaces: places.qty })
   // 同一张委托的几笔成交并成一个箭头（id 是第一笔的）：后面的笔成交了，数量与均价变，文字要跟着换，所以签名里带上它们
@@ -353,7 +364,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   ])
   return (
     <>
-      {api && <TradeReview api={api} ctx={ctx} trips={tripList} />}
+      {api && <TradeReview api={api} ctx={ctx} trips={tripList} legend={legend} />}
       <OrderLayer
         key={identity}
         ref={layer}
