@@ -1389,3 +1389,242 @@ button.kc-probe-cell[aria-expanded='true'] .kc-probe-chevron {
     background: var(--k-status-danger-borderColor);
   }
 }
+
+/* 按配置接的数据源：批量导出导入（#3015）。一节标题带份数与两个按钮；导出是勾选列表，导入是拖放区 + 逐份预览卡；底部合计条贴底（50 份也不用翻回去找按钮）。 */
+.kc-src .kc-custom-head h4 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.kc-src .kc-custom-head h4 small {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-src-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.kc-src-actions .k-btn svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-src-transfer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  /* 宽窄看的是连接窗右边这一栏，不是整个浏览器窗口：窗口宽、对话框窄时也要换行。 */
+  container-type: inline-size;
+}
+.kc-src-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-src-count {
+  margin-left: auto;
+  color: var(--ink-300);
+}
+.kc-src-list,
+.kc-src-cards {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--bg-300);
+  list-style: none;
+}
+.kc-src-list > li + li,
+.kc-src-cards > li + li {
+  border-top: 1px solid var(--line-100);
+}
+.kc-src-item,
+.kc-src-card-head {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: start;
+}
+.kc-src-item {
+  grid-template-columns: 20px minmax(0, 1fr);
+  padding: var(--space-2) var(--space-3);
+}
+.kc-src-item > .k-ck,
+.kc-src-card-head > .k-ck {
+  padding-top: var(--space-hair);
+}
+.kc-src-item-body,
+.kc-src-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-src-item-head,
+.kc-src-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.kc-src-item-head b,
+.kc-src-card-title b {
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.kc-src-item-head code,
+.kc-src-card-title code,
+.kc-src-result code {
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.kc-src-kinds,
+.kc-src-line {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-src-line.is-warn,
+.kc-src-result .is-warn {
+  color: var(--signal-amber);
+}
+.kc-src-line.is-bad,
+.kc-src-tally .is-bad {
+  color: var(--signal-red);
+}
+.kc-src-footer {
+  position: sticky;
+  bottom: calc(-1 * var(--space-6));
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line-100);
+  /* 跟连接窗右边的面板同色（shell.css 的 .kc-settings-panel），贴底时不显出一条色带。 */
+  background: var(--bg-400);
+}
+.kc-src-tally {
+  min-width: 0;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-src-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px dashed var(--line-200);
+  border-radius: var(--radius-control);
+  background: var(--bg-300);
+}
+.kc-src-transfer[data-dragging] .kc-src-drop {
+  border-color: var(--accent);
+  background: var(--bg-400);
+}
+.kc-src-drop-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-src-drop-text b {
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+}
+.kc-src-drop-text small,
+.kc-src-file small {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-src-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  min-width: 0;
+}
+.kc-src-file b {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-src-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+}
+.kc-src-card[data-status='unreadable'],
+.kc-src-card[data-status='invalid'] {
+  background: var(--bg-200);
+}
+.kc-src-card-body {
+  padding-left: calc(20px + var(--space-2));
+}
+.kc-src-facts,
+.kc-src-problems {
+  margin: 0;
+  padding-left: var(--space-4);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-src-problems {
+  color: var(--signal-red);
+}
+.kc-src-rename {
+  display: grid;
+  grid-template-columns: auto minmax(0, 240px) auto;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: start;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-src-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-src-result .kc-src-actions {
+  justify-content: flex-start;
+}
+@container (max-width: 520px) {
+  .kc-src-card-body {
+    padding-left: 0;
+  }
+  .kc-src-rename {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .kc-src-rename label {
+    grid-column: 1 / -1;
+  }
+  .kc-src-footer .kc-src-actions {
+    width: 100%;
+  }
+}
