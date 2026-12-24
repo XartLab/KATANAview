@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { applyAlertAction, decodeAlerts, lotReminderPlan, type AlertAction, type AlertBook } from '@katanaview/alerts'
+import { createStore } from '@tanstack/react-store'
+import { describe, expect, it } from 'vite-plus/test'
+import { followLotReminders } from './lot-reminders'
+
+// 持仓提醒跟着台账停（#3067）：台账、交易账户镜像、告警镜像三样都齐了才对；批次卖完发一次 endLots，标过的不再发。
+
+const plan = lotReminderPlan({
+  lot: { account: 'acc', trade: 'b1', symbol: '600519.XSHG', cost: '10', buyDay: '2026-09-28' },
+  tick: 0.01,
+  targetPct: 10,
+  stopPct: 5,
+  due: null,
+  leadDays: 1,
+  tradingDays: ['2026-09-28'],
+})
+const withLot: AlertBook = applyAlertAction(
+  decodeAlerts(null),
+  { type: 'setLot', account: 'acc', trade: 'b1', symbol: '600519.XSHG', drafts: plan.ok ? plan.drafts : [] },
+  0,
+  () => String(Math.random()),
+).book
+
+function rig() {
+  let held = true
+  const ledger = {
+    store: createStore({ status: 'loading' as string, version: 0 }),
+    query: (request: { kind: string }) =>
+      request.kind === 'accounts' ? [{ id: 'acc' }] : [{ accountId: 'acc', lots: held ? [{ id: 'b1' }] : [] }],
+  }
+  const execution = { store: createStore({ connected: true, ledgerSynced: false }) }
+  const mirror = { store: createStore({ link: 'pending' as string, book: withLot }) }
+  const sent: AlertAction[] = []
+  const stop = followLotReminders({
+    ledger: ledger as never,
+    execution: execution as never,
+    mirror: mirror as never,
+    act: async (action) => {
+      sent.push(action)
+      if (action.type === 'endLots')
+        mirror.store.setState((state) => ({ ...state, book: applyAlertAction(state.book, action, 0, () => 'x').book }))
+      return { ok: true }
+    },
+  })
+  return {
+    sent,
+    stop,
+    sell: () => {
+      held = false
+      ledger.store.setState((state) => ({ ...state, version: state.version + 1 }))
+    },
+    ready: () => {
+      ledger.store.setState((state) => ({ ...state, status: 'ready' }))
+      execution.store.setState((state) => ({ ...state, ledgerSynced: true }))
+      mirror.store.setState((state) => ({ ...state, link: 'online' }))
+    },
+    setLink: (link: string) => mirror.store.setState((state) => ({ ...state, link })),
+  }
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+describe('持仓提醒跟着台账停', () => {
+  it('台账还没读好时不动（启动时批次还没出来，不能当成卖完）', async () => {
+    const { sent, sell } = rig()
+    sell()
+    await flush()
+    expect(sent).toEqual([])
+  })
+
+  it('批次卖完：发一次 endLots 写明卖完了；之后不再发', async () => {
+    const { sent, sell, ready, stop } = rig()
+    ready()
+    await flush()
+    expect(sent).toEqual([])
+    sell()
+    await flush()
+    expect(sent).toEqual([{ type: 'endLots', lots: [{ account: 'acc', trade: 'b1', reason: 'soldOut' }] }])
+    sell()
+    await flush()
+    expect(sent).toHaveLength(1)
+    stop()
+  })
+})

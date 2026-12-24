@@ -6,7 +6,7 @@ import { formatPrice } from '@katana-ui/react/quant/format'
 import type { LedState } from '../../ui/Led'
 import { PITCHES } from '../kit/alerts/alert-sound'
 import { textOf, type Text } from '../../i18n/text'
-import { describeRule } from '../kit/alerts/alerts'
+import { describeRule, LOT_ENDS, LOT_ROLES } from '../kit/alerts/alerts'
 import { tableCsv } from '@katana-ui/react/blocks'
 import type { HostWorkspaces } from '../kit/host'
 import { workspaceName } from '../kit/workspace-name'
@@ -55,6 +55,19 @@ export const symbolCode = (ref: string) => parseSymbolRef(ref).code
 /** 「上穿 96,500.0」「进入通道 95,000.0–96,000.0」「上涨 2% / 1 小时」。 */
 export const conditionText = (alert: AlertRule, precision: number | null) =>
   describeRule(alert, (value) => formatLevel(value, precision))
+
+/** 持仓提醒（#3067）在告警面板里认批次：「09-28 买入 · 成本 10.00」；不是持仓提醒是 null。 */
+export const lotLabel = (alert: PriceAlert, precision: number | null): string | null => {
+  if (!alert.lot) return null
+  const day = alert.lot.day.slice(5)
+  const cost = formatLevel(alert.lot.cost, precision)
+  return t`${day} 买入 · 成本 ${cost}`
+}
+
+/** 持仓提醒是哪一条（止盈、止损、到期）；批次卖完的写原因。 */
+export const lotRoleText = (alert: PriceAlert): string | null => (alert.lot ? textOf(LOT_ROLES[alert.lot.role]) : null)
+export const lotEndText = (alert: PriceAlert): string | null =>
+  alert.lot?.ended ? textOf(LOT_ENDS[alert.lot.ended]) : null
 
 /** 条件格子下面那一行：触发方式。 */
 export const repeatText = (alert: PriceAlert) => {

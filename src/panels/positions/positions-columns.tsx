@@ -48,7 +48,7 @@ export const positionColumnSpecs: ColumnSpec[] = [
   { id: 'weight', label: msg`权重`, width: 150 },
   { id: 'closedPnl', label: msg`已平盈亏`, width: 120, align: 'right', visible: false },
   { id: 'fees', label: msg`手续费`, width: 100, align: 'right', visible: false },
-  { id: 'close', label: msg`操作`, width: 64 },
+  { id: 'close', label: msg`操作`, width: 92 },
 ]
 
 export const positionFields: FieldSpec[] = [

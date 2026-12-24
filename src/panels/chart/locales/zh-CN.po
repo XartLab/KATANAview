@@ -8827,6 +8827,11 @@ msgctxt "止盈止损腿"
 msgid "止损"
 msgstr "止损"
 
+#. placeholder {0}: MARKS[alert.condition] ?? ''
+#: src/panels/chart/trade/alert-lines.ts
+msgid "止损 {0}"
+msgstr "止损 {0}"
+
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "止损价格"
 msgstr "止损价格"
@@ -8874,6 +8879,11 @@ msgstr "止的日期或时刻不对"
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "止盈"
 msgstr "止盈"
+
+#. placeholder {0}: MARKS[alert.condition] ?? ''
+#: src/panels/chart/trade/alert-lines.ts
+msgid "止盈 {0}"
+msgstr "止盈 {0}"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"

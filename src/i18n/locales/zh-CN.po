@@ -5687,6 +5687,11 @@ msgid "交易日"
 msgstr "交易日"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.noCalendar"
+msgstr "交易日历不够长，算不出到期日"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.journal.title"
 msgstr "交易日志"
@@ -7743,6 +7748,16 @@ msgstr "到"
 #: src/shell/alerts/AlertDialog.tsx
 msgid "到期"
 msgstr "到期"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badDate"
+msgstr "到期日要写成 年-月-日"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.dateBeforeBuy"
+msgstr "到期日要在买入日之后的交易日"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -12686,6 +12701,16 @@ msgid "ledger.intent.approvalPair"
 msgstr "批准人和批准时间要么都写，要么都不写"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badLot"
+msgstr "批次不认识"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badCost"
+msgstr "批次的成本要大于 0"
+
+#. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.noConfig"
 msgstr "找不到 engine.toml"
@@ -12863,6 +12888,11 @@ msgstr "持仓模式"
 #: src/analysis/premarket-tools.ts
 msgid "持卖"
 msgstr "持卖"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badHold"
+msgstr "持有天数要是不小于 1 的整数"
 
 #: src/shell/agents/AgentRow.tsx
 msgid "指定"
@@ -13155,6 +13185,11 @@ msgstr "提交订单"
 msgid "提供方"
 msgstr "提供方"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badLead"
+msgstr "提前天数要是不小于 0 的整数"
+
 #: src/shell/alerts/AlertToasts.tsx
 msgid "提示"
 msgstr "提示"
@@ -13234,6 +13269,11 @@ msgstr "提醒触发时也发一条操作系统的通知，页面在后台也看
 msgctxt "tooltip"
 msgid "提醒触发的弹出提示到时自己收起；关了一直留着"
 msgstr "提醒触发的弹出提示到时自己收起；关了一直留着"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.mismatch"
+msgstr "提醒跟批次对不上"
 
 #: src/connections/agent/alice-sim.ts
 msgid "提问场景只有这一轮，开新对话再试别的。"
@@ -15856,6 +15896,11 @@ msgstr "止损"
 msgid "止损 {stopLoss}"
 msgstr "止损 {stopLoss}"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.stopTooBig"
+msgstr "止损 % 要小于 100"
+
 #: src/analysis/tools.ts
 msgid "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段"
 msgstr "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段"
@@ -15863,6 +15908,11 @@ msgstr "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：�
 #: src/analysis/tools.ts
 msgid "止损价"
 msgstr "止损价"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.stopZero"
+msgstr "止损价取整后是 0，止损 % 设小一点"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -15881,6 +15931,16 @@ msgstr "止盈"
 #: src/workspace/proposals.ts
 msgid "止盈 {takeProfit}"
 msgstr "止盈 {takeProfit}"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.negativePct"
+msgstr "止盈 %、止损 % 不能是负数"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.nothing"
+msgstr "止盈、止损、到期至少设一项"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

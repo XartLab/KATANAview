@@ -8,6 +8,10 @@ msgstr ""
 "Language: zh-CN\n"
 
 #: src/panels/alerts/alerts-view.ts
+msgid "{day} 买入 · 成本 {cost}"
+msgstr "{day} 买入 · 成本 {cost}"
+
+#: src/panels/alerts/alerts-view.ts
 msgid "{name} · 磁带 {nth}"
 msgstr "{name} · 磁带 {nth}"
 
@@ -153,6 +157,15 @@ msgstr "恢复：{code} {condition}"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "成交价"
 msgstr "成交价"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "持仓提醒的标签"
+msgid "批次"
+msgstr "批次"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "持仓提醒在仓位簿那一行的铃（设持仓提醒…）里改"
+msgstr "持仓提醒在仓位簿那一行的铃（设持仓提醒…）里改"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "提示音"

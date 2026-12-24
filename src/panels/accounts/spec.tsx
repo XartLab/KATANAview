@@ -8,6 +8,7 @@ import { accountColumnSpecs, accountFields } from './accounts-columns'
 import { OrderBracketsDialog } from './OrderBracketsDialog'
 import { AccountPositionDialog } from './AccountPositionDialog'
 import { AccountsBody } from './AccountsBody'
+import { LotRemindersDialog } from '../ledger-tables/LotRemindersDialog'
 
 // 账户：目录「表格」组的「账户」（ATAS X 新小部件 › 表格 › 账户，#237）。列和隐私开关见 accounts-columns.tsx。
 
@@ -19,7 +20,13 @@ export const accountsSpec: PanelSpec = {
   columns: accountColumnSpecs,
   tools: [groupTool, privacyTool, addExecutionTool, importCsvTool, tableSettingsTool],
   Body: AccountsBody,
-  dialogs: { ...LEDGER_DIALOGS, position: AccountPositionDialog, brackets: OrderBracketsDialog },
+  dialogs: {
+    ...LEDGER_DIALOGS,
+    position: AccountPositionDialog,
+    brackets: OrderBracketsDialog,
+    // 持仓提醒（#3067）：仓位页底下的「设持仓提醒…」打开。
+    lots: LotRemindersDialog,
+  },
   // 台账不要连接；浮动盈亏才要行情，没有行情那一格写「—」。
   status: () => 'ready',
 }

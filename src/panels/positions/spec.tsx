@@ -6,6 +6,7 @@ import type { PanelSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { addExecutionTool, importCsvTool, tableSettingsTool } from '../ledger-tables/ledger-tools'
 import { CloseDialog } from '../ledger-tables/CloseDialog'
+import { LotRemindersDialog } from '../ledger-tables/LotRemindersDialog'
 import { ProtectDialog } from '../ledger-tables/ProtectDialog'
 import { PnlFillsDialog } from './PnlFillsDialog'
 import { positionColumnSpecs, positionFields } from './positions-columns'
@@ -21,7 +22,13 @@ export const positionsSpec: PanelSpec = {
   columns: positionColumnSpecs,
   tools: [groupTool, addExecutionTool, importCsvTool, tableSettingsTool],
   Body: PositionsBody,
-  dialogs: { ...LEDGER_DIALOGS, close: CloseDialog, protect: ProtectDialog, pnl: PnlFillsDialog },
+  dialogs: {
+    ...LEDGER_DIALOGS,
+    close: CloseDialog,
+    protect: ProtectDialog,
+    pnl: PnlFillsDialog,
+    lots: LotRemindersDialog,
+  },
   status: () => 'ready',
   // 新成交会改仓位：哪个账户的都算（#2291）。
   attention: anyOf('fill'),

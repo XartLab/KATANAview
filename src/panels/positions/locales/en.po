@@ -65,6 +65,12 @@ msgctxt "tooltip"
 msgid "{0, plural, other {平掉这一组的 # 条仓位}}"
 msgstr "{0, plural, one {Close # position in this group} other {Close # positions in this group}}"
 
+#. placeholder {0}: lots.count
+#: src/panels/positions/CloseButton.tsx
+msgctxt "tooltip"
+msgid "{0, plural, other {按买入批次设了 # 条提醒}}"
+msgstr "{0, plural, one {# reminder set by buy lot} other {# reminders set by buy lot}}"
+
 #. placeholder {0}: i18n._(ACTION_NAME[action])
 #: src/panels/positions/PositionsBody.tsx
 msgid "{0}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、两倍数量，价格填你实际成交的价。"
@@ -319,6 +325,12 @@ msgstr "Collapse all"
 msgid "持仓中的分笔（含已部分平掉的）"
 msgstr "Open round trips (including partly closed ones)"
 
+#. placeholder {0}: lots.count
+#. placeholder {1}: row.main
+#: src/panels/positions/CloseButton.tsx
+msgid "持仓提醒（{0, plural, other {# 条生效}}）：{1}"
+msgstr "Lot reminders ({0, plural, other {# active}}): {1}"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "仓位格：挂单占用可卖"
 msgid "挂单"
@@ -327,6 +339,11 @@ msgstr "ORD"
 #: src/panels/positions/positions-columns.tsx
 msgid "挂单占用 {reserved}"
 msgstr "held by working sell orders: {reserved}"
+
+#: src/panels/positions/CloseButton.tsx
+msgctxt "tooltip"
+msgid "按买入批次设止盈、止损、到期提醒"
+msgstr "Set take-profit, stop-loss and due reminders per buy lot"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "排序"
@@ -470,6 +487,15 @@ msgstr "Manually added fills have no order, so there is no chain to trace"
 #: src/panels/positions/spec.tsx
 msgid "表格"
 msgstr "Table"
+
+#. placeholder {0}: row.main
+#: src/panels/positions/CloseButton.tsx
+msgid "设持仓提醒：{0}"
+msgstr "Set lot reminders: {0}"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "设持仓提醒…"
+msgstr "Set lot reminders…"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "账户"

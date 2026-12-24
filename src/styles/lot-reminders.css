@@ -1,0 +1,317 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 持仓提醒（#3067）：设持仓提醒对话框（参数一排、批次表一行一个批次）与「离目标还差多少」的双向刻度（TargetRange，应搬到 KatanaUI）。
+   涨跌颜色只读全局的 --pnl-up / --pnl-down（Console 红涨绿跌，Graphite 按它的设置），不写死颜色。数字等宽、右对齐。 */
+
+.kc-lot-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.kc-lot-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-lot-head > b {
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-num);
+  font-weight: 600;
+}
+.kc-lot-head > span + span::before {
+  content: '·';
+  margin-right: var(--space-2);
+  color: var(--ink-400, var(--ink-300));
+}
+.kc-lot-head-last {
+  margin-left: auto;
+}
+.kc-lot-head-last::before {
+  content: none !important;
+}
+.kc-lot-head-last b {
+  color: var(--ink-100);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 参数：止盈、止损、到期（占两格）、提前，一排；窄了自动折行。 */
+.kc-lot-form {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-sm);
+  background: var(--bg-100);
+}
+.kc-lot-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-lot-field > span {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-lot-field.is-wide {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+  justify-content: start;
+}
+.kc-lot-field.is-wide > span {
+  grid-column: 1 / -1;
+}
+@container (max-width: 640px) {
+  .kc-lot-form {
+    grid-template-columns: auto auto;
+  }
+}
+
+/* 批次表：一行一个批次。数字右对齐、等宽；第二行小字是说明（差多少、今日到不了、明日起可卖、还剩几个交易日）。 */
+.kc-lot-table-wrap {
+  overflow-x: auto;
+}
+.kc-lot-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-data) var(--font-sans);
+}
+.kc-lot-table th {
+  padding: 0 var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+.kc-lot-table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-200);
+  vertical-align: top;
+  white-space: nowrap;
+}
+.kc-lot-table tr.is-on td {
+  color: var(--ink-100);
+}
+.kc-lot-table tbody tr:not(.is-on) td {
+  opacity: 0.62;
+}
+.kc-lot-table tbody tr:not(.is-on) td.kc-lot-pick {
+  opacity: 1;
+}
+.kc-lot-table .is-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-lot-pick {
+  width: 24px;
+  padding-right: 0 !important;
+}
+.kc-lot-main {
+  display: block;
+  line-height: 20px;
+}
+.kc-lot-main.is-up {
+  color: var(--pnl-up);
+}
+.kc-lot-main.is-down {
+  color: var(--pnl-down);
+}
+.kc-lot-note {
+  display: block;
+  min-height: 16px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+.kc-lot-note.is-warn {
+  color: var(--signal-amber);
+}
+.kc-lot-state {
+  color: var(--ink-300) !important;
+}
+.kc-lot-none {
+  color: var(--ink-300);
+}
+.kc-lot-clear {
+  margin-right: auto;
+}
+
+/* 双向刻度：左端止损、右端止盈；底轨两端淡淡地带上跌、涨色，成本是竖线，现价是圆点，成本到现价涂实。 */
+.kc-lot-bar {
+  width: 168px;
+  min-width: 132px;
+}
+td.kc-lot-bar {
+  padding-top: var(--space-4);
+}
+.kc-lot-range {
+  position: relative;
+  display: block;
+  height: 6px;
+  margin-inline: 6px;
+}
+.kc-lot-range-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--pnl-down) 34%, transparent),
+    var(--bg-300) 38%,
+    var(--bg-300) 62%,
+    color-mix(in srgb, var(--pnl-up) 34%, transparent)
+  );
+}
+.kc-lot-range-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+}
+.kc-lot-range-fill.is-up {
+  background: var(--pnl-up);
+}
+.kc-lot-range-fill.is-down {
+  background: var(--pnl-down);
+}
+.kc-lot-range-cost {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: var(--ink-100);
+}
+.kc-lot-range-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--bg-000);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.kc-lot-range-dot.is-up {
+  background: var(--pnl-up);
+}
+.kc-lot-range-dot.is-down {
+  background: var(--pnl-down);
+}
+/* 现价跑出了一端：端上那一头描一圈，说明已经过了。 */
+.kc-lot-range.is-over-low .kc-lot-range-dot,
+.kc-lot-range.is-over-high .kc-lot-range-dot {
+  box-shadow: 0 0 0 2px currentColor;
+}
+.kc-lot-range.is-over-low {
+  color: var(--pnl-down);
+}
+.kc-lot-range.is-over-high {
+  color: var(--pnl-up);
+}
+
+/* 告警面板里认批次：条件格下面一个小标签「批次 09-28 · 成本 10.00 · 止损」。 */
+.kc-alerts-lot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-alerts-lot b {
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--signal-amber) 16%, transparent);
+  color: var(--signal-amber);
+  font-weight: 500;
+}
+.kc-alerts-lot.is-ended b {
+  background: var(--bg-300);
+  color: var(--ink-300);
+}
+
+/* 仓位簿行尾的铃（设持仓提醒）：设过的亮成提醒色，右上角写生效几条。 */
+.kc-pb-lots {
+  position: relative;
+}
+.kc-pb-lots.is-set {
+  color: var(--signal-amber);
+}
+.kc-pb-lots-count {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  min-width: 12px;
+  height: 12px;
+  padding: 0 2px;
+  border-radius: 6px;
+  background: var(--signal-amber);
+  color: var(--bg-000);
+  font: var(--text-micro) var(--font-num);
+  font-weight: 600;
+  line-height: 12px;
+  text-align: center;
+  box-sizing: border-box;
+}
+.kc-alerts-ended {
+  display: block;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 账户面板「仓位」页底下的持仓提醒入口：一行一个 A 股多头仓位。 */
+.kc-lot-strip {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--line-100);
+  list-style: none;
+}
+.kc-lot-strip li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-lot-strip li + li {
+  border-top: 1px solid var(--line-100);
+}
+.kc-lot-strip svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ink-300);
+}
+.kc-lot-strip svg.is-set {
+  color: var(--signal-amber);
+}
+.kc-lot-strip b {
+  color: var(--ink-100);
+  font-family: var(--font-num);
+  font-weight: 600;
+}
+.kc-lot-strip li > :last-child {
+  margin-left: auto;
+}

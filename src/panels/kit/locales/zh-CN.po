@@ -336,6 +336,10 @@ msgstr "下跌"
 msgid "下跌 %"
 msgstr "下跌 %"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "不低于"
+msgstr "不低于"
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "不再提示"
 msgstr "不再提示"
@@ -356,6 +360,10 @@ msgstr "不认识的旗标颜色"
 #: src/panels/kit/symbol/watchlists.ts
 msgid "不认识的颜色"
 msgstr "不认识的颜色"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "不高于"
+msgstr "不高于"
 
 #: src/panels/kit/symbol/provider-name.ts
 msgid "东方财富"
@@ -719,6 +727,15 @@ msgstr "利好"
 #: src/panels/kit/news/news-data.ts
 msgid "利空"
 msgstr "利空"
+
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "到期"
+msgstr "到期"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "到期提醒"
+msgstr "到期提醒"
 
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "刷新周期"
@@ -1387,6 +1404,14 @@ msgstr "成交额"
 msgid "成交额 ({quote})"
 msgstr "成交额 ({quote})"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "批次已不在台账"
+msgstr "批次已不在台账"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "批次已卖完"
+msgstr "批次已卖完"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "把当前设置存成新模板…"
 msgstr "把当前设置存成新模板…"
@@ -1803,6 +1828,11 @@ msgstr "橙旗"
 msgid "止损"
 msgstr "止损"
 
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "止损"
+msgstr "止损"
+
 #. placeholder {0}: request.stopLoss
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损 {0}"
@@ -1811,6 +1841,11 @@ msgstr "止损 {0}"
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损限价"
 msgstr "止损限价"
+
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "止盈"
+msgstr "止盈"
 
 #. placeholder {0}: request.takeProfit
 #: src/panels/kit/order/order-ticket-model.ts

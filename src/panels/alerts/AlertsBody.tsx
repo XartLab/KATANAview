@@ -28,6 +28,9 @@ import {
   formatLevel,
   logCsv,
   logFileName,
+  lotEndText,
+  lotLabel,
+  lotRoleText,
   newAlert,
   repeatText,
   symbolCode,
@@ -36,6 +39,7 @@ import {
   visibleAlerts,
 } from './alerts-view'
 import { useDisplayZone } from '../../time/use-display-zone'
+import '../../styles/lot-reminders.css'
 
 // 告警面板主体（照 TradingView 的告警管理，#40）：三页。告警（一行一条：状态、品种、条件、触发方式、到期、创建、最近触发，
 // 行尾停止 / 恢复、编辑、删除）；磁带提醒（各智能磁带的提醒，每条一个开关，#36）；触发记录（时刻、品种、条件、成交价，能导出 CSV、能清空）。
@@ -87,7 +91,12 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   const open = (symbol: string) => {
     if (symbol !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol })
   }
-  const edit = (alert: PriceAlert) => ctx.openDialog({ type: 'alert', id: alert.id })
+  // 持仓提醒（#3067）一个批次的几条是一组，在仓位簿的「设持仓提醒…」里一起改，不在单条的编辑窗里改。
+  const lotHint = t`持仓提醒在仓位簿那一行的铃（设持仓提醒…）里改`
+  const edit = (alert: PriceAlert) =>
+    alert.lot
+      ? setSaid({ book, workspaces, page, text: lotHint, bad: false })
+      : ctx.openDialog({ type: 'alert', id: alert.id })
   /** 行尾的按钮：双击只算一下（删掉一行后下一行正好移到指针底下，第二下会点中它）。 */
   const once = (action: () => void) => (event: MouseEvent) => {
     if (event.detail <= 1) action()
@@ -274,7 +283,10 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
                 <span aria-hidden="true">
                   <Led state={STATUS_LED[alert.status]} label={statusName(alert.status)} />
                 </span>
-                {statusName(alert.status)}
+                <span>
+                  {statusName(alert.status)}
+                  {lotEndText(alert) && <small className="kc-alerts-ended">{lotEndText(alert)}</small>}
+                </span>
               </span>
             ),
           },
@@ -283,12 +295,21 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
             type: 'custom',
             text: (alert) => symbolCode(alert.symbol),
             title: (alert) => alert.note || alert.symbol,
-            cell: (alert) => (
-              <span className="kc-alerts-symbol">
-                <OpenButton symbol={alert.symbol} onOpen={open} />
-                {alert.note && <small>{alert.note}</small>}
-              </span>
-            ),
+            cell: (alert) => {
+              const lot = lotLabel(alert, precision(alert.symbol))
+              return (
+                <span className="kc-alerts-symbol">
+                  <OpenButton symbol={alert.symbol} onOpen={open} />
+                  {lot && (
+                    <small className={`kc-alerts-lot${alert.lot?.ended ? ' is-ended' : ''}`}>
+                      <b>{t({ message: '批次', context: '持仓提醒的标签' })}</b>
+                      {lot}
+                    </small>
+                  )}
+                  {alert.note && <small>{alert.note}</small>}
+                </span>
+              )
+            },
           },
           {
             id: 'condition',
@@ -297,7 +318,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
             cell: (alert) => (
               <span className="kc-alerts-condition">
                 <span className="kc-alerts-num">{conditionText(alert, precision(alert.symbol))}</span>
-                <small>{repeat(alert)}</small>
+                <small>{lotRoleText(alert) ? `${lotRoleText(alert)} · ${repeat(alert)}` : repeat(alert)}</small>
               </span>
             ),
           },
@@ -318,7 +339,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
                   onClick={(event) => event.stopPropagation()}
                   onDoubleClick={(event) => event.stopPropagation()}
                 >
-                  {active ? (
+                  {alert.lot?.ended ? null : active ? (
                     <IconButton
                       label={t`停止：${code} ${condition}`}
                       title={t({ message: '停止', context: 'tooltip' })}
@@ -337,7 +358,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
                   )}
                   <IconButton
                     label={t`编辑：${code} ${condition}`}
-                    title={t({ message: '编辑', context: 'tooltip' })}
+                    title={alert.lot ? lotHint : t({ message: '编辑', context: 'tooltip' })}
                     onClick={once(() => edit(alert))}
                   >
                     <Pencil />
