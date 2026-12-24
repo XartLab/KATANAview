@@ -7,6 +7,19 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#. placeholder {0}: textOf(resolved.source.name)
+#. placeholder {1}: resolved.instrument.code
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "{0} · {1} · 1 分钟 · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
+msgstr "{0} · {1} · 1 分钟 · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
+
+#. placeholder {0}: textOf(resolved.source.name)
+#. placeholder {1}: formatDateTime(run.times[0]!, zone)
+#. placeholder {2}: formatDateTime(run.times.at(-1)!, zone)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} · 1 分钟 · {1} 至 {2}（{zone}）· 不复权"
+msgstr "{0} · 1 分钟 · {1} 至 {2}（{zone}）· 不复权"
+
 #. placeholder {0}: analysis.strategy.periods
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 个交易日"
@@ -81,6 +94,12 @@ msgstr "T+1 挡住的卖出"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "T+1：当天买的当天不能卖"
 msgstr "T+1：当天买的当天不能卖"
+
+#. placeholder {0}: handoff.version
+#. placeholder {1}: run.initialCapital
+#: src/panels/backtest/BacktestBody.tsx
+msgid "v{0} · {1} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
+msgstr "v{0} · {1} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
@@ -170,9 +189,9 @@ msgstr "佣金"
 msgid "佣金 {0}，印花税 {1}，过户费 {2}"
 msgstr "佣金 {0}，印花税 {1}，过户费 {2}"
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "先选回测品种"
-msgstr "先选回测品种"
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "使用图表已加载的历史行情回测，不向交易账户下单。"
+msgstr "使用图表已加载的历史行情回测，不向交易账户下单。"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "全屏"
@@ -268,6 +287,10 @@ msgstr "分标的"
 msgid "分标的统计"
 msgstr "分标的统计"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "切换到 BTC 永续 1 分钟并回测"
+msgstr "切换到 BTC 永续 1 分钟并回测"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "初始资金"
 msgstr "初始资金"
@@ -330,9 +353,17 @@ msgstr "回撤"
 msgid "回测"
 msgstr "回测"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BacktestSetup.tsx
 msgid "回测图表"
 msgstr "回测图表"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。模拟按仓位差下单。"
+msgstr "回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。模拟按仓位差下单。"
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "回测时间序列动量"
+msgstr "回测时间序列动量"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回测设置"
@@ -350,12 +381,7 @@ msgstr "图上是复权价：涨跌停价按复权价算，会偏"
 msgid "图工具"
 msgstr "图工具"
 
-#. placeholder {0}: target.symbol
-#: src/panels/backtest/BacktestBody.tsx
-msgid "在 {0} 图表上回测，不向交易账户下单。"
-msgstr "在 {0} 图表上回测，不向交易账户下单。"
-
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BacktestSetup.tsx
 msgid "均线交叉"
 msgstr "均线交叉"
 
@@ -417,6 +443,14 @@ msgstr "已平交易"
 msgid "已平仓"
 msgstr "已平仓"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "已添加策略，等待图表历史行情。"
+msgstr "已添加策略，等待图表历史行情。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "带参数去模拟运行"
+msgstr "带参数去模拟运行"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "平仓"
 msgstr "平仓"
@@ -453,6 +487,10 @@ msgstr "年化期数"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "序号"
 msgstr "序号"
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "当前图表策略"
+msgstr "当前图表策略"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "总亏损"
@@ -546,6 +584,10 @@ msgstr "时刻"
 msgid "时间"
 msgstr "时间"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "时间序列动量"
+msgstr "时间序列动量"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。"
 msgstr "有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。"
@@ -578,6 +620,14 @@ msgstr "未平盈亏"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "未连接"
 msgstr "未连接"
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "未选品种"
+msgstr "未选品种"
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "本金"
+msgstr "本金"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益"
@@ -625,6 +675,14 @@ msgstr "概览读数"
 msgid "正在回测…"
 msgstr "正在回测…"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "正在读取 OKX 品种目录…"
+msgstr "正在读取 OKX 品种目录…"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "此报告的脚本、品种或周期没有匹配的模拟运行配置。"
+msgstr "此报告的脚本、品种或周期没有匹配的模拟运行配置。"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "每平一笔记录一次累计净盈亏"
 msgstr "每平一笔记录一次累计净盈亏"
@@ -667,7 +725,7 @@ msgstr "沪深 300 对照：这次回测用的是周线或月线，没有对应�
 msgid "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
 msgstr "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BacktestSetup.tsx
 msgid "海龟突破"
 msgstr "海龟突破"
 
@@ -779,6 +837,10 @@ msgstr "绩效"
 msgid "胜率"
 msgstr "胜率"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "行情连接"
+msgstr "行情连接"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "表格视图"
 msgstr "表格视图"
@@ -790,6 +852,10 @@ msgstr "规则取自交易所规则表（按品种与日期分层），费率取
 #: src/panels/backtest/BacktestBody.tsx
 msgid "请先切到图表标签，或将图表拆到旁边再回测"
 msgstr "请先切到图表标签，或将图表拆到旁边再回测"
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "请连接 OKX 行情并确认目录中有 BTC/USDT 永续合约。"
+msgstr "请连接 OKX 行情并确认目录中有 BTC/USDT 永续合约。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "费用合计"
@@ -821,6 +887,10 @@ msgstr "跌停开盘卖不出（顺延）"
 msgid "过户费"
 msgstr "过户费"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "返回报告"
+msgstr "返回报告"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。"
 msgstr "这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。"
@@ -851,17 +921,25 @@ msgstr "进场信号"
 msgid "进场时间"
 msgstr "进场时间"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "连接 OKX 行情"
+msgstr "连接 OKX 行情"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "连续盈亏"
 msgstr "连续盈亏"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BacktestSetup.tsx
 msgid "选择品种"
 msgstr "选择品种"
 
-#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BacktestSetup.tsx
 msgid "选择回测策略"
 msgstr "选择回测策略"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "选择策略"
+msgstr "选择策略"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "项"

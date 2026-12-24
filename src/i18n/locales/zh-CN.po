@@ -10645,6 +10645,10 @@ msgstr "工作区不存在"
 msgid "工作区区域"
 msgstr "工作区区域"
 
+#: src/router.tsx
+msgid "工作区已满，请关闭一个标签后重试"
+msgstr "工作区已满，请关闭一个标签后重试"
+
 #: src/shell/App.tsx
 msgid "工作区市场"
 msgstr "工作区市场"
@@ -10782,10 +10786,6 @@ msgstr "左边盘口、深度曲线与成交，中间图表，右边下单面板
 #: src/workspace/templates/templates.ts
 msgid "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
 msgstr "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
-
-#: src/workspace/templates/templates.ts
-msgid "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
-msgstr "左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板"
 
 #: src/analysis/key-news-catalog.tsx
 msgid "巨潮资讯"
@@ -12987,6 +12987,10 @@ msgstr "按概念或行业聚合当天的涨停梯队，涨停家数、最高板
 msgctxt "tooltip"
 msgid "按现在的音量"
 msgstr "按现在的音量"
+
+#: src/workspace/templates/templates.ts
+msgid "按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板"
+msgstr "按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
