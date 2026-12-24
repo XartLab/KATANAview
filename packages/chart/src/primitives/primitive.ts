@@ -116,6 +116,8 @@ export interface ChartPrimitive {
   readonly layer?: PrimitiveLayer
   draw?(scope: PrimitiveScope): void
   axisLabels?(scope: PrimitiveScope): readonly PrimitiveAxisLabel[]
+  /** 标记在可见区间高、低价外需要的 CSS 像素，价格轴倒置时跟随价格方向。 */
+  autoscaleMargins?(bars: readonly Bar[], from: number, to: number): { above: number; below: number } | null
   /** 自动缩放时要包进来的价格范围（第 from 到 to 根可见时）；不参与就返回 null。 */
   autoscale?(from: number, to: number): { low: number; high: number } | null
   /** 命中的东西的说明（悬停提示、右键挂告警用）：id 是 hitTest 给的；不认识这个 id 是 null。 */

@@ -14,7 +14,7 @@ import {
   type PaneInfo,
   type PaneLayout,
 } from './panes'
-import { PriceScale, type PriceScaleOptions } from './price-scale'
+import { PriceScale, type PriceScaleOptions, type ScaleMargins } from './price-scale'
 import { AddedSeries, DEFAULT_SERIES_OPTIONS, seriesPaneId, type AddedSeriesType, type SeriesOptions } from './series'
 import { TimeScale } from './time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial, type ScaleSide } from './types'
@@ -57,7 +57,7 @@ export type PaneState = {
   series: boolean
   collapsed: boolean
 }
-export type Extent = { low: number; high: number }
+export type Extent = { low: number; high: number; margins?: ScaleMargins }
 /** 自动缩放时，别的东西（可画层）要求包进某一格价格范围的部分。 */
 export type ExtraExtent = (pane: string, from: number, to: number, range: Extent) => void
 
@@ -663,7 +663,8 @@ export class ChartModel {
       for (const series of this.added)
         if (series.options.visible && seriesPaneId(series.options) === pane.id) seriesExtent(series, from, to, own)
       extra(pane.id, from, to, own)
-      if (Number.isFinite(own.low) && Number.isFinite(own.high)) pane.price.autoFit(own.low, own.high, own.low, how)
+      if (Number.isFinite(own.low) && Number.isFinite(own.high))
+        pane.price.autoFit(own.low, own.high, own.low, how, false, own.margins)
     }
     for (const pane of this.panes) {
       // 画成表格的格没有价格轴可言，不缩放。
@@ -678,7 +679,8 @@ export class ChartModel {
         }
       }
       extra(pane.id, from, to, own)
-      if (Number.isFinite(own.low) && Number.isFinite(own.high)) pane.price.autoFit(own.low, own.high, own.low, how)
+      if (Number.isFinite(own.low) && Number.isFinite(own.high))
+        pane.price.autoFit(own.low, own.high, own.low, how, false, own.margins)
     }
   }
 
@@ -693,7 +695,7 @@ export class ChartModel {
     if (!this.options.priceScale.lockRatio) {
       this.lockedRatio = null
       // 重载时可能只恢复了手动开关。没有范围先按可见 K 线贴合一次，保留手动状态。
-      scale.autoFit(range.low, range.high, base, how, !scale.isFitted)
+      scale.autoFit(range.low, range.high, base, how, !scale.isFitted, range.margins)
       return
     }
     // 主图收成细条（别的格最大化了）时量不出有意义的比例（高度只有细条那么高），先照常贴合，等展开了再记。
