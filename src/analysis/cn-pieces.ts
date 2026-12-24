@@ -6,6 +6,7 @@ import {
   type ThemeCardData,
   type TimelineItem,
 } from '@katana-ui/react/cn'
+import { windowSortKey, type LimitWindow } from '@katanaview/market/cn-limit-window'
 import { formatTime } from '../time/format'
 import type { DisplayZone } from '../time/zone-core'
 import { isStaleValue, isUnavailable, plainText, staleOf, type Stale } from './format'
@@ -135,6 +136,12 @@ export type MemberFields = {
  * 题材卡：每个题材一张，成员是涨停原因里带这个题材的票（按首封早到晚），催化一句取成员里龙头（连板最高，同高首封最早）的涨停原因，
  * 来源由调用方给（取这张表的来源）。题材表给的家数、最高板照用；题材表没有的成员写空成员，不凑。
  */
+/** 卡的数据另带这张卡成员里最强的几天几板（#3004，板数最多、同板数天数最少的那只）；成员都没有是 null。 */
+export type PoolThemeCard = ThemeCardData & { bestWindow: { window: LimitWindow; name: string } | null }
+
+/** 题材卡成员另带的几样（按代码）：成交额与分时（#2470）、几天几板（#3004，没有是 null）。 */
+export type MemberExtras = { amount: number | null; spark: readonly number[] | null; window?: LimitWindow | null }
+
 export function themeCardsOf(
   themes: readonly TableRow[],
   members: readonly TableRow[],
@@ -142,14 +149,14 @@ export function themeCardsOf(
   memberFields: MemberFields,
   zone: DisplayZone,
   source?: string,
-  /** 成员另带的两样（#2470，按代码）：成交额与分时走势。给了才画成交额条与迷你线。 */
-  extras?: ReadonlyMap<string, { amount: number | null; spark: readonly number[] | null }>,
-): ThemeCardData[] {
+  /** 成员另带的几样，按代码：给了才画成交额条与迷你线；带几天几板的，卡头补最强的那个。 */
+  extras?: ReadonlyMap<string, MemberExtras>,
+): PoolThemeCard[] {
   const byTheme = new Map<string, TableRow[]>()
   for (const row of members)
     for (const theme of splitThemes(row[memberFields.reasons])) byTheme.set(theme, [...(byTheme.get(theme) ?? []), row])
   const sealedAt = (row: TableRow) => finite(row[memberFields.time]) ?? Number.POSITIVE_INFINITY
-  return themes.flatMap((row): ThemeCardData[] => {
+  return themes.flatMap((row): PoolThemeCard[] => {
     const key = plainText(row[fields.theme])
     if (!key) return []
     const rows = [...(byTheme.get(key) ?? [])].sort((a, b) => sealedAt(a) - sealedAt(b))
@@ -159,6 +166,16 @@ export function themeCardsOf(
           streakBoards(memberFields.streak ? a[memberFields.streak] : null) || sealedAt(a) - sealedAt(b),
     )[0]
     const reasons = leader ? plainText(leader[memberFields.reasons]) : ''
+    const windows = rows.flatMap((member) => {
+      const window = extras?.get(plainText(member[memberFields.code]))?.window
+      return window ? [{ window, name: plainText(member[memberFields.name]) }] : []
+    })
+    const bestWindow =
+      windows.length === 0
+        ? null
+        : windows.reduce((best, item) =>
+            (windowSortKey(item.window) ?? 0) > (windowSortKey(best.window) ?? 0) ? item : best,
+          )
     return [
       {
         key,
@@ -173,20 +190,30 @@ export function themeCardsOf(
             code,
             name: plainText(member[memberFields.name]),
             time: clockAt(member[memberFields.time], zone),
+            // 成员行的徽标照旧写连板：试过写几天几板（「4天3板」），卡宽 220px 时徽标变宽把名称挤成「模…」（2026-12-23 在浏览器里看到），
+            // 几天几板只在卡头补最强的那个。
             streak: memberFields.streak ? streakOf(member[memberFields.streak]) : null,
             ...(extras ? { spark: extras.get(code)?.spark ?? null } : {}),
           }
         }),
+        bestWindow,
       },
     ]
   })
+}
+
+/** 一行的几天几板（statDays、statCount 两列，cn.ladder 的口径）；缺一个或不是正数是 null。 */
+export function windowOfRow(row: TableRow): LimitWindow | null {
+  const days = finite(isStaleValue(row.statDays) ? row.statDays.value : row.statDays)
+  const boards = finite(isStaleValue(row.statCount) ? row.statCount.value : row.statCount)
+  return days !== null && boards !== null && days >= 1 && boards >= 1 && boards <= days ? { days, boards } : null
 }
 
 /** 题材的成交额 = 卡里涨停成员的成交额之和（不是这个题材全部成分股的）；一个成员都没有成交额是 null（卡上写「—」），不拿 0 顶。 */
 function memberAmount(
   rows: readonly TableRow[],
   codeField: string,
-  extras: ReadonlyMap<string, { amount: number | null }>,
+  extras: ReadonlyMap<string, MemberExtras>,
 ): number | null {
   const amounts = rows.flatMap((row) => {
     const amount = extras.get(plainText(row[codeField]))?.amount

@@ -11,7 +11,8 @@ import {
 } from '@katanaview/data-engine'
 import type { Instrument, Quote24h } from '@katanaview/market/instruments'
 import { withResample } from '@katanaview/market/resample-feed'
-import { flagsOf, isTradingDay } from '@katanaview/market/rules'
+import { limitUpWindows, type LimitWindow } from '@katanaview/market/cn-limit-window'
+import { flagsOf, isTradingDay, rulesFor } from '@katanaview/market/rules'
 import type { Bar, BarsRequest, BarsSubscription, SimAshareRows, SimChangeEvent } from '@katanaview/market/sim'
 import type { CnBoardType } from '@katanaview/market/wire/cn/boards'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
@@ -169,6 +170,34 @@ export function createAshareUniverse(): AshareUniverse {
     }
   }
 
+  /**
+   * 几天几板（#3004）：这只票到 date 为止的日 K 照 cn-limit-window.ts 的口径逐日算，取最后一天（offset 1 是前一天，给昨日涨停池）。
+   * 涨跌幅照品种当天的规则（板块、ST、按日期生效）；模拟市场没有停牌日。一天的结果记下，同一天的四池共用。
+   */
+  const windowCache = lru<Map<string, (LimitWindow | null)[]>>(4)
+  function windowOf(ref: string, date: string, offset = 0): LimitWindow | null {
+    const byRef = windowCache.get(date, () => new Map())
+    let windows = byRef.get(ref)
+    if (!windows) {
+      const index = indexOf(ref)
+      const instrument = index === undefined ? null : instrumentOf(list()[index]!)
+      windows = limitUpWindows(
+        history(ref, date).map((bar) => ({
+          close: bar.close,
+          prevClose: bar.prevClose,
+          percent: instrument ? (rulesFor(instrument, beijing(bar.date, '10:00'))?.priceLimitPercent ?? null) : null,
+        })),
+        0.01,
+      )
+      byRef.set(ref, windows)
+    }
+    return windows.at(-1 - offset) ?? null
+  }
+  const windowCells = (window: LimitWindow | null) => ({
+    statDays: window?.days ?? null,
+    statCount: window?.boards ?? null,
+  })
+
   const sealAt = (date: string, minute: number) => minuteStart(date, minute) + MINUTE
   const auction = (date: string) => beijing(date, '09:25')
 
@@ -208,8 +237,7 @@ export function createAshareUniverse(): AshareUniverse {
           lastSealedAt: lastSealed(row, date),
           sealAmount: sealAmount(row),
           breaks: row.breaks,
-          statDays: row.upStreak,
-          statCount: row.upStreak,
+          ...windowCells(windowOf(row.symbol, date)),
         }))
       case 'cn.broken':
         return pick((row) => row.status === 'broken').map(([row, i]) => ({
@@ -236,8 +264,7 @@ export function createAshareUniverse(): AshareUniverse {
           prevSealedAt: beijing(prevDate, '14:30'),
           amplitude: amplitude(row),
           speed: 0,
-          statDays: row.prevUpStreak,
-          statCount: row.prevUpStreak,
+          ...windowCells(windowOf(row.symbol, date, 1)),
         }))
       case 'cn.limitUpReasons':
         return pick((row) => row.status === 'limit_up').map(([row, i]) => ({

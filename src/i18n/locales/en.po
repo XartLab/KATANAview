@@ -311,8 +311,10 @@ msgstr "Announced {0}"
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
 
+#. placeholder {0}: group.count
 #. placeholder {0}: readouts.weekIpo
 #: src/analysis/adapters/CnEventsView.tsx
+#: src/analysis/adapters/ThemePoolTable.tsx
 msgid "{0} 只"
 msgstr "{0}"
 
@@ -2248,6 +2250,14 @@ msgstr ""
 #: packages/service/src/exchanges/binance/stream-hub.ts
 msgid "service.binance.retryIn"
 msgstr "{why}; reconnecting in {seconds, plural, one {# second} other {# seconds}}"
+
+#: src/analysis/ashare-tools.ts
+msgid "{WINDOW_BOARDS}连板"
+msgstr "{WINDOW_BOARDS} in a row"
+
+#: src/analysis/ashare-tools.ts
+msgid "{WINDOW_DAYS}天{WINDOW_BOARDS}板"
+msgstr "{WINDOW_BOARDS} in {WINDOW_DAYS} days"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "{year} 一季报"
@@ -7239,7 +7249,9 @@ msgid "最近错误"
 msgstr "Last error"
 
 #. placeholder {0}: card.highest
+#. placeholder {0}: group.maxBoards
 #: src/analysis/adapters/LimitDeskView.tsx
+#: src/analysis/adapters/ThemePoolTable.tsx
 msgid "最高 {0} 板"
 msgstr "Top {0}B"
 
@@ -7341,6 +7353,10 @@ msgstr "reduce"
 #: src/shell/settings/settings-pages.ts
 msgid "减少透明度"
 msgstr "Reduce transparency"
+
+#: src/analysis/ashare-tools.ts
+msgid "几天几板"
+msgstr "Days / boards"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "出池"
@@ -8604,6 +8620,10 @@ msgstr "{0} more period(s) are in the table but not effective yet (the announcem
 msgid "另有 {0} 行认不出报告期（不是季末或缺公告日），没有画"
 msgstr "{0} more row(s) have an unrecognized period (not a quarter end, or no announcement date) and are not shown"
 
+#: src/analysis/adapters/ThemePoolTable.tsx
+msgid "另有 {cross} 只主归其他题材，淡显"
+msgstr "{cross} more belong mainly to other themes (dimmed)"
+
 #: src/ui/grid-texts.ts
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "{hidden, plural, one {# more row} other {# more rows}}"
@@ -9701,6 +9721,7 @@ msgid "在终端里运行这条命令登记到 Claude Code（别的 Agent 照它
 msgstr ""
 
 #: src/analysis/katana-catalog.tsx
+#: src/analysis/theme-pool-catalog.tsx
 msgid "在联动组里换到 {value}"
 msgstr "Switch linked group to {value}"
 
@@ -12409,6 +12430,7 @@ msgstr "To see this again: Menu › Help › Workspace tour."
 msgid "ledger.prov.intents"
 msgstr "intent"
 
+#: src/analysis/adapters/ThemePoolTable.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/shell/trade-review/TradeReview.tsx
 msgid "成交"
@@ -13080,6 +13102,10 @@ msgstr "Limit-up stocks grouped by consecutive boards: seal value, first-seal ti
 #: src/shell/connections/ProviderCards.tsx
 msgid "按配置接"
 msgstr "From a config"
+
+#: src/analysis/ashare-tools.ts
+msgid "按题材分组"
+msgstr "Group by theme"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "挤不下的线没标名字，悬停线或看十字线读数"
@@ -14321,8 +14347,12 @@ msgid "明日验证没有条件"
 msgstr ""
 
 #: src/analysis/ashare-tools.ts
-msgid "明细是今天封住的票，加上昨天涨停今天没接上的（炸板、跌停、没涨停）。点题材卡脚或题材药丸只看这个题材，再点一下药丸回到全部。封成比 = 封单额 ÷ 成交额。"
-msgstr "The table lists stocks sealed today plus yesterday's limit-ups that did not follow through (broken, limit-down, no limit-up). Click a theme card footer or a theme pill to see only that theme; click the pill again for all. Seal / turnover = seal order value ÷ turnover value."
+msgid "明细"
+msgstr "Details"
+
+#: src/analysis/ashare-tools.ts
+msgid "明细是今天封住的票，加上昨天涨停今天没接上的（炸板、跌停、没涨停）。点题材卡脚或题材药丸只看这个题材，再点一下药丸回到全部。按题材分组时一只票归它的第一个题材，别的题材组里也列出来（淡显）；组头的家数、成交额算组里全部的行。几天几板：这一轮从第一个涨停起的交易日数与其中的涨停数，中间断一天还算同一轮，停牌日不算。封成比 = 封单额 ÷ 成交额。"
+msgstr "The table lists stocks sealed today plus yesterday's limit-ups that did not follow through (broken, limit-down, no limit-up). Click a theme card footer or a theme pill to see only that theme; click the pill again for all. Grouped by theme, a stock belongs to its first theme and is also listed, dimmed, under its other themes; a group's count and turnover cover every row in it. Days / boards: trading days since the first limit-up of the current run and the limit-ups among them; one missed day keeps the run, halted days do not count. Seal / turnover = seal order value ÷ turnover value."
 
 #: src/analysis/ashare-tools.ts
 msgid "昨天"
@@ -17041,6 +17071,10 @@ msgstr "No model is set up: add a model credential under Connections > Agent, or
 #: src/workspace/store.ts
 msgid "没有面板动作 {unknownType}"
 msgstr "No such panel action: {unknownType}"
+
+#: src/analysis/adapters/ThemePoolTable.tsx
+msgid "没有题材"
+msgstr "No theme"
 
 #. placeholder {0}: result.status ?? '?'
 #: src/shell/connections/SourceProbePane.tsx
@@ -21518,6 +21552,10 @@ msgstr ""
 msgid "还没配置"
 msgstr "Not set up yet"
 
+#: src/analysis/adapters/ThemePoolTable.tsx
+msgid "这 {cross} 只都主归其他题材，淡显"
+msgstr "All {cross} belong mainly to other themes (dimmed)"
+
 #: src/analysis/ashare-tools.ts
 msgid "这 5 个交易日都没有涨停题材"
 msgstr "No limit-up themes in these 5 trading days"
@@ -23523,6 +23561,7 @@ msgstr "Soaring"
 msgid "首封"
 msgstr "First seal"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 msgid "首板"
 msgstr ""
