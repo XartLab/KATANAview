@@ -148,6 +148,19 @@ describe('挂策略的入口', () => {
 })
 
 describe('实例列表', () => {
+  it('明细直接沿用实例和执行账户，快照过时不显示实例数据、不开放挂载或复盘', () => {
+    const source = snapshot([instance({ id: 'trend-btc' }), instance({ id: 'trend-eth' })])
+    const html = render(source)
+    expect(html).toContain('实例明细')
+    expect(html).toMatch(/kc-run-context[^>]*><span>trend-btc/)
+    expect(html).toContain('成交与成本')
+    expect(html).toContain('审计')
+    const stale = render(source, false, {}, { receivedAt: null })
+    expect(stale).toContain('引擎快照已过时')
+    expect(stale).not.toContain('实例明细')
+    expect(stale).not.toContain('挂策略')
+    expect(stale).toMatch(/<button[^>]*disabled[^>]*>实例复盘<\/button>/)
+  })
   it('一行一个实例：策略名加版本、账户带模拟牌、品种、状态文字', () => {
     const html = render(
       snapshot([instance({}), instance({ id: 'trend-eth', state: 'risk_paused', symbols: ['ETH-USDT-SWAP.OKX'] })]),

@@ -1,0 +1,369 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@katana-ui/react'
+import { DataGrid, type DataGridProps } from '@katana-ui/react/blocks'
+import type { Fee } from '@katanaview/ledger'
+import type { EnginePosition } from '@katanaview/market/wire/engine'
+import { msg, t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
+import type { ReactNode } from 'react'
+import { PanelState } from '../../kit/PanelState'
+import type { ListColumn } from '../../kit/table/ListTable'
+import { instrumentCode } from '../../ledger-tables/ledger-view'
+import { pnlTone, sideName } from '../run-center-model'
+import { formatDateTime, formatTime } from '../../../time/format'
+import { useDisplayZone } from '../../../time/use-display-zone'
+import { Button } from '../../../ui/Button'
+import type { AuditRow, BoardFill, BoardOrder, StrategyView } from './types'
+import './views.css'
+
+const dash = '—'
+const time = (ms: number | null) => (ms === null ? dash : formatTime(ms))
+const stamp = (ms: number | null) => (ms === null ? dash : formatDateTime(ms))
+const feesText = (fees?: Fee[]) => fees?.map((f) => `${f.amount} ${f.currency}`).join(' · ') || dash
+const units = (view: StrategyView, ref: string, qty: string) =>
+  view.selected?.rawQuantitySymbols?.includes(ref) ? t`${qty} 原量` : qty
+const direction = (side: string) =>
+  side === 'BUY' || side === 'LONG' ? 'up' : side === 'SELL' || side === 'SHORT' ? 'down' : undefined
+
+const statusLabels = new Map([
+  ['ACCEPTED', msg`已接单`],
+  ['SUBMITTED', msg`已提交`],
+  ['PARTIALLY_FILLED', msg`部分成交`],
+  ['FILLED', msg`已成交`],
+  ['PENDING_CANCEL', msg`待撤`],
+  ['CANCELED', msg`已撤`],
+  ['REJECTED', msg`已拒绝`],
+  ['DENIED', msg`已拦截`],
+  ['EXPIRED', msg`已过期`],
+])
+
+function Pair({ main, sub }: { main: ReactNode; sub: ReactNode }) {
+  return (
+    <span className="kc-run-pair">
+      <span>{main}</span>
+      <span>{sub}</span>
+    </span>
+  )
+}
+
+// 沿用运行中心的 DataGrid 行打开语义。方向键只移动光标，回车或单击才切换观察范围。
+function Grid<Row extends object>({
+  columns,
+  empty,
+  isOpened,
+  ...props
+}: Pick<DataGridProps<Row>, 'label' | 'rows' | 'rowId' | 'onOpen' | 'isOpened' | 'restoreRow'> & {
+  columns: ListColumn<Row>[]
+  empty: string
+}) {
+  const zone = useDisplayZone()
+  if (!props.rows.length) return <PanelState title={empty} />
+  return (
+    <DataGrid
+      {...props}
+      columns={columns}
+      layout={columns.map(({ id, width, label, align }) => ({ id, width, label, align, visible: true }))}
+      isOpened={isOpened}
+      rowProps={(row) => ({ 'aria-current': isOpened?.(row) || undefined })}
+      timeZone={zone}
+      collapseColumns={false}
+      density="relaxed"
+      autoRowHeight
+      stretch
+      ruled
+    />
+  )
+}
+
+function Positions({ view }: { view: StrategyView }) {
+  const { t } = useLingui()
+  return (
+    <Grid<EnginePosition>
+      label={t`实例持仓`}
+      rows={view.selected?.positions ?? []}
+      empty={t`该实例暂无持仓`}
+      rowId={(r) => `${r.instrumentId}:${r.positionSide}`}
+      isOpened={(r) => r.instrumentId === view.symbol}
+      onOpen={(r) => view.pickSymbol(r.instrumentId)}
+      columns={[
+        {
+          id: 'symbol',
+          label: t`品种`,
+          width: 94,
+          title: (r) => r.instrumentId,
+          text: (r) => instrumentCode(r.instrumentId),
+          cell: (r) => <Pair main={instrumentCode(r.instrumentId)} sub={sideName(r.positionSide)} />,
+        },
+        {
+          id: 'quantity',
+          label: t`持仓量`,
+          width: 56,
+          align: 'end',
+          text: (r) => units(view, r.instrumentId, r.quantity),
+          title: (r) =>
+            view.selected?.rawQuantitySymbols?.includes(r.instrumentId) ? t`缺合约乘数，显示引擎原始单位` : r.quantity,
+          tone: (r) => direction(r.positionSide),
+        },
+        { id: 'entry', label: t`均价`, width: 66, align: 'end', text: (r) => r.avgPxOpen ?? dash },
+        {
+          id: 'pnl',
+          label: t`未实现`,
+          width: 66,
+          align: 'end',
+          text: (r) => r.unrealizedPnl ?? dash,
+          tone: (r) => pnlTone(r.unrealizedPnl) ?? undefined,
+        },
+      ]}
+    />
+  )
+}
+
+function Trace({ open, label }: { open: () => void; label: string }) {
+  const { t } = useLingui()
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      aria-label={t`追踪 ${label}`}
+      onClick={(event) => {
+        event.stopPropagation()
+        open()
+      }}
+    >
+      {t`追踪`}
+    </Button>
+  )
+}
+
+function Orders({ view }: { view: StrategyView }) {
+  const { t, i18n } = useLingui()
+  const status = (value: string) => {
+    const label = statusLabels.get(value)
+    return label ? i18n._(label) : value
+  }
+  return (
+    <Grid<BoardOrder>
+      label={t`实例订单`}
+      rows={view.scope.orders}
+      empty={t`该实例暂无订单`}
+      rowId={(r) => r.clientOrderId}
+      onOpen={(r) => view.pickOrder(r.clientOrderId)}
+      restoreRow={view.orderId}
+      isOpened={(r) => r.clientOrderId === view.orderId}
+      columns={[
+        {
+          id: 'order',
+          label: t`品种 / 单号`,
+          width: 98,
+          text: (r) => r.clientOrderId,
+          title: (r) => `${r.instrumentId} · ${r.clientOrderId} · ${stamp(r.tsLast)}`,
+          cell: (r) => <Pair main={instrumentCode(r.instrumentId)} sub={r.clientOrderId} />,
+        },
+        {
+          id: 'status',
+          label: t`状态`,
+          width: 70,
+          text: (r) => status(r.orderStatus),
+          cell: (r) => <Pair main={status(r.orderStatus)} sub={time(r.tsLast)} />,
+        },
+        {
+          id: 'qty',
+          label: t`委托量`,
+          width: 65,
+          align: 'end',
+          text: (r) => `${sideName(r.orderSide)} ${r.quantity}`,
+          tone: (r) => direction(r.orderSide),
+          cell: (r) => (
+            <Pair
+              main={`${sideName(r.orderSide)} ${units(view, r.instrumentId, r.quantity)}`}
+              sub={t`成 ${units(view, r.instrumentId, r.filledQty)}`}
+            />
+          ),
+        },
+        {
+          id: 'price',
+          label: t`委托价`,
+          width: 74,
+          align: 'end',
+          text: (r) => r.price ?? r.orderType,
+          title: (r) => t`${r.orderType} · 成交均价 ${r.avgPx ?? dash}`,
+          cell: (r) => (
+            <Pair main={r.price ?? (r.orderType === 'MARKET' ? t`市价` : r.orderType)} sub={r.avgPx ?? dash} />
+          ),
+        },
+        {
+          id: 'trace',
+          label: t`追踪`,
+          width: 55,
+          title: (r) => (r.ledgerId ? t`查看订单追踪` : t`缺少对应台账记录`),
+          cell: (r) =>
+            r.ledgerId ? <Trace open={() => view.trace({ orderId: r.ledgerId! })} label={r.clientOrderId} /> : dash,
+        },
+      ]}
+    />
+  )
+}
+
+function Fills({ view }: { view: StrategyView }) {
+  const { t } = useLingui()
+  const { fills, costs, fees } = view.scope
+  const partial = fills.some((fill) => !costs.get(fill)?.fees.length)
+  return (
+    <>
+      <Grid<BoardFill>
+        label={t`实例成交`}
+        rows={fills}
+        empty={view.orderId ? t`此订单暂无成交` : t`该实例暂无成交`}
+        rowId={(r) => r.tradeId}
+        onOpen={view.pickFill}
+        restoreRow={view.fillId}
+        isOpened={(r) => r.tradeId === view.fillId}
+        columns={[
+          {
+            id: 'fill',
+            label: t`品种 / 时间`,
+            width: 96,
+            text: (r) => time(r.tsEvent),
+            title: (r) => `${stamp(r.tsEvent)} · ${r.instrumentId} · ${r.clientOrderId} · ${r.tradeId}`,
+            cell: (r) => (
+              <Pair
+                main={instrumentCode(r.instrumentId)}
+                sub={r.fromLedger ? t`${time(r.tsEvent)} · 台账` : time(r.tsEvent)}
+              />
+            ),
+          },
+          {
+            id: 'price',
+            label: t`成交价`,
+            width: 78,
+            align: 'end',
+            text: (r) => r.lastPx,
+            tone: (r) => direction(r.orderSide),
+            cell: (r) => (
+              <Pair
+                main={r.lastPx}
+                sub={`${sideName(r.orderSide)} ${r.fromLedger ? r.lastQty : units(view, r.instrumentId, r.lastQty)}`}
+              />
+            ),
+          },
+          {
+            id: 'slip',
+            label: t`滑点 bp`,
+            width: 79,
+            align: 'end',
+            text: (r) => costs.get(r)?.bps ?? t`不可算`,
+            tone: (r) => costs.get(r)?.tone,
+            title: (r) => {
+              const cost = costs.get(r)
+              if (cost?.bps == null) return t`缺少到达价或计算依据`
+              const hint = t`正值为不利滑点，负值为有利滑点`
+              return cost.rawBps == null ? hint : `${cost.rawBps} bp · ${hint}`
+            },
+          },
+          {
+            id: 'fees',
+            label: t`费用`,
+            width: 104,
+            align: 'end',
+            text: (r) => feesText(costs.get(r)?.fees),
+          },
+        ]}
+      />
+      {fills.length > 0 && (
+        <div className="kc-run-total">
+          <span>
+            {t`${fills.length} 笔`} · {partial || view.selected?.fillsTruncated ? t`已知费用` : t`合计费用`}
+          </span>
+          <span>{feesText(fees)}</span>
+        </div>
+      )}
+    </>
+  )
+}
+
+function Audit({ view }: { view: StrategyView }) {
+  const { t } = useLingui()
+  return (
+    <Grid<AuditRow>
+      label={t`实例审计记录`}
+      rows={view.scope.audit}
+      empty={t`暂无可归属的审计记录`}
+      rowId={(r) => r.id}
+      onOpen={(r) => {
+        if (r.clientOrderId && view.scope.orders.some((o) => o.clientOrderId === r.clientOrderId))
+          view.pickOrder(r.clientOrderId)
+        else if (r.trace) view.trace(r.trace)
+      }}
+      columns={[
+        {
+          id: 'time',
+          label: t`时间`,
+          width: 80,
+          text: (r) => time(r.time),
+          title: (r) => stamp(r.time),
+          cell: (r) => <Pair main={time(r.time)} sub={r.clientOrderId} />,
+        },
+        {
+          id: 'event',
+          label: t`事件`,
+          width: 138,
+          text: (r) => `${r.label} ${r.detail}`,
+          title: (r) => r.detail,
+          cell: (r) => <Pair main={r.label} sub={r.detail} />,
+        },
+        {
+          id: 'trace',
+          label: t`追踪`,
+          width: 56,
+          cell: (r) =>
+            r.trace ? <Trace open={() => view.trace(r.trace!)} label={r.clientOrderId ?? r.label} /> : dash,
+        },
+      ]}
+    />
+  )
+}
+
+export function StrategyPane({ view }: { view: StrategyView }) {
+  const { t } = useLingui()
+  const { selected, scope, orderId } = view
+  if (!selected)
+    return (
+      <p className="kc-run-empty" role="status">
+        {view.empty || t`请选择策略实例`}
+      </p>
+    )
+  const panes = [
+    { id: 'positions', label: t`持仓`, Pane: Positions },
+    { id: 'orders', label: t`订单`, Pane: Orders },
+    { id: 'trades', label: t`成交与成本`, Pane: Fills },
+    { id: 'journal', label: t`审计`, Pane: Audit },
+  ]
+  return (
+    <Tabs defaultValue="positions" className="kc-run-tabs">
+      <div className="kc-run-context">
+        <span>
+          {selected.id} · {selected.account} · {selected.catalogVersion}
+        </span>
+        {orderId && <Button size="sm" onClick={() => view.pickOrder(null)}>{t`清除订单筛选`}</Button>}
+      </div>
+      {orderId && <span className="kc-run-partial">{t`订单 ${orderId} · ${scope.fills.length} 笔成交`}</span>}
+      <TabsList variant="line" aria-label={t`实例明细`}>
+        {panes.map(({ id, label }) => (
+          <TabsTrigger key={id} value={id}>
+            {label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {panes.map(({ id, Pane }) => (
+        <TabsContent key={id} value={id}>
+          <div className="kc-run-pane" data-view={id}>
+            {selected.fillsTruncated && id === 'trades' && (
+              <span className="kc-run-partial">{t`引擎仅返回部分成交，已合并可核实的台账记录`}</span>
+            )}
+            <Pane key={selected.id} view={view} />
+          </div>
+        </TabsContent>
+      ))}
+    </Tabs>
+  )
+}

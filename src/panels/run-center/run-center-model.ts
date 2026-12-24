@@ -2,12 +2,15 @@
 // 运行中心（#409）的纯逻辑：把引擎桥的一帧快照拆成界面要的几张表。不碰 React。
 
 import { t } from '@lingui/core/macro'
+import type { StrategyRunDraft } from '../kit/host'
+import { checkParams } from '@katanaview/market/wire/engine-params'
 import type { EngineState } from '../../connections/service/engine'
 import type { LedState } from '../../ui/Led'
 import { BUDGET_FIELDS, instanceBudgetSchema } from '@katanaview/market/wire/engine-budget'
 import type { EngineGuardMode, EngineOrderCheck } from '@katanaview/market/wire/engine-orders'
 import type { EngineBudgetState, InstanceBudget } from '@katanaview/market/wire/engine-budget'
 import type {
+  EngineAttachCatalog,
   EngineCatalogEntry,
   EngineInstance,
   EngineInstanceCommand,
@@ -579,6 +582,22 @@ export function engineInstrumentFor(ref: string | null, instruments: readonly st
       return shape && `${parts[0]}${parts[1]}` === raw
     }) ?? null
   )
+}
+
+// 引擎创建接口按编号选策略、只接受首个执行账户。研究结果必须逐项对上这个实际目标。
+export function researchPrefill(catalog: EngineAttachCatalog, draft: StrategyRunDraft, exec: string) {
+  const venue = catalog.venues[0]
+  if (!venue?.account || venue.exec !== exec || (exec !== 'sandbox' && exec !== 'okx-demo'))
+    return { ok: false, message: t`请先连接与研究合约匹配的模拟账户` } as const
+  const entry = catalog.strategies.find((row) => row.id === draft.strategyId)
+  if (!entry?.attachable || entry.version !== draft.version)
+    return { ok: false, message: t`引擎目录没有可挂载的对应策略版本` } as const
+  if (!entry.instrumentParam || engineInstrumentFor(draft.symbol, venue.instruments) !== draft.instrumentId)
+    return { ok: false, message: t`研究合约与执行端的可交易品种不匹配` } as const
+  const checked = checkParams(entry.paramsSchema, draft.params)
+  if (!checked.ok || Object.hasOwn(draft.params, entry.instrumentParam))
+    return { ok: false, message: t`研究参数与引擎策略的参数定义不匹配` } as const
+  return { ok: true, instrument: draft.instrumentId, params: initialDraft(entry.paramsSchema, checked.params) } as const
 }
 
 /** 实例名的建议：策略编号每段的首字母 + 基础币（trend_donchian + BTC-USDT-SWAP.OKX → td_btc），重了加序号。 */

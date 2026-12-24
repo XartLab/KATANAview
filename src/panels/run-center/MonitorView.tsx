@@ -8,7 +8,7 @@ import {
 import { HoldToConfirm } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { EstopResult } from '@katanaview/market/wire/trading'
-import { useContext, useState } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import type { Component, Instance, MonitorView as View } from '../../connections/service/monitor'
 import { textOf } from '../../i18n/text'
 import { formatTime } from '../../time/format'
@@ -65,11 +65,13 @@ function useTitles() {
 
 /** engineIdle：引擎没起时是哪一种（运行中心头上已经写了，这里的空态只用它换说法）；引擎连着是 null。 */
 export function MonitorView({
+  children,
   engineIdle = null,
   onOpenChannels,
   onNewAlert,
 }: {
   engineIdle?: EngineIdle | null
+  children?: ReactNode
   /** 打开「设置 › 推送渠道」；没有外壳（单测里只渲染面板）就不给。 */
   onOpenChannels?: () => void
   /** 打开建价格提醒的窗（跟图上 Alt+A 同一个）；不给就不摆「新建提醒…」。 */
@@ -105,6 +107,7 @@ export function MonitorView({
           {host && <EstopButton instances={null} onConfirm={() => void estop()} />}
         </header>
         {stop && <EstopOutcome outcome={stop} />}
+        {children}
         <p className="kc-mon-empty" role="status">
           {monitor.failed ? t`没有连上本机服务：监控与告警跑在本机服务里` : t`正在读监控`}
         </p>
@@ -124,6 +127,7 @@ export function MonitorView({
         {host && <EstopButton instances={view.instances} onConfirm={() => void estop()} />}
       </header>
       {stop && <EstopOutcome outcome={stop} />}
+      {children}
       <Instances instances={view.instances} engineIdle={engineIdle} />
       <Overview view={view} />
       {/* 渠道在「设置 › 推送渠道」；价格提醒、监控规则、静默的表单不摆在正文里：一行一个入口（#2355）。 */}

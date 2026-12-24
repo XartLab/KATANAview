@@ -2,7 +2,8 @@
 import { useLingui } from '@lingui/react/macro'
 import { BUDGET_FIELDS } from '@katanaview/market/wire/engine-budget'
 import type { EngineAttachCatalog } from '@katanaview/market/wire/engine'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useState } from 'react'
+import type { StrategyRunDraft } from '../kit/host'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
@@ -19,6 +20,7 @@ import {
   instanceNameOf,
   paramLabel,
   parseOptionalBudget,
+  researchPrefill,
   suggestInstanceName,
   type BudgetDraft,
   type ParamDraft,
@@ -37,6 +39,9 @@ export function AttachStrategyForm({
   symbol,
   taken,
   live,
+  exec,
+  research,
+  onCreated,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -46,6 +51,9 @@ export function AttachStrategyForm({
   /** 引擎里已有的实例编号（实例名不重复）。 */
   taken: readonly string[]
   live: boolean
+  exec: string
+  research: StrategyRunDraft | null
+  onCreated: (row: { id: string; account: string; catalogId: string; catalogVersion: string }) => void
 }) {
   const { t } = useLingui()
   const [catalog, setCatalog] = useState<EngineAttachCatalog | null>(null)
@@ -85,6 +93,16 @@ export function AttachStrategyForm({
     setNotice(null)
   }
 
+  const prefill = useEffectEvent((next: EngineAttachCatalog, incoming: StrategyRunDraft) => {
+    const checked = researchPrefill(next, incoming, exec)
+    if (!checked.ok) return setLoadError(checked.message)
+    setCatalogId(incoming.strategyId)
+    setInstrument(checked.instrument)
+    setName(suggestInstanceName(incoming.strategyId, checked.instrument, names))
+    setDraft(checked.params)
+    setErrors({})
+  })
+
   useEffect(() => {
     if (!open) return
     let active = true
@@ -92,6 +110,7 @@ export function AttachStrategyForm({
       if (!active) return
       if (!result.ok) return setLoadError(result.message)
       setCatalog(result.catalog)
+      if (research) prefill(result.catalog, research)
     })
     return () => {
       active = false
@@ -103,7 +122,7 @@ export function AttachStrategyForm({
       setLoadError(null)
       setBudget(budgetDraftOf(null))
     }
-  }, [open, store])
+  }, [open, store, research, exec])
 
   const clear = (key: string) => {
     setErrors((old) => (key in old ? Object.fromEntries(Object.entries(old).filter(([k]) => k !== key)) : old))
@@ -127,6 +146,7 @@ export function AttachStrategyForm({
     })
     setBusy(false)
     if (result.ok) {
+      onCreated({ id: result.id, account: venue?.account ?? '', catalogId: entry.id, catalogVersion: entry.version })
       onOpenChange(false)
       return
     }
@@ -182,7 +202,7 @@ export function AttachStrategyForm({
           </p>
         )}
         {!catalog && !loadError && <p className="kc-run-empty">{t`正在读引擎的策略库…`}</p>}
-        {catalog && !entry && (
+        {catalog && !entry && !loadError && (
           <>
             <p className="kc-run-strategy-summary">{t`选择引擎策略。图表回测的脚本和参数不会自动带入。`}</p>
             {catalog.strategies.map((item) => (
@@ -194,7 +214,12 @@ export function AttachStrategyForm({
         )}
         {catalog && entry && (
           <>
-            {entry.instrumentParam && !engineInstrumentFor(symbol, venue?.instruments ?? []) && (
+            {research && (
+              <p className="kc-run-strategy-summary">
+                {t`研究移交`} · {research.strategyId} · {research.version} · {research.instrumentId}
+              </p>
+            )}
+            {!research && entry.instrumentParam && !engineInstrumentFor(symbol, venue?.instruments ?? []) && (
               <p className="kc-run-note-inline is-warn">
                 {symbol
                   ? t`当前品种 ${symbol} 与执行端不匹配，请另选执行品种。`
@@ -204,9 +229,15 @@ export function AttachStrategyForm({
             <div className="kc-run-attach-head">
               <div className="kc-run-field">
                 <span>{t`策略`}</span>
-                <Button type="button" disabled={busy} onClick={() => setCatalogId(null)}>
-                  {entry.name} · {t`更换`}
-                </Button>
+                {research ? (
+                  <strong>
+                    {entry.name} · {entry.version}
+                  </strong>
+                ) : (
+                  <Button type="button" disabled={busy} onClick={() => setCatalogId(null)}>
+                    {entry.name} · {t`更换`}
+                  </Button>
+                )}
               </div>
               {entry?.instrumentParam && (
                 <label className="kc-run-field">
@@ -216,6 +247,7 @@ export function AttachStrategyForm({
                     aria-invalid={errors.instrument ? true : undefined}
                     list={listId}
                     value={instrument}
+                    readOnly={!!research}
                     autoComplete="off"
                     spellCheck={false}
                     onChange={(event) => {

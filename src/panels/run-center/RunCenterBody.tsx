@@ -2,8 +2,6 @@
 import '../../styles/run-center.css'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire/engine'
-import { type EngineBudgetState } from '@katanaview/market/wire/engine-budget'
-import { type EngineGuardMode, type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import { createStore, useSelector } from '@tanstack/react-store'
 import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/service/engine'
@@ -14,6 +12,9 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { PanelHostContext } from '../kit/host'
+import { clearStrategyRunDraft, useStrategyRunDraft } from '../kit/strategy-run-draft'
+import { useInstanceView } from './strategy/use-instance-view'
+import { StrategyPane } from './strategy/StrategyPane'
 import { ListTable } from '../kit/table/ListTable'
 import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
 import { PanelState } from '../kit/PanelState'
@@ -82,10 +83,30 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const hosted = useContext(PanelHostContext) !== null
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
-  const [review, setReview] = useState<string | null>(null)
+  const [review, setReview] = useState(false)
+  const research = useStrategyRunDraft(ctx.workspaceId)
+  const { view, fresh, pickInstance, created, hasSelection } = useInstanceView(ctx, state.code ? null : state.view, now)
+  const selected = view.selected?.id ?? null
   const [attaching, setAttaching] = useState(false)
   const [reason, setReason] = useState('')
   const running = snapshot?.engine.state === 'running'
+  const canAttach = running && fresh && !snapshot?.engine.halted
+  const instances = snapshot && (
+    <>
+      <InstancesView
+        snapshot={snapshot}
+        store={store}
+        locked={locked}
+        budgets={state.view?.budgets ?? {}}
+        guards={state.view?.accountGuards ?? {}}
+        rejects={state.view?.orderRejects ?? []}
+        now={now}
+        selected={selected}
+        onSelect={pickInstance}
+      />
+      {(snapshot.instances.length > 0 || hasSelection) && <StrategyPane view={view} />}
+    </>
+  )
   // 没有引擎的数据、也不是协议不匹配这类真故障：没启动引擎不是故障，头上只写一行灰字，不用警示色，也不摆停止钮（#2355，监控首屏）。
   const idleKind = snapshot || light.led === 'danger' ? null : engineIdle(state)
   const idle = idleKind !== null
@@ -143,9 +164,9 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           </span>
         )}
         {snapshot && snapshot.instances.length > 0 && (
-          <Button size="sm" onClick={() => setReview(snapshot.instances[0]!.id)}>{t`实例复盘`}</Button>
+          <Button size="sm" disabled={!view.selected} onClick={() => setReview(true)}>{t`实例复盘`}</Button>
         )}
-        {running && !snapshot?.engine.halted && (
+        {canAttach && (
           <Button size="sm" variant="primary" onClick={() => setAttaching(true)}>
             {t`挂策略`}
           </Button>
@@ -165,12 +186,16 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         )}
       </header>
       <StopLine state={state.stop} />
-      {snapshot && review !== null && (
+      {research && !canAttach && (
+        <p className="kc-run-note is-warn" role="status">
+          {research.strategyId} · {research.version} · {t`等待模拟引擎可用后核对挂载`}
+          <Button size="sm" onClick={() => clearStrategyRunDraft(ctx.workspaceId)}>{t`取消`}</Button>
+        </p>
+      )}
+      {snapshot && review && (
         <ConsoleDialog
           open
-          onOpenChange={(open) => {
-            if (!open) setReview(null)
-          }}
+          onOpenChange={setReview}
           title={t`实例复盘`}
           description={t`只显示所选引擎实例的订单和成交`}
           width={840}
@@ -178,39 +203,45 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           <div className="kc-run-body">
             <div role="group" aria-label={t`选择实例`}>
               {snapshot.instances.map((item) => (
-                <Button key={item.id} size="sm" aria-pressed={review === item.id} onClick={() => setReview(item.id)}>
+                <Button
+                  key={item.id}
+                  size="sm"
+                  disabled={!fresh}
+                  aria-pressed={selected === item.id}
+                  onClick={() => pickInstance(item.id)}
+                >
                   {item.id}
                 </Button>
               ))}
             </div>
-            {snapshot.instances
-              .filter((item) => item.id === review)
-              .map((item) => (
-                <section key={item.id}>
-                  <h4 className="kc-run-title">
-                    {item.account} · {execName(snapshot.engine.exec)}
-                  </h4>
-                  <p>
-                    {item.id} · {item.catalogId} · {item.catalogVersion} · {item.symbols.join(' / ') || DASH}
-                  </p>
-                  <ExecutionTables scoped={scopedTo(snapshot, item.id)} selected={item.id} />
-                </section>
-              ))}
-            {!snapshot.instances.some((item) => item.id === review) && <p>{t`该实例已不在当前引擎快照中`}</p>}
+            <StrategyPane view={view} />
+            {view.selected && (
+              <section>
+                <h4 className="kc-run-title">
+                  {execName(snapshot.engine.exec)} · {view.selected.catalogId} ·{' '}
+                  {view.selected.symbols.join(' / ') || DASH}
+                </h4>
+                <ExecutionTables scoped={scopedTo(snapshot, selected)} selected={selected} />
+              </section>
+            )}
           </div>
         </ConsoleDialog>
       )}
       {/* 没有引擎时就地建议（决策记录 0062）：探到 k-atana 就点一下由本机服务起引擎 */}
       {hosted && idle && <ConnectSuggestion provider="engine" ctx={ctx} />}
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
-      {hosted && (
+      {hosted ? (
         <MonitorView
           engineIdle={idleKind}
           onOpenChannels={() => ctx.openDialog({ type: 'settings', page: 'channels' })}
           onNewAlert={() =>
             ctx.openDialog({ type: 'alert', ...(ctx.instance?.symbol ? { symbol: ctx.instance.symbol } : {}) })
           }
-        />
+        >
+          {instances}
+        </MonitorView>
+      ) : (
+        <div className="kc-run-body">{instances}</div>
       )}
       {hosted && <TaskRuns />}
       {snapshot && light.raw && (
@@ -220,24 +251,28 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         </details>
       )}
       {snapshot ? (
-        <SnapshotView
-          snapshot={snapshot}
-          store={store}
-          locked={locked}
-          budgets={state.view?.budgets ?? {}}
-          guards={state.view?.accountGuards ?? {}}
-          rejects={state.view?.orderRejects ?? []}
-          now={now}
-        />
+        <SnapshotView snapshot={snapshot} selected={selected} unavailable={!fresh || (hasSelection && !selected)} />
       ) : idle && hosted ? null : (
         // 在工作区里（监控概览）没起引擎时，头上那一行灰字加「怎么启动」已经说了，不再在底部摆一块同样意思的大卡（#2355）；
         // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
         <NoEngine store={store} off={idleKind === 'not-configured'} raw={light.raw} />
       )}
-      {snapshot && (
+      {snapshot && canAttach && (
         <AttachStrategyForm
-          open={attaching}
-          onOpenChange={setAttaching}
+          key={JSON.stringify([
+            state.view?.url,
+            snapshot.engine.node,
+            snapshot.engine.exec,
+            snapshot.account.accountId,
+          ])}
+          open={attaching || !!research}
+          research={research}
+          exec={snapshot.engine.exec}
+          onCreated={created}
+          onOpenChange={(open) => {
+            setAttaching(open)
+            if (!open && research) clearStrategyRunDraft(ctx.workspaceId)
+          }}
           store={store}
           // 单测里只渲染面板本身时 ctx 是空的
           symbol={ctx.instance?.symbol ?? null}
@@ -332,24 +367,14 @@ function StopLine({ state }: { state: ReturnType<EngineStore['get']>['stop'] }) 
 
 function SnapshotView({
   snapshot,
-  store,
-  locked,
-  budgets,
-  guards,
-  rejects,
-  now,
+  selected,
+  unavailable,
 }: {
   snapshot: EngineSnapshot
-  store: EngineStore
-  locked: boolean
-  budgets: Record<string, EngineBudgetState>
-  guards: Record<string, EngineGuardMode>
-  rejects: EngineOrderRejectRecord[]
-  now: number
+  selected: string | null
+  unavailable: boolean
 }) {
   const { t } = useLingui()
-  const [picked, setPicked] = useState<string | null>(null)
-  const selected = picked !== null && snapshot.instances.some((item) => item.id === picked) ? picked : null
   const scoped = scopedTo(snapshot, selected)
   const plans = planRows(scoped)
   const last = lastOrderAt(scoped)
@@ -357,108 +382,100 @@ function SnapshotView({
   const lastText = last === null ? DASH : formatTime(last)
   return (
     <div className="kc-run-body">
-      <InstancesView
-        snapshot={snapshot}
-        store={store}
-        locked={locked}
-        budgets={budgets}
-        guards={guards}
-        rejects={rejects}
-        now={now}
-        selected={selected}
-        onSelect={setPicked}
-      />
-
       <CatalogView snapshot={snapshot} />
 
-      <section aria-label={t`计划`}>
-        <h4 className="kc-run-title">
-          {t`计划`}
-          {of} <span>{t`最近下单 ${lastText}`}</span>
-        </h4>
-        {plans.length === 0 ? (
-          <p className="kc-run-empty">{t`引擎里没有计划`}</p>
-        ) : (
-          <ul className="kc-run-plans">
-            {plans.map(({ strategy, stopOrder, locked, working }) => (
-              <li key={strategy.strategyId} className={`kc-run-plan${strategy.errors.length > 0 ? ' is-error' : ''}`}>
-                <div className="kc-run-plan-head">
-                  <strong>{strategy.planId ?? t`等信号`}</strong>
-                  <span>{strategy.instrumentId}</span>
-                  <span>{sideName(strategy.side)}</span>
-                  <span>{strategy.done ? t`已了结` : stateName(strategy.state)}</span>
-                  <span>{t`挂单 ${working}`}</span>
-                </div>
-                <dl className="kc-run-plan-nums">
-                  <dt>{t`入场`}</dt>
-                  <dd>{strategy.entryPrice ?? DASH}</dd>
-                  <dt>{t`止损`}</dt>
-                  <dd data-testid="run-stop">{strategy.stopPrice ?? DASH}</dd>
-                  <dt>{strategy.side === 'long' ? t`最高` : t`最低`}</dt>
-                  <dd>{strategy.extreme ?? DASH}</dd>
-                  <dt>{t`止损已上移`}</dt>
-                  <dd>{locked ?? DASH}</dd>
-                  <dt>{t`交易所止损单`}</dt>
-                  <dd>{stopOrder ? `${stopOrder.triggerPrice ?? DASH} · ${stopOrder.orderStatus}` : DASH}</dd>
-                </dl>
-                {strategy.errors.length > 0 && (
-                  <ul className="kc-run-errors" role="alert" aria-label={t`策略错误`}>
-                    {strategy.errors.map((error, index) => (
-                      <li key={index}>{error}</li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {!unavailable && (
+        <section aria-label={t`计划`}>
+          <h4 className="kc-run-title">
+            {t`计划`}
+            {of} <span>{t`最近下单 ${lastText}`}</span>
+          </h4>
+          {plans.length === 0 ? (
+            <p className="kc-run-empty">{t`引擎里没有计划`}</p>
+          ) : (
+            <ul className="kc-run-plans">
+              {plans.map(({ strategy, stopOrder, locked, working }) => (
+                <li key={strategy.strategyId} className={`kc-run-plan${strategy.errors.length > 0 ? ' is-error' : ''}`}>
+                  <div className="kc-run-plan-head">
+                    <strong>{strategy.planId ?? t`等信号`}</strong>
+                    <span>{strategy.instrumentId}</span>
+                    <span>{sideName(strategy.side)}</span>
+                    <span>{strategy.done ? t`已了结` : stateName(strategy.state)}</span>
+                    <span>{t`挂单 ${working}`}</span>
+                  </div>
+                  <dl className="kc-run-plan-nums">
+                    <dt>{t`入场`}</dt>
+                    <dd>{strategy.entryPrice ?? DASH}</dd>
+                    <dt>{t`止损`}</dt>
+                    <dd data-testid="run-stop">{strategy.stopPrice ?? DASH}</dd>
+                    <dt>{strategy.side === 'long' ? t`最高` : t`最低`}</dt>
+                    <dd>{strategy.extreme ?? DASH}</dd>
+                    <dt>{t`止损已上移`}</dt>
+                    <dd>{locked ?? DASH}</dd>
+                    <dt>{t`交易所止损单`}</dt>
+                    <dd>{stopOrder ? `${stopOrder.triggerPrice ?? DASH} · ${stopOrder.orderStatus}` : DASH}</dd>
+                  </dl>
+                  {strategy.errors.length > 0 && (
+                    <ul className="kc-run-errors" role="alert" aria-label={t`策略错误`}>
+                      {strategy.errors.map((error, index) => (
+                        <li key={index}>{error}</li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <InterventionsView snapshot={snapshot} />
 
-      <section aria-label={t`仓位`}>
-        <h4 className="kc-run-title">
-          {t`仓位`}
-          {of}
-        </h4>
-        {scoped.positions.length === 0 ? (
-          <p className="kc-run-empty">{t`没有仓位`}</p>
-        ) : (
-          <ListTable
-            label={t`仓位`}
-            rows={scoped.positions}
-            rowId={(position) => `${position.instrumentId}|${position.strategyId}`}
-            columns={[
-              { id: 'instrument', label: t`品种`, width: 160, text: (position) => position.instrumentId },
-              { id: 'side', label: t`方向`, width: 70, text: (position) => sideName(position.positionSide) },
-              { id: 'quantity', label: t`数量`, width: 100, align: 'end', text: (position) => position.quantity },
-              {
-                id: 'open',
-                label: t`开仓均价`,
-                width: 110,
-                align: 'end',
-                text: (position) => position.avgPxOpen ?? DASH,
-              },
-              {
-                id: 'unrealized',
-                label: t`浮动盈亏`,
-                width: 110,
-                align: 'end',
-                text: (position) => position.unrealizedPnl ?? DASH,
-              },
-              {
-                id: 'realized',
-                label: t`已实现`,
-                width: 110,
-                align: 'end',
-                text: (position) => position.realizedPnl ?? DASH,
-              },
-            ]}
-          />
-        )}
-      </section>
+      {!unavailable && (
+        <section aria-label={t`仓位`}>
+          <h4 className="kc-run-title">
+            {t`仓位`}
+            {of}
+          </h4>
+          {scoped.positions.length === 0 ? (
+            <p className="kc-run-empty">{t`没有仓位`}</p>
+          ) : (
+            <ListTable
+              label={t`仓位`}
+              rows={scoped.positions}
+              rowId={(position) => `${position.instrumentId}|${position.strategyId}`}
+              columns={[
+                { id: 'instrument', label: t`品种`, width: 160, text: (position) => position.instrumentId },
+                { id: 'side', label: t`方向`, width: 70, text: (position) => sideName(position.positionSide) },
+                { id: 'quantity', label: t`数量`, width: 100, align: 'end', text: (position) => position.quantity },
+                {
+                  id: 'open',
+                  label: t`开仓均价`,
+                  width: 110,
+                  align: 'end',
+                  text: (position) => position.avgPxOpen ?? DASH,
+                },
+                {
+                  id: 'unrealized',
+                  label: t`浮动盈亏`,
+                  width: 110,
+                  align: 'end',
+                  text: (position) => position.unrealizedPnl ?? DASH,
+                },
+                {
+                  id: 'realized',
+                  label: t`已实现`,
+                  width: 110,
+                  align: 'end',
+                  text: (position) => position.realizedPnl ?? DASH,
+                },
+              ]}
+            />
+          )}
+        </section>
+      )}
 
-      <ExecutionTables scoped={scoped} selected={selected} />
+      {!unavailable && <ExecutionTables scoped={scoped} selected={selected} />}
 
       <section aria-label={t`账户`}>
         <h4 className="kc-run-title">
