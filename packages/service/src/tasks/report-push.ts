@@ -10,6 +10,7 @@
 import { buildTextBody } from '../alerts/webhook.ts'
 import type { DestinationView } from '../alerts/store.ts'
 import type { ReportChannels } from '../monitor/service.ts'
+import type { UpDown } from '../alerts/email-message.ts'
 import {
   formatReport,
   reportEnvelope,
@@ -47,9 +48,13 @@ function reportMessageOf(run: Run, taskName: string, test = false): ReportMessag
 }
 
 /** 按渠道排版；还没有专门排版的预设（以后的邮件）退回那个预设的通用一句话，附信封字段。 */
-function bodyFor(destination: { preset: string; chatId?: string }, message: ReportMessage): FormattedReport {
+function bodyFor(
+  destination: { preset: string; chatId?: string },
+  message: ReportMessage,
+  updown?: UpDown,
+): FormattedReport {
   return (
-    formatReport(destination, message) ?? {
+    formatReport(destination, message, updown) ?? {
       body: buildTextBody(
         destination as Parameters<typeof buildTextBody>[0],
         reportText(message),
@@ -108,7 +113,7 @@ export function createReportPusher(channels: () => ReportChannels | null): Repor
         const destination = all.find((item) => item.id === id)
         if (!destination) return []
         try {
-          const out = bodyFor(destination, message)
+          const out = bodyFor(destination, message, port.updown?.())
           return [{ id, name: destination.name, preset: destination.preset, body: out.body, truncated: out.truncated }]
         } catch (error) {
           const reason = error instanceof Error ? error.message : String(error)
@@ -130,7 +135,7 @@ export function createReportPusher(channels: () => ReportChannels | null): Repor
         // 人当场点的推送与测试发送不看静默：静默管的是没人看着时的自动推送。
         ignoreSilence: via !== 'auto',
         body: (destination) => {
-          const out = bodyFor(destination, message)
+          const out = bodyFor(destination, message, port.updown?.())
           if (out.truncated) truncated.set(destination.id, out.truncated)
           return out.body as object
         },

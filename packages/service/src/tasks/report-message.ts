@@ -2,6 +2,7 @@
 /* oxlint-disable katana-i18n/no-cjk-literal -- 推到群里的正文这一版只有中文（同 alerts/webhook.ts 的说明：服务端还没有界面语言的偏好可读） */
 // 无人值守任务的报告推到通知渠道时的排版（#2774，TSP R06）：报告（Markdown）→ 各渠道的请求体。纯函数，只依赖市场包的交易日历，
 // 不碰 Node 与 DOM（以后搬进 Rust 也照这个形状），金样例在 fixtures/report-message/。
+// 邮件的 HTML 排版在 alerts/email-message.ts（同样是纯函数）。
 // 口径参考 TSP backend/app/services/webhook_adapter.py:176-238（send_feishu_card：interactive 卡片、lark_md 正文）
 // 与 :366-421（send_custom：稳定的 JSON 信封），读取提交 ef7a9c9，MIT，按本仓库架构重写。
 // 跟 TSP 不同的两处：超长不悄悄截（TSP 的 _truncate_card 截完只补一个「…」），写出原文多少字、这里给了多少、全文去哪看（不变量「不悄悄截断」）；
@@ -19,6 +20,7 @@
 // 通用 JSON：收的是用户自己的系统，没有外部上限，不截。
 
 import { isTradingDay, localClock, previousTradingDay } from '@katanaview/market/rules'
+import { DEFAULT_UPDOWN, emailHtml, markdownToHtml, type EmailMessage, type UpDown } from '../alerts/email-message.ts'
 
 export const DISCLAIMER = 'AI 生成，仅供参考，不构成投资建议'
 export const FULL_TEXT_AT = '全文见 KATANAview'
@@ -208,6 +210,21 @@ export function reportText(message: ReportMessage): string {
   return [reportTitle(message), text, `${sourcesLine(sources)}\n${DISCLAIMER}`].join('\n\n')
 }
 
+/**
+ * 邮件（#3089）：主题是报告标题（带 A 股交易日），正文纯文本与 HTML 各一份，不截（邮件没有群机器人那样的长度上限）。
+ * HTML 把 Markdown 的标题、列表、粗体排出来，带正负号的百分比按用户的涨跌配色上色（alerts/email-message.ts）；注脚写来源与合规行。
+ */
+export function reportEmail(message: ReportMessage, updown: UpDown = DEFAULT_UPDOWN): EmailMessage {
+  const { text, sources } = reportSources(message.markdown)
+  const title = reportTitle(message)
+  const footer = [sourcesLine(sources), DISCLAIMER]
+  return {
+    subject: title,
+    text: reportText(message),
+    html: emailHtml(title, markdownToHtml(text, updown), footer),
+  }
+}
+
 /** 通用 JSON 的信封：字段稳定，加字段不改版本号，删或改意思才加。 */
 export function reportEnvelope(message: ReportMessage) {
   const { sources } = reportSources(message.markdown)
@@ -233,8 +250,11 @@ export function reportEnvelope(message: ReportMessage) {
 export function formatReport(
   target: { preset: string; chatId?: string },
   message: ReportMessage,
+  updown: UpDown = DEFAULT_UPDOWN,
 ): FormattedReport | null {
   switch (target.preset) {
+    case 'email':
+      return { body: reportEmail(message, updown), truncated: null }
     case 'feishu':
       return feishu(message)
     case 'discord': {

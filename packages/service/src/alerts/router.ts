@@ -10,6 +10,8 @@
 
 import type { InboxInput } from '../inbox/store.ts'
 import type { MonitorEvent } from '../monitor/events.ts'
+import { sendEmail, type EmailDestination, type EmailSendOptions } from './email.ts'
+import { DEFAULT_UPDOWN, eventEmail, type EmailMessage, type UpDown } from './email-message.ts'
 import {
   sendWebhookBody,
   sendWebhookText,
@@ -25,7 +27,29 @@ export const ESCALATE_AFTER_MS = 15 * 60_000
 /** 最近的投递记录留多少条。 */
 export const MAX_DELIVERIES = 100
 
-export type Destination = WebhookDestination & { id: string; enabled: boolean }
+/** 一个通知渠道：Webhook 的各家预设，或邮件（preset 为 email，#3089）。 */
+export type ChannelDestination = WebhookDestination | EmailDestination
+export type Destination = ChannelDestination & { id: string; enabled: boolean }
+
+/** 点名发送给邮件渠道的请求体就是一封排好的信（主题、纯文本、HTML）。 */
+const isEmailMessage = (body: object): body is EmailMessage =>
+  typeof (body as EmailMessage).subject === 'string' &&
+  typeof (body as EmailMessage).text === 'string' &&
+  typeof (body as EmailMessage).html === 'string'
+
+/** 按渠道发一个排好的请求体：邮件走 SMTP，别的走 Webhook。 */
+export function sendChannelBody(
+  destination: ChannelDestination,
+  body: object,
+  options: { webhook?: SendOptions; email?: EmailSendOptions } = {},
+): Promise<SendResult> {
+  if (destination.preset === 'email') {
+    if (!isEmailMessage(body))
+      return Promise.resolve({ ok: false, attempts: 0, reason: `${destination.name}：邮件内容没排好` })
+    return sendEmail(destination, body, options.email)
+  }
+  return sendWebhookBody(destination, body, options.webhook)
+}
 
 /** 一段静默：[from, to) 内匹配的事件不推送。code、subject 不写是不限。 */
 export type Silence = { id: string; from: number; to: number; code?: string; subject?: string; note: string }
@@ -123,14 +147,26 @@ export type RouterOptions = {
   isOpen: (key: string) => boolean
   /** 这个事件只发给哪几个渠道（渠道 id，监控规则里选的）；返回 undefined 是所有开着的渠道。 */
   routeOf?: (event: MonitorEvent) => readonly string[] | undefined
-  send?: (destination: WebhookDestination, text: string, data: Record<string, unknown>) => Promise<SendResult>
-  /** 点名发送用：发一个排好的请求体；默认 sendWebhookBody。 */
-  sendBody?: (destination: WebhookDestination, body: object) => Promise<SendResult>
+  send?: (destination: ChannelDestination, text: string, data: Record<string, unknown>) => Promise<SendResult>
+  /** 点名发送用：发一个排好的请求体；默认 sendChannelBody（邮件走 SMTP，别的走 Webhook）。 */
+  sendBody?: (destination: ChannelDestination, body: object) => Promise<SendResult>
   sendOptions?: SendOptions
+  emailOptions?: EmailSendOptions
+  /** 邮件里的涨跌色跟哪种约定（用户在外观设置里选的，页面同步给服务）；默认绿涨红跌，同前端的默认。 */
+  updown?: () => UpDown
   /** 渠道发送失败了，告诉事件流（notice 级，只进通知中心，不再推）。 */
   failed: (destination: string, reason: string) => void
   groupWaitMs?: number
   escalateAfterMs?: number
+}
+
+/** 路由给渠道的附带字段（通用 JSON 预设原样带上，邮件按它排版：email-message.ts 的 EventEmailInput）。 */
+type EventEmailData = Parameters<typeof eventEmail>[0] & {
+  tier: MonitorEvent['tier']
+  needsAction: boolean
+  subject: string
+  detail: string
+  at: number
 }
 
 type Group = { code: string; route: readonly string[] | undefined; events: MonitorEvent[]; cancel: () => void }
@@ -138,9 +174,17 @@ type Group = { code: string; route: readonly string[] | undefined; events: Monit
 export function createRouter(options: RouterOptions): Router {
   const groupWait = options.groupWaitMs ?? GROUP_WAIT_MS
   const escalateAfter = options.escalateAfterMs ?? ESCALATE_AFTER_MS
+  const updown = options.updown ?? (() => DEFAULT_UPDOWN)
   const send =
-    options.send ?? ((destination, text, data) => sendWebhookText(destination, text, data, options.sendOptions))
-  const sendBody = options.sendBody ?? ((destination, body) => sendWebhookBody(destination, body, options.sendOptions))
+    options.send ??
+    ((destination, text, data) =>
+      destination.preset === 'email'
+        ? sendEmail(destination, eventEmail(data as unknown as EventEmailData, updown()), options.emailOptions)
+        : sendWebhookText(destination, text, data, options.sendOptions))
+  const sendBody =
+    options.sendBody ??
+    ((destination, body) =>
+      sendChannelBody(destination, body, { webhook: options.sendOptions, email: options.emailOptions }))
   const groups = new Map<string, Group>()
   /** 推送过、带键的 action 事件：到点还没解除就升级。 */
   const watching = new Map<string, { event: MonitorEvent; notifiedAt: number; escalated: boolean }>()
@@ -165,7 +209,9 @@ export function createRouter(options: RouterOptions): Router {
       .filter((destination) => destination.enabled && (route === undefined || route.includes(destination.id)))
     const first = events[0]!
     const text = eventText(events, escalated)
-    const data = {
+    const data: EventEmailData = {
+      text,
+      title: `${eventTitle(first.code)}${escalated ? '（升级）' : ''}`,
       code: first.code,
       tier: first.tier,
       needsAction: first.needsAction,
@@ -174,11 +220,16 @@ export function createRouter(options: RouterOptions): Router {
       at: first.at,
       count: events.length,
       escalated,
-      events: events.slice(0, 20).map((event) => ({ subject: event.subject, detail: event.detail, at: event.at })),
+      events: events.slice(0, 20).map((event) => ({
+        subject: event.subject,
+        detail: event.detail,
+        at: event.at,
+        ...(event.tone ? { tone: event.tone } : {}),
+      })),
     }
     // 各渠道并发、互不等待：一个慢或失败的不拖别的。
     for (const destination of targets) {
-      const run = send(destination, text, data)
+      const run = send(destination, text, data as unknown as Record<string, unknown>)
         .catch((error: unknown): SendResult => ({
           ok: false,
           attempts: 0,

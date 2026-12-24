@@ -31,6 +31,8 @@ import type { SourceScope } from '../sources.ts'
 import { createRouter, type Delivery, type DirectMessage, type DirectOutcome, type Router } from '../alerts/router.ts'
 import { createAlertStore, type AlertStore, type DestinationView, type HealthRule } from '../alerts/store.ts'
 import { noticeText, sendWebhookText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
+import { sendEmail, type EmailSendOptions } from '../alerts/email.ts'
+import { emailHtml, escapeHtml, DISCLAIMER_NOTE, type UpDown } from '../alerts/email-message.ts'
 import type { Silence } from '../alerts/router.ts'
 import { createMonitor, type AccountConnectionInfo, type Monitor, type MonitorSnapshot } from './monitor.ts'
 
@@ -43,6 +45,8 @@ export type MonitorServiceOptions = {
   accounts?: { list(): readonly AccountConnectionInfo[]; watch(listener: () => void): () => void }
   /** 测试里换成假的 fetch、短的超时。 */
   sendOptions?: SendOptions
+  /** 邮件渠道的发送选项（测试里信任自签证书、缩短重试间隔）。 */
+  emailOptions?: EmailSendOptions
   /** 定时器（路由合并窗口用）；默认 setTimeout。 */
   after?: (ms: number, run: () => void) => () => void
   groupWaitMs?: number
@@ -56,6 +60,8 @@ export type MonitorView = MonitorSnapshot & {
     silences: readonly Silence[]
     destinations: DestinationView[]
     deliveries: Delivery[]
+    /** 推送邮件的涨跌色约定（页面同步来的外观设置，#3089）。 */
+    updown: UpDown
   }
 }
 
@@ -83,7 +89,9 @@ export type MonitorService = {
   ack(id: string): boolean
   rules: Pick<AlertStore, 'addRule' | 'removeRule'>
   silences: Pick<AlertStore, 'addSilence' | 'removeSilence'>
-  destinations: Pick<AlertStore, 'addDestination' | 'removeDestination' | 'setEnabled'>
+  destinations: Pick<AlertStore, 'addDestination' | 'addEmailDestination' | 'removeDestination' | 'setEnabled'>
+  /** 页面同步过来的涨跌约定（外观设置）：推送邮件的涨跌色跟它（#3089）。 */
+  setUpdown(value: UpDown): void
   /** 给一个渠道发一条测试消息；找不到渠道是 null。 */
   test(id: string): Promise<SendResult | null>
   /** 用机器人 token 找它收到过消息的对话（给 Telegram 渠道自动填对话号）。 */
@@ -97,11 +105,19 @@ export type MonitorService = {
 
 export type ReportChannels = {
   list(): DestinationView[]
+  /** 邮件里的涨跌色约定（#3089）；不给是默认的绿涨红跌。 */
+  updown?(): UpDown
   push(message: DirectMessage): Promise<DirectOutcome[]>
 }
 
 /** 价格告警事件的键：没人确认就按路由的规矩升级；删掉这条告警或清空日志算处理掉。 */
 const priceKey = (id: string) => `alert.price:${id}`
+
+/** 价格告警条件的方向：往上的条件算涨、往下的算跌；穿越、通道这类不分方向的不上色。 */
+const UP_CONDITIONS = new Set(['above', 'greater', 'up', 'upPct'])
+const DOWN_CONDITIONS = new Set(['below', 'less', 'down', 'downPct'])
+const toneOf = (condition: string): 'up' | 'down' | undefined =>
+  UP_CONDITIONS.has(condition) ? 'up' : DOWN_CONDITIONS.has(condition) ? 'down' : undefined
 
 const venueOf = (symbol: string) => symbol.slice(symbol.lastIndexOf('.') + 1).toUpperCase()
 
@@ -153,6 +169,8 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       return code === 'alert.health' ? store.rules().find((rule) => rule.id === ruleId)?.destinations : undefined
     },
     sendOptions: options.sendOptions,
+    ...(options.emailOptions ? { emailOptions: options.emailOptions } : {}),
+    updown: () => store.updown(),
     failed: (destination, reason) =>
       events.append({ tier: 'notice', code: 'channel.failed', subject: destination, detail: reason }),
     ...(options.groupWaitMs === undefined ? {} : { groupWaitMs: options.groupWaitMs }),
@@ -212,6 +230,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       subject: trigger.symbol,
       key: priceKey(trigger.alert),
       ref: trigger.id,
+      ...(toneOf(trigger.condition) ? { tone: toneOf(trigger.condition) } : {}),
       detail: noticeText({
         id: trigger.id,
         alert: trigger.alert,
@@ -318,6 +337,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         silences: store.silences(),
         destinations: store.destinations(),
         deliveries: router.deliveries(),
+        updown: store.updown(),
       },
     }),
     alertsView() {
@@ -363,12 +383,30 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     silences: { addSilence: (silence) => store.addSilence(silence), removeSilence: (id) => store.removeSilence(id) },
     destinations: {
       addDestination: (input) => store.addDestination(input),
+      addEmailDestination: (input) => store.addEmailDestination(input),
       removeDestination: (id) => store.removeDestination(id),
       setEnabled: (id, enabled) => store.setEnabled(id, enabled),
     },
+    setUpdown: (value) => store.setUpdown(value),
     async test(id) {
       const destination = store.resolve(id)
       if (!destination) return null
+      if (destination.preset === 'email') {
+        const subject = '[KATANA] 测试邮件：通知渠道连通性测试'
+        const lines = [
+          '这是一封测试邮件：收到它，说明 KATANAview 能经这个邮箱把告警发给你。',
+          `发信服务器 ${destination.host}:${destination.port}（${destination.security === 'ssl' ? 'SSL' : destination.security === 'starttls' ? 'STARTTLS' : '不加密'}）`,
+        ]
+        const footer = ['来源：KATANAview 本机服务（测试发送）', DISCLAIMER_NOTE]
+        const body = lines
+          .map((line) => `<p style="margin:0 0 12px;line-height:1.6">${escapeHtml(line)}</p>`)
+          .join('\n')
+        return sendEmail(
+          destination,
+          { subject, text: [...lines, '', '—', ...footer].join('\n'), html: emailHtml(subject, body, footer) },
+          options.emailOptions,
+        )
+      }
       return sendWebhookText(
         destination,
         '[测试] KATANA 通知渠道连通性测试',
@@ -377,7 +415,11 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       )
     },
     telegramChats: (token) => findTelegramChats(token, options.sendOptions?.fetch),
-    reports: { list: () => store.destinations(), push: (message) => router.push(message) },
+    reports: {
+      list: () => store.destinations(),
+      updown: () => store.updown(),
+      push: (message) => router.push(message),
+    },
     settled: () => router.settled(),
     close() {
       for (const stop of stops.splice(0)) stop()
