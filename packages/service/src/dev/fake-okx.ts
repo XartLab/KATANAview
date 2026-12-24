@@ -6,6 +6,7 @@
 // 假在哪里要说清楚：它只实现适配器用到的那几个接口，分页、限条数、「近期接口只留最新一段」这些行为是按记忆里的 OKX 规则写的（待核对），
 // 所以它能证明「适配器按这套规则处理对了」，证明不了「OKX 真的是这套规则」，后者要本机连真行情验。
 
+import { listenHttp } from '../listen-http.ts'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { WebSocket, WebSocketServer } from 'ws'
@@ -395,7 +396,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     })
   })
 
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  await listenHttp(server)
   const port = (server.address() as AddressInfo).port
 
   return {

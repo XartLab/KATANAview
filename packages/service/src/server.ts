@@ -50,8 +50,8 @@ import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type
 import { LAUNCH_PATH, type Site } from './site.ts'
 import { createMainHub, type SourceHub } from './sources.ts'
 
-/** 只绑回环地址，不开放配置：本机服务不给局域网用。 */
-export const LISTEN_HOST = '127.0.0.1'
+import { listenHttp, LISTEN_HOST } from './listen-http.ts'
+export { LISTEN_HOST }
 
 /** 同时最多多少条 WebSocket 连接：主线程、两个 Worker，加上开发热更新留下的；起步值。 */
 export const MAX_CONNECTIONS = 16
@@ -352,19 +352,11 @@ export function createService(options: ServiceOptions): Service {
       server.on('upgrade', upgrade)
       listening = server
       try {
-        await new Promise<void>((resolve, reject) => {
-          server.once('error', reject)
-          // 端口 0：让系统挑一个空闲的，每次启动不同。
-          server.listen(port, LISTEN_HOST, () => {
-            server.off('error', reject)
-            resolve()
-          })
-        })
+        return await listenHttp(server, port)
       } catch (error) {
         listening = null
         throw error
       }
-      return (server.address() as AddressInfo).port
     },
     async close() {
       const server = listening
