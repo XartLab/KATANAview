@@ -14,6 +14,8 @@ import { clearFocusedTrip, useFocusedTrip } from './focused-trip'
 import { attachLeg, closeLine, dropProtection, moveLine, setLeg, type TradeScope } from './trade-actions'
 import { traceFillMarker } from './trade-menu'
 import { needsConfirm, notionalOf } from '../../kit/order/confirm-rule'
+import { useInstanceFocus } from '../../kit/order/instance-focus'
+import { instanceTradePlan } from './instance-trades'
 import { requestPositionAction } from '../../kit/order/position-action'
 import { noteResult } from '../../kit/order/trade-note'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
@@ -49,7 +51,11 @@ import {
 
 export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: PanelContext; symbol: string }) {
   const { t } = useLingui()
-  const { host, trading, scope, draftAccount } = useTradeScope(ctx)
+  const { host, trading, scope: accountScope, draftAccount: ticketAccount } = useTradeScope(ctx)
+  const instance = useInstanceFocus(host, ctx)
+  const managed = instance !== undefined
+  const scope = managed ? null : accountScope
+  const draftAccount = managed ? null : ticketAccount
   const chartId = ctx.instance.id
   const replay = useReplay()
   const following = replayFollows(replay, chartId)
@@ -70,7 +76,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     scope !== null && accounts.some((account) => account.id === scope.accountId && account.source === 'paper')
 
   // 平时画只读的持仓（实时价）；回放中只画回放账户的（回放时刻的价）
-  const readOnly = scope || following ? [] : readOnlyRows(accounts, positionRows, symbol, positionAccount, simulation)
+  const readOnly =
+    managed || scope || following ? [] : readOnlyRows(accounts, positionRows, symbol, positionAccount, simulation)
   const instruments = useMemo(
     () => (readOnly.length > 0 || paperScope ? [symbol] : []),
     [readOnly.length, paperScope, symbol],
@@ -119,29 +126,32 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   )
   const showFills = settings.showExecutions !== false
   const labels = settings.showExecutionLabels !== false
-  const idle = scope
-    ? null
-    : idleTradePlan({
-        accounts,
-        orders: idleOrders(host.ledger, symbol),
-        trades: showFills ? (host.ledger.queryAll({ kind: 'trades', instrument: symbol, limit: 5000 }) as Trade[]) : [],
-        trips: showFills ? (host.ledger.queryAll({ kind: 'trips', instrument: symbol }) as Trip[]) : [],
-        instrument: symbol,
-        account: tradesAccount,
-        simulation,
-        showFills,
-        labels,
-        withOrders: !following,
-        qtyPlaces: places.qty,
-        editable: tradable,
-        paperProtection: paperRow
-          ? {
-              accountId: paperRow.accountId,
-              project: projectProtection,
-            }
-          : undefined,
-        brackets: { accounts: bracketAccounts, projectEntry },
-      })
+  const accountPlan =
+    managed || scope
+      ? null
+      : idleTradePlan({
+          accounts,
+          orders: idleOrders(host.ledger, symbol),
+          trades: showFills
+            ? (host.ledger.queryAll({ kind: 'trades', instrument: symbol, limit: 5000 }) as Trade[])
+            : [],
+          trips: showFills ? (host.ledger.queryAll({ kind: 'trips', instrument: symbol }) as Trip[]) : [],
+          instrument: symbol,
+          account: tradesAccount,
+          simulation,
+          showFills,
+          labels,
+          withOrders: !following,
+          qtyPlaces: places.qty,
+          editable: tradable,
+          paperProtection: paperRow
+            ? {
+                accountId: paperRow.accountId,
+                project: projectProtection,
+              }
+            : undefined,
+          brackets: { accounts: bracketAccounts, projectEntry },
+        })
   // 仓位线的显隐与外观（设置 › 交易，#1732 F5）：隐藏时不画仓位线，止盈止损与挂单线照画
   const showPosition =
     settings.positionVisible === 'hide'
@@ -160,6 +170,9 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     clickable: true,
   }
   const options = { reverseButton: settings.reverseButton !== false, qtyPlaces: places.qty, look }
+  const idle = managed
+    ? instanceTradePlan(instance, symbol, { showFills, labels, showPosition, qtyPlaces: places.qty, look })
+    : accountPlan
   // 后复权时图上的坐标不是成交价：委托线、持仓线都不能拖（拖到的价差着一个复权因子，#460 审查）
   const rescaled = useRescaled(ctx)
   // 平时：只读持仓线在前，只读委托线压在上面
@@ -197,7 +210,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         ...(idle?.lines ?? []),
       ]
   const step = tradeStep(resolved.state === 'ready' ? resolved.instrument : null, instrumentSpec?.tickSize)
-  const frozen = rescaled || step === undefined
+  const frozen = managed || rescaled || step === undefined
   const specs = pinTradeLines(planned, frozen).map((item) => (step === undefined ? item : { ...item, step }))
   const liveScope: TradeScope | null = liveRow ? { accountId: liveRow.accountId, instrument: symbol } : null
   // 作用与连线从 Trip 来（台账的分笔）：回放图只看回放账户的
@@ -216,7 +229,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const links = planTradeLinks(tripList, symbol, { trip: focus, spec: instrumentSpec, qtyPlaces: places.qty })
   // 同一张委托的几笔成交并成一个箭头（id 是第一笔的）：后面的笔成交了，数量与均价变，文字要跟着换，所以签名里带上它们
   const markerSignature = markers
-    .map((marker) => `${marker.id}:${marker.side}:${marker.price}:${marker.text}`)
+    .map((marker) => `${marker.id}:${marker.time}:${marker.side}:${marker.price}:${marker.text}`)
     .join(',')
   const linkSignature = links
     .map(
@@ -319,6 +332,9 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const identity = JSON.stringify([
     symbol,
     ctx.instance.group,
+    managed,
+    instance?.selected?.account,
+    instance?.selected?.id,
     scope?.accountId ?? liveScope?.accountId,
     draftAccount,
     orderAccount,

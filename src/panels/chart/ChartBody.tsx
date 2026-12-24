@@ -893,9 +893,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   setMenuPricePending(live && price === null && chartPricePending(instance.id) ? event.clientY : null)
                   const rescaled = rescaledNow(host, ctx)
                   setMenuRescaled(rescaled)
-                  setMenuFills(
-                    live ? fillOrdersAt(host, instance.symbol, chartBarSpanAt(instance.id, event.clientX)) : [],
-                  )
+                  setMenuFills(live ? fillOrdersAt(host, ctx, chartBarSpanAt(instance.id, event.clientX)) : [])
                   setMenuTrade({
                     orders: menuTradeOrders(price, rescaled),
                     line: live
