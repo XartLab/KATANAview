@@ -17,11 +17,9 @@ export const SIZE_METRICS: readonly SizeMetric[] = ['cap', 'amount']
 
 /** 交易所板块：主板按交易所拆成沪、深两团。 */
 export type ExchangeGroup = 'shMain' | 'szMain' | 'chinext' | 'star' | 'bse'
-export const EXCHANGE_GROUPS: readonly ExchangeGroup[] = ['shMain', 'szMain', 'chinext', 'star', 'bse']
 
 /** 市值五分位：1 是最小的 20%，5 是最大的 20%。 */
 export type CapQuintile = 1 | 2 | 3 | 4 | 5
-export const CAP_QUINTILES: readonly CapQuintile[] = [5, 4, 3, 2, 1]
 /** 分几档：五分位（对齐卡定的）。 */
 const QUINTILES = 5
 
