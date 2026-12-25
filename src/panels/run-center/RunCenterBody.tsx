@@ -6,13 +6,15 @@ import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/
 import { createStore, useSelector } from '@tanstack/react-store'
 import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/service/engine'
+import { engineProcessStore, requestEngineProcess } from '../../connections/service/engine-process'
+import { localService } from '../../connections/service/local-service'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button, buttonClass } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
-import { PanelHostContext } from '../kit/host'
+import { PanelHostContext, usePanelHost } from '../kit/host'
 import { clearStrategyRunDraft, useStrategyRunDraft } from '../kit/strategy-run-draft'
 import { useInstanceView } from './strategy/use-instance-view'
 import { StrategyPane } from './strategy/StrategyPane'
@@ -21,6 +23,7 @@ import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { AttachStrategyForm } from './AttachStrategyForm'
+import { EngineProcessControl } from './EngineProcessControl'
 import { ENGINE_CONFIG_URL, ENGINE_START_URL } from './engine-guide'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
@@ -80,6 +83,15 @@ function useNow(): number {
   return now
 }
 
+/** 配过引擎连接的，起停钮在头上；就地建议只给还没配过的。 */
+function EngineSuggestion({ ctx }: { ctx: PanelContext }) {
+  const host = usePanelHost()
+  const configured = useSelector(host.store, (state) =>
+    state.prefs.connections.some((item) => item.provider === 'engine'),
+  )
+  return configured ? null : <ConnectSuggestion provider="engine" ctx={ctx} />
+}
+
 export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext; store?: EngineStore }) {
   const { t } = useLingui()
   const state = useSyncExternalStore(store.subscribe, store.get, store.get)
@@ -129,6 +141,23 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   // 没有引擎的数据、也不是协议不匹配这类真故障：没启动引擎不是故障，头上只写一行灰字，不用警示色，也不摆停止钮（#2355，监控首屏）。
   const idleKind = snapshot || light.led === 'danger' ? null : engineIdle(state)
   const idle = idleKind !== null
+  // 引擎起不来的真实原因在服务端的看护层（最后几行 stderr）：没引擎时问一次 /connections（30 秒 TTL），
+  // 有原因就写在头上的灯旁边（#3198 判据 5：没连上要带原因）。
+  const processStatus = useSyncExternalStore(
+    engineProcessStore.subscribe,
+    engineProcessStore.get,
+    engineProcessStore.get,
+  )
+  const serviceStatus = useSyncExternalStore(
+    localService.subscribe,
+    () => localService.get().status,
+    () => localService.get().status,
+  )
+  const processReason = idle ? processStatus.row?.reason : undefined
+  useEffect(() => {
+    if (!idle || !hosted || serviceStatus === 'checking') return
+    void requestEngineProcess(localService.endpoint())
+  }, [idle, hosted, serviceStatus])
   // 四种「没有引擎」各写各的字（#2358 审查），不混成「引擎没在运行」一句；原始说明留在 title。
   const idleText: Record<EngineIdle, string> = {
     'service-down': t`本机服务没连上`,
@@ -166,6 +195,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
                 </>
               )}
             </span>
+            {processReason && <span className="kc-run-detail">{processReason}</span>}
           </span>
         ) : (
           <>
@@ -195,6 +225,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
             </span>
           </>
         )}
+        {hosted && <EngineProcessControl />}
         {snapshot && snapshot.instances.length > 0 && (
           <Button size="sm" disabled={!view.selected} onClick={() => setReview(true)}>{t`实例复盘`}</Button>
         )}
@@ -289,7 +320,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         </ConsoleDialog>
       )}
       {/* 没有引擎时就地建议（决策记录 0062）：探到 k-atana 就点一下由本机服务起引擎 */}
-      {hosted && idle && <ConnectSuggestion provider="engine" ctx={ctx} />}
+      {hosted && idle && <EngineSuggestion ctx={ctx} />}
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
       {hosted ? (
         <MonitorView

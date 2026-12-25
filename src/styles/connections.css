@@ -1440,6 +1440,10 @@ button.kc-probe-cell[aria-expanded='true'] .kc-probe-chevron {
   }
 }
 
+.kc-conn-uid {
+  margin-left: 6px;
+}
+
 /* 按配置接的数据源：批量导出导入（#3015）。一节标题带份数与两个按钮；导出是勾选列表，导入是拖放区 + 逐份预览卡；底部合计条贴底（50 份也不用翻回去找按钮）。 */
 .kc-src .kc-custom-head h4 {
   display: flex;

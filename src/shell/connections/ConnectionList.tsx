@@ -350,6 +350,7 @@ export function ConnectionList({
                 }
                 channels={channels}
                 warnings={warnings}
+                uid={row?.uid}
                 test={tests[connection.id] ?? null}
                 testing={testing === connection.id}
                 summary={

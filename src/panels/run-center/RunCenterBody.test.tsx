@@ -2,22 +2,27 @@
 import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { EngineState, EngineStore } from '../../connections/service/engine'
+import { requestEngineProcess, resetEngineProcess } from '../../connections/service/engine-process'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { CATALOG_ITEMS } from '../catalog'
 import type { PanelContext } from '../kit/types'
 import { isBuilt, specFor } from '../registry'
+import { EngineProcessView } from './EngineProcessControl'
 import { RunCenterBody } from './RunCenterBody'
 import {
   catalogRows,
   engineIdle,
+  engineProcessPhase,
+  type EngineProcessPhase,
   planRows,
   recentFills,
   recentInterventions,
   subtract,
   workingOrders,
 } from './run-center-model'
+
 import { runCenterSpec } from './spec'
 
 // 运行中心（#409）的结构：没有引擎时的空态、计划卡上的止损与「已上移」、挂单只列没完结的、停止没确认时写明。
@@ -137,6 +142,7 @@ const connected = (snapshot: EngineSnapshot = SNAPSHOT): EngineState => ({
 })
 
 describe('运行中心', () => {
+  afterEach(() => resetEngineProcess())
   it('快照过期或断开：页头写明下面是最后一次读到的', () => {
     const stale = '引擎数据过期或连接断了'
     expect(render(connected())).not.toContain(stale)
@@ -222,6 +228,62 @@ describe('运行中心', () => {
     expect(connecting).toContain('正在连引擎')
     expect(connecting).not.toContain('引擎没在运行')
     expect(connecting).not.toMatch(docLink)
+  })
+
+  it('引擎起不来的原因（看护层的 stderr 尾巴）写在头上的灯旁（#3198 判据 5）', async () => {
+    const view = (over: object) => ({
+      link: 'connecting' as const,
+      url: 'ws://127.0.0.1:47710',
+      snapshot: null,
+      receivedAt: null,
+      budgets: {},
+      ...over,
+    })
+    await requestEngineProcess({ url: 'http://127.0.0.1:1', token: 't' }, () =>
+      Promise.resolve(
+        Response.json({ connections: [{ id: 'e', provider: 'engine', link: 'failed', reason: '找不到 uta: …' }] }),
+      ),
+    )
+    const html = render({ view: view({ message: 'connect ECONNREFUSED' }), stop: { status: 'idle' } })
+    expect(html).toContain('kc-run-detail')
+    expect(html).toContain('找不到 uta')
+  })
+
+  it('引擎进程：关着给「启动引擎」，起不来给「重试」，在跑给「关闭引擎进程」（#3198 判据 5）', () => {
+    expect(engineProcessPhase(false, { link: 'running' })).toBe('off')
+    expect(engineProcessPhase(true, null)).toBe('starting')
+    expect(engineProcessPhase(true, { link: 'stopped' })).toBe('starting')
+    const view = (phase: EngineProcessPhase) =>
+      renderToString(
+        <I18nProvider i18n={i18n}>
+          <EngineProcessView phase={phase} failure="" onStart={() => {}} onStop={() => {}} onRetry={() => {}} />
+        </I18nProvider>,
+      )
+    expect(view('off')).toContain('启动引擎')
+    expect(view('off')).not.toContain('关闭引擎进程')
+    expect(view('failed')).toContain('重试')
+    expect(view('running')).toContain('关闭引擎进程')
+    expect(view('running')).not.toContain('启动引擎')
+  })
+
+  it('引擎进程：启动中写走到哪一步，起不来写原因（#3198）', () => {
+    const view = (phase: EngineProcessPhase, more: { step?: string; reason?: string }) =>
+      renderToString(
+        <I18nProvider i18n={i18n}>
+          <EngineProcessView
+            phase={phase}
+            failure=""
+            {...more}
+            onStart={() => {}}
+            onStop={() => {}}
+            onRetry={() => {}}
+          />
+        </I18nProvider>,
+      )
+    expect(view('starting', { step: '正在启动网关' })).toContain('正在启动网关')
+    expect(view('starting', {})).toContain('进程启动中')
+    expect(view('running', { step: '正在启动网关' })).toContain('进程在跑')
+    expect(view('failed', { reason: 'exec-connect timeout' })).toContain('进程起不来：exec-connect timeout')
   })
 
   it('四种情况的纯判断：有快照、协议不匹配不算没引擎', () => {
