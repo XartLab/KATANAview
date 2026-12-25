@@ -65,6 +65,8 @@ export type ServerConnection = {
   heldBy?: string
   link: string
   reason?: string
+  /** 本机进程启动到哪一步（引擎：account / load / gateway / node）。 */
+  stage?: string
   /** 这个连接对应的交易所账户 uid（服务验过密钥或连上账户通道时读到；重启后还没验过也没连过的没有）：界面据它把台账账户对回连接名（#1670）。 */
   uid?: string
   /** 带交易或提现权限这类要提醒的话。 */
@@ -127,6 +129,7 @@ function parseRow(value: unknown): ServerConnection | null {
     ...(typeof value.uid === 'string' && value.uid !== '' ? { uid: value.uid } : {}),
     link: value.link,
     ...(reason === undefined ? {} : { reason }),
+    ...(typeof value.stage === 'string' ? { stage: value.stage } : {}),
     warnings: strings(value.warnings),
   }
 }

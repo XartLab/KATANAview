@@ -554,9 +554,21 @@ msgstr "全部成交"
 msgid "关"
 msgstr "关"
 
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "关掉后策略不再运行、不再管仓位；已经挂在交易所的止损仍在。"
+msgstr "关掉后策略不再运行、不再管仓位；已经挂在交易所的止损仍在。"
+
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "关联"
 msgstr "关联"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "关闭"
+msgstr "关闭"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "关闭引擎进程"
+msgstr "关闭引擎进程"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "其他"
@@ -802,6 +814,7 @@ msgstr "发给"
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -905,6 +918,10 @@ msgstr "启动"
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "启动（实盘）"
 msgstr "启动（实盘）"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "启动引擎"
+msgstr "启动引擎"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -2546,6 +2563,10 @@ msgstr "确认修改实盘实例的参数"
 msgid "确认全部已升级的提醒"
 msgstr "确认全部已升级的提醒"
 
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "确认关闭引擎进程"
+msgstr "确认关闭引擎进程"
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "确认放宽"
 msgstr "确认放宽"
@@ -3050,6 +3071,30 @@ msgstr "这次运行没有调用工具"
 msgid "这里还不能平仓或撤单。要处理请到交易所的网页或 App。"
 msgstr "这里还不能平仓或撤单。要处理请到交易所的网页或 App。"
 
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "进程启动中"
+msgstr "进程启动中"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "进程在跑"
+msgstr "进程在跑"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "进程已关"
+msgstr "进程已关"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "进程起不来"
+msgstr "进程起不来"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "进程起不来：{reason}"
+msgstr "进程起不来：{reason}"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "进程重启中"
+msgstr "进程重启中"
+
 #: src/panels/run-center/Channels.tsx
 msgid "连不上 Telegram，稍后再试"
 msgstr "连不上 Telegram，稍后再试"
@@ -3140,6 +3185,7 @@ msgstr "通知渠道发送失败"
 msgid "部分成交"
 msgstr "部分成交"
 
+#: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "重试"
 msgstr "重试"
