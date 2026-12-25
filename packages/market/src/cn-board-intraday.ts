@@ -28,7 +28,7 @@ export const ACTIVITY_WINDOW_MIN = 30
 export const CHANGE_BOUND = 30
 const BOUND_EPS = 1e-9
 /**
- * 回看时容许的快照错位（交易分钟）：存档每 60 秒取一次（待定，#2676）、上游的表盘中缓存 60 秒（service 的 sina-flow.ts LIVE_TTL），
+ * 回看时容许的快照错位（交易分钟）：存档每 60 秒取一次（待定，#2676）、上游的表盘中缓存 50 秒（service 的 sina-flow.ts LIVE_TTL），
  * 两份相邻快照最多隔 2 分钟，推导。界面判断曲线断开也用它（隔得比它远就断开，不连线）。
  */
 export const SNAPSHOT_SLACK_MIN = 2
@@ -71,6 +71,52 @@ export function inSession(time: number): boolean {
 export const floorMinute = (time: number): number => Math.floor(time / MINUTE) * MINUTE
 
 const finite = (value: number | null): value is number => typeof value === 'number' && Number.isFinite(value)
+
+/**
+ * 认出不是此刻的快照，换成手上最新的一份。新浪几台机器的缓存不一样新：2026-12-25 实测，开盘到 09:42 给的还有上一个交易日全天的表（行业总成交
+ * 6019 亿），跟当天的（334 亿）交替着来；之后也会先给 1033 亿、半分钟后又给 497 亿。
+ * 总成交额当天只涨不跌，所以：把出现过的几版按先后排，留最长的一串越来越大的，别的都算旧的；一样长留先出现的（后来的那版是
+ * 另一台机器更旧的一份），只有一版对一版时留数小的（刚开盘，大的那版是上一个交易日的）。拿到旧的那一分钟接着用手上最新的一份，跟上游连着两次给同一份是一回事；手上还没有当天的就没有这一分钟。
+ * 09:30 之前存的是底（那时给的一定是上一个交易日的），跟它一样的也算旧的。传进来的要按存的次序。
+ */
+export function dropStale(snapshots: readonly BoardSnapshot[]): BoardSnapshot[] {
+  const sum = (snapshot: BoardSnapshot, value: (row: BoardReading) => number | null) =>
+    snapshot.rows.reduce((total, row) => total + (value(row) ?? 0), 0)
+  const isBase = (snapshot: BoardSnapshot) => tradingMinute(snapshot.time) < 0
+  const versions = new Map<string, number>()
+  const marks = snapshots.map((snapshot) => {
+    const total = sum(snapshot, (row) => row.turnover)
+    const key = [total, sum(snapshot, (row) => row.netInflow), sum(snapshot, (row) => row.changePercent)].join()
+    if (!isBase(snapshot) && !versions.has(key)) versions.set(key, total)
+    return { key, total }
+  })
+  snapshots.forEach((snapshot, index) => {
+    if (isBase(snapshot)) versions.delete(marks[index]!.key)
+  })
+  const list = [...versions].map(([key, total]) => ({ key, total, length: 1, from: -1 }))
+  let end = -1
+  list.forEach((version, index) => {
+    for (let i = 0; i < index; i += 1) {
+      const earlier = list[i]!
+      if (earlier.total <= version.total && earlier.length + 1 > version.length) {
+        version.length = earlier.length + 1
+        version.from = i
+      }
+    }
+    const best = list[end]
+    const single = version.length === 1 && best?.length === 1
+    if (!best || version.length > best.length || (single && version.total < best.total)) end = index
+  })
+  const kept = new Set<string>()
+  for (let i = end; i >= 0; i = list[i]!.from) kept.add(list[i]!.key)
+  let newest: { rows: readonly BoardReading[]; total: number } | null = null
+  return snapshots.flatMap((snapshot, index) => {
+    if (isBase(snapshot)) return []
+    const { key, total } = marks[index]!
+    if (kept.has(key) && (!newest || total >= newest.total)) newest = { rows: snapshot.rows, total }
+    return newest ? [{ ...snapshot, rows: newest.rows }] : []
+  })
+}
 
 /**
  * 清理快照：按分钟从早到晚排、同一分钟留后存的那份；涨跌幅超出 ±30%（带容差）或不是数的板块整点去掉。

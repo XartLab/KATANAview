@@ -27,7 +27,8 @@ const SECTOR_PAGE = 500
 /** 个股排行取一页 100 只：看板一格放得下二三十行，100 只够翻；只问一页，新浪限频严。 */
 const STOCK_PAGE = 100
 const FENLEI: Record<CnBoardType, string> = { industry: '0', concept: '1' }
-const LIVE_TTL = 60_000
+/** 比一分钟短一截：板块盘中快照每 60 秒来取一次，缓存也是 60 秒的话差几毫秒就拿到上一张，隔一分钟才存得上（2026-12-25 实测）。 */
+const LIVE_TTL = 50_000
 const IDLE_TTL = 600_000
 
 const num = (value: unknown): number | null => {

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   boardIntradayTable,
   cleanSnapshots,
+  dropStale,
   lineRows,
   rankRows,
   relayRows,
@@ -48,6 +49,42 @@ describe('清理快照', () => {
     expect(snapshots.map((s) => s.time)).toEqual([at('09:30'), at('09:31')])
     expect(snapshots[0]!.rows.map((r) => r.code)).toEqual(['a'])
     expect(snapshots[1]!.rows[0]!.changePercent).toBe(2)
+  })
+})
+
+describe('认出不是此刻的快照', () => {
+  /** 一版一个总成交额（亿）。 */
+  const atTotal = (hhmm: string, total: number) => snap(hhmm, [board('a', total / 100, total, total)])
+  const left = (list: BoardSnapshot[]) => dropStale(list).map((s) => s.rows[0]!.turnover)
+
+  it('开盘后还夹着上一个交易日全天的表：当天的来之前没有，来了以后用当天最新的顶', () => {
+    // 2026-12-25 新浪行业资金流向实录：09:30 到 09:42。
+    const day = [6019, 6019, 6019, 334, 6019, 6019, 334, 334].map((total, i) => atTotal(`09:3${i}`, total))
+    expect(left(day)).toEqual([334, 334, 334, 334, 334])
+    expect(left([...day, atTotal('09:44', 853), atTotal('09:45', 6019), atTotal('09:46', 1133)])).toEqual([
+      334, 334, 334, 334, 334, 853, 853, 1133,
+    ])
+  })
+  it('只有上一个交易日的表时靠开盘前存的底认出来；没存底就认不出，照给', () => {
+    expect(left([atTotal('09:29', 6019), atTotal('09:30', 6019), atTotal('09:31', 6019)])).toEqual([])
+    expect(left([atTotal('09:30', 6019), atTotal('09:31', 6019)])).toEqual([6019, 6019])
+  })
+  it('几台机器新旧不一：倒回去的那几分钟用手上最新的一份', () => {
+    // 同一天 09:43:55 起每半分钟一问。
+    const day = [853, 1033, 497, 853, 853, 1133].map((total, i) => atTotal(`09:4${i}`, total))
+    expect(left(day)).toEqual([853, 1033, 1033, 1033, 1033, 1133])
+  })
+  it('最后来的是另一台机器没见过的旧版本：还是用真最新的', () => {
+    const day = [853, 1033, 1133, 1392, 1200].map((total, i) => atTotal(`09:4${i}`, total))
+    expect(left(day)).toEqual([853, 1033, 1133, 1392, 1392])
+    expect(left([...day, atTotal('09:46', 1651)])).toEqual([853, 1033, 1133, 1392, 1392, 1651])
+  })
+  it('只有 09:30 之前的是底：收盘后又存到同一份不会把当天最后一版删掉', () => {
+    expect(left([atTotal('14:59', 9000), atTotal('15:00', 9100), atTotal('15:01', 9100)])).toEqual([9000, 9100, 9100])
+  })
+  it('没有成交额的认不出新旧，全留着', () => {
+    const day = [snap('09:31', [board('a', 1)]), snap('09:32', [board('a', 2)]), snap('09:33', [board('a', 1.5)])]
+    expect(dropStale(day)).toHaveLength(3)
   })
 })
 
