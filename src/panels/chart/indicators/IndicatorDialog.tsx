@@ -203,7 +203,7 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
         onCloseAutoFocus={closeAutoFocus(returnFocus)}
       >
         <DialogTitle bare className="kc-visually-hidden">
-          {strategies ? t`策略回测` : t`指标`}
+          {strategies ? t`图表脚本回测` : t`指标`}
         </DialogTitle>
         <DialogDescription bare className="kc-visually-hidden">
           <Trans>搜索内置指标或脚本，一点就添加到当前图表。</Trans>
@@ -272,7 +272,7 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
             [
               ['builtin', t`内置`],
               ['examples', t`示例`],
-              ['strategies', t`策略回测`],
+              ['strategies', t`图表脚本回测`],
               ['scripts', t`我的脚本`],
             ] as const
           ).map(([id, label]) => (

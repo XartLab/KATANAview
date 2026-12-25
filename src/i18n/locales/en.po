@@ -9862,11 +9862,6 @@ msgid "ledger.account.replayBindByAdapter"
 msgstr "The binding and progress of a replay account are changed by the adapter only"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.backtest.title"
-msgstr "Backtest"
-
-#. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.rollbackUnreadable"
 msgstr "The ledger cannot be read after rollback: {detail}"
@@ -10026,6 +10021,11 @@ msgstr "Chart templates"
 #: src/workspace/store.ts
 msgid "图表联动组已变化，请重新选择价格"
 msgstr "The chart link group changed. Select the price again."
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.backtest.title"
+msgstr "Chart script backtest"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

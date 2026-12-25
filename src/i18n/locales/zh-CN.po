@@ -9862,11 +9862,6 @@ msgid "ledger.account.replayBindByAdapter"
 msgstr "回放账户的绑定与进度只由适配器改"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.backtest.title"
-msgstr "回测"
-
-#. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.rollbackUnreadable"
 msgstr "回滚后台账读不出来：{detail}"
@@ -10026,6 +10021,11 @@ msgstr "图表模板"
 #: src/workspace/store.ts
 msgid "图表联动组已变化，请重新选择价格"
 msgstr "图表联动组已变化，请重新选择价格"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.backtest.title"
+msgstr "图表脚本回测"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
