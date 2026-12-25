@@ -7,7 +7,7 @@
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { checkParams, parseParamsSchema } from '@katanaview/market/wire/engine-params'
-import { type EngineInstanceCommand, type EngineInstanceState } from '@katanaview/market/wire/engine'
+import { plainDecimal, type EngineInstanceCommand, type EngineInstanceState } from '@katanaview/market/wire/engine'
 
 type Frame = Record<string, unknown>
 
@@ -35,9 +35,6 @@ export const INSTANCE_TRANSITIONS: Record<
   stop: { running: 'stopped', paused: 'stopped', entries_stopped: 'stopped', risk_paused: 'stopped', error: 'stopped' },
   // 删：只删停了的；删掉后实例从帧里消失（applyInstance 里特办）
   remove: { stopped: 'stopped', error: 'stopped' },
-  // 假引擎里没有待认领的仓，认领指令一律拒
-  adopt_position: {},
-  leave_position: {},
 }
 
 /** 挂策略的 catalog 回答（k-atana attach.catalog_reply 的样子）：一个能挂、一个市场不对挂不了。 */
@@ -91,6 +88,7 @@ export type FakeInstance = {
   symbols: string[]
   params: Record<string, unknown>
   state: EngineInstanceState
+  unclaimed?: { instrument_id: string; quantity: string; avg_price: string; account?: string; live?: boolean }[]
 }
 
 /** 默认两个实例：一个运行中、一个暂停着（暂停的能直接测改参数）。 */
@@ -319,6 +317,24 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     const instance = fake.instances.find((item) => item.id === id)
     if (!instance) return { ok: false, message: `unknown instance "${id}"` }
     const name = String(command.type).slice('instance.'.length)
+    if (name === 'adopt_position' || name === 'leave_position') {
+      // 照 k-atana own_position.answer_position：带来的要和场上待认领的逐条一致。
+      const current = instance.unclaimed ?? []
+      if (!current.length) return { ok: false, message: `实例 ${id} 没有待认领的仓位` }
+      if (!['running', 'paused', 'entries_stopped'].includes(instance.state))
+        return { ok: false, message: `cannot ${name} instance "${id}" while it is ${instance.state}` }
+      const listed = (items: readonly { instrument_id: string; quantity: string }[]) =>
+        items
+          .map((item) => `${item.instrument_id} ${plainDecimal(item.quantity)}`)
+          .sort()
+          .join(', ') || '无'
+      const shown = listed((command.positions ?? []) as { instrument_id: string; quantity: string }[])
+      if (shown !== listed(current))
+        return { ok: false, message: `仓位已从 ${shown} 变成 ${listed(current)}, 请重新确认` }
+      delete instance.unclaimed
+      record(command.type as string, id, undefined)
+      return { ok: true }
+    }
     if (name === 'set_params') {
       if (instance.state !== 'paused')
         return { ok: false, message: `instance "${id}" is ${instance.state}, not paused` }

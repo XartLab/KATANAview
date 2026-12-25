@@ -3,6 +3,7 @@ import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import type { EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import {
   engineFresh,
+  type EngineClaimCommand,
   type EngineInstance,
   type EnginePosition,
   type EngineSnapshot,
@@ -137,13 +138,9 @@ export function heldElsewhere(snapshot: EngineSnapshot, instanceId: string, symb
   )
 }
 
-export type ClaimCommand = 'adopt_position' | 'leave_position'
-
-/** 用户回答前看到的事实：账户、是不是模拟、每条仓的品种与带方向的数量。 */
+/** 用户回答前看到的事实：每条仓的品种、带方向的数量、账户、是不是实盘。 */
 export interface ClaimView {
-  account: string
-  simulated: boolean
-  legs: NonNullable<EngineInstance['unclaimed']>
+  legs: (NonNullable<EngineInstance['unclaimed']>[number] & { account: string; live: boolean })[]
   /** 引擎眼下接不接认领指令。 */
   claimable: boolean
 }
@@ -154,19 +151,19 @@ export interface ClaimView {
  */
 const CLAIM_STATES: ReadonlySet<string> = new Set(['running', 'paused', 'entries_stopped'])
 
-/** 只有认得出的模拟执行端才叫模拟；认不出的一律按实盘说。 */
-const SIMULATED_EXECS: ReadonlySet<string> = new Set(['replay', 'sandbox', 'okx-demo'])
-
-export const claimView = (snapshot: EngineSnapshot, instance: EngineInstance): ClaimView => ({
-  account: instance.account,
-  simulated: SIMULATED_EXECS.has(snapshot.engine.exec),
-  legs: instance.unclaimed ?? [],
+/** 账户与实盘逐条看引擎给的；没给是不是实盘的按实盘说。 */
+export const claimView = (instance: EngineInstance): ClaimView => ({
+  legs: (instance.unclaimed ?? []).map((leg) => ({
+    ...leg,
+    account: leg.account || instance.account,
+    live: leg.live !== false,
+  })),
   claimable: CLAIM_STATES.has(instance.state),
 })
 
 /** 均价不算：它变了，回答接管的还是同样的仓。 */
-const signature = ({ account, simulated, legs }: ClaimView) =>
-  JSON.stringify([account, simulated, legs.map((leg) => `${leg.instrumentId} ${leg.quantity}`).sort()])
+const signature = ({ legs }: ClaimView) =>
+  JSON.stringify(legs.map((leg) => JSON.stringify([leg.instrumentId, leg.quantity, leg.account, leg.live])).sort())
 
 export const sameClaim = (a: ClaimView, b: ClaimView) => signature(a) === signature(b)
 
@@ -176,7 +173,7 @@ export interface ClaimAnswer {
   /** 接管的确认框开着。 */
   confirming: boolean
   pending: boolean
-  /** 引擎或服务没答应时的原话。 */
+  /** 引擎或服务没答应时的原话；在用户重新看过之前不能再回答。 */
   error: string | null
 }
 
@@ -197,6 +194,10 @@ function createClaims(store: EngineStore) {
     const confirming = answers.get(id)?.confirming ?? false
     publish(new Map(answers).set(id, { seen, confirming, pending, error: null }))
   }
+  const forget = (id: string) => {
+    const next = new Map(answers)
+    if (next.delete(id)) publish(next)
+  }
   return {
     get: () => answers,
     subscribe(listener: () => void) {
@@ -210,30 +211,34 @@ function createClaims(store: EngineStore) {
     },
     confirm: (id: string) => patch(id, { confirming: true }),
     cancel: (id: string) => patch(id, { confirming: false }),
-    /** 不在待认领里的实例忘掉；确认框开着的留着，好说明为什么没发。 */
+    forget,
+    /** 不在待认领里的实例忘掉；确认框开着的、发着的、被拒的留着，好说明出了什么事。 */
     prune(waiting: readonly string[]) {
-      const kept = [...answers].filter(([id, answer]) => answer.confirming || waiting.includes(id))
+      const kept = [...answers].filter(
+        ([id, answer]) => answer.confirming || answer.pending || answer.error !== null || waiting.includes(id),
+      )
       if (kept.length !== answers.size) publish(new Map(kept))
     },
     /**
      * 发之前拿最新一帧和用户看过的比，快照过期或对不上就不发。
-     * 指令里只带实例号：引擎还没有「预期数量」参数（k-atana #3862）。
+     * 指令里带的是用户看过的那一份仓，引擎拿它再和场上比（k-atana #3862）。
      * 只记发送中和失败原因；仓从列表里消失只认下一帧快照。
      */
-    async answer(command: ClaimCommand, id: string) {
+    async answer(command: EngineClaimCommand, id: string) {
       const answer = answers.get(id)
       const state = store.get()
-      if (!answer || answer.pending || !engineCurrent(state, Date.now())) return
-      const snapshot = state.view!.snapshot!
-      const instance = snapshot.instances.find((item) => item.id === id)
+      if (!answer || answer.pending || answer.error !== null || !engineCurrent(state, Date.now())) return
+      const instance = state.view!.snapshot!.instances.find((item) => item.id === id)
       if (!instance?.unclaimed?.length) return
-      const latest = claimView(snapshot, instance)
+      const latest = claimView(instance)
       if (!latest.claimable || !sameClaim(answer.seen, latest)) return
-      patch(id, { pending: true, confirming: false, error: null })
-      const result = await store.instance(command, id)
-      patch(id, { pending: false, error: result.ok ? null : result.message })
+      patch(id, { pending: true, confirming: false })
+      const positions = answer.seen.legs.map(({ instrumentId, quantity }) => ({ instrumentId, quantity }))
+      const result = await store.claim(command, id, positions)
+      if (result.ok) return forget(id)
+      patch(id, { pending: false, error: result.message })
       // 被拒多半是场上和这一帧不一样了：重新订阅，立刻拿服务眼下的视图。
-      if (!result.ok) store.retry()
+      store.retry()
     },
   }
 }

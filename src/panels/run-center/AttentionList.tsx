@@ -15,7 +15,7 @@ import {
   type ClaimAnswer,
   type ClaimView,
 } from './attention-model'
-import { ClaimConfirm, ClaimFacts, ClaimRefused, ZeroClaimHint } from './ClaimConfirm'
+import { ClaimConfirm, ClaimFacts, ClaimRefused } from './ClaimConfirm'
 import './attention.css'
 
 /** 引擎的帧眼下能不能当现状看：连着、没过时、协议对得上。 */
@@ -62,7 +62,7 @@ export function AttentionList({
           key={id}
           id={id}
           seen={answer.seen}
-          latest={instance ? claimView(snapshot, instance) : null}
+          latest={instance ? claimView(instance) : null}
           current={current}
           onCancel={() => claims.cancel(id)}
           onRenew={(view) => claims.acknowledge(id, view)}
@@ -79,14 +79,18 @@ export function AttentionList({
           {t`快照过期，现在有没有要处理的事不知道`}
         </p>
         {/* 连不上时发出去的认领：原因不能跟着列表一起藏掉。 */}
-        {unclaimed.map((instance) => (
-          <ClaimError key={instance.id} id={instance.id} answer={answers.get(instance.id)} />
+        {[...answers].map(([id, answer]) => (
+          <ClaimError key={id} id={id} answer={answer} />
         ))}
         {dialogs}
       </>
     )
   const items = attentionItems(snapshot, view?.budgets ?? {}, view?.orderRejects ?? [])
-  const count = items.length + unclaimed.length
+  // 被拒之后仓已经不在待认领里（比如场上数量归零）：引擎的原话还要摆着，看过才收。
+  const gone = [...answers].filter(
+    ([id, answer]) => answer.error !== null && !unclaimed.some((instance) => instance.id === id),
+  )
+  const count = items.length + unclaimed.length + gone.length
   if (count === 0) return <>{dialogs}</>
   return (
     <section className="kc-attention" aria-label={t`要处理`}>
@@ -95,10 +99,18 @@ export function AttentionList({
         <UnclaimedGroup
           key={instance.id}
           instance={instance}
-          view={claimView(snapshot, instance)}
+          view={claimView(instance)}
           answer={answers.get(instance.id)}
           claims={claims}
         />
+      ))}
+      {gone.map(([id, answer]) => (
+        <div key={id} className="kc-attention-claim">
+          <ClaimError id={id} answer={answer} />
+          <Button size="sm" onClick={() => claims.forget(id)}>
+            {t`知道了`}
+          </Button>
+        </div>
       ))}
       {dialogs}
       <ul>
@@ -147,7 +159,8 @@ function UnclaimedGroup({
   const titleId = useId()
   const { id } = instance
   const changed = !!answer && !sameClaim(answer.seen, view)
-  const blocked = (answer?.pending ?? false) || changed
+  const refused = answer?.error != null
+  const blocked = (answer?.pending ?? false) || changed || refused
   useEffect(() => claims.see(id, view), [claims, id, view])
   return (
     <div className="kc-attention-claim" role="group" aria-labelledby={titleId}>
@@ -157,10 +170,9 @@ function UnclaimedGroup({
         <>
           <p>{t`接管：这些仓记到策略名下，之后策略可能会平掉这些仓。`}</p>
           <p>{t`别动：这些仓记为你自己的，策略不碰它们，照常开仓。`}</p>
-          <ZeroClaimHint />
-          {changed && (
+          {(changed || refused) && (
             <p className="kc-run-note is-warn" role="alert">
-              {t`仓位变了，没有发送。上面是现在的数量，看过再回答。`}{' '}
+              {refused ? t`上面是现在的数量，看过再回答。` : t`仓位变了，没有发送。上面是现在的数量，看过再回答。`}{' '}
               <Button size="sm" onClick={() => claims.acknowledge(id, view)}>
                 {t`看过新的数量了`}
               </Button>

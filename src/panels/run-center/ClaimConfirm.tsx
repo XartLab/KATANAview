@@ -4,26 +4,23 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { sameClaim, type ClaimView } from './attention-model'
 
-/** 账户、模拟盘还是实盘、每条仓。分组和确认框写同一份。 */
+/** 每条仓，带它的账户、模拟盘还是实盘。分组和确认框写同一份。 */
 export function ClaimFacts({ view }: { view: ClaimView }) {
   const { t } = useLingui()
-  const { account } = view
   return (
-    <>
-      <p>
-        {t`账户 ${account}`} · <strong>{view.simulated ? t`模拟盘` : t`实盘`}</strong>
-      </p>
-      <ul>
-        {view.legs.map(({ instrumentId, quantity, avgPrice }) => {
-          if (Number(quantity) === 0)
-            return <li key={instrumentId}>{t`${instrumentId} · 数量已经是 0 · 现在回答接管，引擎也会记成你自己的`}</li>
-          const short = quantity.startsWith('-')
-          const direction = short ? t`空` : t`多`
-          const size = short ? quantity.slice(1) : quantity
-          return <li key={instrumentId}>{t`${instrumentId} · ${direction} · 数量 ${size} · 均价 ${avgPrice}`}</li>
-        })}
-      </ul>
-    </>
+    <ul>
+      {view.legs.map(({ instrumentId, quantity, avgPrice, account, live }) => {
+        const short = quantity.startsWith('-')
+        const direction = short ? t`空` : t`多`
+        const size = short ? quantity.slice(1) : quantity
+        return (
+          <li key={instrumentId}>
+            {t`${instrumentId} · ${direction} · 数量 ${size} · 均价 ${avgPrice}`} · {t`账户 ${account}`} ·{' '}
+            <strong>{live ? t`实盘` : t`模拟盘`}</strong>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -33,12 +30,6 @@ export function ClaimRefused() {
   return (
     <p className="kc-run-note is-warn">{t`实例已停止或出错，引擎现在不接认领。只有运行中、暂停、只停开仓时能回答。`}</p>
   )
-}
-
-/** 回执只说收没收下，不说记成了哪种：数量归零的情况要事先讲。 */
-export function ZeroClaimHint() {
-  const { t } = useLingui()
-  return <p>{t`回答时场上数量已经是 0 的品种，即使选接管，引擎也记成你自己的；回执里看不出记成了哪种。`}</p>
 }
 
 /** 接管前的确认。开着的时候仓位变了，确认钮换成「看过新的数量了」，认下新数量才能再确认。焦点不落在确认钮上。 */
@@ -91,7 +82,6 @@ export function ClaimConfirm({
         <p>{t`实例 ${id}`}</p>
         <ClaimFacts view={latest ?? seen} />
         <p className="kc-run-warn">{t`之后策略可能会平掉这些仓`}</p>
-        <ZeroClaimHint />
         {latest !== null && !latest.claimable && <ClaimRefused />}
         {changed && (
           <p className="kc-run-warn" role="alert">

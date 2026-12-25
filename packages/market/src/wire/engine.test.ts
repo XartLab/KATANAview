@@ -11,6 +11,7 @@ import {
   checkSetParams,
   engineAckSchema,
   engineCatalogFrameSchema,
+  ENGINE_CLAIM_OPS,
   ENGINE_INSTANCE_OPS,
   ENGINE_OPS,
   type EngineHost,
@@ -57,7 +58,7 @@ function setup(role: Role, engine?: EngineHost) {
 
 const noInstance: Pick<
   EngineHost,
-  'instance' | 'setParams' | 'setBudget' | 'confirmBudget' | 'tradeLocked' | 'catalog' | 'create'
+  'instance' | 'claim' | 'setParams' | 'setBudget' | 'confirmBudget' | 'tradeLocked' | 'catalog' | 'create'
 > = {
   setBudget: async () => ({ ok: true, effect: 'applied' }),
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
@@ -65,6 +66,7 @@ const noInstance: Pick<
   create: async () => ({ ok: false as const, message: 'no create' }),
   tradeLocked: async () => {},
   instance: async () => ({ ok: true }),
+  claim: async () => ({ ok: true }),
   setParams: async () => ({ ok: true }),
 }
 
@@ -434,7 +436,9 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
 
 describe('实例的 op', () => {
   it('八个 op 只给 ui；每个都是 request', () => {
-    const ops = Object.keys(ENGINE_INSTANCE_OPS).concat('engine.instance.setParams') as (keyof typeof ENGINE_OPS)[]
+    const ops = Object.keys({ ...ENGINE_INSTANCE_OPS, ...ENGINE_CLAIM_OPS }).concat(
+      'engine.instance.setParams',
+    ) as (keyof typeof ENGINE_OPS)[]
     expect(ops).toHaveLength(8)
     for (const op of ops) {
       expect(ENGINE_OPS[op].kind).toBe('request')
@@ -450,6 +454,7 @@ describe('实例的 op', () => {
     const { frames, open } = setup('ui', {
       watch: () => () => {},
       stop: async () => ({ ok: true }),
+      claim: async () => ({ ok: true }),
       setParams: async () => ({ ok: true }),
       setBudget: async () => ({ ok: true, effect: 'applied' }),
       confirmBudget: async () => ({ ok: true, effect: 'applied' }),
@@ -747,6 +752,9 @@ describe('挂策略', () => {
     expect(frame({ unclaimed })?.unclaimed).toEqual([
       { instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-100', avgPrice: '45720.1' },
     ])
+    expect(frame({ unclaimed: [{ ...unclaimed[0], account: 'OKX-001', live: false }] })?.unclaimed).toEqual([
+      { instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-100', avgPrice: '45720.1', account: 'OKX-001', live: false },
+    ])
     expect(frame({ unclaimed: [] })?.unclaimed).toEqual([])
     expect(frame({})).not.toHaveProperty('unclaimed')
   })
@@ -756,6 +764,31 @@ describe('挂策略', () => {
       const ack = { v: 2, type: 'ack', cmd, id: 'Trend-x', ok: false, message: '实例 Trend-x 没有待认领的仓位' }
       expect(engineAckSchema.parse(ack)).toEqual(ack)
     }
+  })
+
+  it('op：认领带着仓位原样交给宿主，不带、空的、数量不是字符串都不收', async () => {
+    const calls: unknown[] = []
+    const { frames, open } = setup('ui', {
+      ...noInstance,
+      watch: () => () => {},
+      stop: async () => ({ ok: true }),
+      claim: async (command, id, positions) => {
+        calls.push([command, id, positions])
+        return { ok: true }
+      },
+    })
+    const positions = [{ instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-0.50' }]
+    open('a', 'engine.instance.adoptPosition', { id: 'i-1', positions })
+    open('b', 'engine.instance.leavePosition', { id: 'i-1', positions })
+    open('c', 'engine.instance.adoptPosition', { id: 'i-1' })
+    open('d', 'engine.instance.adoptPosition', { id: 'i-1', positions: [] })
+    open('e', 'engine.instance.adoptPosition', { id: 'i-1', positions: [{ ...positions[0], quantity: -0.5 }] })
+    await flush()
+    expect(calls).toEqual([
+      ['adopt_position', 'i-1', positions],
+      ['leave_position', 'i-1', positions],
+    ])
+    expect(frames.flatMap((frame) => (frame.type === 'error' ? [frame.id] : []))).toEqual(['c', 'd', 'e'])
   })
 
   it('op：catalog 与 create 只给 ui；ui 的 create 校验形状后原样交给宿主', async () => {

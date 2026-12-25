@@ -314,7 +314,7 @@ export const instanceLed = (state: EngineInstanceState): LedState =>
         : 'danger'
 
 /** 实例菜单里的指令；认领仓位的两条只回答引擎问的那笔仓，不进菜单。 */
-export type InstanceAction = Exclude<EngineInstanceCommand, 'adopt_position' | 'leave_position'>
+export type InstanceAction = EngineInstanceCommand
 
 /**
  * 每个状态下能发哪些指令（docs/architecture/trading/engines.md 桥 v2 的迁移表，界面只给合法的；

@@ -151,10 +151,6 @@ msgstr "{instrument}: this position has no stop order and no protection."
 msgid "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
 msgstr "{instrumentId} · {direction} · quantity {size} · average price {avgPrice}"
 
-#: src/panels/run-center/ClaimConfirm.tsx
-msgid "{instrumentId} · 数量已经是 0 · 现在回答接管，引擎也会记成你自己的"
-msgstr "{instrumentId} · quantity is already 0 · answering take over now is still recorded as yours"
-
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}: {from} → {to}"
@@ -274,6 +270,10 @@ msgstr "Webhook address, or a Telegram Bot Token"
 #: src/panels/run-center/TaskForm.tsx
 msgid "上限（必填，超过就停并写明原因）"
 msgstr ""
+
+#: src/panels/run-center/AttentionList.tsx
+msgid "上面是现在的数量，看过再回答。"
+msgstr "The quantities above are current. Check them before answering."
 
 #: src/panels/run-center/run-center-model.ts
 msgid "下单前拦：超额的单进不了网关"
@@ -1024,10 +1024,6 @@ msgstr "Drawdown gate is not working"
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "回看窗口（根）"
 msgstr "Lookback (bars)"
-
-#: src/panels/run-center/ClaimConfirm.tsx
-msgid "回答时场上数量已经是 0 的品种，即使选接管，引擎也记成你自己的；回执里看不出记成了哪种。"
-msgstr "For an instrument whose quantity is already 0 when you answer, the engine records it as yours even if you choose take over; the reply does not say which was recorded."
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "回补完成后"
@@ -2645,6 +2641,10 @@ msgstr "Watch"
 #: src/panels/run-center/ClaimConfirm.tsx
 msgid "看过新的数量了"
 msgstr "I have seen the new numbers"
+
+#: src/panels/run-center/AttentionList.tsx
+msgid "知道了"
+msgstr "Got it"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"

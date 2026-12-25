@@ -37,6 +37,17 @@ const instanceId = z.string().min(1).max(128)
 const instanceCommandParams = z
   .object({ id: instanceId, reason: z.string().max(ENGINE_STOP_REASON_MAX).optional() })
   .strict()
+// 认领指令带上用户看到的全部待认领仓；数量是带方向的十进制字符串，原样转给引擎（引擎按 Decimal 比场上，对不上就拒）。
+const claimParams = z
+  .object({
+    id: instanceId,
+    positions: z
+      .array(z.object({ instrumentId: z.string().min(1).max(128), quantity: z.string().min(1).max(64) }).strict())
+      .min(1)
+      .max(100),
+  })
+  .strict()
+export type EngineClaimPosition = z.output<typeof claimParams>['positions'][number]
 
 /** 挂策略时的实例名：引擎用它当策略的 strategy_id（订单标签、计划号前缀），规则照 k-atana 策略库的 _ID。 */
 export const ENGINE_INSTANCE_NAME = /^[A-Za-z0-9_]{1,20}$/
@@ -72,9 +83,9 @@ export const ENGINE_OPS = {
   'engine.instance.stopEntries': { kind: 'request', roles: UI, params: instanceCommandParams },
   'engine.instance.resume': { kind: 'request', roles: UI, params: instanceCommandParams },
   'engine.instance.stop': { kind: 'request', roles: UI, params: instanceCommandParams },
-  // 认不出来源的旧仓（k-atana #3848）：是策略的就接管，是用户自己的就别动。没有待认领的由引擎拒，原因原样带回。
-  'engine.instance.adoptPosition': { kind: 'request', roles: UI, params: instanceCommandParams },
-  'engine.instance.leavePosition': { kind: 'request', roles: UI, params: instanceCommandParams },
+  // 认不出来源的旧仓（k-atana #3848）：是策略的就接管，是用户自己的就别动。没有待认领的、和场上不一致的由引擎拒，原因原样带回。
+  'engine.instance.adoptPosition': { kind: 'request', roles: UI, params: claimParams },
+  'engine.instance.leavePosition': { kind: 'request', roles: UI, params: claimParams },
   // 改额度（#1479，ADR 0042）：额度由服务存、服务校验。收紧立刻生效，放宽进冷却（0021）；界面对放宽要先确认。
   'engine.instance.setBudget': {
     kind: 'request',
@@ -103,10 +114,15 @@ export const ENGINE_INSTANCE_OPS = {
   'engine.instance.resume': 'resume',
   'engine.instance.stop': 'stop',
   'engine.instance.remove': 'remove',
+} as const
+export type EngineInstanceCommand = (typeof ENGINE_INSTANCE_OPS)[keyof typeof ENGINE_INSTANCE_OPS]
+
+/** 认领指令单列：它们要带仓位，走不了上面只带实例号的那条路。 */
+export const ENGINE_CLAIM_OPS = {
   'engine.instance.adoptPosition': 'adopt_position',
   'engine.instance.leavePosition': 'leave_position',
 } as const
-export type EngineInstanceCommand = (typeof ENGINE_INSTANCE_OPS)[keyof typeof ENGINE_INSTANCE_OPS]
+export type EngineClaimCommand = (typeof ENGINE_CLAIM_OPS)[keyof typeof ENGINE_CLAIM_OPS]
 
 export type EngineOpName = keyof typeof ENGINE_OPS
 export type EngineOpInput<Op extends EngineOpName> = z.input<(typeof ENGINE_OPS)[Op]['params']>
@@ -293,8 +309,21 @@ const instanceSchema = z
     unclaimed: z
       .array(
         z
-          .object({ instrument_id: name, quantity: num, avg_price: num })
-          .transform((u) => ({ instrumentId: u.instrument_id, quantity: u.quantity, avgPrice: u.avg_price })),
+          // account / live：旧引擎不带，界面按实盘说。
+          .object({
+            instrument_id: name,
+            quantity: num,
+            avg_price: num,
+            account: name.optional(),
+            live: z.boolean().optional(),
+          })
+          .transform((u) => ({
+            instrumentId: u.instrument_id,
+            quantity: u.quantity,
+            avgPrice: u.avg_price,
+            ...(u.account === undefined ? {} : { account: u.account }),
+            ...(u.live === undefined ? {} : { live: u.live }),
+          })),
       )
       .max(100)
       .optional(),
@@ -680,6 +709,12 @@ export type EngineHost = {
   stop(reason?: string): Promise<EngineStopResult>
   /** 实例的暂停、只停开仓、恢复、停止（reason 同上）；交易锁锁着时恢复回 trading_locked，不发给引擎。 */
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineInstanceResult>
+  /** 回答认不出来源的仓：positions 是用户看到的那一份，原样转给引擎。 */
+  claim(
+    command: EngineClaimCommand,
+    id: string,
+    positions: readonly EngineClaimPosition[],
+  ): Promise<EngineInstanceResult>
   /** 改参数：服务先检查（checkSetParams），不过不转发。 */
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
   /** 挂策略的表单数据（问引擎的 catalog）。 */

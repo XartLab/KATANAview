@@ -172,14 +172,14 @@ describe('实例的持仓', () => {
   })
 })
 
-const fakeStore = (shot: EngineSnapshot, receivedAt: number, instanceCall?: EngineStore['instance']) => {
+const fakeStore = (shot: EngineSnapshot, receivedAt: number, claimCall?: EngineStore['claim']) => {
   const view: EngineView = { link: 'connected', url: 'ws://x', snapshot: shot, budgets: {}, receivedAt }
   const state = { view }
   const retry = vi.fn()
   return {
     subscribe: () => () => {},
     get: () => state,
-    instance: instanceCall,
+    claim: claimCall,
     retry,
     /** 换一帧。 */
     push(next: EngineSnapshot, at = Date.now()) {
@@ -254,16 +254,17 @@ describe('认不出来源的仓', () => {
   })
 
   const sent = () => {
-    const call = vi.fn<EngineStore['instance']>(async () => ({ ok: true }))
+    const call = vi.fn<EngineStore['claim']>(async () => ({ ok: true }))
     const store = fakeStore(shot, Date.now(), call)
     const claims = claimsFor(store)
-    claims.see('trend-btc', claimView(shot, shot.instances[0]))
+    claims.see('trend-btc', claimView(shot.instances[0]!))
     return { call, store, claims }
   }
-  const withLegs = (legs: typeof unclaimed, exec = 'sandbox') =>
-    snapshot({ engine: { ...shot.engine, exec }, instances: [instance({ unclaimed: legs })] })
+  const withLegs = (legs: NonNullable<EngineInstance['unclaimed']>) =>
+    snapshot({ instances: [instance({ unclaimed: legs })] })
+  const positions = unclaimed.map(({ instrumentId, quantity }) => ({ instrumentId, quantity }))
 
-  it('接管先开确认框，确认了才发，指令只带实例号', async () => {
+  it('接管先开确认框，确认了才发，指令带用户看到的全部仓', async () => {
     const { call, store, claims } = sent()
     claims.confirm('trend-btc')
     const html = render(shot, Date.now(), store)
@@ -273,14 +274,14 @@ describe('认不出来源的仓', () => {
     expect(html.toLowerCase()).not.toContain('autofocus')
     expect(call).not.toHaveBeenCalled()
     await claims.answer('adopt_position', 'trend-btc')
-    expect(call.mock.calls).toEqual([['adopt_position', 'trend-btc']])
+    expect(call.mock.calls).toEqual([['adopt_position', 'trend-btc', positions]])
     expect(render(shot, Date.now(), store)).not.toContain('role="dialog"')
   })
 
   it('别动一下就发', async () => {
     const { call, claims } = sent()
     await claims.answer('leave_position', 'trend-btc')
-    expect(call.mock.calls).toEqual([['leave_position', 'trend-btc']])
+    expect(call.mock.calls).toEqual([['leave_position', 'trend-btc', positions]])
   })
 
   it.each([
@@ -288,7 +289,8 @@ describe('认不出来源的仓', () => {
     ['方向', withLegs([{ ...unclaimed[0], quantity: '0.50' }, unclaimed[1]])],
     ['品种', withLegs([{ ...unclaimed[0], instrumentId: 'SOL-USDT-SWAP.OKX' }, unclaimed[1]])],
     ['少一条', withLegs([unclaimed[0]])],
-    ['实盘', withLegs(unclaimed, 'okx-live')],
+    ['账户', withLegs([{ ...unclaimed[0]!, account: 'OKX-002' }, unclaimed[1]!])],
+    ['模拟盘或实盘', withLegs([{ ...unclaimed[0]!, live: false }, unclaimed[1]!])],
   ])('看过之后%s变了：不发，要认下新的才行', async (_, next) => {
     const { call, store, claims } = sent()
     claims.confirm('trend-btc')
@@ -300,17 +302,17 @@ describe('认不出来源的仓', () => {
     expect(html).toContain('仓位变了，没有发送。上面是现在的数量，看过再确认。')
     expect(html).toContain('看过新的数量了')
     expect(html).not.toContain('确认接管')
-    claims.acknowledge('trend-btc', claimView(next, next.instances[0]))
+    claims.acknowledge('trend-btc', claimView(next.instances[0]!))
     expect(render(next, Date.now(), store)).toContain('确认接管')
     await claims.answer('adopt_position', 'trend-btc')
     expect(call).toHaveBeenCalledOnce()
   })
 
-  it('均价变了、条目换了顺序：照发', async () => {
+  it('均价变了、条目换了顺序：照发，发的是看过的那一份', async () => {
     const { call, store, claims } = sent()
-    store.push(withLegs([unclaimed[1], { ...unclaimed[0], avgPrice: '45000' }]))
+    store.push(withLegs([unclaimed[1]!, { ...unclaimed[0]!, avgPrice: '45000' }]))
     await claims.answer('leave_position', 'trend-btc')
-    expect(call).toHaveBeenCalledOnce()
+    expect(call.mock.calls).toEqual([['leave_position', 'trend-btc', positions]])
   })
 
   it('快照过期或仓没了：不发', async () => {
@@ -323,7 +325,7 @@ describe('认不出来源的仓', () => {
   })
 
   it('确认框：仓没了或快照过期时说明没发，不能确认', () => {
-    const seen = claimView(shot, shot.instances[0])
+    const seen = claimView(shot.instances[0]!)
     const dialog = (latest: ClaimView | null, current: boolean) =>
       renderToString(
         <I18nProvider i18n={i18n}>
@@ -345,30 +347,63 @@ describe('认不出来源的仓', () => {
   })
 
   it.each([
-    ['replay', '模拟盘'],
-    ['sandbox', '模拟盘'],
-    ['okx-demo', '模拟盘'],
-    ['okx-live', '实盘'],
-    ['binance-something', '实盘'],
-  ])('分组写账户和 %s → %s，不写账户 uid', (exec, label) => {
-    const next = { ...withLegs(unclaimed, exec), account: { accountId: 'uid-998877', balances: [] } }
+    [{ account: 'OKX-002', live: false }, 'OKX-002', '模拟盘'],
+    [{ account: 'OKX-002', live: true }, 'OKX-002', '实盘'],
+    // 旧引擎两项都不带：账户取实例的，按实盘说；执行端是模拟的也不改口。
+    [{}, 'OKX-001', '实盘'],
+  ])('逐条写账户和模拟盘/实盘 %o，不写账户 uid', (extra, account, label) => {
+    const next = {
+      ...withLegs([{ ...unclaimed[0]!, ...extra }]),
+      account: { accountId: 'uid-998877', balances: [] },
+    }
     const html = render(next, Date.now()).replaceAll('<!-- -->', '')
-    expect(html).toContain(`账户 OKX-001 · <strong>${label}</strong>`)
+    expect(html).toContain(`账户 ${account} · <strong>${label}</strong>`)
     expect(html.slice(html.indexOf('kc-attention-claim'), html.indexOf('是我自己的'))).not.toContain('uid-998877')
   })
 
-  it('引擎不答应：条目还在，原因原样写出，刷新一次；快照过期也不藏原因', async () => {
-    const refuse: EngineStore['instance'] = async () => ({ ok: false, message: 'ack timeout: engine did not answer' })
-    const store = fakeStore(shot, Date.now(), refuse)
-    claimsFor(store).see('trend-btc', claimView(shot, shot.instances[0]))
-    await claimsFor(store).answer('leave_position', 'trend-btc')
+  const mismatch = '仓位已从 BTC-USDT-SWAP.OKX -0.50 变成 BTC-USDT-SWAP.OKX -0.7, 请重新确认'
+  const refuse: EngineStore['claim'] = async () => ({ ok: false, message: mismatch })
+
+  it('引擎不答应：原因原样写出、刷新一次，重新看过之前不能再答；快照过期也不藏原因', async () => {
+    const call = vi.fn(refuse)
+    const store = fakeStore(shot, Date.now(), call)
+    const claims = claimsFor(store)
+    claims.see('trend-btc', claimView(shot.instances[0]!))
+    await claims.answer('leave_position', 'trend-btc')
+    await claims.answer('leave_position', 'trend-btc')
+    expect(call).toHaveBeenCalledOnce()
     expect(store.retry).toHaveBeenCalledOnce()
-    for (const receivedAt of [Date.now(), 0]) {
+    for (const receivedAt of [0, Date.now()]) {
       store.push(shot, receivedAt)
       const html = render(shot, receivedAt, store)
-      expect(html).toContain('trend-btc 的认领没成功：ack timeout: engine did not answer')
+      expect(html).toContain(`trend-btc 的认领没成功：${mismatch}`)
       expect(html.includes('是我自己的，别动')).toBe(receivedAt !== 0)
     }
+    expect(render(shot, Date.now(), store)).toContain('看过新的数量了')
+    expect(render(shot, Date.now(), store)).toMatch(/<button[^>]*disabled=""[^>]*>是我自己的，别动/)
+    claims.acknowledge('trend-btc', claimView(shot.instances[0]!))
+    await claims.answer('leave_position', 'trend-btc')
+    expect(call).toHaveBeenCalledTimes(2)
+  })
+
+  it('数量归零被拒、仓从列表里没了：引擎的原话还摆着，看过才收', async () => {
+    let store!: ReturnType<typeof fakeStore>
+    store = fakeStore(shot, Date.now(), async () => {
+      // 拒绝回来之前，新快照已经不带这些仓了。
+      store.push(snapshot())
+      claimsFor(store).prune([])
+      return { ok: false, message: mismatch }
+    })
+    const claims = claimsFor(store)
+    claims.see('trend-btc', claimView(shot.instances[0]!))
+    await claims.answer('leave_position', 'trend-btc')
+    claims.prune([])
+    const html = render(snapshot(), Date.now(), store)
+    expect(html).toContain('要处理 · 1 件')
+    expect(html).toContain(mismatch)
+    expect(html).toContain('知道了')
+    claims.forget('trend-btc')
+    expect(render(snapshot(), Date.now(), store)).not.toContain('kc-attention')
   })
 
   it.each(['stopped', 'error', 'risk_paused'] as const)(
@@ -389,19 +424,7 @@ describe('认不出来源的仓', () => {
   )
 
   it('服务的风控暂停在引擎那边是 paused：照样能认领', () => {
-    expect(claimView(shot, instance({ unclaimed, state: 'paused' })).claimable).toBe(true)
-  })
-
-  it('数量归零：写明已经是 0、接管也记成自己的', () => {
-    const next = withLegs([{ ...unclaimed[0], quantity: '0' }])
-    const { store, claims } = sent()
-    store.push(next)
-    claims.acknowledge('trend-btc', claimView(next, next.instances[0]))
-    claims.confirm('trend-btc')
-    const html = render(next, Date.now(), store)
-    expect(html).toContain('BTC-USDT-SWAP.OKX · 数量已经是 0 · 现在回答接管，引擎也会记成你自己的')
-    expect(html).not.toContain('多 · 数量 0')
-    expect(html).toContain('回执里看不出记成了哪种')
+    expect(claimView(instance({ unclaimed, state: 'paused' })).claimable).toBe(true)
   })
 
   it('引擎答应了也不当处理完：下一帧还带着就还列着', async () => {
