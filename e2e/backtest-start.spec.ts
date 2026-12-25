@@ -56,9 +56,10 @@ const push = (engine: FakeEngine) =>
     }),
   )
 
-const test = base.extend<{ engine: FakeEngine & { running: boolean } }>({
-  engine: async ({ browserName: _browserName }, use) => {
-    const engine = Object.assign(await startFakeEngine(), { running: true })
+const test = base.extend<{ engine: FakeEngine & { running: boolean }; engineRunning: boolean }>({
+  engineRunning: [true, { option: true }],
+  engine: async ({ engineRunning }, use) => {
+    const engine = Object.assign(await startFakeEngine(), { running: engineRunning })
     engine.instances = []
     engine.catalog = catalog()
     // 真引擎每秒推一帧；停推界面就算「没有回音」。
@@ -246,19 +247,22 @@ test.describe('引擎没起', () => {
   })
 })
 
-test('backtest-start：引擎断了、交易锁着都先等，好了自动打开启动窗口', async ({ page, engine, rig: _rig }) => {
-  test.setTimeout(150_000)
-  engine.running = false
-  await startFromBacktest(page)
-  const waiting = page.getByRole('status').filter({ hasText: '还没启动 crypto_tsmom' })
-  await expect(waiting).toContainText('让引擎跑起来，启动窗口会自动打开')
-  await expect(waiting.getByRole('link', { name: '怎么启动' })).toBeVisible()
-  await page.getByRole('button', { name: '交易锁' }).click()
-  engine.running = true
-  await expect(waiting).toContainText('交易已锁定。解开交易锁后会自动打开启动窗口')
-  await shot(page, 'locked')
-  await page.getByRole('button', { name: '交易锁' }).click()
-  await expect(dialogOf(page)).toContainText(`时间序列动量 · ${VERSION}`)
+test.describe('引擎没回音', () => {
+  // 一帧都不推：测试里再停就晚了，先推出去的那帧几秒内还算连着
+  test.use({ engineRunning: false })
+  test('backtest-start：引擎断了、交易锁着都先等，好了自动打开启动窗口', async ({ page, engine, rig: _rig }) => {
+    test.setTimeout(150_000)
+    await startFromBacktest(page)
+    const waiting = page.getByRole('status').filter({ hasText: '还没启动 crypto_tsmom' })
+    await expect(waiting).toContainText('让引擎跑起来，启动窗口会自动打开')
+    await expect(waiting.getByRole('link', { name: '怎么启动' })).toBeVisible()
+    await page.getByRole('button', { name: '交易锁' }).click()
+    engine.running = true
+    await expect(waiting).toContainText('交易已锁定。解开交易锁后会自动打开启动窗口')
+    await shot(page, 'locked')
+    await page.getByRole('button', { name: '交易锁' }).click()
+    await expect(dialogOf(page)).toContainText(`时间序列动量 · ${VERSION}`)
+  })
 })
 
 test('backtest-start：手动启动时，在品种和参数框按回车不启动', async ({ page, engine, rig: _rig }) => {
