@@ -57,7 +57,54 @@ export const engineCreateSchema = z
   .strict()
 export type EngineCreateInput = z.input<typeof engineCreateSchema>
 
+// ---- 引擎的节点限额（k-atana#3838、#3840）：引擎持有，写在 engine.toml，界面经桥读和改 ----
+
+export const ENGINE_LIMIT_FIELDS = [
+  'max_notional',
+  'max_daily_loss',
+  'max_position_notional',
+  'price_band',
+  'max_quote_age',
+  'max_spread_bps',
+  'max_fills_per_window',
+  'fill_window_secs',
+] as const
+export type EngineLimitField = (typeof ENGINE_LIMIT_FIELDS)[number]
+
+// 金额与比例是十进制字符串，个数和秒是整数，null 是不查。
+const engineLimitValue = z.union([z.string().max(64), z.number().int(), z.null()])
+export type EngineLimitValue = z.output<typeof engineLimitValue>
+export type EngineLimitValues = Partial<Record<EngineLimitField, EngineLimitValue>>
+
 export const ENGINE_OPS = {
+  'engine.limits.set': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        values: z.partialRecord(z.enum(ENGINE_LIMIT_FIELDS), engineLimitValue),
+        confirmed: z.boolean(),
+        // 放宽时带界面看到的现值，引擎对不上就拒。
+        expected: z.partialRecord(z.enum(ENGINE_LIMIT_FIELDS), engineLimitValue).optional(),
+        reason: z.string().max(500),
+      })
+      .strict(),
+  },
+  'engine.limits.confirm': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        fields: z.array(z.enum(ENGINE_LIMIT_FIELDS)).min(1),
+        expected: z.partialRecord(z.enum(ENGINE_LIMIT_FIELDS), engineLimitValue),
+      })
+      .strict(),
+  },
+  'engine.limits.cancel': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ fields: z.array(z.enum(ENGINE_LIMIT_FIELDS)).optional() }).strict(),
+  },
   // 引擎的现状：先推一次，之后每收到桥的一帧、或服务和桥的连接变了就推。只读。
   'engine.watch': { kind: 'stream', roles: UI, params: z.object({}).strict() },
   // 叫引擎停：只撤未成交的入场单，止损留在交易所（引擎一侧的约定）。回答是桥的回执，桥不在就是失败。
@@ -374,6 +421,16 @@ export const engineSnapshotSchema = z
         // 引擎为什么停着（面板停止过、要人在本机 engine --resume 才解）；没停为 null，旧引擎不带。
         halted: z.string().max(2000).nullable().optional(),
         ts: ms.nullable(),
+        // 旧引擎不带这两个键。
+        limits: z.partialRecord(z.enum(ENGINE_LIMIT_FIELDS), engineLimitValue).optional(),
+        limits_pending: z
+          .partialRecord(
+            z.enum(ENGINE_LIMIT_FIELDS),
+            z.object({ value: engineLimitValue, confirmable_at: z.string().max(64), expires_at: z.string().max(64) }),
+          )
+          .optional(),
+        limits_editable: z.boolean().optional(),
+        real_money: z.boolean().optional(),
       })
       .passthrough(),
     account: z.object({
@@ -401,6 +458,14 @@ export const engineSnapshotSchema = z
       state: s.engine.state,
       halted: s.engine.halted ?? null,
       ts: s.engine.ts,
+      ...(s.engine.limits
+        ? {
+            limits: s.engine.limits,
+            limitsPending: s.engine.limits_pending ?? {},
+            limitsEditable: s.engine.limits_editable ?? false,
+            realMoney: s.engine.real_money ?? false,
+          }
+        : {}),
     },
     account: { accountId: s.account.account_id, balances: s.account.balances },
     strategies: s.strategies,
@@ -434,6 +499,9 @@ export const engineAckSchema = z.object({
   type: z.literal('ack'),
   cmd: z.enum([
     'stop',
+    'limits.set',
+    'limits.confirm',
+    'limits.cancel',
     'instance.pause',
     'instance.stop_entries',
     'instance.resume',
@@ -581,6 +649,8 @@ export type EngineView = {
 }
 
 export type EngineStopResult = { ok: true } | { ok: false; message: string }
+/** 改限额、取消待生效的结果：成功时引擎也可能带一句话（比如几点才生效），原样显示。 */
+export type EngineLimitsResult = { ok: true; message?: string } | { ok: false; message: string }
 /** 实例指令的结果：交易锁锁着时恢复由服务拒（trading_locked，#1494），不转发给引擎。 */
 export type EngineInstanceResult = EngineStopResult | { ok: false; error: 'trading_locked'; message: string }
 
@@ -633,6 +703,17 @@ export type EngineHost = {
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineInstanceResult>
   /** 改参数：服务先检查（checkSetParams），不过不转发。 */
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
+  /** 改节点限额；放宽要 confirmed（用户在确认框点过）。 */
+  setLimits(
+    values: EngineLimitValues,
+    confirmed: boolean,
+    expected: EngineLimitValues | undefined,
+    reason: string,
+  ): Promise<EngineLimitsResult>
+  /** 真钱账户：冷却满了的放宽再确认一次才生效。 */
+  confirmLimits(fields: EngineLimitField[], expected: EngineLimitValues): Promise<EngineLimitsResult>
+  /** 取消还在冷却的放宽；不给 fields 是全部。 */
+  cancelLimits(fields?: EngineLimitField[]): Promise<EngineLimitsResult>
   /** 挂策略的表单数据（问引擎的 catalog）。 */
   catalog(): Promise<EngineCatalogResult>
   /** 挂策略：服务先检查（checkCreate），过了转给引擎；成功且带了额度就存下额度。 */

@@ -396,7 +396,11 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           if (ack.success)
             settle(
               ack.data.ok
-                ? { ok: true, ...(ack.data.instance ? { instance: ack.data.instance } : {}) }
+                ? {
+                    ok: true,
+                    ...(ack.data.instance ? { instance: ack.data.instance } : {}),
+                    ...(ack.data.cmd.startsWith('limits.') && ack.data.message ? { message: ack.data.message } : {}),
+                  }
                 : { ok: false, message: ack.data.message ?? 'the engine gave no reason' },
               ack.data.id === undefined ? ack.data.cmd : `${ack.data.cmd}|${ack.data.id}`,
             )
@@ -570,6 +574,10 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       if (refused) return refused
       return send({ type: 'instance.set_params', id, params }, 'set_params')
     },
+    setLimits: (values, confirmed, expected, reason) =>
+      send({ type: 'limits.set', values, confirmed, ...(expected ? { expected } : {}), reason }, 'set_limits'),
+    confirmLimits: (fields, expected) => send({ type: 'limits.confirm', fields, expected }, 'confirm_limits'),
+    cancelLimits: (fields) => send({ type: 'limits.cancel', ...(fields ? { fields } : {}) }, 'cancel_limits'),
     catalog: askCatalog,
     async create(input): Promise<EngineCreateResult> {
       const catalog = lastCatalog ?? (await askCatalog().then((result) => (result.ok ? result.catalog : null)))

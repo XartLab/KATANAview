@@ -57,9 +57,12 @@ function setup(role: Role, engine?: EngineHost) {
 
 const noInstance: Pick<
   EngineHost,
-  'instance' | 'setParams' | 'setBudget' | 'confirmBudget' | 'tradeLocked' | 'catalog' | 'create'
+  'instance' | 'setParams' | 'setBudget' | 'confirmBudget' | 'setLimits' | 'confirmLimits' | 'cancelLimits' | 'tradeLocked' | 'catalog' | 'create'
 > = {
   setBudget: async () => ({ ok: true, effect: 'applied' }),
+  setLimits: async () => ({ ok: true as const }),
+  confirmLimits: async () => ({ ok: true as const }),
+  cancelLimits: async () => ({ ok: true as const }),
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   create: async () => ({ ok: false as const, message: 'no create' }),
@@ -434,6 +437,9 @@ describe('实例的 op', () => {
       stop: async () => ({ ok: true }),
       setParams: async () => ({ ok: true }),
       setBudget: async () => ({ ok: true, effect: 'applied' }),
+      setLimits: async () => ({ ok: true as const }),
+      confirmLimits: async () => ({ ok: true as const }),
+      cancelLimits: async () => ({ ok: true as const }),
       confirmBudget: async () => ({ ok: true, effect: 'applied' }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
       create: async () => ({ ok: false as const, message: 'no create' }),

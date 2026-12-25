@@ -622,7 +622,21 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         }
         inFlight += 1
         const run =
-          engine === 'engine.stop'
+          engine === 'engine.limits.set'
+            ? host.setLimits(
+                (input as EngineOpInput<'engine.limits.set'>).values,
+                (input as EngineOpInput<'engine.limits.set'>).confirmed,
+                (input as EngineOpInput<'engine.limits.set'>).expected,
+                (input as EngineOpInput<'engine.limits.set'>).reason,
+              )
+            : engine === 'engine.limits.confirm'
+              ? host.confirmLimits(
+                  (input as EngineOpInput<'engine.limits.confirm'>).fields,
+                  (input as EngineOpInput<'engine.limits.confirm'>).expected,
+                )
+              : engine === 'engine.limits.cancel'
+              ? host.cancelLimits((input as EngineOpInput<'engine.limits.cancel'>).fields)
+              : engine === 'engine.stop'
             ? host.stop(stopReason((input as EngineOpInput<'engine.stop'>).reason))
             : engine === 'engine.instance.confirmBudget'
               ? host.confirmBudget((input as EngineOpInput<'engine.instance.confirmBudget'>).id)
