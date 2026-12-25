@@ -25,11 +25,12 @@ export type SpanScrubProps = {
   gaps: readonly (readonly [number, number])[]
   lines: readonly { board: FlowBoard; tone: 'up' | 'down' | 'picked' }[]
   onSpan: (span: Span) => void
+  testId?: string
 }
 
 type Grab = { how: 'from' | 'to' | 'all'; at: number; from: number; to: number }
 
-export function SpanScrub({ from, to, end, gaps, lines, onSpan }: SpanScrubProps) {
+export function SpanScrub({ from, to, end, gaps, lines, onSpan, testId = 'money-span' }: SpanScrubProps) {
   const { t } = useLingui()
   const grab = useRef<Grab | null>(null)
   const put = (a: number, b: number) => onSpan(spanFrom(a, b, end))
@@ -110,7 +111,7 @@ export function SpanScrub({ from, to, end, gaps, lines, onSpan }: SpanScrubProps
     <div className="kc-ms-day">
       <div
         className="kc-ms-track"
-        data-testid="money-span"
+        data-testid={testId}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={drop}

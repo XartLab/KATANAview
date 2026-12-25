@@ -140,7 +140,8 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     // 指数：顶上一条市场状态，上证指数有点位；市场宽度那一格的第二个页签是九只指数的表。
     const strip = tile(page, '市场状态')
     await expect(strip.getByText('上证指数', { exact: true })).toBeVisible({ timeout: 30_000 })
-    await expect(strip.locator('.kc-an-headline-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
+    await expect(strip.locator('.kc-mh-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
+    await expect(strip.locator('[data-cell="breadth"] .kc-mh-value')).toHaveText('1,950/160/2,650')
     // 涨跌分布：市场全景条里的涨平跌家数，十一档的柱，柱顶都是家数（#2194）。
     const breadth = tile(page, '市场宽度')
     await expect(breadth.locator('[data-slot="pulse-count"]').first()).toContainText(/上涨\s*1,950/)
@@ -157,10 +158,10 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     // 榜单：涨幅榜与成交额榜都有行，涨幅榜在前、成交额榜第一名是模拟创业板。
     await expect(tile(page, '涨幅榜').locator('[data-row]').first()).toContainText('模拟')
     await expect(tile(page, '成交额榜').locator('[data-row]').first()).toContainText('模拟创业板')
-    // 每一格都有数：没有一格停在「未接到数据」「取数中」这种铭牌上；来源写在看板头上一次，是车道里的模拟行情。
+    // 每一格都有数：没有一格停在「未接到数据」「取数中」这种铭牌上；看板头与格底不写来源（#3124），在格头的 ⓘ 里。
     await expect(board(page).locator('.kc-board-idle')).toHaveCount(0)
     await expect(board(page).locator('.kc-board-lack')).toHaveCount(0)
-    await expect(board(page).locator('.kc-board-sources')).toHaveText(/^来源 · 模拟行情 · \d+ 秒刷新 · 非官方 API$/)
+    await expect(board(page)).not.toContainText('来源 ·')
     await expect(board(page)).not.toContainText(/USDT/)
     // 格子不裁（#2870）：市场宽度那一格先摆全景条，1600×900 下整条连数据时间都在格子里，涨跌家数的大字不被格底与来源行切掉；格头里没有件越界。
     await expect.poll(() => pulseFits(breadth)).toEqual({ counts: true, whole: true })
@@ -247,6 +248,6 @@ test.fixme('J10 第 4 步起：换交易日只换了涨停梯队与情绪，指�
     // 其余每一格也是那天的：涨跌分布的数据时间写着 9 月 29 日，顶上市场状态的涨平跌家数不再是 9 月 30 日的 1950 / 160 / 2650。
     await expect(tile(page, '市场宽度')).toContainText('2026-09-29')
     await expect(tile(page, '市场宽度')).not.toContainText('2026-09-30')
-    await expect(tile(page, '市场状态')).not.toContainText('1950 / 160 / 2650')
+    await expect(tile(page, '市场状态').locator('[data-cell="breadth"] .kc-mh-value')).not.toHaveText('1,950/160/2,650')
   })
 })

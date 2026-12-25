@@ -1,0 +1,163 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「打板赚不赚」（SealOutcomeView.tsx，#3124）：散点图与下面能框的时间条左右对齐（36px 的刻度列、右边留 8px）。 */
+
+.kc-an-stack.is-column:has(.kc-so) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-so) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-so {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 220px;
+  container: seal-outcome / size;
+}
+.kc-so p {
+  display: flex;
+  overflow: hidden;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-so b,
+.kc-so strong {
+  color: var(--ink-100);
+  font-weight: 700;
+}
+.kc-so span {
+  white-space: nowrap;
+}
+.kc-so strong[data-tone='up'] {
+  color: var(--pnl-up);
+}
+.kc-so strong[data-tone='down'] {
+  color: var(--pnl-down);
+}
+.kc-so-plot {
+  position: relative;
+  flex: 1;
+  min-height: 60px;
+}
+.kc-so-plot svg {
+  position: absolute;
+  inset: 0;
+}
+.kc-so-plot text {
+  fill: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  text-anchor: end;
+}
+.kc-so-grid {
+  stroke: var(--line-100);
+}
+.kc-so-grid[data-zero] {
+  stroke: var(--ink-400);
+}
+.kc-so-span {
+  fill: color-mix(in srgb, var(--signal-amber) 7%, transparent);
+}
+.kc-so-dot,
+.kc-so-broken,
+.kc-so-held {
+  cursor: pointer;
+}
+.kc-so-dot {
+  fill: var(--ink-300);
+  fill-opacity: 0.75;
+}
+.kc-so-dot[data-tone='up'] {
+  fill: var(--pnl-up);
+}
+.kc-so-dot[data-tone='down'] {
+  fill: var(--pnl-down);
+}
+.kc-so-broken {
+  fill: transparent;
+  stroke: var(--ink-100);
+}
+.kc-so-held {
+  stroke: var(--pnl-up);
+  stroke-width: 2;
+}
+.kc-so-plot [data-out] {
+  opacity: 0.18;
+}
+.kc-so-time {
+  flex: none;
+}
+/* 这里只框时间，不画钱的线：时间条矮一点。 */
+.kc-so-time .kc-ms-track {
+  height: 18px;
+}
+.kc-so-time .kc-ms-track svg {
+  display: none;
+}
+.kc-so .kc-so-line {
+  height: 18px;
+  font: var(--text-caption) var(--font-sans);
+  line-height: 18px;
+}
+.kc-so-line i {
+  font-style: normal;
+}
+.kc-so-line button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-200);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-so .kc-so-key {
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-so-key [data-mark]::before {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  content: '';
+}
+.kc-so-key [data-mark='dot']::before {
+  border-radius: 50%;
+  background: var(--ink-300);
+}
+.kc-so-key [data-mark='broken']::before {
+  border: 1px solid var(--ink-100);
+  transform: rotate(45deg) scale(0.85);
+}
+.kc-so-key [data-mark='held']::before {
+  width: 2px;
+  height: 10px;
+  background: var(--pnl-up);
+}
+.kc-so-empty {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+/* 格子矮：先让出图例，再让出行业那一行，图留够。 */
+@container seal-outcome (height < 270px) {
+  .kc-so .kc-so-key {
+    display: none;
+  }
+}
+@container seal-outcome (height < 235px) {
+  .kc-so .kc-so-line:nth-last-child(2) {
+    display: none;
+  }
+}
