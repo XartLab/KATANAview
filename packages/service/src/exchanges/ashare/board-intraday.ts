@@ -189,6 +189,19 @@ const readingsOf = (rows: readonly DatasetRow[]): BoardReading[] =>
   })
 
 const isOurs = (dataset: string) => CN_BOARD_INTRADAY_DATASETS.some((definition) => definition.id === dataset)
+/**
+ * 认新旧要把出现过的几版两两比过，存满一天约 50 毫秒（2026-12-25 本机实测 242 份 × 181 个板块）；几个格子每分钟都来读，
+ * 没存进新的就用上次认好的。
+ */
+const settled = new WeakMap<readonly BoardSnapshot[], { count: number; fresh: BoardSnapshot[] }>()
+function freshOf(stored: readonly BoardSnapshot[]): BoardSnapshot[] {
+  const hit = settled.get(stored)
+  if (hit?.count === stored.length) return hit.fresh
+  const fresh = dropStale(stored)
+  settled.set(stored, { count: stored.length, fresh })
+  return fresh
+}
+
 /** 开盘前多少分钟里存底。 */
 const BASE_MIN = 30
 const openOf = (date: string) => Date.parse(`${date}T09:30:00Z`) - BEIJING
@@ -305,7 +318,7 @@ export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntraday
             throw new BoardIntradayError('not_ready', `${date} 09:30 开盘后才有第一份板块盘中快照`)
           if (!isTradingDay(date, 'cn')) throw new BoardIntradayError('non_trading_day', `${date} 不是交易日`)
           const stored = await store.load(date, args.type)
-          const snapshots = dropStale(stored)
+          const snapshots = freshOf(stored)
           if (snapshots.length === 0) {
             if (date === today && stored.some((snapshot) => inSession(snapshot.time)))
               throw new BoardIntradayError('not_ready', '上游给的还是上一个交易日的板块资金流向，过几分钟再看')

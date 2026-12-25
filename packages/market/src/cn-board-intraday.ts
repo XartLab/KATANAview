@@ -77,53 +77,65 @@ const finite = (value: number | null): value is number => typeof value === 'numb
  */
 export const HOLD_MAX_MIN = 5
 
+/** 出现过的一版：每个板块的成交额（按 codes 的次序；没有这个板块是 undefined）、以它收尾的最长一串有几版、前一版是谁。 */
+type Version = { turnover: (number | null | undefined)[]; size: number; length: number; from: number }
+
+/** 从 a 到 b 总成交额多了多少，只加两边都有的板块；共有的不到一半是残表，比不了，回 null。 */
+function growth(a: Version, b: Version): number | null {
+  let [shared, more] = [0, 0]
+  for (let i = 0; i < a.turnover.length; i += 1) {
+    const [left, right] = [a.turnover[i], b.turnover[i]]
+    if (left === undefined || right === undefined) continue
+    shared += 1
+    if (left !== null && right !== null) more += right - left
+  }
+  return shared * 2 >= Math.max(a.size, b.size) ? more : null
+}
+
 /**
  * 认出不是此刻的快照，换成手上最新的一份。新浪几台机器的缓存不一样新：2026-12-25 实测，开盘到 09:42 给的还有上一个交易日全天的表
  * （行业总成交 6019 亿），跟当天的（334 亿）交替着来；之后也会先给 1033 亿、半分钟后又给 497 亿。
  * 总成交额当天只涨不跌，所以：把出现过的几版按先后排，留最长的一串越来越大的，别的都算旧的；一样长留先出现的（后来的那版是
- * 另一台机器更旧的一份），只有一版对一版时留数小的（刚开盘，大的那版是上一个交易日的）。总额只加每一份都有成交额的板块：少给一个
- * 板块总额会低一截，那不是旧的。
+ * 另一台机器更旧的一份），只有一版对一版时留数小的（刚开盘，大的那版是上一个交易日的）。两版只比都有的板块：少给一个板块总额会低
+ * 一截，那不是旧的；只剩几个板块的残表跟谁都接不上，留不下来。
  * 拿到旧的那一分钟接着用手上最新的一份，跟上游连着两次给同一份是一回事；手上还没有当天的、连着超过 HOLD_MAX_MIN 分钟的，和最后
  * 几分钟都是旧的，就没有那一分钟（表的时刻不能比内容新）。
  * 09:30 之前存的是底（那时给的一定是上一个交易日的），跟它一样的也算旧的。传进来的要按存的次序。
  */
 export function dropStale(snapshots: readonly BoardSnapshot[]): BoardSnapshot[] {
   const isBase = (snapshot: BoardSnapshot) => tradingMinute(snapshot.time) < 0
-  const shared = snapshots.reduce<Set<string> | null>(
-    (before, { rows }) =>
-      new Set(rows.flatMap((row) => (row.turnover !== null && (before?.has(row.code) ?? true) ? [row.code] : []))),
-    null,
-  )
-  const sum = (rows: readonly BoardReading[], value: (row: BoardReading) => number | null) =>
-    rows.reduce((total, row) => total + (value(row) ?? 0), 0)
-  const versions = new Map<string, number>()
-  const keys = snapshots.map((snapshot) => {
-    const { rows } = snapshot
-    const total = sum(rows, (row) => (shared?.has(row.code) ? row.turnover : null))
-    const key = [total, rows.length, sum(rows, (row) => row.netInflow), sum(rows, (row) => row.changePercent)].join()
-    if (!isBase(snapshot) && !versions.has(key)) versions.set(key, total)
-    return key
+  const keyOf = ({ rows }: BoardSnapshot) =>
+    rows.map((row) => [row.code, row.turnover, row.netInflow, row.changePercent].join()).join(';')
+  const keys = snapshots.map(keyOf)
+  const base = new Set(keys.filter((_, index) => isBase(snapshots[index]!)))
+  const codes = [...new Set(snapshots.flatMap(({ rows }) => rows.map((row) => row.code)))]
+
+  const versions = new Map<string, Version>()
+  snapshots.forEach(({ rows }, index) => {
+    const key = keys[index]!
+    if (base.has(key) || versions.has(key)) return
+    const byCode = new Map(rows.map((row) => [row.code, row.turnover]))
+    versions.set(key, { turnover: codes.map((code) => byCode.get(code)), size: byCode.size, length: 1, from: -1 })
   })
-  snapshots.forEach((snapshot, index) => {
-    if (isBase(snapshot)) versions.delete(keys[index]!)
-  })
-  const list = [...versions].map(([key, total]) => ({ key, total, length: 1, from: -1 }))
+  const list = [...versions.values()]
   let end = -1
   list.forEach((version, index) => {
     for (let i = 0; i < index; i += 1) {
       const earlier = list[i]!
-      if (earlier.total <= version.total && earlier.length + 1 > version.length) {
+      if (earlier.length + 1 > version.length && (growth(earlier, version) ?? -1) >= 0) {
         version.length = earlier.length + 1
         version.from = i
       }
     }
     const best = list[end]
     const single = version.length === 1 && best?.length === 1
-    if (!best || version.length > best.length || (single && version.total < best.total)) end = index
+    if (!best || version.length > best.length || (single && (growth(best, version) ?? best.size - version.size) < 0))
+      end = index
   })
-  /** 留下的几版各排第几（先后次序）。 */
-  const kept = new Map<string, number>()
-  for (let i = end; i >= 0; i = list[i]!.from) kept.set(list[i]!.key, i)
+  /** 留下的几版。 */
+  const kept = new Set<number>()
+  for (let i = end; i >= 0; i = list[i]!.from) kept.add(i)
+  const orderOf = new Map([...versions.keys()].map((key, index) => [key, index]))
 
   const out: BoardSnapshot[] = []
   let newest: { rows: readonly BoardReading[]; order: number; minute: number } | null = null
@@ -132,8 +144,8 @@ export function dropStale(snapshots: readonly BoardSnapshot[]): BoardSnapshot[] 
   for (const [index, snapshot] of snapshots.entries()) {
     if (isBase(snapshot)) continue
     const minute = tradingMinute(snapshot.time)
-    const order = kept.get(keys[index]!)
-    if (order !== undefined && (!newest || order >= newest.order)) {
+    const order = orderOf.get(keys[index]!) ?? -1
+    if (kept.has(order) && (!newest || order >= newest.order)) {
       newest = { rows: snapshot.rows, order, minute }
       real = out.push(snapshot)
     } else if (newest && minute - newest.minute <= HOLD_MAX_MIN) out.push({ ...snapshot, rows: newest.rows })

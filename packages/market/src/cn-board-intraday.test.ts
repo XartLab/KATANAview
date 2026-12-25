@@ -90,6 +90,29 @@ describe('认出不是此刻的快照', () => {
     const half = day.map((s, i) => (i < 2 ? s : { ...s, rows: [...s.rows, board('b', i, i, null)] }))
     expect(dropStale(half)).toEqual(half)
   })
+  it('夹进一份只有几个板块的残表：那一分钟沿用前一份，别的照样认得出新旧', () => {
+    const full = (hhmm: string, total: number) =>
+      snap(
+        hhmm,
+        ['a', 'b', 'c', 'd'].map((code) => board(code, total / 100, total, total)),
+      )
+    const day = [
+      full('09:31', 6019),
+      snap('09:32', [board('a', 1, 1, null)]),
+      full('09:33', 334),
+      full('09:34', 497),
+      snap('09:35', [board('a', 1, 1, 120)]),
+      full('09:36', 475),
+      full('09:37', 853),
+    ]
+    const kept = dropStale(day)
+    expect(kept.map((s) => s.time)).toEqual(['09:33', '09:34', '09:35', '09:36', '09:37'].map((hhmm) => at(hhmm)))
+    expect(kept.map((s) => s.rows.map((row) => row.turnover))).toEqual(
+      [334, 497, 497, 497, 853].map((total) => Array<number>(4).fill(total)),
+    )
+    // 只有这两份时留板块多的那一份。
+    expect(dropStale(day.slice(1, 3))).toEqual([day[2]])
+  })
   it('连着给旧的超过 5 分钟：前 5 分钟沿用，再往后照实断开', () => {
     const old = Array.from({ length: 8 }, (_, i) => atTotal(`10:0${i + 1}`, 500))
     const kept = dropStale([atTotal('09:59', 500), atTotal('10:00', 900), ...old, atTotal('10:09', 1000)])
