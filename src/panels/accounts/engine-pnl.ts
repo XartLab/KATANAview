@@ -3,7 +3,7 @@
 import type { Account } from '@katanaview/ledger'
 import { engineFresh, type EnginePosition } from '@katanaview/market/wire/engine'
 import type { EngineState } from '../../connections/service/engine'
-import { symbolRef } from '../run-center/strategy/analysis-engine'
+import { symbolRef } from '../kit/engine-symbol'
 
 export type EngineMarks = {
   /** false：快照过期、断开或不是这个账户，浮盈一律不知道。 */
@@ -14,7 +14,7 @@ export type EngineMarks = {
   shared: readonly string[]
   /** 账户合计：直接取引擎 account.pnl 里这个结算币的那一行；取不到是 null。 */
   total(currency: string): string | null
-  /** 用到的价里最旧那个的时间。 */
+  /** 合计旁写的价时间：account.pnl 那一行的 price_ts；没有合计行时是单笔持仓里最旧的。 */
   priceTs: number | null
 }
 
@@ -41,6 +41,7 @@ export function engineMarks(account: Account, state: EngineState, now: number): 
   const only = [...held.values()].flatMap((rows) => (rows.length === 1 ? rows : []))
   const times = only.flatMap((position) => (typeof position.priceTs === 'number' ? [position.priceTs] : []))
   const rows = current ? snapshot.account.pnl : undefined
+  const totalRow = rows?.find((row) => row.currency === account.currency)
   return {
     current,
     pnl: (instrument) => {
@@ -54,6 +55,6 @@ export function engineMarks(account: Account, state: EngineState, now: number): 
       if (rows.length === 0) return '0'
       return rows.length === 1 && rows[0]!.currency === currency ? rows[0]!.unrealized : null
     },
-    priceTs: times.length ? Math.min(...times) : null,
+    priceTs: totalRow ? totalRow.priceTs : times.length ? Math.min(...times) : null,
   }
 }

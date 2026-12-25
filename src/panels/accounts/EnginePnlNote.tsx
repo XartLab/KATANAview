@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { formatTime } from '../../time/format'
+import { formatTimeOrDateTime } from '../../time/format'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import type { EngineMarks } from './engine-pnl'
 
@@ -8,7 +8,7 @@ import type { EngineMarks } from './engine-pnl'
 export function EnginePnlNote({ marks }: { marks: EngineMarks }) {
   const { t } = useLingui()
   if (!marks.current) return <p className="kc-lt-note is-warn">{t`引擎数据过期或连接断了，浮动盈亏现在不知道`}</p>
-  const at = marks.priceTs === null ? null : formatTime(marks.priceTs)
+  const at = marks.priceTs === null ? null : formatTimeOrDateTime(marks.priceTs)
   const symbols = marks.shared.map(instrumentCode).join('、')
   return (
     <>

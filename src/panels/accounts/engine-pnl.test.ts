@@ -2,7 +2,7 @@
 import type { Account } from '@katanaview/ledger'
 import { describe, expect, it } from 'vite-plus/test'
 import type { EngineState } from '../../connections/service/engine'
-import { symbolRef } from '../run-center/strategy/analysis-engine'
+import { symbolRef } from '../kit/engine-symbol'
 import { engineMarks } from './engine-pnl'
 
 const NOW = 1_000_000
@@ -44,6 +44,13 @@ describe('引擎账户的浮盈', () => {
     const two = pnl([position('1.5'), position('2')])
     expect(two.value).toBeNull()
     expect(two.marks.shared).toEqual([ref])
+  })
+  it('价时间取 account.pnl 那一行，含多实例持有的品种', () => {
+    const given = state([position('1', NOW - 10), position('2', NOW - 20)])
+    Object.assign(given.view!.snapshot!.account, {
+      pnl: [{ currency: 'USDT', unrealized: '3', priceTs: NOW - 9000 }],
+    })
+    expect(engineMarks({ ...account, currency: 'USDT' }, given, NOW)!.priceTs).toBe(NOW - 9000)
   })
   it('账户合计只取 account.pnl，不把持仓加起来', () => {
     const total = (rows: unknown) => {
