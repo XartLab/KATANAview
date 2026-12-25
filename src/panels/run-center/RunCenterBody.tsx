@@ -52,7 +52,7 @@ import {
   workingOrders,
 } from './run-center-model'
 import { useEngineCurrent } from './AttentionList'
-import { StopLeftovers, Unattended } from './Leftovers'
+import { StopLeftovers, Unattended } from './StopLeftovers'
 import { unattended } from './leftovers-model'
 
 // 运行中心（目录「量化」组，#409）：看外部引擎（Nautilus）的自动运行在不在干活、做了什么、做得怎么样，能叫它停。
