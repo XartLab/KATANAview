@@ -22,6 +22,7 @@ import type {
   EngineSnapshot,
   EngineStrategy,
 } from '@katanaview/market/wire/engine'
+import { isRealMoneyExec } from '@katanaview/market/wire/engine'
 import type { ParamProperty, ParamsSchema } from '@katanaview/market/wire/engine-params'
 
 /** Nautilus 的终态订单状态（OrderStatus）：这些不再是「挂着的单」。 */
@@ -375,7 +376,7 @@ export function instanceRows(snapshot: EngineSnapshot): InstanceRow[] {
 }
 
 /** 引擎的执行端是实盘（真钱）；回放、模拟撮合、交易所模拟盘都不是。 */
-export const isLiveExec = (exec: string): boolean => exec === 'okx-live'
+export const isLiveExec = isRealMoneyExec
 
 // crypto_tsmom 的窗口按 K 线根数计算。引擎目录的天数说明只适用于单日线。
 export function barCountParams(strategy: string | undefined, bar: ParamDraft | undefined): boolean {

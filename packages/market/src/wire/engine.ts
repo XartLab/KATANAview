@@ -59,6 +59,9 @@ export type EngineCreateInput = z.input<typeof engineCreateSchema>
 
 // ---- 引擎的节点限额（k-atana#3838、#3840）：引擎持有，写在 engine.toml，界面经桥读和改 ----
 
+/** 这个执行端动的是不是真钱：只有认得的模拟执行端才算否，认不得的按真钱。 */
+export const isRealMoneyExec = (exec: string): boolean => !['sandbox', 'replay', 'okx-demo'].includes(exec)
+
 export const ENGINE_LIMIT_FIELDS = [
   'max_notional',
   'max_daily_loss',
@@ -463,7 +466,8 @@ export const engineSnapshotSchema = z
             limits: s.engine.limits,
             limitsPending: s.engine.limits_pending ?? {},
             limitsEditable: s.engine.limits_editable ?? false,
-            realMoney: s.engine.real_money ?? false,
+            // 缺了按实盘：宁可多确认一次，也不能把真钱账户说成「立即生效」。
+            realMoney: s.engine.real_money ?? true,
           }
         : {}),
     },

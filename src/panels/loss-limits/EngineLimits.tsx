@@ -36,7 +36,7 @@ export function EngineLimits({ now, store = sharedEngine }: { now: number; store
   const current = info.limits
   const pending = info.limitsPending ?? {}
   const editable = info.limitsEditable === true && state.code !== 'disconnected'
-  const real = info.realMoney === true
+  const real = info.realMoney !== false
 
   // 回执只用来显示失败原因和引擎的提示（超时也回 ok:「已收到，正在生效」），不当成功值；生效的值看快照。
   const report = (result: EngineLimitsResult) => {

@@ -12,11 +12,8 @@ import type {
 } from '@katanaview/execution'
 import { canon, dec, type InstrumentInput, type OrderState, type OrderType } from '@katanaview/ledger'
 import { formatSymbolRef } from '@katanaview/market/catalog'
-import type { EngineSnapshot } from '@katanaview/market/wire/engine'
+import { isRealMoneyExec, type EngineSnapshot } from '@katanaview/market/wire/engine'
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
-
-/** 真钱的执行端；其余（sandbox、replay、okx-demo）记模拟。 */
-const LIVE_EXEC = new Set(['okx-live', 'gateway'])
 
 const STATES: Record<string, OrderState> = {
   ACCEPTED: 'working',
@@ -78,7 +75,7 @@ export function engineInstrument(
 export function engineIdentity(snapshot: EngineSnapshot): ExchangeIdentity | null {
   const account = snapshot.account.accountId
   if (!account) return null
-  const env = LIVE_EXEC.has(snapshot.engine.exec) ? 'live' : 'demo'
+  const env = isRealMoneyExec(snapshot.engine.exec) ? 'live' : 'demo'
   return {
     provider: 'engine',
     ref: `engine:${account}:${env}`,

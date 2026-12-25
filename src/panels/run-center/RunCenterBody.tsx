@@ -366,7 +366,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           // 单测里只渲染面板本身时 ctx 是空的
           symbol={ctx.instance?.symbol ?? null}
           taken={snapshot.instances.map((item) => item.id)}
-          live={snapshot.engine.exec === 'okx-live' || snapshot.engine.exec === 'gateway'}
+          live={isLiveExec(snapshot.engine.exec)}
         />
       )}
       <ConsoleDialog
