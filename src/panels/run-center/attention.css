@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「要处理」块与实例行里的持仓。窄栏约 300px：文字换行，按钮不缩。 */
+.kc-attention {
+  margin: 0 0 8px;
+  padding: 6px var(--inset-x);
+  border: 1px solid var(--line-100);
+  border-left: 2px solid var(--signal-amber);
+  font-size: var(--text-caption-size);
+}
+.kc-attention.is-unknown,
+.kc-attention-stale {
+  color: var(--ink-300);
+}
+.kc-attention.is-unknown {
+  border-left-color: var(--line-100);
+}
+.kc-attention-title {
+  margin: 0 0 4px;
+  color: var(--signal-amber);
+  font-size: var(--text-caption-size);
+}
+.kc-attention ul {
+  max-height: 180px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.kc-attention li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+.kc-attention-text {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.kc-attention-at {
+  font-family: var(--font-mono);
+  color: var(--ink-300);
+}
+.kc-run-holding {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

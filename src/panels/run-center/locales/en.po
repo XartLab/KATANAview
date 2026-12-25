@@ -109,9 +109,29 @@ msgstr ""
 msgid "{actions} 件待处理"
 msgstr ""
 
+#: src/panels/run-center/InstancePositions.tsx
+msgid "{code} {side} {quantity}（原量）"
+msgstr "{code} {side} {quantity} (raw)"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "{count} 笔已平仓"
 msgstr "Closed trades: {count}"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{id} 出错了"
+msgstr "{id} is in error"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{id} 回撤到线，已暂停"
+msgstr "{id} hit its drawdown line and was paused"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{id} 有 {count} 笔下单被网关拒，最近拦在{check}：{reason}"
+msgstr "{id}: {count} orders rejected by the gateway, latest at {check}: {reason}"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{id} 的计划报错 {count} 条：{message}"
+msgstr "{id}: {count} plan errors: {message}"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "{id} 的额度"
@@ -151,6 +171,10 @@ msgstr "{name} instance"
 #: src/panels/run-center/task-runs-model.ts
 msgid "{seconds} 秒"
 msgstr "{seconds} s"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{source}发的「{action}」失败 {count} 次，见干预记录"
+msgstr "“{action}” from {source} failed {count} times, see interventions"
 
 #. placeholder {0}: property.unit
 #: src/panels/run-center/run-center-model.ts
@@ -310,6 +334,10 @@ msgstr "Trade lock is on"
 #: src/panels/run-center/RunPushes.tsx
 msgid "人点的推送不看静默期。"
 msgstr "Pushes you start by hand ignore silences."
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "今天成交，不含隔夜仓"
+msgstr "Today's fills only, overnight positions excluded"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "今日成交"
@@ -1360,6 +1388,10 @@ msgstr ""
 msgid "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
 msgstr "The engine cancels unfilled entry orders and then stops. Stop-loss and take-profit orders already at the exchange stay in place, and positions are not closed."
 
+#: src/panels/run-center/attention-model.ts
+msgid "引擎停住了：{halted}"
+msgstr "Engine halted: {halted}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎原始记录"
 msgstr "Raw engine records"
@@ -1436,6 +1468,10 @@ msgstr ""
 #: src/panels/run-center/strategy/activity.ts
 msgid "待撤"
 msgstr ""
+
+#: src/panels/run-center/AttentionList.tsx
+msgid "快照过期，现在有没有要处理的事不知道"
+msgstr "Snapshot is stale: can't tell what needs attention"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "怎么启动"
@@ -1931,6 +1967,10 @@ msgstr "Earlier"
 msgid "更晚"
 msgstr "Later"
 
+#: src/panels/run-center/InstancePositions.tsx
+msgid "有仓位，没记在本实例名下"
+msgstr "There is a position, not booked under this instance"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "有缺口"
 msgstr "Has gaps"
@@ -2028,6 +2068,10 @@ msgstr "Source"
 #: src/panels/run-center/Channels.tsx
 msgid "查找中…"
 msgstr "Searching…"
+
+#: src/panels/run-center/AttentionList.tsx
+msgid "查看"
+msgstr "View"
 
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "查看审计"
@@ -2266,9 +2310,14 @@ msgstr "Test send results"
 msgid "测试消息已发出"
 msgstr ""
 
+#: src/panels/run-center/InstancePositions.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
+
+#: src/panels/run-center/InstancePositions.tsx
+msgid "浮盈不分策略：引擎只给了品种合计"
+msgstr "No per-strategy PnL: the engine only reports the instrument total"
 
 #: src/panels/run-center/PushPreviewList.tsx
 msgid "消息预览"
@@ -2460,6 +2509,10 @@ msgstr "Check account, symbol and parameters"
 msgid "空"
 msgstr "Short"
 
+#: src/panels/run-center/InstancePositions.tsx
+msgid "空仓"
+msgstr "Flat"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
 msgstr "Waiting for signal"
@@ -2592,9 +2645,14 @@ msgstr "Enter a number"
 msgid "要填大于 0 的数"
 msgstr "Enter a number greater than 0"
 
+#: src/panels/run-center/AttentionList.tsx
 #: src/panels/run-center/MonitorView.tsx
 msgid "要处理"
 msgstr ""
+
+#: src/panels/run-center/AttentionList.tsx
+msgid "要处理 · {count} 件"
+msgstr "Needs attention · {count}"
 
 #: src/panels/run-center/alert-forms-model.ts
 msgid "要大于 0"
@@ -2771,6 +2829,10 @@ msgstr "Skip"
 #: src/panels/run-center/strategy/analysis.ts
 msgid "过期"
 msgstr ""
+
+#: src/panels/run-center/InstancePositions.tsx
+msgid "过期前的持仓"
+msgstr "Positions before the snapshot went stale"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "运行"
