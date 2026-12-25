@@ -277,6 +277,16 @@ describe('回撤', () => {
       })
     })
 
+    it('晚到的旧成交（早于开仓时刻）不当成平仓', () => {
+      const meter = measure()
+      const later = { tsOpened: 5 }
+      const opened = fill('5', 'BUY')
+      expect(meter([position('-50', later)], [opened])).toBe('-51')
+      const old = fill('2', 'SELL', { lastPx: '120' })
+      expect(meter([], [old, opened])).toBe('-51')
+      expect(meter([], [old, opened, fill('6', 'SELL', { lastPx: '75' })])).toBe('-52')
+    })
+
     it('引擎没报合约乘数：平仓退回最后一帧的浮动，手续费照减', () => {
       const meter = createPnlMeter('a')
       meter({ instruments: [], positions: [position('-10')], fills: [open] })

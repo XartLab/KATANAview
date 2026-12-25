@@ -334,7 +334,8 @@ export function createPnlMeter(
       const spec = instruments.find((item) => item.instrumentId === id)
       const replayed = replayFills(
         before ?? null,
-        fresh.filter((fill) => fill.instrumentId === id),
+        // 早于开仓时刻的是补来的旧成交，跟这个仓位无关。
+        fresh.filter((fill) => fill.instrumentId === id && !((fill.tsEvent ?? Infinity) < (before?.openedAt ?? 0))),
         spec?.multiplier,
       )
       const position = held.get(id)
