@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import { marketHead } from './market-head-model'
+
+const OPEN = Date.parse('2026-12-25T09:30:00+08:00')
+const point = (symbol: string, time: number, cumAmount: number, prevCumAmount: number) => ({
+  symbol,
+  time: OPEN + time * 60_000,
+  changePercent: 0.01 * time,
+  cumAmount,
+  prevCumAmount,
+})
+
+describe('报头的数', () => {
+  const head = marketHead({
+    indices: [{ symbol: '000001.XSHG', last: 3500, changePercent: -0.0072 }],
+    breadth: [{ rising: 700, unchanged: 60, falling: 4800, amount: 1.2e12 }],
+    sentiment: [{ date: '2026-12-25', limitUp: 24, sealRate: 0.6, maxStreak: 4, emotionScore: null }],
+    history: [
+      { date: '2026-12-24', limitUp: 62, sealRate: 0.7, maxStreak: 3 },
+      { date: '2026-12-25', limitUp: 24, sealRate: 0.6, maxStreak: 4 },
+    ],
+    intraday: [
+      point('000001.XSHG', 2, 60, 50),
+      point('000001.XSHG', 1, 30, 30),
+      point('399106.XSHE', 1, 30, 30),
+      point('399106.XSHE', 2, 60, 50),
+      // 只有一个指数有的分钟不算进成交额。
+      point('000001.XSHG', 3, 90, 60),
+    ],
+  })
+
+  it('比值换成百分数，昨天的取今天之前最近的一天', () => {
+    expect(head.indices[0]).toMatchObject({ last: 3500, line: [1, 2, 3] })
+    expect(head.indices[0]!.change).toBeCloseTo(-0.72)
+    expect(head.limitUp).toEqual({ now: 24, before: 62 })
+    expect(head.sealRate.before).toBeCloseTo(70)
+  })
+
+  it('成交额跟昨天同一时刻比，两个指数都有的分钟才算', () => {
+    expect(head.amountLine).toEqual({ today: [60, 120], before: [60, 100] })
+    expect(head.amountChange).toBeCloseTo(20)
+  })
+
+  it('选了往日：分时是最近一个交易日的，不拿来画小图、也不比成交额', () => {
+    const past = marketHead({
+      indices: [],
+      breadth: [],
+      sentiment: [{ date: '2026-12-24' }],
+      history: [],
+      intraday: [point('000001.XSHG', 1, 60, 50), point('399106.XSHE', 1, 60, 50)],
+    })
+    expect(past).toMatchObject({ amount: null, amountChange: null, amountLine: { today: [], before: [] } })
+    expect(past.indices[0]!.line).toEqual([])
+  })
+
+  it('没取到的是 null，不写 0', () => {
+    const empty = marketHead({ indices: [], breadth: [], sentiment: [], history: [], intraday: [] })
+    expect(empty).toMatchObject({
+      rising: null,
+      amount: null,
+      amountChange: null,
+      limitUp: { now: null, before: null },
+    })
+    expect(empty.indices).toHaveLength(3)
+  })
+})

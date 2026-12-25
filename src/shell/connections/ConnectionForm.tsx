@@ -32,6 +32,7 @@ import { parseOkxApiPaste } from '../../connections/connect/okx-api-paste'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { Segmented } from '../../ui/Segmented'
+import { Select } from '../../ui/Select'
 import { inputClass } from '../../ui/TextInput'
 import { TextInput } from '../../ui/TextInput'
 import type { ConsoleController } from '../../workspace/store'
@@ -49,7 +50,7 @@ const OKX_GUIDE_URL = 'https://github.com/XartLab/KATANAview/blob/main/docs/user
 
 type FormError = { field: FailureField | null; text: string; raw?: string }
 
-export type FormMode = { kind: 'add'; provider: string } | { kind: 'edit'; connection: Connection }
+export type FormMode = { kind: 'add'; provider: string; env?: ConnectionEnv } | { kind: 'edit'; connection: Connection }
 
 export function ConnectionForm({
   mode,
@@ -111,13 +112,16 @@ export function ConnectionForm({
   const tooLong = bit && bit.symbols.length > 200
   const unchanged = !bit || (bitApi === savedApi && bit.symbols === (editing?.fields.symbols ?? ''))
   // 环境：添加时有多个就让选（默认第一个），设置里只读显示。
-  const [envPick, setEnvPick] = useState<ConnectionEnv | null>(null)
+  const [envPick, setEnvPick] = useState<ConnectionEnv | null>(mode.kind === 'add' ? (mode.env ?? null) : null)
   const env: ConnectionEnv =
     editing && info.envs.includes(editing.env)
       ? editing.env
       : envPick && info.envs.includes(envPick)
         ? envPick
         : info.envs[0]
+  const envMissing = !editing && info.envRequired === true && envPick === null
+  // 引擎存着的成交方式（改设置时显示现在选的是哪个）。
+  const [savedMatching, setSavedMatching] = useState('config')
   const [name, setName] = useState(editing && !editing.autoName ? editing.name : '')
   const [autoPick, setAutoPick] = useState<boolean | null>(editing?.autoConnect ?? null)
   const autoConnect = autoPick ?? defaultAutoConnect(provider, env)
@@ -153,6 +157,20 @@ export function ConnectionForm({
       current = false
     }
   }, [editingId, editingProvider])
+  useEffect(() => {
+    const endpoint = localService.endpoint()
+    if (editingId === null || !endpoint || !providerInfo(editingProvider ?? '').process) return
+    let current = true
+    void createConnectionVault(endpoint)
+      .list()
+      .then((result) => {
+        const row = result.ok ? result.rows.find((item) => item.id === editingId) : undefined
+        if (current && row) setSavedMatching(row.matching ?? 'config')
+      })
+    return () => {
+      current = false
+    }
+  }, [editingId, editingProvider])
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
   // 本机服务里只有一份通达信路径：已经有这个提供方的连接就不再加第二个（改它的路径就行）。
   const duplicate = editing === null && localPath && connections.some((item) => item.provider === provider)
@@ -169,7 +187,8 @@ export function ConnectionForm({
     ? draftEmpty(secrets) || draftComplete(fields, secrets)
     : draftComplete(fields, secrets)
   const pathReady = !localPath || (endpoint !== null && !duplicate && (editing !== null || pathText.trim() !== ''))
-  const canSubmit = !tooLong && !busy && !cannotStore && vaultDown === null && (!needsKeys || keysReady) && pathReady
+  const canSubmit =
+    !envMissing && !tooLong && !busy && !cannotStore && vaultDown === null && (!needsKeys || keysReady) && pathReady
 
   const testBit = async () => {
     if (!bit || !endpoint || !canSubmit || !draftComplete(fields, secrets)) return
@@ -272,22 +291,51 @@ export function ConnectionForm({
     error?.field === field ? <ErrorNote id={`${formId}-error`} error={error} wide /> : null
   const invalid = (field: FailureField) => error?.field === field
 
-  const fieldInput = (field: ProviderField) => (
-    <>
-      <KeyField
-        id={`${formId}-${field.key}`}
-        label={field.label()}
-        plain={!field.secret}
-        value={secrets[field.key] ?? ''}
-        disabled={busy || cannotStore || vaultDown !== null}
-        placeholder={optionalKeys && !localPath ? t`不填就不更换` : field.placeholder?.()}
-        invalid={invalid(field.key)}
-        describedBy={invalid(field.key) ? `${formId}-error` : undefined}
-        onChange={set(field.key)}
-      />
-      {fieldError(field.key)}
-    </>
-  )
+  const fieldInput = (field: ProviderField) =>
+    field.choices ? (
+      <>
+        <label>{field.label()}</label>
+        <Select
+          label={field.label()}
+          value={secrets[field.key] || (field.key === 'matching' ? savedMatching : field.choices()[0]![0])}
+          options={field.choices()}
+          disabled={busy || cannotStore}
+          onValue={(value) => setSecrets((typed) => ({ ...typed, [field.key]: value ?? '' }))}
+        />
+      </>
+    ) : field.pick ? (
+      <>
+        <label>{field.label()}</label>
+        <Select
+          label={field.label()}
+          value={secrets[field.key] || null}
+          placeholder={t`只有一个时自动用它`}
+          options={[
+            ['', t`只有一个时自动用它`],
+            ...connections
+              .filter((item) => item.provider === field.pick)
+              .map((item) => [item.id, connectionName(item)] as const),
+          ]}
+          disabled={busy || cannotStore}
+          onValue={(value) => setSecrets((typed) => ({ ...typed, [field.key]: value }))}
+        />
+      </>
+    ) : (
+      <>
+        <KeyField
+          id={`${formId}-${field.key}`}
+          label={field.label()}
+          plain={!field.secret}
+          value={secrets[field.key] ?? ''}
+          disabled={busy || cannotStore || vaultDown !== null}
+          placeholder={optionalKeys && !localPath ? t`不填就不更换` : field.placeholder?.()}
+          invalid={invalid(field.key)}
+          describedBy={invalid(field.key) ? `${formId}-error` : undefined}
+          onChange={set(field.key)}
+        />
+        {fieldError(field.key)}
+      </>
+    )
 
   return (
     <form
@@ -319,13 +367,16 @@ export function ConnectionForm({
           <label>{t`环境`}</label>
           <Segmented
             label={t`环境`}
-            value={env}
+            value={envMissing ? '' : env}
             options={info.envs.map((item) => [item, connectionEnvName(provider, item)] as const)}
             onValue={(value) => value && setEnvPick(value as ConnectionEnv)}
           />
         </>
       ) : (
         <b className="kc-conn-form-wide">{defaultName(provider, env, label)}</b>
+      )}
+      {info.envRequired && !editing && (
+        <p className="k-help kc-conn-form-wide">{t`按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。`}</p>
       )}
       {fieldError('env')}
       {!editing && provider === 'okx' && (
@@ -409,7 +460,7 @@ export function ConnectionForm({
         </>
       )}
       {fields
-        .filter((field) => field.required)
+        .filter((field) => field.required || field.top)
         .map((field) => (
           <Fragment key={bit ? `${bitApi}-${field.key}` : field.key}>{fieldInput(field)}</Fragment>
         ))}
@@ -447,12 +498,12 @@ export function ConnectionForm({
           )}
         </>
       )}
-      {fields.some((field) => !field.required) && (
+      {fields.some((field) => !field.required && !field.top) && (
         <details className="kc-conn-guide kc-conn-form-wide">
           <summary>{t`高级`}</summary>
           <div className="kc-conn-advanced">
             {fields
-              .filter((field) => !field.required)
+              .filter((field) => !field.required && !field.top)
               .map((field) => (
                 <Fragment key={field.key}>{fieldInput(field)}</Fragment>
               ))}

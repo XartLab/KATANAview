@@ -29,6 +29,9 @@ export function CloseCompareView({ data }: { data: TableData; asOf?: string | nu
   const today = items[0]?.date ?? null
   const before = items[0]?.beforeDate ?? null
   const tally = compareTally(items)
+  // 两天都没有的项不占一行（没有来源的温度）；全都没有时照列，好看出缺的是什么。
+  const known = items.filter((item) => item.today !== null || item.before !== null)
+  const shown = known.length > 0 ? known : items
   const weekdays = [t`周日`, t`周一`, t`周二`, t`周三`, t`周四`, t`周五`, t`周六`]
   const names: Record<string, string> = {
     shChange: t`上证指数`,
@@ -158,7 +161,7 @@ export function CloseCompareView({ data }: { data: TableData; asOf?: string | nu
         <DataGrid<CompareItem>
           columns={columns}
           layout={layout}
-          rows={items}
+          rows={shown}
           rowId={(item) => item.key}
           label={t`今昨对比`}
           presorted
@@ -167,7 +170,7 @@ export function CloseCompareView({ data }: { data: TableData; asOf?: string | nu
           stretch
           collapseColumns
           interactive={false}
-          maxHeight={items.length * TABLE_ROW_PX[density] + 40}
+          maxHeight={shown.length * TABLE_ROW_PX[density] + 40}
           classNames={{ root: 'kc-an-grid kc-an-compare-grid' }}
         />
       </DataGridHostProvider>
