@@ -36,6 +36,8 @@ import { ReasonText } from '../../ui/ReasonText'
 import { useGridCountTexts } from '../../ui/grid-texts'
 import type { Problem } from '../../i18n/problem'
 import { formatValue, plainText, type Stale } from '../format'
+import { sameTheme } from '../theme-focus'
+import { useBoardFocus } from './board-focus'
 import { columnScale, ruleFor, type CellPick, type TableColumn, type TableRow } from '../table-rows'
 
 /** 表里的一节：表格是一节（按日分组时每天一节），分组列表每组两节（正常的、淡的）。 */
@@ -461,19 +463,26 @@ export function DataTable({
   const ordered = sort
     ? sections.map((section) => ({ ...section, rows: sortedRows(section.rows, grid, sort) }))
     : sections
+  // 看板的格子里一行一个板块时，点一行是选这个板块（再点取消），选中了把别的行变暗；表里没有选中的那个就不变暗（#3124）。
+  const focus = useBoardFocus()
   // 品种详情的上一只 / 下一只（#2843）：联动品种的表把此刻显示的顺序报上去（行已经排好、筛好，presorted；点表头排过的按排过的；节按屏幕从上到下）。
   // 当前品种那一行标成打开着的（DataGrid 的 isOpened：左边一道强调线，同自选）。
   const { current, touch } = useRowSequence(
-    onRow && symbolOf && !headOnly ? tableSymbols(ordered, symbolOf) : null,
+    onRow && symbolOf && !headOnly && !focus ? tableSymbols(ordered, symbolOf) : null,
     wrap,
     '.k-grid-row.is-opened',
   )
-  const open = onRow
-    ? (row: TableRow) => {
-        touch()
-        onRow(row)
-      }
-    : undefined
+  const themeOf = (row: TableRow) => (focus ? plainText(row[focus.field]) : '')
+  const focused = (row: TableRow) => focus !== null && sameTheme(themeOf(row), focus.name)
+  const dimmed = all.some(focused)
+  const open = focus
+    ? (row: TableRow) => focus.pick(focused(row) ? '' : themeOf(row))
+    : onRow
+      ? (row: TableRow) => {
+          touch()
+          onRow(row)
+        }
+      : undefined
   const isOpened = current !== null && symbolOf ? (item: Item) => symbolOf(item.row) === current : undefined
   const widths = columnWidths(
     columns,
@@ -493,8 +502,16 @@ export function DataTable({
   }))
   if (columns.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
   const rowProps = (item: Item): GridRowProps => ({
-    ...(onRow && rowLabel ? { 'aria-label': rowLabel(item.row) } : {}),
-    ...(item.muted ? { className: 'is-muted' } : {}),
+    ...(focus
+      ? {
+          'aria-label': t`整屏只看「${themeOf(item.row)}」`,
+          'aria-current': focused(item.row),
+          'data-focused': focused(item.row) || undefined,
+        }
+      : onRow && rowLabel
+        ? { 'aria-label': rowLabel(item.row) }
+        : {}),
+    ...(item.muted || (dimmed && !focused(item.row)) ? { className: 'is-muted' } : {}),
   })
   const visible = ordered
   // 有两节以上带行时不收列：后面的节没有表头（hideHeader），收不了列，只有第一节收会对不齐。按日分组的表格与分组列表都是这样。

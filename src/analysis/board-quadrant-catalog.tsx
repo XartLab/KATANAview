@@ -7,6 +7,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { z } from 'zod'
 import { ReasonText } from '../ui/ReasonText'
+import { useBoardFocus, useFollowFocus } from './adapters/board-focus'
 import { BoardQuadrantView, type QuadMember } from './adapters/BoardQuadrantView'
 import { lookOf, quadBoards } from './board-quadrant-model'
 import { plainText } from './format'
@@ -58,6 +59,9 @@ export function createBoardQuadrantComponents(env: AnalysisEnv): ReactComponentI
       const all = useMemo(() => quadBoards(table.rows), [table])
       const themes = useMemo(() => all.filter((board) => !isLabelBoard(board.name)), [all])
       const boards = kind === 'industry' || labels ? all : themes
+      const focus = useBoardFocus()
+      const names = useMemo(() => boards.map((board) => board.name), [boards])
+      useFollowFocus(names, plainText(params.board), (board) => write({ board }))
       const asOf = num((props.days as { asOf?: unknown } | null | undefined)?.asOf)
       const count = Math.max(0, ...all.map((board) => board.days.length))
       const dates = useMemo(() => (asOf === null ? [] : tradingDaysTo(asOf, count)), [asOf, count])
@@ -92,7 +96,7 @@ export function createBoardQuadrantComponents(env: AnalysisEnv): ReactComponentI
           picked={plainText(params.board)}
           onPick={(board) => {
             write({ board })
-            if (board !== '') env.link('sector', board)
+            if (board !== '' || focus) env.link('sector', board)
           }}
           members={props.members === undefined ? undefined : stocks}
           membersReason={members.reason ? <ReasonText reason={members.reason} /> : undefined}

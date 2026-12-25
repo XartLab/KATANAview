@@ -568,3 +568,84 @@ test('「盘前盘中盘后」在小窗口里，快要封板的票能看见名�
       await expect(near.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
   }
 })
+
+// 整屏联动（#3124）：点题材条整屏只看它，点股票右边出股票栏，Esc 先收栏、再取消题材。
+// 车道的模拟涨停原因：「模拟沪主板」带题材 A 与 B，「模拟创业板」只带 A。选 B 只剩一只。
+test('「盘前盘中盘后」点题材整屏只看它，点股票右边出股票栏，Esc 先收栏再取消', async ({ page }) => {
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await openBoard(page, '盘前盘中盘后')
+  await board(page).getByRole('tablist', { name: '看板的页' }).getByRole('tab', { name: '盘中' }).click()
+
+  const strip = board(page).getByRole('group', { name: '题材' })
+  const chips = strip.locator('.kc-theme-strip-list button')
+  await expect(chips).toHaveCount(2, { timeout: 40_000 })
+  // 按涨停只数排：A 两只在前，B 一只在后。
+  await expect(chips.nth(0)).toContainText(/模拟题材 A.*2 只/)
+  await expect(chips.nth(1)).toContainText(/模拟题材 B.*1 只/)
+
+  const ladder = tile(page, '连板梯队')
+  const latest = tile(page, '最新涨停')
+  const note = (name: string) => tile(page, name).locator('.kc-board-theme')
+  await expect(ladder.getByText('模拟创业板').first()).toBeVisible({ timeout: 40_000 })
+  await expect(latest.getByText('模拟创业板').first()).toBeVisible()
+  await expect(board(page).locator('.kc-board-theme')).toHaveCount(0)
+
+  await chips.nth(1).click()
+  await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  // 两格都筛掉了只带 A 的那只，留下带 B 的；筛出几只写在格子上。
+  for (const cell of [ladder, latest]) {
+    await expect(cell.getByText('模拟创业板')).toHaveCount(0)
+    await expect(cell.getByText('模拟沪主板').first()).toBeVisible()
+  }
+  await expect(note('最新涨停')).toHaveText('只看「模拟题材 B」：2 只里的 1 只')
+  await expect(note('连板梯队')).toContainText(/只看「模拟题材 B」：\d+ 只里的 1 只/)
+  // 筛不了的格子也写了一句，没有一格默默不变。
+  await expect(note('涨跌分布')).toHaveText('这格是全市场的数，不分题材')
+  await expect
+    .poll(async () => {
+      const tiles = await board(page).locator('.kc-board-tile:not(.is-idle)').count()
+      return tiles - (await board(page).locator('.kc-board-tile:not(.is-idle) > .kc-board-theme').count())
+    })
+    .toBe(0)
+  // 题材卡那一格：选中的亮着，别的变暗；从卡上点题材 A，跟点题材条一样。
+  const cards = tile(page, '题材热点')
+  await expect(cards.locator('.k-theme-cell.is-dimmed')).toHaveCount(1)
+  await cards
+    .getByRole('button', { name: /模拟题材 A/ })
+    .first()
+    .click()
+  await expect(chips.nth(0)).toHaveAttribute('aria-pressed', 'true')
+  await expect(note('最新涨停')).toHaveText('只看「模拟题材 A」：2 只里的 2 只')
+  await cards
+    .getByRole('button', { name: /模拟题材 B/ })
+    .first()
+    .click()
+  await expect(note('最新涨停')).toHaveText('只看「模拟题材 B」：2 只里的 1 只')
+
+  // 换页留着选中的题材。
+  await board(page).getByRole('tablist', { name: '看板的页' }).getByRole('tab', { name: '盘后' }).click()
+  await expect(note('龙虎榜')).toBeVisible({ timeout: 40_000 })
+  await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await board(page).getByRole('tablist', { name: '看板的页' }).getByRole('tab', { name: '盘中' }).click()
+
+  // 点股票：右边出栏，盖在格子上，格子的宽不变。
+  const before = (await ladder.boundingBox())!.width
+  await ladder.locator('[data-row]').first().click()
+  const rail = board(page).getByRole('complementary', { name: /^股票栏/ })
+  await expect(rail).toBeVisible()
+  await expect(rail).toContainText('模拟沪主板')
+  await expect(rail.getByRole('heading', { name: '封板' })).toBeVisible()
+  await expect(rail.getByRole('button', { name: '模拟题材 B' })).toHaveAttribute('aria-pressed', 'true')
+  expect((await ladder.boundingBox())!.width).toBe(before)
+
+  await page.keyboard.press('Escape')
+  await expect(rail).toHaveCount(0)
+  await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(board(page).locator('.kc-board-theme')).toHaveCount(0)
+  await expect(latest.getByText('模拟创业板').first()).toBeVisible()
+  expect(errors).toEqual([])
+})

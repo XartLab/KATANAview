@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Follow one theme across the whole A-share board.** The pre-market / intraday / after-close board now has a row of themes under the header. Click one and every tile that lists stocks shows only that theme, tiles that list themes or sectors dim the rest, and the others say they are not split by theme. Click any stock to open a panel on the right with its daily candles, intraday line, seal orders, limit-up reason and the other stocks in the same theme. Esc closes the panel, then clears the theme.'
+time: 2026-12-26T01:00:00.0000000+08:00

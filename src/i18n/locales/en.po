@@ -1470,7 +1470,7 @@ msgstr "{name} must be a list of at most {max} items, each an object"
 #. placeholder {0}: candles.length
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "{name} 近 {0} 根日 K"
-msgstr ""
+msgstr "{name}, last {0} daily candles"
 
 #: src/shell/menus/PinnedTools.tsx
 msgid "{name}，{count} 条"
@@ -15050,6 +15050,11 @@ msgstr "Quantity {qty} must be a positive whole number of shares"
 msgid "execution.ashare.lotMax"
 msgstr "Quantity {qty} exceeds the per-order limit of {max} shares"
 
+#. placeholder {0}: themeOf(item.row)
+#: src/analysis/adapters/DataTable.tsx
+msgid "整屏只看「{0}」"
+msgstr "Show only “{0}” on the whole board"
+
 #. placeholder {0}: cite.count
 #: src/analysis/brief/markdown.ts
 msgid "整张表（{0} 行）"
@@ -17980,7 +17985,7 @@ msgstr "No credentials; exported as is"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "没有分时"
-msgstr ""
+msgstr "No intraday data"
 
 #: src/shell/connections/ConnectionList.tsx
 msgid "没有删掉"
@@ -18509,7 +18514,7 @@ msgstr "No connection provides dataset {dataset}"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "没有连接提供这只票的 K 线"
-msgstr ""
+msgstr "No connection provides candles for this stock"
 
 #: src/analysis/brief/book.ts
 msgid "没有那天的数：{reason}"
@@ -24094,7 +24099,7 @@ msgstr "No data for these minutes"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "这只票的 K 线没取到"
-msgstr ""
+msgstr "Could not load candles for this stock"
 
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "这只票还没有财务报告"

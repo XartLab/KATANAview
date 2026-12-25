@@ -5,6 +5,7 @@ import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
 import type { TableColumn } from '../table-rows'
+import { BoardFocusContext } from './board-focus'
 import { columnPriorities, DataTable } from './DataTable'
 
 const render = (node: ReactNode) =>
@@ -91,5 +92,24 @@ describe('分析表的列优先级（#2274，KatanaUI#122）', () => {
     )
     expect(html).not.toMatch(/\+\d+ 列/)
     expect(html).toContain('换手')
+  })
+})
+
+describe('看板选中的题材（#3124）：一行一个板块的表', () => {
+  const boards = [{ name: '芯片' }, { name: '白酒' }]
+  const table = (name: string) =>
+    render(
+      <BoardFocusContext value={{ name, field: 'name', pick: () => {} }}>
+        <DataTable columns={columns.slice(0, 1)} sections={[{ key: 'all', rows: boards }]} containerWidth={400} />
+      </BoardFocusContext>,
+    )
+  it('选中的亮着，别的变暗；表里没有选中的那个就都不变暗', () => {
+    expect(table('芯片').match(/is-muted/g)).toHaveLength(1)
+    expect(table('芯片').match(/aria-current="true"/g)).toHaveLength(1)
+    expect(table('')).not.toContain('is-muted')
+    expect(table('没有的')).not.toContain('is-muted')
+  })
+  it('每一行的读屏名说点了会怎样', () => {
+    expect(table('')).toContain('整屏只看「白酒」')
   })
 })
