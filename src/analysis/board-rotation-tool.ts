@@ -15,7 +15,7 @@ const query = (dataset: string, params: Record<string, unknown>) => ({ '@call': 
 
 export const cnBoardRotation = (): AnalysisDefinition => ({
   title: t`板块盘中轮动`,
-  dataModel: { params: { type: 'industry', metric: 'flow', side: 'all', index: '000001.XSHG' } },
+  dataModel: { params: { type: 'industry', metric: 'flow', view: 'bands', side: 'all', index: '000001.XSHG' } },
   components: [
     { id: 'root', component: 'Column', children: ['rotation', 'note'] },
     {

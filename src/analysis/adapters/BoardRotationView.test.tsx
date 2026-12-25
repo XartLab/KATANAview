@@ -23,6 +23,7 @@ const props: BoardRotationProps = {
   index: [],
   asOf: Date.parse('2026-10-22T09:32:00+08:00'),
   metric: 'flow',
+  view: 'lines',
   side: 'all',
   boardType: 'industry',
   indexSymbol: '000001.XSHG',

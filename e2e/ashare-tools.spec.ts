@@ -779,6 +779,8 @@ test('ashare-tools-close-compare', async ({ page }) => {
 // 断言用户看得见的：20 条线与右端名字、切换后线变了、点榜单一行把板块写进联动组后它的线变成点名色并在榜单里标出来、缺快照的板块曲线断开、休市日写原因。
 test('ashare-tools-board-rotation', async ({ page }) => {
   await open(page, 'cn-board-rotation', { width: 1100, height: 620, time: Date.parse('2026-10-22T13:45:00+08:00') })
+  // 默认是地平带（#3117，下一条用例），这一条看曲线。
+  await page.getByRole('button', { name: '曲线', exact: true }).click()
   const chart = page.locator('.kc-br-svg')
   await expect(chart).toHaveAttribute('aria-label', '板块盘中净流入曲线，20 条')
   await expect(page.locator('.kc-br-clock')).toHaveText('10-22 截至 13:45')
@@ -851,6 +853,85 @@ test('ashare-tools-board-rotation', async ({ page }) => {
   await page.getByRole('button', { name: '涨跌幅', exact: true }).click()
   await expect(chart).toHaveAttribute('aria-label', /板块盘中涨跌幅曲线/)
   await expect(page.locator('.kc-br-grid text').first()).toHaveText(/%$/)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+// 地平带画法（#3117）：默认打开就是。断言用户看得见的：一个板块一行都有名字、行按读数从强到弱、扫到哪一分钟上方读数与右边一列都换成那一分钟的、
+// 换排序行真的挪了、点图下的答案那一行被选中且图没有闪空、切回曲线还是原来那张。
+test('ashare-tools-board-rotation-bands', async ({ page }) => {
+  await open(page, 'cn-board-rotation', { width: 1100, height: 760, time: Date.parse('2026-10-22T13:45:00+08:00') })
+  const rows = page.locator('[data-slot="horizon-row"]')
+  await expect(rows).toHaveCount(20)
+  const values = page.locator('[data-slot="horizon-value"]')
+  const latest = await values.allInnerTexts()
+  for (const text of latest) expect(text).toMatch(/^[+−][\d,.]+(亿|万)$/)
+  expect(latest[0]).toMatch(/^\+/)
+  expect(latest.at(-1)).toMatch(/^−/)
+  const reads = page.locator('.kc-bb-read')
+  await expect(reads.first()).toContainText(latest[0]!)
+  await expect(reads.nth(1)).toContainText(latest.at(-1)!)
+  // 值小的带也看得见：每行至少有一条带画出了东西，填充不是透明的。
+  const drawn = await rows
+    .first()
+    .locator('.k-hz-band')
+    .evaluateAll(
+      (nodes) =>
+        nodes.filter(
+          (node) => (node.getAttribute('d') ?? '') !== '' && Number(getComputedStyle(node).fillOpacity) >= 0.5,
+        ).length,
+    )
+  expect(drawn).toBeGreaterThan(0)
+  // 扫到早盘：钟点、右边一列、上方读数一起换。
+  const box = (await rows.nth(6).locator('.k-hz-plot').boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2)
+  await expect(page.locator('.kc-br-clock')).toHaveText('10-22 10:42')
+  await expect(page.locator('[data-slot="horizon-cross"]')).toHaveCount(20)
+  await expect.poll(() => values.allInnerTexts()).not.toEqual(latest)
+  await page.mouse.move(box.x, box.y - 400)
+  await expect(page.locator('.kc-br-clock')).toHaveText('10-22 截至 13:45')
+  await expect(values).toHaveText(latest)
+  // 换排序：次序变了。
+  const names = () =>
+    rows.evaluateAll((nodes) => nodes.map((node) => node.querySelector('.k-hz-label')?.getAttribute('title')))
+  const before = await names()
+  await page.getByRole('button', { name: '转强先后', exact: true }).click()
+  await expect.poll(names).not.toEqual(before)
+  // 点「冲高回落」第一个：那一行选中；重取期间行一直在，排序也还是刚才那个。
+  await page.evaluate(() => {
+    const seen = window as unknown as { gone: number }
+    seen.gone = 0
+    new MutationObserver(() => {
+      if (!document.querySelector('[data-slot="horizon-row"]')) seen.gone += 1
+    }).observe(document.body, { subtree: true, childList: true })
+  })
+  const answer = page.locator('.kc-bb-group').filter({ hasText: '冲高回落' }).getByRole('button').first()
+  const name = (await answer.locator('span').first().innerText()).trim()
+  await answer.click()
+  await expect(page.locator('[data-slot="horizon-row"][data-selected] .k-hz-label')).toHaveAttribute('title', name)
+  await expect(page.locator('.kc-br-rank tr.is-picked .kc-br-rank-name')).toHaveText(name)
+  // browser-practice-allow one-shot-read: 累计计数，上面已经等到换完，这里读的是全程空过几次，重试不会变小
+  expect(await page.evaluate(() => (window as unknown as { gone: number }).gone)).toBe(0)
+  // 色带折一档：层还是那些层，只剩一层看得见，铺满改成原高。
+  await page.getByRole('group', { name: '色带折几档' }).getByText('1', { exact: true }).click()
+  const layers = rows.first().locator('.k-hz-band[data-sign="up"]')
+  await expect(layers).toHaveCount(4)
+  await expect(layers.nth(0)).toHaveCSS('fill-opacity', '1')
+  await expect(layers.nth(0)).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
+  await expect(layers.nth(1)).toHaveCSS('fill-opacity', '0')
+  // 换曲线、换板块类型：重取期间图一直在，不误报没有数据，刚选的排序也留着（#3117 逐帧录像里抓到的）。
+  await page.evaluate(() => {
+    const seen = window as unknown as { gone: number }
+    seen.gone = 0
+  })
+  await page.getByRole('button', { name: '涨跌幅', exact: true }).click()
+  await expect(values.first()).toHaveText(/%$/)
+  await page.getByRole('button', { name: '概念', exact: true }).click()
+  await expect(page.locator('.k-hz-label[title="CPO"]')).toBeVisible()
+  // browser-practice-allow one-shot-read: 累计计数，上面已经等到换完，这里读的是全程空过几次，重试不会变小
+  expect(await page.evaluate(() => (window as unknown as { gone: number }).gone)).toBe(0)
+  await expect(page.getByRole('button', { name: '转强先后', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: '曲线', exact: true }).click()
+  await expect(page.locator('.kc-br-svg')).toBeVisible()
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 

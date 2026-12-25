@@ -37,6 +37,7 @@ import {
 } from '../board-rotation-model'
 import { cnAmountText, formatValue, plainText } from '../format'
 import type { TableRow } from '../table-rows'
+import { BoardBandsView } from './BoardBandsView'
 import '../../styles/board-rotation.css'
 
 // 板块盘中轮动件的画法（TSP L16、复盘吧 Z103）：左边主图（选中板块的累计涨跌幅或累计净流入，叠一条淡的指数虚线，右端直接贴名字），
@@ -50,6 +51,8 @@ const WIDE_MIN = 700
 const RIGHT_COLUMN = 260
 /** 标签行高（px）：--text-caption 的字号 11px 加上下各 1px，推导。 */
 const LABEL_GAP = 13
+/** 地平带画法里行区之外的高（px）：上面读数 44、图例 28、横轴 18、下面答案 96 加间距，2026-12-24 在浏览器里量。 */
+const BANDS_CHROME = 200
 const PAD = { left: 46, top: 8, bottom: 20 }
 
 export type RotationPoint = { m: number; value: number | null; window: number | null; clock: string }
@@ -66,9 +69,16 @@ export type BoardRotationProps = {
   asOf: number | null
   incomplete?: string
   metric: Metric
+  /** 手里这份曲线是按哪个量取的；换了曲线、新的一份还没到时跟 metric 不同。不给同 metric。 */
+  shownMetric?: Metric
+  /** 正在重取：图照画，淡一点。 */
+  pending?: boolean
   onMetric?: (metric: Metric) => void
   side: Side
   onSide?: (side: Side) => void
+  /** 画法：bands 地平带（一个板块一行），lines 曲线（叠在一张图上）。 */
+  view?: 'bands' | 'lines'
+  onView?: (view: string) => void
   boardType: string
   onBoardType?: (type: string) => void
   indexSymbol: string
@@ -121,7 +131,9 @@ export function BoardRotationView(props: BoardRotationProps) {
   const dragging = useRef(false)
   // 裁剪路径的 id 每个实例一份：一个工作区开两格时，固定的 id 会让后一格用前一格的裁剪（#2677 Codex P2）。useId 的冒号在 url(#…) 里不安全，去掉。
   const clipId = `kc-br-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const { metric, side } = props
+  const { side } = props
+  const metric = props.shownMetric ?? props.metric
+  const bandsView = props.view !== 'lines'
 
   const lines = useMemo(() => bySide(props.lines, side), [props.lines, side])
   const groupIndex = useMemo(() => {
@@ -300,7 +312,7 @@ export function BoardRotationView(props: BoardRotationProps) {
       <Segmented
         size="sm"
         label={t`曲线`}
-        value={metric}
+        value={props.metric}
         options={[
           ['flow', t`净流入`],
           ['change', t`涨跌幅`],
@@ -314,13 +326,25 @@ export function BoardRotationView(props: BoardRotationProps) {
         options={sideOptions}
         onValue={(value) => props.onSide?.(value as Side)}
       />
-      <Select
-        label={t`叠加指数`}
-        value={props.indexSymbol}
-        options={props.indexOptions}
-        onValue={(value) => props.onIndex?.(value)}
-        width={96}
+      <Segmented
+        size="sm"
+        label={t`画法`}
+        value={bandsView ? 'bands' : 'lines'}
+        options={[
+          ['bands', t`地平带`],
+          ['lines', t`曲线`],
+        ]}
+        onValue={(value) => props.onView?.(value)}
       />
+      {bandsView ? null : (
+        <Select
+          label={t`叠加指数`}
+          value={props.indexSymbol}
+          options={props.indexOptions}
+          onValue={(value) => props.onIndex?.(value)}
+          width={96}
+        />
+      )}
       <span className="kc-br-spacer" />
       <IconButton
         label={playing ? t`停止重放` : t`重放当天走势`}
@@ -650,15 +674,42 @@ export function BoardRotationView(props: BoardRotationProps) {
     >
       {toolbar}
       <div className="kc-br-main">
-        <div ref={chartRef} className="kc-br-chart">
+        <div
+          ref={chartRef}
+          className={`kc-br-chart${bandsView && !empty ? ' is-bands' : ''}`}
+          aria-busy={props.pending || undefined}
+        >
           {empty ? (
             <p className="kc-br-empty">
-              {props.linesReason ? <ReasonText reason={props.linesReason} /> : t`这一天没有板块盘中快照`}
+              {props.pending ? (
+                t`正在读取`
+              ) : props.linesReason ? (
+                <ReasonText reason={props.linesReason} />
+              ) : (
+                t`这一天没有板块盘中快照`
+              )}
             </p>
+          ) : bandsView ? (
+            <BoardBandsView
+              lines={lines}
+              metric={metric}
+              height={wide ? chart.height - BANDS_CHROME : null}
+              cursor={cursor}
+              until={clipAt ?? lastM}
+              lastM={lastM}
+              onCursor={(next) => {
+                // 重放中只认重放的游标；停下之后指针一进来就接管，移开回到最新。
+                if (playing) return
+                setPinned(false)
+                setCursor(next)
+              }}
+              show={(value) => show(value, metric)}
+              {...(props.onPick ? { onPick: props.onPick } : {})}
+            />
           ) : (
             svg
           )}
-          {!empty && tooltip}
+          {!empty && !bandsView && tooltip}
         </div>
         {props.incomplete ? (
           <p className="kc-br-incomplete">{t`有缺的分钟（照实断开，不补）：${props.incomplete}`}</p>

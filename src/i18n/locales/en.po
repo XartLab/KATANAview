@@ -527,6 +527,14 @@ msgstr "{0} account"
 msgid "{0} 账户的记录由适配器写，不从文件导入"
 msgstr "{0} account records come from the adapter, not from files"
 
+#. placeholder {0}: clockOf(row.turns.highAt)
+#. placeholder {0}: clockOf(row.turns.lowAt)
+#. placeholder {1}: show(-row.turns.fade!)
+#. placeholder {1}: show(row.turns.rebound)
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "{0} 起 {1}"
+msgstr ""
+
 #. placeholder {0}: preview.id
 #: src/shell/connections/ImportPreview.tsx
 msgid "{0} 还没被用"
@@ -6844,6 +6852,7 @@ msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgstr "Global shortcuts need Ctrl, ⌘ or Alt: {shown} not saved"
 
 #: src/analysis/adapters/AttributionChart.tsx
+#: src/analysis/adapters/BoardBandsView.tsx
 msgid "全屏"
 msgstr "Full screen"
 
@@ -7382,6 +7391,7 @@ msgstr "Top themes"
 msgid "panel.analysis-tool.cn-theme-pool.title"
 msgstr "Top themes"
 
+#: src/analysis/adapters/BoardBandsView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
@@ -7511,6 +7521,10 @@ msgstr ""
 #: src/analysis/ashare-tools.ts
 msgid "冰点、启动、主升、高潮、退潮、修复：由连板高度、首板与二板以上家数、晋级率、封板率判的周期阶段，加逐日驱动量"
 msgstr ""
+
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "冲高回落"
+msgstr "Spike and fade"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -8390,6 +8404,14 @@ msgstr "Cross line"
 #: src/shell/workspace/DockSync.tsx
 msgid "十字线"
 msgstr "Crosshair"
+
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "午后开盘才有"
+msgstr ""
+
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "午后翻红"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -9841,6 +9863,10 @@ msgstr "Chart type: Hidden"
 msgid "hotkey.chart.type.area.name"
 msgstr "Chart type: Area"
 
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "图工具"
+msgstr "Chart tools"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.playbook.badIcon"
@@ -10044,6 +10070,10 @@ msgstr "Address"
 
 #: src/shell/settings/McpTokens.tsx
 msgid "地址："
+msgstr ""
+
+#: src/analysis/adapters/BoardRotationView.tsx
+msgid "地平带"
 msgstr ""
 
 #: src/analysis/board.ts
@@ -10836,6 +10866,7 @@ msgid "导出 .po"
 msgstr "Export .po"
 
 #: src/analysis/adapters/AttributionChart.tsx
+#: src/analysis/adapters/BoardBandsView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "导出 CSV"
@@ -11029,6 +11060,10 @@ msgstr "Expand left sidebar"
 #: src/shell/TradeDesk.tsx
 msgid "展开自选与盘口"
 msgstr "Show watchlist and order book"
+
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "峰值"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -13659,6 +13694,10 @@ msgstr "Exclude ST and BSE"
 msgid "排除题材"
 msgstr ""
 
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "探底回升"
+msgstr "Dip and recover"
+
 #: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
 msgid "接受"
@@ -14800,6 +14839,7 @@ msgstr "Limit-up streak ladder"
 msgid "早报"
 msgstr "Morning brief"
 
+#: src/analysis/adapters/BoardBandsView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "时刻"
 msgstr "Time"
@@ -15928,6 +15968,11 @@ msgstr "Board rank rotation"
 msgid "板块涨跌"
 msgstr "Sector moves"
 
+#. placeholder {0}: sorted.length
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "板块盘中净流入，{0} 行"
+msgstr ""
+
 #. placeholder {0}: lines.length
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "板块盘中净流入曲线，{0} 条"
@@ -15942,6 +15987,11 @@ msgstr "Intraday sector net inflow lines, rotation and sector ranking, with sect
 msgid "板块盘中曲线"
 msgstr "Sector intraday lines"
 
+#. placeholder {0}: sorted.length
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "板块盘中涨跌幅，{0} 行"
+msgstr ""
+
 #. placeholder {0}: lines.length
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "板块盘中涨跌幅曲线，{0} 条"
@@ -15950,6 +16000,10 @@ msgstr "Intraday sector change lines, {0}"
 #: src/analysis/ashare-tools.ts
 msgid "板块盘中累计净流入或涨跌幅曲线（流入、流出各前 10）叠指数，切换走势与盘中板块榜，可重放当天；点线或一行联动板块"
 msgstr "Intraday cumulative net inflow or change of sectors (top 10 in and out) over an index, rotation and an intraday ranking, with day replay; click a line or row to link the sector"
+
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "板块盘中读数（表格视图）"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-rotation-tool.ts
@@ -16700,6 +16754,10 @@ msgstr "Installing and reading the manifest…"
 msgid "正在读…"
 msgstr "Loading…"
 
+#: src/analysis/adapters/BoardRotationView.tsx
+msgid "正在读取"
+msgstr ""
+
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在读新权限…"
 msgstr "Reading the new permissions…"
@@ -17119,6 +17177,7 @@ msgstr "{0, plural, one {# item} other {# items}} not undone: {1}"
 msgid "没改成"
 msgstr "Could not change it"
 
+#: src/analysis/adapters/BoardBandsView.tsx
 #: src/shell/settings/BackupSection.tsx
 msgid "没有"
 msgstr "None"
@@ -17849,13 +17908,23 @@ msgstr "Active"
 msgid "派息日"
 msgstr "Pay date"
 
+#: src/analysis/adapters/BoardBandsView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "流入"
 msgstr "Inflow"
 
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "流入最多"
+msgstr ""
+
+#: src/analysis/adapters/BoardBandsView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "流出"
 msgstr "Outflow"
+
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "流出最多"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -17954,6 +18023,10 @@ msgstr "Consumer"
 #: src/analysis/ashare-tools.ts
 msgid "涉及股票"
 msgstr "Stocks"
+
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "涨"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
 msgid "涨 · 平 · 跌"
@@ -18134,6 +18207,10 @@ msgstr "Top gainers"
 #: src/analysis/ashare-tools.ts
 msgid "涨平跌家数、涨停炸板跌停、最高板、成交额与十一档涨跌分布合成一条；没有来源的读数写「—」并带原因"
 msgstr "Advancers, unchanged and decliners, limit-ups, broken boards, limit-downs, highest board, turnover and the eleven-bucket change distribution in one strip; readings without a source show \"—\" with the reason"
+
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "涨得最多"
+msgstr ""
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "涨跌"
@@ -18780,6 +18857,10 @@ msgstr "Paint worker"
 #: src/shell/menus/QuickSearch.tsx
 msgid "画图工具"
 msgstr "Drawing tool"
+
+#: src/analysis/adapters/BoardRotationView.tsx
+msgid "画法"
+msgstr "View"
 
 #: src/shell/settings/settings-pages.ts
 msgid "界面与操作"
@@ -20439,6 +20520,10 @@ msgstr "Compare at least two periods"
 msgid "至少要留一个工作区"
 msgstr "At least one workspace must remain"
 
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "色带折几档"
+msgstr ""
+
 #: src/time/zone.ts
 msgid "芝加哥"
 msgstr "Chicago"
@@ -20665,6 +20750,10 @@ msgstr ""
 msgid "行操作"
 msgstr "Row actions"
 
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "行的排序"
+msgstr ""
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "行菜单"
 msgstr "Row menu"
@@ -20707,6 +20796,10 @@ msgstr "Tables"
 #: src/shell/connections/ImportPreview.tsx
 msgid "表格数据集 {id}"
 msgstr "Table dataset {id}"
+
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "表格视图"
+msgstr "Table view"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -21726,6 +21819,10 @@ msgstr "Footprint content: Volume"
 msgid "hotkey.chart.footprint.deltaProfile.name"
 msgstr "Footprint display: Delta profile"
 
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "跌"
+msgstr ""
+
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
@@ -21763,6 +21860,10 @@ msgstr "Top losers"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-losers.title"
 msgstr "Top losers"
+
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "跌得最多"
+msgstr ""
 
 #: src/analysis/pine/session-stats.ts
 msgid "跌破前一日最低价"
@@ -21891,6 +21992,10 @@ msgstr "{0, plural, one {# skipped item} other {# skipped items}}"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.goToDate.name"
 msgstr "Go to date"
+
+#: src/analysis/adapters/BoardBandsView.tsx
+msgid "转强先后"
+msgstr ""
 
 #. placeholder {0}: item.poll
 #: src/shell/connections/CapabilityTable.tsx
