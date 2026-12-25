@@ -26,6 +26,7 @@ export type ReplayScope = {
     tradeLocked(): Promise<void>
     /** 手动单下单、改单前问引擎（归它管的账户才问，k-atana#3841）。 */
     checkOrder?(order: ManualOrder): Promise<ManualVerdict>
+    releaseAccount?(account: ManualOrder['account']): boolean
   }
 }
 

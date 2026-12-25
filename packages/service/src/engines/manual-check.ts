@@ -20,12 +20,21 @@ export type ManualOrder = {
   orderId?: string
 }
 
-export type ManualVerdict = { ok: true } | { ok: false; message: string }
+/** releasable：引擎没连着时拒的，人可以把这个账户解除出引擎。 */
+export type ManualVerdict = { ok: true } | { ok: false; message: string; releasable?: boolean }
 
 /** 认引擎账户要用的那几项。存盘留着：服务重启、引擎又连不上时还认得，不用等下一份快照。 */
 export type EngineAccounts = {
   engine: Pick<EngineSnapshot['engine'], 'exec' | 'venue' | 'accountUid'>
   instances?: { account: string }[]
+  /** 人解除过「归引擎管」的账户；新快照里又在管的从这里去掉。 */
+  released?: ManualOrder['account'][]
+}
+
+/** 换上新快照认出的账户：解除过的，引擎又在管就作废。 */
+export function withReleases(fresh: EngineAccounts, previous: EngineAccounts | null): EngineAccounts {
+  const released = previous?.released?.filter((account) => !tradedByEngine(fresh, account))
+  return released?.length ? { ...fresh, released } : fresh
 }
 
 export const engineAccounts = ({ engine, instances }: EngineSnapshot): EngineAccounts => ({

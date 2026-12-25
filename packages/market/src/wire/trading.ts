@@ -38,7 +38,8 @@ export type RejectCode = (typeof REJECT_CODES)[number]
 
 export type TradingResult =
   | { ok: true; message?: Message; id?: string; ids?: string[] }
-  | { ok: false; code: RejectCode; message: Message }
+  /** releasableAccount：因为引擎没连着被拒的账户，人可以解除它（engine.release）。 */
+  | { ok: false; code: RejectCode; message: Message; releasableAccount?: string }
 
 /** 风险限额命令的结果：生效方式（立即 / 放宽进待生效 / 待生效被取消）或被拒的原因（比 RejectCode 多了确认、冷却、过期、没变化这几种）。 */
 export type RiskResult =
@@ -353,6 +354,8 @@ export const TRADING_OPS = {
   'lock.set': { kind: 'request', roles: UI, params: z.object({ cid, locked: z.boolean() }).strict() },
   'risk.action': { kind: 'request', roles: UI, params: z.object({ cid, action: riskActionSchema }).strict() },
   'risk.reset': { kind: 'request', roles: UI, params: z.object({ cid }).strict() },
+  // 这个账户不再归引擎管，手动单不再查引擎限额。只给人（ui）。
+  'engine.release': { kind: 'request', roles: UI, params: z.object({ cid, account }).strict() },
   // 急停（#1991 M1，产品稿：一键全停保留）：先锁交易（增加敞口的拒，减仓放行；外部引擎的实例暂停、整台停止，同 lock.set），
   // 再撤每个账户的挂单（保护性止损在锁下撤不掉，留着），回答里列撤了哪些单、留着哪些单、剩下哪些仓位。只给人（ui），agent 不能急停。
   'risk.estop': { kind: 'request', roles: UI, params: z.object({ cid }).strict() },

@@ -5,7 +5,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { RELAX_RULES } from '../trading/ops.ts'
-import { accountsFile, engineAccounts, engineCheckOrder, reducesOnly, tradedByEngine } from './manual-check.ts'
+import {
+  accountsFile,
+  engineAccounts,
+  engineCheckOrder,
+  reducesOnly,
+  tradedByEngine,
+  withReleases,
+} from './manual-check.ts'
 import type { ManualOrder } from './manual-check.ts'
 import { createEngineBridge } from './nautilus-bridge.ts'
 
@@ -98,5 +105,32 @@ describe('服务重启、引擎连不上', () => {
     expect(await bridge.checkOrder(add)).toEqual({ ok: true })
     expect(saved).toBeNull()
     bridge.close()
+  })
+})
+
+describe('人解除「归引擎管」', () => {
+  it('解除后加仓放行、别的账户照拒，重启还记得；引擎又在管就作废', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'engine-release-'))
+    const file = accountsFile(join(dir, 'engine-accounts.json'))
+    // 没带 account_uid：同环境的 OKX 账户都归它管
+    file.save(engineAccounts(snapshot({})))
+    const start = () => createEngineBridge({ url: 'ws://127.0.0.1:1', relax: RELAX_RULES, accounts: file })
+    const add = { ...order, reduceOnly: false }
+    const other = { ...add, account: { ...okx('u2'), id: 'other' } }
+    const first = start()
+    expect(await first.checkOrder(add)).toMatchObject({ ok: false, releasable: true })
+    expect(first.releaseAccount(add.account)).toBe(true)
+    expect(await first.checkOrder(add)).toEqual({ ok: true })
+    expect(await first.checkOrder(other)).toMatchObject({ ok: false })
+    first.close()
+    const second = start()
+    expect(await second.checkOrder(add)).toEqual({ ok: true })
+    expect(await second.checkOrder(other)).toMatchObject({ ok: false })
+    second.close()
+    const saved = file.load()!
+    // 新快照里管的是别的子账户：解除留着；又管到它：作废
+    expect(withReleases(engineAccounts(snapshot({ accountUid: 'zz' })), saved).released).toHaveLength(1)
+    expect(withReleases(engineAccounts(snapshot({})), saved).released).toBeUndefined()
+    rmSync(dir, { recursive: true, force: true })
   })
 })

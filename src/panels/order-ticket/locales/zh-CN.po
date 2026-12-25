@@ -130,6 +130,10 @@ msgstr "不足最小下单量"
 msgid "中间价"
 msgstr "中间价"
 
+#: src/panels/order-ticket/ReleaseEngine.tsx
+msgid "之后这个账户的手动单不再查引擎限额。"
+msgstr "之后这个账户的手动单不再查引擎限额。"
+
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
@@ -320,6 +324,7 @@ msgid "参考价 {0} · 滑点 {1} bp"
 msgstr "参考价 {0} · 滑点 {1} bp"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
+#: src/panels/order-ticket/ReleaseEngine.tsx
 msgid "取消"
 msgstr "取消"
 
@@ -507,6 +512,10 @@ msgstr "已提交：{0}"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "已提交：{0} {1}"
 msgstr "已提交：{0} {1}"
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "已解除：之后这个账户的手动单不再查引擎限额"
+msgstr "已解除：之后这个账户的手动单不再查引擎限额"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "币"
@@ -999,6 +1008,10 @@ msgstr "确认{0} {code}"
 msgid "确认{action} {code}"
 msgstr "确认{action} {code}"
 
+#: src/panels/order-ticket/ReleaseEngine.tsx
+msgid "确认解除"
+msgstr "确认解除"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "空"
@@ -1099,6 +1112,10 @@ msgstr "订单类型"
 msgid "请先完成或放弃当前确认，再从图上选价"
 msgstr "请先完成或放弃当前确认，再从图上选价"
 
+#: src/panels/order-ticket/ReleaseEngine.tsx
+msgid "请先确认引擎已经停了。引擎重新连上、快照里仍在管这个账户时，会自动恢复检查。"
+msgstr "请先确认引擎已经停了。引擎重新连上、快照里仍在管这个账户时，会自动恢复检查。"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "请切换到 A 股模拟盘账户。"
 msgstr "请切换到 A 股模拟盘账户。"
@@ -1157,6 +1174,10 @@ msgstr "还没选品种"
 #: src/panels/order-ticket/no-account.ts
 msgid "这个本机服务没有装配可下单的账户：没有模拟盘，也没有交易所模拟盘。"
 msgstr "这个本机服务没有装配可下单的账户：没有模拟盘，也没有交易所模拟盘。"
+
+#: src/panels/order-ticket/ReleaseEngine.tsx
+msgid "这个账户不再由引擎管"
+msgstr "这个账户不再由引擎管"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"

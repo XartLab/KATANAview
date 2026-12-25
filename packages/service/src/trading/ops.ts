@@ -746,6 +746,17 @@ export function createTrading(options: TradingOptions): Trading {
     'lock.set': (p) => setLock(p.locked),
     'risk.estop': () => estop(),
     'risk.action': (p) => asRisk(gate().risk.action(p.action as RiskAction)),
+    'engine.release': (p): TradingResult => {
+      const account = (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.id === p.account)
+      if (account && scope.engine?.releaseAccount?.(account)) return { ok: true }
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'service.trading.engineStillTrading',
+          message: '解除不了：引擎正连着并且还在管这个账户，或者找不到账户',
+        },
+      )
+    },
     'risk.reset': () => {
       gate().risk.reset()
       return { ok: true } satisfies TradingResult
@@ -828,7 +839,8 @@ export function createTrading(options: TradingOptions): Trading {
       values: { detail: verdict.message },
     }
     emit('reject', { op, code: 'risk', message })
-    return reject('risk', message)
+    if (!verdict.releasable) return reject('risk', message)
+    return { ok: false, code: 'risk', message, releasableAccount: order.account.id }
   }
 
   /** 这个操作会发给场所的那张单；不下单、不改单，或者找不到账户、订单的（网关自己会拒）是 null。 */
