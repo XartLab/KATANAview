@@ -129,6 +129,7 @@ export function InstancesView({
               {t`今日成交`} <FillCount count={instance.fillsToday} />
               <div className="kc-run-note-inline">{t`今天成交，不含隔夜仓`}</div>
             </div>
+            {instance.note && <div className="kc-run-note-inline is-warn">{instance.note}</div>}
             <InstancePositions
               snapshot={snapshot}
               instanceId={instance.id}

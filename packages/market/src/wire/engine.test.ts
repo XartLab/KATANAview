@@ -382,6 +382,15 @@ const INSTANCE_FRAME = {
 }
 
 describe('桥 v2 的帧：实例与参数 schema', () => {
+  it('实例的 note：有就带上，null 和空串不带', () => {
+    const at = (note: unknown) =>
+      engineSnapshotSchema.parse({ ...INSTANCE_FRAME, instances: [{ ...INSTANCE_FRAME.instances[0], note }] })
+        .instances[0]!.note
+    expect(at('撤单中')).toBe('撤单中')
+    expect(at(null)).toBeUndefined()
+    expect(at('')).toBeUndefined()
+  })
+
   it('实例换成驼峰；状态只认六个；instances 必带', () => {
     const parsed = engineSnapshotSchema.parse(INSTANCE_FRAME)
     expect(parsed.instances).toEqual([

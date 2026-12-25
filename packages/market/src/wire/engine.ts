@@ -284,6 +284,8 @@ const instanceSchema = z
     // 今天（UTC 日）的成交笔数与盈亏（计价币，隔夜仓不计；k-atana snapshot._today）；旧引擎不带是 null。
     fills_today: z.number().int().nonnegative().nullable().default(null),
     pnl_today: optionalNum.default(null),
+    // 停止没做完时引擎给人看的一句话（撤单中、超时后还按停开仓跑着），别的时候是 null；旧引擎不带。
+    note: z.string().max(2000).nullable().optional(),
   })
   .transform((i) => ({
     id: i.id,
@@ -295,6 +297,7 @@ const instanceSchema = z
     state: i.state,
     fillsToday: i.fills_today,
     pnlToday: i.pnl_today,
+    ...(i.note ? { note: i.note } : {}),
   }))
 
 // 策略碰的品种的规格：订单、成交、持仓的数量是它的单位（OKX 永续是张），乘 multiplier 才是基础币。
