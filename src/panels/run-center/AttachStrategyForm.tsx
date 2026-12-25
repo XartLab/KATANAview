@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { BUDGET_FIELDS } from '@katanaview/market/wire/engine-budget'
 import type { EngineAttachCatalog } from '@katanaview/market/wire/engine'
 import { useContext, useEffect, useEffectEvent, useId, useState } from 'react'
 import { PanelHostContext, type StrategyRunDraft } from '../kit/host'
@@ -22,7 +21,6 @@ import {
   barCountParams,
   barHint,
   drawdownLineNote,
-  orderLimitsNote,
   enumLabel,
   parseBudgetDraft,
   refusedParam,
@@ -32,6 +30,7 @@ import {
   type BudgetDraft,
   type ParamDraft,
   versionLabel,
+  SHOWN_BUDGET_FIELDS,
 } from './run-center-model'
 
 // 挂策略（k-atana attach.py）：从引擎的策略库挑一个，配品种、实例名、参数（默认值与可选值来自引擎给的 schema）、可选的额度，挂上就跑。
@@ -360,16 +359,12 @@ export function AttachStrategyForm({
               </fieldset>
             )}
             <fieldset className="kc-run-fields">
-              <legend>{t`额度（三项都要填）`}</legend>
+              <legend>{t`额度（回撤线必填）`}</legend>
               <p className="kc-run-field-help">
-                {t`建议值，可改：单笔名义上限取账户权益的 10%，最大仓位取权益 30% 对应的数量，回撤线取权益的 15%。`}
+                {t`建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。`}
               </p>
-              <p className="kc-run-field-help">
-                {t`引擎还没给账户权益，这里不代填。引擎也还算不出这次会开多大的仓、最多亏多少。回撤线填金额，不是百分数。`}
-              </p>
-              <p className="kc-run-note-inline is-warn">{orderLimitsNote()}</p>
               <p className="kc-run-note-inline is-warn">{drawdownLineNote()}</p>
-              {BUDGET_FIELDS.map((field) => (
+              {SHOWN_BUDGET_FIELDS.map((field) => (
                 <div key={field} className="kc-run-field">
                   <label>
                     <span>{budgetFieldName(field)}</span>

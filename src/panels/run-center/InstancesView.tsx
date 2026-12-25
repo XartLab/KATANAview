@@ -20,7 +20,6 @@ import { RejectedOrders } from './RejectedOrders'
 import {
   quoteCurrencyOf,
   drawdownLineNote,
-  orderLimitsNote,
   budgetSummary,
   guardHint,
   effectiveState,
@@ -160,7 +159,7 @@ export function InstancesView({
               <div>{budgetSummary(budget?.budget ?? null)}</div>
               {budget?.budget && (
                 <div className="kc-run-note-inline">
-                  {orderLimitsNote()} {drawdownLineNote()}
+                  {drawdownLineNote()}
                 </div>
               )}
               {budget?.drawdown != null && (

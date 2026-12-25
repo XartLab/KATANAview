@@ -16,12 +16,12 @@ import {
   budgetDraftOf,
   budgetFieldName,
   drawdownLineNote,
-  orderLimitsNote,
   guardHint,
   minutesUntil,
   parseBudgetDraft,
   type BudgetDraft,
   type InstanceRow,
+  SHOWN_BUDGET_FIELDS,
 } from './run-center-model'
 
 // 实例的额度编辑（#1479，ADR 0042 第 2 条）：三项（最大仓位、单笔名义上限、回撤线）。额度由服务存和校验：收紧立刻生效；
@@ -93,7 +93,7 @@ export function InstanceBudgetForm({
       }}
     >
       <div className="kc-run-fields">
-        {BUDGET_FIELDS.map((field) => {
+        {SHOWN_BUDGET_FIELDS.map((field) => {
           const label = budgetFieldName(field)
           const error = errors[field]
           return (
@@ -119,7 +119,6 @@ export function InstanceBudgetForm({
         })}
       </div>
       <p className="kc-run-note-inline">{guardHint(guard)}</p>
-      <p className="kc-run-note-inline is-warn">{orderLimitsNote()}</p>
       <p className="kc-run-note-inline is-warn">{drawdownLineNote()}</p>
       {pending && (
         <div className="kc-run-pending" role="status">
@@ -128,7 +127,7 @@ export function InstanceBudgetForm({
               ? t`放宽待生效：${minutesUntil(pending.confirmableAt, now)} 分钟后生效，到时还要再确认一次；旧额度继续管用`
               : t`冷却已到：可以确认放宽，7 天内不确认就作废`}
             {' — '}
-            {BUDGET_FIELDS.map((field) => `${budgetFieldName(field)} ${pending.budget[field]}`).join(' · ')}
+            {SHOWN_BUDGET_FIELDS.map((field) => `${budgetFieldName(field)} ${pending.budget[field]}`).join(' · ')}
           </span>
           <Button size="sm" disabled={cooling || busy} onClick={() => void confirmPending()}>
             {t`确认放宽`}
@@ -173,7 +172,7 @@ export function InstanceBudgetForm({
             <Trans>放宽要冷却 24 小时：期间旧额度继续管用，到点后还要再确认一次才换，7 天内不确认就作废。</Trans>
           </p>
           <ul>
-            {BUDGET_FIELDS.map((field) => {
+            {SHOWN_BUDGET_FIELDS.map((field) => {
               const label = budgetFieldName(field)
               const from = current?.[field] ?? '—'
               const to = confirming?.[field] ?? ''

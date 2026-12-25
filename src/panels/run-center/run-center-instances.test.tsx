@@ -353,7 +353,7 @@ const state = (patch: Partial<EngineBudgetState>): EngineBudgetState => ({
 describe('实例的额度（#1479）', () => {
   it('每行写额度摘要、当前回撤，旁边一直写「事后守：碰线时暂停，不在下单前拦」；没设过写未设额度', () => {
     const html = render(snapshot([instance({}), instance({ id: 'trend-eth' })]), false, { 'trend-btc': state({}) })
-    expect(html).toContain('仓位 1 · 单笔 1000 · 回撤线 100')
+    expect(html).toContain('回撤线 100')
     expect(html).toContain('当前回撤 12')
     expect(html).toContain('未设额度')
     expect(html.match(/事后守：碰线时暂停，不在下单前拦/g)).toHaveLength(2)

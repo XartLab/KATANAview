@@ -540,9 +540,14 @@ export function effectiveState(instance: EngineInstance, budget: EngineBudgetSta
 
 export type BudgetDraft = Record<BudgetField, string>
 
+// 「最大仓位」「单笔名义上限」现在没有人按它拦（引擎不把订单交给本机服务检查，2233admin/k-atana#3754），界面先不露出来。
+// 额度的存法要三项都有，没设过的两项用一个碰不到的数占位；引擎按实例读到了再放出来。
+export const SHOWN_BUDGET_FIELDS: readonly BudgetField[] = ['drawdownStop']
+const UNSET_ORDER_LIMIT = '999999999999'
+
 export const budgetDraftOf = (budget: InstanceBudget | null): BudgetDraft => ({
-  maxPosition: budget?.maxPosition ?? '',
-  maxOrderNotional: budget?.maxOrderNotional ?? '',
+  maxPosition: budget?.maxPosition ?? UNSET_ORDER_LIMIT,
+  maxOrderNotional: budget?.maxOrderNotional ?? UNSET_ORDER_LIMIT,
   drawdownStop: budget?.drawdownStop ?? '',
 })
 
@@ -565,8 +570,8 @@ export const minutesUntil = (at: number, now: number): number => Math.max(1, Mat
 /** 额度的一行摘要（列表里用）：没设过写「未设」。 */
 export function budgetSummary(budget: InstanceBudget | null): string {
   if (!budget) return t`未设额度`
-  const { maxPosition, maxOrderNotional, drawdownStop } = budget
-  return t`仓位 ${maxPosition} · 单笔 ${maxOrderNotional} · 回撤线 ${drawdownStop}`
+  const { drawdownStop } = budget
+  return t`回撤线 ${drawdownStop}`
 }
 
 /**
@@ -661,9 +666,6 @@ export function engineProcessPhase(on: boolean, row: { link: string } | null): E
 
 /** 回撤线现在只有本机服务在看（引擎里还没有），界面上凡是提到它的地方都要说清。 */
 export const drawdownLineNote = (): string => t`回撤线需要界面服务开着才生效，不保证一定停得住。`
-
-/** 这两项只在引擎把订单交给本机服务时检查，现在的引擎不交（2233admin/k-atana#3754 走查后查代码）。 */
-export const orderLimitsNote = (): string => t`「最大仓位」和「单笔名义上限」目前不生效：引擎下单时不会按它们拦。`
 
 /** 策略参数里的方向值写成人话；不认识的照原样。 */
 export function enumLabel(option: string): string {
