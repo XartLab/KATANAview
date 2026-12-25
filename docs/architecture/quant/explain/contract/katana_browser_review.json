@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "carrier": "vdm",
+  "module": "katana_browser_review",
+  "items": {
+    "fn:arrivalBasis": {
+      "version": "sha256:a7c522e9a98f4e7b",
+      "title": "能算滑点吗",
+      "description": "REQ-5　有到达基准才可继续比较成交价格。即使有现在的报价或委托限价，也不能拿它们补缺。未知滑点和零滑点要分开。"
+    },
+    "fn:visibleFills": {
+      "version": "sha256:0f6fdd5e3c4f1ca0",
+      "title": "这段交易可以在图上复盘吗",
+      "description": "REQ-3　逐笔核对账户、合约和实例归属。筛选委托时，整段中至少应有一笔属于它。任一笔缺证或同时归属另一实例，就不把整段画成已核实的交易。原始成交记录保留。 跨合约同号隔离是目标，尚未证实现有外部回报都满足。"
+    },
+    "gherkin": {
+      "version": "sha256:202e2bbcea173e08",
+      "gherkin": {
+        "feature": "沿同一实例的成交核对一笔交易",
+        "narrative": "一张开仓单和一张平仓单各成交两次。查某个订单时，不能把另一个订单的成本漏掉。",
+        "rules": [
+          {
+            "title": "订单筛选找交易，完整归属决定能否连线",
+            "sourceKeys": [
+              "fn:visibleFills"
+            ],
+            "scenarios": [
+              {
+                "title": "从开仓委托找回整笔交易",
+                "kind": "behavior",
+                "steps": [
+                  {
+                    "keyword": "Given",
+                    "text": "四笔成交都唯一属于甲实例，原始开仓成交在其中"
+                  },
+                  {
+                    "keyword": "When",
+                    "text": "只筛选开仓委托"
+                  },
+                  {
+                    "keyword": "Then",
+                    "text": "该段仍保留四笔成交，包含平仓的两笔"
+                  }
+                ]
+              },
+              {
+                "title": "同账户两个策略都匹配其中一笔",
+                "kind": "refusal",
+                "steps": [
+                  {
+                    "keyword": "Given",
+                    "text": "四笔中有一笔能同时匹配甲、乙两个实例"
+                  },
+                  {
+                    "keyword": "When",
+                    "text": "只看甲实例的完整交易"
+                  },
+                  {
+                    "keyword": "Then",
+                    "text": "这段不能作为已确认属于甲的交易连线"
+                  }
+                ]
+              },
+              {
+                "title": "两个合约恰好同号",
+                "kind": "refusal",
+                "steps": [
+                  {
+                    "keyword": "Given",
+                    "text": "同一实例在甲、乙两个合约上各有一段交易，客户单号相同"
+                  },
+                  {
+                    "keyword": "When",
+                    "text": "筛选甲合约上的那张委托"
+                  },
+                  {
+                    "keyword": "Then",
+                    "text": "只保留甲合约的完整交易"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "title": "到达基准不能从其他价格推断",
+            "sourceKeys": [
+              "fn:arrivalBasis"
+            ],
+            "scenarios": [
+              {
+                "title": "只有现价和限价",
+                "kind": "behavior",
+                "steps": [
+                  {
+                    "keyword": "Given",
+                    "text": "有市场现价和委托限价"
+                  },
+                  {
+                    "keyword": "When",
+                    "text": "没有记录委托到达时的基准"
+                  },
+                  {
+                    "keyword": "Then",
+                    "text": "到达基准仍然缺失，无法据此计算滑点"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "module": {
+      "version": "sha256:8372c70bac9e4632",
+      "title": "成交复盘",
+      "summary": "哪些成交可以放进同一笔交易？",
+      "description": "先核对实例和合约，再查同一笔交易。外部回报若出现跨合约重号，现有筛选仅用客户单号，仍需验收。"
+    },
+    "type:Evidence": {
+      "version": "sha256:c6901218790bc0b9",
+      "title": "成交归属证据",
+      "description": "把台账成交和能与之关联的实例放在一起。没有匹配、唯一匹配和多个实例都匹配是不同情况。"
+    },
+    "type:Fill": {
+      "version": "sha256:46a6993622225fc4",
+      "title": "一笔成交",
+      "description": "账户、合约、客户单号和成交号共同识别一笔成交。同一委托可以分多次成交。"
+    },
+    "type:OrderKey": {
+      "version": "sha256:8a1818ea4183c39b",
+      "title": "选中的委托",
+      "description": "限定账户和合约后，再比较客户单号。两个合约出现相同的单号时仍可区分。"
+    },
+    "type:Prices": {
+      "version": "sha256:6b540b8421a828b0",
+      "title": "三种不同的价格",
+      "description": "委托到达时的基准价、现在的市场价和委托限价可能不同。价格采用同一精度，缺少记录时留空。"
+    },
+    "type:Segment": {
+      "version": "sha256:1b582a1486d87c41",
+      "title": "从开仓到平仓的一段交易",
+      "description": "以台账已配对的交易为起点。只有期初仓位或开仓成交不在交易里时，不能画一条完整开平线。"
+    }
+  }
+}
