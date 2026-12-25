@@ -13,7 +13,7 @@ const BacktestBody = lazyBody(() => import('./BacktestBody'), 'BacktestBody')
 
 export const backtestSpec: PanelSpec = {
   kind: 'backtest',
-  settingsTitle: msg`回测`,
+  settingsTitle: msg`图表脚本回测`,
   tabs: [],
   fields: [
     { key: 'ashare', label: msg`A 股约束`, tab: 'view', type: 'bool', default: true },
