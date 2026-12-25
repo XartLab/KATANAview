@@ -198,10 +198,11 @@ type Leg = {
   floating: string
 }
 
-/** 把新成交逐笔加到仓位上（没有仓位是 null）；返回剩下的仓位，和这段时间里平光的各笔盈亏合计。 */
+/** 把新成交逐笔加到仓位上（没有仓位是 null）；返回剩下的仓位、这段时间里平光的各笔盈亏合计，turned 是平光过或新开过。 */
 function replayFills(before: Leg | null, fills: readonly PnlFill[], multiplier: string | undefined) {
   let leg = before && { ...before }
   let closed = '0'
+  let turned = false
   for (const fill of fills) {
     const long = fill.orderSide === 'BUY'
     const fee = fill.commission ?? '0'
@@ -227,10 +228,12 @@ function replayFills(before: Leg | null, fills: readonly PnlFill[], multiplier: 
       if (all) {
         closed = addDecimal(closed, rounded(leg.realized))
         leg = null
+        turned = true
       }
     }
     if (compareDecimal(rest, '0') <= 0) continue
     if (!leg) {
+      turned = true
       leg = {
         openedAt: fill.tsEvent,
         long,
@@ -247,13 +250,34 @@ function replayFills(before: Leg | null, fills: readonly PnlFill[], multiplier: 
     leg.quantity = quantity
     leg.realized = subtractDecimal(leg.realized, restFee)
   }
-  return { leg, closed }
+  return { leg, closed, turned }
+}
+
+type FramePosition = PnlFrame['positions'][number]
+
+/** 帧里还有仓位时，这一帧要结掉多少：先看是不是还是同一个仓位，再看收到的成交能不能解释它。 */
+function settlement(
+  before: Leg | undefined,
+  { leg, closed, turned }: ReturnType<typeof replayFills>,
+  position: FramePosition,
+): string {
+  const long = position.positionSide !== 'SHORT'
+  if (before && before.openedAt !== null && before.openedAt === position.tsOpened && before.long === long) return '0'
+  if (!before && !turned) return '0'
+  if (leg && leg.long === long && compareDecimal(leg.quantity, position.quantity) === 0) {
+    if (turned) return closed
+    // 引擎重启会改开仓时刻，方向、数量和均价不变：还是同一个仓位。
+    if (leg.average && position.avgPxOpen && compareDecimal(leg.average, position.avgPxOpen) === 0) return '0'
+  }
+  // 成交丢了：原来那个仓位按最后一帧的盈亏和成交算出来的取更差的留，都是赚的算 0（宁可多停）。
+  const last = before ? addDecimal(before.realized, before.floating) : '0'
+  return [last, closed].reduce((worst, value) => (compareDecimal(value, worst) < 0 ? value : worst), '0')
 }
 
 /**
  * 量一个实例的累计盈亏：它名下（strategyId 等于实例 id）没平的仓位的已实现加浮动，加上量的这段时间里平掉的仓位。
  * 引擎的帧只带没平的仓位，平掉的一笔从帧里消失，所以这里逐笔走新成交，用成交价、开仓均价和合约乘数自己结：
- * 断线、跳空、开平都落在两帧之间的也不漏。还开着的以帧里的数为准。
+ * 断线、跳空、开平都落在两帧之间的也不漏。还开着的以帧里的数为准。成交丢了、对不上帧里的仓位时，原来的亏损留着。
  * 引擎按净持仓记账，一个实例在一个品种上只有一个仓位；乘数按 U 本位算（引擎的策略不做币本位合约）。
  * 每帧按先后传进来，返回眼下的累计盈亏；从第一帧起算，不追溯。
  */
@@ -282,7 +306,7 @@ export function createPnlMeter(instanceId: string): (frame: PnlFrame) => string 
         instruments.find((item) => item.instrumentId === id)?.multiplier,
       )
       const position = held.get(id)
-      settled = addDecimal(settled, replayed.closed)
+      settled = addDecimal(settled, position ? settlement(legs.get(id), replayed, position) : replayed.closed)
       // 帧里没有、成交也没说平光（引擎刚重启、还没恢复仓位）：按最后知道的留着。
       const leg = position
         ? {

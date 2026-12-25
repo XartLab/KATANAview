@@ -241,5 +241,31 @@ describe('回撤', () => {
       expect(meter([position('-12')], [open])).toBe('-13')
       expect(meter([position('-12', { tsOpened: 9 })], [open])).toBe('-13')
     })
+
+    describe('成交丢了，对不上帧里的仓位：原来的亏损留着，盈利不算（偏向多停）', () => {
+      const next = { avgPxOpen: '60', tsOpened: 5, realizedPnl: '-1' }
+      it.each([
+        ['平仓那笔丢了，又同向开了新仓', [open, fill('3', 'BUY', { lastPx: '60' })]],
+        ['平仓和开仓的成交都丢了', [open]],
+        ['平仓只收到一部分', [open, fill('2', 'SELL', { lastQty: '0.5', lastPx: '60' })]],
+      ])('%s', (_name, fills) => {
+        const meter = measure()
+        expect(meter([position('-50')], [open])).toBe('-51')
+        expect(meter([position('0', next)], fills)).toBe('-52')
+        expect(meter([position('0', next)], fills)).toBe('-52')
+      })
+
+      it('原来是赚的：不拿它抵后面的亏损', () => {
+        const meter = measure()
+        expect(meter([position('50')], [open])).toBe('49')
+        expect(meter([position('0', next)], [open])).toBe('-1')
+      })
+
+      it('还是同一个仓位（开仓时刻没变），只丢了减仓的成交：以帧里的数为准', () => {
+        const meter = measure()
+        meter([position('-50')], [open])
+        expect(meter([position('-25', { quantity: '1', realizedPnl: '-27' })], [open])).toBe('-52')
+      })
+    })
   })
 })
