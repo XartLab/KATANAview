@@ -125,6 +125,21 @@ describe('腾讯', () => {
     ])
   })
 
+  it('没有涨跌幅限制的新股：上游的涨跌停价是 -1，当没有', () => {
+    const fields = Array.from({ length: 60 }, () => '')
+    Object.assign(fields, {
+      1: 'C优邦',
+      3: '58.05',
+      4: '64.00',
+      30: '20261225150003',
+      35: '58.05/1/2',
+      47: '-1',
+      48: '-1',
+    })
+    const quote = parseQuotes(`v_sz301639="${fields.join('~')}";`).get('sz301639')
+    expect(quote).toMatchObject({ limitUp: null, limitDown: null })
+  })
+
   it('行情快照：昨收、涨跌停、成交额（万元换成元）；不认识的代码没有条目', () => {
     const fields = Array.from({ length: 50 }, () => '')
     Object.assign(fields, {
@@ -134,6 +149,11 @@ describe('腾讯', () => {
       3: '1455.00',
       4: '1460.00',
       5: '1460.00',
+      6: '20000',
+      9: '1454.90',
+      10: '12',
+      12: '3',
+      22: '',
       30: '20261022150003',
       32: '-0.34',
       33: '1470.00',
@@ -160,7 +180,9 @@ describe('腾讯', () => {
             quoteVolume: 2_910_004_321,
             limitUp: 1606,
             limitDown: 1314,
+            high: 1470,
             stamp: '20261022150003',
+            auction: { volume: 2_000_000, bid1: 1200, bid1Price: 1454.9, bid2: 300, ask1: 0, ask1Price: 0, ask2: 0 },
             name: '贵州茅台',
             volume: 2_000_000,
             turnoverRate: 0.16,

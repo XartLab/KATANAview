@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**See which stocks are about to hit their limit.** The new "About to seal" tool gives each stock a lane that ends at its limit price. Drag the threshold to set how close counts, or drag the time back to see which ones went on to seal, reopen or never get there.'
+time: 2026-12-25T22:30:00.0000000+08:00

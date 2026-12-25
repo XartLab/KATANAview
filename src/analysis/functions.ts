@@ -532,7 +532,15 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
           .query(dataset, params, controller.signal)
           .then((table) => {
             // 结果报给登记表（取到几行）：看板的格子据此分「返回为空」与有数（fetching.ts）。
-            done({ rows: table.rows.length, asOf: table.asOf })
+            done({
+              rows: table.rows.length,
+              asOf: table.asOf,
+              origin: {
+                provider: table.source.provider,
+                fallback: table.source.fallback ? table.source.difference : null,
+                incomplete: table.source.incomplete ?? null,
+              },
+            })
             if (controller.signal.aborted) return
             // 来源登记在这一次的 rows 上，field 取数时读它：角标写的就是产出这个数的这一次（cite-source.ts）。
             const rows = registerSources(
