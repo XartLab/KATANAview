@@ -170,9 +170,9 @@ const PROVIDERS: readonly ProviderInfo[] = [
       {
         key: 'folder',
         label: () => t`k-atana 文件夹`,
-        required: true,
+        required: false,
         secret: false,
-        placeholder: () => t`例：D:/code/k-atana`,
+        placeholder: () => t`默认：安装包自带的引擎`,
       },
       {
         key: 'config',
@@ -198,9 +198,9 @@ const PROVIDERS: readonly ProviderInfo[] = [
     ],
     envs: ['live'],
     process: true,
-    hint: () => t`填 k-atana 文件夹`,
+    hint: () => t`安装版直接连`,
     help: () =>
-      t`本机服务在这个文件夹里启动策略引擎，退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。`,
+      t`本机服务启动策略引擎（安装版用自带的；从源码跑的要填 k-atana 文件夹），退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。`,
   },
 ]
 

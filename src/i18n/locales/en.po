@@ -6572,10 +6572,6 @@ msgid "使用"
 msgstr "Use"
 
 #: src/connections/connect/connection.ts
-msgid "例：D:/code/k-atana"
-msgstr ""
-
-#: src/connections/connect/connection.ts
 msgid "例：D:/new_tdx/vipdoc"
 msgstr "e.g. D:/new_tdx/vipdoc"
 
@@ -10242,10 +10238,6 @@ msgstr "Fund valuation"
 msgid "填 API 密钥"
 msgstr "API key needed"
 
-#: src/connections/connect/connection.ts
-msgid "填 k-atana 文件夹"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.badCommand"
@@ -10674,6 +10666,10 @@ msgstr "Install…"
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "安装扩展"
 msgstr "Install extension"
+
+#: src/connections/connect/connection.ts
+msgid "安装版直接连"
+msgstr "Installed app: just connect"
 
 #: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/connections/SourcesImport.tsx
@@ -15613,6 +15609,10 @@ msgstr "The local service does not accept this window (was it restarted?)"
 msgid "本机服务停了，界面会自动重连。一直连不上，请重启 KATANA。"
 msgstr "The local service stopped; the interface reconnects automatically. If it keeps failing, restart KATANA."
 
+#: src/connections/connect/connection.ts
+msgid "本机服务启动策略引擎（安装版用自带的；从源码跑的要填 k-atana 文件夹），退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。"
+msgstr "The local service starts the strategy engine (the installed app ships one; when running from source, enter the k-atana folder), restarts it if it exits, and stops it when you disconnect or close KATANA. OKX keys are piped to it from your OKX connection and never written to disk; if one environment has several connections, pick one under “Advanced”."
+
 #. placeholder {0}: frame.protocol
 #: src/connections/service/service-link.ts
 msgid "本机服务和界面的版本对不上（服务 {0}，界面 {PROTOCOL_VERSION}）：请把两边更新到同一个版本"
@@ -15646,10 +15646,6 @@ msgstr "While the market is open the local service saves a Sina sector money-flo
 #: src/connections/agent/builtin-chat.ts
 msgid "本机服务在写这一轮时停了，这一轮没写完。再发一句接着聊。"
 msgstr "The local service stopped while writing this turn, so it is unfinished. Send another message to carry on."
-
-#: src/connections/connect/connection.ts
-msgid "本机服务在这个文件夹里启动策略引擎，退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。"
-msgstr "The local service starts the strategy engine in this folder, restarts it if it exits, and stops it when you disconnect or close KATANA. OKX keys go to it through a pipe from your OKX connection here and are never written to a file. With several connections in one environment, pick one under Advanced."
 
 #. js-lingui-explicit-id
 #: packages/market/src/wire/remote.ts
@@ -23010,6 +23006,11 @@ msgstr "This browser is not registered yet"
 msgid "这个浏览器还没登记：用本机服务启动时打开的链接（终端里也打印了）再开一次"
 msgstr "This browser is not registered yet: open the link printed in the terminal when the local service starts, then try again"
 
+#. js-lingui-explicit-id
+#: packages/service/src/engines/engine-process.ts
+msgid "service.engine.needsFolder"
+msgstr "This build has no bundled engine: enter the k-atana folder"
+
 #: src/workspace/store.ts
 msgid "这个窗口没有在显示工作区"
 msgstr "This window is not showing a workspace"
@@ -24834,6 +24835,10 @@ msgstr "Default"
 #: src/connections/connect/connection.ts
 msgid "默认：k-atana 状态目录下的 engine/engine.toml"
 msgstr ""
+
+#: src/connections/connect/connection.ts
+msgid "默认：安装包自带的引擎"
+msgstr "Default: the engine shipped with the app"
 
 #: src/connections/connect/connection.ts
 msgid "默认：装了 uv 用 uv run python，否则 python"

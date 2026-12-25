@@ -6572,10 +6572,6 @@ msgid "使用"
 msgstr "使用"
 
 #: src/connections/connect/connection.ts
-msgid "例：D:/code/k-atana"
-msgstr "例：D:/code/k-atana"
-
-#: src/connections/connect/connection.ts
 msgid "例：D:/new_tdx/vipdoc"
 msgstr "例：D:/new_tdx/vipdoc"
 
@@ -10242,10 +10238,6 @@ msgstr "基金估值"
 msgid "填 API 密钥"
 msgstr "填 API 密钥"
 
-#: src/connections/connect/connection.ts
-msgid "填 k-atana 文件夹"
-msgstr "填 k-atana 文件夹"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.badCommand"
@@ -10674,6 +10666,10 @@ msgstr "安装…"
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "安装扩展"
 msgstr "安装扩展"
+
+#: src/connections/connect/connection.ts
+msgid "安装版直接连"
+msgstr "安装版直接连"
 
 #: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/connections/SourcesImport.tsx
@@ -15613,6 +15609,10 @@ msgstr "本机服务不认这个界面（服务重启过？）"
 msgid "本机服务停了，界面会自动重连。一直连不上，请重启 KATANA。"
 msgstr "本机服务停了，界面会自动重连。一直连不上，请重启 KATANA。"
 
+#: src/connections/connect/connection.ts
+msgid "本机服务启动策略引擎（安装版用自带的；从源码跑的要填 k-atana 文件夹），退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。"
+msgstr "本机服务启动策略引擎（安装版用自带的；从源码跑的要填 k-atana 文件夹），退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。"
+
 #. placeholder {0}: frame.protocol
 #: src/connections/service/service-link.ts
 msgid "本机服务和界面的版本对不上（服务 {0}，界面 {PROTOCOL_VERSION}）：请把两边更新到同一个版本"
@@ -15646,10 +15646,6 @@ msgstr "本机服务在交易时段每分钟存一份新浪板块资金流向，
 #: src/connections/agent/builtin-chat.ts
 msgid "本机服务在写这一轮时停了，这一轮没写完。再发一句接着聊。"
 msgstr "本机服务在写这一轮时停了，这一轮没写完。再发一句接着聊。"
-
-#: src/connections/connect/connection.ts
-msgid "本机服务在这个文件夹里启动策略引擎，退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。"
-msgstr "本机服务在这个文件夹里启动策略引擎，退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。"
 
 #. js-lingui-explicit-id
 #: packages/market/src/wire/remote.ts
@@ -23010,6 +23006,11 @@ msgstr "这个浏览器还没登记"
 msgid "这个浏览器还没登记：用本机服务启动时打开的链接（终端里也打印了）再开一次"
 msgstr "这个浏览器还没登记：用本机服务启动时打开的链接（终端里也打印了）再开一次"
 
+#. js-lingui-explicit-id
+#: packages/service/src/engines/engine-process.ts
+msgid "service.engine.needsFolder"
+msgstr "这个版本没有自带引擎：填 k-atana 文件夹"
+
 #: src/workspace/store.ts
 msgid "这个窗口没有在显示工作区"
 msgstr "这个窗口没有在显示工作区"
@@ -24834,6 +24835,10 @@ msgstr "默认"
 #: src/connections/connect/connection.ts
 msgid "默认：k-atana 状态目录下的 engine/engine.toml"
 msgstr "默认：k-atana 状态目录下的 engine/engine.toml"
+
+#: src/connections/connect/connection.ts
+msgid "默认：安装包自带的引擎"
+msgstr "默认：安装包自带的引擎"
 
 #: src/connections/connect/connection.ts
 msgid "默认：装了 uv 用 uv run python，否则 python"

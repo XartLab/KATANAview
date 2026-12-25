@@ -10,6 +10,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 import type { Message } from '@katanaview/market/wire/message'
+import { bundledLaunch, bundleRoot, type EngineBundle } from './engine-bundle.ts'
 import { credentialsReply, type OkxSecrets } from './engine-creds.ts'
 import type { AccountChannel } from '../connection-list.ts'
 import type { AdminReply, ConnectionAdmin } from '../credential-admin.ts'
@@ -71,7 +72,7 @@ export type ChildLike = {
   kill(signal?: NodeJS.Signals): boolean
 }
 
-export type SpawnEngine = (command: string, args: readonly string[], cwd: string) => ChildLike
+export type SpawnEngine = (command: string, args: readonly string[], cwd: string, env?: NodeJS.ProcessEnv) => ChildLike
 
 export type Timers = {
   set(callback: () => void, ms: number): unknown
@@ -80,6 +81,8 @@ export type Timers = {
 
 export type SupervisorOptions = {
   spawn?: SpawnEngine
+  /** 安装包自带的引擎（engine-bundle.ts）；连接里没填 k-atana 文件夹时用它。 */
+  bundle?: EngineBundle | undefined
   timers?: Timers
   now?: () => number
   /** 杀整棵进程树（uv run 会再起 python）；默认按进程组发信号。 */
@@ -92,9 +95,10 @@ export type SupervisorOptions = {
   log?: (message: string, error?: unknown) => void
 }
 
-const realSpawn: SpawnEngine = (command, args, cwd) =>
+const realSpawn: SpawnEngine = (command, args, cwd, env) =>
   spawn(command, [...args], {
     cwd,
+    ...(env ? { env } : {}),
     stdio: ['pipe', 'ignore', 'pipe'],
     shell: false,
     detached: process.platform !== 'win32',
@@ -131,6 +135,7 @@ export const splitCommand = (command: string): string[] => command.trim().split(
 export const configPath = (settings: EngineSettings): string | null => {
   const config = settings.config?.trim()
   if (!config) return null
+  // 随包引擎没有 k-atana 文件夹可拼，相对路径由 checkEngineSettings 拒掉。
   return isAbsolute(config) ? config : join(settings.folder, config)
 }
 
@@ -218,10 +223,15 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
     pending = null
     if (!settings) return
     const own = ++generation
-    const { command, args } = engineCommand(settings, hasUv)
     let spawned: ChildLike
+    let command = ''
     try {
-      spawned = spawnEngine(command, args, settings.folder)
+      const plan =
+        settings.folder === '' && options.bundle
+          ? bundledLaunch(options.bundle, configPath(settings))
+          : { ...engineCommand(settings, hasUv), cwd: settings.folder, env: undefined }
+      command = plan.command
+      spawned = spawnEngine(plan.command, plan.args, plan.cwd, plan.env)
     } catch (error) {
       publish({ link: 'failed', reason: error instanceof Error ? error.message : String(error) })
       return
@@ -412,6 +422,10 @@ const invalid = (message: Message, field?: string): AdminReply => ({
   body: { error: 'rejected', message, ...(field ? { field } : {}) },
 })
 const NO_FOLDER: Message = /*i18n*/ { id: 'service.engine.noFolder', message: '找不到这个文件夹' }
+const NEEDS_FOLDER: Message = /*i18n*/ {
+  id: 'service.engine.needsFolder',
+  message: '这个版本没有自带引擎：填 k-atana 文件夹',
+}
 const NO_SCRIPT: Message = /*i18n*/ {
   id: 'service.engine.noScript',
   message: '这个文件夹里没有 scripts/katana.py：要填 k-atana 仓库的根目录',
@@ -426,18 +440,26 @@ const BUSY: Message = /*i18n*/ {
 const text = (value: unknown, max: number): string | undefined =>
   typeof value === 'string' && value.trim() !== '' && value.length <= max ? value.trim() : undefined
 
-export function parseEngineSettings(body: unknown): { ok: true; settings: EngineSettings } | AdminReply {
+export function parseEngineSettings(
+  body: unknown,
+  bundled = false,
+): { ok: true; settings: EngineSettings } | AdminReply {
   if (typeof body !== 'object' || body === null || Array.isArray(body))
     return { status: 400, body: { error: 'invalid', message: BAD_BODY } }
   const record = body as Record<string, unknown>
   const folder = text(record.folder, 1000)
-  if (!folder) return invalid(NO_FOLDER, 'folder')
+  if (!folder && !bundled) return invalid(NEEDS_FOLDER, 'folder')
   const config = text(record.config, 1000)
   const python = text(record.python, 300)
   const account = text(record.account, 43)
   return {
     ok: true,
-    settings: { folder, ...(config ? { config } : {}), ...(python ? { python } : {}), ...(account ? { account } : {}) },
+    settings: {
+      folder: folder ?? '',
+      ...(config ? { config } : {}),
+      ...(python ? { python } : {}),
+      ...(account ? { account } : {}),
+    },
   }
 }
 
@@ -450,7 +472,11 @@ const isDir = (path: string) => {
 }
 
 /** 文件夹在、像 k-atana（有 scripts/katana.py）、填了的 engine.toml 在；不过回 422 带指向的字段。没填的 toml 由引擎自己找，找不到写在 stderr 里。 */
-export function checkEngineSettings(settings: EngineSettings): AdminReply | null {
+export function checkEngineSettings(settings: EngineSettings, bundled = false): AdminReply | null {
+  if (settings.folder === '' && bundled) {
+    const own = configPath(settings)
+    return own === null || (isAbsolute(own) && existsSync(own)) ? null : invalid(NO_CONFIG, 'config')
+  }
   if (!isDir(settings.folder)) return invalid(NO_FOLDER, 'folder')
   if (!existsSync(join(settings.folder, 'scripts', 'katana.py'))) return invalid(NO_SCRIPT, 'folder')
   const config = configPath(settings)
@@ -460,6 +486,8 @@ export function checkEngineSettings(settings: EngineSettings): AdminReply | null
 
 export type EngineConnectionsOptions = {
   dataDir?: string | undefined
+  /** 安装包里引擎目录的路径；默认读环境变量 KATANA_ENGINE_BUNDLE（桌面主进程设的）。 */
+  bundle?: string | undefined
   supervisor?: (supervisorOptions: SupervisorOptions) => EngineSupervisor
   /** 引擎要密钥时从哪里取（#3198 判据 2，engine-creds.ts）。 */
   okxSecrets?: () => readonly OkxSecrets[]
@@ -476,6 +504,10 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   const log = options.log ?? (() => {})
   const file = options.dataDir ? join(options.dataDir, 'engine-connections.json') : null
   const makeSupervisor = options.supervisor ?? createEngineSupervisor
+  const root = bundleRoot(options.bundle ?? process.env.KATANA_ENGINE_BUNDLE)
+  const bundle: EngineBundle | undefined =
+    root !== undefined && options.dataDir ? { root, dataDir: join(options.dataDir, 'engine') } : undefined
+  const bundled = bundle !== undefined
   const stored: Stored = load()
   const wanted = new Set<string>()
   const supervisors = new Map<string, EngineSupervisor>()
@@ -487,7 +519,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       const raw = (value as { connections?: unknown }).connections
       if (typeof raw === 'object' && raw !== null)
         for (const [id, entry] of Object.entries(raw)) {
-          const parsed = parseEngineSettings(entry)
+          const parsed = parseEngineSettings(entry, bundled)
           if ('ok' in parsed) out[id] = parsed.settings
         }
       return out
@@ -513,6 +545,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     if (!found) {
       found = makeSupervisor({
         log,
+        bundle,
         credentials: (env, settings) => credentialsReply(env, options.okxSecrets?.() ?? [], settings.account),
       })
       supervisors.set(id, found)
@@ -566,9 +599,9 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     list: () => ({ connections: rows() }),
     get: (id) => (stored[id] ? row(id) : null),
     async put(id, body) {
-      const parsed = parseEngineSettings(body)
+      const parsed = parseEngineSettings(body, bundled)
       if (!('ok' in parsed)) return parsed
-      const failed = checkEngineSettings(parsed.settings)
+      const failed = checkEngineSettings(parsed.settings, bundled)
       if (failed) return failed
       stored[id] = parsed.settings
       save()
@@ -597,9 +630,9 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       return done ? { status: 200, body: done } : { status: 404, body: { error: 'not_found' } }
     },
     async validate(body) {
-      const parsed = parseEngineSettings(body)
+      const parsed = parseEngineSettings(body, bundled)
       if (!('ok' in parsed)) return parsed
-      const failed = checkEngineSettings(parsed.settings)
+      const failed = checkEngineSettings(parsed.settings, bundled)
       if (failed) return { status: 200, body: { ok: false, ...(failed.body as object) } }
       return { status: 200, body: { ok: true, permissions: [], warnings: [] } }
     },
