@@ -842,8 +842,8 @@ msgid "只能用字母、数字、下划线，1–20 个"
 msgstr "Letters, digits and underscores only, 1–20 characters"
 
 #: src/panels/run-center/InstanceParamsForm.tsx
-msgid "只读：引擎还不支持运行中改参数。要改请改 engine.toml 里的 params，再重启引擎。"
-msgstr "Read-only: the engine cannot change parameters while running. Edit params in engine.toml and restart the engine."
+msgid "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。"
+msgstr "Read-only: the engine cannot change parameters while running. To change them, delete this instance and add it again with the new parameters."
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"

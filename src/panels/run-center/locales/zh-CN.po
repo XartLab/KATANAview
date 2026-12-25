@@ -842,8 +842,8 @@ msgid "只能用字母、数字、下划线，1–20 个"
 msgstr "只能用字母、数字、下划线，1–20 个"
 
 #: src/panels/run-center/InstanceParamsForm.tsx
-msgid "只读：引擎还不支持运行中改参数。要改请改 engine.toml 里的 params，再重启引擎。"
-msgstr "只读：引擎还不支持运行中改参数。要改请改 engine.toml 里的 params，再重启引擎。"
+msgid "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。"
+msgstr "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"

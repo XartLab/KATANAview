@@ -953,15 +953,17 @@ function OrderTicketForm({
           </span>
         </div>
         <AccountModeTag source={account.source} />
-        {/* 交易所账户的保证金模式和杠杆只写本机台账、不发给交易所，先不露出来。接上后要改完从交易所读回一致才算成功。 */}
-        {setting && !account.external && (
+        {/* 交易所账户的杠杆只写本机台账、不发给交易所，先不露出来（接上后要改完从交易所读回一致才算成功）。保证金模式随每笔单带给交易所，照常能改。 */}
+        {setting && (
           <span className="kc-ot-leverage">
             <button type="button" title={t`改保证金模式`} onClick={() => setLevering(true)}>
               {setting.mode === 'cross' ? t`全仓` : t`逐仓`}
             </button>
-            <button type="button" title={t`改杠杆`} onClick={() => setLevering(true)}>
-              {setting.leverage}x
-            </button>
+            {!account.external && (
+              <button type="button" title={t`改杠杆`} onClick={() => setLevering(true)}>
+                {setting.leverage}x
+              </button>
+            )}
           </span>
         )}
       </header>
@@ -1233,6 +1235,7 @@ function OrderTicketForm({
           account={account.id}
           instrument={instrument}
           setting={setting}
+          modeOnly={Boolean(account.external)}
           locked={trading.connected && trading.locked}
           onChanged={reloadMargin}
           onClose={() => setLevering(false)}
