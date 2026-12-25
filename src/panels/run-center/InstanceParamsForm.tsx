@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { oldCodeNotice } from '../../connections/service/engine'
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { ParamProperty } from '@katanaview/market/wire/engine-params'
 import { useState } from 'react'
@@ -47,6 +48,7 @@ export function InstanceParamsForm({ row, live, store }: { row: InstanceRow; liv
     setSeen(paramsKey)
     if (schema) setDraft(initialDraft(schema, instance.params))
   }
+  if (row.outdated) return <p className="kc-run-note-inline is-warn">{oldCodeNotice()}</p>
   if (!schema) return <p className="kc-run-empty">{t`这个实例对应的策略库条目没有参数说明，改不了参数。`}</p>
   const editable = instance.state === 'paused'
   const entries = Object.entries(schema.properties)

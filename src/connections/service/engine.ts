@@ -79,10 +79,14 @@ const INSTANCE_OP = Object.fromEntries(
   Object.entries(ENGINE_INSTANCE_OPS).map(([op, command]) => [command, op]),
 ) as Record<EngineInstanceCommand, keyof typeof ENGINE_INSTANCE_OPS>
 
+/** 实例跑的策略版本在库里已经换掉了。 */
+export const oldCodeNotice = (): string => t`这个实例跑的是旧版代码。重启引擎后会用新版。改参数前请先重启。`
+
 const asSetParamsResult = (body: unknown): EngineSetParamsResult => {
   const value = body as { ok?: unknown; message?: unknown; error?: unknown } | null
   if (value && value.ok === true) return { ok: true }
   const message = value && typeof value.message === 'string' ? value.message : t`引擎没有说原因`
+  if (value && value.error === 'old_code') return { ok: false, error: 'old_code', message: oldCodeNotice() }
   if (value && (value.error === 'not_paused' || value.error === 'invalid_params'))
     return { ok: false, error: value.error, message }
   return { ok: false, message }

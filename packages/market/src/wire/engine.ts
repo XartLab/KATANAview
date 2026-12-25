@@ -296,8 +296,15 @@ const instanceSchema = z
     // 今天（UTC 日）的成交笔数与盈亏（计价币，隔夜仓不计；k-atana snapshot._today）；旧引擎不带是 null。
     fills_today: z.number().int().nonnegative().nullable().default(null),
     pnl_today: optionalNum.default(null),
+    // 引擎对这个实例状态的一句说明（k-atana#3772：停止发了、挂单还没撤干净时写原因）；界面原样显示。
+    note: z.string().max(2000).nullable().optional(),
+    // 本实例自己持仓的浮盈（k-atana#3782）："0" 空仓，null 没价；旧引擎不带。
+    unrealized: optionalNum.optional(),
+    price_ts: ms.nullable().optional(),
   })
   .transform((i) => ({
+    ...(i.unrealized !== undefined ? { unrealized: i.unrealized, priceTs: i.price_ts ?? null } : {}),
+    ...(i.note ? { note: i.note } : {}),
     id: i.id,
     catalogId: i.catalog_id,
     catalogVersion: i.catalog_version,
@@ -320,12 +327,20 @@ const instrumentSpecSchema = z
   }))
 
 // 策略库（k-atana #197，docs/adr/2026-10-22-strategy-library.md）：引擎把整个库连同版本和状态随每帧发来。
+// version_date（k-atana#3775）：版本是代码指纹时，指纹覆盖的文件最后一次提交的日期；老引擎不带，有未提交改动是 null。
+const versionDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .nullable()
+  .optional()
+  .catch(undefined)
 // 状态 research / paper / live / retired 是引擎一侧的词，这里不收窄成枚举：多一档也照原样显示。
 const catalogEntrySchema = z
   .object({
     id: name,
     name: z.string().max(200),
     version: name,
+    version_date: versionDate,
     status: name,
     markets: z.array(name).max(20),
     summary: z.string().max(2000),
@@ -339,6 +354,7 @@ const catalogEntrySchema = z
     id: c.id,
     name: c.name,
     version: c.version,
+    ...(c.version_date ? { versionDate: c.version_date } : {}),
     status: c.status,
     markets: c.markets,
     summary: c.summary,
@@ -392,6 +408,7 @@ export const engineSnapshotSchema = z
       account_id: name.nullable(),
       balances: z.array(z.object({ currency: name, total: num, free: num, locked: num })).max(100),
       pnl: pnlRows,
+      unattributed: pnlRows,
     }),
     strategies: z.array(strategySchema).max(100),
     catalog: z.array(catalogEntrySchema).max(500).default([]),
@@ -419,6 +436,7 @@ export const engineSnapshotSchema = z
       accountId: s.account.account_id,
       balances: s.account.balances,
       ...(s.account.pnl ? { pnl: s.account.pnl } : {}),
+      ...(s.account.unattributed ? { unattributed: s.account.unattributed } : {}),
     },
     strategies: s.strategies,
     catalog: s.catalog,
@@ -491,6 +509,7 @@ export const engineCatalogFrameSchema = z
           id: name,
           name: z.string().max(200),
           version: name,
+          version_date: versionDate,
           status: name,
           markets: z.array(name).max(20),
           summary: z.string().max(2000),
@@ -518,6 +537,7 @@ export const engineCatalogFrameSchema = z
       id: item.id,
       name: item.name,
       version: item.version,
+      ...(item.version_date ? { versionDate: item.version_date } : {}),
       status: item.status,
       markets: item.markets,
       summary: item.summary,
@@ -604,7 +624,7 @@ export type EngineInstanceResult = EngineStopResult | { ok: false; error: 'tradi
 /** setParams 的结果：引擎的回执，或服务自己拦下的（没有转发）。 */
 export type EngineSetParamsResult =
   | EngineStopResult
-  | { ok: false; error: 'not_paused' | 'invalid_params'; message: string }
+  | { ok: false; error: 'not_paused' | 'invalid_params' | 'old_code'; message: string }
 
 /**
  * setParams 转发之前的两道检查（纯函数，服务用最后一帧调它）：实例要在 paused，参数要符合它那份策略库条目的 params_schema。
@@ -634,7 +654,7 @@ export function checkSetParams(
   if (!entry)
     return {
       ok: false,
-      error: 'invalid_params',
+      error: snapshot?.catalog.some((item) => item.id === instance.catalogId) ? 'old_code' : 'invalid_params',
       message: `no catalog entry ${instance.catalogId}@${instance.catalogVersion} to validate against`,
     }
   const checked = checkParams(entry.paramsSchema, params)

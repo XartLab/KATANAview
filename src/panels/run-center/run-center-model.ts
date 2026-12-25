@@ -345,11 +345,19 @@ export function instanceActionName(command: EngineInstanceCommand): string {
   }
 }
 
+/** 版本是代码指纹时看不出新旧：有日期就写「日期 · 指纹前 7 位」，完整版本放悬停提示；没日期照原样。 */
+export const versionLabel = (version: string, date?: string): string =>
+  date ? `${date} · ${version.slice(0, 7)}` : version
+
 export type InstanceRow = {
   instance: EngineInstance
   /** 策略库条目的名字和版本；库里找不到（版本对不上）就用编号。 */
   name: string
   version: string
+  /** 那一版的提交日期；引擎没给就没有。 */
+  versionDate?: string
+  /** 库里有这个策略、但没有实例跑的那一版：代码改过，旧实例还在跑。 */
+  outdated: boolean
   /** 这个实例那一版条目的参数 schema；找不到是 null（表单写明没有）。 */
   schema: ParamsSchema | null
 }
@@ -367,8 +375,11 @@ export function instanceRows(snapshot: EngineSnapshot): InstanceRow[] {
     )
     return {
       instance,
-      name: entry?.name ?? instance.catalogId,
+      // 名字按编号取就行；参数 schema 只认同一版，别拿新版套旧实例
+      name: entry?.name ?? snapshot.catalog.find((item) => item.id === instance.catalogId)?.name ?? instance.catalogId,
+      outdated: !entry && snapshot.catalog.some((item) => item.id === instance.catalogId),
       version: instance.catalogVersion,
+      ...(entry?.versionDate ? { versionDate: entry.versionDate } : {}),
       schema: entry?.paramsSchema ?? null,
     }
   })

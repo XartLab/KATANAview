@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { oldCodeNotice } from '../../connections/service/engine'
 import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_STOP_REASON_MAX, type EngineInstanceCommand, type EngineSnapshot } from '@katanaview/market/wire/engine'
@@ -12,6 +13,7 @@ import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { AttentionList, useEngineCurrent } from './AttentionList'
 import { InstanceBudgetForm } from './InstanceBudgetForm'
+import { EnginePnl } from './EnginePnl'
 import { InstanceParamsForm } from './InstanceParamsForm'
 import { InstancePositions } from './InstancePositions'
 import { RejectedOrders } from './RejectedOrders'
@@ -30,6 +32,7 @@ import {
   minutesUntil,
   pnlTone,
   type InstanceRow,
+  versionLabel,
 } from './run-center-model'
 import { StopLeftovers } from './Leftovers'
 
@@ -90,7 +93,13 @@ export function InstancesView({
       id: 'strategy',
       type: 'custom',
       text: (row) =>
-        [row.name, row.version, row.instance.id, row.instance.account, ...row.instance.symbols].join(' · '),
+        [
+          row.name,
+          versionLabel(row.version, row.versionDate),
+          row.instance.id,
+          row.instance.account,
+          ...row.instance.symbols,
+        ].join(' · '),
       cell: (row) => {
         const { instance } = row
         const state = effectiveState(instance, budgets[instance.id])
@@ -103,8 +112,12 @@ export function InstancesView({
               {live && <span className="kc-run-exec is-live">{t`实盘`}</span>}
             </span>
             <div>
-              <strong>{row.name}</strong> <span className="kc-run-strategy-id">{row.version}</span>
+              <strong>{row.name}</strong>{' '}
+              <span className="kc-run-strategy-id" title={row.version}>
+                {versionLabel(row.version, row.versionDate)}
+              </span>
             </div>
+            {row.outdated && <div className="kc-run-note-inline is-warn">{oldCodeNotice()}</div>}
             <div className="kc-run-strategy-id">{instance.id}</div>
             <div>{instance.account}</div>
             <div>{instance.symbols.join(' / ')}</div>
@@ -122,6 +135,11 @@ export function InstancesView({
         const tone = pnlTone(instance.pnlToday)
         return (
           <div className="kc-run-control">
+            {instance.unrealized !== undefined && (
+              <div className="kc-run-daily">
+                {t`浮动盈亏`} <EnginePnl value={instance.unrealized} priceTs={instance.priceTs ?? null} />
+              </div>
+            )}
             <div className="kc-run-daily">
               {t`今日盈亏`}{' '}
               <span className={`kc-run-pnl${tone ? ` is-${tone}` : ''}`}>{instance.pnlToday ?? DASH}</span>

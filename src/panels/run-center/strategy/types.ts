@@ -20,6 +20,7 @@ export type StrategyInstance = {
   engine: string
   catalogId: string
   catalogVersion: string
+  versionDate?: string
   id: string
   name: string
   account: string
