@@ -232,7 +232,7 @@ export function InstancesView({
                   guard={guards[row.instance.account]}
                 />
               ) : (
-                <InstanceParamsForm row={row} live={live} store={store} />
+                <InstanceParamsForm row={row} />
               )}
             </div>
           )}

@@ -107,7 +107,7 @@ export function LadderReplayView(props: LadderReplayProps) {
       state === 'sealed'
         ? opens > 0
           ? [t`回封`, clock]
-          : [null, since === 0 ? t`竞价` : clock]
+          : [null, since === 0 && stock.auction ? t`竞价` : clock]
         : state === 'open'
           ? stock.vague
             ? [null, t`炸板`]
@@ -210,9 +210,9 @@ export function LadderReplayView(props: LadderReplayProps) {
         <span className="kc-br-clock">{`${props.day.slice(5)} ${clockOfMinute(end)}`}</span>
       </div>
 
-      <p className="kc-lr-say" data-testid="ladder-say">
+      <p className="kc-lr-say" data-moved={at !== null || undefined} data-testid="ladder-say">
         <b className="kc-lr-when">{m === end ? clockOfMinute(m) : clockOfPull(m)}</b>
-        <span>
+        <span data-now="">
           {t`封住`}{' '}
           <strong data-sign="up">
             <PulledNumber text={String(moment.sealed)} value={moment.sealed} pulled={at !== null} />
@@ -220,7 +220,7 @@ export function LadderReplayView(props: LadderReplayProps) {
           {t`只`}
         </span>
         {moment.vague === 0 && (
-          <span>
+          <span data-now="">
             {t`炸着`}{' '}
             <strong data-sign="down">
               <PulledNumber text={String(moment.open)} value={moment.open} pulled={at !== null} />
@@ -230,7 +230,7 @@ export function LadderReplayView(props: LadderReplayProps) {
         )}
         {moment.vague > 0 && <span>{t`炸过、说不准开着没有的 ${moment.vague} 只`}</span>}
         {moment.rate !== null && (
-          <span>
+          <span data-now="">
             {t`封板率`} <b>{percent(moment.rate)}</b>
           </span>
         )}

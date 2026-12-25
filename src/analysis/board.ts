@@ -614,7 +614,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
   // 复盘吧「盘前准备」「盘中盯盘」「盘后复盘」三组页面里的核心模板合成一张看板、三个页签：盘前（早报、隔夜外盘、指数、昨日涨停今日、资讯、公告、竞价、昨日题材；
   // 原来单列的「集合竞价」就是这里的竞价那一格）、盘中（原来的「综合看盘」；原来单列的「盘中动态」里指数在报头、涨停池与炸板池是涨停池工具下拉里的一项、板块排行在题材那一格，所以不再单列）、
   // 盘后（原来的「盘后复盘」）。每页一整张 40 × 24 的网格，各页的格子 id 带页号前缀（跨页不重名）；没接上的块各页各自去掉，「还没接上」是各页合起来的。
-  // 各格的行列是原来三份模板的，没有重新实测。
+  // 各格的行列在 1920×1080 与 1366×768 下用 2026-12-25 收盘的真实数据量过（#3124）。
   builtInPaged(
     'cn-review',
     'after',
@@ -624,66 +624,80 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       {
         id: 'pre',
         name: () => t`盘前`,
-        // 盘前：开盘前过一遍：早报、隔夜外盘、指数、昨日涨停今日、资讯、公告、竞价、昨日题材。
+        // 盘前（#3124）：明天谁容易接上（早报在页签）、题材谁带头、隔夜外盘、昨天的板今天赚不赚；下面是今日重要提醒与快讯。
+        // 竞价只在服务 09:15–09:25 开着的日子才有数，放在「打板赚不赚」那格的页签里，不占一整格。
         tiles: [
           MASTHEAD('pre-masthead'),
-          tile('pre-brief', [0, 2, 10, 11], ['cn-morning-brief'], 'lead'),
-          tile('pre-overseas', [10, 2, 10, 11], ['cn-overseas', 'cn-us-themes']),
-          tile('pre-indices', [20, 2, 10, 11], ['cn-indices']),
-          tile('pre-prev', [30, 2, 10, 11], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
-          tile('pre-news', [0, 13, 10, 11], ['cn-news']),
+          tile('pre-next', [0, 2, 14, 11], ['cn-next-seal', 'cn-morning-brief'], 'lead'),
+          tile('pre-themes', [14, 2, 14, 11], ['cn-theme-lanes', 'cn-theme-rotation'], 'lead'),
+          tile('pre-overseas', [28, 2, 12, 8], ['cn-overseas', 'cn-us-themes', 'cn-indices']),
+          tile(
+            'pre-prev',
+            [28, 10, 12, 14],
+            ['cn-seal-outcome', 'cn-auction-hold', 'cn-auction', 'cn-limit-pools'],
+            undefined,
+            POOL('cn.prevLimitUp'),
+          ),
           tile(
             'pre-notices',
-            [10, 13, 10, 11],
-            ['cn-announcements', 'cn-reminders', 'cn-events'],
+            [0, 13, 14, 11],
+            ['cn-reminders', 'cn-announcements', 'cn-events'],
             undefined,
             EVENTS('today'),
           ),
-          tile('pre-auction', [20, 13, 10, 11], ['cn-auction-hold', 'cn-auction']),
-          tile('pre-themes', [30, 13, 10, 11], ['cn-themes']),
+          tile('pre-news', [14, 13, 14, 11], ['cn-news']),
         ],
       },
       {
         id: 'live',
         name: () => t`盘中`,
-        // 版式语法的样板（决策记录 0059、issue #2224 的金样例）：报头整宽两行；头条带（题材与板块、连板梯队，各 16 列）占左边 32 列、第 2–12 行，
-        // 它右边不放别的格；边栏最右 8 列通高（最新涨停、龙虎榜、快讯叠成页签）；次级是头条带下面一排四格、每格 8 列。
-        // 去重：报头已有的数（涨平跌、涨停炸板跌停、封板率、成交额、情绪）一屏只出现一次，所以不单放「市场宽度」的读数那一格，
-        // 次级第一格只放涨跌分布柱（#2229），分时叠在它后面；指数在报头，「A 股指数」也不单放。四格 8 列：1280 宽时 256px，放得下表的几列（board-fit.ts 的 MIN_TILE_PX 是 210）。
+        // 盘中（#3124）：报头整宽两行；头条带（题材谁带头、连板回放，各 15 列）占左边 30 列、第 2–12 行；右边 10 列通高是涨停明细；
+        // 头条带下面一排三格：涨跌分布、打板赚不赚、快要封板的票。右边那格不标「边栏」：KatanaUI 会把边栏里的表收成 5 行 2 列。
+        // 去重（决策记录 0059）：报头已有的数（涨平跌、涨停炸板跌停、封板率、成交额）一屏只出现一次；「涨停池」一页只摆一处。
         tiles: [
           MASTHEAD('live-masthead'),
           tile(
             'live-themes',
-            [0, 2, 16, 11],
-            ['cn-themes', 'cn-money-shift', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'],
+            [0, 2, 15, 11],
+            ['cn-theme-lanes', 'cn-money-shift', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'],
             'lead',
           ),
-          tile('live-ladder', [16, 2, 16, 11], ['cn-ladder-groups', 'cn-ladder-replay'], 'lead'),
-          tile('live-limitUp', [32, 2, 8, 22], ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news'], 'rail'),
+          tile('live-ladder', [15, 2, 15, 11], ['cn-ladder-replay', 'cn-ladder-groups'], 'lead'),
+          tile('live-limitUp', [30, 2, 10, 22], ['cn-limit-up-list', 'cn-limit-up-feed', 'cn-news']),
           tile('live-breadth', [0, 13, 8, 11], ['cn-breadth-distribution', 'cn-intraday']),
-          tile('live-broken', [8, 13, 8, 11], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
-          tile('live-loss', [16, 13, 8, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
-          tile('live-speed', [24, 13, 8, 11], ['cn-near-limit', 'cn-speed-up', 'cn-speed-down', 'cn-market-changes']),
+          tile(
+            'live-outcome',
+            [8, 13, 11, 11],
+            ['cn-seal-outcome', 'cn-limit-pools', 'cn-resealed'],
+            undefined,
+            POOL('cn.limitDown'),
+          ),
+          tile('live-near', [19, 13, 11, 11], ['cn-near-limit', 'cn-speed-up', 'cn-speed-down', 'cn-market-changes']),
         ],
       },
       {
         id: 'after',
         name: () => t`盘后`,
-        // 盘后：收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件（次日事件是 A 股事件日历只看下一个交易日，#2699）。
+        // 盘后（#3124）：今昨对比、题材谁带头、连板回放；下面是明天谁容易接上、打板赚不赚、龙虎榜、明天的事件。
         tiles: [
           MASTHEAD('after-masthead'),
           // 今昨对比放在盘后第一格的首个页签（#2681）：收盘后先看今天比昨天好还是差，再看复盘总结。
-          tile('after-recap', [0, 2, 10, 11], ['cn-close-compare', 'cn-recap'], 'lead'),
-          tile('after-breadth', [10, 2, 10, 11], ['cn-market-breadth', 'cn-daily-digest']),
-          tile('after-themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank', 'cn-board-quadrant'], 'lead'),
-          tile('after-ladder', [30, 2, 10, 11], ['cn-ladder-groups', 'cn-ladder-replay', 'cn-next-seal']),
-          tile('after-pool', [0, 13, 10, 11], ['cn-limit-pools']),
-          tile('after-loss', [10, 13, 10, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
-          tile('after-lhb', [20, 13, 10, 11], ['cn-dragon-tiger', 'cn-dragon-tiger-seats']),
+          tile('after-recap', [0, 2, 10, 11], ['cn-close-compare', 'cn-daily-digest', 'cn-recap'], 'lead'),
+          tile('after-themes', [10, 2, 14, 11], ['cn-theme-lanes', 'cn-board-rank', 'cn-board-quadrant'], 'lead'),
+          tile('after-ladder', [24, 2, 16, 11], ['cn-ladder-replay', 'cn-ladder-groups'], 'lead'),
+          tile('after-seal', [0, 13, 12, 11], ['cn-next-seal']),
+          tile(
+            'after-loss',
+            [12, 13, 10, 11],
+            ['cn-seal-outcome', 'cn-limit-pools', 'cn-market-breadth'],
+            undefined,
+            POOL('cn.limitDown'),
+          ),
+          tile('after-lhb', [22, 13, 9, 11], ['cn-dragon-tiger', 'cn-dragon-tiger-seats']),
           tile(
             'after-next',
-            [30, 13, 10, 11],
-            ['cn-next-day', 'cn-events', 'cn-futures-oi', 'cn-announcements'],
+            [31, 13, 9, 11],
+            ['cn-events', 'cn-next-day', 'cn-futures-oi', 'cn-announcements'],
             undefined,
             EVENTS('next'),
           ),

@@ -50,12 +50,6 @@ msgstr "{0} 分钟"
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
 
-#. placeholder {0}: instance.id
-#. placeholder {1}: instance.account
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
-msgstr "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
-
 #. placeholder {0}: Math.floor(minutes / 60)
 #. placeholder {1}: minutes % 60
 #: src/panels/run-center/task-runs-model.ts
@@ -146,7 +140,6 @@ msgid "{instrument} 这个仓位没有止损单，没有任何保护。"
 msgstr "{instrument} 这个仓位没有止损单，没有任何保护。"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
-#: src/panels/run-center/InstanceParamsForm.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}：{from} → {to}"
 
@@ -196,6 +189,10 @@ msgstr "{unattended} 项仓位或挂单没人管"
 #: src/panels/run-center/strategy/activity.ts
 msgid "{value} 原量"
 msgstr "{value} 原量"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{what}（当前回撤 {pct}%）"
+msgstr "{what}（当前回撤 {pct}%）"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "1 小时"
@@ -452,10 +449,6 @@ msgstr "例：核对仓位"
 #: src/panels/run-center/TaskForm.tsx
 msgid "保存"
 msgstr "保存"
-
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "保存参数"
-msgstr "保存参数"
 
 #: src/panels/run-center/Channels.tsx
 msgid "保存并发测试消息"
@@ -722,6 +715,10 @@ msgstr "删除 {0}"
 msgid "删除已停止"
 msgstr "删除已停止"
 
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "判定于"
+msgstr "判定于"
+
 #. placeholder {0}: formatDateTime(end.to)
 #: src/panels/run-center/AlertRouting.tsx
 msgid "到 {0}"
@@ -787,10 +784,6 @@ msgstr "参数"
 msgid "参数 {0}"
 msgstr "参数 {0}"
 
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "参数已保存"
-msgstr "参数已保存"
-
 #: src/panels/run-center/task-runs-model.ts
 msgid "发出 {sent}"
 msgstr "发出 {sent}"
@@ -816,7 +809,6 @@ msgstr "发给"
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
-#: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunPushes.tsx
@@ -856,6 +848,10 @@ msgstr "只能填数字"
 #: src/panels/run-center/run-center-model.ts
 msgid "只能用字母、数字、下划线，1–20 个"
 msgstr "只能用字母、数字、下划线，1–20 个"
+
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。"
+msgstr "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
@@ -967,6 +963,30 @@ msgstr "回撤占线 {percent}%"
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线"
 msgstr "回撤线"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：已停止加仓（减仓和止损照常）"
+msgstr "回撤闸：已停止加仓（减仓和止损照常）"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：当前状态不知道"
+msgstr "回撤闸：当前状态不知道"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：无法判断"
+msgstr "回撤闸：无法判断"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：正常"
+msgstr "回撤闸：正常"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：警戒"
+msgstr "回撤闸：警戒"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸没在起作用"
+msgstr "回撤闸没在起作用"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "回看窗口（根）"
@@ -1482,6 +1502,10 @@ msgstr "引擎快照已过时"
 msgid "引擎成交"
 msgstr "引擎成交"
 
+#: src/panels/run-center/StaleSnapshot.tsx
+msgid "引擎数据过期或连接断了。下面的状态、持仓、盈亏和计数是最后一次读到的（{at}），现在是什么样不确定。"
+msgstr "引擎数据过期或连接断了。下面的状态、持仓、盈亏和计数是最后一次读到的（{at}），现在是什么样不确定。"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎未提供"
 msgstr "引擎未提供"
@@ -1497,6 +1521,14 @@ msgstr "引擎没在运行"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没有发来策略库"
 msgstr "引擎没有发来策略库"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "引擎没有报回撤闸当前状态，不能确认有没有触发"
+msgstr "引擎没有报回撤闸当前状态，不能确认有没有触发"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "引擎没有报回撤闸状态，不能确认有没有闸。"
+msgstr "引擎没有报回撤闸状态，不能确认有没有闸。"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎的品种里没有它"
@@ -1522,10 +1554,18 @@ msgstr "引擎里没有计划"
 msgid "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
 msgstr "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
 
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "当前回撤"
+msgstr "当前回撤"
+
 #. placeholder {0}: budget.drawdown
 #: src/panels/run-center/InstancesView.tsx
 msgid "当前回撤 {0}"
 msgstr "当前回撤 {0}"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "当前权益"
+msgstr "当前权益"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线"
@@ -1856,10 +1896,6 @@ msgstr "改单"
 msgid "改参数"
 msgstr "改参数"
 
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "改实盘参数"
-msgstr "改实盘参数"
-
 #: src/panels/run-center/run-center-model.ts
 msgid "改配置"
 msgstr "改配置"
@@ -1975,6 +2011,10 @@ msgstr "时长"
 msgid "时间"
 msgstr "时间"
 
+#: src/panels/run-center/StaleSnapshot.tsx
+msgid "时间不明"
+msgstr "时间不明"
+
 #: src/panels/run-center/Channels.tsx
 msgid "显示"
 msgstr "显示"
@@ -1992,10 +2032,6 @@ msgstr "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
 #: src/panels/run-center/run-center-model.ts
 msgid "暂停"
 msgstr "暂停"
-
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "暂停后才能改"
-msgstr "暂停后才能改"
 
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "暂无事件"
@@ -2210,7 +2246,6 @@ msgid "正值为不利滑点，负值为有利滑点"
 msgstr "正值为不利滑点，负值为有利滑点"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
-#: src/panels/run-center/InstanceParamsForm.tsx
 msgid "正在保存…"
 msgstr "正在保存…"
 
@@ -2363,6 +2398,10 @@ msgstr "没有可用的模型"
 #: src/panels/run-center/task-runs-model.ts
 msgid "没有可用的模型：{said}"
 msgstr "没有可用的模型：{said}"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "没有回撤闸"
+msgstr "没有回撤闸"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有回答"
@@ -2610,14 +2649,6 @@ msgstr "研究合约与执行端的可交易品种不匹配"
 #: src/panels/run-center/strategy/analysis.ts
 msgid "确认"
 msgstr "确认"
-
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "确认修改"
-msgstr "确认修改"
-
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "确认修改实盘实例的参数"
-msgstr "确认修改实盘实例的参数"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "确认全部已升级的提醒"
@@ -2927,9 +2958,21 @@ msgstr "账户 {0}"
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "账户 {account} 恢复后将重新下单。"
 
+#: src/panels/run-center/attention-model.ts
+msgid "账户回撤到停止线，已停止加仓；减仓和止损照常"
+msgstr "账户回撤到停止线，已停止加仓；减仓和止损照常"
+
+#: src/panels/run-center/attention-model.ts
+msgid "账户回撤到警戒线"
+msgstr "账户回撤到警戒线"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"
 msgstr "账户限制"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "账户高点"
+msgstr "账户高点"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "费用"
@@ -3090,8 +3133,8 @@ msgid "这个任务还没有写出过报告：跑完一次才能预览和测试�
 msgstr "这个任务还没有写出过报告：跑完一次才能预览和测试发送"
 
 #: src/panels/run-center/InstanceParamsForm.tsx
-msgid "这个实例对应的策略库条目没有参数说明，改不了参数。"
-msgstr "这个实例对应的策略库条目没有参数说明，改不了参数。"
+msgid "这个实例对应的策略库条目没有参数说明。"
+msgstr "这个实例对应的策略库条目没有参数说明。"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "这个服务没有推送渠道，存了也不会推"
@@ -3252,6 +3295,10 @@ msgstr "通知渠道发送失败"
 #: src/panels/run-center/strategy/analysis.ts
 msgid "部分成交"
 msgstr "部分成交"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "配置的线：警戒线 {warn}%，停止线 {stop}%"
+msgstr "配置的线：警戒线 {warn}%，停止线 {stop}%"
 
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/RunCenterBody.tsx

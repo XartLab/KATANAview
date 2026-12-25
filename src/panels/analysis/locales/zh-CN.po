@@ -61,6 +61,11 @@ msgstr "{0} 不让别的网站嵌它的页面"
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
 
+#. placeholder {0}: formatDateTime(source.lastSuccessAt, zone)
+#: src/panels/analysis/TileInfo.tsx
+msgid "{0} 取到"
+msgstr "{0} 取到"
+
 #. placeholder {0}: draft.hidden.length
 #: src/panels/analysis/BriefBody.tsx
 msgid "{0} 句没显示"
@@ -93,8 +98,8 @@ msgstr "{0} 条草稿 · {1} · 未生效"
 msgid "{0} 次"
 msgstr "{0} 次"
 
-#. placeholder {0}: Math.min(...seconds)
-#: src/panels/analysis/tile-source.ts
+#. placeholder {0}: source.seconds
+#: src/panels/analysis/TileInfo.tsx
 msgid "{0} 秒刷新"
 msgstr "{0} 秒刷新"
 
@@ -179,9 +184,14 @@ msgstr "「{name}」的区域降成了次级"
 msgid "「{name}」的原数"
 msgstr "「{name}」的原数"
 
-#: src/panels/analysis/BoardTile.tsx
+#: src/panels/analysis/TileInfo.tsx
 msgid "「{name}」的说明"
 msgstr "「{name}」的说明"
+
+#. placeholder {0}: warning[trouble]
+#: src/panels/analysis/TileInfo.tsx
+msgid "「{name}」的说明：{0}"
+msgstr "「{name}」的说明：{0}"
 
 #: src/panels/analysis/ViewSwitch.tsx
 msgid "「{tool}」的画法"
@@ -376,6 +386,10 @@ msgstr "全部"
 msgid "全部接受"
 msgstr "全部接受"
 
+#: src/panels/analysis/TileInfo.tsx
+msgid "公开网页接口"
+msgstr "公开网页接口"
+
 #: src/panels/analysis/BoardTile.tsx
 msgid "关掉页签「{name}」"
 msgstr "关掉页签「{name}」"
@@ -537,6 +551,10 @@ msgstr "另用第二个代码块交 {next} 的明日验证（module 写 nextDay�
 msgid "只做参考"
 msgstr "只做参考"
 
+#: src/panels/analysis/TileInfo.tsx
+msgid "只取一次"
+msgstr "只取一次"
+
 #: src/panels/analysis/brief-request.ts
 msgid "可以引的数据集与参数："
 msgstr "可以引的数据集与参数："
@@ -622,6 +640,10 @@ msgstr "在收件箱里看全部通知"
 msgid "在浏览器打开"
 msgstr "在浏览器打开"
 
+#: src/panels/analysis/TileInfo.tsx
+msgid "备用来源"
+msgstr "备用来源"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "复制 Markdown"
 msgstr "复制 Markdown"
@@ -643,7 +665,7 @@ msgctxt "tooltip"
 msgid "完成布局"
 msgstr "完成布局"
 
-#: src/panels/analysis/tile-source.ts
+#: src/panels/analysis/TileInfo.tsx
 msgid "官方接口"
 msgstr "官方接口"
 
@@ -829,10 +851,6 @@ msgstr "接受"
 msgid "接受所选"
 msgstr "接受所选"
 
-#: src/panels/analysis/tile-source.ts
-msgid "推送"
-msgstr "推送"
-
 #: src/panels/analysis/CheckForm.tsx
 msgid "搜板块名或代码"
 msgstr "搜板块名或代码"
@@ -911,6 +929,15 @@ msgstr "放大"
 msgid "放大「{name}」"
 msgstr "放大「{name}」"
 
+#: src/panels/analysis/TileInfo.tsx
+msgid "数据不全"
+msgstr "数据不全"
+
+#. placeholder {0}: source.incomplete
+#: src/panels/analysis/TileInfo.tsx
+msgid "数据不全：{0}"
+msgstr "数据不全：{0}"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "数据集"
 msgstr "数据集"
@@ -972,7 +999,6 @@ msgstr "未连接数据源"
 msgid "条件只能用这些按日存档的数据集：{judgeable}。"
 msgstr "条件只能用这些按日存档的数据集：{judgeable}。"
 
-#: src/panels/analysis/tile-source.ts
 #: src/panels/analysis/WebPageForm.tsx
 msgid "来源"
 msgstr "来源"
@@ -1043,6 +1069,15 @@ msgstr "段首"
 #: src/panels/analysis/CheckForm.tsx
 msgid "比较"
 msgstr "比较"
+
+#: src/panels/analysis/TileInfo.tsx
+msgid "没取到"
+msgstr "没取到"
+
+#. placeholder {0}: renderProblem(source.error, i18n)
+#: src/panels/analysis/TileInfo.tsx
+msgid "没取到：{0}"
+msgstr "没取到：{0}"
 
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "没存上"
@@ -1141,6 +1176,11 @@ msgstr "用 katana-brief 代码块交稿，格式见 llms.txt 的「Write briefs
 #: src/panels/analysis/MonitorTile.tsx
 msgid "用桌面版，或 pnpm dev:all 起的界面与服务。"
 msgstr "用桌面版，或 pnpm dev:all 起的界面与服务。"
+
+#. placeholder {0}: source.fallback
+#: src/panels/analysis/TileInfo.tsx
+msgid "用的是备用来源：{0}"
+msgstr "用的是备用来源：{0}"
 
 #: src/panels/analysis/spec.tsx
 #: src/panels/analysis/ViewTool.tsx
@@ -1388,6 +1428,10 @@ msgstr "还原「{name}」"
 msgid "还原到 100%"
 msgstr "还原到 100%"
 
+#: src/panels/analysis/TileInfo.tsx
+msgid "还没取到"
+msgstr "还没取到"
+
 #: src/panels/analysis/BoardWaiting.tsx
 msgid "还没接上"
 msgstr "还没接上"
@@ -1479,10 +1523,6 @@ msgstr "阈值：{sentence}"
 #: src/panels/analysis/recap-periods-text.ts
 msgid "震荡"
 msgstr "震荡"
-
-#: src/panels/analysis/tile-source.ts
-msgid "非官方 API"
-msgstr "非官方 API"
 
 #: src/panels/analysis/WebPageBar.tsx
 msgid "页面空白或报错，多半是对方不让别的网站嵌它：到浏览器里看"
