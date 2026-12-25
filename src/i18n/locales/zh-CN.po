@@ -24216,6 +24216,11 @@ msgid "这个账户不是导入来的（{0}），不收导入的成交；可以�
 msgstr "这个账户不是导入来的（{0}），不收导入的成交；可以选「都留」"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.protection.hedge"
+msgstr "这个账户是双向持仓，已有持仓的止盈止损暂时设不了；可以随开仓单一起带"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.noReplaySettings"
 msgstr "这个账户没有回放交易的设置"

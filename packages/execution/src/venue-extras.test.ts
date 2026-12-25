@@ -241,6 +241,15 @@ describe('只减仓与双向持仓的腿', () => {
     }
   })
 
+  it('双向持仓设持仓止盈止损：说清是双向持仓设不了，不说没有仓位，也不发单', async () => {
+    const env = await setup({}, true)
+    expect(env.gateway.setProtection(env.account, PERP, { stopLoss: '50000' }, 'ui')).toMatchObject({
+      ok: false,
+      message: { id: 'execution.protection.hedge' },
+    })
+    expect(env.sent).toEqual([])
+  })
+
   it('双向持仓：开多是 buy + long，开空是 sell + short；净持仓账户不带腿', async () => {
     const hedge = await setup({}, true)
     hedge.gateway.place(limit(hedge.account), 'ui')
