@@ -5368,7 +5368,6 @@ msgid "不可判定"
 msgstr ""
 
 #: src/connections/connect/connection-state.ts
-#: src/shell/settings/RenderingSettingsPage.tsx
 msgid "不可用"
 msgstr "Unavailable"
 
