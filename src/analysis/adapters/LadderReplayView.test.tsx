@@ -21,13 +21,14 @@ const stock = (name: string, tier: number, marks: LadderMark[], more: Partial<Re
   sealAmount: null,
   span: null,
   marks,
+  auction: false,
   vague: null,
   ...more,
 })
 const seal = (m: number): LadderMark => ({ m, sealed: true })
 const drop = (m: number): LadderMark => ({ m, sealed: false })
 const stocks = [
-  stock('三板甲', 3, [seal(0)], { sealAmount: 3.2e8, topics: ['减速器'], span: { days: 5, boards: 3 } }),
+  stock('三板甲', 3, [seal(0)], { auction: true, sealAmount: 3.2e8, topics: ['减速器'], span: { days: 5, boards: 3 } }),
   stock('没接上', 3, []),
   stock('回封乙', 2, [seal(10), drop(20), seal(30)]),
   stock('炸了丙', 1, [seal(5), drop(60)]),
@@ -68,6 +69,9 @@ describe('连板回放', () => {
     expect(say).toContain('昨天的接上 2/3')
     expect(say).toContain('最高到 3 板 三板甲')
     expect(say).not.toContain('这时封住的')
+  })
+  it('开盘后第一分钟封上的写 09:30，不写竞价', () => {
+    expect(text({ stocks: [stock('开盘封', 1, [seal(0)])] })).toMatch(/开盘封 09:30/)
   })
   it('票上写清楚：竞价封的、回封、几点炸的、几天几板、封单', () => {
     const say = text()
