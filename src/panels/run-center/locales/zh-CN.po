@@ -757,6 +757,10 @@ msgstr "占毛利"
 msgid "占用"
 msgstr "占用"
 
+#: src/panels/run-center/Backtest.tsx
+msgid "历史回测结果，不是预期收益。"
+msgstr "历史回测结果，不是预期收益。"
+
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx

@@ -472,7 +472,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     }
     const { command, args } = engineCommand(settings, realHasUv)
     // 同一条起法；回测带上起引擎用的同一个 --config，限额和费率跟运行时一致（k-atana#3768）
-    const at = args.indexOf('engine')
+    const at = args.lastIndexOf('engine')
     const base = { command, args: args.slice(0, at), tail: args.slice(at + 1), cwd: settings.folder }
     const cancel = runBacktest(base, input, (outcome) => {
       running.delete(cancel)

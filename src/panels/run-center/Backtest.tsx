@@ -71,6 +71,9 @@ export function Backtest({ state }: { state: BacktestState }) {
           </div>
         ))}
       </dl>
+      <p className="kc-run-warn">
+        <Trans>历史回测结果，不是预期收益。</Trans>
+      </p>
       {notices.map((notice, at) => (
         <p key={at} className="kc-run-warn">
           {typeof notice === 'string' ? notice : JSON.stringify(notice)}

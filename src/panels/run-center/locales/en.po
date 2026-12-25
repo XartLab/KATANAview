@@ -757,6 +757,10 @@ msgstr "% of gross profit"
 msgid "占用"
 msgstr "Usage"
 
+#: src/panels/run-center/Backtest.tsx
+msgid "历史回测结果，不是预期收益。"
+msgstr "Historical backtest results, not expected returns."
+
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
