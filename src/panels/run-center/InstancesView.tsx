@@ -4,7 +4,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_STOP_REASON_MAX, type EngineInstanceCommand, type EngineSnapshot } from '@katanaview/market/wire/engine'
 import { type EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import { type EngineGuardMode, type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -69,6 +69,12 @@ export function InstancesView({
   const rows = instanceRows(snapshot)
   const day = instanceStatsDay(snapshot)
   const current = useEngineCurrent(store, now)
+  const section = useRef<HTMLElement>(null)
+  // 「查看」选中实例，那一行在屏幕外时滚过去，不然看着像没反应。
+  const show = (id: string) => {
+    onSelect(id)
+    section.current?.querySelector(`[data-instance="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' })
+  }
   const live = isLiveExec(snapshot.engine.exec)
   const [open, setOpen] = useState<{ id: string; kind: 'params' | 'budget' } | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -184,8 +190,8 @@ export function InstancesView({
     { id: 'actions', label: t`操作`, width: 168, visible: true },
   ]
   return (
-    <section aria-label={t`实例`}>
-      <AttentionList snapshot={snapshot} store={store} current={current} onSelect={onSelect} />
+    <section ref={section} aria-label={t`实例`}>
+      <AttentionList snapshot={snapshot} store={store} current={current} onSelect={show} />
       <h4 className="kc-run-title">
         {t`实例`}{' '}
         <span>
