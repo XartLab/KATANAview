@@ -179,6 +179,8 @@ export function seatRow(
   }
 }
 
+type SeatJob = { count: { done: number; total: number }; table: Promise<DatasetTable> }
+
 export type DragonTigerOptions = {
   url?: string
   now?: () => number
@@ -186,12 +188,19 @@ export type DragonTigerOptions = {
   /** 某个交易日的涨停池（cn.limitUp）与涨停原因（cn.limitUpReasons）：上榜个股的封板、连板、题材从它们来；不给或取不到，那三列是 null。 */
   limitUp?: (date: string) => Promise<DatasetTable>
   reasons?: (date: string) => Promise<DatasetTable>
+  /** 等全日席位多久（毫秒）。 */
+  patience?: number
 }
+
+/** 全日席位等多久先回「还在取」（毫秒）：请求方 10 秒没回应就算超时。 */
+const SEATS_PATIENCE = 6000
 
 export function createDragonTiger(provider: Provider, options: DragonTigerOptions = {}) {
   const base = options.url ?? EASTMONEY_DATACENTER_URL
   const now = options.now ?? Date.now
   const archive = options.archive ?? createArchive({ now })
+  /** 正在取的全日席位，按交易日一份。 */
+  const seatJobs = new Map<string, SeatJob>()
 
   /** 一张报表翻完所有页（请求口本来就串行）。 */
   async function report(
@@ -267,13 +276,13 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
     const filter = `(SECURITY_CODE="${code}")(TRADE_DATE='${date}')`
     const buy = await report(
       'RPT_BILLBOARD_DAILYDETAILSBUY',
-      { sortColumns: 'BUY_AMT_REAL', sortTypes: '-1', filter },
+      { sortColumns: 'BUY', sortTypes: '-1', filter },
       100,
       signal,
     )
     const sell = await report(
       'RPT_BILLBOARD_DAILYDETAILSSELL',
-      { sortColumns: 'SELL_AMT_REAL', sortTypes: '-1', filter },
+      { sortColumns: 'SELL', sortTypes: '-1', filter },
       100,
       signal,
     )
@@ -300,6 +309,56 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
     rows: table.rows.map((row) => ({ ...row, change1d: null, change2d: null, change5d: null, change10d: null })),
   })
 
+  /** 全日席位逐只取完再拼（day 用）；半张表不进存档。 */
+  async function loadDay(date: string, count: SeatJob['count']): Promise<DatasetTable> {
+    const daily = await (notPublished(date) ? loadDaily(date) : dailyOf(date))
+    const seats = new Map<string, readonly DatasetRow[]>()
+    const lost: string[] = []
+    const stocks = firstRows(daily.rows)
+    count.total = stocks.length
+    for (const stock of stocks) {
+      const symbol = String(stock.symbol)
+      try {
+        seats.set(symbol, (await loadSeats(date, symbol)).rows)
+      } catch {
+        lost.push(symbol)
+      }
+      count.done++
+    }
+    // 一只票的席位都没取到：整张表没有可看的，把原因抛出去（多半是上游整体不通），不回一张空表。
+    if (lost.length > 0 && seats.size === 0)
+      throw new UpstreamError(`东方财富龙虎榜席位一只都没取到（${lost.length} 只）`, 'error')
+    const at = now()
+    const table: DatasetTable = {
+      dataset: CN_DRAGON_TIGER_DAY.id,
+      asOf: Math.min(at, closeOf(date)),
+      availableAt: at,
+      source: {
+        provider: 'eastmoney',
+        fallback: false,
+        ...(lost.length > 0
+          ? { incomplete: `Seats missing for ${lost.length} listed stocks: ${lost.join(', ')}` }
+          : {}),
+      },
+      rows: dragonTigerDayRows(daily.rows, seats),
+    }
+    if (lost.length === 0 && !notPublished(date)) await archive.write(date, CN_DRAGON_TIGER_DAY.id, table)
+    return table
+  }
+
+  function startDay(date: string): SeatJob {
+    const count = { done: 0, total: 0 }
+    const table = loadDay(date, count).finally(() => seatJobs.delete(date))
+    // 没人在等时失败了也不算没处理：下一次来问会重新取。
+    table.catch(() => {})
+    const job = { count, table }
+    seatJobs.set(date, job)
+    return job
+  }
+
+  const dailyOf = (date: string, signal?: AbortSignal): Promise<DatasetTable> =>
+    archive.through(CN_DRAGON_TIGER.id, date, async () => archived(await loadDaily(date, signal)))
+
   return {
     /**
      * 某个交易日（不写是北京时间今天）的龙虎榜日榜。参数已由调用方核对过。
@@ -308,13 +367,13 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
     async query(requested: string | undefined, signal?: AbortSignal): Promise<DatasetTable> {
       const date = tradeDate(requested, now())
       if (notPublished(date)) return loadDaily(date, signal)
-      return archive.through(CN_DRAGON_TIGER.id, date, async () => archived(await loadDaily(date, signal)))
+      return dailyOf(date, signal)
     },
     /** 每日存档任务用：当天 18:00 前直接 not_ready（任务 30 分钟后重试），不取、不存。 */
     async archiveDaily(date: string): Promise<DatasetTable> {
       if (notPublished(date))
         throw new PoolUnavailableError('not_ready', `${date} 的龙虎榜还没公布（北京时间 18:00 前不存档）`)
-      return archive.through(CN_DRAGON_TIGER.id, date, async () => archived(await loadDaily(date)))
+      return dailyOf(date)
     },
     /**
      * 全日席位（#2463）：日榜上每只票逐只取席位再拼。请求口本来就串行限频，一天约几十只票，取一次要一阵子；取完进存档，同一天只取一次。
@@ -323,52 +382,39 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
      */
     async day(requested: string | undefined, signal?: AbortSignal): Promise<DatasetTable> {
       const date = tradeDate(requested, now())
-      const load = async (): Promise<{ table: DatasetTable; complete: boolean }> => {
-        const daily = await (notPublished(date) ? loadDaily(date, signal) : this.query(date, signal))
-        const seats = new Map<string, readonly DatasetRow[]>()
-        const lost: string[] = []
-        for (const stock of firstRows(daily.rows)) {
-          const symbol = String(stock.symbol)
-          try {
-            seats.set(symbol, (await loadSeats(date, symbol, signal)).rows)
-          } catch (error) {
-            if (signal?.aborted) throw error
-            lost.push(symbol)
-          }
-        }
-        // 一只票的席位都没取到：整张表没有可看的，把原因抛出去（多半是上游整体不通），不回一张空表。
-        if (lost.length > 0 && seats.size === 0)
-          throw new UpstreamError(`东方财富龙虎榜席位一只都没取到（${lost.length} 只）`, 'error')
-        const at = now()
-        return {
-          complete: lost.length === 0,
-          table: {
-            dataset: CN_DRAGON_TIGER_DAY.id,
-            asOf: Math.min(at, closeOf(date)),
-            availableAt: at,
-            source: {
-              provider: 'eastmoney',
-              fallback: false,
-              ...(lost.length > 0
-                ? { incomplete: `Seats missing for ${lost.length} listed stocks: ${lost.join(', ')}` }
-                : {}),
-            },
-            rows: dragonTigerDayRows(daily.rows, seats),
-          },
-        }
+      if (!notPublished(date)) {
+        const stored = await archive.read(date, CN_DRAGON_TIGER_DAY.id)
+        if (stored) return stored
       }
-      if (notPublished(date)) return (await load()).table
-      const stored = await archive.read(date, CN_DRAGON_TIGER_DAY.id)
-      if (stored) return stored
-      const { table, complete } = await load()
-      if (complete) await archive.write(date, CN_DRAGON_TIGER_DAY.id, table)
-      return table
+      // 几十只票要取两三分钟，比请求方等的久：同一天只跑一份、不跟着某个请求方取消，等不及的先回「还在取」，取完下一次就有。
+      const job = seatJobs.get(date) ?? startDay(date)
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const late = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () =>
+            reject(
+              new PoolUnavailableError(
+                'not_ready',
+                `席位正在一只一只取，取到 ${job.count.done} / ${job.count.total} 只`,
+              ),
+            ),
+          options.patience ?? SEATS_PATIENCE,
+        )
+      })
+      const gone = new Promise<never>((_, reject) => {
+        signal?.addEventListener('abort', () => reject(signal.reason), { once: true })
+      })
+      return Promise.race([job.table, late, gone]).finally(() => clearTimeout(timer))
     },
     /** 上榜个股（#2463）：日榜 + 全日席位 + 当天的涨停池与涨停原因。后两张取不到时封板、连板、题材是 null，别的照出。 */
     async stocks(requested: string | undefined, signal?: AbortSignal): Promise<DatasetTable> {
       const date = tradeDate(requested, now())
       const daily = await this.query(date, signal)
-      const day = await this.day(date, signal)
+      // 席位还在取、或整天都没取到：上榜的票、净买入、封板、题材照出，席位空着，原因写在 incomplete 里。
+      const day: Pick<DatasetTable, 'rows' | 'source'> = await this.day(date, signal).catch((error: unknown) => {
+        if (signal?.aborted || !(error instanceof UpstreamError || error instanceof PoolUnavailableError)) throw error
+        return { rows: [], source: { provider: 'eastmoney', fallback: false, incomplete: error.message } }
+      })
       const rowsOf = async (load?: (date: string) => Promise<DatasetTable>) => {
         try {
           return load ? (await load(date)).rows : undefined

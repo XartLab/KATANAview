@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { TableRow } from './table-rows'
+
+// 看板报头（#3124）的数：每一格除了现在的值，再给一个能比的：指数给当天走势，涨停、封板率、最高板给昨天的，成交额给昨天同一时刻的。
+
+const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+/** 工具里拿到的占比与涨跌幅是比值（0.1 是 10%），这里换成百分数。 */
+const percentOf = (value: unknown): number | null => {
+  const ratio = num(value)
+  return ratio === null ? null : ratio * 100
+}
+
+export const HEAD_INDICES = ['000001.XSHG', '399001.XSHE', '399006.XSHE'] as const
+/** 两市成交额用沪市综指加深证综指，同涨跌家数的口径。 */
+const TURNOVER = new Set(['000001.XSHG', '399106.XSHE'])
+
+export type HeadIndex = { symbol: string; last: number | null; change: number | null; line: readonly number[] }
+
+export type MarketHead = {
+  indices: readonly HeadIndex[]
+  rising: number | null
+  unchanged: number | null
+  falling: number | null
+  limitUp: Compared
+  broken: Compared
+  limitDown: Compared
+  sealRate: Compared
+  maxStreak: Compared
+  tier2Plus: Compared
+  /** 昨天涨停的，今天平均涨跌与赚钱的占比（%）；before 是昨天的那两个数。 */
+  prevChange: Compared
+  prevRed: Compared
+  /** 成交额，与比昨天同一时刻多百分之几。 */
+  amount: number | null
+  amountChange: number | null
+  /** 每分钟的累计成交额：今天的、昨天的（元）。 */
+  amountLine: { today: readonly number[]; before: readonly number[] }
+  /** 情绪分；另外五个维度没有来源时是 null。 */
+  mood: number | null
+}
+
+export type Compared = { now: number | null; before: number | null }
+
+export function marketHead(tables: {
+  indices: readonly TableRow[]
+  breadth: readonly TableRow[]
+  sentiment: readonly TableRow[]
+  history: readonly TableRow[]
+  intraday: readonly TableRow[]
+}): MarketHead {
+  const sentiment = tables.sentiment[0]
+  const today = typeof sentiment?.date === 'string' ? sentiment.date : null
+  const yesterday =
+    today === null
+      ? undefined
+      : [...tables.history]
+          .filter((row) => typeof row.date === 'string' && row.date < today)
+          .sort((a, b) => (String(a.date) < String(b.date) ? 1 : -1))[0]
+  const compared = (key: string, read = num): Compared => ({
+    now: read(sentiment?.[key]),
+    before: read(yesterday?.[key]),
+  })
+  const breadth = tables.breadth[0]
+
+  const byTime = new Map<number, { today: number; before: number; count: number }>()
+  for (const row of tables.intraday) {
+    const time = num(row.time)
+    const amount = num(row.cumAmount)
+    const before = num(row.prevCumAmount)
+    if (!TURNOVER.has(String(row.symbol)) || time === null || amount === null || before === null) continue
+    const point = byTime.get(time) ?? { today: 0, before: 0, count: 0 }
+    byTime.set(time, { today: point.today + amount, before: point.before + before, count: point.count + 1 })
+  }
+  // 两个指数都有的分钟才算，免得只加了一半。
+  const line = [...byTime]
+    .filter(([, point]) => point.count === TURNOVER.size)
+    .sort(([a], [b]) => a - b)
+    .map(([, point]) => point)
+  const latest = line.at(-1)
+  return {
+    indices: HEAD_INDICES.map((symbol) => {
+      const row = tables.indices.find((item) => item.symbol === symbol)
+      return {
+        symbol,
+        last: num(row?.last),
+        change: percentOf(row?.changePercent),
+        line: tables.intraday
+          .filter((item) => item.symbol === symbol)
+          .sort((a, b) => Number(a.time) - Number(b.time))
+          .flatMap((item) => percentOf(item.changePercent) ?? []),
+      }
+    }),
+    rising: num(breadth?.rising),
+    unchanged: num(breadth?.unchanged),
+    falling: num(breadth?.falling),
+    limitUp: compared('limitUp'),
+    broken: compared('broken'),
+    limitDown: compared('limitDown'),
+    sealRate: compared('sealRate', percentOf),
+    maxStreak: compared('maxStreak'),
+    tier2Plus: compared('tier2Plus'),
+    prevChange: compared('prevLimitUpChange', percentOf),
+    prevRed: compared('prevLimitUpRedRate', percentOf),
+    amount: num(breadth?.amount) ?? latest?.today ?? null,
+    amountChange: latest && latest.before > 0 ? (latest.today / latest.before - 1) * 100 : null,
+    amountLine: { today: line.map((point) => point.today), before: line.map((point) => point.before) },
+    mood: num(sentiment?.emotionScore),
+  }
+}

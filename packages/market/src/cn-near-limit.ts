@@ -57,3 +57,17 @@ export function readNearTrail(text: unknown): NearPoint[] {
     return [[item[0], number(item[1]) ? item[1] : null, number(item[2]) ? item[2] : null]]
   })
 }
+
+/** 梯队里那张分时小图（cn.ladder 的 spark）：把存的那一串换回涨跌幅，每 step 分钟取一个点。离得远的分钟只知道「远」，画在 NEAR_FAR 那一档上；最后一点之后没变过，一直画到 end。 */
+export function nearSpark(trail: readonly NearPoint[], limitPercent: number, end: number, step = 5): number[] {
+  const first = trail[0]
+  if (!first) return []
+  const spark: number[] = []
+  let index = 0
+  for (let minute = first[0]; ; minute = Math.min(minute + step, end)) {
+    while (index + 1 < trail.length && trail[index + 1]![0] <= minute) index++
+    const gap = trail[index]![1] ?? NEAR_FAR
+    spark.push(Math.round(((1 + limitPercent / 100) / (1 + gap / 100) - 1) * 10_000) / 100)
+    if (minute >= end) return spark
+  }
+}

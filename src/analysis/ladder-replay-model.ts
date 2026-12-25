@@ -41,7 +41,7 @@ const num = (value: unknown): number | null => (typeof value === 'number' && Num
 const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null)
 export const dayOf = (time: number): string => new Date(time + 8 * 3_600_000).toISOString().slice(0, 10)
 /** 时刻 → 第几分钟；集合竞价封上的算 0。 */
-const minuteOf = (time: number): number => Math.min(DAY, Math.max(0, Math.floor(tradingMinute(time))))
+export const minuteOf = (time: number): number => Math.min(DAY, Math.max(0, Math.floor(tradingMinute(time))))
 
 /** 这张梯队是哪一天的：票自己带的首封时刻说了算（休市日的 asOf 是今天，表却是上一个交易日的）。 */
 export function ladderDay(rows: readonly TableRow[], asOf: number | null): string | null {

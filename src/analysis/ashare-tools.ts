@@ -19,6 +19,7 @@ import type { BuiltInTool } from './tools'
 import { cnBoardRotation } from './board-rotation-tool'
 import { cnAuctionHold } from './auction-hold-tool'
 import { cnNearLimit } from './near-limit-tool'
+import { cnLimitUpList, cnMarketStrip, cnSealOutcome, cnThemeLanes } from './board-density-tools'
 import { cnBoardQuadrant } from './board-quadrant-tool'
 import { cnLadderReplay } from './ladder-replay-tool'
 import { cnMoneyShift } from './money-shift-tool'
@@ -440,12 +441,12 @@ function dragonTiger(): AnalysisDefinition {
         empty: t`这一天这一档没有票上榜`,
         columns: [
           { key: 'name', label: t`名称`, item: 'symbol' },
-          { key: 'streak', label: t`连板`, item: 'streak' },
+          { key: 'streak', label: t`连板`, item: 'streak', pin: true },
           { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
-          { key: 'netBuyAmount', label: t`净买入`, format: 'cnAmount', item: 'centerBar' },
+          { key: 'netBuyAmount', label: t`净买入`, format: 'cnAmount', item: 'centerBar', pin: true },
           { key: 'theme', label: t`题材`, format: 'text' },
           { key: 'reason', label: t`上榜原因`, format: 'text' },
-          // 席位放最后一列：它最宽；窄格收列时先收题材与原因，席位留着（pin）。
+          // 席位放最后一列：它最宽。窄格收列时先收题材与原因，再收席位（旁边有「龙虎榜席位」页签），连板与净买入留着（#3124）。
           {
             key: 'seats',
             label: t`席位`,
@@ -459,7 +460,7 @@ function dragonTiger(): AnalysisDefinition {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条。席位按净额绝对值从大到小最多列四个，多的写「+N」；净买是涨色、净卖是跌色。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。当天的榜北京时间 18:00 之后才有；数据来自东方财富的公开网页接口，不是官方 API。`,
+        text: t`一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条。席位按净额绝对值从大到小最多列三个，多的写「+N」；净买是涨色、净卖是跌色。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。当天的榜北京时间 18:00 之后才有；数据来自东方财富的公开网页接口，不是官方 API。`,
       },
     ],
   }
@@ -1084,80 +1085,12 @@ function cnFearGreed(): AnalysisDefinition {
   }
 }
 
-// 看板的状态条与盘中工作台的各格（#1801）
-// 市场状态条（#782）：数取今天的全市场表（cn.breadth、cn.sentiment 都只有当天的，见市场宽度），情绪档位词同市场宽度里的写法。
-const breadthRows = query('cn.breadth')
-const sentimentRows = {
-  '@call': 'transform',
-  args: { input: sentimentOf(DATE), steps: [{ calculate: levelText(), as: 'levelText' }] },
-}
-/** 一行里取一只指数：按品种编号筛（不靠行号，数据源给的顺序变了也不会张冠李戴）。 */
-const indexRow = (symbol: string) => ({
-  '@call': 'transform',
-  args: { input: query('cn.indices'), steps: [{ filter: `datum.symbol === '${symbol}'` }] },
-})
 /** 状态条上的一项：上面一行小字的名字，下面一行大号的数。 */
 const metric = (id: string, label: string, parts: unknown[]) => [
   { id, component: 'Column', gap: 'tight', children: [`${id}Label`, `${id}Value`] },
   { id: `${id}Label`, component: 'Text', variant: 'note', text: label },
   { id: `${id}Value`, component: 'Headline', parts },
 ]
-const indexMetric = (id: string, label: string, symbol: string) =>
-  metric(id, label, [
-    { value: field(indexRow(symbol), 'last'), format: 'price' },
-    ' ',
-    { value: field(indexRow(symbol), 'changePercent'), format: 'percent', tone: 'auto' },
-  ])
-const count = (table: unknown, column: string, tone?: 'up' | 'down' | 'accent') => ({
-  value: field(table, column),
-  format: 'number',
-  digits: 0,
-  signed: false,
-  ...(tone ? { tone } : {}),
-})
-
-/**
- * 市场状态条（#782，用户 2026-11-11「先重做总览层级」）：一排大号的数，一眼看出今天的盘面：三大指数、涨平跌家数、
- * 涨停炸板跌停、封板率、最高连板、两市成交额、情绪。放在看板最上面一整行；别的格子是它的展开。
- * 取什么照复盘吧看盘工作台顶上那一排概况（84x.cn，2026-11-11 读自页面）；它那里数据没到时也显示 0 与「结构均衡」，
- * 我们取不到就写取不到的原因，不写 0、不下结论。
- */
-const cnMarketStrip = (): AnalysisDefinition => ({
-  title: t`市场状态`,
-  components: [
-    {
-      id: 'root',
-      component: 'Row',
-      gap: 'normal',
-      children: ['sh', 'sz', 'cyb', 'breadth', 'pools', 'seal', 'streak', 'amount', 'mood'],
-    },
-    ...indexMetric('sh', t`上证指数`, '000001.XSHG'),
-    ...indexMetric('sz', t`深证成指`, '399001.XSHE'),
-    ...indexMetric('cyb', t`创业板指`, '399006.XSHE'),
-    ...metric('breadth', t`涨 · 平 · 跌`, [
-      count(breadthRows, 'rising', 'up'),
-      ' / ',
-      count(breadthRows, 'unchanged'),
-      ' / ',
-      count(breadthRows, 'falling', 'down'),
-    ]),
-    ...metric('pools', t`涨停 · 炸板 · 跌停`, [
-      count(sentimentRows, 'limitUp', 'up'),
-      ' / ',
-      count(sentimentRows, 'broken', 'accent'),
-      ' / ',
-      count(sentimentRows, 'limitDown', 'down'),
-    ]),
-    ...metric('seal', t`封板率`, [{ value: field(sentimentRows, 'sealRate'), format: 'percent', signed: false }]),
-    ...metric('streak', t`最高连板`, [count(sentimentRows, 'maxStreak')]),
-    ...metric('amount', t`两市成交额`, [{ value: field(breadthRows, 'amount'), format: 'cnAmount', signed: false }]),
-    ...metric('mood', t`情绪`, [
-      count(sentimentRows, 'emotionScore', 'accent'),
-      ' ',
-      { value: field(sentimentRows, 'levelText'), format: 'text' },
-    ]),
-  ],
-})
 
 /**
  * 异动类型的英文编号 → 显示的字。叫法照东方财富「盘口异动」页上的名字（stock-sdk 2.4.6 的 StockChangeType 注释，ISC，2026-10-26 读），
@@ -1896,7 +1829,11 @@ function tool(
 function breadthDistribution(): AnalysisDefinition {
   return {
     title: t`涨跌分布`,
-    components: [{ ...breadthHistogram('root', query('cn.breadth')), summary: [] }],
+    components: [
+      { id: 'root', component: 'Column', gap: 'tight', children: ['dist', 'lines'] },
+      { ...breadthHistogram('dist', query('cn.breadth')), summary: [] },
+      ...cnIntraday().components.filter((item) => item.id === 'lines'),
+    ],
   }
 }
 
@@ -1981,7 +1918,7 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-breadth-distribution',
     () => t`涨跌分布`,
-    () => t`只画涨跌幅分布柱：十一档家数，从跌停到涨停；没有指数表、家数条、成交额与情绪分`,
+    () => t`上面是涨跌幅分布柱：十一档家数，从跌停到涨停；下面是上证、深成、创业板、科创 50 的分时涨跌`,
     breadthDistribution,
     { intent: 'distribution' },
   ),
@@ -2418,6 +2355,26 @@ export const ashareTools: readonly BuiltInTool[] = [
     () =>
       t`离涨停价只差一点、还没封住的票，一只一条跑道：拖门槛看多近的有几只，拖时间往回看它们后来封住没有；今天到过这么近的，几只碰到板、几只还封着`,
     cnNearLimit,
+  ),
+  tool(
+    'cn-theme-lanes',
+    () => t`题材谁带头`,
+    () =>
+      t`一个题材一条跑道，涨停的票按封板时刻落在上面：拖时间往回看那时哪个题材最多、谁带头、后来有没有人跟；每条带最近 5 天的只数`,
+    cnThemeLanes,
+  ),
+  tool(
+    'cn-seal-outcome',
+    () => t`打板赚不赚`,
+    () =>
+      t`按封板时刻和赚了多少把昨天涨停的、今天炸板的画在一张图上：框一段时间，看这段时间打的平均赚多少、几成赚钱、炸了几只`,
+    cnSealOutcome,
+  ),
+  tool(
+    'cn-limit-up-list',
+    () => t`涨停明细`,
+    () => t`今天涨停的一只一行，带分时小图、题材、封单额，最近封上的在上面；下面是炸板的`,
+    cnLimitUpList,
   ),
   tool(
     'cn-board-strength',

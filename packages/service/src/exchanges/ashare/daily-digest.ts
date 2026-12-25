@@ -10,7 +10,7 @@ import { adjustment, NEW_HIGH_DAYS, type Matrix, type Series } from './day-bars-
 
 const DEFAULT_DAYS = 20
 /** 三大指数在 cn.indices 里的编号（同 datasets.ts 的 INDICES、模拟的 SIM_INDICES）。 */
-const INDEX_SYMBOLS = { sh: '000001.XSHG', sz: '399001.XSHE', cyb: '399006.XSHE' } as const
+export const INDEX_SYMBOLS = { sh: '000001.XSHG', sz: '399001.XSHE', cyb: '399006.XSHE' } as const
 
 const ORIGIN = {
   provider: 'local-archive',

@@ -11,7 +11,19 @@ import type { Problem } from '../i18n/problem'
 export type Fetching = { readonly name: string; readonly source: string | null }
 
 /** 一次取数的结果：取到几行（出错时留着的旧数也算）；出错时带原因；取到的表描述的是哪一刻（asOf，毫秒）。 */
-export type FetchOutcome = { readonly rows: number; readonly error?: Problem; readonly asOf?: number }
+export type FetchOutcome = {
+  readonly rows: number
+  readonly error?: Problem
+  readonly asOf?: number
+  readonly origin?: FetchOrigin
+}
+
+/** 这一次的表实际是哪家给的：provider 是提供方编号；用了备用来源的带口径差，表不全的带原因（表的 source）。 */
+export type FetchOrigin = {
+  readonly provider: string
+  readonly fallback: string | null
+  readonly incomplete: string | null
+}
 
 /** 一张 surface 的取数状况。 */
 export type FetchSummary = {
@@ -35,7 +47,7 @@ export type FetchSummary = {
  * 一个查询的新鲜度读数（connections/freshness.ts 的 FreshSource）：名字、来源连接、刷新周期（只取一次的是 null）、最近成功、
  * 最近出错（时刻与原因）、第一次开始取的时刻；A 股的数据集（cn.*）按 A 股时段判盘中。另带数据集编号（没给查询的是 null）。
  */
-export type FetchFreshness = FreshSource & { readonly dataset: string | null }
+export type FetchFreshness = FreshSource & { readonly dataset: string | null; readonly origin?: FetchOrigin }
 
 /**
  * 一个查询：key 是它的身份（query 每次求值一个，定时重取沿用同一个），dataset 是数据集编号。
@@ -132,7 +144,7 @@ export function createFetchRegistry(now: () => number = Date.now): FetchRegistry
               id,
               outcome.error
                 ? { ...before, lastErrorAt: at, lastError: outcome.error }
-                : { ...before, lastSuccessAt: at },
+                : { ...before, lastSuccessAt: at, origin: outcome.origin },
             )
           }
         }

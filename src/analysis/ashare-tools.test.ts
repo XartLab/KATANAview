@@ -88,6 +88,9 @@ describe('A 股的内置工具', () => {
       'cn-next-seal',
       'cn-auction-hold',
       'cn-near-limit',
+      'cn-theme-lanes',
+      'cn-seal-outcome',
+      'cn-limit-up-list',
       'cn-board-strength',
       'cn-financials',
       'cn-limit-desk',
@@ -365,14 +368,14 @@ describe('A 股的内置工具', () => {
     expect(Object.keys(pulse.unavailable as object).sort()).toEqual(['mainNetInflow'])
   })
 
-  it('涨跌分布：只有分布柱一个部件，十一档取自当天的 cn.breadth；没有家数条、成交额、涨停跌停读数与指数表', async () => {
+  it('涨跌分布：分布柱加四个指数的分时，十一档取自当天的 cn.breadth；没有家数条、成交额、涨停跌停读数与指数表', async () => {
     const { context, component } = open('cn-breadth-distribution')
     const tool = ashareTools.find((item) => item.id === 'cn-breadth-distribution')!
-    expect(tool.definition.components.map((item) => item.component)).toEqual(['Histogram'])
-    const distribution = await table(context, component('root').rows, (got) => got.length > 0)
+    expect(tool.definition.components.map((item) => item.component)).toEqual(['Column', 'Histogram', 'Series'])
+    const distribution = await table(context, component('dist').rows, (got) => got.length > 0)
     expect(distribution[0]).toMatchObject({ limitUp: expect.any(Number), limitDown: expect.any(Number) })
-    expect((component('root').buckets as unknown[]).length).toBe(11)
-    expect(component('root').summary).toEqual([])
+    expect((component('dist').buckets as unknown[]).length).toBe(11)
+    expect(component('dist').summary).toEqual([])
   })
 
   it('盘中异动：类型写成名字不是编号；下拉选「涨跌停」只剩封板、开板四类', async () => {

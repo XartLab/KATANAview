@@ -1048,6 +1048,33 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-theme-lanes.title', message: '题材谁带头' }),
+        'cn-theme-lanes',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-theme-lanes.reference',
+            message: 'KATANA 内置分析工具 · 涨停按题材分成跑道，拖时间看谁先封、谁跟上（涨停原因来自同花顺公开网页）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-seal-outcome.title', message: '打板赚不赚' }),
+        'cn-seal-outcome',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-seal-outcome.reference',
+            message: 'KATANA 内置分析工具 · 封板时刻对赚了多少，框一段时间看结果（涨停池来自东方财富公开网页）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-limit-up-list.title', message: '涨停明细' }),
+        'cn-limit-up-list',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-limit-up-list.reference',
+            message: 'KATANA 内置分析工具 · 今天涨停与炸板的票一只一行，带分时小图与题材',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-board-strength.title', message: '概念强度' }),
         'cn-board-strength',
         () =>

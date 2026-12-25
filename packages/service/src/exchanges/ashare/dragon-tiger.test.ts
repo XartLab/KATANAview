@@ -367,3 +367,36 @@ describe('连接器', () => {
     }
   })
 })
+
+describe('全日席位取得慢、取不到（#3124）', () => {
+  /** 日榜照给；两张席位报表交给 seats 回。 */
+  const make = (seats: () => Promise<Response>) => {
+    const asked: string[] = []
+    const fetch = (async (input: string | URL) => {
+      const url = new URL(input.toString())
+      if (!url.searchParams.get('reportName')!.startsWith('RPT_BILLBOARD_DAILYDETAILS')) return json(ok([DAILY]))
+      asked.push(url.searchParams.get('sortColumns')!)
+      return seats()
+    }) as typeof globalThis.fetch
+    const provider = createProvider({ name: 'dc', gapMs: 0, fetch, sleep: async () => {} })
+    return {
+      asked,
+      dragon: createDragonTiger(provider, { url: 'https://dc.test/get', now: () => EVENING, patience: 20 }),
+    }
+  }
+
+  it('席位按 BUY、SELL 排序：上游没有 BUY_AMT_REAL 这一列，按它排整张报错', async () => {
+    const { asked, dragon } = make(async () => json(ok([SEAT])))
+    await dragon.seats('2026-10-22', '600519.XSHG', signal)
+    expect(asked).toEqual(['BUY', 'SELL'])
+  })
+
+  it('席位还在取：上榜的票先出来，写明取到几只；同一天只跑一份', async () => {
+    const { asked, dragon } = make(() => new Promise(() => {}))
+    const stocks = await dragon.stocks('2026-10-22')
+    expect(stocks.rows).toHaveLength(1)
+    expect(stocks.source.incomplete).toContain('0 / 1')
+    await expect(dragon.day('2026-10-22')).rejects.toThrow('0 / 1')
+    expect(asked).toHaveLength(1)
+  })
+})

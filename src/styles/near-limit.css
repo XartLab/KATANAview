@@ -354,3 +354,17 @@
     display: none;
   }
 }
+
+/* 看板的格子矮（1366×768 一格约 260px）：刚封上的那一行、时间条的高让给名单。 */
+@media (height < 860px) {
+  .kc-board-tile:not(.is-max) .kc-nl-just,
+  .kc-board-tile:not(.is-max) .kc-nl-key {
+    display: none;
+  }
+  .kc-board-tile:not(.is-max) .kc-nl-time {
+    height: 38px;
+  }
+  .kc-board-tile:not(.is-max) .kc-nl-time > svg {
+    height: 18px;
+  }
+}

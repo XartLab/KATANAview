@@ -61,6 +61,11 @@ msgstr ""
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
 
+#. placeholder {0}: formatDateTime(source.lastSuccessAt, zone)
+#: src/panels/analysis/TileInfo.tsx
+msgid "{0} 取到"
+msgstr ""
+
 #. placeholder {0}: draft.hidden.length
 #: src/panels/analysis/BriefBody.tsx
 msgid "{0} 句没显示"
@@ -93,8 +98,8 @@ msgstr ""
 msgid "{0} 次"
 msgstr "{0}×"
 
-#. placeholder {0}: Math.min(...seconds)
-#: src/panels/analysis/tile-source.ts
+#. placeholder {0}: source.seconds
+#: src/panels/analysis/TileInfo.tsx
 msgid "{0} 秒刷新"
 msgstr "refreshes every {0} s"
 
@@ -179,9 +184,14 @@ msgstr "The region of “{name}” was demoted to secondary"
 msgid "「{name}」的原数"
 msgstr "Raw data of \"{name}\""
 
-#: src/panels/analysis/BoardTile.tsx
+#: src/panels/analysis/TileInfo.tsx
 msgid "「{name}」的说明"
 msgstr "About \"{name}\""
+
+#. placeholder {0}: warning[trouble]
+#: src/panels/analysis/TileInfo.tsx
+msgid "「{name}」的说明：{0}"
+msgstr ""
 
 #: src/panels/analysis/ViewSwitch.tsx
 msgid "「{tool}」的画法"
@@ -376,6 +386,10 @@ msgstr "All"
 msgid "全部接受"
 msgstr ""
 
+#: src/panels/analysis/TileInfo.tsx
+msgid "公开网页接口"
+msgstr ""
+
 #: src/panels/analysis/BoardTile.tsx
 msgid "关掉页签「{name}」"
 msgstr "Close tab \"{name}\""
@@ -537,6 +551,10 @@ msgstr ""
 msgid "只做参考"
 msgstr ""
 
+#: src/panels/analysis/TileInfo.tsx
+msgid "只取一次"
+msgstr "Fetched once"
+
 #: src/panels/analysis/brief-request.ts
 msgid "可以引的数据集与参数："
 msgstr ""
@@ -622,6 +640,10 @@ msgstr "See everything in the inbox"
 msgid "在浏览器打开"
 msgstr ""
 
+#: src/panels/analysis/TileInfo.tsx
+msgid "备用来源"
+msgstr ""
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "复制 Markdown"
 msgstr "Copy Markdown"
@@ -643,7 +665,7 @@ msgctxt "tooltip"
 msgid "完成布局"
 msgstr "Finish editing"
 
-#: src/panels/analysis/tile-source.ts
+#: src/panels/analysis/TileInfo.tsx
 msgid "官方接口"
 msgstr "official API"
 
@@ -829,10 +851,6 @@ msgstr "Accept"
 msgid "接受所选"
 msgstr ""
 
-#: src/panels/analysis/tile-source.ts
-msgid "推送"
-msgstr "push"
-
 #: src/panels/analysis/CheckForm.tsx
 msgid "搜板块名或代码"
 msgstr "Search sector name or code"
@@ -911,6 +929,15 @@ msgstr ""
 msgid "放大「{name}」"
 msgstr "Maximize \"{name}\""
 
+#: src/panels/analysis/TileInfo.tsx
+msgid "数据不全"
+msgstr ""
+
+#. placeholder {0}: source.incomplete
+#: src/panels/analysis/TileInfo.tsx
+msgid "数据不全：{0}"
+msgstr ""
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "数据集"
 msgstr "Datasets"
@@ -972,7 +999,6 @@ msgstr "Data source not connected"
 msgid "条件只能用这些按日存档的数据集：{judgeable}。"
 msgstr ""
 
-#: src/panels/analysis/tile-source.ts
 #: src/panels/analysis/WebPageForm.tsx
 msgid "来源"
 msgstr "Source"
@@ -1043,6 +1069,15 @@ msgstr "Start"
 #: src/panels/analysis/CheckForm.tsx
 msgid "比较"
 msgstr "Comparison"
+
+#: src/panels/analysis/TileInfo.tsx
+msgid "没取到"
+msgstr "Failed"
+
+#. placeholder {0}: renderProblem(source.error, i18n)
+#: src/panels/analysis/TileInfo.tsx
+msgid "没取到：{0}"
+msgstr ""
 
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "没存上"
@@ -1141,6 +1176,11 @@ msgstr ""
 #: src/panels/analysis/MonitorTile.tsx
 msgid "用桌面版，或 pnpm dev:all 起的界面与服务。"
 msgstr "Use the desktop app, or the UI and service started by pnpm dev:all."
+
+#. placeholder {0}: source.fallback
+#: src/panels/analysis/TileInfo.tsx
+msgid "用的是备用来源：{0}"
+msgstr ""
 
 #: src/panels/analysis/spec.tsx
 #: src/panels/analysis/ViewTool.tsx
@@ -1388,6 +1428,10 @@ msgstr "Restore \"{name}\""
 msgid "还原到 100%"
 msgstr ""
 
+#: src/panels/analysis/TileInfo.tsx
+msgid "还没取到"
+msgstr "Not fetched yet"
+
 #: src/panels/analysis/BoardWaiting.tsx
 msgid "还没接上"
 msgstr ""
@@ -1479,10 +1523,6 @@ msgstr ""
 #: src/panels/analysis/recap-periods-text.ts
 msgid "震荡"
 msgstr "Range-bound"
-
-#: src/panels/analysis/tile-source.ts
-msgid "非官方 API"
-msgstr "unofficial API"
 
 #: src/panels/analysis/WebPageBar.tsx
 msgid "页面空白或报错，多半是对方不让别的网站嵌它：到浏览器里看"
