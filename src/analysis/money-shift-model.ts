@@ -16,7 +16,8 @@ export type FlowPoint = {
   /** 累计净流入（元）。 */
   net: number
   /** 涨跌幅（%）。 */
-  change: number
+  /** 缺的写 null，不当成平。 */
+  change: number | null
 }
 
 export type FlowBoard = { code: string; name: string; trail: readonly FlowPoint[] }
@@ -42,7 +43,7 @@ export function flowBoards(rows: readonly TableRow[]): FlowBoard[] {
           const [m, net, change] = Array.isArray(item) ? item.map(num) : []
           return m === null || m === undefined || net === null || net === undefined
             ? []
-            : [{ m, net: net * 10_000, change: change ?? 0 }]
+            : [{ m, net: net * 10_000, change: change ?? null }]
         }),
       },
     ]
@@ -129,7 +130,7 @@ export type FlowMove = {
   /** 这一段净流进多少（元），负的是流出。 */
   value: number
   /** 这一段涨跌多少（百分点）；从开盘框起是相对昨收。 */
-  change: number
+  change: number | null
   /** 净流入的名次比前面一样长的一段升了几名（切入），负的是降了（退潮）；前面没那么长、或那时没数是 null。 */
   climb: number | null
 }
@@ -139,7 +140,14 @@ const movedIn = (boards: readonly FlowBoard[], from: number, to: number) =>
     const end = pointAt(board, to)
     const start = from === 0 ? { net: 0, change: 0 } : pointAt(board, from)
     return end && start
-      ? [{ code: board.code, name: board.name, value: end.net - start.net, change: end.change - start.change }]
+      ? [
+          {
+            code: board.code,
+            name: board.name,
+            value: end.net - start.net,
+            change: end.change === null || start.change === null ? null : end.change - start.change,
+          },
+        ]
       : []
   })
 

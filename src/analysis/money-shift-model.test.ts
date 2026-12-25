@@ -42,7 +42,7 @@ describe('读数据', () => {
         name: '半导体',
         trail: [
           { m: 0, net: -30_000_000, change: -0.5 },
-          { m: 1, net: 40_000_000, change: 0 },
+          { m: 1, net: 40_000_000, change: null },
         ],
       },
     ])
@@ -129,7 +129,11 @@ describe('这一段流进多少', () => {
       ['b', 7],
       ['a', -2],
     ])
-    expect(moves.map((row) => Number(row.change.toFixed(2)))).toEqual([-0.4, 0.5])
+    expect(moves.map((row) => Number(row.change!.toFixed(2)))).toEqual([-0.4, 0.5])
+  })
+  it('涨跌幅缺一头就写 null，不当成平', () => {
+    const [half] = flowBoards([{ code: 'a', name: 'a', trail: '[[0,0,1],[30,500]]' }])
+    expect(flowMoves([half!], minutesSeen([half!]), [0, 30])).toMatchObject([{ value: 5_000_000, change: null }])
   })
   it('名次跟前一段一样长的比：升了是正的', () => {
     // 前一段 0–30（从开盘算）：a +4、b +2、c −6。这一段 b 第一、a 第二。

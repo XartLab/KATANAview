@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 「明天谁容易接上」的纯计算：摆位、框、过去一年的比例与单只票的估计。
+import { cnNextSeal } from './next-seal-tool'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   chanceOf,
@@ -178,4 +179,8 @@ describe('明天谁容易接上', () => {
       auction: true,
     })
   })
+})
+
+it('没点「估得准不准」时上一天的日期是 null，不发空串（空串过不了日期校验）', () => {
+  expect(cnNextSeal().dataModel).toMatchObject({ params: { back: null } })
 })

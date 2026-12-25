@@ -390,7 +390,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       auctionSnapshot: async (date, minute) => {
         const { table, queue } = await datasets.fresh()
         checkAuctionSnapshot(date, table)
-        await archive.write(date, `${AUCTION_QUEUE_PREFIX}${auctionKey(minute)}`, queue)
+        // 挂单这份没存成不连累竞价快照：那一分钟过去就补不回来了。
+        await archive
+          .write(date, `${AUCTION_QUEUE_PREFIX}${auctionKey(minute)}`, queue)
+          .catch((error: unknown) => options.log?.('A 股存档：竞价挂单没存成', error))
         return table
       },
       log: options.log,

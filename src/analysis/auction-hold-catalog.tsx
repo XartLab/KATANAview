@@ -61,6 +61,8 @@ export function createAuctionHoldComponents(env: AnalysisEnv): ReactComponentImp
               t`这一天竞价里没有挂在涨停价上的票`
             )
           }
+          // 换了一天是另一批票：拖着的那一刻从头来。
+          key={day}
           day={day}
           show={showOf(params.show)}
           onShow={(show) => {

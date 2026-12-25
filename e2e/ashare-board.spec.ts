@@ -520,3 +520,31 @@ test('复盘总结的四段条：四格各有涨跌、形态与成交占比，�
     await expect(tile(page, '复盘总结').getByRole('group', { name: `${name} 四个时段` })).toBeVisible()
   expect(errors).toEqual([])
 })
+
+// 小窗口（#3124）：1257×896 下一格只有 314×341，图和名单都得留得下，不许被说明文字压没。
+test('「盘前盘中盘后」在 1257×896 的窗口里，涨停还剩几只、板块强弱图、连板回放、明天谁容易接上都看得见图和名单', async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+  await page.setViewportSize({ width: 1257, height: 896 })
+  await openBoard(page, '盘前盘中盘后')
+  const tall = async (selector: string, least: number) => {
+    const part = board(page).locator(selector)
+    await expect(part).toBeVisible({ timeout: 40_000 })
+    await expect.poll(async () => (await part.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(least)
+  }
+  await tall('.kc-ah-groups', 88)
+  await expect(board(page).locator('.kc-ah-cell').first()).toBeInViewport()
+  await board(page).getByRole('tablist', { name: '看板的页' }).getByRole('tab', { name: '盘后' }).click()
+  await board(page).getByRole('tab', { name: '板块强弱图', exact: true }).click()
+  await tall('.kc-bq-chart', 150)
+  await expect(board(page).locator('.kc-bq-chart')).toBeInViewport({ ratio: 0.9 })
+  await board(page).getByRole('tab', { name: '连板回放', exact: true }).click()
+  await tall('.kc-lr-scroll', 110)
+  await expect(board(page).locator('.kc-lr-cell').first()).toBeInViewport()
+  await board(page).getByRole('tab', { name: '明天谁容易接上', exact: true }).click()
+  await tall('.kc-ns-chart', 140)
+  await expect(board(page).locator('.kc-ns-chart')).toBeInViewport({ ratio: 0.3 })
+  // 看板里口径说明收在格头的 ⓘ 里。
+  await expect(board(page).getByLabel(/真去打板多半比这差/)).toHaveCount(1)
+})

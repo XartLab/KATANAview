@@ -217,7 +217,9 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
           what={t`用 12 秒重放这些天`}
           disabled={last <= first}
           onClick={() => {
+            // 停在整天上：点的位置跟写的日期对得上。
             if (!playing) setAt(first)
+            else setAt(day >= last ? null : day)
             setPlaying(!playing)
           }}
         />

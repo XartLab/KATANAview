@@ -12,7 +12,7 @@ const query = (dataset: string, params: Record<string, unknown>) => ({ '@call': 
 
 export const cnNextSeal = (): AnalysisDefinition => ({
   title: t`明天谁容易接上`,
-  dataModel: { params: { ...PICK, back: '' } },
+  dataModel: { params: { ...PICK, back: null } },
   components: [
     { id: 'root', component: 'Column', children: ['seals', 'note'] },
     {
@@ -20,7 +20,7 @@ export const cnNextSeal = (): AnalysisDefinition => ({
       component: 'NextSeal',
       ladder: query('cn.ladder', { date: DATE }),
       reasons: query('cn.limitUpReasons', { date: DATE }),
-      // 上一个交易日的：点「看…估得准不准」才有日期（件里写进 /params/back），没点时跟 ladder 是同一份。
+      // 上一个交易日的：点「看…估得准不准」才有日期（件里写进 /params/back），没点时是 null（空串过不了日期校验），query 把它丢掉，取最近一天。
       before: query('cn.ladder', { date: { '@path': '/params/back' } }),
       beforeReasons: query('cn.limitUpReasons', { date: { '@path': '/params/back' } }),
       params: { '@path': '/params' },

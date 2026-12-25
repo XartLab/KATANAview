@@ -5736,11 +5736,6 @@ msgstr "CSI 500 (IC)"
 msgid "中金所股指期货会员持仓排名：每个合约多空前 20 名的持仓与增减，加逐名次明细"
 msgstr "CFFEX index-futures member position rankings: top-20 long and short positions and changes per contract, plus rank-by-rank detail"
 
-#. placeholder {0}: cnAmountText(stock.main, true)
-#: src/analysis/adapters/MoneyShiftView.tsx
-msgid "主力 {0}"
-msgstr "Main {0}"
-
 #: src/analysis/ashare-tools.ts
 msgid "主力净流入"
 msgstr "Main-force net inflow"
@@ -6190,6 +6185,11 @@ msgstr "Not asking today; asks again from tomorrow"
 #: src/analysis/ashare-tools.ts
 msgid "今天与上一交易日并排：指数、成交额、涨跌家数、涨停跌停、炸板率、连板、赚钱效应、温度，每项差值、箭头与好坏"
 msgstr "Today next to the previous trading day: indices, turnover, breadth, limit-ups and limit-downs, broken rate, tier, money effect and temperature, each with its difference, direction and whether it got better"
+
+#. placeholder {0}: cnAmountText(stock.main, true)
+#: src/analysis/adapters/MoneyShiftView.tsx
+msgid "今天主力 {0}"
+msgstr "Main today {0}"
 
 #. placeholder {0}: -delta
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -7184,7 +7184,15 @@ msgstr "All"
 #. placeholder {0}: groups.length
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "全部 {0} 个"
-msgstr "All limit-ups {0}"
+msgstr "All {0}"
+
+#: src/analysis/adapters/NextSealView.tsx
+msgid "全部 2 板"
+msgstr "All 2-day limit-ups"
+
+#: src/analysis/adapters/NextSealView.tsx
+msgid "全部 3 板以上"
+msgstr "All with 3 or more"
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "全部公司"
@@ -7237,10 +7245,9 @@ msgstr "All sources"
 msgid "全部模板"
 msgstr "All templates"
 
-#. placeholder {0}: percent(allRate)
 #: src/analysis/adapters/NextSealView.tsx
-msgid "全部涨停 {0}"
-msgstr "All limit-ups {0}"
+msgid "全部涨停"
+msgstr "All limit-ups"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "全部清除"
@@ -7249,6 +7256,10 @@ msgstr "Clear all"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "全部隐藏了"
 msgstr "All hidden"
+
+#: src/analysis/adapters/NextSealView.tsx
+msgid "全部首板"
+msgstr "All first limit-ups"
 
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/premarket-tools.ts
@@ -7744,16 +7755,16 @@ msgstr "Recent pushes"
 msgid "最近错误"
 msgstr "Last error"
 
-#: src/analysis/adapters/LadderReplayView.tsx
-msgid "最高"
-msgstr "High"
-
 #. placeholder {0}: card.highest
 #. placeholder {0}: group.maxBoards
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/adapters/ThemePoolTable.tsx
 msgid "最高 {0} 板"
 msgstr "Top {0}B"
+
+#: src/analysis/adapters/LadderReplayView.tsx
+msgid "最高到"
+msgstr "Highest"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
@@ -23172,6 +23183,11 @@ msgstr "Still reading, updates every minute: back to {reached}. Anything earlier
 msgid "还挂着"
 msgstr "Still at limit"
 
+#. placeholder {0}: row.trying.length - TRY_FEW
+#: src/analysis/adapters/LadderReplayView.tsx
+msgid "还有 {0} 只"
+msgstr "{0} more"
+
 #. placeholder {0}: found.length - MAX_LEGACY_LISTED
 #: src/analysis/definition.ts
 msgid "还有 {0} 处同样的旧写法（path、call 都要改成 @path、@call），先改完这些再交"
@@ -24044,7 +24060,7 @@ msgstr "This key lacks permission: give it Read permission in OKX API management
 #. placeholder {0}: moment.held
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "这时封住的，收盘还封着 {0} 只"
-msgstr "Of those sealed now, {0} were still sealed at the close"
+msgstr "Of those sealed then, {0} were still sealed at the close"
 
 #. placeholder {0}: moment.held
 #: src/analysis/adapters/LadderReplayView.tsx

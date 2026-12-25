@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { RollingText } from '../../ui/RollingText'
 import { Segmented } from '../../ui/Segmented'
 import { placeLabels } from '../board-quadrant-model'
 import { formatValue } from '../format'
@@ -23,6 +22,7 @@ import {
   type NextStock,
   type SealPick,
 } from '../next-seal-model'
+import { PulledNumber } from './PulledNumber'
 import { useSize } from './use-size'
 import { labelWidth } from './label-width'
 import '../../styles/board-rotation.css'
@@ -190,6 +190,8 @@ export function NextSealView(props: NextSealProps) {
     event.preventDefault()
     props.onPick?.({ ...props.pick, [key]: Math.min(high, Math.max(low, next)) })
   }
+  /** 比的是同样几板的全部，不是所有涨停。 */
+  const allOf = { 0: t`全部涨停`, 1: t`全部首板`, 2: t`全部 2 板`, 3: t`全部 3 板以上` }
   const untilText = clock(TIMES[pick.until] ?? 900)
   const leastText = edgeText(RATIOS[pick.least]!)
   // 挤不下就隔着写，不叠在一起。
@@ -239,16 +241,16 @@ export function NextSealView(props: NextSealProps) {
         <span>
           {t`${untilText} 前封上、封单占流通 ${leastText} 以上`}{' '}
           <strong>
-            <RollingText text={String(picked.length)} value={picked.length} animate resize />
+            <PulledNumber text={String(picked.length)} value={picked.length} pulled={drag !== null} />
           </strong>{' '}
           {t`只`}
         </span>
         <span>
           {t`过去一年这样的 ${past.box.count} 次，第二天又封住`}{' '}
           <strong data-hot>
-            {boxRate === null ? '—' : <RollingText text={percent(boxRate)} value={boxRate} animate resize />}
+            {boxRate === null ? '—' : <PulledNumber text={percent(boxRate)} value={boxRate} pulled={drag !== null} />}
           </strong>
-          {allRate !== null && <> {t`全部涨停 ${percent(allRate)}`}</>}
+          {allRate !== null && ` ${allOf[pick.tier]} ${percent(allRate)}`}
         </span>
         {props.known && (
           <span>
@@ -265,13 +267,13 @@ export function NextSealView(props: NextSealProps) {
               <span>
                 {t`没接上的，第二天收盘平均`}{' '}
                 <strong data-down={missed.close < 0 || undefined} data-hot={missed.close > 0 || undefined}>
-                  <RollingText text={signed(missed.close)} value={missed.close} animate resize />
+                  <PulledNumber text={signed(missed.close)} value={missed.close} pulled={drag !== null} />
                 </strong>
               </span>
               <span>
                 {t`跌 5% 以上的占`}{' '}
                 <strong data-down>
-                  <RollingText text={percent(missed.shares[0]!)} value={missed.shares[0]!} animate resize />
+                  <PulledNumber text={percent(missed.shares[0]!)} value={missed.shares[0]!} pulled={drag !== null} />
                 </strong>
               </span>
             </>

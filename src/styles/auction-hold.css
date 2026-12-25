@@ -18,6 +18,7 @@
   flex: 1;
   flex-direction: column;
   gap: var(--space-2);
+  overflow: hidden auto;
   min-width: 0;
   min-height: 0;
 }
@@ -131,10 +132,14 @@
 .kc-ah-groups {
   flex: 1;
   overflow: hidden auto;
-  min-height: 0;
+  min-height: 88px;
   padding-bottom: 12px;
   /* 下边淡出：还能往下滚，不是切了半行。 */
   mask-image: linear-gradient(to top, transparent, #000 20px);
+}
+/* 筛完一只都没有：不留空白。 */
+.kc-ah-groups:empty {
+  display: none;
 }
 .kc-ah-groups h4 {
   display: flex;
@@ -218,4 +223,24 @@
 .kc-ah-empty {
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
+}
+
+/* 看板里的矮格：图和名单先占满一格，口径说明在格头的 ⓘ 里。 */
+@container board-tile (height < 480px) {
+  .kc-an-stack.is-column:has(.kc-ah) {
+    overflow: hidden auto;
+  }
+  .kc-an-slot:has(.kc-ah) {
+    flex: 0 0 100%;
+  }
+  .kc-ah-bars {
+    height: 72px;
+  }
+}
+
+/* 最小窗口（一格 314×341）：图例和筛选也让出来。 */
+@container board-tile (height < 360px) {
+  .kc-ah-key {
+    display: none;
+  }
 }

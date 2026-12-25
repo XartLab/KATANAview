@@ -85,7 +85,7 @@ export function createNextSealComponents(env: AnalysisEnv): ReactComponentImplem
           day={(known ? last : today) ?? ''}
           before={last}
           known={known}
-          onKnown={(next) => write({ back: next ? last : '' })}
+          onKnown={(next) => write({ back: next ? last : null })}
           open={ladderEnd(today, asOf) < CLOSE}
           pick={pickOf(params)}
           onPick={(pick) => write(pick)}

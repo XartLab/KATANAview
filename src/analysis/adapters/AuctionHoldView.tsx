@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { RollingText } from '../../ui/RollingText'
 import { Segmented } from '../../ui/Segmented'
 import {
   countsOf,
@@ -19,6 +18,7 @@ import {
   type HoldStock,
 } from '../auction-hold-model'
 import { cnAmountText, formatValue } from '../format'
+import { PulledNumber } from './PulledNumber'
 import { ReplayButton } from './ReplayButton'
 import { useReplay } from './use-replay'
 import '../../styles/board-rotation.css'
@@ -41,9 +41,12 @@ export type AuctionHoldProps = {
 }
 
 const clock = (minute: number) => `9:${15 + minute}`
-/** 小柱画满是没撮合的买单占流通多少。 */
+/** 小柱画满是没撮合的买单占流通多少；待定（#3124），先按 5% 画。 */
 const FULL = 0.05
 const percent = (value: number) => formatValue(value, 'percent', { digits: 1, signed: false }).text
+
+/** 不到这么多就写成 0.0%，不分买卖：显示只到 0.1%，这是它的一半。 */
+const EVEN = 0.0005
 
 export function AuctionHoldView(props: AuctionHoldProps) {
   const { t } = useLingui()
@@ -67,7 +70,7 @@ export function AuctionHoldView(props: AuctionHoldProps) {
 
   const peak = Math.max(...counts.map((item) => item.on))
   /** 卖的多写「卖 0.3%」，不写负号。 */
-  const restText = (weight: number) => (weight <= -0.0005 ? t`卖 ${percent(-weight)}` : percent(Math.max(0, weight)))
+  const restText = (weight: number) => (weight <= -EVEN ? t`卖 ${percent(-weight)}` : percent(Math.max(0, weight)))
   const names: Record<HoldGroup, string> = {
     3: t`昨天 3 板以上`,
     2: t`昨天 2 板`,
@@ -132,7 +135,7 @@ export function AuctionHoldView(props: AuctionHoldProps) {
         <span>
           {t`挂着`}{' '}
           <strong>
-            <RollingText text={String(moment.on)} value={moment.on} animate resize />
+            <PulledNumber text={String(moment.on)} value={moment.on} pulled={at !== null} />
           </strong>{' '}
           {t`只`}
         </span>
@@ -140,7 +143,7 @@ export function AuctionHoldView(props: AuctionHoldProps) {
           <span>
             {t`从 ${clock(first)} 起掉了`}{' '}
             <strong>
-              <RollingText text={String(moment.gone)} value={moment.gone} animate resize />
+              <PulledNumber text={String(moment.gone)} value={moment.gone} pulled={at !== null} />
             </strong>{' '}
             {t`只，新来 ${moment.came} 只`}
           </span>
@@ -229,7 +232,7 @@ export function AuctionHoldView(props: AuctionHoldProps) {
                       type="button"
                       className="kc-ah-cell"
                       data-gone={gone !== null || undefined}
-                      data-sell={weightOf(stock, minute) <= -0.0005 || undefined}
+                      data-sell={weightOf(stock, minute) <= -EVEN || undefined}
                       title={
                         point ? t`撮合了 ${cnAmountText(point.matched)}，没撮合 ${cnAmountText(point.rest)}` : undefined
                       }
@@ -249,7 +252,7 @@ export function AuctionHoldView(props: AuctionHoldProps) {
                         ))}
                       </span>
                       <span className="kc-ah-num">
-                        {gone !== null ? t`${clock(gone)} 掉` : restText(weightOf(stock, minute))}
+                        {gone !== null ? t`${clock(gone)} 掉` : stock.cap ? restText(weightOf(stock, minute)) : '—'}
                       </span>
                       {stock.after !== null && (
                         <u

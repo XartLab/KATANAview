@@ -72,6 +72,8 @@ export function createLadderReplayComponents(env: AnalysisEnv): ReactComponentIm
               t`这一天没有涨停`
             )
           }
+          // 换了一天是另一批票：拖着的那一刻从头来。
+          key={day ?? ''}
           day={day ?? ''}
           end={end}
           exact={exact}

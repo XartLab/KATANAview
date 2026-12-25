@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState, type ReactNode } from 'react'
-import { RollingText } from '../../ui/RollingText'
 import { Segmented } from '../../ui/Segmented'
 import { cnAmountText, formatValue } from '../format'
 import {
@@ -17,6 +16,7 @@ import {
 import { DayScrub } from './DayScrub'
 import { clockOfMinute, clockOfPull, DAY } from './day-tape'
 import { useFly } from './use-fly'
+import { PulledNumber } from './PulledNumber'
 import { ReplayButton } from './ReplayButton'
 import { useReplay } from './use-replay'
 import '../../styles/board-rotation.css'
@@ -54,6 +54,8 @@ const CURVE_H = 100
 const ROOMY_MAX = 24
 /** 题材超过几个才给「全部」。 */
 const GROUPS_FEW = 4
+/** 一档里没封住的先露几只，其余点开看：不然昨天的首板一多，今天的首板被挤到看不见。窄格两列四行，宽格两行。 */
+const TRY_FEW = 8
 
 export function LadderReplayView(props: LadderReplayProps) {
   const { t } = useLingui()
@@ -61,6 +63,7 @@ export function LadderReplayView(props: LadderReplayProps) {
   const [at, setAt] = useState<number | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [allGroups, setAllGroups] = useState(false)
+  const [openTiers, setOpenTiers] = useState<readonly number[]>([])
   const m = Math.min(at ?? end, end)
   const themed = useMemo(() => stocks.some((stock) => stock.topics.length > 0), [stocks])
   const by: LadderGroup = themed ? group : 'industry'
@@ -212,7 +215,7 @@ export function LadderReplayView(props: LadderReplayProps) {
         <span>
           {t`封住`}{' '}
           <strong data-sign="up">
-            <RollingText text={String(moment.sealed)} value={moment.sealed} animate resize />
+            <PulledNumber text={String(moment.sealed)} value={moment.sealed} pulled={at !== null} />
           </strong>{' '}
           {t`只`}
         </span>
@@ -220,7 +223,7 @@ export function LadderReplayView(props: LadderReplayProps) {
           <span>
             {t`炸着`}{' '}
             <strong data-sign="down">
-              <RollingText text={String(moment.open)} value={moment.open} animate resize />
+              <PulledNumber text={String(moment.open)} value={moment.open} pulled={at !== null} />
             </strong>{' '}
             {t`只`}
           </span>
@@ -238,7 +241,7 @@ export function LadderReplayView(props: LadderReplayProps) {
         )}
         {moment.top && moment.top.tier > 1 && (
           <span>
-            {t`最高`} <b>{t`${moment.top.tier} 板`}</b> {moment.top.names.slice(0, 2).join(t`、`)}
+            {t`最高到`} <b>{t`${moment.top.tier} 板`}</b> {moment.top.names.slice(0, 2).join(t`、`)}
             {moment.top.names.length > 2 && t`等 ${moment.top.names.length} 只`}
           </span>
         )}
@@ -310,7 +313,21 @@ export function LadderReplayView(props: LadderReplayProps) {
                 )}
               </div>
               <div className="kc-lr-side" data-side="try">
-                {row.trying.map(cell)}
+                {(openTiers.includes(row.tier) ? row.trying : row.trying.slice(0, TRY_FEW)).map(cell)}
+                {row.trying.length > TRY_FEW && (
+                  <button
+                    type="button"
+                    className="kc-lr-rest"
+                    aria-expanded={openTiers.includes(row.tier)}
+                    onClick={() =>
+                      setOpenTiers((tiers) =>
+                        tiers.includes(row.tier) ? tiers.filter((tier) => tier !== row.tier) : [...tiers, row.tier],
+                      )
+                    }
+                  >
+                    {openTiers.includes(row.tier) ? t`收起` : t`还有 ${row.trying.length - TRY_FEW} 只`}
+                  </button>
+                )}
               </div>
               <div className="kc-lr-side" data-side="sealed">
                 {row.sealed.map(cell)}

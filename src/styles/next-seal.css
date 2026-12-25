@@ -18,6 +18,7 @@
   flex: 1;
   flex-direction: column;
   gap: var(--space-2);
+  overflow: hidden auto;
   min-width: 0;
   min-height: 0;
 }
@@ -130,9 +131,10 @@
   flex: 1;
   flex-direction: column;
   gap: var(--space-2);
-  min-height: 0;
+  min-height: 212px;
 }
 .kc-ns-body[data-wide] {
+  min-height: 180px;
   flex-direction: row;
   gap: var(--space-3);
 }
@@ -331,4 +333,18 @@
   gap: 0 var(--space-4);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
+}
+
+/* 看板里的矮格：图和名单先占满一格，口径说明在格头的 ⓘ 里。 */
+@container board-tile (height < 480px) {
+  .kc-an-stack.is-column:has(.kc-ns) {
+    overflow: hidden auto;
+  }
+  .kc-an-slot:has(.kc-ns) {
+    flex: 1 0 auto;
+    min-height: 100%;
+  }
+  .kc-ns {
+    overflow: visible;
+  }
 }

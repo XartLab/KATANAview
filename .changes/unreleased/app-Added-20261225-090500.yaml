@@ -1,4 +1,4 @@
 project: app
 kind: Added
-body: '**See which sectors are gaining or losing strength.** The new "Sector strength map" tool places every sector by how it has done against the market and whether that is improving. Drag the date to watch sectors move between the four corners, or replay them in 12 seconds; click a sector to see its path and its stocks.'
+body: '**See which sectors are gaining or losing strength.** The new "Sector strength map" tool places every sector by how it has done against the market and whether that is improving. Drag the date to watch sectors move between the four corners, or replay them in 12 seconds; click a sector to see its path and its stocks. For now only simulated market data provides the daily sector history it needs; other sources show why it is empty.'
 time: 2026-12-25T09:05:00.0000000+08:00

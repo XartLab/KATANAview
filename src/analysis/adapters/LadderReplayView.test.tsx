@@ -53,11 +53,20 @@ const text = (props?: Partial<LadderReplayProps>) =>
     .replace(/\s+/g, ' ')
 
 describe('连板回放', () => {
+  it('一档没封住的多了只露 8 只，其余收着，下一档不被挤走', () => {
+    const many = Array.from({ length: 30 }, (_, index) => stock(`昨板${index}`, 2, []))
+    const page = text({ stocks: [...many, stock('今天首板', 1, [seal(5)])] })
+    expect(page).toContain('昨板7')
+    expect(page).not.toContain('昨板8 ')
+    expect(page).toContain('还有 22 只')
+    expect(page).toContain('今天首板')
+  })
+
   it('答案：封住、炸着、封板率、昨天的接上、最高', () => {
     const say = text()
     expect(say).toContain('封板率 67%')
     expect(say).toContain('昨天的接上 2/3')
-    expect(say).toContain('最高 3 板 三板甲')
+    expect(say).toContain('最高到 3 板 三板甲')
     expect(say).not.toContain('这时封住的')
   })
   it('票上写清楚：竞价封的、回封、几点炸的、几天几板、封单', () => {

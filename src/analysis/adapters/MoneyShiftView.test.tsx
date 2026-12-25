@@ -63,6 +63,6 @@ describe('钱往哪走', () => {
       stocks: [{ symbol: '600030.XSHG', name: '中信证券', change: 0.0366, main: 3.2e8, sealed: true }],
     })
     expect(text).toContain('证券 +15.00亿')
-    expect(text).toMatch(/中信证券 \+3\.66% 主力 \+3\.20亿 涨停/)
+    expect(text).toMatch(/中信证券 \+3\.66% 今天主力 \+3\.20亿 涨停/)
   })
 })

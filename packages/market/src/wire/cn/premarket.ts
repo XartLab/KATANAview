@@ -174,7 +174,7 @@ export const CN_ANNOUNCEMENTS: DatasetDefinition<typeof cnAnnouncementsParams> =
 
 /**
  * 集合竞价明细（只有本机服务在 09:15–09:25 存过快照的日子有）：最后一份竞价快照里每只票的竞价价、竞价涨幅、竞价金额；
- * lateAmount 是 09:20 之后新增的竞价金额（09:20 之后不能撤单，这一段是真成交的方向，本版的「抢筹」口径，评分规则另议 #1823）。
+ * lateAmount 是 09:20 之后新增的竞价金额（现在不准：09:25 撮合前累计成交额一直是 0，它等于全部竞价金额，#3182；评分规则另议 #1823）。
  * asOf 是最后一份快照的行情时刻。没存过的日子回原因，不补、不插值。
  */
 export const CN_AUCTION: DatasetDefinition<typeof cnTradeDateParams> = {

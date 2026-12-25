@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { RollingText } from '../../ui/RollingText'
 import { Segmented } from '../../ui/Segmented'
 import { cnAmountText, formatValue } from '../format'
 import {
@@ -24,6 +23,7 @@ import {
 } from '../money-shift-model'
 import { clockOfMinute, clockOfPull, DAY } from './day-tape'
 import { SpanScrub } from './SpanScrub'
+import { PulledNumber } from './PulledNumber'
 import { ReplayButton } from './ReplayButton'
 import { useReplay } from './use-replay'
 import { useSize } from './use-size'
@@ -131,7 +131,7 @@ export function MoneyShiftView(props: MoneyShiftProps) {
   const topOut = lost && lost.value < 0 ? lost : null
   const topIn = won && won.value > 0 ? won : null
   const net = moves.reduce((total, row) => total + row.value, 0)
-  const cold = moves.filter((row) => row.value > 0 && row.change < 0)
+  const cold = moves.filter((row) => row.value > 0 && row.change !== null && row.change < 0)
   const day = props.asOf === null ? '' : new Date(props.asOf + 8 * 3_600_000).toISOString()
   const focus = hover ?? boards.find((board) => board.name === picked)?.code ?? null
   const pickedMove = moves.find((row) => row.name === picked)
@@ -185,7 +185,7 @@ export function MoneyShiftView(props: MoneyShiftProps) {
     </div>
   )
 
-  const amount = (value: number) => <RollingText text={cnAmountText(value)} value={value} animate resize />
+  const amount = (value: number) => <PulledNumber text={cnAmountText(value)} value={value} pulled={pulled !== null} />
   const row = (node: FlowNode, slot: Slot, left: boolean) => {
     const label = name(node, left)
     const tone = left ? 'down' : 'up'
@@ -374,7 +374,7 @@ export function MoneyShiftView(props: MoneyShiftProps) {
                       <span data-sign={signOf(stock.change)}>
                         {formatValue(stock.change, 'percent', { signed: true, digits: 2 }).text}
                       </span>
-                      {stock.main !== null && <span>{t`主力 ${cnAmountText(stock.main, true)}`}</span>}
+                      {stock.main !== null && <span>{t`今天主力 ${cnAmountText(stock.main, true)}`}</span>}
                       {stock.sealed && <em>{t`涨停`}</em>}
                     </button>
                   ))}

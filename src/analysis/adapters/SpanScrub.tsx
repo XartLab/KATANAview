@@ -98,8 +98,8 @@ export function SpanScrub({ from, to, end, gaps, lines, onSpan }: SpanScrubProps
       role="slider"
       tabIndex={0}
       aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={end}
+      aria-valuemin={which === 'from' ? 0 : from + SPAN_MIN}
+      aria-valuemax={which === 'from' ? to - SPAN_MIN : end}
       aria-valuenow={m}
       aria-valuetext={which === 'from' ? clockOfMinute(m) : clockOfPull(m)}
       style={{ left: at(m) }}

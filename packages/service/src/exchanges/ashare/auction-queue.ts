@@ -32,8 +32,10 @@ export function queueSnapshot(
   stocks: readonly { symbol: string; name: string; quote: TencentQuote | undefined }[],
   table: Pick<DatasetTable, 'asOf' | 'availableAt' | 'source'>,
 ): DatasetTable {
+  const opens = `${beijingDate(table.asOf).replaceAll('-', '')}0915`
   const rows = stocks.flatMap(({ symbol, name, quote }): QueueEntry[] => {
-    if (!quote) return []
+    // 逐只核对行情时刻：没更新的票还是上一个交易日收盘的数，涨停收盘的会被当成现在挂着。
+    if (!quote || !(quote.stamp >= opens)) return []
     const book = bookOf(quote.auction, quote.last, quote.limitUp)
     if (!atLimit(book)) return []
     const { floatMarketCap, changePercent, last } = quote

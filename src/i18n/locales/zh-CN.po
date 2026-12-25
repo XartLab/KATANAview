@@ -5736,11 +5736,6 @@ msgstr "中证 500（IC）"
 msgid "中金所股指期货会员持仓排名：每个合约多空前 20 名的持仓与增减，加逐名次明细"
 msgstr "中金所股指期货会员持仓排名：每个合约多空前 20 名的持仓与增减，加逐名次明细"
 
-#. placeholder {0}: cnAmountText(stock.main, true)
-#: src/analysis/adapters/MoneyShiftView.tsx
-msgid "主力 {0}"
-msgstr "主力 {0}"
-
 #: src/analysis/ashare-tools.ts
 msgid "主力净流入"
 msgstr "主力净流入"
@@ -6190,6 +6185,11 @@ msgstr "今天不再问，明天起照常问"
 #: src/analysis/ashare-tools.ts
 msgid "今天与上一交易日并排：指数、成交额、涨跌家数、涨停跌停、炸板率、连板、赚钱效应、温度，每项差值、箭头与好坏"
 msgstr "今天与上一交易日并排：指数、成交额、涨跌家数、涨停跌停、炸板率、连板、赚钱效应、温度，每项差值、箭头与好坏"
+
+#. placeholder {0}: cnAmountText(stock.main, true)
+#: src/analysis/adapters/MoneyShiftView.tsx
+msgid "今天主力 {0}"
+msgstr "今天主力 {0}"
 
 #. placeholder {0}: -delta
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -7186,6 +7186,14 @@ msgstr "全部"
 msgid "全部 {0} 个"
 msgstr "全部 {0} 个"
 
+#: src/analysis/adapters/NextSealView.tsx
+msgid "全部 2 板"
+msgstr "全部 2 板"
+
+#: src/analysis/adapters/NextSealView.tsx
+msgid "全部 3 板以上"
+msgstr "全部 3 板以上"
+
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "全部公司"
 msgstr "全部公司"
@@ -7237,10 +7245,9 @@ msgstr "全部来源"
 msgid "全部模板"
 msgstr "全部模板"
 
-#. placeholder {0}: percent(allRate)
 #: src/analysis/adapters/NextSealView.tsx
-msgid "全部涨停 {0}"
-msgstr "全部涨停 {0}"
+msgid "全部涨停"
+msgstr "全部涨停"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "全部清除"
@@ -7249,6 +7256,10 @@ msgstr "全部清除"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "全部隐藏了"
 msgstr "全部隐藏了"
+
+#: src/analysis/adapters/NextSealView.tsx
+msgid "全部首板"
+msgstr "全部首板"
 
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/premarket-tools.ts
@@ -7744,16 +7755,16 @@ msgstr "最近的推送"
 msgid "最近错误"
 msgstr "最近错误"
 
-#: src/analysis/adapters/LadderReplayView.tsx
-msgid "最高"
-msgstr "最高"
-
 #. placeholder {0}: card.highest
 #. placeholder {0}: group.maxBoards
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/adapters/ThemePoolTable.tsx
 msgid "最高 {0} 板"
 msgstr "最高 {0} 板"
+
+#: src/analysis/adapters/LadderReplayView.tsx
+msgid "最高到"
+msgstr "最高到"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
@@ -23171,6 +23182,11 @@ msgstr "还在往前查，一分钟更新一次：查到 {reached}，更早的�
 #: src/analysis/adapters/AuctionHoldView.tsx
 msgid "还挂着"
 msgstr "还挂着"
+
+#. placeholder {0}: row.trying.length - TRY_FEW
+#: src/analysis/adapters/LadderReplayView.tsx
+msgid "还有 {0} 只"
+msgstr "还有 {0} 只"
 
 #. placeholder {0}: found.length - MAX_LEGACY_LISTED
 #: src/analysis/definition.ts

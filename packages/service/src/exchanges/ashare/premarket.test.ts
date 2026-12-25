@@ -283,6 +283,35 @@ describe('竞价涨停挂单 cn.auctionQueue', () => {
     ])
   })
 
+  it('行情还停在上一个交易日收盘的不算挂着：那时涨停收盘，价也等于涨停价', () => {
+    const { rows } = frame('16', { A: quote(11, { stamp: '20261021150003' }), B: quote(11) })
+    expect(rows.map((row) => row.symbol)).toEqual(['B'])
+  })
+
+  it('服务到点真的把挂单存下来，能从 cn.auctionQueue 读回', { timeout: 30_000 }, async () => {
+    const at = beijing(`${day}T09:25:10`)
+    const dataDir = await mkdtemp(join(tmpdir(), 'katana-auction-queue-'))
+    try {
+      fake = await startFakeAshare({ now: () => at })
+      const schedule: ServiceClock = { now: () => at, every: () => () => {} }
+      const source = await ashareAdapter({ endpoints: fake.endpoints, now: () => at, dataDir, schedule }).open(schedule)
+      await expect
+        .poll(
+          () =>
+            source.query!('cn.auctionQueue', {}, signal).then(
+              ({ dataset }) => dataset,
+              () => 'none',
+            ),
+          {
+            timeout: 20_000,
+          },
+        )
+        .toBe('cn.auctionQueue')
+    } finally {
+      await rm(dataDir, { recursive: true, force: true })
+    }
+  })
+
   it('竞价进行中就给今天已存的几份；没到 09:15、没存过、不是交易日各有原因', async () => {
     const archive = createArchive({})
     const at = (clockText: string) => createAuctionQueue({ archive, now: () => beijing(`${day}T${clockText}`) })

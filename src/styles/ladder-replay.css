@@ -19,6 +19,7 @@
   flex: 1;
   flex-direction: column;
   gap: var(--space-2);
+  overflow: hidden auto;
   min-width: 0;
   min-height: 0;
 }
@@ -114,7 +115,7 @@
 .kc-lr-scroll {
   position: relative;
   flex: 1;
-  min-height: 0;
+  min-height: 120px;
   overflow: hidden auto;
   overscroll-behavior: contain;
   /* 下边淡出：还能往下滚，不是切了半行。 */
@@ -231,6 +232,15 @@
   overflow: hidden;
   max-width: 100%;
   text-overflow: ellipsis;
+}
+.kc-lr-rest {
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--line-200);
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
 }
 .kc-lr-cell:hover {
   background: var(--line-200);
@@ -373,6 +383,23 @@
     grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   }
   .kc-lr-cell small {
+    display: none;
+  }
+}
+
+/* 看板里的矮格：图和名单先占满一格，口径说明在格头的 ⓘ 里。 */
+@container board-tile (height < 480px) {
+  .kc-an-stack.is-column:has(.kc-lr) {
+    overflow: hidden auto;
+  }
+  .kc-an-slot:has(.kc-lr) {
+    flex: 0 0 100%;
+  }
+}
+
+/* 最小窗口（一格 314×341）：图例和筛选也让出来。 */
+@container board-tile (height < 360px) {
+  .kc-lr-topics {
     display: none;
   }
 }
