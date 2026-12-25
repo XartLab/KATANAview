@@ -123,7 +123,7 @@ export type InstanceBudgets = {
   observe(snapshot: EngineSnapshot): { pauses: { id: string; drawdown: string; line: string }[]; changed: boolean }
   /** 引擎回执说暂停成了。observe 返回的每一个都要用 pauseAcked 或 pauseFailed 了结，没了结之前不会再返回它。 */
   pauseAcked(id: string): void
-  /** 叫引擎暂停没成：第一次碰线的撤销记录，下一帧再试；重新暂停的记录留着，隔几秒再试。 */
+  /** 叫引擎暂停没成（被拒或回执超时）：记录留着，隔几秒还在跑就再试。引擎可能已经停住只是回执没到，所以不能清记录。 */
   pauseFailed(id: string): void
   /** 与引擎的连接断了：再连上的可能是重启过的引擎。等着回执的暂停当作没了结，记录留着，连上后照样拦。 */
   disconnected(): void
@@ -151,8 +151,8 @@ export function createInstanceBudgets({
   const tracks = new Map<string, DrawdownTrack>()
   const meters = new Map<string, ReturnType<typeof createPnlMeter>>()
   const drawdowns = new Map<string, string>()
-  /** 叫引擎暂停的进度：settledAt 是有结果的时刻，null 是还在等回执；repeat 是重新暂停。 */
-  const sent = new Map<string, { settledAt: number | null; repeat: boolean }>()
+  /** 叫引擎暂停的进度：值是有结果的时刻，null 是还在等回执。 */
+  const sent = new Map<string, number | null>()
   /** 记了风控暂停、这条连接上也见过它「已暂停」的实例。「已停止」不算：旧引擎刚起来时策略还没启动，先报一帧已停止。 */
   const held = new Set<string>()
   let saved = JSON.stringify([...instances])
@@ -176,8 +176,7 @@ export function createInstanceBudgets({
     meters.delete(id)
   }
   const settle = (id: string) => {
-    const pause = sent.get(id)
-    if (pause) pause.settledAt = now()
+    if (sent.has(id)) sent.set(id, now()) // 没有的：断线、恢复或已经看到它停住，早就了结了
   }
   const clearRisk = (id: string) => {
     const stored = instances.get(id)
@@ -262,11 +261,13 @@ export function createInstanceBudgets({
         const { budget } = settled
         const current = entry(instance.id)
         if (current.riskPaused) {
-          if (instance.state === 'paused') held.add(instance.id)
-          else if (trading) {
+          if (instance.state === 'paused') {
+            held.add(instance.id)
+            sent.delete(instance.id) // 看到它停住就算停成了，不等回执
+          } else if (trading) {
             const last = sent.get(instance.id)
-            if (last && (last.settledAt === null || at - last.settledAt < PAUSE_SETTLE_MS)) continue
-            sent.set(instance.id, { settledAt: null, repeat: true })
+            if (last === null || (last !== undefined && at - last < PAUSE_SETTLE_MS)) continue
+            sent.set(instance.id, null)
             pauses.push({ id: instance.id, drawdown: current.riskPaused.drawdown, line: current.riskPaused.line })
           }
         } else if (budget && trading && compareDecimal(step.drawdown, budget.drawdownStop) >= 0) {
@@ -274,7 +275,7 @@ export function createInstanceBudgets({
             ...current,
             riskPaused: { at, drawdown: step.drawdown, line: budget.drawdownStop },
           })
-          sent.set(instance.id, { settledAt: null, repeat: false })
+          sent.set(instance.id, null)
           pauses.push({ id: instance.id, drawdown: step.drawdown, line: budget.drawdownStop })
           changed = true
         }
@@ -283,13 +284,7 @@ export function createInstanceBudgets({
       return { pauses, changed }
     },
     pauseAcked: settle,
-    pauseFailed(id) {
-      const pause = sent.get(id)
-      if (!pause) return // 断线时已经了结
-      if (pause.repeat) return settle(id)
-      clearRisk(id)
-      save()
-    },
+    pauseFailed: settle,
     disconnected() {
       sent.clear()
       held.clear()

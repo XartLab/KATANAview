@@ -205,16 +205,23 @@ describe('回撤碰线：叫引擎暂停并记风控暂停（事后守）', () =
     expect(fake.commands).toEqual([])
   })
 
-  it('叫引擎暂停没成：撤销记录，下一帧再试', async () => {
-    const { latest } = await setup()
+  it('叫引擎暂停没成：记录留着，不每帧重发，隔几秒再试到成', async () => {
+    const { clock, latest } = await setup()
     await bridge!.setBudget('trend-btc', BUDGET)
     fake.push(lossFrame('0'))
     fake.ack = { mode: 'fail', message: '节点没响应' }
     fake.push(lossFrame('-120'))
     await until(() => fake.commands.length === 1)
-    await until(() => latest().budgets['trend-btc']?.riskPaused === null)
+    for (const pnl of ['-121', '-122', '-123']) {
+      fake.push(lossFrame(pnl))
+      await until(() => latest().budgets['trend-btc']?.drawdown === pnl.slice(1))
+    }
+    expect(fake.commands).toHaveLength(1)
+    expect(latest().budgets['trend-btc']?.riskPaused).toMatchObject({ drawdown: '120', line: '100' })
     fake.ack = { mode: 'ok' }
-    fake.push(lossFrame('-121'))
+    clock.now += 5000
+    // 盈亏涨回线内也照样要停：碰过线就算
+    fake.push(lossFrame('0'))
     await until(() => fake.instances[0]!.state === 'paused')
     expect(fake.commands).toHaveLength(2)
   })
@@ -345,6 +352,24 @@ describe('回撤碰线：叫引擎暂停并记风控暂停（事后守）', () =
       fake.push(lossFrame('-121'))
       await until(() => latest().budgets['trend-btc']?.drawdown === '121')
       expect(fake.commands).toHaveLength(1)
+    })
+
+    it('回执超时没到，但已经看到它停住：算停成了，之后引擎重启照样拦', async () => {
+      const { views, latest } = await setup({ stopTimeoutMs: 200 })
+      await bridge!.setBudget('trend-btc', BUDGET)
+      pushLoss('0')
+      fake.ack = { mode: 'silent' }
+      pushLoss('-120')
+      await until(() => fake.commands.length === 1)
+      fake.instances[0]!.state = 'paused'
+      pushLoss('-121')
+      await until(() => latest().snapshot?.instances[0]?.state === 'paused')
+      await new Promise((resolve) => setTimeout(resolve, 400)) // 等回执超时
+      expect(latest().budgets['trend-btc']?.riskPaused).toMatchObject({ drawdown: '120', line: '100' })
+      fake.ack = { mode: 'ok' }
+      await restartEngine(views, 'running', '0')
+      await until(() => fake.commands.length === 2)
+      expect(fake.commands).toEqual([PAUSE, PAUSE])
     })
 
     it('回执没到引擎就断了：记录留着，连上后重新暂停', async () => {
