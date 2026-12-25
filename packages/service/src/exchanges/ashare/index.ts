@@ -47,6 +47,7 @@ import {
   CN_GLOBAL_INDICES,
   CN_OVERSEAS,
 } from '@katanaview/market/wire/cn/premarket'
+import { CN_NEAR_LIMIT } from '@katanaview/market/wire/cn/near-limit'
 import {
   CN_BOARD_MEMBERS,
   CN_NEW_HIGH,
@@ -107,6 +108,7 @@ import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
 import { auctionKey, auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
+import { createNearLimit, nearLimitSpec } from './near-limit.ts'
 import { AUCTION_QUEUE_PREFIX, auctionQueueSpec, createAuctionQueue } from './auction-queue.ts'
 import { CFFEX_URL, createCffex, futuresOISpec } from './cffex.ts'
 import { announcementsSpec, CNINFO_QUERY_URL, createCninfo } from './cninfo.ts'
@@ -266,6 +268,7 @@ export function ashareInfo(): SourceInfo {
         announcementsSpec(),
         auctionSpec(),
         auctionQueueSpec(),
+        nearLimitSpec(),
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
@@ -306,11 +309,13 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   // 熔断原因里「暂停到几点」写北京时间（A 股的钟，UTC+8、没有夏令时；#1801：原先写 UTC，看 A 股的人对不上）。
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 拼进失败原因的时区名，同下面各请求口的名字
   const common = { fetch: options.fetch, now: options.now, zone: { name: '北京时间', offsetMs: 8 * 3_600_000 } }
+  const tencentCooling = new Map<string, number>()
   const tencent = createTencent(
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     createProvider({ ...common, name: '腾讯行情', gapMs: TENCENT_GAP_MS }),
     { kline: endpoints.tencentKline, quote: endpoints.tencentQuote },
     options.now,
+    tencentCooling,
   )
   // 东方财富按域名分请求口（见文件头）：每个口串行、至少 1.2 秒加抖动（#447 调研笔记第 2 节的限频）。名字拼进失败原因，看得出是哪一族坏了。
   const eastmoneyOf = (name: string) => createProvider({ ...common, name, gapMs: EASTMONEY_GAP_MS, jitterMs: 400 })
@@ -385,6 +390,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         ...poolJobs,
         { key: CN_LIMIT_UP_REASONS.id, load: (date) => reasons.query(date) },
         { key: CN_DRAGON_TIGER.id, load: (date) => dragonTiger.archiveDaily(date) },
+        { key: CN_NEAR_LIMIT.id, load: (date) => nearLimit.query(date), latestOnly: true, urgent: true },
       ],
       auction: (date) => pools.query('cn.prevLimitUp', date),
       auctionSnapshot: async (date, minute) => {
@@ -437,6 +443,22 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
   })
   const intraday = createIntraday({ tencent, now: options.now })
+  // 一百来只的分时单开一条队（跟全市场报价不是一个域名）：排在同一条里，要跟一百多个报价请求轮着等，2026-12-25 实测两分半以上。
+  const nearTencent = createTencent(
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+    createProvider({ ...common, name: '腾讯分时', gapMs: TENCENT_GAP_MS }),
+    { kline: endpoints.tencentKline, quote: endpoints.tencentQuote },
+    options.now,
+    tencentCooling,
+  )
+  const nearLimit = createNearLimit({
+    tencent: nearTencent,
+    near: datasets.near,
+    prevLimitUp: (date) => pools.query('cn.prevLimitUp', date),
+    archive,
+    now: options.now,
+    log: options.log,
+  })
   // 新浪限频很严：串行、至少隔 5 秒（sina.ts）；复权因子与资金流向共用这一个口。
   const sinaProvider = createProvider({
     ...common,
@@ -833,6 +855,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_AUCTION_QUEUE.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => auctionQueue.query(parsed.data.date))
+    }
+    if (dataset === CN_NEAR_LIMIT.id) {
+      const parsed = CN_NEAR_LIMIT.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => nearLimit.query(parsed.data.date))
     }
     if (dataset === CN_PERIOD_RANK.id) {
       const parsed = CN_PERIOD_RANK.params.safeParse(params)

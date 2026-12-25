@@ -1038,6 +1038,16 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-near-limit.title', message: '快要封板的票' }),
+        'cn-near-limit',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-near-limit.reference',
+            message:
+              'KATANA 内置分析工具 · 离涨停价只差一点、还没封住的票，拖门槛和时间看谁冲上去了（价格来自腾讯公开行情）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-board-strength.title', message: '概念强度' }),
         'cn-board-strength',
         () =>

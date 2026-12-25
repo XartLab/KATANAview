@@ -101,6 +101,8 @@ export type TencentQuote = Quote24h & {
   /** 交易所口径的涨停价、跌停价（没有涨跌幅限制的是 null）。 */
   limitUp: number | null
   limitDown: number | null
+  /** 当天最高价；还没有成交的是 null。 */
+  high: number | null
   /** 行情时间（北京时间 YYYYMMDDHHMMSS）。 */
   stamp: string
   /** 集合竞价要的几档，意思见市场包 cn-auction-queue.ts。 */
@@ -129,6 +131,12 @@ const optional = (value: string | undefined): number | null => {
 const DEPTH_LOT = 100
 const lotsOf = (value: string | undefined) => (optional(value) ?? 0) * DEPTH_LOT
 
+/** 价：没有的上游写 0；没有涨跌幅限制的新股，涨跌停价写 -1（2026-12-25 实拉 301639、688815）。都是 null。 */
+const priceOf = (value: string | undefined): number | null => {
+  const parsed = optional(value)
+  return parsed !== null && parsed > 0 ? parsed : null
+}
+
 /** 行情快照的原文 → 每个品种一条（键是腾讯写法）；不认识的代码没有条目。字段数不够、关键数不是数字就是格式变了。 */
 export function parseQuotes(text: string): Map<string, TencentQuote> {
   const quotes = new Map<string, TencentQuote>()
@@ -150,8 +158,9 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
       prevClose,
       changePercent: optional(fields[32]) ?? 0,
       quoteVolume: amount,
-      limitUp: optional(fields[47]) || null,
-      limitDown: optional(fields[48]) || null,
+      high: priceOf(fields[33]),
+      limitUp: priceOf(fields[47]),
+      limitDown: priceOf(fields[48]),
       stamp: fields[30],
       auction: {
         volume: scaled(optional(fields[6]), lots) ?? 0,
@@ -300,9 +309,9 @@ export function createTencent(
   provider: Provider,
   urls: TencentUrls = { kline: TENCENT_KLINE_HOSTS, quote: TENCENT_QUOTE_URL },
   now = Date.now,
+  /** 各入口冷却到什么时候；几条请求队问同一批入口时共用一份，一条被限流另一条也停。 */
+  coolingUntil = new Map<string, number>(),
 ): Tencent {
-  const coolingUntil = new Map<string, number>()
-
   /** 按顺序试入口；一个入口出错就冷却它、换下一个。全都不行时抛最后一个原因。 */
   async function kline<T>(
     path: string,
@@ -342,13 +351,24 @@ export function createTencent(
         (payload) => parseMinutes(payload, symbol, minutes),
         signal,
       ),
-    days: (symbol, signal) =>
-      kline(
+    days: async (symbol, signal) => {
+      // 一只票的内容认不得，换入口也一样，不是入口坏了：不冷却入口、不记熔断，不连累排在后面的票。
+      const got = await kline(
         '/appstock/app/day/query',
         `code=${tencentSymbol(symbol)}`,
-        (payload) => parseDays(payload, symbol),
+        (payload) => {
+          try {
+            return parseDays(payload, symbol)
+          } catch (error) {
+            if (error instanceof UpstreamError && error.failure === 'format_changed') return error
+            throw error
+          }
+        },
         signal,
-      ),
+      )
+      if (got instanceof Error) throw got
+      return got
+    },
     quotes: (symbols, signal) =>
       provider.request(urls.quote + symbols.map(tencentSymbol).join(','), (body) => parseQuotes(decodeGbk(body)), {
         signal,

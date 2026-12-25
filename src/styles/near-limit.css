@@ -1,0 +1,387 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「快要封板的票」（NearLimitView.tsx，#2453）：一只票一条跑道，右边线是涨停价；琥珀色只给能拖的门槛。
+   跑道、刻度、门槛用同一套列（.kc-nl-cols），所以上下对得齐。 */
+
+/* 宿主那几层跟着格子的高走：件铺满一格（同 next-seal.css）。 */
+.kc-an-stack.is-column:has(.kc-nl) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-nl) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-nl {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  container: near-limit / inline-size;
+}
+.kc-nl p {
+  margin: 0;
+}
+.kc-nl-gap {
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-nl-chip {
+  padding: 0 6px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-nl-chip[aria-pressed='true'] {
+  border-color: var(--ink-300);
+  color: var(--ink-100);
+}
+.kc-nl-say p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-nl-say b {
+  color: var(--ink-100);
+}
+.kc-nl-say strong {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-num);
+  font-weight: 700;
+}
+.kc-nl-say strong[data-hot] {
+  color: var(--pnl-up);
+}
+.kc-nl-scroll {
+  min-height: 72px;
+}
+.kc-nl-sheet {
+  position: relative;
+  min-height: 100%;
+}
+.kc-nl-sheet ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-nl-cols {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr) 48px 80px;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+.kc-nl-axis {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 22px;
+  border-bottom: 1px solid var(--line-100);
+  background: var(--k-container-primary-background);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-nl-axis > :last-child {
+  text-align: right;
+}
+.kc-nl-lane {
+  position: relative;
+  height: 100%;
+  border-right: 1px solid var(--pnl-up);
+}
+.kc-nl-axis .kc-nl-lane span {
+  position: absolute;
+  bottom: 2px;
+  font-family: var(--font-num);
+  transform: translateX(-50%);
+}
+.kc-nl-axis .kc-nl-lane span[data-edge] {
+  transform: none;
+}
+.kc-nl-axis .kc-nl-lane span[data-end] {
+  right: 3px;
+  color: var(--pnl-up);
+  font-family: var(--font-sans);
+  transform: none;
+}
+.kc-nl-row {
+  width: 100%;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-nl-row:hover {
+  background: var(--line-100);
+}
+.kc-nl-row[data-on] {
+  color: var(--ink-100);
+}
+.kc-nl-row [data-hot] {
+  font-weight: 700;
+}
+.kc-nl-who {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-nl-who b {
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+.kc-nl-row[data-on] .kc-nl-who b {
+  font-weight: 700;
+}
+.kc-nl-who i {
+  flex: none;
+  color: var(--ink-200);
+  font-style: normal;
+}
+.kc-nl-who i[data-again] {
+  color: var(--pnl-down);
+}
+.kc-nl-tail {
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  background: linear-gradient(to right, transparent, var(--pnl-up));
+  opacity: 0.6;
+}
+.kc-nl-tail[data-away] {
+  background: linear-gradient(to left, transparent, var(--pnl-down));
+}
+.kc-nl-dot {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--pnl-up);
+}
+.kc-nl-dot[data-away] {
+  background: var(--pnl-down);
+}
+.kc-nl-row:not([data-on]) .kc-nl-lane > i {
+  opacity: 0.35;
+}
+.kc-nl-later[data-hit] {
+  color: var(--pnl-up);
+}
+
+/* 门槛：盖在整张名单上，只有那条线接手势。 */
+.kc-nl-over {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  align-items: stretch;
+  pointer-events: none;
+}
+.kc-nl-over > .kc-nl-lane {
+  grid-column: 2;
+  border: 0;
+}
+.kc-nl-zone {
+  position: absolute;
+  top: 22px;
+  right: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--signal-amber) 7%, transparent);
+}
+.kc-nl-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+  margin-left: -8px;
+  cursor: ew-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+.kc-nl-grip::before {
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  left: 7.5px;
+  width: 1px;
+  background: var(--signal-amber);
+  content: '';
+}
+.kc-nl-grip:focus-visible {
+  outline: 1px solid var(--signal-amber);
+}
+.kc-nl-grip b {
+  position: sticky;
+  top: 2px;
+  display: block;
+  width: max-content;
+  margin-left: 8px;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  background: var(--signal-amber);
+  color: var(--k-container-primary-background);
+  font: var(--text-caption) var(--font-num);
+  font-weight: 700;
+  transform: translateX(-50%);
+}
+.kc-nl-just {
+  display: flex;
+  overflow: hidden;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  height: 18px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 18px;
+}
+.kc-nl-just button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-100);
+  font: inherit;
+  cursor: pointer;
+}
+.kc-nl-just i {
+  color: var(--ink-300);
+  font-family: var(--font-num);
+  font-style: normal;
+}
+.kc-nl-time {
+  display: grid;
+  flex: none;
+  grid-template-columns: 76px minmax(0, 1fr);
+  column-gap: var(--space-2);
+  height: 52px;
+}
+.kc-nl-time > .kc-dt-axis-side {
+  grid-area: 1 / 1;
+  align-self: end;
+}
+.kc-nl-time > .kc-dt-time {
+  z-index: 1;
+  grid-area: 1 / 2;
+}
+.kc-nl-time .kc-dt-knob::before {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 100%;
+  background: var(--ink-300);
+  content: '';
+}
+.kc-nl-time .kc-dt-knob[data-back]::before {
+  background: var(--signal-amber);
+}
+.kc-nl-time > svg {
+  grid-area: 1 / 2;
+  width: 100%;
+  height: 32px;
+}
+.kc-nl-time path {
+  fill: color-mix(in srgb, var(--signal-amber) 30%, transparent);
+}
+.kc-nl-empty {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-nl-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 窄格：名字和最后一列收窄，跑道留够。 */
+@container near-limit (width < 420px) {
+  .kc-nl-cols {
+    grid-template-columns: 112px minmax(0, 1fr) 38px 62px;
+    column-gap: 6px;
+  }
+  /* 门槛的标签盖着的刻度不写。 */
+  .kc-nl-axis .kc-nl-lane span[data-under] {
+    visibility: hidden;
+  }
+  /* 时刻在下面那句和时间条上都有。 */
+  .kc-nl .kc-br-clock {
+    display: none;
+  }
+}
+/* 看板最小窗口：跑道的位置就是差多少，百分数让出来（悬停还能看）。 */
+@container near-limit (width < 300px) {
+  .kc-nl-cols {
+    grid-template-columns: 78px minmax(0, 1fr) 62px;
+  }
+  .kc-nl-cols > :nth-child(3),
+  .kc-nl-who i[data-tier],
+  .kc-nl-again {
+    display: none;
+  }
+}
+/* 放大看：行高一点，好点也好认。 */
+@container near-limit (width > 900px) {
+  .kc-nl-row {
+    height: 28px;
+    font: var(--text-data) var(--font-num);
+  }
+  .kc-nl-row .kc-nl-who {
+    font: var(--text-data) var(--font-sans);
+  }
+}
+/* 看板最小窗口里的矮格：先留跑道和时间。 */
+@container board-tile (height < 360px) {
+  .kc-nl {
+    gap: var(--space-1);
+  }
+  .kc-nl .kc-br-bar {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+  }
+  .kc-nl .k-seg button,
+  .kc-nl-chip {
+    padding-inline: 4px;
+  }
+  .kc-nl-key,
+  .kc-nl-just {
+    display: none;
+  }
+  .kc-nl-scroll {
+    min-height: 0;
+  }
+}
+/* 251px 宽的格子（1257、1280 宽的窗口）里，一行放得下四档、两个开关和重放。 */
+@container near-limit (width < 300px) {
+  .kc-nl .kc-br-bar {
+    gap: 2px;
+  }
+  .kc-nl .kc-br-spacer {
+    display: none;
+  }
+  .kc-nl .kc-nl-chip {
+    padding-inline: 2px;
+  }
+}

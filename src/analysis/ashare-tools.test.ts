@@ -87,6 +87,7 @@ describe('A 股的内置工具', () => {
       'cn-board-quadrant',
       'cn-next-seal',
       'cn-auction-hold',
+      'cn-near-limit',
       'cn-board-strength',
       'cn-financials',
       'cn-limit-desk',

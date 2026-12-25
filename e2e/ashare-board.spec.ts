@@ -548,3 +548,23 @@ test('「盘前盘中盘后」在 1257×896 的窗口里，涨停还剩几只、
   // 看板里口径说明收在格头的 ⓘ 里。
   await expect(board(page).getByLabel(/真去打板多半比这差/)).toHaveCount(1)
 })
+
+// 小窗口（#2453）：格子最小 273×275，时间条、重放和两个开关都要整个留在格子里。
+test('「盘前盘中盘后」在小窗口里，快要封板的票能看见名单、时间条和全部按钮', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await openBoard(page, '盘前盘中盘后')
+  await board(page).getByRole('tablist', { name: '看板的页' }).getByRole('tab', { name: '盘中' }).click()
+  const near = board(page).getByTestId('near-limit')
+  for (const [width, height] of [
+    [1366, 768],
+    [1280, 800],
+    [1257, 896],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await expect(near.locator('.kc-nl-time')).toBeInViewport({ ratio: 1, timeout: 40_000 })
+    await expect(near.locator('.kc-nl-row').nth(1)).toBeInViewport({ ratio: 0.9 })
+    for (const name of [/重放/, '20%', 'ST'])
+      await expect(near.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
+  }
+})

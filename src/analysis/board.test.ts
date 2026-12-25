@@ -358,7 +358,7 @@ describe('看板区域', () => {
       'cn-breadth-distribution',
       'cn-limit-pools',
       'cn-limit-pools',
-      'cn-speed-up',
+      'cn-near-limit',
     ])
     expect(below.every((tile) => tile.w === 8)).toBe(true)
     // 头条带右边没有别的格（头条、边栏之外 x >= 32 的格不存在）；报头已有的数不重复：没有单放的「A 股指数」。

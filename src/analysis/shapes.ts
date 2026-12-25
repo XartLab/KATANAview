@@ -69,6 +69,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   NextSeal: ['table'],
   // 涨停还剩几只（#3124）：只认 cn.auctionQueue 的列，同上不进「换个画法」的候选。
   AuctionHold: ['table'],
+  // 快要封板的票（#2453）：只认 cn.nearLimit 的列，同上。
+  NearLimit: ['table'],
   // 概念强度（#2856）：只认 cn.fundFlow 的列（板块代码与涨跌幅），成分由件自己取，同上不进「换个画法」的候选。
   BoardStrength: ['table'],
   // 财务分析（#2756）：只认 cn.financials 的列（报告期、公告日、三表科目），同上不进「换个画法」的候选。

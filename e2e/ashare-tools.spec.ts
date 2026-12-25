@@ -1100,6 +1100,43 @@ test('ashare-tools-auction-hold', async ({ page }) => {
   await expect(bars).toHaveAttribute('aria-valuetext', '9:25')
 })
 
+test('ashare-tools-near-limit', async ({ page }) => {
+  // 「快要封板的票」（#2453）：门槛往右拖，在里面的变少；时间往回拖，每行写后来碰没碰到板；重放走完回到最后。
+  await page.setViewportSize({ width: 1040, height: 700 })
+  await open(page, 'cn-near-limit', { width: 1000, height: 640 })
+  const near = page.getByTestId('near-limit')
+  const within = near.getByRole('slider', { name: '离涨停多近才算' })
+  const time = near.getByRole('slider', { name: '看哪一分钟' })
+  await expect(within).toHaveAttribute('aria-valuetext', '1.5%', { timeout: 20_000 })
+  await expect(page.getByTestId('near-limit-say')).toContainText('到过这么近的')
+
+  // 「20%」关掉，数要跟着变（单位换算错过一次，按了没反应）。
+  const say = page.getByTestId('near-limit-say')
+  const all = (await say.textContent())!
+  await near.getByRole('button', { name: '20%' }).click()
+  await expect(say).not.toHaveText(all)
+  await near.getByRole('button', { name: '20%' }).click()
+  await expect(say).toHaveText(all)
+
+  await time.press('Home')
+  for (let i = 0; i < 6; i++) await time.press('Shift+ArrowRight')
+  await expect(page.getByTestId('near-limit-say')).toContainText('这时封着')
+  await expect(near.locator('.kc-nl-later').first()).toHaveText(/封住|碰过|没碰到/)
+
+  const grip = (await within.boundingBox())!
+  await expect(near.locator('.kc-nl-row[data-on]')).not.toHaveCount(0)
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + 60)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + 5000, grip.y + 60, { steps: 6 })
+  await page.mouse.up()
+  await expect(within).toHaveAttribute('aria-valuetext', '0.2%')
+  await expect(near.locator('.kc-nl-row:not([data-on])')).not.toHaveCount(0)
+
+  await near.getByRole('button', { name: /重放/ }).click()
+  await expect(near.locator('.kc-nl-later').first()).toBeAttached()
+  await expect(near.locator('.kc-nl-later')).toHaveCount(0, { timeout: 16_000 })
+})
+
 test('ashare-tools-seal-hold', async ({ page }) => {
   await open(page, 'cn-seal-book', { width: 980, height: 620, time: Date.parse('2026-10-22T15:30:00+08:00') })
   const hold = page.getByTestId('seal-hold')
