@@ -314,6 +314,8 @@ export function createPnlMeter(
 ): (frame: PnlFrame, overdue?: boolean) => { pnl: string; unpriced: string[] } {
   const legs = new Map<string, Leg>()
   const seen = new Set<string>()
+  /** 每个品种已经见过的最晚一笔成交的时刻。 */
+  const latest = new Map<string, number>()
   let settled = '0'
   let first = true
 
@@ -332,10 +334,11 @@ export function createPnlMeter(
     for (const id of new Set([...legs.keys(), ...held.keys(), ...fresh.map((fill) => fill.instrumentId)])) {
       const before = legs.get(id)
       const spec = instruments.find((item) => item.instrumentId === id)
+      const since = (before ? before.openedAt : latest.get(id)) ?? 0
       const replayed = replayFills(
         before ?? null,
-        // 早于开仓时刻的是补来的旧成交，跟这个仓位无关。
-        fresh.filter((fill) => fill.instrumentId === id && !((fill.tsEvent ?? Infinity) < (before?.openedAt ?? 0))),
+        // 早于开仓时刻的（空仓时是早于见过的最晚一笔的）是补来的旧成交，跟眼下的盈亏无关。
+        fresh.filter((fill) => fill.instrumentId === id && (fill.tsEvent ?? Infinity) >= since),
         spec?.multiplier,
       )
       const position = held.get(id)
@@ -363,6 +366,8 @@ export function createPnlMeter(
       const leg = legs.get(id)
       if (leg) total = addDecimal(total, addDecimal(leg.realized, leg.floating))
     }
+    for (const { instrumentId, tsEvent } of own)
+      if (tsEvent !== null) latest.set(instrumentId, Math.max(tsEvent, latest.get(instrumentId) ?? tsEvent))
     first = false
     return { pnl: addDecimal(settled, total), unpriced }
   }

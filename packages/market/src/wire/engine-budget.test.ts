@@ -287,6 +287,16 @@ describe('回撤', () => {
       expect(meter([], [old, opened, fill('6', 'SELL', { lastPx: '75' })])).toBe('-52')
     })
 
+    it('空仓时补来的旧成交（早于已见过的最晚一笔）不算；同一刻的和更晚的照算', () => {
+      const meter = measure()
+      const last = fill('8', 'SELL')
+      expect(meter([], [last])).toBe('0')
+      const old = [fill('3', 'BUY', { lastPx: '110' }), fill('4', 'SELL', { lastPx: '50' })]
+      expect(meter([], [...old, last])).toBe('0')
+      const same = [fill('9', 'BUY', { tsEvent: 8 }), fill('10', 'SELL', { lastPx: '90' })]
+      expect(meter([], [...old, last, ...same])).toBe('-22')
+    })
+
     it('成交按时间走，不按帧里的先后', () => {
       const meter = measure()
       meter([])
