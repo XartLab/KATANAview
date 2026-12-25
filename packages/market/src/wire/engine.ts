@@ -380,6 +380,14 @@ export const engineSnapshotSchema = z
             warn_pct: num.nullable(),
             stop_pct: num.nullable(),
             missing: z.array(z.string().max(2000)).max(50),
+            // 当前状态 ok / warn / stopped / unknown；不认识的词当 unknown，别让整帧被丢掉。
+            status: z.enum(['ok', 'warn', 'stopped', 'unknown']).catch('unknown').optional(),
+            drawdown_pct: num.nullable().optional(),
+            peak_equity: num.nullable().optional(),
+            equity: num.nullable().optional(),
+            currency: name.nullable().optional(),
+            /** 判定时间，UTC 毫秒。 */
+            at: ms.nullable().optional(),
           })
           .nullable()
           .optional(),
@@ -416,6 +424,12 @@ export const engineSnapshotSchema = z
               warnPct: s.engine.drawdown_gate.warn_pct,
               stopPct: s.engine.drawdown_gate.stop_pct,
               missing: s.engine.drawdown_gate.missing,
+              status: s.engine.drawdown_gate.status ?? null,
+              drawdownPct: s.engine.drawdown_gate.drawdown_pct ?? null,
+              peakEquity: s.engine.drawdown_gate.peak_equity ?? null,
+              equity: s.engine.drawdown_gate.equity ?? null,
+              currency: s.engine.drawdown_gate.currency ?? null,
+              at: s.engine.drawdown_gate.at ?? null,
             },
           }
         : {}),

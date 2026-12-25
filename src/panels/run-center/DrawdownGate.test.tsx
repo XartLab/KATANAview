@@ -10,27 +10,51 @@ await activateLocale('zh-CN')
 const html = (node: ReactElement) =>
   renderToString(<I18nProvider i18n={i18n}>{node}</I18nProvider>).replaceAll('<!-- -->', '')
 
+const gate = (patch: Partial<NonNullable<Parameters<typeof DrawdownGate>[0]['gate']>> = {}) => ({
+  warnPct: '5',
+  stopPct: '10',
+  missing: [],
+  status: 'ok' as const,
+  drawdownPct: '2.00',
+  peakEquity: '1000',
+  equity: '980',
+  currency: 'USD',
+  at: Date.UTC(2026, 11, 25, 10),
+  ...patch,
+})
+const none = { drawdownPct: null, peakEquity: null, equity: null, at: null }
+
 describe('回撤闸', () => {
+  it('四种状态各有标题，数值原样写出并带判定时间', () => {
+    for (const [status, title] of [
+      ['ok', '回撤闸：正常'],
+      ['warn', '回撤闸：警戒'],
+      ['stopped', '回撤闸：已停止加仓'],
+      ['unknown', '回撤闸：无法判断'],
+    ] as const)
+      expect(html(<DrawdownGate gate={gate({ status })} />)).toContain(title)
+    const out = html(<DrawdownGate gate={gate({ drawdownPct: '12.00' })} />)
+    for (const piece of ['当前回撤 12.00%', '账户高点 1000 USD', '当前权益 980 USD', '判定于', '停止线 10%'])
+      expect(out).toContain(piece)
+  })
+
   it('没配线：写没有回撤闸和原因', () => {
-    const out = html(<DrawdownGate gate={{ warnPct: null, stopPct: null, missing: ['katana.toml 没配线'] }} />)
+    const out = html(
+      <DrawdownGate gate={gate({ warnPct: null, stopPct: null, status: 'unknown', missing: ['没配线'], ...none })} />,
+    )
     expect(out).toContain('没有回撤闸')
-    expect(out).toContain('katana.toml 没配线')
+    expect(out).toContain('没配线')
     expect(out).not.toContain('停止线')
   })
 
-  it('线配了但缺别的：另一个标题，线照样写出来', () => {
-    const out = html(<DrawdownGate gate={{ warnPct: '5', stopPct: '10', missing: ['网关没给账户总权益'] }} />)
-    expect(out).toContain('回撤闸没在起作用')
+  it('线配了但判不出：另一个标题', () => {
+    const out = html(<DrawdownGate gate={gate({ status: 'unknown', missing: ['网关没给账户总权益'], ...none })} />)
+    expect(out).toContain('回撤闸：无法判断')
     expect(out).not.toContain('没有回撤闸')
-    expect(out).toContain('停止线 10%')
   })
 
-  it('齐了写两条配置线，并说明不代表当前状态', () => {
-    const out = html(<DrawdownGate gate={{ warnPct: '5', stopPct: '10', missing: [] }} />)
-    expect(out).toContain('警戒线 5%，停止线 10%。这不表示当前有没有触发')
-  })
-
-  it('引擎没报这一项时明说', () => {
+  it('字段缺了都明说不能确认', () => {
     expect(html(<DrawdownGate gate={undefined} />)).toContain('不能确认有没有闸')
+    expect(html(<DrawdownGate gate={gate({ status: null, ...none })} />)).toContain('不能确认有没有触发')
   })
 })

@@ -80,6 +80,10 @@
 .kc-run-note.is-warn {
   color: var(--signal-amber);
 }
+
+.kc-run-note.is-danger {
+  color: var(--signal-red);
+}
 .kc-run-body {
   display: flex;
   flex: none;

@@ -197,6 +197,10 @@ msgstr "{unattended} 项仓位或挂单没人管"
 msgid "{value} 原量"
 msgstr "{value} 原量"
 
+#: src/panels/run-center/attention-model.ts
+msgid "{what}（当前回撤 {pct}%）"
+msgstr "{what}（当前回撤 {pct}%）"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "1 小时"
 msgstr "1 小时"
@@ -710,6 +714,10 @@ msgstr "删除 {0}"
 msgid "删除已停止"
 msgstr "删除已停止"
 
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "判定于"
+msgstr "判定于"
+
 #. placeholder {0}: formatDateTime(end.to)
 #: src/panels/run-center/AlertRouting.tsx
 msgid "到 {0}"
@@ -952,8 +960,20 @@ msgid "回撤线"
 msgstr "回撤线"
 
 #: src/panels/run-center/DrawdownGate.tsx
-msgid "回撤闸没在起作用"
-msgstr "回撤闸没在起作用"
+msgid "回撤闸：已停止加仓"
+msgstr "回撤闸：已停止加仓"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：无法判断"
+msgstr "回撤闸：无法判断"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：正常"
+msgstr "回撤闸：正常"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：警戒"
+msgstr "回撤闸：警戒"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "回看窗口（根）"
@@ -1478,6 +1498,10 @@ msgid "引擎没有发来策略库"
 msgstr "引擎没有发来策略库"
 
 #: src/panels/run-center/DrawdownGate.tsx
+msgid "引擎没有报回撤闸当前状态，不能确认有没有触发"
+msgstr "引擎没有报回撤闸当前状态，不能确认有没有触发"
+
+#: src/panels/run-center/DrawdownGate.tsx
 msgid "引擎没有报回撤闸状态，不能确认有没有闸。"
 msgstr "引擎没有报回撤闸状态，不能确认有没有闸。"
 
@@ -1505,10 +1529,18 @@ msgstr "引擎里没有计划"
 msgid "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
 msgstr "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
 
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "当前回撤"
+msgstr "当前回撤"
+
 #. placeholder {0}: budget.drawdown
 #: src/panels/run-center/InstancesView.tsx
 msgid "当前回撤 {0}"
 msgstr "当前回撤 {0}"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "当前权益"
+msgstr "当前权益"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "待处理"
@@ -2858,9 +2890,21 @@ msgstr "账户 {0}"
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "账户 {account} 恢复后将重新下单。"
 
+#: src/panels/run-center/attention-model.ts
+msgid "账户回撤到停止线，已停止加仓"
+msgstr "账户回撤到停止线，已停止加仓"
+
+#: src/panels/run-center/attention-model.ts
+msgid "账户回撤到警戒线"
+msgstr "账户回撤到警戒线"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"
 msgstr "账户限制"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "账户高点"
+msgstr "账户高点"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "费用"
@@ -3153,8 +3197,8 @@ msgid "部分成交"
 msgstr "部分成交"
 
 #: src/panels/run-center/DrawdownGate.tsx
-msgid "配置的线：警戒线 {warn}%，停止线 {stop}%。这不表示当前有没有触发。"
-msgstr "配置的线：警戒线 {warn}%，停止线 {stop}%。这不表示当前有没有触发。"
+msgid "配置的线：警戒线 {warn}%，停止线 {stop}%"
+msgstr "配置的线：警戒线 {warn}%，停止线 {stop}%"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "重试"
