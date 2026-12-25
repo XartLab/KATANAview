@@ -27,7 +27,7 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string
   return groups
 }
 
-/** 引擎说行情没到或不能开新仓时的一句话；旧引擎不带这些字段，返回 null。 */
+/** 引擎说行情没到或不能开新仓时的一句话；没什么可说返回 null。 */
 function dataText(strategy: EngineSnapshot['strategies'][number]): string | null {
   const id = strategy.strategyId
   const blocked = strategy.canOpen === false
@@ -98,9 +98,15 @@ export function attentionItems(
     })
   })
 
-  snapshot.strategies.forEach((strategy, index) => {
+  const trading = snapshot.strategies.filter(
+    (strategy) => snapshot.instances.find((item) => item.id === strategy.strategyId)?.state !== 'stopped',
+  )
+  // 旧引擎不带这几个字段：不能当成行情正常。整台引擎一行。
+  if (trading.some((strategy) => strategy.dataFeeds === undefined && strategy.canOpen === undefined))
+    items.push({ key: 'data-unreported', text: t`引擎没有报告行情状态，请更新引擎`, at: null, instanceId: null })
+
+  trading.forEach((strategy, index) => {
     const id = strategy.strategyId
-    if (snapshot.instances.find((item) => item.id === id)?.state === 'stopped') return
     const text = dataText(strategy)
     if (text) items.push({ key: `data:${index}`, text, at: null, instanceId: locate(id) })
   })

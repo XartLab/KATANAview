@@ -26,7 +26,9 @@ const texts = (patch: Partial<Strategy>, state = 'running') =>
   ).map((item) => item.text)
 
 describe('行情没到', () => {
-  it('旧引擎不带字段就不判断', () => expect(texts({})).toEqual([]))
+  it('旧引擎不带字段：明说没报告，不当成正常', () => expect(texts({})).toEqual(['引擎没有报告行情状态，请更新引擎']))
+
+  it('旧引擎停掉的实例不提', () => expect(texts({}, 'stopped')).toEqual([]))
 
   it('行情够就什么也不写', () => expect(texts({ dataFeeds: [feed(1, true)], canOpen: true })).toEqual([]))
 

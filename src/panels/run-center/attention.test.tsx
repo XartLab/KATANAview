@@ -54,6 +54,7 @@ const snapshot = (patch: Partial<EngineSnapshot> = {}): EngineSnapshot => ({
 
 const plan = (strategyId: string, errors: string[]): EngineSnapshot['strategies'][number] => ({
   strategyId,
+  canOpen: true,
   catalogId: null,
   catalogVersion: null,
   planId: null,

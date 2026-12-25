@@ -1454,6 +1454,10 @@ msgid "引擎没有发来策略库"
 msgstr "The engine sent no strategy library"
 
 #: src/panels/run-center/attention-model.ts
+msgid "引擎没有报告行情状态，请更新引擎"
+msgstr "The engine does not report market data status. Update the engine."
+
+#: src/panels/run-center/attention-model.ts
 msgid "引擎没说原因"
 msgstr "the engine gave no reason"
 
