@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Keep recent approval receipts accessible after an order expires, show request identifiers and prevent duplicate confirmation clicks.
+time: 2026-12-24T19:47:41.0728278+08:00

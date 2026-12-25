@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { RSI_SCRIPT } from '../analysis/script/golden-scripts'
 import { agentKey, RESOURCE_INFO, RESOURCES, type Level, type Levels } from '../connections/agent/agent-permissions'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
@@ -108,6 +108,7 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   'ledger.action': { args: [{ type: 'account.create', name: '手工', currency: 'USDT' }], ask: 'queued' },
   'risk.status': { args: [] },
   'execution.search': { args: ['BTC'] },
+  'execution.requestPaperCycle': { args: ['nope', 'ETHUSDT.OKX', '0.01', '1500'], ask: 'queued' },
   'execution.requestCancel': { args: ['nope', 'nope'], ask: 'queued' },
   'execution.requestClose': { args: ['nope', 'nope', '1'], ask: 'queued' },
   'execution.connections': { args: [] },
@@ -196,7 +197,10 @@ describe('权限矩阵：每个调用 × 它那项资源的每一档', () => {
     for (const level of RESOURCE_INFO[spec.resource].levels) {
       it(`${name}（${spec.resource} = ${level}）`, async () => {
         const { connect, widgetId } = await setup()
-        const agent = connect('a', { [spec.resource]: level })
+        const agent = connect('a', {
+          ...(name === 'execution.requestPaperCycle' ? { tradeRead: 'allow' } : {}),
+          [spec.resource]: level,
+        })
         const sample = SAMPLES(widgetId)[name]
         const call = name.split('.').reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], agent) as (
           ...a: unknown[]
@@ -330,6 +334,16 @@ describe('先问', () => {
       ['watch', 'pending', ''],
     ])
     expect(b.pending()).toMatchObject([{ state: 'pending' }])
+  })
+
+  it('模拟计划排队前检查读交易权限，不查账户名称', async () => {
+    const { controller, connect } = await setup()
+    const agent = connect('a', { orders: 'ask', tradeRead: 'deny' })
+    using read = vi.spyOn(controller.ledger, 'queryAll')
+    const result = await agent.execution.requestPaperCycle('id', 'ETHUSDT.OKX', '0.01', '90')
+    expect(read).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ ok: false, code: 'denied', message: expect.stringContaining('读交易数据') })
+    expect(controller.proposals.store.state.items).toEqual([])
   })
 
   it('连接诊断遵守读交易权限，不改账户与交易锁', async () => {

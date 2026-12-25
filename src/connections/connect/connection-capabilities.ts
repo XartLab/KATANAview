@@ -41,11 +41,26 @@ export function connectionCapabilities(
 
 type Capabilities = ReturnType<typeof connectionCapabilities>
 const snapshots = new WeakMap<object, Capabilities>()
+const listeners = new WeakMap<object, Set<() => void>>()
+
+export function subscribeCapabilities(owner: object, listener: () => void) {
+  const group = listeners.get(owner) ?? new Set()
+  listeners.set(owner, group)
+  group.add(listener)
+  return () => void group.delete(listener)
+}
 
 export function publishCapabilities(owner: object, value: Capabilities) {
   snapshots.set(owner, value)
+  listeners.get(owner)?.forEach((listener) => listener())
   return () => {
-    if (snapshots.get(owner) === value) snapshots.delete(owner)
+    if (snapshots.get(owner) !== value) return
+    snapshots.delete(owner)
+    // 顶栏每次渲染都会先清理再发布。只有同轮没有新发布时，清理才表示行情消失。
+    if (listeners.get(owner)?.size)
+      queueMicrotask(() => {
+        if (!snapshots.has(owner)) listeners.get(owner)?.forEach((listener) => listener())
+      })
   }
 }
 

@@ -2531,14 +2531,26 @@ msgstr "Added after 09:20"
 msgid "1 小时"
 msgstr "1 hour"
 
+#: src/agent/paper-cycle.ts
+msgid "① 已挂单 · {qty} @ {price} · {limit}"
+msgstr "① Working · {qty} @ {price} · {limit}"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.label.Y"
 msgstr "1 year"
 
+#: src/agent/paper-cycle.ts
+msgid "① 等待挂单"
+msgstr "① Waiting for limit order"
+
 #: src/analysis/ashare-tools.ts
 msgid "1 进 2 晋级率"
 msgstr "1→2 promotion rate"
+
+#: src/agent/paper-cycle.ts
+msgid "① 限价 {price} 买入 → ② 未成交撤单 → ③ 市价买入 {qty} → ④ 只减仓卖出 {qty}。只运行一次，异常停止，已发委托可能仍有效。"
+msgstr "① Limit buy at {price} → ② Cancel if unfilled → ③ Market buy {qty} → ④ Reduce-only sell {qty}. Runs once. Stops on error. Submitted orders may remain active."
 
 #: src/analysis/history-tools.ts
 msgid "10 日"
@@ -2586,9 +2598,17 @@ msgstr "2 columns × 3 rows"
 msgid "2 列 × 4 行"
 msgstr "2 columns × 4 rows"
 
+#: src/agent/paper-cycle.ts
+msgid "② 已撤单 · 成交 0 · {limit}"
+msgstr "② Canceled · filled 0 · {limit}"
+
 #: src/analysis/ashare-tools.ts
 msgid "2 板及以上"
 msgstr "2+ boards"
+
+#: src/agent/paper-cycle.ts
+msgid "② 等待撤单"
+msgstr "② Waiting for cancellation"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "2 行"
@@ -2624,6 +2644,13 @@ msgstr "24h change"
 msgid "2R 目标价"
 msgstr "2R target"
 
+#. placeholder {0}: buy.filledQty
+#. placeholder {1}: buy.avgPrice ?? '—'
+#. placeholder {2}: buy.id
+#: src/agent/paper-cycle.ts
+msgid "③ 买入成交 · {0} @ {1} · {2}"
+msgstr "③ Bought · {0} @ {1} · {2}"
+
 #: src/shell/workspace/layout-preset-names.ts
 msgid "3 列"
 msgstr "3 columns"
@@ -2647,6 +2674,10 @@ msgstr ""
 #: src/analysis/premarket-tools.ts
 msgid "3 日涨幅"
 msgstr "3-day change"
+
+#: src/agent/paper-cycle.ts
+msgid "③ 等待买入成交"
+msgstr "③ Waiting for buy fill"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "3 行"
@@ -2693,6 +2724,17 @@ msgstr "4 charts"
 #: src/connections/agent/alice-sim.ts
 msgid "4 小时"
 msgstr "4 hours"
+
+#. placeholder {0}: sell.filledQty
+#. placeholder {1}: sell.avgPrice ?? '—'
+#. placeholder {2}: sell.id
+#: src/agent/paper-cycle.ts
+msgid "④ 已平仓 · {0} @ {1} · {2}"
+msgstr "④ Closed · {0} @ {1} · {2}"
+
+#: src/agent/paper-cycle.ts
+msgid "④ 等待平仓成交"
+msgstr "④ Waiting for closing fill"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "4 行"
@@ -5706,6 +5748,7 @@ msgid "买 {0}"
 msgstr "Bid {0}"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/trade-review/TradeReview.tsx
 #: src/workspace/proposals.ts
 msgid "买入"
@@ -7222,6 +7265,7 @@ msgid "关联"
 msgstr "Reference"
 
 #: src/panels/panel-menu.tsx
+#: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/App.tsx
 #: src/shell/menus/SymbolSearch.tsx
 #: src/shell/settings/AboutDocDialog.tsx
@@ -7520,6 +7564,7 @@ msgctxt "tooltip"
 msgid "最近发出的推送：发到哪个渠道、成没成功、失败的原因"
 msgstr "Recent pushes: which channel, whether it went through, and why it failed"
 
+#: src/shell/agents/PendingQueue.tsx
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "最近处理的"
 msgstr "Recently handled"
@@ -8131,6 +8176,7 @@ msgstr "Income statement"
 msgid "到"
 msgstr "to"
 
+#: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/alerts/AlertDialog.tsx
 msgid "到期"
 msgstr "Expiry"
@@ -8527,6 +8573,7 @@ msgid "卖 {0}"
 msgstr "Ask {0}"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/trade-review/TradeReview.tsx
 #: src/workspace/proposals.ts
 msgid "卖出"
@@ -10605,9 +10652,22 @@ msgctxt "preset"
 msgid "委托"
 msgstr "Delegate"
 
+#: src/agent/paper-cycle.ts
+msgid "委托变化或意外成交"
+msgstr "Order changed or unexpectedly filled"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "委托号"
 msgstr "Order ID"
+
+#: src/agent/paper-cycle.ts
+msgid "委托回执异常"
+msgstr "Unexpected order receipt"
+
+#. placeholder {0}: row.state
+#: src/agent/paper-cycle.ts
+msgid "委托状态异常：{0}"
+msgstr "Unexpected order state: {0}"
 
 #: src/ui/Cite.tsx
 msgid "字段"
@@ -10667,7 +10727,6 @@ msgstr "Install…"
 msgid "安装扩展"
 msgstr "Install extension"
 
-#: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/connections/SourcesImport.tsx
 #: src/shell/menus/SymbolSearch.tsx
 #: src/shell/settings/AppSettingsDialog.tsx
@@ -11401,6 +11460,10 @@ msgstr "stopped"
 msgid "已停止"
 msgstr "Stopped"
 
+#: src/agent/paper-cycle.ts
+msgid "已停止 · {reason}。请核对委托和仓位。"
+msgstr "Stopped · {reason}. Review orders and positions."
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.review.written"
@@ -11645,7 +11708,6 @@ msgstr "Filled"
 msgid "ledger.order.overfilled"
 msgstr "The filled quantity cannot exceed the order quantity"
 
-#: src/shell/agents/PendingQueueDialog.tsx
 #: src/workspace/proposals.ts
 msgid "已执行"
 msgstr "Executed"
@@ -13015,6 +13077,10 @@ msgstr "Position after fill"
 msgid "ledger.trade.accountMissing"
 msgstr "The account of the trade does not exist"
 
+#: src/agent/paper-cycle.ts
+msgid "成交数量不符"
+msgstr "Filled quantity mismatch"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "成交时间"
 msgstr "Fill time"
@@ -13511,6 +13577,10 @@ msgstr "Long"
 #: src/analysis/premarket-tools.ts
 msgid "持仓"
 msgstr "Open interest"
+
+#: src/agent/paper-cycle.ts
+msgid "持仓不符，请核对仓位"
+msgstr "Position mismatch. Review positions."
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -16559,11 +16629,17 @@ msgstr ""
 msgid "模拟盘"
 msgstr "Paper"
 
+#: src/agent/paper-cycle.ts
+msgid "模拟盘 · {account} · {instrument} · {qty}"
+msgstr "Paper · {account} · {instrument} · {qty}"
+
 #: src/agent/ops.ts
+#: src/shell/agents/PendingQueueDialog.tsx
 msgid "模拟盘 {account}：平仓 {instrument}（持仓 {qty}）"
 msgstr "Paper account {account}: close {instrument} (position {qty})"
 
 #: src/agent/ops.ts
+#: src/shell/agents/PendingQueueDialog.tsx
 msgid "模拟盘 {account}：撤销委托 {order}"
 msgstr "Paper account {account}: cancel order {order}"
 
@@ -17922,16 +17998,6 @@ msgstr "Not created: {0}"
 #: src/shell/settings/BackupSection.tsx
 msgid "没生成：{0}，{1}"
 msgstr "Not created: {0}, {1}"
-
-#. placeholder {0}: result.message
-#: src/shell/agents/PendingQueueDialog.tsx
-msgid "没能执行：{0}"
-msgstr "Couldn't execute: {0}"
-
-#. placeholder {0}: result.message
-#: src/shell/agents/PendingQueueDialog.tsx
-msgid "没能拒绝：{0}"
-msgstr "Couldn't reject: {0}"
 
 #: src/shell/Gate.tsx
 msgid "没能进入工作台：{enterError}"
@@ -19384,6 +19450,10 @@ msgstr "Confirm delete"
 msgid "确认导入"
 msgstr "Confirm import"
 
+#: src/shell/agents/PendingQueueDialog.tsx
+msgid "确认并运行"
+msgstr "Confirm and run"
+
 #: src/shell/settings/ImportBatchRow.tsx
 msgid "确认撤回"
 msgstr "Confirm undo"
@@ -19683,6 +19753,10 @@ msgstr "Equal to last price"
 #: src/connections/service/engine.ts
 msgid "等引擎"
 msgstr "Waiting for engine"
+
+#: src/agent/paper-cycle.ts
+msgid "等待台账回执超时"
+msgstr "Timed out waiting for ledger update"
 
 #: src/connections/sources/freshness.ts
 msgid "等待数据"
@@ -21146,6 +21220,10 @@ msgstr "Quote currency"
 msgid "计价货币：{label}"
 msgstr "Quote currency: {label}"
 
+#: src/agent/paper-cycle.ts
+msgid "计划无效、未确认或已有模拟交易运行中"
+msgstr "Invalid or unconfirmed plan, or another cycle is running"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.orders.title"
@@ -21366,6 +21444,10 @@ msgstr "Preview"
 #: src/shell/TrialBar.tsx
 msgid "试穿中"
 msgstr "Previewing"
+
+#: src/agent/paper-cycle.ts
+msgid "该品种有其他委托"
+msgstr "Other orders exist for this instrument"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/quotes.ts
@@ -21669,6 +21751,10 @@ msgstr "Accounts"
 #: src/shell/connections/ConnectionForm.tsx
 msgid "账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。"
 msgstr ""
+
+#: src/agent/paper-cycle.ts
+msgid "账户、授权、行情或交易连接已变化"
+msgstr "Account, permissions, market or trading connection changed"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -22299,6 +22385,7 @@ msgid "运行"
 msgstr "Running"
 
 #: src/connections/service/engine.ts
+#: src/shell/agents/PendingQueueDialog.tsx
 msgid "运行中"
 msgstr "Running"
 
@@ -23601,6 +23688,10 @@ msgstr "Too many connections (at most {MAX_CONNECTIONS}): delete some first"
 #: src/connections/connect/connection-registry.ts
 msgid "连接太多了：先删掉不用的"
 msgstr "Too many connections: delete the ones you do not use first"
+
+#: src/agent/paper-cycle.ts
+msgid "连接或授权已变化，已发指令结果待核实"
+msgstr "Connection or authorization changed. Check the outcome of orders already sent."
 
 #: src/workspace/monitors/connection-sync.ts
 msgid "连接没改成：{reason}，已恢复成本机服务里的样子"

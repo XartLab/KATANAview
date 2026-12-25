@@ -715,7 +715,7 @@
 .kc-trade-lock-engine {
   color: var(--signal-amber);
 }
-.kc-pending-queue {
+.kc-pending-queue[data-waiting='true'] {
   border-color: var(--signal-amber);
   color: var(--signal-amber);
 }
@@ -754,7 +754,33 @@
   line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
+.kc-pending-list li[data-cycle] {
+  flex-direction: column;
+  align-items: stretch;
+}
+.kc-pending-list li[data-cycle] > span {
+  justify-content: flex-end;
+}
+.kc-proposal-expiry {
+  color: var(--ink-100);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.kc-cycle-steps {
+  margin: var(--space-2) 0;
+  line-height: 1.9;
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
+.kc-pending-list .kc-cycle-progress {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
 .kc-pending-list li small {
+  overflow-wrap: anywhere;
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
@@ -809,7 +835,12 @@
 }
 .kc-pending-list ul.is-done {
   margin-top: 12px;
-  opacity: 0.7;
+}
+.kc-pending-list .is-done small {
+  color: var(--ink-200);
+}
+.kc-pending-list .is-done [data-state='rejected'] small:last-child {
+  color: var(--signal-amber);
 }
 /* 顶栏右端的提示音开关：关着时图标换成静音、带一点琥珀色，一眼看得出。 */
 .kc-sound-toggle {
