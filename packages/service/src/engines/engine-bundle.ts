@@ -2,6 +2,7 @@
 // 「策略引擎」连接里不填 k-atana 文件夹时用它：工作区、引擎状态和默认 engine.toml 放在用户数据目录，安装目录只读。
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
 
 export type EngineBundle = { root: string; dataDir: string }
@@ -25,6 +26,14 @@ export const bundleRoot = (root: string | undefined): string | undefined =>
     ? root
     : undefined
 
+// 停止记号和日亏账跟着账户走，不跟引擎走（k-atana 的 backend/app/engine/risk_dir.py，2026-12-25 读）。随包引擎换了状态目录，
+// 这里要按 k-atana 自己的顺序算出风控目录传进去，否则停过的、亏到线的换引擎就解除了。
+const riskDir = (parent: NodeJS.ProcessEnv): string =>
+  parent.KATANA_RISK_DIR ||
+  (parent.KATANA_STATE_ROOT
+    ? join(parent.KATANA_STATE_ROOT, 'engine')
+    : join(parent.KATANA_HOME || join(homedir(), '.katana'), 'risk'))
+
 const bundleEnv = ({ root, dataDir }: EngineBundle, parent: NodeJS.ProcessEnv): NodeJS.ProcessEnv => {
   // Windows 的变量名不分大小写（常是 Path）；按原名改，避免出现两份。
   const pathKey = Object.keys(parent).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH'
@@ -33,6 +42,7 @@ const bundleEnv = ({ root, dataDir }: EngineBundle, parent: NodeJS.ProcessEnv): 
     [pathKey]: [join(root, 'uta'), parent[pathKey] ?? ''].join(delimiter),
     KATANA_WORKSPACE: join(dataDir, 'workspace'),
     KATANA_STATE_ROOT: join(dataDir, 'state'),
+    KATANA_RISK_DIR: riskDir(parent),
     PYTHONUTF8: '1',
     PYTHONDONTWRITEBYTECODE: '1',
   }
