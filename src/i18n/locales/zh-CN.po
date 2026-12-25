@@ -14051,6 +14051,14 @@ msgstr "按 engine.toml（自带引擎默认是 OKX 模拟盘；自己的 k-atan
 msgid "ledger.filter.estimatedFills"
 msgstr "按 K 线估算"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。"
+msgstr "按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。"
+
+#: src/shell/connections/ProviderCards.tsx
+msgid "按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。· {base}"
+msgstr "按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。· {base}"
+
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "按下新的组合键（Esc 取消，Backspace 清除）"

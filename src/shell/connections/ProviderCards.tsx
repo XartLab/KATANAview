@@ -25,7 +25,7 @@ export function ProviderCards({
   const id = useId()
   const cards: { key: string; id: string; env?: ConnectionEnv; title: string; hint: string }[] = [
     ...providers.flatMap((item) => {
-      const { envs, hint } = providerInfo(item.id)
+      const { envs, hint, envRequired } = providerInfo(item.id)
       const base = hint?.() ?? (needsSecrets(item.id) ? t`填 API 密钥` : t`点一下就连`)
       if (!needsSecrets(item.id) || envs.length < 2)
         return [{ key: item.id, id: item.id, title: defaultName(item.id, envs[0]!, item.name), hint: base }]
@@ -34,7 +34,13 @@ export function ProviderCards({
         id: item.id,
         env,
         title: defaultName(item.id, env, item.name),
-        hint: env === 'live' ? t`真钱账户 · ${base}` : t`不用真钱 · ${base}`,
+        hint:
+          env === 'live'
+            ? t`真钱账户 · ${base}`
+            : // 环境只是个标签、改不了实际登录账户的（QMT），不能写「不用真钱」。
+              envRequired
+              ? t`按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。· ${base}`
+              : t`不用真钱 · ${base}`,
       }))
     }),
     ...(custom ? [{ key: CUSTOM_PROVIDER, id: CUSTOM_PROVIDER, title: t`自定义 API…`, hint: t`按配置接` }] : []),

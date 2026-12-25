@@ -375,6 +375,9 @@ export function ConnectionForm({
       ) : (
         <b className="kc-conn-form-wide">{defaultName(provider, env, label)}</b>
       )}
+      {info.envRequired && !editing && (
+        <p className="k-help kc-conn-form-wide">{t`按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。`}</p>
+      )}
       {fieldError('env')}
       {!editing && provider === 'okx' && (
         <>

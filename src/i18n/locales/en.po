@@ -14051,6 +14051,14 @@ msgstr "As set in engine.toml (the bundled engine defaults to OKX demo; your own
 msgid "ledger.filter.estimatedFills"
 msgstr "Estimated from candles"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。"
+msgstr "Pick the account that is actually logged in to QMT. This option does not change which account QMT is logged in to: choosing demo while a real account is logged in places real orders."
+
+#: src/shell/connections/ProviderCards.tsx
+msgid "按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。· {base}"
+msgstr "Pick the account that is actually logged in to QMT. This option does not change which account QMT is logged in to: choosing demo while a real account is logged in places real orders. · {base}"
+
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "Press the new keys (Esc cancels, Backspace clears)"
