@@ -356,6 +356,8 @@ export type InstanceRow = {
   version: string
   /** 那一版的提交日期；引擎没给就没有。 */
   versionDate?: string
+  /** 库里有这个策略、但没有实例跑的那一版：代码改过，旧实例还在跑。 */
+  outdated: boolean
   /** 这个实例那一版条目的参数 schema；找不到是 null（表单写明没有）。 */
   schema: ParamsSchema | null
 }
@@ -373,7 +375,9 @@ export function instanceRows(snapshot: EngineSnapshot): InstanceRow[] {
     )
     return {
       instance,
-      name: entry?.name ?? instance.catalogId,
+      // 名字按编号取就行；参数 schema 只认同一版，别拿新版套旧实例
+      name: entry?.name ?? snapshot.catalog.find((item) => item.id === instance.catalogId)?.name ?? instance.catalogId,
+      outdated: !entry && snapshot.catalog.some((item) => item.id === instance.catalogId),
       version: instance.catalogVersion,
       ...(entry?.versionDate ? { versionDate: entry.versionDate } : {}),
       schema: entry?.paramsSchema ?? null,

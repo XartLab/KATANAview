@@ -601,7 +601,7 @@ export type EngineInstanceResult = EngineStopResult | { ok: false; error: 'tradi
 /** setParams 的结果：引擎的回执，或服务自己拦下的（没有转发）。 */
 export type EngineSetParamsResult =
   | EngineStopResult
-  | { ok: false; error: 'not_paused' | 'invalid_params'; message: string }
+  | { ok: false; error: 'not_paused' | 'invalid_params' | 'old_code'; message: string }
 
 /**
  * setParams 转发之前的两道检查（纯函数，服务用最后一帧调它）：实例要在 paused，参数要符合它那份策略库条目的 params_schema。
@@ -631,7 +631,7 @@ export function checkSetParams(
   if (!entry)
     return {
       ok: false,
-      error: 'invalid_params',
+      error: snapshot?.catalog.some((item) => item.id === instance.catalogId) ? 'old_code' : 'invalid_params',
       message: `no catalog entry ${instance.catalogId}@${instance.catalogVersion} to validate against`,
     }
   const checked = checkParams(entry.paramsSchema, params)

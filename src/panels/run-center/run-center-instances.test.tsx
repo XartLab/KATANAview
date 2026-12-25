@@ -275,11 +275,11 @@ describe('实例列表', () => {
     expect(render(snapshot([]))).toContain('引擎里没有实例')
   })
 
-  it('实例经 catalogId 加版本对上策略库条目；对不上用编号', () => {
+  it('实例经 catalogId 加版本对上策略库条目；版本对不上照样取名字，但不给参数 schema', () => {
     const rows = instanceRows(snapshot([instance({}), instance({ id: 'x', catalogVersion: '9.9.9' })]))
     expect(rows.map((row) => [row.name, row.schema !== null])).toEqual([
       ['唐奇安突破', true],
-      ['trend_donchian', false],
+      ['唐奇安突破', false],
     ])
   })
 })

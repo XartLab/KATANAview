@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { oldCodeNotice } from '../../connections/service/engine'
 import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_STOP_REASON_MAX, type EngineInstanceCommand, type EngineSnapshot } from '@katanaview/market/wire/engine'
@@ -115,6 +116,7 @@ export function InstancesView({
                 {versionLabel(row.version, row.versionDate)}
               </span>
             </div>
+            {row.outdated && <div className="kc-run-note-inline is-warn">{oldCodeNotice()}</div>}
             <div className="kc-run-strategy-id">{instance.id}</div>
             <div>{instance.account}</div>
             <div>{instance.symbols.join(' / ')}</div>
