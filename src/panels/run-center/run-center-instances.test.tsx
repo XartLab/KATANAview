@@ -302,6 +302,36 @@ describe('参数只读', () => {
     expect(html).not.toContain('<input')
     expect(html).not.toContain('保存参数')
   })
+
+  it('没改的不发，改了的才进 changedParams；不是数的当场报错', () => {
+    const params = { risk: '30', entry_period: 20, mode: 'fast', flip: false }
+    const draft = initialDraft(SCHEMA, params)
+    expect(changedParams(SCHEMA, params, draft)).toEqual({ values: {}, errors: {} })
+    expect(changedParams(SCHEMA, params, { ...draft, entry_period: '300', flip: true })).toEqual({
+      values: { entry_period: 300, flip: true },
+      errors: {},
+    })
+    expect(changedParams(SCHEMA, params, { ...draft, entry_period: 'abc' }).errors).toEqual({
+      entry_period: '要填一个数',
+    })
+  })
+
+  it('服务的拒绝原因拆回每个字段，翻成界面的话', () => {
+    expect(paramErrors('entry_period: must be <= 200; risk: must be a string; leverage: unknown parameter')).toEqual({
+      entry_period: '不能大于 200',
+      risk: '要是文字',
+      leverage: '这个策略没有这项参数',
+    })
+  })
+})
+
+const LINE = { maxPosition: '1', maxOrderNotional: '1000', drawdownStop: '100' }
+const state = (patch: Partial<EngineBudgetState>): EngineBudgetState => ({
+  budget: LINE,
+  pending: null,
+  drawdown: '12',
+  riskPaused: null,
+  ...patch,
 })
 
 describe('实例的额度（#1479）', () => {
