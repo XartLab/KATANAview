@@ -122,8 +122,8 @@ export function MonitorView({
     <section className="kc-mon" aria-label={t`监控`}>
       <header className="kc-mon-head">
         <strong>{t`监控`}</strong>
-        <span className={`kc-mon-count${actions > 0 ? ' is-hot' : ''}`} role="status" aria-label={t`待处理`}>
-          {actions > 0 ? t`${actions} 件待处理` : unattended === 0 && t`没有待处理的事`}
+        <span className={`kc-mon-count${actions > 0 ? ' is-hot' : ''}`} role="status" aria-label={t`监控告警`}>
+          {actions > 0 ? t`${actions} 条告警未解除` : unattended === 0 && t`没有未解除的告警`}
         </span>
         {unattended > 0 && <span className="kc-mon-count is-hot">{t`${unattended} 项仓位或挂单没人管`}</span>}
         {monitor.failed && <span className="kc-mon-stale">{t`连接断了，下面是最后一次读到的`}</span>}
