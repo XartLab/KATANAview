@@ -8,7 +8,7 @@ import { sameClaim, type ClaimView } from './attention-model'
 export function ClaimFacts({ view }: { view: ClaimView }) {
   const { t } = useLingui()
   return (
-    <ul>
+    <ul className="kc-claim-legs">
       {view.legs.map(({ instrumentId, quantity, avgPrice, account, live }) => {
         const short = quantity.startsWith('-')
         const direction = short ? t`空` : t`多`
