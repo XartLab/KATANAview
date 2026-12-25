@@ -2,6 +2,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type EngineSnapshot } from '@katanaview/market/wire/engine'
 import { formatTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 
 /** 运行页上的回撤闸：状态和数值照引擎给的写，不另算；没报的不能和「正常」看着一样。 */
 export function DrawdownGate({
@@ -13,6 +14,7 @@ export function DrawdownGate({
   current: boolean
 }) {
   const { t } = useLingui()
+  const zone = useDisplayZone()
   if (!gate)
     return (
       <p className="kc-run-note is-warn" role="status">
@@ -49,7 +51,7 @@ export function DrawdownGate({
   if (gate.drawdownPct !== null) values.push([t`当前回撤`, `${gate.drawdownPct}%`])
   if (gate.peakEquity !== null) values.push([t`账户高点`, `${gate.peakEquity} ${currency}`])
   if (gate.equity !== null) values.push([t`当前权益`, `${gate.equity} ${currency}`])
-  if (at !== null) values.push([t`判定于`, formatTime(at)])
+  if (at !== null) values.push([t`判定于`, formatTime(at, false, zone)])
   return (
     <div className={`kc-run-note${tone}`} role="status">
       <strong>{title}</strong>
