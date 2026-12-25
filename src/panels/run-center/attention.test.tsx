@@ -117,6 +117,30 @@ describe('要处理', () => {
   })
 })
 
+describe('回撤闸进要处理', () => {
+  it('警戒和停止进列表，正常和判不出不进', () => {
+    const rows = (status: 'ok' | 'warn' | 'stopped' | 'unknown') => {
+      const base = snapshot()
+      const drawdownGate = {
+        warnPct: '5',
+        stopPct: '10',
+        missing: [],
+        status,
+        drawdownPct: '12.00',
+        peakEquity: null,
+        equity: null,
+        currency: null,
+        at: 1,
+      }
+      return attentionItems({ ...base, engine: { ...base.engine, drawdownGate } }, {}, []).map((row) => row.text)
+    }
+    expect(rows('stopped')).toEqual(['账户回撤到停止线，已停止加仓；减仓和止损照常（当前回撤 12.00%）'])
+    expect(rows('warn')).toEqual(['账户回撤到警戒线（当前回撤 12.00%）'])
+    expect(rows('ok')).toEqual([])
+    expect(rows('unknown')).toEqual([])
+  })
+})
+
 describe('实例的持仓', () => {
   it('按实例取；同品种多条持仓时浮盈标成品种合计', () => {
     const held = heldPositions(
