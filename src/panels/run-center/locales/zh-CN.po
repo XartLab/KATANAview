@@ -151,6 +151,10 @@ msgstr "{instrument} 这个仓位没有止损单，没有任何保护。"
 msgid "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
 msgstr "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
 
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "{instrumentId} · 数量已经是 0 · 现在回答接管，引擎也会记成你自己的"
+msgstr "{instrumentId} · 数量已经是 0 · 现在回答接管，引擎也会记成你自己的"
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}：{from} → {to}"
@@ -1021,6 +1025,10 @@ msgstr "回撤闸没在起作用"
 msgid "回看窗口（根）"
 msgstr "回看窗口（根）"
 
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "回答时场上数量已经是 0 的品种，即使选接管，引擎也记成你自己的；回执里看不出记成了哪种。"
+msgstr "回答时场上数量已经是 0 的品种，即使选接管，引擎也记成你自己的；回执里看不出记成了哪种。"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "回补完成后"
 msgstr "回补完成后"
@@ -1188,6 +1196,10 @@ msgstr "实例复盘"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "实例审计记录"
 msgstr "实例审计记录"
+
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "实例已停止或出错，引擎现在不接认领。只有运行中、暂停、只停开仓时能回答。"
+msgstr "实例已停止或出错，引擎现在不接认领。只有运行中、暂停、只停开仓时能回答。"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "实例成交"

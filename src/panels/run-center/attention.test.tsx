@@ -371,6 +371,39 @@ describe('认不出来源的仓', () => {
     }
   })
 
+  it.each(['stopped', 'error', 'risk_paused'] as const)(
+    '引擎状态 %s 不接认领：说原因，不给按钮也不发',
+    async (state) => {
+      const next = snapshot({ instances: [instance({ unclaimed, state })] })
+      const { call, store, claims } = sent()
+      claims.confirm('trend-btc')
+      store.push(next)
+      await claims.answer('adopt_position', 'trend-btc')
+      await claims.answer('leave_position', 'trend-btc')
+      expect(call).not.toHaveBeenCalled()
+      const html = render(next, Date.now(), store)
+      expect(html).toContain('引擎现在不接认领')
+      expect(html).not.toContain('是我自己的，别动')
+      expect(html).toMatch(/<button[^>]*disabled=""[^>]*>确认接管/)
+    },
+  )
+
+  it('服务的风控暂停在引擎那边是 paused：照样能认领', () => {
+    expect(claimView(shot, instance({ unclaimed, state: 'paused' })).claimable).toBe(true)
+  })
+
+  it('数量归零：写明已经是 0、接管也记成自己的', () => {
+    const next = withLegs([{ ...unclaimed[0], quantity: '0' }])
+    const { store, claims } = sent()
+    store.push(next)
+    claims.acknowledge('trend-btc', claimView(next, next.instances[0]))
+    claims.confirm('trend-btc')
+    const html = render(next, Date.now(), store)
+    expect(html).toContain('BTC-USDT-SWAP.OKX · 数量已经是 0 · 现在回答接管，引擎也会记成你自己的')
+    expect(html).not.toContain('多 · 数量 0')
+    expect(html).toContain('回执里看不出记成了哪种')
+  })
+
   it('引擎答应了也不当处理完：下一帧还带着就还列着', async () => {
     const { store, claims } = sent()
     await claims.answer('adopt_position', 'trend-btc')

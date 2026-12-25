@@ -15,7 +15,7 @@ import {
   type ClaimAnswer,
   type ClaimView,
 } from './attention-model'
-import { ClaimConfirm, ClaimFacts } from './ClaimConfirm'
+import { ClaimConfirm, ClaimFacts, ClaimRefused, ZeroClaimHint } from './ClaimConfirm'
 import './attention.css'
 
 /** 引擎的帧眼下能不能当现状看：连着、没过时、协议对得上。 */
@@ -153,29 +153,36 @@ function UnclaimedGroup({
     <div className="kc-attention-claim" role="group" aria-labelledby={titleId}>
       <p id={titleId}>{t`${id} 上有认不出来源的仓位，等你认领（下面的回答对全部条目一起生效）`}</p>
       <ClaimFacts view={view} />
-      <p>{t`接管：这些仓记到策略名下，之后策略可能会平掉这些仓。`}</p>
-      <p>{t`别动：这些仓记为你自己的，策略不碰它们，照常开仓。`}</p>
-      {changed && (
-        <p className="kc-run-note is-warn" role="alert">
-          {t`仓位变了，没有发送。上面是现在的数量，看过再回答。`}{' '}
-          <Button size="sm" onClick={() => claims.acknowledge(id, view)}>
-            {t`看过新的数量了`}
-          </Button>
-        </p>
+      {view.claimable ? (
+        <>
+          <p>{t`接管：这些仓记到策略名下，之后策略可能会平掉这些仓。`}</p>
+          <p>{t`别动：这些仓记为你自己的，策略不碰它们，照常开仓。`}</p>
+          <ZeroClaimHint />
+          {changed && (
+            <p className="kc-run-note is-warn" role="alert">
+              {t`仓位变了，没有发送。上面是现在的数量，看过再回答。`}{' '}
+              <Button size="sm" onClick={() => claims.acknowledge(id, view)}>
+                {t`看过新的数量了`}
+              </Button>
+            </p>
+          )}
+          <span className="kc-attention-choices">
+            <Button size="sm" disabled={blocked} aria-describedby={titleId} onClick={() => claims.confirm(id)}>
+              {t`是策略的，接管`}
+            </Button>
+            <Button
+              size="sm"
+              disabled={blocked}
+              aria-describedby={titleId}
+              onClick={() => void claims.answer('leave_position', id)}
+            >
+              {t`是我自己的，别动`}
+            </Button>
+          </span>
+        </>
+      ) : (
+        <ClaimRefused />
       )}
-      <span className="kc-attention-choices">
-        <Button size="sm" disabled={blocked} aria-describedby={titleId} onClick={() => claims.confirm(id)}>
-          {t`是策略的，接管`}
-        </Button>
-        <Button
-          size="sm"
-          disabled={blocked}
-          aria-describedby={titleId}
-          onClick={() => void claims.answer('leave_position', id)}
-        >
-          {t`是我自己的，别动`}
-        </Button>
-      </span>
       <ClaimError id={id} answer={answer} />
     </div>
   )

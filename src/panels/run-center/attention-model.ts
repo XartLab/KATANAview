@@ -144,7 +144,15 @@ export interface ClaimView {
   account: string
   simulated: boolean
   legs: NonNullable<EngineInstance['unclaimed']>
+  /** 引擎眼下接不接认领指令。 */
+  claimable: boolean
 }
+
+/**
+ * 引擎只在这几个状态接认领指令（k-atana snapshot.INSTANCE_TRANSITIONS）。看引擎报的原状态：服务的「风控暂停」
+ * 在引擎那边是 paused，认领照收。
+ */
+const CLAIM_STATES: ReadonlySet<string> = new Set(['running', 'paused', 'entries_stopped'])
 
 /** 只有认得出的模拟执行端才叫模拟；认不出的一律按实盘说。 */
 const SIMULATED_EXECS: ReadonlySet<string> = new Set(['replay', 'sandbox', 'okx-demo'])
@@ -153,6 +161,7 @@ export const claimView = (snapshot: EngineSnapshot, instance: EngineInstance): C
   account: instance.account,
   simulated: SIMULATED_EXECS.has(snapshot.engine.exec),
   legs: instance.unclaimed ?? [],
+  claimable: CLAIM_STATES.has(instance.state),
 })
 
 /** 均价不算：它变了，回答接管的还是同样的仓。 */
@@ -217,7 +226,9 @@ function createClaims(store: EngineStore) {
       if (!answer || answer.pending || !engineCurrent(state, Date.now())) return
       const snapshot = state.view!.snapshot!
       const instance = snapshot.instances.find((item) => item.id === id)
-      if (!instance?.unclaimed?.length || !sameClaim(answer.seen, claimView(snapshot, instance))) return
+      if (!instance?.unclaimed?.length) return
+      const latest = claimView(snapshot, instance)
+      if (!latest.claimable || !sameClaim(answer.seen, latest)) return
       patch(id, { pending: true, confirming: false, error: null })
       const result = await store.instance(command, id)
       patch(id, { pending: false, error: result.ok ? null : result.message })

@@ -151,6 +151,10 @@ msgstr "{instrument}: this position has no stop order and no protection."
 msgid "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
 msgstr "{instrumentId} · {direction} · quantity {size} · average price {avgPrice}"
 
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "{instrumentId} · 数量已经是 0 · 现在回答接管，引擎也会记成你自己的"
+msgstr "{instrumentId} · quantity is already 0 · answering take over now is still recorded as yours"
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}: {from} → {to}"
@@ -1021,6 +1025,10 @@ msgstr "Drawdown gate is not working"
 msgid "回看窗口（根）"
 msgstr "Lookback (bars)"
 
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "回答时场上数量已经是 0 的品种，即使选接管，引擎也记成你自己的；回执里看不出记成了哪种。"
+msgstr "For an instrument whose quantity is already 0 when you answer, the engine records it as yours even if you choose take over; the reply does not say which was recorded."
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "回补完成后"
 msgstr ""
@@ -1188,6 +1196,10 @@ msgstr "Instance review"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "实例审计记录"
 msgstr ""
+
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "实例已停止或出错，引擎现在不接认领。只有运行中、暂停、只停开仓时能回答。"
+msgstr "The instance is stopped or in error, so the engine does not accept a claim now. You can answer only while it is running, paused or has entries stopped."
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "实例成交"
