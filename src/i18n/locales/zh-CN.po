@@ -7923,16 +7923,16 @@ msgstr "最近错误"
 msgid "最高 {0} 板"
 msgstr "最高 {0} 板"
 
-#: src/analysis/adapters/LadderReplayView.tsx
-msgid "最高到"
-msgstr "最高到"
-
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "最高板"
 msgstr "最高板"
+
+#: src/analysis/adapters/LadderReplayView.tsx
+msgid "最高的是"
+msgstr "最高的是"
 
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/connections/sources/dataset-names.ts
@@ -24214,6 +24214,11 @@ msgstr "这个请求上一次发出后没有收到结果（服务可能中途退
 #: src/workspace/backup/backup-sources.ts
 msgid "这个账户不是导入来的（{0}），不收导入的成交；可以选「都留」"
 msgstr "这个账户不是导入来的（{0}），不收导入的成交；可以选「都留」"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.protection.hedge"
+msgstr "这个账户是双向持仓，已有持仓的止盈止损暂时设不了；可以随开仓单一起带"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
