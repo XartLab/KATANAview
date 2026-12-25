@@ -222,6 +222,22 @@ const positionSchema = z
     tsOpened: p.ts_opened,
   }))
 
+// 策略对最近一根 K 线的决定（k-atana#3839）：没下单看 reason。后面的数因策略和原因而异，引擎给什么带什么。
+const decisionSchema = z.object({
+  bar_ts: ms,
+  reason: name,
+  closes: z.number().optional(),
+  needed: z.number().optional(),
+  weight: z.number().optional(),
+  target_qty: z.string().optional(),
+  position_qty: z.string().optional(),
+  close: z.string().optional(),
+  upper: z.string().optional(),
+  lower: z.string().optional(),
+})
+
+export type EngineDecision = z.output<typeof decisionSchema>
+
 const strategySchema = z
   .object({
     strategy_id: name,
@@ -238,8 +254,11 @@ const strategySchema = z
     // 来自策略库的哪个策略、哪个版本（k-atana #197）；人写的开盘计划、或还不带这两个字段的引擎是 null。
     catalog_id: name.nullable().default(null),
     catalog_version: name.nullable().default(null),
+    // null 是还没评估过；旧引擎不带这个键。
+    decision: decisionSchema.nullable().optional(),
   })
   .transform((s) => ({
+    ...(s.decision === undefined ? {} : { decision: s.decision }),
     strategyId: s.strategy_id,
     catalogId: s.catalog_id,
     catalogVersion: s.catalog_version,
