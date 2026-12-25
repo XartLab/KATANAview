@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "运行页写明账户回撤闸的警戒线和停止线；没有回撤闸时写缺什么。需要 k-atana#3763。"
+time: 2026-12-25T10:20:00Z

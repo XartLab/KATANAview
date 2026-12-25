@@ -374,6 +374,15 @@ export const engineSnapshotSchema = z
         // 引擎为什么停着（面板停止过、要人在本机 engine --resume 才解）；没停为 null，旧引擎不带。
         halted: z.string().max(2000).nullable().optional(),
         ts: ms.nullable(),
+        // 回撤闸（k-atana#3763）：两条线是账户回撤的百分数；missing 非空就是没有闸。老引擎不带。
+        drawdown_gate: z
+          .object({
+            warn_pct: num.nullable(),
+            stop_pct: num.nullable(),
+            missing: z.array(z.string().max(2000)).max(50),
+          })
+          .nullable()
+          .optional(),
       })
       .passthrough(),
     account: z.object({
@@ -401,6 +410,15 @@ export const engineSnapshotSchema = z
       state: s.engine.state,
       halted: s.engine.halted ?? null,
       ts: s.engine.ts,
+      ...(s.engine.drawdown_gate
+        ? {
+            drawdownGate: {
+              warnPct: s.engine.drawdown_gate.warn_pct,
+              stopPct: s.engine.drawdown_gate.stop_pct,
+              missing: s.engine.drawdown_gate.missing,
+            },
+          }
+        : {}),
     },
     account: { accountId: s.account.account_id, balances: s.account.balances },
     strategies: s.strategies,

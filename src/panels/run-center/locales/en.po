@@ -2287,6 +2287,10 @@ msgstr ""
 msgid "没有可用的模型：{said}"
 msgstr ""
 
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "没有回撤闸"
+msgstr "No drawdown gate"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有回答"
 msgstr ""
@@ -2845,6 +2849,10 @@ msgstr "Account {0}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "Resuming will place orders on account {account}."
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "账户回撤闸：警戒线 {warn}%，停止线 {stop}%"
+msgstr "Account drawdown gate: warning at {warn}%, stop at {stop}%"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"

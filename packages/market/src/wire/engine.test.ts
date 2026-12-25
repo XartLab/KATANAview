@@ -187,6 +187,12 @@ describe('桥的帧', () => {
     expect(engineSnapshotSchema.parse(frame).engine.halted).toBeNull()
     const halted = { ...frame, engine: { ...frame.engine, halted: '面板发来停止 (2026-10-22T23:00:00+00:00)' } }
     expect(engineSnapshotSchema.parse(halted).engine.halted).toBe('面板发来停止 (2026-10-22T23:00:00+00:00)')
+    // 回撤闸：老引擎不带就没有这一项
+    expect(engineSnapshotSchema.parse(frame).engine.drawdownGate).toBeUndefined()
+    const gate = { warn_pct: '5', stop_pct: '10', missing: [] }
+    expect(
+      engineSnapshotSchema.parse({ ...frame, engine: { ...frame.engine, drawdown_gate: gate } }).engine.drawdownGate,
+    ).toEqual({ warnPct: '5', stopPct: '10', missing: [] })
   })
 
   it('策略库（k-atana #197）：收整个库，运行中的策略带编号和版本；老引擎不带这两样也收', () => {
