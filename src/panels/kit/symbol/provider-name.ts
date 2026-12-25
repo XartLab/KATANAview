@@ -16,7 +16,6 @@ const PROVIDERS: Record<string, ReturnType<typeof msg>> = {
   cninfo: msg`巨潮资讯`,
   sim: msg`模拟行情`,
   tdx: msg`通达信`,
-  cninfo: msg`巨潮资讯`,
   cffex: msg`中金所`,
   'local-archive': msg`本机存档`,
 }

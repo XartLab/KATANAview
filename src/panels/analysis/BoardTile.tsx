@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
 import { EmphasisProvider } from '@katana-ui/react'
 import { useSelector } from '@tanstack/react-store'
-import { createElement, useCallback, useMemo, useState } from 'react'
+import { createElement, useCallback, useMemo, useRef, useState } from 'react'
 import { REGION_EMPHASIS, regionOf, type BoardAction, type BoardTile as Tile } from '../../analysis/board'
 import type { AnalysisDefinition } from '../../analysis/definition'
 import type { FetchSummary } from '../../analysis/fetching'
@@ -19,6 +19,8 @@ import { BRIEF_TOOLS } from '../../analysis/brief/doc'
 import { WEB_PAGE_TOOL } from '../../analysis/web-page'
 import { MONITOR_TOOL } from '../../analysis/monitor-feed'
 import { BoardCellContext } from '../../analysis/adapters/board-cell'
+import { BoardFocusContext } from '../../analysis/adapters/board-focus'
+import { isStock } from '../../analysis/stock-rail-model'
 import { AnalysisBody } from '../kit/analysis-body/AnalysisBody'
 import { BriefTile } from './BriefTile'
 import { MonitorTile } from './MonitorTile'
@@ -29,6 +31,7 @@ import { ViewSwitch } from './ViewSwitch'
 import { useViewSource } from '../kit/analysis-body/view-source'
 import { WebPageTile } from './WebPageTile'
 import { LOADING_TIMEOUT_MS, useTileStatus } from './tile-status'
+import { useTileTheme, type TileThemes } from './use-tile-theme'
 
 // 看板的一格：一行细的头（一个工具时是名字，叠了几个时是页签），下面是那份分析工具本身（跟单放一个分析面板是同一个正文）。
 // 头上的控件平时不显示，指到这一格或焦点进来才出（照 OpenBB Workspace 的组件头，docs.openbb.co/workspace，2026-11-11 读）：
@@ -43,6 +46,7 @@ export function BoardTile({
   onAct,
   onMaximize,
   onAddTab,
+  themes,
 }: {
   ctx: PanelContext
   tile: Tile
@@ -53,6 +57,8 @@ export function BoardTile({
   onAct: (action: BoardAction) => void
   onMaximize: () => void
   onAddTab: () => void
+  /** 整屏联动（#3124）：只有「盘前盘中盘后」给，别的看板没有。 */
+  themes?: TileThemes
 }) {
   const { t, i18n } = useLingui()
   const [raw, setRaw] = useState(false)
@@ -103,6 +109,8 @@ export function BoardTile({
             ? t`报错：${renderProblem(fetch.summary.error, i18n)}`
             : ''
   // 这一格自己的面板上下文：工具是这一格的，输入值存在看板布局里这一格名下；别的（品种、板块、交易日的联动）照旧走面板。
+  const root = useRef<HTMLElement>(null)
+  const { linked, filterRows, shared, note: themeNote } = useTileTheme(tool, themes, root)
   const inner = useMemo<PanelContext>(
     () => ({
       ...ctx,
@@ -113,17 +121,27 @@ export function BoardTile({
         params: tile.params?.[tool] ?? '',
         show: raw ? 'raw' : '',
         views: tile.views ? JSON.stringify(tile.views) : '',
+        // 行已经按选中的题材筛过：连板梯队自己那套按行业名筛的不再叠上去，两种认法叠着会把行筛没。
+        ...(linked?.kind === 'stocks' ? { sector: '' } : {}),
       },
       dispatch: (action) => {
+        if (themes && action.type === 'set' && action.key === 'sector') {
+          // 从格子里点题材跟题材条一样：再点一下已选中的就取消。
+          const on = themes.focus.status !== 'none' && themes.focus.name === action.value
+          themes.pick(on ? '' : String(action.value))
+          return { ok: true }
+        }
+        if (themes && action.type === 'symbol' && action.symbol && isStock(action.symbol)) themes.onStock(action.symbol)
         if (action.type !== 'set' || action.key !== 'params') return ctx.dispatch(action)
         onAct({ type: 'params', tile: tile.id, tool, params: String(action.value) })
         return { ok: true }
       },
     }),
-    [ctx, tool, tile.id, tile.params, tile.views, raw, onAct],
+    [ctx, tool, tile.id, tile.params, tile.views, raw, onAct, linked, themes],
   )
   return (
     <section
+      ref={root}
       className={`kc-board-tile is-${region}${maximized ? ' is-max' : ''}${pending ? ' is-pending' : ''}${empty ? ` is-idle is-${status}` : ''}`}
       aria-label={name}
       data-tile={tile.id}
@@ -217,6 +235,12 @@ export function BoardTile({
           )}
         </span>
       </header>
+      {themeNote && !empty && !pending ? (
+        <p className={`kc-board-theme${themeNote.empty ? ' is-empty' : ''}`} title={themeNote.text}>
+          {/* 报头只有一行数，写短的，整句在悬停里。 */}
+          {region === 'masthead' ? t`全市场的数` : themeNote.text}
+        </p>
+      ) : null}
       <div className="kc-board-tile-body">
         {/* 区域定这一格里工具的默认分量（决策记录 0059）：认分量的 KatanaUI 件自己读，不认的照 standard 画。 */}
         <BoardCellContext value>
@@ -228,7 +252,9 @@ export function BoardTile({
             ) : custom ? (
               <MonitorTile key={tool} ctx={inner} />
             ) : (
-              <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact />
+              <BoardFocusContext value={shared}>
+                <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact filterRows={filterRows} />
+              </BoardFocusContext>
             )}
           </EmphasisProvider>
         </BoardCellContext>

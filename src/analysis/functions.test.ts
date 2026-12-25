@@ -17,6 +17,7 @@ import type { DataSource } from '../connections/sources/sources'
 import { maxDrawdown, simpleReturns, volatility } from './calc'
 import { createFetchRegistry } from './fetching'
 import { createFunctions, type AnalysisEnv, type QueryResult } from './functions'
+import { createThemeFilter } from './theme-link'
 import { createRawLog, type RawRecorder } from './raw-log'
 import { i18n } from '../i18n/i18n'
 import { serverProblem, type Problem, renderProblem } from '../i18n/problem'
@@ -244,12 +245,14 @@ describe('query：按数据集取表（#442）', () => {
     answer: (params: Record<string, unknown>) => Promise<DatasetTable>,
     refresh: DatasetSpec['refresh'] = spec.refresh,
     record?: RawRecorder,
+    filterRows?: AnalysisEnv['filterRows'],
   ) {
     const calls: { params: Record<string, unknown>; signal: AbortSignal }[] = []
     const env: AnalysisEnv = {
       source: () => null,
       link: () => {},
       record,
+      filterRows,
       dataset: (id) =>
         id === spec.id
           ? {
@@ -283,6 +286,25 @@ describe('query：按数据集取表（#442）', () => {
     expect(result.rows).toHaveLength(2)
     expect(result.rows[0].changePercent).toBeCloseTo((table.rows[0].changePercent as number) / 100, 12)
     expect(result.rows[0].symbol).toBe(table.rows[0].symbol)
+  })
+
+  it('看板选中了题材：给组件的表按它筛，换了题材不重取，取消就回到全部（#3124）', async () => {
+    const rows = [{ symbol: 'A' }, { symbol: 'B' }] as unknown as DatasetTable['rows']
+    const filter = createThemeFilter({ kind: 'stocks', count: spec.id })
+    const answer = async () => ({ ...(await querySimDataset(clock, spec.id, { count: 1 })), rows })
+    const { calls, fns } = provider(answer, spec.refresh, undefined, filter.open)
+    const out = run<QueryResult>(byName(fns, 'query'), { dataset: spec.id, params: {} }) as Signal<QueryResult>
+    const symbols = () => peekValue(out).rows.map((row) => row.symbol)
+    const pick = (symbol: string) =>
+      filter.set({ status: 'ready', name: '芯片', basis: 'today', members: new Set([symbol]) })
+    pick('A')
+    await settle()
+    expect(symbols()).toEqual(['A'])
+    pick('B')
+    expect(symbols()).toEqual(['B'])
+    filter.set({ status: 'none' })
+    expect(symbols()).toEqual(['A', 'B'])
+    expect(calls).toHaveLength(1)
   })
 
   it('null 的参数当没写：没选交易日（/tradeDate 是 null）时按数据集默认取；空串照传', async () => {

@@ -15245,6 +15245,11 @@ msgstr "数量 {qty} 要是正整数（股）"
 msgid "execution.ashare.lotMax"
 msgstr "数量 {qty} 超过单笔上限 {max} 股"
 
+#. placeholder {0}: themeOf(item.row)
+#: src/analysis/adapters/DataTable.tsx
+msgid "整屏只看「{0}」"
+msgstr "整屏只看「{0}」"
+
 #. placeholder {0}: cite.count
 #: src/analysis/brief/markdown.ts
 msgid "整张表（{0} 行）"
