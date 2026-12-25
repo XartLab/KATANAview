@@ -975,6 +975,10 @@ msgstr "Drawdown gate: OK"
 msgid "回撤闸：警戒"
 msgstr "Drawdown gate: warning"
 
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸没在起作用"
+msgstr "Drawdown gate is not working"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "回看窗口（根）"
 msgstr "Lookback (bars)"

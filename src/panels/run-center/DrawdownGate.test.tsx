@@ -47,10 +47,13 @@ describe('回撤闸', () => {
     expect(out).not.toContain('停止线')
   })
 
-  it('线配了但判不出：另一个标题', () => {
+  it('线配了但没在起作用（回放、拿不到权益）：另一个标题；停止单开着时写已停止', () => {
     const out = html(<DrawdownGate gate={gate({ status: 'unknown', missing: ['网关没给账户总权益'], ...none })} />)
-    expect(out).toContain('回撤闸：无法判断')
+    expect(out).toContain('回撤闸没在起作用')
     expect(out).not.toContain('没有回撤闸')
+    expect(html(<DrawdownGate gate={gate({ status: 'stopped', missing: ['网关没给账户总权益'] })} />)).toContain(
+      '回撤闸：已停止加仓',
+    )
   })
 
   it('字段缺了都明说不能确认', () => {

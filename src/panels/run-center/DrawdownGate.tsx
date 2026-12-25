@@ -14,14 +14,14 @@ export function DrawdownGate({ gate }: { gate: EngineSnapshot['engine']['drawdow
     )
   const { warnPct: warn, stopPct: stop, missing, status, at } = gate
   const configured = warn !== null && stop !== null
-  // 线配好了、只是眼下判不出（拿不到权益等），和压根没配闸分开叫
-  const blind = configured && status === 'unknown'
-  const title = blind
-    ? t`回撤闸：无法判断`
-    : missing.length > 0
-      ? t`没有回撤闸`
-      : status === 'stopped'
-        ? t`回撤闸：已停止加仓`
+  // 停止单开着最要紧；missing 非空就是没有闸在起作用，线配没配分开叫（引擎一侧：回放、拿不到权益时线还在）
+  const title =
+    status === 'stopped'
+      ? t`回撤闸：已停止加仓`
+      : missing.length > 0
+        ? configured
+          ? t`回撤闸没在起作用`
+          : t`没有回撤闸`
         : status === 'warn'
           ? t`回撤闸：警戒`
           : status === 'ok'
@@ -29,7 +29,7 @@ export function DrawdownGate({ gate }: { gate: EngineSnapshot['engine']['drawdow
             : status === 'unknown'
               ? t`回撤闸：无法判断`
               : t`引擎没有报回撤闸当前状态，不能确认有没有触发`
-  const tone = missing.length === 0 && status === 'ok' ? '' : status === 'stopped' ? ' is-danger' : ' is-warn'
+  const tone = status === 'stopped' ? ' is-danger' : missing.length === 0 && status === 'ok' ? '' : ' is-warn'
   const currency = gate.currency ?? ''
   const values: [string, string][] = []
   if (gate.drawdownPct !== null) values.push([t`当前回撤`, `${gate.drawdownPct}%`])

@@ -975,6 +975,10 @@ msgstr "回撤闸：正常"
 msgid "回撤闸：警戒"
 msgstr "回撤闸：警戒"
 
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸没在起作用"
+msgstr "回撤闸没在起作用"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "回看窗口（根）"
 msgstr "回看窗口（根）"
