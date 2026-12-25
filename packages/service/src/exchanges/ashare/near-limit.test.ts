@@ -122,28 +122,67 @@ describe('快要封板的票 cn.nearLimit', () => {
     expect((await near.query(undefined)).rows.map((row) => row.prevStreak)).toEqual([null, null, 0])
   })
 
-  it('收盘后有几只没取到：写缺几只、先不存，下一次只补没取到的；一直取不到的第三次照存', async () => {
-    const run = async (broken: number) => {
-      const { at, market, days, near, archive } = setup()
-      at.now = market.asOf = beijing(`${DAY}T15:06:00`)
-      market.stocks = ['000001', '000002', '000003'].map((code) => stock(code, quote('20261022150003', 10.9)))
-      const good = days.getMockImplementation()!
-      let left = broken
-      days.mockImplementation(async (symbol) => {
-        if (symbol.code === '000002' && left-- > 0) throw new Error('bad')
-        return good(symbol)
-      })
-      const stored: (number | null)[] = []
-      for (let i = 0; i < 3; i++) {
-        const table = await near.query(undefined)
-        expect(table.source.incomplete !== undefined).toBe(table.rows.length < 3)
-        stored.push((await archive.read(DAY, 'cn.nearLimit'))?.rows.length ?? null)
-        at.now += 90_000
-      }
-      return { stored, calls: days.mock.calls.length }
+  it('收盘后大半没取到：先存着、写缺几只；上游恢复后只补没取到的，存成全的，不再取', async () => {
+    const { at, market, days, near, archive } = setup()
+    const codes = Array.from({ length: 20 }, (_, index) => String(index + 1).padStart(6, '0'))
+    at.now = market.asOf = beijing(`${DAY}T15:06:00`)
+    market.stocks = codes.map((code) => stock(code, quote('20261022150003', 10.9)))
+    const good = days.getMockImplementation()!
+    let down = true
+    days.mockImplementation(async (symbol) => {
+      if (down && Number(symbol.code) > 2) throw new Error('403')
+      return good(symbol)
+    })
+    // 页面开着，一分多钟来一次，断了十分钟。
+    for (let i = 0; i < 8; i++) {
+      expect((await near.query(undefined)).source.incomplete).toContain('18 只')
+      at.now += 75_000
     }
-    expect(await run(1)).toEqual({ stored: [null, 3, 3], calls: 4 })
-    expect((await run(99)).stored).toEqual([null, null, 2])
+    expect((await archive.read(DAY, 'cn.nearLimit'))?.rows).toHaveLength(2)
+    down = false
+    days.mockClear()
+    expect((await near.query(undefined)).source.incomplete).toBeUndefined()
+    expect(days).toHaveBeenCalledTimes(18)
+    expect((await archive.read(DAY, 'cn.nearLimit'))?.rows).toHaveLength(20)
+    at.now += 75_000
+    await near.query(undefined)
+    expect(days).toHaveBeenCalledTimes(18)
+  })
+
+  it('没人看时定时任务也会把不全的存档补全；补来的更少就留着原来的', async () => {
+    const { at, market, days, near, archive } = setup()
+    at.now = market.asOf = beijing(`${DAY}T15:06:00`)
+    market.stocks = ['000001', '000002', '000003'].map((code) => stock(code, quote('20261022150003', 10.9)))
+    const full = await near.query(undefined)
+    const kept = { ...full, source: { ...full.source, incomplete: '有 1 只的分时没取到' }, rows: full.rows.slice(0, 2) }
+    await archive.write(DAY, 'cn.nearLimit', kept)
+    const good = days.getMockImplementation()!
+    const again = setup()
+    const fresh = createNearLimit({
+      tencent: { days },
+      near: async () => ({ ...market, availableAt: at.now }),
+      prevLimitUp: again.prevLimitUp,
+      archive,
+      now: () => at.now,
+    })
+    days.mockImplementation(async (symbol) => {
+      if (symbol.code !== '000001') throw new Error('403')
+      return good(symbol)
+    })
+    let tick = () => {}
+    startDailyArchive({
+      clock: { now: () => at.now, every: (_ms, run) => ((tick = run), () => {}) },
+      archive,
+      jobs: [{ key: 'cn.nearLimit', load: (date) => fresh.query(date), latestOnly: true, urgent: true }],
+    })
+    await vi.waitFor(() => expect(days.mock.calls.length).toBeGreaterThanOrEqual(6))
+    expect((await archive.read(DAY, 'cn.nearLimit'))?.rows).toHaveLength(2)
+    days.mockImplementation(good)
+    at.now += 31 * 60_000
+    await vi.waitFor(async () => {
+      tick()
+      expect((await archive.read(DAY, 'cn.nearLimit'))?.rows).toHaveLength(3)
+    })
   })
 
   it('收盘前一刻页面取过一次：收盘存档不用那一份，真的存下', async () => {

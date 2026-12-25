@@ -5,7 +5,7 @@
 //   中间断了两分钟以上（没人看、服务刚开）再取一次分时，所以中途打开也有从 09:30 起的全程。全市场一遍要几十秒，
 //   常会跳过一分钟：离得近的票隔几分钟重取一次分时补上。收盘后都再取一次，换成定了的分钟价。
 //   2026-12-25 实测 105 只，一只一只问（串行、至少隔 150 毫秒）约 20–45 秒。
-// - 有几只的分时没取到：表里写缺几只（source.incomplete）；收盘后不全的不存，过一会儿再补。
+// - 有几只的分时没取到：表里写缺几只（source.incomplete）；收盘后不全的先存着，到第二天 9 点前接着补。
 // - 往日：上游只给最近 5 天的分时，又不给往日的最高价，所以只有存过档的日子有；收盘后定时存一份（daily.ts）。
 
 import { NEAR_WINDOW, nearGap, nearMinute, nearTrail, type NearPrice } from '@katanaview/market/cn-near-limit'
@@ -26,8 +26,6 @@ const CLOSE = 240
 const HOLE = 2
 /** 跳过了一分钟、又离涨停不远的票，最多隔几分钟重取一次分时补上；待定，没有测过（#2453）。 */
 const HEAL = 5
-/** 收盘后还是有几只取不到时，第几次照存（写明缺几只）：一只一直坏的票不能让这一天整张没有。 */
-const GIVE_UP = 3
 const HOUR = 3_600_000
 /** 涨幅限制最宽的是北交所 30%；比这还大的不是涨跌幅限制（新股头几天）。 */
 const WIDEST = 30.5
@@ -74,8 +72,6 @@ export function createNearLimit(options: {
   const shared = createTableCache(now)
   let day = ''
   let tracks = new Map<string, Track>()
-  /** 收盘后取了几次还不全。 */
-  let partial = 0
 
   /** 一只票从 09:30 起的分钟价；missed 是这一轮该取的分时没取到，还用着原来的。 */
   async function follow(date: string, { symbol, quote }: NearStock): Promise<{ track: Track; missed: unknown }> {
@@ -113,7 +109,8 @@ export function createNearLimit(options: {
     }
     if (!track.closed || !track.points.has(CLOSE))
       track.points.set(minute, { minute, price: quote.last, amount: quote.quoteVolume })
-    track.last = minute
+    // 没取到的不算接上，下一轮照样再取。
+    if (missed === undefined) track.last = minute
     return { track, missed }
   }
 
@@ -131,7 +128,6 @@ export function createNearLimit(options: {
     if (day !== date) {
       day = date
       tracks = new Map()
-      partial = 0
     }
     // 昨天几板只是一个标签，取不到不连累整张表：整列空着。
     const streaks = await options.prevLimitUp(date).then(
@@ -207,9 +203,16 @@ export function createNearLimit(options: {
       if (now() < settledAt(date)) return shared(`${date}/live`, LIVE_TTL, () => load(date))
       return shared(`${date}/closed`, LIVE_TTL, async () => {
         const stored = await options.archive.read(date, CN_NEAR_LIMIT.id)
-        if (stored) return stored
-        const table = await load(date)
-        if (table.source.incomplete && ++partial < GIVE_UP) return table
+        if (stored && !stored.source.incomplete) return stored
+        let table: DatasetTable
+        try {
+          table = await load(date)
+        } catch (error) {
+          if (stored) return stored
+          throw error
+        }
+        // 不全的也先存下（服务随时可能关），带着缺几只的标记；没到第二天 9 点就接着补，补来的不比存着的少才换。
+        if (stored && table.source.incomplete && table.rows.length < stored.rows.length) return stored
         await options.archive
           .write(date, CN_NEAR_LIMIT.id, table)
           .catch((error: unknown) => options.log?.(`快要封板的票：${date} 的存档写不进去`, error))

@@ -331,15 +331,14 @@
     display: none;
   }
 }
-/* 看板最小窗口：跑道的位置就是差多少，百分数让出来（悬停还能看）；20%、ST 两个开关放大后再切。 */
+/* 看板最小窗口：跑道的位置就是差多少，百分数让出来（悬停还能看）。 */
 @container near-limit (width < 300px) {
   .kc-nl-cols {
     grid-template-columns: 78px minmax(0, 1fr) 62px;
   }
   .kc-nl-cols > :nth-child(3),
   .kc-nl-who i[data-tier],
-  .kc-nl-again,
-  .kc-nl-chip {
+  .kc-nl-again {
     display: none;
   }
 }
@@ -362,11 +361,27 @@
     flex-wrap: nowrap;
     gap: var(--space-1);
   }
+  .kc-nl .k-seg button,
+  .kc-nl-chip {
+    padding-inline: 4px;
+  }
   .kc-nl-key,
   .kc-nl-just {
     display: none;
   }
   .kc-nl-scroll {
     min-height: 0;
+  }
+}
+/* 251px 宽的格子（1257、1280 宽的窗口）里，一行放得下四档、两个开关和重放。 */
+@container near-limit (width < 300px) {
+  .kc-nl .kc-br-bar {
+    gap: 2px;
+  }
+  .kc-nl .kc-br-spacer {
+    display: none;
+  }
+  .kc-nl .kc-nl-chip {
+    padding-inline: 2px;
   }
 }

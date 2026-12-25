@@ -2715,10 +2715,6 @@ msgstr "2×2 四张图表，同在联动组 A，各自切周期"
 msgid "20 日"
 msgstr "20 日"
 
-#: src/analysis/adapters/NearLimitView.tsx
-msgid "20% 的"
-msgstr "20% 的"
-
 #: src/connections/agent/alice-sim.ts
 msgid "24 小时成交额"
 msgstr "24 小时成交额"
@@ -4866,6 +4862,10 @@ msgstr "一个席位一行，把它这一天在各只上榜票上的买卖加起
 msgid "ledger.account.tooManyMargins"
 msgstr "一个账户最多记 {MAX_MARGIN_SETTINGS} 个品种的保证金设置"
 
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "一分钟之内碰一下又打开的，不知道是哪一分钟，往回拖时不算"
+msgstr "一分钟之内碰一下又打开的，不知道是哪一分钟，往回拖时不算"
+
 #: src/connections/agent/alice-sim.ts
 msgid "一句话"
 msgstr "一句话"
@@ -6263,6 +6263,10 @@ msgstr "今天的值 ±30%"
 #: src/shell/menus/menu-badges.ts
 msgid "今天的监控事件"
 msgstr "今天的监控事件"
+
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "今天碰过"
+msgstr "今天碰过"
 
 #: src/analysis/adapters/SealBookView.tsx
 msgid "今天还没取到五档，连续竞价时段每 10 秒取一轮。"
@@ -9325,8 +9329,8 @@ msgid "execution.reduceOnly.noExits"
 msgstr "只减仓的单不能带止盈止损"
 
 #: src/analysis/near-limit-tool.ts
-msgid "只列今天最高价离涨停到过 3% 以内的票，每分钟看一次价格；到了涨停价就算碰板，不看封单。「到过这么近的」数的是今天的票，开盘就在涨停价上的，打开以后才算。"
-msgstr "只列今天最高价离涨停到过 3% 以内的票，每分钟看一次价格；到了涨停价就算碰板，不看封单。「到过这么近的」数的是今天的票，开盘就在涨停价上的，打开以后才算。"
+msgid "只列今天最高价离涨停到过 3% 以内的票，每分钟看一次价格；到了涨停价就算碰板，不看封单；一分钟之内碰一下又打开的，往回拖时不算。「到过这么近的」数的是今天的票，开盘就在涨停价上的，打开以后才算。"
+msgstr "只列今天最高价离涨停到过 3% 以内的票，每分钟看一次价格；到了涨停价就算碰板，不看封单；一分钟之内碰一下又打开的，往回拖时不算。「到过这么近的」数的是今天的票，开盘就在涨停价上的，打开以后才算。"
 
 #: src/analysis/ashare-tools.ts
 msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
@@ -20143,10 +20147,6 @@ msgstr "确认清空"
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "确认清空本地历史"
 msgstr "确认清空本地历史"
-
-#: src/analysis/adapters/NearLimitView.tsx
-msgid "碰了一下"
-msgstr "碰了一下"
 
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "碰到板"

@@ -8,7 +8,7 @@ type Point = [number, number | null, number | null]
 const row = (name: string, trail: Point[], more: Record<string, unknown> = {}) => ({
   symbol: `${name}.SZ`,
   name,
-  limitPercent: 10,
+  limitPercent: 0.1,
   prevStreak: 0,
   trail: JSON.stringify(trail),
   ...more,
@@ -164,8 +164,8 @@ describe('快要封板的票', () => {
     const [plain, wide, st, unknown, high] = nearStocks(
       [
         row('甲', [[0, 1, 1]]),
-        row('乙', [[0, 1, 1]], { limitPercent: 20 }),
-        row('*ST丙', [[0, 1, 1]], { limitPercent: 5 }),
+        row('乙', [[0, 1, 1]], { limitPercent: 0.2 }),
+        row('*ST丙', [[0, 1, 1]], { limitPercent: 0.05 }),
         row('丁', [[0, 1, 1]], { prevStreak: null }),
         row('戊', [[0, 1, 1]], { prevStreak: 4 }),
       ],

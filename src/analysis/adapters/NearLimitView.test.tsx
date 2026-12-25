@@ -12,7 +12,7 @@ beforeAll(() => activateLocale('zh-CN'))
 const row = (name: string, prevStreak: number, trail: (number | null)[][]) => ({
   symbol: `${name}.SZ`,
   name,
-  limitPercent: 10,
+  limitPercent: 0.1,
   prevStreak,
   trail: JSON.stringify(trail),
 })

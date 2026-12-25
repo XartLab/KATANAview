@@ -557,7 +557,7 @@ msgstr "{0} color"
 #. placeholder {0}: clockOfMinute(later.hit)
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "{0} 碰过"
-msgstr "{0}, touched"
+msgstr "{0} touch"
 
 #. placeholder {0}: prefs.toastSeconds
 #: src/shell/alerts/AlertSettingsPage.tsx
@@ -2715,10 +2715,6 @@ msgstr "Four charts in a 2×2 grid, all in link group A, each with its own timef
 msgid "20 日"
 msgstr "20 days"
 
-#: src/analysis/adapters/NearLimitView.tsx
-msgid "20% 的"
-msgstr "20% limit"
-
 #: src/connections/agent/alice-sim.ts
 msgid "24 小时成交额"
 msgstr "24h turnover"
@@ -4866,6 +4862,10 @@ msgstr "One row per seat, adding up its buys and sells across the day's listed s
 msgid "ledger.account.tooManyMargins"
 msgstr "An account records margin settings for at most {MAX_MARGIN_SETTINGS} instruments"
 
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "一分钟之内碰一下又打开的，不知道是哪一分钟，往回拖时不算"
+msgstr "A touch shorter than a minute has no known time, so it is left out when you drag back"
+
 #: src/connections/agent/alice-sim.ts
 msgid "一句话"
 msgstr ""
@@ -6263,6 +6263,10 @@ msgstr "Within ±30% of the day's value"
 #: src/shell/menus/menu-badges.ts
 msgid "今天的监控事件"
 msgstr "today's monitor events"
+
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "今天碰过"
+msgstr "Touched"
 
 #: src/analysis/adapters/SealBookView.tsx
 msgid "今天还没取到五档，连续竞价时段每 10 秒取一轮。"
@@ -9325,8 +9329,8 @@ msgid "execution.reduceOnly.noExits"
 msgstr "A reduce-only order can't carry take-profit or stop-loss"
 
 #: src/analysis/near-limit-tool.ts
-msgid "只列今天最高价离涨停到过 3% 以内的票，每分钟看一次价格；到了涨停价就算碰板，不看封单。「到过这么近的」数的是今天的票，开盘就在涨停价上的，打开以后才算。"
-msgstr "Lists only stocks whose high came within 3% of the limit today, checked once a minute. Touching the limit price counts as reaching it, whatever the queue. Counts cover today; stocks that opened at the limit count only after they reopen."
+msgid "只列今天最高价离涨停到过 3% 以内的票，每分钟看一次价格；到了涨停价就算碰板，不看封单；一分钟之内碰一下又打开的，往回拖时不算。「到过这么近的」数的是今天的票，开盘就在涨停价上的，打开以后才算。"
+msgstr "Lists only stocks whose high came within 3% of the limit today, checked once a minute. Touching the limit price counts as reaching it, whatever the queue; a touch shorter than a minute is left out when you drag back. Counts cover today; stocks that opened at the limit count only after they reopen."
 
 #: src/analysis/ashare-tools.ts
 msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
@@ -20143,10 +20147,6 @@ msgstr "Confirm clear"
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "确认清空本地历史"
 msgstr "Confirm clearing local history"
-
-#: src/analysis/adapters/NearLimitView.tsx
-msgid "碰了一下"
-msgstr "Touched"
 
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "碰到板"

@@ -59,7 +59,8 @@ export function nearStocks(rows: readonly TableRow[], end: number): NearStock[] 
         name,
         tier: streak === null ? null : streak + 1,
         st: flagsOf(name).length > 0,
-        wide: (numberOf(row.limitPercent) ?? 10) > 10,
+        // 单位是 % 的列进界面前换成了小数（functions.ts 的 ratioFields）：20% 是 0.2。
+        wide: (numberOf(row.limitPercent) ?? 0.1) > 0.105,
         flash: high !== null && limit !== null && high >= limit - 0.0005 && !gaps.includes(0),
         gaps,
         sums,

@@ -105,7 +105,7 @@ export function NearLimitView(props: NearLimitProps) {
       : later.hit !== null
         ? t`${clockOfMinute(later.hit)} 碰过`
         : stock.flash
-          ? t`碰了一下`
+          ? t`今天碰过`
           : t`没碰到`
 
   const row = (item: NearRow) => {
@@ -189,7 +189,9 @@ export function NearLimitView(props: NearLimitProps) {
           aria-pressed={props.pick.wide}
           title={t`算上创业板、科创板、北交所：涨 20% 或 30% 才停`}
           onClick={() => props.onPick?.({ ...props.pick, wide: !props.pick.wide })}
-        >{t`20% 的`}</button>
+        >
+          20%
+        </button>
         <button
           type="button"
           className="kc-nl-chip"
@@ -229,7 +231,7 @@ export function NearLimitView(props: NearLimitProps) {
           ) : (
             <>
               <span title={t`开盘就在涨停价上的，打开以后才算`}>{t`到过这么近的 ${came.count} 只`}</span>
-              <span>
+              <span title={t`一分钟之内碰一下又打开的，不知道是哪一分钟，往回拖时不算`}>
                 {t`碰到板`}{' '}
                 <strong>
                   <PulledNumber text={String(came.hit)} value={came.hit} pulled={pulled} />
