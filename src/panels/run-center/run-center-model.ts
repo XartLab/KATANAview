@@ -662,6 +662,9 @@ export function engineProcessPhase(on: boolean, row: { link: string } | null): E
 /** 回撤线现在只有本机服务在看（引擎里还没有），界面上凡是提到它的地方都要说清。 */
 export const drawdownLineNote = (): string => t`回撤线需要界面服务开着才生效，不保证一定停得住。`
 
+/** 这两项只在引擎把订单交给本机服务时检查，现在的引擎不交（2233admin/k-atana#3754 走查后查代码）。 */
+export const orderLimitsNote = (): string => t`「最大仓位」和「单笔名义上限」目前不生效：引擎下单时不会按它们拦。`
+
 /** 策略参数里的方向值写成人话；不认识的照原样。 */
 export function enumLabel(option: string): string {
   if (option === 'both') return t`多空都做`
