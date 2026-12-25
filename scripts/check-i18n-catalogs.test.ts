@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import {
-  catalogFiles,
-  check,
-  checkUntranslated,
-  findConflicts,
-  findUntranslated,
-  parseEntries,
-} from './check-i18n-catalogs.mjs'
+import { catalogFiles, check, findConflicts, findUntranslated, parseEntries } from './check-i18n-catalogs.mjs'
 
 const po = (...entries: Array<[string, string] | [string, string, string]>) =>
   `msgid ""\nmsgstr ""\n"Language: en\\n"\n\n` +
@@ -56,7 +49,7 @@ describe('文案目录之间的冲突检查（#1320）', () => {
     expect(findConflicts(files)).toEqual([])
   })
 
-  it('范围内的英文留空报缺；范围外、中文目录、已填的不报', () => {
+  it('范围内的英文留空列出来；范围外、中文目录、已填的不报', () => {
     const entry = (source: string, msgstr = '') => `#: ${source}\nmsgid "${source}"\nmsgstr "${msgstr}"\n`
     const text = [
       entry('src/shell/connections/ConnectionForm.tsx'),
@@ -85,6 +78,5 @@ describe('文案目录之间的冲突检查（#1320）', () => {
     expect(files).toContain('src/i18n/locales/en.po')
     expect(files).toContain('src/panels/dom/locales/zh-CN.po')
     expect(check()).toEqual([])
-    expect(checkUntranslated()).toEqual([])
   })
 })

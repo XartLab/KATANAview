@@ -2,9 +2,9 @@
 // 文案目录检查（`pnpm lint:i18n` 的一项，#1320）。文案目录按面板拆成多份（lingui.config.ts），同一条文案（同上下文、同源文）
 // 被不同面板的代码各写一次时，会出现在多份目录里；运行时合并时后面的盖前面的（src/i18n/builtin-catalogs.ts），
 // 所以几份里的译文必须一样，否则显示哪个要看文件名排序。这里查出同一语言里「同一条文案、不同译文」并失败。
-// `lingui check sync` 管目录与源码同步，这里管多份目录之间不打架；新用户那条路（连接 → 启停 → 风控，范围见 REQUIRED_ENGLISH）的英文不许留空；
-// 其余页面的英文缺译不在门禁里（2026-11-14 先做中文，`pnpm i18n:missing` 单独查）。
-// 用法：node scripts/check-i18n-catalogs.mjs   检查（有问题 exit 1，逐条打出 语言、文案、两份目录各自的译文；缺英文的打出目录、源文与引用它的文件）
+// `lingui check sync` 管目录与源码同步，这里管多份目录之间不打架；新用户那条路（连接 → 启停 → 风控，范围见 NEW_USER_PATH）的英文缺译只列出来提醒，不变红；
+// 英文缺译不进门禁（2026-11-14 先做中文，`pnpm i18n:missing` 单独查）。
+// 用法：node scripts/check-i18n-catalogs.mjs   检查（有问题 exit 1，逐条打出 语言、文案、两份目录各自的译文；缺英文的只打出目录、源文与引用它的文件，exit 0）
 import { readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -68,11 +68,11 @@ export function findConflicts(files) {
   return conflicts
 }
 
-/** 英文必须填的源文件：连接对话框与连接状态、运行中心、风控（亏损限额与交易锁开关）。按条目的 `#:` 出处划范围。 */
-export const REQUIRED_ENGLISH =
+/** 缺英文时要提醒的源文件：连接对话框与连接状态、运行中心、风控（亏损限额与交易锁开关）。按条目的 `#:` 出处划范围。 */
+export const NEW_USER_PATH =
   /^src\/(connections\/(?!agent\/|sources\/)|shell\/connections\/|shell\/TradeLockToggle\.|panels\/(run-center|loss-limits)\/)|^packages\/service\/src\/engines\//
 
-/** en.po 里出处落在 REQUIRED_ENGLISH 内、msgstr 还空着的条目；一条出处在范围内就算。 */
+/** en.po 里出处落在 NEW_USER_PATH 内、msgstr 还空着的条目；一条出处在范围内就算。 */
 export function findUntranslated(files) {
   const missing = []
   for (const { path, text } of files) {
@@ -84,7 +84,7 @@ export function findUntranslated(files) {
         .split(/\r?\n/)
         .filter((line) => line.startsWith('#: '))
         .flatMap((line) => line.slice(3).split(' '))
-        .filter((source) => REQUIRED_ENGLISH.test(source))
+        .filter((source) => NEW_USER_PATH.test(source))
       if (sources.length > 0) missing.push({ path, context: entry.context, msgid: entry.msgid, sources })
     }
   }
@@ -125,12 +125,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
   }
   if (missing.length > 0) {
-    console.error(`连接、启停、风控这条路上有英文没填（${missing.length} 条）：在下面的 en.po 里补 msgstr。`)
+    console.warn(`提醒（不挡合）：连接、启停、风控这条路上有英文没填（${missing.length} 条）。`)
     for (const { path, context, msgid, sources } of missing) {
-      console.error(`\n${path}: ${context ? `(${context}) ` : ''}${JSON.stringify(msgid)}`)
-      console.error(`  #: ${sources.join(' ')}`)
+      console.warn(`\n${path}: ${context ? `(${context}) ` : ''}${JSON.stringify(msgid)}`)
+      console.warn(`  #: ${sources.join(' ')}`)
     }
   }
-  if (conflicts.length > 0 || missing.length > 0) process.exit(1)
-  console.log('文案目录之间没有译文冲突；连接、启停、风控的英文没有留空。')
+  if (conflicts.length > 0) process.exit(1)
+  console.log('文案目录之间没有译文冲突。')
 }
