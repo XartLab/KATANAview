@@ -9858,6 +9858,10 @@ msgstr "回放账户的绑定与进度只由适配器改"
 msgid "panel.backtest.title"
 msgstr "回测"
 
+#: src/connections/service/engine.ts
+msgid "回测没有给出结果"
+msgstr "回测没有给出结果"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.rollbackUnreadable"

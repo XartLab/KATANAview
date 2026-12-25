@@ -6,6 +6,8 @@ import { t } from '@lingui/core/macro'
 import {
   ENGINE_INSTANCE_OPS,
   engineFresh,
+  type EngineBacktestInput,
+  type EngineBacktestOutcome,
   stopReason,
   type EngineCatalogResult,
   type EngineCreateInput,
@@ -62,6 +64,8 @@ export type EngineStore = {
   confirmBudget(id: string): Promise<EngineBudgetResult>
   /** 挂策略的表单数据：引擎能挂哪些策略、参数 schema、账户与品种。 */
   catalog(): Promise<EngineCatalogResult>
+  /** 启动前回测：跑完回一次；返回取消函数。 */
+  backtest(input: EngineBacktestInput, done: (outcome: EngineBacktestOutcome) => void): () => void
   /** 挂策略：服务先查（不过回 invalid 与按字段的原因），过了转给引擎；引擎在运行中的节点上登记启动（不重建、别的实例的挂单不动），新实例几秒内出现在帧里。 */
   create(input: EngineCreateInput): Promise<EngineCreateResult>
 }
@@ -231,6 +235,28 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         return asBudgetResult(body)
       } catch (error) {
         return failure(error)
+      }
+    },
+    backtest(input, done) {
+      let settled = false
+      const settle = (outcome: EngineBacktestOutcome) => {
+        if (settled) return
+        settled = true
+        channel.close()
+        done(outcome)
+      }
+      const channel = link.open('engine.backtest', input, {
+        data: (body) => {
+          const outcome = (Array.isArray(body) ? body.at(-1) : body) as EngineBacktestOutcome | undefined
+          if (outcome) settle(outcome)
+        },
+        status: () => {},
+        done: () => settle({ ok: false, message: t`回测没有给出结果` }),
+        error: (error) => settle({ ok: false, message: error.message }),
+      })
+      return () => {
+        settled = true
+        channel.close()
       }
     },
     async catalog() {

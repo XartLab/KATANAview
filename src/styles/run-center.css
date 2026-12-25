@@ -1213,3 +1213,19 @@ label.kc-run-field {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
+
+.kc-run-backtest-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+.kc-run-backtest-metrics dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.kc-run-backtest-error {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

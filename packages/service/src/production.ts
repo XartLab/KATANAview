@@ -202,6 +202,7 @@ export function createProductionSources({
     providers: ashareProviderSet([tdxLocal.provider]),
     polling: pollingOf(refresh),
   })
+  const external = engineFromEnv(process.env, log, { dataDir, relax: RELAX_RULES })
   const sources = createLiveSources({
     custom: mergeAdapterSets(custom, runners.adapters),
     derivatives,
@@ -238,7 +239,7 @@ export function createProductionSources({
       }),
     ],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
-    ...engineFromEnv(process.env, log, { dataDir, relax: RELAX_RULES }),
+    ...external,
     trading: dataDir
       ? (scope, venues) => {
           const made = createTrading({
@@ -258,6 +259,7 @@ export function createProductionSources({
   })
   // 「策略引擎」连接（docs/user/engine.md）：服务替人起 k-atana 的引擎进程并看着，桥照旧由上面的 engineFromEnv 去连。
   const engineProcess = createEngineConnections({ dataDir, log })
+  if (external.engine) external.engine.backtest = engineProcess.backtest
   const closeSources = sources.close
   sources.close = () => {
     bitMarket.dispose()

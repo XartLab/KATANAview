@@ -5,6 +5,8 @@
 // 管理接口与别的提供方同形（ConnectionAdmin），请求体 {provider: 'engine', env, folder, config?, python?}。
 
 import { spawn, spawnSync } from 'node:child_process'
+import { type EngineHost } from '@katanaview/market/wire/engine'
+import { runBacktest } from './backtest.ts'
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 import type { Message } from '@katanaview/market/wire/message'
@@ -320,6 +322,8 @@ export type EngineConnectionsOptions = {
 export type EngineConnections = {
   admin: ConnectionAdmin
   channel: AccountChannel
+  /** 启动前回测：用正在连的（或唯一一条）连接填的文件夹和 python。 */
+  backtest: NonNullable<EngineHost['backtest']>
   close(): Promise<void>
 }
 
@@ -459,10 +463,35 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     disconnect,
   }
 
+  const running = new Set<() => void>()
+  const backtest: EngineConnections['backtest'] = (input, done) => {
+    const settings = stored[[...wanted][0] ?? Object.keys(stored)[0] ?? '']
+    if (!settings) {
+      done({ ok: false, code: 'no_connection', message: '' })
+      return () => {}
+    }
+    const { command, args } = engineCommand(settings, realHasUv)
+    // 同一条起法；回测带上起引擎用的同一个 --config，限额和费率跟运行时一致（k-atana#3768）
+    const at = args.indexOf('engine')
+    const base = { command, args: args.slice(0, at), tail: args.slice(at + 1), cwd: settings.folder }
+    const cancel = runBacktest(base, input, (outcome) => {
+      running.delete(cancel)
+      done(outcome)
+    })
+    running.add(cancel)
+    return () => {
+      running.delete(cancel)
+      cancel()
+    }
+  }
+
   return {
     admin,
     channel,
+    backtest,
     async close() {
+      for (const cancel of running) cancel()
+      running.clear()
       wanted.clear()
       await Promise.all([...supervisors.values()].map((item) => item.stop()))
     },

@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useLingui } from '@lingui/react/macro'
+import { type EngineBacktestOutcome } from '@katanaview/market/wire/engine'
+
+export type BacktestState = { running: true } | { running: false; outcome: EngineBacktestOutcome }
+
+type Obj = Record<string, unknown>
+const obj = (value: unknown): Obj => (typeof value === 'object' && value !== null ? (value as Obj) : {})
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+const text = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' ? String(value) : '—')
+/** 结果包里的比率是小数（0.12 = 12%）；算不出来的是 null。 */
+const percent = (value: unknown): string => (typeof value === 'number' ? `${(value * 100).toFixed(2)}%` : '—')
+const ratio = (value: unknown): string => (typeof value === 'number' ? value.toFixed(2) : '—')
+
+export function Backtest({ state }: { state: BacktestState }) {
+  const { t } = useLingui()
+  if (state.running)
+    return (
+      <p className="kc-run-note-inline" role="status">
+        <Trans>正在回测…缺的行情数据会先下载，可能要几分钟。</Trans>
+      </p>
+    )
+  const { outcome } = state
+  if (!outcome.ok)
+    return (
+      <div className="kc-run-note-inline is-warn" role="alert">
+        <p>
+          <Trans>回测没跑成：</Trans>
+        </p>
+        <pre className="kc-run-backtest-error">
+          {outcome.code === 'no_connection'
+            ? t`还没有填 k-atana 文件夹：先在账户里加「策略引擎」连接。`
+            : outcome.message}
+        </pre>
+      </div>
+    )
+  const { result } = outcome
+  const metrics = obj(result.metrics)
+  const data = obj(result.data)
+  const costs = obj(result.costs)
+  const notices = [...list(result.holdout).map((item) => obj(item).notice), ...list(result.errors)]
+  const rows: [string, string][] = [
+    [t`总收益`, percent(metrics.total_return)],
+    [t`年化`, percent(metrics.cagr)],
+    [t`最大回撤`, percent(metrics.max_drawdown)],
+    [t`夏普`, ratio(metrics.sharpe)],
+    [t`胜率`, percent(metrics.win_rate)],
+    [t`成交笔数`, text(metrics.trades)],
+  ]
+  const from = text(data.first)
+  const to = text(data.last)
+  const symbol = text(data.symbol)
+  // 费率在结果包里是字符串小数
+  const taker = percent(typeof costs.taker === 'string' ? Number(costs.taker) : null)
+  const slippage = text(costs.slippage_bps)
+  const run = text(result.run_id)
+  const feeSource = typeof costs.fee_source === 'string' ? costs.fee_source : null
+  return (
+    <section className="kc-run-backtest" aria-label={t`回测结果`}>
+      <p>
+        <Trans>
+          回测 {symbol}，{from} 到 {to}
+        </Trans>
+      </p>
+      <dl className="kc-run-backtest-metrics">
+        {rows.map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {notices.map((notice, at) => (
+        <p key={at} className="kc-run-warn">
+          {typeof notice === 'string' ? notice : JSON.stringify(notice)}
+        </p>
+      ))}
+      <p className="kc-run-strategy-summary">
+        <Trans>
+          吃单费率 {taker}，滑点 {slippage} 基点。编号 {run}
+        </Trans>
+        {feeSource !== null && <> · {feeSource}</>}
+      </p>
+    </section>
+  )
+}

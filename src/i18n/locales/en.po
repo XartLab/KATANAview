@@ -9858,6 +9858,10 @@ msgstr "The binding and progress of a replay account are changed by the adapter 
 msgid "panel.backtest.title"
 msgstr "Backtest"
 
+#: src/connections/service/engine.ts
+msgid "回测没有给出结果"
+msgstr "The backtest returned no result"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.rollbackUnreadable"
