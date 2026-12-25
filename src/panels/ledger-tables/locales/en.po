@@ -246,6 +246,30 @@ msgstr "{instruments, plural, one {instrument.} other {instruments.}}"
 msgid "{label}价"
 msgstr "{label} price"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "{label}已发出，正在从交易所回读"
+msgstr "{label} sent; reading it back from the exchange"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "{label}已挂上"
+msgstr "{label} is in place"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "{label}已撤掉"
+msgstr "{label} removed"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "{label}没从交易所回读到，不能确认结果，请到交易所核对委托"
+msgstr "{label} could not be read back from the exchange, so the result is unconfirmed; check your orders on the exchange"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "{label}没挂上：{why}"
+msgstr "{label} was not placed: {why}"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "{label}没撤掉：{why}"
+msgstr "{label} was not removed: {why}"
+
 #: src/panels/ledger-tables/journal-view.ts
 msgid "{minutes, plural, other {# 分}}"
 msgstr "{minutes, plural, one {# minute} other {# minutes}}"
@@ -443,6 +467,14 @@ msgstr "The exchange cannot add take profit or stop loss to an existing position
 msgid "交易所确认收到"
 msgstr "Exchange acknowledged"
 
+#: src/panels/ledger-tables/position-protect.ts
+msgid "交易所账户没连上，现在不能下单"
+msgstr "The exchange account is not connected, so orders cannot be placed now"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "交易所账户的止盈止损还没有用真实账户实测过。"
+msgstr "Take-profit and stop-loss on exchange accounts have not been tested on a real account yet."
+
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "交易账户"
 msgstr "Trading account"
@@ -577,6 +609,7 @@ msgstr "Fully filled"
 #: src/panels/ledger-tables/ImportDialog.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 #: src/panels/ledger-tables/PendingDialog.tsx
+#: src/panels/ledger-tables/ProtectDialog.tsx
 #: src/panels/ledger-tables/ResetDialog.tsx
 #: src/panels/ledger-tables/RestoreDialog.tsx
 msgid "关闭"
@@ -2105,6 +2138,10 @@ msgstr "Parent and child orders"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "状态"
 msgstr "Status"
+
+#: src/panels/ledger-tables/position-protect.ts
+msgid "现在只能给 OKX 永续合约的持仓单独挂止盈止损，现货要随开仓单一起带"
+msgstr "For now only OKX perpetual positions can get a take-profit or stop-loss on their own; for spot, attach them to the opening order"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "现货"

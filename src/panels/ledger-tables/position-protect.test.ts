@@ -6,6 +6,7 @@ import {
   breakevenPrice,
   draftFrom,
   protectAvailability,
+  protectionReadback,
   protectionChange,
   ticksFromAvg,
   ticksText,
@@ -65,5 +66,48 @@ describe('ticks 与保本价', () => {
     expect(breakevenPrice('100.03', '1', '0.1')).toBe('100.1')
     expect(breakevenPrice('100.03', '-1', '0.1')).toBe('100')
     expect(breakevenPrice('100.03', '1', '0')).toBe('100.03')
+  })
+})
+
+describe('OKX 持仓的入口与回读', () => {
+  const okx = { ...account('sim'), external: { provider: 'okx' } } as never
+  const tradable = { accountId: null, tradable: () => true }
+
+  it('只开给 OKX 永续（单向与分腿），现货不开', () => {
+    const perp = { ...leg, instrument: 'BTCUSDT-PERP.OKX' }
+    expect(protectAvailability([perp], okx, tradable).ok).toBe(true)
+    expect(protectAvailability([{ ...perp, leg: 'short' as never }], okx, tradable).ok).toBe(true)
+    expect(protectAvailability([{ ...leg, instrument: 'BTCUSDT.OKX' }], okx, tradable).ok).toBe(false)
+  })
+
+  it('回读到交易所委托号之前不算挂上；被拒与回读不到带原因', () => {
+    const order = (patch: object) =>
+      ({
+        id: 'o1',
+        accountId: 'a',
+        instrument: 'P',
+        side: 'sell',
+        type: 'stop',
+        state: 'working',
+        price: null,
+        stopPrice: '90',
+        exchangeOrderId: null,
+        comment: '保护单：止损',
+        ...patch,
+      }) as never
+    const read = (patch: object) =>
+      protectionReadback(
+        [order(patch)],
+        new Map(),
+        { accountId: 'a', instrument: 'P', side: 'sell' },
+        { stopLoss: '90' },
+      )[0]
+    expect(read({})).toMatchObject({ state: 'pending' })
+    expect(read({ exchangeOrderId: 'A1' })).toMatchObject({ state: 'done' })
+    expect(read({ comment: '保护单：止损；回读不到' })).toMatchObject({ state: 'failed', why: '回读不到' })
+    expect(read({ state: 'rejected', comment: 'OKX 拒绝：51000' })).toMatchObject({
+      state: 'failed',
+      why: 'OKX 拒绝：51000',
+    })
   })
 })

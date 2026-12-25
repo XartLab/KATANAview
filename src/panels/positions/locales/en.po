@@ -168,6 +168,10 @@ msgid "保本（止损移到开仓价）"
 msgstr "Breakeven (move stop to entry price)"
 
 #: src/panels/positions/PositionsBody.tsx
+msgid "保本止损已发出，是否挂上请在委托表核对"
+msgstr "Breakeven stop sent; check the orders table to see whether it is in place"
+
+#: src/panels/positions/PositionsBody.tsx
 msgid "先联动"
 msgstr "Link first"
 

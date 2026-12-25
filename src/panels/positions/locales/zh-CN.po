@@ -168,6 +168,10 @@ msgid "保本（止损移到开仓价）"
 msgstr "保本（止损移到开仓价）"
 
 #: src/panels/positions/PositionsBody.tsx
+msgid "保本止损已发出，是否挂上请在委托表核对"
+msgstr "保本止损已发出，是否挂上请在委托表核对"
+
+#: src/panels/positions/PositionsBody.tsx
 msgid "先联动"
 msgstr "先联动"
 

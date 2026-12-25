@@ -211,7 +211,12 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
       : { ok: false, why: t`分组行里有几条仓位，展开后在单条仓位上设` }
   const beginProtect = (row: BookRow) => {
     const [leg] = row.legs
-    if (leg) ctx.openPanelDialog('protect', { accountId: leg.accountId, instrument: leg.instrument })
+    if (leg)
+      ctx.openPanelDialog('protect', {
+        accountId: leg.accountId,
+        instrument: leg.instrument,
+        ...(leg.leg !== 'net' ? { leg: leg.leg } : {}),
+      })
   }
   // 保本（#1732 F7，ATAS 的 Breakeven）：止损移到开仓均价（按最小价位取整到不亏的一边），直接经网关设，结果写在视角条右边
   const breakeven = (row: BookRow) => {
@@ -221,10 +226,18 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
       (spec) => spec.ref === leg.instrument,
     )?.tickSize
     void host.execution
-      .setProtection(leg.accountId, leg.instrument, { stopLoss: breakevenPrice(row.avgPrice, leg.qty, tick) })
-      .then((result) =>
-        setNotice(result.ok ? { text: t`止损已移到开仓价`, bad: false } : { text: result.message, bad: true }),
-      )
+      .setProtection(leg.accountId, leg.instrument, {
+        stopLoss: breakevenPrice(row.avgPrice, leg.leg === 'short' ? `-${leg.qty.replace('-', '')}` : leg.qty, tick),
+        ...(leg.leg === 'long' || leg.leg === 'short' ? { leg: leg.leg } : {}),
+      })
+      .then((result) => {
+        if (!result.ok) return setNotice({ text: result.message, bad: true })
+        const exchange = accountMap.get(leg.accountId)?.external?.provider === 'okx'
+        setNotice({
+          text: exchange ? t`保本止损已发出，是否挂上请在委托表核对` : t`止损已移到开仓价`,
+          bad: false,
+        })
+      })
   }
   // 盈亏数字（点或右键）：列出构成它的成交，每笔能追踪（#1992）
   const pnlFills = (row: BookRow) => ctx.openPanelDialog('pnl', { sources: row.sources, label: row.main })

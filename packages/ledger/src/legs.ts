@@ -17,11 +17,20 @@ export const legComment = (tag: typeof PROTECTION_TAG | typeof BRACKET_TAG, leg:
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上，是备注的一部分
   `${tag}：${EXIT_LEG_TEXT[leg]}`
 
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上，是备注的一部分
+export const NOTE_SEPARATOR = '；' as const
+
+/** 给订单备注记场所的话：出场单保留开头的标记（exitLegOf 靠它认），别的单整个换掉。 */
+export const venueNote = (order: { comment: string }, why: string): string =>
+  exitLegOf(order) ? `${order.comment.split(NOTE_SEPARATOR)[0]}${NOTE_SEPARATOR}${why}` : why
+
 /** 这张委托是不是出场单：是，哪一条腿、是不是持仓上的保护单（相对括号单）；不是 null。 */
 export function exitLegOf(order: { comment: string }): { leg: ExitLegName; protection: boolean } | null {
   for (const tag of [PROTECTION_TAG, BRACKET_TAG] as const)
     for (const leg of ['takeProfit', 'stopLoss'] as const)
-      if (order.comment === legComment(tag, leg)) return { leg, protection: tag === PROTECTION_TAG }
+      // 场所的失败原因接在标记后面（venueNote），标记还认得
+      if (order.comment.split(NOTE_SEPARATOR)[0] === legComment(tag, leg))
+        return { leg, protection: tag === PROTECTION_TAG }
   return null
 }
 

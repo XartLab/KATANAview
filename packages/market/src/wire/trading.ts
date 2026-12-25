@@ -267,6 +267,7 @@ export const TRADING_OPS = {
         stopLoss: optionalDecimal,
         takeProfitTrigger: triggerPxType.optional(),
         stopLossTrigger: triggerPxType.optional(),
+        leg: z.enum(['long', 'short']).optional(),
         // 对照 TradingView Paper Trading 分批退出（帮助 43000772334，2026-12-22）。每档是独立的一对。
         levels: z
           .array(z.object({ qty: decimal, takeProfit: decimal, stopLoss: decimal }).strict())

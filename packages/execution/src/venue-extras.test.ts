@@ -35,6 +35,14 @@ async function setup(stub: Partial<Venue> = {}, hedge = false, initial: Partial<
   })
   await ledger.ready
   const memory = new Map<string, string>()
+  // 网关占住的回报写入口，留一份给测试替它写分腿成交
+  const writers = new Map<string, ReturnType<typeof ledger.claimAdapter>>()
+  const claim = ledger.claimAdapter
+  ledger.claimAdapter = (name) => {
+    const writer = claim(name)
+    writers.set(name, writer)
+    return writer
+  }
   const venue: Venue = {
     id: 'stub',
     source: 'sim',
@@ -68,7 +76,7 @@ async function setup(stub: Partial<Venue> = {}, hedge = false, initial: Partial<
   gateway.reports.snapshot(IDENTITY, snapshot({ hedge, ...initial }))
   const [account] = ledger.queryAll({ kind: 'accounts' }) as Account[]
   const orders = () => ledger.queryAll({ kind: 'orders' }) as Order[]
-  return { gateway, ledger, sent, account: account!.id, orders }
+  return { gateway, ledger, sent, account: account!.id, orders, writers }
 }
 
 const limit = (account: string, extra: Record<string, unknown> = {}) =>
@@ -249,5 +257,82 @@ describe('只减仓与双向持仓的腿', () => {
     const net = await setup()
     net.gateway.place(limit(net.account), 'ui')
     expect(net.sent[0]!.posSide ?? null).toBeNull()
+  })
+})
+
+describe('交易所已有持仓单独挂保护单', () => {
+  it('净持仓：两张各自只减仓、不配二选一组（交易所委托号留给场所回报写）', async () => {
+    const env = await setup({}, false, { positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }] })
+    expect(
+      env.gateway.setProtection(env.account, PERP, { takeProfit: '70000', stopLoss: '50000' }, 'ui'),
+    ).toMatchObject({ ok: true })
+    expect(env.sent.map((order) => [order.link, order.reduceOnly, order.side])).toEqual([
+      [null, true, 'sell'],
+      [null, true, 'sell'],
+    ])
+    expect(env.orders().map((order) => order.exchangeOrderId)).toEqual([null, null])
+  })
+
+  async function hedged() {
+    let emit: Parameters<Venue['onUpdate']>[0] = () => {}
+    const canceled: string[] = []
+    const env = await setup(
+      {
+        onUpdate: (listener) => {
+          emit = listener
+          return () => {}
+        },
+        cancel: (id) => {
+          canceled.push(id)
+          return { ok: true, pending: true }
+        },
+      },
+      true,
+    )
+    // 回报写入口眼下不写双向持仓的分腿成交，这里直接替它写
+    const adapter = env.writers.get('okx')!
+    expect(adapter({ type: 'instrument.upsert', spec: SPECS[PERP]! }).ok).toBe(true)
+    let n = 0
+    const trade = (side: 'buy' | 'sell', positionSide: 'long' | 'short', qty: string) => {
+      const made = adapter({
+        type: 'trade.add',
+        account: env.account,
+        trades: [{ instrument: PERP, side, positionSide, qty, price: '60000', time: T - 100 + ++n, execId: `h${n}` }],
+      })
+      expect(made.ok ? '' : JSON.stringify(made.message)).toBe('')
+    }
+    const fill = () =>
+      emit({ orders: [], fills: [{ accountId: env.account, instrument: PERP, orderId: 'x', index: 0 } as never] })
+    return { ...env, canceled, trade, fill }
+  }
+
+  it('双向持仓：按腿挂，只发平仓组合（sell + long、buy + short）', async () => {
+    const env = await hedged()
+    env.trade('buy', 'long', '2')
+    env.trade('sell', 'short', '1')
+    expect(env.gateway.setProtection(env.account, PERP, { stopLoss: '50000' }, 'ui')).toMatchObject({ ok: false })
+    expect(env.sent).toEqual([])
+    env.gateway.setProtection(env.account, PERP, { stopLoss: '50000', leg: 'long' }, 'ui')
+    env.gateway.setProtection(env.account, PERP, { stopLoss: '70000', leg: 'short' }, 'ui')
+    expect(env.sent.map((order) => [order.side, order.posSide, order.qty])).toEqual([
+      ['sell', 'long', '2'],
+      ['buy', 'short', '1'],
+    ])
+  })
+
+  it('双向持仓：没有仓位的腿不发单；一条腿平了只撤它的保护单', async () => {
+    const env = await hedged()
+    env.trade('buy', 'long', '1')
+    expect(env.gateway.setProtection(env.account, PERP, { stopLoss: '70000', leg: 'short' }, 'ui')).toMatchObject({
+      ok: false,
+    })
+    expect(env.sent).toEqual([])
+    env.trade('sell', 'short', '1')
+    env.gateway.setProtection(env.account, PERP, { stopLoss: '50000', leg: 'long' }, 'ui')
+    env.gateway.setProtection(env.account, PERP, { stopLoss: '70000', leg: 'short' }, 'ui')
+    const [longStop] = env.sent
+    env.trade('sell', 'long', '1')
+    env.fill()
+    expect(env.canceled).toEqual([longStop!.id])
   })
 })

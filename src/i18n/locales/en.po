@@ -9147,6 +9147,11 @@ msgstr "Long/short"
 msgid "execution.position.hedgeNoReverse"
 msgstr "Hedge-mode accounts have no reverse: close one side first, then open the other"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.protection.pickLeg"
+msgstr "In hedge mode, choose whether to protect the long or the short position"
+
 #: src/analysis/history-tools.ts
 msgid "双线红"
 msgstr "Two lines red"
@@ -22629,6 +22634,11 @@ msgstr ""
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "读不到本机服务的模型凭据（服务没连上，或不是这一版）。"
 msgstr "Cannot read the local service model credentials (not connected, or an older service)."
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.protection.noLegs"
+msgstr "Cannot read the long/short positions of this hedge-mode account, so stops cannot be set on an existing position yet; attach them to the opening order instead"
 
 #: src/connections/agent/agent-permissions.ts
 msgid "读交易数据"

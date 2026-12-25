@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { canon, D, dec, exitLegOf, isMultiple, type Account, type Order } from '@katanaview/ledger'
+import {
+  canon,
+  D,
+  dec,
+  exitLegOf,
+  isMultiple,
+  NOTE_SEPARATOR,
+  venueNote,
+  type Account,
+  type Order,
+} from '@katanaview/ledger'
 import type {
   Venue,
   VenueLookup,
@@ -332,7 +342,12 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     )
     const outcome = await ('algoClOrdId' in params ? session.rest.submitAlgo(params) : session.rest.submit(params))
     const at = now()
-    if (outcome.kind === 'ok') return emit({ settled: ids })
+    if (outcome.kind === 'ok') {
+      emit({ settled: ids })
+      // 条件单没有推送：保护单下完回读一次，读到了台账才有算法单号（界面凭它说「已挂上」）
+      if ('algoClOrdId' in params && order.reduceOnly) await readBack(order.id, session)
+      return
+    }
     if (outcome.kind === 'unknown') {
       log(`OKX 下单没有回话（${outcome.message}），${order.id} 标待核实，重连后按 clOrdId 核实`)
       return emit({ unverified: [order.id] })
@@ -343,6 +358,52 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       .filter((item): item is Order => item !== undefined)
       .map((item) => rejection(item, why, at))
     emit({ orders, settled: ids })
+  }
+
+  /** 台账里这张单现在的样子，加上要改的几项。 */
+  const touched = (current: Order, patch: Partial<VenueOrderChange>): VenueOrderChange => ({
+    orderId: current.id,
+    state: current.state,
+    filledQty: current.filledQty,
+    avgPrice: current.avgPrice,
+    endedAt: null,
+    ...patch,
+  })
+
+  /** 给这张单记一句场所的话，状态不动。 */
+  const remark = (orderId: string, why: string) => {
+    const current = lookup.order(orderId)
+    if (current) emit({ orders: [touched(current, { comment: venueNote(current, why) })] })
+  }
+
+  /** 按 algoClOrdId 回读条件单：读到等触发的记下算法单号；读不到、价不对写明原因。patch 是改单要改的值。 */
+  async function readBack(
+    orderId: string,
+    session: OkxTradeSession,
+    patch: { stopPrice?: string; price?: string; qty?: string } = {},
+  ) {
+    const found = await session.rest.algoOrder({ algoClOrdId: lookup.clientId(orderId) })
+    const current = lookup.order(orderId)
+    if (!current) return
+    const data = found.kind === 'ok' ? found.data : null
+    const priceRead =
+      patch.stopPrice === undefined || (data?.triggerPx !== undefined && dec(data.triggerPx).eq(dec(patch.stopPrice)))
+    if (data && data.state === 'live' && priceRead)
+      return emit({
+        orders: [
+          touched(current, {
+            ...patch,
+            exchangeOrderId: data.algoId,
+            comment: current.comment.split(NOTE_SEPARATOR)[0],
+          }),
+        ],
+      })
+    if (data && data.state !== 'live') {
+      const change = algoState(current, data.state, now())
+      if (change.endedAt !== null) return emit({ orders: [change] })
+    }
+    const why = found.kind !== 'ok' ? found.message : data === null ? '查不到这张条件单' : `状态 ${data.state}`
+    remark(orderId, `已发出，但从 OKX 回读不到：${why}`)
   }
 
   // ---- 对账：核实待核实的单 ----
@@ -368,7 +429,9 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         if (found.kind !== 'ok') continue
         const at = now()
         if (found.data !== null && 'algoId' in found.data) {
-          emit({ orders: [algoState(order, found.data.state, at)], settled: [order.id] })
+          const change = algoState(order, found.data.state, at)
+          const known = found.data.state === 'live' ? { exchangeOrderId: found.data.algoId } : {}
+          emit({ orders: [{ ...change, ...known }], settled: [order.id] })
           continue
         }
         const group = [order, ...childrenOf(order)]
@@ -531,43 +594,15 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         'algoClOrdId' in request ? checked.session.rest.amendAlgo(request) : checked.session.rest.amend(request)
       void call.then((outcome) => {
         if (outcome.kind === 'ok') {
-          // 条件单改成了：OKX 没有推送（orders 频道只推普通委托），台账里的触发价、委托价、数量由这里改
-          const current = isStandaloneStop(order) ? lookup.order(order.id) : undefined
-          if (current)
-            emit({
-              orders: [
-                {
-                  orderId: current.id,
-                  state: current.state,
-                  filledQty: current.filledQty,
-                  avgPrice: current.avgPrice,
-                  endedAt: null,
-                  ...(patch.stopPrice === undefined ? {} : { stopPrice: patch.stopPrice }),
-                  ...(patch.price === undefined ? {} : { price: patch.price }),
-                  ...(patch.qty === undefined ? {} : { qty: patch.qty }),
-                },
-              ],
-            })
+          // 条件单改成了：OKX 没有推送（orders 频道只推普通委托），回读到了才改台账里的触发价、委托价、数量
+          if (isStandaloneStop(order)) void readBack(order.id, checked.session, patch)
           return
         }
         const why =
           outcome.kind === 'rejected'
             ? `OKX 拒绝改单：${outcome.message}（${outcome.code}）`
             : `改单没有回话：${outcome.message}，以 OKX 的实际委托为准`
-        const current = lookup.order(order.id)
-        if (!current) return
-        emit({
-          orders: [
-            {
-              orderId: current.id,
-              state: current.state,
-              filledQty: current.filledQty,
-              avgPrice: current.avgPrice,
-              endedAt: null,
-              comment: why,
-            },
-          ],
-        })
+        remark(order.id, why)
       })
       return { ok: true, pending: true }
     },
@@ -691,9 +726,10 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
                 },
               ],
             })
-          log(
-            `OKX 撤条件单没成功（${outcome.kind === 'rejected' ? `${outcome.code} ${outcome.message}` : outcome.message}）：${order.id}`,
-          )
+          const why = outcome.kind === 'rejected' ? `${outcome.code} ${outcome.message}` : outcome.message
+          log(`OKX 撤条件单没成功（${why}）：${order.id}`)
+          // 保护单撤不掉要让人看见：它还留在交易所，之后可能触发
+          if (exitLegOf(order)) remark(order.id, `撤单没成功，请到 OKX 核对：${why}`)
         })
         return { ok: true, pending: true }
       }
@@ -725,9 +761,9 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       }
       void rest.cancel({ instId: meta.instId, clOrdId: lookup.clientId(order.id) }).then((outcome) => {
         if (outcome.kind !== 'ok') {
-          log(
-            `OKX 撤单没成功（${outcome.kind === 'rejected' ? `${outcome.code} ${outcome.message}` : outcome.message}）：${order.id}`,
-          )
+          const why = outcome.kind === 'rejected' ? `${outcome.code} ${outcome.message}` : outcome.message
+          log(`OKX 撤单没成功（${why}）：${order.id}`)
+          if (exitLegOf(order)) remark(order.id, `撤单没成功，请到 OKX 核对：${why}`)
           return
         }
         // 入场单还一手没成交就撤了：随它挂的止盈止损一起作废（成交了一部分的，出场单留着保护已成交的那部分）
