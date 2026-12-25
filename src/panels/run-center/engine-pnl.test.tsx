@@ -19,6 +19,11 @@ describe('引擎报的浮盈', () => {
     expect(missing).not.toContain('>0<')
   })
 
+  it('不是当天的价带日期', () => {
+    expect(html(<EnginePnl value="1" priceTs={Date.now() - 3 * 86_400_000} />)).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:/)
+    expect(html(<EnginePnl value="1" priceTs={Date.now()} />)).not.toMatch(/\d{4}-\d{2}-\d{2}/)
+  })
+
   it('账户：旧引擎不画，空数组写没有持仓，有值写合计和手工部分', () => {
     const account = { accountId: 'a', balances: [] }
     expect(html(<AccountPnl account={account} />)).toBe('')
