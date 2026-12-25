@@ -171,3 +171,29 @@ test('backtest-start：引擎断了、交易锁着都先等，好了自动打开
   await page.getByRole('button', { name: '交易锁' }).click()
   await expect(dialogOf(page)).toContainText(`时间序列动量 · ${VERSION}`)
 })
+
+test('backtest-start：手动启动时，在品种和参数框按回车不启动', async ({ page, engine, rig: _rig }) => {
+  test.setTimeout(150_000)
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  await dialog.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await page
+    .getByRole('region', { name: /^运行中心/ })
+    .getByRole('button', { name: '启动策略', exact: true })
+    .click()
+  await dialog.getByRole('button', { name: `时间序列动量 · ${VERSION}` }).click()
+  const start = dialog.getByRole('button', { name: '启动', exact: true })
+  for (const name of ['品种', '实例名', '本金（USDT）', '最大仓位']) {
+    const box = dialog.getByLabel(name, { exact: true })
+    await box.click()
+    await box.press('End')
+    await box.press('Enter')
+    await expect(start).toBeEnabled()
+  }
+  await shot(page, 'enter-does-not-start')
+  // 回车若已发出去，点「启动」会撞上同名实例；只许有这一次。
+  await start.click()
+  await expect(dialog).toHaveCount(0)
+  expect(engine.commands.filter((item) => (item as { type: string }).type === 'instance.create')).toHaveLength(1)
+})

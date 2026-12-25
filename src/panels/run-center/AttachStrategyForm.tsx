@@ -207,10 +207,8 @@ export function AttachStrategyForm({
       <form
         className="kc-run-attach"
         aria-label={t`启动策略`}
-        onSubmit={(event) => {
-          event.preventDefault()
-          void submit()
-        }}
+        // 回车只确认这一格的输入。启动会真的下单，只认「启动」按钮，不走表单提交。
+        onSubmit={(event) => event.preventDefault()}
       >
         {loadError && (
           <p className="kc-run-note-inline is-warn" role="alert">
@@ -393,7 +391,6 @@ export function AttachStrategyForm({
                 {notice}
               </p>
             )}
-            <button type="submit" hidden />
           </>
         )}
       </form>
