@@ -50,12 +50,6 @@ msgstr "{0} 分钟"
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
 
-#. placeholder {0}: instance.id
-#. placeholder {1}: instance.account
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
-msgstr "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
-
 #. placeholder {0}: Math.floor(minutes / 60)
 #. placeholder {1}: minutes % 60
 #: src/panels/run-center/task-runs-model.ts
@@ -146,7 +140,6 @@ msgid "{instrument} 这个仓位没有止损单，没有任何保护。"
 msgstr "{instrument} 这个仓位没有止损单，没有任何保护。"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
-#: src/panels/run-center/InstanceParamsForm.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}：{from} → {to}"
 
@@ -452,10 +445,6 @@ msgstr "例：核对仓位"
 #: src/panels/run-center/TaskForm.tsx
 msgid "保存"
 msgstr "保存"
-
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "保存参数"
-msgstr "保存参数"
 
 #: src/panels/run-center/Channels.tsx
 msgid "保存并发测试消息"
@@ -787,10 +776,6 @@ msgstr "参数"
 msgid "参数 {0}"
 msgstr "参数 {0}"
 
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "参数已保存"
-msgstr "参数已保存"
-
 #: src/panels/run-center/task-runs-model.ts
 msgid "发出 {sent}"
 msgstr "发出 {sent}"
@@ -816,7 +801,6 @@ msgstr "发给"
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
-#: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunPushes.tsx
@@ -856,6 +840,10 @@ msgstr "只能填数字"
 #: src/panels/run-center/run-center-model.ts
 msgid "只能用字母、数字、下划线，1–20 个"
 msgstr "只能用字母、数字、下划线，1–20 个"
+
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。"
+msgstr "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
@@ -1844,10 +1832,6 @@ msgstr "改单"
 msgid "改参数"
 msgstr "改参数"
 
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "改实盘参数"
-msgstr "改实盘参数"
-
 #: src/panels/run-center/run-center-model.ts
 msgid "改配置"
 msgstr "改配置"
@@ -1980,10 +1964,6 @@ msgstr "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
 #: src/panels/run-center/run-center-model.ts
 msgid "暂停"
 msgstr "暂停"
-
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "暂停后才能改"
-msgstr "暂停后才能改"
 
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "暂无事件"
@@ -2190,7 +2170,6 @@ msgid "正值为不利滑点，负值为有利滑点"
 msgstr "正值为不利滑点，负值为有利滑点"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
-#: src/panels/run-center/InstanceParamsForm.tsx
 msgid "正在保存…"
 msgstr "正在保存…"
 
@@ -2546,14 +2525,6 @@ msgstr "研究合约与执行端的可交易品种不匹配"
 #: src/panels/run-center/strategy/analysis.ts
 msgid "确认"
 msgstr "确认"
-
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "确认修改"
-msgstr "确认修改"
-
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "确认修改实盘实例的参数"
-msgstr "确认修改实盘实例的参数"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "确认全部已升级的提醒"
@@ -3022,8 +2993,8 @@ msgid "这个任务还没有写出过报告：跑完一次才能预览和测试�
 msgstr "这个任务还没有写出过报告：跑完一次才能预览和测试发送"
 
 #: src/panels/run-center/InstanceParamsForm.tsx
-msgid "这个实例对应的策略库条目没有参数说明，改不了参数。"
-msgstr "这个实例对应的策略库条目没有参数说明，改不了参数。"
+msgid "这个实例对应的策略库条目没有参数说明。"
+msgstr "这个实例对应的策略库条目没有参数说明。"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "这个服务没有推送渠道，存了也不会推"
