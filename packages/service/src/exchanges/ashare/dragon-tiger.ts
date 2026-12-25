@@ -411,10 +411,10 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
         if (stored) return stored
       }
       // 几十只票要取两三分钟，比请求方等的久：同一天只跑一份、不跟着某个请求方取消，等不及的先回「还在取」，取完下一次就有。
-      const failure = seatFailures.get(date)
-      if (failure && now() < failure.until) throw failure.error
       const draft = seatDrafts.get(date)
       if (draft && now() < draft.until) return draft.table
+      const failure = seatFailures.get(date)
+      if (failure && now() < failure.until) throw failure.error
       signal?.throwIfAborted()
       const job = seatJobs.get(date) ?? startDay(date)
       let timer: ReturnType<typeof setTimeout> | undefined

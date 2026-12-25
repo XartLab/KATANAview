@@ -24,7 +24,7 @@ export type TileSource = {
   incomplete: string | null
   /** 最近这一次没取到的原因（之后又取到了就没有）。 */
   error: Problem | null
-  /** error 说的是本来就没有（那天没存过、还没出），不是取坏了。 */
+  /** error 说的是本来就没有（那天没存过、非交易日），不是取坏了。 */
   absent: boolean
 }
 

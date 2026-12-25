@@ -14,7 +14,7 @@ export type Fetching = { readonly name: string; readonly source: string | null }
 export type FetchOutcome = {
   readonly rows: number
   readonly error?: Problem
-  /** 出错时：不是取坏了，是本来就没有（那天没存过、还没出、非交易日）。 */
+  /** 出错时：不是取坏了，是本来就没有（那天没存过、非交易日）。 */
   readonly absent?: boolean
   readonly asOf?: number
   readonly origin?: FetchOrigin

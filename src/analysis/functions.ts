@@ -105,8 +105,11 @@ function reasonText(error: unknown): Problem {
   }
   return msg`取数失败，服务没有说原因`
 }
-/** 本来就没有的几种原因（wire/protocol.ts 的 Reason.code）：不是取坏了，格头不当故障报。 */
-const ABSENT: ReadonlySet<unknown> = new Set(['source_unsupported', 'non_trading_day', 'not_ready'])
+/**
+ * 本来就没有的原因（wire/protocol.ts 的 Reason.code）：不是取坏了，格头不当故障报。
+ * not_ready 不在内：上游不通、这一轮没存上也报它，当成「没有」会藏掉故障。
+ */
+const ABSENT: ReadonlySet<unknown> = new Set(['source_unsupported', 'non_trading_day'])
 const isAbsent = (error: unknown): boolean =>
   ABSENT.has((error as { reason?: { code?: unknown } } | null | undefined)?.reason?.code)
 const noFeed = (symbol: string) => unavailable(msg`没有连接提供 ${symbol} 的行情`)
