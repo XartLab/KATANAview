@@ -529,13 +529,43 @@ describe('资金流向、人气榜、分时、快讯（#1801）', () => {
     })
   })
 
-  it('快讯：新的在前；正文去掉重复的【标题】，标红的是重点，关联的只留沪深京股票', async () => {
+  it('快讯：三家归并、新的在前，写明哪几家报的；会员内容、英文版、广告不收', async () => {
     const source = await connect()
     const table = await source.query!('cn.news', {}, signal)
-    expect(table.rows.map((row) => row.title)).toEqual(['Fake headline 3', 'Fake headline 2', 'Fake headline 1'])
-    expect(table.rows[1]).toMatchObject({ summary: 'Fake body text 2.', important: true, symbols: '600519.XSHG' })
-    expect(table.rows[0]).toMatchObject({ important: false, symbols: null, time: EVENING - 60_000 })
-    expect(table).toMatchObject({ asOf: EVENING - 60_000, source: { provider: 'eastmoney' } })
+    expect(table.rows.map(({ title, sources }) => ({ title, sources }))).toEqual([
+      { title: 'Fake headline 3', sources: 'eastmoney' },
+      { title: 'Fake headline 2', sources: 'jin10,eastmoney' },
+      { title: 'Fake telegraph 9', sources: 'cls' },
+      { title: 'Fake headline 1', sources: 'eastmoney' },
+    ])
+    // 标题、正文、时刻是金十那条的；重点与关联的股票几家合起来。
+    expect(table.rows[1]).toMatchObject({
+      summary: '',
+      important: true,
+      symbols: '600519.XSHG',
+      time: EVENING - 6 * 60_000,
+    })
+    expect(table.rows[2]).toMatchObject({ important: true, symbols: '600519.XSHG', subjects: 'Fake theme' })
+    expect(table).toMatchObject({ asOf: EVENING - 60_000, source: { provider: 'jin10+cls+eastmoney' } })
+    expect(table.source.incomplete).toBeUndefined()
+  })
+
+  it('快讯一家坏了照给别家并写明缺谁，重点资讯同样；三家都坏了才失败', async () => {
+    const source = await connect()
+    fake!.fail('cls', 502)
+    const table = await source.query!('cn.news', {}, signal)
+    expect(table.rows.map((row) => row.sources)).toEqual(['eastmoney', 'jin10,eastmoney', 'eastmoney'])
+    expect(table.source.incomplete).toContain('Market news unavailable (cls): ')
+    const key = await source.query!('cn.keyNews', {}, signal)
+    expect(key.source).toMatchObject({
+      provider: 'jin10+eastmoney+cninfo',
+      incomplete: expect.stringContaining('Market news unavailable (cls): '),
+    })
+    const down = await connect()
+    for (const upstream of ['jin10', 'cls', 'emnews'] as const) fake!.fail(upstream, 502)
+    await expect(down.query!('cn.news', {}, signal)).rejects.toMatchObject({
+      message: expect.stringMatching(/金十快讯.*财联社电报.*东方财富快讯/),
+    })
   })
 })
 

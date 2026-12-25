@@ -43,6 +43,7 @@ import { rowsOf, type Row } from './tables'
 import { BadgeView } from './views/BadgeView'
 import { BarListView } from './views/BarListView'
 import { FeedView } from './views/FeedView'
+import { missingNewsNames } from './news-source'
 import { SeriesView } from './views/SeriesView'
 import { MarketHeat } from './adapters/MarketHeat'
 import { LadderBoard } from './adapters/LadderBoard'
@@ -466,6 +467,10 @@ const FeedApi = {
         .describe('类型的取值 → 显示的字，如 { "rocket_launch": "火箭发射" }；没列的原样写'),
       valueField: z.string().optional().describe('数值的字段'),
       detailField: z.string().optional().describe('第二行说明的字段（如涨停原因），灰字、一行'),
+      sourceField: z
+        .string()
+        .optional()
+        .describe('来源编号的字段（如快讯的 sources，几家用「,」连起来），写在名字后面'),
       format: format.optional().describe('数值的写法，默认 auto'),
       keyField: z.string().optional().describe('认一条的字段；不给按时刻加名字认（新来的短暂高亮）'),
       link: z.string().optional().describe('点一行联动的字段'),
@@ -1176,7 +1181,12 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             value: props.valueField,
             key: props.keyField,
             detail: props.detailField,
+            source: props.sourceField,
           }}
+          missing={missingNewsNames(
+            i18n,
+            (props.rows as { source?: { incomplete?: unknown } } | null)?.source?.incomplete,
+          )}
           format={props.format}
           typeLabels={props.map}
           reason={data.reason}

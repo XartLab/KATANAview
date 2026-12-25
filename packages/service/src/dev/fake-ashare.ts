@@ -402,6 +402,8 @@ export type FakeAshare = {
       | 'sinamem'
       | 'thshot'
       | 'emnews'
+      | 'jin10'
+      | 'cls'
       | 'sinaq'
       | 'cffex'
       | 'cninfo',
@@ -567,6 +569,41 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
         fastNewsList: [item(3, 1, false, []), item(2, 5, true, ['1.600519', '90.BK0800']), item(1, 30, false, [])],
       },
     }
+  }
+
+  /** 金十快讯：headline 2 比东方财富早 1 分钟报；另有一条会员内容、一条英文版。形状照 2026-12-26 的真实响应（exchanges/ashare/jin10.ts）。 */
+  function jin10News(): string {
+    const item = (index: number, minutesAgo: number, channel: number[], data: Record<string, unknown>) => ({
+      id: `2026111200000${index}`,
+      time: new Date(now() + BEIJING - minutesAgo * 60_000).toISOString().slice(0, 19).replace('T', ' '),
+      type: 0,
+      important: 0,
+      channel,
+      data: { title: '', ...data },
+    })
+    const list = [
+      item(4, 2, [1], { content: '', lock: true }),
+      item(5, 3, [5], { content: 'English edition.' }),
+      item(2, 6, [1, 3], { content: '<b>Fake headline 2</b>' }),
+    ]
+    return `var newest = ${JSON.stringify(list)};`
+  }
+
+  /** 财联社电报：一条独有的（挂了股票与题材）、一条广告。签名不对照上游回 errno 10012。 */
+  function clsNews(query: URLSearchParams) {
+    const sign = query.get('sign')
+    if (sign !== 'd41556984a26bb242d388ce81c66a176') return { errno: '10012', msg: 'bad sign' }
+    const item = (id: number, minutesAgo: number, ad: number) => ({
+      id,
+      ctime: Math.floor((now() - minutesAgo * 60_000) / 1000),
+      title: `Fake telegraph ${id}`,
+      content: `Fake telegraph body ${id}.`,
+      level: 'B',
+      is_ad: ad,
+      subjects: [{ subject_name: 'Fake theme' }],
+      stock_list: [{ StockID: 'sh600519', name: 'Fake' }],
+    })
+    return { errno: 0, msg: '', data: { roll_data: [item(9, 10, 0), item(8, 11, 1)] } }
   }
 
   function eastmoney(query: URLSearchParams) {
@@ -934,6 +971,8 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
         ).replace(/[\u0080-￿]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`),
       )
     if (upstream === 'thshot') return send(response, 200, fakeHotList(url.searchParams.get('list_type') ?? ''))
+    if (upstream === 'jin10') return send(response, 200, jin10News(), 'application/javascript')
+    if (upstream === 'cls') return send(response, 200, clsNews(url.searchParams))
     if (upstream === 'emnews') return send(response, 200, fastNews())
     if (upstream === 'sinaq') {
       if (url.pathname === '/sinaq/kline')
@@ -1049,6 +1088,8 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       sinaMoneyflow: `${base}/sinamf/MoneyFlow`,
       sinaMembers: `${base}/sinamem/getHQNodeData`,
       eastmoneyF10: `${base}/emf10/securities/api/data/v1/get`,
+      jin10News: `${base}/jin10/flash_newest.js`,
+      clsNews: `${base}/cls/v1/roll/get_roll_list`,
       eastmoneyNews: `${base}/emnews/comm/web/getFastNewsList`,
       sinaQuote: `${base}/sinaq/list=`,
       sinaFuturesKline: `${base}/sinaq/kline`,

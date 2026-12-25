@@ -1129,6 +1129,10 @@ msgstr "Tool call"
 msgid "左组"
 msgstr "Left group"
 
+#: src/panels/kit/symbol/provider-name.ts
+msgid "巨潮资讯"
+msgstr "CNINFO"
+
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "已不存在的账户"
 msgstr "Account no longer exists"
@@ -2364,6 +2368,10 @@ msgstr "Resize column \"{0}\""
 msgid "调整设置栏宽度"
 msgstr "Resize settings bar"
 
+#: src/panels/kit/symbol/provider-name.ts
+msgid "财联社"
+msgstr "CLS"
+
 #: src/panels/kit/symbol/symbol-favorites.ts
 msgid "资产代码不对"
 msgstr "Invalid asset symbol"
@@ -2580,6 +2588,10 @@ msgstr "Retry"
 #: src/panels/kit/market/DirectoryFailures.tsx
 msgid "重试{name}"
 msgstr "Retry {name}"
+
+#: src/panels/kit/symbol/provider-name.ts
+msgid "金十"
+msgstr "Jin10"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "锁定"

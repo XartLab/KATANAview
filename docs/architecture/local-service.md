@@ -495,11 +495,11 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 | `query`（续） | 新浪资金流向 `MoneyFlow.ssl_bkzj_bk`、`ssl_bkzj_ssggzj` | 标准定义在市场包 `wire/cn/flows.ts`（#1801，适配器 `sina-flow.ts`）：`cn.fundFlow`（参数 `type`：`industry` / `concept`，新浪的板块分法，一页 500 取完）一个板块一行，按净流入从多到少，带流入、流出、净流入占成交额、领涨股；`cn.stockFlow`（参数 `side?`：`inflow` 默认 / `outflow`）主力净流入或净流出最多的一页 100 只，只留股票（ETF、债券筛掉），主力是新浪页面的口径。上游没有时间戳，描述的时刻按交易日推。和复权因子共用新浪那一个请求口（5 秒） |
 | `query`（续） | 同花顺热榜 `dq.10jqka.com.cn/fuyao/hot_list_data/out/hot_list/v1/stock` | `cn.hotStocks`（参数 `list`：`popularity` 人气榜 / `soaring` 飙升榜，一小时榜；定义在 `wire/cn/attention.ts`，适配器 `ths-hot.ts`）：名次、涨跌幅、热度、名次变化、几天几板标签、概念标签；上游的 AI 解读不收。和涨停揭秘共用同花顺的请求口 |
 | `query`（续） | 腾讯分时 `appstock/app/day/query` | `cn.intraday`（参数 `symbol?`，不写是上证、深证成指、创业板指、科创 50、深证综指；定义在 `wire/cn/intraday.ts`，适配器 `intraday.ts`）：最近一个有点的交易日每分钟一行（15:00 之后的盘后固定价格交易不收），带按昨收算的涨跌幅、累计成交额，和上一个交易日同一「HH:MM」的累计成交额。走腾讯 K 线的三个入口 |
-| `query`（续） | 东方财富快讯 `np-weblist.eastmoney.com/comm/web/getFastNewsList` | `cn.news`（无参数，定义在 `wire/cn/attention.ts`，适配器 `news.ts`）：最近 50 条 7×24 快讯，新的在前：时刻、标题、正文（去掉开头重复的【标题】）、是否标红、关联的沪深京股票。自己一个请求口 |
+| `query`（续） | 金十 `www.jin10.com/flash_newest.js`、财联社电报 `www.cls.cn/v1/roll/get_roll_list`、东方财富快讯 `np-weblist.eastmoney.com/comm/web/getFastNewsList` | `cn.news`（无参数，定义在 `wire/cn/attention.ts`，适配器 `news.ts`，三家的解析在 `jin10.ts`、`cls.ts`、`eastmoney-news.ts`）：每家最近 50 条，归并成一件一行，新的在前：时刻、标题、正文（去掉重复的【标题】与报头日期）、来源标没标重点、关联的沪深京股票、题材、哪几家报的。归并走重点资讯同一套（data-engine 的 `ashare/news.rs`），代表条目按金十、财联社、东方财富的先后取。三家各一个请求口、各缓存 60 秒；一家失败照给别家，`source.incomplete` 写 `Market news unavailable (编号): 原因`，三家都失败才报错。金十会员内容（`lock`）与英文频道（5）不收，财联社广告不收；财联社的签名是 md5(sha1(排好序的查询串))，按参数算。`cn.keyNews`（`key-news.ts`）拿三家没归并过的条目跟巨潮公告一起归并一次 |
 
 - **真接口核对**（2026-10-23）：分钟线标的是柱的结束时刻；腾讯 K 线的量主板是手、科创板是股，东方财富北交所是手。腾讯分钟线 `web.ifzq` 会 301 到解析不了的域名，所以 proxy 入口排第一；东方财富在 `beg=0` 时不管 `lmt`、回全部历史，所以没给起点时按根数估一个起点。
 - **限频与熔断**（`http.ts`）：每家一个请求口，串行发；腾讯间隔 150 毫秒、东方财富 1.2 秒加 0–0.4 秒抖动、通达信 1 秒、新浪 5 秒、同花顺 1 秒；403 不重试；连续 3 次失败停 1 分钟，期间直接报原因，「暂停到几点」写北京时间（`zone`，别的数据源不给是 UTC）。腾讯 K 线的三个入口各自冷却 2 分钟。
-  东方财富按域名分五个请求口：push2ex（涨停四池、异动、涨跌分布）、push2 一族（K 线、clist）、push2delay（ulist.np）、datacenter-web（龙虎榜）、快讯，各自排队与熔断。
+  东方财富按域名分五个请求口：push2ex（涨停四池、异动、涨跌分布）、push2 一族（K 线、clist）、push2delay（ulist.np）、datacenter-web（龙虎榜）、快讯，各自排队与熔断；金十、财联社各一个。
   2026-11-12 从境外出口（悉尼）实测：push2 一族连接超时、nginx 502、发完请求被断开、正文读到一半停住，push2ex 与 datacenter-web 约 0.4 秒都回；原先共用一个口时，push2 连败三次的熔断把涨停四池也停了，排在 15 秒超时后面的请求跟着等（#1801）。
   失败原因一律中文：连不上时按 undici 的错误码写（建立连接超时、对方断开了连接……），正文读到一半超时写「请求超时（正文没读完）」，不漏英文原文。
   资金流向、人气榜、分时、快讯的表按参数缓存（盘中 60 秒、盘后 10 分钟，资金流向盘中 50 秒，快讯 60 秒；`table-cache.ts`），看板上几个格子同时取同一张表只问一次上游。

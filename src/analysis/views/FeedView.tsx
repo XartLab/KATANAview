@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useEffect, useRef, useState } from 'react'
 import { useRowSequence } from '../adapters/row-sequence'
+import { newsSourceNames } from '../news-source'
 import { formatValue, plainText, type ValueFormat } from '../format'
 import type { TableRow } from '../table-rows'
 import { formatTime } from '../../time/format'
@@ -17,6 +19,8 @@ export type FeedFields = {
   key?: string
   /** 第二行的说明（涨停原因这类一段话），整行宽、灰字、一行放不下截断。 */
   detail?: string
+  /** 来源的编号（几家用「,」连起来）：换成名字写在标题后面。 */
+  source?: string
 }
 
 /** 新来的一条高亮多久（毫秒）。 */
@@ -36,6 +40,7 @@ export function FeedView({
   rowLabel,
   symbolOf,
   exchangeZone,
+  missing = [],
 }: {
   rows: readonly TableRow[]
   fields: FeedFields
@@ -49,7 +54,10 @@ export function FeedView({
   symbolOf?: (row: TableRow) => string | undefined
   /** 这张表的钟点属于哪个交易所时区（TableData.exchangeZone）：时间默认按它写，全局显示时区选了别的才听全局的。 */
   exchangeZone?: string | null
+  /** 几家合成的流里没取到的几家：顶上写一句，已有的照画。 */
+  missing?: readonly string[]
 }) {
+  const { t, i18n } = useLingui()
   // 显示时区变了要重画时间（决策记录 0023）。
   const zone = datasetZone(useDisplayZone(), exchangeZone ?? null)
   const keyOf = (row: TableRow) =>
@@ -84,13 +92,15 @@ export function FeedView({
   )
   if (rows.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
   return (
-    <ol className="kc-an-feed" ref={scope}>
+    <ol className={`kc-an-feed${fields.source ? ' has-source' : ''}`} ref={scope}>
+      {missing.length > 0 && <li className="kc-an-feed-missing">{t`${missing.join(t`、`)}暂时没取到`}</li>}
       {sorted.map((row) => {
         const key = keyOf(row)
         const time = row[fields.time]
         const value = fields.value ? formatValue(row[fields.value], format, { zone }) : null
         const type = plainText(row[fields.type])
         const detail = fields.detail ? plainText(row[fields.detail]) : ''
+        const from = fields.source ? newsSourceNames(i18n, row[fields.source]) : []
         const opened = current !== null && symbolOf?.(row) === current
         return (
           <li
@@ -130,6 +140,7 @@ export function FeedView({
               {typeof time === 'number' && Number.isFinite(time) ? formatTime(time, false, zone) : '—'}
             </span>
             <span className="kc-an-feed-name">{plainText(row[fields.name]) || '—'}</span>
+            {fields.source && <span className="kc-an-feed-source">{from.join(' · ')}</span>}
             <span className="kc-an-feed-type">{typeLabels?.[type] ?? type}</span>
             {value && <span className={`kc-an-feed-value${value.tone ? ` is-${value.tone}` : ''}`}>{value.text}</span>}
             {detail && <span className="kc-an-feed-detail">{detail}</span>}

@@ -1841,7 +1841,7 @@ const cnIntraday = (): AnalysisDefinition => ({
   ],
 })
 
-/** 大盘直播：东方财富 7×24 快讯，新的在上面；第二行是正文，标红的重点写「重要」。 */
+/** 大盘直播：金十、财联社、东方财富的快讯，新的在上面，同一件事一行并写是哪几家报的；第二行是正文，来源标了重点的写「重要」。 */
 const cnNews = (): AnalysisDefinition => ({
   title: t`大盘直播`,
   components: [
@@ -1854,6 +1854,7 @@ const cnNews = (): AnalysisDefinition => ({
       typeField: 'important',
       map: { true: t`重要`, false: '' },
       detailField: 'summary',
+      sourceField: 'sources',
       keyField: 'id',
       limit: BOARD_ROWS.live,
     },

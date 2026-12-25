@@ -58,6 +58,7 @@ msgstr ", skipped {skipped, plural, one {# duplicate} other {# duplicates}}"
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
+#: src/analysis/views/FeedView.tsx
 #: src/connections/connect/connection-view.ts
 #: src/ledger/csv.ts
 #: src/shell/AccountSummary.tsx
@@ -757,6 +758,16 @@ msgstr "{0}/min"
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "{0}填得不对。"
 msgstr "{0} is not valid."
+
+#. placeholder {0}: missing.join(t`、`)
+#: src/analysis/views/FeedView.tsx
+msgid "{0}暂时没取到"
+msgstr "{0} unavailable for now"
+
+#. placeholder {0}: missing.join(t`、`)
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "{0}暂缺"
+msgstr "{0} unavailable"
 
 #. placeholder {0}: mark.streak
 #. placeholder {0}: member.streak
@@ -1519,6 +1530,10 @@ msgstr "{name} ({why})"
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "{name}同名的全部"
 msgstr "All matching {name}"
+
+#: src/analysis/key-news-catalog.tsx
+msgid "{name}快讯"
+msgstr "{name} news"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -5641,7 +5656,7 @@ msgstr "Earnings"
 msgid "东京"
 msgstr "Tokyo"
 
-#: src/analysis/key-news-catalog.tsx
+#: src/analysis/news-source.ts
 msgid "东方财富"
 msgstr "Eastmoney"
 
@@ -7332,10 +7347,6 @@ msgstr "Announcements and shareholding changes"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-announcements.title"
 msgstr "Announcements and holdings changes"
-
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "公告暂缺"
-msgstr "Announcements unavailable"
 
 #: src/analysis/premarket-tools.ts
 msgid "公告条数"
@@ -11740,7 +11751,7 @@ msgstr "Book, depth curve and trades on the left, chart in the middle and order 
 msgid "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
 msgstr "Watchlist on the left, chart in the middle, book, depth curve and trades on the right. Account and journal below."
 
-#: src/analysis/key-news-catalog.tsx
+#: src/analysis/news-source.ts
 msgid "巨潮资讯"
 msgstr "CNINFO"
 
@@ -13215,10 +13226,6 @@ msgstr "News"
 #: src/analysis/ashare-tools.ts
 msgid "快讯与公告去重归并后分出重点（来源标红、监管政策关键字、涉及自选持仓），首屏 6 张卡加更多，可按来源、重点、自选与关键字筛；点品种联动"
 msgstr "News and announcements merged and split into key items (flagged by the source, regulatory or policy keywords, touching your watchlist or holdings): six cards up front plus more, filterable by source, key, watchlist and keyword; click a symbol to link it"
-
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "快讯暂缺"
-msgstr "News unavailable"
 
 #: src/shell/menus/MainMenu.tsx
 msgid "快速上手"
@@ -17047,7 +17054,7 @@ msgstr "Sim"
 msgid "market.venue.sim.name"
 msgstr "Simulated"
 
-#: src/analysis/key-news-catalog.tsx
+#: src/analysis/news-source.ts
 #: src/connections/agent/alice-sim.ts
 #: src/connections/connect/connection.ts
 msgid "模拟"
@@ -22481,6 +22488,10 @@ msgstr "Earnings"
 msgid "财经快讯"
 msgstr "Market news"
 
+#: src/analysis/news-source.ts
+msgid "财联社"
+msgstr "CLS"
+
 #: src/connections/connect/connection-list.ts
 #: src/shell/agents/handover-model.ts
 msgid "账户"
@@ -25071,8 +25082,8 @@ msgid "重点 {keyTotal} · 共 {total} 条"
 msgstr "{keyTotal} key · {total} total"
 
 #: src/analysis/adapters/KeyNewsView.tsx
-msgid "重点按规则判：来源标红、标题含监管或政策关键字（证监会、交易所、央行、国务院、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。首屏是最新的 6 条重点。"
-msgstr "Key items follow fixed rules: flagged by the source, a regulatory or policy keyword in the headline (CSRC, exchanges, the central bank, the State Council, RRR or rate cuts and so on), or a watchlist or holding symbol. Reports of the same event are merged when their headlines match without punctuation, or read alike with the same numbers. The top shows the latest 6 key items."
+msgid "重点按规则判：来源标了重点、标题含监管或政策关键字（证监会、交易所、央行、国务院、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。几家都报时标题与正文按金十、财联社、东方财富的先后取。首屏是最新的 6 条重点。"
+msgstr "Key items follow fixed rules: flagged by the source, a regulatory or policy keyword in the headline (CSRC, exchanges, the central bank, the State Council, RRR or rate cuts and so on), or a watchlist or holding symbol. Reports of the same event are merged when their headlines match without punctuation, or read alike with the same numbers. When several outlets report it, the headline and text come from Jin10 first, then CLS, then Eastmoney. The top shows the latest 6 key items."
 
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/ashare-tools.ts
@@ -25172,6 +25183,10 @@ msgstr "Turnover: last 3 min against today's average"
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "量能较前日"
 msgstr "Turnover vs prev."
+
+#: src/analysis/news-source.ts
+msgid "金十"
+msgstr "Jin10"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/money-shift-tool.ts

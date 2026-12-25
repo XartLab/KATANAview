@@ -25,6 +25,10 @@ export type AshareEndpoints = {
   thsHot: string
   /** 新浪资金流向的接口前缀（{前缀}.ssl_bkzj_bk）。 */
   sinaMoneyflow: string
+  /** 金十数据首页的最新快讯。 */
+  jin10News: string
+  /** 财联社电报。 */
+  clsNews: string
   /** 东方财富 7×24 快讯。 */
   eastmoneyNews: string
   /** 新浪行情（外盘、全球指数、国内期货主连）的接口前缀（{前缀}{代码,代码}）。 */

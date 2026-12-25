@@ -7,6 +7,16 @@ use std::collections::{HashMap, HashSet};
 /// 两条标题算同一事件的相似度下限（字二元组 Dice，0–1）。
 pub const SAME_EVENT_SIMILARITY: f64 = 0.6;
 
+/// 几家都报时用谁的标题与正文，前面的优先（用户 2026-12-26 定：金十 > 财联社 > 东方财富）；不在表里的（公告、模拟源）排在后面，同级取最新一条。
+const SOURCE_ORDER: &[&str] = &["news:jin10", "news:cls", "news:eastmoney"];
+
+fn source_rank(source: &str) -> usize {
+    SOURCE_ORDER
+        .iter()
+        .position(|&name| name == source)
+        .unwrap_or(SOURCE_ORDER.len())
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
     pub id: String,
@@ -14,7 +24,7 @@ pub struct Item {
     pub time: f64,
     pub title: String,
     pub summary: String,
-    /// 来源自己标了重点（东方财富快讯标红）。
+    /// 来源自己标了重点（金十「重要」、财联社 A、B 级、东方财富标红）。
     pub flagged: bool,
     pub symbols: Vec<String>,
     pub source: String,
@@ -22,7 +32,7 @@ pub struct Item {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Event {
-    /// 最新那一条的编号、时刻、标题与正文。
+    /// 代表那一条的编号、时刻、标题与正文：来源最优先的（SOURCE_ORDER），同级取最新。
     pub id: String,
     pub time: f64,
     /// 最早那一条的时刻。
@@ -161,7 +171,36 @@ const FOREIGN: &[&str] = &[
     "各国",
 ];
 
-/// 全角 ASCII 与全角空格写成半角、减号（−）写成 -、数字里的千分位逗号去掉、小写。
+/// 小数末尾的 0 去掉（2.00 → 2、0.50 → 0.5）；连着几段点的（版本号 1.2.10）不是小数，不动。
+/// 依据：2026-12-25 同一条快讯，金十写「沪铜主力合约日内涨超2.00%」，财联社写「涨超2%」。
+fn trim_decimals(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if !chars[i].is_ascii_digit() {
+            out.push(chars[i]);
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < chars.len()
+            && (chars[i].is_ascii_digit()
+                || (chars[i] == '.' && chars.get(i + 1).is_some_and(|next| next.is_ascii_digit())))
+        {
+            i += 1;
+        }
+        let number: String = chars[start..i].iter().collect();
+        if number.matches('.').count() == 1 {
+            out.push_str(number.trim_end_matches('0').trim_end_matches('.'));
+        } else {
+            out.push_str(&number);
+        }
+    }
+    out
+}
+
+/// 全角 ASCII 与全角空格写成半角、减号（−）写成 -、数字里的千分位逗号与小数末尾的 0 去掉、小写。
 fn fold(text: &str) -> String {
     let chars: Vec<char> = text
         .chars()
@@ -181,7 +220,7 @@ fn fold(text: &str) -> String {
         }
         out.extend(c.to_lowercase());
     }
-    out
+    trim_decimals(&out)
 }
 
 fn squeezed(title: &str) -> Vec<char> {
@@ -330,20 +369,34 @@ pub fn keywords(title: &str) -> (Vec<String>, Vec<&'static str>) {
     (words, kinds)
 }
 
-/// 归并加分层，新的在前。从新到旧逐条看，跟已有某件事的代表标题（最新一条）是同一事件就合进去：只比代表标题，免得一路串起来。
+/// 一件事在归并途中：比同一事件一直用最先进来的（最新一条）的标题，换了代表也不变，免得一路串起来。
+struct Draft<'a> {
+    event: Event,
+    anchor: &'a str,
+    rank: usize,
+    flagged: bool,
+}
+
+/// 归并加分层，新的在前。从新到旧逐条看，跟已有某件事最新一条的标题是同一事件就合进去；来源更优先的那条换上来当代表（编号、时刻、标题、正文一起换）。
 /// 同一来源同一编号的重复条目只算一次。
 pub fn key_news(items: &[Item]) -> Vec<Event> {
     let mut sorted: Vec<&Item> = items.iter().collect();
     sorted.sort_by(|a, b| b.time.total_cmp(&a.time).then_with(|| a.id.cmp(&b.id)));
-    let mut events: Vec<(Event, bool)> = Vec::new();
+    let mut drafts: Vec<Draft> = Vec::new();
     let mut seen: HashSet<(&str, &str)> = HashSet::new();
     for item in sorted {
         if !seen.insert((item.source.as_str(), item.id.as_str())) {
             continue;
         }
-        if let Some((event, flagged)) = events
+        let rank = source_rank(&item.source);
+        if let Some(Draft {
+            event,
+            rank: best,
+            flagged,
+            ..
+        }) = drafts
             .iter_mut()
-            .find(|(event, _)| same_subject(&event.symbols, &item.symbols) && same_event(&event.title, &item.title))
+            .find(|draft| same_subject(&draft.event.symbols, &item.symbols) && same_event(draft.anchor, &item.title))
         {
             event.count += 1;
             event.ids.push(item.id.clone());
@@ -356,6 +409,13 @@ pub fn key_news(items: &[Item]) -> Vec<Event> {
                     event.symbols.push(symbol.clone());
                 }
             }
+            if rank < *best {
+                *best = rank;
+                event.id = item.id.clone();
+                event.time = item.time;
+                event.title = item.title.clone();
+                event.summary = item.summary.clone();
+            }
             *flagged |= item.flagged;
             continue;
         }
@@ -365,8 +425,8 @@ pub fn key_news(items: &[Item]) -> Vec<Event> {
                 symbols.push(symbol.clone());
             }
         }
-        events.push((
-            Event {
+        drafts.push(Draft {
+            event: Event {
                 id: item.id.clone(),
                 time: item.time,
                 first_time: item.time,
@@ -379,12 +439,16 @@ pub fn key_news(items: &[Item]) -> Vec<Event> {
                 keywords: Vec::new(),
                 reasons: Vec::new(),
             },
-            item.flagged,
-        ));
+            anchor: &item.title,
+            rank,
+            flagged: item.flagged,
+        });
     }
-    events
+    let mut events: Vec<Event> = drafts
         .into_iter()
-        .map(|(mut event, flagged)| {
+        .map(|Draft { mut event, flagged, .. }| {
+            // 第一家就是标题与正文取自的那家，界面照它写「谁报的」。
+            event.sources.sort_by_key(|source| source_rank(source));
             let (words, kinds) = keywords(&event.title);
             let mut reasons = Vec::new();
             if flagged {
@@ -399,7 +463,10 @@ pub fn key_news(items: &[Item]) -> Vec<Event> {
             event.reasons = reasons;
             event
         })
-        .collect()
+        .collect();
+    // 换过代表的事时刻往前挪了，重排一遍（稳定排序，同一时刻照归并的先后）。
+    events.sort_by(|a, b| b.time.total_cmp(&a.time));
+    events
 }
 
 #[cfg(test)]
@@ -428,6 +495,10 @@ mod tests {
             s(&["16", "3.45%", "1000"])
         );
         assert_eq!(title_numbers("规模达１２万亿"), s(&["12万亿"]));
+        assert_eq!(
+            title_numbers("涨超2.00%，现报93890.00元/吨，前值0.50、100，v1.2.10"),
+            s(&["2%", "93890", "0.5", "100", "1.2"])
+        );
     }
 
     #[test]
@@ -482,5 +553,35 @@ mod tests {
         assert_eq!(events[0].sources, s(&["a", "b"]));
         assert_eq!(events[0].reasons, vec!["flagged", "regulation"]);
         assert_eq!(events[0].symbols, s(&["605990.XSHG"]));
+    }
+
+    /// 2026-12-25 的真实标题：金十与财联社隔两秒报的同一条，东方财富那条不带报价。
+    #[test]
+    fn picks_the_title_by_source_order() {
+        let item = |id: &str, time: f64, title: &str, source: &str| Item {
+            id: id.into(),
+            time,
+            title: title.into(),
+            summary: id.into(),
+            flagged: false,
+            symbols: vec![],
+            source: source.into(),
+        };
+        let events = key_news(&[
+            item("e", 300.0, "沪铜主力合约日内涨超2%", "news:eastmoney"),
+            item("x", 250.0, "别的事", "news:eastmoney"),
+            item("c", 200.0, "沪铜主力合约日内涨超2%，现报93890.00元/吨。", "news:cls"),
+            item(
+                "j",
+                100.0,
+                "沪铜主力合约日内涨超2.00%，现报93890.00元/吨。",
+                "news:jin10",
+            ),
+        ]);
+        assert_eq!(events.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), vec!["x", "j"]);
+        assert_eq!(events[1].summary, "j");
+        assert_eq!((events[1].time, events[1].first_time), (100.0, 100.0));
+        assert_eq!(events[1].sources, s(&["news:jin10", "news:cls", "news:eastmoney"]));
+        assert_eq!(events[1].count, 3);
     }
 }

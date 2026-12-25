@@ -1129,6 +1129,10 @@ msgstr "工具调用"
 msgid "左组"
 msgstr "左组"
 
+#: src/panels/kit/symbol/provider-name.ts
+msgid "巨潮资讯"
+msgstr "巨潮资讯"
+
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "已不存在的账户"
 msgstr "已不存在的账户"
@@ -2364,6 +2368,10 @@ msgstr "调整「{0}」列宽"
 msgid "调整设置栏宽度"
 msgstr "调整设置栏宽度"
 
+#: src/panels/kit/symbol/provider-name.ts
+msgid "财联社"
+msgstr "财联社"
+
 #: src/panels/kit/symbol/symbol-favorites.ts
 msgid "资产代码不对"
 msgstr "资产代码不对"
@@ -2580,6 +2588,10 @@ msgstr "重试"
 #: src/panels/kit/market/DirectoryFailures.tsx
 msgid "重试{name}"
 msgstr "重试{name}"
+
+#: src/panels/kit/symbol/provider-name.ts
+msgid "金十"
+msgstr "金十"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "锁定"

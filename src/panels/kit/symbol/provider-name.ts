@@ -11,8 +11,15 @@ const PROVIDERS: Record<string, ReturnType<typeof msg>> = {
   ths: msg`同花顺`,
   tencent: msg`腾讯`,
   sina: msg`新浪`,
+  jin10: msg`金十`,
+  cls: msg`财联社`,
+  cninfo: msg`巨潮资讯`,
   sim: msg`模拟行情`,
 }
 
-/** 提供方的界面名；没登记的退回编号。 */
-export const providerName = (i18n: I18n, id: string): string => (PROVIDERS[id] ? i18n._(PROVIDERS[id]) : id)
+/** 提供方的界面名；没登记的退回编号。几家合成的（jin10+cls）逐家写。 */
+export const providerName = (i18n: I18n, id: string): string =>
+  id
+    .split('+')
+    .map((one) => (PROVIDERS[one] ? i18n._(PROVIDERS[one]) : one))
+    .join(' + ')

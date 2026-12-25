@@ -58,6 +58,7 @@ msgstr "，跳过重复 {skipped} 笔"
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
+#: src/analysis/views/FeedView.tsx
 #: src/connections/connect/connection-view.ts
 #: src/ledger/csv.ts
 #: src/shell/AccountSummary.tsx
@@ -757,6 +758,16 @@ msgstr "{0}/分"
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "{0}填得不对。"
 msgstr "{0}填得不对。"
+
+#. placeholder {0}: missing.join(t`、`)
+#: src/analysis/views/FeedView.tsx
+msgid "{0}暂时没取到"
+msgstr "{0}暂时没取到"
+
+#. placeholder {0}: missing.join(t`、`)
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "{0}暂缺"
+msgstr "{0}暂缺"
 
 #. placeholder {0}: mark.streak
 #. placeholder {0}: member.streak
@@ -1519,6 +1530,10 @@ msgstr "{name}（{why}）"
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "{name}同名的全部"
 msgstr "{name}同名的全部"
+
+#: src/analysis/key-news-catalog.tsx
+msgid "{name}快讯"
+msgstr "{name}快讯"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -5641,7 +5656,7 @@ msgstr "业绩预约"
 msgid "东京"
 msgstr "东京"
 
-#: src/analysis/key-news-catalog.tsx
+#: src/analysis/news-source.ts
 msgid "东方财富"
 msgstr "东方财富"
 
@@ -7332,10 +7347,6 @@ msgstr "公告与增减持"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-announcements.title"
 msgstr "公告与增减持"
-
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "公告暂缺"
-msgstr "公告暂缺"
 
 #: src/analysis/premarket-tools.ts
 msgid "公告条数"
@@ -11740,7 +11751,7 @@ msgstr "左边盘口、深度曲线与成交，中间图表，右边下单面板
 msgid "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
 msgstr "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
 
-#: src/analysis/key-news-catalog.tsx
+#: src/analysis/news-source.ts
 msgid "巨潮资讯"
 msgstr "巨潮资讯"
 
@@ -13215,10 +13226,6 @@ msgstr "快讯"
 #: src/analysis/ashare-tools.ts
 msgid "快讯与公告去重归并后分出重点（来源标红、监管政策关键字、涉及自选持仓），首屏 6 张卡加更多，可按来源、重点、自选与关键字筛；点品种联动"
 msgstr "快讯与公告去重归并后分出重点（来源标红、监管政策关键字、涉及自选持仓），首屏 6 张卡加更多，可按来源、重点、自选与关键字筛；点品种联动"
-
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "快讯暂缺"
-msgstr "快讯暂缺"
 
 #: src/shell/menus/MainMenu.tsx
 msgid "快速上手"
@@ -17047,7 +17054,7 @@ msgstr "模拟"
 msgid "market.venue.sim.name"
 msgstr "模拟"
 
-#: src/analysis/key-news-catalog.tsx
+#: src/analysis/news-source.ts
 #: src/connections/agent/alice-sim.ts
 #: src/connections/connect/connection.ts
 msgid "模拟"
@@ -22481,6 +22488,10 @@ msgstr "财报"
 msgid "财经快讯"
 msgstr "财经快讯"
 
+#: src/analysis/news-source.ts
+msgid "财联社"
+msgstr "财联社"
+
 #: src/connections/connect/connection-list.ts
 #: src/shell/agents/handover-model.ts
 msgid "账户"
@@ -25071,8 +25082,8 @@ msgid "重点 {keyTotal} · 共 {total} 条"
 msgstr "重点 {keyTotal} · 共 {total} 条"
 
 #: src/analysis/adapters/KeyNewsView.tsx
-msgid "重点按规则判：来源标红、标题含监管或政策关键字（证监会、交易所、央行、国务院、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。首屏是最新的 6 条重点。"
-msgstr "重点按规则判：来源标红、标题含监管或政策关键字（证监会、交易所、央行、国务院、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。首屏是最新的 6 条重点。"
+msgid "重点按规则判：来源标了重点、标题含监管或政策关键字（证监会、交易所、央行、国务院、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。几家都报时标题与正文按金十、财联社、东方财富的先后取。首屏是最新的 6 条重点。"
+msgstr "重点按规则判：来源标了重点、标题含监管或政策关键字（证监会、交易所、央行、国务院、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。几家都报时标题与正文按金十、财联社、东方财富的先后取。首屏是最新的 6 条重点。"
 
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/ashare-tools.ts
@@ -25172,6 +25183,10 @@ msgstr "量能：近 3 分钟成交是今天平均的几倍"
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "量能较前日"
 msgstr "量能较前日"
+
+#: src/analysis/news-source.ts
+msgid "金十"
+msgstr "金十"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/money-shift-tool.ts

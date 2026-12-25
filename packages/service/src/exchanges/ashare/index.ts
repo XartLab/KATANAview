@@ -12,7 +12,7 @@
 //   板块行情 cn.boards 与涨跌分布 cn.breadth（boards.ts，东方财富 clist、getTopicZDFenBu、ulist.np，#629）。
 //   龙虎榜日榜 cn.dragonTiger 与席位 cn.dragonTigerSeats（dragon-tiger.ts，东方财富 datacenter-web，#628，日榜也存档）。
 //   资金流向 cn.fundFlow、cn.stockFlow（sina-flow.ts，新浪资金流向页）；人气榜 cn.hotStocks（ths-hot.ts，同花顺热榜）；
-//   分时 cn.intraday（intraday.ts，腾讯分时）；快讯 cn.news（news.ts，东方财富 7×24 快讯）。这五个都不存档（#1801）。
+//   分时 cn.intraday（intraday.ts，腾讯分时）；快讯 cn.news（news.ts，金十、财联社、东方财富归并）。这五个都不存档（#1801）。
 //   A 股事件日历 cn.events（events.ts，东方财富 datacenter-web 的解禁、新股、分红、业绩预约、停复牌五张报表，#2699，不存档）。
 //   按交易日取的（四池、涨停原因、龙虎榜日榜）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
 // 能力路由（#1614，router.ts / routing.ts）：对外还是这一个 ashare 数据源，里面按能力（目录、日K、分钟K、实时行情、复权因子、五档）把请求转给用户选的数据源，
@@ -139,7 +139,10 @@ import {
   type PoolId,
 } from './pools.ts'
 import { createIntraday, intradaySpec, turnoverProjectionSpec } from './intraday.ts'
-import { createNews, EASTMONEY_NEWS_URL, newsSpec } from './news.ts'
+import { createNews, newsSpec } from './news.ts'
+import { CLS_NEWS_URL } from './cls.ts'
+import { EASTMONEY_NEWS_URL } from './eastmoney-news.ts'
+import { JIN10_NEWS_URL } from './jin10.ts'
 import { createKeyNews, keyNewsSpec } from './key-news.ts'
 import { createQuotes } from './quotes.ts'
 import { createDepth } from './depth.ts'
@@ -171,6 +174,8 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   thsLimitUp: THS_LIMIT_UP_URL,
   thsHot: THS_HOT_URL,
   sinaMoneyflow: SINA_MONEYFLOW_URL,
+  jin10News: JIN10_NEWS_URL,
+  clsNews: CLS_NEWS_URL,
   eastmoneyNews: EASTMONEY_NEWS_URL,
   sinaQuote: SINA_QUOTE_URL,
   sinaFuturesKline: SINA_FUTURES_KLINE_URL,
@@ -262,7 +267,7 @@ export function ashareInfo(): SourceInfo {
         intradaySpec(),
         turnoverProjectionSpec(),
         newsSpec(),
-        keyNewsSpec('eastmoney+cninfo'),
+        keyNewsSpec('jin10+cls+eastmoney+cninfo'),
         globalQuotesSpecs(),
         futuresOISpec(),
         announcementsSpec(),
@@ -327,8 +332,6 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const eastmoneyTopic = eastmoneyOf('东方财富涨停池（push2ex）')
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
   const eastmoneyData = eastmoneyOf('东方财富数据中心')
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-  const eastmoneyNews = eastmoneyOf('东方财富快讯')
   // 财务报表在另一个域名（datacenter.eastmoney.com/securities），单开一个口，坏了不连累龙虎榜。
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
   const eastmoneyF10 = eastmoneyOf('东方财富 F10')
@@ -371,7 +374,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const thsProvider = createProvider({ ...common, name: '同花顺', gapMs: 1000, jitterMs: 300, headers: THS_HEADERS })
   const reasons = createLimitUpReasons({ ths: createThs(thsProvider, endpoints.thsLimitUp), now: options.now, archive })
   const hot = createThsHot(thsProvider, { url: endpoints.thsHot, now: options.now })
-  const news = createNews(eastmoneyNews, { url: endpoints.eastmoneyNews, now: options.now })
+  const news = createNews({ ...common, endpoints })
   const dragonTiger = createDragonTiger(eastmoneyData, {
     url: endpoints.eastmoneyDatacenter,
     now: options.now,
@@ -510,7 +513,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
   })
   const keyNews = createKeyNews({
-    news: () => withReason(() => news.query()),
+    news: news.ways,
     announcements: () => withReason(() => cninfo.latest()),
   })
   const auction = createAuction({ archive, now: options.now })
@@ -947,7 +950,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     }
     if (dataset === CN_KEY_NEWS.id) {
       if (!CN_KEY_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
-      return keyNews.query()
+      return withReason(() => keyNews.query())
     }
     if (dataset === CN_NEWS.id) {
       if (!CN_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
