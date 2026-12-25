@@ -540,14 +540,13 @@ export function effectiveState(instance: EngineInstance, budget: EngineBudgetSta
 
 export type BudgetDraft = Record<BudgetField, string>
 
-// 「最大仓位」「单笔名义上限」现在没有人按它拦（引擎不把订单交给本机服务检查，2233admin/k-atana#3754），界面先不露出来。
-// 额度的存法要三项都有，没设过的两项用一个碰不到的数占位；引擎按实例读到了再放出来。
+// 「最大仓位」「单笔名义上限」现在没有人按它拦（引擎不把订单交给本机服务检查，2233admin/k-atana#3754），界面先不露出来，
+// 引擎按实例读到了再放出来。已经设过的值原样带着走。
 export const SHOWN_BUDGET_FIELDS: readonly BudgetField[] = ['drawdownStop']
-const UNSET_ORDER_LIMIT = '999999999999'
 
 export const budgetDraftOf = (budget: InstanceBudget | null): BudgetDraft => ({
-  maxPosition: budget?.maxPosition ?? UNSET_ORDER_LIMIT,
-  maxOrderNotional: budget?.maxOrderNotional ?? UNSET_ORDER_LIMIT,
+  maxPosition: budget?.maxPosition ?? '',
+  maxOrderNotional: budget?.maxOrderNotional ?? '',
   drawdownStop: budget?.drawdownStop ?? '',
 })
 
@@ -555,7 +554,10 @@ export const budgetDraftOf = (budget: InstanceBudget | null): BudgetDraft => ({
 export function parseBudgetDraft(
   draft: BudgetDraft,
 ): { ok: true; budget: InstanceBudget } | { ok: false; errors: Partial<Record<BudgetField, string>> } {
-  const trimmed = Object.fromEntries(BUDGET_FIELDS.map((field) => [field, draft[field].trim()]))
+  // 没填的项整个不带上：没设就不存。
+  const trimmed = Object.fromEntries(
+    BUDGET_FIELDS.map((field) => [field, draft[field].trim()] as const).filter(([, value]) => value !== ''),
+  )
   const parsed = instanceBudgetSchema.safeParse(trimmed)
   if (parsed.success) return { ok: true, budget: parsed.data }
   const errors: Partial<Record<BudgetField, string>> = {}

@@ -384,8 +384,8 @@ export function createMonitor(
           position: sumDecimal(positions.map((position) => position.quantity)),
           health: health.get(instanceKey(instance.id)),
           budget: {
-            maxPosition: budget ? String(budget.maxPosition) : null,
-            maxOrderNotional: budget ? String(budget.maxOrderNotional) : null,
+            maxPosition: budget?.maxPosition ?? null,
+            maxOrderNotional: budget?.maxOrderNotional ?? null,
             drawdownStop: line,
             drawdown,
             drawdownUsed: used !== null && Number.isFinite(used) ? used : null,

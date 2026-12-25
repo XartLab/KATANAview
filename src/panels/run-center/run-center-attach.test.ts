@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isLooseningBudget, sameBudget } from '@katanaview/market/wire/engine-budget'
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import {
@@ -58,12 +59,20 @@ describe('实例名', () => {
 })
 
 describe('额度可不填', () => {
-  it('三项都要填', () => {
+  it('回撤线必填，另两项不填就不带上', () => {
     expect(parseBudgetDraft(budgetDraftOf(null)).ok).toBe(false)
-    expect(parseBudgetDraft({ maxPosition: '1', maxOrderNotional: '3000', drawdownStop: '50' })).toEqual({
+    expect(parseBudgetDraft({ maxPosition: '', maxOrderNotional: '', drawdownStop: '50' })).toEqual({
       ok: true,
-      budget: { maxPosition: '1', maxOrderNotional: '3000', drawdownStop: '50' },
+      budget: { drawdownStop: '50' },
     })
+  })
+
+  it('去掉一项上限算放宽，补上算收紧', () => {
+    const bare = { drawdownStop: '50' }
+    const capped = { drawdownStop: '50', maxPosition: '1' }
+    expect(isLooseningBudget(capped, bare)).toBe(true)
+    expect(isLooseningBudget(bare, capped)).toBe(false)
+    expect(sameBudget(bare, { drawdownStop: '50' })).toBe(true)
   })
 })
 
