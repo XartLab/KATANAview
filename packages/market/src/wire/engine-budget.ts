@@ -280,24 +280,31 @@ function settlement(
  * 断线、跳空、开平都落在两帧之间的也不漏。还开着的以帧里的数为准。成交丢了、对不上帧里的仓位时，原来的亏损留着。
  * 引擎按净持仓记账，一个实例在一个品种上只有一个仓位；乘数按 U 本位算（引擎的策略不做币本位合约）。
  * 每帧按先后传进来，返回眼下的累计盈亏；从第一帧起算，不追溯。
+ * 浮动盈亏暂时没有（引擎还没收到报价）时沿用上一帧的；这个仓位还没见过数就返回 null，这一帧不算，成交留到下一帧一起结。
  */
-export function createPnlMeter(instanceId: string): (frame: PnlFrame) => string {
+export function createPnlMeter(instanceId: string): (frame: PnlFrame) => string | null {
   const legs = new Map<string, Leg>()
   const seen = new Set<string>()
   let settled = '0'
   let first = true
 
+  const floatingOf = (position: FramePosition): string | null => {
+    const known = legs.get(position.instrumentId)
+    return position.unrealizedPnl ?? (known?.openedAt === position.tsOpened ? known.floating : null)
+  }
+
   return ({ instruments, positions, fills }) => {
+    const held = new Map(
+      positions
+        .filter((position) => position.strategyId === instanceId)
+        .map((position) => [position.instrumentId, { ...position, floating: floatingOf(position) }] as const),
+    )
+    if ([...held.values()].some((position) => position.floating === null)) return null
     const own = fills.filter((fill) => fill.strategyId === instanceId)
     const fresh = first ? [] : own.filter((fill) => !seen.has(fill.tradeId))
     fresh.sort((a, b) => (a.tsEvent ?? 0) - (b.tsEvent ?? 0))
     first = false
     for (const fill of own) seen.add(fill.tradeId)
-    const held = new Map(
-      positions
-        .filter((position) => position.strategyId === instanceId)
-        .map((position) => [position.instrumentId, position] as const),
-    )
     let total = '0'
     for (const id of new Set([...legs.keys(), ...held.keys(), ...fresh.map((fill) => fill.instrumentId)])) {
       const replayed = replayFills(
@@ -315,7 +322,7 @@ export function createPnlMeter(instanceId: string): (frame: PnlFrame) => string 
             quantity: position.quantity,
             average: position.avgPxOpen,
             realized: position.realizedPnl ?? '0',
-            floating: position.unrealizedPnl ?? '0',
+            floating: position.floating ?? '0',
           }
         : replayed.leg
       if (leg) {

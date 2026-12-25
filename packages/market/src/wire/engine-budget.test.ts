@@ -227,6 +227,27 @@ describe('回撤', () => {
       expect(meter([], fills)).toBe('-0.02')
     })
 
+    it('一笔成交先平后反手：手续费按数量分，平仓只摊自己那份', () => {
+      const meter = measure()
+      meter([position('0')], [open])
+      const flip = fill('2', 'SELL', { lastQty: '8', commission: '4' })
+      // 平 2 个摊 1，开空 6 个摊 3：后者已经在新仓的已实现里
+      const short = position('0', { positionSide: 'SHORT', quantity: '6', realizedPnl: '-3', tsOpened: 2 })
+      expect(meter([short], [open, flip])).toBe('-5')
+    })
+
+    it('浮动盈亏是 null：见过的沿用上一帧，没见过的这一帧不算', () => {
+      const meter = measure()
+      expect(meter([position(null)], [open])).toBeNull()
+      expect(meter([position('-10')], [open])).toBe('-11')
+      expect(meter([position(null, { realizedPnl: '-2' })], [open])).toBe('-12')
+      // 平掉又开了新仓，新仓还没有浮动：先不算，等有数那一帧一起结
+      const fills = [open, fill('2', 'SELL', { lastPx: '90' }), fill('3', 'BUY', { lastPx: '90' })]
+      const next = { avgPxOpen: '90', tsOpened: 3 }
+      expect(meter([position(null, next)], fills)).toBeNull()
+      expect(meter([position('0', next)], fills)).toBe('-24')
+    })
+
     it('引擎没报合约乘数：平仓退回最后一帧的浮动，手续费照减', () => {
       const meter = createPnlMeter('a')
       meter({ instruments: [], positions: [position('-10')], fills: [open] })

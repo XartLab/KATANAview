@@ -402,6 +402,47 @@ describe('回撤碰线：叫引擎暂停并记风控暂停（事后守）', () =
       expect(observe('-122')).toBe(1)
     })
 
+    it('引擎回执说停了、帧里却一直在跑：过几秒再叫一次', async () => {
+      const { clock, latest } = await setup()
+      await bridge!.setBudget('trend-btc', BUDGET)
+      fake.ack = { mode: 'idle' }
+      pushLoss('0')
+      pushLoss('-120')
+      await until(() => fake.commands.length === 1)
+      pushLoss('-121')
+      await until(() => latest().budgets['trend-btc']?.drawdown === '121')
+      expect(fake.commands).toHaveLength(1)
+      clock.now += 5000
+      pushLoss('-122')
+      await until(() => fake.commands.length === 2)
+    })
+
+    it('时钟往回拨：等待时间算过期，不会一直不再拦', () => {
+      let now = 1_800_000_000_000
+      const budgets = createInstanceBudgets({ now: () => now, relax: RELAX_RULES })
+      budgets.set('trend-btc', BUDGET)
+      const observe = (pnl: string) => budgets.observe(engineSnapshotSchema.parse(lossFrame(pnl))).pauses.length
+      observe('0')
+      expect(observe('-120')).toBe(1)
+      budgets.pauseFailed('trend-btc')
+      now -= 3600_000
+      expect(observe('-121')).toBe(1)
+    })
+
+    it('浮动盈亏暂时没有的帧：回撤停在原来的数，不当成 0', () => {
+      const budgets = createInstanceBudgets({ now: () => 1_800_000_000_000, relax: RELAX_RULES })
+      budgets.set('trend-btc', BUDGET)
+      const observe = (pnl: string | null) =>
+        budgets.observe(engineSnapshotSchema.parse(lossFrame(pnl as string))).pauses.length
+      expect(observe(null)).toBe(0) // 还没有过数：不拿 0 当起点
+      expect(observe('-300')).toBe(0)
+      expect(budgets.states()['trend-btc']?.drawdown).toBe('0')
+      observe('-350')
+      expect(observe(null)).toBe(0)
+      expect(budgets.states()['trend-btc']?.drawdown).toBe('50')
+      expect(observe('-400')).toBe(1)
+    })
+
     it('重新暂停没成：记录留着，过一会儿再试', async () => {
       const { views, clock, latest } = await pausedAtLine()
       fake.ack = { mode: 'fail', message: '节点没响应' }

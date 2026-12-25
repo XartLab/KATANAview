@@ -252,11 +252,14 @@ export function createInstanceBudgets({
         }
         const meter = meters.get(instance.id) ?? createPnlMeter(instance.id)
         meters.set(instance.id, meter)
-        const step = stepDrawdown(tracks.get(instance.id) ?? null, meter(snapshot))
-        tracks.set(instance.id, step.track)
-        if (drawdowns.get(instance.id) !== step.drawdown) {
-          drawdowns.set(instance.id, step.drawdown)
-          changed = true
+        const pnl = meter(snapshot)
+        const step = pnl === null ? null : stepDrawdown(tracks.get(instance.id) ?? null, pnl)
+        if (step) {
+          tracks.set(instance.id, step.track)
+          if (drawdowns.get(instance.id) !== step.drawdown) {
+            drawdowns.set(instance.id, step.drawdown)
+            changed = true
+          }
         }
         const { budget } = settled
         const current = entry(instance.id)
@@ -266,11 +269,13 @@ export function createInstanceBudgets({
             sent.delete(instance.id) // 看到它停住就算停成了，不等回执
           } else if (trading) {
             const last = sent.get(instance.id)
-            if (last === null || (last !== undefined && at - last < PAUSE_SETTLE_MS)) continue
+            if (last === null) continue
+            // 时钟往回拨过（差值是负的）算等够了，不然要等到追上才再拦。
+            if (last !== undefined && at >= last && at - last < PAUSE_SETTLE_MS) continue
             sent.set(instance.id, null)
             pauses.push({ id: instance.id, drawdown: current.riskPaused.drawdown, line: current.riskPaused.line })
           }
-        } else if (budget && trading && compareDecimal(step.drawdown, budget.drawdownStop) >= 0) {
+        } else if (step && budget && trading && compareDecimal(step.drawdown, budget.drawdownStop) >= 0) {
           instances.set(instance.id, {
             ...current,
             riskPaused: { at, drawdown: step.drawdown, line: budget.drawdownStop },

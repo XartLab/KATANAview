@@ -11,6 +11,7 @@ import {
   paramLabel,
   barCountParams,
   parseOptionalBudget,
+  startGuardHint,
   suggestInstanceName,
 } from './run-center-model'
 
@@ -20,6 +21,16 @@ import {
 void activateLocale('zh-CN')
 
 const INSTRUMENTS = ['BTC-USDT-SWAP.OKX', 'BTC-USDT.OKX', 'ETH-USDT-SWAP.OKX', 'ETH-USDC.OKX', '1INCH-USDT-SWAP.OKX']
+
+describe('启动前填额度时的说明', () => {
+  it('账户没报守法：两种情况都写明；报了就只写那一种', () => {
+    expect(startGuardHint(undefined)).toBe(
+      '账户没接网关时，最大仓位和单笔名义上限不生效，只记录、不拦单；只有回撤线生效，碰线时暂停实例。',
+    )
+    expect(startGuardHint('after')).toContain('事后守')
+    expect(startGuardHint('before')).toContain('下单前拦')
+  })
+})
 
 describe('图表品种 → 引擎品种', () => {
   it('永续认 -PERP，现货认没有后缀的，只在引擎给的品种里找', () => {

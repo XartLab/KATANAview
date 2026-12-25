@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**An instance's drawdown no longer jumps when the engine has no price yet.** Updates without an unrealized profit keep the last known one instead of counting it as zero."
+time: 2026-12-26T07:30:00.000000+08:00
