@@ -415,16 +415,16 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
 })
 
 describe('实例的 op', () => {
-  it('六个 op 只给 ui；每个都是 request', () => {
+  it('八个 op 只给 ui；每个都是 request', () => {
     const ops = Object.keys(ENGINE_INSTANCE_OPS).concat('engine.instance.setParams') as (keyof typeof ENGINE_OPS)[]
-    expect(ops).toHaveLength(6)
+    expect(ops).toHaveLength(8)
     for (const op of ops) {
       expect(ENGINE_OPS[op].kind).toBe('request')
       expect(ENGINE_OPS[op].roles).toEqual(['ui'])
     }
     const { frames, open } = setup('agent', { watch: () => () => {}, stop: async () => ({ ok: true }), ...noInstance })
     for (const [index, op] of ops.entries()) open(`a${index}`, op, { id: 'i-1', params: {} })
-    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(Array(6).fill('forbidden'))
+    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(Array(8).fill('forbidden'))
   })
 
   it('pause / stopEntries / resume / stop：原因去空白，指令名对得上；参数 .strict()', async () => {
@@ -719,6 +719,13 @@ describe('挂策略', () => {
     expect(
       engineAckSchema.safeParse({ v: 2, type: 'ack', cmd: 'instance.remove', id: 'Trend-x', ok: true }).success,
     ).toBe(true)
+  })
+
+  it('回执：认领仓位的两条指令认得，拒绝原因原样保留', () => {
+    for (const cmd of ['instance.adopt_position', 'instance.leave_position']) {
+      const ack = { v: 2, type: 'ack', cmd, id: 'Trend-x', ok: false, message: '实例 Trend-x 没有待认领的仓位' }
+      expect(engineAckSchema.parse(ack)).toEqual(ack)
+    }
   })
 
   it('op：catalog 与 create 只给 ui；ui 的 create 校验形状后原样交给宿主', async () => {

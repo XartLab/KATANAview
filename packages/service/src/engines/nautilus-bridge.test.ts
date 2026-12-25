@@ -142,6 +142,23 @@ describe('引擎桥的客户端', () => {
     expect(illegal).toMatchObject({ ok: false, message: expect.stringContaining('stopped') })
   })
 
+  it('认领仓位：发 instance.adopt_position / leave_position，引擎拒了带回原因、状态不变', async () => {
+    const views = await setup()
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.snapshot !== null && views.at(-1)?.link === 'connected')
+    for (const command of ['adopt_position', 'leave_position'] as const) {
+      await expect(bridge!.instance(command, 'trend-btc')).resolves.toEqual({
+        ok: false,
+        message: `cannot ${command} instance "trend-btc" while it is running`,
+      })
+    }
+    expect(fake.commands).toEqual([
+      { type: 'instance.adopt_position', id: 'trend-btc' },
+      { type: 'instance.leave_position', id: 'trend-btc' },
+    ])
+    expect(views.at(-1)?.snapshot?.instances[0]?.state).toBe('running')
+  })
+
   it('实例指令：桥不回执就超时，桥不在就直接失败', async () => {
     const views = await setup(200)
     await until(() => views.at(-1)?.link === 'connected')

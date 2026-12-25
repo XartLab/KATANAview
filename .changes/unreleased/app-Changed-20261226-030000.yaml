@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "The engine connection now understands the two answers to a position of unknown origin (adopt it, or leave it alone). There are no buttons for them yet: the engine does not yet report which position is waiting for an answer."
+time: 2026-12-26T03:00:00Z

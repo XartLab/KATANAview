@@ -35,6 +35,9 @@ export const INSTANCE_TRANSITIONS: Record<
   stop: { running: 'stopped', paused: 'stopped', entries_stopped: 'stopped', risk_paused: 'stopped', error: 'stopped' },
   // 删：只删停了的；删掉后实例从帧里消失（applyInstance 里特办）
   remove: { stopped: 'stopped', error: 'stopped' },
+  // 假引擎里没有待认领的仓，认领指令一律拒
+  adopt_position: {},
+  leave_position: {},
 }
 
 /** 挂策略的 catalog 回答（k-atana attach.catalog_reply 的样子）：一个能挂、一个市场不对挂不了。 */

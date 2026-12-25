@@ -61,6 +61,9 @@ const EXPECTED: Record<
     stopped: null,
     error: 'stopped',
   },
+  // 假引擎里没有待认领的仓
+  adopt_position: { running: null, paused: null, entries_stopped: null, risk_paused: null, stopped: null, error: null },
+  leave_position: { running: null, paused: null, entries_stopped: null, risk_paused: null, stopped: null, error: null },
 }
 
 describe('假引擎的实例', () => {

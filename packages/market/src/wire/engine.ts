@@ -72,6 +72,9 @@ export const ENGINE_OPS = {
   'engine.instance.stopEntries': { kind: 'request', roles: UI, params: instanceCommandParams },
   'engine.instance.resume': { kind: 'request', roles: UI, params: instanceCommandParams },
   'engine.instance.stop': { kind: 'request', roles: UI, params: instanceCommandParams },
+  // 认不出来源的旧仓（k-atana #3848）：是策略的就接管，是用户自己的就别动。没有待认领的由引擎拒，原因原样带回。
+  'engine.instance.adoptPosition': { kind: 'request', roles: UI, params: instanceCommandParams },
+  'engine.instance.leavePosition': { kind: 'request', roles: UI, params: instanceCommandParams },
   // 改额度（#1479，ADR 0042）：额度由服务存、服务校验。收紧立刻生效，放宽进冷却（0021）；界面对放宽要先确认。
   'engine.instance.setBudget': {
     kind: 'request',
@@ -93,13 +96,15 @@ export const ENGINE_OPS = {
   'engine.instance.create': { kind: 'request', roles: UI, params: engineCreateSchema },
 } as const
 
-/** 五个不带参数值的实例指令：op 名 → 桥上的指令名（桥的 type 是 `instance.<指令>`）。 */
+/** 不带参数值的实例指令：op 名 → 桥上的指令名（桥的 type 是 `instance.<指令>`）。 */
 export const ENGINE_INSTANCE_OPS = {
   'engine.instance.pause': 'pause',
   'engine.instance.stopEntries': 'stop_entries',
   'engine.instance.resume': 'resume',
   'engine.instance.stop': 'stop',
   'engine.instance.remove': 'remove',
+  'engine.instance.adoptPosition': 'adopt_position',
+  'engine.instance.leavePosition': 'leave_position',
 } as const
 export type EngineInstanceCommand = (typeof ENGINE_INSTANCE_OPS)[keyof typeof ENGINE_INSTANCE_OPS]
 
@@ -441,6 +446,8 @@ export const engineAckSchema = z.object({
     'instance.set_params',
     'instance.create',
     'instance.remove',
+    'instance.adopt_position',
+    'instance.leave_position',
   ]),
   id: name.optional(),
   /** instance.create 成功时：新实例在节点里的编号（如 Trend-td_btc）；id 是请求里的实例名。 */
