@@ -48,6 +48,9 @@ import {
   stateName,
   workingOrders,
 } from './run-center-model'
+import { useEngineCurrent } from './AttentionList'
+import { StopLeftovers, Unattended } from './Leftovers'
+import { unattended } from './leftovers-model'
 
 // 运行中心（目录「量化」组，#409）：看外部引擎（Nautilus）的自动运行在不在干活、做了什么、做得怎么样，能叫它停。
 // 引擎在自己的专用账户上跑、自己当网关（docs/architecture/trading/engines.md）：计划、持仓、挂单、成交只读；能做的是整台「停止」和按实例的暂停、只停开仓、恢复、停止、改参数（实例列表，#1478）。
@@ -79,6 +82,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const { t } = useLingui()
   const state = useSyncExternalStore(store.subscribe, store.get, store.get)
   const now = useNow()
+  const engineCurrent = useEngineCurrent(store, now)
   // 时间按显示时区写：时区变了要重画（子组件跟着这一层重画）。
   useDisplayZone()
   // 服务断线会保留最后一帧。即使还在心跳时限内，也不能用旧帧点亮引擎灯。
@@ -105,6 +109,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const canAttach = running && fresh && !snapshot?.engine.halted && !locked
   const instances = snapshot && (
     <>
+      <Unattended snapshot={snapshot} current={engineCurrent} />
       <InstancesView
         snapshot={snapshot}
         store={store}
@@ -285,6 +290,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       {hosted ? (
         <MonitorView
           engineIdle={idleKind}
+          unattended={snapshot ? Object.values(unattended(snapshot)).reduce((sum, list) => sum + list.length, 0) : 0}
           onOpenChannels={() => ctx.openDialog({ type: 'settings', page: 'channels' })}
           onNewAlert={() =>
             ctx.openDialog({ type: 'alert', ...(ctx.instance?.symbol ? { symbol: ctx.instance.symbol } : {}) })
@@ -352,6 +358,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           <p>
             <Trans>引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。</Trans>
           </p>
+          <StopLeftovers snapshot={snapshot} current={engineCurrent} />
           <label className="kc-run-reason">
             <span>{t`原因（可不填）`}</span>
             <TextInput
