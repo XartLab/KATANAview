@@ -288,66 +288,20 @@ describe('实例列表', () => {
   })
 })
 
-describe('参数表单', () => {
-  const formOf = (state: EngineInstance['state'], live = false) => {
-    const snap = snapshot([instance({ state })], live ? 'okx-live' : 'sandbox')
-    return renderToString(
+describe('参数只读', () => {
+  it('照 schema 列出标签和当前值，没有输入框和保存按钮，写明为什么', () => {
+    const snap = snapshot([instance({ state: 'paused' })], 'sandbox')
+    const html = renderToString(
       <I18nProvider i18n={i18n}>
-        <InstanceParamsForm row={instanceRows(snap)[0]!} live={live} store={store(snap)} />
+        <InstanceParamsForm row={instanceRows(snap)[0]!} />
       </I18nProvider>,
     )
-  }
-
-  it('照 schema 生成：标签用 title、悬停用 description、数字框写上下限、下拉、勾选', () => {
-    const html = formOf('paused')
-    expect(html).toContain('每笔风险')
-    expect(html).toContain('title="突破前多少根"')
-    expect(html).toContain('2 – 200')
-    expect(html).toContain('aria-label="入场周期"')
-    expect(html).toContain('value="20"')
-    expect(html).toContain('aria-label="模式"')
-    expect(html).toContain('反向')
-    expect(html).toContain('保存参数')
+    expect(html).toContain('入场周期')
+    expect(html).toContain('<dd>20</dd>')
+    expect(html).toContain('引擎还不支持运行中改参数')
+    expect(html).not.toContain('<input')
+    expect(html).not.toContain('保存参数')
   })
-
-  it('暂停时可改；不在暂停时只读，写明「暂停后才能改」', () => {
-    expect(formOf('paused')).not.toContain('暂停后才能改')
-    expect(/<input[^>]*aria-label="入场周期"[^>]*>/.exec(formOf('paused'))?.[0]).not.toMatch(DISABLED_ATTR)
-    const running = formOf('running')
-    expect(running).toContain('暂停后才能改')
-    expect(/<input[^>]*aria-label="入场周期"[^>]*>/.exec(running)?.[0]).toMatch(DISABLED_ATTR)
-    expect(/<button[^>]*type="submit"[^>]*>/.exec(running)?.[0]).toMatch(DISABLED_ATTR)
-  })
-
-  it('没改的不发，改了的才进 changedParams；不是数的当场报错', () => {
-    const params = { risk: '30', entry_period: 20, mode: 'fast', flip: false }
-    const draft = initialDraft(SCHEMA, params)
-    expect(changedParams(SCHEMA, params, draft)).toEqual({ values: {}, errors: {} })
-    expect(changedParams(SCHEMA, params, { ...draft, entry_period: '300', flip: true })).toEqual({
-      values: { entry_period: 300, flip: true },
-      errors: {},
-    })
-    expect(changedParams(SCHEMA, params, { ...draft, entry_period: 'abc' }).errors).toEqual({
-      entry_period: '要填一个数',
-    })
-  })
-
-  it('服务的拒绝原因拆回每个字段，翻成界面的话', () => {
-    expect(paramErrors('entry_period: must be <= 200; risk: must be a string; leverage: unknown parameter')).toEqual({
-      entry_period: '不能大于 200',
-      risk: '要是文字',
-      leverage: '这个策略没有这项参数',
-    })
-  })
-})
-
-const LINE = { maxPosition: '1', maxOrderNotional: '1000', drawdownStop: '100' }
-const state = (patch: Partial<EngineBudgetState>): EngineBudgetState => ({
-  budget: LINE,
-  pending: null,
-  drawdown: '12',
-  riskPaused: null,
-  ...patch,
 })
 
 describe('实例的额度（#1479）', () => {
