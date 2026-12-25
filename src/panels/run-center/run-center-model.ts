@@ -597,19 +597,59 @@ export function engineInstrumentFor(ref: string | null, instruments: readonly st
 }
 
 // 引擎创建接口按编号选策略、只接受首个执行账户。研究结果必须逐项对上这个实际目标。
+// 版本以引擎的清单为准（#3198）：对不上的硬条件（没有这个策略、参数不认）不给启动并写下一步；
+// 能启动但跟回测有差别的（引擎多了参数、版本不是核对过的那一版）列进 differences，由表单等人确认。
 export function researchPrefill(catalog: EngineAttachCatalog, draft: StrategyRunDraft, exec: string) {
   const venue = catalog.venues[0]
   if (!venue?.account || venue.exec !== exec || (exec !== 'sandbox' && exec !== 'okx-demo'))
     return { ok: false, message: t`请先连接与研究合约匹配的模拟账户` } as const
   const entry = catalog.strategies.find((row) => row.id === draft.strategyId)
-  if (!entry?.attachable || entry.version !== draft.version)
-    return { ok: false, message: t`引擎目录没有可挂载的对应策略版本` } as const
+  if (!entry)
+    return {
+      ok: false,
+      message: t`引擎的策略清单里没有 ${draft.strategyId}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。`,
+    } as const
+  if (!entry.attachable) {
+    const reason = entry.reason ?? t`引擎没有说原因`
+    return {
+      ok: false,
+      message: t`引擎现在不能启动 ${draft.strategyId}：${reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。`,
+    } as const
+  }
   if (!entry.instrumentParam || engineInstrumentFor(draft.symbol, venue.instruments) !== draft.instrumentId)
     return { ok: false, message: t`研究合约与执行端的可交易品种不匹配` } as const
   const checked = checkParams(entry.paramsSchema, draft.params)
-  if (!checked.ok || Object.hasOwn(draft.params, entry.instrumentParam))
-    return { ok: false, message: t`研究参数与引擎策略的参数定义不匹配` } as const
-  return { ok: true, instrument: draft.instrumentId, params: initialDraft(entry.paramsSchema, checked.params) } as const
+  if (!checked.ok || Object.hasOwn(draft.params, entry.instrumentParam)) {
+    const problems = checked.ok ? { [entry.instrumentParam]: t`品种要单独给` } : paramErrors(checked.errors.join('; '))
+    const list = Object.entries(problems)
+      .map(([key, problem]) => {
+        const property = entry.paramsSchema.properties[key]
+        const value = String(draft.params[key])
+        return t`${property ? paramLabel(key, property) : key}填 ${value}，${problem}`
+      })
+      .join(t`；`)
+    return {
+      ok: false,
+      message: t`引擎 v${entry.version} 不认回测用的参数，没有启动。${list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。`,
+    } as const
+  }
+  const added = Object.entries(entry.paramsSchema.properties).filter(
+    ([key]) => key !== entry.instrumentParam && !Object.hasOwn(draft.params, key),
+  )
+  const differences = added.map(([key, property]) => {
+    const value = property.default === undefined ? '—' : String(property.default)
+    return t`引擎多了参数「${paramLabel(key, property)}」，默认 ${value}，回测没有算它`
+  })
+  if (entry.version !== draft.checkedVersion)
+    differences.push(
+      t`回测规则核对到 v${draft.checkedVersion}，引擎现在是 v${entry.version}。引擎不报改了哪些规则，下单可能跟回测不同`,
+    )
+  return {
+    ok: true,
+    instrument: draft.instrumentId,
+    params: initialDraft(entry.paramsSchema, checked.params),
+    differences,
+  } as const
 }
 
 /** 实例名的建议：策略编号每段的首字母 + 基础币（trend_donchian + BTC-USDT-SWAP.OKX → td_btc），重了加序号。 */

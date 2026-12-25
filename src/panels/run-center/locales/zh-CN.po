@@ -11,6 +11,10 @@ msgstr ""
 msgid "、请引擎停下"
 msgstr "、请引擎停下"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "；"
+msgstr "；"
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "（事件按整个实例显示）"
 msgstr "（事件按整个实例显示）"
@@ -98,6 +102,11 @@ msgstr "{0} 笔 · {1} {2}"
 #: src/panels/run-center/MonitorView.tsx
 msgid "{0}：{label}"
 msgstr "{0}：{label}"
+
+#. placeholder {0}: property ? paramLabel(key, property) : key
+#: src/panels/run-center/run-center-model.ts
+msgid "{0}填 {value}，{problem}"
+msgstr "{0}填 {value}，{problem}"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "{actions} 条告警未解除"
@@ -321,7 +330,6 @@ msgid "交易台账"
 msgstr "交易台账"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
-#: src/panels/run-center/RunCenterBody.tsx
 msgid "交易已锁定"
 msgstr "交易已锁定"
 
@@ -944,6 +952,10 @@ msgstr "品种 / 单号"
 msgid "品种 / 时间"
 msgstr "品种 / 时间"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "品种要单独给"
+msgstr "品种要单独给"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "回撤占线"
 msgstr "回撤占线"
@@ -955,6 +967,12 @@ msgstr "回撤占线 {percent}%"
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线"
 msgstr "回撤线"
+
+#. placeholder {0}: draft.checkedVersion
+#. placeholder {1}: entry.version
+#: src/panels/run-center/run-center-model.ts
+msgid "回测规则核对到 v{0}，引擎现在是 v{1}。引擎不报改了哪些规则，下单可能跟回测不同"
+msgstr "回测规则核对到 v{0}，引擎现在是 v{1}。引擎不报改了哪些规则，下单可能跟回测不同"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "回看窗口（根）"
@@ -1413,6 +1431,11 @@ msgstr "开着的渠道会自动收到所有要处理的告警（价格、监控
 msgid "引擎"
 msgstr "引擎"
 
+#. placeholder {0}: entry.version
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎 v{0} 不认回测用的参数，没有启动。{list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。"
+msgstr "引擎 v{0} 不认回测用的参数，没有启动。{list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。"
+
 #. placeholder {0}: light.text
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎：{0}"
@@ -1421,6 +1444,11 @@ msgstr "引擎：{0}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎：{idleLabel}"
 msgstr "引擎：{idleLabel}"
+
+#. placeholder {0}: light.text
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎{0}"
+msgstr "引擎{0}"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "引擎仅返回部分成交"
@@ -1445,6 +1473,11 @@ msgstr "引擎原始记录"
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎只有一个账户"
 msgstr "引擎只有一个账户"
+
+#. placeholder {0}: paramLabel(key, property)
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎多了参数「{0}」，默认 {value}，回测没有算它"
+msgstr "引擎多了参数「{0}」，默认 {value}，回测没有算它"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎已确认停止（{at}）。交易所上的止损仍在。"
@@ -1479,12 +1512,22 @@ msgid "引擎没有发来策略库"
 msgstr "引擎没有发来策略库"
 
 #: src/panels/run-center/run-center-model.ts
+msgid "引擎没有说原因"
+msgstr "引擎没有说原因"
+
+#. placeholder {0}: draft.strategyId
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎现在不能启动 {0}：{reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。"
+msgstr "引擎现在不能启动 {0}：{reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。"
+
+#: src/panels/run-center/run-center-model.ts
 msgid "引擎的品种里没有它"
 msgstr "引擎的品种里没有它"
 
+#. placeholder {0}: draft.strategyId
 #: src/panels/run-center/run-center-model.ts
-msgid "引擎目录没有可挂载的对应策略版本"
-msgstr "引擎目录没有可挂载的对应策略版本"
+msgid "引擎的策略清单里没有 {0}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。"
+msgstr "引擎的策略清单里没有 {0}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。"
 
 #: src/panels/run-center/strategy/analysis.ts
 msgid "引擎订单"
@@ -1497,6 +1540,10 @@ msgstr "引擎里没有实例"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎里没有计划"
 msgstr "引擎里没有计划"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "引擎里的策略跟回测有差别："
+msgstr "引擎里的策略跟回测有差别："
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
@@ -1590,6 +1637,10 @@ msgstr "成交价"
 #: src/panels/run-center/RunLog.tsx
 msgid "成功"
 msgstr "成功"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "我知道有差别，仍要启动"
+msgstr "我知道有差别，仍要启动"
 
 #: src/panels/run-center/alert-forms-model.ts
 msgid "所有实例"
@@ -2514,10 +2565,6 @@ msgid "研究"
 msgstr "研究"
 
 #: src/panels/run-center/run-center-model.ts
-msgid "研究参数与引擎策略的参数定义不匹配"
-msgstr "研究参数与引擎策略的参数定义不匹配"
-
-#: src/panels/run-center/run-center-model.ts
 msgid "研究合约与执行端的可交易品种不匹配"
 msgstr "研究合约与执行端的可交易品种不匹配"
 
@@ -2563,10 +2610,6 @@ msgstr "空仓"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
 msgstr "等信号"
-
-#: src/panels/run-center/RunCenterBody.tsx
-msgid "等待引擎就绪"
-msgstr "等待引擎就绪"
 
 #. placeholder {0}: waitedText(at - since)
 #: src/panels/run-center/RunLog.tsx
@@ -2819,6 +2862,11 @@ msgstr "请知悉"
 msgid "请选择策略实例"
 msgstr "请选择策略实例"
 
+#. placeholder {0}: result.message
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "读不到引擎的策略清单：{0}。确认引擎还在跑，关掉这个窗口再试一次。"
+msgstr "读不到引擎的策略清单：{0}。确认引擎还在跑，关掉这个窗口再试一次。"
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -2868,6 +2916,10 @@ msgstr "超过步数上限（{0} 步），已停下"
 msgid "超过渠道上限（{0}）：正文共 {1} 字，只放了前 {2} 字"
 msgstr "超过渠道上限（{0}）：正文共 {1} 字，只放了前 {2} 字"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "跟回测的差别"
+msgstr "跟回测的差别"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "跳过"
 msgstr "跳过"
@@ -2911,6 +2963,16 @@ msgstr "运行记录"
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "还挂着没成交的入场单，停下后请核对是否撤掉："
 msgstr "还挂着没成交的入场单，停下后请核对是否撤掉："
+
+#. placeholder {0}: research.strategyId
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "还没启动 {0}：{researchBlock}。让引擎跑起来，启动窗口会自动打开，不用重新回测。"
+msgstr "还没启动 {0}：{researchBlock}。让引擎跑起来，启动窗口会自动打开，不用重新回测。"
+
+#. placeholder {0}: research.strategyId
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "还没启动 {0}：交易已锁定。解开交易锁后会自动打开启动窗口。"
+msgstr "还没启动 {0}：交易已锁定。解开交易锁后会自动打开启动窗口。"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "还没有事件"

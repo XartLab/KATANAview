@@ -298,10 +298,13 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     if (fake.instances.some((item) => item.id === id)) return { ok: false, message: `instance ${id} already exists` }
     const owner = fake.instances.find((item) => item.symbols.includes(instrument))
     if (owner) return { ok: false, message: `${instrument} already belongs to instance ${owner.id}` }
+    const listed = (fake.catalog.strategies as { id: string; version: string }[]).find(
+      (item) => item.id === command.catalog_id,
+    )
     fake.instances.push({
       id,
       catalog_id: String(command.catalog_id),
-      catalog_version: '1.0.0',
+      catalog_version: listed?.version ?? '1.0.0',
       account: 'OKX-001',
       symbols: [instrument],
       params: { ...(command.params as Record<string, unknown>), instrument_id: instrument },

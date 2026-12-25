@@ -332,6 +332,14 @@
 .kc-run-warn {
   color: var(--signal-amber);
 }
+/* 从回测启动时引擎跟回测的差别（#3198）：一句一条，下面是要勾的确认。 */
+.kc-run-differences p,
+.kc-run-differences ul {
+  margin: 0 0 6px;
+}
+.kc-run-differences ul {
+  padding-left: 16px;
+}
 
 /* 实例的额度（#1479）：列表里一格写摘要、当前回撤、待生效的放宽和「事后守」说明；展开的表单下面是待生效的放宽条。 */
 .kc-run-budget-cell {

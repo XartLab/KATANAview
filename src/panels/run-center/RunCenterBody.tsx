@@ -118,7 +118,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
     snapshot && fresh && running && !snapshot.engine.halted && !state.view?.protocolMismatch
       ? snapshot.instances.filter((row) => effectiveState(row, state.view?.budgets[row.id]) === 'running').length
       : null
-  const canAttach = running && fresh && !snapshot?.engine.halted && !locked
+  const engineReady = running && fresh && !snapshot?.engine.halted
+  const canAttach = engineReady && !locked
   const instances = snapshot && (
     <>
       <Unattended snapshot={snapshot} current={engineCurrent} />
@@ -170,6 +171,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       : idleKind === 'not-configured'
         ? { href: ENGINE_CONFIG_URL, label: t`怎么配` }
         : null
+  // 从回测来、引擎还不能接：写哪种「不能」。
+  const researchBlock = idleLabel || t`引擎${light.text}`
   const confirmStop = () => {
     setConfirming(false)
     void store.stop(reason)
@@ -249,7 +252,14 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       <StopLine state={state.stop} />
       {research && !canAttach && (
         <p className="kc-run-note is-warn" role="status">
-          {research.strategyId} · {research.version} · {locked ? t`交易已锁定` : t`等待引擎就绪`}
+          {engineReady
+            ? t`还没启动 ${research.strategyId}：交易已锁定。解开交易锁后会自动打开启动窗口。`
+            : t`还没启动 ${research.strategyId}：${researchBlock}。让引擎跑起来，启动窗口会自动打开，不用重新回测。`}{' '}
+          {!engineReady && (
+            <a href={idleLink?.href ?? ENGINE_START_URL} target="_blank" rel="noreferrer noopener">
+              {idleLink?.label ?? t`怎么启动`}
+            </a>
+          )}{' '}
           <Button size="sm" onClick={() => clearStrategyRunDraft(ctx.workspaceId)}>{t`取消`}</Button>
         </p>
       )}

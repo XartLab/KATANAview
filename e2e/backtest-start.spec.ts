@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Page } from '@playwright/test'
+import { bridgeFrame, startFakeEngine, type FakeEngine } from '../packages/service/src/dev/fake-engine'
+import { expect, openApp, test as base } from './journeys/okx'
+
+// 从回测到运行（#3198）：假 OKX 的 BTC 永续 1 分钟上回测时间序列动量，点「启动」，到运行中心核对后真的建出实例。
+// 引擎是测试进程里的假桥，策略清单照 k-atana 154caeb46 的 crypto_tsmom（attach.form_schema 只列 strategy.toml 里的标量参数）。
+
+const VERSION = '1.0.92'
+const PROPERTIES = {
+  instrument_id: { type: 'string', default: 'BTC-USDT-SWAP.OKX', title: '品种' },
+  capital: { type: 'string', default: '200', title: '本金', unit: 'USDT' },
+  lookback: { type: 'integer', default: 28, title: '回看天数', unit: '天' },
+  sides: { type: 'string', default: 'long', title: '方向', enum: ['long', 'both'] },
+  vol_target: { type: 'string', default: '0.20', title: '目标波动率' },
+  vol_window: { type: 'integer', default: 30, title: '波动率窗口', unit: '天' },
+  max_leverage: { type: 'string', default: '1', title: '最大杠杆', unit: '倍' },
+  bar: { type: 'string', default: '1-DAY-LAST-EXTERNAL', title: 'K 线' },
+}
+
+const catalog = (version = VERSION, properties: Record<string, unknown> = PROPERTIES, id = 'crypto_tsmom') => ({
+  v: 2,
+  type: 'catalog',
+  strategies: [
+    {
+      id,
+      name: '时间序列动量',
+      version,
+      status: 'research',
+      markets: ['crypto'],
+      summary: '',
+      params_schema: { type: 'object', properties },
+      instrument_param: 'instrument_id',
+      attachable: true,
+    },
+  ],
+  venues: [{ account: 'OKX-001', exec: 'sandbox', venue: 'OKX', market: 'crypto', instruments: ['BTC-USDT-SWAP.OKX'] }],
+})
+
+const push = (engine: FakeEngine) =>
+  engine.push(
+    bridgeFrame({
+      engine: { node: 'katana-engine', exec: 'sandbox', venue: 'OKX', state: 'running', ts: Date.now() },
+      instances: engine.instances,
+      strategies: [],
+      orders: [],
+      fills: [],
+      positions: [],
+    }),
+  )
+
+const test = base.extend<{ engine: FakeEngine & { running: boolean } }>({
+  engine: async ({ browserName: _browserName }, use) => {
+    const engine = Object.assign(await startFakeEngine(), { running: true })
+    engine.instances = []
+    engine.catalog = catalog()
+    // 真引擎每秒推一帧；停推界面就算「没有回音」。
+    const beat = setInterval(() => engine.running && push(engine), 1000)
+    await use(engine)
+    clearInterval(beat)
+    await engine.close()
+  },
+  engineUrl: async ({ engine }, use) => use(engine.url),
+})
+
+/** 连上 OKX 行情、开回测面板、跑动量，点「启动」。 */
+async function startFromBacktest(page: Page) {
+  await openApp(page)
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
+  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '量化研究' }).click()
+  const report = page.getByRole('region', { name: /^图表脚本回测/ })
+  await report.getByRole('button', { name: '连接 OKX 行情' }).click()
+  await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
+  await report.getByRole('button', { name: '启动', exact: true }).click({ timeout: 60_000 })
+}
+
+const dialogOf = (page: Page) => page.getByRole('dialog', { name: '启动策略' })
+const shot = (page: Page, name: string) =>
+  process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }) : Promise.resolve()
+
+test('backtest-start：引擎现在的版本能从回测启动，带上回测的本金与参数', async ({ page, engine, rig: _rig }) => {
+  test.setTimeout(150_000)
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  await expect(dialog).toContainText(`时间序列动量 · ${VERSION}`)
+  await shot(page, 'start-same-version')
+  await dialog.getByRole('button', { name: '启动', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(engine.commands).toContainEqual(
+    expect.objectContaining({
+      type: 'instance.create',
+      catalog_id: 'crypto_tsmom',
+      instrument: 'BTC-USDT-SWAP.OKX',
+      params: expect.objectContaining({
+        bar: '1-MINUTE-LAST-INTERNAL',
+        lookback: 1,
+        vol_window: 2,
+        capital: '1000',
+      }),
+    }),
+  )
+  await expect(page.getByRole('region', { name: /^运行中心/ })).toContainText('ct_btc')
+  await shot(page, 'started')
+})
+
+test('backtest-start：引擎升版又多了参数，列出差别，勾了才能启动', async ({ page, engine, rig: _rig }) => {
+  test.setTimeout(150_000)
+  engine.catalog = catalog('1.1.0', {
+    ...PROPERTIES,
+    signal: { type: 'string', default: 'ewmac', title: '信号' },
+  })
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  const differences = dialog.getByRole('group', { name: '跟回测的差别' })
+  await expect(differences).toContainText('引擎多了参数「信号」，默认 ewmac，回测没有算它')
+  await expect(differences).toContainText(`回测规则核对到 v${VERSION}，引擎现在是 v1.1.0`)
+  const start = dialog.getByRole('button', { name: '启动', exact: true })
+  await expect(start).toBeDisabled()
+  await differences.scrollIntoViewIfNeeded()
+  await shot(page, 'differences')
+  await differences.getByRole('checkbox', { name: '我知道有差别，仍要启动' }).click()
+  await start.click()
+  await expect(dialog).toHaveCount(0)
+  expect(engine.instances).toMatchObject([{ catalog_id: 'crypto_tsmom', catalog_version: '1.1.0' }])
+})
+
+for (const [name, frame, message] of [
+  ['missing', catalog(VERSION, PROPERTIES, 'other'), /清单里没有 crypto_tsmom。更新 k-atana/],
+  [
+    'unknown-param',
+    catalog('2.0.0', { ...PROPERTIES, lookback: { type: 'integer', minimum: 5, title: '回看天数', unit: '天' } }),
+    /引擎 v2\.0\.0 不认回测用的参数，没有启动。回看天数（天）填 1，不能小于 5/,
+  ],
+] as const)
+  test(`backtest-start：对不上的不启动，写原因和下一步（${name}）`, async ({ page, engine, rig: _rig }) => {
+    test.setTimeout(150_000)
+    engine.catalog = frame
+    await startFromBacktest(page)
+    const dialog = dialogOf(page)
+    await expect(dialog.getByRole('alert')).toHaveText(message)
+    await expect(dialog.getByRole('button', { name: '启动', exact: true })).toBeDisabled()
+    await shot(page, name)
+    expect(engine.instances).toEqual([])
+  })
+
+test.describe('引擎没起', () => {
+  test.use({ engineUrl: 'ws://127.0.0.1:1' })
+  test('backtest-start：引擎没在运行，写明还没启动、去哪里看怎么启动', async ({ page, rig: _rig }) => {
+    test.setTimeout(150_000)
+    await startFromBacktest(page)
+    const waiting = page.getByRole('status').filter({ hasText: '还没启动 crypto_tsmom' })
+    await expect(waiting).toContainText('引擎没在运行。让引擎跑起来，启动窗口会自动打开', { timeout: 20_000 })
+    await expect(waiting.getByRole('link', { name: '怎么启动' })).toBeVisible()
+    await expect(dialogOf(page)).toHaveCount(0)
+    await shot(page, 'engine-off')
+  })
+})
+
+test('backtest-start：引擎断了、交易锁着都先等，好了自动打开启动窗口', async ({ page, engine, rig: _rig }) => {
+  test.setTimeout(150_000)
+  engine.running = false
+  await startFromBacktest(page)
+  const waiting = page.getByRole('status').filter({ hasText: '还没启动 crypto_tsmom' })
+  await expect(waiting).toContainText('让引擎跑起来，启动窗口会自动打开')
+  await expect(waiting.getByRole('link', { name: '怎么启动' })).toBeVisible()
+  await page.getByRole('button', { name: '交易锁' }).click()
+  engine.running = true
+  await expect(waiting).toContainText('交易已锁定。解开交易锁后会自动打开启动窗口')
+  await shot(page, 'locked')
+  await page.getByRole('button', { name: '交易锁' }).click()
+  await expect(dialogOf(page)).toContainText(`时间序列动量 · ${VERSION}`)
+})

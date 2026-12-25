@@ -4,11 +4,13 @@ import { SCRIPT_REF } from '../../analysis/script/definition'
 import type { StrategyOptions, StrategyRun } from '../kit/order/strategy-runs'
 import type { PanelInstance } from '../kit/types'
 
-// k-atana 942ee1b56 backend/app/strategies/crypto_tsmom/{strategy.py,strategy.toml}，2026-12-24。
-// #3082 的分钟研究参数。沿用引擎 sign 分支的 sqrt(365) 缩放，切成分钟不改年化因子。
+// 照 k-atana backend/app/strategies/crypto_tsmom/{strategy.py,strategy.toml} 写的分钟研究参数（#3082）。
+// 沿用引擎 sign 分支的 sqrt(365) 缩放，切成分钟不改年化因子。
+// 要启动哪一版由引擎的策略清单说了算（#3198）。两边规则一致靠 tsmom-engine.json 守：引擎源码逐根算出的仓位，单测拿它对这里的脚本。
 export const TSMOM = {
   strategyId: 'crypto_tsmom',
-  version: '1.0.66',
+  /** 脚本上次跟引擎哪一版对过仓位（tsmom-engine.json 的版本，单测查两处相等）。只用来在启动前写明差别，不拦启动。 */
+  checkedVersion: '1.0.92',
   symbol: 'BTCUSDT-PERP.OKX',
   instrumentId: 'BTC-USDT-SWAP.OKX',
   params: {

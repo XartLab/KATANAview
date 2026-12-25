@@ -21,6 +21,11 @@ msgstr "{0} · {1} · 1 分钟 · 只做多 · 回看 1 根 · 波动窗口 2 �
 msgid "{0} · 1 分钟 · {1} 至 {2}（{3}）· 不复权"
 msgstr "{0} · 1 分钟 · {1} 至 {2}（{3}）· 不复权"
 
+#. placeholder {0}: run.initialCapital
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
+msgstr "{0} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
+
 #. placeholder {0}: analysis.strategy.periods
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 个交易日"
@@ -159,12 +164,6 @@ msgstr "T+1 挡住的卖出（顺延）"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "T+1：当天买的当天不能卖"
 msgstr "T+1：当天买的当天不能卖"
-
-#. placeholder {0}: handoff.version
-#. placeholder {1}: run.initialCapital
-#: src/panels/backtest/BacktestBody.tsx
-msgid "v{0} · {1} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
-msgstr "v{0} · {1} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
@@ -1237,6 +1236,12 @@ msgstr "表格视图"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "规则与口径"
 msgstr "规则与口径"
+
+#. placeholder {0}: handoff.strategyId
+#. placeholder {1}: handoff.checkedVersion
+#: src/panels/backtest/BacktestBody.tsx
+msgid "规则跟引擎策略 {0} v{1} 对过。启动时用引擎现在的版本，有差别会先列出来等你确认。"
+msgstr "规则跟引擎策略 {0} v{1} 对过。启动时用引擎现在的版本，有差别会先列出来等你确认。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "请先切到图表标签，或将图表拆到旁边再回测"
