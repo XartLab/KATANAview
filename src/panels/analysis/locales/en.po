@@ -751,7 +751,7 @@ msgstr "Turnover"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "成分股"
-msgstr ""
+msgstr "Members"
 
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgctxt "分析工具"

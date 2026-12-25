@@ -342,6 +342,7 @@ describe('数据集', () => {
       'cn.adjustFactors',
       'cn.changes',
       'cn.boards',
+      'cn.boardRankRotation',
       'cn.breadth',
       'cn.fundFlow',
       'cn.stockFlow',

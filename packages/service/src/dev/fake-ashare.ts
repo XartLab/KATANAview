@@ -400,6 +400,7 @@ export type FakeAshare = {
       | 'emtopic'
       | 'emdc'
       | 'txboards'
+      | 'txboardk'
       | 'emulist'
       | 'tdx'
       | 'sina'
@@ -1010,6 +1011,17 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
         rc: 0,
         data: { qdate: Number(lastDay(9 * 60 + 25).replaceAll('-', '')), fenbu: FAKE_FENBU },
       })
+    if (upstream === 'txboardk') {
+      // 板块日线：到最近一个交易日为止，收盘每天按编号末位涨一点（末位大的涨得多）。
+      const [code, , , , count] = (url.searchParams.get('param') ?? '').split(',')
+      const end = lastDay(9 * 60 + 30)
+      const dates = tradingDays(iso(Date.parse(`${end}T00:00:00Z`) - (Number(count) * 2 + 40) * DAY), end)
+      const day = dates.slice(-Number(count)).map((date, index) => {
+        const close = (1000 * (1 + Number(code.at(-1)) / 1000) ** index).toFixed(2)
+        return [date, close, close, close, close, '0']
+      })
+      return send(response, 200, { code: 0, msg: '', data: { [code]: { day } } })
+    }
     if (upstream === 'txboards') {
       const all = fakeBoards(url.searchParams.get('board_type') ?? '')
       const offset = Number(url.searchParams.get('offset') ?? 0)
@@ -1091,6 +1103,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       eastmoneyTopic: `${base}/emtopic`,
       eastmoneyDatacenter: `${base}/emdc/api/data/v1/get`,
       tencentBoards: `${base}/txboards/getRank`,
+      tencentBoardKline: `${base}/txboardk/get`,
       eastmoneyUlist: `${base}/emulist/api/qt/ulist.np/get`,
       tdxPackage: `${base}/tdx/`,
       sinaFactor: `${base}/sina`,

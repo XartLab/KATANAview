@@ -197,7 +197,7 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
           options={LOOKS.map((days) => [String(days), t`近 ${days} 天`] as const)}
           onValue={(value) => props.onLook?.(value === '5' ? 5 : 10)}
         />
-        {props.hidden !== null && (
+        {props.hidden !== null && props.hidden > 0 && (
           <button
             type="button"
             className="kc-bq-chip"
@@ -205,7 +205,7 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
             title={t`融资融券、专精特新、股权激励这类不是题材，一只票会带好几个`}
             onClick={() => props.onLabels?.(!props.labels)}
           >
-            {props.labels || props.hidden === 0 ? t`只看题材` : t`只看题材，藏了 ${props.hidden} 个`}
+            {props.labels ? t`只看题材` : t`只看题材，藏了 ${props.hidden} 个`}
           </button>
         )}
         <span className="kc-br-spacer" />

@@ -5,7 +5,7 @@ import { cnTradeDateParams } from './pools.ts'
 
 // 情绪周期与主线（功能与口径照 tick-stock-panel 的 market_phase.py、market_mainline.py、abnormal_moves.py，MIT）：
 // 情绪周期阶段 cn.marketPhase 与阶段段 cn.phaseSegments、市场主线 cn.mainline 与窗口排行 cn.mainlineLeaders、异动边缘 cn.abnormalEdge。计算在 Rust（packages/data-engine 的 src/ashare/）。
-// 比例一律是小数（unit 'ratio'），不是百分数。现在只有模拟行情源提供这三张表。
+// 比例一律是小数（unit 'ratio'），不是百分数。这五张表现在只有模拟行情源提供。
 
 const field = (
   name: string,
@@ -178,8 +178,8 @@ export const cnBoardRankRotationParams = z
   .strict()
 
 /**
- * 板块涨幅轮动：最近 days 个交易日（7–30，不写是 12）每天把概念（行业）按成分股平均涨幅排名，一个成员一行，按最新名次排。
- * 某天没上榜的名次记 999。signal 是主信号（signals 里的第一个）：主线 persistent（近 3 天平均与最新都在前 10）、新晋 rising
+ * 板块涨幅轮动：最近 days 个交易日（7–30，不写是 12）每天把概念（行业）按板块涨幅排名（真实源是板块指数的涨跌幅，模拟源是成分股平均涨幅），一个成员一行，按最新名次排。
+ * 某天没数的名次记 999。真实源盘中的最后一天是此刻的涨跌幅。signal 是主信号（signals 里的第一个）：主线 persistent（近 3 天平均与最新都在前 10）、新晋 rising
  * （最早在 30 外、最新进前 20、升了至少 20 名）、退潮 fading（最早在前 10、最新掉到 30 外、降了至少 20 名）、稳定 institutional
  * （名次标准差 ≤ 5 且平均在前 20）、波动 hot_money（标准差 ≥ 20），每类只给前 8。pcts、ranks 是从早到晚的 JSON 数组，cumulative 是从首日起的累计涨幅。
  */

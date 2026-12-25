@@ -17590,8 +17590,8 @@ msgid "每分钟上限按令牌算，改了立即生效，0 是不限；超过�
 msgstr "The per-minute limit applies to each token and takes effect at once; 0 means no limit. Calls over the limit get a 429 that tells the agent how many seconds to wait."
 
 #: src/analysis/cycle-tools.ts
-msgid "每天按成分股平均涨幅给板块排名，名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号分主线、新晋、退潮、稳定、波动，每类只标前 8 个。点一行把板块写进联动组，「题材成分」跟着换。现在只有模拟行情提供这张表。"
-msgstr "Sectors are ranked daily by average constituent gain; rank change = first-day rank − latest rank (positive means moving up). Signals are main line, new entrant, fading, steady and volatile, with the top 8 of each marked. Click a row to put the sector in the link group and Theme members follows. Only the simulated feed provides this table for now."
+msgid "每天按板块指数的涨跌幅给全部板块排名，盘中最后一天是此刻的。概念不含昨日涨停、融资融券这类不是题材的，行业是申万二级。名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号分主线、新晋、退潮、稳定、波动，每类只标前 8 个。点一行把板块写进联动组。第一次打开要取往日的日线，约几分钟。"
+msgstr "Every day all boards are ranked by the change of the board index; during the session the last day is the current change. Concepts leave out groups that are not themes (limit up yesterday, margin trading), and industries are Shenwan level 2. Rank change = first rank − latest rank (positive means moving up). Signals are persistent, rising, fading, steady and volatile, at most 8 each. Clicking a row writes the board to the linked group. The first opening fetches daily history, which takes a few minutes."
 
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/ashare-tools.ts
@@ -17695,8 +17695,8 @@ msgid "比值"
 msgstr "Ratio"
 
 #: src/analysis/board-quadrant-tool.ts
-msgid "比大盘 = 板块成分股平均涨幅减全部板块的平均。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"
-msgstr "Against the market = a sector's average member change minus the average of all sectors. This shows where strength is heading now, not tomorrow's move: on real sector data from 2024-05 to 2026-12, the four corners differed from the market by under 0.1% the next day."
+msgid "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停、融资融券这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"
+msgstr "Versus the market = the board index's change minus the average of all boards; concepts leave out groups that are not themes (limit up yesterday, margin trading), and industries are Shenwan level 2. The chart shows which way strength is turning now, not what happens tomorrow: on real daily board data from 2024-05 to 2026-12, the next-day difference from the market was under 0.1% in all four corners."
 
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "比率看差额（百分点），不算变化率"

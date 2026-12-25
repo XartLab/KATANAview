@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../i18n/i18n'
 import { renderProblem } from '../i18n/problem'
-import { boundKeys, callInputKeys, checkDefinition, type AnalysisDefinition } from './definition'
+import { cnBoardQuadrant } from './board-quadrant-tool'
+import { boundDatasets, boundKeys, callInputKeys, checkDefinition, type AnalysisDefinition } from './definition'
 const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
 const NAMES = ['Column', 'Text', 'Readout']
@@ -332,5 +333,11 @@ describe('喂给取数的顶层数据', () => {
       ],
     } as unknown as AnalysisDefinition
     expect([...callInputKeys(definition)]).toEqual(['watchlist'])
+  })
+})
+
+describe('要哪些数据集', () => {
+  it('板块强弱图只要板块涨幅：点中板块才看的成分没有数据源提供，不挡住整张图', () => {
+    expect([...boundDatasets(cnBoardQuadrant())]).toEqual(['cn.boardRankRotation'])
   })
 })

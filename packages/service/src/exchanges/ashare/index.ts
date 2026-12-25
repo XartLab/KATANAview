@@ -9,7 +9,7 @@
 //   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；涨停原因 cn.limitUpReasons（reasons.ts，同花顺）和由它按「+」拆题材归并的题材热点 cn.themes（不另存档）；
 //   全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）；复权因子 cn.adjustFactors（factors.ts，新浪）；
 //   全市场盘口异动 cn.changes（changes.ts，东方财富 getAllStockChanges，#630）。
-//   板块行情 cn.boards（tencent-boards.ts，腾讯板块排行，#3124）；涨跌分布 cn.breadth（breadth.ts，东方财富 getTopicZDFenBu、ulist.np，#629）。
+//   板块行情 cn.boards（tencent-boards.ts，腾讯板块排行，#3124），板块涨幅轮动 cn.boardRankRotation（board-days.ts，腾讯板块日线，存档）；涨跌分布 cn.breadth（breadth.ts，东方财富 getTopicZDFenBu、ulist.np，#629）。
 //   龙虎榜日榜 cn.dragonTiger 与席位 cn.dragonTigerSeats（dragon-tiger.ts，东方财富 datacenter-web，#628，日榜也存档）。
 //   资金流向 cn.fundFlow、cn.stockFlow（sina-flow.ts，新浪资金流向页）；人气榜 cn.hotStocks（ths-hot.ts，同花顺热榜）；
 //   分时 cn.intraday（intraday.ts，腾讯分时）；快讯 cn.news（news.ts，金十、财联社、东方财富归并）。这五个都不存档（#1801）。
@@ -24,6 +24,7 @@ import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@ka
 import { CN_ADJUST_FACTORS, CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
 import { CN_CHANGES } from '@katanaview/market/wire/cn/changes'
 import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
+import { CN_BOARD_RANK_ROTATION } from '@katanaview/market/wire/cn/cycle'
 import { CN_DERIVED } from '@katanaview/market/wire/cn/derived'
 import {
   CN_DRAGON_TIGER,
@@ -105,6 +106,7 @@ import { createDailyDigest, dailyDigestSpecs, newLowCount } from './daily-digest
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
+import { boardDaysSpec, createBoardDays, TENCENT_BOARD_KLINE_URL } from './board-days.ts'
 import { breadthSpec, createBreadth, EASTMONEY_ULIST_URL } from './breadth.ts'
 import { createTencentBoards, tencentBoardsSpec, TENCENT_BOARDS_URL } from './tencent-boards.ts'
 import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
@@ -168,6 +170,7 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   eastmoneyTopic: EASTMONEY_TOPIC_URL,
   eastmoneyDatacenter: EASTMONEY_DATACENTER_URL,
   tencentBoards: TENCENT_BOARDS_URL,
+  tencentBoardKline: TENCENT_BOARD_KLINE_URL,
   eastmoneyUlist: EASTMONEY_ULIST_URL,
   tdxPackage: TDX_PACKAGE_URL,
   sinaFactor: SINA_FACTOR_URL,
@@ -263,6 +266,7 @@ export function ashareInfo(): SourceInfo {
         factorsSpec(),
         changesSpec(),
         tencentBoardsSpec(),
+        boardDaysSpec(),
         breadthSpec(),
         sinaFlowSpecs(),
         thsHotSpec(),
@@ -363,6 +367,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   })
   const changes = createChanges(eastmoneyTopic, { url: endpoints.eastmoneyTopic, now: options.now })
   const boards = createTencentBoards({ ...common, endpoints })
+  const boardDays = createBoardDays({
+    ...common,
+    url: endpoints.tencentBoardKline,
+    archive,
+    boards: boards.boards,
+    log: options.log,
+  })
+  if (options.schedule) boardDays.schedule(options.schedule)
   const breadth = createBreadth(
     { topic: eastmoneyTopic, counts: eastmoneyCounts },
     { topicUrl: endpoints.eastmoneyTopic, ulistUrl: endpoints.eastmoneyUlist, now: options.now },
@@ -795,6 +807,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_BOARDS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => boards.boards(parsed.data.type))
+    }
+    if (dataset === CN_BOARD_RANK_ROTATION.id) {
+      const parsed = CN_BOARD_RANK_ROTATION.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => boardDays.query(parsed.data))
     }
     if (dataset === CN_FUND_FLOW.id) {
       const parsed = CN_FUND_FLOW.params.safeParse(params)

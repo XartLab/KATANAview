@@ -604,7 +604,10 @@ export function boundCalls(definition: AnalysisDefinition): Set<string> {
   return calls
 }
 
-/** 定义里 query 取的数据集（写成字面量的那些）：面板按它看有没有连接提供（#442）。 */
+/** 件里的附带数据：没有数据源提供时件自己写缺什么，不挡住整格。板块强弱图点中一个板块才看成分，没有成分照样画图。 */
+const SIDE_DATA: Record<string, string> = { BoardQuadrant: 'members' }
+
+/** 定义里 query 取的、少了就没法显示的数据集（写成字面量的那些）：面板按它看有没有连接提供（#442）。 */
 export function boundDatasets(definition: AnalysisDefinition): Set<string> {
   const datasets = new Set<string>()
   const walk = (value: unknown) => {
@@ -615,7 +618,8 @@ export function boundDatasets(definition: AnalysisDefinition): Set<string> {
     if (!isObject(value)) return
     if (callName(value) === 'query' && isObject(value.args) && typeof value.args.dataset === 'string')
       datasets.add(value.args.dataset)
-    for (const key of Object.keys(value)) walk(value[key])
+    const side = typeof value.component === 'string' ? SIDE_DATA[value.component] : undefined
+    for (const key of Object.keys(value)) if (key !== side) walk(value[key])
   }
   walk(definition.components)
   return datasets
