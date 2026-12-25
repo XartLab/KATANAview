@@ -136,8 +136,11 @@ export const configPath = (settings: EngineSettings): string | null => {
   return isAbsolute(config) ? config : join(settings.folder, config)
 }
 
-/** 要起的命令：python 命令 + scripts/katana.py engine --credentials-stdin --config [<toml>]。 */
-export function engineCommand(settings: EngineSettings, hasUv: () => boolean): { command: string; args: string[] } {
+/** katana.py 怎么起（解释器和脚本）以及 --config 那一对参数；起引擎和回测共用，各自拼自己认识的参数。 */
+export function katanaLauncher(
+  settings: EngineSettings,
+  hasUv: () => boolean,
+): { command: string; args: string[]; config: string[] } {
   // 完整解释器路径（Windows 常带空格，如 C:\Program Files\Python313\python.exe）整段当一条命令；存在这个文件就不按空格切。
   const pythonRaw = settings.python?.trim()
   const python =
@@ -146,15 +149,15 @@ export function engineCommand(settings: EngineSettings, hasUv: () => boolean): {
   const config = configPath(settings)
   return {
     command: base[0]!,
-    args: [
-      ...base.slice(1),
-      join('scripts', 'katana.py'),
-      'engine',
-      '--credentials-stdin',
-      '--config',
-      ...(config === null ? [] : [config]),
-    ],
+    args: [...base.slice(1), join('scripts', 'katana.py')],
+    config: ['--config', ...(config === null ? [] : [config])],
   }
+}
+
+/** 要起的命令：python 命令 + scripts/katana.py engine --credentials-stdin --config [<toml>]。 */
+export function engineCommand(settings: EngineSettings, hasUv: () => boolean): { command: string; args: string[] } {
+  const { command, args, config } = katanaLauncher(settings, hasUv)
+  return { command, args: [...args, 'engine', '--credentials-stdin', ...config] }
 }
 
 const lastLines = (text: string): string | undefined => {
@@ -626,10 +629,9 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       done({ ok: false, code: 'no_connection', message: '' })
       return () => {}
     }
-    const { command, args } = engineCommand(settings, realHasUv)
-    // 同一条起法；回测带上起引擎用的同一个 --config，限额和费率跟运行时一致（k-atana#3768）
-    const at = args.lastIndexOf('engine')
-    const base = { command, args: args.slice(0, at), tail: args.slice(at + 1), cwd: settings.folder }
+    // 同一个解释器；回测带上起引擎用的同一个 --config，限额和费率跟运行时一致（k-atana#3768）。引擎自己的开关不带过来。
+    const { command, args, config } = katanaLauncher(settings, realHasUv)
+    const base = { command, args, tail: config, cwd: settings.folder }
     const cancel = runBacktest(base, input, (outcome) => {
       running.delete(cancel)
       done(outcome)

@@ -519,6 +519,39 @@ describe('策略引擎连接的管理接口', () => {
   })
 })
 
+describe('先回测传给子进程的参数', () => {
+  it('只带回测认识的参数：没有起引擎用的 --credentials-stdin', async () => {
+    const folder = katanaFolder()
+    // 解释器用 node，假的 katana.py 把收到的参数打回来
+    writeFileSync(
+      join(folder, 'scripts', 'katana.py'),
+      'console.log(JSON.stringify({ metrics: {}, argv: process.argv.slice(2) }))',
+    )
+    const engines = createEngineConnections({ dataDir: folder })
+    const saved = await engines.admin.put('e1', {
+      provider: 'engine',
+      folder,
+      python: process.execPath,
+      config: 'config/engine.toml',
+    })
+    expect(saved.status).toBe(200)
+    const outcome = await new Promise<{ ok: boolean; result?: unknown }>((done) =>
+      engines.backtest({ strategy: 'trend', instrument: 'BTC-USDT-SWAP', params: {} }, done),
+    )
+    await engines.close()
+    const { argv } = (outcome as { result: { argv: string[] } }).result
+    expect(argv.filter((arg) => !arg.startsWith('--params='))).toEqual([
+      'backtest',
+      '--strategy=trend',
+      '--instrument=BTC-USDT-SWAP',
+      '--config',
+      join(folder, 'config', 'engine.toml'),
+      '--actor=human',
+      '--json',
+    ])
+  })
+})
+
 describe('真起一个进程', () => {
   const until = async (check: () => boolean) => {
     for (let index = 0; index < 100 && !check(); index += 1) await new Promise((resolve) => setTimeout(resolve, 20))
