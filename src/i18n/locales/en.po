@@ -5341,7 +5341,6 @@ msgid "下跌"
 msgstr "Down"
 
 #: src/analysis/adapters/CloseCompareView.tsx
-#: src/analysis/ashare-tools.ts
 msgid "下跌家数"
 msgstr "Decliners"
 
@@ -9348,8 +9347,8 @@ msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一�
 msgstr "Only the latest 200 entries, refetched about every 30 seconds. The upstream only has the latest session, no earlier days. Securities outside the instrument directory, such as B-shares, are not listed. The number on the right is the change at that moment. Data comes from Eastmoney public web endpoints, not an official API."
 
 #: src/analysis/ashare-tools.ts
-msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "Only the 200 best-performing sectors. A sector change is the change of the Eastmoney sector index; the upstream gives only the name of the leader, not its code, so clicking a row switches the link group's sector, not the symbol. Today only. Data comes from Eastmoney public web endpoints, not an official API."
+msgid "只列涨幅最高的 200 个板块。板块与涨跌幅都是腾讯的：概念不含昨日涨停、融资融券这类不是题材的，行业是申万二级；涨跌幅是板块指数的。上游只给上涨家数和成分股只数，没有下跌家数。点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自腾讯的公开网页接口，不是官方 API。"
+msgstr "Only the 200 best-performing boards are listed. Boards and changes are Tencent's: concepts leave out groups that are not themes (limit up yesterday, margin trading), and industries are Shenwan level 2; the change is that of the board index. The source gives the number of rising stocks and constituents, not falling ones. Clicking a row switches the linked group's board, not the instrument. Today only. Data comes from Tencent's public web pages, not an official API."
 
 #: src/analysis/RawDataView.tsx
 msgid "只取一次"
@@ -13527,6 +13526,10 @@ msgstr ""
 msgid "成分拆解"
 msgstr "Component breakdown"
 
+#: src/analysis/ashare-tools.ts
+msgid "成分股"
+msgstr "Members"
+
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "我改过的"
 msgstr "My edits"
@@ -15280,8 +15283,8 @@ msgid "panel.analysis-tool.cn-sina-boards.title"
 msgstr "Sina sectors"
 
 #: src/analysis/history-tools.ts
-msgid "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，板块名与东方财富的对不上（所以不跟「热门板块」混用）。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
-msgstr "One self-consistent Sina set: the sector list, changes, fund flow and constituent quotes all come from Sina, and its sector names do not match Eastmoney’s (so it is not mixed with “Hot sectors”). Click a row to write the sector into the link group; “Sector members” in the same group lists its stocks. Today’s quotes only. Data comes from public web endpoints of Sina Finance, not an official API."
+msgid "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，板块名与腾讯的对不上（所以不跟「热门板块」混用）。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
+msgstr "One set of Sina boards: the list, changes, money flow and constituent quotes all come from Sina, and its board names do not match Tencent's (so it is not mixed with Hot boards). Clicking a row writes the board to the linked group, and Board members in the same group lists its stocks. Today only. Data comes from Sina Finance's public web pages, not an official API."
 
 #: src/analysis/ashare-tools.ts
 msgid "新浪的行业与概念板块涨跌与资金净流入；点一行联动，板块成分跟着换"
@@ -16903,10 +16906,6 @@ msgstr "The bridge is connected, but the QMT client is not (miniQMT is not runni
 #: src/analysis/view-switch.ts
 msgid "梯队"
 msgstr "Ladder"
-
-#: src/analysis/ashare-tools.ts
-msgid "梯队只能按行业筛，概念板块筛不了"
-msgstr "The ladder can only be filtered by industry, not by concept board"
 
 #: src/analysis/cycle-tools.ts
 msgid "梯队完整度"
@@ -20025,8 +20024,8 @@ msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或�
 msgstr "Shows the link group's current symbol: click a row in Dragon-tiger board, or pick a symbol on the toolbar. Each listing reason on the day has its own set of seats. The upstream does not name the institutions behind institutional seats. Data comes from Eastmoney public web endpoints, not an official API."
 
 #: src/analysis/history-tools.ts
-msgid "看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
-msgstr "Shows the link group’s current sector, whose name or code must be a Sina sector (when an Eastmoney name does not match, the reason is shown and no other sector is substituted). “Limit-up” marks whether the stock is in today’s Eastmoney limit-up pool; when the pool cannot be fetched the column shows “—”. Large sectors are fetched page by page, about 100 stocks per page with 5 seconds between pages (Sina rate limit), so the first open of a large sector takes a while. Data comes from public web endpoints of Sina Finance, not an official API."
+msgid "看的是联动组当前的板块，名字或代码要是新浪的板块（腾讯的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
+msgstr "Shows the linked group's current board, which has to be a Sina board by name or code (a Tencent board name that does not match shows the reason instead of another board). \"Limit up\" marks whether the stock is in today's limit-up pool; the column is — when the pool is unavailable. Large boards are fetched page by page, about 100 stocks per page and 5 seconds apart (Sina's rate limit), so the first opening takes a while. Data comes from Sina Finance's public web pages, not an official API."
 
 #: src/analysis/cycle-tools.ts
 msgid "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0。现在只有模拟行情提供这张表。"
@@ -23874,6 +23873,10 @@ msgstr ""
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "这个板块没有成分"
 msgstr "This sector has no members"
+
+#: src/analysis/ashare-tools.ts
+msgid "这个板块筛不到涨停的票：梯队只能按行业筛，概念板块筛不了"
+msgstr "No limit-up stocks for this board: the ladder filters by industry only, not by concept"
 
 #: src/shell/menus/quick-search-model.ts
 msgid "这个格子放不下了"

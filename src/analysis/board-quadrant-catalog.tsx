@@ -7,11 +7,11 @@ import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { z } from 'zod'
 import { ReasonText } from '../ui/ReasonText'
+import { isLabelBoard } from '@katanaview/market/cn-label-boards'
 import { BoardQuadrantView, type QuadMember } from './adapters/BoardQuadrantView'
 import { lookOf, quadBoards } from './board-quadrant-model'
 import { plainText } from './format'
 import type { AnalysisEnv } from './functions'
-import { isLabelBoard } from './money-shift-model'
 import { tableData } from './table-rows'
 
 // 「板块强弱图」件（BoardQuadrant，#3124）的目录登记：days 绑 cn.boardRankRotation，members 绑点中板块的成分。

@@ -227,7 +227,7 @@ function ladder(forMasthead = false): AnalysisDefinition {
         filterValues: { '@path': '/status' },
         matchField: 'industry',
         matchValue: { '@path': '/sector' },
-        matchEmpty: t`梯队只能按行业筛，概念板块筛不了`,
+        matchEmpty: t`这个板块筛不到涨停的票：梯队只能按行业筛，概念板块筛不了`,
         link: 'symbol',
         empty: t`这一天没有涨停`,
         // 状态列、板块标用 KatanaUI 的 A 股列（#2194）：封板 / 炸板 / 跌停画成涨停状态胶囊，昨天在这一档今天没涨停的写「没涨停」淡字；
@@ -615,7 +615,7 @@ function boards(): AnalysisDefinition {
           { key: 'name', label: t`板块`, format: 'text' },
           { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
           { key: 'rising', label: t`上涨家数`, format: 'number', digits: 0 },
-          { key: 'falling', label: t`下跌家数`, format: 'number', digits: 0 },
+          { key: 'members', label: t`成分股`, format: 'number', digits: 0, signed: false },
           { key: 'leader', label: t`领涨股`, format: 'text' },
           { key: 'leaderChangePercent', label: t`领涨股涨跌幅`, format: 'percent' },
           { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
@@ -626,7 +626,7 @@ function boards(): AnalysisDefinition {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。`,
+        text: t`只列涨幅最高的 200 个板块。板块与涨跌幅都是腾讯的：概念不含昨日涨停、融资融券这类不是题材的，行业是申万二级；涨跌幅是板块指数的。上游只给上涨家数和成分股只数，没有下跌家数。点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自腾讯的公开网页接口，不是官方 API。`,
       },
     ],
   }
@@ -1673,7 +1673,7 @@ const cnBigOrders = (): AnalysisDefinition =>
 
 /**
  * 资金流向：行业与概念切换，按净流入从多到少，净流入画以 0 为中线的正负条，净流入最多的在上、净流出最多的在下（复盘吧「资金流向」）。
- * 板块是新浪的分法，跟板块排行（东方财富）的名字对不上，所以点一行联动到领涨股，不联动板块。
+ * 板块是新浪的分法，跟板块排行（腾讯）的名字对不上，所以点一行联动到领涨股，不联动板块。
  */
 const cnFundFlow = (): AnalysisDefinition => ({
   title: t`资金流向`,

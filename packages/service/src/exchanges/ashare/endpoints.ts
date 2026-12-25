@@ -9,7 +9,8 @@ export type AshareEndpoints = {
   /** 东方财富 push2ex（涨停四池）的根地址。 */
   eastmoneyTopic: string
   /** 东方财富 clist（板块列表）。 */
-  eastmoneyClist: string
+  /** 板块排行（tencent-boards.ts）。 */
+  tencentBoards: string
   /** 东方财富 ulist.np（三个综指的涨跌家数）。 */
   eastmoneyUlist: string
   tdxPackage: string

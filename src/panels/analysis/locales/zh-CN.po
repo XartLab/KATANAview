@@ -749,6 +749,10 @@ msgstr "成交 {share}"
 msgid "成交额"
 msgstr "成交额"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "成分股"
+msgstr "成分股"
+
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgctxt "分析工具"
 msgid "我的"
@@ -987,8 +991,8 @@ msgid "板块：在表里点一个题材换，同组的分析组件一起换"
 msgstr "板块：在表里点一个题材换，同组的分析组件一起换"
 
 #: src/panels/analysis/CheckForm.tsx
-msgid "板块名或代码，如 半导体、BK0917"
-msgstr "板块名或代码，如 半导体、BK0917"
+msgid "板块名或代码，如 半导体、pt01801081"
+msgstr "板块名或代码，如 半导体、pt01801081"
 
 #: src/panels/analysis/MonitorTile.tsx
 msgid "板块异动"

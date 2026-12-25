@@ -211,25 +211,31 @@ export function fakePools(path: string): Record<string, unknown>[] {
   return []
 }
 
-/** 东方财富板块列表（clist）：概念、行业各三个假板块，字段照 stock-sdk fetchBoardList 用到的那几个（f124 是更新时刻，Unix 秒）。 */
-export function fakeBoards(fs: string, updatedAt: number): Record<string, unknown>[] {
-  const board = (code: string, change: number, leader: string) => ({
-    f2: 1000 + change * 10,
-    f3: change,
-    f4: change * 10,
-    f8: 1.5,
-    f12: code,
-    f14: `Fake board ${code}`,
-    f20: 1_000_000_000_000,
-    f104: 30,
-    f105: 10,
-    f124: Math.floor(updatedAt / 1000),
-    f128: leader,
-    f136: 10,
+/** 腾讯板块排行（getRank）：概念、行业各三个假板块，字段照 2026-12-26 的真实响应（数都是文字，总市值是亿元，zgb 是上涨家数/成分数）；BK0004 是属性类，连接器要剔掉。 */
+export function fakeBoards(type: string): Record<string, unknown>[] {
+  const board = (code: string, change: number, leader: [string, string] | null, name = `Fake board ${code}`) => ({
+    code,
+    name,
+    zxj: (1000 + change * 10).toFixed(2),
+    zdf: change.toFixed(2),
+    zd: (change * 10).toFixed(2),
+    zsz: '10000.00',
+    hsl: '1.50',
+    zgb: '30/41',
+    lzg: leader ? { code: leader[0], name: leader[1], zdf: '10.00' } : { code: '', name: '', zdf: '' },
   })
-  return fs.includes('t:3')
-    ? [board('BK0001', 1.5, 'Fake 600519'), board('BK0002', 3.2, 'Fake 300750'), board('BK0003', -0.4, '-')]
-    : [board('BK0101', -1.2, 'Fake 688981'), board('BK0102', 0.8, 'Fake 600519'), board('BK0103', 2.1, 'Fake 920992')]
+  return type === 'gn'
+    ? [
+        board('pt02GN0002', 3.2, ['sz300750', 'Fake 300750']),
+        board('pt02GN0004', 2.4, ['sh600519', 'Fake 600519'], 'MSCI'),
+        board('pt02GN0001', 1.5, ['sh600519', 'Fake 600519']),
+        board('pt02GN0003', -0.4, null),
+      ]
+    : [
+        board('pt01800003', 2.1, ['bj920992', 'Fake 920992']),
+        board('pt01800002', 0.8, ['sh600519', 'Fake 600519']),
+        board('pt01800001', -1.2, ['sh688981', 'Fake 688981']),
+      ]
 }
 
 /** 东方财富涨跌分布（getTopicZDFenBu）：k ∈ [−11, 11] 的单键字典，数是写死的。 */
@@ -393,7 +399,7 @@ export type FakeAshare = {
       | 'eastmoney'
       | 'emtopic'
       | 'emdc'
-      | 'emclist'
+      | 'txboards'
       | 'emulist'
       | 'tdx'
       | 'sina'
@@ -635,6 +641,13 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       const overseas = overseasQuote(symbol)
       if (overseas) {
         parts.push(Buffer.from(overseas))
+        continue
+      }
+      if (symbol.startsWith('pt')) {
+        // 板块的行情：连接器只读里面的时刻（第 30 个字段）。
+        const fields: string[] = Array.from({ length: 40 }, () => '')
+        fields[30] = `${lastDay(9 * 60 + 15).replaceAll('-', '')}150300`
+        parts.push(Buffer.from(`v_${symbol}="${fields.join('~')}";\n`))
         continue
       }
       const security = find(symbol)
@@ -997,12 +1010,11 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
         rc: 0,
         data: { qdate: Number(lastDay(9 * 60 + 25).replaceAll('-', '')), fenbu: FAKE_FENBU },
       })
-    if (upstream === 'emclist') {
-      const all = fakeBoards(url.searchParams.get('fs') ?? '', now())
-      const page = Number(url.searchParams.get('pn') ?? 1)
-      const size = Number(url.searchParams.get('pz') ?? 100)
-      const diff = all.slice((page - 1) * size, page * size)
-      return send(response, 200, { rc: 0, data: diff.length ? { total: all.length, diff } : null })
+    if (upstream === 'txboards') {
+      const all = fakeBoards(url.searchParams.get('board_type') ?? '')
+      const offset = Number(url.searchParams.get('offset') ?? 0)
+      const rank_list = all.slice(offset, offset + Number(url.searchParams.get('count') ?? 200))
+      return send(response, 200, { code: 0, msg: 'ok', data: { rank_list, offset, total: all.length } })
     }
     if (upstream === 'emulist') return send(response, 200, { rc: 0, data: { total: 3, diff: FAKE_ULIST } })
     if (upstream === 'emtopic' && url.pathname === '/emtopic/getAllStockChanges')
@@ -1078,7 +1090,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       eastmoneyKline: `${base}/eastmoney/api/qt/stock/kline/get`,
       eastmoneyTopic: `${base}/emtopic`,
       eastmoneyDatacenter: `${base}/emdc/api/data/v1/get`,
-      eastmoneyClist: `${base}/emclist/api/qt/clist/get`,
+      tencentBoards: `${base}/txboards/getRank`,
       eastmoneyUlist: `${base}/emulist/api/qt/ulist.np/get`,
       tdxPackage: `${base}/tdx/`,
       sinaFactor: `${base}/sina`,

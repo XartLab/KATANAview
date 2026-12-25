@@ -749,6 +749,10 @@ msgstr "Turnover {share}"
 msgid "成交额"
 msgstr "Turnover"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "成分股"
+msgstr ""
+
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgctxt "分析工具"
 msgid "我的"
@@ -987,8 +991,8 @@ msgid "板块：在表里点一个题材换，同组的分析组件一起换"
 msgstr "Sector: click a theme in a table to switch it for the whole group"
 
 #: src/panels/analysis/CheckForm.tsx
-msgid "板块名或代码，如 半导体、BK0917"
-msgstr "Sector name or code, e.g. 半导体, BK0917"
+msgid "板块名或代码，如 半导体、pt01801081"
+msgstr ""
 
 #: src/panels/analysis/MonitorTile.tsx
 msgid "板块异动"

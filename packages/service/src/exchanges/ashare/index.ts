@@ -9,7 +9,7 @@
 //   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；涨停原因 cn.limitUpReasons（reasons.ts，同花顺）和由它按「+」拆题材归并的题材热点 cn.themes（不另存档）；
 //   全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）；复权因子 cn.adjustFactors（factors.ts，新浪）；
 //   全市场盘口异动 cn.changes（changes.ts，东方财富 getAllStockChanges，#630）。
-//   板块行情 cn.boards 与涨跌分布 cn.breadth（boards.ts，东方财富 clist、getTopicZDFenBu、ulist.np，#629）。
+//   板块行情 cn.boards（tencent-boards.ts，腾讯板块排行，#3124）；涨跌分布 cn.breadth（breadth.ts，东方财富 getTopicZDFenBu、ulist.np，#629）。
 //   龙虎榜日榜 cn.dragonTiger 与席位 cn.dragonTigerSeats（dragon-tiger.ts，东方财富 datacenter-web，#628，日榜也存档）。
 //   资金流向 cn.fundFlow、cn.stockFlow（sina-flow.ts，新浪资金流向页）；人气榜 cn.hotStocks（ths-hot.ts，同花顺热榜）；
 //   分时 cn.intraday（intraday.ts，腾讯分时）；快讯 cn.news（news.ts，金十、财联社、东方财富归并）。这五个都不存档（#1801）。
@@ -105,7 +105,8 @@ import { createDailyDigest, dailyDigestSpecs, newLowCount } from './daily-digest
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
-import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
+import { breadthSpec, createBreadth, EASTMONEY_ULIST_URL } from './breadth.ts'
+import { createTencentBoards, tencentBoardsSpec, TENCENT_BOARDS_URL } from './tencent-boards.ts'
 import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
 import { auctionKey, auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
 import { createNearLimit, nearLimitSpec } from './near-limit.ts'
@@ -166,7 +167,7 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   eastmoneyKline: EASTMONEY_KLINE_URL,
   eastmoneyTopic: EASTMONEY_TOPIC_URL,
   eastmoneyDatacenter: EASTMONEY_DATACENTER_URL,
-  eastmoneyClist: EASTMONEY_CLIST_URL,
+  tencentBoards: TENCENT_BOARDS_URL,
   eastmoneyUlist: EASTMONEY_ULIST_URL,
   tdxPackage: TDX_PACKAGE_URL,
   sinaFactor: SINA_FACTOR_URL,
@@ -261,7 +262,8 @@ export function ashareInfo(): SourceInfo {
         ashareDatasetSpecs(),
         factorsSpec(),
         changesSpec(),
-        boardsSpecs(),
+        tencentBoardsSpec(),
+        breadthSpec(),
         sinaFlowSpecs(),
         thsHotSpec(),
         intradaySpec(),
@@ -347,7 +349,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         datasets.query(CN_SNAPSHOT.id, {}),
         datasets.query(CN_INDICES.id, {}),
       ])
-      // 两张板块表走东方财富的串行队列，一张一张取。
+      // 两张板块表走同一个串行队列，一张一张取。
       const concepts = await boards.boards('concept')
       const industries = await boards.boards('industry')
       return { snapshot, indices, concepts, industries }
@@ -360,14 +362,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     market: marketInput,
   })
   const changes = createChanges(eastmoneyTopic, { url: endpoints.eastmoneyTopic, now: options.now })
-  const boards = createBoards(
-    { topic: eastmoneyTopic, quote: eastmoneyQuote, counts: eastmoneyCounts },
-    {
-      topicUrl: endpoints.eastmoneyTopic,
-      clistUrl: endpoints.eastmoneyClist,
-      ulistUrl: endpoints.eastmoneyUlist,
-      now: options.now,
-    },
+  const boards = createTencentBoards({ ...common, endpoints })
+  const breadth = createBreadth(
+    { topic: eastmoneyTopic, counts: eastmoneyCounts },
+    { topicUrl: endpoints.eastmoneyTopic, ulistUrl: endpoints.eastmoneyUlist, now: options.now },
   )
   // 同花顺的涨停揭秘与热榜共用一个请求口（每家一个口）。
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
@@ -796,7 +794,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_BOARDS.id) {
       const parsed = CN_BOARDS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      return withReason(() => boards.boards(parsed.data.type, signal))
+      return withReason(() => boards.boards(parsed.data.type))
     }
     if (dataset === CN_FUND_FLOW.id) {
       const parsed = CN_FUND_FLOW.params.safeParse(params)
@@ -977,7 +975,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_LIMIT_UP_REASONS.id) return withReason(() => reasons.query(date, signal))
     if (dataset === CN_THEMES.id) return withReason(() => reasons.themes(date, signal))
     if (dataset === CN_THEME_MATRIX.id) return withReason(() => reasons.themeMatrix(date, signal))
-    if (dataset === CN_BREADTH.id) return withReason(() => boards.breadth(date))
+    if (dataset === CN_BREADTH.id) return withReason(() => breadth.breadth(date))
     if (isDerivedId(dataset)) return withReason(() => pools.derived(dataset, date))
     if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date))
     throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)

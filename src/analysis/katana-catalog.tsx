@@ -31,6 +31,7 @@ import {
   CELL_CHANNELS,
   CELL_ITEMS,
   filterRows,
+  matchRows,
   RULE_TONES,
   tableData,
   type CellPick,
@@ -851,7 +852,7 @@ const tableOf = (props: {
   const data = tableData(props.rows, { sortBy: props.sortBy, descending: props.descending, absolute: props.absolute })
   const match = typeof props.matchValue === 'string' ? props.matchValue : ''
   const filtered = filterRows(data.rows, props.filterField, props.filterValues)
-  const rows = filtered.filter((row) => !props.matchField || !match || row[props.matchField] === match)
+  const rows = matchRows(filtered, props.matchField, match)
   // 有行、被 matchValue 筛光了：说原因，不写「没有数据」（梯队按行业筛，选了概念板块就筛光）。
   if (rows.length === 0 && filtered.length > 0 && typeof props.matchEmpty === 'string' && props.matchEmpty)
     return { ...data, rows, reason: props.matchEmpty }

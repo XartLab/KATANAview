@@ -45,10 +45,13 @@ export type SeriesSpec = {
   incomplete?(table: DatasetTable): string | null
 }
 
+/** 上游没给全的表（source.incomplete 写着缺几个）不存成那天的终值，过会儿再取。 */
+const partOf = (table: DatasetTable) => table.source.incomplete ?? null
+
 export const SERIES: readonly SeriesSpec[] = [
   { key: 'cn.breadth', dataset: CN_BREADTH.id, params: (date) => ({ date }) },
-  { key: 'cn.boards.concept', dataset: CN_BOARDS.id, params: () => ({ type: 'concept' }) },
-  { key: 'cn.boards.industry', dataset: CN_BOARDS.id, params: () => ({ type: 'industry' }) },
+  { key: 'cn.boards.concept', dataset: CN_BOARDS.id, params: () => ({ type: 'concept' }), incomplete: partOf },
+  { key: 'cn.boards.industry', dataset: CN_BOARDS.id, params: () => ({ type: 'industry' }), incomplete: partOf },
   { key: 'cn.fundFlow.concept', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'concept' }) },
   { key: 'cn.fundFlow.industry', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'industry' }) },
   { key: 'cn.snapshot', dataset: CN_SNAPSHOT.id, params: () => ({}) },

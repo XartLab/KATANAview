@@ -165,7 +165,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
 
   // 点概念板块：梯队只能按行业筛，写原因，不写「这一天没有涨停」。
   await tile(page, '热门板块').getByRole('gridcell', { name: '模拟概念 A' }).click()
-  await expect(ladder.getByText('梯队只能按行业筛，概念板块筛不了')).toBeVisible()
+  await expect(ladder.getByText('这个板块筛不到涨停的票：梯队只能按行业筛，概念板块筛不了')).toBeVisible()
   await expect(ladder.getByText('这一天没有涨停')).toHaveCount(0)
 
   // 点板块：同组的涨停梯队筛到这个板块（行业）。梯队本来有创业板（半导体）与沪主板（机器人）。

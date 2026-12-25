@@ -50,18 +50,6 @@ export function flowBoards(rows: readonly TableRow[]): FlowBoard[] {
   })
 }
 
-/* oxlint-disable katana-i18n/no-cjk-literal -- 认行情源给的板块名，不是界面文案 */
-/** 不是题材的概念板块：交易属性、指数成分、谁持仓、业绩与解禁这类事件。前两行照 TSP 的名单，后两行是新浪概念里（2026-12-25 实取 181 个）同一类的叫法。 */
-const LABELS = [
-  '融资融券 转融券 转债 沪股通 深股通 AH股 B股 H股 GDR MSCI 富时罗素 标普道琼斯',
-  '上证50 上证180 沪深300 中证 科创50 重仓 预盈 预亏 昨日 次新 ST 破净 壳资源',
-  '股权激励 员工持股 重组 整体上市 资产注入 分拆上市 未股改 摘帽 业绩预 本月解禁',
-  '专精特新 送转潜力 超大盘 央企50 外资背景 高校背景 参股金融 金融参股 股期 三板精选',
-].flatMap((line) => line.split(' '))
-/* oxlint-enable katana-i18n/no-cjk-literal */
-
-export const isLabelBoard = (name: string): boolean => LABELS.some((part) => name.includes(part))
-
 /** 看哪一段：多长、尾巴在第几分钟。to 是 null 就跟着最新一份走；拖到别处就停在那儿，数据往后来也不动。 */
 export type Span = { len: number; to: number | null }
 /** 最短框几分钟：比允许缺的分钟多一分钟，两头才不会落到同一份快照上。 */

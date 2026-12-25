@@ -572,14 +572,11 @@ describe('资金流向、人气榜、分时、快讯（#1801）', () => {
 describe('东方财富按域名分请求口（#1801）', () => {
   it('东方财富按域名分请求口：push2 连败三次熔断了，push2ex 的涨停池照样取得到', async () => {
     const source = await connect()
-    fake!.fail('emclist', 502)
-    for (let i = 0; i < 3; i++)
-      await expect(source.query!('cn.boards', { type: 'concept' }, signal)).rejects.toMatchObject({
-        message: expect.stringContaining('东方财富行情（push2）：上游回了 502'),
-      })
-    await expect(source.query!('cn.boards', { type: 'concept' }, signal)).rejects.toMatchObject({
-      message: expect.stringContaining('连续 3 次失败'),
-    })
+    // 北交所的日线走 push2 一族。
+    const bars = () => source.feed!.getBars({ symbol: '920992.BJSE', interval: 'D', limit: 3, signal })
+    fake!.fail('eastmoney', 502)
+    for (let i = 0; i < 3; i++) await expect(bars()).rejects.toThrow('东方财富行情（push2）：上游回了 502')
+    await expect(bars()).rejects.toThrow('连续 3 次失败')
     const pool = await source.query!('cn.limitUp', {}, signal)
     expect(pool.rows.length).toBeGreaterThan(0)
   })
