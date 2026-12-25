@@ -348,3 +348,26 @@
     overflow: visible;
   }
 }
+/* 窄而矮的格子（看板里一格 12 列）：图例要折成两行，名单会被挤出格子，收掉它；说明在格头的 ⓘ 里。 */
+@container board-tile (height < 480px) and (width < 640px) {
+  .kc-ns-key {
+    display: none;
+  }
+}
+/* 更矮的格子（1366×768 一格约 260px）：先答「哪几只、过去几成接上」，没接上亏多少那两条让给图。放大这一格照旧。 */
+@container board-tile (height < 300px) {
+  .kc-ns-gain,
+  .kc-ns-key {
+    display: none;
+  }
+  .kc-ns-body,
+  .kc-ns-body[data-wide] {
+    min-height: 150px;
+  }
+  .kc-ns-list {
+    height: 42px;
+  }
+  .kc-ns .kc-br-bar > .kc-ns-chip:last-child {
+    display: none;
+  }
+}

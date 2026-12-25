@@ -68,7 +68,7 @@ function LossLimitsContent({ accountId }: { accountId?: string }) {
     <div className="kc-ll">
       <header className="kc-ll-head">
         <strong>{t`亏损限额`}</strong>
-        <span className="kc-ll-sub">{t`按账户 · 按日（日界线：当天 0 点；回放账户按回放的时刻）`}</span>
+        <span className="kc-ll-sub">{t`按账户 · 按日（日界线：当天 0 点；回放账户按回放的时刻）· 对策略引擎下的单无效`}</span>
         <Button size="sm" onClick={() => setDialog({ type: 'history' })}>
           {t`触发历史`}
         </Button>

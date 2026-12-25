@@ -77,6 +77,7 @@
 
 | 项 | 默认 |
 | --- | --- |
+| 成交方式 | 选「本机模拟撮合」就不看 engine.toml：服务自己写一份（公开行情、10000 USDT、状态单独放），不连账户、不用密钥 |
 | engine.toml | 不填就由 k-atana 用自己的默认位置 `<KATANA_STATE_ROOT>/engine/engine.toml`（写法照 k-atana 的 `config/engine.example.toml`）；填相对路径按 k-atana 文件夹算 |
 | Python 命令 | 装了 uv 用 `uv run python`，否则 `python`；可填 `py -3.13`、解释器的完整路径等，按空格切开，不经 shell |
 

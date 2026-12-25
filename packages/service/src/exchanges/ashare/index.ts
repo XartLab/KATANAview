@@ -111,6 +111,8 @@ import { breadthSpec, createBreadth, EASTMONEY_ULIST_URL } from './breadth.ts'
 import { createTencentBoards, tencentBoardsSpec, TENCENT_BOARDS_URL } from './tencent-boards.ts'
 import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
 import { auctionKey, auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
+import { createIndexHistory, INDEX_HISTORY_BARS } from './index-history.ts'
+import { createLadderExtras } from './ladder-extras.ts'
 import { createNearLimit, nearLimitSpec } from './near-limit.ts'
 import { AUCTION_QUEUE_PREFIX, auctionQueueSpec, createAuctionQueue } from './auction-queue.ts'
 import { CFFEX_URL, createCffex, futuresOISpec } from './cffex.ts'
@@ -364,6 +366,12 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
     archive,
     market: marketInput,
+    // 涨停原因与每分钟的价格在下面建好，这里调用时已经在了。
+    extras: createLadderExtras({
+      reasons: (date) => reasons.query(date),
+      trails: (date) => nearLimit.query(date),
+      log: options.log,
+    }),
   })
   const changes = createChanges(eastmoneyTopic, { url: endpoints.eastmoneyTopic, now: options.now })
   const boards = createTencentBoards({ ...common, endpoints })
@@ -662,6 +670,19 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   // 每日数据汇总（#2681）：情绪走势的行加百日新低、三大指数、温度、题材。指数与温度读日序列存档里那天存的表；终点是今天而还没存上时，问一次当天的（只认描述的就是那天的表）。
   const sameDay = (table: DatasetTable, date: string) => beijingDate(table.asOf) === date
   const isToday = (date: string) => beijingDate((options.now ?? Date.now)()) === date
+  const indexHistory = createIndexHistory({
+    now: options.now ?? Date.now,
+    bars: async (symbol, end) =>
+      (
+        await bars.getBarsFrom({
+          symbol,
+          interval: 'D',
+          end,
+          limit: INDEX_HISTORY_BARS,
+          signal: new AbortController().signal,
+        })
+      ).bars,
+  })
   const dailyDigest = createDailyDigest({
     history: (days, end) => sentimentHistory.query(days, end),
     newLow: async (date) => {
@@ -672,7 +693,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     indices: async (date) => {
       const stored = await options.daySeries?.get(date, 'cn.indices')
       if (stored) return stored.table.rows
-      if (!isToday(date)) return null
+      // 没存过的往日：涨跌幅从指数日 K 算（三大指数各取一次，几十天共用）。
+      if (!isToday(date)) return indexHistory.changes(date)
       const live = await datasets.query(CN_INDICES.id, {})
       return sameDay(live, date) ? live.rows : null
     },

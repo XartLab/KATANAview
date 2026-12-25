@@ -25,7 +25,7 @@
 // 同一张池子在一个刷新间隔里共用一次（createPools）。
 
 import { boardOf, isTradingDay, previousTradingDay } from '@katanaview/market/rules'
-import { cnLadderRows, cnSentimentRow, type CnPools } from '@katanaview/market/cn-pools-derived'
+import { cnLadderRows, cnSentimentRow, type CnPools, type LadderExtras } from '@katanaview/market/cn-pools-derived'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type DatasetRow, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { createArchive, type Archive } from './archive.ts'
@@ -248,6 +248,8 @@ export type PoolsOptions = {
   archive?: Archive
   /** 情绪分另外五个维度要的全市场行情（market-input.ts）：有就算全六维与总分；不给、或那天没有，只有投机一维。 */
   market?: (date: string) => MarketInput
+  /** 梯队每只票另带的题材、原因、分时小图（ladder-extras.ts）；不给就这三列空着。 */
+  extras?: (date: string) => Promise<LadderExtras & { missing?: readonly string[] }>
 }
 
 export function createPools(provider: Provider, options: PoolsOptions = {}): Pools {
@@ -277,8 +279,19 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
         asOf: Math.min(...tables.map((table) => table.asOf)),
         availableAt: Math.max(...tables.map((table) => table.availableAt)),
       }
-      if (dataset === 'cn.ladder')
-        return { ...base, source: { provider: 'eastmoney', fallback: false }, rows: cnLadderRows(input) }
+      if (dataset === 'cn.ladder') {
+        const extras = await options.extras?.(date)
+        const missing = extras?.missing ?? []
+        return {
+          ...base,
+          source: {
+            provider: 'eastmoney',
+            fallback: false,
+            ...(missing.length > 0 ? { incomplete: `Not loaded yet: ${missing.join(', ')}` } : {}),
+          },
+          rows: cnLadderRows(input, extras),
+        }
+      }
       // 另外五个维度要当天的全市场行情：没有就照实写在来源里，行里那几列与总分是空。
       const market = options.market?.(date)
       const ready = market && 'market' in market ? market.market : undefined

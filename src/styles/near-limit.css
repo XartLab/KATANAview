@@ -385,3 +385,13 @@
     padding-inline: 2px;
   }
 }
+
+/* 看板的格子矮（1366×768 一格约 260px）：时间条矮一点，高让给名单。 */
+@media (height < 860px) {
+  .kc-board-tile:not(.is-max) .kc-nl-time {
+    height: 38px;
+  }
+  .kc-board-tile:not(.is-max) .kc-nl-time > svg {
+    height: 18px;
+  }
+}

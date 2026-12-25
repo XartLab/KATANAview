@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import '../../i18n/i18n'
-import { newConnection, type Connection } from '../connect/connection'
+import { newConnection, providerInfo, type Connection } from '../connect/connection'
 import { newConnectionId, type ConnectionAction } from '../connect/connection-actions'
 import { createConnectionVault, saveConnection } from '../connect/connection-vault'
 import type { ServiceEndpoint } from '../service/local-service'
@@ -119,6 +119,8 @@ export async function connectDetected(
   act: (action: ConnectionAction) => { ok: boolean; message?: string },
   fetchImpl?: typeof fetch,
 ): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
+  // 环境要自己选的（QMT）不能一键连：不猜模拟还是实盘。
+  if (providerInfo(item.provider).envRequired) return { ok: false, message: t`先在连接表单里选模拟还是实盘` }
   const connection = newConnection({ id: newConnectionId(), provider: item.provider })
   const saved = await saveConnection(createConnectionVault(endpoint, fetchImpl), connection, item.fields)
   if (!saved.ok) return { ok: false, message: saved.message }

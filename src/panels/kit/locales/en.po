@@ -368,6 +368,10 @@ msgstr "Discard and apply"
 msgid "中性"
 msgstr "Neutral"
 
+#: src/panels/kit/symbol/provider-name.ts
+msgid "中金所"
+msgstr "CFFEX"
+
 #: src/panels/kit/alerts/alert-sound.ts
 msgid "中音"
 msgstr "Mid pitch"
@@ -1696,6 +1700,10 @@ msgstr "Not connected"
 msgid "未选择"
 msgstr "None selected"
 
+#: src/panels/kit/symbol/provider-name.ts
+msgid "本机存档"
+msgstr "Local archive"
+
 #. placeholder {0}: suggestion.summary
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "本机服务在 PATH 上找到 qmtcli，用它读到了资金账号 {0}。"
@@ -2570,6 +2578,10 @@ msgstr "Select an instrument to see \"{0}\""
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "选择品种"
 msgstr "Select instrument"
+
+#: src/panels/kit/symbol/provider-name.ts
+msgid "通达信"
+msgstr "TDX"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "重置"
