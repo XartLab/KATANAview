@@ -75,6 +75,8 @@ export function AttachStrategyForm({
   /** 从回测来时，引擎这一版跟回测的差别；没勾「仍要启动」不能启动。 */
   const [differences, setDifferences] = useState<readonly string[]>([])
   const [accepted, setAccepted] = useState(false)
+  /** 从回测来时，引擎代码跟核对过的不是同一份，但说明和参数没变：只提一句，不用确认。 */
+  const [versionNote, setVersionNote] = useState<string | null>(null)
   const listId = useId()
 
   const host = useContext(PanelHostContext)
@@ -116,6 +118,7 @@ export function AttachStrategyForm({
     setName(suggestInstanceName(incoming.strategyId, checked.instrument, names))
     setDraft(checked.params)
     setDifferences(checked.differences)
+    setVersionNote(checked.note)
     setErrors({})
   }
 
@@ -140,6 +143,7 @@ export function AttachStrategyForm({
       setLoadError(null)
       setDifferences([])
       setAccepted(false)
+      setVersionNote(null)
       setBudget(budgetDraftOf(null))
     }
   }, [open, store, research, exec])
@@ -392,6 +396,7 @@ export function AttachStrategyForm({
                 <Checkbox checked={accepted} onChange={setAccepted}>{t`我知道有差别，仍要启动`}</Checkbox>
               </div>
             )}
+            {versionNote && <p className="kc-run-note-inline">{versionNote}</p>}
             {notice && (
               <p className="kc-run-note-inline is-warn" role="alert">
                 {notice}

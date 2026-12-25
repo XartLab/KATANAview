@@ -1,6 +1,6 @@
 {
-  "source": "k-atana 154caeb46 backend/app/strategies/crypto_tsmom",
-  "version": "1.0.92",
+  "source": "k-atana 98d702003 backend/app/strategies/crypto_tsmom",
+  "version": "2553df0726ee",
   "params": {
     "bar": "1-MINUTE-LAST-INTERNAL",
     "sides": "long",
@@ -10,7 +10,19 @@
     "max_leverage": "1",
     "capital": "1000"
   },
-  "engineParams": ["bar", "capital", "instrument_id", "lookback", "max_leverage", "sides", "vol_target", "vol_window"],
+  "declared": {
+    "summary": "每天收盘看过去 N 天收益: 正就持多, 负就空仓 (sides=both 时做空); 仓位按近 30 天实现波动率缩放到年化 20%, 杠杆不超过 1 倍, 每天调一次",
+    "params": {
+      "bar": ["K 线", "", "周期与价格来源, 如 1-DAY-LAST-EXTERNAL (日线)"],
+      "capital": ["本金", "USDT", "策略本金 (计价币), 仓位按它算"],
+      "instrument_id": ["品种", "", "Nautilus 写法, 如 BTC-USDT-SWAP.OKX"],
+      "lookback": ["回看天数", "天", "看过去几天的收益定方向"],
+      "max_leverage": ["最大杠杆", "倍", "仓位名义不超过本金的这么多倍"],
+      "sides": ["方向", "", "long = 只做多, both = 多空都做"],
+      "vol_target": ["目标波动率", "年化, 0.2 = 20%", "仓位按它缩放"],
+      "vol_window": ["波动率窗口", "天", "实现波动率用几天"]
+    }
+  },
   "closes": [
     100000.0, 100000.0, 100001.0, 100002.0, 100002.0, 99990.0, 100500.0, 110000.0, 121000.0, 121000.1, 120000.0,
     120000.0, 120000.0, 120006.4, 120006.4, 120006.4, 120042.6, 120030.8, 120021.0, 120022.9, 120022.9, 120019.6,

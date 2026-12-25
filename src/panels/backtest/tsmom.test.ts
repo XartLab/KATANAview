@@ -57,12 +57,11 @@ describe('时间序列动量', () => {
     ])
   })
 
-  // 对照数据由 scripts/tsmom_engine_golden.py 跑引擎源码的 on_bar 生成；引擎升版后跑它，规则变了这条就红。
+  // 对照数据由 scripts/tsmom_engine_golden.py 跑引擎源码的 on_bar 生成；规则变了重新生成，这条就红。
   it('同一串收盘价，脚本和引擎源码每根收盘后的仓位一样（#3198）', async () => {
     expect(engine.params).toEqual(TSMOM.params)
-    expect(engine.version).toBe(TSMOM.checkedVersion)
     // 引擎的每一项参数回测都给了值（品种单独给），没有靠默认值蒙过去的。
-    expect(engine.engineParams).toEqual([...Object.keys(TSMOM.params), 'instrument_id'].sort())
+    expect(Object.keys(engine.declared.params)).toEqual([...Object.keys(TSMOM.params), 'instrument_id'].sort())
     const parsed = parseScript(script)
     if (!parsed.ok) throw new Error(parsed.problems.join(' '))
     const compiled = await compileScript(parsed.definition.source)
@@ -90,7 +89,7 @@ describe('时间序列动量', () => {
   it('匹配完整脚本、图表、周期与成功报告才交给运行中心，带上研究本金', () => {
     const handoff = tsmomHandoff(run, chart, instrument)
     expect(handoff).toEqual({
-      checkedVersion: engine.version,
+      checked: { version: engine.version, declared: engine.declared },
       strategyId: 'crypto_tsmom',
       instrumentId: 'BTC-USDT-SWAP.OKX',
       symbol: 'BTCUSDT-PERP.OKX',

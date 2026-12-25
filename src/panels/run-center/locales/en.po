@@ -784,6 +784,10 @@ msgstr "Parameters"
 msgid "参数 {0}"
 msgstr "Parameters {0}"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "参数 {key} 的说明改了，现在是「{now}」，核对时是「{then}」"
+msgstr "The description of parameter {key} changed. Now: “{now}”. When checked: “{then}”"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "发出 {sent}"
 msgstr "{sent} sent"
@@ -967,12 +971,6 @@ msgstr "Drawdown: {percent}% of limit"
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线"
 msgstr "Drawdown line"
-
-#. placeholder {0}: draft.checkedVersion
-#. placeholder {1}: entry.version
-#: src/panels/run-center/run-center-model.ts
-msgid "回测规则核对到 v{0}，引擎现在是 v{1}。引擎不报改了哪些规则，下单可能跟回测不同"
-msgstr "The backtest rules were checked against v{0}; the engine now runs v{1}. The engine does not report which rules changed, so its orders may differ from the backtest"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "回看窗口（根）"
@@ -1431,11 +1429,6 @@ msgstr "Enabled channels automatically receive every alert that needs action (pr
 msgid "引擎"
 msgstr "Engine"
 
-#. placeholder {0}: entry.version
-#: src/panels/run-center/run-center-model.ts
-msgid "引擎 v{0} 不认回测用的参数，没有启动。{list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。"
-msgstr "Not started: engine v{0} does not accept the backtest parameters. {list}. Update the workbench to match this engine version, or close this window and use Start strategy with the engine's own parameters."
-
 #. placeholder {0}: light.text
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎：{0}"
@@ -1495,6 +1488,12 @@ msgstr ""
 msgid "引擎成交"
 msgstr ""
 
+#. placeholder {0}: entry.summary
+#. placeholder {1}: declared.summary
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎改了策略说明，现在是「{0}」，核对时是「{1}」"
+msgstr "The engine changed the strategy description. Now: “{0}”. When checked: “{1}”"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎未提供"
 msgstr "Not provided by the engine"
@@ -1520,6 +1519,11 @@ msgstr "The engine gave no reason"
 msgid "引擎现在不能启动 {0}：{reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。"
 msgstr "The engine cannot start {0} right now: {reason}. Switch to an execution venue that supports it, restart the engine, then click Start again."
 
+#. placeholder {0}: entry.version
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎现在的代码（{0}）还没跟回测逐根对过，上次对过仓位的是 {version}。策略说明和参数都没变。"
+msgstr "The engine's current code ({0}) has not been checked bar by bar against the backtest; the last version checked was {version}. The strategy description and parameters are unchanged."
+
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎的品种里没有它"
 msgstr "Not among the engine's instruments"
@@ -1540,6 +1544,11 @@ msgstr "The engine has no instances"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎里没有计划"
 msgstr "No plans in the engine"
+
+#. placeholder {0}: entry.version
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎里的策略（版本 {0}）不认回测用的参数，没有启动。{list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。"
+msgstr "Not started: the engine's strategy (version {0}) does not accept the backtest parameters. {list}. Update the workbench to match this engine version, or close this window and use Start strategy with the engine's own parameters."
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "引擎里的策略跟回测有差别："

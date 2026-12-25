@@ -112,8 +112,8 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
     version: '1',
     status: 'research',
     markets: ['crypto'],
-    summary: '',
-    paramsSchema: { type: 'object' as const, properties: { bar: { type: 'string' as const } } },
+    summary: '突破就进',
+    paramsSchema: { type: 'object' as const, properties: { bar: { type: 'string' as const, title: 'K 线' } } },
     instrumentParam: 'instrument',
     attachable: true,
     reason: null,
@@ -121,7 +121,7 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
   const catalog = { strategies: [strategy], venues: [venue] }
   const draft = {
     strategyId: strategy.id,
-    checkedVersion: '1',
+    checked: { version: '1', declared: { summary: '突破就进', params: { bar: ['K 线', '', ''] } } },
     instrumentId: INSTRUMENTS[0],
     symbol: 'BTCUSDT-PERP.OKX',
     params: { bar: '1-MINUTE-LAST-INTERNAL' },
@@ -132,13 +132,33 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
       instrument: INSTRUMENTS[0],
       params: draft.params,
       differences: [],
+      note: null,
     })
   })
-  it('引擎换了版本照样能启动，写明两边的版本等人确认（#3198）', () => {
+  // k-atana#3775 起版本号是代码指纹，两天变二十多次：只换版本号不该让人每次都勾确认。
+  it('只换了版本号：不算差别、不用确认，留一句说明（#3198）', () => {
     const upgraded = { ...catalog, strategies: [{ ...strategy, version: '2' }] }
     const checked = researchPrefill(upgraded, draft, 'sandbox')
     expect(checked).toMatchObject({ ok: true, params: draft.params })
-    expect(checked.ok && checked.differences).toEqual([expect.stringMatching(/核对到 v1，引擎现在是 v2/)])
+    expect(checked.ok && checked.differences).toEqual([])
+    expect(checked.ok && checked.note).toMatch(/引擎现在的代码（2）.*对过仓位的是 1/)
+  })
+  it('引擎改了策略说明或参数的含义：算差别，写明现在和核对时各是什么', () => {
+    const changed = {
+      ...strategy,
+      version: '2',
+      summary: '突破两次才进',
+      paramsSchema: {
+        type: 'object' as const,
+        properties: { bar: { type: 'string' as const, title: '周期', unit: '分' } },
+      },
+    }
+    const checked = researchPrefill({ ...catalog, strategies: [changed] }, draft, 'sandbox')
+    expect(checked.ok && checked.differences).toEqual([
+      '引擎改了策略说明，现在是「突破两次才进」，核对时是「突破就进」',
+      '参数 bar 的说明改了，现在是「周期 · 分」，核对时是「K 线」',
+    ])
+    expect(checked.ok && checked.note).toBeNull()
   })
   it('引擎多了回测没算的参数：列出名字和默认值', () => {
     const properties = {
@@ -164,7 +184,7 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
     expect(messageOf({ id: 'other' })).toMatch(/清单里没有 trend。更新 k-atana/)
     expect(messageOf({ attachable: false, reason: '只挂 A 股' })).toMatch(/不能启动 trend：只挂 A 股。换到/)
     const refused = messageOf({}, { params: { bar: 1, lookback: 2 } })
-    expect(refused).toContain('bar填 1，要是文字')
+    expect(refused).toContain('K 线填 1，要是文字')
     expect(refused).toContain('lookback填 2，这个策略没有这项参数')
     expect(refused).toContain('没有启动')
   })

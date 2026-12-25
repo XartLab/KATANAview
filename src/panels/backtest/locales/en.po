@@ -1238,10 +1238,10 @@ msgid "规则与口径"
 msgstr "Rules and basis"
 
 #. placeholder {0}: handoff.strategyId
-#. placeholder {1}: handoff.checkedVersion
+#. placeholder {1}: handoff.checked.version
 #: src/panels/backtest/BacktestBody.tsx
-msgid "规则跟引擎策略 {0} v{1} 对过。启动时用引擎现在的版本，有差别会先列出来等你确认。"
-msgstr "Rules checked against engine strategy {0} v{1}. Starting uses the engine's current version; any differences are listed for you to confirm first."
+msgid "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时用引擎现在的版本，策略说明或参数变了会先列出来等你确认。"
+msgstr "Positions were checked bar by bar against engine strategy {0} (version {1}). Starting uses the engine's current version; changes to its description or parameters are listed for you to confirm first."
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "请先切到图表标签，或将图表拆到旁边再回测"

@@ -206,7 +206,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
             <p>{basis}</p>
             <p>{t`${run.initialCapital} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍`}</p>
             <p>{t`回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。`}</p>
-            <p>{t`规则跟引擎策略 ${handoff.strategyId} v${handoff.checkedVersion} 对过。启动时用引擎现在的版本，有差别会先列出来等你确认。`}</p>
+            <p>{t`规则跟引擎策略 ${handoff.strategyId}（版本 ${handoff.checked.version}）逐根对过仓位。启动时用引擎现在的版本，策略说明或参数变了会先列出来等你确认。`}</p>
           </div>
         ) : (
           run.status.kind === 'done' && <p className="kc-backtest-note">{t`当前策略、品种或周期不支持启动。`}</p>

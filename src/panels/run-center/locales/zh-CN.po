@@ -784,6 +784,10 @@ msgstr "参数"
 msgid "参数 {0}"
 msgstr "参数 {0}"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "参数 {key} 的说明改了，现在是「{now}」，核对时是「{then}」"
+msgstr "参数 {key} 的说明改了，现在是「{now}」，核对时是「{then}」"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "发出 {sent}"
 msgstr "发出 {sent}"
@@ -967,12 +971,6 @@ msgstr "回撤占线 {percent}%"
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线"
 msgstr "回撤线"
-
-#. placeholder {0}: draft.checkedVersion
-#. placeholder {1}: entry.version
-#: src/panels/run-center/run-center-model.ts
-msgid "回测规则核对到 v{0}，引擎现在是 v{1}。引擎不报改了哪些规则，下单可能跟回测不同"
-msgstr "回测规则核对到 v{0}，引擎现在是 v{1}。引擎不报改了哪些规则，下单可能跟回测不同"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "回看窗口（根）"
@@ -1431,11 +1429,6 @@ msgstr "开着的渠道会自动收到所有要处理的告警（价格、监控
 msgid "引擎"
 msgstr "引擎"
 
-#. placeholder {0}: entry.version
-#: src/panels/run-center/run-center-model.ts
-msgid "引擎 v{0} 不认回测用的参数，没有启动。{list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。"
-msgstr "引擎 v{0} 不认回测用的参数，没有启动。{list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。"
-
 #. placeholder {0}: light.text
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎：{0}"
@@ -1495,6 +1488,12 @@ msgstr "引擎快照已过时"
 msgid "引擎成交"
 msgstr "引擎成交"
 
+#. placeholder {0}: entry.summary
+#. placeholder {1}: declared.summary
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎改了策略说明，现在是「{0}」，核对时是「{1}」"
+msgstr "引擎改了策略说明，现在是「{0}」，核对时是「{1}」"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎未提供"
 msgstr "引擎未提供"
@@ -1520,6 +1519,11 @@ msgstr "引擎没有说原因"
 msgid "引擎现在不能启动 {0}：{reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。"
 msgstr "引擎现在不能启动 {0}：{reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。"
 
+#. placeholder {0}: entry.version
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎现在的代码（{0}）还没跟回测逐根对过，上次对过仓位的是 {version}。策略说明和参数都没变。"
+msgstr "引擎现在的代码（{0}）还没跟回测逐根对过，上次对过仓位的是 {version}。策略说明和参数都没变。"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎的品种里没有它"
 msgstr "引擎的品种里没有它"
@@ -1540,6 +1544,11 @@ msgstr "引擎里没有实例"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎里没有计划"
 msgstr "引擎里没有计划"
+
+#. placeholder {0}: entry.version
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎里的策略（版本 {0}）不认回测用的参数，没有启动。{list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。"
+msgstr "引擎里的策略（版本 {0}）不认回测用的参数，没有启动。{list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "引擎里的策略跟回测有差别："

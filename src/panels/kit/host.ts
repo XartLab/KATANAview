@@ -158,8 +158,11 @@ export type StrategyRunDraft = {
   strategyId: string
   instrumentId: string
   symbol: string
-  /** 回测规则上次跟引擎哪一版核对过；引擎现在是别的版本时，启动前写明并等人确认。启动的版本以引擎的清单为准。 */
-  checkedVersion: string
+  /**
+   * 回测规则上次跟引擎哪一版核对过，那一版的策略说明和每个参数的 [标题, 单位, 说明]。
+   * 引擎现在的说明跟它不一样，启动前列出来等人确认；只是版本号不同就提一句。启动的版本以引擎的清单为准。
+   */
+  checked: { version: string; declared: { summary: string; params: Record<string, readonly string[]> } }
   params: Record<string, string | number | boolean>
 }
 

@@ -3,14 +3,19 @@
 
 界面的「时间序列动量」回测是照引擎规则另写的一份脚本，两边靠这份对照数据守着一致：
 这里跑引擎的 ``on_bar``，``tsmom.test.ts`` 跑界面的脚本，同一串收盘价必须得出同一串仓位。
-引擎升版后跑一次；规则没变只会更新版本号，规则变了数据会变，单测跟着红。
+规则变没变只看跑出来的仓位和策略自己写的说明（``declared``），不看版本号：k-atana#3775 起版本号是代码指纹，
+策略目录和一批共用引擎模块动一行就变，拿它当依据会天天误报。
 
     python scripts/tsmom_engine_golden.py --repo <k-atana 目录> --ref github/dev [--write]
 
-只用 ``git show`` 读那个仓库，不写它。Nautilus 和 app 的依赖用空壳顶上，只换掉下单与查仓位两处。
+只用 ``git show`` 读那个仓库，不写它。Nautilus 和 app 的依赖用空壳顶上，只换掉下单、查仓位和记决策几处。
 """
 
 import argparse
+import ast
+import hashlib
+import importlib.abc
+import importlib.machinery
 import json
 import random
 import subprocess
@@ -40,28 +45,65 @@ def closes() -> list[float]:
     return out
 
 
+class Shell(types.ModuleType):
+    """空壳模块：要什么名字都给一个空类。"""
+
+    __path__: list[str] = []
+
+    def __getattr__(self, name: str):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return type(name, (), {})
+
+
+class Shells(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    """策略 import 的引擎模块一律给空壳：引擎多拆出一个模块，这里不用跟着加名字。"""
+
+    def find_spec(self, name, _path=None, _target=None):
+        known = name.split(".")[0] in ("polars", "nautilus_trader", "app")
+        return importlib.machinery.ModuleSpec(name, self, is_package=True) if known else None
+
+    def create_module(self, spec):
+        return Shell(spec.name)
+
+    def exec_module(self, module) -> None:
+        from dataclasses import field
+
+        given = {
+            "app.engine.guarded": {"_guarded": lambda fn: fn},
+            "app.engine.guarded_lifecycle": {"HISTORICAL_ENVS": ("golden",)},
+            "app.engine.params": {
+                "param": lambda title, unit="", help="", **kwargs: field(metadata={"text": [title, unit, help]}, **kwargs)
+            },
+            "app.engine.risk": {"utc_day": lambda _ns: "day"},
+        }
+        module.__dict__.update(given.get(module.__name__, {}))
+
+
 def load(source: str) -> types.ModuleType:
-    class Shell(types.ModuleType):
-        def __getattr__(self, name: str):
-            if name.startswith("__"):
-                raise AttributeError(name)
-            return type(name, (), {})
-
-    for name in (
-        "polars", "nautilus_trader", "nautilus_trader.model", "nautilus_trader.trading", "app", "app.engine",
-        "app.engine.alerts", "app.engine.guarded", "app.engine.params", "app.engine.risk", "app.engine.warmup",
-        "app.portfolio", "app.portfolio.exceptions",
-    ):
-        sys.modules[name] = Shell(name)
-    from dataclasses import field
-
-    sys.modules["app.engine.guarded"]._guarded = lambda fn: fn
-    sys.modules["app.engine.params"].param = lambda *_text, **kwargs: field(**kwargs)
-    sys.modules["app.engine.risk"].utc_day = lambda _ns: "day"
+    sys.meta_path.insert(0, Shells())
     module = types.ModuleType("crypto_tsmom")
     sys.modules["crypto_tsmom"] = module
     exec(compile(source, f"{SOURCE}/strategy.py", "exec"), module.__dict__)  # noqa: S102
     return module
+
+
+def version(show, files: list[str], manifest: dict) -> str:
+    """引擎报的策略版本：照 k-atana catalog 的 ``fingerprint``（策略目录加共用引擎模块的 sha256）取前 12 位。"""
+    catalog = ast.parse(show("backend/app/catalog/__init__.py"))
+    shared = next(
+        ast.literal_eval(node.value)
+        for node in catalog.body
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == "SHARED_ENGINE_MODULES"
+    )
+    parts = {f"strategy/{name.removeprefix(SOURCE + '/')}": show(name).encode() for name in files if name.endswith(".py")}
+    declared = {key: value for key, value in manifest.items() if key != "gate"}
+    parts["strategy/strategy.toml"] = json.dumps(declared, sort_keys=True, ensure_ascii=False, default=str).encode()
+    parts |= {f"engine_node/{name}": show(f"backend/app/engine/{name}").encode() for name in shared}
+    digest = hashlib.sha256()
+    for key in sorted(parts):
+        digest.update(key.encode() + b"\0" + parts[key] + b"\0")
+    return digest.hexdigest()[:12]
 
 
 def lots(module: types.ModuleType, prices: list[float]) -> list[str]:
@@ -72,6 +114,8 @@ def lots(module: types.ModuleType, prices: list[float]) -> list[str]:
         def __init__(self) -> None:
             self.tsmom = module.TsmomConfig.from_params({"strategy_id": "golden", "instrument_id": "BTC", **PARAMS})
             self.closes = module.deque(maxlen=self.tsmom.history)
+            self.errors, self.last_decision, self.venue_env = [], None, "golden"
+            self.log = types.SimpleNamespace(warning=print, error=print)
             self.clock = types.SimpleNamespace(timestamp_ns=lambda: 0)
             self.book = types.SimpleNamespace(breached=lambda _day, _change: False)
             self.instrument = types.SimpleNamespace(
@@ -83,18 +127,29 @@ def lots(module: types.ModuleType, prices: list[float]) -> list[str]:
         def _pnl(self, _close: Decimal) -> Decimal:
             return Decimal(0)
 
-        def _net(self) -> Decimal:
+        def own_quantity(self, _instrument: str) -> Decimal:
             return net
 
-        def submit_order(self, order: dict) -> None:
+        venue_quantity = own_quantity
+
+        def own_held_for_user(self, _instrument: str) -> bool:
+            return False
+
+        def _decide(self, *_args, **_kwargs) -> None:
+            pass
+
+        def submit_order(self, order: dict) -> bool:
             nonlocal net
             net += order["quantity"] if order["order_side"] == "BUY" else -order["quantity"]
+            return True
 
     module.OrderSide = types.SimpleNamespace(BUY="BUY", SELL="SELL")
     runner = Runner()
     out = []
     for price in prices:
-        runner.on_bar(types.SimpleNamespace(close=price))
+        runner.on_bar(types.SimpleNamespace(close=price, ts_event=0))
+        if runner.errors:
+            raise SystemExit(f"引擎在第 {len(out)} 根报错，对照数据不可信: {runner.errors}")
         out.append(str((net * MULTIPLIER).normalize() + 0))
     return out
 
@@ -109,22 +164,31 @@ def main() -> int:
     def git(*command: str) -> str:
         return subprocess.run(["git", "-C", args.repo, *command], check=True, capture_output=True, encoding="utf-8").stdout
 
-    manifest = tomllib.loads(git("show", f"{args.ref}:{SOURCE}/strategy.toml"))
+    def show(path: str) -> str:
+        return git("show", f"{args.ref}:{path}")
+
+    manifest = tomllib.loads(show(f"{SOURCE}/strategy.toml"))
+    module = load(show(f"{SOURCE}/strategy.py"))
+    fields = module.TsmomConfig.__dataclass_fields__
     prices = closes()
     fresh = {
         "source": f"k-atana {git('rev-parse', '--short=9', args.ref).strip()} {SOURCE}",
-        "version": manifest["version"],
+        "version": version(show, git("ls-tree", "-r", "--name-only", args.ref, f"{SOURCE}/").split(), manifest),
         "params": PARAMS,
-        "engineParams": sorted(manifest["params"]),
+        # 引擎清单里能看到的规则说明：界面启动前拿它跟引擎现在的比，单测查跟 tsmom.ts 抄的一样。
+        "declared": {
+            "summary": manifest["summary"],
+            "params": {key: fields[key].metadata["text"] for key in sorted(manifest["params"])},
+        },
         "closes": prices,
-        "lots": lots(load(git("show", f"{args.ref}:{SOURCE}/strategy.py")), prices),
+        "lots": lots(module, prices),
     }
     if args.write:
         GOLDEN.write_text(json.dumps(fresh, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"写好 {GOLDEN}：{fresh['version']}")
         return 0
     saved = json.loads(GOLDEN.read_text(encoding="utf-8"))
-    changed = [key for key in ("params", "engineParams", "closes", "lots") if saved[key] != fresh[key]]
+    changed = [key for key in ("params", "declared", "closes", "lots") if saved.get(key) != fresh[key]]
     print(f"对照数据 {saved['version']}，引擎 {fresh['version']}：{'规则变了 ' + '、'.join(changed) if changed else '规则没变'}")
     return 1 if changed else 0
 

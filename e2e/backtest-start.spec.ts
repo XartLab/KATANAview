@@ -2,21 +2,28 @@
 import type { Page } from '@playwright/test'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../packages/service/src/dev/fake-engine'
 import { expect, openApp, test as base } from './journeys/okx'
+import checked from '../src/panels/backtest/tsmom-engine.json' with { type: 'json' }
 
 // 从回测到运行（#3198）：假 OKX 的 BTC 永续 1 分钟上回测时间序列动量，点「启动」，到运行中心核对后真的建出实例。
-// 引擎是测试进程里的假桥，策略清单照 k-atana 154caeb46 的 crypto_tsmom（attach.form_schema 只列 strategy.toml 里的标量参数）。
+// 引擎是测试进程里的假桥，策略清单照 k-atana 的 crypto_tsmom（attach.form_schema 只列 strategy.toml 里的标量参数），版本和说明取对照数据那一份。
 
-const VERSION = '1.0.92'
-const PROPERTIES = {
-  instrument_id: { type: 'string', default: 'BTC-USDT-SWAP.OKX', title: '品种' },
-  capital: { type: 'string', default: '200', title: '本金', unit: 'USDT' },
-  lookback: { type: 'integer', default: 28, title: '回看天数', unit: '天' },
-  sides: { type: 'string', default: 'long', title: '方向', enum: ['long', 'both'] },
-  vol_target: { type: 'string', default: '0.20', title: '目标波动率' },
-  vol_window: { type: 'integer', default: 30, title: '波动率窗口', unit: '天' },
-  max_leverage: { type: 'string', default: '1', title: '最大杠杆', unit: '倍' },
-  bar: { type: 'string', default: '1-DAY-LAST-EXTERNAL', title: 'K 线' },
+const VERSION = checked.version
+const TYPES = {
+  instrument_id: { type: 'string', default: 'BTC-USDT-SWAP.OKX' },
+  capital: { type: 'string', default: '200' },
+  lookback: { type: 'integer', default: 28 },
+  sides: { type: 'string', default: 'long', enum: ['long', 'both'] },
+  vol_target: { type: 'string', default: '0.20' },
+  vol_window: { type: 'integer', default: 30 },
+  max_leverage: { type: 'string', default: '1' },
+  bar: { type: 'string', default: '1-DAY-LAST-EXTERNAL' },
 }
+const PROPERTIES = Object.fromEntries(
+  Object.entries(TYPES).map(([key, type]) => {
+    const [title, unit, description] = checked.declared.params[key as keyof typeof TYPES]
+    return [key, { ...type, title, ...(unit ? { unit } : {}), ...(description ? { description } : {}) }]
+  }),
+)
 
 const catalog = (version = VERSION, properties: Record<string, unknown> = PROPERTIES, id = 'crypto_tsmom') => ({
   v: 2,
@@ -28,7 +35,7 @@ const catalog = (version = VERSION, properties: Record<string, unknown> = PROPER
       version,
       status: 'research',
       markets: ['crypto'],
-      summary: '',
+      summary: checked.declared.summary,
       params_schema: { type: 'object', properties },
       instrument_param: 'instrument_id',
       attachable: true,
@@ -104,6 +111,20 @@ test('backtest-start：引擎现在的版本能从回测启动，带上回测的
   await shot(page, 'started')
 })
 
+test('backtest-start：引擎只换了代码版本，提一句，不用勾选就能启动', async ({ page, engine, rig: _rig }) => {
+  test.setTimeout(150_000)
+  engine.catalog = catalog('0123456789ab')
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  await expect(dialog).toContainText('引擎现在的代码（0123456789ab）还没跟回测逐根对过')
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0)
+  await dialog.getByText('引擎现在的代码').scrollIntoViewIfNeeded()
+  await shot(page, 'version-only')
+  await dialog.getByRole('button', { name: '启动', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(engine.instances).toMatchObject([{ catalog_id: 'crypto_tsmom', catalog_version: '0123456789ab' }])
+})
+
 test('backtest-start：引擎升版又多了参数，列出差别，勾了才能启动', async ({ page, engine, rig: _rig }) => {
   test.setTimeout(150_000)
   engine.catalog = catalog('1.1.0', {
@@ -114,7 +135,6 @@ test('backtest-start：引擎升版又多了参数，列出差别，勾了才能
   const dialog = dialogOf(page)
   const differences = dialog.getByRole('group', { name: '跟回测的差别' })
   await expect(differences).toContainText('引擎多了参数「信号」，默认 ewmac，回测没有算它')
-  await expect(differences).toContainText(`回测规则核对到 v${VERSION}，引擎现在是 v1.1.0`)
   const start = dialog.getByRole('button', { name: '启动', exact: true })
   await expect(start).toBeDisabled()
   await differences.scrollIntoViewIfNeeded()
@@ -129,8 +149,8 @@ for (const [name, frame, message] of [
   ['missing', catalog(VERSION, PROPERTIES, 'other'), /清单里没有 crypto_tsmom。更新 k-atana/],
   [
     'unknown-param',
-    catalog('2.0.0', { ...PROPERTIES, lookback: { type: 'integer', minimum: 5, title: '回看天数', unit: '天' } }),
-    /引擎 v2\.0\.0 不认回测用的参数，没有启动。回看天数（天）填 1，不能小于 5/,
+    catalog('2.0.0', { ...PROPERTIES, lookback: { ...PROPERTIES.lookback, minimum: 5 } }),
+    /引擎里的策略（版本 2\.0\.0）不认回测用的参数，没有启动。回看天数（天）填 1，不能小于 5/,
   ],
 ] as const)
   test(`backtest-start：对不上的不启动，写原因和下一步（${name}）`, async ({ page, engine, rig: _rig }) => {

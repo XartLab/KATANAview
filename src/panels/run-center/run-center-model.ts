@@ -607,7 +607,8 @@ export function engineInstrumentFor(ref: string | null, instruments: readonly st
 
 // 引擎创建接口按编号选策略、只接受首个执行账户。研究结果必须逐项对上这个实际目标。
 // 版本以引擎的清单为准（#3198）：对不上的硬条件（没有这个策略、参数不认）不给启动并写下一步；
-// 能启动但跟回测有差别的（引擎多了参数、版本不是核对过的那一版）列进 differences，由表单等人确认。
+// 能启动但跟回测有差别的（引擎多了参数、改了策略说明或参数的含义）列进 differences，由表单等人确认。
+// 版本号是代码指纹（k-atana#3775），共用模块动一行就变，单凭它不同不算差别，只在 note 里提一句。
 export function researchPrefill(catalog: EngineAttachCatalog, draft: StrategyRunDraft, exec: string) {
   const venue = catalog.venues[0]
   if (!venue?.account || venue.exec !== exec || (exec !== 'sandbox' && exec !== 'okx-demo'))
@@ -639,7 +640,7 @@ export function researchPrefill(catalog: EngineAttachCatalog, draft: StrategyRun
       .join(t`；`)
     return {
       ok: false,
-      message: t`引擎 v${entry.version} 不认回测用的参数，没有启动。${list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。`,
+      message: t`引擎里的策略（版本 ${entry.version}）不认回测用的参数，没有启动。${list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。`,
     } as const
   }
   const added = Object.entries(entry.paramsSchema.properties).filter(
@@ -649,15 +650,24 @@ export function researchPrefill(catalog: EngineAttachCatalog, draft: StrategyRun
     const value = property.default === undefined ? '—' : String(property.default)
     return t`引擎多了参数「${paramLabel(key, property)}」，默认 ${value}，回测没有算它`
   })
-  if (entry.version !== draft.checkedVersion)
-    differences.push(
-      t`回测规则核对到 v${draft.checkedVersion}，引擎现在是 v${entry.version}。引擎不报改了哪些规则，下单可能跟回测不同`,
-    )
+  const { version, declared } = draft.checked
+  if (entry.summary !== declared.summary)
+    differences.push(t`引擎改了策略说明，现在是「${entry.summary}」，核对时是「${declared.summary}」`)
+  for (const [key, before] of Object.entries(declared.params)) {
+    const { title = '', unit = '', description = '' } = entry.paramsSchema.properties[key] ?? {}
+    const text = (parts: readonly string[]) => parts.filter(Boolean).join(' · ') || '—'
+    const [now, then] = [text([title, unit, description]), text(before)]
+    if (now !== then) differences.push(t`参数 ${key} 的说明改了，现在是「${now}」，核对时是「${then}」`)
+  }
   return {
     ok: true,
     instrument: draft.instrumentId,
     params: initialDraft(entry.paramsSchema, checked.params),
     differences,
+    note:
+      differences.length === 0 && entry.version !== version
+        ? t`引擎现在的代码（${entry.version}）还没跟回测逐根对过，上次对过仓位的是 ${version}。策略说明和参数都没变。`
+        : null,
   } as const
 }
 
