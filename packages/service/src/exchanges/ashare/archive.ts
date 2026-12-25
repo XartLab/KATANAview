@@ -47,6 +47,8 @@ export function createArchive(options: {
   const now = options.now ?? Date.now
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'archive') : null
   const memory = new Map<string, DatasetTable>()
+  /** 正在写的文件：同一份的几次写排队，后来的最后写。它们共用一个临时文件名，叠着写会互相改掉对方写到一半的内容，改名时还会找不到文件。 */
+  const writing = new Map<string, Promise<void>>()
   const fileOf = (date: string, key: string) => join(folder!, date, `${key}.json`)
 
   const archive: Archive = {
@@ -73,10 +75,20 @@ export function createArchive(options: {
         memory.set(`${date}/${key}`, table)
         return
       }
-      await mkdir(join(folder, date), { recursive: true })
       const file = fileOf(date, key)
-      await writeFile(`${file}.tmp`, JSON.stringify(table))
-      await rename(`${file}.tmp`, file)
+      const before = writing.get(file)
+      const turn = (async () => {
+        await before?.catch(() => {})
+        await mkdir(join(folder, date), { recursive: true })
+        await writeFile(`${file}.tmp`, JSON.stringify(table))
+        await rename(`${file}.tmp`, file)
+      })()
+      writing.set(file, turn)
+      try {
+        await turn
+      } finally {
+        if (writing.get(file) === turn) writing.delete(file)
+      }
     },
     async through(key, date, load) {
       if (now() < settledAt(date)) return load()

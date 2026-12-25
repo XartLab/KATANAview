@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 每日存档（#447）：存一天读回来一样、坏文件当没有、没定的那天不存；定时：启动只补缺的天、上游没有的那天不再问、别的失败过 30 分钟再试、
 // 09:26 存昨日涨停的竞价快照。数据目录用临时目录，时钟注入。不连外网。
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -52,6 +52,18 @@ function manualClock(start: number) {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 describe('存档', () => {
+  it('同一份同时写几次：都写成，留下的是最后那次，没有剩下的临时文件', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'ashare-archive-'))
+    const archive = createArchive({ dataDir: folder, now: () => EVENING })
+    const nth = (index: number) => ({
+      ...table('cn.limitUp', '2026-10-22'),
+      rows: [{ index, pad: 'x'.repeat(index * 9_999) }],
+    })
+    await Promise.all(Array.from({ length: 12 }, (_, index) => archive.write('2026-10-22', 'cn.limitUp', nth(index))))
+    expect(await archive.read('2026-10-22', 'cn.limitUp')).toEqual(nth(11))
+    expect(await readdir(join(folder, 'ashare', 'archive', '2026-10-22'))).toEqual(['cn.limitUp.json'])
+  })
+
   it('存一天、读回来一样；文件在 ashare/archive/{日期}/{编号}.json；坏文件当没有并记日志', async () => {
     folder = await mkdtemp(join(tmpdir(), 'ashare-archive-'))
     const logs: string[] = []
