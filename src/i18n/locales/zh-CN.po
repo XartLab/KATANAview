@@ -7039,6 +7039,10 @@ msgstr "先在「板块涨幅轮动」或「市场主线」里点一个板块"
 msgid "先在本机启动引擎，本机服务会自己连上它"
 msgstr "先在本机启动引擎，本机服务会自己连上它"
 
+#: src/connections/sources/detected.ts
+msgid "先在连接表单里选模拟还是实盘"
+msgstr "先在连接表单里选模拟还是实盘"
+
 #: src/shell/menus/quick-search-model.ts
 msgid "先打开一张图表"
 msgstr "先打开一张图表"
@@ -14039,8 +14043,8 @@ msgid "按 {0}/6 项算"
 msgstr "按 {0}/6 项算"
 
 #: src/connections/connect/connection.ts
-msgid "按 engine.toml（默认是 OKX 模拟盘）"
-msgstr "按 engine.toml（默认是 OKX 模拟盘）"
+msgid "按 engine.toml（自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘）"
+msgstr "按 engine.toml（自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘）"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts

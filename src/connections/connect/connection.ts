@@ -60,6 +60,8 @@ export type ProviderInfo = {
   fields: readonly ProviderField[]
   /** 能选的环境，第一个是默认。 */
   envs: readonly ConnectionEnv[]
+  /** 环境必须用户自己选：QMT 的账户类型查不到，标签选错实盘单会被当模拟下。 */
+  envRequired?: true
   /** 卡片上的提示（不给就按有没有要填的项写）。 */
   hint?: () => string
   /** 表单里的一段说明。 */
@@ -130,6 +132,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
       },
     ],
     envs: ['demo', 'live'],
+    envRequired: true,
     account: true,
     help: () =>
       t`在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。能看账户，也能下单（下单走执行网关）。`,
@@ -178,7 +181,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
         secret: false,
         top: true,
         choices: () => [
-          ['config', t`按 engine.toml（默认是 OKX 模拟盘）`],
+          ['config', t`按 engine.toml（自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘）`],
           ['sandbox', t`本机模拟撮合（公开行情，不连账户、不用密钥）`],
         ],
       },

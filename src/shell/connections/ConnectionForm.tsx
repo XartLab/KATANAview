@@ -119,6 +119,9 @@ export function ConnectionForm({
       : envPick && info.envs.includes(envPick)
         ? envPick
         : info.envs[0]
+  const envMissing = !editing && info.envRequired === true && envPick === null
+  // 引擎存着的成交方式（改设置时显示现在选的是哪个）。
+  const [savedMatching, setSavedMatching] = useState('config')
   const [name, setName] = useState(editing && !editing.autoName ? editing.name : '')
   const [autoPick, setAutoPick] = useState<boolean | null>(editing?.autoConnect ?? null)
   const autoConnect = autoPick ?? defaultAutoConnect(provider, env)
@@ -154,6 +157,20 @@ export function ConnectionForm({
       current = false
     }
   }, [editingId, editingProvider])
+  useEffect(() => {
+    const endpoint = localService.endpoint()
+    if (editingId === null || !endpoint || !providerInfo(editingProvider ?? '').process) return
+    let current = true
+    void createConnectionVault(endpoint)
+      .list()
+      .then((result) => {
+        const row = result.ok ? result.rows.find((item) => item.id === editingId) : undefined
+        if (current && row) setSavedMatching(row.matching ?? 'config')
+      })
+    return () => {
+      current = false
+    }
+  }, [editingId, editingProvider])
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
   // 本机服务里只有一份通达信路径：已经有这个提供方的连接就不再加第二个（改它的路径就行）。
   const duplicate = editing === null && localPath && connections.some((item) => item.provider === provider)
@@ -170,7 +187,8 @@ export function ConnectionForm({
     ? draftEmpty(secrets) || draftComplete(fields, secrets)
     : draftComplete(fields, secrets)
   const pathReady = !localPath || (endpoint !== null && !duplicate && (editing !== null || pathText.trim() !== ''))
-  const canSubmit = !tooLong && !busy && !cannotStore && vaultDown === null && (!needsKeys || keysReady) && pathReady
+  const canSubmit =
+    !envMissing && !tooLong && !busy && !cannotStore && vaultDown === null && (!needsKeys || keysReady) && pathReady
 
   const testBit = async () => {
     if (!bit || !endpoint || !canSubmit || !draftComplete(fields, secrets)) return
@@ -279,7 +297,7 @@ export function ConnectionForm({
         <label>{field.label()}</label>
         <Select
           label={field.label()}
-          value={secrets[field.key] || field.choices()[0]![0]}
+          value={secrets[field.key] || (field.key === 'matching' ? savedMatching : field.choices()[0]![0])}
           options={field.choices()}
           disabled={busy || cannotStore}
           onValue={(value) => setSecrets((typed) => ({ ...typed, [field.key]: value ?? '' }))}
@@ -349,7 +367,7 @@ export function ConnectionForm({
           <label>{t`环境`}</label>
           <Segmented
             label={t`环境`}
-            value={env}
+            value={envMissing ? '' : env}
             options={info.envs.map((item) => [item, connectionEnvName(provider, item)] as const)}
             onValue={(value) => value && setEnvPick(value as ConnectionEnv)}
           />

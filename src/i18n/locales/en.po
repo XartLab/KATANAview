@@ -7039,6 +7039,10 @@ msgstr ""
 msgid "先在本机启动引擎，本机服务会自己连上它"
 msgstr "Start the engine on this machine; the local service will connect to it by itself"
 
+#: src/connections/sources/detected.ts
+msgid "先在连接表单里选模拟还是实盘"
+msgstr "Choose demo or real money in the connection form first"
+
 #: src/shell/menus/quick-search-model.ts
 msgid "先打开一张图表"
 msgstr "Open a chart first"
@@ -14039,8 +14043,8 @@ msgid "按 {0}/6 项算"
 msgstr "Based on {0}/6 factors"
 
 #: src/connections/connect/connection.ts
-msgid "按 engine.toml（默认是 OKX 模拟盘）"
-msgstr "As set in engine.toml (OKX demo by default)"
+msgid "按 engine.toml（自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘）"
+msgstr "As set in engine.toml (the bundled engine defaults to OKX demo; your own k-atana follows its file, which may be real money)"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts

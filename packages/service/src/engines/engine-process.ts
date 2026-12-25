@@ -65,9 +65,12 @@ export type EngineSettings = {
   matching?: 'sandbox'
 }
 
+// 用 [[venues]] 写法：引擎只有这样才会自己拉起只读行情的 uta（顶层 exec 写法不拉起，收不到行情）。
 const SANDBOX_CONFIG = `# Written by KATANA for local matching; rewritten on every start.
-exec = "sandbox"
 balance = "10000"
+
+[[venues]]
+kind = "sandbox"
 `
 
 function sandboxSetup(dir: string): { config: string; stateRoot: string } {
@@ -471,6 +474,22 @@ const BUSY: Message = /*i18n*/ {
 const text = (value: unknown, max: number): string | undefined =>
   typeof value === 'string' && value.trim() !== '' && value.length <= max ? value.trim() : undefined
 
+/**
+ * 改设置时没填的项沿用已存的：表单里空着是「不改」。不这样，只改 Python 命令就会丢掉本机撮合或 engine.toml，换了运行模式。
+ * 选了本机撮合就不带旧的 engine.toml；选回 engine.toml（'config'）就去掉本机撮合。
+ */
+function keepUnchanged(old: EngineSettings | undefined, body: unknown): unknown {
+  if (!old || typeof body !== 'object' || body === null || Array.isArray(body)) return body
+  const next: Record<string, unknown> = { ...(body as Record<string, unknown>) }
+  for (const key of ['folder', 'config', 'python', 'account', 'matching'] as const) {
+    const empty = next[key] === undefined || next[key] === ''
+    if (!empty || old[key] === undefined || old[key] === '') continue
+    if (key === 'config' && next.matching === 'sandbox') continue
+    next[key] = old[key]
+  }
+  return next
+}
+
 export function parseEngineSettings(
   body: unknown,
   bundled = false,
@@ -483,6 +502,9 @@ export function parseEngineSettings(
   const config = text(record.config, 1000)
   const python = text(record.python, 300)
   const account = text(record.account, 43)
+  // 认不得的成交方式不猜：当成没选会按 engine.toml 起，可能是实盘。
+  if (![undefined, '', 'config', 'sandbox'].includes(record.matching as string | undefined))
+    return invalid(BAD_BODY, 'matching')
   const sandbox = record.matching === 'sandbox'
   if (sandbox && config) return invalid(SANDBOX_OR_CONFIG, 'config')
   return {
@@ -589,6 +611,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   }
 
   const row = (id: string) => {
+    const matching = stored[id]?.matching
     const state = supervisors.get(id)?.state() ?? { link: 'idle' as const }
     const connected = wanted.has(id)
     return {
@@ -596,6 +619,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       provider: ENGINE_PROVIDER,
       env: 'live' as const,
       stored: 'ok' as const,
+      ...(matching ? { matching } : {}),
       active: state.link === 'running',
       connected,
       link: connected ? state.link : 'stopped',
@@ -634,7 +658,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     list: () => ({ connections: rows() }),
     get: (id) => (stored[id] ? row(id) : null),
     async put(id, body) {
-      const parsed = parseEngineSettings(body, bundled)
+      const parsed = parseEngineSettings(keepUnchanged(stored[id], body), bundled)
       if (!('ok' in parsed)) return parsed
       const failed = checkEngineSettings(parsed.settings, bundled)
       if (failed) return failed
