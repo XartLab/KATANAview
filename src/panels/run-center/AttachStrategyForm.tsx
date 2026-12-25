@@ -21,6 +21,7 @@ import {
   paramLabel,
   barCountParams,
   barHint,
+  drawdownLineNote,
   enumLabel,
   parseBudgetDraft,
   refusedParam,
@@ -365,6 +366,7 @@ export function AttachStrategyForm({
               <p className="kc-run-field-help">
                 {t`引擎还没给账户权益，这里不代填。引擎也还算不出这次会开多大的仓、最多亏多少。回撤线填金额，不是百分数。`}
               </p>
+              <p className="kc-run-note-inline is-warn">{drawdownLineNote()}</p>
               {BUDGET_FIELDS.map((field) => (
                 <div key={field} className="kc-run-field">
                   <label>

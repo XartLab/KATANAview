@@ -659,6 +659,9 @@ export function engineProcessPhase(on: boolean, row: { link: string } | null): E
   return row?.link === 'running' || row?.link === 'failed' || row?.link === 'restarting' ? row.link : 'starting'
 }
 
+/** 回撤线现在只有本机服务在看（引擎里还没有），界面上凡是提到它的地方都要说清。 */
+export const drawdownLineNote = (): string => t`回撤线需要界面服务开着才生效，不保证一定停得住。`
+
 /** 策略参数里的方向值写成人话；不认识的照原样。 */
 export function enumLabel(option: string): string {
   if (option === 'both') return t`多空都做`

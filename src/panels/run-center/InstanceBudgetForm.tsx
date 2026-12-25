@@ -15,6 +15,7 @@ import { TextInput } from '../../ui/TextInput'
 import {
   budgetDraftOf,
   budgetFieldName,
+  drawdownLineNote,
   guardHint,
   minutesUntil,
   parseBudgetDraft,
@@ -117,6 +118,7 @@ export function InstanceBudgetForm({
         })}
       </div>
       <p className="kc-run-note-inline">{guardHint(guard)}</p>
+      <p className="kc-run-note-inline is-warn">{drawdownLineNote()}</p>
       {pending && (
         <div className="kc-run-pending" role="status">
           <span>
