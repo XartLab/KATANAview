@@ -37,6 +37,7 @@ import {
 } from '../board-rotation-model'
 import { cnAmountText, formatValue, plainText } from '../format'
 import type { TableRow } from '../table-rows'
+import { useSize } from './use-size'
 import '../../styles/board-rotation.css'
 
 // 板块盘中轮动件的画法（TSP L16、复盘吧 Z103）：左边主图（选中板块的累计涨跌幅或累计净流入，叠一条淡的指数虚线，右端直接贴名字），
@@ -77,25 +78,6 @@ export type BoardRotationProps = {
   indexOptions: readonly (readonly [string, string])[]
   onIndex?: (symbol: string) => void
   onPick?: (name: string) => void
-}
-
-function useSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
-  const [size, setSize] = useState({ width: 0, height: 0 })
-  useEffect(() => {
-    const node = ref.current
-    if (!node) return
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return
-      const { width, height } = entry.contentRect
-      setSize((old) =>
-        Math.abs(old.width - width) < 0.5 && Math.abs(old.height - height) < 0.5 ? old : { width, height },
-      )
-    })
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, size] as const
 }
 
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)

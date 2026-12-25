@@ -988,6 +988,56 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-money-shift.title', message: '钱往哪走' }),
+        'cn-money-shift',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-money-shift.reference',
+            message:
+              'KATANA 内置分析工具 · 框一段时间看板块净流入从哪边到哪边，可拖可重放（照复盘吧盘中资金动向、板块联动与 TSP 板块切换，数据是本机存的新浪板块资金流向分钟快照）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-ladder-replay.title', message: '连板回放' }),
+        'cn-ladder-replay',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-ladder-replay.reference',
+            message:
+              'KATANA 内置分析工具 · 拖时间看一天里的连板梯队怎么变（照 TSP 连板梯队与复盘吧盘面梳理、个股梳理，时刻来自东方财富盘口异动与涨停池）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-quadrant.title', message: '板块强弱图' }),
+        'cn-board-quadrant',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-quadrant.reference',
+            message:
+              'KATANA 内置分析工具 · 板块四象限：横着比大盘强弱、竖着在变强还是变弱，拖日期看怎么转（带 TSP 的轮动信号，照复盘吧往回翻日期、点板块看票；数据跟「板块涨幅轮动」同一份）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-next-seal.title', message: '明天谁容易接上' }),
+        'cn-next-seal',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-next-seal.reference',
+            message:
+              'KATANA 内置分析工具 · 今天封住的票按封板时刻、封单占流通摆开，拖框看过去一年第二天又封住几成（带 TSP 的晋级率，照复盘吧「昨日计划今日核对」回头看准不准）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-auction-hold.title', message: '涨停还剩几只' }),
+        'cn-auction-hold',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-auction-hold.reference',
+            message:
+              'KATANA 内置分析工具 · 集合竞价里挂在涨停价上的票，拖 9:15 到 9:25 看谁掉了（带 TSP「竞价异动」的事后对照，照复盘吧竞价按昨天几板分开；数据是本机服务每分钟存的）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-board-strength.title', message: '概念强度' }),
         'cn-board-strength',
         () =>

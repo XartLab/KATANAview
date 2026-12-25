@@ -59,6 +59,7 @@ export const DATASET_TRUST = {
   // 事件日历（#2699）：日子与数是上游报表的数据，解禁类型、分配方案、停牌原因是上游写的原文，按外部内容算。
   'cn.events': { trust: 'external', name: msg`A 股事件日历` },
   'cn.auction': { trust: 'platform', name: msg`集合竞价` },
+  'cn.auctionQueue': { trust: 'platform', name: msg`竞价涨停挂单` },
   // 盘面补齐（#2167）：区间涨跌、RPS、百日新高、情绪走势是本机存档算出来的数；板块成分的简称与板块名是上游给的行情数据，同别的行情表。
   'cn.periodRank': { trust: 'platform', name: msg`区间涨跌` },
   'cn.rps': { trust: 'platform', name: msg`RPS 相对强度` },
@@ -77,6 +78,7 @@ export const DATASET_TRUST = {
   'cn.boardRotation': { trust: 'platform', name: msg`板块切换走势` },
   'cn.boardIntradayRank': { trust: 'platform', name: msg`盘中板块榜` },
   'cn.boardRelay': { trust: 'platform', name: msg`板块领涨接力` },
+  'cn.boardFlowTrail': { trust: 'platform', name: msg`板块资金流水` },
   // 周期与主线（cycle.ts）：阶段、阶段段、连板梯队、异动边缘是本机按行情算出来的枚举与数；板块名与简称是上游的行情分类名，同 cn.boards。
   'cn.marketPhase': { trust: 'platform', name: msg`市场阶段` },
   'cn.phaseSegments': { trust: 'platform', name: msg`阶段分段` },

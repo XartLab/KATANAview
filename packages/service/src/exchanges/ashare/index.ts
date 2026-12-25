@@ -41,6 +41,7 @@ import { CN_LIMIT_UP_REASONS, CN_POOLS } from '@katanaview/market/wire/cn/pools'
 import {
   CN_ANNOUNCEMENTS,
   CN_AUCTION,
+  CN_AUCTION_QUEUE,
   CN_FUTURES,
   CN_FUTURES_OI,
   CN_GLOBAL_INDICES,
@@ -105,7 +106,8 @@ import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from '.
 import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
-import { auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
+import { auctionKey, auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
+import { AUCTION_QUEUE_PREFIX, auctionQueueSpec, createAuctionQueue } from './auction-queue.ts'
 import { CFFEX_URL, createCffex, futuresOISpec } from './cffex.ts'
 import { announcementsSpec, CNINFO_QUERY_URL, createCninfo } from './cninfo.ts'
 import { createEvents, eventsSpec } from './events.ts'
@@ -263,6 +265,7 @@ export function ashareInfo(): SourceInfo {
         futuresOISpec(),
         announcementsSpec(),
         auctionSpec(),
+        auctionQueueSpec(),
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
@@ -384,9 +387,13 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         { key: CN_DRAGON_TIGER.id, load: (date) => dragonTiger.archiveDaily(date) },
       ],
       auction: (date) => pools.query('cn.prevLimitUp', date),
-      auctionSnapshot: async (date) => {
-        const table = await datasets.fresh()
+      auctionSnapshot: async (date, minute) => {
+        const { table, queue } = await datasets.fresh()
         checkAuctionSnapshot(date, table)
+        // 挂单这份没存成不连累竞价快照：那一分钟过去就补不回来了。
+        await archive
+          .write(date, `${AUCTION_QUEUE_PREFIX}${auctionKey(minute)}`, queue)
+          .catch((error: unknown) => options.log?.('A 股存档：竞价挂单没存成', error))
         return table
       },
       log: options.log,
@@ -485,6 +492,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     announcements: () => withReason(() => cninfo.latest()),
   })
   const auction = createAuction({ archive, now: options.now })
+  const auctionQueue = createAuctionQueue({ archive, now: options.now })
   // A 股事件日历（events.ts）：东方财富 datacenter-web，跟龙虎榜同一个请求口。
   const events = createEvents(eastmoneyData, { url: endpoints.eastmoneyDatacenter, now: options.now })
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
@@ -820,6 +828,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_AUCTION.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => auction.query(parsed.data.date))
+    }
+    if (dataset === CN_AUCTION_QUEUE.id) {
+      const parsed = CN_AUCTION_QUEUE.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => auctionQueue.query(parsed.data.date))
     }
     if (dataset === CN_PERIOD_RANK.id) {
       const parsed = CN_PERIOD_RANK.params.safeParse(params)
