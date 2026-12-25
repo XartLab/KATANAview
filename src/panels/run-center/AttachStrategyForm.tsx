@@ -43,7 +43,6 @@ export function AttachStrategyForm({
   onOpenChange,
   store,
   symbol,
-  balance,
   taken,
   live,
   exec,
@@ -60,8 +59,6 @@ export function AttachStrategyForm({
   live: boolean
   exec: string
   research: StrategyRunDraft | null
-  /** 引擎快照里账户的 USDT 总额，给单笔名义上限预填；没有就不填。 */
-  balance?: string | number | undefined
   onCreated: (row: { id: string; account: string; catalogId: string; catalogVersion: string }) => void
 }) {
   const { t } = useLingui()
@@ -76,9 +73,6 @@ export function AttachStrategyForm({
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const listId = useId()
-  // 单笔名义上限预填账户总额的 10%（走查 2233admin/k-atana#3754 定的值），人可以改。
-  const perOrder = Number(balance) > 0 ? String(Math.floor(Number(balance) * 10) / 100) : ''
-  const startBudget = (): BudgetDraft => ({ ...budgetDraftOf(null), maxOrderNotional: perOrder })
 
   const host = useContext(PanelHostContext)
   const names = taken.map(instanceNameOf)
@@ -103,7 +97,6 @@ export function AttachStrategyForm({
     setInstrument(start)
     setName(suggestInstanceName(id, start || null, names))
     setDraft(initialDraft(chosen.paramsSchema, {}))
-    setBudget(startBudget())
     setErrors({})
     setNotice(null)
   }
@@ -115,7 +108,6 @@ export function AttachStrategyForm({
     setInstrument(checked.instrument)
     setName(suggestInstanceName(incoming.strategyId, checked.instrument, names))
     setDraft(checked.params)
-    setBudget(startBudget())
     setErrors({})
   })
 
@@ -368,8 +360,10 @@ export function AttachStrategyForm({
             <fieldset className="kc-run-fields">
               <legend>{t`额度（三项都要填）`}</legend>
               <p className="kc-run-field-help">
-                {t`引擎还算不出这次会开多大的仓、最多亏多少，这里不估。单笔名义上限是每张单最多下多少钱。`}
-                {perOrder !== '' && ` ${t`已按账户 USDT 总额的 10% 预填。`}`}
+                {t`建议值，可改：单笔名义上限取账户权益的 10%，最大仓位取权益 30% 对应的数量，回撤线取权益的 15%。`}
+              </p>
+              <p className="kc-run-field-help">
+                {t`引擎还没给账户权益，这里不代填。引擎也还算不出这次会开多大的仓、最多亏多少。回撤线填金额，不是百分数。`}
               </p>
               {BUDGET_FIELDS.map((field) => (
                 <div key={field} className="kc-run-field">
