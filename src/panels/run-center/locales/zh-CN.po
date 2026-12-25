@@ -106,8 +106,8 @@ msgid "{0}：{label}"
 msgstr "{0}：{label}"
 
 #: src/panels/run-center/MonitorView.tsx
-msgid "{actions} 件待处理"
-msgstr "{actions} 件待处理"
+msgid "{actions} 条告警未解除"
+msgstr "{actions} 条告警未解除"
 
 #: src/panels/run-center/InstancePositions.tsx
 msgid "{code} {side} {quantity}（原量）"
@@ -1559,10 +1559,6 @@ msgstr "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
 msgid "当前回撤 {0}"
 msgstr "当前回撤 {0}"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "待处理"
-msgstr "待处理"
-
 #: src/panels/run-center/strategy/activity.ts
 msgid "待撤"
 msgstr "待撤"
@@ -2364,10 +2360,6 @@ msgstr "没有回答"
 msgid "没有引擎的数据"
 msgstr "没有引擎的数据"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "没有待处理的事"
-msgstr "没有待处理的事"
-
 #. placeholder {0}: (result as { error: string }).error
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/Channels.tsx
@@ -2377,6 +2369,10 @@ msgstr "没有成功：{0}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有挂单"
 msgstr "没有挂单"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "没有未解除的告警"
+msgstr "没有未解除的告警"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "没有渠道投递"

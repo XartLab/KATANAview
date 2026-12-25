@@ -1040,7 +1040,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     [
       ours(
         'backtest',
-        () => i18n._({ id: 'panel.backtest.title', message: '回测' }),
+        () => i18n._({ id: 'panel.backtest.title', message: '图表脚本回测' }),
         () => i18n._({ id: 'panel.backtest.reference', message: 'KATANA 量化 · OpenMarket Strategy Tester' }),
       ),
       ours(

@@ -9861,11 +9861,6 @@ msgstr "Replay templates are full (at most {limit, plural, one {# template} othe
 msgid "ledger.account.replayBindByAdapter"
 msgstr "The binding and progress of a replay account are changed by the adapter only"
 
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.backtest.title"
-msgstr "Backtest"
-
 #: src/connections/service/engine.ts
 msgid "回测没有给出结果"
 msgstr "The backtest returned no result"
@@ -10030,6 +10025,11 @@ msgstr "Chart templates"
 #: src/workspace/store.ts
 msgid "图表联动组已变化，请重新选择价格"
 msgstr "The chart link group changed. Select the price again."
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.backtest.title"
+msgstr "Chart script backtest"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
