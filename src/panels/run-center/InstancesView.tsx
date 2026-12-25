@@ -13,6 +13,7 @@ import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { AttentionList, useEngineCurrent } from './AttentionList'
 import { InstanceBudgetForm } from './InstanceBudgetForm'
+import { InstanceLimitsForm, InstanceLimitsStatus } from './InstanceLimits'
 import { EnginePnl } from './EnginePnl'
 import { InstanceParamsForm } from './InstanceParamsForm'
 import { InstancePositions } from './InstancePositions'
@@ -30,6 +31,7 @@ import {
   instanceRows,
   instanceStatsDay,
   instanceStateName,
+  isRealMoney,
   isLiveExec,
   minutesUntil,
   pnlTone,
@@ -42,6 +44,8 @@ import { StopLeftovers } from './StopLeftovers'
 // 按钮只给当下合法的那几个（迁移表在 run-center-model 的 instanceActions）。暂停、只停开仓、停止点了弹一个能不填的原因框（不是确认：减风险的永远发得出去）；
 // 恢复要确认，框里写明账户和是否实盘，交易锁锁着时按钮灰着。「参数」在行内展开成表单。
 // 今日盈亏与成交笔数是引擎算的（UTC 日，今天的成交；k-atana snapshot._today）。点一行选中这个实例，下面的计划、订单、成交、仓位只看它；再点本行清除订单筛选。
+
+type InstancePane = 'params' | 'budget' | 'limits'
 
 type Dialog = { command: EngineInstanceCommand; row: InstanceRow }
 
@@ -82,13 +86,19 @@ export function InstancesView({
     section.current?.querySelector(`[data-instance="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' })
   }
   const live = isLiveExec(snapshot.engine.exec)
-  const [open, setOpen] = useState<{ id: string; kind: 'params' | 'budget' } | null>(null)
+  const [open, setOpen] = useState<{ id: string; kind: InstancePane } | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const expanded = useMemo(() => new Set(open ? [open.id] : []), [open])
+  // 待设置的实例直接展开限额表单
+  const waiting = snapshot.instances.filter((item) => item.state === 'needs_setup').map((item) => item.id)
+  const waitingKey = waiting.join(' ')
+  const expanded = useMemo(
+    () => new Set([...(open ? [open.id] : []), ...(waitingKey ? waitingKey.split(' ') : [])]),
+    [open, waitingKey],
+  )
   // 打开面板时已有的实例；之后出现的（刚挂上的）进场时滑入一下，告诉人「挂上了」
   const [initial] = useState(() => new Set(snapshot.instances.map((item) => item.id)))
-  const toggle = (id: string, kind: 'params' | 'budget') =>
+  const toggle = (id: string, kind: InstancePane) =>
     setOpen(open?.id === id && open.kind === kind ? null : { id, kind })
   const columns: GridColumn<InstanceRow>[] = [
     {
@@ -155,6 +165,12 @@ export function InstancesView({
               symbols={instance.symbols}
               current={current}
             />
+            <InstanceLimitsStatus
+              instance={instance}
+              strategy={snapshot.strategies.find((item) => item.strategyId === instance.id)}
+              now={now}
+              store={store}
+            />
             <div className="kc-run-budget-cell">
               <div>{budgetSummary(budget?.budget ?? null)}</div>
               {budget?.budget && <div className="kc-run-note-inline">{drawdownLineNote()}</div>}
@@ -209,6 +225,16 @@ export function InstancesView({
               >
                 {t`额度`}
               </Button>
+              {state !== 'stopped' && state !== 'error' && (
+                <Button
+                  size="sm"
+                  aria-expanded={open?.id === instance.id && open.kind === 'limits'}
+                  aria-label={t`限额 ${instance.id}`}
+                  onClick={() => toggle(instance.id, 'limits')}
+                >
+                  {t`限额`}
+                </Button>
+              )}
             </span>
           </div>
         )
@@ -253,6 +279,13 @@ export function InstancesView({
                   now={now}
                   store={store}
                   guard={guards[row.instance.account]}
+                />
+              ) : (open?.id === row.instance.id ? open.kind === 'limits' : row.instance.state === 'needs_setup') ? (
+                <InstanceLimitsForm
+                  key={row.instance.id}
+                  instance={row.instance}
+                  realMoney={isRealMoney(snapshot.engine)}
+                  store={store}
                 />
               ) : (
                 <InstanceParamsForm row={row} />

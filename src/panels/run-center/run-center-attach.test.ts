@@ -58,21 +58,13 @@ describe('实例名', () => {
   })
 })
 
-describe('额度可不填', () => {
-  it('回撤线必填，另两项不填就不带上', () => {
+describe('额度只剩回撤线', () => {
+  it('回撤线必填；改高是放宽，改低是收紧', () => {
     expect(parseBudgetDraft(budgetDraftOf(null)).ok).toBe(false)
-    expect(parseBudgetDraft({ maxPosition: '', maxOrderNotional: '', drawdownStop: '50' })).toEqual({
-      ok: true,
-      budget: { drawdownStop: '50' },
-    })
-  })
-
-  it('去掉一项上限算放宽，补上算收紧', () => {
-    const bare = { drawdownStop: '50' }
-    const capped = { drawdownStop: '50', maxPosition: '1' }
-    expect(isLooseningBudget(capped, bare)).toBe(true)
-    expect(isLooseningBudget(bare, capped)).toBe(false)
-    expect(sameBudget(bare, { drawdownStop: '50' })).toBe(true)
+    expect(parseBudgetDraft({ drawdownStop: '50' })).toEqual({ ok: true, budget: { drawdownStop: '50' } })
+    expect(isLooseningBudget({ drawdownStop: '50' }, { drawdownStop: '60' })).toBe(true)
+    expect(isLooseningBudget({ drawdownStop: '60' }, { drawdownStop: '50' })).toBe(false)
+    expect(sameBudget({ drawdownStop: '50' }, { drawdownStop: '50.0' })).toBe(true)
   })
 })
 

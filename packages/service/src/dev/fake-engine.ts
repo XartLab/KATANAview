@@ -32,7 +32,14 @@ export const INSTANCE_TRANSITIONS: Record<
   pause: { running: 'paused', entries_stopped: 'paused' },
   stop_entries: { running: 'entries_stopped' },
   resume: { paused: 'running', entries_stopped: 'running', risk_paused: 'running' },
-  stop: { running: 'stopped', paused: 'stopped', entries_stopped: 'stopped', risk_paused: 'stopped', error: 'stopped' },
+  stop: {
+    running: 'stopped',
+    paused: 'stopped',
+    entries_stopped: 'stopped',
+    risk_paused: 'stopped',
+    error: 'stopped',
+    needs_setup: 'stopped',
+  },
   // 删：只删停了的；删掉后实例从帧里消失（applyInstance 里特办）
   remove: { stopped: 'stopped', error: 'stopped' },
 }
