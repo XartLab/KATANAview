@@ -96,6 +96,9 @@ const cid = text(64)
 const account = text(128)
 const instrument = text(64)
 
+/** 有效期（#407）；at_open 次日开盘、at_close 今日收盘只有 A 股模拟盘的市价单能选（#3044），由网关校验。 */
+export const TIF_NAMES = ['GTC', 'IOC', 'FOK', 'post_only', 'at_open', 'at_close'] as const
+
 export const orderRequestSchema = z
   .object({
     account,
@@ -111,7 +114,7 @@ export const orderRequestSchema = z
     takeProfitTrigger: triggerPxType.nullable().optional(),
     stopLossTrigger: triggerPxType.nullable().optional(),
     /** 有效期（#407）：账户绑的场所支持哪几种由网关校验；不给是 GTC。 */
-    tif: z.enum(['GTC', 'IOC', 'FOK', 'post_only']).optional(),
+    tif: z.enum(TIF_NAMES).optional(),
     /** 只减仓：会加仓或开出反向仓位的由网关拒。 */
     reduceOnly: z.boolean().optional(),
     comment: z.string().max(400).optional(),
@@ -182,10 +185,25 @@ export const paperAccountInputSchema = z
     commissionMin: decimal.optional(),
     stampRate: decimal.optional(),
     transferRate: decimal.optional(),
+    /** 比例滑点，基点（#3044）；上下限由网关按 TSP 口径校验。 */
+    slippageBps: decimal.optional(),
   })
   .strict()
 
 export type PaperAccountInput = z.input<typeof paperAccountInputSchema>
+
+/** 改模拟盘的费率与滑点（#3044）：给了的项替换，只影响之后的成交。 */
+export const paperSettingsInputSchema = z
+  .object({
+    commissionRate: decimal.optional(),
+    commissionMin: decimal.optional(),
+    stampRate: decimal.optional(),
+    transferRate: decimal.optional(),
+    slippageBps: decimal.optional(),
+  })
+  .strict()
+
+export type PaperSettingsInput = z.input<typeof paperSettingsInputSchema>
 
 const amendPatch = z
   .object({
@@ -249,8 +267,26 @@ export const TRADING_OPS = {
         stopLoss: optionalDecimal,
         takeProfitTrigger: triggerPxType.optional(),
         stopLossTrigger: triggerPxType.optional(),
+        // 对照 TradingView Paper Trading 分批退出（帮助 43000772334，2026-12-22）。每档是独立的一对。
+        levels: z
+          .array(z.object({ qty: decimal, takeProfit: decimal, stopLoss: decimal }).strict())
+          .min(1)
+          .max(4)
+          .optional(),
+        positionQty: decimal.optional(),
+        expectedExits: z.array(z.object({ id: text(128), rev: z.number().int().nonnegative() }).strict()).optional(),
       })
-      .strict(),
+      .strict()
+      .refine((p) =>
+        p.levels === undefined
+          ? p.positionQty === undefined && p.expectedExits === undefined
+          : p.positionQty !== undefined &&
+            p.expectedExits !== undefined &&
+            p.takeProfit === undefined &&
+            p.stopLoss === undefined &&
+            p.takeProfitTrigger === undefined &&
+            p.stopLossTrigger === undefined,
+      ),
   },
   // 挂着的入场单上挂、改、撤止盈止损（图上从委托药丸拖出 TP / SL）：给价是设置，null 撤那一边，不给不动
   'order.brackets': {
@@ -276,6 +312,11 @@ export const TRADING_OPS = {
     params: z.object({ cid, input: paperAccountInputSchema }).strict(),
   },
   'account.paper.reset': { kind: 'request', roles: UI, params: z.object({ cid, account }).strict() },
+  'account.paper.settings': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, account, input: paperSettingsInputSchema }).strict(),
+  },
   'account.replay.open': {
     kind: 'request',
     roles: UI,
@@ -522,7 +563,7 @@ export type TradingState = {
     source: string
     provider?: string
     amend: boolean
-    tifs: ('GTC' | 'IOC' | 'FOK' | 'post_only')[]
+    tifs: (typeof TIF_NAMES)[number][]
     /** 止盈止损触发价能选哪几种价：模拟盘最新价与标记价，OKX 再加指数价。 */
     triggerPxTypes?: ('last' | 'mark' | 'index')[]
     /** false：挂单上不能后挂止盈止损（QMT）；不给是能。 */

@@ -59,6 +59,10 @@ const SKILL_COPIES = '.claude/skills/'
 // 锦鲤池的上游没有许可证文件，用户 2026-10-27 定「注明出处直接用」：标识是自定义的 LicenseRef-，
 // 目录里放的不是许可证全文而是授权说明（authorization.md）。脚本只按目录认标识，对目录里放什么没有要求。
 export const VENDORED = [
+  // 账户白板的画布与批注来自 design-pipeline，示例来自 KatanaUI，原许可证见同目录 LICENSE、LICENSE-katanaui。
+  ['design/account-board/annotate.js', MIT_ID],
+  ['design/account-board/canvas.js', MIT_ID],
+  ['design/account-board/gallery/', MIT_ID],
   ['packages/chart/src/studies/pine/vendor/', 'MIT'],
   ['src/ui/koi-pond/vendor/', 'LicenseRef-KoiPond-Attribution'],
   ['factory/', 'GPL-3.0-only'],

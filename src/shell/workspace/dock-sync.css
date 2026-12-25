@@ -1,0 +1,95 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.dock-sync[data-slot='popover-content'] {
+  /* 品种与标题两行，加上组选择和价轴开关。可用宽度不够时由每一行自行折行。 */
+  width: min(32rem, var(--available-width, 95vw));
+  max-height: min(75vh, var(--available-height, 75vh));
+  overflow: auto;
+  padding: var(--space-3);
+  font: var(--text-data) var(--font-sans);
+  color: var(--ink-100);
+  container-type: inline-size;
+}
+.dock-sync p {
+  color: var(--ink-300);
+  margin: var(--space-2) 0;
+}
+.dock-sync-groups,
+.dock-sync-row,
+.dock-sync label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.dock-sync-groups,
+.dock-sync-row {
+  flex-wrap: wrap;
+  padding-top: var(--space-2);
+  row-gap: var(--space-1);
+}
+.dock-sync-groups {
+  justify-content: flex-start;
+}
+.dock-sync-groups > span,
+.dock-sync-symbol {
+  font: var(--text-data) var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.dock-sync-groups > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.dock-sync-row {
+  justify-content: flex-start;
+  border-top: 1px solid var(--line-100);
+  padding-block: var(--space-1);
+}
+/* 实测中文分组控件约 180px、价轴约 86px，加两处间距，余下至少留 8rem 给品种。 */
+@container (min-width: 26rem) {
+  .dock-sync-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content 6rem;
+  }
+}
+.dock-sync .dock-sync-target {
+  flex: 1 0 21ch;
+  min-width: 0;
+  height: auto;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  padding: var(--space-1);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dock-sync-target[aria-current] {
+  color: var(--signal-amber);
+}
+.dock-sync-symbol {
+  color: var(--ink-200);
+  flex-basis: 100%;
+  order: 1;
+}
+.dock-sync-options label {
+  min-height: 32px;
+}
+.dock-sync strong {
+  display: block;
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--line-100);
+}
+.dock-sync-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: var(--space-4);
+}
+
+.kc-topbar > button:has(.kc-dock-caption) {
+  flex: none;
+}
+@media (width < 960px) {
+  .kc-topbar .kc-dock-caption {
+    display: none;
+  }
+}

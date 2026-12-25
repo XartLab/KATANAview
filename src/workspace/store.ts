@@ -62,6 +62,7 @@ import {
   updateLayer,
 } from '../panels/kit/config'
 import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings/settings-model'
+import { BOOK_COLORS } from '../panels/kit/market/book-defaults'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/settings/templates'
 import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
 import { createExecutionClient, type ExecutionClient, type RiskResult } from '../execution/client'
@@ -77,6 +78,8 @@ import {
   type Batch,
   messageText,
 } from '@katanaview/ledger'
+import { createTicketPriceInbox, type TicketPrice } from '../panels/kit/order/ticket-price'
+import { pickTradeAccount, tradableAccounts } from '../panels/kit/order/trade-accounts'
 import { ledgerOutcome, type LedgerOutcome } from '../ledger/outcome'
 import { parseHelpAddress } from '../panels/help/help-address'
 import { isHelpDoc } from '../panels/help/help-docs'
@@ -88,6 +91,7 @@ import { collectPending, createProposals, PENDING_TIMEOUT_MS, stalePending, type
 import { placeWithRoom } from './pane/room-for-panel'
 import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alerts/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alerts/alert-sound'
+import { decodeVoicePrefs, sameVoicePrefs, type VoicePrefs } from '../panels/kit/alerts/voice-prefs'
 import {
   allowsSound,
   decodeSoundEvents,
@@ -135,6 +139,7 @@ import type {
   TemplateLibrary,
 } from '../panels/kit/types'
 import { panelName, specFor } from '../panels/registry'
+import { currentSymbol } from './current-symbol'
 import { placeNewPanel } from './templates/catalog-drop'
 import {
   activeWorkspace,
@@ -197,6 +202,7 @@ import {
 } from './model'
 import { presetCount, type LayoutPresetId, type PaneDirection } from './pane/split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './templates/archive-merge'
+import { unfoldMarket } from './templates/trade-panes'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import {
   applyMyTemplateAction,
@@ -294,6 +300,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     targets: [],
     sound: decodeSoundSettings(null),
     soundEvents: decodeSoundEvents(null),
+    voice: decodeVoicePrefs(null),
     appearance: decodeAppearance(null),
     confirmAbove: '',
     nativeBracketAttach: true,
@@ -341,12 +348,19 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       targets: decodeTargets(value.targets),
       sound: decodeSoundSettings(value.sound),
       soundEvents: decodeSoundEvents(value.soundEvents),
+      voice: decodeVoicePrefs(value.voice),
       appearance: decodeAppearance(value.appearance),
       confirmAbove: typeof value.confirmAbove === 'string' ? value.confirmAbove.trim().slice(0, 24) : '',
       nativeBracketAttach: value.nativeBracketAttach !== false,
       tradeAccount: typeof value.tradeAccount === 'string' ? value.tradeAccount.slice(0, 64) : '',
+      viewAccount:
+        typeof value.viewAccount === 'string' && value.viewAccount.length <= 80 ? value.viewAccount : undefined,
       closeMute: decodeCloseMute(value.closeMute),
       workspaceTourSeen: value.workspaceTourSeen === true,
+      tradeBars:
+        value.tradeBars && typeof value.tradeBars === 'object' && !Array.isArray(value.tradeBars)
+          ? Object.fromEntries(Object.entries(value.tradeBars).map(([id, flags]) => [id, list(flags)]))
+          : {},
       displayZone: decodeDisplayZone(value.displayZone),
       hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
@@ -429,27 +443,82 @@ export function createConsoleController(
     briefs: briefPort,
   }: WindowPorts = {},
 ) {
+  const ticketPrices = createTicketPriceInbox()
   const read = loadWorkspaceState(storage)
   const savedTemplates = loadTemplates(storage)
-  // 首屏（没有存档、存档坏了重来）换成「监控」（#2355）：model.ts 的 defaultLayout 是枢纽文件不动，这里读完存档后换上，只改内存、不写存档；
+  // 内置模板设置初始视图，个人默认面板模板优先，交易数量和账户沿用工作台。
+  function deskPanel(item: PanelInstance, template: string | undefined): PanelInstance {
+    if (
+      (template === 'quant-research' || template === 'strategy-run') &&
+      item.kind === 'chart' &&
+      !item.config.template
+    ) {
+      const spec = specFor(item.kind)
+      const minute = setSetting(spec, item.config, 'timeframe', 'M1')
+      const config = setSetting(spec, typeof minute === 'string' ? item.config : minute, 'legendTradeButtons', false)
+      return typeof config === 'string' ? item : { ...item, config }
+    }
+    if (template !== 'trading-desk' || item.config.template) return item
+    if (item.kind !== 'chart' && item.kind !== 'orderBook') return item
+    const spec = specFor(item.kind)
+    let config = item.config
+    if (item.kind === 'orderBook') {
+      const result = applyTemplateAction(spec, emptyBook(), config, {
+        type: 'template',
+        op: 'preset',
+        name: 'OpenMarket',
+      })
+      if (typeof result !== 'string') config = result.config
+    }
+    const settings: Settings =
+      item.kind === 'chart'
+        ? { timeframe: 'H1', background: '#0f0f0f', upBody: BOOK_COLORS.ask, downBody: BOOK_COLORS.bid }
+        : { ticker: false }
+    for (const [key, value] of Object.entries(settings)) {
+      const next = setSetting(spec, config, key, value)
+      if (typeof next !== 'string') config = next
+    }
+    return { ...item, config }
+  }
+
+  // 无存档或存档损坏时按市场套用首屏模板（跨市场和加密用交易，A 股用复盘），只改内存。
   // 存过的工作区原样（不迁移）。面板的初始设置同 newInstance：从这类面板存的模板来。
   const loaded =
     read.status === 'restored'
       ? read
       : {
           ...read,
-          state: withFirstScreen(read.state, (kind) => ({
-            id: crypto.randomUUID(),
-            kind,
-            symbol: null,
-            group: null,
-            config: configForNewPanel(specFor(kind), savedTemplates[kind]),
-          })),
+          state: withFirstScreen(read.state, (kind, template) =>
+            deskPanel(
+              {
+                id: crypto.randomUUID(),
+                kind,
+                symbol: null,
+                group: null,
+                config: configForNewPanel(specFor(kind), savedTemplates[kind]),
+              },
+              template,
+            ),
+          ),
         }
+  // 查看选择仅供账户面板共用，不会反过来切换下单目标。旧存档只认当前工作区已明确选择的账户。
+  const prefs = loadPrefs(storage, [])
+  const previousAccount = activeWorkspace(loaded.state)
+    .layout.panes.flatMap((pane) => pane.widgets)
+    .find((widget) => widget.kind === 'accounts')?.config.settings.account
+  const legacyAccount = prefs.viewAccount === undefined && typeof previousAccount === 'string' ? previousAccount : ''
+  prefs.viewAccount ??= legacyAccount
+  const alignAccounts = (workspace: WorkspaceState, account: string | undefined) =>
+    updateWidgetsOfKind(workspace, 'accounts', (item) => {
+      if ((item.config.settings.account ?? '') === (account ?? '')) return item
+      // 沿用账户字段的 resetOnChange，仅清掉上个账户的过滤条件，保留页签、时段和列。
+      const config = setSetting(specFor('accounts'), item.config, 'account', account ?? '')
+      return typeof config === 'string' ? item : { ...item, config }
+    })
   const store = createStore<ConsoleState>({
-    workspace: loaded.state,
+    workspace: alignAccounts(loaded.state, prefs.viewAccount),
     templates: savedTemplates,
-    prefs: loadPrefs(storage, []),
+    prefs,
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
     attention: NO_TAB_MARKS,
     settingsDock: null,
@@ -563,7 +632,12 @@ export function createConsoleController(
     const previous = store.state
     if (change === previous.workspace) return
     const before = archived(previous.workspace)
-    const next = leaveTrial(change)
+    const changed = leaveTrial(change)
+    // 拖动分隔条会逐帧提交，格子没换时不扫描面板。
+    const panesChanged = changed.workspaces.some(
+      (workspace, index) => workspace.layout.panes !== previous.workspace.workspaces[index]?.layout.panes,
+    )
+    const next = panesChanged ? alignAccounts(changed, previous.prefs.viewAccount) : changed
     if (previous.archiveStatus === 'invalid') {
       store.setState((current) => ({ ...current, workspace: next }))
       return
@@ -571,7 +645,10 @@ export function createConsoleController(
     const outgoing = archived(next)
     const written = persist(before, outgoing)
     // 合并时带进来了别的窗口刚写的改动：本地也跟上（本窗口持有的仍以本地为准）。
-    const workspace = written && written !== outgoing ? mergeIncoming(next, written, owned()) : next
+    const workspace =
+      written && written !== outgoing
+        ? alignAccounts(mergeIncoming(next, written, owned()), previous.prefs.viewAccount)
+        : next
     store.setState((current) => ({ ...current, workspace, archiveStatus: written ? 'saved' : 'unsaved' }))
   }
 
@@ -719,13 +796,26 @@ export function createConsoleController(
   const freshPrefs = (): Prefs => {
     try {
       if (storage.getItem(PREFS_STORAGE_KEY) !== null) {
-        return loadPrefs(storage, store.state.prefs.connections)
+        const next = loadPrefs(storage, store.state.prefs.connections)
+        next.viewAccount ??= store.state.prefs.viewAccount
+        return next
       }
     } catch {
       /* 存储不可用 */
     }
     return store.state.prefs
   }
+
+  // 查看选择只写偏好，避免把其他窗口正在编辑的工作区一并写回。
+  const applyPrefs = (prefs: Prefs) =>
+    store.setState((current) => ({
+      ...current,
+      prefs,
+      workspace:
+        prefs.viewAccount === current.prefs.viewAccount
+          ? current.workspace
+          : alignAccounts(current.workspace, prefs.viewAccount),
+    }))
 
   const commitPrefs = (prefs: Prefs) => {
     try {
@@ -735,7 +825,7 @@ export function createConsoleController(
     } catch {
       /* 存储不可用时仍在本次会话内生效 */
     }
-    store.setState((current) => ({ ...current, prefs }))
+    applyPrefs(prefs)
   }
 
   let connectionSender: ConnectionSender | null = null
@@ -1029,6 +1119,8 @@ export function createConsoleController(
       history: Object.fromEntries(Object.entries(current.history).filter(([id]) => alive.has(id))),
     }))
   })
+  // 挂载前一旦换过账户、品种或联动组，即使切回来也不能再填旧价格。
+  const stopTicketPruning = store.subscribe(ticketPrices.prune)
   // 布局的撤销与重做（#2278，做法见 layout-history.ts）：每个工作区一份历史，记在这里，不存档；布局改成了才记。
   const layoutHistories = new Map<string, LayoutHistory>()
   const setLayoutHistory = (workspaceId: string, history: LayoutHistory) => {
@@ -1181,6 +1273,13 @@ export function createConsoleController(
       case 'set': {
         const next = setSetting(spec, widget.config, action.key, action.value)
         if (typeof next === 'string') return fail(next)
+        if (widget.kind === 'accounts' && action.key === 'account') {
+          const viewAccount = String(next.settings.account ?? '')
+          const latest = freshPrefs()
+          if (viewAccount !== latest.viewAccount || viewAccount !== store.state.prefs.viewAccount)
+            commitPrefs({ ...latest, viewAccount })
+          return ok()
+        }
         const channel = spec.fields.find((item) => item.key === action.key)?.sync
         const synced = channel !== undefined && found.workspace.sync[channel]
         const syncPeers = synced ? groupPeers(store.state.workspace, widgetId) : []
@@ -1410,7 +1509,12 @@ export function createConsoleController(
         const renamedFrom = action.op === 'rename' ? action.name?.trim() : undefined
         const removed = action.op === 'delete' ? action.name?.trim() : undefined
         update((current) => {
-          let next = updateWidget(current, widgetId, (item) => ({ ...item, config: outcome.config }))
+          let next = updateWidget(current, widgetId, (item) => {
+            const saved = item.config.settings.groupingBySymbol
+            if (item.kind !== 'orderBook' || action.op !== 'load' || !saved) return { ...item, config: outcome.config }
+            const settings = { ...outcome.config.settings, groupingBySymbol: saved }
+            return { ...item, config: { ...outcome.config, settings } }
+          })
           // 同类其他面板引用了被改名或删除的模板时，同步引用。
           if (renamedFrom)
             next = updateWidgetsOfKind(next, widget.kind, (item) =>
@@ -1456,6 +1560,10 @@ export function createConsoleController(
     },
     // 同一联动组字母在别的窗口里的同类面板也收到（同样要工作区开了对应的开关；价格范围不归工作区开关管）。
     (from, message) => {
+      if (message.type === 'priceRangeEnd') {
+        bridge.send({ type: 'link', group: message.group, kind: 'chart', flag: null, message })
+        return
+      }
       const found = findWidget(store.state.workspace, from)
       if (!found || found.widget.group === null) return
       const flag = LINK_FLAG[message.type]
@@ -1497,7 +1605,14 @@ export function createConsoleController(
       const ids = mine
         .filter((workspace) => message.flag === null || workspace.sync[message.flag])
         .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
-        .filter((widget) => widget.group === message.group && widget.kind === message.kind)
+        .filter(
+          (widget) =>
+            widget.group === message.group &&
+            (widget.kind === message.kind ||
+              message.message.type === 'priceRange' ||
+              message.message.type === 'priceRangeEnd' ||
+              message.message.type === 'priceRangeAsk'),
+        )
         .map((widget) => widget.id)
       link.deliver(ids, message.message)
       return
@@ -1532,7 +1647,7 @@ export function createConsoleController(
     archiveRaw = raw
     const held = owned()
     const local = store.state.workspace
-    const workspace = mergeIncoming(local, received, held)
+    const workspace = alignAccounts(mergeIncoming(local, received, held), store.state.prefs.viewAccount)
     store.setState((current) => ({ ...current, workspace, archiveStatus: 'saved' }))
     // 没有 Web Locks 时两个窗口可能同时「拥有」同一个工作区、各写各的，写回去只会来回改写：这时不写回。
     if (locks.supported && heldDiffers(local, received, held)) {
@@ -1590,7 +1705,7 @@ export function createConsoleController(
    * 按模板新建（#782）：内置模板照规格搭，并记下来源给「恢复默认布局」（#2278）；
    * 我的模板（#2279）走导入那条路。新标签的默认首屏（#2236 的 DEFAULT_TEMPLATE）也走这里。
    */
-  const createFromTemplate = (id: string, templateId: string): string | null => {
+  const createFromTemplate = (id: string, templateId: string, initialSymbol?: string): string | null => {
     const template = WORKSPACE_TEMPLATES.find((item) => item.id === templateId)
     if (!template) {
       const mine = myTemplateById(templateId)
@@ -1605,8 +1720,27 @@ export function createConsoleController(
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       return logCreated(created(named, id), '从模板新建')
     }
+    // 新建会切换活动工作区，先记住正在看的品种。只给新交易与量化布局的 A 组，不向原工作区或别的窗口广播。
+    let symbol = initialSymbol ?? null
+    if (!symbol && ['trading-desk', 'trading-desk-wide', 'quant-research', 'strategy-run'].includes(templateId)) {
+      const source = activeWorkspace(store.state.workspace)
+      const { panes, focusedPaneId } = source.layout
+      const focus = panes.find((pane) => pane.id === focusedPaneId)
+      const chart = panes.flatMap((pane) => pane.widgets).find((item) => item.kind === 'chart' && item.symbol)
+      const from = focus?.widgets[focus.activeWidgetIndex] ?? chart
+      symbol = (from && currentSymbol(source, from)) ?? chart?.symbol ?? null
+    }
     if (created(addWorkspace(store.state.workspace, id), id) === null) return null
-    buildWorkspace(id, template.spec())
+    buildWorkspace(
+      id,
+      template.spec(),
+      (change) =>
+        update((current) => {
+          const next = change(current)
+          return symbol ? setGroupSymbol(next, [id], 'A', symbol) : next
+        }),
+      templateId,
+    )
     // 记下来源：「恢复默认布局」回到这份模板（#2278）。
     update((current) => ({
       ...current,
@@ -1626,9 +1760,10 @@ export function createConsoleController(
     workspaceId: string,
     spec: WorkspaceSpec,
     apply: (change: (current: WorkspaceState) => WorkspaceState) => boolean = update,
+    templateId?: string,
   ): { ok: true; ids: string[] } => {
     const layout = buildLayout(spec, (kind, settings) =>
-      settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
+      deskPanel(settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind), templateId),
     )
     apply((current) => ({
       ...current,
@@ -1654,6 +1789,7 @@ export function createConsoleController(
 
   return {
     store,
+    ticketPrices: { subscribe: ticketPrices.subscribe },
     hasWorkspace,
     panelAction,
     link,
@@ -1676,6 +1812,7 @@ export function createConsoleController(
     dispose: () => {
       for (const stop of addedPriceStops) stop()
       stopPruning.unsubscribe()
+      stopTicketPruning.unsubscribe()
       stopLayoutPruning.unsubscribe()
       stopBridge()
       bridge.dispose()
@@ -1684,8 +1821,11 @@ export function createConsoleController(
     },
     receiveTemplates: () => store.setState((current) => ({ ...current, templates: loadTemplates(storage) })),
     /** 别的标签页改了个人偏好（自选列表、指标收藏、连接）：换成存储里的那份，免得这边下次写入把它盖掉。 */
-    receivePrefs: () =>
-      store.setState((current) => ({ ...current, prefs: loadPrefs(storage, current.prefs.connections) })),
+    receivePrefs: () => {
+      const prefs = loadPrefs(storage, store.state.prefs.connections)
+      prefs.viewAccount ??= legacyAccount
+      applyPrefs(prefs)
+    },
     activeWorkspace: () => activeWorkspace(store.state.workspace),
     activateWorkspace: (id: string) => hasWorkspace(id) && (update((current) => selectWorkspace(current, id)) || true),
     createWorkspace: (id: string) => {
@@ -1700,8 +1840,8 @@ export function createConsoleController(
      * 没有这份模板、或者工作区开满了，返回 null。搭出来的就是普通工作区，之后随便改。
      * 我的模板（#2279）走导入那条路：存下的工作区原样搭出来、面板换新 id，名字用模板的。
      */
-    createWorkspaceFromTemplate: (id: string, templateId: string): string | null => {
-      const made = createFromTemplate(id, templateId)
+    createWorkspaceFromTemplate: (id: string, templateId: string, initialSymbol?: string): string | null => {
+      const made = createFromTemplate(id, templateId, initialSymbol)
       // 模板库的「最近用过」（#2723）：只记人从菜单或模板库选的；新标签的默认首屏也走 createFromTemplate，不算。
       if (made) {
         const prefs = freshPrefs()
@@ -1776,6 +1916,14 @@ export function createConsoleController(
     },
     renameWorkspaceTab: (id: string, name: string) => update((current) => renameWorkspace(current, id, name)),
     toggleWorkspaceFavorite: (id: string) => update((current) => toggleWorkspaceFavorite(current, id)),
+    setTradeBar: (id: string, flags: readonly string[]) => {
+      if (!store.state.workspace.workspaces.some((w) => w.id === id)) return
+      const prefs = freshPrefs()
+      const tradeBars = { ...prefs.tradeBars }
+      if (flags.length) tradeBars[id] = [...new Set(flags)]
+      else delete tradeBars[id]
+      commitPrefs({ ...prefs, tradeBars })
+    },
     setMarket: (id: string, market: MarketScope) => update((current) => setWorkspaceMarket(current, id, market)),
     reorderWorkspaceTabs: (sourceId: string, targetId: string) =>
       update((current) => reorderWorkspaces(current, sourceId, targetId)),
@@ -1930,7 +2078,9 @@ export function createConsoleController(
     /** 当前交易账户（下单面板与盘口共用，#1702）：从存储现读再改。 */
     setTradeAccount: (id: string) => {
       const prefs = freshPrefs()
-      if (prefs.tradeAccount !== id) commitPrefs({ ...prefs, tradeAccount: id })
+      // 明确选择下单目标时，所有工作区的账户明细都跟过去。单独查账不改变下单目标。
+      if (prefs.tradeAccount !== id || prefs.viewAccount !== id)
+        commitPrefs({ ...prefs, tradeAccount: id, viewAccount: id })
     },
     /** 关闭改过的面板前确认（#750）：mute 是对话框里选的「不再询问 / 今天不再问」存下的值，null 是重新打开（设置 › 通用）。 */
     setCloseMute: (mute: CloseMute) => {
@@ -2013,6 +2163,12 @@ export function createConsoleController(
       if (patch.sound !== undefined && !allowsSound(id, patch.sound)) return
       const soundEvents = decodeSoundEvents({ ...prefs.soundEvents, [id]: { ...prefs.soundEvents[id], ...patch } })
       if (!sameSoundEvents(soundEvents, prefs.soundEvents)) commitPrefs({ ...prefs, soundEvents })
+    },
+    /** 语音播报的设置（#3048）：从存储现读再改。 */
+    setVoice: (patch: Partial<VoicePrefs>) => {
+      const prefs = freshPrefs()
+      const voice = decodeVoicePrefs({ ...prefs.voice, ...patch })
+      if (!sameVoicePrefs(voice, prefs.voice)) commitPrefs({ ...prefs, voice })
     },
     /** 告警的显示与通知设置：从存储现读再改。 */
     setAlertPrefs: (patch: Partial<AlertPrefs>) => {
@@ -2262,6 +2418,66 @@ export function createConsoleController(
       const id = focusOrAddWidget(kind)
       return id === null ? fail(t`放不下：这个窗格的标签满了`) : { ok: true, id }
     },
+    // TradingView 图表右键选价（2026-12-22 核对）。价格只导入草稿，买卖方向和提交始终由用户决定。
+    openOrderTicket: (chartId: string, quote: TicketPrice): ActionResult => {
+      const source = findWidget(store.state.workspace, chartId)
+      if (
+        !source ||
+        source.widget.kind !== 'chart' ||
+        source.widget.symbol !== quote.instrument ||
+        source.workspace.id !== store.state.workspace.activeWorkspaceId
+      )
+        return fail(t`图表品种已变化，请重新选择价格`)
+      if (source.widget.group !== quote.group) return fail(t`图表联动组已变化，请重新选择价格`)
+      const accounts = ledger.queryAll({ kind: 'accounts' }) as Account[]
+      const selected = pickTradeAccount(tradableAccounts({ execution }, accounts), store.state.prefs.tradeAccount)
+      if (selected?.source !== 'paper' || selected.id !== quote.accountId)
+        return fail(t`模拟账户已变化，请重新选择价格`)
+      if (!(Number(quote.price) > 0) || !Number.isFinite(Number(quote.price))) return fail(t`价格须为正数`)
+      const { layout, id: ws } = source.workspace
+      const items = layout.panes.flatMap((pane) => pane.widgets.map((widget, index) => ({ pane, widget, index })))
+      const origin = items.find(({ widget }) => widget.id === chartId)!
+      // 独立图只向独立票据带价，不替用户加入联动组。
+      const tickets = items.filter(({ widget }) => widget.kind === 'orderTicket' && widget.group === quote.group)
+      const matching = tickets.filter(({ widget }) => widget.symbol === quote.instrument)
+      const candidates = matching.length ? matching : tickets.filter(({ widget }) => widget.symbol === null)
+      const target =
+        candidates.find(({ pane, index }) => pane.id !== origin.pane.id && pane.activeWidgetIndex === index) ??
+        candidates[0]
+      const ticket = target?.widget ?? newInstance('orderTicket')
+      if (!target) {
+        const placed = updateLayoutRecorded(ws, (current) =>
+          placeWidgetBeside(current, ws, origin.pane.id, ticket, `p-${crypto.randomUUID()}`),
+        )
+        if (!placed) return fail(t`放不下：格子与这个格子的标签都满了`)
+      } else {
+        update((current) => {
+          const max = layout.maximizedPaneId
+          const visible = max && max !== target.pane.id ? togglePaneMaximize(current, ws, max) : current
+          return selectPaneWidget(visible, ws, target.pane.id, target.index)
+        })
+      }
+      if (ticket.group !== quote.group) {
+        const result = panelAction(ticket.id, { type: 'group', group: quote.group })
+        if (!result.ok) return result
+      }
+      if (findWidget(store.state.workspace, ticket.id)?.widget.symbol !== quote.instrument) {
+        const result = panelAction(ticket.id, { type: 'symbol', symbol: quote.instrument })
+        if (!result.ok) return result
+      }
+      const { tradeAccount } = store.state.prefs
+      ticketPrices.send(ticket.id, quote, () => {
+        const { workspace, prefs } = store.state
+        if (workspace.activeWorkspaceId !== ws || prefs.tradeAccount !== tradeAccount) return false
+        return [chartId, ticket.id].every((id) => {
+          const found = findWidget(workspace, id)
+          return (
+            found?.workspace.id === ws && found.widget.group === quote.group && found.widget.symbol === quote.instrument
+          )
+        })
+      })
+      return { ok: true, id: ticket.id }
+    },
     /**
      * 打开帮助（#1462）：address 是 `help:<文档名>#<锚点>`（见 panels/help/help-address.ts），文档名为空是目录页。
      * 当前工作区已有帮助面板就切过去复用，没有就加到焦点窗格；文档名、锚点走面板自己的设置（panelAction），跟面板里点链接是同一个入口。
@@ -2435,6 +2651,13 @@ export function createConsoleController(
     },
     maximizePane: (workspaceId: string, paneId: PaneId) =>
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
+    unfoldMarket: (workspaceId: string) =>
+      updateLayoutRecorded(workspaceId, (current) => {
+        const before = current.workspaces.find((item) => item.id === workspaceId)?.layout
+        if (!before) return current
+        const layout = unfoldMarket(before, `p-${crypto.randomUUID()}`)
+        return layout === before ? current : withLayout(current, workspaceId, layout)
+      }),
     /** 套用多图排列预设（顶栏「布局」菜单，#706）：图表那块按预设分格，多的格子放空图；放不下（窗格或标签超上限）返回 false、不动。 */
     applyLayoutPreset: (workspaceId: string, preset: LayoutPresetId) =>
       updateLayoutRecorded(workspaceId, (current) =>
@@ -2468,7 +2691,10 @@ export function createConsoleController(
         ? freshLayout(mine.layout)
         : template
           ? buildLayout(template.spec(), (kind, settings) =>
-              settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
+              deskPanel(
+                settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
+                template.id,
+              ),
             )
           : defaultLayout()
       updateLayoutRecorded(workspaceId, (current) => withLayout(current, workspaceId, layout))

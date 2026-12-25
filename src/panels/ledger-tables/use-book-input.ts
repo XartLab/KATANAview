@@ -45,10 +45,11 @@ export function usePositionBookInput(extra: readonly string[] = []): BookInput {
     () => [
       ...new Set([
         ...[...bundle.positions, ...bundle.liveOrders].map((entry) => entry.instrument),
+        ...bundle.accounts.flatMap((account) => account.venue?.bit?.positions.map((p) => p.symbol) ?? []),
         ...(extraKey === '' ? [] : extraKey.split(SEP)),
       ]),
     ],
-    [bundle.positions, bundle.liveOrders, extraKey],
+    [bundle.accounts, bundle.positions, bundle.liveOrders, extraKey],
   )
   const prices = usePrices(instruments)
   const ownQuote = useOwnQuote()

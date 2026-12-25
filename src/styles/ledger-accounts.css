@@ -1,0 +1,188 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 页签和账户控件同排，沿用设计白板 AccountPlan 的顺序。仅明细区纵滚。 */
+.kc-account-panel {
+  container: account-panel / size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.kc-account-switch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+}
+.kc-account-switch > * {
+  flex: none;
+}
+.kc-account-switch:not(.kc-account-bar) > .k-btn:last-child {
+  margin-left: auto;
+}
+.kc-account-switch.kc-account-bar {
+  padding-block: 0;
+  border-bottom: 1px solid var(--k-container-subtle-borderColor);
+}
+.kc-account-bar > [role='tablist'] {
+  /* 给两个四字页签及数量预留约 12 个字宽，其余横滚。极窄时两侧各保留半行入口。 */
+  flex: 1 1 max-content;
+  min-width: min(12em, 50cqi);
+  justify-content: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    currentColor var(--tabs-start, 0px),
+    currentColor calc(100% - var(--tabs-end, 0px)),
+    transparent
+  );
+  gap: 0;
+  border-bottom: 0;
+}
+.kc-account-bar > [role='tablist'][data-more-left] {
+  --tabs-start: var(--space-3);
+}
+.kc-account-bar > [role='tablist'][data-more-right] {
+  --tabs-end: var(--space-3);
+}
+.kc-account-bar [role='tab'] {
+  flex: none;
+  padding-inline: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+/* 实测七项页签 439px、账户控件及外边距 333px，放不下时先压缩间距。 */
+@container account-panel (width < 772px) {
+  .kc-account-bar [role='tab'] {
+    padding-inline: var(--space-1);
+  }
+}
+.kc-account-switch .k-sel {
+  /* 约十个汉字和下拉箭头，最多半行。完整名称与重名账户的 ID 在下拉中核对。 */
+  max-width: min(22ch, 50cqi);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kc-account-switch [data-slot='select-value'] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 实测账户控件、页签最小宽度与内边距共约 490px。再窄时给页签完整的一行。 */
+@container account-panel (width < 490px) {
+  .kc-account-switch.kc-account-bar {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .kc-account-bar > [role='tablist'] {
+    flex-basis: 100%;
+  }
+  .kc-account-bar .k-sel {
+    flex: 1 1 0;
+    max-width: none;
+  }
+}
+.kc-account-panel .k-acct {
+  flex: none;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.kc-account-panel .k-acct-readouts {
+  display: flex;
+}
+.kc-account-panel .k-acct-readouts > div {
+  flex: 1 0 max-content;
+}
+.kc-account-panel .k-acct .k-lcd.fill {
+  flex: 1;
+}
+.kc-account-panel .k-acct .k-lcd .t {
+  font-size: var(--text-tag-md-size);
+}
+.kc-account-panel .k-pot .k-grid-col button {
+  padding-inline: var(--space-1);
+}
+.kc-account-panel .k-pot .k-grid-cell.is-end {
+  font-family: var(--font-num);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+}
+/* 没有占用率时只保留「—」，实盘不画模拟阈值。 */
+.kc-account-panel [data-slot='account-risk'][data-level='none'] :is(.k-acct-track, .k-acct-scale) {
+  display: none;
+}
+.kc-account-panel > .k-pot {
+  flex: 1;
+  min-height: 0;
+  gap: 0;
+}
+.kc-account-panel > .k-pot > [role='tabpanel']:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+.kc-account-panel [role='tabpanel'] > :is(.k-pos, .k-ord) {
+  flex: 1;
+  min-height: 0;
+}
+/* 账户内只列一个账户，短底栏让标题、限额与统计随页签一起滚动。 */
+.kc-account-panel [role='tabpanel'] > .kc-ll,
+.kc-account-panel .kc-ll-list {
+  flex: none;
+}
+/* 底栏常见高度约 200px。完整账户卡与可读的表格各需约 10rem，放不下两块时将读数并为一行。
+   表头和页签仍在上方，过长金额保留全文，允许横滚。 */
+@container account-panel (height < 20rem) {
+  .kc-account-panel .k-acct {
+    flex-direction: row;
+    align-items: center;
+    padding-block: var(--space-hair);
+  }
+  .kc-account-panel .k-lcd.fill {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-1);
+    padding-block: var(--space-hair);
+  }
+  .kc-account-panel .k-lcd.fill .v {
+    font-size: var(--text-data-size);
+  }
+  .kc-account-panel :is(.k-acct-track, .k-acct-scale) {
+    display: none;
+  }
+}
+
+/* KatanaUI 的仓位、委托操作是第二优先级，窄面板仍保留。展开隐藏列时让操作跟着行贴右。 */
+.kc-account-panel :is(.k-pos, .k-ord) :is(.k-grid-col, .k-grid-cell)[data-col='actions'] {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  border-left: 1px solid var(--k-separable-tertiary-borderColor);
+  background: var(--k-surface-base-background);
+}
+.kc-account-panel :is(.k-pos, .k-ord) .k-grid-cell[data-col='actions'] {
+  background-color: var(--k-surface-raised-background);
+  background-image: linear-gradient(var(--dt-tint), var(--dt-tint));
+}
+/* A 股现金账户的权益读数（#3044）：没有保证金风险条，读数一行，「估 / 定版」那一句在读数下面独占一行 */
+.kc-account-panel .k-acct.kc-cash-equity {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+.kc-account-panel .kc-cash-equity > .k-acct-readouts {
+  width: 100%;
+}
+.kc-cash-equity > .kc-lt-note {
+  margin: 0;
+}

@@ -10,6 +10,7 @@
 // 两个阶段：before（还没加订阅源）与 after（加了本地 RSS 源并采了一轮）。回放到录制时的「添加源」那一条会自动切到 after，
 // 测试也可以直接 use('after') 来模拟「新条目进来了」。收到的每个请求都记下来（received），测试据此断言筛选条件真的交给了服务。
 
+import { listenHttp } from '../listen-http.ts'
 import { readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -226,7 +227,7 @@ export async function startFakeNewsnow(options: { dir?: string; phase?: NewsPhas
       if (entry.switchesTo) phase = entry.switchesTo
     })()
   })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  await listenHttp(server)
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     received,

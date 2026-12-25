@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Compare drawdowns by amount or percentage.** Switch the chart and its worst interval together, then inspect the trades from peak to recovery.'
+time: 2026-12-25T00:53:19.2384895+08:00

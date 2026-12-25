@@ -4,54 +4,53 @@ import { chart, expect, openAndConnect, test } from './app'
 import { openApp } from '../enter-app'
 
 // J01 第一次打开到看见行情（docs/product/journeys.md）：参考 OpenMarket、TradingView 一打开就有数据，ATAS 的连接窗口。
-// 全新浏览器打开，首屏是监控（#2355）：运行中心、收件箱、仓位订单账户页签、一张小图表，图表格里摆着连接入口，一键连上模拟行情；
-// 新建菜单里监控、交易排最前，恢复默认布局回到监控；要交易布局从模板新建；再从菜单进训练场。其余用例从旧的交易布局存档起（e2e/enter-app.ts）。
-// 断言的都是用户看到的：首屏的按钮、面板标题里的品种、表里的行、面板里没有空态、训练页上的标识。
+// 默认交易布局走真实首屏，恢复布局、切自选与订单簿、从模板打开监控都经界面操作。
+// 其余用例用旧布局存档（e2e/enter-app.ts），同时覆盖存过布局的用户。
 
-test('J01 第一次打开：首屏是监控，连上行情图表有数；新建菜单与恢复默认布局', async ({ page, lane: _lane }) => {
+test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布局并新建监控', async ({ page, lane: _lane }) => {
   test.setTimeout(120_000)
   const main = page.getByRole('main')
-
-  await test.step('1. 用全新的浏览器打开：首屏四格，运行中心、收件箱、仓位订单账户页签、一张小图表；收件箱的空态是一行，没有样本数据。', async () => {
+  const tabs = main.getByRole('tablist', { name: '格子内的面板' })
+  const watchlist = main.getByRole('region', { name: /^自选/ })
+  // 选中品种后，主图窗格与页签会改用合约名。
+  const plot = main.getByRole('region').filter({ has: page.locator('.kc-chart-plot') })
+  const ticket = main.getByRole('region', { name: /^下单(?:面板|（窗格)/ })
+  const accounts = main.getByRole('region', { name: /^账户/ })
+  const orderTab = tabs.getByRole('tab', { name: '下单', exact: true })
+  const book = main.getByRole('region', { name: /^订单簿/ })
+  await test.step('1. 主图下方显示账户，右栏全高，订单簿、下单、自选共用一格。', async () => {
     await openApp(page, '/', { firstScreen: true })
-    await expect(main.getByRole('region', { name: /^运行中心/ })).toBeVisible()
-    await expect(main.getByRole('region', { name: /^收件箱/ })).toBeVisible()
-    await expect(main.getByRole('region', { name: /^仓位/ })).toBeVisible()
-    await expect(main.getByRole('region', { name: /^图表/ })).toBeVisible()
-    await expect(main.getByRole('region', { name: /^收件箱/ })).toContainText('还没有新消息')
-    // 仓位、订单、账户是同一格里的三个页签；交易布局的盘口、自选、品种详情不在首屏。
-    await expect(main.getByRole('tablist', { name: '格子内的面板' }).getByRole('tab')).toHaveText([
-      /^仓位/,
-      /^订单/,
-      /^账户/,
-    ])
-    await expect(main.getByRole('region', { name: /^(市场深度|自选|品种详情)/ })).toHaveCount(0)
-    // 小图表自己带着「连接」入口，不用进菜单找。
+    await expect(book).toBeVisible()
+    await expect(plot).toBeVisible()
+    await expect(accounts).toBeVisible()
+    await expect(tabs).toHaveCount(1)
+    await expect(tabs.getByRole('tab')).toHaveText([/^订单簿/, /^下单/, /^自选/])
+    const [center, right, bottom] = await Promise.all([plot.boundingBox(), book.boundingBox(), accounts.boundingBox()])
+    expect(center!.x + center!.width).toBeLessThanOrEqual(right!.x)
+    expect(center!.y + center!.height).toBeLessThanOrEqual(bottom!.y)
+    expect(center!.width).toBeCloseTo(bottom!.width, 0)
+    expect(right!.y + right!.height).toBeCloseTo(bottom!.y + bottom!.height, 0)
     await expect(chart(page).getByRole('button', { name: '连接模拟行情' })).toBeVisible()
   })
 
-  await test.step('1b. 运行中心像概览不像设置页：引擎没起只是一行灰字（带「怎么启动」的链接），没有停止钮，也没有通知渠道的表单；急停常驻在运行中心头上。', async () => {
-    const run = main.getByRole('region', { name: /^运行中心/ })
-    // 引擎没起不是故障：一行灰字，带「怎么启动」的链接，一屏内看得到，没有停止钮。
-    await expect(run.getByText(/^引擎没在运行 ·/).first()).toBeInViewport()
-    await expect(run.getByRole('link', { name: '怎么启动' })).toHaveAttribute('href', /docs\/user\/engine\.md/)
-    await expect(run.getByRole('button', { name: '停止引擎' })).toHaveCount(0)
-    // 同一件事不在底部再摆一块大卡：没有 ENGINE 卡，也没有 python 命令（命令只在链到的文档里）。
-    await expect(run.getByText('katana.py')).toHaveCount(0)
-    await expect(run.getByText('引擎没在运行')).toHaveCount(1)
-    // 急停常驻（它调全局 risk.estop()，不只停实例），监控读不到时也在；通知渠道的表单不在正文里（在「设置」的对话框里）。
-    await expect(run.getByRole('button', { name: '急停' })).toBeVisible()
-    await expect(run.getByRole('button', { name: '保存渠道' })).toHaveCount(0)
-    await expect(run.getByRole('textbox', { name: '渠道地址' })).toHaveCount(0)
-  })
-
-  await test.step('2. 一键连上模拟行情：小图表打开第一个品种，画出 K 线；仓位页签跟图表在同一个联动组 A。', async () => {
+  await test.step('2. 连接模拟行情后，自选点行切换订单簿的品种，账户保持可见，下单跟随品种。', async () => {
     await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
     await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({
       timeout: 20_000,
     })
     await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价 \d/)
-    await expect(main.getByRole('region', { name: /^仓位/ }).getByRole('button', { name: '联动组 A' })).toBeVisible()
+    await tabs.getByRole('tab', { name: '自选', exact: true }).click()
+    const row = watchlist.getByRole('row').filter({ hasText: 'SIM2USDT' })
+    await expect(row).toBeVisible({ timeout: 20_000 })
+    expect(await watchlist.getByRole('row').count()).toBeGreaterThan(5)
+    await row.click()
+    await expect(chart(page).getByRole('button', { name: /^品种：SIM2USDT-PERP\.SIM/ })).toBeVisible()
+    await tabs.getByRole('tab', { name: /^订单簿/ }).click()
+    await expect(main.getByRole('region', { name: /^订单簿 SIM2USDT\.P/ })).toBeVisible()
+    await expect(plot.getByRole('group', { name: 'SIM2USDT.P 图表' })).toBeVisible()
+    await expect(accounts).toBeVisible()
+    await orderTab.click()
+    await expect(ticket.getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
   })
 
   await test.step('3. 新建 › 从模板新建：监控、交易排在最前（按任务命名）。', async () => {
@@ -66,37 +65,90 @@ test('J01 第一次打开：首屏是监控，连上行情图表有数；新建�
     await page.keyboard.press('Escape')
   })
 
-  await test.step('4. 关掉收件箱格，再「恢复默认布局」：回到监控，收件箱回来。', async () => {
-    await main
-      .getByRole('region', { name: /^收件箱/ })
-      .getByRole('button', { name: '关闭', exact: true })
-      .click()
-    await expect(main.getByRole('region', { name: /^收件箱/ })).toHaveCount(0)
+  await test.step('4. 关掉下单页签，恢复默认布局后回到交易三格。', async () => {
+    await ticket.getByRole('button', { name: '关闭', exact: true }).click()
+    await expect(ticket).toHaveCount(0)
     await page.getByRole('navigation', { name: '工作区' }).getByRole('link').first().click({ button: 'right' })
     await page.getByRole('menuitem', { name: '恢复默认布局…' }).click()
     await page
       .getByRole('dialog', { name: '恢复默认布局' })
       .getByRole('button', { name: '恢复默认布局', exact: true })
       .click()
-    await expect(main.getByRole('region', { name: /^收件箱/ })).toBeVisible()
-    await expect(main.getByRole('region', { name: /^运行中心/ })).toBeVisible()
-    await expect(main.getByRole('region', { name: /^(市场深度|自选)/ })).toHaveCount(0)
+    await expect(book).toBeVisible()
+    await expect(orderTab).toBeVisible()
+    await expect(accounts).toBeVisible()
+    await expect(plot).toBeVisible()
+    await expect(tabs.getByRole('tab', { name: /^订单簿/ })).toHaveAttribute('aria-selected', 'true')
   })
 
-  await test.step('5. 要交易布局：新建 › 从模板新建 › 交易，图表、自选、市场深度都有内容；账户在页签里。', async () => {
+  await test.step('4b. 四格交易保留左侧自选、中间主图、右侧下单，账户横跨底部。', async () => {
     await page.getByRole('button', { name: '新建', exact: true }).click()
     await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-    await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '交易', exact: true }).click()
-    const watchlist = main.getByRole('region', { name: /^自选/ })
-    await expect(watchlist.getByRole('row').filter({ hasText: 'SIM2USDT' })).toBeVisible({ timeout: 20_000 })
-    expect(await watchlist.getByRole('row').count()).toBeGreaterThan(5)
-    // 新工作区的联动组还没有品种（不放样本品种）：点自选里一行，整个工作区一起看它；市场深度在右下，跟图表看同一个品种（联动组 A）。
-    await watchlist.getByRole('row').filter({ hasText: 'SIM1USDT' }).click()
-    await expect(main.getByRole('region', { name: /^市场深度 SIM1USDT\.P/ })).toBeVisible()
-    const tabs = main.getByRole('tablist', { name: '格子内的面板' })
-    await expect(tabs.getByRole('tab')).toHaveText([/^市场深度/, /^仓位/, /^订单/, /^账户/])
-    await tabs.getByRole('tab', { name: /^账户/ }).click()
-    await expect(main.getByRole('region', { name: /^账户/ })).toBeVisible()
+    await page.getByRole('menuitem', { name: '四格交易', exact: true }).click()
+    await expect(watchlist).toBeVisible()
+    await expect(plot).toBeVisible()
+    await expect(accounts).toBeVisible()
+    await expect(ticket).toBeVisible()
+    await expect(tabs).toHaveCount(2)
+    await expect(tabs.first().getByRole('tab')).toHaveText([/^自选/, /^订单簿/])
+    await expect(tabs.last().getByRole('tab')).toHaveText([/^图表/, /^品种详情/, /^深度曲线/, /^Smart Tape/])
+    await expect(main.getByRole('region', { name: /^(订单簿|品种详情)/ })).toHaveCount(0)
+    const [left, center, right, bottom] = await Promise.all([
+      watchlist.boundingBox(),
+      plot.boundingBox(),
+      ticket.boundingBox(),
+      accounts.boundingBox(),
+    ])
+    expect(left!.x + left!.width).toBeLessThanOrEqual(center!.x)
+    expect(center!.x + center!.width).toBeLessThanOrEqual(right!.x)
+    // 交易白板的票据栏下限（design/account-board/journey.css）。
+    expect(right!.width).toBeGreaterThanOrEqual(300)
+    expect(bottom!.x).toBeCloseTo(left!.x, 0)
+    expect(bottom!.x + bottom!.width).toBeCloseTo(right!.x + right!.width, 0)
+    for (const top of [left, center, right]) expect(top!.y + top!.height).toBeLessThanOrEqual(bottom!.y)
+
+    await tabs.getByRole('tab', { name: /^订单簿/ }).click()
+    await page.getByRole('button', { name: '收起自选与盘口' }).click()
+    await expect(book).toBeHidden()
+    await expect(ticket).toBeVisible()
+    await page.getByRole('button', { name: '收起右栏' }).click()
+    await expect(ticket).toBeHidden()
+    await expect(book).toBeHidden()
+    await expect(accounts).toBeVisible()
+    await expect.poll(async () => (await plot.boundingBox())?.width).toBeCloseTo(bottom!.width, 0)
+    await page.getByRole('button', { name: '展开自选与盘口' }).click()
+    await expect(book).toBeVisible()
+    await expect(book).toHaveClass(/is-focused/)
+    await expect(ticket).toBeHidden()
+    await page.getByRole('button', { name: '展开右栏' }).click()
+    await expect(ticket).toBeVisible()
+    await expect.poll(async () => (await plot.boundingBox())?.width).toBeCloseTo(center!.width, 0)
+    await expect.poll(async () => (await ticket.boundingBox())?.width).toBeCloseTo(right!.width, 0)
+    await tabs.getByRole('tab', { name: '自选', exact: true }).press('Delete')
+    await expect(page.getByRole('button', { name: /^交易复盘/ })).toBeVisible()
+    await page.getByRole('button', { name: '自选', exact: true }).click()
+    await expect(watchlist.getByRole('row').filter({ hasText: 'SIM2USDT' })).toBeVisible()
+    await expect(plot).toBeVisible()
+  })
+
+  await test.step('5. 从模板新建监控，检查收件箱空态、引擎说明和急停入口。', async () => {
+    await page.getByRole('button', { name: '新建', exact: true }).click()
+    await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
+    await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '监控', exact: true }).click()
+    await expect(main.getByRole('region', { name: /^收件箱/ })).toContainText('还没有新消息')
+    await expect(accounts).toBeVisible()
+    const run = main.getByRole('region', { name: /^运行中心/ })
+    // 引擎没起不是故障：一行灰字，带「怎么启动」的链接，一屏内看得到，没有停止钮。
+    await expect(run.getByText(/^引擎没在运行 ·/).first()).toBeInViewport()
+    await expect(run.getByRole('link', { name: '怎么启动' })).toHaveAttribute('href', /docs\/user\/engine\.md/)
+    await expect(run.getByRole('button', { name: '停止引擎' })).toHaveCount(0)
+    // 同一件事不在底部再摆一块大卡：没有 ENGINE 卡，也没有 python 命令（命令只在链到的文档里）。
+    await expect(run.getByText('katana.py')).toHaveCount(0)
+    await expect(run.getByText('引擎没在运行')).toHaveCount(1)
+    // 急停常驻（它调全局 risk.estop()，不只停实例），监控读不到时也在；通知渠道的表单不在正文里（在「设置」的对话框里）。
+    await expect(run.getByRole('button', { name: '急停' })).toBeVisible()
+    await expect(run.getByRole('button', { name: '保存渠道' })).toHaveCount(0)
+    await expect(run.getByRole('textbox', { name: '渠道地址' })).toHaveCount(0)
   })
 
   await test.step('6. 能主动进训练场，页面标着「合成行情」。', async () => {
@@ -108,7 +160,7 @@ test('J01 第一次打开：首屏是监控，连上行情图表有数；新建�
   })
 })
 
-test('J01 交易布局起步：图表、自选、市场深度都有内容；账户在页签里', async ({ page, lane: _lane }) => {
+test('J01 已存交易布局重开后保留图表、自选、市场深度与账户页签', async ({ page, lane: _lane }) => {
   test.setTimeout(90_000)
   const main = page.getByRole('main')
   await openApp(page)
@@ -243,10 +295,11 @@ test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模�
     await page.getByRole('menuitem', { name: '设置…' }).click()
     const settings = page.getByRole('dialog', { name: '设置' })
     await expect(settings).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: '设置…', includeHidden: true })).toHaveCount(0)
     await recordKey(page)
     await page.keyboard.press('F6')
     await expect.poll(() => keyPrevented(page)).toBe(false)
-    // 模态窗口把卡片的按钮标成了 aria-hidden，按角色找不到，按类名找。
+    // 弹窗持有焦点时，教程仍挂在工作区。
     await expect(page.locator('.kc-tour-next')).not.toBeFocused()
     await expect(settings.locator(':focus')).toHaveCount(1)
     await page.keyboard.press('Escape')
@@ -289,10 +342,7 @@ test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模�
   })
 })
 
-test('J01 工作区教程在真首屏（监控）上：三步的高亮框各套着它讲的那个元素，卡片贴在框下面', async ({
-  page,
-  lane: _lane,
-}) => {
+test('J01 工作区教程在交易首屏上：三步的高亮框各套着它讲的那个元素，卡片贴在框下面', async ({ page, lane: _lane }) => {
   test.setTimeout(60_000)
   const tour = page.getByRole('dialog', { name: '工作区教程' })
   const next = tour.getByRole('button', { name: '下一步' })
@@ -308,18 +358,17 @@ test('J01 工作区教程在真首屏（监控）上：三步的高亮框各套�
     )
   }
 
-  await test.step('1. 不放存档、直接是新用户的首屏：左上是运行中心；教程停在第 1 步，框套着第一个格子（运行中心）的头部。', async () => {
+  await test.step('1. 无存档打开交易首屏，教程第 1 步框住主图格的头部。', async () => {
     await openApp(page, '/', { tour: true, firstScreen: true })
-    await expect(page.getByRole('main').getByRole('region', { name: /^运行中心/ })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('region', { name: /^图表/ })).toBeVisible()
     await expect(tour).toContainText('第 1 步，共 3 步')
     await expect(tour.getByRole('heading', { name: '格子与页签' })).toBeVisible()
     await expect.poll(() => ringFits('.kc-pane .kc-panel-header')).toBe(true)
     await expect.poll(() => cardHugsRing(page)).toBe(true)
-    // 第一个格子的头部是运行中心的，不是图表的。
-    await expect(page.locator('.kc-pane .kc-panel-header').first()).toContainText('运行中心')
+    await expect(page.locator('.kc-pane').first().locator('.kc-chart-plot')).toBeVisible()
   })
 
-  await test.step('2. 第 2 步：框套着第一个看得见的联动组色点（监控首屏里是仓位那一格工具条最左边），卡片贴着框。', async () => {
+  await test.step('2. 第 2 步：框套着第一个看得见的联动组色点，卡片贴着框。', async () => {
     await next.click()
     await expect(tour).toContainText('第 2 步，共 3 步')
     await expect.poll(() => ringFits('.kc-tool-group')).toBe(true)
@@ -402,7 +451,7 @@ test.describe('数据源只有 K 线', () => {
     })
 
     await test.step('市场深度写「不支持」和缺什么。', async () => {
-      // 默认工作区右下就是市场深度，跟图表同一个联动组 A。
+      // 旧布局存档的右下格是市场深度，跟图表同一个联动组 A。
       const depth = main.getByRole('region', { name: /^市场深度 SIM1USDT\.P/ })
       await expect(depth).toContainText('不支持')
       await expect(depth).toContainText('这个数据源不提供订单簿或逐笔')

@@ -129,6 +129,11 @@ test('盘后线：任务写复盘报告，放进看板成草稿，接受后刷�
   test.setTimeout(180_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
+  // React 开发版把无效的 HTML 嵌套报给控制台，不会触发 pageerror。
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /cannot be a descendant of|cannot contain a nested/.test(message.text()))
+      errors.push(message.text())
+  })
   // 看板：复盘总结与明日验证两格，旁边是收件箱。稿存进真的 IndexedDB（测刷新后还在）。
   const board = JSON.stringify({
     tiles: [
@@ -179,7 +184,10 @@ test('盘后线：任务写复盘报告，放进看板成草稿，接受后刷�
 
   // 报告正文的数据集脚注：点开看到数据集（市场情绪）。
   await doc.locator('.k-cite').first().click()
-  await expect(page.locator('.k-cite-pop')).toContainText(/市场情绪|Market sentiment/)
+  // 关闭中的上一张卡仍在 DOM 里，只核对当前展开的脚注。
+  const pop = page.locator('.k-cite-pop[data-state="open"]')
+  await expect(pop).toBeVisible()
+  await expect(pop).toContainText(/市场情绪|Market sentiment/)
   await page.keyboard.press('Escape')
 
   // 报告里的稿件块：数由平台按引用填（跟看板的数据集同一行），手写了数字、没有来源的两句不显示并写明原因。
@@ -190,7 +198,7 @@ test('盘后线：任务写复盘报告，放进看板成草稿，接受后刷�
   await expect(shown).toContainText('涨停 99 家。：句式里写了数字')
   await expect(shown).toContainText('情绪偏暖。：没有引用')
   await shown.locator('.k-cite').first().click()
-  const pop = page.locator('.k-cite-pop')
+  await expect(pop).toBeVisible()
   await expect(pop).toContainText(/市场情绪|Market sentiment/)
   await expect(pop).toContainText('引的是 2026-11-12 这一行')
   await page.keyboard.press('Escape')

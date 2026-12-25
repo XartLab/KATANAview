@@ -1,0 +1,397 @@
+// SPDX-License-Identifier: AGPL-3.0-only AND MIT
+// 2026-12-22 移自 design/account-board/AccountPanel.tsx，改编自 XartLab/KatanaUI 0a7c4963 的
+// gallery/patterns/position-monitoring.tsx 与 blocks/positions-table/positions-orders-tabs.tsx。
+// Copyright (c) 2026 Curry，许可见 design/account-board/LICENSE-katanaui。
+import { useCallback, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useLingui } from '@lingui/react/macro'
+import { useSelector } from '@tanstack/react-store'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@katana-ui/react'
+import { accountTabScroll } from './account-tab-scroll'
+import {
+  AccountEquity,
+  DataGrid,
+  OrdersTable,
+  PositionsTable,
+  type GridColumn,
+  type GridColumnLayout,
+  type SortSpec,
+} from '@katana-ui/react/blocks'
+import { formatMoneyAmount, formatPrice, formatQty, type Account, type Ledger, type Order } from '@katanaview/ledger'
+import { OrderBracketsButton } from './OrderBracketsButton'
+import { usePanelHost } from '../kit/host'
+import type { PanelContext } from '../kit/types'
+import { levelSnapshot } from '../ledger-tables/position-levels'
+import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
+import { pricingText, pricingTitle } from '../ledger-tables/ledger-view'
+import { IntradayMark } from '../ledger-tables/IntradayMark'
+import { CashEquity } from './CashEquity'
+import { AccountOrderHistory } from './AccountOrderHistory'
+import { accountLabels } from './account-labels'
+import { cancelCurrentOrder } from './cancel-order'
+import { checkPosition, manageable } from './position-action'
+import { BitOrders } from './BitOrders'
+import { bitOrders, type accountDetails, type accountFills } from './account-data'
+
+// 白板读数和 KatanaUI gallery/pages/account.tsx 的展示阈值。只对模拟保证金占用率标档，不作用于实盘风控。
+const thresholds = { warn: 50, danger: 80 }
+type Fill = ReturnType<typeof accountFills>[number]
+const utc = (time: number) => new Date(time).toISOString().slice(0, 19).replace('T', ' ')
+
+// KatanaUI 0.8.0 的 PositionsTable、OrdersTable 均未透传 DataGrid.onOpen（2026-12-22 核对）。
+// 只在这两页接收普通点击和网格内的回车。行号会随排序改变，用 data-row 对到原始记录。
+function rowActions(rows: { id: string; instrument: string }[], open: (row: { instrument: string }) => void) {
+  const openRow = (id?: string) => {
+    const row = rows.find((item) => item.id === id)
+    if (row) open(row)
+  }
+  return {
+    onClick(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return
+      const target = event.target
+      if (
+        !(target instanceof Element) ||
+        target.closest('button, a, input, select, textarea, [role="button"], [contenteditable]')
+      )
+        return
+      const row = target.closest<HTMLElement>('[role="row"][data-row]')
+      if (row && event.currentTarget.contains(row)) openRow(row.dataset.row)
+    },
+    onKeyDownCapture(event: KeyboardEvent) {
+      const grid = event.target
+      if (
+        event.key !== 'Enter' ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey ||
+        !(grid instanceof HTMLElement) ||
+        grid.role !== 'grid'
+      )
+        return
+      const active = grid.getAttribute('aria-activedescendant')
+      const row = active && grid.ownerDocument.getElementById(active)
+      if (row && grid.contains(row)) openRow(row.dataset.row)
+    },
+  }
+}
+
+export function AccountPanel({
+  ctx,
+  details,
+  account,
+  controls,
+  fills,
+  journal,
+  risk,
+}: {
+  ctx: PanelContext
+  account: Account
+  controls: ReactNode
+  details: ReturnType<typeof accountDetails>
+  fills: Fill[]
+  journal?: () => ReactNode
+  risk?: () => ReactNode
+}) {
+  const { t } = useLingui()
+  const labels = accountLabels()
+  const places = useInstrumentPlaces()
+  const [sort, setSort] = useState<SortSpec | null>(null)
+  const { equity, positions, orders } = details
+  const bit = account.venue?.bit
+  const accountId = account.id
+  const host = usePanelHost()
+  const canCancel = useSelector(
+    host.execution.store,
+    (state) => !bit && state.connected && host.execution.tradable(account),
+  )
+  const [canceling, setCanceling] = useState<ReadonlySet<string>>(() => new Set())
+  const [failure, setFailure] = useState<string | null>(null)
+  const [positionFailure, setPositionFailure] = useState<string | null>(null)
+  const positionAction = (action: 'close' | 'protect') =>
+    canCancel && manageable(account)
+      ? ({ id }: { id: string }) => {
+          const leg = positions.find((row) => row.id === id)?.closeLeg
+          if (!leg) return setPositionFailure(t`该仓位已不存在，请返回仓位列表`)
+          const { version, error } = checkPosition(host, ctx, leg)
+          if (!version) return setPositionFailure(error)
+          setPositionFailure(null)
+          ctx.openPanelDialog('position', { action, leg, version })
+        }
+      : undefined
+  const cancel = ({ id }: { id: string }) => {
+    void cancelCurrentOrder(host, accountId, id, (busy) => {
+      if (busy) setFailure(null)
+      setCanceling((current) => {
+        const next = new Set(current)
+        if (busy) next.add(id)
+        else next.delete(id)
+        return next
+      })
+    }).then((message) => {
+      if (message) setFailure(message)
+    })
+  }
+  const openChart = ({ instrument }: { instrument: string }) => {
+    if (instrument !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol: instrument })
+  }
+  const amount = (value: number) => (Number.isFinite(value) ? formatMoneyAmount(String(value), equity.currency) : '—')
+  const columns: GridColumn<Fill>[] = [
+    { id: 'symbol', type: 'symbol', value: (row) => row.symbol },
+    { id: 'side', type: 'side', value: (row) => row.side, format: { labels: labels.ORDERS_LABELS.side } },
+    {
+      id: 'price',
+      type: 'price',
+      value: (row) => row.price,
+      text: (row) => formatPrice(row.price, places(row.instrument).price),
+      // 模拟盘的成交写清按哪个价、滑点挪了多少、费用逐项（#3044）
+      title: (row) => (row.trade ? pricingTitle({ ...row.trade, places: places(row.instrument) }) : undefined),
+    },
+    {
+      id: 'basis',
+      value: (row) => pricingText({ pricing: row.pricing }),
+      tone: (row) => (row.pricing ? undefined : 'muted'),
+      title: (row) => (row.trade ? pricingTitle({ ...row.trade, places: places(row.instrument) }) : undefined),
+    },
+    {
+      id: 'quantity',
+      type: 'quantity',
+      value: (row) => row.quantity,
+      text: (row) => formatQty(row.quantity, places(row.instrument).qty),
+    },
+    { id: 'fees', value: (row) => row.fees, title: (row) => row.feeItems },
+    { id: 'time', type: 'time', value: (row) => row.time, text: (row) => utc(row.time) },
+  ]
+  const layout: GridColumnLayout[] = [
+    { id: 'symbol', label: t`品种`, width: 128, visible: true },
+    { id: 'side', label: t`方向`, width: 72, visible: true },
+    { id: 'price', label: t`成交价`, width: 110, visible: true, align: 'end' },
+    { id: 'basis', label: t`成交价依据`, width: 176, visible: true },
+    { id: 'quantity', label: t`成交数量`, width: 110, visible: true, align: 'end' },
+    { id: 'fees', label: t`手续费`, width: 128, visible: true, align: 'end' },
+    { id: 'time', label: t`成交时间（UTC）`, width: 176, visible: true, align: 'end' },
+  ]
+  // 复用旧存档的订单页与范围，首行即可切换，不再套第二组页签。
+  const { accountTab, orderHistory, equityExpanded } = ctx.settings
+  const showProtection =
+    accountTab === 'positions' &&
+    canCancel &&
+    manageable(account) &&
+    account.source === 'paper' &&
+    account.paper?.market === 'crypto' &&
+    positions.length > 0
+  const exits = useLedgerRead(
+    useCallback(
+      (ledger: Ledger) => {
+        const grouped = new Map<string, Order[]>()
+        if (!showProtection) return grouped
+        for (const order of ledger.queryAll({ kind: 'orders', account: accountId }) as Order[]) {
+          const rows = grouped.get(order.instrument)
+          if (rows) rows.push(order)
+          else grouped.set(order.instrument, [order])
+        }
+        return grouped
+      },
+      [showProtection, accountId],
+    ),
+  )
+  const protection = new Map<string, string>()
+  if (showProtection) {
+    for (const { id, closeLeg } of positions) {
+      if (!closeLeg) continue
+      const { levels } = levelSnapshot(exits.get(closeLeg.instrument) ?? [], closeLeg, closeLeg.qty)
+      const count = levels.length
+      const status =
+        count === 0
+          ? t`未设保护`
+          : count > 1
+            ? t`保护 ${count} 档`
+            : !levels[0]!.stopLoss
+              ? t`仅止盈`
+              : !levels[0]!.takeProfit
+                ? t`仅止损`
+                : t`止盈止损 1 档`
+      protection.set(id, status)
+    }
+  }
+  if (!bit && account.external?.provider === 'bit')
+    return (
+      <>
+        <div className="kc-account-switch">{controls}</div>
+        <p role="status" className="k-pos-empty">{t`尚未收到 BIT 账户快照`}</p>
+      </>
+    )
+  const active = bit && bitOrders(bit.orders, false)
+  const holding = new Map(bit?.positions.map((p) => [encodeURIComponent(p.symbol), p]))
+  const uta = bit && bit.fills === undefined
+  const tab =
+    bit && (accountTab === 'journal' || accountTab === 'risk')
+      ? 'assets'
+      : accountTab === 'orders' && orderHistory === true
+        ? 'history'
+        : String(accountTab)
+  const mark =
+    account.source === 'paper' && account.paper?.market === 'ashare' && positions.length > 0 ? (
+      <IntradayMark detail instruments={[...new Set(positions.map((row) => row.instrument))]} />
+    ) : null
+  // A 股模拟盘是现金账户（#3044）：不画保证金口径的几项，换成现金账户的读数
+  const readouts = details.cashEquity ? (
+    <CashEquity values={details.cashEquity} formatAmount={amount} mark={mark} />
+  ) : (
+    <>
+      <AccountEquity {...equity} formatAmount={amount} thresholds={thresholds} labels={labels.EQUITY_LABELS} />
+      {bit && (
+        <p className="kc-lt-note">
+          {t`现金`} {formatMoneyAmount(bit.cash, account.currency)} {account.currency}
+        </p>
+      )}
+    </>
+  )
+  const select = (value: string) => {
+    const next = value === 'history' ? 'orders' : value
+    if (next === 'orders' && orderHistory !== (value === 'history'))
+      ctx.dispatch({ type: 'set', key: 'orderHistory', value: value === 'history' })
+    if (accountTab !== next) ctx.dispatch({ type: 'set', key: 'accountTab', value: next })
+  }
+  return (
+    <Tabs className="k-pot" value={tab} onValueChange={select}>
+      <div className="kc-account-switch kc-account-bar" ref={accountTabScroll}>
+        <TabsList variant="line" aria-label={t`账户明细`}>
+          <TabsTrigger value="positions">
+            {t`仓位`} {positions.length}
+          </TabsTrigger>
+          <TabsTrigger value="orders">
+            {t`当前委托`} {active?.length ?? orders.length}
+          </TabsTrigger>
+          <TabsTrigger value="history">{bit ? (uta ? t`近 24 小时委托` : t`今日委托`) : t`全部委托`}</TabsTrigger>
+          <TabsTrigger value="fills">
+            {bit && !uta ? t`今日成交` : t`成交`} {!uta && fills.length}
+          </TabsTrigger>
+          {!bit && journal && <TabsTrigger value="journal">{t`交易日志`}</TabsTrigger>}
+          <TabsTrigger value="assets">{t`资产`}</TabsTrigger>
+          {!bit && risk && <TabsTrigger value="risk">{t`风险管理`}</TabsTrigger>}
+        </TabsList>
+        {tab === 'orders' &&
+          canCancel &&
+          account.source === 'paper' &&
+          manageable(account) &&
+          host.execution.canAttachBrackets(account) && (
+            <OrderBracketsButton ctx={ctx} accountId={accountId} canceling={canceling} />
+          )}
+        {controls}
+      </div>
+      {bit && (
+        <p className="kc-lt-note">
+          {t`BIT 只读`} · {utc(bit.at)} UTC
+          {uta && tab === 'history' && <> · {t`UTA 仅查询持仓、跟踪和在途品种，历史委托可能不全`}</>}
+        </p>
+      )}
+      {tab !== 'assets' && equityExpanded === true && readouts}
+      <TabsContent value="positions" {...rowActions(positions, openChart)}>
+        {positionFailure && (
+          <p role="alert" className="kc-lt-note is-warn">
+            {positionFailure}
+          </p>
+        )}
+        <PositionsTable
+          positions={positions}
+          onClose={positionAction('close')}
+          onSetTpsl={positionAction('protect')}
+          labels={
+            bit
+              ? {
+                  ...labels.POSITIONS_LABELS,
+                  columns: { ...labels.POSITIONS_LABELS.columns, quantity: t`持仓 / 可用` },
+                }
+              : showProtection
+                ? {
+                    ...labels.POSITIONS_LABELS,
+                    tpsl:
+                      positions.length === 1
+                        ? (protection.get(positions[0]!.id) ?? labels.POSITIONS_LABELS.tpsl)
+                        : labels.POSITIONS_LABELS.tpsl,
+                    tpslFor: (row) =>
+                      [labels.POSITIONS_LABELS.tpslFor(row), protection.get(row.id)].filter(Boolean).join(' · '),
+                  }
+                : labels.POSITIONS_LABELS
+          }
+          // KatanaUI 0.8 的操作文案整表共用，多仓时逐行显示在数量旁。
+          formatQuantity={
+            bit
+              ? (value, row) => `${value} / ${holding.get(row.id)?.available ?? '—'}`
+              : showProtection && positions.length > 1
+                ? (value, row) => [value, protection.get(row.id)].filter((item) => item !== undefined).join(' · ')
+                : undefined
+          }
+          formatAmount={amount}
+          formatPrice={(value, p) =>
+            Number.isFinite(value) ? formatPrice(String(value), p.pricePrecision ?? null) : '—'
+          }
+          hideTotals={positions.some((p) => p.margin === null || !Number.isFinite(p.unrealizedPnl))}
+        />
+      </TabsContent>
+      {active ? (
+        <TabsContent value="orders">
+          <BitOrders rows={active} onOpen={openChart} />
+        </TabsContent>
+      ) : (
+        <TabsContent value="orders" {...rowActions(orders, openChart)}>
+          {failure && (
+            <p className="kc-lt-note is-warn" role="alert">
+              {failure}
+            </p>
+          )}
+          {!failure && !canCancel && orders.length > 0 && (
+            <p className="kc-lt-note" role="status">{t`当前账户暂不可撤单`}</p>
+          )}
+          <OrdersTable
+            orders={
+              canceling.size
+                ? orders.map((order) => (canceling.has(order.id) ? { ...order, status: 'canceling' as const } : order))
+                : orders
+            }
+            labels={labels.ORDERS_LABELS}
+            onCancel={canCancel ? cancel : undefined}
+          />
+        </TabsContent>
+      )}
+      <TabsContent value="history">
+        {tab === 'history' &&
+          (bit ? (
+            <BitOrders rows={bitOrders(bit.orders, true)} onOpen={openChart} />
+          ) : (
+            <AccountOrderHistory ctx={ctx} accountId={accountId} />
+          ))}
+      </TabsContent>
+      <TabsContent value="fills">
+        {uta ? (
+          <p role="status" className="k-pos-empty">{t`UTA 股票 API 不提供独立逐笔成交`}</p>
+        ) : fills.length === 0 ? (
+          <p role="status" className="k-pos-empty">{t`还没有成交`}</p>
+        ) : (
+          <DataGrid
+            label={t`账户成交`}
+            columns={columns}
+            layout={layout}
+            rows={fills}
+            rowId={(row) => row.id}
+            onOpen={openChart}
+            density="relaxed"
+            sort={sort}
+            onSortChange={setSort}
+          />
+        )}
+      </TabsContent>
+      {!bit && journal && <TabsContent value="journal">{tab === 'journal' && journal()}</TabsContent>}
+      <TabsContent value="assets">{tab === 'assets' && readouts}</TabsContent>
+      {!bit && risk && <TabsContent value="risk">{tab === 'risk' && risk()}</TabsContent>}
+    </Tabs>
+  )
+}

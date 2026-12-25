@@ -46,7 +46,7 @@ export type AccountChannel = {
   disconnect(id: string): unknown
 }
 
-const DEFAULT_CHANNEL_PROVIDERS: readonly string[] = ['okx', 'qmt', 'alpaca']
+const DEFAULT_CHANNEL_PROVIDERS: readonly string[] = ['okx', 'qmt', 'alpaca', 'bit']
 
 /** 几个提供方的管理器合成一个口：连上 / 断开交给认得这个 id 的第一个（不认得的回 null）。 */
 export function composeChannels(...channels: readonly AccountChannel[]): AccountChannel {
@@ -149,7 +149,7 @@ const defaultList = (): StoredConnection[] => [
 ]
 
 /** 补回的行的兜底名字（autoName：界面按当前语言另起）。 */
-const ADOPTED_NAMES: Record<string, string> = { qmt: 'QMT', alpaca: 'Alpaca', engine: 'Strategy engine' }
+const ADOPTED_NAMES: Record<string, string> = { qmt: 'QMT', alpaca: 'Alpaca', bit: 'BIT', engine: 'Strategy engine' }
 
 const reply = (list: readonly StoredConnection[]): AdminReply => ({ status: 200, body: { connections: list } })
 const fail = (status: number, error: string): AdminReply => ({ status, body: { error } })

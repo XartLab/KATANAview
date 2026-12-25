@@ -69,6 +69,7 @@ const fields: FieldSpec[] = [
   { key: 'sortOrders', label: msg`订单表排序`, tab: 'view', type: 'text', default: ORDERS_SORT, maxLength: 40 },
   { key: 'sortExecutions', label: msg`成交表排序`, tab: 'view', type: 'text', default: EXECUTIONS_SORT, maxLength: 40 },
   { key: 'navAccount', label: msg`净值页的账户`, tab: 'view', type: 'text', default: '', maxLength: 80 },
+  { key: 'navUnderwater', label: msg`水下回撤`, tab: 'view', type: 'bool', default: false },
   { key: 'benchmark', label: msg`净值的基准`, tab: 'view', type: 'enum', default: 'auto', options: BENCHMARKS },
   { key: 'sortRounds', label: msg`回合排序`, tab: 'view', type: 'text', default: ROUND_SORT, maxLength: 40 },
   {

@@ -78,7 +78,17 @@ test('J11 和 Agent 协作', async ({ page, lane: _lane }) => {
       // 前提都经界面：开一个加密的模拟盘账户；人把「读交易数据」放开成「允许」、「提交订单」设成「先问」（订单最高只能到「先问」）。
       await openPaperAccountAndGrant(page)
       // 提单之前：订单表里什么都没有，顶栏也没有「待确认」。
-      await page.getByRole('tab', { name: /^订单/ }).click()
+      await page.getByRole('tab', { name: /^账户/ }).click()
+      const account = page.getByRole('region', { name: /^账户（窗格/ })
+      // 从目录拖出独立订单表，核对订单来源、追踪和撤单；账户页的全部委托不含行操作。
+      const target = (await account.boundingBox())!
+      await page.getByRole('button', { name: '新建', exact: true }).click()
+      await page.getByRole('menuitem', { name: /^新面板/ }).hover()
+      await page.getByRole('menuitem', { name: '订单', exact: true }).hover()
+      await page.mouse.down()
+      await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 20 })
+      await page.mouse.up()
+      await expect(page.getByRole('region', { name: /^订单（窗格/ })).toBeVisible()
       await expect(orderRows(page)).toHaveCount(0)
       await expect(pendingEntry(page)).toBeHidden()
 

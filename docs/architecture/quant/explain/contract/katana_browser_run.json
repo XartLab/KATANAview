@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "carrier": "vdm",
+  "module": "katana_browser_run",
+  "items": {
+    "fn:currentSnapshot": {
+      "version": "sha256:6c9d2872a33fbb4f",
+      "title": "现在能读运行数吗",
+      "description": "本机服务和引擎桥都连通，当前连接在 3 秒内收到过快照，才可采用快照里的运行数。3 秒整仍有效，超过就待核对。 同址重连也需等新连接首帧，当前实现对此仍有缺口。"
+    },
+    "fn:retainFocus": {
+      "version": "sha256:30cf59979aff4c25",
+      "title": "刷新后还能看原来那个实例吗",
+      "description": "REQ-3、REQ-4　刷新前已选定实例时，按完整身份寻找。表格换序不影响选择。找不到就清空选择，不去借第一行或整个账户的记录。"
+    },
+    "gherkin": {
+      "version": "sha256:783ff2354813999b",
+      "gherkin": {
+        "feature": "在运行中心核对实例状态",
+        "narrative": "值班时先判断运行数有没有依据，再确认追踪的仍是原来那一个实例。",
+        "rules": [
+          {
+            "title": "断线和未收到回报时，运行数待核对",
+            "sourceKeys": [
+              "fn:currentSnapshot"
+            ],
+            "scenarios": [
+              {
+                "title": "刚连上另一台引擎，旧快照只有一毫秒",
+                "kind": "refusal",
+                "steps": [
+                  {
+                    "keyword": "Given",
+                    "text": "已经从引擎甲切换到引擎乙，两条链路均在线"
+                  },
+                  {
+                    "keyword": "When",
+                    "text": "手头最新的快照来自甲连接，距今只有一毫秒"
+                  },
+                  {
+                    "keyword": "Then",
+                    "text": "不能把这条快照当作乙的当前运行数"
+                  }
+                ]
+              },
+              {
+                "title": "不到一秒前还有心跳，随后本机服务断开",
+                "kind": "behavior",
+                "steps": [
+                  {
+                    "keyword": "Given",
+                    "text": "工作台刚刚收到过一帧运行快照"
+                  },
+                  {
+                    "keyword": "When",
+                    "text": "本机服务断开连接"
+                  },
+                  {
+                    "keyword": "Then",
+                    "text": "这帧快照不能再证明当前运行数量"
+                  }
+                ]
+              },
+              {
+                "title": "两条链路正常，检查快照有效期",
+                "kind": "behavior",
+                "steps": [
+                  {
+                    "keyword": "Given",
+                    "text": "工作台服务和引擎桥都在线"
+                  },
+                  {
+                    "keyword": "When",
+                    "text": "最近一帧距今正好 3000 毫秒"
+                  },
+                  {
+                    "keyword": "Then",
+                    "text": "这一帧仍可用于读取运行数"
+                  },
+                  {
+                    "keyword": "But",
+                    "text": "距今 3001 毫秒仍未更新，就不能继续沿用这一帧"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "title": "实例的身份比表格位置更可靠",
+            "sourceKeys": [
+              "fn:retainFocus"
+            ],
+            "scenarios": [
+              {
+                "title": "同号实例换了执行账户",
+                "kind": "behavior",
+                "steps": [
+                  {
+                    "keyword": "Given",
+                    "text": "已选中甲账户的实例"
+                  },
+                  {
+                    "keyword": "When",
+                    "text": "刷新后只剩乙账户下的同号实例"
+                  },
+                  {
+                    "keyword": "Then",
+                    "text": "清空原选择，不将乙的交易接在甲的记录后面"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "module": {
+      "version": "sha256:8161051072096810",
+      "title": "策略运行",
+      "summary": "重连时，哪一帧能代表当前引擎？",
+      "description": "目标规则要求快照来自本次连接。同址重连时，现有实现可能短暂沿用上次连接的帧，仍需验收。行情、策略动作和订单结果要另行核对。"
+    },
+    "type:Frame": {
+      "version": "sha256:62efe39cd9f19167",
+      "title": "最新一帧",
+      "description": "未收到过快照和刚收到快照不同。前者没有可用的运行数。",
+      "quotes": {
+        "Missing": "尚未收到快照"
+      }
+    },
+    "type:Instance": {
+      "version": "sha256:d9c3527e17aa7f9e",
+      "title": "策略实例",
+      "description": "同一个实例号可在不同执行端复用。引擎地址、节点、执行方式、场所、账户、策略编号、版本和实例号共同确定所选对象。"
+    },
+    "type:Link": {
+      "version": "sha256:af5d7621131744e5",
+      "title": "连接状态",
+      "description": "工作台到本机服务、本机服务到引擎，两条连接分别判断。",
+      "quotes": {
+        "Online": "已连接",
+        "Offline": "已断开"
+      }
+    },
+    "type:Received": {
+      "version": "sha256:4c746e2f6d6db04f",
+      "title": "收帧距今多久",
+      "description": "先看收到快照时使用的引擎连接，再看收帧距今的毫秒数。重连后不能借用旧连接的回报。"
+    },
+    "val:maxAgeMs": {
+      "version": "sha256:2fded4ad69d95437",
+      "title": "快照有效期",
+      "description": "采用当前引擎协议的 3 秒界限。不用于判断市场是否休市或策略何时应发单。"
+    }
+  }
+}

@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import {
   attachFieldError,
+  researchPrefill,
   budgetDraftOf,
   engineInstrumentFor,
   instanceActions,
   instanceNameOf,
   paramLabel,
+  barCountParams,
   parseOptionalBudget,
   suggestInstanceName,
 } from './run-center-model'
@@ -79,9 +81,57 @@ describe('删除与字段错误', () => {
 })
 
 describe('paramLabel', () => {
+  it('动量策略只有日线能按天展示，其他策略沿用目录', () => {
+    expect(barCountParams('crypto_tsmom', '1-MINUTE-LAST-INTERNAL')).toBe(true)
+    expect(barCountParams('crypto_tsmom', '1-DAY-LAST-INTERNAL')).toBe(false)
+    expect(barCountParams('other', '1-MINUTE-LAST-INTERNAL')).toBe(false)
+  })
   it('中文标题接单位，没有标题露出键名', () => {
     expect(paramLabel('risk', { title: '单笔风险', unit: 'USDT' })).toBe('单笔风险（USDT）')
     expect(paramLabel('sides', { title: '方向' })).toBe('方向')
     expect(paramLabel('bar', {})).toBe('bar')
+  })
+})
+
+describe('研究移交必须和模拟执行端的目录逐项核对', () => {
+  const venue = { account: 'OKX-001', exec: 'sandbox', venue: 'OKX', market: 'crypto', instruments: INSTRUMENTS }
+  const strategy = {
+    id: 'trend',
+    name: '突破',
+    version: '1',
+    status: 'research',
+    markets: ['crypto'],
+    summary: '',
+    paramsSchema: { type: 'object' as const, properties: { bar: { type: 'string' as const } } },
+    instrumentParam: 'instrument',
+    attachable: true,
+    reason: null,
+  }
+  const catalog = { strategies: [strategy], venues: [venue] }
+  const draft = {
+    strategyId: strategy.id,
+    version: '1',
+    instrumentId: INSTRUMENTS[0],
+    symbol: 'BTCUSDT-PERP.OKX',
+    params: { bar: '1-MINUTE-LAST-INTERNAL' },
+  }
+  it('确认编号、版本、品种、参数后只给出表单初值', () => {
+    expect(researchPrefill(catalog, draft, 'sandbox')).toMatchObject({
+      ok: true,
+      instrument: INSTRUMENTS[0],
+      params: draft.params,
+    })
+  })
+  it('执行端不是模拟、合约或版本不符、参数不能传递均不代选', () => {
+    for (const other of [
+      { version: '2' },
+      { strategyId: 'unknown' },
+      { instrumentId: INSTRUMENTS[1] },
+      { params: { unknown: true } },
+    ]) {
+      expect(researchPrefill(catalog, { ...draft, ...other }, 'sandbox').ok).toBe(false)
+    }
+    expect(researchPrefill(catalog, draft, 'okx-live').ok).toBe(false)
+    expect(researchPrefill({ ...catalog, venues: [{ ...venue, exec: 'gateway' }] }, draft, 'sandbox').ok).toBe(false)
   })
 })

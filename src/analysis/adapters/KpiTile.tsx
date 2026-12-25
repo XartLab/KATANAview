@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { SparkTile } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
-import { StaleNote } from '../../ui/StaleNote'
 import type { Formatted } from '../format'
 import { useGroupReasons } from '../views/reason-group'
+import { StaleLine } from '../views/ReasonGroup'
 
 /**
  * Sparkline 件的组件卡画法（display: tile，#669）：KatanaUI 的 SparkTile（组件卡 SparkTile）。KPI 瓦片：点阵小标签、LCD 数、24px 迷你线、一行变化说明。
@@ -55,7 +55,7 @@ export function KpiTile({
             shown.text
           )
         ) : shown.stale ? (
-          <StaleNote className="is-inline" at={shown.stale.at} reason={shown.stale.reason} />
+          <StaleLine stale={shown.stale} />
         ) : undefined
       }
     />

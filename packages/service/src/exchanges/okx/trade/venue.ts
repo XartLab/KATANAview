@@ -575,6 +575,15 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       const account = entry ? lookup.account(entry.accountId) : undefined
       if (!entry || !account)
         return no('unknown', /*i18n*/ { id: 'service.okx.trade.noOrder', message: '没有这张订单' })
+      // 网关只在入场单还活着时走这里。市价单没有可原样带回的限价，收到终态前也不能假定保护已独立。
+      if (entry.type === 'market')
+        return no(
+          'venue',
+          /*i18n*/ {
+            id: 'service.okx.trade.waitMarketFill',
+            message: '市价入场单还没收到最终回报，本次未改动止盈止损。请先核对成交和保护单状态。',
+          },
+        )
       const checked = usable(account)
       if (!checked.ok) return checked
       const meta = metaOf(entry.instrument)

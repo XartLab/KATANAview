@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Search across markets before connecting a broker.** Find US and Hong Kong listings, government yields and currency pairs from the chart or watchlist. Reference values are labelled separately from live quotes. The add button stays visible in narrow watchlists, and a new search clears the last filter. Newly listed mainland shares can appear before the next end-of-day file. Watchlists and search results no longer show the closing price as a live quote while waiting for data.'
+time: 2026-12-22T20:09:00+08:00

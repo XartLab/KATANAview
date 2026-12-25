@@ -206,14 +206,6 @@ msgstr "{mode} (no quantity set)"
 msgid "{name} 已配置，没连上"
 msgstr "{name} is set up but not connected"
 
-#: src/panels/kit/order/trace/TraceRow.tsx
-msgid "{name}，{state}，{duration}"
-msgstr "{name}, {state}, {duration}"
-
-#: src/panels/kit/order/trace/TraceRow.tsx
-msgid "{name}，{state}，无时间"
-msgstr "{name}, {state}, no timing"
-
 #: src/panels/kit/market/DirectoryFailures.tsx
 msgid "{name}：品种目录没取到（{reason}）"
 msgstr "{name}: instrument list unavailable ({reason})"
@@ -222,11 +214,18 @@ msgstr "{name}: instrument list unavailable ({reason})"
 msgid "{panelName}设置"
 msgstr "{panelName} settings"
 
-#. placeholder {0}: request.qty
-#. placeholder {1}: bracket ? t`（${bracket}）` : ''
+#: src/panels/kit/market/FreshnessIndicator.tsx
+msgid "{said}，点一下重新取数"
+msgstr "{said}, click to fetch again"
+
+#. placeholder {0}: bracket ? t`（${bracket}）` : ''
 #: src/panels/kit/order/order-ticket-model.ts
-msgid "{side} {0} · {name}{price}{1}"
-msgstr "{side} {0} · {name}{price}{1}"
+msgid "{side} {qty} · {name}{price}{0}"
+msgstr "{side} {qty} · {name}{price}{0}"
+
+#: src/panels/kit/market/FreshnessIndicator.tsx
+msgid "{status}：{reading}"
+msgstr "{status}: {reading}"
 
 #: src/panels/kit/ask-text.ts
 msgid "{text}（{tag}）"
@@ -406,6 +405,10 @@ msgstr "Best bid size"
 msgid "买入"
 msgstr "Buy"
 
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
+msgid "交接"
+msgstr "Handoff"
+
 #: src/panels/kit/market/DirectoryFailures.tsx
 msgid "交易所拒绝了这次请求"
 msgstr "The exchange rejected this request"
@@ -421,6 +424,10 @@ msgstr "Trade date"
 #: src/panels/kit/alerts/alerts.ts
 msgid "仅一次"
 msgstr "Only once"
+
+#: src/panels/kit/order/order-ticket-model.ts
+msgid "今日收盘"
+msgstr "Today's close"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "从图上移除"
@@ -489,6 +496,10 @@ msgstr "In use · edited"
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "使用中，有未保存更改"
 msgstr "In use, unsaved changes"
+
+#: src/panels/kit/symbol/InlineSymbolNote.tsx
+msgid "保存"
+msgstr "Save"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "保存为新模板"
@@ -571,6 +582,10 @@ msgstr "Max quantity (0 = no limit)"
 msgid "最小量"
 msgstr "Min quantity"
 
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
+msgid "最慢"
+msgstr "Slowest"
+
 #: src/panels/kit/order/order-ticket-offset.ts
 msgctxt "offset ref"
 msgid "最新"
@@ -595,6 +610,10 @@ msgstr "Last success"
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "最近错误"
 msgstr "Last error"
+
+#: src/panels/kit/symbol/InlineSymbolNote.tsx
+msgid "写笔记"
+msgstr "Write a note"
 
 #: src/panels/kit/toolbar/common-tools.tsx
 #: src/panels/kit/toolbar/FreezeTool.tsx
@@ -791,6 +810,7 @@ msgstr "Loading failed and the service gave no reason"
 
 #: src/panels/kit/order/ConfirmOrder.tsx
 #: src/panels/kit/settings/TemplatesDialog.tsx
+#: src/panels/kit/symbol/InlineSymbolNote.tsx
 #: src/panels/kit/symbol/SymbolNoteDialog.tsx
 msgid "取消"
 msgstr "Cancel"
@@ -1005,8 +1025,7 @@ msgctxt "tooltip"
 msgid "大数写成 K / M：12,345 → 12.3K"
 msgstr "Large numbers as K / M: 12,345 → 12.3K"
 
-#: src/panels/kit/order/trace/TraceDetail.tsx
-#: src/panels/kit/order/trace/TraceRow.tsx
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "失败"
 msgstr "Failed"
 
@@ -1038,8 +1057,7 @@ msgstr "Font size"
 msgid "存"
 msgstr "Save"
 
-#: src/panels/kit/order/trace/TraceDetail.tsx
-#: src/panels/kit/order/trace/TraceRow.tsx
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
 #: src/panels/kit/settings/SettingsFooter.tsx
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "完成"
@@ -1079,10 +1097,6 @@ msgctxt "tooltip"
 msgid "导出为文件"
 msgstr "Export to file"
 
-#: src/panels/kit/order/trace/TraceRow.tsx
-msgid "展开 {name}"
-msgstr "Expand {name}"
-
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "展开完整搜索"
 msgstr "Expand full search"
@@ -1097,6 +1111,7 @@ msgctxt "newdata"
 msgid "工作区 {n}"
 msgstr "Workspace {n}"
 
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "工具"
 msgstr "Tool"
@@ -1455,10 +1470,6 @@ msgstr "Add to favorites: {0}"
 msgid "收起"
 msgstr "Less"
 
-#: src/panels/kit/order/trace/TraceRow.tsx
-msgid "收起 {name}"
-msgstr "Collapse {name}"
-
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "改名"
 msgstr "Rename"
@@ -1598,7 +1609,7 @@ msgstr "None"
 msgid "无参数"
 msgstr "No parameters"
 
-#: src/panels/kit/order/trace/TraceRow.tsx
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "无时间"
 msgstr "No timing"
 
@@ -1610,7 +1621,6 @@ msgstr "Unknown instrument"
 msgid "无设置"
 msgstr "No settings"
 
-#: src/panels/kit/order/trace/TraceDetail.tsx
 #: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "时长"
 msgstr "Duration"
@@ -1733,6 +1743,7 @@ msgid "权重合计不能超过 100%（现在是 {0}%）"
 msgstr "Total weights can't exceed 100% (now {0}%)"
 
 #: src/panels/kit/market/FreshnessIndicator.tsx
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "来源"
 msgstr "Source"
@@ -1760,8 +1771,7 @@ msgstr "Bars too dense: over {max} per day. Make the bars larger."
 msgid "标记价"
 msgstr "Mark price"
 
-#: src/panels/kit/order/trace/TraceDetail.tsx
-#: src/panels/kit/order/trace/TraceRow.tsx
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "模型"
 msgstr "Model"
 
@@ -1791,6 +1801,10 @@ msgstr "Orange"
 msgctxt "newdata"
 msgid "橙旗"
 msgstr "Orange flag"
+
+#: src/panels/kit/order/order-ticket-model.ts
+msgid "次日开盘"
+msgstr "Next open"
 
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损"
@@ -1970,6 +1984,10 @@ msgctxt "tooltip"
 msgid "清空{what}，设置不动（表有焦点时也可以按 {0}）"
 msgstr "Clear {what}; settings unchanged (or press {0} while the table has focus)"
 
+#: src/panels/kit/symbol/InlineSymbolNote.tsx
+msgid "清空再存就删掉。"
+msgstr "Clear it and save to delete it."
+
 #: src/panels/kit/symbol/watchlists.ts
 msgid "源列表和目标列表是同一个"
 msgstr "Source and target lists are the same"
@@ -1981,6 +1999,10 @@ msgstr ""
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "点「连接」和在连接窗里保存走同一条路：本机服务先验，验过才存、才连。点 × 这次打开页面期间不再出。"
 msgstr ""
+
+#: src/panels/kit/market/FreshnessIndicator.tsx
+msgid "点一下重新取数"
+msgstr "Click to fetch again"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "生效"
@@ -2016,7 +2038,7 @@ msgstr "Target quantity"
 msgid "目标权重"
 msgstr "Target weights"
 
-#: src/panels/kit/order/trace/TraceDetail.tsx
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "相对开始"
 msgstr "Since start"
 
@@ -2073,6 +2095,10 @@ msgstr "A note can be at most {MAX_NOTE_LENGTH} characters"
 msgid "笔记满了（最多 {MAX_NOTES} 个品种），先删几条"
 msgstr "Notes are full (at most {MAX_NOTES} instruments); delete some first"
 
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
+msgid "等待"
+msgstr "Waiting"
+
 #: src/panels/kit/screens.ts
 msgid "筛选方案满了（最多 {MAX_SCREENS} 个），先删几个"
 msgstr "Screens are full (up to {MAX_SCREENS}). Delete some first"
@@ -2128,6 +2154,10 @@ msgstr "Sync within group: {0}"
 msgid "组内同步：品种"
 msgstr "Sync within group: instrument"
 
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
+msgid "结果"
+msgstr "Results"
+
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "绘图"
 msgstr "Drawings"
@@ -2150,9 +2180,22 @@ msgctxt "newdata"
 msgid "绿旗"
 msgstr "Green flag"
 
+#: src/panels/kit/symbol/InlineSymbolNote.tsx
+msgid "编辑"
+msgstr "Edit"
+
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "美元"
 msgstr "USD"
+
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
+msgid "耗时"
+msgstr "Took"
+
+#. placeholder {0}: label(shown)
+#: src/panels/kit/toolbar/GroupingTool.tsx
+msgid "联动档距 {0}，手动选择后解除价格轴联动"
+msgstr "Linked step {0}. Choose a step to unlink the price scale."
 
 #: src/panels/kit/toolbar/common-tools.tsx
 msgid "联动组"
@@ -2382,9 +2425,17 @@ msgstr "{datasets} in this tile; the badge shows the least fresh one"
 msgid "这一格要「{0}」，没有数据源提供"
 msgstr "This cell needs \"{0}\", which no data source provides"
 
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
+msgid "这一步的详情"
+msgstr "Step details"
+
 #: src/panels/kit/EstimateBadge.tsx
 msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
 msgstr "This part of the replay has no trades, so fills are estimated from closed 1-minute bars (1-second on spot when available): open → high → low → close when the open is nearer the high, otherwise open → low → high → close; stops fill at the trigger price, or at the open when the bar gaps past it; when a take-profit and a stop are both hit in one bar, the stop fills first; the bar in progress when the order is placed is skipped. Results can differ from real fills."
+
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
+msgid "这一轮"
+msgstr "This turn"
 
 #: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "这一轮还没有可画的步骤。"
@@ -2451,8 +2502,7 @@ msgstr "Templates for this kind of panel: click a row to apply; each row can be 
 msgid "进入通道"
 msgstr "Enter channel"
 
-#: src/panels/kit/order/trace/TraceDetail.tsx
-#: src/panels/kit/order/trace/TraceRow.tsx
+#: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "进行中"
 msgstr "Open"
 

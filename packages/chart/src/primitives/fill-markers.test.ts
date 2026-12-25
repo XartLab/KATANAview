@@ -74,6 +74,54 @@ const texts = (calls: Call[]) => calls.filter((call) => call.op === 'fillText').
 const triangles = (calls: Call[]) => calls.filter((call) => call.op === 'closePath').length
 
 describe('成交箭头', () => {
+  it('按可见 K 线分侧留白，只取同侧最大叠高，超出三层仍保留逐笔标记', () => {
+    const markers = fillMarkersPrimitive()
+    const buy = { id: 'a', time: 60_000, price: 100, side: 'buy', text: '0.5' } as const
+    const margins = () => markers.primitive.autoscaleMargins!(bars, 1, 2)
+    markers.set([
+      { ...buy, time: 0 },
+      { ...buy, time: 180_000 },
+    ])
+    expect(margins()).toBeNull()
+    markers.set([buy, { ...buy, time: 119_999 }, { ...buy, time: 120_000 }, { ...buy, side: 'sell', text: '' }])
+    // 有字每层 4 + 11 + 1 + 14 = 30，没字是 15，最外一层距边缘另留 4。
+    expect(margins()).toEqual({ above: 19, below: 64 })
+    markers.set(Array.from({ length: 4 }, (_, i) => ({ ...buy, id: String(i) })))
+    expect(margins()).toEqual({ above: 0, below: 94 })
+    const { calls, ctx } = recorder()
+    drawMain(ctx, frame(markers.primitive))
+    expect(triangles(calls)).toBe(4)
+    markers.set([])
+    expect(margins()).toBeNull()
+  })
+
+  it.each([1, 2])('在高低点各叠两笔，四个数量都画在窗内并各自可点（像素比 %i）', (dpr) => {
+    const markers = fillMarkersPrimitive()
+    const fills = (['buy', 'buy', 'sell', 'sell'] as const).map((side, i) => ({
+      id: String(i),
+      text: `成交${i}`,
+      price: 100,
+      time: 60_000 + i,
+      side,
+    }))
+    markers.set(fills)
+    const view = frame(markers.primitive)
+    view.layout.dpr = dpr
+    const margins = markers.primitive.autoscaleMargins!(bars, 0, bars.length - 1)
+    view.price.autoFit(95, 110, 100, 'snap', false, margins ?? undefined)
+    const { ctx, calls } = recorder()
+    drawMain(ctx, view)
+    for (const fill of fills) {
+      const label = calls.find((c) => c.op === 'fillText' && c.args[0] === fill.text)!
+      const x = (label.args[1] as number) / dpr
+      const y = (label.args[2] as number) / dpr
+      // 文字的 14px 行盒居中，绘制基线比盒心低半个像素。
+      expect(y - 0.5).toBeGreaterThan(7)
+      expect(y - 0.5).toBeLessThan(view.layout.paneHeight - 7)
+      expect(markers.primitive.hitTest!(x, y)?.id).toBe(`fill:${fill.id}`)
+    }
+  })
+
   it('每笔成交一个箭头，旁边写文字；买用成交买色、卖用成交卖色（与涨跌色脱钩）', () => {
     const markers = fillMarkersPrimitive()
     markers.set([

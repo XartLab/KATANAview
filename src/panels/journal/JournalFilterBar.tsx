@@ -73,7 +73,7 @@ export function JournalFilterBar({
   const instrumentOptions = withCurrent(
     [[ALL, t`全部品种`], ...instruments.map((ref) => [ref, instrumentCode(ref)] as const)],
     filter.instrument,
-    filter.instrument,
+    ctx.instance.kind === 'accounts' ? '—' : filter.instrument,
   )
   const playbookOptions = withCurrent(
     [[ALL, t`全部剧本`], [NO_PLAYBOOK, t`没有剧本`], ...playbooks.map((p) => [p.id, playbookLabel(p)] as const)],
@@ -94,20 +94,24 @@ export function JournalFilterBar({
         –
       </span>
       <DateTimeInput label={t`截止`} size="sm" date={dateValue('to')} onDate={(value) => editDate('to', value)} />
-      <Select
-        label={t`账户`}
-        width={136}
-        value={filter.account || ALL}
-        options={accountOptions}
-        onValue={(value) => set('account', value === ALL ? '' : value)}
-      />
-      <Select
-        label={t`来源`}
-        width={104}
-        value={filter.source || ALL}
-        options={sourceOptions}
-        onValue={(value) => set('source', value === ALL ? '' : value)}
-      />
+      {ctx.instance.kind !== 'accounts' && (
+        <Select
+          label={t`账户`}
+          width={136}
+          value={filter.account || ALL}
+          options={accountOptions}
+          onValue={(value) => set('account', value === ALL ? '' : value)}
+        />
+      )}
+      {ctx.instance.kind !== 'accounts' && (
+        <Select
+          label={t`来源`}
+          width={104}
+          value={filter.source || ALL}
+          options={sourceOptions}
+          onValue={(value) => set('source', value === ALL ? '' : value)}
+        />
+      )}
       {(hasEstimated || filter.fills !== 'real') && (
         <Select
           label={t`成交精度`}

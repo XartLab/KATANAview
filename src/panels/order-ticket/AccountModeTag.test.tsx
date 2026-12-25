@@ -6,7 +6,7 @@ import { activateLocale, i18n } from '../../i18n/i18n'
 import { AccountModeTag } from './AccountModeTag'
 
 beforeAll(() => activateLocale('zh-CN'))
-const html = (source: 'replay' | 'paper' | 'sim') =>
+const html = (source: 'replay' | 'paper' | 'sim' | 'live') =>
   renderToStaticMarkup(
     <I18nProvider i18n={i18n}>
       <AccountModeTag source={source} />
@@ -18,6 +18,11 @@ describe('下单面板的模式牌', () => {
     const out = html('paper')
     expect(out).toContain('>模拟<')
     expect(out).toContain('用实时行情在本机撮合')
+    expect(out).not.toContain('DEMO')
+  })
+  it('实盘标识不能落到交易所模拟盘的 DEMO 牌', () => {
+    const out = html('live')
+    expect(out).toContain('>实盘<')
     expect(out).not.toContain('DEMO')
   })
   it('回放账户写 REPLAY；交易所的模拟盘写 DEMO', () => {

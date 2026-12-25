@@ -283,10 +283,10 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
             quotes: found.quotes,
           }
         },
-        subscribeQuotes: (refs, onQuotes) => {
+        subscribeQuotes: (refs, onQuotes, onStatus) => {
           const { subscribeQuotes } = route('quotes')
           if (!subscribeQuotes) throw unsupported('quotes')
-          return subscribeQuotes(refs, onQuotes)
+          return subscribeQuotes(refs, onQuotes, onStatus)
         },
         query: options.query,
         dailyArchive: options.dailyArchive,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { boardOf, parseStreakLabel, splitThemes, streakOf, themeCardsOf, timelineItems } from './cn-pieces'
+import { boardOf, parseStreakLabel, splitThemes, staleIn, streakOf, themeCardsOf, timelineItems } from './cn-pieces'
 import { cnAmountText, formatValue } from './format'
 import { ruleFor } from './table-rows'
 
@@ -130,5 +130,14 @@ describe('列的规则上色', () => {
     expect(ruleFor([{ gt: 0, lte: 10, tone: 'up' }], 10)).toBeDefined()
     expect(ruleFor([{ gt: 0, lte: 10, tone: 'up' }], 11)).toBeUndefined()
     expect(ruleFor([{ gt: 0, lte: 10, tone: 'up' }], 0)).toBeUndefined()
+  })
+})
+
+describe('A 股件的停住说明（#2874）', () => {
+  it('从 field 给的 { stale, value } 或停住的表里取第一个；都没停住是 undefined', () => {
+    const stale = { at: AT, reason: { id: 'x', message: '上游超时' } }
+    expect(staleIn([1950, undefined, { stale, value: 2650 }])).toBe(stale)
+    expect(staleIn([{ rows: [], fields: [], stale }])).toBe(stale)
+    expect(staleIn([1950, { rows: [], fields: [] }, null])).toBeUndefined()
   })
 })

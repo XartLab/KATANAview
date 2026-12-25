@@ -162,7 +162,6 @@
   overflow-x: hidden;
   overflow-y: auto;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
-  scrollbar-width: thin;
 }
 .kc-tf-section + .kc-tf-section {
   margin-top: 4px;
@@ -816,6 +815,27 @@
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
 }
+.kc-list-editor[data-view-columns] {
+  container-type: inline-size;
+}
+@container (max-width: 268px) {
+  .kc-list-editor[data-view-columns] :is(.kc-list-head, .kc-list-row) {
+    grid-template-columns: 20px minmax(0, 1fr) 64px 56px;
+    gap: 2px;
+  }
+  .kc-list-editor[data-view-columns] .kc-list-head > span:first-child {
+    white-space: nowrap;
+  }
+  .kc-list-editor[data-view-columns] .kc-list-row > span:nth-child(2) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+  .kc-list-editor[data-view-columns] .kc-list-row:not(.is-group) small {
+    margin-left: 0;
+    display: block;
+  }
+}
 .kc-list-row small {
   margin-left: 8px;
   color: var(--ink-300);
@@ -1147,6 +1167,47 @@
 .kc-rail-restore svg.lucide {
   width: 10px;
   height: 10px;
+}
+
+/* #3033 工作区：短图上也能直接收起，滚动工具时底键始终可见。保留用户显式选的无边栏模式。 */
+.kc-dock-board .kc-chart {
+  position: relative;
+}
+.kc-dock-board .kc-chart[data-chrome='auto'][data-small] > .kc-drawing-rail {
+  display: flex;
+}
+.kc-dock-board .kc-drawing-rail {
+  scroll-padding-bottom: 40px;
+}
+.kc-dock-board .kc-rail-collapse {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--bg-300);
+  box-shadow:
+    0 0 0 4px var(--bg-300),
+    0 -5px 0 0 var(--line-100);
+}
+.kc-dock-board .kc-chart:not([data-chrome='bare']) > .kc-rail-restore {
+  position: absolute;
+  left: 0;
+  bottom: var(--space-1);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: var(--hairline);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--ink-200);
+}
+.kc-dock-board .kc-rail-restore svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.kc-dock-board :is(.kc-rail-collapse, .kc-rail-restore):hover {
+  background: var(--bg-400);
+  color: var(--ink-100);
 }
 .kc-chart-main {
   display: grid;
@@ -2668,6 +2729,387 @@ button.kc-object-name:hover {
   height: 100%;
   display: block;
 }
+/* #2983。OpenMarket 期货页 2026-12-22 实测：工具行 36、表头 26、列名 9/600、字距 0.63。
+   同一张价梯接受字段与列配置；模板不参加渲染分支。 */
+.kc-book-panel,
+.kc-book-view:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  background: #0f0f0f;
+}
+.kc-book-view .kc-dom,
+.kc-book-view .kc-book-delta {
+  background: #0f0f0f;
+}
+.kc-book-view .kc-dom-head,
+.kc-book-view .kc-book-delta-head {
+  height: 26px;
+}
+.kc-book-view .kc-book-delta-head {
+  padding: 0 8px;
+  box-sizing: border-box;
+}
+.kc-book-view .kc-book-delta-col.is-price {
+  padding-left: 0;
+}
+.kc-book-sources {
+  font-size: var(--text-caption-size);
+  padding: 4px 12px;
+  overflow-wrap: anywhere;
+  color: var(--ink-200);
+}
+.kc-book-view .kc-dom-head .k-tool {
+  height: 20px;
+  min-width: 0;
+  font-size: inherit;
+  color: inherit;
+  padding-inline: 2px;
+}
+.kc-book-view .kc-dom-head .k-tool .kc-caret {
+  display: none;
+}
+.kc-book-options {
+  display: grid;
+  gap: 6px;
+  padding-block: 4px 8px;
+  min-width: 0;
+  border-bottom: 1px solid var(--line-100);
+  font-size: var(--text-data-size);
+}
+.kc-book-options .kc-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-book-option-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.kc-book-option-buttons .k-btn[aria-pressed='true'] {
+  color: var(--accent, #de8567);
+  border-color: currentColor;
+}
+.kc-book-capability {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+}
+.kc-dom-stats {
+  flex: none;
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.kc-book-view .kc-dom-col,
+.kc-book-view .kc-book-delta-col {
+  font: 600 var(--text-tag-size)/1.5 var(--font-sans);
+  color: #979797;
+  letter-spacing: 0.63px;
+}
+.kc-dom-head[data-edge-amounts='true'] .kc-dom-col {
+  box-sizing: border-box;
+  padding-inline: 8px;
+}
+.kc-dom-head[data-edge-amounts='true'] .is-bids {
+  justify-content: flex-start;
+}
+.kc-dom-head[data-edge-amounts='true'] .is-asks {
+  justify-content: flex-end;
+}
+.kc-book-view[hidden] {
+  display: none;
+}
+.kc-book-tools .k-seg.k-seg {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+}
+.kc-book-tools .k-seg .k-seg-pill {
+  display: none;
+}
+.kc-book-tools .k-seg button {
+  --seg-on-ink: #dbdbdb;
+  font-size: var(--text-body-size);
+  padding: 0 6px;
+  color: #979797;
+  box-shadow: none;
+  background: none;
+}
+.kc-book-tools .k-seg button[data-pressed] .k-seg-text,
+.kc-book-tools .k-seg button[data-pressed] {
+  font-weight: 600;
+  color: #dbdbdb;
+}
+.kc-order-book {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-100);
+  background: var(--ob-bg);
+  font:
+    400 var(--ob-font)/1 Inter,
+    var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-book-tools,
+.kc-book-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.kc-book-tools {
+  padding: 0 4px;
+  flex: none;
+  min-height: 36px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-book-actions {
+  max-width: 100%;
+  margin-left: auto;
+}
+.kc-book-tools > *,
+.kc-book-actions > * {
+  flex-shrink: 0;
+}
+.kc-book-tools svg {
+  width: 15px;
+  height: 15px;
+}
+.kc-ob-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.kc-ob-grid {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: var(--ob-min);
+}
+.kc-order-book[data-split='true'] .kc-ob-grid {
+  min-width: calc(2 * var(--ob-min));
+}
+.kc-ob-head,
+.kc-ob-split {
+  display: flex;
+}
+.kc-ob-split > .kc-ob-side,
+.kc-ob-cols {
+  flex: 1;
+  min-width: 0;
+}
+.kc-ob-split > .kc-ob-side + .kc-ob-side {
+  border-left: 1px solid var(--line-100);
+}
+.kc-ob-cols,
+.kc-ob-row {
+  display: grid;
+  grid-template-columns: var(--ob-grid);
+  align-items: center;
+  position: relative;
+  text-align: right;
+}
+.kc-ob-cols {
+  height: 26px;
+  color: #979797;
+  font: 600 var(--text-tag-size)/1.5 var(--font-sans);
+  letter-spacing: 0.63px;
+  border-bottom: 1px solid rgb(255 255 255 / 5%);
+}
+.kc-ob-viewport {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.kc-ob-side {
+  position: relative;
+}
+.kc-ob-viewport > .kc-ob-side[data-side='ask'] {
+  margin-top: auto;
+}
+.kc-ob-viewport > .kc-ob-side[data-side='bid'] {
+  margin-bottom: auto;
+}
+.kc-ob-side[data-side='bid'] {
+  --ob-tone: var(--ob-bid);
+}
+.kc-ob-side[data-side='ask'] {
+  --ob-tone: var(--ob-ask);
+}
+.kc-ob-row {
+  height: var(--ob-row);
+  cursor: crosshair;
+  isolation: isolate;
+}
+.kc-ob-cols > span,
+.kc-ob-row > span {
+  padding-inline: var(--space-1);
+  position: relative;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ob-row [data-col='price'],
+.kc-ob-cols [data-col='price'] {
+  text-align: left;
+  padding-left: var(--space-4);
+}
+.kc-ob-row [data-col='price'] {
+  color: var(--ob-tone);
+}
+.kc-ob-row[data-empty] [data-col='price'] {
+  opacity: 0.45;
+}
+.kc-ob-row [data-col='buys'],
+.kc-ob-row [data-col='bidLevel'] {
+  color: var(--ob-bid);
+}
+.kc-ob-row [data-col='sells'],
+.kc-ob-row [data-col='askLevel'] {
+  color: var(--ob-ask);
+}
+.kc-ob-row[data-big] [data-col='size'] {
+  color: var(--ob-big);
+  font-weight: 700;
+}
+.kc-ob-row[data-marked] {
+  box-shadow: inset 0 0 0 1px var(--ob-big);
+}
+.kc-order-book[data-hover='true'] .kc-ob-row:hover {
+  background: var(--line-100);
+}
+.kc-ob-bar {
+  position: absolute;
+  inset: 1px 0 1px auto;
+  background: var(--ob-tone);
+  opacity: var(--ob-opacity);
+  pointer-events: none;
+  z-index: -1;
+}
+.kc-ob-heat {
+  position: absolute;
+  inset: 1px auto 1px 0;
+  width: 3px;
+}
+.kc-ob-row .kc-ob-total {
+  inset-block: 0;
+  opacity: min(0.1, var(--ob-opacity));
+}
+.kc-ob-row .kc-ob-size {
+  max-width: 100%;
+}
+.kc-ob-row [data-col='size'],
+.kc-ob-row [data-col='total'] {
+  color: var(--ob-text);
+}
+.kc-ob-mid[data-side='buy'] {
+  --ob-mid-price: var(--ob-bid);
+}
+.kc-ob-mid[data-side='sell'] {
+  --ob-mid-price: var(--ob-ask);
+}
+.kc-ob-mid[data-away] {
+  padding: 0;
+  border: 0;
+  min-height: 22px;
+}
+.kc-ob-mid[data-away] svg {
+  width: 14px;
+  height: 14px;
+}
+.kc-ob-row [data-col='profile'] {
+  isolation: isolate;
+}
+.kc-ob-side svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--ob-tone);
+  opacity: 0.36;
+  pointer-events: none;
+}
+.kc-ob-mid {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 26px;
+  padding: 6px var(--space-2);
+  border-block: var(--ob-line);
+  color: var(--ink-200);
+  font-size: var(--text-caption-size);
+}
+.kc-ob-mid[data-center='true']:not([data-away]) {
+  min-height: calc(var(--ob-last) + 34px);
+}
+.kc-ob-mid[data-center='true'] {
+  flex-direction: column;
+  justify-content: center;
+}
+/* OpenMarket 中栏（2026-12-22）：报价变化后 420ms 淡出，副行切换 260ms。 */
+@keyframes kc-book-tick {
+  from {
+    background: color-mix(in srgb, var(--ob-mid-price) 8%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+@keyframes kc-book-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.kc-ob-mid > div {
+  animation: kc-book-fade 260ms ease-out;
+  font-size: var(--text-data-size);
+  color: #aaa;
+}
+.kc-ob-mid strong::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: kc-book-tick 420ms ease-out;
+}
+.kc-ob-mid {
+  position: relative;
+}
+.kc-ob-mid strong {
+  color: var(--ob-mid-price, var(--ink-100));
+  font-size: var(--ob-last);
+  font-weight: 700;
+}
+.kc-ob-mid button {
+  color: var(--signal-orange);
+  cursor: pointer;
+}
+.kc-ob-mid > div {
+  display: flex;
+  gap: var(--space-2);
+}
+
 .kc-dom-rows > .kc-panel-state {
   position: absolute;
   inset: 0;
@@ -4633,6 +5075,86 @@ button.kc-object-name:hover {
   gap: 8px;
   flex-wrap: wrap;
 }
+/* 模拟盘那一行的费率摘要与编辑（#3044）：摘要是次要的读数（等宽、淡一档），操作按钮靠右；编辑区是分组底上的一格，
+   五个数字框按可用宽度排（窄时一列、宽时三列），框下写上限，越界的那一项标红。 */
+.kc-paper-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-paper-cash,
+.kc-paper-ratesum {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.kc-paper-ratesum {
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-paper-item > .kc-paper-row {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.kc-paper-who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kc-paper-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.kc-paper-actions {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+}
+.kc-paper-rates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-inner);
+  background: var(--k-container-subtle-background);
+}
+.kc-paper-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+.kc-paper-rate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-paper-rate-box {
+  height: var(--k-size-base);
+}
+.kc-paper-rate-box input {
+  font-variant-numeric: tabular-nums;
+}
+.kc-paper-rate small {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-paper-rate small.is-error {
+  color: var(--signal-red);
+}
+.kc-paper-rates-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-paper-rates-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
 /* 入口（撤单、SL/TP 设置）：能点时是普通链接；.is-off 置灰，看得见、点不动，悬停说为什么。 */
 .kc-dt-link {
   padding: 0;
@@ -5389,8 +5911,8 @@ button.kc-object-name:hover {
   background: rgba(255, 255, 255, 0.1);
 }
 /* 选中项的底换成深的，字就不能再用配浅底的 --seg-on-ink；状态由底、字色（ink-100 对 ink-200）和字重三样一起给。 */
-.kc-toolbar .k-seg.sm button[data-state='on'],
-.kc-toolbar .k-seg.sm button[data-state='on']:hover {
+.kc-toolbar .k-seg.sm button[data-pressed],
+.kc-toolbar .k-seg.sm button[data-pressed]:hover {
   color: var(--ink-100);
 }
 
@@ -5696,7 +6218,7 @@ button.kc-object-name:hover {
 .kc-news-meta {
   display: flex;
   gap: var(--space-2);
-  color: var(--ink-400);
+  color: var(--ink-300);
   font-variant-numeric: tabular-nums;
 }
 .kc-news-source {
@@ -5731,7 +6253,7 @@ button.kc-object-name:hover {
 .kc-news-note {
   margin: 0;
   padding: var(--space-2);
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 
 /* 新闻面板（#2189）：列表占满面板，上面按需放两行说明（没配标注模型、中间有一段没取全）。 */
@@ -5771,7 +6293,7 @@ button.kc-object-name:hover {
   font-variant-numeric: tabular-nums;
 }
 .kc-news-stats span {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-news-group {
   display: flex;
@@ -5784,7 +6306,7 @@ button.kc-object-name:hover {
   font-weight: 500;
 }
 .kc-news-group-count {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font-variant-numeric: tabular-nums;
 }
 
@@ -5800,7 +6322,7 @@ button.kc-object-name:hover {
 }
 .kc-news-note-inline {
   margin: 0;
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-news-summary-body {
   display: flex;
@@ -5837,7 +6359,7 @@ button.kc-object-name:hover {
   background: var(--alpha-white-10);
 }
 .kc-news-hidden {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-news-hidden ul {
   margin: 0;
@@ -6007,4 +6529,82 @@ button.kc-object-name:hover {
 }
 .kc-wl-num.is-tip .kc-wl-value {
   background: var(--bg-400);
+}
+
+/* #2983，2026-12-22 实测 OpenMarket Orderbook-BNC4Z6KG.css 的行高、渐隐宽度和滚动周期。 */
+.kc-ob-ticker {
+  flex: 0 0 26px;
+  min-width: 0;
+  overflow: hidden;
+  border-bottom: 1px solid rgb(255 255 255 / 6%);
+  mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
+}
+.kc-ob-track {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  animation: kc-ob-ticker 22s linear infinite;
+}
+.kc-ob-ticker:hover .kc-ob-track {
+  animation-play-state: paused;
+}
+@keyframes kc-ob-ticker {
+  to {
+    transform: translateX(var(--ob-repeat, 0));
+  }
+}
+.kc-ob-track > div {
+  display: flex;
+  align-items: center;
+  padding-right: 20px;
+  white-space: nowrap;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.kc-ob-track span + span::before {
+  content: '•';
+  font-size: var(--text-tag-size);
+  margin-inline: 8px;
+  vertical-align: middle;
+}
+.kc-ob-track b {
+  margin-left: 4px;
+  color: var(--ob-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+.kc-ob-track b[data-side='bid'] {
+  color: var(--ob-bid);
+}
+.kc-ob-track b[data-side='ask'] {
+  color: var(--ob-ask);
+}
+.kc-ob-viewport[data-fixed] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.kc-ob-viewport[data-fixed] > [data-side='ask'] {
+  grid-row: 1;
+  align-self: end;
+}
+.kc-ob-viewport[data-fixed] > .kc-ob-mid {
+  grid-row: 2;
+}
+.kc-ob-viewport[data-fixed] > [data-side='bid'] {
+  grid-row: 3;
+  align-self: start;
+}
+
+/* 账户条上 A 股模拟盘的「估」与定版（#3044）：小标记加按哪一刻的价，读数下面一行，淡一档、等宽 */
+.kc-lt-estimate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

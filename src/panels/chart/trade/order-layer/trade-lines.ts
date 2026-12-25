@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceLine, PriceLineChip, PriceLineDragEvent, PriceLineGhost, PriceLineInput } from '@katanaview/chart'
 import { pillLook } from './pill-state'
+import type { OrderLayerPorts } from './order-layer-contract'
 import { DRAFT_LINE, type LineTone, type TradeLineSpec } from '../trade-overlay'
 
 // 图上的交易线（#253）跟台账对上：多的摘掉、少的加上、价或标签变了的改（跟 alert-lines.ts 一个路数）。
@@ -16,6 +17,16 @@ export type TradeLineEntry = {
 }
 export type TradeLineColors = Record<LineTone, string>
 
+/** 已成交的模拟保护腿仍可能带入场单号，优先按这条腿的未成交量算当前持仓盈亏。 */
+export function legPnlAt(
+  ports: Pick<OrderLayerPorts, 'pnlAt' | 'legPnlAt'>,
+  spec: TradeLineSpec | undefined,
+  price: number,
+) {
+  if (spec?.paperExit) return ports.pnlAt(price, spec.paperExit.qty)
+  return spec && (spec.entry || spec.bracket) ? ports.legPnlAt(spec, price) : ports.pnlAt(price)
+}
+
 /** 标签条左边的小块：只剩 ⇅（持仓线的颜色）。TP / SL 把手见 ghostsOf；草稿的 ✓ ⟲ 在草稿药丸上，见 draftPill。 */
 function chipsOf(spec: TradeLineSpec, colors: TradeLineColors): PriceLineChip[] {
   return spec.chips
@@ -30,13 +41,23 @@ function chipsOf(spec: TradeLineSpec, colors: TradeLineColors): PriceLineChip[] 
 
 const isLeg = (key: string) => key === 'takeProfit' || key === 'stopLoss'
 
-/** 止盈 / 止损把手：TP 在标签条上方（涨色），SL 在下方（跌色），悬停露出；能拖的才给。 */
-export function legGhosts(keys: readonly ('takeProfit' | 'stopLoss')[], up: string, down: string): PriceLineGhost[] {
+/** 能拖的把手从第一帧就可见、可命中。空头的止盈在低价一侧。 */
+export function legGhosts(
+  keys: readonly ('takeProfit' | 'stopLoss')[],
+  up: string,
+  down: string,
+  short = false,
+): PriceLineGhost[] {
   return keys.map((key) =>
     key === 'takeProfit'
-      ? { key: 'tp', text: 'TP', color: up, at: 'above' }
-      : { key: 'sl', text: 'SL', color: down, at: 'below' },
+      ? { key: 'tp', text: 'TP', color: up, at: short ? 'below' : 'above', always: true }
+      : { key: 'sl', text: 'SL', color: down, at: short ? 'above' : 'below', always: true },
   )
+}
+
+/** 图表已经在右边画跟手的 TP / SL 把手；左边只显示当前腿的反馈，避免挡住拖动点。 */
+export function legPreview(price: number, title: string, color: string): PriceLineInput {
+  return { price, title, color, lineStyle: 'dashed', tag: true, tagStyle: 'bar', tagAlign: 'left' }
 }
 
 const ghostsOf = (spec: TradeLineSpec, up: string, down: string) =>
@@ -44,6 +65,7 @@ const ghostsOf = (spec: TradeLineSpec, up: string, down: string) =>
     spec.chips.filter((chip) => isLeg(chip.key) && chip.draggable).map((chip) => chip.key as 'takeProfit' | 'stopLoss'),
     up,
     down,
+    (spec.entry?.side ?? spec.positionSide) === 'sell',
   )
 
 /** 这条线的画法：持仓线实线粗一点，委托线虚线；标签条第二段的涨跌色由调用方按图的涨跌色给。 */
@@ -64,6 +86,7 @@ function inputOf(spec: TradeLineSpec, colors: TradeLineColors, themeUp: string, 
     bodyColor: spec.bodyTone === null ? null : spec.bodyTone === 'up' ? up : down,
     tag: true,
     closable: spec.interactive,
+    alwaysShowClose: spec.interactive && spec.target.kind === 'order' && !spec.leg,
     draggable: spec.draggable,
     tagAlign: spec.align,
     tagOffset: spec.look?.offset ?? 0,
@@ -113,7 +136,9 @@ export const UNDO_BUTTONS = pillLook({ kind: 'undoable', from: 0, price: 0 }).bu
 
 /** 后复权时（图上的价乘了复权因子）交易线照画、能点 ✕，但都不能拖：拖到的价不是成交价（#460）。 */
 export const pinTradeLines = (specs: readonly TradeLineSpec[], rescaled: boolean): TradeLineSpec[] =>
-  rescaled ? specs.map((spec) => ({ ...spec, draggable: false })) : [...specs]
+  rescaled
+    ? specs.map((spec) => ({ ...spec, draggable: false, chips: spec.chips.filter((chip) => !isLeg(chip.key)) }))
+    : [...specs]
 
 export function syncTradeLines(
   entries: Map<string, TradeLineEntry>,
@@ -137,6 +162,9 @@ export function syncTradeLines(
       const next = inputOf(spec, colors, look.up, look.down)
       const now = existing.line.options()
       const patch: Partial<PriceLineInput> = {}
+      if (now.id !== next.id) patch.id = next.id
+      if (now.closable !== next.closable) patch.closable = next.closable
+      if (now.alwaysShowClose !== next.alwaysShowClose) patch.alwaysShowClose = next.alwaysShowClose
       if (now.price !== spec.price && !existing.dragging && !existing.hold) patch.price = spec.price
       if (now.title !== next.title) patch.title = next.title
       // 拖着、待定时第二段写的是拖到的价上的盈亏，不被台账的更新顶回数量
@@ -160,7 +188,8 @@ export function syncTradeLines(
     const line = chart.createPriceLine(inputOf(spec, colors, look.up, look.down))
     const entry: TradeLineEntry = { line, spec, dragging: false, hold: false, stop: () => {} }
     entry.stop = line.subscribeDrag((event) => {
-      if (event.phase === 'start') entry.dragging = true
+      // 从把手拉的是新线。原标签仍参与排布，行情刷新时不能跳回原价坐标盖住旁边的标签。
+      if (event.phase === 'start') entry.dragging = !event.handle && entry.spec.draggable === true
       else if (event.phase !== 'move') entry.dragging = false
       onDrag(entry.spec, event)
     })

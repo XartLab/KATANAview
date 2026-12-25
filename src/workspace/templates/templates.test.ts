@@ -8,16 +8,19 @@ import type { MarketScope, PanelKind } from '../../panels/catalog'
 import { emptyConfig } from '../../panels/kit/config'
 import type { PanelInstance } from '../../panels/kit/types'
 import { isBuilt } from '../../panels/registry'
-import { decodeWorkspaceState, WORKSPACE_STORAGE_KEY } from '../model'
-import { splitCells } from '../pane/split-tree'
+import { decodeWorkspaceState, emptyWorkspaceState, WORKSPACE_STORAGE_KEY } from '../model'
+import { splitCells, splitLeaves } from '../pane/split-tree'
 import {
   DEFAULT_TEMPLATE,
   FIRST_SCREEN_TEMPLATE,
   specCells,
   TEMPLATE_GROUPS,
   templateGroupsFor,
+  tradingDeskTree,
   WORKSPACE_TEMPLATES,
 } from './templates'
+import { isTradingDesk } from './trading-desk'
+import { foldedMarket, marketPair, tradeSides, unfoldMarket, visibleFolds } from './trade-panes'
 import { buildLayout, parseWorkspaceSpec, type LayoutSpec } from '../workspace-spec'
 
 const make = (kind: PanelKind): PanelInstance => ({
@@ -73,21 +76,150 @@ describe('监控模板与按任务命名（#2355）', () => {
   const kinds = (layout: LayoutSpec): string[] =>
     'panels' in layout ? layout.panels.map((panel) => panel.kind) : layout.children.flatMap(kinds)
 
-  it('监控：左上运行中心，左下仓位 / 订单 / 账户，右上收件箱，右下图表；都是已实装的面板，规格过校验', () => {
+  it('交易模板默认主图在账户上方，订单簿和下单、自选同格占满右列', () => {
+    const spec = byId('trading-desk').spec()
+    expect(parseWorkspaceSpec(spec).ok).toBe(true)
+    const [chart, account, rail] = specCells(spec)
+    expect(chart).toMatchObject({ x: 0, y: 0, width: 0.71, height: 0.72 })
+    expect(account).toMatchObject({ x: 0, y: 0.72, width: 0.71 })
+    expect(rail).toMatchObject({ x: 0.71, y: 0, height: 1 })
+    const layout = buildLayout(spec, make)
+    expect(layout.panes[2].widgets.map((widget) => widget.kind)).toEqual(['orderBook', 'orderTicket', 'watchlist'])
+    const origin = { kind: 'template', template: 'trading-desk' } as const
+    expect(isTradingDesk({ ...emptyWorkspaceState().workspaces[0], origin })).toBe(true)
+  })
+
+  it('交易模板四格：自选与订单簿同格，主图在中间，右侧下单，账户横跨底部', () => {
+    const spec = byId('trading-desk-wide').spec()
+    expect(parseWorkspaceSpec(spec).ok).toBe(true)
+    const cells = specCells(spec)
+    expect(cells).toHaveLength(4)
+    const [side, chart, ticket, account] = cells
+    expect(side.width * 1095).toBeCloseTo(260)
+    expect(chart.x).toBeCloseTo(side.width)
+    expect(ticket.x).toBeCloseTo(chart.x + chart.width)
+    expect(ticket.width * 1095).toBeCloseTo(316)
+    expect(account.width).toBe(1)
+    expect(account.height).toBeCloseTo(0.21)
+    for (const top of [side, chart, ticket]) expect(top.height).toBeCloseTo(account.y)
+  })
+
+  it('交易台按分格树识别左右栏，换边后不看原来的格子顺序，也不收起底部账户', () => {
+    const layout = buildLayout(byId('trading-desk-wide').spec(), make)
+    const [side, chart, ticket, account] = layout.panes
+    expect(tradeSides(layout)).toEqual({ chart: chart.id, left: [side.id], right: [ticket.id] })
+    const tree = tradingDeskTree([ticket.id, chart.id, side.id, account.id])
+    expect(tradeSides({ ...layout, tree })).toEqual({ chart: chart.id, left: [ticket.id], right: [side.id] })
+    const desk = buildLayout(byId('trading-desk').spec(), make)
+    expect(tradeSides(desk)).toEqual({ chart: 'p1', left: [], right: ['p3'] })
+  })
+
+  it('侧栏上下分格一起收起，含账户或其他图表的分支保持可见', () => {
+    const cell = (kind: PanelKind): LayoutSpec => ({ panels: [{ kind }] })
+    const desk = (kind: PanelKind) =>
+      buildLayout(
+        {
+          layout: {
+            split: 'row',
+            children: [cell('chart'), { split: 'column', children: [cell('orderBook'), cell(kind)] }],
+          },
+        },
+        make,
+      )
+    expect(tradeSides(desk('orderTicket')).right).toEqual(['p2', 'p3'])
+    expect(tradeSides(desk('accounts')).right).toEqual([])
+    expect(tradeSides(desk('chart')).right).toEqual([])
+  })
+
+  it('两栏可同时收起，图表打开票据只展开票据栏，关闭或换边的格子不再隐藏', () => {
+    const layout = buildLayout(byId('trading-desk-wide').spec(), make)
+    const [side, chart, ticket, account] = layout.panes
+    const left = { ids: [side.id], restore: side.id }
+    const right = { ids: [ticket.id], restore: null }
+    const both = { left, right }
+    const sides = tradeSides(layout)
+    expect(visibleFolds(both, sides, chart.id)).toBe(both)
+    const opened = visibleFolds(both, sides, ticket.id)
+    expect(opened).toEqual({ left, right: null })
+    expect(visibleFolds(opened, sides, chart.id)).toBe(opened)
+    const tree = tradingDeskTree([ticket.id, chart.id, side.id, account.id])
+    expect(visibleFolds(both, tradeSides({ ...layout, tree }), chart.id)).toEqual({ left: null, right: null })
+    expect(visibleFolds(both, { ...sides, left: [] }, chart.id)).toEqual({ left: null, right })
+  })
+
+  it('重排既有面板沿用模板的分格比例，格子编号由调用方传入', () => {
+    const tree = tradingDeskTree(['side', 'chart', 'ticket', 'account'])
+    expect(splitLeaves(tree)).toEqual(['side', 'chart', 'ticket', 'account'])
+    const spec = byId('trading-desk-wide').spec()
+    expect(tradingDeskTree(['p1', 'p2', 'p3', 'p4'])).toEqual(buildLayout(spec, make).tree)
+  })
+
+  it('旧交易布局展开后，订单簿仍有焦点，主图和每个面板实例都保留，只拆一次', () => {
+    const layout = buildLayout(byId('trading-desk-wide').spec(), make)
+    const [side, chart, ticket, account] = layout.panes
+    const all = [...chart.widgets, ...side.widgets]
+    const folded = {
+      ...layout,
+      panes: [{ ...chart, widgets: all, activeWidgetIndex: all.length - 1 }, ticket, account],
+      focusedPaneId: chart.id,
+    }
+    expect(foldedMarket(folded)?.market).toEqual(side.widgets)
+    expect(unfoldMarket(folded, chart.id)).toBe(folded)
+    const open = unfoldMarket(folded, 'left')
+    expect(marketPair(open)).toEqual({ side: 'left', chart: chart.id })
+    expect(open.focusedPaneId).toBe('left')
+    expect(open.panes[0].widgets[open.panes[0].activeWidgetIndex].kind).toBe('orderBook')
+    expect(open.panes[1].widgets[open.panes[1].activeWidgetIndex].kind).toBe('chart')
+    expect(splitLeaves(open.tree)).toEqual(open.panes.map((pane) => pane.id))
+    const widgets = open.panes.flatMap((pane) => pane.widgets)
+    layout.panes.flatMap((pane) => pane.widgets).forEach((widget, i) => expect(widgets[i]).toBe(widget))
+    expect(unfoldMarket(open, 'again')).toBe(open)
+  })
+
+  it('交易工作区只依赖主图、票据和账户，改名或关掉自选与盘口仍可复盘', () => {
+    const layout = buildLayout(byId('trading-desk-wide').spec(), make)
+    const desk = { ...emptyWorkspaceState().workspaces[0], name: '自用布局', layout }
+    expect(isTradingDesk(desk)).toBe(true)
+    const [side, chart, ticket, account] = layout.panes
+    const stacked = { ...account, widgets: [...account.widgets, ...ticket.widgets] }
+    expect(isTradingDesk({ ...desk, layout: { ...layout, panes: [chart, account] } })).toBe(true)
+    expect(isTradingDesk({ ...desk, layout: { ...layout, panes: [side, chart, stacked] } })).toBe(false)
+    for (const kind of ['watchlist', 'orderBook', 'chart', 'orderTicket', 'accounts']) {
+      const panes = layout.panes.map((pane) => ({
+        ...pane,
+        widgets: pane.widgets.filter((widget) => widget.kind !== kind),
+      }))
+      expect(isTradingDesk({ ...desk, name: '交易', layout: { ...layout, panes } }), kind).toBe(
+        kind === 'watchlist' || kind === 'orderBook',
+      )
+    }
+  })
+
+  it('盘口盯盘右边一格只有一个订单簿，Delta、DOM 不占工作区页签', () => {
+    const spec = byId('order-flow-desk').spec()
+    expect(parseWorkspaceSpec(spec).ok).toBe(true)
+    expect(kinds(spec.layout)).toEqual(['chart', 'depthChart', 'watchlist', 'accounts', 'orderBook'])
+    const layout = buildLayout(spec, make)
+    const origin = { kind: 'template', template: 'order-flow-desk' } as const
+    expect(isTradingDesk({ ...emptyWorkspaceState().workspaces[0], layout, origin })).toBe(true)
+    expect(tradeSides(layout)).toEqual({ chart: 'p1', left: [], right: ['p3'] })
+    expect(layout.panes.at(-1)?.widgets.map((w) => [w.kind, w.group])).toEqual([['orderBook', 'A']])
+    const right = specCells(spec).at(-1)!
+    expect(right.width).toBeCloseTo(0.3)
+    expect(right.height).toBe(1)
+  })
+
+  it('监控：左上运行中心，左下账户，右上收件箱，右下图表；都是已实装的面板，规格过校验', () => {
     const spec = byId('monitor').spec()
     expect(spec.name).toBe('监控')
     const parsed = parseWorkspaceSpec(spec)
     expect(parsed.ok ? [] : parsed.problems).toEqual([])
-    expect(kinds(spec.layout)).toEqual(['runCenter', 'positions', 'orders', 'accounts', 'inbox', 'chart'])
+    expect(kinds(spec.layout)).toEqual(['runCenter', 'accounts', 'inbox', 'chart'])
     for (const kind of kinds(spec.layout)) expect([kind, isBuilt(kind as PanelKind)]).toEqual([kind, true])
     const layout = buildLayout(spec, make)
     expect(layout.panes.map((pane) => pane.widgets.map((widget) => [widget.kind, widget.group]))).toEqual([
       [['runCenter', null]],
-      [
-        ['positions', 'A'],
-        ['orders', 'A'],
-        ['accounts', 'A'],
-      ],
+      [['accounts', 'A']],
       [['inbox', null]],
       [['chart', 'A']],
     ])
@@ -120,7 +252,24 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(order.indexOf('cn-watch')).toBeLessThan(order.indexOf('cn-compare'))
   })
 
-  it('策略运行：左边运行中心，右上账户、订单、成交、日志四个页签，右下交易日志（盈亏日历在它的统计页）与下单面板', () => {
+  it('量化研究：图表、回测和脚本编辑器，不含执行与账户面板', () => {
+    const spec = byId('quant-research').spec()
+    expect(parseWorkspaceSpec(spec).ok).toBe(true)
+    const { tree, panes } = buildLayout(spec, make)
+    expect(panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
+      ['chart'],
+      ['backtest'],
+      ['editor'],
+    ])
+    const [chart, report, side] = splitCells(tree)
+    expect(report.y).toBeCloseTo(chart.height)
+    expect(report.width).toBe(chart.width)
+    expect(side.x).toBeCloseTo(chart.width)
+    expect(side.height).toBe(1)
+    expect(panes[0].widgets[0].symbol).toBeNull()
+  })
+
+  it('策略运行：图表和账户同列，运行中心贯穿右侧，仍能切换下单和日志', () => {
     const spec = byId('strategy-run').spec()
     const parsed = parseWorkspaceSpec(spec)
     expect(parsed.ok ? [] : parsed.problems).toEqual([])
@@ -128,21 +277,21 @@ describe('监控模板与按任务命名（#2355）', () => {
     const { tree, panes } = buildLayout(spec, make)
     expect(byId('strategy-run').group).toBe('general')
     expect(panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
-      ['runCenter'],
-      ['accounts', 'orders', 'trades', 'logs'],
-      ['journal'],
-      ['orderTicket'],
+      ['chart'],
+      ['accounts', 'logs'],
+      ['runCenter', 'orderTicket'],
     ])
-    const cells = splitCells(tree)
-    expect(cells[0]).toMatchObject({ x: 0, y: 0, height: 1 })
-    expect(cells[1].x).toBeCloseTo(cells[0].width)
-    expect(cells[2].y).toBeCloseTo(cells[1].height)
-    expect(cells[3]).toMatchObject({ y: cells[2].y })
-    expect(cells[3].x).toBeCloseTo(cells[2].x + cells[2].width)
+    const [chart, account, instances] = splitCells(tree)
+    expect(account.y).toBeCloseTo(chart.height)
+    expect(account.width).toBe(chart.width)
+    expect(instances.x).toBeCloseTo(chart.width)
+    expect(instances.height).toBe(1)
+    expect(panes[0].widgets[0].group).toBe('A')
+    expect(panes[2].widgets[0].group).toBe('A')
   })
 
-  it('默认首屏：加密与跨市场（首屏）是监控；A 股仍是 A 股复盘；有这份模板', () => {
-    expect(FIRST_SCREEN_TEMPLATE).toMatchObject({ all: 'monitor', crypto: 'monitor', cn: 'cn-overview' })
+  it('默认首屏：加密与跨市场是交易；A 股仍是 A 股复盘；有这份模板', () => {
+    expect(FIRST_SCREEN_TEMPLATE).toMatchObject({ all: 'trading-desk', crypto: 'trading-desk', cn: 'cn-overview' })
     for (const id of Object.values(FIRST_SCREEN_TEMPLATE))
       expect(WORKSPACE_TEMPLATES.some((item) => item.id === id)).toBe(true)
     expect(DEFAULT_TEMPLATE).toEqual({ cn: 'cn-overview' })
@@ -152,14 +301,14 @@ describe('监控模板与按任务命名（#2355）', () => {
 describe('浏览器测试用的旧交易布局存档（#2355）', () => {
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
 
-  it('存档读得回来，仍是旧首屏的七个面板；版本变了读不回来就红，重新生成：把 initialWorkspaceState() 过 serializeWorkspaceState 写进 e2e/fixtures/trading-desk-archive.json', () => {
+  it('旧七面板存档可读，市场深度保留，仓位和订单归入原账户面板', () => {
     const state = decodeWorkspaceState(read('../../../e2e/fixtures/trading-desk-archive.json'))
     expect(state?.workspaces).toHaveLength(1)
     expect(state!.workspaces[0].layout.panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
       ['chart'],
       ['watchlist'],
       ['symbolDetails'],
-      ['dom', 'positions', 'orders', 'accounts'],
+      ['dom', 'accounts'],
     ])
   })
 

@@ -2,6 +2,7 @@
 import { useSettingsOnDoubleClick } from './appearance/use-settings-on-double-click'
 import type { ChartFeatureEnv } from './feature-env'
 import { useBidAsk } from './hud/bid-ask'
+import { useBookHeat } from './hud/book-heat'
 import { useLegendBox } from './hud/legend-box'
 import { useStudyMarket } from './indicators/use-study-market'
 import { useIntradayWindow } from './intraday/use-intraday-window'
@@ -22,6 +23,7 @@ import { usePrevCloseBase } from './use-prev-close-base'
 export function useChartFeatures(env: ChartFeatureEnv) {
   useAlertLines(env)
   useBidAsk(env)
+  useBookHeat(env)
   useGroupSync(env)
   useIntradayWindow(env)
   useLegendBox(env)

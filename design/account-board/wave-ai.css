@@ -1,0 +1,34 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.wave-ai {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.wave-ai .wave-ai-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+  font-family: var(--font-mono);
+}
+
+/* 390px 高的画板里，留出标题、参数和搜索框的位置，根节点与四个字段之外再露一行。 */
+.wave-ai .k-json-tree,
+.wave-ai .wave-ai-raw {
+  max-height: calc(6 * var(--row-tight));
+  overflow: auto;
+}
+
+.wave-ai .wave-ai-raw {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: var(--text-data) var(--font-mono);
+}
+
+.wave-ai summary {
+  padding-block: var(--space-2);
+  cursor: pointer;
+}

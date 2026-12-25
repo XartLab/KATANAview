@@ -10,12 +10,14 @@ import { Select } from '../../ui/Select'
 import { Slider } from '../../ui/Slider'
 import { Toggle } from '../../ui/Toggle'
 import type { SettingsPageProps } from './settings-types'
+import { VoiceSettings } from './VoiceSettings'
 
 // 「设置 › 声音」（#99、#397）：提示音的总开关、音量与试听。照 ATAS 的声音设置（总开关）与 TradingView 的告警音量；
 // 跟账户走，所有工作区和标签页共用。声音只是多一道提醒，关了也照样有提示框、行高亮。
 // 原来是「菜单 › 声音」一个小对话框，现在是设置窗口的一页，内容与行为不变。设置项的 id 在 settings-pages.ts 的登记表里。
 // 下面「按事件」（#744）照 ATAS Sound Settings 的逐事件开关与选音：每个事件一行，开关、选音、试听；事件表在 sound-events.ts，
 // 等交易接入的订单事件不出行。总开关关着时事件行照样能改，只是不响（试听也不响）。
+// 最后一组「语音播报」（#3048）在 VoiceSettings.tsx。
 export function SoundSettingsPage({ controller, show }: SettingsPageProps) {
   const { i18n, t } = useLingui()
   const sound = useSelector(controller.store, (state) => state.prefs.sound)
@@ -138,6 +140,7 @@ export function SoundSettingsPage({ controller, show }: SettingsPageProps) {
           })}
         </section>
       )}
+      {show('voice') && <VoiceSettings controller={controller} />}
     </div>
   )
 }

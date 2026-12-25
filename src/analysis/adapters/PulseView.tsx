@@ -4,6 +4,8 @@ import type { DistributionTone } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
 import type { Problem } from '../../i18n/problem'
+import { StaleNote } from '../../ui/StaleNote'
+import type { Stale } from '../format'
 import { ReasonText } from '../../ui/ReasonText'
 import type { BadgeTone } from '../table-rows'
 import { binLabel } from './bin-label'
@@ -23,6 +25,7 @@ export function PulseView({
   basis,
   asOf,
   reason,
+  stale,
 }: {
   counts: MarketPulseProps['counts']
   readings: MarketPulseProps['readings']
@@ -32,6 +35,8 @@ export function PulseView({
   asOf?: string
   /** 分布取不到的原因。 */
   reason?: string | Problem | null
+  /** 有数取自停住的表（决策记录 0037）：件照最后一次的数画，下面写停在什么时候、为什么。 */
+  stale?: Stale
 }) {
   const { i18n } = useLingui()
   const labels = cnLabelsFor(i18n.locale).pulse
@@ -58,11 +63,12 @@ export function PulseView({
       }
     />
   )
-  if (!asOf) return pulse
+  if (!asOf && !stale) return pulse
   return (
     <>
       {pulse}
-      <small className="kc-an-pulse-asof">{asOf}</small>
+      {stale && <StaleNote className="is-inline kc-an-pulse-stale" at={stale.at} reason={stale.reason} />}
+      {asOf && <small className="kc-an-pulse-asof">{asOf}</small>}
     </>
   )
 }

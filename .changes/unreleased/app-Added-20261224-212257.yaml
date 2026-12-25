@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Order book heatmap on charts.** See resting orders behind candles and toggle the heatmap from the chart toolbar or with Alt+Shift+H.'
+time: 2026-12-24T21:22:57.9738624+08:00

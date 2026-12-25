@@ -118,3 +118,41 @@ describe('A 股分钟线的轮询', () => {
     expect(calls).toHaveBeenCalledTimes(2)
   })
 })
+
+it('盘中部分缺报只保留本轮取到的品种，断流清空，恢复时原价也要重发', async () => {
+  const other = '000001.XSHE'
+  const quote = { last: 10, changePercent: 0, quoteVolume: 1, prevClose: 10 }
+  const both = new Map([
+    ['sh600000', quote],
+    ['sz000001', quote],
+  ])
+  const fetchQuotes = vi
+    .fn()
+    .mockResolvedValueOnce(both)
+    .mockResolvedValueOnce(new Map([['sh600000', quote]]))
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValue(both)
+  const feed = createQuotes({ tencent: { quotes: fetchQuotes } as unknown as Tencent, now })
+  const prices = new Map<string, number>()
+  const status: boolean[] = []
+  const stop = feed.subscribe(
+    [REF, other],
+    (data) => {
+      for (const [ref, item] of data) prices.set(ref, item.last)
+    },
+    (up) => {
+      status.push(up)
+      if (!up) prices.clear()
+    },
+  )
+  await vi.advanceTimersByTimeAsync(0)
+  expect(prices.size).toBe(2)
+  await vi.advanceTimersByTimeAsync(5000)
+  expect([...prices.keys()]).toEqual([REF])
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(prices.size).toBe(0)
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(prices.size).toBe(2)
+  expect(status.at(-1)).toBe(true)
+  stop()
+})

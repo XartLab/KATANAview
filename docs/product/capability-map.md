@@ -71,7 +71,7 @@
 | 项 | 成熟参照 | 现状 | 数据前提 | 优先级 |
 | --- | --- | --- | --- | --- |
 | 盘口梯（DOM） | ATAS Smart DOM：旧表第 5 节 73 行，买卖量、价位合并、点价下单、挂单增减、我的挂单、盈亏列；Bookmap 的 Current Order Book（Bookmap 功能页） | 部分（KATANAview `src/panels/dom`）：买卖量、价位合并、增减、我的挂单有；排队位置、Notes、Rolling Footprint、Sessions 没有（旧表） | 加密 L2 有；A 股五档快照；美股要 L2 源 | P0 保持，A 股五档接入 P0 |
-| 深度热力图 | Bookmap Liquidity Heatmap：限价挂单随时间的热力（Bookmap 功能页）；ATAS Heatmap 模块（旧表第 9 节 34 行） | 有（`src/panels/heatmap`，2D 与 3D，GPU 层）；覆盖层「订单簿热力」没人读（旧表）；设计稿「盘口历史时间 × 价格」一层没有（KatanaUI coverage DOMHeatmap 标部分） | 加密 L2 有，需持续存盘口历史（现为内存）待核对 | P1 |
+| 深度热力图 | Bookmap Liquidity Heatmap：限价挂单随时间的热力（Bookmap 功能页）；ATAS Heatmap 模块（旧表第 9 节 34 行） | 独立面板（`src/panels/heatmap`，2D 与 3D，GPU 层）与主图「订单簿热力」（`src/panels/chart/hud/book-heat.ts`，历史与实时盘口）；DOM 内嵌仍缺 | 加密 L2 有，需持续存盘口历史（现为内存）待核对 | P1 |
 | 深度曲线、订单簿 Delta、流动性与成交量统计 | ATAS DOM Pressure、Delta Divergence 小组件（旧表 34、35 行，没有） | 有（`depth-chart`、`book-delta`、`liquidity-stats`、`volume-stats`、`market-stats`） | 加密有 | 已有 |
 | 成交带 | ATAS Smart Tape、Bid/Ask Tape、All Prices（旧表第 6 节 47 行，40 有） | 有（`tape`、`bid-ask-tape`、`all-prices`） | 加密有；A 股要逐笔（QMT L2） | 已有；A 股 P1 |
 | 足迹图与订单流指标 | ATAS Footprint 全套；Delta、CVD、Cluster Statistic 等（旧表 3.1） | 部分：足迹设置全有，缺 Filters、快选条、Cluster Search（#861）、告警（#831）、放大镜 | 加密逐笔有 | P1 |

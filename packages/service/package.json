@@ -15,7 +15,7 @@
     "./protocol": "./src/protocol.ts"
   },
   "scripts": {
-    "start": "node --no-warnings --experimental-strip-types src/standalone.ts",
+    "start": "node ../data-engine/scripts/build-native.mjs --service && node --no-warnings --experimental-strip-types src/standalone.ts",
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json",
     "katana": "node --no-warnings --experimental-strip-types src/packs/cli.ts",
@@ -41,8 +41,10 @@
     "fflate": "0.8.4",
     "hyparquet": "1.35.1",
     "hyparquet-writer": "0.18.9",
+    "longbridge": "5.2.2",
     "lru-cache": "11.6.0",
     "okx-api": "3.2.11",
+    "opencc-js": "1.4.2",
     "pinyin-pro": "3.29.5",
     "proxy-agent": "8.0.3",
     "proxy-from-env": "2.1.0",

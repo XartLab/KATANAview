@@ -56,6 +56,7 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.boardIntraday': msg`板块盘中曲线`,
   'cn.boardRotation': msg`板块切换走势`,
   'cn.boardIntradayRank': msg`盘中板块榜`,
+  'cn.boardRelay': msg`板块领涨接力`,
   'cn.financials': msg`财务报表`,
   'cn.turnoverProjection': msg`预测成交`,
   'cn.seals': msg`封板盘口`,

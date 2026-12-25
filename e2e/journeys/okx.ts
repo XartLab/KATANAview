@@ -12,7 +12,7 @@ import { startFakeOkx, type FakeOkx } from '../../packages/service/src/dev/fake-
 import { readHandoff, type Handoff } from '../../packages/service/src/handoff.ts'
 import { APP_ORIGIN } from '../local-service-support'
 import { openApp } from '../enter-app'
-import { chart } from './app'
+import { addPanel, chart } from './app'
 
 export type OkxRig = {
   fake: FakeOkx
@@ -101,8 +101,11 @@ export async function connectOkx(page: Page) {
   await page.getByRole('tab', { name: /^账户/ }).click()
   await page.getByRole('region', { name: /^账户/ }).getByRole('button', { name: '连接交易账户' }).click()
   const dialog = page.getByRole('dialog', { name: '连接' })
-  await dialog.getByRole('button', { name: 'OKX 模拟盘', exact: true }).click()
+  await dialog.getByRole('button', { name: 'OKX 实盘', exact: true }).click()
   const form = dialog.getByRole('form', { name: '添加连接' })
+  const demo = form.getByRole('group', { name: '环境' }).getByRole('button', { name: '模拟盘', exact: true })
+  await demo.click()
+  await expect(demo).toHaveAttribute('aria-pressed', 'true')
   await form.getByLabel('API Key', { exact: true }).fill(FAKE_CREDENTIALS.apiKey)
   await form.getByLabel('Secret', { exact: true }).fill(FAKE_CREDENTIALS.apiSecret)
   await form.getByLabel('Passphrase', { exact: true }).fill(FAKE_CREDENTIALS.passphrase)
@@ -116,15 +119,17 @@ export async function pickBtcPerp(page: Page) {
   await chart(page)
     .getByRole('button', { name: /^品种：/ })
     .click()
+  await expect(page.getByRole('textbox', { name: '搜索品种' })).toBeFocused()
   await page.keyboard.type('BTCUSDT')
-  await page.getByRole('button', { name: /^BTCUSDT OKX 永续/ }).click()
+  await page
+    .getByRole('dialog', { name: '品种搜索' })
+    .getByRole('button', { name: /^BTCUSDT\.P OKX 永续/ })
+    .click()
   await expect(chart(page).getByRole('group', { name: 'BTCUSDT.P 图表' })).toBeVisible()
 }
 
 /** 在市场深度那一格里新开一个面板（和它同格、成了前台页签）。 */
 export async function addPanelInDepthCell(page: Page, name: string) {
   await page.getByRole('tab', { name: /^市场深度/ }).click()
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^新面板/ }).hover()
-  await page.getByRole('menuitem', { name, exact: true }).click()
+  await addPanel(page, name)
 }

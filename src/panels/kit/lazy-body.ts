@@ -1,17 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { lazy, type ComponentType } from 'react'
+import { createElement, lazy, type ComponentType } from 'react'
 import type { PanelContext, PanelDialogProps } from './types'
 
-/** 面板主体按需加载：第一次放出这个面板才取它的代码，首屏不带。默认首屏用到的面板（图表、自选、盘口梯、订单、仓位、品种详情、账户）不用它。 */
-export function lazyBody<K extends string>(
-  load: () => Promise<Record<K, ComponentType<{ ctx: PanelContext }>>>,
-  name: K,
-): ComponentType<{ ctx: PanelContext }> {
-  return lazy(async () => {
-    const module = await load()
-    const component: ComponentType<{ ctx: PanelContext }> = module[name]
-    return { default: component }
-  })
+type Body = ComponentType<{ ctx: PanelContext }>
+const loaders = new WeakMap<Body, () => Promise<{ default: Body }>>()
+
+/** 预取只下载模块，不挂面板、不订阅行情。失败时让真正打开面板的那次重试。 */
+export function preloadBody(body: Body) {
+  return loaders
+    .get(body)?.()
+    .catch(() => undefined)
+}
+
+export function lazyBody<K extends string>(load: () => Promise<Record<K, Body>>, name: K): Body {
+  let pending: Promise<{ default: Body }> | undefined
+  let loaded: Body | undefined
+  const resolve = () => {
+    pending ??= load()
+      .then((module) => {
+        loaded = module[name]
+        return { default: loaded }
+      })
+      .catch((error: unknown) => {
+        pending = undefined
+        throw error
+      })
+    return pending
+  }
+  const Lazy = lazy(resolve)
+  // 面板宿主持有同一个入口。预取已完成时，第一次渲染就能显示内容。
+  const DeferredBody: Body = (props) => createElement(loaded ?? Lazy, props)
+  loaders.set(DeferredBody, resolve)
+  return DeferredBody
 }
 
 /** 面板的对话框按需加载：第一次打开才取代码（宿主见 deferred 才挂它，渲染处有 Suspense，没加载好之前什么也不画）。 */

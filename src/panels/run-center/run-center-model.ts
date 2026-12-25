@@ -2,12 +2,16 @@
 // 运行中心（#409）的纯逻辑：把引擎桥的一帧快照拆成界面要的几张表。不碰 React。
 
 import { t } from '@lingui/core/macro'
+import type { StrategyRunDraft } from '../kit/host'
+import { checkParams } from '@katanaview/market/wire/engine-params'
 import type { EngineState } from '../../connections/service/engine'
+import { formatDate } from '../../time/format'
 import type { LedState } from '../../ui/Led'
 import { BUDGET_FIELDS, instanceBudgetSchema } from '@katanaview/market/wire/engine-budget'
 import type { EngineGuardMode, EngineOrderCheck } from '@katanaview/market/wire/engine-orders'
 import type { EngineBudgetState, InstanceBudget } from '@katanaview/market/wire/engine-budget'
 import type {
+  EngineAttachCatalog,
   EngineCatalogEntry,
   EngineInstance,
   EngineInstanceCommand,
@@ -227,6 +231,10 @@ export function recentInterventions(snapshot: EngineSnapshot, limit = 50): Engin
 /** 干预的动作（k-atana engine_node/interventions.py 的 action）；认不得的原样写。 */
 export function interventionActionName(action: string): string {
   switch (action) {
+    case 'instance.create':
+      return t`挂载实例`
+    case 'instance.stop':
+      return t`停止实例`
     case 'stop':
       return t`停止`
     case 'resume':
@@ -278,11 +286,11 @@ export function interventionSourceName(source: string): string {
 
 // ---- 实例（#1478，ADR 0042）：一行一个实例，按钮只给当下合法的，参数表单照 params_schema 生成 ----
 
-/** 实例的状态名：运行、暂停、只停开仓、风控暂停、已停、出错（英文照 Freqtrade、ATAS：Running、Paused、Entries stopped、Risk paused、Stopped、Error）。 */
+/** 实例的状态名（英文照 Freqtrade、ATAS：Running、Paused、Entries stopped、Risk paused、Stopped、Error）。 */
 export function instanceStateName(state: EngineInstanceState): string {
   switch (state) {
     case 'running':
-      return t`运行`
+      return t`运行中`
     case 'paused':
       return t`暂停`
     case 'entries_stopped':
@@ -290,7 +298,7 @@ export function instanceStateName(state: EngineInstanceState): string {
     case 'risk_paused':
       return t`风控暂停`
     case 'stopped':
-      return t`已停`
+      return t`已停止`
     case 'error':
       return t`出错`
   }
@@ -346,6 +354,12 @@ export type InstanceRow = {
   schema: ParamsSchema | null
 }
 
+/** 引擎按 UTC 日汇总成交和盈亏，切换显示时区不会改变统计区间。 */
+export function instanceStatsDay(snapshot: EngineSnapshot): string {
+  const { ts } = snapshot.engine
+  return ts === null ? 'UTC' : `${formatDate(ts, 'utc')} UTC`
+}
+
 export function instanceRows(snapshot: EngineSnapshot): InstanceRow[] {
   return snapshot.instances.map((instance) => {
     const entry = snapshot.catalog.find(
@@ -362,6 +376,11 @@ export function instanceRows(snapshot: EngineSnapshot): InstanceRow[] {
 
 /** 引擎的执行端是实盘（真钱）；回放、模拟撮合、交易所模拟盘都不是。 */
 export const isLiveExec = (exec: string): boolean => exec === 'okx-live'
+
+// crypto_tsmom 的窗口按 K 线根数计算。引擎目录的天数说明只适用于单日线。
+export function barCountParams(strategy: string | undefined, bar: ParamDraft | undefined): boolean {
+  return strategy === 'crypto_tsmom' && typeof bar === 'string' && !!bar && !bar.startsWith('1-DAY-')
+}
 
 /** 参数的标签：引擎给的中文标题接单位；没有标题露出键名。 */
 export function paramLabel(key: string, property: Pick<ParamProperty, 'title' | 'unit'>): string {
@@ -575,6 +594,22 @@ export function engineInstrumentFor(ref: string | null, instruments: readonly st
       return shape && `${parts[0]}${parts[1]}` === raw
     }) ?? null
   )
+}
+
+// 引擎创建接口按编号选策略、只接受首个执行账户。研究结果必须逐项对上这个实际目标。
+export function researchPrefill(catalog: EngineAttachCatalog, draft: StrategyRunDraft, exec: string) {
+  const venue = catalog.venues[0]
+  if (!venue?.account || venue.exec !== exec || (exec !== 'sandbox' && exec !== 'okx-demo'))
+    return { ok: false, message: t`请先连接与研究合约匹配的模拟账户` } as const
+  const entry = catalog.strategies.find((row) => row.id === draft.strategyId)
+  if (!entry?.attachable || entry.version !== draft.version)
+    return { ok: false, message: t`引擎目录没有可挂载的对应策略版本` } as const
+  if (!entry.instrumentParam || engineInstrumentFor(draft.symbol, venue.instruments) !== draft.instrumentId)
+    return { ok: false, message: t`研究合约与执行端的可交易品种不匹配` } as const
+  const checked = checkParams(entry.paramsSchema, draft.params)
+  if (!checked.ok || Object.hasOwn(draft.params, entry.instrumentParam))
+    return { ok: false, message: t`研究参数与引擎策略的参数定义不匹配` } as const
+  return { ok: true, instrument: draft.instrumentId, params: initialDraft(entry.paramsSchema, checked.params) } as const
 }
 
 /** 实例名的建议：策略编号每段的首字母 + 基础币（trend_donchian + BTC-USDT-SWAP.OKX → td_btc），重了加序号。 */

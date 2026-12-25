@@ -6,6 +6,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  container-type: inline-size;
 }
 .kc-health-notice {
   margin: 0;
@@ -318,4 +319,155 @@
   gap: 6px 12px;
   margin: 0;
   padding: 6px var(--inset-x) 4px;
+}
+
+/* 覆盖与停更（#2859）：日 K 体检下面另起一节，节头一行字，下面是同一套画像格与问题行（kc-health-*）。 */
+.kc-coverage {
+  border-top: 1px solid var(--line-200);
+}
+/* 画像格的小字是一句话（「个交易日，落后来源」「逾期 1 · 未到截止 2」）：窄格里折行，不用省略号截掉后半句
+   （#3027 评审：420px 下截成「本机比…」）。keep-all：中文只在标点、空格处折，不把「落后」拆到两行；一个词比格子还宽才硬折。 */
+.kc-coverage .k-stat-hint {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.kc-coverage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 12px var(--inset-x) 4px;
+}
+.kc-coverage-head h3 {
+  margin: 0;
+  color: var(--k-content-primary-foreground);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+}
+.kc-coverage-note {
+  margin: 0;
+  padding: 6px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+  font-size: var(--text-caption-size);
+}
+/* 报告类型、数据集名：一列定宽，后面的日子一列对齐。报告类型最长「半年报」三个字，英文 Half-year 约 9 字宽；数据集名长的截断、title 里是编号。 */
+.kc-coverage-kind {
+  flex: none;
+  width: 9ch;
+  color: var(--k-content-primary-foreground);
+}
+.kc-coverage-table {
+  flex: none;
+  width: 10em;
+  overflow: hidden;
+  color: var(--k-content-primary-foreground);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* 原始行（dl）：样子照上面的 .kc-health-row 表——每格 14ch、字段名小字在上、值右对齐等宽数字；放不下整格折行。 */
+.kc-coverage-raw h5 {
+  margin: 0 0 4px;
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+}
+.kc-coverage-raw dl {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.kc-coverage-raw dl > div {
+  box-sizing: border-box;
+  width: 14ch;
+  padding-left: 16px;
+  text-align: right;
+}
+.kc-coverage-raw dl > div:first-child {
+  padding-left: 0;
+}
+.kc-coverage-raw dt {
+  padding: 2px 0;
+  color: var(--k-content-tertiary-foreground);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+}
+.kc-coverage-raw dd {
+  margin: 0;
+  padding: 2px 0;
+  color: var(--k-content-primary-foreground);
+}
+.kc-coverage-raw dl > div[data-missing] {
+  /* 原因比数字长（英文 The source has no such period）：这一格按字宽，不在 14ch 里折成几行 */
+  width: auto;
+  min-width: 14ch;
+}
+.kc-coverage-raw [data-missing] dd {
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+}
+.kc-coverage-days h5 {
+  margin: 0 0 4px;
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+}
+.kc-coverage-days p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.kc-coverage-days span {
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  background: var(--k-status-neutral-background);
+  color: var(--k-content-primary-foreground);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+.kc-coverage-days[data-lost] span {
+  outline: 1px dashed var(--line-200);
+  outline-offset: -1px;
+  background: none;
+  color: var(--k-content-secondary-foreground);
+}
+
+/* 窄格（#2859 截图里看到的：一行塞不下时类别小签压到「在图上看」上）：问题行折成两行，摘要独占第二行，简称一列不画（品种代码还在，title 里有全名）。
+   560px：品种 12ch、日期、小签与「在图上看」一行放得下、再加简称与摘要就放不下的宽度，按截图量的，显示取舍，待定（#2388）。 */
+.kc-health-toggle {
+  overflow: hidden;
+}
+@container (max-width: 560px) {
+  .kc-health-toggle {
+    flex-wrap: wrap;
+    row-gap: 0;
+    height: auto;
+    padding-block: 4px;
+  }
+  .kc-health-toggle .kc-health-name {
+    display: none;
+  }
+  .kc-health-toggle .kc-health-summary {
+    flex-basis: 100%;
+    padding-left: 16px;
+    white-space: normal;
+  }
+  .kc-health-detail {
+    /* 一列 minmax(0, 1fr)：原始行的表比格子宽时，判据原文照格子宽折行（第一轮截图 420px 里判据被表撑宽、右边截掉） */
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: var(--inset-x);
+    overflow-x: auto;
+  }
+  /* 数据集名、报告类型一列在窄格里不定宽：「炸板池 2026-08-03 ~ 2026-09-30 32 天」一行放得下，天数不单独掉到下一行 */
+  .kc-coverage-table {
+    width: auto;
+    max-width: 7em;
+  }
+  .kc-coverage-kind {
+    width: auto;
+    min-width: 4ch;
+  }
 }

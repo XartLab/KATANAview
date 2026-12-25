@@ -1,0 +1,595 @@
+{
+  "$comment": [
+    "#2859 里 TSP 没有对应实现的几项（单标的停更里不算停更的几种、单标的滞后、财务缺期、每日存档的覆盖）：",
+    "期望值按 #2859 评论写定的口径（https://github.com/XartLab/KATANAview/issues/2859#issuecomment-7727159206）手算，日历是 A 股休市日历（rules-cn.ts，2026 国庆 10-01–10-07、中秋 09-25 休市）。"
+  ],
+  "stale": {
+    "series": [
+      {
+        "instrument": "605990.XSHG",
+        "latest": "2026-10-09",
+        "lastHalted": false
+      },
+      {
+        "instrument": "004998.XSHE",
+        "latest": "2026-09-30",
+        "lastHalted": false
+      },
+      {
+        "instrument": "309790.XSHE",
+        "latest": "2026-10-08",
+        "lastHalted": true
+      },
+      {
+        "instrument": "689990.XSHG",
+        "latest": "2026-09-29",
+        "lastHalted": false,
+        "name": "*ST模拟退"
+      },
+      {
+        "instrument": "920999.BJSE",
+        "latest": "2026-09-30",
+        "lastHalted": false,
+        "sourceLatest": "2026-09-30"
+      },
+      {
+        "instrument": "004997.XSHE",
+        "latest": "2026-09-30",
+        "lastHalted": false,
+        "sourceLatest": null
+      },
+      {
+        "instrument": "600001.XSHG",
+        "latest": "2026-09-28",
+        "lastHalted": false,
+        "sourceLatest": "2026-10-09"
+      }
+    ],
+    "result": {
+      "marketLatest": "2026-10-09",
+      "rows": [
+        {
+          "instrument": "600001.XSHG",
+          "latest": "2026-09-28",
+          "behind": 4,
+          "state": "stale"
+        },
+        {
+          "instrument": "689990.XSHG",
+          "latest": "2026-09-29",
+          "behind": 3,
+          "state": "delisting"
+        },
+        {
+          "instrument": "004997.XSHE",
+          "latest": "2026-09-30",
+          "behind": 2,
+          "state": "source-same"
+        },
+        {
+          "instrument": "004998.XSHE",
+          "latest": "2026-09-30",
+          "behind": 2,
+          "state": "stale"
+        },
+        {
+          "instrument": "920999.BJSE",
+          "latest": "2026-09-30",
+          "behind": 2,
+          "state": "source-same"
+        },
+        {
+          "instrument": "309790.XSHE",
+          "latest": "2026-10-08",
+          "behind": 1,
+          "state": "halted"
+        }
+      ]
+    }
+  },
+  "lag": [
+    {
+      "name": "来源新两个交易日（跨国庆），今天没定版的那根不算",
+      "local": "2026-09-30",
+      "source": ["2026-09-30", "2026-10-08", "2026-10-09", "2026-10-12"],
+      "settled": "2026-10-09",
+      "result": {
+        "sourceLatest": "2026-10-09",
+        "behind": 2
+      }
+    },
+    {
+      "name": "跟上来源",
+      "local": "2026-10-09",
+      "source": ["2026-10-09"],
+      "settled": "2026-10-09",
+      "result": {
+        "sourceLatest": "2026-10-09",
+        "behind": 0
+      }
+    },
+    {
+      "name": "来源回空：来源没有，不当 0",
+      "local": "2026-10-09",
+      "source": [],
+      "settled": "2026-10-09",
+      "result": {
+        "sourceLatest": null,
+        "behind": 0
+      }
+    },
+    {
+      "name": "来源只有没定版的今天",
+      "local": "2026-10-08",
+      "source": ["2026-10-12"],
+      "settled": "2026-10-09",
+      "result": {
+        "sourceLatest": null,
+        "behind": 0
+      }
+    }
+  ],
+  "financials": [
+    {
+      "name": "缺一期；没到截止日的不算缺",
+      "today": "2026-10-08",
+      "listedOn": null,
+      "rows": [
+        {
+          "periodEnd": "2025-06-30",
+          "announceDate": "2025-08-28"
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "announceDate": "2026-03-29"
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "announceDate": "2026-04-28"
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "announceDate": "2026-08-28"
+        }
+      ],
+      "result": {
+        "start": {
+          "periodEnd": "2025-06-30",
+          "from": "source"
+        },
+        "latestPeriod": "2026-06-30",
+        "counts": {
+          "present": 4,
+          "late": 0,
+          "missing": 1,
+          "not-due": 1,
+          "pre-listing": 0
+        },
+        "periods": [
+          {
+            "periodEnd": "2026-09-30",
+            "kind": "q3",
+            "due": "2026-10-31",
+            "announceDate": null,
+            "state": "not-due"
+          },
+          {
+            "periodEnd": "2026-06-30",
+            "kind": "h1",
+            "due": "2026-08-31",
+            "announceDate": "2026-08-28",
+            "state": "present"
+          },
+          {
+            "periodEnd": "2026-03-31",
+            "kind": "q1",
+            "due": "2026-04-30",
+            "announceDate": "2026-04-28",
+            "state": "present"
+          },
+          {
+            "periodEnd": "2025-12-31",
+            "kind": "annual",
+            "due": "2026-04-30",
+            "announceDate": "2026-03-29",
+            "state": "present"
+          },
+          {
+            "periodEnd": "2025-09-30",
+            "kind": "q3",
+            "due": "2025-10-31",
+            "announceDate": null,
+            "state": "missing"
+          },
+          {
+            "periodEnd": "2025-06-30",
+            "kind": "h1",
+            "due": "2025-08-31",
+            "announceDate": "2025-08-28",
+            "state": "present"
+          }
+        ]
+      }
+    },
+    {
+      "name": "截止日当天还能公告，不算缺",
+      "today": "2026-04-30",
+      "listedOn": null,
+      "rows": [
+        {
+          "periodEnd": "2025-09-30",
+          "announceDate": "2025-10-28"
+        }
+      ],
+      "result": {
+        "start": {
+          "periodEnd": "2025-09-30",
+          "from": "source"
+        },
+        "latestPeriod": "2025-09-30",
+        "counts": {
+          "present": 1,
+          "late": 0,
+          "missing": 0,
+          "not-due": 2,
+          "pre-listing": 0
+        },
+        "periods": [
+          {
+            "periodEnd": "2026-03-31",
+            "kind": "q1",
+            "due": "2026-04-30",
+            "announceDate": null,
+            "state": "not-due"
+          },
+          {
+            "periodEnd": "2025-12-31",
+            "kind": "annual",
+            "due": "2026-04-30",
+            "announceDate": null,
+            "state": "not-due"
+          },
+          {
+            "periodEnd": "2025-09-30",
+            "kind": "q3",
+            "due": "2025-10-31",
+            "announceDate": "2025-10-28",
+            "state": "present"
+          }
+        ]
+      }
+    },
+    {
+      "name": "上市前的报告期单列，从上市后第一期查起",
+      "today": "2026-11-02",
+      "listedOn": "2026-05-12",
+      "rows": [
+        {
+          "periodEnd": "2025-12-31",
+          "announceDate": "2026-03-20"
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "announceDate": "2026-08-20"
+        }
+      ],
+      "result": {
+        "start": {
+          "periodEnd": "2026-06-30",
+          "from": "listing"
+        },
+        "latestPeriod": "2026-06-30",
+        "counts": {
+          "present": 1,
+          "late": 0,
+          "missing": 1,
+          "not-due": 0,
+          "pre-listing": 1
+        },
+        "periods": [
+          {
+            "periodEnd": "2026-09-30",
+            "kind": "q3",
+            "due": "2026-10-31",
+            "announceDate": null,
+            "state": "missing"
+          },
+          {
+            "periodEnd": "2026-06-30",
+            "kind": "h1",
+            "due": "2026-08-31",
+            "announceDate": "2026-08-20",
+            "state": "present"
+          },
+          {
+            "periodEnd": "2025-12-31",
+            "kind": "annual",
+            "due": "2026-04-30",
+            "announceDate": "2026-03-20",
+            "state": "pre-listing"
+          }
+        ]
+      }
+    },
+    {
+      "name": "逾期披露单列；更正版取首次公告日；今天之后才公告的不算有",
+      "today": "2026-10-08",
+      "listedOn": null,
+      "rows": [
+        {
+          "periodEnd": "2025-12-31",
+          "announceDate": "2026-05-06"
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "announceDate": "2026-06-10"
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "announceDate": "2026-04-29"
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "announceDate": "2026-10-20"
+        }
+      ],
+      "result": {
+        "start": {
+          "periodEnd": "2025-12-31",
+          "from": "source"
+        },
+        "latestPeriod": "2026-03-31",
+        "counts": {
+          "present": 1,
+          "late": 1,
+          "missing": 1,
+          "not-due": 1,
+          "pre-listing": 0
+        },
+        "periods": [
+          {
+            "periodEnd": "2026-09-30",
+            "kind": "q3",
+            "due": "2026-10-31",
+            "announceDate": null,
+            "state": "not-due"
+          },
+          {
+            "periodEnd": "2026-06-30",
+            "kind": "h1",
+            "due": "2026-08-31",
+            "announceDate": null,
+            "state": "missing"
+          },
+          {
+            "periodEnd": "2026-03-31",
+            "kind": "q1",
+            "due": "2026-04-30",
+            "announceDate": "2026-04-29",
+            "state": "present"
+          },
+          {
+            "periodEnd": "2025-12-31",
+            "kind": "annual",
+            "due": "2026-04-30",
+            "announceDate": "2026-05-06",
+            "state": "late"
+          }
+        ]
+      }
+    },
+    {
+      "name": "北交所新股：上市后第一期起",
+      "today": "2026-10-08",
+      "listedOn": "2026-04-20",
+      "rows": [
+        {
+          "periodEnd": "2026-06-30",
+          "announceDate": "2026-08-22"
+        }
+      ],
+      "result": {
+        "start": {
+          "periodEnd": "2026-06-30",
+          "from": "listing"
+        },
+        "latestPeriod": "2026-06-30",
+        "counts": {
+          "present": 1,
+          "late": 0,
+          "missing": 0,
+          "not-due": 1,
+          "pre-listing": 0
+        },
+        "periods": [
+          {
+            "periodEnd": "2026-09-30",
+            "kind": "q3",
+            "due": "2026-10-31",
+            "announceDate": null,
+            "state": "not-due"
+          },
+          {
+            "periodEnd": "2026-06-30",
+            "kind": "h1",
+            "due": "2026-08-31",
+            "announceDate": "2026-08-22",
+            "state": "present"
+          }
+        ]
+      }
+    },
+    {
+      "name": "退市以后的报告期不查",
+      "today": "2026-10-08",
+      "listedOn": null,
+      "delistedOn": "2026-05-20",
+      "rows": [
+        {
+          "periodEnd": "2025-12-31",
+          "announceDate": "2026-04-25"
+        }
+      ],
+      "result": {
+        "start": {
+          "periodEnd": "2025-12-31",
+          "from": "source"
+        },
+        "latestPeriod": "2025-12-31",
+        "counts": {
+          "present": 1,
+          "late": 0,
+          "missing": 1,
+          "not-due": 0,
+          "pre-listing": 0
+        },
+        "periods": [
+          {
+            "periodEnd": "2026-03-31",
+            "kind": "q1",
+            "due": "2026-04-30",
+            "announceDate": null,
+            "state": "missing"
+          },
+          {
+            "periodEnd": "2025-12-31",
+            "kind": "annual",
+            "due": "2026-04-30",
+            "announceDate": "2026-04-25",
+            "state": "present"
+          }
+        ]
+      }
+    }
+  ],
+  "archive": [
+    {
+      "name": "跟上了，中间缺两天（都还在上游保留期里）",
+      "days": ["2026-09-28", "2026-09-29", "2026-10-09"],
+      "reference": "2026-10-09",
+      "keepFrom": "2026-09-10",
+      "result": {
+        "coverage": {
+          "from": "2026-09-28",
+          "to": "2026-10-09",
+          "days": 3
+        },
+        "behind": 0,
+        "stale": false,
+        "missing": [
+          {
+            "date": "2026-09-30",
+            "recoverable": true
+          },
+          {
+            "date": "2026-10-08",
+            "recoverable": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "停更三个交易日（最晚以后的不另算缺）；保留期以前缺的补不回来；中秋不算缺",
+      "days": ["2026-09-08", "2026-09-11", "2026-09-29"],
+      "reference": "2026-10-09",
+      "keepFrom": "2026-09-10",
+      "result": {
+        "coverage": {
+          "from": "2026-09-08",
+          "to": "2026-09-29",
+          "days": 3
+        },
+        "behind": 3,
+        "stale": true,
+        "missing": [
+          {
+            "date": "2026-09-09",
+            "recoverable": false
+          },
+          {
+            "date": "2026-09-10",
+            "recoverable": true
+          },
+          {
+            "date": "2026-09-14",
+            "recoverable": true
+          },
+          {
+            "date": "2026-09-15",
+            "recoverable": true
+          },
+          {
+            "date": "2026-09-16",
+            "recoverable": true
+          },
+          {
+            "date": "2026-09-17",
+            "recoverable": true
+          },
+          {
+            "date": "2026-09-18",
+            "recoverable": true
+          },
+          {
+            "date": "2026-09-21",
+            "recoverable": true
+          },
+          {
+            "date": "2026-09-22",
+            "recoverable": true
+          },
+          {
+            "date": "2026-09-23",
+            "recoverable": true
+          },
+          {
+            "date": "2026-09-24",
+            "recoverable": true
+          },
+          {
+            "date": "2026-09-28",
+            "recoverable": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "一天都没存",
+      "days": [],
+      "reference": "2026-10-09",
+      "keepFrom": "2026-09-10",
+      "result": {
+        "coverage": null,
+        "behind": 0,
+        "stale": false,
+        "missing": []
+      }
+    }
+  ],
+  "settled": [
+    {
+      "name": "交易日盘中：上一个交易日（跨国庆）",
+      "now": "2026-10-08T03:00:00Z",
+      "cutoff": "15:30",
+      "day": "2026-09-30"
+    },
+    {
+      "name": "交易日 15:30 以后：今天",
+      "now": "2026-10-08T07:30:00Z",
+      "cutoff": "15:30",
+      "day": "2026-10-08"
+    },
+    {
+      "name": "存档的 15:05 定：15:10 已定",
+      "now": "2026-10-08T07:10:00Z",
+      "cutoff": "15:05",
+      "day": "2026-10-08"
+    },
+    {
+      "name": "周六：周五",
+      "now": "2026-10-10T02:00:00Z",
+      "cutoff": "15:30",
+      "day": "2026-10-09"
+    }
+  ]
+}

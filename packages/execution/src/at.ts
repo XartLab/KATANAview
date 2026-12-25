@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 /** 下标一定在范围内的取值；越界是我们的 bug，抛出来，别悄悄变成 undefined。 */
 export function at<T>(values: ArrayLike<T>, index: number): T {
   const value = values[index]

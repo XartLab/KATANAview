@@ -1,0 +1,105 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 回测的离场规则、价格口径与「成交约束」页（#3039）。颜色只走 token，涨跌色是 --pnl-up / --pnl-down（跟用户的涨跌配色）。
+   跟 backtest.css 分开放：那份正被交易列表的改动（#3028）大改，这里不去碰它。 */
+
+.kc-bt-rules {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.kc-bt-basis {
+  flex: none;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bt-basis[data-adjusted='true'] {
+  color: var(--ink-200);
+}
+
+.kc-bt-constraints {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+@container (min-width: 900px) {
+  .kc-bt-constraints {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .kc-bt-constraints > .kc-backtest-note {
+    grid-column: 1 / -1;
+  }
+  .kc-bt-rules-block {
+    grid-column: 2;
+  }
+}
+
+.kc-bt-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.kc-bt-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-bt-heading {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.kc-bt-deferred {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line-100);
+  border-radius: 4px;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-bt-sub {
+  margin-left: var(--space-2);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bt-impact {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-bt-impact[data-tone='up'] {
+  color: var(--pnl-up);
+}
+.kc-bt-impact[data-tone='down'] {
+  color: var(--pnl-down);
+}
+
+.kc-bt-reason[data-deferred='true'] {
+  color: var(--signal-amber);
+}
+
+/* 窄的时候标题要先放得下：口径小字收起（「成交约束」页的规则表里还写着）。 */
+@container (max-width: 640px) {
+  .kc-bt-basis {
+    display: none;
+  }
+}

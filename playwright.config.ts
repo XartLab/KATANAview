@@ -61,6 +61,8 @@ const serviceServer = {
     KATANA_SERVICE_ORIGINS: `${PAGE_ORIGIN},${APP_ORIGIN}`,
     KATANA_SERVICE_HANDOFF: LANES_HANDOFF,
     // 共用服务不连外网的币安（#325）：币安的用例自己起服务、指向本机的假币安。
+    // J01 要验证「配了桥但引擎没起」。测试服务自己拒绝无票据的升级，绝不探测开发机的真实引擎。
+    KATANA_ENGINE_URL: `ws://127.0.0.1:${SERVICE_PORT}/__test/no-engine`,
     KATANA_BINANCE: 'off',
     KATANA_ASHARE: 'off',
     KATANA_ALPACA: 'off',

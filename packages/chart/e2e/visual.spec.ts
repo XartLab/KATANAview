@@ -412,9 +412,16 @@ test('heatmap-terrain', async ({ page }) => {
     let cyan = 0
     let green = 0
     let red = 0
+    // 与 heat.pixel 取同一个设备像素；一帧只回读一次，避免逐点调用 getImageData 12 万次。
+    const canvas = document.querySelector<HTMLCanvasElement>('#stage')!
+    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    const ratio = window.devicePixelRatio || 1
     for (let y = 0; y < 300; y++)
       for (let x = 0; x < 400; x++) {
-        const [r, g, b] = window.heat.pixel(x, y)
+        const at = 4 * (Math.round(y * ratio) * canvas.width + Math.round(x * ratio))
+        const r = data[at]
+        const g = data[at + 1]
+        const b = data[at + 2]
         if (r > 110 && g < 30 && b < 30) wall++
         if (g > 200 && b > 200 && r < 80) cyan++
         if (g - r > 60 && g - b > 40) green++

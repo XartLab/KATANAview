@@ -57,7 +57,6 @@
   padding: 0 0 var(--space-1);
   overflow-x: auto;
   list-style: none;
-  scrollbar-width: thin;
 }
 .kc-ld-card {
   display: flex;
@@ -92,7 +91,7 @@
   outline-offset: 2px;
 }
 .kc-ld-rank {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-num);
 }
 .kc-ld-swatch {
@@ -151,7 +150,6 @@
   padding: 0;
   overflow-y: auto;
   list-style: none;
-  scrollbar-width: thin;
 }
 .kc-ld-member {
   display: grid;
@@ -252,7 +250,6 @@
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 .kc-ld-axis,
 .kc-ld-rows {

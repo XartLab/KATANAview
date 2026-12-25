@@ -10,6 +10,36 @@ const okx = newConnection({ id: 'c1', provider: 'okx', env: 'demo' })
 const reply = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 
 describe('连接的保险箱调用', () => {
+  it('BIT 测试和保存提交相同的 API 模式与公开字段；UTA 不得带入残留的 Access Token', async () => {
+    const fetchImpl = vi.fn((_url: string, _init?: RequestInit) => reply(200, { ok: true, warnings: [] }))
+    const vault = createConnectionVault(endpoint, fetchImpl as unknown as typeof fetch)
+    for (const bitApi of ['securities', 'uta']) {
+      fetchImpl.mockClear()
+      const fields = { bitApi, symbols: 'AAPL.US,MSFT.US' }
+      const bit = newConnection({ id: 'bit1', provider: 'bit', fields })
+      expect(bit.env).toBe('live')
+      expect(bit.autoConnect).toBe(false)
+      await vault.validate(bit, secrets)
+      const result = await saveConnection(vault, bit, secrets, () => {})
+      expect(result.ok).toBe(true)
+      expect(JSON.stringify(result)).not.toContain('SECRET-456')
+      expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([
+        endpoint.url + '/connections/validate',
+        endpoint.url + '/connections/bit1',
+      ])
+      for (const [, init] of fetchImpl.mock.calls) {
+        expect(JSON.parse(init?.body as string)).toEqual({
+          provider: 'bit',
+          env: 'live',
+          ...fields,
+          apiKey: secrets.apiKey,
+          apiSecret: secrets.apiSecret,
+          passphrase: bitApi === 'uta' ? '' : secrets.passphrase,
+        })
+      }
+    }
+  })
+
   it('保存：PUT /connections/<id>，请求体带提供方、环境和三段密钥，Authorization 是服务的 token', async () => {
     const fetchImpl = vi.fn((_url: string, _init?: RequestInit) =>
       reply(200, { connection: {}, warnings: ['key 有交易权限'] }),

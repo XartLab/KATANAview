@@ -442,6 +442,57 @@
 .kc-an-group-progress .kc-an-cell-bar {
   margin-right: 0;
 }
+/* 最强题材的池子明细（#3004）：组头右边一排读数（最高几板、成交额合计），数字等宽、靠右，组与组之间对得齐。 */
+.kc-an-pool-figures {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  color: var(--ink-300);
+}
+.kc-an-pool-figure.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-pool-num {
+  display: inline-block;
+  min-width: 7ch;
+  color: var(--ink-200);
+  text-align: right;
+}
+/* 跨题材的那一段（淡显）：通用的组尾淡色（.kc-an-grid .is-muted *）压不过条形格里数字的涨跌色（.kc-an-cell-bars.is-up 那一层更具体），
+   2026-12-23 在浏览器里看到跨题材的行涨幅还是亮绿、跟主组分不开；这里把数字也退成辅助色（数前的正负号照样说方向）。 */
+.kc-an-pool .kc-an-grid .is-muted .kc-an-cell-num {
+  color: var(--ink-300);
+}
+/* 几天几板的胶囊：样子是 KatanaUI 的连板徽标（k-cn-streak，按板数升档）；断过板的（天数多于板数）只描边、不铺底，跟连板一眼分开。 */
+.kc-an-window[data-broken] {
+  background: none;
+}
+/* 一排题材药丸：第一个是主题材（按它归组），其余淡一档；长题材名在药丸里省略，悬停看全。 */
+.kc-an-themes {
+  display: inline-flex;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.kc-an-theme {
+  flex: none;
+  max-width: 10em;
+  overflow: hidden;
+  padding: 0 6px;
+  border-radius: var(--radius-control);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-theme.is-main {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-100);
+}
 /* 组尾淡的那一段（连板梯队里没接上的）：字退成辅助色，涨跌色也退掉（数前的正负号照样说方向），条减半；
    状态标签照旧（它是字，也是这一行为什么淡的原因）。不用整行 opacity：2026-11-12 量过，跌幅对比掉到 2.3:1，低于 readability.md 的 4.5:1；ink-300 在 graphite 上 7.0:1。 */
 .kc-an-grid .is-muted,
@@ -622,6 +673,10 @@
 }
 
 /* 市场全景条下面的数据时间（#2194）：同涨跌分布柱头上的时间一个写法。 */
+/* 全景条、情绪温度的数取自停住的表（#2874）：停住说明跟数据时间一样缩进，贴在件下面。 */
+.kc-an .kc-stale-note.is-inline.kc-an-pulse-stale {
+  padding: 4px 12px 0;
+}
 .kc-an-pulse-asof {
   display: block;
   padding: 4px 12px;
@@ -633,7 +688,24 @@
 /* 全景条分布柱的区间档名：两端上下两行写，件的省略号不会把它截掉。 */
 .kc-an-bin {
   display: grid;
+  justify-items: center;
   line-height: 1.2;
+}
+/* 上下两行写的档名不用件的省略号（只对单行有用）：210px 的格子里每档 13px 宽，「-7」「-5」这类负数 11px 字要 14px，
+   件的 overflow: hidden 把末一位数切掉 1px 多。居中后两边各伸出不到 1px，落在档与档之间 4px 的空里，不碰旁边的字（#2870）。 */
+.k-dist-label:has(> .kc-an-bin) {
+  overflow: visible;
+}
+/* 开口档（「<」「-7」）与两字档名（「跌」「停」）：平时排一行；柱区窄了上下两行写，不出省略号（#2870）。
+   300px 是推导：两字档名 11px 字要 22px 宽，十一档加十个 4px 间隔要 282px 的柱区；全景条四周各 8px 内边加 1px 边线再加 18px，
+   所以外面的容器（全景条自己，或看板格子）不到 300px 时折。 */
+.kc-an-bin.is-fold {
+  display: inline;
+}
+@container (width < 300px) {
+  .kc-an-bin.is-fold {
+    display: grid;
+  }
 }
 
 /* 时间流（#443）：照长桥「市场异动」，一行时间、名字、类型、数值；新来的一条短暂高亮。形式接近成交流面板。 */

@@ -42,7 +42,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P06 | Panels menu | 面板菜单（顶栏按钮缺失时从这里开，图钉钉回顶栏；含 Watchlist、Editor） | 有 | 「+ › 新面板」是一张平铺的、带搜索框的目录（`panels/CatalogItems.tsx`，#1832），分组有 工具 / 面板 / 终端 / 分析工具 / 组合 / 研究 / 量化 / OpenAlice（`panels/catalog.ts`），目录项图钉钉到顶栏（`AddMenu.tsx`、`App.tsx` pinned，最多 6 个）；Editor 入口在但未实装（见 P12） | — | https://openmarket.xyz/learn/core/terminal/watchlist ；https://openmarket.xyz/wrun/getting-started/the-editor |
 | P07 | 侧面板排列 | 图表旁的侧面板（拖标题重排、拖边缘改宽；开合与宽度按工作区保存） | 有 | 分格布局：拖格子头重排停靠、拖分隔条改宽，布局与比例随工作区存（`split-tree.ts`、`workspace/model.ts`） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P08 | Orderbook panel and DOM（右侧栏） | 右侧栏里的盘口与 DOM（与 Workspace 里的盘口小组件并存） | 部分 | 没有固定右侧栏；市场深度（DOM）是普通面板，可停靠在图表右边（`panels/dom/`） | [#886] | https://openmarket.xyz/learn/order-flow |
-| P09 | Heatmap（顶栏按钮） | 图表上的订单簿热力图开关（顶栏 Heatmap 按钮；Indicators 旁的开关） | 没有 | 有入口：图表「覆盖层 › 订单簿热力」与 Alt+Shift+H 只切 `heatmapLayer`，没有代码读它，图上不画；独立 Heatmap 面板另有（见 C23） | [#838] | https://openmarket.xyz/learn/order-flow ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
+| P09 | Heatmap（顶栏按钮） | 图表上的订单簿热力图开关（顶栏 Heatmap 按钮；Indicators 旁的开关） | 有 | 「指标」旁的火焰按钮、图表「覆盖层 › 订单簿热力」与 Alt+Shift+H 共用开关，按钮显示开关状态 | — | https://openmarket.xyz/learn/order-flow/order-book-heatmap |
 | P10 | Narratives / Markets（终端标签） | 终端里的两个标签（内容文档未写） | 没有 | 无对应面板 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P11 | Objects panel | 图上对象列表（列出全部画线；显示/隐藏、锁定、改名、复制） | 部分 | 目录「对象树」面板（`panels/object-tree/`，#633）常驻列出同组那张图的数据源、比较品种、指标、绘图；指标与比较品种可隐藏、移除，绘图可隐藏、锁定、移除，点名字在图上选中；图表里的「对象树」对话框用同一份列表（`kit/ObjectTreeList.tsx`）。没有改名、复制 | [#886] | https://openmarket.xyz/learn/charting/drawing-tools |
 | P12 | Editor | wrun 脚本编辑器面板（工具条代码图标；Panels 菜单；需登录且邮箱已验证） | 没有 | 有入口：目录「脚本编辑器」、指标库「构建」按钮，都打开未实装卡 | [#939] | https://openmarket.xyz/wrun/getting-started/the-editor |
@@ -181,7 +181,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C20 | TPO：Volume 标签 | 附带成交量剖面（Position；Total/Delta；颜色；阈值；Volume POC/VAH/VAL） | 部分 | TPO 本身不带；可另加「按时段成交量分布」指标（买卖 / 总量 / Delta、POC、价值区线、左右），但不与 TPO 联动 | [#928] | https://openmarket.xyz/learn/order-flow/tpo/settings-reference |
 | C21 | TPO playbook | TPO 用法（VA rotation、80% rule、Breakout、Open location、Poor highs/lows、Single prints、IB extensions、Sessions） | 没有 | 无用法文档；所需结构标记多数没有（见 C18） | [#928] | https://openmarket.xyz/learn/order-flow/tpo/playbook |
 | C22 | Aggregated Hybrid TPO | 跨交易所混合 TPO（时间、量、方向 delta 合到每个价位，聚合主要交易所） | 等后端 | 差多交易所逐笔 | [#935] | https://openmarket.xyz/blog/tpo-and-agg-hybrid-tpo-launch |
-| C23 | Orderbook heatmap（图上） | 订单簿热力图（顶栏按钮；1 秒刷新；HD/4K；Free/Plus 行数；也在指标库） | 部分 | 独立 Heatmap 面板（`panels/heatmap/`）：时间 × 价格挂单热力、成交气泡、15 套色板、2D/3D、打开时补 15 分钟；不能叠在 K 线图上（图表热力层只有入口，见 P09），没有 HD/4K 档 | [#838] | https://openmarket.xyz/blog/second-candlesticks-and-orderbook-heatmaps ；https://openmarket.xyz/blog/summer-2025-update ；https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/order-flow |
+| C23 | Orderbook heatmap（图上） | 订单簿热力图（顶栏按钮；1 秒刷新；HD/4K；Free/Plus 行数；也在指标库） | 部分 | 主图按秒记录订单簿，数据源支持时补 15 分钟。独立面板另有成交气泡、15 套色板与 2D/3D。主图没有 HD/4K 档、分级行数和指标库入口 | [#838] | https://openmarket.xyz/blog/second-candlesticks-and-orderbook-heatmaps ；https://openmarket.xyz/blog/summer-2025-update ；https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/order-flow |
 | C24 | Hyperliquid Liquidation Heatmap / Hyperliquid TP/SL Heatmap | Hyperliquid 强平与止盈止损热力图（由链上持仓算） | 等后端 | 差 Hyperliquid 链上持仓数据 | [#638] | https://openmarket.xyz/blog/liquidation-heatmaps-for-hyperliquid ；https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | C25 | VPVR / VRVP | 可视区成交量剖面（缩放平移即更新；买卖分开、Delta、POC、VA 70%） | 有 | 「可见范围成交量分布」（`volume-profile-visible`）：跟可见区重算，买卖 / 总量 / Delta / 笔数，POC、价值区与价值区线 | — | https://openmarket.xyz/blog/volume-profile-visible-range ；https://openmarket.xyz/learn/indicators |
 | C26 | Indicators（入口与名额） | 指标库入口（顶栏 Indicators、`/`、Ctrl/Cmd+K 超级搜索；计数显示已用名额） | 有 | 工具条「指标」带图上指标数、`/`（`chart/spec.tsx`）、Ctrl/Cmd+K 命令搜索里直接搜指标名（`shell/QuickSearch.tsx`，#697）；不限名额 | — | https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/learn/getting-started/reading-the-interface ；https://openmarket.xyz/download |
@@ -584,11 +584,11 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | S142 | Order API | 下单：long / short / exit（止盈止损、追踪、OCO）、closeAll；读持仓与权益 | 不做 | 同上 | — | https://openmarket.xyz/wrun/strategies/writing-strategies |
 | S143 | Fill simulation | 成交模拟：下一根开盘成交、一根内先碰哪个（悲观模型） | 不做 | 同上 | — | https://openmarket.xyz/wrun/strategies/fill-simulation |
 | S144 | Perps mode | 永续：逐仓保证金、强平、maker / taker、资金费 | 不做 | 同上 | — | https://openmarket.xyz/wrun/strategies/perps |
-| S145 | Tester dock / strip | 回测器停靠图表下方；折叠时一条：名字、权益迷你图、Net、Win、DD、Trades | 没有 | 无；目录「量化 › 回测」是未实装卡（`src/panels/catalog.ts:326`，registry 无 backtest） | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-overview.png |
-| S146 | Overview | 概览：净利、胜率、盈亏比、最大回撤、Sharpe、笔数；权益曲线 + DD 条 + Buy & hold | 没有 | 无 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
-| S147 | Performance | 绩效：Returns、Risk、Trades 三组，多空对比，盈亏分布与连胜连亏 | 没有 | 无 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-performance.png |
-| S148 | Trades | 交易：已平（Exit via、± fill 徽标、可排序、累计）、未平、挂单 | 没有 | 无 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-trades.png |
-| S149 | On the chart | 图上成交标记（Chevron / Bubble / Badge、止损止盈轨、超过 150 笔聚成计数） | 部分 | 回放里有成交箭头（#716、#719 在改） | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
+| S145 | Tester dock / strip | 回测器停靠图表下方；折叠时一条：名字、权益迷你图、Net、Win、DD、Trades | 部分 | 量化研究默认停靠在主图下，支持折叠回测参数。收成带迷你权益的摘要条仍缺（#3136） | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-overview.png |
+| S146 | Overview | 概览：净利、胜率、盈亏比、最大回撤、Sharpe、笔数；权益曲线 + DD 条 + Buy & hold | 部分 | 回测有权益、买入持有、回撤额与回撤率、峰谷恢复区间和区间交易，悬停对准来源图同一根 K 线。胜率、笔数等在已平仓和对照绩效中（#3136、#3146、#3149） | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
+| S147 | Performance | 绩效：Returns、Risk、Trades 三组，多空对比，盈亏分布与连胜连亏 | 部分 | 对照绩效比较策略与基准，已平仓报告和交易时段展示交易结果。分组与连胜连亏未逐项核对 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-performance.png |
+| S148 | Trades | 交易：已平（Exit via、± fill 徽标、可排序、累计）、未平、挂单 | 部分 | 回测保留交易列表、已平仓报告和未平盈亏，区间交易可定位到图表。挂单与成交徽标未逐项核对 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-trades.png |
+| S149 | On the chart | 图上成交标记（Chevron / Bubble / Badge、止损止盈轨、超过 150 笔聚成计数） | 部分 | 图表有价格、持仓区间、开平连线和买卖标记，支持单笔回放（#3142）。大量标记聚合仍缺（#719） | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
 | S150 | Run details / Compare | 运行详情（周期、根数、成交精度、耗时）；多策略对比（归一权益、对比表、合并列、相关） | 没有 | 无 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
 | S151 | Stats reference | 每个统计数的精确公式（收益、交易、风险、成本、永续、多空、模拟质量） | 没有 | 指标口径以引擎结果包为准，前端不重算（#637） | [#637] | https://openmarket.xyz/wrun/strategies/stats-reference |
 
@@ -685,7 +685,7 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 | W16 | Positioning regimes | 每根持仓量变化按谁动着色、状态卡、主导方切换点 | 等后端 | 差持仓量历史 | [#903] | https://openmarket.xyz/wrun/cookbook/overview |
 | W17 | Absorption | 大量单边成交没推动价格的 K 线：框起来，被吸收那边打点 | 部分 | 足迹上的吸收标记有（`studies/clusters.ts`）；独立「吸收」指标有（按柱判，在被吸收那边的极值上打点）；还没有用区间框把吸收那根框起来（R03 引擎已有） | [#606] | https://openmarket.xyz/wrun/cookbook/overview |
 | W18 | Liquidation bursts | 多空强平按 USD 每根堆叠，爆发处按大小画气泡 | 没有 | 模拟市场有强平流，但没进 K 线，指标读不到 | [#832] | https://openmarket.xyz/wrun/cookbook/overview |
-| W19 | Book heat | 订单簿热力画在 K 线后面 | 没有 | 独立热力图面板有；图表上的热力层只有入口（P09） | [#838] | https://openmarket.xyz/wrun/cookbook/overview |
+| W19 | Book heat | 订单簿热力画在 K 线后面 | 有 | 主图底层可画层按采样时刻与挂单价定位，同一画面用同一量尺显示买卖挂单 | — | https://openmarket.xyz/wrun/cookbook/overview |
 | W20 | Liquidation heat | 围绕收盘 64 行网格的估算强平位热力 | 不做 | 用户 2026-10-17 定清算地图类不内置，由 Agent 按需搭（#350） | [#171] | https://openmarket.xyz/wrun/cookbook/overview |
 | W21 | OI liquidation heat | 用持仓量推估仓位，128 行网格，被价格扫过后熄灭 | 不做 | 同上（#350）；且差持仓量历史 | [#171] | https://openmarket.xyz/wrun/cookbook/overview |
 | W22 | Volume footprint | 每根一列足迹，标失衡与 POC | 有 | 图型 Footprint（`render/footprint.ts`），失衡与 POC 描框 | — | https://openmarket.xyz/wrun/cookbook/overview |

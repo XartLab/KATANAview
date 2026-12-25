@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Match backtest drawdowns to price moves.** Hover over the equity curve or drawdown to inspect the corresponding candle on the source chart without changing the view.'
+time: 2026-12-25T01:18:53.1328224+08:00

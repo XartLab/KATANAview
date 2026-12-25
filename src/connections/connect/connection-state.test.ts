@@ -261,3 +261,39 @@ describe('策略引擎（本机进程）', () => {
     )
   })
 })
+
+describe('BIT 账户只读同步', () => {
+  const bit = on({ provider: 'bit', env: 'live', fields: { bitApi: 'securities' } })
+  const server = { id: bit.id, stored: 'ok' as const, active: true, connected: true, link: 'live', warnings: [] }
+  it('账户看这条连接的同步状态，证券模式的行情看 quotes，均不借用 OKX 下单权限', () => {
+    const connected = describeConnection(
+      bit,
+      context({ server, accountLive: false, info: info({ bars: { ok: false } }, { id: 'bit' }) }),
+    )
+    expect(kinds(connected)).toEqual(['connected', 'connected', 'unavailable'])
+    expect(connected.trading.text).toBe('不可下单')
+    for (const row of [
+      null,
+      undefined,
+      { ...server, active: false },
+      { ...server, connected: false },
+      { ...server, link: 'idle' },
+      { ...server, stored: 'unreadable' as const },
+    ]) {
+      const channels = describeConnection(bit, context({ server: row }))
+      expect(channels.account.led).not.toBe('ok')
+      expect(channels.trading.led).toBe('off')
+      expect(channels.market.led).not.toBe('ok')
+    }
+  })
+
+  it('UTA 的账户已连也不显示行情已连，无行情源不影响账户', () => {
+    const uta = { ...bit, fields: { bitApi: 'uta' } }
+    expect(kinds(describeConnection(uta, context({ server })))).toEqual(['unavailable', 'connected', 'unavailable'])
+    expect(kinds(describeConnection(uta, context({ server, info: null })))).toEqual([
+      'unavailable',
+      'connected',
+      'unavailable',
+    ])
+  })
+})

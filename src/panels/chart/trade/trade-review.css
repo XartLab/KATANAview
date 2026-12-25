@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-trade-review {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  pointer-events: auto;
+  padding-left: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-200);
+  font-size: var(--text-body);
+  color: var(--ink-200);
+}

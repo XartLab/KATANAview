@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 监控跟着运行中心滚动。实例、事件的空态保留原来的说明与创建入口。 */
+.kc-monitor-overview.k-sysmon {
+  height: auto;
+}
+.kc-monitor-overview.compact .k-sysmon-links,
+.kc-monitor-overview.compact .k-sysmon-metrics,
+.kc-monitor-overview.no-strategies .k-sysmon-strategies,
+.kc-monitor-overview.no-events .k-sysmon-events,
+.kc-monitor-overview .k-sysmon-metrics:has(.k-sysmon-empty) {
+  display: none;
+}
+.kc-monitor-overview .k-sysmon-link-body {
+  flex-wrap: wrap;
+}
+.kc-monitor-overview .k-sysmon-link-name,
+.kc-monitor-overview .k-sysmon-event-text {
+  overflow-wrap: anywhere;
+}
+
+.kc-mon-diagnostics,
+.kc-run-records {
+  min-height: var(--control-h);
+  height: auto;
+  justify-content: space-between;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.kc-mon-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.kc-mon-diagnostics .kc-mon-checks {
+  flex: 1;
+}
+.kc-mon-diagnostics .kc-mon-checks > :last-child {
+  margin-inline-start: auto;
+  color: var(--k-content-body-foreground);
+}

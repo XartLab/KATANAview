@@ -14,6 +14,7 @@ import {
   type PendingExecution,
   type RejectCode,
   type PaperAccountInput,
+  type PaperSettingsInput,
   type ReplayAccountInput,
   type RiskActionInput,
   type RiskProbeResult as WireRiskProbeResult,
@@ -61,7 +62,7 @@ export type MarginAccountResult = Translated<WireMarginAccountResult>
 export type OrderRequest = OrderRequestInput
 /** 有效期（网关校验账户的场所支不支持）。 */
 export type Tif = NonNullable<OrderRequestInput['tif']>
-export type { PaperAccountInput, PendingExecution, ReplayAccountInput }
+export type { PaperAccountInput, PaperSettingsInput, PendingExecution, ReplayAccountInput }
 
 /** 全平里每一条（账户，品种）的结果。 */
 export type FlattenLeg = { accountId: string; instrument: string; ok: boolean; message: string }
@@ -474,6 +475,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
 
   /** 账户在服务里对应的场所；找场所的规则同网关：QMT 账户只认 provider 为 qmt 的场所。 */
   const venueOf = (account: Account) => {
+    // BIT 只读同步，不借用同为 live 的交易场所。
+    if (account.external?.provider === 'bit') return undefined
     const qmt = account.external?.provider === 'qmt'
     return store.state.venues.find(
       (item) => item.source === account.source && (qmt ? item.provider === 'qmt' : item.provider === undefined),
@@ -505,8 +508,11 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     reverse: (account: string, instrument: string) => command('position.reverse', { account, instrument }),
     flatten: (targets: { accountId: string; instrument: string }[]): Promise<FlattenResult> =>
       command('position.flatten', { targets }),
-    setProtection: (account: string, instrument: string, protection: LegsInput) =>
-      command('protection.set', { account, instrument, ...protection }),
+    setProtection: (
+      account: string,
+      instrument: string,
+      protection: Omit<WithoutCid<'protection.set'>, 'account' | 'instrument'>,
+    ) => command('protection.set', { account, instrument, ...protection }),
     /** 挂着的入场单上挂、改（给价）、撤（null）止盈止损；不给的那一边不动。 */
     setBrackets: (order: string, legs: LegsInput & { nativeAttach?: boolean }) =>
       command('order.brackets', { order, ...legs }),
@@ -519,6 +525,9 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     openPaperAccount: (input: PaperAccountInput) => command('account.paper.open', { input }),
     /** 重置模拟盘账户：挂单撤掉，持仓与成交清空，资金回初始。 */
     resetPaperAccount: (account: string) => command('account.paper.reset', { account }),
+    /** 改模拟盘的费率与滑点（#3044）：只影响之后的成交。 */
+    updatePaperSettings: (account: string, input: PaperSettingsInput) =>
+      command('account.paper.settings', { account, input }),
     resumeReplayAccount: (account: string) => command('account.replay.resume', { account }),
     finishReplayAccount: (account: string) => command('account.replay.finish', { account }),
     deleteReplayRecord: (account: string) => command('account.replay.delete', { account }),
@@ -550,7 +559,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
      * 交易所账户要服务里装了这种来源的场所、账户通道连着（#407）；手工、导入账户没有场所。实盘账户没有场所，下单一律拒。
      */
     tradable: (account: Account): boolean => {
-      if (account.archivedAt !== null) return false
+      if (account.archivedAt !== null || account.external?.provider === 'bit') return false
       if (account.source === 'replay') return store.state.replayAccount === account.id
       // 模拟盘（#1108）：网关装了模拟盘场所就能下单，不依赖账户通道（没有通道，行情用本机服务的实时行情）
       if (account.source === 'paper') return store.state.venues.some((venue) => venue.source === 'paper')

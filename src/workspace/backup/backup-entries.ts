@@ -353,7 +353,7 @@ function ledgerItemRows(item: unknown): IncomingRow[] {
 export const PREF_GROUPS = {
   appearance: ['appearance', 'language', 'translate', 'translations', 'agentReplyLanguage', 'displayZone'],
   hotkeys: ['hotkeys'],
-  sound: ['sound', 'soundEvents', 'alertPrefs'],
+  sound: ['sound', 'soundEvents', 'voice', 'alertPrefs'],
   library: [
     'indicatorFavorites',
     'symbolFavorites',
@@ -368,7 +368,7 @@ export const PREF_GROUPS = {
     'scripts',
     'screens',
   ],
-  trading: ['confirmAbove', 'nativeBracketAttach', 'tradeAccount', 'targets', 'closeMute'],
+  trading: ['confirmAbove', 'nativeBracketAttach', 'tradeAccount', 'viewAccount', 'targets', 'closeMute'],
   notes: ['symbolNotes'],
   datasets: ['datasetSources'],
   panelTemplates: [],

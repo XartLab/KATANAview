@@ -23,6 +23,8 @@ import { useDisplayZone } from '../../time/use-display-zone'
 type Dialog = { type: 'limit'; accountId: string; target: LimitDialogTarget } | { type: 'history' } | { type: 'reset' }
 
 export function LossLimitsBody({ ctx }: { ctx: PanelContext }) {
+  // 内嵌时外层已有台账框。账户未选或已失效时也不能退回全量。
+  if (ctx.instance.kind === 'accounts') return <LossLimitsContent accountId={String(ctx.settings.account ?? '')} />
   return (
     <LedgerFrame ctx={ctx}>
       <LossLimitsContent />
@@ -30,11 +32,12 @@ export function LossLimitsBody({ ctx }: { ctx: PanelContext }) {
   )
 }
 
-function LossLimitsContent() {
+function LossLimitsContent({ accountId }: { accountId?: string }) {
   const { t } = useLingui()
   useDisplayZone()
   const host = usePanelHost()
-  const { accounts, views, now } = useRiskViews()
+  const { accounts, views, now } = useRiskViews(accountId)
+  const scoped = accountId !== undefined
   const status = useSelector(host.execution.store, (state) => state.riskStatus)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -72,10 +75,16 @@ function LossLimitsContent() {
       </header>
       {status === 'unreadable' && (
         <p className="kc-lt-note is-warn" role="alert">
-          {t`风控设置读不出来（被改坏了）：为了不悄悄当作没有限额，先不让改。要重新开始就重置。`}
-          <Button size="sm" variant="danger" onClick={() => setDialog({ type: 'reset' })}>
-            {t`重置风控设置`}
-          </Button>
+          {scoped ? (
+            t`风控设置暂时无法读取，请在独立的风险管理面板中检查。`
+          ) : (
+            <>
+              {t`风控设置读不出来（被改坏了）：为了不悄悄当作没有限额，先不让改。要重新开始就重置。`}
+              <Button size="sm" variant="danger" onClick={() => setDialog({ type: 'reset' })}>
+                {t`重置风控设置`}
+              </Button>
+            </>
+          )}
         </p>
       )}
       <p className="kc-ll-message" role="status">
@@ -83,7 +92,11 @@ function LossLimitsContent() {
       </p>
       <div className="kc-ll-list">
         {accounts.length === 0 ? (
-          <NoAccountsHint />
+          scoped ? (
+            <p className="kc-lt-hint">{t`所选账户暂不可用，请切换账户`}</p>
+          ) : (
+            <NoAccountsHint />
+          )
         ) : (
           accounts.map((account) => {
             const view = views.get(account.id)
@@ -106,17 +119,21 @@ function LossLimitsContent() {
               <p key={account.id} className="kc-lt-hint">
                 {t`${account.name}：单不是在这里下的（手工、导入的账户只记已经发生的成交），没有限额，限额管不到它。`}
               </p>
+            ) : scoped ? (
+              <p key={account.id} className="kc-lt-hint">{t`该账户当前没有风险视图。`}</p>
             ) : null
           })
         )}
       </div>
-      <footer className="kc-ll-foot-line">
-        <span>{t`${plural(count, { other: '# 条限额' })} · 越限 ${breached} · 接近 ${near}`}</span>
-        <span>{t`越限时由本机服务自己拒单、锁账户，这里只显示和改设置`}</span>
-        <span>
-          {t`日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。当前值用最新价算，标「估算」`}
-        </span>
-      </footer>
+      {(!scoped || views.size > 0) && (
+        <footer className="kc-ll-foot-line">
+          <span>{t`${plural(count, { other: '# 条限额' })} · 越限 ${breached} · 接近 ${near}`}</span>
+          <span>{t`越限时由本机服务自己拒单、锁账户，这里只显示和改设置`}</span>
+          <span>
+            {t`日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。当前值用最新价算，标「估算」`}
+          </span>
+        </footer>
+      )}
       {dialog?.type === 'limit' && opened && openedView && (
         <LimitDialog
           account={opened}
@@ -126,7 +143,7 @@ function LossLimitsContent() {
           onDone={setMessage}
         />
       )}
-      {dialog?.type === 'reset' && (
+      {!scoped && dialog?.type === 'reset' && (
         <ResetDialog
           onConfirm={() => {
             void host.execution.risk

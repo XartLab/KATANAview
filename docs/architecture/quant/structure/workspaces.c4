@@ -1,0 +1,101 @@
+specification {
+  element actor
+  element system
+  element container
+  element store
+  element component
+  tag external
+  tag business
+  tag contract
+}
+
+model {
+  trader = actor '交易员' {
+    description '研究策略，监督运行并复核交易结果'
+  }
+  katana = system 'KATANA 工作台' {
+    description '区分研究结果和实际回报，按策略实例解释交易'
+    browser = container '浏览器工作台' {
+      technology 'React · KatanaUI'
+      description '组织研究与运行工作区，联动图表和交易记录'
+
+      research = component '量化研究' {
+        #business
+        description '用历史行情验证策略，记录样本范围和成本假设'
+      }
+      run = component '策略运行' {
+        #business #contract
+        description '核对启动条件，选择并监控执行实例'
+      }
+      review = component '成交复盘' {
+        #business #contract
+        description '核实实例归属，追踪订单并解释一笔交易的成本'
+      }
+      chart = component '联动图表' {
+        description '展示行情并定位选中的交易区间'
+      }
+      ledger = component '交易台账' {
+        description '按账户汇集委托和逐笔成交记录'
+      }
+    }
+    service = container '工作台本机服务' {
+      technology 'Node.js · WebSocket'
+      description '承接脚本回测，转发行情、控制请求和交易回报'
+    }
+  }
+  uta = system 'UTA 行情' {
+    #external
+    description '提供市场数据与合约标识'
+  }
+  okx = system 'OKX 行情' {
+    #external
+    description '提供交易所 K 线、逐笔与完整盘口'
+  }
+  engine = system 'KATANA 模拟引擎' {
+    #external
+    description '托管策略实例，负责账户、撮合和持仓'
+  }
+  trader -> katana '检验策略并监督执行'
+  katana -> uta '补充报价与盘口'
+  katana -> okx '订阅交易所行情'
+  katana -> engine '管理实例并核对回报'
+  engine -> uta '订阅策略行情'
+
+  trader -> katana.browser '操作工作区'
+  katana.browser -> katana.service '请求行情、回测与执行服务'
+  katana.service -> uta '补充报价与五档'
+  katana.service -> okx '订阅交易所行情'
+  katana.service -> engine '转发控制并订阅回报'
+
+  trader -> katana.browser.research '检验策略'
+  trader -> katana.browser.run '确认启动并监控'
+  trader -> katana.browser.review '追查交易'
+  katana.browser.research -> katana.browser.chart '读取研究区间与价格'
+  katana.browser.research -> katana.service '请求脚本回测'
+  katana.browser.research -> katana.browser.run '带入待核对参数'
+  katana.browser.run -> katana.service '控制实例并查询心跳'
+  katana.browser.run -> katana.browser.review '指定实例'
+  katana.browser.review -> katana.service '查询实例回报'
+  katana.browser.review -> katana.browser.ledger '核对成交明细'
+  katana.browser.review -> katana.browser.chart '定位交易'
+  katana.browser.ledger -> katana.service '同步账户交易'
+  katana.browser.chart -> katana.service '订阅品种行情'
+}
+
+views {
+  view index {
+    title '系统上下文图 · KATANA 量化工作台'
+    description '在 OKX 和 UTA 并用的场景中，工作台和策略各向谁取行情？'
+    include *
+  }
+  view katanaView of katana {
+    title '容器图 · 工作台与本机服务'
+    description '浏览器如何取得行情、回测结果与执行回报？'
+    include *
+  }
+  view browserView of katana.browser {
+    title '组件图 · 量化研究、策略运行与成交复盘'
+    description '研究参数交给谁，实例成交如何与账户台账核对？'
+    include *
+  }
+}

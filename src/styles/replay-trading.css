@@ -48,45 +48,26 @@
   padding: 0 12px 12px;
   overflow: auto;
 }
-/* 概览的 KPI 行（组件卡 PerformanceReport）：6 格一行，格间 6px；窄了折成 3 + 3，最窄折成 2 × 3，不把数字挤断。 */
-.kc-rt-kpi {
-  container-type: inline-size;
-}
-.kc-rt-kpi-row {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
-}
 .kc-rt-kpi-cell {
-  display: flex;
+  display: grid;
   min-width: 0;
 }
-.kc-rt-kpi-cell .k-lcd {
-  flex: 1;
+.kc-rt-kpi-cell .k-metric-value {
+  font-size: var(--text-title-size);
+  overflow-wrap: anywhere;
 }
-@container (max-width: 640px) {
-  .kc-rt-kpi-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.kc-rt-kpi-cell [data-tone='up'] .k-metric-value {
+  color: var(--pnl-up);
 }
-/* 最窄（320px 布局，面板内宽约 300px）：3 列每格只剩 90px 上下，LCD 数字与小字写不下；折成 2 列，每格约 145px。
-   格子再窄时（比如面板更窄）文字被格子收住、尾部省略，不盖到隔壁格。 */
-@container (max-width: 380px) {
-  .kc-rt-kpi-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.kc-rt-kpi-cell [data-tone='down'] .k-metric-value {
+  color: var(--pnl-down);
 }
-.kc-rt-kpi-cell .k-lcd {
-  overflow: hidden;
+.kc-rt-kpi-cell .k-live-flash[data-flash] {
+  animation: none;
 }
-.kc-rt-kpi-cell .k-lcd .v,
-.kc-rt-kpi-cell .k-lcd .n {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* 小字可以写两行（笔数那格的「未平仓：多 1」，#1680）：按换行显示，不折行 */
-.kc-rt-kpi-cell .k-lcd .n {
-  white-space: pre;
+/* #1680：已平仓和未平仓各占一行。 */
+.kc-rt-kpi-cell .k-metric-foot {
+  white-space: pre-wrap;
 }
 .kc-rt-page.is-trades {
   overflow: hidden;
@@ -222,11 +203,180 @@
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
+/* 原装票据自带内边距和字号；工作台只排品种和账户。 */
+.kc-ot.kc-paper-ticket {
+  gap: 0;
+  padding: 0;
+}
+.kc-paper-ticket > .kc-ot-top,
+.kc-paper-ticket > .kc-ot-feedback {
+  align-items: center;
+  padding-inline: var(--space-3);
+}
+.kc-paper-ticket .kc-ot-symbol {
+  flex: 1;
+}
+.kc-paper-ticket > .kc-ot-top > :is(.k-sel, .kc-ot-account) {
+  min-width: 0;
+  max-width: 48%;
+}
+/* 只截名称，保留下拉箭头、触发器的键盘焦点环和完整模式牌。 */
+.kc-paper-ticket > .kc-ot-top > .kc-ot-account,
+.kc-ot :is(.kc-ot-top, .kc-ot-block) > .k-sel [data-slot='select-value'] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ot :is(.kc-ot-top, .kc-ot-block) > .k-sel [data-slot='select-icon'] {
+  flex: none;
+}
+/* A 股模拟盘的成交时机与集合竞价单（#3044）：跟 KatanaUI 票据同一套内边距（左右 16、上 12），读数按数字等宽右对齐；
+   颜色只用 token：方向跟 --pnl-up / --pnl-down（随全局红涨绿跌），说明卡用票据的分组底（--k-container-subtle-background）。 */
+.kc-auction-timing {
+  padding: var(--space-2) var(--space-3) 0;
+}
+.kc-auction-timing .k-seg {
+  display: flex;
+}
+.kc-auction-timing .k-seg button {
+  flex: 1;
+  justify-content: center;
+}
+.kc-auction {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 16px;
+  font: var(--text-data) var(--font-sans);
+}
+.kc-auction p {
+  margin: 0;
+}
+.kc-auction-size {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-auction-field {
+  flex: 1;
+  min-width: 0;
+  height: var(--k-size-base);
+}
+.kc-auction-field input {
+  font-variant-numeric: tabular-nums;
+}
+.kc-auction-field:has(input[aria-invalid='true']) {
+  box-shadow: inset 0 0 0 1px var(--signal-red);
+}
+.kc-auction-hint {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auction-when {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--accent);
+  border-radius: var(--radius-inner);
+  background: var(--k-container-subtle-background);
+}
+.kc-auction-when b {
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-auction-when span {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auction-est {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.kc-auction-est > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.kc-auction-est dt {
+  color: var(--ink-300);
+}
+.kc-auction-est dt small {
+  margin-left: 6px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  opacity: 0.8;
+}
+.kc-auction-est dd {
+  margin: 0;
+  color: var(--ink-200);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-auction-est-head {
+  padding-bottom: 2px;
+}
+.kc-auction-est-head dt {
+  color: var(--ink-200);
+  font-weight: 600;
+}
+.kc-auction-est-head dd {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auction-est-total {
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+}
+.kc-auction-est-total dt,
+.kc-auction-est-total dd {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-auction-issue {
+  color: var(--signal-red);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auction .k-btn.kc-ot-submit {
+  width: 100%;
+}
+/* 品种 96（与标题栏同宽）、选择框 120、模式牌约 40、两处间距各 8。
+   放不下时品种由标题栏显示；回放品种和标题不同时必须保留。 */
+@container kc-ticket-heading (max-width: 272px) {
+  .kc-ot-symbol:not([data-distinct]) {
+    display: none;
+  }
+  .kc-paper-ticket > .kc-ot-top > :is(.k-sel, .kc-ot-account) {
+    flex: 1;
+    max-width: none;
+  }
+}
+/* OpenMarket 桌面交易栏（2026-12-22 量自 route-core-BOlF3qot.js、HLTradeTicketPanel-CBumpshw.css）：
+   初宽 316，字段间距 8，头部至少 40，类型页签至少 30。宽度跟面板走，保留宽松模式原间距。 */
+.kc-ot[data-density='compact'] {
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+.kc-ot[data-density='compact'] .kc-ot-exits {
+  padding-top: var(--space-2);
+}
+.kc-ot[data-density='compact'] .kc-ot-pick {
+  padding-inline: var(--space-1);
+}
 .kc-ot p {
   margin: 0;
 }
 .kc-ot-top {
+  container: kc-ticket-heading / inline-size;
   display: flex;
+  min-height: 40px;
   align-items: flex-start;
   gap: var(--space-2);
 }
@@ -244,11 +394,14 @@
   white-space: nowrap;
 }
 .kc-ot-account {
+  overflow-wrap: anywhere;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
 /* 模式牌：点阵字的短标签（组件卡 OrderTicket 的账户牌），回放是蓝色描边 */
 .kc-ot-mode {
+  flex: none;
+  white-space: nowrap;
   padding: 2px 6px;
   border: 1px solid var(--signal-blue);
   border-radius: var(--radius-inner);
@@ -344,6 +497,7 @@
   display: flex;
 }
 .kc-ot-type .k-seg button {
+  min-height: 30px;
   flex: 1;
   justify-content: center;
 }
@@ -411,6 +565,12 @@
   color: var(--bg-000);
   filter: brightness(1.1);
 }
+.kc-ot-submit-main,
+.kc-ot-submit-sub {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .kc-ot-submit-main {
   font: var(--text-body) var(--font-sans);
   font-weight: 600;
@@ -427,8 +587,16 @@
   flex: 1;
   justify-content: center;
 }
+.kc-ot-price-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
 .kc-ot-picks {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
 }
 .kc-ot-pick {
@@ -475,7 +643,7 @@
 }
 .kc-ot-reads {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2px var(--space-3);
   margin: 0;
   font: var(--text-caption) var(--font-sans);
@@ -489,9 +657,12 @@
   grid-column: 1 / -1;
 }
 .kc-ot-reads dt {
+  flex-shrink: 0;
   color: var(--ink-300);
 }
 .kc-ot-reads dd {
+  overflow-wrap: anywhere;
+  text-align: right;
   margin: 0;
   color: var(--ink-100);
 }
@@ -504,7 +675,24 @@
   display: none;
 }
 /* 两颗下单钮并排：开多（绿）在左、开空（红）在右，跟 OKX 一样；按钮下一行是这一边的估算或下不了的原因 */
+.kc-ot-feedback,
+.kc-ot-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ot > * {
+  flex-shrink: 0;
+}
 .kc-ot-gos {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: var(--space-1);
+  background: var(--tile);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { listenHttp } from '../listen-http.ts'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire/engine'
@@ -109,7 +110,7 @@ async function receiver(status = 200) {
       response.end('{}')
     })
   })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  await listenHttp(server)
   servers.push(server)
   return { received, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}` }
 }

@@ -2,7 +2,7 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { useSyncExternalStore } from 'react'
-import type { BacktestResult } from '../../../connections/sources/research'
+import type { BacktestExits, BacktestResult } from '../../../connections/sources/research'
 
 // 图上策略脚本的回测结果（M3，#1993）：图表把每个策略图层的结果登在这里，「回测」面板（策略报告）读它。
 // 面板之间不互相引入（.dependency-cruiser.cjs），所以经 kit 这一层；是同一个窗口里的运行状态，不存档（结果随时可由图上同一段 K 线重算）。
@@ -34,12 +34,32 @@ export type RunConstraints =
     }
   | { kind: 'off'; reason: 'not-ashare' | 'user' | 'engine' }
 
-/** 回测面板里改的、图上重跑要用的选项（面板之间不互相引入，经这一层）。 */
-export type StrategyOptions = { ashare: boolean }
+/**
+ * 回测面板里改的、图上重跑要用的选项（面板之间不互相引入，经这一层）。exits 是离场规则（#3039）；
+ * slippageTicks 是滑点跳数，null 是按脚本声明里的 slippage。
+ */
+export type StrategyOptions = { ashare: boolean; exits: BacktestExits; slippageTicks: number | null }
+
+export const NO_EXITS: BacktestExits = { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: null }
+
+const sameOptions = (a: StrategyOptions, b: StrategyOptions) =>
+  a.ashare === b.ashare &&
+  a.slippageTicks === b.slippageTicks &&
+  a.exits.stopLossPercent === b.exits.stopLossPercent &&
+  a.exits.takeProfitPercent === b.exits.takeProfitPercent &&
+  a.exits.maxHoldDays === b.exits.maxHoldDays
+
+/**
+ * 回测用的价格口径（#3039）：回测拿的就是图上那段 K 线，adjust 是图上实际的复权方式（数据源不支持、柱从逐笔建时是 none）；
+ * source 是那张图的数据源编号，报告按它取最近一次因子的日期。
+ */
+export type PriceBasis = { adjust: 'none' | 'forward' | 'backward'; source: string | null }
 
 export type StrategyRun = {
   /** `${图表面板 id}:${图层 id}`。 */
   key: string
+  /** 复盘定位允许图表补历史，但必须保持策略和计价设置一致。 */
+  configKey?: string
   /** 谁跑的：本机服务里的脚本策略，或 Worker 里的 Pine 策略（两路各管各的清理）。 */
   origin: 'script' | 'pine'
   chartId: string
@@ -58,6 +78,11 @@ export type StrategyRun = {
   /** 买入持有的基准要的价格：第一根的开盘、每根的收盘。 */
   prices?: { firstOpen: number; closes: readonly number[] }
   constraints?: RunConstraints
+  /** 回测的价格口径（复权方式与最近一次因子日期）；Pine 路径没有。 */
+  basis?: PriceBasis
+  /** 这次带进去的离场规则与滑点（跳数、最小价位），报告写明；Pine 路径没有。 */
+  exits?: BacktestExits
+  slippage?: { ticks: number; tick: string }
   /** 日线基准（沪深 300）的品种；没有是这个品种没有对应的基准。 */
   benchmarkSymbol?: string
   /** 图表周期的粗细：intraday 日内，daily 日线，coarse 周线及更粗（没有日频收益，日频年化、夏普、索提诺不算）。没给按日线看。 */
@@ -100,12 +125,12 @@ const subscribe = (listener: () => void) => {
 }
 const snapshot = () => runs
 
-let options: StrategyOptions = { ashare: true }
+let options: StrategyOptions = { ashare: true, exits: NO_EXITS, slippageTicks: null }
 const optionListeners = new Set<() => void>()
 
 /** 回测面板把选项登在这里，图上的策略跟着重跑（只在值变了才通知）。 */
 export function setStrategyOptions(next: StrategyOptions) {
-  if (next.ashare === options.ashare) return
+  if (sameOptions(next, options)) return
   options = next
   for (const listener of optionListeners) listener()
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useEffectEvent, useState } from 'react'
 import { usePanelHost } from '../kit/host'
+import type { PanelInstance } from '../kit/types'
 import type { LinkMessage, OrderDraftLook, OrderEditLook } from '../kit/link-bus'
 
 // 下单面板跟同组图表的来回（照 TradingView 新版）：面板正在填的那张单报给图（图上画草稿药丸），图上拖草稿、拖出止盈止损的价报回来；
@@ -9,22 +10,36 @@ import type { LinkMessage, OrderDraftLook, OrderEditLook } from '../kit/link-bus
 export type DraftField = 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss'
 
 export function useChartDraft(
-  widgetId: string,
+  { id: widgetId, group }: PanelInstance,
+  accountId: string,
   instrument: string,
   look: OrderDraftLook | null,
   onMove: (field: DraftField, price: string) => void,
+  onDismiss?: () => void,
 ): { edit: OrderEditLook | null; decide: (confirm: boolean) => void } {
   const host = usePanelHost()
   // 记下是哪个品种的改单：换了品种就不算
   const [heardEdit, setEdit] = useState<{ symbol: string; edit: OrderEditLook | null }>({ symbol: '', edit: null })
   const edit = heardEdit.symbol === instrument ? heardEdit.edit : null
-  const signature = look ? [look.field, look.price, look.qty, look.title, look.takeProfit, look.stopLoss].join('|') : ''
+  const signature = look
+    ? [
+        look.accountId,
+        look.market,
+        look.field,
+        look.price,
+        look.qty,
+        look.title,
+        look.takeProfit,
+        look.stopLoss,
+        JSON.stringify(look.paper),
+      ].join('|')
+    : ''
   const publish = useEffectEvent(() =>
     host.link.publish(widgetId, { type: 'orderDraft', symbol: instrument, draft: look }),
   )
   useEffect(() => {
     publish()
-  }, [signature, instrument])
+  }, [signature, instrument, group, widgetId])
   useEffect(
     () => () => host.link.publish(widgetId, { type: 'orderDraft', symbol: instrument, draft: null }),
     [host, widgetId, instrument],
@@ -32,8 +47,22 @@ export function useChartDraft(
   const moved = useEffectEvent(onMove)
   const heard = useEffectEvent((message: LinkMessage) => {
     if (message.type === 'orderDraftAsk') publish()
-    else if (message.type === 'orderDraftMove' && message.symbol === instrument) moved(message.field, message.price)
-    else if (message.type === 'orderEdit' && message.symbol === instrument)
+    else if (
+      message.type === 'orderDraftDismiss' &&
+      message.symbol === instrument &&
+      message.accountId === accountId &&
+      look?.paper
+    )
+      onDismiss?.()
+    else if (
+      message.type === 'orderDraftMove' &&
+      message.symbol === instrument &&
+      look &&
+      message.accountId === accountId
+    ) {
+      if (look.market && (message.field === 'price' || message.field === 'stopPrice')) return
+      moved(message.field, message.price)
+    } else if (message.type === 'orderEdit' && message.symbol === instrument)
       setEdit({ symbol: message.symbol, edit: message.edit })
   })
   useEffect(() => host.link.subscribe(widgetId, heard), [host, widgetId])

@@ -93,6 +93,8 @@ export function WorkspaceQuickMenu({
         side="bottom"
         align="start"
         sideOffset={2}
+        // 顶栏定位点宽度为零，组件库默认会把它当作已滚出视口而隐藏菜单。
+        hideWhenDetached={false}
         className="kc-workspace-quick"
         aria-label={t`工作区快捷菜单`}
         onCloseAutoFocus={(event) => {

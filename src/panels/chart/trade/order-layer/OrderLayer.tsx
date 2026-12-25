@@ -3,9 +3,11 @@ import { useLingui } from '@lingui/react/macro'
 import type { ChartApi, PriceLine, PriceLineDragEvent } from '@katanaview/chart'
 import type { ExitLegName } from '@katanaview/ledger'
 import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from 'react'
+import { Button } from '../../../../ui/Button'
+import '../../../../styles/chart-trade-lines.css'
 import { token } from '../../appearance/css-token'
 import { hasPnl } from '../position-pnl'
-import { entrySideHint, entrySideOk, legSideOk, sideHint } from '../trade-actions'
+import { entrySideHint, entrySideOk, legMoveHint, legSideOk, sideHint } from '../trade-actions'
 import {
   CLOSE_SUFFIX,
   CONFIRM_SUFFIX,
@@ -18,16 +20,16 @@ import {
   TAG_SUFFIX,
   type TradeLineSpec,
 } from '../trade-overlay'
-import type { OrderLayerProps } from './order-layer-contract'
+import type { OrderLayerProps, TicketLines } from './order-layer-contract'
 import { COMMITTING_OPACITY, IDLE, pillLook, pillStep, UNDO_MS, type PillEvent, type PillState } from './pill-state'
-import { columnOf, spreadLabels } from './label-spread'
-import { draftPill, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
+import { arrangeLines } from './line-layout'
+import { draftPill, legPnlAt, legPreview, syncTradeLines, UNDO_BUTTONS, type TradeLineEntry } from './trade-lines'
 
 // 图上订单层（#253，照 TradingView 2026-12 版图上下单）：委托药丸、持仓标签条与 TP / SL 把手、拖出来的止盈止损草稿药丸。
 // 委托药丸的状态在 pill-state.ts：拖到新价松手，要确认的进待定（⟲ 放回、✓ 确认），不要确认的直接改、留几秒 ⟲ 撤销；在途半透明，没成沿弹簧滑回原价。
 // 止盈止损把手：按住持仓标签条上的 TP / SL 往外拖，预览线 1:1 跟手、吸附到最小价位、写预计盈亏；放在最新价错的一边变淡、写原因，松手弹回不发单；
 // 发出去等回答时半透明写「提交中」，成了等那一边的线接上再摘，没成滑回标签条；超过确认门槛的留草稿药丸（⟲ 放弃、✓ 确认）。
-// 挂单药丸（照 TradingView）：悬停、待定时上下露出 TP / SL 虚线小块，拖出来按入场价 × 数量写预计盈亏、按入场价判一边，松手挂在这张单上
+// 挂单药丸（照 TradingView）：上下显示可拖出的 TP / SL 虚线小块，拖出来按入场价 × 数量写预计盈亏、按入场价判一边，松手挂在这张单上
 // （同一条确认门槛：超过的留草稿 ⟲ ✓）；挂上的腿在入场单成交前是虚框，之后实框，能拖着改价、✕ 撤。
 // 只认契约（order-layer-contract.ts）：线从哪来、单怎么发由宿主给。
 
@@ -65,7 +67,9 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   const legLine = (leg: ExitLegName, entry?: string) => {
     const orderId = entry ? entryLine(entry)?.entry?.orderId : undefined
     return specs.find((item) =>
-      orderId ? item.bracket?.entry === orderId && item.leg === leg : item.protection && item.leg === leg,
+      orderId
+        ? item.bracket?.entry === orderId && item.leg === leg
+        : item.protection && item.draggable && item.leg === leg,
     )
   }
   const undoLine = liveUndo ? (legLine(liveUndo.leg, liveUndo.entry)?.id ?? null) : null
@@ -77,9 +81,12 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
         item.title,
         item.body,
         item.bodyTone,
+        item.positionSide ?? item.entry?.side ?? '',
         item.chips.map((chip) => `${chip.key}${chip.draggable ? '*' : ''}`).join(','),
         item.step ?? '',
         item.bracket?.armed ?? '',
+        item.bracket?.remaining ?? '',
+        item.paperExit?.qty ?? '',
         item.interactive,
         item.draggable,
         JSON.stringify(item.look ?? null),
@@ -88,6 +95,8 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     .join(';')
 
   const entries = useRef(new Map<string, TradeLineEntry>())
+  const ticket = useRef<TicketLines>(new Map())
+  const [outside, setOutside] = useState(0)
   const ghost = useRef<PriceLine | null>(null)
   /** 已经发出去的把手预览线：等那一边的线画出来再摘（不闪一下空），等太久也摘。 */
   const sent = useRef<{
@@ -154,7 +163,12 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   const paintPill = (entry: TradeLineEntry, state: PillState) => {
     const look = pillLook(state)
     entry.hold = look.hold
-    entry.line.applyOptions({ buttons: look.buttons, tagDashed: look.dashed, opacity: look.opacity })
+    entry.line.applyOptions({
+      buttons: look.buttons,
+      tagDashed: look.dashed,
+      opacity: look.opacity,
+      draggable: state.kind === 'committing' ? false : entry.spec.draggable,
+    })
     const target = look.price ?? entry.spec.price
     if (entry.dragging) return
     // 放回、没成：沿弹簧滑回去；待定、提交中按住拖到的价
@@ -164,6 +178,8 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   }
   const stepPill = (id: string, event: PillEvent) => {
     const next = pillStep(pillOf(id), event)
+    // 在途时忽略后续拖动和重复确认，同一笔改价只发一次。
+    if (next === pillOf(id)) return
     setPill(id, next)
     if (next.kind === 'committing') commitPill(id)
   }
@@ -178,9 +194,6 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     const line = legLine(leg, entry)
     return line ? priceText(line.price) : null
   }
-  /** 一条止盈止损线成交在 price 上的盈亏：挂在入场单上的按入场价 × 数量，持仓上的按持仓。 */
-  const legPnl = (spec: TradeLineSpec | undefined, price: number) =>
-    spec && (spec.entry || spec.bracket) ? ports.legPnlAt(spec, price) : ports.pnlAt(price)
   const sendLeg = (leg: ExitLegName, price: number | null, entry?: string) => {
     const host = entryLine(entry)
     if (entry) return host ? ports.attachLeg(host, leg, price) : Promise.resolve({ ok: false })
@@ -195,16 +208,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     const color = leg === 'stopLoss' ? down : up
     if (event.phase === 'start') {
       dropGhost()
-      ghost.current = chart.createPriceLine({
-        price: event.price,
-        color,
-        lineStyle: 'dashed',
-        title: exitLegName(leg),
-        tag: true,
-        tagStyle: 'pill',
-        tagDashed: true,
-        tagAlign: spec.align,
-      })
+      ghost.current = chart.createPriceLine(legPreview(event.price, exitLegName(leg), color))
       return
     }
     if (event.phase === 'move') {
@@ -249,19 +253,25 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
       const entry = entries.current.get(spec.id)
       // 拖着时标签条第二段换成「放在这个价会赚赔多少」，松手后换回数量
       if (event.phase === 'start') {
+        if (entry?.line.options().tagShift) entry.line.applyOptions({ tagShift: 0 })
         if (spec.id === undoLine) setUndo(null)
         return stepPill(spec.id, { type: 'dragStart', price: event.price })
       }
+      const hint = legMoveHint(spec, event.price, specs, protection)
       if (event.phase === 'move') {
         stepPill(spec.id, { type: 'dragMove', price: event.price })
-        const shown = entry && spec.leg ? legPnl(spec, event.price) : null
+        if (hint) {
+          entry?.line.applyOptions({ body: hint, bodyColor: null, opacity: WRONG_SIDE_OPACITY })
+          return
+        }
+        const shown = entry && spec.leg ? legPnlAt(ports, spec, event.price) : null
         if (entry && shown && hasPnl(shown)) {
           const { up, down } = palette(chart).look
           entry.line.applyOptions({ body: shown.text, bodyColor: shown.tone === 'up' ? up : down })
-        }
+        } else if (spec.leg) entry?.line.applyOptions({ body: spec.body, bodyColor: null })
         return
       }
-      if (event.phase === 'cancel') {
+      if (event.phase === 'cancel' || hint) {
         entry?.line.applyOptions({ body: spec.body, bodyColor: null })
         return stepPill(spec.id, { type: 'dragCancel' })
       }
@@ -272,25 +282,19 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
       return
     }
     // 持仓线：线不动，拖到哪一价画一条预览线，松手时设止盈或止损。
-    // 从 TP / SL 把手拖出来的那一边是定的（event.handle）；从线上拖出来的按落在均价哪一边定。
-    if (!protection || spec.price <= 0) return
+    // 从把手拖出的类型是定的。模拟盘从主线拖出时以现价为界，已盈利的仓位也能把止损放在盈利一侧。
+    if (!protection || spec.price <= 0 || !spec.draggable) return dropGhost()
     const { held, last } = protection
     const handleLeg: ExitLegName | null =
       event.handle === 'tp' ? 'takeProfit' : event.handle === 'sl' ? 'stopLoss' : null
-    const legAt = (price: number) => handleLeg ?? dragOutLeg(held, spec.price, price)
+    const reference = protection.paper && last !== null && last > 0 ? last : spec.price
+    const legAt = (price: number) => handleLeg ?? dragOutLeg(held, reference, price)
     const { up, down } = palette(chart).look
     if (event.phase === 'start') {
       dropGhost()
-      // 标签条贴右、跟持仓标签条对齐：从把手上拉出来的就是这块，只是竖着挪了（空间上连得上）
-      ghost.current = chart.createPriceLine({
-        price: event.price,
-        color: handleLeg === 'stopLoss' ? down : up,
-        lineStyle: 'dashed',
-        title: handleLeg ? exitLegName(handleLeg) : '',
-        tag: true,
-        tagAlign: 'right',
-        tagOffset: spec.look?.offset ?? 0,
-      })
+      ghost.current = chart.createPriceLine(
+        legPreview(event.price, handleLeg ? exitLegName(handleLeg) : '', handleLeg === 'stopLoss' ? down : up),
+      )
       return
     }
     if (event.phase === 'move') {
@@ -313,7 +317,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     if (!line) return
     const leg = legAt(event.price)
     if (event.phase !== 'end' || leg === null || !legSideOk(held, leg, event.price, last)) {
-      if (event.phase === 'end' && leg === null) ports.dropAtEntry(spec.price, event.price)
+      if (event.phase === 'end' && leg === null) ports.dropAtEntry(reference, event.price)
       return retract(line, spec.price)
     }
     // 超过确认门槛：留草稿，点「确认」才挂（草稿线画在同一价上，预览线直接摘，不跳）；没设门槛直接挂
@@ -338,25 +342,35 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   })
 
   // 草稿药丸：名字写「止盈 / 止损」，第二段写成交在那个价上的预计盈亏；能再拖着改价
-  const draftBody = liveDraft ? legPnl(draftEntry, liveDraft.price) : null
+  const draftBody = liveDraft ? legPnlAt(ports, draftEntry, liveDraft.price) : null
   const draftText = liveDraft
     ? `${exitLegName(liveDraft.leg)} ${draftBody && hasPnl(draftBody) ? draftBody.text : ''}`.trim()
     : ''
   const moveDraft = useEffectEvent((chart: ChartApi, line: PriceLine, event: PriceLineDragEvent) => {
     if (!liveDraft || (!protection && !draftEntry)) return
     const { up, down } = palette(chart).look
-    const showPnl = (price: number) => {
-      const shown = legPnl(draftEntry, price)
-      if (shown && hasPnl(shown)) line.applyOptions({ body: shown.text, bodyColor: shown.tone === 'down' ? down : up })
-    }
     if (event.phase === 'start') return
-    if (event.phase === 'move') return showPnl(event.price)
-    const ok = draftEntry?.entry
-      ? entrySideOk(draftEntry.entry, liveDraft.leg, event.price)
-      : protection !== null && legSideOk(protection.held, liveDraft.leg, event.price, protection.last)
-    if (event.phase === 'end' && ok) return setDraft({ ...liveDraft, price: event.price })
-    showPnl(liveDraft.price)
-    line.glideTo(liveDraft.price)
+    const { leg } = liveDraft
+    const entry = draftEntry?.entry
+    const hint = entry
+      ? !entrySideOk(entry, leg, event.price)
+        ? entrySideHint(entry, leg)
+        : null
+      : protection && !legSideOk(protection.held, leg, event.price, protection.last)
+        ? sideHint(leg, protection.held)
+        : null
+    if (event.phase === 'end' && !hint) return setDraft({ ...liveDraft, price: event.price })
+    if (event.phase === 'move' && hint) {
+      line.applyOptions({ opacity: WRONG_SIDE_OPACITY, body: hint, bodyColor: null })
+      return
+    }
+    const shown = event.phase === 'move' ? legPnlAt(ports, draftEntry, event.price) : draftBody
+    line.applyOptions({
+      opacity: 1,
+      body: shown && hasPnl(shown) ? shown.text : '',
+      bodyColor: shown?.tone === 'down' ? down : shown?.tone === 'up' ? up : null,
+    })
+    if (event.phase !== 'move') line.glideTo(liveDraft.price)
   })
   const drawDraft = useEffectEvent((chart: ChartApi) => {
     if (!liveDraft) return null
@@ -405,7 +419,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   }, [hasDraft])
   // 改单模式（TradingView 新版：拖了挂单，下单面板跟着进 edit mode）：止盈止损写拖到的价上的盈亏（跟药丸上一样），别的写数量
   const pendingSpec = pending ? specs.find((item) => item.id === pending.line) : undefined
-  const pendingPnl = pending && pendingSpec?.leg ? legPnl(pendingSpec, pending.price) : null
+  const pendingPnl = pending && pendingSpec?.leg ? legPnlAt(ports, pendingSpec, pending.price) : null
   // 改的是挂单：改单卡上带这张单挂着的止盈止损（能在卡上改、撤）
   const pendingEntry = pendingSpec?.entry
   const legPrice = (leg: ExitLegName) => {
@@ -448,9 +462,24 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     const spec = specs.find((item) => item.id === line)
     if (api && spec) onDrag(api, spec, event)
   })
+  const spread = useEffectEvent((chart: ChartApi) => {
+    setOutside(arrangeLines(chart, entries.current, ticket.current).outside)
+  })
+  const ticketLines = useEffectEvent((next: TicketLines) => {
+    ticket.current = next
+    if (api) spread(api)
+  })
+  const fit = () => {
+    if (!api) return
+    const { range } = arrangeLines(api, entries.current, ticket.current)
+    if (range) api.setVisiblePriceRange(range)
+    // setVisiblePriceRange 不回发变化，主动按新范围重新排标签。
+    setOutside(arrangeLines(api, entries.current, ticket.current).outside)
+  }
   useImperativeHandle(
     ref,
     () => ({
+      ticketLines: (next) => ticketLines(next),
       decide: (line, confirm) => decide(line, confirm),
       step: (line, event) => stepFromOutside(line, event),
       draft: (leg, price, entry) => draftFromOutside(leg, price, entry),
@@ -459,23 +488,14 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     [],
   )
 
-  // 价近的线标签叠在一起：线不动，同一列里叠着的标签沿竖直方向摊开（拖着、待定的那条跟指针走，不参与）
-  const spread = useEffectEvent((chart: ChartApi) => {
-    const slots = []
-    for (const [id, entry] of entries.current) {
-      if (entry.dragging || entry.hold) continue
-      const y = chart.priceToCoordinate(entry.line.options().price)
-      if (y !== null) slots.push({ id, y, column: columnOf(entry.spec.tone, entry.spec.align) })
-    }
-    const shifts = spreadLabels(slots)
-    for (const [id, entry] of entries.current) {
-      const next = entry.dragging || entry.hold ? 0 : (shifts.get(id) ?? 0)
-      if (entry.line.options().tagShift !== next) entry.line.applyOptions({ tagShift: next })
-    }
-  })
   useEffect(() => {
     if (!api) return
-    return api.subscribeVisiblePriceRange(() => spread(api))
+    const stopRange = api.subscribeVisiblePriceRange(() => spread(api))
+    const stopSize = api.subscribePaneChanges(() => spread(api))
+    return () => {
+      stopRange()
+      stopSize()
+    }
   }, [api])
 
   const sync = useEffectEvent((chart: ChartApi) => {
@@ -566,19 +586,33 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   const onEditOff = useEffectEvent(() => onEdit?.(null))
   useEffect(() => () => onEditOff(), [])
   // 线是画在画布上的，读屏和测试看不到：同一份文字再放一份在页面里（视觉上隐藏）。
-  return specs.length > 0 ? (
-    <ul ref={list} className="kc-visually-hidden" aria-label={t`图上的交易线`}>
-      {specs.map((item) => (
-        <li key={item.id}>
-          {item.title} {item.body}
-        </li>
-      ))}
-      {liveDraft && <li key="draft">{t`草稿：${draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）`}</li>}
-      {edit && (
-        <li key="edit">{t`改单待确认：${edit.title} ${edit.from} → ${edit.price}（点线上的 ✓ 确认、⟲ 放回）`}</li>
+  return (
+    <>
+      {outside > 0 && (
+        <Button
+          size="sm"
+          className="kc-trade-fit"
+          onClick={fit}
+          title={t`缩放价格轴以显示全部交易线，双击价格轴恢复自动缩放`}
+        >
+          {t`定位图外交易线（${outside}）`}
+        </Button>
       )}
-    </ul>
-  ) : null
+      {specs.length > 0 && (
+        <ul ref={list} className="kc-visually-hidden" aria-label={t`图上的交易线`}>
+          {specs.map((item) => (
+            <li key={item.id}>
+              {item.title} {item.body}
+            </li>
+          ))}
+          {liveDraft && <li key="draft">{t`草稿：${draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）`}</li>}
+          {edit && (
+            <li key="edit">{t`改单待确认：${edit.title} ${edit.from} → ${edit.price}（点线上的 ✓ 确认、⟲ 放回）`}</li>
+          )}
+        </ul>
+      )}
+    </>
+  )
 }
 
 /** 放在最新价错的一边：再淡一些，松手不会发单。 */

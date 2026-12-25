@@ -24,14 +24,23 @@
   background: var(--bg-300);
   border-bottom: 1px solid var(--line-100);
 }
+.kc-run-engine-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
 .kc-run-light {
   display: flex;
-  flex: 1;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
 .kc-run-light strong {
+  white-space: nowrap;
   color: var(--ink-100);
   font-weight: 500;
 }
@@ -50,6 +59,7 @@
 }
 
 .kc-run-detail {
+  flex: 1 1 auto;
   overflow: hidden;
   color: var(--ink-300);
   font-size: var(--text-caption-size);
@@ -418,6 +428,32 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* 每一步谁执行的（#3035）：工具名后一个小标签，轻，不抢工具名；服务执行的用正文色，等页面的用次一级的灰。 */
+.kc-task-tool {
+  white-space: nowrap;
+}
+.kc-task-by {
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  color: var(--ink-200);
+  font-size: var(--text-tag-size);
+  vertical-align: 1px;
+}
+.kc-task-by[data-by='page'] {
+  border-style: dashed;
+  color: var(--ink-300);
+}
+/* 等页面打开（#3035）：warn 色，带已等多久；下面一行小字说打开后会接着跑。 */
+.kc-task-wait {
+  display: inline-flex;
+  flex-direction: column;
+  color: var(--signal-amber);
+}
+.kc-task-wait-note {
+  color: var(--ink-300);
 }
 .kc-task-form {
   display: flex;
@@ -901,6 +937,7 @@
 .kc-run-attach > .kc-run-strategy-summary {
   margin: 0;
 }
+.kc-run-attach-head > .kc-run-field,
 label.kc-run-field {
   display: flex;
   flex-direction: column;
@@ -1099,7 +1136,7 @@ label.kc-run-field {
 }
 .kc-pick-chevron {
   flex: none;
-  color: var(--ink-400);
+  color: var(--ink-300);
   transition: transform 120ms ease-out;
 }
 .kc-pick[data-open='true'] .kc-pick-chevron {
@@ -1144,7 +1181,7 @@ label.kc-run-field {
   min-width: 0;
 }
 .kc-pick-option small {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
 .kc-pick-check {

@@ -46,8 +46,7 @@ const linesOfColor = (page: Page, rgb: [number, number, number]) =>
 
 /** 在绘图区里点一下（相对绘图区左上角）。 */
 async function plotClick(page: Page, x: number, y: number) {
-  const box = (await chart(page).locator('.kc-live-chart').boundingBox())!
-  await page.mouse.click(box.x + x, box.y + y)
+  await chart(page).locator('.kc-live-chart').click({ position: { x, y } })
 }
 
 /** 从指标窗搜一个指标，回车加到图上。 */
@@ -91,7 +90,7 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
     await expect(legend('RSI 14')).toHaveCount(1)
     await expect(chart(page).getByRole('button', { name: '指标 2' })).toBeVisible()
     const before = await plot(page)
-    await chart(page).locator('.k-tool[aria-label="设置"]').click()
+    await clickChartTool(page, /^设置(?:…|$)/)
     await page.locator('.kc-dock-object.is-menu').click()
     await page
       .getByRole('menu', { name: /^设置对象/ })
@@ -102,7 +101,8 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
     await length.press('Enter')
     await expect(legend('EMA 50')).toHaveCount(1)
     await expect.poll(() => plot(page)).not.toBe(before)
-    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: '关闭设置', exact: true }).click()
+    await expect(length).toBeHidden()
   })
 
   await test.step('3. 画一条趋势线和一个斐波那契回撤。', async () => {
@@ -153,7 +153,7 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
     await expect(legend('价位组')).toHaveCount(1)
     await expect.poll(async () => (await linesOfColor(page, EXTREME)).length).toBeGreaterThan(0)
     expect(await linesOfColor(page, FIB)).toHaveLength(0)
-    await chart(page).locator('.k-tool[aria-label="设置"]').click()
+    await clickChartTool(page, /^设置(?:…|$)/)
     await page.locator('.kc-dock-object.is-menu').click()
     await page
       .getByRole('menu', { name: /^设置对象/ })
@@ -168,7 +168,8 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
     await fib.click()
     await expect(fib).not.toBeChecked()
     await expect.poll(async () => (await linesOfColor(page, FIB)).length).toBe(0)
-    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: '关闭设置', exact: true }).click()
+    await expect(fib).toBeHidden()
   })
 
   await test.step('7. 右键一条价位线：菜单里有「对这个条件挂告警…」，建出来的提醒就在线的价上；线外右键没有这一项。', async () => {

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Research and strategy workspaces.** Backtest time-series momentum on OKX candles, review the parameters before starting a simulation, and inspect orders, fills and costs for the selected instance.'
+time: 2026-12-24T12:41:59.257117+08:00

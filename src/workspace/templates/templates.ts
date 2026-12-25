@@ -115,40 +115,16 @@ const compare = (): WorkspaceSpec => ({
   },
 })
 
-// 交易布局（决策记录 2026-10-30 的首屏，#2236 起改成模板）：左边图表，右边自选、品种详情，右下一格叠着市场深度、仓位、订单、账户。七个面板同在联动组 A，
-// 品种空着（没有连接时不放样本品种，决策记录 0009）。比例同 split-tree 的 createMarketHomeTree（图表 0.62，自选 0.26，详情 0.514）。
-const tradingDesk = (): WorkspaceSpec => ({
-  name: tradingName(),
-  layout: {
-    split: 'row',
-    ratio: 0.62,
-    children: [
-      { panels: [{ kind: 'chart', group: 'A' }] },
-      {
-        split: 'column',
-        ratio: 0.26,
-        children: [
-          { panels: [{ kind: 'watchlist', group: 'A' }] },
-          {
-            split: 'column',
-            ratio: 0.514,
-            children: [
-              { panels: [{ kind: 'symbolDetails', group: 'A' }] },
-              {
-                panels: [
-                  { kind: 'dom', group: 'A' },
-                  { kind: 'positions', group: 'A' },
-                  { kind: 'orders', group: 'A' },
-                  { kind: 'accounts', group: 'A' },
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-})
+// #3033，照 design/account-board/journey.css 的窄屏布局（2026-12-23 读）：自选 260px，账户横跨底部占 21%。
+// 按用户 1095px 窗口换算，票据沿用 OpenMarket 的 TRADE_RAIL_WIDTH（2026-12-22 读自 route-core-BOlF3qot.js）。
+const wideDeskLayout = (): LayoutSpec => {
+  const width = 1095
+  const leftWidth = width - 316
+  const side = cell('watchlist', 'orderBook')
+  const chart = cell('chart', 'symbolDetails', 'depthChart', 'smartTape')
+  const top = row(leftWidth / width, row(260 / leftWidth, side, chart), cell('orderTicket'))
+  return column(1 - 0.21, top, account())
+}
 
 // 个股盯盘（复盘吧对照表 Z87，#2168）：左边候选列表（自选），右边上面主图、下面品种详情，三个面板同一联动组：点列表里一行，图与详情一起换。
 // 复盘吧「个股盯盘」页的版式是候选 / 主图 / 详情三块，2026-11-20 对照表里记「候选列表、主图、详情联动」；页面本身没有再读。
@@ -171,21 +147,15 @@ const watch = (): WorkspaceSpec => ({
 /**
  * 新标签按工作区的市场范围搭什么首屏（#2236，用户 2026-11-21：A 股是盯盘分析终端，不做交易）：A 股进门先看全市场，不是订单簿。
  * 目前取「A 股盘面」（市场状态、板块热度、连板梯队、宽度、榜单、异动）；#2194 的「题材涨停」首屏合进来后，把这一条换成它的编号。
- * 监控（#2355）只管首屏、不管新标签：加密与跨市场的新标签保持原来的空白，见下面的 FIRST_SCREEN_TEMPLATE。
- * 没写的市场仍是空白新标签；交易布局留在模板菜单里（trading-desk）。
- * 市场范围里没有「美股」（MarketScope 只有美国期货）：等有了再把它加在这里，不拿美国期货顶。
+ * 加密与跨市场的新标签保持空白。首次打开的布局单独由 FIRST_SCREEN_TEMPLATE 指定。
  */
 export const DEFAULT_TEMPLATE: Partial<Record<MarketScope, string>> = { cn: 'cn-overview' }
 
-/**
- * 第一次打开应用（没有存档、存档坏了重来）的首屏：首屏 = 监控，新标签照旧（用户经审查定，#2358）。
- * 跨市场（新用户的第一个工作区 tab-1 是它）与加密都是监控，A 股仍是 A 股复盘；新标签读的是 DEFAULT_TEMPLATE，
- * 那里只有 A 股，加密和跨市场的新标签保持原来的空白（加面板用），不是监控。
- */
+/** 首次打开（无存档或存档损坏）时，跨市场与加密用交易布局，A 股沿用复盘看板。 */
 export const FIRST_SCREEN_TEMPLATE: Partial<Record<MarketScope, string>> = {
   cn: 'cn-overview',
-  crypto: 'monitor',
-  all: 'monitor',
+  crypto: 'trading-desk',
+  all: 'trading-desk',
 }
 
 /**
@@ -193,12 +163,15 @@ export const FIRST_SCREEN_TEMPLATE: Partial<Record<MarketScope, string>> = {
  * 只管没有存档的新用户（调用方只在 fresh / invalid 时调）；存过的工作区不动、不迁移。来源记成这份模板，「恢复默认布局」回到它（#2278）。
  * 工作区的名字不动（还是自动名），免得新用户的第一个标签凭空多出一个名字。
  */
-export function withFirstScreen(state: WorkspaceState, make: (kind: PanelKind) => PanelInstance): WorkspaceState {
+export function withFirstScreen(
+  state: WorkspaceState,
+  make: (kind: PanelKind, template: string) => PanelInstance,
+): WorkspaceState {
   const active = state.workspaces.find((workspace) => workspace.id === state.activeWorkspaceId)
   const id = active ? FIRST_SCREEN_TEMPLATE[active.market] : undefined
   const template = id === undefined ? undefined : WORKSPACE_TEMPLATES.find((item) => item.id === id)
   if (!active || !template) return state
-  const layout = buildLayout(template.spec(), make)
+  const layout = buildLayout(template.spec(), (kind) => make(kind, template.id))
   return {
     ...state,
     workspaces: state.workspaces.map((workspace) =>
@@ -221,9 +194,9 @@ const column = (ratio: number, first: LayoutSpec, second: LayoutSpec): LayoutSpe
   ratio,
   children: [first, second],
 })
-// 盘口在上、成交在下；底栏是仓位、订单、账户三个页签。比例按 1440×900 摊的，不是从 OKX 量的。
-const book = () => column(0.55, cell('dom'), cell('tradesLiquidations'))
-const account = () => cell('positions', 'orders', 'accounts')
+// 盘口在上、成交在下；底栏是账户面板。比例按 1440×900 摊的，不是从 OKX 量的。
+const book = () => column(0.55, cell('dom', 'depthChart'), cell('tradesLiquidations'))
+const account = () => cell('accounts')
 const exchange = (
   id: string,
   name: () => string,
@@ -232,8 +205,8 @@ const exchange = (
 ): WorkspaceTemplate => ({ id, group: 'crypto', name, description, spec: () => ({ name: name(), layout: layout() }) })
 
 // 监控（#2355，父规格 #2351 M-C，用户 2026-11-26：第一屏看到「我的系统现在怎么样、哪里要我处理」，不是一张空 K 线）：
-// 左上大格运行中心（策略 / Agent 的状态、行情时间、异常），右上收件箱（简报、任务、告警），左下仓位 / 订单 / 账户三个页签，右下一张小图表，
-// 给「点一下仓位或告警，看这个品种」用：仓位 / 订单 / 账户与图表同在联动组 A，点一行图表就换到它。运行中心、收件箱不进联动组（它们不看单一品种）。
+// 左上大格运行中心（策略 / Agent 的状态、行情时间、异常），右上收件箱（简报、任务、告警），左下账户面板，右下一张小图表，
+// 给「点一下仓位或告警，看这个品种」用：账户与图表同在联动组 A，点一行图表就换到它。运行中心、收件箱不进联动组（它们不看单一品种）。
 // 比例是体验值，没有出处也没有推导，测量票 #2361 在量（三种窗口下运行中心一屏看完的范围）；定值以那张票为准。
 // 1920×1080 下左列约 1100 像素宽：左 0.58 : 右 0.42；左列上 0.64（运行中心要放得下监控头、任务与实例表）；
 // 右列上 0.68（收件箱的列表加正文），图表只留下面约三分之一，够看走势、不抢位置。
@@ -243,55 +216,57 @@ const monitor = (): WorkspaceSpec => ({
   layout: row(0.58, column(0.64, alone('runCenter'), account()), column(0.68, alone('inbox'), cell('chart'))),
 })
 
-// 策略运行（用户 2026-12-17 给的「实验室」截图）：左边运行中心（引擎里的策略列表），右上台账四个页签——账户（概览）、订单、成交、日志，
-// 右下交易日志（默认统计页，带盈亏日历 TradingCalendar）。都是现成面板，不进联动组（它们不看单一品种）。
-// 右下角放下单面板（用户 2026-12-17：「现在的组件连正常下单按钮都没有」）：手动下单与策略的单在同一屏看，它自成联动组 A，品种在它的标题栏里选。
-// 比例是体验值（同「监控」，没有实测）：策略列表 0.45（1600 宽下约 720 像素，放得下实例表的策略、状态、今日盈亏、成交、操作五列共 692 像素），右列上 0.58 给表格、
-// 下面给统计与日历；下单面板占下面一行的 0.34，放得下买卖两块与数量框。
+// ARD 01、05。沿用交易台左侧主图和下方账户，给右侧实例操作留出约 480px（1360px × 0.36）。
 const strategyRun = (): WorkspaceSpec => ({
   name: t`策略运行`,
   layout: row(
-    0.45,
-    alone('runCenter'),
-    column(
-      0.58,
-      { panels: [{ kind: 'accounts' }, { kind: 'orders' }, { kind: 'trades' }, { kind: 'logs' }] },
-      row(0.66, alone('journal'), cell('orderTicket')),
-    ),
+    0.64,
+    column(0.66, cell('chart'), { panels: [{ kind: 'accounts', group: 'A' }, { kind: 'logs' }] }),
+    cell('runCenter', 'orderTicket'),
   ),
 })
+
+// 白板 dock-layout.ts 的 OpenMarket 布局（2026-12-23），品种由现有行情连接和联动组选取。
+const tradingDeskLayout = (): LayoutSpec =>
+  row(0.71, column(0.72, cell('chart'), account()), {
+    panels: [
+      { kind: 'orderBook', group: 'A' },
+      { kind: 'orderTicket', group: 'A', title: t`下单` },
+      { kind: 'watchlist', group: 'A' },
+    ],
+  })
+const wideDeskName = () => t`四格交易`
+
+// OpenMarket 期货页（2026-12-22 实测，#2983）：1108px 中盘口占 332px，左侧主图占 552/752。
+// 盘口贯穿全高，切换底部账户页签不挤压报价梯。沿用 A 组联动，不预填品种。
+const orderFlowName = () => t`盘口盯盘`
 
 const CRYPTO_TEMPLATES: readonly WorkspaceTemplate[] = [
   exchange(
     'crypto-standard',
     () => t`标准`,
-    () => t`左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户`,
+    () => t`左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志`,
     () => column(0.72, row(0.16, cell('watchlist'), row(0.74, cell('chart'), book())), account()),
   ),
   exchange(
     'crypto-pro-left',
     () => t`专业（盘口在左）`,
-    () => t`左边盘口与成交，中间图表，右边下单面板，底栏仓位、订单、账户`,
+    () => t`左边盘口、深度曲线与成交，中间图表，右边下单面板，底栏账户与交易日志`,
     () => column(0.72, row(0.2, book(), row(0.75, cell('chart'), cell('orderTicket'))), account()),
   ),
   exchange(
     'crypto-pro-right',
     () => t`专业（盘口在右）`,
-    () => t`左边下单面板，中间图表，右边盘口与成交，底栏仓位、订单、账户`,
+    () => t`左边下单面板，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志`,
     () => column(0.72, row(0.8, row(0.25, cell('orderTicket'), cell('chart')), book()), account()),
   ),
-  // 照 TradingView 新版交易界面（用户 2026-12-17 截图）：右边下单面板与市场深度叠成两个页签（它的 Order | DOM），
+  // 照 TradingView 新版交易界面（用户 2026-12-17 截图）：右边的下单与市场深度页签旁加上累计深度曲线，
   // 底栏是仓位、订单、账户与交易日志（它的账户管理器；交易日志的统计页是它的 Analytics）
   exchange(
     'crypto-kline',
     () => t`K 线交易`,
-    () => t`一张大图表，右边下单面板与市场深度两个页签，底栏仓位、订单、账户与交易日志`,
-    () =>
-      column(
-        0.72,
-        row(0.78, cell('chart'), cell('orderTicket', 'dom')),
-        cell('positions', 'orders', 'accounts', 'journal'),
-      ),
+    () => t`一张大图表，右边下单、市场深度与深度曲线，底栏账户与交易日志`,
+    () => column(0.72, row(0.78, cell('chart'), cell('orderTicket', 'dom', 'depthChart')), account()),
   ),
   exchange(
     'crypto-4-charts',
@@ -302,42 +277,80 @@ const CRYPTO_TEMPLATES: readonly WorkspaceTemplate[] = [
 ]
 
 /** 规格的分割树（格子用阅读顺序编号）：跟 workspace-spec.ts 的 buildLayout 一样，没写 ratio 的是对半分。 */
-function specTree(layout: LayoutSpec, next = { n: 0 }): SplitNode {
-  if ('panels' in layout) return { kind: 'pane', instanceId: `c${next.n++}` }
+function specTree(layout: LayoutSpec, nextId: () => string): SplitNode {
+  if ('panels' in layout) return { kind: 'pane', instanceId: nextId() }
   const ratio = layout.ratio ?? 0.5
   return {
     kind: 'split',
     axis: layout.split,
     ratio,
     defaultRatio: ratio,
-    children: [specTree(layout.children[0], next), specTree(layout.children[1], next)],
+    children: [specTree(layout.children[0], nextId), specTree(layout.children[1], nextId)],
   }
 }
 
 /** 模板缩略图的格子（单位正方形里的比例，阅读顺序）：直接由规格的分割树算，跟「布局」菜单的预设图标同一个算法（split-tree.ts 的 splitCells）。 */
-export const specCells = (spec: WorkspaceSpec): CellRect[] => splitCells(specTree(spec.layout))
+export function specCells(spec: WorkspaceSpec): CellRect[] {
+  let index = 0
+  return splitCells(specTree(spec.layout, () => `c${index++}`))
+}
+
+/** 沿用已有格子的编号和面板实例，只按交易模板分格。 */
+export function tradingDeskTree(
+  ids: readonly [side: string, chart: string, ticket: string, account: string],
+): SplitNode {
+  let index = 0
+  return specTree(wideDeskLayout(), () => ids[index++])
+}
 
 export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
-  // 「通用」组按任务排：监控在前（默认首屏），交易其次（#2355）。
+  // 「通用」组按任务排：监控在前，交易其次（#2355）。
   {
     id: 'monitor',
     group: 'general',
     name: () => t`监控`,
-    description: () => t`运行中心、收件箱、仓位订单账户页签、一张小图表：先看系统怎么样、哪里要处理`,
+    description: () => t`运行中心、收件箱、账户面板、一张小图表：先看系统怎么样、哪里要处理`,
     spec: monitor,
   },
   {
     id: 'trading-desk',
     group: 'general',
     name: tradingName,
-    description: () => t`图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户`,
-    spec: tradingDesk,
+    description: () => t`左上主图、左下账户，右侧切换订单簿、下单与自选`,
+    spec: () => ({ name: tradingName(), layout: tradingDeskLayout() }),
+  },
+  {
+    id: 'trading-desk-wide',
+    group: 'general',
+    name: wideDeskName,
+    description: () => t`左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户`,
+    spec: () => ({ name: wideDeskName(), layout: wideDeskLayout() }),
+  },
+  {
+    id: 'order-flow-desk',
+    group: 'general',
+    name: orderFlowName,
+    description: () => t`左上可切换图表、深度曲线与自选，左下账户与交易日志，右侧订单簿内含 Delta 和 DOM`,
+    spec: () => ({
+      name: orderFlowName(),
+      layout: row(0.7, column(0.58, cell('chart', 'depthChart', 'watchlist'), account()), cell('orderBook')),
+    }),
+  },
+  {
+    id: 'quant-research',
+    group: 'general',
+    name: () => t`量化研究`,
+    description: () => t`图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例`,
+    spec: () => ({
+      name: t`量化研究`,
+      layout: row(0.7, column(0.58, cell('chart'), alone('backtest')), alone('editor')),
+    }),
   },
   {
     id: 'strategy-run',
     group: 'general',
     name: () => t`策略运行`,
-    description: () => t`左边运行中心的策略列表，右边账户、订单、成交、日志页签，下面交易日志的统计与盈亏日历`,
+    description: () => t`按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板`,
     spec: strategyRun,
   },
   ...BUILT_IN_BOARDS.map((item): WorkspaceTemplate => ({

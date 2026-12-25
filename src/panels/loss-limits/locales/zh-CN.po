@@ -158,6 +158,10 @@ msgstr "当前"
 msgid "当时（估算）"
 msgstr "当时（估算）"
 
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "所选账户暂不可用，请切换账户"
+msgstr "所选账户暂不可用，请切换账户"
+
 #: src/panels/loss-limits/LimitDialog.tsx
 msgctxt "tooltip"
 msgid "拒新单、改单、接受待确认订单；平仓与撤单照常放行"
@@ -285,6 +289,10 @@ msgstr "设置读不出来，重置后重新开始。"
 msgid "设置账户的风险限额。保存前会先给一个确认页，说明这次改动怎么生效。"
 msgstr "设置账户的风险限额。保存前会先给一个确认页，说明这次改动怎么生效。"
 
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "该账户当前没有风险视图。"
+msgstr "该账户当前没有风险视图。"
+
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "账户"
 msgstr "账户"
@@ -341,6 +349,10 @@ msgstr "重置风控设置"
 msgid "限额"
 msgstr "限额"
 
+#: src/panels/loss-limits/UsageBar.tsx
+msgid "限额 100%"
+msgstr "限额 100%"
+
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "限额值"
 msgstr "限额值"
@@ -352,6 +364,10 @@ msgstr "限额类型"
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "限额越限的记录：时间、账户、限额、当时的值、动作和解除时间。"
 msgstr "限额越限的记录：时间、账户、限额、当时的值、动作和解除时间。"
+
+#: src/panels/loss-limits/UsageBar.tsx
+msgid "预警 80%"
+msgstr "预警 80%"
 
 #: src/panels/loss-limits/AccountSection.tsx
 msgctxt "限额"
@@ -365,6 +381,10 @@ msgstr "额度（{currency}）"
 #: src/panels/loss-limits/LossLimitsBody.tsx
 msgid "风控设置已重置"
 msgstr "风控设置已重置"
+
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "风控设置暂时无法读取，请在独立的风险管理面板中检查。"
+msgstr "风控设置暂时无法读取，请在独立的风险管理面板中检查。"
 
 #: src/panels/loss-limits/LossLimitsBody.tsx
 msgid "风控设置读不出来（被改坏了）：为了不悄悄当作没有限额，先不让改。要重新开始就重置。"

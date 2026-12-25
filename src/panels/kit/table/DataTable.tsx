@@ -60,6 +60,8 @@ type Props<Row extends object> = {
   label: string
   /** 这张表用面板列配置里的哪几列（一个面板里有几张表时各用各的，列 id 在面板里不重复）；省略时是面板的全部列。 */
   columnSpecs?: readonly ColumnSpec[]
+  /** 嵌入的表独立使用自己声明的列，不套用或改动面板主表的列配置。 */
+  fixedLayout?: boolean
   /** 排序存在面板设置的哪个键；省略时是 sort。 */
   sortKey?: string
   /** 默认排序（「列:desc」）；有默认排序的表不允许“不排”，点到第三下回到正序。 */
@@ -150,6 +152,7 @@ export function DataTable<Row extends object>({
   ctx,
   columns,
   columnSpecs,
+  fixedLayout = false,
   sortKey = 'sort',
   rows,
   rowId,
@@ -178,8 +181,8 @@ export function DataTable<Row extends object>({
   const gridColumns = useMemo(() => columns.map(toGridColumn), [columns])
   const known = useMemo(() => columns.map((column) => column.id), [columns])
   const sort = parseSort(ctx.settings[sortKey], known) ?? parseSort(defaultSort, known)
-  const resolved = resolveColumns(columnSpecs ?? ctx.spec.columns, ctx.instance.config.columns)
-  const specs = ctx.spec.columns ?? []
+  const specs = (fixedLayout ? columnSpecs : ctx.spec.columns) ?? []
+  const resolved = resolveColumns(columnSpecs ?? ctx.spec.columns, fixedLayout ? [] : ctx.instance.config.columns)
   const fixedIds = new Set((columnSpecs ?? specs).filter((spec) => spec.fixed).map((spec) => spec.id))
   const layout: GridColumnLayout[] = resolved.map((column) => {
     const spec = specs.find((item) => item.id === column.id)
@@ -231,8 +234,8 @@ export function DataTable<Row extends object>({
         sort={sort}
         sortRemovable={defaultSort === ''}
         onSortChange={(next) => ctx.dispatch({ type: 'set', key: sortKey, value: formatSort(next) })}
-        onResize={(id, width) => ctx.dispatch({ type: 'column', id, width })}
-        onResetColumns={resetColumns}
+        onResize={fixedLayout ? undefined : (id, width) => ctx.dispatch({ type: 'column', id, width })}
+        onResetColumns={fixedLayout ? undefined : resetColumns}
         onOpen={onOpen}
         restoreRow={restoreRow}
         isOpened={isOpened}

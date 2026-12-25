@@ -30,6 +30,20 @@ import {
 
 export type { PriceLineButton, PriceLineGhost } from './order-pill'
 
+// 用十进制移动小数点，避免 1.005 / 0.01 略小于 100.5，也兼容 2.5e-7 这样的步长。
+function shiftDecimal(value: number, places: number): number {
+  const [digits, exponent = '0'] = String(value).split('e')
+  return Number(`${digits}e${Number(exponent) + places}`)
+}
+
+function snapToStep(raw: number, step: number): number {
+  const [digits, exponent = '0'] = String(step).split('e')
+  const places = (digits.split('.')[1]?.length ?? 0) - Number(exponent)
+  const units = Number(digits.replace('.', ''))
+  const ticks = Math.round(shiftDecimal(raw, places) / units)
+  return shiftDecimal(ticks * units, -places)
+}
+
 /**
  * title：写在价格前面的名字；pane：画在哪一格（默认主图）；draggable：能拖着改价（要给 id），'out' 是线不动、只报拖到的价；
  * tag：画标签条（title、body、✕）；body：标签条里的第二段字（数量、浮动盈亏），空就不画这一段；bodyColor 是它的字色（null 用图的文字色）；
@@ -64,6 +78,8 @@ export type PriceLineOptions = {
   body: string
   bodyColor: string | null
   closable: boolean
+  /** 可关闭的委托药丸常驻 ×，无需先悬停。待确认、撤销按钮和拖动中仍隐藏。 */
+  alwaysShowClose?: boolean
   tagAlign: 'left' | 'right'
   /** 标签条离它贴着的那一边（右对齐是价格轴、左对齐是窗格左边）再挪开多少 CSS 像素（照 ATAS Position › Offset）。 */
   tagOffset: number
@@ -113,6 +129,7 @@ const DEFAULTS = {
   body: '',
   bodyColor: null,
   closable: false,
+  alwaysShowClose: false,
   tagAlign: 'left',
   tagOffset: 0,
   tagShift: 0,
@@ -372,8 +389,8 @@ export function priceLine(input: PriceLineInput) {
   let popAt: number | null = null
   const snap = (raw: number) => {
     const step = options.step
-    const stepped = step > 0 ? Math.round(raw / step) * step : raw
-    return Number(stepped.toFixed(precision))
+    // 指定了最小价位时只按它吸附，价轴显示的小数位可能比实际步长少。
+    return step > 0 ? snapToStep(raw, step) : Number(raw.toFixed(precision))
   }
   const makeDrag = (handle?: string) => {
     const out = handle !== undefined || options.draggable === 'out'
@@ -499,6 +516,7 @@ export function priceLine(input: PriceLineInput) {
           title: options.title,
           offset: options.tagOffset,
           cancel: options.closable && cancelArmed && !dragging,
+          alwaysShowClose: options.alwaysShowClose,
           buttons: options.buttons,
         }
         if (hasPill()) {
@@ -567,17 +585,22 @@ export function priceLine(input: PriceLineInput) {
         const near = (c: { cx: number; cy: number; r: number }) => Math.hypot(x - c.cx, y - c.cy) <= c.r + 1
         const button = pillBox.buttons.find(near)
         if (button) return { id: `${id}:${button.key}`, cursor: 'pointer' }
-        // ⊖ 在悬停时露出来：从药丸挪过去的那几个像素算在它里面，指针不会半路掉出悬停
+        // 常驻的 × 从首帧就能点。悬停型 ⊖ 沿用原来的命中范围。
         if (
           pillBox.cancel &&
-          hovered &&
+          options.closable &&
+          cancelArmed &&
+          origin === null &&
+          (options.alwaysShowClose || hovered) &&
           x >= pillBox.cancel.cx - pillBox.cancel.r &&
           x < pillBox.left &&
           near({ ...pillBox.cancel, r: pillBox.cancel.r + 2 })
         )
-          return { id: `${id}:close`, cursor: 'pointer' }
+          return options.alwaysShowClose
+            ? { id: `${id}:close`, cursor: 'pointer', part: 'button' }
+            : { id: `${id}:close`, cursor: 'pointer' }
         if (inside(pillBox)) return options.tagClickable ? { ...line(), id: `${id}:tag` } : line()
-        return Math.abs(y - drawnAt) > HIT_PX ? null : line()
+        return Math.abs(y - drawnAt) > HIT_PX ? null : { ...line(), part: 'line' }
       }
       if (tagBox && inside(tagBox)) {
         const chip = tagBox.chips.find((item) => x >= item.left && x <= item.right)
@@ -596,7 +619,7 @@ export function priceLine(input: PriceLineInput) {
       const left = Math.min(
         pillBox.left,
         ...pillBox.buttons.map((button) => button.cx - button.r),
-        ...(pillBox.cancel && hovered ? [pillBox.cancel.cx - pillBox.cancel.r] : []),
+        ...(pillBox.cancel && (options.alwaysShowClose || hovered) ? [pillBox.cancel.cx - pillBox.cancel.r] : []),
       )
       return [{ left, top: pillBox.top, right: pillBox.right, bottom: pillBox.bottom }]
     },

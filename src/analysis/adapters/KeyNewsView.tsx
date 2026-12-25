@@ -11,6 +11,8 @@ import { useLingui } from '@lingui/react/macro'
 import { InfoIcon } from 'lucide-react'
 import { renderProblem, type Problem } from '../../i18n/problem'
 import { formatDateTime, formatHourMinute, formatMonthDayMinute, sameDay } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
+import { datasetZone } from '../../time/zone'
 import type { DisplayZone } from '../../time/zone-core'
 import { ReasonText } from '../../ui/ReasonText'
 import { StaleNote } from '../../ui/StaleNote'
@@ -51,7 +53,7 @@ export function KeyNewsView({
   text,
   onText,
   facts,
-  zone,
+  zone: sourceZone,
   now,
   reason,
   partial,
@@ -81,6 +83,7 @@ export function KeyNewsView({
   onSymbol: (symbol: string) => void
 }) {
   const { t, i18n } = useLingui()
+  const zone = datasetZone(useDisplayZone(), sourceZone)
   const sourceName = (id: string) => sources.find((source) => source.id === id)?.label ?? id
   const reasonLabel: Record<KeyReason, string> = {
     flagged: t`来源重点`,

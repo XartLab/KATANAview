@@ -46,8 +46,12 @@ export type DirectoryState = {
   instruments: Instrument[]
   quotes: Map<string, Quote24h>
   byRef: Map<string, Instrument>
+  /** 公开目录或日参考值，不能当作已接入行情。 */
+  referenceRefs?: ReadonlySet<string>
   /** 这份目录是从哪些数据源拉的（数据源 id，含没取到的）；拉失败时还是上次拉到的那些。 */
   sources: readonly string[]
+  /** 正在请求的源。首次返回前不算已取得目录，不能据此判定品种不存在。 */
+  pending?: readonly string[]
   /** 没取到、手里也没有上次结果的数据源（按 sources 的顺序）。 */
   failures: readonly DirectoryFailure[]
   loadedAt: number
@@ -56,7 +60,7 @@ export type DirectoryState = {
 type DirectoryPart = Awaited<ReturnType<DataSource['directory']>>
 
 // 品种目录全局只拉一份（所有供数的数据源合在一起，回放开着时含回放），一分钟内重复打开不重拉。
-// 逐源取（Promise.allSettled）：一个源没取到不拖垮别的源；它上次取到过就留着上次的，没有才记进 failures。
+// 按源发布：一个源没取到不拖垮别的源；它上次取到过就留着上次的，没有才记进 failures。
 let directory: DirectoryState = {
   status: 'idle',
   refreshing: false,
@@ -68,7 +72,10 @@ let directory: DirectoryState = {
   loadedAt: 0,
 }
 /** 每个数据源上次取到的那份（合成 directory 用；只重试一个源时别的源原样留着）。 */
-let parts = new Map<string, DirectoryPart>()
+const parts = new Map<string, DirectoryPart>()
+const failed = new Map<string, DirectoryFailure>()
+const requests = new Map<string, symbol>()
+let requested: readonly string[] = []
 const listeners = new Set<() => void>()
 const publish = (next: DirectoryState) => {
   directory = next
@@ -86,13 +93,18 @@ const rawId = (id: string) => id.replace(/^service:/, '')
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-/** 按 ids 的顺序把各源的那份合成目录；一份都没有、全是失败时是 error。 */
-function compose(ids: readonly string[], failures: readonly DirectoryFailure[]): DirectoryState {
+/** 按连接顺序合并，保留已经到手的目录；只有全部完成且全部失败才是 error。 */
+function compose(): DirectoryState {
+  const pending = requested.filter((id) => requests.has(id))
+  const ids = requested.filter((id) => parts.has(id) || failed.has(id))
+  const failures = ids.flatMap((id) => failed.get(id) ?? [])
   const present = ids.flatMap((id) => parts.get(id) ?? [])
   const instruments = present.flatMap((part) => part.instruments)
+  const waiting = pending.length > 0 && instruments.length === 0
   return {
-    status: present.length === 0 && failures.length > 0 ? 'error' : 'ready',
-    refreshing: false,
+    status: waiting ? 'loading' : present.length === 0 && failures.length > 0 ? 'error' : 'ready',
+    refreshing: !waiting && pending.length > 0,
+    pending,
     instruments,
     quotes: new Map(present.flatMap((part) => [...part.quotes])),
     byRef: new Map(instruments.map((item) => [item.ref, item])),
@@ -102,49 +114,55 @@ function compose(ids: readonly string[], failures: readonly DirectoryFailure[]):
   }
 }
 
-/**
- * 拉品种目录。only 给了只重拉这一个数据源（搜索窗里没取到的那一行的「重试」），别的源用手里那份；
- * 现在的目录不是从这一组数据源拉的（连接变了）时，only 不算，整份重拉。
- */
+async function readPart(source: DataSource, token: symbol) {
+  const { id } = source
+  try {
+    const part = await source.directory()
+    if (requests.get(id) !== token) return
+    parts.set(id, part)
+    sourceHealth.ok(rawId(id))
+  } catch (reason) {
+    if (requests.get(id) !== token) return
+    const message = reasonOf(reason)
+    log.error('connections.data', `品种目录拉取失败（${id}）：${message}`)
+    sourceHealth.fail(rawId(id), reason)
+    const upstream = (reason as { upstream?: Upstream } | null)?.upstream
+    if (!parts.has(id))
+      failed.set(id, {
+        source: id,
+        name: sourceShortName(source),
+        message,
+        ...(upstream ? { upstream } : {}),
+      })
+  }
+  requests.delete(id)
+  publish(compose())
+}
+
+/** 逐源复用在途请求；只重试一个源时不重拉其他市场。断开的源立即移除，旧响应凭标记丢弃。 */
 export function loadDirectory(connections: readonly string[], force = false, only?: string) {
   const sources = activeSources(connections)
   const ids = sources.map((source) => source.id)
-  const same = ids.join(',') === directory.sources.join(',')
-  if (directory.status === 'loading' || directory.refreshing) return
-  if (!force && same && directory.status === 'ready' && Date.now() - directory.loadedAt < 60_000) return
+  const same = ids.join(',') === requested.join(',')
+  const fresh = Date.now() - directory.loadedAt < 60_000
+  if (!force && same && (requests.size || (directory.status === 'ready' && fresh))) return
+  for (const id of requested) {
+    if (ids.includes(id)) continue
+    parts.delete(id)
+    failed.delete(id)
+    requests.delete(id)
+  }
+  requested = ids
   const single = only !== undefined && same && ids.includes(only)
-  const targets = single ? sources.filter((source) => source.id === only) : sources
-  // 连接变了：别的源上次的那份不再留（只在同一组数据源里，没取到时才用上次的结果）。
-  if (!same) parts = new Map()
-  const hadData = directory.instruments.length > 0 && same
-  publish({ ...directory, status: hadData ? 'ready' : 'loading', refreshing: hadData })
-  void Promise.allSettled(targets.map((source) => source.directory())).then((results) => {
-    const failed = new Map<string, DirectoryFailure>()
-    results.forEach((result, index) => {
-      const source = targets[index]
-      if (result.status === 'fulfilled') {
-        parts.set(source.id, result.value)
-        sourceHealth.ok(rawId(source.id))
-        return
-      }
-      const message = reasonOf(result.reason)
-      log.error('connections.data', `品种目录拉取失败（${source.id}）：${message}`)
-      sourceHealth.fail(rawId(source.id), result.reason)
-      // 上次取到过就留着上次的（旧目录比没有强），不算没取到。
-      const upstream = (result.reason as { upstream?: Upstream } | null)?.upstream
-      if (!parts.has(source.id))
-        failed.set(source.id, {
-          source: source.id,
-          name: sourceShortName(source),
-          message,
-          ...(upstream ? { upstream } : {}),
-        })
-    })
-    // 只重拉一个源时，别的源上次没取到的照旧记着。
-    const kept = single ? directory.failures.filter((item) => item.source !== only) : []
-    const failures = ids.flatMap((id) => failed.get(id) ?? kept.find((item) => item.source === id) ?? [])
-    publish(compose(ids, failures))
-  })
+  for (const source of sources) {
+    const { id } = source
+    if (requests.has(id) || (single && id !== only) || (!force && fresh && parts.has(id))) continue
+    const token = Symbol(id)
+    requests.set(id, token)
+    failed.delete(id)
+    void readPart(source, token)
+  }
+  publish(compose())
 }
 
 /** 现在的品种目录（不订阅；组件用 useDirectory）。 */
@@ -203,6 +221,19 @@ function groupBySource(refs: readonly string[], connections: readonly string[], 
     if (source) groups.set(source, [...(groups.get(source) ?? []), ref])
   }
   return groups
+}
+
+/** 自选切到后台时维持实时订阅。行情更新不需要触发工作台重画，也不送进回放。 */
+export function useBackgroundQuotes(refs: readonly string[], connections: readonly string[]) {
+  const service = useServiceSources()
+  const refList = refs.join(' ')
+  const connectionList = connections.join(',')
+  useEffect(() => {
+    if (!refList || !connectionList) return
+    const groups = groupBySource(refList.split(' '), connectionList.split(','), true)
+    const stops = [...groups].map(([source, symbols]) => source.subscribeQuotes(symbols, () => {}))
+    return () => stops.forEach((stop) => stop())
+  }, [refList, connectionList, service])
 }
 
 /**

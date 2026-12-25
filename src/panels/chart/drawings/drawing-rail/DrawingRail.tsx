@@ -31,12 +31,17 @@ export function DrawingRail({ groups, state, actions, armed, onArm, cursorExtras
       </Tooltip>
     )
   }
+  const hasFavorites = groups.some((g) => g.tools.some((tool) => state.favorites.includes(tool.id)))
+  const setFavorites = (items: string[]) => {
+    actions.setFavorites(items)
+    if (!hasFavorites && !state.favoritesStrip) actions.toggleFavoritesStrip()
+  }
   const group = (item: DrawingGroup) => (
     <GroupButton
       key={item.id}
       group={item}
       favorites={state.favorites}
-      onFavorites={actions.setFavorites}
+      onFavorites={setFavorites}
       armed={armed}
       onArm={onArm}
       lastUsed={lastUsed[item.id] ?? item.tools[0].id}
@@ -145,21 +150,38 @@ export function DrawingRail({ groups, state, actions, armed, onArm, cursorExtras
           },
         ]}
       />
-      <Tooltip side="right" label={t`收藏条（在工具菜单里点星收藏）`}>
-        <button
-          type="button"
-          className={`kc-rail-tool${state.favoritesStrip ? ' is-on' : ''}`}
-          aria-pressed={state.favoritesStrip}
-          aria-label={t`收藏条`}
-          onClick={actions.toggleFavoritesStrip}
-        >
-          <Star />
-        </button>
-      </Tooltip>
+      {!hasFavorites ? (
+        <RailMenu
+          label={t`收藏绘图工具`}
+          icon={<Star />}
+          entries={groups.map((item): MenuEntry => ({
+            type: 'submenu',
+            label: item.title(),
+            entries: item.tools.map((tool): MenuEntry => ({
+              type: 'item',
+              icon: <Star />,
+              label: tool.name,
+              onSelect: () => setFavorites([...state.favorites, tool.id]),
+            })),
+          }))}
+        />
+      ) : (
+        <Tooltip side="right" label={t`收藏条（在工具菜单里点星收藏）`}>
+          <button
+            type="button"
+            className={`kc-rail-tool${state.favoritesStrip ? ' is-on' : ''}`}
+            aria-pressed={state.favoritesStrip}
+            aria-label={t`收藏条`}
+            onClick={actions.toggleFavoritesStrip}
+          >
+            <Star />
+          </button>
+        </Tooltip>
+      )}
       <Tooltip side="right" label={t`收起绘图栏`}>
         <button
           type="button"
-          className="kc-rail-tool"
+          className="kc-rail-tool kc-rail-collapse"
           aria-label={t`收起绘图栏`}
           onClick={() => actions.setCollapsed(true)}
         >

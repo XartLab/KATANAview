@@ -14,6 +14,7 @@ async function addStrategy(page: Page) {
   await page.setViewportSize({ width: 1000, height: 1200 })
   await openPanel(page, {
     kind: 'chart',
+    toolbar: true,
     symbol: SIM1,
     width: 960,
     height: 540,
@@ -74,7 +75,7 @@ const expected = (page: Page) =>
         visible[0]
       return {
         count: closed.length,
-        entries: trades.map((trade) => trade.entry),
+        entries: trades.map((trade) => bars[trade.entry].time),
         range: [range.from, range.to, bars.length],
         net: net > 0 ? `+${net.toFixed(2)}` : net.toFixed(2),
         thin,
@@ -114,32 +115,106 @@ const buyPixels = (page: Page, at: { x: number; lowY: number }) =>
     return hits / (scale * scale)
   }, at)
 
+test('切换周期等待新历史，空响应不能沿用上一周期报告', async ({ page }) => {
+  let hold = false
+  const pending: Array<() => void> = []
+  await page.routeWebSocket('**/*', (socket) => {
+    const server = socket.connectToServer()
+    socket.onMessage((message) => {
+      // 测试行情会主动推送当前柱，这里保留无历史也无实时柱的场景。
+      if (hold && typeof message === 'string' && message.includes('"bars.subscribe"')) return
+      if (hold && typeof message === 'string' && message.includes('"bars.get"')) {
+        const request = JSON.parse(message)
+        pending.push(() => socket.send(JSON.stringify({ type: 'done', id: request.id })))
+        return
+      }
+      server.send(message)
+    })
+  })
+  await addStrategy(page)
+  const report = page.locator('#pane2')
+  const trades = report.getByRole('button', { name: '交易列表' })
+  await expect(trades).toBeVisible()
+  hold = true
+  await page.locator('#pane').getByRole('button', { name: '1h', exact: true }).click()
+  await expect.poll(() => pending.length).toBeGreaterThan(0)
+  await expect(trades).toBeHidden()
+  for (const finish of pending) finish()
+  await expect(page.locator('#pane')).toContainText('没有数据')
+  await expect(trades).toBeHidden()
+})
+
 test('research-strategy-report', async ({ page }) => {
   // 第一次要下载编译器、服务里要冷加载编译器：比默认的 30 秒长。
   test.setTimeout(90_000)
   await addStrategy(page)
   const report = page.locator('#pane2')
+  await report.getByRole('button', { name: '已平仓', exact: true }).click({ timeout: 45_000 })
   // 编译器第一次要下载、服务要编译：给足时间。
   await expect(report.locator('[data-metric="tradeCount"]')).toBeVisible({ timeout: 45_000 })
   const want = await expected(page)
   expect(want.count, '样本里要有已平的交易').toBeGreaterThan(0)
   expect(want.thin, '成交那几根的量要够 1 手').toEqual([])
-  // 读数窗里是「名字 数 小字」：数要整个对上（11 不能当成 1）。
-  await expect(report.locator('[data-metric="tradeCount"]')).toHaveText(new RegExp(`^交易笔数${want.count}未平`))
+  // KatanaUI 报告只统计已平仓交易，未平单独显示，笔数要完整匹配。
+  const kpis = report.locator('[data-slot="strategy-report-kpis"]')
+  await expect(kpis.locator('[data-metric="tradeCount"]')).toHaveText(`交易笔数${want.count}`)
+  await expect(report.getByText(/^未平 \d+ 笔/)).toBeVisible()
   await expect(report.locator('[data-metric="netProfit"]')).toHaveText(
     new RegExp(`^净利润${want.net.replace(/[+.]/g, (char) => `\\${char}`)}`),
   )
 
   // 交易列表：已平的笔数 + 可能有一笔未平。
   await report.getByRole('button', { name: '交易列表' }).click()
-  const rows = report.getByRole('table', { name: '交易列表' }).getByRole('row')
-  await expect.poll(async () => (await rows.count()) - 1).toBeGreaterThanOrEqual(want.count)
+  const list = report.getByRole('grid', { name: '交易列表' })
+  await expect(list).toHaveAttribute('aria-rowcount', String(want.entries.length + 1))
 
-  // 图上：买入的上箭头打在成交那一根的低点下方。
+  // 默认只看价格，切到买卖标记后，买入箭头打在成交那一根的低点下方。
+  const chart = page.locator('#pane')
+  const display = chart.getByRole('button', { name: '交易显示' })
+  await display.click()
+  await expect(page.getByRole('menuitemradio', { name: '只看价格' })).toBeChecked()
+  await page.getByRole('menuitemradio', { name: '买卖标记' }).click()
   expect(want.marked, `可见范围里要有一笔进场：${JSON.stringify(want)}`).not.toBeNull()
   await expect
     .poll(async () => buyPixels(page, (await expected(page)).marked!), { timeout: 20_000 })
     .toBeGreaterThan(15)
+
+  // 交易行定位的是实际进场那根 K 线。切换报告页后，仍可回放同一笔。
+  const first = list.getByRole('row').nth(1)
+  await first.click()
+  await expect(first).toHaveAttribute('aria-selected', 'true')
+  await expect
+    .poll(() =>
+      page.evaluate((time) => {
+        // 向前补历史会改变下标。用原交易的进场时间检查定位到的仍是同一根。
+        const chart = window.panelHarness.chart()!
+        const range = chart.visibleLogicalRange()!
+        const index = chart
+          .mainSeries()
+          .bars()
+          .findIndex((bar) => bar.time === time)
+        return index >= 0 && range.from <= index && range.to >= index
+      }, want.entries[0]),
+    )
+    .toBe(true)
+  await report.getByRole('button', { name: '已平仓', exact: true }).click()
+  await report.getByRole('button', { name: '交易列表' }).click()
+  await expect(first).toHaveAttribute('aria-selected', 'true')
+  await report.getByRole('button', { name: '回放这笔' }).click()
+  const replay = page.getByRole('region', { name: '单笔回放' })
+  await expect(replay).toBeVisible()
+  await expect(replay.getByRole('slider', { name: '回放进度' })).toBeVisible()
+  await replay.getByRole('button', { name: '退出回放' }).click()
+  await expect(replay).toBeHidden()
+
+  // 平仓明细按出场时间倒排。点第一行后，外层列表应选中同一笔，保留原来的展开操作。
+  await report.getByRole('button', { name: '已平仓', exact: true }).click()
+  await report.getByRole('tab', { name: '平仓明细' }).click()
+  const lastClosed = report.getByRole('treegrid', { name: '平仓明细' }).getByRole('row').nth(1)
+  await lastClosed.click()
+  await expect(lastClosed).toHaveAttribute('aria-expanded', 'true')
+  await report.getByRole('button', { name: '交易列表' }).click()
+  await expect(list.getByRole('row', { selected: true }).getByRole('gridcell').first()).toHaveText(String(want.count))
 })
 
 const SIMS = [SIM1, 'SIM2USDT-PERP.SIM', SIM3]
@@ -161,13 +236,22 @@ test('research-script-scan', async ({ page }) => {
   await scan.click()
   const table = page.getByRole('grid', { name: '扫描结果' })
   await expect(table.getByRole('row')).toHaveCount(4, { timeout: 45_000 })
-  await expect(table.getByRole('columnheader')).toHaveText([
+  // 标题按完整列序及单位核对，排除标题以外的排序箭头和调整列宽手柄。
+  await expect(table.getByRole('columnheader').locator('.k-grid-head-name')).toHaveText([
     '',
-    /^代码/,
+    '代码',
     '名称',
-    '收盘',
-    '涨跌幅',
+    '收盘元',
+    '涨跌幅%',
+    '5日涨幅%',
+    '20日涨幅%',
+    '连板数板',
     '成交额',
+    '换手率%',
+    '量比比前5日',
+    '总市值',
+    '流通市值',
+    'RSI14Wilder',
     'Fast',
     'Slow',
   ])
@@ -176,7 +260,7 @@ test('research-script-scan', async ({ page }) => {
       const cells = [...row.querySelectorAll('[role="gridcell"], [role="rowheader"]')].map(
         (cell) => cell.textContent ?? '',
       )
-      // 前面是勾选、代码、名称、收盘、涨跌幅、成交额；最后两列是脚本的两个输出。
+      // 前两列为勾选和代码，基础行情列后是脚本的两个输出。
       return { symbol: cells[1], fast: Number(cells.at(-2)), slow: Number(cells.at(-1)) }
     }),
   )

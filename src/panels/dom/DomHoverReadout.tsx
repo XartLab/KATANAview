@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { useLayoutEffect, useRef } from 'react'
 import type { DomHover } from './dom-painter'
-import { formatDistance } from './dom-model'
+import { formatDistance } from '../kit/market/dom-model'
 
 /**
  * 悬停读数：贴在价格列右边（读数左边 = 价格列右边，没有间隙）；右边放不下就翻到价格列左边。

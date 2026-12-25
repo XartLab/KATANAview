@@ -3,7 +3,7 @@
 // 过界的数据按列：文字列与日期列是字符串数组（日期 YYYY-MM-DD），数字列是 Float64Array；数字列里的空是 NaN。
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** 湖里的表（Rust 侧 src/schema.rs 的 TABLES）。 */
@@ -48,6 +48,8 @@ export type Lake = {
   scan(table: LakeTable, options?: LakeScanOptions): Promise<LakeFrame>
   /** 同 scan，但整块按 Arrow IPC 流给：过界只拷一次内存。用任何 Arrow 的实现解，或原样转发。 */
   scanArrow(table: LakeTable, options?: LakeScanOptions): Promise<Uint8Array>
+  /** 关掉湖、放开独占锁：之后同一个目录可以再开、可以删。正在跑的读写照样跑完，之后再调会抛错。 */
+  close(): void
 }
 
 /** 调用方给的东西不对（表、列、日期、重复的代码）。湖本身出错（读写文件、目录库）是普通的 Error。 */
@@ -68,6 +70,7 @@ type NativeLake = {
   append(table: string, day: string, columns: NativeColumn[]): Promise<{ rows: number; replaced: boolean }>
   scan(table: string, options: NativeScanOptions): Promise<NativeColumn[]>
   scanArrow(table: string, options: NativeScanOptions): Promise<Uint8Array>
+  close(): void
 }
 type NativeModule = {
   NativeLake: { open(dir: string): NativeLake }
@@ -90,6 +93,7 @@ type NativeModule = {
   simAshareBreadth(dates: string[]): { buckets: number[]; amount: number }
   simAshareHistory(symbol: string, dates: string[]): AshareDayBar[]
   simAshareMinutes(symbol: string, dates: string[]): AshareMinutes
+  simAshareIntradayQuotes(dates: string[], count: number): AshareIntradayQuotes
   ashareEvents(raw: AshareRawEvent[], tradingDays: string[], from: string, to: string, anchor: string): AshareEvent[]
   ashareDailyDigest(history: AshareDigestDay[], end: string, keep: number): AshareDigestDay[]
   ashareCloseCompare(history: AshareDigestDay[], end: string): AshareCompareItem[]
@@ -104,19 +108,30 @@ type NativeModule = {
   NativeSealTracker: new (dropRatio?: number) => AshareSealTracker
 }
 
-/** 本平台原生模块的位置：native/data-engine.<平台>-<架构>.node。 */
+const nativeFileName = (platform: string, arch: string) => `data-engine.${platform}-${arch}.node`
+
+/** 源码树里本平台原生模块的位置：native/data-engine.<平台>-<架构>.node（build:native 编到这里）。 */
 export function nativeModulePath(platform: string = process.platform, arch: string = process.arch): string {
-  return fileURLToPath(new URL(`../native/data-engine.${platform}-${arch}.node`, import.meta.url))
+  return fileURLToPath(new URL(`../native/${nativeFileName(platform, arch)}`, import.meta.url))
+}
+
+/**
+ * 去哪找原生模块，按先后：源码树的 native/；可执行文件旁边。
+ * 第二个是给发行包的：本机服务打成单个可执行文件（决策记录 0035）后代码不在源码树里，原生模块放在可执行文件同一个目录（打包那一步见 #2501）。
+ */
+function nativeCandidates(): string[] {
+  return [nativeModulePath(), join(dirname(process.execPath), nativeFileName(process.platform, process.arch))]
 }
 
 let loaded: NativeModule | undefined
 
 function native(): NativeModule {
   if (loaded) return loaded
-  const file = nativeModulePath()
-  if (!existsSync(file))
+  const candidates = nativeCandidates()
+  const file = candidates.find((candidate) => existsSync(candidate))
+  if (!file)
     throw new Error(
-      `No prebuilt data engine for ${process.platform}-${process.arch} (${file}). Build it with: pnpm --filter @katanaview/data-engine build:native`,
+      `No prebuilt data engine for ${process.platform}-${process.arch} (looked in ${candidates.join(', ')}). Build it with: pnpm --filter @katanaview/data-engine build:native`,
     )
   loaded = createRequire(import.meta.url)(file) as NativeModule
   return loaded
@@ -143,7 +158,7 @@ export function openLake(dir: string): Lake {
   const key = resolve(dir)
   const existing = opened.get(key)
   if (existing) return existing
-  const lake = wrap(native().NativeLake.open(key))
+  const lake = wrap(native().NativeLake.open(key), () => opened.delete(key))
   opened.set(key, lake)
   return lake
 }
@@ -155,8 +170,17 @@ const nativeOptions = (options: LakeScanOptions): NativeScanOptions => ({
   symbols: options.symbols && [...options.symbols],
 })
 
-function wrap(lake: NativeLake): Lake {
+/** 关掉这个进程里开着的、目录 dir 下的湖（没开着就什么都不做）。 */
+export function closeLake(dir: string): void {
+  opened.get(resolve(dir))?.close()
+}
+
+function wrap(lake: NativeLake, closed: () => void): Lake {
   return {
+    close: () => {
+      lake.close()
+      closed()
+    },
     days: (table) => translated(() => lake.days(table)),
     append: (table, day, columns) =>
       translated(() =>
@@ -391,6 +415,7 @@ export type AshareMinutes = {
   close: Float64Array
   volume: Float64Array
 }
+export type AshareIntradayQuotes = { last: Float64Array; amount: Float64Array }
 
 export const simAshareListing = (): AshareListing[] => native().simAshareListing()
 export const simAshareUniverseDay = (dates: readonly string[]): AshareUniverseRow[] =>
@@ -403,6 +428,9 @@ export const simAshareHistory = (symbol: string, dates: readonly string[]): Asha
   native().simAshareHistory(symbol, [...dates])
 export const simAshareMinutes = (symbol: string, dates: readonly string[]): AshareMinutes =>
   native().simAshareMinutes(symbol, [...dates])
+/** 截至当日第 count 根分钟线（含）的最新价和累计成交额，顺序同 simAshareListing。 */
+export const simAshareIntradayQuotes = (dates: readonly string[], count: number): AshareIntradayQuotes =>
+  native().simAshareIntradayQuotes([...dates], count)
 /** 原生模块编出来了没有（模拟行情据此决定 A 股用不用 Rust 的模拟全市场）。 */
 export const hasNativeEngine = (): boolean => existsSync(nativeModulePath())
 

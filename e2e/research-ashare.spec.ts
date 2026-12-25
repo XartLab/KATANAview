@@ -87,7 +87,7 @@ test('research-ashare-basic-filters', async ({ page }) => {
   const hits = table.getByRole('rowheader')
   await expect(hits).toHaveCount(6, { timeout: 60_000 })
   const headers = await table.getByRole('columnheader').allTextContents()
-  const column = (name: string) => headers.findIndex((text) => text.startsWith(name))
+  const column = (name: string) => headers.findIndex((text) => text.includes(name))
   const cell = (symbol: string, name: string) =>
     table
       .getByRole('row')
@@ -133,18 +133,24 @@ test('research-ashare-backtest', async ({ page }) => {
     layers: [{ id: 'l1', ref: 'script', hidden: false, script: LIMIT_UP, params: { limit: 5 } }],
     peer: { kind: 'backtest', symbol: null },
   })
-  await expect(metric(page, 'tradeCount')).toBeVisible({ timeout: 60_000 })
   const report = page.locator('#pane2')
+  await report.getByRole('button', { name: '已平仓', exact: true }).click({ timeout: 60_000 })
+  await expect(metric(page, 'tradeCount')).toBeVisible({ timeout: 60_000 })
   const entryRows = async () => {
     await report.getByRole('button', { name: '交易列表' }).click()
-    const table = report.getByRole('table', { name: '交易列表' })
+    const table = report.getByRole('grid', { name: '交易列表' })
     await expect(table.getByRole('row').nth(1)).toBeVisible()
-    return table.getByRole('row').allTextContents()
+    return table.getByRole('row').evaluateAll((rows) =>
+      rows.map((row) => ({
+        side: row.querySelector('[data-col="side"]')?.textContent,
+        signal: row.querySelector('[data-col="entry"]')?.getAttribute('title'),
+        entry: row.querySelector('[data-col="entry"]')?.textContent,
+      })),
+    )
   }
-  // 信号在 02-24、06-29 收盘（涨停），下一个交易日开盘还是涨停价：买入撤单、不成交，没有 02-25 与 06-30 进场的交易；
-  // 02-25 收盘又是涨停，02-26 才买进。行文本是「序号 方向 进场信号 · 进场时间 …」。
-  const enteredOn = (rows: string[], day: string) =>
-    rows.some((row) => new RegExp(`^\\d+多Limit-up · ${day} `).test(row))
+  // 日线只显示日期。分格读方向和进场信号，避免把出场日或紧邻的价格算进去。
+  const enteredOn = (rows: Awaited<ReturnType<typeof entryRows>>, day: string) =>
+    rows.some(({ side, entry, signal }) => side === '多' && entry === day && signal === 'Limit-up · ' + day)
   const fillsOn = await entryRows()
   expect(enteredOn(fillsOn, '2026-02-26'), '02-26 的买入是成交的').toBe(true)
   expect(enteredOn(fillsOn, '2026-02-25'), '02-25 开盘涨停价：买入不成交').toBe(false)
@@ -153,7 +159,10 @@ test('research-ashare-backtest', async ({ page }) => {
   // 成交约束页：规则（ST 的幅度随日期变：2026-07-06 起由 5% 改 10%）、挡了几次。
   await report.getByRole('button', { name: '成交约束' }).click()
   const rules = report.getByRole('table', { name: '成交约束' })
-  await expect(rules.getByRole('row', { name: /涨停开盘买不到/ })).not.toContainText(/ 0 次$/)
+  // 挡了几次在「约束挡下的」那张表（#3039 把成交约束页分成出场原因、约束挡下的、规则与口径三块）。
+  await expect(
+    report.getByRole('table', { name: '约束挡下的' }).getByRole('row', { name: /涨停开盘买不到/ }),
+  ).not.toContainText(/ 0 次$/)
   await expect(rules.getByRole('row', { name: /涨跌幅/ })).toContainText('±5%')
   await expect(rules.getByRole('row', { name: /涨跌幅/ })).toContainText('±10%')
   await expect(rules.getByRole('row', { name: /交收/ })).toContainText('T+1')
@@ -166,7 +175,7 @@ test('research-ashare-backtest', async ({ page }) => {
   await expect(sharpe.getByRole('cell').nth(2)).toHaveText(/^-?\d+\.\d{2}$/)
   await expect(sharpe.getByRole('cell').nth(3)).toHaveText('—')
   await expect(report.locator('[data-benchmark="error"]')).toContainText('沪深 300 对照没有出来')
-  await report.getByRole('button', { name: '概览' }).click()
+  await report.getByRole('button', { name: '权益与回撤' }).click()
   await expect(metric(page, 'sharpe')).toHaveText(/\d\.\d{2}/)
   await expect(report.locator('path[data-reference="buyHold"]')).toHaveAttribute('d', /^M[\d.]+ [\d.]+ L/)
   await expect(report.getByRole('group', { name: '概览读数' })).toContainText('年化收益')
@@ -176,6 +185,7 @@ test('research-ashare-backtest', async ({ page }) => {
   await expect(report.locator('[data-sample="low"]')).toContainText('只供参考')
 
   // 对照：关掉「A 股约束」，同一份脚本在涨停开盘也买进了（上面的「不成交」断言靠这个约束）。
+  await report.getByRole('button', { name: '回测参数' }).click()
   await report.getByRole('switch', { name: 'A 股约束' }).click()
   await expect.poll(async () => enteredOn(await entryRows(), '2026-02-25'), { timeout: 30_000 }).toBe(true)
   await report.getByRole('button', { name: '成交约束' }).click()

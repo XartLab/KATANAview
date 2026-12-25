@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: See backtest returns and drawdowns immediately, zoom to the deepest decline, or drag over a custom period without losing the full-run metrics.
+time: 2026-12-24T21:47:23.5482066+08:00

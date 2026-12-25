@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ChartApi, SeriesMarker } from '@katanaview/chart'
+import type { ChartApi, SeriesMarker, TradeLink } from '@katanaview/chart'
+import { t } from '@lingui/core/macro'
 import { parseScript, SCRIPT_REF, signalName, type ScriptDefinition } from '../../../analysis/script/definition'
-import type { BacktestResult } from '../../../connections/sources/research'
+import type { BacktestResult, BacktestTrade } from '../../../connections/sources/research'
 import { parseFrame } from '@katanaview/market/frames'
 import type { Layer } from '../../kit/types'
+import type { StrategyRun } from '../../kit/order/strategy-runs'
+import type { TradeFocus } from '../../kit/order/trade-focus'
 
 // 图上脚本策略（StrategyOverlay）的纯逻辑：哪些图层是策略、成交怎么画成序列标记。
 
@@ -17,6 +20,20 @@ export const tickText = (tick: number): string => {
   if (!(tick > 0)) return '0'
   const text = tick.toFixed(12).replace(/0+$/, '').replace(/\.$/, '')
   return text === '' ? '0' : text
+}
+
+/**
+ * 什么时候要重跑回测：K 线的根数、头尾时刻、头一根的开盘与最后一根的收盘，加上图上的复权方式（#3039）。
+ * 只看根数与头尾时刻时，切复权（前复权改动早期的价、后复权改动后期的价）指纹不变，报告还是旧价算的；
+ * 复权方式先变、K 线后到：先按新方式跑一遍（价还没换时结果相同），新 K 线到了头尾价变了再跑一遍。
+ */
+export const runFingerprint = (
+  bars: readonly { time: number; open: number; close: number }[],
+  adjust: 'none' | 'forward' | 'backward',
+): string => {
+  const first = bars[0]
+  const last = bars[bars.length - 1]
+  return !first || !last ? '0' : `${bars.length}:${first.time}:${last.time}:${first.open}:${last.close}:${adjust}`
 }
 
 /** 图表周期的粗细：周、月（及更粗）没有日频收益；日线是 daily；其余（分钟、小时、非时间柱）按日内。 */
@@ -70,9 +87,75 @@ export function strategyMarkers(
 // 图上的成交标记有两路来源（本机服务跑的脚本策略、Worker 里跑的 Pine 策略），引擎的 setSeriesMarkers 是整份替换：
 // 各路把自己的标记交到这里，合起来一次设。
 const owned = new WeakMap<ChartApi, Map<string, SeriesMarker[]>>()
+const visible = new WeakSet<ChartApi>()
 export function setStrategyMarkers(api: ChartApi, owner: 'script' | 'pine', markers: SeriesMarker[]) {
   const map = owned.get(api) ?? new Map<string, SeriesMarker[]>()
   owned.set(api, map)
   map.set(owner, markers)
-  api.setSeriesMarkers([...map.values()].flat())
+  if (visible.has(api)) api.setSeriesMarkers([...map.values()].flat())
+}
+
+// 切换视图不触发重算。两路异步结果继续更新缓存，只有标记视图写入图表。
+export function showStrategyMarkers(api: ChartApi) {
+  visible.add(api)
+  api.setSeriesMarkers([...(owned.get(api)?.values() ?? [])].flat())
+  return () => {
+    visible.delete(api)
+    api.setSeriesMarkers([])
+  }
+}
+
+export function strategyTradeSelection(
+  runs: readonly StrategyRun[],
+  chartId: string,
+  symbol: string | null,
+  focus: TradeFocus | null,
+) {
+  const ready = runs.flatMap((run) =>
+    run.chartId === chartId && run.symbol === symbol && run.status.kind === 'done' && run.status.result.trades.length
+      ? [{ run, trades: run.status.result.trades }]
+      : [],
+  )
+  const chosen =
+    focus?.symbol === symbol
+      ? ready.find(({ run }) => run.key === focus.runKey && run.configKey === focus.configKey)
+      : undefined
+  // 没点选时跟回测面板一样，默认显示最近加入的策略。重算后编号可能复用，不能只比编号。
+  const current = chosen ?? ready.at(-1)
+  if (!current) return null
+  const index =
+    chosen && focus
+      ? chosen.trades.findIndex((trade) => trade.id === focus.trade.id && trade.entryTime === focus.trade.entryTime)
+      : -1
+  return { ...current, selected: index < 0 ? null : index }
+}
+
+export function strategyTradeLinks(
+  trades: readonly BacktestTrade[],
+  selected: number | null,
+  view: 'price' | 'links',
+): TradeLink[] {
+  const chosen = selected === null ? undefined : trades[selected]
+  if (view === 'price' && !chosen) return []
+  const links: TradeLink[] = []
+  for (const trade of view === 'price' && chosen ? [chosen] : trades) {
+    if (trade.open || trade.exitTime === null || trade.exitPrice === null) continue
+    const link: TradeLink = {
+      id: `strategy:${trade.id}`,
+      fromTime: trade.entryTime,
+      fromPrice: trade.entryPrice,
+      toTime: trade.exitTime,
+      toPrice: trade.exitPrice,
+      profit: trade.pnl >= 0,
+    }
+    if (trade === chosen) {
+      link.focus = {
+        title: trade.side === 'long' ? t`多` : t`空`,
+        body: trade.pnl.toLocaleString('zh-CN', { signDisplay: 'exceptZero', maximumFractionDigits: 6 }),
+        exit: trade.side === 'long' ? 'sell' : 'buy',
+      }
+    }
+    links.push(link)
+  }
+  return links
 }

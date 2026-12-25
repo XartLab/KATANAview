@@ -90,6 +90,8 @@ export type ServiceSources = {
   list(): readonly DataSource[]
   get(id: string): DataSource | null
   infos(): readonly SourceInfo[]
+  /** 仅目录的公共数据源没有 K 线，不能混入行情与交易的来源选择。 */
+  directory(id: string): RemoteSource['directory'] | null
   /** 这个数据源的账户通道（能力 account，只读，#405）；没有这个源、或账户现在不可用（没配置、被拒、断线）返回 null。 */
   account(id: string): RemoteSource['account'] | null
   /** 这个数据源按数据集取表的方法（能力 query，#441）；没有这个源或它没有数据集返回 null。只提供表格的数据源也在这里。 */
@@ -247,6 +249,10 @@ export function createServiceSources(
     list: () => listed,
     get: (id) => (isServiceId(id) ? (built.get(id.slice(SERVICE_PREFIX.length))?.source ?? null) : null),
     infos: () => infos,
+    directory(id) {
+      const info = infos.find((item) => item.id === id)
+      return info && hasCapability(info, 'directory') ? (remoteFor(info).directory ?? null) : null
+    },
     query(id) {
       const info = isServiceId(id) ? infos.find((item) => item.id === id.slice(SERVICE_PREFIX.length)) : undefined
       return info && hasCapability(info, 'query') ? (remoteFor(info).query ?? null) : null

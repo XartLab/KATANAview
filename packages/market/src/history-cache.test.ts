@@ -238,6 +238,66 @@ describe('withHistoryCache：没过完的最新一块交给存储的 refresh', (
   })
 })
 
+describe('withHistoryCache：整块收不收（accept，#3031）', () => {
+  const request = { symbol: 'X', interval: 'M1', start: D0, end: D0 + DAY - 1, limit: 5000 }
+
+  it('accept 回原因：这一块照样交给请求方，但不写存储、不留内存，记日志；下次再问数据源', async () => {
+    const { feed, calls } = exchange()
+    const { store, writes } = memoryStore()
+    const logs: string[] = []
+    const seen: HistoryChunkId[] = []
+    const cached = createHistoryCache({ store, wall: () => WALL, log: (message) => logs.push(message) }).wrap(
+      feed,
+      'fake',
+      {
+        accept: (id, rows) => {
+          seen.push(id)
+          return rows.length > 0 ? '少 3 根' : null
+        },
+      },
+    )
+    const direct = await feed.getBars({ ...request, signal: signal() })
+    calls.length = 0
+    expect(await cached.getBars({ ...request, signal: signal() })).toEqual(direct)
+    expect(seen).toHaveLength(1)
+    expect(seen[0]).toMatchObject({ source: 'fake', symbol: 'X', interval: 'M1', start: D0, end: D0 + DAY })
+    expect(writes).toHaveLength(0)
+    expect(logs.some((message) => message.includes('不收') && message.includes('少 3 根'))).toBe(true)
+    const asked = calls.length
+    expect(asked).toBeGreaterThan(0)
+    await cached.getBars({ ...request, signal: signal() })
+    expect(calls.length).toBe(2 * asked)
+  })
+
+  it('accept 回 null：照常写存储，第二次不问数据源', async () => {
+    const { feed, calls } = exchange()
+    const { store, writes } = memoryStore()
+    const cached = cacheOf(store).wrap(feed, 'fake', { accept: () => null })
+    await cached.getBars({ ...request, signal: signal() })
+    expect(writes).toHaveLength(1)
+    calls.length = 0
+    await cached.getBars({ ...request, signal: signal() })
+    expect(calls).toHaveLength(0)
+  })
+
+  it('给了 accept 的包装不走存储的 refresh：最新一块直接问数据源（refresh 会把半块存成暂定的）', async () => {
+    const { feed } = exchange()
+    let refreshed = 0
+    const store: HistoryStore = {
+      ...memoryStore().store,
+      async refresh() {
+        refreshed++
+        return null
+      },
+    }
+    const today = Math.floor(WALL / DAY) * DAY
+    const cached = cacheOf(store).wrap(feed, 'fake', { accept: () => null })
+    const bars = await cached.getBars({ ...request, start: today, end: WALL, signal: signal() })
+    expect(bars.length).toBeGreaterThan(0)
+    expect(refreshed).toBe(0)
+  })
+})
+
 describe('withHistoryCache：逐笔', () => {
   it('同一段读两次，第二次不发请求；结果和交易所一样（含 limit 取最近的）', async () => {
     const { feed, calls } = exchange()

@@ -52,7 +52,10 @@ test('J12 多屏与恢复', async ({ page, lane }) => {
   await test.step('2. 关掉这个窗口再从工作区菜单打开，面板和工作区都还是原来那个', async () => {
     const id = workspaceOf(popupOf())
     // 新窗口里是从图表复制出来的新工作区，排在默认工作区后面。
-    await expect(popupOf().getByRole('navigation', { name: '工作区' }).getByText('工作区 2')).toBeVisible()
+    const tabs = popupOf().getByRole('navigation', { name: '工作区' })
+    const tab = tabs.getByRole('link', { name: '工作区 2', exact: true })
+    await expect(tab).toBeVisible()
+    await expect(tab).toHaveAttribute('aria-current', 'page')
     // 新窗口开着工作区 2：原窗口的命令搜索里没有「切换到工作区 2」；新窗口关了，这一行回来。
     await page.bringToFront()
     await expect(await switchRow(page, '工作区 2')).toHaveCount(0)

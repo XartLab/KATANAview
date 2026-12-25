@@ -69,6 +69,8 @@ export type BoardRotationProps = {
   onMetric?: (metric: Metric) => void
   side: Side
   onSide?: (side: Side) => void
+  /** 换到另一种画法（轮到谁，BoardRelayView）。 */
+  onView?: (view: string) => void
   boardType: string
   onBoardType?: (type: string) => void
   indexSymbol: string
@@ -296,6 +298,16 @@ export function BoardRotationView(props: BoardRotationProps) {
           ['concept', t`概念`],
         ]}
         onValue={(value) => props.onBoardType?.(value)}
+      />
+      <Segmented
+        size="sm"
+        label={t`画法`}
+        value="lines"
+        options={[
+          ['lines', t`曲线`],
+          ['relay', t`轮到谁`],
+        ]}
+        onValue={(value) => props.onView?.(value)}
       />
       <Segmented
         size="sm"

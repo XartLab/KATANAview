@@ -1,0 +1,168 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+@import './desk-ticket.css';
+/* #3033 交易白板里的转场套在原工作区外，分隔条、拖拽和最大化仍由画布管理。 */
+.kc-trade-desk,
+.kc-trade-stage,
+.kc-trade-scene {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+
+.kc-trade-scenes {
+  display: flex;
+  align-items: center;
+  /* OpenMarket 底栏（用户标注 1，2026-12-23），保留原区间控件。 */
+  order: 1;
+  min-height: 36px;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+  overflow-x: auto;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  border-top: 1px solid var(--line-100);
+  background: var(--bg-100);
+}
+
+.kc-desk-time,
+.kc-desk-time span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-num-small);
+  color: var(--ink-200);
+}
+.kc-trade-scenes[data-top] {
+  order: -1;
+  border-top: none;
+  border-bottom: var(--hairline);
+}
+.kc-trade-scenes > button:last-child {
+  position: sticky;
+  right: 0;
+  margin-inline-start: auto;
+  background: var(--bg-100);
+}
+.kc-desk-time span {
+  border-left: var(--hairline);
+  padding-left: var(--space-2);
+}
+.kc-desk-range:not(:empty) {
+  flex: 1;
+  min-width: 160px;
+}
+.kc-desk-range .kc-range-bar {
+  background: transparent;
+  justify-content: flex-end;
+  border: 0;
+}
+/* 三个常用区间、完整下拉与日期入口在中等宽度同时显示。 */
+@container (260px <= width <= 380px) {
+  .kc-desk-range .kc-range-presets {
+    display: flex;
+  }
+  .kc-desk-range .kc-range-presets [data-range]:not([data-range='1D'], [data-range='1M'], [data-range='1Y']) {
+    display: none;
+  }
+}
+
+.kc-trade-count {
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-inner);
+  background: var(--bg-300);
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-trade-account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+  color: var(--ink-200);
+  white-space: nowrap;
+  overflow: hidden;
+  & > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.kc-trade-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.kc-trade-desk .kc-panel .kc-widget-tab.active {
+  position: relative;
+  box-shadow: none;
+}
+
+.kc-trade-tab-marker {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--line-200);
+  pointer-events: none;
+}
+
+.kc-panel.is-focused .kc-trade-tab-marker {
+  background: var(--signal-orange);
+}
+
+.kc-trade-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.kc-trade-scene[inert],
+[inert] > .kc-trade-scene {
+  pointer-events: none;
+}
+
+.kc-desk-sides {
+  display: flex;
+  position: sticky;
+  left: 0;
+  flex: none;
+  background: var(--bg-100);
+}
+
+.kc-trade-desk .kc-split-row:has(> .kc-split-child[hidden]) {
+  display: block;
+  & > .kc-split-child[hidden],
+  & > .kc-splitter {
+    display: none;
+  }
+  & > .kc-split-child {
+    height: 100%;
+  }
+}
+
+/* 沿用 shell.css 的标签最小宽度和关闭键占位，悬停时 × 不会盖住标签中心。 */
+.kc-trade-desk .kc-pane-slot:is([data-panel-kind='orderBook'], [data-panel-kind='watchlist']) .kc-widget-tabs {
+  flex-shrink: 0;
+  max-width: 65%;
+}
+
+.kc-trade-desk .kc-pane-slot[data-panel-kind='chart'] .kc-widget-tabs {
+  max-width: 60%;
+}
+
+@media (width < 768px) {
+  .kc-trade-scenes > button:not(:last-child),
+  .kc-trade-scenes .kc-trade-account {
+    display: none;
+  }
+}
+
+.kc-dock-board .kc-trade-desk .kc-pane-slot .kc-widget-tabs {
+  flex-shrink: 0;
+  max-width: 72%;
+  overflow-x: auto;
+}
+.kc-dock-board .kc-widget-tab {
+  flex-shrink: 0;
+}

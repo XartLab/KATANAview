@@ -6,6 +6,7 @@ import { columnGroupOf } from '../kit/table/column-groups'
 import { resolveColumns, resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext, ShellDialog } from '../kit/types'
 import { filterEntries, filterLabel, filterOn } from './watchlist-filters'
+import { addWatchlistSymbols, selectWatchlistSymbol } from './watchlist-actions'
 import { watchlistSpec } from './spec'
 
 const items = (entries: readonly MenuEntry[]) =>
@@ -76,6 +77,7 @@ describe('自选的面板契约', () => {
       summary: true,
       summaryStat: 'avg',
       groupStat: 'avg',
+      miniK: false,
       list: '',
       viewSort: '',
       assetClass: 'all',
@@ -89,6 +91,7 @@ describe('自选的面板契约', () => {
     expect(watchlistSpec.tabs.map(([id]) => id)).toEqual(['table'])
     expect(watchlistSpec.fields.filter((field) => field.tab === 'view').map((field) => field.key)).toEqual([
       'summaryStat',
+      'miniK',
       'list',
       'viewSort',
       'assetClass',
@@ -101,30 +104,58 @@ describe('自选的面板契约', () => {
     ])
   })
 
-  it('工具条照 OpenMarket 的控制条：联动、列表、三个筛选 chip、添加、齿轮；列表与联动不能隐藏', () => {
+  it('工具条照 OpenMarket 的控制条：联动、列表、筛选 chip、齿轮；列表与联动不能隐藏', () => {
     expect(watchlistSpec.tools?.map((tool) => tool.id)).toEqual([
       'group',
       'list',
+      'miniK',
       'hot',
       'assetClass',
       'venue',
       'product',
       'board',
       'ranges',
-      'add',
       'settings',
     ])
     expect(watchlistSpec.tools?.filter((tool) => tool.keep).map((tool) => tool.id)).toEqual(['group', 'list'])
   })
 
+  it('迷你 K 线用面板动作双向切换，不改表格的行样式', () => {
+    const tool = watchlistSpec.tools!.find((item) => item.id === 'miniK')!
+    for (const enabled of [false, true]) {
+      const { ctx, actions } = fakeCtx({ layout: 'standard' })
+      const entry = tool.menu!({ ...ctx, settings: { ...ctx.settings, miniK: enabled } }) as Extract<
+        MenuEntry,
+        { type: 'item' }
+      >
+      expect(entry.checked).toBe(enabled)
+      entry.onSelect()
+      expect(actions).toEqual([{ type: 'set', key: 'miniK', value: !enabled }])
+    }
+  })
+
   it('「添加品种」打开品种搜索的加入模式，带上这个面板的列表', () => {
     const { ctx, dialogs } = fakeCtx({ list: 'w-main' })
-    const entry = watchlistSpec.tools!.find((tool) => tool.id === 'add')!.menu!(ctx) as Extract<
-      MenuEntry,
-      { type: 'item' }
-    >
-    entry.onSelect()
+    addWatchlistSymbols(ctx, [{ id: 'w-main', name: '独立', items: [], sort: null }])
     expect(dialogs).toEqual([{ type: 'instruments', mode: 'watchlist', list: 'w-main' }])
+    const all = fakeCtx({ list: '@all' })
+    addWatchlistSymbols(all.ctx, [
+      { id: 'first', name: '旗标', flag: 'red', items: [], sort: null },
+      { id: 'home', name: '普通', items: [], sort: null },
+    ])
+    expect(all.dialogs).toEqual([{ type: 'instruments', mode: 'watchlist', list: 'home' }])
+  })
+
+  it('点品种经面板动作联动，拒绝时显示宿主理由', () => {
+    const { ctx, actions } = fakeCtx()
+    expect(selectWatchlistSymbol(ctx, 'BTCUSDT-PERP.BINANCE')).toBeNull()
+    expect(actions).toEqual([{ type: 'symbol', symbol: 'BTCUSDT-PERP.BINANCE' }])
+    expect(
+      selectWatchlistSymbol(
+        { ...ctx, dispatch: () => ({ ok: false, message: '当前品种不可用' }) },
+        'ETHUSDT-PERP.BINANCE',
+      ),
+    ).toBe('当前品种不可用')
   })
 
   it('筛选 chip：选项是列表里有的；正选着的那一项不在了也留着；选「全部」是不限', () => {
@@ -152,7 +183,7 @@ describe('自选的面板契约', () => {
     ])
   })
 
-  it('「热门榜」在工具条上打开对话框；显示着热门榜时筛选和添加品种不出现（榜是只读的）', () => {
+  it('「热门榜」在工具条上打开对话框；显示着热门榜时筛选不出现（榜是只读的）', () => {
     const { ctx } = fakeCtx()
     const opened: string[] = []
     ;(ctx as { openPanelDialog: (name: string) => void }).openPanelDialog = (name) => opened.push(name)
@@ -165,12 +196,12 @@ describe('自选的面板契约', () => {
     expect(Object.keys(watchlistSpec.dialogs ?? {})).toEqual(['lists', 'symbolNote', 'hot', 'ranges', 'import'])
     const available = (id: string, settings: Record<string, string>) =>
       watchlistSpec.tools!.find((tool) => tool.id === id)!.available?.(fakeCtx(settings).ctx) ?? true
-    for (const id of ['assetClass', 'venue', 'product', 'board', 'ranges', 'add']) {
+    for (const id of ['assetClass', 'venue', 'product', 'board', 'ranges', 'miniK']) {
       expect(available(id, {})).toBe(true)
       expect(available(id, { hot: 'cn:gain' })).toBe(false)
     }
     // 认不得的值当没选：还是自选列表。
-    expect(available('add', { hot: 'cn:nope' })).toBe(true)
+    expect(available('miniK', { hot: 'cn:nope' })).toBe(true)
   })
 })
 

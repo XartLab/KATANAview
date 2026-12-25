@@ -2,14 +2,15 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo } from 'react'
-import { formatMoneyAmount, type Dec } from '@katanaview/ledger'
+import { dec, formatMoneyAmount, type Dec } from '@katanaview/ledger'
 import { PnlText } from '@katana-ui/react/quant'
 import { Select } from '../../ui/Select'
 import { StatStrip, type StatItem } from '../../ui/StatStrip'
 import { usePanelHost } from '../kit/host'
 import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
-import { stripValues } from './account-strip'
-import { accountRows, readAccounts, readPositions, readSpecs, readSummaries } from './ledger-view'
+import { cashStripValues, STRIP_ITEMS, stripValues } from './account-strip'
+import { IntradayMark } from './IntradayMark'
+import { accountRows, readAccounts, readLiveOrders, readPositions, readSpecs, readSummaries } from './ledger-view'
 import { useLedgerRead, useLedgerState, useOwnQuote, usePrices } from './use-ledger'
 import { useMarginAccount } from './use-margin-account'
 
@@ -24,6 +25,7 @@ export function AccountStrip({ privacy }: { privacy: boolean }) {
   const accounts = useLedgerRead(readAccounts)
   const summaries = useLedgerRead(readSummaries)
   const positions = useLedgerRead(readPositions)
+  const liveOrders = useLedgerRead(readLiveOrders)
   const specs = useLedgerRead(readSpecs)
   const state = useLedgerState()
   const ownQuote = useOwnQuote()
@@ -61,18 +63,44 @@ export function AccountStrip({ privacy }: { privacy: boolean }) {
     value === null ? '—' : privacy ? MASK : `${formatMoneyAmount(value.toFixed(), currency)}`
   const pnl = (value: Dec | null) =>
     value === null || privacy ? money(value) : <PnlText value={value.toString()}>{money(value)}</PnlText>
-  const items: StatItem[] = [
-    { id: 'unrealized', label: t`浮动盈亏`, value: pnl(values.unrealized) },
-    { id: 'realized', label: t`已平盈亏`, value: pnl(values.realized) },
-    { id: 'equity', label: t`权益`, value: money(values.equity) },
-    { id: 'margin', label: t`占用保证金`, value: money(values.margin) },
-    { id: 'available', label: t`可用资金`, value: money(values.available) },
-    {
+  const hint =
+    account.source === 'paper' && account.paper?.market === 'ashare' && instruments.length > 0 ? (
+      <IntradayMark instruments={instruments} />
+    ) : undefined
+  // A 股模拟盘是现金账户（#3044）：权益、现金、持仓市值、可用（扣挂单）；没有保证金，不画占用保证金与保证金余量
+  const cashAccount = account.source === 'paper' && account.paper?.market === 'ashare'
+  const cash = cashAccount
+    ? cashStripValues(
+        summaries.get(account.id)?.balance,
+        positions.filter((row) => row.accountId === account.id && row.leg === 'net' && !dec(row.qty).isZero()),
+        liveOrders.filter((order) => order.accountId === account.id && order.side === 'buy' && !order.parentId),
+        (ref) => prices.get(ref) ?? null,
+      )
+    : null
+  const all: Record<string, StatItem> = {
+    unrealized: { id: 'unrealized', label: t`浮动盈亏`, value: pnl(values.unrealized), ...(hint ? { hint } : {}) },
+    realized: { id: 'realized', label: t`已平盈亏`, value: pnl(values.realized) },
+    equity: {
+      id: 'equity',
+      label: t`权益`,
+      value: money(cash ? cash.equity : values.equity),
+      ...(hint ? { hint } : {}),
+    },
+    margin: { id: 'margin', label: t`占用保证金`, value: money(values.margin) },
+    available: {
+      id: 'available',
+      label: cash ? t`可用（扣挂单）` : t`可用资金`,
+      value: money(cash ? cash.available : values.available),
+    },
+    buffer: {
       id: 'buffer',
       label: t`保证金余量`,
       value: values.buffer === null ? '—' : `${(values.buffer * 100).toFixed(1)}%`,
     },
-  ]
+    cash: { id: 'cash', label: t`现金`, value: money(cash?.cash ?? null) },
+    marketValue: { id: 'marketValue', label: t`持仓市值`, value: money(cash?.marketValue ?? null) },
+  }
+  const items = STRIP_ITEMS[cash ? 'cash' : 'margin'].map((id) => all[id]!)
   return (
     <div className="kc-lt-strip" role="group" aria-label={t`账户读数`}>
       {choices.length > 1 ? (

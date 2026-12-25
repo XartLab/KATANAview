@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A 股公开数据连接（#462，决策记录 0030）：一个数据源适配器，供沪、深、北三个交易所（SourceInfo.venues），免 Key、只读。
 // 上游都是公开网页接口，不是官方 API，随时会变，只做本机使用（#462 调研笔记第 0 节第 6 条）：
-//   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
+//   品种目录：通达信盘后包（directory.ts）加已上市新股（events.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
 // 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）、新浪至少 5 秒、同花顺 1 秒加抖动。
 //   东方财富按域名分五个请求口（push2ex、push2 一族、push2delay、datacenter-web、快讯），各自排队与熔断：2026-11-12 从境外出口实测，push2 一族
 //   （push2、push2delay、push2his）连接超时、502、回一半断开，push2ex 与 datacenter-web 约 0.4 秒都回；共用一个口时 push2 连败三次的熔断
@@ -17,7 +17,7 @@
 //   按交易日取的（四池、涨停原因、龙虎榜日榜）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
 // 能力路由（#1614，router.ts / routing.ts）：对外还是这一个 ashare 数据源，里面按能力（目录、日K、分钟K、实时行情、复权因子、五档）把请求转给用户选的数据源，
 // 默认全是内置的这一套；内置的实现（上面这些）只是其中一个 provider，其余 provider 经 AshareOptions.providers 接进来。数据集（query）一直由内置的取，不跟能力路由走。
-// 这一版不给：逐笔、回放（以后各自一票），盘口只有别的数据源（模拟行情、以后的本地源）能给，内置的没有。
+// 内置盘口只有五档快照（depth.ts），没有逐笔和回放。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
 import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@katanaview/market/wire/protocol'
@@ -62,7 +62,8 @@ import { describeDataset, type DatasetTable } from '@katanaview/market/wire/data
 import { type Message } from '@katanaview/market/wire/message'
 import { type ServedSource } from '@katanaview/market/wire/source'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
-import { withHistoryCache, type HistoryCache } from '@katanaview/market/history-cache'
+import { withHistoryCache, type HistoryCache, type HistoryChunkAccept } from '@katanaview/market/history-cache'
+import { checkMinuteRange, cnMinutePeriodOf } from '@katanaview/market/cn-minute-day'
 import { type BarsRequest } from '@katanaview/market/datafeed'
 import { limitPrices, rulesFor } from '@katanaview/market/rules'
 import { createAshareRouter, type AshareRouter } from './router.ts'
@@ -122,7 +123,8 @@ import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createMarketInput } from './market-input.ts'
 import { createProvider, UpstreamError } from '../http.ts'
-import { beijingDate, NATIVE_INTERVALS } from './periods.ts'
+import { beijingDate, NATIVE_INTERVALS, periodOf } from './periods.ts'
+import { minuteLookbackStart } from './minute-history.ts'
 import {
   closeOf,
   createPools,
@@ -480,14 +482,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   })
   const keyNews = createKeyNews({
     news: () => withReason(() => news.query()),
-    announcements: () => withReason(() => cninfo.query('all', undefined)),
+    announcements: () => withReason(() => cninfo.latest()),
   })
   const auction = createAuction({ archive, now: options.now })
   // A 股事件日历（events.ts）：东方财富 datacenter-web，跟龙虎榜同一个请求口。
   const events = createEvents(eastmoneyData, { url: endpoints.eastmoneyDatacenter, now: options.now })
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
   const dayBars = createDayBars({
-    store: createDayBarsStore({ dataDir: options.dataDir, log: options.log }),
+    store: createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log }),
     fetchDay: createDayPackageFetcher(tdxProvider, endpoints.tdxPackage),
     now: options.now,
     log: options.log,
@@ -664,13 +666,34 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
-  // 历史日线（不复权）过完就不变，走块缓存，翻回去看同一段不再问上游（#462「缓存」）。只缓存日线：
-  // 分钟线腾讯只给最近 320 根，过了那个窗口再取一整块会是残缺的，缓存会把残缺的块永远存下来；周、月线的块长对不上一天，缓存本来也不收。
+  // 历史日线（不复权）过完就不变，走块缓存，翻回去看同一段不再问上游（#462「缓存」）。周、月线的块长对不上一天，缓存本来也不收。
+  // 分钟线（#3031）也走块缓存，但每一块要过交易时段模板的检查（市场包 cn-minute-day.ts）：已收盘、每个交易日的柱数与模板对上才存，
+  // 盘中的、上游残缺的、停牌没有柱的不存并记原因（history-cache.ts 的 accept），所以看过的完整交易日能离线翻回，残缺的不会被永久存下。
+  // 分钟线的块是 UTC 的一天（60 分钟是 7 天）：北京的交易时段 09:30–15:00 整个落在同一个 UTC 日里。
   const feed = { getBars: bars.getBars, subscribeBars: bars.subscribeBars }
   const cached = options.historyCache ? withHistoryCache(feed, options.historyCache, ASHARE_SOURCE_ID) : null
+  const wall = options.now ?? Date.now
+  const minuteAccept: HistoryChunkAccept = (id, rows) => {
+    const minutes = cnMinutePeriodOf(id.interval)
+    if (minutes === null) return null
+    const verdict = checkMinuteRange(id.start, id.end, minutes, rows, wall())
+    return verdict.ok ? null : verdict.reason
+  }
+  const cachedMinutes = options.historyCache
+    ? withHistoryCache(feed, options.historyCache, ASHARE_SOURCE_ID, { accept: minuteAccept })
+    : null
   const plain = {
     ...feed,
-    getBars: (request: BarsRequest) => (cached && request.interval === 'D' ? cached : feed).getBars(request),
+    getBars: (request: BarsRequest) => {
+      if (cached && request.interval === 'D') return cached.getBars(request)
+      const period = periodOf(request.interval)
+      if (!cachedMinutes || period?.kind !== 'minute') return feed.getBars(request)
+      // 给了 end 没给 start（图表往回翻页）：补一个起点，让缓存按天读已存的（minute-history.ts 的 minuteLookbackStart）。
+      const start =
+        request.start ??
+        (request.end === undefined ? undefined : minuteLookbackStart(period, request.end, request.limit))
+      return cachedMinutes.getBars(start === undefined ? request : { ...request, start })
+    },
   }
   // 复权由组合层（router.ts）包在最外面：这里只给不复权的 K 线与因子，里面的取数、块缓存只看到不复权的请求；周、月线的复权从复权好的日线合（adjust.ts），日线照样走缓存。
   const provider: AshareProvider = {
@@ -704,7 +727,22 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     open: () => ({
       feed: { ...plain, subscribeDepth: depth.subscribe },
       depthBatch: depth.batch,
-      directory: async () => directoryOf((await packages.latest()).rows),
+      directory: async () => {
+        const day = await packages.latest()
+        const directory = directoryOf(day.rows)
+        try {
+          for (const { symbol, name } of await events.listingsSince(day.date)) {
+            if (directory.quotes.has(symbol)) continue
+            const parsed = parseRef(symbol)
+            const instrument = parsed && toInstrument(parsed, name)
+            if (instrument) directory.instruments.push(instrument)
+          }
+        } catch (error) {
+          // 上市日补查失败不影响已有股票、ETF 与指数；失败结果不缓存。
+          options.log?.('A 股新上市品种增补失败', error)
+        }
+        return directory
+      },
       subscribeQuotes: quotes.subscribe,
       factors: async (symbol) =>
         (await factors.query({ symbol })).rows.map((row) => ({ time: Number(row.date), factor: Number(row.factor) })),

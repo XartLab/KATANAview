@@ -76,6 +76,7 @@ export const DATASET_TRUST = {
   'cn.boardIntraday': { trust: 'platform', name: msg`板块盘中曲线` },
   'cn.boardRotation': { trust: 'platform', name: msg`板块切换走势` },
   'cn.boardIntradayRank': { trust: 'platform', name: msg`盘中板块榜` },
+  'cn.boardRelay': { trust: 'platform', name: msg`板块领涨接力` },
   // 周期与主线（cycle.ts）：阶段、阶段段、连板梯队、异动边缘是本机按行情算出来的枚举与数；板块名与简称是上游的行情分类名，同 cn.boards。
   'cn.marketPhase': { trust: 'platform', name: msg`市场阶段` },
   'cn.phaseSegments': { trust: 'platform', name: msg`阶段分段` },
@@ -97,12 +98,13 @@ export const DATASET_TRUST = {
 const known = (id: string): DatasetTrust | undefined =>
   Object.hasOwn(DATASET_TRUST, id) ? DATASET_TRUST[id as keyof typeof DATASET_TRUST] : undefined
 
-/**
- * 不是数据集、但读了也算外部内容的来源（#1272）：Agent 读回的分析工具定义（describe / widget 里分析组件设置的 authored 那几项），
- * 是 Agent 写的、人还没核对的（#712 的标记）时，里面可能夹带给 Agent 的指令。编号不跟数据集重名。
- */
+/** describe / widget 读回的未核对 Agent 文字也可能夹带指令（#1272、#2304）。编号不跟数据集重名。 */
 export const ANALYSIS_DEFINITIONS = 'agent.analysisDefinitions'
-const READ_SOURCE_NAMES: Record<string, MessageDescriptor> = { [ANALYSIS_DEFINITIONS]: msg`分析工具定义` }
+export const LAYER_SCRIPTS = 'agent.layerScripts'
+const READ_SOURCE_NAMES: Record<string, MessageDescriptor> = {
+  [ANALYSIS_DEFINITIONS]: msg`分析工具定义`,
+  [LAYER_SCRIPTS]: msg`指标脚本`,
+}
 
 /** 这个数据集可信吗：没登记的按 external。 */
 export const datasetTrust = (id: string): Trust => known(id)?.trust ?? 'external'

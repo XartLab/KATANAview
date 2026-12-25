@@ -6,7 +6,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { MenuEntries } from '../../kit/toolbar/MenuEntries'
 import type { MenuEntry, PanelContext } from '../../kit/types'
 import { rescaledHint, useRescaled } from '../appearance/adjust-mode'
-import { tradeOrderEntries } from './trade-menu'
+import { orderTicketEntry, tradeOrderEntries } from './trade-menu'
 import { priceText } from './trade-overlay'
 import { useTradeScope } from './use-trade-scope'
 
@@ -75,11 +75,10 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
   if (!spot || symbol === null || ctx.settings.plusButton === false) return null
   const entries: MenuEntry[] = [
     ...(scope
-      ? [
-          ...tradeOrderEntries(host, ctx, spot.price, api?.mainSeries().bars().at(-1)?.close ?? null, rescaled),
-          { type: 'separator' } as const,
-        ]
+      ? tradeOrderEntries(host, ctx, spot.price, api?.mainSeries().bars().at(-1)?.close ?? null, rescaled)
       : []),
+    orderTicketEntry(host, ctx, spot.price, rescaled),
+    { type: 'separator' },
     {
       type: 'item',
       label: t`在 ${priceText(spot.price)} 添加提醒…`,

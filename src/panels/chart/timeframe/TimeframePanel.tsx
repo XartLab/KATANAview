@@ -4,10 +4,21 @@ import { useSelector } from '@tanstack/react-store'
 import { ChevronDown, Plus, Star, Trash2 } from 'lucide-react'
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react'
 import { NumberInput } from '../../../ui/NumberInput'
+import { hotkeyKeys } from '../../../hotkeys/match'
+import type { HotkeyId } from '../../../hotkeys/hotkey-table'
+import { Keys } from '../../../ui/Keys'
 import { usePanelHost } from '../../kit/host'
 import type { PanelContext } from '../../kit/types'
 import { set } from '../shared'
-import { chooseInterval, SECTIONS, sectionRows, showsLoadDays, toggleFavorite, type TimeframeRow } from './timeframes'
+import {
+  chooseInterval,
+  favoriteKeys,
+  SECTIONS,
+  sectionRows,
+  showsLoadDays,
+  toggleFavorite,
+  type TimeframeRow,
+} from './timeframes'
 
 // 周期面板（工具条上的周期按钮点开，或窄了进 ⋮ 之后的对话框）：照 TradingView 的周期下拉，一列分节的面板，不是子菜单。
 // 顶上「添加自定义…」，每节一个可折叠的节头，每行一个周期、右边一颗星；点一行立刻切过去，没有 Apply。
@@ -36,6 +47,14 @@ export function TimeframePanel({
   const scrollRef = useRef<HTMLDivElement>(null)
   const ids = useId()
   const { settings } = ctx
+  const shortcuts = new Map(
+    favoriteKeys(settings.favoriteTimeframes)
+      .slice(0, 10)
+      .map((key, i) => {
+        const combo = hotkeyKeys(`chart.favorite.${(i + 1) % 10}` as HotkeyId)
+        return [key, combo && <Keys combo={combo} />]
+      }),
+  )
 
   // 打开时把当前的周期放到可见处（它在列表中间时，不用自己去找）。
   useEffect(() => {
@@ -115,6 +134,7 @@ export function TimeframePanel({
                       </span>
                       {row.label}
                     </button>
+                    {shortcuts.get(row.key)}
                     {row.custom && (
                       <button
                         type="button"

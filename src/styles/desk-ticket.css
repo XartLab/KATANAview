@@ -1,0 +1,48 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 对照 OpenMarket 的资金行、同排价格与数量。保留票据原有步进、计量方式和错误边框。 */
+:is([data-market-desk='desk-orderTicket'], .kc-trade-desk [data-panel-kind='orderTicket']) [data-slot='order-ticket'] {
+  background: var(--bg-100);
+
+  & [role='tabpanel'] > div:has([data-slot='ticket-available']) {
+    order: -1;
+    margin: 0 0 12px;
+    gap: 6px;
+  }
+
+  & [role='tabpanel'] > div:has(:is([data-slot='ticket-price'], [data-slot='ticket-amount'])) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    padding: 4px 8px 4px 12px;
+    background: var(--ticket-field, var(--alpha-white-10));
+    border-radius: 10px;
+
+    & > label {
+      color: var(--ink-300);
+    }
+
+    & > div {
+      min-width: 0;
+    }
+
+    & [data-slot='box-input'] {
+      background: transparent;
+      padding-left: 4px;
+    }
+
+    & input {
+      text-align: right;
+      padding-right: 6px;
+    }
+
+    & > div > button {
+      height: 30px;
+      min-width: 0;
+      padding: 0 8px;
+    }
+  }
+
+  & [data-slot='ticket-percent'] {
+    margin: 12px 0;
+  }
+}

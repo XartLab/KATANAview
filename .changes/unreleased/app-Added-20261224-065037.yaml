@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Voice announcements for alerts and China A-share moves.** Turn on Settings › Sound › Voice announcements to hear price alerts and A-share limit-up, broken-limit, reseal, rapid-rise and sector moves read aloud, with stock codes read digit by digit and prices in yuan. Choose the voice, rate, volume and which levels to read, and preview it. Alerts that arrive while one is being read are combined into a single "and N more" sentence, and a notification lists what it covered. Top-bar mute and silence periods apply.'
+time: 2026-12-24T06:50:37.633792905+08:00

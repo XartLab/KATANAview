@@ -97,6 +97,49 @@ describe('价格轴选项：锁定比例、只按主图缩放、主价格轴的�
   const span = (model: ChartModel) => top(model) - bottom(model)
   const centre = (model: ChartModel) => (top(model) + bottom(model)) / 2
 
+  it('可画层只影响自动贴合，不覆盖手动、只按主图缩放和锁定比例', () => {
+    const extra: Parameters<ChartModel['fit']>[3] = (_id, _from, _to, range) => {
+      range.margins = { above: 30, below: 60 }
+    }
+    const model = chart()
+    fit(model, extra)
+    expect(model.price.yOf(99)).toBeCloseTo(240)
+    expect(model.price.yOf(201)).toBeCloseTo(30)
+    fit(model)
+    expect(model.price.yOf(99)).toBeCloseTo(285)
+    for (const option of [{ autoScale: false }, { mainOnly: true }, { lockRatio: true }]) {
+      const fixed = chart(option)
+      fit(fixed, extra)
+      expect(fixed.price.yOf(99)).toBeCloseTo(285)
+      expect(fixed.price.yOf(201)).toBeCloseTo(15)
+    }
+  })
+
+  it('手动缩放重载后只在没有价格范围时贴合一次，后续缩放时间轴不追价', () => {
+    const model = chart({ autoScale: false })
+    fit(model)
+    expect(model.price.isFitted).toBe(true)
+    expect(span(model)).toBeCloseTo((201 - 99) / 0.9)
+    expect(centre(model)).toBeCloseTo(150)
+    expect(model.price.autoScale).toBe(false)
+    const first = model.price.priceRange()
+    model.time.zoom(2, 200)
+    fit(model)
+    expect(model.price.priceRange()).toEqual(first)
+  })
+
+  it('手动缩放先恢复了价格范围，随后到达的 K 线不覆盖它', () => {
+    const model = chart({ autoScale: false })
+    model.price.setPriceRange(110, 160)
+    fit(model)
+    expect(model.price.priceRange()).toEqual({ low: 110, high: 160 })
+    model.setData(ramp())
+    fit(model)
+    expect(model.price.priceRange()).toEqual({ low: 110, high: 160 })
+    expect(model.price.isFitted).toBe(true)
+    expect(model.price.autoScale).toBe(false)
+  })
+
   it('锁定比例：时间轴缩放时价格范围按 K 线间距反比伸缩、中心不动；不锁则贴合可见的 K 线', () => {
     const free = chart()
     fit(free)

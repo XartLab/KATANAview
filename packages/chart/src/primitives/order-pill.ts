@@ -45,6 +45,7 @@ export type PillText = {
   title: string
   offset: number
   cancel: boolean
+  alwaysShowClose?: boolean
   buttons: readonly PriceLineButton[]
 }
 
@@ -240,19 +241,27 @@ export function drawPill(
   pillPath(ctx, left + 0.5, top + 0.5, right - 0.5, bottom - 0.5, tip, radius)
   ctx.stroke()
   ctx.setLineDash([])
-  if (box.cancel && reveal > 0) {
+  if (box.cancel && (pill.alwaysShowClose || reveal > 0)) {
     const { cx, cy, r } = box.cancel
-    ctx.globalAlpha *= reveal
+    ctx.save()
+    if (!pill.alwaysShowClose) ctx.globalAlpha *= reveal
     ctx.fillStyle = background
     circle(ctx, cx * dpr, cy * dpr, r * dpr)
     ctx.fill()
     ctx.strokeStyle = color
     ctx.stroke()
     ctx.beginPath()
-    ctx.moveTo(cx * dpr - 3.5 * dpr, cy * dpr)
-    ctx.lineTo(cx * dpr + 3.5 * dpr, cy * dpr)
+    // 常驻按钮用 × 区别于数量减号，斜线的端点留在原有图标的包围盒内。
+    const d = 3.5 * dpr
+    const dy = pill.alwaysShowClose ? d : 0
+    ctx.moveTo(cx * dpr - d, cy * dpr - dy)
+    ctx.lineTo(cx * dpr + d, cy * dpr + dy)
+    if (pill.alwaysShowClose) {
+      ctx.moveTo(cx * dpr - d, cy * dpr + dy)
+      ctx.lineTo(cx * dpr + d, cy * dpr - dy)
+    }
     ctx.stroke()
-    ctx.globalAlpha /= reveal
+    ctx.restore()
   }
   box.buttons.forEach((button, index) => {
     const pop = look.pops[index] ?? 1

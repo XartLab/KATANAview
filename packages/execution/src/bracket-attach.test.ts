@@ -164,10 +164,10 @@ describe('模拟盘：挂着的限价买单上挂止盈止损', () => {
     env.gateway.cancel(second, 'ui')
     const [sl] = kept.ok ? kept.ids! : []
     expect(env.order(second).state).toBe('canceled')
-    expect(env.order(sl).state).toBe('working')
+    expect(env.order(sl)).toMatchObject({ qty: '1', state: 'working' })
     env.print(94.5)
-    // 平掉已成交的 1，剩下的量没有可平的仓位了，收掉
-    expect(env.order(sl)).toMatchObject({ filledQty: '1', state: 'canceled' })
+    // 撤余单时已缩到实际成交的 1，止损平掉这一手就是全成。
+    expect(env.order(sl)).toMatchObject({ qty: '1', filledQty: '1', state: 'filled' })
     expect(env.held()).toBe('0')
   })
 
@@ -295,12 +295,16 @@ describe('模拟盘：止盈止损的触发价类型', () => {
     env.print(99.9)
     env.buy('1')
     env.print(99.9)
-    const protect = env.gateway.setProtection(env.account, PERP, { stopLoss: '90', stopLossTrigger: 'mark' }, 'ui')
+    // 加仓后原附件只覆盖首笔，不能直接叠挂整仓止损。先明确撤掉它，再验证持仓保护的触发价类型。
+    const input = { stopLoss: '90', stopLossTrigger: 'mark' } as const
+    expect(env.gateway.setProtection(env.account, PERP, input, 'ui')).toMatchObject({ ok: false, code: 'invalid' })
+    expect(env.gateway.cancel(placed.ok ? placed.ids![1] : '', 'ui')).toMatchObject({ ok: true })
+    const protect = env.gateway.setProtection(env.account, PERP, input, 'ui')
     expect(protect).toMatchObject({ ok: true })
     const mine = (env.ledger.queryAll({ kind: 'orders' }) as Order[]).find(
       (item) => item.comment.startsWith('保护单') && item.state === 'working',
     )
-    expect(mine).toMatchObject({ stopPrice: '90', triggerPxType: 'mark' })
+    expect(mine).toMatchObject({ qty: '2', stopPrice: '90', triggerPxType: 'mark' })
   })
 })
 

@@ -196,6 +196,7 @@ export function createEvents(provider: Provider, options: { url?: string; now?: 
   const base = options.url ?? EASTMONEY_DATACENTER_URL
   const now = options.now ?? Date.now
   const cache = createTableCache(now)
+  const listings = createTableCache<{ symbol: string; name: string }[]>(now)
 
   /** 一张报表翻完；翻到上限还没完记进 truncated。 */
   async function report(
@@ -231,6 +232,28 @@ export function createEvents(provider: Provider, options: { url?: string; now?: 
   const range = (column: string, from: string, to: string) => `(${column}>='${from}')(${column}<='${to}')`
 
   return {
+    // 盘后包次日至今天的已上市新股。只问上市日这一张表，复用事件日历的缓存周期，不取申购和发行价。
+    async listingsSince(previous: string) {
+      const today = beijingDate(now())
+      const from = shiftDay(previous, 1)
+      if (from > today || !tradingDaysBetween(from, today).length) return []
+      return listings(from + '/' + today, TTL, async () => {
+        const truncated: string[] = []
+        const rows = await report(REPORTS.ipo, { filter: range('LISTING_DATE', from, today) }, truncated)
+        if (truncated.length) throw new UpstreamError('新股上市日列表未取全')
+        const unique = new Map<string, string>()
+        for (const event of ipoEvents(rows)) {
+          if (
+            event.kind === 'ipoListing' &&
+            event.date >= from &&
+            event.date <= today &&
+            isTradingDay(event.date, 'cn')
+          )
+            unique.set(event.symbol, event.name)
+        }
+        return [...unique].map(([symbol, name]) => ({ symbol, name }))
+      })
+    },
     query(requested: string | undefined): Promise<DatasetTable> {
       // 定锚的那一刻也是表的 asOf：没写日子时界面按 asOf 的北京日期定锚（cn-events-model.ts 的 anchorOf），两边同一天。
       const at = now()

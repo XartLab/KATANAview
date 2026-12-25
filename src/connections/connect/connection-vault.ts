@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import '../../i18n/i18n'
 import { isMessage } from '@katanaview/market/wire/message'
 import { translateText } from '../../i18n/translate-message'
-import { needsSecrets, providerInfo, type Connection } from './connection'
+import { bitKeys, needsSecrets, providerInfo, type Connection } from './connection'
 import { draftValues, type FieldDraft } from './connection-list'
 import type { ServiceEndpoint } from '../service/local-service'
 
@@ -195,11 +195,20 @@ export function createConnectionVault(
     }
   }
 
-  const payload = (connection: Connection, values: SecretInput) => ({
-    provider: connection.provider,
-    env: connection.env,
-    ...draftValues(providerInfo(connection.provider).fields, values),
-  })
+  const payload = ({ provider, env, fields }: Connection, values: SecretInput) => {
+    if (provider === 'bit') {
+      const bitApi = fields.bitApi === 'uta' ? 'uta' : 'securities'
+      return {
+        provider,
+        env,
+        bitApi,
+        symbols: fields.symbols ?? '',
+        passphrase: '',
+        ...draftValues(bitKeys(bitApi), values),
+      }
+    }
+    return { provider, env, ...draftValues(providerInfo(provider).fields, values) }
+  }
 
   return {
     async list() {

@@ -311,7 +311,7 @@
   white-space: nowrap;
 }
 .kc-bs-card thead th {
-  color: var(--ink-400);
+  color: var(--ink-300);
   text-align: right;
 }
 .kc-bs-card tbody th {
@@ -341,5 +341,5 @@
   color: var(--ink-100);
 }
 .kc-bs-card tr.is-missing th {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }

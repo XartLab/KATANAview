@@ -9,6 +9,19 @@ afterEach(cleanup)
 // 交易模块的协议测试（决策记录 0029 第 9 节 PR2 的验收）：真 WebSocket，经测试车道；每条车道一个内存库的交易模块，用例之间互不影响。
 // 要真进程的（崩溃恢复、第二个进程）在 trading-process.test.ts，库坏了的在 trading-storage.test.ts。
 
+it('分档保护不混传整仓价，替换时必须附仓位和原单版本快照', () => {
+  const schema = TRADING_OPS['protection.set'].params
+  const scope = { cid: 'exit-test', account: 'paper', instrument: SIM1 }
+  const levels = [{ qty: '0.01', takeProfit: '101', stopLoss: '99' }]
+  const plan = { ...scope, levels, positionQty: '0.02', expectedExits: [{ id: 'one', rev: 2 }] }
+  expect(schema.parse(plan)).toEqual(plan)
+  expect(schema.safeParse({ ...scope, levels }).success).toBe(false)
+  expect(schema.safeParse({ ...plan, levels: [] }).success).toBe(false)
+  expect(schema.safeParse({ ...plan, levels: Array.from({ length: 5 }, () => levels[0]) }).success).toBe(false)
+  expect(schema.safeParse({ ...plan, stopLoss: '96' }).success).toBe(false)
+  expect(schema.safeParse({ ...scope, takeProfit: '120' }).success).toBe(true)
+})
+
 const LOCKED = { ok: false, code: 'locked' }
 
 describe('锁上以后直接往服务发命令也被拒（0029 验收 1）', () => {
@@ -352,7 +365,15 @@ describe('四条订阅', () => {
     expect(states()[0]).toMatchObject({ locked: { locked: false }, storage: { state: 'ok' } })
     expect(states()[0].venues).toEqual([
       { id: 'replay', source: 'replay', amend: true, tifs: ['GTC'], triggerPxTypes: ['last', 'mark'], state: 'ready' },
-      { id: 'paper', source: 'paper', amend: true, tifs: ['GTC'], triggerPxTypes: ['last', 'mark'], state: 'ready' },
+      // 模拟盘多两种：次日开盘、今日收盘（#3044，只有 A 股模拟盘的市价单能选，网关校验）
+      {
+        id: 'paper',
+        source: 'paper',
+        amend: true,
+        tifs: ['GTC', 'at_open', 'at_close'],
+        triggerPxTypes: ['last', 'mark'],
+        state: 'ready',
+      },
     ])
     await t.lock(true)
     await watch.until(() => states().at(-1)?.locked.locked === true)

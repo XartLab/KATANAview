@@ -63,7 +63,6 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.kc-jr-slash,
 .kc-jr-sub {
   color: var(--ink-300);
 }
@@ -82,39 +81,30 @@
   flex-direction: column;
   gap: var(--space-3);
 }
-.kc-jr-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-2);
-}
 .kc-jr-card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 12px;
-  background: var(--bg-200);
-  border: 1px solid var(--line-100);
-  border-radius: var(--radius-md);
+  display: grid;
+  min-width: 0;
 }
-.kc-jr-card h4 {
-  margin: 0;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
-}
-.kc-jr-card-main {
-  font-family: var(--font-mono);
+.kc-jr-card .k-metric-value {
   font-size: var(--text-title-size);
-  line-height: 26px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-100);
+  overflow-wrap: anywhere;
 }
-.kc-jr-card-main strong {
-  font-weight: 500;
+.kc-jr-card .is-up .k-metric-value {
+  color: var(--pnl-up);
 }
-.kc-jr-card-foot {
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-mono);
+.kc-jr-card .is-down .k-metric-value {
+  color: var(--pnl-down);
+}
+/* 平均盈亏同卡，第二个读数占单位位，保留原精度、字号与独立的亏损色。 */
+.kc-jr-card [data-average-loss] small {
+  color: var(--k-content-primary-foreground);
+  font: inherit;
+}
+.kc-jr-card [data-average-loss='is-down'] small {
+  color: var(--pnl-down);
+}
+.kc-jr-card .k-live-flash[data-flash] {
+  animation: none;
 }
 .kc-jr-panel {
   display: flex;
@@ -154,61 +144,85 @@
   color: var(--ink-100);
   font-family: var(--font-mono);
 }
+/* 复用热力图的三行布局（工具、月历、读数），月历行留出笔数和胜率。 */
 .kc-jr-cal-grid {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  container-type: inline-size;
+  grid-template-rows: auto auto auto;
+  row-gap: 6px;
+  overflow-x: auto;
+  --jr-cal-columns: max(96px, var(--jr-cal-width)) repeat(7, minmax(max(80px, var(--jr-cal-width)), 1fr));
+}
+/* 窄窗只需横滚月历，保留全月汇总、表格按钮与选日读数。 */
+.kc-jr-cal-grid .k-heat-top,
+.kc-jr-cal-grid .k-plot-readout {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+}
+/* 库件默认按整个月历的 50% 定位。横滚后，浮窗跟着可见宽度居中。 */
+.kc-jr-cal-grid .k-heat-stage {
+  display: grid;
+}
+.kc-jr-cal-grid .k-heat-month,
+.kc-jr-cal-grid .k-heat-tip {
+  grid-area: 1 / 1;
+}
+.kc-jr-cal-grid .k-heat-tip {
+  position: sticky;
+  place-self: start;
+  left: 50cqi !important;
+  translate: -50% 0;
+}
+.kc-jr-cal-grid .k-heat {
+  display: grid;
+  grid-area: 1 / 1 / 4 / 2;
+  grid-template-rows: subgrid;
+}
+.kc-jr-cal-grid .k-heat-month,
+.kc-jr-cal-summary {
+  display: grid;
+  font: var(--text-caption) var(--font-mono);
+  grid-template-columns: var(--jr-cal-columns);
+  grid-template-rows: 16px;
+  grid-auto-rows: 64px;
   gap: 2px;
+}
+.kc-jr-cal-grid .k-heat-cell {
+  height: auto;
+}
+.kc-jr-cal-grid .k-heat-num {
+  bottom: 26px;
+}
+.kc-jr-cal-grid .k-heat-dots,
+.kc-jr-cal-grid:has(.k-heat-table) .kc-jr-cal-summary {
+  display: none;
+}
+.kc-jr-cal-summary {
+  grid-area: 2 / 1;
+  pointer-events: none;
+  position: relative;
+  color: var(--ink-300);
+}
+.kc-jr-cal-summary > span {
+  grid-column: 1 / -1;
 }
 .kc-jr-cal-row {
-  display: grid;
-  grid-template-columns: 96px repeat(7, minmax(0, 1fr));
-  gap: 2px;
+  display: contents;
 }
-.kc-jr-cal-row.is-head > span {
-  padding: 2px 4px;
-  color: var(--ink-300);
-  text-align: center;
-}
-.kc-jr-cal-week,
-.kc-jr-cal-day {
+.kc-jr-cal-week {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-height: 52px;
-  padding: 4px 6px;
+  justify-content: center;
   background: var(--bg-100);
-  border: 1px solid var(--line-100);
-  border-radius: var(--radius-sm);
-  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-.kc-jr-cal-week strong,
-.kc-jr-cal-day strong {
-  font: var(--text-data) var(--font-mono);
-}
-.kc-jr-cal-week small,
-.kc-jr-cal-day small {
-  color: var(--ink-300);
-  font: var(--text-micro) var(--font-mono);
-  font-weight: 400;
-  line-height: 14px;
-}
-.kc-jr-cal-day.is-out {
-  opacity: 0.4;
-}
-.kc-jr-cal-day.has-up {
-  background: var(--div-pos-100);
-}
-.kc-jr-cal-day.has-down {
-  background: var(--div-neg-100);
-}
-.kc-jr-cal-day {
+.kc-jr-cal-count {
   position: relative;
-}
-.kc-jr-cal-day.is-today {
-  border-color: var(--ink-200);
-}
-.kc-jr-cal-week.is-idle small {
-  opacity: 0.6;
+  text-align: right;
+  padding: 0 4px 8px;
+  align-content: end;
+  color: var(--ink-100);
 }
 /* 胜率条：底边一道，盈利笔数占笔数的比例 */
 .kc-jr-cal-hit {

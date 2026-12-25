@@ -89,6 +89,7 @@ type Section = { title: string; hits: QuickSearchHit[] }
 export function QuickSearch({
   open,
   onClose,
+  onClosed,
   controller,
   workspace,
   openDialog,
@@ -96,6 +97,7 @@ export function QuickSearch({
 }: {
   open: boolean
   onClose: () => void
+  onClosed: () => void
   controller: ConsoleController
   workspace: ConsoleWorkspace
   openDialog: (dialog: ShellDialog) => void
@@ -310,6 +312,7 @@ export function QuickSearch({
           closeAutoFocus(() => (keepFocus.current ? false : returnFocus()))(event)
           reset()
           keepFocus.current = false
+          onClosed()
         }}
       >
         <DialogTitle bare className="kc-visually-hidden">

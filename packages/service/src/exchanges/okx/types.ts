@@ -67,7 +67,7 @@ export type OkxBookData = {
   asks: OkxBookLevel[]
   bids: OkxBookLevel[]
   ts: string
-  /** 前 25 档的 CRC32（有符号 32 位）。 */
+  /** books 现行协议固定为 0。非零值是前 25 档的有符号 CRC32。 */
   checksum?: number
   /** 这条推送接在哪个序号后面；第一条整本是 -1。 */
   prevSeqId?: number

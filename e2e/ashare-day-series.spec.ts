@@ -33,7 +33,8 @@ test('按日期取回收盘后存下的涨跌分布；没存过的日子是空�
     // 一开始就选往日：整个过程里没有任何一次「看当天」的实时读，存档只能是服务自己定时存的。
     settings: { tool: 'cn-breadth-day', tradeDate: '2026-09-28' },
   })
-  await expect(page.getByText('2026-09-28 这一天没有存档').first()).toBeVisible()
+  const distribution = page.getByRole('figure', { name: '上涨 · 平盘 · 下跌' })
+  await expect(distribution.getByText('2026-09-28 这一天没有存档')).toBeVisible()
   // 车道的时钟一天天往后拨：09-29、09-30 的 20:00 各过一次 15:05，服务各存一份；10-08 是休市后的第一个交易日。
   await setTime(page, at('2026-09-30T20:00:00'))
   await setTime(page, at('2026-10-08T20:00:00'))
@@ -45,8 +46,8 @@ test('按日期取回收盘后存下的涨跌分布；没存过的日子是空�
   await expect(rising(page)).toHaveText(new RegExp(`^上涨\\s*${risingOf('2026-09-30')} · `))
 
   await pick(page, '2026-09-28')
-  await expect(page.getByText('2026-09-28 这一天没有存档').first()).toBeVisible()
+  await expect(distribution.getByText('2026-09-28 这一天没有存档')).toBeVisible()
   await expect(readout(page, '涨停家数')).not.toHaveText(/^\d+$/)
   await pick(page, '2026-10-02')
-  await expect(page.getByText('2026-10-02 不是交易日').first()).toBeVisible()
+  await expect(distribution.getByText('2026-10-02 不是交易日')).toBeVisible()
 })

@@ -699,18 +699,8 @@ export function createTrading(options: TradingOptions): Trading {
     'position.close': (p) => gate().close(p.account, p.instrument, 'ui'),
     'position.reverse': (p) => gate().reverse(p.account, p.instrument, 'ui'),
     'position.flatten': (p) => gate().flatten(p.targets, 'ui'),
-    'protection.set': (p) =>
-      gate().setProtection(
-        p.account,
-        p.instrument,
-        {
-          ...(p.takeProfit !== undefined ? { takeProfit: p.takeProfit } : {}),
-          ...(p.stopLoss !== undefined ? { stopLoss: p.stopLoss } : {}),
-          ...(p.takeProfitTrigger !== undefined ? { takeProfitTrigger: p.takeProfitTrigger } : {}),
-          ...(p.stopLossTrigger !== undefined ? { stopLossTrigger: p.stopLossTrigger } : {}),
-        },
-        'ui',
-      ),
+    'protection.set': ({ account, instrument, cid: _cid, ...protection }) =>
+      gate().setProtection(account, instrument, protection, 'ui'),
     'order.brackets': (p) =>
       gate().setBrackets(
         p.order,
@@ -729,6 +719,7 @@ export function createTrading(options: TradingOptions): Trading {
         : gate().setMarginMode(p.change.account, p.change.instrument, p.change.mode, 'ui'),
     'account.paper.open': (p) => gate().openPaperAccount(p.input),
     'account.paper.reset': (p) => gate().resetPaperAccount(p.account),
+    'account.paper.settings': (p) => gate().updatePaperSettings(p.account, p.input),
     'account.replay.open': (p) => gate().openReplayAccount(p.input),
     'account.replay.resume': (p) => gate().resumeReplayAccount(p.account),
     'account.replay.finish': (p) => gate().finishReplayAccount(p.account),

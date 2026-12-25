@@ -120,6 +120,14 @@ msgstr "Export CSV"
 msgid "已停止"
 msgstr "Stopped"
 
+#: src/panels/alerts/AlertsBody.tsx
+msgid "已停用"
+msgstr "Disabled"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "已启用"
+msgstr "Enabled"
+
 #: src/panels/alerts/alerts-view.ts
 msgid "已触发"
 msgstr "Triggered"
@@ -226,18 +234,16 @@ msgstr "Not linked: give the alerts panel and a chart the same link group, then 
 msgid "清空记录"
 msgstr "Clear log"
 
-#. placeholder {0}: item.symbol
-#. placeholder {0}: row.symbol
-#: src/panels/alerts/AlertsBody.tsx
-msgctxt "tooltip"
-msgid "点一下在联动的图上打开 {0}"
-msgstr "Click to open {0} in the linked chart"
-
 #. placeholder {0}: alert.symbol
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "tooltip"
 msgid "点一下在联动的图上打开 {0}，双击编辑"
 msgstr "Click to open {0} in the linked chart, double-click to edit"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "tooltip"
+msgid "点一下在联动的图上打开 {symbol}"
+msgstr "Click to open {symbol} in the linked chart"
 
 #: src/panels/alerts/AlertsBody.tsx
 #: src/panels/alerts/spec.tsx

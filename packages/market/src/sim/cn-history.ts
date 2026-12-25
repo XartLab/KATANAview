@@ -2,6 +2,7 @@
 import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS, simQuote } from './sim-market'
 import { simTradeDate } from './cn-pools'
+import { simIntradayBoards } from './cn-board-intraday'
 import { simBoardRows } from './cn-boards'
 import { previousTradingDay } from '../rules'
 import {
@@ -205,10 +206,10 @@ function newHigh(date: string): DatasetRow[] {
     .sort((a, b) => b.changePercent - a.changePercent)
 }
 
-/** 板块成分：认模拟板块排行里的板块（代码或名字，行业与概念都认），模拟股票按板块代码末位分——奇数的放前半、偶数的放后半（排名每天转，按代码分才稳）；涨停标记是涨幅 ≥ 9.9 的那只。 */
+/** 板块成分：认模拟板块排行与盘中轮动里的板块（代码或名字，行业与概念都认），模拟股票按板块代码末位分——奇数的放前半、偶数的放后半（排名每天转，按代码分才稳）；涨停标记是涨幅 ≥ 9.9 的那只。 */
 function boardMembers(board: string, now: number): DatasetRow[] {
   const date = simTradeDate(now, undefined)
-  const known = [...simBoardRows('industry', date), ...simBoardRows('concept', date)]
+  const known = [...simBoardRows('industry', date), ...simBoardRows('concept', date), ...simIntradayBoards()]
   const hit = known.find((item) => item.code === board || item.name === board)
   // 不认识的板块是请求不对，同真实源（board-members.ts）。
   if (!hit) throw new WireError('invalid_request', `模拟行情没有板块 ${board}`)

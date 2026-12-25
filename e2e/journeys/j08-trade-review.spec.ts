@@ -2,16 +2,10 @@
 import type { Page } from '@playwright/test'
 import { FIXED_TIME } from '../support'
 import { fillDateTime } from '../date-time-input'
-import { clickChartTool, expect, openAndConnect, setTime, test } from './app'
+import { addPanel, clickChartTool, expect, openAndConnect, setConfirmAbove, setTime, test } from './app'
 
 // J08 复盘一笔交易（docs/product/journeys.md，产品稿场景 9）：参考 ATAS 交易统计与产品稿「复盘像下棋」。
 const replayBar = (page: Page) => page.getByRole('toolbar', { name: '回放' })
-
-async function addPanel(page: Page, group: string, name: string) {
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^新面板/ }).hover()
-  await page.getByRole('menuitem', { name, exact: true }).click()
-}
 
 test('J08 复盘一笔交易', async ({ page, lane }) => {
   test.setTimeout(180_000)
@@ -30,19 +24,21 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
     await expect(replayBar(page).locator('.kc-replay-state [role="status"]')).toHaveText('已暂停')
     // 点在格子上让它成为聚焦的格子（工具条上的按钮会抢点击，所以直接发按下事件）。
     await page.getByRole('region', { name: /^自选/ }).dispatchEvent('pointerdown')
-    await addPanel(page, '终端', '下单面板')
+    await addPanel(page, '下单面板')
     await page.getByRole('tab', { name: /^市场深度/ }).click()
-    await addPanel(page, '量化', '回放交易')
+    await addPanel(page, '回放交易')
     await replayDesk().getByRole('button', { name: '开始回放交易' }).click()
+    await setConfirmAbove(page, '100')
+    await ticket().getByRole('button', { name: '市价', exact: true }).click()
     await ticket().getByLabel('数量', { exact: true }).fill('0.01')
     await ticket()
-      .getByRole('button', { name: /^买入 SIM1/ })
+      .getByRole('button', { name: /^买入 0\.01 SIM1 市价/ })
       .click()
     await page
       .getByRole('dialog', { name: /^确认买入/ })
       .getByRole('button', { name: '买入', exact: true })
       .click()
-    await expect(ticket()).toContainText('已提交：买 0.01')
+    await expect(ticket()).toContainText('已提交：买入 买 0.01')
     await replayBar(page).getByRole('button', { name: /^播放/ }).click()
     await setTime(page, lane, FIXED_TIME + 30_000)
     await expect(replayDesk()).toContainText('0.01', { timeout: 30_000 })
@@ -62,10 +58,10 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
     // 统计页的金额按计价币 2 位写，数字与单位之间有空格（#1684）
     await journal.getByRole('button', { name: '统计', exact: true }).click()
     const net = journal.locator('.kc-jr-card', { hasText: '净盈亏' })
-    await expect(net.locator('.kc-jr-card-main')).toHaveText(/^[+−]?[\d,]+\.\d{2} USDT$/)
-    await expect(journal.locator('.kc-jr-card', { hasText: '最大回撤' }).locator('.kc-jr-card-main')).toHaveText(
-      /^[−\d,]+\.\d{2} USDT$/,
-    )
+    await expect(net.locator('[data-slot="metric-value"]')).toHaveText(/^[+−]?[\d,]+\.\d{2} USDT$/)
+    await expect(
+      journal.locator('.kc-jr-card', { hasText: '最大回撤' }).locator('[data-slot="metric-value"]'),
+    ).toHaveText(/^[−\d,]+\.\d{2} USDT$/)
     await journal.getByRole('button', { name: '交易', exact: true }).click()
     await journal
       .getByRole('grid', { name: /^交易表/ })

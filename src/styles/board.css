@@ -207,11 +207,37 @@
   height: 22px;
   padding: 0 12px;
 }
+/* 格子窄了格头怎么让（#2870）：原来页签条整条一起收、越界的部分直接裁掉，没选中的页签被裁成半个字（「跌」「A」），
+   再窄就轮到靠右的新鲜度徽标被格子右沿裁掉。现在按先后让：没选中的页签先收成「题材…」（各自带省略号，不裁半个字），
+   选中的页签不收（最多收到页签条那么宽，也是省略号）；徽标放不下整段字时只留那盏灯（见下面 board-head 的容器查询）。 */
+.kc-board-tile-head {
+  container: board-head / inline-size;
+}
+.kc-board-tabs > .kc-board-tab {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-board-tabs > .kc-board-tab.is-on {
+  flex-shrink: 0;
+  max-width: 100%;
+}
 /* 格头的新鲜度徽标（#2720）：靠右、在格头控件前面，一直显示（控件平时藏着，徽标不藏）。 */
-.kc-board-tile-head > .kc-fresh {
+.kc-board-tile-head > [data-slot='freshness-badge'] {
   margin-left: auto;
 }
-.kc-board-tile-head > .kc-fresh + .kc-board-ctls {
+/* 格头不到 270px 宽时徽标只留灯（红灯就是停更），读数与状态在悬停卡和无障碍名里，点一下照样重取。
+   270 是推导：格头里不让的几样按最宽算——左右内边 8 + 4、格号 14、一个四字页签 68、说明钮 18、整段徽标 70（「10 分钟前」「23 小时前」实测）、
+   控件最多三个钮 64、五样之间四个间隔各 6——合起来 270；再窄整段徽标就只能挤掉页签或被右沿裁掉。 */
+@container board-head (width < 270px) {
+  .kc-board-tile-head > [data-slot='freshness-badge'] {
+    gap: 0;
+  }
+  .kc-board-tile-head > [data-slot='freshness-badge'] .k-fresh-text {
+    display: none;
+  }
+}
+.kc-board-tile-head > [data-slot='freshness-badge'] + .kc-board-ctls {
   margin-left: 0;
 }
 /* 格头的控件平时不显示，指到这一格、焦点进来、放大着、编辑布局时才出。 */
@@ -273,32 +299,6 @@
   overflow: hidden;
   /* 正文自成一层：里面的 z-index（表格的 sticky 表头是 2）只在正文里比，盖不过整格的铭牌（.kc-board-idle）。 */
   isolation: isolate;
-}
-/* 滚动条（用户 2026-11-11：要很细，基本上看不到）：4px，平时透明，指到那一块才出一条淡线。
-   Chrome 里只要写了标准的 scrollbar-width，::-webkit-scrollbar 的宽度就不生效（原型里实测 4px 变成 10px），
-   所以标准写法只留给不认 webkit 写法的浏览器。 */
-.kc-board ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-}
-.kc-board ::-webkit-scrollbar-track {
-  background: transparent;
-}
-.kc-board ::-webkit-scrollbar-thumb {
-  border-radius: 2px;
-  background: transparent;
-}
-.kc-board :hover::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--ink-100) 16%, transparent);
-}
-@supports not selector(::-webkit-scrollbar) {
-  .kc-board * {
-    scrollbar-color: transparent transparent;
-    scrollbar-width: thin;
-  }
-  .kc-board *:hover {
-    scrollbar-color: color-mix(in srgb, var(--ink-100) 16%, transparent) transparent;
-  }
 }
 /* 组件库：靠右的一条，盖在网格上。 */
 .kc-board-library {
@@ -545,8 +545,85 @@
     display: none;
   }
 }
-/* 格子矮（不到 220px）：仪表下面那段说明不出，分布柱再矮一点。 */
+/* 市场全景条（KatanaUI 的 MarketPulse）放进看板格（#2870）：同上面几样件一样按看板的紧凑画法收留白，字号不动——
+   四周 12px 与大数、分布柱两块之间的 16px 都收成 8px，下面那行数据时间上下 4px 收成 2px。1600×900 的「A 股复盘」里
+   市场宽度那一格正文 249px 高（实测），全景条连数据时间原来要 264px，收完 244px，整块落在格子里，不再被格底与来源行切掉一半。
+   五个大数一行放不下（格子窄到 300px 上下）时整项折到下一行，不再把「跌停」挤成一字一行的竖排；大数之间的空也按紧凑画法收成 8px。 */
+.kc-board .k-pulse {
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+.kc-board .k-pulse-counts {
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
+}
+.kc-board .kc-an-pulse-asof {
+  padding: 2px var(--space-2);
+}
+/* 全景条窄（不到 300px，跟 analysis.css 的分布柱档名折两行同一个推导）时：分布柱下面那行合计（涨 / 平 / 跌）收起，
+   它跟上面的五个大数写的是同一组家数（口径不同见市场宽度的说明：大数是三个综指成分之和、合计是分布各档之和，单开分析面板与放大这一格照常写）；
+   五个大数之间的空收成 4px，300px 的格子里五项排得下一行（实测五项连「家」共 243px），放不下照旧整项折行。 */
+@container (width < 300px) {
+  .kc-board .k-pulse .k-dist-totals {
+    display: none;
+  }
+  .kc-board .k-pulse-counts {
+    column-gap: var(--space-1);
+  }
+}
+/* 窄格子（不到 420px，同上面「格子窄」那一档）里全景条在第一块时，它那一块正好占格子正文的一屏（100cqh 是格子正文高，减去正文底下 4px 内边）：
+   下面的指数表从第二屏开始，格底不会正好压在表头或别的字上，首屏不出半行字（#2870）。放大这一格时不占，照常往下排。
+   一屏比全景条高还是矮，都由分布柱的柱区吸收（#2870 审查遗留）：原来柱区写死 52px，又高又窄的格子首屏下半空一大段；
+   格子矮了全景条又比一屏高，分布柱的档名落在滚动折线上被切掉。现在全景条竖排、柱区伸缩：
+   柱区是一个尺寸容器，柱满高（--k-dist-h）跟着它的高走（100cqh 减去柱顶家数那一行 16px），柱和家数标签按比例跟着变，
+   最矮 36px（家数一行 16px 加 20px 柱，再矮柱子之间分不出高低）。 */
+@container board-tile (width < 420px) {
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-stack.is-column > .kc-an-slot:first-child:has(> * > .k-pulse) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100cqh - var(--space-1));
+  }
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child > * > .k-pulse {
+    flex: 1 1 auto;
+    flex-flow: column nowrap;
+    align-items: stretch;
+  }
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child > * > .k-pulse > .k-pulse-main {
+    flex: none;
+  }
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-pulse-dist {
+    flex: 1 1 auto;
+    width: auto;
+  }
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-pulse-dist > .k-dist {
+    flex: 1 1 auto;
+  }
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-pulse-dist .k-dist-plot {
+    /* 件把柱区高写在 style 上（MarketPulse 给 DistributionBars 的 height=52），只能 !important 盖过去；搬到 KatanaUI 后换成件自己的 fill。 */
+    height: auto !important;
+    flex: 1 1 0;
+    min-height: 36px;
+    container-type: size;
+  }
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-pulse-dist .k-dist-col {
+    --k-dist-h: calc(100cqh - 16px);
+  }
+}
+/* 窄而矮的格子（全景条不到 300px 宽、格子正文不到 240px 高）：柱区缩到最矮，全景条还是比一屏高，先收起大数下面那行小字读数
+   （非 ST 涨停、炸板、+n；这几个数报头与连板梯队格里都有，放大这一格照常写）。240 是实测推导：210px 宽的格子里五个大数折成两行（82px），
+   全景条除了柱区要 156px，小字读数再加 20px，柱区最矮 36px，数据时间 20px，正文底下内边 4px，合起来 236px。
+   300px 以上五个大数排一行，同样的东西只要 194px，不用收。 */
+@container board-tile (width < 300px) and (height < 240px) {
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-pulse-readings {
+    display: none;
+  }
+}
+/* 格子矮（不到 220px）：仪表下面那段说明不出，分布柱再矮一点；全景条的「涨跌分布」小标题也不出（柱下面有档名，#2870）——
+   210px 宽、正文 204px（840×768 的视口）时收了小字读数全景条仍要 212px，再收这一行 18px 才进得了一屏。 */
 @container board-tile (max-height: 220px) {
+  .kc-board-tile:not(.is-max, .is-masthead) .k-pulse-dist-title {
+    display: none;
+  }
   .kc-an-gauge-note {
     display: none;
   }
@@ -615,6 +692,19 @@
   overflow: hidden;
   overflow-wrap: normal;
   text-overflow: ellipsis;
+}
+/* 一排读数停住的说明（ReasonGroup，#2874）：报头只有一行的地方几条接成一行，放得下写全文，窄了每条各自用省略号，
+   不往下排第二行把上面的数挤出报头；全文在放大这一格或单开「市场状态」时看。左右留白跟每一项一样 12px。 */
+.kc-board-tile.is-masthead:not(.is-max) .kc-an-stale-group {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  padding: 0 12px 2px;
+  overflow: hidden;
+}
+.kc-board-tile.is-masthead:not(.is-max) .kc-an-stale-group > .kc-stale-note {
+  min-width: 0;
+  max-width: none;
 }
 /* 取不到的数写「—」，原因在这一排下面写一行、同一条只写一次（ReasonGroup）：报头只有这一行的地方，几条用「 · 」接成一行，
    放不下用省略号，悬停看全文（title），全文也在放大这一格或单开「市场状态」时看。左右留白跟每一项一样 12px。 */
@@ -907,9 +997,4 @@
 .kc-board-info svg {
   width: 12px;
   height: 12px;
-}
-
-/* 格里的表比格子宽时（用户会拖格子大小）：DataGrid 在格内横向滚动，第一列（板块、名称）用它的 fixed 固定不动，不删列、不裁（分组列表的组标题行不动）。 */
-.kc-board .k-grid-scroll::-webkit-scrollbar-thumb:horizontal {
-  background: color-mix(in srgb, var(--ink-100) 24%, transparent);
 }

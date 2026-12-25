@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createContext } from 'react'
 
 // 每个品种上次下单用的数量：下次打开下单面板默认填它。存在浏览器本地（只是个便利，丢了回到「最小下单量」）。
 const KEY = 'katana.orderTicket.lastQty'
@@ -34,3 +35,6 @@ export function rememberQty(instrument: string, qty: string): void {
     // 存不了（隐私模式、配额）就不记
   }
 }
+
+// 独立模拟会话可以提供自己的数量记忆，避免和同源的日常工作台互相带入上次下单量。
+export const PaperQuantityContext = createContext({ rememberedQty, rememberQty })

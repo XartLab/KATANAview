@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { Resource } from '../connections/agent/agent-permissions'
+import { emptyFilter } from '@katanaview/market/catalog'
+import { searchInstruments } from '@katanaview/market/instruments'
+import { parseSymbolQuery } from '@katanaview/market/query'
+import type { Account, Order } from '@katanaview/ledger'
+import { openSourceIds } from '../connections/connect/connection'
+import { connectedSources } from '../connections/sources/sources'
+import { preferBoundMarkets, readCapabilities } from '../connections/connect/connection-capabilities'
+import { decide, type Resource } from '../connections/agent/agent-permissions'
 import type { DeniedFields } from '../connections/agent/agent-denials'
 import type { ExecutionResult, OrderRequest } from '../execution/client'
 import type { LedgerAction, LedgerQuery } from '@katanaview/ledger'
@@ -29,10 +36,9 @@ import { isLayoutPreset, LAYOUT_PRESETS } from '../workspace/pane/split-tree'
 import { DROP_ZONES, isDropZone } from '../workspace/pane/pane-drop'
 import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
-import { ANALYSIS_DEFINITIONS, datasetTrust } from '../connections/agent/agent-trust'
+import { ANALYSIS_DEFINITIONS, LAYER_SCRIPTS, datasetTrust } from '../connections/agent/agent-trust'
 import { alertMirror } from '../connections/service/alerts-mirror'
-import { datasetHealth, lookupSymbol } from './dataset-lookup'
-import { listDatasets, readDataset } from './datasets'
+import { datasetHealth, listDatasets, lookupSymbol, readDataset } from './datasets'
 import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
 
 // window.katana 的全部调用都在这张表里（决策记录 0018）：每个调用声明它属于哪项资源、是读还是写、改的是哪个工作区，
@@ -113,10 +119,10 @@ export type OpContext = {
 }
 
 /**
- * 读到的东西可信吗（#713，connections/agent-trust.ts）：platform，或 external 并写明读的是哪一份（数据集编号）。
+ * 读到的东西可信吗（#713，connections/agent/agent-trust.ts）：platform，或 external 并列出读到的外部来源。
  * gate.ts 据此记「读过外部内容」。
  */
-export type ReadTrust = { trust: 'platform' } | { trust: 'external'; source: string }
+export type ReadTrust = { trust: 'platform' } | { trust: 'external'; sources: string[] }
 export const PLATFORM: ReadTrust = { trust: 'platform' }
 
 /** 读：返回数据，只有允许 / 拒绝；拒绝时抛 AgentDenied。每个读都要声明 trust（读数据集的按编号算）。 */
@@ -141,6 +147,7 @@ export type WriteTarget = { workspaces?: string[]; crossWorkspace?: boolean }
 
 export type WriteSpec<A extends unknown[], R> = {
   kind: 'write'
+  hint?: string
   resource: Resource
   /** 这次调用碰到的工作区。 */
   target?: (controller: ConsoleController, ...args: A) => WriteTarget
@@ -158,6 +165,12 @@ export type WriteSpec<A extends unknown[], R> = {
 
 export type Spec = ReadSpec<never[], unknown> | OwnSpec<never[], unknown> | WriteSpec<never[], unknown>
 export type SpecTree = { [name: string]: Spec | SpecTree }
+
+function isPaper(controller: ConsoleController, account: string) {
+  return (controller.ledger.queryAll({ kind: 'accounts' }) as Account[]).some(
+    (item) => item.id === account && item.source === 'paper',
+  )
+}
 
 const read = <A extends unknown[], R>(
   resource: Resource,
@@ -185,9 +198,17 @@ function externalDefinition(widget: PanelInstance): boolean {
     return field.authored === true && value !== undefined && value !== ''
   })
 }
-/** 读回的这些面板里只要有一个的定义是外部文字，这次读就按 external 记（来源「分析工具定义」）。 */
-const definitionsTrust = (widgets: readonly PanelInstance[]): ReadTrust =>
-  widgets.some(externalDefinition) ? { trust: 'external', source: ANALYSIS_DEFINITIONS } : PLATFORM
+
+/** 人建的图也能有 Agent 加的图层。describeWidget 返回所有图层的脚本文本，按图层自己的标记判（#2304）。 */
+function widgetsTrust(widgets: readonly PanelInstance[]): ReadTrust {
+  const sources: string[] = []
+  if (widgets.some(externalDefinition)) sources.push(ANALYSIS_DEFINITIONS)
+  const hasScript = widgets.some((widget) =>
+    widget.config.layers.some((layer) => layer.origin?.kind === 'agent' && layer.verified === false && layer.script),
+  )
+  if (hasScript) sources.push(LAYER_SCRIPTS)
+  return sources.length ? { trust: 'external', sources } : PLATFORM
+}
 
 function describeWidget(controller: ConsoleController, widget: PanelInstance) {
   const spec = specFor(widget.kind)
@@ -379,7 +400,7 @@ export const OPS = {
   describe: read(
     'state',
     ({ controller, visible }) =>
-      definitionsTrust(
+      widgetsTrust(
         controller.store.state.workspace.workspaces
           .filter((workspace) => visible(workspace.id))
           .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets)),
@@ -433,7 +454,7 @@ export const OPS = {
     'state',
     ({ controller, visible }, widgetId: string) => {
       const found = findWidget(controller.store.state.workspace, widgetId)
-      return definitionsTrust(found && visible(found.workspace.id) ? [found.widget] : [])
+      return widgetsTrust(found && visible(found.workspace.id) ? [found.widget] : [])
     },
     ({ controller, visible }, widgetId: string) => {
       const found = findWidget(controller.store.state.workspace, widgetId)
@@ -554,7 +575,7 @@ export const OPS = {
     read: read(
       'state',
       (_ctx, id: string): ReadTrust =>
-        datasetTrust(String(id)) === 'external' ? { trust: 'external', source: String(id) } : PLATFORM,
+        datasetTrust(String(id)) === 'external' ? { trust: 'external', sources: [String(id)] } : PLATFORM,
       ({ controller }, id: string, params?: Record<string, unknown>) => readDataset(controller, id, params),
       DATASETS_READ_HINT,
     ),
@@ -941,6 +962,55 @@ export const OPS = {
    * 下单要人接受（界面上「待确认」）才进 Gateway。Agent 不能直接下单、改单、撤单，也不能开关交易锁。
    */
   execution: {
+    search: read(
+      'state',
+      PLATFORM,
+      async ({ controller, agent }, query: string) => {
+        const sources = connectedSources(openSourceIds(controller.store.state.prefs.connections))
+        const parts = await Promise.all(
+          sources.map(async (source) => {
+            try {
+              return await source.directory()
+            } catch {
+              return null
+            }
+          }),
+        )
+        const rows = searchInstruments(
+          parts.flatMap((part) => part?.instruments ?? []),
+          new Map(parts.flatMap((part) => (part ? [...part.quotes] : []))),
+          parseSymbolQuery(query),
+          emptyFilter(),
+          undefined,
+          'markets',
+        )
+        const ranked = decide(controller.agentGrant(agent), { resources: ['tradeRead'] }).level === 'allow'
+        const venues = (ranked ? readCapabilities(controller) : [])
+          .filter((item) => item.preferred)
+          .flatMap((item) => item.venues)
+        return {
+          unavailable: parts.filter((part) => !part).length,
+          matches: preferBoundMarkets(rows, venues.join(',')).flatMap((row) =>
+            row.instruments.map(({ instrument }) => ({
+              ref: instrument.ref,
+              venue: instrument.venue,
+              base: row.base,
+              category: row.category,
+            })),
+          ),
+        }
+      },
+      'Arguments: [query]. Search enabled market directories. Use the exact ref with exec(widgetId, {type:"symbol", symbol:ref}). Unavailable counts failed directories.',
+    ),
+    connections: read(
+      'tradeRead',
+      PLATFORM,
+      ({ controller }) => ({
+        locked: controller.execution.store.state.locked,
+        connections: readCapabilities(controller),
+      }),
+      'Arguments: []. Active connections, venues, market, account and trading status, and global trade lock. Preferred marks connected accounts with healthy market data. Never grants permission to trade.',
+    ),
     status: read('tradeRead', PLATFORM, ({ controller }) => {
       const { locked, pending } = controller.execution.store.state
       return { locked, pending: pending.filter((item) => item.state === 'pending').length }
@@ -957,8 +1027,52 @@ export const OPS = {
       controller.execution.positions(account),
     ),
     /** 提交一张待确认的订单（可带止盈 takeProfit、止损 stopLoss）；note 写理由，给人看。 */
+    requestCancel: write<[account: string, order: string], Promise<{ ok: boolean; message?: string }>>({
+      resource: 'orders',
+      hint: 'Arguments: [account, orderId]. Request cancellation of one working paper order. Wait for human approval.',
+      queue: (_controller, account, order) => ({ summary: t`模拟盘 ${account}：撤销委托 ${order}` }),
+      entry: () => ({ execution: true, action: { type: 'order.cancel' } }),
+      run: async ({ controller }, account, order) => {
+        const orders = controller.ledger.queryAll({ kind: 'orders', account }) as Order[]
+        if (
+          !isPaper(controller, account) ||
+          !orders.some(
+            (item) =>
+              item.id === order && item.accountId === account && (item.state === 'working' || item.state === 'partial'),
+          )
+        ) {
+          return { ok: false, message: t`未找到可撤销的模拟盘委托` }
+        }
+        return controller.execution.cancel(order)
+      },
+    }),
+    requestClose: write<[account: string, instrument: string, qty: string], Promise<{ ok: boolean; message?: string }>>(
+      {
+        resource: 'orders',
+        hint: 'Arguments: [account, instrument, qty]. Request full paper close using the exact signed qty string returned by positions(account). Wait for human approval.',
+        queue: (_controller, account, instrument, qty) => ({
+          summary: t`模拟盘 ${account}：平仓 ${instrument}（持仓 ${qty}）`,
+        }),
+        entry: () => ({ execution: true, action: { type: 'position.close' } }),
+        run: async ({ controller }, account, instrument, qty) => {
+          if (
+            !isPaper(controller, account) ||
+            !controller.execution
+              .positions(account)
+              .some(
+                (item) =>
+                  item.accountId === account && item.instrument === instrument && item.qty === qty && Number(qty) !== 0,
+              )
+          ) {
+            return { ok: false, message: t`模拟盘持仓已变化或不存在，请重新查询` }
+          }
+          return controller.execution.close(account, instrument)
+        },
+      },
+    ),
     submit: write<[request: OrderRequest, note?: string], Promise<ExecutionResult>>({
       resource: 'orders',
+      hint: 'Arguments: [request, note?]. Request a pending order. Provide account, instrument ref, side (buy or sell), type (market or limit), qty string, price string for limit. Wait for human approval.',
       entry: () => ({ execution: true, action: { type: 'order.submit' } }),
       run: ({ controller, agent }, request, note = '') => controller.execution.submitPending(request, note, agent),
     }),

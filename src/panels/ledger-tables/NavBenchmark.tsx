@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { ReactNode } from 'react'
 import { EquityCurve } from '@katana-ui/react/quant'
 import { formatMoneyAmount, formatSignedMoney, NAV_MIN_ANNUALIZE_DAYS, type Round } from '@katanaview/ledger'
 import { plural } from '@lingui/core/macro'
@@ -30,6 +31,7 @@ export function NavBenchmark({
   foreign,
   nameOf,
   lastMissing = null,
+  chart,
 }: {
   ctx: PanelContext
   nav: NavState
@@ -49,6 +51,8 @@ export function NavBenchmark({
   nameOf?: (instrument: string) => string
   /** 估算点为什么没画（有仓位的品种缺价）；画了或不用画是 null。 */
   lastMissing?: string | null
+  /** 日志切换到水下图时复用读数、定版状态和缺价提示。 */
+  chart?: ReactNode
 }) {
   const { t } = useLingui()
   // 净值对比的那个「基准」。同一个中文在图表里是别的意思（以昨收为基准的 Base），目录按（语境、源文）合并，不带语境会撞成两个译文（scripts/check-i18n-catalogs）。
@@ -56,6 +60,7 @@ export function NavBenchmark({
   const { asOf, choice, benchSymbol, closes, bench, series } = nav
   const when = (time: number) => formatDateTime(time, zone)
   const curve = series ? navCurve(series, { cash, start, currency, when, startTitle: t`起点 · ${when(start)}` }) : null
+  const hasCurve = curve && curve.points.length > 1
   const summary = series?.summary
   const lastSettled = series?.points.filter((point) => point.settled).at(-1) ?? null
   const benchName = benchSymbol === null ? null : benchSymbol === nav.self ? t`本品种持有` : labelOf(benchSymbol)
@@ -175,7 +180,9 @@ export function NavBenchmark({
           onValue={(value) => ctx.dispatch({ type: 'set', key: 'benchmark', value })}
         />
       </header>
-      {curve && curve.points.length > 1 ? (
+      {hasCurve && chart ? (
+        chart
+      ) : hasCurve ? (
         <EquityCurve
           points={curve.points}
           title={t`每日定版净值`}

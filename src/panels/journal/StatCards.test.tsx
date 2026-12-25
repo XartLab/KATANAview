@@ -30,8 +30,10 @@ const text = (currency: string, pnl: string) => {
       <StatCards stats={computeStats(currency, [trip('a', pnl, currency)], { clock: utcClock })} />
     </I18nProvider>,
   )
+  expect(html).toContain('data-slot="metric-card-grid"')
+  expect(html.match(/data-slot="metric-card"/g)).toHaveLength(6)
   // 一张卡一段：标题 + 读数，去掉标签，只留用户看到的文字
-  return [...html.matchAll(/<section[^>]*>(.*?)<\/section>/g)].map((match) => match[1].replace(/<[^>]*>/g, ''))
+  return [...html.matchAll(/<article[^>]*>(.*?)<\/article>/g)].map((match) => match[1].replace(/<[^>]*>/g, ''))
 }
 
 beforeAll(() => activateLocale('zh-CN'))

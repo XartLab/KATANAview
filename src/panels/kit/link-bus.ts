@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { LinkGroup } from '../../ui/Led'
 import type { SyncFlag } from './types'
 
 // 联动组内的短暂消息：同一组的图之间同步十字线和可见时间范围（TradingView 的 Sync in layout、ATAS 的 Sync Crosshair）。
@@ -14,7 +15,11 @@ import type { SyncFlag } from './types'
  */
 export type LinkMessage =
   | { type: 'crosshair'; at: { time: number; symbol: string | null; price: number | null } | null }
+  /** 回测曲线只对准生成报告的图表，不经过同组广播。time 是该根开盘时间，null 表示移出。 */
+  | { type: 'reportTime'; workspaceId: string; reportId: string; symbol: string; time: number | null }
   | { type: 'range'; from: number; to: number }
+  | { type: 'priceRangeEnd'; group: LinkGroup; symbol: string }
+  | { type: 'priceRangeAsk'; symbol: string }
   | { type: 'priceRange'; symbol: string | null; low: number; high: number }
   /**
    * 把组里的图表摆到某品种的某一段（面板动作 showRange，照 TradingView 点交易列表的一笔、图滚到那一笔）：from、to 是要看的这一段的起止时刻（毫秒），
@@ -33,7 +38,14 @@ export type LinkMessage =
    */
   | { type: 'orderDraft'; symbol: string; draft: OrderDraftLook | null }
   | { type: 'orderDraftAsk' }
-  | { type: 'orderDraftMove'; symbol: string; field: 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss'; price: string }
+  | { type: 'orderDraftDismiss'; symbol: string; accountId: string }
+  | {
+      type: 'orderDraftMove'
+      symbol: string
+      accountId?: string
+      field: 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss'
+      price: string
+    }
   /**
    * 图上拖了一张挂单、等确认（照 TradingView 新版：下单面板跟着进改单模式，确认 / 放弃）：edit 为 null 是改单结束了。
    * 面板点确认 / 放弃发 orderEditDecide 回给图。
@@ -43,6 +55,11 @@ export type LinkMessage =
 
 /** 草稿药丸要画的：价（限价或触发价，field 说是哪个）、数量与名字，已填的止盈止损。 */
 export type OrderDraftLook = {
+  /** 本机模拟盘草稿按票据同一份费用和基础数量试算，未提交时始终允许调整。 */
+  paper?: { currency: string; lotSize: number; fees: { open: number; close: number } }
+  /** 市价参考只定位保护线，不能把拖动的参考价写回委托。 */
+  market?: boolean
+  accountId?: string
   field: 'price' | 'stopPrice'
   price: string
   qty: string
@@ -69,13 +86,17 @@ export type OrderEditLook = {
  */
 export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
   crosshair: 'crosshair',
+  reportTime: null,
   range: 'time',
+  priceRangeEnd: null,
+  priceRangeAsk: null,
   priceRange: null,
   show: null,
   drawingTool: null,
   quickTrade: null,
   orderDraft: null,
   orderDraftAsk: null,
+  orderDraftDismiss: null,
   orderDraftMove: null,
   orderEdit: null,
   orderEditDecide: null,
@@ -83,8 +104,12 @@ export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
 
 /** 发给同组所有面板、不只同类的（下单面板与图表之间的草稿与改单）；其余只发给同组同类的面板。 */
 export const ACROSS_KINDS: ReadonlySet<LinkMessage['type']> = new Set([
+  'priceRangeEnd',
+  'priceRangeAsk',
+  'priceRange',
   'orderDraft',
   'orderDraftAsk',
+  'orderDraftDismiss',
   'orderDraftMove',
   'orderEdit',
   'orderEditDecide',
@@ -95,7 +120,7 @@ export type LinkBus = {
   publish(widgetId: string, message: LinkMessage): void
   /** widgetId 收同组别的面板发来的；返回退订的函数。 */
   subscribe(widgetId: string, listener: (message: LinkMessage) => void): () => void
-  /** 别的窗口发来的消息（link-bridge.ts）：直接投递给宿主算好的这几个面板，不再往外发。 */
+  /** 定向交给指定面板（如回测来源图、绘图工具或其他窗口发来的消息），不广播。 */
   deliver(widgetIds: readonly string[], message: LinkMessage): void
 }
 
@@ -118,7 +143,9 @@ export function createLinkBus(
   }
   return {
     publish(widgetId, message) {
-      send(peers(widgetId, LINK_FLAG[message.type], ACROSS_KINDS.has(message.type)), message, widgetId)
+      // 图表退组或被删除后宿主查不到旧组。只广播失效通知，盘口按旧组和品种重新询问，不广播实际价格。
+      if (message.type === 'priceRangeEnd') send([...listeners.keys()], message, widgetId)
+      else send(peers(widgetId, LINK_FLAG[message.type], ACROSS_KINDS.has(message.type)), message, widgetId)
       outbound?.(widgetId, message)
     },
     deliver: (widgetIds, message) => send(widgetIds, message),

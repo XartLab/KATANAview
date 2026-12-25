@@ -5,6 +5,7 @@ import {
   BoardMark,
   LIMIT_STATUS_ORDER,
   LimitStatus,
+  limitStatusText,
   StreakBadge,
   streakSortKey,
   streakText,
@@ -13,6 +14,8 @@ import {
 } from '@katana-ui/react/cn'
 import type { ReactNode } from 'react'
 import { parseSeatChips, type SeatChip } from '@katanaview/market/cn-dragon-tiger-derived'
+import { windowSortKey, type LimitWindow } from '@katanaview/market/cn-limit-window'
+import { themesOfReasons } from '@katanaview/market/cn-themes'
 import { cnAmountText, plainText } from '../format'
 import { boardOf, streakOf } from '../cn-pieces'
 import type { TableColumn, TableRow } from '../table-rows'
@@ -76,7 +79,7 @@ export function cnItemColumn<R extends Item>(
       type: 'custom',
       text: (item) => {
         const value = plainText(read(item))
-        return isLimitStatus(value) ? labels.limitStatus.status[value] : written(item)
+        return isLimitStatus(value) ? limitStatusText(value, labels.limitStatus) : written(item)
       },
       sort: (item) => {
         const value = plainText(read(item))
@@ -179,6 +182,95 @@ export function cnItemColumn<R extends Item>(
                 className={`kc-an-daystrip-day ${mark === '1' ? 'is-in' : mark === '0' ? 'is-out' : 'is-missing'}`}
               />
             ))}
+          </span>
+        )
+      },
+    }
+  }
+  return null
+}
+
+/** window 列的值（「天数/板数」文字，如 3/2）→ 读数；不是这个写法、或不是正整数是 null。 */
+export function windowOfCell(value: unknown): LimitWindow | null {
+  const match = /^(\d+)\/(\d+)$/.exec(plainText(value).trim())
+  if (!match) return null
+  const days = Number(match[1])
+  const boards = Number(match[2])
+  return days >= 1 && boards >= 1 && boards <= days ? { days, boards } : null
+}
+
+/**
+ * 几天几板的写法（#3004）：一天一板写首板，天数等于板数写「N 连板」，其余写「N 天 M 板」。字由列的 map 给（界面语言），
+ * 键是 first、run、window，{d} 换天数、{b} 换板数；没给的键照中文默认（数据写法，不是界面文案）。
+ */
+export function windowText(window: LimitWindow | null, map?: Readonly<Record<string, string>>): string {
+  if (window === null) return ''
+  const fill = (template: string) =>
+    template.replaceAll('{d}', String(window.days)).replaceAll('{b}', String(window.boards))
+  // oxlint-disable katana-i18n/no-cjk-literal -- 缺省写法，界面上的字由列的 map 按界面语言给
+  if (window.days === 1) return map?.first ?? '首板'
+  if (window.days === window.boards) return fill(map?.run ?? '{b}连板')
+  return fill(map?.window ?? '{d}天{b}板')
+  // oxlint-enable katana-i18n/no-cjk-literal
+}
+
+/** 一行最多画几个题材药丸：池子明细的涨停原因多数是一到三个题材（模拟源两个、同花顺的原因很少超过四段），多的收成「+N」，悬停看全。待定：没有实测。 */
+export const THEMES_SHOWN = 3
+
+/** 只给内置工具用的两种格子（POOL_CELL_ITEMS）：几天几板、一排题材药丸；不是这两种返回 null。 */
+export function poolItemColumn<R extends Item>(column: TableColumn): GridColumn<R> | null {
+  const read = (item: R): unknown => item.row[column.key]
+  if (column.item === 'window') {
+    return {
+      id: column.key,
+      type: 'custom',
+      text: (item) => windowText(windowOfCell(read(item)), column.map),
+      sort: (item) => windowSortKey(windowOfCell(read(item))),
+      cell: (item) => {
+        const window = windowOfCell(read(item))
+        if (window === null) return '—'
+        // 跟连板列写的一样（连板的票：天数等于板数、板数就是这一行的连板数）就留空，不重复画一枚药丸（#3004 评审：满屏「首板 / 首板」）；
+        // 悬停写出读数，复制与排序照旧。留空而不写「—」：「—」在别的列是「取不到」，这里是「同连板」。
+        const boards = column.sameAs ? item.row[column.sameAs] : undefined
+        if (window.days === window.boards && typeof boards === 'number' && boards === window.boards)
+          return <span className="kc-an-window-same" title={windowText(window, column.map)} />
+        // 跟连板徽标同一套样子（KatanaUI 的 k-cn-streak，醒目程度按板数升档），只是字是几天几板；断过板的（天数多于板数）低一档的暗一点。
+        return (
+          <span
+            className="k-cn-chip k-cn-streak kc-an-window"
+            data-level={Math.min(4, window.boards)}
+            data-broken={window.days > window.boards ? '' : undefined}
+          >
+            {windowText(window, column.map)}
+          </span>
+        )
+      },
+    }
+  }
+  if (column.item === 'themes') {
+    const themes = (item: R) => themesOfReasons(plainText(read(item)))
+    return {
+      id: column.key,
+      type: 'custom',
+      text: (item) => themes(item).join('+'),
+      sort: (item) => themes(item)[0],
+      cell: (item) => {
+        const all = themes(item)
+        if (all.length === 0) return '—'
+        const rest = all.slice(THEMES_SHOWN)
+        return (
+          <span className="kc-an-themes">
+            {all.slice(0, THEMES_SHOWN).map((theme, at) => (
+              // 第一个是主题材（按它归组），其余的淡一档。
+              <span key={theme} className={`kc-an-theme${at === 0 ? ' is-main' : ''}`} title={theme}>
+                {theme}
+              </span>
+            ))}
+            {rest.length > 0 ? (
+              <span className="kc-an-theme" title={rest.join('\n')}>
+                +{rest.length}
+              </span>
+            ) : null}
           </span>
         )
       },

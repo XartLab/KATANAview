@@ -28,6 +28,7 @@ import { useSelector } from '@tanstack/react-store'
 import { matchHotkey } from '../../hotkeys/match'
 import { useDirectory } from '../../connections/sources/data-sources'
 import { sourceFor } from '../../connections/sources/sources'
+import type { DataSource } from '../../connections/sources/source-types'
 import { Badges } from '../../ui/Badges'
 import { Led } from '../../ui/Led'
 import { usePanelHost } from '../kit/host'
@@ -103,7 +104,8 @@ import {
   type LegendValues as LegendReadout,
 } from './LiveChart'
 import { compareViews, isCompare } from './appearance/compare'
-import { clearFocusedTrip } from './trade/focused-trip'
+import { clearFocusedTrip, useFocusedTrip } from './trade/focused-trip'
+import { clearTradeFocus, useTradeFocus } from '../kit/order/trade-focus'
 import { connectChart, setViewNote, useViewNote } from './timeframe/go-to'
 import {
   cloneDrawings,
@@ -117,6 +119,8 @@ import {
 import { SelectedToolbar } from './drawings/SelectedToolbar'
 import { usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
+import { historyEdgeNotes } from './history-edge'
+import { useFirstBarX } from './use-first-bar-x'
 import { chartAskText, volumeUnitOf } from './chart-ask'
 import { ZoomBox } from './ZoomBox'
 import { contextEntries } from './context-menu'
@@ -137,6 +141,7 @@ import { useReadoutMode } from './hud/use-readout-mode'
 import { useMarketStatus } from '../kit/market/use-market-status'
 import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market/market-status'
 import type { ReadoutMove } from './hud/readout-mode'
+import { useBookHeatNote } from './hud/book-heat'
 import { legendItems, legendTitle } from './hud/status-line'
 import { layerDef, scriptTexts, studySpecs } from './indicators/studies'
 import { LegendFeed } from './hud/LegendFeed'
@@ -319,9 +324,9 @@ function Legend({
   ] as const
   const readouts = new Map(values?.studies.map((item) => [item.id, item]))
   // 照 OpenMarket：开高低收用正文色，变化时逐位滚动并闪涨跌色；只有涨跌一项按涨跌着色。十字线在看历史时直接换字。
-  const rolling = (value: number, text: string) => (
-    <RollingText text={text} value={value} animate={values?.latest === true} />
-  )
+  // KatanaUI 0.8.0 的 RollingText 只在 animate 时调用动效钩子。历史读数直接显示文本，避免同一实例切换钩子顺序。
+  const rolling = (value: number, text: string) =>
+    values?.latest === true ? <RollingText text={text} value={value} animate /> : text
   // 涨跌：这一根比上一根（柱的涨跌），或比昨天最后一根的收盘（比昨天收盘的涨跌）；两项各自开关。
   const changes = [
     { shown: items.barChange, label: t`涨跌`, change: bar.change },
@@ -494,6 +499,17 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const { settings, instance } = ctx
   const host = usePanelHost()
+  const tradeFocus = useTradeFocus(ctx.workspaceId, instance.id)
+  const journalFocus = useFocusedTrip(instance.id)
+  const reviewing = tradeFocus?.replay || journalFocus?.replay
+  useEffect(() => {
+    const chartId = instance.id
+    const workspaceId = ctx.workspaceId
+    return () => {
+      clearTradeFocus(workspaceId, chartId)
+      clearFocusedTrip(chartId)
+    }
+  }, [ctx.workspaceId, instance.id, settings.timeframe])
   const [armed, setArmed] = useState<Armed>(null)
   /** 图标与表情工具先挑字形：挑之前不拿工具，面板开着；挑完才拿起工具（字形随工具走）。 */
   const [glyphPick, setGlyphPick] = useState<{ tool: string; sticky: boolean } | null>(null)
@@ -665,6 +681,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   // 图表获得焦点时的快捷键（键在快捷键表里，src/hotkeys）：Alt+数字切收藏周期；Alt 组合照 TradingView / OpenMarket
   // （图型与足迹内容的键照 ATAS X，见 chart-keys.ts）；表里没有的单个字母键直接打字开品种搜索，数字或逗号开「改周期」小框。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (reviewing) {
+      if (event.key === 'Escape') {
+        clearTradeFocus(ctx.workspaceId, instance.id)
+        clearFocusedTrip(instance.id)
+      }
+      event.stopPropagation()
+      return
+    }
     // 图例上的周期弹层挂在 body 下（portal），它里面的键会沿 React 树冒泡到这里：不当成图上的快捷键（字母不开品种搜索，Esc 不取消绘图工具）。
     if (!event.currentTarget.contains(event.target as Node)) return
     if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable],[role="menu"]')) return
@@ -777,6 +801,10 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
           return event.preventDefault()
         }
         // 再是「在图上看」聚焦的那一笔交易（矩形与盈亏标签条）
+        if (tradeFocus) {
+          clearTradeFocus(ctx.workspaceId, instance.id)
+          return event.preventDefault()
+        }
         if (clearFocusedTrip(instance.id)) return event.preventDefault()
         if (armed) run(() => setArmed(null))
         return
@@ -865,6 +893,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 className="kc-chart-plot"
                 data-cursor={String(settings.cursor)}
                 onContextMenu={(event) => {
+                  if (reviewing) return event.preventDefault()
                   setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)
                   // 价格轴、时间轴上右键有自己的菜单（照 TradingView）；指标副图的价格轴没有自己的设置，仍弹图表菜单。
                   const region = live ? chartRegionAt(instance.id, event.clientX, event.clientY) : null
@@ -893,9 +922,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   setMenuPricePending(live && price === null && chartPricePending(instance.id) ? event.clientY : null)
                   const rescaled = rescaledNow(host, ctx)
                   setMenuRescaled(rescaled)
-                  setMenuFills(
-                    live ? fillOrdersAt(host, instance.symbol, chartBarSpanAt(instance.id, event.clientX)) : [],
-                  )
+                  setMenuFills(live ? fillOrdersAt(host, ctx, chartBarSpanAt(instance.id, event.clientX)) : [])
                   setMenuTrade({
                     orders: menuTradeOrders(price, rescaled),
                     line: live
@@ -1024,7 +1051,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 ) : null}
                 {live && resolved.state === 'ready' && status?.state === 'ready' && <IntradayLimit ctx={ctx} />}
                 {live && (
-                  <ChartBadges ctx={ctx} status={status} nativeBars={ready?.source.nativeBars} onRoot={setBadgesNote} />
+                  <ChartBadges ctx={ctx} status={status} source={ready?.source ?? null} onRoot={setBadgesNote} />
                 )}
                 {armedName && (
                   <div className="kc-chart-armed" role="status" ref={setArmedNote}>
@@ -1105,19 +1132,20 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 function ChartBadges({
   ctx,
   status,
-  nativeBars,
+  source,
   onRoot,
 }: {
   ctx: PanelContext
   status: ChartStatus | null
-  /** 这张图的数据源原生有哪些 K 线周期；没声明是 undefined。 */
-  nativeBars: readonly string[] | undefined
+  /** 这张图的数据源（原生有哪些 K 线周期、能力声明的 note）；品种还没接上是 null。 */
+  source: DataSource | null
   /** 牌子的根节点：图表拿去量，HUD 卡、绘图提示排到它下面，主图例让开它（use-hud-inset.ts）。 */
   onRoot: (element: HTMLDivElement | null) => void
 }) {
   const { t } = useLingui()
   const { settings } = ctx
   const viewNote = useViewNote(ctx.instance.id)
+  const heatNote = useBookHeatNote(ctx.instance.id)
   const intraday = useIntradayView(ctx.instance.id)
   const replaying = useFollowsReplay(ctx.instance.id)
   const zone = useChartZone(ctx)
@@ -1127,11 +1155,29 @@ function ChartBadges({
   if (status?.building !== undefined) notes.push(t`正在用逐笔建今天的柱 · ${Math.floor(status.building * 100)}%`)
   else if (!status || status.state === 'loading') notes.push(t`正在加载行情…`)
   else if (status.state === 'ready' && !status.live && status.message) notes.push(status.message)
+  if (heatNote && status?.state === 'ready') notes.push(heatNote)
   // 图表要的周期数据源没有、由它较细的原生周期合成时，写出来（不让人把合成的柱当成交易所原生的）。
+  const nativeBars = source?.nativeBars
   const base = timeBars && nativeBars ? synthesisBase(String(settings.timeframe), nativeBars) : null
   if (base && status?.state === 'ready') notes.push(t`由 ${frameTag(base)} 合成`)
   if (status?.loadingHistory) notes.push(timeBars ? t`正在补更早的 K 线…` : t`正在用逐笔补更早的柱…`)
   if (status?.history) notes.push(status.history)
+  // A 股公开数据的分钟线往回翻到头（#3031）：写明是东方财富到哪天、更早的怎么补，两行一块，只在看得到最早那根时出，排在这一摞的最前面。
+  // 图上始终只有一摞状态牌：往回拖到头时最早那根常在右边、左边是空的，左边空出来够宽就把整摞挪到最早那根左边的空白里（不压 K 线），
+  // 不够宽就留在右上角。
+  const exhausted = status?.state === 'ready' && status.exhausted && !status.loadingHistory
+  const firstX = useFirstBarX(ctx.instance.id, exhausted)
+  const edge = historyEdgeNotes({
+    source,
+    interval: timeBars ? String(settings.timeframe) : null,
+    exhausted: exhausted && firstX !== null,
+    first: liveCharts.get(ctx.instance.id)?.mainSeries().bars()[0]?.time ?? null,
+  })
+  if (edge) notes.unshift(edge.join('\n'))
+  // 往左补的这一页没取到（#3032）：跟「到头」不同，写原因、说再往回拖能重试；排在这一摞最前。
+  const historyError = status?.state === 'ready' ? status.historyError : undefined
+  if (historyError) notes.unshift(t`更早的这次没取到（${historyError}），再往回拖可以重试`)
+  const aside = edge !== null && firstX !== null && firstX >= EDGE_ASIDE_MIN ? firstX : null
   if (viewNote) notes.push(viewNote)
   // 分时（K16）：纵轴的基准是哪一天的昨收、只取到几日，常驻在图头。
   if (intraday && isIntradayMode(settings)) notes.push(...intradayCaption(intraday))
@@ -1146,7 +1192,17 @@ function ChartBadges({
     },
     [onRoot],
   )
-  if (newsNote && !compact) notes.push(newsNote)
+  // 整摞挪到左边空白时不占右上角：HUD 卡、绘图提示不用再给它让位。
+  const attachAside = useCallback(
+    (element: HTMLDivElement | null) => {
+      setRoot(element)
+      onRoot(null)
+    },
+    [onRoot],
+  )
+  // 到头的说明出来时新闻的说明让位（同一摞里只留要紧的，走查里两块叠在一个角上，主会话 2026-12-23 定）。
+  const news = edge ? null : newsNote
+  if (news && !compact) notes.push(news)
   if (!isNativeSeries(chartType)) notes.push(t`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
   const trades = tradesFor(settings, ctx.instance.config.layers)
   if (trades && timeBars && !chartRule(settings, ctx.instance.config.layers))
@@ -1157,17 +1213,22 @@ function ChartBadges({
     )
   // 买卖量里含补推的方向时写明（设置 › 数据源 › 补推主动方向），不让人把推断当成交易所给的。
   if (settings.inferSide === true && chartRule(settings, ctx.instance.config.layers)) notes.push(t`方向含推断`)
-  const newsIcon = newsNote !== null && compact
+  const newsIcon = news !== null && compact
   if (notes.length === 0 && !replaying && !newsIcon) return null
   return (
-    <div className="kc-chart-badges" role="status" ref={attach}>
+    <div
+      className={aside === null ? 'kc-chart-badges' : 'kc-chart-badges kc-chart-badges-aside'}
+      role="status"
+      ref={aside === null ? attach : attachAside}
+      style={aside === null ? undefined : { left: aside - EDGE_ASIDE_GAP, maxWidth: aside - 2 * EDGE_ASIDE_GAP }}
+    >
       <ReplayStatus panelId={ctx.instance.id} zone={zone} />
       {notes.map((note) => (
         <span key={note}>{note}</span>
       ))}
-      {newsIcon && (
-        <Tooltip label={newsNote} side="bottom">
-          <span className="kc-chart-badge-icon" tabIndex={0} aria-label={newsNote}>
+      {newsIcon && news && (
+        <Tooltip label={news} side="bottom">
+          <span className="kc-chart-badge-icon" tabIndex={0} aria-label={news}>
             <Newspaper aria-hidden />
           </span>
         </Tooltip>
@@ -1175,6 +1236,14 @@ function ChartBadges({
     </div>
   )
 }
+
+/**
+ * 状态牌整摞挪进最早那根左边的空白时，那片空白至少多宽（像素）：去掉两边的间距剩 136 像素，caption 字号 12 像素一行还能放 11 个字，
+ * 说明折成六七行也还在最早那根左边、不压 K 线。再窄就只能进右上角的状态牌（那里会压住右上角的柱，走查第三轮在 720 宽的窗口里看到过）。
+ */
+const EDGE_ASIDE_MIN = 160
+/** 整摞贴在最早那根左边时，离它、离绘图区左边各留多少（像素）。 */
+const EDGE_ASIDE_GAP = 12
 
 /** 比较的品种还接不上时图例上写的原因（照面板的空态说法）；接得上是 null。 */
 function compareNote(resolved: ResolvedSymbol): string | null {

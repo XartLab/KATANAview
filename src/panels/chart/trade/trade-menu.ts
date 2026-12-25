@@ -2,6 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { FILL_MARKER_HIT } from '@katanaview/chart'
 import { currentReplay, replayFollows } from '../../../connections/sources/replay'
+import { knownInstrument } from '../../../connections/sources/data-sources'
 import {
   bracketEntryOf,
   exitLegOf,
@@ -13,16 +14,20 @@ import {
 import type { ExecutionClient, ExecutionResult } from '../../../execution/client'
 import { breakevenPrice } from '../../ledger-tables/position-protect'
 import type { PanelHost } from '../../kit/host'
+import { instanceFocus } from '../../kit/order/instance-focus'
+import { instanceTraceIds } from './instance-trades'
 import type { MenuEntry, PanelContext } from '../../kit/types'
 import { rescaledHint } from '../appearance/adjust-mode'
 import { closeLine, placeAt, tradeQty, type TradeScope } from './trade-actions'
 import { confirmThen, notionalOf } from '../../kit/order/confirm-rule'
+import { priceAtTicks, ticksFrom } from '../../kit/order/order-ticket-offset'
 import { requestPositionAction } from '../../kit/order/position-action'
 import { noteResult } from '../../kit/order/trade-note'
 import { triggerName } from '../../kit/alerts/trigger-names'
 import { priceLabel } from '../copy-price'
-import { isLive, parseTradeLine } from './trade-overlay'
-import { instrumentCode, readAccounts } from '../../ledger-tables/ledger-view'
+import { isLive, parseTradeLine, priceText } from './trade-overlay'
+import { instrumentCode, readAccounts, readSpecs } from '../../ledger-tables/ledger-view'
+import { tradeStep } from './trade-inputs'
 import { chartPickedAccount, chartScopeOf } from './use-trade-scope'
 
 // 图上菜单里的交易项（#253，照 TradingView）：右键图表里平铺的买卖两项与「+」菜单，在指针那一价挂限价单、止损单；右键在委托线、
@@ -31,13 +36,19 @@ import { chartPickedAccount, chartScopeOf } from './use-trade-scope'
 
 const noAccount = () => t`没有账户`
 
-/** 现在这张图的回放交易（不订阅，读一次）：账户与品种；不在回放交易是 null。 */
-export function tradeScopeNow(host: PanelHost, ctx: PanelContext): TradeScope | null {
+/** 当前图表能操作的账户与品种。回放优先，其他时候取选中的本机模拟盘。 */
+export function tradeScopeNow(
+  host: PanelHost,
+  ctx: PanelContext,
+  accounts = readAccounts(host.ledger),
+): TradeScope | null {
+  // 联动实例时图上不显示手动账户的委托，快捷键和菜单也不能操作它们。
+  if (instanceFocus(host, ctx) !== undefined) return null
   return chartScopeOf({
     replayAccount: host.execution.replayAccount(),
     following: replayFollows(currentReplay(), ctx.instance.id),
     symbol: ctx.instance.symbol,
-    picked: chartPickedAccount(host, readAccounts(host.ledger), host.store.get().prefs.tradeAccount),
+    picked: chartPickedAccount(host, accounts, host.store.get().prefs.tradeAccount),
   })
 }
 
@@ -90,19 +101,59 @@ export function tradeOrderEntries(
   }))
 }
 
-/** 「在 ‹价› 下单…」（TradingView 的 Add order）：下单窗还没做，一直灰着；后复权、没有账户时写原因，有账户写「未实装」。 */
+/** 图表指针价只按显示精度取整。用票据现有的十进制跳数换算对齐品种最小价位。 */
+function ticketPrice(host: PanelHost, instrument: string, price: number): number | null {
+  const step =
+    tradeStep(knownInstrument(instrument) ?? null, undefined) ??
+    tradeStep(null, readSpecs(host.ledger).get(instrument)?.tickSize)
+  if (step === undefined) return price
+  const tick = priceText(step)
+  const ticks = ticksFrom(priceText(price), '0', tick)
+  if (ticks === null || !Number.isSafeInteger(ticks) || ticks <= 0) return null
+  const aligned = Number(priceAtTicks('0', String(ticks), tick))
+  return Number.isFinite(aligned) && aligned > 0 ? aligned : null
+}
+
+/** 「在 ‹价› 下单…」只带入限价。下单与确认仍在票据中完成。 */
 export function orderTicketEntry(
   host: PanelHost,
   ctx: PanelContext,
   price: number | null,
   rescaled: boolean,
 ): MenuEntry {
+  const accounts = readAccounts(host.ledger)
+  const scope = tradeScopeNow(host, ctx, accounts)
+  const accountId = scope?.accountId ?? host.store.get().prefs.tradeAccount
+  const account = accounts.find((item) => item.id === accountId)
+  const valid = price !== null && Number.isFinite(price) && price > 0 ? price : null
+  const limit =
+    scope && account?.source === 'paper' && valid !== null ? ticketPrice(host, scope.instrument, valid) : valid
+  const group = ctx.instance.group
+  const hint = rescaled
+    ? rescaledHint()
+    : account && account.source !== 'paper'
+      ? t`仅本机模拟盘支持从图上打开下单面板`
+      : !scope || !account
+        ? noAccount()
+        : limit === null
+          ? t`指针不在价格上`
+          : undefined
   return {
     type: 'item',
-    label: price === null ? t`下单…` : t`在 ${priceLabel(price)} 下单…`,
-    hint: rescaled ? rescaledHint() : tradeScopeNow(host, ctx) ? t`未实装` : noAccount(),
-    disabled: true,
-    onSelect: () => {},
+    label: limit === null ? t`下单…` : t`在 ${priceLabel(limit)} 下单…`,
+    hint: hint ?? (group === null ? t`仅填入独立票据，不联动图上草稿` : undefined),
+    disabled: hint !== undefined,
+    onSelect: () => {
+      if (hint !== undefined || !scope || limit === null) return
+      const result = host.openOrderTicket(ctx.instance.id, {
+        accountId: scope.accountId,
+        instrument: scope.instrument,
+        price: priceText(limit),
+        group,
+      })
+      if (!result.ok)
+        void noteResult(ctx.instance.id, Promise.resolve({ ok: false, code: 'invalid', message: result.message }))
+    },
   }
 }
 
@@ -240,12 +291,12 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
 }
 
 /** 这一根 K 线的时间段里这个品种有成交的委托号（去重，最多 3 张，按成交先后）；没有成交、没有时间段是空。 */
-export function fillOrdersAt(
-  host: PanelHost,
-  symbol: string | null,
-  span: { from: number; to: number } | null,
-): string[] {
+export function fillOrdersAt(host: PanelHost, ctx: PanelContext, span: { from: number; to: number } | null): string[] {
+  const symbol = ctx.instance.symbol
   if (symbol === null || span === null) return []
+  const focus = instanceFocus(host, ctx)
+  if (focus !== undefined)
+    return instanceTraceIds(focus, symbol, (fill) => fill.time >= span.from && fill.time < span.to).slice(0, 3)
   const ids: string[] = []
   for (const trade of host.ledger.queryAll({ kind: 'trades' }) as Trade[]) {
     if (trade.kind !== 'fill' || trade.instrument !== symbol || trade.orderId === null) continue
@@ -272,6 +323,15 @@ export function traceEntries(ctx: PanelContext, orderIds: readonly string[]): Me
 export function traceFillMarker(host: PanelHost, ctx: PanelContext, hovered: string | null | undefined): boolean {
   if (!hovered?.startsWith(FILL_MARKER_HIT)) return false
   const id = hovered.slice(FILL_MARKER_HIT.length)
+  const focus = instanceFocus(host, ctx)
+  if (focus !== undefined) {
+    const symbol = ctx.instance.symbol
+    if (!symbol) return false
+    const [orderId] = instanceTraceIds(focus, symbol, (fill) => fill.id === id)
+    if (!orderId) return false
+    ctx.openPanelDialog('trace', { orderId })
+    return true
+  }
   const trade = (host.ledger.queryAll({ kind: 'trades' }) as Trade[]).find((item) => item.id === id)
   if (!trade || trade.orderId === null) return false
   ctx.openPanelDialog('trace', { orderId: trade.orderId })

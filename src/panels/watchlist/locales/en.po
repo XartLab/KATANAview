@@ -130,6 +130,10 @@ msgstr "{product} has no funding rate; only perpetuals do"
 msgid "{selectedCount, plural, other {选了 # 行}}"
 msgstr "{selectedCount, plural, one {# row selected} other {# rows selected}}"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "{source} · 参考值（非实时）"
+msgstr "{source} · Reference value (not live)"
+
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgctxt "tooltip"
 msgid "{why}。点一下重试"
@@ -403,6 +407,7 @@ msgstr "Strongest"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistQuote.tsx
 msgid "最新价"
 msgstr "Last"
 
@@ -410,6 +415,10 @@ msgstr "Last"
 msgctxt "tooltip"
 msgid "最新价：24 小时行情里的最新成交价。图表上的价取最后一根的收盘，市场深度写的是买一、卖一，口径不同，数会差一点"
 msgstr "Last price: the latest trade price from the 24-hour quote. The chart price is the close of its last bar and the depth ladder shows best bid and ask, so the numbers can differ slightly."
+
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "最近 {count} 根日 K"
+msgstr "Last {count} daily candles"
 
 #: src/panels/watchlist/fin-columns.ts
 msgid "净利同比"
@@ -546,6 +555,10 @@ msgstr "Last year's figure is zero, no YoY"
 #: src/panels/watchlist/fin-columns.ts
 msgid "去年同期没公告：{missing}"
 msgstr "Same period last year not announced: {missing}"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "参考"
+msgstr "Reference"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "双击改名"
@@ -931,10 +944,6 @@ msgstr "Turnover rate"
 msgid "换榜单…"
 msgstr "Change list…"
 
-#: src/panels/watchlist/WatchlistBody.tsx
-msgid "搜索品种…"
-msgstr "Search instruments…"
-
 #: src/panels/watchlist/watchlist-order.ts
 msgid "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
 msgstr "Manual order is off while a search or filter is active: clear the search and filters first"
@@ -1101,9 +1110,21 @@ msgstr "Show logo"
 msgid "普通"
 msgstr "Normal"
 
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "暂无日 K"
+msgstr "No daily candles"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "有笔记"
 msgstr "Has note"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "未接行情"
+msgstr "No live feed"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "未连接实时行情。"
+msgstr "No live feed connected."
 
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgctxt "tooltip"
@@ -1199,6 +1220,10 @@ msgstr "No other lists"
 msgid "没有匹配的品种"
 msgstr "No matching instruments"
 
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "没有可显示的品种"
+msgstr "No symbols to display"
+
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "没有未分组的品种"
 msgstr "No ungrouped instruments"
@@ -1281,17 +1306,10 @@ msgstr "SZ"
 msgid "添加分组"
 msgstr "Add section"
 
-#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistBody.tsx
 msgid "添加品种"
 msgstr "Add instrument"
 
-#: src/panels/watchlist/spec.tsx
-msgctxt "tooltip"
-msgid "添加品种：打开品种搜索，点一下加进这个列表"
-msgstr "Add instrument: open the instrument search and click one to add it to this list"
-
-#: src/panels/watchlist/spec.tsx
-#: src/panels/watchlist/WatchlistBody.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "添加品种…"
 msgstr "Add instrument…"
@@ -1406,6 +1424,10 @@ msgstr "Equal-weight average"
 msgctxt "tooltip"
 msgid "筛选：{label}"
 msgstr "Filter: {label}"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "筛选自选"
+msgstr "Filter watchlist"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "筛选隐藏了 {hidden, plural, other {# 只}}"
@@ -1663,6 +1685,11 @@ msgstr "Streak"
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板数"
 msgstr "limit-up streak"
+
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "迷你 K 线"
+msgstr "Mini candlesticks"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。"

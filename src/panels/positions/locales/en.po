@@ -90,10 +90,6 @@ msgstr "{head}: {detail}"
 msgid "{label}：{0}"
 msgstr "{label}: {0}"
 
-#: src/panels/positions/ProtectDialog.tsx
-msgid "{label}价"
-msgstr "{label} price"
-
 #: src/panels/positions/PositionsBody.tsx
 msgid "{more, plural, other {还有 # 条要逐条补录。}}"
 msgstr "{more, plural, one {# more to add one by one.} other {# more to add one by one.}}"
@@ -145,7 +141,6 @@ msgid "代码 · 名称"
 msgstr "Symbol · Name"
 
 #: src/panels/positions/PnlFillsDialog.tsx
-#: src/panels/positions/ProtectDialog.tsx
 msgid "价格"
 msgstr "Price"
 
@@ -153,10 +148,6 @@ msgstr "Price"
 #: src/panels/positions/PositionsBody.tsx
 msgid "估算"
 msgstr "Est."
-
-#: src/panels/positions/ProtectDialog.tsx
-msgid "保护仓位"
-msgstr "Protect position"
 
 #. placeholder {0}: row.main
 #: src/panels/positions/CloseButton.tsx
@@ -266,7 +257,6 @@ msgid "均价"
 msgstr "Avg price"
 
 #: src/panels/positions/positions-columns.tsx
-#: src/panels/positions/ProtectDialog.tsx
 msgid "多"
 msgstr "Long"
 
@@ -346,10 +336,6 @@ msgstr "Sort"
 msgid "操作"
 msgstr "Actions"
 
-#: src/panels/positions/ProtectDialog.tsx
-msgid "放弃"
-msgstr "Discard"
-
 #: src/panels/positions/positions-columns.tsx
 #: src/panels/positions/PositionsBody.tsx
 msgid "数据可能过期"
@@ -381,18 +367,9 @@ msgctxt "仓位簿列"
 msgid "止损"
 msgstr "Stop loss"
 
-#: src/panels/positions/ProtectDialog.tsx
-msgctxt "止盈止损腿"
-msgid "止损"
-msgstr "Stop loss"
-
 #: src/panels/positions/PositionsBody.tsx
 msgid "止损已移到开仓价"
 msgstr "Stop moved to the entry price"
-
-#: src/panels/positions/ProtectDialog.tsx
-msgid "止盈"
-msgstr "Take profit"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "仓位簿列"
@@ -402,10 +379,6 @@ msgstr "Take profit"
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "没归进分笔的成交"
 msgstr "Fills not in any round trip"
-
-#: src/panels/positions/ProtectDialog.tsx
-msgid "没有仓位"
-msgstr "No positions"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -465,10 +438,6 @@ msgstr "Fills behind the P&L"
 msgid "盈亏由哪些成交构成…"
 msgstr "Fills behind the P&L…"
 
-#: src/panels/positions/ProtectDialog.tsx
-msgid "确认"
-msgstr "Confirm"
-
 #: src/panels/positions/positions-columns.tsx
 #: src/panels/positions/PositionsBody.tsx
 msgid "视角"
@@ -479,14 +448,8 @@ msgid "视角 {view}"
 msgstr "View {view}"
 
 #: src/panels/positions/positions-columns.tsx
-#: src/panels/positions/ProtectDialog.tsx
 msgid "空"
 msgstr "Short"
-
-#: src/panels/positions/ProtectDialog.tsx
-msgctxt "tooltip"
-msgid "给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。"
-msgstr "Place take profit and stop loss on this position: opposite side, for the current position size."
 
 #. placeholder {0}: row.missing
 #. placeholder {0}: totals.missing
@@ -507,10 +470,6 @@ msgstr "Manually added fills have no order, so there is no chain to trace"
 #: src/panels/positions/spec.tsx
 msgid "表格"
 msgstr "Table"
-
-#: src/panels/positions/ProtectDialog.tsx
-msgid "设为开仓价"
-msgstr "Set to entry price"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "账户"

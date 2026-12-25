@@ -4,6 +4,7 @@ import { useSelector } from '@tanstack/react-store'
 import { Fragment, useEffect, useId, useState, type FormEvent } from 'react'
 import { newConnectionId } from '../../connections/connect/connection-actions'
 import {
+  bitKeys,
   connectionName,
   defaultAutoConnect,
   defaultName,
@@ -11,6 +12,7 @@ import {
   needsSecrets,
   newConnection,
   providerInfo,
+  type BitOptions,
   type Connection,
   type ConnectionEnv,
   type ProviderField,
@@ -90,6 +92,25 @@ export function ConnectionForm({
   const editing = mode.kind === 'edit' ? mode.connection : null
   const provider = editing?.provider ?? (mode.kind === 'add' ? mode.provider : 'okx')
   const info = providerInfo(provider)
+  const savedApi = editing?.fields.bitApi === 'uta' ? 'uta' : 'securities'
+  const [bitApi, setBitApi] = useState<BitOptions['bitApi']>(savedApi)
+  const [symbols, setSymbols] = useState(editing?.fields.symbols ?? '')
+  const [validated, setValidated] = useState(false)
+  const bit: BitOptions | undefined =
+    provider === 'bit'
+      ? {
+          bitApi,
+          symbols: symbols
+            .split(/[,，]/)
+            .map((code) => code.trim().toUpperCase())
+            .filter(Boolean)
+            .join(','),
+        }
+      : undefined
+  const fields = bit ? bitKeys(bit.bitApi) : info.fields
+  // 服务端连接列表中的普通字段最多 200 字符（connection.ts 的 decodeFields）。
+  const tooLong = bit && bit.symbols.length > 200
+  const unchanged = !bit || (bitApi === savedApi && bit.symbols === (editing?.fields.symbols ?? ''))
   // 环境：添加时有多个就让选（默认第一个），设置里只读显示。
   const [envPick, setEnvPick] = useState<ConnectionEnv | null>(null)
   const env: ConnectionEnv =
@@ -144,18 +165,33 @@ export function ConnectionForm({
   const cannotStore = needsKeys && endpoint === null
   const vaultDown =
     needsKeys && info.fields.some((field) => field.secret) && vault?.state === 'unavailable' ? vault.reason : null
-  const optionalKeys = editing !== null
+  const optionalKeys = editing !== null && unchanged
   const keysReady = optionalKeys
-    ? draftEmpty(secrets) || draftComplete(info.fields, secrets)
-    : draftComplete(info.fields, secrets)
+    ? draftEmpty(secrets) || draftComplete(fields, secrets)
+    : draftComplete(fields, secrets)
   const pathReady = !localPath || (endpoint !== null && !duplicate && (editing !== null || pathText.trim() !== ''))
-  const canSubmit = !busy && !cannotStore && vaultDown === null && (!needsKeys || keysReady) && pathReady
+  const canSubmit = !tooLong && !busy && !cannotStore && vaultDown === null && (!needsKeys || keysReady) && pathReady
+
+  const testBit = async () => {
+    if (!bit || !endpoint || !canSubmit || !draftComplete(fields, secrets)) return
+    setBusy(true)
+    setError(null)
+    setValidated(false)
+    const result = await createConnectionVault(endpoint).validate(
+      newConnection({ id: 'bit-test', provider, env, fields: bit }),
+      secrets,
+    )
+    setBusy(false)
+    if (result.ok) setValidated(true)
+    else setError(explain(result))
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!canSubmit) return
     setError(null)
-    const base: Connection =
+    setValidated(false)
+    const original: Connection =
       editing ??
       newConnection({
         id: newConnectionId(),
@@ -164,6 +200,7 @@ export function ConnectionForm({
         name: name.trim() || (label ? defaultName(provider, env, label) : undefined),
         autoConnect,
       })
+    const base = bit ? { ...original, fields: bit } : original
     const saveKeys = needsKeys && !(optionalKeys && draftEmpty(secrets))
     let warnings: string[] = []
     if (localPath && endpoint && pathText.trim() !== '') {
@@ -191,7 +228,7 @@ export function ConnectionForm({
             type: 'update',
             id: base.id,
             // 自动起名的连接，名字框留空就还是自动名。
-            patch: { ...(name.trim() === '' && base.autoName ? {} : { name }), autoConnect },
+            patch: { ...(name.trim() === '' && base.autoName ? {} : { name }), autoConnect, ...(bit ? { bit } : {}) },
           })
     // 添加即连接：存好的这一行马上连上，不再要人回列表点一次。
     if (editing === null && result.ok) controller.connectionAction({ type: 'setOn', id: base.id, on: true })
@@ -223,8 +260,13 @@ export function ConnectionForm({
     return true
   }
 
-  const set = (field: string) => (event: { target: { value: string } }) =>
+  const set = (field: string) => (event: { target: { value: string } }) => {
+    if (bit) {
+      setValidated(false)
+      setError(null)
+    }
     setSecrets({ ...secrets, [field]: event.target.value })
+  }
 
   // 这一项出错时的说明（紧跟在它下面）；aria-describedby 把它和输入框连起来。
   const fieldError = (field: FailureField) =>
@@ -356,16 +398,79 @@ export function ConnectionForm({
           />
         </>
       )}
-      {info.fields
+      {bit && (
+        <>
+          <span id={`${formId}-api`}>{t`接口`}</span>
+          <div className="kc-bit-api" role="radiogroup" aria-labelledby={`${formId}-api`}>
+            {(['securities', 'uta'] as const).map((api) => (
+              <label key={api}>
+                <input
+                  type="radio"
+                  name={`${formId}-api`}
+                  checked={bitApi === api}
+                  disabled={busy}
+                  onChange={() => {
+                    setSecrets(EMPTY_DRAFT)
+                    setError(null)
+                    setValidated(false)
+                    setBitApi(api)
+                  }}
+                />
+                {api === 'securities' ? t`证券 API` : t`UTA 股票 API`}
+              </label>
+            ))}
+          </div>
+          <p className="k-help kc-conn-form-wide">
+            {bitApi === 'securities'
+              ? t`美股实时行情。账户、持仓和订单只读，不可下单。`
+              : t`账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。`}
+          </p>
+        </>
+      )}
+      {fields
         .filter((field) => field.required)
         .map((field) => (
-          <Fragment key={field.key}>{fieldInput(field)}</Fragment>
+          <Fragment key={bit ? `${bitApi}-${field.key}` : field.key}>{fieldInput(field)}</Fragment>
         ))}
-      {info.fields.some((field) => !field.required) && (
+      {bit && (
+        <>
+          <KeyField
+            id={`${formId}-symbols`}
+            label={t`跟踪美股`}
+            plain
+            value={symbols}
+            placeholder="AAPL.US,MSFT.US"
+            disabled={busy || cannotStore || vaultDown !== null}
+            invalid={tooLong || invalid('symbols')}
+            describedBy={tooLong || invalid('symbols') ? `${formId}-error` : undefined}
+            onChange={(event) => {
+              setValidated(false)
+              setError(null)
+              setSymbols(event.target.value)
+            }}
+          />
+          {tooLong ? (
+            <p
+              role="alert"
+              id={`${formId}-error`}
+              className="kc-okx-note is-error kc-conn-form-wide"
+            >{t`跟踪列表最多 200 个字符。`}</p>
+          ) : (
+            fieldError('symbols')
+          )}
+          {editing && !unchanged && (
+            <p className="k-help kc-conn-form-wide">{t`修改接口或跟踪列表后，请重新填写密钥。`}</p>
+          )}
+          {validated && (
+            <p role="status" className="kc-okx-note is-ok kc-conn-form-wide">{t`服务验证通过，尚未保存。`}</p>
+          )}
+        </>
+      )}
+      {fields.some((field) => !field.required) && (
         <details className="kc-conn-guide kc-conn-form-wide">
           <summary>{t`高级`}</summary>
           <div className="kc-conn-advanced">
-            {info.fields
+            {fields
               .filter((field) => !field.required)
               .map((field) => (
                 <Fragment key={field.key}>{fieldInput(field)}</Fragment>
@@ -414,9 +519,17 @@ export function ConnectionForm({
         <ErrorNote id={`${formId}-error`} error={error} wide />
       )}
       <div className="kc-okx-actions kc-conn-form-wide">
+        {bit && (
+          <Button
+            type="button"
+            size="sm"
+            disabled={!canSubmit || !draftComplete(fields, secrets)}
+            onClick={() => void testBit()}
+          >{t`测试连接`}</Button>
+        )}
         <Button type="submit" variant="primary" size="sm" disabled={!canSubmit}>
           {busy
-            ? editing
+            ? editing || bit
               ? t`正在验证…`
               : t`正在连接…`
             : editing

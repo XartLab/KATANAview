@@ -5,10 +5,10 @@ import { rawPrint } from '@katanaview/execution/testing'
 import type { Order } from '@katanaview/ledger'
 import { activateLocale } from '../../../../i18n/i18n'
 import { entryPnlAt } from '../position-lines'
-import { entrySideOk } from '../trade-actions'
-import { orderLines, type TradeLineSpec } from '../trade-overlay'
+import { entrySideOk, legMoveHint } from '../trade-actions'
+import { orderLines, planTradeLines, type TradeLineSpec } from '../trade-overlay'
 import { disposeEnvs, ordersOf, PERP, place, t, tradeEnv as env } from '../trade-test-env'
-import { syncTradeLines, type TradeLineEntry } from './trade-lines'
+import { legPnlAt, syncTradeLines, type TradeLineEntry } from './trade-lines'
 
 beforeAll(() => activateLocale('zh-CN'))
 afterEach(disposeEnvs)
@@ -32,6 +32,30 @@ async function limitBuy() {
 const linesOf = (orders: Order[]) => orderLines(orders, PERP, undefined, null, true, false, { projectEntry: pnl })
 
 describe('挂单上的 TP / SL 把手', () => {
+  it('已成交的随单保护再次拖动时只按剩余量投影，不再读原入场单的申报量', async () => {
+    const { ledger, gateway, entry, settle, fake } = await limitBuy()
+    await gateway.setBrackets(entry, { stopLoss: '90' })
+    await settle()
+    fake.feed(PERP, [rawPrint(t(2), 94.5, 5)])
+    await settle()
+    const orders = ordersOf(ledger).map((order) =>
+      order.id === entry ? order : { ...order, state: 'partial' as const, filledQty: '1' },
+    )
+    const [sl] = planTradeLines(orders, null, PERP, { paperPosition: true })
+    expect(sl).toMatchObject({ bracket: { entry }, paperExit: { qty: '1' } })
+    const ports = {
+      pnlAt: (price: number, remaining?: string) => ({
+        text: String((price - 95) * Number(remaining)),
+        tone: 'down' as const,
+      }),
+      legPnlAt: () => {
+        throw new Error('不应再以入场挂单数量计算')
+      },
+    }
+    expect(legPnlAt(ports, sl, 91)?.text).toBe('-4')
+    expect(legPnlAt(ports, sl, 92)?.text).toBe('-3')
+  })
+
   it('能挂的账户：挂单药丸上下各一块能拖的 TP、SL，带入场方向、价、数量；不给 brackets 没有', async () => {
     const { ledger, entry } = await limitBuy()
     const [line] = linesOf(ordersOf(ledger))
@@ -53,6 +77,18 @@ describe('挂单上的 TP / SL 把手', () => {
     const tp = lines.find((line) => line.leg === 'takeProfit')!
     // (105 − 95) × 2 = 20
     expect(tp).toMatchObject({ title: '止盈', body: '20', bracket: { entry, armed: false }, draggable: true })
+    // 现价 100、入场 95，挂单的止盈移到 96 仍然有效。止损限价单有两条线，按限价判。
+    const held = { held: '1', last: 100 }
+    const trigger = {
+      ...host,
+      target: { kind: 'order', orderId: entry, field: 'stopPrice' },
+      entry: { ...host.entry!, price: 99 },
+    } as const
+    expect(legMoveHint(tp, 96, [trigger, ...lines], held)).toBeNull()
+    expect(legMoveHint(tp, 95, lines, held)).toBe('要高于入场价')
+    expect(legMoveHint(host, 90, lines, held)).toBeNull()
+    const [position] = planTradeLines(ordersOf(ledger), { qty: '1', avgPrice: '96', pnl: null }, PERP)
+    expect(position.chips.map((chip) => chip.key)).toContain('takeProfit')
   })
 
   it('入场单成交一部分：腿生效，变实框', async () => {
@@ -62,7 +98,7 @@ describe('挂单上的 TP / SL 把手', () => {
     fake.feed(PERP, [rawPrint(t(2), 94.5, 1)])
     await settle()
     const sl = linesOf(ordersOf(ledger)).find((line) => line.leg === 'stopLoss')!
-    expect(sl.bracket).toEqual({ entry, armed: true })
+    expect(sl.bracket).toEqual({ entry, armed: true, remaining: '2' })
   })
 })
 
@@ -126,7 +162,7 @@ describe('腿的框线', () => {
     const colors = { buy: '#0a0', sell: '#a00', position: '#08f' }
     syncTradeLines(entries, [leg, entry], fake.chart, colors, { up: '#0f0', down: '#f00' }, () => {})
     expect(fake.created[0].tagDashed).toBe(true)
-    expect(fake.created[1].ghosts).toEqual([{ key: 'sl', text: 'SL', color: '#f00', at: 'below' }])
+    expect(fake.created[1].ghosts).toEqual([{ key: 'sl', text: 'SL', color: '#f00', at: 'below', always: true }])
     syncTradeLines(
       entries,
       [{ ...leg, bracket: { entry: 'e', armed: true } }, entry],

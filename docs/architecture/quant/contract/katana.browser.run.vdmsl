@@ -1,0 +1,49 @@
+-- 策略运行：区分监控数据是否有效、刷新后选中的实例是否还在。
+-- 只认当前执行端的快照，不评判行情、策略决策或成交是否正常。
+module katana_browser_run
+exports
+  types struct Instance; struct Link; struct Frame; struct Received
+  functions
+    currentSnapshot : token * Link * Link * Frame +> bool;
+    retainFocus : Instance * set of Instance +> [Instance]
+definitions
+types
+  -- 实例身份。跨执行端、账户或版本重用的编号分别处理。
+  Instance ::
+    endpoint : token  -- 引擎地址
+    nodeId   : token  -- 节点
+    mode     : token  -- 执行方式
+    venue    : token  -- 场所
+    account  : token  -- 账户
+    strategy : token  -- 策略编号
+    version  : token  -- 策略版本
+    instance : token; -- 实例号
+
+  -- 链路：Online=已连接，Offline=断开
+  Link = <Online> | <Offline>;
+
+  -- 快照的收帧证据。尚未收到与刚刚收到是两种情况。
+  Frame = <Missing> | Received;
+  Received ::
+    sourceLink : token  -- 收到这一帧的引擎连接身份
+    ageMs      : nat;   -- 收到后经过的毫秒数
+
+values
+  -- 毫秒。引擎快照有效期取自 packages/market/src/wire/engine.ts（2026-12-25）。
+  maxAgeMs : nat = 3000;
+
+functions
+  -- 两条链路连通、回报来自当前引擎连接且未过期，才可使用当前运行数。
+  currentSnapshot : token * Link * Link * Frame +> bool
+  currentSnapshot(activeLink, serviceLink, bridgeLink, frame) ==
+    serviceLink = <Online> and bridgeLink = <Online> and
+    (cases frame:
+       mk_Received(source, ms) -> source = activeLink and ms <= maxAgeMs,
+       others -> false
+     end);
+
+  -- REQ-3 REQ-4 仅限已有选择的刷新。身份完全一致才保留，找不到时清空。
+  retainFocus : Instance * set of Instance +> [Instance]
+  retainFocus(chosen, observed) ==
+    if chosen in set observed then chosen else nil;
+end katana_browser_run

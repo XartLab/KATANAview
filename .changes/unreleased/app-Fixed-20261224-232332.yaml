@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Strategy fills now link to the matching trade.** Select a fill to see its entry and exit on the linked chart, replay a completed trade, or switch between holding intervals, trade lines, and markers.'
+time: 2026-12-24T23:23:32.7473883+08:00

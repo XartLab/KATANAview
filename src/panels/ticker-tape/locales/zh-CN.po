@@ -39,6 +39,10 @@ msgstr "方式"
 msgid "显示"
 msgstr "显示"
 
+#: src/panels/ticker-tape/TickerTapeBody.tsx
+msgid "暂停滚动"
+msgstr "暂停滚动"
+
 #: src/panels/ticker-tape/spec.tsx
 msgid "每个品种走过去的快慢；列表越长转一圈越久"
 msgstr "每个品种走过去的快慢；列表越长转一圈越久"
@@ -50,6 +54,10 @@ msgstr "滚动"
 #: src/panels/ticker-tape/spec.tsx
 msgid "滚动速度"
 msgstr "滚动速度"
+
+#: src/panels/ticker-tape/TickerTapeBody.tsx
+msgid "继续滚动"
+msgstr "继续滚动"
 
 #: src/panels/ticker-tape/spec.tsx
 msgid "自选列表"

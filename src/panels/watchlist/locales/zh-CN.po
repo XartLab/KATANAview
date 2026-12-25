@@ -130,6 +130,10 @@ msgstr "{product}没有资金费率，只有永续有"
 msgid "{selectedCount, plural, other {选了 # 行}}"
 msgstr "{selectedCount, plural, other {选了 # 行}}"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "{source} · 参考值（非实时）"
+msgstr "{source} · 参考值（非实时）"
+
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgctxt "tooltip"
 msgid "{why}。点一下重试"
@@ -403,6 +407,7 @@ msgstr "最强"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistQuote.tsx
 msgid "最新价"
 msgstr "最新价"
 
@@ -410,6 +415,10 @@ msgstr "最新价"
 msgctxt "tooltip"
 msgid "最新价：24 小时行情里的最新成交价。图表上的价取最后一根的收盘，市场深度写的是买一、卖一，口径不同，数会差一点"
 msgstr "最新价：24 小时行情里的最新成交价。图表上的价取最后一根的收盘，市场深度写的是买一、卖一，口径不同，数会差一点"
+
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "最近 {count} 根日 K"
+msgstr "最近 {count} 根日 K"
 
 #: src/panels/watchlist/fin-columns.ts
 msgid "净利同比"
@@ -546,6 +555,10 @@ msgstr "去年同期为零，同比不算"
 #: src/panels/watchlist/fin-columns.ts
 msgid "去年同期没公告：{missing}"
 msgstr "去年同期没公告：{missing}"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "参考"
+msgstr "参考"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "双击改名"
@@ -931,10 +944,6 @@ msgstr "换手率"
 msgid "换榜单…"
 msgstr "换榜单…"
 
-#: src/panels/watchlist/WatchlistBody.tsx
-msgid "搜索品种…"
-msgstr "搜索品种…"
-
 #: src/panels/watchlist/watchlist-order.ts
 msgid "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
 msgstr "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
@@ -1101,9 +1110,21 @@ msgstr "显示图标"
 msgid "普通"
 msgstr "普通"
 
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "暂无日 K"
+msgstr "暂无日 K"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "有笔记"
 msgstr "有笔记"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "未接行情"
+msgstr "未接行情"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "未连接实时行情。"
+msgstr "未连接实时行情。"
 
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgctxt "tooltip"
@@ -1199,6 +1220,10 @@ msgstr "没有别的列表"
 msgid "没有匹配的品种"
 msgstr "没有匹配的品种"
 
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "没有可显示的品种"
+msgstr "没有可显示的品种"
+
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "没有未分组的品种"
 msgstr "没有未分组的品种"
@@ -1281,17 +1306,10 @@ msgstr "深"
 msgid "添加分组"
 msgstr "添加分组"
 
-#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistBody.tsx
 msgid "添加品种"
 msgstr "添加品种"
 
-#: src/panels/watchlist/spec.tsx
-msgctxt "tooltip"
-msgid "添加品种：打开品种搜索，点一下加进这个列表"
-msgstr "添加品种：打开品种搜索，点一下加进这个列表"
-
-#: src/panels/watchlist/spec.tsx
-#: src/panels/watchlist/WatchlistBody.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "添加品种…"
 msgstr "添加品种…"
@@ -1406,6 +1424,10 @@ msgstr "等权平均"
 msgctxt "tooltip"
 msgid "筛选：{label}"
 msgstr "筛选：{label}"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "筛选自选"
+msgstr "筛选自选"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "筛选隐藏了 {hidden, plural, other {# 只}}"
@@ -1663,6 +1685,11 @@ msgstr "连板"
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板数"
 msgstr "连板数"
+
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistMiniK.tsx
+msgid "迷你 K 线"
+msgstr "迷你 K 线"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。"

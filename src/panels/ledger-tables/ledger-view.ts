@@ -29,6 +29,9 @@ import {
   type AccountSource,
   type Batch,
   type Fee,
+  type FeeKind,
+  type TradePricing,
+  D,
   type InstrumentSpec,
   type Intent,
   type Money,
@@ -39,6 +42,7 @@ import {
   type Side,
   type Trade,
   type VenueBalances,
+  type BitSnapshot,
 } from '@katanaview/ledger'
 
 // 四张表（账户、仓位、订单、交易）的行：从台账读出来、配好显示的字。纯函数，不碰界面，台账的值怎么变成屏幕上的字都在这里。
@@ -176,12 +180,13 @@ export type AccountRow = {
   balance: string | null
   /** 交易所最近报来的余额与权益（#1660）；不是交易所账户、还没报过是 null。 */
   venueBalances: VenueBalances | null
-  closedPnl: string
+  bit?: Pick<BitSnapshot, 'at' | 'equityUsd' | 'available'>
+  closedPnl: string | null
   /** null：有仓位没有行情，算不出。 */
   openPnl: string | null
-  fees: string
+  fees: string | null
   /** 已平净盈亏：账户币种的已平盈亏减手续费（机器人的单多，手续费常常吃掉毛利，单列一格看得见）。 */
-  netPnl: string
+  netPnl: string | null
   /** 其他币种的已平盈亏、手续费、浮动盈亏，悬停里写。 */
   otherCurrencies: string
   /** 有几个仓位没有行情。 */
@@ -232,6 +237,8 @@ export function accountRows(input: {
       // 手续费不按币种位数截（小额的会写成 0.00）
       ...others(fees, account.currency).map((money) => t`手续费 ${formatAmount(money.amount)} ${money.currency}`),
     ]
+    const bit = account.venue?.bit
+    const isBit = !!bit || account.external?.provider === 'bit'
     const stale = account.venue?.link === 'disconnected'
     const state =
       account.archivedAt !== null
@@ -252,17 +259,22 @@ export function accountRows(input: {
       ledSource: SOURCE_NAMES[account.source],
       ledState: state.label,
       // 交易所账户：账户币种的现金（不含浮动盈亏）；没报过、旧库里没有 cash 的是 null。
-      balance: account.venue
-        ? (account.venue.balances?.items.find((item) => item.ccy === account.currency)?.cash ?? null)
-        : (summary?.balance ?? '0'),
+      ...(bit ? { bit: { at: bit.at, available: bit.available, equityUsd: bit.equityUsd ?? null } } : {}),
+      balance: isBit
+        ? (bit?.cash ?? null)
+        : account.venue
+          ? (account.venue.balances?.items.find((item) => item.ccy === account.currency)?.cash ?? null)
+          : (summary?.balance ?? '0'),
       venueBalances: account.venue?.balances ?? null,
-      closedPnl: inCurrency(closed, account.currency),
-      openPnl: missing > 0 ? null : inCurrency(openTotals, account.currency),
-      fees: inCurrency(fees, account.currency),
-      netPnl: dec(inCurrency(closed, account.currency))
-        .minus(dec(inCurrency(fees, account.currency)))
-        .toFixed(),
-      otherCurrencies: extra.join(t`；`),
+      closedPnl: isBit ? null : inCurrency(closed, account.currency),
+      openPnl: isBit || missing > 0 ? null : inCurrency(openTotals, account.currency),
+      fees: isBit ? null : inCurrency(fees, account.currency),
+      netPnl: isBit
+        ? null
+        : dec(inCurrency(closed, account.currency))
+            .minus(dec(inCurrency(fees, account.currency)))
+            .toFixed(),
+      otherCurrencies: isBit ? '' : extra.join(t`；`),
       missingPrices: missing,
       privacy: input.privacy,
     }
@@ -309,8 +321,13 @@ export function accountCell(
   // 权益、各币种余额、可用：只有交易所账户报来过才有（#1660）；别的账户台账算不出，写「—」，不猜
   if (column === 'equity' || column === 'holdings' || column === 'available') {
     const balances = row.venueBalances
-    const raw =
-      column === 'equity'
+    const raw = row.bit
+      ? column === 'equity'
+        ? row.bit.equityUsd
+        : column === 'available'
+          ? row.bit.available
+          : null
+      : column === 'equity'
         ? balances?.equityUsd
         : column === 'holdings'
           ? holdingsText(balances)
@@ -499,6 +516,8 @@ export type TradeTableRow = {
   owner: Owner
   /** 价格、数量写几位小数（品种精度、数量步长）；不知道是 null。 */
   places: Places
+  /** 成交价的来历（模拟盘写，#3044）：按哪个价成交、滑点前的价、比例滑点；别的来源没有。 */
+  pricing?: TradePricing | null
 }
 
 export function tradeRows(
@@ -526,12 +545,73 @@ export function tradeRows(
     origin: trade.origin,
     owner: (trade.orderId ? owners.get(trade.orderId) : undefined) ?? UNKNOWN_OWNER,
     places: placesOf(trade.instrument),
+    pricing: trade.pricing ?? null,
   }))
 }
 
 /** 手续费：不按币种位数截（小额的会写成 0.00），最多 8 位。 */
 export const feeText = (fees: readonly Fee[]): string =>
   fees.length === 0 ? DASH : fees.map((fee) => `${formatAmount(fee.amount)} ${fee.currency}`).join(t`；`)
+
+const FEE_KIND_NAMES: Record<FeeKind, MessageDescriptor> = {
+  commission: msg`佣金`,
+  tax: msg`印花税`,
+  exchange: msg`过户费`,
+  other: msg`其他`,
+}
+
+/** 费用逐项（#3044）：「佣金 5 CNY · 印花税 5.31 CNY · 过户费 0.11 CNY」，悬停在手续费格上看。 */
+export const feeItemsText = (fees: readonly Fee[]): string =>
+  fees.length === 0
+    ? DASH
+    : fees
+        .map(
+          (fee) => `${i18n._(FEE_KIND_NAMES[fee.kind])} ${formatMoneyAmount(fee.amount, fee.currency)} ${fee.currency}`,
+        )
+        .join(' · ')
+
+/** 费用合计（按币种，金额按币种的小数位）：「31.03 CNY」；台账记的是不舍入的值，表里只舍到分。 */
+export const feeTotalText = (fees: readonly Fee[]): string => {
+  if (fees.length === 0) return DASH
+  const sums = new Map<string, InstanceType<typeof D>>()
+  for (const fee of fees) sums.set(fee.currency, (sums.get(fee.currency) ?? new D(0)).plus(fee.amount))
+  return [...sums].map(([currency, sum]) => `${formatMoneyAmount(sum.toFixed(), currency)} ${currency}`).join(t`；`)
+}
+
+const BASIS_NAMES: Record<TradePricing['basis'], MessageDescriptor> = {
+  open_auction: msg`开盘集合竞价价`,
+  close_auction: msg`收盘集合竞价价`,
+  last: msg`最新价`,
+  limit: msg`限价或更好`,
+}
+
+/** 成交价按哪个价来的，短写（「开盘集合竞价 · 滑点 5 bp」）；没有来历是「—」。 */
+export function pricingText(row: Pick<TradeTableRow, 'pricing'>): string {
+  const pricing = row.pricing
+  if (!pricing) return DASH
+  const name = i18n._(BASIS_NAMES[pricing.basis])
+  return pricing.basis === 'limit' ? name : t`${name} · 滑点 ${pricing.slippageBps} bp`
+}
+
+/**
+ * 悬停在价格格上的整句（#3044，比 TSP 多写清的）：按哪个价、滑点前多少、滑点挪了多少（涨跌停封顶以后的），费用逐项。
+ * 例：「按开盘集合竞价价 10.20 成交，滑点 5 bp 挪到 10.21（每股 +0.01）；佣金 5 CNY · 过户费 0.1 CNY」。
+ */
+export function pricingTitle(
+  row: Pick<TradeTableRow, 'pricing' | 'price' | 'side' | 'fees' | 'places'>,
+): string | undefined {
+  const pricing = row.pricing
+  if (!pricing) return undefined
+  const name = i18n._(BASIS_NAMES[pricing.basis])
+  const raw = formatPrice(pricing.raw, row.places.price)
+  const price = formatPrice(row.price, row.places.price)
+  const move = new D(row.price).minus(pricing.raw)
+  const signed = `${move.gte(0) ? '+' : ''}${formatAmount(move.toFixed())}`
+  const fees = feeItemsText(row.fees)
+  return move.isZero()
+    ? t`按${name} ${raw} 成交，没有滑点；${fees}`
+    : t`按${name} ${raw} 成交，滑点 ${pricing.slippageBps} bp 挪到 ${price}（每股 ${signed}）；${fees}`
+}
 
 /** 右键菜单底部的灰字：Id 与 Exec id（ATAS 的 Trades 右键底部）。 */
 export const tradeInfo = (row: TradeTableRow): string => `Id ${row.id} · Exec id ${row.execId ?? DASH}`

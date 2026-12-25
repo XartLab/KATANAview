@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { alertMirror } from '../../connections/service/alerts-mirror'
 import { log } from '../../logging/log'
 import { formatFileStamp } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { TextInput } from '../../ui/TextInput'
 import { collectCategory, collectedCount } from '../../workspace/backup/backup-sources'
@@ -35,6 +36,7 @@ function download(name: string, bytes: Uint8Array) {
 
 export function BackupSection({ context }: { context: Context }) {
   const { t } = useLingui()
+  const zone = useDisplayZone()
   const service = useLocalService()
   const [selected, setSelected] = useState<ReadonlySet<CategoryId>>(
     () => new Set(CATEGORY_IDS.filter((id) => !SECRET_CATEGORIES.has(id))),
@@ -104,7 +106,7 @@ export function BackupSection({ context }: { context: Context }) {
         setMessage({ text: t`没生成：${categoryName(failed.id)}，${serviceErrorText(failed.error!)}`, bad: true })
         return
       }
-      const name = backupFileName(formatFileStamp(now))
+      const name = backupFileName(formatFileStamp(now, zone))
       download(name, made.zip)
       const total = made.counts.reduce((sum, item) => sum + item.count, 0)
       setMessage({ text: t`已生成 ${name}，${plural(total, { other: '# 项' })}`, bad: false })

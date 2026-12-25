@@ -50,6 +50,8 @@ export type ColumnId = (typeof COLUMN_IDS)[number]
 /** 一行。品种目录里没有的（数据源没连、品种下架）只有代码与交易所，其余是 null，数字显示「—」。 */
 export type WatchRow = {
   ref: string
+  name?: string
+  alternateName?: string
   code: string
   base: string | null
   quote: string | null
@@ -137,6 +139,8 @@ export function watchRow(
   return {
     ref,
     code: symbolCode(ref),
+    name: instrument?.name,
+    alternateName: instrument?.alternateName,
     base: instrument?.base ?? null,
     quote: instrument?.quote ?? null,
     venue: instrument?.venue ?? parsed.venue?.id ?? null,
@@ -247,7 +251,8 @@ export function filterRows(rows: readonly WatchRow[], filter: RowFilter): WatchR
   const boards = parseBoards(filter.board)
   return rows.filter(
     (row) =>
-      (!text || row.code.toUpperCase().includes(text) || (row.base?.toUpperCase().includes(text) ?? false)) &&
+      (!text ||
+        [row.code, row.base, row.name, row.alternateName].some((field) => field?.toUpperCase().includes(text))) &&
       (filter.assetClass === 'all' || row.category === filter.assetClass) &&
       (filter.venue === 'all' || row.venue === filter.venue) &&
       (filter.product === 'all' || row.product === filter.product) &&

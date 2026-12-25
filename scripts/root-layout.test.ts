@@ -21,6 +21,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   'CODE_OF_CONDUCT.md': '行为准则（Contributor Covenant 2.1）',
   'THIRD_PARTY_NOTICES.md': '第三方源码与许可证清单',
   'AGENTS.md': 'Agent 工作指南（单一来源）',
+  'CLAUDE.md': 'Claude Code 从根目录导入 AGENTS.md，复用同一套开工规则（#3070）',
   bridges: '跑在别的机器上的桥（QMT 桥是 Windows 上的 Python 进程，#1697），不进 pnpm 工作区',
   // 变更记录与仓库元数据
   '.changie.yaml': 'changie 配置',
@@ -47,6 +48,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   'happo.config.ts': 'Happo 视觉回归配置（试用，#1905；凭据只从环境读）',
   'playwright.config.ts': 'Playwright 端到端配置',
   'vite.config.ts': 'Vite / Vite+ 构建、格式与代码检查配置',
+  'vite.workbench.config.ts': '工作台和设计白板的 Vite+ 整包开发入口，独立于生产构建',
   'tsconfig.json': 'TypeScript 项目引用',
   'tsconfig.base.json': 'TypeScript 共用编译选项',
   'index.html': '应用入口页面（Vite）',
@@ -65,6 +67,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   packages: '行情包与图表包（工作区成员）',
   public: '静态资源（原样发布）',
   scripts: '构建、门禁与运维脚本',
+  specs: '订单回报状态机的 TLA+ 规格与模型检查配置（#2911）',
   src: '应用源码',
   templates: '扩展包作者模板（MIT，#2060；以后搬去独立仓库，#2124）',
 }

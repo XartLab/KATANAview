@@ -1,0 +1,554 @@
+{
+  "_source": "tick-stock-panel（MIT）提交 e86be45 backend/app/strategy/paper.py，由 scripts/tsp/paper-orders-golden.py 直接调用原函数跑出（2026-12-24，#3044）",
+  "_rates": {
+    "commissionRate": "0.00025",
+    "commissionMin": "5",
+    "stampRate": "0.0005",
+    "transferRate": "0"
+  },
+  "fees": [
+    {
+      "qty": "100",
+      "price": "10.0",
+      "buy": "5.00",
+      "sell": "5.50"
+    },
+    {
+      "qty": "1000",
+      "price": "10.23",
+      "buy": "5.00",
+      "sell": "10.12"
+    },
+    {
+      "qty": "3700",
+      "price": "15.88",
+      "buy": "14.69",
+      "sell": "44.07"
+    },
+    {
+      "qty": "200",
+      "price": "1234.56",
+      "buy": "61.73",
+      "sell": "185.18"
+    },
+    {
+      "qty": "100",
+      "price": "3.21",
+      "buy": "5.00",
+      "sell": "5.16"
+    },
+    {
+      "qty": "48000",
+      "price": "7.77",
+      "buy": "93.24",
+      "sell": "279.72"
+    }
+  ],
+  "amounts": [
+    {
+      "amount": "10000",
+      "ref": "10.0",
+      "qty": "1000"
+    },
+    {
+      "amount": "10000",
+      "ref": "10.01",
+      "qty": "900"
+    },
+    {
+      "amount": "9999.99",
+      "ref": "10.0",
+      "qty": "900"
+    },
+    {
+      "amount": "50",
+      "ref": "10.0",
+      "qty": "0"
+    },
+    {
+      "amount": "123456.78",
+      "ref": "3.21",
+      "qty": "38400"
+    },
+    {
+      "amount": "1000000.0",
+      "ref": "1789.0",
+      "qty": "500"
+    },
+    {
+      "amount": "100",
+      "ref": "0.99",
+      "qty": "100"
+    }
+  ],
+  "prechecks": [
+    {
+      "cash": "10030.00",
+      "qty": "1000",
+      "ref": "10.0",
+      "bps": "5",
+      "ok": true
+    },
+    {
+      "cash": "10004.00",
+      "qty": "1000",
+      "ref": "10.0",
+      "bps": "5",
+      "ok": false
+    },
+    {
+      "cash": "10010.00",
+      "qty": "1000",
+      "ref": "10.0",
+      "bps": "0",
+      "ok": true
+    },
+    {
+      "cash": "10004.90",
+      "qty": "1000",
+      "ref": "10.0",
+      "bps": "0",
+      "ok": false
+    },
+    {
+      "cash": "20000.00",
+      "qty": "1900",
+      "ref": "10.5",
+      "bps": "10",
+      "ok": true
+    },
+    {
+      "cash": "19990.00",
+      "qty": "1900",
+      "ref": "10.5",
+      "bps": "10",
+      "ok": true
+    }
+  ],
+  "slippage": [
+    {
+      "tick": "0.001",
+      "raw": "1.234",
+      "side": "buy",
+      "bps": "5",
+      "price": "1.235"
+    },
+    {
+      "tick": "0.001",
+      "raw": "1.234",
+      "side": "sell",
+      "bps": "5",
+      "price": "1.233"
+    },
+    {
+      "tick": "0.001",
+      "raw": "3.0",
+      "side": "buy",
+      "bps": "200",
+      "price": "3.060"
+    },
+    {
+      "tick": "0.001",
+      "raw": "0.501",
+      "side": "sell",
+      "bps": "37",
+      "price": "0.499"
+    },
+    {
+      "tick": "0.001",
+      "raw": "2.718",
+      "side": "buy",
+      "bps": "0.5",
+      "price": "2.718"
+    },
+    {
+      "tick": "0.01",
+      "raw": "10.0",
+      "side": "buy",
+      "bps": "5",
+      "price": "10.01"
+    },
+    {
+      "tick": "0.01",
+      "raw": "10.0",
+      "side": "sell",
+      "bps": "5",
+      "price": "10.00"
+    },
+    {
+      "tick": "0.01",
+      "raw": "25.37",
+      "side": "buy",
+      "bps": "12",
+      "price": "25.40"
+    },
+    {
+      "tick": "0.01",
+      "raw": "6.66",
+      "side": "sell",
+      "bps": "200",
+      "price": "6.53"
+    },
+    {
+      "tick": "0.01",
+      "raw": "100.0",
+      "side": "buy",
+      "bps": "49",
+      "price": "100.49"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "次日开盘买入按开盘价成交，今日收盘卖出按收盘价成交、收印花税",
+      "cash": "100000.00",
+      "orders": {
+        "buy": {
+          "side": "buy",
+          "qty": "1000",
+          "type": "next_open"
+        },
+        "sell": {
+          "side": "sell",
+          "qty": "1000",
+          "type": "close"
+        }
+      },
+      "days": [
+        {
+          "day": "2026-12-21",
+          "open": "10.23",
+          "close": "10.41",
+          "limits": {
+            "up": "11.00",
+            "down": "9.00"
+          },
+          "cashBefore": "100000.00",
+          "orders": {
+            "buy": {
+              "status": "filled",
+              "postponed": 0,
+              "price": "10.23",
+              "fee": "5.00"
+            }
+          }
+        },
+        {
+          "day": "2026-12-22",
+          "open": "10.37",
+          "close": "10.62",
+          "limits": {
+            "up": "11.45",
+            "down": "9.37"
+          },
+          "cashBefore": "89765.00",
+          "orders": {
+            "buy": {
+              "status": "filled",
+              "postponed": 0
+            },
+            "sell": {
+              "status": "filled",
+              "postponed": 0,
+              "price": "10.62",
+              "fee": "10.31"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "一字涨停顺延两天，第三天开盘成交",
+      "cash": "100000.00",
+      "orders": {
+        "buy": {
+          "side": "buy",
+          "qty": "500",
+          "type": "next_open"
+        }
+      },
+      "days": [
+        {
+          "day": "2026-12-21",
+          "open": "11.00",
+          "close": "11.00",
+          "limits": {
+            "up": "11.00",
+            "down": "9.00"
+          },
+          "cashBefore": "100000.00",
+          "orders": {
+            "buy": {
+              "status": "pending",
+              "postponed": 1
+            }
+          }
+        },
+        {
+          "day": "2026-12-22",
+          "open": "12.10",
+          "close": "12.10",
+          "limits": {
+            "up": "12.10",
+            "down": "9.90"
+          },
+          "cashBefore": "100000.00",
+          "orders": {
+            "buy": {
+              "status": "pending",
+              "postponed": 2
+            }
+          }
+        },
+        {
+          "day": "2026-12-23",
+          "open": "12.55",
+          "close": "12.80",
+          "limits": {
+            "up": "13.31",
+            "down": "10.89"
+          },
+          "cashBefore": "100000.00",
+          "orders": {
+            "buy": {
+              "status": "filled",
+              "postponed": 2,
+              "price": "12.55",
+              "fee": "5.00"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "一字涨停连续四天：顺延三次后过期",
+      "cash": "100000.00",
+      "orders": {
+        "buy": {
+          "side": "buy",
+          "qty": "300",
+          "type": "next_open"
+        }
+      },
+      "days": [
+        {
+          "day": "2026-12-21",
+          "open": "11.00",
+          "close": "11.00",
+          "limits": {
+            "up": "11.00",
+            "down": "9.00"
+          },
+          "cashBefore": "100000.00",
+          "orders": {
+            "buy": {
+              "status": "pending",
+              "postponed": 1
+            }
+          }
+        },
+        {
+          "day": "2026-12-22",
+          "open": "12.10",
+          "close": "12.10",
+          "limits": {
+            "up": "12.10",
+            "down": "9.90"
+          },
+          "cashBefore": "100000.00",
+          "orders": {
+            "buy": {
+              "status": "pending",
+              "postponed": 2
+            }
+          }
+        },
+        {
+          "day": "2026-12-23",
+          "open": "13.31",
+          "close": "13.31",
+          "limits": {
+            "up": "13.31",
+            "down": "10.89"
+          },
+          "cashBefore": "100000.00",
+          "orders": {
+            "buy": {
+              "status": "pending",
+              "postponed": 3
+            }
+          }
+        },
+        {
+          "day": "2026-12-24",
+          "open": "14.64",
+          "close": "14.64",
+          "limits": {
+            "up": "14.64",
+            "down": "11.98"
+          },
+          "cashBefore": "100000.00",
+          "orders": {
+            "buy": {
+              "status": "expired",
+              "postponed": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "收盘单碰收盘封涨停：转次日开盘成交",
+      "cash": "100000.00",
+      "orders": {
+        "buy": {
+          "side": "buy",
+          "qty": "200",
+          "type": "close"
+        }
+      },
+      "days": [
+        {
+          "day": "2026-12-21",
+          "open": "20.40",
+          "close": "22.00",
+          "limits": {
+            "up": "22.00",
+            "down": "18.00"
+          },
+          "cashBefore": "100000.00",
+          "orders": {
+            "buy": {
+              "status": "pending",
+              "postponed": 1
+            }
+          }
+        },
+        {
+          "day": "2026-12-22",
+          "open": "21.87",
+          "close": "21.50",
+          "limits": {
+            "up": "24.20",
+            "down": "19.80"
+          },
+          "cashBefore": "100000.00",
+          "orders": {
+            "buy": {
+              "status": "filled",
+              "postponed": 1,
+              "price": "21.87",
+              "fee": "5.00"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "一字跌停卖不出顺延一天，次日开盘卖出",
+      "cash": "100000.00",
+      "orders": {
+        "buy": {
+          "side": "buy",
+          "qty": "2000",
+          "type": "next_open"
+        },
+        "sell": {
+          "side": "sell",
+          "qty": "2000",
+          "type": "next_open"
+        }
+      },
+      "days": [
+        {
+          "day": "2026-12-21",
+          "open": "8.06",
+          "close": "8.10",
+          "limits": {
+            "up": "8.80",
+            "down": "7.20"
+          },
+          "cashBefore": "100000.00",
+          "orders": {
+            "buy": {
+              "status": "filled",
+              "postponed": 0,
+              "price": "8.06",
+              "fee": "5.00"
+            }
+          }
+        },
+        {
+          "day": "2026-12-22",
+          "open": "7.29",
+          "close": "7.29",
+          "limits": {
+            "up": "8.91",
+            "down": "7.29"
+          },
+          "cashBefore": "83875.00",
+          "orders": {
+            "buy": {
+              "status": "filled",
+              "postponed": 0
+            },
+            "sell": {
+              "status": "pending",
+              "postponed": 1
+            }
+          }
+        },
+        {
+          "day": "2026-12-23",
+          "open": "7.13",
+          "close": "7.02",
+          "limits": {
+            "up": "8.02",
+            "down": "6.56"
+          },
+          "cashBefore": "83875.00",
+          "orders": {
+            "buy": {
+              "status": "filled",
+              "postponed": 0
+            },
+            "sell": {
+              "status": "filled",
+              "postponed": 1,
+              "price": "7.13",
+              "fee": "12.13"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "开盘大幅高开，资金不够：过期",
+      "cash": "10300.00",
+      "orders": {
+        "buy": {
+          "side": "buy",
+          "qty": "1000",
+          "type": "next_open"
+        }
+      },
+      "days": [
+        {
+          "day": "2026-12-21",
+          "open": "10.36",
+          "close": "10.50",
+          "limits": {
+            "up": "11.00",
+            "down": "9.00"
+          },
+          "cashBefore": "10300.00",
+          "orders": {
+            "buy": {
+              "status": "expired",
+              "postponed": 0
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

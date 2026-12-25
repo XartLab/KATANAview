@@ -8,7 +8,10 @@ import {
   DropdownMenuTrigger,
 } from '@katana-ui/react'
 import { PanelFrame, PanelFrameBody, PanelFrameHeader } from '@katana-ui/react/blocks'
+import { snappy } from '@katana-ui/react/motion'
+import { motion } from 'motion/react'
 import { useLingui } from '@lingui/react/macro'
+import { FloatButton } from './FloatingPane'
 import { Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CatalogEntry, PanelKind } from '../../panels/catalog'
@@ -124,6 +127,7 @@ export type PaneFrameActions = {
 }
 
 export function PaneFrame({
+  tradePaneId,
   widgets,
   activeWidgetIndex,
   position,
@@ -146,6 +150,7 @@ export function PaneFrame({
   children,
 }: {
   widgets: readonly PanelInstance[]
+  tradePaneId?: string
   activeWidgetIndex: number
   /** 格子在工作区里的序号（从 1 起），让同名格子（两个空白区域、两张同品种图表）在读屏里分得开。 */
   position: number
@@ -208,6 +213,7 @@ export function PaneFrame({
   }
   const tabbed = widgets.length > 1
   // 名字只在两种时候藏起来（仍留给读屏）：叠了几个面板，名字写在标签上；工具条自己写着认得出它的标题、又没改过名（#2281）。
+  const heading = widget?.kind === 'orderTicket' && toolbar ? tabLabel(widget) : title
   const titleHidden = tabbed || (!!toolbar && showsOwnTitle && !widget?.title)
   const menu = panelMenuEntries(ctx, {
     catalog,
@@ -282,6 +288,14 @@ export function PaneFrame({
                 <Led small state={tone} label={news} />
               </span>
             )}
+            {active && tradePaneId && (
+              <motion.span
+                aria-hidden="true"
+                className="kc-trade-tab-marker"
+                layoutId={`trade-tab-${tradePaneId}`}
+                transition={snappy}
+              />
+            )}
             <span className="kc-widget-tab-label">{tabLabel(item)}</span>
             {/* 关闭的 × 只给鼠标，悬停才出（当前标签常出）：tab 里再放按钮是嵌套的可交互元素（axe nested-interactive）。键盘用 Delete，或格子头的「关闭」。 */}
             <span
@@ -313,7 +327,7 @@ export function PaneFrame({
             <PanelFrameHeader
               className="kc-panel-header"
               title={title}
-              heading={widget ? title : undefined}
+              heading={widget ? heading : undefined}
               // 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；看不见时读屏照样能按标题跳到格子。
               headingHidden={titleHidden}
               classNames={{
@@ -330,6 +344,7 @@ export function PaneFrame({
               }
               actions={
                 <>
+                  {widget && <FloatButton />}
                   {/* 最大化不常驻（双击头部、面板菜单）；最大化以后要找得回去，才出「还原」。 */}
                   {maximized && (
                     <IconButton label={t`还原`} onClick={actions.onMaximize}>

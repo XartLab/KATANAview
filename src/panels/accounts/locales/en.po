@@ -13,31 +13,228 @@ msgctxt "tooltip"
 msgid "{0, plural, other {有 # 个仓位没有行情，浮动盈亏算不了：连上数据源，行情到了才有}}"
 msgstr "{0, plural, one {# position has no quote, so unrealized P&L cannot be calculated: connect a data source and wait for quotes} other {# positions have no quote, so unrealized P&L cannot be calculated: connect a data source and wait for quotes}}"
 
+#. placeholder {0}: nameOf(follow)
+#: src/panels/accounts/AccountsBody.tsx
+msgid "{0} · 跟随交易账户"
+msgstr "{0} · Follow trading account"
+
+#. placeholder {0}: order.symbol
+#: src/panels/accounts/account-labels.ts
+msgid "{0} 新价格"
+msgstr "New price for {0}"
+
 #. placeholder {0}: row.name
 #: src/panels/accounts/AccountsBody.tsx
 msgid "{0}：对冲持仓模式暂不对账，持仓以交易所为准"
 msgstr "{0}: hedge position mode is not reconciled yet; positions are as the exchange reports them"
 
+#: src/panels/accounts/account-labels.ts
+msgid "{count} 个持仓"
+msgstr "Positions: {count}"
+
+#: src/panels/accounts/account-labels.ts
+msgid "{count} 个接近强平"
+msgstr "Near liquidation: {count}"
+
+#: src/panels/accounts/account-labels.ts
+msgid "{count} 张委托"
+msgstr "Orders: {count}"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "BIT 只读"
+msgstr ""
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "BIT 委托"
+msgstr ""
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "UTA 仅查询持仓、跟踪和在途品种，历史委托可能不全"
+msgstr ""
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "UTA 股票 API 不提供独立逐笔成交"
+msgstr ""
+
+#: src/panels/accounts/account-labels.ts
+msgid "买"
+msgstr "Buy"
+
+#: src/panels/accounts/OrderBracketsButton.tsx
+msgid "买入"
+msgstr "Buy"
+
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/accounts-columns.tsx
+msgid "交易日志"
+msgstr "Trading Journal"
+
+#: src/panels/accounts/position-action.ts
+msgid "交易服务已断开，请恢复连接后重试"
+msgstr ""
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "仅止损"
+msgstr "SL only"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "仅止盈"
+msgstr "TP only"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "今日委托"
+msgstr ""
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "今日成交"
+msgstr ""
+
+#: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/accounts-columns.tsx
+msgid "仓位"
+msgstr "Positions"
+
+#: src/panels/accounts/account-labels.ts
+msgid "价格"
+msgstr "Price"
+
+#: src/panels/accounts/account-labels.ts
+msgid "价格要大于 0"
+msgstr "Price must be greater than 0"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "余额"
 msgstr "Balance"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "保护 {count} 档"
+msgstr "{count} exit levels"
+
+#: src/panels/accounts/account-labels.ts
+msgid "保证金"
+msgstr "Margin"
+
+#: src/panels/accounts/account-labels.ts
+msgid "保证金 / 杠杆"
+msgstr "Margin / leverage"
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "保证金估算"
+msgstr "Estimated margin"
+
+#: src/panels/accounts/account-labels.ts
+msgid "保证金占用率"
+msgstr "Margin utilization"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "全部委托"
+msgstr "All orders"
+
+#: src/panels/accounts/account-labels.ts
+msgid "全部撤单"
+msgstr "Cancel all"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "全部订单"
+msgstr "All orders"
+
+#: src/panels/accounts/account-labels.ts
+msgid "最新价"
+msgstr "Last"
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "切换账户"
+msgstr "Switch account"
+
+#: src/panels/accounts/account-labels.ts
+msgid "卖"
+msgstr "Sell"
+
+#: src/panels/accounts/OrderBracketsButton.tsx
+msgid "卖出"
+msgstr "Sell"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "占用保证金"
 msgstr "Margin used"
+
+#: src/panels/accounts/account-labels.ts
+msgid "占用保证金（含挂单）"
+msgstr "Used margin (incl. orders)"
+
+#: src/panels/accounts/account-labels.ts
+msgid "危险"
+msgstr "Danger"
+
+#: src/panels/accounts/position-action.ts
+msgid "原持仓批次已变化，请返回仓位行重新操作"
+msgstr ""
 
 #: src/panels/accounts/accounts-columns.tsx
 msgctxt "tooltip"
 msgid "只有连上的交易所账户有这项数据：手工和导入的账户台账算不出，不猜"
 msgstr "Only connected exchange accounts have this: the ledger cannot work it out for manual and imported accounts, and does not guess"
 
+#: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/accounts-columns.tsx
 msgid "可用"
 msgstr "Free"
 
+#: src/panels/accounts/CashEquity.tsx
+msgid "可用（扣挂单）"
+msgstr "Available (after open orders)"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "各币种余额"
 msgstr "Balances by currency"
+
+#: src/panels/accounts/account-labels.ts
+msgid "合计"
+msgstr "Total"
+
+#: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/BitOrders.tsx
+msgid "品种"
+msgstr "Instrument"
+
+#: src/panels/accounts/account-labels.ts
+msgid "多"
+msgstr "Long"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "委托价"
+msgstr "Order price"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "委托数量"
+msgstr ""
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "委托时间（UTC）"
+msgstr ""
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "委托编号"
+msgstr ""
+
+#: src/panels/accounts/account-labels.ts
+msgid "安全"
+msgstr "Safe"
+
+#: src/panels/accounts/position-action.ts
+msgid "对冲账户的分腿还不能单独平"
+msgstr "Hedged legs cannot be closed separately yet"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "尚未收到 BIT 账户快照"
+msgstr ""
+
+#: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/AccountsBody.tsx
+msgid "展开账户权益"
+msgstr "Show account equity"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "已平净盈亏"
@@ -47,21 +244,219 @@ msgstr "Net closed PnL"
 msgid "已平盈亏"
 msgstr "Closed P&L"
 
+#: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/BitOrders.tsx
+msgid "已成交"
+msgstr "Filled"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "已拒绝"
+msgstr "Rejected"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "已撤销"
+msgstr "Canceled"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "已过期"
+msgstr "Expired"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "币种"
 msgstr "Currency"
 
+#: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/BitOrders.tsx
+msgid "市价"
+msgstr "Market"
+
+#: src/panels/accounts/account-labels.ts
+msgid "平仓"
+msgstr "Close"
+
+#. placeholder {0}: position.symbol
+#. placeholder {1}: position.side === 'long' ? t`多` : t`空`
+#: src/panels/accounts/account-labels.ts
+msgid "平仓 {0} {1}"
+msgstr "Close {0} {1}"
+
+#: src/panels/accounts/account-labels.ts
+msgid "开仓均价"
+msgstr "Avg open price"
+
+#: src/panels/accounts/account-labels.ts
+msgid "强平价"
+msgstr "Liquidation price"
+
+#: src/panels/accounts/account-labels.ts
+msgid "强平距离"
+msgstr "Distance to liquidation"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "当前委托"
+msgstr "Open orders"
+
+#: src/panels/accounts/order-brackets.ts
+msgid "当前模拟账户不可用，请检查交易连接"
+msgstr "This paper account is unavailable. Check your trading connection."
+
+#: src/panels/accounts/account-labels.ts
+msgid "当前订单"
+msgstr "Open orders"
+
+#: src/panels/accounts/position-action.ts
+msgid "当前账户不可交易，请检查账户连接状态"
+msgstr ""
+
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/cancel-order.ts
+msgid "当前账户暂不可撤单"
+msgstr "Cancellation is unavailable for this account."
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "待处理"
+msgstr ""
+
+#: src/panels/accounts/account-labels.ts
+msgid "待触发"
+msgstr "Pending trigger"
+
+#: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/CashEquity.tsx
+msgid "总权益"
+msgstr "Total equity"
+
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/accounts-columns.tsx
+msgid "成交"
+msgstr "Fills"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "成交价"
+msgstr "Fill price"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "成交价依据"
+msgstr "Fill price basis"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "成交均价"
+msgstr "Avg fill price"
+
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/BitOrders.tsx
+msgid "成交数量"
+msgstr "Filled quantity"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "成交时间（UTC）"
+msgstr "Fill time (UTC)"
+
+#: src/panels/accounts/position-action.ts
+msgid "所选账户已变化，请核对账户后重新操作"
+msgstr ""
+
+#: src/panels/accounts/order-brackets.ts
+msgid "所选账户或委托页已变化，请返回当前委托重新操作"
+msgstr "The account or tab has changed. Return to open orders and try again."
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "所选账户暂不可用，请切换账户"
+msgstr "The selected account is unavailable. Switch accounts to continue."
+
+#: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
 msgid "手续费"
 msgstr "Fee"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "持仓 / 可用"
+msgstr ""
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "持仓与交易所不符，以交易所为准"
+msgstr "Positions differ from exchange records. Check the exchange for current positions."
+
+#: src/panels/accounts/CashEquity.tsx
+msgid "持仓市值"
+msgstr "Market value"
+
+#. placeholder {0}: leg.qty
+#. placeholder {1}: held.qty
+#: src/panels/accounts/position-action.ts
+msgid "持仓数量已从 {0} 变为 {1}，请重新确认"
+msgstr ""
+
+#: src/panels/accounts/position-action.ts
+msgid "持仓方向已改变，请核对仓位后重新操作"
+msgstr ""
+
+#: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/BitOrders.tsx
+msgid "挂单"
+msgstr "Working orders"
+
+#: src/panels/accounts/order-brackets.ts
+msgid "挂单或止盈止损已变化，请核对当前委托后重新操作"
+msgstr "The order or its exits have changed. Review open orders and try again."
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "排序"
 msgstr "Sort"
 
+#: src/panels/accounts/account-labels.ts
+msgid "接近强平"
+msgstr "Near liquidation"
+
+#: src/panels/accounts/account-labels.ts
+msgid "撤单"
+msgstr "Cancel order"
+
+#. placeholder {0}: order.symbol
+#. placeholder {1}: order.id
+#: src/panels/accounts/account-labels.ts
+msgid "撤单 {0} {1}"
+msgstr "Cancel {0} {1}"
+
+#: src/panels/accounts/account-labels.ts
+msgid "撤单中"
+msgstr "Canceling"
+
+#: src/panels/accounts/cancel-order.ts
+msgid "撤单失败，请核对委托状态"
+msgstr "Cancel failed. Check the order status."
+
+#: src/panels/accounts/account-labels.ts
+msgid "操作"
+msgstr "Actions"
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "收起账户权益"
+msgstr "Hide account equity"
+
+#. placeholder {0}: order.symbol
+#. placeholder {1}: order.id
+#: src/panels/accounts/account-labels.ts
+msgid "改价 {0} {1}"
+msgstr "Amend price of {0} {1}"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "数据可能过期"
 msgstr "Data may be stale"
+
+#: src/panels/accounts/account-labels.ts
+msgid "数量"
+msgstr "Qty"
+
+#: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/BitOrders.tsx
+msgid "方向"
+msgstr "Side"
+
+#: src/panels/accounts/account-labels.ts
+msgid "时间（UTC）"
+msgstr "Time (UTC)"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "更新于 {time}"
@@ -71,6 +466,27 @@ msgstr "Updated {time}"
 msgid "更新于 {time}；数据可能过期"
 msgstr "Updated {time}; data may be stale"
 
+#: src/panels/accounts/BitOrders.tsx
+msgid "更新时间（UTC）"
+msgstr ""
+
+#: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/CashEquity.tsx
+msgid "未实现盈亏"
+msgstr "Unrealized P&L"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "未知"
+msgstr "Unknown"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "未设保护"
+msgstr "Unprotected"
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "权益"
+msgstr "Equity"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "权益（USD）"
 msgstr "Equity (USD)"
@@ -79,22 +495,137 @@ msgstr "Equity (USD)"
 msgid "杠杆"
 msgstr "Leverage"
 
+#: src/panels/accounts/account-labels.ts
+msgid "条件"
+msgstr "Filter"
+
+#: src/panels/accounts/account-labels.ts
+msgid "极近强平"
+msgstr "Very close to liquidation"
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "止损市价"
+msgstr ""
+
+#: src/panels/accounts/BitOrders.tsx
+msgid "止损限价"
+msgstr "Stop limit"
+
+#: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/OrderBracketsButton.tsx
+msgid "止盈止损"
+msgstr "TP/SL"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "止盈止损 1 档"
+msgstr "TP/SL · 1 level"
+
+#: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/BitOrders.tsx
+msgid "没有委托"
+msgstr "No order"
+
+#: src/panels/accounts/account-labels.ts
+msgid "没有持仓"
+msgstr "No positions"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
 
+#: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/BitOrders.tsx
 msgid "状态"
 msgstr "Status"
+
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/CashEquity.tsx
+msgid "现金"
+msgstr "Cash"
+
+#: src/panels/accounts/CashEquity.tsx
+msgid "现金账户权益"
+msgstr "Cash account equity"
+
+#: src/panels/accounts/account-labels.ts
+msgid "空"
+msgstr "Short"
+
+#: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/BitOrders.tsx
+msgid "类型"
+msgstr "Type"
 
 #: src/panels/accounts/spec.tsx
 msgid "表格"
 msgstr "Table"
 
 #: src/panels/accounts/accounts-columns.tsx
+msgid "订单"
+msgstr "Order"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "订单排序"
+msgstr "Order sorting"
+
+#: src/panels/accounts/AccountOrderHistory.tsx
+msgid "订单表"
+msgstr "Orders table"
+
+#. placeholder {0}: position.symbol
+#: src/panels/accounts/account-labels.ts
+msgid "设置止盈止损 {0}"
+msgstr "Set take profit and stop loss for {0}"
+
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/position-action.ts
+msgid "该仓位已不存在，请返回仓位列表"
+msgstr ""
+
+#: src/panels/accounts/position-action.ts
+msgid "该品种的持仓与交易所不符，请核对仓位"
+msgstr ""
+
+#: src/panels/accounts/position-action.ts
+msgid "该品种的挂单已变化，请核对当前委托后重新操作"
+msgstr ""
+
+#: src/panels/accounts/cancel-order.ts
+msgid "该委托已不在当前账户的挂单中"
+msgstr "This order is no longer open on this account."
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "请选择要查看的账户"
+msgstr "Select an account to view."
+
+#: src/panels/accounts/account-labels.ts
+msgid "警告"
+msgstr "Warning"
+
+#: src/panels/accounts/accounts-columns.tsx
 msgid "账户"
 msgstr "Account"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "账户成交"
+msgstr "Account fills"
+
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/AccountsBody.tsx
+msgid "账户明细"
+msgstr "Account details"
+
+#: src/panels/accounts/position-action.ts
+msgid "账户明细已关闭，请回到仓位行重新操作"
+msgstr ""
+
+#: src/panels/accounts/account-labels.ts
+msgid "账户权益"
+msgstr "Account equity"
+
+#: src/panels/accounts/accounts-columns.tsx
 #: src/panels/accounts/AccountsBody.tsx
 msgid "账户表"
 msgstr "Accounts table"
@@ -103,6 +634,51 @@ msgstr "Accounts table"
 msgid "购买力"
 msgstr "Buying power"
 
+#: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
+msgid "资产"
+msgstr "Assets"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "近 24 小时委托"
+msgstr ""
+
+#: src/panels/accounts/account-labels.ts
+msgid "近 48 个周期权益"
+msgstr "Equity over the last 48 periods"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "还没有成交"
+msgstr "No fills yet"
+
+#: src/panels/accounts/AccountOrderHistory.tsx
+msgid "还没有订单"
+msgstr "No orders yet"
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "连接交易账户"
+msgstr "Connect trading account"
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "选择账户"
+msgstr "Select accounts"
+
+#: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/BitOrders.tsx
+msgid "部分成交"
+msgstr "Partially filled"
+
+#: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/BitOrders.tsx
+msgid "限价"
+msgstr "Limit"
+
+#: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/AccountsBody.tsx
 msgid "隐私模式"
 msgstr "Privacy mode"
+
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/accounts-columns.tsx
+msgid "风险管理"
+msgstr "Risk management"

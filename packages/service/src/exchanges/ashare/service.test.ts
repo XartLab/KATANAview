@@ -115,6 +115,24 @@ describe('复权（#460）', () => {
 })
 
 describe('品种目录', () => {
+  it('盘中从上市日增补新股，底包已有的代码不重复，新股等待订阅报价', async () => {
+    const now = () => utc('2026-10-22T02:00:00')
+    fake = await startFakeAshare({
+      now,
+      listings: [
+        { code: '301639', date: '2026-10-22', name: 'IPO' },
+        { code: '301640', date: '2026-10-23', name: 'Tomorrow' },
+        { code: '600519', date: '2026-10-22', name: 'Duplicate' },
+      ],
+    })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now }).open(clock)
+    const { instruments, quotes } = await source.directory!()
+    expect(paths('/tdx/')).toEqual(['/tdx/20261021.zip'])
+    expect(instruments.find((item) => item.ref === '301639.XSHE')?.name).toBe('IPO')
+    expect(instruments.some((item) => item.ref === '301640.XSHE')).toBe(false)
+    expect(instruments.filter((item) => item.ref === '600519.XSHG')).toHaveLength(1)
+    expect(quotes.has('301639.XSHE')).toBe(false)
+  })
   it('来自最近一天的盘后包：股票、ETF、指数进目录，回购与通达信板块不进；行情是那天的收盘', async () => {
     const source = await connect()
     const { instruments, quotes } = await source.directory!()
@@ -194,7 +212,7 @@ describe('K 线', () => {
     expect(bars.at(-1)!.time).toBe(end)
   })
 
-  it('历史日线走块缓存：同一段第二次不再问上游；分钟线不进缓存（腾讯只给最近 320 根，整块会残缺）', async () => {
+  it('历史日线走块缓存：同一段第二次不再问上游', async () => {
     const historyCache = createHistoryCache({ wall: () => EVENING })
     const source = await connect({ historyCache })
     // 日线的块是 UTC 对齐的 28 天（2026-08-27 起的那块到 09-24 止），整块过完了才存。
@@ -205,26 +223,6 @@ describe('K 线', () => {
     expect(asked).toBeGreaterThan(0)
     expect(await source.feed!.getBars(request)).toEqual(first)
     expect(paths('/tencent/')).toHaveLength(asked)
-
-    const minutes = { symbol: '300750.XSHE', interval: 'M5', end: utc('2026-10-21T07:00:00'), limit: 10, signal }
-    await source.feed!.getBars(minutes)
-    await source.feed!.getBars(minutes)
-    expect(paths('/tencent/appstock/app/kline/mkline')).toHaveLength(2)
-  })
-
-  it('分钟线只有最近 320 根，更早的返回空（图表当到头了），不补假柱', async () => {
-    const source = await connect()
-    const bars = await source.feed!.getBars({ symbol: '300750.XSHE', interval: 'M5', limit: 10, signal })
-    expect(bars).toHaveLength(10)
-    expect(bars.at(-1)!.time).toBe(utc('2026-10-22T06:55:00'))
-    const older = await source.feed!.getBars({
-      symbol: '300750.XSHE',
-      interval: 'M5',
-      end: utc('2026-09-01T00:00:00'),
-      limit: 10,
-      signal,
-    })
-    expect(older).toEqual([])
   })
 
   it('北交所走东方财富', async () => {

@@ -674,8 +674,12 @@ export class HeatmapLayer implements StageLayer {
     renderer.render(this.backdrop, this.camera)
     // 线宽按设备像素给（舞台的像素比是 1，视口按设备像素设好）：CSS 像素 × 这一层的像素比。
     this.paths.material.linewidth = PATH_WIDTH * (renderer.getViewport(this.viewport).z / this.sceneWidth)
-    if (this.mode3d) renderer.render(this.terrain, this.perspective)
-    else renderer.render(this.scene, this.camera)
+    if (this.mode3d) {
+      // Three.js 0.187 的 WebGL2 后端绘制时才更新裁剪框。舞台先清屏时仍用上次的尺寸
+      // （首帧只有 1×1）。背景画完裁剪框才对，只清当前面板的深度，保留背景色。
+      renderer.clearDepth()
+      renderer.render(this.terrain, this.perspective)
+    } else renderer.render(this.scene, this.camera)
   }
 
   dispose(): void {

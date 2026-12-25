@@ -6,8 +6,9 @@
 // 给什么也待核对），宁可回到规则表也不丢掉涨跌停（#2180 复审）。
 // 间隔与开关每轮现读（refresh/settings.ts 的 PollingSettings，设置页改的）：改了马上按新的重排下一轮，实时行情关了就不再排，
 // 面板留着最后一次的值；新订阅的那一次照取，免得开着的面板没有值。
-// 一轮失败只记日志、下一轮再试；不推假行情。
+// 丢失报价时先通知订阅清理旧值，再重发同一订阅里本轮成功的部分，不能让前一次的价格无限期挂着。
 
+import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { createRefreshStore, pollingOf, type PollingSettings } from '../../refresh/settings.ts'
 import { marketHours } from './periods.ts'
@@ -27,6 +28,8 @@ export type QuotesOptions = {
 type Subscription = {
   refs: ReadonlySet<string>
   onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void
+  onStatus?: ServedStatusListener
+  missing: Set<string>
   fresh: boolean
 }
 
@@ -76,6 +79,7 @@ export function createQuotes(options: QuotesOptions) {
         if (symbol) wanted.set(ref, symbol)
       }
     const changed = new Set<string>()
+    const received = new Set<string>()
     const symbols = [...wanted.entries()]
     for (let index = 0; index < symbols.length; index += QUOTE_BATCH) {
       const batch = symbols.slice(index, index + QUOTE_BATCH)
@@ -84,6 +88,7 @@ export function createQuotes(options: QuotesOptions) {
         for (const [ref, symbol] of batch) {
           const found = quotes.get(tencentSymbol(symbol))
           if (!found) continue
+          received.add(ref)
           const quote: Quote24h = {
             last: found.last,
             changePercent: found.changePercent,
@@ -100,11 +105,19 @@ export function createQuotes(options: QuotesOptions) {
         options.log?.('A 股实时行情这一批没取到', error)
       }
     }
+    for (const ref of board.keys()) if (!received.has(ref)) board.delete(ref)
     for (const subscription of subscriptions) {
+      // 这一轮发出后新来的订阅等下一轮，避免把没问过的品种当作上游缺报。
+      if (subscription.fresh && [...subscription.refs].some((ref) => !wanted.has(ref) && parseRef(ref))) continue
+      const missing = new Set([...subscription.refs].filter((ref) => wanted.has(ref) && !received.has(ref)))
+      const lost = [...missing].some((ref) => !subscription.missing.has(ref))
+      if (lost) subscription.onStatus?.(false)
+      else if (subscription.missing.size && !missing.size) subscription.onStatus?.(true)
+      subscription.missing = missing
       const picked = new Map<string, Quote24h>()
       for (const ref of subscription.refs) {
         const quote = board.get(ref)
-        if (quote && (subscription.fresh || changed.has(ref))) picked.set(ref, quote)
+        if (quote && (subscription.fresh || lost || changed.has(ref))) picked.set(ref, quote)
       }
       subscription.fresh = false
       if (picked.size > 0) subscription.onQuotes(picked)
@@ -118,8 +131,12 @@ export function createQuotes(options: QuotesOptions) {
   }
 
   return {
-    subscribe(refs: readonly string[], onQuotes: Subscription['onQuotes']): () => void {
-      const subscription: Subscription = { refs: new Set(refs), onQuotes, fresh: true }
+    subscribe(
+      refs: readonly string[],
+      onQuotes: Subscription['onQuotes'],
+      onStatus?: ServedStatusListener,
+    ): () => void {
+      const subscription: Subscription = { refs: new Set(refs), onQuotes, onStatus, missing: new Set(), fresh: true }
       subscriptions.add(subscription)
       void round()
       return () => {

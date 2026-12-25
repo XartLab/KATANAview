@@ -1,9 +1,26 @@
 # 环境
 
+## 开发机工作流
+
+开发机必须使用项目内的 Vite+。从仓库根目录运行下表命令。日常循环只跑受影响的检查，保留开发进程和测试进程。首次使用先按下节安装依赖。
+
+| 场景 | 操作与判断 |
+| --- | --- |
+| 开机、切工作树、升级后 | `pnpm install --frozen-lockfile`，再用 `pnpm dev:tools` 和 `pnpm exec vp --version` 核对项目实际使用的版本、核心和插件。锁文件变更后重启开发进程。 |
+| 开发工作台 | 先确认本机行情服务是否在运行。已有服务直接 `pnpm dev:loop`，没有则另开终端 `pnpm dev:service`。工作台和白板共享整包开发服务器，Vitest UI 监听工作区、搜索、行情和交易组件。最小复现、调试逐模块转换用 `pnpm dev:modules`。 |
+| 改一处 | 用 `pnpm dev:related src/panels/kit/lazy-body.ts` 运行直接关联的 Vitest 测试。跨模块用 `pnpm dev:changed origin/main`。配置或公共入口变化可能命中全仓。单独查格式、规则用 `pnpm exec vp check 路径`，只对本次编辑文件使用 `--fix`。 |
+| 检查与缓存 | `pnpm dev:plan` 先看任务图和失效原因，`pnpm dev:verify` 并行做工作台单测、类型和 lint。用 `pnpm exec vp run --last-details` 追踪缓存输入。怀疑误命中时用 `pnpm exec vp run --no-cache workbench:verify`。保持本地缓存，不上传源码或账户数据。 |
+| 首屏、切换卡顿 | 在 PowerShell 选空闲端口运行 `pnpm dev:profile (Join-Path $env:TEMP katana-before) --port 5193`，打开同一个工作区，重复同一动作，终端按 p 再回车写出 CPU 记录。改完换成 katana-after 复测。若需要服务数据，端口需在本机服务允许的来源内。浏览器 Performance 分别看首次内容绘制、点击到下一布局绘制、行情和报告就绪。对比同一账户和布局，记录冷启动与热切换，切换至少三轮取中位数，沿用 #3100 的对照方法。 |
+| 热更新退化 | `pnpm dev:debug` 查依赖预构建、转换和刷新边界。改一处 CSS 后核对页面没有重载、活动标签和输入内容还在。 |
+| 交付与库 | `pnpm dev:inspect` 生成带清单和源码映射的本地分析构建，检查 `dist/workbench-inspect/.vite/manifest.json` 的入口和动态导入。源码映射仅供本机排查。用 `pnpm dev:preview` 验生产行为。改图表库时 `pnpm --filter @katanaview/chart build` 走 vp pack。提交前按[测试约定](testing.md)跑门禁。 |
+
+升级时查 [Vite+ 官方指南](https://viteplus.dev/guide/) 和 npm 的 latest。优先使用最新稳定版 Vite+ 对应的 core，保持目录别名与 overrides 一致，不额外装一份独立 Vite。同步核对 React 插件及 Tailwind 插件，在独立工作树验证双入口、热更新、任务缓存、测试和生产构建。仓库使用现有 Git 钩子，避免替换签名和提交检查。
+
 ## 需要
 
-- Node.js 22.13 或更高（LTS）。
-- pnpm 12.18.0（`package.json` 的 `packageManager` 固定了版本）。
+- Node.js 22.18+（22.x）、24.11+（24.x）或 26+，开发机优先用 Node 24 LTS。
+- pnpm 12.29.0（`package.json` 的 `packageManager` 固定了版本）。
+- 开发服务和本机门禁自动准备原生数据引擎。首次缓存未命中需要 Rust 1.94 以上及本平台编译工具，安装依赖时只复用已有产物。同仓不同工作树使用相同 Rust 输入时不重复编译。见[数据引擎](../../packages/data-engine/README.md)。
 - 浏览器测试要 Chromium：`pnpm --filter @katanaview/chart exec playwright install chromium`（只装一次）。
 - 浏览器里验证用 agent-browser（开发依赖，装依赖时就有）；它找本机的 Chrome，找不到时加 `--executable-path <chrome>`。见 [测试](testing.md#浏览器里验证用什么)。
 
@@ -12,7 +29,13 @@
 | 命令 | 做什么 |
 |---|---|
 | `pnpm install --frozen-lockfile` | 装依赖。 |
-| `pnpm dev` | 起开发服务器（不带服务，没有任何数据源，面板显示空态）。token 来自依赖 `@katana-ui/tokens`，改 token 去 KatanaUI 仓库。 |
+| `pnpm dev` | 默认用 Vite+ 整包模式起开发服务器（不带服务，没有任何数据源，面板显示空态）。token 来自依赖 `@katana-ui/tokens`，改 token 去 KatanaUI 仓库。 |
+| `pnpm dev:loop` | 同时启动[工作台](http://127.0.0.1:5173/)、[设计白板](http://127.0.0.1:5173/design/account-board/)和 Vitest UI。前两者共用 5173，测试用 51204。标签聚焦或指针移入时只预取该工作区各格当前页签的代码，点击后才切换工作区。已有行情服务时沿用原连接，没有时在另一终端单独开 `pnpm dev:service`。两边如自定义了 `KATANA_SERVICE_HANDOFF`，使用同一路径。 |
+| `pnpm dev:watch` | 已开前端时单独监听工作台测试。Vitest UI 查看失败用例、用时和模块依赖，使用终端本次打印的本机链接，勿将带令牌的链接贴到工单。 |
+| `pnpm dev:verify` | 用 Vite+ 并行跑工作台范围的 Oxlint、应用类型检查和相关单测。用 `pnpm exec vp run --dry-run workbench:verify` 看缓存计划。推送、合并仍按[测试约定](testing.md)执行。 |
+| `pnpm dev:debug` | 调试开发服务器，记录依赖优化、模块转换和热更新。排查整页刷新时先看是否有新增预构建依赖。 |
+| `pnpm dev:preview` | 在 [4173](http://127.0.0.1:4173/) 预览打包结果。单独启动本机服务，数据保存在系统临时目录下的 `katana-workbench-preview/data`，与 5173 的账户和引擎隔离。入口、动态导入和资源清单在 `dist/workbench-preview/.vite/manifest.json`。改动后重跑此命令。 |
+| `pnpm dev:bundle` | 用 Vite+ 的实验性整包开发模式同时加载工作台和白板，`dev:loop` 也使用这份配置。调试其他 HTML 页面或要逐模块查看源码时用 `pnpm dev:modules`。 |
 | `KATANAUI_DIR=../KatanaUI pnpm dev` | 联调组件：开发服务器把 `@katana-ui/*` 直接解析到本机 KatanaUI 克隆的源码（包 exports 的 `source` 条件），在 KatanaUI 改组件存盘即热更新，不用合并、打标签、`bump:katanaui` 再重装。那份克隆先 `pnpm install`。只影响开发服务器；打包、CI、e2e 照旧用 `package.json` 里锁的标签，改完的组件照常回 KatanaUI 走 PR、按批打标签（scripts/katanaui-source-plugin.ts）。 |
 | `pnpm dev:all` | 一起起开发服务器和本机服务（开发入口，服务带模拟行情源，前端唯一的行情来源），日志加来源前缀；任何一个退出就把另一个也停掉。浏览器里验证真实页面就用它。服务默认给 `KATANA_OKX=live`：连接窗里的 OKX 才有 `/connections` 可存（不然一保存就 404）；只要模拟行情就 `KATANA_OKX= pnpm dev:all`，离线看假 OKX 用 `KATANA_OKX=fake`。 |
 | `pnpm dev:live` | 常驻的开发入口：同 `pnpm dev:all`，另外每 15 秒拉一次远端 main，有新提交就快进过去，浏览器不用关。只动界面与图表的交给热更新；动了本机服务用到的包（service、market、execution、ledger、alerts）只重启服务；动了依赖或开发入口就 `pnpm install` 后两边重启，页面自己重新载入。工作区有没提交的改动、或本地有不在 main 上的提交时不跟，只记一行日志，所以给「一直开着看最新 main」的那份检出用。`DEV_LIVE_REMOTE`（默认 `origin`）、`DEV_LIVE_BRANCH`（默认 `main`）、`DEV_LIVE_INTERVAL`（秒）可改。 |
@@ -34,6 +57,10 @@
 浏览器测试不比截图：画在画布上的东西读像素断言（做法见 [测试 · 面板的浏览器测试](testing.md#面板的浏览器测试)），在哪台机器上跑结果都一样。
 
 ## Git 钩子（DCO 自动签名）
+
+`post-checkout` 在切到形如 `agent/123-…`、`codex/123-…` 的票号分支时，通过 `gh api` 只读原票，直接打印适用决定与反例。离线、没有票号或分离 HEAD 也有开工提示，见[领域指引](../agents/domain.md)。
+
+`pre-commit` 从暂存区读取业务源码，检查目录归属和可静态判定的 ADR，支持部分暂存。需要本工作树安装依赖。快检与全量结构检查独立检查工作树。
 
 `pnpm install` 的 `prepare` 会把 `core.hooksPath` 指到仓库里的 `.githooks`（`scripts/install-git-hooks.mjs`；已经指到别处的不覆盖，只提示）。里面的 `prepare-commit-msg` 在提交说明没有 `Signed-off-by:` 时按 `git commit -s` 的办法补一行，不用每次记得 `-s`，CI 的 DCO 检查（`scripts/ci/check-dco.mjs`）就不会因为漏签变红。已有签名、说明为空时不动。没装上（没跑过 `pnpm install`）时手动跑 `node scripts/install-git-hooks.mjs`。
 

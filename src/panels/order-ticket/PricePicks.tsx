@@ -9,27 +9,32 @@ import { PRICE_PICKS, type BboMode, type PricePick } from './ticket-actions'
 export function PricePicks({
   active,
   book,
+  midpoint,
   onPick,
 }: {
   active: BboMode | null
   /** 有买一卖一才给对手价 / 排队价。 */
   book: boolean
+  midpoint: string | null
   onPick: (pick: PricePick) => void
 }) {
   const { t } = useLingui()
   return (
     <div className="kc-ot-picks" role="group" aria-label={t`价格快选`}>
-      {PRICE_PICKS.filter(([id]) => id === 'last' || book).map(([id, name]) => (
-        <button
-          key={id}
-          type="button"
-          className="kc-ot-pick"
-          aria-pressed={id === 'last' ? undefined : active === id}
-          onClick={() => onPick(id)}
-        >
-          {textOf(name)}
-        </button>
-      ))}
+      {PRICE_PICKS.filter(([id]) => id === 'last' || (book && (id !== 'mid' || midpoint !== null))).map(
+        ([id, name]) => (
+          <button
+            key={id}
+            type="button"
+            className="kc-ot-pick"
+            title={id === 'mid' ? t`按最小跳动取整，填入 ${midpoint}` : undefined}
+            aria-pressed={id === 'last' || id === 'mid' ? undefined : active === id}
+            onClick={() => onPick(id)}
+          >
+            {textOf(name)}
+          </button>
+        ),
+      )}
     </div>
   )
 }

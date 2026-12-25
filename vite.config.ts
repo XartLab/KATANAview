@@ -3,7 +3,7 @@ import { lingui } from '@lingui/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { accessSync, constants } from 'node:fs'
-import { defineConfig } from 'vite-plus'
+import { defineConfig, normalizePath } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { katanauiSourcePlugin } from './scripts/katanaui-source-plugin.ts'
 import { assetNamesPlugin } from './scripts/asset-names-plugin.ts'
@@ -36,6 +36,10 @@ const ISOLATED = [
   'src/shell/connections/DatasetSourcesPane.test.tsx',
   // 台账面板的空态单测 vi.mock 了数据源的订阅（#1076），共用 worker 里 mock 不生效。
   'src/panels/ledger-tables/empty-states.test.tsx',
+  // 自选的服务端渲染替换订阅和日线准备，不能复用已加载真实订阅的模块。
+  'src/panels/watchlist/WatchlistBody.test.tsx',
+  // 监控页 vi.mock 了 use-monitor 与 use-ledger：RunCenterBody.test 先在共用 worker 里加载了真模块时 mock 不生效（#3035 改了运行中心的引入后文件次序变了，两条红）。
+  'src/panels/run-center/MonitorView.test.tsx',
 ]
 // 计时门限的性能测试：门限按安静机器上的热读定（见各文件开头），跟其余几百个文件并发跑时会被抢 CPU。
 // 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
@@ -57,11 +61,40 @@ const TEST_TMPDIR = (() => {
   }
 })()
 
+// 工作台与白板是开发入口。组件试验台和浏览器测试由 e2e/vite.config.ts 独立启动。
+const devEntries = ['index.html', 'design/account-board/index.html']
+const root = normalizePath(import.meta.dirname)
+const workbenchTests =
+  'src/ui/Loading.test.tsx src/panels/kit/lazy-body.test.ts src/shell/menus/quick-search-model.test.ts packages/chart/src/data/datafeed.test.ts src/panels/backtest src/panels/run-center src/panels/chart/indicators src/panels/chart/replay src/panels/chart/trade src/panels/chart/spec.test.ts'
+
 export default defineConfig({
   // 版本号注入（scripts/app-version-define.ts）。
   define: appVersionDefine,
   // Relative asset URLs: the build runs from any static host or file path.
   base: './',
+  server: {
+    // 隐藏目录只排除本项目下的，开发者在隐藏目录里的 worktree 仍需要热更新。
+    watch: {
+      ignored: [
+        `${root}/.*/**`,
+        '**/test-results/**',
+        '**/playwright-report/**',
+        '**/coverage/**',
+        '**/blob-report/**',
+      ],
+    },
+    warmup: process.env.VITEST
+      ? undefined
+      : {
+          clientFiles: [
+            './src/main.tsx',
+            './src/router.tsx',
+            './src/panels/chart/ChartBody.tsx',
+            './src/panels/backtest/BacktestBody.tsx',
+            './src/panels/run-center/RunCenterBody.tsx',
+          ],
+        },
+  },
   // 开发服务器把独立起的本机服务（pnpm dev:service）的地址与 token 交给同源页面（决策记录 0020）；正式构建里没有。
   // 国际化（#382）：lingui 插件在导入时编译 PO 目录，并用原生的宏转换展开 t / <Trans>（不经 Babel）。
   // 两个 Worker 是单独打的包，插件要另给一份（不给会在 Worker 引到文案时报 .po 解析失败）。
@@ -79,10 +112,21 @@ export default defineConfig({
   // 指标脚本的编译器（AssemblyScript + binaryen，约 15 MB，决策记录 0036）本身是 ES 模块，只在 Worker 里用到脚本时才加载：
   // 不让开发服务器启动时预打包它，否则每次冷启动都多打一个 15 MB 的包（外加 30 MB 的 source map），页面首开慢一截。
   // zod 不预构建：应用（A2UI 目录）用 zod 3、market/service 用 zod 4，预构建按裸名 `zod` 只留一份，会把两边混成一个版本
-  optimizeDeps: { exclude: ['assemblyscript', 'zod'] },
+  optimizeDeps: {
+    entries: devEntries,
+    // 2026-12-24 冷启动实测：首次加载热力图时发现这两个子路径会重做预构建并整页刷新。
+    include: [
+      '@web3icons/react/dynamic',
+      'three/addons/lines/LineSegmentsGeometry.js',
+      'three/addons/lines/webgpu/LineSegments2.js',
+    ],
+    exclude: ['assemblyscript', 'zod'],
+  },
   worker: { format: 'es', plugins: () => [lingui({ macroTransform: true }), messageClassesPlugin()] },
   test: {
     environment: 'node',
+    // KatanaUI 0.8.0 的 use-type-to-search 导入了不带扩展名的 ./ime，交给 Vite 和浏览器构建共用解析规则。
+    server: { deps: { inline: ['@katana-ui/react'] } },
     // 每个测试文件开始前切回中文（src/i18n/test-locale.ts 写了为什么）。
     setupFiles: ['scripts/test-html-element.ts', 'src/i18n/test-locale.ts'],
     // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。
@@ -110,11 +154,34 @@ export default defineConfig({
   // 并行度默认 4，本机 16 核用 `vp run --concurrency-limit 16 gate:all`。
   run: {
     tasks: {
+      'workbench:watch': {
+        command: `vp test watch --ui --api.host 127.0.0.1 --api.port 51204 --api.strictPort ${workbenchTests}`,
+        cache: false,
+      },
+      'workbench:serve': {
+        command:
+          'vp dev --experimentalBundle --config vite.workbench.config.ts --host 127.0.0.1 --port 5173 --strictPort',
+        cache: false,
+      },
+      'workbench:loop': {
+        command: 'echo workbench:loop',
+        dependsOn: ['workbench:serve', 'workbench:watch'],
+        cache: false,
+      },
+      'workbench:unit': { command: `vp test run ${workbenchTests}` },
+      'workbench:types': { command: 'tsrs -p tsconfig.json' },
+      'workbench:lint': {
+        command:
+          'vp lint vite.config.ts vite.workbench.config.ts src/router.tsx src/shell/App.tsx src/shell/menus/QuickSearch.tsx src/workspace/preload-panels.ts src/panels/kit/lazy-body.ts src/ui src/panels/backtest src/panels/run-center src/panels/chart',
+      },
+      'workbench:verify': {
+        command: 'echo workbench:verify',
+        dependsOn: ['workbench:lint', 'workbench:types', 'workbench:unit'],
+        cache: false,
+      },
       'g:check': { command: 'vp check' },
-      'g:lsl': { command: 'node scripts/ls-lint.mjs', cache: { input: [{ auto: true }, '!node_modules/**'] } },
-      'g:depcruise': { command: 'depcruise src packages --config .dependency-cruiser.cjs --ignore-known' },
-      'g:components': { command: 'node scripts/check-components.mjs src' },
-      'g:typography': { command: 'node scripts/check-typography.mjs' },
+      // 结构规则只在 package.json 定义。还要检查未跟踪的新目录，不能复用只有旧文件的检查结果（#3079）。
+      'g:structure': { command: 'pnpm lint:structure', cache: false },
       'g:docs': { command: 'pnpm lint:docs' },
       'g:dead': { command: 'pnpm lint:dead' },
       'g:license': { command: 'pnpm lint:license' },
@@ -131,10 +198,7 @@ export default defineConfig({
         // 先不进聚合：一个任务红会中止其余，等它们在 main 上绿了再并进来。
         dependsOn: [
           'g:check',
-          'g:lsl',
-          'g:depcruise',
-          'g:components',
-          'g:typography',
+          'g:structure',
           'g:docs',
           'g:dead',
           'g:license',

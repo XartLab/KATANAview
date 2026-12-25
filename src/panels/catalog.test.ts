@@ -53,11 +53,11 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 11 + 我们 97 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 97 个登记项，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 11, 97])
-    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(123)
-    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(48)
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 97])
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(124)
+    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(49)
   })
 
   it('经济日历不在内置目录里（它由内置扩展包登记，经 withPackTools 并进来）；按 kind 找到的还是分析组件', () => {
@@ -114,9 +114,16 @@ describe('新面板目录', () => {
     expect(emptyGroups(prod)).toEqual([])
   })
 
-  it('开发构建照旧全列，含未实装的面板（菜单里标「未实装」）', () => {
+  it('开发构建保留未实装的面板，订单簿内的视图不重复列出', () => {
     const dev = visibleCatalog(false, isBuilt)
-    expect(names(dev)).toEqual(names(CATALOG))
+    expect(items(dev)).toEqual(items(CATALOG).filter((item) => item.kind !== 'dom' && item.kind !== 'bookDelta'))
+    for (const list of [dev, visibleCatalog(true, isBuilt)]) {
+      const kinds = items(list).map((item) => item.kind)
+      expect(kinds).toContain('orderBook')
+      expect(kinds).not.toContain('bookDelta')
+      expect(kinds).not.toContain('dom')
+    }
+    expect(isBuilt('dom') && isBuilt('bookDelta')).toBe(true)
     expect(items(dev).some((item) => !isBuilt(item.kind))).toBe(true)
   })
 

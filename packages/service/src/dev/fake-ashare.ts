@@ -3,6 +3,7 @@
 // 只在 dev/ 里（依赖规则 no-sim-in-product：正式入口摸不到这里）。响应的形状照 #447、#462 调研笔记里的事实（真接口上待核对），数据是确定性的算出来的：
 // 价格是交易日序号的正弦，量是序号取模，没有任何真实行情。名称是 GBK 字节（腾讯行情、盘后包都是 GBK）。
 
+import { listenHttp } from '../listen-http.ts'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { zipSync } from 'fflate'
@@ -359,13 +360,26 @@ export const fakeFutureBase = (symbol: string): number =>
   1000 + `nf_${symbol}`.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0)
 
 export type FakeAshareOptions = {
+  listings?: readonly { code: string; date: string; name: string }[]
   now?: () => number
   publishAt?: number
   /** 行情快照里漏掉这些代码（照腾讯对不认识的代码的回法）。 */
   missingQuotes?: readonly string[]
   /** 行情快照里这些代码的涨跌停价（第 47、48 位）留空：腾讯哪类票会这样没实测到，测的是留空时回到规则表。 */
   blankLimits?: readonly string[]
+  /**
+   * 分钟线往回有几个交易日（含今天）：默认 FAKE_MINUTE_DAYS。腾讯只回最近的 320 根，东方财富回这几天里 beg / end / lmt 圈住的。
+   */
+  minuteDays?: number
+  /** 这几天（'YYYY-MM-DD'）的分钟线少最后一根（上游残缺），两家都一样。 */
+  partialMinuteDays?: readonly string[]
 }
+
+/**
+ * 假上游的分钟线往回几个交易日：31 天，照东方财富 5 分钟线的实测深度（eastmoney.ts 的注释：2026-10-23 beg=0 回 1488 根 5 分钟线，1488 / 48 = 31 天）。
+ * 别的周期真上游有多深没测到（待核对），假上游一律按这个天数。
+ */
+export const FAKE_MINUTE_DAYS = 31
 
 export type FakeAshare = {
   endpoints: AshareEndpoints
@@ -421,13 +435,18 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     return group(security, tradingDays(start, end), unit).slice(-count)
   }
 
+  /** 分钟线：最近 minuteDays 个交易日（今天只到现在），升序。价格在每天的开盘价与收盘价之间线性走。 */
   function minuteRows(security: FakeSecurity, minutes: number) {
-    const date = lastDay(9 * 60 + 31)
+    const last = lastDay(9 * 60 + 31)
     const { date: today, clock } = local()
-    const day = fakeDay(security, date)
-    return minuteEnds(minutes)
-      .filter((end) => date !== today || Number(end.slice(0, 2)) * 60 + Number(end.slice(3)) <= clock)
-      .map((end, index) => {
+    const count = options.minuteDays ?? FAKE_MINUTE_DAYS
+    const days = tradingDays(iso(Date.parse(`${last}T00:00:00Z`) - (count * 2 + 20) * DAY), last).slice(-count)
+    return days.flatMap((date) => {
+      const day = fakeDay(security, date)
+      const ends = minuteEnds(minutes).filter(
+        (end) => date !== today || Number(end.slice(0, 2)) * 60 + Number(end.slice(3)) <= clock,
+      )
+      return (options.partialMinuteDays?.includes(date) ? ends.slice(0, -1) : ends).map((end, index) => {
         const close = round(day.open + ((day.close - day.open) * (index + 1)) / (240 / minutes))
         return {
           stamp: `${date.replaceAll('-', '')}${end.replace(':', '')}`,
@@ -436,6 +455,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
           volume: 100 * minutes,
         }
       })
+    })
   }
 
   function tencent(path: string, param: string) {
@@ -811,6 +831,15 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
    * 照上游回 code 9201、result 为 null。日榜：茅台两条上榜原因（两行）、宁德一条；席位：茅台买入榜第一是机构专用（营业部代码 0）。原因、席位名这些文字用英文占位。
    */
   function datacenter(query: URLSearchParams) {
+    if (query.get('reportName') === 'RPTA_APP_IPOAPPLY' && options.listings) {
+      const data = options.listings.map(({ code, date, name }) => ({
+        SECURITY_CODE: code,
+        SECURITY_NAME: name,
+        LISTING_DATE: date,
+        ISSUE_PRICE: 15,
+      }))
+      return { code: 0, success: true, result: { pages: 1, count: data.length, data } }
+    }
     const filter = query.get('filter') ?? ''
     const date = /TRADE_DATE[<>]?=?'(\d{4}-\d{2}-\d{2})'/.exec(filter)?.[1] ?? ''
     if (date !== lastDay(9 * 60 + 25) || !isTradingDay(date, 'cn'))
@@ -1001,7 +1030,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     }
     send(response, 404, {})
   })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  await listenHttp(server)
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   return {
     endpoints: {

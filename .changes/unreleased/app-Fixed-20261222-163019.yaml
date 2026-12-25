@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Charts stay live when inspecting earlier candles.** Move the crosshair between history and the latest candle without freezing the chart or losing the price readout.'
+time: 2026-12-22T16:30:19.8395591+08:00

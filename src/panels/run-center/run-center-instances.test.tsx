@@ -135,14 +135,14 @@ const render = (
 const buttons = (html: string, id: string): string[] =>
   [...html.matchAll(new RegExp(`aria-label="([^"]+) ${id}"`, 'g'))].map((match) => match[1]!)
 
-describe('挂策略的入口', () => {
-  // 「功能不在就会失败」：去掉头上的「挂策略」或删除动作，这两条红。
-  it('引擎运行中头上有「挂策略」；停了、停止记号在时没有', () => {
-    expect(render(snapshot([]))).toContain('>挂策略</button>')
+describe('启动策略的入口', () => {
+  // 「功能不在就会失败」：去掉头上的「启动策略」或删除动作，这两条红。
+  it('引擎运行中头上有「启动策略」；停了、停止记号在时没有', () => {
+    expect(render(snapshot([]))).toContain('>启动策略</button>')
     const stopped = snapshot([])
-    expect(render({ ...stopped, engine: { ...stopped.engine, state: 'stopped' } })).not.toContain('>挂策略</button>')
+    expect(render({ ...stopped, engine: { ...stopped.engine, state: 'stopped' } })).not.toContain('>启动策略</button>')
     expect(render({ ...stopped, engine: { ...stopped.engine, halted: '面板发来停止' } })).not.toContain(
-      '>挂策略</button>',
+      '>启动策略</button>',
     )
   })
 
@@ -152,7 +152,68 @@ describe('挂策略的入口', () => {
 })
 
 describe('实例列表', () => {
-  it('一行一个实例：策略名加版本、账户带模拟牌、品种、状态文字', () => {
+  it('头部区分引擎、执行端与运行实例，暂停、只停开仓和停止都不算运行中', () => {
+    const stopped = instance({ state: 'stopped' })
+    const header = render(snapshot([stopped])).split('</header>')[0]
+    expect(header).toContain('>引擎：运行中<')
+    expect(header).toContain('模拟撮合（实时行情）')
+    expect(header).toContain('策略运行 0/1')
+    expect(header).toContain('停止引擎')
+    const mixed = snapshot(
+      [
+        stopped,
+        instance({ id: 'eth' }),
+        instance({ id: 'dot', state: 'paused' }),
+        instance({ id: 'sol', state: 'entries_stopped' }),
+      ],
+      'okx-demo',
+    )
+    const active = render(mixed).split('</header>')[0]
+    expect(active).toContain('策略运行 1/4')
+    expect(active).toContain('OKX 模拟盘')
+    const stale = render(mixed, false, {}, { receivedAt: null }).split('</header>')[0]
+    expect(stale).toContain('策略状态待核实')
+    expect(stale).not.toContain('策略运行 1/4')
+    expect(stale).not.toContain('引擎：运行中')
+  })
+
+  it('明细直接沿用实例和执行账户，快照过时不显示实例数据、不开放挂载或复盘', () => {
+    const source = snapshot([instance({ id: 'trend-btc' }), instance({ id: 'trend-eth' })])
+    const html = render(source)
+    expect(html).toContain('实例明细')
+    expect(html).toContain('暂无订单、成交或拒单')
+    const partial = render(
+      { ...source, fillsTruncated: true },
+      false,
+      {},
+      {
+        orderRejects: [
+          {
+            at: 1703430010000,
+            instance: 'trend-btc',
+            clientOrderId: 'KT-trend-btc-20231224-000218',
+            reason: '交易锁',
+            check: 'lock',
+          },
+        ],
+      },
+    )
+    expect(partial).toContain('实例事件时间线')
+    expect(partial).toContain('最近事件')
+    expect(partial).toContain('KT-trend-btc-20231224-000218')
+    expect(partial).toContain('查看审计')
+    expect(partial).toContain('仅返回部分成交')
+    expect(partial).not.toContain('event-timeline-now')
+    expect(html).toMatch(/kc-run-context[^>]*><span>trend-btc/)
+    expect(html).toContain('成交与成本')
+    expect(html).toContain('审计')
+    const stale = render(source, false, {}, { receivedAt: null })
+    expect(stale).toContain('引擎快照已过时')
+    expect(stale).not.toContain('实例明细')
+    expect(stale).not.toContain('启动策略')
+    expect(stale).toMatch(/<button[^>]*disabled[^>]*>实例复盘<\/button>/)
+  })
+  it('一行一个实例：策略名加版本、状态旁不重复账户类型、品种、状态文字', () => {
     const html = render(
       snapshot([instance({}), instance({ id: 'trend-eth', state: 'risk_paused', symbols: ['ETH-USDT-SWAP.OKX'] })]),
     )
@@ -160,9 +221,9 @@ describe('实例列表', () => {
     expect(html).toContain('唐奇安突破')
     expect(html).toContain('OKX-001')
     expect(html).toContain('ETH-USDT-SWAP.OKX')
-    expect(html).toContain('>运行<')
+    expect(html).toContain('>运行中<')
     expect(html).toContain('>风控暂停<')
-    expect(html).toContain('>模拟<')
+    expect(html).not.toContain('>模拟<')
     expect(html).not.toContain('>实盘<')
   })
 
@@ -173,7 +234,7 @@ describe('实例列表', () => {
   it('状态文字和灯：六个状态各一个说法', () => {
     expect(
       (['running', 'paused', 'entries_stopped', 'risk_paused', 'stopped', 'error'] as const).map(instanceStateName),
-    ).toEqual(['运行', '暂停', '只停开仓', '风控暂停', '已停', '出错'])
+    ).toEqual(['运行中', '暂停', '只停开仓', '风控暂停', '已停止', '出错'])
     expect((['running', 'paused', 'stopped', 'error'] as const).map(instanceLed)).toEqual([
       'ok',
       'warn',
@@ -376,6 +437,14 @@ describe('实例的今日盈亏、成交笔数与选中一个实例', () => {
     expect(html).toContain('今日盈亏')
     expect(html).toContain('今日成交')
     expect([pnlTone('0'), pnlTone(null)]).toEqual([null, null])
+  })
+
+  it('跨本地午夜仍标出引擎统计的 UTC 日期，缺快照时间不猜日期', () => {
+    const data = snapshot([instance({ pnlToday: '2.30', fillsToday: 4 })])
+    data.engine.ts = Date.UTC(2026, 11, 24, 16, 3)
+    expect(render(data)).toContain('2026-12-24 UTC')
+    data.engine.ts = null
+    expect(render(data)).not.toMatch(/\d{4}-\d{2}-\d{2} UTC/)
   })
 
   it('选中一个实例：计划、订单、成交、仓位只留它的（按 strategy_id）；没选是全部', () => {

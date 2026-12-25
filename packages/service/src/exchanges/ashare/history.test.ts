@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 盘面补齐（#2167）：全市场日线存档、区间涨跌、RPS、百日新高、板块成分、情绪走势。数是合成的，上游是本机的假上游（dev/fake-ashare.ts），不连外网；
 // 真实上游（通达信盘后包、新浪板块成分）2026-11-20 从本机取过一次，见各连接器文件头与 PR。
-import { mkdtemp, rm } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import { closeLake, openLake } from '@katanaview/data-engine'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import type { ServedSource } from '@katanaview/market/wire/source'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -13,6 +16,7 @@ import {
   createDayBars,
   createDayBarsStore,
   dayRowOf,
+  lakeDirOf,
   latestPackageDay,
   wantedDays,
   type DayFile,
@@ -45,6 +49,8 @@ let folder: string | undefined
 afterEach(async () => {
   await fake?.close()
   fake = undefined
+  // 湖开着时拿着独占锁（Windows 上开着也删不掉目录）：先关。
+  if (folder) closeLake(lakeDirOf(folder))
   if (folder) await rm(folder, { recursive: true, force: true })
   folder = undefined
 })
@@ -417,16 +423,71 @@ describe('日线存档：取、存、补', () => {
     expect(count).toBe(1)
   })
 
-  it('存到数据目录：gz 文件读得回来，坏文件当没有；最近 260 个交易日以外的被清掉', async () => {
+  it('存到数据目录：进本地湖，读得回来；空的一天不存；不再按 260 天清', async () => {
     folder = await mkdtemp(join(tmpdir(), 'bars-'))
-    const store = createDayBarsStore({ dataDir: folder })
-    await store.write({ date: '2026-11-19', rows: [row('600519.XSHG', 1500, 1490)] })
-    await store.write({ date: '2020-01-02', rows: [] })
+    const store = createDayBarsStore({ dataDir: folder, now: () => NOW })
+    await store.write({ date: '2026-11-19', rows: [row('600519.XSHG', 1500, 1490), row('000001.XSHE', 11, 10)] })
+    // 很早的一天也留着：湖里的历史只增不减。
+    await store.write({ date: '2020-01-02', rows: [row('600519.XSHG', 1000, 990)], source: 'my-source' })
+    await expect(store.write({ date: '2026-11-18', rows: [] })).rejects.toThrow(/一行都没有/)
     expect(await store.days()).toEqual(['2020-01-02', '2026-11-19'])
-    expect((await store.read('2026-11-19'))?.rows[0][0]).toBe('600519.XSHG')
+    // 读回来按代码排，值原样，来源记着。
+    expect(await store.read('2026-11-19')).toEqual({
+      date: '2026-11-19',
+      source: 'tdx',
+      rows: [row('000001.XSHE', 11, 10), row('600519.XSHG', 1500, 1490)],
+    })
+    expect((await store.read('2020-01-02'))?.source).toBe('my-source')
     expect(await store.read('2026-11-18')).toBeNull()
-    await store.prune('2025-01-01')
-    expect(await store.days()).toEqual(['2026-11-19'])
+    expect((await store.readFrom('2021-01-01')).map((file) => file.date)).toEqual(['2026-11-19'])
+    expect((await store.readFrom('2000-01-01')).map((file) => [file.date, file.rows.length])).toEqual([
+      ['2020-01-02', 1],
+      ['2026-11-19', 2],
+    ])
+    // 落在湖里（data/lake），不再有 json.gz。
+    const lake = openLake(lakeDirOf(folder))
+    const frame = await lake.scan('daily_raw', { from: '2026-11-19', columns: ['symbol', 'as_of', 'available_at'] })
+    expect([...(frame.columns.as_of as Float64Array)]).toEqual([
+      beijing('2026-11-19T15:00:00'),
+      beijing('2026-11-19T15:00:00'),
+    ])
+    expect([...(frame.columns.available_at as Float64Array)]).toEqual([NOW, NOW])
+    expect(existsSync(join(folder, 'ashare', 'day-bars'))).toBe(false)
+  })
+
+  it('旧的 json.gz 头一次用到时导进湖：导完删掉；湖里已有的那天不覆盖；坏文件留着', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'bars-'))
+    // 湖里先有 11-18（比旧文件新）。
+    await createDayBarsStore({ dataDir: folder, now: () => NOW }).write({
+      date: '2026-11-18',
+      rows: [row('600519.XSHG', 1495, 1480)],
+    })
+    const old = join(folder, 'ashare', 'day-bars')
+    await mkdir(old, { recursive: true })
+    const legacy = (date: string, rows: DayRow[]) =>
+      writeFile(join(old, `${date}.json.gz`), gzipSync(JSON.stringify({ date, rows })))
+    await legacy('2026-11-17', [row('600519.XSHG', 1480, 1470), row('000001.XSHE', 10, 9)])
+    await legacy('2026-11-18', [row('600519.XSHG', 1490, 1480)])
+    await legacy('2026-11-16', []) // 旧存档里空的一天：湖里不建这一天，文件照删
+    await writeFile(join(old, '2026-11-15.json.gz'), 'not gzip')
+    await writeFile(join(old, 'missing.json'), JSON.stringify({ '2026-11-14': '休市' }))
+    // 修改时间带小数毫秒（真实文件系统上常见）：存进湖的是取整后的毫秒。
+    const touchedSeconds = Date.parse('2026-11-18T10:00:00Z') / 1000 + 0.4885
+    await utimes(join(old, '2026-11-17.json.gz'), touchedSeconds, touchedSeconds)
+    const touched = Math.floor((await stat(join(old, '2026-11-17.json.gz'))).mtimeMs)
+    expect(touched).toBe(Date.parse('2026-11-18T10:00:00Z') + 488)
+    const logs: string[] = []
+    const store = createDayBarsStore({ dataDir: folder, now: () => NOW, log: (message) => logs.push(message) })
+    expect(await store.days()).toEqual(['2026-11-17', '2026-11-18'])
+    expect((await store.read('2026-11-17'))?.rows).toEqual([row('000001.XSHE', 10, 9), row('600519.XSHG', 1480, 1470)])
+    expect((await store.read('2026-11-18'))?.rows).toEqual([row('600519.XSHG', 1495, 1480)])
+    // 旧文件：导进去的、湖里本来就有的、空的都删了；坏的留着；missing.json 不动。
+    expect((await readdir(old)).sort()).toEqual(['2026-11-15.json.gz', 'missing.json'])
+    expect(logs.join('\n')).toMatch(/2026-11-15\.json\.gz 导不进湖/)
+    expect((await store.missing())['2026-11-14']).toBe('休市')
+    // 拿到它的时刻是旧文件的修改时间，不是迁移的时刻。
+    const frame = await openLake(lakeDirOf(folder)).scan('daily_raw', { to: '2026-11-17', columns: ['available_at'] })
+    expect([...(frame.columns.available_at as Float64Array)]).toEqual([touched, touched])
   })
 
   it('日历：17:30 之前最新的包是上一个交易日；往回数 260 个交易日', () => {

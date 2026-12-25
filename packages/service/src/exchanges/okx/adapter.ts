@@ -37,6 +37,7 @@ import {
 import type { OkxRest } from './rest.ts'
 import type { OkxStream } from './stream.ts'
 import type { OkxLinkState, OkxOpenInterest, OkxPush, OkxTicker, OkxTrade } from './types.ts'
+import type { UtaMarket } from './uta-market.ts'
 
 // OKX 数据源适配器（#404）：公开行情，现货 + 永续，不需要密钥。品种目录与 24 小时行情、K 线（历史 + 实时）、逐笔、盘口。
 // 账户（#405，只读）是同一个数据源的另外两个能力 account / trading：由 okx/account/ 的管理器经 AccountPort 接进来，
@@ -56,6 +57,8 @@ export type AccountPort = {
 export type OkxAdapterOptions = {
   rest: OkxRest
   stream: OkxStream
+  /** 本机 UTA 只补报价和首份整本前的五档，不进入逐笔订阅。 */
+  uta?: UtaMarket
   /** 账户（只读）；不给就是这个数据源没有账户能力，两个能力都写「没有」。 */
   account?: AccountPort
   /** 历史行情的块缓存（#394 PR 5）：给了，回放取过的历史存下来，同一段第二次不再发请求。 */
@@ -78,7 +81,7 @@ const DEFAULT_TTL = 60 * 60_000
 const FIRST_TIME = Date.UTC(2019, 0, 1)
 /** getBars / getTrades 单次调用最多翻多少条（limit 不限时的保护；OKX 每页 100 条，限频下翻很多页要很久）。 */
 export const MAX_ROWS_PER_CALL = 5000
-/** 一次订阅最多推多少个品种的实时行情（每个品种一路 WebSocket 订阅，OKX 对订阅数有限，具体数待核对）；多出来的只给订阅时的那一次快照。 */
+/** OKX 直连每个品种占一路 WebSocket 订阅（上限待核对）。本机 UTA 共享一份快照，不受此限制。 */
 export const MAX_LIVE_QUOTES = 200
 /** 预设里 OKX 不原生、由 withResample 从日 / 月线合出来的周期。 */
 const SYNTHESIZED_PRESETS = ['D2', 'D3', 'MN3', 'MN6', 'Y']
@@ -108,7 +111,7 @@ const DISCONNECTED: Message = /*i18n*/ { id: 'service.okx.marketDown', message: 
 const abortError = () => new DOMException('已取消', 'AbortError')
 
 export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
-  const { rest, stream } = options
+  const { rest, stream, uta } = options
   const log = options.log ?? ((message, error) => console.error(`[okx] ${message}`, error ?? ''))
   const ttl = options.directoryTtlMs ?? DEFAULT_TTL
   // 没给存档就只在内存里（测试、不落盘的入口）。
@@ -534,7 +537,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
         void metaFor(symbol, now()).then(
           (meta) => {
             if (stopped) return
-            stop = subscribeOkxDepth({ stream, meta, link, backoff: options.depthBackoff }, onDepth, onStatus)
+            stop = subscribeOkxDepth({ stream, meta, link, uta, backoff: options.depthBackoff }, onDepth, onStatus)
           },
           (error: unknown) => {
             if (!stopped) onStatus?.(false, errorText(error))
@@ -578,26 +581,65 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
           if (meta) metas.set(ref, meta)
         }
         if (metas.size === 0 || stopped) return
+        // UTA 订阅跟着自选走，不能等交易所全市场快照，也不能截断到直连的频道数。
+        const latest = new Map<string, number>()
+        const fromUta = new Set<string>()
+        const emit = (meta: OkxMeta, rows: readonly OkxTicker[], local: boolean) => {
+          if (stopped) return
+          const next = new Map<string, Quote24h>()
+          for (const row of rows) {
+            const time = Number(row.ts)
+            const previous = latest.get(meta.instId) ?? 0
+            if ((local || fromUta.has(meta.instId)) && !(time > previous)) continue
+            const quote = toQuote(row, meta)
+            if (!quote) continue
+            if (local) fromUta.add(meta.instId)
+            if (time > previous) latest.set(meta.instId, time)
+            next.set(meta.ref, withInterest(meta.ref, quote))
+          }
+          if (next.size > 0) onQuotes(next)
+        }
+        if (uta) {
+          for (const meta of metas.values()) {
+            stops.push(
+              uta.subscribe(meta.instId, ({ ticker }) => {
+                if (ticker) emit(meta, [ticker], true)
+              }),
+            )
+          }
+        }
         // 订阅时先推一次：按用到的产品类型各取一次全量行情（一次请求覆盖所有品种）。
         const products = new Set([...metas.values()].map((meta) => meta.product))
         const [spot, swap, interests] = await Promise.all([
-          products.has('spot') ? rest.tickers('SPOT') : [],
-          products.has('perp') ? rest.tickers('SWAP') : [],
+          products.has('spot')
+            ? rest.tickers('SPOT').catch((e: unknown) => {
+                log('现货行情快照失败', e)
+                return []
+              })
+            : [],
+          products.has('perp')
+            ? rest.tickers('SWAP').catch((e: unknown) => {
+                log('永续行情快照失败', e)
+                return []
+              })
+            : [],
           products.has('perp') ? rest.openInterest().catch(() => [] as OkxOpenInterest[]) : [],
         ])
         if (stopped) return
-        const first = quotesFrom(metas, [...spot, ...swap], interests)
+        const tickers = [...spot, ...swap].filter((row) => {
+          if (!uta) return true
+          const time = Number(row.ts)
+          if (fromUta.has(row.instId) && !(time > latest.get(row.instId)!)) return false
+          if (Number.isFinite(time)) latest.set(row.instId, time)
+          return true
+        })
+        const first = quotesFrom(metas, tickers, interests)
         if (first.size > 0) onQuotes(first)
+        if (stopped) return
         for (const meta of [...metas.values()].slice(0, MAX_LIVE_QUOTES)) {
           stops.push(
             stream.subscribe({ channel: 'tickers', instId: meta.instId }, (push) => {
-              if (push.kind !== 'data') return
-              const next = new Map<string, Quote24h>()
-              for (const row of push.data) {
-                const quote = toQuote(row as OkxTicker, meta)
-                if (quote) next.set(meta.ref, withInterest(meta.ref, quote))
-              }
-              if (next.size > 0) onQuotes(next)
+              if (push.kind === 'data') emit(meta, push.data as OkxTicker[], false)
             }),
           )
         }
@@ -646,6 +688,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       }
     },
     close() {
+      uta?.close()
       stopLink()
       stopAccount?.()
       options.account?.close()

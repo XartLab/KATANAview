@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { listenHttp } from '../packages/service/src/listen-http.ts'
 import { createServer, request, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -45,7 +46,7 @@ async function ask(
       res.end('next')
     }),
   )
-  await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
+  await listenHttp(server)
   const port = (server.address() as AddressInfo).port
   return new Promise<{ status: number; body: string; headers: Record<string, unknown> }>((resolve, reject) => {
     const outgoing = request(

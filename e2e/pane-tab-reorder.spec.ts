@@ -9,6 +9,33 @@ import { openApp } from './enter-app'
 // 最大化的键（Alt+Enter）在格子上管用，焦点在文字输入框里时不管用。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
 
+test('工作区标签：拖动未选中的文字，取消或保存顺序，不切走', async ({ page }) => {
+  await page.setViewportSize({ width: 905, height: 828 })
+  await openApp(page)
+  const tabs = page.getByRole('navigation', { name: '工作区' }).getByRole('link')
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: '新标签', exact: true }).click()
+  await expect(tabs).toHaveCount(2)
+  const first = await tabs.first().innerText()
+  const second = await tabs.last().innerText()
+  const drag = async () => {
+    await tabs.first().hover()
+    await page.mouse.down()
+    const target = (await tabs.last().boundingBox())!
+    await page.mouse.move(target.x + target.width - 2, target.y + target.height / 2, { steps: 10 })
+  }
+  await drag()
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect(tabs).toHaveText([first, second])
+  await drag()
+  await page.mouse.up()
+  await expect(tabs).toHaveText([second, first])
+  await expect(tabs.first()).toHaveAttribute('aria-current', 'page')
+  await page.reload()
+  await expect(tabs).toHaveText([second, first])
+})
+
 const panes = (page: Page) => page.getByRole('region', { name: /（窗格 \d+）/ })
 const tabsOf = (page: Page) => page.getByRole('tablist', { name: '格子内的面板' }).getByRole('tab')
 const labelsOf = (page: Page) => tabsOf(page).locator('.kc-widget-tab-label')
@@ -46,11 +73,21 @@ async function dragTab(page: Page, index: number, x: number, y: number) {
   await page.mouse.move(x, y, { steps: 12 })
 }
 
-/** 默认工作区的右下格已经叠着四个面板（市场深度、仓位、订单、账户），格子外还有图表与自选两个单独的格子。 */
+/** 旧布局读入后仓位、订单已归到账户里。给右下格再加两个独立面板，保留四个拖动落点。 */
 async function defaultTabs(page: Page) {
   await openApp(page)
   await expect(page).toHaveURL(/#\/w\//)
-  const order = ['市场深度', '仓位', '订单', '账户']
+  const order = ['市场深度', '账户', '图表', 'Smart Tape']
+  await expect(labelsOf(page)).toHaveText(order.slice(0, 2))
+  const depth = tabsOf(page).first()
+  for (const name of order.slice(2)) {
+    await depth.click()
+    await page.getByRole('button', { name: '新建', exact: true }).press('Enter')
+    await page.getByRole('menuitem', { name: '新面板' }).hover()
+    await page.getByRole('menuitem', { name, exact: true }).click()
+    await expect(labelsOf(page).last()).toHaveText(name)
+  }
+  await depth.click()
   await expect(labelsOf(page)).toHaveText(order)
   return {
     order,

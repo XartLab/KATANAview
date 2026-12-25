@@ -2,6 +2,17 @@
 /* KATANA Console 组件库皮肤（应用里的件）。基础件照 OpenMarket（2026-10-05 实测 openmarket.xyz 的样式规则，数值照抄，颜色落到我们的 token）；
    KATANA 自有件（状态灯、LCD 读数窗、数字框、日期时间框、加载骨架、滚动数字、徽标、快捷键方块，#1860）已搬进 @katana-ui/react 的 theme/*.css（类名没改）。按钮、图标按钮、文本框、下拉、分段、滑块、提示、开关、勾选的皮肤已搬进 @katana-ui/react（Tailwind 类，#1794–#1796），这里不再有它们。 */
 
+/* 0.8.0 的 SegmentCounter 也用 .k-seg 画未点亮的数码段。分段按钮保持正常亮度。 */
+.k-seg[data-slot='toggle-group'] {
+  opacity: 1;
+}
+
+/* 账户与盈亏高频刷新时只换数值，去掉 KatanaUI 读数的整块涨跌闪光。 */
+.k-live-flash[data-flash][data-slot='pnl-text'],
+:is(.k-acct, .k-pos, .kc-lt, .kc-account-panel, .kc-jr) .k-live-flash[data-flash] {
+  animation: none;
+}
+
 /* Controls · Checkbox（LED 方块） */
 .k-ck {
   display: inline-flex;
@@ -904,83 +915,6 @@
 .kc-tcard:not(:hover, :focus-within, .is-current) .kc-tcard-icon[aria-pressed='false'],
 .kc-tcard:not(:hover, :focus-within, .is-current) .kc-tcard-remove {
   opacity: 0;
-}
-
-/* 行情新鲜度徽标（#2720，FreshnessBadge）：格头上一枚小灯 + 「3 秒前」，跟格头的小按钮一个高度（20px），字用数据字号的等宽数字，读数走动时不跳宽。
-   读数每秒在变，不加装饰动效；只在按下时轻缩（时长用 motion token 的 --dur-hover）。实时只亮灯不染字，延迟、停更把字也染成状态色，一眼看得出。 */
-.kc-fresh {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 20px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--ink-300);
-  font: var(--text-micro) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: transform var(--dur-hover) var(--ease-hover);
-}
-.kc-fresh:hover {
-  background: var(--bg-300);
-  color: var(--ink-100);
-}
-.kc-fresh:active:not([aria-disabled='true']) {
-  transform: scale(0.96);
-}
-.kc-fresh[aria-disabled='true'] {
-  cursor: default;
-}
-.kc-fresh:focus-visible {
-  outline: 0;
-  box-shadow: inset 0 0 0 1px var(--signal-orange-dim);
-}
-.kc-fresh[data-tone='warn'] {
-  color: var(--k-status-warn-foreground);
-}
-.kc-fresh[data-tone='danger'] {
-  color: var(--k-status-danger-foreground);
-}
-/* 提示框底座是一行横排（inline-flex、居中）：悬停卡要竖着排三块（状态、几行名值、提示），两个类压过底座的那一个。 */
-.k-tip.kc-fresh-card {
-  display: grid;
-  align-items: start;
-  justify-items: start;
-  gap: 4px;
-  max-width: 320px;
-}
-.kc-fresh-card-status[data-tone='ok'] {
-  color: var(--k-status-ok-foreground);
-}
-.kc-fresh-card-status[data-tone='warn'] {
-  color: var(--k-status-warn-foreground);
-}
-.kc-fresh-card-status[data-tone='danger'] {
-  color: var(--k-status-danger-foreground);
-}
-.kc-fresh-card dl {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 2px 12px;
-  margin: 0;
-}
-.kc-fresh-card dl > div {
-  display: contents;
-}
-.kc-fresh-card dt {
-  color: var(--ink-300);
-}
-.kc-fresh-card dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-.kc-fresh-card-hint {
-  color: var(--ink-300);
 }
 
 /* 带出处的数字卡（SourcedNumberCard）：表格格子的悬停卡。宽度定死不随内容伸缩（换格时卡不忽宽忽窄）；
