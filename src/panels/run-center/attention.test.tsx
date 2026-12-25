@@ -220,6 +220,10 @@ describe('停止没做完的说明（引擎的 note）', () => {
     expect(attentionItems(snapshot({ instances: [instance({})] }), {}, [])).toEqual([])
   })
 
+  it('这一行整段显示，不按三行折叠', () => {
+    expect(render(stopping, Date.now())).toContain('kc-attention-text is-full')
+  })
+
   it('实例行上也看得到', () => {
     expect(render(stopping, Date.now()).split(NOTE).length - 1).toBeGreaterThanOrEqual(2)
   })
