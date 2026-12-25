@@ -18,6 +18,7 @@ import { cnCloseCompare, cnDailyDigest } from './digest-tools'
 import type { BuiltInTool } from './tools'
 import { cnBoardRotation } from './board-rotation-tool'
 import { cnAuctionHold } from './auction-hold-tool'
+import { cnNearLimit } from './near-limit-tool'
 import { cnBoardQuadrant } from './board-quadrant-tool'
 import { cnLadderReplay } from './ladder-replay-tool'
 import { cnMoneyShift } from './money-shift-tool'
@@ -2410,6 +2411,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     () =>
       t`9:15 到 9:25 一分钟一根柱：拖着看挂在涨停价上的还剩几只、谁掉了、谁新来，按昨天几板分开，每只写没撮合的买单占流通；开盘后标上封住没有`,
     cnAuctionHold,
+  ),
+  tool(
+    'cn-near-limit',
+    () => t`快要封板的票`,
+    () =>
+      t`离涨停价只差一点、还没封住的票，一只一条跑道：拖门槛看多近的有几只，拖时间往回看它们后来封住没有；今天到过这么近的，几只碰到板、几只还封着`,
+    cnNearLimit,
   ),
   tool(
     'cn-board-strength',

@@ -68,6 +68,7 @@ const ARCHIVE_BASED = [
   'cn.dailyDigest',
   'cn.closeCompare',
   'cn.auctionQueue',
+  'cn.nearLimit',
 ]
 
 let fake: FakeAshare | undefined

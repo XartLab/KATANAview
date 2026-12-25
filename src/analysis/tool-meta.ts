@@ -92,6 +92,7 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-ladder-replay': meta('limit', { w: 20, h: 14 }),
   'cn-next-seal': meta('limit', { w: 20, h: 14 }),
   'cn-auction-hold': meta('pre', { w: 20, h: 14 }),
+  'cn-near-limit': meta('limit', { w: 20, h: 14 }),
   'cn-board-quadrant': meta('theme', { w: 20, h: 14 }),
   // 题材涨停 40 × 19：「题材涨停」里整宽；题材卡一排加瀑布图至少要 12 行才看得到二三十根条。预测成交 10 × 5：顶条右边那一格，大数、一行读数、小图、昨日涨停四行。
   'cn-limit-desk': meta('theme', { w: 24, h: 14 }),

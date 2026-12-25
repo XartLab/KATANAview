@@ -101,6 +101,8 @@ export type TencentQuote = Quote24h & {
   /** 交易所口径的涨停价、跌停价（没有涨跌幅限制的是 null）。 */
   limitUp: number | null
   limitDown: number | null
+  /** 当天最高价；还没有成交的是 null。 */
+  high: number | null
   /** 行情时间（北京时间 YYYYMMDDHHMMSS）。 */
   stamp: string
   /** 集合竞价要的几档，意思见市场包 cn-auction-queue.ts。 */
@@ -150,6 +152,7 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
       prevClose,
       changePercent: optional(fields[32]) ?? 0,
       quoteVolume: amount,
+      high: optional(fields[33]) || null,
       limitUp: optional(fields[47]) || null,
       limitDown: optional(fields[48]) || null,
       stamp: fields[30],

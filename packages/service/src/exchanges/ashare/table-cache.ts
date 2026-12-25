@@ -8,16 +8,22 @@ import type { DatasetTable } from '@katanaview/market/wire/dataset'
 export type TableCache<T = DatasetTable> = (key: string, ttlMs: number, load: () => Promise<T>) => Promise<T>
 
 export function createTableCache<T = DatasetTable>(now: () => number = Date.now): TableCache<T> {
-  const entries = new Map<string, { at: number; table: Promise<T> }>()
+  const entries = new Map<string, { at: number; busy: boolean; table: Promise<T> }>()
   return (key, ttlMs, load) => {
     const at = now()
     const hit = entries.get(key)
-    if (hit && at - hit.at < ttlMs) return hit.table
-    const entry = { at, table: load() }
+    // 还没取回来的不管多久都等它：取一次比 ttl 还久时，不叠着再起一遍。
+    if (hit && (hit.busy || at - hit.at < ttlMs)) return hit.table
+    const entry = { at, busy: true, table: load() }
     entries.set(key, entry)
-    entry.table.catch(() => {
-      if (entries.get(key) === entry) entries.delete(key)
-    })
+    entry.table.then(
+      () => {
+        entry.busy = false
+      },
+      () => {
+        if (entries.get(key) === entry) entries.delete(key)
+      },
+    )
     return entry.table
   }
 }

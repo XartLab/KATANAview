@@ -148,6 +148,7 @@ describe('字段可相加', () => {
       'cn.futuresOI': ['volume', 'long', 'short'],
       'cn.auction': ['amount', 'volume', 'lateAmount'],
       'cn.auctionQueue': ['matched', 'rest'],
+      'cn.nearLimit': ['amount'],
       'crypto.tickers': ['quoteVolume'],
     })
   })

@@ -663,7 +663,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
           tile('live-breadth', [0, 13, 8, 11], ['cn-breadth-distribution', 'cn-intraday']),
           tile('live-broken', [8, 13, 8, 11], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
           tile('live-loss', [16, 13, 8, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
-          tile('live-speed', [24, 13, 8, 11], ['cn-speed-up', 'cn-speed-down', 'cn-market-changes']),
+          tile('live-speed', [24, 13, 8, 11], ['cn-near-limit', 'cn-speed-up', 'cn-speed-down', 'cn-market-changes']),
         ],
       },
       {

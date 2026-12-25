@@ -27,6 +27,7 @@ import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
 import { createBoardRotationComponents } from './board-rotation-catalog'
 import { createAuctionHoldComponents } from './auction-hold-catalog'
+import { createNearLimitComponents } from './near-limit-catalog'
 import { createBoardQuadrantComponents } from './board-quadrant-catalog'
 import { createLadderReplayComponents } from './ladder-replay-catalog'
 import { createMoneyShiftComponents } from './money-shift-catalog'
@@ -476,6 +477,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createNextSealComponents(env),
     // 涨停还剩几只（AuctionHold，#3124）：登记与实现在 auction-hold-catalog.tsx。
     ...createAuctionHoldComponents(env),
+    // 快要封板的票（NearLimit，#2453）：登记与实现在 near-limit-catalog.tsx。
+    ...createNearLimitComponents(env),
     // 概念强度（BoardStrength）：登记与实现在 board-strength-catalog.tsx。
     ...createBoardStrengthComponents(env),
     // 财务分析（Financials）：登记在 financials-catalog.tsx，视图与品种详情的「财务」共用。

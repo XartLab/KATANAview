@@ -47,6 +47,7 @@ import {
   CN_GLOBAL_INDICES,
   CN_OVERSEAS,
 } from '@katanaview/market/wire/cn/premarket'
+import { CN_NEAR_LIMIT } from '@katanaview/market/wire/cn/near-limit'
 import {
   CN_BOARD_MEMBERS,
   CN_NEW_HIGH,
@@ -107,6 +108,7 @@ import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
 import { auctionKey, auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
+import { createNearLimit, nearLimitSpec } from './near-limit.ts'
 import { AUCTION_QUEUE_PREFIX, auctionQueueSpec, createAuctionQueue } from './auction-queue.ts'
 import { CFFEX_URL, createCffex, futuresOISpec } from './cffex.ts'
 import { announcementsSpec, CNINFO_QUERY_URL, createCninfo } from './cninfo.ts'
@@ -266,6 +268,7 @@ export function ashareInfo(): SourceInfo {
         announcementsSpec(),
         auctionSpec(),
         auctionQueueSpec(),
+        nearLimitSpec(),
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
@@ -385,6 +388,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         ...poolJobs,
         { key: CN_LIMIT_UP_REASONS.id, load: (date) => reasons.query(date) },
         { key: CN_DRAGON_TIGER.id, load: (date) => dragonTiger.archiveDaily(date) },
+        { key: CN_NEAR_LIMIT.id, load: (date) => nearLimit.query(date), latestOnly: true, urgent: true },
       ],
       auction: (date) => pools.query('cn.prevLimitUp', date),
       auctionSnapshot: async (date, minute) => {
@@ -437,6 +441,21 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
   })
   const intraday = createIntraday({ tencent, now: options.now })
+  // 一百来只的分时单开一条队（跟全市场报价不是一个域名）：排在同一条里，要跟一百多个报价请求轮着等，2026-12-25 实测两分半以上。
+  const nearTencent = createTencent(
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+    createProvider({ ...common, name: '腾讯分时', gapMs: TENCENT_GAP_MS }),
+    { kline: endpoints.tencentKline, quote: endpoints.tencentQuote },
+    options.now,
+  )
+  const nearLimit = createNearLimit({
+    tencent: nearTencent,
+    near: datasets.near,
+    prevLimitUp: (date) => pools.query('cn.prevLimitUp', date),
+    archive,
+    now: options.now,
+    log: options.log,
+  })
   // 新浪限频很严：串行、至少隔 5 秒（sina.ts）；复权因子与资金流向共用这一个口。
   const sinaProvider = createProvider({
     ...common,
@@ -833,6 +852,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_AUCTION_QUEUE.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => auctionQueue.query(parsed.data.date))
+    }
+    if (dataset === CN_NEAR_LIMIT.id) {
+      const parsed = CN_NEAR_LIMIT.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => nearLimit.query(parsed.data.date))
     }
     if (dataset === CN_PERIOD_RANK.id) {
       const parsed = CN_PERIOD_RANK.params.safeParse(params)

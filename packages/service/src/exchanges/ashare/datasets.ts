@@ -24,12 +24,16 @@ import { beijingDate, marketHours } from './periods.ts'
 import { PoolUnavailableError } from './pools.ts'
 import { refOf, toInstrument, tencentSymbol, type AshareSymbol } from './symbols.ts'
 import { queueSnapshot } from './auction-queue.ts'
+import type { NearSnapshot } from './near-limit.ts'
+import { createTableCache } from './table-cache.ts'
 import { QUOTE_BATCH, type Tencent, type TencentQuote } from './tencent.ts'
 
 const BEIJING = 8 * 3_600_000
 /** 全市场快照的缓存多久过期：盘中 60 秒、盘后 10 分钟（情绪分的行情输入 market-input.ts 用同一对）。 */
 export const LIVE_TTL = 60_000
 export const IDLE_TTL = 600_000
+/** 指数：看板一屏有好几格同一刻各要一次，几秒内给同一张，不各问一遍腾讯。 */
+const INDEX_TTL = 5_000
 
 /** 主要指数（腾讯写法的代码段见 symbols.ts）。 */
 const INDICES: readonly AshareSymbol[] = [
@@ -101,11 +105,14 @@ export type DatasetsOptions = {
   now?: () => number
 }
 
-type Snapshot = { at: number; table: Promise<DatasetTable> }
+/** 一次全市场行情拼出来的三样：快照、竞价挂单、带原始行情的股票（near-limit.ts 挑离涨停近的）。 */
+type Loaded = { table: DatasetTable; queue: DatasetTable; near: NearSnapshot }
+type Snapshot = { at: number; busy: boolean; loaded: Promise<Loaded> }
 
 export function createDatasets(options: DatasetsOptions) {
   const now = options.now ?? Date.now
   let snapshot: Snapshot | null = null
+  const cachedIndices = createTableCache(now)
 
   /** 一组品种的快照，按批问；有一批不行整组失败。 */
   async function quotesOf(symbols: readonly AshareSymbol[]): Promise<Map<string, TencentQuote>> {
@@ -127,7 +134,7 @@ export function createDatasets(options: DatasetsOptions) {
     }
   }
 
-  async function loadSnapshot(): Promise<{ table: DatasetTable; queue: DatasetTable }> {
+  async function loadSnapshot(): Promise<Loaded> {
     const { rows: packageRows } = await options.latestPackage()
     const stocks = packageRows.flatMap((row) => {
       const instrument = toInstrument(row, row.name)
@@ -161,22 +168,37 @@ export function createDatasets(options: DatasetsOptions) {
       })),
       snapshotTable,
     )
-    return { table: snapshotTable, queue }
+    const near: NearSnapshot = {
+      asOf: snapshotTable.asOf,
+      availableAt: snapshotTable.availableAt,
+      stocks: stocks.flatMap(({ symbol, name }) => {
+        const quote = quotes.get(tencentSymbol(symbol))
+        return quote ? [{ symbol, name, quote }] : []
+      }),
+    }
+    return { table: snapshotTable, queue, near }
   }
 
   /** 缓存的全市场快照：盘中 60 秒、盘后 10 分钟内给同一张；失败的不留。 */
-  function cachedSnapshot(): Promise<DatasetTable> {
+  function cachedSnapshot(): Promise<Loaded> {
     const at = now()
-    const ttl = marketHours(at) ? LIVE_TTL : IDLE_TTL
-    if (!snapshot || at - snapshot.at >= ttl) {
-      const pending = loadSnapshot().then((loaded) => loaded.table)
-      const entry = { at, table: pending }
+    // 收盘前一刻取的也按盘中算过期：不然 14:59 的数会当成收盘的用到 15:09。
+    const live = marketHours(at) || (snapshot !== null && marketHours(snapshot.at))
+    // 一百多个请求，慢的时候一遍不止 60 秒：没取完不叠着再起一遍。
+    if (!snapshot || (!snapshot.busy && at - snapshot.at >= (live ? LIVE_TTL : IDLE_TTL))) {
+      const pending = loadSnapshot()
+      const entry = { at, busy: true, loaded: pending }
       snapshot = entry
-      pending.catch(() => {
-        if (snapshot === entry) snapshot = null
-      })
+      pending.then(
+        () => {
+          entry.busy = false
+        },
+        () => {
+          if (snapshot === entry) snapshot = null
+        },
+      )
     }
-    return snapshot.table
+    return snapshot.loaded
   }
 
   async function indices(): Promise<DatasetTable> {
@@ -239,12 +261,14 @@ export function createDatasets(options: DatasetsOptions) {
      * queue 是同一次请求里挂在涨停价上的票（auction-queue.ts）。
      */
     fresh: () => reasoned(loadSnapshot),
+    /** 带原始行情的全市场股票，跟 cn.snapshot 同一份缓存。 */
+    near: async () => (await reasoned(cachedSnapshot)).near,
     async query(dataset: string, params: Record<string, unknown>): Promise<DatasetTable> {
       if (dataset === CN_SNAPSHOT.id) {
         const parsed = CN_SNAPSHOT.params.safeParse(params)
         if (!parsed.success)
           throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-        const full = await reasoned(cachedSnapshot)
+        const { table: full } = await reasoned(cachedSnapshot)
         const venue = parsed.data.venue
         return venue ? { ...full, rows: full.rows.filter((row) => String(row.symbol).endsWith(`.${venue}`)) } : full
       }
@@ -253,7 +277,9 @@ export function createDatasets(options: DatasetsOptions) {
         if (!parsed.success)
           throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
         const { date } = parsed.data
-        return reasoned(date === undefined ? indices : () => indexDay(date))
+        return reasoned(
+          date === undefined ? () => cachedIndices(CN_INDICES.id, INDEX_TTL, indices) : () => indexDay(date),
+        )
       }
       throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
     },

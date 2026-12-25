@@ -34,6 +34,13 @@ export type DailyJob = {
   key: string
   /** 取那一天的表；要经过存档（archive.through），取到就存下了。 */
   load(date: string): Promise<DatasetTable>
+  /** 上游只有最近一个交易日的：往日没存上就不再问。 */
+  latestOnly?: boolean
+  /**
+   * 不让位给前台请求。页面跟存档共用同一次取数的要写：后台的取数排在所有前台请求后面，页面搭上它就一直等
+   * （快要封板的票，2026-12-25 实测等了两分半以上）。
+   */
+  urgent?: boolean
 }
 
 export type DailyOptions = {
@@ -95,9 +102,10 @@ export function startDailyArchive(options: DailyOptions): () => void {
         await attempt(today, AUCTION_KEY, async () => archive.write(today, AUCTION_KEY, await auction(today)))
       }
     }
-    for (const date of recentTradingDays(today)) {
-      if (at < settledAt(date)) continue
-      for (const job of options.jobs) await attempt(date, job.key, () => job.load(date))
+    const days = recentTradingDays(today).filter((date) => at >= settledAt(date))
+    for (const date of days) {
+      for (const job of options.jobs)
+        if (!job.latestOnly || date === days.at(-1)) await attempt(date, job.key, () => job.load(date), job.urgent)
     }
   }
 
