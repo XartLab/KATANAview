@@ -160,7 +160,7 @@ export function stepDrawdown(
 }
 
 type PnlFrame = {
-  instruments: readonly { instrumentId: string; multiplier: string }[]
+  instruments: readonly { instrumentId: string; multiplier: string; priceIncrement: string }[]
   positions: readonly {
     strategyId: string
     instrumentId: string
@@ -263,16 +263,18 @@ function replayFills(before: Leg | null, fills: readonly PnlFill[], multiplier: 
 
 type FramePosition = PnlFrame['positions'][number]
 
-/** 同一个均价吗。 */
-function sameAverage(a: string | null, b: string | null): boolean {
-  return a !== null && b !== null && compareDecimal(a, b) === 0
+/** 同一个均价吗：引擎重启会把均价取整，差一个最小价位以内算一样；没有价位信息按万分之一。 */
+function sameAverage(a: string | null, b: string | null, tick: string | undefined): boolean {
+  if (a === null || b === null) return false
+  const gap = subtractDecimal(a, b)
+  return compareDecimal(gap.replace('-', ''), tick ?? multiply(a, '0.0001')) <= 0
 }
 
 /** 帧里的仓位还是 leg 这一个吗：开仓时刻没变；或者引擎重启改了开仓时刻，但方向、数量和均价没变。 */
-function samePosition(leg: Leg, position: FramePosition): boolean {
+function samePosition(leg: Leg, position: FramePosition, tick: string | undefined): boolean {
   if (leg.long !== (position.positionSide !== 'SHORT')) return false
   if (leg.openedAt !== null && leg.openedAt === position.tsOpened) return true
-  return compareDecimal(leg.quantity, position.quantity) === 0 && sameAverage(leg.average, position.avgPxOpen)
+  return compareDecimal(leg.quantity, position.quantity) === 0 && sameAverage(leg.average, position.avgPxOpen, tick)
 }
 
 /** 帧里还有仓位时，这一帧要结掉多少：先看是不是还是同一个仓位，再看收到的成交能不能解释它。 */
@@ -280,12 +282,15 @@ function settlement(
   before: Leg | undefined,
   { leg, closed, turned }: ReturnType<typeof replayFills>,
   position: FramePosition,
+  tick: string | undefined,
 ): string {
   const long = position.positionSide !== 'SHORT'
   if (before && before.openedAt !== null && before.openedAt === position.tsOpened && before.long === long) return '0'
   if (!before && !turned) return '0'
   if (turned && leg && leg.long === long && compareDecimal(leg.quantity, position.quantity) === 0) return closed
-  if (!turned && leg && samePosition(leg, position)) return '0'
+  // 引擎重启过的同一个仓位：已实现盈亏可能从 0 重新记，少掉的（或多出的）补回来，不然部分平仓的亏损就丢了。
+  if (!turned && leg && samePosition(leg, position, tick))
+    return subtractDecimal(leg.realized, position.realizedPnl ?? leg.realized)
   // 成交丢了：原来那个仓位按最后一帧的盈亏和成交算出来的取更差的留，都是赚的算 0（宁可多停）。
   const last = before ? addDecimal(before.realized, before.floating) : '0'
   return [last, closed].reduce((worst, value) => (compareDecimal(value, worst) < 0 ? value : worst), '0')
@@ -339,8 +344,8 @@ export function createPnlMeter(
         if (replayed.leg) legs.set(id, replayed.leg)
         else legs.delete(id)
       } else {
-        settled = addDecimal(settled, settlement(before, replayed, position))
-        const known = replayed.leg && samePosition(replayed.leg, position) ? replayed.leg : null
+        settled = addDecimal(settled, settlement(before, replayed, position, spec?.priceIncrement))
+        const known = replayed.leg && samePosition(replayed.leg, position, spec?.priceIncrement) ? replayed.leg : null
         const unanchored = (first || (known?.unanchored ?? false)) && !overdue
         if (position.unrealizedPnl === null) unpriced.push(id)
         else if (!first && unanchored) settled = subtractDecimal(settled, position.unrealizedPnl)

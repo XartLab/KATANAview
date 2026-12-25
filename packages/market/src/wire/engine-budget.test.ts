@@ -127,7 +127,7 @@ describe('回撤', () => {
 
   describe('实例的累计盈亏', () => {
     // 一张 1 个币，成交价 100，每笔手续费 1（按数量摊）。
-    const instruments = [{ instrumentId: 'BTC', multiplier: '1' }]
+    const instruments = [{ instrumentId: 'BTC', multiplier: '1', priceIncrement: '0.1' }]
     const position = (pnl: string | null, patch = {}) => ({
       strategyId: 'a',
       instrumentId: 'BTC',
@@ -180,7 +180,7 @@ describe('回撤', () => {
 
     it('做空、合约乘数、浮动里没有的小数都按十进制算', () => {
       const meter = createPnlMeter('a')
-      const swap = [{ instrumentId: 'BTC', multiplier: '0.01' }]
+      const swap = [{ instrumentId: 'BTC', multiplier: '0.01', priceIncrement: '0.1' }]
       const short = position('0', { positionSide: 'SHORT', quantity: '1.99', avgPxOpen: '50131.2', realizedPnl: '0' })
       meter({ instruments: swap, positions: [short], fills: [] })
       const cover = fill('2', 'BUY', { lastQty: '1.99', lastPx: '50231.3', commission: '0.5' })
@@ -250,6 +250,14 @@ describe('回撤', () => {
         expect(meter([position(null), eth('-5000')], [open])).toEqual({ pnl: '-5001', unpriced: ['BTC'] })
       })
 
+      it('见过数的沿用上一次的，引擎重启换了开仓时刻也一样：浮盈 120 不会一下变成 0', () => {
+        const meter = meterOf()
+        expect(meter([position('120', { avgPxOpen: '100.04' })], [open])).toEqual({ pnl: '119', unpriced: [] })
+        const restarted = position(null, { avgPxOpen: '100', tsOpened: 9 })
+        expect(meter([restarted], [open])).toEqual({ pnl: '119', unpriced: ['BTC'] })
+        expect(meter([{ ...restarted, unrealizedPnl: '90' }], [open])).toEqual({ pnl: '89', unpriced: [] })
+      })
+
       it('第一帧就没数的旧仓位：头一个数当起点，不把以前的亏损算进来；等过头了就全算', () => {
         const meter = meterOf()
         expect(meter([position(null)], [open]).pnl).toBe('-1')
@@ -282,6 +290,37 @@ describe('回撤', () => {
       expect(meter([])).toBe('-11')
       expect(meter([position('-12')], [open])).toBe('-13')
       expect(meter([position('-12', { tsOpened: 9 })], [open])).toBe('-13')
+    })
+
+    it.each([
+      ['最小价位 0.1', [{ instrumentId: 'BTC', multiplier: '1', priceIncrement: '0.1' }], '67000.1333', '67000.1'],
+      ['没有价位信息，按万分之一', [], '67000.1333', '67001'],
+    ])('引擎重启后均价差个尾数，还是同一个仓位，连着重启也不累加（%s）', (_name, specs, before, after) => {
+      const meter = createPnlMeter('a')
+      const at = (avgPxOpen: string, tsOpened: number) =>
+        meter({
+          instruments: specs,
+          positions: [position('-58', { avgPxOpen, tsOpened })],
+          fills: [fill('1', 'BUY', { lastPx: before })],
+        }).pnl
+      expect(at(before, 1)).toBe('-59')
+      for (const restart of [2, 3, 4]) expect(at(restart % 2 ? before : after, restart)).toBe('-59')
+    })
+
+    it('部分平仓亏过以后引擎重启，已实现盈亏从 0 重新记：那笔亏损还在，再重启也只算一次', () => {
+      const meter = createPnlMeter('a')
+      const at = (realizedPnl: string, tsOpened: number) =>
+        meter({ instruments, positions: [position('0', { realizedPnl, tsOpened })], fills: [open] }).pnl
+      expect(at('-80', 1)).toBe('-80')
+      for (const restart of [2, 3, 4]) expect(at('0', restart)).toBe('-80')
+    })
+
+    it('均价差得比一个价位多：不是同一个仓位，原来的亏损留着', () => {
+      const meter = createPnlMeter('a')
+      const specs = [{ instrumentId: 'BTC', multiplier: '1', priceIncrement: '0.1' }]
+      meter({ instruments: specs, positions: [position('-58')], fills: [open] })
+      const next = position('0', { avgPxOpen: '100.2', tsOpened: 2 })
+      expect(meter({ instruments: specs, positions: [next], fills: [open] }).pnl).toBe('-60')
     })
 
     describe('成交丢了，对不上帧里的仓位：原来的亏损留着，盈利不算（偏向多停）', () => {
