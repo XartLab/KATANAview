@@ -20750,7 +20750,7 @@ msgstr "Waiting for data"
 
 #: src/connections/connect/connection.ts
 msgid "策略引擎"
-msgstr ""
+msgstr "Strategy engine"
 
 #: src/connections/service/engine.ts
 msgid "策略报了 {errors} 个错误"
