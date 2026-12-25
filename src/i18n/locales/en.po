@@ -12346,7 +12346,7 @@ msgstr "There is already a Local TDX connection: change its path in its Settings
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.busy"
-msgstr ""
+msgstr "A strategy engine is already running: disconnect it first"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -13939,7 +13939,7 @@ msgstr "Write both the approver and the approval time, or neither"
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.noConfig"
-msgstr ""
+msgstr "engine.toml not found"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "找不到子组件"
@@ -13948,7 +13948,7 @@ msgstr "Child component not found"
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.noFolder"
-msgstr ""
+msgstr "That folder was not found"
 
 #: src/connections/service/local-service.ts
 msgid "找本机服务时出错"
@@ -24134,7 +24134,7 @@ msgstr "This source is not set up yet: fix what the raw error names (path, token
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.noScript"
-msgstr ""
+msgstr "This folder has no scripts/katana.py: enter the root of the k-atana repository"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/vipdoc.ts

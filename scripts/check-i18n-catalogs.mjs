@@ -70,7 +70,7 @@ export function findConflicts(files) {
 
 /** 英文必须填的源文件：连接对话框与连接状态、运行中心、风控（亏损限额与交易锁开关）。按条目的 `#:` 出处划范围。 */
 export const REQUIRED_ENGLISH =
-  /^src\/(connections\/(?!agent\/|sources\/)|shell\/connections\/|shell\/TradeLockToggle\.|panels\/(run-center|loss-limits)\/)/
+  /^src\/(connections\/(?!agent\/|sources\/)|shell\/connections\/|shell\/TradeLockToggle\.|panels\/(run-center|loss-limits)\/)|^packages\/service\/src\/engines\//
 
 /** en.po 里出处落在 REQUIRED_ENGLISH 内、msgstr 还空着的条目；一条出处在范围内就算。 */
 export function findUntranslated(files) {
