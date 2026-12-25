@@ -6,6 +6,9 @@ import { sourceInfoSchema } from '@katanaview/market/wire/protocol'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { systemClock } from '../../sources.ts'
 import { bitAdapter } from './market.ts'
+import { loadBitSdk } from './quotes.ts'
+
+await loadBitSdk() // 测试里的会话是假的, 不经 securities.ts, 这里自己装载
 
 const first = Date.UTC(2026, 6, 7, 13, 30)
 const decimal = (value: number) => ({ toNumber: () => value })
