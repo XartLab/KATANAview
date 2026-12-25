@@ -284,6 +284,10 @@ msgstr "平仓 {0} {1}"
 msgid "开仓均价"
 msgstr "开仓均价"
 
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "引擎数据过期或连接断了，浮动盈亏现在不知道"
+msgstr "引擎数据过期或连接断了，浮动盈亏现在不知道"
+
 #: src/panels/accounts/account-labels.ts
 msgid "强平价"
 msgstr "强平价"
@@ -532,6 +536,14 @@ msgstr "没有持仓"
 #: src/panels/accounts/accounts-columns.tsx
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
+
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "浮动盈亏用引擎报的值"
+msgstr "浮动盈亏用引擎报的值"
+
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "浮动盈亏用引擎报的值，价取自 {at}"
+msgstr "浮动盈亏用引擎报的值，价取自 {at}"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/accounts-columns.tsx

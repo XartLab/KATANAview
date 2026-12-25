@@ -17,6 +17,7 @@ import {
 import type { CloseLeg } from '../ledger-tables/position-book'
 import { feeItemsText, feeText, feeTotalText, instrumentCode } from '../ledger-tables/ledger-view'
 import { paperFreeCash } from '../ledger-tables/paper-cash'
+import type { EngineMarks } from './engine-pnl'
 
 export function selectedAccount(accounts: readonly Account[], selectedId: unknown, trading?: Account | null) {
   if (selectedId) return accounts.find((item) => item.id === selectedId)
@@ -57,6 +58,7 @@ export function accountDetails(
   account: Account,
   summary: AccountSummary | undefined,
   snapshot: MarginSnapshot | null = null,
+  engine: EngineMarks | null = null,
 ) {
   const bit = account.venue?.bit
   if (bit) {
@@ -96,7 +98,9 @@ export function accountDetails(
     positions: input.positions.filter((p) => p.accountId === account.id),
     liveOrders: active,
   }
-  const held = bookLeaves(mine).filter((p) => p.held)
+  const held = bookLeaves(mine)
+    .filter((p) => p.held)
+    .map((p) => (engine ? { ...p, openPnl: engine.pnl(p.instrument) } : p))
   const venue = account.venue?.balances?.items.find((item) => item.ccy === account.currency)
   const margin =
     snapshot?.fundsKnown &&

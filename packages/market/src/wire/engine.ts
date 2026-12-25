@@ -209,6 +209,8 @@ const positionSchema = z
     avg_px_open: optionalNum,
     realized_pnl: optionalNum,
     unrealized_pnl: optionalNum,
+    // 浮盈按持仓算、带价的时间（k-atana#3782）；旧引擎不带这个字段，浮盈是品种合计。
+    price_ts: ms.nullable().optional(),
     ts_opened: ms.nullable(),
   })
   .transform((p) => ({
@@ -219,6 +221,7 @@ const positionSchema = z
     avgPxOpen: p.avg_px_open,
     realizedPnl: p.realized_pnl,
     unrealizedPnl: p.unrealized_pnl,
+    ...(p.price_ts !== undefined ? { priceTs: p.price_ts } : {}),
     tsOpened: p.ts_opened,
   }))
 

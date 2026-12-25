@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import { formatTime } from '../../time/format'
+import type { EngineMarks } from './engine-pnl'
+
+/** 引擎账户仓位表上面那一行：浮盈从哪来、是什么时候的价。 */
+export function EnginePnlNote({ marks }: { marks: EngineMarks }) {
+  const { t } = useLingui()
+  if (!marks.current) return <p className="kc-lt-note is-warn">{t`引擎数据过期或连接断了，浮动盈亏现在不知道`}</p>
+  const at = marks.priceTs === null ? null : formatTime(marks.priceTs)
+  return <p className="kc-lt-note">{at === null ? t`浮动盈亏用引擎报的值` : t`浮动盈亏用引擎报的值，价取自 ${at}`}</p>
+}

@@ -19,7 +19,7 @@ import type { BoardFill, BoardOrder, StrategyInstance } from './types'
 // 与 packages/service/src/engines/engine-ledger.ts 一致。镜像的 OKX 和 A 股数量经过合约乘数，
 // 本地网关（engine-feed.ts）推送的本来就是台账数量。没有规格不猜单位。
 const okxSymbol = /^([^-]+)-([^-]+)(-SWAP)?\.OKX$/
-function symbolRef(id: string): string {
+export function symbolRef(id: string): string {
   const match = okxSymbol.exec(id)
   return match ? formatSymbolRef(match[1] + match[2], 'OKX', match[3] ? 'perp' : 'spot') : id
 }

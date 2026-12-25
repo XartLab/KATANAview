@@ -284,6 +284,10 @@ msgstr "Close {0} {1}"
 msgid "开仓均价"
 msgstr "Avg open price"
 
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "引擎数据过期或连接断了，浮动盈亏现在不知道"
+msgstr "Engine data is stale or disconnected; unrealized PnL is unknown"
+
 #: src/panels/accounts/account-labels.ts
 msgid "强平价"
 msgstr "Liquidation price"
@@ -532,6 +536,14 @@ msgstr "No positions"
 #: src/panels/accounts/accounts-columns.tsx
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
+
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "浮动盈亏用引擎报的值"
+msgstr "Unrealized PnL as reported by the engine"
+
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "浮动盈亏用引擎报的值，价取自 {at}"
+msgstr "Unrealized PnL as reported by the engine, price from {at}"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/accounts-columns.tsx

@@ -29,7 +29,11 @@ export function AccountsBody({
   const { t } = useLingui()
   const privacy = ctx.settings.privacy === true
   const list = ctx.settings.accountList === true
-  const { account, accounts, rows, details, fills, follow } = useAccountData(ctx.settings.account, list, privacy)
+  const { account, accounts, rows, details, fills, engine, follow } = useAccountData(
+    ctx.settings.account,
+    list,
+    privacy,
+  )
   const showList = (value: boolean) => ctx.dispatch({ type: 'set', key: 'accountList', value })
   const names = new Set(accounts.map((item) => item.name))
   // Radix 的空串代表未选择。跟随项只清除本面板的固定账户，不能切换交易目标。
@@ -109,6 +113,7 @@ export function AccountsBody({
             </p>
           ) : details ? (
             <AccountPanel
+              engine={engine}
               key={account.id}
               account={account}
               controls={controls}
