@@ -3083,8 +3083,12 @@ msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），�
 msgstr ""
 
 #: src/panels/run-center/StopLeftovers.tsx
-msgid "这是引擎里的模拟撮合，账户面板和这里都不能平仓；停掉引擎后这些就清掉了。"
-msgstr "This is simulated matching inside the engine. Neither the account panel nor this page can close it; it is cleared when the engine stops."
+msgid "这是引擎里的模拟撮合，账户面板和这里都不能平仓；停掉引擎，仓位会保留，下次启动还在。"
+msgstr "This is simulated matching inside the engine; neither the account panel nor this page can close it. Stopping the engine keeps the positions; they are still there on the next start."
+
+#: src/panels/run-center/StopLeftovers.tsx
+msgid "这是引擎里的模拟撮合，账户面板和这里都不能平仓。"
+msgstr "This is simulated matching inside the engine; neither the account panel nor this page can close it."
 
 #. placeholder {0}: live.taskName
 #. placeholder {1}: formatDateTime(live.startedAt)
