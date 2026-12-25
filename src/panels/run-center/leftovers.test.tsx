@@ -92,6 +92,8 @@ describe('停下以后还留着什么', () => {
 
   it('回放和模拟撮合不指向交易所', () => {
     for (const exec of ['sandbox', 'replay'])
-      expect(html(<Unattended snapshot={snapshot({ positions: [position('x')] }, exec)} current />)).toContain('模拟撮合')
+      expect(html(<Unattended snapshot={snapshot({ positions: [position('x')] }, exec)} current />)).toContain(
+        '模拟撮合',
+      )
   })
 })
