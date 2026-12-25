@@ -4938,6 +4938,15 @@ msgctxt "tooltip"
 msgid "图表类型选「美国线」时竖线与开收短横的粗细"
 msgstr "图表类型选「美国线」时竖线与开收短横的粗细"
 
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/spec.tsx
+msgid "图表脚本回测"
+msgstr "图表脚本回测"
+
+#: src/panels/chart/spec.tsx
+msgid "图表脚本回测…"
+msgstr "图表脚本回测…"
+
 #: src/panels/chart/ChartBody.tsx
 msgid "图表菜单"
 msgstr "图表菜单"
@@ -10418,15 +10427,6 @@ msgstr "等级相关指数 RCI"
 #: src/panels/chart/spec.tsx
 msgid "策略"
 msgstr "策略"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-#: src/panels/chart/spec.tsx
-msgid "策略回测"
-msgstr "策略回测"
-
-#: src/panels/chart/spec.tsx
-msgid "策略回测…"
-msgstr "策略回测…"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts

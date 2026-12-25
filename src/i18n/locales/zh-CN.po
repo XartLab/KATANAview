@@ -5979,6 +5979,10 @@ msgstr "交易锁的存储内容读不出来"
 msgid "execution.lock.storageUnreadable"
 msgstr "交易锁的存储读不出来"
 
+#: src/connections/connect/connection.ts
+msgid "交给引擎的 OKX 账户"
+msgstr "交给引擎的 OKX 账户"
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "产品类型"
 msgstr "产品类型"
@@ -9057,6 +9061,10 @@ msgstr "只数"
 msgid "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 msgstr "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "只有一个时自动用它"
+msgstr "只有一个时自动用它"
+
 #: src/workspace/store.ts
 msgid "只有图表有快捷买卖"
 msgstr "只有图表有快捷买卖"
@@ -9854,11 +9862,6 @@ msgid "ledger.account.replayBindByAdapter"
 msgstr "回放账户的绑定与进度只由适配器改"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.backtest.title"
-msgstr "回测"
-
-#. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.rollbackUnreadable"
 msgstr "回滚后台账读不出来：{detail}"
@@ -10018,6 +10021,11 @@ msgstr "图表模板"
 #: src/workspace/store.ts
 msgid "图表联动组已变化，请重新选择价格"
 msgstr "图表联动组已变化，请重新选择价格"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.backtest.title"
+msgstr "图表脚本回测"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -15640,8 +15648,8 @@ msgid "本机服务在写这一轮时停了，这一轮没写完。再发一句�
 msgstr "本机服务在写这一轮时停了，这一轮没写完。再发一句接着聊。"
 
 #: src/connections/connect/connection.ts
-msgid "本机服务在这个文件夹里启动策略引擎（python scripts/katana.py engine），退出了会自己重启，断开或关掉 KATANA 时停掉。运行中心经引擎桥看它的策略。"
-msgstr "本机服务在这个文件夹里启动策略引擎（python scripts/katana.py engine），退出了会自己重启，断开或关掉 KATANA 时停掉。运行中心经引擎桥看它的策略。"
+msgid "本机服务在这个文件夹里启动策略引擎，退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。"
+msgstr "本机服务在这个文件夹里启动策略引擎，退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。"
 
 #. js-lingui-explicit-id
 #: packages/market/src/wire/remote.ts
@@ -16814,6 +16822,10 @@ msgstr "正在取财务报表…"
 msgid "正在取这一天的票…"
 msgstr "正在取这一天的票…"
 
+#: src/connections/service/engine-process.ts
+msgid "正在启动网关"
+msgstr "正在启动网关"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "正在念…"
@@ -16831,6 +16843,10 @@ msgstr "正在找本机服务…"
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在撤掉…"
 msgstr "正在撤掉…"
+
+#: src/connections/service/engine-process.ts
+msgid "正在核对账户"
+msgstr "正在核对账户"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "正在检查…"
@@ -16856,6 +16872,10 @@ msgstr "正在看你不在时的变化"
 #: src/shell/agents/AgentInvite.tsx
 msgid "正在等待你的 Agent"
 msgstr "正在等待你的 Agent"
+
+#: src/connections/service/engine-process.ts
+msgid "正在装载节点"
+msgstr "正在装载节点"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在装进来并读清单…"
@@ -16910,6 +16930,10 @@ msgstr "正在连接 OKX 账户"
 #: src/shell/connections/ConnectionForm.tsx
 msgid "正在连接…"
 msgstr "正在连接…"
+
+#: src/connections/service/engine-process.ts
+msgid "正在连接交易所"
+msgstr "正在连接交易所"
 
 #: src/connections/connect/connection-view.ts
 #: src/connections/service/local-service.ts

@@ -5979,6 +5979,10 @@ msgstr "The trade lock storage content cannot be read"
 msgid "execution.lock.storageUnreadable"
 msgstr "The trade lock storage cannot be read"
 
+#: src/connections/connect/connection.ts
+msgid "交给引擎的 OKX 账户"
+msgstr "OKX account for the engine"
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "产品类型"
 msgstr "Product type"
@@ -9057,6 +9061,10 @@ msgstr "Count"
 msgid "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 msgstr "Counts only stocks sealed today, by first seal time; seals before 09:30 count in the 09:30 slot."
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "只有一个时自动用它"
+msgstr "Use the only one automatically"
+
 #: src/workspace/store.ts
 msgid "只有图表有快捷买卖"
 msgstr "Only charts have quick trade"
@@ -9854,11 +9862,6 @@ msgid "ledger.account.replayBindByAdapter"
 msgstr "The binding and progress of a replay account are changed by the adapter only"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.backtest.title"
-msgstr "Backtest"
-
-#. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.rollbackUnreadable"
 msgstr "The ledger cannot be read after rollback: {detail}"
@@ -10018,6 +10021,11 @@ msgstr "Chart templates"
 #: src/workspace/store.ts
 msgid "图表联动组已变化，请重新选择价格"
 msgstr "The chart link group changed. Select the price again."
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.backtest.title"
+msgstr "Chart script backtest"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -15640,8 +15648,8 @@ msgid "本机服务在写这一轮时停了，这一轮没写完。再发一句�
 msgstr "The local service stopped while writing this turn, so it is unfinished. Send another message to carry on."
 
 #: src/connections/connect/connection.ts
-msgid "本机服务在这个文件夹里启动策略引擎（python scripts/katana.py engine），退出了会自己重启，断开或关掉 KATANA 时停掉。运行中心经引擎桥看它的策略。"
-msgstr ""
+msgid "本机服务在这个文件夹里启动策略引擎，退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。"
+msgstr "The local service starts the strategy engine in this folder, restarts it if it exits, and stops it when you disconnect or close KATANA. OKX keys go to it through a pipe from your OKX connection here and are never written to a file. With several connections in one environment, pick one under Advanced."
 
 #. js-lingui-explicit-id
 #: packages/market/src/wire/remote.ts
@@ -16814,6 +16822,10 @@ msgstr "Loading financial statements…"
 msgid "正在取这一天的票…"
 msgstr "Loading stocks for this day…"
 
+#: src/connections/service/engine-process.ts
+msgid "正在启动网关"
+msgstr "Starting the gateway"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "正在念…"
@@ -16831,6 +16843,10 @@ msgstr "Looking for the local service…"
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在撤掉…"
 msgstr "Removing…"
+
+#: src/connections/service/engine-process.ts
+msgid "正在核对账户"
+msgstr "Checking the account"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "正在检查…"
@@ -16856,6 +16872,10 @@ msgstr "Checking what changed while you were away"
 #: src/shell/agents/AgentInvite.tsx
 msgid "正在等待你的 Agent"
 msgstr "Waiting for your Agent"
+
+#: src/connections/service/engine-process.ts
+msgid "正在装载节点"
+msgstr "Loading the engine node"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在装进来并读清单…"
@@ -16910,6 +16930,10 @@ msgstr "Connecting to the OKX account"
 #: src/shell/connections/ConnectionForm.tsx
 msgid "正在连接…"
 msgstr "Connecting…"
+
+#: src/connections/service/engine-process.ts
+msgid "正在连接交易所"
+msgstr "Connecting to the exchange"
 
 #: src/connections/connect/connection-view.ts
 #: src/connections/service/local-service.ts

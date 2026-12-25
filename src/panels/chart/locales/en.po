@@ -4938,6 +4938,15 @@ msgctxt "tooltip"
 msgid "图表类型选「美国线」时竖线与开收短横的粗细"
 msgstr "Thickness of the vertical line and the open/close ticks when the chart type is Bars"
 
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/spec.tsx
+msgid "图表脚本回测"
+msgstr "Chart script backtest"
+
+#: src/panels/chart/spec.tsx
+msgid "图表脚本回测…"
+msgstr "Chart script backtest…"
+
 #: src/panels/chart/ChartBody.tsx
 msgid "图表菜单"
 msgstr "Chart menu"
@@ -10418,15 +10427,6 @@ msgstr "Rank Correlation Index (RCI)"
 #: src/panels/chart/spec.tsx
 msgid "策略"
 msgstr "Strategy"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-#: src/panels/chart/spec.tsx
-msgid "策略回测"
-msgstr "Strategy backtest"
-
-#: src/panels/chart/spec.tsx
-msgid "策略回测…"
-msgstr "Strategy backtest…"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
