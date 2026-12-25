@@ -14196,8 +14196,12 @@ msgid "按 {0}/6 项算"
 msgstr "Based on {0}/6 factors"
 
 #: src/connections/connect/connection.ts
-msgid "按 engine.toml（自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘）"
-msgstr "As set in engine.toml (the bundled engine defaults to OKX demo; your own k-atana follows its file, which may be real money)"
+msgid "按 engine.toml：自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘。本机模拟撮合：只用公开行情，不用密钥。"
+msgstr "engine.toml: the bundled engine defaults to OKX demo; your own k-atana follows what the file says, which may be live. Local simulated fills: public market data only, no keys."
+
+#: src/connections/connect/connection.ts
+msgid "按 engine.toml（可能是实盘）"
+msgstr "Follow engine.toml (may be live)"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -16566,8 +16570,8 @@ msgid "本机服务重启过，界面手里的凭据已失效"
 msgstr "The local service restarted; the page's credentials have expired"
 
 #: src/connections/connect/connection.ts
-msgid "本机模拟撮合（公开行情，不连账户、不用密钥）"
-msgstr "Local simulated matching (public market data, no account, no keys)"
+msgid "本机模拟撮合（不连账户）"
+msgstr "Local simulated fills (no account)"
 
 #: src/analysis/web-page.ts
 msgid "本机的 http 页面只在开发时能嵌，正式版只收 https"
