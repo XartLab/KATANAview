@@ -207,11 +207,11 @@ export function LadderReplayView(props: LadderReplayProps) {
             setPlaying(!playing)
           }}
         />
-        <span className="kc-br-clock">{`${props.day.slice(5)} ${clockOfPull(end)}`}</span>
+        <span className="kc-br-clock">{`${props.day.slice(5)} ${clockOfMinute(end)}`}</span>
       </div>
 
       <p className="kc-lr-say" data-testid="ladder-say">
-        <b className="kc-lr-when">{clockOfPull(m)}</b>
+        <b className="kc-lr-when">{m === end ? clockOfMinute(m) : clockOfPull(m)}</b>
         <span>
           {t`封住`}{' '}
           <strong data-sign="up">

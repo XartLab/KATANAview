@@ -25,6 +25,10 @@
 .kc-nl p {
   margin: 0;
 }
+.kc-nl-gap {
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
 .kc-nl-chip {
   padding: 0 6px;
   border: 1px solid var(--line-200);
@@ -350,17 +354,40 @@
 }
 /* 看板最小窗口里的矮格：先留跑道和时间。 */
 @container board-tile (height < 360px) {
-  .kc-nl-key {
+  .kc-nl {
+    gap: var(--space-1);
+  }
+  .kc-nl .kc-br-bar {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+  }
+  .kc-nl .k-seg button,
+  .kc-nl-chip {
+    padding-inline: 4px;
+  }
+  .kc-nl-key,
+  .kc-nl-just {
     display: none;
+  }
+  .kc-nl-scroll {
+    min-height: 0;
+  }
+}
+/* 251px 宽的格子（1257、1280 宽的窗口）里，一行放得下四档、两个开关和重放。 */
+@container near-limit (width < 300px) {
+  .kc-nl .kc-br-bar {
+    gap: 2px;
+  }
+  .kc-nl .kc-br-spacer {
+    display: none;
+  }
+  .kc-nl .kc-nl-chip {
+    padding-inline: 2px;
   }
 }
 
-/* 看板的格子矮（1366×768 一格约 260px）：刚封上的那一行、时间条的高让给名单。 */
+/* 看板的格子矮（1366×768 一格约 260px）：时间条矮一点，高让给名单。 */
 @media (height < 860px) {
-  .kc-board-tile:not(.is-max) .kc-nl-just,
-  .kc-board-tile:not(.is-max) .kc-nl-key {
-    display: none;
-  }
   .kc-board-tile:not(.is-max) .kc-nl-time {
     height: 38px;
   }

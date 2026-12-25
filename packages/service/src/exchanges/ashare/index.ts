@@ -311,11 +311,13 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   // 熔断原因里「暂停到几点」写北京时间（A 股的钟，UTC+8、没有夏令时；#1801：原先写 UTC，看 A 股的人对不上）。
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 拼进失败原因的时区名，同下面各请求口的名字
   const common = { fetch: options.fetch, now: options.now, zone: { name: '北京时间', offsetMs: 8 * 3_600_000 } }
+  const tencentCooling = new Map<string, number>()
   const tencent = createTencent(
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     createProvider({ ...common, name: '腾讯行情', gapMs: TENCENT_GAP_MS }),
     { kline: endpoints.tencentKline, quote: endpoints.tencentQuote },
     options.now,
+    tencentCooling,
   )
   // 东方财富按域名分请求口（见文件头）：每个口串行、至少 1.2 秒加抖动（#447 调研笔记第 2 节的限频）。名字拼进失败原因，看得出是哪一族坏了。
   const eastmoneyOf = (name: string) => createProvider({ ...common, name, gapMs: EASTMONEY_GAP_MS, jitterMs: 400 })
@@ -455,6 +457,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     createProvider({ ...common, name: '腾讯分时', gapMs: TENCENT_GAP_MS }),
     { kline: endpoints.tencentKline, quote: endpoints.tencentQuote },
     options.now,
+    tencentCooling,
   )
   const nearLimit = createNearLimit({
     tencent: nearTencent,

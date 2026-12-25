@@ -34,7 +34,7 @@ export type DailyJob = {
   key: string
   /** 取那一天的表；要经过存档（archive.through），取到就存下了。 */
   load(date: string): Promise<DatasetTable>
-  /** 上游只有最近一个交易日的：往日没存上就不再问。 */
+  /** 上游只有最近一个交易日的：往日没存上就不再问；当天存下的不全（source.incomplete），过一会儿再补。 */
   latestOnly?: boolean
   /**
    * 不让位给前台请求。页面跟存档共用同一次取数的要写：后台的取数排在所有前台请求后面，页面搭上它就一直等
@@ -72,20 +72,28 @@ export function startDailyArchive(options: DailyOptions): () => void {
   const settled = new Map<string, number>()
   const running = new Set<() => Promise<void>>()
 
-  async function attempt(date: string, key: string, run: () => Promise<unknown>, urgent = false) {
+  async function attempt(date: string, key: string, run: () => Promise<unknown>, urgent = false, refill = false) {
     const id = `${date}/${key}`
     if ((settled.get(id) ?? -Infinity) > clock.now()) return
     try {
-      if (!(await archive.read(date, key))) {
+      const stored = await archive.read(date, key)
+      let left = refill ? stored?.source.incomplete : undefined
+      if (!stored || left) {
         // 存档是后台的事（priority.ts）：启动时要把最近 30 天补一遍，上百个请求走东方财富、同花顺各自的串行队列。
         // 不标后台的话，用户正在看的池子、板块、涨跌分布得跟它一个一个轮着排（2026-11-11 实测：板块行情从 86 秒拖到 150 秒）。
         // 竞价快照错过那一分钟就补不回来，不让位给前台请求（urgent）；别的存档都是后台的事。
         await (urgent ? run() : runInBackground(run))
-        log?.(`A 股存档：存下了 ${date} 的 ${key}`)
+        // 取到了不等于存下了（用了收盘前的缓存、写盘失败、表不全）：读回来有才算。
+        const saved = await archive.read(date, key)
+        if (!saved) throw new Error('取到了，但没有存下')
+        left = refill ? saved.source.incomplete : undefined
+        log?.(`A 股存档：存下了 ${date} 的 ${key}${left ? `，还不全（${left}），过 30 分钟再补` : ''}`)
       }
-      settled.set(id, Infinity)
+      settled.set(id, left ? clock.now() + RETRY_MS : Infinity)
     } catch (error) {
-      const gone = error instanceof WireError && error.reason?.code === 'non_trading_day'
+      const gone =
+        error instanceof WireError &&
+        (error.reason?.code === 'non_trading_day' || error.reason?.code === 'source_unsupported')
       settled.set(id, gone ? Infinity : clock.now() + RETRY_MS)
       log?.(`A 股存档：${date} 的 ${key} 这次没存上${gone ? '，上游没有这一天，不再问' : '，过 30 分钟再试'}`, error)
     }
@@ -105,7 +113,8 @@ export function startDailyArchive(options: DailyOptions): () => void {
     const days = recentTradingDays(today).filter((date) => at >= settledAt(date))
     for (const date of days) {
       for (const job of options.jobs)
-        if (!job.latestOnly || date === days.at(-1)) await attempt(date, job.key, () => job.load(date), job.urgent)
+        if (!job.latestOnly || date === days.at(-1))
+          await attempt(date, job.key, () => job.load(date), job.urgent, job.latestOnly)
     }
   }
 

@@ -360,6 +360,11 @@ msgstr "{0} 倍"
 msgid "{0} 元"
 msgstr "{0} 元"
 
+#. placeholder {0}: clockOfMinute(item.later.hit!)
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "{0} 先碰过板，中间打开过"
+msgstr "{0} 先碰过板，中间打开过"
+
 #. placeholder {0}: from!.slice(0, 5)
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "{0} 全天"
@@ -374,11 +379,6 @@ msgstr "{0} 公告"
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
-
-#. placeholder {0}: clockOfMinute(later.hit)
-#: src/analysis/adapters/NearLimitView.tsx
-msgid "{0} 又开了"
-msgstr "{0} 又开了"
 
 #. placeholder {0}: first.sealed.length
 #. placeholder {0}: group.count
@@ -419,7 +419,7 @@ msgstr "{0} 家"
 msgid "{0} 对比 {1}"
 msgstr "{0} 对比 {1}"
 
-#. placeholder {0}: clockOfMinute(later.hit)
+#. placeholder {0}: clockOfMinute(later.sealed)
 #. placeholder {0}: clockOfMinute(stock.minute)
 #: src/analysis/adapters/NearLimitView.tsx
 #: src/analysis/adapters/ThemeLanesView.tsx
@@ -558,6 +558,11 @@ msgstr "{0} 的预设"
 #: src/analysis/script/study.ts
 msgid "{0} 的颜色"
 msgstr "{0} 的颜色"
+
+#. placeholder {0}: clockOfMinute(later.hit)
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "{0} 碰过"
+msgstr "{0} 碰过"
 
 #. placeholder {0}: prefs.toastSeconds
 #: src/shell/alerts/AlertSettingsPage.tsx
@@ -2731,10 +2736,6 @@ msgstr "2×2 四张图表，同在联动组 A，各自切周期"
 msgid "20 日"
 msgstr "20 日"
 
-#: src/analysis/adapters/NearLimitView.tsx
-msgid "20% 的"
-msgstr "20% 的"
-
 #: src/connections/agent/alice-sim.ts
 msgid "24 小时成交额"
 msgstr "24 小时成交额"
@@ -4902,6 +4903,10 @@ msgstr "一个账户最多记 {MAX_MARGIN_SETTINGS} 个品种的保证金设置"
 msgid "一个题材一条跑道，涨停的票按封板时刻落在上面：拖时间往回看那时哪个题材最多、谁带头、后来有没有人跟；每条带最近 5 天的只数"
 msgstr "一个题材一条跑道，涨停的票按封板时刻落在上面：拖时间往回看那时哪个题材最多、谁带头、后来有没有人跟；每条带最近 5 天的只数"
 
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "一分钟之内碰一下又打开的，不知道是哪一分钟，往回拖时不算"
+msgstr "一分钟之内碰一下又打开的，不知道是哪一分钟，往回拖时不算"
+
 #: src/connections/agent/alice-sim.ts
 msgid "一句话"
 msgstr "一句话"
@@ -6341,6 +6346,10 @@ msgstr "今天的值 ±30%"
 msgid "今天的监控事件"
 msgstr "今天的监控事件"
 
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "今天碰过"
+msgstr "今天碰过"
+
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "今天跌停"
 msgstr "今天跌停"
@@ -7595,8 +7604,8 @@ msgstr "关闭面板前确认"
 
 #. placeholder {0}: moment.again
 #: src/analysis/adapters/NearLimitView.tsx
-msgid "其中炸过又冲的 {0} 只"
-msgstr "其中炸过又冲的 {0} 只"
+msgid "其中炸过板的 {0} 只"
+msgstr "其中炸过板的 {0} 只"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -8322,6 +8331,11 @@ msgstr "刚刚有人建了同名的数据源，没有覆盖它"
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "刚封上"
 msgstr "刚封上"
+
+#. placeholder {0}: just.length
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "刚封上 {0} 只"
+msgstr "刚封上 {0} 只"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "刚才"
@@ -9426,8 +9440,8 @@ msgid "execution.reduceOnly.noExits"
 msgstr "只减仓的单不能带止盈止损"
 
 #: src/analysis/near-limit-tool.ts
-msgid "只列今天最高价离涨停到过 3% 以内的票，每分钟看一次价格；到了涨停价就算碰板，不看封单。「到过这么近的」数的是今天的票，开盘就在涨停价上的不算。"
-msgstr "只列今天最高价离涨停到过 3% 以内的票，每分钟看一次价格；到了涨停价就算碰板，不看封单。「到过这么近的」数的是今天的票，开盘就在涨停价上的不算。"
+msgid "只列今天最高价离涨停到过 3% 以内的票，每分钟看一次价格；到了涨停价就算碰板，不看封单；一分钟之内碰一下又打开的，往回拖时不算。「到过这么近的」数的是今天的票，开盘就在涨停价上的，打开以后才算。"
+msgstr "只列今天最高价离涨停到过 3% 以内的票，每分钟看一次价格；到了涨停价就算碰板，不看封单；一分钟之内碰一下又打开的，往回拖时不算。「到过这么近的」数的是今天的票，开盘就在涨停价上的，打开以后才算。"
 
 #: src/analysis/ashare-tools.ts
 msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
@@ -12942,8 +12956,8 @@ msgid "开盘太早，暂不估算"
 msgstr "开盘太早，暂不估算"
 
 #: src/analysis/adapters/NearLimitView.tsx
-msgid "开盘就在涨停价上的不算，追不到"
-msgstr "开盘就在涨停价上的不算，追不到"
+msgid "开盘就在涨停价上的，打开以后才算"
+msgstr "开盘就在涨停价上的，打开以后才算"
 
 #. placeholder {0}: slot('name')
 #: src/connections/agent/alice-sim.ts
@@ -15988,6 +16002,11 @@ msgstr "有新版 {version}"
 #: src/analysis/premarket-tools.ts
 msgid "有的指数上游不给报价时刻（写「—」），上游没有的指数也占一行、数是「—」。已收盘的市场写的是它收盘那一刻。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
 msgstr "有的指数上游不给报价时刻（写「—」），上游没有的指数也占一行、数是「—」。已收盘的市场写的是它收盘那一刻。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
+
+#. placeholder {0}: props.incomplete
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "有票没取到，数会偏少：{0}"
+msgstr "有票没取到，数会偏少：{0}"
 
 #. placeholder {0}: props.incomplete
 #: src/analysis/adapters/BoardRelayView.tsx

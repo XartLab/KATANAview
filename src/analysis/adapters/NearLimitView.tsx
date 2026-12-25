@@ -34,6 +34,8 @@ export type NearLimitProps = {
   day: string
   end: number
   pick: NearPick
+  /** 有几只没取到时写哪些。 */
+  incomplete?: string
   onPick?: (pick: NearPick) => void
   onStock?: (code: string) => void
 }
@@ -95,12 +97,16 @@ export function NearLimitView(props: NearLimitProps) {
     props.onPick?.({ ...props.pick, within: snapWithin(next) })
   }
 
-  const laterText = ({ later }: NearRow) =>
-    later.hit === null
-      ? t`没碰到`
-      : later.held
-        ? t`${clockOfMinute(later.hit)} 封住`
-        : t`${clockOfMinute(later.hit)} 又开了`
+  // 午休时最后一分钟是 11:30，还没到 13:00。
+  const clock = (minute: number) => (minute === end ? clockOfMinute(minute) : clockOfPull(minute))
+  const laterText = ({ later, stock }: NearRow) =>
+    later.sealed !== null
+      ? t`${clockOfMinute(later.sealed)} 封住`
+      : later.hit !== null
+        ? t`${clockOfMinute(later.hit)} 碰过`
+        : stock.flash
+          ? t`今天碰过`
+          : t`没碰到`
 
   const row = (item: NearRow) => {
     const { stock, gap, from, burst, touched, on } = item
@@ -115,6 +121,10 @@ export function NearLimitView(props: NearLimitProps) {
       t`离涨停 ${gap.toFixed(2)}%`,
       burst !== null && t`近 3 分钟成交是今天平均的 ${burstText}`,
       touched && t`碰过板又开了`,
+      back &&
+        item.later.sealed !== null &&
+        item.later.hit !== item.later.sealed &&
+        t`${clockOfMinute(item.later.hit!)} 先碰过板，中间打开过`,
     ]
     return (
       <li key={stock.code} data-key={stock.code}>
@@ -140,7 +150,7 @@ export function NearLimitView(props: NearLimitProps) {
           </span>
           <span>{gap.toFixed(2)}%</span>
           {back ? (
-            <span className="kc-nl-later" data-hit={(item.later.hit !== null && item.later.held) || undefined}>
+            <span className="kc-nl-later" data-hit={item.later.sealed !== null || undefined}>
               {laterText(item)}
             </span>
           ) : (
@@ -179,7 +189,9 @@ export function NearLimitView(props: NearLimitProps) {
           aria-pressed={props.pick.wide}
           title={t`算上创业板、科创板、北交所：涨 20% 或 30% 才停`}
           onClick={() => props.onPick?.({ ...props.pick, wide: !props.pick.wide })}
-        >{t`20% 的`}</button>
+        >
+          20%
+        </button>
         <button
           type="button"
           className="kc-nl-chip"
@@ -198,12 +210,12 @@ export function NearLimitView(props: NearLimitProps) {
             setPlaying(!playing)
           }}
         />
-        <span className="kc-br-clock">{`${props.day.slice(5)} ${clockOfPull(end)}`}</span>
+        <span className="kc-br-clock">{`${props.day.slice(5)} ${clock(end)}`}</span>
       </div>
 
       <div className="kc-nl-say" data-testid="near-limit-say">
         <p>
-          <b>{clockOfPull(m)}</b>
+          <b>{clock(m)}</b>
           <span>
             {t`离涨停 ${withinText} 以内`}{' '}
             <strong>
@@ -211,15 +223,15 @@ export function NearLimitView(props: NearLimitProps) {
             </strong>{' '}
             {t`只`}
           </span>
-          {moment.again > 0 && <span className="kc-nl-again">{t`其中炸过又冲的 ${moment.again} 只`}</span>}
+          {moment.again > 0 && <span className="kc-nl-again">{t`其中炸过板的 ${moment.again} 只`}</span>}
         </p>
         <p>
           {came.count === 0 ? (
             <span>{t`今天还没有票到过这么近`}</span>
           ) : (
             <>
-              <span title={t`开盘就在涨停价上的不算，追不到`}>{t`到过这么近的 ${came.count} 只`}</span>
-              <span>
+              <span title={t`开盘就在涨停价上的，打开以后才算`}>{t`到过这么近的 ${came.count} 只`}</span>
+              <span title={t`一分钟之内碰一下又打开的，不知道是哪一分钟，往回拖时不算`}>
                 {t`碰到板`}{' '}
                 <strong>
                   <PulledNumber text={String(came.hit)} value={came.hit} pulled={pulled} />
@@ -235,6 +247,8 @@ export function NearLimitView(props: NearLimitProps) {
           )}
         </p>
       </div>
+
+      {props.incomplete !== undefined && <p className="kc-nl-gap">{t`有票没取到，数会偏少：${props.incomplete}`}</p>}
 
       <div className="kc-dt-scroll kc-nl-scroll">
         <div className="kc-nl-sheet">
@@ -289,7 +303,7 @@ export function NearLimitView(props: NearLimitProps) {
       </div>
 
       <p className="kc-nl-just" data-testid="near-limit-just">
-        <span>{t`刚封上`}</span>
+        <span>{just.length > 1 ? t`刚封上 ${just.length} 只` : t`刚封上`}</span>
         {just.length === 0 && <span>—</span>}
         {just.map(({ stock, minute }) => (
           <button key={stock.code} type="button" onClick={() => props.onStock?.(stock.code)}>

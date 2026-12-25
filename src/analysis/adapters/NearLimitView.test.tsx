@@ -12,7 +12,7 @@ beforeAll(() => activateLocale('zh-CN'))
 const row = (name: string, prevStreak: number, trail: (number | null)[][]) => ({
   symbol: `${name}.SZ`,
   name,
-  limitPercent: 10,
+  limitPercent: 0.1,
   prevStreak,
   trail: JSON.stringify(trail),
 })
@@ -49,7 +49,7 @@ const text = (props: Partial<NearLimitProps> = {}) => {
 describe('快要封板的票', () => {
   it('答案：门槛以内几只、炸过又冲的几只、到过这么近的后来怎样；刚封上的写几点', () => {
     const say = text()
-    expect(say).toContain('15:00 离涨停 1.5% 以内 2 只 其中炸过又冲的 1 只')
+    expect(say).toContain('15:00 离涨停 1.5% 以内 2 只 其中炸过板的 1 只')
     expect(say).toContain('到过这么近的 3 只 碰到板 2 封到收盘 1')
     expect(say).toContain('乙 2 板 炸过 0.50%')
     expect(say).toContain('刚封上 丙 14:55')
@@ -57,6 +57,11 @@ describe('快要封板的票', () => {
   it('还没收盘写「现在封着」；一只都没到过就直说', () => {
     expect(text({ end: 236 })).toContain('现在封着 1')
     expect(text({ pick: { ...NEAR_PICK, tier: 3 } })).toContain('今天还没有票到过这么近')
+  })
+  it('午休时写 11:30，不写还没到的 13:00；有票没取到要说', () => {
+    expect(text({ end: 120 })).toContain('12-25 11:30')
+    expect(text({ end: 120 })).not.toContain(' 13:00 离涨停')
+    expect(text({ incomplete: '有 3 只的分时没取到' })).toContain('有票没取到，数会偏少：有 3 只的分时没取到')
   })
   it('没有票写原因', () => {
     expect(text({ stocks: [] })).toBe(' 今天没有 ')

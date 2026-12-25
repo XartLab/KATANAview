@@ -1110,10 +1110,18 @@ test('ashare-tools-near-limit', async ({ page }) => {
   await expect(within).toHaveAttribute('aria-valuetext', '1.5%', { timeout: 20_000 })
   await expect(page.getByTestId('near-limit-say')).toContainText('到过这么近的')
 
+  // 「20%」关掉，数要跟着变（单位换算错过一次，按了没反应）。
+  const say = page.getByTestId('near-limit-say')
+  const all = (await say.textContent())!
+  await near.getByRole('button', { name: '20%' }).click()
+  await expect(say).not.toHaveText(all)
+  await near.getByRole('button', { name: '20%' }).click()
+  await expect(say).toHaveText(all)
+
   await time.press('Home')
   for (let i = 0; i < 6; i++) await time.press('Shift+ArrowRight')
   await expect(page.getByTestId('near-limit-say')).toContainText('这时封着')
-  await expect(near.locator('.kc-nl-later').first()).toHaveText(/封住|又开了|没碰到/)
+  await expect(near.locator('.kc-nl-later').first()).toHaveText(/封住|碰过|没碰到/)
 
   const grip = (await within.boundingBox())!
   await expect(near.locator('.kc-nl-row[data-on]')).not.toHaveCount(0)

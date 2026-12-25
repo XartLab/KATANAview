@@ -360,6 +360,11 @@ msgstr "{0}×"
 msgid "{0} 元"
 msgstr "CNY {0}"
 
+#. placeholder {0}: clockOfMinute(item.later.hit!)
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "{0} 先碰过板，中间打开过"
+msgstr "first reached the limit at {0}, then reopened"
+
 #. placeholder {0}: from!.slice(0, 5)
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "{0} 全天"
@@ -374,11 +379,6 @@ msgstr "Announced {0}"
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
-
-#. placeholder {0}: clockOfMinute(later.hit)
-#: src/analysis/adapters/NearLimitView.tsx
-msgid "{0} 又开了"
-msgstr "{0}, reopened"
 
 #. placeholder {0}: first.sealed.length
 #. placeholder {0}: group.count
@@ -419,7 +419,7 @@ msgstr "{0}"
 msgid "{0} 对比 {1}"
 msgstr "{0} vs {1}"
 
-#. placeholder {0}: clockOfMinute(later.hit)
+#. placeholder {0}: clockOfMinute(later.sealed)
 #. placeholder {0}: clockOfMinute(stock.minute)
 #: src/analysis/adapters/NearLimitView.tsx
 #: src/analysis/adapters/ThemeLanesView.tsx
@@ -558,6 +558,11 @@ msgstr "{0}'s presets"
 #: src/analysis/script/study.ts
 msgid "{0} 的颜色"
 msgstr "{0} color"
+
+#. placeholder {0}: clockOfMinute(later.hit)
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "{0} 碰过"
+msgstr "{0} touch"
 
 #. placeholder {0}: prefs.toastSeconds
 #: src/shell/alerts/AlertSettingsPage.tsx
@@ -2731,10 +2736,6 @@ msgstr "Four charts in a 2×2 grid, all in link group A, each with its own timef
 msgid "20 日"
 msgstr "20 days"
 
-#: src/analysis/adapters/NearLimitView.tsx
-msgid "20% 的"
-msgstr "20% limit"
-
 #: src/connections/agent/alice-sim.ts
 msgid "24 小时成交额"
 msgstr "24h turnover"
@@ -4902,6 +4903,10 @@ msgstr "An account records margin settings for at most {MAX_MARGIN_SETTINGS} ins
 msgid "一个题材一条跑道，涨停的票按封板时刻落在上面：拖时间往回看那时哪个题材最多、谁带头、后来有没有人跟；每条带最近 5 天的只数"
 msgstr "One lane per theme, with limit-ups placed at the minute they sealed. Drag time back to see which theme had the most, who led and who followed. Each lane shows its count for the past 5 days"
 
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "一分钟之内碰一下又打开的，不知道是哪一分钟，往回拖时不算"
+msgstr "A touch shorter than a minute has no known time, so it is left out when you drag back"
+
 #: src/connections/agent/alice-sim.ts
 msgid "一句话"
 msgstr ""
@@ -6341,6 +6346,10 @@ msgstr "Within ±30% of the day's value"
 msgid "今天的监控事件"
 msgstr "today's monitor events"
 
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "今天碰过"
+msgstr "Touched"
+
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "今天跌停"
 msgstr "Limit-down today"
@@ -7595,8 +7604,8 @@ msgstr "Confirm before closing panels"
 
 #. placeholder {0}: moment.again
 #: src/analysis/adapters/NearLimitView.tsx
-msgid "其中炸过又冲的 {0} 只"
-msgstr "{0} reopened and trying again"
+msgid "其中炸过板的 {0} 只"
+msgstr "{0} of them reopened today"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -8322,6 +8331,11 @@ msgstr "A source with this ID was just created elsewhere; it was not overwritten
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "刚封上"
 msgstr "Just sealed"
+
+#. placeholder {0}: just.length
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "刚封上 {0} 只"
+msgstr "Just sealed: {0}"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "刚才"
@@ -9426,8 +9440,8 @@ msgid "execution.reduceOnly.noExits"
 msgstr "A reduce-only order can't carry take-profit or stop-loss"
 
 #: src/analysis/near-limit-tool.ts
-msgid "只列今天最高价离涨停到过 3% 以内的票，每分钟看一次价格；到了涨停价就算碰板，不看封单。「到过这么近的」数的是今天的票，开盘就在涨停价上的不算。"
-msgstr "Lists only stocks whose high came within 3% of the limit today, checked once a minute. Touching the limit price counts as reaching it, whatever the queue. Counts cover today and exclude stocks that opened at the limit."
+msgid "只列今天最高价离涨停到过 3% 以内的票，每分钟看一次价格；到了涨停价就算碰板，不看封单；一分钟之内碰一下又打开的，往回拖时不算。「到过这么近的」数的是今天的票，开盘就在涨停价上的，打开以后才算。"
+msgstr "Lists only stocks whose high came within 3% of the limit today, checked once a minute. Touching the limit price counts as reaching it, whatever the queue; a touch shorter than a minute is left out when you drag back. Counts cover today; stocks that opened at the limit count only after they reopen."
 
 #: src/analysis/ashare-tools.ts
 msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
@@ -12942,8 +12956,8 @@ msgid "开盘太早，暂不估算"
 msgstr "Too early after the open to estimate"
 
 #: src/analysis/adapters/NearLimitView.tsx
-msgid "开盘就在涨停价上的不算，追不到"
-msgstr "Excludes stocks that opened at the limit, which cannot be bought"
+msgid "开盘就在涨停价上的，打开以后才算"
+msgstr "Stocks that opened at the limit count only after they reopen"
 
 #. placeholder {0}: slot('name')
 #: src/connections/agent/alice-sim.ts
@@ -15990,6 +16004,11 @@ msgid "有的指数上游不给报价时刻（写「—」），上游没有的�
 msgstr "Some indices come without a quote time from upstream (shown as \"—\"), and indices upstream does not have still take a row with \"—\" values. A closed market shows the moment it closed. Data comes from Tencent and Sina quote pages (public web data, not an official API)."
 
 #. placeholder {0}: props.incomplete
+#: src/analysis/adapters/NearLimitView.tsx
+msgid "有票没取到，数会偏少：{0}"
+msgstr "Some stocks are missing, so counts run low: {0}"
+
+#. placeholder {0}: props.incomplete
 #: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
@@ -18738,7 +18757,7 @@ msgstr "Not created: {0}, {1}"
 
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "没碰到"
-msgstr "Never got there"
+msgstr "No touch"
 
 #. placeholder {0}: result.message
 #: src/shell/agents/PendingQueueDialog.tsx

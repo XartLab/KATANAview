@@ -14,8 +14,8 @@ describe('离涨停还差多少', () => {
     expect(nearGap(1099.99, 1100)).toBe(0.01)
   })
 
-  it('一直封着、一直远的分钟不重复记；炸开、走远都各记一个点', () => {
-    const prices = [9, 9.1, 10.8, 11, 11, 11, 10.9, 10.9, 11].map((price, minute) => ({
+  it('一直封着、一直远的分钟不重复记，离开之前的 3 分钟照写；炸开、走远都各记一个点', () => {
+    const prices = [9, 9.1, 10.8, 11, 11, 11, 11, 11, 10.9, 10.9, 11, 11].map((price, minute) => ({
       minute,
       price,
       amount: minute,
@@ -23,11 +23,15 @@ describe('离涨停还差多少', () => {
     const trail = nearTrail(prices, 11)
     expect(trail).toEqual([
       [0, null, 0],
+      [1, null, 1],
       [2, 1.85, 2],
       [3, 0, 3],
-      [6, 0.92, 6],
-      [7, 0.92, 7],
-      [8, 0, 8],
+      [5, 0, 5],
+      [6, 0, 6],
+      [7, 0, 7],
+      [8, 0.92, 8],
+      [9, 0.92, 9],
+      [10, 0, 10],
     ])
     expect(readNearTrail(JSON.stringify(trail))).toEqual(trail)
   })

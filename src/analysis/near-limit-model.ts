@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { NEAR_WINDOW, readNearTrail } from '@katanaview/market/cn-near-limit'
+import { NEAR_BURST, NEAR_WINDOW, readNearTrail } from '@katanaview/market/cn-near-limit'
 import { flagsOf } from '@katanaview/market/rules'
 import type { TableRow } from './table-rows'
 
@@ -8,10 +8,8 @@ import type { TableRow } from './table-rows'
 export { NEAR_WINDOW }
 /** 门槛能拖的范围与一格（%）。 */
 export const WITHIN = { min: 0.2, max: NEAR_WINDOW, step: 0.1 } as const
-/** 往回看几分钟算「在靠近」；尾巴画的也是这一段。 */
+/** 往回看几分钟算「在靠近」；尾巴画的也是这一段。待定，没有测过（#2453），下同。 */
 export const TAIL = 5
-/** 量能看最近几分钟。 */
-const BURST = 3
 /** 刚封上：几分钟以内。 */
 const JUST = 10
 
@@ -29,7 +27,9 @@ export type NearStock = {
   wide: boolean
   /** 每一分钟（0–240）离涨停还差多少（%）；null 是还远或者还没有数。 */
   gaps: readonly (number | null)[]
-  /** 每一分钟为止的成交额（元）。 */
+  /** 今天最高价到过涨停价，可每分钟的价里没有：一分钟之内碰了一下又打开，不知道是哪一分钟。 */
+  flash: boolean
+  /** 每一分钟为止的成交额（元）；没存那一分钟的是 null，不拿前一个点顶（封着时会省掉很多分钟）。 */
   sums: readonly (number | null)[]
 }
 
@@ -49,16 +49,19 @@ export function nearStocks(rows: readonly TableRow[], end: number): NearStock[] 
       while (next < trail.length && trail[next]![0] <= m) next++
       const point = trail[next - 1]
       gaps.push(point ? point[1] : null)
-      sums.push(point ? point[2] : null)
+      sums.push(point && point[0] === m ? point[2] : null)
     }
     const streak = numberOf(row.prevStreak)
+    const [high, limit] = [numberOf(row.high), numberOf(row.limitPrice)]
     return [
       {
         code,
         name,
         tier: streak === null ? null : streak + 1,
         st: flagsOf(name).length > 0,
-        wide: (numberOf(row.limitPercent) ?? 10) > 10,
+        // 单位是 % 的列进界面前换成了小数（functions.ts 的 ratioFields）：20% 是 0.2。
+        wide: (numberOf(row.limitPercent) ?? 0.1) > 0.105,
+        flash: high !== null && limit !== null && high >= limit - 0.0005 && !gaps.includes(0),
         gaps,
         sums,
       },
@@ -82,8 +85,8 @@ export type NearRow = {
   touched: boolean
   /** 在门槛以内。 */
   on: boolean
-  /** 这一分钟以后：第一次碰板是第几分钟（没有是 null）、到最后还在不在板上。 */
-  later: { hit: number | null; held: boolean }
+  /** 这一分钟以后：第一次碰板是第几分钟（没有是 null）；最后还在板上的，最后一次封上是第几分钟（不在板上是 null）。 */
+  later: { hit: number | null; sealed: number | null }
 }
 
 export type NearMoment = {
@@ -93,15 +96,22 @@ export type NearMoment = {
   again: number
   /** 最近几分钟刚封上的，新的在前。 */
   just: readonly { stock: NearStock; minute: number }[]
-  /** 到这一分钟为止，今天到过这么近的：几只、碰到板的几只、这时在板上的几只。开盘就在板上的不算，追不到。 */
+  /** 到这一分钟为止，今天到过这么近的：几只、碰到板的几只、这时在板上的几只。开盘就在板上的从打开以后算起，一直没开的不算，追不到。 */
   came: { count: number; hit: number; held: number }
 }
 
 function burstAt({ sums }: NearStock, m: number): number | null {
-  const from = m - BURST
+  const from = m - NEAR_BURST
   const [now, then] = [sums[m], sums[from]]
   if (from < 1 || now == null || then == null || !(then > 0)) return null
-  return (now - then) / BURST / (then / (from + 1))
+  return (now - then) / NEAR_BURST / (then / (from + 1))
+}
+
+/** 到第 m 分钟还在板上：这一次是第几分钟封上的。 */
+function sealedSince(gaps: NearStock['gaps'], m: number): number {
+  let minute = m
+  while (minute > 0 && gaps[minute - 1] === 0) minute--
+  return minute
 }
 
 export function nearAt(stocks: readonly NearStock[], m: number, within: number): NearMoment {
@@ -112,15 +122,18 @@ export function nearAt(stocks: readonly NearStock[], m: number, within: number):
     const { gaps } = stock
     const gap = gaps[m] ?? null
     const before = gaps.slice(0, m + 1)
-    const touched = before.includes(0)
-    if (gaps[0] !== 0 && before.some((value) => value !== null && value <= within)) {
+    // 碰了一下的不知道是哪一分钟，只在看最新一分钟时算进去；往回看不能提前说。
+    const flash = stock.flash && m === gaps.length - 1
+    const touched = flash || before.includes(0)
+    const opened = before.findIndex((value) => value !== 0)
+    const chased = opened < 0 ? [] : before.slice(opened)
+    if (flash || chased.some((value) => value !== null && value <= within)) {
       came.count++
-      if (touched) came.hit++
+      if (flash || chased.includes(0)) came.hit++
       if (gap === 0) came.held++
     }
     if (gap === 0) {
-      let minute = m
-      while (minute > 0 && gaps[minute - 1] === 0) minute--
+      const minute = sealedSince(gaps, m)
       if (minute > 0 && m - minute < JUST) just.push({ stock, minute })
       continue
     }
@@ -133,7 +146,10 @@ export function nearAt(stocks: readonly NearStock[], m: number, within: number):
       burst: burstAt(stock, m),
       touched,
       on: gap <= within,
-      later: { hit: hit < 0 ? null : hit, held: gaps.at(-1) === 0 },
+      later: {
+        hit: hit < 0 ? null : hit,
+        sealed: gaps.at(-1) === 0 ? sealedSince(gaps, gaps.length - 1) : null,
+      },
     })
   }
   rows.sort((a, b) => a.gap - b.gap || (a.stock.code < b.stock.code ? -1 : 1))
