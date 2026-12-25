@@ -40,6 +40,7 @@ const VIEW_NAMES: Readonly<Record<string, ReturnType<typeof msg>>> = {
   ThemeCards: msg`题材卡`,
   LimitTimeline: msg`涨停时间线`,
   Sentiment: msg`情绪温度`,
+  Terrain: msg`地形`,
 }
 
 /** 组件在界面上的名字；没登记的原样写组件名。 */
@@ -151,6 +152,18 @@ const BINDERS: Readonly<Record<string, Binder>> = {
     roles.time && roles.name
       ? { label: bind.title, rows: bind.rows, timeField: roles.time.name, labelField: roles.name.name }
       : null,
+  // 地形只进 matrix 形状的候选（shapes.ts）：每个 value 是一列。合计（total）是各列的和，跟单日的数放一起会把别的柱子压平，不画。
+  Terrain: (roles, bind) => {
+    const values = roles.values.filter((field) => field.type === 'number' && field.name !== 'total')
+    return roles.name && values.length > 1
+      ? {
+          label: bind.title,
+          rows: bind.rows,
+          nameField: roles.name.name,
+          valueFields: values.map((field) => ({ field: field.name, label: bind.label(field) })),
+        }
+      : null
+  },
 }
 
 /** 换了以后原来组件上哪些属性跟着带过去（目标组件认的才带）：联动、排序、截几行。 */
@@ -161,6 +174,8 @@ const CARRY: Readonly<Record<string, readonly string[]>> = {
   // 矩形树的 limit 是色例两端，不是行数，不带；它不做排序。
   Treemap: ['link', 'linkAs'],
   Feed: ['link', 'linkAs', 'limit'],
+  // 列头用表格写的名字（「前 1 日」「当日」）；计数以外的列它自己不画。
+  Terrain: ['columns', 'limit', 'empty'],
 }
 
 /** 筛选用的属性（配 FilterPills、板块联动）：只有表与分组列表认；原来的组件带着它们，就只能在这两个之间换，不然筛选悄悄失效。 */

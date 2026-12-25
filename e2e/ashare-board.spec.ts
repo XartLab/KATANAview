@@ -520,3 +520,57 @@ test('复盘总结的四段条：四格各有涨跌、形态与成交占比，�
     await expect(tile(page, '复盘总结').getByRole('group', { name: `${name} 四个时段` })).toBeVisible()
   expect(errors).toEqual([])
 })
+
+// 题材轮动换成地形（#3133）：画布里的柱子读不到，用件自己的读屏播报与表格核对画的是同一份数，用画面变没变核对看法真的切了。
+test('题材轮动换成地形：平面与立体来回切，悬停读出题材与只数，点柱子推近，换回表格', async ({ page }) => {
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await openBoard(page)
+  await tile(page, '热门板块').getByRole('tab', { name: '题材轮动' }).click()
+  const theme = tile(page, '题材轮动')
+  const firstRow = theme.locator('[data-row]').first().locator('[data-col]')
+  await expect(firstRow.first()).toHaveText('模拟题材 A')
+  const today = (await firstRow.nth(5).textContent())!.trim()
+
+  const choose = async (view: string | RegExp) => {
+    await theme.getByRole('button', { name: '「题材轮动」的画法' }).click()
+    await page.getByRole('menuitemradio', { name: view }).click()
+  }
+  await choose('地形')
+  const canvas = theme.locator('[data-slot="heat-terrain-canvas"]')
+  const readout = theme.locator('[data-slot="heat-terrain-readout"]')
+  await expect(canvas).toBeVisible()
+  // 图用满这一格：画布有真实的高，不撑出格子。
+  const box = (await canvas.boundingBox())!
+  const cell = (await theme.boundingBox())!
+  expect(box.height).toBeGreaterThan(120)
+  expect(box.y + box.height).toBeLessThanOrEqual(cell.y + cell.height)
+
+  // 键盘第一下落在第一行最新一天，读出来的跟表格那一格一样。
+  await theme.getByRole('group', { name: '题材轮动' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(readout).toHaveText(`模拟题材 A 当日 ${today}`)
+  await page.keyboard.press('Enter')
+  await expect(theme.getByRole('button', { name: '复位' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(theme.getByRole('button', { name: '复位' })).toHaveCount(0)
+
+  const pixels = () => canvas.evaluate((node) => (node as HTMLCanvasElement).toDataURL())
+  const settled = async () => {
+    let last = ''
+    await expect.poll(async () => last === (last = await pixels())).toBe(true)
+    return last
+  }
+  const terrain = await settled()
+  await theme.getByRole('button', { name: '平面' }).click()
+  await expect.poll(pixels).not.toBe(terrain)
+  await settled()
+  await theme.getByRole('button', { name: '立体' }).click()
+  await expect.poll(pixels, { timeout: 5000 }).toBe(terrain)
+
+  await choose(/表格（默认）/)
+  await expect(theme.locator('[role="columnheader"]').first()).toHaveText('题材')
+  await expect(canvas).toHaveCount(0)
+  expect(errors).toEqual([])
+})

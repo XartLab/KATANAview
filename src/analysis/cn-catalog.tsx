@@ -27,6 +27,7 @@ import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
 import { createBoardRotationComponents } from './board-rotation-catalog'
 import { createBoardStrengthComponents } from './board-strength-catalog'
+import { createTerrainComponents } from './terrain-catalog'
 import { createDigestComponents } from './digest-catalog'
 import { createFinancialsComponents } from './financials-catalog'
 import { createLimitDeskComponents } from './limit-desk-catalog'
@@ -481,5 +482,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createReminderComponents(env),
     // 最强题材的池子明细（ThemePool，#3004）：登记与实现在 theme-pool-catalog.tsx。
     ...createThemePoolComponents(env),
+    // 地形（Terrain，#3133）：登记在 terrain-catalog.tsx。
+    ...createTerrainComponents(env),
   ]
 }

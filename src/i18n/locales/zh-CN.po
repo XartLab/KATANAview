@@ -8156,6 +8156,11 @@ msgstr "刷新周期"
 msgid "刻度线"
 msgstr "刻度线"
 
+#. placeholder {0}: matrix.total
+#: src/analysis/adapters/TerrainView.tsx
+msgid "前 {shown} 行，共 {0} 行"
+msgstr "前 {shown} 行，共 {0} 行"
+
 #: src/analysis/ashare-tools.ts
 msgid "前 1 日"
 msgstr "前 1 日"
@@ -8622,6 +8627,7 @@ msgstr "压力高度"
 msgid "原值"
 msgstr "原值"
 
+#: src/analysis/adapters/TerrainView.tsx
 #: src/connections/connect/connection-view.ts
 msgid "原因"
 msgstr "原因"
@@ -10166,6 +10172,10 @@ msgstr "地址"
 msgid "地址："
 msgstr "地址："
 
+#: src/analysis/view-switch.ts
+msgid "地形"
+msgstr "地形"
+
 #: src/analysis/board.ts
 msgid "场内 ETF 行情与场外基金的盘中估值"
 msgstr "场内 ETF 行情与场外基金的盘中估值"
@@ -10342,6 +10352,10 @@ msgstr "备用来源，口径差：{0}"
 #: src/analysis/cite-source.ts
 msgid "备用来源，口径差：{difference}"
 msgstr "备用来源，口径差：{difference}"
+
+#: src/analysis/adapters/TerrainView.tsx
+msgid "复位"
+msgstr "复位"
 
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -12279,6 +12293,10 @@ msgstr "平均高度"
 #: src/analysis/ashare-tools.ts
 msgid "平盘"
 msgstr "平盘"
+
+#: src/analysis/adapters/TerrainView.tsx
+msgid "平面"
+msgstr "平面"
 
 #: src/analysis/financials-model.ts
 msgid "年报"
@@ -14550,6 +14568,7 @@ msgstr "数据集回了 0 行"
 msgid "数据集来源"
 msgstr "数据集来源"
 
+#: src/analysis/adapters/TerrainView.tsx
 #: src/ledger/csv.ts
 #: src/shell/trade-review/TradeReview.tsx
 msgid "数量"
@@ -14846,6 +14865,10 @@ msgstr "方向"
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "方向键"
 msgstr "方向键"
+
+#: src/analysis/adapters/TerrainView.tsx
+msgid "方向键走格，回车选中，Shift 加方向键转视角，加减号缩放，Esc 复位。"
+msgstr "方向键走格，回车选中，Shift 加方向键转视角，加减号缩放，Esc 复位。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
@@ -17567,6 +17590,7 @@ msgid "没有改成上限：本机服务没有答复。"
 msgstr "没有改成上限：本机服务没有答复。"
 
 #: src/analysis/adapters/MarketHeat.tsx
+#: src/analysis/adapters/TerrainView.tsx
 msgid "没有数据"
 msgstr "没有数据"
 
@@ -19294,6 +19318,7 @@ msgstr "看板"
 msgid "看板模板"
 msgstr "看板模板"
 
+#: src/analysis/adapters/TerrainView.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "看法"
 msgstr "看法"
@@ -19606,6 +19631,10 @@ msgstr "窗口内比最高跌了这么多"
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.badWindow"
 msgstr "窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时或 1 天"
+
+#: src/analysis/adapters/TerrainView.tsx
+msgid "立体"
+msgstr "立体"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -22203,6 +22232,14 @@ msgstr "较 {0}"
 #: src/analysis/adapters/CloseCompareView.tsx
 msgid "较上一交易日"
 msgstr "较上一交易日"
+
+#: src/analysis/adapters/TerrainView.tsx
+msgid "较多"
+msgstr "较多"
+
+#: src/analysis/adapters/TerrainView.tsx
+msgid "较少"
+msgstr "较少"
 
 #: src/analysis/tools.ts
 msgid "较早一半"

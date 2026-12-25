@@ -1,0 +1,33 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「地形」件（TerrainView.tsx，#3133）。跟着格子的高走；现在用到的都是涨停只数，最高的一根取涨色。 */
+.kc-an-stack.is-column:has(.kc-ter),
+.kc-an-slot:has(.kc-ter),
+.kc-an-slot:has(.kc-ter) .k-loading-content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-ter {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+.kc-ter-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-ter-count {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ter-chart {
+  --k-ht-color: var(--pnl-up);
+
+  flex: 1;
+  height: auto;
+  min-height: 200px;
+}

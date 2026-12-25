@@ -88,6 +88,25 @@ describe('换画法的候选', () => {
     expect(treemap).not.toHaveProperty('limit')
   })
 
+  it('矩阵多一种「地形」（#3133）：五天各一列，合计不画，列头沿用表格的字；表格仍是默认', () => {
+    const rotation = definitionOf('cn-theme-rotation')
+    expect(viewCandidates(rotation, source)).toEqual(['Table', 'Terrain'])
+    const swapped = applyView(rotation, 'Terrain', source)
+    expect(checkDefinition(swapped).ok).toBe(true)
+    const terrain = component(swapped, 'table')
+    expect(terrain).toMatchObject({ component: 'Terrain', nameField: 'theme' })
+    expect((terrain.valueFields as { field: string }[]).map((item) => item.field)).toEqual([
+      'day1',
+      'day2',
+      'day3',
+      'day4',
+      'day5',
+    ])
+    expect((terrain.columns as { key: string; label: string }[]).find((item) => item.key === 'day5')!.label).toBe(
+      '当日',
+    )
+  })
+
   it('没有标可相加的字段就没有矩形树：哪怕有数值与百分比列，也不按「第一个 value」绑到价格上', () => {
     const base = [
       field('symbol', 'key', 'text'),
