@@ -89,4 +89,9 @@ describe('停下以后还留着什么', () => {
     expect(out).toContain('交易所的网页')
     expect(out).toContain('快照过期')
   })
+
+  it('回放和模拟撮合不指向交易所', () => {
+    for (const exec of ['sandbox', 'replay'])
+      expect(html(<Unattended snapshot={snapshot({ positions: [position('x')] }, exec)} current />)).toContain('模拟撮合')
+  })
 })

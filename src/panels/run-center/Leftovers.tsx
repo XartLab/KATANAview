@@ -9,7 +9,7 @@ import './leftovers.css'
 function WhereToHandle({ exec }: { exec: string }) {
   return (
     <p>
-      {exec === 'sandbox' ? (
+      {exec === 'sandbox' || exec === 'replay' ? (
         <Trans>这是引擎里的模拟撮合，账户面板和这里都不能平仓；停掉引擎后这些就清掉了。</Trans>
       ) : (
         <Trans>这里还不能平仓或撤单。要处理请到交易所的网页或 App。</Trans>
