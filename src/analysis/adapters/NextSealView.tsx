@@ -22,6 +22,7 @@ import {
   type NextStock,
   type SealPick,
 } from '../next-seal-model'
+import { useRelated } from './board-focus'
 import { PulledNumber } from './PulledNumber'
 import { useSize } from './use-size'
 import { labelWidth } from './label-width'
@@ -96,6 +97,7 @@ function GainRow({ name, gain, main }: { name: string; gain: Gain; main?: boolea
 export function NextSealView(props: NextSealProps) {
   const { t } = useLingui()
   const { stocks } = props
+  const related = useRelated()
   const [body, bodySize] = useSize<HTMLDivElement>()
   const [chart, size] = useSize<HTMLDivElement>()
   const [drag, setDrag] = useState<Pick<SealPick, 'until' | 'least'> | null>(null)
@@ -128,7 +130,10 @@ export function NextSealView(props: NextSealProps) {
   const height = Math.max(0, size.height - EDGE.top - EDGE.bottom)
   const [cellW, cellH] = [width / COLUMNS, height / ROWS]
   const wide = bodySize.width >= WIDE_MIN
-  const picked = stocks.filter((stock) => inside(stock, pick))
+  const picked = related.first(
+    stocks.filter((stock) => inside(stock, pick)),
+    (stock) => stock.code,
+  )
   const again = picked.filter((stock) => stock.again).length
   const missed = gainText(gains.miss)
   const [boxRate, allRate] = [rateOf(past.box), rateOf(past.all)]
@@ -144,6 +149,7 @@ export function NextSealView(props: NextSealProps) {
         (a, b) =>
           Number(b.stock.code === hover) - Number(a.stock.code === hover) ||
           Number(b.on) - Number(a.on) ||
+          Number(related.dim(a.stock.code)) - Number(related.dim(b.stock.code)) ||
           a.index - b.index,
       )
       .map(({ index, x, y, stock }) => ({ index, x, y, width: labelWidth(stock.name) + 2 })),
@@ -390,6 +396,7 @@ export function NextSealView(props: NextSealProps) {
                     key={stock.code}
                     type="button"
                     tabIndex={-1}
+                    {...related.mark(stock.code)}
                     className="kc-ns-dot"
                     aria-label={stock.name}
                     data-on={on || undefined}
@@ -404,7 +411,7 @@ export function NextSealView(props: NextSealProps) {
                   />
                 ))}
                 {labels.map(({ index, left, top }) => (
-                  <span key={index} className="kc-ns-name" style={{ left, top }}>
+                  <span key={index} {...related.mark(stocks[index]!.code)} className="kc-ns-name" style={{ left, top }}>
                     {stocks[index]!.name}
                   </span>
                 ))}
@@ -428,6 +435,7 @@ export function NextSealView(props: NextSealProps) {
             <button
               key={stock.code}
               type="button"
+              {...related.mark(stock.code)}
               className="kc-ns-item"
               title={[stock.name, ...stock.topics].join(' · ')}
               data-hover={stock.code === hover || undefined}

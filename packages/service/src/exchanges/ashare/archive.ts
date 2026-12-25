@@ -21,8 +21,13 @@ export type Archive = {
   /** 存档里的那张表；没有（或文件坏了）是 null。 */
   read(date: string, key: string): Promise<DatasetTable | null>
   write(date: string, key: string, table: DatasetTable): Promise<void>
-  /** 定了的那天先读存档、没有再 load 并存下；没定的直接 load。 */
-  through(key: string, date: string, load: () => Promise<DatasetTable>): Promise<DatasetTable>
+  /** 定了的那天先读存档、没有再 load 并存下；没定的直接 load。whole 说这张表全不全：存着的不全就当没有、重新问，问来的不全就不存。 */
+  through(
+    key: string,
+    date: string,
+    load: () => Promise<DatasetTable>,
+    whole?: (table: DatasetTable) => boolean,
+  ): Promise<DatasetTable>
 }
 
 const isTable = (value: unknown): value is DatasetTable => {
@@ -90,11 +95,12 @@ export function createArchive(options: {
         if (writing.get(file) === turn) writing.delete(file)
       }
     },
-    async through(key, date, load) {
+    async through(key, date, load, whole = () => true) {
       if (now() < settledAt(date)) return load()
       const stored = await archive.read(date, key)
-      if (stored) return stored
+      if (stored && whole(stored)) return stored
       const table = await load()
+      if (!whole(table)) return table
       // 存不下不影响这次的结果：记一条日志，下次再问上游。
       await archive.write(date, key, table).catch((error: unknown) => log?.(`A 股存档 ${date}/${key} 写不进去`, error))
       return table

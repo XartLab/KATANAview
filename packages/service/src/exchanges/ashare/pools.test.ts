@@ -279,6 +279,28 @@ describe('连接器', () => {
     expect(reason?.text).toContain('20260918')
   })
 
+  it('上游回的几只各写两遍、另外几只不见了：再问并起来；一直不齐就写明缺几只，不出重复行', async () => {
+    const row = (code: string) => ({ ...ZT_ROW, c: code })
+    const answer = (codes: string[]) => json({ rc: 0, data: { qdate: 20261022, pool: codes.map(row) } })
+    const bad = ['600519', '600519', '000001']
+    const make = (answers: string[][]) => {
+      let asked = 0
+      const fetch = (async () => answer(answers[Math.min(asked++, answers.length - 1)])) as typeof globalThis.fetch
+      return { asked: () => asked, source: ashareAdapter({ fetch, now: () => EVENING }).open(clock) }
+    }
+    const healed = make([bad, ['600519', '000002', '000001']])
+    const table = await healed.source.query!('cn.limitUp', {}, signal)
+    expect(table.rows.map((item) => item.symbol)).toEqual(['600519.XSHG', '000001.XSHE', '000002.XSHE'])
+    expect(table.source.incomplete).toBeUndefined()
+    expect(healed.asked()).toBe(2)
+
+    const stuck = make([bad])
+    const part = await stuck.source.query!('cn.limitUp', {}, signal)
+    expect(part.rows).toHaveLength(2)
+    expect(part.source.incomplete).toContain('2 of 3')
+    expect(stuck.asked()).toBe(3)
+  }, 30_000) // 东方财富的请求口两次之间至少 1.2 秒
+
   it('写了周末、还没到的日子、当天 09:25 之前：不发请求，直接说原因', async () => {
     const early = stubbed({ rc: 0, data: { qdate: 20261022, pool: [] } }, utc('2026-10-22T01:20:00'))
     expect((await reasonOf(early.source.query!('cn.limitUp', { date: '2026-10-22' }, signal))).reason?.code).toBe(

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useRef, useState } from 'react'
+import { useRelated } from '../adapters/board-focus'
 import { useRowSequence } from '../adapters/row-sequence'
 import { newsSourceNames } from '../news-source'
 import { formatValue, plainText, type ValueFormat } from '../format'
@@ -28,7 +29,7 @@ const FRESH_MS = 1500
 
 /**
  * 时间流（#443）：照长桥「市场异动」，一行一条：时间、名字、异动类型、数值；新的在上面。
- * 第一次画出来的不算新的；之后新出现的（按 key 字段，没给按时间加名字认）短暂高亮。形式接近成交流面板。
+ * 第一次画出来的不算新的；之后新出现的（按 key 字段，没给按时间、名字、种类与数认）短暂高亮。形式接近成交流面板。
  */
 export function FeedView({
   rows,
@@ -61,7 +62,10 @@ export function FeedView({
   // 显示时区变了要重画时间（决策记录 0023）。
   const zone = datasetZone(useDisplayZone(), exchangeZone ?? null)
   const keyOf = (row: TableRow) =>
-    fields.key ? plainText(row[fields.key]) : `${plainText(row[fields.time])}|${plainText(row[fields.name])}`
+    fields.key
+      ? plainText(row[fields.key])
+      : // 同一只票同一秒可以有两条（盘口异动先加速下跌、再触板），要带上种类与数。
+        [fields.time, fields.name, fields.type, fields.value].map((key) => (key ? plainText(row[key]) : '')).join('|')
   const scope = useRef<HTMLOListElement>(null)
   const seen = useRef<Set<string> | null>(null)
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set())
@@ -84,7 +88,11 @@ export function FeedView({
     const timer = setTimeout(() => setFresh(new Set()), FRESH_MS)
     return () => clearTimeout(timer)
   }, [fresh])
-  const sorted = [...rows].sort((a, b) => Number(b[fields.time] ?? 0) - Number(a[fields.time] ?? 0))
+  const related = useRelated()
+  const sorted = related.first(
+    [...rows].sort((a, b) => Number(b[fields.time] ?? 0) - Number(a[fields.time] ?? 0)),
+    (row) => row,
+  )
   const { current, touch } = useRowSequence(
     onRow && symbolOf ? sorted.flatMap((row) => symbolOf(row) ?? []) : null,
     scope,
@@ -105,6 +113,7 @@ export function FeedView({
         return (
           <li
             key={key}
+            {...related.mark(row)}
             className={
               [
                 fresh.has(key) ? 'is-new' : '',

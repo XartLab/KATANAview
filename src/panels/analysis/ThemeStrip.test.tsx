@@ -18,9 +18,10 @@ const ready = (rows: Extract<BoardTable, { status: 'ready' }>['rows']): BoardTab
   asOf: 0,
 })
 const none: BoardTable = { status: 'failed', reason: '没有', absent: true }
-function themesOf(name: string, today: BoardTable, previous: BoardTable = ready([])): BoardThemes {
+function themesOf(name: string, today: BoardTable, previous: BoardTable = ready([]), tencent = none): BoardThemes {
   const tables = { today, previous, pools: [ready([{ symbol: 'C', changePercent: -4 }])] }
-  return { day: '2026-12-25', tables, board: none, focus: resolveTheme(name, tables, none), strip: themeChips(tables) }
+  const focus = resolveTheme(name, tables, tencent, none)
+  return { day: '2026-12-25', tables, tencent, board: none, focus, strip: themeChips(tables) }
 }
 const today = ready([
   { symbol: 'A', reasons: '白酒', changePercent: 10 },
@@ -47,15 +48,24 @@ describe('题材条', () => {
   it('选中的按下去了，写明按什么认出几只，有取消的按钮', () => {
     const out = html(themesOf('芯片', today))
     expect(out.match(/aria-pressed="true"/g)).toHaveLength(1)
-    expect(plain(out)).toContain('只看「芯片」 认出 2 只，按涨停原因')
-    expect(out).toContain('aria-label="取消只看「芯片」"')
+    expect(plain(out)).toContain('选了「芯片」 认出 2 只，只按当天和前一个交易日的涨停原因；腾讯板块里没有同名的')
+    expect(out).toContain('aria-label="取消选中「芯片」"')
   })
 
-  it('认不出的名字：说没有筛，不说「只看」', () => {
+  it('有腾讯成分的：两个来源各几只都写出来；成分没取到写原因', () => {
+    const listed = ready([{ symbol: 'B' }, { symbol: 'X' }, { symbol: 'Y' }])
+    expect(plain(html(themesOf('芯片', today, ready([]), listed)))).toContain(
+      '认出 4 只：腾讯板块现在的成分 3 只，涨停原因写了它的 2 只（1 只不在成分里）',
+    )
+    expect(plain(html(themesOf('白色家电', today, ready([]), listed)))).toContain('这两天没有票的涨停原因写它')
+    const lost: BoardTable = { status: 'failed', reason: '上游 502' }
+    expect(plain(html(themesOf('芯片', today, ready([]), lost)))).toContain('腾讯板块没取到：上游 502')
+  })
+
+  it('认不出的名字：说没有变暗', () => {
     const out = plain(html(themesOf('某某板块', today)))
     expect(out).toContain('选了「某某板块」')
-    expect(out).toContain('没有筛')
-    expect(out).not.toContain('只看')
+    expect(out).toContain('没有变暗')
   })
 
   it('盘前还没有涨停：列昨天的，涨跌写「—」；取不到写原因', () => {
@@ -73,26 +83,27 @@ describe('格子上的那句话', () => {
   it('选中以后每一种格子都有一句，没选时都没有', () => {
     const market: ThemeLink = { kind: 'none', why: 'market' }
     const other: ThemeLink = { kind: 'none', why: 'other' }
-    expect(tileText(stocks, focus, { total: 24, kept: 3 })).toEqual({ text: '只看「芯片」：24 只里的 3 只' })
-    expect(tileText(boards, focus, { total: 9, kept: 1 })?.text).toBe('亮着的是「芯片」，别的变暗')
-    expect(tileText(boards, focus, { total: 9, kept: 0 })?.text).toBe('这格的 9 个名字里没有「芯片」，没有变暗')
-    expect(tileText(market, focus, null)?.text).toBe('这格是全市场的数，不分题材')
-    expect(tileText(other, focus, null)?.text).toBe('这格不分题材')
+    expect(tileText(stocks, focus, { total: 24, kept: 3 })).toBe('24 只里 3 只是「芯片」的，亮着；其余变暗')
+    expect(tileText(boards, focus, { total: 9, kept: 1 })).toBe('亮着的是「芯片」，别的变暗')
+    expect(tileText(boards, focus, { total: 9, kept: 0 })).toBe('这格的 9 个名字里没有「芯片」，没有变暗')
+    expect(tileText(market, focus, null)).toBe('这格是全市场的数，不分题材')
+    expect(tileText(other, focus, null)).toBe('这格不分题材')
     for (const link of [stocks, boards, market, other]) expect(tileText(link, { status: 'none' }, null)).toBeNull()
   })
 
-  it('一只都没有时盖住正文；格子里还有全市场的数时写明', () => {
-    expect(tileText(stocks, focus, { total: 15, kept: 0 })).toEqual({
-      text: '这格 15 只里没有认得出是「芯片」的票',
-      empty: true,
-    })
-    expect(tileText({ ...stocks, head: true }, focus, { total: 9, kept: 2 })?.text).toContain('全市场的')
+  it('一只都没有时写明没有它的票；快讯数几条', () => {
+    expect(tileText(stocks, focus, { total: 15, kept: 0 })).toBe('这格 15 只里没有「芯片」的票，都变暗了')
+    expect(tileText(stocks, focus, { total: 15, kept: 2 }, false)).toBe(
+      '15 只里 2 只是「芯片」的，现在列出来的里没有，都变暗了',
+    )
+    const news: ThemeLink = { kind: 'news', count: 'cn.news' }
+    expect(tileText(news, focus, { total: 50, kept: 4 })).toContain('50 条里 4 条')
   })
 
-  it('认不出、还在认：说显示的是全部', () => {
-    expect(tileText(stocks, { status: 'unknown', name: '芯片' }, { total: 9, kept: 9 })?.text).toBe(
-      '认不出「芯片」的票，显示的是全部',
+  it('认不出、还在认：说没有变暗', () => {
+    expect(tileText(stocks, { status: 'unknown', name: '芯片' }, { total: 9, kept: 0 })).toBe(
+      '认不出「芯片」的票，没有变暗',
     )
-    expect(tileText(stocks, { status: 'loading', name: '芯片' }, null)?.text).toContain('先显示全部')
+    expect(tileText(stocks, { status: 'loading', name: '芯片' }, null)).toContain('正在认')
   })
 })

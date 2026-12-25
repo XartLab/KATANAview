@@ -7,7 +7,7 @@ import { sameTheme } from '../../analysis/theme-focus'
 import { focusText, moveOf } from './theme-text'
 import type { BoardThemes } from './use-theme-focus'
 
-// 看板报头下面的一排题材（#3124）：名字、平均涨幅、涨停几只；点一下整屏只看它，再点一下取消。放不下横着滚。
+// 看板报头下面的一排题材（#3124）：名字、平均涨幅、涨停几只；点一下整屏亮出它的票、别的变暗，再点一下取消。放不下横着滚。
 
 export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (name: string) => void }) {
   const { t } = useLingui()
@@ -68,15 +68,15 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
       )}
       {name !== '' && (
         <span className="kc-theme-strip-focus" role="status">
-          <b>{focus.status === 'ready' ? t`只看「${name}」` : t`选了「${name}」`}</b>
+          <b>{t`选了「${name}」`}</b>
           <span className="kc-theme-strip-text" title={text}>
             {text}
           </span>
           <button
             type="button"
             className="kc-board-ctl"
-            aria-label={t`取消只看「${name}」`}
-            title={t`取消只看「${name}」`}
+            aria-label={t`取消选中「${name}」`}
+            title={t`取消选中「${name}」`}
             onClick={() => onPick('')}
           >
             <X aria-hidden="true" />

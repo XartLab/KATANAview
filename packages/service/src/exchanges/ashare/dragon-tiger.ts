@@ -326,18 +326,28 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
     const lost: string[] = []
     const stocks = firstRows(daily.rows)
     count.total = stocks.length
+    let why = ''
     for (const stock of stocks) {
       const symbol = String(stock.symbol)
       try {
         if (!seats.has(symbol)) seats.set(symbol, (await loadSeats(date, symbol)).rows)
-      } catch {
+      } catch (error) {
         lost.push(symbol)
+        // 停了一阵（连续失败熔断）时，后面每只都会立刻失败、报的也是熔断：最早那次失败才说得清是怎么坏的。
+        why ||= error instanceof Error ? error.message : String(error)
+        // 熔断了就停：接着问只是把剩下的几十只在一瞬间全判成没取到。没问的算缺，下一次来只补它们。
+        if (provider.health().state === 'cooling') {
+          lost.push(
+            ...stocks.map((item) => String(item.symbol)).filter((item) => !seats.has(item) && !lost.includes(item)),
+          )
+          break
+        }
       }
       count.done++
     }
     // 一只票的席位都没取到：整张表没有可看的，把原因抛出去（多半是上游整体不通），不回一张空表。
     if (lost.length > 0 && seats.size === 0)
-      throw new UpstreamError(`东方财富龙虎榜席位一只都没取到（${lost.length} 只）`, 'error')
+      throw new UpstreamError(`东方财富龙虎榜席位一只都没取到（${lost.length} 只），先坏在：${why}`, 'error')
     const at = now()
     const table: DatasetTable = {
       dataset: CN_DRAGON_TIGER_DAY.id,

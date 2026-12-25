@@ -5,7 +5,7 @@ import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
 import type { TableColumn } from '../table-rows'
-import { BoardFocusContext } from './board-focus'
+import { BoardFocusContext, BoardRelatedContext } from './board-focus'
 import { columnPriorities, DataTable } from './DataTable'
 
 const render = (node: ReactNode) =>
@@ -110,6 +110,32 @@ describe('看板选中的题材（#3124）：一行一个板块的表', () => {
     expect(table('没有的')).not.toContain('is-muted')
   })
   it('每一行的读屏名说点了会怎样', () => {
-    expect(table('')).toContain('整屏只看「白酒」')
+    expect(table('')).toContain('整屏亮出「白酒」')
+  })
+})
+
+describe('看板选中的题材（#3124）：一行一只票的表', () => {
+  const stocks = [
+    { symbol: 'A', name: '甲' },
+    { symbol: 'B', name: '乙' },
+    { symbol: 'C', name: '丙' },
+  ]
+  const table = (members: string[] | null) =>
+    render(
+      <BoardRelatedContext value={members && { name: '芯片', members: new Set(members) }}>
+        <DataTable columns={columns.slice(0, 1)} sections={[{ key: 'all', rows: stocks }]} containerWidth={400} />
+      </BoardRelatedContext>,
+    )
+  const order = (html: string) => (html.match(/[甲乙丙]/g) ?? []).join('')
+  it('有关的排前面，其余变暗跟在后面，一只都不少', () => {
+    expect(order(table(['C']))).toBe('丙甲乙')
+    expect(table(['C']).match(/data-dim/g)).toHaveLength(2)
+    expect(table(['C']).match(/data-related/g)).toHaveLength(1)
+  })
+  it('这张表里没有它的票：照常显示全部，都变暗；没选题材什么都不动', () => {
+    expect(order(table(['Z']))).toBe('甲乙丙')
+    expect(table(['Z']).match(/data-dim/g)).toHaveLength(3)
+    expect(order(table(null))).toBe('甲乙丙')
+    expect(table(null)).not.toContain('data-dim')
   })
 })

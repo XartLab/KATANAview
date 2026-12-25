@@ -80,28 +80,40 @@
   color: var(--pnl-down);
 }
 
-/* 格子上的那句话：格头下面一行；一只都没有时盖住正文，免得表自己写「今天没有涨停」这种不对的话。 */
+/* 选中题材后，格子里跟它无关的票：字退成辅助色，涨跌色也退掉（正负号照样说方向），图形减淡。不用整行 opacity：
+   2026-11-12 量过，跌幅的对比会掉到 2.3:1，低于 4.5:1（analysis.css 的 .is-muted 同一个理由）。画在图上的点没有字，用 opacity。 */
+.kc-board [data-dim],
+.kc-board [data-dim] :not(svg, svg *),
+.kc-board .kc-so-line [data-dim] [data-tone] {
+  color: var(--ink-300);
+}
+.kc-board [data-dim] :is(i, svg, .kc-an-cell-bar, .kc-an-cell-center, .kc-an-symbol-mark) {
+  opacity: 0.45;
+}
+.kc-board :is(circle, path, .kc-ns-dot)[data-dim] {
+  opacity: 0.25;
+}
+.kc-board .kc-tl-tag[data-dim],
+.kc-board .kc-lr-tier .kc-lr-cell[data-dim]:not(:hover),
+.kc-board .kc-ah-cell[data-dim] {
+  background: none;
+}
+.kc-board .kc-ns-name[data-dim] {
+  display: none;
+}
+
+/* 格子上的那句话：格头下面一行。 */
 .kc-board-theme {
   flex: none;
   margin: 0;
   padding: 0 8px;
+  overflow: hidden;
   background: color-mix(in srgb, var(--signal-orange) 8%, transparent);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
   line-height: 20px;
-}
-.kc-board-theme.is-empty {
-  display: grid;
-  flex: 1 1 auto;
-  place-items: center;
-  padding: 8px;
-  background: none;
-  color: var(--ink-300);
-  text-align: center;
-}
-/* 正文不卸掉（卸了要重取），只是不占地方。 */
-.kc-board-theme.is-empty + .kc-board-tile-body {
-  display: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* 报头没有格头、只有一行数：那句话落在右上角，跟读数的名字一行。 */
 .kc-board-tile.is-masthead {
@@ -110,7 +122,8 @@
 .kc-board-tile.is-masthead > .kc-board-theme {
   position: absolute;
   top: 0;
-  right: 0;
+  /* 右边是说明按钮。 */
+  right: 24px;
   z-index: 1;
   padding: 0 4px;
   background: none;

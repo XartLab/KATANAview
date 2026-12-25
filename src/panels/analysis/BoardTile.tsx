@@ -19,7 +19,7 @@ import { BRIEF_TOOLS } from '../../analysis/brief/doc'
 import { WEB_PAGE_TOOL } from '../../analysis/web-page'
 import { MONITOR_TOOL } from '../../analysis/monitor-feed'
 import { BoardCellContext } from '../../analysis/adapters/board-cell'
-import { BoardFocusContext } from '../../analysis/adapters/board-focus'
+import { BoardFocusContext, BoardRelatedContext } from '../../analysis/adapters/board-focus'
 import { isStock } from '../../analysis/stock-rail-model'
 import { AnalysisBody } from '../kit/analysis-body/AnalysisBody'
 import { BriefTile } from './BriefTile'
@@ -110,7 +110,7 @@ export function BoardTile({
             : ''
   // 这一格自己的面板上下文：工具是这一格的，输入值存在看板布局里这一格名下；别的（品种、板块、交易日的联动）照旧走面板。
   const root = useRef<HTMLElement>(null)
-  const { linked, filterRows, shared, note: themeNote } = useTileTheme(tool, themes, root)
+  const { linked, watchRows, shared, related, note: themeNote } = useTileTheme(tool, themes, root)
   const inner = useMemo<PanelContext>(
     () => ({
       ...ctx,
@@ -121,7 +121,7 @@ export function BoardTile({
         params: tile.params?.[tool] ?? '',
         show: raw ? 'raw' : '',
         views: tile.views ? JSON.stringify(tile.views) : '',
-        // 行已经按选中的题材筛过：连板梯队自己那套按行业名筛的不再叠上去，两种认法叠着会把行筛没。
+        // 按票变暗的格子一行都不去掉：连板梯队自己那套按行业名筛的不再叠上去。
         ...(linked?.kind === 'stocks' ? { sector: '' } : {}),
       },
       dispatch: (action) => {
@@ -236,9 +236,9 @@ export function BoardTile({
         </span>
       </header>
       {themeNote && !empty && !pending ? (
-        <p className={`kc-board-theme${themeNote.empty ? ' is-empty' : ''}`} title={themeNote.text}>
+        <p className="kc-board-theme" title={themeNote}>
           {/* 报头只有一行数，写短的，整句在悬停里。 */}
-          {region === 'masthead' ? t`全市场的数` : themeNote.text}
+          {region === 'masthead' ? t`全市场的数` : themeNote}
         </p>
       ) : null}
       <div className="kc-board-tile-body">
@@ -253,7 +253,9 @@ export function BoardTile({
               <MonitorTile key={tool} ctx={inner} />
             ) : (
               <BoardFocusContext value={shared}>
-                <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact filterRows={filterRows} />
+                <BoardRelatedContext value={related}>
+                  <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact watchRows={watchRows} />
+                </BoardRelatedContext>
               </BoardFocusContext>
             )}
           </EmphasisProvider>

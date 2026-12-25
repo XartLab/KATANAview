@@ -12,6 +12,8 @@ export type AshareEndpoints = {
   /** 板块排行（tencent-boards.ts）。 */
   tencentBoards: string
   /** 板块日线（board-days.ts）。 */
+  /** 一个板块的成分（tencent-boards.ts）。 */
+  tencentBoardMembers: string
   tencentBoardKline: string
   /** 东方财富 ulist.np（三个综指的涨跌家数）。 */
   eastmoneyUlist: string

@@ -3,6 +3,7 @@ import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
+import { BoardRelatedContext } from '../adapters/board-focus'
 import { missingNewsNames } from '../news-source'
 import { FeedView } from './FeedView'
 
@@ -32,5 +33,25 @@ describe('快讯流的来源', () => {
     expect(missing).toEqual(['财联社', 'x1'])
     expect(render(missing)).toContain('财联社、x1暂时没取到')
     expect(render(missing)).toContain('一条快讯')
+  })
+})
+
+describe('看板选中的题材（#3124）', () => {
+  it('提到它的排前面，其余变暗跟在后面，一条都不少', () => {
+    const news = [
+      { id: '1', time: 3, title: '收评', summary: '', subjects: null, symbols: null },
+      { id: '2', time: 2, title: '隔夜外盘', summary: '', subjects: '芯片', symbols: null },
+      { id: '3', time: 1, title: '龙头公告', summary: '', subjects: null, symbols: 'A' },
+    ]
+    const html = renderToStaticMarkup(
+      <I18nProvider i18n={i18n}>
+        <BoardRelatedContext value={{ name: '芯片', members: new Set(['A']) }}>
+          <FeedView rows={news} fields={{ time: 'time', name: 'title', type: 'type', key: 'id' }} />
+        </BoardRelatedContext>
+      </I18nProvider>,
+    )
+    expect(html.match(/收评|隔夜外盘|龙头公告/g)).toEqual(['隔夜外盘', '龙头公告', '收评'])
+    expect(html.match(/data-related/g)).toHaveLength(2)
+    expect(html.match(/data-dim/g)).toHaveLength(1)
   })
 })

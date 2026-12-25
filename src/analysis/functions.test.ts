@@ -17,7 +17,7 @@ import type { DataSource } from '../connections/sources/sources'
 import { maxDrawdown, simpleReturns, volatility } from './calc'
 import { createFetchRegistry } from './fetching'
 import { createFunctions, type AnalysisEnv, type QueryResult } from './functions'
-import { createThemeFilter } from './theme-link'
+import { createThemeCounter } from './theme-link'
 import { createRawLog, type RawRecorder } from './raw-log'
 import { i18n } from '../i18n/i18n'
 import { serverProblem, type Problem, renderProblem } from '../i18n/problem'
@@ -245,14 +245,14 @@ describe('query：按数据集取表（#442）', () => {
     answer: (params: Record<string, unknown>) => Promise<DatasetTable>,
     refresh: DatasetSpec['refresh'] = spec.refresh,
     record?: RawRecorder,
-    filterRows?: AnalysisEnv['filterRows'],
+    watchRows?: AnalysisEnv['watchRows'],
   ) {
     const calls: { params: Record<string, unknown>; signal: AbortSignal }[] = []
     const env: AnalysisEnv = {
       source: () => null,
       link: () => {},
       record,
-      filterRows,
+      watchRows,
       dataset: (id) =>
         id === spec.id
           ? {
@@ -288,22 +288,17 @@ describe('query：按数据集取表（#442）', () => {
     expect(result.rows[0].symbol).toBe(table.rows[0].symbol)
   })
 
-  it('看板选中了题材：给组件的表按它筛，换了题材不重取，取消就回到全部（#3124）', async () => {
+  it('看板数一格里几只有关：给组件的表原样不动，换了题材不重取（#3124）', async () => {
     const rows = [{ symbol: 'A' }, { symbol: 'B' }] as unknown as DatasetTable['rows']
-    const filter = createThemeFilter({ kind: 'stocks', count: spec.id })
+    const counter = createThemeCounter({ kind: 'stocks', count: spec.id })
     const answer = async () => ({ ...(await querySimDataset(clock, spec.id, { count: 1 })), rows })
-    const { calls, fns } = provider(answer, spec.refresh, undefined, filter.open)
+    const { calls, fns } = provider(answer, spec.refresh, undefined, counter.open)
     const out = run<QueryResult>(byName(fns, 'query'), { dataset: spec.id, params: {} }) as Signal<QueryResult>
-    const symbols = () => peekValue(out).rows.map((row) => row.symbol)
-    const pick = (symbol: string) =>
-      filter.set({ status: 'ready', name: '芯片', basis: 'today', members: new Set([symbol]) })
-    pick('A')
+    counter.set({ status: 'ready', name: '芯片', basis: 'today', members: new Set(['A']) })
     await settle()
-    expect(symbols()).toEqual(['A'])
-    pick('B')
-    expect(symbols()).toEqual(['B'])
-    filter.set({ status: 'none' })
-    expect(symbols()).toEqual(['A', 'B'])
+    expect(peekValue(out).rows.map((row) => row.symbol)).toEqual(['A', 'B'])
+    expect(counter.count()).toEqual({ total: 2, kept: 1 })
+    counter.set({ status: 'none' })
     expect(calls).toHaveLength(1)
   })
 

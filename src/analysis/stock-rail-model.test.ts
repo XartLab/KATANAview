@@ -53,19 +53,26 @@ describe('涨停原因与同题材', () => {
     expect(reasonsOf('Z', day)).toEqual({ themes: [], old: false })
   })
 
-  it('没选题材：取自己的题材里票最多的；选中的题材里有它就用选中的，名单跟整屏筛行一致', () => {
+  it('没选题材：取自己的题材里票最多的；选中的题材里有它就用选中的，名单跟整屏亮着的一致', () => {
     const none = { status: 'none' } as const
-    expect(peersOf('A', day, failed, none)).toEqual({
+    expect(peersOf('A', day, [failed], none)).toEqual({
       theme: '芯片',
       list: [
         { symbol: 'B', name: '乙', change: 6 },
         { symbol: 'C', name: '丙', change: -2 },
       ],
     })
-    const focus = resolveTheme('白酒', day, failed)
-    expect(peersOf('C', day, failed, focus)).toEqual({ theme: '白酒', list: [] })
-    expect(peersOf('A', day, failed, focus)?.theme).toBe('芯片')
-    expect(peersOf('Z', day, failed, none)).toBeNull()
+    const focus = resolveTheme('白酒', day, { ...failed, absent: true }, failed)
+    expect(peersOf('C', day, [failed], focus)).toEqual({ theme: '白酒', list: [] })
+    expect(peersOf('A', day, [failed], focus)?.theme).toBe('芯片')
+    expect(peersOf('Z', day, [failed], none)).toBeNull()
+    // 选中的题材有腾讯成分：没涨停过的也在里面，名字与涨跌从成分表补。
+    const listed = ready([{ symbol: 'X', name: '新', changePercent: 1 }])
+    expect(peersOf('A', day, [listed, failed], resolveTheme('芯片', day, listed, failed))?.list).toEqual([
+      { symbol: 'B', name: '乙', change: 6 },
+      { symbol: 'X', name: '新', change: 1 },
+      { symbol: 'C', name: '丙', change: -2 },
+    ])
   })
 })
 

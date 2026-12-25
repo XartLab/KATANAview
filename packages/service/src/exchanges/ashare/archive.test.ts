@@ -94,6 +94,17 @@ describe('存档', () => {
     expect(loads).toBe(3)
   })
 
+  it('存着的那份不全就当没有、重新问，问来的不全就不存', async () => {
+    const archive = createArchive({ now: () => utc('2026-10-22T08:00:00') })
+    const bad = { ...table('cn.limitUp', '2026-10-22'), rows: [] }
+    const good = table('cn.limitUp', '2026-10-22')
+    const whole = (item: { rows: readonly unknown[] }) => item.rows.length > 0
+    await archive.write('2026-10-22', 'cn.limitUp', bad)
+    expect(await archive.through('cn.limitUp', '2026-10-22', async () => bad, whole)).toEqual(bad)
+    expect(await archive.through('cn.limitUp', '2026-10-22', async () => good, whole)).toEqual(good)
+    expect(await archive.read('2026-10-22', 'cn.limitUp')).toEqual(good)
+  })
+
   it('给了数据目录：再开一个连接器取同一天，读存档不问上游', async () => {
     folder = await mkdtemp(join(tmpdir(), 'ashare-archive-'))
     const fake = await startFakeAshare({ now: () => EVENING })

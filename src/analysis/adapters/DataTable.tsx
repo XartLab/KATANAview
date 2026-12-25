@@ -38,7 +38,7 @@ import type { Problem } from '../../i18n/problem'
 import { boardOf } from '../cn-pieces'
 import { formatValue, plainText, type Stale } from '../format'
 import { sameTheme } from '../theme-focus'
-import { useBoardFocus } from './board-focus'
+import { useBoardFocus, useRelated } from './board-focus'
 import { columnScale, ruleFor, type CellPick, type TableColumn, type TableRow } from '../table-rows'
 
 /** 表里的一节：表格是一节（按日分组时每天一节），分组列表每组两节（正常的、淡的）。 */
@@ -480,9 +480,12 @@ export function DataTable({
     return gridColumns(columns, scales, pick, zone, cn, labels)
   }, [key, scalesKey, pick, zone, cn, labels])
   /* oxlint-enable react-hooks/exhaustive-deps */
-  const ordered = sort
-    ? sections.map((section) => ({ ...section, rows: sortedRows(section.rows, grid, sort) }))
-    : sections
+  // 看板选中了题材时，有关的票在每一节里排前面，其余变暗跟在后面（#3124）；一行都不去掉。
+  const related = useRelated()
+  const ordered = sections.map((section) => ({
+    ...section,
+    rows: related.first(sort ? sortedRows(section.rows, grid, sort) : section.rows, (row) => row),
+  }))
   // 看板的格子里一行一个板块时，点一行是选这个板块（再点取消），选中了把别的行变暗；表里没有选中的那个就不变暗（#3124）。
   const focus = useBoardFocus()
   // 品种详情的上一只 / 下一只（#2843）：联动品种的表把此刻显示的顺序报上去（行已经排好、筛好，presorted；点表头排过的按排过的；节按屏幕从上到下）。
@@ -524,13 +527,14 @@ export function DataTable({
   const rowProps = (item: Item): GridRowProps => ({
     ...(focus
       ? {
-          'aria-label': t`整屏只看「${themeOf(item.row)}」`,
+          'aria-label': t`整屏亮出「${themeOf(item.row)}」`,
           'aria-current': focused(item.row),
           'data-focused': focused(item.row) || undefined,
         }
       : onRow && rowLabel
         ? { 'aria-label': rowLabel(item.row) }
         : {}),
+    ...related.mark(item.row),
     ...(item.muted || (dimmed && !focused(item.row)) ? { className: 'is-muted' } : {}),
   })
   const visible = ordered

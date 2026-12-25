@@ -2,9 +2,8 @@
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { BUILT_IN_BOARDS } from './board'
-import { registerSources, sourcesOf } from './cite-source'
 import type { ThemeFocus } from './theme-focus'
-import { createThemeFilter, recountTiers, THEME_LINKS, themeLinkOf } from './theme-link'
+import { createThemeCounter, THEME_LINKS, themeLinkOf } from './theme-link'
 
 const focus = (...symbols: string[]): ThemeFocus => ({
   status: 'ready',
@@ -29,90 +28,57 @@ describe('每个工具跟不跟选中的题材', () => {
   })
 })
 
-describe('筛行', () => {
-  it('选中的变了：不重取，手上的表再筛一遍；取消就回到全部', async () => {
-    const filter = createThemeFilter({ kind: 'stocks', count: 'cn.limitUp' })
-    const again = vi.fn()
-    const table = filter.open('cn.limitUp', again)
-    const all = rows()
-    expect(table.rows(all)).toBe(all)
+describe('一格里几只跟选中的题材有关', () => {
+  it('选中的变了马上重数；数的是几只，不是几行；取消是 0', async () => {
+    const counter = createThemeCounter({ kind: 'stocks', count: 'cn.limitUp' })
+    const heard = vi.fn()
+    counter.subscribe(heard)
+    counter.open('cn.limitUp').rows(rows())
     await settled()
-    expect(filter.count()).toEqual({ total: 3, kept: 3 })
-
-    filter.set(focus('B', 'Z'))
-    expect(again).toHaveBeenCalledTimes(1)
-    expect(table.rows(all)).toEqual([{ symbol: 'B' }, { symbol: 'B' }])
-    expect(filter.count()).toEqual({ total: 3, kept: 1 })
-
-    filter.set({ status: 'none' })
-    expect(table.rows(all)).toBe(all)
+    expect(counter.count()).toEqual({ total: 3, kept: 0 })
+    counter.set(focus('B', 'Z'))
+    expect(counter.count()).toEqual({ total: 3, kept: 1 })
+    expect(heard).toHaveBeenCalledTimes(2)
+    counter.set({ status: 'none' })
+    expect(counter.count()).toEqual({ total: 3, kept: 0 })
   })
 
-  it('还在认、认不出：一行都不筛', () => {
-    const filter = createThemeFilter({ kind: 'stocks', count: 'cn.limitUp' })
-    const table = filter.open('cn.limitUp', () => {})
-    filter.set({ status: 'unknown', name: '芯片' })
-    expect(table.rows(rows())).toHaveLength(4)
-    filter.set({ status: 'loading', name: '芯片' })
-    expect(table.rows(rows())).toHaveLength(4)
-  })
-
-  it('没有代码的行（合计、指数）留着；来源跟着筛后的表走', () => {
-    const filter = createThemeFilter({ kind: 'stocks', count: 'cn.limitUp' })
-    filter.set(focus('A'))
-    const source = [{ id: 'cn.limitUp' }] as never
-    const kept = filter.open('cn.limitUp', () => {}).rows(registerSources([{ up: 3 }, ...rows()], source))
-    expect(kept).toEqual([{ up: 3 }, { symbol: 'A' }])
-    expect(sourcesOf(kept)).toBe(source)
+  it('没有代码的行（合计、指数）不算；where 之外的不算', async () => {
+    const counter = createThemeCounter({ kind: 'stocks', count: 'cn.limitUp', where: (row) => row.breaks === 1 })
+    counter.set(focus('A', 'B'))
+    counter.open('cn.limitUp').rows([{ up: 3 }, { symbol: 'A', breaks: 1 }, { symbol: 'B', breaks: 0 }])
+    await settled()
+    expect(counter.count()).toEqual({ total: 1, kept: 1 })
   })
 
   it('几张表只数列出来的那张；关掉的表不再数', async () => {
-    const filter = createThemeFilter({ kind: 'stocks', count: 'cn.ladder' })
-    const other = filter.open('cn.changes', () => {})
-    const main = filter.open('cn.ladder', () => {})
-    other.rows([{ symbol: 'X' }])
-    main.rows([{ symbol: 'A', status: 'sealed' }])
+    const counter = createThemeCounter({ kind: 'stocks', count: 'cn.ladder' })
+    counter.open('cn.changes').rows([{ symbol: 'X' }])
+    const main = counter.open('cn.ladder')
+    main.rows([{ symbol: 'A' }])
     await settled()
-    expect(filter.count()).toEqual({ total: 1, kept: 1 })
+    expect(counter.count()).toEqual({ total: 1, kept: 0 })
     main.close()
     await settled()
-    expect(filter.count()).toBeNull()
+    expect(counter.count()).toBeNull()
   })
 
-  it('一行一个题材的格子不筛行，只数有没有这个名字', () => {
-    const filter = createThemeFilter({ kind: 'themes', dataset: 'cn.boards', field: 'name' })
-    const table = filter.open('cn.boards', () => {})
-    const boards = [{ name: '芯片' }, { name: '贸易Ⅱ' }]
-    table.rows(boards)
-    filter.set(focus('A'))
-    expect(table.rows(boards)).toBe(boards)
-    expect(filter.count()).toEqual({ total: 2, kept: 1 })
-    filter.set({ status: 'unknown', name: '白酒' })
-    expect(filter.count()).toEqual({ total: 2, kept: 0 })
+  it('快讯数的是几条', async () => {
+    const counter = createThemeCounter({ kind: 'news', count: 'cn.news' })
+    counter.set(focus('A'))
+    const item = { title: '', summary: '', subjects: null, symbols: null }
+    counter.open('cn.news').rows([{ ...item, title: '芯片涨价' }, { ...item, symbols: 'A,B' }, item])
+    await settled()
+    expect(counter.count()).toEqual({ total: 3, kept: 2 })
   })
-})
 
-it('连板梯队筛完，几只、几进几按剩下的行重算；数不出来的进级留空', () => {
-  const row = (symbol: string, tier: number, status: string, promoted: number | null) => ({
-    symbol,
-    tier,
-    status,
-    tierCount: 9,
-    tierPromoted: promoted,
-    tierCandidates: 9,
+  it('一行一个题材的格子数有没有这个名字', async () => {
+    const counter = createThemeCounter({ kind: 'themes', dataset: 'cn.boards', field: 'name' })
+    counter.open('cn.boards').rows([{ name: '芯片' }, { name: '贸易Ⅱ' }])
+    counter.set(focus('A'))
+    await settled()
+    expect(counter.count()).toEqual({ total: 2, kept: 1 })
+    counter.set({ status: 'unknown', name: '白酒' })
+    expect(counter.count()).toEqual({ total: 2, kept: 0 })
   })
-  const all = [
-    row('A', 2, 'sealed', 2),
-    row('B', 2, 'sealed', 2),
-    row('C', 2, 'missed', 2),
-    row('D', 3, 'sealed', 0),
-    row('E', 1, 'sealed', null),
-  ]
-  const kept = recountTiers([all[0], all[2], all[3], all[4]], all)
-  expect(kept.map(({ tierCount, tierPromoted, tierCandidates }) => [tierCount, tierPromoted, tierCandidates])).toEqual([
-    [1, 1, 2],
-    [1, 1, 2],
-    [1, null, null],
-    [1, null, null],
-  ])
 })

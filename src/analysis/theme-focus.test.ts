@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { describe, expect, it } from 'vite-plus/test'
-import { needsBoard, resolveTheme, sameTheme, themeChips, type Source, type ThemeDay } from './theme-focus'
+import { needsBoard, relatedRow, resolveTheme, sameTheme, themeChips, type Source, type ThemeDay } from './theme-focus'
 
 // 规则见 docs/architecture/ashare-board/rules.md。
 
@@ -29,13 +29,44 @@ const day = (patch: Partial<ThemeDay> = {}): ThemeDay => ({
   ],
   ...patch,
 })
-const members = (name: string, on = day(), board: Source = failed) => {
-  const focus = resolveTheme(name, on, board)
+/** 腾讯板块里没有同名的。 */
+const absent: Source = { ...failed, absent: true }
+const members = (name: string, on = day(), board: Source = failed, tencent: Source = absent) => {
+  const focus = resolveTheme(name, on, tencent, board)
   return focus.status === 'ready' ? [focus.basis, ...[...focus.members].sort()] : focus.status
 }
 
 describe('规则一：一只股票算不算这个题材', () => {
-  it('先认涨停原因：那天涨停的只看那天，没涨停的看前一个交易日', () => {
+  it('腾讯有同名的板块：成分加上涨停原因写了它的，两边各几只都记着', () => {
+    const listed = ready([{ symbol: 'A' }, { symbol: 'X' }])
+    expect(resolveTheme('芯片', day(), listed, failed)).toEqual({
+      status: 'ready',
+      name: '芯片',
+      basis: 'tencent',
+      members: new Set(['A', 'X', 'C']),
+      named: new Set(['A', 'C']),
+      listed: 2,
+    })
+    // 涨停原因里没有这个名字也照成分认，不去问新浪。
+    expect(members('半导体', day(), failed, listed)).toEqual(['tencent', 'A', 'X'])
+    expect(needsBoard('电子器件', day(), listed)).toBe(false)
+  })
+
+  it('成分还在取就等，不先按涨停原因亮几只再换；没取到只按涨停原因认，写明缺什么', () => {
+    expect(members('芯片', day(), failed, loading)).toBe('loading')
+    expect(resolveTheme('芯片', day(), failed, failed)).toMatchObject({ basis: 'today', lost: '上游 502' })
+    expect(resolveTheme('芯片', day(), absent, failed)).not.toHaveProperty('lost')
+    expect(resolveTheme('没有的题材', day(), failed, absent)).toMatchObject({ status: 'unknown', reason: '上游 502' })
+  })
+
+  it('有成分、涨停原因没取到：照成分认，写明可能漏', () => {
+    expect(resolveTheme('芯片', day({ today: failed }), ready([{ symbol: 'X' }]), failed)).toMatchObject({
+      members: new Set(['X', 'B', 'C']),
+      partial: '上游 502',
+    })
+  })
+
+  it('没有同名的，先认涨停原因：那天涨停的只看那天，没涨停的看前一个交易日', () => {
     expect(members('芯片')).toEqual(['today', 'A', 'C'])
     expect(members('算力')).toEqual(['today', 'A', 'B'])
     expect(members('摘帽')).toEqual(['previous', 'C'])
@@ -47,12 +78,12 @@ describe('规则一：一只股票算不算这个题材', () => {
     expect(members('半导')).toBe('unknown')
   })
 
-  it('第一个认得出的来源说了算，不合并，后面的来源有同名的也不看', () => {
+  it('没有同名的腾讯板块时，第一个认得出的来源说了算，后面的来源有同名的也不看', () => {
     const board = ready([{ symbol: 'Z' }])
     expect(members('芯片', day(), board)).toEqual(['today', 'A', 'C'])
     expect(members('半导体', day(), board)).toEqual(['industry', 'C'])
-    expect(needsBoard('芯片', day())).toBe(false)
-    expect(needsBoard('电子器件', day())).toBe(true)
+    expect(needsBoard('芯片', day(), absent)).toBe(false)
+    expect(needsBoard('电子器件', day(), absent)).toBe(true)
     expect(members('电子器件', day(), board)).toEqual(['board', 'Z'])
   })
 
@@ -63,26 +94,26 @@ describe('规则一：一只股票算不算这个题材', () => {
 
   it('前一步没取到就停住，不拿后一步的名单顶', () => {
     const board = ready([{ symbol: 'Z' }])
-    expect(resolveTheme('芯片', day({ today: failed }), board)).toEqual({
+    expect(resolveTheme('芯片', day({ today: failed }), absent, board)).toEqual({
       status: 'unknown',
       name: '芯片',
       reason: '上游 502',
     })
     expect(members('半导体', day({ previous: failed }), board)).toBe('unknown')
     expect(members('电子器件', day({ pools: [failed] }), board)).toBe('unknown')
-    expect(needsBoard('电子器件', day({ pools: [failed] }))).toBe(false)
+    expect(needsBoard('电子器件', day({ pools: [failed] }), absent)).toBe(false)
   })
 
   it('新浪说没有这个板块，跟成分表没取到，是两种认不出：没取到的写原因', () => {
-    expect(resolveTheme('电子器件', day(), { ...failed, absent: true })).toEqual({
+    expect(resolveTheme('电子器件', day(), absent, { ...failed, absent: true })).toEqual({
       status: 'unknown',
       name: '电子器件',
     })
-    expect(resolveTheme('电子器件', day(), failed)).toMatchObject({ status: 'unknown', reason: '上游 502' })
+    expect(resolveTheme('电子器件', day(), absent, failed)).toMatchObject({ status: 'unknown', reason: '上游 502' })
   })
 
   it('只差前一个交易日的：照那天的筛，并写明', () => {
-    expect(resolveTheme('芯片', day({ previous: failed }), failed)).toEqual({
+    expect(resolveTheme('芯片', day({ previous: failed }), absent, failed)).toEqual({
       status: 'ready',
       name: '芯片',
       basis: 'today',
@@ -111,6 +142,23 @@ describe('规则二：选中的题材什么时候还算数', () => {
     const early = day({ today: ready([]), pools: [] })
     expect(themeChips(early)).toMatchObject({ previous: true, chips: [{ name: '芯片', count: 2, change: null }, {}] })
     expect(members('芯片', early)).toEqual(['previous', 'B', 'C'])
+  })
+})
+
+describe('一行跟选中的题材有没有关系', () => {
+  const picked = new Set(['A'])
+  const news = (patch: object) => ({ title: '收评', summary: '', subjects: null, symbols: null, ...patch })
+  it('有代码的看名单；没代码、也不是快讯的说不上', () => {
+    expect(relatedRow({ symbol: 'A' }, '芯片', picked)).toBe(true)
+    expect(relatedRow({ symbol: 'B', name: '芯片一号' }, '芯片', picked)).toBe(false)
+    expect(relatedRow({ up: 3 }, '芯片', picked)).toBeNull()
+  })
+  it('快讯看题材、关联股票、标题与正文', () => {
+    expect(relatedRow(news({}), '芯片', picked)).toBe(false)
+    expect(relatedRow(news({ subjects: '券商动态,芯片' }), '芯片', picked)).toBe(true)
+    expect(relatedRow(news({ symbols: 'Z,A' }), '芯片', picked)).toBe(true)
+    expect(relatedRow(news({ title: '国产芯片出货创新高' }), '芯片', picked)).toBe(true)
+    expect(relatedRow(news({ summary: '芯片龙头' }), '芯片', picked)).toBe(true)
   })
 })
 

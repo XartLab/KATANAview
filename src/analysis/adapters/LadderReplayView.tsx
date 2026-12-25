@@ -13,6 +13,7 @@ import {
   type LadderGroup,
   type ReplayStock,
 } from '../ladder-replay-model'
+import { useRelated } from './board-focus'
 import { DayScrub } from './DayScrub'
 import { clockOfMinute, clockOfPull, DAY } from './day-tape'
 import { useFly } from './use-fly'
@@ -60,6 +61,7 @@ const TRY_FEW = 8
 export function LadderReplayView(props: LadderReplayProps) {
   const { t } = useLingui()
   const { stocks, end, group } = props
+  const related = useRelated()
   const [at, setAt] = useState<number | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [allGroups, setAllGroups] = useState(false)
@@ -75,7 +77,14 @@ export function LadderReplayView(props: LadderReplayProps) {
   )
   const moment = useMemo(() => (picked === null ? whole : ladderAt(mine, m, end)), [whole, mine, picked, m, end])
   const curve = useMemo(() => ladderCurve(mine, end), [mine, end])
-  const tiers = props.firsts ? moment.tiers : moment.tiers.filter((row) => row.tier > 1)
+  const tiers = useMemo(() => {
+    const first = (cells: readonly LadderCell[]) => related.first(cells, (cell) => cell.stock.code)
+    return (props.firsts ? moment.tiers : moment.tiers.filter((row) => row.tier > 1)).map((row) => ({
+      ...row,
+      sealed: first(row.sealed),
+      trying: first(row.trying),
+    }))
+  }, [moment, props.firsts, related])
   const board = useFly<HTMLDivElement>(
     tiers
       .map((row) => [row.sealed, row.trying].map((cells) => cells.map((c) => c.stock.code).join()).join('/'))
@@ -128,6 +137,7 @@ export function LadderReplayView(props: LadderReplayProps) {
       <button
         key={stock.code}
         type="button"
+        {...related.mark(stock.code)}
         className="kc-lr-cell"
         data-fly={stock.code}
         data-state={state}

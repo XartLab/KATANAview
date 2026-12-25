@@ -238,6 +238,13 @@ export function fakeBoards(type: string): Record<string, unknown>[] {
       ]
 }
 
+/** 腾讯板块的成分（getBoardRankList）：pt02GN0001 有两只，别的编号回空名单（真上游不认识的编号也这样）。 */
+export function fakeBoardMembers(code: string): Record<string, unknown>[] {
+  if (code !== 'pt02GN0001') return []
+  const member = (symbol: string, change: string) => ({ code: symbol, name: symbol, zdf: change, turnover: '316658' })
+  return [member('sh600519', '10.00'), member('sh688981', '-1.20')]
+}
+
 /** 东方财富涨跌分布（getTopicZDFenBu）：k ∈ [−11, 11] 的单键字典，数是写死的。 */
 export const FAKE_FENBU: Record<string, number>[] = Array.from({ length: 23 }, (_, index) => ({
   [String(index - 11)]: 10 + index,
@@ -1023,7 +1030,9 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       return send(response, 200, { code: 0, msg: '', data: { [code]: { day } } })
     }
     if (upstream === 'txboards') {
-      const all = fakeBoards(url.searchParams.get('board_type') ?? '')
+      const all = url.pathname.endsWith('/getBoardRankList')
+        ? fakeBoardMembers(url.searchParams.get('board_code') ?? '')
+        : fakeBoards(url.searchParams.get('board_type') ?? '')
       const offset = Number(url.searchParams.get('offset') ?? 0)
       const rank_list = all.slice(offset, offset + Number(url.searchParams.get('count') ?? 200))
       return send(response, 200, { code: 0, msg: 'ok', data: { rank_list, offset, total: all.length } })
@@ -1103,6 +1112,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       eastmoneyTopic: `${base}/emtopic`,
       eastmoneyDatacenter: `${base}/emdc/api/data/v1/get`,
       tencentBoards: `${base}/txboards/getRank`,
+      tencentBoardMembers: `${base}/txboards/getBoardRankList`,
       tencentBoardKline: `${base}/txboardk/get`,
       eastmoneyUlist: `${base}/emulist/api/qt/ulist.np/get`,
       tdxPackage: `${base}/tdx/`,

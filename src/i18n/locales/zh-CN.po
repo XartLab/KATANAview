@@ -488,7 +488,7 @@ msgstr "{0} 未连接"
 #. placeholder {0}: moment.top.tier
 #. placeholder {0}: row.streak
 #. placeholder {0}: row.tier
-#: src/analysis/adapters/BoardQuadrantView.tsx
+#: src/analysis/adapters/BoardMemberList.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/NearLimitView.tsx
 #: src/analysis/adapters/SealBookView.tsx
@@ -1910,6 +1910,10 @@ msgstr "{title}的声音"
 #: src/connections/connect/connection-summary.ts
 msgid "{total, plural, other {# 个连接}}"
 msgstr "{total, plural, other {# 个连接}}"
+
+#: src/analysis/adapters/BoardMemberList.tsx
+msgid "{total} 只"
+msgstr "{total} 只"
 
 #. placeholder {0}: account.currency
 #: src/workspace/backup/backup-entries.ts
@@ -9470,8 +9474,8 @@ msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一�
 msgstr "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/ashare-tools.ts
-msgid "只列涨幅最高的 200 个板块。板块与涨跌幅都是腾讯的：概念不含昨日涨停、融资融券这类不是题材的，行业是申万二级；涨跌幅是板块指数的。上游只给上涨家数和成分股只数，没有下跌家数。点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自腾讯的公开网页接口，不是官方 API。"
-msgstr "只列涨幅最高的 200 个板块。板块与涨跌幅都是腾讯的：概念不含昨日涨停、融资融券这类不是题材的，行业是申万二级；涨跌幅是板块指数的。上游只给上涨家数和成分股只数，没有下跌家数。点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自腾讯的公开网页接口，不是官方 API。"
+msgid "只列涨幅最高的 200 个板块，涨跌幅是板块指数的：概念不含昨日涨停这类不是题材的，行业是申万二级。上游只给上涨家数和成分股只数，没有下跌家数。点一行换的是联动组的板块。只有当天的行情。数据来自腾讯的公开网页接口，不是官方 API。"
+msgstr "只列涨幅最高的 200 个板块，涨跌幅是板块指数的：概念不含昨日涨停这类不是题材的，行业是申万二级。上游只给上涨家数和成分股只数，没有下跌家数。点一行换的是联动组的板块。只有当天的行情。数据来自腾讯的公开网页接口，不是官方 API。"
 
 #: src/analysis/RawDataView.tsx
 msgid "只取一次"
@@ -15247,8 +15251,8 @@ msgstr "数量 {qty} 超过单笔上限 {max} 股"
 
 #. placeholder {0}: themeOf(item.row)
 #: src/analysis/adapters/DataTable.tsx
-msgid "整屏只看「{0}」"
-msgstr "整屏只看「{0}」"
+msgid "整屏亮出「{0}」"
+msgstr "整屏亮出「{0}」"
 
 #. placeholder {0}: cite.count
 #: src/analysis/brief/markdown.ts
@@ -17688,7 +17692,7 @@ msgstr "正在装进来并读清单…"
 msgid "正在读…"
 msgstr "正在读…"
 
-#: src/analysis/adapters/BoardQuadrantView.tsx
+#: src/analysis/adapters/BoardMemberList.tsx
 #: src/analysis/auction-hold-catalog.tsx
 #: src/analysis/board-density-catalog.tsx
 #: src/analysis/board-quadrant-catalog.tsx
@@ -17926,8 +17930,8 @@ msgid "比值"
 msgstr "比值"
 
 #: src/analysis/board-quadrant-tool.ts
-msgid "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停、融资融券这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"
-msgstr "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停、融资融券这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"
+msgid "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"
+msgstr "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"
 
 #: src/analysis/adapters/MarketHeadView.tsx
 msgid "比昨天同一时刻"
@@ -18260,7 +18264,7 @@ msgstr "没有匹配的面板"
 msgid "没有匹配的项"
 msgstr "没有匹配的项"
 
-#: src/analysis/adapters/BoardQuadrantView.tsx
+#: src/analysis/adapters/BoardMemberList.tsx
 msgid "没有取到成分"
 msgstr "没有取到成分"
 
@@ -25386,8 +25390,8 @@ msgid "重点 {keyTotal} · 共 {total} 条"
 msgstr "重点 {keyTotal} · 共 {total} 条"
 
 #: src/analysis/adapters/KeyNewsView.tsx
-msgid "重点按规则判：来源标了重点、标题含监管或政策关键字（证监会、交易所、央行、国务院、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。几家都报时标题与正文按金十、财联社、东方财富的先后取。首屏是最新的 6 条重点。"
-msgstr "重点按规则判：来源标了重点、标题含监管或政策关键字（证监会、交易所、央行、国务院、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。几家都报时标题与正文按金十、财联社、东方财富的先后取。首屏是最新的 6 条重点。"
+msgid "重点按规则判：来源标了重点、标题含监管或政策关键字（证监会、央行、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。几家都报时标题与正文按金十、财联社、东方财富的先后取。首屏是最新 6 条重点。"
+msgstr "重点按规则判：来源标了重点、标题含监管或政策关键字（证监会、央行、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。几家都报时标题与正文按金十、财联社、东方财富的先后取。首屏是最新 6 条重点。"
 
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/ashare-tools.ts

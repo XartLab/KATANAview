@@ -88,18 +88,18 @@ export function StockRail({
   onClose: () => void
 }) {
   const { t } = useLingui()
-  const { day, tables, board, focus } = themes
+  const { day, tables, tencent, board, focus } = themes
   const own = useMemo(() => ({ symbol }), [symbol])
   const minutes = useBoardDataset('cn.intraday', own)
   const indices = useBoardDataset('cn.intraday', NO_PARAMS)
   const bars = useBars(symbol, tradeDate || null)
-  const peers = useMemo(() => peersOf(symbol, tables, board, focus), [symbol, tables, board, focus])
+  const peers = useMemo(() => peersOf(symbol, tables, [tencent, board], focus), [symbol, tables, tencent, board, focus])
   const reasons = useMemo(() => reasonsOf(symbol, tables), [symbol, tables])
   const facts = useMemo(() => sealFacts(symbol, tables.pools), [symbol, tables])
   const picked = focus.status === 'none' ? '' : focus.name
 
   // 名字：几张表里有它就用，没有写代码。
-  const named = [minutes, tables.today, ...tables.pools, tables.previous, board]
+  const named = [minutes, tables.today, ...tables.pools, tables.previous, tencent, board]
     .flatMap((table) => (table.status === 'ready' ? [table.rows.find((row) => row.symbol === symbol)?.name] : []))
     .find((name) => typeof name === 'string' && name !== '')
   const name = typeof named === 'string' ? named : symbol

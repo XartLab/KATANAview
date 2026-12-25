@@ -69,7 +69,7 @@ export function sealFacts(symbol: string, pools: readonly Source[]): SealFacts |
   return before ? { ...EMPTY, state: 'missed', streak: numberOf(before.prevStreak) } : { ...EMPTY, state: 'none' }
 }
 
-/** 这只票的涨停原因：那天的，没有就是前一个交易日的（old 为真）。题材的认法同整屏筛行，不另算。 */
+/** 这只票的涨停原因：那天的，没有就是前一个交易日的（old 为真）。题材的认法同整屏，不另算。 */
 export function reasonsOf(symbol: string, day: ThemeDay): { themes: readonly string[]; old: boolean } {
   const rows = (source: Source) => (source.status === 'ready' ? source.rows : [])
   const themes = themesBySymbol(rows(day.today), rows(day.previous)).get(symbol) ?? []
@@ -81,19 +81,20 @@ export type Peers = { theme: string; list: Peer[] } | null
 
 /**
  * 同题材的其他票。整屏选中的题材里有这只票就用它；不然用这只票自己的题材里票最多的那个（一样多取写在前面的）。
- * 名单都出自 resolveTheme，跟整屏筛行是同一份。
+ * 名单都出自 resolveTheme：选中的跟整屏亮着的是同一份；没选中的题材只按涨停原因认，不为它再去取成分。lists 是选中题材时取的成分表，名字与涨跌从里面补。
  */
-export function peersOf(symbol: string, day: ThemeDay, board: Source, focus: ThemeFocus): Peers {
-  const none: Source = { status: 'failed', reason: '' }
+export function peersOf(symbol: string, day: ThemeDay, lists: readonly Source[], focus: ThemeFocus): Peers {
+  const none: Source = { status: 'failed', reason: '', absent: true }
   let best = focus.status === 'ready' && focus.members.has(symbol) ? focus : null
   if (!best)
     for (const theme of reasonsOf(symbol, day).themes) {
-      const found = resolveTheme(theme, day, none)
+      const found = resolveTheme(theme, day, none, none)
       if (found.status === 'ready' && (!best || found.members.size > best.members.size)) best = found
     }
   if (!best) return null
+  const extra = best.basis === 'board' || best.basis === 'tencent' ? lists : []
   const names = new Map<string, string>()
-  const sources = [day.today, ...day.pools, day.previous, ...(best.basis === 'board' ? [board] : [])]
+  const sources = [day.today, ...day.pools, day.previous, ...extra]
   for (const source of sources)
     if (source.status === 'ready')
       for (const row of source.rows) {
@@ -101,7 +102,7 @@ export function peersOf(symbol: string, day: ThemeDay, board: Source, focus: The
         if (name && !names.has(textOf(row.symbol))) names.set(textOf(row.symbol), name)
       }
   const today = day.today.status === 'ready' ? day.today.rows : []
-  const changes = changesOf([...day.pools, ...(best.basis === 'board' ? [board] : [])], today)
+  const changes = changesOf([...day.pools, ...extra], today)
   const list = [...best.members]
     .filter((member) => member !== symbol)
     .map((member): Peer => ({

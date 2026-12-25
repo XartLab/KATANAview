@@ -15,6 +15,7 @@ import {
   type NearStock,
   type NearTier,
 } from '../near-limit-model'
+import { useRelated } from './board-focus'
 import { DayScrub } from './DayScrub'
 import { clockOfMinute, clockOfPull, DAY, useSlide } from './day-tape'
 import { PulledNumber } from './PulledNumber'
@@ -48,6 +49,7 @@ const spot = (gap: number) => (1 - Math.min(gap, NEAR_WINDOW) / NEAR_WINDOW) * 1
 export function NearLimitView(props: NearLimitProps) {
   const { t } = useLingui()
   const { end } = props
+  const related = useRelated()
   const [at, setAt] = useState<number | null>(null)
   const [drag, setDrag] = useState<number | null>(null)
   const pulling = useRef(false)
@@ -56,10 +58,11 @@ export function NearLimitView(props: NearLimitProps) {
   const m = Math.min(at ?? end, end)
   const mine = useMemo(() => props.stocks.filter((stock) => nearPicked(stock, props.pick)), [props.stocks, props.pick])
   const moment = useMemo(() => nearAt(mine, m, within), [mine, m, within])
+  const rows = related.first(moment.rows, (row) => row.stock.code)
   const curve = useMemo(() => nearCurve(mine, end, within), [mine, end, within])
   // 跟着最新一分钟走时 at 一直是 null：每分钟刷新直接换位置，不滑。
   const list = useSlide(
-    moment.rows.map((row) => row.stock.code),
+    rows.map((row) => row.stock.code),
     String(at),
   )
   const [playing, setPlaying] = useReplay((ratio) => {
@@ -127,7 +130,7 @@ export function NearLimitView(props: NearLimitProps) {
         t`${clockOfMinute(item.later.hit!)} 先碰过板，中间打开过`,
     ]
     return (
-      <li key={stock.code} data-key={stock.code}>
+      <li key={stock.code} data-key={stock.code} {...related.mark(stock.code)}>
         <button
           type="button"
           className="kc-nl-row kc-nl-cols"
@@ -270,7 +273,7 @@ export function NearLimitView(props: NearLimitProps) {
             <span />
             <span>{back ? t`后来` : t`量能`}</span>
           </div>
-          <ul ref={list}>{moment.rows.map(row)}</ul>
+          <ul ref={list}>{rows.map(row)}</ul>
           {moment.rows.length === 0 && <p className="kc-nl-empty">{t`这一分钟没有离涨停 3% 以内的`}</p>}
           <div className="kc-nl-over kc-nl-cols">
             <div className="kc-nl-lane">
@@ -306,7 +309,12 @@ export function NearLimitView(props: NearLimitProps) {
         <span>{just.length > 1 ? t`刚封上 ${just.length} 只` : t`刚封上`}</span>
         {just.length === 0 && <span>—</span>}
         {just.map(({ stock, minute }) => (
-          <button key={stock.code} type="button" onClick={() => props.onStock?.(stock.code)}>
+          <button
+            key={stock.code}
+            {...related.mark(stock.code)}
+            type="button"
+            onClick={() => props.onStock?.(stock.code)}
+          >
             {stock.name} <i>{clockOfMinute(minute)}</i>
           </button>
         ))}

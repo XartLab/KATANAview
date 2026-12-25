@@ -65,6 +65,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   LadderReplay: ['table'],
   // 板块强弱图（#3124）：只认 cn.boardRankRotation 的列，同上不进「换个画法」的候选。
   BoardQuadrant: ['table'],
+  // 点开的板块里的票（#3124）：只认 cn.themeMembers 的列，同上不进「换个画法」的候选。
+  BoardMembers: ['table'],
   // 明天谁容易接上（#3124）：只认 cn.ladder 的列，同上不进「换个画法」的候选。
   NextSeal: ['table'],
   // 涨停还剩几只（#3124）：只认 cn.auctionQueue 的列，同上不进「换个画法」的候选。

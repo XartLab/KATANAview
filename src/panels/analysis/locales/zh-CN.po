@@ -76,6 +76,18 @@ msgstr "{0} 句没显示"
 msgid "{0} 只"
 msgstr "{0} 只"
 
+#. placeholder {0}: count.total
+#. placeholder {1}: count.kept
+#: src/panels/analysis/theme-text.ts
+msgid "{0} 只里 {1} 只是「{name}」的，亮着；其余变暗"
+msgstr "{0} 只里 {1} 只是「{name}」的，亮着；其余变暗"
+
+#. placeholder {0}: count.total
+#. placeholder {1}: count.kept
+#: src/panels/analysis/theme-text.ts
+msgid "{0} 只里 {1} 只是「{name}」的，现在列出来的里没有，都变暗了"
+msgstr "{0} 只里 {1} 只是「{name}」的，现在列出来的里没有，都变暗了"
+
 #. placeholder {0}: names[item.symbol]
 #. placeholder {0}: names[single.symbol]
 #: src/panels/analysis/RecapPeriodsStrip.tsx
@@ -97,6 +109,17 @@ msgstr "{0} 条没收"
 #: src/panels/analysis/NextDayBody.tsx
 msgid "{0} 条草稿 · {1} · 未生效"
 msgstr "{0} 条草稿 · {1} · 未生效"
+
+#. placeholder {0}: count.total
+#. placeholder {1}: count.kept
+#: src/panels/analysis/theme-text.ts
+msgid "{0} 条里 {1} 条跟「{name}」有关，排在前面，其余变暗"
+msgstr "{0} 条里 {1} 条跟「{name}」有关，排在前面，其余变暗"
+
+#. placeholder {0}: count.total
+#: src/panels/analysis/theme-text.ts
+msgid "{0} 条里没有提到「{name}」的，都变暗了"
+msgstr "{0} 条里没有提到「{name}」的，都变暗了"
 
 #. placeholder {0}: row.count
 #: src/panels/analysis/MonitorTile.tsx
@@ -151,6 +174,22 @@ msgstr "{0}的"
 msgid "{0}里 {1} 的"
 msgstr "{0}里 {1} 的"
 
+#: src/panels/analysis/theme-text.ts
+msgid "{board}，涨停原因写了它的 {named} 只（{extra} 只不在成分里）"
+msgstr "{board}，涨停原因写了它的 {named} 只（{extra} 只不在成分里）"
+
+#: src/panels/analysis/theme-text.ts
+msgid "{board}，涨停原因写了它的 {named} 只都在里面"
+msgstr "{board}，涨停原因写了它的 {named} 只都在里面"
+
+#: src/panels/analysis/theme-text.ts
+msgid "{board}；涨停原因没取全，写了它的可能漏"
+msgstr "{board}；涨停原因没取全，写了它的可能漏"
+
+#: src/panels/analysis/theme-text.ts
+msgid "{board}；这两天没有票的涨停原因写它"
+msgstr "{board}；这两天没有票的涨停原因写它"
+
 #: src/panels/analysis/NextDayBody.tsx
 msgid "{date} 收盘定稿（15:05）后判。"
 msgstr "{date} 收盘定稿（15:05）后判。"
@@ -162,10 +201,6 @@ msgstr "{date} 还没有稿"
 #: src/panels/analysis/NextDayBody.tsx
 msgid "{date} 还没有验证条件"
 msgstr "{date} 还没有验证条件"
-
-#: src/panels/analysis/theme-text.ts
-msgid "{kept}；上面的比例和晋级率是全市场的"
-msgstr "{kept}；上面的比例和晋级率是全市场的"
 
 #: src/panels/analysis/StockRail.tsx
 msgid "{label}。{latest}"
@@ -212,6 +247,15 @@ msgstr "{title} 的分钟明细"
 #: src/panels/analysis/MonitorTile.tsx
 msgid "{when}。板块异动不换联动品种"
 msgstr "{when}。板块异动不换联动品种"
+
+#. placeholder {0}: reasonOf(focus.lost)
+#: src/panels/analysis/theme-text.ts
+msgid "{why}；腾讯板块没取到：{0}"
+msgstr "{why}；腾讯板块没取到：{0}"
+
+#: src/panels/analysis/theme-text.ts
+msgid "{why}；腾讯板块里没有同名的"
+msgstr "{why}；腾讯板块里没有同名的"
 
 #. placeholder {0}: item.text
 #. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(t({ message: '；', context: '原因之间的分隔符' }))
@@ -617,8 +661,8 @@ msgid "取消"
 msgstr "取消"
 
 #: src/panels/analysis/ThemeStrip.tsx
-msgid "取消只看「{name}」"
-msgstr "取消只看「{name}」"
+msgid "取消选中「{name}」"
+msgstr "取消选中「{name}」"
 
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "口径"
@@ -639,17 +683,6 @@ msgstr "只做参考"
 #: src/panels/analysis/TileInfo.tsx
 msgid "只取一次"
 msgstr "只取一次"
-
-#: src/panels/analysis/theme-text.ts
-#: src/panels/analysis/ThemeStrip.tsx
-msgid "只看「{name}」"
-msgstr "只看「{name}」"
-
-#. placeholder {0}: count.total
-#. placeholder {1}: count.kept
-#: src/panels/analysis/theme-text.ts
-msgid "只看「{name}」：{0} 只里的 {1} 只"
-msgstr "只看「{name}」：{0} 只里的 {1} 只"
 
 #: src/panels/analysis/brief-request.ts
 msgid "可以引的数据集与参数："
@@ -1207,12 +1240,12 @@ msgid "概念"
 msgstr "概念"
 
 #: src/panels/analysis/theme-text.ts
-msgid "正在认「{name}」的票，先显示全部"
-msgstr "正在认「{name}」的票，先显示全部"
+msgid "正在认「{name}」的票"
+msgstr "正在认「{name}」的票"
 
 #: src/panels/analysis/theme-text.ts
-msgid "正在认哪些票属于它，先不筛"
-msgstr "正在认哪些票属于它，先不筛"
+msgid "正在认哪些票属于它"
+msgstr "正在认哪些票属于它"
 
 #: src/panels/analysis/StockRail.tsx
 #: src/panels/analysis/ThemeStrip.tsx
@@ -1276,14 +1309,14 @@ msgstr "没有匹配的工具"
 msgid "没有匹配的组件"
 msgstr "没有匹配的组件"
 
+#. placeholder {0}: reasonOf(focus.reason)
+#: src/panels/analysis/theme-text.ts
+msgid "没有变暗：{0}"
+msgstr "没有变暗：{0}"
+
 #: src/panels/analysis/StockRail.tsx
 msgid "没有涨停原因，认不出它是哪个题材"
 msgstr "没有涨停原因，认不出它是哪个题材"
-
-#. placeholder {0}: reasonOf(focus.reason)
-#: src/panels/analysis/theme-text.ts
-msgid "没有筛：{0}"
-msgstr "没有筛：{0}"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "没有这个板块"
@@ -1324,10 +1357,6 @@ msgstr "涨停原因"
 #: src/panels/analysis/StockRail.tsx
 msgid "涨停原因 · 前一个交易日的"
 msgstr "涨停原因 · 前一个交易日的"
-
-#: src/panels/analysis/theme-text.ts
-msgid "涨停原因、行业、新浪板块里都没有这个名字，没有筛"
-msgstr "涨停原因、行业、新浪板块里都没有这个名字，没有筛"
 
 #. placeholder {0}: tables.today.reason
 #: src/panels/analysis/StockRail.tsx
@@ -1563,6 +1592,10 @@ msgstr "股票栏：{name}"
 msgid "股票池没取到：{0}"
 msgstr "股票池没取到：{0}"
 
+#: src/panels/analysis/theme-text.ts
+msgid "腾讯板块、涨停原因、行业、新浪板块里都没有这个名字，没有变暗"
+msgstr "腾讯板块、涨停原因、行业、新浪板块里都没有这个名字，没有变暗"
+
 #: src/panels/analysis/WebPageForm.tsx
 msgid "自己填网址"
 msgstr "自己填网址"
@@ -1602,28 +1635,33 @@ msgid "行业"
 msgstr "行业"
 
 #: src/panels/analysis/theme-text.ts
-msgid "认不出「{name}」的票，显示的是全部"
-msgstr "认不出「{name}」的票，显示的是全部"
+msgid "认不出「{name}」的票，没有变暗"
+msgstr "认不出「{name}」的票，没有变暗"
 
 #: src/panels/analysis/theme-text.ts
-msgid "认出 {count} 只，按前一个交易日的涨停原因"
-msgstr "认出 {count} 只，按前一个交易日的涨停原因"
+msgid "认出 {count} 只，只按前一个交易日的涨停原因"
+msgstr "认出 {count} 只，只按前一个交易日的涨停原因"
 
 #: src/panels/analysis/theme-text.ts
-msgid "认出 {count} 只，按当天的涨停原因；前一个交易日的没取到"
-msgstr "认出 {count} 只，按当天的涨停原因；前一个交易日的没取到"
+msgid "认出 {count} 只，只按当天和前一个交易日的涨停原因"
+msgstr "认出 {count} 只，只按当天和前一个交易日的涨停原因"
+
+#: src/panels/analysis/theme-text.ts
+msgid "认出 {count} 只，只按当天的涨停原因，前一个交易日的没取到"
+msgstr "认出 {count} 只，只按当天的涨停原因，前一个交易日的没取到"
 
 #: src/panels/analysis/theme-text.ts
 msgid "认出 {count} 只，按新浪板块现在的成分"
 msgstr "认出 {count} 只，按新浪板块现在的成分"
 
 #: src/panels/analysis/theme-text.ts
-msgid "认出 {count} 只，按涨停原因，只认得当天和前一个交易日涨停过的票"
-msgstr "认出 {count} 只，按涨停原因，只认得当天和前一个交易日涨停过的票"
-
-#: src/panels/analysis/theme-text.ts
 msgid "认出 {count} 只，按行业，只认得涨停、炸板、跌停过的票"
 msgstr "认出 {count} 只，按行业，只认得涨停、炸板、跌停过的票"
+
+#. placeholder {0}: focus.listed ?? 0
+#: src/panels/analysis/theme-text.ts
+msgid "认出 {count} 只：腾讯板块现在的成分 {0} 只"
+msgstr "认出 {count} 只：腾讯板块现在的成分 {0} 只"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
@@ -1746,8 +1784,13 @@ msgstr "这只票的 K 线没取到"
 
 #. placeholder {0}: count.total
 #: src/panels/analysis/theme-text.ts
-msgid "这格 {0} 只里没有认得出是「{name}」的票"
-msgstr "这格 {0} 只里没有认得出是「{name}」的票"
+msgid "这格 {0} 只都是「{name}」的"
+msgstr "这格 {0} 只都是「{name}」的"
+
+#. placeholder {0}: count.total
+#: src/panels/analysis/theme-text.ts
+msgid "这格 {0} 只里没有「{name}」的票，都变暗了"
+msgstr "这格 {0} 只里没有「{name}」的票，都变暗了"
 
 #: src/panels/analysis/theme-text.ts
 msgid "这格不分题材"
@@ -1765,6 +1808,10 @@ msgstr "这格的 {0} 个名字里没有「{name}」，没有变暗"
 #: src/panels/analysis/theme-text.ts
 msgid "这格还没有名字可比，不分「{name}」"
 msgstr "这格还没有名字可比，不分「{name}」"
+
+#: src/panels/analysis/theme-text.ts
+msgid "这格还没有票，不分「{name}」"
+msgstr "这格还没有票，不分「{name}」"
 
 #. placeholder {0}: period.end?.clock ?? ''
 #: src/panels/analysis/RecapPeriodDetail.tsx

@@ -627,7 +627,7 @@ function boards(): AnalysisDefinition {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`只列涨幅最高的 200 个板块。板块与涨跌幅都是腾讯的：概念不含昨日涨停、融资融券这类不是题材的，行业是申万二级；涨跌幅是板块指数的。上游只给上涨家数和成分股只数，没有下跌家数。点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自腾讯的公开网页接口，不是官方 API。`,
+        text: t`只列涨幅最高的 200 个板块，涨跌幅是板块指数的：概念不含昨日涨停这类不是题材的，行业是申万二级。上游只给上涨家数和成分股只数，没有下跌家数。点一行换的是联动组的板块。只有当天的行情。数据来自腾讯的公开网页接口，不是官方 API。`,
       },
     ],
   }
@@ -1548,7 +1548,7 @@ const cnBoardRank = (): AnalysisDefinition => ({
   title: t`板块排行`,
   dataModel: { params: { type: 'industry' } },
   components: [
-    { id: 'root', component: 'Column', gap: 'tight', children: ['type', 'list'] },
+    { id: 'root', component: 'Column', gap: 'tight', children: ['type', 'members', 'list'] },
     {
       id: 'type',
       component: 'Select',
@@ -1558,6 +1558,12 @@ const cnBoardRank = (): AnalysisDefinition => ({
         { value: 'industry', label: t`行业` },
         { value: 'concept', label: t`概念` },
       ],
+    },
+    {
+      id: 'members',
+      component: 'BoardMembers',
+      board: { '@path': '/sector' },
+      rows: query('cn.themeMembers', { ...DATE, board: { '@path': '/sector' } }),
     },
     {
       id: 'list',

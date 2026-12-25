@@ -4,7 +4,8 @@ import type { DatasetCell, DatasetRow } from '@katanaview/market/wire/dataset'
 import type { Problem } from '../i18n/problem'
 
 // 「某只股票算不算选中的题材」只在这里判（#3124，规则见 docs/architecture/ashare-board/rules.md）：题材条、每一格、股票栏的「同题材」都用它的名单。
-// 三个来源按固定次序认名字，第一个认得出的说了算，不合并；前一步没取到就停在认不出，不拿后一步顶。
+// 腾讯板块里有同名的：它的成分，加上涨停原因写了这个名字的票，两边各几只都记着。没有同名的（或成分没取到）只按涨停原因、行业、新浪板块依次认，
+// 第一个认得出的说了算；这几步里前一步没取到就停在认不出，不拿后一步顶。
 
 /** 一张表现在取得怎么样。 */
 export type Source =
@@ -23,19 +24,25 @@ export type ThemeDay = {
   pools: readonly Source[]
 }
 
-/** 名单按什么认的：today / previous 都是涨停原因，previous 是那天没有这个题材、只在前一个交易日的原因里有。 */
-export type ThemeBasis = 'today' | 'previous' | 'industry' | 'board'
+/** 名单按什么认的：tencent 是腾讯板块的成分加涨停原因；today / previous 都是涨停原因，previous 是那天没有这个题材、只在前一个交易日的原因里有；board 是新浪板块。 */
+export type ThemeBasis = 'tencent' | 'today' | 'previous' | 'industry' | 'board'
 
 export type ThemeFocus =
   | { status: 'none' }
   | { status: 'loading'; name: string }
-  /** 认不出：什么都不筛。reason 没有就是几个来源里都没有这个名字。 */
+  /** 认不出：什么都不变暗。reason 没有就是几个来源里都没有这个名字。 */
   | { status: 'unknown'; name: string; reason?: Problem | string }
   | {
       status: 'ready'
       name: string
       basis: ThemeBasis
       members: ReadonlySet<string>
+      /** 涨停原因写了这个题材的（basis 是 tencent 时）：不在里面的只靠成分认出来，不在成分里的只靠涨停原因。 */
+      named?: ReadonlySet<string>
+      /** 腾讯板块的成分几只（basis 是 tencent 时）。 */
+      listed?: number
+      /** 腾讯的板块或成分没取到，只按别的认的：没取到的原因。没有同名的板块不算。 */
+      lost?: Problem | string
       /** 前一个交易日的涨停原因没取到：昨天涨停过的票认不出。 */
       partial?: Problem | string
     }
@@ -68,12 +75,16 @@ export function themesBySymbol(
 const withTheme = (themes: ReadonlyMap<string, readonly string[]>, name: string): Set<string> =>
   new Set([...themes].filter(([, list]) => list.includes(name)).map(([symbol]) => symbol))
 
-/** 前两步都没有这个名字、要去问新浪板块的成分表：宿主据此决定取不取第三步。 */
-export function needsBoard(name: string, day: ThemeDay): boolean {
-  return name !== '' && fromDay(name, day) === null
+/** 腾讯没有同名的、涨停原因和行业里也没有，要去问新浪板块的成分表：宿主据此决定取不取。 */
+export function needsBoard(name: string, day: ThemeDay, tencent: Source): boolean {
+  if (name === '' || tencent.status === 'loading') return false
+  return (tencent.status === 'failed' || tencent.rows.length === 0) && fromDay(name, day) === null
 }
 
-/** 前两步的结论；null 是两步都取到了、都没有这个名字。 */
+const symbolsOf = (rows: readonly DatasetRow[]): Set<string> =>
+  new Set(rows.map((row) => textOf(row.symbol)).filter((symbol) => symbol !== ''))
+
+/** 涨停原因、行业这两步的结论；null 是两步都取到了、都没有这个名字。 */
 function fromDay(name: string, { today, previous, pools }: ThemeDay): ThemeFocus | null {
   if (today.status === 'loading') return { status: 'loading', name }
   if (today.status === 'failed') return { status: 'unknown', name, reason: today.reason }
@@ -101,15 +112,65 @@ function fromDay(name: string, { today, previous, pools }: ThemeDay): ThemeFocus
   return industry.size > 0 ? { status: 'ready', name, basis: 'industry', members: industry } : null
 }
 
-/** 选中的题材现在对应哪些票。name 是空串就是没选；board 是新浪板块的成分表，只在前两步都没有这个名字时才看。 */
-export function resolveTheme(name: string, day: ThemeDay, board: Source): ThemeFocus {
+/**
+ * 选中的题材现在对应哪些票。name 是空串就是没选。tencent 是腾讯同名板块的成分（没有同名的是 absent），board 是新浪板块的成分表，
+ * 只在别的都没有这个名字时才看。
+ */
+export function resolveTheme(name: string, day: ThemeDay, tencent: Source, board: Source): ThemeFocus {
   if (name === '') return { status: 'none' }
+  if (tencent.status === 'loading') return { status: 'loading', name }
+  if (tencent.status === 'ready' && tencent.rows.length > 0) return withReasons(name, day, tencent.rows)
+  const found = fromOthers(name, day, board)
+  if (tencent.status !== 'failed' || tencent.absent || found.status === 'none') return found
+  return found.status === 'ready'
+    ? { ...found, lost: tencent.reason }
+    : { ...found, ...(found.status === 'unknown' ? { reason: found.reason ?? tencent.reason } : {}) }
+}
+
+/** 腾讯板块的成分，加上涨停原因写了这个名字的。涨停原因没取到时只用成分，写明缺它。 */
+function withReasons(name: string, { today, previous }: ThemeDay, rows: readonly DatasetRow[]): ThemeFocus {
+  if (today.status === 'loading' || previous.status === 'loading') return { status: 'loading', name }
+  const themes = themesBySymbol(
+    today.status === 'ready' ? today.rows : [],
+    previous.status === 'ready' ? previous.rows : [],
+  )
+  const listed = symbolsOf(rows)
+  const named = withTheme(themes, name)
+  const partial = [today, previous].find((source) => source.status === 'failed')
+  return {
+    status: 'ready',
+    name,
+    basis: 'tencent',
+    members: new Set([...listed, ...named]),
+    named,
+    listed: listed.size,
+    ...(partial?.status === 'failed' ? { partial: partial.reason } : {}),
+  }
+}
+
+function fromOthers(name: string, day: ThemeDay, board: Source): ThemeFocus {
   const found = fromDay(name, day)
   if (found) return found
   if (board.status === 'loading') return { status: 'loading', name }
   if (board.status === 'failed') return { status: 'unknown', name, ...(board.absent ? {} : { reason: board.reason }) }
-  const members = new Set(board.rows.map((row) => textOf(row.symbol)).filter((symbol) => symbol !== ''))
+  const members = symbolsOf(board.rows)
   return members.size > 0 ? { status: 'ready', name, basis: 'board', members } : { status: 'unknown', name }
+}
+
+/**
+ * 表里的一行跟选中的题材有没有关系：有代码的看名单；快讯没有代码，看它的题材（subjects）、关联股票（symbols）、标题与正文里有没有这个名字。
+ * null 是说不上（合计、指数这类行），不变暗。
+ */
+export function relatedRow(row: Readonly<Record<string, unknown>>, name: string, members: ReadonlySet<string>) {
+  const read = (key: string) => (typeof row[key] === 'string' ? row[key] : '')
+  if (read('symbol')) return members.has(read('symbol'))
+  if (!('subjects' in row) && !('symbols' in row)) return null
+  const list = (key: string) => read(key).split(',')
+  return (
+    list('subjects').some((subject) => sameTheme(subject, name)) ||
+    list('symbols').some((symbol) => members.has(symbol)) ||
+    `${read('title')} ${read('summary')}`.includes(name)
+  )
 }
 
 export type ThemeChip = {

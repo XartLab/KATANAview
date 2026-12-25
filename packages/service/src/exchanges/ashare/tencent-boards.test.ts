@@ -7,7 +7,7 @@ import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import { UpstreamError } from '../http.ts'
 import { ashareAdapter, ashareInfo } from './index.ts'
 import fixture from './tencent-boards.fixture.json' with { type: 'json' }
-import { boardRows, createTencentBoards, parseQuoteTime, parseRankPage } from './tencent-boards.ts'
+import { boardRows, createTencentBoards, memberRows, parseQuoteTime, parseRankPage } from './tencent-boards.ts'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
 /** 2026-10-22（周四）北京时间 20:00。 */
@@ -84,7 +84,7 @@ function site(respond: (offset: number, attempt: number) => { codes: string[]; t
     return new Response(JSON.stringify({ code: 0, data: { rank_list, offset, total } }))
   }) as typeof globalThis.fetch
   const boards = createTencentBoards({
-    endpoints: { tencentBoards: 'https://rank/get', tencentQuote: 'https://qt/q=' },
+    endpoints: { tencentBoards: 'https://rank/get', tencentBoardMembers: '', tencentQuote: 'https://qt/q=' },
     now: () => EVENING,
     fetch,
     sleep: async () => {},
@@ -141,6 +141,95 @@ describe('翻页', () => {
   })
 })
 
+describe('板块里有哪些票', () => {
+  const page = (list: object[], total: number, offset: number) =>
+    new Response(JSON.stringify({ code: 0, data: { rank_list: list.slice(offset, offset + 200), offset, total } }))
+  /** 人形机器人一个概念、白酒一个行业；members 是成分接口给的，total 是它自己说的总数。 */
+  const service = (members: object[], total = members.length, streaks?: () => Promise<ReadonlyMap<string, number>>) => {
+    const asked: URL[] = []
+    const fetch = (async (input: string | URL) => {
+      const url = new URL(input.toString())
+      if (url.host === 'qt') return new Response(`v_x="${'~'.repeat(30)}20261022150300~";`)
+      const offset = Number(url.searchParams.get('offset'))
+      if (url.host === 'rank')
+        return url.searchParams.get('board_type') === 'gn'
+          ? page([{ code: 'pt02GN2238', name: '人形机器人' }], 1, offset)
+          : page([{ code: 'pt01801125', name: '白酒Ⅱ' }], 1, offset)
+      asked.push(url)
+      return page(members, total, offset)
+    }) as typeof globalThis.fetch
+    const boards = createTencentBoards({
+      endpoints: {
+        tencentBoards: 'https://rank/get',
+        tencentBoardMembers: 'https://members/get',
+        tencentQuote: 'https://qt/q=',
+      },
+      now: () => EVENING,
+      fetch,
+      streaks,
+      sleep: async () => {},
+    })
+    return { boards, asked }
+  }
+  const stocks = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ code: `sh${600000 + index}`, name: `票${index}`, zdf: '1.00' }))
+
+  it('涨跌幅换成小数、成交额万元换成元；B 股不收；缺的写空', () => {
+    const items = parseRankPage({
+      code: 0,
+      data: {
+        total: 3,
+        rank_list: [
+          { code: 'sz200012', name: '南玻B', zdf: '1.00', turnover: '100' },
+          { code: 'sh688981', name: '中芯国际', zdf: '--', turnover: '' },
+          { code: 'sh600519', name: '贵州茅台', zdf: '0.31', turnover: '316658' },
+        ],
+      },
+    }).items
+    expect(memberRows(items, true, new Map([['600519.XSHG', 2]]))).toEqual([
+      { symbol: '600519.XSHG', name: '贵州茅台', change: 0.0031, boards: 2, amount: 3_166_580_000 },
+      { symbol: '688981.XSHG', name: '中芯国际', change: null, boards: 0, amount: null },
+    ])
+  })
+
+  it('按 cn.boards 的名字找编号，翻到总数为止；带上版本号（不带就缺科创板）', async () => {
+    const { boards, asked } = service(stocks(450), 450, async () => new Map([['600001.XSHG', 3]]))
+    const table = await boards.members('人形机器人', undefined)
+    expect(asked.map((url) => url.searchParams.get('offset'))).toEqual(['0', '200', '400'])
+    expect(asked[0].searchParams.get('board_code')).toBe('pt02GN2238')
+    expect(asked[0].searchParams.get('_appver')).toBeTruthy()
+    expect(table.rows).toHaveLength(450)
+    expect(table.rows.find((row) => row.symbol === '600001.XSHG')).toMatchObject({ change: 0.01, boards: 3 })
+    expect(table.source).toEqual({ provider: 'tencent', fallback: false })
+    expect((await boards.members('白酒Ⅱ', undefined)).rows).toHaveLength(450)
+    expect(asked.at(-1)!.searchParams.get('board_code')).toBe('pt01801125')
+  })
+
+  it('缺一页就是失败，不拿前几页当全部', async () => {
+    await expect(service(stocks(200), 450).boards.members('人形机器人', undefined)).rejects.toThrow(
+      /缺了一页.*450.*200/,
+    )
+  })
+
+  it('没有这个名字是参数不对（不是没取到）；没给板块是空表，不去问上游', async () => {
+    const { boards, asked } = service(stocks(1))
+    await expect(boards.members('昨日涨停', undefined)).rejects.toMatchObject({ code: 'invalid_request' })
+    expect((await boards.members('', undefined)).rows).toEqual([])
+    expect(asked).toHaveLength(0)
+  })
+
+  it('看往日：成分是现在的，那天的涨跌写空并写明；涨停池没取到，连板写空也写明', async () => {
+    const { boards } = service(stocks(1), 1, async () => {
+      throw new Error('坏了')
+    })
+    const table = await boards.members('人形机器人', '2026-10-21')
+    expect(table.rows[0]).toMatchObject({ change: null, boards: null })
+    expect(table.source.incomplete).toContain('no prices for 2026-10-21')
+    expect(table.source.incomplete).toContain('no limit-up streaks')
+    expect(table.asOf).toBe(utc('2026-10-21T07:00:00'))
+  })
+})
+
 describe('连接器', () => {
   it('打在假上游上：按类型取，概念里不是题材的不收；来源写腾讯', async () => {
     const spec = ashareInfo().datasets!.find((item) => item.id === 'cn.boards')!
@@ -159,6 +248,17 @@ describe('连接器', () => {
     await expect(source.query!('cn.boards', {}, signal)).rejects.toMatchObject({ code: 'invalid_request' })
   })
 
+  it('成分打在假上游上：名字找到编号，来源写腾讯', async () => {
+    fake = await startFakeAshare({ now: () => EVENING })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+    const table = await source.query!('cn.themeMembers', { board: 'Fake board pt02GN0001' }, signal)
+    expect(table.rows.map((row) => row.symbol)).toEqual(['600519.XSHG', '688981.XSHG'])
+    expect(table.source.provider).toBe('tencent')
+    await expect(source.query!('cn.themeMembers', { board: 'MSCI' }, signal)).rejects.toMatchObject({
+      code: 'invalid_request',
+    })
+  })
+
   it('板块排行坏了照实说哪家、什么错，涨跌分布与涨停池不受影响', async () => {
     fake = await startFakeAshare({ now: () => EVENING })
     const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
@@ -175,7 +275,7 @@ describe('连接器', () => {
         ? new Response(`v_x="${'~'.repeat(30)}20261225150300~";`)
         : new Response(JSON.stringify(fixture.concept))) as typeof globalThis.fetch
     const boards = createTencentBoards({
-      endpoints: { tencentBoards: 'https://rank/get', tencentQuote: 'https://qt/q=' },
+      endpoints: { tencentBoards: 'https://rank/get', tencentBoardMembers: '', tencentQuote: 'https://qt/q=' },
       now: () => utc('2026-12-26T00:00:00'),
       fetch,
       sleep: async () => {},
