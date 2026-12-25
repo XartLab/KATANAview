@@ -18,6 +18,7 @@ import { InstanceParamsForm } from './InstanceParamsForm'
 import { InstancePositions } from './InstancePositions'
 import { RejectedOrders } from './RejectedOrders'
 import {
+  quoteCurrencyOf,
   budgetSummary,
   guardHint,
   effectiveState,
@@ -155,7 +156,11 @@ export function InstancesView({
             />
             <div className="kc-run-budget-cell">
               <div>{budgetSummary(budget?.budget ?? null)}</div>
-              {budget?.drawdown != null && <div>{t`当前回撤 ${budget.drawdown}`}</div>}
+              {budget?.drawdown != null && (
+                <div>
+                  {t`当前回撤 ${budget.drawdown}`} {quoteCurrencyOf(instance.symbols[0])}
+                </div>
+              )}
               {budget?.pending && (
                 <div className="kc-run-note-inline is-warn">
                   {now < budget.pending.confirmableAt

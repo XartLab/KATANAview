@@ -359,6 +359,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           open={attaching || !!research}
           research={research}
           exec={snapshot.engine.exec}
+          balance={snapshot.account.balances.find((row) => row.currency === 'USDT')?.total}
           onCreated={created}
           onOpenChange={(open) => {
             setAttaching(open)

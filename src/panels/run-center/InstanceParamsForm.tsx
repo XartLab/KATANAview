@@ -10,6 +10,7 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import {
+  enumLabel,
   changedParams,
   initialDraft,
   paramErrors,
@@ -131,7 +132,7 @@ export function InstanceParamsForm({ row, live, store }: { row: InstanceRow; liv
                     <Select
                       label={label}
                       value={typeof value === 'string' ? value : null}
-                      options={property.enum.map((option) => [String(option), String(option)] as const)}
+                      options={property.enum.map((option) => [String(option), enumLabel(String(option))] as const)}
                       disabled={!editable}
                       onValue={(next) => setField(key, next)}
                     />

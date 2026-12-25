@@ -20,7 +20,11 @@ import {
   instanceNameOf,
   paramLabel,
   barCountParams,
-  parseOptionalBudget,
+  barHint,
+  enumLabel,
+  parseBudgetDraft,
+  refusedParam,
+  startRefusal,
   researchPrefill,
   suggestInstanceName,
   type BudgetDraft,
@@ -39,6 +43,7 @@ export function AttachStrategyForm({
   onOpenChange,
   store,
   symbol,
+  balance,
   taken,
   live,
   exec,
@@ -55,6 +60,8 @@ export function AttachStrategyForm({
   live: boolean
   exec: string
   research: StrategyRunDraft | null
+  /** 引擎快照里账户的 USDT 总额，给单笔名义上限预填；没有就不填。 */
+  balance?: string | number | undefined
   onCreated: (row: { id: string; account: string; catalogId: string; catalogVersion: string }) => void
 }) {
   const { t } = useLingui()
@@ -69,6 +76,9 @@ export function AttachStrategyForm({
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const listId = useId()
+  // 单笔名义上限预填账户总额的 10%（走查 2233admin/k-atana#3754 定的值），人可以改。
+  const perOrder = Number(balance) > 0 ? String(Math.floor(Number(balance) * 10) / 100) : ''
+  const startBudget = (): BudgetDraft => ({ ...budgetDraftOf(null), maxOrderNotional: perOrder })
 
   const host = useContext(PanelHostContext)
   const names = taken.map(instanceNameOf)
@@ -93,6 +103,7 @@ export function AttachStrategyForm({
     setInstrument(start)
     setName(suggestInstanceName(id, start || null, names))
     setDraft(initialDraft(chosen.paramsSchema, {}))
+    setBudget(startBudget())
     setErrors({})
     setNotice(null)
   }
@@ -104,6 +115,7 @@ export function AttachStrategyForm({
     setInstrument(checked.instrument)
     setName(suggestInstanceName(incoming.strategyId, checked.instrument, names))
     setDraft(checked.params)
+    setBudget(startBudget())
     setErrors({})
   })
 
@@ -137,7 +149,7 @@ export function AttachStrategyForm({
     if (!entry || !ready) return
     if (host?.execution.store.state.locked) return setNotice(t`交易已锁定`)
     const { values, errors: draftErrors } = changedParams(entry.paramsSchema, {}, draft)
-    const parsedBudget = parseOptionalBudget(budget)
+    const parsedBudget = parseBudgetDraft(budget)
     const local: Errors = { ...draftErrors, ...(parsedBudget.ok ? {} : parsedBudget.errors) }
     if (Object.keys(local).length > 0) return setErrors(local)
     setBusy(true)
@@ -147,7 +159,7 @@ export function AttachStrategyForm({
       ...(entry.instrumentParam ? { instrument: typed } : {}),
       ...(venue?.account ? { account: venue.account } : {}),
       params: values,
-      ...(parsedBudget.ok && parsedBudget.budget ? { budget: parsedBudget.budget } : {}),
+      ...(parsedBudget.ok ? { budget: parsedBudget.budget } : {}),
     })
     setBusy(false)
     if (result.ok) {
@@ -322,7 +334,7 @@ export function AttachStrategyForm({
                             <Select
                               label={label}
                               value={typeof value === 'string' ? value : null}
-                              options={property.enum.map((option) => [String(option), String(option)] as const)}
+                              options={property.enum.map((option) => [String(option), enumLabel(String(option))] as const)}
                               onValue={(next) => {
                                 setDraft((old) => ({ ...old, [key]: next }))
                                 clear(key)
@@ -344,6 +356,9 @@ export function AttachStrategyForm({
                         </label>
                       )}
                       {description && <p className="kc-run-field-help">{description}</p>}
+                      {key === 'bar' && typeof value === 'string' && barHint(value) && (
+                        <p className="kc-run-field-help">{barHint(value)}</p>
+                      )}
                       {fieldError(key)}
                     </div>
                   )
@@ -351,7 +366,11 @@ export function AttachStrategyForm({
               </fieldset>
             )}
             <fieldset className="kc-run-fields">
-              <legend>{t`额度（可全部留空，设置时须填满三项）`}</legend>
+              <legend>{t`额度（三项都要填）`}</legend>
+              <p className="kc-run-field-help">
+                {t`引擎还算不出这次会开多大的仓、最多亏多少，这里不估。单笔名义上限是每张单最多下多少钱。`}
+                {perOrder !== '' && ` ${t`已按账户 USDT 总额的 10% 预填。`}`}
+              </p>
               {BUDGET_FIELDS.map((field) => (
                 <div key={field} className="kc-run-field">
                   <label>
@@ -372,11 +391,29 @@ export function AttachStrategyForm({
                 </div>
               ))}
             </fieldset>
-            {notice && (
-              <p className="kc-run-note-inline is-warn" role="alert">
-                {notice}
-              </p>
-            )}
+            {notice &&
+              (() => {
+                const refusal = startRefusal(notice)
+                if (!refusal)
+                  return (
+                    <p className="kc-run-note-inline is-warn" role="alert">
+                      {notice}
+                    </p>
+                  )
+                const param = refusal.reason ? refusedParam(refusal.reason, draft) : null
+                const property = param ? entry.paramsSchema.properties[param] : undefined
+                const label = param && property ? paramLabel(param, property) : null
+                return (
+                  <div className="kc-run-note-inline is-warn" role="alert">
+                    <p>{refusal.reason ? t`引擎没让启动：${refusal.reason}` : t`引擎没让启动，没给出原因。`}</p>
+                    {label && <p>{t`改「${label}」这一项再试。`}</p>}
+                    <details>
+                      <summary>{t`详情`}</summary>
+                      <pre className="kc-run-refusal">{refusal.detail}</pre>
+                    </details>
+                  </div>
+                )
+              })()}
             <button type="submit" hidden />
           </>
         )}

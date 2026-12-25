@@ -643,14 +643,6 @@ export function suggestInstanceName(catalogId: string, instrument: string | null
 /** 实例编号里的实例名（引擎的编号是 <策略类>-<实例名>，如 Trend-td_btc）。 */
 export const instanceNameOf = (id: string): string => id.slice(id.indexOf('-') + 1)
 
-/** 挂策略时的额度：三项都空是不设；填了就三项都要合格。 */
-export function parseOptionalBudget(
-  draft: BudgetDraft,
-): { ok: true; budget: InstanceBudget | undefined } | { ok: false; errors: Partial<Record<BudgetField, string>> } {
-  if (BUDGET_FIELDS.every((field) => draft[field].trim() === '')) return { ok: true, budget: undefined }
-  return parseBudgetDraft(draft)
-}
-
 /** 挂策略的字段错误（服务回的英文，按字段）翻成界面的话；参数的照 paramErrors 的译法。 */
 export function attachFieldError(field: string, text: string): string {
   if (field === 'name') return t`只能用字母、数字、下划线，1–20 个`
@@ -665,4 +657,44 @@ export type EngineProcessPhase = 'off' | 'starting' | 'running' | 'restarting' |
 export function engineProcessPhase(on: boolean, row: { link: string } | null): EngineProcessPhase {
   if (!on) return 'off'
   return row?.link === 'running' || row?.link === 'failed' || row?.link === 'restarting' ? row.link : 'starting'
+}
+
+/** 策略参数里的方向值写成人话；不认识的照原样。 */
+export function enumLabel(option: string): string {
+  if (option === 'both') return t`多空都做`
+  if (option === 'long') return t`只做多`
+  if (option === 'short') return t`只做空`
+  return option
+}
+
+/** `1-DAY-LAST-EXTERNAL` 这种 K 线写法读成「1 天」；认不出是 null。 */
+export function barHint(value: string): string | null {
+  const match = /^(\d+)-(MINUTE|HOUR|DAY)-LAST-(EXTERNAL|INTERNAL)$/.exec(value.trim())
+  if (!match) return null
+  const count = match[1]!
+  const span = match[2] === 'MINUTE' ? t`${count} 分钟` : match[2] === 'HOUR' ? t`${count} 小时` : t`${count} 天`
+  return match[3] === 'EXTERNAL' ? t`${span}一根，用交易所的 K 线` : t`${span}一根，引擎用成交价合成`
+}
+
+/** OKX 品种的计价币（SOL-USDT-SWAP.OKX → USDT）；别的写法不猜。 */
+export const quoteCurrencyOf = (instrument: string | undefined): string | null =>
+  /^[A-Z0-9]+-([A-Z]+)(?:-SWAP)?\.OKX$/.exec(instrument ?? '')?.[1] ?? null
+
+/**
+ * 引擎拒绝启动时的原话常常是整段调用栈：原因取最后一个异常自己的那句话（一个字不改），整段留给详情。
+ * 不是调用栈返回 null；是调用栈但取不出原因，reason 是 null。
+ */
+export function startRefusal(message: string): { reason: string | null; detail: string } | null {
+  if (!message.includes('Traceback (most recent call last)')) return null
+  const last = [...message.matchAll(/(?:^|\s)[A-Za-z_][\w.]*(?:Error|Exception): /g)].at(-1)
+  const reason = last ? message.slice(last.index + last[0].length).trim() : ''
+  return { reason: reason || null, detail: message }
+}
+
+/** 原因里原样出现了哪个参数现在填的值，就指给人改哪一项；短值（数字）撞上的机会大，不算。 */
+export function refusedParam(reason: string, draft: Record<string, unknown>): string | null {
+  const hit = Object.entries(draft).find(
+    ([, value]) => typeof value === 'string' && value.length >= 6 && reason.includes(value),
+  )
+  return hit?.[0] ?? null
 }
