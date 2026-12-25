@@ -12,7 +12,7 @@ import type { AnalysisEnv } from './functions'
 import { dayOf } from './ladder-replay-model'
 import { tableData } from './table-rows'
 
-// 「涨停还剩几只」件（AuctionHold，#3124）的目录登记：queue 绑 cn.auctionQueue，prev 给昨天几板，ladder 给开盘后封住没有。
+// 「涨停留存」件（AuctionHold，#3124）的目录登记：queue 绑 cn.auctionQueue，prev 给昨天几板，ladder 给开盘后封住没有。
 // params 绑数据模型的 /params；点一只票写进联动组的品种。
 // 属性不写说明：给 Agent 的说明有字数上限（agent-guide.test.ts），这个件是内置工具用的。
 

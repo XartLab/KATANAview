@@ -126,7 +126,7 @@ describe('市场全景条的分布柱档名', () => {
 
   it('区间档上下两行写两端，开口档去掉百分号，完整写法放悬停；件的省略号截不到它们', () => {
     const out = html(['<-7%', '-7~-5%', '0~3%', '>7%', '平', '跌停'])
-    expect(out).toContain('<span class="kc-an-bin" title="-7~-5%"><span>-7</span><span>-5</span></span>')
+    expect(out).toContain('<span class="kc-an-bin" title="-7~-5%"><span>-7~</span><span>-5</span></span>')
     // 开口档与两个字的档名拆成两段：平时一行，柱区窄了折成上下两行（#2870）。
     expect(out).toContain('<span class="kc-an-bin is-fold" title="&lt;-7%"><span>&lt;</span><span>-7</span></span>')
     expect(out).toContain('<span class="kc-an-bin is-fold" title="&gt;7%"><span>&gt;</span><span>7</span></span>')

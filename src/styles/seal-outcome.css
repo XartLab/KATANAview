@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 「打板赚不赚」（SealOutcomeView.tsx，#3124）：散点图与下面能框的时间条左右对齐（36px 的刻度列、右边留 8px）。 */
+/* 「打板盈亏」（SealOutcomeView.tsx，#3124）：散点图与下面能框的时间条左右对齐（36px 的刻度列、右边留 8px）。 */
 
 .kc-an-stack.is-column:has(.kc-so) {
   flex: 1 1 auto;
@@ -45,6 +45,11 @@
 }
 .kc-so strong[data-tone='down'] {
   color: var(--pnl-down);
+}
+/* 昨天、今天两行，和图下面三行：行首的标签一样宽，后面的数上下对齐。 */
+.kc-so-say > p > b:first-child,
+.kc-so-line > b:first-child {
+  min-width: 5em;
 }
 .kc-so-plot {
   position: relative;
@@ -149,6 +154,17 @@
   margin: 0;
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
+}
+/* 窄格：缩小间距，「跌停」那一项不折到下一行。 */
+@container seal-outcome (width < 400px) {
+  .kc-so p {
+    column-gap: var(--space-2);
+  }
+}
+@container seal-outcome (width < 345px) {
+  .kc-so .kc-so-say > p {
+    font-size: var(--text-caption-size);
+  }
 }
 /* 格子矮：先让出图例，再让出行业那一行，图留够。 */
 @container seal-outcome (height < 270px) {

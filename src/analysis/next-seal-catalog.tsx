@@ -14,7 +14,7 @@ import { ladderDay, ladderEnd } from './ladder-replay-model'
 import { nextStocks, pickOf } from './next-seal-model'
 import { tableData } from './table-rows'
 
-// 「明天谁容易接上」件（NextSeal，#3124）的目录登记：ladder 绑 cn.ladder，reasons 给题材，before 是上一个交易日的梯队。
+// 「明日连板概率」件（NextSeal，#3124）的目录登记：ladder 绑 cn.ladder，reasons 给题材，before 是上一个交易日的梯队。
 // params 绑数据模型的 /params，件里的框、筛选整个写回去（渲染器给 setParams）；点一只票写进联动组的品种。
 // 属性不写说明：给 Agent 的说明有字数上限（agent-guide.test.ts），这个件是内置工具用的。
 

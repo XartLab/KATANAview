@@ -247,7 +247,7 @@ export function simAdapter({
         }
         // 板块盘中轮动（cn-board-intraday.ts）：模拟源直接造每分钟的板块快照，走同一份派生算法。
         if (isSimCnBoardIntraday(dataset)) return querySimCnBoardIntraday(clock, dataset, params)
-        // 快要封板的票（cn-near-limit.ts）：几条写死的路。
+        // 临近涨停（cn-near-limit.ts）：几条写死的路。
         if (isSimCnNearLimit(dataset)) return querySimCnNearLimit(clock, params)
         if (isSimCnAdjustFactors(dataset)) return querySimCnAdjustFactors(clock, params)
         // 财务报表（cn-financials.ts）：只给到服务时钟那天为止已经公告的版本。

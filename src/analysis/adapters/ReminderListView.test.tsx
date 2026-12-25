@@ -56,20 +56,20 @@ const times = (html: string) => [...html.matchAll(/class="k-news-time"[^>]*>([^<
 describe('今日重要提醒件', () => {
   it('头一行先答：几件要当心、我的票几件、共几件；下面写读取时刻、从哪一刻起、看了多少条', () => {
     const html = text(render())
-    expect(html).toContain('2 件要当心 我的票 1 件 共 4 件')
-    expect(html).toContain('09:00 读取 12-18 15:00 以来 看了 1,535 条公告')
+    expect(html).toContain('2 条需留意 我的个股 1 条 共 4 条')
+    expect(html).toContain('09:00 更新 12-18 15:00 以来 共查 1,535 条公告')
     expect(html).not.toContain('没查完')
     // 选了交易日：那一整天。
     const day = { ...coverage, from: at('2026-12-18T00:00:00'), scanned: 9 }
-    expect(text(render({ coverage: day }))).toContain('09:00 读取 12-18 全天')
-    expect(text(render({ hasMine: false }))).not.toContain('我的票 1 件')
+    expect(text(render({ coverage: day }))).toContain('09:00 更新 12-18 全天')
+    expect(text(render({ hasMine: false }))).not.toContain('我的个股 1 条')
   })
 
   it('没查完：条数写成「2+」，写明只查到哪一刻、更早的不能确认', () => {
     const partial = { ...coverage, reached: at('2026-12-21T18:20:00'), complete: false, scanned: 900 }
     const html = text(render({ coverage: partial }))
-    expect(html).toContain('2+ 件要当心')
-    expect(html).toContain('没查完：只查到 12-21 18:20，更早的（到 12-18 15:00）尚不能确认有没有。')
+    expect(html).toContain('2+ 条需留意')
+    expect(html).toContain('没有查完：只查到 12-21 18:20，更早的（到 12-18 15:00）还不能确认有没有。')
     expect(text(render({ coverage: partial, paging: true }))).toContain('还在往前查，一分钟更新一次：查到 12-21 18:20')
   })
 
@@ -106,13 +106,13 @@ describe('今日重要提醒件', () => {
   it('没有提醒、没查完时没有、取不到、筛空了，写法各不相同', () => {
     expect(text(render({ items: [] }))).toContain('这段时间没有要提醒的公告')
     expect(text(render({ items: [], coverage: { ...coverage, complete: false, scanned: 0 } }))).toContain(
-      '查到的部分里还没有要提醒的',
+      '已查到的公告里还没有需要提醒的',
     )
     const failed = text(render({ items: [], coverage: null, readAt: null, reason: '巨潮资讯：请求超时' }))
     expect(failed).toContain('请求超时')
     expect(failed).not.toContain('没有要提醒')
     const none = text(render({ params: reminderParams({ q: '没有的' }) }))
     expect(none).toContain('没有符合筛选的提醒')
-    expect(none).toContain('筛出 0 / 4 件')
+    expect(none).toContain('筛出 0 / 4 条')
   })
 })
