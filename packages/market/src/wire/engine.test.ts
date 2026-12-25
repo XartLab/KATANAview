@@ -170,6 +170,24 @@ describe('桥的帧', () => {
     expect(engineSnapshotSchema.safeParse({ ...frame, strategies: [{ ...idle, side: 'sideways' }] }).success).toBe(
       false,
     )
+    // 旧引擎不带行情字段：解析出来也没有这三项。
+    expect(parsed.strategies[0]).not.toHaveProperty('canOpen')
+    const fed = engineSnapshotSchema.parse({
+      ...frame,
+      strategies: [
+        {
+          ...idle,
+          data_feeds: [{ waiting_for: 'funding:BTC', every_secs: 28_800, last_received_ms: null, ok: false }],
+          can_open: false,
+          blocked_reason: null,
+        },
+      ],
+    })
+    expect(fed.strategies[0]).toMatchObject({
+      dataFeeds: [{ waitingFor: 'funding:BTC', everySecs: 28_800, lastReceivedMs: null, ok: false }],
+      canOpen: false,
+      blockedReason: null,
+    })
   })
 
   it('常驻节点停着时带停止原因；老引擎不带这个字段时当作没停', () => {

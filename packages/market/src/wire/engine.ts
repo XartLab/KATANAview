@@ -238,8 +238,32 @@ const strategySchema = z
     // 来自策略库的哪个策略、哪个版本（k-atana #197）；人写的开盘计划、或还不带这两个字段的引擎是 null。
     catalog_id: name.nullable().default(null),
     catalog_version: name.nullable().default(null),
+    // 行情够不够开新仓（引擎给的事实）。旧引擎不带这三个字段：界面不判断。
+    data_feeds: z
+      .array(
+        z.object({
+          waiting_for: name,
+          every_secs: z.number().nonnegative(),
+          last_received_ms: ms.nullable(),
+          ok: z.boolean(),
+        }),
+      )
+      .max(100)
+      .optional(),
+    can_open: z.boolean().optional(),
+    blocked_reason: z.string().max(2000).nullable().optional(),
   })
   .transform((s) => ({
+    ...(s.data_feeds && {
+      dataFeeds: s.data_feeds.map((feed) => ({
+        waitingFor: feed.waiting_for,
+        everySecs: feed.every_secs,
+        lastReceivedMs: feed.last_received_ms,
+        ok: feed.ok,
+      })),
+    }),
+    ...(s.can_open !== undefined && { canOpen: s.can_open }),
+    ...(s.blocked_reason !== undefined && { blockedReason: s.blocked_reason }),
     strategyId: s.strategy_id,
     catalogId: s.catalog_id,
     catalogVersion: s.catalog_version,

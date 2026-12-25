@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Run center says when a strategy has no market data.** When the engine reports that a strategy is still waiting for data or cannot open new positions, the to-do list says so and why. Engines that do not report it show nothing new."
+time: 2026-12-25T17:45:00Z

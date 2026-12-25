@@ -3,6 +3,7 @@ import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import type { EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import type { EnginePosition, EngineSnapshot } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
+import { formatTime } from '../../time/format'
 import {
   effectiveState,
   interventionActionName,
@@ -24,6 +25,34 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string
     else groups.set(key, [item])
   }
   return groups
+}
+
+/** 引擎说行情没到或不能开新仓时的一句话；旧引擎不带这些字段，返回 null。 */
+function dataText(strategy: EngineSnapshot['strategies'][number]): string | null {
+  const id = strategy.strategyId
+  const blocked = strategy.canOpen === false
+  const late = (strategy.dataFeeds ?? []).filter((feed) => !feed.ok)
+  if (late.length === 0) {
+    if (!blocked) return null
+    const reason = strategy.blockedReason ?? t`引擎没说原因`
+    return t`${id} 现在不会开新仓：${reason}；止损和减仓照常`
+  }
+  const feed = late.find((item) => item.lastReceivedMs === null) ?? late[0]
+  const what = feedName(feed.waitingFor)
+  const fact =
+    feed.lastReceivedMs === null
+      ? t`${id} 还没收到行情（${what}）`
+      : t`${id} 行情断了（${what}，最后一次 ${formatTime(feed.lastReceivedMs)}）`
+  return blocked ? t`${fact}，不会开新仓；止损和减仓照常` : fact
+}
+
+function feedName(waitingFor: string): string {
+  const at = waitingFor.indexOf(':')
+  const kind = waitingFor.slice(0, at)
+  const target = waitingFor.slice(at + 1)
+  if (kind === 'bar') return t`K 线 ${target}`
+  if (kind === 'funding') return t`资金费 ${target}`
+  return waitingFor
 }
 
 export interface AttentionItem {
@@ -67,6 +96,13 @@ export function attentionItems(
       at: null,
       instanceId: locate(id),
     })
+  })
+
+  snapshot.strategies.forEach((strategy, index) => {
+    const id = strategy.strategyId
+    if (snapshot.instances.find((item) => item.id === id)?.state === 'stopped') return
+    const text = dataText(strategy)
+    if (text) items.push({ key: `data:${index}`, text, at: null, instanceId: locate(id) })
   })
 
   // 服务给的拒单新的在前，每个实例第一次见到的就是最近一笔。

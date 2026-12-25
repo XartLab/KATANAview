@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { EngineSnapshot } from '@katanaview/market/wire/engine'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
+import { attentionItems } from './attention-model'
+
+beforeAll(() => activateLocale('zh-CN'))
+
+type Strategy = EngineSnapshot['strategies'][number]
+const feed = (lastReceivedMs: number | null, ok = false) => ({
+  waitingFor: 'bar:SOL-USDT-SWAP.OKX-1-DAY-LAST-EXTERNAL',
+  everySecs: 86_400,
+  lastReceivedMs,
+  ok,
+})
+const texts = (patch: Partial<Strategy>, state = 'running') =>
+  attentionItems(
+    {
+      engine: { halted: null },
+      instances: [{ id: 'a', state }],
+      strategies: [{ strategyId: 'a', errors: [], ...patch }],
+      interventions: null,
+    } as unknown as EngineSnapshot,
+    {},
+    [],
+  ).map((item) => item.text)
+
+describe('行情没到', () => {
+  it('旧引擎不带字段就不判断', () => expect(texts({})).toEqual([]))
+
+  it('行情够就什么也不写', () => expect(texts({ dataFeeds: [feed(1, true)], canOpen: true })).toEqual([]))
+
+  it('从没收到', () =>
+    expect(texts({ dataFeeds: [feed(null)], canOpen: false })).toEqual([
+      'a 还没收到行情（K 线 SOL-USDT-SWAP.OKX-1-DAY-LAST-EXTERNAL），不会开新仓；止损和减仓照常',
+    ]))
+
+  it('断了：带最后一次的时刻', () =>
+    expect(texts({ dataFeeds: [feed(Date.UTC(2026, 11, 25))], canOpen: false })[0]).toMatch(/行情断了.*最后一次 /))
+
+  it('引擎没说不能开仓就不替它说', () => expect(texts({ dataFeeds: [feed(null)] })[0]).not.toContain('不会开新仓'))
+
+  it('别的原因不能开仓：照引擎的话写', () =>
+    expect(texts({ canOpen: false, blockedReason: '日亏线' })).toEqual(['a 现在不会开新仓：日亏线；止损和减仓照常']))
+
+  it('停掉的实例不提', () => expect(texts({ canOpen: false }, 'stopped')).toEqual([]))
+})
