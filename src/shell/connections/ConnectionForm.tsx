@@ -50,7 +50,7 @@ const OKX_GUIDE_URL = 'https://github.com/XartLab/KATANAview/blob/main/docs/user
 
 type FormError = { field: FailureField | null; text: string; raw?: string }
 
-export type FormMode = { kind: 'add'; provider: string } | { kind: 'edit'; connection: Connection }
+export type FormMode = { kind: 'add'; provider: string; env?: ConnectionEnv } | { kind: 'edit'; connection: Connection }
 
 export function ConnectionForm({
   mode,
@@ -112,7 +112,7 @@ export function ConnectionForm({
   const tooLong = bit && bit.symbols.length > 200
   const unchanged = !bit || (bitApi === savedApi && bit.symbols === (editing?.fields.symbols ?? ''))
   // 环境：添加时有多个就让选（默认第一个），设置里只读显示。
-  const [envPick, setEnvPick] = useState<ConnectionEnv | null>(null)
+  const [envPick, setEnvPick] = useState<ConnectionEnv | null>(mode.kind === 'add' ? (mode.env ?? null) : null)
   const env: ConnectionEnv =
     editing && info.envs.includes(editing.env)
       ? editing.env
@@ -274,7 +274,18 @@ export function ConnectionForm({
   const invalid = (field: FailureField) => error?.field === field
 
   const fieldInput = (field: ProviderField) =>
-    field.pick ? (
+    field.choices ? (
+      <>
+        <label>{field.label()}</label>
+        <Select
+          label={field.label()}
+          value={secrets[field.key] || field.choices()[0]![0]}
+          options={field.choices()}
+          disabled={busy || cannotStore}
+          onValue={(value) => setSecrets((typed) => ({ ...typed, [field.key]: value ?? '' }))}
+        />
+      </>
+    ) : field.pick ? (
       <>
         <label>{field.label()}</label>
         <Select
@@ -428,7 +439,7 @@ export function ConnectionForm({
         </>
       )}
       {fields
-        .filter((field) => field.required)
+        .filter((field) => field.required || field.top)
         .map((field) => (
           <Fragment key={bit ? `${bitApi}-${field.key}` : field.key}>{fieldInput(field)}</Fragment>
         ))}
@@ -466,12 +477,12 @@ export function ConnectionForm({
           )}
         </>
       )}
-      {fields.some((field) => !field.required) && (
+      {fields.some((field) => !field.required && !field.top) && (
         <details className="kc-conn-guide kc-conn-form-wide">
           <summary>{t`高级`}</summary>
           <div className="kc-conn-advanced">
             {fields
-              .filter((field) => !field.required)
+              .filter((field) => !field.required && !field.top)
               .map((field) => (
                 <Fragment key={field.key}>{fieldInput(field)}</Fragment>
               ))}

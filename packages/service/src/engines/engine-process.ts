@@ -56,7 +56,26 @@ const ANSI = /\u001b\[[0-9;]*m/g
 const INFO_LINE = /\| INFO\s*\||\[INFO\]/
 
 /** account：交给引擎的 OKX 连接 id（不是密钥）；不填且那个环境只有一个就用它。 */
-export type EngineSettings = { folder: string; config?: string; python?: string; account?: string }
+export type EngineSettings = {
+  folder: string
+  config?: string
+  python?: string
+  account?: string
+  /** 界面上选了本机模拟撮合：不看 engine.toml，服务自己写一份，状态另放一个目录。 */
+  matching?: 'sandbox'
+}
+
+const SANDBOX_CONFIG = `# Written by KATANA for local matching; rewritten on every start.
+exec = "sandbox"
+balance = "10000"
+`
+
+function sandboxSetup(dir: string): { config: string; stateRoot: string } {
+  mkdirSync(dir, { recursive: true })
+  const config = join(dir, 'sandbox.toml')
+  writeFileSync(config, SANDBOX_CONFIG)
+  return { config, stateRoot: join(dir, 'state-sandbox') }
+}
 
 export type EngineLink = 'idle' | 'starting' | 'running' | 'restarting' | 'failed' | 'stopped'
 
@@ -83,6 +102,8 @@ export type SupervisorOptions = {
   spawn?: SpawnEngine
   /** 安装包自带的引擎（engine-bundle.ts）；连接里没填 k-atana 文件夹时用它。 */
   bundle?: EngineBundle | undefined
+  /** 本机模拟撮合的配置和状态放哪。 */
+  sandboxDir?: string
   timers?: Timers
   now?: () => number
   /** 杀整棵进程树（uv run 会再起 python）；默认按进程组发信号。 */
@@ -226,10 +247,15 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
     let spawned: ChildLike
     let command = ''
     try {
+      // 选了本机撮合却没地方写配置，就报错：绝不能悄悄按默认配置连账户。
+      if (settings.matching === 'sandbox' && !options.sandboxDir) throw new Error('本机服务没有数据目录，起不了本机模拟撮合')
+      const sandbox = settings.matching === 'sandbox' ? sandboxSetup(options.sandboxDir!) : null
+      const effective = sandbox ? { ...settings, config: sandbox.config } : settings
       const plan =
-        settings.folder === '' && options.bundle
-          ? bundledLaunch(options.bundle, configPath(settings))
-          : { ...engineCommand(settings, hasUv), cwd: settings.folder, env: undefined }
+        effective.folder === '' && options.bundle
+          ? bundledLaunch(options.bundle, configPath(effective))
+          : { ...engineCommand(effective, hasUv), cwd: effective.folder, env: undefined }
+      if (sandbox) plan.env = { ...(plan.env ?? process.env), KATANA_STATE_ROOT: sandbox.stateRoot }
       command = plan.command
       spawned = spawnEngine(plan.command, plan.args, plan.cwd, plan.env)
     } catch (error) {
@@ -431,6 +457,10 @@ const NO_SCRIPT: Message = /*i18n*/ {
   message: '这个文件夹里没有 scripts/katana.py：要填 k-atana 仓库的根目录',
 }
 const NO_CONFIG: Message = /*i18n*/ { id: 'service.engine.noConfig', message: '找不到 engine.toml' }
+const SANDBOX_OR_CONFIG: Message = /*i18n*/ {
+  id: 'service.engine.sandboxOrConfig',
+  message: '选了本机模拟撮合就不用填 engine.toml：清掉一个',
+}
 const BAD_BODY: Message = /*i18n*/ { id: 'service.credentials.badBody', message: '请求体不对' }
 const BUSY: Message = /*i18n*/ {
   id: 'service.engine.busy',
@@ -452,6 +482,8 @@ export function parseEngineSettings(
   const config = text(record.config, 1000)
   const python = text(record.python, 300)
   const account = text(record.account, 43)
+  const sandbox = record.matching === 'sandbox'
+  if (sandbox && config) return invalid(SANDBOX_OR_CONFIG, 'config')
   return {
     ok: true,
     settings: {
@@ -459,6 +491,7 @@ export function parseEngineSettings(
       ...(config ? { config } : {}),
       ...(python ? { python } : {}),
       ...(account ? { account } : {}),
+      ...(sandbox ? { matching: 'sandbox' as const } : {}),
     },
   }
 }
@@ -546,6 +579,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       found = makeSupervisor({
         log,
         bundle,
+        ...(options.dataDir ? { sandboxDir: join(options.dataDir, 'engine') } : {}),
         credentials: (env, settings) => credentialsReply(env, options.okxSecrets?.() ?? [], settings.account),
       })
       supervisors.set(id, found)
