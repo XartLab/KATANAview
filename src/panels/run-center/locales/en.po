@@ -137,6 +137,10 @@ msgstr "{id}: {count} plan errors: {message}"
 msgid "{id} 的额度"
 msgstr "Budget of {id}"
 
+#: src/panels/run-center/attention-model.ts
+msgid "{id}：{note}"
+msgstr "{id}: {note}"
+
 #: src/panels/run-center/Leftovers.tsx
 msgid "{instrument} 止损单不够：还有 {left} 没有保护。"
 msgstr "{instrument}: stop orders are too small; {left} is unprotected."

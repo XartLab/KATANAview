@@ -284,8 +284,11 @@ const instanceSchema = z
     // 今天（UTC 日）的成交笔数与盈亏（计价币，隔夜仓不计；k-atana snapshot._today）；旧引擎不带是 null。
     fills_today: z.number().int().nonnegative().nullable().default(null),
     pnl_today: optionalNum.default(null),
+    // 引擎对这个实例状态的一句说明（k-atana#3772：停止发了、挂单还没撤干净时写原因）；界面原样显示。
+    note: z.string().max(2000).nullable().optional(),
   })
   .transform((i) => ({
+    ...(i.note ? { note: i.note } : {}),
     id: i.id,
     catalogId: i.catalog_id,
     catalogVersion: i.catalog_version,

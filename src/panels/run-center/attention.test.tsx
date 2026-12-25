@@ -116,6 +116,15 @@ describe('要处理', () => {
   })
 })
 
+describe('引擎给实例的说明', () => {
+  it('原样列进要处理；没有这一项就不列', () => {
+    const note = '停止已发，2 张入场单 30 秒没撤干净'
+    const rows = (item: EngineInstance) => attentionItems(snapshot({ instances: [item] }), {}, [])
+    expect(rows(instance({ id: 'a', note })).map((row) => row.text)).toEqual([`a：${note}`])
+    expect(rows(instance({ id: 'a' }))).toEqual([])
+  })
+})
+
 describe('实例的持仓', () => {
   it('按实例取；同品种多条持仓时浮盈标成品种合计', () => {
     const held = heldPositions(
