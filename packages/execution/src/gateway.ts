@@ -3267,6 +3267,8 @@ export function createGateway(deps: GatewayDeps) {
         ...(trigger ? { triggerPxType: trigger } : {}),
         parentId: group?.parentId ?? null,
         link: group?.link ?? null,
+        // 保护单只平仓：不带只减仓的话，仓位平掉后留着的触发单会反向开新仓（k-atana#3851）
+        reduceOnly: true,
       },
       account,
     )
