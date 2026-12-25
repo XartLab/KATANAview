@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { writeText } from './canvas'
 import { describe, expect, it } from 'vite-plus/test'
 import { PriceScale } from '../model/price-scale'
 import { builtinPrimitives } from '../primitives/builtins'
@@ -53,7 +54,7 @@ const bars: Bar[] = [
 ]
 
 function frame(patch: DeepPartial<ChartOptions> = {}, now = 2 * MIN + 15_000): Frame {
-  const options = mergeOptions(DEFAULT_OPTIONS, { intervalMs: MIN, timeZone: 'utc', ...patch })
+  const options = mergeOptions(DEFAULT_OPTIONS, { intervalMs: MIN, timeZone: 'utc', snapText: false, ...patch })
   const time = new TimeScale(options.timeScale)
   time.setWidth(400)
   time.setCount(bars.length)
@@ -1571,5 +1572,29 @@ describe('图表设置（一）：背景淡入、着色方式、美国线', () =
       })
       expect(tweaked, type).toEqual(plain)
     }
+  })
+})
+
+describe('文字对齐整像素', () => {
+  it('右对齐、居中的字换成左对齐、起点取整；关了原样画', () => {
+    const seen: [number, CanvasTextAlign][] = []
+    const ctx = {
+      textAlign: 'right' as CanvasTextAlign,
+      measureText: () => ({ width: 10.3 }),
+      fillText(_text: string, x: number) {
+        seen.push([x, ctx.textAlign])
+      },
+    }
+    const target = ctx as unknown as CanvasRenderingContext2D
+    writeText(target, '1', 100, 0, true)
+    ctx.textAlign = 'center'
+    writeText(target, '1', 100, 0, true)
+    writeText(target, '1', 100, 0, false)
+    expect(seen).toEqual([
+      [90, 'left'],
+      [95, 'left'],
+      [100, 'center'],
+    ])
+    expect(ctx.textAlign).toBe('center')
   })
 })

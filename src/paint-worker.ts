@@ -9,6 +9,7 @@ import { reportFeedTraffic } from './connections/sources/feed-traffic'
 import { applyServiceMessage, type ServiceMessage } from './connections/sources/service-feeds'
 import { sourceById } from './connections/sources/sources'
 import { cappedFrames } from './panels/kit/market/frame-cap'
+import { frameCap, setDisplay, type DisplayMessage } from './panels/kit/paint/display'
 import { createPaintHost } from './panels/kit/paint/paint-host'
 import type { FromPaint, ToPaint } from './panels/kit/paint/paint-protocol'
 import { PaintScheduler } from './panels/kit/paint/paint-scheduler'
@@ -23,7 +24,9 @@ type Scope = {
   postMessage(message: FromPaint): void
   onmessage:
     | ((
-        event: MessageEvent<ToPaint | ReplayMessage | ServiceMessage | ZoneMessage | ClockMessage | CrashMessage>,
+        event: MessageEvent<
+          ToPaint | ReplayMessage | ServiceMessage | ZoneMessage | ClockMessage | CrashMessage | DisplayMessage
+        >,
       ) => void)
     | null
   requestAnimationFrame?: (callback: (time: number) => void) => number
@@ -35,10 +38,10 @@ const scope = self as unknown as Scope
 reportWorkerErrors('paint')
 reportFeedTraffic('paint')
 
-// 专用 Worker 有 requestAnimationFrame（Chrome、Firefox、Safari 16.4 起）：帧跟着屏幕刷新走，最高 240 帧（frame-cap.ts）。
+// 专用 Worker 有 requestAnimationFrame（Chrome、Firefox、Safari 16.4 起）：帧跟着屏幕刷新走，上限照「设置 › 渲染」（frame-cap.ts）。
 // 没有就退到 16ms 定时器（不知道屏幕刷新率，按 60 帧出）。
 const frame = scope.requestAnimationFrame
-  ? cappedFrames((callback) => scope.requestAnimationFrame!(callback))
+  ? cappedFrames((callback) => scope.requestAnimationFrame!(callback), frameCap)
   : (callback: () => void) => {
       setTimeout(callback, 16)
     }
@@ -78,6 +81,9 @@ scope.onmessage = ({ data }) => {
   // 显示时区变了（main.tsx 发来）：这个线程里的镜像跟着改，画家里写时间的地方全部重画。
   else if (data.type === 'zone') {
     setDisplayZone(data.zone)
+    host.invalidateAll()
+  } else if (data.type === 'display') {
+    setDisplay(data)
     host.invalidateAll()
   }
   // 开发用（#748）：让这个 Worker 抛一个没人接的错，测日志面板收得到 Worker 里的错。正式构建里没有。

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { snapY, textOrigin } from '../kit/paint/display'
 import { layoutColumns, type LaidColumn } from '../kit/table/column-layout'
 import type { Context2D } from '../kit/paint/paint-protocol'
 import { formatQuantity, type QuantityUnits, type SizeFormat } from '@katana-ui/react/quant/format'
@@ -31,6 +32,8 @@ export const layoutTapeColumns = (columns: readonly ColumnState[], width: number
 
 /** altRow：隔行（第 2、4…行）的底色，null 不画。separated：单笔高亮那一行的底色（画时减淡）。 */
 export type TapePalette = {
+  /** 画布铺的底色。 */
+  background: string
   text: string
   muted: string
   buy: string
@@ -48,6 +51,7 @@ export type TapeColors = { buy: string; sell: string; between: string; outside: 
 /** 主题色加上设置里改的颜色。read 按 CSS 变量名取主题色。主题没有隔行色：altRow 留空就不画隔行。 */
 export function tapePalette(read: (name: string) => string, colors: TapeColors, altRow: string): TapePalette {
   return {
+    background: read('--bg-100'),
     text: read('--ink-100'),
     muted: read('--ink-300'),
     neutral: read('--ink-200'),
@@ -124,7 +128,10 @@ export function drawTape(
     bestLabels,
   } = options
   const sizeColumn = columns.find((column) => column.id === 'size')
+  // 画布不透明（tape-painter）：clearRect 只会清成黑，再铺一层面板底色。
   g.clearRect(0, 0, width, height)
+  g.fillStyle = palette.background
+  g.fillRect(0, 0, width, height)
   g.textBaseline = 'middle'
   // 当前卖一在上、买一在下，钉在最上面，成交从它们下面开始。
   const pinned = best ? 2 : 0
@@ -286,7 +293,9 @@ function tint(g: Context2D, color: string, x: number, y: number, width: number, 
 
 function text(g: Context2D, value: string, x: number, y: number, align: CanvasTextAlign, color: string, font: string) {
   g.font = font
-  g.textAlign = align
   g.fillStyle = color
-  g.fillText(value, x, y)
+  const ratio = (g as { ratio?: number }).ratio
+  const origin = textOrigin(g, value, x, align, ratio)
+  g.textAlign = origin.align
+  g.fillText(value, origin.x, snapY(y, ratio))
 }

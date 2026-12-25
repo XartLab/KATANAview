@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { currentRendering, useThemeRevision } from '../../styles/appearance'
 import { useLingui } from '@lingui/react/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { parseDec } from '@katanaview/ledger'
@@ -21,12 +22,15 @@ import { useBook, type Source } from './use-book'
 import { ladderWindow, useLadderRange } from '../kit/market/use-ladder-range'
 
 export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Source }) {
+  // 字号跟全局文字大小走：改了要重渲染。
+  useThemeRevision()
   const { t } = useLingui()
   const [height, setHeight] = useState(0)
   const raw = ctx.settings
+  const { textScale } = currentRendering()
   const vertical = raw.layout !== 'split' && raw.mode === 'both'
   const axisLink = useLadderRange(ctx, vertical)
-  const rowHeight = Math.max(Number(raw.rowHeight), Number(raw.fontSize))
+  const rowHeight = Math.max(Number(raw.rowHeight), Math.round(Number(raw.fontSize) * textScale))
   const capacity = Math.max(1, Math.floor(height / rowHeight / (vertical ? 2 : 1)))
   const count = Math.min(capacity, Math.trunc(Number(raw.levels)) || capacity)
   const linked = ladderWindow(axisLink.range, resolved.instrument.tickSize, count * 2)
@@ -174,8 +178,8 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
     '--ob-row':
       (s.graduated && !s.levels && height > 0 ? Math.max(rowHeight, height / count / (vertical ? 2 : 1)) : rowHeight) +
       'px',
-    '--ob-font': s.fontSize + 'px',
-    '--ob-last': s.lastSize + 'px',
+    '--ob-font': Math.round(Number(s.fontSize) * textScale) + 'px',
+    '--ob-last': Math.round(Number(s.lastSize) * textScale) + 'px',
     '--ob-bid': s.bidColor || 'var(--k-tone-up-foreground)',
     '--ob-ask': s.askColor || 'var(--k-tone-down-foreground)',
     '--ob-text': s.graduated ? '#dbdbdb' : 'var(--ink-100)',
@@ -183,7 +187,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
     '--ob-opacity': Number(s.barOpacity) / 100,
     '--ob-big': s.highlight || 'var(--signal-orange)',
     '--ob-line': (s.line ? s.lineWidth : 0) + 'px solid ' + (s.lineColor || 'var(--line-100)'),
-    '--ob-min': columns.length * Math.max(1, Number(s.fontSize)) * 4 + 'px',
+    '--ob-min': columns.length * Math.max(1, Number(s.fontSize)) * textScale * 4 + 'px',
   } as CSSProperties
   const [showSpread, rotate] = useState(false)
   const cycle = !!(s.view === 'book' && s.rotate && s.share && s.spread && frame?.spread != null)

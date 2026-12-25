@@ -68,7 +68,8 @@ export function createSurface(
     root,
     main,
     overlay,
-    mainCtx: main.getContext('2d')!,
+    // 不透明画布：Chrome 才给文字做子像素抗锯齿（跟页面文字一样清楚），透明画布只有灰度抗锯齿。主层每帧铺满底色；上层要透出主层，保持透明。
+    mainCtx: main.getContext('2d', { alpha: false })!,
     overlayCtx: overlay.getContext('2d')!,
     measure,
     dispose() {

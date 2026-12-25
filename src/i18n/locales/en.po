@@ -5368,6 +5368,7 @@ msgid "不可判定"
 msgstr ""
 
 #: src/connections/connect/connection-state.ts
+#: src/shell/settings/RenderingSettingsPage.tsx
 msgid "不可用"
 msgstr "Unavailable"
 
@@ -10341,6 +10342,16 @@ msgstr "Chart"
 msgid "图表 · 新建默认"
 msgstr "Chart · Default for new"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "图表、市场深度和成交带的字从整像素起笔，更锐利"
+msgstr "Text on charts, market depth and time & sales starts on whole pixels for a sharper look"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgctxt "tooltip"
+msgid "图表、市场深度和成交带的字从整像素起笔，更锐利。"
+msgstr "Text on charts, market depth and time & sales starts on whole pixels for a sharper look."
+
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
 msgstr "Candles that charts and replay have loaded are stored on this machine. Next time they are read locally and only the missing part is requested from the exchange, so they stay viewable offline. Nothing is deleted automatically"
@@ -12562,6 +12573,11 @@ msgstr "Invalid layout: it must use the same format as an exported workspace (pa
 msgid "布局与添加面板"
 msgstr "Layout and adding panels"
 
+#: src/shell/settings/RenderingSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "帧率上限"
+msgstr "Frame rate limit"
+
 #: src/analysis/ashare-tools.ts
 msgid "席位"
 msgstr "Seat"
@@ -13052,6 +13068,11 @@ msgstr "Merge current pane with neighbour: {where}"
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
 msgstr "This environment does not allow file downloads"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "当前画图用的显卡；走软件渲染时提示"
+msgstr "The graphics card used for drawing; warns on software rendering"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "当前目录未覆盖这个类别"
@@ -15090,6 +15111,16 @@ msgstr "No workspace in the file can be imported"
 msgid "文件里重复"
 msgstr "Duplicate in the file"
 
+#: src/shell/settings/RenderingSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "文字大小"
+msgstr "Text size"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "文字对齐整像素"
+msgstr "Snap text to pixels"
+
 #: src/i18n/catalogs.ts
 msgid "文案 id"
 msgstr "Message IDs"
@@ -15640,6 +15671,11 @@ msgstr ""
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "昨涨停翻红"
 msgstr "Prev. limit-ups up"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "显卡状态"
+msgstr "Graphics status"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "显示"
@@ -17418,6 +17454,11 @@ msgstr "Checking…"
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "正在测试…"
 msgstr "Testing…"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgctxt "tooltip"
+msgid "正在用软件渲染，画面会卡。请检查显卡驱动和浏览器的硬件加速开关。"
+msgstr "Software rendering is in use, so drawing will lag. Check the graphics driver and the browser’s hardware acceleration setting."
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在登记…"
@@ -19242,6 +19283,10 @@ msgstr "Hong Kong stocks"
 msgid "港股"
 msgstr "Hong Kong"
 
+#: src/shell/settings/settings-pages.ts
+msgid "渲染"
+msgstr "Rendering"
+
 #: src/shell/settings/TranslationEditor.tsx
 #: src/shell/settings/TranslationTable.tsx
 msgid "源文"
@@ -19707,6 +19752,16 @@ msgid "画法"
 msgstr "View"
 
 #: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "界面、图表和各面板里的字一起缩放"
+msgstr "Scales text in the interface, charts and panels"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgctxt "tooltip"
+msgid "界面、图表和各面板里的字一起缩放。"
+msgstr "Scales text in the interface, charts and panels."
+
+#: src/shell/settings/settings-pages.ts
 msgid "界面与操作"
 msgstr "Interface and controls"
 
@@ -20099,6 +20154,11 @@ msgstr "Research"
 #: src/panels/catalog.ts
 msgid "panel.whiteboard.title"
 msgstr "Research whiteboard"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgctxt "tooltip"
+msgid "硬件加速已开启。"
+msgstr "Hardware acceleration is on."
 
 #: src/workspace/pane/PaneFrame.tsx
 msgid "确定 ⏎"
@@ -22924,6 +22984,10 @@ msgstr "Level with the threshold"
 msgid "跟随全局"
 msgstr "Follow global"
 
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgid "跟随屏幕"
+msgstr "Match display"
+
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgid "跟随界面"
 msgstr "Follow interface"
@@ -24103,6 +24167,11 @@ msgstr "This stock has no financial reports yet"
 #: src/analysis/ashare-tools.ts
 msgid "这只票这一天没有上榜"
 msgstr "This stock was not listed on this day"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgctxt "tooltip"
+msgid "这台机器上建不起 WebGL，画面全靠 CPU。"
+msgstr "WebGL is unavailable on this machine; all drawing runs on the CPU."
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/master-key.ts
@@ -25817,6 +25886,16 @@ msgstr "Default four"
 msgctxt "tooltip"
 msgid "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 msgstr "Default names for workspaces, connections and the like, shown in the interface language (only names you have not changed follow it). When off, Chinese is shown"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "默认跟随屏幕刷新率，也可以限到 240、120 或 60"
+msgstr "Matches the display refresh rate by default; can be limited to 240, 120 or 60"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgctxt "tooltip"
+msgid "默认跟随屏幕刷新率。调低可以省电、降温。"
+msgstr "Matches the display refresh rate by default. Lower it to save power and run cooler."
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts

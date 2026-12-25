@@ -546,6 +546,10 @@ export type StudyMarket = {
 export type PriceLimitSpan = { from: string | null; percent: number | null }
 
 export type ChartOptions = {
+  /** 帧率上限，0 是跟随屏幕。 */
+  maxFps: number
+  /** 坐标轴与标签的文字起点对到整像素。 */
+  snapText: boolean
   seriesType: SeriesType
   localization: Localization
   /**
@@ -753,6 +757,8 @@ export const DEFAULT_COLORS: ChartColors = {
 export const DEFAULT_LOCALE = 'en-US'
 
 export const DEFAULT_OPTIONS: ChartOptions = {
+  maxFps: 0,
+  snapText: true,
   seriesType: 'candles',
   localization: { locale: DEFAULT_LOCALE, labels: null },
   baselinePrice: null,

@@ -9,6 +9,7 @@ import {
   Info,
   Keyboard,
   Languages,
+  Monitor,
   Network,
   Package,
   Palette,
@@ -30,6 +31,7 @@ import { HotkeySettingsPage } from './HotkeySettingsPage'
 import { MenuSettingsPage } from './MenuSettingsPage'
 import { PacksSettingsPage } from './PacksSettingsPage'
 import { RefreshSettingsPage } from './RefreshSettingsPage'
+import { RenderingSettingsPage } from './RenderingSettingsPage'
 import { ReplaySettingsPage } from './ReplaySettingsPage'
 import { TranslationsSettingsPage } from './TranslationsSettingsPage'
 import { SoundSettingsPage } from './SoundSettingsPage'
@@ -145,6 +147,35 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: AppearanceSettingsPage,
+  },
+  {
+    id: 'rendering',
+    group: msg`界面与操作`,
+    title: msg`渲染`,
+    icon: Monitor,
+    items: [
+      {
+        id: 'frameCap',
+        title: msg`帧率上限`,
+        description: msg({ message: '默认跟随屏幕刷新率，也可以限到 240、120 或 60', context: 'tooltip' }),
+      },
+      {
+        id: 'gpu',
+        title: msg`显卡状态`,
+        description: msg({ message: '当前画图用的显卡；走软件渲染时提示', context: 'tooltip' }),
+      },
+      {
+        id: 'textScale',
+        title: msg`文字大小`,
+        description: msg({ message: '界面、图表和各面板里的字一起缩放', context: 'tooltip' }),
+      },
+      {
+        id: 'snapText',
+        title: msg`文字对齐整像素`,
+        description: msg({ message: '图表、市场深度和成交带的字从整像素起笔，更锐利', context: 'tooltip' }),
+      },
+    ],
+    Page: RenderingSettingsPage,
   },
   {
     id: 'translations',

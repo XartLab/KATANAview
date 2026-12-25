@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { currentRendering, useThemeRevision } from '../../styles/appearance'
 import { msg } from '@lingui/core/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react/macro'
@@ -26,6 +27,8 @@ import { flowSettings, MAX_SPLIT, MIN_SPLIT, sectionShown, type FlowSettings } f
 // 拖完把比例存进设置。现货没有强平，强平那一段显示空态。
 
 export function TradesLiquidationsBody({ ctx }: { ctx: PanelContext }) {
+  // 字号跟全局文字大小走：改了要重渲染。
+  useThemeRevision()
   const { t } = useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')
@@ -207,7 +210,7 @@ function FlowPane({
       section,
       tiers,
       rowHeight: appearance.rowHeight,
-      fontSize: appearance.fontSize,
+      fontSize: Math.round(appearance.fontSize * currentRendering().textScale),
       family: css.getPropertyValue('--font-sans').trim() || 'sans-serif',
       palette: flowPalette((variable) => css.getPropertyValue(variable).trim(), settings.colors, appearance.altRow),
       decimals: appearance.priceDigits ?? pricePrecision(instrument),

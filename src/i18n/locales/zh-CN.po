@@ -5368,6 +5368,7 @@ msgid "不可判定"
 msgstr "不可判定"
 
 #: src/connections/connect/connection-state.ts
+#: src/shell/settings/RenderingSettingsPage.tsx
 msgid "不可用"
 msgstr "不可用"
 
@@ -10341,6 +10342,16 @@ msgstr "图表"
 msgid "图表 · 新建默认"
 msgstr "图表 · 新建默认"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "图表、市场深度和成交带的字从整像素起笔，更锐利"
+msgstr "图表、市场深度和成交带的字从整像素起笔，更锐利"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgctxt "tooltip"
+msgid "图表、市场深度和成交带的字从整像素起笔，更锐利。"
+msgstr "图表、市场深度和成交带的字从整像素起笔，更锐利。"
+
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
 msgstr "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
@@ -12562,6 +12573,11 @@ msgstr "布局不合规：要跟导出的工作区同一个格式（panes、tree
 msgid "布局与添加面板"
 msgstr "布局与添加面板"
 
+#: src/shell/settings/RenderingSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "帧率上限"
+msgstr "帧率上限"
+
 #: src/analysis/ashare-tools.ts
 msgid "席位"
 msgstr "席位"
@@ -13052,6 +13068,11 @@ msgstr "当前格子跟{where}的格子合并"
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
 msgstr "当前环境不允许下载文件"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "当前画图用的显卡；走软件渲染时提示"
+msgstr "当前画图用的显卡；走软件渲染时提示"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "当前目录未覆盖这个类别"
@@ -15090,6 +15111,16 @@ msgstr "文件里没有能导入的工作区"
 msgid "文件里重复"
 msgstr "文件里重复"
 
+#: src/shell/settings/RenderingSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "文字大小"
+msgstr "文字大小"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "文字对齐整像素"
+msgstr "文字对齐整像素"
+
 #: src/i18n/catalogs.ts
 msgid "文案 id"
 msgstr "文案 id"
@@ -15640,6 +15671,11 @@ msgstr "昨日连板数"
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "昨涨停翻红"
 msgstr "昨涨停翻红"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgid "显卡状态"
+msgstr "显卡状态"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "显示"
@@ -17418,6 +17454,11 @@ msgstr "正在检查…"
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "正在测试…"
 msgstr "正在测试…"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgctxt "tooltip"
+msgid "正在用软件渲染，画面会卡。请检查显卡驱动和浏览器的硬件加速开关。"
+msgstr "正在用软件渲染，画面会卡。请检查显卡驱动和浏览器的硬件加速开关。"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在登记…"
@@ -19242,6 +19283,10 @@ msgstr "港股"
 msgid "港股"
 msgstr "港股"
 
+#: src/shell/settings/settings-pages.ts
+msgid "渲染"
+msgstr "渲染"
+
 #: src/shell/settings/TranslationEditor.tsx
 #: src/shell/settings/TranslationTable.tsx
 msgid "源文"
@@ -19707,6 +19752,16 @@ msgid "画法"
 msgstr "画法"
 
 #: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "界面、图表和各面板里的字一起缩放"
+msgstr "界面、图表和各面板里的字一起缩放"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgctxt "tooltip"
+msgid "界面、图表和各面板里的字一起缩放。"
+msgstr "界面、图表和各面板里的字一起缩放。"
+
+#: src/shell/settings/settings-pages.ts
 msgid "界面与操作"
 msgstr "界面与操作"
 
@@ -20099,6 +20154,11 @@ msgstr "研究"
 #: src/panels/catalog.ts
 msgid "panel.whiteboard.title"
 msgstr "研究白板"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgctxt "tooltip"
+msgid "硬件加速已开启。"
+msgstr "硬件加速已开启。"
 
 #: src/workspace/pane/PaneFrame.tsx
 msgid "确定 ⏎"
@@ -22924,6 +22984,10 @@ msgstr "跟阈值持平"
 msgid "跟随全局"
 msgstr "跟随全局"
 
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgid "跟随屏幕"
+msgstr "跟随屏幕"
+
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgid "跟随界面"
 msgstr "跟随界面"
@@ -24103,6 +24167,11 @@ msgstr "这只票还没有财务报告"
 #: src/analysis/ashare-tools.ts
 msgid "这只票这一天没有上榜"
 msgstr "这只票这一天没有上榜"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgctxt "tooltip"
+msgid "这台机器上建不起 WebGL，画面全靠 CPU。"
+msgstr "这台机器上建不起 WebGL，画面全靠 CPU。"
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/master-key.ts
@@ -25817,6 +25886,16 @@ msgstr "默认四条"
 msgctxt "tooltip"
 msgid "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 msgstr "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "默认跟随屏幕刷新率，也可以限到 240、120 或 60"
+msgstr "默认跟随屏幕刷新率，也可以限到 240、120 或 60"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgctxt "tooltip"
+msgid "默认跟随屏幕刷新率。调低可以省电、降温。"
+msgstr "默认跟随屏幕刷新率。调低可以省电、降温。"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts

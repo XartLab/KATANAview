@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isTransparent, px, readableOn, scaleFont, withAlpha, type Ctx } from './canvas'
+import { isTransparent, px, readableOn, scaleFont, withAlpha, type Ctx, writeText } from './canvas'
 import { formatCountdown } from '../model/format'
 import { barEndTime } from '../model/session'
 import { hasLabel, lastColor, type Frame, type PaneView } from './frame'
@@ -101,7 +101,13 @@ function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel, side:
   ctx.textAlign = side === 'right' ? 'left' : 'right'
   ctx.textBaseline = 'middle'
   if (title) {
-    ctx.fillText(label.title!, body + d * px(PILL.padding, dpr), px(top + 2 + LABEL_LINE / 2, dpr))
+    writeText(
+      ctx,
+      label.title!,
+      body + d * px(PILL.padding, dpr),
+      px(top + 2 + LABEL_LINE / 2, dpr),
+      frame.options.snapText,
+    )
     ctx.fillStyle = withAlpha(label.color, 0.25)
     const line = Math.max(1, Math.floor(dpr))
     ctx.fillRect(
@@ -113,7 +119,9 @@ function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel, side:
     ctx.fillStyle = label.color
   }
   const text = x(edge + d * (PILL.notch + PILL.padding))
-  label.lines.forEach((line, index) => ctx.fillText(line, text, px(top + 2 + LABEL_LINE * index + LABEL_LINE / 2, dpr)))
+  label.lines.forEach((line, index) =>
+    writeText(ctx, line, text, px(top + 2 + LABEL_LINE * index + LABEL_LINE / 2, dpr), frame.options.snapText),
+  )
 }
 
 /** 十字线这类单个标签：side 同 paintLabel。 */
