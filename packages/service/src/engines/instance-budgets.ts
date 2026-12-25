@@ -27,6 +27,8 @@ import { type EngineSnapshot } from '@katanaview/market/wire/engine'
 const FORMAT = 1
 /** 暂停有了回执以后，这么久之内的「还在跑」不算数：可能是回执前就排着的旧帧；没成的也隔这么久再试。 */
 const PAUSE_SETTLE_MS = 3000
+/** 有仓位这么久还没有浮动盈亏：写日志，界面提示回撤暂时量不全。 */
+const UNPRICED_WARN_MS = 10_000
 
 type Risk = { at: number; drawdown: string; line: string }
 type Stored = { record: BudgetRecord; riskPaused: Risk | null }
@@ -155,6 +157,8 @@ export function createInstanceBudgets({
   const sent = new Map<string, number | null>()
   /** 记了风控暂停、这条连接上也见过它「已暂停」的实例。「已停止」不算：旧引擎刚起来时策略还没启动，先报一帧已停止。 */
   const held = new Set<string>()
+  /** 有仓位没有浮动盈亏的实例：从什么时候起、缺哪些品种、是不是已经等过了头。 */
+  const missing = new Map<string, { since: number; overdue: boolean; unpriced: string[] }>()
   let saved = JSON.stringify([...instances])
 
   const save = (): boolean => {
@@ -174,6 +178,27 @@ export function createInstanceBudgets({
   const remeasure = (id: string) => {
     tracks.delete(id)
     meters.delete(id)
+    missing.delete(id)
+  }
+  /** 量这一帧。没量全的照样比回撤线，只是不抬高高点；缺得久了写日志，界面上也提示。 */
+  const measure = (id: string, snapshot: EngineSnapshot, at: number) => {
+    const meter = meters.get(id) ?? createPnlMeter(id)
+    meters.set(id, meter)
+    const before = missing.get(id)
+    // 时钟往回拨过（差值是负的）算等够了。
+    const waited = before !== undefined && (at < before.since || at - before.since >= UNPRICED_WARN_MS)
+    const overdue = before?.overdue || waited
+    const { pnl, unpriced } = meter(snapshot, overdue)
+    const step = stepDrawdown(tracks.get(id) ?? null, pnl, unpriced.length === 0)
+    tracks.set(id, step.track)
+    if (unpriced.length === 0) missing.delete(id)
+    else missing.set(id, { since: before?.since ?? at, overdue, unpriced })
+    if (overdue && !before?.overdue && unpriced.length > 0)
+      log?.(`the drawdown of ${id} is incomplete: no unrealized PnL for ${unpriced.join(', ')}`)
+    const shown = (entry?: { overdue: boolean; unpriced: string[] }) => (entry?.overdue ? entry.unpriced.join() : '')
+    const changed = drawdowns.get(id) !== step.drawdown || shown(before) !== shown(missing.get(id))
+    drawdowns.set(id, step.drawdown)
+    return { drawdown: step.drawdown, changed }
   }
   const settle = (id: string) => {
     if (sent.has(id)) sent.set(id, now()) // 没有的：断线、恢复或已经看到它停住，早就了结了
@@ -205,6 +230,7 @@ export function createInstanceBudgets({
             : null,
           drawdown: drawdowns.get(id) ?? null,
           riskPaused,
+          unpriced: missing.get(id)?.overdue ? missing.get(id)!.unpriced : [],
         }
       }
       return out
@@ -250,17 +276,8 @@ export function createInstanceBudgets({
           remeasure(instance.id)
           changed = true
         }
-        const meter = meters.get(instance.id) ?? createPnlMeter(instance.id)
-        meters.set(instance.id, meter)
-        const pnl = meter(snapshot)
-        const step = pnl === null ? null : stepDrawdown(tracks.get(instance.id) ?? null, pnl)
-        if (step) {
-          tracks.set(instance.id, step.track)
-          if (drawdowns.get(instance.id) !== step.drawdown) {
-            drawdowns.set(instance.id, step.drawdown)
-            changed = true
-          }
-        }
+        const step = measure(instance.id, snapshot, at)
+        if (step.changed) changed = true
         const { budget } = settled
         const current = entry(instance.id)
         if (current.riskPaused) {
@@ -275,7 +292,7 @@ export function createInstanceBudgets({
             sent.set(instance.id, null)
             pauses.push({ id: instance.id, drawdown: current.riskPaused.drawdown, line: current.riskPaused.line })
           }
-        } else if (step && budget && trading && compareDecimal(step.drawdown, budget.drawdownStop) >= 0) {
+        } else if (budget && trading && compareDecimal(step.drawdown, budget.drawdownStop) >= 0) {
           instances.set(instance.id, {
             ...current,
             riskPaused: { at, drawdown: step.drawdown, line: budget.drawdownStop },
@@ -293,6 +310,7 @@ export function createInstanceBudgets({
     disconnected() {
       sent.clear()
       held.clear()
+      missing.clear() // 断着的时间不算在等行情里
     },
     released(id) {
       clearRisk(id)

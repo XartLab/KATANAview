@@ -331,6 +331,7 @@ const state = (patch: Partial<EngineBudgetState>): EngineBudgetState => ({
   pending: null,
   drawdown: '12',
   riskPaused: null,
+  unpriced: [],
   ...patch,
 })
 
@@ -343,6 +344,13 @@ describe('实例的额度（#1479）', () => {
     expect(
       html.match(/事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单/g),
     ).toHaveLength(2)
+  })
+
+  it('有仓位一直没有浮动盈亏：写明回撤暂时量不全、缺哪个品种；都有数时不写', () => {
+    const one = snapshot([instance({})])
+    const html = render(one, false, { 'trend-btc': state({ unpriced: ['BTC-USDT-SWAP.OKX'] }) })
+    expect(html).toContain('回撤暂时量不全：BTC-USDT-SWAP.OKX 还没有浮动盈亏')
+    expect(render(one, false, { 'trend-btc': state({}) })).not.toContain('回撤暂时量不全')
   })
 
   it('账户经网关的写「下单前拦」，账户专用的写「事后守」；被拒的引擎单列出拦在哪一道和原因', () => {

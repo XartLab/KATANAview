@@ -147,11 +147,16 @@ export type DrawdownTrack = { peak: string }
 
 /**
  * 回撤 = 盈亏的高点减当前盈亏（不小于 0）。每帧传入当前盈亏（已实现加浮动），返回新的高点和回撤。
- * 高点从第一次见到这个实例（或恢复后第一帧）起算。
+ * 高点从第一次见到这个实例（或恢复后第一帧）起算。盈亏没量全的帧（complete 为 false）照样算回撤，只是不抬高高点。
  */
-export function stepDrawdown(track: DrawdownTrack | null, pnl: string): { track: DrawdownTrack; drawdown: string } {
-  const peak = track === null || compareDecimal(pnl, track.peak) > 0 ? pnl : track.peak
-  return { track: { peak }, drawdown: subtractDecimal(peak, pnl) }
+export function stepDrawdown(
+  track: DrawdownTrack | null,
+  pnl: string,
+  complete = true,
+): { track: DrawdownTrack; drawdown: string } {
+  const above = track === null || compareDecimal(pnl, track.peak) > 0
+  const peak = track === null || (above && complete) ? pnl : track.peak
+  return { track: { peak }, drawdown: above ? '0' : subtractDecimal(peak, pnl) }
 }
 
 type PnlFrame = {
@@ -196,6 +201,8 @@ type Leg = {
   average: string | null
   realized: string
   floating: string
+  /** 第一帧就在、还没见过浮动盈亏：头一个数当起点，不算进这段时间的盈亏。 */
+  unanchored: boolean
 }
 
 /** 把新成交逐笔加到仓位上（没有仓位是 null）；返回剩下的仓位、这段时间里平光的各笔盈亏合计，turned 是平光过或新开过。 */
@@ -241,6 +248,7 @@ function replayFills(before: Leg | null, fills: readonly PnlFill[], multiplier: 
         average: fill.lastPx,
         realized: subtractDecimal('0', restFee),
         floating: '0',
+        unanchored: false,
       }
       continue
     }
@@ -255,6 +263,18 @@ function replayFills(before: Leg | null, fills: readonly PnlFill[], multiplier: 
 
 type FramePosition = PnlFrame['positions'][number]
 
+/** 同一个均价吗。 */
+function sameAverage(a: string | null, b: string | null): boolean {
+  return a !== null && b !== null && compareDecimal(a, b) === 0
+}
+
+/** 帧里的仓位还是 leg 这一个吗：开仓时刻没变；或者引擎重启改了开仓时刻，但方向、数量和均价没变。 */
+function samePosition(leg: Leg, position: FramePosition): boolean {
+  if (leg.long !== (position.positionSide !== 'SHORT')) return false
+  if (leg.openedAt !== null && leg.openedAt === position.tsOpened) return true
+  return compareDecimal(leg.quantity, position.quantity) === 0 && sameAverage(leg.average, position.avgPxOpen)
+}
+
 /** 帧里还有仓位时，这一帧要结掉多少：先看是不是还是同一个仓位，再看收到的成交能不能解释它。 */
 function settlement(
   before: Leg | undefined,
@@ -264,11 +284,8 @@ function settlement(
   const long = position.positionSide !== 'SHORT'
   if (before && before.openedAt !== null && before.openedAt === position.tsOpened && before.long === long) return '0'
   if (!before && !turned) return '0'
-  if (leg && leg.long === long && compareDecimal(leg.quantity, position.quantity) === 0) {
-    if (turned) return closed
-    // 引擎重启会改开仓时刻，方向、数量和均价不变：还是同一个仓位。
-    if (leg.average && position.avgPxOpen && compareDecimal(leg.average, position.avgPxOpen) === 0) return '0'
-  }
+  if (turned && leg && leg.long === long && compareDecimal(leg.quantity, position.quantity) === 0) return closed
+  if (!turned && leg && samePosition(leg, position)) return '0'
   // 成交丢了：原来那个仓位按最后一帧的盈亏和成交算出来的取更差的留，都是赚的算 0（宁可多停）。
   const last = before ? addDecimal(before.realized, before.floating) : '0'
   return [last, closed].reduce((worst, value) => (compareDecimal(value, worst) < 0 ? value : worst), '0')
@@ -280,57 +297,68 @@ function settlement(
  * 断线、跳空、开平都落在两帧之间的也不漏。还开着的以帧里的数为准。成交丢了、对不上帧里的仓位时，原来的亏损留着。
  * 引擎按净持仓记账，一个实例在一个品种上只有一个仓位；乘数按 U 本位算（引擎的策略不做币本位合约）。
  * 每帧按先后传进来，返回眼下的累计盈亏；从第一帧起算，不追溯。
- * 浮动盈亏暂时没有（引擎还没收到报价）时沿用上一帧的；这个仓位还没见过数就返回 null，这一帧不算，成交留到下一帧一起结。
+ *
+ * 有的仓位暂时没有浮动盈亏（引擎还没收到报价），列在 unpriced 里，别的仓位照常量：
+ * - 见过数的沿用上一次的（引擎重启后也认得出是同一个仓位），没见过的先按 0 算。
+ * - 量的时候新开的仓位，有数以后从开仓价起全算。
+ * - 第一帧就在的仓位不知道以前亏了多少，头一个数当起点。取舍：等数的那一小会儿里的亏损不算；
+ *   等过了头（overdue）就不当起点了，有数以后从开仓价起全算，宁可多停。
  */
-export function createPnlMeter(instanceId: string): (frame: PnlFrame) => string | null {
+export function createPnlMeter(
+  instanceId: string,
+): (frame: PnlFrame, overdue?: boolean) => { pnl: string; unpriced: string[] } {
   const legs = new Map<string, Leg>()
   const seen = new Set<string>()
   let settled = '0'
   let first = true
 
-  const floatingOf = (position: FramePosition): string | null => {
-    const known = legs.get(position.instrumentId)
-    return position.unrealizedPnl ?? (known?.openedAt === position.tsOpened ? known.floating : null)
-  }
-
-  return ({ instruments, positions, fills }) => {
+  return ({ instruments, positions, fills }, overdue = false) => {
     const held = new Map(
       positions
         .filter((position) => position.strategyId === instanceId)
-        .map((position) => [position.instrumentId, { ...position, floating: floatingOf(position) }] as const),
+        .map((position) => [position.instrumentId, position] as const),
     )
-    if ([...held.values()].some((position) => position.floating === null)) return null
     const own = fills.filter((fill) => fill.strategyId === instanceId)
     const fresh = first ? [] : own.filter((fill) => !seen.has(fill.tradeId))
     fresh.sort((a, b) => (a.tsEvent ?? 0) - (b.tsEvent ?? 0))
-    first = false
     for (const fill of own) seen.add(fill.tradeId)
+    const unpriced: string[] = []
     let total = '0'
     for (const id of new Set([...legs.keys(), ...held.keys(), ...fresh.map((fill) => fill.instrumentId)])) {
+      const before = legs.get(id)
+      const spec = instruments.find((item) => item.instrumentId === id)
       const replayed = replayFills(
-        legs.get(id) ?? null,
+        before ?? null,
         fresh.filter((fill) => fill.instrumentId === id),
-        instruments.find((item) => item.instrumentId === id)?.multiplier,
+        spec?.multiplier,
       )
       const position = held.get(id)
-      settled = addDecimal(settled, position ? settlement(legs.get(id), replayed, position) : replayed.closed)
-      // 帧里没有、成交也没说平光（引擎刚重启、还没恢复仓位）：按最后知道的留着。
-      const leg = position
-        ? {
-            openedAt: position.tsOpened,
-            long: position.positionSide !== 'SHORT',
-            quantity: position.quantity,
-            average: position.avgPxOpen,
-            realized: position.realizedPnl ?? '0',
-            floating: position.floating ?? '0',
-          }
-        : replayed.leg
-      if (leg) {
-        legs.set(id, leg)
-        total = addDecimal(total, addDecimal(leg.realized, leg.floating))
-      } else legs.delete(id)
+      if (!position) {
+        settled = addDecimal(settled, replayed.closed)
+        // 帧里没有、成交也没说平光（引擎刚重启、还没恢复仓位）：按最后知道的留着。
+        if (replayed.leg) legs.set(id, replayed.leg)
+        else legs.delete(id)
+      } else {
+        settled = addDecimal(settled, settlement(before, replayed, position))
+        const known = replayed.leg && samePosition(replayed.leg, position) ? replayed.leg : null
+        const unanchored = (first || (known?.unanchored ?? false)) && !overdue
+        if (position.unrealizedPnl === null) unpriced.push(id)
+        else if (!first && unanchored) settled = subtractDecimal(settled, position.unrealizedPnl)
+        legs.set(id, {
+          openedAt: position.tsOpened,
+          long: position.positionSide !== 'SHORT',
+          quantity: position.quantity,
+          average: position.avgPxOpen,
+          realized: position.realizedPnl ?? '0',
+          floating: position.unrealizedPnl ?? known?.floating ?? '0',
+          unanchored: unanchored && position.unrealizedPnl === null,
+        })
+      }
+      const leg = legs.get(id)
+      if (leg) total = addDecimal(total, addDecimal(leg.realized, leg.floating))
     }
-    return addDecimal(settled, total)
+    first = false
+    return { pnl: addDecimal(settled, total), unpriced }
   }
 }
 
@@ -346,6 +374,8 @@ export type EngineBudgetState = {
   drawdown: string | null
   /** 服务因为回撤碰线把它暂停了（要人手动恢复）；没有是 null。 */
   riskPaused: { at: number; drawdown: string; line: string } | null
+  /** 超过十秒没有浮动盈亏的品种：回撤先按 0 或上一次的数算，暂时量不全。都有数时是空的。 */
+  unpriced: string[]
 }
 
 /** 改额度的结果。 */

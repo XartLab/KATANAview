@@ -153,7 +153,7 @@ describe('回撤', () => {
     type Frame = Parameters<ReturnType<typeof createPnlMeter>>[0]
     const measure = () => {
       const meter = createPnlMeter('a')
-      return (positions: Frame['positions'], fills: Frame['fills'] = []) => meter({ instruments, positions, fills })
+      return (positions: Frame['positions'], fills: Frame['fills'] = []) => meter({ instruments, positions, fills }).pnl
     }
     const open = fill('1', 'BUY')
 
@@ -164,7 +164,7 @@ describe('回撤', () => {
         position('100', { strategyId: 'b' }),
       ]
       expect(measure()(positions)).toBe('19.763895')
-      expect(createPnlMeter('nobody')({ instruments, positions, fills: [] })).toBe('0')
+      expect(createPnlMeter('nobody')({ instruments, positions, fills: [] }).pnl).toBe('0')
     })
 
     it('平仓按成交价算，不按最后一帧：跳空和断线期间的亏损不漏；再开一笔接着加', () => {
@@ -184,7 +184,7 @@ describe('回撤', () => {
       const short = position('0', { positionSide: 'SHORT', quantity: '1.99', avgPxOpen: '50131.2', realizedPnl: '0' })
       meter({ instruments: swap, positions: [short], fills: [] })
       const cover = fill('2', 'BUY', { lastQty: '1.99', lastPx: '50231.3', commission: '0.5' })
-      expect(meter({ instruments: swap, positions: [], fills: [cover] })).toBe('-2.49199')
+      expect(meter({ instruments: swap, positions: [], fills: [cover] }).pnl).toBe('-2.49199')
     })
 
     it('开平都落在两帧之间：整笔照算，两边手续费都减', () => {
@@ -236,23 +236,44 @@ describe('回撤', () => {
       expect(meter([short], [open, flip])).toBe('-5')
     })
 
-    it('浮动盈亏是 null：见过的沿用上一帧，没见过的这一帧不算', () => {
-      const meter = measure()
-      expect(meter([position(null)], [open])).toBeNull()
-      expect(meter([position('-10')], [open])).toBe('-11')
-      expect(meter([position(null, { realizedPnl: '-2' })], [open])).toBe('-12')
-      // 平掉又开了新仓，新仓还没有浮动：先不算，等有数那一帧一起结
-      const fills = [open, fill('2', 'SELL', { lastPx: '90' }), fill('3', 'BUY', { lastPx: '90' })]
-      const next = { avgPxOpen: '90', tsOpened: 3 }
-      expect(meter([position(null, next)], fills)).toBeNull()
-      expect(meter([position('0', next)], fills)).toBe('-24')
+    describe('有仓位没有浮动盈亏', () => {
+      const eth = (pnl: string) => position(pnl, { instrumentId: 'ETH', realizedPnl: '0' })
+      const meterOf = () => {
+        const meter = createPnlMeter('a')
+        return (positions: Frame['positions'], fills: Frame['fills'] = [], overdue = false) =>
+          meter({ instruments, positions, fills }, overdue)
+      }
+
+      it('没见过数的先按 0 算，别的仓位照常量，并报出缺哪个品种', () => {
+        const meter = meterOf()
+        expect(meter([position(null), eth('0')], [open])).toEqual({ pnl: '-1', unpriced: ['BTC'] })
+        expect(meter([position(null), eth('-5000')], [open])).toEqual({ pnl: '-5001', unpriced: ['BTC'] })
+      })
+
+      it('第一帧就没数的旧仓位：头一个数当起点，不把以前的亏损算进来；等过头了就全算', () => {
+        const meter = meterOf()
+        expect(meter([position(null)], [open]).pnl).toBe('-1')
+        expect(meter([position('-300')], [open]).pnl).toBe('-1')
+        expect(meter([position('-350')], [open]).pnl).toBe('-51')
+        const late = meterOf()
+        late([position(null)], [open])
+        late([position(null)], [open], true)
+        expect(late([position('-300')], [open]).pnl).toBe('-301')
+      })
+
+      it('量的时候新开的仓位：有数以后从开仓价起全算', () => {
+        const meter = meterOf()
+        meter([])
+        expect(meter([position(null)], [open]).pnl).toBe('-1')
+        expect(meter([position('-300')], [open]).pnl).toBe('-301')
+      })
     })
 
     it('引擎没报合约乘数：平仓退回最后一帧的浮动，手续费照减', () => {
       const meter = createPnlMeter('a')
       meter({ instruments: [], positions: [position('-10')], fills: [open] })
       const close = fill('2', 'SELL', { lastPx: '60' })
-      expect(meter({ instruments: [], positions: [], fills: [open, close] })).toBe('-12')
+      expect(meter({ instruments: [], positions: [], fills: [open, close] }).pnl).toBe('-12')
     })
 
     it('引擎重启：恢复前仓位空一会儿、恢复后换了开仓时刻，同一个仓位不算两遍', () => {

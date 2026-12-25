@@ -976,6 +976,11 @@ msgstr ""
 msgid "回撤占线 {percent}%"
 msgstr "Drawdown: {percent}% of limit"
 
+#. placeholder {0}: budget.unpriced.join(' / ')
+#: src/panels/run-center/InstancesView.tsx
+msgid "回撤暂时量不全：{0} 还没有浮动盈亏"
+msgstr "Drawdown is incomplete for now: no unrealized P&L yet for {0}"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线"
 msgstr "Drawdown line"

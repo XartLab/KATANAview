@@ -976,6 +976,11 @@ msgstr "回撤占线"
 msgid "回撤占线 {percent}%"
 msgstr "回撤占线 {percent}%"
 
+#. placeholder {0}: budget.unpriced.join(' / ')
+#: src/panels/run-center/InstancesView.tsx
+msgid "回撤暂时量不全：{0} 还没有浮动盈亏"
+msgstr "回撤暂时量不全：{0} 还没有浮动盈亏"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线"
 msgstr "回撤线"

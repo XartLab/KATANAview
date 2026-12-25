@@ -429,20 +429,6 @@ describe('回撤碰线：叫引擎暂停并记风控暂停（事后守）', () =
       expect(observe('-121')).toBe(1)
     })
 
-    it('浮动盈亏暂时没有的帧：回撤停在原来的数，不当成 0', () => {
-      const budgets = createInstanceBudgets({ now: () => 1_800_000_000_000, relax: RELAX_RULES })
-      budgets.set('trend-btc', BUDGET)
-      const observe = (pnl: string | null) =>
-        budgets.observe(engineSnapshotSchema.parse(lossFrame(pnl as string))).pauses.length
-      expect(observe(null)).toBe(0) // 还没有过数：不拿 0 当起点
-      expect(observe('-300')).toBe(0)
-      expect(budgets.states()['trend-btc']?.drawdown).toBe('0')
-      observe('-350')
-      expect(observe(null)).toBe(0)
-      expect(budgets.states()['trend-btc']?.drawdown).toBe('50')
-      expect(observe('-400')).toBe(1)
-    })
-
     it('重新暂停没成：记录留着，过一会儿再试', async () => {
       const { views, clock, latest } = await pausedAtLine()
       fake.ack = { mode: 'fail', message: '节点没响应' }
@@ -472,6 +458,92 @@ describe('回撤碰线：叫引擎暂停并记风控暂停（事后守）', () =
       await until(() => fake.commands.length === 2)
       expect(latest().budgets['trend-btc']?.riskPaused).toMatchObject({ drawdown: '100', line: '100' })
     })
+  })
+})
+
+describe('有仓位没有浮动盈亏（引擎还没收到报价）', () => {
+  const position = (instrument: string, pnl: string | null, patch: object = {}) => ({
+    instrument_id: `${instrument}-USDT-SWAP.OKX`,
+    strategy_id: 'trend-btc',
+    position_side: 'LONG',
+    quantity: '1',
+    avg_px_open: '67000',
+    realized_pnl: '0',
+    unrealized_pnl: pnl,
+    ts_opened: 1_790_000_000_000,
+    ...patch,
+  })
+  function watch() {
+    const clock = { now: 1_800_000_000_000 }
+    const logs: string[] = []
+    const budgets = createInstanceBudgets({
+      now: () => clock.now,
+      relax: RELAX_RULES,
+      log: (message) => logs.push(message),
+    })
+    budgets.set('trend-btc', BUDGET)
+    const observe = (...positions: ReturnType<typeof position>[]) =>
+      budgets.observe(engineSnapshotSchema.parse(bridgeFrame({ positions } as never)))
+    return { clock, logs, budgets, observe, state: () => budgets.states()['trend-btc']! }
+  }
+
+  it('一个仓位没数、另一个亏过线：照样暂停', () => {
+    const { observe, state } = watch()
+    expect(observe(position('BTC', null), position('ETH', '0')).pauses).toHaveLength(0)
+    expect(observe(position('BTC', null), position('ETH', '-5000')).pauses).toMatchObject([{ drawdown: '5000' }])
+    expect(state().riskPaused).toMatchObject({ drawdown: '5000', line: '100' })
+  })
+
+  it('没量全的帧不抬高高点：别的仓位先赚 120 再回到 0，不算回撤', () => {
+    const { observe, state } = watch()
+    observe(position('BTC', '0'), position('ETH', '0'))
+    observe(position('BTC', null), position('ETH', '120'))
+    expect(observe(position('BTC', null), position('ETH', '0')).pauses).toHaveLength(0)
+    expect(state().drawdown).toBe('0')
+  })
+
+  it('原来浮盈 120，引擎重启后还没行情：不当成亏了 120', () => {
+    const { observe, state } = watch()
+    observe(position('BTC', '0'))
+    observe(position('BTC', '120'))
+    expect(observe(position('BTC', null, { ts_opened: 1_800_000_000_000 })).pauses).toHaveLength(0)
+    expect(state().drawdown).toBe('0')
+  })
+
+  it('服务重启后第一帧就没数：头一个数当起点，浮盈浮亏都不算成回撤，之后的亏损照算', () => {
+    for (const [first, next] of [
+      ['120', '20'],
+      ['-300', '-400'],
+    ] as const) {
+      const { observe, state } = watch()
+      observe(position('BTC', null))
+      expect(observe(position('BTC', first)).pauses).toHaveLength(0)
+      expect(state().drawdown).toBe('0')
+      expect(observe(position('BTC', next)).pauses).toMatchObject([{ drawdown: '100' }])
+    }
+  })
+
+  it('过十秒还没数：写一次日志，状态里列出缺哪个；有数了就撤掉', () => {
+    const { clock, logs, observe, state } = watch()
+    observe(position('BTC', null))
+    clock.now += 9_999
+    observe(position('BTC', null))
+    expect([logs, state().unpriced]).toEqual([[], []])
+    clock.now += 1
+    expect(observe(position('BTC', null)).changed).toBe(true)
+    expect(observe(position('BTC', null)).changed).toBe(false)
+    expect(logs).toEqual([expect.stringContaining('BTC-USDT-SWAP.OKX')])
+    expect(state().unpriced).toEqual(['BTC-USDT-SWAP.OKX'])
+    expect(observe(position('BTC', '0')).changed).toBe(true)
+    expect(state().unpriced).toEqual([])
+  })
+
+  it('等过十秒才有数：旧仓位的浮亏从开仓价起全算，宁可多停', () => {
+    const { clock, observe } = watch()
+    observe(position('BTC', null))
+    clock.now += 10_000
+    observe(position('BTC', null))
+    expect(observe(position('BTC', '-300')).pauses).toMatchObject([{ drawdown: '300' }])
   })
 })
 
