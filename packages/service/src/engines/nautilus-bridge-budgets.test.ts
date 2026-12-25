@@ -234,6 +234,39 @@ describe('回撤碰线：叫引擎暂停并记风控暂停（事后守）', () =
     expect(fake.instances[0]!.state).toBe('running')
   })
 
+  // 真引擎的帧只带没平的仓位（k-atana snapshot.py 的 positions_open）：平掉的一笔从 positions 里消失，亏损不能跟着没了。
+  it('一笔笔平掉的亏损累加：每笔都没到线，加起来到线就暂停', async () => {
+    const { latest } = await setup()
+    await bridge!.setBudget('trend-btc', BUDGET)
+    const fill = (id: string, side: 'BUY' | 'SELL', ts: number) => ({
+      trade_id: id,
+      client_order_id: `O-${id}`,
+      venue_order_id: null,
+      strategy_id: 'trend-btc',
+      instrument_id: 'BTC-USDT-SWAP.OKX',
+      order_side: side,
+      last_qty: '1',
+      last_px: '67000',
+      commission: '5',
+      commission_currency: 'USDT',
+      ts_event: ts,
+    })
+    const fills: ReturnType<typeof fill>[] = []
+    const flat = () => fake.push(bridgeFrame({ positions: [], fills: [...fills] }))
+    flat()
+    for (const round of [1, 2]) {
+      const opened = 1_790_000_000_000 + round * 60_000
+      fills.push(fill(`open-${round}`, 'BUY', opened))
+      const open = lossFrame('-50').positions as Record<string, unknown>[]
+      fake.push(bridgeFrame({ positions: [{ ...open[0]!, realized_pnl: '-5', ts_opened: opened }], fills: [...fills] }))
+      fills.push(fill(`close-${round}`, 'SELL', opened + 30_000))
+      flat()
+      await until(() => latest().budgets['trend-btc']?.drawdown === String(round * 60))
+    }
+    await until(() => fake.commands.length === 1)
+    expect(latest().budgets['trend-btc']?.riskPaused).toMatchObject({ line: '100' })
+  })
+
   // 引擎重启（k-atana#3852）：旧引擎不记暂停，重启后实例自己跑起来；风控暂停还记着，服务要再拦一次。
   describe('已经记了风控暂停，实例却又在跑', () => {
     /** 带着假引擎眼下的实例状态推一帧（bridgeFrame 自带的实例永远是运行中）。 */

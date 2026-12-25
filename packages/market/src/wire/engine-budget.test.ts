@@ -5,8 +5,8 @@ import {
   applyBudgetChange,
   compareDecimal,
   confirmBudgetChange,
+  createPnlMeter,
   instanceBudgetSchema,
-  instancePnl,
   isLooseningBudget,
   settleBudget,
   stepDrawdown,
@@ -125,13 +125,64 @@ describe('回撤', () => {
     expect(step.drawdown).toBe('30')
   })
 
-  it('实例的盈亏是它名下仓位的已实现加浮动', () => {
-    const positions = [
-      { strategyId: 'a', realizedPnl: '-0.336105', unrealizedPnl: '23.1' },
-      { strategyId: 'a', realizedPnl: null, unrealizedPnl: '-3' },
-      { strategyId: 'b', realizedPnl: '100', unrealizedPnl: '100' },
-    ]
-    expect(instancePnl(positions, 'a')).toBe('19.763895')
-    expect(instancePnl(positions, 'nobody')).toBe('0')
+  describe('实例的累计盈亏', () => {
+    const position = (pnl: string, patch = {}) => ({
+      strategyId: 'a',
+      instrumentId: 'BTC',
+      positionSide: 'LONG',
+      quantity: '2',
+      realizedPnl: '-1',
+      unrealizedPnl: pnl,
+      tsOpened: 1,
+      ...patch,
+    })
+    const fill = (tradeId: string, orderSide: string, patch = {}) => ({
+      strategyId: 'a',
+      instrumentId: 'BTC',
+      tradeId,
+      orderSide,
+      lastQty: '2',
+      commission: '1',
+      ...patch,
+    })
+
+    it('没平的仓位：名下各笔的已实现加浮动，没写的当 0，别的实例不算', () => {
+      const meter = createPnlMeter('a')
+      const positions = [
+        position('23.1', { realizedPnl: '-0.336105' }),
+        position('-3', { instrumentId: 'ETH', realizedPnl: null }),
+        position('100', { strategyId: 'b' }),
+      ]
+      expect(meter({ positions, fills: [] })).toBe('19.763895')
+      expect(createPnlMeter('nobody')({ positions, fills: [] })).toBe('0')
+    })
+
+    it('平掉以后从帧里消失：盈亏留着，减去平仓手续费；再开一笔接着加', () => {
+      const meter = createPnlMeter('a')
+      const open = fill('1', 'BUY')
+      const close = fill('2', 'SELL')
+      expect(meter({ positions: [position('-10')], fills: [open] })).toBe('-11')
+      expect(meter({ positions: [], fills: [open, close] })).toBe('-12')
+      expect(meter({ positions: [], fills: [open, close] })).toBe('-12')
+      const again = fill('3', 'BUY')
+      expect(meter({ positions: [position('-4', { tsOpened: 2 })], fills: [open, close, again] })).toBe('-17')
+    })
+
+    it('一帧之内反手：旧仓结掉，反手开仓那笔的手续费在新仓里，不重复减', () => {
+      const meter = createPnlMeter('a')
+      const open = fill('1', 'BUY')
+      meter({ positions: [position('-10')], fills: [open] })
+      const flipped = [open, fill('2', 'SELL'), fill('3', 'SELL')]
+      expect(meter({ positions: [position('0', { positionSide: 'SHORT', tsOpened: 2 })], fills: flipped })).toBe('-13')
+    })
+
+    it('引擎重启：恢复前仓位空一会儿、恢复后换了开仓时刻，同一个仓位不算两遍', () => {
+      const meter = createPnlMeter('a')
+      const open = fill('1', 'BUY')
+      meter({ positions: [position('-10')], fills: [open] })
+      expect(meter({ positions: [], fills: [] })).toBe('-11')
+      expect(meter({ positions: [position('-12')], fills: [open] })).toBe('-13')
+      expect(meter({ positions: [position('-12', { tsOpened: 9 })], fills: [open] })).toBe('-13')
+    })
   })
 })

@@ -10,9 +10,9 @@ import {
   applyBudgetChange,
   compareDecimal,
   confirmBudgetChange,
+  createPnlMeter,
   EMPTY_BUDGET,
   instanceBudgetSchema,
-  instancePnl,
   settleBudget,
   stepDrawdown,
   type BudgetRecord,
@@ -149,6 +149,7 @@ export function createInstanceBudgets({
   if (!loaded.ok) log?.(`engine budgets are unreadable: ${loaded.message}`)
   const instances = new Map<string, Stored>(Object.entries(loaded.ok ? (loaded.data?.instances ?? {}) : {}))
   const tracks = new Map<string, DrawdownTrack>()
+  const meters = new Map<string, ReturnType<typeof createPnlMeter>>()
   const drawdowns = new Map<string, string>()
   /** 叫引擎暂停的进度：settledAt 是有结果的时刻，null 是还在等回执；repeat 是重新暂停。 */
   const sent = new Map<string, { settledAt: number | null; repeat: boolean }>()
@@ -168,6 +169,11 @@ export function createInstanceBudgets({
       }
     }
     return true
+  }
+  /** 回撤从下一帧重新量。 */
+  const remeasure = (id: string) => {
+    tracks.delete(id)
+    meters.delete(id)
   }
   const settle = (id: string) => {
     const pause = sent.get(id)
@@ -242,10 +248,12 @@ export function createInstanceBudgets({
         const trading = instance.state === 'running' || instance.state === 'entries_stopped'
         if (trading && held.has(instance.id)) {
           clearRisk(instance.id)
-          tracks.delete(instance.id)
+          remeasure(instance.id)
           changed = true
         }
-        const step = stepDrawdown(tracks.get(instance.id) ?? null, instancePnl(snapshot.positions, instance.id))
+        const meter = meters.get(instance.id) ?? createPnlMeter(instance.id)
+        meters.set(instance.id, meter)
+        const step = stepDrawdown(tracks.get(instance.id) ?? null, meter(snapshot))
         tracks.set(instance.id, step.track)
         if (drawdowns.get(instance.id) !== step.drawdown) {
           drawdowns.set(instance.id, step.drawdown)
@@ -288,14 +296,14 @@ export function createInstanceBudgets({
     },
     released(id) {
       clearRisk(id)
-      tracks.delete(id)
+      remeasure(id)
       save()
     },
     forget(id) {
       instances.delete(id)
       sent.delete(id)
       held.delete(id)
-      tracks.delete(id)
+      remeasure(id)
       drawdowns.delete(id)
       save()
     },

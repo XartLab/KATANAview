@@ -144,17 +144,89 @@ export function stepDrawdown(track: DrawdownTrack | null, pnl: string): { track:
   return { track: { peak }, drawdown: subtractDecimal(peak, pnl) }
 }
 
-/** 一个实例的盈亏：它名下（strategyId 等于实例 id）所有持仓的已实现加浮动，没写的当 0。 */
-export function instancePnl(
-  positions: readonly { strategyId: string; realizedPnl: string | null; unrealizedPnl: string | null }[],
-  instanceId: string,
-): string {
-  let total = '0'
-  for (const position of positions) {
-    if (position.strategyId !== instanceId) continue
-    total = addDecimal(addDecimal(total, position.realizedPnl ?? '0'), position.unrealizedPnl ?? '0')
+type PnlFrame = {
+  positions: readonly {
+    strategyId: string
+    instrumentId: string
+    positionSide: string
+    quantity: string
+    realizedPnl: string | null
+    unrealizedPnl: string | null
+    tsOpened: number | null
+  }[]
+  fills: readonly {
+    strategyId: string
+    instrumentId: string
+    tradeId: string
+    orderSide: string
+    lastQty: string
+    commission: string | null
+  }[]
+}
+
+/**
+ * 量一个实例的累计盈亏：它名下（strategyId 等于实例 id）没平的仓位的已实现加浮动，加上量的这段时间里平掉的仓位。
+ * 引擎的帧只带没平的仓位，平掉的一笔从帧里消失，所以这里记着它最后的盈亏，再减去平仓那几笔成交的手续费（价差最多差一帧，约半秒）。
+ * 每帧按先后传进来，返回眼下的累计盈亏；从第一帧起算，不追溯。
+ */
+export function createPnlMeter(instanceId: string): (frame: PnlFrame) => string {
+  type Leg = { openedAt: number | null; side: string; quantity: string; pnl: string; closed: boolean }
+  const legs = new Map<string, Leg>()
+  const seen = new Set<string>()
+  let settled = '0'
+  let first = true
+
+  return ({ positions, fills }) => {
+    const own = fills.filter((fill) => fill.strategyId === instanceId)
+    const fresh = first ? [] : own.filter((fill) => !seen.has(fill.tradeId))
+    first = false
+    for (const fill of own) seen.add(fill.tradeId)
+    /** 平掉这个仓位的新成交的手续费；没有这样的成交是 null（引擎刚重启、还没恢复仓位时，仓位也会消失一会儿）。 */
+    const closingFee = (instrumentId: string, leg: Leg): string | null => {
+      const side = leg.side === 'SHORT' ? 'BUY' : 'SELL'
+      let filled = '0'
+      let fee = '0'
+      for (const fill of fresh) {
+        if (fill.instrumentId !== instrumentId || fill.orderSide !== side) continue
+        if (compareDecimal(filled, leg.quantity) >= 0) break // 够平掉了，后面的是反手开的新仓
+        filled = addDecimal(filled, fill.lastQty)
+        fee = addDecimal(fee, fill.commission ?? '0')
+      }
+      return filled === '0' ? null : fee
+    }
+    const settle = (instrumentId: string, leg: Leg) => {
+      const fee = leg.closed ? null : closingFee(instrumentId, leg)
+      if (fee === null) return
+      leg.pnl = subtractDecimal(leg.pnl, fee)
+      leg.closed = true
+    }
+
+    const present = new Set<string>()
+    for (const position of positions) {
+      if (position.strategyId !== instanceId) continue
+      const key = `${position.instrumentId} ${position.positionSide}`
+      present.add(key)
+      const before = legs.get(key)
+      if (before && before.openedAt !== position.tsOpened) {
+        settle(position.instrumentId, before)
+        // 没见过平仓的成交：还是原来那个仓位，引擎恢复时改了开仓时刻，换掉而不是再加一遍。
+        if (before.closed) settled = addDecimal(settled, before.pnl)
+      }
+      legs.set(key, {
+        openedAt: position.tsOpened,
+        side: position.positionSide,
+        quantity: position.quantity,
+        pnl: addDecimal(position.realizedPnl ?? '0', position.unrealizedPnl ?? '0'),
+        closed: false,
+      })
+    }
+    let total = settled
+    for (const [key, leg] of legs) {
+      if (!present.has(key)) settle(key.slice(0, key.lastIndexOf(' ')), leg)
+      total = addDecimal(total, leg.pnl)
+    }
+    return total
   }
-  return total
 }
 
 // ---- 服务推给界面的 ----
