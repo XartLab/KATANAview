@@ -18,3 +18,8 @@
 .kc-run-left.is-page {
   padding: 8px 12px;
 }
+
+.kc-run-left-bare {
+  font-weight: 700;
+  color: var(--signal-red);
+}

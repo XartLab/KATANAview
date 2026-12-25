@@ -256,6 +256,7 @@ export function InstancesView({
       )}
       <CommandDialog
         snapshot={snapshot}
+        fresh={current}
         dialog={dialog}
         live={live}
         budgets={budgets}
@@ -276,6 +277,7 @@ export function InstancesView({
 
 function CommandDialog({
   snapshot,
+  fresh,
   dialog,
   live,
   budgets,
@@ -283,6 +285,8 @@ function CommandDialog({
   onSend,
 }: {
   snapshot: EngineSnapshot
+  /** 快照是不是眼下的。 */
+  fresh: boolean
   dialog: Dialog | null
   live: boolean
   budgets: Record<string, EngineBudgetState>
@@ -323,7 +327,7 @@ function CommandDialog({
     >
       <div className="kc-run-confirm">
         <p>{instanceCommandHint(command, id)}</p>
-        {command === 'stop' && <StopLeftovers snapshot={snapshot} instanceId={id} />}
+        {command === 'stop' && <StopLeftovers snapshot={snapshot} current={fresh} instanceId={id} />}
         {command === 'resume' && (
           <p className="kc-run-warn">
             {live ? (

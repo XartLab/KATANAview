@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { EngineOrder, EnginePosition, EngineSnapshot } from '@katanaview/market/wire/engine'
-import { leftovers, unattended } from './leftovers-model'
+import { leftovers, uncovered, unattended } from './leftovers-model'
 import { roleName } from './run-center-model'
 import './leftovers.css'
 
@@ -46,52 +46,111 @@ function Items({ positions, orders }: { positions: EnginePosition[]; orders: Eng
   )
 }
 
-/** 停止确认框里：按下去之后还留着什么。 */
-export function StopLeftovers({ snapshot, instanceId }: { snapshot: EngineSnapshot; instanceId?: string }) {
-  const { positions, orders, others } = leftovers(snapshot, instanceId)
-  // 引擎停实例会撤没成交的入场单，它们不算留下的。
-  const kept = orders.filter((order) => order.role !== 'entry')
-  if (positions.length === 0 && kept.length === 0 && others.length === 0) return null
+/** 自己留下的东西：仓位、每个仓位缺不缺止损、还挂着的单（没成交的入场单单列）。 */
+function Kept({ positions, orders }: { positions: EnginePosition[]; orders: EngineOrder[] }) {
+  const { t } = useLingui()
+  const entries = orders.filter((order) => order.role === 'entry')
   return (
-    <div className="kc-run-left">
-      {(positions.length > 0 || kept.length > 0) && (
+    <>
+      <Items positions={positions} orders={orders.filter((order) => order.role !== 'entry')} />
+      {positions.map((position) => {
+        const left = uncovered(position, orders)
+        if (!(Number(left) > 0)) return null
+        const instrument = position.instrumentId
+        return (
+          <p
+            key={`${position.strategyId} ${instrument} ${position.positionSide}`}
+            className="kc-run-left-bare"
+            role="alert"
+          >
+            {left === position.quantity
+              ? t`${instrument} 这个仓位没有止损单，没有任何保护。`
+              : t`${instrument} 止损单不够：还有 ${left} 没有保护。`}
+          </p>
+        )
+      })}
+      {entries.length > 0 && (
         <>
           <p className="kc-run-warn">
-            <Trans>停下后这些仓位和保护单还留着，不会平仓：</Trans>
+            <Trans>还挂着没成交的入场单，停下后请核对是否撤掉：</Trans>
           </p>
-          <Items positions={positions} orders={kept} />
+          <Items positions={[]} orders={entries} />
         </>
       )}
-      {others.length > 0 && (
+    </>
+  )
+}
+
+/** 停止确认框里：按下去之后还留着什么。current 为假时快照过期或读不到，不能当成什么都不留。 */
+export function StopLeftovers({
+  snapshot,
+  current,
+  instanceId,
+}: {
+  snapshot: EngineSnapshot | null
+  current: boolean
+  instanceId?: string
+}) {
+  const found = snapshot && leftovers(snapshot, instanceId)
+  const unknown = !current || !snapshot
+  const mine = found && found.positions.length + found.orders.length > 0
+  if (!unknown && !mine && found?.others.length === 0) return null
+  return (
+    <div className="kc-run-left">
+      {unknown && (
+        <p className="kc-run-left-bare" role="alert">
+          <Trans>快照过期或读不到，现在不知道停止后会留下什么。请到交易所核对。</Trans>
+        </p>
+      )}
+      {found && mine && (
+        <>
+          <p className="kc-run-warn">
+            {unknown ? (
+              <Trans>最后一次读到的仓位和挂单（停止不会平仓）：</Trans>
+            ) : (
+              <Trans>停下后这些还留着，不会平仓：</Trans>
+            )}
+          </p>
+          <Kept positions={found.positions} orders={found.orders} />
+          <p>
+            <Trans>停下后没有策略再管这些仓位，止损不会再移动，只剩已经挂着的单。</Trans>
+          </p>
+        </>
+      )}
+      {found && found.others.length > 0 && (
         <>
           <p>
             <Trans>同品种还有不归这个实例的仓位，停止不会动它：</Trans>
           </p>
-          <Items positions={others} orders={[]} />
+          <Items positions={found.others} orders={[]} />
         </>
       )}
-      <WhereToHandle exec={snapshot.engine.exec} />
+      {snapshot && <WhereToHandle exec={snapshot.engine.exec} />}
     </div>
   )
 }
 
-/** 运行页上常驻：没有在跑的实例管着的仓位。 */
+/** 运行页上常驻：没有在跑的实例管着的仓位和没撤的入场单。 */
 export function Unattended({ snapshot, current }: { snapshot: EngineSnapshot; current: boolean }) {
   const { t } = useLingui()
   const { positions, orders } = unattended(snapshot)
-  if (positions.length === 0) return null
+  if (positions.length === 0 && orders.length === 0) return null
   const count = positions.length
   return (
     <section className="kc-run-left is-page" aria-label={t`没人管的仓位`}>
       <p className="kc-run-warn" role="status">
-        <Trans>仓位和保护单还留着：{count} 个仓位没有在跑的策略管。</Trans>
+        {count > 0 ? (
+          <Trans>仓位还留着：{count} 个仓位没有在跑的策略管，止损不会再移动。</Trans>
+        ) : (
+          <Trans>有挂单没有在跑的策略管。</Trans>
+        )}
       </p>
       {!current && (
         <p>
           <Trans>快照过期，下面是最后一次读到的。</Trans>
         </p>
       )}
-      <Items positions={positions} orders={orders} />
+      <Kept positions={positions} orders={orders} />
       <WhereToHandle exec={snapshot.engine.exec} />
     </section>
   )

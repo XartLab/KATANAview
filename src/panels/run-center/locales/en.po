@@ -137,6 +137,14 @@ msgstr "{id}: {count} plan errors: {message}"
 msgid "{id} 的额度"
 msgstr "Budget of {id}"
 
+#: src/panels/run-center/Leftovers.tsx
+msgid "{instrument} 止损单不够：还有 {left} 没有保护。"
+msgstr "{instrument}: stop orders are too small; {left} is unprotected."
+
+#: src/panels/run-center/Leftovers.tsx
+msgid "{instrument} 这个仓位没有止损单，没有任何保护。"
+msgstr "{instrument}: this position has no stop order and no protection."
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "{label}：{from} → {to}"
@@ -182,8 +190,8 @@ msgid "{title}（{0}）"
 msgstr "{title} ({0})"
 
 #: src/panels/run-center/MonitorView.tsx
-msgid "{unattended} 个仓位没人管"
-msgstr "Unattended positions: {unattended}"
+msgid "{unattended} 项仓位或挂单没人管"
+msgstr "Unattended positions or orders: {unattended}"
 
 #: src/panels/run-center/strategy/activity.ts
 msgid "{value} 原量"
@@ -371,8 +379,8 @@ msgid "仓位（引擎原量）"
 msgstr "Position (engine units)"
 
 #: src/panels/run-center/Leftovers.tsx
-msgid "仓位和保护单还留着：{count} 个仓位没有在跑的策略管。"
-msgstr "Positions and protective orders are still there. Positions with no running strategy: {count}."
+msgid "仓位还留着：{count} 个仓位没有在跑的策略管，止损不会再移动。"
+msgstr "Positions are still open. Positions with no running strategy: {count}. Their stops will not move."
 
 #. placeholder {0}: entry.path
 #: src/panels/run-center/RunCenterBody.tsx
@@ -474,8 +482,12 @@ msgid "保证金"
 msgstr "Margin"
 
 #: src/panels/run-center/Leftovers.tsx
-msgid "停下后这些仓位和保护单还留着，不会平仓："
-msgstr "These positions and protective orders stay after stopping. Nothing is closed:"
+msgid "停下后没有策略再管这些仓位，止损不会再移动，只剩已经挂着的单。"
+msgstr "After stopping no strategy manages these positions. Stops will not move; only the orders already placed remain."
+
+#: src/panels/run-center/Leftovers.tsx
+msgid "停下后这些还留着，不会平仓："
+msgstr "These stay after stopping. Nothing is closed:"
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -565,6 +577,10 @@ msgstr "content"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
 msgstr "Low"
+
+#: src/panels/run-center/Leftovers.tsx
+msgid "最后一次读到的仓位和挂单（停止不会平仓）："
+msgstr "Positions and orders as last read (stopping closes nothing):"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "最后心跳"
@@ -1502,6 +1518,10 @@ msgstr "The snapshot is stale; this is the last one read."
 msgid "快照过期，现在有没有要处理的事不知道"
 msgstr "Snapshot is stale: can't tell what needs attention"
 
+#: src/panels/run-center/Leftovers.tsx
+msgid "快照过期或读不到，现在不知道停止后会留下什么。请到交易所核对。"
+msgstr "The snapshot is stale or unavailable, so what stays after stopping is unknown. Check at the exchange."
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "怎么启动"
 msgstr "How to start"
@@ -2000,6 +2020,10 @@ msgstr "Later"
 #: src/panels/run-center/InstancePositions.tsx
 msgid "有仓位，没记在本实例名下"
 msgstr "There is a position, not booked under this instance"
+
+#: src/panels/run-center/Leftovers.tsx
+msgid "有挂单没有在跑的策略管。"
+msgstr "Some orders have no running strategy."
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "有缺口"
@@ -2895,6 +2919,10 @@ msgstr "Status overview"
 #: src/panels/run-center/RunLog.tsx
 msgid "运行记录"
 msgstr ""
+
+#: src/panels/run-center/Leftovers.tsx
+msgid "还挂着没成交的入场单，停下后请核对是否撤掉："
+msgstr "Unfilled entry orders are still working. After stopping, check that they were cancelled:"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "还没有事件"

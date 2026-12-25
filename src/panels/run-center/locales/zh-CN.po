@@ -137,6 +137,14 @@ msgstr "{id} 的计划报错 {count} 条：{message}"
 msgid "{id} 的额度"
 msgstr "{id} 的额度"
 
+#: src/panels/run-center/Leftovers.tsx
+msgid "{instrument} 止损单不够：还有 {left} 没有保护。"
+msgstr "{instrument} 止损单不够：还有 {left} 没有保护。"
+
+#: src/panels/run-center/Leftovers.tsx
+msgid "{instrument} 这个仓位没有止损单，没有任何保护。"
+msgstr "{instrument} 这个仓位没有止损单，没有任何保护。"
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "{label}：{from} → {to}"
@@ -182,8 +190,8 @@ msgid "{title}（{0}）"
 msgstr "{title}（{0}）"
 
 #: src/panels/run-center/MonitorView.tsx
-msgid "{unattended} 个仓位没人管"
-msgstr "{unattended} 个仓位没人管"
+msgid "{unattended} 项仓位或挂单没人管"
+msgstr "{unattended} 项仓位或挂单没人管"
 
 #: src/panels/run-center/strategy/activity.ts
 msgid "{value} 原量"
@@ -371,8 +379,8 @@ msgid "仓位（引擎原量）"
 msgstr "仓位（引擎原量）"
 
 #: src/panels/run-center/Leftovers.tsx
-msgid "仓位和保护单还留着：{count} 个仓位没有在跑的策略管。"
-msgstr "仓位和保护单还留着：{count} 个仓位没有在跑的策略管。"
+msgid "仓位还留着：{count} 个仓位没有在跑的策略管，止损不会再移动。"
+msgstr "仓位还留着：{count} 个仓位没有在跑的策略管，止损不会再移动。"
 
 #. placeholder {0}: entry.path
 #: src/panels/run-center/RunCenterBody.tsx
@@ -474,8 +482,12 @@ msgid "保证金"
 msgstr "保证金"
 
 #: src/panels/run-center/Leftovers.tsx
-msgid "停下后这些仓位和保护单还留着，不会平仓："
-msgstr "停下后这些仓位和保护单还留着，不会平仓："
+msgid "停下后没有策略再管这些仓位，止损不会再移动，只剩已经挂着的单。"
+msgstr "停下后没有策略再管这些仓位，止损不会再移动，只剩已经挂着的单。"
+
+#: src/panels/run-center/Leftovers.tsx
+msgid "停下后这些还留着，不会平仓："
+msgstr "停下后这些还留着，不会平仓："
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -565,6 +577,10 @@ msgstr "内容"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
 msgstr "最低"
+
+#: src/panels/run-center/Leftovers.tsx
+msgid "最后一次读到的仓位和挂单（停止不会平仓）："
+msgstr "最后一次读到的仓位和挂单（停止不会平仓）："
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "最后心跳"
@@ -1502,6 +1518,10 @@ msgstr "快照过期，下面是最后一次读到的。"
 msgid "快照过期，现在有没有要处理的事不知道"
 msgstr "快照过期，现在有没有要处理的事不知道"
 
+#: src/panels/run-center/Leftovers.tsx
+msgid "快照过期或读不到，现在不知道停止后会留下什么。请到交易所核对。"
+msgstr "快照过期或读不到，现在不知道停止后会留下什么。请到交易所核对。"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "怎么启动"
 msgstr "怎么启动"
@@ -2000,6 +2020,10 @@ msgstr "更晚"
 #: src/panels/run-center/InstancePositions.tsx
 msgid "有仓位，没记在本实例名下"
 msgstr "有仓位，没记在本实例名下"
+
+#: src/panels/run-center/Leftovers.tsx
+msgid "有挂单没有在跑的策略管。"
+msgstr "有挂单没有在跑的策略管。"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "有缺口"
@@ -2895,6 +2919,10 @@ msgstr "运行概况"
 #: src/panels/run-center/RunLog.tsx
 msgid "运行记录"
 msgstr "运行记录"
+
+#: src/panels/run-center/Leftovers.tsx
+msgid "还挂着没成交的入场单，停下后请核对是否撤掉："
+msgstr "还挂着没成交的入场单，停下后请核对是否撤掉："
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "还没有事件"
