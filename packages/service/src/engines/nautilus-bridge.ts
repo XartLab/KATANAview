@@ -44,6 +44,7 @@ import { type RelaxRules } from '@katanaview/market/wire/engine-budget'
 import { createReconnectingSocket, type ReconnectingSocket } from '../exchanges/reconnecting-socket.ts'
 import type { Trading } from '../trading/ops.ts'
 import { engineIdentity, engineReport, reportKey } from './engine-ledger.ts'
+import { engineCheckOrder, tradedByEngine, type ManualOrder, type ManualVerdict } from './manual-check.ts'
 import { createBudgetFileStorage, createInstanceBudgets, type BudgetStorage } from './instance-budgets.ts'
 
 export type EngineBridgeOptions = {
@@ -68,6 +69,8 @@ export type EngineBridgeOptions = {
 export type EngineLedgerTarget = Pick<Trading, 'reports' | 'addSpecs'>
 
 export type EngineBridge = EngineHost & {
+  /** 手动单下单、改单前问引擎限额（归它管的账户才问）。 */
+  checkOrder(order: ManualOrder): Promise<ManualVerdict>
   /** 交易模块接上：每一帧里订单状态或成交变了，就把引擎账户的委托、成交、持仓、余额经回报入口写进台账。 */
   attachLedger(target: EngineLedgerTarget): void
   close(): void
@@ -270,6 +273,28 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     for (const item of pending) item.resolve(result)
   }
 
+  /** limits.check 里引擎回过话的请求号：分得开「引擎不放」和「没问成」。 */
+  const answered = new Set<string>()
+  let checks = 0
+  /** 最近一份快照：引擎断了也还认得哪个账户归它管。 */
+  let seen: EngineSnapshot | null = null
+
+  /** 手动单下单前问引擎：问不成时加仓按拒、减仓放行；引擎回了话就按它的。 */
+  async function checkOrder(order: ManualOrder): Promise<ManualVerdict> {
+    const snapshot = view.snapshot ?? seen
+    if (!snapshot || !tradedByEngine(snapshot, order.account)) return { ok: true }
+    const unasked = (message: string): ManualVerdict => (order.reduceOnly ? { ok: true } : { ok: false, message })
+    if (view.link !== 'connected' || !view.snapshot) return unasked('引擎没连上，不能加仓')
+    const wire = engineCheckOrder(view.snapshot, order)
+    if (!wire) return unasked(`引擎没装 ${order.instrument}，限额算不了；写进 engine.toml 的 universe`)
+    checks += 1
+    const id = `manual-${checks}`
+    const reply = await send({ type: 'limits.check', id, request_id: id, order: wire }, 'check_limits')
+    const heard = answered.delete(id)
+    if (reply.ok) return { ok: true }
+    return heard ? { ok: false, message: reply.message ?? '引擎没给原因' } : unasked('引擎没回话，不能加仓')
+  }
+
   /** 发一条指令，等同键的回执（5 秒）；桥不在就直接失败。 */
   const send = (
     command: { type: string; id?: string; [field: string]: unknown },
@@ -393,6 +418,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         const type = (frame as { type?: unknown } | null)?.type
         if (type === 'ack') {
           const ack = engineAckSchema.safeParse(frame)
+          if (ack.success && ack.data.cmd === 'limits.check') answered.add(ack.data.request_id ?? '')
           if (ack.success)
             settle(
               ack.data.ok
@@ -402,7 +428,9 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
                     ...(ack.data.cmd.startsWith('limits.') && ack.data.message ? { message: ack.data.message } : {}),
                   }
                 : { ok: false, message: ack.data.message ?? 'the engine gave no reason' },
-              ack.data.id === undefined ? ack.data.cmd : `${ack.data.cmd}|${ack.data.id}`,
+              (ack.data.id ?? ack.data.request_id) === undefined
+                ? ack.data.cmd
+                : `${ack.data.cmd}|${ack.data.id ?? ack.data.request_id}`,
             )
           return
         }
@@ -459,6 +487,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         }
         // 事后守：算每个实例的回撤，碰线的记风控暂停并叫引擎暂停（过不了就撤销记录，下一帧再试）。
         const { pauses } = budgets.observe(snapshot.data)
+        seen = snapshot.data
         publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
         toLedger(snapshot.data)
         for (const { id, drawdown, line } of pauses) {
@@ -553,6 +582,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       publish(view)
       return result
     },
+    checkOrder,
     async tradeLocked() {
       const trading = (view.snapshot?.instances ?? []).filter(
         (item) => item.state === 'running' || item.state === 'entries_stopped',

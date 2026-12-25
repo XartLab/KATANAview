@@ -12909,6 +12909,11 @@ msgstr "引擎节点停了"
 msgid "引擎节点停了并已退出，下面是最后一帧"
 msgstr "引擎节点停了并已退出，下面是最后一帧"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.engineRefused"
+msgstr "引擎限额不放行：{detail}"
+
 #. placeholder {0}: slot.cite
 #: src/analysis/brief/resolve.ts
 msgid "引用 {0} 是整张表，槽位要引一行"

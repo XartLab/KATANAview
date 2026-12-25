@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: 归策略引擎管的账户，手动下单、改单、反手前先问引擎限额（limits.check）；问不成时加仓按拒、减仓放行。
+time: 2026-12-26T01:20:00+08:00

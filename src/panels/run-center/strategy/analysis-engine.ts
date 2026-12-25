@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isRealMoneyExec } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
 import { canon, dec, parseDec, type Account, type Ledger, type Order, type Trade } from '@katanaview/ledger'
 import { formatSymbolRef } from '@katanaview/market/catalog'
@@ -117,7 +118,7 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
     if (tick?.gt(0)) pricePlaces.set(symbolRef(instrumentId), tick.decimalPlaces() ?? 0)
   }
   const { accountId } = snapshot.account
-  const live = ['okx-live', 'gateway'].includes(snapshot.engine.exec)
+  const live = isRealMoneyExec(snapshot.engine.exec)
   const ref = `engine:${accountId}:${live ? 'live' : 'demo'}`
   return instanceRows(snapshot).map(({ instance, name }) => {
     const { id, account } = instance

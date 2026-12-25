@@ -4486,6 +4486,14 @@ export function createGateway(deps: GatewayDeps) {
     place,
     amend,
     cancel,
+    /** 这张委托是不是只减仓的（保护单、出场腿、下单时带了只减仓）：改单前问引擎限额时要带上。 */
+    reducing: (orderId: string): boolean => {
+      const order = orderOf(orderId)
+      if (!order) return false
+      if (exitLegOf(order) !== null) return true
+      const intents = ledger.queryAll({ kind: 'intents', account: order.accountId }) as Intent[]
+      return intents.find((item) => item.id === order.intentId)?.request.reduceOnly === true
+    },
     /** 引擎的委托号对应的台账委托号（只认该实例名下的），给服务回 ack、改单、撤单用。 */
     engineOrderId,
     engineBook,

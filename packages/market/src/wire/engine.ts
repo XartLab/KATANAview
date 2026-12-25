@@ -433,6 +433,8 @@ export const engineSnapshotSchema = z
           )
           .optional(),
         limits_editable: z.boolean().optional(),
+        // 引擎这个账户的 uid（配置声明了子账户或启动方交来才有）：认手动单归不归它管。不显示、不记日志。
+        account_uid: z.string().max(128).nullable().optional(),
         real_money: z.boolean().optional(),
       })
       .passthrough(),
@@ -460,6 +462,7 @@ export const engineSnapshotSchema = z
       /** running / stopped。 */
       state: s.engine.state,
       halted: s.engine.halted ?? null,
+      ...(s.engine.account_uid ? { accountUid: s.engine.account_uid } : {}),
       ts: s.engine.ts,
       ...(s.engine.limits
         ? {
@@ -506,6 +509,7 @@ export const engineAckSchema = z.object({
     'limits.set',
     'limits.confirm',
     'limits.cancel',
+    'limits.check',
     'instance.pause',
     'instance.stop_entries',
     'instance.resume',
@@ -515,6 +519,7 @@ export const engineAckSchema = z.object({
     'instance.remove',
   ]),
   id: name.optional(),
+  request_id: name.optional(),
   /** instance.create 成功时：新实例在节点里的编号（如 Trend-td_btc）；id 是请求里的实例名。 */
   instance: name.optional(),
   ok: z.boolean(),
