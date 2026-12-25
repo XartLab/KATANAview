@@ -525,9 +525,9 @@ export function orderCheckName(check: EngineOrderCheck): string {
   }
 }
 
-/** 这个账户的额度怎么守：下单前拦（引擎的单经网关），或事后守（账户专用，碰线时暂停）。 */
+/** 账户专用时写明事后守；经网关的账户不写「下单前拦」：引擎现在不把订单交给本机服务，没有这道拦截（k-atana#3842 进主线后按实际行为加回）。 */
 export function guardHint(mode: EngineGuardMode | undefined): string {
-  return mode === 'before' ? t`下单前拦：超额的单进不了网关` : t`事后守：碰线时暂停，不在下单前拦`
+  return mode === 'before' ? '' : t`事后守：碰线时暂停，不在下单前拦`
 }
 
 /**

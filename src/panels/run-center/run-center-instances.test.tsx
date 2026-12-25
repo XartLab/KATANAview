@@ -359,7 +359,7 @@ describe('实例的额度（#1479）', () => {
     expect(html.match(/事后守：碰线时暂停，不在下单前拦/g)).toHaveLength(2)
   })
 
-  it('账户经网关的写「下单前拦」，账户专用的写「事后守」；被拒的引擎单列出拦在哪一道和原因', () => {
+  it('账户经网关的不写「下单前拦」，账户专用的写「事后守」；被拒的引擎单列出拦在哪一道和原因', () => {
     const html = render(
       snapshot([instance({})]),
       false,
@@ -371,7 +371,7 @@ describe('实例的额度（#1479）', () => {
         ],
       },
     )
-    expect(html).toContain('下单前拦：超额的单进不了网关')
+    expect(html).not.toContain('超额的单进不了网关')
     expect(html).not.toContain('事后守')
     expect(html).toContain('被拒的下单')
     expect(html).toContain('超过实例的最大仓位 1')

@@ -286,10 +286,6 @@ msgstr "Webhook address, or a Telegram Bot Token"
 msgid "上限（必填，超过就停并写明原因）"
 msgstr ""
 
-#: src/panels/run-center/run-center-model.ts
-msgid "下单前拦：超额的单进不了网关"
-msgstr "Blocked before ordering: an over-limit order never gets through the gateway"
-
 #: src/panels/run-center/strategy/analysis.ts
 msgid "下单意图"
 msgstr ""
