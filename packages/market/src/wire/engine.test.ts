@@ -57,7 +57,16 @@ function setup(role: Role, engine?: EngineHost) {
 
 const noInstance: Pick<
   EngineHost,
-  'instance' | 'setParams' | 'setBudget' | 'confirmBudget' | 'setLimits' | 'confirmLimits' | 'cancelLimits' | 'tradeLocked' | 'catalog' | 'create'
+  | 'instance'
+  | 'setParams'
+  | 'setBudget'
+  | 'confirmBudget'
+  | 'setLimits'
+  | 'confirmLimits'
+  | 'cancelLimits'
+  | 'tradeLocked'
+  | 'catalog'
+  | 'create'
 > = {
   setBudget: async () => ({ ok: true, effect: 'applied' }),
   setLimits: async () => ({ ok: true as const }),

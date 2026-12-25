@@ -38,13 +38,14 @@ export function EngineLimits({ now, store = sharedEngine }: { now: number; store
   const editable = info.limitsEditable === true && state.code !== 'disconnected'
   const real = info.realMoney === true
 
-  const report = (result: EngineLimitsResult, done: string) => {
+  // 回执只用来显示失败原因和引擎的提示（超时也回 ok:「已收到，正在生效」），不当成功值；生效的值看快照。
+  const report = (result: EngineLimitsResult) => {
     if (result.ok) setDraft({})
-    setNotice({ ok: result.ok, text: result.message ?? done })
+    setNotice(result.message ? { ok: result.ok, text: result.message } : null)
   }
   const send = (values: EngineLimitValues, loosens: EngineLimitField[]) => {
     const expected = Object.fromEntries(loosens.map((field) => [field, current[field] ?? null]))
-    void store.setLimits(values, loosens.length > 0 ? expected : undefined).then((result) => report(result, t`已保存`))
+    void store.setLimits(values, loosens.length > 0 ? expected : undefined).then(report)
   }
   const submit = () => {
     setNotice(null)
@@ -66,7 +67,7 @@ export function EngineLimits({ now, store = sharedEngine }: { now: number; store
     if (!asked) return
     if (asked.kind === 'set') return send(asked.values, asked.loosens)
     const expected = { [asked.field]: current[asked.field] ?? null }
-    void store.confirmLimits([asked.field], expected).then((result) => report(result, t`已生效`))
+    void store.confirmLimits([asked.field], expected).then(report)
   }
   const line = (field: EngineLimitField, next: unknown) => {
     const name = engineLimitName(field)
@@ -120,11 +121,7 @@ export function EngineLimits({ now, store = sharedEngine }: { now: number; store
                     {t`确认放宽`}
                   </Button>
                 )}
-                <Button
-                  size="sm"
-                  disabled={!editable}
-                  onClick={() => void store.cancelLimits([field]).then((result) => report(result, t`已取消`))}
-                >
+                <Button size="sm" disabled={!editable} onClick={() => void store.cancelLimits([field]).then(report)}>
                   {t`取消`}
                 </Button>
               </p>
@@ -171,7 +168,7 @@ export function EngineLimits({ now, store = sharedEngine }: { now: number; store
                     : t`这是放宽，模拟盘确认后立即生效。`}
                 </p>
               )}
-              {confirming.dailyLoss && <p>{t`收紧日亏线可能让现有持仓立刻平仓并锁定当日。`}</p>}
+              {confirming.dailyLoss && <p>{t`收紧日亏线可能立刻平掉策略的仓并锁到当天结束。`}</p>}
             </>
           )}
           {confirming?.kind === 'confirm' && <p>{line(confirming.field, pending[confirming.field]?.value)}</p>}
