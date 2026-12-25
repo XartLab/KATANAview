@@ -248,7 +248,8 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
     let command = ''
     try {
       // 选了本机撮合却没地方写配置，就报错：绝不能悄悄按默认配置连账户。
-      if (settings.matching === 'sandbox' && !options.sandboxDir) throw new Error('本机服务没有数据目录，起不了本机模拟撮合')
+      if (settings.matching === 'sandbox' && !options.sandboxDir)
+        throw new Error('本机服务没有数据目录，起不了本机模拟撮合')
       const sandbox = settings.matching === 'sandbox' ? sandboxSetup(options.sandboxDir!) : null
       const effective = sandbox ? { ...settings, config: sandbox.config } : settings
       const plan =

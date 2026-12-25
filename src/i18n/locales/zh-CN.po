@@ -5470,6 +5470,10 @@ msgstr "不生效的也画，颜色淡、不能拖"
 msgid "不用代理"
 msgstr "不用代理"
 
+#: src/shell/connections/ProviderCards.tsx
+msgid "不用真钱 · {base}"
+msgstr "不用真钱 · {base}"
+
 #: src/connections/agent/alice-sim.ts
 msgid "不画"
 msgstr "不画"
@@ -13461,6 +13465,10 @@ msgstr "成交后持仓"
 msgid "ledger.trade.accountMissing"
 msgstr "成交所属的账户不存在"
 
+#: src/connections/connect/connection.ts
+msgid "成交方式"
+msgstr "成交方式"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "成交时间"
 msgstr "成交时间"
@@ -14029,6 +14037,10 @@ msgstr "指标脚本"
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "按 {0}/6 项算"
 msgstr "按 {0}/6 项算"
+
+#: src/connections/connect/connection.ts
+msgid "按 engine.toml（默认是 OKX 模拟盘）"
+msgstr "按 engine.toml（默认是 OKX 模拟盘）"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -16343,6 +16355,10 @@ msgstr "本机服务里没有这个数据源的配置：删掉这一行，重新
 #: src/connections/service/service-link.ts
 msgid "本机服务重启过，界面手里的凭据已失效"
 msgstr "本机服务重启过，界面手里的凭据已失效"
+
+#: src/connections/connect/connection.ts
+msgid "本机模拟撮合（公开行情，不连账户、不用密钥）"
+msgstr "本机模拟撮合（公开行情，不连账户、不用密钥）"
 
 #: src/analysis/web-page.ts
 msgid "本机的 http 页面只在开发时能嵌，正式版只收 https"
@@ -20064,6 +20080,10 @@ msgstr "真封"
 #: src/connections/agent/alice-sim.ts
 msgid "真正的分析要连上本机的 OpenAlice。"
 msgstr "真正的分析要连上本机的 OpenAlice。"
+
+#: src/shell/connections/ProviderCards.tsx
+msgid "真钱账户 · {base}"
+msgstr "真钱账户 · {base}"
 
 #: src/workspace/pane/FloatingPane.tsx
 msgid "知道了"
@@ -24735,6 +24755,11 @@ msgstr "选了 Anthropic 但服务的环境里没有 ANTHROPIC_API_KEY"
 #: packages/service/src/chat/config.ts
 msgid "service.chat.noOllamaModel"
 msgstr "选了 Ollama 但服务的环境里没有 KATANA_CHAT_MODEL（要用本机装的哪个模型）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/engines/engine-process.ts
+msgid "service.engine.sandboxOrConfig"
+msgstr "选了本机模拟撮合就不用填 engine.toml：清掉一个"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/proxy-config.ts
