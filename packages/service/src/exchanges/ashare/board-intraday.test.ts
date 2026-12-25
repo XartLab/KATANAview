@@ -116,7 +116,9 @@ describe('板块盘中快照存档', () => {
     set(at(`${THU}T09:32:10`))
     await tick()
     const table = await ask()
-    expect(new Set(table.rows.map((row) => row.time))).toEqual(new Set([at(`${THU}T09:31:00`), at(`${THU}T09:32:00`)]))
+    // 09:32 拿到的是昨天的：停在 09:31，表的时刻不比内容新。
+    expect(new Set(table.rows.map((row) => row.time))).toEqual(new Set([at(`${THU}T09:31:00`)]))
+    expect(table.asOf).toBe(at(`${THU}T09:31:00`))
     expect(table.source.incomplete).toContain('缺 1 分钟')
   })
   it('能力声明加上四个数据集（源有 cn.fundFlow 时）', () => {

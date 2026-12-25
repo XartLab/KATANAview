@@ -73,25 +73,39 @@ export const floorMinute = (time: number): number => Math.floor(time / MINUTE) *
 const finite = (value: number | null): value is number => typeof value === 'number' && Number.isFinite(value)
 
 /**
- * 认出不是此刻的快照，换成手上最新的一份。新浪几台机器的缓存不一样新：2026-12-25 实测，开盘到 09:42 给的还有上一个交易日全天的表（行业总成交
- * 6019 亿），跟当天的（334 亿）交替着来；之后也会先给 1033 亿、半分钟后又给 497 亿。
+ * 上游连着给旧表时最多沿用几分钟，再久就照实断开。依据：2026-12-25 新浪实测，一分钟一问最多连着 3 份旧的，留一点余量，推导。
+ */
+export const HOLD_MAX_MIN = 5
+
+/**
+ * 认出不是此刻的快照，换成手上最新的一份。新浪几台机器的缓存不一样新：2026-12-25 实测，开盘到 09:42 给的还有上一个交易日全天的表
+ * （行业总成交 6019 亿），跟当天的（334 亿）交替着来；之后也会先给 1033 亿、半分钟后又给 497 亿。
  * 总成交额当天只涨不跌，所以：把出现过的几版按先后排，留最长的一串越来越大的，别的都算旧的；一样长留先出现的（后来的那版是
- * 另一台机器更旧的一份），只有一版对一版时留数小的（刚开盘，大的那版是上一个交易日的）。拿到旧的那一分钟接着用手上最新的一份，跟上游连着两次给同一份是一回事；手上还没有当天的就没有这一分钟。
+ * 另一台机器更旧的一份），只有一版对一版时留数小的（刚开盘，大的那版是上一个交易日的）。总额只加每一份都有成交额的板块：少给一个
+ * 板块总额会低一截，那不是旧的。
+ * 拿到旧的那一分钟接着用手上最新的一份，跟上游连着两次给同一份是一回事；手上还没有当天的、连着超过 HOLD_MAX_MIN 分钟的，和最后
+ * 几分钟都是旧的，就没有那一分钟（表的时刻不能比内容新）。
  * 09:30 之前存的是底（那时给的一定是上一个交易日的），跟它一样的也算旧的。传进来的要按存的次序。
  */
 export function dropStale(snapshots: readonly BoardSnapshot[]): BoardSnapshot[] {
-  const sum = (snapshot: BoardSnapshot, value: (row: BoardReading) => number | null) =>
-    snapshot.rows.reduce((total, row) => total + (value(row) ?? 0), 0)
   const isBase = (snapshot: BoardSnapshot) => tradingMinute(snapshot.time) < 0
+  const shared = snapshots.reduce<Set<string> | null>(
+    (before, { rows }) =>
+      new Set(rows.flatMap((row) => (row.turnover !== null && (before?.has(row.code) ?? true) ? [row.code] : []))),
+    null,
+  )
+  const sum = (rows: readonly BoardReading[], value: (row: BoardReading) => number | null) =>
+    rows.reduce((total, row) => total + (value(row) ?? 0), 0)
   const versions = new Map<string, number>()
-  const marks = snapshots.map((snapshot) => {
-    const total = sum(snapshot, (row) => row.turnover)
-    const key = [total, sum(snapshot, (row) => row.netInflow), sum(snapshot, (row) => row.changePercent)].join()
+  const keys = snapshots.map((snapshot) => {
+    const { rows } = snapshot
+    const total = sum(rows, (row) => (shared?.has(row.code) ? row.turnover : null))
+    const key = [total, rows.length, sum(rows, (row) => row.netInflow), sum(rows, (row) => row.changePercent)].join()
     if (!isBase(snapshot) && !versions.has(key)) versions.set(key, total)
-    return { key, total }
+    return key
   })
   snapshots.forEach((snapshot, index) => {
-    if (isBase(snapshot)) versions.delete(marks[index]!.key)
+    if (isBase(snapshot)) versions.delete(keys[index]!)
   })
   const list = [...versions].map(([key, total]) => ({ key, total, length: 1, from: -1 }))
   let end = -1
@@ -107,15 +121,24 @@ export function dropStale(snapshots: readonly BoardSnapshot[]): BoardSnapshot[] 
     const single = version.length === 1 && best?.length === 1
     if (!best || version.length > best.length || (single && version.total < best.total)) end = index
   })
-  const kept = new Set<string>()
-  for (let i = end; i >= 0; i = list[i]!.from) kept.add(list[i]!.key)
-  let newest: { rows: readonly BoardReading[]; total: number } | null = null
-  return snapshots.flatMap((snapshot, index) => {
-    if (isBase(snapshot)) return []
-    const { key, total } = marks[index]!
-    if (kept.has(key) && (!newest || total >= newest.total)) newest = { rows: snapshot.rows, total }
-    return newest ? [{ ...snapshot, rows: newest.rows }] : []
-  })
+  /** 留下的几版各排第几（先后次序）。 */
+  const kept = new Map<string, number>()
+  for (let i = end; i >= 0; i = list[i]!.from) kept.set(list[i]!.key, i)
+
+  const out: BoardSnapshot[] = []
+  let newest: { rows: readonly BoardReading[]; order: number; minute: number } | null = null
+  /** 到最后一份真给的为止有几份。 */
+  let real = 0
+  for (const [index, snapshot] of snapshots.entries()) {
+    if (isBase(snapshot)) continue
+    const minute = tradingMinute(snapshot.time)
+    const order = kept.get(keys[index]!)
+    if (order !== undefined && (!newest || order >= newest.order)) {
+      newest = { rows: snapshot.rows, order, minute }
+      real = out.push(snapshot)
+    } else if (newest && minute - newest.minute <= HOLD_MAX_MIN) out.push({ ...snapshot, rows: newest.rows })
+  }
+  return out.slice(0, real)
 }
 
 /**

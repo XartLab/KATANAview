@@ -9,7 +9,7 @@
 //   r0_net 主力净流入（元，新浪页面上「主力流入 / 主力流出」那两列的差）、r0_ratio 主力净流入 ÷ 成交额（小数；2026-11-12 对 sz300058 核过：2616034767 ÷ 10409489256 = 0.2513）。
 //   排行里混着 ETF、债券（sh511360 短融 ETF），只留股票。没有时间戳：描述的时刻按交易日推（盘中是此刻，收盘后是那天 15:00）。
 // 限频：新浪对行情接口按 IP 封（akshare 文档对新浪行情接口的提醒；复权因子那边社区实测 5 秒一次可行，sina.ts），
-// 跟复权因子共用新浪那一个请求口（串行、至少隔 5 秒），表按参数缓存（盘中 60 秒、盘后 10 分钟，同全市场快照），几个格子共用一次。
+// 跟复权因子共用新浪那一个请求口（串行、至少隔 5 秒），表按参数缓存（盘中 50 秒，见 LIVE_TTL；盘后 10 分钟），几个格子共用一次。
 
 import { CN_FUND_FLOW, CN_STOCK_FLOW, type CnStockFlowSide } from '@katanaview/market/wire/cn/flows'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'

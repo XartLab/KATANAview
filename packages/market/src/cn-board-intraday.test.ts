@@ -74,13 +74,28 @@ describe('认出不是此刻的快照', () => {
     const day = [853, 1033, 497, 853, 853, 1133].map((total, i) => atTotal(`09:4${i}`, total))
     expect(left(day)).toEqual([853, 1033, 1033, 1033, 1033, 1133])
   })
-  it('最后来的是另一台机器没见过的旧版本：还是用真最新的', () => {
+  it('最后来的是另一台机器没见过的旧版本：停在真最新的那一分钟，下一份来了再补上', () => {
     const day = [853, 1033, 1133, 1392, 1200].map((total, i) => atTotal(`09:4${i}`, total))
-    expect(left(day)).toEqual([853, 1033, 1133, 1392, 1392])
+    expect(left(day)).toEqual([853, 1033, 1133, 1392])
     expect(left([...day, atTotal('09:46', 1651)])).toEqual([853, 1033, 1133, 1392, 1392, 1651])
   })
   it('只有 09:30 之前的是底：收盘后又存到同一份不会把当天最后一版删掉', () => {
     expect(left([atTotal('14:59', 9000), atTotal('15:00', 9100), atTotal('15:01', 9100)])).toEqual([9000, 9100, 9100])
+  })
+  it('少给一个板块不是旧的：总额低一截也照用', () => {
+    const day = ['10:28', '10:29', '10:30', '10:31'].map((hhmm, i) =>
+      snap(hhmm, [board('a', i, i, 100 + i), ...(i < 2 ? [board('b', i, i, 900 + i)] : [])]),
+    )
+    expect(dropStale(day).map((s) => s.rows.length)).toEqual([2, 2, 1, 1])
+    const half = day.map((s, i) => (i < 2 ? s : { ...s, rows: [...s.rows, board('b', i, i, null)] }))
+    expect(dropStale(half)).toEqual(half)
+  })
+  it('连着给旧的超过 5 分钟：前 5 分钟沿用，再往后照实断开', () => {
+    const old = Array.from({ length: 8 }, (_, i) => atTotal(`10:0${i + 1}`, 500))
+    const kept = dropStale([atTotal('09:59', 500), atTotal('10:00', 900), ...old, atTotal('10:09', 1000)])
+    expect(kept.map((s) => s.time)).toEqual(
+      ['09:59', '10:00', '10:01', '10:02', '10:03', '10:04', '10:05', '10:09'].map((hhmm) => at(hhmm)),
+    )
   })
   it('没有成交额的认不出新旧，全留着', () => {
     const day = [snap('09:31', [board('a', 1)]), snap('09:32', [board('a', 2)]), snap('09:33', [board('a', 1.5)])]
