@@ -34,6 +34,12 @@ describe('题材谁带头的数', () => {
     })
   })
 
+  it('集合竞价封上的摆在开盘那一分钟，记着是竞价', () => {
+    const [early] = laneStocks([row('z', '09:25', '机器人')], [])
+    expect(early).toMatchObject({ minute: 0, auction: true })
+    expect(stocks.every((stock) => !stock.auction)).toBe(true)
+  })
+
   it('两只以上的题材各一条，其余的票合成最后一条；带上最近 5 天的只数', () => {
     const lanes = themeLanes(stocks, [{ theme: '机器人', day1: 1, day2: null, day3: 0, day4: 2, day5: 3 }])
     expect(lanes.map((lane) => [lane.theme, lane.stocks.map((stock) => stock.code).join('')])).toEqual([

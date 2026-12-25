@@ -287,6 +287,32 @@ test('从模板新建「盘前盘中盘后」：盘前、盘中、盘后三个�
   await expect(pages.getByRole('tab', { name: '盘中', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(tile(page, '题材谁带头').getByTestId('theme-lanes')).toBeVisible()
   await expect(tile(page, '打板赚不赚').getByTestId('seal-outcome')).toBeVisible()
+  // 时间拖回开盘：换成那一分钟的只数，写出全天几只（键盘走同一条路）。
+  const lanes = tile(page, '题材谁带头')
+  const lanesSay = lanes.getByTestId('theme-lanes-say')
+  await expect(lanesSay).not.toContainText('全天')
+  // 报头已有的几个数，没拖时不再写；拖了才写那一刻的。
+  await expect(lanesSay.getByText('封住过')).toBeHidden()
+  await lanes.getByRole('slider').press('Home')
+  await expect(lanesSay).toContainText(/09:30.*全天 \d+ 只/)
+  // 框的左边那头往右拖：早盘封的出了框，昨天封的只数跟着变，写出框的是几点到几点。
+  const outcome = tile(page, '打板赚不赚')
+  const outcomeSay = outcome.getByTestId('seal-outcome-say')
+  await expect(outcomeSay).toContainText('昨天封的')
+  await expect(outcomeSay.getByText('还封着')).toBeHidden()
+  const track = (await outcome.getByTestId('seal-span').boundingBox())!
+  await page.mouse.move(track.x + track.width * 0.05, track.y + track.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(track.x + track.width * 0.9, track.y + track.height / 2, { steps: 6 })
+  await page.mouse.up()
+  await expect(outcomeSay).toContainText(/昨天 \d\d:\d\d–\d\d:\d\d 封的/)
+  await expect(outcomeSay).toContainText('今天同一段封的0 只')
+  await expect(outcomeSay.getByText('还封着')).toBeVisible()
+  // 报头已有封住、炸着、封板率：连板回放停在最新时不再写一遍，往回拖了才写那一刻的。
+  const replaySay = tile(page, '连板回放').getByTestId('ladder-say')
+  await expect(replaySay.getByText('封板率')).toBeHidden()
+  await tile(page, '连板回放').getByRole('slider').first().press('Home')
+  await expect(replaySay.getByText('封住', { exact: false }).first()).toBeVisible()
   await tile(page, '连板回放').getByRole('tab', { name: '连板梯队' }).click()
   // 报头（市场状态）已有封板率与最高连板，梯队那格不再画一遍；晋级率几项还在（0059 同屏不重复）。
   await expect(tile(page, '连板梯队')).not.toContainText('封板率')

@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { minuteOf } from './ladder-replay-model'
+import { isAuction, minuteOf } from './ladder-replay-model'
 import type { TableRow } from './table-rows'
 
 // 「打板赚不赚」（#3124）的数：在涨停价上买，到现在赚多少。两种票放在同一把尺子上：
 // - 昨天涨停的：昨天的收盘就是涨停价，今天的涨跌幅就是赚的；
 // - 今天封过的：还封着是 0，炸了的是现价离涨停价多少（负的）。
-// 横轴都是封上的那一分钟（昨天的只有封到收盘那一次的首封），所以能框一段时间问「这个时候打的，后来怎样」。
+// 横轴都是封上的那一分钟（昨天的是封到收盘那一次，上游只给最后一次封上的时刻；今天的是首次封上），所以能框一段时间问「这个时候打的，后来怎样」。
 
 export type OutcomeStock = {
   code: string
   name: string
   when: 'prev' | 'today'
   minute: number
+  /** 集合竞价就封上的：摆在 09:30，字上写竞价。 */
+  auction: boolean
   /** 在涨停价上买，到现在赚百分之几。 */
   gain: number
   /** 昨天的票是昨天几板；今天封着的是今天几板；炸了的不知道，是 null。 */
@@ -55,7 +57,8 @@ export function outcomeStocks(tables: {
         code,
         name: text(row.name),
         when,
-        minute: minuteOf(time),
+        minute: Math.max(0, minuteOf(time)),
+        auction: isAuction(time),
         gain,
         tier: num(tier),
         held,
@@ -71,7 +74,7 @@ export function outcomeStocks(tables: {
     ...tables.broken.flatMap((row) => {
       const price = num(row.price)
       const limit = num(row.limitPrice)
-      const gain = price !== null && limit !== null && limit > 0 ? (price / limit - 1) * 100 : null
+      const gain = price !== null && price > 0 && limit !== null && limit > 0 ? (price / limit - 1) * 100 : null
       return stock(row, 'today', row.firstSealedAt, gain, null, false)
     }),
   ]

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { dayOf } from './ladder-replay-model'
 import type { TableRow } from './table-rows'
 
 // 看板报头（#3124）的数：每一格除了现在的值，再给一个能比的：指数给当天走势，涨停、封板率、最高板给昨天的，成交额给昨天同一时刻的。
@@ -61,9 +62,14 @@ export function marketHead(tables: {
     before: read(yesterday?.[key]),
   })
   const breadth = tables.breadth[0]
+  // 分时只有最近一个交易日的：选了往日时不拿它顶，小图与「比昨天同一时刻」空着。
+  const intraday = tables.intraday.filter((row) => {
+    const time = num(row.time)
+    return time !== null && (today === null || dayOf(time) === today)
+  })
 
   const byTime = new Map<number, { today: number; before: number; count: number }>()
-  for (const row of tables.intraday) {
+  for (const row of intraday) {
     const time = num(row.time)
     const amount = num(row.cumAmount)
     const before = num(row.prevCumAmount)
@@ -84,7 +90,7 @@ export function marketHead(tables: {
         symbol,
         last: num(row?.last),
         change: percentOf(row?.changePercent),
-        line: tables.intraday
+        line: intraday
           .filter((item) => item.symbol === symbol)
           .sort((a, b) => Number(a.time) - Number(b.time))
           .flatMap((item) => percentOf(item.changePercent) ?? []),

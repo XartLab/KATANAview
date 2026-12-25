@@ -64,7 +64,7 @@ msgstr "{0} min ago"
 #. placeholder {0}: formatDateTime(source.lastSuccessAt, zone)
 #: src/panels/analysis/TileInfo.tsx
 msgid "{0} 取到"
-msgstr ""
+msgstr "fetched {0}"
 
 #. placeholder {0}: draft.hidden.length
 #: src/panels/analysis/BriefBody.tsx
@@ -191,7 +191,7 @@ msgstr "About \"{name}\""
 #. placeholder {0}: warning[trouble]
 #: src/panels/analysis/TileInfo.tsx
 msgid "「{name}」的说明：{0}"
-msgstr ""
+msgstr "About \"{name}\": {0}"
 
 #: src/panels/analysis/ViewSwitch.tsx
 msgid "「{tool}」的画法"
@@ -388,7 +388,7 @@ msgstr ""
 
 #: src/panels/analysis/TileInfo.tsx
 msgid "公开网页接口"
-msgstr ""
+msgstr "Public web API"
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "关掉页签「{name}」"
@@ -642,7 +642,7 @@ msgstr ""
 
 #: src/panels/analysis/TileInfo.tsx
 msgid "备用来源"
-msgstr ""
+msgstr "Backup source"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "复制 Markdown"
@@ -931,12 +931,12 @@ msgstr "Maximize \"{name}\""
 
 #: src/panels/analysis/TileInfo.tsx
 msgid "数据不全"
-msgstr ""
+msgstr "Incomplete"
 
 #. placeholder {0}: source.incomplete
 #: src/panels/analysis/TileInfo.tsx
 msgid "数据不全：{0}"
-msgstr ""
+msgstr "Incomplete: {0}"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "数据集"
@@ -1077,7 +1077,7 @@ msgstr "Failed"
 #. placeholder {0}: renderProblem(source.error, i18n)
 #: src/panels/analysis/TileInfo.tsx
 msgid "没取到：{0}"
-msgstr ""
+msgstr "Failed: {0}"
 
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "没存上"
@@ -1180,7 +1180,7 @@ msgstr "Use the desktop app, or the UI and service started by pnpm dev:all."
 #. placeholder {0}: source.fallback
 #: src/panels/analysis/TileInfo.tsx
 msgid "用的是备用来源：{0}"
-msgstr ""
+msgstr "Using a backup source: {0}"
 
 #: src/panels/analysis/spec.tsx
 #: src/panels/analysis/ViewTool.tsx

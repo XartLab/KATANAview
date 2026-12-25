@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { themesOfReasons } from '@katanaview/market/cn-themes'
-import { minuteOf } from './ladder-replay-model'
+import { isAuction, minuteOf } from './ladder-replay-model'
 import type { TableRow } from './table-rows'
 
 // 「题材谁带头」（#3124）的数：今天封住的票按题材分成一条条跑道，每只票落在它首封的那一分钟。
@@ -13,6 +13,8 @@ export type LaneStock = {
   streak: number
   /** 首封是第几分钟；上游没给是 null，当开盘就封着。 */
   minute: number
+  /** 集合竞价就封上的：摆在 09:30，字上写竞价。 */
+  auction: boolean
   /** 开过几次板。 */
   opens: number
   /** 涨停原因全文。 */
@@ -44,6 +46,7 @@ export function laneStocks(rows: readonly TableRow[], limitUp: readonly TableRow
         name: text(row.name),
         streak: Math.max(1, Number(streaks.get(row.symbol) ?? 1) || 1),
         minute: Math.max(0, at),
+        auction: typeof row.firstSealedAt === 'number' && isAuction(row.firstSealedAt),
         opens: typeof row.opens === 'number' ? row.opens : 0,
         reasons: typeof row.reasons === 'string' ? row.reasons : '',
       }

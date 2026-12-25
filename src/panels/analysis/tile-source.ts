@@ -65,6 +65,6 @@ export function tileSources(queries: readonly FetchFreshness[]): TileSource[] {
 /** 格头要不要警示：没取到比用了备用来源要紧，用了备用来源比表不全要紧；都没有是 null。 */
 export function sourceTrouble(sources: readonly TileSource[]): 'error' | 'fallback' | 'incomplete' | null {
   if (sources.some((source) => source.error)) return 'error'
-  if (sources.some((source) => source.fallback)) return 'fallback'
+  if (sources.some((source) => source.fallback !== null)) return 'fallback'
   return sources.some((source) => source.incomplete) ? 'incomplete' : null
 }

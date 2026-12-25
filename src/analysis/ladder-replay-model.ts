@@ -33,6 +33,8 @@ export type ReplayStock = {
   span: LadderSpan | null
   /** 封上、打开的分钟，从早到晚。 */
   marks: readonly LadderMark[]
+  /** 集合竞价就封上的：marks 里记在第 0 分钟，字上写竞价；开盘后第一分钟封上的不是。 */
+  auction: boolean
   /** 炸过、但不知道哪几分钟开着的一段（不含两头）。 */
   vague: readonly [from: number, to: number] | null
 }
@@ -42,6 +44,9 @@ const text = (value: unknown): string | null => (typeof value === 'string' && va
 export const dayOf = (time: number): string => new Date(time + 8 * 3_600_000).toISOString().slice(0, 10)
 /** 时刻 → 第几分钟；集合竞价封上的算 0。 */
 export const minuteOf = (time: number): number => Math.min(DAY, Math.max(0, Math.floor(tradingMinute(time))))
+
+/** 集合竞价（9:30 之前）就封上的。 */
+export const isAuction = (time: number): boolean => tradingMinute(time) < 0
 
 /** 这张梯队是哪一天的：票自己带的首封时刻说了算（休市日的 asOf 是今天，表却是上一个交易日的）。 */
 export function ladderDay(rows: readonly TableRow[], asOf: number | null): string | null {
@@ -134,6 +139,7 @@ export function replayStocks(
         topics: topics.get(code) ?? [row.theme].flatMap((theme) => text(theme) ?? []),
         industry: text(row.industry),
         sealAmount: sealed ? num(row.sealAmount) : null,
+        auction: first !== null && isAuction(first),
         span: days !== null && boards !== null ? { days, boards } : null,
         ...marksOf(
           events.get(code) ?? [],

@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { marketHead } from './market-head-model'
 
+const OPEN = Date.parse('2026-12-25T09:30:00+08:00')
 const point = (symbol: string, time: number, cumAmount: number, prevCumAmount: number) => ({
   symbol,
-  time,
+  time: OPEN + time * 60_000,
   changePercent: 0.01 * time,
   cumAmount,
   prevCumAmount,
@@ -39,6 +40,18 @@ describe('报头的数', () => {
   it('成交额跟昨天同一时刻比，两个指数都有的分钟才算', () => {
     expect(head.amountLine).toEqual({ today: [60, 120], before: [60, 100] })
     expect(head.amountChange).toBeCloseTo(20)
+  })
+
+  it('选了往日：分时是最近一个交易日的，不拿来画小图、也不比成交额', () => {
+    const past = marketHead({
+      indices: [],
+      breadth: [],
+      sentiment: [{ date: '2026-12-24' }],
+      history: [],
+      intraday: [point('000001.XSHG', 1, 60, 50), point('399106.XSHE', 1, 60, 50)],
+    })
+    expect(past).toMatchObject({ amount: null, amountChange: null, amountLine: { today: [], before: [] } })
+    expect(past.indices[0]!.line).toEqual([])
   })
 
   it('没取到的是 null，不写 0', () => {

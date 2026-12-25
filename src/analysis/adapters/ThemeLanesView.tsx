@@ -53,6 +53,7 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock }
   const first = rows.find((row) => row.lane.theme !== null)
   const sealed = new Set(rows.flatMap((row) => row.sealed.map((stock) => stock.code))).size
   const tierText = (stock: LaneStock) => (stock.streak > 1 ? t`${stock.streak} 板` : '')
+  const clockOf = (stock: LaneStock) => (stock.auction ? t`竞价` : clockOfMinute(stock.minute))
   const tagWidth = (stock: LaneStock) =>
     10 + labelWidth(stock.name) + (stock.streak > 1 ? 4 + labelWidth(tierText(stock)) : 0) + 4
 
@@ -101,7 +102,7 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock }
               title={[
                 stock.name,
                 stock.streak > 1 ? tierText(stock) : t`首板`,
-                t`${clockOfMinute(stock.minute)} 封住`,
+                t`${clockOf(stock)} 封住`,
                 stock.opens > 0 && t`开过 ${stock.opens} 次板`,
                 stock.reasons,
               ]
@@ -127,9 +128,9 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock }
     <div className="kc-tl" data-testid="theme-lanes">
       {stale}
       <div className="kc-br-bar">
-        <p className="kc-tl-say" data-testid="theme-lanes-say">
+        <p className="kc-tl-say" data-moved={at !== null || undefined} data-testid="theme-lanes-say">
           <b>{clockOfPull(m)}</b>
-          <span>
+          <span data-now="">
             {t`封住过`}{' '}
             <strong>
               <PulledNumber text={String(sealed)} value={sealed} pulled={at !== null} />
@@ -143,7 +144,7 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock }
               </span>
               <span>
                 {t`带头`} <strong>{first.leader.name}</strong>{' '}
-                {`${first.leader.streak > 1 ? tierText(first.leader) : t`首板`} ${clockOfMinute(first.leader.minute)}`}
+                {`${first.leader.streak > 1 ? tierText(first.leader) : t`首板`} ${clockOf(first.leader)}`}
               </span>
               {back && (
                 <span data-more={first.later > 0 || undefined}>

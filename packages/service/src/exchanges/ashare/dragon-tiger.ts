@@ -194,6 +194,8 @@ export type DragonTigerOptions = {
 
 /** 全日席位等多久先回「还在取」（毫秒）：请求方 10 秒没回应就算超时。 */
 const SEATS_PATIENCE = 6000
+/** 不进存档的全日席位用多久再去补（毫秒）：同看板上龙虎榜的刷新间隔。 */
+const SEATS_DRAFT = 5 * 60_000
 
 export function createDragonTiger(provider: Provider, options: DragonTigerOptions = {}) {
   const base = options.url ?? EASTMONEY_DATACENTER_URL
@@ -201,6 +203,14 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
   const archive = options.archive ?? createArchive({ now })
   /** 正在取的全日席位，按交易日一份。 */
   const seatJobs = new Map<string, SeatJob>()
+  /**
+   * 取完了但不进存档的全日席位（有几只没取到，或榜还没公布）：取完那一刻多半没人在等，不留着就白取了，下一次又从头来。
+   * seats 是取到的那几只，到 until 之后再取时只补缺的；榜还没公布时席位会变，不留 seats。
+   */
+  const seatDrafts = new Map<
+    string,
+    { table: DatasetTable; seats: ReadonlyMap<string, readonly DatasetRow[]>; until: number }
+  >()
 
   /** 一张报表翻完所有页（请求口本来就串行）。 */
   async function report(
@@ -312,14 +322,14 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
   /** 全日席位逐只取完再拼（day 用）；半张表不进存档。 */
   async function loadDay(date: string, count: SeatJob['count']): Promise<DatasetTable> {
     const daily = await (notPublished(date) ? loadDaily(date) : dailyOf(date))
-    const seats = new Map<string, readonly DatasetRow[]>()
+    const seats = new Map(seatDrafts.get(date)?.seats)
     const lost: string[] = []
     const stocks = firstRows(daily.rows)
     count.total = stocks.length
     for (const stock of stocks) {
       const symbol = String(stock.symbol)
       try {
-        seats.set(symbol, (await loadSeats(date, symbol)).rows)
+        if (!seats.has(symbol)) seats.set(symbol, (await loadSeats(date, symbol)).rows)
       } catch {
         lost.push(symbol)
       }
@@ -342,7 +352,10 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
       },
       rows: dragonTigerDayRows(daily.rows, seats),
     }
-    if (lost.length === 0 && !notPublished(date)) await archive.write(date, CN_DRAGON_TIGER_DAY.id, table)
+    if (lost.length === 0 && !notPublished(date)) {
+      await archive.write(date, CN_DRAGON_TIGER_DAY.id, table)
+      seatDrafts.delete(date)
+    } else seatDrafts.set(date, { table, seats: notPublished(date) ? new Map() : seats, until: at + SEATS_DRAFT })
     return table
   }
 
@@ -387,24 +400,33 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
         if (stored) return stored
       }
       // 几十只票要取两三分钟，比请求方等的久：同一天只跑一份、不跟着某个请求方取消，等不及的先回「还在取」，取完下一次就有。
+      const draft = seatDrafts.get(date)
+      if (draft && now() < draft.until) return draft.table
+      signal?.throwIfAborted()
       const job = seatJobs.get(date) ?? startDay(date)
       let timer: ReturnType<typeof setTimeout> | undefined
-      const late = new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () =>
+      let leave: (() => void) | undefined
+      const late = new Promise<DatasetTable>((resolve, reject) => {
+        timer = setTimeout(() => {
+          // 在补缺的：先给上一份。
+          if (draft) resolve(draft.table)
+          else
             reject(
               new PoolUnavailableError(
                 'not_ready',
                 `席位正在一只一只取，取到 ${job.count.done} / ${job.count.total} 只`,
               ),
-            ),
-          options.patience ?? SEATS_PATIENCE,
-        )
+            )
+        }, options.patience ?? SEATS_PATIENCE)
       })
       const gone = new Promise<never>((_, reject) => {
-        signal?.addEventListener('abort', () => reject(signal.reason), { once: true })
+        leave = () => reject(signal?.reason)
+        signal?.addEventListener('abort', leave, { once: true })
       })
-      return Promise.race([job.table, late, gone]).finally(() => clearTimeout(timer))
+      return Promise.race([job.table, late, gone]).finally(() => {
+        clearTimeout(timer)
+        if (leave) signal?.removeEventListener('abort', leave)
+      })
     },
     /** 上榜个股（#2463）：日榜 + 全日席位 + 当天的涨停池与涨停原因。后两张取不到时封板、连板、题材是 null，别的照出。 */
     async stocks(requested: string | undefined, signal?: AbortSignal): Promise<DatasetTable> {

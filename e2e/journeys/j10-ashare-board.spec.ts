@@ -141,6 +141,7 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     const strip = tile(page, '市场状态')
     await expect(strip.getByText('上证指数', { exact: true })).toBeVisible({ timeout: 30_000 })
     await expect(strip.locator('.kc-mh-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
+    await expect(strip.locator('[data-cell="breadth"] .kc-mh-value')).toHaveText('1,950/160/2,650')
     // 涨跌分布：市场全景条里的涨平跌家数，十一档的柱，柱顶都是家数（#2194）。
     const breadth = tile(page, '市场宽度')
     await expect(breadth.locator('[data-slot="pulse-count"]').first()).toContainText(/上涨\s*1,950/)
@@ -247,6 +248,6 @@ test.fixme('J10 第 4 步起：换交易日只换了涨停梯队与情绪，指�
     // 其余每一格也是那天的：涨跌分布的数据时间写着 9 月 29 日，顶上市场状态的涨平跌家数不再是 9 月 30 日的 1950 / 160 / 2650。
     await expect(tile(page, '市场宽度')).toContainText('2026-09-29')
     await expect(tile(page, '市场宽度')).not.toContainText('2026-09-30')
-    await expect(tile(page, '市场状态')).not.toContainText('1950 / 160 / 2650')
+    await expect(tile(page, '市场状态').locator('[data-cell="breadth"] .kc-mh-value')).not.toHaveText('1,950/160/2,650')
   })
 })

@@ -39,11 +39,13 @@ describe('梯队每只票另带的三样', () => {
     const late = await createLadderExtras({ reasons: async () => reasons, trails: never, patience: 5 })('d')
     expect(late.sparks!.size).toBe(0)
     expect(late.themes!.size).toBe(3)
+    expect(late.missing).toEqual(['intraday lines'])
     const broken = await createLadderExtras({
       reasons: () => Promise.reject(new Error('x')),
       trails: async () => trails,
     })('d')
     expect(broken.themes!.size).toBe(0)
     expect(broken.sparks!.size).toBe(2)
+    expect(broken.missing).toEqual(['themes and reasons'])
   })
 })

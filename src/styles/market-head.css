@@ -13,13 +13,31 @@
       0,
       1.05fr
     ) minmax(0, 1.05fr) minmax(0, 1.7fr);
-  /* 「停在几点」排在最右边多出来的一列，不盖住数。 */
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1.2fr);
+  grid-auto-columns: minmax(0, 0.65fr);
   width: 100%;
   height: 100%;
   min-height: 0;
   container: market-head / size;
+}
+/* 「停在几点」占成交额小图的位置，不盖住数，也不挤别的格；只写得下一行，原因在 ⓘ 里。 */
+.kc-mh:has(> .kc-stale-note) {
+  grid-template-columns: repeat(3, minmax(0, 1.35fr)) minmax(0, 1.25fr) minmax(0, 1.15fr) minmax(0, 0.9fr) minmax(
+      0,
+      1.05fr
+    ) minmax(0, 1.05fr) minmax(0, 1.05fr);
+}
+.kc-mh:has(> .kc-stale-note) [data-cell='amount'] > svg {
+  display: none;
+}
+.kc-mh > .kc-stale-note {
+  min-width: 0;
+  padding: 0 6px;
+}
+.kc-mh > .kc-stale-note > .kc-stale-note-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-mh:has([data-cell='mood']) {
   grid-template-columns: repeat(10, minmax(0, 1fr));

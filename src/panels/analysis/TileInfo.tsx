@@ -63,7 +63,7 @@ export function TileInfo({ name, note, queries }: { name: string; note: string; 
                       .join(' · ')}
                   </span>
                   {source.error ? <em>{t`没取到：${renderProblem(source.error, i18n)}`}</em> : null}
-                  {source.fallback ? <em>{t`用的是备用来源：${source.fallback}`}</em> : null}
+                  {source.fallback !== null ? <em>{t`用的是备用来源：${source.fallback}`}</em> : null}
                   {source.incomplete ? <em>{t`数据不全：${source.incomplete}`}</em> : null}
                 </li>
               )

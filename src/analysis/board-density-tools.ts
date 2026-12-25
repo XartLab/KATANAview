@@ -17,8 +17,8 @@ export const cnMarketStrip = (): AnalysisDefinition => ({
     {
       id: 'root',
       component: 'MarketHead',
-      indices: query('cn.indices'),
-      breadth: query('cn.breadth'),
+      indices: query('cn.indices', DATE),
+      breadth: query('cn.breadth', DATE),
       sentiment: query('cn.sentiment', DATE),
       history: query('cn.sentimentHistory', { ...DATE, days: 2 }),
       intraday: query('cn.intraday'),
@@ -62,7 +62,7 @@ export const cnSealOutcome = (): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`按在涨停价上买到算，没算手续费，也没算排队买不到。昨天的票是昨天封到收盘的，按首次封板的时刻摆；昨天炸了的不在里面。`,
+      text: t`按在涨停价上买到算，没算手续费，也没算排队买不到。昨天的票是昨天封到收盘的，按最后一次封上的时刻摆；今天的按首次封上的时刻摆。昨天炸了的不在里面。`,
     },
   ],
 })

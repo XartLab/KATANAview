@@ -76,7 +76,6 @@ it('J10 内置工具不能新增不跟随工作区交易日的按日查询', () 
     'cn-losers': ['cn.snapshot'],
     'cn-market-breadth': ['cn.breadth', 'cn.indices', 'cn.sentiment'],
     'cn-market-pulse': ['cn.breadth'],
-    'cn-market-strip': ['cn.breadth', 'cn.indices'],
     'cn-quotes': ['cn.snapshot'],
     'cn-sector-map': ['cn.boards'],
     'cn-sina-boards': ['cn.fundFlow'],

@@ -1057,3 +1057,7 @@
     display: none;
   }
 }
+/* 同屏不重复（决策记录 0059）：报头已写了今天封住、炸着几只和封板率，别的格没拖过时把同一个数（标了 data-now 的）收起来；拖过就是另一个数，才写。 */
+.kc-board:has([data-testid='market-head']) :is(.kc-lr-say, .kc-tl-say, .kc-so-say):not([data-moved]) [data-now] {
+  display: none;
+}

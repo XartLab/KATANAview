@@ -41,14 +41,15 @@ export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOut
   const y = (gain: number) => PAD.top + ((top - gain) / (top - low)) * height
   const whole = span.from === 0 && span.to === DAY
   const { prev, today, tiers, worst } = answer
+  const clockOf = (stock: OutcomeStock) => (stock.auction ? t`竞价` : clockOfMinute(stock.minute))
   const title = (stock: OutcomeStock) =>
     [
       stock.name,
       stock.when === 'prev'
-        ? t`昨天 ${clockOfMinute(stock.minute)} 封的，今天 ${signed(stock.gain, 2)}`
+        ? t`昨天 ${clockOf(stock)} 封的，今天 ${signed(stock.gain, 2)}`
         : stock.held
-          ? t`今天 ${clockOfMinute(stock.minute)} 封的，还封着`
-          : t`今天 ${clockOfMinute(stock.minute)} 封的，炸了，离涨停价 ${signed(stock.gain, 2)}`,
+          ? t`今天 ${clockOf(stock)} 封的，还封着`
+          : t`今天 ${clockOf(stock)} 封的，炸了，离涨停价 ${signed(stock.gain, 2)}`,
       stock.when === 'prev' && stock.held && t`今天又涨停`,
       stock.down && t`今天跌停`,
     ]
@@ -61,7 +62,7 @@ export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOut
   return (
     <div className="kc-so" data-testid="seal-outcome">
       {stale}
-      <div className="kc-so-say" data-testid="seal-outcome-say">
+      <div className="kc-so-say" data-moved={!whole || undefined} data-testid="seal-outcome-say">
         <p>
           <b>{whole ? t`昨天封的` : t`昨天 ${clockOfMinute(span.from)}–${clockOfPull(span.to)} 封的`}</b>
           <span>
@@ -85,10 +86,10 @@ export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOut
           <span>
             <strong>{today.count}</strong> {t`只`}
           </span>
-          <span>
+          <span data-now="">
             {t`还封着`} <strong>{today.held}</strong>
           </span>
-          <span>
+          <span data-now="">
             {t`炸了`} <strong>{today.broken}</strong>
           </span>
           <span>
@@ -190,7 +191,7 @@ export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOut
         ))}
       </p>
       <p className="kc-so-line">
-        <b>{t`跌停 ${down.count} 只，集中在`}</b>
+        <b>{t`今天跌停的集中在`}</b>
         {down.industries.length === 0 && <span>—</span>}
         {down.industries.map((item) => (
           <span key={item.industry}>

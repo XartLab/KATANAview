@@ -16,7 +16,7 @@ export function createLadderExtras(options: {
   /** 最多等多久（毫秒）。 */
   patience?: number
   log?: (message: string, error?: unknown) => void
-}) {
+}): (date: string) => Promise<LadderExtras & { missing: readonly string[] }> {
   const patience = options.patience ?? PATIENCE
   const soon = async (name: string, load: () => Promise<DatasetTable>): Promise<DatasetTable | null> => {
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -29,7 +29,7 @@ export function createLadderExtras(options: {
     })
     return Promise.race([table, late]).finally(() => clearTimeout(timer))
   }
-  return async (date: string): Promise<LadderExtras> => {
+  return async (date) => {
     const [reasons, trails] = await Promise.all([
       soon('reasons', () => options.reasons(date)),
       soon('trails', () => options.trails(date)),
@@ -55,6 +55,8 @@ export function createLadderExtras(options: {
       const spark = nearSpark(trail, Number(row.limitPercent), end)
       if (spark.length > 1) sparks.set(String(row.symbol), spark)
     }
-    return { themes, reasons: texts, sparks }
+    // 没等到的写进来源的「不全」（pools.ts），格头的 ⓘ 变色，不让空列看着像没有这个功能。
+    const missing = [...(reasons ? [] : ['themes and reasons']), ...(trails ? [] : ['intraday lines'])]
+    return { themes, reasons: texts, sparks, missing }
   }
 }

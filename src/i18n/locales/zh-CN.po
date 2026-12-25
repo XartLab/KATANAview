@@ -419,8 +419,8 @@ msgstr "{0} 家"
 msgid "{0} 对比 {1}"
 msgstr "{0} 对比 {1}"
 
+#. placeholder {0}: clockOf(stock)
 #. placeholder {0}: clockOfMinute(later.sealed)
-#. placeholder {0}: clockOfMinute(stock.minute)
 #: src/analysis/adapters/NearLimitView.tsx
 #: src/analysis/adapters/ThemeLanesView.tsx
 msgid "{0} 封住"
@@ -6253,13 +6253,13 @@ msgstr "今天"
 msgid "今天 {0}"
 msgstr "今天 {0}"
 
-#. placeholder {0}: clockOfMinute(stock.minute)
+#. placeholder {0}: clockOf(stock)
 #. placeholder {1}: signed(stock.gain, 2)
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "今天 {0} 封的，炸了，离涨停价 {1}"
 msgstr "今天 {0} 封的，炸了，离涨停价 {1}"
 
-#. placeholder {0}: clockOfMinute(stock.minute)
+#. placeholder {0}: clockOf(stock)
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "今天 {0} 封的，还封着"
 msgstr "今天 {0} 封的，还封着"
@@ -6353,6 +6353,10 @@ msgstr "今天碰过"
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "今天跌停"
 msgstr "今天跌停"
+
+#: src/analysis/adapters/SealOutcomeView.tsx
+msgid "今天跌停的集中在"
+msgstr "今天跌停的集中在"
 
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "今天还封着"
@@ -14245,8 +14249,8 @@ msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "按回放时刻重放的行情（经本机服务），不是实时行情"
 
 #: src/analysis/board-density-tools.ts
-msgid "按在涨停价上买到算，没算手续费，也没算排队买不到。昨天的票是昨天封到收盘的，按首次封板的时刻摆；昨天炸了的不在里面。"
-msgstr "按在涨停价上买到算，没算手续费，也没算排队买不到。昨天的票是昨天封到收盘的，按首次封板的时刻摆；昨天炸了的不在里面。"
+msgid "按在涨停价上买到算，没算手续费，也没算排队买不到。昨天的票是昨天封到收盘的，按最后一次封上的时刻摆；今天的按首次封上的时刻摆。昨天炸了的不在里面。"
+msgstr "按在涨停价上买到算，没算手续费，也没算排队买不到。昨天的票是昨天封到收盘的，按最后一次封上的时刻摆；今天的按首次封上的时刻摆。昨天炸了的不在里面。"
 
 #: src/analysis/ashare-tools.ts
 msgid "按封板时刻和赚了多少把昨天涨停的、今天炸板的画在一张图上：框一段时间，看这段时间打的平均赚多少、几成赚钱、炸了几只"
@@ -15703,7 +15707,7 @@ msgstr "昨 {clock}"
 msgid "昨天"
 msgstr "昨天"
 
-#. placeholder {0}: clockOfMinute(stock.minute)
+#. placeholder {0}: clockOf(stock)
 #. placeholder {1}: signed(stock.gain, 2)
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "昨天 {0} 封的，今天 {1}"
@@ -20591,6 +20595,8 @@ msgstr "竖着是在涨停价买、到现在赚多少"
 
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/NextSealView.tsx
+#: src/analysis/adapters/SealOutcomeView.tsx
+#: src/analysis/adapters/ThemeLanesView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 msgid "竞价"
@@ -23059,11 +23065,6 @@ msgstr "跌 5% 以上的占"
 #: src/analysis/ashare-tools.ts
 msgid "跌停"
 msgstr "跌停"
-
-#. placeholder {0}: down.count
-#: src/analysis/adapters/SealOutcomeView.tsx
-msgid "跌停 {0} 只，集中在"
-msgstr "跌停 {0} 只，集中在"
 
 #: src/analysis/adapters/SealBookView.tsx
 msgid "跌停 {downCount}"
