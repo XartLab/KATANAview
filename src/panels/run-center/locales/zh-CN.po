@@ -178,6 +178,10 @@ msgstr "{name} {id} 没成功：{message}"
 msgid "{name}实例"
 msgstr "{name}实例"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "{researchBlock}，恢复后才能启动。填好的内容都留着。"
+msgstr "{researchBlock}，恢复后才能启动。填好的内容都留着。"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "{seconds} 秒"
 msgstr "{seconds} 秒"
@@ -332,6 +336,10 @@ msgstr "交易台账"
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "交易已锁定"
 msgstr "交易已锁定"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "交易已锁定，解开后才能启动。"
+msgstr "交易已锁定，解开后才能启动。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"

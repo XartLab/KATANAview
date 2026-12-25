@@ -120,6 +120,10 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       : null
   const engineReady = running && fresh && !snapshot?.engine.halted
   const canAttach = engineReady && !locked
+  // 启动窗口开着时引擎几秒没回音或锁上交易，窗口留着、只是不能启动：关掉再开会丢掉填好的内容和勾过的确认。
+  const attachOpen = attaching || !!research
+  const [attachShown, setAttachShown] = useState(false)
+  if (attachShown !== (attachOpen && (canAttach || attachShown))) setAttachShown(!attachShown)
   const instances = snapshot && (
     <>
       <Unattended snapshot={snapshot} current={engineCurrent} />
@@ -250,7 +254,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         )}
       </header>
       <StopLine state={state.stop} />
-      {research && !canAttach && (
+      {research && !canAttach && !attachShown && (
         <p className="kc-run-note is-warn" role="status">
           {engineReady
             ? t`还没启动 ${research.strategyId}：交易已锁定。解开交易锁后会自动打开启动窗口。`
@@ -356,7 +360,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
         <NoEngine store={store} off={idleKind === 'not-configured'} raw={light.raw} />
       )}
-      {snapshot && canAttach && (
+      {snapshot && (canAttach || attachShown) && (
         <AttachStrategyForm
           key={JSON.stringify([
             state.view?.url,
@@ -364,7 +368,14 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
             snapshot.engine.exec,
             snapshot.account.accountId,
           ])}
-          open={attaching || !!research}
+          open={attachOpen}
+          blocked={
+            canAttach
+              ? null
+              : engineReady
+                ? t`交易已锁定，解开后才能启动。`
+                : t`${researchBlock}，恢复后才能启动。填好的内容都留着。`
+          }
           research={research}
           guard={state.view?.accountGuards?.[snapshot.account.accountId ?? '']}
           exec={snapshot.engine.exec}

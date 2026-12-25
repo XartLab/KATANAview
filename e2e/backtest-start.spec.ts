@@ -145,6 +145,50 @@ test('backtest-start：引擎升版又多了参数，列出差别，勾了才能
   expect(engine.instances).toMatchObject([{ catalog_id: 'crypto_tsmom', catalog_version: '1.1.0' }])
 })
 
+test('backtest-start：填表时引擎几秒没回音，表单和勾选都留着，只是先不能启动', async ({ page, engine, rig: _rig }) => {
+  test.setTimeout(150_000)
+  engine.catalog = catalog('1.1.0', {
+    ...PROPERTIES,
+    signal: { type: 'string', default: 'ewmac', title: '信号' },
+  })
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  const accept = dialog.getByRole('checkbox', { name: '我知道有差别，仍要启动' })
+  await dialog.getByLabel('实例名', { exact: true }).fill('mine')
+  await accept.click()
+  const start = dialog.getByRole('button', { name: '启动', exact: true })
+  await expect(start).toBeEnabled()
+  engine.running = false
+  await expect(start).toBeDisabled({ timeout: 10_000 })
+  await expect(dialog.getByRole('status')).toContainText('引擎')
+  await shot(page, 'engine-silent')
+  engine.running = true
+  await expect(start).toBeEnabled()
+  await expect(accept).toBeChecked()
+  await start.click()
+  await expect(dialog).toHaveCount(0)
+  expect(engine.commands).toContainEqual(expect.objectContaining({ type: 'instance.create', id: 'mine' }))
+})
+
+test('backtest-start：填表时引擎重启换了清单，之前勾的不算数，要重新确认', async ({ page, engine, rig: _rig }) => {
+  test.setTimeout(150_000)
+  const signal = { type: 'string', default: 'ewmac', title: '信号' }
+  engine.catalog = catalog('1.1.0', { ...PROPERTIES, signal })
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  const accept = dialog.getByRole('checkbox', { name: '我知道有差别，仍要启动' })
+  await accept.click()
+  const start = dialog.getByRole('button', { name: '启动', exact: true })
+  await expect(start).toBeEnabled()
+  engine.running = false
+  await expect(start).toBeDisabled({ timeout: 10_000 })
+  engine.catalog = catalog('1.2.0', { ...PROPERTIES, signal, stop: { type: 'string', default: '3', title: '止损' } })
+  engine.running = true
+  await expect(dialog.getByRole('group', { name: '跟回测的差别' })).toContainText('引擎多了参数「止损」')
+  await expect(accept).not.toBeChecked()
+  await expect(start).toBeDisabled()
+})
+
 for (const [name, frame, message] of [
   ['missing', catalog(VERSION, PROPERTIES, 'other'), /清单里没有 crypto_tsmom。更新 k-atana/],
   [

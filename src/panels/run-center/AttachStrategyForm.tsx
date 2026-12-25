@@ -37,6 +37,7 @@ type Errors = Record<string, string>
 
 export function AttachStrategyForm({
   open,
+  blocked,
   onOpenChange,
   store,
   symbol,
@@ -48,6 +49,8 @@ export function AttachStrategyForm({
   onCreated,
 }: {
   open: boolean
+  /** 眼下不能启动的原因（引擎没回音、交易锁着）；能启动是 null。 */
+  blocked: string | null
   onOpenChange: (open: boolean) => void
   store: EngineStore
   /** 联动组里图表的品种（我们的写法）；没有是 null。 */
@@ -77,6 +80,9 @@ export function AttachStrategyForm({
   const [accepted, setAccepted] = useState(false)
   /** 从回测来时，引擎代码跟核对过的不是同一份，但说明和参数没变：只提一句，不用确认。 */
   const [versionNote, setVersionNote] = useState<string | null>(null)
+  /** 中途断过：引擎可能重启过，策略清单要重读一遍才能启动。 */
+  const [unverified, setUnverified] = useState(false)
+  if (open && blocked && !unverified) setUnverified(true)
   const listId = useId()
 
   const host = useContext(PanelHostContext)
@@ -88,6 +94,8 @@ export function AttachStrategyForm({
   const ready =
     !!entry?.attachable &&
     !busy &&
+    !blocked &&
+    !unverified &&
     (!entry.instrumentParam || !!venue?.instruments.includes(typed)) &&
     (differences.length === 0 || accepted)
   const matching = (venue?.instruments ?? []).filter((id) => id.includes(typed)).slice(0, 50)
@@ -129,6 +137,24 @@ export function AttachStrategyForm({
     if (research) prefill(result.catalog, research)
   })
 
+  const reverified = useEffectEvent((result: EngineCatalogResult) => {
+    if (!result.ok || JSON.stringify(result.catalog) !== JSON.stringify(catalog)) {
+      setAccepted(false)
+      setCatalogId(null)
+      loaded(result)
+    }
+    if (result.ok) setUnverified(false)
+  })
+
+  useEffect(() => {
+    if (!open || blocked || !unverified) return
+    let active = true
+    void store.catalog().then((result) => active && reverified(result))
+    return () => {
+      active = false
+    }
+  }, [open, blocked, unverified, store])
+
   useEffect(() => {
     if (!open) return
     let active = true
@@ -144,6 +170,7 @@ export function AttachStrategyForm({
       setDifferences([])
       setAccepted(false)
       setVersionNote(null)
+      setUnverified(false)
       setBudget(budgetDraftOf(null))
     }
   }, [open, store, research, exec])
@@ -219,6 +246,11 @@ export function AttachStrategyForm({
         // 回车只确认这一格的输入。启动会真的下单，只认「启动」按钮，不走表单提交。
         onSubmit={(event) => event.preventDefault()}
       >
+        {blocked && (
+          <p className="kc-run-note-inline is-warn" role="status">
+            {blocked}
+          </p>
+        )}
         {loadError && (
           <p className="kc-run-note-inline is-warn" role="alert">
             {loadError}
