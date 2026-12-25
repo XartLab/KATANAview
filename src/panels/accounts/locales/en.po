@@ -40,6 +40,10 @@ msgstr "Near liquidation: {count}"
 msgid "{count} 张委托"
 msgstr "Orders: {count}"
 
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "{symbols}：多个实例持有，见运行页"
+msgstr "{symbols}: held by several instances, see the run page"
+
 #: src/panels/accounts/AccountPanel.tsx
 msgid "BIT 只读"
 msgstr ""

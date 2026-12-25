@@ -275,6 +275,15 @@ export const ENGINE_INSTANCE_STATES = [
 ] as const
 export type EngineInstanceState = (typeof ENGINE_INSTANCE_STATES)[number]
 
+// 按结算币的浮盈合计（k-atana#3782）：unrealized 为 null 是有仓位没价，不是 0；price_ts 是合计里最旧那个价的时间。
+const pnlRows = z
+  .array(z.object({ currency: name, unrealized: optionalNum, price_ts: ms.nullable().optional() }))
+  .max(100)
+  .transform((rows) =>
+    rows.map((row) => ({ currency: row.currency, unrealized: row.unrealized, priceTs: row.price_ts ?? null })),
+  )
+  .optional()
+
 const instanceSchema = z
   .object({
     id: instanceId,
@@ -382,6 +391,7 @@ export const engineSnapshotSchema = z
     account: z.object({
       account_id: name.nullable(),
       balances: z.array(z.object({ currency: name, total: num, free: num, locked: num })).max(100),
+      pnl: pnlRows,
     }),
     strategies: z.array(strategySchema).max(100),
     catalog: z.array(catalogEntrySchema).max(500).default([]),
@@ -405,7 +415,11 @@ export const engineSnapshotSchema = z
       halted: s.engine.halted ?? null,
       ts: s.engine.ts,
     },
-    account: { accountId: s.account.account_id, balances: s.account.balances },
+    account: {
+      accountId: s.account.account_id,
+      balances: s.account.balances,
+      ...(s.account.pnl ? { pnl: s.account.pnl } : {}),
+    },
     strategies: s.strategies,
     catalog: s.catalog,
     instances: s.instances,

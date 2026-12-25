@@ -339,7 +339,7 @@ export function AccountPanel({
           formatPrice={(value, p) =>
             Number.isFinite(value) ? formatPrice(String(value), p.pricePrecision ?? null) : '—'
           }
-          hideTotals={positions.some((p) => p.margin === null || !Number.isFinite(p.unrealizedPnl))}
+          hideTotals={engine !== null || positions.some((p) => p.margin === null || !Number.isFinite(p.unrealizedPnl))}
         />
       </TabsContent>
       {active ? (

@@ -40,6 +40,10 @@ msgstr "{count} 个接近强平"
 msgid "{count} 张委托"
 msgstr "{count} 张委托"
 
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "{symbols}：多个实例持有，见运行页"
+msgstr "{symbols}：多个实例持有，见运行页"
+
 #: src/panels/accounts/AccountPanel.tsx
 msgid "BIT 只读"
 msgstr "BIT 只读"

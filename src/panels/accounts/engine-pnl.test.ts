@@ -35,10 +35,27 @@ describe('引擎账户的浮盈', () => {
   it('用引擎的值，"0" 和 null 分开，带最旧的价时间', () => {
     expect(pnl([position('0')]).value).toBe('0')
     expect(pnl([position(null, null)]).value).toBeNull()
-    const both = pnl([position('1.5', NOW - 100), position('2', NOW - 9000)])
-    expect(both.value).toBe('3.5')
-    expect(both.marks.priceTs).toBe(NOW - 9000)
-    expect(pnl([position('1'), position(null, null)]).value).toBeNull()
+    const one = pnl([position('1.5', NOW - 100)])
+    expect(one.value).toBe('1.5')
+    expect(one.marks.priceTs).toBe(NOW - 100)
+    expect(one.marks.shared).toEqual([])
+  })
+  it('同一品种多个实例：不相加，列为多实例持有', () => {
+    const two = pnl([position('1.5'), position('2')])
+    expect(two.value).toBeNull()
+    expect(two.marks.shared).toEqual([ref])
+  })
+  it('账户合计只取 account.pnl，不把持仓加起来', () => {
+    const total = (rows: unknown) => {
+      const given = state([position('1.5')])
+      ;(given.view!.snapshot!.account as { pnl?: unknown }).pnl = rows
+      return engineMarks(account, given, NOW)!.total('USDT')
+    }
+    expect(total(undefined)).toBeNull()
+    expect(total([])).toBe('0')
+    expect(total([{ currency: 'USDT', unrealized: '9', priceTs: null }])).toBe('9')
+    expect(total([{ currency: 'USDT', unrealized: null, priceTs: null }])).toBeNull()
+    expect(total([{ currency: 'BTC', unrealized: '9', priceTs: null }])).toBeNull()
   })
   it('旧引擎（没有价时间字段）和过期快照都不知道', () => {
     expect(pnl([position('7', 'old')]).value).toBeNull()
