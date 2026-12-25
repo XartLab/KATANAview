@@ -2,17 +2,19 @@
 import { useLingui } from '@lingui/react/macro'
 import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import { instrumentCode } from '../ledger-tables/ledger-view'
-import { heldPositions } from './attention-model'
+import { heldElsewhere, heldPositions } from './attention-model'
 import { pnlTone, sideName } from './run-center-model'
 
 /** 实例行里这个实例的持仓：一条持仓一行，数量和浮动盈亏照引擎给的原样写，不相加。 */
 export function InstancePositions({
   snapshot,
   instanceId,
+  symbols,
   current,
 }: {
   snapshot: EngineSnapshot
   instanceId: string
+  symbols: readonly string[]
   /** false：快照过期，写明是过期前的。 */
   current: boolean
 }) {
@@ -22,7 +24,11 @@ export function InstancePositions({
     <div className="kc-run-holding">
       {!current && <div className="kc-attention-stale">{t`过期前的持仓`}</div>}
       {held.length === 0 ? (
-        <div>{t`空仓`}</div>
+        heldElsewhere(snapshot, instanceId, symbols) ? (
+          <div className="kc-run-note-inline is-warn">{t`有仓位，没记在本实例名下`}</div>
+        ) : (
+          <div>{t`空仓`}</div>
+        )
       ) : (
         held.map(({ position, sharedInstrument }) => {
           const code = instrumentCode(position.instrumentId)

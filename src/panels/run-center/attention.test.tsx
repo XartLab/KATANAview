@@ -158,6 +158,14 @@ const render = (shot: EngineSnapshot, receivedAt: number) => {
 }
 
 describe('实例列表上的要处理与持仓', () => {
+  it('仓位记在 EXTERNAL 名下时不写空仓', () => {
+    const html = render(snapshot({ positions: [position('EXTERNAL', 'BTC-USDT-SWAP.OKX', '7')] }), Date.now())
+    expect(html).toContain('有仓位，没记在本实例名下')
+    expect(html).not.toContain('空仓')
+    const other = render(snapshot({ positions: [position('EXTERNAL', 'ETH-USDT-SWAP.OKX', '7')] }), Date.now())
+    expect(other).toContain('空仓')
+  })
+
   const broken = snapshot({ instances: [instance({ state: 'error' })] })
 
   it('有事才画，带查看按钮；行里没有持仓写空仓，今日盈亏写口径', () => {

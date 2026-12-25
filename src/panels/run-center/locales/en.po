@@ -1967,6 +1967,10 @@ msgstr "Earlier"
 msgid "更晚"
 msgstr "Later"
 
+#: src/panels/run-center/InstancePositions.tsx
+msgid "有仓位，没记在本实例名下"
+msgstr "There is a position, not booked under this instance"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "有缺口"
 msgstr "Has gaps"

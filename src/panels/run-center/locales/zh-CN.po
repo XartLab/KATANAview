@@ -1967,6 +1967,10 @@ msgstr "更早"
 msgid "更晚"
 msgstr "更晚"
 
+#: src/panels/run-center/InstancePositions.tsx
+msgid "有仓位，没记在本实例名下"
+msgstr "有仓位，没记在本实例名下"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "有缺口"
 msgstr "有缺口"

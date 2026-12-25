@@ -128,7 +128,12 @@ export function InstancesView({
               {t`今日成交`} <FillCount count={instance.fillsToday} />
               <div className="kc-run-note-inline">{t`今天成交，不含隔夜仓`}</div>
             </div>
-            <InstancePositions snapshot={snapshot} instanceId={instance.id} current={current} />
+            <InstancePositions
+              snapshot={snapshot}
+              instanceId={instance.id}
+              symbols={instance.symbols}
+              current={current}
+            />
             <div className="kc-run-budget-cell">
               <div>{budgetSummary(budget?.budget ?? null)}</div>
               {budget?.drawdown != null && <div>{t`当前回撤 ${budget.drawdown}`}</div>}

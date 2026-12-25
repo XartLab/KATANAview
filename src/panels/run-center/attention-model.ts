@@ -111,3 +111,10 @@ export function heldPositions(snapshot: EngineSnapshot, instanceId: string): Hel
     .filter((position) => position.strategyId === instanceId)
     .map((position) => ({ position, sharedInstrument: perInstrument.get(position.instrumentId)!.length > 1 }))
 }
+
+/** 实例的品种上有不在它名下的持仓（重启对账接回来的记在 EXTERNAL 名下）：它名下没有时不能写「空仓」。 */
+export function heldElsewhere(snapshot: EngineSnapshot, instanceId: string, symbols: readonly string[]): boolean {
+  return snapshot.positions.some(
+    (position) => position.strategyId !== instanceId && symbols.includes(position.instrumentId),
+  )
+}
