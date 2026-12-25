@@ -7923,16 +7923,16 @@ msgstr "最近错误"
 msgid "最高 {0} 板"
 msgstr "最高 {0} 板"
 
-#: src/analysis/adapters/LadderReplayView.tsx
-msgid "最高到"
-msgstr "最高到"
-
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "最高板"
 msgstr "最高板"
+
+#: src/analysis/adapters/LadderReplayView.tsx
+msgid "最高的是"
+msgstr "最高的是"
 
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/connections/sources/dataset-names.ts

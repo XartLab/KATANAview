@@ -51,6 +51,9 @@ describe('sourceTrouble：格头要不要警示', () => {
   it('没取到最要紧，其次用了备用来源，再次表不全；都好是 null', () => {
     expect(sourceTrouble(tileSources([partial, fallback, fresh(failed)]))).toBe('error')
     expect(sourceTrouble(tileSources([partial, fallback]))).toBe('fallback')
+    const missing = fresh({ dataset: 'c', ...failed, absent: true })
+    expect(sourceTrouble(tileSources([partial, missing]))).toBe('absent')
+    expect(sourceTrouble(tileSources([missing, fresh({ dataset: 'c', ...failed })]))).toBe('error')
     expect(sourceTrouble(tileSources([partial]))).toBe('incomplete')
     expect(sourceTrouble(tileSources([fresh({})]))).toBeNull()
   })
