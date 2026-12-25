@@ -24216,6 +24216,11 @@ msgid "这个账户不是导入来的（{0}），不收导入的成交；可以�
 msgstr "This account wasn't imported ({0}) and doesn't take imported trades; choose “Keep both”"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.protection.hedge"
+msgstr "This account is in long/short position mode: take-profit and stop-loss cannot be set on an existing position yet. Attach them to the opening order instead"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.noReplaySettings"
 msgstr "This account has no replay trading settings"
