@@ -391,6 +391,10 @@ msgstr "Positions are still open. Positions with no running strategy: {count}. T
 msgid "代码：<0>{0}</0>"
 msgstr "Symbol: <0>{0}</0>"
 
+#: src/panels/run-center/EnginePnl.tsx
+msgid "价 {at}"
+msgstr "price at {at}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
 msgstr "Price"
@@ -573,6 +577,10 @@ msgstr "Close"
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "关闭引擎进程"
 msgstr "Shut down engine process"
+
+#: src/panels/run-center/AccountPnl.tsx
+msgid "其中不归任何实例（手工单）"
+msgstr "Of which not held by any instance (manual orders)"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "其他"
@@ -2284,6 +2292,10 @@ msgstr "None"
 msgid "没有仓位"
 msgstr "No positions"
 
+#: src/panels/run-center/EnginePnl.tsx
+msgid "没有价格"
+msgstr "no price"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有余额"
 msgstr "No balances"
@@ -2386,9 +2398,18 @@ msgid "测试消息已发出"
 msgstr ""
 
 #: src/panels/run-center/InstancePositions.tsx
+#: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
+
+#: src/panels/run-center/AccountPnl.tsx
+msgid "浮动盈亏合计"
+msgstr "Total unrealized PnL"
+
+#: src/panels/run-center/AccountPnl.tsx
+msgid "浮动盈亏合计：没有持仓"
+msgstr "Total unrealized PnL: no positions"
 
 #: src/panels/run-center/InstancePositions.tsx
 msgid "浮盈不分策略：引擎只给了品种合计"

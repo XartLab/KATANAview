@@ -13,6 +13,7 @@ import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { AttentionList, useEngineCurrent } from './AttentionList'
 import { InstanceBudgetForm } from './InstanceBudgetForm'
+import { EnginePnl } from './EnginePnl'
 import { InstanceParamsForm } from './InstanceParamsForm'
 import { InstancePositions } from './InstancePositions'
 import { RejectedOrders } from './RejectedOrders'
@@ -134,6 +135,11 @@ export function InstancesView({
         const tone = pnlTone(instance.pnlToday)
         return (
           <div className="kc-run-control">
+            {instance.unrealized !== undefined && (
+              <div className="kc-run-daily">
+                {t`浮动盈亏`} <EnginePnl value={instance.unrealized} priceTs={instance.priceTs ?? null} />
+              </div>
+            )}
             <div className="kc-run-daily">
               {t`今日盈亏`}{' '}
               <span className={`kc-run-pnl${tone ? ` is-${tone}` : ''}`}>{instance.pnlToday ?? DASH}</span>

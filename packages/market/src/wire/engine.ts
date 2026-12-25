@@ -209,6 +209,8 @@ const positionSchema = z
     avg_px_open: optionalNum,
     realized_pnl: optionalNum,
     unrealized_pnl: optionalNum,
+    // 浮盈按持仓算、带价的时间（k-atana#3782）；旧引擎不带这个字段，浮盈是品种合计。
+    price_ts: ms.nullable().optional(),
     ts_opened: ms.nullable(),
   })
   .transform((p) => ({
@@ -219,6 +221,7 @@ const positionSchema = z
     avgPxOpen: p.avg_px_open,
     realizedPnl: p.realized_pnl,
     unrealizedPnl: p.unrealized_pnl,
+    ...(p.price_ts !== undefined ? { priceTs: p.price_ts } : {}),
     tsOpened: p.ts_opened,
   }))
 
@@ -272,6 +275,15 @@ export const ENGINE_INSTANCE_STATES = [
 ] as const
 export type EngineInstanceState = (typeof ENGINE_INSTANCE_STATES)[number]
 
+// 按结算币的浮盈合计（k-atana#3782）：unrealized 为 null 是有仓位没价，不是 0；price_ts 是合计里最旧那个价的时间。
+const pnlRows = z
+  .array(z.object({ currency: name, unrealized: optionalNum, price_ts: ms.nullable().optional() }))
+  .max(100)
+  .transform((rows) =>
+    rows.map((row) => ({ currency: row.currency, unrealized: row.unrealized, priceTs: row.price_ts ?? null })),
+  )
+  .optional()
+
 const instanceSchema = z
   .object({
     id: instanceId,
@@ -286,8 +298,12 @@ const instanceSchema = z
     pnl_today: optionalNum.default(null),
     // 引擎对这个实例状态的一句说明（k-atana#3772：停止发了、挂单还没撤干净时写原因）；界面原样显示。
     note: z.string().max(2000).nullable().optional(),
+    // 本实例自己持仓的浮盈（k-atana#3782）："0" 空仓，null 没价；旧引擎不带。
+    unrealized: optionalNum.optional(),
+    price_ts: ms.nullable().optional(),
   })
   .transform((i) => ({
+    ...(i.unrealized !== undefined ? { unrealized: i.unrealized, priceTs: i.price_ts ?? null } : {}),
     ...(i.note ? { note: i.note } : {}),
     id: i.id,
     catalogId: i.catalog_id,
@@ -391,6 +407,8 @@ export const engineSnapshotSchema = z
     account: z.object({
       account_id: name.nullable(),
       balances: z.array(z.object({ currency: name, total: num, free: num, locked: num })).max(100),
+      pnl: pnlRows,
+      unattributed: pnlRows,
     }),
     strategies: z.array(strategySchema).max(100),
     catalog: z.array(catalogEntrySchema).max(500).default([]),
@@ -414,7 +432,12 @@ export const engineSnapshotSchema = z
       halted: s.engine.halted ?? null,
       ts: s.engine.ts,
     },
-    account: { accountId: s.account.account_id, balances: s.account.balances },
+    account: {
+      accountId: s.account.account_id,
+      balances: s.account.balances,
+      ...(s.account.pnl ? { pnl: s.account.pnl } : {}),
+      ...(s.account.unattributed ? { unattributed: s.account.unattributed } : {}),
+    },
     strategies: s.strategies,
     catalog: s.catalog,
     instances: s.instances,

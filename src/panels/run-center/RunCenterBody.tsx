@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/run-center.css'
+import { AccountPnl } from './AccountPnl'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire/engine'
@@ -578,6 +579,7 @@ function SnapshotView({
         <h4 className="kc-run-title">
           {t`账户`} <span>{snapshot.account.accountId ?? DASH}</span>
         </h4>
+        <AccountPnl account={snapshot.account} />
         {snapshot.account.balances.length === 0 ? (
           <p className="kc-run-empty">{t`没有余额`}</p>
         ) : (
