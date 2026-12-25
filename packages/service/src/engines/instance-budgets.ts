@@ -25,6 +25,8 @@ import {
 import { type EngineSnapshot } from '@katanaview/market/wire/engine'
 
 const FORMAT = 1
+/** 暂停有了回执以后，这么久之内的「还在跑」不算数：可能是回执前就排着的旧帧；没成的也隔这么久再试。 */
+const PAUSE_SETTLE_MS = 3000
 
 type Risk = { at: number; drawdown: string; line: string }
 type Stored = { record: BudgetRecord; riskPaused: Risk | null }
@@ -113,10 +115,18 @@ export type InstanceBudgets = {
   /**
    * 引擎来了一帧：到点的放宽换上，算每个实例的回撤，碰线的记风控暂停并返回（调用方去叫引擎暂停）。
    * 只在实例运行或只停开仓、而且有额度、还没记风控暂停时才算碰线。
+   *
+   * 已经记了风控暂停、实例却在跑：
+   * - 这条连接上见过它已暂停，之后又跑起来：引擎没重启过，只能是人在别处恢复的，清掉记录、重新量回撤。
+   * - 没见过它已暂停（引擎或服务重启过，旧引擎不记暂停，k-atana#3852）：再返回一次，重新暂停。断线期间有人恢复的也走这里，分不清时宁可多停一次。
    */
   observe(snapshot: EngineSnapshot): { pauses: { id: string; drawdown: string; line: string }[]; changed: boolean }
-  /** 叫引擎暂停没成：撤销风控暂停的记录，下一帧再试。 */
+  /** 引擎回执说暂停成了。observe 返回的每一个都要用 pauseAcked 或 pauseFailed 了结，没了结之前不会再返回它。 */
+  pauseAcked(id: string): void
+  /** 叫引擎暂停没成：第一次碰线的撤销记录，下一帧再试；重新暂停的记录留着，隔几秒再试。 */
   pauseFailed(id: string): void
+  /** 与引擎的连接断了：再连上的可能是重启过的引擎。等着回执的暂停当作没了结，记录留着，连上后照样拦。 */
+  disconnected(): void
   /** 实例恢复了或停了：风控暂停的记录清掉；回撤从恢复那一刻重新量（高点不追溯）。 */
   released(id: string): void
   /** 实例删了：额度和回撤的记录都删掉。 */
@@ -140,6 +150,10 @@ export function createInstanceBudgets({
   const instances = new Map<string, Stored>(Object.entries(loaded.ok ? (loaded.data?.instances ?? {}) : {}))
   const tracks = new Map<string, DrawdownTrack>()
   const drawdowns = new Map<string, string>()
+  /** 叫引擎暂停的进度：settledAt 是有结果的时刻，null 是还在等回执；repeat 是重新暂停。 */
+  const sent = new Map<string, { settledAt: number | null; repeat: boolean }>()
+  /** 记了风控暂停、这条连接上也见过它「已暂停」的实例。「已停止」不算：旧引擎刚起来时策略还没启动，先报一帧已停止。 */
+  const held = new Set<string>()
   let saved = JSON.stringify([...instances])
 
   const save = (): boolean => {
@@ -154,6 +168,16 @@ export function createInstanceBudgets({
       }
     }
     return true
+  }
+  const settle = (id: string) => {
+    const pause = sent.get(id)
+    if (pause) pause.settledAt = now()
+  }
+  const clearRisk = (id: string) => {
+    const stored = instances.get(id)
+    if (stored?.riskPaused) instances.set(id, { ...stored, riskPaused: null })
+    sent.delete(id)
+    held.delete(id)
   }
   const entry = (id: string): Stored => instances.get(id) ?? { record: EMPTY_BUDGET, riskPaused: null }
 
@@ -215,6 +239,12 @@ export function createInstanceBudgets({
           instances.set(instance.id, { ...stored, record: settled })
           changed = true
         }
+        const trading = instance.state === 'running' || instance.state === 'entries_stopped'
+        if (trading && held.has(instance.id)) {
+          clearRisk(instance.id)
+          tracks.delete(instance.id)
+          changed = true
+        }
         const step = stepDrawdown(tracks.get(instance.id) ?? null, instancePnl(snapshot.positions, instance.id))
         tracks.set(instance.id, step.track)
         if (drawdowns.get(instance.id) !== step.drawdown) {
@@ -222,18 +252,21 @@ export function createInstanceBudgets({
           changed = true
         }
         const { budget } = settled
-        const trading = instance.state === 'running' || instance.state === 'entries_stopped'
         const current = entry(instance.id)
-        if (
-          budget &&
-          trading &&
-          current.riskPaused === null &&
-          compareDecimal(step.drawdown, budget.drawdownStop) >= 0
-        ) {
+        if (current.riskPaused) {
+          if (instance.state === 'paused') held.add(instance.id)
+          else if (trading) {
+            const last = sent.get(instance.id)
+            if (last && (last.settledAt === null || at - last.settledAt < PAUSE_SETTLE_MS)) continue
+            sent.set(instance.id, { settledAt: null, repeat: true })
+            pauses.push({ id: instance.id, drawdown: current.riskPaused.drawdown, line: current.riskPaused.line })
+          }
+        } else if (budget && trading && compareDecimal(step.drawdown, budget.drawdownStop) >= 0) {
           instances.set(instance.id, {
             ...current,
             riskPaused: { at, drawdown: step.drawdown, line: budget.drawdownStop },
           })
+          sent.set(instance.id, { settledAt: null, repeat: false })
           pauses.push({ id: instance.id, drawdown: step.drawdown, line: budget.drawdownStop })
           changed = true
         }
@@ -241,19 +274,27 @@ export function createInstanceBudgets({
       if (save()) changed = true
       return { pauses, changed }
     },
+    pauseAcked: settle,
     pauseFailed(id) {
-      const stored = instances.get(id)
-      if (stored?.riskPaused) instances.set(id, { ...stored, riskPaused: null })
+      const pause = sent.get(id)
+      if (!pause) return // 断线时已经了结
+      if (pause.repeat) return settle(id)
+      clearRisk(id)
       save()
     },
+    disconnected() {
+      sent.clear()
+      held.clear()
+    },
     released(id) {
-      const stored = instances.get(id)
-      if (stored?.riskPaused) instances.set(id, { ...stored, riskPaused: null })
+      clearRisk(id)
       tracks.delete(id)
       save()
     },
     forget(id) {
       instances.delete(id)
+      sent.delete(id)
+      held.delete(id)
       tracks.delete(id)
       drawdowns.delete(id)
       save()
