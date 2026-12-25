@@ -131,8 +131,8 @@ msgid "中间价"
 msgstr "Mid price"
 
 #: src/panels/order-ticket/ReleaseEngine.tsx
-msgid "之后这个账户的手动单不再查引擎限额。"
-msgstr "Manual orders on this account will no longer be checked against engine limits."
+msgid "之后这个账户的手动单不再查引擎限额。如果引擎其实还在跑，确认后你手动加仓就不再受限额保护。"
+msgstr "Manual orders on this account will no longer be checked against the engine limits. If the engine is in fact still running, after you confirm, your manual increases are no longer protected by its limits."
 
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts

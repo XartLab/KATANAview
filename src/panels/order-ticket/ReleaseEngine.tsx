@@ -38,7 +38,7 @@ export function ReleaseEngineConfirm({
 }) {
   const { t } = useLingui()
   const title = t`这个账户不再由引擎管`
-  const consequence = t`之后这个账户的手动单不再查引擎限额。`
+  const consequence = t`之后这个账户的手动单不再查引擎限额。如果引擎其实还在跑，确认后你手动加仓就不再受限额保护。`
   const restore = t`请先确认引擎已经停了。引擎重新连上、快照里仍在管这个账户时，会自动恢复检查。`
   return (
     <ConsoleDialog
