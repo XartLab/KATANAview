@@ -11,6 +11,8 @@ import {
   MAX_QUICK_EXITS,
   RESTART_BASE_MS,
   SETTLE_MS,
+  STAGE_TIMEOUT_MS,
+  RESTART_MAX_MS,
   STOP_GRACE_MS,
   type ChildLike,
   type Timers,
@@ -18,6 +20,9 @@ import {
 
 class FakeChild extends EventEmitter implements ChildLike {
   readonly stderr = new EventEmitter()
+  /** 写进 stdin 的行。 */
+  readonly written: string[] = []
+  readonly stdin = { write: (line: string) => this.written.push(line), on: () => {} }
   readonly pid: number
   constructor(pid: number) {
     super()
@@ -25,6 +30,12 @@ class FakeChild extends EventEmitter implements ChildLike {
   }
   kill() {
     return true
+  }
+  say(line: string) {
+    this.stderr.emit('data', Buffer.from(line + '\n'))
+  }
+  ready() {
+    this.say('KATANA-ENGINE-READY')
   }
   exit(code: number | null, signal: NodeJS.Signals | null = null) {
     this.emit('exit', code, signal)
@@ -85,25 +96,190 @@ function harness() {
 const settings = { folder: '/k-atana' }
 
 describe('引擎进程的看护', () => {
+  it('启动中带着走到哪一步；从没就绪过的连接失败直接报原因，不重试五轮', async () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    h.children[0]!.say('KATANA-STAGE account')
+    expect(h.supervisor.state()).toMatchObject({ link: 'starting', stage: 'account' })
+    h.children[0]!.say('KATANA-STAGE node')
+    h.children[0]!.say('KATANA-ENGINE-FAILED 节点没跑起来: ws://127.0.0.1:1 没连上')
+    expect(h.supervisor.state()).toEqual({ link: 'failed', reason: '节点没跑起来: ws://127.0.0.1:1 没连上' })
+    expect(h.kills).toEqual([[100, 'SIGTERM']])
+    h.children[0]!.exit(1)
+    await h.advance(60_000)
+    expect(h.children).toHaveLength(1)
+    expect(h.supervisor.state().link).toBe('failed')
+  })
+
+  it('就绪过以后重启时连不上，照旧退避重试', async () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    h.children[0]!.ready()
+    await h.advance(SETTLE_MS)
+    h.children[0]!.exit(1)
+    await h.advance(RESTART_BASE_MS)
+    h.children[1]!.say('KATANA-ENGINE-FAILED 节点没跑起来')
+    expect(h.supervisor.state().link).not.toBe('failed')
+  })
+
+  it('跑起来过、重启时卡在某一步：只杀进程，继续按退避重试（引擎还管着仓位）', async () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    h.children[0]!.ready()
+    await h.advance(SETTLE_MS)
+    h.children[0]!.exit(1)
+    await h.advance(RESTART_BASE_MS)
+    h.children[1]!.say('KATANA-STAGE gateway')
+    await h.advance(STAGE_TIMEOUT_MS)
+    expect(h.kills).toEqual([[101, 'SIGTERM']])
+    expect(h.supervisor.state().link).not.toBe('failed')
+    // 不理 SIGTERM 的补 SIGKILL；其间再报步骤也不能把这只闹钟顶掉。
+    h.children[1]!.say('KATANA-STAGE node')
+    await h.advance(STOP_GRACE_MS)
+    expect(h.kills).toEqual([
+      [101, 'SIGTERM'],
+      [101, 'SIGKILL'],
+    ])
+    h.children[1]!.exit(null, 'SIGKILL')
+    expect(h.supervisor.state()).toMatchObject({ link: 'restarting', reason: expect.stringContaining('启动网关') })
+    await h.advance(RESTART_MAX_MS)
+    expect(h.children).toHaveLength(3)
+  })
+
+  it('跑起来过的引擎连续卡步超过上限仍一直退避重试', async () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    h.children[0]!.ready()
+    await h.advance(SETTLE_MS)
+    h.children[0]!.exit(1)
+    for (let i = 1; i <= MAX_QUICK_EXITS * 2; i += 1) {
+      await h.advance(RESTART_MAX_MS)
+      const child = h.children[i]!
+      child.say('KATANA-STAGE node')
+      await h.advance(STAGE_TIMEOUT_MS)
+      child.exit(null, 'SIGTERM')
+      expect(h.supervisor.state().link).toBe('restarting')
+    }
+    await h.advance(RESTART_MAX_MS)
+    expect(h.children).toHaveLength(MAX_QUICK_EXITS * 2 + 2)
+  })
+
+  it('卡在某一步超时算起不来；没报过步骤（uv 装依赖）不计时；就绪了不计时', async () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    await h.advance(STAGE_TIMEOUT_MS * 3)
+    expect(h.supervisor.state().link).toBe('starting')
+    h.children[0]!.say('KATANA-STAGE gateway')
+    await h.advance(STAGE_TIMEOUT_MS)
+    expect(h.supervisor.state()).toMatchObject({ link: 'failed', reason: expect.stringContaining('启动网关') })
+    expect(h.kills).toEqual([[100, 'SIGTERM']])
+
+    const ok = harness()
+    ok.supervisor.start(settings)
+    ok.children[0]!.say('KATANA-STAGE node')
+    ok.children[0]!.ready()
+    await ok.advance(STAGE_TIMEOUT_MS * 2)
+    expect(ok.supervisor.state().link).toBe('running')
+  })
+
   it('命令：默认 uv run python，没装 uv 用 python；没填 toml 只传 --config（k-atana 用自己的默认位置），相对路径按文件夹算', () => {
     expect(engineCommand(settings, () => true)).toEqual({
       command: 'uv',
-      args: ['run', 'python', join('scripts', 'katana.py'), 'engine', '--config'],
+      args: ['run', 'python', join('scripts', 'katana.py'), 'engine', '--credentials-stdin', '--config'],
     })
     expect(engineCommand({ ...settings, config: 'my.toml', python: ' py -3.13 ' }, () => true)).toEqual({
       command: 'py',
-      args: ['-3.13', join('scripts', 'katana.py'), 'engine', '--config', join('/k-atana', 'my.toml')],
+      args: [
+        '-3.13',
+        join('scripts', 'katana.py'),
+        'engine',
+        '--credentials-stdin',
+        '--config',
+        join('/k-atana', 'my.toml'),
+      ],
     })
     expect(engineCommand(settings, () => false).command).toBe('python')
+    // 完整解释器路径（Windows 常带空格）整段当一条命令，不按空格切
+    expect(engineCommand({ ...settings, python: process.execPath }, () => false).command).toBe(process.execPath)
   })
 
-  it('起在 k-atana 文件夹里；活过一段时间才算 running', async () => {
+  it('起在 k-atana 文件夹里；引擎报就绪才算 running，活得再久没报也不算', async () => {
     const h = harness()
     h.supervisor.start(settings)
     expect(h.calls[0]!.cwd).toBe('/k-atana')
     expect(h.supervisor.state().link).toBe('starting')
-    await h.advance(SETTLE_MS)
+    await h.advance(10 * SETTLE_MS)
+    expect(h.supervisor.state().link).toBe('starting')
+    // 半行不认，换行到了才算
+    h.children[0]!.stderr.emit('data', Buffer.from('KATANA-ENGINE-'))
+    expect(h.supervisor.state().link).toBe('starting')
+    h.children[0]!.say('READY')
     expect(h.supervisor.state()).toEqual({ link: 'running', pid: 100 })
+  })
+
+  it('原因里不带颜色码与 INFO 行', () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    h.children[0]!.say('\u001b[31m网关没有就绪 (退出码 2)\u001b[0m')
+    h.children[0]!.say('\u001b[32m2026-12-22\u001b[0m | \u001b[1mINFO    \u001b[0m | 引擎实际限额')
+    h.children[0]!.say('2026-12-22T06:12:11Z [INFO] KATANA-001: Disposed')
+    h.children[0]!.exit(1)
+    expect(h.supervisor.state().reason).toBe('网关没有就绪 (退出码 2)')
+  })
+
+  it('网关掉线就不再显示在跑，原因照它说的；恢复了才回来', () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    h.children[0]!.say('KATANA-GATEWAY-UP')
+    expect(h.supervisor.state().link).toBe('starting')
+    h.children[0]!.ready()
+    h.children[0]!.say('KATANA-GATEWAY-DOWN 网关进程退出 (退出码 3)')
+    expect(h.supervisor.state()).toEqual({ link: 'restarting', reason: '网关进程退出 (退出码 3)', pid: 100 })
+    h.children[0]!.say('KATANA-GATEWAY-UP')
+    expect(h.supervisor.state()).toEqual({ link: 'running', pid: 100 })
+  })
+
+  it('每次都活得久却从不就绪（uta 起不来，引擎等够超时才退）：最后算起不来，不在跑与重启间来回', async () => {
+    const h = harness()
+    h.supervisor.start(settings)
+    for (let index = 0; index < MAX_QUICK_EXITS; index += 1) {
+      await h.advance(30_000)
+      expect(h.supervisor.state().link).toBe('starting')
+      h.children.at(-1)!.say('网关没有就绪')
+      h.children.at(-1)!.exit(1)
+      await h.advance(RESTART_BASE_MS * 2 ** index)
+    }
+    expect(h.supervisor.state()).toEqual({ link: 'failed', reason: '网关没有就绪' })
+  })
+
+  it('引擎要密钥：按环境把那一行写进它的 stdin，请求行不进原因；进程重起后再要一次再给', async () => {
+    const c = clock()
+    const children: FakeChild[] = []
+    const asked: string[] = []
+    const supervisor = createEngineSupervisor({
+      timers: c.timers,
+      now: c.now,
+      hasUv: () => true,
+      spawn: () => {
+        const child = new FakeChild(100 + children.length)
+        children.push(child)
+        return child
+      },
+      killTree: () => {},
+      credentials: (env) => {
+        asked.push(env)
+        return `line-${env}\n`
+      },
+    })
+    supervisor.start(settings)
+    children[0]!.say('KATANA-CREDENTIALS-REQUEST demo')
+    expect(children[0]!.written).toEqual(['line-demo\n'])
+    children[0]!.exit(1)
+    expect(supervisor.state().reason).toBe('exited with 1')
+    await c.advance(RESTART_BASE_MS)
+    children[1]!.say('KATANA-CREDENTIALS-REQUEST demo')
+    expect(children[1]!.written).toEqual(['line-demo\n'])
+    expect(asked).toEqual(['demo', 'demo'])
   })
 
   it('退出了按退避重启（1、2、4 秒），原因是最后几行 stderr；活稳了退避从头算', async () => {
@@ -127,8 +303,9 @@ describe('引擎进程的看护', () => {
     expect(h.children).toHaveLength(3)
     await h.advance(1)
     expect(h.children).toHaveLength(4)
-    await h.advance(SETTLE_MS + 10)
+    h.children[3]!.ready()
     expect(h.supervisor.state().link).toBe('running')
+    await h.advance(SETTLE_MS + 10)
     h.children[3]!.exit(0)
     await h.advance(RESTART_BASE_MS)
     expect(h.children).toHaveLength(5)
@@ -170,6 +347,20 @@ describe('引擎进程的看护', () => {
     expect(h.supervisor.state().link).toBe('stopped')
     await h.advance(60_000)
     expect(h.children).toHaveLength(1)
+  })
+
+  it('停还没收完又启动：等旧进程走了才起新的，旧的那次停不盖掉新状态（#3198 一键起停）', async () => {
+    const h = harness()
+    h.supervisor.start({ folder: '/k' })
+    const stopping = h.supervisor.stop()
+    h.supervisor.start({ folder: '/k' })
+    await flush()
+    expect(h.children).toHaveLength(1)
+    h.children[0]!.exit(null, 'SIGTERM')
+    await stopping
+    await flush()
+    expect(h.children).toHaveLength(2)
+    expect(h.supervisor.state().link).toBe('starting')
   })
 
   it('停在退避中：等着的那次重启取消', async () => {
@@ -234,6 +425,58 @@ describe('策略引擎连接的管理接口', () => {
     expect(admin.get('e1')).toMatchObject({ id: 'e1', provider: 'engine', link: 'stopped', connected: false })
   })
 
+  it('引擎要密钥：只交一个连接、只交它要的环境；有多个要人在设置里选', async () => {
+    const folder = katanaFolder()
+    const record = (id: string, env: 'demo' | 'live') => ({
+      id,
+      env,
+      apiKey: `fake-key-${id}`,
+      apiSecret: `fake-secret-${id}`,
+      apiPassphrase: `fake-pass-${id}`,
+      uid: `uid-${id}`,
+    })
+    let records = [record('d1', 'demo'), record('l1', 'live')]
+    const reply = async (account: string | undefined, env: 'demo' | 'live') => {
+      const children: FakeChild[] = []
+      const engines = createEngineConnections({
+        okxSecrets: () => records,
+        supervisor: (given) =>
+          createEngineSupervisor({
+            ...given,
+            hasUv: () => true,
+            spawn: () => {
+              const child = new FakeChild(100)
+              children.push(child)
+              return child
+            },
+            killTree: (child) => (child as FakeChild).exit(0),
+          }),
+      })
+      await engines.admin.put('e1', { provider: 'engine', folder, ...(account ? { account } : {}) })
+      engines.channel.connect('e1')
+      children[0]!.say(`KATANA-CREDENTIALS-REQUEST ${env}`)
+      await engines.close()
+      return JSON.parse(children[0]!.written[0]!) as Record<string, string>
+    }
+    // 模拟盘只拿到模拟盘的那一个
+    expect(await reply(undefined, 'demo')).toEqual({
+      api_key: 'fake-key-d1',
+      api_secret: 'fake-secret-d1',
+      api_passphrase: 'fake-pass-d1',
+      account_uid: 'uid-d1',
+    })
+    records = [...records, record('d2', 'demo')]
+    expect((await reply(undefined, 'demo')).error).toContain('选一个')
+    expect((await reply('d2', 'demo')).api_key).toBe('fake-key-d2')
+    // 选的账户环境不对、或已经删了：不退回别的连接
+    expect((await reply('l1', 'demo')).error).toContain('实盘账户')
+    expect((await reply('gone', 'demo')).error).toContain('读不到')
+    records = [{ ...record('d3', 'demo'), uid: undefined } as never]
+    expect((await reply(undefined, 'demo')).error).toContain('UID')
+    records = [record('l1', 'live')]
+    expect((await reply(undefined, 'demo')).error).toContain('没有 OKX 模拟盘连接')
+  })
+
   it('连上就起进程、断开就停；同一时间只跑一个；设置落盘，重启服务后还在', async () => {
     const folder = katanaFolder()
     const dataDir = katanaFolder()
@@ -247,6 +490,20 @@ describe('策略引擎连接的管理接口', () => {
     engines.channel.disconnect('e1')
     expect(fake.log.at(-1)).toBe('stop')
     expect(createEngineConnections({ dataDir }).admin.get('e1')).toMatchObject({ id: 'e1' })
+  })
+
+  it('断开后马上再连上：旧进程走了起新的，不停在 stopped（#3198 一键起停）', async () => {
+    const folder = katanaFolder()
+    const h = harness()
+    const engines = createEngineConnections({ dataDir: katanaFolder(), supervisor: () => h.supervisor })
+    await engines.admin.put('e1', { provider: 'engine', folder })
+    engines.channel.connect('e1')
+    engines.channel.disconnect('e1')
+    engines.channel.connect('e1')
+    h.children[0]!.exit(null, 'SIGTERM')
+    await flush()
+    expect(h.children).toHaveLength(2)
+    expect(engines.admin.get('e1')).toMatchObject({ connected: true, link: 'starting' })
   })
 
   it('删掉连接：停进程、删设置', async () => {
@@ -279,6 +536,28 @@ describe('真起一个进程', () => {
     expect(supervisor.state()).toEqual({ link: 'restarting', reason: 'config not found' })
     await supervisor.stop()
     expect(supervisor.state().link).toBe('stopped')
+  })
+
+  it('密钥经真管道来回：子进程要、父进程给，收到才报就绪', async () => {
+    const folder = katanaFolder()
+    writeFileSync(
+      join(folder, 'scripts', 'katana.py'),
+      [
+        "process.stderr.write('KATANA-CREDENTIALS-REQUEST demo\\n')",
+        "process.stdin.once('data', (line) => {",
+        "  if (JSON.parse(line).api_key === 'fake-key') process.stderr.write('KATANA-ENGINE-READY\\n')",
+        '})',
+        'setInterval(() => {}, 1000)',
+      ].join('\n'),
+    )
+    const supervisor = createEngineSupervisor({
+      hasUv: () => false,
+      credentials: () => JSON.stringify({ api_key: 'fake-key' }) + '\n',
+    })
+    supervisor.start({ folder, python: process.execPath })
+    await until(() => supervisor.state().link === 'running')
+    expect(supervisor.state().link).toBe('running')
+    await supervisor.stop()
   })
 
   it('一直在跑的进程：停的时候整组收掉', async () => {

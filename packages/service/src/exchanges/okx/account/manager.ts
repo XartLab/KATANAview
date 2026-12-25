@@ -337,8 +337,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
 
   // 台账回报：账户通道上现在这个交易所账户（快照报过才有），断开时据它标「断开」
   let ledgerSink: ExchangeLedgerSink | null = null
-  // 每个连接最近知道的账户 uid（保存时验过、连上时读到）；只在内存里，不进保险箱。
+  // 每个连接最近知道的账户 uid（保存时验过并存进保险箱、连上时读到）。
   const uids = new Map<string, string>()
+  for (const { id } of store.list()) {
+    const saved = store.load(id)
+    if (saved.state === 'ok' && saved.record.uid !== undefined) uids.set(id, saved.record.uid)
+  }
   let reported: { uid: string; env: ConnectionEnv; hedge: boolean } | null = null
   const reportLink = (state: 'connected' | 'disconnected') => {
     if (ledgerSink && reported) ledgerSink.link(identityOf(reported.uid, reported.env), state, reported.hedge)
@@ -1153,7 +1157,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           })
         }
         try {
-          store.save(id, record)
+          store.save(id, { ...record, uid: verdict.uid })
         } catch (error) {
           throw new ConfigureError(
             'vault_unavailable',

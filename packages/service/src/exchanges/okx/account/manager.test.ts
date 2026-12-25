@@ -269,7 +269,7 @@ describe('填密钥、删密钥', () => {
 })
 
 describe('连接行带账户 uid（#1670：界面按它把台账账户对回连接名）', () => {
-  it('保存验过密钥就有；删掉就没有；重启后没验过、没连过的没有，连上以后有', async () => {
+  it('保存验过密钥就有，重启后还在（存进了保险箱）；删掉就没有', async () => {
     const rig = await open({ credentials: null })
     rig.manager.start()
     const saved = await rig.manager.configure(RIG_CONNECTION, demo(FAKE_CREDENTIALS))
@@ -279,7 +279,7 @@ describe('连接行带账户 uid（#1670：界面按它把台账账户对回连�
 
     const again = await createAccountRig({ vault: rig.vault, fake: rig.fake })
     rigs.push(again)
-    expect(again.manager.connections()[0]).not.toHaveProperty('uid')
+    expect(again.manager.connections()[0]?.uid).toBe('7700123456')
     again.manager.start()
     await live(again)
     expect(again.manager.connections()[0]?.uid).toBe('7700123456')

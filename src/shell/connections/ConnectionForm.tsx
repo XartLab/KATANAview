@@ -32,6 +32,7 @@ import { parseOkxApiPaste } from '../../connections/connect/okx-api-paste'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { Segmented } from '../../ui/Segmented'
+import { Select } from '../../ui/Select'
 import { inputClass } from '../../ui/TextInput'
 import { TextInput } from '../../ui/TextInput'
 import type { ConsoleController } from '../../workspace/store'
@@ -272,22 +273,40 @@ export function ConnectionForm({
     error?.field === field ? <ErrorNote id={`${formId}-error`} error={error} wide /> : null
   const invalid = (field: FailureField) => error?.field === field
 
-  const fieldInput = (field: ProviderField) => (
-    <>
-      <KeyField
-        id={`${formId}-${field.key}`}
-        label={field.label()}
-        plain={!field.secret}
-        value={secrets[field.key] ?? ''}
-        disabled={busy || cannotStore || vaultDown !== null}
-        placeholder={optionalKeys && !localPath ? t`不填就不更换` : field.placeholder?.()}
-        invalid={invalid(field.key)}
-        describedBy={invalid(field.key) ? `${formId}-error` : undefined}
-        onChange={set(field.key)}
-      />
-      {fieldError(field.key)}
-    </>
-  )
+  const fieldInput = (field: ProviderField) =>
+    field.pick ? (
+      <>
+        <label>{field.label()}</label>
+        <Select
+          label={field.label()}
+          value={secrets[field.key] || null}
+          placeholder={t`只有一个时自动用它`}
+          options={[
+            ['', t`只有一个时自动用它`],
+            ...connections
+              .filter((item) => item.provider === field.pick)
+              .map((item) => [item.id, connectionName(item)] as const),
+          ]}
+          disabled={busy || cannotStore}
+          onValue={(value) => setSecrets((typed) => ({ ...typed, [field.key]: value }))}
+        />
+      </>
+    ) : (
+      <>
+        <KeyField
+          id={`${formId}-${field.key}`}
+          label={field.label()}
+          plain={!field.secret}
+          value={secrets[field.key] ?? ''}
+          disabled={busy || cannotStore || vaultDown !== null}
+          placeholder={optionalKeys && !localPath ? t`不填就不更换` : field.placeholder?.()}
+          invalid={invalid(field.key)}
+          describedBy={invalid(field.key) ? `${formId}-error` : undefined}
+          onChange={set(field.key)}
+        />
+        {fieldError(field.key)}
+      </>
+    )
 
   return (
     <form

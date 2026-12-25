@@ -112,7 +112,11 @@ const store = (
 // 急停常驻（#2358 审查），按台账里有没有挂单与仓位定颜色：台账给一个空的就绪实例。
 const emptyLedger = { store: createStore({ status: 'ready', version: 0 }), query: () => [], queryAll: () => [] }
 const host = (locked: boolean) =>
-  ({ execution: { store: createStore({ locked }) }, ledger: emptyLedger }) as unknown as PanelHost
+  ({
+    execution: { store: createStore({ locked }) },
+    ledger: emptyLedger,
+    store: createStore({ prefs: { connections: [] } }),
+  }) as unknown as PanelHost
 
 const render = (
   snap: EngineSnapshot,
