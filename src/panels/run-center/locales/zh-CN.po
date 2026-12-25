@@ -109,9 +109,29 @@ msgstr "{0}：{label}"
 msgid "{actions} 件待处理"
 msgstr "{actions} 件待处理"
 
+#: src/panels/run-center/InstancePositions.tsx
+msgid "{code} {side} {quantity}（原量）"
+msgstr "{code} {side} {quantity}（原量）"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "{count} 笔已平仓"
 msgstr "{count} 笔已平仓"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{id} 出错了"
+msgstr "{id} 出错了"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{id} 回撤到线，已暂停"
+msgstr "{id} 回撤到线，已暂停"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{id} 有 {count} 笔下单被网关拒，最近拦在{check}：{reason}"
+msgstr "{id} 有 {count} 笔下单被网关拒，最近拦在{check}：{reason}"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{id} 的计划报错 {count} 条：{message}"
+msgstr "{id} 的计划报错 {count} 条：{message}"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "{id} 的额度"
@@ -151,6 +171,10 @@ msgstr "{name}实例"
 #: src/panels/run-center/task-runs-model.ts
 msgid "{seconds} 秒"
 msgstr "{seconds} 秒"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{source}发的「{action}」失败 {count} 次，见干预记录"
+msgstr "{source}发的「{action}」失败 {count} 次，见干预记录"
 
 #. placeholder {0}: property.unit
 #: src/panels/run-center/run-center-model.ts
@@ -310,6 +334,10 @@ msgstr "交易锁锁着"
 #: src/panels/run-center/RunPushes.tsx
 msgid "人点的推送不看静默期。"
 msgstr "人点的推送不看静默期。"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "今天成交，不含隔夜仓"
+msgstr "今天成交，不含隔夜仓"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "今日成交"
@@ -1360,6 +1388,10 @@ msgstr "引擎仅返回部分成交，已合并可核实的台账记录"
 msgid "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
 msgstr "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
 
+#: src/panels/run-center/attention-model.ts
+msgid "引擎停住了：{halted}"
+msgstr "引擎停住了：{halted}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎原始记录"
 msgstr "引擎原始记录"
@@ -1436,6 +1468,10 @@ msgstr "待处理"
 #: src/panels/run-center/strategy/activity.ts
 msgid "待撤"
 msgstr "待撤"
+
+#: src/panels/run-center/AttentionList.tsx
+msgid "快照过期，现在有没有要处理的事不知道"
+msgstr "快照过期，现在有没有要处理的事不知道"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "怎么启动"
@@ -2029,6 +2065,10 @@ msgstr "来源"
 msgid "查找中…"
 msgstr "查找中…"
 
+#: src/panels/run-center/AttentionList.tsx
+msgid "查看"
+msgstr "查看"
+
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "查看审计"
 msgstr "查看审计"
@@ -2266,9 +2306,14 @@ msgstr "测试发送结果"
 msgid "测试消息已发出"
 msgstr "测试消息已发出"
 
+#: src/panels/run-center/InstancePositions.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
+
+#: src/panels/run-center/InstancePositions.tsx
+msgid "浮盈不分策略：引擎只给了品种合计"
+msgstr "浮盈不分策略：引擎只给了品种合计"
 
 #: src/panels/run-center/PushPreviewList.tsx
 msgid "消息预览"
@@ -2460,6 +2505,10 @@ msgstr "确认账户、品种和参数"
 msgid "空"
 msgstr "空"
 
+#: src/panels/run-center/InstancePositions.tsx
+msgid "空仓"
+msgstr "空仓"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
 msgstr "等信号"
@@ -2592,9 +2641,14 @@ msgstr "要填一个数"
 msgid "要填大于 0 的数"
 msgstr "要填大于 0 的数"
 
+#: src/panels/run-center/AttentionList.tsx
 #: src/panels/run-center/MonitorView.tsx
 msgid "要处理"
 msgstr "要处理"
+
+#: src/panels/run-center/AttentionList.tsx
+msgid "要处理 · {count} 件"
+msgstr "要处理 · {count} 件"
 
 #: src/panels/run-center/alert-forms-model.ts
 msgid "要大于 0"
@@ -2771,6 +2825,10 @@ msgstr "跳过"
 #: src/panels/run-center/strategy/analysis.ts
 msgid "过期"
 msgstr "过期"
+
+#: src/panels/run-center/InstancePositions.tsx
+msgid "过期前的持仓"
+msgstr "过期前的持仓"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "运行"

@@ -10,8 +10,10 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
+import { AttentionList, useEngineCurrent } from './AttentionList'
 import { InstanceBudgetForm } from './InstanceBudgetForm'
 import { InstanceParamsForm } from './InstanceParamsForm'
+import { InstancePositions } from './InstancePositions'
 import { RejectedOrders } from './RejectedOrders'
 import {
   budgetSummary,
@@ -66,6 +68,7 @@ export function InstancesView({
   const { t } = useLingui()
   const rows = instanceRows(snapshot)
   const day = instanceStatsDay(snapshot)
+  const current = useEngineCurrent(store, now)
   const live = isLiveExec(snapshot.engine.exec)
   const [open, setOpen] = useState<{ id: string; kind: 'params' | 'budget' } | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -117,7 +120,9 @@ export function InstancesView({
               <span className={`kc-run-pnl${tone ? ` is-${tone}` : ''}`}>{instance.pnlToday ?? DASH}</span>
               {' · '}
               {t`今日成交`} <FillCount count={instance.fillsToday} />
+              <div className="kc-run-note-inline">{t`今天成交，不含隔夜仓`}</div>
             </div>
+            <InstancePositions snapshot={snapshot} instanceId={instance.id} current={current} />
             <div className="kc-run-budget-cell">
               <div>{budgetSummary(budget?.budget ?? null)}</div>
               {budget?.drawdown != null && <div>{t`当前回撤 ${budget.drawdown}`}</div>}
@@ -180,6 +185,7 @@ export function InstancesView({
   ]
   return (
     <section aria-label={t`实例`}>
+      <AttentionList snapshot={snapshot} store={store} current={current} onSelect={onSelect} />
       <h4 className="kc-run-title">
         {t`实例`}{' '}
         <span>
