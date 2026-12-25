@@ -131,7 +131,15 @@ function binanceFromEnv(
 ): SourceAdapter | null {
   const value = env.KATANA_BINANCE?.trim()
   if (value === 'off') return null
-  if (!value || value === 'real') return binanceAdapter({ historyCache, network, onReconnect })
+  if (!value || value === 'real') {
+    const until = Number(env.KATANA_BINANCE_PERP_BANNED_UNTIL)
+    return binanceAdapter({
+      historyCache,
+      network,
+      onReconnect,
+      perpBannedUntil: Number.isSafeInteger(until) ? until : undefined,
+    })
+  }
   const given = JSON.parse(value) as { endpoints: BinanceEndpoints; tuning?: BinanceTuning }
   return binanceAdapter({ endpoints: given.endpoints, tuning: given.tuning })
 }
