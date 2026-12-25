@@ -1527,6 +1527,10 @@ msgstr "The execution venue does not match {symbol}. Select another instrument."
 msgid "当前回撤 {0}"
 msgstr "Drawdown now {0}"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线"
+msgstr "Daily loss line hit: target position set to zero (an exit order is sent if a position is held), locked until the UTC day boundary"
+
 #: src/panels/run-center/strategy/activity.ts
 msgid "待撤"
 msgstr ""
@@ -2189,6 +2193,10 @@ msgstr "Stop"
 msgid "止损价 {stopPrice}"
 msgstr "Stop price {stopPrice}"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "止损单挂在场上"
+msgstr "A stop order is working at the venue"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损已上移"
 msgstr "Stop trailed by"
@@ -2296,16 +2304,12 @@ msgid "没下单：入场推迟"
 msgstr "No order: entry deferred"
 
 #: src/panels/run-center/run-center-model.ts
+msgid "没下单：已有进行中的计划，不找新的入场"
+msgstr "No order: a plan is already in progress, not looking for a new entry"
+
+#: src/panels/run-center/run-center-model.ts
 msgid "没下单：已经在目标仓位（目标 {target}，现有 {held}）"
 msgstr "No order: already at target (target {target}, held {held})"
-
-#: src/panels/run-center/run-center-model.ts
-msgid "没下单：当日亏损锁住了"
-msgstr "No order: locked by the daily loss limit"
-
-#: src/panels/run-center/run-center-model.ts
-msgid "没下单：手上有仓，不找新的入场"
-msgstr "No order: already in a position, not looking for a new entry"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "没下单：指标还在预热"
@@ -3126,6 +3130,10 @@ msgstr "This run wrote no report, so there is nothing to push"
 #: src/panels/run-center/RunLog.tsx
 msgid "这次运行没有调用工具"
 msgstr ""
+
+#: src/panels/run-center/run-center-model.ts
+msgid "这笔持仓场上没有止损单"
+msgstr "No stop order at the venue for this position"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "这里还不能平仓或撤单。要处理请到交易所的网页或 App。"

@@ -116,10 +116,10 @@ export function decisionText(decision: EngineDecision | null): string {
     on_target: () => t`没下单：已经在目标仓位（目标 ${target}，现有 ${held}）`,
     ordered: () => t`已下单（目标 ${target}，下单前 ${held}）`,
     refused: () => t`没下单：下单被引擎拦下`,
-    daily_loss_lock: () => t`没下单：当日亏损锁住了`,
+    daily_loss_lock: () => t`当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线`,
     warming: () => t`没下单：指标还在预热`,
     no_breakout: () => t`没下单：没突破，收盘 ${close}，上轨 ${upper}，下轨 ${lower}`,
-    holding: () => t`没下单：手上有仓，不找新的入场`,
+    holding: () => t`没下单：已有进行中的计划，不找新的入场`,
     stale_cancel_pending: () => t`没下单：等旧的挂单撤掉`,
     entry_submitted: () => t`已发入场单（收盘 ${close}，上轨 ${upper}，下轨 ${lower}）`,
     entry_refused: () => t`没下单：入场单被拒`,
@@ -128,14 +128,27 @@ export function decisionText(decision: EngineDecision | null): string {
   return words[reason]?.() ?? reason
 }
 
-/** 实例卡上的止损价和「为什么没下单」：引擎没给就是 null，不推算。 */
+/**
+ * 实例卡上的止损和「为什么没下单」：引擎没给就是 null，不推算。
+ * 止损只认场上挂着的那张单：计划里的 stop_price 在只出信号的策略、已平仓的实例上也有，场上并没有单。
+ */
 export function instanceNotes(snapshot: EngineSnapshot, id: string): { stop: string | null; why: string | null } {
   const strategy = snapshot.strategies.find((row) => row.strategyId === id)
-  const stopPrice = strategy?.stopPrice
+  const stopOrder = snapshot.orders.find(
+    (order) => order.strategyId === id && order.role === 'stop' && isWorking(order),
+  )
+  const stopPrice = stopOrder ? (stopOrder.triggerPrice ?? stopOrder.price) : null
+  const held = snapshot.positions.some((position) => position.strategyId === id && Number(position.quantity) !== 0)
   const decision = strategy?.decision
   const bar = decision ? `${formatDateTime(decision.bar_ts, 'utc')} UTC · ` : ''
   return {
-    stop: stopPrice ? t`止损价 ${stopPrice}` : null,
+    stop: stopOrder
+      ? stopPrice
+        ? t`止损价 ${stopPrice}`
+        : t`止损单挂在场上`
+      : held
+        ? t`这笔持仓场上没有止损单`
+        : null,
     why: decision === undefined ? null : `${bar}${decisionText(decision)}`,
   }
 }
