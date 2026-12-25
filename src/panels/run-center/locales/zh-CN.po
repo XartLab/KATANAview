@@ -318,8 +318,8 @@ msgid "事件类别"
 msgstr "事件类别"
 
 #: src/panels/run-center/run-center-model.ts
-msgid "事后守：碰线时暂停，不在下单前拦"
-msgstr "事后守：碰线时暂停，不在下单前拦"
+msgid "事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单"
+msgstr "事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "交易"
@@ -2881,6 +2881,10 @@ msgstr "账户 {0}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "账户 {account} 恢复后将重新下单。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "账户没接网关时，最大仓位和单笔名义上限不生效，只记录、不拦单；只有回撤线生效，碰线时暂停实例。"
+msgstr "账户没接网关时，最大仓位和单笔名义上限不生效，只记录、不拦单；只有回撤线生效，碰线时暂停实例。"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"

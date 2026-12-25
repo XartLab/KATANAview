@@ -349,6 +349,9 @@
 .kc-run-budget-hint {
   color: var(--ink-300);
 }
+.kc-run-budget-note {
+  grid-column: 1 / -1;
+}
 .kc-run-pending {
   display: flex;
   align-items: center;

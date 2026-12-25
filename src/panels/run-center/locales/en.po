@@ -318,8 +318,8 @@ msgid "事件类别"
 msgstr "Event categories"
 
 #: src/panels/run-center/run-center-model.ts
-msgid "事后守：碰线时暂停，不在下单前拦"
-msgstr "Guards after the fact: pauses when a line is hit; does not block orders"
+msgid "事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单"
+msgstr "After the fact: only the drawdown stop works, pausing the instance when hit; max position and max order notional have no effect, they are recorded but block no orders"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "交易"
@@ -2881,6 +2881,10 @@ msgstr "Account {0}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "Resuming will place orders on account {account}."
+
+#: src/panels/run-center/run-center-model.ts
+msgid "账户没接网关时，最大仓位和单笔名义上限不生效，只记录、不拦单；只有回撤线生效，碰线时暂停实例。"
+msgstr "Without a gateway on the account, max position and max order notional have no effect: they are recorded but block no orders. Only the drawdown stop works, pausing the instance when hit."
 
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"

@@ -335,12 +335,14 @@ const state = (patch: Partial<EngineBudgetState>): EngineBudgetState => ({
 })
 
 describe('实例的额度（#1479）', () => {
-  it('每行写额度摘要、当前回撤，旁边一直写「事后守：碰线时暂停，不在下单前拦」；没设过写未设额度', () => {
+  it('每行写额度摘要、当前回撤，账户没经网关的写明最大仓位和单笔上限不生效；没设过写未设额度', () => {
     const html = render(snapshot([instance({}), instance({ id: 'trend-eth' })]), false, { 'trend-btc': state({}) })
     expect(html).toContain('仓位 1 · 单笔 1000 · 回撤线 100')
     expect(html).toContain('当前回撤 12')
     expect(html).toContain('未设额度')
-    expect(html.match(/事后守：碰线时暂停，不在下单前拦/g)).toHaveLength(2)
+    expect(
+      html.match(/事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单/g),
+    ).toHaveLength(2)
   })
 
   it('账户经网关的写「下单前拦」，账户专用的写「事后守」；被拒的引擎单列出拦在哪一道和原因', () => {

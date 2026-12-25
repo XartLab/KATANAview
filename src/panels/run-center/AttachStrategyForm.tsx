@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { BUDGET_FIELDS } from '@katanaview/market/wire/engine-budget'
+import type { EngineGuardMode } from '@katanaview/market/wire/engine-orders'
 import type { EngineAttachCatalog, EngineCatalogResult } from '@katanaview/market/wire/engine'
 import { useContext, useEffect, useEffectEvent, useId, useState } from 'react'
 import { PanelHostContext, type StrategyRunDraft } from '../kit/host'
@@ -21,6 +22,7 @@ import {
   paramLabel,
   barCountParams,
   parseOptionalBudget,
+  startGuardHint,
   researchPrefill,
   suggestInstanceName,
   type BudgetDraft,
@@ -42,6 +44,7 @@ export function AttachStrategyForm({
   live,
   exec,
   research,
+  guard,
   onCreated,
 }: {
   open: boolean
@@ -54,6 +57,8 @@ export function AttachStrategyForm({
   live: boolean
   exec: string
   research: StrategyRunDraft | null
+  /** 这个账户怎么守额度（view.accountGuards）；还没有实例时服务不报。 */
+  guard: EngineGuardMode | undefined
   onCreated: (row: { id: string; account: string; catalogId: string; catalogVersion: string }) => void
 }) {
   const { t } = useLingui()
@@ -374,6 +379,7 @@ export function AttachStrategyForm({
                   {fieldError(field)}
                 </div>
               ))}
+              <p className="kc-run-note-inline kc-run-budget-note">{startGuardHint(guard)}</p>
             </fieldset>
             {differences.length > 0 && (
               <div className="kc-run-note-inline is-warn kc-run-differences" role="group" aria-label={t`跟回测的差别`}>

@@ -366,6 +366,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           ])}
           open={attaching || !!research}
           research={research}
+          guard={state.view?.accountGuards?.[snapshot.account.accountId ?? '']}
           exec={snapshot.engine.exec}
           onCreated={created}
           onOpenChange={(open) => {

@@ -514,9 +514,18 @@ export function orderCheckName(check: EngineOrderCheck): string {
   }
 }
 
-/** 这个账户的额度怎么守：下单前拦（引擎的单经网关），或事后守（账户专用，碰线时暂停）。 */
+/** 这个账户的额度怎么守：下单前拦（引擎的单经网关），或事后守（账户专用：只有回撤线管用，另外两项只存、只显示）。 */
 export function guardHint(mode: EngineGuardMode | undefined): string {
-  return mode === 'before' ? t`下单前拦：超额的单进不了网关` : t`事后守：碰线时暂停，不在下单前拦`
+  return mode === 'before'
+    ? t`下单前拦：超额的单进不了网关`
+    : t`事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单`
+}
+
+/** 启动前填额度时的说明。账户上还没有实例，服务就不报它经不经网关：把两种情况都写明。 */
+export function startGuardHint(mode: EngineGuardMode | undefined): string {
+  return mode
+    ? guardHint(mode)
+    : t`账户没接网关时，最大仓位和单笔名义上限不生效，只记录、不拦单；只有回撤线生效，碰线时暂停实例。`
 }
 
 /**

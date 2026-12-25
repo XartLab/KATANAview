@@ -191,6 +191,8 @@ test('backtest-start：手动启动时，在品种和参数框按回车不启动
     await box.press('Enter')
     await expect(start).toBeEnabled()
   }
+  // 填额度的地方就写明哪几项管用，不等启动以后才在实例行里看到。
+  await expect(dialog.getByRole('group', { name: /^额度/ })).toContainText('最大仓位和单笔名义上限不生效')
   await shot(page, 'enter-does-not-start')
   // 回车若已发出去，点「启动」会撞上同名实例；只许有这一次。
   await start.click()
