@@ -554,7 +554,7 @@ describe('线路上的名字对得上执行包', () => {
 })
 
 describe('手动单先问引擎限额（k-atana#3841）', () => {
-  it('引擎不放就不下单、不发场所；下单、反手都带 reduceOnly=false 去问，只减仓的单带 true', async () => {
+  it('引擎不放就不下单、不发场所；问的时候带着这张单是不是只减仓（引擎那层对只减仓单不问，见 manual-check.test.ts）', async () => {
     const asked: { side: string; qty: string; reduceOnly: boolean }[] = []
     let answer = { ok: false as boolean, message: '超过单笔名义上限' }
     const engine = {

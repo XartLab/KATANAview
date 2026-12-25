@@ -430,6 +430,7 @@ async function main() {
     log: (message, error) => console.error(`[engine] ${message}`, error ?? ''),
     // 装了 OKX 数据源才有密钥可给（开发入口的保险箱在内存里）。
     ...(okxVault ? { okxSecrets: okxSecretsFrom(createConnectionStore(okxVault)) } : {}),
+    onRemoved: () => engine?.forgetAccounts(),
   })
   const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), {
     dataDir,

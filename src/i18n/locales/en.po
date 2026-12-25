@@ -12912,7 +12912,7 @@ msgstr "The engine node stopped and exited; showing the last update"
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.engineRefused"
-msgstr "Rejected by the engine limits: {detail}"
+msgstr "Rejected by the engine limits: {detail}. To close a position, use the close button in the positions table"
 
 #. placeholder {0}: slot.cite
 #: src/analysis/brief/resolve.ts

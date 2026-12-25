@@ -44,7 +44,16 @@ import { type RelaxRules } from '@katanaview/market/wire/engine-budget'
 import { createReconnectingSocket, type ReconnectingSocket } from '../exchanges/reconnecting-socket.ts'
 import type { Trading } from '../trading/ops.ts'
 import { engineIdentity, engineReport, reportKey } from './engine-ledger.ts'
-import { engineCheckOrder, tradedByEngine, type ManualOrder, type ManualVerdict } from './manual-check.ts'
+import {
+  accountsFile,
+  engineAccounts,
+  engineCheckOrder,
+  reducesOnly,
+  tradedByEngine,
+  type EngineAccounts,
+  type ManualOrder,
+  type ManualVerdict,
+} from './manual-check.ts'
 import { createBudgetFileStorage, createInstanceBudgets, type BudgetStorage } from './instance-budgets.ts'
 
 export type EngineBridgeOptions = {
@@ -61,6 +70,8 @@ export type EngineBridgeOptions = {
   relax: RelaxRules
   /** 额度的存档；不给就只在内存里（测试）。 */
   budgetStorage?: BudgetStorage
+  /** 哪些账户归引擎管的存盘处；不给就只在内存里。 */
+  accounts?: ReturnType<typeof accountsFile>
   now?: () => number
   log?: (message: string, error?: unknown) => void
 }
@@ -71,6 +82,8 @@ export type EngineLedgerTarget = Pick<Trading, 'reports' | 'addSpecs'>
 export type EngineBridge = EngineHost & {
   /** 手动单下单、改单前问引擎限额（归它管的账户才问）。 */
   checkOrder(order: ManualOrder): Promise<ManualVerdict>
+  /** 「策略引擎」连接删掉了：不再把那些账户当引擎账户（引擎再连上会重新认）。 */
+  forgetAccounts(): void
   /** 交易模块接上：每一帧里订单状态或成交变了，就把引擎账户的委托、成交、持仓、余额经回报入口写进台账。 */
   attachLedger(target: EngineLedgerTarget): void
   close(): void
@@ -105,7 +118,8 @@ export function engineFromEnv(
   const budgetStorage = budgets.dataDir
     ? createBudgetFileStorage(join(budgets.dataDir, 'engine-budgets.json'))
     : undefined
-  return { engine: createEngineBridge({ url, log, relax: budgets.relax, budgetStorage }) }
+  const accounts = budgets.dataDir ? accountsFile(join(budgets.dataDir, 'engine-accounts.json')) : undefined
+  return { engine: createEngineBridge({ url, log, relax: budgets.relax, budgetStorage, accounts }) }
 }
 
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（同界面一侧的 TRADE_LOCK_STOP_REASON），不是界面文案
@@ -276,23 +290,32 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   /** limits.check 里引擎回过话的请求号：分得开「引擎不放」和「没问成」。 */
   const answered = new Set<string>()
   let checks = 0
-  /** 最近一份快照：引擎断了也还认得哪个账户归它管。 */
-  let seen: EngineSnapshot | null = null
+  /** 哪些账户归引擎管：跟着快照更新并存盘，引擎断了、服务重启了也认得。 */
+  let traded = options.accounts?.load() ?? null
+  function remember(next: EngineAccounts | null) {
+    if (JSON.stringify(next) === JSON.stringify(traded)) return
+    traded = next
+    try {
+      options.accounts?.save(next)
+    } catch (error) {
+      options.log?.('engine accounts could not be saved', error)
+    }
+  }
 
-  /** 手动单下单前问引擎：问不成时加仓按拒、减仓放行；引擎回了话就按它的。 */
+  /** 手动单下单前问引擎。只减仓单不问；加仓单问不成就拒。 */
   async function checkOrder(order: ManualOrder): Promise<ManualVerdict> {
-    const snapshot = view.snapshot ?? seen
-    if (!snapshot || !tradedByEngine(snapshot, order.account)) return { ok: true }
-    const unasked = (message: string): ManualVerdict => (order.reduceOnly ? { ok: true } : { ok: false, message })
-    if (view.link !== 'connected' || !view.snapshot) return unasked('引擎没连上，不能加仓')
+    const known = view.snapshot ? engineAccounts(view.snapshot) : traded
+    if (reducesOnly(order) || !known || !tradedByEngine(known, order.account)) return { ok: true }
+    const refuse = (message: string): ManualVerdict => ({ ok: false, message })
+    if (view.link !== 'connected' || !view.snapshot) return refuse('引擎没连上，这个账户归引擎管，不能加仓')
     const wire = engineCheckOrder(view.snapshot, order)
-    if (!wire) return unasked(`引擎没装 ${order.instrument}，限额算不了；写进 engine.toml 的 universe`)
+    if (!wire) return refuse(`引擎没装 ${order.instrument}，限额算不了；写进 engine.toml 的 universe`)
     checks += 1
     const id = `manual-${checks}`
     const reply = await send({ type: 'limits.check', id, request_id: id, order: wire }, 'check_limits')
     const heard = answered.delete(id)
     if (reply.ok) return { ok: true }
-    return heard ? { ok: false, message: reply.message ?? '引擎没给原因' } : unasked('引擎没回话，不能加仓')
+    return refuse(heard ? (reply.message ?? '引擎没给原因') : '引擎没回话，不能加仓')
   }
 
   /** 发一条指令，等同键的回执（5 秒）；桥不在就直接失败。 */
@@ -487,7 +510,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         }
         // 事后守：算每个实例的回撤，碰线的记风控暂停并叫引擎暂停（过不了就撤销记录，下一帧再试）。
         const { pauses } = budgets.observe(snapshot.data)
-        seen = snapshot.data
+        remember(engineAccounts(snapshot.data))
         publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
         toLedger(snapshot.data)
         for (const { id, drawdown, line } of pauses) {
@@ -583,6 +606,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       return result
     },
     checkOrder,
+    forgetAccounts: () => remember(null),
     async tradeLocked() {
       const trading = (view.snapshot?.instances ?? []).filter(
         (item) => item.state === 'running' || item.state === 'entries_stopped',

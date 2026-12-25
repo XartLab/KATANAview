@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EngineSnapshot } from '@katanaview/market/wire/engine'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
-import { engineCheckOrder, tradedByEngine, type ManualOrder } from './manual-check.ts'
+import { RELAX_RULES } from '../trading/ops.ts'
+import { accountsFile, engineAccounts, engineCheckOrder, reducesOnly, tradedByEngine } from './manual-check.ts'
+import type { ManualOrder } from './manual-check.ts'
+import { createEngineBridge } from './nautilus-bridge.ts'
 
 const snapshot = (engine: object, instances: object[] = []) =>
   ({
@@ -44,11 +50,53 @@ describe('换成引擎的写法', () => {
       quantity: '3',
       price: null,
       trigger_price: null,
-      reduce_only: true,
+      reduce_only: false,
     })
   })
 
   it('引擎没装的品种换不了', () => {
     expect(engineCheckOrder(snapshot({}), { ...order, instrument: 'ETHUSDT-PERP.OKX' })).toBeNull()
+  })
+})
+
+describe('只减仓与认账户的存盘', () => {
+  it('带只减仓的单和 A 股卖单不问引擎；别的都问', () => {
+    expect(reducesOnly(order)).toBe(true)
+    expect(reducesOnly({ ...order, reduceOnly: false })).toBe(false)
+    expect(reducesOnly({ ...order, reduceOnly: false, instrument: '600000.XSHG' })).toBe(true)
+    expect(reducesOnly({ ...order, reduceOnly: false, instrument: '600000.XSHG', side: 'buy' })).toBe(false)
+  })
+
+  it('存下来的几项够认账户；没存过、读坏了当没连上过；清掉后读回 null', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'engine-accounts-'))
+    const file = accountsFile(join(dir, 'engine-accounts.json'))
+    expect(file.load()).toBeNull()
+    file.save(engineAccounts(snapshot({ accountUid: 'u1' })))
+    expect(tradedByEngine(file.load()!, okx('u1'))).toBe(true)
+    expect(tradedByEngine(file.load()!, okx('u2'))).toBe(false)
+    file.save(null)
+    expect(file.load()).toBeNull()
+    writeFileSync(join(dir, 'engine-accounts.json'), '{broken')
+    expect(file.load()).toBeNull()
+    rmSync(dir, { recursive: true, force: true })
+  })
+})
+
+describe('服务重启、引擎连不上', () => {
+  it('存过的引擎账户加仓拒、只减仓放；别的账户和从没连过引擎的照旧放', async () => {
+    let saved: ReturnType<typeof engineAccounts> | null = engineAccounts(snapshot({ accountUid: 'u1' }))
+    const bridge = createEngineBridge({
+      url: 'ws://127.0.0.1:1',
+      relax: RELAX_RULES,
+      accounts: { load: () => saved, save: (next) => void (saved = next) },
+    })
+    const add = { ...order, reduceOnly: false }
+    expect(await bridge.checkOrder(add)).toMatchObject({ ok: false })
+    expect(await bridge.checkOrder(order)).toEqual({ ok: true })
+    expect(await bridge.checkOrder({ ...add, account: okx('u2') })).toEqual({ ok: true })
+    bridge.forgetAccounts()
+    expect(await bridge.checkOrder(add)).toEqual({ ok: true })
+    expect(saved).toBeNull()
+    bridge.close()
   })
 })

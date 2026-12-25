@@ -4486,11 +4486,14 @@ export function createGateway(deps: GatewayDeps) {
     place,
     amend,
     cancel,
-    /** 这张委托是不是只减仓的（保护单、出场腿、下单时带了只减仓）：改单前问引擎限额时要带上。 */
-    reducing: (orderId: string): boolean => {
+    /**
+     * 改单改到 qty 是不是还只减仓：下单时带了只减仓（场所单上带着）；出场腿、保护单不加量也算。
+     * 保护单发给场所时不带只减仓，加量要当普通单查。
+     */
+    reducing: (orderId: string, qty: string): boolean => {
       const order = orderOf(orderId)
       if (!order) return false
-      if (exitLegOf(order) !== null) return true
+      if (exitLegOf(order) !== null && !dec(qty).gt(dec(order.qty))) return true
       const intents = ledger.queryAll({ kind: 'intents', account: order.accountId }) as Intent[]
       return intents.find((item) => item.id === order.intentId)?.request.reduceOnly === true
     },

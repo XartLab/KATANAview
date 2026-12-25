@@ -824,7 +824,7 @@ export function createTrading(options: TradingOptions): Trading {
     if (verdict.ok) return null
     const message: Message = /*i18n*/ {
       id: 'service.trading.engineRefused',
-      message: '引擎限额不放行：{detail}',
+      message: '引擎限额不放行：{detail}。要平仓用持仓表的平仓按钮',
       values: { detail: verdict.message },
     }
     emit('reject', { op, code: 'risk', message })
@@ -866,7 +866,7 @@ export function createTrading(options: TradingOptions): Trading {
         qty: patch.qty ?? order.qty,
         price: patch.price ?? order.price,
         stopPrice: patch.stopPrice ?? order.stopPrice,
-        reduceOnly: gate().reducing(id),
+        reduceOnly: gate().reducing(id, patch.qty ?? order.qty),
         orderId: id,
       }
     }
