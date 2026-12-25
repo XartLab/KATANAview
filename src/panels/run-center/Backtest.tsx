@@ -47,8 +47,9 @@ export function Backtest({ state }: { state: BacktestState }) {
     [t`胜率`, percent(metrics.win_rate)],
     [t`成交笔数`, text(metrics.trades)],
   ]
-  const from = text(data.first)
-  const to = text(data.last)
+  // 引擎给的是带时间的 ISO 串；日线回测只写日期
+  const from = text(data.first).slice(0, 10)
+  const to = text(data.last).slice(0, 10)
   const symbol = text(data.symbol)
   // 费率在结果包里是字符串小数
   const taker = percent(typeof costs.taker === 'string' ? Number(costs.taker) : null)

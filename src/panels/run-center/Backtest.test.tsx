@@ -20,7 +20,7 @@ describe('回测结果', () => {
             ok: true,
             result: {
               run_id: 'r1',
-              data: { symbol: 'BTC', first: '2020-01-01', last: '2026-01-01' },
+              data: { symbol: 'BTC', first: '2020-01-01T00:00:00+00:00', last: '2026-01-01T00:00:00+00:00' },
               metrics: { total_return: 0.1234, sharpe: null, trades: 7 },
               costs: { taker: '0.0005', slippage_bps: 2, fee_source: 'OKX 永续 lv1, 费率表读取于 2026-12-01' },
               holdout: [{ notice: '动用了留出期' }],
@@ -30,7 +30,7 @@ describe('回测结果', () => {
         }}
       />,
     )
-    for (const piece of ['12.34%', '—', '7', '动用了留出期', '资金费缺三天', '0.05%', '费率表读取于 2026-12-01'])
+    for (const piece of ['12.34%', '—', '7', '动用了留出期', '资金费缺三天', '0.05%', '费率表读取于 2026-12-01', '2020-01-01 到 2026-01-01'])
       expect(out).toContain(piece)
   })
 
