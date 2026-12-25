@@ -429,6 +429,24 @@ describe('回撤碰线：叫引擎暂停并记风控暂停（事后守）', () =
       expect(observe('-121')).toBe(1)
     })
 
+    it('已经看到停住就算了结：回执一直没来，之后又跑起来马上再叫停', () => {
+      const budgets = createInstanceBudgets({ now: () => 1_800_000_000_000, relax: RELAX_RULES })
+      budgets.set('trend-btc', BUDGET)
+      const observe = (pnl: string, state: 'running' | 'paused') => {
+        const frame = engineSnapshotSchema.parse(lossFrame(pnl))
+        const instances = frame.instances.map((instance) =>
+          instance.id === 'trend-btc' ? { ...instance, state } : instance,
+        )
+        return budgets.observe({ ...frame, instances }).pauses.length
+      }
+      observe('0', 'running')
+      expect(observe('-120', 'running')).toBe(1)
+      expect(observe('-120', 'paused')).toBe(0)
+      // 停住以后在别处恢复，又亏到线：那次没回执的暂停不能挡着这一次
+      expect(observe('0', 'running')).toBe(0)
+      expect(observe('-120', 'running')).toBe(1)
+    })
+
     it('重新暂停没成：记录留着，过一会儿再试', async () => {
       const { views, clock, latest } = await pausedAtLine()
       fake.ack = { mode: 'fail', message: '节点没响应' }

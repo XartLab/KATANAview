@@ -170,6 +170,31 @@ test('backtest-start：填表时引擎几秒没回音，表单和勾选都留着
   expect(engine.commands).toContainEqual(expect.objectContaining({ type: 'instance.create', id: 'mine' }))
 })
 
+test('backtest-start：引擎恢复了，清单还没重新读到之前不能启动', async ({ page, engine, rig: _rig }) => {
+  test.setTimeout(150_000)
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  await dialog.getByLabel('实例名', { exact: true }).fill('mine')
+  const start = dialog.getByRole('button', { name: '启动', exact: true })
+  await expect(start).toBeEnabled()
+  engine.running = false
+  await expect(start).toBeDisabled({ timeout: 10_000 })
+  // 恢复以后来问清单，先压着不答
+  let asked = 0
+  Object.defineProperty(engine, 'catalog', {
+    get: () => {
+      asked += 1
+      return { type: 'ack', cmd: 'noop', ok: true } // 跟清单无关的一帧
+    },
+  })
+  engine.running = true
+  await expect.poll(() => asked).toBe(1)
+  await expect(dialog.getByRole('status')).toHaveCount(0)
+  await expect(start).toBeDisabled()
+  engine.push(catalog())
+  await expect(start).toBeEnabled()
+})
+
 test('backtest-start：填表时引擎重启换了清单，之前勾的不算数，要重新确认', async ({ page, engine, rig: _rig }) => {
   test.setTimeout(150_000)
   const signal = { type: 'string', default: 'ewmac', title: '信号' }

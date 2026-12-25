@@ -287,6 +287,14 @@ describe('回撤', () => {
       expect(meter([], [old, opened, fill('6', 'SELL', { lastPx: '75' })])).toBe('-52')
     })
 
+    it('成交按时间走，不按帧里的先后', () => {
+      const meter = measure()
+      meter([])
+      const round = [fill('3', 'SELL', { lastPx: '80', lastQty: '1' }), fill('2', 'BUY', { lastPx: '90' }), open]
+      // 100 买 2、90 买 2（均价 95）、80 卖 1：-15，手续费 -3
+      expect(meter([], round)).toBe('-18')
+    })
+
     it('引擎没报合约乘数：平仓退回最后一帧的浮动，手续费照减', () => {
       const meter = createPnlMeter('a')
       meter({ instruments: [], positions: [position('-10')], fills: [open] })

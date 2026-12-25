@@ -201,7 +201,7 @@ export function createInstanceBudgets({
     return { drawdown: step.drawdown, changed }
   }
   const settle = (id: string) => {
-    if (sent.has(id)) sent.set(id, now()) // 没有的：断线、恢复或已经看到它停住，早就了结了
+    if (sent.has(id)) sent.set(id, now()) // 没有的：断线或恢复，早就了结了
   }
   const clearRisk = (id: string) => {
     const stored = instances.get(id)
@@ -282,8 +282,7 @@ export function createInstanceBudgets({
         const current = entry(instance.id)
         if (current.riskPaused) {
           if (instance.state === 'paused') {
-            held.add(instance.id)
-            sent.delete(instance.id) // 看到它停住就算停成了，不等回执
+            held.add(instance.id) // 看到它停住就算停成了，不等回执：之后再跑起来走上面那条，连没回执的那次一起清掉
           } else if (trading) {
             const last = sent.get(instance.id)
             if (last === null) continue
