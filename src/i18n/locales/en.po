@@ -5516,6 +5516,10 @@ msgstr "Inactive alerts are drawn too, faded and not draggable"
 msgid "不用代理"
 msgstr "No proxy"
 
+#: src/shell/connections/ProviderCards.tsx
+msgid "不用真钱 · {base}"
+msgstr "No real money · {base}"
+
 #: src/connections/agent/alice-sim.ts
 msgid "不画"
 msgstr "Don't draw"
@@ -7128,6 +7132,10 @@ msgstr ""
 #: src/connections/service/engine.ts
 msgid "先在本机启动引擎，本机服务会自己连上它"
 msgstr "Start the engine on this machine; the local service will connect to it by itself"
+
+#: src/connections/sources/detected.ts
+msgid "先在连接表单里选模拟还是实盘"
+msgstr "Choose demo or real money in the connection form first"
 
 #: src/shell/menus/quick-search-model.ts
 msgid "先打开一张图表"
@@ -13604,6 +13612,10 @@ msgstr "Position after fill"
 msgid "ledger.trade.accountMissing"
 msgstr "The account of the trade does not exist"
 
+#: src/connections/connect/connection.ts
+msgid "成交方式"
+msgstr "Order matching"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "成交时间"
 msgstr "Fill time"
@@ -14183,10 +14195,22 @@ msgstr "Indicator scripts"
 msgid "按 {0}/6 项算"
 msgstr "Based on {0}/6 factors"
 
+#: src/connections/connect/connection.ts
+msgid "按 engine.toml（自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘）"
+msgstr "As set in engine.toml (the bundled engine defaults to OKX demo; your own k-atana follows its file, which may be real money)"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.estimatedFills"
 msgstr "Estimated from candles"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。"
+msgstr "Pick the account that is actually logged in to QMT. This option does not change which account QMT is logged in to: choosing demo while a real account is logged in places real orders."
+
+#: src/shell/connections/ProviderCards.tsx
+msgid "按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。· {base}"
+msgstr "Pick the account that is actually logged in to QMT. This option does not change which account QMT is logged in to: choosing demo while a real account is logged in places real orders. · {base}"
 
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
@@ -16540,6 +16564,10 @@ msgstr "The local service has no config for this data source: delete this row an
 #: src/connections/service/service-link.ts
 msgid "本机服务重启过，界面手里的凭据已失效"
 msgstr "The local service restarted; the page's credentials have expired"
+
+#: src/connections/connect/connection.ts
+msgid "本机模拟撮合（公开行情，不连账户、不用密钥）"
+msgstr "Local simulated matching (public market data, no account, no keys)"
 
 #: src/analysis/web-page.ts
 msgid "本机的 http 页面只在开发时能嵌，正式版只收 https"
@@ -20293,6 +20321,10 @@ msgstr "Sealed"
 #: src/connections/agent/alice-sim.ts
 msgid "真正的分析要连上本机的 OpenAlice。"
 msgstr "Real analysis needs a connection to the local OpenAlice."
+
+#: src/shell/connections/ProviderCards.tsx
+msgid "真钱账户 · {base}"
+msgstr "Real-money account · {base}"
 
 #: src/workspace/pane/FloatingPane.tsx
 msgid "知道了"
@@ -24994,6 +25026,11 @@ msgstr ""
 #: packages/service/src/chat/config.ts
 msgid "service.chat.noOllamaModel"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/engines/engine-process.ts
+msgid "service.engine.sandboxOrConfig"
+msgstr "With local simulated matching, leave engine.toml empty: clear one of the two"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/proxy-config.ts
