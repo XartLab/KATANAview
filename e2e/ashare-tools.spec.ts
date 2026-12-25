@@ -1113,7 +1113,7 @@ test('ashare-tools-near-limit', async ({ page }) => {
   await time.press('Home')
   for (let i = 0; i < 6; i++) await time.press('Shift+ArrowRight')
   await expect(page.getByTestId('near-limit-say')).toContainText('这时封着')
-  await expect(near.locator('.kc-nl-later').first()).toHaveText(/封住|又开了|没碰到/)
+  await expect(near.locator('.kc-nl-later').first()).toHaveText(/封住|碰过|碰了一下|没碰到/)
 
   const grip = (await within.boundingBox())!
   await expect(near.locator('.kc-nl-row[data-on]')).not.toHaveCount(0)

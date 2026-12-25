@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { runInBackground } from '../../priority.ts'
 import { createTableCache } from './table-cache.ts'
 
 describe('按键缓存', () => {
@@ -20,6 +21,21 @@ describe('按键缓存', () => {
     expect(loads).toBe(1)
     done(7)
     expect(await Promise.all([first, second])).toEqual([7, 7])
+    void cache('k', 60_000, load)
+    expect(loads).toBe(2)
+  })
+
+  it('后台起的那次过了期还没回来：前台自己再起一次，不跟着等；没过期的照样共用', () => {
+    let at = 0
+    let loads = 0
+    const cache = createTableCache<number>(() => at)
+    const load = () => (loads++, new Promise<number>(() => {}))
+    void runInBackground(() => cache('k', 60_000, load))
+    void cache('k', 60_000, load)
+    expect(loads).toBe(1)
+    at = 90_000
+    void runInBackground(() => cache('k', 60_000, load))
+    expect(loads).toBe(1)
     void cache('k', 60_000, load)
     expect(loads).toBe(2)
   })

@@ -102,6 +102,7 @@ export async function querySimCnNearLimit(
       name: item.name ?? item.code,
       gap: Math.round(gapAt(route, end) * 100) / 100,
       last: Math.round(last.price * 100) / 100,
+      high: Math.round(Math.max(...prices.map((point) => point.price)) * 100) / 100,
       limitPrice,
       limitPercent,
       volumeRatio: 1 + index * 0.6,

@@ -37,6 +37,7 @@ export function createNearLimitComponents(env: AnalysisEnv): ReactComponentImple
       const asOf = typeof raw === 'number' && Number.isFinite(raw) ? raw : null
       const day = asOf === null ? null : new Date(asOf + BEIJING).toISOString().slice(0, 10)
       const end = ladderEnd(day, asOf)
+      const gap = (props.near as { source?: { incomplete?: unknown } } | null | undefined)?.source?.incomplete
       const stocks = useMemo(() => nearStocks(near.rows, end), [near, end])
       const { within, tier, st, wide } = params
       const pick = useMemo(() => nearPickOf({ within, tier, st, wide }), [within, tier, st, wide])
@@ -56,6 +57,7 @@ export function createNearLimitComponents(env: AnalysisEnv): ReactComponentImple
           day={day ?? ''}
           end={end}
           pick={pick}
+          incomplete={typeof gap === 'string' ? gap : undefined}
           onPick={(next) => {
             if (typeof setParams === 'function') (setParams as (value: unknown) => void)({ ...params, ...next })
           }}

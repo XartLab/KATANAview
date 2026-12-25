@@ -3,9 +3,11 @@
 import { readNearTrail } from '@katanaview/market/cn-near-limit'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import { describe, expect, it, vi } from 'vite-plus/test'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { createArchive } from './archive.ts'
+import { startDailyArchive } from './daily.ts'
 import { createNearLimit, type NearSnapshot, type NearStock } from './near-limit.ts'
-import type { TencentQuote } from './tencent.ts'
+import type { TencentDays, TencentQuote } from './tencent.ts'
 
 const beijing = (text: string) => Date.parse(`${text}+08:00`)
 const DAY = '2026-10-22'
@@ -28,7 +30,7 @@ function setup() {
     { clock: '09:30', price: 10.2, cumAmount: 1e6 },
     { clock: '09:59', price: 10.8, cumAmount: 5e6 },
   ]
-  const days = vi.fn(async () => ({
+  const days = vi.fn(async (_symbol: NearStock['symbol']): Promise<TencentDays> => ({
     name: null,
     days: [
       { date: DAY, prevClose: 10, points: minutes },
@@ -36,14 +38,15 @@ function setup() {
     ],
   }))
   const prevLimitUp = vi.fn(async () => pool([{ symbol: '000001.XSHE', prevStreak: 2 }]))
+  const archive = createArchive({ now: () => at.now })
   const near = createNearLimit({
     tencent: { days },
     near: async (): Promise<NearSnapshot> => ({ ...market, availableAt: at.now }),
     prevLimitUp,
-    archive: createArchive({ now: () => at.now }),
+    archive,
     now: () => at.now,
   })
-  return { at, market, days, prevLimitUp, near, minutes }
+  return { at, market, days, prevLimitUp, near, minutes, archive }
 }
 
 describe('快要封板的票 cn.nearLimit', () => {
@@ -106,5 +109,92 @@ describe('快要封板的票 cn.nearLimit', () => {
     broken.days.mockRejectedValue(new Error('days down'))
     await expect(broken.near.query(undefined)).rejects.toThrow('days down')
     expect(days).toHaveBeenCalledTimes(1)
+  })
+
+  it('昨天几板：涨停池不收 ST，查不到的 ST 是不知道，不是 0', async () => {
+    const { market, near } = setup()
+    const q = quote('20261022100000', 10.9)
+    market.stocks = [
+      { ...stock('000007', q), name: 'ST海王' },
+      { ...stock('000008', q), name: '*ST景谷' },
+      stock('000009', q),
+    ]
+    expect((await near.query(undefined)).rows.map((row) => row.prevStreak)).toEqual([null, null, 0])
+  })
+
+  it('收盘后有几只没取到：写缺几只、先不存，下一次只补没取到的；一直取不到的第三次照存', async () => {
+    const run = async (broken: number) => {
+      const { at, market, days, near, archive } = setup()
+      at.now = market.asOf = beijing(`${DAY}T15:06:00`)
+      market.stocks = ['000001', '000002', '000003'].map((code) => stock(code, quote('20261022150003', 10.9)))
+      const good = days.getMockImplementation()!
+      let left = broken
+      days.mockImplementation(async (symbol) => {
+        if (symbol.code === '000002' && left-- > 0) throw new Error('bad')
+        return good(symbol)
+      })
+      const stored: (number | null)[] = []
+      for (let i = 0; i < 3; i++) {
+        const table = await near.query(undefined)
+        expect(table.source.incomplete !== undefined).toBe(table.rows.length < 3)
+        stored.push((await archive.read(DAY, 'cn.nearLimit'))?.rows.length ?? null)
+        at.now += 90_000
+      }
+      return { stored, calls: days.mock.calls.length }
+    }
+    expect(await run(1)).toEqual({ stored: [null, 3, 3], calls: 4 })
+    expect((await run(99)).stored).toEqual([null, null, 2])
+  })
+
+  it('收盘前一刻页面取过一次：收盘存档不用那一份，真的存下', async () => {
+    const { at, market, near, archive } = setup()
+    market.stocks = [stock('000001', quote('20261022150003', 10.9))]
+    at.now = market.asOf = beijing(`${DAY}T15:04:40`)
+    await near.query(undefined)
+    at.now = beijing(`${DAY}T15:05:10`)
+    const clock: ServiceClock = { now: () => at.now, every: () => () => {} }
+    startDailyArchive({
+      clock,
+      archive,
+      jobs: [{ key: 'cn.nearLimit', load: (date) => near.query(date), latestOnly: true, urgent: true }],
+    })
+    await vi.waitFor(async () => expect((await archive.read(DAY, 'cn.nearLimit'))?.rows).toHaveLength(1))
+  })
+
+  it('分时里没有今天：当没取到，不画一条只有一个点的路；刚开盘那一分钟除外', async () => {
+    const { at, market, days, near } = setup()
+    days.mockResolvedValue({ name: null, days: [{ date: '2026-10-21', prevClose: 9, points: [] }] })
+    market.stocks = [stock('000001', quote('20261022100000', 10.9))]
+    await expect(near.query(undefined)).rejects.toThrow('分时里没有')
+    at.now = market.asOf = beijing(`${DAY}T09:30:20`)
+    market.stocks = [stock('000001', quote('20261022093015', 10.9))]
+    expect((await near.query(undefined)).rows).toHaveLength(1)
+  })
+
+  it('跳过了一分钟、又离涨停近的票：隔几分钟重取一次补上，不是每一轮都取', async () => {
+    const { at, market, days, near } = setup()
+    for (let minute = 0; minute <= 12; minute += 2) {
+      const time = `10:${String(minute).padStart(2, '0')}`
+      at.now = market.asOf = beijing(`${DAY}T${time}:30`)
+      market.stocks = [
+        stock('000001', quote(`20261022${time.replace(':', '')}30`, 10.9, { high: 11 })),
+        stock('000002', quote(`20261022${time.replace(':', '')}30`, 10.1, { high: 11 })),
+      ]
+      await near.query(undefined)
+    }
+    const asked = days.mock.calls.map(([symbol]) => symbol.code)
+    expect(asked.filter((code) => code === '000001')).toHaveLength(3)
+    expect(asked.filter((code) => code === '000002')).toHaveLength(1)
+  })
+
+  it('新一天 9 点起不再补昨天的，也不去拉全市场行情', async () => {
+    const { at, market, near, days } = setup()
+    market.stocks = [stock('000001', quote('20261022150003', 10.9))]
+    market.asOf = beijing(`${DAY}T15:00:03`)
+    at.now = beijing('2026-10-23T09:05:00')
+    await expect(near.query(DAY)).rejects.toMatchObject({ reason: { code: 'source_unsupported' } })
+    expect(days).not.toHaveBeenCalled()
+    at.now = beijing('2026-10-23T08:00:00')
+    expect((await near.query(DAY)).rows).toHaveLength(1)
   })
 })

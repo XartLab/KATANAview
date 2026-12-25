@@ -125,6 +125,21 @@ describe('腾讯', () => {
     ])
   })
 
+  it('没有涨跌幅限制的新股：上游的涨跌停价是 -1，当没有', () => {
+    const fields = Array.from({ length: 60 }, () => '')
+    Object.assign(fields, {
+      1: 'C优邦',
+      3: '58.05',
+      4: '64.00',
+      30: '20261225150003',
+      35: '58.05/1/2',
+      47: '-1',
+      48: '-1',
+    })
+    const quote = parseQuotes(`v_sz301639="${fields.join('~')}";`).get('sz301639')
+    expect(quote).toMatchObject({ limitUp: null, limitDown: null })
+  })
+
   it('行情快照：昨收、涨跌停、成交额（万元换成元）；不认识的代码没有条目', () => {
     const fields = Array.from({ length: 50 }, () => '')
     Object.assign(fields, {

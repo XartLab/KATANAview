@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 「快要封板的票」的纯计算：门槛以内几只、到过这么近的碰没碰到板、往回看时后来怎么样。
 import { describe, expect, it } from 'vite-plus/test'
+import { nearTrail } from '@katanaview/market/cn-near-limit'
 import { NEAR_PICK, nearAt, nearCurve, nearPicked, nearPickOf, nearStocks, snapWithin } from './near-limit-model'
 
 type Point = [number, number | null, number | null]
@@ -37,7 +38,7 @@ describe('快要封板的票', () => {
     expect(moment.just.map(({ stock, minute }) => [stock.name, minute])).toEqual([['封着', 3]])
   })
 
-  it('到过这么近的：碰到板几只、这时还封着几只；开盘就在板上的不算，追不到', () => {
+  it('到过这么近的：碰到板几只、这时还封着几只；开盘就在板上的打开以后才算', () => {
     const rows = [
       row('一字', [[0, 0, 100]]),
       row('没碰到', [
@@ -75,12 +76,61 @@ describe('快要封板的票', () => {
     ]
     const moment = at(rows, 5)
     expect(Object.fromEntries(moment.rows.map((item) => [item.stock.name, item.later]))).toEqual({
-      封住: { hit: 8, held: true },
-      又开了: { hit: 9, held: false },
-      没碰到: { hit: null, held: false },
+      封住: { hit: 8, sealed: 8 },
+      又开了: { hit: 9, sealed: null },
+      没碰到: { hit: null, sealed: null },
     })
     expect(moment.came.hit).toBe(0)
     expect(moment.rows.every((item) => !item.touched)).toBe(true)
+  })
+
+  it('碰一下打开、后来才封住：写最后封上的那一分钟，不拿第一次碰板的当', () => {
+    const rows = [
+      row('甲', [
+        [0, 1, 100],
+        [4, 0, 200],
+        [6, 1, 300],
+        [15, 0, 400],
+      ]),
+    ]
+    expect(at(rows, 2).rows[0]!.later).toEqual({ hit: 4, sealed: 15 })
+  })
+
+  it('开盘就在板上、后来打开的：打开以后算到过这么近，再碰才算碰到板', () => {
+    const rows = [
+      row('甲', [
+        [0, 0, 100],
+        [5, 1, 200],
+        [12, 0, 300],
+      ]),
+    ]
+    expect(at(rows, 3).came).toEqual({ count: 0, hit: 0, held: 0 })
+    expect(at(rows, 8)).toMatchObject({ on: 1, again: 1, came: { count: 1, hit: 0, held: 0 } })
+    expect(at(rows, END).came).toEqual({ count: 1, hit: 1, held: 1 })
+  })
+
+  it('一分钟之内碰了一下：看最新时算碰到板，往回看不提前说', () => {
+    const rows = [row('甲', [[0, 1, 100]], { high: 11, limitPrice: 11 })]
+    expect(at(rows, END).came).toEqual({ count: 1, hit: 1, held: 0 })
+    expect(at(rows, END).rows[0]!.touched).toBe(true)
+    expect(at(rows, 5).came.hit).toBe(0)
+    expect(at([row('乙', [[0, 1, 100]], { high: 10.99, limitPrice: 11 })], END).came.hit).toBe(0)
+  })
+
+  it('封了很久再打开、很远再冲上来：量能不把那一段的成交算进近 3 分钟', () => {
+    const even = (gapOf: (m: number) => number) =>
+      nearTrail(
+        Array.from({ length: END + 1 }, (_, m) => ({
+          minute: m,
+          price: 11 / (1 + gapOf(m) / 100),
+          amount: (m + 1) * 100,
+        })),
+        11,
+      ) as unknown as Point[]
+    const opened = even((m) => (m < 15 ? 0 : 1))
+    const rushed = even((m) => (m < 15 ? 20 : 1))
+    for (const m of [15, 16, 17, 18])
+      for (const { burst } of at([row('甲', opened), row('乙', rushed)], m).rows) expect(burst).toBeCloseTo(1)
   })
 
   it('量能：近 3 分钟每分钟成交是今天平均的几倍；没有数的不编', () => {

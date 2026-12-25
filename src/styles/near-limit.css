@@ -25,6 +25,10 @@
 .kc-nl p {
   margin: 0;
 }
+.kc-nl-gap {
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
 .kc-nl-chip {
   padding: 0 6px;
   border: 1px solid var(--line-200);
@@ -327,14 +331,15 @@
     display: none;
   }
 }
-/* 看板最小窗口：跑道的位置就是差多少，百分数让出来（悬停还能看）。 */
+/* 看板最小窗口：跑道的位置就是差多少，百分数让出来（悬停还能看）；20%、ST 两个开关放大后再切。 */
 @container near-limit (width < 300px) {
   .kc-nl-cols {
     grid-template-columns: 78px minmax(0, 1fr) 62px;
   }
   .kc-nl-cols > :nth-child(3),
   .kc-nl-who i[data-tier],
-  .kc-nl-again {
+  .kc-nl-again,
+  .kc-nl-chip {
     display: none;
   }
 }
@@ -350,7 +355,18 @@
 }
 /* 看板最小窗口里的矮格：先留跑道和时间。 */
 @container board-tile (height < 360px) {
-  .kc-nl-key {
+  .kc-nl {
+    gap: var(--space-1);
+  }
+  .kc-nl .kc-br-bar {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+  }
+  .kc-nl-key,
+  .kc-nl-just {
     display: none;
+  }
+  .kc-nl-scroll {
+    min-height: 0;
   }
 }

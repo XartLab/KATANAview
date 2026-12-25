@@ -2,10 +2,12 @@
 // 快要封板的票（cn.nearLimit，#2453 第 2 块「冲板监控」）：一只票一天里每分钟离涨停价还差多少。服务端与模拟源共用。
 // 分钟的数法跟看板的当天带子一样：09:30 是 0，午休不占，15:00 是 240；11:30 与 13:00 都是 120。
 
-/** 当天最高价离涨停价到过这么近（%）的票才算。 */
+/** 当天最高价离涨停价到过这么近（%）的票才算。待定，没有测过（#2453）：2026-12-25 这一天有 103 只。 */
 export const NEAR_WINDOW = 3
-/** 离得比这还远（%）的分钟不记数，只记「远」。 */
+/** 离得比这还远（%）的分钟不记数，只记「远」；只为少存一点，跑道最远画到 NEAR_WINDOW，这个数待定。 */
 export const NEAR_FAR = 10
+/** 量能看最近几分钟；待定，没有测过（#2453）。 */
+export const NEAR_BURST = 3
 
 /** 第几分钟、离涨停价还差百分之几（0 是在涨停价上，null 是还远）、到这一分钟的累计成交额（元；上游不给的是 null）。 */
 export type NearPoint = readonly [minute: number, gap: number | null, amount: number | null]
@@ -26,17 +28,24 @@ export function nearGap(price: number, limit: number): number {
 }
 
 /**
- * 一天的分钟价 → 存的那一串。省掉的分钟都能补回来：没写的分钟跟前一个点一样。只有两种会省：
+ * 一天的分钟价 → 存的那一串。没写的分钟离涨停多远跟前一个点一样，成交额不知道。只有两种会省：
  * 前一分钟就在涨停价上、这一分钟还在；前一分钟就远、这一分钟还远。
+ * 离开那一段之前的 NEAR_BURST 分钟照写：不然刚打开的票，封着时的成交全算进「近 3 分钟」（2026-12-25 秦川机床 10:08 算成 89.8 倍）。
  */
 export function nearTrail(prices: readonly NearPrice[], limit: number): NearPoint[] {
   const trail: NearPoint[] = []
+  let skipped: NearPoint[] = []
   for (const { minute, price, amount } of prices) {
     const exact = nearGap(price, limit)
     const gap = exact > NEAR_FAR ? null : exact
     const last = trail.at(-1)
-    if (last && last[1] === gap && (gap === 0 || gap === null)) continue
-    trail.push([minute, gap, amount === null ? null : Math.round(amount)])
+    const point: NearPoint = [minute, gap, amount === null ? null : Math.round(amount)]
+    if (last && last[1] === gap && (gap === 0 || gap === null)) {
+      skipped = [...skipped, point].slice(-NEAR_BURST)
+      continue
+    }
+    trail.push(...skipped, point)
+    skipped = []
   }
   return trail
 }

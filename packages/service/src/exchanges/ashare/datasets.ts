@@ -19,6 +19,7 @@ import { CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
 import { describeDataset, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
 import type { PackageDay } from './directory.ts'
+import { isBackground } from '../../priority.ts'
 import { UpstreamError } from '../http.ts'
 import { beijingDate, marketHours } from './periods.ts'
 import { PoolUnavailableError } from './pools.ts'
@@ -107,7 +108,7 @@ export type DatasetsOptions = {
 
 /** 一次全市场行情拼出来的三样：快照、竞价挂单、带原始行情的股票（near-limit.ts 挑离涨停近的）。 */
 type Loaded = { table: DatasetTable; queue: DatasetTable; near: NearSnapshot }
-type Snapshot = { at: number; busy: boolean; loaded: Promise<Loaded> }
+type Snapshot = { at: number; background: boolean; busy: boolean; loaded: Promise<Loaded> }
 
 export function createDatasets(options: DatasetsOptions) {
   const now = options.now ?? Date.now
@@ -184,10 +185,12 @@ export function createDatasets(options: DatasetsOptions) {
     const at = now()
     // 收盘前一刻取的也按盘中算过期：不然 14:59 的数会当成收盘的用到 15:09。
     const live = marketHours(at) || (snapshot !== null && marketHours(snapshot.at))
-    // 一百多个请求，慢的时候一遍不止 60 秒：没取完不叠着再起一遍。
-    if (!snapshot || (!snapshot.busy && at - snapshot.at >= (live ? LIVE_TTL : IDLE_TTL))) {
+    // 一百多个请求，慢的时候一遍不止 60 秒：没取完不叠着再起一遍；后台起的那次过了期，前台不跟着等（同 table-cache.ts）。
+    const background = isBackground()
+    const waits = snapshot !== null && snapshot.busy && (background || !snapshot.background)
+    if (!snapshot || (!waits && at - snapshot.at >= (live ? LIVE_TTL : IDLE_TTL))) {
       const pending = loadSnapshot()
-      const entry = { at, busy: true, loaded: pending }
+      const entry = { at, background, busy: true, loaded: pending }
       snapshot = entry
       pending.then(
         () => {

@@ -81,11 +81,15 @@ export function startDailyArchive(options: DailyOptions): () => void {
         // 不标后台的话，用户正在看的池子、板块、涨跌分布得跟它一个一个轮着排（2026-11-11 实测：板块行情从 86 秒拖到 150 秒）。
         // 竞价快照错过那一分钟就补不回来，不让位给前台请求（urgent）；别的存档都是后台的事。
         await (urgent ? run() : runInBackground(run))
+        // 取到了不等于存下了（用了收盘前的缓存、写盘失败、表不全）：读回来有才算。
+        if (!(await archive.read(date, key))) throw new Error('取到了，但没有存下')
         log?.(`A 股存档：存下了 ${date} 的 ${key}`)
       }
       settled.set(id, Infinity)
     } catch (error) {
-      const gone = error instanceof WireError && error.reason?.code === 'non_trading_day'
+      const gone =
+        error instanceof WireError &&
+        (error.reason?.code === 'non_trading_day' || error.reason?.code === 'source_unsupported')
       settled.set(id, gone ? Infinity : clock.now() + RETRY_MS)
       log?.(`A 股存档：${date} 的 ${key} 这次没存上${gone ? '，上游没有这一天，不再问' : '，过 30 分钟再试'}`, error)
     }
