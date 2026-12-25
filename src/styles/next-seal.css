@@ -1,0 +1,334 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「明天谁容易接上」（NextSealView.tsx，#3124）：左边一张格子图，右边框里的票；琥珀色只给能拖的框边和角。
+   底色和点都用涨色（跟「红涨绿跌」设置走），深浅是过去接上的比例。 */
+
+/* 宿主那几层跟着格子的高走：件铺满一格（同 board-relay.css 的 .kc-rl-host）。 */
+.kc-an-stack.is-column:has(.kc-ns) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-ns) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-ns {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+.kc-ns p {
+  margin: 0;
+}
+.kc-ns-chip {
+  padding: 0 6px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-ns-chip[aria-pressed='true'] {
+  border-color: var(--ink-300);
+  color: var(--ink-100);
+}
+.kc-ns-say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ns-say b {
+  color: var(--ink-100);
+}
+.kc-ns-say strong {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-num);
+  font-weight: 700;
+}
+.kc-ns-say strong[data-hot] {
+  color: var(--pnl-up);
+}
+.kc-ns-say strong[data-down],
+.kc-ns-gain strong[data-down] {
+  color: var(--pnl-down);
+}
+/* 第二天赚亏：一句话加两条同宽的分布条，框里的粗，全部的细，好上下比。 */
+.kc-ns-gain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ns-gain p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-ns-gain strong {
+  font: var(--text-title) var(--font-num);
+  font-weight: 700;
+}
+.kc-ns-gain strong[data-hot] {
+  color: var(--pnl-up);
+}
+.kc-ns-row {
+  display: grid;
+  grid-template-columns: 2.5em minmax(0, 1fr) 11.5em;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+.kc-ns-row[data-main] {
+  color: var(--ink-100);
+}
+.kc-ns-row > div {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+}
+.kc-ns-row i {
+  flex: 0 1 0;
+  overflow: hidden;
+  min-width: 0;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-num);
+  text-align: center;
+  background: color-mix(in srgb, var(--move) var(--deep), transparent);
+}
+.kc-ns-row i[data-move='0'] {
+  --move: var(--pnl-down);
+  --deep: 60%;
+}
+.kc-ns-row i[data-move='1'] {
+  --move: var(--pnl-down);
+  --deep: 22%;
+}
+.kc-ns-row i[data-move='2'] {
+  --move: var(--pnl-up);
+  --deep: 22%;
+}
+.kc-ns-row i[data-move='3'] {
+  --move: var(--pnl-up);
+  --deep: 60%;
+}
+.kc-ns-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+.kc-ns-body[data-wide] {
+  flex-direction: row;
+  gap: var(--space-3);
+}
+
+/* 图：四周的留白跟 NextSealView.tsx 的 EDGE 一致。 */
+.kc-ns-chart {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+.kc-ns-chart svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.kc-ns-chart text {
+  fill: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ns-chart g[data-on] text {
+  fill: var(--ink-100);
+}
+.kc-ns-heat {
+  fill: var(--pnl-up);
+}
+.kc-ns-line {
+  fill: none;
+  stroke: var(--line-200);
+}
+.kc-ns-bar {
+  fill: var(--line-200);
+}
+.kc-ns-chart g[data-on] .kc-ns-bar {
+  fill: var(--pnl-up);
+}
+.kc-ns-plot {
+  position: absolute;
+  inset: 34px 38px 18px 40px;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.kc-ns-box {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--signal-amber);
+  pointer-events: none;
+}
+/* 能拖的边：看着是一条细线，手感宽 12。 */
+.kc-ns-grip {
+  position: absolute;
+}
+.kc-ns-grip[data-axis='x'] {
+  top: 0;
+  width: 12px;
+  margin-left: -6px;
+  cursor: ew-resize;
+}
+.kc-ns-grip[data-axis='y'] {
+  left: 0;
+  height: 12px;
+  margin-top: -6px;
+  cursor: ns-resize;
+}
+.kc-ns-grip[data-axis='both'] {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: var(--radius-sm);
+  background: var(--signal-amber);
+  cursor: nesw-resize;
+}
+.kc-ns-grip:focus-visible {
+  outline: 1px solid var(--signal-amber);
+}
+.kc-ns-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  padding: 0;
+  border: 1.5px solid var(--ink-300);
+  border-radius: 50%;
+  background: var(--ink-300);
+  cursor: pointer;
+}
+.kc-ns-dot[data-on] {
+  border-color: var(--ink-100);
+  background: var(--ink-100);
+}
+.kc-ns-dot[data-miss] {
+  background: var(--k-container-primary-background);
+}
+.kc-ns-dot[data-out] {
+  opacity: 0.35;
+}
+.kc-ns-dot[data-hover] {
+  opacity: 1;
+  outline: 2px solid var(--ink-100);
+}
+.kc-ns-name {
+  position: absolute;
+  height: 16px;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 框里的票。 */
+.kc-ns-list {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  align-content: start;
+  overflow: hidden auto;
+  height: 62px;
+}
+.kc-ns-body[data-wide] .kc-ns-list {
+  width: 356px;
+  height: auto;
+}
+.kc-ns-list p,
+.kc-ns-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 24px 36px 40px 64px;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 4px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-ns-list p {
+  position: sticky;
+  top: 0;
+  background: var(--k-container-primary-background);
+  font-family: var(--font-sans);
+  white-space: nowrap;
+}
+.kc-ns-item {
+  border: 0;
+  background: transparent;
+  color: var(--ink-200);
+  cursor: pointer;
+}
+.kc-ns-item:hover,
+.kc-ns-item[data-hover] {
+  background: var(--line-100);
+}
+.kc-ns-item b {
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-ns-item u {
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-align: left;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ns-item strong {
+  color: var(--pnl-up);
+  font-weight: 700;
+}
+.kc-ns-item i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  border: 1.5px solid var(--ink-100);
+  border-radius: 50%;
+  background: var(--ink-100);
+}
+.kc-ns-item i[data-miss] {
+  background: transparent;
+}
+.kc-ns-none,
+.kc-ns-empty {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-ns-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}

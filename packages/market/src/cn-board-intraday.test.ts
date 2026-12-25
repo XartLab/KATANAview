@@ -4,6 +4,7 @@ import {
   boardIntradayTable,
   cleanSnapshots,
   dropStale,
+  flowTrailRows,
   lineRows,
   rankRows,
   relayRows,
@@ -309,5 +310,42 @@ describe('领涨接力', () => {
     ]
     expect(relayRows(day, { minutes: 30, limit: 1 }).map((row) => row.code)).toEqual(['a', 'b'])
     expect(relayRows(day, { minutes: 30, limit: 3 }).map((row) => row.code)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('资金流水', () => {
+  const day = [
+    snap('09:30', [board('a', 1, 120_004_000), board('b', -0.5, -30_000_000)]),
+    snap('09:31', [board('a', 1.236, 95_000_000), board('b', -0.2, 40_000_000), board('c', 0.1, null)]),
+    snap('11:30', [board('b', 0.4, 210_000_000)]),
+    snap('13:00', [board('a', 2, 90_000_000), board('b', 0.5, 220_000_000)]),
+  ]
+  it('每个板块一行：累计净流入取整到万元，按最后一次的净流入从多到少', () => {
+    expect(flowTrailRows(day)).toEqual([
+      {
+        code: 'b',
+        name: '板块b',
+        changePercent: 0.5,
+        netInflow: 220_000_000,
+        trail: '[[0,-3000,-0.5],[1,4000,-0.2],[120,21000,0.4],[120,22000,0.5]]',
+      },
+      {
+        code: 'a',
+        name: '板块a',
+        changePercent: 2,
+        netInflow: 90_000_000,
+        // 11:30 那份快照里没有它：不补。
+        trail: '[[0,12000,1],[1,9500,1.24],[120,9000,2]]',
+      },
+    ])
+  })
+  it('没给过净流入的板块不出行；经 boardIntradayTable 出表时缺的分钟写进说明', () => {
+    const { table } = boardIntradayTable(
+      'cn.boardFlowTrail',
+      {},
+      { snapshots: day, provider: 'sina', until: at('13:00') },
+    )
+    expect(table.rows.map((row) => row.code)).toEqual(['b', 'a'])
+    expect(table.source.incomplete).toContain('之前缺')
   })
 })

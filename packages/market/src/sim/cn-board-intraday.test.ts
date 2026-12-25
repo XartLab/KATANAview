@@ -12,12 +12,13 @@ const reasonOf = (promise: Promise<unknown>) =>
   )
 
 describe('模拟板块盘中轮动', () => {
-  it('能力声明四个数据集', () => {
+  it('能力声明五个数据集', () => {
     expect(simCnBoardIntradaySpecs().map((spec) => spec.id)).toEqual([
       'cn.boardIntraday',
       'cn.boardRotation',
       'cn.boardIntradayRank',
       'cn.boardRelay',
+      'cn.boardFlowTrail',
     ])
   })
 

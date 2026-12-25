@@ -19,6 +19,7 @@
 // - 北交所：K 线只回最新 1 根、分钟线为空（2026-09-20 实测），北交所的 K 线不走这里（东方财富，见 eastmoney.ts）。
 // - 量：K 线是手，科创板是股（symbols.ts 的 volumeScale）。K 线没有成交额。
 
+import type { AuctionLevels } from '@katanaview/market/cn-auction-queue'
 import type { Bar } from '@katanaview/market/datafeed'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { decodeGbk, decodeJson, malformed, UpstreamError, type Provider } from '../http.ts'
@@ -102,6 +103,8 @@ export type TencentQuote = Quote24h & {
   limitDown: number | null
   /** 行情时间（北京时间 YYYYMMDDHHMMSS）。 */
   stamp: string
+  /** 集合竞价要的几档，意思见市场包 cn-auction-queue.ts。 */
+  auction: AuctionLevels
   name: string
   /** 成交量（股）。 */
   volume: number | null
@@ -121,6 +124,10 @@ const optional = (value: string | undefined): number | null => {
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : null
 }
+
+/** 腾讯五档的量是手（科创板也是，见文件头），一手 100 股。 */
+const DEPTH_LOT = 100
+const lotsOf = (value: string | undefined) => (optional(value) ?? 0) * DEPTH_LOT
 
 /** 行情快照的原文 → 每个品种一条（键是腾讯写法）；不认识的代码没有条目。字段数不够、关键数不是数字就是格式变了。 */
 export function parseQuotes(text: string): Map<string, TencentQuote> {
@@ -146,6 +153,15 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
       limitUp: optional(fields[47]) || null,
       limitDown: optional(fields[48]) || null,
       stamp: fields[30],
+      auction: {
+        volume: scaled(optional(fields[6]), lots) ?? 0,
+        bid1: lotsOf(fields[10]),
+        bid1Price: optional(fields[9]) ?? 0,
+        bid2: lotsOf(fields[12]),
+        ask1: lotsOf(fields[20]),
+        ask1Price: optional(fields[19]) ?? 0,
+        ask2: lotsOf(fields[22]),
+      },
       name: fields[1],
       volume: scaled(optional(fields[36]), lots),
       turnoverRate: optional(fields[38]),
@@ -168,9 +184,6 @@ export type TencentDepth = {
   bids: { price: number; qty: number }[]
   asks: { price: number; qty: number }[]
 }
-
-/** 腾讯五档的量是手（科创板也是，见文件头），一手 100 股。 */
-const DEPTH_LOT = 100
 
 /** 行情快照的原文 → 每个品种的五档（键是腾讯写法）；同 parseQuotes 的格式检查。 */
 export function parseDepth(text: string): Map<string, TencentDepth> {

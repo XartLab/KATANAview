@@ -452,6 +452,30 @@ export function relayRows(
   }))
 }
 
+/** 资金流水（数据集 cn.boardFlowTrail 的行）：口径见 wire/cn/board-intraday.ts 的 CN_BOARD_FLOW_TRAIL。 */
+export function flowTrailRows(snapshots: readonly BoardSnapshot[]): DatasetRow[] {
+  const boards = new Map<string, { last: BoardReading; trail: [m: number, net: number, change: number][] }>()
+  for (const snapshot of snapshots) {
+    const m = tradingMinute(snapshot.time)
+    for (const row of snapshot.rows) {
+      if (!finite(row.netInflow)) continue
+      let board = boards.get(row.code)
+      if (!board) boards.set(row.code, (board = { last: row, trail: [] }))
+      board.last = row
+      board.trail.push([m, Math.round(row.netInflow / 10_000), round(row.changePercent, 2)!])
+    }
+  }
+  return [...boards]
+    .sort(([a, x], [b, y]) => y.last.netInflow! - x.last.netInflow! || (a < b ? -1 : 1))
+    .map(([code, { last, trail }]) => ({
+      code,
+      name: last.name,
+      changePercent: last.changePercent,
+      netInflow: last.netInflow,
+      trail: JSON.stringify(trail),
+    }))
+}
+
 /** 这一天开盘以来该有几分钟（09:30 那一点算一分钟，11:30 与 13:00 各一点，同 cn.intraday 的 242 点）。 */
 export function expectedMinutes(until: number): number {
   const m = tradingMinute(until)
@@ -464,7 +488,7 @@ export function expectedMinutes(until: number): number {
 }
 
 /**
- * 四个数据集共用的出表：快照先清理（cleanSnapshots），再按数据集算行。asOf 是最后一分钟、availableAt 是它存下的时刻（决策记录 0030）；
+ * 五个数据集共用的出表：快照先清理（cleanSnapshots），再按数据集算行。asOf 是最后一分钟、availableAt 是它存下的时刻（决策记录 0030）；
  * until 是这一天该存到哪一刻（今天是此刻、往日是 15:00），少存的分钟写进 source.incomplete，不静默。
  */
 export function boardIntradayTable(
@@ -482,7 +506,9 @@ export function boardIntradayTable(
         ? rankRows(snapshots)
         : dataset === 'cn.boardRelay'
           ? relayRows(snapshots, { minutes: params.minutes ?? RELAY_WINDOW_MIN, limit: params.limit ?? RELAY_LIMIT })
-          : lineRows(snapshots, { by: params.by ?? 'flow', limit: params.limit ?? 10, pin: params.pin })
+          : dataset === 'cn.boardFlowTrail'
+            ? flowTrailRows(snapshots)
+            : lineRows(snapshots, { by: params.by ?? 'flow', limit: params.limit ?? 10, pin: params.pin })
   const missing = expectedMinutes(Math.min(day.until, last.time)) - snapshots.length
   const lateEnd = tradingMinute(day.until) - tradingMinute(last.time)
   // 原因写在 new Error 里（决策记录 0034 只放行这里的中文，同 service 的 changes.ts）。

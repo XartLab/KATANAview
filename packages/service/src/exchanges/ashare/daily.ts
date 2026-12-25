@@ -4,7 +4,7 @@
 //   服务启动时的第一次就是补齐：上游只留约 30 天，关机那几天的数只要还在上游，开机就补回来。
 // - 09:26–09:30 存一份昨日涨停池的快照：那时的价格是集合竞价的结果（09:25 撮合），开始连续竞价以后就再也拿不到了。
 // - 09:15–09:25 每分钟存一份全市场快照（集合竞价的数只在这段时间给，auction.ts，#2166）；这一份不让位给前台请求，错过那一分钟补不回来。
-// - 一次只问一个，前一个回来才问下一个：上游的请求口本来就串行限频（http.ts），一次塞一堆会把用户自己的请求挤到队尾。
+// - 补存一次只问一个，前一个回来才问下一个（竞价那几分钟的快照另走一路，不等它）：上游的请求口本来就串行限频（http.ts），一次塞一堆会把用户自己的请求挤到队尾。
 // - 上游说这一天没有数（超出保留期、那天不开市）就不再问；别的失败（超时、熔断）过 30 分钟再试。
 // 定时用服务时钟的 every（ServiceClock），测试可以注入；不在这里另起 setInterval。
 
@@ -43,7 +43,7 @@ export type DailyOptions = {
   /** 09:26 取昨日涨停池（不经存档：那时那天还没定）。 */
   auction?: (date: string) => Promise<DatasetTable>
   /** 09:15–09:25 每分钟取一份全市场快照存下（auction.ts，#2166）；核对行情时刻不过的抛错、不存。 */
-  auctionSnapshot?: (date: string) => Promise<DatasetTable>
+  auctionSnapshot?: (date: string, minute: number) => Promise<DatasetTable>
   log?: (message: string, error?: unknown) => void
 }
 
@@ -63,7 +63,7 @@ export function startDailyArchive(options: DailyOptions): () => void {
   const { clock, archive, log } = options
   /** 存好了或者不用再问的（日期/键）；值是下次再试的时刻，Infinity 是不再问。 */
   const settled = new Map<string, number>()
-  let running = false
+  const running = new Set<() => Promise<void>>()
 
   async function attempt(date: string, key: string, run: () => Promise<unknown>, urgent = false) {
     const id = `${date}/${key}`
@@ -95,6 +95,16 @@ export function startDailyArchive(options: DailyOptions): () => void {
         await attempt(today, AUCTION_KEY, async () => archive.write(today, AUCTION_KEY, await auction(today)))
       }
     }
+    for (const date of recentTradingDays(today)) {
+      if (at < settledAt(date)) continue
+      for (const job of options.jobs) await attempt(date, job.key, () => job.load(date))
+    }
+  }
+
+  /** 竞价那几分钟的快照单独跑：刚启动要补 30 天的存档，得好几分钟，跟它排在一起就错过了，补不回来。 */
+  async function auctionTick() {
+    const at = clock.now()
+    const today = beijingDate(at)
     if (options.auctionSnapshot && isTradingDay(today, 'cn')) {
       const local = new Date(at + BEIJING)
       const clockMinute = local.getUTCHours() * 60 + local.getUTCMinutes()
@@ -104,25 +114,25 @@ export function startDailyArchive(options: DailyOptions): () => void {
           today,
           `${AUCTION_SNAPSHOT_PREFIX}${auctionKey(clockMinute)}`,
           async () =>
-            archive.write(today, `${AUCTION_SNAPSHOT_PREFIX}${auctionKey(clockMinute)}`, await snapshot(today)),
+            archive.write(
+              today,
+              `${AUCTION_SNAPSHOT_PREFIX}${auctionKey(clockMinute)}`,
+              await snapshot(today, clockMinute),
+            ),
           true,
         )
       }
     }
-    for (const date of recentTradingDays(today)) {
-      if (at < settledAt(date)) continue
-      for (const job of options.jobs) await attempt(date, job.key, () => job.load(date))
-    }
   }
 
   function run() {
-    if (running) return
-    running = true
-    tick()
-      .catch((error: unknown) => log?.('A 股存档：这一轮出错', error))
-      .finally(() => {
-        running = false
-      })
+    for (const job of [auctionTick, tick]) {
+      if (running.has(job)) continue
+      running.add(job)
+      job()
+        .catch((error: unknown) => log?.('A 股存档：这一轮出错', error))
+        .finally(() => running.delete(job))
+    }
   }
 
   run()

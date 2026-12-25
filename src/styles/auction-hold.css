@@ -1,0 +1,221 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「涨停还剩几只」（AuctionHoldView.tsx，#3124）：上面一分钟一根柱（实的到最后都在，淡的后来掉了），能拖；
+   下面按昨天几板分开，一只一格。涨色跟「红涨绿跌」设置走，琥珀色只给拖着的那一分钟。 */
+
+/* 宿主那几层跟着格子的高走：件铺满一格（同 board-relay.css 的 .kc-rl-host）。 */
+.kc-an-stack.is-column:has(.kc-ah) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-ah) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-ah {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+.kc-ah p,
+.kc-ah h4 {
+  margin: 0;
+}
+.kc-ah-say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ah-say b {
+  color: var(--ink-100);
+}
+.kc-ah-say strong {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-num);
+  font-weight: 700;
+}
+
+/* 一分钟一根。 */
+.kc-ah-bars {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  height: 108px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+.kc-ah-bars:focus-visible {
+  outline: 1px solid var(--line-200);
+}
+.kc-ah-bars > span {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ah-bars > span[data-lock]::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  border-left: 1px dashed var(--ink-300);
+  content: '';
+}
+.kc-ah-stack {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  min-height: 0;
+}
+.kc-ah-stack i {
+  background: var(--pnl-up);
+  opacity: 0.35;
+}
+.kc-ah-stack i[data-stay] {
+  opacity: 1;
+}
+.kc-ah-bars > [data-later] {
+  color: var(--ink-300);
+}
+.kc-ah-bars > [data-later] .kc-ah-stack {
+  opacity: 0.35;
+}
+.kc-ah-bars em {
+  color: var(--ink-300);
+  font-style: normal;
+}
+.kc-ah-bars > [data-on] .kc-ah-stack {
+  outline: 2px solid var(--signal-amber);
+}
+.kc-ah-bars > [data-on] em {
+  color: var(--signal-amber);
+}
+.kc-ah-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ah-key [data-stay]::before,
+.kc-ah-key [data-left]::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  background: var(--pnl-up);
+  content: '';
+}
+.kc-ah-key [data-left]::before {
+  opacity: 0.35;
+}
+
+/* 一只一格。 */
+.kc-ah-groups {
+  flex: 1;
+  overflow: hidden auto;
+  min-height: 0;
+  padding-bottom: 12px;
+  /* 下边淡出：还能往下滚，不是切了半行。 */
+  mask-image: linear-gradient(to top, transparent, #000 20px);
+}
+.kc-ah-groups h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  height: 20px;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ah-groups h4 b {
+  margin-left: 4px;
+  color: var(--ink-100);
+}
+.kc-ah-groups section > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(204px, 1fr));
+  gap: 0 var(--space-3);
+}
+.kc-ah-cell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 54px 46px 8px;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  cursor: pointer;
+}
+.kc-ah-cell:hover {
+  background: var(--line-100);
+}
+.kc-ah-cell b {
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ah-cell[data-gone],
+.kc-ah-cell[data-gone] b {
+  color: var(--ink-300);
+}
+.kc-ah-cell[data-sell] .kc-ah-num {
+  color: var(--pnl-down);
+}
+.kc-ah-trail {
+  display: flex;
+  align-items: flex-end;
+  height: 14px;
+}
+.kc-ah-trail i {
+  flex: 1 1 0;
+  border-right: 1px solid transparent;
+  background: var(--pnl-up);
+  background-clip: padding-box;
+}
+.kc-ah-trail i[data-sell] {
+  background: var(--pnl-down);
+  background-clip: padding-box;
+}
+.kc-ah-trail i[data-later] {
+  opacity: 0.35;
+}
+.kc-ah-cell u {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--ink-200);
+  border-radius: 50%;
+  background: var(--ink-200);
+}
+.kc-ah-cell u[data-miss] {
+  background: transparent;
+}
+.kc-ah-empty {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}

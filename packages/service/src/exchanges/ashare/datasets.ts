@@ -23,6 +23,7 @@ import { UpstreamError } from '../http.ts'
 import { beijingDate, marketHours } from './periods.ts'
 import { PoolUnavailableError } from './pools.ts'
 import { refOf, toInstrument, tencentSymbol, type AshareSymbol } from './symbols.ts'
+import { queueSnapshot } from './auction-queue.ts'
 import { QUOTE_BATCH, type Tencent, type TencentQuote } from './tencent.ts'
 
 const BEIJING = 8 * 3_600_000
@@ -126,7 +127,7 @@ export function createDatasets(options: DatasetsOptions) {
     }
   }
 
-  async function loadSnapshot(): Promise<DatasetTable> {
+  async function loadSnapshot(): Promise<{ table: DatasetTable; queue: DatasetTable }> {
     const { rows: packageRows } = await options.latestPackage()
     const stocks = packageRows.flatMap((row) => {
       const instrument = toInstrument(row, row.name)
@@ -151,7 +152,16 @@ export function createDatasets(options: DatasetsOptions) {
         floatMarketCap: quote?.floatMarketCap ?? null,
       }
     })
-    return table(CN_SNAPSHOT.id, rows, stamps)
+    const snapshotTable = table(CN_SNAPSHOT.id, rows, stamps)
+    const queue = queueSnapshot(
+      stocks.map(({ symbol, name }) => ({
+        symbol: refOf(symbol),
+        name,
+        quote: quotes.get(tencentSymbol(symbol)),
+      })),
+      snapshotTable,
+    )
+    return { table: snapshotTable, queue }
   }
 
   /** 缓存的全市场快照：盘中 60 秒、盘后 10 分钟内给同一张；失败的不留。 */
@@ -159,7 +169,7 @@ export function createDatasets(options: DatasetsOptions) {
     const at = now()
     const ttl = marketHours(at) ? LIVE_TTL : IDLE_TTL
     if (!snapshot || at - snapshot.at >= ttl) {
-      const pending = loadSnapshot()
+      const pending = loadSnapshot().then((loaded) => loaded.table)
       const entry = { at, table: pending }
       snapshot = entry
       pending.catch(() => {
@@ -214,7 +224,7 @@ export function createDatasets(options: DatasetsOptions) {
   }
 
   /** 上游的错误换成带原因的 WireError（取不到不回空表）。 */
-  const reasoned = async (load: () => Promise<DatasetTable>): Promise<DatasetTable> => {
+  const reasoned = async <T>(load: () => Promise<T>): Promise<T> => {
     try {
       return await load()
     } catch (error) {
@@ -224,8 +234,11 @@ export function createDatasets(options: DatasetsOptions) {
   }
 
   return {
-    /** 不走缓存的全市场快照：竞价时段每分钟存一份用（auction.ts），缓存的 10 分钟会把竞价的数盖掉。 */
-    fresh: (): Promise<DatasetTable> => reasoned(loadSnapshot),
+    /**
+     * 不走缓存的全市场快照：竞价时段每分钟存一份用（auction.ts），缓存的 10 分钟会把竞价的数盖掉。
+     * queue 是同一次请求里挂在涨停价上的票（auction-queue.ts）。
+     */
+    fresh: () => reasoned(loadSnapshot),
     async query(dataset: string, params: Record<string, unknown>): Promise<DatasetTable> {
       if (dataset === CN_SNAPSHOT.id) {
         const parsed = CN_SNAPSHOT.params.safeParse(params)

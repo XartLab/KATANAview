@@ -17,6 +17,11 @@ import { cnAnnouncements, cnAuction, cnFutures, cnFuturesOI, cnGlobalIndices, cn
 import { cnCloseCompare, cnDailyDigest } from './digest-tools'
 import type { BuiltInTool } from './tools'
 import { cnBoardRotation } from './board-rotation-tool'
+import { cnAuctionHold } from './auction-hold-tool'
+import { cnBoardQuadrant } from './board-quadrant-tool'
+import { cnLadderReplay } from './ladder-replay-tool'
+import { cnMoneyShift } from './money-shift-tool'
+import { cnNextSeal } from './next-seal-tool'
 import { cnBoardStrength } from './board-strength-tool'
 import { cnFinancials } from './financials-tool'
 import {
@@ -2370,6 +2375,41 @@ export const ashareTools: readonly BuiltInTool[] = [
     () =>
       t`板块盘中累计净流入或涨跌幅曲线（流入、流出各前 10）叠指数，切换走势与盘中板块榜，可重放当天；点线或一行联动板块`,
     cnBoardRotation,
+  ),
+  tool(
+    'cn-money-shift',
+    () => t`钱往哪走`,
+    () =>
+      t`框一段时间，看哪些板块流出、哪些流进、各多少，时间和长短都能拖，可重放当天；带名次升降和进了钱没涨的板块，点板块看里面谁在吸钱`,
+    cnMoneyShift,
+  ),
+  tool(
+    'cn-ladder-replay',
+    () => t`连板回放`,
+    () =>
+      t`拖时间看一天里的连板梯队：谁先封住、谁炸了、谁又封回来，每一档接上几只，这时封住的到最后还封着几只；按题材或行业筛，12 秒重放`,
+    cnLadderReplay,
+  ),
+  tool(
+    'cn-board-quadrant',
+    () => t`板块强弱图`,
+    () =>
+      t`往右是比大盘强，往上是还在变强：看板块在领涨、走弱、落后、转强哪一角，拖日期看怎么转，12 秒重放；点一个看它走过的路和里面的票`,
+    cnBoardQuadrant,
+  ),
+  tool(
+    'cn-next-seal',
+    () => t`明天谁容易接上`,
+    () =>
+      t`今天封住的票按几点封的、封单占流通多少摆开，拖一个框，看过去一年这样封的第二天又封住几成；每只给一个估计，回头能看上一天估得准不准`,
+    cnNextSeal,
+  ),
+  tool(
+    'cn-auction-hold',
+    () => t`涨停还剩几只`,
+    () =>
+      t`9:15 到 9:25 一分钟一根柱：拖着看挂在涨停价上的还剩几只、谁掉了、谁新来，按昨天几板分开，每只写没撮合的买单占流通；开盘后标上封住没有`,
+    cnAuctionHold,
   ),
   tool(
     'cn-board-strength',

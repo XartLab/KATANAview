@@ -602,7 +602,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动`,
     () => [
       MASTHEAD(),
-      tile('boards', [0, 2, 13, 13], ['cn-hot-boards', 'cn-themes', 'cn-theme-rotation'], 'lead'),
+      tile('boards', [0, 2, 13, 13], ['cn-hot-boards', 'cn-themes', 'cn-theme-rotation', 'cn-board-quadrant'], 'lead'),
       tile('ladder', [13, 2, 17, 13], ['cn-ladder-groups'], 'lead'),
       tile('changes', [30, 2, 10, 22], ['cn-market-changes']),
       tile('breadth', [0, 15, 10, 9], ['cn-market-breadth', 'cn-indices']),
@@ -639,7 +639,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
             undefined,
             EVENTS('today'),
           ),
-          tile('pre-auction', [20, 13, 10, 11], ['cn-auction']),
+          tile('pre-auction', [20, 13, 10, 11], ['cn-auction-hold', 'cn-auction']),
           tile('pre-themes', [30, 13, 10, 11], ['cn-themes']),
         ],
       },
@@ -652,8 +652,13 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
         // 次级第一格只放涨跌分布柱（#2229），分时叠在它后面；指数在报头，「A 股指数」也不单放。四格 8 列：1280 宽时 256px，放得下表的几列（board-fit.ts 的 MIN_TILE_PX 是 210）。
         tiles: [
           MASTHEAD('live-masthead'),
-          tile('live-themes', [0, 2, 16, 11], ['cn-themes', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'], 'lead'),
-          tile('live-ladder', [16, 2, 16, 11], ['cn-ladder-groups'], 'lead'),
+          tile(
+            'live-themes',
+            [0, 2, 16, 11],
+            ['cn-themes', 'cn-money-shift', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'],
+            'lead',
+          ),
+          tile('live-ladder', [16, 2, 16, 11], ['cn-ladder-groups', 'cn-ladder-replay'], 'lead'),
           tile('live-limitUp', [32, 2, 8, 22], ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news'], 'rail'),
           tile('live-breadth', [0, 13, 8, 11], ['cn-breadth-distribution', 'cn-intraday']),
           tile('live-broken', [8, 13, 8, 11], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
@@ -670,8 +675,8 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
           // 今昨对比放在盘后第一格的首个页签（#2681）：收盘后先看今天比昨天好还是差，再看复盘总结。
           tile('after-recap', [0, 2, 10, 11], ['cn-close-compare', 'cn-recap'], 'lead'),
           tile('after-breadth', [10, 2, 10, 11], ['cn-market-breadth', 'cn-daily-digest']),
-          tile('after-themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank'], 'lead'),
-          tile('after-ladder', [30, 2, 10, 11], ['cn-ladder-groups']),
+          tile('after-themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank', 'cn-board-quadrant'], 'lead'),
+          tile('after-ladder', [30, 2, 10, 11], ['cn-ladder-groups', 'cn-ladder-replay', 'cn-next-seal']),
           tile('after-pool', [0, 13, 10, 11], ['cn-limit-pools']),
           tile('after-loss', [10, 13, 10, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
           tile('after-lhb', [20, 13, 10, 11], ['cn-dragon-tiger', 'cn-dragon-tiger-seats']),
@@ -814,7 +819,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`板块盘中净流入曲线、切换走势与盘中板块榜，下面板块与个股资金流排行`,
     () => [
       tile('rotation', [0, 0, 40, 14], ['cn-board-rotation'], 'lead'),
-      tile('boards', [0, 14, 20, 10], ['cn-fund-flow']),
+      tile('boards', [0, 14, 20, 10], ['cn-fund-flow', 'cn-money-shift']),
       tile('stocks', [20, 14, 20, 10], ['cn-stock-flow']),
     ],
   ),
@@ -838,7 +843,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`连板梯队、风口题材、涨停池与回封、涨停时间流带原因`,
     () => [
       MASTHEAD(),
-      tile('ladder', [0, 2, 12, 22], ['cn-ladder-groups'], 'lead'),
+      tile('ladder', [0, 2, 12, 22], ['cn-ladder-groups', 'cn-ladder-replay', 'cn-next-seal'], 'lead'),
       tile('themes', [12, 2, 12, 11], ['cn-themes']),
       tile('pool', [12, 13, 12, 11], ['cn-limit-pools', 'cn-resealed']),
       tile('feed', [24, 2, 16, 22], ['cn-limit-up-feed']),
