@@ -264,12 +264,13 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       clOrdId: lookup.clientId(order.id),
       tag: KATANA_ORDER_TAG,
       side: order.side,
-      // 双向持仓每张单都带 posSide；这时不带 reduceOnly（OKX 的 reduceOnly 只在净持仓下有意义，平仓靠 posSide，待核对）
+      // reduceOnly「Only applicable to MARGIN orders, and FUTURES/SWAP orders in net mode」（www.okx.com/docs-v5/en 的
+      // Place order / Place algo order）：双向持仓只带 posSide，现货现金单不带
       ...(order.posSide ? { posSide: order.posSide } : {}),
       ordType: order.type === 'market' ? 'market' : (ORD_TYPE[order.tif ?? 'GTC'] ?? 'limit'),
       sz,
       ...(order.type === 'limit' && order.price !== null ? { px: order.price } : {}),
-      ...(order.reduceOnly && !order.posSide ? { reduceOnly: true } : {}),
+      ...(perp && order.reduceOnly && !order.posSide ? { reduceOnly: true } : {}),
       ...(!perp && order.type === 'market' ? { tgtCcy: 'base_ccy' as const } : {}),
       ...(algos.length > 0 ? { attachAlgoOrds: algos } : {}),
     }
@@ -319,7 +320,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       triggerPx: order.stopPrice ?? '',
       triggerPxType: order.triggerPxType ?? 'last',
       orderPx: market ? '-1' : (order.price ?? ''),
-      ...(order.reduceOnly && !order.posSide ? { reduceOnly: true } : {}),
+      ...(perp && order.reduceOnly && !order.posSide ? { reduceOnly: true } : {}),
       ...(quoteBuy && 'sz' in quoteBuy ? { tgtCcy: 'quote_ccy' as const } : {}),
       ...(!perp && market && order.side === 'sell' ? { tgtCcy: 'base_ccy' as const } : {}),
     }
