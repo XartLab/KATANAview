@@ -25,8 +25,10 @@ import {
   type Money,
   type Intent,
   type IntentBy,
+  type IntentPlan,
   type IntentRequest,
   type IntentVerdict,
+  arrivalBook,
   type Order,
   type OrderType,
   type Side,
@@ -1974,25 +1976,61 @@ export function createGateway(deps: GatewayDeps) {
     request: OrderRequest,
     by: By | 'engine',
     engine?: EngineCall,
-    accepted?: { agent: string },
+    accepted?: { agent: string; reason?: string },
   ): GatewayResult {
     if (by === 'engine') return placeEngine(request, engine)
     if (!allowedBy(by)) return actorResult()
     // 人与被接受的 Agent 的单也记意图（#1992）：放行的挂在单上，被拦的也记，订单追踪才有「谁发起、为什么没下」
+    const comment = accepted?.reason ?? request?.comment
     const trace: HumanTrace = {
       by: by === 'ui' ? 'human' : 'assistant_approved',
       agent: accepted?.agent ?? null,
       intentId: null,
+      reason: typeof comment === 'string' && comment.length <= MAX_COMMENT ? comment.trim() : '',
+      stop: normalize(request?.stopLoss),
+      target: normalize(request?.takeProfit),
     }
     const result = placeChecked(request, trace)
     return result.ok || trace.intentId !== null ? result : recordHumanRejected(request, trace, result)
   }
 
-  type HumanTrace = { by: 'human' | 'assistant_approved'; agent: string | null; intentId: string | null }
+  type HumanTrace = Pick<IntentPlan, 'reason' | 'stop' | 'target'> & {
+    by: 'human' | 'assistant_approved'
+    agent: string | null
+    intentId: string | null
+  }
 
   /** 决定那一刻的到达价：场所给的行情快照按 pickArrival 的顺序取（中间价 → 最新成交 → 标记价），陈旧或没有就不记（滑点算不出）。 */
   function arrivalFor(target: Venue | undefined, account: Account, instrument: string, time: number) {
     return pickArrival(target?.quote?.(account, instrument), time)
+  }
+
+  // #2574：只用决定时的请求和同一次到达价。拒单也走这里，不为补计划另查行情或写品种。
+  function planAtDecision(
+    { reason, stop, target }: HumanTrace,
+    request: IntentRequest,
+    instrument: string,
+    arrival: Intent['arrival'],
+  ): IntentPlan | null {
+    if (!reason && stop === null && target === null) return null
+    let entry = request.type === 'stop' ? request.stopPrice : request.price
+    if (request.type === 'market') {
+      const book = arrivalBook(arrival)
+      const bid = parseDec(book?.bid)
+      const ask = parseDec(book?.ask)
+      entry = bid?.gt(0) && ask?.gt(0) ? canon(bid.plus(ask).div(2)) : null
+    }
+    let initialRisk: string | null = null
+    const spec = stop === null ? undefined : specKnown(instrument)
+    const from = parseDec(entry)
+    const to = parseDec(stop)
+    if (spec && from?.gt(0) && to?.gt(0)) {
+      // 同台账 pairing.ts 的盈亏币种：反向合约按倒数价差计基础币，其余按价差计报价币。
+      const distance = spec.kind === 'inverse' ? dec('1').div(to).minus(dec('1').div(from)) : from.minus(to)
+      const risk = distance.abs().times(request.qty).times(spec.contractSize)
+      if (risk.isFinite() && risk.gt(0)) initialRisk = canon(risk)
+    }
+    return { reason, entry, stop, target, initialRisk }
   }
 
   /** 记一条人或被接受的 Agent 的意图；记不进去返回 null，不影响下单。 */
@@ -2008,6 +2046,7 @@ export function createGateway(deps: GatewayDeps) {
   ): string | null {
     const time = target?.now(account) ?? wallNow()
     const assistant = trace.by === 'assistant_approved'
+    const arrival = arrivalFor(target, account, instrument, time)
     const written = write({
       type: 'intent.add',
       account: account.id,
@@ -2027,7 +2066,8 @@ export function createGateway(deps: GatewayDeps) {
           rulesHit,
           ...(reason ? { reason } : {}),
           request,
-          arrival: arrivalFor(target, account, instrument, time),
+          arrival,
+          plan: planAtDecision(trace, request, instrument, arrival),
         },
       ],
     })
@@ -3030,7 +3070,10 @@ export function createGateway(deps: GatewayDeps) {
     // 下单之前先把这张单记成已接受：订单一落盘就可能被发出去，崩溃时队列里不能还留着一张能再接受一次的单（不会下两张）
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 待确认队列的结果说明存进交易库、经线协议推给界面，是存档文字，不随界面语言变
     resolvePending(id, { state: 'accepted', outcome: '正在下单' })
-    const result = place(request, 'accepted', undefined, { agent: item.agent })
+    const result = place(request, 'accepted', undefined, {
+      agent: item.agent,
+      reason: item.request.comment?.trim() || item.note,
+    })
     resolvePending(
       id,
       result.ok

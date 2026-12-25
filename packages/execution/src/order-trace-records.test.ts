@@ -121,6 +121,30 @@ const buy = (account: string, instrument: string, qty: string, price?: string) =
 })
 
 describe('人工单的意图与追踪记录（#1992）', () => {
+  it.each(['mid', 'mark'])('市价计划与意图共用一次行情（%s）', async (source) => {
+    let reads = 0
+    const env = await setup((venue) => ({
+      ...venue,
+      quote: () => {
+        reads++
+        return {
+          book: source === 'mid' ? { bid: '99', ask: '101', time: T0 } : null,
+          last: source === 'mid' ? { price: '102', time: T0 } : null,
+          mark: { price: '103', time: T0 },
+        }
+      },
+    }))
+    const account = env.open('crypto')
+    expect(env.gateway.place({ ...buy(account, COIN, '2'), stopLoss: '95' }, 'ui')).toMatchObject({ ok: true })
+    expect(env.ledger.query({ kind: 'intents', account })).toMatchObject([
+      {
+        arrival: { source },
+        plan: source === 'mid' ? { entry: '100', initialRisk: '10' } : { entry: '103', initialRisk: '16' },
+      },
+    ])
+    expect(reads).toBe(1)
+  })
+
   it('放行的单挂着意图（谁、到达价），改单后过程里有发出，括号单的出场单指着入场单', async () => {
     const env = await setup()
     const id = env.open('crypto', '100000')
