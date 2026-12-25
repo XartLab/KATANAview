@@ -105,6 +105,10 @@ function reasonText(error: unknown): Problem {
   }
   return msg`取数失败，服务没有说原因`
 }
+/** 本来就没有的几种原因（wire/protocol.ts 的 Reason.code）：不是取坏了，格头不当故障报。 */
+const ABSENT: ReadonlySet<unknown> = new Set(['source_unsupported', 'non_trading_day', 'not_ready'])
+const isAbsent = (error: unknown): boolean =>
+  ABSENT.has((error as { reason?: { code?: unknown } } | null | undefined)?.reason?.code)
 const noFeed = (symbol: string) => unavailable(msg`没有连接提供 ${symbol} 的行情`)
 
 const numbers = (value: unknown): number[] =>
@@ -558,8 +562,8 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」。
             done(
               last
-                ? { rows: last.result.rows.length, error: reason, asOf: last.result.asOf }
-                : { rows: 0, error: reason },
+                ? { rows: last.result.rows.length, error: reason, absent: isAbsent(error), asOf: last.result.asOf }
+                : { rows: 0, error: reason, absent: isAbsent(error) },
             )
             if (controller.signal.aborted) return
             const text: Problem = seconds === null ? reason : msg`${sub(reason)}，${seconds} 秒后重试`
