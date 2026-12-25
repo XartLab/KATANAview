@@ -960,8 +960,12 @@ msgid "回撤线"
 msgstr "Drawdown line"
 
 #: src/panels/run-center/DrawdownGate.tsx
-msgid "回撤闸：已停止加仓"
-msgstr "Drawdown gate: adding positions is stopped"
+msgid "回撤闸：已停止加仓（减仓和止损照常）"
+msgstr "Drawdown gate: adding positions is stopped (reducing and stops still work)"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：当前状态不知道"
+msgstr "Drawdown gate: current state unknown"
 
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "回撤闸：无法判断"
@@ -1485,6 +1489,10 @@ msgstr ""
 msgid "引擎成交"
 msgstr ""
 
+#: src/panels/run-center/StaleSnapshot.tsx
+msgid "引擎数据过期或连接断了。下面的状态、持仓、盈亏和计数是最后一次读到的（{at}），现在是什么样不确定。"
+msgstr "Engine data is stale or the connection dropped. The states, positions, PnL and counts below are as last read ({at}); what they are now is unknown."
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎未提供"
 msgstr "Not provided by the engine"
@@ -1993,6 +2001,10 @@ msgstr "Duration"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "时间"
 msgstr "Time"
+
+#: src/panels/run-center/StaleSnapshot.tsx
+msgid "时间不明"
+msgstr "time unknown"
 
 #: src/panels/run-center/Channels.tsx
 msgid "显示"
@@ -2895,8 +2907,8 @@ msgid "账户 {account} 恢复后将重新下单。"
 msgstr "Resuming will place orders on account {account}."
 
 #: src/panels/run-center/attention-model.ts
-msgid "账户回撤到停止线，已停止加仓"
-msgstr "Account drawdown hit the stop line; adding positions is stopped"
+msgid "账户回撤到停止线，已停止加仓；减仓和止损照常"
+msgstr "Account drawdown hit the stop line; adding positions is stopped, reducing and stops still work"
 
 #: src/panels/run-center/attention-model.ts
 msgid "账户回撤到警戒线"

@@ -50,7 +50,7 @@ export function attentionItems(
 
   const gate = snapshot.engine.drawdownGate
   if (gate?.status === 'stopped' || gate?.status === 'warn') {
-    const what = gate.status === 'stopped' ? t`账户回撤到停止线，已停止加仓` : t`账户回撤到警戒线`
+    const what = gate.status === 'stopped' ? t`账户回撤到停止线，已停止加仓；减仓和止损照常` : t`账户回撤到警戒线`
     const pct = gate.drawdownPct
     items.push({
       key: 'drawdown',

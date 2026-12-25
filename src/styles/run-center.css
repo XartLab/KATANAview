@@ -1217,3 +1217,10 @@ label.kc-run-field {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
+
+.kc-run-stale {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 700;
+  color: var(--signal-amber);
+}

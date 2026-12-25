@@ -133,7 +133,7 @@ describe('回撤闸进要处理', () => {
       }
       return attentionItems({ ...base, engine: { ...base.engine, drawdownGate } }, {}, []).map((row) => row.text)
     }
-    expect(rows('stopped')).toEqual(['账户回撤到停止线，已停止加仓（当前回撤 12.00%）'])
+    expect(rows('stopped')).toEqual(['账户回撤到停止线，已停止加仓；减仓和止损照常（当前回撤 12.00%）'])
     expect(rows('warn')).toEqual(['账户回撤到警戒线（当前回撤 12.00%）'])
     expect(rows('ok')).toEqual([])
     expect(rows('unknown')).toEqual([])

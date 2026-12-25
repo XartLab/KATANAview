@@ -4,7 +4,14 @@ import { type EngineSnapshot } from '@katanaview/market/wire/engine'
 import { formatTime } from '../../time/format'
 
 /** 运行页上的回撤闸：状态和数值照引擎给的写，不另算；没报的不能和「正常」看着一样。 */
-export function DrawdownGate({ gate }: { gate: EngineSnapshot['engine']['drawdownGate'] }) {
+export function DrawdownGate({
+  gate,
+  current,
+}: {
+  gate: EngineSnapshot['engine']['drawdownGate']
+  /** 快照是不是眼下的；过期时不说闸现在是什么状态。 */
+  current: boolean
+}) {
   const { t } = useLingui()
   if (!gate)
     return (
@@ -15,9 +22,10 @@ export function DrawdownGate({ gate }: { gate: EngineSnapshot['engine']['drawdow
   const { warnPct: warn, stopPct: stop, missing, status, at } = gate
   const configured = warn !== null && stop !== null
   // 停止单开着最要紧；missing 非空就是没有闸在起作用，线配没配分开叫（引擎一侧：回放、拿不到权益时线还在）
-  const title =
-    status === 'stopped'
-      ? t`回撤闸：已停止加仓`
+  const title = !current
+    ? t`回撤闸：当前状态不知道`
+    : status === 'stopped'
+      ? t`回撤闸：已停止加仓（减仓和止损照常）`
       : missing.length > 0
         ? configured
           ? t`回撤闸没在起作用`
@@ -29,7 +37,13 @@ export function DrawdownGate({ gate }: { gate: EngineSnapshot['engine']['drawdow
             : status === 'unknown'
               ? t`回撤闸：无法判断`
               : t`引擎没有报回撤闸当前状态，不能确认有没有触发`
-  const tone = status === 'stopped' ? ' is-danger' : missing.length === 0 && status === 'ok' ? '' : ' is-warn'
+  const tone = !current
+    ? ' is-warn'
+    : status === 'stopped'
+      ? ' is-danger'
+      : missing.length === 0 && status === 'ok'
+        ? ''
+        : ' is-warn'
   const currency = gate.currency ?? ''
   const values: [string, string][] = []
   if (gate.drawdownPct !== null) values.push([t`当前回撤`, `${gate.drawdownPct}%`])

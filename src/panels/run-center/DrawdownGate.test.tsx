@@ -29,18 +29,21 @@ describe('回撤闸', () => {
     for (const [status, title] of [
       ['ok', '回撤闸：正常'],
       ['warn', '回撤闸：警戒'],
-      ['stopped', '回撤闸：已停止加仓'],
+      ['stopped', '回撤闸：已停止加仓（减仓和止损照常）'],
       ['unknown', '回撤闸：无法判断'],
     ] as const)
-      expect(html(<DrawdownGate gate={gate({ status })} />)).toContain(title)
-    const out = html(<DrawdownGate gate={gate({ drawdownPct: '12.00' })} />)
+      expect(html(<DrawdownGate current gate={gate({ status })} />)).toContain(title)
+    const out = html(<DrawdownGate current gate={gate({ drawdownPct: '12.00' })} />)
     for (const piece of ['当前回撤 12.00%', '账户高点 1000 USD', '当前权益 980 USD', '判定于', '停止线 10%'])
       expect(out).toContain(piece)
   })
 
   it('没配线：写没有回撤闸和原因', () => {
     const out = html(
-      <DrawdownGate gate={gate({ warnPct: null, stopPct: null, status: 'unknown', missing: ['没配线'], ...none })} />,
+      <DrawdownGate
+        current
+        gate={gate({ warnPct: null, stopPct: null, status: 'unknown', missing: ['没配线'], ...none })}
+      />,
     )
     expect(out).toContain('没有回撤闸')
     expect(out).toContain('没配线')
@@ -48,16 +51,26 @@ describe('回撤闸', () => {
   })
 
   it('线配了但没在起作用（回放、拿不到权益）：另一个标题；停止单开着时写已停止', () => {
-    const out = html(<DrawdownGate gate={gate({ status: 'unknown', missing: ['网关没给账户总权益'], ...none })} />)
+    const out = html(
+      <DrawdownGate current gate={gate({ status: 'unknown', missing: ['网关没给账户总权益'], ...none })} />,
+    )
     expect(out).toContain('回撤闸没在起作用')
     expect(out).not.toContain('没有回撤闸')
-    expect(html(<DrawdownGate gate={gate({ status: 'stopped', missing: ['网关没给账户总权益'] })} />)).toContain(
-      '回撤闸：已停止加仓',
-    )
+    expect(
+      html(<DrawdownGate current gate={gate({ status: 'stopped', missing: ['网关没给账户总权益'] })} />),
+    ).toContain('回撤闸：已停止加仓')
   })
 
   it('字段缺了都明说不能确认', () => {
-    expect(html(<DrawdownGate gate={undefined} />)).toContain('不能确认有没有闸')
-    expect(html(<DrawdownGate gate={gate({ status: null, ...none })} />)).toContain('不能确认有没有触发')
+    expect(html(<DrawdownGate current gate={undefined} />)).toContain('不能确认有没有闸')
+    expect(html(<DrawdownGate current gate={gate({ status: null, ...none })} />)).toContain('不能确认有没有触发')
+  })
+
+  it('快照过期：不写正常，写当前状态不知道和上次判定时间', () => {
+    const out = html(<DrawdownGate current={false} gate={gate()} />)
+    expect(out).toContain('回撤闸：当前状态不知道')
+    expect(out).not.toContain('回撤闸：正常')
+    expect(out).toContain('is-warn')
+    expect(out).toContain('判定于')
   })
 })
