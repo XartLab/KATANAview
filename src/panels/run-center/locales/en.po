@@ -113,6 +113,18 @@ msgstr "Unresolved alerts: {actions}"
 msgid "{code} {side} {quantity}（原量）"
 msgstr "{code} {side} {quantity} (raw)"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "{count} 分钟"
+msgstr "{count} min"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{count} 天"
+msgstr "{count} d"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{count} 小时"
+msgstr "{count} h"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "{count} 笔已平仓"
 msgstr "Closed trades: {count}"
@@ -187,6 +199,14 @@ msgstr "{seconds} s"
 #: src/panels/run-center/attention-model.ts
 msgid "{source}发的「{action}」失败 {count} 次，见干预记录"
 msgstr "“{action}” from {source} failed {count} times, see interventions"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{span}一根，引擎用成交价合成"
+msgstr "One bar per {span}, built by the engine from trade prices"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{span}一根，用交易所的 K 线"
+msgstr "One bar per {span}, from the exchange's candles"
 
 #. placeholder {0}: property.unit
 #: src/panels/run-center/run-center-model.ts
@@ -373,10 +393,6 @@ msgstr "Silence from now"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "仓位"
 msgstr "Positions"
-
-#: src/panels/run-center/run-center-model.ts
-msgid "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
-msgstr "Position {maxPosition} · Per order {maxOrderNotional} · Drawdown line {drawdownStop}"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "仓位（引擎原量）"
@@ -841,6 +857,14 @@ msgid "另有 {beyond} 条更早的没有列出"
 msgstr "{beyond} older events are not listed"
 
 #: src/panels/run-center/run-center-model.ts
+msgid "只做多"
+msgstr "Long only"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "只做空"
+msgstr "Short only"
+
+#: src/panels/run-center/run-center-model.ts
 msgid "只停开仓"
 msgstr "Stop entries"
 
@@ -980,6 +1004,14 @@ msgstr "Drawdown: {percent}% of limit"
 msgid "回撤线"
 msgstr "Drawdown line"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "回撤线 {drawdownStop}"
+msgstr "Drawdown line {drawdownStop}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "回撤线需要界面服务开着才生效，不保证一定停得住。"
+msgstr "The drawdown line only works while the app service is running, and it is not guaranteed to stop the strategy."
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "回看窗口（根）"
 msgstr "Lookback (bars)"
@@ -1043,6 +1075,10 @@ msgstr "Instrument to review"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "多"
 msgstr "Long"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "多空都做"
+msgstr "Long and short"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "失联"
@@ -1414,6 +1450,10 @@ msgstr "Latency P95"
 msgid "延迟 p95 ≥ {threshold} 毫秒"
 msgstr "latency p95 ≥ {threshold} ms"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。"
+msgstr "Suggested (you can change it): set the drawdown line to 15% of account equity. The engine does not report equity yet, so nothing is prefilled; enter an amount, not a percentage."
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "开仓均价"
@@ -1501,6 +1541,15 @@ msgstr "Engine is not running"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没有发来策略库"
 msgstr "The engine sent no strategy library"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "引擎没让启动，没给出原因。"
+msgstr "The engine refused to start and gave no reason."
+
+#. placeholder {0}: refusal.reason
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "引擎没让启动：{0}"
+msgstr "The engine refused to start: {0}"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎的品种里没有它"
@@ -1843,6 +1892,10 @@ msgstr "Edit"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "改 {0}"
 msgstr ""
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "改「{label}」这一项再试。"
+msgstr "Change \"{label}\" and try again."
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "改任务"
@@ -2853,6 +2906,7 @@ msgstr ""
 msgid "该项金额与毛盈亏的绝对值之比"
 msgstr "Absolute amount divided by absolute gross P&L"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "详情"
 msgstr "Details"
@@ -3312,8 +3366,8 @@ msgid "额度 {0}"
 msgstr "Budget {0}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
-msgid "额度（可全部留空，设置时须填满三项）"
-msgstr "Limits (leave all blank or fill in all three)"
+msgid "额度（回撤线必填）"
+msgstr "Limits (drawdown line required)"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "额度已生效"

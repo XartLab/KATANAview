@@ -327,7 +327,9 @@ export function AttachStrategyForm({
                             <Select
                               label={label}
                               value={typeof value === 'string' ? value : null}
-                              options={property.enum.map((option) => [String(option), enumLabel(String(option))] as const)}
+                              options={property.enum.map(
+                                (option) => [String(option), enumLabel(String(option))] as const,
+                              )}
                               onValue={(next) => {
                                 setDraft((old) => ({ ...old, [key]: next }))
                                 clear(key)
