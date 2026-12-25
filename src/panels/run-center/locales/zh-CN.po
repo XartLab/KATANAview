@@ -50,12 +50,6 @@ msgstr "{0} 分钟"
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
 
-#. placeholder {0}: instance.id
-#. placeholder {1}: instance.account
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
-msgstr "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
-
 #. placeholder {0}: Math.floor(minutes / 60)
 #. placeholder {1}: minutes % 60
 #: src/panels/run-center/task-runs-model.ts
@@ -137,16 +131,15 @@ msgstr "{id} 的计划报错 {count} 条：{message}"
 msgid "{id} 的额度"
 msgstr "{id} 的额度"
 
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "{instrument} 止损单不够：还有 {left} 没有保护。"
 msgstr "{instrument} 止损单不够：还有 {left} 没有保护。"
 
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "{instrument} 这个仓位没有止损单，没有任何保护。"
 msgstr "{instrument} 这个仓位没有止损单，没有任何保护。"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
-#: src/panels/run-center/InstanceParamsForm.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}：{from} → {to}"
 
@@ -292,8 +285,8 @@ msgstr "不能大于 {0}"
 msgid "不能小于 {0}"
 msgstr "不能小于 {0}"
 
-#: src/panels/run-center/Leftovers.tsx
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "买"
 msgstr "买"
@@ -369,8 +362,8 @@ msgstr "今日盈亏"
 msgid "从现在起静默"
 msgstr "从现在起静默"
 
-#: src/panels/run-center/Leftovers.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "仓位"
 msgstr "仓位"
 
@@ -382,7 +375,7 @@ msgstr "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdown
 msgid "仓位（引擎原量）"
 msgstr "仓位（引擎原量）"
 
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "仓位还留着：{count} 个仓位没有在跑的策略管，止损不会再移动。"
 msgstr "仓位还留着：{count} 个仓位没有在跑的策略管，止损不会再移动。"
 
@@ -457,10 +450,6 @@ msgstr "例：核对仓位"
 msgid "保存"
 msgstr "保存"
 
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "保存参数"
-msgstr "保存参数"
-
 #: src/panels/run-center/Channels.tsx
 msgid "保存并发测试消息"
 msgstr "保存并发测试消息"
@@ -485,11 +474,11 @@ msgstr "保护单"
 msgid "保证金"
 msgstr "保证金"
 
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "停下后没有策略再管这些仓位，止损不会再移动，只剩已经挂着的单。"
 msgstr "停下后没有策略再管这些仓位，止损不会再移动，只剩已经挂着的单。"
 
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "停下后这些还留着，不会平仓："
 msgstr "停下后这些还留着，不会平仓："
 
@@ -594,7 +583,7 @@ msgstr "内容"
 msgid "最低"
 msgstr "最低"
 
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "最后一次读到的仓位和挂单（停止不会平仓）："
 msgstr "最后一次读到的仓位和挂单（停止不会平仓）："
 
@@ -751,8 +740,8 @@ msgstr "升级"
 msgid "单笔名义上限"
 msgstr "单笔名义上限"
 
-#: src/panels/run-center/Leftovers.tsx
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "卖"
 msgstr "卖"
@@ -795,10 +784,6 @@ msgstr "参数"
 msgid "参数 {0}"
 msgstr "参数 {0}"
 
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "参数已保存"
-msgstr "参数已保存"
-
 #: src/panels/run-center/task-runs-model.ts
 msgid "发出 {sent}"
 msgstr "发出 {sent}"
@@ -824,7 +809,6 @@ msgstr "发给"
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
-#: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunPushes.tsx
@@ -865,6 +849,10 @@ msgstr "只能填数字"
 msgid "只能用字母、数字、下划线，1–20 个"
 msgstr "只能用字母、数字、下划线，1–20 个"
 
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。"
+msgstr "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
 msgstr "叫引擎节点停下"
@@ -902,7 +890,7 @@ msgstr "合约"
 msgid "合计费用"
 msgstr "合计费用"
 
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "同品种还有不归这个实例的仓位，停止不会动它："
 msgstr "同品种还有不归这个实例的仓位，停止不会动它："
 
@@ -1042,7 +1030,7 @@ msgid "均价"
 msgstr "均价"
 
 #. placeholder {0}: position.avgPxOpen
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "均价 {0}"
 msgstr "均价 {0}"
 
@@ -1058,8 +1046,8 @@ msgstr "备注"
 msgid "复盘品种"
 msgstr "复盘品种"
 
-#: src/panels/run-center/Leftovers.tsx
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "多"
 msgstr "多"
@@ -1575,7 +1563,7 @@ msgstr "当前权益"
 msgid "待撤"
 msgstr "待撤"
 
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "快照过期，下面是最后一次读到的。"
 msgstr "快照过期，下面是最后一次读到的。"
 
@@ -1583,7 +1571,7 @@ msgstr "快照过期，下面是最后一次读到的。"
 msgid "快照过期，现在有没有要处理的事不知道"
 msgstr "快照过期，现在有没有要处理的事不知道"
 
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "快照过期或读不到，现在不知道停止后会留下什么。请到交易所核对。"
 msgstr "快照过期或读不到，现在不知道停止后会留下什么。请到交易所核对。"
 
@@ -1722,8 +1710,8 @@ msgstr "持仓 {0}"
 msgid "持仓量"
 msgstr "持仓量"
 
-#: src/panels/run-center/Leftovers.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "挂单"
 msgstr "挂单"
 
@@ -1896,10 +1884,6 @@ msgstr "改单"
 msgid "改参数"
 msgstr "改参数"
 
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "改实盘参数"
-msgstr "改实盘参数"
-
 #: src/panels/run-center/run-center-model.ts
 msgid "改配置"
 msgstr "改配置"
@@ -2037,10 +2021,6 @@ msgstr "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
 msgid "暂停"
 msgstr "暂停"
 
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "暂停后才能改"
-msgstr "暂停后才能改"
-
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "暂无事件"
 msgstr "暂无事件"
@@ -2090,7 +2070,7 @@ msgstr "更晚"
 msgid "有仓位，没记在本实例名下"
 msgstr "有仓位，没记在本实例名下"
 
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "有挂单没有在跑的策略管。"
 msgstr "有挂单没有在跑的策略管。"
 
@@ -2246,7 +2226,6 @@ msgid "正值为不利滑点，负值为有利滑点"
 msgstr "正值为不利滑点，负值为有利滑点"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
-#: src/panels/run-center/InstanceParamsForm.tsx
 msgid "正在保存…"
 msgstr "正在保存…"
 
@@ -2319,7 +2298,7 @@ msgstr "毛盈亏"
 msgid "毫秒"
 msgstr "毫秒"
 
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "没人管的仓位"
 msgstr "没人管的仓位"
 
@@ -2607,14 +2586,6 @@ msgstr "研究合约与执行端的可交易品种不匹配"
 msgid "确认"
 msgstr "确认"
 
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "确认修改"
-msgstr "确认修改"
-
-#: src/panels/run-center/InstanceParamsForm.tsx
-msgid "确认修改实盘实例的参数"
-msgstr "确认修改实盘实例的参数"
-
 #: src/panels/run-center/AlertRouting.tsx
 msgid "确认全部已升级的提醒"
 msgstr "确认全部已升级的提醒"
@@ -2639,8 +2610,8 @@ msgstr "确认放宽限额"
 msgid "确认账户、品种和参数"
 msgstr "确认账户、品种和参数"
 
-#: src/panels/run-center/Leftovers.tsx
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "空"
 msgstr "空"
@@ -3009,7 +2980,7 @@ msgstr "运行概况"
 msgid "运行记录"
 msgstr "运行记录"
 
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "还挂着没成交的入场单，停下后请核对是否撤掉："
 msgstr "还挂着没成交的入场单，停下后请核对是否撤掉："
 
@@ -3094,8 +3065,8 @@ msgid "这个任务还没有写出过报告：跑完一次才能预览和测试�
 msgstr "这个任务还没有写出过报告：跑完一次才能预览和测试发送"
 
 #: src/panels/run-center/InstanceParamsForm.tsx
-msgid "这个实例对应的策略库条目没有参数说明，改不了参数。"
-msgstr "这个实例对应的策略库条目没有参数说明，改不了参数。"
+msgid "这个实例对应的策略库条目没有参数说明。"
+msgstr "这个实例对应的策略库条目没有参数说明。"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "这个服务没有推送渠道，存了也不会推"
@@ -3117,7 +3088,7 @@ msgstr "这份报告还没推过"
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
 msgstr "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
 
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "这是引擎里的模拟撮合，账户面板和这里都不能平仓；停掉引擎后这些就清掉了。"
 msgstr "这是引擎里的模拟撮合，账户面板和这里都不能平仓；停掉引擎后这些就清掉了。"
 
@@ -3135,7 +3106,7 @@ msgstr "这次运行没有写出报告，没有可推的"
 msgid "这次运行没有调用工具"
 msgstr "这次运行没有调用工具"
 
-#: src/panels/run-center/Leftovers.tsx
+#: src/panels/run-center/StopLeftovers.tsx
 msgid "这里还不能平仓或撤单。要处理请到交易所的网页或 App。"
 msgstr "这里还不能平仓或撤单。要处理请到交易所的网页或 App。"
 

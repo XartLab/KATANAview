@@ -48,6 +48,10 @@ export type ProviderField = {
   placeholder?: () => string
   /** 不是打字而是从已有连接里挑一个：填这个提供方的连接 id；不挑就不交。 */
   pick?: 'okx'
+  /** 从固定的几项里选一个：[交给服务的值, 显示的字]；第一项是不选时的样子。 */
+  choices?: () => readonly (readonly [string, string])[]
+  /** 不必填、但不收进「高级」：选它会换掉接下来发生的事。 */
+  top?: true
 }
 
 export type ProviderInfo = {
@@ -56,6 +60,8 @@ export type ProviderInfo = {
   fields: readonly ProviderField[]
   /** 能选的环境，第一个是默认。 */
   envs: readonly ConnectionEnv[]
+  /** 环境必须用户自己选：QMT 的账户类型查不到，标签选错实盘单会被当模拟下。 */
+  envRequired?: true
   /** 卡片上的提示（不给就按有没有要填的项写）。 */
   hint?: () => string
   /** 表单里的一段说明。 */
@@ -107,7 +113,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
         placeholder: () => t`建 API 时自己设的口令（OKX 不显示）`,
       },
     ],
-    envs: ['live', 'demo'],
+    envs: ['demo', 'live'],
     account: true,
     help: () =>
       t`实盘或模拟交易（Demo Trading）的 API，环境要和密钥对得上；权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。`,
@@ -125,7 +131,8 @@ const PROVIDERS: readonly ProviderInfo[] = [
         placeholder: () => 'qmtcli',
       },
     ],
-    envs: ['live', 'demo'],
+    envs: ['demo', 'live'],
+    envRequired: true,
     account: true,
     help: () =>
       t`在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。能看账户，也能下单（下单走执行网关）。`,
@@ -168,11 +175,22 @@ const PROVIDERS: readonly ProviderInfo[] = [
     id: 'engine',
     fields: [
       {
+        key: 'matching',
+        label: () => t`成交方式`,
+        required: false,
+        secret: false,
+        top: true,
+        choices: () => [
+          ['config', t`按 engine.toml（自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘）`],
+          ['sandbox', t`本机模拟撮合（公开行情，不连账户、不用密钥）`],
+        ],
+      },
+      {
         key: 'folder',
         label: () => t`k-atana 文件夹`,
-        required: true,
+        required: false,
         secret: false,
-        placeholder: () => t`例：D:/code/k-atana`,
+        placeholder: () => t`默认：安装包自带的引擎`,
       },
       {
         key: 'config',
@@ -198,9 +216,9 @@ const PROVIDERS: readonly ProviderInfo[] = [
     ],
     envs: ['live'],
     process: true,
-    hint: () => t`填 k-atana 文件夹`,
+    hint: () => t`安装版直接连`,
     help: () =>
-      t`本机服务在这个文件夹里启动策略引擎，退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。`,
+      t`本机服务启动策略引擎（安装版用自带的；从源码跑的要填 k-atana 文件夹），退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。`,
   },
 ]
 

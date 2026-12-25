@@ -56,6 +56,10 @@ ls:
     unreleased:
       .yaml: regex:^(app|chart|market)-(Added|Changed|Removed|Fixed)-[0-9]+-[0-9]+$
 
+  # SSoT 生成的解释文件按 VDM 模块名落盘（模块名是下划线），工具按这个名字读，不能改名。
+  docs/architecture/quant/explain/contract:
+    .json: snake_case
+
   # ---- 以下为改造前已有的规则（保持不变，只许收紧） ----
   src:
     .dir: kebab-case

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Watch who pulls out of the opening auction.** The new "Auction limit-ups left" tool shows how many stocks sit at the limit in each minute from 9:15 to 9:25. Drag to see who left and who joined, how large the unmatched buy queue is against the float, and which ones sealed after the open.'
+time: 2026-12-25T09:30:00.0000000+08:00

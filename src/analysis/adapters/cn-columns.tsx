@@ -33,9 +33,9 @@ export const seatChipLabel = (chip: SeatChip, map?: Readonly<Record<string, stri
 const seatChipAmount = (chip: SeatChip): string => (chip.net === null ? '—' : cnAmountText(chip.net, true))
 /**
  * 一行里画几个席位：复盘吧龙虎榜的个股行最多列 4 个（84x.cn/t/white?view=lhb，2026-11-29 读，57 行里没有超过 4 个的）。
- * 多出来的不悄悄丢：后面跟一个「+N」，悬停写出是哪几个；复制与导出仍是全部。
+ * 这里画 3 个：第四个会把连板或净买入挤出表格（#3124，960 宽、七列时量的）。多出来的不悄悄丢：后面跟一个「+N」，悬停写出是哪几个；复制与导出仍是全部。
  */
-export const SEATS_SHOWN = 4
+export const SEATS_SHOWN = 3
 /** 「+N」那一块上的字。 */
 export const seatMoreText = (hidden: number): string => `+${hidden}`
 /** 小块上的整段字（简称加净额）：画的时候用，量列宽也用，两处对得上。 */
