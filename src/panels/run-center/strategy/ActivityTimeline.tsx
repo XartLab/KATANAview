@@ -107,7 +107,7 @@ export function ActivityTimeline({
           {formatIso(current.at, zone, true).split('T')[1]} · {current.label} · {current.detail}
         </span>
         <Button size="sm" onClick={inspect}>
-          {current.fill ? t`查看成交` : current.orderId !== undefined ? t`查看订单` : t`查看审计`}
+          {current.fill ? t`查看成交` : current.order ? t`查看订单` : t`查看审计`}
         </Button>
       </div>
       <span>{[current.symbol, current.ref].filter(Boolean).join(' · ')}</span>
