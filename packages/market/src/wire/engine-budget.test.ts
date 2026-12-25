@@ -126,11 +126,14 @@ describe('回撤', () => {
   })
 
   describe('实例的累计盈亏', () => {
-    const position = (pnl: string, patch = {}) => ({
+    // 一张 1 个币，成交价 100，每笔手续费 1（按数量摊）。
+    const instruments = [{ instrumentId: 'BTC', multiplier: '1' }]
+    const position = (pnl: string | null, patch = {}) => ({
       strategyId: 'a',
       instrumentId: 'BTC',
       positionSide: 'LONG',
       quantity: '2',
+      avgPxOpen: '100',
       realizedPnl: '-1',
       unrealizedPnl: pnl,
       tsOpened: 1,
@@ -142,47 +145,101 @@ describe('回撤', () => {
       tradeId,
       orderSide,
       lastQty: '2',
+      lastPx: '100',
       commission: '1',
+      tsEvent: Number(tradeId),
       ...patch,
     })
-
-    it('没平的仓位：名下各笔的已实现加浮动，没写的当 0，别的实例不算', () => {
+    type Frame = Parameters<ReturnType<typeof createPnlMeter>>[0]
+    const measure = () => {
       const meter = createPnlMeter('a')
+      return (positions: Frame['positions'], fills: Frame['fills'] = []) => meter({ instruments, positions, fills })
+    }
+    const open = fill('1', 'BUY')
+
+    it('没平的仓位：名下各笔的已实现加浮动，别的实例不算', () => {
       const positions = [
         position('23.1', { realizedPnl: '-0.336105' }),
         position('-3', { instrumentId: 'ETH', realizedPnl: null }),
         position('100', { strategyId: 'b' }),
       ]
-      expect(meter({ positions, fills: [] })).toBe('19.763895')
-      expect(createPnlMeter('nobody')({ positions, fills: [] })).toBe('0')
+      expect(measure()(positions)).toBe('19.763895')
+      expect(createPnlMeter('nobody')({ instruments, positions, fills: [] })).toBe('0')
     })
 
-    it('平掉以后从帧里消失：盈亏留着，减去平仓手续费；再开一笔接着加', () => {
+    it('平仓按成交价算，不按最后一帧：跳空和断线期间的亏损不漏；再开一笔接着加', () => {
+      const meter = measure()
+      const close = fill('2', 'SELL', { lastPx: '60' })
+      expect(meter([position('-10')], [open])).toBe('-11')
+      // 60 平掉 2 个：-80，加开平手续费 -2；最后一帧只写着 -10
+      expect(meter([], [open, close])).toBe('-82')
+      expect(meter([], [open, close])).toBe('-82')
+      const again = fill('3', 'BUY', { lastPx: '60' })
+      expect(meter([position('-4', { avgPxOpen: '60', tsOpened: 2 })], [open, close, again])).toBe('-87')
+    })
+
+    it('做空、合约乘数、浮动里没有的小数都按十进制算', () => {
       const meter = createPnlMeter('a')
-      const open = fill('1', 'BUY')
-      const close = fill('2', 'SELL')
-      expect(meter({ positions: [position('-10')], fills: [open] })).toBe('-11')
-      expect(meter({ positions: [], fills: [open, close] })).toBe('-12')
-      expect(meter({ positions: [], fills: [open, close] })).toBe('-12')
-      const again = fill('3', 'BUY')
-      expect(meter({ positions: [position('-4', { tsOpened: 2 })], fills: [open, close, again] })).toBe('-17')
+      const swap = [{ instrumentId: 'BTC', multiplier: '0.01' }]
+      const short = position('0', { positionSide: 'SHORT', quantity: '1.99', avgPxOpen: '50131.2', realizedPnl: '0' })
+      meter({ instruments: swap, positions: [short], fills: [] })
+      const cover = fill('2', 'BUY', { lastQty: '1.99', lastPx: '50231.3', commission: '0.5' })
+      expect(meter({ instruments: swap, positions: [], fills: [cover] })).toBe('-2.49199')
+    })
+
+    it('开平都落在两帧之间：整笔照算，两边手续费都减', () => {
+      const meter = measure()
+      expect(meter([])).toBe('0')
+      const round = [open, fill('2', 'SELL', { lastPx: '90' })]
+      expect(meter([], round)).toBe('-22')
+      // 接着又是一整笔，外加一笔还开着的
+      const more = [...round, fill('3', 'SELL'), fill('4', 'BUY', { lastPx: '105' }), fill('5', 'BUY')]
+      expect(meter([position('-3', { tsOpened: 5 })], more)).toBe('-38')
+    })
+
+    it('分几笔平：平够数量才算平掉，一点反向成交不当全平，也不重复算', () => {
+      const meter = measure()
+      meter([position('0')], [open])
+      const some = [open, fill('2', 'SELL', { lastQty: '0.5', lastPx: '80', commission: '0.25' })]
+      // 帧里仓位先没了，成交只到了 0.5：平掉的 0.5 按价算（-10 - 0.25），剩下的留着
+      expect(meter([], some)).toBe('-11.25')
+      const rest = [...some, fill('3', 'SELL', { lastQty: '1.5', lastPx: '80', commission: '0.75' })]
+      expect(meter([], rest)).toBe('-42')
+      expect(meter([], rest)).toBe('-42')
     })
 
     it('一帧之内反手：旧仓结掉，反手开仓那笔的手续费在新仓里，不重复减', () => {
+      const meter = measure()
+      meter([position('-10')], [open])
+      const flipped = [open, fill('2', 'SELL', { lastPx: '95' }), fill('3', 'SELL', { lastPx: '95' })]
+      const short = position('0', { positionSide: 'SHORT', avgPxOpen: '95', tsOpened: 3 })
+      expect(meter([short], flipped)).toBe('-13')
+    })
+
+    it('加仓后均价除不尽，算出来的盈亏不拖一串小数尾巴', () => {
+      const meter = measure()
+      meter([])
+      const fills = [
+        fill('1', 'BUY', { lastQty: '1', lastPx: '100', commission: null }),
+        fill('2', 'BUY', { lastQty: '2', lastPx: '100.01', commission: null }),
+        fill('3', 'SELL', { lastQty: '3', lastPx: '100', commission: null }),
+      ]
+      expect(meter([], fills)).toBe('-0.02')
+    })
+
+    it('引擎没报合约乘数：平仓退回最后一帧的浮动，手续费照减', () => {
       const meter = createPnlMeter('a')
-      const open = fill('1', 'BUY')
-      meter({ positions: [position('-10')], fills: [open] })
-      const flipped = [open, fill('2', 'SELL'), fill('3', 'SELL')]
-      expect(meter({ positions: [position('0', { positionSide: 'SHORT', tsOpened: 2 })], fills: flipped })).toBe('-13')
+      meter({ instruments: [], positions: [position('-10')], fills: [open] })
+      const close = fill('2', 'SELL', { lastPx: '60' })
+      expect(meter({ instruments: [], positions: [], fills: [open, close] })).toBe('-12')
     })
 
     it('引擎重启：恢复前仓位空一会儿、恢复后换了开仓时刻，同一个仓位不算两遍', () => {
-      const meter = createPnlMeter('a')
-      const open = fill('1', 'BUY')
-      meter({ positions: [position('-10')], fills: [open] })
-      expect(meter({ positions: [], fills: [] })).toBe('-11')
-      expect(meter({ positions: [position('-12')], fills: [open] })).toBe('-13')
-      expect(meter({ positions: [position('-12', { tsOpened: 9 })], fills: [open] })).toBe('-13')
+      const meter = measure()
+      meter([position('-10')], [open])
+      expect(meter([])).toBe('-11')
+      expect(meter([position('-12')], [open])).toBe('-13')
+      expect(meter([position('-12', { tsOpened: 9 })], [open])).toBe('-13')
     })
   })
 })

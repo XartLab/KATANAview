@@ -253,13 +253,16 @@ describe('回撤碰线：叫引擎暂停并记风控暂停（事后守）', () =
       instrument_id: 'BTC-USDT-SWAP.OKX',
       order_side: side,
       last_qty: '1',
-      last_px: '67000',
+      last_px: side === 'BUY' ? '67000' : '66950',
       commission: '5',
       commission_currency: 'USDT',
       ts_event: ts,
     })
     const fills: ReturnType<typeof fill>[] = []
-    const flat = () => fake.push(bridgeFrame({ positions: [], fills: [...fills] }))
+    const instruments = [
+      { instrument_id: 'BTC-USDT-SWAP.OKX', multiplier: '1', price_increment: '0.1', size_increment: '0.01' },
+    ]
+    const flat = () => fake.push(bridgeFrame({ instruments, positions: [], fills: [...fills] }))
     flat()
     for (const round of [1, 2]) {
       const opened = 1_790_000_000_000 + round * 60_000
