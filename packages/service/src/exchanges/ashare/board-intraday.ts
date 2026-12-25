@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A 股板块盘中轮动的分钟快照存档（TSP L16、复盘吧 Z103）：板块资金流向（cn.fundFlow，新浪那一套板块：平均涨跌幅、流入、流出、净流入）
-// 上游只给此刻的一张表，不存就没有盘中走势。这里在交易时段每分钟取一份、存下来，由它算出三个数据集（wire/cn/board-intraday.ts，算法在
+// 上游只给此刻的一张表，不存就没有盘中走势。这里在交易时段每分钟取一份、存下来，由它算出四个数据集（wire/cn/board-intraday.ts，算法在
 // market 的 cn-board-intraday.ts）。做法同日序列存档（day-series.ts）与盘中分钟序列（#2374 的 intraday-series.ts）：
-// - 包在数据源适配器外面（withBoardIntraday）：不改 ashare/index.ts；源本身声明了这三个数据集（模拟源）就原样透传。
+// - 包在数据源适配器外面（withBoardIntraday）：不改 ashare/index.ts；源本身声明了这几个数据集（模拟源）就原样透传。
 // - 什么时候取：交易日（isTradingDay）北京时间 09:30–15:00 含两头、外加 15:01 那一轮（收盘那一分钟的表），每分钟一轮，概念、行业各问一次。
-//   依据：cn.fundFlow 的能力声明是 60 秒刷新、上游表盘中缓存 60 秒（sina-flow.ts 的 LIVE_TTL），再勤取到的也是同一张，推导。
+//   依据：cn.fundFlow 的能力声明是 60 秒刷新、上游表盘中缓存 50 秒（sina-flow.ts 的 LIVE_TTL），再勤取到的也是同一张，推导。
 //   新浪限频按 IP（sina-flow.ts 文件头）：每分钟两次走它已有的串行请求口，跟看板上「资金流向」格子共用缓存；限频的余量没实测，待定（测量票 #2676）。
+// - 新旧：新浪几台机器的缓存不一样新，刚开盘十来分钟还会给上一个交易日的表（2026-12-25 实测）。存的时候照存，读的时候换成
+//   手上最新的一份（cn-board-intraday.ts 的 dropStale）；09:00 到 09:30 之间先存一份当底，认得出「还是昨天的」。
 // - 哪一分钟：表的 asOf 落到的那一分钟（不是定时器响的那一分钟）；不在今天的交易时段里的不存；同一分钟只存一份（先存的留着，读的时候按后存的去重）。
 // - 存档：数据目录 ashare/board-intraday/{日期}/{concept|industry}.ndjson，一分钟一行追加（{time, capturedAt, rows: [[代码, 名字, 涨跌幅, 净流入, 成交额]]}），
 //   崩了只丢最后半行，读的时候跳过读不出的行。没给数据目录就只在内存里。成交额 = 流入 + 流出（新浪页面没写两者之和是不是成交额，待核对，#2676）。
@@ -16,6 +18,7 @@ import { appendFile, mkdir, readFile, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   boardIntradayTable,
+  dropStale,
   floorMinute,
   inSession,
   type BoardReading,
@@ -23,7 +26,11 @@ import {
 } from '@katanaview/market/cn-board-intraday'
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { CN_BOARD_TYPES, type CnBoardType } from '@katanaview/market/wire/cn/boards'
-import { CN_BOARD_INTRADAY_DATASETS, type CnBoardIntradayParams } from '@katanaview/market/wire/cn/board-intraday'
+import {
+  CN_BOARD_INTRADAY_DATASETS,
+  type CnBoardIntradayParams,
+  type CnBoardRelayParams,
+} from '@katanaview/market/wire/cn/board-intraday'
 import { CN_FUND_FLOW } from '@katanaview/market/wire/cn/flows'
 import { describeDataset, type DatasetRow } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
@@ -175,12 +182,34 @@ export function readingOf(row: DatasetRow): BoardReading | null {
   }
 }
 
+const readingsOf = (rows: readonly DatasetRow[]): BoardReading[] =>
+  rows.flatMap((row) => {
+    const reading = readingOf(row)
+    return reading ? [reading] : []
+  })
+
 const isOurs = (dataset: string) => CN_BOARD_INTRADAY_DATASETS.some((definition) => definition.id === dataset)
+/**
+ * 认新旧要把出现过的几版两两比过，存满一天约 50 毫秒（2026-12-25 本机实测 242 份 × 181 个板块）；几个格子每分钟都来读，
+ * 没存进新的就用上次认好的。
+ */
+const settled = new WeakMap<readonly BoardSnapshot[], { count: number; fresh: BoardSnapshot[] }>()
+function freshOf(stored: readonly BoardSnapshot[]): BoardSnapshot[] {
+  const hit = settled.get(stored)
+  if (hit?.count === stored.length) return hit.fresh
+  const fresh = dropStale(stored)
+  settled.set(stored, { count: stored.length, fresh })
+  return fresh
+}
+
+/** 开盘前多少分钟里存底。 */
+const BASE_MIN = 30
+const openOf = (date: string) => Date.parse(`${date}T09:30:00Z`) - BEIJING
 const hhmm = (time: number) => new Date(time + BEIJING).toISOString().slice(11, 16)
 
 export type BoardIntradayOptions = { store: BoardIntradayStore; log?: (message: string, error?: unknown) => void }
 
-/** 一个适配器包上板块盘中快照：数据源对象一打开就开始在盘中每分钟存；三个数据集由存下的快照算。 */
+/** 一个适配器包上板块盘中快照：数据源对象一打开就开始在盘中每分钟存；这几个数据集由存下的快照算。 */
 export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntradayOptions): SourceAdapter {
   const { store, log } = options
   const declares = (id: string) => adapter.info().datasets?.some((spec) => spec.id === id) ?? false
@@ -217,16 +246,21 @@ export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntraday
       let prunedFor = ''
       let round: Promise<void> | null = null
 
+      /** 开盘前存一份当底：这时给的一定是上一个交易日的表。时间写取的那一分钟，读的时候凭它不在交易时段里认出来。 */
+      async function captureBase(type: CnBoardType, today: string, now: number) {
+        if ((await store.load(today, type)).length > 0) return
+        const table = await runInBackground(() => query(CN_FUND_FLOW.id, { type }, new AbortController().signal))
+        const rows = readingsOf(table.rows)
+        if (rows.length > 0) await store.append(today, type, { time: floorMinute(now), capturedAt: now, rows })
+      }
+
       async function capture(type: CnBoardType, today: string) {
         const table = await runInBackground(() => query(CN_FUND_FLOW.id, { type }, new AbortController().signal))
         const minute = floorMinute(table.asOf)
         if (beijingDate(minute) !== today || !inSession(minute)) return
         const stored = await store.load(today, type)
         if (stored.some((snapshot) => snapshot.time === minute)) return
-        const rows = table.rows.flatMap((row) => {
-          const reading = readingOf(row)
-          return reading ? [reading] : []
-        })
+        const rows = readingsOf(table.rows)
         if (rows.length === 0) throw new Error('板块资金流向是空表')
         await store.append(today, type, { time: minute, capturedAt: clock.now(), rows })
         lastError.delete(type)
@@ -236,7 +270,8 @@ export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntraday
         const now = clock.now()
         const today = beijingDate(now)
         if (!isTradingDay(today, 'cn')) return
-        if (!inSession(now) && !inSession(now - MINUTE)) return
+        const early = now >= openOf(today) - BASE_MIN * MINUTE && now < openOf(today)
+        if (!early && !inSession(now) && !inSession(now - MINUTE)) return
         if (prunedFor !== today) {
           prunedFor = today
           const removed = await store.prune(RETAIN_DAYS)
@@ -244,7 +279,7 @@ export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntraday
         }
         for (const type of CN_BOARD_TYPES) {
           try {
-            await capture(type, today)
+            await (early ? captureBase(type, today, now) : capture(type, today))
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error)
             lastError.set(type, message)
@@ -273,7 +308,7 @@ export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntraday
           const parsed = definition.params.safeParse(params)
           if (!parsed.success)
             throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-          const args = parsed.data as CnBoardIntradayParams
+          const args = parsed.data as CnBoardIntradayParams & Pick<CnBoardRelayParams, 'minutes'>
           const now = clock.now()
           const today = beijingDate(now)
           const local = new Date(now + BEIJING)
@@ -282,8 +317,11 @@ export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntraday
           if (date > today || (date === today && !opened))
             throw new BoardIntradayError('not_ready', `${date} 09:30 开盘后才有第一份板块盘中快照`)
           if (!isTradingDay(date, 'cn')) throw new BoardIntradayError('non_trading_day', `${date} 不是交易日`)
-          const snapshots = await store.load(date, args.type)
+          const stored = await store.load(date, args.type)
+          const snapshots = freshOf(stored)
           if (snapshots.length === 0) {
+            if (date === today && stored.some((snapshot) => inSession(snapshot.time)))
+              throw new BoardIntradayError('not_ready', '上游给的还是上一个交易日的板块资金流向，过几分钟再看')
             if (date === today) {
               const why = lastError.get(args.type)
               throw new BoardIntradayError(

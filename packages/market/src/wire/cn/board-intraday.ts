@@ -4,10 +4,10 @@ import type { DatasetDefinition, DatasetField } from '../dataset.ts'
 import { CN_BOARD_TYPES } from './boards.ts'
 import { cnTradeDateParams } from './pools.ts'
 
-// A 股板块盘中轮动的三个标准数据集（TSP L16、复盘吧 Z103）：板块 × 分钟的累计涨跌幅与净流入曲线、切换走势、带派生量的榜单。
+// A 股板块盘中轮动的四个标准数据集（TSP L16、复盘吧 Z103、#3124）：板块 × 分钟的累计涨跌幅与净流入曲线、切换走势、带派生量的榜单、领涨接力。
 // 原料是板块资金流向（cn.fundFlow，新浪的一套板块：涨跌幅是成分等权的平均涨跌幅，净流入是全部成交的「流入 − 流出」）在盘中每分钟的快照，
 // 由本机服务在交易时段里存（上游只给此刻的一张表，不存就没有）。派生量的口径照 tick-stock-panel 的 sector_rotation.py 文件头（MIT，2026-12-05 读），
-// 算法在 cn-board-intraday.ts，三个数据集共用。名字与列名用英文（决策记录 0034）。
+// 算法在 cn-board-intraday.ts，四个数据集共用。名字与列名用英文（决策记录 0034）。
 // PIT：每行的 time 是那一分钟（数据时点），availableAt 是服务存下那份快照的时刻（可用时刻）；表的 asOf 是最后一分钟、availableAt 是它存下的时刻。
 
 const field = (
@@ -130,4 +130,49 @@ export const CN_BOARD_INTRADAY_RANK: DatasetDefinition<typeof cnBoardDayParams> 
   ],
 }
 
-export const CN_BOARD_INTRADAY_DATASETS = [CN_BOARD_INTRADAY, CN_BOARD_ROTATION, CN_BOARD_INTRADAY_RANK] as const
+/** 领涨接力看「近几分钟」：可选的几档。30 是 TSP 活跃度的窗口、60 是它切换走势的对照窗口（sector_rotation.py，MIT），10 给开盘那一段用（待定，#3124）。 */
+export const CN_BOARD_RELAY_WINDOWS = [10, 30, 60] as const
+/** 领涨接力最多给几行：当过第一的板块比它还多时，舍掉领得最少的。一行约 4 KB，40 行约 160 KB，推导。 */
+export const CN_BOARD_RELAY_MAX_LIMIT = 40
+
+export const cnBoardRelayParams = z
+  .object({
+    ...common,
+    /** 近几个交易分钟涨得最多算领涨，默认 30。 */
+    minutes: z.union(CN_BOARD_RELAY_WINDOWS.map((value) => z.literal(value))).optional(),
+    /** 至少给几个板块，默认 16：当过第一的都给，不够的拿近几分钟涨幅冲得最高的补。 */
+    limit: z.number().int().min(1).max(CN_BOARD_RELAY_MAX_LIMIT).optional(),
+  })
+  .strict()
+export type CnBoardRelayParams = z.infer<typeof cnBoardRelayParams>
+
+/**
+ * 领涨接力：每一分钟，全部板块里「近 minutes 个交易分钟」涨得最多的那个在领（涨幅要大于 0，都不涨就没人领）。一个板块一行，当过第一的按第一次当上的先后排，后面是补的。
+ * 跟 cn.boardRotation 的 leader 不同：那是从昨收算的累计涨幅第一，一个高开的板块能领一整天；这里问的是「此刻钱在往哪儿推」。
+ * - minutes 不满时从当天最早一份快照算；往前那一份离得比 minutes 远 2 分钟以上（中间断了）时，那一分钟不算、也没人领。
+ * - leads：连着当第一的每一段，JSON `[[从, 到], …]`（交易分钟，09:30 是 0、11:30 与 13:00 都是 120、15:00 是 240，两头都含），不到一分钟的抖动照实在里面，要不要滤由看的人定。
+ * - trail：JSON `[[交易分钟, 涨跌幅, 近 minutes 分钟的涨幅], …]`（%），缺的分钟没有那一格，算不出的涨幅是 null。
+ * - leadMinutes：当第一的快照份数（一分钟一份）。
+ */
+export const CN_BOARD_RELAY: DatasetDefinition<typeof cnBoardRelayParams> = {
+  id: 'cn.boardRelay',
+  name: 'Sector relay',
+  shape: 'table',
+  params: cnBoardRelayParams,
+  fields: [
+    field('code', 'Code', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('leadMinutes', 'Minutes in the lead', 'number', 'value', 'min'),
+    field('changePercent', 'Change', 'number', 'percent', PERCENT),
+    field('netInflow', 'Net inflow', 'number', 'value', CNY),
+    field('leads', 'Leads', 'text', 'category'),
+    field('trail', 'Trail', 'text', 'category'),
+  ],
+}
+
+export const CN_BOARD_INTRADAY_DATASETS = [
+  CN_BOARD_INTRADAY,
+  CN_BOARD_ROTATION,
+  CN_BOARD_INTRADAY_RANK,
+  CN_BOARD_RELAY,
+] as const

@@ -76,6 +76,7 @@ export const DATASET_TRUST = {
   'cn.boardIntraday': { trust: 'platform', name: msg`板块盘中曲线` },
   'cn.boardRotation': { trust: 'platform', name: msg`板块切换走势` },
   'cn.boardIntradayRank': { trust: 'platform', name: msg`盘中板块榜` },
+  'cn.boardRelay': { trust: 'platform', name: msg`板块领涨接力` },
   // 周期与主线（cycle.ts）：阶段、阶段段、连板梯队、异动边缘是本机按行情算出来的枚举与数；板块名与简称是上游的行情分类名，同 cn.boards。
   'cn.marketPhase': { trust: 'platform', name: msg`市场阶段` },
   'cn.phaseSegments': { trust: 'platform', name: msg`阶段分段` },

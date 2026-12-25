@@ -360,6 +360,12 @@ msgstr "{0} 分钟前"
 msgid "{0} 只"
 msgstr "{0} 只"
 
+#. placeholder {0}: stat.total
+#. placeholder {1}: stat.up
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "{0} 回 {1} 回涨"
+msgstr "{0} 回 {1} 回涨"
+
 #. placeholder {0}: row.streak
 #: src/analysis/adapters/SealBookView.tsx
 msgid "{0} 天"
@@ -381,6 +387,11 @@ msgstr "{0} 对比 {1}"
 #: src/connections/agent/alice-sim.ts
 msgid "{0} 封在第 {1} 板。"
 msgstr "{0} 封在第 {1} 板。"
+
+#. placeholder {0}: Math.max(0.1, Math.floor(left * 100 + 1e-9) / 10).toFixed(1)
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "{0} 成"
+msgstr "{0} 成"
 
 #. placeholder {0}: rotationAt.clock
 #. placeholder {1}: Math.round(rotationAt.value * 100)
@@ -440,6 +451,16 @@ msgstr "{0} 格：{1}{2}"
 #: src/shell/settings/McpTokens.tsx
 msgid "{0} 每分钟上限"
 msgstr "{0} 每分钟上限"
+
+#. placeholder {0}: clockOfPull(at)
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "{0} 没人领"
+msgstr "{0} 没人领"
+
+#. placeholder {0}: clockOfPull(at)
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "{0} 没取到"
+msgstr "{0} 没取到"
 
 #. placeholder {0}: day.date.slice(5)
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -526,6 +547,11 @@ msgstr "{0} 账户"
 #: src/workspace/backup/backup-entries.ts
 msgid "{0} 账户的记录由适配器写，不从文件导入"
 msgstr "{0} 账户的记录由适配器写，不从文件导入"
+
+#. placeholder {0}: clockOfPull(at)
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "{0} 还没有封住的票"
+msgstr "{0} 还没有封住的票"
 
 #. placeholder {0}: preview.id
 #: src/shell/connections/ImportPreview.tsx
@@ -662,8 +688,10 @@ msgstr "{0}/分"
 msgid "{0}填得不对。"
 msgstr "{0}填得不对。"
 
+#. placeholder {0}: mark.streak
 #. placeholder {0}: member.streak
 #. placeholder {0}: stock.streak
+#: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "{0}板"
 msgstr "{0}板"
@@ -1079,6 +1107,10 @@ msgstr "{head}：{0}"
 msgid "{hidden} 句没显示。"
 msgstr "{hidden} 句没显示。"
 
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "{hold} 分"
+msgstr "{hold} 分"
+
 #: src/shell/agents/handover-model.ts
 msgid "{hours, plural, other {离开 # 小时}}"
 msgstr "{hours, plural, other {离开 # 小时}}"
@@ -1208,6 +1240,10 @@ msgstr "{label}的时刻"
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.badChars"
 msgstr "{label}里有不该有的字符（只能是可见的 ASCII）"
+
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "{led} 分"
+msgstr "{led} 分"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1550,6 +1586,19 @@ msgstr "{pending}新增 {length} 条"
 msgid "ledger.prov.added"
 msgstr "{pending}新增 {length} 条{label}"
 
+#. placeholder {0}: props.marks.length
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "{picked} 涨停 {0} 只"
+msgstr "{picked} 涨停 {0} 只"
+
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "{picked}：今天没有涨停"
+msgstr "{picked}：今天没有涨停"
+
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "{picked}：正在读取"
+msgstr "{picked}：正在读取"
+
 #: src/analysis/definition.ts
 msgid "{pointer}：函数调用要写成 { \"@call\": \"名字\", \"args\": … }，不是 { \"call\": … }：A2UI 1.0 的绑定键都带 @，不带 @ 的当成普通对象，不会调用函数"
 msgstr "{pointer}：函数调用要写成 { \"@call\": \"名字\", \"args\": … }，不是 { \"call\": … }：A2UI 1.0 的绑定键都带 @，不带 @ 的当成普通对象，不会调用函数"
@@ -1722,6 +1771,10 @@ msgstr "{source} 账户还没有接场所"
 #: src/analysis/brief/book.ts
 msgid "{target} 不是交易日"
 msgstr "{target} 不是交易日"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "{tenths} 成"
+msgstr "{tenths} 成"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
@@ -4720,6 +4773,11 @@ msgstr "一条提示显示几秒"
 msgid "一样大"
 msgstr "一样大"
 
+#. placeholder {0}: answer.usual
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "一棒一般 {0} 分"
+msgstr "一棒一般 {0} 分"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.cashflow.tooMany"
@@ -5255,6 +5313,11 @@ msgstr "不用代理"
 #: src/connections/agent/alice-sim.ts
 msgid "不画"
 msgstr "不画"
+
+#. placeholder {0}: answer.thin.total
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "不稳的 {0} 只"
+msgstr "不稳的 {0} 只"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
@@ -6422,6 +6485,11 @@ msgstr "会念："
 msgid "panel.aliceSession.title"
 msgstr "会话"
 
+#. placeholder {0}: answer.legs
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "传了 {0} 棒"
+msgstr "传了 {0} 棒"
+
 #: src/shell/settings/RefreshSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "传输压缩"
@@ -6639,6 +6707,7 @@ msgid "债券"
 msgstr "债券"
 
 #: src/analysis/adapters/SealBookView.tsx
+#: src/analysis/adapters/SealHoldView.tsx
 msgid "假封"
 msgstr "假封"
 
@@ -6705,6 +6774,7 @@ msgstr "停止重放"
 #: src/analysis/adapters/CnEventsView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/adapters/SealBookView.tsx
+#: src/analysis/adapters/SealHoldView.tsx
 msgid "停牌"
 msgstr "停牌"
 
@@ -7283,6 +7353,10 @@ msgstr "再运行一次 KATANA 程序，它会打开一个新的登录链接（�
 msgid "最后一次取到盘口的时刻（北京时间）"
 msgstr "最后一次取到盘口的时刻（北京时间）"
 
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "最后一次接棒到这一刻"
+msgstr "最后一次接棒到这一刻"
+
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "最后封板"
@@ -7551,6 +7625,7 @@ msgstr "净利润 ÷ 营业收入"
 msgid "净利率"
 msgstr "净利率"
 
+#: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -8114,6 +8189,14 @@ msgstr "剧本只能在界面上建、改、删"
 #: packages/ledger/src/actions.ts
 msgid "ledger.playbook.needsName"
 msgstr "剧本要有名字（1 到 64 个字）"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "剩"
+msgstr "剩"
+
+#: src/analysis/seal-book-tool.ts
+msgid "剩几成 = 此刻封单额 ÷ 今天到此刻最多的时候。真封：对面在板价上清空、本方板价上有封单；否则是假封。封单额 = 封单量 × 板价。"
+msgstr "剩几成 = 此刻封单额 ÷ 今天到此刻最多的时候。真封：对面在板价上清空、本方板价上有封单；否则是假封。封单额 = 封单量 × 板价。"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "加仓"
@@ -8914,6 +8997,10 @@ msgstr "另见：{0}"
 msgid "只"
 msgstr "只"
 
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "只不稳"
+msgstr "只不稳"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.entriesStopped"
@@ -8940,6 +9027,11 @@ msgstr "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板�
 #: src/analysis/RawDataView.tsx
 msgid "只取一次"
 msgstr "只取一次"
+
+#. placeholder {0}: clockOfPull(at)
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "只在 {0} 不稳"
+msgstr "只在 {0} 不稳"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
@@ -9382,6 +9474,22 @@ msgstr "名称"
 msgid "名称最多 64 字"
 msgstr "名称最多 64 字"
 
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "后来炸"
+msgstr "后来炸"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "后来炸了 {n}"
+msgstr "后来炸了 {n}"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "后来翘"
+msgstr "后来翘"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "后来翘了 {n}"
+msgstr "后来翘了 {n}"
+
 #: src/analysis/pine/session-stats.ts
 msgid "后面的 K 线突破第一根的最高价"
 msgstr "后面的 K 线突破第一根的最高价"
@@ -9657,6 +9765,10 @@ msgstr "回到中间"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.scrollToRealtime.name"
 msgstr "回到最新一根"
+
+#: src/analysis/adapters/DayScrub.tsx
+msgid "回到现在"
+msgstr "回到现在"
 
 #: src/analysis/cite-source.ts
 msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
@@ -10896,6 +11008,14 @@ msgstr "封住"
 msgid "封单"
 msgstr "封单"
 
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "封单剩不到"
+msgstr "封单剩不到"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "封单剩不到几成算不稳"
+msgstr "封单剩不到几成算不稳"
+
 #: src/analysis/adapters/SealBookView.tsx
 msgid "封单走势"
 msgstr "封单走势"
@@ -10907,10 +11027,15 @@ msgstr "封单量"
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/adapters/SealBookView.tsx
+#: src/analysis/adapters/SealHoldView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "封单额"
 msgstr "封单额"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "封得牢吗"
+msgstr "封得牢吗"
 
 #: src/analysis/ashare-tools.ts
 msgid "封成比"
@@ -12215,6 +12340,11 @@ msgstr "建这个工作区的那份「我的模板」已经删掉了"
 msgid "建这个工作区的那份「我的模板」读不出来了"
 msgstr "建这个工作区的那份「我的模板」读不出来了"
 
+#. placeholder {0}: item.opens
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "开 {0}"
+msgstr "开 {0}"
+
 #. placeholder {0}: LEVEL_NAMES[level]
 #: src/shell/agents/AgentRow.tsx
 msgid "开为「{0}」"
@@ -12252,6 +12382,7 @@ msgstr "开户费率"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
+#: src/analysis/adapters/SealHoldView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "开板"
 msgstr "开板"
@@ -13346,6 +13477,10 @@ msgstr "拒绝"
 msgid "拖向恐慌：{0}"
 msgstr "拖向恐慌：{0}"
 
+#: src/analysis/adapters/DayScrub.tsx
+msgid "拖时间往回看"
+msgstr "拖时间往回看"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noMarkPrice"
@@ -13659,6 +13794,10 @@ msgstr "排除 ST 与北交所"
 msgid "排除题材"
 msgstr "排除题材"
 
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "接了 {turns} 次棒"
+msgstr "接了 {turns} 次棒"
+
 #: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
 msgid "接受"
@@ -13678,6 +13817,27 @@ msgstr "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
 #: src/shell/connections/ConnectionForm.tsx
 msgid "接口"
 msgstr "接口"
+
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "接棒后"
+msgstr "接棒后"
+
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "接棒时跟，下一棒来就走"
+msgstr "接棒时跟，下一棒来就走"
+
+#. placeholder {0}: clockOfPull(at)
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "接棒时跟，拿到 {0}"
+msgstr "接棒时跟，拿到 {0}"
+
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "接棒时跟，拿到收盘"
+msgstr "接棒时跟，拿到收盘"
+
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "接棒时跟，拿到现在"
+msgstr "接棒时跟，拿到现在"
 
 #: src/connections/agent/alice-sim.ts
 msgid "接着查。"
@@ -14875,6 +15035,7 @@ msgstr "明日验证"
 msgid "明日验证没有条件"
 msgstr "明日验证没有条件"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "明细"
 msgstr "明细"
@@ -15038,6 +15199,7 @@ msgstr "暂停"
 msgid "暂停"
 msgstr "暂停"
 
+#: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "曲线"
@@ -15127,6 +15289,7 @@ msgid "有的指数上游不给报价时刻（写「—」），上游没有的�
 msgstr "有的指数上游不给报价时刻（写「—」），上游没有的指数也占一行、数是「—」。已收盘的市场写的是它收盘那一刻。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
 
 #. placeholder {0}: props.incomplete
+#: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "有缺的分钟（照实断开，不补）：{0}"
 msgstr "有缺的分钟（照实断开，不补）：{0}"
@@ -15965,6 +16128,7 @@ msgstr "板块盘中轮动"
 msgid "板块矩阵"
 msgstr "板块矩阵"
 
+#: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
@@ -15976,6 +16140,11 @@ msgstr "板块类型"
 #: src/connections/sources/dataset-names.ts
 msgid "板块资金流向"
 msgstr "板块资金流向"
+
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "板块领涨接力"
+msgstr "板块领涨接力"
 
 #: src/analysis/ashare-tools.ts
 msgid "板型"
@@ -16228,6 +16397,7 @@ msgstr "检测日志：还没有"
 msgid "检测结果"
 msgstr "检测结果"
 
+#: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/ashare-tools.ts
@@ -16700,6 +16870,10 @@ msgstr "正在装进来并读清单…"
 msgid "正在读…"
 msgstr "正在读…"
 
+#: src/analysis/board-rotation-catalog.tsx
+msgid "正在读取"
+msgstr "正在读取"
+
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在读新权限…"
 msgstr "正在读新权限…"
@@ -17053,6 +17227,11 @@ msgstr "没勾的只是不念，提示与收件箱照旧"
 msgid "没卸载成：连不上本机服务"
 msgstr "没卸载成：连不上本机服务"
 
+#: src/analysis/adapters/BoardRelayView.tsx
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "没取到"
+msgstr "没取到"
+
 #: src/analysis/adapters/CloseCompareView.tsx
 msgid "没变"
 msgstr "没变"
@@ -17082,6 +17261,10 @@ msgstr "没存到的日子写「—」，悬停日期看缺什么。炸板率 = 
 #: src/shell/connections/SourcesImport.tsx
 msgid "没导入的"
 msgstr "没导入的"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "没封"
+msgstr "没封"
 
 #: src/analysis/cycle-tools.ts
 msgid "没封住"
@@ -17754,6 +17937,11 @@ msgstr "没能拒绝：{0}"
 msgid "没能进入工作台：{enterError}"
 msgstr "没能进入工作台：{enterError}"
 
+#. placeholder {0}: answer.thick.total
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "没薄过 {0} 回"
+msgstr "没薄过 {0} 回"
+
 #: src/shell/settings/McpTokens.tsx
 msgid "没被限过"
 msgstr "没被限过"
@@ -18135,6 +18323,7 @@ msgstr "涨幅榜"
 msgid "涨平跌家数、涨停炸板跌停、最高板、成交额与十一档涨跌分布合成一条；没有来源的读数写「—」并带原因"
 msgstr "涨平跌家数、涨停炸板跌停、最高板、成交额与十一档涨跌分布合成一条；没有来源的读数写「—」并带原因"
 
+#: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "涨跌"
 msgstr "涨跌"
@@ -18394,6 +18583,10 @@ msgstr "源文回退"
 msgid "源码"
 msgstr "源码"
 
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "满"
+msgstr "满"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "满一年"
@@ -18410,6 +18603,14 @@ msgstr "火箭发射"
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "炸"
 msgstr "炸"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "炸了"
+msgstr "炸了"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "炸了 {n}"
+msgstr "炸了 {n}"
 
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
@@ -18490,6 +18691,10 @@ msgstr "点一下水面，喂鱼"
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "点一个板块看成分"
 msgstr "点一个板块看成分"
+
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "点一行，看这个板块今天谁涨停"
+msgstr "点一行，看这个板块今天谁涨停"
 
 #: src/analysis/ashare-tools.ts
 msgid "点位"
@@ -18635,6 +18840,7 @@ msgstr "现价 {0}"
 msgid "现价还没到"
 msgstr "现价还没到"
 
+#: src/analysis/adapters/DayScrub.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
@@ -18664,6 +18870,10 @@ msgstr "现在是盘后固定价格交易时段（15:05–15:30），按固定�
 #: packages/service/src/exchanges/qmt/venue.ts
 msgid "service.qmt.notCancellable"
 msgstr "现在是集合竞价不能撤单的时段（开盘 09:20–09:30、收盘 14:57–15:00）"
+
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "现在没人领"
+msgstr "现在没人领"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "现在没有联网，联网以后再检查。"
@@ -18780,6 +18990,12 @@ msgstr "画图 Worker"
 #: src/shell/menus/QuickSearch.tsx
 msgid "画图工具"
 msgstr "画图工具"
+
+#: src/analysis/adapters/BoardRelayView.tsx
+#: src/analysis/adapters/BoardRotationView.tsx
+#: src/analysis/adapters/SealBookView.tsx
+msgid "画法"
+msgstr "画法"
 
 #: src/shell/settings/settings-pages.ts
 msgid "界面与操作"
@@ -19025,6 +19241,14 @@ msgstr "看 {0} 「{1}」的涨停个股"
 msgid "看了 {0} 条公告"
 msgstr "看了 {0} 条公告"
 
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "看哪一刻的封单"
+msgstr "看哪一刻的封单"
+
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "看哪一刻领到谁"
+msgstr "看哪一刻领到谁"
+
 #: src/analysis/ashare-tools.ts
 msgid "看哪一类"
 msgstr "看哪一类"
@@ -19072,6 +19296,10 @@ msgstr "看表"
 msgid "hotkey.watchlist.finInfo.name"
 msgstr "看财务格的出处"
 
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "看近几分钟的涨幅"
+msgstr "看近几分钟的涨幅"
+
 #: src/analysis/brief/resolve.ts
 msgid "看那一行在不在，要写 key"
 msgstr "看那一行在不在，要写 key"
@@ -19089,10 +19317,6 @@ msgstr "真实成交"
 #: src/analysis/adapters/SealBookView.tsx
 msgid "真封"
 msgstr "真封"
-
-#: src/analysis/seal-book-tool.ts
-msgid "真封：对面在板价上清空、本方板价上有封单；否则是假封。封单额 = 封单量 × 板价。"
-msgstr "真封：对面在板价上清空、本方板价上有封单；否则是假封。封单额 = 封单量 × 板价。"
 
 #: src/connections/agent/alice-sim.ts
 msgid "真正的分析要连上本机的 OpenAlice。"
@@ -19280,6 +19504,11 @@ msgstr "税收"
 #: src/analysis/cycle-tools.ts
 msgid "稳定"
 msgstr "稳定"
+
+#. placeholder {0}: answer.thick.total
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "稳的 {0} 只"
+msgstr "稳的 {0} 只"
 
 #: src/analysis/brief/book.ts
 msgid "稿件没存上：{reason}"
@@ -19521,6 +19750,14 @@ msgstr "筹资活动现金流净额"
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.1"
 msgstr "简单交易模式"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "算不稳"
+msgstr "算不稳"
+
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "算接棒"
+msgstr "算接棒"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgctxt "tooltip"
@@ -20077,6 +20314,14 @@ msgstr "美股实时行情。账户、持仓和订单只读，不可下单。"
 msgid "美股行情与账户同步 · 只读"
 msgstr "美股行情与账户同步 · 只读"
 
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "翘了"
+msgstr "翘了"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "翘了 {n}"
+msgstr "翘了 {n}"
+
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "翘板"
@@ -20530,6 +20775,12 @@ msgstr "营收预期"
 msgid "ledger.store.saveFailed"
 msgstr "落盘失败，这次改动没有生效（{error}）"
 
+#. placeholder {0}: answer.thin.total
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "薄过 {0} 回"
+msgstr "薄过 {0} 回"
+
+#: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
@@ -21892,6 +22143,11 @@ msgstr "跳过的 {0, plural, other {# 项}}"
 msgid "hotkey.chart.goToDate.name"
 msgstr "转到日期"
 
+#: src/analysis/adapters/BoardRelayView.tsx
+#: src/analysis/adapters/BoardRotationView.tsx
+msgid "轮到谁"
+msgstr "轮到谁"
+
 #. placeholder {0}: item.poll
 #: src/shell/connections/CapabilityTable.tsx
 msgid "轮询，间隔 {0} 秒"
@@ -22099,6 +22355,14 @@ msgstr "近 {days} 日在池（天）"
 msgid "近 {days} 日池回溯（■ 在池 □ 不在 · 缺数）"
 msgstr "近 {days} 日池回溯（■ 在池 □ 不在 · 缺数）"
 
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "近 {drawn} 分涨得最多，连着"
+msgstr "近 {drawn} 分涨得最多，连着"
+
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "近 {minutes} 分"
+msgstr "近 {minutes} 分"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "近 {stripDays} 日池回溯"
 msgstr "近 {stripDays} 日池回溯"
@@ -22251,6 +22515,10 @@ msgstr "还没填网址"
 msgid "service.paper.quoteLoading"
 msgstr "还没收到 {ref} 的实时行情（算涨跌停价要昨收）：稍等一下再下"
 
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "还没有"
+msgstr "还没有"
+
 #: src/shell/agents/AgentsPane.tsx
 msgctxt "tooltip"
 msgid "还没有 Agent 连上来。连上后它会出现在这里，默认只能读界面状态；订单和台账补录永远要你确认。"
@@ -22310,6 +22578,10 @@ msgstr "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存�
 #: src/shell/settings/ImportHistory.tsx
 msgid "还没有导入过"
 msgstr "还没有导入过"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "还没有封住的票"
+msgstr "还没有封住的票"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "还没有扩展包"
@@ -22409,6 +22681,7 @@ msgid "这一天没有接近异常波动阈值的票"
 msgstr "这一天没有接近异常波动阈值的票"
 
 #: src/analysis/adapters/BoardRotationView.tsx
+#: src/analysis/board-rotation-catalog.tsx
 msgid "这一天没有板块盘中快照"
 msgstr "这一天没有板块盘中快照"
 
@@ -23395,6 +23668,10 @@ msgstr "连板梯队、风口题材、涨停池与回封、涨停时间流带原
 msgid "连板高度"
 msgstr "连板高度"
 
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "连着领够几分钟算接棒"
+msgstr "连着领够几分钟算接棒"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "连续在池"
 msgstr "连续在池"
@@ -24240,6 +24517,15 @@ msgstr "预测成交"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "预览：顶栏"
 msgstr "预览：顶栏"
+
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "领了"
+msgstr "领了"
+
+#. placeholder {0}: answer.now.minutes
+#: src/analysis/adapters/BoardRelayView.tsx
+msgid "领了 {0} 分"
+msgstr "领了 {0} 分"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/tools.ts

@@ -29,10 +29,20 @@ function manualClock(start: number) {
   return { clock, set: (time: number) => (now = time), tick: () => Promise.all(ticks.map((tick) => tick())) }
 }
 
+/** 上游缓存着的一版：几次来取都是同一张。 */
+const frozenRow = (total: number) => ({
+  code: 'gn_a',
+  name: '甲',
+  changePercent: total / 1000,
+  inflow: total,
+  outflow: 0,
+  netInflow: total,
+})
+
 /** 假的板块资金流向：两个板块，涨跌幅随分钟变；asOf 是此刻（同新浪：盘中是此刻）。 */
 function fakeUpstream(clock: ServiceClock) {
   const calls: string[] = []
-  const state = { fail: false, dirty: false }
+  const state: { fail: boolean; dirty: boolean; frozen: number | null } = { fail: false, dirty: false, frozen: null }
   const source: ServedSource = {
     query: async (dataset, params) => {
       calls.push(`${dataset}:${String(params.type)}`)
@@ -43,17 +53,20 @@ function fakeUpstream(clock: ServiceClock) {
         asOf: clock.now(),
         availableAt: clock.now(),
         source: { provider: 'fake', fallback: false },
-        rows: [
-          {
-            code: 'gn_a',
-            name: '甲',
-            changePercent: state.dirty ? 1700 : minute / 10,
-            inflow: 300,
-            outflow: 100,
-            netInflow: 200,
-          },
-          { code: 'gn_b', name: '乙', changePercent: -minute / 10, inflow: 100, outflow: null, netInflow: -50 },
-        ],
+        rows:
+          state.frozen !== null
+            ? [frozenRow(state.frozen)]
+            : [
+                {
+                  code: 'gn_a',
+                  name: '甲',
+                  changePercent: state.dirty ? 1700 : minute / 10,
+                  inflow: 300,
+                  outflow: 100,
+                  netInflow: 200,
+                },
+                { code: 'gn_b', name: '乙', changePercent: -minute / 10, inflow: 100, outflow: null, netInflow: -50 },
+              ],
       }
       return table
     },
@@ -86,33 +99,64 @@ const reasonOf = (promise: Promise<unknown>) =>
   )
 
 describe('板块盘中快照存档', () => {
-  it('能力声明加上三个数据集（源有 cn.fundFlow 时）', () => {
+  it('开盘前存一份当底；上游还在给昨天的表时写明，给了今天的就只用今天的', async () => {
+    const { source, set, tick, state } = setup(`${THU}T08:50:00`)
+    await tick()
+    state.frozen = 6019
+    set(at(`${THU}T09:26:00`))
+    await tick()
+    set(at(`${THU}T09:30:10`))
+    await tick()
+    const ask = () => source.query!('cn.boardIntraday', { type: 'concept' }, signal)
+    expect(await reasonOf(ask())).toEqual(['not_ready', '上游给的还是上一个交易日的板块资金流向，过几分钟再看'])
+    state.frozen = 334
+    set(at(`${THU}T09:31:10`))
+    await tick()
+    state.frozen = 6019
+    set(at(`${THU}T09:32:10`))
+    await tick()
+    const table = await ask()
+    // 09:32 拿到的是昨天的：停在 09:31，表的时刻不比内容新。
+    expect(new Set(table.rows.map((row) => row.time))).toEqual(new Set([at(`${THU}T09:31:00`)]))
+    expect(table.asOf).toBe(at(`${THU}T09:31:00`))
+    expect(table.source.incomplete).toContain('缺 1 分钟')
+  })
+  it('能力声明加上四个数据集（源有 cn.fundFlow 时）', () => {
     const { wrapped } = setup(`${THU}T09:00:00`)
     expect(wrapped.info().datasets?.map((spec) => spec.id)).toEqual([
       'cn.fundFlow',
       'cn.boardIntraday',
       'cn.boardRotation',
       'cn.boardIntradayRank',
+      'cn.boardRelay',
     ])
   })
 
-  it('只在交易时段取：开盘前、午休、周末不取；盘中每分钟概念与行业各一次，15:01 还取收盘那一分钟', async () => {
-    const run = setup(`${THU}T09:29:00`)
+  it('只在交易时段取：午休、周末不取，开盘前半小时里只取一份当底；盘中每分钟概念与行业各一次，15:01 还取收盘那一分钟', async () => {
+    const run = setup(`${THU}T08:50:00`)
     await run.tick()
     expect(run.calls).toEqual([])
-    run.set(at(`${THU}T09:30:10`))
+    run.set(at(`${THU}T09:28:00`))
+    await run.tick()
+    run.set(at(`${THU}T09:29:00`))
     await run.tick()
     expect(run.calls).toEqual(['cn.fundFlow:concept', 'cn.fundFlow:industry'])
+    run.set(at(`${THU}T09:30:10`))
+    await run.tick()
+    expect(run.calls).toHaveLength(4)
     run.set(at(`${THU}T12:00:00`))
     await run.tick()
-    expect(run.calls).toHaveLength(2)
+    expect(run.calls).toHaveLength(4)
     run.set(at(`${THU}T15:01:00`))
     await run.tick()
-    expect(run.calls).toHaveLength(4)
-    expect((await run.store.load(THU, 'concept')).map((s) => s.time)).toEqual([at(`${THU}T09:30:00`)])
+    expect(run.calls).toHaveLength(6)
+    expect((await run.store.load(THU, 'concept')).map((s) => s.time)).toEqual([
+      at(`${THU}T09:28:00`),
+      at(`${THU}T09:30:00`),
+    ])
     run.set(at('2026-10-24T10:00:00'))
     await run.tick()
-    expect(run.calls).toHaveLength(4)
+    expect(run.calls).toHaveLength(6)
   })
 
   it('同一分钟只存一份；存下的成交额是流入 + 流出，缺一样是空', async () => {

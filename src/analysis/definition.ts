@@ -158,7 +158,7 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
 /** 写了才查的显示数据的属性：Sparkline 画成 KPI 瓦片（display: tile，#669）时的数与变化，写了就得来自平台函数。 */
 const OPTIONAL_DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   Sparkline: ['value', 'change'],
-  BoardRotation: ['index'],
+  BoardRotation: ['index', 'relay', 'members', 'limitUp'],
   LimitDesk: ['broken', 'reasons', 'prevLimitUp'],
   TurnoverForecast: ['sentiment'],
 }

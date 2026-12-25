@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: '**New `cn.boardRelay` dataset.** For each minute of the session it finds the sector that rose most over the last 10, 30 or 60 minutes, and returns one row per sector with its spells in the lead and its minute-by-minute path.'
+time: 2026-12-25T01:22:00.1610806+08:00
