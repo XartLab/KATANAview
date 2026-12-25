@@ -147,7 +147,7 @@ msgstr "{instrument} 止损单不够：还有 {left} 没有保护。"
 msgid "{instrument} 这个仓位没有止损单，没有任何保护。"
 msgstr "{instrument} 这个仓位没有止损单，没有任何保护。"
 
-#: src/panels/run-center/AttentionList.tsx
+#: src/panels/run-center/ClaimConfirm.tsx
 msgid "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
 msgstr "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
 
@@ -297,6 +297,10 @@ msgstr "不能大于 {0}"
 msgid "不能小于 {0}"
 msgstr "不能小于 {0}"
 
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "之后策略可能会平掉这些仓"
+msgstr "之后策略可能会平掉这些仓"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
@@ -386,6 +390,14 @@ msgstr "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdown
 #: src/panels/run-center/MonitorView.tsx
 msgid "仓位（引擎原量）"
 msgstr "仓位（引擎原量）"
+
+#: src/panels/run-center/AttentionList.tsx
+msgid "仓位变了，没有发送。上面是现在的数量，看过再回答。"
+msgstr "仓位变了，没有发送。上面是现在的数量，看过再回答。"
+
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "仓位变了，没有发送。上面是现在的数量，看过再确认。"
+msgstr "仓位变了，没有发送。上面是现在的数量，看过再确认。"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "仓位还留着：{count} 个仓位没有在跑的策略管，止损不会再移动。"
@@ -823,6 +835,7 @@ msgstr "发给"
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -1062,7 +1075,7 @@ msgstr "备注"
 msgid "复盘品种"
 msgstr "复盘品种"
 
-#: src/panels/run-center/AttentionList.tsx
+#: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
@@ -1127,6 +1140,10 @@ msgstr "定时 {0}{1}，只在 A 股交易日"
 #: src/panels/run-center/run-center-model.ts
 msgid "实例"
 msgstr "实例"
+
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "实例 {id}"
+msgstr "实例 {id}"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "实例 {id} 不再下新单，撤掉没成交的入场单；止损和止盈留着。"
@@ -1208,6 +1225,7 @@ msgstr "实例订单"
 msgid "实例诊断"
 msgstr "实例诊断"
 
+#: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "实盘"
@@ -1584,6 +1602,10 @@ msgstr "待撤"
 msgid "快照过期，下面是最后一次读到的。"
 msgstr "快照过期，下面是最后一次读到的。"
 
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "快照过期，核对不了仓位，现在不能发"
+msgstr "快照过期，核对不了仓位，现在不能发"
+
 #: src/panels/run-center/AttentionList.tsx
 msgid "快照过期，现在有没有要处理的事不知道"
 msgstr "快照过期，现在有没有要处理的事不知道"
@@ -1697,6 +1719,10 @@ msgstr "执行端"
 msgid "找到对话"
 msgstr "找到对话"
 
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "把 {id} 上认不出来源的仓记到策略名下"
+msgstr "把 {id} 上认不出来源的仓记到策略名下"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "报告先进收件箱再推；静默期里不推。"
 msgstr "报告先进收件箱再推；静默期里不推。"
@@ -1779,8 +1805,12 @@ msgid "按状态"
 msgstr "按状态"
 
 #: src/panels/run-center/AttentionList.tsx
-msgid "接管：这些仓记到策略名下，之后由策略当自己的仓处理。"
-msgstr "接管：这些仓记到策略名下，之后由策略当自己的仓处理。"
+msgid "接管：这些仓记到策略名下，之后策略可能会平掉这些仓。"
+msgstr "接管：这些仓记到策略名下，之后策略可能会平掉这些仓。"
+
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "接管仓位"
+msgstr "接管仓位"
 
 #: src/panels/run-center/RunPushes.tsx
 #: src/panels/run-center/TaskForm.tsx
@@ -2229,6 +2259,7 @@ msgstr "查看订单追踪"
 msgid "模型"
 msgstr "模型"
 
+#: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
 msgstr "模拟盘"
@@ -2598,6 +2629,11 @@ msgstr "看表"
 msgid "看谁"
 msgstr "看谁"
 
+#: src/panels/run-center/AttentionList.tsx
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "看过新的数量了"
+msgstr "看过新的数量了"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
 msgstr "研究"
@@ -2623,6 +2659,10 @@ msgstr "确认全部已升级的提醒"
 msgid "确认关闭引擎进程"
 msgstr "确认关闭引擎进程"
 
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "确认接管"
+msgstr "确认接管"
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "确认放宽"
 msgstr "确认放宽"
@@ -2639,7 +2679,7 @@ msgstr "确认放宽限额"
 msgid "确认账户、品种和参数"
 msgstr "确认账户、品种和参数"
 
-#: src/panels/run-center/AttentionList.tsx
+#: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
@@ -2920,6 +2960,10 @@ msgstr "账户"
 msgid "账户 {0}"
 msgstr "账户 {0}"
 
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "账户 {account}"
+msgstr "账户 {account}"
+
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "账户 {account} 恢复后将重新下单。"
@@ -3109,6 +3153,10 @@ msgstr "这个服务没有推送渠道，推不了"
 #: src/panels/run-center/run-center-model.ts
 msgid "这个策略没有这项参数"
 msgstr "这个策略没有这项参数"
+
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "这些仓已经不在待认领里，没有发送。"
+msgstr "这些仓已经不在待认领里，没有发送。"
 
 #: src/panels/run-center/RunPushes.tsx
 msgid "这份报告还没推过"

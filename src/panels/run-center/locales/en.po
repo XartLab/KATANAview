@@ -147,7 +147,7 @@ msgstr "{instrument}: stop orders are too small; {left} is unprotected."
 msgid "{instrument} 这个仓位没有止损单，没有任何保护。"
 msgstr "{instrument}: this position has no stop order and no protection."
 
-#: src/panels/run-center/AttentionList.tsx
+#: src/panels/run-center/ClaimConfirm.tsx
 msgid "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
 msgstr "{instrumentId} · {direction} · quantity {size} · average price {avgPrice}"
 
@@ -297,6 +297,10 @@ msgstr "Must not exceed {0}"
 msgid "不能小于 {0}"
 msgstr "Must not be below {0}"
 
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "之后策略可能会平掉这些仓"
+msgstr "The strategy may close these positions afterwards"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
@@ -386,6 +390,14 @@ msgstr "Position {maxPosition} · Per order {maxOrderNotional} · Drawdown line 
 #: src/panels/run-center/MonitorView.tsx
 msgid "仓位（引擎原量）"
 msgstr "Position (engine units)"
+
+#: src/panels/run-center/AttentionList.tsx
+msgid "仓位变了，没有发送。上面是现在的数量，看过再回答。"
+msgstr "The position changed and nothing was sent. The current numbers are above; check them before you answer."
+
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "仓位变了，没有发送。上面是现在的数量，看过再确认。"
+msgstr "The position changed and nothing was sent. The current numbers are above; check them before you confirm."
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "仓位还留着：{count} 个仓位没有在跑的策略管，止损不会再移动。"
@@ -823,6 +835,7 @@ msgstr "Send to"
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -1062,7 +1075,7 @@ msgstr "Note"
 msgid "复盘品种"
 msgstr "Instrument to review"
 
-#: src/panels/run-center/AttentionList.tsx
+#: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
@@ -1127,6 +1140,10 @@ msgstr "Scheduled {0}{1}, A-share trading days only"
 #: src/panels/run-center/run-center-model.ts
 msgid "实例"
 msgstr "Instances"
+
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "实例 {id}"
+msgstr "Instance {id}"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "实例 {id} 不再下新单，撤掉没成交的入场单；止损和止盈留着。"
@@ -1208,6 +1225,7 @@ msgstr ""
 msgid "实例诊断"
 msgstr "Instance diagnostics"
 
+#: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "实盘"
@@ -1584,6 +1602,10 @@ msgstr ""
 msgid "快照过期，下面是最后一次读到的。"
 msgstr "The snapshot is stale; this is the last one read."
 
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "快照过期，核对不了仓位，现在不能发"
+msgstr "The snapshot is stale, so the positions cannot be checked and nothing can be sent now"
+
 #: src/panels/run-center/AttentionList.tsx
 msgid "快照过期，现在有没有要处理的事不知道"
 msgstr "Snapshot is stale: can't tell what needs attention"
@@ -1697,6 +1719,10 @@ msgstr "Execution"
 msgid "找到对话"
 msgstr "Find chats"
 
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "把 {id} 上认不出来源的仓记到策略名下"
+msgstr "Record the positions of unknown origin on {id} under the strategy"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "报告先进收件箱再推；静默期里不推。"
 msgstr "The report goes to the inbox first, then is pushed; nothing is pushed during a silence."
@@ -1779,8 +1805,12 @@ msgid "按状态"
 msgstr ""
 
 #: src/panels/run-center/AttentionList.tsx
-msgid "接管：这些仓记到策略名下，之后由策略当自己的仓处理。"
-msgstr "Adopt: these positions are recorded under the strategy, which then treats them as its own."
+msgid "接管：这些仓记到策略名下，之后策略可能会平掉这些仓。"
+msgstr "Adopt: these positions are recorded under the strategy, which may close them afterwards."
+
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "接管仓位"
+msgstr "Adopt positions"
 
 #: src/panels/run-center/RunPushes.tsx
 #: src/panels/run-center/TaskForm.tsx
@@ -2229,6 +2259,7 @@ msgstr ""
 msgid "模型"
 msgstr "Model"
 
+#: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
 msgstr "Paper"
@@ -2598,6 +2629,11 @@ msgstr "Show table"
 msgid "看谁"
 msgstr "Watch"
 
+#: src/panels/run-center/AttentionList.tsx
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "看过新的数量了"
+msgstr "I have seen the new numbers"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
 msgstr "Research"
@@ -2623,6 +2659,10 @@ msgstr ""
 msgid "确认关闭引擎进程"
 msgstr "Confirm shutting down the engine process"
 
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "确认接管"
+msgstr "Confirm adoption"
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "确认放宽"
 msgstr "Confirm loosening"
@@ -2639,7 +2679,7 @@ msgstr "Limits loosen confirmed"
 msgid "确认账户、品种和参数"
 msgstr "Check account, symbol and parameters"
 
-#: src/panels/run-center/AttentionList.tsx
+#: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
@@ -2920,6 +2960,10 @@ msgstr "Account"
 msgid "账户 {0}"
 msgstr "Account {0}"
 
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "账户 {account}"
+msgstr "Account {account}"
+
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "Resuming will place orders on account {account}."
@@ -3109,6 +3153,10 @@ msgstr "This service has no push channels, so nothing can be pushed."
 #: src/panels/run-center/run-center-model.ts
 msgid "这个策略没有这项参数"
 msgstr "This strategy has no such parameter"
+
+#: src/panels/run-center/ClaimConfirm.tsx
+msgid "这些仓已经不在待认领里，没有发送。"
+msgstr "These positions are no longer waiting to be claimed; nothing was sent."
 
 #: src/panels/run-center/RunPushes.tsx
 msgid "这份报告还没推过"

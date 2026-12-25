@@ -2,11 +2,24 @@
 import type { EngineInstance, EnginePosition, EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
 import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
-import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import type { ReactNode } from 'react'
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import type { EngineStore } from '../../connections/service/engine'
 import { activateLocale, i18n } from '../../i18n/i18n'
-import { attentionItems, claimsFor, heldPositions } from './attention-model'
+import { attentionItems, claimsFor, claimView, heldPositions, type ClaimView } from './attention-model'
+import { ClaimConfirm } from './ClaimConfirm'
 import { InstancesView } from './InstancesView'
+
+// 对话框走 portal，服务端渲染画不出来：就地画它的标题、正文和底栏。
+vi.mock('../../ui/ConsoleDialog', () => ({
+  ConsoleDialog: (props: { title: string; children: ReactNode; footer?: ReactNode }) => (
+    <div role="dialog">
+      {props.title}
+      {props.children}
+      {props.footer}
+    </div>
+  ),
+}))
 
 // 运行中心的「要处理」与实例行的持仓：只摆引擎给的事实，不相加、不把过期的当现状。
 
@@ -162,7 +175,17 @@ describe('实例的持仓', () => {
 const fakeStore = (shot: EngineSnapshot, receivedAt: number, instanceCall?: EngineStore['instance']) => {
   const view: EngineView = { link: 'connected', url: 'ws://x', snapshot: shot, budgets: {}, receivedAt }
   const state = { view }
-  return { subscribe: () => () => {}, get: () => state, instance: instanceCall } as unknown as EngineStore
+  const retry = vi.fn()
+  return {
+    subscribe: () => () => {},
+    get: () => state,
+    instance: instanceCall,
+    retry,
+    /** 换一帧。 */
+    push(next: EngineSnapshot, at = Date.now()) {
+      state.view = { ...view, snapshot: next, receivedAt: at }
+    },
+  } as unknown as EngineStore & { retry: typeof retry; push(next: EngineSnapshot, at?: number): void }
 }
 
 const render = (shot: EngineSnapshot, receivedAt: number, store = fakeStore(shot, receivedAt)) => {
@@ -230,27 +253,130 @@ describe('认不出来源的仓', () => {
     expect(render(snapshot({ instances: [instance({ unclaimed: [] })] }), Date.now())).not.toContain('kc-attention')
   })
 
-  it('引擎不答应：条目还在，原因原样写出；快照过期也不藏原因', async () => {
-    const calls: unknown[] = []
-    const refuse: EngineStore['instance'] = async (command, id) => {
-      calls.push([command, id])
-      return { ok: false, message: 'ack timeout: engine did not answer' }
-    }
+  const sent = () => {
+    const call = vi.fn<EngineStore['instance']>(async () => ({ ok: true }))
+    const store = fakeStore(shot, Date.now(), call)
+    const claims = claimsFor(store)
+    claims.see('trend-btc', claimView(shot, shot.instances[0]))
+    return { call, store, claims }
+  }
+  const withLegs = (legs: typeof unclaimed, exec = 'sandbox') =>
+    snapshot({ engine: { ...shot.engine, exec }, instances: [instance({ unclaimed: legs })] })
+
+  it('接管先开确认框，确认了才发，指令只带实例号', async () => {
+    const { call, store, claims } = sent()
+    claims.confirm('trend-btc')
+    const html = render(shot, Date.now(), store)
+    expect(html).toContain('role="dialog"')
+    expect(html).toContain('之后策略可能会平掉这些仓</p>')
+    expect(html).toContain('确认接管')
+    expect(html.toLowerCase()).not.toContain('autofocus')
+    expect(call).not.toHaveBeenCalled()
+    await claims.answer('adopt_position', 'trend-btc')
+    expect(call.mock.calls).toEqual([['adopt_position', 'trend-btc']])
+    expect(render(shot, Date.now(), store)).not.toContain('role="dialog"')
+  })
+
+  it('别动一下就发', async () => {
+    const { call, claims } = sent()
+    await claims.answer('leave_position', 'trend-btc')
+    expect(call.mock.calls).toEqual([['leave_position', 'trend-btc']])
+  })
+
+  it.each([
+    ['数量', withLegs([{ ...unclaimed[0], quantity: '-0.70' }, unclaimed[1]])],
+    ['方向', withLegs([{ ...unclaimed[0], quantity: '0.50' }, unclaimed[1]])],
+    ['品种', withLegs([{ ...unclaimed[0], instrumentId: 'SOL-USDT-SWAP.OKX' }, unclaimed[1]])],
+    ['少一条', withLegs([unclaimed[0]])],
+    ['实盘', withLegs(unclaimed, 'okx-live')],
+  ])('看过之后%s变了：不发，要认下新的才行', async (_, next) => {
+    const { call, store, claims } = sent()
+    claims.confirm('trend-btc')
+    store.push(next)
+    await claims.answer('adopt_position', 'trend-btc')
+    await claims.answer('leave_position', 'trend-btc')
+    expect(call).not.toHaveBeenCalled()
+    const html = render(next, Date.now(), store)
+    expect(html).toContain('仓位变了，没有发送。上面是现在的数量，看过再确认。')
+    expect(html).toContain('看过新的数量了')
+    expect(html).not.toContain('确认接管')
+    claims.acknowledge('trend-btc', claimView(next, next.instances[0]))
+    expect(render(next, Date.now(), store)).toContain('确认接管')
+    await claims.answer('adopt_position', 'trend-btc')
+    expect(call).toHaveBeenCalledOnce()
+  })
+
+  it('均价变了、条目换了顺序：照发', async () => {
+    const { call, store, claims } = sent()
+    store.push(withLegs([unclaimed[1], { ...unclaimed[0], avgPrice: '45000' }]))
+    await claims.answer('leave_position', 'trend-btc')
+    expect(call).toHaveBeenCalledOnce()
+  })
+
+  it('快照过期或仓没了：不发', async () => {
+    const { call, store, claims } = sent()
+    store.push(shot, 0)
+    await claims.answer('leave_position', 'trend-btc')
+    store.push(snapshot())
+    await claims.answer('leave_position', 'trend-btc')
+    expect(call).not.toHaveBeenCalled()
+  })
+
+  it('确认框：仓没了或快照过期时说明没发，不能确认', () => {
+    const seen = claimView(shot, shot.instances[0])
+    const dialog = (latest: ClaimView | null, current: boolean) =>
+      renderToString(
+        <I18nProvider i18n={i18n}>
+          <ClaimConfirm
+            id="trend-btc"
+            seen={seen}
+            latest={latest}
+            current={current}
+            onCancel={() => {}}
+            onRenew={() => {}}
+            onConfirm={() => {}}
+          />
+        </I18nProvider>,
+      )
+    expect(dialog(null, true)).toContain('这些仓已经不在待认领里')
+    expect(dialog(null, true)).not.toContain('确认接管')
+    expect(dialog(seen, false)).toContain('快照过期，核对不了仓位')
+    expect(dialog(seen, false)).toMatch(/<button[^>]*disabled=""[^>]*>确认接管/)
+  })
+
+  it.each([
+    ['replay', '模拟盘'],
+    ['sandbox', '模拟盘'],
+    ['okx-demo', '模拟盘'],
+    ['okx-live', '实盘'],
+    ['binance-something', '实盘'],
+  ])('分组写账户和 %s → %s，不写账户 uid', (exec, label) => {
+    const next = { ...withLegs(unclaimed, exec), account: { accountId: 'uid-998877', balances: [] } }
+    const html = render(next, Date.now()).replaceAll('<!-- -->', '')
+    expect(html).toContain(`账户 OKX-001 · <strong>${label}</strong>`)
+    expect(html.slice(html.indexOf('kc-attention-claim'), html.indexOf('是我自己的'))).not.toContain('uid-998877')
+  })
+
+  it('引擎不答应：条目还在，原因原样写出，刷新一次；快照过期也不藏原因', async () => {
+    const refuse: EngineStore['instance'] = async () => ({ ok: false, message: 'ack timeout: engine did not answer' })
+    const store = fakeStore(shot, Date.now(), refuse)
+    claimsFor(store).see('trend-btc', claimView(shot, shot.instances[0]))
+    await claimsFor(store).answer('leave_position', 'trend-btc')
+    expect(store.retry).toHaveBeenCalledOnce()
     for (const receivedAt of [Date.now(), 0]) {
-      const store = fakeStore(shot, receivedAt, refuse)
-      await claimsFor(store).answer('leave_position', shot.instances[0])
+      store.push(shot, receivedAt)
       const html = render(shot, receivedAt, store)
       expect(html).toContain('trend-btc 的认领没成功：ack timeout: engine did not answer')
       expect(html.includes('是我自己的，别动')).toBe(receivedAt !== 0)
     }
-    expect(calls[0]).toEqual(['leave_position', 'trend-btc'])
   })
 
   it('引擎答应了也不当处理完：下一帧还带着就还列着', async () => {
-    const store = fakeStore(shot, Date.now(), async () => ({ ok: true }))
-    await claimsFor(store).answer('adopt_position', shot.instances[0])
+    const { store, claims } = sent()
+    await claims.answer('adopt_position', 'trend-btc')
     const html = render(shot, Date.now(), store)
     expect(html).toContain('是策略的，接管')
     expect(html).not.toContain('认领没成功')
+    expect(store.retry).not.toHaveBeenCalled()
   })
 })

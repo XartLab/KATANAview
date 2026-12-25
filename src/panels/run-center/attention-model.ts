@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import type { EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
-import type { EngineInstance, EnginePosition, EngineSnapshot } from '@katanaview/market/wire/engine'
+import {
+  engineFresh,
+  type EngineInstance,
+  type EnginePosition,
+  type EngineSnapshot,
+} from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
-import type { EngineStore } from '../../connections/service/engine'
+import type { EngineState, EngineStore } from '../../connections/service/engine'
 import {
   effectiveState,
   interventionActionName,
@@ -133,21 +138,55 @@ export function heldElsewhere(snapshot: EngineSnapshot, instanceId: string, symb
 }
 
 export type ClaimCommand = 'adopt_position' | 'leave_position'
+
+/** 用户回答前看到的事实：账户、是不是模拟、每条仓的品种与带方向的数量。 */
+export interface ClaimView {
+  account: string
+  simulated: boolean
+  legs: NonNullable<EngineInstance['unclaimed']>
+}
+
+/** 只有认得出的模拟执行端才叫模拟；认不出的一律按实盘说。 */
+const SIMULATED_EXECS: ReadonlySet<string> = new Set(['replay', 'sandbox', 'okx-demo'])
+
+export const claimView = (snapshot: EngineSnapshot, instance: EngineInstance): ClaimView => ({
+  account: instance.account,
+  simulated: SIMULATED_EXECS.has(snapshot.engine.exec),
+  legs: instance.unclaimed ?? [],
+})
+
+/** 均价不算：它变了，回答接管的还是同样的仓。 */
+const signature = ({ account, simulated, legs }: ClaimView) =>
+  JSON.stringify([account, simulated, legs.map((leg) => `${leg.instrumentId} ${leg.quantity}`).sort()])
+
+export const sameClaim = (a: ClaimView, b: ClaimView) => signature(a) === signature(b)
+
 export interface ClaimAnswer {
+  /** 用户看过的那一份；眼下的对不上就不发。 */
+  seen: ClaimView
+  /** 接管的确认框开着。 */
+  confirming: boolean
   pending: boolean
   /** 引擎或服务没答应时的原话。 */
   error: string | null
 }
 
-/** 回答挂在「实例加这几条仓」上：待认领的仓换了，上一次的失败原因不带过去。 */
-export const claimKey = (instance: EngineInstance) => `${instance.id}:${JSON.stringify(instance.unclaimed)}`
-
 function createClaims(store: EngineStore) {
   let answers: ReadonlyMap<string, ClaimAnswer> = new Map()
   const listeners = new Set<() => void>()
-  const put = (key: string, answer: ClaimAnswer) => {
-    answers = new Map(answers).set(key, answer)
+  const publish = (next: ReadonlyMap<string, ClaimAnswer>) => {
+    answers = next
     for (const listener of listeners) listener()
+  }
+  const patch = (id: string, change: Partial<ClaimAnswer>) => {
+    const old = answers.get(id)
+    if (old) publish(new Map(answers).set(id, { ...old, ...change }))
+  }
+  /** 用户看到并认下眼前这一份。 */
+  const acknowledge = (id: string, seen: ClaimView) => {
+    const pending = answers.get(id)?.pending ?? false
+    const confirming = answers.get(id)?.confirming ?? false
+    publish(new Map(answers).set(id, { seen, confirming, pending, error: null }))
   }
   return {
     get: () => answers,
@@ -155,21 +194,49 @@ function createClaims(store: EngineStore) {
       listeners.add(listener)
       return () => void listeners.delete(listener)
     },
-    /** 只记发送中和失败原因；仓从列表里消失只认下一帧快照。 */
-    async answer(command: ClaimCommand, instance: EngineInstance) {
-      const key = claimKey(instance)
-      put(key, { pending: true, error: null })
-      const result = await store.instance(command, instance.id)
-      put(key, { pending: false, error: result.ok ? null : result.message })
+    acknowledge,
+    /** 第一次摆到用户眼前时记下；之后变了不自动跟。 */
+    see(id: string, view: ClaimView) {
+      if (!answers.has(id)) acknowledge(id, view)
+    },
+    confirm: (id: string) => patch(id, { confirming: true }),
+    cancel: (id: string) => patch(id, { confirming: false }),
+    /** 不在待认领里的实例忘掉；确认框开着的留着，好说明为什么没发。 */
+    prune(waiting: readonly string[]) {
+      const kept = [...answers].filter(([id, answer]) => answer.confirming || waiting.includes(id))
+      if (kept.length !== answers.size) publish(new Map(kept))
+    },
+    /**
+     * 发之前拿最新一帧和用户看过的比，快照过期或对不上就不发。
+     * 指令里只带实例号：引擎还没有「预期数量」参数（k-atana #3862）。
+     * 只记发送中和失败原因；仓从列表里消失只认下一帧快照。
+     */
+    async answer(command: ClaimCommand, id: string) {
+      const answer = answers.get(id)
+      const state = store.get()
+      if (!answer || answer.pending || !engineCurrent(state, Date.now())) return
+      const snapshot = state.view!.snapshot!
+      const instance = snapshot.instances.find((item) => item.id === id)
+      if (!instance?.unclaimed?.length || !sameClaim(answer.seen, claimView(snapshot, instance))) return
+      patch(id, { pending: true, confirming: false, error: null })
+      const result = await store.instance(command, id)
+      patch(id, { pending: false, error: result.ok ? null : result.message })
+      // 被拒多半是场上和这一帧不一样了：重新订阅，立刻拿服务眼下的视图。
+      if (!result.ok) store.retry()
     },
   }
 }
 
 const claims = new WeakMap<EngineStore, ReturnType<typeof createClaims>>()
 
-/** 按引擎连接存：切走视图再回来，失败原因还在。 */
+/** 按引擎连接存：切走视图再回来，看过的那一份和失败原因还在。 */
 export function claimsFor(store: EngineStore) {
   let mine = claims.get(store)
   if (!mine) claims.set(store, (mine = createClaims(store)))
   return mine
+}
+
+/** 引擎的帧眼下能不能当现状看：连着、没过时、协议对得上。 */
+export function engineCurrent(state: EngineState, now: number): boolean {
+  return !state.code && !!state.view?.snapshot && !state.view.protocolMismatch && engineFresh(state.view, now)
 }

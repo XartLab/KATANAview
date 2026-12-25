@@ -1,18 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { engineFresh, type EngineInstance, type EngineSnapshot } from '@katanaview/market/wire/engine'
-import { useId, useSyncExternalStore } from 'react'
+import type { EngineInstance, EngineSnapshot } from '@katanaview/market/wire/engine'
+import { useEffect, useId, useSyncExternalStore } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
-import { attentionItems, claimKey, claimsFor, type ClaimAnswer, type ClaimCommand } from './attention-model'
+import {
+  attentionItems,
+  claimsFor,
+  claimView,
+  engineCurrent,
+  sameClaim,
+  type ClaimAnswer,
+  type ClaimView,
+} from './attention-model'
+import { ClaimConfirm, ClaimFacts } from './ClaimConfirm'
 import './attention.css'
 
 /** 引擎的帧眼下能不能当现状看：连着、没过时、协议对得上。 */
 export function useEngineCurrent(store: EngineStore, now: number): boolean {
   const state = useSyncExternalStore(store.subscribe, store.get, store.get)
-  return !state.code && !!state.view && !state.view.protocolMismatch && engineFresh(state.view, now)
+  return engineCurrent(state, now)
 }
 
 /** 实例列表顶上的「要处理 · N 件」；没有事不画。快照过期时不拿旧事实当现状，只说不知道。 */
@@ -33,6 +42,34 @@ export function AttentionList({
   const claims = claimsFor(store)
   const answers = useSyncExternalStore(claims.subscribe, claims.get, claims.get)
   const unclaimed = snapshot.instances.filter((instance) => instance.unclaimed?.length)
+  const waiting = unclaimed.map((instance) => instance.id).join('\n')
+  useEffect(() => {
+    if (current) claims.prune(waiting.split('\n'))
+  }, [claims, current, waiting])
+  // 切走视图时收起确认框：回来不该有一个自己开着的框。
+  useEffect(
+    () => () => {
+      for (const id of claims.get().keys()) claims.cancel(id)
+    },
+    [claims],
+  )
+  const dialogs = [...answers]
+    .filter(([, answer]) => answer.confirming)
+    .map(([id, answer]) => {
+      const instance = unclaimed.find((item) => item.id === id)
+      return (
+        <ClaimConfirm
+          key={id}
+          id={id}
+          seen={answer.seen}
+          latest={instance ? claimView(snapshot, instance) : null}
+          current={current}
+          onCancel={() => claims.cancel(id)}
+          onRenew={(view) => claims.acknowledge(id, view)}
+          onConfirm={() => void claims.answer('adopt_position', id)}
+        />
+      )
+    })
   // 拒单与干预带时刻：显示时区变了要重画。
   useDisplayZone()
   if (!current)
@@ -43,13 +80,14 @@ export function AttentionList({
         </p>
         {/* 连不上时发出去的认领：原因不能跟着列表一起藏掉。 */}
         {unclaimed.map((instance) => (
-          <ClaimError key={instance.id} id={instance.id} answer={answers.get(claimKey(instance))} />
+          <ClaimError key={instance.id} id={instance.id} answer={answers.get(instance.id)} />
         ))}
+        {dialogs}
       </>
     )
   const items = attentionItems(snapshot, view?.budgets ?? {}, view?.orderRejects ?? [])
   const count = items.length + unclaimed.length
-  if (count === 0) return null
+  if (count === 0) return <>{dialogs}</>
   return (
     <section className="kc-attention" aria-label={t`要处理`}>
       <h4 className="kc-attention-title">{t`要处理 · ${count} 件`}</h4>
@@ -57,10 +95,12 @@ export function AttentionList({
         <UnclaimedGroup
           key={instance.id}
           instance={instance}
-          answer={answers.get(claimKey(instance))}
-          onAnswer={(command) => void claims.answer(command, instance)}
+          view={claimView(snapshot, instance)}
+          answer={answers.get(instance.id)}
+          claims={claims}
         />
       ))}
+      {dialogs}
       <ul>
         {items.map(({ key, text, at, instanceId }) => (
           <li key={key}>
@@ -91,38 +131,48 @@ function ClaimError({ id, answer }: { id: string; answer: ClaimAnswer | undefine
   )
 }
 
-/** 一个实例认不出来源的仓：列全部条目，两个回答都是一次答全部；不给默认项、不抢焦点。 */
+/** 一个实例认不出来源的仓：列全部条目，两个回答都是一次答全部；不给默认项、不抢焦点。接管要再确认一步。 */
 function UnclaimedGroup({
   instance,
+  view,
   answer,
-  onAnswer,
+  claims,
 }: {
   instance: EngineInstance
+  view: ClaimView
   answer: ClaimAnswer | undefined
-  onAnswer: (command: ClaimCommand) => void
+  claims: ReturnType<typeof claimsFor>
 }) {
   const { t } = useLingui()
   const titleId = useId()
   const { id } = instance
-  const pending = answer?.pending ?? false
+  const changed = !!answer && !sameClaim(answer.seen, view)
+  const blocked = (answer?.pending ?? false) || changed
+  useEffect(() => claims.see(id, view), [claims, id, view])
   return (
     <div className="kc-attention-claim" role="group" aria-labelledby={titleId}>
       <p id={titleId}>{t`${id} 上有认不出来源的仓位，等你认领（下面的回答对全部条目一起生效）`}</p>
-      <ul>
-        {instance.unclaimed?.map(({ instrumentId, quantity, avgPrice }) => {
-          const short = quantity.startsWith('-')
-          const direction = short ? t`空` : t`多`
-          const size = short ? quantity.slice(1) : quantity
-          return <li key={instrumentId}>{t`${instrumentId} · ${direction} · 数量 ${size} · 均价 ${avgPrice}`}</li>
-        })}
-      </ul>
-      <p>{t`接管：这些仓记到策略名下，之后由策略当自己的仓处理。`}</p>
+      <ClaimFacts view={view} />
+      <p>{t`接管：这些仓记到策略名下，之后策略可能会平掉这些仓。`}</p>
       <p>{t`别动：这些仓记为你自己的，策略不碰它们，照常开仓。`}</p>
+      {changed && (
+        <p className="kc-run-note is-warn" role="alert">
+          {t`仓位变了，没有发送。上面是现在的数量，看过再回答。`}{' '}
+          <Button size="sm" onClick={() => claims.acknowledge(id, view)}>
+            {t`看过新的数量了`}
+          </Button>
+        </p>
+      )}
       <span className="kc-attention-choices">
-        <Button size="sm" disabled={pending} aria-describedby={titleId} onClick={() => onAnswer('adopt_position')}>
+        <Button size="sm" disabled={blocked} aria-describedby={titleId} onClick={() => claims.confirm(id)}>
           {t`是策略的，接管`}
         </Button>
-        <Button size="sm" disabled={pending} aria-describedby={titleId} onClick={() => onAnswer('leave_position')}>
+        <Button
+          size="sm"
+          disabled={blocked}
+          aria-describedby={titleId}
+          onClick={() => void claims.answer('leave_position', id)}
+        >
           {t`是我自己的，别动`}
         </Button>
       </span>
