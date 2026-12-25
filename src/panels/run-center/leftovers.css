@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+.kc-run-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kc-run-left p,
+.kc-run-left-items {
+  margin: 0;
+}
+
+.kc-run-left-items {
+  padding-left: 16px;
+}
+
+.kc-run-left.is-page {
+  padding: 8px 12px;
+}

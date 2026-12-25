@@ -67,10 +67,13 @@ function useTitles() {
 export function MonitorView({
   children,
   engineIdle = null,
+  unattended = 0,
   onOpenChannels,
   onNewAlert,
 }: {
   engineIdle?: EngineIdle | null
+  /** 没有在跑的策略管着的仓位数；大于 0 时监控头不能说没事。 */
+  unattended?: number
   children?: ReactNode
   /** 打开「设置 › 推送渠道」；没有外壳（单测里只渲染面板）就不给。 */
   onOpenChannels?: () => void
@@ -120,8 +123,9 @@ export function MonitorView({
       <header className="kc-mon-head">
         <strong>{t`监控`}</strong>
         <span className={`kc-mon-count${actions > 0 ? ' is-hot' : ''}`} role="status" aria-label={t`待处理`}>
-          {actions > 0 ? t`${actions} 件待处理` : t`没有待处理的事`}
+          {actions > 0 ? t`${actions} 件待处理` : unattended === 0 && t`没有待处理的事`}
         </span>
+        {unattended > 0 && <span className="kc-mon-count is-hot">{t`${unattended} 个仓位没人管`}</span>}
         {monitor.failed && <span className="kc-mon-stale">{t`连接断了，下面是最后一次读到的`}</span>}
         <span className="kc-mon-spacer" />
         {host && <EstopButton instances={view.instances} onConfirm={() => void estop()} />}

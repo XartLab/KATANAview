@@ -157,6 +157,10 @@ msgstr "{seconds} s"
 msgid "{title}（{0}）"
 msgstr "{title} ({0})"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "{unattended} 个仓位没人管"
+msgstr "Unattended positions: {unattended}"
+
 #: src/panels/run-center/strategy/activity.ts
 msgid "{value} 原量"
 msgstr "{value} raw"
@@ -252,6 +256,7 @@ msgstr "Must not exceed {0}"
 msgid "不能小于 {0}"
 msgstr "Must not be below {0}"
 
+#: src/panels/run-center/Leftovers.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "买"
@@ -324,6 +329,7 @@ msgstr "Today's P&L"
 msgid "从现在起静默"
 msgstr "Silence from now"
 
+#: src/panels/run-center/Leftovers.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "仓位"
 msgstr "Positions"
@@ -335,6 +341,10 @@ msgstr "Position {maxPosition} · Per order {maxOrderNotional} · Drawdown line 
 #: src/panels/run-center/MonitorView.tsx
 msgid "仓位（引擎原量）"
 msgstr "Position (engine units)"
+
+#: src/panels/run-center/Leftovers.tsx
+msgid "仓位和保护单还留着：{count} 个仓位没有在跑的策略管。"
+msgstr "Positions and protective orders are still there. Positions with no running strategy: {count}."
 
 #. placeholder {0}: entry.path
 #: src/panels/run-center/RunCenterBody.tsx
@@ -434,6 +444,10 @@ msgstr ""
 #: src/panels/run-center/run-center-model.ts
 msgid "保证金"
 msgstr "Margin"
+
+#: src/panels/run-center/Leftovers.tsx
+msgid "停下后这些仓位和保护单还留着，不会平仓："
+msgstr "These positions and protective orders stay after stopping. Nothing is closed:"
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -673,6 +687,7 @@ msgstr ""
 msgid "单笔名义上限"
 msgstr "Max notional per order"
 
+#: src/panels/run-center/Leftovers.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "卖"
@@ -822,6 +837,10 @@ msgstr "Contract"
 msgid "合计费用"
 msgstr ""
 
+#: src/panels/run-center/Leftovers.tsx
+msgid "同品种还有不归这个实例的仓位，停止不会动它："
+msgstr "Positions on the same instrument that do not belong to this instance. Stopping does not touch them:"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "同步"
 msgstr ""
@@ -929,6 +948,11 @@ msgstr "Exchange"
 msgid "均价"
 msgstr "Avg price"
 
+#. placeholder {0}: position.avgPxOpen
+#: src/panels/run-center/Leftovers.tsx
+msgid "均价 {0}"
+msgstr "Avg price {0}"
+
 #: src/panels/run-center/alert-forms-model.ts
 msgid "填一个数"
 msgstr "Enter a number"
@@ -941,6 +965,7 @@ msgstr "Note"
 msgid "复盘品种"
 msgstr "Instrument to review"
 
+#: src/panels/run-center/Leftovers.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "多"
@@ -1437,6 +1462,10 @@ msgstr ""
 msgid "待撤"
 msgstr ""
 
+#: src/panels/run-center/Leftovers.tsx
+msgid "快照过期，下面是最后一次读到的。"
+msgstr "The snapshot is stale; this is the last one read."
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "怎么启动"
 msgstr "How to start"
@@ -1572,6 +1601,7 @@ msgstr "Positions {0}"
 msgid "持仓量"
 msgstr "Open interest"
 
+#: src/panels/run-center/Leftovers.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单"
 msgstr "Working orders"
@@ -2152,6 +2182,10 @@ msgstr "Gross P&L"
 msgid "毫秒"
 msgstr "ms"
 
+#: src/panels/run-center/Leftovers.tsx
+msgid "没人管的仓位"
+msgstr "Unattended positions"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "没发 {held}"
 msgstr "{held} not sent"
@@ -2455,6 +2489,7 @@ msgstr "Limits loosen confirmed"
 msgid "确认账户、品种和参数"
 msgstr "Check account, symbol and parameters"
 
+#: src/panels/run-center/Leftovers.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "空"
@@ -2903,6 +2938,10 @@ msgstr "This report has not been pushed yet"
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
 msgstr ""
 
+#: src/panels/run-center/Leftovers.tsx
+msgid "这是引擎里的模拟撮合，账户面板和这里都不能平仓；停掉引擎后这些就清掉了。"
+msgstr "This is simulated matching inside the engine. Neither the account panel nor this page can close it; it is cleared when the engine stops."
+
 #. placeholder {0}: live.taskName
 #. placeholder {1}: formatDateTime(live.startedAt)
 #: src/panels/run-center/TaskRuns.tsx
@@ -2916,6 +2955,10 @@ msgstr "This run wrote no report, so there is nothing to push"
 #: src/panels/run-center/RunLog.tsx
 msgid "这次运行没有调用工具"
 msgstr ""
+
+#: src/panels/run-center/Leftovers.tsx
+msgid "这里还不能平仓或撤单。要处理请到交易所的网页或 App。"
+msgstr "Closing and cancelling are not available here yet. Use the exchange website or app."
 
 #: src/panels/run-center/Channels.tsx
 msgid "连不上 Telegram，稍后再试"

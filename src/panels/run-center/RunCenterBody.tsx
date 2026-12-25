@@ -48,6 +48,8 @@ import {
   stateName,
   workingOrders,
 } from './run-center-model'
+import { StopLeftovers, Unattended } from './Leftovers'
+import { unattended } from './leftovers-model'
 
 // 运行中心（目录「量化」组，#409）：看外部引擎（Nautilus）的自动运行在不在干活、做了什么、做得怎么样，能叫它停。
 // 引擎在自己的专用账户上跑、自己当网关（docs/architecture/trading/engines.md）：计划、持仓、挂单、成交只读；能做的是整台「停止」和按实例的暂停、只停开仓、恢复、停止、改参数（实例列表，#1478）。
@@ -105,6 +107,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const canAttach = running && fresh && !snapshot?.engine.halted && !locked
   const instances = snapshot && (
     <>
+      <Unattended snapshot={snapshot} current={fresh} />
       <InstancesView
         snapshot={snapshot}
         store={store}
@@ -285,6 +288,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       {hosted ? (
         <MonitorView
           engineIdle={idleKind}
+          unattended={snapshot ? unattended(snapshot).positions.length : 0}
           onOpenChannels={() => ctx.openDialog({ type: 'settings', page: 'channels' })}
           onNewAlert={() =>
             ctx.openDialog({ type: 'alert', ...(ctx.instance?.symbol ? { symbol: ctx.instance.symbol } : {}) })
@@ -352,6 +356,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           <p>
             <Trans>引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。</Trans>
           </p>
+          {snapshot && <StopLeftovers snapshot={snapshot} />}
           <label className="kc-run-reason">
             <span>{t`原因（可不填）`}</span>
             <TextInput

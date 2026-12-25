@@ -29,6 +29,7 @@ import {
   pnlTone,
   type InstanceRow,
 } from './run-center-model'
+import { StopLeftovers } from './Leftovers'
 
 // 实例列表（#1478，ADR 0042）：一行一个实例，列是策略（名字加版本）、账户（带实盘或模拟牌）、品种、状态灯、操作。
 // 按钮只给当下合法的那几个（迁移表在 run-center-model 的 instanceActions）。暂停、只停开仓、停止点了弹一个能不填的原因框（不是确认：减风险的永远发得出去）；
@@ -237,6 +238,7 @@ export function InstancesView({
         </p>
       )}
       <CommandDialog
+        snapshot={snapshot}
         dialog={dialog}
         live={live}
         budgets={budgets}
@@ -256,12 +258,14 @@ export function InstancesView({
 }
 
 function CommandDialog({
+  snapshot,
   dialog,
   live,
   budgets,
   onClose,
   onSend,
 }: {
+  snapshot: EngineSnapshot
   dialog: Dialog | null
   live: boolean
   budgets: Record<string, EngineBudgetState>
@@ -302,6 +306,7 @@ function CommandDialog({
     >
       <div className="kc-run-confirm">
         <p>{instanceCommandHint(command, id)}</p>
+        {command === 'stop' && <StopLeftovers snapshot={snapshot} instanceId={id} />}
         {command === 'resume' && (
           <p className="kc-run-warn">
             {live ? (

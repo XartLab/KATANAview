@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Run center says what stopping leaves behind.** The stop dialogs list the positions and protective orders that stay, positions with no running strategy are shown on the run page, and the monitor header no longer says there is nothing to handle while such positions exist."
+time: 2026-12-25T17:30:00Z
