@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import type { EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
-import type { EnginePosition, EngineSnapshot } from '@katanaview/market/wire/engine'
+import type { EngineInstance, EnginePosition, EngineSnapshot } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
+import type { EngineStore } from '../../connections/service/engine'
 import {
   effectiveState,
   interventionActionName,
@@ -129,4 +130,46 @@ export function heldElsewhere(snapshot: EngineSnapshot, instanceId: string, symb
   return snapshot.positions.some(
     (position) => position.strategyId !== instanceId && symbols.includes(position.instrumentId),
   )
+}
+
+export type ClaimCommand = 'adopt_position' | 'leave_position'
+export interface ClaimAnswer {
+  pending: boolean
+  /** 引擎或服务没答应时的原话。 */
+  error: string | null
+}
+
+/** 回答挂在「实例加这几条仓」上：待认领的仓换了，上一次的失败原因不带过去。 */
+export const claimKey = (instance: EngineInstance) => `${instance.id}:${JSON.stringify(instance.unclaimed)}`
+
+function createClaims(store: EngineStore) {
+  let answers: ReadonlyMap<string, ClaimAnswer> = new Map()
+  const listeners = new Set<() => void>()
+  const put = (key: string, answer: ClaimAnswer) => {
+    answers = new Map(answers).set(key, answer)
+    for (const listener of listeners) listener()
+  }
+  return {
+    get: () => answers,
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
+    /** 只记发送中和失败原因；仓从列表里消失只认下一帧快照。 */
+    async answer(command: ClaimCommand, instance: EngineInstance) {
+      const key = claimKey(instance)
+      put(key, { pending: true, error: null })
+      const result = await store.instance(command, instance.id)
+      put(key, { pending: false, error: result.ok ? null : result.message })
+    },
+  }
+}
+
+const claims = new WeakMap<EngineStore, ReturnType<typeof createClaims>>()
+
+/** 按引擎连接存：切走视图再回来，失败原因还在。 */
+export function claimsFor(store: EngineStore) {
+  let mine = claims.get(store)
+  if (!mine) claims.set(store, (mine = createClaims(store)))
+  return mine
 }

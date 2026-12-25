@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { EngineStore } from '../../connections/service/engine'
 import { activateLocale, i18n } from '../../i18n/i18n'
-import { attentionItems, heldPositions } from './attention-model'
+import { attentionItems, claimsFor, heldPositions } from './attention-model'
 import { InstancesView } from './InstancesView'
 
 // 运行中心的「要处理」与实例行的持仓：只摆引擎给的事实，不相加、不把过期的当现状。
@@ -159,11 +159,14 @@ describe('实例的持仓', () => {
   })
 })
 
-const render = (shot: EngineSnapshot, receivedAt: number) => {
-  const now = Date.now()
+const fakeStore = (shot: EngineSnapshot, receivedAt: number, instanceCall?: EngineStore['instance']) => {
   const view: EngineView = { link: 'connected', url: 'ws://x', snapshot: shot, budgets: {}, receivedAt }
   const state = { view }
-  const store = { subscribe: () => () => {}, get: () => state } as unknown as EngineStore
+  return { subscribe: () => () => {}, get: () => state, instance: instanceCall } as unknown as EngineStore
+}
+
+const render = (shot: EngineSnapshot, receivedAt: number, store = fakeStore(shot, receivedAt)) => {
+  const now = Date.now()
   return renderToString(
     <I18nProvider i18n={i18n}>
       <InstancesView
@@ -206,5 +209,48 @@ describe('实例列表上的要处理与持仓', () => {
     expect(html).not.toContain('要处理 · ')
     expect(html).toContain('快照过期，现在有没有要处理的事不知道')
     expect(html).toContain('过期前的持仓')
+  })
+})
+
+describe('认不出来源的仓', () => {
+  const unclaimed = [
+    { instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-0.50', avgPrice: '45720.1' },
+    { instrumentId: 'ETH-USDT-SWAP.OKX', quantity: '3', avgPrice: '2500' },
+  ]
+  const shot = snapshot({ instances: [instance({ unclaimed })] })
+
+  it('每个实例一组，列全部条目和两个选择，不抢焦点；空数组和不带这个键不画', () => {
+    const html = render(shot, Date.now())
+    expect(html).toContain('要处理 · 1 件')
+    expect(html).toContain('BTC-USDT-SWAP.OKX · 空 · 数量 0.50 · 均价 45720.1')
+    expect(html).toContain('ETH-USDT-SWAP.OKX · 多 · 数量 3 · 均价 2500')
+    expect(html).toContain('是策略的，接管')
+    expect(html).toContain('是我自己的，别动')
+    expect(html.toLowerCase()).not.toContain('autofocus')
+    expect(render(snapshot({ instances: [instance({ unclaimed: [] })] }), Date.now())).not.toContain('kc-attention')
+  })
+
+  it('引擎不答应：条目还在，原因原样写出；快照过期也不藏原因', async () => {
+    const calls: unknown[] = []
+    const refuse: EngineStore['instance'] = async (command, id) => {
+      calls.push([command, id])
+      return { ok: false, message: 'ack timeout: engine did not answer' }
+    }
+    for (const receivedAt of [Date.now(), 0]) {
+      const store = fakeStore(shot, receivedAt, refuse)
+      await claimsFor(store).answer('leave_position', shot.instances[0])
+      const html = render(shot, receivedAt, store)
+      expect(html).toContain('trend-btc 的认领没成功：ack timeout: engine did not answer')
+      expect(html.includes('是我自己的，别动')).toBe(receivedAt !== 0)
+    }
+    expect(calls[0]).toEqual(['leave_position', 'trend-btc'])
+  })
+
+  it('引擎答应了也不当处理完：下一帧还带着就还列着', async () => {
+    const store = fakeStore(shot, Date.now(), async () => ({ ok: true }))
+    await claimsFor(store).answer('adopt_position', shot.instances[0])
+    const html = render(shot, Date.now(), store)
+    expect(html).toContain('是策略的，接管')
+    expect(html).not.toContain('认领没成功')
   })
 })

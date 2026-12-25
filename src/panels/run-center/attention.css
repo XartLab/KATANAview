@@ -19,7 +19,19 @@
   color: var(--signal-amber);
   font-size: var(--text-caption-size);
 }
-.kc-attention ul {
+.kc-attention-claim {
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.kc-attention-claim p {
+  margin: 2px 0;
+}
+.kc-attention-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kc-attention > ul {
   max-height: 180px;
   margin: 0;
   padding: 0;

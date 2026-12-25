@@ -739,6 +739,18 @@ describe('挂策略', () => {
     ).toBe(true)
   })
 
+  it('实例行的 unclaimed：带着就解析，已停止的行和旧引擎不带这个键', () => {
+    const frame = (patch: object) =>
+      engineSnapshotSchema.parse({ ...INSTANCE_FRAME, instances: [{ ...INSTANCE_FRAME.instances[0], ...patch }] })
+        .instances[0]
+    const unclaimed = [{ instrument_id: 'BTC-USDT-SWAP.OKX', quantity: '-1E+2', avg_price: '45720.1' }]
+    expect(frame({ unclaimed })?.unclaimed).toEqual([
+      { instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-100', avgPrice: '45720.1' },
+    ])
+    expect(frame({ unclaimed: [] })?.unclaimed).toEqual([])
+    expect(frame({})).not.toHaveProperty('unclaimed')
+  })
+
   it('回执：认领仓位的两条指令认得，拒绝原因原样保留', () => {
     for (const cmd of ['instance.adopt_position', 'instance.leave_position']) {
       const ack = { v: 2, type: 'ack', cmd, id: 'Trend-x', ok: false, message: '实例 Trend-x 没有待认领的仓位' }

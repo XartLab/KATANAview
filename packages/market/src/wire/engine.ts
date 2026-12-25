@@ -289,6 +289,15 @@ const instanceSchema = z
     // 今天（UTC 日）的成交笔数与盈亏（计价币，隔夜仓不计；k-atana snapshot._today）；旧引擎不带是 null。
     fills_today: z.number().int().nonnegative().nullable().default(null),
     pnl_today: optionalNum.default(null),
+    // 认不出来源、等用户回答归谁的仓（k-atana #3862）：没有是空数组，已停止的实例和旧引擎不带这个键。数量带方向，空头为负。
+    unclaimed: z
+      .array(
+        z
+          .object({ instrument_id: name, quantity: num, avg_price: num })
+          .transform((u) => ({ instrumentId: u.instrument_id, quantity: u.quantity, avgPrice: u.avg_price })),
+      )
+      .max(100)
+      .optional(),
   })
   .transform((i) => ({
     id: i.id,
@@ -300,6 +309,7 @@ const instanceSchema = z
     state: i.state,
     fillsToday: i.fills_today,
     pnlToday: i.pnl_today,
+    ...(i.unclaimed ? { unclaimed: i.unclaimed } : {}),
   }))
 
 // 策略碰的品种的规格：订单、成交、持仓的数量是它的单位（OKX 永续是张），乘 multiplier 才是基础币。
