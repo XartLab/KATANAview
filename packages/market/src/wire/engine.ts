@@ -311,12 +311,20 @@ const instrumentSpecSchema = z
   }))
 
 // 策略库（k-atana #197，docs/adr/2026-10-22-strategy-library.md）：引擎把整个库连同版本和状态随每帧发来。
+// version_date（k-atana#3775）：版本是代码指纹时，指纹覆盖的文件最后一次提交的日期；老引擎不带，有未提交改动是 null。
+const versionDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .nullable()
+  .optional()
+  .catch(undefined)
 // 状态 research / paper / live / retired 是引擎一侧的词，这里不收窄成枚举：多一档也照原样显示。
 const catalogEntrySchema = z
   .object({
     id: name,
     name: z.string().max(200),
     version: name,
+    version_date: versionDate,
     status: name,
     markets: z.array(name).max(20),
     summary: z.string().max(2000),
@@ -330,6 +338,7 @@ const catalogEntrySchema = z
     id: c.id,
     name: c.name,
     version: c.version,
+    ...(c.version_date ? { versionDate: c.version_date } : {}),
     status: c.status,
     markets: c.markets,
     summary: c.summary,
@@ -477,6 +486,7 @@ export const engineCatalogFrameSchema = z
           id: name,
           name: z.string().max(200),
           version: name,
+          version_date: versionDate,
           status: name,
           markets: z.array(name).max(20),
           summary: z.string().max(2000),
@@ -504,6 +514,7 @@ export const engineCatalogFrameSchema = z
       id: item.id,
       name: item.name,
       version: item.version,
+      ...(item.version_date ? { versionDate: item.version_date } : {}),
       status: item.status,
       markets: item.markets,
       summary: item.summary,

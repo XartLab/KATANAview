@@ -30,6 +30,7 @@ import {
   minutesUntil,
   pnlTone,
   type InstanceRow,
+  versionLabel,
 } from './run-center-model'
 import { StopLeftovers } from './Leftovers'
 
@@ -90,7 +91,13 @@ export function InstancesView({
       id: 'strategy',
       type: 'custom',
       text: (row) =>
-        [row.name, row.version, row.instance.id, row.instance.account, ...row.instance.symbols].join(' · '),
+        [
+          row.name,
+          versionLabel(row.version, row.versionDate),
+          row.instance.id,
+          row.instance.account,
+          ...row.instance.symbols,
+        ].join(' · '),
       cell: (row) => {
         const { instance } = row
         const state = effectiveState(instance, budgets[instance.id])
@@ -103,7 +110,10 @@ export function InstancesView({
               {live && <span className="kc-run-exec is-live">{t`实盘`}</span>}
             </span>
             <div>
-              <strong>{row.name}</strong> <span className="kc-run-strategy-id">{row.version}</span>
+              <strong>{row.name}</strong>{' '}
+              <span className="kc-run-strategy-id" title={row.version}>
+                {versionLabel(row.version, row.versionDate)}
+              </span>
             </div>
             <div className="kc-run-strategy-id">{instance.id}</div>
             <div>{instance.account}</div>

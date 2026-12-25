@@ -345,11 +345,17 @@ export function instanceActionName(command: EngineInstanceCommand): string {
   }
 }
 
+/** 版本是代码指纹时看不出新旧：有日期就写「日期 · 指纹前 7 位」，完整版本放悬停提示；没日期照原样。 */
+export const versionLabel = (version: string, date?: string): string =>
+  date ? `${date} · ${version.slice(0, 7)}` : version
+
 export type InstanceRow = {
   instance: EngineInstance
   /** 策略库条目的名字和版本；库里找不到（版本对不上）就用编号。 */
   name: string
   version: string
+  /** 那一版的提交日期；引擎没给就没有。 */
+  versionDate?: string
   /** 这个实例那一版条目的参数 schema；找不到是 null（表单写明没有）。 */
   schema: ParamsSchema | null
 }
@@ -369,6 +375,7 @@ export function instanceRows(snapshot: EngineSnapshot): InstanceRow[] {
       instance,
       name: entry?.name ?? instance.catalogId,
       version: instance.catalogVersion,
+      ...(entry?.versionDate ? { versionDate: entry.versionDate } : {}),
       schema: entry?.paramsSchema ?? null,
     }
   })

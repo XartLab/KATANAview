@@ -7,6 +7,7 @@ import type { EngineStore } from '../../connections/service/engine'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { attentionItems, heldPositions } from './attention-model'
 import { InstancesView } from './InstancesView'
+import { versionLabel } from './run-center-model'
 
 // 运行中心的「要处理」与实例行的持仓：只摆引擎给的事实，不相加、不把过期的当现状。
 
@@ -122,6 +123,13 @@ describe('引擎给实例的说明', () => {
     const rows = (item: EngineInstance) => attentionItems(snapshot({ instances: [item] }), {}, [])
     expect(rows(instance({ id: 'a', note })).map((row) => row.text)).toEqual([`a：${note}`])
     expect(rows(instance({ id: 'a' }))).toEqual([])
+  })
+})
+
+describe('策略版本', () => {
+  it('有日期写日期加指纹前 7 位，没有照原样', () => {
+    expect(versionLabel('0123456789ab', '2026-12-25')).toBe('2026-12-25 · 0123456')
+    expect(versionLabel('1.0.0')).toBe('1.0.0')
   })
 })
 

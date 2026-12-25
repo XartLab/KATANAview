@@ -47,6 +47,7 @@ import {
   sideName,
   stateName,
   workingOrders,
+  versionLabel,
 } from './run-center-model'
 import { useEngineCurrent } from './AttentionList'
 import { StopLeftovers, Unattended } from './Leftovers'
@@ -634,7 +635,9 @@ function CatalogView({ snapshot }: { snapshot: EngineSnapshot }) {
               <details className="kc-run-strategy" data-status={entry.status}>
                 <summary>
                   <strong>{entry.name}</strong>
-                  <span className="kc-run-strategy-id">{`${entry.id} · ${entry.version}`}</span>
+                  <span className="kc-run-strategy-id" title={entry.version}>
+                    {`${entry.id} · ${versionLabel(entry.version, entry.versionDate)}`}
+                  </span>
                   <span className="kc-run-status" data-status={entry.status}>
                     {catalogStatusName(entry.status)}
                   </span>
