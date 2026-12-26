@@ -118,6 +118,16 @@ const HINTS: Record<string, string> = {
   '51010': '账户模式不支持合约：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）（菜单名待核对）',
 }
 
+/** 没有回话的平仓、止损、市价单隔这么久核实一次。 */
+const VERIFY_SOON_MS = 3_000
+
+/** 撤单被拒是因为单已经结束（成交了、撤了、不存在）：结果从委托回报来，不算没撤掉。含义照错误码表，待核对。 */
+const ENDED_CODES = new Set(['51400', '51401', '51402', '51410', '51603'])
+
+const failureText = (
+  outcome: { kind: 'rejected'; code: string; message: string } | { kind: 'unknown'; message: string },
+) => (outcome.kind === 'rejected' ? `${outcome.code} ${outcome.message}` : `没有回话：${outcome.message}`)
+
 export function createOkxVenue(options: OkxVenueOptions): Venue {
   const { lookup } = options
   const now = options.now ?? (() => Date.now())
@@ -335,7 +345,10 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     if (outcome.kind === 'ok') return emit({ settled: ids })
     if (outcome.kind === 'unknown') {
       log(`OKX 下单没有回话（${outcome.message}），${order.id} 标待核实，重连后按 clOrdId 核实`)
-      return emit({ unverified: [order.id] })
+      emit({ unverified: [order.id] })
+      // 平仓、止损、市价单不能一直悬着（仓位可能没有止损）：不等重连，隔一会儿就去核实
+      if (order.type === 'market' || order.reduceOnly) verifySoon()
+      return
     }
     const why = `OKX 拒绝：${outcome.message}（${outcome.code}）${HINTS[outcome.code] ? `。${HINTS[outcome.code]}` : ''}`
     const orders = ids
@@ -346,6 +359,20 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   }
 
   // ---- 对账：核实待核实的单 ----
+
+  let soon: ReturnType<typeof setTimeout> | null = null
+  function verifySoon() {
+    if (soon) return
+    soon = setTimeout(() => {
+      soon = null
+      void verify().then(() => {
+        const urgent = lookup.unverified().some((order) => order.type === 'market' || order.reduceOnly)
+        // 没连上时不空转：连上以后 watch 会来核实
+        if (urgent && options.session() !== null) verifySoon()
+      })
+    }, VERIFY_SOON_MS)
+    ;(soon as { unref?: () => void }).unref?.()
+  }
 
   let verifying = false
   async function verify() {
@@ -420,6 +447,29 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       avgPrice: raw.avgPx ? raw.avgPx : null,
       endedAt: state === 'working' || state === 'partial' ? null : Number(raw.uTime) || now(),
       exchangeOrderId: raw.ordId,
+    }
+  }
+
+  /**
+   * 撤算法单：成了把 gone 里的单记撤销。没成就去查它现在怎样：已经撤了、不存在的同样记撤销；触发了的等触发出来的单的回报；
+   * 还挂着或查不到的报撤单失败，网关据此停下或提醒。同一项正在撤的不重复发。
+   */
+  const cancellingAlgos = new Set<string>()
+  async function cancelAlgo(rest: OkxTradeRest, instId: string, algoClOrdId: string, gone: () => VenueOrderChange[]) {
+    if (cancellingAlgos.has(algoClOrdId)) return
+    cancellingAlgos.add(algoClOrdId)
+    try {
+      const outcome = await rest.cancelAlgo({ instId, algoClOrdId })
+      if (outcome.kind === 'ok') return emit({ orders: gone() })
+      const why = failureText(outcome)
+      log(`OKX 撤条件单没成功（${why}）：${algoClOrdId}`)
+      const found = await rest.algoOrder({ algoClOrdId })
+      if (found.kind === 'ok' && (found.data === null || found.data.state === 'canceled'))
+        return emit({ orders: gone() })
+      if (found.kind === 'ok' && found.data !== null && !['live', 'pause'].includes(found.data.state)) return
+      emit({ cancelFailed: gone().map(({ orderId }) => ({ orderId, why })) })
+    } finally {
+      cancellingAlgos.delete(algoClOrdId)
     }
   }
 
@@ -675,26 +725,17 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       if (meta === 'loading' || meta === null) return no('venue', NO_METAS)
       const { rest } = checked.session
       if (isStandaloneStop(order) && !isAlgoChild(order)) {
-        // 单独下的条件单：按我们给的 algoClOrdId 撤（POST /trade/cancel-algos，#1702）；撤成功台账里这张就标撤销，
-        // 撤不成功（已经触发、已经没了）只记日志，以 OKX 的实际委托为准（触发出来的单经 orders 频道回来）
-        void rest.cancelAlgo({ instId: meta.instId, algoClOrdId: lookup.clientId(order.id) }).then((outcome) => {
-          if (outcome.kind === 'ok')
-            return emit({
-              orders: [
-                {
-                  orderId: order.id,
-                  state: 'canceled',
-                  filledQty: order.filledQty,
-                  avgPrice: order.avgPrice,
-                  endedAt: now(),
-                  comment: '已撤销',
-                },
-              ],
-            })
-          log(
-            `OKX 撤条件单没成功（${outcome.kind === 'rejected' ? `${outcome.code} ${outcome.message}` : outcome.message}）：${order.id}`,
-          )
-        })
+        // 单独下的条件单：按我们给的 algoClOrdId 撤（POST /trade/cancel-algos，#1702）；撤成功台账里这张就标撤销
+        void cancelAlgo(rest, meta.instId, lookup.clientId(order.id), () => [
+          {
+            orderId: order.id,
+            state: 'canceled',
+            filledQty: order.filledQty,
+            avgPrice: order.avgPrice,
+            endedAt: now(),
+            comment: '已撤销',
+          },
+        ])
         return { ok: true, pending: true }
       }
       if (isAlgoChild(order)) {
@@ -703,31 +744,24 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         if (order.state === 'canceled' || order.state === 'filled' || order.state === 'rejected')
           return { ok: true, pending: true }
         const pair = [order, ...siblingsOf(order)]
-        void rest.cancelAlgo({ instId: meta.instId, algoClOrdId: pairClientId(order) }).then((outcome) => {
-          if (outcome.kind !== 'ok') {
-            log(
-              `OKX 撤止盈止损没成功（${outcome.kind === 'rejected' ? `${outcome.code} ${outcome.message}` : outcome.message}）：${order.id}`,
-            )
-            return
-          }
-          emit({
-            orders: pair.map((item) => ({
-              orderId: item.id,
-              state: 'canceled' as const,
-              filledQty: item.filledQty,
-              avgPrice: item.avgPrice,
-              endedAt: now(),
-              comment: item.id === order.id ? '已撤销' : '成对撤销',
-            })),
-          })
-        })
+        void cancelAlgo(rest, meta.instId, pairClientId(order), () =>
+          pair.map((item) => ({
+            orderId: item.id,
+            state: 'canceled' as const,
+            filledQty: item.filledQty,
+            avgPrice: item.avgPrice,
+            endedAt: now(),
+            comment: item.id === order.id ? '已撤销' : '成对撤销',
+          })),
+        )
         return { ok: true, pending: true }
       }
       void rest.cancel({ instId: meta.instId, clOrdId: lookup.clientId(order.id) }).then((outcome) => {
         if (outcome.kind !== 'ok') {
-          log(
-            `OKX 撤单没成功（${outcome.kind === 'rejected' ? `${outcome.code} ${outcome.message}` : outcome.message}）：${order.id}`,
-          )
+          const why = failureText(outcome)
+          log(`OKX 撤单没成功（${why}）：${order.id}`)
+          if (outcome.kind !== 'rejected' || !ENDED_CODES.has(outcome.code))
+            emit({ cancelFailed: [{ orderId: order.id, why }] })
           return
         }
         // 入场单还一手没成交就撤了：随它挂的止盈止损一起作废（成交了一部分的，出场单留着保护已成交的那部分）
@@ -789,6 +823,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     },
     dispose() {
       stopWatching()
+      if (soon) clearTimeout(soon)
       listeners.clear()
     },
   }

@@ -125,6 +125,8 @@ export type OrderInput = {
   triggerPxType?: TriggerPxType | null
   /** 只减仓；true 才落字段。 */
   reduceOnly?: boolean
+  /** 见 Order.freed；空的不落字段。 */
+  freed?: string[]
   state: OrderState
   filledQty?: string
   avgPrice?: string | null
@@ -158,6 +160,8 @@ export type OrderPatch = {
   exchangeOrderId?: string | null
   /** 场所把这张单顺延了一次（#3044）：写原因，过程里记一步 deferred；不改别的字段。 */
   deferred?: string
+  /** 见 Order.cancelFailed。 */
+  cancelFailed?: string
 }
 
 export type CashflowInput = {
@@ -1196,6 +1200,15 @@ function parseOrder(
       message: '{where}：reduceOnly 是 true 或 false',
       values: { where },
     }
+  if (
+    input.freed !== undefined &&
+    !(Array.isArray(input.freed) && input.freed.every((id) => text(id, MAX_ID) !== null))
+  )
+    return /*i18n*/ {
+      id: 'ledger.order.badFreed',
+      message: '{where}：freed 是委托号的列表',
+      values: { where },
+    }
   if (intentId !== null && !data.intents.has(intentId))
     return /*i18n*/ {
       id: 'ledger.order.unknownIntent',
@@ -1209,6 +1222,7 @@ function parseOrder(
     ...(parentId !== null ? { parentId } : {}),
     ...(triggerPxType !== null && triggerPxType !== 'last' ? { triggerPxType } : {}),
     ...(input.reduceOnly === true ? { reduceOnly: true as const } : {}),
+    ...(input.freed && (input.freed as string[]).length > 0 ? { freed: [...(input.freed as string[])] } : {}),
     instrument,
     side: input.side,
     type: input.type as OrderType,
@@ -1414,6 +1428,12 @@ function updateOrders(
       if (comment === undefined)
         return fail(/*i18n*/ { id: 'ledger.update.commentTooLong', message: 'comment 不超过 500 字' })
       next.comment = comment ?? ''
+    }
+    if (patch.cancelFailed !== undefined) {
+      const why = optText(patch.cancelFailed, MAX_NOTE)
+      if (why == null)
+        return fail(/*i18n*/ { id: 'ledger.update.badCancelFailed', message: 'cancelFailed 是不超过 500 字的原因' })
+      next.cancelFailed = why
     }
     if (patch.exchangeOrderId !== undefined) {
       const ref = patch.exchangeOrderId === null ? null : text(patch.exchangeOrderId, MAX_ID + 8)

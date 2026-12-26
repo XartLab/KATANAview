@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createLedger, createMemoryPort, RESTART_LOST } from '@katanaview/ledger'
 import { describe, expect, it } from 'vite-plus/test'
-import { watchLostStops } from './lost-stops'
+import { watchLostStops, watchStuckStops } from './lost-stops'
 
 const PERP = 'BTCUSDT-PERP.OKX'
 
@@ -54,7 +54,26 @@ async function setup(comment: string) {
   trade('buy', 100)
   stop('canceled', comment, 200)
   const told: string[] = []
-  return { told, trade, stop, watch: () => watchLostStops(ledger, (lost) => told.push(lost.order.stopPrice!)) }
+  const add = (order: Record<string, unknown>) => {
+    const result = write({
+      type: 'order.add',
+      account,
+      orders: [{ instrument: PERP, side: 'sell', type: 'stop', qty: '1', stopPrice: '90', createdAt: 300, ...order }],
+    } as Parameters<typeof ledger.action>[0])
+    if (!result.ok) throw new Error(JSON.stringify(result.message))
+    return (id: Record<string, unknown>) =>
+      write({ type: 'order.update', updates: [{ id: result.ids![0], patch: id }] } as Parameters<
+        typeof ledger.action
+      >[0])
+  }
+  return {
+    ledger,
+    add,
+    told,
+    trade,
+    stop,
+    watch: () => watchLostStops(ledger, (lost) => told.push(lost.order.stopPrice!)),
+  }
 }
 
 describe('重启丢掉的止损', () => {
@@ -75,5 +94,23 @@ describe('重启丢掉的止损', () => {
     const byUser = await setup('已撤销')
     byUser.watch()
     expect([restored.told, reopened.told, byUser.told]).toEqual([[], [], []])
+  })
+  it('现货平仓没成、止损又挂不回：提醒；一般的止损单被拒不提醒', async () => {
+    const lost = await setup('已撤销')
+    lost.add({ state: 'rejected', endedAt: 310, comment: 'OKX 拒绝', parentId: 'o-close', freed: ['o-old'] })
+    lost.watch()
+    const plain = await setup('已撤销')
+    plain.add({ state: 'rejected', endedAt: 310, comment: 'OKX 拒绝' })
+    plain.watch()
+    expect([lost.told, plain.told]).toEqual([['90'], []])
+  })
+  it('仓位没了、止损撤不掉：提醒一次，换了原因也不重复', async () => {
+    const env = await setup('已撤销')
+    const patch = env.add({ state: 'working' })
+    const stuck: string[] = []
+    watchStuckStops(env.ledger, (order) => stuck.push(order.cancelFailed!))
+    expect(patch({ cancelFailed: '50001 Unavailable' })).toMatchObject({ ok: true })
+    patch({ cancelFailed: '没有回话' })
+    expect(stuck).toEqual(['50001 Unavailable'])
   })
 })

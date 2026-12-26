@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Leftover stops on OKX are removed once a position is closed, however it was closed.** If one cannot be canceled, a notice stays on screen with the reason.'
+time: 2026-12-26T19:05:03.0000000+08:00

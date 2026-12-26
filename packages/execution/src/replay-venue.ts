@@ -73,6 +73,8 @@ type Slot = {
   /** 下单时没价、保证金没预检过：第一笔撮合前要过 fillGuard。 */
   fillCheck: boolean
   /** 只减仓的挂单：每次撮合前按当时的仓位复核，数量压到仓位以内，没仓位就撤。 */
+  /** 反手的市价单。 */
+  flips: boolean
   reduceOnly: boolean
   /** 加密模拟盘持仓保护和随单保护共用净仓额度。 */
   paperExit: boolean
@@ -521,6 +523,10 @@ export function createReplayVenue({
   const batchNet = (balances: Map<string, Dec>, accountId: string, instrument: string, mine: Slot[]): Dec | null =>
     mine.some(exitOnly) || balances.has(accountId) ? (balances.get(accountId) ?? netOf(accountId, instrument)) : null
 
+  /** 反手的市价单还在成交：同一笔里别的只平仓的单先不撮合（VenueOrderIn.flips）。 */
+  const yielding = (all: Slot[]): Slot[] =>
+    all.some((slot) => slot.flips) ? all.filter((slot) => slot.flips || !exitOnly(slot)) : all
+
   const netAfter = (net: Dec, hits: EngineFill[]) =>
     hits.reduce(
       (held, hit) => (slots.get(hit.orderId)!.order.side === 'buy' ? held.plus(hit.qty) : held.minus(hit.qty)),
@@ -578,7 +584,7 @@ export function createReplayVenue({
         if (!rules) continue
         // 集合竞价单（#3044）不进连续撮合：只认它等的那一次集合竞价的价
         for (const slot of every) if (slot.auction) auctionStep(slot, print, fills, touched, spent)
-        const all = every.filter((slot) => !slot.auction)
+        const all = yielding(every.filter((slot) => !slot.auction))
         // 模拟盘：封在涨停的买单、封在跌停的卖单只排队，不成交（真实盘面要等封单打开，行情里看不到队列）
         const sealed = paper?.rules.sealed(instrument, Number(raw.price), print.time) ?? null
         const open =
@@ -622,7 +628,8 @@ export function createReplayVenue({
       const bar = toBar(raw)
       tape.last = bar.close
       lastSeen.set(session, bar.end - 1)
-      for (const [accountId, all] of liveByAccount(session, instrument, 'bar')) {
+      for (const [accountId, every] of liveByAccount(session, instrument, 'bar')) {
+        const all = yielding(every)
         const rules = rulesFor(accountId, instrument)
         if (!rules) continue
         const mine = reduceChecked(
@@ -856,6 +863,7 @@ export function createReplayVenue({
         comment: undefined,
         fillCheck: order.fillCheck === true && !isAuctionTif(order.tif),
         reduceOnly: order.reduceOnly === true && order.parentId === null,
+        flips: order.flips === true,
         paperExit: !!row && (order.parentId !== null || exitLegOf(row)?.protection === true),
         capped: false,
         auction: auctionOf(order.tif, order.instrument, current.time, 0, current.time),
@@ -986,8 +994,9 @@ export function createReplayVenue({
             filled,
             limit: order.price === null ? null : dec(order.price),
             stop: order.stopPrice === null ? null : dec(order.stopPrice),
+            // 限价止盈没有触发这回事（按标记价触发的除外），部分成交了也还在等价：当成触发的话会占满仓位，后面的平仓被当成没有可减的撤掉。
             // 触发的状态不存：成交过的止损单一定触发过，没成交过的从头等触发（待核对：触发后没成交就退出再继续的极少数情形）。
-            triggered: filled.gt(0),
+            triggered: filled.gt(0) && (order.type !== 'limit' || order.triggerPxType === 'mark'),
             ...(order.triggerPxType === 'mark' ? { triggerOn: 'mark' as const } : {}),
             activeFrom: current.time,
             seq,
@@ -1005,6 +1014,7 @@ export function createReplayVenue({
           fillCheck: false,
           // 只减仓从下单意图接回（#3047 评审）：撮合前照旧按仓位复核，仓位没了就撤，不开反向仓位
           reduceOnly: order.reduceOnly === true && order.parentId === null,
+          flips: false,
           paperExit: false,
           capped: false,
           auction: auctionOf(

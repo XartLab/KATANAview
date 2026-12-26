@@ -282,6 +282,12 @@ export type Order = Meta & {
   triggerPxType?: TriggerPxType | null
   /** 只减仓（可选字段、不升格式版本）：止盈止损、平仓单写 true，服务重启后据此接着撮合。不写不等于「不是」，旧单没有这个字段。 */
   reduceOnly?: true
+  /**
+   * 交易所现货平仓先撤掉的止损（委托号）：记在平仓单上，没卖掉时据此挂回；挂回的那张也记着它顶替的是哪一张（parentId 指着平仓单）。
+   */
+  freed?: string[]
+  /** 仓位已经没了、这张止盈止损却撤不掉的原因；界面据此一直提醒。 */
+  cancelFailed?: string
   state: OrderState
   filledQty: string
   avgPrice: string | null

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Spot positions on OKX with a stop can be closed again.** The stop is canceled, the coins are sold once the balance is released, and the stop is placed again if the sale does not go through. If that fails too, a notice stays on screen.'
+time: 2026-12-26T19:05:02.0000000+08:00

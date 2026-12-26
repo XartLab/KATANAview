@@ -174,6 +174,11 @@ export type VenueOrderIn = {
    */
   reduceOnly?: boolean
   /**
+   * 反手的市价单（模拟盘、回放）：它还在成交时，原来的止盈止损不参与撮合。两边挤在同一笔里都成交的话会多开一份反向仓；
+   * 反手被撤掉以后止盈止损接着生效。
+   */
+  flips?: boolean
+  /**
    * 双向持仓账户里这张单作用在哪条腿上（开多 = buy + long，平多 = sell + long，开空 = sell + short，平空 = buy + short）。
    * 净持仓账户和回放账户是 null / 不给。
    */
@@ -242,7 +247,14 @@ export type VenueOrderChange = {
  * 异步场所（交易所，网络请求）另有两项：unverified 这些委托发出后没有收到回话，标「待核实」（不自动重发）；
  * settled 这些委托的请求有了结果（回执、被拒、核实完），在途记录可以清了。回放场所不用这两项。
  */
-export type VenueUpdate = { fills: VenueFill[]; orders: VenueOrderChange[]; unverified?: string[]; settled?: string[] }
+export type VenueUpdate = {
+  fills: VenueFill[]
+  orders: VenueOrderChange[]
+  unverified?: string[]
+  settled?: string[]
+  /** 撤单没成、这张单还挂着（或不知道还在不在）的：原因。交易所说已经成交、已经撤掉的不算，等它的回报。 */
+  cancelFailed?: { orderId: string; why: string }[]
+}
 
 export type AccountVenueConfig = {
   /** 市价单与止损单成交价上加的跳数（买加卖减），第一版默认 0。 */

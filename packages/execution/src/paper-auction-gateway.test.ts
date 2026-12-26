@@ -109,9 +109,9 @@ async function setup(start: number, existing?: { port: LedgerPort; clock: { now:
     riskPollMs: 0,
   })
   /** 一笔行情：先把时钟拨到 time。 */
-  const print = (instrument: string, price: number, time: number) => {
+  const print = (instrument: string, price: number, time: number, amount = 1e12) => {
     clock.now = time
-    const raw: RawPrint = { id: `p${time}`, time, price, amount: 1e12, side: 'unknown', bid: price, ask: price }
+    const raw: RawPrint = { id: `p${time}`, time, price, amount, side: 'unknown', bid: price, ask: price }
     for (const listener of tapes.get(instrument) ?? []) listener([raw])
   }
   const open = (market: 'ashare' | 'crypto', extra: Record<string, string> = {}) => {
@@ -478,6 +478,36 @@ describe('评审补的三条（#3047 Codex）', () => {
     second.print(PERP, 94, cn('2026-12-22T11:00:03'))
     second.print(PERP, 94, cn('2026-12-22T11:00:04'))
     expect(net()).toBe(0)
+    expect(stop()?.state).toBe('canceled')
+  })
+
+  it('部分成交的限价止盈重启后不当成已触发：市价平掉剩下的，不被误撤', async () => {
+    const { second, account, net } = await restartWith((env, id) => {
+      expect(env.gateway.place({ account: id, instrument: PERP, side: 'buy', type: 'market', qty: '2' }, 'ui').ok).toBe(
+        true,
+      )
+      env.print(PERP, 100, cn('2026-12-22T10:00:03'))
+      expect(env.gateway.setProtection(id, PERP, { takeProfit: '110', stopLoss: '90' }, 'ui').ok).toBe(true)
+      env.print(PERP, 111, cn('2026-12-22T10:00:04'), 1)
+    })
+    expect(net()).toBe(2)
+    const closed = second.gateway.close(account, PERP, 'ui')
+    expect(closed.ok, closed.ok ? '' : why(closed)).toBe(true)
+    second.print(PERP, 100, cn('2026-12-22T11:00:02'), 9)
+    expect(net()).toBe(0)
+    expect(second.orders().filter((order) => order.state === 'working' || order.state === 'partial')).toEqual([])
+  })
+
+  it('反手成交之前撤掉：原来的止损还在；反手那一笔同时打到止损价，也只反手一次', async () => {
+    const { second, account, net, stop } = await restartWith((env, id) => protect(env, id, '90'))
+    const first = second.gateway.reverse(account, PERP, 'ui')
+    expect(first.ok, first.ok ? '' : why(first)).toBe(true)
+    expect(second.gateway.cancel(first.ok ? first.id! : '', 'ui').ok).toBe(true)
+    expect(stop()?.state).toBe('working')
+    expect(second.gateway.reverse(account, PERP, 'ui').ok).toBe(true)
+    second.print(PERP, 89, cn('2026-12-22T11:00:02'))
+    second.print(PERP, 89, cn('2026-12-22T11:00:03'))
+    expect(net()).toBe(-1)
     expect(stop()?.state).toBe('canceled')
   })
 

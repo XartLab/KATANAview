@@ -1,128 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { clientOrderIdOf } from '@katanaview/execution'
-import type { Account, Intent, Order, Trade } from '@katanaview/ledger'
-import type { LedgerWatchItem, TradingState, TradingWatchItem } from '@katanaview/market/wire/trading'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { MAIN_PRINCIPAL } from '../access.ts'
-import { FAKE_CREDENTIALS } from '../dev/fake-okx-account.ts'
-import { startFakeOkx, type FakeOkx } from '../dev/fake-okx.ts'
-import { createMemoryVault } from '../dev/memory-vault.ts'
 import { until } from '../dev/okx-rig.ts'
-import { createLiveSources, type LiveSources } from '../exchanges/okx/live.ts'
-import { createTrading, type Trading } from './ops.ts'
+import { BTC_PERP, posts, received, start, stop } from '../dev/okx-trading-rig.ts'
 
 // OKX 模拟盘经网关下单（#407）：假 OKX 进程 → 账户管理器 → OKX 场所（只被网关建）→ 网关 → 台账。
 // 假 OKX 只证明我们按这套格式发、按这套格式读；真 OKX 要本机用模拟盘密钥实测（没有测）。
-const BTC_PERP = 'BTCUSDT-PERP.OKX'
 const INST = 'BTC-USDT-SWAP'
-const demo = { provider: 'okx' as const, env: 'demo' as const, credentials: FAKE_CREDENTIALS }
 
-let fake: FakeOkx | null = null
-let live: LiveSources | null = null
-let abort: AbortController | null = null
-afterEach(async () => {
-  abort?.abort()
-  live?.close()
-  await fake?.close()
-  fake = live = abort = null
-})
-
-async function start(options: { hedge?: boolean; acctLv?: string; sideLookupTimeoutMs?: number } = {}) {
-  fake = await startFakeOkx()
-  fake.account.setConfig({
-    perm: 'read_only,trade',
-    ...(options.hedge ? { posMode: 'long_short_mode' } : {}),
-    ...(options.acctLv ? { acctLv: options.acctLv } : {}),
-  })
-  live = createLiveSources({
-    rest: { baseUrl: fake.url, rateLimit: false },
-    stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
-    account: { baseUrl: fake.url, wsUrl: fake.wsUrl, sideLookupTimeoutMs: options.sideLookupTimeoutMs },
-    vault: createMemoryVault(),
-    trading: (scope, venues) => createTrading({ scope, path: ':memory:', replayVenues: ['okx'], venues }),
-  })
-  const trading: Trading = live.hub.scope(MAIN_PRINCIPAL)!.trading!
-  await trading.ready
-  const records = {
-    accounts: new Map<string, Account>(),
-    trades: new Map<string, Trade>(),
-    orders: new Map<string, Order>(),
-    intents: new Map<string, Intent>(),
-  }
-  let state: TradingState | null = null
-  abort = new AbortController()
-  const call = { role: 'ui' as const, signal: abort.signal, fail: () => {} }
-  trading.host.stream('ledger.watch', {}, {
-    ...call,
-    data: (body: unknown) => {
-      for (const item of body as LedgerWatchItem[]) {
-        if (item.type === 'reset') for (const map of Object.values(records)) map.clear()
-        if (item.type !== 'record') continue
-        const map = (records as Record<string, Map<string, unknown>>)[item.kind]
-        if (!map) continue
-        const record = item.record as { id: string; deletedAt?: number | null }
-        if (record.deletedAt) map.delete(record.id)
-        else map.set(record.id, item.record)
-      }
-    },
-  } as never)
-  trading.host.stream('trading.watch', {}, {
-    ...call,
-    data: (body: unknown) => {
-      for (const item of body as TradingWatchItem[]) if (item.kind === 'state') state = item.state
-    },
-  } as never)
-  const manager = live.account!
-  await manager.configure('c1', demo)
-  manager.connect('c1')
-  await until(() => manager.tradeSession() !== null, '账户通道连上、交易会话可用')
-  await until(
-    () => [...records.accounts.values()].some((item) => item.venue?.link === 'connected'),
-    '账户进台账并标已连',
-  )
-  const accountId = [...records.accounts.values()][0].id
-  let n = 0
-  const send = (op: string, params: Record<string, unknown>) =>
-    trading.host.request(op as never, { cid: `cid-${(n += 1)}`, ...params }, call) as Promise<{
-      ok: boolean
-      id?: string
-      code?: string
-      message?: unknown
-    }>
-  const place = (request: Record<string, unknown>) =>
-    send('order.place', {
-      request: { account: accountId, instrument: BTC_PERP, side: 'buy', type: 'limit', qty: '0.03', ...request },
-    })
-  /** 品种目录是异步读的：读到之前下单会被拒（说明在 message 里），等到能下。 */
-  const placeReady = async (request: Record<string, unknown>) => {
-    for (let attempt = 0; attempt < 50; attempt += 1) {
-      const result = await place(request)
-      if (result.ok || result.code !== 'venue') return result
-      await new Promise((resolve) => setTimeout(resolve, 40))
-    }
-    return place(request)
-  }
-  const orders = () => [...records.orders.values()]
-  const trades = () => [...records.trades.values()]
-  return {
-    okx: fake,
-    manager,
-    records,
-    accountId,
-    send,
-    place,
-    placeReady,
-    orders,
-    trades,
-    trading,
-    state: () => state,
-  }
-}
-
-const posts = (okx: FakeOkx, path: string) => okx.account.writes().filter((item) => item.path === path)
-/** 下单、撤单是发出就返回的（结果以后才回来）：等假 OKX 真的收到第 n 个请求。 */
-const received = (okx: FakeOkx, path: string, n = 1) =>
-  until(() => posts(okx, path).length >= n, `假 OKX 收到第 ${n} 个 ${path} 请求`)
+afterEach(stop)
 
 describe('OKX 模拟盘下单（A：场所骨架、限价市价、撤单改单、净持仓只减仓、锁与实盘）', () => {
   it('远离市价挂一张限价单：张数按面值换算（0.03 BTC = 3 张），带 clOrdId 与 tag；台账里只有这一张，状态是挂着；撤掉后变撤销', async () => {
@@ -312,7 +198,7 @@ describe('B：待核实与按 clOrdId 对账', () => {
     const order = t.orders().find((item) => item.id === first.id)!
     // 假 OKX 里已经有这个 clOrdId 的单：再发同一张（重放）会被交易所拒绝
     expect(clientOrderIdOf(order.id)).toMatch(/^k[A-Za-z0-9]{1,31}$/)
-    const rest = live!.account!.tradeSession()!.rest
+    const rest = t.manager.tradeSession()!.rest
     const again = await rest.submit({
       instId: INST,
       tdMode: 'cross',
@@ -1018,10 +904,7 @@ describe('E：条件单（止损、止损限价，order-algo，#1702）', () => 
         expect(order.comment).toContain('未送达')
       }
       expect(posts(t.okx, '/api/v5/trade/order-algo')).toHaveLength(processed ? 1 : 0)
-      abort?.abort()
-      live?.close()
-      await fake?.close()
-      fake = live = abort = null
+      await stop()
     }
   })
 })

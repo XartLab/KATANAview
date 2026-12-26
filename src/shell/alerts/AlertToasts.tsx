@@ -21,7 +21,7 @@ import { createPortal } from 'react-dom'
 import type { AlertTrigger } from '@katanaview/alerts'
 import type { Ledger, Order } from '@katanaview/ledger'
 import { alertMirror } from '../../connections/service/alerts-mirror'
-import { watchLostStops, type LostStop } from '../../execution/lost-stops'
+import { watchLostStops, watchStuckStops, type LostStop } from '../../execution/lost-stops'
 import { watchOrderFailures } from '../../execution/order-failures'
 import { instrumentCode } from '../../panels/ledger-tables/ledger-view'
 import { panelName } from '../../panels/registry'
@@ -271,10 +271,10 @@ function OrderFailureFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
   return null
 }
 
-// 服务重启时没接回的止损：仓位还开着却没有止损了，一直留在屏上，不按时长收（lost-stops.ts）。
+// 仓位还开着却没有止损了，或者仓位没了止损却撤不掉：一直留在屏上，不按时长收（lost-stops.ts）。
 function LostStopFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
   const { t } = useLingui()
-  const announce = useEffectEvent(({ order, position }: LostStop) => {
+  const announce = useEffectEvent(({ order, position, cause }: LostStop) => {
     const code = instrumentCode(position.instrument)
     const side = Number(position.qty) > 0 ? t`多` : t`空`
     const qty = position.qty.replace('-', '')
@@ -282,13 +282,30 @@ function LostStopFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
     show(
       {
         title: t`${code} 现在没有止损`,
-        description: t`${side} ${qty} 的仓位还开着，原来 ${price} 的止损在服务重启时没能接上，已撤掉。请重新设一个。`,
+        description:
+          cause === 'restart'
+            ? t`${side} ${qty} 的仓位还开着，原来 ${price} 的止损在服务重启时没能接上，已撤掉。请重新设一个。`
+            : t`平仓没有成交，${side} ${qty} 的仓位还开着，原来 ${price} 的止损没能挂回：${order.comment}。请重新设一个。`,
+        status: 'warning',
+      },
+      true,
+    )
+  })
+  const stuck = useEffectEvent((order: Order) => {
+    const code = instrumentCode(order.instrument)
+    const price = order.stopPrice ?? order.price ?? '—'
+    const reason = order.cancelFailed ?? ''
+    show(
+      {
+        title: t`${code} 仓位已平，挂单没撤掉`,
+        description: t`${price} 的止盈止损还挂在交易所，到价可能开出新的仓位：${reason}。请去交易所撤掉它。`,
         status: 'warning',
       },
       true,
     )
   })
   useEffect(() => watchLostStops(ledger, announce), [ledger])
+  useEffect(() => watchStuckStops(ledger, stuck), [ledger])
   return null
 }
 
