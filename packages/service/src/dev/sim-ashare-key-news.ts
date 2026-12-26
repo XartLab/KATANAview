@@ -17,6 +17,9 @@ export async function querySimCnKeyNews(
   source?: SimAshareRows,
 ): Promise<DatasetTable> {
   if (!CN_KEY_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
-  const [news] = await Promise.allSettled([querySimCnAttention(clock, 'cn.news', {}, source)])
-  return keyNewsTable(news, { status: 'fulfilled', value: simLatestAnnouncements(clock.now()) })
+  const [result] = await Promise.allSettled([querySimCnAttention(clock, 'cn.news', {}, source)])
+  return keyNewsTable([{ provider: 'sim', result }], {
+    status: 'fulfilled',
+    value: simLatestAnnouncements(clock.now()),
+  })
 }

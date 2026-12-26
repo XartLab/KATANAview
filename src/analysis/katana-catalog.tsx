@@ -31,6 +31,7 @@ import {
   CELL_CHANNELS,
   CELL_ITEMS,
   filterRows,
+  matchRows,
   RULE_TONES,
   tableData,
   type CellPick,
@@ -43,6 +44,9 @@ import { rowsOf, type Row } from './tables'
 import { BadgeView } from './views/BadgeView'
 import { BarListView } from './views/BarListView'
 import { FeedView } from './views/FeedView'
+import { missingNewsNames } from './news-source'
+import { useBoardFocus, useRelated, type BoardFocus, type Related } from './adapters/board-focus'
+import { sameTheme } from '@katanaview/market/cn-themes'
 import { SeriesView } from './views/SeriesView'
 import { MarketHeat } from './adapters/MarketHeat'
 import { LadderBoard } from './adapters/LadderBoard'
@@ -466,6 +470,10 @@ const FeedApi = {
         .describe('类型的取值 → 显示的字，如 { "rocket_launch": "火箭发射" }；没列的原样写'),
       valueField: z.string().optional().describe('数值的字段'),
       detailField: z.string().optional().describe('第二行说明的字段（如涨停原因），灰字、一行'),
+      sourceField: z
+        .string()
+        .optional()
+        .describe('来源编号的字段（如快讯的 sources，几家用「,」连起来），写在名字后面'),
       format: format.optional().describe('数值的写法，默认 auto'),
       keyField: z.string().optional().describe('认一条的字段；不给按时刻加名字认（新来的短暂高亮）'),
       link: z.string().optional().describe('点一行联动的字段'),
@@ -831,26 +839,44 @@ const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 
 /** 表格与分组列表的行：取数、筛、排、截。 */
-const tableOf = (props: {
-  rows?: unknown
-  filterField?: string
-  filterValues?: unknown
-  matchField?: string
-  matchValue?: unknown
-  matchEmpty?: unknown
-  sortBy?: string
-  descending?: boolean
-  absolute?: boolean
-  limit?: number
-}): TableData => {
+export const tableOf = (
+  props: {
+    rows?: unknown
+    filterField?: string
+    filterValues?: unknown
+    matchField?: string
+    matchValue?: unknown
+    matchEmpty?: unknown
+    sortBy?: string
+    descending?: boolean
+    absolute?: boolean
+    limit?: number
+  },
+  related?: Related,
+  focus?: BoardFocus | null,
+): TableData => {
   const data = tableData(props.rows, { sortBy: props.sortBy, descending: props.descending, absolute: props.absolute })
   const match = typeof props.matchValue === 'string' ? props.matchValue : ''
   const filtered = filterRows(data.rows, props.filterField, props.filterValues)
-  const rows = filtered.filter((row) => !props.matchField || !match || row[props.matchField] === match)
+  const matched = matchRows(filtered, props.matchField, match)
+  // 看板选中了题材：有关的先排到前面再截，不然截掉的正好是它们（#3124）。
+  const rows = related
+    ? frontOf(
+        related.first(matched, (row) => row),
+        focus ?? null,
+        props.limit,
+      )
+    : matched
   // 有行、被 matchValue 筛光了：说原因，不写「没有数据」（梯队按行业筛，选了概念板块就筛光）。
   if (rows.length === 0 && filtered.length > 0 && typeof props.matchEmpty === 'string' && props.matchEmpty)
     return { ...data, rows, reason: props.matchEmpty }
   return { ...data, rows: props.limit === undefined ? rows : rows.slice(0, props.limit) }
+}
+
+/** 一行一个题材的表：选中的那个排在 limit 后面、画不到时，换到最前面，其余次序不动。 */
+function frontOf(rows: readonly TableRow[], focus: BoardFocus | null, limit = Infinity): TableRow[] {
+  const at = focus?.name ? rows.findIndex((row) => sameTheme(plainText(row[focus.field]), focus.name)) : -1
+  return at >= limit ? [rows[at]!, ...rows.filter((_, index) => index !== at)] : [...rows]
 }
 
 /** 药丸从数据里取：field 的每个不同的值一个，按出现次数从多到少。 */
@@ -964,7 +990,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       const display = useDisplayZone()
       const pick = useMemo(() => pickOf(i18n), [i18n])
       const link = props.link
-      const data = tableOf(props)
+      const data = tableOf(props, useRelated(), useBoardFocus())
       const zone = datasetZone(display, data.exchangeZone)
       return (
         // rows 绑的函数还没回来（query 在取数）：500ms 后才出骨架，出过的表格到了从模糊揭示；写了列的先画真表头，骨架只占行区；
@@ -996,7 +1022,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       const { i18n } = useLingui()
       const pick = useMemo(() => pickOf(i18n), [i18n])
       const link = props.link
-      const data = tableOf(props)
+      const data = tableOf(props, useRelated())
       return (
         <GroupedTable
           columns={props.columns ?? autoColumns(data.fields ?? [])}
@@ -1165,10 +1191,11 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     createComponentImplementation(FeedApi, ({ props }) => {
       const { i18n } = useLingui()
       const data = tableData(props.rows, { sortBy: props.timeField, descending: true })
+      const rows = useRelated().first(data.rows, (row) => row)
       const link = props.link
       return (
         <FeedView
-          rows={props.limit === undefined ? data.rows : data.rows.slice(0, props.limit)}
+          rows={props.limit === undefined ? rows : rows.slice(0, props.limit)}
           fields={{
             time: props.timeField,
             name: props.nameField,
@@ -1176,7 +1203,12 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             value: props.valueField,
             key: props.keyField,
             detail: props.detailField,
+            source: props.sourceField,
           }}
+          missing={missingNewsNames(
+            i18n,
+            (props.rows as { source?: { incomplete?: unknown } } | null)?.source?.incomplete,
+          )}
           format={props.format}
           typeLabels={props.map}
           reason={data.reason}

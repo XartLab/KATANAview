@@ -59,6 +59,7 @@ msgstr ", skipped {skipped, plural, one {# duplicate} other {# duplicates}}"
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
+#: src/analysis/views/FeedView.tsx
 #: src/connections/connect/connection-view.ts
 #: src/ledger/csv.ts
 #: src/shell/AccountSummary.tsx
@@ -506,7 +507,7 @@ msgstr "{0} not connected"
 #. placeholder {0}: moment.top.tier
 #. placeholder {0}: row.streak
 #. placeholder {0}: row.tier
-#: src/analysis/adapters/BoardQuadrantView.tsx
+#: src/analysis/adapters/BoardMemberList.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/NearLimitView.tsx
 #: src/analysis/adapters/SealBookView.tsx
@@ -786,6 +787,16 @@ msgstr "{0}% rising"
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "{0}填得不对。"
 msgstr "{0} is not valid."
+
+#. placeholder {0}: missing.join(t`、`)
+#: src/analysis/views/FeedView.tsx
+msgid "{0}暂时没取到"
+msgstr "{0} unavailable for now"
+
+#. placeholder {0}: missing.join(t`、`)
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "{0}暂缺"
+msgstr "{0} unavailable"
 
 #. placeholder {0}: mark.streak
 #. placeholder {0}: member.streak
@@ -1499,7 +1510,7 @@ msgstr "{name} must be a list of at most {max} items, each an object"
 #. placeholder {0}: candles.length
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "{name} 近 {0} 根日 K"
-msgstr ""
+msgstr "{name}, last {0} daily candles"
 
 #: src/shell/menus/PinnedTools.tsx
 msgid "{name}，{count} 条"
@@ -1548,6 +1559,10 @@ msgstr "{name} ({why})"
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "{name}同名的全部"
 msgstr "All matching {name}"
+
+#: src/analysis/key-news-catalog.tsx
+msgid "{name}快讯"
+msgstr "{name} news"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -1904,6 +1919,10 @@ msgstr "{title} sound"
 #: src/connections/connect/connection-summary.ts
 msgid "{total, plural, other {# 个连接}}"
 msgstr "{total, plural, one {# connection} other {# connections}}"
+
+#: src/analysis/adapters/BoardMemberList.tsx
+msgid "{total} 只"
+msgstr "{total} stocks"
 
 #. placeholder {0}: account.currency
 #: src/workspace/backup/backup-entries.ts
@@ -5362,7 +5381,6 @@ msgid "下跌"
 msgstr "Down"
 
 #: src/analysis/adapters/CloseCompareView.tsx
-#: src/analysis/ashare-tools.ts
 msgid "下跌家数"
 msgstr "Decliners"
 
@@ -5681,7 +5699,7 @@ msgstr "Earnings"
 msgid "东京"
 msgstr "Tokyo"
 
-#: src/analysis/key-news-catalog.tsx
+#: src/analysis/news-source.ts
 msgid "东方财富"
 msgstr "Eastmoney"
 
@@ -7435,10 +7453,6 @@ msgstr "Announcements and shareholding changes"
 msgid "panel.analysis-tool.cn-announcements.title"
 msgstr "Announcements and holdings changes"
 
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "公告暂缺"
-msgstr "Announcements unavailable"
-
 #: src/analysis/premarket-tools.ts
 msgid "公告条数"
 msgstr "Announcements"
@@ -7718,8 +7732,8 @@ msgstr "limit-up again"
 #. placeholder {0}: PAST.from
 #. placeholder {1}: PAST.to
 #: src/analysis/next-seal-tool.ts
-msgid "再涨停 = 次日收盘仍封住涨停。统计范围是同花顺 {0} 到 {1} 的涨停池。盈亏按涨停价买入计算，已做除权调整，未扣手续费；买入后当天炸板的不计入，所以实际打板的结果多半比这里差。两条色带是次日收盘的涨跌分布，从左到右：跌 5% 以上、跌或平、涨、涨 5% 以上。"
-msgstr "Sealing again means closing at the limit the next day. Counted from the 10jqka limit-up pools, {0} to {1}. Gains assume buying at the limit price, adjusted for dividends, before fees; stocks bought intraday that broke later are not included, so real results are likely worse. The two bands show the next close, left to right: down 5% or more, down or flat, up, up 5% or more."
+msgid "再涨停 = 次日收盘仍封住涨停，按同花顺 {0} 到 {1} 的涨停池统计。盈亏按涨停价买入算，未扣手续费，实际打板多半比这差。两条色带是次日收盘的涨跌，从左到右：跌 5% 以上、跌或平、涨、涨 5% 以上。"
+msgstr "Sealing again means closing at the limit the next day, counted from the 10jqka limit-up pools, {0} to {1}. Gains assume buying at the limit price, before fees; real results are likely worse. The two bands show the next close, left to right: down 5% or more, down or flat, up, up 5% or more."
 
 #: src/shell/gate-model.ts
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
@@ -9466,8 +9480,8 @@ msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一�
 msgstr "Only the latest 200 entries, refetched about every 30 seconds. The upstream only has the latest session, no earlier days. Securities outside the instrument directory, such as B-shares, are not listed. The number on the right is the change at that moment. Data comes from Eastmoney public web endpoints, not an official API."
 
 #: src/analysis/ashare-tools.ts
-msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "Only the 200 best-performing sectors. A sector change is the change of the Eastmoney sector index; the upstream gives only the name of the leader, not its code, so clicking a row switches the link group's sector, not the symbol. Today only. Data comes from Eastmoney public web endpoints, not an official API."
+msgid "只列涨幅最高的 200 个板块，涨跌幅是板块指数的：概念不含昨日涨停这类不是题材的，行业是申万二级。上游只给上涨家数和成分股只数，没有下跌家数。点一行换的是联动组的板块。只有当天的行情。数据来自腾讯的公开网页接口，不是官方 API。"
+msgstr "Only the 200 best-performing boards are listed, by the change of the board index: concepts leave out groups that are not themes, such as limit up yesterday, and industries are Shenwan level 2. The source gives the number of rising stocks and constituents, not falling ones. Clicking a row switches the linked group's board. Today only. Data comes from Tencent's public web pages, not an official API."
 
 #: src/analysis/RawDataView.tsx
 msgid "只取一次"
@@ -11881,7 +11895,7 @@ msgstr "Book, depth curve and trades on the left, chart in the middle and order 
 msgid "左边自选，中间图表，右边盘口、深度曲线与成交，底栏账户与交易日志"
 msgstr "Watchlist on the left, chart in the middle, book, depth curve and trades on the right. Account and journal below."
 
-#: src/analysis/key-news-catalog.tsx
+#: src/analysis/news-source.ts
 msgid "巨潮资讯"
 msgstr "CNINFO"
 
@@ -13374,10 +13388,6 @@ msgstr "News"
 msgid "快讯与公告去重归并后分出重点（来源标红、监管政策关键字、涉及自选持仓），首屏 6 张卡加更多，可按来源、重点、自选与关键字筛；点品种联动"
 msgstr "News and announcements merged and split into key items (flagged by the source, regulatory or policy keywords, touching your watchlist or holdings): six cards up front plus more, filterable by source, key, watchlist and keyword; click a symbol to link it"
 
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "快讯暂缺"
-msgstr "News unavailable"
-
 #: src/shell/menus/MainMenu.tsx
 msgid "快速上手"
 msgstr "Quick start"
@@ -13681,6 +13691,10 @@ msgstr ""
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "成分拆解"
 msgstr "Component breakdown"
+
+#: src/analysis/ashare-tools.ts
+msgid "成分股"
+msgstr "Members"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "我改过的"
@@ -15226,6 +15240,11 @@ msgstr "Quantity {qty} must be a positive whole number of shares"
 msgid "execution.ashare.lotMax"
 msgstr "Quantity {qty} exceeds the per-order limit of {max} shares"
 
+#. placeholder {0}: themeOf(item.row)
+#: src/analysis/adapters/DataTable.tsx
+msgid "整屏亮出「{0}」"
+msgstr "Highlight “{0}” across the whole board"
+
 #. placeholder {0}: cite.count
 #: src/analysis/brief/markdown.ts
 msgid "整张表（{0} 行）"
@@ -15449,8 +15468,8 @@ msgid "panel.analysis-tool.cn-sina-boards.title"
 msgstr "Sina sectors"
 
 #: src/analysis/history-tools.ts
-msgid "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，板块名与东方财富的对不上（所以不跟「热门板块」混用）。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
-msgstr "One self-consistent Sina set: the sector list, changes, fund flow and constituent quotes all come from Sina, and its sector names do not match Eastmoney’s (so it is not mixed with “Hot sectors”). Click a row to write the sector into the link group; “Sector members” in the same group lists its stocks. Today’s quotes only. Data comes from public web endpoints of Sina Finance, not an official API."
+msgid "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，板块名与腾讯的对不上（所以不跟「热门板块」混用）。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
+msgstr "One set of Sina boards: the list, changes, money flow and constituent quotes all come from Sina, and its board names do not match Tencent's (so it is not mixed with Hot boards). Clicking a row writes the board to the linked group, and Board members in the same group lists its stocks. Today only. Data comes from Sina Finance's public web pages, not an official API."
 
 #: src/analysis/ashare-tools.ts
 msgid "新浪的行业与概念板块涨跌与资金净流入；点一行联动，板块成分跟着换"
@@ -17132,10 +17151,6 @@ msgstr "The bridge is connected, but the QMT client is not (miniQMT is not runni
 msgid "梯队"
 msgstr "Ladder"
 
-#: src/analysis/ashare-tools.ts
-msgid "梯队只能按行业筛，概念板块筛不了"
-msgstr "The ladder can only be filtered by industry, not by concept board"
-
 #: src/analysis/cycle-tools.ts
 msgid "梯队完整度"
 msgstr ""
@@ -17282,7 +17297,7 @@ msgstr "Sim"
 msgid "market.venue.sim.name"
 msgstr "Simulated"
 
-#: src/analysis/key-news-catalog.tsx
+#: src/analysis/news-source.ts
 #: src/connections/agent/alice-sim.ts
 #: src/connections/connect/connection.ts
 msgid "模拟"
@@ -17687,7 +17702,7 @@ msgstr "Installing and reading the manifest…"
 msgid "正在读…"
 msgstr "Loading…"
 
-#: src/analysis/adapters/BoardQuadrantView.tsx
+#: src/analysis/adapters/BoardMemberList.tsx
 #: src/analysis/auction-hold-catalog.tsx
 #: src/analysis/board-density-catalog.tsx
 #: src/analysis/board-quadrant-catalog.tsx
@@ -17846,8 +17861,8 @@ msgid "每分钟上限按令牌算，改了立即生效，0 是不限；超过�
 msgstr "The per-minute limit applies to each token and takes effect at once; 0 means no limit. Calls over the limit get a 429 that tells the agent how many seconds to wait."
 
 #: src/analysis/cycle-tools.ts
-msgid "每天按成分股平均涨幅给板块排名，名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号分主线、新晋、退潮、稳定、波动，每类只标前 8 个。点一行把板块写进联动组，「题材成分」跟着换。现在只有模拟行情提供这张表。"
-msgstr "Sectors are ranked daily by average constituent gain; rank change = first-day rank − latest rank (positive means moving up). Signals are main line, new entrant, fading, steady and volatile, with the top 8 of each marked. Click a row to put the sector in the link group and Theme members follows. Only the simulated feed provides this table for now."
+msgid "每天按板块指数的涨跌幅给全部板块排名，盘中最后一天是此刻的。概念不含昨日涨停、融资融券这类不是题材的，行业是申万二级。名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号分主线、新晋、退潮、稳定、波动，每类只标前 8 个。点一行把板块写进联动组。第一次打开要取往日的日线，约几分钟。"
+msgstr "Every day all boards are ranked by the change of the board index; during the session the last day is the current change. Concepts leave out groups that are not themes (limit up yesterday, margin trading), and industries are Shenwan level 2. Rank change = first rank − latest rank (positive means moving up). Signals are persistent, rising, fading, steady and volatile, at most 8 each. Clicking a row writes the board to the linked group. The first opening fetches daily history, which takes a few minutes."
 
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/ashare-tools.ts
@@ -17951,8 +17966,8 @@ msgid "比值"
 msgstr "Ratio"
 
 #: src/analysis/board-quadrant-tool.ts
-msgid "比大盘 = 板块成分股平均涨幅减全部板块的平均。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"
-msgstr "Against the market = a sector's average member change minus the average of all sectors. This shows where strength is heading now, not tomorrow's move: on real sector data from 2024-05 to 2026-12, the four corners differed from the market by under 0.1% the next day."
+msgid "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"
+msgstr "Versus the market = the board index's change minus the average of all boards; concepts leave out groups that are not themes, such as limit up yesterday, and industries are Shenwan level 2. The chart shows which way strength is turning now, not what happens tomorrow: on real daily board data from 2024-05 to 2026-12, the next-day difference from the market was under 0.1% in all four corners."
 
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "比率看差额（百分点），不算变化率"
@@ -18237,7 +18252,7 @@ msgstr "No credentials; exported as is"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "没有分时"
-msgstr ""
+msgstr "No intraday data"
 
 #: src/shell/connections/ConnectionList.tsx
 msgid "没有删掉"
@@ -18276,7 +18291,7 @@ msgstr "No matching panels"
 msgid "没有匹配的项"
 msgstr "No matches"
 
-#: src/analysis/adapters/BoardQuadrantView.tsx
+#: src/analysis/adapters/BoardMemberList.tsx
 msgid "没有取到成分"
 msgstr "No members available"
 
@@ -18778,7 +18793,7 @@ msgstr "No connection provides dataset {dataset}"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "没有连接提供这只票的 K 线"
-msgstr ""
+msgstr "No connection provides candles for this stock"
 
 #: src/analysis/brief/book.ts
 msgid "没有那天的数：{reason}"
@@ -20001,8 +20016,8 @@ msgid "留在涨停价"
 msgstr "At limit:"
 
 #: src/analysis/auction-hold-tool.ts
-msgid "留在涨停价 = 那一分钟的匹配价等于涨停价。未撮合买单 = 涨停价上买单比卖单多出的部分。9:20 之前可以撤单；之后不能撤，再掉下来就是卖单压低了价格。数据由本机服务在 9:15 到 9:25 之间每分钟存一份，当时没有运行就没有这一天的数据。"
-msgstr "At limit = that minute's match price is the limit price. Unmatched buys = buy orders at the limit beyond what sellers offer. Orders can be cancelled before 9:20 but not after; later drops come from selling. The local service saves one snapshot a minute from 9:15 to 9:25; days it was not running are missing."
+msgid "留在涨停价 = 那一分钟的匹配价等于涨停价。未撮合买单 = 涨停价上买单比卖单多出的部分。9:20 前能撤单；之后不能，再掉就是卖单压的。本机服务 9:15 到 9:25 没运行，就没有这天的数据。"
+msgstr "At limit = that minute's match price is the limit price. Unmatched buys = buy orders at the limit beyond what sellers offer. Orders can be cancelled before 9:20 but not after, so later drops come from selling. If the local service was not running from 9:15 to 9:25, that day has no data."
 
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "留空沿用已存的"
@@ -20288,8 +20303,8 @@ msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或�
 msgstr "Shows the link group's current symbol: click a row in Dragon-tiger board, or pick a symbol on the toolbar. Each listing reason on the day has its own set of seats. The upstream does not name the institutions behind institutional seats. Data comes from Eastmoney public web endpoints, not an official API."
 
 #: src/analysis/history-tools.ts
-msgid "看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
-msgstr "Shows the link group’s current sector, whose name or code must be a Sina sector (when an Eastmoney name does not match, the reason is shown and no other sector is substituted). “Limit-up” marks whether the stock is in today’s Eastmoney limit-up pool; when the pool cannot be fetched the column shows “—”. Large sectors are fetched page by page, about 100 stocks per page with 5 seconds between pages (Sina rate limit), so the first open of a large sector takes a while. Data comes from public web endpoints of Sina Finance, not an official API."
+msgid "看的是联动组当前的板块，名字或代码要是新浪的板块（腾讯的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
+msgstr "Shows the linked group's current board, which has to be a Sina board by name or code (a Tencent board name that does not match shows the reason instead of another board). \"Limit up\" marks whether the stock is in today's limit-up pool; the column is — when the pool is unavailable. Large boards are fetched page by page, about 100 stocks per page and 5 seconds apart (Sina's rate limit), so the first opening takes a while. Data comes from Sina Finance's public web pages, not an official API."
 
 #: src/analysis/cycle-tools.ts
 msgid "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0。现在只有模拟行情提供这张表。"
@@ -22741,6 +22756,10 @@ msgstr "Earnings"
 msgid "财经快讯"
 msgstr "Market news"
 
+#: src/analysis/news-source.ts
+msgid "财联社"
+msgstr "CLS"
+
 #: src/connections/connect/connection-list.ts
 #: src/shell/agents/handover-model.ts
 msgid "账户"
@@ -24154,6 +24173,10 @@ msgstr ""
 msgid "这个板块没有成分"
 msgstr "This sector has no members"
 
+#: src/analysis/ashare-tools.ts
+msgid "这个板块筛不到涨停的票：梯队只能按行业筛，概念板块筛不了"
+msgstr "No limit-up stocks for this board: the ladder filters by industry only, not by concept"
+
 #: src/shell/menus/quick-search-model.ts
 msgid "这个格子放不下了"
 msgstr "This cell is full"
@@ -24389,7 +24412,7 @@ msgstr "No data for these minutes"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "这只票的 K 线没取到"
-msgstr ""
+msgstr "Could not load candles for this stock"
 
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "这只票还没有财务报告"
@@ -25373,8 +25396,8 @@ msgid "重点 {keyTotal} · 共 {total} 条"
 msgstr "{keyTotal} key · {total} total"
 
 #: src/analysis/adapters/KeyNewsView.tsx
-msgid "重点按规则判：来源标红、标题含监管或政策关键字（证监会、交易所、央行、国务院、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。首屏是最新的 6 条重点。"
-msgstr "Key items follow fixed rules: flagged by the source, a regulatory or policy keyword in the headline (CSRC, exchanges, the central bank, the State Council, RRR or rate cuts and so on), or a watchlist or holding symbol. Reports of the same event are merged when their headlines match without punctuation, or read alike with the same numbers. The top shows the latest 6 key items."
+msgid "重点按规则判：来源标了重点、标题含监管或政策关键字（证监会、央行、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。几家都报时标题与正文按金十、财联社、东方财富的先后取。首屏是最新 6 条重点。"
+msgstr "Key items follow fixed rules: flagged by the source, a regulatory or policy keyword in the headline (CSRC, the central bank, RRR or rate cuts and so on), or a watchlist or holding symbol. Reports of the same event are merged when their headlines match without punctuation, or read alike with the same numbers. When several outlets report it, the headline and text come from Jin10 first, then CLS, then Eastmoney. The top shows the latest 6 key items."
 
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/ashare-tools.ts
@@ -25474,6 +25497,10 @@ msgstr "Turnover: last 3 min against today's average"
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "量能较前日"
 msgstr "Turnover vs prev."
+
+#: src/analysis/news-source.ts
+msgid "金十"
+msgstr "Jin10"
 
 #: src/analysis/financials-model.ts
 msgid "销售费用"

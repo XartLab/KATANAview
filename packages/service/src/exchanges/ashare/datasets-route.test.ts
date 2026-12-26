@@ -69,6 +69,10 @@ const ARCHIVE_BASED = [
   'cn.closeCompare',
   'cn.auctionQueue',
   'cn.nearLimit',
+  // 板块往日的日线存档（board-days.test.ts 测）。
+  'cn.boardRankRotation',
+  // 要给板块名（tencent-boards.test.ts 测）。
+  'cn.themeMembers',
 ]
 
 let fake: FakeAshare | undefined

@@ -23,6 +23,7 @@ import { formatValue } from '../format'
 import { ReplayButton } from './ReplayButton'
 import { useReplay } from './use-replay'
 import { useSize } from './use-size'
+import { BoardMemberList, type BoardMember } from './BoardMemberList'
 import { labelWidth } from './label-width'
 import '../../styles/board-rotation.css'
 import '../../styles/day-tape.css'
@@ -32,7 +33,6 @@ import '../../styles/board-quadrant.css'
 // 搬自 XartLab/design-pipeline examples/a-share-board 的「盘后 · 板块轮动」，数换成每日板块涨幅。
 // 拖的时候点在两天之间按比例走，松手停在整天；数据刷新直接换，不加装饰动效。
 
-export type QuadMember = { symbol: string; name: string; change: number | null; boards: number }
 export type BoardQuadrantProps = {
   boards: readonly QuadBoard[]
   /** 每天的日期（YYYY-MM-DD），跟 boards 的 days 一一对应。 */
@@ -49,7 +49,9 @@ export type BoardQuadrantProps = {
   picked: string
   onPick?: (name: string) => void
   /** 点中的板块里的票；undefined 是在读。 */
-  members: readonly QuadMember[] | undefined
+  members: readonly BoardMember[] | undefined
+  /** 成分一共几只（members 只带前几只）。 */
+  total: number
   membersReason?: ReactNode
   onStock?: (symbol: string) => void
 }
@@ -126,12 +128,26 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
   const show = hover ?? (picked || null)
   // 指着的、点中的先挂名字，再按离中心多远挂，地方大多挂几个。
   const room = Math.min(28, Math.max(6, Math.floor((size.width * size.height) / 9000)))
+  const wide = bodySize.width >= WIDE_MIN
+  // 窄的时候四角写着只数，名字让开它们。
+  const corners = wide
+    ? []
+    : QUADS.map((quad) => {
+        const width = labelWidth(`${names[quad]} ${tally[quad].count}`)
+        return {
+          left: quad === 'lead' || quad === 'fade' ? size.width - 4 - width : 4,
+          top: quad === 'lead' || quad === 'turn' ? 2 : size.height - 18,
+          width,
+        }
+      })
   const labels = placeLabels(
     [
       ...dots.filter((dot) => dot.board.name === show),
       ...dots.filter((dot) => dot.board.name !== show).slice(0, room),
     ].map((dot) => ({ index: dot.index, x: dot.x, y: dot.y, width: labelWidth(dot.board.name) + 2 })),
     size,
+    undefined,
+    corners,
   )
   const withName = new Set(labels.map((label) => label.index))
   const trail = (index: number, days: number) =>
@@ -146,7 +162,6 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
     onPointerLeave: () => setHover(null),
     onClick: () => pick(name),
   })
-  const wide = bodySize.width >= WIDE_MIN
   const rows = Math.max(1, Math.floor((bodySize.height / QUADS.length - HEAD_H) / ITEM_H))
   const inQuad = (quad: Quad) => scored.filter((item) => quadOf(item.spot) === quad)
   const strongest = inQuad('lead').sort((a, b) => b.spot.x - a.spot.x)[0]
@@ -197,7 +212,7 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
           options={LOOKS.map((days) => [String(days), t`近 ${days} 天`] as const)}
           onValue={(value) => props.onLook?.(value === '5' ? 5 : 10)}
         />
-        {props.hidden !== null && (
+        {props.hidden !== null && props.hidden > 0 && (
           <button
             type="button"
             className="kc-bq-chip"
@@ -205,7 +220,7 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
             title={t`融资融券、专精特新、股权激励这类不是题材，一只票会带好几个`}
             onClick={() => props.onLabels?.(!props.labels)}
           >
-            {props.labels || props.hidden === 0 ? t`只看题材` : t`只看题材，藏了 ${props.hidden} 个`}
+            {props.labels ? t`只看题材` : t`只看题材，藏了 ${props.hidden} 个`}
           </button>
         )}
         <span className="kc-br-spacer" />
@@ -246,7 +261,11 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
         </span>
       </p>
       <div className="kc-bq-body" ref={body}>
-        <div className="kc-bq-chart" ref={chart}>
+        <div
+          className="kc-bq-chart"
+          ref={chart}
+          data-picked={dots.some((dot) => dot.board.name === picked) || undefined}
+        >
           {size.width > 0 && size.height > 0 && (
             <svg width={size.width} height={size.height}>
               <rect data-quad="lead" x={size.width / 2} y={0} width={size.width / 2} height={size.height / 2} />
@@ -269,6 +288,7 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
               {dots.map((dot) => (
                 <circle
                   key={dot.index}
+                  data-on={dot.board.name === show || undefined}
                   cx={dot.x}
                   cy={dot.y}
                   r={dot.board.name === show ? 5 : withName.has(dot.index) ? 4 : 2.5}
@@ -394,22 +414,12 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
           <>
             <b>{picked}</b>
             {day !== last && <span>{t`里面的票是 ${dates[last]!.slice(5)} 的`}</span>}
-            {props.membersReason ??
-              (props.members === undefined ? (
-                <span>{t`正在读取`}</span>
-              ) : props.members.length === 0 ? (
-                <span>{t`没有取到成分`}</span>
-              ) : (
-                <div>
-                  {props.members.map((stock) => (
-                    <button key={stock.symbol} type="button" onClick={() => props.onStock?.(stock.symbol)}>
-                      {stock.name}
-                      {stock.change !== null && <span data-sign={signOf(stock.change)}>{percent(stock.change)}</span>}
-                      {stock.boards > 0 && <em>{t`${stock.boards} 板`}</em>}
-                    </button>
-                  ))}
-                </div>
-              ))}
+            <BoardMemberList
+              members={props.members}
+              total={props.total}
+              reason={props.membersReason}
+              onStock={props.onStock}
+            />
           </>
         )}
       </div>
