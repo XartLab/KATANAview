@@ -84,7 +84,7 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
         data-alone={theme === null || undefined}
       >
         <span className="kc-tl-name" title={theme ?? undefined}>
-          {theme ?? t`仅一只的题材`}
+          {theme ?? t`其他题材`}
         </span>
         <span
           className="kc-tl-days"

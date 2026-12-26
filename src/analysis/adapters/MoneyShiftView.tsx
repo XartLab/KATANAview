@@ -32,7 +32,7 @@ import '../../styles/day-tape.css'
 import '../../styles/money-shift.css'
 
 // 「资金轮动」（#3124）：左边是这一段流出的板块，右边是流进的，带子的粗细按钱数来；下面的时间条框哪一段，两边和标题里的答案一起变。
-// 搬自 XartLab/design-pipeline examples/a-share-board 的「盘中 · 资金轮动」，数换成 cn.boardFlowTrail；并进来的复盘吧与 TSP 的能力见 money-shift-model.ts。
+// 搬自 XartLab/design-pipeline examples/a-share-board 的「盘中 · 钱往哪走」，数换成 cn.boardFlowTrail；并进来的复盘吧与 TSP 的能力见 money-shift-model.ts。
 // 只在用户拖、点、重放的时候动，每分钟的刷新直接换（行情类的面不加装饰动效，docs/agents/ui-skills.md）。
 
 const ROW_MIN = 18

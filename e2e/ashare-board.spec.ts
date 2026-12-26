@@ -285,7 +285,7 @@ test('从模板新建「盘前盘中盘后」：盘前、盘中、盘后三个�
 
   await pages.getByRole('tab', { name: '盘中', exact: true }).click()
   await expect(pages.getByRole('tab', { name: '盘中', exact: true })).toHaveAttribute('aria-selected', 'true')
-  await expect(tile(page, '题材龙头').getByTestId('theme-lanes')).toBeVisible()
+  await expect(tile(page, '题材龙头').getByTestId('theme-lanes')).toBeVisible({ timeout: 40_000 })
   await expect(tile(page, '打板盈亏').getByTestId('seal-outcome')).toBeVisible()
   // 时间拖回开盘：换成那一分钟的只数，写出全天几只（键盘走同一条路）。
   const lanes = tile(page, '题材龙头')

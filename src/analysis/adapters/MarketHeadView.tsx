@@ -78,7 +78,7 @@ export function MarketHeadView({ head, stale }: { head: MarketHead; stale?: Reac
           <i>/</i>
           <b data-tone="down">{count(head.falling)}</b>
         </>,
-        total > 0 && head.rising !== null ? <span>{t`上涨 ${Math.round((head.rising / total) * 100)}%`}</span> : null,
+        total > 0 && head.rising !== null ? <span>{t`${Math.round((head.rising / total) * 100)}% 上涨`}</span> : null,
         total > 0 && (
           <span className="kc-mh-bar" aria-hidden="true">
             <i data-tone="up" style={{ flexGrow: head.rising ?? 0 }} />
@@ -122,7 +122,7 @@ export function MarketHeadView({ head, stale }: { head: MarketHead; stale?: Reac
         t`昨天涨停今天表现`,
         <b data-tone={tone(head.prevChange.now)}>{percent(head.prevChange.now)}</b>,
         <>
-          <span>{t`上涨 ${percent(head.prevRed.now, 0, false)}`}</span>
+          <span>{t`${percent(head.prevRed.now, 0, false)} 上涨`}</span>
           {before(percent(head.prevChange.before))}
         </>,
       )}

@@ -163,6 +163,7 @@
 }
 @container seal-outcome (width < 345px) {
   .kc-so .kc-so-say > p {
+    column-gap: var(--space-1);
     font-size: var(--text-caption-size);
   }
 }

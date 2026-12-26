@@ -102,9 +102,9 @@ export function createDailyDigest(options: DailyDigestOptions) {
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 缺什么的原因，给人看，不进界面的翻译（同 sentiment-history.ts）
     if (newLow100 === null) missing.push('日线存档不够算百日新低')
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-    if (!indices) missing.push('当天没有指数存档（存档从首次运行那天开始）')
+    if (!indices) missing.push('当天没有存下指数')
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-    if (emotionScore === null) missing.push('当天没有情绪总分存档（存档从首次运行那天开始）')
+    if (emotionScore === null) missing.push('当天没有存下情绪总分')
     if (!themes)
       missing.push(
         options.inUpstream(date)

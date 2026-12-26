@@ -119,7 +119,7 @@ export function createSentimentHistory(options: SentimentHistoryOptions) {
       base.risingShare = rising !== null && total > 0 ? Math.round((rising / total) * 10_000) / 100 : null
     } else {
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-      missing.push('当天没有涨跌分布存档')
+      missing.push('当天没有存下涨跌分布')
     }
     base.newHigh100 = (await options.newHigh?.(date)) ?? null
     if (base.newHigh100 === null) {
