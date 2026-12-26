@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**The web version no longer serves the home page for service endpoints.** Run Center, Inbox and Connections were empty because about 20 service endpoints were answered with the page itself. Only real files and page navigations get the page now, so new endpoints need no registration.'
+time: 2026-12-26T16:00:00.0000000+08:00
