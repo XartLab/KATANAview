@@ -606,6 +606,18 @@ describe('逐笔建柱：历史与实时一致', () => {
       expect(builder.bars).toEqual(whole)
     }
     expect(() => tradeBars({ type: 'tick', trades: 5 }, 1).resume([], null)).toThrow()
+    // 同一毫秒里一样大的两张，其中一张带浮点尾巴（0.1 + 0.2）：接的还是最后那张。
+    const parts = [
+      trade(0, 100, 0.3, 'buy'),
+      trade(0, 99, 0.1, 'sell'),
+      trade(0, 101, 0.1, 'buy'),
+      trade(0, 102, 0.2, 'buy'),
+    ]
+    const more = trade(0, 103, 0.1, 'buy')
+    const tail = tradeBars(rule, 1)
+    tail.resume(build(rule, parts), { time: 0, buy: true, size: 0.1 + 0.2, money: 10.1 + 20.4, fills: 2 })
+    tail.push([more])
+    expect(tail.bars[0].bigOrders).toEqual(build(rule, [...parts, more])[0].bigOrders)
     // 不带单笔大小的柱接不了：不能从零数起。
     const [{ orderSizes: _, ...bare }] = build(rule, trades.slice(0, 5))
     expect(() => tradeBars(rule, 1).resume([bare], null)).toThrow('no order sizes')

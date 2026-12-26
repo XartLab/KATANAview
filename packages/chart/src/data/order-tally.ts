@@ -27,6 +27,8 @@ export type OrderTally = {
 
 /** 几笔加起来的浮点尾巴去掉，一样大的单才落在同一格。 */
 const clean = (value: number) => Number(value.toPrecision(12))
+/** 大小先收干净再排：带着浮点尾巴排，一样大的单先后会乱，接着建时就认错最后那张。 */
+const settled = (order: Order): Order => ({ ...order, size: clean(order.size) })
 const larger = (a: Order, b: Order) => b.size - a.size || a.time - b.time
 
 /** roundPrice 把一张单的成交均价收到最小价位上。 */
@@ -48,7 +50,7 @@ export function orderTally(
   const flush = () => {
     if (!current) return
     count(sizes, current)
-    big.push(current)
+    big.push(settled(current))
     current = null
     if (big.length >= MAX_BIG_ORDERS * 2) big = big.sort(larger).slice(0, MAX_BIG_ORDERS)
   }
@@ -85,13 +87,13 @@ export function orderTally(
         orderSizes[at + ORDER_SIZE.buys] = cell.buys
         orderSizes[at + ORDER_SIZE.sells] = cell.sells
       })
-      const top = (current ? [...big, current] : [...big]).sort(larger).slice(0, MAX_BIG_ORDERS)
+      const top = (current ? [...big, settled(current)] : [...big]).sort(larger).slice(0, MAX_BIG_ORDERS)
       const bigOrders = new Float64Array(top.length * BIG_ORDER.stride)
       top.forEach((order, i) => {
         const at = i * BIG_ORDER.stride
         bigOrders[at + BIG_ORDER.time] = order.time
         bigOrders[at + BIG_ORDER.price] = order.size > 0 ? roundPrice(order.money / order.size) : 0
-        bigOrders[at + BIG_ORDER.size] = clean(order.size)
+        bigOrders[at + BIG_ORDER.size] = order.size
         bigOrders[at + BIG_ORDER.side] = order.buy ? 1 : -1
         bigOrders[at + BIG_ORDER.fills] = order.fills
       })

@@ -77,12 +77,16 @@ class Window implements Recent {
   }
 }
 
-type Slot<T> = { first: Bar; prev: Bar | null; value: T }
-type Memo<T> = { bars: WeakMap<Bar, Slot<T>>; tail: { first: Bar; prev: Bar; window: Window } | null }
+/** 柱用编号认，不留它的引用：一根指着前一根的话，记住最后一根就留住了整段历史，图关了也不放。 */
+type Slot<T> = { id: number; first: number; prev: number; value: T }
+type Memo<T> = { bars: WeakMap<Bar, Slot<T>>; tail: { first: number; prev: number; window: Window } | null }
+/** 第一根前面没有柱。 */
+const NONE = 0
 
 /** 一个指标的「逐根按近期分布算」：samples 取一根柱的样本。 */
 export function recentSizes<T>() {
   const memos = new Map<string, Memo<T>>()
+  let serial = NONE
   return (
     bars: readonly Bar[],
     /** 参数的键：参数不同的结果分开记。 */
@@ -100,12 +104,15 @@ export function recentSizes<T>() {
     const out = new Array<T>(count)
     /** 每根的窗口从哪根起；连着的几根只往后走。 */
     const starts = new Int32Array(count)
+    const ids = new Float64Array(count)
+    const before = (index: number) => (index > 0 ? ids[index - 1] : NONE)
     let from = -1
     for (let index = 0, start = 0; index < count; index++) {
       while (bars[start].time < bars[index].time - hours * HOUR) start++
       starts[index] = start
       const slot = memo.bars.get(bars[index])
-      if (slot && slot.first === bars[start] && slot.prev === (bars[index - 1] ?? null)) out[index] = slot.value
+      ids[index] = slot?.id ?? ++serial
+      if (slot && slot.first === ids[start] && slot.prev === before(index)) out[index] = slot.value
       else if (from < 0) from = index
     }
     if (from < 0) return out
@@ -113,11 +120,11 @@ export function recentSizes<T>() {
       window.hours = Math.min(hours, (bars[index].time - bars[starts[index]].time) / HOUR)
       const value = visit(bars[index], window)
       out[index] = value
-      memo.bars.set(bars[index], { first: bars[starts[index]], prev: bars[index - 1] ?? null, value })
+      memo.bars.set(bars[index], { id: ids[index], first: ids[starts[index]], prev: before(index), value })
     }
     const last = count - 1
     // 实时：只有最后一根变了，前面的窗口跟上一次一样。
-    if (from === last && memo.tail && memo.tail.prev === bars[last - 1] && memo.tail.first === bars[starts[last]]) {
+    if (from === last && memo.tail && memo.tail.prev === before(last) && memo.tail.first === ids[starts[last]]) {
       compute(last, memo.tail.window)
       return out
     }
@@ -148,7 +155,7 @@ export function recentSizes<T>() {
       while (start < starts[index]) apply(start++, -1)
       compute(index, window)
       if (index < last) apply(index, 1)
-      else if (last > 0) memo.tail = { first: bars[starts[last]], prev: bars[last - 1], window }
+      else if (last > 0) memo.tail = { first: ids[starts[last]], prev: before(last), window }
     }
     return out
   }

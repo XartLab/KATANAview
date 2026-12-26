@@ -370,8 +370,13 @@ function openOnce(
         ...(to === undefined ? {} : { end: to }),
         signal,
       })
-      // 旧版服务汇总的柱不带单笔大小：当成没有在存，从逐笔重建，不能让按单笔算的指标把它当成一笔大单都没有。
-      return got?.bars.every((bar) => bar.orderSizes && bar.bigOrders) ? got : null
+      if (!got || got.bars.every((bar) => bar.orderSizes && bar.bigOrders)) return got
+      // 旧版服务汇总的柱不带单笔大小，不能让按单笔算的指标把它当成一笔大单都没有：今天的当成没有在存，走现取现建的老路；
+      // 更早的（今天还没有成交，没认出来）这一段从逐笔重建。
+      if (to === undefined) return null
+      const older = tradeBars(rule, tickSize, { inferSide })
+      await load(older, Math.max(1, Math.round((start - from) / DAY)), got.from, to)
+      return { ...got, bars: [...older.bars] }
     }
     const first = await ask(start)
     if (!first) return false

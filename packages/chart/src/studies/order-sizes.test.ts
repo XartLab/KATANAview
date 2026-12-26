@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vite-plus/test'
 import type { Trade } from '../data/datafeed'
 import { tradeBars } from '../data/trade-bars'
@@ -139,6 +141,20 @@ describe('大小单 CVD', () => {
 })
 
 describe('近期分布', () => {
+  it('不留住算过的柱：图关了历史就能释放', async () => {
+    setFlagsFromString('--expose_gc')
+    const gc = runInNewContext('gc') as () => void
+    const walk = recentSizes<number>()
+    const refs = (() => {
+      const list = Array.from({ length: 50 }, (_, i): Bar => ({ ...bars[0], time: i * MINUTE }))
+      walk(list, 'k', 24, orderSamples, (_, recent) => recent.total)
+      return list.map((bar) => new WeakRef(bar))
+    })()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    gc()
+    expect(refs.filter((ref) => ref.deref()).length).toBe(0)
+  })
+
   it('正好整数个名额时不因为小数误差少一个：10 笔里最大的 1 - 80% 是 2 笔', () => {
     const bar = (time: number, count: number) =>
       ({
@@ -230,6 +246,14 @@ describe('审查里的算例', () => {
     ])
     expect(notes!.map((note) => note?.key)).toEqual(['bounds', 'missing', 'restarted', 'bounds'])
     expect(notes![2]!.values!.since).toBe('01-01 00:02')
+  })
+
+  it('大小单 CVD 遇到存档缺口（gapAfter）：从缺口后面那根重新累计，线断开', () => {
+    const [first, last] = minutes([fill(0, 100, 12, 'buy'), fill(MINUTE, 100, 10, 'sell')])
+    const { plots, notes } = run('cvd-pro-multi', [{ ...first, gapAfter: true }, last], bounds)
+    expect(plots[2].values).toEqual([12, -10])
+    expect(plots[2].breaks).toEqual([1])
+    expect(notes![1]!.key).toBe('restarted')
   })
 
   it('没有成交的空柱不算缺：接着累计', () => {

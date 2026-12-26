@@ -66,13 +66,20 @@ export function cvdBySize(bars: readonly Bar[], inputs: StudyInputs): StudyOutpu
   let gap = false
   /** 这一段会话中间断过：现在的累计从什么时候起。 */
   let since: string | null = null
+  const breaks: number[] = []
   splits.forEach((split, index) => {
+    // 前一根后面缺了一段成交：不知道那一段加减了多少，从这根重新累计（同累计 Delta），线也断开。
+    const cut = bars[index - 1]?.gapAfter === true
+    if (cut) breaks.push(index)
     const now = sessionKey(bars[index].time, inputs.session, Number(inputs.sessionStart) || 0)
     if (now !== session) {
       session = now
       total.fill(0)
       gap = false
       since = null
+    } else if (cut) {
+      total.fill(0)
+      gap = true
     }
     if (split === 'empty') {
       notes[index] = notes[index - 1] ?? null
@@ -101,6 +108,7 @@ export function cvdBySize(bars: readonly Bar[], inputs: StudyInputs): StudyOutpu
     values: lines[k],
     color: COLORS[k],
     width: k + 1,
+    breaks,
   })
   return {
     ...emptyOutput(),

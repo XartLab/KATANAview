@@ -494,6 +494,19 @@ describe('数据源自己存着逐笔', () => {
     expect(calls.length).toBeGreaterThan(0)
   })
 
+  it('今天还没有成交、昨天的是旧版服务汇总的：昨天那段也从逐笔重建，不丢', async () => {
+    const trades = tape(TODAY - DAY, TODAY - 1, 60_000)
+    const { feed } = recordedFeed(trades, TODAY - DAY, 0)
+    const bars = feed.getTradeBars!
+    feed.getTradeBars = async (request) => {
+      const found = (await bars(request))!
+      return { ...found, bars: found.bars.map(({ orderSizes: _s, bigOrders: _b, ...bar }) => bar) }
+    }
+    const events = await run(feed, 2, RECORDED)
+    const older = events.filter((event) => event.type === 'older').flatMap((event) => event.bars)
+    expect(older).toEqual(whole(trades, RECORDED))
+  })
+
   it('补不回来的一段：说出来，缺了成交的那两根不画，更早的照样接上', async () => {
     const lost = { from: NOW - 62 * 60_000, to: NOW - 48 * 60_000 }
     const trades = tape(TODAY, NOW, 5_000).filter((trade) => trade.time <= lost.from || trade.time >= lost.to)
