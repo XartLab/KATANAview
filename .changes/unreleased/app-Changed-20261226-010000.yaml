@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**A-share market news now comes from three outlets.** The live news feed and Key news combine Jin10, CLS and Eastmoney, merge reports of the same event into one line, and show who reported it. If one outlet is down, the others stay and the feed says which one is missing.'
+time: 2026-12-26T01:00:00.0000000+08:00

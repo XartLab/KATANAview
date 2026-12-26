@@ -51,6 +51,8 @@ export type ServiceHistoryCache = {
   control: HistoryCacheControl
   /** 仓库对象（打不开或没有数据目录是 null）；等它开好。 */
   warehouse: Promise<Warehouse | null>
+  /** 这个进程拿着数据目录的写入锁没有；数据目录里别的存档（A 股每日存档）照它决定写不写。 */
+  writer: Promise<boolean>
   /** 数据源断线重连上了：回补那个来源断开期间的缺口。适配器在自己连接重连时调。 */
   reconnected(source: string): void
   /** 回补（没有仓库或没开回补是 undefined）；等它开好。 */
@@ -156,6 +158,7 @@ export function createServiceHistoryCache(
   return {
     cache,
     warehouse: ready,
+    writer: ready.then((warehouse) => warehouse?.readOnly !== true),
     backfill: ready.then(() => backfill),
     sourceOf: (source) => createFeedBackfillSource(feeds, source, accepts.get(source)),
     reconnected(source) {

@@ -689,8 +689,8 @@ msgid "同一个工作区里同一个策略（脚本标题相同）在各张图�
 msgstr ""
 
 #: src/panels/backtest/OptimizeView.tsx
-msgid "同向加减仓只按差额收费，从空仓到清空算一笔平仓，跟图上报告的笔数会不一样。"
-msgstr " Adding to or trimming a position is charged only on the difference, and one trade runs from flat to flat, so trade counts differ from the chart report."
+msgid "同向加减仓只按差额收费，从空仓到清空算一笔平仓，跟图上报告的笔数可能不一样。"
+msgstr " Adding to or trimming a position is charged only on the difference, and one trade runs from flat to flat, so trade counts may differ from the chart report."
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "同向加减仓只按差额收费，从空仓到清空算一笔平仓。"
@@ -793,10 +793,6 @@ msgstr "Settings"
 msgid "回测图表"
 msgstr "Backtest chart"
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。"
-msgstr "Backtests fill at the next open and close before reopening on same-side adjustments. Fees, slippage and funding are excluded. Once started, the strategy orders only the position difference."
-
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "回测时间序列动量"
 msgstr ""
@@ -837,9 +833,13 @@ msgstr " The chart now has {chartBars} bars. Optimize again to include the chang
 msgid "图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉；自己改过的先另存。"
 msgstr "The momentum strategy on the chart is an older or edited script, so it can't be started. Choose Select strategy to add it again, then delete the old layer. If you edited it yourself, save a copy first."
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "图上的报告按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。"
+msgstr "The report on the chart fills at the next open and closes before reopening on same-side adjustments. Fees, slippage and funding are excluded. Once started, the strategy orders only the position difference."
+
 #: src/panels/backtest/OptimizeView.tsx
-msgid "图上那份报告不算这里填的成本，用回图上后收益和笔数会不一样。"
-msgstr " The report on the chart leaves out the costs entered here, so returns and trade counts will differ once you use these parameters."
+msgid "图上那份报告不算这里填的成本，用回图上后收益和笔数可能不一样。"
+msgstr " The report on the chart leaves out the costs entered here, so returns and trade counts may differ once you use these parameters."
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "图工具"
@@ -1733,6 +1733,10 @@ msgstr "Strategy report"
 msgid "策略没跑成"
 msgstr ""
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "算波动率时，回测按 K 线周期年化（1 分钟是 √525600），旧引擎固定用 √365。1 分钟线上旧引擎会把波动算小约 38 倍，仓位比回测大，最多到杠杆上限"
+msgstr "The backtest annualizes volatility by bar interval (√525600 on 1-minute bars); older engines always use √365. On 1-minute bars they read volatility about 38 times too low, so positions are larger than in the backtest, up to the leverage cap"
+
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "约束挡下的"
 msgstr "Held by constraints"
@@ -1792,8 +1796,8 @@ msgstr "Rules and basis"
 #. placeholder {0}: handoff.strategyId
 #. placeholder {1}: handoff.checked.version
 #: src/panels/backtest/BacktestBody.tsx
-msgid "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时用引擎现在的版本，策略说明或参数变了会先列出来等你确认。"
-msgstr "Positions were checked bar by bar against engine strategy {0} (version {1}). Starting uses the engine's current version; changes to its description or parameters are listed for you to confirm first."
+msgid "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时用引擎现在的版本，规则、策略说明或参数跟回测不同，会先列出来等你确认。"
+msgstr "Positions were checked bar by bar against engine strategy {0} (version {1}). Starting uses the engine's current version; if its rules, description or parameters differ from the backtest, the differences are listed for you to confirm first."
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "计入成本"

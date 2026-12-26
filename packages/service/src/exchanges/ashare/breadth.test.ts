@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 板块行情与涨跌分布（#629）：解析（字段对应、排名、十一档的分法、三个综指相加）、取不到的几种原因、翻页，
+// 涨跌分布（#629）：解析（十一档的分法、三个综指相加）、取不到的几种原因，
 // 以及整个连接器打在假上游上取一次。不连外网。
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
+import { CN_BREADTH } from '@katanaview/market/wire/cn/boards'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
-import { createProvider, UpstreamError } from '../http.ts'
-import { createBoards, parseBoardsPage, parseFenbu, parseUlist, rankBoards } from './boards.ts'
-import { ashareAdapter, ashareInfo } from './index.ts'
+import { UpstreamError } from '../http.ts'
+import { parseFenbu, parseUlist } from './breadth.ts'
+import { ashareAdapter } from './index.ts'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
 /** 2026-10-22（周四）北京时间 20:00。 */
@@ -59,84 +59,6 @@ const FENBU_20261026 = [
 ]
 
 describe('解析', () => {
-  it('板块：字段照 stock-sdk 的对应，按涨跌幅从高到低排、rank 从 1 起，领涨股是「-」当没有', () => {
-    const page = parseBoardsPage({
-      rc: 0,
-      data: {
-        total: 2,
-        diff: [
-          {
-            f2: 1012.5,
-            f3: 1.25,
-            f4: 12.5,
-            f8: 2.1,
-            f12: 'BK0475',
-            f14: '银行',
-            f20: 9e12,
-            f104: 30,
-            f105: 12,
-            f128: '-',
-            f136: '-',
-          },
-          {
-            f2: 2050,
-            f3: 3.5,
-            f4: 69.3,
-            f8: 4.2,
-            f12: 'BK1036',
-            f14: '半导体',
-            f20: 5e12,
-            f104: 80,
-            f105: 5,
-            f128: '中芯国际',
-            f136: 10.01,
-          },
-        ],
-      },
-    })
-    expect(page.total).toBe(2)
-    const rows = rankBoards(page.items)
-    expect(rows).toEqual([
-      {
-        rank: 1,
-        code: 'BK1036',
-        name: '半导体',
-        price: 2050,
-        change: 69.3,
-        changePercent: 3.5,
-        marketCap: 5e12,
-        turnoverRate: 4.2,
-        rising: 80,
-        falling: 5,
-        leader: '中芯国际',
-        leaderChangePercent: 10.01,
-      },
-      {
-        rank: 2,
-        code: 'BK0475',
-        name: '银行',
-        price: 1012.5,
-        change: 12.5,
-        changePercent: 1.25,
-        marketCap: 9e12,
-        turnoverRate: 2.1,
-        rising: 30,
-        falling: 12,
-        leader: null,
-        leaderChangePercent: null,
-      },
-    ])
-    for (const row of rows) expect(Object.keys(row).sort()).toEqual(CN_BOARDS.fields.map((field) => field.name).sort())
-  })
-
-  it('板块：rc 不是 0 是失败，data 为 null 是空页，diff 不是数组是格式变了', () => {
-    expect(() => parseBoardsPage({ rc: 102, data: null })).toThrow(UpstreamError)
-    expect(parseBoardsPage({ rc: 0, data: null })).toEqual({ total: 0, items: [] })
-    expect(() => parseBoardsPage({ rc: 0, data: { total: 1, diff: {} } })).toThrow(
-      expect.objectContaining({ failure: 'format_changed' }),
-    )
-  })
-
   it('涨跌分布：二十三个键并成十一档（±11 涨跌停，±8–10 是 7% 以上，±6–7、±4–5、±1–3，0 平盘）', () => {
     expect(parseFenbu('2026-10-26', { rc: 0, data: { qdate: 20261026, fenbu: FENBU_20261026 } })).toEqual({
       kind: 'bins',
@@ -187,30 +109,6 @@ describe('解析', () => {
 })
 
 describe('取数', () => {
-  it('板块翻页：第一页给总数，取到总数就停；列表为空是失败', async () => {
-    const urls: string[] = []
-    const items = Array.from({ length: 150 }, (_, index) => ({ f12: `BK${1000 + index}`, f3: index }))
-    const fetch = (async (input: string | URL) => {
-      const url = new URL(input.toString())
-      urls.push(url.search)
-      const page = Number(url.searchParams.get('pn'))
-      const diff = items.slice((page - 1) * 100, page * 100)
-      return new Response(JSON.stringify({ rc: 0, data: diff.length ? { total: 150, diff } : null }))
-    }) as typeof globalThis.fetch
-    const provider = createProvider({ name: 'test', gapMs: 0, fetch })
-    const boards = createBoards({ topic: provider, quote: provider, counts: provider }, { now: () => EVENING })
-    const table = await boards.boards('industry', signal)
-    expect(table.rows).toHaveLength(150)
-    expect(table.rows[0]).toMatchObject({ rank: 1, code: 'BK1149' })
-    expect(urls).toHaveLength(2)
-    expect(new URLSearchParams(urls[0]).get('fs')).toBe('m:90 t:2 f:!50')
-
-    const empty = (async () => new Response(JSON.stringify({ rc: 0, data: null }))) as typeof globalThis.fetch
-    const blank = createProvider({ name: 'test', gapMs: 0, fetch: empty })
-    const none = createBoards({ topic: blank, quote: blank, counts: blank }, { now: () => EVENING })
-    await expect(none.boards('concept', signal)).rejects.toBeInstanceOf(UpstreamError)
-  })
-
   it('涨跌分布只有最近一个交易日：往日是 source_unsupported，没到的是 not_ready，周末写了日期是 non_trading_day，09:25 前写了当天是 not_ready', async () => {
     const at = (time: number) => ashareAdapter({ now: () => time, fetch: undefined }).open(clock)
     expect(await reasonOf(at(EVENING).query!('cn.breadth', { date: '2026-10-21' }, signal))).toEqual({
@@ -234,26 +132,6 @@ describe('取数', () => {
         reason: 'not_ready',
       },
     )
-    expect(await reasonOf(at(EVENING).query!('cn.boards', {}, signal))).toEqual({
-      code: 'invalid_request',
-      reason: undefined,
-    })
-  })
-
-  // 东方财富那一个请求口两次之间至少 1.2 秒（index.ts），每条测试的请求数控制在三个以内。
-  it('连接器打在假上游上：能力声明有两项；板块按类型取', async () => {
-    expect(ashareInfo().datasets!.map((spec) => spec.id)).toEqual(expect.arrayContaining(['cn.boards', 'cn.breadth']))
-    fake = await startFakeAshare({ now: () => EVENING })
-    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
-    const concept = await source.query!('cn.boards', { type: 'concept' }, signal)
-    expect(concept.rows.map((row) => [row.rank, row.code, row.leader])).toEqual([
-      [1, 'BK0002', 'Fake 300750'],
-      [2, 'BK0001', 'Fake 600519'],
-      [3, 'BK0003', null],
-    ])
-    expect(concept.asOf).toBe(Math.floor(EVENING / 1000) * 1000)
-    const industry = await source.query!('cn.boards', { type: 'industry' }, signal)
-    expect(industry.rows.map((row) => row.code)).toEqual(['BK0103', 'BK0102', 'BK0101'])
   })
 
   it('周末不写日期：取上一个交易日（周五）收盘的涨跌分布，不报「不是交易日」', async () => {
@@ -319,14 +197,4 @@ describe('取数', () => {
     fake.fail('emulist', null)
     expect((await source.query!('cn.breadth', {}, signal)).rows).toHaveLength(1)
   })
-
-  it('板块列表（clist）连败熔断后，家数（ulist.np）照样取得到：两个接口不共用请求口', async () => {
-    // 真上游验证 2026-11-14：clist 回 502 连败三次、push2 的口熔断，push2delay 的 ulist.np 本来回得好好的，涨跌家数与总成交额却跟着一起取不到。
-    fake = await startFakeAshare({ now: () => EVENING })
-    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
-    fake.fail('emclist', 502)
-    for (let attempt = 0; attempt < 4; attempt++)
-      await reasonOf(source.query!('cn.boards', { type: 'concept' }, signal))
-    expect((await source.query!('cn.breadth', {}, signal)).rows).toHaveLength(1)
-  }, 30_000)
 })
