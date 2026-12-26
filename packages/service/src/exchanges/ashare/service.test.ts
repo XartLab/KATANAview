@@ -356,6 +356,8 @@ describe('数据集', () => {
       'cn.futuresOI',
       'cn.announcements',
       'cn.auction',
+      'cn.auctionQueue',
+      'cn.nearLimit',
       'cn.periodRank',
       'cn.rps',
       'cn.newHigh',

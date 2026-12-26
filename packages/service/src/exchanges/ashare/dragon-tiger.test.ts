@@ -367,3 +367,89 @@ describe('连接器', () => {
     }
   })
 })
+
+describe('全日席位取得慢、取不到（#3124）', () => {
+  /** 日榜照给；两张席位报表交给 seats 回。 */
+  const make = (seats: () => Promise<Response>) => {
+    const asked: string[] = []
+    const fetch = (async (input: string | URL) => {
+      const url = new URL(input.toString())
+      if (!url.searchParams.get('reportName')!.startsWith('RPT_BILLBOARD_DAILYDETAILS')) return json(ok([DAILY]))
+      asked.push(url.searchParams.get('sortColumns')!)
+      return seats()
+    }) as typeof globalThis.fetch
+    const provider = createProvider({ name: 'dc', gapMs: 0, fetch, sleep: async () => {} })
+    return {
+      asked,
+      dragon: createDragonTiger(provider, { url: 'https://dc.test/get', now: () => EVENING, patience: 20 }),
+    }
+  }
+
+  it('席位按 BUY、SELL 排序：上游没有 BUY_AMT_REAL 这一列，按它排整张报错', async () => {
+    const { asked, dragon } = make(async () => json(ok([SEAT])))
+    await dragon.seats('2026-10-22', '600519.XSHG', signal)
+    expect(asked).toEqual(['BUY', 'SELL'])
+  })
+
+  it('席位还在取：上榜的票先出来，写明取到几只；同一天只跑一份', async () => {
+    const { asked, dragon } = make(() => new Promise(() => {}))
+    const stocks = await dragon.stocks('2026-10-22')
+    expect(stocks.rows).toHaveLength(1)
+    expect(stocks.source.incomplete).toContain('0 / 1')
+    await expect(dragon.day('2026-10-22')).rejects.toThrow('0 / 1')
+    expect(asked).toHaveLength(1)
+  })
+
+  it('有一只没取到：不进存档，但留着给下一次；过 5 分钟只补缺的那只，补齐了才存', async () => {
+    let at = EVENING
+    let broken = true
+    const asked: string[] = []
+    const other = { ...DAILY, SECURITY_CODE: '000001', SECUCODE: '000001.SZ' }
+    const fetch = (async (input: string | URL) => {
+      const params = new URL(input.toString()).searchParams
+      if (!params.get('reportName')!.startsWith('RPT_BILLBOARD_DAILYDETAILS')) return json(ok([DAILY, other]))
+      const code = /SECURITY_CODE="(\d+)"/.exec(params.get('filter')!)![1]!
+      asked.push(code)
+      if (code === '000001' && broken) return json({ success: false, code: 1, message: 'x' })
+      return json(ok([{ ...SEAT, SECURITY_CODE: code }]))
+    }) as typeof globalThis.fetch
+    const provider = createProvider({ name: 'dc', gapMs: 0, fetch, sleep: async () => {} })
+    const archive = createArchive({ now: () => at })
+    const dragon = createDragonTiger(provider, { url: 'https://dc.test/get', now: () => at, archive })
+
+    expect((await dragon.day('2026-10-22')).source.incomplete).toContain('000001')
+    const once = asked.length
+    // 5 分钟之内再问：给留着的那份，不再打上游。
+    expect((await dragon.day('2026-10-22')).source.incomplete).toContain('000001')
+    expect(asked).toHaveLength(once)
+    expect(await archive.read('2026-10-22', 'cn.dragonTigerDay')).toBeNull()
+
+    broken = false
+    at += 5 * 60_000
+    expect((await dragon.day('2026-10-22')).source.incomplete).toBeUndefined()
+    expect(new Set(asked.slice(once))).toEqual(new Set(['000001']))
+    expect(await archive.read('2026-10-22', 'cn.dragonTigerDay')).not.toBeNull()
+  })
+
+  it('一只席位都没取到：一分钟内再问直接回原因，不再整批打上游；过了才重取', async () => {
+    let at = EVENING
+    let broken = true
+    let asked = 0
+    const fetch = (async (input: string | URL) => {
+      const params = new URL(input.toString()).searchParams
+      if (!params.get('reportName')!.startsWith('RPT_BILLBOARD_DAILYDETAILS')) return json(ok([DAILY]))
+      asked++
+      return broken ? json({ success: false, code: 1, message: 'x' }) : json(ok([SEAT]))
+    }) as typeof globalThis.fetch
+    const provider = createProvider({ name: 'dc', gapMs: 0, fetch, sleep: async () => {} })
+    const dragon = createDragonTiger(provider, { url: 'https://dc.test/get', now: () => at })
+    await expect(dragon.day('2026-10-22')).rejects.toThrow('一只都没取到')
+    const once = asked
+    expect(once).toBeGreaterThan(0)
+    await expect(dragon.day('2026-10-22')).rejects.toThrow('一只都没取到')
+    expect(asked).toBe(once)
+    broken = false
+    at += 60_000
+    expect((await dragon.day('2026-10-22')).source.incomplete).toBeUndefined()
+  })
+})

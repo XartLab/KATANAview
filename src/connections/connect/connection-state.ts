@@ -20,6 +20,7 @@ import type { LocalServiceState } from '../service/local-service'
 import type { ServiceLinkState } from '../service/service-link'
 import type { TdxLocalState } from '../sources/tdx-local'
 import { binanceHint } from '../service/exchange-errors'
+import { engineStageText } from '../service/engine-process'
 import { classifyFailure, type FailureCategory, type SourceFailure } from '../sources/source-health'
 
 // 连接的状态机（#1455 实现决定 2 与 5，#1457）。一个连接有三条通道，各算各的、互不牵连：行情、账户、能否下单。
@@ -42,7 +43,7 @@ export type ChannelStatus =
   | { kind: 'idle' }
   | { kind: 'manual' }
   | { kind: 'unconfigured'; reason: string; noCredentials?: true }
-  | { kind: 'verifying' }
+  | { kind: 'verifying'; step?: string }
   | { kind: 'connected'; stale: boolean }
   | { kind: 'reconnecting'; reason: string }
   | { kind: 'error'; category: FailureCategory; reason: string }
@@ -97,7 +98,7 @@ const channel = (status: ChannelStatus, detail = ''): Channel => {
     case 'unconfigured':
       return { status, led: 'off', text: t`未配置`, detail: status.reason }
     case 'verifying':
-      return { status, led: 'on', text: t`正在验证`, detail }
+      return { status, led: 'on', text: status.step ?? t`正在验证`, detail }
     case 'connected':
       return {
         status,
@@ -257,8 +258,10 @@ function describeProcess(connection: Connection, context: ConnectionContext): Co
         return { kind: 'error', category: classifyFailure(reason).category, reason }
       case 'stopped':
         return { kind: 'idle' }
-      default:
-        return { kind: 'verifying' }
+      default: {
+        const step = engineStageText(server.stage)
+        return { kind: 'verifying', ...(step === undefined ? {} : { step }) }
+      }
     }
   })()
   return { market: channel(main), account: channel(na), trading: channel(na) }

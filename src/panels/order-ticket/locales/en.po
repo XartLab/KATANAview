@@ -736,6 +736,10 @@ msgid "改杠杆"
 msgstr "Change leverage"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
+msgid "改这个品种的保证金模式；之后下的单带这个模式。"
+msgstr "Change the margin mode for this instrument; orders placed afterwards use it."
+
+#: src/panels/order-ticket/LeverageDialog.tsx
 msgid "改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。"
 msgstr "Change the margin mode and leverage for this instrument. It takes effect through the execution gateway when you confirm."
 

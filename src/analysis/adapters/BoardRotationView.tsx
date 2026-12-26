@@ -37,6 +37,7 @@ import {
 } from '../board-rotation-model'
 import { cnAmountText, formatValue, plainText } from '../format'
 import type { TableRow } from '../table-rows'
+import { useSize } from './use-size'
 import '../../styles/board-rotation.css'
 
 // 板块盘中轮动件的画法（TSP L16、复盘吧 Z103）：左边主图（选中板块的累计涨跌幅或累计净流入，叠一条淡的指数虚线，右端直接贴名字），
@@ -69,31 +70,14 @@ export type BoardRotationProps = {
   onMetric?: (metric: Metric) => void
   side: Side
   onSide?: (side: Side) => void
+  /** 换到另一种画法（轮到谁，BoardRelayView）。 */
+  onView?: (view: string) => void
   boardType: string
   onBoardType?: (type: string) => void
   indexSymbol: string
   indexOptions: readonly (readonly [string, string])[]
   onIndex?: (symbol: string) => void
   onPick?: (name: string) => void
-}
-
-function useSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
-  const [size, setSize] = useState({ width: 0, height: 0 })
-  useEffect(() => {
-    const node = ref.current
-    if (!node) return
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return
-      const { width, height } = entry.contentRect
-      setSize((old) =>
-        Math.abs(old.width - width) < 0.5 && Math.abs(old.height - height) < 0.5 ? old : { width, height },
-      )
-    })
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, size] as const
 }
 
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
@@ -296,6 +280,16 @@ export function BoardRotationView(props: BoardRotationProps) {
           ['concept', t`概念`],
         ]}
         onValue={(value) => props.onBoardType?.(value)}
+      />
+      <Segmented
+        size="sm"
+        label={t`画法`}
+        value="lines"
+        options={[
+          ['lines', t`曲线`],
+          ['relay', t`轮到谁`],
+        ]}
+        onValue={(value) => props.onView?.(value)}
       />
       <Segmented
         size="sm"

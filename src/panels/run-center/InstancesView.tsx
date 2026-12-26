@@ -4,14 +4,16 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_STOP_REASON_MAX, type EngineInstanceCommand, type EngineSnapshot } from '@katanaview/market/wire/engine'
 import { type EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import { type EngineGuardMode, type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
+import { AttentionList, useEngineCurrent } from './AttentionList'
 import { InstanceBudgetForm } from './InstanceBudgetForm'
 import { InstanceParamsForm } from './InstanceParamsForm'
+import { InstancePositions } from './InstancePositions'
 import { RejectedOrders } from './RejectedOrders'
 import {
   budgetSummary,
@@ -29,6 +31,7 @@ import {
   pnlTone,
   type InstanceRow,
 } from './run-center-model'
+import { StopLeftovers } from './StopLeftovers'
 
 // 实例列表（#1478，ADR 0042）：一行一个实例，列是策略（名字加版本）、账户（带实盘或模拟牌）、品种、状态灯、操作。
 // 按钮只给当下合法的那几个（迁移表在 run-center-model 的 instanceActions）。暂停、只停开仓、停止点了弹一个能不填的原因框（不是确认：减风险的永远发得出去）；
@@ -66,6 +69,13 @@ export function InstancesView({
   const { t } = useLingui()
   const rows = instanceRows(snapshot)
   const day = instanceStatsDay(snapshot)
+  const current = useEngineCurrent(store, now)
+  const section = useRef<HTMLElement>(null)
+  // 「查看」选中实例，那一行在屏幕外时滚过去，不然看着像没反应。
+  const show = (id: string) => {
+    onSelect(id)
+    section.current?.querySelector(`[data-instance="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' })
+  }
   const live = isLiveExec(snapshot.engine.exec)
   const [open, setOpen] = useState<{ id: string; kind: 'params' | 'budget' } | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -117,7 +127,14 @@ export function InstancesView({
               <span className={`kc-run-pnl${tone ? ` is-${tone}` : ''}`}>{instance.pnlToday ?? DASH}</span>
               {' · '}
               {t`今日成交`} <FillCount count={instance.fillsToday} />
+              <div className="kc-run-note-inline">{t`今天成交，不含隔夜仓`}</div>
             </div>
+            <InstancePositions
+              snapshot={snapshot}
+              instanceId={instance.id}
+              symbols={instance.symbols}
+              current={current}
+            />
             <div className="kc-run-budget-cell">
               <div>{budgetSummary(budget?.budget ?? null)}</div>
               {budget?.drawdown != null && <div>{t`当前回撤 ${budget.drawdown}`}</div>}
@@ -179,7 +196,8 @@ export function InstancesView({
     { id: 'actions', label: t`操作`, width: 168, visible: true },
   ]
   return (
-    <section aria-label={t`实例`}>
+    <section ref={section} aria-label={t`实例`}>
+      <AttentionList snapshot={snapshot} store={store} current={current} onSelect={show} />
       <h4 className="kc-run-title">
         {t`实例`}{' '}
         <span>
@@ -212,7 +230,7 @@ export function InstancesView({
                   guard={guards[row.instance.account]}
                 />
               ) : (
-                <InstanceParamsForm row={row} live={live} store={store} />
+                <InstanceParamsForm row={row} />
               )}
             </div>
           )}
@@ -237,6 +255,8 @@ export function InstancesView({
         </p>
       )}
       <CommandDialog
+        snapshot={snapshot}
+        fresh={current}
         dialog={dialog}
         live={live}
         budgets={budgets}
@@ -256,12 +276,17 @@ export function InstancesView({
 }
 
 function CommandDialog({
+  snapshot,
+  fresh,
   dialog,
   live,
   budgets,
   onClose,
   onSend,
 }: {
+  snapshot: EngineSnapshot
+  /** 快照是不是眼下的。 */
+  fresh: boolean
   dialog: Dialog | null
   live: boolean
   budgets: Record<string, EngineBudgetState>
@@ -302,6 +327,7 @@ function CommandDialog({
     >
       <div className="kc-run-confirm">
         <p>{instanceCommandHint(command, id)}</p>
+        {command === 'stop' && <StopLeftovers snapshot={snapshot} current={fresh} instanceId={id} />}
         {command === 'resume' && (
           <p className="kc-run-warn">
             {live ? (

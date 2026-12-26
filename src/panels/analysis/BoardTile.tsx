@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { Info, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
+import { Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
 import { EmphasisProvider } from '@katana-ui/react'
 import { useSelector } from '@tanstack/react-store'
 import { createElement, useCallback, useMemo, useState } from 'react'
@@ -12,7 +12,6 @@ import { viewCandidates } from '../../analysis/view-switch'
 import { datasetName } from '../../connections/sources/dataset-names'
 import { knownDataset } from '../../connections/sources/sources'
 import { renderProblem } from '../../i18n/problem'
-import { Tooltip } from '../../ui/Tooltip'
 import { FreshnessIndicator } from '../kit/market/FreshnessIndicator'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
@@ -23,6 +22,7 @@ import { BoardCellContext } from '../../analysis/adapters/board-cell'
 import { AnalysisBody } from '../kit/analysis-body/AnalysisBody'
 import { BriefTile } from './BriefTile'
 import { MonitorTile } from './MonitorTile'
+import { TileInfo } from './TileInfo'
 import { boardToolIcon } from './board-tool-icon'
 import { boardToolName } from './board-tool-name'
 import { ViewSwitch } from './ViewSwitch'
@@ -43,7 +43,6 @@ export function BoardTile({
   onAct,
   onMaximize,
   onAddTab,
-  source,
 }: {
   ctx: PanelContext
   tile: Tile
@@ -54,8 +53,6 @@ export function BoardTile({
   onAct: (action: BoardAction) => void
   onMaximize: () => void
   onAddTab: () => void
-  /** 这一格自己的来源行：只在跟看板报头写的来源不一样时才有（tile-source.ts 的 boardSources），一样的报头已经写了。 */
-  source: string | null
 }) {
   const { t, i18n } = useLingui()
   const [raw, setRaw] = useState(false)
@@ -87,7 +84,7 @@ export function BoardTile({
   )
   const chosen = tile.views?.[tool]
   const view = chosen !== undefined && candidates.includes(chosen) ? chosen : candidates[0]
-  // 工具定义里的长说明（Text 的 note）：不占格子的地方，收进格头信息按钮的提示。
+  // 工具定义里的长说明（Text 的 note）：不占格子的地方，收进格头的 ⓘ（TileInfo.tsx），跟数据从哪来写在一起。
   // 网页格的定义只有一句「只在看板里用」（给单放进分析组件面板的情形），在看板里不出。
   const note = useMemo(() => (custom ? '' : noteOf(active.definition)), [custom, active])
   // 取数状况（analysis/fetching.ts）：整格没数时按它分「取数中、超时、返回为空、报错」写原因，不读画出来的字或类名（#1801，用户 2026-11-12 定）。
@@ -158,13 +155,7 @@ export function BoardTile({
             <b className="kc-board-tile-title">{name}</b>
           </>
         )}
-        {note ? (
-          <Tooltip label={note} side="bottom">
-            <button type="button" className="kc-board-info" aria-label={t`「${name}」的说明`}>
-              <Info aria-hidden="true" />
-            </button>
-          </Tooltip>
-        ) : null}
+        <TileInfo name={name} note={note} queries={fetch.summary?.queries ?? []} />
         {/* 新鲜度徽标（#2720）：一直在，不随格头控件藏起来；点一下跟「重试」同一条路（整块重建、重新取）。 */}
         {!brief && !pending && fetch.summary && fetch.summary.queries.length > 0 ? (
           <FreshnessIndicator sources={fetch.summary.queries} onReload={fetch.retry} />
@@ -242,7 +233,6 @@ export function BoardTile({
           </EmphasisProvider>
         </BoardCellContext>
       </div>
-      {source && !empty && !pending ? <div className="kc-board-source">{source}</div> : null}
       {empty ? (
         <div className="kc-board-idle" role="status">
           <b>{t`未接到数据`}</b>

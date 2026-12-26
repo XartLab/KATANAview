@@ -58,6 +58,7 @@ import {
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
 import { isSimCnBoardIntraday, querySimCnBoardIntraday, simCnBoardIntradaySpecs } from '@katanaview/market/sim'
+import { isSimCnNearLimit, querySimCnNearLimit, simCnNearLimitSpecs } from '@katanaview/market/sim'
 import { isSimCnAdjustFactors, querySimCnAdjustFactors, simCnAdjustFactorSpecs } from '@katanaview/market/sim'
 import { isSimCnFinancials, querySimCnFinancials, simCnFinancialsSpecs } from '@katanaview/market/sim'
 import { isSimCnCycle, querySimCnCycle, simCnCycleSpecs } from './sim-ashare-cycle.ts'
@@ -130,6 +131,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnKeyNewsSpecs(),
       ...simCnIntradaySpecs(),
       ...simCnBoardIntradaySpecs(),
+      ...simCnNearLimitSpecs(),
       ...simCnAdjustFactorSpecs(),
       ...simCnFinancialsSpecs(),
       ...simCnTurnoverSpecs(),
@@ -245,6 +247,8 @@ export function simAdapter({
         }
         // 板块盘中轮动（cn-board-intraday.ts）：模拟源直接造每分钟的板块快照，走同一份派生算法。
         if (isSimCnBoardIntraday(dataset)) return querySimCnBoardIntraday(clock, dataset, params)
+        // 快要封板的票（cn-near-limit.ts）：几条写死的路。
+        if (isSimCnNearLimit(dataset)) return querySimCnNearLimit(clock, params)
         if (isSimCnAdjustFactors(dataset)) return querySimCnAdjustFactors(clock, params)
         // 财务报表（cn-financials.ts）：只给到服务时钟那天为止已经公告的版本。
         if (isSimCnFinancials(dataset)) return querySimCnFinancials(clock, dataset, params)

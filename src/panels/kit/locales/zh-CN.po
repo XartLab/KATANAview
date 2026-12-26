@@ -368,6 +368,10 @@ msgstr "丢弃并应用"
 msgid "中性"
 msgstr "中性"
 
+#: src/panels/kit/symbol/provider-name.ts
+msgid "中金所"
+msgstr "中金所"
+
 #: src/panels/kit/alerts/alert-sound.ts
 msgid "中音"
 msgstr "中音"
@@ -1129,6 +1133,10 @@ msgstr "工具调用"
 msgid "左组"
 msgstr "左组"
 
+#: src/panels/kit/symbol/provider-name.ts
+msgid "巨潮资讯"
+msgstr "巨潮资讯"
+
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "已不存在的账户"
 msgstr "已不存在的账户"
@@ -1691,6 +1699,10 @@ msgstr "未连接"
 #: src/panels/kit/toolbar/common-tools.tsx
 msgid "未选择"
 msgstr "未选择"
+
+#: src/panels/kit/symbol/provider-name.ts
+msgid "本机存档"
+msgstr "本机存档"
 
 #. placeholder {0}: suggestion.summary
 #: src/panels/kit/market/ConnectSuggestion.tsx
@@ -2562,6 +2574,10 @@ msgstr "选择一个品种看「{0}」"
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "选择品种"
 msgstr "选择品种"
+
+#: src/panels/kit/symbol/provider-name.ts
+msgid "通达信"
+msgstr "通达信"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "重置"

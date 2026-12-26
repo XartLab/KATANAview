@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: '**New `cn.boardFlowTrail` dataset.** Returns one row per sector with its cumulative net inflow and change for every minute of the session, so a client can measure any stretch of the day.'
+time: 2026-12-25T08:35:01.0000000+08:00
