@@ -686,28 +686,39 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       {
         id: 'after',
         name: () => t`盘后`,
-        // 盘后（#3124）：今昨对比、题材龙头、连板回放；下面是明日连板概率、打板盈亏、龙虎榜、明天的事件。
+        // 报头是这几天的走势；左上题材轮动、右上题材龙头；下面情绪周期与明天、连板梯队、龙虎榜。
         tiles: [
-          MASTHEAD('after-masthead'),
-          // 今昨对比放在盘后第一格的首个页签（#2681）：收盘后先看今天比昨天好还是差，再看复盘总结。
-          tile('after-recap', [0, 2, 10, 11], ['cn-close-compare', 'cn-daily-digest', 'cn-recap'], 'lead'),
-          tile('after-themes', [10, 2, 14, 11], ['cn-theme-lanes', 'cn-board-rank', 'cn-board-quadrant'], 'lead'),
-          tile('after-ladder', [24, 2, 16, 11], ['cn-ladder-replay', 'cn-ladder-groups'], 'lead'),
-          tile('after-seal', [0, 13, 12, 11], ['cn-next-seal']),
+          tile('after-masthead', [0, 0, 40, 2], ['cn-recap-head'], 'masthead'),
           tile(
-            'after-loss',
-            [12, 13, 10, 11],
-            ['cn-seal-outcome', 'cn-limit-pools', 'cn-market-breadth'],
+            'after-rotation',
+            [0, 2, 14, 10],
+            ['cn-board-quadrant', 'cn-theme-rotation', 'cn-board-rank-rotation', 'cn-board-rank'],
+            'lead',
+          ),
+          tile('after-lead', [14, 2, 26, 10], ['cn-theme-lanes', 'cn-next-seal'], 'lead'),
+          tile(
+            'after-cycle',
+            [0, 12, 14, 7],
+            ['cn-sentiment-history', 'cn-market-phase', 'cn-close-compare', 'cn-daily-digest'],
+          ),
+          tile(
+            'after-next',
+            [0, 19, 14, 5],
+            ['cn-events', 'cn-next-day', 'cn-recap', 'cn-announcements'],
+            undefined,
+            EVENTS('next'),
+          ),
+          tile(
+            'after-ladder',
+            [14, 12, 13, 12],
+            ['cn-ladder-replay', 'cn-ladder-groups', 'cn-seal-outcome', 'cn-limit-pools', 'cn-market-breadth'],
             undefined,
             POOL('cn.limitDown'),
           ),
-          tile('after-lhb', [22, 13, 9, 11], ['cn-dragon-tiger', 'cn-dragon-tiger-seats']),
           tile(
-            'after-next',
-            [31, 13, 9, 11],
-            ['cn-events', 'cn-next-day', 'cn-futures-oi', 'cn-announcements'],
-            undefined,
-            EVENTS('next'),
+            'after-lhb',
+            [27, 12, 13, 12],
+            ['cn-dragon-tiger', 'cn-dragon-tiger-seats', 'cn-dragon-tiger-traders', 'cn-futures-oi'],
           ),
         ],
       },

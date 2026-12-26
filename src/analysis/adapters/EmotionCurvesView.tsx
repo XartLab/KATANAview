@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { Fragment, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import type { Problem } from '../../i18n/problem'
 import type { MembersState } from './EmotionMembers'
 import { MultiSelect } from '../../ui/MultiSelect'
@@ -34,6 +34,8 @@ import '../../styles/emotion-curves.css'
 
 /** 一栏多高（px）。依据: 推导——曲线栏放得下 4 个刻度（每格 ≥ 20px）加上下留白；K 线栏一半多，够看出趋势、不抢曲线。 */
 const PANE_H = { curve: 112, index: 72 }
+/** 看板里一栏最矮（px）：放得下两条刻度线和它们之间的起伏；再矮就少放几栏、往下滚。推导。 */
+const PANE_MIN = 44
 /** 栏之间的空（px）：放得下一行栏名（11px 字加上下留白），且跟上一栏底下的刻度字分得开，推导。 */
 const GAP = 24
 /** 左边纵轴刻度的宽、右边留白、底下日期行的高（px）：刻度 4 位数字的宽加 6px，推导。 */
@@ -106,6 +108,25 @@ function useWidth<T extends HTMLElement>() {
   return [ref, width] as const
 }
 
+/** 看板的一格里图能占多高：格子的高减去图上面那几行。不在看板里是 null（一栏固定高，往下滚）。 */
+function useRoom(ref: RefObject<HTMLElement | null>, width: number): number | null {
+  const [room, setRoom] = useState<number | null>(null)
+  useEffect(() => {
+    const box = ref.current
+    const host = box?.closest<HTMLElement>('.is-desk .kc-board-tile-body')
+    if (!box || !host) return
+    const measure = () => {
+      const chart = box.querySelector('.kc-ec-chart')
+      if (chart) setRoom(host.clientHeight - (chart.getBoundingClientRect().top - box.getBoundingClientRect().top))
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(host)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [ref, width])
+  return room
+}
+
 const fmtCount = (value: number | null) => formatValue(value, 'number', { digits: 0, signed: false }).text
 const fmtRatio = (value: number | null) => formatValue(value, 'percent', { digits: 1, signed: false }).text
 const fmtSigned = (value: number | null) => formatValue(value, 'percent', { digits: 2, signed: true }).text
@@ -116,6 +137,7 @@ const tone = (value: number | null) => (value === null || value === 0 ? undefine
 export function EmotionCurvesView(props: EmotionCurvesProps) {
   const { t } = useLingui()
   const [boxRef, width] = useWidth<HTMLDivElement>()
+  const room = useRoom(boxRef, width)
   const [hover, setHover] = useState<number | null>(null)
   const names: Record<CurveKey, string> = {
     maxStreak: t`最新高度`,
@@ -142,11 +164,19 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
   const plotW = Math.max(60, width - PAD.left - PAD.right)
   const slot = count > 0 ? plotW / count : plotW
   const xAt = (at: number) => PAD.left + slot * (at + 0.5)
+  // 看板的格子有多高图就画多高：几栏平分；分下来太矮就只摆得下几栏算几栏，后面的往下滚。
+  const paneH = (() => {
+    if (room === null) return PANE_H.curve
+    const fit = (shownPanes: number) => (room - PAD.bottom - GAP * shownPanes) / shownPanes
+    let n = Math.max(1, panes.length)
+    while (n > 1 && fit(n) < PANE_MIN) n -= 1
+    return Math.round(Math.max(PANE_MIN, fit(n)))
+  })()
   const layout: { kind: 'curve' | 'index'; top: number; height: number; at: number }[] = []
   let cursorY = GAP
   panes.forEach((_, at) => {
-    layout.push({ kind: 'curve', top: cursorY, height: PANE_H.curve, at })
-    cursorY += PANE_H.curve + GAP
+    layout.push({ kind: 'curve', top: cursorY, height: paneH, at })
+    cursorY += paneH + GAP
   })
   // 取到日 K 的指数才占一栏；还在取、取不到、这段时间没有日 K 的收成图下一行说明（#2708 评审：空栏浪费半屏）。
   const drawn = props.indexes.filter((series) => series.candles?.some((candle) => candle !== null) === true)
