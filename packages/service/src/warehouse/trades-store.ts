@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { readdir, rm } from 'node:fs/promises'
+import { readdir, rm, type FileHandle } from 'node:fs/promises'
 import { join } from 'node:path'
 import { msToNs } from '@katanaview/market/wire/standard/fixed'
-import { encodeFileHead } from './dbn.ts'
-import { appendFrames, readAt, scanFile, truncateTo, withFile, writeWhole } from './file.ts'
+import { INDEX_FRAME_LEN, INDEX_PATTERN, decodeIndex, encodeFileHead } from './dbn.ts'
+import { appendFrames, readAt, withFile, writeWhole } from './file.ts'
 import { dataDir, filePath, tmpDir, unsafeSegment } from './layout.ts'
 import {
   TRADE_EXT_HEAD,
@@ -19,7 +19,7 @@ import {
 // 与 K 线同一个目录、同一把写入锁、同一套帧与文件原语；不同在两点：
 // - 有没有缺口按成交号认：两段的号接得上才算连续，不按时间猜；
 // - 可以删：按保留天数与容量上限整天删最旧的（K 线不自动删）。
-// 磁盘是真相，内存里是各帧的索引（打开时扫一遍，之后随写更新）。读不懂的部分直接截掉、坏帧丢掉：都能从交易所公开接口重取，对应的号随之变成缺口。
+// 磁盘是真相，内存里是各帧的索引（打开时扫一遍，之后随写更新）。坏帧丢掉、前后完好的留下：丢掉的能从交易所公开接口重取，对应的号随之变成缺口，哪一天丢过由 takeDamaged 告诉存档去补。
 
 /** 一帧最多多少行：同 K 线（warehouse.ts 的 FRAME_ROWS，依据 #1621：逐笔的帧切多细对体积几乎没有影响）。 */
 const FRAME_ROWS = 20_000
@@ -56,6 +56,8 @@ export type TradesStore = {
   /** 每个品种每天占多少字节，日期升序。 */
   days(): Promise<{ instrument: string; day: number; bytes: number }[]>
   dropDay(instrument: string, day: number): Promise<void>
+  /** 丢过坏帧、还没报过的是哪几天；取走就清掉。 */
+  takeDamaged(): { instrument: string; day: number }[]
   /** 目录被整个清掉了（设置里清空本地历史）：忘掉内存里的索引。 */
   forget(): void
   /** 写完排着的。 */
@@ -75,6 +77,8 @@ export function mergeRuns(runs: readonly TradeRun[]): TradeRun[] {
   return out
 }
 
+const headOf = (instrument: string, start: number) =>
+  encodeFileHead('trades', instrument.slice(instrument.lastIndexOf('.') + 1), instrument, msToNs(start))
 const dayKey = (day: number) => new Date(day * DAY).toISOString().slice(0, 10)
 
 export function createTradesStore(options: {
@@ -95,52 +99,102 @@ export function createTradesStore(options: {
     return next
   }
 
-  async function scanDay(path: string): Promise<DayFile | null> {
-    let broken: 'torn' | 'corrupt' | null = null
-    const found = await withFile(path, async (handle, size) => {
-      // 文件头坏了整个不要：后面的帧就算读得出，留下的文件官方工具也打不开。
-      if (!(await readAt(handle, 4, 0)).equals(ZSTD_MAGIC)) {
-        broken = 'corrupt'
-        return { path, goodEnd: 0, frames: [] }
+  /** 丢过坏帧的那几天。 */
+  let damaged: { instrument: string; day: number }[] = []
+
+  /** from 起（含）下一个索引帧在哪儿，没有是 -1。只在文件坏了的时候用：一天的文件几十 MB，整段读进来找。 */
+  async function nextIndex(handle: FileHandle, size: number, from: number): Promise<number> {
+    const found = from < size ? (await readAt(handle, size - from, from)).indexOf(INDEX_PATTERN) : -1
+    return found < 0 ? -1 : from + found
+  }
+
+  /** at 处的那一帧；索引、长度、成交号有一样读不懂就是 null。 */
+  async function frameAt(handle: FileHandle, size: number, at: number): Promise<Frame | null> {
+    try {
+      const index = decodeIndex(await readAt(handle, INDEX_FRAME_LEN, at))
+      if (!index) return null
+      const dataOffset = at + INDEX_FRAME_LEN
+      const end = dataOffset + index.dataLen + index.extLen
+      if (end > size) return null
+      const ids = decodeTradeIds(await readAt(handle, TRADE_EXT_HEAD, dataOffset + index.dataLen))
+      return {
+        ...ids,
+        from: Number(index.first / 1_000_000n),
+        to: Number(index.last / 1_000_000n),
+        rows: index.rows,
+        indexOffset: at,
+        dataOffset,
+        dataLen: index.dataLen,
+        end,
+        qtyDecimals: index.qtyDecimals,
       }
-      const scan = await scanFile(handle, size)
-      if (scan.state !== 'ok') broken = scan.state
-      const frames: Frame[] = []
-      let goodEnd = scan.goodEnd
-      for (const frame of scan.frames) {
-        try {
-          const ids = decodeTradeIds(await readAt(handle, TRADE_EXT_HEAD, frame.dataOffset + frame.dataLen))
-          frames.push({
-            ...ids,
-            from: Number(frame.first / 1_000_000n),
-            to: Number(frame.last / 1_000_000n),
-            rows: frame.rows,
-            indexOffset: frame.indexOffset,
-            dataOffset: frame.dataOffset,
-            dataLen: frame.dataLen,
-            end: frame.end,
-            qtyDecimals: frame.qtyDecimals,
-          })
-        } catch {
-          // 索引读得懂、成交号读不懂：从这一帧起都不要。
-          broken = 'corrupt'
-          goodEnd = frame.indexOffset
-          break
-        }
+    } catch {
+      return null
+    }
+  }
+
+  /** 扫出完好的帧，按文件里的次序。中间坏了的只跳过那一帧：往后找下一个索引帧接着扫。 */
+  async function framesOf(handle: FileHandle, size: number): Promise<{ frames: Frame[]; broken: boolean }> {
+    // 文件头坏了整个不要：连它是不是我们写的都说不准。
+    if (!(await readAt(handle, 4, 0)).equals(ZSTD_MAGIC)) return { frames: [], broken: true }
+    const frames: Frame[] = []
+    let at = (await readAt(handle, Math.min(size, 4096), 0)).indexOf(INDEX_PATTERN, 4)
+    let broken = at < 0
+    if (broken) at = await nextIndex(handle, size, 4)
+    while (at >= 0 && at < size) {
+      const frame = await frameAt(handle, size, at)
+      if (
+        frame &&
+        (frame.end === size || (await readAt(handle, INDEX_PATTERN.length, frame.end)).equals(INDEX_PATTERN))
+      ) {
+        frames.push(frame)
+        at = frame.end
+        continue
       }
-      return { path, goodEnd, frames }
+      broken = true
+      const next = await nextIndex(handle, size, at + INDEX_FRAME_LEN)
+      // 这一帧自己说的末尾之前就有下一帧：它的长度是坏的。不然它是好的，坏的是接在后面的那一截。
+      if (frame && (next < 0 || next > frame.end)) frames.push(frame)
+      at = next
+    }
+    return { frames, broken }
+  }
+
+  /** 整个文件重写成文件头加这几帧；一帧都不剩就删掉文件。 */
+  async function rewrite(path: string, instrument: string, frames: readonly Frame[]): Promise<DayFile | null> {
+    if (frames.length === 0) {
+      await rm(path, { force: true, maxRetries: 5 })
+      return null
+    }
+    const kept = [...frames].sort((a, b) => a.indexOffset - b.indexOffset)
+    const parts = [headOf(instrument, kept[0].from)]
+    await withFile(path, async (handle) => {
+      for (const frame of kept) parts.push(await readAt(handle, frame.end - frame.indexOffset, frame.indexOffset))
     })
+    await writeWhole(tmpDir(dir), path, Buffer.concat(parts))
+    let at = parts[0].length
+    const moved = kept.map((frame): Frame => {
+      const by = at - frame.indexOffset
+      at = frame.end + by
+      return { ...frame, indexOffset: frame.indexOffset + by, dataOffset: frame.dataOffset + by, end: at }
+    })
+    return { path, goodEnd: at, frames: moved.sort((a, b) => a.firstId - b.firstId) }
+  }
+
+  async function scanDay(path: string, instrument: string, day: number): Promise<DayFile | null> {
+    const found = await withFile(path, framesOf)
     if (!found) return null
+    const { frames, broken } = found
     if (broken) {
-      log?.(`逐笔文件${broken === 'torn' ? '末尾没写完' : '有读不懂的部分'}，只留前面完好的，其余重新取：${path}`)
+      log?.(`逐笔文件有读不懂的部分，只丢那一截，重新取：${path}`)
       if (!readOnly()) {
-        if (found.frames.length === 0) await rm(path, { force: true, maxRetries: 5 })
-        else await truncateTo(path, found.goodEnd)
+        const file = await rewrite(path, instrument, frames)
+        damaged.push({ instrument, day })
+        return file
       }
     }
-    if (found.frames.length === 0) return null
-    found.frames.sort((a, b) => a.firstId - b.firstId)
-    return found
+    if (frames.length === 0) return null
+    return { path, goodEnd: frames.at(-1)!.end, frames: frames.sort((a, b) => a.firstId - b.firstId) }
   }
 
   function index(instrument: string): Promise<Map<number, DayFile>> {
@@ -151,8 +205,9 @@ export function createTradesStore(options: {
         const days = new Map<number, DayFile>()
         for (const name of await readdir(folder).catch(() => [] as string[])) {
           if (!/^\d{4}-\d{2}-\d{2}\.dbn\.zst$/.test(name)) continue
-          const file = await scanDay(join(folder, name))
-          if (file) days.set(Date.parse(name.slice(0, 10)) / DAY, file)
+          const day = Date.parse(name.slice(0, 10)) / DAY
+          const file = await scanDay(join(folder, name), instrument, day)
+          if (file) days.set(day, file)
         }
         return days
       })()
@@ -172,21 +227,12 @@ export function createTradesStore(options: {
       const days = await index(instrument)
       const file = days.get(day)
       if (!file || !file.frames.some((frame) => bad.includes(frame))) return
-      const keep = file.frames.filter((frame) => !bad.includes(frame)).sort((a, b) => a.indexOffset - b.indexOffset)
-      if (keep.length === 0) {
-        await rm(file.path, { force: true, maxRetries: 5 })
-        days.delete(day)
-        return
-      }
-      const bytes = await withFile(file.path, async (handle) => {
-        const head = Math.min(...file.frames.map((frame) => frame.indexOffset))
-        const parts = [await readAt(handle, head, 0)]
-        for (const frame of keep) parts.push(await readAt(handle, frame.end - frame.indexOffset, frame.indexOffset))
-        return Buffer.concat(parts)
-      })
-      if (!bytes) return
-      await writeWhole(tmpDir(dir), file.path, bytes)
-      const fresh = await scanDay(file.path)
+      const fresh = await rewrite(
+        file.path,
+        instrument,
+        file.frames.filter((frame) => !bad.includes(frame)),
+      )
+      damaged.push({ instrument, day })
       if (fresh) days.set(day, fresh)
       else days.delete(day)
     })
@@ -229,8 +275,7 @@ export function createTradesStore(options: {
             await appendFrames(path, file.goodEnd, bytes)
             base = file.goodEnd
           } else {
-            const venue = instrument.slice(instrument.lastIndexOf('.') + 1)
-            const head = encodeFileHead('trades', venue, instrument, msToNs(part[0].time))
+            const head = headOf(instrument, part[0].time)
             await writeWhole(tmpDir(dir), path, Buffer.concat([head, bytes]))
             base = head.length
           }
@@ -308,8 +353,14 @@ export function createTradesStore(options: {
         await rm(file.path, { force: true, maxRetries: 5 })
         days.delete(day)
       }),
+    takeDamaged() {
+      const out = damaged
+      damaged = []
+      return out
+    },
     forget() {
       indexes = new Map()
+      damaged = []
     },
     async idle() {
       await tail

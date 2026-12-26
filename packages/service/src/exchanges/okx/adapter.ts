@@ -540,31 +540,29 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
           try {
             const meta = await metaFor(symbol, now())
             if (stopped) return
-            // 去重：断线补上来的和实时推来的可能重叠；只留比已发出的更新的，或同一毫秒里没发过的。
+            // 去重：断线补上来的和实时推来的可能重叠。成交号一直往上走，只留比已发出的更新的；不能只比同一个号：
+            // 实时的一条可能并了几笔（tradeId 是最后一笔的号，count 是几笔），历史接口是一笔一条。
             let edge = 0
-            let edgeIds = new Set<string>()
-            let held: Trade[] | null = null
+            let edgeId = 0
+            /** 攒着的实时成交；first 是这一条盖住的第一个号。 */
+            let held: { trade: Trade; first: number }[] | null = null
             const emit = (trades: readonly Trade[]) => {
-              const fresh = trades.filter(
-                (trade) => trade.time > edge || (trade.time === edge && !edgeIds.has(trade.id)),
-              )
+              const fresh = trades.filter((trade) => Number(trade.id) > edgeId)
               if (fresh.length === 0) return
-              fresh.sort((a, b) => a.time - b.time)
-              for (const trade of fresh) {
-                if (trade.time > edge) {
-                  edge = trade.time
-                  edgeIds = new Set()
-                }
-                edgeIds.add(trade.id)
-              }
+              fresh.sort((a, b) => Number(a.id) - Number(b.id))
+              edge = Math.max(edge, fresh.at(-1)!.time)
+              edgeId = Number(fresh.at(-1)!.id)
               onTrades(fresh)
             }
             stops.push(
               stream.subscribe({ channel: 'trades', instId: meta.instId }, (push) => {
                 if (pushFailure(push, onStatus) || push.kind !== 'data') return
-                const batch = push.data.flatMap((row) => toTrade(row as OkxTrade, meta) ?? [])
+                const batch = push.data.flatMap((row) => {
+                  const trade = toTrade(row as OkxTrade, meta)
+                  return trade ? { trade, first: Number(trade.id) - Number((row as OkxTrade).count || 1) + 1 } : []
+                })
                 if (held) held.push(...batch)
-                else emit(batch)
+                else emit(batch.map((item) => item.trade))
               }),
               // 断线那一段：在存档的品种由存档补一次、各个订阅共用，这里照发实时；界面按覆盖情况等它补上再重画（trade-series.ts）。
               // 没在存的现取一小段，期间到的实时成交先攒着：先发出去的话，补回来的都比它早，会被当成旧的丢掉。
@@ -582,9 +580,12 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
                     const waiting = held ?? []
                     held = null
                     if (stopped) return
-                    // 成交号一直往上走：历史取到哪一号，攒着的里不比它新的就是同一批。
-                    const last = trades.length > 0 ? Number(trades[trades.length - 1].id) : 0
-                    emit([...trades, ...waiting.filter((trade) => Number(trade.id) > last)])
+                    // 两边都有的用攒着的那一条：历史可能只取到它盖住的前几笔。
+                    const missed = trades.filter(
+                      ({ id }) =>
+                        !waiting.some(({ trade, first }) => Number(id) >= first && Number(id) <= Number(trade.id)),
+                    )
+                    emit([...missed, ...waiting.map((item) => item.trade)])
                   })
               }),
             )

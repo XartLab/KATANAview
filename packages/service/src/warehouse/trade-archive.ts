@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createHash } from 'node:crypto'
 import type { Bar, PriceVolume, Trade, TradeCoverage } from '@katanaview/market/wire/datafeed'
 import type { TradeArchiveInput, TradeArchiveItem, TradeArchiveStatus } from '@katanaview/market/wire/trade-archive'
 import type { Text } from '@katanaview/market/wire/message'
@@ -187,6 +188,12 @@ function expiredFiles(files: readonly DayFile[], limits: Pick<TradeSettingsData,
   return { drop, used, evicted }
 }
 
+/** 会删的这些文件的指纹：用户确认的是这一批，多一个文件、哪个文件变大了都对不上。 */
+const tokenOf = (drop: readonly DayFile[]) =>
+  createHash('sha256')
+    .update(JSON.stringify(drop.map((file) => [file.instrument, file.day, file.bytes])))
+    .digest('hex')
+
 /** 内存里的几行换成列，跟盘上读出来的一个形状。 */
 function columnsOf(rows: readonly TradeRow[], decimals: number): TradeColumnsRaw {
   return {
@@ -273,6 +280,9 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
   let looping: Promise<void> | null = null
   let filling: Promise<void> = Promise.resolve()
   let wiping = false
+  /** 正等用户确认要不要删：before 以前的会被删，这会儿先不往那里补，不然确认的时候会删的又多了。 */
+  let asking: { before: number; until: number } | null = null
+  const askedBefore = () => (asking && asking.until > now() ? asking.before : 0)
   let stopLink = () => {}
 
   const known = (tape: Tape): TradeRun[] => mergeRuns([...tape.stored, ...tape.writing, ...tape.segments])
@@ -281,6 +291,28 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     const { days, backfill, evicted } = settings.get()
     const depth = backfill === 'all' ? days : Math.min(days, RECENT_DAYS)
     return Math.max((Math.floor(now() / DAY) - depth) * DAY, evicted === null ? 0 : (evicted + 1) * DAY)
+  }
+  /** 写入锁不是一开始就在手里的，拿到以后要先重读设置：占着锁的那个进程可能改过。读不出来的每次再试。 */
+  let owned = !store.readOnly
+  const own = async () => {
+    if (owned && settings.trusted) return
+    await settings.reload()
+    owned = true
+  }
+  /**
+   * 第 i 段前面缺的那一截碰不碰到这一天。上沿最晚在下一天：再晚的多半是那几天没开，不为了一帧把几天都补回来。
+   */
+  const gapIn = (runs: readonly TradeRun[], i: number, day: number) =>
+    runs[i].from >= day * DAY && runs[i].from < (day + 2) * DAY && (i === 0 || runs[i - 1].to < (day + 1) * DAY)
+  /** 第 i 段往回要补到哪一刻：一般是 target；它前面缺的那一段碰到丢过坏帧的一天，就补到那一天的头，不管多早。 */
+  const goalOf = (tape: Tape, runs: readonly TradeRun[], i: number) => {
+    const { damaged, days, evicted } = settings.get()
+    const oldest = Math.max(Math.floor(now() / DAY) - days, (evicted ?? -1) + 1)
+    let goal = target()
+    for (const { instrument, day } of damaged) {
+      if (instrument === tape.instrument && day >= oldest && gapIn(runs, i, day)) goal = Math.min(goal, day * DAY)
+    }
+    return goal
   }
   /** 这一段从哪一刻起一笔不缺。它的第一毫秒里可能还有更早的几笔没取到，所以没记过头的从下一毫秒算起。 */
   const wholeFrom = (tape: Tape, run: TradeRun) => tape.heads.get(run.firstId) ?? run.from + 1
@@ -370,10 +402,49 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     tape.stored = mergeRuns([...tape.stored, segmentOf([...rows])])
   }
 
+  // ---- 坏帧 ----
+  /** 仓库丢过坏帧的那几天记下来，去补。 */
+  async function noteDamage() {
+    if (store.readOnly) return
+    const { damaged } = settings.get()
+    const found = store.takeDamaged()
+    const fresh = found.filter(
+      (item, i) =>
+        ![...damaged, ...found.slice(0, i)].some(
+          ({ instrument, day }) => instrument === item.instrument && day === item.day,
+        ),
+    )
+    if (fresh.length > 0) await settings.note({ damaged: [...damaged, ...fresh] })
+  }
+  /** 补齐了的（或再也补不回来的、已经过期的）不用再记着。 */
+  async function settleDamage() {
+    const { damaged, days } = settings.get()
+    const left = damaged.filter(({ instrument, day }) => {
+      if (day < Math.floor(now() / DAY) - days) return false
+      const tape = tapes.get(instrument)
+      const runs = tape?.ready ? known(tape) : []
+      if (!tape || runs.length === 0) return true
+      return runs.some(
+        (run, i) =>
+          gapIn(runs, i, day) &&
+          !tape.lost.has(run.firstId) &&
+          wholeFrom(tape, run) > day * DAY &&
+          goalOf(tape, runs, i) <= day * DAY,
+      )
+    })
+    if (left.length < damaged.length) await settings.note({ damaged: left })
+  }
+
   // ---- 删旧 ----
   async function tidy() {
     if (store.readOnly) return
-    const { drop, used: left, evicted } = expiredFiles(await store.days(), settings.get(), Math.floor(now() / DAY))
+    await own()
+    const plan = expiredFiles(await store.days(), settings.get(), Math.floor(now() / DAY))
+    await noteDamage()
+    // 设置没读出来：不知道用户要留几天，一个也不删。
+    if (settings.trusted) await remove(plan)
+  }
+  async function remove({ drop, used: left, evicted }: ReturnType<typeof expiredFiles>) {
     /** 每个动过的品种删到哪一刻。 */
     const touched = new Map<string, number>()
     for (const file of drop) {
@@ -383,7 +454,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     used = left
     if (evicted !== null) {
       log?.(`逐笔到了容量上限，删到 ${new Date(evicted * DAY).toISOString().slice(0, 10)}`)
-      await settings.set({ evicted })
+      await settings.note({ evicted })
     }
     if (touched.size > 0) profiles.clear()
     for (const [instrument, until] of touched) {
@@ -403,12 +474,12 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
   type Job = { tape: Tape; before: number; floor: number; edge: number; limit: number }
 
   /** 这个品种接下来该补哪儿：最新一段往回，碰到补不回来的缺口就从它前面那段接着。没有要补的是 null。 */
-  function jobOf(tape: Tape): { job: Job; reached: number } | null {
+  function jobOf(tape: Tape, notBefore = 0): { job: Job; reached: number } | null {
     const runs = known(tape)
-    const limit = target()
     for (let i = runs.length - 1; i >= 0; i--) {
       const run = runs[i]
-      if (wholeFrom(tape, run) <= limit) return null
+      const limit = Math.max(goalOf(tape, runs, i), notBefore)
+      if (wholeFrom(tape, run) <= limit) continue
       if (tape.lost.has(run.firstId)) continue
       const previous = runs[i - 1]
       if (!previous && used >= settings.get().capBytes * FILL_SHARE) return null
@@ -425,7 +496,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     const at = now()
     for (const tape of tapes.values()) {
       if (!tape.ready || tape.waitUntil > at) continue
-      const found = jobOf(tape)
+      const found = jobOf(tape, askedBefore())
       if (!found) continue
       // 有人在看、还没补到他要的那一刻的排最前；其余谁补得最浅谁先，几个品种齐头往回走。
       const watched = tape.focus && tape.focus.until > at && found.reached > tape.focus.start
@@ -474,7 +545,8 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     if (failure) throw (failure as { error: unknown }).error
   }
 
-  async function keep({ tape, before, floor, edge, limit }: Job, got: TradePage[]) {
+  async function keep({ tape, before, floor, edge, limit: wantedFrom }: Job, got: TradePage[]) {
+    const limit = Math.max(wantedFrom, askedBefore())
     const first = got[0].rows
     const settled = now() - SETTLE_MS
     // 第一页就空、或整页都在接缝那边：这几号交易所没有。缺口到 edge 为止，刚发生的可能只是还没落库，过一会儿再问；
@@ -489,6 +561,10 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
       tape.waitUntil = now() + RETRY_MIN
       return
     }
+    // 一批停在半路上：最早那一行同一毫秒、同价、同向的可能还有几笔在下一批里，留给下一批一起并，不然一行记成两笔。
+    // 到头了的（接上了前一段、再没有更早的）没有下一批；整批只有这一行的照存，不然走不动。
+    const whole = rows[0].id - rows[0].count === floor || got.at(-1)!.rows.length === 0
+    if (!whole && rows.length > 1 && rows[0].time >= limit) rows.shift()
     // 从第一笔不早于 limit 的起留；前面的不存，并记下从 limit 起就全了。
     const start = rows.findIndex((row) => row.time >= limit)
     const wanted = start < 0 ? [] : rows.slice(start)
@@ -504,6 +580,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
         tidied = now()
         await tidy().catch((error: unknown) => log?.('逐笔删旧的没删成', error))
       }
+      await settleDamage().catch((error: unknown) => log?.('逐笔存档的设置写不进去', error))
       const job = wiping ? null : nextJob()
       if (!job) {
         const waits = [...tapes.values()].map((tape) => tape.waitUntil - now()).filter((ms) => ms > 0)
@@ -539,6 +616,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     for (let failures = 0; !closed && tapes.get(instrument) === tape; failures++) {
       try {
         tape.stored = await store.runs(instrument)
+        await noteDamage()
         const found = await port.describe(instrument)
         if (closed || tapes.get(instrument) !== tape) return
         if ('refused' in found) {
@@ -609,6 +687,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     if (broken) {
       // 丢掉的变成缺口：连续段按盘上的重来，汇总作废，叫醒补数据的循环去重取。
       tape.stored = await store.runs(tape.instrument)
+      await noteDamage()
       for (const key of profiles.keys()) if (key.startsWith(`${tape.instrument}\0`)) profiles.delete(key)
       poke()
     }
@@ -619,13 +698,14 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
   function coverageOf(tape: Tape, start: number, end: number): TradeCoverage {
     const runs = known(tape)
     const limit = target()
+    const goals = runs.map((_, i) => goalOf(tape, runs, i))
     const newest = runs.length - 1
     const streaming = tape.live && port !== null && port.linkUp()
     const full = used >= settings.get().capBytes * FILL_SHARE
     /** 第 i 段前面不会再补了：交易所给不出，或已经到了要补到的那一刻；最早那段还有容量快满了的时候。 */
     const settled = (i: number) => {
       const run = runs[i]
-      return tape.lost.has(run.firstId) || wholeFrom(tape, run) <= limit || (i === 0 && full)
+      return tape.lost.has(run.firstId) || wholeFrom(tape, run) <= goals[i] || (i === 0 && full)
     }
     const gaps: TradeCoverage['gaps'] = []
     let at = -1
@@ -686,6 +766,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
   }
 
   async function status(): Promise<TradeArchiveStatus> {
+    if (!store.readOnly) await own()
     const files = await store.days()
     used = files.reduce((sum, file) => sum + file.bytes, 0)
     const { enabled, instruments, days, capBytes, backfill } = settings.get()
@@ -743,10 +824,9 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
       })
       looping = (async () => {
         // 写入锁在别的进程手里：它在录，这个进程不录也不答（界面走原来的路：直接问交易所）；它退出、仓库接手以后从这里接着录。
-        const waited = store.readOnly
         while (!closed && store.readOnly) await sleep(TAKE_OVER_MS, neverWakes.signal)
         if (closed) return
-        if (waited) await settings.reload()
+        await own()
         void sync()
         await loop()
       })()
@@ -810,31 +890,46 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     status,
     async set({ confirm, ...input }) {
       if (store.readOnly) throw new Error('另一个本机服务正在录，到它那边改')
-      const before = settings.get()
+      await own()
       for (const instrument of input.instruments ?? []) {
-        if (before.instruments.includes(instrument)) continue
+        if (settings.get().instruments.includes(instrument)) continue
         // 没问到（断网）就先加上，录的时候会再问。
         const found = await port?.describe(instrument).catch(() => null)
         if (found && 'refused' in found) return { ...(await status()), refused: found.refused }
       }
+      const before = settings.get()
       const next = { days: input.days ?? before.days, capBytes: input.capBytes ?? before.capBytes }
       const tighter = next.days < before.days || next.capBytes < before.capBytes
-      if (tighter && !confirm) {
-        const { drop } = expiredFiles(await store.days(), next, Math.floor(now() / DAY))
-        if (drop.length > 0) {
+      // 设置没读出来的，不知道用户原来留几天：当成调小了，先问。
+      const plan = tighter || !settings.trusted ? expiredFiles(await store.days(), next, Math.floor(now() / DAY)) : null
+      if (plan && plan.drop.length > 0) {
+        const { drop } = plan
+        const token = tokenOf(drop)
+        if (confirm !== token) {
+          asking = { before: (drop.at(-1)!.day + 1) * DAY, until: now() + FOCUS_MS }
           const days = new Set(drop.map((file) => file.day)).size
-          return { ...(await status()), confirm: { days, bytes: drop.reduce((sum, file) => sum + file.bytes, 0) } }
+          return {
+            ...(await status()),
+            confirm: { days, bytes: drop.reduce((sum, file) => sum + file.bytes, 0), token },
+          }
         }
       }
       // 上限调大了，之前因为装不下删掉的可以再补回来。
       const roomier = next.capBytes > before.capBytes
       await settings.set({ ...input, ...(roomier ? { evicted: null } : {}) })
       await sync()
-      if (tighter) await tidy()
+      if (plan) {
+        asking = null
+        // 只删用户确认过的那一批。
+        await remove(plan)
+      }
       poke()
       return status()
     },
     async clear(wipe) {
+      // 写入锁在别的进程手里：清不了，也不能拿这边旧的设置盖掉它的。
+      if (store.readOnly) return wipe()
+      await own()
       // 清的时候别有一段正写到一半、写完又冒出来：先停下补的那一路，等在写的写完。
       wiping = true
       try {
@@ -843,7 +938,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
         await wipe()
         profiles.clear()
         used = 0
-        await settings.set({ evicted: null })
+        await settings.note({ evicted: null, damaged: [] })
         for (const tape of tapes.values()) {
           tape.stored = []
           tape.heads.clear()

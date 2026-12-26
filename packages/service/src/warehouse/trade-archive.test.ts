@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { mkdtemp, open, readdir, readFile, rm, truncate } from 'node:fs/promises'
+import { mkdtemp, open, readdir, readFile, rm, truncate, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { isBackground } from '../priority.ts'
 import { createTradeArchive, sealPages, type TradeArchive, type TradeArchivePort } from './trade-archive.ts'
+import { INDEX_FRAME_LEN, INDEX_PATTERN } from './dbn.ts'
 import type { TradeRow } from './trade-frames.ts'
 import { DEFAULT_TRADE_SETTINGS, openTradeSettings, type TradeSettingsData } from './trade-settings.ts'
 import type { TradesStore } from './trades-store.ts'
@@ -600,6 +601,64 @@ describe('逐笔存档：两个服务', () => {
   })
 })
 
+describe('逐笔存档：没确认过的不删', () => {
+  /** 60 天前起每天一笔的旧数据，A 留着 89 天；B 开的时候还是 30 天。 */
+  async function handover() {
+    const dir = await tempDir()
+    const exchange = fakeExchange({ first: 1, last: 0, at: (id) => NOON - 60 * DAY + (id - 1) * DAY })
+    const first = await start(dir, exchange, { settings: { days: 30 } })
+    const warehouse = await openWarehouse({ dir: join(dir, 'warehouse'), now: () => NOON, takeOverMs: 10 })
+    const settings = await openTradeSettings(join(dir, 'trade-archive.json'))
+    // 接手的那一圈一直睡着：用户比它先动手。
+    const archive = createTradeArchive({ store: warehouse.trades, settings, now: () => NOON, sleep: forever })
+    cleanups.push(async () => (await archive.close(), await warehouse.close()))
+    await first.archive.set({ days: 89 })
+    exchange.push(...range(1, 61).map((id) => exchange.rowOf(id)))
+    return { dir, exchange, first, warehouse, settings, archive }
+  }
+  const forever = (_ms: number, signal: AbortSignal) =>
+    new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
+
+  it('刚拿到写入锁、还没重读设置就被改：先重读再改，前一个进程留的天数不退回去', async () => {
+    const { exchange, first, warehouse, settings, archive } = await handover()
+    archive.attach(exchange.port)
+    await first.stop()
+    await settled(() => expect(warehouse.readOnly).toBe(false))
+    expect(await archive.set({ backfill: 'all' })).toMatchObject({ days: 89, backfill: 'all' })
+    expect(settings.get().days).toBe(89)
+    expect((await warehouse.trades.days()).length).toBe(61)
+  })
+
+  it('只读的时候清空本地历史：不拿这边旧的设置盖掉正在录的那一个改过的', async () => {
+    const { dir, archive, warehouse } = await handover()
+    await archive.clear(() => warehouse.clear())
+    expect((await openTradeSettings(join(dir, 'trade-archive.json'))).get().days).toBe(89)
+  })
+
+  it('设置文件读不出来：不按默认天数删；用户改的时候先问，确认了才删', async () => {
+    const { dir, exchange, first, warehouse } = await handover()
+    await first.stop()
+    await settled(() => expect(warehouse.readOnly).toBe(false))
+    const file = join(dir, 'trade-archive.json')
+    await writeFile(file, '{')
+    const settings = await openTradeSettings(file)
+    const archive = createTradeArchive({ store: warehouse.trades, settings, now: () => NOON })
+    archive.attach(exchange.port)
+    await settled(() => expect(exchange.subscribed()).toBe(true))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect((await warehouse.trades.days()).length).toBe(61)
+    // 自己记的东西不把读不出来的文件盖掉。
+    expect(await readFile(file, 'utf8')).toBe('{')
+    const asked = await archive.set({ days: 30 })
+    expect(asked).toMatchObject({ confirm: { days: 30 } })
+    expect((await warehouse.trades.days()).length).toBe(61)
+    await archive.set({ days: 30, confirm: asked.available ? asked.confirm!.token : '' })
+    expect((await warehouse.trades.days()).length).toBe(31)
+    expect((await openTradeSettings(file)).get().days).toBe(30)
+    await archive.close()
+  })
+})
+
 describe('逐笔存档：删旧', () => {
   const daily = (start: number) => (id: number) => start + id * 3600 * SECOND
 
@@ -728,6 +787,61 @@ describe('逐笔存档：文件坏了', () => {
     await settled(async () => expect(await total()).toBe(202))
   })
 
+  /** 7 天前的一天，三帧（每帧 50 笔）；默认只往回补最近 3 天。 */
+  async function threeFrames(options: { drop?: 'index' | 'data' | 'ids' | 'length' } = {}) {
+    const dir = await tempDir()
+    const exchange = fakeExchange({ first: 1, last: 0, at: every2s(NOON - 7 * DAY) })
+    const first = await start(dir, exchange, { settings: { days: 30, backfill: 'recent' } })
+    for (const from of [1, 51, 101]) {
+      await vi.waitFor(() => expect(exchange.subscribed()).toBe(true))
+      exchange.push(...range(from, from + 49).map((id) => exchange.rowOf(id)))
+      await first.archive.set({ enabled: false })
+      await first.archive.set({ enabled: true })
+    }
+    await first.stop()
+    const root = join(dir, 'warehouse', 'data', 'trades')
+    const file = join(root, (await readdir(root))[0], '2026-12-13.dbn.zst')
+    const bytes = await readFile(file)
+    const starts: number[] = []
+    for (let at = bytes.indexOf(INDEX_PATTERN); at >= 0; at = bytes.indexOf(INDEX_PATTERN, at + 1)) starts.push(at)
+    expect(starts.length).toBe(3)
+    const second = starts[1]
+    const at = {
+      index: second,
+      length: second + 32,
+      data: second + INDEX_FRAME_LEN + 6,
+      ids: second + INDEX_FRAME_LEN + bytes.readUInt32LE(second + 32),
+    }[options.drop ?? 'ids']
+    bytes[at] ^= 0x1f
+    await writeFile(file, bytes)
+    return { dir, exchange, file }
+  }
+
+  it.each(['ids', 'index', 'length', 'data'] as const)(
+    '中间一帧坏了（%s）：只丢那一帧，后面完好的留着；缺的那段标成要补，早于往回补的那几天也补回来',
+    async (drop) => {
+      const { dir, exchange } = await threeFrames({ drop })
+      exchange.state.last = 150
+      exchange.state.fail = Infinity
+      const first = await start(dir, exchange, { sleep: short })
+      const from = exchange.state.at(1) + 1
+      const to = exchange.state.at(150)
+      const kept = [...range(1, 50), ...range(101, 150)]
+      expect(await idsOf(first.archive)).toEqual(kept)
+      expect((await first.archive.coverage(BTC, from, to))!.gaps).toEqual([
+        { from: exchange.state.at(50), to: exchange.state.at(101), lost: false },
+      ])
+      await settled(() => expect(exchange.state.pages.length).toBeGreaterThan(0))
+      // 没补上就关了：下次接着补。
+      await first.stop()
+      const second = await start(dir, exchange, { sleep: short })
+      expect(await idsOf(second.archive)).toEqual(kept)
+      exchange.state.fail = 0
+      await settled(async () => expect(await idsOf(second.archive)).toEqual(range(1, 150)))
+      await settled(() => expect(second.settings.get().damaged).toEqual([]))
+    },
+  )
+
   it('整个文件不认识：当没有，从头补', async () => {
     const { dir, exchange, file } = await recorded()
     const handle = await open(file, 'r+')
@@ -760,7 +874,8 @@ describe('逐笔存档：设置', () => {
     expect(files.length).toBe(28)
     const doomed = files.slice(0, -7)
     const bytes = doomed.reduce((sum, file) => sum + file.bytes, 0)
-    expect(await archive.set({ days: 6 })).toMatchObject({ days: 30, confirm: { days: 21, bytes } })
+    const asked = await archive.set({ days: 6 })
+    expect(asked).toMatchObject({ days: 30, confirm: { days: 21, bytes } })
     expect(await warehouse.trades.days()).toEqual(files)
     expect(settings.get().days).toBe(30)
     // 上限也一样；1 GB 的下限由线上约定管，这里直接给小的。
@@ -771,8 +886,51 @@ describe('逐笔存档：设置', () => {
     expect(await archive.set({ days: 29 })).not.toHaveProperty('confirm')
     expect(await archive.set({ days: 60 })).not.toHaveProperty('confirm')
     expect(await warehouse.trades.days()).toEqual(files)
-    expect(await archive.set({ days: 6, confirm: true })).toMatchObject({ days: 6 })
+    const confirm = asked.available ? asked.confirm!.token : ''
+    expect(await archive.set({ days: 6, confirm })).toMatchObject({ days: 6 })
     expect(await warehouse.trades.days()).toEqual(files.slice(-7))
+  })
+
+  it('确认的是当时说的那一批：会删的多了就不删，重新说清、重新确认；问着的时候不往会删的那几天补', async () => {
+    let now = NOON
+    // 每 6 小时一笔；10 号是 7 天前那天的第一笔，先只有它和它后面的。
+    const at = (id: number) => NOON - 10 * DAY + id * 6 * 3600 * SECOND
+    const exchange = fakeExchange({ first: 1, last: 0, at })
+    const { archive, warehouse, settings } = await start(await tempDir(), exchange, {
+      now: () => now,
+      settings: { days: 30, backfill: 'recent' },
+    })
+    exchange.push(...range(10, 40).map((id) => exchange.rowOf(id)))
+    // 关一次再开，内存里的落盘。
+    await archive.set({ enabled: false })
+    await archive.set({ enabled: true })
+    await vi.waitFor(() => expect(exchange.subscribed()).toBe(true))
+    exchange.push(exchange.rowOf(41))
+    const tokenOf = (status: Awaited<ReturnType<TradeArchive['status']>>) =>
+      status.available ? status.confirm : undefined
+    const first = tokenOf(await archive.set({ days: 6 }))!
+    const before = await warehouse.trades.days()
+    // 另一个窗口点了往回补满：问着的这一会儿，会删的那几天不补。
+    exchange.state.last = 41
+    await archive.set({ backfill: 'all' })
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(tokenOf(await archive.set({ days: 6 }))).toEqual(first)
+    // 放久了才去补，补来的不在用户答应的里面。
+    now += 61 * SECOND
+    await archive.set({ backfill: 'all' })
+    await settled(async () => expect((await warehouse.trades.days()).length).toBeGreaterThan(before.length))
+    await settled(async () => {
+      const [item] = ((await archive.status()) as { items: { filling: boolean }[] }).items
+      expect(item.filling).toBe(false)
+    })
+    const files = await warehouse.trades.days()
+    const again = tokenOf(await archive.set({ days: 6, confirm: first.token }))!
+    expect(again.days).toBeGreaterThan(first.days)
+    expect(again.bytes).toBeGreaterThan(first.bytes)
+    expect(settings.get().days).toBe(30)
+    expect(await warehouse.trades.days()).toEqual(files)
+    expect(await archive.set({ days: 6, confirm: again.token })).toMatchObject({ days: 6 })
+    expect(await warehouse.trades.days()).toEqual(files.slice(again.days))
   })
 
   it('总开关：关了不录、不答，存过的留着；开了接着录', async () => {
@@ -823,6 +981,28 @@ describe('逐笔存档：设置', () => {
     expect(await idsOf(archive)).toEqual([])
     exchange.push(exchange.rowOf(6))
     expect(await idsOf(archive)).toEqual([6])
+  })
+})
+
+describe('并过的成交跨两批往回补', () => {
+  it.each([902, 903, 904])('从 %s 往回补：同一毫秒、同价、同向的 2、3 号都算一笔，量不变', async (top) => {
+    // 一批 90 页、每页 10 笔：从 903 往回，第一批到 3 号，2 号在下一批。
+    const start0 = NOON - 3000 * SECOND
+    const exchange = fakeExchange({
+      first: 1,
+      last: top - 1,
+      at: (id) => start0 + (id === 3 ? 2 : id) * 2 * SECOND,
+    })
+    const page = exchange.port.page
+    exchange.port.page = async (...args) =>
+      (await page(...args)).map((row) => (row.id === 3 ? { ...row, price: 102e9, side: 'buy' } : row))
+    const { archive } = await start(await tempDir(), exchange)
+    exchange.push(exchange.rowOf(top))
+    await settled(async () => expect((await idsOf(archive))[0]).toBe(1))
+    const at = exchange.state.at(2)
+    const rows = (await archive.volumeAtPrice(BTC, at, at, 1))!
+    expect(rows).toMatchObject([{ trades: 1, volume: 0.02 }])
+    expect((await idsOf(archive)).length).toBe(top - 1)
   })
 })
 

@@ -31,7 +31,14 @@ async function setup(count: number, options: { archive?: boolean } = {}) {
     side: id % 2 ? 'buy' : 'sell',
     ts: String(NOW - (count - id) * STEP),
   })
-  const state = { last: count, pages: 0, gate: Promise.resolve(), now: NOW }
+  const state = {
+    last: count,
+    pages: 0,
+    gate: Promise.resolve(),
+    now: NOW,
+    /** 给了就当最近一页（最新的在前）。 */
+    recent: null as OkxTrade[] | null,
+  }
   const newest = (before: number, limit: number) => {
     const out: OkxTrade[] = []
     for (let id = Math.min(before - 1, state.last); id >= 1 && out.length < limit; id--) out.push(raw(id))
@@ -55,7 +62,7 @@ async function setup(count: number, options: { archive?: boolean } = {}) {
   }
   const rest = {
     instruments: async (type: string) => (type === 'SWAP' ? [swap] : []),
-    trades: async ({ limit }: { limit: number }) => newest(Infinity, limit),
+    trades: async ({ limit }: { limit: number }) => state.recent ?? newest(Infinity, limit),
     historyTrades: async ({ by, after, limit }: { by: string; after: string; limit: number }) => {
       await state.gate
       state.pages += 1
@@ -97,6 +104,9 @@ async function setup(count: number, options: { archive?: boolean } = {}) {
     push: (...ids: number[]) => {
       for (const on of handlers) on({ kind: 'data', data: ids.map(raw) } as OkxPush)
     },
+    emit: (data: OkxTrade[]) => {
+      for (const on of handlers) on({ kind: 'data', data } as OkxPush)
+    },
     link: (next: OkxLinkState) => {
       for (const listener of links) listener(next)
     },
@@ -133,6 +143,50 @@ describe('现取的逐笔不悄悄少', () => {
     open()
     await vi.waitFor(() => expect(ids(got)).toEqual(range(100, 342)))
     stop()
+  })
+})
+
+describe('断线前后合并成交与逐笔不重复计量', () => {
+  /** 同一毫秒的几笔：实时的一条并了 count 笔，历史接口一笔一条；一笔 1 张，0.01 个币。 */
+  async function rig() {
+    const it = await setup(100)
+    const one = (id: number, count = 1): OkxTrade => ({
+      ...it.raw(id),
+      ts: String(NOW),
+      px: '60000',
+      side: 'buy',
+      sz: String(count),
+      count: String(count),
+    })
+    const got: Trade[][] = [[], []]
+    it.link('up')
+    const stops = got.map((list) => it.feed.subscribeTrades!({ symbol: BTC }, (batch) => list.push(...batch)))
+    cleanups.push(() => stops.forEach((stop) => stop()))
+    await it.subscribed()
+    await vi.waitFor(() => (it.emit([one(99)]), expect(got.every((list) => list.length === 1)).toBe(true)))
+    const totals = () => got.map((list) => Math.round(list.reduce((sum, trade) => sum + trade.amount, 0) * 100))
+    return { ...it, one, got, totals }
+  }
+
+  it('断线前收到并了两笔的 102，补回来的是 101、102、103 各一笔：只加 103', async () => {
+    const { emit, link, one, state, totals, got } = await rig()
+    emit([one(102, 2)])
+    link('down')
+    state.recent = [103, 102, 101, 100, 99].map((id) => one(id))
+    link('up')
+    await vi.waitFor(() => expect(got.map((list) => list.at(-1)!.id)).toEqual(['103', '103']))
+    // 99 一张、101 与 102 两张、103 一张；100 在 101 之前，按次序早该到了，不再补。
+    expect(totals()).toEqual([4, 4])
+  })
+
+  it('补的时候又推来并了三笔的 105，历史只取到它的第二笔：每一号只算一次', async () => {
+    const { emit, link, one, state, totals, got } = await rig()
+    link('down')
+    state.recent = [104, 103, 102, 101, 100, 99].map((id) => one(id))
+    link('up')
+    emit([one(105, 3)])
+    await vi.waitFor(() => expect(got.map((list) => list.at(-1)!.id)).toEqual(['105', '105']))
+    expect(totals()).toEqual([7, 7])
   })
 })
 

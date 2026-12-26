@@ -17,6 +17,8 @@ export type TradeSettingsData = {
   backfill: 'recent' | 'all'
   /** 因为到了容量上限删到了哪一天（1970 起的天数）：不再往这天以前补，不然补了又删。上限调大时清掉。 */
   evicted: number | null
+  /** 丢过坏帧、还没补齐的日文件（day 是 1970 起的天数）：早于往回补的那几天也去补，重启后接着补。 */
+  damaged: { instrument: string; day: number }[]
 }
 
 /**
@@ -39,15 +41,22 @@ export const DEFAULT_TRADE_SETTINGS: TradeSettingsData = {
   capBytes: 3 * 1024 ** 3,
   backfill: 'recent',
   evicted: null,
+  damaged: [],
 }
 
-const fileSchema = tradeArchiveInputSchema
-  .omit({ confirm: true })
-  .extend({ evicted: z.number().int().nullable().optional() })
+const fileSchema = tradeArchiveInputSchema.omit({ confirm: true }).extend({
+  evicted: z.number().int().nullable().optional(),
+  damaged: z.array(z.object({ instrument: z.string(), day: z.number().int() })).optional(),
+})
 
 export type TradeSettings = {
   get(): TradeSettingsData
+  /** 假：文件在、却没读出来，用的不是用户定的天数与上限，不能拿它删东西。用户改一次（set）就又是真。 */
+  readonly trusted: boolean
+  /** 用户改的。 */
   set(patch: Partial<TradeSettingsData>): Promise<void>
+  /** 存档自己记的。文件没读出来时只记在内存里，不把它盖掉。 */
+  note(patch: Partial<Pick<TradeSettingsData, 'evicted' | 'damaged'>>): Promise<void>
   /** 重读文件：接手别的进程录的时候，设置可能被它改过。 */
   reload(): Promise<void>
 }
@@ -57,32 +66,48 @@ export async function openTradeSettings(
   log?: (message: string, error?: unknown) => void,
 ): Promise<TradeSettings> {
   let current = DEFAULT_TRADE_SETTINGS
-  const reload = async () => {
+  let trusted = true
+  const read = async () => {
     if (!file) return
     try {
       current = { ...DEFAULT_TRADE_SETTINGS, ...fileSchema.parse(JSON.parse(await readFile(file, 'utf8'))) }
+      trusted = true
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') log?.('逐笔存档的设置读不懂，用默认的', error)
+      // 没有这个文件就是用户没改过。
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
+      if (trusted) log?.('逐笔存档的设置读不出来，先不删旧的', error)
+      trusted = false
     }
   }
-  await reload()
+  await read()
   let tail: Promise<void> = Promise.resolve()
+  /** 读与写排队：读到一半不会盖掉刚改的。 */
+  const queue = (run: () => Promise<void>) => {
+    const next = tail.then(run)
+    tail = next.catch(() => {})
+    return next
+  }
+  const write = async (patch: Partial<TradeSettingsData>, persist: boolean) => {
+    const given = Object.entries(patch).filter(([, value]) => value !== undefined)
+    const merged: TradeSettingsData = { ...current, ...Object.fromEntries(given) }
+    if (file && persist) {
+      await mkdir(dirname(file), { recursive: true })
+      await writeFile(`${file}.tmp`, JSON.stringify(merged))
+      await rename(`${file}.tmp`, file)
+    }
+    current = merged
+  }
   return {
     get: () => current,
-    reload,
-    set(patch) {
-      const next = tail.then(async () => {
-        const given = Object.entries(patch).filter(([, value]) => value !== undefined)
-        const merged: TradeSettingsData = { ...current, ...Object.fromEntries(given) }
-        if (file) {
-          await mkdir(dirname(file), { recursive: true })
-          await writeFile(`${file}.tmp`, JSON.stringify(merged))
-          await rename(`${file}.tmp`, file)
-        }
-        current = merged
-      })
-      tail = next.catch(() => {})
-      return next
+    get trusted() {
+      return trusted
     },
+    reload: () => queue(read),
+    set: (patch) =>
+      queue(async () => {
+        await write(patch, true)
+        trusted = true
+      }),
+    note: (patch) => queue(() => write(patch, trusted)),
   }
 }

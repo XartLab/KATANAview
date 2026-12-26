@@ -410,4 +410,99 @@ describe('数据源存着的逐笔还在往回补（#1786）', () => {
     expect(asked).toBe(3)
     painter.dispose()
   })
+
+  /** 服务那边存着的成交；汇总按要的起止现算，差 latency 才答。 */
+  function archived(options: { skew?: number } = {}) {
+    const { canvas } = fakeCanvas()
+    const stored: Trade[] = []
+    let on: (batch: Trade[]) => void = () => {}
+    let onStatus: (live: boolean) => void = () => {}
+    let asked = 0
+    const reports: unknown[] = []
+    const env = {
+      canvas,
+      feed: {
+        subscribeTrades: (_request: unknown, push: typeof on, status: typeof onStatus) => (
+          (on = push),
+          (onStatus = status),
+          () => {}
+        ),
+        getTradeCoverage: async ({ start }: { start: number }) => ({ from: start, rest: 'complete', gaps: [] }),
+        getVolumeAtPrice: async ({ start, end }: VolumeAtPriceRequest) => {
+          asked += 1
+          const volume = stored
+            .filter((item) => item.time >= start && item.time <= end)
+            .reduce((sum, item) => sum + item.amount, 0)
+          return [{ price: 100, volume, trades: 1, buyVolume: volume, sellVolume: 0 }]
+        },
+      },
+      now: () => Date.now() + (options.skew ?? 0),
+      symbol: 'X',
+      invalidate: () => {},
+      report: (next: unknown) => reports.push(next),
+      gpu: { draw: () => false, error: () => null },
+    } as unknown as PainterEnv
+    const view = {
+      period: 'today',
+      custom: { start: '', end: '' },
+      tick: 1,
+      step: 1,
+      sort: { key: 'price', descending: true },
+      csvColumns: [['volume', 'v']],
+      columns: [],
+      decimals: 0,
+      rowHeight: 20,
+    }
+    const painter = createAllPricesPainter(env, view, { width: 100, height: 100, ratio: 1 })
+    let id = 0
+    return {
+      painter,
+      asked: () => asked,
+      status: (live: boolean) => onStatus(live),
+      record: (time: number, amount: number) => stored.push(trade(String(++id), time, 100, amount, 'buy')),
+      live(time: number, amount: number) {
+        this.record(time, amount)
+        on([stored.at(-1)!])
+      },
+      total: () => stored.reduce((sum, item) => sum + item.amount, 0),
+      csv() {
+        painter.input!({ type: 'command', name: ALL_PRICES_EXPORT })
+        return (reports.at(-1) as AllPricesExport).text.trim().split(/\s+/).at(-1)
+      },
+    }
+  }
+
+  it('重连后的汇总截止以前的成交晚到了：过一会儿重新要一次补上，不丢不重', async () => {
+    const it = archived()
+    it.record(NOW - 1000, 10)
+    await vi.advanceTimersByTimeAsync(1000)
+    it.status(false)
+    it.record(Date.now() - 500, 2)
+    it.status(true)
+    const until = Date.now()
+    await vi.advanceTimersByTimeAsync(20)
+    expect(it.csv()).toBe('12')
+    it.live(until - 50, 1)
+    it.live(until + 10, 4)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(it.csv()).toBe('17')
+    const asked = it.asked()
+    it.live(Date.now(), 1)
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(it.csv()).toBe('18')
+    expect(it.asked()).toBe(asked)
+    it.painter.dispose()
+  })
+
+  it('这台机器的钟比交易所快几秒：多等几次就停，不一直重新要，也不少算', async () => {
+    const it = archived({ skew: 5000 })
+    for (let i = 0; i < 600; i++) {
+      await vi.advanceTimersByTimeAsync(200)
+      it.live(Date.now() - 50, 1)
+    }
+    await vi.advanceTimersByTimeAsync(100)
+    expect(it.asked()).toBeLessThanOrEqual(5)
+    expect(it.csv()).toBe(String(it.total()))
+    it.painter.dispose()
+  })
 })

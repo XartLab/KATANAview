@@ -23,8 +23,11 @@ export const tradeArchiveInputSchema = z
     capBytes: z.number().int().min(TRADE_CAP_MIN).optional(),
     /** 往回补多深：recent 只补最近几天，all 补满保留天数。 */
     backfill: z.enum(['recent', 'all']).optional(),
-    /** 调小天数或上限会删掉存过的时，要带上它才改；没带就不改、不删，回的现状里 confirm 写明会删多少。 */
-    confirm: z.boolean().optional(),
+    /**
+     * 调小天数或上限会删掉存过的时，要带上回的现状里 confirm.token 才改。没带、或会删的跟那时说的已经不一样了：不改、不删，
+     * 重新写明会删多少。
+     */
+    confirm: z.string().max(64).optional(),
   })
   .strict()
 export type TradeArchiveInput = z.infer<typeof tradeArchiveInputSchema>
@@ -60,8 +63,8 @@ export type TradeArchiveStatus =
       target: number
       error?: string
       items: TradeArchiveItem[]
-      /** 刚才那次改动会删掉这么多，没带 confirm 所以没改：days 是涉及几个 UTC 日。 */
-      confirm?: { days: number; bytes: number }
+      /** 刚才那次改动会删掉这么多，没得到确认所以没改：days 是涉及几个 UTC 日，token 认的是会删的这些文件。 */
+      confirm?: { days: number; bytes: number; token: string }
       /** 刚才要加的品种录不了的原因，什么也没改。 */
       refused?: Text
     }

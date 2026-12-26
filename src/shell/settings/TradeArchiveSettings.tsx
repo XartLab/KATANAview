@@ -94,7 +94,12 @@ export function TradeArchiveSettings({ up }: { up: boolean }) {
   const [error, setError] = useState<string | null>(null)
   const [options, setOptions] = useState<readonly SearchOption[]>([])
   /** 会删掉存过的改动，等用户确认。 */
-  const [asking, setAsking] = useState<{ input: TradeArchiveInput; days: number; bytes: number } | null>(null)
+  const [asking, setAsking] = useState<{
+    input: TradeArchiveInput
+    days: number
+    bytes: number
+    token: string
+  } | null>(null)
 
   useEffect(() => {
     if (!up) return
@@ -278,7 +283,7 @@ export function TradeArchiveSettings({ up }: { up: boolean }) {
             <Button size="sm" onClick={() => setAsking(null)}>
               {t`取消`}
             </Button>
-            <Button size="sm" variant="danger" onClick={() => void change({ ...asking.input, confirm: true })}>
+            <Button size="sm" variant="danger" onClick={() => void change({ ...asking.input, confirm: asking.token })}>
               {t`确认删除`}
             </Button>
           </span>
