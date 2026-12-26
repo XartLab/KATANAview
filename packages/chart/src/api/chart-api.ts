@@ -41,6 +41,8 @@ export type SeriesDataApi = {
    * replace 时 back 说往回数几根（0 是最后一根），时间要跟原来那根一样：一笔主动单跨过收柱时，收完的那根还要改（见 tradeBars）。
    */
   update(bar: Bar, kind?: UpdateKind, back?: number): void
+  /** 拿掉最右边 count 根（照 lightweight-charts 的 pop）：Line break 暂定的那根线又不成立时用。拿光了等于清空。 */
+  pop(count: number): void
   bars(): readonly Bar[]
 }
 

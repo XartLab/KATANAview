@@ -39,6 +39,11 @@ describe('时间轴：从右往左定位', () => {
     const x = history.xOf(60)
     history.setCount(101)
     expect(history.xOf(60)).toBe(x)
+    // 右边拿掉一根（pop）也一样。
+    history.setCount(100)
+    expect(history.xOf(60)).toBe(x)
+    live.setCount(100)
+    expect(live.xOf(99)).toBe(800 - 10 * 8 - 4)
   })
 })
 

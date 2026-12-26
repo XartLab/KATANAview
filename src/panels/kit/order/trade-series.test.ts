@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { PRICE_VOLUME, tradeBars, type Datafeed, type Trade, type TradeBarRule } from '@katanaview/chart'
+import { PRICE_VOLUME, tradeBars, type Bar, type Datafeed, type Trade, type TradeBarRule } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
 import { DAY, MAX_BARS_PER_DAY, MAX_TRADE_BARS, openTradeSeries, type SeriesEvent } from './trade-series'
 
@@ -174,6 +174,40 @@ describe('逐笔建柱的数据服务', () => {
     expected.push(fresh.slice(40))
     expect(current).toEqual(expected.bars)
     series()
+  })
+
+  it('新价线暂定的那根又不成立：更新报出变少，接起来跟整份重建一样', async () => {
+    const rule = { type: 'lineBreak', lines: 3, ms: 60_000 } as const
+    const at = (offset: number, price: number): Trade => ({
+      id: String(offset),
+      time: NOW + offset,
+      price,
+      amount: 1,
+      side: 'buy',
+    })
+    // 第二轮：第一根线还是暂定的就退回去，一根都不剩。
+    for (const list of [
+      [at(1, 100), at(60_000, 102), at(120_000, 103), at(120_001, 101)],
+      [at(1, 100), at(60_000, 102), at(60_001, 100)],
+    ]) {
+      const { feed, push } = fakeFeed([])
+      let current: Bar[] = []
+      const close = openTradeSeries(
+        feed,
+        { symbol: 'X', rule, tickSize: 1, days: 1, since: null },
+        (event) => {
+          if (event.type === 'bars') current = event.bars
+          if (event.type === 'update') current = [...current.slice(0, event.from), ...event.bars]
+        },
+        { now: () => NOW, clock: () => 0, pause: async () => {} },
+      )
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      for (const item of list) push([item])
+      const whole = tradeBars(rule, 1)
+      whole.push(list)
+      expect(current).toEqual(whole.bars)
+      close()
+    }
   })
 
   it('一个时间窗撞上取数上限就减半重取，不漏成交', async () => {

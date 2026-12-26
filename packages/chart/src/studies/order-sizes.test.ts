@@ -238,6 +238,15 @@ describe('审查里的算例', () => {
     expect(lastSum([first, empty, last], bounds)).toEqual([-2, 0, 12])
   })
 
+  it('自动界限历史不足时，单跨到的后几根也断开写原因，不画 0', () => {
+    const builder = tradeBars({ type: 'tick', trades: 1 }, 1)
+    builder.push([...[1, 1, 1, 1].map((time) => fill(time, 100, 10, 'buy')), fill(2, 100, 10, 'buy')])
+    const empty: Bar = { time: 2, open: 100, high: 100, low: 100, close: 100, volume: 0 }
+    const { plots, notes } = run('cvd-pro-multi', [...builder.bars, empty])
+    for (const plot of plots) expect(plot.values).toEqual([null, null, null, null, null, null])
+    expect(new Set(notes!.map((note) => note?.key))).toEqual(new Set(['short']))
+  })
+
   it('自适应大单之前不到 1000 笔时不画，正好 1000 笔起画', () => {
     const buy = fill(MINUTE, 100, 3, 'buy')
     expect(run('adaptive-big-trades', minutes([buy])).marks!.bubbles).toEqual([])
@@ -307,6 +316,21 @@ describe('审查里的算例', () => {
   it('找大单：只有一个成交价 100.1 时是最高、最低、实体，不是影线', () => {
     const hit = (where: string) => cluster([fill(0, 100.1, 1, 'buy')], 0.1, { where, rowTicks: 1 }).length
     expect(['high', 'low', 'body', 'upperWick', 'lowerWick'].map(hit)).toEqual([1, 1, 1, 0, 0])
+  })
+
+  it('找大单：几个价位并一格时，跟影线有重叠的格子算影线；没有影线的柱不算', () => {
+    const hits = (prices: number[], where: string, rowTicks: number) =>
+      cluster(
+        prices.map((price, i) => fill(i, price, 1, 'buy')),
+        1,
+        { where, rowTicks },
+      ).length
+    for (const rowTicks of [1, 2]) {
+      expect(hits([100, 101, 100], 'upperWick', rowTicks)).toBe(1)
+      expect(hits([101, 100, 101], 'lowerWick', rowTicks)).toBe(1)
+      expect(hits([100, 100], 'upperWick', rowTicks)).toBe(0)
+      expect(hits([101, 101], 'lowerWick', rowTicks)).toBe(0)
+    }
   })
 
   it('找大单：成交量、Delta、倍数的边界不受拆单影响', () => {

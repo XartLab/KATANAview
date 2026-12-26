@@ -96,9 +96,9 @@ function located(row: Row, bar: Bar, tick: number, where: unknown): boolean {
     case 'body':
       return row.high >= bottom && row.low <= top
     case 'upperWick':
-      return row.low > top
+      return row.high > top && at(bar.high) > top
     case 'lowerWick':
-      return row.high < bottom
+      return row.low < bottom && at(bar.low) < bottom
     default:
       return true
   }

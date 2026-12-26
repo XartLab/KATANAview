@@ -29,7 +29,7 @@ describe('非时间柱接到图上：还差多少收柱（#110）', () => {
     }
     const notes: (string | null)[] = []
     const chart = {
-      mainSeries: () => ({ setData() {}, prependData: () => 0, update() {} }),
+      mainSeries: () => ({ setData() {}, prependData: () => 0, update() {}, pop() {} }),
       applyOptions(patch: { lastPrice: { note: string | null } }) {
         notes.push(patch.lastPrice.note)
       },
@@ -64,6 +64,7 @@ describe('非时间柱接到图上：还差多少收柱（#110）', () => {
         setData() {},
         prependData: () => 0,
         update: (item: Bar, ...how: unknown[]) => void calls.push([item.time, ...how]),
+        pop: (count: number) => void calls.push(['pop', count]),
       }),
       applyOptions() {},
     }
@@ -79,6 +80,15 @@ describe('非时间柱接到图上：还差多少收柱（#110）', () => {
       [1, 'replace', 1],
       [2, 'replace', 0],
       [3, 'append'],
+    ])
+    // 柱变少：先拿掉多出来的，再换剩下的；一根都没有要换的也要拿。
+    calls.length = 0
+    emit({ type: 'update', from: 1, bars: [bar(1)], progress: null })
+    emit({ type: 'update', from: 1, bars: [], progress: null })
+    expect(calls).toEqual([
+      ['pop', 2],
+      [1, 'replace', 0],
+      ['pop', 1],
     ])
   })
 })

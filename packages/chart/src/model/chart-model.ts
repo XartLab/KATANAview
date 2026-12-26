@@ -206,6 +206,14 @@ export class ChartModel {
     return result
   }
 
+  /** 拿掉最右边 count 根。 */
+  pop(count: number) {
+    this.raw = this.raw.slice(0, -count)
+    this.rebuildDisplay()
+    this.dataChanged()
+    this.time.setCount(this.raw.length)
+  }
+
   /** 数据或图型变了：重算显示用的 K 线与精度。 */
   private rebuildDisplay() {
     this.display = this.options.seriesType === 'heikinAshi' ? heikinAshi(this.raw) : this.raw

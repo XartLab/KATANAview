@@ -19,6 +19,7 @@ type TradeChart = {
     setData(bars: readonly Bar[]): void
     prependData(bars: readonly Bar[]): number
     update(bar: Bar, kind?: UpdateKind, back?: number): void
+    pop(count: number): void
   }
   applyOptions(patch: { lastPrice: { note: string | null } }): void
 }
@@ -74,7 +75,11 @@ export function attachTradeBars(
         today = event.bars.length
         report({ state: today > 0 ? 'ready' : 'empty', building: undefined })
         break
-      case 'update':
+      case 'update': {
+        // 暂定的线（Line break）又不成立时柱比刚才少：先拿掉多出来的，再一根一根换。
+        const count = event.from + event.bars.length
+        if (count < today) series.pop(today - count)
+        today = Math.min(today, count)
         event.bars.forEach((bar, offset) => {
           const index = event.from + offset
           if (index < today) series.update(bar, 'replace', today - 1 - index)
@@ -82,8 +87,9 @@ export function attachTradeBars(
           today = Math.max(today, index + 1)
         })
         showNote(event.progress)
-        if (status.state === 'empty') report({ state: 'ready' })
+        if (status.state === 'empty' && today > 0) report({ state: 'ready' })
         break
+      }
       case 'older':
         series.prependData(event.bars)
         if (status.state === 'empty') report({ state: 'ready' })

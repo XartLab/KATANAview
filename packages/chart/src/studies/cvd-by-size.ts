@@ -25,15 +25,13 @@ const ID = 'cvd-pro-multi'
 const COLORS = ['#7aa2f7', '#e0c35a', '#ff8a3d'] as const
 
 type Values = { small: string; large: string }
-/** 一根柱三档各自的净主动买量，和排好字的界限（排数字慢，跟着这根一起记住，不每次重排）；分不了档时是为什么。 */
-type Split = { delta: [number, number, number]; bounds: Values | null } | 'missing' | 'short'
+/** 一根柱三档各自的净主动买量，和排好字的界限（排数字慢，跟着这根一起记住，不每次重排）；分不了档时是为什么；empty 是没有成交的柱（空砖），照前一根画。 */
+type Split = { delta: [number, number, number]; bounds: Values } | 'missing' | 'short' | 'empty'
 const walk = recentSizes<Split>()
 const GAPS: Record<'missing' | 'short', StudyNote> = {
   missing: { key: 'missing', text: 'No single-order sizes for this bar' },
   short: { key: 'short', text: 'Fewer than 1000 orders before this bar: size bounds not known yet' },
 }
-/** 没有单要分的柱（没有成交的空砖）。 */
-const NOTHING = new Float64Array(0)
 const boundsText = ({ small, large }: Values) => `small < ${small}, large ≥ ${large}; above 0 = net buying`
 
 export function cvdBySize(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
@@ -44,10 +42,11 @@ export function cvdBySize(bars: readonly Bar[], inputs: StudyInputs): StudyOutpu
     Number(inputs.hours),
   ]
   const visit = (bar: Bar, recent: Recent): Split => {
-    const rows = bar.orderSizes ?? (bar.volume > 0 ? null : NOTHING)
+    if (!(bar.volume > 0)) return 'empty'
+    const rows = bar.orderSizes
     if (!rows) return 'missing'
     const known = (largeFrom > 0 && smallBelow > 0) || recent.total >= LEAST_ORDERS
-    if (!known) return rows.length > 0 ? 'short' : { delta: [0, 0, 0], bounds: null }
+    if (!known) return 'short'
     const large = largeFrom > 0 ? largeFrom : recent.top(largePercent / 100)
     const small = Math.min(large, smallBelow > 0 ? smallBelow : recent.top(1 - smallPercent / 100))
     const delta: [number, number, number] = [0, 0, 0]
@@ -75,6 +74,11 @@ export function cvdBySize(bars: readonly Bar[], inputs: StudyInputs): StudyOutpu
       gap = false
       since = null
     }
+    if (split === 'empty') {
+      notes[index] = notes[index - 1] ?? null
+      if (!gap) lines.forEach((line, k) => (line[index] = total[k]))
+      return
+    }
     if (typeof split === 'string') {
       notes[index] = GAPS[split]
       total.fill(0)
@@ -85,7 +89,6 @@ export function cvdBySize(bars: readonly Bar[], inputs: StudyInputs): StudyOutpu
     gap = false
     split.delta.forEach((value, k) => (lines[k][index] = total[k] += value))
     const { bounds } = split
-    if (!bounds) return
     notes[index] =
       since === null
         ? { key: 'bounds', text: boundsText(bounds), values: bounds }
