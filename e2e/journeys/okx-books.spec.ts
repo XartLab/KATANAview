@@ -1,10 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { setConfirmAbove } from './app'
 import { addPanelInDepthCell, connectOkx, expect, openApp, openDefaultPerp, test } from './okx'
 
 // OKX 同一个合约的全仓、逐仓各是一行，各平各的；现货平仓先问卖多少。装配见 ./okx.ts，一张 0.01 BTC。
 // KV_SHOTS 给了目录就把每一步截下来，人看版面用。
+
+/** 按钮那一条占的地方：别的行还看得见的，和它上面的小字叠着的，都列出来；空的就是没有重叠。 */
+const bleeding = (page: Page) =>
+  page.getByRole('region', { name: /^下单面板/ }).evaluate((panel) => {
+    const bar = panel.querySelector('.kc-ot-gos')!
+    const [, alpha = '1'] = /rgba\(.*,\s*([\d.]+)\)/.exec(getComputedStyle(bar).backgroundColor) ?? []
+    const box = bar.getBoundingClientRect()
+    const floor = bar.parentElement!.getBoundingClientRect().bottom
+    return [...bar.parentElement!.children]
+      .filter((row) => row !== bar && row.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .flatMap((row) => {
+        const { top, bottom } = row.getBoundingClientRect()
+        const behind = bottom > box.top && top < box.bottom && Number(alpha) < 1
+        const below = bottom > box.bottom && box.bottom < floor
+        return behind || below ? [row.textContent] : []
+      })
+  })
 
 test('OKX 全仓多 2、逐仓空 2 逐行平，现货先问卖多少', async ({ page, rig }) => {
   test.setTimeout(180_000)
@@ -102,7 +119,12 @@ test('OKX 全仓多 2、逐仓空 2 逐行平，现货先问卖多少', async ({
     await page.keyboard.press('Alt+Enter')
     await addPanelInDepthCell(page, '下单面板')
     await expect(page.getByRole('region', { name: /^下单面板/ })).toContainText('另有逐仓 空 0.01')
-    await shot('5-ticket')
+    // 面板装不下时按钮那一条钉在最底下：后面的「只减仓」不能透出来跟按钮下的小字叠在一起
+    for (const height of [900, 1200]) {
+      await page.setViewportSize({ width: 1600, height })
+      await expect.poll(() => bleeding(page)).toEqual([])
+      await shot(`5-ticket-${height}`)
+    }
     await setConfirmAbove(page, '1')
   })
 
