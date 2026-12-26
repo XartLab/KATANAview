@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
+import { freshnessNow } from '../connections/sources/freshness'
 import { createFetchRegistry } from './fetching'
 
 describe('createFetchRegistry', () => {
@@ -18,6 +19,21 @@ describe('createFetchRegistry', () => {
     doneB()
     expect(registry.list()).toEqual([])
     expect(changed).toHaveBeenCalledTimes(3)
+  })
+  it('先是本来就没有、后来取到了：不再算没有，之后断供照样认得出停更', () => {
+    let clock = 1000
+    const registry = createFetchRegistry(() => clock)
+    const query = { key: {}, dataset: 'crypto.x', periodMs: 30_000 }
+    registry.begin(
+      { name: '竞价', source: null },
+      query,
+    )({ rows: 0, error: { id: 'x', message: '没有' }, absent: true })
+    expect(registry.summary().queries[0]).toMatchObject({ absent: true })
+    clock = 31_000
+    registry.begin({ name: '竞价', source: null }, query)({ rows: 80 })
+    const [source] = registry.summary().queries
+    expect(source).toMatchObject({ absent: false, lastSuccessAt: 31_000 })
+    expect(freshnessNow([{ ...source!, session: 'always' }], clock + 240_000)?.state).toBe('stalled')
   })
   it('list 在没变化时返回同一个数组（给 useSyncExternalStore 的快照要稳定）', () => {
     const registry = createFetchRegistry()

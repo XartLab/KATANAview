@@ -53,10 +53,10 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 12 + 我们 103 个登记项，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 106 个登记项，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 103])
-    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(130)
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 106])
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(133)
     expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(49)
   })
 
@@ -64,6 +64,13 @@ describe('新面板目录', () => {
     expect(CATALOG_ITEMS.some((item) => item.name === '经济日历' || item.tool === 'economic-calendar')).toBe(false)
     expect(CATALOG_ITEMS.some((item) => item.kind === 'economicCalendar')).toBe(false)
     expect(catalogItem('analysis')?.name).toBe('分析组件')
+  })
+
+  it('A 股内置工具在目录里的名字跟工具自己的名字一样（两边各有一份译文，改名要一起改）', () => {
+    const title = new Map<string, string>(BUILT_IN_TOOLS.map((tool) => [tool.id, tool.name]))
+    const listed = CATALOG_ITEMS.filter((item) => item.tool?.startsWith('cn-') && title.has(item.tool))
+    expect(listed.length).toBeGreaterThan(50)
+    expect(listed.filter((item) => item.name !== title.get(item.tool!)).map((item) => item.name)).toEqual([])
   })
 
   it('A 股工作区隐藏强平类与加密专属入口', () => {

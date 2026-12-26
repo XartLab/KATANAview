@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createLedger, createMemoryPort, type Account, type Order, type Trade, type Trip } from '@katanaview/ledger'
-import { engineSnapshotSchema } from '@katanaview/market/wire/engine'
+import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire/engine'
 import type { LedgerWatchItem } from '@katanaview/market/wire/trading'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { MAIN_PRINCIPAL } from '../access.ts'
@@ -187,6 +187,26 @@ it('引擎的一买一卖进了台账：引擎账户、委托记 strategy 与实
   expect([trip!.instrument, Number(trip!.pnl), trip!.pnlCurrency]).toEqual(['ETHUSDT-PERP.OKX', 10, 'USDT'])
   expect(trip!.fees.map((fee) => [Number(fee.amount), fee.currency])).toEqual([[0.2, 'USDT']])
   expect(ui.journalRows().map((row) => row.accountId)).toEqual([account()!.id])
+})
+
+it('同址重连等首帧时保留历史成交，收到相同回报也不重复记账（#3162）', async () => {
+  const { ui } = await connectLedger()
+  const views: EngineView[] = []
+  bridge!.watch((view) => views.push(view))
+  const current = () => views.at(-1)!
+  const trades = () => ui.queryAll({ kind: 'trades' }) as Trade[]
+  await until(() => current().link === 'connected')
+  fake!.send(frame(1))
+  await until(() => trades().length === 1)
+  const history = trades()
+  fake!.drop()
+  await until(() => current().link === 'connecting')
+  await until(() => current().link === 'connected')
+  expect(current().snapshot).toBeNull()
+  expect(trades()).toEqual(history)
+  fake!.send(frame(2))
+  await until(() => trades().some((trade) => trade.execId === 'T-O2'))
+  expect(trades().map((trade) => trade.execId)).toEqual(['T-O1', 'T-O2'])
 })
 
 it('长跑引擎的快照只带最近的成交：新台账先分页取全历史，持仓与成交都对，不靠对账补推断成交', async () => {

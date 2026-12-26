@@ -3267,6 +3267,8 @@ export function createGateway(deps: GatewayDeps) {
         ...(trigger ? { triggerPxType: trigger } : {}),
         parentId: group?.parentId ?? null,
         link: group?.link ?? null,
+        // 保护单只平仓：不带只减仓的话，仓位平掉后留着的触发单会反向开新仓（k-atana#3851）
+        reduceOnly: true,
       },
       account,
     )
@@ -3310,6 +3312,15 @@ export function createGateway(deps: GatewayDeps) {
       )
     const triggers = triggersOf(target, input)
     if (!(triggers instanceof Map)) return triggers
+    // 下面只读净持仓那一腿：双向持仓账户会读成没有仓位，照实说
+    if (account.positionMode === 'hedge')
+      return reject(
+        'position',
+        /*i18n*/ {
+          id: 'execution.protection.hedge',
+          message: '这个账户是双向持仓，已有持仓的止盈止损暂时设不了；可以随开仓单一起带',
+        },
+      )
     const held = dec(netQty(accountId, instrument))
     if (held.isZero())
       return reject(

@@ -35,6 +35,7 @@ import { StaleNote } from '../../ui/StaleNote'
 import { ReasonText } from '../../ui/ReasonText'
 import { useGridCountTexts } from '../../ui/grid-texts'
 import type { Problem } from '../../i18n/problem'
+import { boardOf } from '../cn-pieces'
 import { formatValue, plainText, type Stale } from '../format'
 import { columnScale, ruleFor, type CellPick, type TableColumn, type TableRow } from '../table-rows'
 
@@ -249,6 +250,24 @@ function gridColumns(
   })
 }
 
+/**
+ * 看板的格子里收掉整列没有值的列（#3124）：炸板池没有连板、全是主板时没有板块标，一整列「—」占地方不说事。
+ * 第一列与钉住的列（pin）留着；一行都没有时照声明画表头。单开分析面板时不收。
+ */
+export function filledColumns(columns: readonly TableColumn[], rows: readonly TableRow[]): readonly TableColumn[] {
+  if (rows.length === 0) return columns
+  const blank = (column: TableColumn) => (row: TableRow) => {
+    const value = row[column.key]
+    if (column.item === 'board') {
+      const kind = boardOf(value, column.nameKey ? row[column.nameKey] : undefined)
+      return kind === null || kind === 'main'
+    }
+    return value === undefined || value === null || value === ''
+  }
+  const kept = columns.filter((column, i) => i === 0 || column.pin || !rows.every(blank(column)))
+  return kept.length === columns.length ? columns : kept
+}
+
 /** 估算宽度（没有画布时用，如服务端渲染、单测）：汉字一个字号宽，别的字符约 0.55 个。 */
 const estimateWidth = (text: string, size: number): number => {
   let sum = 0
@@ -379,7 +398,7 @@ export function columnWidths(
  * 节标题自己画；只有第一节画表头，后面的 hideHeader，列宽按比例撑满，各节对得齐。
  */
 export function DataTable({
-  columns,
+  columns: declared,
   sections,
   reason,
   stale,
@@ -434,6 +453,7 @@ export function DataTable({
   const density = useTableDensity()
   const gridHost: DataGridHost = { texts: useGridCountTexts() }
   const all = sections.flatMap((section) => section.rows)
+  const columns = density === 'compact' ? filledColumns(declared, all) : declared
   const wrap = useRef<HTMLDivElement>(null)
   // 行的身份：每节的 key 加每行第一列的值；价格这类每秒变的值不在里面，所以只有换了哪些行才算变（use-row-enter.ts）。
   const first = columns[0]?.key

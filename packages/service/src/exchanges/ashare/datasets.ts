@@ -110,6 +110,17 @@ export type DatasetsOptions = {
 type Loaded = { table: DatasetTable; queue: DatasetTable; near: NearSnapshot }
 type Snapshot = { at: number; background: boolean; busy: boolean; loaded: Promise<Loaded> }
 
+export async function snapshotQuery(
+  params: Record<string, unknown>,
+  load: () => Promise<DatasetTable>,
+): Promise<DatasetTable> {
+  const parsed = CN_SNAPSHOT.params.safeParse(params)
+  if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+  const full = await load()
+  const venue = parsed.data.venue
+  return venue ? { ...full, rows: full.rows.filter((row) => String(row.symbol).endsWith(`.${venue}`)) } : full
+}
+
 export function createDatasets(options: DatasetsOptions) {
   const now = options.now ?? Date.now
   let snapshot: Snapshot | null = null
@@ -267,14 +278,7 @@ export function createDatasets(options: DatasetsOptions) {
     /** 带原始行情的全市场股票，跟 cn.snapshot 同一份缓存。 */
     near: async () => (await reasoned(cachedSnapshot)).near,
     async query(dataset: string, params: Record<string, unknown>): Promise<DatasetTable> {
-      if (dataset === CN_SNAPSHOT.id) {
-        const parsed = CN_SNAPSHOT.params.safeParse(params)
-        if (!parsed.success)
-          throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-        const { table: full } = await reasoned(cachedSnapshot)
-        const venue = parsed.data.venue
-        return venue ? { ...full, rows: full.rows.filter((row) => String(row.symbol).endsWith(`.${venue}`)) } : full
-      }
+      if (dataset === CN_SNAPSHOT.id) return snapshotQuery(params, async () => (await reasoned(cachedSnapshot)).table)
       if (dataset === CN_INDICES.id) {
         const parsed = CN_INDICES.params.safeParse(params)
         if (!parsed.success)

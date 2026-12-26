@@ -988,7 +988,7 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
-        () => i18n._({ id: 'panel.analysis-tool.cn-money-shift.title', message: '钱往哪走' }),
+        () => i18n._({ id: 'panel.analysis-tool.cn-money-shift.title', message: '资金轮动' }),
         'cn-money-shift',
         () =>
           i18n._({
@@ -1004,7 +1004,7 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.cn-ladder-replay.reference',
             message:
-              'KATANA 内置分析工具 · 拖时间看一天里的连板梯队怎么变（照 TSP 连板梯队与复盘吧盘面梳理、个股梳理，时刻来自东方财富盘口异动与涨停池）',
+              'KATANA 内置分析工具 · 拖动时间，回看一天里连板梯队的变化（照 TSP 连板梯队与复盘吧盘面梳理、个股梳理，时刻来自东方财富盘口异动与涨停池）',
           }),
       ),
       cnTool(
@@ -1018,17 +1018,17 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
-        () => i18n._({ id: 'panel.analysis-tool.cn-next-seal.title', message: '明天谁容易接上' }),
+        () => i18n._({ id: 'panel.analysis-tool.cn-next-seal.title', message: '明日连板概率' }),
         'cn-next-seal',
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-next-seal.reference',
             message:
-              'KATANA 内置分析工具 · 今天封住的票按封板时刻、封单占流通摆开，拖框看过去一年第二天又封住几成（带 TSP 的晋级率，照复盘吧「昨日计划今日核对」回头看准不准）',
+              'KATANA 内置分析工具 · 今天涨停的个股按封板时刻和封单占流通盘的比例排开，框选后看过去一年次日再涨停的比例（带 TSP 的晋级率，参照复盘吧「昨日计划今日核对」验证准不准）',
           }),
       ),
       cnTool(
-        () => i18n._({ id: 'panel.analysis-tool.cn-auction-hold.title', message: '涨停还剩几只' }),
+        () => i18n._({ id: 'panel.analysis-tool.cn-auction-hold.title', message: '涨停留存' }),
         'cn-auction-hold',
         () =>
           i18n._({
@@ -1038,13 +1038,41 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
-        () => i18n._({ id: 'panel.analysis-tool.cn-near-limit.title', message: '快要封板的票' }),
+        () => i18n._({ id: 'panel.analysis-tool.cn-near-limit.title', message: '临近涨停' }),
         'cn-near-limit',
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-near-limit.reference',
             message:
               'KATANA 内置分析工具 · 离涨停价只差一点、还没封住的票，拖门槛和时间看谁冲上去了（价格来自腾讯公开行情）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-theme-lanes.title', message: '题材龙头' }),
+        'cn-theme-lanes',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-theme-lanes.reference',
+            message:
+              'KATANA 内置分析工具 · 涨停按题材分成跑道，拖动时间看谁先封板、谁跟进（涨停原因来自同花顺公开网页）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-seal-outcome.title', message: '打板盈亏' }),
+        'cn-seal-outcome',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-seal-outcome.reference',
+            message: 'KATANA 内置分析工具 · 封板时刻对赚了多少，框一段时间看结果（涨停池来自东方财富公开网页）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-limit-up-list.title', message: '涨停明细' }),
+        'cn-limit-up-list',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-limit-up-list.reference',
+            message: 'KATANA 内置分析工具 · 今天涨停与炸板的票一只一行，带分时小图与题材',
           }),
       ),
       cnTool(
