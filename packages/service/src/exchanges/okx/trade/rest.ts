@@ -133,7 +133,8 @@ export type TradeOutcome<T> =
 
 export type OkxTradeRest = {
   submit(params: OkxPlaceParams): Promise<TradeOutcome<OkxAck>>
-  cancel(params: { instId: string; clOrdId: string }): Promise<TradeOutcome<OkxAck>>
+  /** 我们下的单按 clOrdId，别的程序下的按 ordId。 */
+  cancel(params: { instId: string } & ({ clOrdId: string } | { ordId: string })): Promise<TradeOutcome<OkxAck>>
   amend(params: {
     instId: string
     clOrdId: string

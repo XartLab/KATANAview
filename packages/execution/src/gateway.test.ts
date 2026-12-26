@@ -534,6 +534,21 @@ describe('暂停、继续与结束一次回放交易', () => {
     expect(gateway.positions(account)).toMatchObject([{ qty: '1' }])
   })
 
+  it('反手还没成交就暂停：续接以后第一笔就打到止损价，也只反手一次', async () => {
+    const { ledger, gateway, fake, account } = await withAccount()
+    gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1' }, 'ui')
+    fake.feed(PERP, [rawPrint(t(10), 100, 9)])
+    gateway.setProtection(account, PERP, { stopLoss: '90' }, 'ui')
+    expect(gateway.reverse(account, PERP, 'ui').ok).toBe(true)
+    fake.stop()
+    fake.start(3, t(10))
+    expect(gateway.resumeReplayAccount(account)).toMatchObject({ ok: true })
+    fake.feed(PERP, [rawPrint(t(20), 89, 9)])
+    fake.feed(PERP, [rawPrint(t(30), 89, 9)])
+    expect(gateway.positions(account)).toMatchObject([{ qty: '-1' }])
+    expect(live(ledger)).toEqual([])
+  })
+
   it('跳回实时（结束）：挂单全撤，记下结束的时刻，弹出结果（不能继续）；结束的不能再继续；再停回放不会重复弹', async () => {
     const { ledger, gateway, fake, account } = await withAccount()
     gateway.place(limit(account, 'buy', '1', '90'), 'ui')

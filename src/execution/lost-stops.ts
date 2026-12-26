@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { RESTART_LOST, type Ledger, type Order, type PositionRow } from '@katanaview/ledger'
+import { guardedQty, RESTART_LOST, type Ledger, type Order, type PositionRow } from '@katanaview/ledger'
 
 /**
  * 没了的止损，而它保护的仓位还开着、也没有别的止损（挂不回的那种：剩下的止损盖不住整个仓位）。restart：服务重启时没接回、被撤掉；
@@ -29,7 +29,8 @@ export function lostStops(ledger: Ledger): LostStop[] {
         order.side === exitSide,
     )
     const live = stops.filter(isLive)
-    const covered = live.reduce((sum, order) => sum + Number(order.qty) - Number(order.filledQty), 0)
+    const parentOf = (order: Order) => orders.find((item) => item.id === order.parentId)
+    const covered = live.reduce((sum, order) => sum + Number(guardedQty(order, parentOf(order))), 0)
     const whole = covered >= Math.abs(Number(position.qty)) * (1 - 1e-9)
     // 仓位是撤掉以后才开的，跟那张止损无关
     return stops

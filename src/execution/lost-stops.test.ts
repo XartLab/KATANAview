@@ -61,10 +61,10 @@ async function setup(comment: string) {
       orders: [{ instrument: PERP, side: 'sell', type: 'stop', qty: '1', stopPrice: '90', createdAt: 300, ...order }],
     } as Parameters<typeof ledger.action>[0])
     if (!result.ok) throw new Error(JSON.stringify(result.message))
-    return (id: Record<string, unknown>) =>
-      write({ type: 'order.update', updates: [{ id: result.ids![0], patch: id }] } as Parameters<
-        typeof ledger.action
-      >[0])
+    const id = result.ids![0]!
+    const patch = (change: Record<string, unknown>) =>
+      write({ type: 'order.update', updates: [{ id, patch: change }] } as Parameters<typeof ledger.action>[0])
+    return { id, patch }
   }
   return {
     ledger,
@@ -116,9 +116,17 @@ describe('重启丢掉的止损', () => {
     whole.watch()
     expect(whole.told).toEqual([])
   })
+  it('还没成交的买单带的止损不算数：它护不住已有的仓位', async () => {
+    const env = await setup('已撤销')
+    const bid = env.add({ side: 'buy', type: 'limit', price: '95', stopPrice: undefined, state: 'working' })
+    env.add({ state: 'working', stopPrice: '85', parentId: bid.id })
+    env.add({ state: 'rejected', endedAt: 310, parentId: 'o-close', freed: ['o-old'] })
+    env.watch()
+    expect(env.told).toEqual(['90'])
+  })
   it('仓位没了、止损撤不掉：提醒一次，换了原因也不重复', async () => {
     const env = await setup('已撤销')
-    const patch = env.add({ state: 'working' })
+    const { patch } = env.add({ state: 'working' })
     const stuck: string[] = []
     watchStuckStops(env.ledger, (order) => stuck.push(order.cancelFailed!))
     expect(patch({ cancelFailed: '50001 Unavailable' })).toMatchObject({ ok: true })

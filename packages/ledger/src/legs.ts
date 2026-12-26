@@ -2,6 +2,9 @@
 // 出场单的标记（持仓上的止盈止损、括号单里的出场腿）：Gateway 下单时写进委托的备注，图上认线（止盈、止损各画成什么）时读回来。
 // 写与读都在这一个文件里，备注的写法改了只改这里。
 
+import { D, dec, type Dec } from './num.ts'
+import type { Order } from './types.ts'
+
 /** 持仓上的保护单（setProtection 挂的）与括号单里的出场单，备注的前缀。 */
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 写进订单备注的存档标记，读回时按全等认线，不随界面语言变
 export const PROTECTION_TAG = '保护单' as const
@@ -36,4 +39,16 @@ export function exitLegOf(order: { comment: string }): { leg: ExitLegName; prote
 export function bracketEntryOf(order: { exchangeOrderId: string | null; parentId?: string | null }): string | null {
   const match = /^(bracket|held|emul):(.+)$/.exec(order.exchangeOrderId ?? '')
   return match ? (order.parentId ?? match[2] ?? null) : null
+}
+
+/**
+ * 这张出场单现在真的护着多少仓位：剩余量；入场单带的止盈止损只护住入场单成交了的部分（没成交的买单，它的止损护不住原有的仓位）。
+ * parent 是 parentId 指着的那张单。
+ */
+export function guardedQty(
+  order: Pick<Order, 'side' | 'qty' | 'filledQty'>,
+  parent: Pick<Order, 'side' | 'filledQty'> | undefined,
+): Dec {
+  const left = dec(order.qty).minus(dec(order.filledQty))
+  return parent && parent.side !== order.side ? D.min(left, dec(parent.filledQty)) : left
 }

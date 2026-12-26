@@ -756,7 +756,12 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         )
         return { ok: true, pending: true }
       }
-      void rest.cancel({ instId: meta.instId, clOrdId: lookup.clientId(order.id) }).then((outcome) => {
+      // 别的程序下的单没有我们的 clOrdId，按交易所的委托号撤
+      const ref =
+        order.by === 'external' && order.exchangeOrderId
+          ? { ordId: order.exchangeOrderId }
+          : { clOrdId: lookup.clientId(order.id) }
+      void rest.cancel({ instId: meta.instId, ...ref }).then((outcome) => {
         if (outcome.kind !== 'ok') {
           const why = failureText(outcome)
           log(`OKX 撤单没成功（${why}）：${order.id}`)

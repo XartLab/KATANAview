@@ -2995,7 +2995,13 @@ export function createGateway(deps: GatewayDeps) {
             values: { instrument, price: loose.stopPrice ?? '—' },
           },
         )
-      if (reverse || spot) return closeInSteps(account, instrument, held, spot, reverse)
+      // 合约还挂着别的单：撤干净了再平，不然平掉以后它成交就是反向仓
+      const ids = new Set(guarding(account, instrument).map((order) => order.id))
+      const resting = ordersOf(accountId).some(
+        (order) => isLiveOrder(order) && order.instrument === instrument && !ids.has(order.id),
+      )
+      if (reverse || spot || (resting && ensureSpec(instrument)?.kind !== 'stock'))
+        return closeInSteps(account, instrument, held, spot, reverse)
     }
     // 先撤普通挂单：挂着的卖单会占掉不能做空的品种的额度；撤单时锁、场所也都过一遍。
     const kept = clearForClose(account, instrument)
@@ -4248,6 +4254,8 @@ export function createGateway(deps: GatewayDeps) {
         avgPrice: order.avgPrice,
         fills: trades.filter((trade) => trade.orderId === order.id).length,
         ...(order.tif ? { tif: order.tif as Tif } : {}),
+        // 反手的市价单还没成交：接回以后止盈止损照样先让它
+        ...(order.type === 'market' && order.comment === REVERSE_COMMENT ? { flips: true } : {}),
         // 顶层的单（不是括号腿、保护单）：意图找得到就带上只减仓；找不到是 reduceOnlyKnown false，调用方决定接不接
         ...(link === null
           ? order.reduceOnly || isOldExit(order)

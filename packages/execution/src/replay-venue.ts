@@ -1014,7 +1014,7 @@ export function createReplayVenue({
           fillCheck: false,
           // 只减仓从下单意图接回（#3047 评审）：撮合前照旧按仓位复核，仓位没了就撤，不开反向仓位
           reduceOnly: order.reduceOnly === true && order.parentId === null,
-          flips: false,
+          flips: order.flips === true,
           paperExit: false,
           capped: false,
           auction: auctionOf(

@@ -8,6 +8,7 @@ import {
   canon,
   D,
   dec,
+  guardedQty,
   legComment,
   messageText,
   PROTECTION_TAG,
@@ -239,8 +240,8 @@ export function createVenueExits(deps: VenueExitsDeps) {
       openId,
       spot: input.spot,
       phase: 'clear',
-      // 别的程序下的单不归我们管：试着撤，不等它
-      waiting: resting.filter((order) => order.by !== 'external').map((order) => order.id),
+      // 别的程序下的单也要等它撤掉：留着的话，平掉以后它再成交就是反向仓
+      waiting: resting.map((order) => order.id),
       timer: null,
       expired: false,
     }
@@ -347,7 +348,6 @@ export function createVenueExits(deps: VenueExitsDeps) {
       (order) =>
         order.instrument === task.instrument &&
         order.id !== open.id &&
-        order.by !== 'external' &&
         (isLive(order) || (order.createdAt >= close.createdAt && !booked(order))),
     )
     const halt = (why: string) => {
@@ -397,7 +397,11 @@ export function createVenueExits(deps: VenueExitsDeps) {
     const exposed = held.gt(0) === (close.side === 'sell') ? held.abs() : dec('0')
     let left = mine
       .filter((order) => isLive(order) && order.side === close.side && isStop(order))
-      .reduce((sum, order) => sum.minus(dec(order.qty).minus(dec(order.filledQty))), exposed)
+      .reduce(
+        (sum, order) =>
+          sum.minus(guardedQty(order, order.parentId ? mine.find((item) => item.id === order.parentId) : undefined)),
+        exposed,
+      )
     for (const stop of stops) {
       if (stop.state !== 'canceled' || letGo.has(stop.id) || takenOver(stop.id) || !left.gt(0)) continue
       if ((stop.endedAt ?? 0) > (close.endedAt ?? 0) + RESTORE_WINDOW_MS) continue
