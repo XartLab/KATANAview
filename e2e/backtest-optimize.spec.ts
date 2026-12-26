@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { EXAMPLE_SCRIPTS } from '../src/analysis/script/examples'
+import { openPanel, SIM1 } from './support'
+
+// 参数优化（#1105，决策记录 0065）。测试车道里的模拟行情，均线交叉示例策略：
+// 1. 选范围 → 优化 → 热力图点一格换一组 → 点一行看完整报告 → 用这组参数：图上重跑后的期末权益跟刚看的那份报告一字不差；
+//    只在优化里计入手续费：优化里那份报告变差，图上那份不变，改了成本旧结果标过期；
+// 2. 大网格跑到一半取消：立刻停，已经跑完的留着，马上能再开一次；超过上限不给开始。
+
+const MA_CROSS = EXAMPLE_SCRIPTS.find((item) => item.id === 'ma-cross')!.script
+
+async function setNumber(scope: Locator, name: string, value: string) {
+  const box = scope.getByRole('spinbutton', { name, exact: true })
+  await box.click()
+  await box.fill(value)
+  await box.press('Enter')
+}
+
+async function openOptimizer(page: Page) {
+  await page.setViewportSize({ width: 1280, height: 1500 })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 1240,
+    height: 700,
+    settings: { timeframe: 'M1' },
+    layers: [{ id: 'l1', ref: 'script', hidden: false, script: MA_CROSS, params: {} }],
+    peer: { kind: 'backtest', symbol: null },
+  })
+  const report = page.locator('#pane2')
+  await expect(report.locator('[data-metric="finalEquity"]')).toBeVisible({ timeout: 60_000 })
+  await report.getByRole('button', { name: '参数优化' }).click()
+  return report
+}
+
+const finalEquity = (report: Locator) => report.locator('[data-metric="finalEquity"]')
+
+test('backtest-optimize', async ({ page }) => {
+  test.setTimeout(150_000)
+  const report = await openOptimizer(page)
+  const ranges = report.getByRole('group', { name: '参数范围' })
+  await setNumber(ranges, '快线长度 从', '1')
+  await setNumber(ranges, '快线长度 到', '3')
+  await setNumber(ranges, '快线长度 步长', '1')
+  await setNumber(ranges, '慢线长度 从', '4')
+  await setNumber(ranges, '慢线长度 到', '8')
+  await setNumber(ranges, '慢线长度 步长', '2')
+  await expect(report.getByTestId('optimize-count')).toContainText(/9 组，大约 \d+ 秒/)
+  await expect(report.getByText('没算手续费 · 没算滑点 · 没算资金费')).toBeVisible()
+
+  await report.getByRole('button', { name: '开始优化' }).click()
+  await expect(report.getByRole('group', { name: '参数优化进度' })).toContainText('优化完成', { timeout: 60_000 })
+  await expect(report.getByRole('group', { name: '参数优化进度' })).toContainText('9 / 9')
+  await expect(report.getByTestId('optimize-tried')).toContainText('这次试了 9 组')
+  await expect(report.getByTestId('optimize-around')).toContainText(/各差一档以内的 [3-8] 组里 \d 组赚钱/)
+  const table = report.getByRole('grid', { name: '优化结果' })
+  await expect(table.locator('[data-row]')).toHaveCount(9)
+
+  // 模拟行情只有 500 根，均线取得很短，样本内才有 30 笔以上，热力图才画。
+  // 样本外不给排序。
+  await table.getByRole('button', { name: '样本外收益' }).click()
+  await expect(report.getByText('样本外只用来核对，不能拿来排序')).toBeVisible()
+
+  // 热力图：点一格，上面换成那一组。
+  const cells = report.locator('[data-slot="param-surface-cell"]')
+  await expect(cells).toHaveCount(9)
+  await cells.and(report.locator(':not([data-best])')).first().click()
+  await expect(report.getByRole('region', { name: '选中的一组' })).toBeVisible()
+  await report.getByRole('button', { name: '看最好的一组' }).click()
+  await expect(report.getByRole('region', { name: '最好的一组' })).toBeVisible()
+
+  // 结果写明用的是哪段行情。计入手续费再跑：每一组都变差，图上那份报告不动。
+  await expect(report.getByTestId('optimize-span')).toContainText('的 500 根 K 线')
+  const dearer = report.getByRole('region', { name: '最好的一组' }).getByRole('row').nth(1)
+  const cheap = await dearer.innerText()
+  await setNumber(report, '手续费，每笔成交额的百分比', '0.1')
+  await expect(report.getByText('手续费每笔成交 0.1%')).toBeVisible()
+  await expect(report.getByText('下面是按改之前算的')).toBeVisible()
+  await report.getByRole('button', { name: '开始优化' }).click()
+  await expect(report.getByTestId('optimize-tried')).toContainText('一共试了 18 组', { timeout: 60_000 })
+  await expect(report.getByText('下面是按改之前算的')).toBeHidden()
+  await expect(dearer).not.toHaveText(cheap, { useInnerText: true })
+  await table.locator('[data-row]').nth(3).click()
+  await expect(report.getByText('手续费每笔成交 0.1% · 没算滑点 · 没算资金费')).toBeVisible()
+  await expect(report.getByText('图上那份报告不算这里填的成本')).toBeVisible()
+  await expect(finalEquity(report)).toBeVisible({ timeout: 30_000 })
+  await report.getByRole('button', { name: '返回优化结果' }).click()
+  await report.getByRole('button', { name: '看最好的一组' }).click()
+  await setNumber(report, '手续费，每笔成交额的百分比', '0')
+  await report.getByRole('button', { name: '开始优化' }).click()
+  await expect(report.getByTestId('optimize-tried')).toContainText('一共试了 27 组', { timeout: 60_000 })
+  await expect(dearer).toHaveText(cheap, { useInnerText: true })
+
+  // 点一行看完整报告，再用回图上。
+  await table.locator('[data-row]').nth(3).click()
+  const chosen = report.getByRole('group', { name: '这一组参数' })
+  await expect(chosen).toContainText(/快线长度 [123] · 慢线长度 [468]/)
+  await expect(finalEquity(report)).toBeVisible({ timeout: 30_000 })
+  const expected = await finalEquity(report).innerText()
+  await chosen.getByRole('button', { name: '用这组参数' }).click()
+  await expect(chosen.getByRole('button', { name: '图上正用着这组' })).toBeVisible({ timeout: 30_000 })
+  await chosen.getByRole('button', { name: '返回优化结果' }).click()
+  await expect(table.locator('[data-row]')).toHaveCount(9)
+  await report.getByRole('button', { name: '权益与回撤' }).click()
+  await expect(finalEquity(report)).toHaveText(expected, { useInnerText: true })
+})
+
+test('backtest-optimize-cancel', async ({ page }) => {
+  test.setTimeout(150_000)
+  const report = await openOptimizer(page)
+  const ranges = report.getByRole('group', { name: '参数范围' })
+  const start = report.getByRole('button', { name: '开始优化' })
+  await setNumber(ranges, '快线长度 从', '1')
+  await setNumber(ranges, '快线长度 到', '100')
+  await setNumber(ranges, '快线长度 步长', '1')
+  await setNumber(ranges, '慢线长度 从', '1')
+  await setNumber(ranges, '慢线长度 到', '100')
+  await setNumber(ranges, '慢线长度 步长', '1')
+  await expect(report.getByTestId('optimize-count')).toContainText('10000 组，超过一次最多 1000 组')
+  await expect(start).toBeDisabled()
+  await setNumber(ranges, '慢线长度 到', '10')
+  await start.click()
+  const progress = report.getByRole('group', { name: '参数优化进度' })
+  await progress.getByRole('button', { name: '取消' }).click()
+  await expect(progress).toContainText('已取消', { timeout: 1000 })
+  const stopped = await progress.getByText(/ \/ 1000/).innerText()
+  expect(Number(stopped.split('/')[0])).toBeLessThan(1000)
+
+  await setNumber(ranges, '快线长度 到', '2')
+  await start.click()
+  await expect(progress).toContainText('优化完成', { timeout: 20_000 })
+  await expect(progress).toContainText('20 / 20')
+})
