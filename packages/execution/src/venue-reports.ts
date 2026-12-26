@@ -8,6 +8,7 @@
 //   - 持仓对不上时生成带合成成交号的推断成交，价格取交易所给的均价；
 //   - 之后的持仓由真实成交推出，每次拿到新的持仓报告再比一次。
 // 与 Nautilus 不同的地方：对不上的持仓之后不自动改（决策 2），只在账户上标「与交易所不符」，等人看。
+// 例外是外部引擎的账户：引擎重连或漏过帧以后，服务带 realign 来，台账以引擎报的持仓为准补一笔（漏掉的平仓补不回真实成交）。
 //
 // 记账约定（#1459 决策 1–9）：
 //   - 账户按 external.ref（okx:<uid>:<demo|live>）认，删连接再加回同一个 uid 是同一个账户；断开只标状态，不删记录。
@@ -114,6 +115,11 @@ export type VenueSnapshot = {
   balances: ReportedBalances | null
   /** 双向持仓模式：只写委托，不写成交与持仓对齐。 */
   hedge: boolean
+  /**
+   * 引擎重连或漏过帧以后：台账仓位跟它报的不一样就以它为准补一笔（只有外部引擎给，它是自己专用账户的网关）。
+   * 交易所账户不给，对不上只标出来等人看。
+   */
+  realign?: boolean
   at: number
 }
 
@@ -655,7 +661,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
   function align(
     account: Account,
     positions: readonly ReportedPosition[],
-    firstSync: boolean,
+    mode: 'first' | 'realign' | 'check',
     at: number,
     earliest: number,
   ): { fills: number; mismatch: VenueMeta['mismatch'] } {
@@ -663,7 +669,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
     for (const position of positions)
       if (deps.ensureSpec(position.instrument)) theirs.set(position.instrument, position)
     let written = 0
-    if (firstSync) {
+    if (mode !== 'check') {
       const ours = derivedNet(account)
       for (const instrument of new Set([...ours.keys(), ...theirs.keys()])) {
         const plan = planReconcile(ours.get(instrument) ?? { qty: '0', avgPrice: null }, theirs.get(instrument) ?? null)
@@ -679,11 +685,11 @@ export function createVenueReports(deps: VenueReportsDeps) {
               side: plan.side,
               qty: plan.qty,
               price: fitted.price,
-              // 排在这次同步拿到的所有真实成交之前，持仓由「补齐 + 成交」推出
-              time: Math.max(1, Math.min(earliest, at) - 1),
+              // 首次：排在这次同步拿到的所有真实成交之前，持仓由「补齐 + 成交」推出；重新对齐：漏掉的成交不知道时刻，记在发现的这一刻
+              time: mode === 'first' ? Math.max(1, Math.min(earliest, at) - 1) : at,
               execId: `reconcile:${at}`,
               // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 成交备注是存档文字，不随界面语言变
-              note: `对账补齐（推断成交）：首次同步时交易所持仓与台账不一致，按交易所持仓补齐${fitted.rounded ? '；均价按最小价位取整' : ''}`,
+              note: `对账补齐（推断成交）：${mode === 'first' ? '首次同步时交易所持仓与台账不一致，按交易所持仓补齐' : '漏收了引擎的成交，按引擎报的持仓补齐'}${fitted.rounded ? '；均价按最小价位取整' : ''}`,
             },
           ],
         })
@@ -748,7 +754,13 @@ export function createVenueReports(deps: VenueReportsDeps) {
         outcome.fills = fills.written
         outcome.dropped += fills.dropped
         const earliest = data.fills.reduce((least, item) => Math.min(least, item.time), data.at)
-        const aligned = align(account, data.positions, !venue.baselined, data.at, earliest)
+        const aligned = align(
+          account,
+          data.positions,
+          !venue.baselined ? 'first' : data.realign && identity.provider === 'engine' ? 'realign' : 'check',
+          data.at,
+          earliest,
+        )
         outcome.fills += aligned.fills
         mismatch = aligned.mismatch
       }

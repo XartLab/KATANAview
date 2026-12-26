@@ -1,17 +1,42 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import type { EnginePreviewResult } from '@katanaview/market/wire/engine'
+import { Button } from '../../ui/Button'
+import { engineTooOld } from './run-center-model'
 
 // 启动前预估：数都是引擎算的（k-atana preview.py），这里原样摆出来，不算任何东西。
-export function PreviewEstimate({ result, pending }: { result: EnginePreviewResult | null; pending: boolean }) {
+export function PreviewEstimate({
+  result,
+  pending,
+  onRetry,
+}: {
+  result: EnginePreviewResult | null
+  pending: boolean
+  onRetry?: () => void
+}) {
   const { t } = useLingui()
   if (!result) return pending ? <p className="kc-run-field-help">{t`正在预估…`}</p> : null
-  if (!result.ok)
+  if (!result.ok) {
+    const { message, kind } = result
+    if (kind === 'too_old')
+      return (
+        <p className="kc-run-note-inline is-warn" role="alert">
+          {engineTooOld()}
+        </p>
+      )
+    if (kind === 'no_estimate')
+      return (
+        <p className="kc-run-note-inline is-warn" role="status">
+          {t`引擎没有这个策略的预估，两项限额自己填好再启动。`}
+        </p>
+      )
     return (
-      <p className="kc-run-note-inline is-warn" role="status">
-        {result.message}
-      </p>
+      <div className="kc-run-note-inline is-warn" role="alert">
+        <p>{t`引擎没给出预估，先不能启动：${message}`}</p>
+        {onRetry && <Button size="sm" onClick={onRetry}>{t`重新预估`}</Button>}
+      </div>
     )
+  }
   const { estimate, suggested, reason, currency } = result.preview
   const unit = currency ?? ''
   const minEquity = suggested?.minEquity

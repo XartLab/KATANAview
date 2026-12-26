@@ -7,7 +7,7 @@ import {
   type InstanceBudget,
 } from '@katanaview/market/wire/engine-budget'
 import { type EngineGuardMode } from '@katanaview/market/wire/engine-orders'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -41,6 +41,7 @@ export function InstanceBudgetForm({
   guard: EngineGuardMode | undefined
 }) {
   const { t } = useLingui()
+  const cancel = useRef<HTMLButtonElement>(null)
   const id = row.instance.id
   const current = state?.budget ?? null
   const pending = state?.pending ?? null
@@ -148,11 +149,12 @@ export function InstanceBudgetForm({
         onOpenChange={(open) => !open && setConfirming(null)}
         title={t`放宽额度`}
         description={t`确认放宽实例的额度`}
+        initialFocus={cancel}
         led="warn"
         width={420}
         footer={
           <>
-            <Button onClick={() => setConfirming(null)}>{t`取消`}</Button>
+            <Button ref={cancel} onClick={() => setConfirming(null)}>{t`取消`}</Button>
             <Button
               variant="danger"
               onClick={() => {

@@ -32,6 +32,7 @@ import {
   instanceStatsDay,
   instanceStateName,
   isRealMoney,
+  unknownStateNote,
   isLiveExec,
   minutesUntil,
   pnlTone,
@@ -161,6 +162,9 @@ export function InstancesView({
               {t`今日成交`} <FillCount count={instance.fillsToday} />
               <div className="kc-run-note-inline">{t`今天成交，不含隔夜仓`}</div>
             </div>
+            {unknownStateNote(instance) && (
+              <div className="kc-run-note-inline is-warn">{unknownStateNote(instance)}</div>
+            )}
             {instance.note && <div className="kc-run-note-inline is-warn">{instance.note}</div>}
             <InstancePositions
               now={now}
@@ -362,6 +366,7 @@ function CommandDialog({
   onSend: (command: InstanceAction, id: string, reason: string) => void
 }) {
   const { t } = useLingui()
+  const cancel = useRef<HTMLButtonElement>(null)
   const [reason, setReason] = useState('')
   const [shown, setShown] = useState<Dialog | null>(null)
   // 每次打开都从空的原因起步（上一次的不带过来）：由 props 推导的状态在渲染时调整。
@@ -382,11 +387,12 @@ function CommandDialog({
       onOpenChange={(next) => !next && onClose()}
       title={t`${name}实例`}
       description={t`对实例 ${id} 发出${name}`}
+      initialFocus={cancel}
       led={command === 'resume' ? 'warn' : 'off'}
       width={420}
       footer={
         <>
-          <Button onClick={onClose}>{t`取消`}</Button>
+          <Button ref={cancel} onClick={onClose}>{t`取消`}</Button>
           <Button variant={command === 'resume' ? 'primary' : command === 'stop' ? 'danger' : undefined} onClick={send}>
             {name}
           </Button>

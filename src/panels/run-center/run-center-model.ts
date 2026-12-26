@@ -85,9 +85,11 @@ export function planRows(snapshot: EngineSnapshot): PlanRow[] {
     const stopOrder = working.find((order) => order.role === 'stop') ?? null
     const locked =
       strategy.entryPrice && strategy.stopPrice
-        ? strategy.side === 'long'
-          ? subtract(strategy.stopPrice, strategy.entryPrice)
-          : subtract(strategy.entryPrice, strategy.stopPrice)
+        ? strategy.side === 'unknown'
+          ? null
+          : strategy.side === 'long'
+            ? subtract(strategy.stopPrice, strategy.entryPrice)
+            : subtract(strategy.entryPrice, strategy.stopPrice)
         : null
     return { strategy, stopOrder, locked, working: working.length }
   })
@@ -198,6 +200,8 @@ export function lastOrderAt(snapshot: EngineSnapshot): number | null {
 /** 方向：计划的 long / short（等信号的策略是 flat），订单的 BUY / SELL，持仓的 LONG / SHORT / FLAT（Nautilus 的枚举名）；认不得的原样写。 */
 export function sideName(side: string): string {
   switch (side) {
+    case 'unknown':
+      return t`方向不明`
     case 'long':
     case 'LONG':
       return t`多`
@@ -358,8 +362,14 @@ export function instanceStateName(state: EngineInstanceState): string {
       return t`已停止`
     case 'error':
       return t`出错`
+    case 'unknown':
+      return t`状态不明`
   }
 }
+
+/** 引擎报了界面不认识的状态时的说明；认识的是 null。 */
+export const unknownStateNote = (instance: Pick<EngineInstance, 'state' | 'stateRaw'>): string | null =>
+  instance.state === 'unknown' ? t`引擎报的状态「${instance.stateRaw ?? '—'}」这个版本不认识，按不能开仓处理。` : null
 
 export const instanceLed = (state: EngineInstanceState): LedState =>
   state === 'running'
@@ -378,10 +388,10 @@ export type InstanceAction = EngineInstanceCommand
  * 引擎自己也会拒非法迁移）。风控暂停只由服务切进去，指令切不进，但能从它恢复或停止。
  */
 const LEGAL: Record<InstanceAction, readonly EngineInstanceState[]> = {
-  pause: ['running', 'entries_stopped'],
+  pause: ['running', 'entries_stopped', 'unknown'],
   stop_entries: ['running'],
   resume: ['paused', 'entries_stopped', 'risk_paused'],
-  stop: ['running', 'paused', 'entries_stopped', 'needs_setup', 'risk_paused', 'error'],
+  stop: ['running', 'paused', 'entries_stopped', 'needs_setup', 'risk_paused', 'error', 'unknown'],
   // 删：只删停了的（从面板挂上的；配置文件里的由引擎拒并写明去改配置）
   remove: ['stopped', 'error'],
 }
@@ -701,8 +711,12 @@ export function fillSuggested(old: CapDraft, typed: readonly EngineCapField[], s
   return next
 }
 
-/** 引擎没说是不是真钱就按真钱（宁可多确认一次）。 */
-export const isRealMoney = (engine: { realMoney?: boolean }): boolean => engine.realMoney !== false
+/** 是不是真钱：引擎说了照它的；没说的按执行模式认（k-atana node.REAL_MONEY_EXEC）；都认不出是 null，界面写分不清。 */
+export const isRealMoney = (engine: { realMoney?: boolean; exec: string }): boolean | null => {
+  if (engine.realMoney !== undefined) return engine.realMoney
+  if (engine.exec === 'okx-live' || engine.exec === 'gateway') return true
+  return engine.exec === 'sandbox' || engine.exec === 'replay' || engine.exec === 'okx-demo' ? false : null
+}
 
 /** 还剩多久，写到分钟（不足 1 分钟按 1 分钟）。 */
 export function timeLeft(at: number, now: number): string {
@@ -841,6 +855,41 @@ export type EngineProcessPhase = 'off' | 'starting' | 'running' | 'restarting' |
 export function engineProcessPhase(on: boolean, row: { link: string } | null): EngineProcessPhase {
   if (!on) return 'off'
   return row?.link === 'running' || row?.link === 'failed' || row?.link === 'restarting' ? row.link : 'starting'
+}
+
+/** 锁的叫法；引擎新加的、界面还不认识的写通用的话，带上引擎的原词。 */
+export function lockName(lock: string): string {
+  switch (lock) {
+    case 'drawdown':
+      return t`实例回撤锁`
+    case 'halt':
+      return t`停止记号`
+    case 'daily_loss':
+      return t`当日亏损锁`
+    case 'loss_streak':
+      return t`连亏暂停`
+    default:
+      return t`引擎锁（${lock}）`
+  }
+}
+
+/** 引擎不认识限额（预估、单笔与持仓上限）时的话：不能启动，也改不了限额。 */
+export const engineTooOld = (): string => t`引擎版本太旧，不支持限额，请先升级`
+
+/** 挂上了但引擎没按要的限额执行：写清引擎报的是什么、服务停下它没有、接着做什么。 */
+export function limitsNotApplied(result: {
+  id: string
+  paused: boolean
+  message: string
+  applied: Record<EngineCapField, string | null> | null
+}): string {
+  const { id, message } = result
+  const applied = result.applied
+    ? ENGINE_CAP_FIELDS.map((field) => `${capFieldName(field)} ${result.applied?.[field] ?? t`不设上限`}`).join(' · ')
+    : t`没有报限额`
+  return result.paused
+    ? t`${id} 已经挂上，但引擎没按你填的限额执行（引擎报的：${applied}）。已替你暂停它，没有核对清楚前别恢复；不要就停止并删除，再升级引擎。`
+    : t`${id} 已经挂上，但引擎没按你填的限额执行（引擎报的：${applied}），替你暂停也没成功：${message}。请马上在实例列表里停止它。`
 }
 
 /** 最新一帧里还是不是人看到的那把锁：token、why、effect 有一个变了就不是了。变了回 null。 */

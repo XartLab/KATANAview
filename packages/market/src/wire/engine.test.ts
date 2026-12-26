@@ -188,9 +188,10 @@ describe('桥的帧', () => {
     }
     const parsed = engineSnapshotSchema.parse(frame)
     expect(parsed.strategies[0]).toMatchObject({ planId: null, side: 'flat' })
-    expect(engineSnapshotSchema.safeParse({ ...frame, strategies: [{ ...idle, side: 'sideways' }] }).success).toBe(
-      false,
-    )
+    // 不认识的方向写成不明，不当空仓，也不丢整帧
+    expect(
+      engineSnapshotSchema.parse({ ...frame, strategies: [{ ...idle, side: 'sideways' }] }).strategies[0],
+    ).toMatchObject({ side: 'unknown' })
   })
 
   it('常驻节点停着时带停止原因；老引擎不带这个字段时当作没停', () => {
@@ -349,9 +350,12 @@ describe('桥的帧', () => {
       'succeeded',
       'something_new',
     ])
+    // 读不懂的一行丢掉，别的照收
+    const good = { recorded_at: START, action: 'stop', source: 'panel', reason: 'x' }
     expect(
-      engineSnapshotSchema.safeParse({ ...base, interventions: [{ recorded_at: START, action: 'stop' }] }).success,
-    ).toBe(false)
+      engineSnapshotSchema.parse({ ...base, interventions: [{ recorded_at: START, action: 'stop' }, good] })
+        .interventions,
+    ).toHaveLength(1)
   })
 
   it('连着、而且最近收到过一帧才算活着', () => {
@@ -427,7 +431,7 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
     expect(at('')).toBeUndefined()
   })
 
-  it('实例换成驼峰；状态只认六个；instances 必带', () => {
+  it('实例换成驼峰；不认识的状态写成不明、原词留着；instances 必带', () => {
     const parsed = engineSnapshotSchema.parse(INSTANCE_FRAME)
     expect(parsed.instances).toEqual([
       {
@@ -459,21 +463,59 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
           .success,
       ).toBe(true)
     const bad = { ...INSTANCE_FRAME.instances[0], state: 'entries-stopped' }
-    expect(engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, instances: [bad] }).success).toBe(false)
+    expect(engineSnapshotSchema.parse({ ...INSTANCE_FRAME, instances: [bad] }).instances[0]).toMatchObject({
+      state: 'unknown',
+      stateRaw: bad.state,
+    })
     expect(engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, instances: undefined }).success).toBe(false)
   })
 
-  it('策略库条目的 params_schema 不在子集里：整帧不收，错误写明键', () => {
+  it('策略库条目的 params_schema 不在子集里：只丢这一条，别的和实例照收', () => {
     const entry = {
       ...INSTANCE_FRAME.catalog[0],
+      id: 'newer',
       params_schema: { type: 'object', properties: { x: { type: 'string', pattern: 'a' } } },
     }
-    const result = engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, catalog: [entry] })
-    expect(result.success).toBe(false)
-    expect(JSON.stringify(result.error?.issues)).toContain('properties.x: unsupported key \\"pattern\\"')
-    expect(
-      engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, catalog: [{ ...entry, params_schema: undefined }] }).success,
-    ).toBe(false)
+    const parsed = engineSnapshotSchema.parse({ ...INSTANCE_FRAME, catalog: [entry, INSTANCE_FRAME.catalog[0]] })
+    expect(parsed.catalog.map((item) => item.id)).toEqual([INSTANCE_FRAME.catalog[0]!.id])
+    expect(parsed.instances).toHaveLength(INSTANCE_FRAME.instances.length)
+  })
+
+  it('挂策略清单里参数表读不懂的：留着写原因、不能启动，别的照常', () => {
+    const item = (id: string, properties: object) => ({
+      id,
+      name: id,
+      version: '1',
+      status: 'research',
+      markets: ['crypto'],
+      summary: '',
+      params_schema: { type: 'object', properties },
+      instrument_param: null,
+      attachable: true,
+    })
+    const catalog = engineCatalogFrameSchema.parse({
+      v: 2,
+      type: 'catalog',
+      strategies: [item('old', {}), item('newer', { x: { type: 'string', pattern: 'a' } })],
+      venues: [],
+    })
+    expect(catalog.strategies.map((row) => [row.id, row.attachable])).toEqual([
+      ['old', true],
+      ['newer', false],
+    ])
+    expect(catalog.strategies[1]!.reason).toContain('pattern')
+    expect(checkCreate(catalog, { catalogId: 'newer', name: 'a', params: {} })).toHaveProperty('catalogId')
+  })
+
+  it('读不懂的回撤闸、决定、等确认的放宽只降级自己：闸当没有，别的留空', () => {
+    const [instance] = INSTANCE_FRAME.instances
+    const parsed = engineSnapshotSchema.parse({
+      ...INSTANCE_FRAME,
+      engine: { ...INSTANCE_FRAME.engine, drawdown_gate: { warn_pct: 5, mode: 'new' } },
+      instances: [{ ...instance, limits_pending: { max_notional: 'soon' }, setup_missing: 'all' }],
+    })
+    expect(parsed.engine.drawdownGate).toMatchObject({ status: 'unknown', missing: [expect.any(String)] })
+    expect(parsed.instances[0]).not.toHaveProperty('limitsPending')
   })
 })
 
@@ -926,6 +968,32 @@ describe('engine.lock.release', () => {
     expect(
       engineAckSchema.parse({ v: 2, type: 'ack', cmd: 'lock.release', ok: false, message: long }).message,
     ).toHaveLength(ENGINE_PROSE_MAX)
+  })
+
+  it('连亏暂停、不认识的锁、缺字段的锁都留着；缺字段的解不了', () => {
+    const engine = { node: 'katana-engine', exec: 'replay', venue: 'OKX', state: 'running', ts: START }
+    const parsed = engineSnapshotSchema.parse({
+      ...INSTANCE_FRAME,
+      engine: {
+        ...engine,
+        locks: [
+          { ...lock, lock: 'loss_streak', id: 'trend-btc' },
+          { ...lock, lock: 'moon_phase' },
+          { lock: 'half' },
+          7,
+        ],
+      },
+    })
+    expect(parsed.instances).toHaveLength(INSTANCE_FRAME.instances.length)
+    expect(parsed.engine.locks).toMatchObject([
+      { lock: 'loss_streak', releasable: true },
+      { lock: 'moon_phase', releasable: true },
+      { lock: 'half', releasable: false },
+      { lock: 'unknown', releasable: false },
+    ])
+    expect(
+      ENGINE_OPS['engine.lock.release'].params.safeParse({ lock: 'moon_phase', id: null, token: 't1' }).success,
+    ).toBe(true)
   })
 })
 
