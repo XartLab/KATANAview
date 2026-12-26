@@ -281,3 +281,23 @@ it('漏收了平仓成交、引擎重启后又不再报它：以引擎的仓位�
   ])
   expect(trades()[1]!.note).toContain('漏收了引擎的成交')
 })
+
+it('实例删了、仓还在，引擎不再给这个品种的规格：不当成空仓补平，标不符', async () => {
+  const { ui } = await connectLedger()
+  const engine = fake as FakeEngine
+  const account = () =>
+    (ui.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.external?.provider === 'engine')
+  const trades = () => (account() ? (ui.queryAll({ kind: 'trades', account: account()!.id }) as Trade[]) : [])
+  engine.push(frame(1))
+  await until(() => trades().length === 1)
+  engine.drop()
+  await until(() => bridgeLink() === 'connecting')
+  const orphan = { ...frame(1), instruments: [] }
+  engine.push(orphan)
+  await until(() => bridgeLink() === 'connected')
+  const beat = setInterval(() => engine.push(orphan), 20)
+  await until(() => account()!.venue!.mismatch.length === 1)
+  clearInterval(beat)
+  expect(account()!.venue!.mismatch[0]).toMatchObject({ instrument: 'ETHUSDT-PERP.OKX', ours: '0.2' })
+  expect(trades().map((item) => item.execId)).toEqual(['T-O1'])
+})

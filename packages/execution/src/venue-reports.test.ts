@@ -347,6 +347,15 @@ describe('gateway.reports：交易所账户写进台账', () => {
     expect(accounts()[0]!.venue!.mismatch).toEqual([])
   })
 
+  it('现货有持仓回报也不补：反复对齐不会一笔笔多记', async () => {
+    const { gateway, trades, accounts } = await setup()
+    const at = (time: number) =>
+      snapshot({ at: time, positions: [{ instrument: SPOT, qty: '0.2', avgPrice: '60000' }], realign: true })
+    for (const step of [0, 1, 2]) gateway.reports.snapshot(IDENTITY, at(T + step * 60_000))
+    expect(trades()).toEqual([])
+    expect(accounts()[0]!.venue!.mismatch).toEqual([])
+  })
+
   it('推送的增量：委托状态变化和成交写进去，成交按成交号去重，终态的委托不再改', async () => {
     const { gateway, trades, orders } = await setup()
     gateway.reports.snapshot(IDENTITY, snapshot({ orders: [order()] }))

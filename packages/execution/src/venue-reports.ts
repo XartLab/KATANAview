@@ -109,6 +109,8 @@ export type VenueSnapshot = {
   fills: ReportedFill[]
   /** 交易所现在的全部持仓（没列出的品种就是空仓）。 */
   positions: ReportedPosition[]
+  /** 还有仓、但缺规格算不出数量的品种：不能当成空仓去补齐，只标不符。 */
+  unsized?: readonly string[]
   /** 账户层级的原值（OKX acctLv）；没读到是 null / 不给。 */
   level?: string | null
   /** 交易所报来的余额与权益；这一次没拿到是 null（台账里上一份留着）。 */
@@ -664,14 +666,21 @@ export function createVenueReports(deps: VenueReportsDeps) {
     mode: 'first' | 'realign' | 'check',
     at: number,
     earliest: number,
+    unsized: readonly string[],
   ): { fills: number; mismatch: VenueMeta['mismatch'] } {
     const theirs = new Map<string, ReportedPosition>()
-    for (const position of positions)
-      if (deps.ensureSpec(position.instrument)) theirs.set(position.instrument, position)
+    const unknown = new Set(unsized)
+    for (const position of positions) {
+      const spec = deps.ensureSpec(position.instrument)
+      if (!spec) unknown.add(position.instrument)
+      // 现货不对账（同 derivedNet）：台账那边不列它，这边也列就会每次对齐都多补一笔
+      else if (spec.kind !== 'spot') theirs.set(position.instrument, position)
+    }
     let written = 0
     if (mode !== 'check') {
       const ours = derivedNet(account)
       for (const instrument of new Set([...ours.keys(), ...theirs.keys()])) {
+        if (unknown.has(instrument)) continue
         const plan = planReconcile(ours.get(instrument) ?? { qty: '0', avgPrice: null }, theirs.get(instrument) ?? null)
         if (!plan) continue
         const fitted = onTick(instrument, plan.price)
@@ -703,7 +712,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
     for (const instrument of [...new Set([...after.keys(), ...theirs.keys()])].sort()) {
       const mine = after.get(instrument)?.qty ?? '0'
       const exchange = theirs.get(instrument)?.qty ?? '0'
-      if (!dec(mine).eq(dec(exchange))) mismatch.push({ instrument, ours: mine, theirs: canon(dec(exchange)) })
+      if (unknown.has(instrument) || !dec(mine).eq(dec(exchange)))
+        mismatch.push({ instrument, ours: mine, theirs: canon(dec(exchange)) })
     }
     return { fills: written, mismatch }
   }
@@ -760,6 +770,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
           !venue.baselined ? 'first' : data.realign && identity.provider === 'engine' ? 'realign' : 'check',
           data.at,
           earliest,
+          data.unsized ?? [],
         )
         outcome.fills += aligned.fills
         mismatch = aligned.mismatch
