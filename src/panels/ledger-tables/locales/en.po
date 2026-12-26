@@ -2000,6 +2000,10 @@ msgstr "Daily settled NAV and benchmark"
 msgid "比例"
 msgstr "Scale"
 
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "毛盈亏"
+msgstr "Gross P&L"
+
 #. placeholder {0}: money(row.round, row.round.gross)
 #. placeholder {1}: formatAmount(row.round.openFee.plus(row.round.closeFee).toFixed())
 #: src/panels/ledger-tables/round-columns.ts

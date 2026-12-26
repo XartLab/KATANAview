@@ -314,7 +314,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
     setRestoreRow(tripId || null)
     openTrip('')
   }
-  const page: JournalPage = isPage(ctx.settings.page) ? ctx.settings.page : 'stats'
+  const page: JournalPage = isPage(ctx.settings.page) ? ctx.settings.page : 'trips'
   const byTrip = page === 'stats' || page === 'playbooks'
   const hiddenEstimated = byTrip ? hiddenEstimatedTrips : hiddenEstimatedRows
   const act = (action: Parameters<typeof host.ledgerAction>[0]) => host.ledgerAction(action, 'ui')
@@ -367,9 +367,11 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
   } else if (page === 'trips')
     content = (
       <TripsPage
+        key={String(ctx.settings.focus ?? '')}
         ctx={ctx}
         rows={shownTrips}
         trips={data.trips}
+        trades={data.trades}
         total={allTrips.length}
         accounts={data.accounts}
         playbooks={data.playbooks}

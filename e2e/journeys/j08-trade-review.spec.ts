@@ -63,10 +63,15 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
       journal.locator('.kc-jr-card', { hasText: '最大回撤' }).locator('[data-slot="metric-value"]'),
     ).toHaveText(/^[−\d,]+\.\d{2} USDT$/)
     await journal.getByRole('button', { name: '交易', exact: true }).click()
-    await journal
-      .getByRole('grid', { name: /^交易表/ })
-      .getByRole('row', { name: /SIM1USDT\.P/ })
-      .dblclick()
+    // 一笔一行：点开看委托（买一张、平一张），再点一张委托看逐笔成交；「在交易日志里打开」落到的那一笔已经展开
+    const trips = journal.getByRole('treegrid', { name: /^交易表/ })
+    const trip = trips.getByRole('row', { name: /SIM1USDT\.P/ })
+    await expect(trip).toHaveCount(1)
+    await expect(trips.getByRole('row', { name: /^委托/ })).toHaveCount(2)
+    await trips.getByRole('row', { name: /^委托/ }).first().click()
+    await expect(trips.getByRole('row', { name: /^成交/ })).toHaveCount(1)
+    await trip.click({ button: 'right' })
+    await page.getByRole('menuitem', { name: '打开复盘页' }).click()
     await expect(journal.getByRole('heading', { name: /^SIM1USDT\.P · 多/ })).toBeVisible()
     await expect(journal.getByRole('grid', { name: /^本笔成交表/ })).toBeVisible()
   })

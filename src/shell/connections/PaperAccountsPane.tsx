@@ -182,6 +182,13 @@ export function PaperAccountsPane({
           onChange={(event) => setCash(event.target.value)}
         />
       </div>
+      {openRates === null && (
+        <p className="kc-paper-rates-note">
+          {market === 'crypto'
+            ? t`手续费按 OKX 普通用户费率，取现货吃单 0.10%（永续吃单是 0.05%）；一个账户一个费率，可在「填费率」里改。`
+            : t`手续费按 A 股默认（佣金万 2.5、最低 5 元、卖出印花税），可在「填费率」里改。`}
+        </p>
+      )}
       {openRates !== null && (
         <div className="kc-paper-rates" role="group" aria-label={t`开户费率`}>
           <RateFields

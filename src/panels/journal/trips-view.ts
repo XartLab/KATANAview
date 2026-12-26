@@ -149,7 +149,14 @@ export function tripStatusText(row: Pick<TripRow, 'status' | 'missingOpen' | 're
 
 /** 手续费写成一行，按币种隔开；没有写「—」。 */
 export const feesText = (fees: readonly Money[]): string =>
-  fees.length ? fees.map((fee) => `${formatAmount(fee.amount)} ${fee.currency}`).join(', ') : '—'
+  fees.length ? fees.map((fee) => `${feeAmount(fee.amount)} ${fee.currency}`).join(', ') : '—'
+
+/** 手续费的写法：一笔几百块的写到分，小额的多写几位（0.0024 不能写成 0.00），不拖一长串小数把列撑歪。 */
+export function feeAmount(value: string): string {
+  const amount = dec(value)
+  const places = amount.abs().gte(1) ? 2 : amount.abs().gte(0.01) ? 4 : 8
+  return formatAmount(amount.decimalPlaces(places).toFixed())
+}
 
 /** 错误类型列的字：这一笔复盘里挂的错误类型名（标签已删的跳过），逗号隔开。 */
 export const tripMistakeNames = (row: Pick<TripRow, 'tagIds'>, tags: readonly Tag[]): string =>

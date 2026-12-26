@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
 import {
+  alertChartTarget,
   focusedPanelOwnsTyping,
   openSymbolDetails,
   placeWizardChart,
@@ -220,5 +221,35 @@ describe('openSymbolDetails：F10', () => {
     ])
     openSymbolDetails(controller as never)
     expect(calls).toEqual([])
+  })
+})
+
+describe('alertChartTarget：Alt+A 在焦点不在图里时落到哪张图', () => {
+  it('焦点格子当前是图就是它；不是就取第一张有品种的图；没有图是 null', () => {
+    const a = widget('a', 'chart', 'BTC', null)
+    const b = widget('b', 'chart', 'ETH', null)
+    expect(
+      alertChartTarget(
+        workspace(
+          [
+            { id: 'p1', widgets: [a] },
+            { id: 'p2', widgets: [b] },
+          ],
+          'p2',
+        ),
+      ),
+    ).toBe(b)
+    expect(
+      alertChartTarget(
+        workspace(
+          [
+            { id: 'p1', widgets: [widget('w', 'watchlist', null, null)] },
+            { id: 'p2', widgets: [a] },
+          ],
+          'p1',
+        ),
+      ),
+    ).toBe(a)
+    expect(alertChartTarget(workspace([{ id: 'p1', widgets: [widget('c', 'chart', null, null)] }], 'p1'))).toBeNull()
   })
 })

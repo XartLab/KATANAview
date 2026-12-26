@@ -82,7 +82,7 @@ const OTHERS = [
   ['positions', (ctx: PanelContext) => <PositionsBody ctx={ctx} />, '现在没有仓位'],
   ['orders', (ctx: PanelContext) => <OrdersBody ctx={ctx} />, '还没有订单'],
   ['trades', (ctx: PanelContext) => <TradesBody ctx={ctx} />, '还没有成交'],
-  ['journal', (ctx: PanelContext) => <JournalBody ctx={ctx} />, '还没有平仓的成交'],
+  ['journal', (ctx: PanelContext) => <JournalBody ctx={ctx} />, '还没有交易'],
   ['rebalanceDesk', (ctx: PanelContext) => <RebalanceBody ctx={ctx} />, '还没有目标组合'],
   ['riskBoard', (ctx: PanelContext) => <RiskBoardBody ctx={ctx} />, '还没有限额'],
   ['riskManager', (ctx: PanelContext) => <LossLimitsBody ctx={ctx} />, '这个账户还没有限额'],

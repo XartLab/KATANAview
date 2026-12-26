@@ -4720,6 +4720,9 @@ button.kc-object-name:hover {
   font-weight: 600;
   cursor: pointer;
 }
+.kc-alerts-open.is-solo {
+  align-self: center;
+}
 .kc-alerts-open:hover {
   text-decoration: underline;
 }

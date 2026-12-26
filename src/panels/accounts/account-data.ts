@@ -244,3 +244,62 @@ export function accountFills(trades: readonly Trade[], accountId: string, bit?: 
       trade,
     }))
 }
+
+/** 账户「成交」页的一行：委托行（count 笔成交合成一行）或展开后的逐笔（level 2）。 */
+export type MergedFill = ReturnType<typeof accountFills>[number] & {
+  level: 1 | 2
+  /** 这一行背后有几笔成交。 */
+  count: number
+  expanded: boolean
+}
+
+/**
+ * 按委托合并：同一张委托的成交（一张市价单被撮合拆成几十笔）是一行，数量相加、价格按数量加权、手续费相加；点开才看逐笔。
+ * 没有委托号的、交易所快照里的（没有成交原件）各算一行。组按最新一笔成交的先后排（新的在前），组内逐笔按先后。
+ */
+export function mergeFills(
+  fills: readonly ReturnType<typeof accountFills>[number][],
+): { head: MergedFill; children: MergedFill[] }[] {
+  const groups = new Map<string, (typeof fills)[number][]>()
+  for (const fill of fills) {
+    const key = fill.trade?.orderId ? `o:${fill.trade.orderId}` : `t:${fill.id}`
+    const list = groups.get(key)
+    if (list) list.push(fill)
+    else groups.set(key, [fill])
+  }
+  return [...groups].map(([key, list]) => {
+    const ordered = [...list].sort((a, b) => a.time - b.time)
+    const one = (fill: (typeof fills)[number], level: 1 | 2): MergedFill => ({
+      ...fill,
+      level,
+      count: 1,
+      expanded: false,
+    })
+    if (ordered.length === 1) return { head: one(ordered[0]!, 1), children: [] }
+    const qty = ordered.reduce((acc, fill) => acc.plus(dec(fill.quantity)), dec('0'))
+    const value = ordered.reduce((acc, fill) => acc.plus(dec(fill.quantity).times(dec(fill.price))), dec('0'))
+    const first = ordered[0]!
+    const fees = ordered.flatMap((fill) => fill.trade?.fees ?? [])
+    return {
+      head: {
+        ...first,
+        id: key,
+        price: qty.isZero() ? first.price : value.div(qty).toFixed(),
+        quantity: qty.toFixed(),
+        fees: feeTotalText(fees),
+        feeItems: fees.length > 0 ? feeItemsText(fees) : undefined,
+        pricing: null,
+        trade: null,
+        time: ordered.at(-1)!.time,
+        level: 1,
+        count: ordered.length,
+        expanded: false,
+      },
+      children: ordered.map((fill) => one(fill, 2)),
+    }
+  })
+}
+
+/** 合并后的行数（「成交」页签上的数字）：笔数按委托，不按碎成交。 */
+export const mergedFillCount = (fills: readonly ReturnType<typeof accountFills>[number][]): number =>
+  mergeFills(fills).length

@@ -141,7 +141,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
               id: 'symbol',
               type: 'custom',
               text: (item) => symbolCode(item.symbol),
-              cell: (item) => <OpenButton symbol={item.symbol} onOpen={(symbol) => open(symbol, item.at)} />,
+              cell: (item) => <OpenButton solo symbol={item.symbol} onOpen={(symbol) => open(symbol, item.at)} />,
             },
             { id: 'condition', text: (item) => conditionText(item, precision(item.symbol)) },
             { id: 'last', text: (item) => formatLevel(item.last, precision(item.symbol)) },
@@ -415,11 +415,20 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
 }
 
 /** 品种：点了看图（键盘也能点）；名字只写代码，完整的品种代码在提示里。 */
-function OpenButton({ symbol, onOpen }: { symbol: string; onOpen: (symbol: string) => void }) {
+/** solo：格子里只有这一个按钮（触发记录），垂直居中；告警页的格子下面还有备注，按钮顶对齐。 */
+function OpenButton({
+  symbol,
+  onOpen,
+  solo = false,
+}: {
+  symbol: string
+  onOpen: (symbol: string) => void
+  solo?: boolean
+}) {
   return (
     <button
       type="button"
-      className="kc-alerts-open"
+      className={solo ? 'kc-alerts-open is-solo' : 'kc-alerts-open'}
       title={t({ message: `看图 ${symbol}`, context: 'tooltip' })}
       onClick={(event) => {
         event.stopPropagation()

@@ -14323,6 +14323,14 @@ msgstr "Fee \"{feeText}\" is not a number"
 msgid "手续费币种"
 msgstr "Fee currency"
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "手续费按 A 股默认（佣金万 2.5、最低 5 元、卖出印花税），可在「填费率」里改。"
+msgstr "Fees use the A-share defaults (commission 2.5 bp, 5 CNY minimum, stamp duty on sells); change them under \"Set rates\"."
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "手续费按 OKX 普通用户费率，取现货吃单 0.10%（永续吃单是 0.05%）；一个账户一个费率，可在「填费率」里改。"
+msgstr "Fees follow OKX regular-user rates, using spot taker 0.10% (perpetual taker is 0.05%); one rate per account, change it under \"Set rates\"."
+
 #: src/shell/alerts/AlertToasts.tsx
 msgid "打不开图"
 msgstr "Can't open the chart"

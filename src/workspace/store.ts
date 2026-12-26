@@ -2428,9 +2428,9 @@ export function createConsoleController(
     },
     /**
      * 在交易日志里打开某个账户的记录（回放交易结束弹窗的「在交易日志里打开」）：当前工作区已有交易日志就切过去，没有就新开一个；
-     * 过滤清成只看这个账户、「交易」页（一笔从开仓到平完一行；「日志」页是逐条配对，碎）。改设置走 panelAction，跟用户自己点过滤条是同一个入口。
+     * 过滤清成只看这个账户、「交易」页并落到这个账户最近开仓的一笔（展开并高亮；focus 也可以给某一笔的 id；一笔从开仓到平完一行；「日志」页是逐条配对，碎）。改设置走 panelAction，跟用户自己点过滤条是同一个入口。
      */
-    openInJournal: (accountId: string): ActionResult => {
+    openInJournal: (accountId: string, focus: string = `last@${Date.now()}`): ActionResult => {
       const target = focusOrAddWidget('journal')
       if (target === null) return fail(t`放不下交易日志：这个窗格的标签满了`)
       const settings: [string, string][] = [
@@ -2442,6 +2442,10 @@ export function createConsoleController(
         ['to', ''],
         ['instrument', ''],
         ['playbook', ''],
+        // 按 K 线估算的回放账户默认被「成交精度」筛掉：点「在交易日志里打开」就是要看这个账户，两种都算，免得落到空表
+        ['fills', 'all'],
+        ['trip', ''],
+        ['focus', focus],
       ]
       for (const [key, value] of settings) {
         const result = panelAction(target, { type: 'set', key, value })

@@ -17,6 +17,7 @@ import { ExcursionCell } from './ExcursionCell'
 import { playbookLabel } from '../ledger-tables/PlaybookCell'
 import { excursionPlain, type ExcursionKind, type ExcursionState } from './trip-excursion-view'
 import { feesText, tripMistakeNames, tripStatusText, type TripRow } from './trips-view'
+import type { TripTreeRow } from './trip-tree'
 
 // 「交易」页的列（#575）：一笔一行。列 id 加 trips- 前缀（同一个面板里几张表的列 id 不能重）。
 // 列的取舍照 ATAS X Trading Journal 的 Journal 页（2026-10-11 实测，#232）再加复盘的三列（是否复盘、剧本、错误类型，#390）。
@@ -116,6 +117,20 @@ export function tripsColumns(input: {
       sort: (row) => row.holdMs?.toString(),
     },
     {
+      id: 'trips-gross',
+      kind: 'number',
+      text: (row) => formatSignedMoney(row.pnl, row.pnlCurrency),
+      sort: (row) => row.pnl,
+      tone: (row) => toneOf(row.pnl),
+      title: () => t`未扣手续费的盈亏；进行中的只含已平掉的部分`,
+    },
+    {
+      id: 'trips-fees',
+      text: (row) => feesText(row.fees),
+      title: (row) =>
+        row.status === 'open' ? t`到现在一共花的手续费，其中已平部分分摊 ${feesText(row.closedFees)}` : undefined,
+    },
+    {
       id: 'trips-net',
       kind: 'number',
       text: (row) => formatSignedMoney(row.net, row.pnlCurrency),
@@ -128,12 +143,6 @@ export function tripsColumns(input: {
     },
     excursionColumn('mfe'),
     excursionColumn('mae'),
-    {
-      id: 'trips-fees',
-      text: (row) => feesText(row.fees),
-      title: (row) =>
-        row.status === 'open' ? t`到现在一共花的手续费，其中已平部分分摊 ${feesText(row.closedFees)}` : undefined,
-    },
     { id: 'trips-status', text: tripStatusText, tone: (row) => (row.status === 'open' ? 'muted' : undefined) },
     {
       id: 'trips-reviewed',
@@ -149,4 +158,64 @@ export function tripsColumns(input: {
     },
     { id: 'trips-mistakes', text: (row) => tripMistakeNames(row, tags) },
   ]
+}
+
+/**
+ * 三层表的列：笔那一行照原来的列；委托与成交行只填对得上的几格（买卖、数量、时间、均价 / 成交价、手续费、说明），别的留空。
+ * 导出与复制拿到的也是屏幕上的字。
+ */
+export function tripTreeColumns(
+  base: readonly DataColumn<TripRow>[],
+  places: PlacesOf,
+  instrumentOf: (tripId: string) => string,
+): DataColumn<TripTreeRow>[] {
+  const side = (value: 'buy' | 'sell') => (value === 'buy' ? t`买` : t`卖`)
+  const childText = (row: Exclude<TripTreeRow, { kind: 'trip' }>, id: string): string => {
+    const instrument = instrumentOf(row.tripId)
+    const { price, qty } = places(instrument)
+    const item =
+      row.kind === 'order'
+        ? {
+            side: row.order.side,
+            qty: row.order.qty,
+            price: row.order.price,
+            time: row.order.time,
+            fees: row.order.fees,
+          }
+        : {
+            side: row.trade.side,
+            qty: row.trade.qty,
+            price: row.trade.price,
+            time: row.trade.time,
+            fees: row.trade.fees,
+          }
+    switch (id) {
+      case 'trips-direction':
+        return side(item.side)
+      case 'trips-qty':
+        return formatQty(item.qty, qty)
+      case 'trips-open':
+        return formatDateTimeOrDash(item.time)
+      case 'trips-entry':
+        return formatAvgPrice(item.price, price)
+      case 'trips-fees':
+        return feesText(item.fees)
+      case 'trips-account':
+        return row.kind === 'order' ? t`委托 · ${row.order.fills.length} 笔成交` : t`成交`
+      default:
+        return ''
+    }
+  }
+  return base.map((column) => ({
+    ...column,
+    text: (row) => (row.kind === 'trip' ? column.text(row.row) : childText(row, column.id)),
+    sort: column.sort ? (row) => (row.kind === 'trip' ? column.sort!(row.row) : undefined) : undefined,
+    tone: column.tone ? (row) => (row.kind === 'trip' ? column.tone!(row.row) : undefined) : undefined,
+    fill: column.fill ? (row) => (row.kind === 'trip' ? column.fill!(row.row) : undefined) : undefined,
+    title: column.title ? (row) => (row.kind === 'trip' ? column.title!(row.row) : undefined) : undefined,
+    render: column.render
+      ? (row) => (row.kind === 'trip' ? column.render!(row.row) : childText(row, column.id))
+      : undefined,
+    csv: column.csv ? (row) => (row.kind === 'trip' ? column.csv!(row.row) : childText(row, column.id)) : undefined,
+  }))
 }

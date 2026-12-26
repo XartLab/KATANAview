@@ -42,6 +42,7 @@ import {
   exitLegOf,
   type Changes,
   type InstrumentInput,
+  type InstrumentKind,
   type Ledger,
   type MirrorWriter,
   type Money,
@@ -741,13 +742,13 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
      */
     ownQuote,
     /** 品种的计价币；认不得是 null。只读，不往台账里写。 */
-    specOf: (instrument: string): { ref: string; quote: string } | null => {
-      const known = (ledger.queryAll({ kind: 'instruments' }) as { ref: string; quote: string }[]).find(
-        (item) => item.ref === instrument,
-      )
+    specOf: (instrument: string): { ref: string; quote: string; kind: InstrumentKind } | null => {
+      const known = (
+        ledger.queryAll({ kind: 'instruments' }) as { ref: string; quote: string; kind: InstrumentKind }[]
+      ).find((item) => item.ref === instrument)
       if (known) return known
       const spec = hints.specFor(instrument)
-      return spec ? { ref: spec.ref, quote: spec.quote } : null
+      return spec ? { ref: spec.ref, quote: spec.quote, kind: spec.kind } : null
     },
     replayFidelity: hints.fidelity,
     dispose() {

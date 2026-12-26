@@ -53,11 +53,6 @@ msgctxt "tooltip"
 msgid "0 是不设：报告里就没有权益和收益率"
 msgstr "0 means not set: the report then has no equity or return rate"
 
-#: src/panels/replay-trading/SetupForm.tsx
-msgctxt "tooltip"
-msgid "0.04 是万四"
-msgstr "0.04 means 4 per 10,000"
-
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
 msgid "一次平仓对一次开仓算一笔"
@@ -669,8 +664,8 @@ msgstr "Deducted per execution by quantity, in the quote currency; added to the 
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
-msgid "每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣"
-msgstr "Percent of traded value deducted per execution (0.04 means 4 per 10,000). Applied to opens and closes"
+msgid "每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣。自动：加密品种按 OKX 普通用户费率（吃单），A 股按 A 股佣金"
+msgstr "Percentage of the fill value charged on every fill (0.04 is 4 bp), on open and close. Auto: crypto uses OKX regular-user rates (taker), A-shares use the A-share commission"
 
 #: src/panels/replay-trading/PausedList.tsx
 #: src/panels/replay-trading/SessionView.tsx
@@ -851,3 +846,13 @@ msgstr "View"
 #: src/panels/replay-trading/SessionView.tsx
 msgid "风险比率"
 msgstr "Risk ratios"
+
+#: src/panels/replay-trading/SetupForm.tsx
+msgctxt "tooltip"
+msgid "默认按 A 股佣金；0.04 是万四"
+msgstr "Defaults to the A-share commission; 0.04 is 4 bp"
+
+#: src/panels/replay-trading/SetupForm.tsx
+msgctxt "tooltip"
+msgid "默认按 OKX 普通用户费率（吃单）；0.04 是万四"
+msgstr "Defaults to OKX regular-user rates (taker); 0.04 is 4 bp"

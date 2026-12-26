@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The trading journal shows one row per trade, from flat to flat.** The Trades page is now the default: each row carries gross P&L, fees and net P&L, and expands to its orders and then to the individual fills. \"Open in trading journal\" lands on that trade, expanded and highlighted, and the Fills tab of the account panel counts and merges by order instead of by fragment. Replay accounts now default to the OKX regular-user fee (taker) instead of 0, and the account-opening form says so; existing accounts are untouched. Alt+A on a freshly opened alerts page adds an alert on the current chart, and the triggered-alerts table centres its symbol cell."
+time: 2026-12-27T12:00:00Z

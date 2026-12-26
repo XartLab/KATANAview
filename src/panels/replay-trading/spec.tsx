@@ -39,13 +39,15 @@ const fields: FieldSpec[] = [
     label: msg`佣金（按成交额）`,
     tab: 'account',
     type: 'number',
-    default: 0,
-    min: 0,
+    default: -1,
+    min: -1,
     max: 100,
     step: 0.01,
     unit: '%',
+    auto: -1,
     tip: msg({
-      message: '每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣',
+      message:
+        '每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣。自动：加密品种按 OKX 普通用户费率（吃单），A 股按 A 股佣金',
       context: 'tooltip',
     }),
   },

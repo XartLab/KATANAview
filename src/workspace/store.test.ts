@@ -270,14 +270,20 @@ describe('控制台状态', () => {
     expect(controller.openInJournal('acc-1')).toEqual({ ok: true })
     const journals = widgets().filter((widget) => widget.kind === 'journal')
     expect(journals).toHaveLength(1)
-    expect(journals[0].config.settings).toMatchObject({ page: 'trips', account: 'acc-1' })
+    // 「交易」页是默认页（设置里不写默认值）；focus 让它落到这个账户最近开仓的一笔
+    expect(journals[0].config.settings).toMatchObject({
+      account: 'acc-1',
+      fills: 'all',
+      focus: expect.stringMatching(/^last@/),
+    })
+    expect(journals[0].config.settings.page).toBeUndefined()
     // 再开一次：不新增面板，过滤改成新账户；别的过滤被清掉
     controller.panelAction(journals[0].id, { type: 'set', key: 'instrument', value: 'X' })
     controller.addWidget(workspaceId, 'p1', 'chart')
     expect(controller.openInJournal('acc-2')).toEqual({ ok: true })
     const after = widgets().filter((widget) => widget.kind === 'journal')
     expect(after).toHaveLength(1)
-    expect(after[0].config.settings).toMatchObject({ account: 'acc-2', page: 'trips' })
+    expect(after[0].config.settings).toMatchObject({ account: 'acc-2', focus: expect.stringMatching(/^last@/) })
     expect(after[0].config.settings.instrument).toBeUndefined()
   })
 
