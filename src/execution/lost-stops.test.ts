@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createLedger, createMemoryPort, RESTART_LOST } from '@katanaview/ledger'
 import { describe, expect, it } from 'vite-plus/test'
-import { watchLostStops, watchStuckStops } from './lost-stops'
+import { lostStops, watchLostStops, watchStuckStops } from './lost-stops'
 
 const PERP = 'BTCUSDT-PERP.OKX'
 
@@ -97,7 +97,7 @@ describe('重启丢掉的止损', () => {
   })
   it('现货平仓没成、止损又挂不回：提醒；一般的止损单被拒不提醒', async () => {
     const lost = await setup('已撤销')
-    lost.add({ state: 'rejected', endedAt: 310, comment: 'OKX 拒绝', parentId: 'o-close', freed: ['o-old'] })
+    lost.add({ state: 'rejected', endedAt: 310, comment: 'OKX 拒绝', freed: [{ id: 'o-old' }] })
     lost.watch()
     const plain = await setup('已撤销')
     plain.add({ state: 'rejected', endedAt: 310, comment: 'OKX 拒绝' })
@@ -106,12 +106,12 @@ describe('重启丢掉的止损', () => {
   })
   it('两张止损只挂回一张：剩下的仓位没人管，也提醒；挂回的够数就不提醒', async () => {
     const env = await setup('已撤销')
-    env.add({ state: 'rejected', endedAt: 310, qty: '0.5', parentId: 'o-close', freed: ['o-old'] })
+    env.add({ state: 'rejected', endedAt: 310, qty: '0.5', freed: [{ id: 'o-old' }] })
     env.add({ state: 'working', qty: '0.5', stopPrice: '85' })
     env.watch()
     expect(env.told).toEqual(['90'])
     const whole = await setup('已撤销')
-    whole.add({ state: 'rejected', endedAt: 310, qty: '0.5', parentId: 'o-close', freed: ['o-old'] })
+    whole.add({ state: 'rejected', endedAt: 310, qty: '0.5', freed: [{ id: 'o-old' }] })
     whole.add({ state: 'working', qty: '1', stopPrice: '85' })
     whole.watch()
     expect(whole.told).toEqual([])
@@ -120,18 +120,31 @@ describe('重启丢掉的止损', () => {
     const env = await setup('已撤销')
     const bid = env.add({ side: 'buy', type: 'limit', price: '95', stopPrice: undefined, state: 'working' })
     env.add({ state: 'working', stopPrice: '85', parentId: bid.id })
-    env.add({ state: 'rejected', endedAt: 310, parentId: 'o-close', freed: ['o-old'] })
+    env.add({ state: 'rejected', endedAt: 310, freed: [{ id: 'o-old' }] })
     env.watch()
     expect(env.told).toEqual(['90'])
   })
-  it('止损挂回了、止盈没能挂回：也提醒', async () => {
+  it('两笔里第一笔的一对挂回了、第二笔的止盈没挂回：提醒；一对二选一只算一份', async () => {
     const env = await setup('已撤销')
-    env.add({ state: 'working', stopPrice: '85' })
-    const gone = { type: 'limit', price: '120', stopPrice: undefined, parentId: 'o-close', freed: ['o-tp'] }
+    env.trade('buy', 150)
+    const pair = { state: 'working', exchangeOrderId: 'bracket:l9:oco' }
+    env.add({ ...pair })
+    env.add({ ...pair, type: 'limit', price: '110', stopPrice: undefined })
+    const gone = { type: 'limit', price: '120', stopPrice: undefined, freed: [{ id: 'o-tp' }] }
     env.add({ state: 'rejected', endedAt: 310, ...gone })
     const causes: string[] = []
     watchLostStops(env.ledger, (lost) => causes.push(lost.cause))
-    expect(causes).toEqual(['profit'])
+    expect(causes).toEqual(['close'])
+  })
+  it('平仓没成、交易所没说清原来的止损还在不在：提醒，写着原因；之后自己补一张就不提醒', async () => {
+    const env = await setup('已撤销')
+    env.add({ state: 'working', createdAt: 250 })
+    const closed = { type: 'market', stopPrice: undefined, state: 'rejected', createdAt: 300, endedAt: 310 }
+    env.add(closed).patch({ lostStop: '不知道还在不在' })
+    const told = () => lostStops(env.ledger).map((lost) => lost.why)
+    expect(told()).toEqual(['不知道还在不在'])
+    env.add({ state: 'working', createdAt: 400 })
+    expect(told()).toEqual([])
   })
   it('仓位没了、止损撤不掉：提醒一次，换了原因也不重复', async () => {
     const env = await setup('已撤销')

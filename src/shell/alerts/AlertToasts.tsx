@@ -274,20 +274,18 @@ function OrderFailureFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
 // 仓位还开着却没有止损了，或者仓位没了止损却撤不掉：一直留在屏上，不按时长收（lost-stops.ts）。
 function LostStopFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
   const { t } = useLingui()
-  const announce = useEffectEvent(({ order, position, cause }: LostStop) => {
+  const announce = useEffectEvent(({ order, position, cause, why }: LostStop) => {
     const code = instrumentCode(position.instrument)
     const side = Number(position.qty) > 0 ? t`多` : t`空`
     const qty = position.qty.replace('-', '')
     const price = order.stopPrice ?? order.price ?? '—'
     show(
       {
-        title: cause === 'profit' ? t`${code} 的止盈没有了` : t`${code} 现在没有止损`,
+        title: t`${code} 现在没有止损`,
         description:
           cause === 'restart'
             ? t`${side} ${qty} 的仓位还开着，原来 ${price} 的止损在服务重启时没能接上，已撤掉。请重新设一个。`
-            : cause === 'profit'
-              ? t`平仓没有成交，${side} ${qty} 的仓位还开着，原来 ${price} 的止盈没能挂回：${order.comment}。需要的话请重新设一个。`
-              : t`平仓没有成交，${side} ${qty} 的仓位还开着，原来 ${price} 的止损没能挂回：${order.comment}。请重新设一个。`,
+            : t`平仓没有成交，${side} ${qty} 的仓位还开着，原来的止盈止损没有挂回：${why}。这笔没有止损，去看一眼。`,
         status: 'warning',
       },
       true,
@@ -297,10 +295,12 @@ function LostStopFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
     const code = instrumentCode(order.instrument)
     const price = order.stopPrice ?? order.price ?? '—'
     const reason = order.cancelFailed ?? ''
+    const side = order.side === 'buy' ? t`买` : t`卖`
+    const qty = order.qty
     show(
       {
-        title: t`${code} 仓位已平，挂单没撤掉`,
-        description: t`${price} 的止盈止损还挂在交易所，到价可能开出新的仓位：${reason}。请去交易所撤掉它。`,
+        title: t`${code} 仓位已平，还有挂单`,
+        description: t`${side} ${qty} 还挂在交易所，到 ${price} 就触发，可能开出新的仓位：${reason}。请撤掉它。`,
         status: 'warning',
       },
       true,

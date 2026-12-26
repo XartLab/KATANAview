@@ -1,4 +1,4 @@
 project: app
 kind: Fixed
-body: '**Spot positions on OKX with a stop can be closed again.** The stop is canceled, the coins are sold once the balance is released, and the stop is placed again if the sale does not go through. The coins can back only one order, so a take profit that was there too has to be set again. A notice stays on screen for anything that could not be restored.'
+body: '**Spot positions on OKX with a stop can be closed again.** The stop is canceled, and the coins are sold once the exchange confirms it. If the sale does not go through, the take profit and stop loss are placed again once, as the same pair. If the exchange did not confirm what happened to the old one, nothing is placed and a notice says the position has no stop.'
 time: 2026-12-26T19:05:02.0000000+08:00

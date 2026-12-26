@@ -1,4 +1,4 @@
 project: app
 kind: Fixed
-body: '**Reversing or closing on OKX waits for the exchange before touching your stop.** A reversal first closes the position, removes the old exits, and only then opens the other side; a second one is refused while a market order has no final result. If the close is rejected, your stop stays in place. Nothing is sent while another order on the instrument cannot be canceled, or while a stop that is not reduce-only is open; the message says which one.'
+body: '**Closing on OKX no longer cancels anything first.** A close goes out at once as a reduce-only market order. If the exchange refuses it, every other order is still in place and the reason is shown. Once the position is gone, the remaining orders are canceled; for each one that is still open and could open a new position, a notice stays on screen. A reversal opens the other side only after the position is flat and nothing is left over.'
 time: 2026-12-26T19:05:01.0000000+08:00

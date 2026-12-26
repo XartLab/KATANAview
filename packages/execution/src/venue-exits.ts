@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 交易所账户的平仓、反手里要等回报的那几步（只有 gateway.ts 引它）。交易所的「已发出」不是「已成交」，所以：
-// - 反手分两张单：先用只减仓的市价单平掉，成交了、旧的止盈止损也撤干净了，再开反向仓。任何一步没成都停在原地，不会多开。
-// - 现货平仓：止损冻结着币，只能先撤止损，等撤成、余额解冻再卖；没卖掉就按原价把止损挂回。
-// 要发的单先在台账里记成挂着（staged），所以重启后找得到：没发出去的按「待核实」核实成未送达，撤掉的止损从平仓单的 freed 挂回。
+// - 合约平仓不在这里：直接发只减仓的市价单，原来的单一张不动，仓位没了才由 gateway.ts 收掉。
+// - 反手：先照平仓平掉；仓位确认归零、没有残留的单了，才开反向仓。有残留就停在「已平、没反手」。
+// - 现货平仓：挂着的卖单占着币，只能先撤、等交易所确认撤掉再卖；没卖掉就按原样挂回一次，拿不准的不挂，记下来提醒。
+// 反向开仓单、现货的卖单先在台账里记成挂着（staged），所以重启后找得到：没发出去的按「待核实」核实成未送达。
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这个文件里的中文字面量写进订单备注与日志，是存档文字，不随界面语言变；给用户看的话都是带 i18n 注释的 Message */
 import {
   canon,
   D,
   dec,
+  exitLegOf,
   guardedQty,
   legComment,
   messageText,
@@ -23,12 +25,10 @@ import {
   type Side,
   type Trade,
 } from '@katanaview/ledger'
-import { reject, type GatewayResult, type Venue, type VenueUpdate } from './types.ts'
+import { reject, type GatewayResult, type Venue, type VenueOrderIn, type VenueUpdate } from './types.ts'
 
-/** 撤单确认、余额解冻最多各等这么久：等不到就不往下做，写明原因。 */
+/** 现货等撤单和解冻、反手等旧单撤干净，最多各等这么久：等不到就不往下做，写明原因。 */
 const STEP_WAIT_MS = 10_000
-/** 平仓结束这么久以后止损才没的，跟这次平仓无关（用户自己撤的），不挂回。 */
-const RESTORE_WINDOW_MS = 60_000
 
 export type VenueExitsDeps = {
   ledger: Ledger
@@ -44,13 +44,13 @@ export type VenueExitsDeps = {
   venueFor: (account: Account) => Venue | undefined
   ordersOf: (accountId?: string) => Order[]
   isLive: (order: Order) => boolean
+  /** 按数量步长向下取整。 */
+  floor: (qty: Dec, instrument: string) => Dec
   /** 按数量步长取整后的净持仓。 */
   heldOf: (accountId: string, instrument: string) => Dec
+  /** 台账说没有仓位了，交易所那边也对得上。 */
+  isFlat: (accountId: string, instrument: string, since: number) => boolean
   cancel: (order: Order) => GatewayResult
-  /** 只会减仓的单（止盈止损、只减仓的单）：平仓时留着也开不出反向仓。 */
-  exitsOf: (accountId: string, instrument: string) => ReadonlySet<string>
-  /** 发平仓单之前再校验一遍；own 是这次自己先记下的单，不算进占用。null 是可以发。 */
-  closeBlock: (account: Account, order: Order, qty: string, own: ReadonlySet<string>) => GatewayResult | null
   /** 开反向仓之前再过一遍锁、风控、保证金。null 是可以发。 */
   openBlock: (account: Account, order: Order, qty: string) => GatewayResult | null
   changed: () => void
@@ -60,85 +60,66 @@ type Task = {
   accountId: string
   instrument: string
   closeId: string
+  /** 反手的那张反向开仓单；现货平仓是 null。 */
   openId: string | null
-  spot: boolean
-  /** clear 等挂单撤干净，thaw 等余额解冻，closing 等平仓单的结果，flat 等旧的止盈止损撤干净。 */
-  phase: 'clear' | 'thaw' | 'closing' | 'flat'
-  waiting: string[]
-  /** 开始时就在的单，和这次自己的两张。等撤单时冒出来的别的单要另外看。 */
-  known: ReadonlySet<string>
+  /** free 等现货的卖单撤掉、余额解冻；closing 等平仓单的结果；flat 等旧单撤干净再反向开；settle 是现货没卖掉，把卖单挂回。 */
+  phase: 'free' | 'closing' | 'flat' | 'settle'
   timer: ReturnType<typeof setTimeout> | null
   expired: boolean
 }
 
+type Freed = NonNullable<Order['freed']>[number]
+
 const isStop = (order: Pick<Order, 'type'>) => order.type === 'stop' || order.type === 'stop_limit'
+/** 在交易所是同一项（二选一）的止盈止损：一起撤，一起挂回。 */
+const groupOf = (order: Order) =>
+  /^(bracket|emul|oco):/.test(order.exchangeOrderId ?? '') ? order.exchangeOrderId! : order.id
 
 export function createVenueExits(deps: VenueExitsDeps) {
   const { ledger, write, log, ordersOf, isLive } = deps
+  /** 键是平仓单。 */
   const tasks = new Map<string, Task>()
   /** 记进台账、还没发给场所的单。 */
   const staged = new Set<string>()
-  const failedCancels = new Map<string, string>()
-  /** 用户自己撤的单：不替他挂回。 */
-  const letGo = new Set<string>()
+  /** 没撤成的单和原因；live 是交易所说它还好好挂着，没有就是不知道还在不在。 */
+  const failed = new Map<string, { why: string; live?: boolean }>()
 
   const orderOf = (id: string) => ordersOf().find((order) => order.id === id)
-  const tradesOf = (accountId: string, instrument: string) =>
-    ledger.queryAll({ kind: 'trades', account: accountId, instrument }) as Trade[]
+  const patch = (id: string, change: Record<string, unknown>) =>
+    write({ type: 'order.update', updates: [{ id, patch: change }] } as LedgerAction)
   /** 委托报的成交量是不是都已经记成成交：没记全时台账的仓位还不是真的。 */
   const booked = (order: Order): boolean =>
     dec(order.filledQty).isZero() ||
-    tradesOf(order.accountId, order.instrument)
+    (ledger.queryAll({ kind: 'trades', account: order.accountId, instrument: order.instrument }) as Trade[])
       .filter((trade) => trade.orderId === order.id)
       .reduce((sum, trade) => sum.plus(dec(trade.qty)), dec('0'))
       .gte(dec(order.filledQty))
-
-  /** 止损该挂回的都处理过的平仓单。重启后只看没卖掉、之后也没再下过单的：服务可能正好停在撤了止损、还没挂回的那一步。 */
-  const finishing = new Set(
-    ordersOf()
-      .filter(
-        (order, _, all) =>
-          order.freed &&
-          order.endedAt !== null &&
-          (order.state === 'filled' ||
-            all.some(
-              (later) =>
-                later.accountId === order.accountId &&
-                later.instrument === order.instrument &&
-                later.id !== order.id &&
-                later.createdAt >= order.endedAt!,
-            )),
-      )
-      .map((order) => order.id),
-  )
 
   // ---- 记下、发出、作废 ----
 
   function stage(
     account: Account,
     target: Venue,
-    input: { instrument: string; side: Side; qty: string } & Record<string, unknown>,
-  ) {
+    rows: ({ instrument: string; side: Side; qty: string } & Record<string, unknown>)[],
+  ): string[] | null {
     const added = write({
       type: 'order.add',
       account: account.id,
-      orders: [
-        {
-          type: 'market' as const,
-          tif: 'GTC',
-          state: 'working' as const,
-          createdAt: target.now(account) ?? deps.now(),
-          ...input,
-        },
-      ],
+      orders: rows.map((row) => ({
+        type: 'market' as const,
+        tif: 'GTC',
+        state: 'working' as const,
+        createdAt: target.now(account) ?? deps.now(),
+        ...row,
+      })),
     } as LedgerAction)
-    if (!added.ok || !added.ids?.[0]) {
+    if (!added.ok || added.ids?.length !== rows.length) {
       log.error('execution', `平仓的单没记进台账：${added.ok ? '没有返回订单号' : messageText(added.message)}`)
       return null
     }
-    staged.add(added.ids[0])
-    deps.inflight?.before([{ id: added.ids[0], accountId: account.id, venue: target.id }])
-    return added.ids[0]
+    for (const id of added.ids) staged.add(id)
+    deps.inflight?.before(added.ids.map((id) => ({ id, accountId: account.id, venue: target.id })))
+    return added.ids
   }
 
   /** 没发出去就结束：state 是 canceled（用户不要了、已经没必要）或 rejected（做不成，界面会弹原因）。 */
@@ -147,22 +128,23 @@ export function createVenueExits(deps: VenueExitsDeps) {
     staged.delete(id)
     const order = orderOf(id)
     if (order && isLive(order)) {
-      write({ type: 'order.update', updates: [{ id, patch: { state, endedAt: deps.now(), comment: why } }] })
+      patch(id, { state, endedAt: deps.now(), comment: why.slice(0, 500) })
       log.warn('execution', `${id} ${why}`)
     }
     deps.inflight?.after([id])
   }
 
-  function send(id: string, qty: string): boolean {
-    const order = orderOf(id)
+  /** ids 里第一张是发出去的那张；有第二张就是同一项里的另一边。 */
+  function send(ids: readonly string[], qty: string, oco?: VenueOrderIn['oco']): boolean {
+    const order = orderOf(ids[0] ?? '')
     const account = order ? deps.accountOf(order.accountId) : undefined
     const target = account ? deps.venueFor(account) : undefined
     if (!order || !account || !target) return false
-    if (order.qty !== qty) write({ type: 'order.update', updates: [{ id, patch: { qty } }] })
-    staged.delete(id)
+    if (order.qty !== qty) patch(order.id, { qty })
+    for (const id of ids) staged.delete(id)
     const sent = target.submit(
       {
-        id,
+        id: order.id,
         accountId: account.id,
         instrument: order.instrument,
         side: order.side,
@@ -175,30 +157,28 @@ export function createVenueExits(deps: VenueExitsDeps) {
         link: null,
         tif: 'GTC',
         ...(order.reduceOnly ? { reduceOnly: true } : {}),
+        ...(oco ? { oco } : {}),
       },
       account,
     )
-    if (!sent.ok) {
-      drop(id, `场所拒绝：${messageText(sent.message)}`)
-      return false
-    }
-    if (!sent.pending) deps.inflight?.after([id])
-    return true
+    if (!sent.ok) for (const id of ids) drop(id, `场所拒绝：${messageText(sent.message)}`)
+    else if (!sent.pending) deps.inflight?.after([...ids])
+    return sent.ok
   }
 
-  // ---- 一次平仓或反手 ----
+  // ---- 开始 ----
 
-  /**
-   * 这个品种还有没有最终结果的市价单：有的话仓位马上要变，再反手会按旧仓位算。平仓只减仓，不会开反，
-   * 只等前一次平仓、反手，不让一张没回话的开仓单挡住离场。
-   */
+  /** 前一次的结果还没出来：反手看这个品种所有的市价单（仓位马上要变），现货平仓只看前一次平仓（会卖重）。 */
   function busy(accountId: string, instrument: string, reverse: boolean): GatewayResult | null {
-    const waits = (order: Order) =>
-      isLive(order) &&
-      order.instrument === instrument &&
-      order.type === 'market' &&
-      (reverse || order.reduceOnly === true || staged.has(order.id))
-    if (!ordersOf(accountId).some(waits)) return null
+    const same = (item: { accountId: string; instrument: string }) =>
+      item.accountId === accountId && item.instrument === instrument
+    if (
+      ![...tasks.values()].some(same) &&
+      !ordersOf(accountId).some(
+        (order) => isLive(order) && same(order) && order.type === 'market' && (reverse || order.reduceOnly === true),
+      )
+    )
+      return null
     return reject(
       'position',
       /*i18n*/ {
@@ -209,59 +189,55 @@ export function createVenueExits(deps: VenueExitsDeps) {
     )
   }
 
-  /**
-   * 开始一次要分步的平仓（现货）或反手。keep 是先不动的止盈止损（反手：平掉以后才撤）；freed 是现货为了解冻先撤的止损。
-   */
-  function begin(input: {
-    account: Account
-    target: Venue
-    instrument: string
-    held: Dec
-    spot: boolean
-    reverse: boolean
-    keep: ReadonlySet<string>
-    freed: readonly Order[]
-    comments: { close: string; open: string }
-  }): GatewayResult {
-    const { account, target, instrument, held } = input
-    const side: Side = held.gt(0) ? 'sell' : 'buy'
-    const base = { instrument, side, qty: canon(held.abs()) }
-    const resting = ordersOf(account.id).filter(
-      (order) => isLive(order) && order.instrument === instrument && !input.keep.has(order.id),
-    )
-    // 入场单带的止盈止损不单独撤：入场单撤了它们跟着没；入场单抢先成交了，它们要留着护住新成交的
-    const ids = new Set(resting.map((order) => order.id))
-    const canceling = resting.filter((order) => !(order.parentId && ids.has(order.parentId)))
-    for (const order of input.freed) letGo.delete(order.id)
-    const closeId = stage(account, target, {
-      ...base,
-      reduceOnly: true,
-      comment: input.comments.close,
-      ...(input.freed.length > 0 ? { freed: input.freed.map((order) => order.id) } : {}),
-    })
+  function start(task: Omit<Task, 'timer' | 'expired'>) {
+    const full: Task = { ...task, timer: null, expired: false }
+    tasks.set(task.closeId, full)
+    return full
+  }
+
+  /** 平仓单已经发出去了：记下成交以后要反向开的那张。 */
+  function reverse(account: Account, target: Venue, closeId: string, comment: string): string | null {
+    const close = orderOf(closeId)!
+    const { instrument, side, qty } = close
+    for (const order of ordersOf(account.id)) if (order.instrument === instrument) failed.delete(order.id)
+    const openId = stage(account, target, [{ instrument, side, qty, comment }])?.[0] ?? null
+    if (openId !== null) start({ accountId: account.id, instrument, closeId, openId, phase: 'closing' })
+    step()
+    return openId
+  }
+
+  /** 反手还没走完，用户又点了平仓：不再反向开。 */
+  function stay(accountId: string, instrument: string) {
+    for (const task of tasks.values())
+      if (task.openId !== null && task.accountId === accountId && task.instrument === instrument) {
+        drop(task.openId, '用户改成平仓，没有反向开仓', 'canceled')
+        finish(task)
+      }
+  }
+
+  /** 现货平仓：occupying 是占着币的卖单，先撤它们。 */
+  function sell(
+    account: Account,
+    target: Venue,
+    instrument: string,
+    occupying: readonly Order[],
+    comment: string,
+  ): GatewayResult {
+    const qty = canon(deps.heldOf(account.id, instrument))
+    const freed = occupying.map(({ id }) => ({ id }))
+    const closeId = stage(account, target, [
+      { instrument, side: 'sell', qty, reduceOnly: true, comment, ...(freed.length > 0 ? { freed } : {}) },
+    ])?.[0]
     if (!closeId) return reject('ledger', /*i18n*/ { id: 'execution.ledger.noOrderId', message: '台账没有返回订单号' })
-    const openId = input.reverse ? stage(account, target, { ...base, comment: input.comments.open }) : null
-    const task: Task = {
-      accountId: account.id,
-      instrument,
-      closeId,
-      openId,
-      spot: input.spot,
-      phase: 'clear',
-      // 别的程序下的单也要等它撤掉：留着的话，平掉以后它再成交就是反向仓
-      waiting: canceling.map((order) => order.id),
-      known: new Set([...ids, ...input.keep, closeId, ...(openId ? [openId] : [])]),
-      timer: null,
-      expired: false,
-    }
-    tasks.set(`${account.id}|${instrument}`, task)
-    for (const order of canceling) {
-      failedCancels.delete(order.id)
-      const result = deps.cancel(order)
-      if (!result.ok && isLive(orderOf(order.id) ?? order)) failedCancels.set(order.id, messageText(result.message))
-    }
-    for (const id of input.keep) failedCancels.delete(id)
+    const task = start({ accountId: account.id, instrument, closeId, openId: null, phase: 'free' })
     arm(task)
+    for (const order of occupying) failed.delete(order.id)
+    for (const order of occupying) {
+      const result = deps.cancel(order)
+      // 请求没发出去：单还好好挂着
+      if (!result.ok && isLive(orderOf(order.id) ?? order))
+        failed.set(order.id, { why: messageText(result.message), live: true })
+    }
     step()
     deps.changed()
     const close = orderOf(closeId)
@@ -270,7 +246,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
         'venue',
         /*i18n*/ { id: 'execution.position.notSent', message: '没有平仓：{why}', values: { why: close.comment } },
       )
-    return { ok: true, id: closeId, ids: openId ? [closeId, openId] : [closeId] }
+    return { ok: true, id: closeId, ids: [closeId] }
   }
 
   function arm(task: Task) {
@@ -286,104 +262,101 @@ export function createVenueExits(deps: VenueExitsDeps) {
 
   function finish(task: Task) {
     if (task.timer) clearTimeout(task.timer)
-    const key = `${task.accountId}|${task.instrument}`
-    if (tasks.get(key) === task) tasks.delete(key)
+    tasks.delete(task.closeId)
   }
 
-  /** 还没撤干净的里面，撤单已经明确失败的那一张的原因；等超时也算。 */
-  function stuckOf(task: Task, waiting: readonly Order[]): string | null {
-    for (const order of waiting) {
-      const why = failedCancels.get(order.id)
-      if (why !== undefined) return why
-    }
-    return task.expired ? '交易所一直没有确认' : null
-  }
+  // ---- 往下走 ----
 
   function advance(task: Task) {
     const close = orderOf(task.closeId)
     if (!close) return finish(task)
+    if (task.phase === 'free') free(task, close)
+    if (task.phase === 'closing') closing(task, close)
+    if (task.phase === 'flat') openOpposite(task, close)
+    if (task.phase === 'settle') settle(task, close)
+  }
+
+  /** 现货：占着币的卖单都撤掉、余额解冻了就卖。 */
+  function free(task: Task, close: Order) {
     const give = (why: string, state?: 'canceled') => {
-      drop(task.closeId, why, state)
-      drop(task.openId, why, 'canceled')
-      finish(task)
+      drop(close.id, why, state)
+      task.phase = 'settle'
     }
-    if (task.phase === 'clear' || task.phase === 'thaw') {
-      if (!isLive(close)) return give('平仓已撤销，没有反手', 'canceled')
-      const waiting = task.waiting
-        .map(orderOf)
-        .filter((order): order is Order => order !== undefined && (isLive(order) || !booked(order)))
-      if (waiting.length > 0) {
-        const stuck = stuckOf(task, waiting)
-        if (stuck !== null) give(`原来的挂单没撤掉（${stuck}），没有平仓`)
-        return
-      }
-      // 等的时候又挂上来的单（现货卖不出反向仓，不用管）：平掉以后它成交就是反向仓
-      const exits = task.spot ? null : deps.exitsOf(task.accountId, task.instrument)
-      const added = ordersOf(task.accountId).some(
-        (order) =>
-          exits !== null &&
-          isLive(order) &&
-          order.instrument === task.instrument &&
-          !task.known.has(order.id) &&
-          !exits.has(order.id),
-      )
-      if (added) return give('撤单的时候又挂了新的单，没有平仓')
-      const account = deps.accountOf(task.accountId)
-      const held = deps.heldOf(task.accountId, task.instrument)
-      if (!account || held.isZero()) return give('撤单的时候仓位已经没有了，不用再平', 'canceled')
-      if (held.gt(0) !== (close.side === 'sell')) return give('撤单的时候仓位已经反向，没有平仓')
-      let qty = held.abs()
-      const available = task.spot ? availableOf(account, task.instrument) : null
-      if (available !== null && available.lt(qty)) {
-        if (task.phase === 'clear') {
-          task.phase = 'thaw'
-          arm(task)
-          return
-        }
-        if (!task.expired) return
-        qty = available
-        if (!qty.gt(0)) return give('止损撤掉以后余额一直没有解冻，没有平仓')
-      }
-      const blocked = deps.closeBlock(account, close, canon(qty), new Set([task.closeId, task.openId ?? '']))
-      if (blocked && !blocked.ok) return give(messageText(blocked.message))
-      if (task.timer) clearTimeout(task.timer)
-      task.phase = 'closing'
-      if (!send(task.closeId, canon(qty))) return give('平仓没成，没有反手', 'canceled')
+    // 等的时候用户把平仓单撤了
+    if (!isLive(close)) return void (task.phase = 'settle')
+    const waiting = (close.freed ?? []).flatMap(({ id }) => {
+      const order = orderOf(id)
+      return order && (isLive(order) || !booked(order)) ? [order] : []
+    })
+    if (waiting.length > 0) {
+      const why = waiting.map((order) => failed.get(order.id)?.why).find((item) => item !== undefined)
+      if (why !== undefined || task.expired) give(`挂着的卖单没撤掉（${why ?? '交易所一直没有确认'}），没有平仓`)
       return
     }
-    if (task.phase === 'closing') {
-      if (isLive(close) || !booked(close)) return
-      if (task.openId === null) return finish(task)
-      if (close.state !== 'filled') {
-        drop(task.openId, '平仓没成，没有反手', 'canceled')
-        return finish(task)
-      }
-      task.phase = 'flat'
-      arm(task)
+    const account = deps.accountOf(task.accountId)
+    const target = account ? deps.venueFor(account) : undefined
+    const held = deps.heldOf(task.accountId, task.instrument)
+    if (!account || !target || !held.gt(0)) return give('撤单的时候仓位已经没有了，不用再平', 'canceled')
+    const available = availableOf(account, task.instrument)
+    if (available?.lt(held) && !task.expired) return
+    const qty = available === null ? held : deps.floor(D.min(held, available), task.instrument)
+    if (!qty.gt(0)) return give('卖单撤掉以后余额一直没有解冻，没有平仓')
+    const { instrument, side } = close
+    const valid = target.validate?.(
+      { instrument, side, qty: canon(qty), type: 'market', price: null, tif: 'GTC' },
+      account,
+    )
+    if (valid && !valid.ok) return give(messageText(valid.message))
+    if (qty.lt(held)) patch(close.id, { lostStop: `余额没有全部解冻，只卖了 ${canon(qty)}` })
+    if (task.timer) clearTimeout(task.timer)
+    task.timer = null
+    task.expired = false
+    task.phase = 'closing'
+    send([close.id], canon(qty))
+  }
+
+  function closing(task: Task, before: Order) {
+    const close = orderOf(before.id) ?? before
+    if (isLive(close) || !booked(close)) return
+    if (task.openId === null) {
+      task.phase = 'settle'
+      return
     }
-    const open = task.openId === null ? undefined : orderOf(task.openId)
+    if (close.state !== 'filled') {
+      drop(task.openId, '平仓没有全部成交，没有反手', 'canceled')
+      return finish(task)
+    }
+    task.phase = 'flat'
+    arm(task)
+  }
+
+  /** 反手的后一半：仓位确认归零、这个品种一张残留的单都没有，才开。 */
+  function openOpposite(task: Task, close: Order) {
+    const open = orderOf(task.openId!)
     const account = deps.accountOf(task.accountId)
     if (!open || !account || !isLive(open)) return finish(task)
-    const old = ordersOf(task.accountId).filter(
-      (order) =>
-        order.instrument === task.instrument &&
-        order.id !== open.id &&
-        (isLive(order) || (order.createdAt >= close.createdAt && !booked(order))),
-    )
     const halt = (why: string) => {
       drop(open.id, `仓位已平，没有反向开仓：${why}`)
       finish(task)
     }
-    if (old.length > 0) {
-      const stuck = stuckOf(task, old)
-      if (stuck !== null) halt(`原来的挂单没撤掉（${stuck}）`)
+    if (!deps.heldOf(task.accountId, task.instrument).isZero()) return halt('平掉以后仓位又变了')
+    const old = ordersOf(task.accountId).filter(
+      (order) => isLive(order) && order.instrument === task.instrument && order.id !== open.id,
+    )
+    const stuck = old.find((order) => failed.has(order.id)) ?? (task.expired ? old[0] : undefined)
+    if (stuck)
+      return halt(
+        `${stuck.side === 'buy' ? '买' : '卖'} ${stuck.qty} @ ${stuck.stopPrice ?? stuck.price ?? '市价'} 还挂着（${failed.get(stuck.id)?.why ?? '交易所没有确认撤掉'}）`,
+      )
+    if (old.length > 0) return
+    if (!deps.isFlat(task.accountId, task.instrument, close.createdAt)) {
+      if (task.expired) halt('交易所的仓位对不上')
       return
     }
-    if (!deps.heldOf(task.accountId, task.instrument).isZero()) return halt('平掉以后仓位又变了')
     const blocked = deps.openBlock(account, open, close.filledQty)
     if (blocked && !blocked.ok) return halt(messageText(blocked.message))
     finish(task)
-    if (isLive(orderOf(open.id) ?? open)) send(open.id, close.filledQty)
+    send([open.id], close.filledQty)
   }
 
   /** 交易所报的该币可用余额；没报过余额是 null（按台账持仓来）。 */
@@ -394,75 +367,119 @@ export function createVenueExits(deps: VenueExitsDeps) {
     return dec(balances.items.find((item) => item.ccy === spec.base)?.available ?? '0')
   }
 
-  // ---- 没卖掉的，把止损挂回 ----
+  // ---- 没卖掉的，把卖单挂回 ----
 
-  function restoreStops(close: Order) {
-    if (isLive(close) || !booked(close)) return
+  /**
+   * 每张撤过的卖单处理一次就从 freed 里拿掉：交易所确认为这次撤掉的按原样挂回；自己触发、成交了的不管；还好好挂着的不用管；
+   * 剩下的（不是我们撤掉的、不知道还在不在的）不挂，记下来提醒。
+   */
+  function settle(task: Task, before: Order) {
+    const close = orderOf(before.id) ?? before
+    if (!close.freed || close.state === 'filled') {
+      if (close.freed) patch(close.id, { freed: [] })
+      return finish(task)
+    }
     const account = deps.accountOf(close.accountId)
     const target = account ? deps.venueFor(account) : undefined
     // 没连上时发不出去：等连上、对过账再挂
     if (!account || !target || !target.check(account).ok) return
     const mine = ordersOf(close.accountId).filter((order) => order.instrument === close.instrument)
-    // 一份币只冻结得住一张单：先挂止损，还有剩的才轮到止盈
-    const stops = close
-      .freed!.map((id) => mine.find((order) => order.id === id))
-      .filter((order) => order !== undefined)
-      .sort((a, b) => Number(isStop(b)) - Number(isStop(a)))
-    // 后来又平过一次、撤的是同一张止损：归后面那次管
-    const takenOver = (id: string) =>
-      mine.some(
-        (order) =>
-          order.id !== close.id &&
-          order.type === 'market' &&
-          order.createdAt >= close.createdAt &&
-          order.freed?.includes(id),
-      )
-    const held = deps.heldOf(close.accountId, close.instrument)
-    const exposed = held.gt(0) === (close.side === 'sell') ? held.abs() : dec('0')
-    let left = mine
-      .filter((order) => isLive(order) && order.side === close.side && isStop(order))
-      .reduce(
-        (sum, order) =>
-          sum.minus(guardedQty(order, order.parentId ? mine.find((item) => item.id === order.parentId) : undefined)),
-        exposed,
-      )
-    for (const stop of stops) {
-      if (stop.state !== 'canceled' || letGo.has(stop.id) || takenOver(stop.id)) continue
-      if ((stop.endedAt ?? 0) > (close.endedAt ?? 0) + RESTORE_WINDOW_MS) continue
-      if (mine.some((order) => order.parentId === close.id && order.freed?.includes(stop.id))) continue
-      const rest = dec(stop.qty).minus(dec(stop.filledQty))
-      const displaced = !left.gt(0)
-      if (displaced && (isStop(stop) || !exposed.gt(0))) continue
-      const qty = canon(D.min(displaced ? exposed : left, rest))
-      // 卖剩的零头低于最小下单量：挂不了止损，也不用提醒
-      const small = target.validate?.({ ...stop, qty, tif: 'GTC' }, account)
-      if (small && !small.ok && small.code === 'invalid' && close.state === 'filled') continue
-      const id = stage(account, target, {
-        instrument: stop.instrument,
-        side: stop.side,
-        type: stop.type,
-        qty,
-        price: stop.price,
-        stopPrice: stop.stopPrice,
-        ...(stop.triggerPxType ? { triggerPxType: stop.triggerPxType } : {}),
-        reduceOnly: true,
-        parentId: close.id,
-        freed: [stop.id],
-        comment: legComment(PROTECTION_TAG, isStop(stop) ? 'stopLoss' : 'takeProfit'),
-      })
-      if (!id) continue
-      if (displaced) {
-        drop(id, '平仓没成，币已经用来挂回止损，止盈没能挂回')
-        continue
-      }
-      left = left.minus(dec(qty))
-      if (send(id, qty))
-        log.warn(
-          'execution',
-          `${close.id} 没有平掉，${isStop(stop) ? '止损' : '止盈'} ${stop.stopPrice ?? stop.price} 挂回：${id}`,
-        )
+    const groups = new Map<string, { order: Order; freed: Freed }[]>()
+    for (const freed of close.freed) {
+      const order = mine.find((item) => item.id === freed.id)
+      if (order) groups.set(groupOf(order), [...(groups.get(groupOf(order)) ?? []), { order, freed }])
     }
-    if (!stops.some(isLive)) finishing.add(close.id)
+    const left: Freed[] = []
+    const back: Order[][] = []
+    let lost: string | null = null
+    for (const group of groups.values()) {
+      const live = group.filter(({ order }) => isLive(order))
+      const unsure = live.find(({ order }) => failed.get(order.id)?.live !== true)
+      if (unsure) {
+        const why = failed.get(unsure.order.id)?.why
+        // 撤单还没有结果：等；重启以后不知道当时撤成没有，等它自己有结果
+        if (why === undefined && !task.expired) left.push(...group.map(({ freed }) => freed))
+        else lost = `不知道原来的卖单还在不在（${why ?? '撤单没有回话'}）`
+      } else if (live.length === 0 && group.every(({ order }) => dec(order.filledQty).isZero())) {
+        const known = group.some(({ order }) => failed.has(order.id))
+        if (group.every(({ freed }) => freed.gone)) back.push(group.map(({ order }) => order))
+        // 撤销的推送比撤单的回话先到：等回话说清是不是我们撤的
+        else if (!known && !task.expired) left.push(...group.map(({ freed }) => freed))
+        else lost = '交易所没有确认原来的卖单是我们撤掉的'
+      }
+    }
+    // 先记下处理过了再挂：同步回报会再进来
+    patch(close.id, { freed: left, ...(lost === null ? {} : { lostStop: lost }) })
+    let room = deps.heldOf(close.accountId, close.instrument)
+    const seen = new Set<string>()
+    for (const order of mine)
+      if (isLive(order) && order.side === 'sell' && !seen.has(groupOf(order))) {
+        seen.add(groupOf(order))
+        room = room.minus(
+          guardedQty(
+            order,
+            mine.find((item) => item.id === order.parentId),
+          ),
+        )
+      }
+    // 一份币只够一项：先挂带止损的
+    for (const group of back.sort((a, b) => Number(b.some(isStop)) - Number(a.some(isStop)))) {
+      const first = group[0]!
+      const whole = guardedQty(
+        first,
+        mine.find((item) => item.id === first.parentId),
+      )
+      const qty = D.min(whole, room)
+      if (!qty.gt(0)) continue
+      room = room.minus(qty)
+      hangBack(account, target, group, canon(qty))
+    }
+    if (left.length === 0) finish(task)
+    else if (!task.timer) arm(task)
+  }
+
+  /** 按原样挂回：同一项里的止盈止损还是一项（二选一），单独的一张还是单独的一张。 */
+  function hangBack(account: Account, target: Venue, group: readonly Order[], qty: string) {
+    // 交易所按第一张的客户端号认这一项，有止盈是止盈那张（跟随单挂的一样）
+    const legs = [...group].sort((a, b) => Number(isStop(a)) - Number(isStop(b)))
+    const native = legs.length > 1 || (legs[0]!.exchangeOrderId ?? '').startsWith('bracket:')
+    const keyOf = (order: Order) => (isStop(order) ? ('stopLoss' as const) : ('takeProfit' as const))
+    const ids = stage(
+      account,
+      target,
+      legs.map((old) => {
+        const mark = exitLegOf(old)
+        return {
+          instrument: old.instrument,
+          side: old.side,
+          type: old.type,
+          qty,
+          price: old.price,
+          stopPrice: old.stopPrice,
+          ...(old.triggerPxType ? { triggerPxType: old.triggerPxType } : {}),
+          reduceOnly: true,
+          freed: [{ id: old.id }],
+          ...(native ? { parentId: old.parentId } : {}),
+          exit: native && mark ? mark : { leg: keyOf(old), protection: true },
+          comment: legComment(PROTECTION_TAG, keyOf(old)),
+        }
+      }),
+    )
+    if (!ids) return
+    if (native)
+      write({
+        type: 'order.update',
+        updates: ids.map((id) => ({ id, patch: { exchangeOrderId: `bracket:${ids[0]}:oco` } })),
+      })
+    const part = (index: number) => {
+      const old = legs[index]!
+      const trigger = old.triggerPxType ? { triggerPxType: old.triggerPxType } : {}
+      return isStop(old)
+        ? { stopLoss: { id: ids[index]!, stopPrice: old.stopPrice!, ...trigger } }
+        : { takeProfit: { id: ids[index]!, price: old.price!, ...trigger } }
+    }
+    if (send(ids, qty, native ? Object.assign({}, ...legs.map((_, index) => part(index))) : undefined))
+      log.warn('execution', `没有卖掉，原来的卖单 ${group.map((order) => order.id).join('、')} 挂回：${ids.join('、')}`)
   }
 
   // ---- 推进 ----
@@ -479,9 +496,17 @@ export function createVenueExits(deps: VenueExitsDeps) {
     try {
       do {
         again = false
-        for (const task of tasks.values()) advance(task)
+        // 服务停在半路上的现货平仓：卖单有了结果就接着处理当时撤掉的卖单
         for (const order of ordersOf())
-          if (order.type === 'market' && order.freed && !finishing.has(order.id)) restoreStops(order)
+          if (order.type === 'market' && order.freed && !tasks.has(order.id))
+            start({
+              accountId: order.accountId,
+              instrument: order.instrument,
+              closeId: order.id,
+              openId: null,
+              phase: 'closing',
+            })
+        for (const task of tasks.values()) advance(task)
       } while (again)
     } finally {
       running = false
@@ -490,7 +515,9 @@ export function createVenueExits(deps: VenueExitsDeps) {
 
   return {
     busy,
-    begin,
+    reverse,
+    stay,
+    sell,
     step,
     booked,
     isStaged: (id: string) => staged.has(id),
@@ -500,12 +527,15 @@ export function createVenueExits(deps: VenueExitsDeps) {
       step()
       return { ok: true, id }
     },
-    letGo: (id: string) => void letGo.add(id),
-    note(failed: NonNullable<VenueUpdate['cancelFailed']>) {
-      for (const item of failed) {
-        failedCancels.set(item.orderId, item.why)
-        // 交易所说它还好好挂着：以后再没了就不是这次平仓撤的，不替人挂回
-        if (item.live) letGo.add(item.orderId)
+    /** 撤单的结果：没撤成的记下原因；交易所确认撤掉的记到要它让出币的那张平仓单上。 */
+    note(update: Pick<VenueUpdate, 'cancelFailed' | 'cancelConfirmed'>) {
+      for (const { orderId, ...why } of update.cancelFailed ?? []) failed.set(orderId, why)
+      const gone = new Set(update.cancelConfirmed)
+      if (gone.size === 0) return
+      for (const { closeId } of tasks.values()) {
+        const freed = orderOf(closeId)?.freed
+        if (freed?.some((item) => gone.has(item.id)))
+          patch(closeId, { freed: freed.map((item) => (gone.has(item.id) ? { ...item, gone: true } : item)) })
       }
     },
     dispose() {

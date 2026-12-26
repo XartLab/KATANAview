@@ -2,58 +2,58 @@
 import { guardedQty, RESTART_LOST, type Ledger, type Order, type PositionRow } from '@katanaview/ledger'
 
 /**
- * 没了的止损，而它保护的仓位还开着、也没有别的止损（挂不回的那种：剩下的止损盖不住整个仓位）。restart：服务重启时没接回、被撤掉；
- * close：现货平仓先撤了止损，没卖掉，再挂回时又被交易所拒了；
- * profit：同上，没能挂回的是止盈（一份币只冻结得住一张单，先给了止损）。
+ * 没了的止损，而它保护的仓位还开着、也没有别的单盖住。restart：服务重启时没接回、被撤掉；
+ * close：现货平仓先撤了止盈止损，没卖掉，又没能挂回（挂回时被交易所拒了，或者交易所没有确认原单是怎么没的、不敢挂）。
+ * order 是原来的那张（restart、挂回被拒）或者那张平仓单；why 是原因。
  */
-export type LostStop = { order: Order; position: PositionRow; cause: 'restart' | 'close' | 'profit' }
+export type LostStop = { order: Order; position: PositionRow; cause: 'restart' | 'close'; why: string }
 
 const isLive = (order: Order) => order.state === 'working' || order.state === 'partial'
 const isStop = (order: Order) => order.type === 'stop' || order.type === 'stop_limit'
 
-const causeOf = (order: Order): LostStop['cause'] | null => {
-  if (order.state === 'canceled' && order.comment.startsWith(RESTART_LOST)) return 'restart'
-  if (order.state !== 'rejected' || !order.freed || !order.parentId) return null
-  return isStop(order) ? 'close' : 'profit'
+function lossOf(order: Order): Pick<LostStop, 'cause' | 'why'> | null {
+  if (isLive(order)) return null
+  if (order.lostStop) return { cause: 'close', why: order.lostStop }
+  if (order.type === 'market') return null
+  if (order.state === 'canceled' && isStop(order) && order.comment.startsWith(RESTART_LOST))
+    return { cause: 'restart', why: order.comment }
+  return order.state === 'rejected' && order.freed ? { cause: 'close', why: order.comment } : null
 }
 
 /** 从台账现算，不另存：补上止损或平掉仓位以后自然就没有了。 */
 export function lostStops(ledger: Ledger): LostStop[] {
-  const orders = ledger.queryAll({ kind: 'orders' }) as Order[]
+  const all = ledger.queryAll({ kind: 'orders' }) as Order[]
   const positions = (ledger.query({ kind: 'positions' }) as PositionRow[]).filter((row) => Number(row.qty) !== 0)
-  /** 后来自己补了一张限价出场单，就不用再提醒止盈。 */
-  const hasProfit = (position: PositionRow, side: string) =>
-    orders.some(
-      (order) =>
-        isLive(order) &&
-        order.type === 'limit' &&
-        order.side === side &&
-        order.accountId === position.accountId &&
-        order.instrument === position.instrument,
-    )
   return positions.flatMap((position) => {
     const exitSide = Number(position.qty) > 0 ? 'sell' : 'buy'
-    const stops = orders.filter(
+    const exits = all.filter(
       (order) =>
-        order.accountId === position.accountId &&
-        order.instrument === position.instrument &&
-        (isStop(order) || causeOf(order) === 'profit') &&
-        order.side === exitSide,
+        order.accountId === position.accountId && order.instrument === position.instrument && order.side === exitSide,
     )
-    const live = stops.filter((order) => isStop(order) && isLive(order))
-    const parentOf = (order: Order) => orders.find((item) => item.id === order.parentId)
-    const covered = live.reduce((sum, order) => sum + Number(guardedQty(order, parentOf(order))), 0)
-    const whole = covered >= Math.abs(Number(position.qty)) * (1 - 1e-9)
     // 仓位是撤掉以后才开的，跟那张止损无关
-    return stops
-      .filter((stop) => position.lots.some((lot) => lot.time <= (stop.endedAt ?? 0)))
-      .flatMap((order) => {
-        const cause = causeOf(order)
-        // 平仓前先撤的几张止损可能只挂回了一部分：剩下的止损盖不住整个仓位就要提醒
-        const safe = cause === 'close' ? whole : cause === 'profit' ? hasProfit(position, exitSide) : live.length > 0
-        return cause === null || safe ? [] : [{ order, position, cause }]
-      })
-      .sort((a, b) => Number(a.cause === 'profit') - Number(b.cause === 'profit')) // 止损的事先说
+    const lost = exits.flatMap((order) => {
+      const loss = lossOf(order)
+      return loss && position.lots.some((lot) => lot.time <= (order.endedAt ?? 0)) ? [{ order, position, ...loss }] : []
+    })
+    const live = exits.filter((order) => isLive(order) && order.type !== 'market')
+    /** 剩下的单盖不盖得住整个仓位（撤的几项可能只挂回了一部分）；二选一的一对只算一份。 */
+    const covers = (orders: readonly Order[]) => {
+      const covered = new Map<string, number>()
+      for (const order of orders) {
+        const pair = order.exchangeOrderId?.startsWith('bracket:') ? order.exchangeOrderId : order.id
+        const parent = all.find((item) => item.id === order.parentId)
+        covered.set(pair, Math.max(covered.get(pair) ?? 0, Number(guardedQty(order, parent))))
+      }
+      const total = [...covered.values()].reduce((sum, qty) => sum + qty, 0)
+      return total >= Math.abs(Number(position.qty)) * (1 - 1e-9)
+    }
+    return lost
+      .filter(({ order, cause }) =>
+        cause === 'restart'
+          ? !live.some(isStop)
+          : // 平仓以前就挂着的，交易所没说清还在不在：不算数，只认之后挂上的
+            !covers(order.lostStop ? live.filter((item) => item.createdAt > order.createdAt) : live),
+      )
       .slice(0, 1)
   })
 }

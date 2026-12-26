@@ -422,6 +422,24 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     applyFillToPosition(order, px, sz)
   }
 
+  /**
+   * 新的只减仓单收下以后，别的只减仓挂单加起来超过仓位的部分减量或撤掉（OKX 帮助中心 Basic order types 的例子：多 100 张，挂着 80、20，
+   * 再下更好价的 50，原来的 80 改成 50、20 撤掉）。这里只管价格最好的新单（市价），别的按价格排。
+   */
+  function yieldResting(newId: string, instId: string, side: string, net: number, taken: number) {
+    let room = Math.abs(net) - taken
+    const resting = [...orders.values()]
+      .filter((item) => (item as { reduceOnly?: string }).reduceOnly === 'true' && item.ordId !== newId)
+      .filter((item) => item.instId === instId && item.side === side && isOpen(item))
+      .sort((a, b) => (side === 'sell' ? 1 : -1) * (Number(a.px) - Number(b.px)))
+    for (const item of resting) {
+      const keep = Math.min(room, Number(item.sz) - Number(item.accFillSz))
+      room -= Math.max(keep, 0)
+      if (keep <= 0) api.cancel(item.ordId)
+      else orders.set(item.ordId, { ...item, sz: String(Number(item.accFillSz) + keep) })
+    }
+  }
+
   function place(raw: Record<string, any>) {
     const instId = String(raw.instId ?? '')
     const side = raw.side === 'buy' || raw.side === 'sell' ? raw.side : null
@@ -470,6 +488,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         sz,
         tag: String(raw.tag ?? ''),
         ...(posSide ? { posSide } : {}),
+        ...(raw.reduceOnly === true ? { reduceOnly: 'true' } : {}),
       } as never,
       { push: true },
     ) as OkxOrderRaw & { posSide?: string }
@@ -487,6 +506,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         state: 'live',
       })
     }
+    if (raw.reduceOnly === true) yieldResting(ordId, instId, side, held(instId, 'net'), Number(sz))
     if (marketable && ordType !== 'post_only') execute(placed, ordType === 'market' ? lastPrice : lastPrice, sz)
     else if (ordType === 'post_only' && marketable) api.cancel(ordId)
     else if (ordType === 'ioc' || ordType === 'fok') api.cancel(ordId)
@@ -501,11 +521,19 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     const algoClOrdId = String(raw.algoClOrdId ?? '')
     const posSide = typeof raw.posSide === 'string' ? raw.posSide : undefined
     const fail = (code: string, msg: string) => failure(code, msg, { algoId: '', algoClOrdId })
-    if (!instId || !side || raw.ordType !== 'trigger' || !(Number(sz) > 0) || !(Number(raw.triggerPx) > 0))
+    const tpSl = raw.ordType === 'oco' || raw.ordType === 'conditional'
+    const sides = [raw.tpTriggerPx, raw.slTriggerPx].filter((px) => Number(px) > 0).length
+    if (
+      !instId ||
+      !side ||
+      !(Number(sz) > 0) ||
+      (tpSl ? sides !== (raw.ordType === 'oco' ? 2 : 1) : raw.ordType !== 'trigger')
+    )
       return fail('51000', 'Parameter error')
+    if (!tpSl && !(Number(raw.triggerPx) > 0)) return fail('51000', 'Parameter error')
     if (!/^[A-Za-z][A-Za-z0-9]{0,31}$/.test(algoClOrdId)) return fail('51000', 'Invalid algoClOrdId')
     if (algos.has(algoClOrdId)) return fail('51016', 'Duplicated client order ID')
-    const orderPx = String(raw.orderPx ?? '')
+    const orderPx = tpSl ? '-1' : String(raw.orderPx ?? '')
     if (orderPx !== '-1' && !(Number(orderPx) > 0)) return fail('51000', 'Parameter orderPx error')
     if (instId.endsWith('-SWAP') && config.acctLv === '1')
       return fail('51010', "You can't complete this request under your current account mode")
@@ -529,7 +557,12 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       sz: raw.tgtCcy === 'quote_ccy' ? (Number(sz) / Number(raw.triggerPx)).toFixed(8) : sz,
       parent: '',
       state: 'live',
-      triggerPx: String(raw.triggerPx),
+      ...(tpSl
+        ? {
+            ...(raw.tpTriggerPx ? { tpTriggerPx: String(raw.tpTriggerPx) } : {}),
+            ...(raw.slTriggerPx ? { slTriggerPx: String(raw.slTriggerPx) } : {}),
+          }
+        : { triggerPx: String(raw.triggerPx) }),
       orderPx,
       reduceOnly: raw.reduceOnly === true,
     })

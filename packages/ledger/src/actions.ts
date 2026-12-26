@@ -68,6 +68,7 @@ import {
   type TripReview,
 } from './types.ts'
 import { at } from './at.ts'
+import type { ExitMark } from './legs.ts'
 
 // 台账的任何修改都是一个 LedgerAction，经 controller.ledgerAction 进来（决策记录 0014，照 0010 的做法）：界面、Agent、导入器、适配器
 // 用同一个入口，校验只写在这里。applyLedgerAction 是纯函数：吃当前快照和动作，吐出要落的记录和结果，不碰存储、不改快照。
@@ -125,8 +126,10 @@ export type OrderInput = {
   triggerPxType?: TriggerPxType | null
   /** 只减仓；true 才落字段。 */
   reduceOnly?: boolean
+  /** 见 Order.exit。 */
+  exit?: ExitMark
   /** 见 Order.freed；空的不落字段。 */
-  freed?: string[]
+  freed?: { id: string; gone?: true }[]
   state: OrderState
   filledQty?: string
   avgPrice?: string | null
@@ -162,6 +165,10 @@ export type OrderPatch = {
   deferred?: string
   /** 见 Order.cancelFailed。 */
   cancelFailed?: string
+  /** 见 Order.freed；空的是处理完了。 */
+  freed?: { id: string; gone?: true }[]
+  /** 见 Order.lostStop。 */
+  lostStop?: string
 }
 
 export type CashflowInput = {
@@ -1103,6 +1110,24 @@ function addTrades(
   )
 }
 
+/** 不是出场单的标记是 undefined。 */
+function exitOf(value: unknown): ExitMark | undefined {
+  const mark = value as ExitMark | null
+  return (mark?.leg === 'takeProfit' || mark?.leg === 'stopLoss') && typeof mark.protection === 'boolean'
+    ? { leg: mark.leg, protection: mark.protection }
+    : undefined
+}
+
+/** 不是委托号的列表就是 null。 */
+function freedOf(value: unknown): NonNullable<Order['freed']> | null {
+  if (!Array.isArray(value)) return null
+  const items = (value as ({ id?: unknown; gone?: unknown } | null)[]).map((item) => {
+    const id = text(item?.id, MAX_ID)
+    return id === null ? null : { id, ...(item?.gone === true ? { gone: true as const } : {}) }
+  })
+  return items.every((item) => item !== null) ? items : null
+}
+
 function parseOrder(
   input: unknown,
   where: Message,
@@ -1200,10 +1225,15 @@ function parseOrder(
       message: '{where}：reduceOnly 是 true 或 false',
       values: { where },
     }
-  if (
-    input.freed !== undefined &&
-    !(Array.isArray(input.freed) && input.freed.every((id) => text(id, MAX_ID) !== null))
-  )
+  const exit = input.exit === undefined ? null : exitOf(input.exit)
+  if (exit === undefined)
+    return /*i18n*/ {
+      id: 'ledger.order.badExit',
+      message: '{where}：exit 要写明是止盈还是止损、是不是保护单',
+      values: { where },
+    }
+  const freed = input.freed === undefined ? [] : freedOf(input.freed)
+  if (freed === null)
     return /*i18n*/ {
       id: 'ledger.order.badFreed',
       message: '{where}：freed 是委托号的列表',
@@ -1222,7 +1252,8 @@ function parseOrder(
     ...(parentId !== null ? { parentId } : {}),
     ...(triggerPxType !== null && triggerPxType !== 'last' ? { triggerPxType } : {}),
     ...(input.reduceOnly === true ? { reduceOnly: true as const } : {}),
-    ...(input.freed && (input.freed as string[]).length > 0 ? { freed: [...(input.freed as string[])] } : {}),
+    ...(exit ? { exit } : {}),
+    ...(freed.length > 0 ? { freed } : {}),
     instrument,
     side: input.side,
     type: input.type as OrderType,
@@ -1365,7 +1396,9 @@ function updateOrders(
     if (!account) return fail(/*i18n*/ { id: 'ledger.order.accountMissing', message: '订单所属的账户不存在' })
     const denied = writeDenied(account, ctx.origin)
     if (denied) return fail(denied)
-    if (TERMINAL_ORDER_STATES.includes(order.state))
+    // 现货平仓单结束以后才处理当时撤掉的止盈止损：只许记这两项
+    const aftermath = Object.keys(entry.patch).every((key) => key === 'freed' || key === 'lostStop')
+    if (TERMINAL_ORDER_STATES.includes(order.state) && !aftermath)
       return fail(
         /*i18n*/ {
           id: 'ledger.order.alreadyEnded',
@@ -1434,6 +1467,18 @@ function updateOrders(
       if (why == null)
         return fail(/*i18n*/ { id: 'ledger.update.badCancelFailed', message: 'cancelFailed 是不超过 500 字的原因' })
       next.cancelFailed = why
+    }
+    if (patch.lostStop !== undefined) {
+      const why = optText(patch.lostStop, MAX_NOTE)
+      if (why == null)
+        return fail(/*i18n*/ { id: 'ledger.update.badLostStop', message: 'lostStop 是不超过 500 字的原因' })
+      next.lostStop = why
+    }
+    if (patch.freed !== undefined) {
+      const freed = freedOf(patch.freed)
+      if (freed === null) return fail(/*i18n*/ { id: 'ledger.update.badFreed', message: 'freed 是委托号的列表' })
+      if (freed.length > 0) next.freed = freed
+      else delete next.freed
     }
     if (patch.exchangeOrderId !== undefined) {
       const ref = patch.exchangeOrderId === null ? null : text(patch.exchangeOrderId, MAX_ID + 8)

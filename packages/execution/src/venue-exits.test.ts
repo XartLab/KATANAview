@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import {
   createLedger,
   createMemoryPort,
@@ -84,7 +84,7 @@ async function boot(world: World) {
   snapshot()
   const account = () => (ledger.queryAll({ kind: 'accounts' }) as Account[])[0]!.id
   const orders = () => ledger.queryAll({ kind: 'orders' }) as Order[]
-  const end = (id: string, state: 'filled' | 'canceled' | 'rejected') => {
+  const end = (id: string, state: 'filled' | 'canceled' | 'rejected', confirmed = true) => {
     world.now += 100
     const { qty, side } = orders().find((order) => order.id === id)!
     const filled = state === 'filled'
@@ -107,6 +107,7 @@ async function boot(world: World) {
       orders: [
         { orderId: id, state, filledQty: filled ? qty : '0', avgPrice: filled ? '100' : null, endedAt: world.now },
       ],
+      ...(state === 'canceled' && confirmed ? { cancelConfirmed: [id] } : {}),
     } as unknown as VenueUpdate)
   }
   const place = (request: Pick<OrderRequest, 'side'> & Partial<OrderRequest>) => {
@@ -120,7 +121,7 @@ async function boot(world: World) {
 }
 
 /** 买 1 个、挂好止损、点了平仓，止损已经撤掉。 */
-async function closing() {
+async function closing(confirmed = true) {
   const world: World = { port: createMemoryPort(), counter: 0, now: T0 }
   const env = await boot(world)
   env.end(env.place({ side: 'buy' }), 'filled')
@@ -128,7 +129,7 @@ async function closing() {
   const closed = env.gateway.close(env.account(), SPOT, 'ui')
   if (!closed.ok) throw new Error(why(closed))
   expect(env.sent).toHaveLength(2)
-  env.end(stop, 'canceled')
+  env.end(stop, 'canceled', confirmed)
   expect(env.sent.at(-1)).toMatchObject({ id: closed.id, side: 'sell', type: 'market', qty: '1' })
   const restart = async () => {
     env.gateway.dispose()
@@ -146,7 +147,14 @@ describe('现货平仓停在半路', () => {
     expect(env.hung()).toEqual([])
     env.end(closeId, 'rejected')
     env.snapshot()
-    expect(env.hung()).toMatchObject([{ stopPrice: '90', qty: '1', side: 'sell', parentId: closeId }])
+    expect(env.hung()).toMatchObject([
+      {
+        stopPrice: '90',
+        qty: '1',
+        side: 'sell',
+        freed: [{ id: env.orders().find((order) => order.state === 'canceled')!.id }],
+      },
+    ])
     expect(env.sent).toHaveLength(1)
   })
 
@@ -157,7 +165,19 @@ describe('现货平仓停在半路', () => {
     expect(env.hung()).toEqual([])
     env.setOnline(true)
     env.snapshot()
-    expect(env.hung()).toMatchObject([{ stopPrice: '90', parentId: env.closeId }])
+    expect(env.hung()).toMatchObject([{ stopPrice: '90', freed: [{ id: env.stop }] }])
+  })
+
+  it('重启以前交易所没确认止损是我们撤掉的：不挂，记下这笔没有止损', async () => {
+    vi.useFakeTimers()
+    const env = await (await closing(false)).restart()
+    const closeId = env.orders().find((order) => order.freed)!.id
+    env.end(closeId, 'rejected')
+    env.snapshot()
+    vi.advanceTimersByTime(10_000)
+    vi.useRealTimers()
+    expect(env.hung()).toEqual([])
+    expect(env.orders().find((order) => order.id === closeId)?.lostStop).toBeTruthy()
   })
 
   it('平掉了就不挂回；再买入，旧止损也不会冒出来', async () => {

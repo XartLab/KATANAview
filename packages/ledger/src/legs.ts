@@ -24,8 +24,16 @@ export const legComment = (tag: typeof PROTECTION_TAG | typeof BRACKET_TAG, leg:
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
 export const RESTART_LOST = '服务重启后'
 
-/** 这张委托是不是出场单：是，哪一条腿、是不是持仓上的保护单（相对括号单）；不是 null。 */
-export function exitLegOf(order: { comment: string }): { leg: ExitLegName; protection: boolean } | null {
+/** 出场单的标记：哪一条腿、是不是持仓上的保护单（相对括号单）。 */
+export type ExitMark = { leg: ExitLegName; protection: boolean }
+
+/**
+ * 这张委托是不是出场单：不是 null。只认下单时写的标记（Order.exit）。没有标记的旧单才看备注，而且只看网关自己下的
+ * （没有意图）：用户自己在备注里填「保护单：止损」不算。
+ */
+export function exitLegOf(order: Pick<Order, 'comment'> & Partial<Pick<Order, 'exit' | 'intentId'>>): ExitMark | null {
+  if (order.exit) return order.exit
+  if (order.intentId) return null
   for (const tag of [PROTECTION_TAG, BRACKET_TAG] as const)
     for (const leg of ['takeProfit', 'stopLoss'] as const)
       if (order.comment === legComment(tag, leg)) return { leg, protection: tag === PROTECTION_TAG }

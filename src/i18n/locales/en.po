@@ -1066,8 +1066,8 @@ msgid "{category}：{why}"
 msgstr "{category}: {why}"
 
 #: src/shell/alerts/AlertToasts.tsx
-msgid "{code} 仓位已平，挂单没撤掉"
-msgstr "{code}: position closed, exit order still open"
+msgid "{code} 仓位已平，还有挂单"
+msgstr "{code}: position closed, orders still open"
 
 #: src/shell/menus/SymbolListsMenu.tsx
 msgid "{code} 加进哪些列表（在 {count} 个里）"
@@ -1076,10 +1076,6 @@ msgstr "Lists for {code} (in {count})"
 #: src/shell/alerts/AlertToasts.tsx
 msgid "{code} 现在没有止损"
 msgstr "{code} has no stop loss now"
-
-#: src/shell/alerts/AlertToasts.tsx
-msgid "{code} 的止盈没有了"
-msgstr "{code}: take profit is gone"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1291,11 +1287,6 @@ msgstr "{instrument} cannot be shorted: position {held}, sell orders resting {re
 #: src/workspace/proposals.ts
 msgid "{instrument} 保证金模式改成{mode}"
 msgstr "{instrument} margin mode set to {mode}"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.position.looseStop"
-msgstr "{instrument} has a stop at {price} that is not reduce-only. If it triggers while the position closes, it opens an opposite position. Cancel it or replace it with a reduce-only stop first."
 
 #: src/workspace/proposals.ts
 msgid "{instrument} 杠杆改成 {leverage}x"
@@ -1821,10 +1812,6 @@ msgstr "{pointer}/params: write { \"@path\": \"/params\" } so the input control 
 msgid "{pointer}/parts：要是一列：文字，或 { \"value\": 平台函数的调用, \"format\": \"percent\" }"
 msgstr "{pointer}/parts: must be a list: text, or an object with \"value\" (a platform function call) and \"format\": \"percent\""
 
-#: src/shell/alerts/AlertToasts.tsx
-msgid "{price} 的止盈止损还挂在交易所，到价可能开出新的仓位：{reason}。请去交易所撤掉它。"
-msgstr "The exit order at {price} is still open at the exchange and could open a new position if the price is reached: {reason}. Cancel it at the exchange."
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/depth.ts
 msgid "service.binance.depthRealign"
@@ -1937,6 +1924,10 @@ msgstr "{shown} s"
 #: src/shell/alerts/AlertToasts.tsx
 msgid "{side} {qty} 的仓位还开着，原来 {price} 的止损在服务重启时没能接上，已撤掉。请重新设一个。"
 msgstr "The {side} {qty} position is still open. Its stop at {price} could not be restored when the service restarted and was canceled. Set a new one."
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{side} {qty} 还挂在交易所，到 {price} 就触发，可能开出新的仓位：{reason}。请撤掉它。"
+msgstr "{side} {qty} is still open at the exchange. It triggers at {price} and could open a new position: {reason}. Cancel it."
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "{side}{action}"
@@ -2166,6 +2157,11 @@ msgstr "{where}: equity is a decimal string, wallet and unrealized are decimal s
 #: packages/ledger/src/actions.ts
 msgid "ledger.trade.badTextFields"
 msgstr "{where}: execId, orderId, note and playbookId must be strings within the length limit"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badExit"
+msgstr "{where}: exit must say take profit or stop loss, and whether it is a protection order"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -3666,6 +3662,11 @@ msgstr "fees is written as kind:amount:currency, separated by semicolons for sev
 msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
 msgstr "fills[{index}].{field} must be the index of an output in outputs whose kind is one of {kinds}"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badFreed"
+msgstr "freed is a list of order IDs"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "GDP"
 msgstr "GDP"
@@ -4336,6 +4337,11 @@ msgstr "Cannot write to the key-value store: {detail}"
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.kvRead"
 msgstr "Cannot read the key-value store: {detail}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badLostStop"
+msgstr "lostStop is a reason of up to 500 characters"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -13131,15 +13137,9 @@ msgstr "Avg exit"
 msgid "平仓时间"
 msgstr "Close time"
 
-#. placeholder {0}: order.comment
 #: src/shell/alerts/AlertToasts.tsx
-msgid "平仓没有成交，{side} {qty} 的仓位还开着，原来 {price} 的止损没能挂回：{0}。请重新设一个。"
-msgstr "The close did not fill. The {side} {qty} position is still open, and its stop at {price} could not be placed again: {0}. Set a new stop."
-
-#. placeholder {0}: order.comment
-#: src/shell/alerts/AlertToasts.tsx
-msgid "平仓没有成交，{side} {qty} 的仓位还开着，原来 {price} 的止盈没能挂回：{0}。需要的话请重新设一个。"
-msgstr "The close did not fill. The {side} {qty} position is still open, and its take profit at {price} could not be placed again: {0}. Set a new one if you need it."
+msgid "平仓没有成交，{side} {qty} 的仓位还开着，原来的止盈止损没有挂回：{why}。这笔没有止损，去看一眼。"
+msgstr "The close did not fill. The {side} {qty} position is still open and its take profit and stop loss were not placed again: {why}. This position has no stop, please check it."
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"

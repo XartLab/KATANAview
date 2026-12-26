@@ -179,6 +179,10 @@ export type VenueOrderIn = {
    */
   flips?: boolean
   /**
+   * 交易所现货把撤掉的止盈止损按原样挂回：这张单不单独下，和里面写的一起是一项条件单（两边都有就是二选一）。这张单自己是其中一边。
+   */
+  oco?: NonNullable<VenueOrderIn['bracket']>
+  /**
    * 双向持仓账户里这张单作用在哪条腿上（开多 = buy + long，平多 = sell + long，开空 = sell + short，平空 = buy + short）。
    * 净持仓账户和回放账户是 null / 不给。
    */
@@ -252,8 +256,10 @@ export type VenueUpdate = {
   orders: VenueOrderChange[]
   unverified?: string[]
   settled?: string[]
-  /** 撤单没成、这张单还挂着（或不知道还在不在）的：原因。交易所说已经成交、已经撤掉的不算，等它的回报。live：查过了，确实还挂着。 */
+  /** 撤单没成的原因：live 是查过了确实还挂着，不写是不知道还在不在、或者不是我们撤掉的。交易所说已经成交的不算，等它的回报。 */
   cancelFailed?: { orderId: string; why: string; live?: boolean }[]
+  /** 我们发的撤单成了，又查过一次：交易所说这些单确实撤掉了，没有触发、一点没成交。 */
+  cancelConfirmed?: string[]
 }
 
 export type AccountVenueConfig = {
