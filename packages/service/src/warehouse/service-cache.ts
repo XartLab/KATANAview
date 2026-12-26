@@ -19,6 +19,8 @@ import {
   type BackfillSource,
 } from './backfill.ts'
 import { createFeedBackfillSource, createWarehouseBarStore } from './bars-store.ts'
+import { createTradeArchive, type TradeArchive } from './trade-archive.ts'
+import { openTradeSettings } from './trade-settings.ts'
 import { openWarehouse, type Warehouse } from './warehouse.ts'
 
 // 服务进程里的历史缓存（决策记录 0045，取代 0033 里 history-store.ts 的磁盘块缓存，那份已整个删掉）：给了数据目录就开本地仓库
@@ -27,6 +29,7 @@ import { openWarehouse, type Warehouse } from './warehouse.ts'
 // control 给设置里的「本地历史数据」（historyCache.get / historyCache.clear 两个 op）：
 // - status.usedBytes 是仓库占的字节数；仓库不自动淘汰，没有上限。
 // - clear 清内存与仓库（用户手动的清理，界面上要二次确认）。
+// - trades 是逐笔存档的现状与设置（trade-archive.ts，#1786）：它有自己的保留天数与容量上限。
 // 每次启动（写入方）把旧的 <数据目录>/history/ 与 history-cache.json 整个删掉：旧块缓存的内容都是从交易所公开接口重取得到的，
 // 不迁移、不留兼容层，升级后第一次打开会重新下载历史 K 线。
 // 回补（backfill.ts）事件驱动：启动、数据源断线重连后（reconnected）、A 股每个交易日 15:05 之后。
@@ -59,6 +62,8 @@ export type ServiceHistoryCache = {
   backfill: Promise<Backfill | undefined>
   /** 这个来源（索引帧里记的 source）原来的取数口：数据状态的「重新取」用；没有这个来源是 undefined。 */
   sourceOf(source: string): BackfillSource | undefined
+  /** 逐笔存档（#1786）；没有数据目录是 undefined。连接器交上怎么取（attach）它才开始录。 */
+  trades: TradeArchive | undefined
   /** 停回补、放写入锁（进程退出时锁也会自己放，这个给测试与有序关闭用）。 */
   close(): Promise<void>
 }
@@ -149,6 +154,34 @@ export function createServiceHistoryCache(
     clearMemory: inner.clearMemory,
   }
 
+  // 仓库是异步开的，连接器是同步装的：先记下来，开好了再交。仓库打不开就一直没有。
+  const archive = ready.then(async (warehouse) =>
+    warehouse
+      ? createTradeArchive({
+          store: warehouse.trades,
+          settings: await openTradeSettings(join(dataDir!, 'trade-archive.json'), log),
+          ...(options.now ? { now: options.now } : {}),
+          log,
+        })
+      : null,
+  )
+  const trades: TradeArchive | undefined = dataDir
+    ? {
+        attach: (port) => void archive.then((made) => made?.attach(port)),
+        coverage: async (...args) => (await archive)?.coverage(...args) ?? null,
+        timeBars: async (...args) => (await archive)?.timeBars(...args) ?? null,
+        volumeAtPrice: async (...args) => (await archive)?.volumeAtPrice(...args) ?? null,
+        trades: async (...args) => (await archive)?.trades(...args) ?? [],
+        status: async () => (await archive)?.status() ?? { available: false },
+        set: async (input) => (await archive)?.set(input) ?? { available: false },
+        clear: async (wipe) => {
+          const made = await archive
+          await (made ? made.clear(wipe) : wipe())
+        },
+        close: async () => (await archive)?.close(),
+      }
+    : undefined
+
   const status = async (): Promise<HistoryCacheStatus> => {
     const warehouse = await ready
     if (!dataDir || !warehouse) return { persistent: false, usedBytes: 0 }
@@ -168,16 +201,20 @@ export function createServiceHistoryCache(
       status,
       async clear() {
         cache.clearMemory()
-        await (await ready)?.clear()
+        const warehouse = await ready
+        if (warehouse) await trades!.clear(() => warehouse.clear())
         await options.onClear?.()
         return status()
       },
+      ...(trades ? { trades: { status: trades.status, set: trades.set } } : {}),
     },
+    trades,
     async close() {
       const warehouse = await ready
       stopAshare?.stop()
       backfill?.stop()
       await backfill?.idle()
+      await trades?.close()
       await warehouse?.close()
     },
   }

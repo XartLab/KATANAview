@@ -32,6 +32,10 @@ const FINISHED = new Set(['FILLED', 'CANCELED', 'REJECTED', 'EXPIRED', 'DENIED']
 
 export const isWorking = (order: EngineOrder) => !FINISHED.has(order.orderStatus)
 
+/** 交易所接了单才算在场上：有场所单号，或状态已经是受理以后的。SUBMITTED 只是发出去了，改单、撤单中的也可能还没接。 */
+export const isAtVenue = (order: EngineOrder) =>
+  order.venueOrderId !== null || /^(ACCEPTED|TRIGGERED|PARTIALLY_FILLED)$/.test(order.orderStatus)
+
 /** 订单在计划里是哪一腿（引擎给单打的 role 标签）；认不得的原样写。 */
 export function roleName(role: string): string {
   switch (role) {
@@ -109,7 +113,9 @@ export function recentFills(snapshot: EngineSnapshot, limit = 50): EngineFill[] 
 export function decisionText(decision: EngineDecision | null): string {
   if (decision === null) return t`还没评估过 K 线`
   const { reason } = decision
-  const or = (value: string | number | undefined) => value ?? '—'
+  // 引擎按 28 位小数算目标仓位；显示到 8 位，够对得上最小下单量。
+  const or = (value: string | number | undefined) =>
+    typeof value === 'string' && /\.\d{9,}$/.test(value) ? String(Number(Number(value).toFixed(8))) : (value ?? '—')
   const [closes, needed, weight] = [or(decision.closes), or(decision.needed), or(decision.weight)]
   const [target, held] = [or(decision.target_qty), or(decision.position_qty)]
   const [close, upper, lower] = [or(decision.close), or(decision.upper), or(decision.lower)]
@@ -138,9 +144,8 @@ export function decisionText(decision: EngineDecision | null): string {
  */
 export function instanceNotes(snapshot: EngineSnapshot, id: string): { stop: string | null; why: string | null } {
   const strategy = snapshot.strategies.find((row) => row.strategyId === id)
-  const stopOrder = snapshot.orders.find(
-    (order) => order.strategyId === id && order.role === 'stop' && isWorking(order),
-  )
+  const stops = snapshot.orders.filter((order) => order.strategyId === id && order.role === 'stop' && isWorking(order))
+  const stopOrder = stops.find(isAtVenue)
   const stopPrice = stopOrder ? (stopOrder.triggerPrice ?? stopOrder.price) : null
   const held = snapshot.positions.some((position) => position.strategyId === id && Number(position.quantity) !== 0)
   const decision = strategy?.decision
@@ -150,9 +155,11 @@ export function instanceNotes(snapshot: EngineSnapshot, id: string): { stop: str
       ? stopPrice
         ? t`止损价 ${stopPrice}`
         : t`止损单挂在场上`
-      : held
-        ? t`这笔持仓场上没有止损单`
-        : null,
+      : stops.length > 0
+        ? t`止损已发出，等交易所确认`
+        : held
+          ? t`这笔持仓场上没有止损单`
+          : null,
     why: decision === undefined ? null : `${bar}${decisionText(decision)}`,
   }
 }

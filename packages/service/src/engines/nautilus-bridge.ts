@@ -49,6 +49,7 @@ import {
 import { compareDecimal, type RelaxRules } from '@katanaview/market/wire/engine-budget'
 import { createReconnectingSocket, type ReconnectingSocket } from '../exchanges/reconnecting-socket.ts'
 import type { Trading } from '../trading/ops.ts'
+import { createEngineHistory } from './engine-history.ts'
 import { engineIdentity, engineReport, reportKey } from './engine-ledger.ts'
 import { createBudgetFileStorage, createInstanceBudgets, type BudgetStorage } from './instance-budgets.ts'
 
@@ -133,7 +134,7 @@ export function engineUrlFromEnv(env: Record<string, string | undefined>): strin
 export function engineFromEnv(
   env: Record<string, string | undefined>,
   log: EngineBridgeOptions['log'],
-  /** 额度存在数据目录下的 engine-budgets.json；没有数据目录就只在内存里。 */
+  /** 额度存在数据目录下的 engine-budgets.json，运行记录在 engine-history/；没有数据目录，额度只在内存里、运行记录不记。 */
   budgets: { dataDir: string | undefined; relax: RelaxRules },
 ): { engine?: EngineBridge } {
   const url = engineUrlFromEnv(env)
@@ -141,7 +142,19 @@ export function engineFromEnv(
   const budgetStorage = budgets.dataDir
     ? createBudgetFileStorage(join(budgets.dataDir, 'engine-budgets.json'))
     : undefined
-  return { engine: createEngineBridge({ url, log, relax: budgets.relax, budgetStorage }) }
+  const bridge = createEngineBridge({ url, log, relax: budgets.relax, budgetStorage })
+  if (!budgets.dataDir) return { engine: bridge }
+  const history = createEngineHistory({ dir: join(budgets.dataDir, 'engine-history'), watch: bridge.watch, log })
+  return {
+    engine: {
+      ...bridge,
+      history: history.read,
+      close() {
+        void history.close()
+        bridge.close()
+      },
+    },
+  }
 }
 
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（同界面一侧的 TRADE_LOCK_STOP_REASON），不是界面文案
@@ -600,8 +613,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         }
         // 事后守：算每个实例的回撤，碰线的记风控暂停并叫引擎暂停；记着风控暂停却又跑起来的（引擎重启过）再叫一次。
         const { pauses } = budgets.observe(snapshot.data)
-        publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
-        toLedger(snapshot.data)
+        // 先叫停，再告诉别人：听的人（界面、台账、运行记录）慢了也挡不住这条指令。
         for (const { id, drawdown, line } of pauses) {
           options.log?.(`instance ${id} hit its drawdown line (${drawdown} >= ${line}); pausing it`)
           void send({ type: 'instance.pause', id, reason: DRAWDOWN_REASON }, 'pause').then((result) => {
@@ -611,6 +623,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
             publish(view)
           })
         }
+        publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
+        toLedger(snapshot.data)
       },
       close: (info) => {
         settle({

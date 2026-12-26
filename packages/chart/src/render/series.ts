@@ -162,13 +162,15 @@ function closePath(
   extent: { from: number; to: number },
   value: (bar: Bar) => number,
   step = false,
+  /** 描线时缺了成交的地方断开；填充要首尾相接，不断。 */
+  broken = false,
 ) {
   const { dpr } = frame.layout
   let previousY = 0
   for (let index = extent.from; index <= extent.to; index++) {
     const x = frame.time.xOf(index) * dpr
     const y = frame.price.yOf(value(frame.bars[index])) * dpr
-    if (index === extent.from) ctx.moveTo(x, y)
+    if (index === extent.from || (broken && frame.bars[index - 1].gapAfter)) ctx.moveTo(x, y)
     else if (step) {
       ctx.lineTo(x, previousY)
       ctx.lineTo(x, y)
@@ -191,7 +193,7 @@ function drawLine(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) 
   ctx.lineJoin = 'round'
   ctx.globalAlpha = lineOpacity
   ctx.beginPath()
-  closePath(ctx, frame, range, (bar) => bar.close, frame.options.seriesType === 'step')
+  closePath(ctx, frame, range, (bar) => bar.close, frame.options.seriesType === 'step', true)
   ctx.stroke()
   ctx.globalAlpha = 1
   if (frame.options.seriesType !== 'lineMarkers') return
@@ -255,7 +257,7 @@ function drawHlcArea(ctx: Ctx, frame: Frame, extent: { from: number; to: number 
   ] as const) {
     ctx.strokeStyle = color
     ctx.beginPath()
-    closePath(ctx, frame, range, value)
+    closePath(ctx, frame, range, value, false, true)
     ctx.stroke()
   }
 }
@@ -296,7 +298,7 @@ function drawBaseline(ctx: Ctx, frame: Frame, extent: { from: number; to: number
     ctx.strokeStyle = color
     ctx.lineWidth = 2 * dpr
     ctx.beginPath()
-    closePath(ctx, frame, range, (bar) => bar.close)
+    closePath(ctx, frame, range, (bar) => bar.close, false, true)
     ctx.stroke()
     ctx.restore()
   }

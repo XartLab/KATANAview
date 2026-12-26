@@ -54,7 +54,9 @@ export type OkxRestOptions = {
 const LIMITS = {
   candles: { capacity: 33, windowMs: 2000 },
   'history-candles': { capacity: 18, windowMs: 2000 },
-  'history-trades': { capacity: 18, windowMs: 2000 },
+  // 官方 20 次 / 2 秒。逐笔存档会连着几小时满速翻页（#1786），一口气放 18 次再停的话，两阵首尾被网络抖动挤进同一个 2 秒就超了
+  // （2026-12-26 实测头几分钟撞了两次 50011）；换成匀着发：每 230 毫秒 2 次，任意 2 秒里约 18 次。
+  'history-trades': { capacity: 2, windowMs: 230 },
   // 资金费率历史、持仓量历史都是「10 次 / 2 秒，按 IP + 品种」（OKX API 文档 Get funding rate history、Get contract open interest history，
   // 2026-11-15 读），留余量取 8；这里按整个接口排队，比按品种更保守。
   'funding-history': { capacity: 8, windowMs: 2000 },
