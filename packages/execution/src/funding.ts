@@ -21,7 +21,8 @@ const monthShift = (time: number) =>
   [0, DAY / 3].find((shift) => (time + shift) % DAY === 0 && new Date(time + shift).getUTCDate() === 1) ?? null
 
 /**
- * 每根 K 线到什么时候为止：开盘加上周期。周期是出现最多的那个间隔（9 小时线每天末根只有 6 小时），月线按日历数。
+ * 每根 K 线到什么时候为止：开盘加上周期。周期是出现最多的那个间隔，月线按日历数。
+ * 一天分不匀的日内周期（9 小时、13 小时）每个 UTC 日重新起算，末根截到日末（同 @katanaview/market 的 bucketEnd）。
  * 中间断了一截的不拖到下一根，断开那段的资金费归下一根：不然断档以后才收的钱会提前算进断档前那根的权益，把它判成亏光。
  */
 export function barEnds(bars: readonly { time: number }[]): number[] {
@@ -32,8 +33,13 @@ export function barEnds(bars: readonly { time: number }[]): number[] {
   }
   let [step, most] = [60_000, 0]
   for (const [value, count] of counts) if (count > most) [step, most] = [value, count]
+  // 13 小时线一天是 13 + 11 两根，短的那个可能多出现一次。
+  for (const [value, count] of counts)
+    if (value > step && value < DAY && DAY % value === step && count >= most - 1) step = value
+  const uneven = step < DAY && DAY % step !== 0
   const monthly = step >= 28 * DAY && bars.every(({ time }) => monthShift(time) !== null)
   const after = (time: number) => {
+    if (uneven) return Math.min(time + step, (Math.floor(time / DAY) + 1) * DAY)
     if (!monthly) return time + step
     const shift = monthShift(time)!
     const date = new Date(time + shift)

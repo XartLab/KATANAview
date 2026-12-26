@@ -507,6 +507,25 @@ describe('每根到什么时候为止', () => {
     expect(ends(at('2025-01-31T16:00', '2025-02-28T16:00')).at(-1)).toBe('2025-03-31T16:00')
   })
 
+  it('每种日内周期，在哪根截断，末根都到该到的地方', () => {
+    const start = Date.parse('2026-12-15T00:00Z')
+    const day = 86_400_000
+    const steps = [...Array.from({ length: 23 }, (_, at) => (at + 1) * 60), 7, 25, 45, 50, 90, 100, 721]
+    for (const minutes of steps) {
+      const bars: { time: number; end: number }[] = []
+      for (let from = start; from < start + 3 * day; from += day)
+        for (let time = from; time < from + day; time += minutes * 60_000)
+          bars.push({ time, end: Math.min(time + minutes * 60_000, from + day) })
+      for (let first = 0; first < Math.min(bars.length, 4); first++)
+        for (let count = 3; first + count <= bars.length; count++) {
+          const part = bars.slice(first, first + count)
+          expect([minutes, first, count, barEnds(part).at(-1)]).toEqual([minutes, first, count, part.at(-1)!.end])
+        }
+    }
+    // 交易所的 12 小时线从北京时间零点起算，跨 UTC 日末不截。
+    expect(ends(at('2025-01-01T04:00', '2025-01-01T16:00')).at(-1)).toBe('2025-01-02T04:00')
+  })
+
   it('9 小时线每天末根短一截，断档不拖长前一根', () => {
     expect(
       ends(at('2025-01-01T00:00', '2025-01-01T09:00', '2025-01-01T18:00', '2025-01-02T00:00', '2025-01-03T00:00')),
