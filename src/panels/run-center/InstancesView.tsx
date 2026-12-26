@@ -137,7 +137,7 @@ export function InstancesView({
           <div className="kc-run-control">
             {instance.unrealized !== undefined && (
               <div className="kc-run-daily">
-                {t`浮动盈亏`} <EnginePnl value={instance.unrealized} priceTs={instance.priceTs ?? null} />
+                {t`浮动盈亏`} <EnginePnl value={instance.unrealized} priceTs={instance.priceTs ?? null} now={now} />
               </div>
             )}
             <div className="kc-run-daily">
@@ -148,6 +148,7 @@ export function InstancesView({
               <div className="kc-run-note-inline">{t`今天成交，不含隔夜仓`}</div>
             </div>
             <InstancePositions
+              now={now}
               snapshot={snapshot}
               instanceId={instance.id}
               symbols={instance.symbols}
