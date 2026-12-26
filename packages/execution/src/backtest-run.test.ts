@@ -245,18 +245,15 @@ describe('样本内不看后面的行情（决策记录 0065）', () => {
     }
   })
 
-  it('资金费历史不够长：后面补没补成仓，样本内都一样，两段也加得回整段', () => {
-    const profits = [0, 100].map((after) => {
-      const bars = barsOf(Array.from({ length: 30 }, () => [100, 100] as [number, number])).map((bar, hour) =>
+  it('资金费历史不够长：样本内外一起不算，两段加得回整段', () => {
+    for (const after of [0, 100]) {
+      const bars = barsOf(Array.from({ length: 30 }, () => [100, 100])).map((bar, hour) =>
         hour < 20 ? bar : { ...bar, volume: hour === 20 ? 10 : after },
       )
-      const funding = funded(16, { 8: 0.1, 16: 0.1 })
       const list = [enter(0, 10), close(19), enter(19, 10)]
-      const { whole, inSample } = runSplit(bars, list, { ...settings, funding }, 21)
-      expect(inSample.equity[20]).toBeCloseTo(whole.equity[20]!, 9)
-      return inSample.equity[20]
-    })
-    expect(profits[0]).toBe(profits[1])
+      const { whole, inSample } = runSplit(bars, list, { ...settings, funding: funded(16, { 8: 0.1, 16: 0.1 }) }, 21)
+      expect(inSample.equity[20], `量 ${after}`).toBeCloseTo(whole.equity[20]!, 9)
+    }
   })
 
   it('样本外的时间往后挪、历史在那里断了：样本内照样亏光', () => {
@@ -302,22 +299,60 @@ describe('样本内不看后面的行情（决策记录 0065）', () => {
     expect(far).toEqual(near)
   })
 
-  it('历史缺在样本外、调仓跨过切分点：有几期算几期，后面量够不够都一样', () => {
-    const ends = [0, 100].map((volume) => {
+  it('历史缺一期、调仓跨过切分点：后面量够不够，都算缺', () => {
+    for (const volume of [0, 100]) {
       const bars = barsOf(
         Array.from({ length: 10 }, () => [100, 100]),
         DAY,
       ).map((bar, index) => ({ ...bar, volume: index === 5 ? 1 : index === 6 ? volume : 100 }))
       const { rows, gap } = funded(240, { 160: 0.1 })
-      const funding = { gap, rows: rows.filter(({ time }) => time !== 152 * HOUR && time <= 200 * HOUR) }
+      const funding = { gap, rows: rows.filter(({ time }) => time !== 152 * HOUR) }
       const list = [enter(0), close(4), enter(4), close(8)]
-      const { whole, inSample } = runSplit(bars, list, { ...settings, funding }, 6)
-      expect(inSample.funding?.kind).toBe('ok')
-      expect(whole.equity[5]).toBeCloseTo(inSample.equity[5]!, 9)
-      return whole.equity.at(-1)!
+      const { whole, inSample } = runSplit(bars, list, { ...settings, funding }, 7)
+      expect(whole.funding?.kind, `量 ${volume}`).toBe('missing')
+      expect(whole.equity.at(-1)).toBe(1000)
+      expect(inSample.equity.at(-1)).toBe(1000)
+    }
+  })
+
+  it('月线切在二月底：三月的资金费不算进样本内', () => {
+    const bars = barsOf([
+      [100, 100],
+      [100, 50.05],
+      [120, 120],
+      [120, 120],
+    ]).map((bar, month) => ({ ...bar, time: Date.UTC(2025, month, 1) }))
+    const rows = Array.from({ length: 400 }, (_, at) => {
+      const time = Date.UTC(2025, 0, 1) + at * 8 * HOUR
+      return { time, rate: time === Date.UTC(2025, 2, 2) ? 0.1 : 0 }
     })
-    expect(ends[0]).toBeCloseTo(999.9, 9)
-    expect(ends[1]).toBeCloseTo(999.9, 9)
+    const all = { ...settings, initialCapital: 100, qtyValue: 2, funding: { rows, gap: GAP } }
+    const { whole, inSample } = runSplit(bars, [enter(0)], all, 2)
+    expect(inSample.equity[1]).toBeCloseTo(0.1, 9)
+    expect(whole.equity.at(-1)).toBeCloseTo(139.76, 9)
+  })
+
+  it('行情断一截：断档里的资金费归下一根，断档前那根不提前亏光', () => {
+    const hours = [0, 1, 2, 3, 4, 5, 6, 10, 11, 12]
+    const bars = barsOf(hours.map((hour) => (hour < 6 ? [100, 100] : hour === 6 ? [100, 50.05] : [120, 120]))).map(
+      (bar, index) => ({ ...bar, time: hours[index]! * HOUR }),
+    )
+    const all = { ...settings, initialCapital: 100, qtyValue: 2, funding: funded(16, { 8: 0.1 }) }
+    const result = runBacktest(bars, [enter(0)], all)
+    expect(result.ruined).toBeUndefined()
+    expect(result.equity[6]).toBeCloseTo(0.1, 9)
+    // 08:00 那期按断档前最后一根的开盘 100 算。
+    expect(result.equity.at(-1)).toBeCloseTo(139.8, 9)
+  })
+
+  it('切在一天中间：最长持有不提前到期', () => {
+    const bars = barsOf(Array.from({ length: 48 }, () => [100, 100]))
+    const days = bars.map(({ time }) => Math.floor((time + 8 * HOUR) / DAY))
+    const exits = { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: 1, days }
+    const { whole, inSample } = runSplit(bars, [enter(0)], { ...settings, commissionPercent: 0.1, exits }, 33)
+    expect(whole.trades[0]).toMatchObject({ exitBar: 39, exitReason: 'max-hold' })
+    expect(inSample.trades[0]!.open).toBe(true)
+    expect(inSample.equity[32]).toBeCloseTo(999.9, 9)
   })
 
   it('平仓在样本内、补进场在样本外：样本内算几笔不看补没补成', () => {
@@ -416,8 +451,7 @@ describe('样本内不看后面的行情：随机的行情、成交量和信号'
         initialCapital: 200 + random() * 2000,
         commissionPercent: 0.05,
         slippageTicks: 1,
-        // 一半的组历史只到第 24 小时。
-        funding: funded(round % 2 ? 40 : 24, { 8: 0.1, 16: -0.2, 24: 0.3, 32: 0.4 }),
+        funding: funded(120, { 8: 0.1, 16: -0.2, 24: 0.3, 32: 0.4 }),
       }
       const [one, two] = [bars, other].map((data) => {
         const { whole, inSample } = runSplit(data, intents, all, SPLIT)

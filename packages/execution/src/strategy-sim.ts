@@ -724,7 +724,8 @@ export function simulateStrategy(
     // X4：到期按收盘价卖；收盘在跌停价上封死就顺延到下一根开盘。
     if (exits?.maxHoldDays && activeTrade !== null) {
       const holding = open.get(activeTrade)
-      const lastOfDay = index === bars.length - 1 || dayOf(index + 1) !== day
+      // 样本内只给前一段 K 线，日期还是整段的：切在一天中间时，那一根不是当天最后一根。
+      const lastOfDay = (dayList ? dayList[index + 1] : index + 1) !== day
       if (holding && lastOfDay && !liveExit(activeTrade) && day - dayOf(holding.trade.entryBar) >= exits.maxHoldDays) {
         const tradeId = activeTrade
         const long = holding.trade.side === 'long'

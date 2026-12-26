@@ -39,7 +39,7 @@ export function runBacktest(
 
 const withoutFunding = ({ funding: _funding, ...rest }: BacktestSettings): BacktestSettings => rest
 
-/** R2，资金费有几期算几期。 */
+/** R2。 */
 function execute(
   bars: readonly StrategyBar[],
   intents: readonly StrategyIntentInput[],
@@ -57,8 +57,8 @@ function execute(
 }
 
 /**
- * 样本内拿切分点以前的行情单独跑一遍（决策记录 0065），后面的价、量、时刻都碰不到它。
- * 资金费历史缺在样本外时，整段有几期算几期，不拿掉样本内已经付的；样本内就缺，整段也不算。这样两段加起来还是整段。
+ * 样本内拿切分点以前的行情单独跑一遍（决策记录 0065），后面的价和量都碰不到它。
+ * 资金费算不算看整段：历史缺了一截，两边都不算，跟同参数单独回测的那份报告一致。缺历史是数据没取到，不是行情。
  */
 export function runSplit(
   bars: readonly StrategyBar[],
@@ -66,13 +66,10 @@ export function runSplit(
   settings: BacktestSettings,
   split: number,
 ): { whole: BacktestOutcome; inSample: BacktestOutcome } {
+  const whole = runBacktest(bars, intents, settings)
+  const used = whole.funding?.kind === 'missing' ? withoutFunding(settings) : settings
   const before = intents.filter((intent) => intent.bar < split)
-  const inSample = runBacktest(bars.slice(0, split), before, settings)
-  const used = inSample.funding?.kind === 'missing' ? withoutFunding(settings) : settings
-  const whole = execute(bars, intents, used)
-  // 切分点后头一根晚到时，中间断开那段的资金费归样本外。
-  const equity = whole.equity.map((value, bar) => (bar === split - 1 ? inSample.equity[bar]! : value))
-  return { whole: { ...whole, equity }, inSample }
+  return { whole, inSample: runBacktest(bars.slice(0, split), before, used) }
 }
 
 export type BreakEven = {

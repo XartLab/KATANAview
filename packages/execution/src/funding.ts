@@ -15,9 +15,28 @@ export type FundingResult =
   /** from 是历史从什么时候开始，一期都没有是 null；need 是从什么时候起的持仓补不上。 */
   | { kind: 'missing'; from: number | null; need: number }
 
-/** 每根 K 线到什么时候为止：下一根开盘；末根按跟前一根的间隔算。 */
-export const barEnds = (bars: readonly { time: number }[]): number[] =>
-  bars.map(({ time }, index) => bars[index + 1]?.time ?? 2 * time - (bars[index - 1]?.time ?? time - 60_000))
+const DAY = 86_400_000
+/** 过几个月的同一天。交易所的月线从 UTC 或北京时间的 1 号零点开，按哪个是 1 号来数。 */
+function addMonths(time: number, months: number): number {
+  const shift = new Date(time).getUTCDate() === 1 ? 0 : DAY / 3
+  const date = new Date(time + shift)
+  return date.setUTCMonth(date.getUTCMonth() + months) - shift
+}
+
+/**
+ * 每根 K 线到什么时候为止：开盘加上周期，周期是见过的最短间隔，月线按日历。中间断了一截的不拖到下一根，
+ * 断开那段的资金费归下一根：不然断档以后才收的钱会提前算进断档前那根的权益，把它判成亏光。
+ */
+export function barEnds(bars: readonly { time: number }[]): number[] {
+  const step = bars.reduce(
+    (least, { time }, index) => (index === 0 ? least : Math.min(least, time - bars[index - 1]!.time)),
+    Number.POSITIVE_INFINITY,
+  )
+  const months = Math.round(step / (30.4 * DAY))
+  const after = (time: number) =>
+    step === Number.POSITIVE_INFINITY ? time + 60_000 : months >= 1 ? addMonths(time, months) : time + step
+  return bars.map(({ time }, index) => Math.min(after(time), bars[index + 1]?.time ?? Number.POSITIVE_INFINITY))
+}
 
 /** 边撮合边结算：成交前先 settle 到成交的时刻，再 fill；每根收盘 settle 到这根的最后一毫秒。 */
 export function fundingMeter(bars: readonly { time: number; open: number }[], { rows, gap }: FundingSettings) {
