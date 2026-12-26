@@ -365,6 +365,10 @@ msgid "{id} 的限额"
 msgstr "{id} 的限额"
 
 #: src/panels/run-center/attention-model.ts
+msgid "{id} 碰线了，还没停下，仍可能下单"
+msgstr "{id} 碰线了，还没停下，仍可能下单"
+
+#: src/panels/run-center/attention-model.ts
 msgid "{id} 限额没落实，还没停下：{what}"
 msgstr "{id} 限额没落实，还没停下：{what}"
 
@@ -388,6 +392,10 @@ msgstr "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}：{from} → {to}"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{loose} 还没停下，仍可能下单"
+msgstr "{loose} 还没停下，仍可能下单"
 
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "{minutes} 分"
@@ -3908,6 +3916,10 @@ msgstr "没设回撤线，引擎也没报它自己的：{silent}"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "没设回撤线：{unset}"
 msgstr "没设回撤线：{unset}"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "没设线：{bare}"
+msgstr "没设线：{bare}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "波动率窗口（根）"

@@ -73,6 +73,13 @@ export type DrawdownRuler = {
 /** 本机服务那份记录眼下是哪种不知道；知道是 null。 */
 const unknownOf = (budget: EngineBudgetState | undefined): 'account' | 'archive' | null => budget?.unknown ?? null
 
+/** 回撤不小于线（十进制精确比较，跟 lineOf 的余量同一口径）。 */
+export const reachedLine = (line: Pick<RulerLine, 'stop' | 'used'>): boolean =>
+  compareDecimal(line.used, line.stop) >= 0
+
+/** 滑杆上的回撤到没到线：按显示的两位小数取整再比，恰好到线算碰线，浮点误差不改结论。 */
+export const reachesAt = (used: number, stop: number): boolean => Math.round(used * 100) >= Math.round(stop * 100)
+
 const lineOf = (by: RulerLine['by'], stop: string, used: string, currency: string | null): RulerLine => ({
   by,
   stop,
@@ -181,7 +188,9 @@ export function rulerOf(
     .filter((item) => item !== null)
     .sort((a, b) => compareDecimal(a.remaining, b.remaining))
   const hasLine = !!budget?.budget || unknownOf(budget) !== null || (row.drawdown?.stop ?? null) !== null
-  const tripped = !!row.drawdown?.tripped || !!budget?.riskPaused
+  // 已碰线只有这一个判断：引擎或面板记了碰线，或者回撤已经不小于线（不看有没有暂停记录）。
+  const tripped =
+    !!row.drawdown?.tripped || !!budget?.riskPaused || [line, other].some((item) => item && reachedLine(item))
   const state = tripped
     ? 'tripped'
     : line
@@ -257,6 +266,10 @@ export const hitsAt = (rulers: readonly DrawdownRuler[], movePct: number): strin
         row.blind.length === 0 &&
         !!row.exposure &&
         !!row.line &&
-        usedAfter(row, movePct) >= Number(row.line.stop),
+        reachesAt(usedAfter(row, movePct), Number(row.line.stop)),
     )
     .map((row) => row.id)
+
+/** 碰了线、叫它暂停了，引擎还没停下：它仍可能下单。引擎自己锁了只许减仓的不算。 */
+export const runsPastLine = (row: DrawdownRuler): boolean =>
+  row.state === 'tripped' && row.trippedBy !== 'engine' && !row.halted

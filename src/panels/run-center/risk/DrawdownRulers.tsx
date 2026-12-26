@@ -9,7 +9,16 @@ import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { Slider } from '../../../ui/Slider'
 import { blindTexts, lineEffect, lineOwner, usedPct } from '../watch-model'
-import { drawdownRulers, hitsAt, moveFor, usedAfter, type DrawdownRuler, type RulerLine } from './drawdown-ruler'
+import {
+  drawdownRulers,
+  hitsAt,
+  moveFor,
+  reachesAt,
+  runsPastLine,
+  usedAfter,
+  type DrawdownRuler,
+  type RulerLine,
+} from './drawdown-ruler'
 import { readRulerOpen, writeRulerOpen } from './ruler-open'
 import './risk.css'
 
@@ -58,6 +67,15 @@ export function DrawdownRulers({
     .filter((row) => row.state === 'tripped')
     .map((row) => row.id)
     .join(t`、`)
+  const loose = lined
+    .filter(runsPastLine)
+    .map((row) => row.id)
+    .join(t`、`)
+  // 有持仓却没设线：风险不比有线的轻，收起时也点名。
+  const bare = rulers
+    .filter((row) => (row.state === 'no-line' || row.state === 'not-given') && row.legs.length > 0)
+    .map((row) => row.id)
+    .join(t`、`)
   const near = lined.find((row) => row.state !== 'tripped' && row.breachPct !== null)
   // 有线但眼下算不准、算不出的：不跟别人比远近。
   const unsure = lined
@@ -81,15 +99,17 @@ export function DrawdownRulers({
           {!current && <span>{t`数据旧了，最后一帧：`}</span>}
           {lined.length === 0 && <span>{t`${rulers.length} 个策略没设回撤线`}</span>}
           {hit && <span className="kc-ruler-hit">{t`${hit} 已经碰线`}</span>}
+          {loose && <span className="kc-ruler-hit">{t`${loose} 还没停下，仍可能下单`}</span>}
           {near?.line ? (
             <span>
               {current
                 ? t`最近：${near.id}，还差 ${amount}，${breachText(near)}`
                 : t`${near.id}，还差 ${amount}，${breachText(near)}`}
             </span>
-          ) : !hit && !unsure && lined.length > 0 ? (
+          ) : !hit && !unsure && !bare && lined.length > 0 ? (
             <span>{t`没有会碰线的持仓`}</span>
           ) : null}
+          {bare && <span className="kc-ruler-unsure">{t`没设线：${bare}`}</span>}
           {unsure && <span className="kc-ruler-unsure">{t`余量算不准：${unsure}`}</span>}
         </p>
         <Button size="sm" aria-expanded={open} aria-controls={body} onClick={toggle}>
@@ -195,7 +215,7 @@ function Ruler({
   const sure = row.blind.length === 0
   const draggable = row.state === 'line' && sure && !!row.exposure
   return (
-    <div className={`kc-ruler-row${row.state === 'tripped' || (line && used >= stop) ? ' is-hit' : ''}`}>
+    <div className={`kc-ruler-row${row.state === 'tripped' || (line && reachesAt(used, stop)) ? ' is-hit' : ''}`}>
       <div className="kc-ruler-head">
         <Button size="sm" variant="ghost" aria-pressed={selected} onClick={() => onSelect(row.id)}>
           {row.id}
@@ -231,7 +251,7 @@ function Ruler({
       )}
       {line && move !== 0 && draggable && (
         <p className="kc-ruler-detail kc-ruler-guess">
-          {used >= stop
+          {reachesAt(used, stop)
             ? t`${signed(move)} 时碰线，回撤 ${money(used)}`
             : t`${signed(move)} 时回撤 ${money(used)}，还差 ${money(stop - used)}`}
         </p>

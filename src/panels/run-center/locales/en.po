@@ -365,6 +365,10 @@ msgid "{id} 的限额"
 msgstr "Limits of {id}"
 
 #: src/panels/run-center/attention-model.ts
+msgid "{id} 碰线了，还没停下，仍可能下单"
+msgstr "{id} has hit its line but has not stopped; it may still place orders"
+
+#: src/panels/run-center/attention-model.ts
 msgid "{id} 限额没落实，还没停下：{what}"
 msgstr "{id}: required limits not in place and not halted yet: {what}"
 
@@ -388,6 +392,10 @@ msgstr "{instrumentId} · {direction} · quantity {size} · average price {avgPr
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}: {from} → {to}"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{loose} 还没停下，仍可能下单"
+msgstr "{loose} has not stopped yet and may still place orders"
 
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "{minutes} 分"
@@ -3908,6 +3916,10 @@ msgstr "No drawdown line set, and the engine reports none: {silent}"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "没设回撤线：{unset}"
 msgstr "No drawdown line: {unset}"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "没设线：{bare}"
+msgstr "No line set: {bare}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "波动率窗口（根）"
