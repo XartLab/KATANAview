@@ -27,7 +27,9 @@ function useChartEdge(api: ChartApi | null, { instance: { config }, settings }: 
     const time = last()?.time
     const session = currentReplay()
     if (time === undefined || !session) return 0
-    return settledUntil(time, barOpenAt(settings, replayTime(session, Date.now())))
+    // 按笔数、成交量这些攒的柱什么时候收说不准，最后一根一律当还在走。
+    const openNow = settings.barType === 'time' ? barOpenAt(settings, replayTime(session, Date.now())) : time
+    return settledUntil(time, openNow)
   }
   const readPrice = () => last()?.close ?? 0
   const scripts = useMemo(
