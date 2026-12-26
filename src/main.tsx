@@ -16,7 +16,9 @@ import { createBrowserLedger } from './ledger/browser'
 import { idbBriefPort } from './analysis/brief/idb-port'
 import { createLinkBridge, openLinkChannel } from './panels/kit/link-bridge'
 import { createFlowClient, FlowContext } from './panels/kit/paint/flow-client'
+import type { DisplayMessage } from './panels/kit/paint/display'
 import { createPaintClient, PaintContext } from './panels/kit/paint/paint-client'
+import { currentRendering, subscribeAppearance } from './styles/appearance'
 import { createConsoleRouter } from './router'
 import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/current'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
@@ -189,6 +191,14 @@ const stopConnections = followConnections(controller, { notify: announceConnecte
 import.meta.hot?.dispose(stopConnections)
 // Worker 的「现在」跟页面一致（#979）：先于地址与清单发，数据源一建好取数的窗口就对。
 paintWorker.postMessage(clockMessage())
+// 帧率上限与文字对齐（设置 › 渲染）：先发一次现在的，外观变了再发。
+const sendDisplay = () => {
+  const { frameCap, snapText } = currentRendering()
+  paintWorker.postMessage({ type: 'display', frameCap, snapText } satisfies DisplayMessage)
+}
+sendDisplay()
+const stopDisplayToWorker = subscribeAppearance(sendDisplay)
+import.meta.hot?.dispose(stopDisplayToWorker)
 serviceFeeds.attach(paintWorker)
 import.meta.hot?.dispose(serviceFeeds.stop)
 const paint = createPaintClient(paintWorker)

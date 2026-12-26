@@ -34,13 +34,23 @@ export type Appearance = {
   reduceTransparency: boolean
   /** 扩展包登记的配色（#2058）：`<包 id>/<配色 id>`；null 是没用。包卸载了、配色不在了就不套，界面回主题本身的颜色。 */
   palette: string | null
-}
+} & Rendering
+
+/** 「设置 › 渲染」的三项：帧率上限（0 是跟随屏幕）、全部文字的缩放、画布文字对不对齐整像素。 */
+export type Rendering = { frameCap: number; textScale: number; snapText: boolean }
+export const FRAME_CAPS = [0, 240, 120, 60] as const
+export const TEXT_SCALES = [0.9, 1, 1.1, 1.25] as const
+export const DEFAULT_RENDERING: Rendering = { frameCap: 0, textScale: 1, snapText: true }
+const oneOf = (list: readonly number[], value: unknown, fallback: number) =>
+  typeof value === 'number' && list.includes(value) ? value : fallback
+
 const PALETTE_KEY = /^[a-z][a-z0-9-]{1,63}\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 export const DEFAULT_APPEARANCE: Appearance = {
   theme: DEFAULT_THEME,
   updown: DEFAULT_UPDOWN,
   reduceTransparency: false,
   palette: null,
+  ...DEFAULT_RENDERING,
 }
 
 /** 从存储读回来的外观：不认识的主题、涨跌约定用默认的，开关只认 true。 */
@@ -51,6 +61,9 @@ export function decodeAppearance(value: unknown): Appearance {
     updown: isUpDown(raw.updown) ? raw.updown : DEFAULT_UPDOWN,
     reduceTransparency: raw.reduceTransparency === true,
     palette: typeof raw.palette === 'string' && PALETTE_KEY.test(raw.palette) ? raw.palette : null,
+    frameCap: oneOf(FRAME_CAPS, raw.frameCap, DEFAULT_RENDERING.frameCap),
+    textScale: oneOf(TEXT_SCALES, raw.textScale, DEFAULT_RENDERING.textScale),
+    snapText: raw.snapText !== false,
   }
 }
 
@@ -58,7 +71,10 @@ export const sameAppearance = (a: Appearance, b: Appearance) =>
   a.theme === b.theme &&
   a.updown === b.updown &&
   a.reduceTransparency === b.reduceTransparency &&
-  a.palette === b.palette
+  a.palette === b.palette &&
+  a.frameCap === b.frameCap &&
+  a.textScale === b.textScale &&
+  a.snapText === b.snapText
 
 let revision = 0
 const listeners = new Set<() => void>()
@@ -66,6 +82,10 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
+
+/** 正在用的渲染设置：画图表、量字号的地方读它（变了跟主题一样经 useThemeRevision 通知）。 */
+export const currentRendering = (): Rendering => last?.appearance ?? DEFAULT_RENDERING
+export const subscribeAppearance = (listener: () => void) => subscribe(listener)
 
 /** 主题、涨跌颜色或透明度变过几次：读 CSS 变量画画的组件把它放进依赖，变了就重读。 */
 export const useThemeRevision = (): number =>
@@ -84,6 +104,9 @@ export function applyAppearance(root: HTMLElement, appearance: Appearance, osRed
   root.dataset.theme = appearance.theme
   applyPalette(root, appearance.palette)
   root.dataset.updown = appearance.updown
+  // tokens.css 的每一档字号都乘这个变量（KatanaUI 的 textScale）。
+  if (appearance.textScale === 1) root.style.removeProperty('--k-text-scale')
+  else root.style.setProperty('--k-text-scale', String(appearance.textScale))
   if (appearance.reduceTransparency || osReduces) root.dataset.transparency = 'reduced'
   else delete root.dataset.transparency
   // 浏览器标签栏、PWA 外框的颜色跟着地面色走。

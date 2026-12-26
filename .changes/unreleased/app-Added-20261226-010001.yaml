@@ -1,0 +1,3 @@
+component: app
+kind: Added
+body: Rendering settings page with a frame rate limit (follows the display by default), graphics card status, a global text size, and a switch to snap chart, market depth and time & sales text to whole pixels.

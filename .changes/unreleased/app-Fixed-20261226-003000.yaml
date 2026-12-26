@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Sharper text on charts, the order book and the tape.** On Windows these canvases now get the same subpixel smoothing as the rest of the app, instead of the softer grey smoothing."
+time: 2026-12-26T00:30:00Z

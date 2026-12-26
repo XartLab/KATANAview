@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vite-plus/test'
-import { applyAppearance } from './appearance'
+import { DEFAULT_APPEARANCE, applyAppearance, decodeAppearance } from './appearance'
 
 const tokensCss = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.css'), 'utf8')
 const tokensRaw = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.json'), 'utf8')
@@ -95,21 +95,38 @@ describe('applyAppearance', () => {
 
   it('主题写到 data-theme；设置里的开关或系统的偏好，任一开着就 data-transparency=reduced', () => {
     const root = fakeRoot()
-    applyAppearance(root, { theme: 'graphite', updown: 'intl', reduceTransparency: false, palette: null }, false)
+    applyAppearance(
+      root,
+      { ...DEFAULT_APPEARANCE, theme: 'graphite', updown: 'intl', reduceTransparency: false },
+      false,
+    )
     expect(root.dataset.theme).toBe('graphite')
     expect(root.dataset.transparency).toBeUndefined()
-    applyAppearance(root, { theme: 'graphite', updown: 'intl', reduceTransparency: true, palette: null }, false)
+    applyAppearance(root, { ...DEFAULT_APPEARANCE, theme: 'graphite', updown: 'intl', reduceTransparency: true }, false)
     expect(root.dataset.transparency).toBe('reduced')
-    applyAppearance(root, { theme: 'console', updown: 'intl', reduceTransparency: false, palette: null }, true)
+    applyAppearance(root, { ...DEFAULT_APPEARANCE, theme: 'console', updown: 'intl', reduceTransparency: false }, true)
     expect(root.dataset.theme).toBe('console')
     expect(root.dataset.transparency).toBe('reduced')
   })
 
+  it('文字缩放写到 --k-text-scale；不认识的渲染设置退回默认', () => {
+    const written: string[][] = []
+    const root = fakeRoot()
+    root.style.setProperty = (name: string, value: string | null) => void written.push([name, value ?? ''])
+    applyAppearance(root, { ...DEFAULT_APPEARANCE, textScale: 1.25 }, false)
+    expect(written).toContainEqual(['--k-text-scale', '1.25'])
+    expect(decodeAppearance({ frameCap: 75, textScale: '2', snapText: false })).toMatchObject({
+      frameCap: 0,
+      textScale: 1,
+      snapText: false,
+    })
+  })
+
   it('涨跌颜色写到 data-updown', () => {
     const root = fakeRoot()
-    applyAppearance(root, { theme: 'console', updown: 'cn', reduceTransparency: false, palette: null }, false)
+    applyAppearance(root, { ...DEFAULT_APPEARANCE, theme: 'console', updown: 'cn', reduceTransparency: false }, false)
     expect(root.dataset.updown).toBe('cn')
-    applyAppearance(root, { theme: 'console', updown: 'intl', reduceTransparency: false, palette: null }, false)
+    applyAppearance(root, { ...DEFAULT_APPEARANCE, theme: 'console', updown: 'intl', reduceTransparency: false }, false)
     expect(root.dataset.updown).toBe('intl')
   })
 })

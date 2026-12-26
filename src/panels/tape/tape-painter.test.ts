@@ -20,6 +20,7 @@ function fakeCanvas() {
     fillStyle: '',
     font: '',
     textAlign: 'left',
+    measureText: () => ({ width: 0 }),
     textBaseline: 'alphabetic',
     globalAlpha: 1,
     setTransform() {},
@@ -29,6 +30,8 @@ function fakeCanvas() {
       tints.length = 0
     },
     fillRect(x: number, _y: number, w: number) {
+      // 整面铺底色那一笔算清屏，不计进矩形（画布不透明）。
+      if (this.fillStyle === '#000') return
       if (w === 400) fills.push(String(this.fillStyle))
       if (this.globalAlpha < 1) tints.push([String(this.fillStyle), x, w])
     },
@@ -47,6 +50,7 @@ const trade = (id: string, price: number, amount: number, side: Trade['side'], t
   side,
 })
 const PALETTE = {
+  background: '#000',
   text: '#fff',
   muted: '#888',
   buy: '#0f0',

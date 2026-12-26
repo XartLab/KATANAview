@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { MAX_FPS, cappedFrames } from './frame-cap'
+import { cappedFrames } from './frame-cap'
 
 /** 按 hz 出帧的假屏幕：一直要帧，出 1 秒的帧（hz 个），数一共画了几帧。 */
-function framesPerSecond(hz: number) {
+function framesPerSecond(hz: number, cap = 0) {
   let queued: ((time: number) => void) | null = null
-  const frame = cappedFrames((callback) => {
-    queued = callback
-  })
+  const frame = cappedFrames(
+    (callback) => {
+      queued = callback
+    },
+    () => cap,
+  )
   let drawn = 0
   const want = () =>
     frame(() => {
@@ -24,14 +27,14 @@ function framesPerSecond(hz: number) {
 }
 
 describe('画图 Worker 的帧率', () => {
-  it('跟着屏幕刷新走：60、144、240Hz 的屏每帧都画，不锁在 60', () => {
-    expect(framesPerSecond(60)).toBe(60)
-    expect(framesPerSecond(144)).toBe(144)
-    expect(framesPerSecond(240)).toBe(240)
+  it('跟随屏幕时每帧都画', () => {
+    for (const hz of [60, 144, 360, 500, 1000]) expect(framesPerSecond(hz)).toBe(hz)
   })
 
-  it(`屏幕比 ${MAX_FPS}Hz 还快时不超过 ${MAX_FPS} 帧`, () => {
-    expect(framesPerSecond(360)).toBeLessThanOrEqual(MAX_FPS)
-    expect(framesPerSecond(480)).toBe(240)
+  it('设了上限：屏幕比它快时不超过上限', () => {
+    expect(framesPerSecond(60, 120)).toBe(60)
+    expect(framesPerSecond(240, 120)).toBe(120)
+    expect(framesPerSecond(360, 240)).toBeLessThanOrEqual(240)
+    expect(framesPerSecond(144, 60)).toBeLessThanOrEqual(60)
   })
 })

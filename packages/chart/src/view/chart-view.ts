@@ -164,6 +164,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   let hoverSeparator = -1
   let frameRequest = 0
   let dirtyMain = true
+  let lastTickAt = -Infinity
   let lastRange = ''
   let lastPriceRange = ''
   /** 上一帧主图价格轴是不是自动缩放；第一帧之前是 null（宿主自己设的初始值，不算变化）。 */
@@ -782,7 +783,18 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
 
   function invalidate(mainLayer = true) {
     if (mainLayer) dirtyMain = true
-    if (!frameRequest) frameRequest = requestAnimationFrame(render)
+    if (!frameRequest) frameRequest = requestAnimationFrame(tick)
+  }
+
+  /** 帧率上限（options.maxFps，0 不限）：离上一帧太近就让过这一次，留半毫秒给帧时间的抖动。 */
+  function tick(now: number) {
+    const cap = model.options.maxFps
+    if (cap > 0 && now - lastTickAt < 1000 / cap - 0.5) {
+      frameRequest = requestAnimationFrame(tick)
+      return
+    }
+    lastTickAt = now
+    render(now)
   }
 
   /** 换图型 / 坐标模式时：把旧画面留在上层淡出（交叉淡化）。 */

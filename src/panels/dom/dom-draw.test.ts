@@ -27,6 +27,8 @@ function recorder() {
     textBaseline: 'alphabetic',
     clearRect() {},
     fillRect(x: number, y: number, w: number, h: number) {
+      // 整面铺底色那一笔算清屏，不计进矩形（画布不透明）。
+      if (this.fillStyle === '#141311' && x === 0 && y === 0 && w === 600) return
       rects.push({ x, y, w, h, fill: String(this.fillStyle), alpha: this.globalAlpha })
     },
     // 每个字 7 像素宽。

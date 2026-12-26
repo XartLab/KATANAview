@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useThemeRevision } from '../../styles/appearance'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { pricePrecision } from '@katanaview/market/rules'
 import { plural } from '@lingui/core/macro'
@@ -39,6 +40,8 @@ import type { UnitSymbols } from '../kit/market/volume-unit'
 const END = new Set(['bid', 'ask', 'delta', 'bidSize', 'between', 'askSize'])
 
 export function BidAskBody({ ctx }: { ctx: PanelContext }) {
+  // 行高、列宽跟全局文字大小走：改了要重渲染。
+  useThemeRevision()
   const { t } = useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')

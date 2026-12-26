@@ -24,6 +24,8 @@ function recorder() {
     globalAlpha: 1,
     clearRect() {},
     fillRect(x: number, y: number, w: number) {
+      // 整面铺底色那一笔算清屏，不计进矩形（画布不透明）。
+      if (this.fillStyle === '#000') return
       rects.push({ x, y, w, fill: String(this.fillStyle), alpha: this.globalAlpha })
     },
     fillText(text: string, x: number, y: number) {
@@ -34,6 +36,7 @@ function recorder() {
 }
 
 const palette: TapePalette = {
+  background: '#000',
   text: '#fff',
   muted: '#888',
   buy: '#0f0',
@@ -312,6 +315,7 @@ describe('Tape 配色', () => {
 
   it('设置留空用主题色（价差内、价差外用成交带的两个色，单笔高亮用 POC 色），没有隔行色', () => {
     expect(tapePalette(read, empty, '')).toEqual({
+      background: '',
       text: '#t1',
       muted: '#t3',
       neutral: '#t2',
