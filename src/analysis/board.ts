@@ -2,6 +2,8 @@
 import { msg, t } from '@lingui/core/macro'
 import type { Problem } from '../i18n/problem'
 import { CN_PENDING } from './cn-pending'
+import { MONITOR_TOOL } from './monitor-feed'
+import { WEB_PAGE_TOOL } from './web-page'
 
 // 看板（#782，用户 2026-11-11 定「组件网格」方向）：一个分析面板里排一张网格，每格放一份分析工具，一格可以叠几个工具当页签。
 // 网格照 OpenBB Workspace 的 40 列（docs.openbb.co/workspace 的 apps.json 一章，2026-11-11 读）；行数由格子撑出来，整张网格
@@ -409,6 +411,12 @@ export const isBoardPanel = (settings: { board?: unknown; definition?: unknown }
 
 /** 看板里用到的工具编号（不重复）。 */
 export const boardTools = (board: Board): string[] => [...new Set(allTiles(board).flatMap((tile) => tile.tools))]
+
+/** 是不是 A 股看板：取行情的格子全是 A 股工具（网页格、监控通知格不分市场）。涨跌颜色没选过时按它定（决策记录 0019）。 */
+export const isAshareBoard = (board: Board): boolean => {
+  const tools = boardTools(board).filter((id) => id !== WEB_PAGE_TOOL && id !== MONITOR_TOOL)
+  return tools.length > 0 && tools.every((id) => id.startsWith('cn-'))
+}
 
 const tile = (
   id: string,

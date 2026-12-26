@@ -19,6 +19,7 @@ import type { SettingsPageProps } from './settings-types'
 // 我们多一个「减少透明度」，所以和声音、时区一样是设置窗口的一页（原来是「菜单 › 外观」一个小对话框，内容与行为不变）。
 // 跟账户走，所有工作区和标签页共用；切换只换根节点上的 data-theme，不重排、不重建画布。设置项的 id 在 settings-pages.ts 的登记表里。
 const UPDOWN_OPTIONS = [
+  ['auto', msg`跟市场`],
   ['intl', msg`绿涨红跌`],
   ['cn', msg`红涨绿跌`],
 ] as const
@@ -120,17 +121,17 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
             <span className="kc-appearance-hint">
               {t({
                 message:
-                  '绿涨红跌（默认）或红涨绿跌（A 股、东方财富、同花顺的习惯）。所有面板和图表一起换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。',
+                  '跟市场（默认）：A 股看板红涨绿跌，其余绿涨红跌。选了另外两项，所有面板和图表都照它换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。',
                 context: 'tooltip',
               })}
             </span>
           </div>
           <Segmented
             label={t`涨跌颜色`}
-            value={appearance.updown}
+            value={appearance.updownChoice}
             options={UPDOWN_OPTIONS.map(([value, label]) => [value, i18n._(label)] as const)}
-            onValue={(updown) => {
-              if (isUpDown(updown)) controller.setAppearance({ updown })
+            onValue={(updownChoice) => {
+              if (isUpDown(updownChoice)) controller.setAppearance({ updownChoice })
             }}
           />
         </div>

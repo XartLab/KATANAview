@@ -7,6 +7,7 @@ import {
   BOARD_COLS,
   boardText,
   boardWaiting,
+  isAshareBoard,
   readBoard,
   regionOf,
   tileMinSize,
@@ -18,6 +19,8 @@ import { activeTool } from '../../analysis/tools'
 import { openSourceIds } from '../../connections/connect/connection'
 import { datasetProvider } from '../../connections/sources/sources'
 import { Button } from '../../ui/Button'
+import { ashareUpDown } from '../../styles/appearance'
+import { UpDownContext } from '../../analysis/adapters/board-cell'
 import { usePanelHost } from '../kit/host'
 import { useSelector } from '@tanstack/react-store'
 import { renderProblem } from '../../i18n/problem'
@@ -67,6 +70,9 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const mine = useSelector(host.store, (state) => state.prefs.myTools)
+  // 没选过涨跌颜色时，A 股看板这一块红涨绿跌（决策记录 0019）。
+  const updown = useSelector(host.store, (state) => ashareUpDown(state.prefs.appearance.updownChoice))
+  const tone = board && isAshareBoard(board) ? updown : undefined
   const [maximized, setMaximized] = useState<string | null>(null)
   const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true })
   const [height, setHeight] = useState(0)
@@ -166,138 +172,141 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const rowHeight = fit?.rowHeight ?? 0
   return (
     <TableDensityContext value="compact">
-      <div
-        className={`kc-board${ui.edit ? ' is-edit' : ''}`}
-        // 点过看板哪里，Esc 都收得到（点在字上时焦点落在这里）。
-        tabIndex={themed ? -1 : undefined}
-        // 往下走的那一程就收：点过一行，表里那一行是选中的，等表先「清选择」要按两下 Esc。
-        onKeyDownCapture={(event) => {
-          if (!themed || event.key !== 'Escape' || event.defaultPrevented) return
-          // 弹层、菜单、组件库开着时 Esc 是关它们的；输入框里的 Esc 归输入框。
-          const target = event.target as HTMLElement
-          if (
-            !event.currentTarget.contains(target) ||
-            target.closest(OWN_ESCAPE) ||
-            document.querySelector('[role="menu"]')
-          )
-            return
-          if (stock !== null) setBoardUi(id, { stock: null })
-          else if (focus.status !== 'none') pickTheme('')
-          else return
-          event.preventDefault()
-          event.stopPropagation()
-        }}
-      >
-        {ui.edit
-          ? (read?.problems ?? []).map((problem) => {
-              const tile = board.tiles.find((item) => item.id === problem.tile)
-              const name = boardToolName(tile?.tools[tile.active] ?? problem.tile)
-              return (
-                <div key={problem.tile} className="kc-board-banner" role="status">
-                  <b>{t`「${name}」的区域降成了次级`}</b>
-                  <span className="kc-board-banner-dot" aria-hidden="true">
-                    ·
-                  </span>
-                  <span>{renderProblem(problem.reason, i18n)}</span>
-                </div>
-              )
-            })
-          : null}
-        {lacking.length > 0 ? (
-          <div className="kc-board-banner" role="status">
-            <b>{lackingAshare ? t`未连接 A 股数据源` : t`未连接数据源`}</b>
-            <span className="kc-board-banner-dot" aria-hidden="true">
-              ·
-            </span>
-            <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
-              {t`连接…`}
-            </Button>
-          </div>
-        ) : null}
-        <BoardPages board={board} onAct={act} />
-        {themed ? <ThemeStrip themes={themes} onPick={pickTheme} /> : null}
-        <div className={`kc-board-stage${pushed ? ' is-pushed' : ''}`}>
-          <div
-            className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}
-            ref={containerRef}
-            // 编辑布局时在格点上打一层点（board.css）：点距就是一列宽、一行高，拖格子时看得见往哪一格落。
-            // --board-view-h：网格看得见的高；放大的一格盖满它（网格能滚动时，网格本身比它高）。
-            style={
-              {
-                '--board-col': `${width / cols}px`,
-                '--board-row': `${rowHeight}px`,
-                '--board-view-h': `${height}px`,
-              } as CSSProperties
-            }
-          >
-            {board.tiles.length === 0 ? (
-              <PanelState
-                title={t`看板里还没有组件`}
-                actions={<Button onClick={() => setBoardUi(id, { library: {} })}>{t`添加组件`}</Button>}
-              >
-                <p>{t`从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。`}</p>
-              </PanelState>
-            ) : mounted && width > 0 && height > 0 ? (
-              <ReactGridLayout
-                width={width}
-                layout={layout}
-                gridConfig={{ cols, rowHeight, margin: [0, 0], containerPadding: [0, 0] }}
-                dragConfig={{ enabled: editable, handle: '.kc-board-tile-head', cancel: 'button', threshold: 3 }}
-                resizeConfig={{ enabled: editable, handles: ['se', 'e', 's'] }}
-                compactor={verticalCompactor}
-                onLayoutChange={onLayoutChange}
-              >
-                {board.tiles.map((tile) => (
-                  <div key={tile.id} className={`kc-board-cell${maximized === tile.id ? ' is-max' : ''}`}>
-                    <BoardTile
-                      ctx={ctx}
-                      tile={tile}
-                      index={numbers.get(tile.id)}
-                      edit={ui.edit}
-                      maximized={maximized === tile.id}
-                      onAct={act}
-                      onMaximize={() => {
-                        // 放大的一格从网格顶上盖下来：先滚回顶上，放大期间网格不滚。
-                        containerRef.current?.scrollTo({ top: 0 })
-                        setMaximized((current) => (current === tile.id ? null : tile.id))
-                      }}
-                      onAddTab={() => setBoardUi(id, { library: { into: tile.id } })}
-                      themes={tileThemes}
-                    />
+      <UpDownContext value={tone}>
+        <div
+          className={`kc-board${ui.edit ? ' is-edit' : ''}`}
+          data-updown={tone}
+          // 点过看板哪里，Esc 都收得到（点在字上时焦点落在这里）。
+          tabIndex={themed ? -1 : undefined}
+          // 往下走的那一程就收：点过一行，表里那一行是选中的，等表先「清选择」要按两下 Esc。
+          onKeyDownCapture={(event) => {
+            if (!themed || event.key !== 'Escape' || event.defaultPrevented) return
+            // 弹层、菜单、组件库开着时 Esc 是关它们的；输入框里的 Esc 归输入框。
+            const target = event.target as HTMLElement
+            if (
+              !event.currentTarget.contains(target) ||
+              target.closest(OWN_ESCAPE) ||
+              document.querySelector('[role="menu"]')
+            )
+              return
+            if (stock !== null) setBoardUi(id, { stock: null })
+            else if (focus.status !== 'none') pickTheme('')
+            else return
+            event.preventDefault()
+            event.stopPropagation()
+          }}
+        >
+          {ui.edit
+            ? (read?.problems ?? []).map((problem) => {
+                const tile = board.tiles.find((item) => item.id === problem.tile)
+                const name = boardToolName(tile?.tools[tile.active] ?? problem.tile)
+                return (
+                  <div key={problem.tile} className="kc-board-banner" role="status">
+                    <b>{t`「${name}」的区域降成了次级`}</b>
+                    <span className="kc-board-banner-dot" aria-hidden="true">
+                      ·
+                    </span>
+                    <span>{renderProblem(problem.reason, i18n)}</span>
                   </div>
-                ))}
-              </ReactGridLayout>
+                )
+              })
+            : null}
+          {lacking.length > 0 ? (
+            <div className="kc-board-banner" role="status">
+              <b>{lackingAshare ? t`未连接 A 股数据源` : t`未连接数据源`}</b>
+              <span className="kc-board-banner-dot" aria-hidden="true">
+                ·
+              </span>
+              <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
+                {t`连接…`}
+              </Button>
+            </div>
+          ) : null}
+          <BoardPages board={board} onAct={act} />
+          {themed ? <ThemeStrip themes={themes} onPick={pickTheme} /> : null}
+          <div className={`kc-board-stage${pushed ? ' is-pushed' : ''}`}>
+            <div
+              className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}
+              ref={containerRef}
+              // 编辑布局时在格点上打一层点（board.css）：点距就是一列宽、一行高，拖格子时看得见往哪一格落。
+              // --board-view-h：网格看得见的高；放大的一格盖满它（网格能滚动时，网格本身比它高）。
+              style={
+                {
+                  '--board-col': `${width / cols}px`,
+                  '--board-row': `${rowHeight}px`,
+                  '--board-view-h': `${height}px`,
+                } as CSSProperties
+              }
+            >
+              {board.tiles.length === 0 ? (
+                <PanelState
+                  title={t`看板里还没有组件`}
+                  actions={<Button onClick={() => setBoardUi(id, { library: {} })}>{t`添加组件`}</Button>}
+                >
+                  <p>{t`从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。`}</p>
+                </PanelState>
+              ) : mounted && width > 0 && height > 0 ? (
+                <ReactGridLayout
+                  width={width}
+                  layout={layout}
+                  gridConfig={{ cols, rowHeight, margin: [0, 0], containerPadding: [0, 0] }}
+                  dragConfig={{ enabled: editable, handle: '.kc-board-tile-head', cancel: 'button', threshold: 3 }}
+                  resizeConfig={{ enabled: editable, handles: ['se', 'e', 's'] }}
+                  compactor={verticalCompactor}
+                  onLayoutChange={onLayoutChange}
+                >
+                  {board.tiles.map((tile) => (
+                    <div key={tile.id} className={`kc-board-cell${maximized === tile.id ? ' is-max' : ''}`}>
+                      <BoardTile
+                        ctx={ctx}
+                        tile={tile}
+                        index={numbers.get(tile.id)}
+                        edit={ui.edit}
+                        maximized={maximized === tile.id}
+                        onAct={act}
+                        onMaximize={() => {
+                          // 放大的一格从网格顶上盖下来：先滚回顶上，放大期间网格不滚。
+                          containerRef.current?.scrollTo({ top: 0 })
+                          setMaximized((current) => (current === tile.id ? null : tile.id))
+                        }}
+                        onAddTab={() => setBoardUi(id, { library: { into: tile.id } })}
+                        themes={tileThemes}
+                      />
+                    </div>
+                  ))}
+                </ReactGridLayout>
+              ) : null}
+            </div>
+            {stock !== null ? (
+              <StockRail
+                symbol={stock}
+                themes={themes}
+                tradeDate={tradeDate}
+                overlay={!pushed}
+                onStock={(symbol) => {
+                  openStock(symbol)
+                  ctx.dispatch({ type: 'symbol', symbol })
+                }}
+                onTheme={pickTheme}
+                onClose={() => setBoardUi(id, { stock: null })}
+              />
             ) : null}
           </div>
-          {stock !== null ? (
-            <StockRail
-              symbol={stock}
-              themes={themes}
-              tradeDate={tradeDate}
-              overlay={!pushed}
-              onStock={(symbol) => {
-                openStock(symbol)
-                ctx.dispatch({ type: 'symbol', symbol })
+          <BoardWaiting tools={boardWaiting(board)} />
+          {library ? (
+            <BoardLibrary
+              used={used}
+              into={target ? boardToolName(target.tools[target.active] ?? target.tools[0]) : undefined}
+              onAdd={(tool) => {
+                act({ type: 'add', tool, ...(target ? { into: target.id } : { size: toolSize(tool) }) })
+                // 往一格里叠页签是一次一个；新开格子可以连着加几个，抽屉留着。
+                if (target) setBoardUi(id, { library: null })
               }}
-              onTheme={pickTheme}
-              onClose={() => setBoardUi(id, { stock: null })}
+              onClose={() => setBoardUi(id, { library: null })}
             />
           ) : null}
         </div>
-        <BoardWaiting tools={boardWaiting(board)} />
-        {library ? (
-          <BoardLibrary
-            used={used}
-            into={target ? boardToolName(target.tools[target.active] ?? target.tools[0]) : undefined}
-            onAdd={(tool) => {
-              act({ type: 'add', tool, ...(target ? { into: target.id } : { size: toolSize(tool) }) })
-              // 往一格里叠页签是一次一个；新开格子可以连着加几个，抽屉留着。
-              if (target) setBoardUi(id, { library: null })
-            }}
-            onClose={() => setBoardUi(id, { library: null })}
-          />
-        ) : null}
-      </div>
+      </UpDownContext>
     </TableDensityContext>
   )
 }

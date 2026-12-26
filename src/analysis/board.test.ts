@@ -15,6 +15,7 @@ import {
   boardRows,
   boardText,
   boardTools,
+  isAshareBoard,
   checkBoard,
   readBoard,
   regionOf,
@@ -460,6 +461,10 @@ describe('分页的看板（#2194「盘前盘中盘后」）', () => {
     const ids = allTiles(added).map((tile) => tile.id)
     expect(new Set(ids).size).toBe(ids.length)
     expect(boardTools(added).sort()).toEqual(['cn-gainers', 'cn-indices', 'cn-losers'])
+    expect(isAshareBoard(added)).toBe(true)
+    expect(isAshareBoard(applyBoardAction(added, { type: 'add', tool: 'web-page' }))).toBe(true)
+    expect(isAshareBoard(applyBoardAction(added, { type: 'add', tool: 'correlation' }))).toBe(false)
+    expect(isAshareBoard({ tiles: [] })).toBe(false)
   })
 
   it('读不进的写法：页号重复、没有页、超过上限、格子 id 跨页重名', () => {

@@ -2,10 +2,11 @@
 import type { Bar } from '@katanaview/chart'
 import { candleShapes } from '@katana-ui/react/cn'
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useState } from 'react'
+import { use, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { DataSource } from '../../connections/sources/source-types'
 import { MiniIntraday } from '../../ui/MiniIntraday'
+import { UpDownContext } from './board-cell'
 import { barsUpTo, CARD_DAILY_BARS, CARD_MINUTE_BARS, cardCandles, dayEnd, intradayShape } from '../rps-card'
 
 // RPS 强度的悬停卡（#2674）：一行停住后出近 60 根日 K 与当日分时。K 线经这只票现在的数据源取（同图表），一张卡取一次、不订阅：
@@ -111,6 +112,7 @@ export function RpsHoverCard({
   anchor: CardAnchor
 }) {
   const { t } = useLingui()
+  const updown = use(UpDownContext)
   const bars = useCardBars(source, symbol, date)
   const place = cardPlace(anchor, { width: window.innerWidth, height: window.innerHeight })
   const candles = bars.state === 'ready' ? cardCandles(barsUpTo(bars.daily, date)) : []
@@ -129,7 +131,7 @@ export function RpsHoverCard({
         : null
   const change = intraday?.change ?? null
   return createPortal(
-    <div className="kc-an-rps-card" role="tooltip" style={{ left: place.left, top: place.top }}>
+    <div className="kc-an-rps-card" role="tooltip" data-updown={updown} style={{ left: place.left, top: place.top }}>
       <div className="kc-an-rps-card-head">
         <b className="kc-an-rps-card-name">{name}</b>
         <span className="kc-an-rps-card-code">{symbol}</span>
