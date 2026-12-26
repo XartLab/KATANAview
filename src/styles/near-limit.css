@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 「快要封板的票」（NearLimitView.tsx，#2453）：一只票一条跑道，右边线是涨停价；琥珀色只给能拖的门槛。
+/* 「临近涨停」（NearLimitView.tsx，#2453）：一只票一条跑道，右边线是涨停价；琥珀色只给能拖的门槛。
    跑道、刻度、门槛用同一套列（.kc-nl-cols），所以上下对得齐。 */
 
 /* 宿主那几层跟着格子的高走：件铺满一格（同 next-seal.css）。 */
@@ -383,5 +383,15 @@
   }
   .kc-nl .kc-nl-chip {
     padding-inline: 2px;
+  }
+}
+
+/* 看板的格子矮（1366×768 一格约 260px）：时间条矮一点，高让给名单。 */
+@media (height < 860px) {
+  .kc-board-tile:not(.is-max) .kc-nl-time {
+    height: 38px;
+  }
+  .kc-board-tile:not(.is-max) .kc-nl-time > svg {
+    height: 18px;
   }
 }

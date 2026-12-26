@@ -25,7 +25,7 @@ import '../../styles/board-rotation.css'
 import '../../styles/day-tape.css'
 import '../../styles/auction-hold.css'
 
-// 「涨停还剩几只」（#3124）：上面一分钟一根柱，拖着看 9:15 到 9:25 谁掉了、谁新来；下面按昨天几板分开，一只一格。
+// 「涨停留存」（#3124）：上面一分钟一根柱，拖着看 9:15 到 9:25 谁掉了、谁新来；下面按昨天几板分开，一只一格。
 // 搬自 XartLab/design-pipeline examples/a-share-board 的「盘前 · 涨停还剩几只」，数换成本机服务存的竞价五档。
 // 只有拖、点、重放时才动；数据刷新直接换，不加装饰动效。
 
@@ -76,7 +76,7 @@ export function AuctionHoldView(props: AuctionHoldProps) {
     2: t`昨天 2 板`,
     1: t`昨天首板`,
     0: t`昨天没涨停`,
-    [-1]: t`昨天几板不知道`,
+    [-1]: t`昨天连板数未知`,
   }
   const pull = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
@@ -105,12 +105,12 @@ export function AuctionHoldView(props: AuctionHoldProps) {
     <div className="kc-ah" data-testid="auction-hold">
       <div className="kc-br-bar">
         <Segmented
-          label={t`看哪些`}
+          label={t`筛选范围`}
           value={show}
           options={[
             ['all', t`全部`],
-            ['on', t`还挂着`],
-            ['gone', t`掉了`],
+            ['on', t`仍在涨停价`],
+            ['gone', t`已掉下`],
           ]}
           onValue={(value) => props.onShow?.(value === 'on' || value === 'gone' ? value : 'all')}
         />
@@ -133,7 +133,7 @@ export function AuctionHoldView(props: AuctionHoldProps) {
           {props.day.slice(5)} {clock(minute)}
         </b>
         <span>
-          {t`挂着`}{' '}
+          {t`留在涨停价`}{' '}
           <strong>
             <PulledNumber text={String(moment.on)} value={moment.on} pulled={at !== null} />
           </strong>{' '}
@@ -141,22 +141,22 @@ export function AuctionHoldView(props: AuctionHoldProps) {
         </span>
         {minute > first && (
           <span>
-            {t`从 ${clock(first)} 起掉了`}{' '}
+            {t`从 ${clock(first)} 起减少`}{' '}
             <strong>
               <PulledNumber text={String(moment.gone)} value={moment.gone} pulled={at !== null} />
             </strong>{' '}
-            {t`只，新来 ${moment.came} 只`}
+            {t`只，新增 ${moment.came} 只`}
           </span>
         )}
         <span>
-          {t`没撮合的买单`} <strong>{cnAmountText(moment.rest)}</strong>
+          {t`未撮合买单`} <strong>{cnAmountText(moment.rest)}</strong>
         </span>
       </p>
       <div
         className="kc-ah-bars"
         role="slider"
         tabIndex={0}
-        aria-label={t`看竞价第几分钟`}
+        aria-label={t`选择竞价时刻`}
         aria-valuemin={first}
         aria-valuemax={last}
         aria-valuenow={minute}
@@ -200,13 +200,13 @@ export function AuctionHoldView(props: AuctionHoldProps) {
         })}
       </div>
       <p className="kc-ah-key">
-        <span data-stay>{t`到最后都在`}</span>
-        <span data-left>{t`后来掉了`}</span>
-        <span>{t`虚线后不能撤单，再掉是有人卖`}</span>
-        <span>{t`每格：没撮合的买单占流通，一分钟一根`}</span>
-        {stocks.some((stock) => stock.after !== null) && <span>{t`实心圆是开盘后封住了`}</span>}
+        <span data-stay>{t`到最后仍在`}</span>
+        <span data-left>{t`后来掉下`}</span>
+        <span>{t`虚线后不能撤单，再掉下是卖单所致`}</span>
+        <span>{t`每格：未撮合买单占流通盘的比例，每分钟一根`}</span>
+        {stocks.some((stock) => stock.after !== null) && <span>{t`实心圆：开盘后封住`}</span>}
         {stocks.some((stock) => stock.boards === null && isSt(stock.name)) && (
-          <span>{t`涨停池不收 ST，几板、封没封住查不到`}</span>
+          <span>{t`涨停池不含 ST 股，查不到连板数和封板结果`}</span>
         )}
       </p>
       <div className="kc-ah-groups">
@@ -234,7 +234,7 @@ export function AuctionHoldView(props: AuctionHoldProps) {
                       data-gone={gone !== null || undefined}
                       data-sell={weightOf(stock, minute) <= -EVEN || undefined}
                       title={
-                        point ? t`撮合了 ${cnAmountText(point.matched)}，没撮合 ${cnAmountText(point.rest)}` : undefined
+                        point ? t`已撮合 ${cnAmountText(point.matched)}，未撮合 ${cnAmountText(point.rest)}` : undefined
                       }
                       onClick={() => props.onStock?.(stock.code)}
                     >
@@ -257,7 +257,7 @@ export function AuctionHoldView(props: AuctionHoldProps) {
                       {stock.after !== null && (
                         <u
                           data-miss={!stock.after || undefined}
-                          aria-label={stock.after ? t`开盘后封住了` : t`开盘后没封住`}
+                          aria-label={stock.after ? t`开盘后封住` : t`开盘后没封住`}
                         />
                       )}
                     </button>

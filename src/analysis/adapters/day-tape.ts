@@ -23,28 +23,30 @@ export const clockOfPull = (at: number): string => (at === 120 ? '13:00' : clock
  */
 export function useSlide(order: readonly string[], cause: string) {
   const list = useRef<HTMLUListElement>(null)
-  const last = useRef<{ rank: Map<string, number>; cause: string } | null>(null)
+  const last = useRef<{ tops: Map<string, number>; cause: string } | null>(null)
   useLayoutEffect(() => {
     const before = last.current
-    const rank = new Map(order.map((key, index) => [key, index]))
-    last.current = { rank, cause }
     const host = list.current
+    // 量每一行真实的位置，不按行高乘名次算：行可以不一样高（题材龙头）。
+    const tops = new Map<string, number>()
+    for (const element of host?.children ?? [])
+      tops.set((element as HTMLElement).dataset.key ?? '', (element as HTMLElement).offsetTop)
+    last.current = { tops, cause }
     const scroller = host?.closest('.kc-dt-scroll')
     if (!before || before.cause === cause || !host || !scroller || typeof host.animate !== 'function') return
     const style = getComputedStyle(host)
     const duration = Number.parseFloat(style.getPropertyValue('--dur-reorder'))
     const easing = style.getPropertyValue('--ease-snappy').trim()
     if (!(duration > 0)) return
-    const height = (host.firstElementChild as HTMLElement | null)?.offsetHeight || ROW_H
-    const top = scroller.scrollTop - height
+    const top = scroller.scrollTop - ROW_H
     const bottom = scroller.scrollTop + scroller.clientHeight
-    const seen = (index: number) => index * height >= top && index * height <= bottom
+    const seen = (y: number) => y >= top && y <= bottom
     for (const element of host.children) {
       const key = (element as HTMLElement).dataset.key ?? ''
-      const now = rank.get(key)
-      const from = before.rank.get(key)
+      const now = tops.get(key)
+      const from = before.tops.get(key)
       if (now === undefined || from === undefined || now === from || (!seen(now) && !seen(from))) continue
-      element.animate([{ transform: `translateY(${(from - now) * height}px)` }, { transform: 'none' }], {
+      element.animate([{ transform: `translateY(${from - now}px)` }, { transform: 'none' }], {
         duration,
         easing,
         composite: 'add',

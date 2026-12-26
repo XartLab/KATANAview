@@ -4,7 +4,7 @@ import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { dayOf } from './ladder-replay-model'
 import type { TableRow } from './table-rows'
 
-// 内置工具「钱往哪走」（#3124）的纯计算：框一段时间，每个板块累计净流入（cn.boardFlowTrail）的末减初，就是这一段流进或流出多少。
+// 内置工具「资金轮动」（#3124）的纯计算：框一段时间，每个板块累计净流入（cn.boardFlowTrail）的末减初，就是这一段流进或流出多少。
 // 画法搬自 XartLab/design-pipeline 的样例 examples/a-share-board（盘中 · 钱往哪走），并进来的能力：
 // - 复盘吧 Z103「盘中资金动向」：流入、流出两边的前几名，12 秒重放；Z100「板块联动」：点板块看里面的票。
 // - TSP sector_rotation.py（shy3130/tick-stock-panel，MIT，2026-12-25 读）：名次比前一段升了多少叫切入、降了叫退潮（它比的是涨幅名次、隔 1 小时；

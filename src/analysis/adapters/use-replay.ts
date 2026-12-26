@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useEffectEvent, useState } from 'react'
 
-// 「重放当天」共用的零件（钱往哪走、连板回放，#3124）：12 秒从开盘匀速走到最后，照复盘吧「盘中资金动向」的重放。
+// 「重放当天」共用的零件（资金轮动、连板回放，#3124）：12 秒从开盘匀速走到最后，照复盘吧「盘中资金动向」的重放。
 
 const REPLAY_MS = 12_000
 

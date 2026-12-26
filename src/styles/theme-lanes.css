@@ -1,0 +1,197 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「题材龙头」（ThemeLanesView.tsx，#3124）：题材名、最近 5 天的小柱、跑道、只数四列；时间刻度、整点线跟行用同一套列（.kc-tl-cols），上下对得齐。
+   颜色：封住的是涨色，开过板的只画边；琥珀色只给能拖的时间。 */
+
+/* 宿主那几层跟着格子的高走：件铺满一格（同 near-limit.css）。 */
+.kc-an-stack.is-column:has(.kc-tl) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-tl) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-tl {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 0;
+  container: theme-lanes / inline-size;
+}
+.kc-tl-say {
+  display: flex;
+  overflow: hidden;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-tl-say span {
+  white-space: nowrap;
+}
+.kc-tl-say b,
+.kc-tl-say strong {
+  color: var(--ink-100);
+  font-weight: 700;
+}
+.kc-tl-say [data-more] {
+  color: var(--pnl-up);
+}
+.kc-tl-cols {
+  display: grid;
+  grid-template-columns: 96px 34px minmax(0, 1fr) 44px;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+.kc-tl-axis {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 26px;
+  border-bottom: 1px solid var(--line-100);
+  background: var(--k-container-primary-background);
+}
+.kc-tl-axis > .kc-dt-axis-side {
+  grid-column: 1 / 3;
+}
+.kc-tl-th {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-align: right;
+}
+.kc-tl ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-tl-row {
+  position: relative;
+  z-index: 1;
+  min-height: 24px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-tl-name {
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-tl-row[data-alone] .kc-tl-name {
+  color: var(--ink-300);
+}
+.kc-tl-days {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+}
+.kc-tl-days i {
+  flex: 1;
+  background: var(--ink-400);
+}
+.kc-tl-days i[data-today] {
+  background: var(--pnl-up);
+}
+.kc-tl-days i[data-none] {
+  height: 1px !important;
+}
+.kc-tl-lane {
+  position: relative;
+}
+.kc-tl-tag {
+  position: absolute;
+  height: 16px;
+  padding: 0 4px 0 6px;
+  border: 0;
+  border-left: 2px solid var(--pnl-up);
+  background: color-mix(in srgb, var(--pnl-up) 14%, var(--k-container-primary-background));
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-tl-tag b {
+  margin-left: 4px;
+  color: var(--pnl-up);
+  font-weight: 700;
+}
+/* 开过板的：不铺底，只留左边那条。 */
+.kc-tl-tag[data-open] {
+  background: var(--k-container-primary-background);
+  color: var(--ink-200);
+}
+.kc-tl-tag[data-lead] {
+  background: color-mix(in srgb, var(--pnl-up) 38%, var(--k-container-primary-background));
+}
+.kc-tl-tag:hover,
+.kc-tl-tag:focus-visible {
+  z-index: 2;
+  outline: 1px solid var(--ink-300);
+}
+.kc-tl-rest {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+}
+.kc-tl-count {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-tl-count i {
+  margin-left: 4px;
+  color: var(--ink-300);
+  font-style: normal;
+}
+.kc-tl-over {
+  position: absolute;
+  inset: 0;
+  align-items: stretch;
+  pointer-events: none;
+}
+.kc-tl-over > div {
+  position: relative;
+  grid-column: 3;
+}
+.kc-tl-over i {
+  position: absolute;
+  top: 26px;
+  bottom: 0;
+  width: 1px;
+  background: var(--line-100);
+}
+.kc-tl-over i[data-now] {
+  background: var(--signal-amber);
+}
+.kc-tl-scroll > ul {
+  position: relative;
+}
+.kc-tl-empty {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+@container theme-lanes (width < 480px) {
+  .kc-tl-cols {
+    grid-template-columns: 72px 26px minmax(0, 1fr) 34px;
+    column-gap: 6px;
+  }
+  .kc-tl .kc-br-clock {
+    display: none;
+  }
+}

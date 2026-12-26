@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**An instance paused at its drawdown line stays paused after the engine restarts.** Older engines forget the pause and start trading again; the service now pauses the instance again until you resume it.'
+time: 2026-12-26T02:40:00.000000+08:00

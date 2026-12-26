@@ -9,7 +9,7 @@
 
 import { CN_NEWS } from '@katanaview/market/wire/cn/attention'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
-import { decodeJson, UpstreamError, type Provider } from '../http.ts'
+import { createProvider, decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { secidStockRef } from './symbols.ts'
 import { createTableCache } from './table-cache.ts'
 
@@ -70,41 +70,113 @@ export function parseNews(payload: unknown): DatasetRow[] {
   return rows.sort((a, b) => (b.time as number) - (a.time as number))
 }
 
-export const newsSpec = (): DatasetSpec =>
-  describeDataset(CN_NEWS, {
+// #3164，2026-12-25 核对 2233admin/hot-crawler@e6b3193 的 crawlers.json 与 src/hot_crawler/{dashboard,store,records}.py。
+// 只读接口按 created_at 升序取末尾一批。该板块按来源时间入库，uid 是东财快讯编号，code 是爬虫内部键。
+const BOARD = 'cn-eastmoney-kuaixun'
+
+function parseHotCrawler(payload: unknown): DatasetRow[] {
+  const list = (payload as { rows?: unknown } | null)?.rows
+  if (!Array.isArray(list)) throw changed()
+  if (!list.length) throw new UpstreamError('本机还没有东方财富快讯')
+  const rows = new Map<string, DatasetRow>()
+  for (const item of list) {
+    if (item?.board !== BOARD || item.source !== 'eastmoney') throw changed()
+    // 2026-12-26 实测 OpenCLI 2.0.2 有无 uid 的快讯。records.py 用来源和标题生成 12 位十六进制记录键。
+    const uid = typeof item.uid === 'string' ? item.uid.trim() : ''
+    const key = typeof item.code === 'string' && /^[0-9a-f]{12}$/.test(item.code) ? item.code : ''
+    const id = uid || (key ? `hot-crawler:${key}` : '')
+    const title = typeof item.title === 'string' ? item.title.trim() : ''
+    const text = typeof item.text === 'string' ? item.text.trim() : ''
+    const stamp = item.source_at ?? item.created_at
+    const time = beijingTime(`${stamp}:00`)
+    if (!id || (!title && !text) || time === null || !Number.isFinite(time)) throw changed()
+    // Date.parse 会把 2 月 30 日进位到 3 月。
+    if (new Date(time + BEIJING).toISOString().slice(0, 16).replace('T', ' ') !== stamp) throw changed()
+    const previous = rows.get(id)
+    if (previous && (previous.time as number) > time) continue
+    rows.set(id, {
+      id,
+      time,
+      title: title || text.slice(0, 80),
+      summary: bodyOf(title, text),
+      important: null,
+      symbols: null,
+    })
+  }
+  return [...rows.values()].sort((a, b) => (b.time as number) - (a.time as number))
+}
+
+function hotCrawlerRows(base: string, now: () => number, fetcher: typeof fetch = fetch) {
+  const url = URL.parse(base)
+  const local = createProvider({
+    name: 'hot-crawler',
+    now,
+    gapMs: 0, // 只读本机存档，刷新间隔由表缓存控制。
+    fetch: (input, init) => fetcher(input, { ...init, redirect: 'error' }),
+  })
+  return () => {
+    if (
+      !url ||
+      url.protocol !== 'http:' ||
+      !['127.0.0.1', '[::1]'].includes(url.hostname) ||
+      url.username ||
+      url.password ||
+      url.pathname !== '/' ||
+      url.search ||
+      url.hash
+    )
+      throw new UpstreamError('KATANA_HOT_CRAWLER_URL 必须是本机 HTTP 地址，例如 http://127.0.0.1:8787')
+    return local.request(`${url.origin}/api/rows?board=${BOARD}&limit=${PAGE_SIZE}`, (body) =>
+      parseHotCrawler(decodeJson(body)),
+    )
+  }
+}
+
+export const newsSpec = (): DatasetSpec => {
+  const local = process.env.KATANA_HOT_CRAWLER_URL
+  return describeDataset(CN_NEWS, {
     refresh: { kind: 'interval', seconds: 60 },
     origin: {
-      provider: 'eastmoney',
+      provider: local ? 'hot-crawler' : 'eastmoney',
       official: false,
-      note: 'Eastmoney 7x24 market news (public web data, not an official API); text is written by the upstream',
+      note: local
+        ? 'Eastmoney market news via the local hot-crawler read-only dashboard'
+        : 'Eastmoney 7x24 market news (public web data, not an official API); text is written by the upstream',
     },
   })
+}
 
-export function createNews(provider: Provider, options: { url?: string; now?: () => number } = {}) {
+export function createNews(
+  provider: Provider,
+  options: { url?: string; now?: () => number; fetch?: typeof fetch } = {},
+) {
   const now = options.now ?? Date.now
   const url = options.url ?? EASTMONEY_NEWS_URL
   const cache = createTableCache(now)
+  const base = process.env.KATANA_HOT_CRAWLER_URL
+  const local = base ? hotCrawlerRows(base, now, options.fetch) : null
+  const eastmoneyRows = () => {
+    const query = new URLSearchParams({
+      client: 'web',
+      biz: 'web_724',
+      fastColumn: '102',
+      sortEnd: '',
+      pageSize: String(PAGE_SIZE),
+      req_trace: String(now()),
+    })
+    return provider.request(`${url}?${query.toString()}`, (body) => parseNews(decodeJson(body)), { headers: HEADERS })
+  }
   return {
     /** 最近的一批快讯。 */
     query: (): Promise<DatasetTable> =>
       cache(CN_NEWS.id, TTL, async () => {
-        const query = new URLSearchParams({
-          client: 'web',
-          biz: 'web_724',
-          fastColumn: '102',
-          sortEnd: '',
-          pageSize: String(PAGE_SIZE),
-          req_trace: String(now()),
-        })
-        const rows = await provider.request(`${url}?${query.toString()}`, (body) => parseNews(decodeJson(body)), {
-          headers: HEADERS,
-        })
+        const rows = await (local ?? eastmoneyRows)()
         const at = now()
         return {
           dataset: CN_NEWS.id,
           asOf: Math.min(at, rows[0].time as number),
           availableAt: at,
-          source: { provider: 'eastmoney', fallback: false },
+          source: { provider: local ? 'hot-crawler' : 'eastmoney', fallback: false },
           rows,
         }
       }),
