@@ -581,18 +581,9 @@ export function orderCheckName(check: EngineOrderCheck): string {
   }
 }
 
-/** 这个账户的额度怎么守：下单前拦（引擎的单经网关），或事后守（账户专用：只有回撤线管用，另外两项只存、只显示）。 */
+/** 账户专用时写明事后守；经网关的账户不写「下单前拦」：引擎现在不把订单交给本机服务，没有这道拦截（k-atana#3842 进主线后按实际行为加回）。 */
 export function guardHint(mode: EngineGuardMode | undefined): string {
-  return mode === 'before'
-    ? t`下单前拦：超额的单进不了网关`
-    : t`事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单`
-}
-
-/** 启动前填额度时的说明。账户上还没有实例，服务就不报它经不经网关：把两种情况都写明。 */
-export function startGuardHint(mode: EngineGuardMode | undefined): string {
-  return mode
-    ? guardHint(mode)
-    : t`账户没接网关时，最大仓位和单笔名义上限不生效，只记录、不拦单；只有回撤线生效，碰线时暂停实例。`
+  return mode === 'before' ? '' : t`事后守：碰线时暂停，不在下单前拦`
 }
 
 /**
@@ -605,6 +596,10 @@ export function effectiveState(instance: EngineInstance, budget: EngineBudgetSta
 
 export type BudgetDraft = Record<BudgetField, string>
 
+// 「最大仓位」「单笔名义上限」现在没有人按它拦（引擎不把订单交给本机服务检查，2233admin/k-atana#3754），界面先不露出来，
+// 引擎按实例读到了再放出来。已经设过的值原样带着走。
+export const SHOWN_BUDGET_FIELDS: readonly BudgetField[] = ['drawdownStop']
+
 export const budgetDraftOf = (budget: InstanceBudget | null): BudgetDraft => ({
   maxPosition: budget?.maxPosition ?? '',
   maxOrderNotional: budget?.maxOrderNotional ?? '',
@@ -615,7 +610,10 @@ export const budgetDraftOf = (budget: InstanceBudget | null): BudgetDraft => ({
 export function parseBudgetDraft(
   draft: BudgetDraft,
 ): { ok: true; budget: InstanceBudget } | { ok: false; errors: Partial<Record<BudgetField, string>> } {
-  const trimmed = Object.fromEntries(BUDGET_FIELDS.map((field) => [field, draft[field].trim()]))
+  // 没填的项整个不带上：没设就不存。
+  const trimmed = Object.fromEntries(
+    BUDGET_FIELDS.map((field) => [field, draft[field].trim()] as const).filter(([, value]) => value !== ''),
+  )
   const parsed = instanceBudgetSchema.safeParse(trimmed)
   if (parsed.success) return { ok: true, budget: parsed.data }
   const errors: Partial<Record<BudgetField, string>> = {}
@@ -630,8 +628,8 @@ export const minutesUntil = (at: number, now: number): number => Math.max(1, Mat
 /** 额度的一行摘要（列表里用）：没设过写「未设」。 */
 export function budgetSummary(budget: InstanceBudget | null): string {
   if (!budget) return t`未设额度`
-  const { maxPosition, maxOrderNotional, drawdownStop } = budget
-  return t`仓位 ${maxPosition} · 单笔 ${maxOrderNotional} · 回撤线 ${drawdownStop}`
+  const { drawdownStop } = budget
+  return t`回撤线 ${drawdownStop}`
 }
 
 /**
@@ -762,14 +760,6 @@ export function suggestInstanceName(catalogId: string, instrument: string | null
 /** 实例编号里的实例名（引擎的编号是 <策略类>-<实例名>，如 Trend-td_btc）。 */
 export const instanceNameOf = (id: string): string => id.slice(id.indexOf('-') + 1)
 
-/** 挂策略时的额度：三项都空是不设；填了就三项都要合格。 */
-export function parseOptionalBudget(
-  draft: BudgetDraft,
-): { ok: true; budget: InstanceBudget | undefined } | { ok: false; errors: Partial<Record<BudgetField, string>> } {
-  if (BUDGET_FIELDS.every((field) => draft[field].trim() === '')) return { ok: true, budget: undefined }
-  return parseBudgetDraft(draft)
-}
-
 /** 挂策略的字段错误（服务回的英文，按字段）翻成界面的话；参数的照 paramErrors 的译法。 */
 export function attachFieldError(field: string, text: string): string {
   if (field === 'name') return t`只能用字母、数字、下划线，1–20 个`
@@ -784,4 +774,47 @@ export type EngineProcessPhase = 'off' | 'starting' | 'running' | 'restarting' |
 export function engineProcessPhase(on: boolean, row: { link: string } | null): EngineProcessPhase {
   if (!on) return 'off'
   return row?.link === 'running' || row?.link === 'failed' || row?.link === 'restarting' ? row.link : 'starting'
+}
+
+/** 回撤线现在只有本机服务在看（引擎里还没有），界面上凡是提到它的地方都要说清。 */
+export const drawdownLineNote = (): string => t`回撤线需要界面服务开着才生效，不保证一定停得住。`
+
+/** 策略参数里的方向值写成人话；不认识的照原样。 */
+export function enumLabel(option: string): string {
+  if (option === 'both') return t`多空都做`
+  if (option === 'long') return t`只做多`
+  if (option === 'short') return t`只做空`
+  return option
+}
+
+/** `1-DAY-LAST-EXTERNAL` 这种 K 线写法读成「1 天」；认不出是 null。 */
+export function barHint(value: string): string | null {
+  const match = /^(\d+)-(MINUTE|HOUR|DAY)-LAST-(EXTERNAL|INTERNAL)$/.exec(value.trim())
+  if (!match) return null
+  const count = match[1]!
+  const span = match[2] === 'MINUTE' ? t`${count} 分钟` : match[2] === 'HOUR' ? t`${count} 小时` : t`${count} 天`
+  return match[3] === 'EXTERNAL' ? t`${span}一根，用交易所的 K 线` : t`${span}一根，引擎用成交价合成`
+}
+
+/** OKX 品种的计价币（SOL-USDT-SWAP.OKX → USDT）；别的写法不猜。 */
+export const quoteCurrencyOf = (instrument: string | undefined): string | null =>
+  /^[A-Z0-9]+-([A-Z]+)(?:-SWAP)?\.OKX$/.exec(instrument ?? '')?.[1] ?? null
+
+/**
+ * 引擎拒绝启动时的原话常常是整段调用栈：原因取最后一个异常自己的那句话（一个字不改），整段留给详情。
+ * 不是调用栈返回 null；是调用栈但取不出原因，reason 是 null。
+ */
+export function startRefusal(message: string): { reason: string | null; detail: string } | null {
+  if (!message.includes('Traceback (most recent call last)')) return null
+  const last = [...message.matchAll(/(?:^|\s)[A-Za-z_][\w.]*(?:Error|Exception): /g)].at(-1)
+  const reason = last ? message.slice(last.index + last[0].length).trim() : ''
+  return { reason: reason || null, detail: message }
+}
+
+/** 原因里原样出现了哪个参数现在填的值，就指给人改哪一项；短值（数字）撞上的机会大，不算。 */
+export function refusedParam(reason: string, draft: Record<string, unknown>): string | null {
+  const hit = Object.entries(draft).find(
+    ([, value]) => typeof value === 'string' && value.length >= 6 && reason.includes(value),
+  )
+  return hit?.[0] ?? null
 }

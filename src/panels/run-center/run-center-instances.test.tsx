@@ -337,14 +337,12 @@ const state = (patch: Partial<EngineBudgetState>): EngineBudgetState => ({
 })
 
 describe('实例的额度（#1479）', () => {
-  it('每行写额度摘要、当前回撤，账户没经网关的写明最大仓位和单笔上限不生效；没设过写未设额度', () => {
+  it('每行写额度摘要、当前回撤，旁边一直写「事后守：碰线时暂停，不在下单前拦」；没设过写未设额度', () => {
     const html = render(snapshot([instance({}), instance({ id: 'trend-eth' })]), false, { 'trend-btc': state({}) })
-    expect(html).toContain('仓位 1 · 单笔 1000 · 回撤线 100')
+    expect(html).toContain('回撤线 100')
     expect(html).toContain('当前回撤 12')
     expect(html).toContain('未设额度')
-    expect(
-      html.match(/事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单/g),
-    ).toHaveLength(2)
+    expect(html.match(/事后守：碰线时暂停，不在下单前拦/g)).toHaveLength(2)
   })
 
   it('有仓位一直没有浮动盈亏：写明回撤暂时量不全、缺哪个品种；都有数时不写', () => {
@@ -354,7 +352,7 @@ describe('实例的额度（#1479）', () => {
     expect(render(one, false, { 'trend-btc': state({}) })).not.toContain('回撤暂时量不全')
   })
 
-  it('账户经网关的写「下单前拦」，账户专用的写「事后守」；被拒的引擎单列出拦在哪一道和原因', () => {
+  it('账户经网关的不写「下单前拦」，账户专用的写「事后守」；被拒的引擎单列出拦在哪一道和原因', () => {
     const html = render(
       snapshot([instance({})]),
       false,
@@ -366,7 +364,7 @@ describe('实例的额度（#1479）', () => {
         ],
       },
     )
-    expect(html).toContain('下单前拦：超额的单进不了网关')
+    expect(html).not.toContain('超额的单进不了网关')
     expect(html).not.toContain('事后守')
     expect(html).toContain('被拒的下单')
     expect(html).toContain('超过实例的最大仓位 1')

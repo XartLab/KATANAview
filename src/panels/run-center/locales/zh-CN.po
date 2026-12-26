@@ -116,6 +116,18 @@ msgstr "{actions} 条告警未解除"
 msgid "{code} {side} {quantity}（原量）"
 msgstr "{code} {side} {quantity}（原量）"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "{count} 分钟"
+msgstr "{count} 分钟"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{count} 天"
+msgstr "{count} 天"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{count} 小时"
+msgstr "{count} 小时"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "{count} 笔已平仓"
 msgstr "{count} 笔已平仓"
@@ -206,6 +218,14 @@ msgstr "{seconds} 秒"
 msgid "{source}发的「{action}」失败 {count} 次，见干预记录"
 msgstr "{source}发的「{action}」失败 {count} 次，见干预记录"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "{span}一根，引擎用成交价合成"
+msgstr "{span}一根，引擎用成交价合成"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{span}一根，用交易所的 K 线"
+msgstr "{span}一根，用交易所的 K 线"
+
 #. placeholder {0}: property.unit
 #: src/panels/run-center/run-center-model.ts
 msgid "{title}（{0}）"
@@ -292,10 +312,6 @@ msgstr "上限（必填，超过就停并写明原因）"
 msgid "上面是现在的数量，看过再回答。"
 msgstr "上面是现在的数量，看过再回答。"
 
-#: src/panels/run-center/run-center-model.ts
-msgid "下单前拦：超额的单进不了网关"
-msgstr "下单前拦：超额的单进不了网关"
-
 #: src/panels/run-center/strategy/analysis.ts
 msgid "下单意图"
 msgstr "下单意图"
@@ -350,8 +366,8 @@ msgid "事件类别"
 msgstr "事件类别"
 
 #: src/panels/run-center/run-center-model.ts
-msgid "事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单"
-msgstr "事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单"
+msgid "事后守：碰线时暂停，不在下单前拦"
+msgstr "事后守：碰线时暂停，不在下单前拦"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "交易"
@@ -406,10 +422,6 @@ msgstr "从现在起静默"
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "仓位"
 msgstr "仓位"
-
-#: src/panels/run-center/run-center-model.ts
-msgid "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
-msgstr "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "仓位（引擎原量）"
@@ -886,6 +898,14 @@ msgid "另有 {beyond} 条更早的没有列出"
 msgstr "另有 {beyond} 条更早的没有列出"
 
 #: src/panels/run-center/run-center-model.ts
+msgid "只做多"
+msgstr "只做多"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "只做空"
+msgstr "只做空"
+
+#: src/panels/run-center/run-center-model.ts
 msgid "只停开仓"
 msgstr "只停开仓"
 
@@ -1038,6 +1058,14 @@ msgstr "回撤暂时量不全：{0} 还没有浮动盈亏"
 msgid "回撤线"
 msgstr "回撤线"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "回撤线 {drawdownStop}"
+msgstr "回撤线 {drawdownStop}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "回撤线需要界面服务开着才生效，不保证一定停得住。"
+msgstr "回撤线需要界面服务开着才生效，不保证一定停得住。"
+
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "回撤闸：已停止加仓（减仓和止损照常）"
 msgstr "回撤闸：已停止加仓（减仓和止损照常）"
@@ -1126,6 +1154,10 @@ msgstr "复盘品种"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "多"
 msgstr "多"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "多空都做"
+msgstr "多空都做"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "失联"
@@ -1514,6 +1546,10 @@ msgstr "延迟 P95"
 msgid "延迟 p95 ≥ {threshold} 毫秒"
 msgstr "延迟 p95 ≥ {threshold} 毫秒"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。"
+msgstr "建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。"
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "开仓均价"
@@ -1638,6 +1674,15 @@ msgstr "引擎没有报回撤闸状态，不能确认有没有闸。"
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎没有说原因"
 msgstr "引擎没有说原因"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "引擎没让启动，没给出原因。"
+msgstr "引擎没让启动，没给出原因。"
+
+#. placeholder {0}: refusal.reason
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "引擎没让启动：{0}"
+msgstr "引擎没让启动：{0}"
 
 #. placeholder {0}: draft.strategyId
 #: src/panels/run-center/run-center-model.ts
@@ -2027,6 +2072,10 @@ msgstr "改"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "改 {0}"
 msgstr "改 {0}"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "改「{label}」这一项再试。"
+msgstr "改「{label}」这一项再试。"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "改任务"
@@ -3100,6 +3149,7 @@ msgstr "该实例暂无订单"
 msgid "该项金额与毛盈亏的绝对值之比"
 msgstr "该项金额与毛盈亏的绝对值之比"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "详情"
 msgstr "详情"
@@ -3151,10 +3201,6 @@ msgstr "账户回撤到停止线，已停止加仓；减仓和止损照常"
 #: src/panels/run-center/attention-model.ts
 msgid "账户回撤到警戒线"
 msgstr "账户回撤到警戒线"
-
-#: src/panels/run-center/run-center-model.ts
-msgid "账户没接网关时，最大仓位和单笔名义上限不生效，只记录、不拦单；只有回撤线生效，碰线时暂停实例。"
-msgstr "账户没接网关时，最大仓位和单笔名义上限不生效，只记录、不拦单；只有回撤线生效，碰线时暂停实例。"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"
@@ -3618,8 +3664,8 @@ msgid "额度 {0}"
 msgstr "额度 {0}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
-msgid "额度（可全部留空，设置时须填满三项）"
-msgstr "额度（可全部留空，设置时须填满三项）"
+msgid "额度（回撤线必填）"
+msgstr "额度（回撤线必填）"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "额度已生效"

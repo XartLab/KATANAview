@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { BUDGET_FIELDS } from '@katanaview/market/wire/engine-budget'
-import type { EngineGuardMode } from '@katanaview/market/wire/engine-orders'
 import type { EngineAttachCatalog, EngineCatalogResult } from '@katanaview/market/wire/engine'
 import { useContext, useEffect, useEffectEvent, useId, useState } from 'react'
 import { PanelHostContext, type StrategyRunDraft } from '../kit/host'
@@ -21,13 +19,18 @@ import {
   instanceNameOf,
   paramLabel,
   barCountParams,
-  parseOptionalBudget,
-  startGuardHint,
+  barHint,
+  drawdownLineNote,
+  enumLabel,
+  parseBudgetDraft,
+  refusedParam,
+  startRefusal,
   researchPrefill,
   suggestInstanceName,
   type BudgetDraft,
   type ParamDraft,
   versionLabel,
+  SHOWN_BUDGET_FIELDS,
 } from './run-center-model'
 
 // 挂策略（k-atana attach.py）：从引擎的策略库挑一个，配品种、实例名、参数（默认值与可选值来自引擎给的 schema）、可选的额度，挂上就跑。
@@ -46,7 +49,6 @@ export function AttachStrategyForm({
   live,
   exec,
   research,
-  guard,
   onCreated,
 }: {
   open: boolean
@@ -61,8 +63,6 @@ export function AttachStrategyForm({
   live: boolean
   exec: string
   research: StrategyRunDraft | null
-  /** 这个账户怎么守额度（view.accountGuards）；还没有实例时服务不报。 */
-  guard: EngineGuardMode | undefined
   onCreated: (row: { id: string; account: string; catalogId: string; catalogVersion: string }) => void
 }) {
   const { t } = useLingui()
@@ -181,7 +181,7 @@ export function AttachStrategyForm({
     if (!entry || !ready) return
     if (host?.execution.store.state.locked) return setNotice(t`交易已锁定`)
     const { values, errors: draftErrors } = changedParams(entry.paramsSchema, {}, draft)
-    const parsedBudget = parseOptionalBudget(budget)
+    const parsedBudget = parseBudgetDraft(budget)
     const local: Errors = { ...draftErrors, ...(parsedBudget.ok ? {} : parsedBudget.errors) }
     if (Object.keys(local).length > 0) return setErrors(local)
     setBusy(true)
@@ -191,7 +191,7 @@ export function AttachStrategyForm({
       ...(entry.instrumentParam ? { instrument: typed } : {}),
       ...(venue?.account ? { account: venue.account } : {}),
       params: values,
-      ...(parsedBudget.ok && parsedBudget.budget ? { budget: parsedBudget.budget } : {}),
+      ...(parsedBudget.ok ? { budget: parsedBudget.budget } : {}),
     })
     setBusy(false)
     if (result.ok) {
@@ -369,7 +369,9 @@ export function AttachStrategyForm({
                             <Select
                               label={label}
                               value={typeof value === 'string' ? value : null}
-                              options={property.enum.map((option) => [String(option), String(option)] as const)}
+                              options={property.enum.map(
+                                (option) => [String(option), enumLabel(String(option))] as const,
+                              )}
                               onValue={(next) => {
                                 setDraft((old) => ({ ...old, [key]: next }))
                                 clear(key)
@@ -391,6 +393,9 @@ export function AttachStrategyForm({
                         </label>
                       )}
                       {description && <p className="kc-run-field-help">{description}</p>}
+                      {key === 'bar' && typeof value === 'string' && barHint(value) && (
+                        <p className="kc-run-field-help">{barHint(value)}</p>
+                      )}
                       {fieldError(key)}
                     </div>
                   )
@@ -398,8 +403,12 @@ export function AttachStrategyForm({
               </fieldset>
             )}
             <fieldset className="kc-run-fields">
-              <legend>{t`额度（可全部留空，设置时须填满三项）`}</legend>
-              {BUDGET_FIELDS.map((field) => (
+              <legend>{t`额度（回撤线必填）`}</legend>
+              <p className="kc-run-field-help">
+                {t`建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。`}
+              </p>
+              <p className="kc-run-note-inline is-warn">{drawdownLineNote()}</p>
+              {SHOWN_BUDGET_FIELDS.map((field) => (
                 <div key={field} className="kc-run-field">
                   <label>
                     <span>{budgetFieldName(field)}</span>
@@ -418,7 +427,6 @@ export function AttachStrategyForm({
                   {fieldError(field)}
                 </div>
               ))}
-              <p className="kc-run-note-inline kc-run-budget-note">{startGuardHint(guard)}</p>
             </fieldset>
             {differences.length > 0 && (
               <div className="kc-run-note-inline is-warn kc-run-differences" role="group" aria-label={t`跟回测的差别`}>
@@ -431,11 +439,29 @@ export function AttachStrategyForm({
                 <Checkbox checked={accepted} onChange={setAccepted}>{t`我知道有差别，仍要启动`}</Checkbox>
               </div>
             )}
-            {notice && (
-              <p className="kc-run-note-inline is-warn" role="alert">
-                {notice}
-              </p>
-            )}
+            {notice &&
+              (() => {
+                const refusal = startRefusal(notice)
+                if (!refusal)
+                  return (
+                    <p className="kc-run-note-inline is-warn" role="alert">
+                      {notice}
+                    </p>
+                  )
+                const param = refusal.reason ? refusedParam(refusal.reason, draft) : null
+                const property = param ? entry.paramsSchema.properties[param] : undefined
+                const label = param && property ? paramLabel(param, property) : null
+                return (
+                  <div className="kc-run-note-inline is-warn" role="alert">
+                    <p>{refusal.reason ? t`引擎没让启动：${refusal.reason}` : t`引擎没让启动，没给出原因。`}</p>
+                    {label && <p>{t`改「${label}」这一项再试。`}</p>}
+                    <details>
+                      <summary>{t`详情`}</summary>
+                      <pre className="kc-run-refusal">{refusal.detail}</pre>
+                    </details>
+                  </div>
+                )
+              })()}
           </>
         )}
       </form>

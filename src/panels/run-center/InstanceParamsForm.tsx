@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { oldCodeNotice } from '../../connections/service/engine'
-import { paramLabel, paramText, type InstanceRow } from './run-center-model'
+import { enumLabel, paramLabel, paramText, type InstanceRow } from './run-center-model'
 
 // 实例的参数（#1478）。引擎还不支持运行中改参数（k-atana bridge.py 对 instance.set_params 直接回拒），所以只读展示；
 // 引擎支持了再放出编辑和保存。
@@ -19,7 +19,11 @@ export function InstanceParamsForm({ row }: { row: InstanceRow }) {
         {Object.entries(schema.properties).map(([key, property]) => (
           <div key={key} className="kc-run-field" title={property.description}>
             <dt>{paramLabel(key, property)}</dt>
-            <dd>{paramText(instance.params[key] ?? '—')}</dd>
+            <dd>
+              {property.enum
+                ? enumLabel(paramText(instance.params[key] ?? '—'))
+                : paramText(instance.params[key] ?? '—')}
+            </dd>
           </div>
         ))}
       </dl>

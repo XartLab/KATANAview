@@ -392,7 +392,6 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
                 : t`${researchBlock}，恢复后才能启动。填好的内容都留着。`
           }
           research={research}
-          guard={state.view?.accountGuards?.[attachTo.account.accountId ?? '']}
           exec={attachTo.engine.exec}
           onCreated={created}
           onOpenChange={(open) => {

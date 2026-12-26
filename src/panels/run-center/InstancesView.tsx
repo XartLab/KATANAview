@@ -18,6 +18,8 @@ import { InstanceParamsForm } from './InstanceParamsForm'
 import { InstancePositions } from './InstancePositions'
 import { RejectedOrders } from './RejectedOrders'
 import {
+  quoteCurrencyOf,
+  drawdownLineNote,
   budgetSummary,
   guardHint,
   effectiveState,
@@ -159,7 +161,12 @@ export function InstancesView({
             <InstanceNotes {...instanceNotes(snapshot, instance.id)} />
             <div className="kc-run-budget-cell">
               <div>{budgetSummary(budget?.budget ?? null)}</div>
-              {budget?.drawdown != null && <div>{t`当前回撤 ${budget.drawdown}`}</div>}
+              {budget?.budget && <div className="kc-run-note-inline">{drawdownLineNote()}</div>}
+              {budget?.drawdown != null && (
+                <div>
+                  {t`当前回撤 ${budget.drawdown}`} {quoteCurrencyOf(instance.symbols[0])}
+                </div>
+              )}
               {budget && budget.unpriced.length > 0 && (
                 <div className="kc-run-note-inline is-warn">
                   {t`回撤暂时量不全：${budget.unpriced.join(' / ')} 还没有浮动盈亏`}

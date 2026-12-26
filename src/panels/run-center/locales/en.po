@@ -116,6 +116,18 @@ msgstr "Unresolved alerts: {actions}"
 msgid "{code} {side} {quantity}（原量）"
 msgstr "{code} {side} {quantity} (raw)"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "{count} 分钟"
+msgstr "{count} min"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{count} 天"
+msgstr "{count} d"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{count} 小时"
+msgstr "{count} h"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "{count} 笔已平仓"
 msgstr "Closed trades: {count}"
@@ -206,6 +218,14 @@ msgstr "{seconds} s"
 msgid "{source}发的「{action}」失败 {count} 次，见干预记录"
 msgstr "“{action}” from {source} failed {count} times, see interventions"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "{span}一根，引擎用成交价合成"
+msgstr "One bar per {span}, built by the engine from trade prices"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{span}一根，用交易所的 K 线"
+msgstr "One bar per {span}, from the exchange's candles"
+
 #. placeholder {0}: property.unit
 #: src/panels/run-center/run-center-model.ts
 msgid "{title}（{0}）"
@@ -292,10 +312,6 @@ msgstr ""
 msgid "上面是现在的数量，看过再回答。"
 msgstr "The quantities above are current. Check them before answering."
 
-#: src/panels/run-center/run-center-model.ts
-msgid "下单前拦：超额的单进不了网关"
-msgstr "Blocked before ordering: an over-limit order never gets through the gateway"
-
 #: src/panels/run-center/strategy/analysis.ts
 msgid "下单意图"
 msgstr ""
@@ -350,8 +366,8 @@ msgid "事件类别"
 msgstr "Event categories"
 
 #: src/panels/run-center/run-center-model.ts
-msgid "事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单"
-msgstr "After the fact: only the drawdown stop works, pausing the instance when hit; max position and max order notional have no effect, they are recorded but block no orders"
+msgid "事后守：碰线时暂停，不在下单前拦"
+msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "交易"
@@ -406,10 +422,6 @@ msgstr "Silence from now"
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "仓位"
 msgstr "Positions"
-
-#: src/panels/run-center/run-center-model.ts
-msgid "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
-msgstr "Position {maxPosition} · Per order {maxOrderNotional} · Drawdown line {drawdownStop}"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "仓位（引擎原量）"
@@ -886,6 +898,14 @@ msgid "另有 {beyond} 条更早的没有列出"
 msgstr "{beyond} older events are not listed"
 
 #: src/panels/run-center/run-center-model.ts
+msgid "只做多"
+msgstr "Long only"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "只做空"
+msgstr "Short only"
+
+#: src/panels/run-center/run-center-model.ts
 msgid "只停开仓"
 msgstr "Stop entries"
 
@@ -1038,6 +1058,14 @@ msgstr "Drawdown is incomplete for now: no unrealized P&L yet for {0}"
 msgid "回撤线"
 msgstr "Drawdown line"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "回撤线 {drawdownStop}"
+msgstr "Drawdown line {drawdownStop}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "回撤线需要界面服务开着才生效，不保证一定停得住。"
+msgstr "The drawdown line only works while the app service is running, and it is not guaranteed to stop the strategy."
+
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "回撤闸：已停止加仓（减仓和止损照常）"
 msgstr "Drawdown gate: adding positions is stopped (reducing and stops still work)"
@@ -1126,6 +1154,10 @@ msgstr "Instrument to review"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "多"
 msgstr "Long"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "多空都做"
+msgstr "Long and short"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "失联"
@@ -1514,6 +1546,10 @@ msgstr "Latency P95"
 msgid "延迟 p95 ≥ {threshold} 毫秒"
 msgstr "latency p95 ≥ {threshold} ms"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。"
+msgstr "Suggested (you can change it): set the drawdown line to 15% of account equity. The engine does not report equity yet, so nothing is prefilled; enter an amount, not a percentage."
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "开仓均价"
@@ -1638,6 +1674,15 @@ msgstr "The engine reports no drawdown gate status, so whether there is a gate i
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎没有说原因"
 msgstr "The engine gave no reason"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "引擎没让启动，没给出原因。"
+msgstr "The engine refused to start and gave no reason."
+
+#. placeholder {0}: refusal.reason
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "引擎没让启动：{0}"
+msgstr "The engine refused to start: {0}"
 
 #. placeholder {0}: draft.strategyId
 #: src/panels/run-center/run-center-model.ts
@@ -2027,6 +2072,10 @@ msgstr "Edit"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "改 {0}"
 msgstr ""
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "改「{label}」这一项再试。"
+msgstr "Change \"{label}\" and try again."
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "改任务"
@@ -3100,6 +3149,7 @@ msgstr ""
 msgid "该项金额与毛盈亏的绝对值之比"
 msgstr "Absolute amount divided by absolute gross P&L"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "详情"
 msgstr "Details"
@@ -3151,10 +3201,6 @@ msgstr "Account drawdown hit the stop line; adding positions is stopped, reducin
 #: src/panels/run-center/attention-model.ts
 msgid "账户回撤到警戒线"
 msgstr "Account drawdown hit the warning line"
-
-#: src/panels/run-center/run-center-model.ts
-msgid "账户没接网关时，最大仓位和单笔名义上限不生效，只记录、不拦单；只有回撤线生效，碰线时暂停实例。"
-msgstr "Without a gateway on the account, max position and max order notional have no effect: they are recorded but block no orders. Only the drawdown stop works, pausing the instance when hit."
 
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"
@@ -3618,8 +3664,8 @@ msgid "额度 {0}"
 msgstr "Budget {0}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
-msgid "额度（可全部留空，设置时须填满三项）"
-msgstr "Limits (leave all blank or fill in all three)"
+msgid "额度（回撤线必填）"
+msgstr "Limits (drawdown line required)"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "额度已生效"
