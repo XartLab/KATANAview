@@ -422,7 +422,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       now,
     },
     {
-      open: () => publish({ ...view, link: 'connected', message: undefined }),
+      // 断线时保留末帧供诊断。同址重连也要等这条连接自己的首帧（#3162）。
+      open: () => publish({ link: 'connected', url, snapshot: null, receivedAt: null }),
       message: (text) => {
         let frame: unknown
         try {

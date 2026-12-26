@@ -511,6 +511,23 @@ export const engineSnapshotSchema = z
         ts: ms.nullable(),
         // 执行端动的是不是真钱；现在的引擎不带，界面按真钱处理。
         real_money: z.boolean().optional(),
+        // 回撤闸（k-atana#3763）：两条线是账户回撤的百分数；missing 非空就是没有闸。老引擎不带。
+        drawdown_gate: z
+          .object({
+            warn_pct: num.nullable(),
+            stop_pct: num.nullable(),
+            missing: z.array(z.string().max(2000)).max(50),
+            // 当前状态 ok / warn / stopped / unknown；不认识的词当 unknown，别让整帧被丢掉。
+            status: z.enum(['ok', 'warn', 'stopped', 'unknown']).catch('unknown').optional(),
+            drawdown_pct: num.nullable().optional(),
+            peak_equity: num.nullable().optional(),
+            equity: num.nullable().optional(),
+            currency: name.nullable().optional(),
+            /** 判定时间，UTC 毫秒。 */
+            at: ms.nullable().optional(),
+          })
+          .nullable()
+          .optional(),
       })
       .passthrough(),
     account: z.object({
@@ -541,6 +558,21 @@ export const engineSnapshotSchema = z
       halted: s.engine.halted ?? null,
       ts: s.engine.ts,
       ...(s.engine.real_money !== undefined ? { realMoney: s.engine.real_money } : {}),
+      ...(s.engine.drawdown_gate
+        ? {
+            drawdownGate: {
+              warnPct: s.engine.drawdown_gate.warn_pct,
+              stopPct: s.engine.drawdown_gate.stop_pct,
+              missing: s.engine.drawdown_gate.missing,
+              status: s.engine.drawdown_gate.status ?? null,
+              drawdownPct: s.engine.drawdown_gate.drawdown_pct ?? null,
+              peakEquity: s.engine.drawdown_gate.peak_equity ?? null,
+              equity: s.engine.drawdown_gate.equity ?? null,
+              currency: s.engine.drawdown_gate.currency ?? null,
+              at: s.engine.drawdown_gate.at ?? null,
+            },
+          }
+        : {}),
     },
     account: {
       accountId: s.account.account_id,

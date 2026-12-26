@@ -239,6 +239,10 @@ msgstr "Unattended positions or orders: {unattended}"
 msgid "{value} 原量"
 msgstr "{value} raw"
 
+#: src/panels/run-center/attention-model.ts
+msgid "{what}（当前回撤 {pct}%）"
+msgstr "{what} (drawdown {pct}%)"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "1 小时"
 msgstr "1 hour"
@@ -784,6 +788,10 @@ msgstr "Delete {0}"
 msgid "删除已停止"
 msgstr ""
 
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "判定于"
+msgstr "As of"
+
 #. placeholder {0}: formatDateTime(end.to)
 #: src/panels/run-center/AlertRouting.tsx
 msgid "到 {0}"
@@ -1062,6 +1070,30 @@ msgstr "Drawdown line {drawdownStop}"
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线需要界面服务开着才生效，不保证一定停得住。"
 msgstr "The drawdown line only works while the app service is running, and it is not guaranteed to stop the strategy."
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：已停止加仓（减仓和止损照常）"
+msgstr "Drawdown gate: adding positions is stopped (reducing and stops still work)"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：当前状态不知道"
+msgstr "Drawdown gate: current state unknown"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：无法判断"
+msgstr "Drawdown gate: cannot tell"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：正常"
+msgstr "Drawdown gate: OK"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：警戒"
+msgstr "Drawdown gate: warning"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸没在起作用"
+msgstr "Drawdown gate is not working"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "回看窗口（根）"
@@ -1589,6 +1621,10 @@ msgstr ""
 msgid "引擎成交"
 msgstr ""
 
+#: src/panels/run-center/StaleSnapshot.tsx
+msgid "引擎数据过期或连接断了。下面的状态、持仓、盈亏和计数是最后一次读到的（{at}），现在是什么样不确定。"
+msgstr "Engine data is stale or the connection dropped. The states, positions, PnL and counts below are as last read ({at}); what they are now is unknown."
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎未提供"
 msgstr "Not provided by the engine"
@@ -1604,6 +1640,14 @@ msgstr "Engine is not running"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没有发来策略库"
 msgstr "The engine sent no strategy library"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "引擎没有报回撤闸当前状态，不能确认有没有触发"
+msgstr "The engine reports no current gate status, so whether it has been hit is unknown"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "引擎没有报回撤闸状态，不能确认有没有闸。"
+msgstr "The engine reports no drawdown gate status, so whether there is a gate is unknown."
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "引擎没让启动，没给出原因。"
@@ -1638,10 +1682,18 @@ msgstr "No plans in the engine"
 msgid "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
 msgstr "The execution venue does not match {symbol}. Select another instrument."
 
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "当前回撤"
+msgstr "Drawdown"
+
 #. placeholder {0}: budget.drawdown
 #: src/panels/run-center/InstancesView.tsx
 msgid "当前回撤 {0}"
 msgstr "Drawdown now {0}"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "当前权益"
+msgstr "Equity"
 
 #: src/panels/run-center/strategy/activity.ts
 msgid "待撤"
@@ -2095,6 +2147,10 @@ msgstr "Duration"
 msgid "时间"
 msgstr "Time"
 
+#: src/panels/run-center/StaleSnapshot.tsx
+msgid "时间不明"
+msgstr "time unknown"
+
 #: src/panels/run-center/Channels.tsx
 msgid "显示"
 msgstr "Show"
@@ -2447,6 +2503,10 @@ msgstr ""
 #: src/panels/run-center/task-runs-model.ts
 msgid "没有可用的模型：{said}"
 msgstr ""
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "没有回撤闸"
+msgstr "No drawdown gate"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有回答"
@@ -3035,9 +3095,21 @@ msgstr "Account {0}"
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "Resuming will place orders on account {account}."
 
+#: src/panels/run-center/attention-model.ts
+msgid "账户回撤到停止线，已停止加仓；减仓和止损照常"
+msgstr "Account drawdown hit the stop line; adding positions is stopped, reducing and stops still work"
+
+#: src/panels/run-center/attention-model.ts
+msgid "账户回撤到警戒线"
+msgstr "Account drawdown hit the warning line"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"
 msgstr "Account limits"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "账户高点"
+msgstr "Peak equity"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "费用"
@@ -3361,6 +3433,10 @@ msgstr ""
 #: src/panels/run-center/strategy/analysis.ts
 msgid "部分成交"
 msgstr "Partially filled"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "配置的线：警戒线 {warn}%，停止线 {stop}%"
+msgstr "Configured lines: warning at {warn}%, stop at {stop}%"
 
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/RunCenterBody.tsx
