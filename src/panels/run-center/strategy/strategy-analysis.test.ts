@@ -5,7 +5,7 @@ import type { EngineFill, EngineSnapshot, EngineView } from '@katanaview/market/
 import { beforeAll, expect, it, vi } from 'vite-plus/test'
 import { closedReturns } from './closed-returns'
 import { engineInstances, strategyReview, strategyScope } from './analysis'
-import { instanceActivity, activityDay, activityWindow, inspectActivity, quantityText, averageText } from './activity'
+import { instanceActivity, inspectActivity, quantityText, averageText } from './activity'
 import {
   fillKey,
   fillSelection,
@@ -140,25 +140,6 @@ it('事件检查沿用查单和逐笔成交入口，网关拒单能从其他订�
   expect(target.pickFill).toHaveBeenCalledWith(beta.fills[0])
   expect(inspectActivity(reject, target)).toBe('journal')
   expect(target.pickOrder).toHaveBeenLastCalledWith(null)
-})
-
-it('按显示时区分日，事件按稳定身份选择，跨日更新和密集同秒成交不抢选', () => {
-  const [row] = engineInstances(view(), null)
-  const at = Date.UTC(2026, 11, 24, 15, 59, 59, 999)
-  row.orders[0].tsLast = at + 1
-  row.fills = Array.from({ length: 1000 }, (_, i) => ({
-    ...row.fills[0],
-    tradeId: String(i),
-    tsEvent: at,
-  }))
-  const { events } = instanceActivity(row)
-  const selected = events[250]
-  const day = activityDay(events, 'Asia/Shanghai', selected.id)
-  expect(day.current).toBe(selected)
-  expect(day.events).toHaveLength(1000)
-  expect(day.day).toBe('2026-12-24')
-  expect(activityDay(events, 'Asia/Shanghai', null).day).toBe('2026-12-25')
-  expect(activityDay(events, 'utc', selected.id).events).toHaveLength(1001)
 })
 
 it('回补成交不重复收费，缺费、零费、返佣和多币种各自保留，聚焦只汇总所选订单', () => {
@@ -387,18 +368,6 @@ it('实例切换后不跟随快照顺序，同号换执行端、账户或版本�
   expect(selectionFor([{ ...beta, account: 'other' }], chosen).selected).toBeNull()
   source.snapshot!.instances[1].catalogVersion = '2'
   expect(selectionFor(engineInstances(source, null), chosen).selected).toBeNull()
-})
-
-it('活动窗口覆盖首尾两次成交的整分钟，不把午夜、单笔与夏令时回拨压成同一瞬间', () => {
-  const start = Date.UTC(2026, 11, 24, 14, 34, 0, 23)
-  const end = Date.UTC(2026, 11, 24, 14, 38, 59, 999)
-  expect(activityWindow([{ at: end }, { at: start }], 'Asia/Shanghai')).toEqual([1354, 1359])
-  expect(activityWindow([{ at: Date.UTC(2026, 11, 24, 23, 59, 59) }], 'utc')).toEqual([1439, 1440])
-  expect(activityWindow([{ at: Date.UTC(2026, 11, 24) }], 'utc')).toEqual([0, 1])
-  expect(activityWindow([], 'utc')).toBeNull()
-  expect(
-    activityWindow([{ at: Date.UTC(2026, 10, 1, 6, 1) }, { at: Date.UTC(2026, 10, 1, 5, 58) }], 'America/New_York'),
-  ).toBeNull()
 })
 
 it('筛开仓订单仍能看完整一笔，不能捎带同账户的别的策略、缺口或别的品种', () => {

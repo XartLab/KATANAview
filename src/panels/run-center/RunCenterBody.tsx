@@ -53,9 +53,11 @@ import {
   workingOrders,
   versionLabel,
 } from './run-center-model'
+import { RunTimeline } from './timeline/RunTimeline'
 import { useEngineCurrent } from './AttentionList'
 import { DrawdownGate } from './DrawdownGate'
 import { EngineLocks } from './EngineLocks'
+import { DrawdownRulers } from './risk/DrawdownRulers'
 import { StaleSnapshot } from './StaleSnapshot'
 import { StopLeftovers, Unattended } from './StopLeftovers'
 import { unattended } from './leftovers-model'
@@ -134,9 +136,30 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const [lastSnapshot, setLastSnapshot] = useState(snapshot)
   if (snapshot && snapshot !== lastSnapshot) setLastSnapshot(snapshot)
   const attachTo = snapshot ?? (attachShown ? lastSnapshot : null)
-  const instances = snapshot && (
+  const timeline = {
+    store,
+    instances: snapshot?.instances.map((row) => row.id) ?? [],
+    onSelect: pickInstance,
+    linkId: ctx.instance?.group != null && ctx.sync?.crosshair ? ctx.instance.id : null,
+    locate:
+      ctx.instance?.group == null
+        ? undefined
+        : (symbol: string, from: number, to: number) => {
+            if (ctx.instance?.symbol !== symbol) ctx.dispatch({ type: 'symbol', symbol })
+            return ctx.dispatch({ type: 'showRange', symbol, from, to })
+          },
+  }
+  const instances = snapshot ? (
     <>
       <Unattended snapshot={snapshot} current={engineCurrent} />
+      <DrawdownRulers
+        snapshot={snapshot}
+        budgets={state.view?.budgets ?? {}}
+        current={engineCurrent}
+        now={now}
+        selected={selected}
+        onSelect={pickInstance}
+      />
       <InstancesView
         snapshot={snapshot}
         store={store}
@@ -148,9 +171,17 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         selected={selected}
         onSelect={pickInstance}
       />
-      {(snapshot.instances.length > 0 || hasSelection) && <StrategyPane view={view} />}
+      {snapshot.instances.length > 0 || hasSelection ? (
+        <StrategyPane view={view} timeline={timeline} />
+      ) : (
+        // 实例都删了，以前的记录还能回看。
+        <RunTimeline {...timeline} selected={null} />
+      )}
     </>
-  )
+  ) : state.view && state.view.link !== 'off' && !state.code ? (
+    // 引擎断着的时候正是要回看的时候：没有快照也给时间带。
+    <RunTimeline {...timeline} selected={null} />
+  ) : null
   // 没有引擎的数据、也不是协议不匹配这类真故障：没启动引擎不是故障，头上只写一行灰字，不用警示色，也不摆停止钮（#2355，监控首屏）。
   const idleKind = snapshot || light.led === 'danger' ? null : engineIdle(state)
   const idle = idleKind !== null
@@ -306,6 +337,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
             )}
             <StrategyPane
               view={view}
+              timeline={timeline}
               review={{
                 trips,
                 locate:

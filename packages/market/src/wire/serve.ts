@@ -39,6 +39,7 @@ import {
   type EngineOpInput,
   type EngineOpName,
 } from './engine.ts'
+import { HISTORY_MAX_RANGE_MS } from './engine-history.ts'
 import {
   isTradingOp,
   roleAllows,
@@ -178,6 +179,13 @@ const WHEN_CONGESTED: Partial<
   'account.watch': 'end',
   // 引擎的现状每一帧都是全量：只留最新。
   'engine.watch': () => 'view',
+}
+
+/** 引擎的运行记录；没有数据目录的服务不记。 */
+function engineHistory(host: EngineHost, { from, to }: EngineOpInput<'engine.history'>) {
+  if (!host.history) throw new WireError('unavailable', '这个服务没有数据目录，不记引擎的运行状态')
+  if (to < from || to - from > HISTORY_MAX_RANGE_MS) throw new WireError('invalid_request', '一次最多看 7 天的运行记录')
+  return host.history(from, to)
 }
 
 /** 数据源上的方法没有（能力声明说有，对象上却没有）：当作不支持，不当作内部错误。 */
@@ -623,56 +631,58 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         }
         inFlight += 1
         const run =
-          engine === 'engine.stop'
-            ? host.stop(stopReason((input as EngineOpInput<'engine.stop'>).reason))
-            : engine === 'engine.lock.release'
-              ? host.release(input as EngineOpInput<'engine.lock.release'>)
-              : engine === 'engine.instance.confirmBudget'
-                ? host.confirmBudget((input as EngineOpInput<'engine.instance.confirmBudget'>).id)
-                : engine === 'engine.instance.setBudget'
-                  ? host.setBudget(
-                      (input as EngineOpInput<'engine.instance.setBudget'>).id,
-                      (input as EngineOpInput<'engine.instance.setBudget'>).budget,
-                    )
-                  : engine === 'engine.instance.setLimits'
-                    ? host.setLimits(
-                        (input as EngineOpInput<'engine.instance.setLimits'>).id,
-                        input as EngineOpInput<'engine.instance.setLimits'>,
+          engine === 'engine.history'
+            ? engineHistory(host, input as EngineOpInput<'engine.history'>)
+            : engine === 'engine.stop'
+              ? host.stop(stopReason((input as EngineOpInput<'engine.stop'>).reason))
+              : engine === 'engine.lock.release'
+                ? host.release(input as EngineOpInput<'engine.lock.release'>)
+                : engine === 'engine.instance.confirmBudget'
+                  ? host.confirmBudget((input as EngineOpInput<'engine.instance.confirmBudget'>).id)
+                  : engine === 'engine.instance.setBudget'
+                    ? host.setBudget(
+                        (input as EngineOpInput<'engine.instance.setBudget'>).id,
+                        (input as EngineOpInput<'engine.instance.setBudget'>).budget,
                       )
-                    : engine === 'engine.instance.confirmLimits'
-                      ? host.confirmLimits(
-                          (input as EngineOpInput<'engine.instance.confirmLimits'>).id,
-                          (input as EngineOpInput<'engine.instance.confirmLimits'>).fields,
-                          (input as EngineOpInput<'engine.instance.confirmLimits'>).expected,
+                    : engine === 'engine.instance.setLimits'
+                      ? host.setLimits(
+                          (input as EngineOpInput<'engine.instance.setLimits'>).id,
+                          input as EngineOpInput<'engine.instance.setLimits'>,
                         )
-                      : engine === 'engine.instance.cancelLimits'
-                        ? host.cancelLimits(
-                            (input as EngineOpInput<'engine.instance.cancelLimits'>).id,
-                            (input as EngineOpInput<'engine.instance.cancelLimits'>).fields,
+                      : engine === 'engine.instance.confirmLimits'
+                        ? host.confirmLimits(
+                            (input as EngineOpInput<'engine.instance.confirmLimits'>).id,
+                            (input as EngineOpInput<'engine.instance.confirmLimits'>).fields,
+                            (input as EngineOpInput<'engine.instance.confirmLimits'>).expected,
                           )
-                        : engine === 'engine.preview'
-                          ? host.preview(input as EngineOpInput<'engine.preview'>)
-                          : engine === 'engine.catalog'
-                            ? host.catalog()
-                            : engine === 'engine.instance.create'
-                              ? host.create(input as EngineOpInput<'engine.instance.create'>)
-                              : engine === 'engine.instance.setParams'
-                                ? host.setParams(
-                                    (input as EngineOpInput<'engine.instance.setParams'>).id,
-                                    (input as EngineOpInput<'engine.instance.setParams'>).params,
-                                  )
-                                : engine === 'engine.instance.adoptPosition' ||
-                                    engine === 'engine.instance.leavePosition'
-                                  ? host.claim(
-                                      ENGINE_CLAIM_OPS[engine],
-                                      (input as EngineOpInput<typeof engine>).id,
-                                      (input as EngineOpInput<typeof engine>).positions,
+                        : engine === 'engine.instance.cancelLimits'
+                          ? host.cancelLimits(
+                              (input as EngineOpInput<'engine.instance.cancelLimits'>).id,
+                              (input as EngineOpInput<'engine.instance.cancelLimits'>).fields,
+                            )
+                          : engine === 'engine.preview'
+                            ? host.preview(input as EngineOpInput<'engine.preview'>)
+                            : engine === 'engine.catalog'
+                              ? host.catalog()
+                              : engine === 'engine.instance.create'
+                                ? host.create(input as EngineOpInput<'engine.instance.create'>)
+                                : engine === 'engine.instance.setParams'
+                                  ? host.setParams(
+                                      (input as EngineOpInput<'engine.instance.setParams'>).id,
+                                      (input as EngineOpInput<'engine.instance.setParams'>).params,
                                     )
-                                  : host.instance(
-                                      ENGINE_INSTANCE_OPS[engine],
-                                      (input as EngineOpInput<'engine.instance.pause'>).id,
-                                      stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
-                                    )
+                                  : engine === 'engine.instance.adoptPosition' ||
+                                      engine === 'engine.instance.leavePosition'
+                                    ? host.claim(
+                                        ENGINE_CLAIM_OPS[engine],
+                                        (input as EngineOpInput<typeof engine>).id,
+                                        (input as EngineOpInput<typeof engine>).positions,
+                                      )
+                                    : host.instance(
+                                        ENGINE_INSTANCE_OPS[engine],
+                                        (input as EngineOpInput<'engine.instance.pause'>).id,
+                                        stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
+                                      )
         run.then(
           (result) => {
             inFlight -= 1

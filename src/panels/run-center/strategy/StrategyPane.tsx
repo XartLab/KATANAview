@@ -13,8 +13,8 @@ import { formatDateTime, formatIso, formatTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { fillKey, instanceKey, matchesOrder, orderKey } from './selection'
-import { averageText, instanceActivity, orderStatus, quantityText } from './activity'
-import { ActivityTimeline } from './ActivityTimeline'
+import { averageText, inspectActivity, instanceActivity, orderStatus, quantityText } from './activity'
+import { RunTimeline, type RunTimelineProps } from '../timeline/RunTimeline'
 import { InstanceReturns, type InstanceReview } from './InstanceReturns'
 import type { AuditRow, BoardFill, BoardOrder, StrategyView } from './types'
 import './views.css'
@@ -246,20 +246,25 @@ function Fills({ view }: { view: StrategyView }) {
               />
             ),
           },
-          {
-            id: 'slip',
-            label: t`滑点 bp`,
-            width: 60,
-            align: 'end',
-            text: (r) => costs.get(r)?.bps ?? t`缺基准价`,
-            tone: (r) => costs.get(r)?.tone,
-            title: (r) => {
-              const cost = costs.get(r)
-              if (cost?.bps == null) return t`没有可核实的订单到达价，无法计算滑点`
-              const hint = t`正值为不利滑点，负值为有利滑点`
-              return cost.rawBps == null ? hint : `${cost.rawBps} bp · ${hint}`
-            },
-          },
+          // 引擎的单没有到达价，算不出滑点；一笔都没有时不摆这一列。
+          ...(fills.some((fill) => costs.get(fill)?.bps != null)
+            ? [
+                {
+                  id: 'slip',
+                  label: t`滑点 bp`,
+                  width: 60,
+                  align: 'end',
+                  text: (r) => costs.get(r)?.bps ?? t`缺基准价`,
+                  tone: (r) => costs.get(r)?.tone,
+                  title: (r) => {
+                    const cost = costs.get(r)
+                    if (cost?.bps == null) return t`没有可核实的订单到达价，无法计算滑点`
+                    const hint = t`正值为不利滑点，负值为有利滑点`
+                    return cost.rawBps == null ? hint : `${cost.rawBps} bp · ${hint}`
+                  },
+                } satisfies ListColumn<BoardFill>,
+              ]
+            : []),
           {
             id: 'fees',
             label: t`费用`,
@@ -325,7 +330,15 @@ function Audit({ view, auditId }: { view: StrategyView; auditId?: string | null 
   )
 }
 
-export function StrategyPane({ view, review }: { view: StrategyView; review?: InstanceReview }) {
+export function StrategyPane({
+  view,
+  review,
+  timeline,
+}: {
+  view: StrategyView
+  review?: InstanceReview
+  timeline: Omit<RunTimelineProps, 'selected'>
+}) {
   const { t } = useLingui()
   const zone = useDisplayZone()
   const [tab, setTab] = useState(review?.trips.some((trip) => trip.status === 'closed') ? 'returns' : 'activity')
@@ -335,9 +348,12 @@ export function StrategyPane({ view, review }: { view: StrategyView; review?: In
   const activity = useMemo(() => selected && instanceActivity(selected), [selected])
   if (!selected || !activity)
     return (
-      <p className="kc-run-empty" role="status">
-        {view.empty || t`请选择策略实例`}
-      </p>
+      <>
+        <p className="kc-run-empty" role="status">
+          {view.empty || t`请选择策略实例`}
+        </p>
+        <RunTimeline {...timeline} selected={null} />
+      </>
     )
   const key = instanceKey(selected)
   const eventId = picked?.key === key ? picked.id : null
@@ -387,7 +403,7 @@ export function StrategyPane({ view, review }: { view: StrategyView; review?: In
       )}
       <TabsList variant="line" aria-label={t`实例明细`}>
         {review && <TabsTrigger value="returns">{t`盈亏`}</TabsTrigger>}
-        <TabsTrigger value="activity">{t`事件`}</TabsTrigger>
+        <TabsTrigger value="activity">{t`时间带`}</TabsTrigger>
         {panes.map(({ id, label }) => (
           <TabsTrigger key={id} value={id}>
             {label}
@@ -400,14 +416,19 @@ export function StrategyPane({ view, review }: { view: StrategyView; review?: In
         </TabsContent>
       )}
       <TabsContent value="activity">
-        <ActivityTimeline
-          key={key}
-          events={activity.events}
-          missing={activity.missing}
-          picked={eventId}
-          pick={(id) => setPicked({ key, id })}
-          view={view}
-          open={setTab}
+        <RunTimeline
+          {...timeline}
+          selected={selected.id}
+          timeline={{
+            events: activity.events,
+            missing: activity.missing,
+            picked: eventId,
+            pick: (id) => setPicked({ key, id }),
+            inspect: (event) => {
+              setPicked({ key, id: event.id })
+              setTab(inspectActivity(event, view))
+            },
+          }}
         />
       </TabsContent>
       {panes.map(({ id, Pane }) => (

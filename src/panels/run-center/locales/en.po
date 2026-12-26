@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "、"
+msgstr ", "
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "、请引擎停下"
 msgstr ", asked the engine to stop"
@@ -14,6 +19,11 @@ msgstr ", asked the engine to stop"
 #: src/panels/run-center/run-center-model.ts
 msgid "；"
 msgstr "; "
+
+#. placeholder {0}: formatTimeOrDateTime(leg.priceTs, now, zone)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "（{0} 的价）"
+msgstr "({0} price)"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "（事件按整个实例显示）"
@@ -33,6 +43,24 @@ msgstr "{0} · Ledger"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "{0} · 成交均价 {1}"
 msgstr "{0} · Avg fill price {1}"
+
+#. placeholder {0}: amount(equity.equity)
+#. placeholder {1}: equity.currency ?? ''
+#. placeholder {2}: clock(equity.at)
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "{0} {1}（{2}）"
+msgstr "{0} {1} ({2})"
+
+#. placeholder {0}: blockName(kind)
+#. placeholder {1}: durationText(ms)
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "{0} {count} 段 {1}"
+msgstr "{0} · {count}× · {1}"
+
+#. placeholder {0}: metricName(metric, target)
+#: src/panels/run-center/alert-forms-model.ts
+msgid "{0} ≥ {threshold} 毫秒"
+msgstr "{0} ≥ {threshold} ms"
 
 #. placeholder {0}: rows.length
 #: src/panels/run-center/InstancesView.tsx
@@ -65,6 +93,24 @@ msgstr "{0} h {1} min"
 msgid "{0} 小时前"
 msgstr "{0} h ago"
 
+#. placeholder {0}: first.id
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0} 已经碰线"
+msgstr "{0} has hit its line"
+
+#. placeholder {0}: signed(move)
+#. placeholder {1}: money(used)
+#. placeholder {2}: money(stop - used)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0} 时回撤 {1}，还差 {2}"
+msgstr "At {0}: drawdown {1}, {2} left"
+
+#. placeholder {0}: signed(move)
+#. placeholder {1}: money(used)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0} 时碰线，回撤 {1}"
+msgstr "At {0}: hits the line, drawdown {1}"
+
 #. placeholder {0}: activity.missing
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "{0} 条缺少有效时间，未上轴"
@@ -76,10 +122,26 @@ msgstr "Missing a valid timestamp and excluded from the timeline: {0}"
 msgid "{0} 步 / {1} token"
 msgstr "{0} steps / {1} tokens"
 
+#. placeholder {0}: band.id
+#. placeholder {1}: rows.length
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "{0} 没在正常跑的 {1} 段"
+msgstr "{0}: {1} stretches not running normally"
+
+#. placeholder {0}: row.unpriced.join(t`、`)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0} 没有价格，回撤可能偏小"
+msgstr "{0} has no price; drawdown may read low"
+
 #. placeholder {0}: instance.id
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "{0} 的参数"
 msgstr "Parameters of {0}"
+
+#. placeholder {0}: row.id
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0} 的回撤"
+msgstr "Drawdown of {0}"
 
 #. placeholder {0}: age.value
 #: src/panels/run-center/MonitorView.tsx
@@ -98,10 +160,35 @@ msgstr "{0} trades"
 msgid "{0} 笔 · {1} {2}"
 msgstr "{0} fills · {1} {2}"
 
+#. placeholder {0}: band.id
+#. placeholder {1}: readingText(readingAt(history, band.history, cursor))
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "{0}：{1}"
+msgstr "{0}: {1}"
+
 #. placeholder {0}: names[dimension]
 #: src/panels/run-center/MonitorView.tsx
 msgid "{0}：{label}"
 msgstr "{0}: {label}"
+
+#. placeholder {0}: decisionText(decision.decision)
+#. placeholder {1}: clock(decision.at)
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "{0}（{1} 起）"
+msgstr "{0} (since {1})"
+
+#. placeholder {0}: amount(pnl.unrealized)
+#. placeholder {0}: failure.text
+#. placeholder {1}: clock(failure.at)
+#. placeholder {1}: clock(pnl.at)
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "{0}（{1}）"
+msgstr "{0} ({1})"
+
+#. placeholder {0}: band.id
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "{0}（引擎里已经没有了）"
+msgstr "{0} (no longer in the engine)"
 
 #. placeholder {0}: property ? paramLabel(key, property) : key
 #: src/panels/run-center/run-center-model.ts
@@ -132,13 +219,29 @@ msgstr "{count} h"
 msgid "{count} 笔已平仓"
 msgstr "Closed trades: {count}"
 
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "{days} 天"
+msgstr "{days} d"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "{days} 天 {hours} 小时"
 msgstr "{days} d {hours} h"
 
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "{days} 天 {left} 小时"
+msgstr "{days} d {left} h"
+
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "{hours} 小时"
+msgstr "{hours} h"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "{hours} 小时 {minutes} 分钟"
 msgstr "{hours} h {minutes} min"
+
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "{hours} 小时 {rest} 分"
+msgstr "{hours} h {rest} min"
 
 #: src/panels/run-center/AttentionList.tsx
 msgid "{id} 上有认不出来源的仓位，等你认领（下面的回答对全部条目一起生效）"
@@ -201,6 +304,10 @@ msgstr "{instrumentId} · {direction} · quantity {size} · average price {avgPr
 msgid "{label}：{from} → {to}"
 msgstr "{label}: {from} → {to}"
 
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "{minutes} 分"
+msgstr "{minutes} min"
+
 #. placeholder {0}: seconds % 60
 #: src/panels/run-center/task-runs-model.ts
 msgid "{minutes} 分 {0} 秒"
@@ -209,14 +316,6 @@ msgstr "{minutes} min {0} s"
 #: src/panels/run-center/run-center-model.ts
 msgid "{minutes} 分钟"
 msgstr "{minutes} min"
-
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
-msgid "{n} 条"
-msgstr "{n} items"
-
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
-msgid "{n} 条事件"
-msgstr "{n} events"
 
 #. placeholder {0}: instance.id
 #: src/panels/run-center/InstancesView.tsx
@@ -235,6 +334,19 @@ msgstr "{name} loosened to {value}: cooldown over, expires unless confirmed with
 msgid "{name} 放宽到 {value}：还有 {left} 才能确认"
 msgstr "{name} loosened to {value}: {left} until it can be confirmed"
 
+#. placeholder {0}: reading.reason.replace(/^[A-Z][A-Z_]+:\s*/, '')
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "{name}，不能开仓：{0}"
+msgstr "{name}, cannot open: {0}"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "{name}，引擎没说能不能开仓"
+msgstr "{name}; engine did not say whether it can open"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "{name}，能开仓"
+msgstr "{name}, can open"
+
 #: src/panels/run-center/InstancesView.tsx
 msgid "{name}实例"
 msgstr "{name} instance"
@@ -244,6 +356,7 @@ msgid "{researchBlock}，恢复后才能启动。填好的内容都留着。"
 msgstr "{researchBlock}. You can start once it recovers; everything you filled in is kept."
 
 #: src/panels/run-center/task-runs-model.ts
+#: src/panels/run-center/timeline/timeline-model.ts
 msgid "{seconds} 秒"
 msgstr "{seconds} s"
 
@@ -277,12 +390,17 @@ msgid "{what}（当前回撤 {pct}%）"
 msgstr "{what} (drawdown {pct}%)"
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "1 小时"
 msgstr "1 hour"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "15 分钟"
 msgstr "15 minutes"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "24 小时"
+msgstr "24-hour"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "4 小时"
@@ -295,6 +413,14 @@ msgstr "errors in 5 min ≥ {threshold}"
 #: src/panels/run-center/MonitorView.tsx
 msgid "5 分钟错误 {errors}"
 msgstr "Errors in 5 min {errors}"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "6 小时"
+msgstr "6 hours"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "7 天"
+msgstr "7 days"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "A 股复盘模板"
@@ -357,9 +483,17 @@ msgstr "This is the text as sent; the channel renders the formatting."
 msgid "不会下单"
 msgstr "No order will be sent"
 
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "不到 1 秒"
+msgstr "under 1 s"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
 msgstr "Not one of the allowed options"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "不知道"
+msgstr "Unknown"
 
 #. placeholder {0}: most[1]
 #: src/panels/run-center/run-center-model.ts
@@ -382,7 +516,6 @@ msgstr "The strategy may close these positions afterwards"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "买"
 msgstr "Buy"
 
@@ -390,14 +523,6 @@ msgstr "Buy"
 #: src/panels/run-center/task-runs-model.ts
 msgid "事件"
 msgstr "Event"
-
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
-msgid "事件区间"
-msgstr "Fit events"
-
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
-msgid "事件日期"
-msgstr "Event date"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "事件流"
@@ -452,9 +577,12 @@ msgid "今日成交"
 msgstr "Today's fills"
 
 #: src/panels/run-center/InstancesView.tsx
-#: src/panels/run-center/MonitorView.tsx
 msgid "今日盈亏"
 msgstr "Today's P&L"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "今日盈亏（不含隔夜仓）"
+msgstr "Today's P&L (excludes overnight positions)"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "从现在起静默"
@@ -462,6 +590,7 @@ msgstr "Silence from now"
 
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/StopLeftovers.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "仓位"
 msgstr "Positions"
 
@@ -517,6 +646,11 @@ msgstr "Price alerts, monitoring rules and silences; channels are in Settings �
 #: src/panels/run-center/MonitorView.tsx
 msgid "价格提醒、监控规则与静默"
 msgstr "Price alerts, monitoring rules and silences"
+
+#. placeholder {0}: durationText(row.staleFor)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "价格过期 {0}，算不出还能走多少"
+msgstr "Price is {0} old; cannot tell how far it can move"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "任务"
@@ -596,6 +730,14 @@ msgstr "Margin"
 msgid "保证金上限（1 倍杠杆）"
 msgstr "Margin upper bound (1x leverage)"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "假如持仓一起涨跌"
+msgstr "If all positions move by"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "假如持仓一起涨跌百分之几"
+msgstr "Percent move applied to all positions"
+
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "停下后没有策略再管这些仓位，止损不会再移动，只剩已经挂着的单。"
 msgstr "After stopping no strategy manages these positions. Stops will not move; only the orders already placed remain."
@@ -649,10 +791,6 @@ msgstr "Entry"
 msgid "入账"
 msgstr "Booked"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
-msgid "全天"
-msgstr "Full day"
-
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "全屏"
 msgstr "Full screen"
@@ -681,10 +819,6 @@ msgstr "Off"
 msgid "关掉后策略不再运行、不再管仓位；已经挂在交易所的止损仍在。"
 msgstr "Strategies stop running and no longer manage positions. Stops already resting on the exchange stay."
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
-msgid "关联"
-msgstr "Reference"
-
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "关闭"
 msgstr "Close"
@@ -705,17 +839,31 @@ msgstr "Other"
 msgid "其他 {n} 项"
 msgstr "Other ({n})"
 
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "其他原因"
+msgstr "Other reason"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "其他币种费用未折算"
 msgstr "Fees in other currencies, unconverted"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
-msgid "内容"
-msgstr "content"
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "再涨 {pct}% 碰线"
+msgstr "hits the line {pct}% higher"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "再跌 {pct}% 碰线"
+msgstr "hits the line {pct}% lower"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
 msgstr "Low"
+
+#. placeholder {0}: first.id
+#. placeholder {1}: breachText(first)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "最先碰线：{0}，{1}"
+msgstr "First to hit: {0}, {1}"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "最后一次读到的仓位和挂单（停止不会平仓）："
@@ -892,7 +1040,6 @@ msgstr "Max notional per order"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "卖"
 msgstr "Sell"
 
@@ -1057,6 +1204,11 @@ msgstr "May use write tools (Pending only)"
 msgid "台账成交"
 msgstr "Ledger fill"
 
+#. placeholder {0}: durationText(summary.unknown)
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "各实例合计不知道 {0}"
+msgstr "Unknown {0}, all instances added up"
+
 #. placeholder {0}: item.count
 #: src/panels/run-center/Channels.tsx
 msgid "合并了 {0} 条"
@@ -1136,6 +1288,21 @@ msgstr "Symbol / time"
 msgid "品种要单独给"
 msgstr "the instrument is set separately"
 
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "回到现在"
+msgstr "Back to now"
+
+#. placeholder {0}: money(line.used)
+#. placeholder {1}: money(line.stop)
+#. placeholder {2}: money(line.remaining)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "回撤 {0} / {1}{unit}，还差 {2}（{share}）"
+msgstr "Drawdown {0} / {1}{unit}, {2} left ({share})"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "回撤也是按这个过期的价算的，可能不准"
+msgstr "The drawdown also uses this old price and may be off"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "回撤占线"
 msgstr "Drawdown vs limit"
@@ -1148,6 +1315,10 @@ msgstr "Drawdown: {percent}% of limit"
 #: src/panels/run-center/InstancesView.tsx
 msgid "回撤暂时量不全：{0} 还没有浮动盈亏"
 msgstr "Drawdown is incomplete for now: no unrealized P&L yet for {0}"
+
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "回撤碰线"
+msgstr "Drawdown line hit"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线"
@@ -1194,6 +1365,7 @@ msgid "回补完成后"
 msgstr "After backfill completes"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "图上查看"
 msgstr "Show on chart"
 
@@ -1204,6 +1376,10 @@ msgstr "Chart"
 #: src/panels/run-center/MonitorView.tsx
 msgid "在线"
 msgstr "Online"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "在跑的时候没被拦过"
+msgstr "Never blocked while running"
 
 #: src/panels/run-center/Channels.tsx
 msgid "地址去哪拿"
@@ -1216,6 +1392,21 @@ msgstr "The address works like a password. It is kept only in the local vault."
 #: src/panels/run-center/Channels.tsx
 msgid "地址读不出来"
 msgstr "Cannot read the address"
+
+#. placeholder {0}: money(leg.stop.price)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "场上止损 {0}"
+msgstr "Working stop {0}"
+
+#. placeholder {0}: money(leg.stop.price)
+#. placeholder {1}: leg.stop.distancePct
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "场上止损 {0}，离现价 {1}%"
+msgstr "Working stop {0}, {1}% from price"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "场上没有止损单"
+msgstr "No working stop order"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "场所"
@@ -1248,11 +1439,16 @@ msgid "复盘品种"
 msgstr "Instrument to review"
 
 #: src/panels/run-center/ClaimConfirm.tsx
+#: src/panels/run-center/risk/DrawdownRulers.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "多"
 msgstr "Long"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "多空抵平，一起涨跌不碰线"
+msgstr "Long and short offset; a shared move never hits the line"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "多空都做"
@@ -1341,10 +1537,6 @@ msgstr "Instance {id} stops and cannot be resumed from here afterwards."
 msgid "实例 {id} 恢复运行。"
 msgstr "Instance {id} resumes running."
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
-msgid "实例事件时间线"
-msgstr "Instance timeline"
-
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例仓位未同步"
 msgstr "Instance positions not synced"
@@ -1430,6 +1622,10 @@ msgstr "Send {name} to instance {id}"
 #: src/panels/run-center/Channels.tsx
 msgid "对话"
 msgstr "Chat"
+
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "对账没完"
+msgstr "Reconciling"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "导出 CSV"
@@ -1613,6 +1809,14 @@ msgstr "Market"
 msgid "帧格式"
 msgstr "Frame format"
 
+#: src/panels/run-center/alert-forms-model.ts
+msgid "帧间隔 p95"
+msgstr "frame gap p95"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "帧间隔 P95"
+msgstr "Frame gap P95"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "干预记录"
 msgstr "Interventions"
@@ -1640,10 +1844,6 @@ msgstr "Latency p95"
 #: src/panels/run-center/MonitorView.tsx
 msgid "延迟 P95"
 msgstr "Latency P95"
-
-#: src/panels/run-center/alert-forms-model.ts
-msgid "延迟 p95 ≥ {threshold} 毫秒"
-msgstr "latency p95 ≥ {threshold} ms"
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "建议值，可改"
@@ -1711,6 +1911,10 @@ msgstr "The engine cancels unfilled entry orders and then stops. Stop-loss and t
 msgid "引擎停住了：{halted}"
 msgstr "Engine halted: {halted}"
 
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "引擎停着"
+msgstr "Engine halted"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎原始记录"
 msgstr "Raw engine records"
@@ -1771,6 +1975,10 @@ msgstr "The engine did not confirm the stop ({at}): {message}. It may still be r
 msgid "引擎没在运行"
 msgstr "Engine is not running"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "引擎没报回撤线，面板也没设：{silent}"
+msgstr "Engine reports no drawdown line and none is set here: {silent}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没有发来策略库"
 msgstr "The engine sent no strategy library"
@@ -1791,6 +1999,10 @@ msgstr "The engine gave no reason"
 msgid "引擎没有这个策略的预估，两项限额自己填好再启动。"
 msgstr "The engine has no estimate for this strategy. Fill in both limits yourself, then start."
 
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "引擎没给"
+msgstr "Not reported by the engine"
+
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "引擎没给出预估，先不能启动：{message}"
 msgstr "The engine gave no estimate, so the strategy cannot start yet: {message}"
@@ -1803,6 +2015,15 @@ msgstr "The engine refused to start and gave no reason."
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "引擎没让启动：{0}"
 msgstr "The engine refused to start: {0}"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "引擎没说能不能开仓"
+msgstr "Engine does not say whether it can open"
+
+#. placeholder {0}: durationText(untold)
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "引擎没说能不能开仓 {0}"
+msgstr "Engine did not say whether it can open: {0}"
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "引擎没说这是不是真钱账户，分不清：真钱账户要先冷却、期满再确认一次才生效，模拟账户确认后立刻生效。"
@@ -1826,9 +2047,18 @@ msgstr "Not among the engine's instruments"
 msgid "引擎的策略清单里没有 {0}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。"
 msgstr "The engine's strategy list does not include {0}. Update k-atana to a version that has it, restart the engine, then click Start again."
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "引擎的线，碰了只许减仓"
+msgstr "Engine line; reduce-only once hit"
+
 #: src/panels/run-center/strategy/analysis.ts
 msgid "引擎订单"
 msgstr "Engine order"
+
+#. placeholder {0}: percent(summary.canOpen)
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "引擎说得出的时间里 {0} 能开仓"
+msgstr "Could open {0} of the time the engine reported on"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "引擎里没有实例"
@@ -1837,6 +2067,10 @@ msgstr "The engine has no instances"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎里没有计划"
 msgstr "No plans in the engine"
+
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "引擎里没有这个实例"
+msgstr "Instance not in the engine"
 
 #. placeholder {0}: entry.version
 #: src/panels/run-center/run-center-model.ts
@@ -1850,6 +2084,10 @@ msgstr "The engine's strategy differs from the backtest:"
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎锁（{lock}）"
 msgstr "Engine lock ({lock})"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "归零"
+msgstr "Reset"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
@@ -1875,6 +2113,14 @@ msgstr "Daily loss line hit: target position set to zero (an exit order is sent 
 #: src/panels/run-center/run-center-model.ts
 msgid "当日亏损锁"
 msgstr "Daily loss lock"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "往前"
+msgstr "Earlier"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "往后"
+msgstr "Later"
 
 #: src/panels/run-center/strategy/activity.ts
 msgid "待撤"
@@ -1907,6 +2153,10 @@ msgstr "The snapshot is stale or unavailable, so what stays after stopping is un
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "怎么启动"
 msgstr "How to start"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "怎么算的"
+msgstr "How this is worked out"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "怎么配"
@@ -1945,7 +2195,6 @@ msgstr "Filled {0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/activity.ts
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
 #: src/panels/run-center/strategy/analysis.ts
 msgid "成交"
 msgstr "Fills"
@@ -2017,6 +2266,10 @@ msgstr "Find chats"
 msgid "把 {id} 上认不出来源的仓记到策略名下"
 msgstr "Record the positions of unknown origin on {id} under the strategy"
 
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "把运行中心和一张图表联动后，点一段就能在图上看那段 K 线。"
+msgstr "Link Run Center with a chart, then click a stretch to see its bars."
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "报告先进收件箱再推；静默期里不推。"
 msgstr "The report goes to the inbox first, then is pushed; nothing is pushed during a silence."
@@ -2025,7 +2278,6 @@ msgstr "The report goes to the inbox first, then is pushed; nothing is pushed du
 msgid "报告推送"
 msgstr "Report pushes"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
 #: src/panels/run-center/strategy/analysis.ts
 msgid "拒单"
 msgstr "Order rejected"
@@ -2033,6 +2285,12 @@ msgstr "Order rejected"
 #: src/panels/run-center/RejectedOrders.tsx
 msgid "拦在"
 msgstr "Stopped at"
+
+#. placeholder {0}: blockName(top.kind)
+#. placeholder {1}: durationText(top.ms)
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "拦得最久：{0} {1}"
+msgstr "Blocked longest by: {0} {1}"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "持仓"
@@ -2042,6 +2300,10 @@ msgstr "Open interest"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "持仓 {0}"
 msgstr "Positions {0}"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "持仓没有价格、不知道是几点的价，或不是 U 本位，算不出还能走多少"
+msgstr "Position has no price, no price time, or is not linear; cannot tell how far price can move"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "持仓量"
@@ -2059,6 +2321,10 @@ msgstr "{working} working"
 #: src/panels/run-center/run-center-model.ts
 msgid "挂载实例"
 msgstr "Attach instance"
+
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "指标没热好"
+msgstr "Warming up"
 
 #. placeholder {0}: formatDateTime(basis.syncedAt)
 #: src/panels/run-center/task-runs-model.ts
@@ -2165,7 +2431,6 @@ msgstr "Alert views"
 msgid "搜索提醒"
 msgstr "Search alerts"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
 #: src/panels/run-center/strategy/analysis.ts
 msgid "撤单"
 msgstr "Cancel order"
@@ -2187,6 +2452,10 @@ msgstr "Canceled orders"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "操作"
 msgstr "Actions"
+
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "收不到引擎"
+msgstr "No contact with the engine"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "收盘后（A 股交易日 15:05 上海）"
@@ -2275,6 +2544,10 @@ msgstr "Loosen budget"
 msgid "放行"
 msgstr "Allowed"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "数据旧了，下面是最后一帧"
+msgstr "Data is stale; showing the last frame"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "数据源"
 msgstr "Data source"
@@ -2355,7 +2628,6 @@ msgstr "Duration"
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunLog.tsx
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "时间"
 msgstr "Time"
@@ -2363,6 +2635,10 @@ msgstr "Time"
 #: src/panels/run-center/StaleSnapshot.tsx
 msgid "时间不明"
 msgstr "time unknown"
+
+#: src/panels/run-center/strategy/StrategyPane.tsx
+msgid "时间带"
+msgstr "Timeline"
 
 #: src/panels/run-center/AttentionList.tsx
 msgid "是我自己的，别动"
@@ -2390,10 +2666,6 @@ msgstr "Show the latest {EVENTS_MAX} ({beyond} more not shown)"
 msgid "暂停"
 msgstr "Pause"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
-msgid "暂无事件"
-msgstr "No events yet"
-
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "暂无可归属的审计记录"
 msgstr "No audit records can be attributed yet"
@@ -2402,11 +2674,11 @@ msgstr "No audit records can be attributed yet"
 msgid "暂无可核对的已平仓交易"
 msgstr "No verified closed trades"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "暂无带有效时间的事件"
 msgstr "No events with valid timestamps"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "暂无订单、成交或拒单"
 msgstr "No orders, fills or rejections"
 
@@ -2423,15 +2695,11 @@ msgstr "More actions"
 msgid "更换"
 msgstr "Change"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
-msgid "更新"
-msgstr "Update"
-
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "更早"
 msgstr "Earlier"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "更晚"
 msgstr "Later"
 
@@ -2446,6 +2714,11 @@ msgstr "Some orders have no running strategy."
 #: src/panels/run-center/MonitorView.tsx
 msgid "有缺口"
 msgstr "Has gaps"
+
+#. placeholder {0}: percent(summary.canOpen)
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "有记录的时间里 {0} 能开仓"
+msgstr "Could open {0} of recorded time"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "服务"
@@ -2541,6 +2814,10 @@ msgstr "The bot has not received any message yet. Send it one in Telegram, then 
 msgid "权益下不了一个最小单位，至少要 {minEquity} {unit}"
 msgstr "Equity cannot open one minimum order; at least {minEquity} {unit} is needed"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "杠杆引擎没给"
+msgstr "Leverage not reported by the engine"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "来源"
 msgstr "Source"
@@ -2557,11 +2834,11 @@ msgstr "Searching…"
 msgid "查看"
 msgstr "View"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "查看审计"
 msgstr "View audit"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "查看成交"
 msgstr "View fills"
 
@@ -2569,7 +2846,7 @@ msgstr "View fills"
 msgid "查看所选实例的盈亏、订单和成交"
 msgstr "Review P&L, orders and fills for the selected instance"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "查看订单"
 msgstr "View order"
 
@@ -2607,6 +2884,7 @@ msgstr "Stop price"
 msgid "止损价 {stopPrice}"
 msgstr "Stop price {stopPrice}"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "止损单挂在场上"
 msgstr "A stop order is working at the venue"
@@ -2614,6 +2892,11 @@ msgstr "A stop order is working at the venue"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损已上移"
 msgstr "Stop trailed by"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+#: src/panels/run-center/run-center-model.ts
+msgid "止损已发出，等交易所确认"
+msgstr "Stop sent, waiting for the venue to confirm"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "止盈"
@@ -2671,6 +2954,10 @@ msgstr "Reading the engine's strategy library…"
 #: src/panels/run-center/MonitorView.tsx
 msgid "正在读监控"
 msgstr "Reading monitoring"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "正在读运行记录…"
+msgstr "Reading run history…"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "正在连引擎"
@@ -2763,6 +3050,8 @@ msgid "没有仓位"
 msgstr "No positions"
 
 #: src/panels/run-center/EnginePnl.tsx
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "没有价格"
 msgstr "no price"
 
@@ -2832,6 +3121,10 @@ msgstr "No matching alerts"
 msgid "没有订单"
 msgstr "No orders"
 
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "没有记录（服务没在记）"
+msgstr "No record (service was not recording)"
+
 #: src/panels/run-center/RunPushes.tsx
 #: src/panels/run-center/TaskForm.tsx
 msgid "没有连上本机服务"
@@ -2867,6 +3160,10 @@ msgstr "Test send failed ({0})"
 msgid "没能预览（{0}）"
 msgstr "Preview failed ({0})"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "没设回撤线：{unset}"
+msgstr "No drawdown line: {unset}"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "波动率窗口（根）"
 msgstr "Volatility window (bars)"
@@ -2896,6 +3193,10 @@ msgstr "Total unrealized PnL"
 #: src/panels/run-center/AccountPnl.tsx
 msgid "浮动盈亏合计：没有持仓"
 msgstr "Total unrealized PnL: no positions"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "浮盈"
+msgstr "Unrealized P&L"
 
 #: src/panels/run-center/InstancePositions.tsx
 msgid "浮盈不分策略：引擎只给了品种合计"
@@ -2953,6 +3254,7 @@ msgstr "Slippage bp"
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "状态"
 msgstr "Status"
 
@@ -2964,7 +3266,7 @@ msgstr "State: {stateText}"
 msgid "状态不明"
 msgstr "Unknown"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
+#: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "现在"
 msgstr "Now"
 
@@ -3032,11 +3334,14 @@ msgstr "Pre-market brief (08:30)"
 msgid "看什么"
 msgstr "Metric"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
-msgid "看时间轴"
-msgstr "Show timeline"
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "看哪一刻"
+msgstr "Moment to inspect"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "看多长时间"
+msgstr "Time range"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "看表"
 msgstr "Show table"
@@ -3117,7 +3422,35 @@ msgstr "Confirm releasing this engine lock"
 msgid "确认账户、品种和参数"
 msgstr "Check account, symbol and parameters"
 
+#. placeholder {0}: Math.abs(row.breachPct).toFixed(2)
+#. placeholder {1}: money(line.remaining)
+#. placeholder {2}: money(Math.abs(row.exposure ?? 0))
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "碰线幅度 {0}% = 还差 {1} ÷ 净持仓价值 {2}"
+msgstr "Move to the line {0}% = {1} left ÷ net position value {2}"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "碰线的涨跌幅按现在的净持仓算，所有持仓同一个幅度，不含手续费和资金费。"
+msgstr "Moves are based on the current net position, with the same percent move for all holdings, excluding fees and funding."
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "碰过线，只许减仓，解锁才恢复"
+msgstr "Hit the line: reduce only until you unlock it"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "碰过线，叫它暂停了，引擎还没停下，仍可能下单"
+msgstr "Hit its line; pause requested but the engine has not stopped and may still trade"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "碰过线，已暂停"
+msgstr "Hit the line: paused"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "离回撤线还有多远"
+msgstr "Distance to drawdown line"
+
 #: src/panels/run-center/ClaimConfirm.tsx
+#: src/panels/run-center/risk/DrawdownRulers.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
@@ -3125,8 +3458,17 @@ msgid "空"
 msgstr "Short"
 
 #: src/panels/run-center/InstancePositions.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "空仓"
 msgstr "Flat"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "空仓，价格怎么走都不碰线"
+msgstr "Flat; no price move hits the line"
+
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "等你认领仓位"
+msgstr "Waiting for you to claim a position"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
@@ -3142,6 +3484,14 @@ msgstr "Waiting for the page · {0}"
 msgid "策略"
 msgstr "Strategy"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "策略不挂止损单"
+msgstr "Strategy places no stop order"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "策略最近的决定"
+msgstr "Last strategy decision"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "策略实例"
 msgstr "Strategy instances"
@@ -3153,6 +3503,10 @@ msgstr "Strategy library"
 #: src/panels/run-center/run-center-model.ts
 msgid "策略恢复"
 msgstr "Strategy resumed"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "策略报错"
+msgstr "Strategy error"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "策略状态待核实"
@@ -3171,9 +3525,9 @@ msgstr "Strategy errors"
 msgid "签名密钥（可选）"
 msgstr "Signing key (optional)"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
-msgid "类别"
-msgstr "Kind"
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "算不出"
+msgstr "Cannot tell"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "类型"
@@ -3239,6 +3593,14 @@ msgstr "Custom"
 #: src/panels/run-center/MonitorView.tsx
 msgid "行情"
 msgstr "Market data"
+
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "行情断了"
+msgstr "Data gap"
+
+#: src/panels/run-center/timeline/timeline-model.ts
+msgid "被停用或锁住"
+msgstr "Disabled or locked"
 
 #: src/panels/run-center/RejectedOrders.tsx
 msgid "被拒的下单"
@@ -3351,6 +3713,11 @@ msgstr "Record"
 msgid "记录 {0}"
 msgstr "Record {0}"
 
+#. placeholder {0}: history.broken
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "记录没存上（不影响引擎和下单）：{0}"
+msgstr "History was not saved (engine and orders unaffected): {0}"
+
 #. placeholder {0}: names[preset]
 #: src/panels/run-center/Channels.tsx
 msgid "识别为：{0}"
@@ -3402,6 +3769,14 @@ msgstr "Select a strategy instance"
 msgid "读不到引擎的策略清单：{0}。确认引擎还在跑，关掉这个窗口再试一次。"
 msgstr "Cannot read the engine's strategy list: {0}. Check that the engine is still running, then close this window and try again."
 
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "读不到新的记录：{error}"
+msgstr "Cannot read new history: {error}"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "读不到运行记录：{error}"
+msgstr "Cannot read run history: {error}"
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -3428,6 +3803,10 @@ msgstr "Account drawdown hit the stop line; adding positions is stopped, reducin
 #: src/panels/run-center/attention-model.ts
 msgid "账户回撤到警戒线"
 msgstr "Account drawdown hit the warning line"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "账户权益"
+msgstr "Account equity"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"
@@ -3471,6 +3850,10 @@ msgstr "Step limit ({0}) exceeded, stopped"
 msgid "超过渠道上限（{0}）：正文共 {1} 字，只放了前 {2} 字"
 msgstr "Over the channel limit ({0}): the body has {1} characters, only the first {2} were sent."
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "跌到 0 也碰不到线"
+msgstr "Cannot hit the line even at price 0"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "跟回测的差别"
 msgstr "Differences from the backtest"
@@ -3479,7 +3862,6 @@ msgstr "Differences from the backtest"
 msgid "跳过"
 msgstr "Skip"
 
-#: src/panels/run-center/strategy/ActivityTimeline.tsx
 #: src/panels/run-center/strategy/analysis.ts
 msgid "过期"
 msgstr "Expired"
@@ -3514,6 +3896,12 @@ msgstr "Status overview"
 #: src/panels/run-center/RunLog.tsx
 msgid "运行记录"
 msgstr "Run log"
+
+#. placeholder {0}: money(line.remaining)
+#. placeholder {1}: line.currency ? ` ${line.currency}` : ''
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "还差 {0}{1}"
+msgstr "{0}{1} left"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "还挂着没成交的入场单，停下后请核对是否撤掉："
@@ -3672,6 +4060,10 @@ msgstr "This run wrote no report, so there is nothing to push"
 msgid "这次运行没有调用工具"
 msgstr "No tools were called in this run"
 
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "这段时间没有记录"
+msgstr "No record for this period"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "这笔持仓场上没有止损单"
 msgstr "No stop order at the venue for this position"
@@ -3709,6 +4101,7 @@ msgid "连不上 Telegram，稍后再试"
 msgstr "Cannot reach Telegram. Try again later."
 
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/timeline/timeline-model.ts
 msgid "连亏暂停"
 msgstr "Losing-streak pause"
 
@@ -3890,6 +4283,10 @@ msgstr "Silence set: no pushes during this period; the notification center still
 #: src/panels/run-center/run-center-model.ts
 msgid "面板"
 msgstr "Panel"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "面板的线，碰了暂停实例"
+msgstr "Panel line; pauses the instance once hit"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "页面"
