@@ -534,6 +534,20 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
     expect(posts(t.okx, '/api/v5/trade/cancel-algos')).toHaveLength(0)
   })
 
+  it('手动下的止损比仓位大：缩到仓位那么大；两张加起来超了只留近的那张，触发后不会反向开仓', async () => {
+    const t = await start()
+    await t.placeReady({ type: 'market', qty: '0.02' })
+    await until(() => t.trades().length === 1, '开仓成交')
+    const near = await t.placeReady({ side: 'sell', type: 'stop', stopPrice: '58000', qty: '0.05' })
+    const far = await t.placeReady({ side: 'sell', type: 'stop', stopPrice: '57000', qty: '0.02' })
+    await received(t.okx, '/api/v5/trade/order-algo', 2)
+    const result = await estop(t)
+    expect(result.kept).toMatchObject([{ id: near.id, guardQty: '0.02' }])
+    await until(() => t.orders().find((item) => item.id === near.id)?.qty === '0.02', '缩到 0.02')
+    await until(() => stateOf(t, far.id!) === 'canceled', '远的那张撤掉')
+    expect(stateOf(t, near.id!)).toBe('working')
+  })
+
   it('限价 0.1 成交 0.04 后急停：剩下的撤掉，护着 0.04 的止损留着；清单带着成交了多少', async () => {
     const t = await start()
     const placed = await t.placeReady({ price: '50000', qty: '0.1', takeProfit: '65000', stopLoss: '48000' })

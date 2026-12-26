@@ -158,6 +158,31 @@ describe('急停清单归类', () => {
     expect(short?.positions[0]?.naked).toBe(true)
   })
 
+  it('止损比仓位大、没缩成：单独写出来并算一件没确认；缩成了就没事；只护住一部分写护住多少', () => {
+    const big = { ...stop('stop', { qty: '3' }), guardQty: '1' }
+    const see = (qty: string) =>
+      estopAccounts(done({ kept: [big], positions: [position] }), { orders: [row(big, { qty })], positions: [held] })[0]
+    expect(see('3')).toMatchObject({ unsettled: 1, rows: [{ oversize: '1' }] })
+    expect(see('1')).toMatchObject({ unsettled: 0, rows: [{ oversize: null }], positions: [{ covered: null }] })
+    expect(see('0.4')?.positions).toMatchObject([{ naked: false, covered: '0.4' }])
+  })
+
+  it('没成交的入场单带着的止损不算护着现有仓位', () => {
+    const [a] = estopAccounts(done({ requested: [order('a', 'sent')], kept: [stop('leg')], positions: [position] }), {
+      orders: [row(order('a', 'sent')), row(stop('leg'), { parentId: 'sent' })],
+      positions: [held],
+    })
+    expect(a?.positions[0]?.naked).toBe(true)
+  })
+
+  it('挂单零成交撤掉，解锁后另外开的仓不算急停路上成交的', () => {
+    const [a] = estopAccounts(done({ requested: [order('a', 'sent')] }), {
+      orders: [row(order('a', 'sent'), { state: 'canceled' })],
+      positions: [held],
+    })
+    expect(a?.positions).toEqual([])
+  })
+
   it('撤单路上又成交出来的仓位也列上；别的品种后来的仓位不算', () => {
     const [a] = estopAccounts(done({ requested: [order('a', 'sent')] }), {
       orders: [row(order('a', 'sent'), { state: 'filled', filledQty: '1' })],

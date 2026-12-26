@@ -646,6 +646,26 @@ describe('交易锁', () => {
     expect([...new Set(seen)]).toEqual(['e1 true', 'e2 false'])
   })
 
+  it('第一条超时、回执迟到：不算到第二条头上，第二条自己的失败留得住', async () => {
+    const { latest } = await setup({ stopTimeoutMs: 300 })
+    fake.ack = { mode: 'silent' }
+    await bridge!.tradeLocked('e1')
+    expect(latest().lockStop).toMatchObject({ estopId: 'e1', ok: false })
+    const second = bridge!.tradeLocked('e2')
+    await until(() => (fake.commands as { type: string }[]).filter((command) => command.type === 'stop').length === 2)
+    fake.send({ v: 2, type: 'ack', cmd: 'stop', ok: true })
+    fake.send({ v: 2, type: 'ack', cmd: 'stop', ok: false, message: 'cannot stop' })
+    await second
+    expect(latest().lockStop).toMatchObject({ estopId: 'e2', ok: false, message: 'cannot stop' })
+  })
+
+  it('回执和已停的快照挤在一起到：不用再等下一帧就认出已停', async () => {
+    const { latest } = await setup()
+    await bridge!.tradeLocked('e1')
+    await until(() => latest().snapshot?.engine.state === 'stopped')
+    expect(latest().lockStop).toMatchObject({ running: [], stoppedAt: expect.any(Number) })
+  })
+
   it('桥不在：不抛错', async () => {
     const { latest } = await setup()
     await fake.close()

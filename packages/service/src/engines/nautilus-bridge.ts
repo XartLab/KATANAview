@@ -140,6 +140,13 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   let lockStop: EngineView['lockStop']
   // 整台停止的回执不带编号：同时发两条分不清回的是哪一条，所以一条有了结果才发下一条
   let stopQueue: Promise<unknown> = Promise.resolve()
+  // 超时没等到、以后可能才来的停止回执有几份。回执按发出的次序来，所以下一条停止先把这些认给前面的；
+  // 等到超时也没有自己的那一份（前面的根本没回），就用收到的最后一份
+  let lateStops = 0
+  let heldStop: EngineStopResult | null = null
+  // 收到过几帧快照、最近一条停止有结果时是第几帧：回执和之后的帧可能挤在同一刻到
+  let frames = 0
+  let settledAtFrame = 0
   const sendStop = (reason?: string) => {
     const sent = stopQueue.then(() => send(reason ? { type: 'stop', reason } : { type: 'stop' }, 'stop'))
     stopQueue = sent
@@ -280,6 +287,14 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     })
   }
   const settle = (result: EngineStopResult & { instance?: string }, key?: string) => {
+    if (key === undefined) {
+      lateStops = 0
+      heldStop = null
+    } else if (key === 'stop' && lateStops > 0) {
+      lateStops -= 1
+      heldStop = result
+      return
+    }
     const pending = waiting.filter((item) => key === undefined || item.key === key)
     waiting = waiting.filter((item) => !pending.includes(item))
     for (const item of pending) item.resolve(result)
@@ -299,16 +314,25 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         key,
         resolve: (result: EngineStopResult & { instance?: string }) => {
           clearTimeout(timer)
+          if (key === 'stop') {
+            settledAtFrame = frames
+            heldStop = null
+          }
           resolve(result)
         },
       }
       const timer = setTimeout(() => {
         waiting = waiting.filter((other) => other !== item)
-        resolve({
-          ok: false,
-          message: `no ${label} acknowledgement from the engine within ${Math.round(timeoutMs / 1000)} s`,
-        })
+        const held = key === 'stop' ? heldStop : null
+        if (key === 'stop') lateStops += 1
+        item.resolve(
+          held ?? {
+            ok: false,
+            message: `no ${label} acknowledgement from the engine within ${Math.round(timeoutMs / 1000)} s`,
+          },
+        )
       }, timeoutMs)
+      if (key === 'stop') heldStop = null
       waiting.push(item)
     })
   }
@@ -471,6 +495,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         }
         // 事后守：算每个实例的回撤，碰线的记风控暂停并叫引擎暂停；记着风控暂停却又跑起来的（引擎重启过）再叫一次。
         const { pauses } = budgets.observe(snapshot.data)
+        frames += 1
         checkStopped(snapshot.data)
         publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
         toLedger(snapshot.data)
@@ -591,6 +616,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         stoppedAt: null,
         running: (view.snapshot?.instances ?? []).filter(engineTrading).map((item) => item.id),
       }
+      if (view.snapshot && frames > settledAtFrame) checkStopped(view.snapshot)
       publish(view)
     },
     async setParams(id, params): Promise<EngineSetParamsResult> {

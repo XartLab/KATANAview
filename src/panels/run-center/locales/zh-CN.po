@@ -2610,6 +2610,11 @@ msgstr "止损价 {stopPrice}"
 msgid "止损单挂在场上"
 msgstr "止损单挂在场上"
 
+#. placeholder {0}: formatAmount(covered)
+#: src/panels/run-center/EstopReport.tsx
+msgid "止损只护着 {0}"
+msgstr "止损只护着 {0}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损已上移"
 msgstr "止损已上移"
@@ -2685,6 +2690,11 @@ msgstr "此订单暂无成交"
 #: src/panels/run-center/TaskForm.tsx
 msgid "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
 msgstr "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
+
+#. placeholder {0}: formatAmount(row.oversize)
+#: src/panels/run-center/EstopReport.tsx
+msgid "比仓位大，触发后会反向开仓；还没缩到 {0}，要手动改"
+msgstr "比仓位大，触发后会反向开仓；还没缩到 {0}，要手动改"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "毛盈亏"

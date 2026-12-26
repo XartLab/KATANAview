@@ -2610,6 +2610,11 @@ msgstr "Stop price {stopPrice}"
 msgid "止损单挂在场上"
 msgstr "A stop order is working at the venue"
 
+#. placeholder {0}: formatAmount(covered)
+#: src/panels/run-center/EstopReport.tsx
+msgid "止损只护着 {0}"
+msgstr "stops cover only {0}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损已上移"
 msgstr "Stop trailed by"
@@ -2685,6 +2690,11 @@ msgstr ""
 #: src/panels/run-center/TaskForm.tsx
 msgid "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
 msgstr "Every number, change and count must come from a dataset, with [^dataset:id] at the end of the sentence; write nothing the data does not support; give no buy or sell advice and place no orders."
+
+#. placeholder {0}: formatAmount(row.oversize)
+#: src/panels/run-center/EstopReport.tsx
+msgid "比仓位大，触发后会反向开仓；还没缩到 {0}，要手动改"
+msgstr "Larger than the position: triggering it would open the opposite side. Not reduced to {0} yet; change it by hand"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "毛盈亏"

@@ -383,17 +383,19 @@ function OrderRow({ row }: { row: EstopRow }) {
       ? t`原因：${row.reason ?? '—'}`
       : row.fate === 'pending'
         ? t`撤单已发给交易所，还没收到结果`
-        : row.fate === 'kept'
-          ? order.type === 'limit'
-            ? t`和止损是同一项，撤它会把止损一起撤掉，两张都留着`
-            : t`保护仓位用，急停不撤`
-          : row.fate === 'gone'
-            ? t`急停时留着，后来结束了：${now}`
-            : row.fate === 'rejected'
-              ? t`交易所没收下这张单，不是急停撤的`
-              : row.state === 'expired'
-                ? t`到期失效，不是急停撤的`
-                : null
+        : row.oversize
+          ? t`比仓位大，触发后会反向开仓；还没缩到 ${formatAmount(row.oversize)}，要手动改`
+          : row.fate === 'kept'
+            ? order.type === 'limit'
+              ? t`和止损是同一项，撤它会把止损一起撤掉，两张都留着`
+              : t`保护仓位用，急停不撤`
+            : row.fate === 'gone'
+              ? t`急停时留着，后来结束了：${now}`
+              : row.fate === 'rejected'
+                ? t`交易所没收下这张单，不是急停撤的`
+                : row.state === 'expired'
+                  ? t`到期失效，不是急停撤的`
+                  : null
   return (
     <li data-fate={row.fate}>
       <span className="kc-estop-fate">{fates[row.fate]}</span>
@@ -422,7 +424,7 @@ function OrderRow({ row }: { row: EstopRow }) {
 
 function PositionRow({ holding }: { holding: EstopHolding }) {
   const { t } = useLingui()
-  const { position, now, naked } = holding
+  const { position, now, naked, covered } = holding
   const short = position.leg === 'short' || position.qty.startsWith('-')
   const flat = now !== null && Number(now) === 0
   return (
@@ -441,6 +443,7 @@ function PositionRow({ holding }: { holding: EstopHolding }) {
             : holding.late
               ? t`撤单路上又成交出来的`
               : t`急停没有平它`}
+        {covered && ` · ${t`止损只护着 ${formatAmount(covered)}`}`}
       </span>
     </li>
   )

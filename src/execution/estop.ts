@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EstopOrder, EstopPosition, EstopResult } from '@katanaview/market/wire/trading'
 import type { EngineLockStop } from '@katanaview/market/wire/engine'
-import { stopGuards, type Order, type OrderState } from '@katanaview/ledger'
+import { dec, stopGuards, type Order, type OrderState } from '@katanaview/ledger'
 import { textOf } from '../i18n/text'
 import type { ExecutionClient, ExecutionResult } from './client'
 
@@ -173,6 +173,8 @@ export type EstopRow = {
   state: OrderState
   qty: string
   filledQty: string
+  /** 止损还比仓位大、没缩成：该缩到的委托量；不用缩或已经缩好是 null。 */
+  oversize: string | null
 }
 export type EstopHolding = {
   position: EstopPosition
@@ -180,6 +182,8 @@ export type EstopHolding = {
   now: string | null
   /** 还有仓位，却没有一张挂着的止损护着它。 */
   naked: boolean
+  /** 有止损，但只护住一部分：护住的量；全护住或一张没有是 null。 */
+  covered: string | null
   /** 急停那一刻还没有，撤单路上又成交出来的。 */
   late: boolean
 }
@@ -188,7 +192,17 @@ export type EstopAccount = { account: string; rows: EstopRow[]; positions: Estop
 export type EstopLive = {
   orders: readonly Pick<
     Order,
-    'id' | 'accountId' | 'instrument' | 'side' | 'type' | 'qty' | 'filledQty' | 'state' | 'endedAt' | 'exchangeOrderId'
+    | 'id'
+    | 'accountId'
+    | 'instrument'
+    | 'side'
+    | 'type'
+    | 'qty'
+    | 'filledQty'
+    | 'state'
+    | 'endedAt'
+    | 'exchangeOrderId'
+    | 'parentId'
   >[]
   positions: readonly { accountId: string; instrument: string; leg: string; qty: string; avgPrice?: string | null }[]
 }
@@ -207,7 +221,7 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
     return found
   }
   const known = new Map(live?.orders.map((order) => [order.id, order]))
-  const add = (listed: 'failed' | 'pending' | 'kept', order: EstopOrder, reason: string | null) => {
+  const add = (listed: 'failed' | 'pending' | 'kept', order: EstopDone['kept'][number], reason: string | null) => {
     const now = known.get(order.id)
     const state = now?.state ?? (order.state as OrderState)
     const group = of(order.account)
@@ -218,7 +232,9 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
         : state === 'filled' || state === 'rejected'
           ? state
           : 'canceled'
-    if (fate === 'failed' || fate === 'pending') group.unsettled += 1
+    const qty = now?.qty ?? order.qty
+    const oversize = fate === 'kept' && order.guardQty && dec(qty).gt(order.guardQty) ? order.guardQty : null
+    if (fate === 'failed' || fate === 'pending' || oversize) group.unsettled += 1
     group.rows.push({
       fate,
       order,
@@ -226,8 +242,9 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
       exchangeOrderId: now?.exchangeOrderId ?? null,
       at: now?.endedAt ?? result.at,
       state,
-      qty: now?.qty ?? order.qty,
+      qty,
       filledQty: now?.filledQty ?? order.filledQty,
+      oversize,
     })
   }
   for (const order of result.failed) add('failed', order, textOf(order.reason))
@@ -235,20 +252,34 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
   for (const order of result.kept) add('kept', order, null)
 
   const listed = [...result.failed, ...result.requested, ...result.canceled, ...result.closed, ...result.kept]
+  // 入场单一手没成交，随它挂的止损还没有护着任何仓位
+  const waits = (order: EstopLive['orders'][number]) => {
+    const entry = order.parentId ? known.get(order.parentId) : undefined
+    return entry !== undefined && isLive(entry.state) && !isOpen(entry.filledQty)
+  }
   const stops = live
-    ? live.orders.filter((order) => isLive(order.state)).map((order) => ({ ...order, account: order.accountId }))
+    ? live.orders
+        .filter((order) => isLive(order.state) && !waits(order))
+        .map((order) => ({ ...order, account: order.accountId }))
     : listed.filter((order) => isLive(order.state as OrderState))
   const guarded = (position: EstopPosition) =>
-    stops.some((order) => order.account === position.account && stopGuards(order, position))
+    stops
+      .filter((order) => order.account === position.account && stopGuards(order, position))
+      .reduce((sum, order) => sum.plus(dec(order.qty).minus(order.filledQty)), dec('0'))
   const same = (a: EstopPosition, b: { accountId: string; instrument: string; leg: string }) =>
     a.account === b.accountId && a.instrument === b.instrument && a.leg === b.leg
-  // 撤单路上又成交的，会冒出急停那一刻还没有的仓位：同账户同品种的也列上
+  // 撤单路上又成交的，会冒出急停那一刻还没有的仓位：清单里的单后来成交得更多了才算，解锁后另外开的仓不算
   const later = (live?.positions ?? [])
     .filter(
       (row) =>
         isOpen(row.qty) &&
         !result.positions.some((position) => same(position, row)) &&
-        listed.some((order) => order.account === row.accountId && order.instrument === row.instrument),
+        listed.some(
+          (order) =>
+            order.account === row.accountId &&
+            order.instrument === row.instrument &&
+            dec(known.get(order.id)?.filledQty ?? '0').gt(order.filledQty),
+        ),
     )
     .map((row): EstopPosition => ({
       account: row.accountId,
@@ -260,10 +291,13 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
   for (const position of [...result.positions, ...later]) {
     const now = live ? (live.positions.find((row) => same(position, row))?.qty ?? '0') : null
     const present = { ...position, qty: now ?? position.qty }
+    const size = dec(present.qty).abs()
+    const covered = guarded(present)
     of(position.account).positions.push({
       position,
       now,
-      naked: isOpen(present.qty) && !guarded(present),
+      naked: size.gt(0) && covered.lte(0),
+      covered: covered.gt(0) && covered.lt(size) ? covered.toFixed() : null,
       late: later.includes(position),
     })
   }
