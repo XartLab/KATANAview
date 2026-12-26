@@ -59,8 +59,15 @@ export function lostStops(ledger: Ledger): LostStop[] {
 }
 
 /** 仓位已经没了、交易所那边却没撤掉的止盈止损（网关把原因记在单上）。留着的话到价会开出新仓位。 */
-export const stuckStops = (ledger: Ledger): Order[] =>
-  (ledger.queryAll({ kind: 'orders' }) as Order[]).filter((order) => isLive(order) && order.cancelFailed)
+export const stuckStops = (ledger: Ledger): Order[] => {
+  const stuck = (ledger.queryAll({ kind: 'orders' }) as Order[]).filter((order) => isLive(order) && order.cancelFailed)
+  if (stuck.length === 0) return stuck
+  const open = (ledger.query({ kind: 'positions' }) as PositionRow[]).filter((row) => Number(row.qty) !== 0)
+  // 后来又开了仓：它重新护着（或者挂着）新的仓位，不再是残留
+  return stuck.filter(
+    (order) => !open.some((row) => row.accountId === order.accountId && row.instrument === order.instrument),
+  )
+}
 
 /** 盯着台账，每张撤不掉的报一次。返回取消。 */
 export function watchStuckStops(ledger: Ledger, onStuck: (order: Order) => void): () => void {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createLedger, createMemoryPort, RESTART_LOST } from '@katanaview/ledger'
 import { describe, expect, it } from 'vite-plus/test'
-import { lostStops, watchLostStops, watchStuckStops } from './lost-stops'
+import { lostStops, stuckStops, watchLostStops, watchStuckStops } from './lost-stops'
 
 const PERP = 'BTCUSDT-PERP.OKX'
 
@@ -149,10 +149,15 @@ describe('重启丢掉的止损', () => {
   it('仓位没了、止损撤不掉：提醒一次，换了原因也不重复', async () => {
     const env = await setup('已撤销')
     const { patch } = env.add({ state: 'working' })
+    patch({ cancelFailed: '仓位还开着' })
+    expect(stuckStops(env.ledger)).toEqual([])
+    env.trade('sell', 400)
     const stuck: string[] = []
     watchStuckStops(env.ledger, (order) => stuck.push(order.cancelFailed!))
     expect(patch({ cancelFailed: '50001 Unavailable' })).toMatchObject({ ok: true })
     patch({ cancelFailed: '没有回话' })
-    expect(stuck).toEqual(['50001 Unavailable'])
+    expect(stuck).toEqual(['仓位还开着'])
+    env.trade('buy', 500)
+    expect(stuckStops(env.ledger)).toEqual([])
   })
 })

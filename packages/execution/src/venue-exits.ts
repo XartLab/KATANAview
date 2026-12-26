@@ -206,13 +206,16 @@ export function createVenueExits(deps: VenueExitsDeps) {
     return openId
   }
 
-  /** 反手还没走完，用户又点了平仓：不再反向开。 */
-  function stay(accountId: string, instrument: string) {
+  /** 反手还没走完，用户又点了平仓：不再反向开。返回有没有拦下。 */
+  function stay(accountId: string, instrument: string): boolean {
+    let stopped = false
     for (const task of tasks.values())
       if (task.openId !== null && task.accountId === accountId && task.instrument === instrument) {
         drop(task.openId, '用户改成平仓，没有反向开仓', 'canceled')
         finish(task)
+        stopped = true
       }
+    return stopped
   }
 
   /** 现货平仓：occupying 是占着币的卖单，先撤它们。 */
@@ -375,7 +378,8 @@ export function createVenueExits(deps: VenueExitsDeps) {
    */
   function settle(task: Task, before: Order) {
     const close = orderOf(before.id) ?? before
-    if (!close.freed || close.state === 'filled') {
+    // 全卖掉了就不用挂回；余额没全解冻、只卖了一部分的（记着 lostStop），剩下的照样要护住
+    if (!close.freed || (close.state === 'filled' && !close.lostStop)) {
       if (close.freed) patch(close.id, { freed: [] })
       return finish(task)
     }

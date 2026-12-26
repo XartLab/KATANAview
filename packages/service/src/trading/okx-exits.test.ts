@@ -70,6 +70,21 @@ describe('反手不超量', () => {
 })
 
 describe('平仓、反手有了成交才撤止损', () => {
+  it('反手已经平掉、旧止损还没撤完时点平仓：不反向开，停在空仓', async () => {
+    const t = await start()
+    await long(t)
+    // 撤单没有回话，查单也卡着：结果一直没出来
+    t.okx.account.dropNextResponse(CANCEL_ALGO, { process: false })
+    const release = t.okx.account.holdAlgoQueries()
+    await t.send('position.reverse', target(t))
+    await until(() => t.okx.account.algoQueries().length > 0, '去查止损')
+    expect((await t.send('position.close', target(t))).ok).toBe(true)
+    release()
+    await quiet()
+    expect(t.okx.account.positionSize(INST)).toBe('0')
+    expect(posts(t.okx, ORDER)).toHaveLength(2)
+  })
+
   for (const op of ['position.close', 'position.reverse'])
     it(`${op} 被交易所拒（51008）：止损还在`, async () => {
       const t = await start()

@@ -72,12 +72,15 @@ async function boot(world: World) {
     riskPollMs: 0,
     venues: [() => venue],
   })
-  const snapshot = () =>
+  const snapshot = (available?: string) =>
     gateway.reports.snapshot(IDENTITY, {
       orders: [],
       fills: [],
       positions: [],
-      balances: null,
+      balances:
+        available === undefined
+          ? null
+          : { equityUsd: '100', items: [{ ccy: 'C1', equity: '1', available, frozen: '0', equityUsd: '100' }] },
       hedge: false,
       at: world.now,
     })
@@ -178,6 +181,25 @@ describe('现货平仓停在半路', () => {
     vi.useRealTimers()
     expect(env.hung()).toEqual([])
     expect(env.orders().find((order) => order.id === closeId)?.lostStop).toBeTruthy()
+  })
+
+  it('余额只解冻了一半：卖掉能卖的，剩下的一半止损按原价挂回', async () => {
+    vi.useFakeTimers()
+    const world: World = { port: createMemoryPort(), counter: 0, now: T0 }
+    const env = await boot(world)
+    env.end(env.place({ side: 'buy' }), 'filled')
+    env.snapshot('1')
+    const stop = env.place({ side: 'sell', type: 'stop', stopPrice: '90' })
+    env.snapshot('0')
+    const closed = env.gateway.close(env.account(), SPOT, 'ui')
+    env.end(stop, 'canceled')
+    env.snapshot('0.5')
+    expect(env.sent).toHaveLength(2)
+    vi.advanceTimersByTime(10_000)
+    vi.useRealTimers()
+    expect(env.sent.at(-1)).toMatchObject({ type: 'market', side: 'sell', qty: '0.5' })
+    env.end((closed as { id: string }).id, 'filled')
+    expect(env.hung()).toMatchObject([{ stopPrice: '90', qty: '0.5' }])
   })
 
   it('平掉了就不挂回；再买入，旧止损也不会冒出来', async () => {

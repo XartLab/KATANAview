@@ -283,7 +283,7 @@ export function createReplayVenue({
   /**
    * 只减仓的挂单成交前复核：按台账里这一刻的仓位（减去这一批里只减仓单已经成交、还没写进台账的量）算还能减多少，
    * 数量压到这么多，剩下的不要了；一点也减不了就撤。没有这一步，挂着的只减仓单在仓位被别的单平掉之后会开出反向仓位。
-   * 只有马上会成交的（市价单、已经触发的止损）互相占额度。还在等价的止盈止损、限价单不占：它们先占满的话，后下的市价平仓会被当成
+   * 只有马上会成交的（市价单、已经触发的市价止损）互相占额度。还在等价的止盈止损、限价单、触发了还在等价的止损限价不占：它们先占满的话，后下的市价平仓会被当成
    * 「没有可减的仓位」撤掉，仓平不掉。它们和平仓单挤在同一笔成交里时，由 heldRoom 按当时剩下的仓位分，不会超卖。
    */
   function reduceChecked(accountId: string, all: Slot[], taken: Map<string, Dec>, time: number, touched: Set<Slot>) {
@@ -308,7 +308,7 @@ export function createReplayVenue({
         slot.comment = `只减仓：仓位只剩 ${canon(left)}，数量压到 ${canon(slot.order.qty)}`
         touched.add(slot)
       }
-      if (slot.order.type === 'market' || slot.order.triggered)
+      if (slot.order.type === 'market' || (slot.order.type === 'stop' && slot.order.triggered))
         claimed.set(key, (claimed.get(key) ?? ZERO).plus(remaining(slot.order)))
       return true
     })

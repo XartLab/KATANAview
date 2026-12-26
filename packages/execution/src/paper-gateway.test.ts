@@ -789,6 +789,31 @@ describe('加密模拟盘', () => {
     expect(env.orders().filter((order) => order.state === 'working')).toHaveLength(0)
   })
 
+  it('现货自己挂的只减仓止损不挡平仓；永续触发了没成交的只减仓止损限价也不挤掉平仓', async () => {
+    const env = await setup()
+    const id = env.open('crypto', '10000')
+    const stops = [
+      [COIN, { type: 'stop', stopPrice: '95' }],
+      [PERP, { type: 'stop_limit', stopPrice: '95', price: '94' }],
+    ] as const
+    for (const [instrument, kind] of stops) {
+      expect(env.gateway.place(buy(id, instrument, '2'), 'ui')).toMatchObject({ ok: true })
+      env.print(instrument, 100)
+      const stop = { account: id, instrument, side: 'sell' as const, qty: '2', reduceOnly: true, ...kind }
+      expect(env.gateway.place(stop, 'ui')).toMatchObject({ ok: true })
+      if (instrument === PERP) env.print(instrument, 90)
+      expect(env.gateway.close(id, instrument, 'ui')).toMatchObject({ ok: true })
+      env.print(instrument, instrument === PERP ? 89 : 99)
+    }
+    expect(
+      env.ledger
+        .derive()
+        .positions(id)
+        .filter((row) => row.qty !== '0'),
+    ).toEqual([])
+    expect(env.orders().filter((order) => order.state === 'working')).toEqual([])
+  })
+
   it('永续：改杠杆、保证金模式记在模拟盘账户上（以前台账只许交易所 / 回放 / 实盘账户记，模拟盘被拒）', async () => {
     const env = await setup()
     const id = env.open('crypto', '10000')

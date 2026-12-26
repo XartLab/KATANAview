@@ -1319,7 +1319,7 @@ export function createGateway(deps: GatewayDeps) {
     // 只减仓的单不跟仓位自己的止盈止损抢额度：平掉以后止盈止损才撤，成交时场所按剩下的仓位分
     const exempt =
       request.reduceOnly === true && !stopsFreezeBalance(account, spec)
-        ? new Set(positionExits(account.id, spec.ref).map((order) => order.id))
+        ? new Set(guardsOf(account.id, spec.ref).map((order) => order.id))
         : undefined
     // A 股规则（#1697）：收单时段、申报数量、价格（涨跌停与价位）、T+1 可用数量。场所给情形、规则在 ashare-rules.ts
     if (target.ashare) {
@@ -1665,6 +1665,16 @@ export function createGateway(deps: GatewayDeps) {
       if (!isBracketLeg(order) || !order.parentId) return false
       return dec(orderOf(order.parentId)?.filledQty ?? '0').gt(0)
     })
+
+  /** 平仓时留着的单：止盈止损，加上人自己挂的只减仓止损。 */
+  const guardsOf = (accountId: string, instrument: string): Order[] => {
+    const ids = new Set(positionExits(accountId, instrument).map((order) => order.id))
+    return ordersOf(accountId).filter((order) => {
+      if (!isLiveOrder(order) || order.instrument !== instrument) return false
+      const stop = order.type === 'stop' || order.type === 'stop_limit'
+      return ids.has(order.id) || (stop && order.reduceOnly === true && !isBracketLeg(order))
+    })
+  }
 
   /**
    * 交易所的现货：OKX 的止盈止损、OCO 一挂上就冻结对应的币（帮助中心 Spot Trading - Instruction of Order Types，2026-12-26 读），
@@ -2910,14 +2920,8 @@ export function createGateway(deps: GatewayDeps) {
    * 仓位就没有保护。留下的等仓位真的平了由 sweepProtection / sweepClosedExits 撤。
    */
   function clearForClose(account: Account, instrument: string): Set<string> {
-    const exitSide = dec(netQty(account.id, instrument)).gt(0) ? 'sell' : 'buy'
-    const kept = new Set(positionExits(account.id, instrument).map((order) => order.id))
-    for (const order of ordersOf(account.id)) {
-      if (!isLiveOrder(order) || order.instrument !== instrument || kept.has(order.id)) continue
-      const stop = order.type === 'stop' || order.type === 'stop_limit'
-      if (stop && order.reduceOnly === true && order.side === exitSide && !isBracketLeg(order)) kept.add(order.id)
-      else cancelOrder(order)
-    }
+    const kept = new Set(guardsOf(account.id, instrument).map((order) => order.id))
+    for (const id of restingOn(account, instrument)) if (!kept.has(id)) cancelOrder(orderOf(id)!)
     return kept
   }
 
@@ -2936,6 +2940,16 @@ export function createGateway(deps: GatewayDeps) {
     if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
     if (account.positionMode === 'hedge') return closeLegs(account, instrument, reverse)
     const held = floorToStep(dec(netQty(accountId, instrument)), instrument)
+    if (!reverse && remote(account)) {
+      const stopped = exits.stay(accountId, instrument)
+      if (held.isZero()) {
+        // 反手已经平掉、还没反向开：不开了就是平好了
+        if (stopped) return { ok: true }
+        // 反向开的那张已经发出去：不能说没有仓位，等它有了结果再平
+        const pending = exits.busy(accountId, instrument, true)
+        if (pending) return pending
+      }
+    }
     if (held.isZero())
       return reject(
         'position',
@@ -3018,7 +3032,7 @@ export function createGateway(deps: GatewayDeps) {
     if (reverse) {
       const pending = exits.busy(account.id, instrument, true)
       if (pending) return pending
-    } else exits.stay(account.id, instrument)
+    }
     const side: Side = held.gt(0) ? 'sell' : 'buy'
     const mark: Closing = { ids: restingOn(account, instrument), closeIds: [], side, told: false }
     closing.set(`${account.id}|${instrument}`, mark)
