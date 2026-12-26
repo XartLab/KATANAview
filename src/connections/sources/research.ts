@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
+import type { SegmentBasis, SegmentStats } from '@katanaview/market/backtest-stats'
 import type { ServiceEndpoint } from '../service/local-service'
 import { serviceLink } from './service-sources'
 
@@ -66,6 +67,13 @@ export type BacktestRequest = {
   /** 日线基准：数据源 id、品种与实际图表周期（非时间柱传 null）。 */
   benchmark?: { source: string; symbol: string; interval: string | null }
 }
+
+/** 参数优化里的一组（#1105）：整段、样本内、样本外三份读数；ms 是这一组跑了多久。跑不出来的只有 error。 */
+export type OptimizeRow =
+  | { index: number; ms: number; whole: SegmentStats; inSample: SegmentStats; outSample: SegmentStats }
+  | { index: number; error: string }
+/** threads 是这次开了几个线程，limit 是这台机器最多开几个。 */
+export type OptimizeStart = { total: number; threads: number; limit: number }
 
 export type BacktestFill = {
   bar: number
@@ -333,6 +341,19 @@ export function parseScan(value: unknown): ScanRow[] | null {
   return rows
 }
 
+const isSegment = (value: unknown): value is SegmentStats =>
+  isRecord(value) &&
+  ['profit', 'maxDrawdown', 'maxDrawdownRate', 'trades'].every((key) => isNum(value[key])) &&
+  ['returnRate', 'sharpe', 'profitFactor', 'winRate'].every((key) => isNumOrNull(value[key]))
+
+function parseOptimizeRow(value: Record<string, unknown>): OptimizeRow | null {
+  const { index, ms, whole, inSample, outSample, error } = value
+  if (!isNum(index)) return null
+  if (typeof error === 'string') return { index, error }
+  if (!isNum(ms) || !isSegment(whole) || !isSegment(inSample) || !isSegment(outSample)) return null
+  return { index, ms, whole, inSample, outSample }
+}
+
 export function parseUniverse(value: unknown): UniverseReply | null {
   if (!isRecord(value)) return null
   if (value.ok === false)
@@ -352,6 +373,30 @@ export function parseUniverse(value: unknown): UniverseReply | null {
     ...(typeof value.note === 'string' ? { note: value.note } : {}),
   }
 }
+
+/** 响应体按行切开；最后一行没有换行也算。 */
+async function* readLines(body: ReadableStream<Uint8Array>) {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let rest = ''
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      rest += done ? decoder.decode() : decoder.decode(value, { stream: true })
+      const lines = rest.split('\n')
+      rest = lines.pop()!
+      yield* lines
+      if (done) break
+    }
+    if (rest) yield rest
+  } finally {
+    // 半路不读了（形状不对）就断开，服务那头跟着停。
+    void reader.cancel().catch(() => {})
+  }
+}
+
+const wireBars = (bars: readonly Bar[]) =>
+  bars.map((bar) => [bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume])
 
 export function createResearchClient(
   endpoint: () => Promise<ServiceEndpoint | null> = async () => serviceLink.endpoint(),
@@ -382,12 +427,47 @@ export function createResearchClient(
     /** 拿图上同一段 K 线跑一遍策略（K 线随请求交过去，标记与图上的根一一对得上）。 */
     backtest(request: BacktestRequest, signal?: AbortSignal): Promise<ResearchReply<BacktestResult>> {
       const { bars, ...rest } = request
-      return post(
-        '/research/backtest',
-        { ...rest, bars: bars.map((bar) => [bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume]) },
-        parseBacktest,
-        signal,
-      )
+      return post('/research/backtest', { ...rest, bars: wireBars(bars) }, parseBacktest, signal)
+    },
+    /**
+     * 同一次回测换多组参数各跑一遍（#1105）：跑完一组交回一组，先跑完的先到。signal 中止就断开，服务那头的线程立刻结束。
+     * 收到结尾才算跑完；半路断了回 network，已经到的那些行仍然有效。
+     */
+    async optimize(
+      request: BacktestRequest,
+      combos: readonly (readonly number[])[],
+      stats: SegmentBasis & { split: number },
+      on: { start?: (start: OptimizeStart) => void; row: (row: OptimizeRow) => void },
+      signal?: AbortSignal,
+    ): Promise<ResearchReply<null>> {
+      const at = await endpoint()
+      if (!at) return { ok: false, reason: 'absent', message: '' }
+      const { bars, inputs: _inputs, benchmark: _benchmark, ...rest } = request
+      try {
+        const response = await fetchImpl(`${at.url}/research/optimize`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${at.token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...rest, bars: wireBars(bars), combos, stats }),
+          ...(signal ? { signal } : {}),
+        })
+        if (!response.ok || !response.body) return { ok: false, reason: 'failed', message: `HTTP ${response.status}` }
+        for await (const line of readLines(response.body)) {
+          const event: unknown = JSON.parse(line)
+          if (!isRecord(event)) return { ok: false, reason: 'failed', message: 'bad event' }
+          if (event.type === 'done') return { ok: true, value: null }
+          if (event.type === 'start') {
+            const { total, threads, limit } = event
+            if (isNum(total) && isNum(threads) && isNum(limit)) on.start?.({ total, threads, limit })
+            continue
+          }
+          const row = parseOptimizeRow(event)
+          if (!row) return { ok: false, reason: 'failed', message: 'bad event' }
+          on.row(row)
+        }
+        return { ok: false, reason: 'network', message: 'stream ended early' }
+      } catch (error) {
+        return { ok: false, reason: 'network', message: error instanceof Error ? error.message : String(error) }
+      }
     },
     /** 服务按品种自己取 K 线跑同一份脚本，交回最后两根每个输出的值与最后一根的行情；asOf 是看哪个交易日（只配日线）。 */
     scan(

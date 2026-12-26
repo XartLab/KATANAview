@@ -6,7 +6,7 @@
 //                            exits：离场规则 {stopLossPercent, takeProfitPercent, maxHoldDays}（百分数、交易日数，null 是不开；#3039）：服务按北京时间的日历日给每根 K 线编交易日序号，交给 strategy-sim（X1–X5）
 //                            benchmark：{source, symbol, interval} 日线基准（interval 是图表实际周期 id，非时间柱传 null；日线及更粗取当天收盘，日内取上一个交易日收盘）（沪深 300）：服务取日线、对齐到每根 K 线，回 {symbol, closes: (number|null)[], mode} 或 {symbol, error}
 //   POST /research/optimize  同 backtest 的形状，去掉 inputs、benchmark，加 {combos: number[][], stats: {split, perYear, riskFreePercent, daily}}（#1105）
-//                            → application/x-ndjson，一行一条：{type: 'start', total, threads}、每组一条 {type: 'row', index, ms, whole, inSample, outSample} 或 {type: 'row', index, error}
+//                            → application/x-ndjson，一行一条：{type: 'start', total, threads, limit}（threads 是这次开了几个线程，limit 是这台机器最多开几个）、每组一条 {type: 'row', index, ms, whole, inSample, outSample} 或 {type: 'row', index, error}
 //                            （先跑完的先到，index 是 combos 里的序号）、{type: 'done'}；断开连接就是取消，线程立刻结束；同时只跑一次，后来的排队
 //   POST /research/scan      {source, slots, inputs, symbols: [{source, symbol, name?, asset?}], interval, asOf?}
 //                            → {rows: [{symbol, name, time, values, previous, last, gaps?} | {symbol, name, error, message?}]}；values、previous 是最后一根与前一根每个输出槽的值（没值是 null），
@@ -30,7 +30,7 @@ import type { ResearchSource, ScanAsset, ScanMember } from './market-data.ts'
 import { parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
 import { scanSet, type LimitRuleOf } from './scan-set.ts'
 import type { ScriptRunner, StatsOptions } from './script-runner.ts'
-import { MAX_COMBOS, optimize } from './optimize.ts'
+import { MAX_COMBOS, OPTIMIZE_THREADS, optimize } from './optimize.ts'
 import { loaderFor, resolveUniverse, type UniverseRequest } from './universe.ts'
 
 export const RESEARCH_PATH = '/research'
@@ -419,7 +419,7 @@ export async function routeResearch(
         { source: job.source, bars: pack(read.bars), slots: job.slots, combos, strategy: read.settings, stats },
         aborted,
         {
-          start: (threads) => line({ type: 'start', total: combos.length, threads }),
+          start: (threads) => line({ type: 'start', total: combos.length, threads, limit: OPTIMIZE_THREADS }),
           row: (index, run) =>
             line(run.ok ? { type: 'row', index, ...run.stats } : { type: 'row', index, error: run.error }),
         },

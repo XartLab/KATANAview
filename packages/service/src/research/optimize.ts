@@ -7,8 +7,11 @@ import { createScriptRunner, type ScriptRunner, type StatsOptions, type StatsRun
 //（script-thread.ts 里 runScript → simulateStrategy），只是线程里就地算好读数交回，不把每组的权益和成交都传出来。
 // 自己开几个线程，不占图上回测与扫描用的那一个；跑完或取消就结束线程，把内存还回去。
 
-/** 一次最多几组。依据：2026-12-26 本机（16 线程）2 万根均线交叉每组 126 ms，4 线程合每组 60 ms，1000 组约一分钟。 */
-export const MAX_COMBOS = 1000
+/**
+ * 一次最多几组。依据：2026-12-26 本机（16 线程）2 万根均线交叉每组 126 ms，4 线程合每组 60 ms，1000 组约一分钟；
+ * 多的一组是现在用的参数，它不在范围里时页面把它一起送来当对照。
+ */
+export const MAX_COMBOS = 1001
 /** 几个线程一起跑。依据：同一次实测，1、4、8、15 线程合每组 126、60、42、36 ms，每个线程约 150 MB 内存，过了 4 个内存翻倍只快三成。 */
 export const OPTIMIZE_THREADS = Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2)))
 
