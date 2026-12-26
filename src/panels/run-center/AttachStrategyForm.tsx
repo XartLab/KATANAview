@@ -512,7 +512,7 @@ export function AttachStrategyForm({
               </p>
               <p className="kc-run-note-inline is-warn">{drawdownLineNote()}</p>
               <p className="kc-run-field-help">
-                {t`碰线后暂停该实例、不发新的加仓单（已挂的单不撤），在实例列表点「恢复」继续。`}
+                {t`碰线后暂停该实例并撤掉本策略没成交的入场单，止损和减仓单保留，手工单不碰；在实例列表点「恢复」继续。`}
               </p>
               {BUDGET_FIELDS.map((field) => (
                 <div key={field} className="kc-run-field">
