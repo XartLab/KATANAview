@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { SortSpec } from '@katana-ui/react/blocks'
 import { dec } from '@katanaview/ledger'
+import { MAX_COLUMN_WIDTH } from '../config'
 
 // 数据表（DataTable）的排序设置怎么存：面板设置里的一段字「列:asc」或「列:desc」，空字符串是不排。
 // 行选择、复制与导出的文字这些纯逻辑在包里（@katana-ui/react/blocks 的 DataGrid，#1869）。
@@ -44,4 +45,14 @@ export function sortHeads<Row>(
       diff = numeric ? (dec(String(x)).comparedTo(dec(String(y))) ?? 0) : String(x).localeCompare(String(y))
     return diff !== 0 ? (sort.desc ? -diff : diff) : tie(a, b)
   })
+}
+
+/**
+ * 数字列放不下时该加到多宽；已经够宽是 null。text 是量出来的字宽，padding 是格子左右内边距，content 是格子里内容实际占的宽（scrollWidth）。
+ * 只由内容决定，不在存着的列宽上累加：拖着列宽时格子画的是拖到的宽度、存的是另一个数，累加会每渲染一次加一点，
+ * 一路加到上限，差得少时超过 React 一次提交最多 50 层的更新，整个面板报错。
+ */
+export function fitWidth(cell: { text: number; padding: number; content: number }, width: number): number | null {
+  const need = Math.min(MAX_COLUMN_WIDTH, Math.ceil(Math.max(cell.text + cell.padding, cell.content) + 4))
+  return need > width ? need : null
 }

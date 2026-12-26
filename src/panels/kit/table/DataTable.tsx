@@ -17,7 +17,8 @@ import { useDisplayZone } from '../../../time/use-display-zone'
 import { useGridCountTexts } from '../../../ui/grid-texts'
 import { askAgent, isAskAgentKey } from '../ask-agent'
 import { resolveColumns } from '../config'
-import { formatSort, parseSort } from './data-table-model'
+import { fitWidth, formatSort, parseSort } from './data-table-model'
+import { useRevealRow } from './reveal-row'
 import { downloadText } from '../download'
 import { usePanelHost } from '../host'
 import { MenuEntries } from '../toolbar/MenuEntries'
@@ -73,6 +74,11 @@ type Props<Row extends object> = {
    * 只在挂上来那一刻管用；这一行不在表里（被过滤掉了）就什么也不做。
    */
   restoreRow?: string | null
+  /**
+   * 从别处打开这张表时落到的那一行：滚进可见区并留在那里，直到人自己滚这张表（规则见 reveal-row.ts）；不动选择与焦点。
+   * 行的次序按 rows 算，只给 presorted 的表用（表自己排序时画出来的次序和 rows 不一样）。
+   */
+  revealRow?: string | null
   /** 正开在图上的那一行（左边一道强调色）。 */
   isOpened?: (row: Row) => boolean
   rowClass?: (row: Row) => string | undefined
@@ -133,9 +139,6 @@ const toGridColumn = <Row extends object>(column: DataColumn<Row>): GridColumn<R
   csvHeader: column.csvHeader,
 })
 
-/** 数字列自动加宽的上限（px）。 */
-const MAX_FIT_WIDTH = 480
-
 const ACTION_IDS = {
   copy: 'table.copy',
   save: 'table.save',
@@ -163,6 +166,7 @@ export function DataTable<Row extends object>({
   defaultSort = '',
   onOpen,
   restoreRow,
+  revealRow = null,
   isOpened,
   rowClass,
   menu,
@@ -209,27 +213,25 @@ export function DataTable<Row extends object>({
     for (const row of rowsEl)
       row.querySelectorAll<HTMLElement>('.kc-dt-cell').forEach((cell, index) => {
         const column = shown[index]
-        if (!column || cell.scrollWidth <= cell.clientWidth + 1) return
-        // 要的宽度只由格子里的字决定（量字、不量格子），同一段字算出同一个数：写进列宽一次就稳定，不会越加越宽
+        if (!column || column.align !== 'end' || cell.scrollWidth <= cell.clientWidth + 1) return
         const style = getComputedStyle(cell)
-        const pad = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
         const font = (ruler ??= document.createElement('canvas').getContext('2d'))
         if (!font) return
         font.font = style.font
-        // 量字估一个宽度，再用格子实际溢出的量兜底（字体、字重、字距量不准的时候）；列宽封顶，不会无止境地加
-        const need = Math.min(
-          MAX_FIT_WIDTH,
-          Math.ceil(
-            Math.max(
-              font.measureText(cell.textContent ?? '').width + pad + 4,
-              (column.width ?? cell.clientWidth) + cell.scrollWidth - cell.clientWidth,
-            ),
-          ),
+        const width = fitWidth(
+          {
+            text: font.measureText(cell.textContent ?? '').width,
+            padding: parseFloat(style.paddingLeft) + parseFloat(style.paddingRight),
+            content: cell.scrollWidth,
+          },
+          Math.max(column.width, wanted.get(column.id) ?? 0),
         )
-        if (need > (column.width ?? 0) && need > (wanted.get(column.id) ?? 0)) wanted.set(column.id, need)
+        if (width !== null) wanted.set(column.id, width)
       })
     for (const [id, width] of wanted) ctx.dispatch({ type: 'column', id, width })
   })
+
+  useRevealRow(measure, revealRow === null ? -1 : rows.findIndex((row) => rowId(row) === revealRow))
 
   const resetColumns = () => {
     for (const spec of columnSpecs ?? specs) {
