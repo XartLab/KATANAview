@@ -34,6 +34,11 @@ describe('实例卡的止损', () => {
     expect(instanceNotes(snapshot([{ ...stop, orderStatus: 'CANCELED' }], []), 'a').stop).toBeNull()
   })
 
+  it('发出去、交易所还没接单的，不说已经挂着', () => {
+    const sent = { ...stop, orderStatus: 'SUBMITTED', venueOrderId: null }
+    expect(instanceNotes(snapshot([sent], [held]), 'a').stop).toBe('止损已发出，等交易所确认')
+  })
+
   it('有持仓没有止损单要明说', () => {
     expect(instanceNotes(snapshot([], [held]), 'a').stop).toBe('这笔持仓场上没有止损单')
   })

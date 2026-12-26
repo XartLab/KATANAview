@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EngineInstance, EngineSnapshot } from '@katanaview/market/wire/engine'
 import { compareDecimal, subtractDecimal, type EngineBudgetState } from '@katanaview/market/wire/engine-budget'
-import { effectiveState, isWorking, quoteCurrencyOf } from '../run-center-model'
+import { effectiveState, isAtVenue, isWorking, quoteCurrencyOf } from '../run-center-model'
 
 // 每个实例离回撤线还有多远。回撤和线都用引擎（实例锁）或本机服务（面板额度）给的数，这里不重算盈亏。
 // 只有「价格再走多少会碰线」是界面算的：剩余金额 ÷ 净名义价值，所有持仓按同一个涨跌幅、不含手续费和资金费。
@@ -25,8 +25,8 @@ export type RulerLeg = {
   /** 引擎算浮盈用的现价，由均价和浮盈反推；没价、不知道是几点的价是 null。 */
   price: number | null
   priceTs: number | null
-  /** 场上挂着的止损单；只有计划价、没有单是 null。 */
-  stop: { price: string | null; distancePct: string | null } | null
+  /** 发出去的止损单，confirmed 是交易所接了；只有计划价、没有单是 null。 */
+  stop: { price: string | null; distancePct: string | null; confirmed: boolean } | null
 }
 
 export type DrawdownRuler = {
@@ -98,7 +98,7 @@ function positionsOf(snapshot: EngineSnapshot, id: string, currency: string | nu
       const stale = age > PRICE_MAX_AGE_MS
       if (stale) staleFor = Math.max(staleFor ?? 0, age)
       exposure = exposure === null || value === null || !linear || stale ? null : exposure + (long ? value : -value)
-      const order = snapshot.orders.find(
+      const sent = snapshot.orders.filter(
         (item) =>
           item.strategyId === id &&
           item.instrumentId === row.instrumentId &&
@@ -106,6 +106,7 @@ function positionsOf(snapshot: EngineSnapshot, id: string, currency: string | nu
           item.orderSide === (long ? 'SELL' : 'BUY') &&
           isWorking(item),
       )
+      const order = sent.find(isAtVenue) ?? sent[0]
       const stopPrice = order ? (order.triggerPrice ?? order.price) : null
       // 引擎按计划价算的距离：场上那张就是这个价、现价也没过期才能用。
       const planned = strategy?.instrumentId === row.instrumentId ? strategy.stopPrice : null
@@ -118,7 +119,7 @@ function positionsOf(snapshot: EngineSnapshot, id: string, currency: string | nu
         long,
         price: value === null ? null : value / size,
         priceTs: row.priceTs ?? null,
-        stop: order ? { price: stopPrice, distancePct } : null,
+        stop: order ? { price: stopPrice, distancePct, confirmed: isAtVenue(order) } : null,
       }
     })
   return { legs, exposure, staleFor }

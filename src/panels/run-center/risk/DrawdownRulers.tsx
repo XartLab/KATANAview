@@ -227,11 +227,13 @@ function Ruler({
                 {leg.priceTs !== null && t`（${formatTimeOrDateTime(leg.priceTs, now, zone)} 的价）`}{' '}
                 {leg.stop === null
                   ? t`场上没有止损单`
-                  : leg.stop.price === null
-                    ? t`止损单挂在场上`
-                    : leg.stop.distancePct === null
-                      ? t`场上止损 ${money(leg.stop.price)}`
-                      : t`场上止损 ${money(leg.stop.price)}，离现价 ${leg.stop.distancePct}%`}
+                  : !leg.stop.confirmed
+                    ? t`止损已发出，等交易所确认`
+                    : leg.stop.price === null
+                      ? t`止损单挂在场上`
+                      : leg.stop.distancePct === null
+                        ? t`场上止损 ${money(leg.stop.price)}`
+                        : t`场上止损 ${money(leg.stop.price)}，离现价 ${leg.stop.distancePct}%`}
               </span>
             ))}
             {row.placesStop === false && <span>{t`策略不挂止损单`}</span>}

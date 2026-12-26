@@ -234,7 +234,7 @@ export function TimelineView({
       {error && <p className="kc-tl-note is-warn">{t`读不到新的记录：${error}`}</p>}
       {history.broken !== null && (
         <p className="kc-tl-note is-warn" role="status">
-          {t`服务眼下没在记（不影响引擎和下单）：${history.broken}`}
+          {t`记录没存上（不影响引擎和下单）：${history.broken}`}
         </p>
       )}
       <div className="kc-tl-chart">
@@ -428,17 +428,17 @@ function Readout({ band, at, loaded: { history } }: { band: Band; at: number; lo
   const reading = readingAt(history, row, at)
   const known = typeof reading === 'object'
   const clock = (time: number) => formatTimeOrDateTime(time, history.at, zone)
-  // 断开以后之前的数不能当成这一刻的：只取这一段连着的记录里的。
-  const since = known ? connectedSince(band, history.engine, at) : at
-  const within = <Row extends { at: number }>(rows: readonly Row[] | undefined) => {
+  // 断开、实例重建以后，之前的数不能当成这一刻的：只取这一段连着的记录里的。
+  const since = connectedSince(row?.spans ?? [], at)
+  const within = <Row extends { at: number }>(rows: readonly Row[] | undefined, since: number) => {
     const hit = known ? latestAt(rows ?? [], at) : undefined
     return hit && hit.at >= since ? hit : undefined
   }
-  const legs = within(row?.positions)?.legs
-  const equity = within(history.equity)
-  const pnl = within(row?.pnl)
-  const decision = within(row?.decisions)
-  const failure = within(row?.errors)
+  const legs = within(row?.positions, since)?.legs
+  const equity = within(history.equity, connectedSince(history.engine, at))
+  const pnl = within(row?.pnl, since)
+  const decision = within(row?.decisions, since)
+  const failure = within(row?.errors, since)
   const unknown = t`不知道`
   const items: [string, string][] = [
     [t`状态`, readingText(reading)],
@@ -486,8 +486,15 @@ function Readout({ band, at, loaded: { history } }: { band: Band; at: number; lo
   )
 }
 
-const connectedSince = (band: Band, engine: readonly { since: number; until: number }[], at: number): number =>
-  engine.filter((row) => row.since <= at && at <= row.until).at(-1)?.since ?? band.segments[0]?.since ?? at
+/** 盖住 at 的那段往前，首尾相接地连到哪一刻；换了状态另起的一段算连着。 */
+function connectedSince(spans: readonly { since: number; until: number }[], at: number): number {
+  let since = at
+  for (let hit: (typeof spans)[number] | undefined = { since: at, until: at }; hit;) {
+    since = hit.since
+    hit = spans.find((row) => row.since < since && since <= row.until)
+  }
+  return since
+}
 
 /** 选中实例没在正常跑的每一段，最近的在前：一条一条数得清。 */
 function BlockList({

@@ -14,9 +14,26 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire/engine'
-import { HISTORY_MAX_AGE_MS, joinHistory, readingAt, segmentsOf } from '@katanaview/market/wire/engine-history'
+import {
+  blockKind,
+  HISTORY_MAX_AGE_MS,
+  joinHistory,
+  readingAt,
+  segmentsOf,
+} from '@katanaview/market/wire/engine-history'
 import { bridgeFrame } from '../dev/fake-engine.ts'
 import { createEngineHistory, type EngineHistoryRecorder } from './engine-history.ts'
+
+/** 磁盘满：文件照样读得出，只是写不进去。 */
+const disk = vi.hoisted(() => ({ full: false }))
+vi.mock('node:fs/promises', async (original) => {
+  const real = await original<typeof import('node:fs/promises')>()
+  return {
+    ...real,
+    appendFile: (...args: Parameters<typeof real.appendFile>) =>
+      disk.full ? Promise.reject(new Error('ENOSPC: no space left on device')) : real.appendFile(...args),
+  }
+})
 
 const T0 = 1_790_000_000_000
 const realSetTimeout = setTimeout
@@ -30,6 +47,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'engine-history-'))
   dir = join(root, 'engine-history')
   now = T0
+  disk.full = false
 })
 afterEach(async () => {
   for (const item of open.splice(0)) await item.close()
@@ -418,6 +436,90 @@ describe('引擎运行记录', () => {
     const { history } = await read(second.recorder)
     expect(history.instances).toEqual([])
     expect(history.equity).toEqual([])
+  })
+
+  it('换了账户又写不进盘：不给上一个账户的，说得出没存上', async () => {
+    const first = start()
+    const gate = { drawdown_gate: { warn_pct: '5', stop_pct: '10', missing: [], equity: '100', currency: 'USDT' } }
+    first.run(5000, { account: 'A', engine: gate })
+    await first.recorder.close()
+    disk.full = true
+    const second = start()
+    await vi.waitFor(async () => expect((await read(second.recorder)).history.broken).toContain('ENOSPC'))
+    second.run(9000, { account: 'B' })
+    const { history } = await read(second.recorder)
+    expect(history.source).toContain('"B"')
+    expect(history.instances).toEqual([])
+    expect(history.equity).toEqual([])
+    expect(history.broken).toContain('ENOSPC')
+  })
+
+  describe('一个实例做几个品种', () => {
+    const row = (instrument_id: string, patch: object = {}) => ({
+      strategy_id: 'a',
+      plan_id: null,
+      instrument_id,
+      side: 'flat',
+      state: 'RUNNING',
+      done: false,
+      entry_price: null,
+      stop_price: null,
+      extreme: null,
+      errors: [],
+      can_open: true,
+      blocked_reason: null,
+      ...patch,
+    })
+    const both = (btc: object, eth: object) => ({
+      extra: { strategies: [row('BTC-USDT-SWAP.OKX', btc), row('ETH-USDT-SWAP.OKX', eth)] },
+    })
+
+    it('有一个被拦就不算能开仓，写出是哪个；报错也按全部品种记', async () => {
+      const s = start()
+      s.run(2000, both({}, {}))
+      s.run(3000, both({}, { can_open: false, blocked_reason: '行情断着: 缺 13:01', errors: ['下单失败'] }))
+      const { instance } = await read(s.recorder)
+      expect(instance?.spans.map((item) => [item.canOpen, item.reason])).toEqual([
+        [true, null],
+        [false, '行情断着: 缺 13:01 (ETH-USDT-SWAP.OKX)'],
+      ])
+      expect(blockKind(instance!.spans[1])).toBe('data')
+      expect(instance?.errors.map((item) => item.text)).toEqual(['ETH-USDT-SWAP.OKX: 下单失败'])
+    })
+
+    it('全被同一条拦着、报同一条错：只写一遍，不列品种', async () => {
+      const s = start()
+      const same = { can_open: false, blocked_reason: '实例 paused', errors: ['引擎的错'] }
+      s.run(2000, both({}, {}))
+      s.run(2000, both(same, same))
+      const { instance } = await read(s.recorder)
+      expect(instance?.spans.at(-1)?.reason).toBe('实例 paused')
+      expect(instance?.errors.map((item) => item.text)).toEqual(['引擎的错'])
+    })
+
+    it('有一个没说能不能开仓、别的都能：不知道', async () => {
+      const s = start()
+      s.run(2000, both({}, { can_open: undefined }))
+      expect((await read(s.recorder)).instance?.spans.at(-1)?.canOpen).toBeNull()
+    })
+  })
+
+  it('换了文件：同一个决定只有一条，时刻不变', async () => {
+    const s = start(900)
+    const ordered = { strategy: { decision: { bar_ts: 1, reason: 'ordered', target_qty: '1', position_qty: '0' } } }
+    for (let i = 0; i < 20; i += 1) {
+      s.run(10_000, ordered)
+      await settled()
+    }
+    const names = readdirSync(dir).sort()
+    expect(names.length).toBeGreaterThan(1)
+    expect((await read(s.recorder)).instance?.decisions.map((item) => item.at)).toEqual([T0 + 500])
+    // 旧的那几份删了，也还说得出它是什么时候的。
+    const last = join(dir, names.at(-1)!)
+    await s.recorder.close()
+    for (const name of readdirSync(dir)) if (join(dir, name) < last) rmSync(join(dir, name))
+    const next = start()
+    expect((await read(next.recorder)).instance?.decisions.map((item) => item.at)).toEqual([T0 + 500])
   })
 
   it('连着两次都是下单：各记一条，数是各自的', async () => {

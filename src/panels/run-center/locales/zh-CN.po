@@ -2742,11 +2742,6 @@ msgstr "服务没推（{0}）"
 msgid "服务环境变量里的模型"
 msgstr "服务环境变量里的模型"
 
-#. placeholder {0}: history.broken
-#: src/panels/run-center/timeline/RunTimeline.tsx
-msgid "服务眼下没在记（不影响引擎和下单）：{0}"
-msgstr "服务眼下没在记（不影响引擎和下单）：{0}"
-
 #: src/panels/run-center/MonitorView.tsx
 msgid "服务还没报"
 msgstr "服务还没报"
@@ -2897,6 +2892,11 @@ msgstr "止损单挂在场上"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损已上移"
 msgstr "止损已上移"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+#: src/panels/run-center/run-center-model.ts
+msgid "止损已发出，等交易所确认"
+msgstr "止损已发出，等交易所确认"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "止盈"
@@ -3712,6 +3712,11 @@ msgstr "记录"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "记录 {0}"
 msgstr "记录 {0}"
+
+#. placeholder {0}: history.broken
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "记录没存上（不影响引擎和下单）：{0}"
+msgstr "记录没存上（不影响引擎和下单）：{0}"
 
 #. placeholder {0}: names[preset]
 #: src/panels/run-center/Channels.tsx

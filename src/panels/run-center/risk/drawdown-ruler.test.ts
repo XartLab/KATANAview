@@ -191,13 +191,22 @@ describe('回撤尺', () => {
     expect(drawdownRulers({ ...base, orders: [order] }, {})[0].legs[0].stop).toEqual({
       price: '95.0',
       distancePct: '5',
+      confirmed: true,
     })
     // 挪过的单跟计划价不一样：引擎给的距离不是它的。
     expect(drawdownRulers({ ...base, orders: [{ ...order, triggerPrice: '97' }] }, {})[0].legs[0].stop).toEqual({
       price: '97',
       distancePct: null,
+      confirmed: true,
     })
     expect(drawdownRulers({ ...base, orders: [{ ...order, orderStatus: 'CANCELED' }] }, {})[0].legs[0].stop).toBeNull()
+    // 只是发出去了、交易所还没接单。
+    const sent = { ...order, orderStatus: 'SUBMITTED', venueOrderId: null }
+    const stopOf = (...orders: EngineOrder[]) => drawdownRulers({ ...base, orders }, {})[0].legs[0].stop
+    expect(stopOf(sent)?.confirmed).toBe(false)
+    expect(stopOf({ ...sent, venueOrderId: '1' })?.confirmed).toBe(true)
+    // 两张里有一张接了：认接了的那张。
+    expect(stopOf(sent, { ...order, triggerPrice: '94' })).toMatchObject({ price: '94', confirmed: true })
   })
 
   it('老引擎不带价的时间、浮盈是品种合计：不算', () => {

@@ -82,3 +82,23 @@ it('原来的事件还在：标在带上，能往前往后翻、去查审计', (
   expect(html).toContain('KT-1')
   expect(html).toContain('查看审计')
 })
+
+it('写不进盘：写明记录没存上', () => {
+  expect(render({ ...history(T + 60 * MIN), broken: 'ENOSPC' })).toContain('记录没存上（不影响引擎和下单）：ENOSPC')
+})
+
+it('同名实例重建以后，不拿旧实例的浮盈和决定当它的；账户权益照给', () => {
+  const all = history(T + 60 * MIN)
+  const [old] = all.instances
+  const spans = [
+    { ...old.spans[0], until: T + 30 * MIN },
+    { ...old.spans[0], since: T + 30 * MIN + 1000 },
+  ]
+  const html = render({ ...all, instances: [{ ...old, spans }] })
+  expect(html).not.toContain('1.50（')
+  expect(html).not.toContain('下单被引擎拦下')
+  expect(html).toContain('10001.00 USDT')
+  // 首尾相接的两段是同一个实例换了状态：照旧给。
+  const joined = [spans[0], { ...spans[1], since: spans[0].until, canOpen: true, reason: null }]
+  expect(render({ ...all, instances: [{ ...old, spans: joined }] })).toContain('1.50（')
+})

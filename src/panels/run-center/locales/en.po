@@ -2742,11 +2742,6 @@ msgstr "The service did not push ({0})"
 msgid "服务环境变量里的模型"
 msgstr "Model from the service environment variable"
 
-#. placeholder {0}: history.broken
-#: src/panels/run-center/timeline/RunTimeline.tsx
-msgid "服务眼下没在记（不影响引擎和下单）：{0}"
-msgstr "Not recording right now (engine and orders unaffected): {0}"
-
 #: src/panels/run-center/MonitorView.tsx
 msgid "服务还没报"
 msgstr "Not reported by the service yet"
@@ -2897,6 +2892,11 @@ msgstr "A stop order is working at the venue"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损已上移"
 msgstr "Stop trailed by"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+#: src/panels/run-center/run-center-model.ts
+msgid "止损已发出，等交易所确认"
+msgstr "Stop sent, waiting for the venue to confirm"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "止盈"
@@ -3712,6 +3712,11 @@ msgstr "Record"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "记录 {0}"
 msgstr "Record {0}"
+
+#. placeholder {0}: history.broken
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "记录没存上（不影响引擎和下单）：{0}"
+msgstr "History was not saved (engine and orders unaffected): {0}"
 
 #. placeholder {0}: names[preset]
 #: src/panels/run-center/Channels.tsx

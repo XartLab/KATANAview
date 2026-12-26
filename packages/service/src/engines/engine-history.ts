@@ -100,8 +100,10 @@ export function createEngineHistory(options: {
   let serviceSaved = 0
   let sampledAt = 0
   const legsSeen = new Map<string, string>()
-  const decisionSeen = new Map<string, string>()
-  const errorsSeen = new Map<string, readonly string[]>()
+  /** 记下的原行：换文件时带着原来的时刻过去。 */
+  const decisionSeen = new Map<string, Extract<Line, { d: number }>>()
+  /** 实例 → 品种 → 报错。 */
+  const errorsSeen = new Map<string, Map<string, readonly string[]>>()
 
   /** 还没落盘的行，按先后。 */
   let pending: Line[] = []
@@ -120,10 +122,11 @@ export function createEngineHistory(options: {
     while (pending.length > 0) {
       const batch = pending
       pending = []
-      // 换文件时把这一批之后还开着的段带过去。
-      const carry = [service, engine, ...instances.values()].flatMap((item): Line[] =>
+      // 换文件时把这一批之后还开着的段、各实例最近的决定带过去。
+      const spans = [service, engine, ...instances.values()].flatMap((item): Line[] =>
         item ? [{ ...item.line, u: item.until }] : [],
       )
+      const carry = [...spans, ...decisionSeen.values()]
       try {
         // 被人删了的当没有。
         if (file && !(await stat(file.path).catch(() => null))) file = null
@@ -149,9 +152,8 @@ export function createEngineHistory(options: {
     const text = textOf([{ h: 1, run, at: now() }, ...lines])
     await appendFile(path, text, { flag: 'ax' })
     file = { path, bytes: Buffer.byteLength(text) }
-    // 仓位和决定只在变了时记：新的一份里要有起点。
+    // 仓位只在变了时记：新的一份里要有起点。
     legsSeen.clear()
-    decisionSeen.clear()
     await prune()
   }
   const prune = async () => {
@@ -230,8 +232,6 @@ export function createEngineHistory(options: {
   const onFrame = (view: EngineView, snapshot: EngineSnapshot, at: number) => {
     const source = `${run}:${connection}`
     const name = nameOf(view, snapshot)
-    // 头一帧不算状态的依据，但眼下是哪台、哪个账户已经知道了：别把上一台的记录当成它的。
-    current = name
     const frame: HistoryFrame = { source, beat: snapshot.engine.ts, at }
     const evidence = isEvidence(prior, frame)
     prior = frame
@@ -290,15 +290,26 @@ export function createEngineHistory(options: {
         legsSeen.set(id, key)
         lines.push({ p: at, engine: name, id, legs })
       }
-      const strategy = snapshot.strategies.find((row) => row.strategyId === id)
-      const decision = strategy?.decision
-      if (decision && decisionSeen.get(id) !== decisionKey(decision)) {
-        decisionSeen.set(id, decisionKey(decision))
-        lines.push({ d: at, engine: name, id, decision })
+      const rows = snapshot.strategies.filter((row) => row.strategyId === id)
+      const decision = rows[0]?.decision
+      const seen = decisionSeen.get(id)
+      if (decision && (!seen || decisionKey(seen.decision) !== decisionKey(decision))) {
+        const line = { d: at, engine: name, id, decision }
+        decisionSeen.set(id, line)
+        lines.push(line)
       }
       const before = errorsSeen.get(id)
-      const errors = strategy?.errors ?? []
-      if (before) for (const text of newErrors(before, errors)) lines.push({ r: at, engine: name, id, text })
+      // 只做一个品种时不按品种分：等信号时和有计划时报的品种可以不一样。
+      const errors = new Map(rows.map((row) => [rows.length > 1 ? row.instrumentId : '', row.errors]))
+      const fresh = [...errors].flatMap(([symbol, after]) => {
+        const old = before?.get(symbol)
+        return old ? newErrors(old, after).map((text) => ({ symbol, text })) : []
+      })
+      for (const text of new Set(fresh.map((item) => item.text))) {
+        const symbols = fresh.filter((item) => item.text === text).map((item) => item.symbol)
+        const whole = rows.length < 2 || new Set(symbols).size === rows.length
+        lines.push({ r: at, engine: name, id, text: whole ? text : `${symbols.join(', ')}: ${text}` })
+      }
       errorsSeen.set(id, errors)
     }
     if (Math.abs(at - sampledAt) >= SAMPLE_MS) {
@@ -315,7 +326,9 @@ export function createEngineHistory(options: {
     write(lines)
   }
 
-  const stopWatching = options.watch((view) =>
+  const stopWatching = options.watch((view) => {
+    // 头一帧不算状态的依据、停记录时也不记，但眼下是哪台、哪个账户已经知道了：别把上一台的记录当成它的。
+    if (view.link === 'connected' && view.snapshot) current = nameOf(view, view.snapshot)
     guard(() => {
       const connected = view.link === 'connected'
       if (connected && !linked) connection += 1
@@ -324,8 +337,8 @@ export function createEngineHistory(options: {
         prior = null
         closeEngine()
       } else if (view.snapshot && view.receivedAt !== null) onFrame(view, view.snapshot, view.receivedAt)
-    }),
-  )
+    })
+  })
   guard(beat)
   const timer = setInterval(() => guard(beat), 1000)
   timer.unref?.()
@@ -388,14 +401,25 @@ function conditionOf(
   const { account } = row
   if (snapshot.engine.state !== 'running' || snapshot.engine.halted)
     return { state: 'engine_stopped', account, canOpen: false, reason: snapshot.engine.halted }
-  const strategy = snapshot.strategies.find((item) => item.strategyId === row.id)
+  // 一个实例可以做几个品种，一个品种一行：有一个被拦就不算能开仓。
+  const rows = snapshot.strategies.filter((item) => item.strategyId === row.id)
+  const blocked = rows.filter((item) => item.canOpen === false)
   return {
     // 服务因为回撤替人暂停的，引擎那边只写 paused（同界面的 effectiveState）。
     state: row.state === 'paused' && view.budgets[row.id]?.riskPaused ? 'risk_paused' : row.state,
     account,
-    canOpen: strategy?.canOpen ?? null,
-    reason: strategy?.blockedReason ?? null,
+    canOpen: blocked.length > 0 ? false : rows.length > 0 && rows.every((item) => item.canOpen) ? true : null,
+    reason: blockedReason(blocked, rows.length),
   }
+}
+
+/** 品种写在原话后面：界面按原话的开头归类。全被同一条拦着就不列品种。 */
+function blockedReason(blocked: EngineSnapshot['strategies'], total: number): string | null {
+  if (blocked.length === 0) return null
+  const [first] = blocked
+  if (blocked.length === total && blocked.every((item) => item.blockedReason === first.blockedReason))
+    return first.blockedReason ?? null
+  return blocked.map((item) => `${item.blockedReason ?? ''} (${item.instrumentId})`).join('; ')
 }
 
 /** 原因或目标、现有仓位变了，或又下了一次单，才算新的决定；收盘价这类每根都变的不算。 */
@@ -544,8 +568,12 @@ function assemble(files: readonly Parsed[], current: string | null, from: number
     const target = instances.get(row.id)
     if (!target) continue
     if ('p' in row) keepFrom(target.positions, { at, legs: row.legs }, from)
-    else if ('d' in row) keepFrom(target.decisions, { at, decision: row.decision }, from)
-    else if (at >= from) target.errors.push({ at, text: clipped(row.text) })
+    else if ('d' in row) {
+      // 换文件时带过去的那条两份里都有。
+      const last = target.decisions.at(-1)
+      if (last?.at !== at || decisionKey(last.decision) !== decisionKey(row.decision))
+        keepFrom(target.decisions, { at, decision: row.decision }, from)
+    } else if (at >= from) target.errors.push({ at, text: clipped(row.text) })
   }
   return { from, source: engine, service: layer('s'), engine: layer('e'), instances: [...instances.values()], equity }
 }
