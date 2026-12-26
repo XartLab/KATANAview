@@ -154,11 +154,11 @@ export function buildHandover(input: HandoverInput): Handover {
     if (abnormal.length > 0) parts.push(t`${plural(abnormal.length, { other: '# 个异常停止' })}`)
     if (waiting.length > 0) parts.push(t`${plural(waiting.length, { other: '# 个有仓位等你认领' })}`)
     if (flagged.length === 0) parts.push(t`没有异常`)
-    const summary = parts.join('，')
+    const summary = parts.join(t`，`)
     const reason = (item: { state: string; unclaimed?: number }) =>
       [ABNORMAL_STATES.has(item.state) ? abnormalReason(item.state) : '', item.unclaimed ? t`有仓位等你认领` : '']
         .filter(Boolean)
-        .join('，')
+        .join(t`，`)
     groups.push({
       id: 'runs',
       title: t`策略运行`,

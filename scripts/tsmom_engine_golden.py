@@ -32,6 +32,13 @@ PARAMS = {
     "bar": "1-MINUTE-LAST-INTERNAL", "sides": "long", "lookback": 1, "vol_window": 2,
     "vol_target": "0.2", "max_leverage": "1", "capital": "1000",
 }
+# 参数优化能调的四项，另对几组调过的（#1105）：窗口比回看长、回看比窗口长、最小窗口、杠杆封顶与不封顶。
+TUNED = [
+    {"lookback": 5, "vol_window": 10, "vol_target": "0.35", "max_leverage": "2"},
+    {"lookback": 30, "vol_window": 7, "vol_target": "1", "max_leverage": "3"},
+    {"lookback": 5, "vol_window": 2, "vol_target": "0.2", "max_leverage": "1"},
+    {"lookback": 1, "vol_window": 60, "vol_target": "0.01", "max_leverage": "10"},
+]
 # OKX BTC-USDT-SWAP：一张 0.01 BTC，最小 0.01 张，步长 0.01 张。
 MULTIPLIER, STEP = Decimal("0.01"), Decimal("0.01")
 
@@ -106,13 +113,13 @@ def version(show, files: list[str], manifest: dict) -> str:
     return digest.hexdigest()[:12]
 
 
-def lots(module: types.ModuleType, prices: list[float]) -> list[str]:
+def lots(module: types.ModuleType, prices: list[float], params: dict) -> list[str]:
     """逐根跑引擎的 on_bar，返回每根收盘后的持仓（BTC）。"""
     net = Decimal(0)
 
     class Runner(module.TsmomStrategy):
         def __init__(self) -> None:
-            self.tsmom = module.TsmomConfig.from_params({"strategy_id": "golden", "instrument_id": "BTC", **PARAMS})
+            self.tsmom = module.TsmomConfig.from_params({"strategy_id": "golden", "instrument_id": "BTC", **params})
             self.closes = module.deque(maxlen=self.tsmom.history)
             self.errors, self.last_decision, self.venue_env = [], None, "golden"
             self.log = types.SimpleNamespace(warning=print, error=print)
@@ -181,14 +188,15 @@ def main() -> int:
             "params": {key: fields[key].metadata["text"] for key in sorted(manifest["params"])},
         },
         "closes": prices,
-        "lots": lots(module, prices),
+        "lots": lots(module, prices, PARAMS),
+        "tuned": [{"params": tuned, "lots": lots(module, prices, PARAMS | tuned)} for tuned in TUNED],
     }
     if args.write:
         GOLDEN.write_text(json.dumps(fresh, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"写好 {GOLDEN}：{fresh['version']}")
         return 0
     saved = json.loads(GOLDEN.read_text(encoding="utf-8"))
-    changed = [key for key in ("params", "declared", "closes", "lots") if saved.get(key) != fresh[key]]
+    changed = [key for key in ("params", "declared", "closes", "lots", "tuned") if saved.get(key) != fresh[key]]
     print(f"对照数据 {saved['version']}，引擎 {fresh['version']}：{'规则变了 ' + '、'.join(changed) if changed else '规则没变'}")
     return 1 if changed else 0
 
