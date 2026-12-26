@@ -659,6 +659,31 @@ describe('交易锁', () => {
     expect(latest().lockStop).toMatchObject({ estopId: 'e2', ok: false, message: 'cannot stop' })
   })
 
+  it('第二条也超时：等待时只来了第一条的成功，不当成第二条的；第二条的失败晚到也认得回来', async () => {
+    const { latest } = await setup({ stopTimeoutMs: 200 })
+    fake.ack = { mode: 'silent' }
+    await bridge!.tradeLocked('e1')
+    const second = bridge!.tradeLocked('e2')
+    await until(() => (fake.commands as { type: string }[]).filter((command) => command.type === 'stop').length === 2)
+    fake.send({ v: 2, type: 'ack', cmd: 'stop', ok: true })
+    await second
+    expect(latest().lockStop).toMatchObject({ estopId: 'e2', ok: false, stoppedAt: null })
+    fake.send({ v: 2, type: 'ack', cmd: 'stop', ok: false, message: 'cannot stop' })
+    await until(() => latest().lockStop?.message === 'cannot stop')
+    expect(latest().lockStop).toMatchObject({ estopId: 'e2', ok: false })
+  })
+
+  it('停过一次后引擎断开，再急停：请求没发出去，旧快照不能证明这一次停了', async () => {
+    const { latest } = await setup()
+    await bridge!.tradeLocked('e1')
+    await until(() => latest().lockStop?.stoppedAt != null)
+    await fake.close()
+    await until(() => latest().link === 'connecting')
+    await bridge!.tradeLocked('e2')
+    expect(latest().lockStop).toMatchObject({ estopId: 'e2', ok: false, stoppedAt: null })
+    fake = await startFakeEngine()
+  })
+
   it('回执和已停的快照挤在一起到：不用再等下一帧就认出已停', async () => {
     const { latest } = await setup()
     await bridge!.tradeLocked('e1')

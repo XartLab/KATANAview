@@ -167,7 +167,18 @@ describe('急停清单归类', () => {
     expect(see('0.4')?.positions).toMatchObject([{ naked: false, covered: '0.4' }])
   })
 
+  it('撤单路上仓位又变小：止损跟着该变小，没变就写出来；仓位没了还挂着也写', () => {
+    const kept = { ...stop('stop', { qty: '1' }), guardQty: '1' }
+    const see = (positions: EstopLive['positions']) =>
+      estopAccounts(done({ kept: [kept], positions: [position] }), { orders: [row(kept)], positions })[0]
+    expect(see([held])).toMatchObject({ unsettled: 0, rows: [{ oversize: null }] })
+    expect(see([{ ...held, qty: '0.5' }])).toMatchObject({ unsettled: 1, rows: [{ oversize: '0.5' }] })
+    expect(see([])).toMatchObject({ unsettled: 1, rows: [{ oversize: '0' }] })
+  })
+
   it('没成交的入场单带着的止损不算护着现有仓位', () => {
+    const offline = done({ kept: [{ ...stop('leg'), idle: true }], positions: [position] })
+    expect(estopAccounts(offline, null)[0]?.positions[0]?.naked).toBe(true)
     const [a] = estopAccounts(done({ requested: [order('a', 'sent')], kept: [stop('leg')], positions: [position] }), {
       orders: [row(order('a', 'sent')), row(stop('leg'), { parentId: 'sent' })],
       positions: [held],

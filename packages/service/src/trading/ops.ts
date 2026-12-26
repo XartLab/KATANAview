@@ -632,7 +632,7 @@ export function createTrading(options: TradingOptions): Trading {
    * 引擎实例的暂停与整台停止由 setLock 在「从没锁到锁上」时发；已经锁着时这里补发一次（急停要保证引擎也被叫停）。
    * 不等引擎：停没停下在 engine.watch 的 lockStop 里，按这次的 id 对，界面据此写「未确认停止」。
    */
-  /** 没有出场标记、但护着仓位的止损：该留哪几张，要不要缩量（值是缩到的委托量，null 是不动）。离现价近的先留。 */
+  /** 没有出场标记、但护着仓位的止损：该留哪几张，委托量最多多少（null 是只减仓的，不会反向开仓，不用管量）。离现价近的先留。 */
   function guardsOf(
     all: readonly Order[],
     held: readonly EstopPosition[],
@@ -662,13 +662,64 @@ export function createTrading(options: TradingOptions): Trading {
         .sort((a, b) => (Number(a.stopPrice) - Number(b.stopPrice)) * (a.side === 'sell' ? -1 : 1))
       for (const order of loose) {
         if (left.lte(0)) break
-        const over = rest(order).gt(left) && reduceOnly(order) !== true
-        keep.set(order.id, over ? dec(order.filledQty).plus(left).toFixed() : null)
+        const most = rest(order).gt(left) ? dec(order.filledQty).plus(left).toFixed() : order.qty
+        keep.set(order.id, reduceOnly(order) === true ? null : most)
         left = left.minus(rest(order))
       }
     }
     return keep
   }
+
+  const ordersOf = (account: string) => ledger.queryAll({ kind: 'orders', account }) as Order[]
+  const heldOf = (account: string) =>
+    (ledger.queryAll({ kind: 'positions', account }) as (EstopPosition & { accountId: string })[]).filter((row) =>
+      /[1-9]/.test(row.qty),
+    )
+  /** 急停留下的、没标只减仓的止损：委托号到「账户、上次请交易所改成的量」。撤单路上仓位还会变小，锁着的时候一直跟着缩。 */
+  const looseStops = new Map<string, { account: Parameters<typeof guardsOf>[2]; asked: string }>()
+  let followTimer: ReturnType<typeof setTimeout> | null = null
+  function followStops() {
+    if (closed || looseStops.size === 0) return
+    const built = gate()
+    // 解锁以后归人管
+    if (!built.isLocked()) return looseStops.clear()
+    for (const account of new Set([...looseStops.values()].map((item) => item.account))) {
+      const all = ordersOf(account.id)
+      const guards = guardsOf(all, heldOf(account.id), account)
+      for (const [orderId, item] of looseStops) {
+        if (item.account !== account) continue
+        const order = all.find((row) => row.id === orderId)
+        if (!order || (order.state !== 'working' && order.state !== 'partial')) {
+          looseStops.delete(orderId)
+          continue
+        }
+        // 已经触发、正在成交的不动
+        if (order.state !== 'working') continue
+        const most = guards.get(orderId)
+        if (most === undefined) {
+          // 仓位已经没了，或别的止损护满了：再留着触发就是反向开仓
+          looseStops.delete(orderId)
+          built.cancel(orderId, 'ui')
+        } else if (most !== null && dec(most).lt(item.asked)) {
+          item.asked = most
+          built.amend(orderId, { qty: most }, 'ui')
+        }
+      }
+    }
+  }
+  // 委托与成交分两次写进台账：等这一批写完再看
+  const followSoon = () => {
+    if (looseStops.size === 0 || followTimer) return
+    followTimer = setTimeout(() => {
+      followTimer = null
+      try {
+        followStops()
+      } catch (error) {
+        log('急停后跟着仓位缩止损出错', error)
+      }
+    }, 0)
+  }
+  const stopFollowing = ledger.store.subscribe(followSoon)
 
   function estop(id: string): EstopResult {
     const built = gate()
@@ -694,15 +745,12 @@ export function createTrading(options: TradingOptions): Trading {
     const canceled: EstopOrder[] = []
     const closed: EstopOrder[] = []
     const requested: EstopOrder[] = []
-    const kept: (EstopOrder & { guardQty?: string })[] = []
+    const kept: Extract<EstopResult, { ok: true }>['kept'] = []
     const failed: (EstopOrder & { reason: Text })[] = []
     const positions: EstopPosition[] = []
     for (const account of accounts) {
-      const orders = () => ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]
-      const held = () =>
-        (
-          ledger.queryAll({ kind: 'positions', account: account.id }) as (EstopPosition & { accountId: string })[]
-        ).filter((row) => /[1-9]/.test(row.qty))
+      const orders = () => ordersOf(account.id)
+      const held = () => heldOf(account.id)
       const guards = guardsOf(orders(), held(), account)
       // 先撤入场单：没成交的，随单的止盈止损跟着它作废；成交过的，剩下的止盈止损就是仓位的保护了
       const batch = orders().filter(live)
@@ -721,7 +769,10 @@ export function createTrading(options: TradingOptions): Trading {
         if (follows || guardQty !== undefined) {
           left.add(orderId)
           // 缩不成的照样留着（没有止损更糟），清单里带着该是多少，界面写明
-          if (guardQty) built.amend(orderId, { qty: guardQty }, 'ui')
+          if (guardQty) {
+            looseStops.set(orderId, { account, asked: guardQty })
+            if (dec(guardQty).lt(order.qty)) built.amend(orderId, { qty: guardQty }, 'ui')
+          }
           continue
         }
         const outcome = built.cancel(orderId, 'ui')
@@ -740,7 +791,9 @@ export function createTrading(options: TradingOptions): Trading {
         else if (!live(order)) closed.push(row)
         else if (left.has(orderId)) {
           const guardQty = guards.get(orderId)
-          kept.push(guardQty ? { ...row, guardQty } : row)
+          const entry = after.get(bracketEntryOf(order) ?? '')
+          const idle = entry !== undefined && live(entry) && !dec(entry.filledQty).gt(0)
+          kept.push({ ...row, ...(guardQty ? { guardQty } : {}), ...(idle ? { idle: true as const } : {}) })
         } else if (reason !== undefined) failed.push({ ...row, reason })
         else requested.push(row)
       }
@@ -1168,6 +1221,8 @@ export function createTrading(options: TradingOptions): Trading {
       closed = true
       stopTick?.()
       stopGateway?.()
+      stopFollowing.unsubscribe()
+      if (followTimer) clearTimeout(followTimer)
       listeners.clear()
       eventListeners.clear()
       ledger.close()

@@ -81,9 +81,10 @@ export type EstopResult =
       requested: EstopOrder[]
       /**
        * 有意留着、撤完后还挂着的：止损，以及和止损绑成一项、撤它会把止损一起撤掉的止盈。
-       * guardQty：止损的量比仓位大，触发会反向开仓，已请交易所把委托量改成这个数；qty 还大于它就是没改成。
+       * guardQty：没标只减仓的止损，委托量最多该是多少；qty 大于它，触发就会反向开仓，已请交易所改小，还没改成。
+       * idle：随一张没成交的入场单挂着，还没护着任何仓位，入场单撤掉它也跟着没了。
        */
-      kept: (EstopOrder & { guardQty?: string })[]
+      kept: (EstopOrder & { guardQty?: string; idle?: true })[]
       /** 撤失败了的（别的原因，例如场所拒了），带原因（我们自己写的是消息描述符，界面按语言翻）。 */
       failed: (EstopOrder & { reason: Text })[]
       /** 撤单之后还有的仓位（急停不平仓）。 */

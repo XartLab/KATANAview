@@ -441,7 +441,7 @@ function PositionRow({ holding }: { holding: EstopHolding }) {
           : now !== null && now !== position.qty
             ? t`急停时的数量；现在 ${formatAmount(now)}`
             : holding.late
-              ? t`撤单路上又成交出来的`
+              ? t`急停那一刻还没有，后来才有的仓位`
               : t`急停没有平它`}
         {covered && ` · ${t`止损只护着 ${formatAmount(covered)}`}`}
       </span>

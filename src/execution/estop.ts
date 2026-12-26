@@ -184,7 +184,7 @@ export type EstopHolding = {
   naked: boolean
   /** 有止损，但只护住一部分：护住的量；全护住或一张没有是 null。 */
   covered: string | null
-  /** 急停那一刻还没有，撤单路上又成交出来的。 */
+  /** 急停那一刻还没有这个仓位。 */
   late: boolean
 }
 export type EstopAccount = { account: string; rows: EstopRow[]; positions: EstopHolding[]; unsettled: number }
@@ -221,6 +221,17 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
     return found
   }
   const known = new Map(live?.orders.map((order) => [order.id, order]))
+  /** 这张止损现在最多该多大：急停时算的那个数，仓位后来又变小了就跟着变小。 */
+  const guardLimit = (order: EstopOrder, most: string, filled = order.filledQty): string => {
+    if (!live) return most
+    const position = live.positions.find(
+      (row) => row.accountId === order.account && isOpen(row.qty) && stopGuards(order, row),
+    )
+    const room = dec(position?.qty ?? '0')
+      .abs()
+      .plus(filled)
+    return room.lt(most) ? room.toFixed() : most
+  }
   const add = (listed: 'failed' | 'pending' | 'kept', order: EstopDone['kept'][number], reason: string | null) => {
     const now = known.get(order.id)
     const state = now?.state ?? (order.state as OrderState)
@@ -233,7 +244,8 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
           ? state
           : 'canceled'
     const qty = now?.qty ?? order.qty
-    const oversize = fate === 'kept' && order.guardQty && dec(qty).gt(order.guardQty) ? order.guardQty : null
+    const most = order.guardQty === undefined ? null : guardLimit(order, order.guardQty, now?.filledQty)
+    const oversize = fate === 'kept' && most !== null && dec(qty).gt(most) ? most : null
     if (fate === 'failed' || fate === 'pending' || oversize) group.unsettled += 1
     group.rows.push({
       fate,
@@ -261,7 +273,7 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
     ? live.orders
         .filter((order) => isLive(order.state) && !waits(order))
         .map((order) => ({ ...order, account: order.accountId }))
-    : listed.filter((order) => isLive(order.state as OrderState))
+    : listed.filter((order) => isLive(order.state as OrderState) && !('idle' in order))
   const guarded = (position: EstopPosition) =>
     stops
       .filter((order) => order.account === position.account && stopGuards(order, position))

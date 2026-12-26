@@ -141,14 +141,19 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   // 整台停止的回执不带编号：同时发两条分不清回的是哪一条，所以一条有了结果才发下一条
   let stopQueue: Promise<unknown> = Promise.resolve()
   // 超时没等到、以后可能才来的停止回执有几份。回执按发出的次序来，所以下一条停止先把这些认给前面的；
-  // 等到超时也没有自己的那一份（前面的根本没回），就用收到的最后一份
+  // 超时后才来的，按次序认到最后那条停止头上
   let lateStops = 0
-  let heldStop: EngineStopResult | null = null
+  let heldStop: { result: EngineStopResult; frame: number } | null = null
+  // 锁交易那条停止超时了、它自己的回执还没来：来了要改写 lockStop
+  let lateLock = false
   // 收到过几帧快照、最近一条停止有结果时是第几帧：回执和之后的帧可能挤在同一刻到
   let frames = 0
   let settledAtFrame = 0
   const sendStop = (reason?: string) => {
-    const sent = stopQueue.then(() => send(reason ? { type: 'stop', reason } : { type: 'stop' }, 'stop'))
+    const sent = stopQueue.then(() => {
+      lateLock = false
+      return send(reason ? { type: 'stop', reason } : { type: 'stop' }, 'stop')
+    })
     stopQueue = sent
     return sent
   }
@@ -156,8 +161,13 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   const checkStopped = (snapshot: EngineSnapshot) => {
     if (!lockStop || !(orders ? orders.locked() : lockStop.stoppedAt === null)) return
     const running = snapshot.instances.filter(engineTrading).map((item) => item.id)
-    const stopped = snapshot.engine.state === 'stopped' && running.length === 0
-    lockStop = { ...lockStop, running, stoppedAt: stopped ? (lockStop.stoppedAt ?? now()) : null }
+    if (snapshot.engine.state !== 'stopped' || running.length > 0) {
+      lockStop = { ...lockStop, running, stoppedAt: null }
+      return
+    }
+    // 亲眼看到停了，有没有回执都算引擎停了
+    const { message: _message, ...rest } = lockStop
+    lockStop = { ...rest, ok: true, running, stoppedAt: lockStop.stoppedAt ?? now() }
   }
   // 引擎的下单意图交给网关（#1490）：入口接线时装上；被拒的留最近 50 条给运行中心看
   let orders: EngineOrderGateway | null = null
@@ -292,7 +302,13 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       heldStop = null
     } else if (key === 'stop' && lateStops > 0) {
       lateStops -= 1
-      heldStop = result
+      if (waiting.some((item) => item.key === 'stop')) heldStop = { result, frame: frames }
+      else if (lateStops === 0 && lateLock && lockStop && lockStop.stoppedAt === null) {
+        lateLock = false
+        const { message: _message, ...rest } = lockStop
+        lockStop = { ...rest, ok: result.ok, ...(result.ok ? {} : { message: result.message }) }
+        publish(view)
+      }
       return
     }
     const pending = waiting.filter((item) => key === undefined || item.key === key)
@@ -306,8 +322,11 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     label: string,
     timeoutMs = stopTimeoutMs,
   ): Promise<EngineStopResult & { instance?: string }> => {
-    if (!socket.isOpen() || !socket.send(JSON.stringify(command)))
+    if (!socket.isOpen() || !socket.send(JSON.stringify(command))) {
+      // 没发出去：手里的快照都是之前的，不能拿来证明这一次停了
+      if (command.type === 'stop') settledAtFrame = frames
       return Promise.resolve({ ok: false, message: `not connected to the engine; the ${label} was not sent` })
+    }
     const key = command.id === undefined ? command.type : `${command.type}|${command.id}`
     return new Promise<EngineStopResult & { instance?: string }>((resolve) => {
       const item = {
@@ -325,12 +344,12 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         waiting = waiting.filter((other) => other !== item)
         const held = key === 'stop' ? heldStop : null
         if (key === 'stop') lateStops += 1
-        item.resolve(
-          held ?? {
-            ok: false,
-            message: `no ${label} acknowledgement from the engine within ${Math.round(timeoutMs / 1000)} s`,
-          },
-        )
+        item.resolve({
+          ok: false,
+          message: `no ${label} acknowledgement from the engine within ${Math.round(timeoutMs / 1000)} s`,
+        })
+        // 等的时候来过一份、分不清是哪一条的：不当成这一条的结果，但引擎还活着，那之后的快照算数
+        if (held) settledAtFrame = held.frame
       }, timeoutMs)
       if (key === 'stop') heldStop = null
       waiting.push(item)
@@ -608,6 +627,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         ),
         sendStop(TRADE_LOCK_REASON),
       ])
+      lateLock = lateStops > 0
       lockStop = {
         at: now(),
         ok: stopped.ok,

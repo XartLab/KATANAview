@@ -1901,6 +1901,10 @@ msgstr "急停没有执行"
 msgid "急停结果"
 msgstr "急停结果"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停那一刻还没有，后来才有的仓位"
+msgstr "急停那一刻还没有，后来才有的仓位"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "总额"
 msgstr "总额"
@@ -2166,10 +2170,6 @@ msgstr "撤单"
 #: src/panels/run-center/EstopReport.tsx
 msgid "撤单已发给交易所，还没收到结果"
 msgstr "撤单已发给交易所，还没收到结果"
-
-#: src/panels/run-center/EstopReport.tsx
-msgid "撤单路上又成交出来的"
-msgstr "撤单路上又成交出来的"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "撤回放宽申请"

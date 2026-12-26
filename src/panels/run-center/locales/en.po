@@ -1901,6 +1901,10 @@ msgstr "The emergency stop did not run"
 msgid "急停结果"
 msgstr "Emergency stop result"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停那一刻还没有，后来才有的仓位"
+msgstr "Not there at the emergency stop; opened later"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "总额"
 msgstr "Total"
@@ -2166,10 +2170,6 @@ msgstr "Cancel order"
 #: src/panels/run-center/EstopReport.tsx
 msgid "撤单已发给交易所，还没收到结果"
 msgstr "Cancel sent to the exchange, no result yet"
-
-#: src/panels/run-center/EstopReport.tsx
-msgid "撤单路上又成交出来的"
-msgstr "Filled while the cancel was on its way"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "撤回放宽申请"

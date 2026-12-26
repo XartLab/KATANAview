@@ -548,6 +548,23 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
     expect(stateOf(t, near.id!)).toBe('working')
   })
 
+  it('撤单路上平仓单又成交了一半：止损跟着缩到剩下的仓位，触发后不会反向开仓', async () => {
+    const t = await start()
+    await t.placeReady({ type: 'market', qty: '0.02' })
+    await until(() => t.trades().length === 1, '开仓成交')
+    const close = await t.placeReady({ side: 'sell', price: '65000', qty: '0.02', reduceOnly: true })
+    const exchangeId = () => t.orders().find((item) => item.id === close.id)?.exchangeOrderId
+    await until(() => exchangeId()?.startsWith('FO') === true, '平仓单认领')
+    const stop = await t.placeReady({ side: 'sell', type: 'stop', stopPrice: '58000', qty: '0.02' })
+    await received(t.okx, '/api/v5/trade/order-algo')
+    const result = await estop(t)
+    expect(result.kept).toMatchObject([{ id: stop.id, guardQty: '0.02' }])
+    t.okx.account.fill(exchangeId()!, { tradeId: 'HALF', px: '65000', sz: '1' })
+    await until(() => t.trades().length === 2, '平掉 0.01')
+    await until(() => t.orders().find((item) => item.id === stop.id)?.qty === '0.01', '止损缩到 0.01')
+    expect(stateOf(t, stop.id!)).toBe('working')
+  })
+
   it('限价 0.1 成交 0.04 后急停：剩下的撤掉，护着 0.04 的止损留着；清单带着成交了多少', async () => {
     const t = await start()
     const placed = await t.placeReady({ price: '50000', qty: '0.1', takeProfit: '65000', stopLoss: '48000' })
