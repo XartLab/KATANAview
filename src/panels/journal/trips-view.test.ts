@@ -196,7 +196,7 @@ describe('交易表的列', () => {
     expect(col('trips-hold').text(row)).toBe('2 小时')
     // 毛 (120−100)+(120−110)=30，手续费 0.5
     expect(col('trips-net').text(row)).toBe('+29.50')
-    expect(col('trips-fees').text(row)).toBe('0.5 USDT')
+    expect(col('trips-fees').text(row)).toBe('0.50 USDT')
     expect(col('trips-status').text(row)).toBe('已平')
   })
   it('进行中的一笔：出场写进行中、没有均价和时长，排序时排在最后', () => {

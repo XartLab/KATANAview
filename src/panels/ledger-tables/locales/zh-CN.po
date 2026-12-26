@@ -2095,6 +2095,10 @@ msgstr "每日定版净值与基准"
 msgid "比例"
 msgstr "比例"
 
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "毛盈亏"
+msgstr "毛盈亏"
+
 #. placeholder {0}: money(row.round, row.round.gross)
 #. placeholder {1}: formatAmount(row.round.openFee.plus(row.round.closeFee).toFixed())
 #: src/panels/ledger-tables/round-columns.ts

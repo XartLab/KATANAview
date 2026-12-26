@@ -2,7 +2,7 @@
 // 2026-12-22 移自 design/account-board/AccountPanel.tsx，改编自 XartLab/KatanaUI 0a7c4963 的
 // gallery/patterns/position-monitoring.tsx 与 blocks/positions-table/positions-orders-tabs.tsx。
 // Copyright (c) 2026 Curry，许可见 design/account-board/LICENSE-katanaui。
-import { useCallback, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@katana-ui/react'
@@ -30,7 +30,8 @@ import { accountLabels } from './account-labels'
 import { cancelCurrentOrder } from './cancel-order'
 import { checkPosition, manageable } from './position-action'
 import { BitOrders } from './BitOrders'
-import { bitOrders, type accountDetails, type accountFills } from './account-data'
+import { bitOrders, mergeFills, type MergedFill, type accountDetails, type accountFills } from './account-data'
+import { sortHeads } from '../kit/table/data-table-model'
 import type { EngineMarks } from './engine-pnl'
 import { EnginePnlNote } from './EnginePnlNote'
 
@@ -108,6 +109,8 @@ export function AccountPanel({
   const labels = accountLabels()
   const places = useInstrumentPlaces()
   const [sort, setSort] = useState<SortSpec | null>(null)
+  const [openFills, setOpenFills] = useState<ReadonlySet<string>>(new Set())
+  const merged = useMemo(() => mergeFills(fills), [fills])
   const { equity, positions, orders } = details
   const bit = account.venue?.bit
   const accountId = account.id
@@ -147,7 +150,7 @@ export function AccountPanel({
     if (instrument !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol: instrument })
   }
   const amount = (value: number) => (Number.isFinite(value) ? formatMoneyAmount(String(value), equity.currency) : '—')
-  const columns: GridColumn<Fill>[] = [
+  const columns: GridColumn<MergedFill>[] = [
     { id: 'symbol', type: 'symbol', value: (row) => row.symbol },
     { id: 'side', type: 'side', value: (row) => row.side, format: { labels: labels.ORDERS_LABELS.side } },
     {
@@ -173,6 +176,34 @@ export function AccountPanel({
     { id: 'fees', value: (row) => row.fees, title: (row) => row.feeItems },
     { id: 'time', type: 'time', value: (row) => row.time, text: (row) => utc(row.time) },
   ]
+  // 只排委托这一层，展开的逐笔跟在自己的委托后面
+  const sortColumn = columns.find((column) => column.id === sort?.id)
+  const heads = sortHeads(
+    merged,
+    sortColumn && {
+      kind:
+        sortColumn.type === 'price' || sortColumn.type === 'quantity'
+          ? 'number'
+          : sortColumn.type === 'time'
+            ? 'time'
+            : 'text',
+      text: (group) => {
+        const value = sortColumn.value?.(group.head)
+        return typeof value === 'string' || typeof value === 'number' ? String(value) : ''
+      },
+      sort: (group) => {
+        const value = sortColumn.value?.(group.head)
+        return typeof value === 'string' || typeof value === 'number' ? value : undefined
+      },
+    },
+    sort,
+    () => 0,
+  )
+  const fillRows = heads.flatMap((group) =>
+    group.head.count > 1 && openFills.has(group.head.id)
+      ? [{ ...group.head, expanded: true }, ...group.children]
+      : [group.head],
+  )
   const layout: GridColumnLayout[] = [
     { id: 'symbol', label: t`品种`, width: 128, visible: true },
     { id: 'side', label: t`方向`, width: 72, visible: true },
@@ -276,7 +307,7 @@ export function AccountPanel({
           </TabsTrigger>
           <TabsTrigger value="history">{bit ? (uta ? t`近 24 小时委托` : t`今日委托`) : t`全部委托`}</TabsTrigger>
           <TabsTrigger value="fills">
-            {bit && !uta ? t`今日成交` : t`成交`} {!uta && fills.length}
+            {bit && !uta ? t`今日成交` : t`成交`} {!uta && merged.length}
           </TabsTrigger>
           {!bit && journal && <TabsTrigger value="journal">{t`交易日志`}</TabsTrigger>}
           <TabsTrigger value="assets">{t`资产`}</TabsTrigger>
@@ -385,9 +416,22 @@ export function AccountPanel({
             label={t`账户成交`}
             columns={columns}
             layout={layout}
-            rows={fills}
-            rowId={(row) => row.id}
-            onOpen={openChart}
+            rows={fillRows}
+            rowId={(row) => `${row.level}:${row.id}`}
+            presorted
+            rowTree={(row) => ({
+              level: row.level,
+              expanded: row.level === 1 && row.count > 1 ? row.expanded : undefined,
+            })}
+            onOpen={(row) => {
+              if (row.level === 1 && row.count > 1)
+                setOpenFills((set) => {
+                  const next = new Set(set)
+                  if (!next.delete(row.id)) next.add(row.id)
+                  return next
+                })
+              else openChart(row)
+            }}
             density="relaxed"
             sort={sort}
             onSortChange={setSort}

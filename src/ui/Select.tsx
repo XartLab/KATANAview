@@ -54,7 +54,14 @@ export function Select({
         locate(open)
       }}
     >
-      <SelectTrigger ref={trigger} className="k-sel" aria-label={label} style={width ? { width } : undefined}>
+      <SelectTrigger
+        ref={trigger}
+        className="k-sel"
+        aria-label={label}
+        // 名字太长时触发器里以省略号截断，全名放悬停
+        title={options.find(([id]) => id === value)?.[1]}
+        style={width ? { width } : undefined}
+      >
         {/* 触发器上的字直接写：Radix 靠选项挂载后搬过来，服务端渲染和选项还没挂上时是空的。 */}
         <SelectValue placeholder={placeholder}>{options.find(([id]) => id === value)?.[1]}</SelectValue>
       </SelectTrigger>

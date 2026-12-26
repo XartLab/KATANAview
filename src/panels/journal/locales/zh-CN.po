@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/journal/ExecutionsPage.tsx
+msgid "、"
+msgstr "、"
+
 #: src/panels/journal/JournalFilterBar.tsx
 msgid "（已删除的剧本）"
 msgstr "（已删除的剧本）"
@@ -62,6 +66,12 @@ msgstr "{0} 盈 / {1} 亏 / {2} 平"
 msgctxt "tooltip"
 msgid "{0}：{1} {2}，{3, plural, other {# 笔}}，盈利 {4} 笔"
 msgstr "{0}：{1} {2}，{3, plural, other {# 笔}}，盈利 {4} 笔"
+
+#. placeholder {0}: row.account
+#. placeholder {1}: row.accountId.slice(-4)
+#: src/panels/journal/ExecutionsPage.tsx
+msgid "{0}（{1}）"
+msgstr "{0}（{1}）"
 
 #: src/panels/journal/JournalBody.tsx
 msgid "{hiddenEstimated, plural, other {# 笔按 K 线估算的回放交易没进统计}}"
@@ -127,6 +137,10 @@ msgstr "下一月"
 #: src/panels/journal/ExportDialog.tsx
 msgid "下载"
 msgstr "下载"
+
+#: src/panels/journal/trips-columns.tsx
+msgid "买"
+msgstr "买"
 
 #: src/panels/journal/TradingCalendar.tsx
 msgctxt "星期"
@@ -341,10 +355,10 @@ msgstr "创建剧本，分别看每一套交易打法的成绩。在「日志」
 msgid "删除"
 msgstr "删除"
 
-#. placeholder {0}: picked.length
+#. placeholder {0}: ids.length
 #: src/panels/journal/ExecutionsPage.tsx
-msgid "删除 {0} 笔成交"
-msgstr "删除 {0} 笔成交"
+msgid "删除 {0} 笔成交（账户 {owners}）"
+msgstr "删除 {0} 笔成交（账户 {owners}）"
 
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -357,13 +371,14 @@ msgid "删除剧本：{0}"
 msgstr "删除剧本：{0}"
 
 #: src/panels/journal/ExecutionsPage.tsx
-msgid "删除成交"
-msgstr "删除成交"
+msgid "删除成交（账户 {owners}）"
+msgstr "删除成交（账户 {owners}）"
 
-#. placeholder {0}: feesText(row.closedFees)
+#. placeholder {0}: feesFullText(row.fees)
+#. placeholder {1}: feesFullText(row.closedFees)
 #: src/panels/journal/trips-columns.tsx
-msgid "到现在一共花的手续费，其中已平部分分摊 {0}"
-msgstr "到现在一共花的手续费，其中已平部分分摊 {0}"
+msgid "到现在一共花的手续费 {0}，其中已平部分分摊 {1}"
+msgstr "到现在一共花的手续费 {0}，其中已平部分分摊 {1}"
 
 #: src/panels/journal/AccountNav.tsx
 msgid "前高到谷底"
@@ -393,6 +408,10 @@ msgstr "单笔净盈亏最小"
 #: src/panels/journal/spec.tsx
 msgid "单笔成交表排序"
 msgstr "单笔成交表排序"
+
+#: src/panels/journal/trips-columns.tsx
+msgid "卖"
+msgstr "卖"
 
 #. placeholder {0}: trip.carriedIn
 #. placeholder {1}: spec?.base ?? ''
@@ -549,6 +568,11 @@ msgstr "多"
 msgid "天"
 msgstr "天"
 
+#. placeholder {0}: row.order.fills.length
+#: src/panels/journal/trips-columns.tsx
+msgid "委托 · {0} 笔成交"
+msgstr "委托 · {0} 笔成交"
+
 #: src/panels/journal/JournalBody.tsx
 msgid "它可能被删掉了，或者所在的账户已归档。"
 msgstr "它可能被删掉了，或者所在的账户已归档。"
@@ -703,6 +727,10 @@ msgstr "恢复系数"
 msgid "恢复系数 {0}"
 msgstr "恢复系数 {0}"
 
+#: src/panels/journal/trips-columns.tsx
+msgid "成交"
+msgstr "成交"
+
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/spec.tsx
 msgid "成交精度"
@@ -727,6 +755,10 @@ msgstr "截止日期"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "手续费"
 msgstr "手续费"
+
+#: src/panels/journal/TripsPage.tsx
+msgid "打开复盘页"
+msgstr "打开复盘页"
 
 #: src/panels/journal/spec.tsx
 msgid "打开的交易"
@@ -862,6 +894,14 @@ msgstr "日盈亏的平均 ÷ 样本标准差 × √{annualDays}，无风险利�
 msgid "时段"
 msgstr "时段"
 
+#. placeholder {0}: off.gross
+#. placeholder {1}: off.fee
+#. placeholder {2}: off.net
+#. placeholder {3}: off.diff
+#: src/panels/journal/trips-columns.tsx
+msgid "显示的毛盈亏 {0} − 手续费 {1} 与净盈亏 {2} 差 {3}：各数先按完整值算再取整，以净盈亏为准。"
+msgstr "显示的毛盈亏 {0} − 手续费 {1} 与净盈亏 {2} 差 {3}：各数先按完整值算再取整，以净盈亏为准。"
+
 #: src/panels/journal/StatsPage.tsx
 msgid "曲线显示"
 msgstr "曲线显示"
@@ -883,6 +923,10 @@ msgstr "有盈亏的那些笔分摊到的手续费，不同币种分开写、不
 #: src/panels/journal/StatCards.tsx
 msgid "期望值"
 msgstr "期望值"
+
+#: src/panels/journal/trips-columns.tsx
+msgid "未扣手续费的盈亏；进行中的只含已平掉的部分"
+msgstr "未扣手续费的盈亏；进行中的只含已平掉的部分"
 
 #: src/panels/journal/TradingCalendar.tsx
 msgid "本月"
@@ -992,6 +1036,10 @@ msgstr "活跃周期（天）"
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "添加"
 msgstr "添加"
+
+#: src/panels/journal/TripsPage.tsx
+msgid "点一笔展开它的委托，再点一张委托看逐笔成交；右键「打开复盘页」写复盘。"
+msgstr "点一笔展开它的委托，再点一张委托看逐笔成交；右键「打开复盘页」写复盘。"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "状态"
@@ -1146,6 +1194,10 @@ msgstr "缺开仓数据：平的比仓位多，多出来的这一段没有对应
 #: src/panels/journal/StatCards.tsx
 msgid "胜率"
 msgstr "胜率"
+
+#: src/panels/journal/spec.tsx
+msgid "落到哪一笔"
+msgstr "落到哪一笔"
 
 #. placeholder {0}: prices.message ?? ''
 #: src/panels/journal/trip-excursion-view.ts

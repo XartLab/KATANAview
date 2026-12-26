@@ -46,6 +46,7 @@ import {
   exitLegOf,
   type Changes,
   type InstrumentInput,
+  type InstrumentKind,
   type Ledger,
   type Leg,
   type MirrorWriter,
@@ -201,6 +202,7 @@ export type LegsInput = {
 
 const NOT_CONNECTED = '未连接本机服务，不能下单'
 const reject = (code: RejectCode, message: string): ExecutionResult => ({ ok: false, code, message })
+const INVERSE_UNSUPPORTED = '币本位合约的盈亏还算不准，回放和模拟盘暂不能开这类合约的单（线性合约和现货不受影响）'
 
 const CODE_OF_ERROR: Record<string, RejectCode> = {
   invalid_request: 'invalid',
@@ -434,6 +436,20 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
   const accountOf = (id: string): Account | undefined =>
     (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.id === id)
 
+  /**
+   * 回放和模拟盘的撮合按线性合约算盈亏与手续费，币本位（inverse）合约的数会错（审查 2a56e3b99 复现：面值 100 USD、费率 0.05%
+   * 的合约，一买一卖扣了 5,050 USD，应是 0.1 USD）。网关修好之前不让开单，别给错数；平仓、撤单不拦。
+   */
+  const inverseRefusal = (account: string, instrument: string): ExecutionResult | null => {
+    const source = accountOf(account)?.source
+    if (source !== 'replay' && source !== 'paper') return null
+    const known = (ledger.queryAll({ kind: 'instruments' }) as { ref: string; kind: InstrumentKind }[]).find(
+      (item) => item.ref === instrument,
+    )
+    const kind = known?.kind ?? hints.specFor(instrument)?.kind
+    return kind === 'inverse' ? reject('venue', INVERSE_UNSUPPORTED) : null
+  }
+
   const stopLedgerWatch = ledger.store.subscribe(() => syncQuotes())
   const stopLink = link.onState((state) => {
     if (state === 'down') patch({ connected: false })
@@ -506,7 +522,12 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     typeof legs.takeProfit === 'string' || typeof legs.stopLoss === 'string' || (legs.levels?.length ?? 0) > 0
 
   const sendPlace = (request: OrderRequest) => command('order.place', { request })
-  const place = (request: OrderRequest) =>
+  const refusedOpen = (request: OrderRequest): Promise<ExecutionResult> | null => {
+    const refused = request.reduceOnly === true ? null : inverseRefusal(request.account, request.instrument)
+    return refused ? Promise.resolve(refused) : null
+  }
+  const place = (request: OrderRequest): Promise<ExecutionResult> =>
+    refusedOpen(request) ??
     guarded(
       {
         kind: request.reduceOnly === true ? 'close' : 'order',
@@ -515,7 +536,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       () => sendPlace(request),
       (account) => sendPlace({ ...request, account }),
     )
-  const check = (request: OrderRequest) => send('order.check', { request }) as Promise<ExecutionResult>
+  const check = (request: OrderRequest) =>
+    refusedOpen(request) ?? (send('order.check', { request }) as Promise<ExecutionResult>)
   const cancel = (order: string) => command('order.cancel', { order })
 
   const risk = {
@@ -812,13 +834,13 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
      */
     ownQuote,
     /** 品种的计价币；认不得是 null。只读，不往台账里写。 */
-    specOf: (instrument: string): { ref: string; quote: string } | null => {
-      const known = (ledger.queryAll({ kind: 'instruments' }) as { ref: string; quote: string }[]).find(
-        (item) => item.ref === instrument,
-      )
+    specOf: (instrument: string): { ref: string; quote: string; kind: InstrumentKind } | null => {
+      const known = (
+        ledger.queryAll({ kind: 'instruments' }) as { ref: string; quote: string; kind: InstrumentKind }[]
+      ).find((item) => item.ref === instrument)
       if (known) return known
       const spec = hints.specFor(instrument)
-      return spec ? { ref: spec.ref, quote: spec.quote } : null
+      return spec ? { ref: spec.ref, quote: spec.quote, kind: spec.kind } : null
     },
     replayFidelity: hints.fidelity,
     dispose() {

@@ -24,7 +24,7 @@ import { textOf, type Text } from '../../i18n/text'
 export const MAX_DRAWINGS_BYTES = 300_000
 
 const MIN_COLUMN_WIDTH = 24
-const MAX_COLUMN_WIDTH = 480
+export const MAX_COLUMN_WIDTH = 480
 
 export function emptyConfig(): PanelConfig {
   return { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null }
