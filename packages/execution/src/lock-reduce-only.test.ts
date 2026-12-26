@@ -107,6 +107,16 @@ describe('锁着时：开仓、加仓、反手拒，平仓、减仓放行', () =
     expect(orders(env.ledger)).toHaveLength(0)
   })
 
+  it('挂着只减仓的止损时，只减仓的市价平仓照样放行；没勾只减仓的仍按额度算', async () => {
+    const env = await withLong()
+    const stop = { type: 'stop', stopPrice: '95', reduceOnly: true } as const
+    expect(env.gateway.place(req(env.account, 'sell', '2', stop), 'ui')).toMatchObject({ ok: true })
+    env.gateway.setLocked(true)
+    expect(env.gateway.place(req(env.account, 'sell', '2'), 'ui')).toMatchObject(locked)
+    expect(env.gateway.place(req(env.account, 'sell', '3', { reduceOnly: true }), 'ui')).toMatchObject({ ok: false })
+    expect(env.gateway.place(req(env.account, 'sell', '2', { reduceOnly: true }), 'ui')).toMatchObject({ ok: true })
+  })
+
   it('减仓单（方向相反且不超过仓位）放行；超过仓位（既减又反向）整张拒；已挂的减仓单占掉额度', async () => {
     const env = await withLong()
     env.gateway.setLocked(true)

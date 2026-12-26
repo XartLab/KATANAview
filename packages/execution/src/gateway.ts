@@ -2133,12 +2133,13 @@ export function createGateway(deps: GatewayDeps) {
     )
 
   /** 这张单成交后对敞口的影响（锁着时放不放行）：括号单按增加算，见 classify.ts。 */
-  function placeExposure(prepared: Prepared, side: Side, qty = prepared.qty): RiskChange {
+  function placeExposure(prepared: Prepared, side: Side, qty = prepared.qty, reduceOnly = false): RiskChange {
     const { account, spec } = prepared
     return classifyPlace(
       { side, qty: dec(qty), withExits: prepared.takeProfit !== null || prepared.stopLoss !== null },
       dec(netQty(account.id, spec.ref)),
-      restingSameSideQty(ordersOf(account.id), account.id, spec.ref, side),
+      // 只减仓的单开不出反向仓：挂着的止损不占它的额度，锁着时照样能平。
+      reduceOnly ? ZERO : restingSameSideQty(ordersOf(account.id), account.id, spec.ref, side),
     )
   }
 
@@ -2279,7 +2280,9 @@ export function createGateway(deps: GatewayDeps) {
     const prepared = prepare(request)
     if (lockEngaged()) {
       // 请求本身都校验不过，分类算不出：按增加处理
-      const gated = lockGate('account' in prepared ? placeExposure(prepared, request.side) : null)
+      const gated = lockGate(
+        'account' in prepared ? placeExposure(prepared, request.side, prepared.qty, request.reduceOnly === true) : null,
+      )
       if (gated) return gated
     }
     if (!('account' in prepared)) return prepared

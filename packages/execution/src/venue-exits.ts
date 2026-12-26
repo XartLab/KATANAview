@@ -355,7 +355,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
       )
     if (old.length > 0) return
     if (!deps.isFlat(task.accountId, task.instrument, close.createdAt)) {
-      if (task.expired) halt('交易所的仓位对不上')
+      if (task.expired) halt('交易所的仓位跟这里记的对不上，可能还有仓位，去看一眼', '平仓单成交了')
       return
     }
     const blocked = deps.openBlock(account, open, close.filledQty)
