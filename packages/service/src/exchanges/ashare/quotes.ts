@@ -33,6 +33,7 @@ type Subscription = {
   fresh: boolean
 }
 
+/** 价没变、交易所时刻往前走了也算新报价：收盘集合竞价时价量不动，模拟撮合靠时刻认行情没断（#2453）。 */
 const sameQuote = (a: Quote24h, b: Quote24h) =>
   a.last === b.last &&
   a.changePercent === b.changePercent &&
@@ -40,7 +41,8 @@ const sameQuote = (a: Quote24h, b: Quote24h) =>
   a.prevClose === b.prevClose &&
   a.limitUp === b.limitUp &&
   a.limitDown === b.limitDown &&
-  a.halted === b.halted
+  a.halted === b.halted &&
+  a.quoteTime === b.quoteTime
 
 export function createQuotes(options: PollOptions & { tencent: Tencent }) {
   return pollQuotes(options, async (batch, signal) => {
