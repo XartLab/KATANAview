@@ -1,0 +1,659 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-26 08:20+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "，另有 {missing, plural, other {# 只}}缺数没有判"
+msgstr ""
+
+#. placeholder {0}: open.length
+#: src/panels/limit-up-orders/DraftList.tsx
+msgid "{0, plural, other {# 张等确认}}"
+msgstr ""
+
+#. placeholder {0}: draft.name
+#: src/panels/limit-up-orders/DraftList.tsx
+msgid "{0} 丢掉了"
+msgstr ""
+
+#. placeholder {0}: draft.name
+#: src/panels/limit-up-orders/DraftList.tsx
+msgid "{0} 过了收盘"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "{got} 股 × {at}"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftFacts.tsx
+msgid "{lotMin} 股一手，整手"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftFacts.tsx
+msgid "{lotMin} 股起、每次加 {lotStep} 股，合规"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "{qty} 股 × {price}"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "{streak} 板"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "{value} 板（要 {limit}）"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "20cm 与 30cm"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftFacts.tsx
+msgid "T+0，当天能卖"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftFacts.tsx
+msgid "T+1，下一个交易日才能卖"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "一天最多 {maxDrafts, plural, other {# 张}}"
+msgstr ""
+
+#: src/panels/limit-up-orders/SettingsLine.tsx
+msgid "一天最多下"
+msgstr ""
+
+#: src/panels/limit-up-orders/SettingsLine.tsx
+msgid "一天最多下（元）"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "一天最多写几张"
+msgstr ""
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "下 {name}"
+msgstr ""
+
+#: src/panels/limit-up-orders/SettingsLine.tsx
+msgid "下到哪个模拟账户"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "下单日"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "下过的"
+msgstr ""
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "不在连续竞价时段，不写草稿"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "不在连续竞价时段，只列票"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "不超过"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "不超过；当天到过离涨停 3% 以内的票才有数"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "不限"
+msgstr "Any"
+
+#: src/panels/limit-up-orders/DraftList.tsx
+msgid "丢掉"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftFacts.tsx
+msgid "买 {qty} 股 × {price}"
+msgstr ""
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "交易锁着：草稿照写，确认会被拒。"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftList.tsx
+msgid "今天作废的："
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "今天封住的话是第几板"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "今天封住算第几板"
+msgstr ""
+
+#: src/panels/limit-up-orders/SettingsLine.tsx
+msgid "今天已下 {used} 元，撤掉的也算"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "今天已经写过草稿"
+msgstr ""
+
+#: src/panels/limit-up-orders/SettingsLine.tsx
+msgid "元"
+msgstr "CNY"
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "先不下"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftList.tsx
+msgid "全不选"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftList.tsx
+msgid "全选"
+msgstr "Select all"
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "最多几板"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "最少几板"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftFacts.tsx
+msgid "最新 {last}，封着"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftFacts.tsx
+msgid "最新 {last}，没封"
+msgstr ""
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "写一条规则"
+msgstr ""
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "写了草稿"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "写单那一刻封没封已经变了"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "几板"
+msgstr "Boards"
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "出价变了"
+msgstr ""
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "删"
+msgstr "Delete"
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "剔除"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "剔除 20cm、30cm"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "剔除 ST"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "加价（%）"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftList.tsx
+msgid "勾选后确认"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "北京时间，写成 09:45"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "单票 {cash} 元"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "单票金额（元）"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "单票金额不够一手"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftFacts.tsx
+msgid "占用 {cash} 元，含费用 {fees}"
+msgstr ""
+
+#: src/panels/limit-up-orders/SettingsLine.tsx
+msgid "去开模拟账户"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftList.tsx
+msgid "去确认 {count, plural, other {# 张}}…"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "又符合规则了"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "取消"
+msgstr "Cancel"
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "只成交 {got} 股 × {at}"
+msgstr ""
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "只进本机 A 股模拟账户，不点确认不下单"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "名字"
+msgstr "Name"
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "含费用，往下取整到手"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "委托"
+msgstr "Orders"
+
+#: src/panels/limit-up-orders/SettingsLine.tsx
+msgid "存下"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "存规则"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "封单占流通 {value}%（要 ≥{min}%）"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "封单占流通 ≥{sealRatioMin}%"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "封单占流通（%）"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "封单占流通至少（%）"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "封单额 ÷ 流通市值，不低于"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "封没封变了"
+msgstr ""
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "封着的时候只排队、不成交，打开了才成交。15:00 还没成交的自动撤掉。"
+msgstr ""
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "已下到模拟账户"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "已经不符合规则"
+msgstr ""
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "开着「{name}」"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+#: src/panels/limit-up-orders/SettingsLine.tsx
+msgid "必填"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "怎么下"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "成交"
+msgstr "Fills"
+
+#: src/panels/limit-up-orders/spec.tsx
+msgid "打板"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "打板规则"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "扫板"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "扫板，最新价加 {addPercent}%"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "挂着，还没成交"
+msgstr ""
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "按 {asOf} 的表选出 {found, plural, other {# 只}}"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "按最新价往上加，成交价不会高于它"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "按条件选票并写成草稿单。条件空着就是不限。"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "按涨停原因认，几个用空格隔开，有一个就算"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "排板"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "排板，按涨停价挂单"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "排着队，还没成交"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "撤了，没成交"
+msgstr ""
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "改"
+msgstr "Edit"
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "数量变了"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "服务重启过"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftList.tsx
+msgid "本机服务重启过，要重新核对过才能下"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "标红的几项填得不对：必填的没填、不是数，或者前后颠倒了。"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "次日开盘价 ÷ 成交均价 − 1，不含费用；次日停牌的顺延到复牌那天"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "次日开盘溢价"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "次日收盘价 ÷ 成交均价 − 1，不含费用；次日停牌的顺延到复牌那天"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "次日收盘溢价"
+msgstr ""
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "正在重新取最新价和选票的表…"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "没取到最新价和涨跌停价"
+msgstr ""
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "没有勾选"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftList.tsx
+msgid "没有等确认的草稿。规则开着、在连续竞价时段选到票才会写。"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "没有逐笔排队数据，模拟盘按保守规则成交：封着只排队，打开了才按当时的价成交。排到了的成交这里没有，炸板时反而容易买到，所以结果偏悲观。"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "没选账户或没设当天总额"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftFacts.tsx
+msgid "涨停 {up}，跌停 {down}"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "涨停价变了"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "炸板 {value} 次（要 ≤{max}）"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "炸板 ≤{breaksMax}"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "炸板最多几次"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "炸板次数"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "现在封着"
+msgstr "sealed now"
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "现在选一遍"
+msgstr ""
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "确认下 {count, plural, other {# 张}} · 占用 {total} 元"
+msgstr ""
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "确认打板草稿"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "示例：快封时扫板"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "示例：首板排队"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "票已经封着，按涨停价挂单排队"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "票还没封，按最新价加一点出价，最高到涨停价"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "离涨停 {value}%（要 ≤{max}%）"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "离涨停 ≤{gapMax}%"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "离涨停 3% 以内"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "离涨停（%）"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "离涨停最多（%）"
+msgstr ""
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "等本机服务"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "结果未知，先到委托里核实"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "股票"
+msgstr "Stock"
+
+#: src/panels/limit-up-orders/DraftList.tsx
+msgid "草稿单"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftFacts.tsx
+msgid "行情 {quoted} · 选票的表 {table} · 有效到 {until}"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "被拒"
+msgstr ""
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "规则和草稿都在本机服务里，连上了才看得到。"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "规则没开，只列票"
+msgstr ""
+
+#: src/panels/limit-up-orders/SettingsLine.tsx
+msgid "账户与总额"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "费用变了"
+msgstr ""
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "跟你刚才看的不一样了，看过再勾上："
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "过期，没成交"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "还没到"
+msgstr ""
+
+#: src/panels/limit-up-orders/SettingsLine.tsx
+msgid "还没有 A 股模拟账户，先在「连接」里开一个。"
+msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "还没有下过。"
+msgstr ""
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "还没有规则。可以从示例改起，示例里的数没有依据，要自己定。"
+msgstr ""
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+#: src/panels/limit-up-orders/DraftList.tsx
+msgid "这只票现在已经不符合写它的规则"
+msgstr ""
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "这张已经不能下了"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "这条规则今天写满了"
+msgstr ""
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "连续竞价中，每 30 秒选一遍"
+msgstr ""
+
+#: src/panels/limit-up-orders/DraftList.tsx
+msgid "选 {name}"
+msgstr ""
+
+#: src/panels/limit-up-orders/SettingsLine.tsx
+msgid "选一个模拟账户"
+msgstr ""
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "选票规则"
+msgstr ""
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "逐张看过再点。只进本机 A 股模拟账户。"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "题材"
+msgstr "Theme"
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "题材 {themes}"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "题材 {value}"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "首封 {sealed}"
+msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "首封 {time}（要 {limit}）"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "首封不早于"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "首封不晚于"
+msgstr ""
+
+#: src/panels/limit-up-orders/RuleDialog.tsx
+msgid "首封时刻"
+msgstr ""

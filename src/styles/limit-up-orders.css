@@ -1,0 +1,157 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 打板面板（#2453）：规则、候选、草稿、下过的。颜色只走 token；按需加载：打开这个面板时这份样式才进来。 */
+
+.kc-lu {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: 8px 12px;
+  overflow: auto;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 18px;
+}
+.kc-lu p,
+.kc-lu ul,
+.kc-lu-confirm-body p,
+.kc-lu-confirm-body ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-lu-line,
+.kc-lu-block > h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-2);
+}
+.kc-lu-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-lu-block > h3 {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+}
+.kc-lu-grow {
+  flex: 1;
+  min-width: 0;
+}
+.kc-lu strong,
+.kc-lu-confirm-body strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-lu-dim {
+  color: var(--ink-300);
+  font-weight: 400;
+}
+.kc-lu-warn {
+  color: var(--signal-amber);
+}
+.kc-lu-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kc-lu-num.is-main {
+  color: var(--ink-100);
+}
+.kc-lu-tag {
+  padding: 0 6px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  color: var(--ink-300);
+  font-size: 11px;
+}
+.kc-lu-tag.is-live {
+  color: var(--ink-100);
+}
+.kc-lu-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kc-lu-rule + .kc-lu-rule {
+  padding-top: 6px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-lu-candidates {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 2px var(--space-3);
+  max-height: 200px;
+  overflow: auto;
+}
+.kc-lu-candidates li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.kc-lu-drafts {
+  display: flex;
+  flex-direction: column;
+}
+.kc-lu-drafts li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 8px 0;
+}
+.kc-lu-drafts li + li {
+  border-top: 1px solid var(--line-100);
+}
+.kc-lu-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-lu-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-2);
+}
+.kc-lu-scroll {
+  overflow-x: auto;
+}
+.kc-lu-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.kc-lu-table th,
+.kc-lu-table td {
+  padding: 4px 12px 4px 0;
+  border-bottom: 1px solid var(--line-100);
+  text-align: left;
+}
+.kc-lu-table th {
+  color: var(--ink-300);
+  font-weight: 400;
+}
+.kc-lu-table .is-up {
+  color: var(--pnl-up);
+}
+.kc-lu-table .is-down {
+  color: var(--pnl-down);
+}
+.kc-lu-confirm-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 60vh;
+  padding: 4px 16px 12px;
+  overflow: auto;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  line-height: 18px;
+}

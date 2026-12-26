@@ -53,11 +53,11 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 12 + 我们 110 个登记项，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 111 个登记项，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 110])
-    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(137)
-    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(49)
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 111])
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(138)
+    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(50)
   })
 
   it('经济日历不在内置目录里（它由内置扩展包登记，经 withPackTools 并进来）；按 kind 找到的还是分析组件', () => {
@@ -142,8 +142,12 @@ describe('新面板目录', () => {
   })
 
   // 添加组件的目录不再滤掉不适用的，置灰并写原因；单例已经有一份也置灰（#2348）。
-  it('单例只有下单面板与账户；图表、DOM 能多开，不设', () => {
-    expect(CATALOG_ITEMS.filter((item) => item.singleton).map((item) => item.kind)).toEqual(['accounts', 'orderTicket'])
+  it('单例只有下单面板、账户与打板；图表、DOM 能多开，不设', () => {
+    expect(CATALOG_ITEMS.filter((item) => item.singleton).map((item) => item.kind)).toEqual([
+      'accounts',
+      'orderTicket',
+      'limitUpOrders',
+    ])
     expect(catalogItem('chart')?.singleton).toBeUndefined()
     expect(catalogItem('dom')?.singleton).toBeUndefined()
   })

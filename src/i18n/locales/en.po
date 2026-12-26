@@ -3727,6 +3727,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.limitUpOrders.reference"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.dataStatus.reference"
 msgstr "KATANA · coverage, gaps and fetches of the local warehouse (after the tick-stock-panel data page, #2377)"
 
@@ -8150,6 +8155,11 @@ msgstr "Longest streak"
 msgid "最高连板高于今天的 {0} 板"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.ruleGone"
+msgstr ""
+
 #: src/analysis/cycle-tools.ts
 msgid "冰点"
 msgstr ""
@@ -9125,6 +9135,11 @@ msgstr "Quarterly"
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.2"
 msgstr "Single-currency margin mode"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.lot"
+msgstr ""
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "单笔复盘"
@@ -11344,6 +11359,11 @@ msgstr "Save"
 #: src/analysis/tools.ts
 msgid "存下的工具定义不合规"
 msgstr "Saved tool definition is invalid"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.unreadable"
+msgstr ""
 
 #: src/shell/workspace/SaveTemplateDialog.tsx
 msgid "存下这个工作区的格子、面板、设置与联动组，以后在「新建 › 从模板新建 › 我的模板」里照它新建。画图不存。"
@@ -14153,6 +14173,31 @@ msgstr "Limit-down opened"
 msgid "打开连接"
 msgstr "Open connections"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.limitUpOrders.title"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.buyLimitOnly"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.paperOnly"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.paperOnly"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.tooMany"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-density-tools.ts
 msgid "打板盈亏"
@@ -16932,6 +16977,11 @@ msgstr "The local service restarted; the page's credentials have expired"
 msgid "本机模拟撮合（不连账户）"
 msgstr "Local simulated fills (no account)"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.venue"
+msgstr ""
+
 #: src/analysis/web-page.ts
 msgid "本机的 http 页面只在开发时能嵌，正式版只收 https"
 msgstr ""
@@ -18656,6 +18706,11 @@ msgstr "No matching panels"
 msgid "没有匹配的项"
 msgstr "No matches"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noQuote"
+msgstr ""
+
 #: src/analysis/adapters/BoardMemberList.tsx
 msgid "没有取到成分"
 msgstr "No members available"
@@ -18925,6 +18980,11 @@ msgstr "No take-profit or stop-loss to set"
 msgid "ledger.fail.noRecords"
 msgstr "No records"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noDayCash"
+msgstr ""
+
 #: src/analysis/adapters/RatingDial.tsx
 msgid "没有评级"
 msgstr "No rating"
@@ -18998,6 +19058,7 @@ msgstr "No such script"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/execution/src/limit-up-intake.ts
 msgid "execution.account.notFound"
 msgstr "No such account"
 
@@ -22189,6 +22250,11 @@ msgctxt "scope"
 msgid "范围"
 msgstr "Scope"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.account"
+msgstr ""
+
 #: src/shell/settings/settings-pages.ts
 msgid "菜单"
 msgstr "Menu"
@@ -23502,6 +23568,11 @@ msgstr "Exceeds the instance maximum position {limit}: after this order (and res
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxNotional"
 msgstr "Exceeds the instance single-order notional limit {limit}: this order has a notional value of {value}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.dayCash"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -24919,6 +24990,26 @@ msgstr "This order has no QMT order number yet (just sent with no reply, or the 
 msgid "execution.pending.expired"
 msgstr "This pending order has expired and can no longer be accepted"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.unconfirmed"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.notOpen"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.unchecked"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.expired"
+msgstr ""
+
 #: src/analysis/brief/display.ts
 msgid "这张表里的文字是第三方写的（外部内容），没有核对过"
 msgstr ""
@@ -25576,6 +25667,16 @@ msgstr "The selected model credential is gone: pick another under Connections > 
 #: packages/service/src/chat/route.ts
 msgid "service.chat.credentialUnreadable"
 msgstr "The selected model credential cannot be read (master key changed or bad format): enter it again"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.tableStale"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.tables"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
