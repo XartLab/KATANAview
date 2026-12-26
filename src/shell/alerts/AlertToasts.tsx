@@ -36,7 +36,7 @@ import type { ActionResult } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
 import { Tooltip } from '../../ui/Tooltip'
 import type { ConsoleController } from '../../workspace/store'
-import { alertText, alertTitle } from './alert-notify'
+import { alertNotices } from './alert-notify'
 import { onConnected } from '../connections/connected-notice'
 import { foldMerge, onVoiceNotice, type MergeToast, type VoiceNotice } from '../../workspace/monitors/voice-notice'
 import { onPaneFull, openInNewPane, openInNewWorkspace, type PaneFullOffer } from '../workspace/pane-full-notice'
@@ -226,17 +226,20 @@ function AlertFeed({ controller, show, sticky }: { controller: ConsoleController
   // 弹提示时读最新的告警簿（拿备注）；新触发由镜像报来（按记录 id 去重，第一次读到的旧记录不报）。
   const announce = useEffectEvent((fired: readonly AlertTrigger[]) => {
     const { alerts } = alertMirror.get().book
-    for (const item of fired) {
-      const note = alerts.find((alert) => alert.id === item.alert)?.note
+    for (const { title, text, item } of alertNotices(fired)) {
       // 「看图」：切到这个品种的图，停在触发的那一根；没有图就开一张。放不下时说原因，不静默。
       const look = () => {
-        const result = controller.showAlertOnChart(item.symbol, item.at)
+        const result = controller.showAlertOnChart(
+          item.symbol,
+          item.watch?.bar ?? item.at,
+          alerts.find((alert) => alert.id === item.alert)?.watch?.panel,
+        )
         if (!result.ok) show({ title: t`打不开图`, description: result.message, status: 'warning' }, false)
       }
       show(
         {
-          title: alertTitle(item),
-          description: alertText(item, note),
+          title,
+          description: text,
           key: item.id,
           actions: [{ label: t`看图`, run: look }],
         },

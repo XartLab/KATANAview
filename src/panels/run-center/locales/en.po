@@ -882,10 +882,6 @@ msgstr "Price not updated for {age}"
 msgid "价格 {age}没更新，浮盈和回撤可能不准"
 msgstr "Price not updated for {age}; unrealized P&L and drawdown may be off"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "价格告警"
-msgstr "Price alerts"
-
 #: src/panels/run-center/AlertRouting.tsx
 msgid "价格提醒"
 msgstr "Price alert"
@@ -3084,13 +3080,25 @@ msgstr "Alert list"
 msgid "提醒工具条"
 msgstr "Alert toolbar"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "提醒恢复监控"
+msgstr "Alerts are being watched again"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒排序"
 msgstr "Alert sorting"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "提醒没在监控"
+msgstr "Alert not watching"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒视图"
 msgstr "Alert views"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "提醒触发"
+msgstr "Alert triggered"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "搜索提醒"
@@ -5288,6 +5296,10 @@ msgstr "Error count must be a whole number"
 #: src/panels/run-center/TaskForm.tsx
 msgid "错过了怎么办"
 msgstr "If a run is missed"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "错过的提醒"
+msgstr "Missed alerts"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"

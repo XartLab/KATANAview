@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { decodeAlerts, type AlertAction, type AlertBook, type AlertResult, type AlertTrigger } from '@katanaview/alerts'
+import {
+  decodeAlerts,
+  type AlertAction,
+  type AlertBook,
+  type AlertResult,
+  type AlertTrigger,
+  type WatchFault,
+} from '@katanaview/alerts'
 import { createStore } from '@tanstack/react-store'
 import { MONITOR_POLL_MS, monitorClient, parseAlertResult, type AlertsRead } from './monitor'
 
@@ -15,6 +22,8 @@ export type AlertMirrorState = {
   escalated: readonly string[]
   /** 生效中、但服务现在没有行情源可盯（数据源掉线、认不得品种）的告警 id。 */
   unjudged: readonly string[]
+  /** 看图上指标、画线的提醒现在为什么没在看。 */
+  faults: Readonly<Record<string, WatchFault>>
   /** pending：还没读到过；online：最近一次读到了；offline：最近一次读不到。 */
   link: 'pending' | 'online' | 'offline'
   rev: string | null
@@ -37,6 +46,7 @@ export const initialAlertMirror = (): AlertMirrorState => ({
   book: EMPTY_BOOK,
   escalated: [],
   unjudged: [],
+  faults: {},
   link: 'pending',
   rev: null,
 })
@@ -70,10 +80,13 @@ export function createAlertMirror(
       book: view.book,
       escalated: view.escalated,
       unjudged: view.unjudged,
+      faults: view.faults,
       link: 'online',
       rev: view.rev,
     }))
-    if (fresh.length > 0) for (const listener of listeners) listener(fresh)
+    // 补记的（跳过去的 K 线后来又到了）只留在记录里：不弹、不出声。
+    const fired = fresh.filter((item) => !item.watch?.late)
+    if (fired.length > 0) for (const listener of listeners) listener(fired)
   }
 
   const refresh = (): Promise<void> => {

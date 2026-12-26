@@ -116,7 +116,7 @@ function PriceAlerts({ view, run, onNewAlert }: { view: MonitorView; run: Run; o
   // 连不上服务时不拿最后一次读到的旧列表冒充现在的（跟告警面板一样）。
   const online = mirror.link === 'online'
   const alerts = online ? mirror.book.alerts : []
-  const log = online ? mirror.book.log : []
+  const log = online ? mirror.book.log.filter((item) => !item.watch?.late) : []
   const escalated = online ? mirror.escalated : []
   const send = (action: AlertAction) => reply(host.alertAction(action))
   const format = (value: number) => String(value)

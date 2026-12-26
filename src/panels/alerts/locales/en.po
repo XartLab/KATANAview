@@ -7,6 +7,35 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#. placeholder {0}: missed.count
+#: src/panels/alerts/alerts-view.ts
+msgid "{0, plural, other {# 次}}"
+msgstr "{0, plural, one {# time} other {# times}}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{count, plural, other {# 根}}"
+msgstr "{count, plural, one {# bar} other {# bars}}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{first} 到 {last} 的 {bars}后来才到，按完整数据不应响"
+msgstr "{bars} from {first} to {last} arrived late. With full data the alert should not have fired"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{first} 到 {last} 的 {bars}后来才到，按完整数据应响 {times}"
+msgstr "{bars} from {first} to {last} arrived late. With full data the alert should have fired {times}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{hits, plural, other {# 次}}"
+msgstr "{hits, plural, one {# time} other {# times}}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{last} 那根后来才到，按完整数据不应响"
+msgstr "The {last} bar arrived late. With full data the alert should not have fired"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{last} 那根后来才到，按完整数据应响"
+msgstr "The {last} bar arrived late. With full data the alert should have fired"
+
 #: src/panels/alerts/alerts-view.ts
 msgid "{name} · 磁带 {nth}"
 msgstr "{name} · Tape {nth}"
@@ -43,6 +72,11 @@ msgstr "Never expires"
 msgid "也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。"
 msgstr "You can also right-click a price on the chart, press Alt+A, or use a watchlist row menu."
 
+#. placeholder {0}: formatDayMinute(since)
+#: src/panels/alerts/alerts-view.ts
+msgid "从 {0} 起"
+msgstr "Since {0}"
+
 #: src/panels/alerts/AlertsBody.tsx
 msgid "价格提醒"
 msgstr "Price alert"
@@ -70,6 +104,11 @@ msgstr "All"
 msgid "最近触发"
 msgstr "Last triggered"
 
+#. placeholder {0}: timeText(alert.triggeredAt)
+#: src/panels/alerts/AlertsBody.tsx
+msgid "最近触发 {0}"
+msgstr "Last triggered {0}"
+
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "列头"
 msgid "创建"
@@ -88,6 +127,11 @@ msgstr "Delete: {code} {condition}"
 msgid "到期"
 msgstr "Expiry"
 
+#. placeholder {0}: expiryText(alert)
+#: src/panels/alerts/AlertsBody.tsx
+msgid "到期 {0}"
+msgstr "Expires {0}"
+
 #: src/panels/alerts/AlertsBody.tsx
 msgid "启用：{where} {code} {alertName}"
 msgstr "Enable: {where} {code} {alertName}"
@@ -96,6 +140,10 @@ msgstr "Enable: {where} {code} {alertName}"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "品种"
 msgstr "Instrument"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "图上已经删了，按最后的样子继续看"
+msgstr "Removed from the chart; still watching its last version"
 
 #. placeholder {0}: ctx.instance.symbol
 #: src/panels/alerts/spec.tsx
@@ -149,6 +197,11 @@ msgstr "Resume: {code} {condition}"
 msgid "成交价"
 msgstr "Fill price"
 
+#. placeholder {0}: formatLevel(item.last, precision(item.symbol))
+#: src/panels/alerts/AlertsBody.tsx
+msgid "成交价 {0}"
+msgstr "Trade price {0}"
+
 #: src/panels/alerts/AlertsBody.tsx
 msgid "提示音"
 msgstr "Alert sound"
@@ -192,10 +245,6 @@ msgid "时刻"
 msgstr "Time"
 
 #: src/panels/alerts/AlertsBody.tsx
-msgid "暂时没法判断"
-msgstr "Cannot judge for now"
-
-#: src/panels/alerts/AlertsBody.tsx
 msgid "未选品种"
 msgstr "No instrument"
 
@@ -204,6 +253,10 @@ msgstr "No instrument"
 msgctxt "列头"
 msgid "条件"
 msgstr "Condition"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "正在换"
+msgstr "Switching"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "正在读取提醒…"
@@ -218,8 +271,20 @@ msgid "每次都触发"
 msgstr "Trigger every time"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "没在监控"
+msgstr "Not watching"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "没有「{filterName}」的提醒"
 msgstr "No \"{filterName}\" alerts"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "没看着时发生过 {times}，最近在 {at} 那根"
+msgstr "Happened {times} while not watching, last on the {at} bar"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "没看着时发生过 {times}，最近在 {at} 那根，更早的查不到了"
+msgstr "Happened {times} while not watching, last on the {at} bar; earlier history is unavailable"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。"
@@ -259,6 +324,10 @@ msgid "由本机服务判断，页面关着也触发。"
 msgstr "Judged by the local service; fires even when the page is closed."
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "盘中没在看"
+msgstr "Not watching"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "看全部"
 msgstr "Show all"
 
@@ -274,6 +343,10 @@ msgstr "Show the {symbol} chart"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "磁带"
 msgstr "Tape"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "等最后一次判定"
+msgstr "Final check"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "tooltip"
@@ -295,6 +368,14 @@ msgstr "Trigger log"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "触发记录 {logCount}"
 msgstr "Trigger log {logCount}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "跟着图上改了"
+msgstr "Updated with the chart"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "跟着图上改了（原来是 {from}）"
+msgstr "Updated with the chart (was {from})"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "还没有 Smart Tape 提醒"

@@ -4710,8 +4710,33 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
-.kc-alerts-open {
+/* 窄栏里一条提醒：上一段状态、品种、条件和按钮，下一段整句写原因，放不下就换行。 */
+.kc-alerts-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding-block: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.kc-alerts-card > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.kc-alerts-card .kc-alerts-actions {
+  margin-inline-start: auto;
+}
+.kc-alerts-card small {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-alerts-symbol .kc-alerts-open {
   align-self: flex-start;
+}
+.kc-alerts-open {
   padding: 0;
   border: 0;
   background: none;

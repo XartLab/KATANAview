@@ -503,10 +503,10 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
             if (!bar) throw new Error(`OKX 不原生提供 ${interval} 周期`)
             if (stopped) return
             let latest = 0
-            const emit = (bars: readonly Bar[]) => {
+            const emit = (bars: readonly Bar[], backfill = false) => {
               for (const item of bars) {
                 latest = Math.max(latest, item.time)
-                onBar(item)
+                onBar(item, backfill)
               }
             }
             stops.push(
@@ -519,7 +519,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
                 if (latest === 0) return
                 fetchBars(meta, interval, { start: latest, limit: BACKFILL_BARS })
                   .then((bars) => {
-                    if (!stopped) emit(bars)
+                    if (!stopped) emit(bars, true)
                   })
                   .catch((error: unknown) => log('补 K 线失败', error))
               }),
