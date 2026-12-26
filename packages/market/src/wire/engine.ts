@@ -1085,8 +1085,10 @@ export type EngineView = {
 }
 
 export type EngineStopResult = { ok: true } | { ok: false; message: string }
-/** 实例指令的结果：交易锁锁着时恢复由服务拒（trading_locked，#1494），不转发给引擎。 */
-export type EngineInstanceResult = EngineStopResult | { ok: false; error: 'trading_locked'; message: string }
+/** 实例指令的结果：交易锁锁着时恢复由服务拒（trading_locked，#1494），启动时要的回撤线或限额还缺着也拒（limits_missing），都不转发给引擎。 */
+export type EngineInstanceResult =
+  | EngineStopResult
+  | { ok: false; error: 'trading_locked' | 'limits_missing'; message: string }
 
 /** setParams 的结果：引擎的回执，或服务自己拦下的（没有转发）。 */
 export type EngineSetParamsResult =

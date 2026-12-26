@@ -282,6 +282,8 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       const trimmed = stopReason(reason)
       try {
         const [body] = await request(link, INSTANCE_OP[command], trimmed ? { id, reason: trimmed } : { id })
+        if ((body as { error?: unknown } | null)?.error === 'limits_missing')
+          return { ok: false, message: t`它的回撤线或限额还没设上，先点「额度」「限额」补齐再恢复` }
         return asStopResult(body)
       } catch (error) {
         return failure(error)

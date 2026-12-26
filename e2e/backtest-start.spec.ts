@@ -468,7 +468,7 @@ test('backtest-start：改了上限、新预估没回来之前不能启动', asy
     .poll(() => engine.commands.at(-1))
     .toMatchObject({ type: 'preview', max_notional: '100', max_position_notional: '2000' })
   expect(creates(engine)).toEqual([])
-  // 上限改回去也要等新的一份
+  // 引擎又能答了，换一个数：新预估回来才能启动
   engine.ack = { mode: 'ok' }
   await dialog.getByLabel('单笔名义上限', { exact: true }).fill('150')
   await expect(dialog.getByText('超过单笔名义上限')).toBeVisible()

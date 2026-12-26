@@ -11231,6 +11231,10 @@ msgstr "It can never place orders, read accounts or read keys."
 msgid "它没有语音合成（speechSynthesis）。换用新版的 Chrome、Edge 或 Safari 打开 KATANA。"
 msgstr "It has no speech synthesis (speechSynthesis). Open KATANA in a recent Chrome, Edge or Safari."
 
+#: src/connections/service/engine.ts
+msgid "它的回撤线或限额还没设上，先点「额度」「限额」补齐再恢复"
+msgstr "Its drawdown line or limits are not set yet. Fill them in under Budget and Limit, then resume."
+
 #. placeholder {0}: install.add.pack.id
 #. placeholder {1}: install.add.pack.version
 #: src/shell/settings/PacksSettingsPage.tsx

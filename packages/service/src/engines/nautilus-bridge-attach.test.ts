@@ -204,6 +204,40 @@ describe('挂上以后核对限额', () => {
     expect(types()).not.toContain('instance.pause')
   })
 
+  it('回执超时以后才到：照样记回撤线、核对限额，限额没生效就暂停', async () => {
+    fake = await startFakeEngine()
+    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300, attachTimeoutMs: 300, relax: RELAX_RULES })
+    let view: EngineView | null = null
+    bridge.watch((next) => (view = next))
+    const now = () => view as EngineView | null
+    fake.push(bridgeFrame())
+    await until(() => now()?.snapshot != null)
+    await bridge.catalog()
+    fake.ack = { mode: 'silent' }
+    expect(await bridge.create({ ...CAPPED, budget: BUDGET })).toMatchObject({ error: 'unanswered' })
+    fake.ack = { mode: 'ok' }
+    const own_limits = { max_notional: null, max_position_notional: null }
+    fake.push(bridgeFrame({ instances: [{ ...defaultInstances()[0]!, id: 'Trend-sol', own_limits }] }))
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.create', id: 'sol', ok: true, instance: 'Trend-sol' })
+    await until(() => now()?.budgets['Trend-sol'] !== undefined)
+    expect(now()?.budgets['Trend-sol']?.budget).toEqual(BUDGET)
+    await until(() => now()?.snapshot?.instances[0]?.state === 'paused')
+  })
+
+  it('因为限额没生效被暂停的：补上之前不能恢复', async () => {
+    const { bridge, latest } = await start()
+    fake.limits = 'ignored'
+    expect(await bridge.create({ ...CAPPED, budget: BUDGET })).toMatchObject({ paused: true })
+    expect(await bridge.instance('resume', 'Trend-sol')).toMatchObject({ ok: false, error: 'limits_missing' })
+    expect(types()).not.toContain('instance.resume')
+    await bridge.setLimits('Trend-sol', {
+      values: { maxNotional: '500', maxPositionNotional: '2000' },
+      confirmed: false,
+    })
+    await until(() => latest().snapshot?.instances.at(-1)?.ownLimits?.maxNotional === '500')
+    expect(await bridge.instance('resume', 'Trend-sol')).toEqual({ ok: true })
+  })
+
   it('旧引擎的实例都不带限额：不发 instance.create', async () => {
     const { bridge, latest } = await start()
     fake.limits = 'old'
@@ -313,6 +347,15 @@ describe('启动预估与实例上限', () => {
     await until(() => sent().type === 'preview' && sent().id !== undefined && fake.commands.length > 1)
     fake.send({ v: 2, type: 'preview', id: sent().id, ok: false, message: '这个策略暂不支持预估' })
     await expect(second).resolves.toEqual({ ok: false, message: '这个策略暂不支持预估', kind: 'no_estimate' })
+  })
+
+  it('没写是哪一次的预估不能当答案用：几次都算失败', async () => {
+    const { bridge } = await setup()
+    fake.ack = { mode: 'silent' }
+    const both = [bridge.preview({ ...REQUEST, maxNotional: '100' }), bridge.preview({ ...REQUEST, maxNotional: '10' })]
+    await until(() => fake.commands.filter((item) => (item as { type: string }).type === 'preview').length === 2)
+    fake.send({ v: 2, type: 'preview', id: null, ok: true })
+    expect((await Promise.all(both)).map((item) => item.ok)).toEqual([false, false])
   })
 
   it('不认识 preview 的旧引擎回 error，预估拿这条原因', async () => {

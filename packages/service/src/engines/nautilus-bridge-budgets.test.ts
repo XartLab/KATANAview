@@ -174,12 +174,13 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
 
   it('0042 启动以后回撤线才没存上：暂停实例，回报没存上和停住没有', async () => {
     let saves = 0
+    let full = true
     const storage: BudgetStorage = {
       load: () => ({ ok: true, data: null }),
       // 头一次是启动前试写
       save: () => {
         saves += 1
-        if (saves > 1) throw new Error('disk full')
+        if (full && saves > 1) throw new Error('disk full')
       },
     }
     const { latest } = await setup({ storage })
@@ -192,6 +193,12 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
     })
     await until(() => latest().snapshot?.instances.at(-1)?.state === 'paused')
     expect(latest().budgets['Trend-sol']?.budget ?? null).toBeNull()
+    // 回撤线补上之前不能恢复
+    expect(await bridge!.instance('resume', 'Trend-sol')).toMatchObject({ ok: false, error: 'limits_missing' })
+    expect(commands()).not.toContain('instance.resume')
+    full = false
+    expect(await bridge!.setBudget('Trend-sol', BUDGET)).toMatchObject({ ok: true })
+    expect(await bridge!.instance('resume', 'Trend-sol')).toEqual({ ok: true })
   })
 
   it('0042 回撤线没存上、引擎头一次没让暂停：等新实例出现在快照里再停一次', async () => {

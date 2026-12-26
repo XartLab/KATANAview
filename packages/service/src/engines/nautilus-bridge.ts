@@ -351,13 +351,17 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     previewWaiting = previewWaiting.filter((item) => !pending.includes(item))
     for (const item of pending) item.resolve(result)
   }
-  /** 超时没等到回执的启动指令（回执只按名字对）：回执还可能晚到，同名的先不许再发。断线后旧回执不会再来，清空。 */
-  const lateCreates = new Set<string>()
+  /** 超时没等到回执的启动指令（回执只按名字对）：回执还可能晚到，同名的先不许再发；到了交给存着的函数接着办。断线后旧回执不会再来，清空。 */
+  const lateCreates = new Map<string, (result: CommandResult) => void>()
   /** 还没有结果的启动（等回执、核对限额）：同名的再来一次会共用回执、改到同一个实例，先不许发。 */
   const openCreates = new Set<string>()
+  /** 因为回撤线或限额没生效被服务暂停的实例，和启动时要的数：补上之前不恢复。 */
+  const unguarded = new Map<string, EngineCreateInput>()
   const settle = (result: CommandResult, key?: string) => {
+    const late = key === undefined ? undefined : lateCreates.get(key)
     if (key === undefined) lateCreates.clear()
     else lateCreates.delete(key)
+    late?.(result)
     const pending = waiting.filter((item) => key === undefined || item.key === key)
     waiting = waiting.filter((item) => !pending.includes(item))
     for (const item of pending) item.resolve(result)
@@ -368,6 +372,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     command: { type: string; id?: string; [field: string]: unknown },
     label: string,
     timeoutMs = stopTimeoutMs,
+    /** 超时以后回执才到时办什么（只有启动用）。 */
+    onLate?: (result: CommandResult) => void,
   ): Promise<CommandResult> => {
     if (!socket.isOpen() || !socket.send(JSON.stringify(command)))
       return Promise.resolve({ ok: false, message: `not connected to the engine; the ${label} was not sent` })
@@ -384,7 +390,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       }
       const timer = setTimeout(() => {
         waiting = waiting.filter((other) => other !== item)
-        if (command.type === 'instance.create') lateCreates.add(key)
+        if (onLate) lateCreates.set(key, onLate)
         resolve({
           ok: false,
           message: `no ${label} acknowledgement from the engine within ${Math.round(timeoutMs / 1000)} s`,
@@ -503,8 +509,13 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     }
   }
 
-  /** 发启动指令，等引擎说好了再记回撤线、核对限额；哪一样没成都替人暂停。 */
-  const attach = async (input: EngineCreateInput, capped: boolean): Promise<EngineCreateResult> => {
+  /** 启动时要的回撤线和限额，眼下还缺着没有（数改过不算缺）。 */
+  const missesLimits = (id: string, input: EngineCreateInput): boolean =>
+    (input.budget !== undefined && !budgets.states()[id]?.budget) ||
+    ENGINE_CAP_FIELDS.some((field) => input[field] !== undefined && instanceNow(id)?.ownLimits?.[field] == null)
+
+  /** 发启动指令，等引擎说好了再接着办。 */
+  const attach = async (key: string, input: EngineCreateInput, capped: boolean): Promise<EngineCreateResult> => {
     const result = await send(
       {
         type: 'instance.create',
@@ -517,16 +528,37 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       },
       'create',
       attachTimeoutMs,
+      (late) => {
+        if (!late.ok) return
+        // 人已经被告知没等到。实例既然挂上了，回撤线和限额照样要管起来
+        openCreates.add(key)
+        void guard(late.instance ?? input.name, input, capped, true).then((done) => {
+          openCreates.delete(key)
+          if (!done.ok) options.log?.(`the late start of ${input.name} has no working limits: ${done.message}`)
+        })
+      },
     )
     if (!result.ok) {
       // 引擎可能已经挂上了：如实说没等到，请人去核对，不在后台猜哪个实例是它
       return { ok: false, message: result.message, ...(result.unanswered ? { error: 'unanswered' as const } : {}) }
     }
-    const id = result.instance ?? input.name
+    return guard(result.instance ?? input.name, input, capped, false)
+  }
+
+  /** 实例挂上了：记回撤线、核对限额；哪一样没成都替人暂停。late 是回执超时以后才到的，人这中间改过的数不动。 */
+  const guard = async (
+    id: string,
+    input: EngineCreateInput,
+    capped: boolean,
+    late: boolean,
+  ): Promise<EngineCreateResult> => {
+    unguarded.delete(id)
     // 新实例还没出现在帧里（下一帧才带），额度直接记下，立刻生效。
-    const budget = input.budget ? budgets.start(id, input.budget) : undefined
+    const kept = late && budgets.states()[id]?.budget
+    const budget = input.budget && !kept ? budgets.start(id, input.budget) : undefined
     if (budget) publish(view)
     if (budget && !budget.ok) {
+      unguarded.set(id, input)
       const paused = await pauseNew(id, BUDGET_REASON)
       return {
         ok: false,
@@ -540,7 +572,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     if (capped) {
       // 回执说好不算数，看快照里引擎真记下的限额；对不上就替人暂停。
       const own = () => instanceNow(id)?.ownLimits
-      if (!(await seen(() => capsApplied(own(), input)))) {
+      if (!(await seen(() => (late ? !missesLimits(id, input) : capsApplied(own(), input))))) {
+        unguarded.set(id, input)
         const applied = own() ?? null
         const paused = await pauseNew(id, LIMITS_REASON)
         return {
@@ -608,6 +641,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
             return settlePreview({ ok: false, message: `engine preview has the wrong shape: ${detail(parsed.error)}` })
           }
           const { id, ok, message, preview } = parsed.data
+          // 没写是哪一次的，认不出算的是哪份上限
+          if (ok && id == null) return settlePreview({ ok: false, message: 'the engine preview carries no request id' })
           return settlePreview(
             ok
               ? { ok: true, preview }
@@ -739,6 +774,16 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           error: 'trading_locked' as const,
           message: 'trading is locked; unlock before resuming an instance',
         })
+      const asked = unguarded.get(id)
+      if (command === 'resume' && asked) {
+        if (missesLimits(id, asked))
+          return Promise.resolve({
+            ok: false as const,
+            error: 'limits_missing' as const,
+            message: 'set the drawdown line and both limits of this instance before resuming it',
+          })
+        unguarded.delete(id)
+      }
       const trimmed = stopReason(reason)
       return send({ type: `instance.${command}`, id, ...(trimmed ? { reason: trimmed } : {}) }, command).then(
         (result) => {
@@ -749,6 +794,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           }
           if (result.ok && command === 'remove') {
             budgets.forget(id)
+            unguarded.delete(id)
             publish(view)
           }
           return result.ok ? { ok: true } : result
@@ -861,7 +907,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       if (unwritable !== null) return { ok: false, error: 'budget_unavailable', message: unwritable }
       openCreates.add(key)
       try {
-        return await attach(input, capped)
+        return await attach(key, input, capped)
       } finally {
         openCreates.delete(key)
       }

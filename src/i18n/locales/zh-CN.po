@@ -11231,6 +11231,10 @@ msgstr "它永远不能下单、读账户、读密钥。"
 msgid "它没有语音合成（speechSynthesis）。换用新版的 Chrome、Edge 或 Safari 打开 KATANA。"
 msgstr "它没有语音合成（speechSynthesis）。换用新版的 Chrome、Edge 或 Safari 打开 KATANA。"
 
+#: src/connections/service/engine.ts
+msgid "它的回撤线或限额还没设上，先点「额度」「限额」补齐再恢复"
+msgstr "它的回撤线或限额还没设上，先点「额度」「限额」补齐再恢复"
+
 #. placeholder {0}: install.add.pack.id
 #. placeholder {1}: install.add.pack.version
 #: src/shell/settings/PacksSettingsPage.tsx
