@@ -21,7 +21,7 @@ export function InstanceParamsForm({ row }: { row: InstanceRow }) {
           return (
             <div key={key} className="kc-run-field" title={property.description}>
               <dt>{paramLabel(key, property)}</dt>
-              <dd>{property.enum && value !== undefined ? enumLabel(String(value)) : paramText(value ?? '—')}</dd>
+              <dd>{property.enum && value !== undefined ? enumLabel(paramText(value)) : paramText(value ?? '—')}</dd>
             </div>
           )
         })}
