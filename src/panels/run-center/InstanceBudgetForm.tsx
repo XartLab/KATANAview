@@ -24,7 +24,7 @@ import {
 } from './run-center-model'
 
 // 实例的回撤线编辑（#1479，ADR 0042 第 2 条；单笔与持仓名义上限归引擎，见 InstanceLimits）。额度由服务存和校验：收紧立刻生效；
-// 放宽（任何一项调高）先确认，然后进冷却（照 0021：24 小时，旧额度继续管用），到点还要再点一次「确认放宽」才换，7 天不确认作废。
+// 放宽（任何一项调高）先确认，然后进冷却（照 0021：24 小时，旧的回撤线继续管用），到点还要再点一次「确认放宽」才换，7 天不确认作废。
 
 export function InstanceBudgetForm({
   row,
@@ -64,9 +64,9 @@ export function InstanceBudgetForm({
     if (!result.ok) return setNotice({ ok: false, text: result.message })
     if (result.effect === 'pending' && result.confirmableAt !== undefined) {
       const minutes = minutesUntil(result.confirmableAt, now)
-      return setNotice({ ok: true, text: t`放宽已提交：${minutes} 分钟后生效，旧额度继续管用` })
+      return setNotice({ ok: true, text: t`放宽已提交：${minutes} 分钟后生效，旧的回撤线继续管用` })
     }
-    setNotice({ ok: true, text: t`额度已生效` })
+    setNotice({ ok: true, text: t`回撤线已生效` })
   }
   const submit = () => {
     const parsed = parseBudgetDraft(draft)
@@ -86,7 +86,7 @@ export function InstanceBudgetForm({
   return (
     <form
       className="kc-run-params"
-      aria-label={t`${id} 的额度`}
+      aria-label={t`${id} 的回撤线`}
       onSubmit={(event) => {
         event.preventDefault()
         if (!busy) submit()
@@ -124,7 +124,7 @@ export function InstanceBudgetForm({
         <div className="kc-run-pending" role="status">
           <span>
             {cooling
-              ? t`放宽待生效：${minutesUntil(pending.confirmableAt, now)} 分钟后生效，到时还要再确认一次；旧额度继续管用`
+              ? t`放宽待生效：${minutesUntil(pending.confirmableAt, now)} 分钟后生效，到时还要再确认一次；旧的回撤线继续管用`
               : t`冷却已到：可以确认放宽，7 天内不确认就作废`}
             {' — '}
             {BUDGET_FIELDS.map((field) => `${budgetFieldName(field)} ${pending.budget[field]}`).join(' · ')}
@@ -136,7 +136,7 @@ export function InstanceBudgetForm({
       )}
       <div className="kc-run-params-foot">
         <Button type="submit" variant="primary" size="sm" disabled={busy}>
-          {busy ? t`正在保存…` : t`保存额度`}
+          {busy ? t`正在保存…` : t`保存回撤线`}
         </Button>
         {notice && (
           <span className={`kc-run-note-inline${notice.ok ? '' : ' is-warn'}`} role={notice.ok ? 'status' : 'alert'}>
@@ -147,8 +147,8 @@ export function InstanceBudgetForm({
       <ConsoleDialog
         open={confirming !== null}
         onOpenChange={(open) => !open && setConfirming(null)}
-        title={t`放宽额度`}
-        description={t`确认放宽实例的额度`}
+        title={t`放宽回撤线`}
+        description={t`确认放宽实例的回撤线`}
         initialFocus={cancel}
         led="warn"
         width={420}
@@ -170,7 +170,7 @@ export function InstanceBudgetForm({
       >
         <div className="kc-run-confirm">
           <p>
-            <Trans>放宽要冷却 24 小时：期间旧额度继续管用，到点后还要再确认一次才换，7 天内不确认就作废。</Trans>
+            <Trans>放宽要冷却 24 小时：期间旧的回撤线继续管用，到点后还要再确认一次才换，7 天内不确认就作废。</Trans>
           </p>
           <ul>
             {BUDGET_FIELDS.map((field) => {

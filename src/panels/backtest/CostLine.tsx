@@ -4,53 +4,25 @@ import { MAX_COMMISSION_PERCENT, MAX_SLIPPAGE_TICKS } from '../../analysis/scrip
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
 import type { StrategyRun } from '../kit/order/strategy-runs'
+import { useCostText } from '../kit/order/use-cost-text'
 import type { SaveCosts } from './use-cost-lever'
 
 // 一份回测按什么成本算的，和在哪儿改。报告每一页、参数优化、Pine 策略都用这两个，改的是同一份（图表设置里），图上跟着重跑。
 
-/** 算了哪些、按什么算的，没算的照实写；missing 是有没算的。 */
-export function useCostText() {
-  const { t } = useLingui()
-  return (run: StrategyRun): { text: string; missing: boolean } => {
-    const { costs, status } = run
-    if (!costs) return { text: '', missing: false }
-    const { commission, commissionFrom, slippage, slippageFrom, funding } = costs
-    const ashare = run.constraints?.kind === 'applied'
-    const fee = ashare
-      ? t`手续费按 A 股费率`
-      : commissionFrom === 'none'
-        ? t`没算手续费`
-        : commission === null
-          ? t`手续费按脚本里的写法`
-          : commissionFrom === 'venue'
-            ? t`手续费按 OKX 普通用户吃单费率 ${commission}%`
-            : t`手续费每笔成交 ${commission}%`
-    const slip = slippage === null ? t`滑点按脚本里的写法` : slippage > 0 ? t`滑点 ${slippage} 跳` : t`没算滑点`
-    const short = status.kind === 'done' && status.result.funding?.kind === 'missing'
-    const paid =
-      funding === 'none'
-        ? null
-        : funding === 'off'
-          ? t`没算资金费（关了）`
-          : funding === 'engine'
-            ? t`没算资金费（Pine 引擎不支持）`
-            : funding === 'failed'
-              ? t`没算资金费（历史没取到）`
-              : short
-                ? t`没算资金费（历史不够长）`
-                : t`算了资金费`
-    return {
-      text: [fee, slip, paid].filter((part) => part !== null).join(' · '),
-      missing:
-        (!ashare && commissionFrom === 'none') ||
-        (slippage === 0 && slippageFrom !== 'user') ||
-        (funding !== 'none' && (funding !== 'wanted' || short)),
-    }
-  }
+/** 一份回测的成本写成一句话；没有成本设置的是空的。 */
+export function useRunCostText() {
+  const costText = useCostText()
+  return ({ costs, constraints, status }: StrategyRun) =>
+    costs
+      ? costText(costs, {
+          ashare: constraints?.kind === 'applied',
+          fundingShort: status.kind === 'done' && status.result.funding?.kind === 'missing',
+        })
+      : { text: '', missing: false }
 }
 
 export function CostLine({ run }: { run: StrategyRun }) {
-  const { text, missing } = useCostText()(run)
+  const { text, missing } = useRunCostText()(run)
   if (!text) return null
   return (
     <p className="kc-backtest-note" data-costs={missing ? 'missing' : 'counted'}>

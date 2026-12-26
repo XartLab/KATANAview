@@ -15,6 +15,7 @@ import { runPine } from './client'
 import { guessOverlay, guessTitle } from './declaration'
 import { pineStudyInputs, toPineInputs } from './inputs'
 import { toStudyOutput } from './translate'
+import { textHash } from '../text-hash'
 
 // Pine 脚本 → 图表引擎的指标（#2151）。跟 analysis/script/study.ts 同一个办法：引擎的 compute 是同步的，脚本在 Worker 里算：
 // compute 先交上一次算好的，K 线或参数变了就往 Worker 发一次，算完通知订阅方（图重算、图例刷新），重算时这里就有了。
@@ -214,16 +215,6 @@ export async function backtestPine(
   return strategy ? { ok: true, title: declaration.title, strategy } : { ok: false, error: t`脚本没有交回回测结果` }
 }
 
-// FNV-1a，只用来区分脚本，不做安全用途。
-function hash(text: string): string {
-  let value = 0x811c9dc5
-  for (let index = 0; index < text.length; index++) {
-    value ^= text.charCodeAt(index)
-    value = Math.imul(value, 0x01000193)
-  }
-  return (value >>> 0).toString(36)
-}
-
 /** Pine 源码 → 引擎的指标定义；同一份源码是同一个对象（图层、图例、读数拿到的一样）。 */
 export function pineStudy(source: string): StudyDef {
   const cached = defs.get(source)
@@ -239,7 +230,7 @@ export function pineStudy(source: string): StudyDef {
   const meta = () => metas.get(source)
   const def: StudyDef = {
     // 引擎按 id + 参数判断要不要重算：源码不同就是不同的指标。
-    id: `pine:${hash(source)}`,
+    id: `pine:${textHash(source)}`,
     get title() {
       return meta()?.declaration.title ?? guessTitle(source) ?? 'Pine'
     },

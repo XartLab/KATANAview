@@ -7,7 +7,7 @@ import { DefinitionDiff } from '../../ui/DefinitionDiff'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { Layer, PanelAction } from '../kit/types'
 import { paramChanges, runFigures, sourceText } from './before-model'
-import { money, signed } from './number-text'
+import { money, signed } from '../kit/number-text'
 import { useInputName } from './use-optimize-labels'
 
 /** 改过脚本或参数以后，写明跟上一次差多少、改了什么；能切回去，也能不比了。曲线里那条细线是上一次的权益。 */

@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isLooseningBudget, sameBudget } from '@katanaview/market/wire/engine-budget'
+import { TEST_BACKTEST } from '@katanaview/market/wire/engine-launch-test-support'
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import {
   attachFieldError,
+  chosenBudget,
+  initialDraft,
+  launchRecord,
   researchPrefill,
   budgetDraftOf,
   engineInstrumentFor,
@@ -68,6 +72,18 @@ describe('额度只剩回撤线', () => {
   })
 })
 
+describe('启动时的回撤线', () => {
+  it('空着不让启动；填数或选「不设」才行', () => {
+    expect(chosenBudget({ drawdownStop: ' ' }, false)).toEqual({
+      ok: false,
+      errors: { drawdownStop: '填一个金额，或选「不设」' },
+    })
+    expect(chosenBudget({ drawdownStop: '0' }, false).ok).toBe(false)
+    expect(chosenBudget({ drawdownStop: '100' }, false)).toEqual({ ok: true, budget: { drawdownStop: '100' } })
+    expect(chosenBudget({ drawdownStop: '100' }, true)).toEqual({ ok: true, budget: null })
+  })
+})
+
 describe('删除与字段错误', () => {
   it('只有停了的、出错的实例能删', () => {
     expect(instanceActions('stopped')).toEqual(['remove'])
@@ -123,6 +139,7 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
     instrumentId: INSTRUMENTS[0],
     symbol: 'BTCUSDT-PERP.OKX',
     params: { bar: '1-MINUTE-LAST-INTERNAL' },
+    backtest: TEST_BACKTEST,
   }
   it('确认编号、版本、品种、参数后只给出表单初值', () => {
     expect(researchPrefill(catalog, draft, 'sandbox')).toMatchObject({
@@ -131,6 +148,12 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
       params: draft.params,
       differences: [],
     })
+  })
+  it('启动凭据写明表单里改过哪几项', () => {
+    const start = initialDraft(strategy.paramsSchema, draft.params)
+    expect(launchRecord(strategy.paramsSchema, draft, start)).toMatchObject({ params: draft.params, changed: {} })
+    const changed = { bar: '1-HOUR-LAST-INTERNAL' }
+    expect(launchRecord(strategy.paramsSchema, draft, { ...start, ...changed }).changed).toEqual(changed)
   })
   // 清单里认得出规则的只有版本号（代码指纹）：旧规则、没核对过的都要勾，核对过一样的不打扰。
   it('按引擎版本认规则：不同的说清差别，没核对过的说认不出，都算差别（#3220）', () => {

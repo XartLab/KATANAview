@@ -21,6 +21,7 @@ import { usePanelHost } from '../kit/host'
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import { PanelState } from '../kit/PanelState'
 import { BACKTEST_SETTING, withCosts } from '../kit/order/backtest-setup'
+import { clearReportRequest, useReportRequest } from '../kit/order/report-request'
 import { setStrategyOptions, type StrategyRun } from '../kit/order/strategy-runs'
 import { focusChartTrade, useTradeFocus, useReviewedRuns } from '../kit/order/trade-focus'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
@@ -30,6 +31,8 @@ import { BeforeCompare } from './BeforeCompare'
 import { BacktestSpanBar } from './BacktestSpanBar'
 import { checkLaunch, oldRule, tsmomScript } from './tsmom'
 import { LaunchBlockers } from './LaunchBlockers'
+import { launchBacktest } from './launch-record'
+import { optimizeEntry } from './optimize-store'
 import type { BacktestResult, BacktestTrade } from '../../connections/sources/research'
 import { analyze, type Analysis, type CurveReading } from './analysis-model'
 import { sectionsCsv, symbolRows, type SymbolRun } from './export-model'
@@ -55,7 +58,7 @@ import { CostHead } from './CostHead'
 import { OptimizeView } from './OptimizeView'
 import { TradingHours } from './TradingHours'
 import { EXIT_OFF, exitOptions } from './exit-model'
-import { money, percent, ratio, signed } from './number-text'
+import { money, percent, ratio, signed } from '../kit/number-text'
 import { bpText as bp } from './cost-model'
 import { CostInputs, CostLine } from './CostLine'
 import { CostKeeper, useCostedReport, useCostLever, type CostLever, type SaveCosts } from './use-cost-lever'
@@ -102,7 +105,24 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const [setup, setSetup] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
-  const run = (chosen && chosen.latest === newest?.key && runs.find((entry) => entry.key === chosen.key)) || newest
+  const requested = useReportRequest(ctx.workspaceId)
+  const [followed, setFollowed] = useState<typeof requested>(null)
+  if (requested !== followed) {
+    setFollowed(requested)
+    if (requested) {
+      setChosen(null)
+      setTab('overview')
+      setSetup(false)
+    }
+  }
+  const choose = (next: { key: string; latest: string }) => {
+    clearReportRequest(ctx.workspaceId)
+    setChosen(next)
+  }
+  const run =
+    (chosen && chosen.latest === newest?.key && runs.find((entry) => entry.key === chosen.key)) ||
+    runs.find((entry) => entry.key === requested?.runKey) ||
+    newest
   // 面板设置：A 股约束开关（图上的策略跟着重跑）、无风险利率（年化 %，默认 TradingView 的 2%，A 股口径待定）。
   const ashareOn = ctx.settings.ashare !== false
   const riskFree = typeof ctx.settings.riskFree === 'number' ? ctx.settings.riskFree : DEFAULT_RISK_FREE_PERCENT
@@ -139,7 +159,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         replace={run?.origin === 'script' ? run : undefined}
         onCancel={run ? () => setSetup(false) : undefined}
         onRun={(key) => {
-          setChosen({ key, latest: newest?.key ?? key })
+          choose({ key, latest: newest?.key ?? key })
           setTab('overview')
           setSetup(false)
           setFailure(null)
@@ -181,7 +201,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
             label={t`哪个策略`}
             value={run.key}
             options={runs.map((entry) => [entry.key, reportTitle(entry, (message) => i18n._(message))] as const)}
-            onValue={(key) => setChosen({ key, latest: newest!.key })}
+            onValue={(key) => choose({ key, latest: newest!.key })}
           />
         )}
         {runs.length === 1 && (
@@ -200,8 +220,14 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
             variant="primary"
             disabled={!handoff || tab === 'optimize'}
             onClick={() => {
-              if (!handoff) return
-              const result = host.openStrategyRun?.({ ...handoff, checked: { ...handoff.checked, change } })
+              if (!handoff || !chart) return
+              const backtest = launchBacktest(run, chart.config.settings, optimizeEntry(run.key))
+              if (!backtest) return setFailure(t`这份回测的记录不全，请重新回测再启动`)
+              const result = host.openStrategyRun?.({
+                ...handoff,
+                checked: { ...handoff.checked, change },
+                backtest,
+              })
               setFailure(result && !result.ok ? result.message : null)
             }}
           >

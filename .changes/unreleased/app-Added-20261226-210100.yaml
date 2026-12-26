@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Instance review: pick a drawdown on the profit curve and open any trade right there.** Click a point or drag across the cumulative net P&L and drawdown chart and the trades below keep only that stretch; click a trade to see its opening and closing side by side, from order to fill to booking, with "not recorded by the engine" where the engine kept nothing. One button shows everything again'
+time: 2026-12-26T21:01:00+08:00
