@@ -30,11 +30,12 @@ import {
   type EngineSnapshot,
 } from '@katanaview/market/wire/engine'
 import {
+  acceptProposed,
   demandGaps,
   demandRowsOf,
   isStartOf,
-  sameAccount,
   startRowsOf,
+  type CapChange,
   type DemandRow,
   type LimitDemand,
   type StartRow,
@@ -47,6 +48,8 @@ const FORMAT = 1
  * 引擎自己等一条指令也是 3 秒（k-atana snapshot.py 的 instance_command）。一次没成，最多是回执超时（5 秒）加这段才再试。
  */
 const PAUSE_SETTLE_MS = ENGINE_STALE_MS
+/** 引擎说没挂上以后再看这么久的快照：它每 0.5 秒一帧，真跑起来的早该出现了。依据同 PAUSE_SETTLE_MS。 */
+const REFUSED_WATCH_MS = ENGINE_STALE_MS
 /**
  * 有仓位这么久还没有浮动盈亏：写日志，界面提示回撤暂时量不全，并且不再把头一个数当起点。
  * 数值待定（测量票 #3216），没有实测过引擎重启后多久收到第一笔报价。取 10 秒的理由：刚连上那几秒没报价是常事，不该提示；
@@ -56,14 +59,16 @@ const UNPRICED_WARN_MS = 10_000
 
 type Risk = { at: number; drawdown: string; line: string }
 type Stored = { record: BudgetRecord; riskPaused: Risk | null }
-export type BudgetData = {
-  format: typeof FORMAT
+/** 一台引擎的一个账户名下的记录。 */
+type Section = {
   instances: Record<string, Stored>
   /** 发出去的启动指令要求的限额，还没认出是哪个实例；早先的存档没有。 */
   starts?: StartRow[]
   /** 认出来的实例要求的限额；早先挂上的实例没有。 */
   demands?: DemandRow[]
 }
+/** 顶层那份是 scope 的（引擎加账户；早先的存档没写，算头一个连上的）；换到别的账户，先前的收进 parked，换回来再拿出来。 */
+export type BudgetData = Section & { format: typeof FORMAT; scope?: string | null; parked?: Record<string, Section> }
 
 export type BudgetStorage = {
   load(): { ok: true; data: BudgetData | null } | { ok: false; message: string }
@@ -92,7 +97,22 @@ export function parseBudgetData(text: string): BudgetData | null {
   } catch {
     return null
   }
-  if (!isRecord(raw) || raw.format !== FORMAT || !isRecord(raw.instances)) return null
+  if (!isRecord(raw) || raw.format !== FORMAT) return null
+  const top = parseSection(raw)
+  const scope = raw.scope ?? null
+  if (!top || (scope !== null && typeof scope !== 'string')) return null
+  const parked: Record<string, Section> = {}
+  if (raw.parked !== undefined && !isRecord(raw.parked)) return null
+  for (const [key, value] of Object.entries(raw.parked ?? {})) {
+    const section = parseSection(value)
+    if (!section) return null
+    parked[key] = section
+  }
+  return { format: FORMAT, scope, ...top, parked }
+}
+
+function parseSection(raw: unknown): Section | null {
+  if (!isRecord(raw) || !isRecord(raw.instances)) return null
   const instances: Record<string, Stored> = {}
   for (const [id, value] of Object.entries(raw.instances)) {
     if (!isRecord(value) || !isRecord(value.record)) return null
@@ -119,7 +139,7 @@ export function parseBudgetData(text: string): BudgetData | null {
   }
   const starts = startRowsOf(raw.starts)
   const demands = demandRowsOf(raw.demands)
-  return starts && demands ? { format: FORMAT, instances, starts, demands } : null
+  return starts && demands ? { instances, starts, demands } : null
 }
 
 /** 数据目录下的 JSON 文件；没有文件是 null（还没设过）。 */
@@ -153,7 +173,7 @@ export type InstanceBudgets = {
   set(id: string, budget: InstanceBudget): EngineBudgetResult
   /** 发启动指令之前把要求的限额写进存档。写成是 null，写不成是原因（那就不能启动）。 */
   begin(start: StartRow): string | null
-  /** 引擎说了没挂上：这次的要求删掉。已经认出实例的不动。 */
+  /** 引擎说没挂上：它可能先跑起来、后面哪步才失败，所以再看几秒快照，还没有这个实例才删掉要求。 */
   abandon(start: StartRow): void
   /**
    * 认出这次启动挂上的是哪个实例：要求记到它名下，回撤线生效；同编号的旧记录（在别处删掉的实例留下的）直接换掉。
@@ -162,23 +182,23 @@ export type InstanceBudgets = {
   bind(start: StartRow, id: string): void
   /** 这次启动认出来的实例；回撤线没存上时 error 是原因。还没认出来是 undefined。 */
   bound(start: StartRow): { id: string; error?: string } | undefined
-  /** 引擎来了一帧：从里面认出还没结果的启动。先于 observe 调，回撤线从这一帧就生效。 */
-  recognize(snapshot: EngineSnapshot): void
+  /**
+   * 引擎来了一帧：换到它的账户的那份记录，认出还没结果的启动。先于 observe 调，回撤线从这一帧就生效。
+   * false：刚连上还没报账户，不知道这些实例该拿哪份记录比，这一帧先不比。
+   */
+  recognize(snapshot: EngineSnapshot): boolean
   /** 存档读不出来的原因：谁要求过什么都不知道，只能都不让跑。读得出来是 null；每一帧会再读一次。 */
   unreadable(): string | null
   /** 同名的上一次启动还没认出实例。 */
   awaiting(start: StartRow): boolean
   /** 实例眼下的限额比要求的松在哪几项；没有记录（老实例）或都对得上是空数组。instance 为空：引擎还没报它。 */
-  gaps(engine: string | null, id: string, instance: EngineInstance | undefined): EngineLimitGap[]
-  /** 实例要求的两项名义上限；没有记录是 null。 */
-  demandOf(engine: string, id: string): LimitDemand | null
-  /** 人改了两项名义上限，要求跟着改。写不成返回原因、不改；force 时引擎已经照做，存不下也按新的算。 */
-  demand(
-    engine: string,
-    id: string,
-    values: Partial<Record<EngineCapField, string | null>>,
-    force?: boolean,
-  ): string | null
+  gaps(id: string, instance: EngineInstance | undefined): EngineLimitGap[]
+  /** 实例要求的限额；没有记录是 null。 */
+  demandOf(id: string): LimitDemand | null
+  /** 人确认了这些放宽，指令正要发：先记下，引擎报出这个数时才换掉要求。写不成返回原因，那就别发。 */
+  propose(id: string, values: CapChange): string | null
+  /** 改限额的指令有了结果：fields 的放宽不再等；applied 是引擎说已经生效的数，要求换成它。写不成返回原因（内存里照新的算，之后再补写）。 */
+  settleCaps(id: string, fields: readonly EngineCapField[], applied: CapChange): string | null
   /** 确认冷却到了的放宽（0021 的第二次确认）。 */
   confirm(id: string): EngineBudgetResult
   /**
@@ -229,19 +249,46 @@ export function createInstanceBudgets({
   let starts: readonly StartRow[] = []
   let demands: readonly DemandRow[] = []
   const boundStarts = new WeakMap<StartRow, { id: string; error?: string }>()
+  /** 引擎说没挂上的启动：什么时候说的。 */
+  const refused = new Map<StartRow, number>()
+  let scope: string | null = null
+  /** 存档里现在的内容。 */
+  let saved = ''
+  /** 这条连接上引擎报过账户没有。 */
+  let scoped = false
+  const parked = new Map<string, Section>()
+  const section = () => ({ instances: Object.fromEntries(instances), starts: [...starts], demands: [...demands] })
   const contents = (): BudgetData => ({
     format: FORMAT,
-    instances: Object.fromEntries(instances),
-    starts: [...starts],
-    demands: [...demands],
+    scope,
+    ...section(),
+    parked: Object.fromEntries(parked),
   })
+  const load = (from: Section | null | undefined) => {
+    instances.clear()
+    for (const [id, stored] of Object.entries(from?.instances ?? {})) instances.set(id, stored)
+    starts = from?.starts ?? []
+    demands = from?.demands ?? []
+  }
   const adopt = (data: BudgetData | null) => {
-    for (const [id, stored] of Object.entries(data?.instances ?? {})) instances.set(id, stored)
-    starts = data?.starts ?? []
-    demands = data?.demands ?? []
+    load(data)
+    scope = data?.scope ?? null
+    for (const [key, value] of Object.entries(data?.parked ?? {})) parked.set(key, value)
+  }
+  /** 换到这台引擎的这个账户的那份记录。 */
+  const enter = (next: string) => {
+    if (scope !== null && scope !== next) {
+      parked.set(scope, section())
+      load(parked.get(next))
+      parked.delete(next)
+      for (const map of [tracks, meters, drawdowns, sent, held, missing]) map.clear()
+    }
+    const first = scope === null && instances.size === 0 && starts.length === 0
+    scope = next
+    if (first) saved = JSON.stringify(contents()) // 还什么都没记，不为账户名写一份存档
   }
   if (loaded.ok) adopt(loaded.data)
-  let saved = JSON.stringify(contents())
+  saved = JSON.stringify(contents())
   /** 上次写不成的原因：同一个原因只记一次日志。 */
   let failing: string | null = null
 
@@ -324,9 +371,9 @@ export function createInstanceBudgets({
   }
   const bind = (start: StartRow, id: string) => {
     if (!starts.includes(start)) return
-    const { engine, account, name, demand } = start
-    starts = starts.filter((row) => row.engine !== engine || row.name !== name || !sameAccount(row.account, account))
-    demands = [...demands.filter((row) => row.engine !== engine || row.id !== id), { engine, account, id, demand }]
+    const { name, demand } = start
+    starts = starts.filter((row) => row.name !== name)
+    demands = [...demands.filter((row) => row.id !== id), { id, demand, proposed: {} }]
     forget(id)
     // 回撤线没存上：要求照样记着（存档里还是启动前写的那份），补上之前不让它跑。
     const failed =
@@ -370,61 +417,72 @@ export function createInstanceBudgets({
       return message
     },
     abandon(start) {
-      starts = starts.filter((row) => row !== start)
-      save()
+      if (starts.includes(start)) refused.set(start, now())
     },
     bind,
     bound: (start) => boundStarts.get(start),
     unreadable: () => unreadable,
-    awaiting: (start) =>
-      starts.some(
-        (row) => row.engine === start.engine && row.name === start.name && sameAccount(row.account, start.account),
-      ),
+    awaiting: (start) => starts.some((row) => row.name === start.name && !refused.has(row)),
     recognize(snapshot) {
       if (unreadable !== null) {
         const again = storage?.load()
-        if (!again?.ok) return
+        if (!again?.ok) return true
         unreadable = null
         adopt(again.data)
         saved = JSON.stringify(contents())
       }
-      const { node } = snapshot.engine
+      const { accountId } = snapshot.account
+      if (accountId) {
+        enter(`${snapshot.engine.node}|${accountId}`)
+        scoped = true
+      } else if (scope !== null && !scoped) return false
       for (const instance of snapshot.instances) {
         // 同名的发过几次：认最近一次
-        const start = starts.findLast((row) => isStartOf(row, node, instance))
+        const start = starts.findLast((row) => isStartOf(row, instance))
         if (start) bind(start, instance.id)
-        const row = demands.find((item) => item.engine === node && item.id === instance.id)
-        if (row && row.account === null && instance.account)
-          demands = demands.map((item) => (item === row ? { ...row, account: instance.account } : item))
+        demands = demands.map((row) => (row.id === instance.id ? acceptProposed(row, instance.ownLimits) : row))
       }
       // 发指令时就在的实例后来没了：编号空出来，之后再出现的是新的
-      for (const row of starts)
-        if (row.engine === node) row.known = row.known.filter((id) => snapshot.instances.some((item) => item.id === id))
+      for (const row of starts) row.known = row.known.filter((id) => snapshot.instances.some((item) => item.id === id))
+      for (const [start, at] of refused)
+        if (now() < at || now() - at >= REFUSED_WATCH_MS) {
+          refused.delete(start)
+          starts = starts.filter((row) => row !== start)
+        }
       save()
+      return true
     },
-    gaps(engine, id, instance) {
-      const row = demands.find(
-        (item) =>
-          item.id === id &&
-          (engine === null || item.engine === engine) &&
-          (!instance || sameAccount(item.account, instance.account)),
-      )
+    gaps(id, instance) {
+      const row = demands.find((item) => item.id === id)
       return row ? demandGaps(row.demand, instance?.ownLimits, instances.get(id)?.record.budget ?? null) : []
     },
-    demandOf: (engine, id) => demands.find((row) => row.engine === engine && row.id === id)?.demand ?? null,
-    demand(engine, id, values, force = false) {
+    demandOf: (id) => demands.find((row) => row.id === id)?.demand ?? null,
+    propose(id, values) {
+      if (Object.keys(values).length === 0 || !demands.some((row) => row.id === id)) return null
       const before = demands
-      demands = demands.map((row) =>
-        row.engine === engine && row.id === id ? { ...row, demand: { ...row.demand, ...values } } : row,
-      )
-      if (JSON.stringify(demands) === JSON.stringify(before)) return null
+      demands = demands.map((row) => (row.id === id ? { ...row, proposed: { ...row.proposed, ...values } } : row))
       const message = write()
-      if (message !== null && !force) demands = before
+      if (message !== null) demands = before
       return message
+    },
+    settleCaps(id, fields, applied) {
+      const before = JSON.stringify(demands)
+      demands = demands.map((row) => {
+        if (row.id !== id) return row
+        const proposed = { ...row.proposed }
+        for (const field of fields) delete proposed[field]
+        return { ...row, demand: { ...row.demand, ...applied }, proposed }
+      })
+      return JSON.stringify(demands) === before ? null : write()
     },
     set(id, budget) {
       const stored = entry(id)
-      const result = applyBudgetChange(stored.record, budget, now(), relax)
+      // 要求的那条线没存上：补一样的或更紧的立刻算；想放宽，先按要求的那条管着，照样要等冷却。
+      const asked = demands.find((row) => row.id === id)?.demand.drawdownStop
+      const looser = asked != null && compareDecimal(budget.drawdownStop, asked) > 0
+      const record =
+        stored.record.budget === null && looser ? { budget: { drawdownStop: asked }, pending: null } : stored.record
+      const result = applyBudgetChange(record, budget, now(), relax)
       if (!result.ok) return result
       const failed = commit(id, { ...stored, record: result.record })
       if (failed) return failed
@@ -493,6 +551,7 @@ export function createInstanceBudgets({
       sent.clear()
       held.clear()
       missing.clear() // 断着的时间不算在等行情里
+      scoped = false
     },
     released(id) {
       clearRisk(id)

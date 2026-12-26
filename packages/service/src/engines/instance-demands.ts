@@ -18,9 +18,6 @@ const amount = z
 /** null：启动时没要求这一项，不拿它拦。 */
 const demandSchema = z.object({ maxNotional: amount, maxPositionNotional: amount, drawdownStop: amount })
 const startSchema = z.object({
-  engine: z.string(),
-  /** 引擎还没报账户时是 null，认出实例后补上。 */
-  account: z.string().nullable(),
   name: z.string(),
   catalogId: z.string(),
   instrument: z.string().nullable(),
@@ -29,10 +26,10 @@ const startSchema = z.object({
   demand: demandSchema,
 })
 const rowSchema = z.object({
-  engine: z.string(),
-  account: z.string().nullable(),
   id: z.string(),
   demand: demandSchema,
+  /** 人确认过、还没看到引擎照做的放宽：引擎报出这个数才算，在那之前按原来的要求。 */
+  proposed: z.object({ maxNotional: amount.optional(), maxPositionNotional: amount.optional() }),
 })
 
 export type LimitDemand = z.output<typeof demandSchema>
@@ -45,15 +42,11 @@ const read = <T>(schema: z.ZodType<T>, value: unknown): T[] | null => {
 }
 /** 早先的存档没有这两段，读成空；形状不对是 null。 */
 export const startRowsOf = (value: unknown): StartRow[] | null => read(startSchema, value)
+export type CapChange = DemandRow['proposed']
 export const demandRowsOf = (value: unknown): DemandRow[] | null => read(rowSchema, value)
 
-/** 有一边还不知道账户，就不拿账户区分。 */
-export const sameAccount = (a: string | null, b: string | null): boolean => !a || !b || a === b
-
 /** 这个实例是不是那次启动挂上的（引擎给的编号是 <策略类>-<实例名>）。 */
-export const isStartOf = (start: StartRow, engine: string, instance: EngineInstance): boolean =>
-  start.engine === engine &&
-  sameAccount(start.account, instance.account) &&
+export const isStartOf = (start: StartRow, instance: EngineInstance): boolean =>
   !start.known.includes(instance.id) &&
   (instance.id === start.name || instance.id.endsWith(`-${start.name}`)) &&
   instance.catalogId === start.catalogId &&
@@ -62,6 +55,22 @@ export const isStartOf = (start: StartRow, engine: string, instance: EngineInsta
 /** a 比 b 松：null 是不限。 */
 export const isLooser = (a: string | null, b: string | null): boolean =>
   b !== null && (a === null || compareDecimal(a, b) > 0)
+
+/** 引擎已经照人确认过的放宽做了的项，要求换成新的数；没有变化就还是原来那条。 */
+export function acceptProposed(row: DemandRow, own: Record<EngineCapField, string | null> | undefined): DemandRow {
+  const done = ENGINE_CAP_FIELDS.filter((field) => {
+    const wanted = row.proposed[field]
+    return own && wanted !== undefined && !isLooser(own[field], wanted) && !isLooser(wanted, own[field])
+  })
+  if (done.length === 0) return row
+  const proposed = { ...row.proposed }
+  const demand = { ...row.demand }
+  for (const field of done) {
+    demand[field] = proposed[field] ?? null
+    delete proposed[field]
+  }
+  return { ...row, demand, proposed }
+}
 
 /** 眼下的比要求的松在哪几项：缺着或更大都算。 */
 export function demandGaps(

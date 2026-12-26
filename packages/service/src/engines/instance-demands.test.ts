@@ -25,9 +25,12 @@ const ID = 'Trend-sol'
 
 let fake: FakeEngine
 let bridge: EngineBridge | undefined
+/** 时钟拨快多少毫秒。 */
+let ahead = 0
 afterEach(async () => {
   bridge?.close()
   bridge = undefined
+  ahead = 0
   await fake.close()
 })
 
@@ -55,7 +58,13 @@ const pauses = () => types().filter((type) => type === 'instance.pause').length
 /** 接上引擎；再调一次就是服务重启。 */
 async function connect(disk: Disk, stopTimeoutMs = 300) {
   bridge?.close()
-  const mine = createEngineBridge({ url: fake.url, stopTimeoutMs, relax: RELAX_RULES, budgetStorage: disk.storage })
+  const mine = createEngineBridge({
+    url: fake.url,
+    stopTimeoutMs,
+    relax: RELAX_RULES,
+    budgetStorage: disk.storage,
+    now: () => Date.now() + ahead,
+  })
   bridge = mine
   let view: EngineView | undefined
   mine.watch((next) => (view = next))
@@ -176,10 +185,9 @@ describe('记录跟着人改，别的时候一直管着', () => {
     fake.ack = { mode: 'silent' }
     void bridge.create(REQUEST)
     await until(() => types().includes('instance.create'))
+    expect(parseBudgetData(disk.text!)?.scope).toBe('katana-engine|OKX-001')
     expect(parseBudgetData(disk.text!)?.starts).toMatchObject([
       {
-        engine: 'katana-engine',
-        account: 'OKX-001',
         name: 'sol',
         demand: { maxNotional: null, maxPositionNotional: null, drawdownStop: null },
       },
@@ -248,10 +256,12 @@ describe('记录跟着人改，别的时候一直管着', () => {
     expect(parseBudgetData(disk.text!)?.demands).toEqual([])
   })
 
-  it('引擎说没挂上：要求不留着', async () => {
+  it('引擎说没挂上：再看几秒还没有它，要求才删掉', async () => {
     const { bridge, disk } = await setup()
     expect(await bridge.create({ ...START, instrument: 'BTC-USDT-SWAP.OKX' })).toMatchObject({ ok: false })
-    expect(parseBudgetData(disk.text!)?.starts).toEqual([])
+    ahead = 3000
+    push()
+    await until(() => parseBudgetData(disk.text!)?.starts?.length === 0)
   })
 
   it('没等到回执服务就关了：要求留着，重启后照样认、照样停', async () => {
@@ -323,5 +333,73 @@ describe('记录跟着人改，别的时候一直管着', () => {
     await bridge.instance('remove', ID)
     expect(await bridge.create(START)).toMatchObject({ ok: true })
     expect(pauses()).toBe(0)
+  })
+
+  it('引擎说没挂上、其实已经跑起来：要求照样管着它', async () => {
+    const { bridge, latest, sol } = await setup()
+    await bridge.catalog()
+    fake.ack = { mode: 'fail', message: '写实例存档失败' }
+    expect(await bridge.create(START)).toMatchObject({ ok: false })
+    fake.ack = { mode: 'ok' }
+    const added = { ...defaultInstances()[0]!, id: ID, symbols: ['SOL-USDT-SWAP.OKX'], ...caps('900') }
+    fake.push(bridgeFrame({ interventions: undefined, instances: [...defaultInstances(), added] }))
+    await until(() => sol()?.state === 'paused')
+    expect(latest().budgets[ID]?.budget).toEqual(START.budget)
+  })
+
+  it('换到别的账户：那边的同名实例不拿这边的记录比；换回来还在', async () => {
+    const { bridge, disk, latest } = await started()
+    const mine = fake.instances
+    const account = { account_id: 'OKX-002', balances: [] }
+    const other = { ...mine.at(-1)!, account: 'OKX-002', ...caps(null, null) }
+    fake.push(bridgeFrame({ interventions: undefined, account, instances: [other] }))
+    await until(() => latest().snapshot?.account.accountId === 'OKX-002')
+    expect(latest().budgets[ID]?.budget ?? null).toBeNull()
+    await bridge.instance('pause', ID)
+    expect(await bridge.instance('resume', ID)).toEqual({ ok: true })
+    expect(pauses()).toBe(1)
+    // 刚连上还没报账户的帧不比；换回来的账户照旧管着，服务重启过也一样
+    const lost = mine.map((item) => (item.id === ID ? { ...item, ...caps(null, null) } : item))
+    fake.push(bridgeFrame({ interventions: undefined, account: { account_id: null, balances: [] }, instances: lost }))
+    const again = await connect(disk)
+    expect(pauses()).toBe(1)
+    fake.push(bridgeFrame({ interventions: undefined, instances: lost }))
+    await until(() => again.sol()?.state === 'paused')
+    expect(again.latest().budgets[ID]?.budget).toEqual(START.budget)
+  })
+
+  it('引擎丢了限额、回撤线没存上时想补得更松：限额要确认，回撤线照样等冷却', async () => {
+    const { bridge, disk } = await setup()
+    await bridge.catalog()
+    const save = disk.storage.save
+    let saves = 0
+    disk.storage.save = (data) => {
+      saves += 1
+      if (saves === 2) throw new Error('disk full')
+      save(data)
+    }
+    fake.limits = 'ignored'
+    expect(await bridge.create(START)).toMatchObject({ error: 'budget_not_saved' })
+    expect(await bridge.setLimits(ID, { values: { maxNotional: '900' }, confirmed: false })).toMatchObject({
+      ok: false,
+      loosens: ['maxNotional'],
+    })
+    expect(await bridge.setBudget(ID, { drawdownStop: '999' })).toMatchObject({ ok: true, effect: 'pending' })
+    expect(demand(disk)).toMatchObject({ maxNotional: '500', drawdownStop: '100' })
+  })
+
+  it('确认过的放宽没等到回执：引擎报出那个数才算，别的数照样不行', async () => {
+    const { bridge, disk, sol } = await started()
+    fake.ack = { mode: 'silent' }
+    const change = { values: { maxNotional: '900' }, confirmed: true }
+    expect(await bridge.setLimits(ID, change)).toMatchObject({ ok: false })
+    expect(demand(disk)).toMatchObject({ maxNotional: '500' })
+    push(caps('900'))
+    await until(() => demand(disk)?.maxNotional === '900')
+    expect(pauses()).toBe(0)
+    expect(await bridge.setLimits(ID, { ...change, values: { maxNotional: '2000' } })).toMatchObject({ ok: false })
+    fake.ack = { mode: 'ok' }
+    push(caps('1500'))
+    await until(() => sol()?.state === 'paused')
   })
 })
