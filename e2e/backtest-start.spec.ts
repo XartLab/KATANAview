@@ -73,14 +73,13 @@ const test = base.extend<{ engine: FakeEngine & { running: boolean }; engineRunn
   engineUrl: async ({ engine }, use) => use(engine.url),
 })
 
-/** 连上 OKX 行情、开回测面板、跑动量。 */
+/** 开回测面板、跑动量（OKX 公开行情不用先连）。 */
 async function runBacktest(page: Page) {
   await openApp(page)
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '量化研究' }).click()
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
-  await report.getByRole('button', { name: '连接 OKX 行情' }).click()
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
   await expect(report.getByRole('button', { name: '启动', exact: true })).toBeVisible({ timeout: 60_000 })
   return report
@@ -482,7 +481,7 @@ test('backtest-start：额度档案坏了，回撤线存不下就不启动，写
   const dialog = dialogOf(page)
   await setDrawdown(page)
   await dialog.getByRole('button', { name: '启动', exact: true }).click()
-  await expect(dialog.getByRole('alert')).toContainText('回撤线存不下，策略没有启动')
+  await expect(dialog.getByRole('alert')).toContainText('限额和回撤线存不下，策略没有启动')
   await shot(page, 'budget-unavailable')
   expect(creates(engine)).toEqual([])
 })

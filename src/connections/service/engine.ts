@@ -20,6 +20,8 @@ import {
   type EngineClaimCommand,
   type EngineClaimPosition,
   type EngineInstanceCommand,
+  type EngineInstanceResult,
+  type EngineLimitGap,
   type EngineLockRelease,
   type EngineSetParamsResult,
   type EngineStopResult,
@@ -193,6 +195,16 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
   return { ok: false, message }
 }
 
+const gapText = ({ field, required, actual }: EngineLimitGap) => {
+  const name = field === 'drawdownStop' ? t`回撤线` : field === 'maxNotional' ? t`单笔名义上限` : t`最大仓位（金额）`
+  return actual === null ? t`${name}没设上（要 ${required}）` : t`${name}是 ${actual}，比要求的 ${required} 松`
+}
+/** 不让恢复的原因：缺哪几项、去哪补。 */
+const limitsMissing = (missing: readonly EngineLimitGap[]) => {
+  const items = missing.map(gapText).join('; ')
+  return t`${items}。先点「额度」（回撤线）「限额」（两项上限）补齐再恢复`
+}
+
 const asLimitsResult = (body: unknown): EngineLimitsResult => {
   const value = body as { ok?: unknown; message?: unknown; loosens?: unknown } | null
   const message = value && typeof value.message === 'string' ? value.message : undefined
@@ -282,8 +294,8 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       const trimmed = stopReason(reason)
       try {
         const [body] = await request(link, INSTANCE_OP[command], trimmed ? { id, reason: trimmed } : { id })
-        if ((body as { error?: unknown } | null)?.error === 'limits_missing')
-          return { ok: false, message: t`它的回撤线或限额还没设上，先点「额度」「限额」补齐再恢复` }
+        const refused = body as Extract<EngineInstanceResult, { error: 'limits_missing' }> | null
+        if (refused?.error === 'limits_missing') return { ok: false, message: limitsMissing(refused.missing) }
         return asStopResult(body)
       } catch (error) {
         return failure(error)

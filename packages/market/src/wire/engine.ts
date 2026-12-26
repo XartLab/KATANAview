@@ -997,7 +997,7 @@ export type EngineCatalogResult = { ok: true; catalog: EngineAttachCatalog } | {
  * 挂策略的结果：成功带新实例的编号；服务自己拦下的带 invalid（没转发给引擎）。
  * limits_unsupported：引擎太旧、不认限额，没有启动。limits_not_applied：实例挂上了，但引擎报的限额跟要的不一样；
  * unanswered：指令发出去了、没等到回执，引擎可能已经挂上，要人去核对。
- * budget_unavailable：回撤线存不下，没有启动。budget_not_saved：实例挂上了、回撤线却没存上，message 是没存上的原因，
+ * budget_unavailable：要求的限额存不下，没有启动。budget_not_saved：实例挂上了、回撤线却没存上，message 是没存上的原因，
  * 没停住时 pauseMessage 是停不住的原因。
  * paused 说服务替人暂停成功没有，applied 是引擎实际报的（一直没报是 null）。
  */
@@ -1087,10 +1087,13 @@ export type EngineView = {
 }
 
 export type EngineStopResult = { ok: true } | { ok: false; message: string }
-/** 实例指令的结果：交易锁锁着时恢复由服务拒（trading_locked，#1494），启动时要的回撤线或限额还缺着也拒（limits_missing），都不转发给引擎。 */
+/** 启动时要求的一项限额没到位：required 是要求的，actual 是眼下的（null 是没有）。 */
+export type EngineLimitGap = { field: EngineCapField | 'drawdownStop'; required: string; actual: string | null }
+/** 实例指令的结果：交易锁锁着时恢复由服务拒（trading_locked，#1494），启动时要求的限额没到位也拒（limits_missing，missing 是哪几项），都不转发给引擎。 */
 export type EngineInstanceResult =
   | EngineStopResult
-  | { ok: false; error: 'trading_locked' | 'limits_missing'; message: string }
+  | { ok: false; error: 'trading_locked'; message: string }
+  | { ok: false; error: 'limits_missing'; message: string; missing: EngineLimitGap[] }
 
 /** setParams 的结果：引擎的回执，或服务自己拦下的（没有转发）。 */
 export type EngineSetParamsResult =

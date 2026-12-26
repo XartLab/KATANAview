@@ -903,9 +903,9 @@ export function limitsNotApplied(result: {
     : t`${id} 已经挂上，但引擎没按你填的限额执行（引擎报的：${applied}），替你暂停也没成功：${message}。请马上在实例列表里停止它。`
 }
 
-/** 回撤线存不下，没有启动。 */
+/** 要求的限额存不下，没有启动。 */
 export const budgetUnavailable = (message: string): string =>
-  t`回撤线存不下，策略没有启动。先修好或移走本机的额度档案、重启界面服务，再来启动。原因：${message}`
+  t`限额和回撤线存不下，策略没有启动。先修好或移走本机的额度档案、重启界面服务，再来启动。原因：${message}`
 
 /** 挂上了但回撤线没存上：在跑还是停了、少了什么、接着做什么。 */
 export function budgetNotSaved(result: {

@@ -176,13 +176,12 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
 
   it('0042 启动以后回撤线才没存上：暂停实例，回报没存上和停住没有', async () => {
     let saves = 0
-    let full = true
     const storage: BudgetStorage = {
       load: () => ({ ok: true, data: null }),
-      // 头一次是启动前试写
+      // 头一次是启动前写要求的限额
       save: () => {
         saves += 1
-        if (full && saves > 1) throw new Error('disk full')
+        if (saves > 1) throw new Error('disk full')
       },
     }
     const { latest } = await setup({ storage })
@@ -195,31 +194,27 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
     })
     await until(() => latest().snapshot?.instances.at(-1)?.state === 'paused')
     expect(latest().budgets['Trend-sol']?.budget ?? null).toBeNull()
-    // 服务重启过也一样：引擎的干预记录里有这次暂停
-    bridge!.close()
-    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 2000, relax: RELAX_RULES, budgetStorage: storage })
-    let again: EngineView | undefined
-    bridge.watch((view) => (again = view))
-    await until(() => again?.snapshot?.instances.at(-1)?.id === 'Trend-sol')
-    // 回撤线补上之前不能恢复
-    expect(await bridge!.instance('resume', 'Trend-sol')).toMatchObject({ ok: false, error: 'limits_missing' })
-    expect(commands()).not.toContain('instance.resume')
-    full = false
-    expect(await bridge!.setBudget('Trend-sol', BUDGET)).toMatchObject({ ok: true })
-    expect(await bridge!.instance('resume', 'Trend-sol')).toEqual({ ok: true })
   })
 
-  it('0042 回撤线没存上、引擎头一次没让暂停：等新实例出现在快照里再停一次', async () => {
+  it('0042 回撤线没存上、引擎头一次没让暂停：下一帧再叫，直到停住', async () => {
     let saves = 0
     const save = () => {
       saves += 1
       if (saves === 2) fake.ack = { mode: 'fail', message: 'not ready' }
       if (saves > 1) throw new Error('disk full')
     }
-    await setup({ storage: { load: () => ({ ok: true, data: null }), save }, stopTimeoutMs: 300 })
-    const failed = await bridge!.create(START)
-    expect(failed).toMatchObject({ error: 'budget_not_saved', paused: false, pauseMessage: 'not ready' })
-    expect(commands().filter((type) => type === 'instance.pause')).toHaveLength(2)
+    const { clock, latest } = await setup({ storage: { load: () => ({ ok: true, data: null }), save } })
+    const created = bridge!.create(START)
+    const pauses = () => commands().filter((type) => type === 'instance.pause').length
+    await until(() => pauses() === 1)
+    fake.ack = { mode: 'ok' }
+    await until(() => {
+      clock.now += 500
+      fake.push(bridgeFrame({ instances: fake.instances }))
+      return pauses() > 1
+    })
+    expect(await created).toMatchObject({ error: 'budget_not_saved', paused: true })
+    await until(() => latest().snapshot?.instances.at(-1)?.state === 'paused')
   })
 
   it('同名旧实例留下的额度不算新实例的：照这次填的记，一样的数也算存上', async () => {

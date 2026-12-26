@@ -151,10 +151,14 @@ describe('挂上以后核对限额', () => {
 
   it('暂停也没成：paused 是 false，带原因', async () => {
     const { bridge } = await start()
-    fake.limits = 'ignored'
+    await bridge.catalog()
+    fake.ack = { mode: 'silent' }
     const result = bridge.create(CAPPED)
-    await until(() => fake.instances.some((item) => item.id === 'Trend-sol'))
+    await until(() => types().includes('instance.create'))
     fake.ack = { mode: 'fail', message: 'busy' }
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.create', id: 'sol', ok: true, instance: 'Trend-sol' })
+    const own_limits = { max_notional: null, max_position_notional: null }
+    fake.push(bridgeFrame({ instances: [{ ...defaultInstances()[0]!, id: 'Trend-sol', own_limits }] }))
     expect(await result).toMatchObject({ error: 'limits_not_applied', paused: false, message: 'busy' })
   })
 
