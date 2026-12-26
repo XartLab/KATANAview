@@ -214,7 +214,12 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
     }
   }
 
-  const dataOf = (alert: WatchedAlert, moment: Moment, left: Computed, right: Computed | null): WatchData | WatchFault => {
+  const dataOf = (
+    alert: WatchedAlert,
+    moment: Moment,
+    left: Computed,
+    right: Computed | null,
+  ): WatchData | WatchFault => {
     if (isFault(left)) return left
     if (isFault(right)) return right
     const times = moment.bars.map((bar) => bar.time)
@@ -497,7 +502,12 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
         }
         const last = stream.bars.at(-1)
         // 到点了还没有新的一根（没有成交、收市了）：取一次，确认最后一根的收盘价再判。
-        if (stream.live !== false && last && stream.end(last.time) > stream.sure && now() >= stream.end(last.time) + CLOSE_GRACE)
+        if (
+          stream.live !== false &&
+          last &&
+          stream.end(last.time) > stream.sure &&
+          now() >= stream.end(last.time) + CLOSE_GRACE
+        )
           load(stream)
       }
     },

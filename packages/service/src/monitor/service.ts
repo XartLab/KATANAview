@@ -456,8 +456,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         if (symbol !== undefined && !infoFor(symbol)) return { ok: false, message: NO_SOURCE }
       }
       if (outcome.book !== store.prices()) store.setPrices(outcome.book)
-      if (action.type === 'delete')
-        for (const key of [priceKey(action.id), faultKey(action.id)]) events.resolve(key)
+      if (action.type === 'delete') for (const key of [priceKey(action.id), faultKey(action.id)]) events.resolve(key)
       if (action.type === 'clearLog') events.resolve(MISSED_KEY)
       if (action.type === 'clearLog')
         for (const event of events.list()) if (event.code === 'alert.price' && event.key) events.resolve(event.key)

@@ -30,7 +30,8 @@ const near = (a: number | null, b: number | null, rate: number) =>
 
 describe('能设提醒的指标', () => {
   it('常用的都在：均线、RSI、MACD、布林带', () => {
-    for (const id of ['sma', 'ema', 'rsi', 'macd', 'bollinger', 'ma2-cross']) expect(watchBlock(studyDef(id)!)).toBeNull()
+    for (const id of ['sma', 'ema', 'rsi', 'macd', 'bollinger', 'ma2-cross'])
+      expect(watchBlock(studyDef(id)!)).toBeNull()
   })
 
   it('服务能算出同一个数：不读品种规则、现在、可见范围、最小价位', () => {

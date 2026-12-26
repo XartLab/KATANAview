@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#. placeholder {0}: missed.count
+#: src/panels/alerts/alerts-view.ts
+msgid "{0, plural, other {# 次}}"
+msgstr "{0, plural, other {# 次}}"
+
 #: src/panels/alerts/alerts-view.ts
 msgid "{name} · 磁带 {nth}"
 msgstr "{name} · 磁带 {nth}"
@@ -96,6 +101,10 @@ msgstr "启用：{where} {code} {alertName}"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "品种"
 msgstr "品种"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "图上已经删了，按最后的样子继续看"
+msgstr "图上已经删了，按最后的样子继续看"
 
 #. placeholder {0}: ctx.instance.symbol
 #: src/panels/alerts/spec.tsx
@@ -192,10 +201,6 @@ msgid "时刻"
 msgstr "时刻"
 
 #: src/panels/alerts/AlertsBody.tsx
-msgid "暂时没法判断"
-msgstr "暂时没法判断"
-
-#: src/panels/alerts/AlertsBody.tsx
 msgid "未选品种"
 msgstr "未选品种"
 
@@ -218,8 +223,20 @@ msgid "每次都触发"
 msgstr "每次都触发"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "没在监控"
+msgstr "没在监控"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "没有「{filterName}」的提醒"
 msgstr "没有「{filterName}」的提醒"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "没看着时发生过 {times}"
+msgstr "没看着时发生过 {times}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "没看着时发生过 {times}，更早的查不到了"
+msgstr "没看着时发生过 {times}，更早的查不到了"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。"
@@ -295,6 +312,14 @@ msgstr "触发记录"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "触发记录 {logCount}"
 msgstr "触发记录 {logCount}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "跟着图上改了"
+msgstr "跟着图上改了"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "跟着图上改了（原来是 {from}）"
+msgstr "跟着图上改了（原来是 {from}）"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "还没有 Smart Tape 提醒"

@@ -41,7 +41,9 @@ function store() {
   }
 }
 
-function rig(options: { store?: ReturnType<typeof store>; now?: number; history?: Bar[]; scripts?: AlertScripts } = {}) {
+function rig(
+  options: { store?: ReturnType<typeof store>; now?: number; history?: Bar[]; scripts?: AlertScripts } = {},
+) {
   const saved = options.store ?? store()
   let now = options.now ?? T0 + 10 * MIN
   let history = options.history ?? Array.from({ length: 11 }, (_, i) => bar(i, 60))
@@ -214,7 +216,15 @@ describe('重启、断线、补数据', () => {
     await k.status(true)
     await k.status(false, '重连中')
     expect(k.fault()).toEqual({ code: 'offline', detail: '重连中' })
-    for (const [minute, close] of [[10, 75], [11, 60], [12, 75], [13, 60], [14, 75], [15, 76]] as const) k.silent(minute, close)
+    for (const [minute, close] of [
+      [10, 75],
+      [11, 60],
+      [12, 75],
+      [13, 60],
+      [14, 75],
+      [15, 76],
+    ] as const)
+      k.silent(minute, close)
     await k.at(15, 5)
     expect(k.saved.log()).toEqual([])
     await k.status(true)
@@ -270,7 +280,11 @@ describe('指标、脚本、画线', () => {
     await k.create({
       condition: 'signal',
       price: 0,
-      watch: { ...PRICE, left: { kind: 'strategy', layer: 's', source: 'x', slots: 0, inputs: [], pick: 'long' }, label: '策略' },
+      watch: {
+        ...PRICE,
+        left: { kind: 'strategy', layer: 's', source: 'x', slots: 0, inputs: [], pick: 'long' },
+        label: '策略',
+      },
     })
     expect(k.fault()).toEqual({ code: 'script', detail: 'boom' })
     await k.push(11, 60)
@@ -306,7 +320,15 @@ describe('指标、脚本、画线', () => {
 
   it('画线走到头：写明没在看', async () => {
     const k = rig()
-    const line = { drawing: 'd', a: { time: T0, price: 70 }, b: null, offset: null, from: null, to: T0 + 11 * MIN, log: false }
+    const line = {
+      drawing: 'd',
+      a: { time: T0, price: 70 },
+      b: null,
+      offset: null,
+      from: null,
+      to: T0 + 11 * MIN,
+      log: false,
+    }
     await k.create({ price: 0, watch: { ...PRICE, line } })
     expect(k.fault()).toBeNull()
     await k.push(11, 75)

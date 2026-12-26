@@ -24,6 +24,7 @@ export {
   judgeClosed,
   judgeLive,
   lineValues,
+  watchDraftOf,
   type AlertLine,
   type AlertSeries,
   type AlertWatch,

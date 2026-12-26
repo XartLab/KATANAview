@@ -53,7 +53,7 @@ const TITLES: Record<string, string> = {
   'instance.riskPaused': '实例回撤到线，已被暂停',
   'instance.unsynced': '实例仓位未同步',
   'instance.state': '实例状态变了',
-  'alert.price': '价格告警',
+  'alert.price': '提醒触发',
   'alert.missed': '错过的提醒',
   'alert.unwatched': '提醒没在监控',
   'alert.health': '监控告警',

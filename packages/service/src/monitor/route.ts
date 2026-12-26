@@ -87,7 +87,10 @@ export async function routeMonitor(
       if (type === 'create' && typeof body.action.symbol !== 'string') return reply(400, { error: 'invalid' })
       if (type === 'edit' && (typeof body.action.id !== 'string' || !isRecord(body.action.patch)))
         return reply(400, { error: 'invalid' })
-      if ((type === 'stop' || type === 'resume' || type === 'delete' || type === 'follow') && typeof body.action.id !== 'string')
+      if (
+        (type === 'stop' || type === 'resume' || type === 'delete' || type === 'follow') &&
+        typeof body.action.id !== 'string'
+      )
         return reply(400, { error: 'invalid' })
       return reply(200, service.act(body.action as never))
     }

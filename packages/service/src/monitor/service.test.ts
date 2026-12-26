@@ -489,7 +489,9 @@ describe('按 K 线判定的提醒（指标、画线、策略信号）', () => {
         const again = await build(createMemoryVault(), dir)
         const hook = await receiver()
         again.service.destinations.addDestination({ name: 'hook', url: hook.url, preset: 'json' })
-        again.setBars(bars([...Array.from({ length: 18 }, () => 90), 110, 90, 110, ...Array.from({ length: 20 }, () => 90)]))
+        again.setBars(
+          bars([...Array.from({ length: 18 }, () => 90), 110, 90, 110, ...Array.from({ length: 20 }, () => 90)]),
+        )
         // 起来的那一刻还没有 K 线，15 秒后重试。
         again.advance(24 * MIN)
         await flush(again.service)

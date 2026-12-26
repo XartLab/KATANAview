@@ -8,7 +8,7 @@ import { ALERT_CONDITIONS, conditionKind, isText, oneOf } from './rules.ts'
 //   （碰到也算），高于、低于要超过才算；提醒有自己的周期。
 // - https://www.tradingview.com/support/solutions/43000474415-differences-between-alert-frequencies/ Once per bar 是一根里最多响一次，
 //   Once per bar close 要等这一根收了才算。这里的 live 就是前者，close（默认）是后者。
-// 这里只管形状、校验与「哪几根上响了」；K 线、指标的值由本机服务算好给进来（packages/service/src/monitor/watch.ts）。
+// 这里只管形状、校验与「哪几根上响了」；K 线、指标的值由本机服务算好给进来（packages/service/src/monitor/watch-alerts.ts）。
 
 /** 指标的参数（跟图层存的一样）。 */
 export type SeriesInputs = Readonly<Record<string, number | string | boolean>>
@@ -94,15 +94,7 @@ export type TriggerWatch = {
  * 现在为什么没在看这条提醒：source 没有这个品种的数据源；loading 正在取 K 线；offline 行情断了；history K 线取不到；
  * script 脚本跑不起来；study 这个指标服务算不了；novalue 算出来整段没有值；ended 画的线已经走到头。detail 是原话，不翻。
  */
-export type WatchFaultCode =
-  | 'source'
-  | 'loading'
-  | 'offline'
-  | 'history'
-  | 'script'
-  | 'study'
-  | 'novalue'
-  | 'ended'
+export type WatchFaultCode = 'source' | 'loading' | 'offline' | 'history' | 'script' | 'study' | 'novalue' | 'ended'
 export type WatchFault = { code: WatchFaultCode; detail?: string }
 
 export const MAX_WATCH_LABEL = 120

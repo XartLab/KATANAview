@@ -29,7 +29,8 @@ import {
   logCsv,
   logFileName,
   newAlert,
-  repeatText,
+  detailText,
+  missedText,
   symbolCode,
   tapeAlertRows,
   timeText,
@@ -85,7 +86,13 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
     })
   }
   // 看图：切到看着这个品种的图（没有就开一张），停在触发的那一根；还没触发过的停在最新一根。
-  const open = (symbol: string, at?: number | null) => run(t`看图`, host.showAlertOnChart(symbol, at ?? Date.now()))
+  // 看指标、画线的提醒先找建它的那张图，停在满足条件的那根 K 线（盘中响的那一刻可能已经是下一根）。
+  const open = (symbol: string, at?: number | null, panel?: string) =>
+    run(t`看图`, host.showAlertOnChart(symbol, at ?? Date.now(), panel))
+  const openAlert = (alert: PriceAlert) =>
+    open(alert.symbol, alert.watch?.firedBar ?? alert.triggeredAt, alert.watch?.panel)
+  const openTrigger = (item: AlertTrigger) =>
+    open(item.symbol, item.watch?.bar ?? item.at, book.alerts.find((alert) => alert.id === item.alert)?.watch?.panel)
   const edit = (alert: PriceAlert) => ctx.openDialog({ type: 'alert', id: alert.id })
   /** 行尾的按钮：双击只算一下（删掉一行后下一行正好移到指针底下，第二下会点中它）。 */
   const once = (action: () => void) => (event: MouseEvent) => {
@@ -100,9 +107,6 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
     stretch: true,
     timeZone: zone,
     locale: i18n.locale,
-    onOpen: ({ symbol, at, triggeredAt }: { symbol: string | null; at?: number; triggeredAt?: number | null }) => {
-      if (symbol) open(symbol, at ?? triggeredAt)
-    },
     isOpened: ({ symbol }: { symbol: string | null }) => symbol !== null && symbol === ctx.instance.symbol,
   } as const
   const openTitle = (symbol: string) => t({ message: `点一下看图 ${symbol}`, context: 'tooltip' })
@@ -125,6 +129,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
         <DataGrid<AlertTrigger>
           key="log"
           {...grid}
+          onOpen={openTrigger}
           label={t`触发记录`}
           rows={book.log}
           rowId={(row) => row.id}
@@ -132,7 +137,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
           layout={[
             { id: 'at', label: t`时刻`, width: 140, visible: true },
             { id: 'symbol', label: t`品种`, width: 190, visible: true },
-            { id: 'condition', label: t({ message: '条件', context: '列头' }), width: 180, visible: true },
+            { id: 'condition', label: t({ message: '条件', context: '列头' }), width: 240, visible: true },
             { id: 'last', label: t`成交价`, width: 140, align: 'end', visible: true },
           ]}
           columns={[
@@ -141,9 +146,13 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
               id: 'symbol',
               type: 'custom',
               text: (item) => symbolCode(item.symbol),
-              cell: (item) => <OpenButton symbol={item.symbol} onOpen={(symbol) => open(symbol, item.at)} />,
+              cell: (item) => <OpenButton symbol={item.symbol} onOpen={() => openTrigger(item)} />,
             },
-            { id: 'condition', text: (item) => conditionText(item, precision(item.symbol)) },
+            {
+              id: 'condition',
+              text: (item) =>
+                [conditionText(item, precision(item.symbol)), missedText(item)].filter(Boolean).join(' · '),
+            },
             { id: 'last', text: (item) => formatLevel(item.last, precision(item.symbol)) },
           ]}
         />
@@ -158,6 +167,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
         <DataGrid<TapeAlertRow>
           key="tape"
           {...grid}
+          onOpen={(row) => row.symbol && open(row.symbol)}
           label={t`Smart Tape 提醒`}
           rows={tapeRows}
           rowId={(row) => `${row.widgetId}:${row.layerId}`}
@@ -241,12 +251,16 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       </PanelState>
     )
   } else {
-    const repeat = (alert: PriceAlert) =>
-      alert.status === 'active' && mirror.unjudged.includes(alert.id) ? t`暂时没法判断` : repeatText(alert)
+    /** 生效着但服务现在没在看它：不能照常写「生效」。 */
+    const unwatched = (alert: PriceAlert) => alert.status === 'active' && mirror.unjudged.includes(alert.id)
+    const state = (alert: PriceAlert) => (unwatched(alert) ? t`没在监控` : statusName(alert.status))
+    const detail = (alert: PriceAlert) =>
+      detailText(alert, unwatched(alert) ? (mirror.faults[alert.id] ?? { code: 'source' }) : null)
     content = (
       <DataGrid<PriceAlert>
         key="alerts"
         {...grid}
+        onOpen={openAlert}
         label={t`价格提醒`}
         rows={shown}
         rowId={(alert) => alert.id}
@@ -257,7 +271,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
         layout={[
           { id: 'status', label: t`状态`, width: 110, visible: true },
           { id: 'symbol', label: t`品种`, width: 190, visible: true },
-          { id: 'condition', label: t({ message: '条件', context: '列头' }), width: 180, visible: true },
+          { id: 'condition', label: t({ message: '条件', context: '列头' }), width: 240, visible: true },
           { id: 'expiry', label: t`到期`, width: 140, visible: true },
           { id: 'created', label: t({ message: '创建', context: '列头' }), width: 140, visible: true },
           { id: 'triggered', label: t`最近触发`, width: 140, visible: true },
@@ -267,13 +281,13 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
           {
             id: 'status',
             type: 'custom',
-            text: (alert) => statusName(alert.status),
+            text: state,
             cell: (alert) => (
               <span className="kc-alerts-status">
                 <span aria-hidden="true">
-                  <Led state={STATUS_LED[alert.status]} label={statusName(alert.status)} />
+                  <Led state={unwatched(alert) ? 'warn' : STATUS_LED[alert.status]} label={state(alert)} />
                 </span>
-                {statusName(alert.status)}
+                {state(alert)}
               </span>
             ),
           },
@@ -284,7 +298,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
             title: (alert) => alert.note || alert.symbol,
             cell: (alert) => (
               <span className="kc-alerts-symbol">
-                <OpenButton symbol={alert.symbol} onOpen={(symbol) => open(symbol, alert.triggeredAt)} />
+                <OpenButton symbol={alert.symbol} onOpen={() => openAlert(alert)} />
                 {alert.note && <small>{alert.note}</small>}
               </span>
             ),
@@ -293,10 +307,11 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
             id: 'condition',
             type: 'custom',
             text: (alert) => conditionText(alert, precision(alert.symbol)),
+            title: (alert) => `${conditionText(alert, precision(alert.symbol))}\n${detail(alert)}`,
             cell: (alert) => (
               <span className="kc-alerts-condition">
                 <span className="kc-alerts-num">{conditionText(alert, precision(alert.symbol))}</span>
-                <small>{repeat(alert)}</small>
+                <small>{detail(alert)}</small>
               </span>
             ),
           },

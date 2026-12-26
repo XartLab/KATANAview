@@ -38,7 +38,14 @@ describe('GET /monitor/alerts', () => {
     const base = await serve()
     const first = await fetch(`${base}/monitor/alerts`)
     expect(first.status).toBe(200)
-    expect(await first.json()).toMatchObject({ rev: 'aaaa', alerts: [], log: [], escalated: [], unjudged: [], faults: {} })
+    expect(await first.json()).toMatchObject({
+      rev: 'aaaa',
+      alerts: [],
+      log: [],
+      escalated: [],
+      unjudged: [],
+      faults: {},
+    })
     const same = await fetch(`${base}/monitor/alerts?rev=aaaa`)
     expect(same.status).toBe(304)
     expect(await same.text()).toBe('')

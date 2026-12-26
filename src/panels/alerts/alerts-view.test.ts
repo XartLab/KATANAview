@@ -5,6 +5,7 @@ import type { PriceAlert } from '@katanaview/alerts'
 import type { Layer, LayerParams, PanelInstance } from '../kit/types'
 import {
   conditionText,
+  detailText,
   expiryText,
   formatLevel,
   logCsv,
@@ -33,6 +34,22 @@ const alert = (id: string, patch: Partial<PriceAlert> = {}): PriceAlert => ({
 })
 
 describe('提醒面板的写法', () => {
+  it('没在看的写原因；指标改过的写原来是什么；图上删了的写明', () => {
+    const watch = {
+      label: 'RSI 21',
+      interval: 'M5',
+      timing: 'close',
+      followed: null,
+      orphan: false,
+    } as unknown as NonNullable<PriceAlert['watch']>
+    const line = (more: object, fault: Parameters<typeof detailText>[1] = null) =>
+      detailText(alert('a', { watch: { ...watch, ...more } }), fault)
+    expect(line({})).toBe('5m 收盘后 · 触发一次')
+    expect(line({}, { code: 'script', detail: 'x is not defined' })).toBe('脚本跑不起来：x is not defined')
+    expect(line({ followed: { at: 1, from: 'RSI 14' } })).toBe('5m 收盘后 · 触发一次 · 跟着图上改了（原来是 RSI 14）')
+    expect(line({ orphan: true })).toContain('图上已经删了')
+  })
+
   it('按状态筛，新建的在前', () => {
     const alerts = [
       alert('a', { createdAt: 1 }),

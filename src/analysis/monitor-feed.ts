@@ -64,7 +64,7 @@ export type MonitorRow = {
   price?: number
   changePercent?: number
   /** 告警的条件（最近一次触发时的）；条件怎么写由画的一侧定。 */
-  rule?: AlertRule
+  rule?: AlertRule & Pick<AlertTrigger, 'watch'>
   /** 合进这一行的收件箱条目里还没读的（点行时一起标已读）；告警没有已读。 */
   unread: readonly string[]
   /** 点这一行能不能换联动品种：板块代码不是品种，不换。 */
@@ -129,7 +129,13 @@ export function monitorRows(
       ...(direction ? { direction } : {}),
       at: trigger.at,
       price: trigger.last,
-      rule: { condition: trigger.condition, price: trigger.price, upper: trigger.upper, window: trigger.window },
+      rule: {
+        condition: trigger.condition,
+        price: trigger.price,
+        upper: trigger.upper,
+        window: trigger.window,
+        ...(trigger.watch ? { watch: trigger.watch } : {}),
+      },
       unread: [],
       linkable: true,
     })

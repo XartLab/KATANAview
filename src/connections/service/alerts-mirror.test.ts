@@ -24,6 +24,7 @@ const changed = (rev: string, ids: string[], extra: { unjudged?: string[] } = {}
     book: { alerts: [], log: ids.map(trigger) } as AlertBook,
     escalated: [],
     unjudged: extra.unjudged ?? [],
+    faults: {},
   },
 })
 

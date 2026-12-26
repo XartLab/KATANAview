@@ -72,7 +72,10 @@ describe('建：条件与看的东西要配得上', () => {
     expect(create({ watch: onLine }).result.ok).toBe(true)
     expect(create({ condition: 'enter', watch: onLine }).result.ok).toBe(false)
     expect(create({ condition: 'enter', watch: { ...onLine, line: { ...line, offset: 2 } } }).result.ok).toBe(true)
-    const signal = { ...rsi, left: { kind: 'strategy' as const, layer: 's', source: 'x', slots: 1, inputs: [], pick: 'long' as const } }
+    const signal = {
+      ...rsi,
+      left: { kind: 'strategy' as const, layer: 's', source: 'x', slots: 1, inputs: [], pick: 'long' as const },
+    }
     expect(create({ watch: signal }).result.ok).toBe(false)
     expect(create({ condition: 'signal', watch: signal }).result.ok).toBe(true)
     expect(create({ condition: 'signal' }).result.ok).toBe(false)

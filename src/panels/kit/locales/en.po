@@ -310,6 +310,10 @@ msgstr "Bid (aggressive sell)"
 msgid "ETF"
 msgstr "ETF"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "K 线取不到，稍后再试"
+msgstr "Bars unavailable; will retry"
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "k-atana 引擎"
 msgstr ""
@@ -657,6 +661,10 @@ msgstr "Freeze / unfreeze"
 msgctxt "tooltip"
 msgid "冻结：画面停住，成交照收"
 msgstr "Freeze: display stops, trades keep being recorded"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "出现"
+msgstr "Appears"
 
 #: src/panels/kit/order/trace/TraceDetail.tsx
 #: src/panels/kit/symbol/SymbolState.tsx
@@ -1016,6 +1024,10 @@ msgstr "Search other markets"
 msgid "在图上显示"
 msgstr "Show on chart"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "在外面"
+msgstr "Outside"
+
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "在自选面板里往这个列表加品种，这里就按它们现算。"
 msgstr "Add instruments to this list in the Watchlist panel and they are computed here."
@@ -1027,6 +1039,10 @@ msgstr "Inside channel"
 #: src/panels/kit/alerts/alerts.ts
 msgid "在通道外"
 msgstr "Outside channel"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "在里面"
+msgstr "Inside"
 
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "填数量"
@@ -1541,6 +1557,10 @@ msgstr "Undo changes"
 msgid "撮合还没跟上"
 msgstr "Fills catching up"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "收盘后"
+msgstr "On bar close"
+
 #. placeholder {0}: entry.label
 #: src/panels/kit/toolbar/MenuEntries.tsx
 msgid "收藏：{0}"
@@ -1912,6 +1932,10 @@ msgstr "Stop limit"
 msgid "止盈 {0}"
 msgstr "Take profit {0}"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "正在取 K 线"
+msgstr "Loading bars"
+
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "正在取品种信息"
 msgstr "Loading instrument details"
@@ -2152,6 +2176,10 @@ msgstr "Click to fetch again"
 msgid "生效"
 msgstr "Active"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "画的线已经走到头，向右延长后接着看"
+msgstr "The line has ended; extend it to the right to keep watching"
+
 #: src/panels/kit/table/table-appearance.ts
 msgctxt "tooltip"
 msgid "留空用主题色"
@@ -2160,6 +2188,10 @@ msgstr "Leave empty to use the theme color"
 #: src/panels/kit/news/news-data.ts
 msgid "盘中"
 msgstr "Intraday"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "盘中实时"
+msgstr "Intrabar"
 
 #: src/panels/kit/news/news-data.ts
 msgid "盘前"
@@ -2202,6 +2234,10 @@ msgstr "Confirm rename"
 msgctxt "tooltip"
 msgid "磁带、成交与强平的提醒命中时"
 msgstr "When a tape, trades or liquidations reminder matches"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "离开"
+msgstr "Exits"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "离开通道"
@@ -2393,6 +2429,15 @@ msgstr "Background"
 msgid "config.scriptTooLong"
 msgstr "Script too long (up to {max} characters)"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "脚本跑不起来"
+msgstr "The script fails to run"
+
+#. placeholder {0}: brief(detail)
+#: src/panels/kit/alerts/alerts.ts
+msgid "脚本跑不起来：{0}"
+msgstr "The script fails to run: {0}"
+
 #: src/panels/kit/symbol/provider-name.ts
 msgid "腾讯"
 msgstr "Tencent"
@@ -2447,6 +2492,10 @@ msgstr "Blue"
 msgctxt "newdata"
 msgid "蓝旗"
 msgstr "Blue flag"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "行情断了，接上后把断开那段补判一遍"
+msgstr "Feed is down; the gap is checked once it is back"
 
 #: src/panels/kit/table/table-appearance.ts
 msgid "行高"
@@ -2601,6 +2650,10 @@ msgstr "No steps to draw for this turn yet."
 msgid "这一项锁着，先解锁"
 msgstr "This row is locked; unlock it first"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "这个品种没有连上的数据源"
+msgstr "No connected data source for this symbol"
+
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "这个品种的数据源还没连接，{offline}。"
 msgstr "This instrument's data source isn't connected; {offline}."
@@ -2608,6 +2661,10 @@ msgstr "This instrument's data source isn't connected; {offline}."
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "这个图层没有参数"
 msgstr "This layer has no parameters"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "这个指标本机服务算不出"
+msgstr "The local service cannot compute this indicator"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "这个指标没有可调参数。"
@@ -2649,6 +2706,10 @@ msgstr "This tool needs dataset {missing}, provided by \"{0}\". Open it in the C
 msgid "这张单"
 msgstr "This order"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "这条线算不出值，看看参数和 K 线够不够"
+msgstr "This line has no value; check the inputs and whether there are enough bars"
+
 #: src/panels/kit/EstimateBadge.tsx
 msgid "这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段。"
 msgstr "There is no trade data here, so orders will not fill. Play forward to where there are bars, or click \"Choose start again\" on the replay bar."
@@ -2661,6 +2722,10 @@ msgstr "The trade data here could not be loaded, so orders will not fill: {detai
 msgctxt "tooltip"
 msgid "这类面板的模板：点一行应用；行尾可设为默认、改名、导出、删除；底部导入或恢复出厂。"
 msgstr "Templates for this kind of panel: click a row to apply; each row can be set as default, renamed, exported or deleted; at the bottom, import or restore factory settings."
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "进入"
+msgstr "Enters"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "进入通道"

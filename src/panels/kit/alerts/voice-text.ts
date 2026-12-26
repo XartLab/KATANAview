@@ -73,6 +73,7 @@ const CONDITION_WORD: Partial<Record<AlertCondition, Record<VoiceLang, string>>>
   down: { zh: '跌了', en: 'fell by' },
   upPct: { zh: '涨了', en: 'rose by' },
   downPct: { zh: '跌了', en: 'fell by' },
+  signal: { zh: '出现', en: 'appeared' },
 }
 
 const DIGITS_ZH = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'] as const
@@ -184,7 +185,16 @@ function alertParts(event: Extract<VoiceEvent, { kind: 'alert' }>, lang: VoiceLa
   const gap = lang === 'zh' ? '' : ' '
   let rule: string
   if (!word) rule = lang === 'zh' ? '触发提醒' : 'alert triggered'
-  else if (trigger.condition === 'upPct' || trigger.condition === 'downPct')
+  else if (trigger.watch) {
+    // 看图上指标、画线的：线的名字照提醒里存的念，比的数不带「元」（RSI 的 70 不是价）。
+    const { label, against } = trigger.watch
+    const number = (value: number) => readNumber(value, lang)
+    const range =
+      trigger.upper === null ? '' : lang === 'zh' ? `到${number(trigger.upper)}` : ` to ${number(trigger.upper)}`
+    const bound = trigger.condition === 'signal' ? '' : (against ?? `${number(trigger.price)}${range}`)
+    const verb = lang === 'zh' ? word.replace('通道', '') : word.replace(' the channel', '')
+    rule = [label, verb, bound].filter(Boolean).join(gap)
+  } else if (trigger.condition === 'upPct' || trigger.condition === 'downPct')
     rule = lang === 'zh' ? `${word}百分之${readNumber(trigger.price, 'zh')}` : `${word} ${trigger.price} percent`
   else if (trigger.condition === 'up' || trigger.condition === 'down') rule = `${word}${gap}${pay(trigger.price)}`
   else if (trigger.upper !== null && ['enter', 'exit', 'inside', 'outside'].includes(trigger.condition))

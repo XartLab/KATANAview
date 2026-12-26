@@ -78,6 +78,12 @@ describe('图上的提醒线', () => {
     expect(moved).toEqual([['a', 105]])
   })
 
+  it('看指标、画线的提醒没有固定价位，不画线', () => {
+    const { chart, created } = fakeChart()
+    syncAlertLines(new Map(), [alert('a', { price: 70, watch: {} as PriceAlert['watch'] })], chart, COLORS, () => {})
+    expect(created).toEqual([])
+  })
+
   it('提醒变了：价格、条件改的改线，没了的摘掉并退订，新的加上', () => {
     const { chart, created, removed, listening } = fakeChart()
     const lines = new Map<string, AlertLine>()

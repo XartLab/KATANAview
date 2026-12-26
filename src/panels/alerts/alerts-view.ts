@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AlertRule, AlertStatus, AlertTrigger, PriceAlert } from '@katanaview/alerts'
-import { msg, t } from '@lingui/core/macro'
+import type { AlertStatus, AlertTrigger, PriceAlert, WatchFault } from '@katanaview/alerts'
+import { msg, plural, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { formatPrice } from '@katana-ui/react/quant/format'
 import type { LedState } from '../../ui/Led'
 import { PITCHES } from '../kit/alerts/alert-sound'
 import { textOf, type Text } from '../../i18n/text'
-import { describeRule } from '../kit/alerts/alerts'
+import { basisText, describeRule, faultText } from '../kit/alerts/alerts'
 import { tableCsv } from '@katana-ui/react/blocks'
 import type { HostWorkspaces } from '../kit/host'
 import { workspaceName } from '../kit/workspace-name'
@@ -53,7 +53,7 @@ export const formatLevel = (value: number, precision: number | null) => formatPr
 export const symbolCode = (ref: string) => parseSymbolRef(ref).code
 
 /** 「上穿 96,500.0」「进入通道 95,000.0–96,000.0」「上涨 2% / 1 小时」。 */
-export const conditionText = (alert: AlertRule, precision: number | null) =>
+export const conditionText = (alert: Parameters<typeof describeRule>[0], precision: number | null) =>
   describeRule(alert, (value) => formatLevel(value, precision))
 
 /** 条件格子下面那一行：触发方式。 */
@@ -63,6 +63,27 @@ export const repeatText = (alert: PriceAlert) => {
   return t`每分钟最多一次`
 }
 
+/** 条件下面那一行：没在看的写原因；指标、画线改过的写明跟着换了；其余是触发方式。 */
+export function detailText(alert: PriceAlert, fault: WatchFault | null): string {
+  const { watch } = alert
+  const parts = fault ? [faultText(fault)] : [...(watch ? [basisText(watch)] : []), repeatText(alert)]
+  if (watch?.orphan) parts.push(t`图上已经删了，按最后的样子继续看`)
+  else if (watch?.followed) {
+    const { from } = watch.followed
+    const now = watch.against ? `${watch.label} / ${watch.against}` : watch.label
+    parts.push(from === now ? t`跟着图上改了` : t`跟着图上改了（原来是 ${from}）`)
+  }
+  return parts.join(' · ')
+}
+
+/** 断线、停机期间错过、合并成一条的：发生过几次；不是这种是空的。 */
+export function missedText({ watch }: Pick<AlertTrigger, 'watch'>): string {
+  const missed = watch?.missed
+  if (!missed) return ''
+  const times = plural(missed.count, { other: '# 次' })
+  return missed.partial ? t`没看着时发生过 ${times}，更早的查不到了` : t`没看着时发生过 ${times}`
+}
+
 /**
  * 触发记录导出成 CSV（照 TradingView 告警日志的 Export：时刻、品种、条件、成交价，2026-10-22 读自其帮助中心）：
  * 时刻写 ISO（带显示时区的偏移），价格不加千分位，新的在前，跟面板里一样。
@@ -70,7 +91,12 @@ export const repeatText = (alert: PriceAlert) => {
 export function logCsv(log: readonly AlertTrigger[]): string {
   return tableCsv(
     [t`时刻`, t`品种`, t({ message: '条件', context: '列头' }), t`成交价`],
-    log.map((item) => [formatIso(item.at), item.symbol, describeRule(item, String), String(item.last)]),
+    log.map((item) => [
+      formatIso(item.at),
+      item.symbol,
+      [describeRule(item, String), missedText(item)].filter(Boolean).join(' · '),
+      String(item.last),
+    ]),
   )
 }
 

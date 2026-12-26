@@ -4710,8 +4710,10 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
-.kc-alerts-open {
+.kc-alerts-symbol .kc-alerts-open {
   align-self: flex-start;
+}
+.kc-alerts-open {
   padding: 0;
   border: 0;
   background: none;

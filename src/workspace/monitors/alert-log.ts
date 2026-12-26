@@ -8,6 +8,9 @@ import type { AlertMirror } from '../../connections/service/alerts-mirror'
 export function followAlertLog(mirror: Pick<AlertMirror, 'onFired'>): () => void {
   return mirror.onFired((fired) => {
     for (const item of fired)
-      log.info('alerts', `提醒触发：${item.symbol} ${describeRule(item, String)}（成交价 ${item.last}）`)
+      log.info(
+        'alerts',
+        `提醒触发：${item.symbol} ${describeRule(item, String)}（成交价 ${item.last}${item.watch?.missed ? `，没看着时共 ${item.watch.missed.count} 次` : ''}）`,
+      )
   })
 }

@@ -1054,6 +1054,10 @@ msgstr "PDL 线型"
 msgid "study.daily-lines.input.pdlColor"
 msgstr "PDL 颜色"
 
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "Pine 指标只在页面里算，页面关了没人看着，先不能加提醒"
+msgstr "Pine 指标只在页面里算，页面关了没人看着，先不能加提醒"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.pitchfan.title"
@@ -2185,6 +2189,7 @@ msgstr "价差成交量"
 msgid "study.spread-volumes.title"
 msgstr "价差成交量"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/drawings/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 #: src/panels/chart/drawings/drawing-settings/StyleRow.tsx
@@ -2372,6 +2377,10 @@ msgstr "任意"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.delta-strength.input.posFilter.option.all"
 msgstr "任意"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "任意信号"
+msgstr "任意信号"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
@@ -4123,6 +4132,10 @@ msgstr "只影响画图落点的吸附，十字线不变"
 msgid "只按主图缩放"
 msgstr "只按主图缩放"
 
+#: src/panels/chart/alerts/alert-menu.ts
+msgid "只有按时间分的 K 线能加"
+msgstr "只有按时间分的 K 线能加"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-profile-tpo.input.count"
@@ -4423,6 +4436,10 @@ msgstr "向上信号"
 msgid "向上延长"
 msgstr "向上延长"
 
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "向上的标记"
+msgstr "向上的标记"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.gaps.input.upColor"
@@ -4446,6 +4463,10 @@ msgstr "向下信号"
 #: src/panels/chart/drawings/drawing-settings/RangeStyleRows.tsx
 msgid "向下延长"
 msgstr "向下延长"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "向下的标记"
+msgstr "向下的标记"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -5131,6 +5152,10 @@ msgstr "在对话里让 Agent 写一个指标，点脚本卡上的「存为我�
 msgid "study.cluster-search.input.where"
 msgstr "在柱的哪里"
 
+#: src/panels/chart/context-menu.ts
+msgid "在标记的价加提醒…"
+msgstr "在标记的价加提醒…"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "在每根柱左边画一道竖条，标出成交量占七成的那段价位"
@@ -5790,10 +5815,6 @@ msgid "对象树…"
 msgstr "对象树…"
 
 #: src/panels/chart/context-menu.ts
-msgid "对这个条件挂告警…"
-msgstr "对这个条件挂告警…"
-
-#: src/panels/chart/context-menu.ts
 msgid "导出图表数据"
 msgstr "导出图表数据"
 
@@ -6216,6 +6237,7 @@ msgstr "干草叉样式"
 msgid "平   {0}   @ {1}"
 msgstr "平   {0}   @ {1}"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/indicators/PineStrategyOverlay.tsx
 #: src/panels/chart/indicators/StrategyOverlay.tsx
 #: src/panels/chart/replay/SingleTradeReplay.tsx
@@ -6366,6 +6388,10 @@ msgstr "平空 {closedText}"
 msgid "drawing.channel.title"
 msgstr "平行通道"
 
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "平行通道"
+msgstr "平行通道"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.flat-top-bottom.title"
@@ -6456,6 +6482,7 @@ msgstr "开 {open} 高 {high} 低 {low} 收 {close} 量 {amount}"
 msgid "开仓/平仓盈亏"
 msgstr "开仓/平仓盈亏"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/replay/SingleTradeReplay.tsx
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "开多"
@@ -6513,6 +6540,7 @@ msgstr "开盘集合竞价"
 msgid "开着交易面板时显示"
 msgstr "开着交易面板时显示"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/replay/SingleTradeReplay.tsx
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "开空"
@@ -7239,6 +7267,10 @@ msgstr "指标和财务数据"
 msgctxt "tooltip"
 msgid "指标图例行底下垫一层半透明的图表底色，压在 K 线上也读得清"
 msgstr "指标图例行底下垫一层半透明的图表底色，压在 K 线上也读得清"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "指标库里没有这个指标了"
+msgstr "指标库里没有这个指标了"
 
 #: src/panels/chart/indicators/studies.ts
 msgid "指标库里没有这个指标了，可以从图上移除"
@@ -8901,6 +8933,10 @@ msgstr "标签边框"
 msgid "标签边框颜色"
 msgstr "标签边框颜色"
 
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "标记"
+msgstr "标记"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.group.markers.title"
@@ -8910,6 +8946,10 @@ msgstr "标记"
 #: src/panels/chart/indicators/indicators.ts
 msgid "indicator.placement.marker.title"
 msgstr "标记"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "标记「{text}」"
+msgstr "标记「{text}」"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -9460,6 +9500,7 @@ msgstr "水平射线"
 msgid "drawing.horizontal-line.title"
 msgstr "水平线"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/drawings/drawing-settings/GannStyleRows.tsx
 msgid "水平线"
 msgstr "水平线"
@@ -10260,6 +10301,10 @@ msgstr "看跌弃婴"
 msgid "study.tsi.title"
 msgstr "真实强度指数 TSI"
 
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "矩形"
+msgstr "矩形"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.rectangle.title"
@@ -10958,6 +11003,10 @@ msgstr "绘图编辑条"
 msgid "绘图设置…"
 msgstr "绘图设置…"
 
+#: src/panels/chart/alerts/alert-menu.ts
+msgid "给「{name}」加提醒…"
+msgstr "给「{name}」加提醒…"
+
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "给模板起个名字"
@@ -11191,6 +11240,10 @@ msgstr "能量潮 OBV（Pine）"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.obv.title"
 msgstr "能量潮指标 OBV"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "脚本有错"
+msgstr "脚本有错"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "脚本编辑器"
@@ -12085,6 +12138,7 @@ msgstr "趋势强度指数 TrStr"
 msgid "drawing.trend-line.title"
 msgstr "趋势线"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/drawings/drawing-settings/StyleRow.tsx
 msgid "趋势线"
 msgstr "趋势线"
@@ -12388,6 +12442,26 @@ msgstr "这个品种没有涨跌幅限制"
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
 msgstr "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标从图上第一根累加，起点不同数就不同，没法设固定的提醒"
+msgstr "这个指标从图上第一根累加，起点不同数就不同，没法设固定的提醒"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标每来一根整条重画，收盘时的值不作数"
+msgstr "这个指标每来一根整条重画，收盘时的值不作数"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标没有能判断的线"
+msgstr "这个指标没有能判断的线"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标用到只有图上才有的数据，本机服务算不出同一个数"
+msgstr "这个指标用到只有图上才有的数据，本机服务算不出同一个数"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标要逐笔成交才算得出，本机服务还不能替它看着"
+msgstr "这个指标要逐笔成交才算得出，本机服务还不能替它看着"
 
 #. placeholder {0}: coverage!.finest
 #: src/panels/chart/replay/ReplayDateDialog.tsx

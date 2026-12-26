@@ -2438,6 +2438,11 @@ export function createConsoleController(
       }
       return ok()
     },
+    /** 本窗口拥有的工作区里的那个面板（别的窗口开着的不算）。 */
+    ownWidget: (id: string): PanelInstance | undefined => {
+      const found = findWidget(store.state.workspace, id)
+      return found && owned().has(found.workspace.id) ? found.widget : undefined
+    },
     /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。结果的 id 是那个面板（报告格子接着改它的设置，#662）。 */
     showPanel: (kind: string): ActionResult => {
       if (!isPanelKind(kind)) return fail(t`没有这种面板`)
@@ -2446,14 +2451,15 @@ export function createConsoleController(
     },
     /**
      * 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种、摆到 at 那一刻。
-     * 先找已经看着这个品种的图，其次第一张图（换品种），都没有就开一张；用到的那张切到前面。结果的 id 是那张图。
+     * 先找建提醒的那张图（panel，还看着这个品种才算），再找看着这个品种的图，其次第一张图（换品种），都没有就开一张；用到的那张切到前面。结果的 id 是那张图。
      */
-    showAlertOnChart: (symbol: string, at: number): ActionResult => {
+    showAlertOnChart: (symbol: string, at: number, panel?: string): ActionResult => {
       const workspace = activeWorkspace(store.state.workspace)
       const charts = workspace.layout.panes.flatMap((pane) =>
         pane.widgets.flatMap((widget, index) => (widget.kind === 'chart' ? [{ pane, index, widget }] : [])),
       )
-      const hit = charts.find((item) => item.widget.symbol === symbol) ?? charts[0]
+      const own = charts.find((item) => item.widget.id === panel && item.widget.symbol === symbol)
+      const hit = own ?? charts.find((item) => item.widget.symbol === symbol) ?? charts[0]
       let id: string | null
       if (hit) {
         update((current) => selectPaneWidget(current, workspace.id, hit.pane.id, hit.index))

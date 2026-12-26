@@ -1054,6 +1054,10 @@ msgstr "PDL line style"
 msgid "study.daily-lines.input.pdlColor"
 msgstr "PDL color"
 
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "Pine 指标只在页面里算，页面关了没人看着，先不能加提醒"
+msgstr "Pine indicators only run in the page, so nothing would watch them once it is closed"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.pitchfan.title"
@@ -2185,6 +2189,7 @@ msgstr "Spread volumes"
 msgid "study.spread-volumes.title"
 msgstr "Spread Volumes Indicator"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/drawings/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 #: src/panels/chart/drawings/drawing-settings/StyleRow.tsx
@@ -2372,6 +2377,10 @@ msgstr "Any"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.delta-strength.input.posFilter.option.all"
 msgstr "Any"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "任意信号"
+msgstr "Any signal"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
@@ -4123,6 +4132,10 @@ msgstr "Only affects snapping of drawing points; the crosshair is unchanged"
 msgid "只按主图缩放"
 msgstr "Scale on main series only"
 
+#: src/panels/chart/alerts/alert-menu.ts
+msgid "只有按时间分的 K 线能加"
+msgstr "Time-based bars only"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-profile-tpo.input.count"
@@ -4423,6 +4436,10 @@ msgstr "Up signal"
 msgid "向上延长"
 msgstr "Extend up"
 
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "向上的标记"
+msgstr "Up mark"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.gaps.input.upColor"
@@ -4446,6 +4463,10 @@ msgstr "Down signal"
 #: src/panels/chart/drawings/drawing-settings/RangeStyleRows.tsx
 msgid "向下延长"
 msgstr "Extend down"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "向下的标记"
+msgstr "Down mark"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -5131,6 +5152,10 @@ msgstr "Ask the Agent in the conversation to write an indicator and click Save a
 msgid "study.cluster-search.input.where"
 msgstr "Where in the bar"
 
+#: src/panels/chart/context-menu.ts
+msgid "在标记的价加提醒…"
+msgstr "Add alert at the mark price…"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "在每根柱左边画一道竖条，标出成交量占七成的那段价位"
@@ -5790,10 +5815,6 @@ msgid "对象树…"
 msgstr "Object tree…"
 
 #: src/panels/chart/context-menu.ts
-msgid "对这个条件挂告警…"
-msgstr "Set alert on this condition…"
-
-#: src/panels/chart/context-menu.ts
 msgid "导出图表数据"
 msgstr "Export chart data"
 
@@ -6216,6 +6237,7 @@ msgstr "Pitchfork style"
 msgid "平   {0}   @ {1}"
 msgstr "Exit   {0}   @ {1}"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/indicators/PineStrategyOverlay.tsx
 #: src/panels/chart/indicators/StrategyOverlay.tsx
 #: src/panels/chart/replay/SingleTradeReplay.tsx
@@ -6366,6 +6388,10 @@ msgstr "Close short {closedText}"
 msgid "drawing.channel.title"
 msgstr "Parallel channel"
 
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "平行通道"
+msgstr "Parallel channel"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.flat-top-bottom.title"
@@ -6456,6 +6482,7 @@ msgstr "O {open} H {high} L {low} C {close} Vol {amount}"
 msgid "开仓/平仓盈亏"
 msgstr "Open/closed P&L"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/replay/SingleTradeReplay.tsx
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "开多"
@@ -6513,6 +6540,7 @@ msgstr "Opening auction"
 msgid "开着交易面板时显示"
 msgstr "Show when the trading panel is on"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/replay/SingleTradeReplay.tsx
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "开空"
@@ -7239,6 +7267,10 @@ msgstr "Indicators and financials"
 msgctxt "tooltip"
 msgid "指标图例行底下垫一层半透明的图表底色，压在 K 线上也读得清"
 msgstr "Puts a semi-transparent layer of the chart background under indicator legend rows so they stay readable over candles"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "指标库里没有这个指标了"
+msgstr "This indicator is no longer in the library"
 
 #: src/panels/chart/indicators/studies.ts
 msgid "指标库里没有这个指标了，可以从图上移除"
@@ -8901,6 +8933,10 @@ msgstr "Label border"
 msgid "标签边框颜色"
 msgstr "Label border color"
 
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "标记"
+msgstr "Mark"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.group.markers.title"
@@ -8910,6 +8946,10 @@ msgstr "Markers"
 #: src/panels/chart/indicators/indicators.ts
 msgid "indicator.placement.marker.title"
 msgstr "Marker"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "标记「{text}」"
+msgstr "Mark “{text}”"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -9460,6 +9500,7 @@ msgstr "Horizontal ray"
 msgid "drawing.horizontal-line.title"
 msgstr "Horizontal line"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/drawings/drawing-settings/GannStyleRows.tsx
 msgid "水平线"
 msgstr "Horizontal line"
@@ -10260,6 +10301,10 @@ msgstr "Abandoned Baby - Bearish"
 msgid "study.tsi.title"
 msgstr "True Strength Index"
 
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "矩形"
+msgstr "Rectangle"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.rectangle.title"
@@ -10958,6 +11003,10 @@ msgstr "Drawing edit bar"
 msgid "绘图设置…"
 msgstr "Drawing settings…"
 
+#: src/panels/chart/alerts/alert-menu.ts
+msgid "给「{name}」加提醒…"
+msgstr "Add alert on “{name}”…"
+
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "Give the template a name"
@@ -11191,6 +11240,10 @@ msgstr "OBV (Pine)"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.obv.title"
 msgstr "OBV · On Balance Volume"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "脚本有错"
+msgstr "The script has errors"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "脚本编辑器"
@@ -12085,6 +12138,7 @@ msgstr "Trend Strength Index"
 msgid "drawing.trend-line.title"
 msgstr "Trend line"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/drawings/drawing-settings/StyleRow.tsx
 msgid "趋势线"
 msgstr "Trend line"
@@ -12388,6 +12442,26 @@ msgstr "No price limits for this symbol"
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
 msgstr "This instrument's symbol, exchange, min tick, sessions and data source."
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标从图上第一根累加，起点不同数就不同，没法设固定的提醒"
+msgstr "This indicator accumulates from the first loaded bar, so its value depends on the start and cannot be alerted on"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标每来一根整条重画，收盘时的值不作数"
+msgstr "This indicator redraws on every bar, so its closing values do not stand"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标没有能判断的线"
+msgstr "This indicator has no line to check"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标用到只有图上才有的数据，本机服务算不出同一个数"
+msgstr "This indicator uses data only the chart has; the local service cannot compute the same value"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标要逐笔成交才算得出，本机服务还不能替它看着"
+msgstr "This indicator needs tick trades, which the local service cannot watch yet"
 
 #. placeholder {0}: coverage!.finest
 #: src/panels/chart/replay/ReplayDateDialog.tsx

@@ -838,10 +838,6 @@ msgstr "价格 {age}没更新"
 msgid "价格 {age}没更新，浮盈和回撤可能不准"
 msgstr "价格 {age}没更新，浮盈和回撤可能不准"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "价格告警"
-msgstr "价格告警"
-
 #: src/panels/run-center/AlertRouting.tsx
 msgid "价格提醒"
 msgstr "价格提醒"
@@ -3004,9 +3000,17 @@ msgstr "提醒工具条"
 msgid "提醒排序"
 msgstr "提醒排序"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "提醒没在监控"
+msgstr "提醒没在监控"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒视图"
 msgstr "提醒视图"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "提醒触发"
+msgstr "提醒触发"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "搜索提醒"
@@ -5144,6 +5148,10 @@ msgstr "错误次数要填整数"
 #: src/panels/run-center/TaskForm.tsx
 msgid "错过了怎么办"
 msgstr "错过了怎么办"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "错过的提醒"
+msgstr "错过的提醒"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"

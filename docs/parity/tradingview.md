@@ -18,9 +18,9 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 57 | 16 | 12 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 21 | 13 | 3 | 1 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 25 | 21 | 12 | 3 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **383** | **141** | **185** | **115** | **2** |
+| **合计** | **826** | **384** | **141** | **184** | **115** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -788,7 +788,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 12 | Quick interval typing | 键盘直接输入周期（在图上直接敲数字（分钟），最大 1440） | 有 | 图上第一个键是数字或逗号，开「改周期」小框（数字预填，`IntervalInputDialog.tsx`）；不带单位是分钟、最大 1440，可加 s m h d w 和大写 M（`interval-input.ts`），回车切过去，Esc 不改；字母仍是搜品种。小框外观待对照 TradingView 核对 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 13 | Chart type menu | 图表类型菜单（20 多种，见第 1 节） | 有 | 工具条「图表类型」：16 种分 5 组（含 Footprint、TPO、Order Flow） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 14 | Indicator templates button | 指标模板按钮 | 有 | 工具条「指标模板」按钮：起名存下图上的指标、列出存过的模板，点「套用」一键换上；整套设置仍走「模板」 | — | https://www.tradingview.com/support/solutions/43000543048-what-are-indicator-templates-for/ |
-| 15 | Create alert | 新建警报（顶部按钮 / Alt+A / 右键 "Add alert on…" / 右键画图 / 价格轴 + 按钮） | 部分 | Alt+A、右键「在某价添加告警…」、价格轴「+」、自选行菜单；图表工具条没有告警按钮，没有画图告警 | [#162] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
+| 15 | Create alert | 新建警报（顶部按钮 / Alt+A / 右键 "Add alert on…" / 右键画图 / 价格轴 + 按钮） | 部分 | Alt+A、右键「在某价添加告警…」、右键指标 / 画线 / 策略「给「…」加提醒…」（#1991）、价格轴「+」、自选行菜单；图表工具条没有告警按钮 | [#162] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
 | 16 | Bar replay | K线回放（详见第 7 节） | 部分 | 图表工具条的回放按钮与底部控制条（`src/panels/chart/replay/ReplayBar.tsx`），细项见第 7 节；回放里交易等后端 | [#878] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 17 | Undo / Redo | 撤销/重做（顶部按钮；库 action `undo`、`redo`） | 有 | 图表顶栏「撤销」「重做」两个按钮（没有可撤的灰着），Ctrl+Z 撤销、Ctrl+Y 或 Ctrl+Shift+Z 重做；每张图一份历史，管画图、指标、设置的改动，换品种、周期不进历史；历史不存档 | [#696] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 18 | Create new layout | 新建布局 | 有 | 工作区标签「添加」/ 工作区管理「添加」（最多 8 个） | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
@@ -838,7 +838,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 62 | Shortcut: Shift+↓ / Shift+→ | 回放：播放/暂停、前进一根 | 有 | `chart.replayPlay` / `chart.replayStep`（热键表，图表范围；没开回放时不拦） | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 63 | Shortcut: Space (watchlist) | 空格切到自选列表下一个（来源原话：用空格依次查看自选里的图） | 部分 | 自选里上下键换联动图的品种；没有空格 | [#884] | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 | 64 | Shift+click measure | Shift 点击测量 | 有 | 同 3.101：没有选中图形时 Shift+点击开始临时测量 | [#687] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
-| 65 | Context menu: chart | 图表右键菜单（含 "Add alert on…"、"Apply these indicators to Entire Layout" 等；库里可整体覆盖菜单项） | 部分 | 图表右键照 TradingView 的结构排（#224）：重置视图、复制价格（真复制，按品种精度；剪贴板拒绝时图上写原因）、在某价加告警、买卖两项（随价在现价的哪一边变；回放交易时可用，别的时候置灰写「没有账户」）、「在 <价> 下单…」（置灰，下单窗没做）、锁定纵向光标（lockCursor 没人读，只是入口）、对象树、模板 ▸、删除 N 个指标、设置；另补 ATAS 的图型 ▸、鼠标 ▸、转到日期…、克隆图表、导出图表数据；没有 Paste、Table view、「指标应用到整个布局」 | [#836] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/context-menu |
+| 65 | Context menu: chart | 图表右键菜单（含 "Add alert on…"、"Apply these indicators to Entire Layout" 等；库里可整体覆盖菜单项） | 部分 | 图表右键照 TradingView 的结构排（#224）：重置视图、复制价格（真复制，按品种精度；剪贴板拒绝时图上写原因）、在某价加告警、指标 / 画线 / 策略信号加提醒（#1991）、买卖两项（随价在现价的哪一边变；回放交易时可用，别的时候置灰写「没有账户」）、「在 <价> 下单…」（置灰，下单窗没做）、锁定纵向光标（lockCursor 没人读，只是入口）、对象树、模板 ▸、删除 N 个指标、设置；另补 ATAS 的图型 ▸、鼠标 ▸、转到日期…、克隆图表、导出图表数据；没有 Paste、Table view、「指标应用到整个布局」 | [#836] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/context-menu |
 | 66 | Context menu: drawing / indicator | 画图/指标右键菜单（Visual Order、Add alert、Add indicator/Strategy on…、Move To 等） | 没有 | 指标只在图例上悬停出设置 / 隐藏 / 移除，没有右键菜单；绘图未实装 | [#836] | https://www.tradingview.com/support/solutions/43000474299/ |
 | 67 | Context menu: price scale | 价格轴菜单（Auto、Lock ratio、Scale price chart only、Invert、四种模式、Merge、Labels、Lines、Countdown） | 部分 | 价格轴上右键弹自己的菜单：自动缩放、锁定比例、只按主图缩放、反转、四种坐标、移到左 / 右边、合并所有价格轴、标签与线（品种名、最新价、指标名与值、最高 / 最低、买一 / 卖一、倒计时）、重置价格轴；缺前一天收盘。指标副图的价格轴上右键仍是图表菜单 | [#836] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 68 | Context menu: time scale | 时间轴右键菜单（可开关 session breaks） | 部分 | 时间轴上右键弹自己的菜单（#294，TradingView 实测 2026-10-15）：重置时间坐标（Ctrl+Alt+Q，只复位间距与右侧留白）、时区 ▸（跟随全局、交易所、UTC、本地，勾当前那个；TradingView 还有按 UTC 偏移排的城市列表，我们的城市在菜单 › 设置 › 时区里选，图上不重复一份）、交易日间隔（勾选，就是设置里的时段分隔线）、更多设置…（打开设置 › 时间轴） | [#836] | https://www.tradingview.com/support/solutions/43000762935/ |
@@ -941,10 +941,10 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Price alert | 价格告警 | 有 | 告警窗：价格、上穿 / 下穿、重复、到期、备注 | — | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 2 | Technical alert | 指标、策略、画线上的告警 | 没有 | 只有价格告警；画线告警等绘图（#156） | [#743] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 2 | Technical alert | 指标、策略、画线上的告警 | 部分 | 图上右键指标、趋势线 / 水平线等画线、策略信号 →「加提醒」，条件有穿越、上穿、下穿、高于、低于、进入、离开、在里面、在外面、信号出现，本机服务按 K 线判定（#1991，决策记录 0041）。跟 TradingView 不同：它的提醒是建时的快照，我们的跟着图上的参数与画线走，并在提醒面板写明。Pine 指标、要逐笔成交的指标、整条重画的指标不能加，菜单里写原因 | [#743] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
 | 3 | Operators | 13 种条件（穿越、大于小于、进出通道、上涨下跌、按百分比） | 部分 | 只有上穿、下穿 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
 | 4 | Custom alert interval | 告警用的周期可与图表不同 | 没有 | — | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 5 | Trigger frequency | 只一次、每次、收盘一次、每分钟一次 | 部分 | 只有「一次」和「每次」 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 5 | Trigger frequency | 只一次、每次、收盘一次、每分钟一次 | 有 | 一次、每次、每分钟；看指标、画线、信号的可选「收盘后」（默认）或「盘中实时」（一根里最多响一次）（#1991） | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
 | 6 | Expiration | 指定到期时刻、不过期 | 部分 | 预设 1 小时 / 1 天 / 1 周 / 30 天 / 不过期，不能选具体时刻 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
 | 7 | Alert name and message placeholders | 告警名与带占位符的消息 | 部分 | 有备注；没有名字和占位符 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
 | 8 | Multi-condition alerts | 多条件组合告警 | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000761492-multi-condition-alerts/ |

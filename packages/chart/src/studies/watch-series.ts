@@ -39,7 +39,8 @@ export function watchBlock(def: StudyDef, inputs?: StudyInputs): WatchBlock | nu
 }
 
 /** 标记按形状与写的字分种类（均线交叉的上箭头、下箭头各一种）。 */
-const shapeKey = (shape: { shape: string; text?: string }) => `shape:${shape.shape}${shape.text ? `:${shape.text}` : ''}`
+const shapeKey = (shape: { shape: string; text?: string }) =>
+  `shape:${shape.shape}${shape.text ? `:${shape.text}` : ''}`
 
 /** 这份输出里能看的：每条线的键与名字，和出现过的每种标记。 */
 export function watchKeys(def: StudyDef, output: StudyOutput): { plots: string[]; shapes: string[] } {
