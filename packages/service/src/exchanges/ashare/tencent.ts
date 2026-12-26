@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 腾讯行情（免 Key，目前最稳的免费主源，#462 调研笔记第 0、1 节，2026-10-21 读；照事实自己写）：
-// - 日、周、月 K 线 /appstock/app/fqkline/get?param={sym},{day|week|month},{起},{止},{根数},{复权}：
+// - 日、周、月 K 线 /appstock/app/newfqkline/get?param={sym},{day|week|month},{起},{止},{根数},{复权}：
 //   行是 [日期, 开, 收, 高, 低, 量, …]（注意开收高低的顺序）；单次最多 640 根，超了回 param error，所以长区间分段拉（日 700 天、周 3650 天、月 18250 天一段）。
 //   这里只取不复权（复权空着）：腾讯的 qfq 是逐次减分红的等差口径，不能当比例复权用；复权由复权因子另算（#460）。
 // - 分钟 K 线 /appstock/app/kline/mkline?param={sym},{m1|m5|m15|m30|m60},,{根数}：只能取最近最多 320 根，没有起止，只有不复权。回溯就这么深，不补假柱。
@@ -339,7 +339,7 @@ export function createTencent(
   return {
     daily: (symbol, unit, { from, to, count }, signal) =>
       kline(
-        '/appstock/app/fqkline/get',
+        '/appstock/app/newfqkline/get',
         `param=${tencentSymbol(symbol)},${unit},${from},${to},${Math.min(count, DAILY_MAX)},`,
         (payload) => parseDaily(payload, symbol, unit),
         signal,
