@@ -12,6 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@katana-ui/react'
+import { DialogOverlay, raiseInDialog, useDialogOverlay } from '../../ui/DialogOverlay'
 import { Select } from '../../ui/Select'
 import { ChangeText, formatPrice } from '@katana-ui/react/quant'
 import { msg, plural } from '@lingui/core/macro'
@@ -681,26 +682,36 @@ function VenueFilter({
 function QuoteFilter({ value, onValue }: { value: Quote | null; onValue: (quote: Quote | null) => void }) {
   const { t } = useLingui()
   const label = value ?? t`任意计价货币`
+  const overlay = useDialogOverlay()
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger className="kc-ss-refine" aria-label={t`计价货币：${label}`}>
+    <DropdownMenu modal={false} onOpenChange={overlay.locate}>
+      <DropdownMenuTrigger ref={overlay.trigger} className="kc-ss-refine" aria-label={t`计价货币：${label}`}>
         <Coins />
         <span>{label}</span>
         <ChevronDown className="kc-ss-chevron" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="bottom" align="start" sideOffset={4} className="kc-quote-pop" aria-label={t`计价货币`}>
-        <MenuEntries
-          entries={[
-            { type: 'item', label: t`任意计价货币`, checked: value === null, onSelect: () => onValue(null) },
-            ...QUOTES.map((quote) => ({
-              type: 'item' as const,
-              label: quote,
-              checked: value === quote,
-              onSelect: () => onValue(quote),
-            })),
-          ]}
-        />
-      </DropdownMenuContent>
+      <DialogOverlay dialog={overlay.dialog}>
+        <DropdownMenuContent
+          ref={raiseInDialog}
+          side="bottom"
+          align="start"
+          sideOffset={4}
+          className="kc-quote-pop"
+          aria-label={t`计价货币`}
+        >
+          <MenuEntries
+            entries={[
+              { type: 'item', label: t`任意计价货币`, checked: value === null, onSelect: () => onValue(null) },
+              ...QUOTES.map((quote) => ({
+                type: 'item' as const,
+                label: quote,
+                checked: value === quote,
+                onSelect: () => onValue(quote),
+              })),
+            ]}
+          />
+        </DropdownMenuContent>
+      </DialogOverlay>
     </DropdownMenu>
   )
 }

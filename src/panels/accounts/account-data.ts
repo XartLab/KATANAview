@@ -17,6 +17,7 @@ import {
 import type { CloseLeg } from '../ledger-tables/position-book'
 import { feeItemsText, feeText, feeTotalText, instrumentCode } from '../ledger-tables/ledger-view'
 import { paperFreeCash } from '../ledger-tables/paper-cash'
+import type { EngineMarks } from './engine-pnl'
 
 export function selectedAccount(accounts: readonly Account[], selectedId: unknown, trading?: Account | null) {
   if (selectedId) return accounts.find((item) => item.id === selectedId)
@@ -57,6 +58,7 @@ export function accountDetails(
   account: Account,
   summary: AccountSummary | undefined,
   snapshot: MarginSnapshot | null = null,
+  engine: EngineMarks | null = null,
 ) {
   const bit = account.venue?.bit
   if (bit) {
@@ -96,7 +98,9 @@ export function accountDetails(
     positions: input.positions.filter((p) => p.accountId === account.id),
     liveOrders: active,
   }
-  const held = bookLeaves(mine).filter((p) => p.held)
+  const held = bookLeaves(mine)
+    .filter((p) => p.held)
+    .map((p) => (engine ? { ...p, openPnl: engine.pnl(p.instrument) } : p))
   const venue = account.venue?.balances?.items.find((item) => item.ccy === account.currency)
   const margin =
     snapshot?.fundsKnown &&
@@ -112,12 +116,15 @@ export function accountDetails(
   // 有账户摘要不等于已收到场所快照。还没有仓位记录时，不能把缺报当作零浮盈。
   const external = account.venue || account.external || account.source === 'live'
   const uncertain = account.venue?.hedge || account.venue?.mismatch.length
-  const pnl =
+  // 引擎账户的合计只取引擎报的，不把各行加起来
+  const engineTotal = engine?.total(account.currency)
+  const summed =
     uncertain ||
     (!held.length && (external ? !venue : !summary)) ||
     held.some((p) => p.openPnl === null || p.currency !== account.currency)
       ? Number.NaN
       : held.reduce((sum, p) => sum.plus(p.openPnl!), dec('0')).toNumber()
+  const pnl = engine ? numberOrMissing(engineTotal) : summed
   const positions: AccountPosition[] = held.map((p) => {
     const estimate = byRef.get(p.instrument)
     return {
