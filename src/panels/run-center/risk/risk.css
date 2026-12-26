@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 .kc-ruler {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
   font: var(--text-data) var(--font-sans);
   font-variant-numeric: tabular-nums;
@@ -13,10 +13,12 @@
 .kc-ruler-head {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   gap: 2px 12px;
   margin: 0;
   font: inherit;
+}
+.kc-ruler-title > :last-child {
+  margin-inline-start: auto;
 }
 .kc-ruler-title > :first-child {
   color: var(--ink-300);
@@ -29,6 +31,18 @@
 }
 .kc-ruler-move output {
   text-align: end;
+}
+.kc-ruler-head {
+  align-items: center;
+}
+.kc-ruler-head > :last-child {
+  margin-inline-start: auto;
+}
+.kc-ruler-more > summary {
+  width: fit-content;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+  cursor: pointer;
 }
 .kc-ruler-row {
   display: grid;

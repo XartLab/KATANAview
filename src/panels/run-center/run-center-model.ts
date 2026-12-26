@@ -107,7 +107,9 @@ export function recentFills(snapshot: EngineSnapshot, limit = 50): EngineFill[] 
 export function decisionText(decision: EngineDecision | null): string {
   if (decision === null) return t`还没评估过 K 线`
   const { reason } = decision
-  const or = (value: string | number | undefined) => value ?? '—'
+  // 引擎按 28 位小数算目标仓位；显示到 8 位，够对得上最小下单量。
+  const or = (value: string | number | undefined) =>
+    typeof value === 'string' && /\.\d{9,}$/.test(value) ? String(Number(Number(value).toFixed(8))) : (value ?? '—')
   const [closes, needed, weight] = [or(decision.closes), or(decision.needed), or(decision.weight)]
   const [target, held] = [or(decision.target_qty), or(decision.position_qty)]
   const [close, upper, lower] = [or(decision.close), or(decision.upper), or(decision.lower)]

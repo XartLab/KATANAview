@@ -28,6 +28,8 @@ export type DrawdownRuler = {
   id: string
   /** tripped 已碰线停着；unknown 有线但量不出；no-line 没设线；not-given 老引擎不报、面板也没设。 */
   state: 'line' | 'tripped' | 'unknown' | 'no-line' | 'not-given'
+  /** 已碰线时是谁停的。 */
+  trippedBy: RulerLine['by'] | null
   /** 已碰线或量不出时，引擎的原话。 */
   why: string | null
   line: RulerLine | null
@@ -98,7 +100,7 @@ function rulerOf(snapshot: EngineSnapshot, row: EngineInstance, budget: EngineBu
     .filter((item) => item !== null)
     .sort((a, b) => compareDecimal(a.remaining, b.remaining))
   const hasLine = !!budget?.budget || (row.drawdown?.stop ?? null) !== null
-  const tripped = row.drawdown?.tripped || !!budget?.riskPaused
+  const tripped = !!row.drawdown?.tripped || !!budget?.riskPaused
   const state = tripped
     ? 'tripped'
     : line
@@ -115,6 +117,7 @@ function rulerOf(snapshot: EngineSnapshot, row: EngineInstance, budget: EngineBu
   return {
     id: row.id,
     state,
+    trippedBy: row.drawdown?.tripped ? 'engine' : budget?.riskPaused ? 'panel' : null,
     why: row.drawdown?.reason ?? null,
     line,
     other,

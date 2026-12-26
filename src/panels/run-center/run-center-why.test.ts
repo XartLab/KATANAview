@@ -9,6 +9,13 @@ describe('为什么没下单', () => {
     expect(text).toBe('没下单：K 线不够，有 3 根收盘，要 21 根')
   })
 
+  it('引擎的长小数只显示到 8 位', () => {
+    const target_qty = '-20.4391974753503278447275046'
+    expect(decisionText({ bar_ts: 0, reason: 'ordered', target_qty, position_qty: '20.43' })).toBe(
+      '已下单（目标 -20.43919748，下单前 20.43）',
+    )
+  })
+
   it('还没评估过、不认得的原因', () => {
     expect(decisionText(null)).toBe('还没评估过 K 线')
     expect(decisionText({ bar_ts: 0, reason: 'new_code' })).toBe('new_code')

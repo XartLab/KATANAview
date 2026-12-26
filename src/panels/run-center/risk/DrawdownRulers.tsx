@@ -23,12 +23,17 @@ export function DrawdownRulers({
   budgets,
   current,
   now,
+  selected,
+  onSelect,
 }: {
   snapshot: EngineSnapshot
   budgets: Readonly<Record<string, EngineBudgetState>>
   /** 快照是不是眼下的；不是就写明，不说「最先碰线」。 */
   current: boolean
   now: number
+  selected: string | null
+  /** 点名字：列表、时间带一起换到这个实例。 */
+  onSelect: (id: string) => void
 }) {
   const { t } = useLingui()
   const [move, setMove] = useState(0)
@@ -58,6 +63,17 @@ export function DrawdownRulers({
                 : null}
         </span>
       </h3>
+      {lined.map((row) => (
+        <Ruler
+          key={row.id}
+          row={row}
+          move={move}
+          onMove={setMove}
+          now={now}
+          selected={row.id === selected}
+          onSelect={onSelect}
+        />
+      ))}
       {movable && (
         <div className="kc-ruler-move">
           <span>{t`假如持仓一起涨跌`}</span>
@@ -74,9 +90,6 @@ export function DrawdownRulers({
           <Button size="sm" disabled={move === 0} onClick={() => setMove(0)}>{t`归零`}</Button>
         </div>
       )}
-      {lined.map((row) => (
-        <Ruler key={row.id} row={row} move={move} onMove={setMove} now={now} />
-      ))}
       {unset && <p className="kc-ruler-foot">{t`没设回撤线：${unset}`}</p>}
       {silent && <p className="kc-ruler-foot">{t`引擎没报回撤线，面板也没设：${silent}`}</p>}
       {movable && (
@@ -91,7 +104,7 @@ export function DrawdownRulers({
 /** 价格再走多少会碰线；说不出的写为什么。 */
 function BreachText({ row }: { row: DrawdownRuler }) {
   const { t } = useLingui()
-  if (row.state === 'tripped') return t`已碰线`
+  if (row.state === 'tripped') return row.trippedBy === 'panel' ? t`碰过线，已暂停` : t`碰过线，只许减仓，解锁才恢复`
   if (row.state === 'unknown') return t`算不出`
   if (row.legs.length === 0) return t`空仓，价格怎么走都不碰线`
   if (row.unreachable) return t`跌到 0 也碰不到线`
@@ -118,11 +131,15 @@ function Ruler({
   move,
   onMove,
   now,
+  selected,
+  onSelect,
 }: {
   row: DrawdownRuler
   move: number
   onMove: (move: number) => void
   now: number
+  selected: boolean
+  onSelect: (id: string) => void
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
@@ -134,7 +151,12 @@ function Ruler({
   return (
     <div className={`kc-ruler-row${row.state === 'tripped' || (line && used >= stop) ? ' is-hit' : ''}`}>
       <div className="kc-ruler-head">
-        <strong>{row.id}</strong>
+        <Button size="sm" variant="ghost" aria-pressed={selected} onClick={() => onSelect(row.id)}>
+          {row.id}
+        </Button>
+        {line && row.state !== 'tripped' && (
+          <span>{t`还差 ${money(line.remaining)}${line.currency ? ` ${line.currency}` : ''}`}</span>
+        )}
         <span className="kc-ruler-breach">
           <BreachText row={row} />
         </span>
@@ -161,51 +183,55 @@ function Ruler({
           />
         </div>
       )}
-      <p className="kc-ruler-detail">
-        {line && (
-          <>
-            <LineText line={line} />
-            <span title={keeper(line.by)}>{line.by === 'engine' ? t`引擎的线` : t`面板的线`}</span>
-          </>
-        )}
-        {line && move !== 0 && draggable && (
-          <span className="kc-ruler-guess">
-            {used >= stop
-              ? t`${signed(move)} 时碰线，回撤 ${money(used)}`
-              : t`${signed(move)} 时回撤 ${money(used)}，还差 ${money(stop - used)}`}
-          </span>
-        )}
-      </p>
-      {row.why && <p className="kc-ruler-detail">{row.why}</p>}
+      {line && move !== 0 && draggable && (
+        <p className="kc-ruler-detail kc-ruler-guess">
+          {used >= stop
+            ? t`${signed(move)} 时碰线，回撤 ${money(used)}`
+            : t`${signed(move)} 时回撤 ${money(used)}，还差 ${money(stop - used)}`}
+        </p>
+      )}
       {row.unpriced.length > 0 && (
         <p className="kc-ruler-detail is-warn">{t`${row.unpriced.join(t`、`)} 没有价格，回撤可能偏小`}</p>
       )}
-      {other && (
-        <p className="kc-ruler-detail">
-          {keeper(other.by)}
-          <LineText line={other} />
-        </p>
-      )}
-      {row.legs.length > 0 && (
-        <p className="kc-ruler-detail">
-          {row.legs.map((leg) => (
-            <span key={`${leg.instrumentId}:${leg.long}`}>
-              {leg.instrumentId} {leg.long ? t`多` : t`空`} {leg.price === null ? t`没有价格` : money(leg.price)}
-              {leg.priceTs !== null && t`（${formatTimeOrDateTime(leg.priceTs, now, zone)} 的价）`}
+      {row.state === 'unknown' && row.why && <p className="kc-ruler-detail is-warn">{row.why}</p>}
+      <details className="kc-ruler-more">
+        <summary>{t`怎么算的`}</summary>
+        {[line, other].map(
+          (item) =>
+            item && (
+              <p key={item.by} className="kc-ruler-detail">
+                <LineText line={item} />
+                <span>{keeper(item.by)}</span>
+              </p>
+            ),
+        )}
+        {row.state !== 'unknown' && row.why && <p className="kc-ruler-detail">{row.why}</p>}
+        {row.breachPct !== null && line && (
+          <p className="kc-ruler-detail">
+            {t`碰线幅度 ${Math.abs(row.breachPct).toFixed(2)}% = 还差 ${money(line.remaining)} ÷ 净持仓价值 ${money(Math.abs(row.exposure ?? 0))}`}
+          </p>
+        )}
+        {row.legs.length > 0 && (
+          <p className="kc-ruler-detail">
+            {row.legs.map((leg) => (
+              <span key={`${leg.instrumentId}:${leg.long}`}>
+                {leg.instrumentId} {leg.long ? t`多` : t`空`} {leg.price === null ? t`没有价格` : money(leg.price)}
+                {leg.priceTs !== null && t`（${formatTimeOrDateTime(leg.priceTs, now, zone)} 的价）`}
+              </span>
+            ))}
+            <span>
+              {row.stopPrice !== null
+                ? row.stopDistancePct !== null
+                  ? t`止损 ${money(row.stopPrice)}，离现价 ${row.stopDistancePct}%`
+                  : t`止损 ${money(row.stopPrice)}，离现价多远引擎没给`
+                : row.placesStop === false
+                  ? t`策略不挂止损单`
+                  : t`止损价引擎没给`}
             </span>
-          ))}
-          <span>
-            {row.stopPrice !== null
-              ? row.stopDistancePct !== null
-                ? t`止损 ${money(row.stopPrice)}，离现价 ${row.stopDistancePct}%`
-                : t`止损 ${money(row.stopPrice)}，离现价多远引擎没给`
-              : row.placesStop === false
-                ? t`策略不挂止损单`
-                : t`止损价引擎没给`}
-          </span>
-          <span>{t`杠杆引擎没给`}</span>
-        </p>
-      )}
+            <span>{t`杠杆引擎没给`}</span>
+          </p>
+        )}
+      </details>
     </div>
   )
 }

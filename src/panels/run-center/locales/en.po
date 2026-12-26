@@ -8,6 +8,7 @@ msgstr ""
 "Language: en\n"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "、"
 msgstr ", "
 
@@ -43,7 +44,7 @@ msgstr "{0} · Ledger"
 msgid "{0} · 成交均价 {1}"
 msgstr "{0} · Avg fill price {1}"
 
-#. placeholder {0}: equity.equity
+#. placeholder {0}: amount(equity.equity)
 #. placeholder {1}: equity.currency ?? ''
 #. placeholder {2}: clock(equity.at)
 #: src/panels/run-center/timeline/RunTimeline.tsx
@@ -53,8 +54,8 @@ msgstr "{0} {1} ({2})"
 #. placeholder {0}: blockName(kind)
 #. placeholder {1}: durationText(ms)
 #: src/panels/run-center/timeline/RunTimeline.tsx
-msgid "{0} {count} 次 {1}"
-msgstr "{0} ×{count} {1}"
+msgid "{0} {count} 段 {1}"
+msgstr "{0} · {count}× · {1}"
 
 #. placeholder {0}: metricName(metric, target)
 #: src/panels/run-center/alert-forms-model.ts
@@ -159,6 +160,12 @@ msgstr "{0} trades"
 msgid "{0} 笔 · {1} {2}"
 msgstr "{0} fills · {1} {2}"
 
+#. placeholder {0}: band.id
+#. placeholder {1}: readingText(readingAt(history, band.history, cursor))
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "{0}：{1}"
+msgstr "{0}: {1}"
+
 #. placeholder {0}: names[dimension]
 #: src/panels/run-center/MonitorView.tsx
 msgid "{0}：{label}"
@@ -170,8 +177,8 @@ msgstr "{0}: {label}"
 msgid "{0}（{1} 起）"
 msgstr "{0} (since {1})"
 
+#. placeholder {0}: amount(pnl.unrealized)
 #. placeholder {0}: failure.text
-#. placeholder {0}: pnl.unrealized
 #. placeholder {1}: clock(failure.at)
 #. placeholder {1}: clock(pnl.at)
 #: src/panels/run-center/timeline/RunTimeline.tsx
@@ -319,7 +326,7 @@ msgstr "{name} loosened to {value}: cooldown over, expires unless confirmed with
 msgid "{name} 放宽到 {value}：还有 {left} 才能确认"
 msgstr "{name} loosened to {value}: {left} until it can be confirmed"
 
-#. placeholder {0}: reading.reason
+#. placeholder {0}: reading.reason.replace(/^[A-Z][A-Z_]+:\s*/, '')
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "{name}，不能开仓：{0}"
 msgstr "{name}, cannot open: {0}"
@@ -475,11 +482,6 @@ msgstr "Not one of the allowed options"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "不知道"
 msgstr "Unknown"
-
-#. placeholder {0}: durationText(summary.unknown)
-#: src/panels/run-center/timeline/RunTimeline.tsx
-msgid "不知道的 {0}"
-msgstr "Unknown {0}"
 
 #. placeholder {0}: most[1]
 #: src/panels/run-center/run-center-model.ts
@@ -1172,6 +1174,11 @@ msgstr "May use write tools (Pending only)"
 msgid "台账成交"
 msgstr "Ledger fill"
 
+#. placeholder {0}: durationText(summary.unknown)
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "各实例合计不知道 {0}"
+msgstr "Unknown {0}, all instances added up"
+
 #. placeholder {0}: item.count
 #: src/panels/run-center/Channels.tsx
 msgid "合并了 {0} 条"
@@ -1722,10 +1729,6 @@ msgstr "Known fees"
 msgid "已确认"
 msgstr "Confirmed"
 
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "已碰线"
-msgstr "Line hit"
-
 #: src/panels/run-center/MonitorView.tsx
 msgid "已解除"
 msgstr "Cleared"
@@ -1978,10 +1981,6 @@ msgid "引擎的策略清单里没有 {0}。更新 k-atana 到带这个策略的
 msgstr "The engine's strategy list does not include {0}. Update k-atana to a version that has it, restart the engine, then click Start again."
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "引擎的线"
-msgstr "Engine line"
-
-#: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "引擎的线，碰了只许减仓"
 msgstr "Engine line; reduce-only once hit"
 
@@ -2074,6 +2073,10 @@ msgstr "The snapshot is stale or unavailable, so what stays after stopping is un
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "怎么启动"
 msgstr "How to start"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "怎么算的"
+msgstr "How this is worked out"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "怎么配"
@@ -3033,8 +3036,8 @@ msgid "没有订单"
 msgstr "No orders"
 
 #: src/panels/run-center/timeline/timeline-model.ts
-msgid "没有记录（服务没开）"
-msgstr "No record (service was off)"
+msgid "没有记录（服务没在记）"
+msgstr "No record (service was not recording)"
 
 #: src/panels/run-center/RunPushes.tsx
 #: src/panels/run-center/TaskForm.tsx
@@ -3329,9 +3332,24 @@ msgstr "Confirm releasing this engine lock"
 msgid "确认账户、品种和参数"
 msgstr "Check account, symbol and parameters"
 
+#. placeholder {0}: Math.abs(row.breachPct).toFixed(2)
+#. placeholder {1}: money(line.remaining)
+#. placeholder {2}: money(Math.abs(row.exposure ?? 0))
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "碰线幅度 {0}% = 还差 {1} ÷ 净持仓价值 {2}"
+msgstr "Move to the line {0}% = {1} left ÷ net position value {2}"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "碰线的涨跌幅按现在的净持仓算，所有持仓同一个幅度，不含手续费和资金费。"
 msgstr "Moves are based on the current net position, with the same percent move for all holdings, excluding fees and funding."
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "碰过线，只许减仓，解锁才恢复"
+msgstr "Hit the line: reduce only until you unlock it"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "碰过线，已暂停"
+msgstr "Hit the line: paused"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "离回撤线还有多远"
@@ -3780,6 +3798,12 @@ msgstr "Status overview"
 msgid "运行记录"
 msgstr "Run log"
 
+#. placeholder {0}: money(line.remaining)
+#. placeholder {1}: line.currency ? ` ${line.currency}` : ''
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "还差 {0}{1}"
+msgstr "{0}{1} left"
+
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "还挂着没成交的入场单，停下后请核对是否撤掉："
 msgstr "Unfilled entry orders are still working. After stopping, check that they were cancelled:"
@@ -4152,10 +4176,6 @@ msgstr "Silence set: no pushes during this period; the notification center still
 #: src/panels/run-center/run-center-model.ts
 msgid "面板"
 msgstr "Panel"
-
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "面板的线"
-msgstr "Panel line"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "面板的线，碰了暂停实例"

@@ -139,6 +139,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
     store,
     instances: snapshot?.instances.map((row) => row.id) ?? [],
     onSelect: pickInstance,
+    linkId: ctx.instance?.group != null && ctx.sync?.crosshair ? ctx.instance.id : null,
     locate:
       ctx.instance?.group == null
         ? undefined
@@ -150,6 +151,14 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const instances = snapshot ? (
     <>
       <Unattended snapshot={snapshot} current={engineCurrent} />
+      <DrawdownRulers
+        snapshot={snapshot}
+        budgets={state.view?.budgets ?? {}}
+        current={engineCurrent}
+        now={now}
+        selected={selected}
+        onSelect={pickInstance}
+      />
       <InstancesView
         snapshot={snapshot}
         store={store}
@@ -161,7 +170,6 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         selected={selected}
         onSelect={pickInstance}
       />
-      <DrawdownRulers snapshot={snapshot} budgets={state.view?.budgets ?? {}} current={engineCurrent} now={now} />
       {(snapshot.instances.length > 0 || hasSelection) && <StrategyPane view={view} timeline={timeline} />}
     </>
   ) : state.view && state.view.link !== 'off' && !state.code ? (

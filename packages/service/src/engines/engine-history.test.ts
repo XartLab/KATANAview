@@ -287,6 +287,15 @@ describe('引擎运行记录', () => {
     expect(history.equity.map((row) => row.equity)).toEqual([null, '10001'])
   })
 
+  it('断开半分钟内又连上，头一个数照给，不当成重复的抽掉', async () => {
+    const s = start()
+    s.run(5000)
+    s.down()
+    now += 20_000
+    s.run(5000)
+    expect((await read(s.recorder)).instance?.pnl).toHaveLength(2)
+  })
+
   it('整台引擎停了是停机；面板因为回撤暂停的是风控暂停', async () => {
     const s = start()
     s.run(3000, { engine: { state: 'stopped', halted: '面板停的' } })

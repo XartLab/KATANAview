@@ -94,7 +94,7 @@ export function summaryOf(bands: readonly Band[]): Summary {
 }
 
 export function readingName(reading: HistoryReading): string {
-  if (reading === 'no-record') return t`没有记录（服务没开）`
+  if (reading === 'no-record') return t`没有记录（服务没在记）`
   if (reading === 'no-engine') return t`收不到引擎`
   if (reading === 'not-there') return t`引擎里没有这个实例`
   if (reading.state === 'engine_stopped') return t`引擎停着`

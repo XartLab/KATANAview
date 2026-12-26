@@ -42,6 +42,7 @@ const render = (loaded: EngineHistory, timeline?: TimelineEvents) =>
         instances={['a']}
         selected="a"
         onSelect={() => {}}
+        linkId={null}
         locate={undefined}
         timeline={timeline}
       />
@@ -52,18 +53,18 @@ it('竖线那一刻：状态和为什么、仓位、权益、最近的决定', (
   const html = render(history(T + 60 * MIN))
   expect(html).toContain('运行中，不能开仓：指标还没热好')
   expect(html).toContain('BTC-USDT-SWAP.OKX 多 2')
-  expect(html).toContain('10001 USDT')
+  expect(html).toContain('10001.00 USDT')
   expect(html).toContain('下单被引擎拦下')
-  expect(html).toContain('指标没热好 1 次 1 小时')
+  expect(html).toContain('指标没热好 1 段 1 小时')
   expect(html).toContain('有记录的时间里 0% 能开仓')
 })
 
 it('记录断了以后，不拿断开前的仓位和权益当现在的', () => {
   const html = render(history(T + 30 * MIN))
-  expect(html).toContain('没有记录（服务没开）')
-  expect(html).not.toContain('10001 USDT')
+  expect(html).toContain('没有记录（服务没在记）')
+  expect(html).not.toContain('10001.00 USDT')
   expect(html).not.toContain('BTC-USDT-SWAP.OKX 多 2')
-  expect(html).toContain('不知道的 30 分')
+  expect(html).toContain('各实例合计不知道 30 分')
 })
 
 it('原来的事件还在：标在带上，能往前往后翻、去查审计', () => {

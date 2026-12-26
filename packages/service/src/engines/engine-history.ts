@@ -434,7 +434,8 @@ function assemble(files: readonly Parsed[], from: number, to: number): Omit<Engi
       row.spans.push({ since, until, ...line.c })
     }
   const equity: EngineHistory['equity'] = []
-  const step = Math.max(SAMPLE_MS, (to - from) / MAX_POINTS)
+  // 窗口短就全给：重新连上后的头一个数离断开前的不到一分钟，抽掉它那一段就没有数了。
+  const step = (to - from) / MAX_POINTS
   let sampled = -Infinity
   const rows = files.flatMap((item) => item.rows).filter((row) => row.engine === engine)
   const timeOf = (row: Parsed['rows'][number]) => ('p' in row ? row.p : 'd' in row ? row.d : 'r' in row ? row.r : row.q)
@@ -443,7 +444,7 @@ function assemble(files: readonly Parsed[], from: number, to: number): Omit<Engi
     const at = timeOf(row)
     if (at > to) break
     if ('q' in row) {
-      if (at < from || at - sampled < step * 0.9) continue
+      if (at < from || (step > SAMPLE_MS && at - sampled < step * 0.9)) continue
       sampled = at
       equity.push({ at, equity: row.equity, currency: row.currency })
       for (const [id, unrealized, today] of row.pnl) instances.get(id)?.pnl.push({ at, unrealized, today })

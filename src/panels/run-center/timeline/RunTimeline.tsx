@@ -6,14 +6,16 @@ import {
   type BlockKind,
   type HistoryReading,
 } from '@katanaview/market/wire/engine-history'
-import { t as say } from '@lingui/core/macro'
+import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { useState, type PointerEvent } from 'react'
+import { useContext, useEffect, useState, type PointerEvent } from 'react'
+import { symbolRef } from '../../kit/engine-symbol'
 import type { EngineStore } from '../../../connections/service/engine'
 import { formatHourMinute, formatMonthDayMinute, formatTimeOrDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { Segmented } from '../../../ui/Segmented'
+import { PanelHostContext } from '../../kit/host'
 import type { ActionResult } from '../../kit/types'
 import { decisionText, sideName } from '../run-center-model'
 import type { ActivityEvent } from '../strategy/activity'
@@ -21,7 +23,8 @@ import { bandsOf, blockName, durationText, readingName, summaryOf, ticksOf, type
 import { useEngineHistory } from './use-engine-history'
 import './timeline.css'
 
-const HOUR = 3_600_000
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 /** 拖出来的一段至少这么长（占整条的几分之几），更短的当成点一下。 */
 const MIN_DRAG = 0.01
@@ -33,6 +36,8 @@ export type RunTimelineProps = {
   selected: string | null
   onSelect: (id: string) => void
   /** 在联动的图上看这一段；没联动图表是 undefined。 */
+  /** 联动组开了「同步十字线」时是面板号：竖线和同组图表的十字线对着同一刻。 */
+  linkId: string | null
   locate: ((symbol: string, from: number, to: number) => ActionResult) | undefined
 }
 
@@ -52,20 +57,29 @@ const toneOf = (reading: HistoryReading): string => {
   return reading.state === 'stopped' || reading.state === 'engine_stopped' ? 'stopped' : 'paused'
 }
 
+/** 引擎给的金额显示到分；小于一分的留原样。 */
+const amount = (value: string) => (Math.abs(Number(value)) < 0.01 ? value : Number(value).toFixed(2))
+
 /** 状态、为什么不能开仓，一句话。 */
 function readingText(reading: HistoryReading): string {
   const name = readingName(reading)
   if (typeof reading !== 'object') return name
-  if (reading.state === 'running' && reading.canOpen === true) return say`${name}，能开仓`
-  return reading.reason ? say`${name}，不能开仓：${reading.reason}` : name
+  if (reading.state === 'running' && reading.canOpen === true) return t`${name}，能开仓`
+  // 「实例 paused」只是把状态又说了一遍。
+  return reading.reason && !reading.reason.endsWith(` ${reading.state}`)
+    ? t`${name}，不能开仓：${reading.reason.replace(/^[A-Z][A-Z_]+:\s*/, '')}`
+    : name
 }
 
 /** 每个实例一条带：什么时候在跑、停着、断线，什么时候被哪条规则拦着。 */
 export function RunTimeline({ store, ...props }: RunTimelineProps & { timeline?: TimelineEvents }) {
   const { t } = useLingui()
-  const [span, setSpan] = useState(DAY)
+  // 没挑过时长：取一天，但只从有记录的那一刻画起，刚开始记的时候不是一条空带。
+  const [picked, setSpan] = useState<number | null>(null)
   const [end, setEnd] = useState<number | null>(null)
-  const { loaded, error } = useEngineHistory(store, span, end)
+  const { loaded: raw, error } = useEngineHistory(store, picked ?? DAY, end)
+  const span = picked ?? (raw && end === null ? fitSpan(raw) : DAY)
+  const loaded = raw && picked === null ? { ...raw, from: Math.max(raw.from, raw.to - span) } : raw
   if (!loaded)
     return (
       <p className="kc-tl-note" role="status">
@@ -74,6 +88,10 @@ export function RunTimeline({ store, ...props }: RunTimelineProps & { timeline?:
     )
   return <TimelineView {...props} {...{ loaded, error, span, setSpan, end, setEnd }} />
 }
+
+/** 从有记录的那一刻看起，最短 5 分钟、最长一天。 */
+const fitSpan = ({ history, to }: Pick<Loaded, 'history' | 'to'>) =>
+  Math.min(DAY, Math.max(5 * MINUTE, to - Math.min(to, ...history.engine.map((row) => row.since))))
 
 type Loaded = NonNullable<ReturnType<typeof useEngineHistory>['loaded']>
 
@@ -87,6 +105,7 @@ export function TimelineView({
   instances,
   selected,
   onSelect,
+  linkId,
   locate,
   timeline,
 }: Omit<RunTimelineProps, 'store'> & {
@@ -107,6 +126,17 @@ export function TimelineView({
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null)
   const [focus, setFocus] = useState<BlockKind | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
+  const link = useContext(PanelHostContext)?.link
+  const point = (time: number | null) => {
+    if (link && linkId)
+      link.publish(linkId, { type: 'crosshair', at: time === null ? null : { time, symbol: null, price: null } })
+  }
+  useEffect(() => {
+    if (!link || !linkId) return
+    return link.subscribe(linkId, (message) => {
+      if (message.type === 'crosshair') setAt(message.at?.time ?? null)
+    })
+  }, [link, linkId])
   const { history } = loaded
   const [from, to] = zoom ?? [loaded.from, loaded.to]
   const bands = bandsOf(history, instances, from, to)
@@ -137,7 +167,7 @@ export function TimelineView({
   const show = (band: Band, since: number, until: number) => {
     const symbol = latestAt(band.history?.positions ?? [], until)?.legs[0]?.instrumentId ?? band.history?.symbols[0]
     if (!symbol || !locate) return
-    const result = locate(symbol, Math.round(since), Math.round(until))
+    const result = locate(symbolRef(symbol), Math.round(since), Math.round(until))
     setRefusal(result.ok ? null : result.message)
   }
   const pickEvent = (event: ActivityEvent) => {
@@ -242,6 +272,7 @@ export function TimelineView({
           onPointerMove={(event) => {
             const time = timeAt(event)
             setAt(time)
+            point(time)
             if (drag) setDrag({ ...drag, to: time })
           }}
           onPointerUp={(event) => {
@@ -258,6 +289,7 @@ export function TimelineView({
             if (instances.includes(band.id)) onSelect(band.id)
             show(band, segment.since, segment.until)
           }}
+          onPointerLeave={() => point(null)}
           onPointerCancel={() => setDrag(null)}
         >
           {bands.map((band) => (
@@ -330,10 +362,10 @@ export function TimelineView({
               onClick={() => setFocus(focus === kind ? null : kind)}
             >
               <i data-block={kind} />
-              {t`${blockName(kind)} ${count} 次 ${durationText(ms)}`}
+              {t`${blockName(kind)} ${count} 段 ${durationText(ms)}`}
             </Button>
           ))}
-          {summary.unknown > 0 && <span>{t`不知道的 ${durationText(summary.unknown)}`}</span>}
+          {summary.unknown > 0 && <span>{t`各实例合计不知道 ${durationText(summary.unknown)}`}</span>}
         </div>
       )}
       {current && <Readout band={current} at={cursor} loaded={loaded} />}
@@ -342,9 +374,7 @@ export function TimelineView({
           {bands
             .filter((band) => band !== current)
             .map((band) => (
-              <li key={band.id}>
-                {band.id}：{readingText(readingAt(history, band.history, cursor))}
-              </li>
+              <li key={band.id}>{t`${band.id}：${readingText(readingAt(history, band.history, cursor))}`}</li>
             ))}
         </ul>
       )}
@@ -413,7 +443,7 @@ function Readout({ band, at, loaded: { history } }: { band: Band; at: number; lo
         ? unknown
         : legs.length === 0
           ? t`空仓`
-          : legs.map((leg) => `${leg.instrumentId} ${sideName(leg.side)} ${leg.quantity}`).join('、'),
+          : legs.map((leg) => `${leg.instrumentId} ${sideName(leg.side)} ${leg.quantity}`).join(t`、`),
     ],
     [
       t`账户权益`,
@@ -421,11 +451,15 @@ function Readout({ band, at, loaded: { history } }: { band: Band; at: number; lo
         ? unknown
         : equity.equity === null
           ? t`引擎没给`
-          : t`${equity.equity} ${equity.currency ?? ''}（${clock(equity.at)}）`,
+          : t`${amount(equity.equity)} ${equity.currency ?? ''}（${clock(equity.at)}）`,
     ],
     [
       t`浮盈`,
-      pnl === undefined ? unknown : pnl.unrealized === null ? t`没有价格` : t`${pnl.unrealized}（${clock(pnl.at)}）`,
+      pnl === undefined
+        ? unknown
+        : pnl.unrealized === null
+          ? t`没有价格`
+          : t`${amount(pnl.unrealized)}（${clock(pnl.at)}）`,
     ],
     [
       t`策略最近的决定`,
