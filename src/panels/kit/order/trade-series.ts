@@ -76,6 +76,8 @@ export type SeriesEvent =
 
 /** 数据源存着的逐笔覆盖到哪儿（coverage 事件）。 */
 export type SeriesCoverage = {
+  /** 报这一次时的现在（epoch 毫秒）：「已补到多久前」按它算。 */
+  at: number
   from: number | null
   filling: boolean
   ended: boolean
@@ -300,6 +302,7 @@ function openOnce(
     emit({
       type: 'coverage',
       coverage: {
+        at: env.now(),
         from,
         filling: hole !== null || found.rest === 'filling',
         ended: found.rest === 'end',
@@ -341,7 +344,7 @@ function openOnce(
     }
     while (!signal.aborted) {
       const gap: TradeCoverage['gaps'][number] | undefined =
-        found.rest === 'filling' ? found.gaps.findLast((each) => !each.lost && each.to <= shown) : undefined
+        found.rest === 'filling' ? found.gaps.filter((each) => !each.lost && each.to <= shown).at(-1) : undefined
       if (gap) {
         hole ??= { from: gap.from, to: gap.to }
         since ??= gap.from

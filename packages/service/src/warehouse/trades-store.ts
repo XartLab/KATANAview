@@ -22,6 +22,8 @@ import {
 
 /** 一帧最多多少行：同 K 线（warehouse.ts 的 FRAME_ROWS，依据 #1621：逐笔的帧切多细对体积几乎没有影响）。 */
 const FRAME_ROWS = 20_000
+/** zstd 帧的魔数：文件开头是它。 */
+const ZSTD_MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd])
 const DAY = 86_400_000
 
 /** 一段首尾相接的成交：号与时间都是闭区间。 */
@@ -91,6 +93,11 @@ export function createTradesStore(options: {
   async function scanDay(path: string): Promise<DayFile | null> {
     let broken: 'torn' | 'corrupt' | null = null
     const found = await withFile(path, async (handle, size) => {
+      // 文件头坏了整个不要：后面的帧就算读得出，留下的文件官方工具也打不开。
+      if (!(await readAt(handle, 4, 0)).equals(ZSTD_MAGIC)) {
+        broken = 'corrupt'
+        return { path, goodEnd: 0, frames: [] }
+      }
       const scan = await scanFile(handle, size)
       if (scan.state !== 'ok') broken = scan.state
       const frames: Frame[] = []

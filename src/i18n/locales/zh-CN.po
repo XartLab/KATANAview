@@ -12480,7 +12480,7 @@ msgstr "已经过了到期时间，先改一个新的到期时间"
 msgid "alerts.action.expiredEdit"
 msgstr "已经过了到期时间，改一个新的到期时间或者不设"
 
-#. placeholder {0}: spanText(Date.now() - item.reached)
+#. placeholder {0}: spanText(now - item.reached)
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "已补到 {0}前，还在往回补"
 msgstr "已补到 {0}前，还在往回补"

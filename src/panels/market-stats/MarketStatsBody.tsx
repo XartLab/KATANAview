@@ -4,6 +4,7 @@ import { pricePrecision } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { parseSymbolRef } from '@katanaview/market/catalog'
+import { useNow } from '../../ui/use-now'
 import { AssetIcon } from '../../ui/AssetIcon'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { BAND, bandGrouping } from '../kit/paint/book-band'
@@ -76,6 +77,7 @@ type Props = {
 function MarketStats({ source, symbol, base, quote, precision, tick, price, depthHistory }: Props) {
   useDisplayZone()
   const { t } = useLingui()
+  const now = useNow(30_000)
   const [status, setStatus] = useState<MarketStatsStatus>({
     type: 'status',
     state: 'loading',
@@ -98,7 +100,7 @@ function MarketStats({ source, symbol, base, quote, precision, tick, price, dept
   // 订单簿够不到 ±2.5% 的写实际多宽；24 小时的成交还没补满就写补到了哪儿。
   const reach = status.reach >= BAND ? '2.5' : (status.reach * 100).toFixed(2)
   const depthLabel = depthHistory ? t`订单簿深度 · ±${reach}%` : t`订单簿深度 · ±${reach}% · 从打开起`
-  const filled = status.flowSince === null ? null : spanText(Date.now() - status.flowSince)
+  const filled = status.flowSince === null ? null : spanText(now - status.flowSince)
   const flowLabel = filled === null ? t`成交流 · 24 小时` : t`成交流 · 24 小时（逐笔才补到 ${filled}前）`
 
   let overlay = null

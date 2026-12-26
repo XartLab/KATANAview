@@ -16,6 +16,7 @@ import { formatMonthDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { IconButton } from '../../ui/IconButton'
 import { NumberInput } from '../../ui/NumberInput'
+import { useNow } from '../../ui/use-now'
 import { SearchSelect, type SearchOption } from '../../ui/SearchSelect'
 import { bytesText } from '../connections/history-cache-view'
 
@@ -30,7 +31,7 @@ const REFRESH_MS = 3_000
 
 /** 能录的品种：OKX 正向永续（一张折多少个币是定数，unitOfMeasureQty 有值；反向的没有）。 */
 async function recordable(): Promise<SearchOption[]> {
-  const source = sourceById('okx')
+  const source = sourceById('service:okx')
   if (!source) return []
   const { instruments } = await source.directory()
   return instruments
@@ -41,6 +42,7 @@ async function recordable(): Promise<SearchOption[]> {
 export function TradeArchiveSettings({ up }: { up: boolean }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
+  const now = useNow(REFRESH_MS)
   const [status, setStatus] = useState<TradeArchiveStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [options, setOptions] = useState<readonly SearchOption[]>([])
@@ -109,7 +111,7 @@ export function TradeArchiveSettings({ up }: { up: boolean }) {
     if (item.reached === null) return t`还没有收到成交`
     const parts = [
       item.filling
-        ? t`已补到 ${spanText(Date.now() - item.reached)}前，还在往回补`
+        ? t`已补到 ${spanText(now - item.reached)}前，还在往回补`
         : t`${formatMonthDayMinute(item.reached, zone)} 起都有`,
     ]
     const lost = item.gaps.filter((gap) => gap.lost).length

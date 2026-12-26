@@ -566,7 +566,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
               trackLink(onStatus, () => {
                 if (edge === 0 || held) return
                 held = []
-                fetchTrades(meta, { start: edge, limit: BACKFILL_TRADES })
+                void fetchTrades(meta, { start: edge, limit: BACKFILL_TRADES })
                   .catch((error: unknown) => {
                     log('补逐笔失败', error)
                     return []

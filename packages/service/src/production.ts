@@ -329,7 +329,9 @@ export function createProductionSources({
   return {
     sources,
     historyControl,
-    flushDerivatives: async () => void (await Promise.all([derivatives.close(), history.trades?.close()])),
+    flushDerivatives: async () => {
+      await Promise.all([derivatives.close(), history.trades?.close()])
+    },
     ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({
       okx: sources.connections,

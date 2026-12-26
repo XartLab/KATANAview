@@ -463,7 +463,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
 
   const sync = async () => {
     const wanted = new Set(settings.get().instruments)
-    for (const tape of [...tapes.values()]) if (!wanted.has(tape.instrument)) await shut(tape)
+    for (const tape of tapes.values()) if (!wanted.has(tape.instrument)) await shut(tape)
     for (const instrument of wanted) void open(instrument)
   }
 
@@ -709,7 +709,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
       wake.abort()
       neverWakes.abort()
       await looping
-      for (const tape of [...tapes.values()]) await shut(tape)
+      for (const tape of tapes.values()) await shut(tape)
       await store.idle()
     },
   }

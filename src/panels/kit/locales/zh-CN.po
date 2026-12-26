@@ -2612,7 +2612,7 @@ msgstr "选择一个品种看「{0}」"
 msgid "选择品种"
 msgstr "选择品种"
 
-#. placeholder {0}: spanText(now - coverage.from)
+#. placeholder {0}: spanText(coverage.at - coverage.from)
 #: src/panels/kit/order/recorded-text.ts
 msgid "逐笔成交已补到 {0}前，还在后台往回补"
 msgstr "逐笔成交已补到 {0}前，还在后台往回补"

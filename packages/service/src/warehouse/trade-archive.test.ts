@@ -7,7 +7,7 @@ import { isBackground } from '../priority.ts'
 import { createTradeArchive, sealPages, type TradeArchive, type TradeArchivePort } from './trade-archive.ts'
 import type { TradeRow } from './trade-frames.ts'
 import { DEFAULT_TRADE_SETTINGS, openTradeSettings, type TradeSettingsData } from './trade-settings.ts'
-import { openWarehouse, type Warehouse } from './warehouse.ts'
+import { openWarehouse } from './warehouse.ts'
 
 const BTC = 'BTCUSDT-PERP.OKX'
 const DAY = 86_400_000
@@ -29,13 +29,18 @@ function fakeExchange(options: { first: number; last: number; at: (id: number) =
   let emit: (rows: TradeRow[]) => void = () => {}
   let link: (up: boolean) => void = () => {}
   let up = true
+  let subscribed = false
   const port: TradeArchivePort = {
     source: 'okx',
     pageRows: 10,
     describe: async () => ({ decimals: 2 }),
     subscribe(_instrument, _decimals, on) {
       emit = on
-      return () => (emit = () => {})
+      subscribed = true
+      return () => {
+        emit = () => {}
+        subscribed = false
+      }
     },
     onLink(listener) {
       link = listener
@@ -63,6 +68,7 @@ function fakeExchange(options: { first: number; last: number; at: (id: number) =
     state,
     port,
     rowOf,
+    subscribed: () => subscribed,
     push: (...rows: TradeRow[]) => emit(rows),
     setLink(next: boolean) {
       up = next
@@ -115,7 +121,8 @@ async function start(
   cleanups.push(stop)
   archive.attach(exchange.port)
   await vi.waitFor(async () => expect((await archive.coverage(BTC, 0, now())) !== null).toBe(true))
-  await new Promise((resolve) => setTimeout(resolve, 20))
+  // 订阅上了才能推：早推的一笔没人收。
+  if (settings.get().instruments.includes(BTC)) await vi.waitFor(() => expect(exchange.subscribed()).toBe(true))
   return { archive, warehouse, settings, waits, stop, now }
 }
 
@@ -328,6 +335,7 @@ describe('逐笔存档：文件坏了', () => {
     await handle.close()
     exchange.state.last = 201
     const { archive } = await start(dir, exchange)
+    expect(await idsOf(archive)).toEqual([])
     exchange.push(exchange.rowOf(202))
     await settled(async () => expect(await idsOf(archive)).toEqual(range(1, 202)))
   })

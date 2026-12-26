@@ -12480,7 +12480,7 @@ msgstr "The expiration time has passed; set a new expiration time first"
 msgid "alerts.action.expiredEdit"
 msgstr "The expiration time has passed; set a new expiration time or remove it"
 
-#. placeholder {0}: spanText(Date.now() - item.reached)
+#. placeholder {0}: spanText(now - item.reached)
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "已补到 {0}前，还在往回补"
 msgstr "filled back {0}, still filling"

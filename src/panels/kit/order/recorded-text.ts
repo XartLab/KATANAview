@@ -15,7 +15,7 @@ export function spanText(ms: number): string {
   return t`${plural(days, { other: '# 天' })}`
 }
 
-export function recordedNotes(coverage: SeriesCoverage, now: number): string[] {
+export function recordedNotes(coverage: SeriesCoverage): string[] {
   const notes: string[] = []
   if (coverage.hole) {
     const from = formatMonthDayMinute(coverage.hole.from)
@@ -25,7 +25,7 @@ export function recordedNotes(coverage: SeriesCoverage, now: number): string[] {
     notes.push(
       coverage.from === null
         ? t`正在补逐笔成交…`
-        : t`逐笔成交已补到 ${spanText(now - coverage.from)}前，还在后台往回补`,
+        : t`逐笔成交已补到 ${spanText(coverage.at - coverage.from)}前，还在后台往回补`,
     )
   else if (coverage.ended && coverage.from !== null)
     notes.push(t`${formatMonthDayMinute(coverage.from)} 以前的逐笔成交没有存`)
