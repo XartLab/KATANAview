@@ -25,7 +25,7 @@ import {
 type Notice = { ok: boolean; text: string } | null
 
 /** 实例卡上的那几行：待设置缺什么、生效的上限、有没有止损、在等确认的放宽。 */
-export function InstanceLimitsStatus({
+export function InstanceLimits({
   instance,
   strategy,
   now,
@@ -59,9 +59,7 @@ export function InstanceLimitsStatus({
           {item.message}
         </p>
       ))}
-      {limits !== undefined && (
-        <div>{t`单笔上限 ${perOrder} · 仓位上限 ${position} ${currency}`}</div>
-      )}
+      {limits !== undefined && <div>{t`单笔上限 ${perOrder} · 仓位上限 ${position} ${currency}`}</div>}
       {strategy?.placesStop === false && <p className="kc-run-note-inline is-warn">{t`这个策略没有止损`}</p>}
       {instance.limitsPending?.map((item) => {
         const name = capFieldName(item.field)

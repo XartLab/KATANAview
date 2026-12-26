@@ -13,7 +13,7 @@ import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { AttentionList, useEngineCurrent } from './AttentionList'
 import { InstanceBudgetForm } from './InstanceBudgetForm'
-import { InstanceLimitsForm, InstanceLimitsStatus } from './InstanceLimits'
+import { InstanceLimitsForm, InstanceLimits } from './InstanceLimits'
 import { EnginePnl } from './EnginePnl'
 import { InstanceParamsForm } from './InstanceParamsForm'
 import { InstancePositions } from './InstancePositions'
@@ -165,7 +165,7 @@ export function InstancesView({
               symbols={instance.symbols}
               current={current}
             />
-            <InstanceLimitsStatus
+            <InstanceLimits
               instance={instance}
               strategy={snapshot.strategies.find((item) => item.strategyId === instance.id)}
               now={now}

@@ -6,7 +6,7 @@ import { renderToString } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { EngineStore } from '../../connections/service/engine'
 import { activateLocale, i18n } from '../../i18n/i18n'
-import { CapInputs, InstanceLimitsForm, InstanceLimitsStatus } from './InstanceLimits'
+import { CapInputs, InstanceLimitsForm, InstanceLimits } from './InstanceLimits'
 import { PreviewEstimate } from './PreviewEstimate'
 import {
   capDraftOf,
@@ -44,7 +44,7 @@ const instance = (patch: Partial<EngineInstance> = {}): EngineInstance => ({
 const strategy = (patch: Partial<EngineStrategy> = {}) =>
   ({ strategyId: 'trend-btc', side: 'flat', ...patch }) as EngineStrategy
 const status = (row: EngineInstance, plan?: EngineStrategy, now = 0) =>
-  render(<InstanceLimitsStatus instance={row} strategy={plan} now={now} store={store} />)
+  render(<InstanceLimits instance={row} strategy={plan} now={now} store={store} />)
 
 describe('模型', () => {
   it('两项都必填且大于 0；只要求部分时空着的不带', () => {
@@ -168,7 +168,8 @@ const PREVIEW: EnginePreview = {
   },
   suggested: null,
 }
-const preview = (value: EnginePreview) => render(<PreviewEstimate result={{ ok: true, preview: value }} pending={false} />)
+const preview = (value: EnginePreview) =>
+  render(<PreviewEstimate result={{ ok: true, preview: value }} pending={false} />)
 
 describe('启动预估', () => {
   it('数量、名义、1 倍杠杆保证金上限、止损和最大亏损原样摆出', () => {
@@ -197,9 +198,9 @@ describe('启动预估', () => {
   })
 
   it('ok=false 原样显示引擎的话；预估不了写原因', () => {
-    expect(render(<PreviewEstimate result={{ ok: false, message: '这个策略暂不支持预估' }} pending={false} />)).toContain(
-      '这个策略暂不支持预估',
-    )
+    expect(
+      render(<PreviewEstimate result={{ ok: false, message: '这个策略暂不支持预估' }} pending={false} />),
+    ).toContain('这个策略暂不支持预估')
     expect(preview({ ...PREVIEW, estimate: null, reason: '历史 K 线不够 (只有 3 根), 预估不了' })).toContain(
       '历史 K 线不够 (只有 3 根), 预估不了',
     )
