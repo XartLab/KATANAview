@@ -21,6 +21,7 @@ import { token } from '../appearance/css-token'
 import type { PriceGrid } from '../shared'
 import { tickSizeOf } from '@katanaview/market/rules'
 import {
+  barSnapshot,
   intervalCadence,
   runFingerprint,
   setStrategyMarkers,
@@ -75,8 +76,7 @@ export function StrategyOverlay({
   /** 跑一遍；有一份因为没连上本机服务或网络断了没跑成时返回 false，调用方下次不按指纹跳过（脚本错误、服务回错照旧等 K 线变了再跑，免得按行情频率反复发）。first：头一回跑，才先报「正在回测」（之后旧报告留着，跑完直接换，不闪）。 */
   const run = useEffectEvent(async (chart: ChartApi, signal: AbortSignal, first: boolean): Promise<boolean> => {
     let ok = true
-    const bars = chart.mainSeries().bars()
-    const times = bars.map((bar) => bar.time)
+    const { bars, times, prices } = barSnapshot(chart.mainSeries().bars())
     const markers: SeriesMarker[] = []
     const colors = { buy: token('--pnl-up', '#5bd36b'), sell: token('--pnl-down', '#ff5a5a') }
     const instrument = resolved.state === 'ready' ? resolved.instrument : null
@@ -89,7 +89,6 @@ export function StrategyOverlay({
       resolved.state === 'ready' && instrument && ASHARE_VENUES.includes(instrument.venue)
         ? resolved.source.id.replace(SERVICE_PREFIX, '')
         : null
-    const prices = { firstOpen: bars[0]?.open ?? 0, closes: bars.map((bar) => bar.close) }
     await Promise.all(
       wanted.map(async ({ layer, definition }) => {
         const def = scriptStudy(layer.script!)
