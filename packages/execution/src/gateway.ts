@@ -71,7 +71,7 @@ import {
 } from './classify.ts'
 import { checkAshareOrder } from './ashare-rules.ts'
 import { createVenueReports, type VenueReportsDeps } from './venue-reports.ts'
-import { flatIsSure } from './fill-audit.ts'
+import { spotFlatIsSure } from './fill-audit.ts'
 import { clientOrderIdOf } from './client-order-id.ts'
 import { pickArrival } from './arrival.ts'
 import { createReplayVenue } from './replay-venue.ts'
@@ -558,6 +558,8 @@ export function createGateway(deps: GatewayDeps) {
       return result
     },
     checkedTo: (identity) => reportsOf(identity).checkedTo(identity),
+    exchangeFlat: (accountId, instrument) =>
+      [okxReports, qmtReports].some((item) => item.exchangeFlat(accountId, instrument)),
     unresolvedSides: (identity, data) => reportsOf(identity).unresolvedSides(identity, data),
     cacheSize: () => {
       const sizes = [okxReports, qmtReports, engineReports, bitReports].map((item) => item.cacheSize())
@@ -1793,19 +1795,23 @@ export function createGateway(deps: GatewayDeps) {
   function isFlat(account: Account, instrument: string, since: number): boolean {
     if (account.positionMode === 'hedge') return false
     const mismatch = account.venue?.mismatch.find((item) => item.instrument === instrument)
-    if (mismatch && !dec(mismatch.theirs).isZero()) return false
+    if (mismatch && !dec(mismatch.theirs).isZero() && !reports.exchangeFlat(account.id, instrument)) return false
     return ordersOf(account.id).every(
       (order) => order.instrument !== instrument || order.createdAt < since || exits.booked(order),
     )
   }
 
-  /** 仓位没了能不能据此撤单：成交没读全，或台账和交易所的仓位对不上，都不撤，等下一次对上再说（#1992）。 */
+  /**
+   * 台账说仓位没了，能不能据此撤单（#1992）。合约交易所会报仓位：对账时对不上的，或最近一次没核全的，只要它这次连上以后报的也是零就行，跟别的品种没读全无关。
+   * 现货不报仓位，看成交核对记录。
+   */
   function mayClear(account: Account, instrument: string, since: number): boolean {
-    if (account.venue?.mismatch.some((item) => item.instrument === instrument)) return false
     const runs = (
       ledger.queryAll({ kind: 'reconcileRuns', account: account.id, order: 'desc' }) as ReconcileRun[]
     ).filter((run) => run.layer === 'trades')
-    return flatIsSure(runs, instrument, ensureSpec(instrument)?.kind === 'spot', since)
+    if (ensureSpec(instrument)?.kind === 'spot') return spotFlatIsSure(runs, instrument, since)
+    const sure = !runs[0]?.gaps?.length && !account.venue?.mismatch.some((item) => item.instrument === instrument)
+    return sure || reports.exchangeFlat(account.id, instrument)
   }
 
   /** 平仓前先撤的限价单（数量 @ 价格），抢先成交了的不算。 */

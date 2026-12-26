@@ -151,6 +151,8 @@ export type FillRound = {
   feeUnknown: ReadonlySet<string>
   /** 缺关键字段、读不成成交的条数。 */
   unreadable: number
+  /** 读不成的里面有不是现货的（认不出品种的也算）。 */
+  contractUnreadable: boolean
   /** 开始读的时刻：这以后的成交不归这一轮管。 */
   readAt: number
   /** 怎么停下来的：end 近 3 天的读完了；reached 读过了上次核全的那一刻；capped 到了翻页上限还没读到。 */
@@ -193,6 +195,7 @@ export function auditOf(round: FillRound, metas: MetaByRef): FillAudit {
     mark: readAt - CLOCK_SLACK_MS,
     edge,
     endpoint: 'GET /api/v5/trade/fills',
+    ...(round.contractUnreadable ? { openingUnsure: true } : {}),
     fills,
     gaps,
   }

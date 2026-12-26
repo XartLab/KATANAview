@@ -656,4 +656,25 @@ describe('重连没读全成交：止损不撤（#1992）', () => {
     expect(posts(t.okx, CANCEL_ALGO)).toHaveLength(0)
     expect(orderOf(t, sl)?.state).toBe('working')
   })
+
+  it('永续平掉了：别的品种没读全不耽误撤残留的止损，不会触发成反向仓', async () => {
+    for (const bracket of [false, true]) {
+      const t = await start()
+      const leg = await long(t, bracket)
+      const stopId = bracket
+        ? leg
+        : ((await t.placeReady({ side: 'sell', type: 'stop', stopPrice: '55000', qty: '0.02' })) as { id?: string }).id
+      await quiet()
+      churn(t, 'BTC-USDT', '0.01', '0.02')
+      t.okx.dropSockets()
+      await until(() => t.trades().length === 501, '补回最近 500 笔现货')
+      await quiet()
+      expect(orderOf(t, stopId)?.state).toBe('working')
+      expect((await t.send('position.close', target(t))).ok).toBe(true)
+      await until(() => t.okx.account.positionSize(INST) === '0', '平掉')
+      await until(() => orderOf(t, stopId)?.state === 'canceled', '残留的止损撤掉')
+      expect(t.okx.account.positionSize(INST)).toBe('0')
+      await stop()
+    }
+  })
 })

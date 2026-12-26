@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Trade } from '@katanaview/ledger'
 import { describe, expect, it } from 'vite-plus/test'
-import { auditFills, flatIsSure, type AuditContext, type FillAudit } from './fill-audit.ts'
+import { auditFills, spotFlatIsSure, type AuditContext, type FillAudit } from './fill-audit.ts'
 import type { ReportedFill } from './venue-reports.ts'
 
 const AT = 1_800_000_000_000
@@ -102,30 +102,25 @@ describe('上次核全的那一刻比这一轮读到的还早', () => {
   })
 })
 
-describe('台账说仓位没了，能不能信', () => {
-  const PERP = 'BTCUSDT-PERP.OKX'
-  const sure = (runs: Parameters<typeof flatIsSure>[0], spot = false, since = AT) => flatIsSure(runs, PERP, spot, since)
+describe('台账说现货卖光了，能不能信', () => {
+  const SPOT = 'BTCUSDT.OKX'
+  const sure = (runs: Parameters<typeof spotFlatIsSure>[0], since = AT) => spotFlatIsSure(runs, SPOT, since)
+  const lost = { kind: 'window' as const, count: 0, from: AT - 9, to: AT - 5 }
 
-  it('没核对过的场所照旧；最近一次没读全就不信，读全了再信', () => {
+  it('没核对过的照旧；最近一次没读全就不信，读全了再信', () => {
     expect(sure([])).toBe(true)
-    for (const gap of [
-      { kind: 'truncated', count: 500 },
-      { kind: 'unreadable', count: 1 },
-      { kind: 'window', count: 0, from: AT - 9, to: AT - 5 },
-    ] as const) {
+    for (const gap of [{ kind: 'truncated' as const, count: 500 }, { kind: 'unreadable' as const, count: 1 }, lost]) {
       expect(sure([{ diffs: [], gaps: [gap] }])).toBe(false)
       expect(sure([{ diffs: [] }, { diffs: [], gaps: [gap] }])).toBe(true)
     }
     expect(sure([{ diffs: [], gaps: [{ kind: 'no_fee', count: 1 }] }])).toBe(true)
   })
 
-  it('现货没有交易所的仓位可比：有漏记的成交、止损挂在没核过的那段里或更早，都不信', () => {
-    const { diffs } = auditFills(audit(), context({ trades: [] }))
-    expect(sure([{ diffs }], true)).toBe(false)
-    expect(flatIsSure([{ diffs }], 'ETHUSDT.OKX', true, AT)).toBe(true)
-    const lost = [{ diffs: [] }, { diffs: [], gaps: [{ kind: 'window' as const, count: 0, from: AT - 9, to: AT - 5 }] }]
-    expect(sure(lost, true, AT - 7)).toBe(false)
-    expect(sure(lost, true, AT - 5)).toBe(true)
-    expect(sure(lost, false, AT - 7)).toBe(true)
+  it('这个品种有漏记的成交、止损挂在没核过的那段里或更早，都不信', () => {
+    const { diffs } = auditFills(audit({ fills: [fill({ instrument: SPOT })] }), context({ trades: [] }))
+    expect(sure([{ diffs }])).toBe(false)
+    expect(spotFlatIsSure([{ diffs }], 'ETHUSDT.OKX', AT)).toBe(true)
+    expect(sure([{ diffs: [] }, { diffs: [], gaps: [lost] }], AT - 7)).toBe(false)
+    expect(sure([{ diffs: [] }, { diffs: [], gaps: [lost] }], AT - 5)).toBe(true)
   })
 })

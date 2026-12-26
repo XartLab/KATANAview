@@ -153,6 +153,8 @@ export type VenueIncrement = {
   hedge: boolean
   /** 余额推送：带上现在全部的余额（合并后的），不是只有变了的币种。 */
   balances?: ReportedBalances | null
+  /** 持仓推送：带上现在全部的持仓，没列出来的就是零。 */
+  positions?: readonly ReportedPosition[]
 }
 
 export type VenueOutcome = {
@@ -397,6 +399,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
           ? findAccount(identity)
           : ensureAccount(identity, hedge, at)
       if (!found) return
+      if (state === 'disconnected') holding.delete(found.id)
       const account = state === 'connected' ? syncMode(found, hedge) : found
       const venue = venueOf(account)
       const nextHedge = state === 'connected' ? hedge : venue.hedge
@@ -747,6 +750,14 @@ export function createVenueReports(deps: VenueReportsDeps) {
       (run) => run.layer === 'trades',
     )
 
+  /** 交易所现在报着仓位的合约，一个账户一份：连上以后的快照给一整份，之后跟着持仓推送换；断开就没有了。 */
+  const holding = new Map<string, ReadonlySet<string>>()
+  const hold = (account: Account, positions: readonly ReportedPosition[]) =>
+    holding.set(account.id, new Set(positions.filter((item) => !dec(item.qty).isZero()).map((item) => item.instrument)))
+  /** 这次连上以后，交易所报这个合约的仓位是零；没报过不算。 */
+  const exchangeFlat = (accountId: string, instrument: string): boolean =>
+    holding.get(accountId)?.has(instrument) === false
+
   /** 期初仓位推断在哪一刻：这一刻和更早的成交已经算在里面。第一次同步定下来，以后不变；没有这条界线是 0。 */
   function baseOf(account: Account, venue: VenueMeta, audit: FillAudit | undefined): number | undefined {
     if (venue.baseAt !== undefined || !audit) return venue.baseAt
@@ -805,7 +816,10 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (!ensured) return
       const account = syncMode(ensured, data.hedge)
       const venue = venueOf(account)
-      const baseAt = baseOf(account, venue, data.audit)
+      hold(account, data.positions)
+      // 第一次同步有合约成交读不出来：它可能已经在交易所的仓位里，这时补期初，读出来以后就算了两遍。等读得出那一轮再定
+      const deferred = !venue.baselined && data.audit?.openingUnsure === true
+      const baseAt = deferred ? undefined : baseOf(account, venue, data.audit)
       const reported = data.fills.filter((fill) => fill.time > (baseAt ?? 0))
       const orders = writeOrders(account, data.orders)
       outcome.orders = orders.written
@@ -823,7 +837,11 @@ export function createVenueReports(deps: VenueReportsDeps) {
         const aligned = align(
           account,
           data.positions,
-          !venue.baselined ? 'first' : data.realign && identity.provider === 'engine' ? 'realign' : 'check',
+          !venue.baselined && !deferred
+            ? 'first'
+            : data.realign && identity.provider === 'engine'
+              ? 'realign'
+              : 'check',
           data.at,
           earliest,
           data.unsized ?? [],
@@ -831,11 +849,12 @@ export function createVenueReports(deps: VenueReportsDeps) {
         outcome.fills += aligned.fills
         mismatch = aligned.mismatch
       }
+      const managedFrom = venue.managedFrom ?? (venue.baselined ? undefined : (data.audit?.mark ?? data.at))
       const fresh = findAccount(identity) ?? account
       setVenue(fresh, {
         link: 'connected',
         linkAt: venue.link === 'connected' ? venue.linkAt : data.at,
-        baselined: venue.baselined || !data.hedge,
+        baselined: venue.baselined || (!data.hedge && !deferred),
         hedge: data.hedge,
         mismatch,
         ...balancesOf(venue, data.balances, data.at),
@@ -843,6 +862,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
         ...(venue.checkedTo === undefined ? {} : { checkedTo: venue.checkedTo }),
         // 双向持仓不写期初，等换回单向、真同步那一次再定
         ...(baseAt === undefined || data.hedge ? {} : { baseAt }),
+        ...(managedFrom === undefined || data.hedge ? {} : { managedFrom }),
       })
       siblings.push(...closeSiblings(fresh))
       prune(fresh)
@@ -856,8 +876,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
             rejected,
             known: (instrument) => deps.ensureSpec(instrument) !== null,
             hedge: data.hedge,
-            checkedTo: venue.checkedTo ?? null,
-            first: !venue.baselined,
+            checkedTo: venue.checkedTo ?? venue.managedFrom ?? null,
+            first: !venue.baselined && !deferred,
             baseAt: baseAt ?? 0,
             previous: past[0]?.diffs ?? [],
             added,
@@ -928,6 +948,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (!account) return
       const orders = writeOrders(account, data.orders)
       writeAlgos(account, data.algos ?? [])
+      if (data.positions) hold(account, data.positions)
       outcome.orders = orders.written
       outcome.dropped += orders.dropped
       if (!data.hedge) {
@@ -951,7 +972,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
   /** 认腿缓存里现在有几条（测试看收尾时清没清）。 */
   const cacheSize = () => ({ sides: sides.size, legClaims: legClaims.size })
 
-  return { link, startup, snapshot, update, checkedTo, unresolvedSides, cacheSize }
+  return { link, startup, snapshot, update, checkedTo, exchangeFlat, unresolvedSides, cacheSize }
 }
 
 export type VenueReports = ReturnType<typeof createVenueReports>

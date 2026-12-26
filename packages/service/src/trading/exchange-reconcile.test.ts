@@ -369,4 +369,32 @@ describe('离上次核全超过 3 天', () => {
     expect(runs()[0]).toMatchObject({ status: 'incomplete', gaps: [{ kind: 'truncated' }] })
     expect(await reconnect()).toMatchObject({ status: 'incomplete', counts: { theirs: 0 }, gaps: [{ kind: 'window' }] })
   })
+
+  it('第一次有一笔没给手续费、四天后再连：中间那段写没核，不说一致', async () => {
+    const { okx, runs, reconnect } = await start((fake) => {
+      const rest = { ts: String(Date.now() - 4.1 * DAY), fee: '' }
+      fake.account.fill('O-1', { tradeId: 'T-0', px: '59000', sz: '1', rest }, quiet)
+    }, 4)
+    expect(runs()[0]).toMatchObject({ status: 'incomplete', gaps: [{ kind: 'no_fee' }] })
+    okx.account.fill('O-1', { tradeId: 'T-1', px: '59000', sz: '1', ...at(3.8) }, quiet)
+    okx.account.fill('O-1', { tradeId: 'T-2', px: '59000', sz: '1', ...at(1) }, quiet)
+    const run = await reconnect()
+    expect(run).toMatchObject({ status: 'incomplete', counts: { theirs: 1 }, gaps: [{ kind: 'window', to: run.from }] })
+    expect(run.gaps![0]!.from).toBeLessThan(Date.now() - 3.8 * DAY)
+  })
+
+  it('第一次有一笔永续成交读不出成交号：期初仓位先不补，读得出再定，不重复算', async () => {
+    const { okx, runs, accounts, reconnect, trades } = await start((fake) => {
+      fake.account.setPosition({ posId: 'P-1', instId: 'BTC-USDT-SWAP', pos: '1', avgPx: '59000' }, quiet)
+      const rest = { ts: String(Date.now() - 1000), tradeId: '' }
+      fake.account.fill('O-1', { tradeId: 'T-1', px: '59000', sz: '1', rest }, quiet)
+    })
+    expect(runs()[0]).toMatchObject({ status: 'incomplete', gaps: [{ kind: 'unreadable', count: 1 }] })
+    expect(trades()).toHaveLength(0)
+    expect(accounts()[0]!.venue).toMatchObject({ baselined: false, mismatch: [{ ours: '0', theirs: '0.01' }] })
+    ;(okx.account.allFills()[0] as { tradeId: string }).tradeId = 'T-1'
+    expect(await reconnect()).toMatchObject({ status: 'ok', counts: { ours: 1, theirs: 1, matched: 1 } })
+    expect(trades().map((item) => [item.execId, item.qty])).toEqual([['T-1', '0.01']])
+    expect(accounts()[0]!.venue).toMatchObject({ baselined: true, mismatch: [] })
+  })
 })

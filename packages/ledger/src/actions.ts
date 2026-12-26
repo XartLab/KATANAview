@@ -543,6 +543,7 @@ function venueMetaFrom(value: unknown): VenueMeta | Message {
       : {}),
     ...(isTime(value.checkedTo) ? { checkedTo: value.checkedTo } : {}),
     ...(value.baseAt === 0 || isTime(value.baseAt) ? { baseAt: value.baseAt } : {}),
+    ...(isTime(value.managedFrom) ? { managedFrom: value.managedFrom } : {}),
   }
 }
 

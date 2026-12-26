@@ -25,6 +25,8 @@ export type FillAudit = {
   mark: number
   /** 交易所最早给到哪一刻。 */
   edge: number
+  /** 读不出来的成交里有（或可能有）合约的：期初仓位还算不准。 */
+  openingUnsure?: true
   /** 调的交易所接口名。 */
   endpoint: string
   /** feeUnknown：交易所没给手续费（或没给币种），不能当成零。 */
@@ -117,9 +119,9 @@ export type AuditContext = {
   rejected: ReadonlyMap<string, Message>
   known: (instrument: string) => boolean
   hedge: boolean
-  /** 以前核全到哪一刻；没核全过是 null。 */
+  /** 以前核全到哪一刻；没核全过是从哪一刻开始管的；第一次同步是 null。 */
   checkedTo: number | null
-  /** 这个账户第一次同步。 */
+  /** 这一次定下期初仓位。 */
   first: boolean
   /** 这一刻和更早的成交已经算在期初仓位里，台账不收，也不算漏记；没有这条界线是 0。 */
   baseAt: number
@@ -222,18 +224,16 @@ function addUnsized(gaps: ReconcileGap[], instruments: readonly string[]) {
 export const lostSpan = (run: Pick<ReconcileRunInput, 'gaps'>) => run.gaps?.find((gap) => gap.to !== undefined)
 
 /**
- * 台账说仓位没了，能不能信（据此撤掉的止损补不回来）。runs 是这个账户的成交核对记录，新的在前；since 是那张止损挂上的时刻。
- * 最近一次没读全就不能信。现货交易所不报仓位，没有第二个数可比，所以还要：没有漏记的成交，止损也不是在没核过的那段里、或更早挂的。
+ * 台账说现货卖光了，能不能信（据此撤掉的止损补不回来）。交易所不报现货的仓位，没有第二个数可比，只能看成交核对记录（新的在前）：
+ * 最近一次读全了，这个品种没有漏记的成交，止损（since 挂上的）也不是在没核过的那段里、或更早挂的。
  */
-export function flatIsSure(
+export function spotFlatIsSure(
   runs: readonly Pick<ReconcileRunInput, 'gaps' | 'diffs'>[],
   instrument: string,
-  spot: boolean,
   since: number,
 ): boolean {
   const last = runs[0]
   if (last?.gaps?.some(({ kind }) => kind === 'truncated' || kind === 'window' || kind === 'unreadable')) return false
-  if (!spot) return true
   if (
     last?.diffs?.some(({ kind, trade }) => (kind === 'missing' || kind === 'qty') && trade?.instrument === instrument)
   )

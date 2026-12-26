@@ -39,6 +39,7 @@ import {
   incrementOf,
   isHedge,
   reportedBalances,
+  reportedPositions,
   snapshotOf,
   type ExchangeLedgerSink,
   type FillRound,
@@ -598,16 +599,19 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const fills = new Map<string, AccountFill>()
     const feeUnknown = new Set<string>()
     let unreadable = 0
+    let contractUnreadable = false
     for (const row of rows) {
       const fill = toFill(row)
       if (!fill) {
         unreadable += 1
+        // 现货是 BTC-USDT 两段，合约都多带一段（-SWAP、到期日）
+        if (row.instId?.split('-').length !== 2) contractUnreadable = true
         continue
       }
       fills.set(fill.id, fill)
       if (feeMissing(row)) feeUnknown.add(fill.id)
     }
-    return { fills: [...fills.values()], feeUnknown, unreadable, readAt, stop }
+    return { fills: [...fills.values()], feeUnknown, unreadable, contractUnreadable, readAt, stop }
   }
 
   async function loadSnapshot(
@@ -843,12 +847,17 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const fills = events.flatMap((event) => (event.type === 'fills' ? event.fills : []))
     // 余额推送只带变了的币种，台账存的是整份：把合并后的全部余额报过去
     const balances = events.some((event) => event.type === 'balances') ? reportedBalances(state) : null
-    if (orders.length === 0 && fills.length === 0 && !balances) return
+    // 持仓只用来认「交易所那边已经是零」，同样报整份
+    const moved = events.some((event) => event.type === 'positions') ? state : null
+    if (orders.length === 0 && fills.length === 0 && !balances && !moved) return
     const hedge = isHedge(config)
     const session = generation
     reportLater(async (sink, metas) => {
       const identity = identityOf(config.uid, activeEnv)
-      const increment = incrementOf(orders, fills, hedge, metas, balances)
+      const increment = {
+        ...incrementOf(orders, fills, hedge, metas, balances),
+        ...(moved ? { positions: reportedPositions(moved, metas) } : {}),
+      }
       // 括号单触发出来的单要先知道触发的是止盈还是止损：推送里没有 actualSide 就先去查（#2341）。
       // 只扣住这几个号的触发单回报；别的委托、成交、余额照常先写，查询慢或挂住也不挡它们。
       const unresolved = new Set(await sink.unresolvedSides(identity, increment))
@@ -870,7 +879,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         orders: increment.orders.filter((item) => !heldOrders.includes(item)),
         fills: increment.fills.filter((item) => !heldFills.includes(item)),
       }
-      if (free.orders.length > 0 || free.fills.length > 0 || free.balances) sink.update(identity, free)
+      if (free.orders.length > 0 || free.fills.length > 0 || free.balances || moved) sink.update(identity, free)
       const parts = new Map<string, { orders: ReportedOrder[]; fills: ReportedFill[] }>()
       const partOf = (key: string) => parts.get(key) ?? parts.set(key, { orders: [], fills: [] }).get(key)!
       for (const item of heldOrders) partOf(item.clientId!).orders.push(item)
