@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { startFakeOkx, type FakeOkx } from '../../dev/fake-okx.ts'
 import { createOkxRest } from './rest.ts'
@@ -44,5 +46,30 @@ describe('公开 REST 的限频', () => {
       rest.candles({ instId: 'BTC-USDT', bar: '1m', limit: 10, history: false }),
     )
     expect(await settled(calls, 34)).toBe(34)
+  })
+
+  it('被 OKX 限频（50011）的那一次等一等重发，别的错误照样立刻报', async () => {
+    const answers = [
+      [429, { code: '50011', msg: 'Too Many Requests', data: [] }],
+      [200, { code: '0', msg: '', data: [{ tradeId: '7' }] }],
+      [400, { code: '51001', msg: 'Instrument ID does not exist', data: [] }],
+    ] as const
+    let asked = 0
+    const server = createServer((_request, response) => {
+      const [status, body] = answers[asked++]
+      response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body))
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const rest = createOkxRest({ baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}` })
+      const page = () => rest.historyTrades({ instId: 'BTC-USDT-SWAP', by: 'id', after: '8', limit: 100 })
+      expect(await page()).toEqual([{ tradeId: '7' }])
+      expect(asked).toBe(2)
+      vi.setSystemTime(Date.now() + 5_000)
+      await expect(page()).rejects.toThrow('51001')
+      expect(asked).toBe(3)
+    } finally {
+      server.close()
+    }
   })
 })
