@@ -149,7 +149,7 @@ describe('排名与提醒', () => {
   })
 
   it('计入成本只换手续费和滑点，不改图上那份请求；没填照图上的', () => {
-    const request = { source: 's', strategy: { commission_percent: 0, slippage_ticks: 2, qty_value: 1 } }
+    const request = { source: 's', strategy: { commission_percent: 0.03, slippage_ticks: 2, qty_value: 1 } }
     const given = request as unknown as BacktestRequest
     expect(withCosts(given, { commission: 0.05, slippage: 1 }).strategy).toEqual({
       commission_percent: 0.05,
@@ -158,10 +158,10 @@ describe('排名与提醒', () => {
     })
     expect(withCosts(given, { commission: 0.05, slippage: null }).strategy).toMatchObject({ slippage_ticks: 2 })
     expect(withCosts(given, { commission: null, slippage: 0 }).strategy).toMatchObject({
-      commission_percent: 0,
+      commission_percent: 0.03,
       slippage_ticks: 0,
     })
-    expect(request.strategy.commission_percent).toBe(0)
+    expect(request.strategy.commission_percent).toBe(0.03)
     expect(withCosts(given, null)).toBe(given)
   })
 
