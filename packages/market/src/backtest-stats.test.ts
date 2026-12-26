@@ -7,10 +7,12 @@ import {
   dailyReturns,
   MIN_SAMPLE_HELD_DAYS,
   MIN_SAMPLE_TRADES,
-  periodsPerYear,
+  reportStats,
   riskStats,
   sampleSize,
-} from './risk-model'
+  segmentStats,
+  splitBar,
+} from './backtest-stats'
 
 const DAY = 86_400_000
 const T0 = Date.UTC(2026, 10, 2) // 周一
@@ -24,13 +26,6 @@ describe('收益序列与风险读数', () => {
       990 / 1100 - 1,
       1089 / 990 - 1,
     ])
-  })
-
-  it('R3：A 股一年的期数按交易日历数（2025 年 243 天：休市日 12 个工作日之外的）；没有周末的 K 线取 252，有周末取 365', () => {
-    // 2025 年：工作日 261 天，休市日历里落在工作日的有 18 个（元旦、春节、清明、劳动节、端午、国庆中秋）。
-    expect(periodsPerYear([Date.UTC(2025, 5, 3)], true)).toBe(261 - 18)
-    expect(periodsPerYear(days(5), false)).toBe(252) // 周一到周五
-    expect(periodsPerYear(days(7), false)).toBe(365)
   })
 
   it('R4–R6：夏普、索提诺与年化，对着手算的数', () => {
@@ -121,5 +116,53 @@ describe('收益序列与风险读数', () => {
     expect(sampleSize(times, sameDay)).toMatchObject({ trades: MIN_SAMPLE_TRADES, heldDays: 1, low: true })
     expect(MIN_SAMPLE_HELD_DAYS).toBeGreaterThan(1)
     expect(sampleSize(times, [])).toEqual({ trades: 0, heldDays: 0, low: true })
+  })
+})
+
+describe('样本内外两段的读数', () => {
+  const trade = (entryBar: number, exitBar: number | null, pnl: number) => ({
+    entryBar,
+    exitBar,
+    pnl,
+    commission: 0,
+    open: exitBar === null,
+  })
+  const run = {
+    times: [0, 1, 2, 3, 4, 5].map((day) => day * 86_400_000),
+    equity: [100, 110, 105, 120, 90, 96],
+    trades: [trade(0, 1, 10), trade(2, 4, -20), trade(5, null, 6)],
+    initialCapital: 100,
+  }
+  const basis = { perYear: 365, riskFreePercent: 2, daily: true }
+
+  it('两段盈亏相加是整段；跨过切分点的交易算在平仓那一段；回撤从段前权益起算', () => {
+    const [inSample, outSample, whole] = [
+      segmentStats(run, 0, 3, basis),
+      segmentStats(run, 3, 6, basis),
+      segmentStats(run, 0, 6, basis),
+    ]
+    expect([inSample.profit, outSample.profit, whole.profit]).toEqual([5, -9, -4])
+    expect([inSample.trades, outSample.trades, whole.trades]).toEqual([1, 1, 2])
+    expect(inSample).toMatchObject({ maxDrawdown: -5, winRate: 1, profitFactor: null })
+    expect(outSample).toMatchObject({ maxDrawdown: -30, maxDrawdownRate: -0.25, winRate: 0, profitFactor: 0 })
+    expect(outSample.returnRate).toBeCloseTo(96 / 105 - 1, 12)
+  })
+
+  it('整段的读数跟报告用的 reportStats、riskStats 是同一个数', () => {
+    const whole = segmentStats(run, 0, 6, basis)
+    const report = reportStats(run.trades, run.equity, 100)
+    expect(whole).toMatchObject({
+      maxDrawdown: report.maxDrawdown,
+      profitFactor: report.profitFactor,
+      winRate: report.winRate,
+      trades: report.count,
+      sharpe: riskStats(dailyReturns(run.times, run.equity, 100), 0.96, 365, 2).sharpe,
+    })
+    expect(segmentStats(run, 0, 6, { ...basis, daily: false }).sharpe).toBeNull()
+  })
+
+  it('按七三切，段前权益不为正时不给比例', () => {
+    expect([splitBar(10), splitBar(1), splitBar(0)]).toEqual([7, 0, 0])
+    expect(segmentStats({ ...run, equity: [100, 0, 5] }, 2, 3, basis).returnRate).toBeNull()
   })
 })

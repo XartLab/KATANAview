@@ -36,6 +36,7 @@ msgid "- 这段字是一段一段写出来的；"
 msgstr "- This text is written out in pieces;"
 
 #: src/analysis/tools.ts
+#: src/shell/agents/handover-model.ts
 #: src/workspace/proposals.ts
 msgid "，"
 msgstr ", "
