@@ -96,7 +96,7 @@ msgstr ""
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "今日成交"
-msgstr ""
+msgstr "Today's fills"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
