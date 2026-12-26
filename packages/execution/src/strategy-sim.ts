@@ -2,7 +2,7 @@
 import { dec, D, ZERO, type Dec, type Side } from '@katanaview/ledger'
 import { barPath, matchBar, type BarPrint, type BarProgress, type EngineOrder, type MatchRules } from './matching.ts'
 import { at } from './at.ts'
-import { fundingMeter, type FundingResult, type FundingSettings } from './funding.ts'
+import { barEnds, fundingMeter, type FundingResult, type FundingSettings } from './funding.ts'
 
 // 脚本策略的成交（决策记录 2026-11-15「脚本策略接口」）：脚本只交「意图序列」（第几根、进 / 平 / 全平、信号号、方向、数量），
 // 这里把意图换成市价委托，交给回放撮合的 K 线估算（matching.ts 的 matchBar，决策记录 0032 的 B1、B2）成交，不另写撮合规则。
@@ -271,12 +271,8 @@ export function simulateStrategy(
     }
   }
 
-  const barEnd = (index: number): number => {
-    const next = bars[index + 1]
-    if (next) return next.time
-    const previous = bars[index - 1]
-    return at(bars, index).time + (previous ? at(bars, index).time - previous.time : 60_000)
-  }
+  const endTimes = barEnds(bars)
+  const barEnd = (index: number): number => at(endTimes, index)
 
   /** S3：已成交的仓位加上还没成交完的委托（还没触发的止损止盈不算）。 */
   const expected = (): { qty: Dec; signal: number | null } => {

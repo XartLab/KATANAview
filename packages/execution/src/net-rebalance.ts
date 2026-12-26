@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dec } from '@katanaview/ledger'
 import { at } from './at.ts'
-import { chargesBetween, fundingMeter, type FundingCharge } from './funding.ts'
+import {
+  barEnds,
+  chargesBetween,
+  fundingMeter,
+  type FundingCharge,
+  type FundingResult,
+  type FundingSettings,
+} from './funding.ts'
 import type { StrategyBar, StrategyFill, StrategyResult, StrategySettings, StrategyTrade } from './strategy-sim.ts'
 
 // 同向调仓按净变化量算（#1105，决策记录 0065）。脚本接口只有进和平，动量策略调仓只能写成「全平再全开」，simulateStrategy 照做，
@@ -19,6 +26,23 @@ const minus = (a: number, b: number) =>
   dec(String(a))
     .minus(dec(String(b)))
     .toNumber()
+
+/** 历史盖不盖得住抵完以后的持仓：平掉到补回来之间也算拿着，那几期少了也是缺。 */
+function coverage(
+  bars: readonly StrategyBar[],
+  fills: readonly StrategyFill[],
+  funding: FundingSettings,
+  end: number,
+): FundingResult {
+  const meter = fundingMeter(bars, funding)
+  for (const fill of fills) {
+    const time = fill.settledAt ?? fill.time
+    meter.settle(time)
+    meter.fill(fill.trade, fill.side === 'buy' ? fill.qty : -fill.qty, time)
+  }
+  meter.settle(end - 1)
+  return meter.finish(end)
+}
 
 /** 两边重叠的数量，都从最后成交的往前抵。 */
 function overlap(...legs: readonly [StrategyFill[], StrategyFill[]]): Map<StrategyFill, number> {
@@ -130,16 +154,17 @@ export function netRebalance(
   const refunds = new Map<number, Refund>()
   const amountOf = (charges: readonly FundingCharge[]) => charges.reduce((sum, charge) => sum + charge.amount, 0)
   let back = 0
+  const charged: FundingCharge[] = []
   const meter = settings.funding ? fundingMeter(bars, settings.funding) : null
   const settle = (until: number) => {
-    for (const { trade, amount } of meter?.settle(until) ?? []) {
+    for (const charge of meter?.settle(until) ?? []) {
+      const { trade, amount } = charge
+      charged.push(charge)
       cash += amount
       at(legs, trade).funding += amount
     }
   }
-  const ends = (index: number) =>
-    bars[index + 1]?.time ??
-    at(bars, index).time + (index > 0 ? at(bars, index).time - at(bars, index - 1).time : 60_000)
+  const ends = barEnds(bars)
   const equity = bars.map((bar, index) => {
     const first = next
     while (next < result.fills.length && at(result.fills, next).bar === index) next++
@@ -159,7 +184,7 @@ export function netRebalance(
       const held = cuts
         .map(([fill, qty]) => ({ time: fill.settledAt ?? fill.time, qty: fill.side === 'buy' ? -qty : qty }))
         .sort((a, b) => a.time - b.time)
-      const charges = settings.funding ? chargesBetween(bars, settings.funding.rows, group, held) : []
+      const charges = settings.funding ? chargesBetween(bars, settings.funding, group, held) : []
       const was: Refund = refunds.get(id) ?? { price: 0, fee: 0, charges: [] }
       const paid = amountOf(charges) - amountOf(was.charges)
       flows[group] = at(flows, group) + price - was.price
@@ -177,7 +202,7 @@ export function netRebalance(
       cash -= sign * fill.qty * fill.price + fill.commission
       position = minus(position, -sign * fill.qty)
     }
-    settle(ends(index) - 1)
+    settle(at(ends, index) - 1)
     if (position !== 0 && joins.has(current)) {
       const trade = at(merged, current)
       const [good, bad] = trade.side === 'long' ? [bar.high, bar.low] : [bar.low, bar.high]
@@ -200,10 +225,11 @@ export function netRebalance(
     trade.pnl =
       sign * (exitValue - entryCost + (trade.open ? (entered - exited) * lastClose : 0)) - commission + funding
   }
-  const funding = meter?.finish(ends(bars.length - 1))
+  const funding = settings.funding ? coverage(bars, fills, settings.funding, at(ends, bars.length - 1)) : undefined
   if (funding?.kind === 'ok') {
-    const late = [...refunds.values()].flatMap(({ charges }) => charges)
-    funding.charges = [...funding.charges, ...late].sort((a, b) => a.bar - b.bar)
+    funding.charges = [...charged, ...[...refunds.values()].flatMap(({ charges }) => charges)].sort(
+      (a, b) => a.bar - b.bar,
+    )
   }
   const slip = Number(settings.tickSize) * settings.slippageTicks
   return {

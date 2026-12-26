@@ -259,6 +259,36 @@ describe('样本内不看后面的行情（决策记录 0065）', () => {
     expect(profits[0]).toBe(profits[1])
   })
 
+  it('样本外的时间往后挪、历史在那里断了：样本内照样亏光', () => {
+    const base = barsOf(
+      Array.from({ length: 16 }, (_, hour) => (hour < 8 ? [100, 100] : hour === 8 ? [100, 50.05] : [120, 120])),
+    )
+    // 从第几根起往后挪；第 11 根是样本外头一根，挪了它，样本内末根也不能多结一期。
+    const late = (from: number, hours: number) =>
+      base.map((bar, hour) => (hour < from ? bar : { ...bar, time: bar.time + hours * HOUR }))
+    for (const bars of [base, late(12, 1), late(11, 1), late(11, 20)]) {
+      const all = { ...settings, initialCapital: 100, qtyValue: 2, funding: funded(8, { 8: 0.1 }) }
+      const { inSample } = runSplit(bars, [enter(0)], all, 11)
+      expect(inSample.equity[10]).toBeCloseTo(-0.1, 9)
+    }
+  })
+
+  it('样本外头一根晚到：断开那段的资金费不算进样本内', () => {
+    const base = barsOf(Array.from({ length: 16 }, () => [100, 100]))
+    const all = { ...settings, funding: funded(80, Object.fromEntries([8, 16, 24, 32].map((hour) => [hour, 0.1]))) }
+    const [near, far] = [0, 20].map((hours) =>
+      runSplit(
+        base.map((bar, hour) => (hour < 11 ? bar : { ...bar, time: bar.time + hours * HOUR })),
+        [enter(0)],
+        all,
+        11,
+      ),
+    )
+    expect(near!.inSample.equity[10]).toBeCloseTo(999.9, 9)
+    expect(far!.inSample.equity[10]).toBe(near!.inSample.equity[10])
+    expect(far!.whole.equity[11]).toBeCloseTo(999.7, 9)
+  })
+
   it('平仓在样本内、补进场在样本外：样本内算几笔不看补没补成', () => {
     const closed = [0, 0.5, 1e9].map((after) => {
       const { inSample } = runSplit(at(2, after), intents, settings, 7)
@@ -305,6 +335,25 @@ describe('平仓和补进场不在同一根', () => {
   })
 })
 
+describe('抵掉的那段等于一直拿着', () => {
+  it('中间少一期资金费历史：量够不够都算缺', () => {
+    const equity = [100, 4].map((volume) => {
+      const bars = barsOf(
+        Array.from({ length: 5 }, () => [100, 100]),
+        DAY,
+      ).map((bar, index) => ({ ...bar, volume: index === 2 ? volume : 100 }))
+      const { rows, gap } = funded(120, Object.fromEntries(Array.from({ length: 16 }, (_, at) => [at * 8, 0.1])))
+      const run = (list: FundingRow[]) =>
+        runBacktest(bars, [enter(0), close(1), enter(1), close(2)], { ...settings, funding: { gap, rows: list } })
+      expect(net(run(rows)), `量 ${volume}`).toBeCloseTo(-0.6, 9)
+      const broken = run(rows.filter(({ time }) => time !== 48 * HOUR))
+      expect(broken.funding?.kind).toBe('missing')
+      return net(broken)
+    })
+    expect(equity).toEqual([0, 0])
+  })
+})
+
 describe('样本内不看后面的行情：随机的行情、成交量和信号', () => {
   it('切分点以后换一套行情，样本内的权益和平仓一样，两段接得上', () => {
     let seed = 7
@@ -317,7 +366,13 @@ describe('样本内不看后面的行情：随机的行情、成交量和信号'
     }
     for (let round = 0; round < 300; round++) {
       const bars = Array.from({ length: 40 }, (_, index) => bar(index))
-      const other = bars.map((item, index) => (index < SPLIT ? item : bar(index)))
+      // 后面那段不光换价和量，有的还整个晚到几十小时。
+      const later = round % 3 ? 0 : Math.floor(random() * 40) * HOUR
+      const other = bars.map((item, index) => {
+        if (index < SPLIT) return item
+        const next = bar(index)
+        return { ...next, time: next.time + later }
+      })
       const intents = bars.flatMap((_, index) => {
         const dice = random()
         if (dice < 0.6) return []

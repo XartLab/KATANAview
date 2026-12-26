@@ -6,8 +6,8 @@
 
 /** 一期：结算时刻（毫秒）与费率（百分数，0.01 是 0.01%）。 */
 export type FundingRow = { time: number; rate: number }
-/** rows 按时刻升序；gap 是两次结算最多隔多久，隔得更久是中间漏了。 */
-export type FundingSettings = { rows: readonly FundingRow[]; gap: number }
+/** rows 按时刻升序；gap 是两次结算最多隔多久，隔得更久是中间漏了。until 是只结到哪一刻，之后不收也不查缺。 */
+export type FundingSettings = { rows: readonly FundingRow[]; gap: number; until?: number }
 /** 哪根 K 线、归哪笔交易、收到多少（负数是付出）。 */
 export type FundingCharge = { bar: number; trade: number; amount: number }
 export type FundingResult =
@@ -15,8 +15,25 @@ export type FundingResult =
   /** from 是历史从什么时候开始，一期都没有是 null；need 是从什么时候起的持仓补不上。 */
   | { kind: 'missing'; from: number | null; need: number }
 
+/**
+ * 每根 K 线到什么时候为止。按到那根为止见过的最短间隔算，行情断了一截的不拖到下一根：断开那段归下一根，
+ * 这样一根的权益不看它后面那根什么时候来（决策记录 0065）。
+ */
+export function barEnds(bars: readonly { time: number }[]): number[] {
+  let step = (bars[1]?.time ?? Number.POSITIVE_INFINITY) - (bars[0]?.time ?? 0)
+  if (!Number.isFinite(step)) step = 60_000
+  return bars.map(({ time }, index) => {
+    const before = bars[index - 1]
+    if (before) step = Math.min(step, time - before.time)
+    return Math.min(time + step, bars[index + 1]?.time ?? Number.POSITIVE_INFINITY)
+  })
+}
+
 /** 边撮合边结算：成交前先 settle 到成交的时刻，再 fill；每根收盘 settle 到这根的最后一毫秒。 */
-export function fundingMeter(bars: readonly { time: number; open: number }[], { rows, gap }: FundingSettings) {
+export function fundingMeter(
+  bars: readonly { time: number; open: number }[],
+  { rows, gap, until: stop = Number.POSITIVE_INFINITY }: FundingSettings,
+) {
   const charges: FundingCharge[] = []
   const held = new Map<number, number>()
   const begin = bars[0]?.time ?? 0
@@ -39,7 +56,7 @@ export function fundingMeter(bars: readonly { time: number; open: number }[], { 
     /** 结到 until（含），交回这一段新收付的。 */
     settle(until: number): FundingCharge[] {
       const from = charges.length
-      for (; next < rows.length && rows[next]!.time <= until; next++) {
+      for (; next < rows.length && rows[next]!.time <= Math.min(until, stop); next++) {
         const { time, rate } = rows[next]!
         cover(time)
         while (bar + 1 < bars.length && bars[bar + 1]!.time <= time) bar++
@@ -49,6 +66,7 @@ export function fundingMeter(bars: readonly { time: number; open: number }[], { 
     },
     /** qty 买正卖负。 */
     fill(trade: number, qty: number, time: number) {
+      if (time > stop) return
       const now = (held.get(trade) ?? 0) + qty
       if (Math.abs(now) < Math.abs(qty) * 1e-9) held.delete(trade)
       else held.set(trade, now)
@@ -61,32 +79,21 @@ export function fundingMeter(bars: readonly { time: number; open: number }[], { 
       }
     },
     finish(end: number): FundingResult {
-      cover(end)
+      cover(Math.min(end, stop))
       return need === null ? { kind: 'ok', charges } : { kind: 'missing', from: rows[0]?.time ?? null, need }
     },
   }
 }
 
-/** 历史盖不盖得住从头到尾整段，不看中间有没有持仓。 */
-export function fundingCovers(from: number, to: number, { rows, gap }: FundingSettings): boolean {
-  let last = Number.NEGATIVE_INFINITY
-  for (const { time } of rows) {
-    if (time > to) break
-    if (time > from && time - last > gap) return false
-    last = time
-  }
-  return last > Number.NEGATIVE_INFINITY && rows[0]!.time <= from && to - last <= gap
-}
-
 /** 几次仓位变动之间那几期的资金费：qty 买正卖负，时刻升序，加起来是 0。结算那一刻的变动照 F1 不算。 */
 export function chargesBetween(
   bars: readonly { time: number; open: number }[],
-  rows: readonly FundingRow[],
+  { rows, until = Number.POSITIVE_INFINITY }: FundingSettings,
   trade: number,
   changes: readonly { time: number; qty: number }[],
 ): FundingCharge[] {
   const first = changes[0]?.time ?? 0
-  const end = changes.at(-1)?.time ?? 0
+  const end = Math.min(changes.at(-1)?.time ?? 0, until)
   const charges: FundingCharge[] = []
   for (let next = upTo(rows, first); next < rows.length && rows[next]!.time <= end; next++) {
     const { time, rate } = rows[next]!

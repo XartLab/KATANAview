@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { fundingCovers, type FundingResult } from './funding.ts'
+import { barEnds } from './funding.ts'
 import { netRebalance } from './net-rebalance.ts'
 import {
   simulateStrategy,
@@ -28,48 +28,41 @@ export type BacktestOutcome = StrategyResult & {
   ruined?: number
 }
 
-export const runBacktest = (
+export function runBacktest(
   bars: readonly StrategyBar[],
   intents: readonly StrategyIntentInput[],
   settings: BacktestSettings,
-): BacktestOutcome => execute(bars, intents, settings).outcome
+): BacktestOutcome {
+  const { outcome } = execute(bars, intents, settings)
+  if (outcome.funding?.kind !== 'missing') return outcome
+  return { ...execute(bars, intents, withoutFunding(settings)).outcome, funding: outcome.funding }
+}
 
-/** raw 是抵掉同向调仓以前的那份成交。 */
+const withoutFunding = ({ funding: _funding, ...rest }: BacktestSettings): BacktestSettings => rest
+
+/** R2，资金费有几期算几期。raw 是抵掉同向调仓以前的那份成交。 */
 function execute(
   bars: readonly StrategyBar[],
   intents: readonly StrategyIntentInput[],
   settings: BacktestSettings,
 ): { outcome: BacktestOutcome; raw: StrategyResult } {
-  let used = settings
-  let missing: FundingResult | null = null
-  let raw!: StrategyResult
   const once = (haltBar?: number) => {
-    const all = haltBar === undefined ? used : { ...used, haltBar }
-    raw = simulateStrategy(bars, intents, all)
-    return used.netRebalance ? netRebalance(bars, raw, all) : raw
+    const all = haltBar === undefined ? settings : { ...settings, haltBar }
+    const raw = simulateStrategy(bars, intents, all)
+    return { raw, outcome: settings.netRebalance ? netRebalance(bars, raw, all) : raw }
   }
+  const first = once()
   // 本金的十亿分之一以内算亏光：买卖抵下来会剩一点浮点误差，不能当成还有钱。
-  const broke = settings.initialCapital * 1e-9
-  const through = () => {
-    const result = once()
-    const ruined = result.equity.findIndex((value) => value <= broke)
-    return { result: ruined >= 0 ? once(ruined) : result, ruined }
-  }
-  let { result, ruined } = through()
-  if (result.funding?.kind === 'missing') {
-    missing = result.funding
-    const { funding: _funding, ...rest } = used
-    used = rest
-    ;({ result, ruined } = through())
-  }
-  const outcome = { ...result, ...(missing ? { funding: missing } : {}), ...(ruined >= 0 ? { ruined } : {}) }
-  return { outcome, raw }
+  const ruined = first.outcome.equity.findIndex((value) => value <= settings.initialCapital * 1e-9)
+  if (ruined < 0) return first
+  const { raw, outcome } = once(ruined)
+  return { raw, outcome: { ...outcome, ruined } }
 }
 
 /**
  * 整段跑一遍，再给出样本内那一份（决策记录 0065），后面的行情一点都不影响它：
  *  - 权益只用到当根的成交，切分点以前两份一样；平仓在切分点前、补进场在后面的那次调仓，样本内算平掉了。
- *  - 资金费历史要盖住整段才算，不看哪一刻有持仓：不然后面补没补成仓会决定前面算不算资金费。
+ *  - 资金费历史缺在样本外时，样本内照算，样本外不算；样本内就缺的，两边都不算。两段加起来还是整段。
  */
 export function runSplit(
   bars: readonly StrategyBar[],
@@ -77,14 +70,17 @@ export function runSplit(
   settings: BacktestSettings,
   split: number,
 ): { whole: BacktestOutcome; inSample: BacktestOutcome } {
-  const { funding, ...free } = settings
-  const [first, second] = bars
-  const last = bars.at(-1)
-  const covered =
-    funding && first && last && fundingCovers(first.time, last.time + ((second ?? first).time - first.time), funding)
-  const used = covered ? settings : free
-  const { outcome: whole, raw } = execute(bars, intents, used)
-  return { whole, inSample: used.netRebalance ? netRebalance(bars, raw, used, split) : whole }
+  const run = (used: BacktestSettings) => {
+    const { outcome: whole, raw } = execute(bars, intents, used)
+    return { whole, inSample: used.netRebalance ? netRebalance(bars, raw, used, split) : whole }
+  }
+  const { funding } = settings
+  const full = run(settings)
+  if (!funding || full.whole.funding?.kind !== 'missing') return full
+  const free = () => run(withoutFunding(settings))
+  if (split < 1 || split >= bars.length) return free()
+  const front = run({ ...settings, funding: { ...funding, until: barEnds(bars.slice(0, split)).at(-1)! - 1 } })
+  return front.inSample.funding?.kind === 'ok' ? front : free()
 }
 
 export type BreakEven = {
