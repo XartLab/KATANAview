@@ -63,9 +63,7 @@ function engineLine(drawdown: EngineInstance['drawdown']): RulerLine | null {
 }
 
 const panelLine = (budget: EngineBudgetState | undefined): RulerLine | null =>
-  budget?.budget && budget.drawdown !== null
-    ? lineOf('panel', budget.budget.drawdownStop, budget.drawdown, null)
-    : null
+  budget?.budget && budget.drawdown !== null ? lineOf('panel', budget.budget.drawdownStop, budget.drawdown, null) : null
 
 /** 持仓的现值：成本加减引擎给的浮盈。币本位、计价币不同的不能直接相加，返回 null。 */
 function positionsOf(snapshot: EngineSnapshot, id: string, currency: string | null) {

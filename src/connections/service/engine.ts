@@ -25,6 +25,7 @@ import {
   type EngineStopResult,
   type EngineView,
 } from '@katanaview/market/wire/engine'
+import type { EngineHistory } from '@katanaview/market/wire/engine-history'
 import { request } from '@katanaview/market/wire/remote'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type EngineBudgetResult, type InstanceBudget } from '@katanaview/market/wire/engine-budget'
@@ -78,6 +79,8 @@ export type EngineStore = {
   catalog(): Promise<EngineCatalogResult>
   /** 挂策略：服务先查（不过回 invalid 与按字段的原因），过了转给引擎；引擎在运行中的节点上登记启动（不重建、别的实例的挂单不动），新实例几秒内出现在帧里。 */
   create(input: EngineCreateInput): Promise<EngineCreateResult>
+  /** 运行记录（时间带）：服务记的 [from, to] 里的状态变化。取不到抛 WireError。 */
+  history(from: number, to: number): Promise<EngineHistory>
   /** 启动前预估：引擎算，界面原样显示。 */
   preview(input: EnginePreviewInput): Promise<EnginePreviewResult>
   /** 改实例自己的单笔与持仓名义上限；放宽没确认时引擎回拒并带 loosens。现值以快照为准。 */
@@ -332,6 +335,10 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       } catch (error) {
         return failure(error)
       }
+    },
+    async history(from, to) {
+      const [body] = await request(link, 'engine.history', { from, to })
+      return body as EngineHistory
     },
     async confirmLimits(id, fields, expected) {
       try {

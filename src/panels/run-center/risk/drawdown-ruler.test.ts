@@ -44,9 +44,7 @@ const snapshot = (instances: EngineInstance[], positions: EnginePosition[] = [])
   strategies: [],
   catalog: [],
   instances,
-  instruments: [
-    { instrumentId: 'BTC-USDT-SWAP.OKX', multiplier: '0.01', priceIncrement: '0.1', sizeIncrement: '1' },
-  ],
+  instruments: [{ instrumentId: 'BTC-USDT-SWAP.OKX', multiplier: '0.01', priceIncrement: '0.1', sizeIncrement: '1' }],
   orders: [],
   fills: [],
   fillsTotal: null,
