@@ -344,7 +344,7 @@ const strategySchema = z
     entry_price: optionalNum,
     stop_price: optionalNum,
     extreme: optionalNum,
-    errors: z.array(z.string().max(2000)).max(100),
+    errors: z.array(prose(2000)).max(100),
     // 来自策略库的哪个策略、哪个版本（k-atana #197）；人写的开盘计划、或还不带这两个字段的引擎是 null。
     catalog_id: name.nullable().default(null),
     catalog_version: name.nullable().default(null),
@@ -516,8 +516,8 @@ const catalogEntrySchema = z
     version_date: versionDate,
     status: name,
     markets: z.array(name).max(20),
-    summary: z.string().max(2000),
-    sources: z.array(z.string().max(500)).max(50),
+    summary: prose(2000),
+    sources: z.array(prose(500)).max(50),
     params: z.record(z.string().max(128), z.unknown()),
     // 参数 schema（JSON Schema 的子集，engine-params.ts）：界面按它生成表单，服务按它校验 setParams。不在子集里的整帧不收。
     params_schema: paramsSchemaField,
@@ -547,7 +547,7 @@ const interventionSchema = z
     recorded_at: z.union([ms, z.string().max(64)]),
     action: name,
     source: name,
-    reason: z.string().max(2000),
+    reason: prose(2000),
     outcome: name.optional(),
   })
   .transform((i) => {
@@ -573,7 +573,7 @@ export const engineSnapshotSchema = z
         venue: name,
         state: name,
         // 引擎为什么停着（面板停止过、要人在本机 engine --resume 才解）；没停为 null，旧引擎不带。
-        halted: z.string().max(2000).nullable().optional(),
+        halted: prose(2000).nullable().optional(),
         ts: ms.nullable(),
         // 执行端动的是不是真钱；现在的引擎不带，界面按真钱处理。
         real_money: z.boolean().optional(),
@@ -582,7 +582,7 @@ export const engineSnapshotSchema = z
           .object({
             warn_pct: num.nullable(),
             stop_pct: num.nullable(),
-            missing: z.array(z.string().max(2000)).max(50),
+            missing: z.array(prose(2000)).max(50),
             // 当前状态 ok / warn / stopped / unknown；不认识的词当 unknown，别让整帧被丢掉。
             status: z.enum(['ok', 'warn', 'stopped', 'unknown']).catch('unknown').optional(),
             drawdown_pct: num.nullable().optional(),
@@ -806,11 +806,11 @@ export const engineCatalogFrameSchema = z
           version_date: versionDate,
           status: name,
           markets: z.array(name).max(20),
-          summary: z.string().max(2000),
+          summary: prose(2000),
           params_schema: paramsSchemaField,
           instrument_param: name.nullable(),
           attachable: z.boolean(),
-          reason: z.string().max(2000).optional(),
+          reason: prose(2000).optional(),
         }),
       )
       .max(500),

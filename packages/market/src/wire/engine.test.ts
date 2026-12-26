@@ -400,6 +400,18 @@ const INSTANCE_FRAME = {
 }
 
 describe('桥 v2 的帧：实例与参数 schema', () => {
+  it('人话字段超长只截断，整帧照样读得出来', () => {
+    const long = '长'.repeat(5000)
+    const parsed = engineSnapshotSchema.parse({
+      ...INSTANCE_FRAME,
+      engine: { ...INSTANCE_FRAME.engine, halted: long },
+      instances: [{ ...INSTANCE_FRAME.instances[0], note: long }],
+    })
+    expect(parsed.instances[0]!.note).toHaveLength(2000)
+    expect(parsed.instances[0]!.note!.endsWith('…')).toBe(true)
+    expect(parsed.engine.halted).toHaveLength(2000)
+  })
+
   it('实例的 note：超长只截断，整帧照样读得出来；null 和空串不带', () => {
     const at = (note: unknown) =>
       engineSnapshotSchema.parse({ ...INSTANCE_FRAME, instances: [{ ...INSTANCE_FRAME.instances[0], note }] })
