@@ -5,10 +5,13 @@
 //   这两条流只在有人订行情时才开，订阅者按自己要的 ref 过滤。
 // - 持仓量：币安没有全市场的持仓量流，只有按品种的 REST（openInterest，权重 1）。只对被订阅的永续每 30 秒轮询一次（最多 50 个，超出的没有持仓量），
 //   返回的是基础币数量，乘标记价换成计价货币（Quote24h.openInterest 的口径）。
+// 断流：最新价的流断了就报给订阅者（onStatus），断着的时候什么都不推，手上那份价作废；连回来先用 REST 重取一遍再推。
+//   标记价流、持仓量轮询也会带着 last 一起推，所以按「这个品种的最新价还算不算数」（fresh）拦，不只看哪条流来的。
 // 标记价（永续，来自 !markPrice@arr 的 p）：折算持仓量，也作为 Quote24h.markPrice 给出（界面暂时还没有用它的地方）；现货没有标记价，不给。
 
 import type { Quote24h } from '@katanaview/market/instruments'
-import { textOf } from '@katanaview/market/wire/message'
+import type { ServedStatusListener } from '@katanaview/market/wire/source'
+import { textOf, type Text } from '@katanaview/market/wire/message'
 import { REST_PATHS, weights } from './endpoints.ts'
 import type { Market } from './market.ts'
 import { BinanceError } from './rest.ts'
@@ -29,6 +32,9 @@ type Ticker = {
   lastPrice?: unknown
   openPrice?: unknown
   quoteVolume?: unknown
+  /** 交易所时间（毫秒）：流里是事件时间 E，REST 是 closeTime。 */
+  E?: unknown
+  closeTime?: unknown
 }
 
 const num = (value: unknown): number | null => {
@@ -43,7 +49,11 @@ export type Quotes = {
   /** REST 取全部品种的行情放进内存；拿不到的产品跳过，都拿不到抛错。 */
   load(signal?: AbortSignal): Promise<void>
   snapshot(): Map<string, Quote24h>
-  subscribe(refs: readonly string[], onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void): () => void
+  subscribe(
+    refs: readonly string[],
+    onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void,
+    onStatus?: ServedStatusListener,
+  ): () => void
 }
 
 export function createQuotes(
@@ -57,12 +67,44 @@ export function createQuotes(
   const openInterestBase = new Map<string, number>()
   type Sub = { refs: ReadonlySet<string>; onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void }
   const subs = new Set<Sub>()
-  let loadedAt = 0
+  /**
+   * 每个品种手上的价是交易所什么时间的（at，没给是 null）、第几号来的（from：REST 按发出请求时的号、流按收到时的号）。
+   * 新旧先比交易所时间；有一边没有、或一样，才比号。旧的后到不许盖掉新的（REST 可能挂很久才回来，流也可能迟到）。
+   */
+  const priced = new Map<string, { at: number | null; from: number }>()
+  const olderThanHeld = (ref: string, at: number | null, from: number): boolean => {
+    const held = priced.get(ref)
+    if (!held) return false
+    return at !== null && held.at !== null && at !== held.at ? at < held.at : from < held.from
+  }
+  let sequence = 0
+  /** 每个产品各记各的：一个取到了不能让另一个的旧价也算新的。epoch 每次作废加一，作废之前发出的请求回来不算现价。 */
+  const loads: Record<
+    BinanceProduct,
+    { epoch: number; at: number; running?: { epoch: number; done: Promise<Set<string>> } }
+  > = {
+    spot: { epoch: 0, at: 0 },
+    perp: { epoch: 0, at: 0 },
+  }
+  /** 最新价还算数的品种：REST 刚取的、或流里推来以后没断过的。snapshot（品种目录）不看它。 */
+  const fresh = new Set<string>()
+  /** 最新价的流正断着的产品，值是原因。 */
+  const broken = new Map<BinanceProduct, Text>()
+  const productOf = (ref: string): BinanceProduct => (parseRef(ref)?.product === 'perp' ? 'perp' : 'spot')
+  const expire = (product: BinanceProduct) => {
+    loads[product].epoch++
+    for (const ref of fresh) if (productOf(ref) === product) fresh.delete(ref)
+  }
+  /** 这个产品有没有人在订（except 不算）：有人订流才开着。 */
+  const wanted = (product: BinanceProduct, except?: Sub) =>
+    [...subs].some((sub) => sub !== except && [...sub.refs].some((ref) => productOf(ref) === product))
+  /** 能当现价推出去的行情。 */
+  const current = (ref: string): Quote24h | undefined =>
+    fresh.has(ref) && !broken.has(productOf(ref)) ? board.get(ref) : undefined
   // 持仓量轮询器：整个 createQuotes 共用一个，随第一个 / 最后一个含永续的订阅者启停；每个品种一轮只请求一次。
   let perpSubs = 0
   let oiTimer: ReturnType<typeof setInterval> | undefined
   const oiInFlight = new Set<string>()
-  let loading: Promise<void> | null = null
 
   const perpOf = (refs: Iterable<string>): Set<string> => {
     const symbols = new Set<string>()
@@ -114,7 +156,7 @@ export function createQuotes(
     for (const sub of Array.from(subs)) {
       const out = new Map<string, Quote24h>()
       for (const ref of changed) {
-        const quote = board.get(ref)
+        const quote = current(ref)
         if (quote && sub.refs.has(ref)) out.set(ref, quote)
       }
       if (out.size > 0) sub.onQuotes(out)
@@ -137,7 +179,14 @@ export function createQuotes(
     if (base !== undefined && quote && price !== undefined && price > 0) merge(ref, { openInterest: base * price })
   }
 
-  const applyTickers = (product: BinanceProduct, items: readonly Ticker[], shape: 'rest' | 'stream'): Set<string> => {
+  /** from：这批价是第几号来的（见 priced）；live 为假时只进目录用的快照，不当现价。 */
+  const applyTickers = (
+    product: BinanceProduct,
+    items: readonly Ticker[],
+    shape: 'rest' | 'stream',
+    from = ++sequence,
+    live = true,
+  ): Set<string> => {
     const changed = new Set<string>()
     for (const item of items) {
       const symbol = typeof item.symbol === 'string' ? item.symbol : (item as { s?: unknown }).s
@@ -147,8 +196,17 @@ export function createQuotes(
       const volume = num(shape === 'rest' ? item.quoteVolume : item.q)
       if (last === null || open === null || volume === null) continue
       const ref = refOf(product, symbol)
-      merge(ref, { last, changePercent: percent(last, open), quoteVolume: volume })
-      if (product === 'perp') withInterest(symbol)
+      const at = num(shape === 'rest' ? item.closeTime : item.E)
+      if (olderThanHeld(ref, at, from)) {
+        // 重取回来的还没有手上的新：手上那份就是现在的价，断流后没恢复的照样恢复（冷门品种不能干等流推）
+        if (shape === 'stream' || !live || fresh.has(ref)) continue
+      } else {
+        priced.set(ref, { at, from })
+        merge(ref, { last, changePercent: percent(last, open), quoteVolume: volume })
+        if (product === 'perp') withInterest(symbol)
+      }
+      if (!live) continue
+      fresh.add(ref)
       changed.add(ref)
     }
     return changed
@@ -172,7 +230,22 @@ export function createQuotes(
     return changed
   }
 
-  async function loadProduct(product: BinanceProduct, signal?: AbortSignal) {
+  /** 取一个产品的全部行情；同一个 epoch 里正在取的共用一趟。 */
+  function loadProduct(product: BinanceProduct, signal?: AbortSignal): Promise<Set<string>> {
+    const load = loads[product]
+    if (load.running?.epoch === load.epoch) return load.running.done
+    const running = { epoch: load.epoch, done: fetchProduct(product, load.epoch, signal) }
+    load.running = running
+    const clear = () => {
+      if (load.running === running) delete load.running
+    }
+    running.done.then(clear, clear)
+    return running.done
+  }
+
+  async function fetchProduct(product: BinanceProduct, epoch: number, signal?: AbortSignal): Promise<Set<string>> {
+    const from = ++sequence
+    const startedAt = now()
     const rest = markets[product].rest
     const body = await rest.get(
       REST_PATHS[product].ticker24hr,
@@ -181,38 +254,49 @@ export function createQuotes(
       signal,
     )
     if (!Array.isArray(body)) throw new BinanceError('format', '币安的 24 小时行情不是数组')
-    applyTickers(product, body as Ticker[], 'rest')
+    const live = loads[product].epoch === epoch
+    if (live) loads[product].at = startedAt
+    return applyTickers(product, body as Ticker[], 'rest', from, live)
   }
 
   const quotes: Quotes = {
-    load(signal) {
-      loading ??= (async () => {
-        const results = await Promise.allSettled([loadProduct('spot', signal), loadProduct('perp', signal)])
-        const failed = results.find((result): result is PromiseRejectedResult => result.status === 'rejected')
-        if (failed && results.every((result) => result.status === 'rejected')) throw failed.reason
-        loadedAt = now()
-      })().finally(() => {
-        loading = null
-      })
-      return loading
+    async load(signal) {
+      const results = await Promise.allSettled([loadProduct('spot', signal), loadProduct('perp', signal)])
+      const failed = results.find((result): result is PromiseRejectedResult => result.status === 'rejected')
+      if (failed && results.every((result) => result.status === 'rejected')) throw failed.reason
     },
     snapshot: () => new Map(board),
-    subscribe(refs, onQuotes) {
+    subscribe(refs, onQuotes, onStatus) {
       const sub: Sub = { refs: new Set(refs), onQuotes }
       subs.add(sub)
       const stops: (() => void)[] = []
       let closed = false
       const products = new Set<BinanceProduct>()
-      for (const ref of refs) products.add(parseRef(ref)?.product === 'perp' ? 'perp' : 'spot')
+      for (const ref of refs) products.add(productOf(ref))
+      const reason = [...products].map((product) => broken.get(product)).find((text) => text !== undefined)
+      if (reason !== undefined) onStatus?.(false, reason)
 
       const listener = (product: BinanceProduct, kind: 'tickers' | 'marks'): StreamListener => ({
         message(data) {
           if (!Array.isArray(data)) return
           notify(kind === 'tickers' ? applyTickers(product, data as Ticker[], 'stream') : applyMarks(data))
         },
-        up() {},
+        up() {
+          if (kind !== 'tickers') return
+          if (broken.has(product)) {
+            // 断开期间的价不算数，重取一遍；冷门品种很久才有一笔，不能干等流推
+            broken.delete(product)
+            expire(product)
+            loadProduct(product).then(notify, (error: unknown) => options.log?.('24 小时行情没取到', error))
+          }
+          if (![...products].some((each) => broken.has(each))) onStatus?.(true)
+        },
         down(reason) {
           options.log?.(`行情流断了：${textOf(reason)}`)
+          if (kind !== 'tickers') return
+          broken.set(product, reason)
+          expire(product)
+          onStatus?.(false, reason)
         },
       })
       for (const product of products) {
@@ -240,15 +324,23 @@ export function createQuotes(
 
       // 先给手上有的（目录那一趟 REST 的结果），行情太旧或还没有就先取一遍再给；流上来以后有变化就推。
       void (async () => {
-        try {
-          if (now() - loadedAt > STALE_MS) await quotes.load()
-        } catch (error) {
-          options.log?.('24 小时行情没取到', error)
-        }
+        await Promise.all(
+          [...products].map(async (product) => {
+            const old = now() - loads[product].at > STALE_MS
+            if (!old && refs.every((ref) => productOf(ref) !== product || fresh.has(ref))) return
+            // 太旧又没有别人在订（流关着，没人更新）：手上的不算数，重取不到就不给
+            if (old && !wanted(product, sub)) expire(product)
+            try {
+              await loadProduct(product)
+            } catch (error) {
+              options.log?.('24 小时行情没取到', error)
+            }
+          }),
+        )
         if (closed) return
         const first = new Map<string, Quote24h>()
         for (const ref of sub.refs) {
-          const quote = board.get(ref)
+          const quote = current(ref)
           if (quote) first.set(ref, quote)
         }
         if (first.size > 0) onQuotes(first)
@@ -258,6 +350,12 @@ export function createQuotes(
         closed = true
         subs.delete(sub)
         for (const stop of stops) stop()
+        // 没人订了，流跟着关：手上的价没人更新了，不算数；断没断的记录也清掉，下次订阅从头算
+        for (const product of products) {
+          if (wanted(product)) continue
+          broken.delete(product)
+          expire(product)
+        }
       }
     },
   }

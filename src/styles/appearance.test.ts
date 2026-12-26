@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vite-plus/test'
-import { applyAppearance } from './appearance'
+import { applyAppearance, ashareUpDown } from './appearance'
 
 const tokensCss = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.css'), 'utf8')
 const tokensRaw = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.json'), 'utf8')
@@ -95,22 +95,29 @@ describe('applyAppearance', () => {
 
   it('主题写到 data-theme；设置里的开关或系统的偏好，任一开着就 data-transparency=reduced', () => {
     const root = fakeRoot()
-    applyAppearance(root, { theme: 'graphite', updown: 'intl', reduceTransparency: false, palette: null }, false)
+    applyAppearance(root, { theme: 'graphite', updownChoice: 'intl', reduceTransparency: false, palette: null }, false)
     expect(root.dataset.theme).toBe('graphite')
     expect(root.dataset.transparency).toBeUndefined()
-    applyAppearance(root, { theme: 'graphite', updown: 'intl', reduceTransparency: true, palette: null }, false)
+    applyAppearance(root, { theme: 'graphite', updownChoice: 'intl', reduceTransparency: true, palette: null }, false)
     expect(root.dataset.transparency).toBe('reduced')
-    applyAppearance(root, { theme: 'console', updown: 'intl', reduceTransparency: false, palette: null }, true)
+    applyAppearance(root, { theme: 'console', updownChoice: 'intl', reduceTransparency: false, palette: null }, true)
     expect(root.dataset.theme).toBe('console')
     expect(root.dataset.transparency).toBe('reduced')
   })
 
   it('涨跌颜色写到 data-updown', () => {
     const root = fakeRoot()
-    applyAppearance(root, { theme: 'console', updown: 'cn', reduceTransparency: false, palette: null }, false)
+    applyAppearance(root, { theme: 'console', updownChoice: 'cn', reduceTransparency: false, palette: null }, false)
     expect(root.dataset.updown).toBe('cn')
-    applyAppearance(root, { theme: 'console', updown: 'intl', reduceTransparency: false, palette: null }, false)
+    applyAppearance(root, { theme: 'console', updownChoice: 'intl', reduceTransparency: false, palette: null }, false)
     expect(root.dataset.updown).toBe('intl')
+  })
+
+  it('没选过涨跌颜色：整个界面绿涨红跌，A 股看板那一块自己写红涨绿跌；选过的哪里都照选的', () => {
+    const root = fakeRoot()
+    applyAppearance(root, { theme: 'graphite', updownChoice: 'auto', reduceTransparency: false, palette: null }, false)
+    expect(root.dataset.updown).toBe('intl')
+    expect([ashareUpDown('auto'), ashareUpDown('intl'), ashareUpDown('cn')]).toEqual(['cn', undefined, undefined])
   })
 })
 
@@ -125,7 +132,12 @@ describe('红涨绿跌的 token（@katana-ui/tokens 的 tokens.css）', () => {
 
   // 默认主题 Graphite 在 :root，Console 是 [data-theme='console'] 的覆盖块（KatanaUI#58）。
   it("data-updown='cn' 把 pnl-up / pnl-down 对调，Console 下也一样", () => {
-    for (const selector of [":root[data-updown='cn']", ":root[data-theme='console'][data-updown='cn']"]) {
+    for (const selector of [
+      ":root[data-updown='cn']",
+      ":root[data-theme='console'][data-updown='cn']",
+      ":root [data-updown='cn']",
+      ":root[data-theme='console'] [data-updown='cn']",
+    ]) {
       const body = block(selector)
       expect(body).toContain('--pnl-up: var(--signal-red);')
       expect(body).toContain('--pnl-down: var(--signal-green);')

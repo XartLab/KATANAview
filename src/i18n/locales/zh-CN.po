@@ -682,10 +682,21 @@ msgstr "{0} 首次触板，中间打开过"
 msgid "{0}，{seconds} 秒后重试"
 msgstr "{0}，{seconds} 秒后重试"
 
+#. placeholder {0}: spanNames[span.key]
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "{0}，{spansWord}"
+msgstr "{0}，{spansWord}"
+
 #. placeholder {0}: dayText(today)
 #: src/analysis/adapters/CloseCompareView.tsx
 msgid "{0}，存档里没有上一交易日"
 msgstr "{0}，存档里没有上一交易日"
+
+#. placeholder {0}: spanNames[span.key]
+#. placeholder {1}: span.count
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "{0}，封住 {1} 只"
+msgstr "{0}，封住 {1} 只"
 
 #. placeholder {0}: textOf(state.message)
 #: src/connections/service/service-link-view.ts
@@ -719,11 +730,22 @@ msgstr "{0}：{1}，打开设置"
 msgid "{0}：封住 {1} 只，炸板 {2} 只"
 msgstr "{0}：封住 {1} 只，炸板 {2} 只"
 
+#. placeholder {0}: card.label
+#. placeholder {1}: series.length
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "{0}：小柱是近 {1} 个交易日"
+msgstr "{0}：小柱是近 {1} 个交易日"
+
 #. placeholder {0}: group.title
 #. placeholder {1}: group.more
 #: src/shell/Gate.tsx
 msgid "{0}：还有 {1} 条"
 msgstr "{0}：还有 {1} 条"
+
+#. placeholder {0}: failure.text
+#: src/connections/connect/connection-state.ts
+msgid "{0}：连不上 OKX 的行情。检查网络，被限制访问的网络要走代理；通了以后点「测试」重试，不用重新填任何东西。"
+msgstr "{0}：连不上 OKX 的行情。检查网络，被限制访问的网络要走代理；通了以后点「测试」重试，不用重新填任何东西。"
 
 #. placeholder {0}: textOf(link.message)
 #: src/connections/connect/connection-view.ts
@@ -1149,6 +1171,10 @@ msgstr "{date} 大面：最高到收盘回撤 ≥ 该板涨跌幅"
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "{date} 的分时取不到"
 msgstr "{date} 的分时取不到"
+
+#: src/analysis/adapters/CnEventsView.tsx
+msgid "{day} 事件"
+msgstr "{day} 事件"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -1620,6 +1646,10 @@ msgstr "{name}要是十进制数"
 msgid "service.custom.polling"
 msgstr "{note}实时靠轮询，每 {seconds} 秒取一次"
 
+#: src/analysis/adapters/DeskFocusView.tsx
+msgid "{of} 涨停的题材"
+msgstr "{of} 涨停的题材"
+
 #. placeholder {0}: list.join('、')
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "{owner}：{0}"
@@ -1848,6 +1878,10 @@ msgstr "{refs} 还没有最新价，算不出改杠杆后要押多少保证金"
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.noLastPrice"
 msgstr "{refs} 还没有最新价，算不出这张单要押多少保证金：等回放走出一笔成交，或者给限价"
+
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "{rising} 涨 {falling} 跌"
+msgstr "{rising} 涨 {falling} 跌"
 
 #. placeholder {0}: row.limits.batch
 #: src/shell/connections/ProbeMatrix.tsx
@@ -2978,6 +3012,10 @@ msgid "panel.group.ashare.title"
 msgstr "A 股"
 
 #: src/analysis/board.ts
+msgid "A 股 · 全天看盘"
+msgstr "A 股 · 全天看盘"
+
+#: src/analysis/board.ts
 msgid "A 股 · 实用工具"
 msgstr "A 股 · 实用工具"
 
@@ -3863,6 +3901,11 @@ msgstr "KATANA 内置分析工具 · 封板时刻对赚了多少，框一段时�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-desk-pulse.reference"
+msgstr "KATANA 内置分析工具 · 市场全景条与情绪分并排一条，「盘前盘中盘后」盘中页的报头"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-resealed.reference"
 msgstr "KATANA 内置分析工具 · 开板后回封的涨停（照复盘吧看盘工作台）"
 
@@ -3918,8 +3961,18 @@ msgstr "KATANA 内置分析工具 · 按题材聚合涨停梯队的主线分排�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-recap-head.reference"
+msgstr "KATANA 内置分析工具 · 收盘的一排数带近 20 天小柱，加一天五段各封住几只，「盘前盘中盘后」盘后页的报头"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sina-boards.reference"
 msgstr "KATANA 内置分析工具 · 新浪的行业与概念板块涨跌与资金净流入，点一行联动板块成分（数据来自新浪财经）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-prev-today.reference"
+msgstr "KATANA 内置分析工具 · 昨天涨停的票按几板分档，底色按今天涨跌深浅"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3975,6 +4028,11 @@ msgstr "KATANA 内置分析工具 · 每个交易日的涨停、跌停、炸板�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-pools.reference"
 msgstr "KATANA 内置分析工具 · 涨停、炸板、跌停、昨日涨停四个池子"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-focus-today.reference"
+msgstr "KATANA 内置分析工具 · 涨停最多的题材和它领头两只票的日 K，「盘前盘中盘后」盘前页的主格"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4266,6 +4324,15 @@ msgstr "MCP 令牌"
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name 要是 1 到 {MAX_NAME} 个字"
+
+#: src/shell/connections/ProviderCards.tsx
+msgid "OKX 公开行情"
+msgstr "OKX 公开行情"
+
+#: src/connections/connect/connection.ts
+msgctxt "newdata"
+msgid "OKX 公开行情"
+msgstr "OKX 公开行情"
 
 #: src/connections/service/engine.ts
 msgid "OKX 实盘（真钱）"
@@ -5151,6 +5218,10 @@ msgstr "上交所"
 msgid "上交所 · 公司公告"
 msgstr "上交所 · 公司公告"
 
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "上午"
+msgstr "上午"
+
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "上市"
 msgstr "上市"
@@ -5238,6 +5309,7 @@ msgid "上涨 · 平盘 · 下跌"
 msgstr "上涨 · 平盘 · 下跌"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/RecapHeadView.tsx
 #: src/analysis/tools.ts
 msgid "上涨占比"
 msgstr "上涨占比"
@@ -5354,10 +5426,22 @@ msgstr "下一步"
 msgid "下一段"
 msgstr "下一段"
 
+#: src/analysis/adapters/CnEventsView.tsx
+msgid "下个交易日"
+msgstr "下个交易日"
+
+#: src/analysis/adapters/CnEventsView.tsx
+msgid "下个交易日 {day} 事件"
+msgstr "下个交易日 {day} 事件"
+
 #: src/analysis/adapters/DateRangeField.tsx
 #: src/ui/DateTimeInput.tsx
 msgid "下个月"
 msgstr "下个月"
+
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "下午"
+msgstr "下午"
 
 #: src/workspace/templates/templates.ts
 msgid "下单"
@@ -5550,6 +5634,10 @@ msgid "不用代理"
 msgstr "不用代理"
 
 #: src/shell/connections/ProviderCards.tsx
+msgid "不用密钥，点一下就连"
+msgstr "不用密钥，点一下就连"
+
+#: src/shell/connections/ProviderCards.tsx
 msgid "不用真钱 · {base}"
 msgstr "不用真钱 · {base}"
 
@@ -5736,6 +5824,10 @@ msgstr "东方财富 · 个股公告"
 msgid "东方财富 · 个股行情"
 msgstr "东方财富 · 个股行情"
 
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "两市成交"
+msgstr "两市成交"
+
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/analysis/ashare-tools.ts
@@ -5757,6 +5849,10 @@ msgstr "两市成交额按近几日分时节奏估全天，可悬停看任一分
 #: src/analysis/ashare-tools.ts
 msgid "两市累计成交额：今天对昨天"
 msgstr "两市累计成交额：今天对昨天"
+
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "两板以上"
+msgstr "两板以上"
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "严重异动"
@@ -6404,6 +6500,16 @@ msgstr "今天的值 ±30%"
 msgid "今天的监控事件"
 msgstr "今天的监控事件"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-focus-today.title"
+msgstr "今天看什么"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/desk-tools.ts
+msgid "今天看什么"
+msgstr "今天看什么"
+
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "今天触板"
 msgstr "今天触板"
@@ -6498,6 +6604,7 @@ msgstr "今日重要提醒"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/digest-tools.ts
 #: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
 msgid "今昨对比"
 msgstr "今昨对比"
 
@@ -7254,6 +7361,11 @@ msgstr "全仓"
 msgid "全天"
 msgstr "全天"
 
+#: src/workspace/templates/template-library.ts
+msgctxt "模板分组短名"
+msgid "全天"
+msgstr "全天"
+
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "全天每分钟的预测成交，虚线是上一个交易日全天"
 msgstr "全天每分钟的预测成交，虚线是上一个交易日全天"
@@ -7311,6 +7423,15 @@ msgstr "全市场日线现在有了，但只存最近 260 个交易日（约一�
 #: src/analysis/ashare-tools.ts
 msgid "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"
 msgstr "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-desk-pulse.title"
+msgstr "全景与情绪"
+
+#: src/analysis/ashare-tools.ts
+msgid "全景与情绪"
+msgstr "全景与情绪"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "全球"
@@ -7491,6 +7612,10 @@ msgstr "公告与增减持"
 msgid "公告条数"
 msgstr "公告条数"
 
+#: src/connections/connect/connection.ts
+msgid "公开"
+msgstr "公开"
+
 #: src/connections/connect/connection-state.ts
 msgid "公开行情，没有账户"
 msgstr "公开行情，没有账户"
@@ -7499,6 +7624,10 @@ msgstr "公开行情，没有账户"
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.note"
 msgstr "公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计；资金费率与持仓量有历史（持仓量只有最近 1440 条，更早的靠本机存档），强平只有实时的（从连上起记，不回补）"
+
+#: src/connections/connect/connection-vault.ts
+msgid "公开行情连接不存密钥：要用账户，请新建一条带密钥的连接。"
+msgstr "公开行情连接不存密钥：要用账户，请新建一条带密钥的连接。"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "公式"
@@ -8003,6 +8132,7 @@ msgid "最高 {0} 板"
 msgstr "最高 {0} 板"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/RecapHeadView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -8639,6 +8769,18 @@ msgstr "前 4 日"
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "前一个交易日在池"
 msgstr "前一个交易日在池"
+
+#: src/analysis/desk-catalog.tsx
+msgid "前一个交易日没有涨停"
+msgstr "前一个交易日没有涨停"
+
+#: src/analysis/desk-tools.ts
+msgid "前一个交易日涨停的票，按那天几板分档；底色越深，今天涨跌越多，10% 到头。"
+msgstr "前一个交易日涨停的票，按那天几板分档；底色越深，今天涨跌越多，10% 到头。"
+
+#: src/analysis/ashare-tools.ts
+msgid "前一个交易日涨停的票按几板分档，一只一块，底色按今天涨跌深浅，点一只联动品种"
+msgstr "前一个交易日涨停的票按几板分档，一只一块，底色按今天涨跌深浅，点一只联动品种"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "前值"
@@ -9278,6 +9420,10 @@ msgstr "取不到："
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 
+#: src/analysis/adapters/SentimentView.tsx
+msgid "取数中"
+msgstr "取数中"
+
 #: src/analysis/brief/book.ts
 msgid "取数失败，下次再判：{reason}"
 msgstr "取数失败，下次再判：{reason}"
@@ -9564,6 +9710,10 @@ msgstr "只数"
 msgid "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 msgstr "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 
+#: src/analysis/off-day.ts
+msgid "只有 {have} 的，没有 {day} 的"
+msgstr "只有 {have} 的，没有 {day} 的"
+
 #: src/shell/connections/ConnectionForm.tsx
 msgid "只有一个时自动用它"
 msgstr "只有一个时自动用它"
@@ -9575,10 +9725,6 @@ msgstr "只有图表有快捷买卖"
 #: src/analysis/brief/book.ts
 msgid "只有已接受的稿能改"
 msgstr "只有已接受的稿能改"
-
-#: src/analysis/ashare-tools.ts
-msgid "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
-msgstr "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -11599,6 +11745,7 @@ msgstr "导航"
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
+#: src/analysis/adapters/ThemeLanesView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "封住"
 msgstr "封住"
@@ -11691,6 +11838,8 @@ msgstr "封板时点分布：半小时一档，柱高是这一档首次封板的
 #: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/MarketHeadView.tsx
+#: src/analysis/adapters/PulseLack.tsx
+#: src/analysis/adapters/RecapHeadView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -11726,10 +11875,6 @@ msgstr "封涨停板"
 msgid "封跌停板"
 msgstr "封跌停板"
 
-#: src/analysis/adapters/ThemeLanesView.tsx
-msgid "封过板"
-msgstr "封过板"
-
 #: src/workspace/pane/PaneFrame.tsx
 msgid "将图表、订单簿、时间和销售或任何其他面板添加到此区域。"
 msgstr "将图表、订单簿、时间和销售或任何其他面板添加到此区域。"
@@ -11751,6 +11896,10 @@ msgstr "小时线：一天的开盘用第一根的开盘价，股票可能是盘
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "就业"
 msgstr "就业"
+
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "尾盘"
+msgstr "尾盘"
 
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "屏幕"
@@ -12744,6 +12893,10 @@ msgstr "市场全景"
 msgid "市场全景"
 msgstr "市场全景"
 
+#: src/analysis/ashare-tools.ts
+msgid "市场全景条加情绪分：涨跌家数、涨停跌停、昨天的对比、成交额、涨跌分布，右边是情绪在哪一档，一条看全"
+msgstr "市场全景条加情绪分：涨跌家数、涨停跌停、昨天的对比、成交额、涨跌分布，右边是情绪在哪一档，一条看全"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-breadth.title"
@@ -13078,6 +13231,10 @@ msgstr "开板次数"
 msgid "开模拟盘账户"
 msgstr "开模拟盘账户"
 
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "开盘半小时"
+msgstr "开盘半小时"
+
 #: src/analysis/adapters/AuctionHoldView.tsx
 msgid "开盘后封住"
 msgstr "开盘后封住"
@@ -13387,6 +13544,10 @@ msgstr "当第一天数"
 msgid "录逐笔成交"
 msgstr "录逐笔成交"
 
+#: src/analysis/adapters/LadderReplayView.tsx
+msgid "往下还有 {below} 只"
+msgstr "往下还有 {below} 只"
+
 #: src/analysis/ashare-tools.ts
 msgid "往右是比大盘强，往上是还在变强：看板块在领涨、走弱、落后、转强哪一角，拖日期看怎么转，12 秒重放；点一个看它走过的路和里面的票"
 msgstr "往右是比大盘强，往上是还在变强：看板块在领涨、走弱、落后、转强哪一角，拖日期看怎么转，12 秒重放；点一个看它走过的路和里面的票"
@@ -13402,6 +13563,14 @@ msgstr "往回补出错，会自动重试：{why}"
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "往回补满"
 msgstr "往回补满"
+
+#: src/analysis/adapters/SentimentView.tsx
+msgid "往日没有"
+msgstr "往日没有"
+
+#: src/analysis/ashare-tools.ts
+msgid "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+msgstr "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/adapters/SealBookView.tsx
 msgid "往日的盘口没有存，封板状态待定，往日补不回来。"
@@ -13618,6 +13787,7 @@ msgstr "情绪"
 msgid "情绪与接力"
 msgstr "情绪与接力"
 
+#: src/analysis/adapters/RecapHeadView.tsx
 #: src/connections/sources/dataset-names.ts
 msgid "情绪分"
 msgstr "情绪分"
@@ -13699,6 +13869,11 @@ msgctxt "板块矩阵的排序：按成交额"
 msgid "成交"
 msgstr "成交"
 
+#. placeholder {0}: cnAmountText(theme.amount)
+#: src/analysis/adapters/DeskFocusView.tsx
+msgid "成交 {0}"
+msgstr "成交 {0}"
+
 #: src/connections/agent/agent-permissions.ts
 msgid "成交、委托、资金流水先进待确认批次；开账户、加品种、写备注也要人确认"
 msgstr "成交、委托、资金流水先进待确认批次；开账户、加品种、写备注也要人确认"
@@ -13741,6 +13916,10 @@ msgstr "成交时间线"
 #: src/shell/trade-review/TradeReview.tsx
 msgid "成交明细"
 msgstr "成交明细"
+
+#: src/analysis/adapters/DeskFocusView.tsx
+msgid "成交没取到"
+msgstr "成交没取到"
 
 #: src/analysis/ashare-tools.ts
 msgid "成交量"
@@ -13919,6 +14098,10 @@ msgstr "打开：{0}"
 #: src/shell/workspace/WorkspaceInUse.tsx
 msgid "打开「{0}」"
 msgstr "打开「{0}」"
+
+#: src/shell/menus/DayBoardButton.tsx
+msgid "打开「盘前盘中盘后」，按北京时间落在对应的一页"
+msgstr "打开「盘前盘中盘后」，按北京时间落在对应的一页"
 
 #: src/router.tsx
 msgid "打开最近的工作区"
@@ -14958,6 +15141,16 @@ msgstr "收益率"
 msgid "收盘"
 msgstr "收盘"
 
+#: src/analysis/ashare-tools.ts
+#: src/analysis/desk-tools.ts
+msgid "收盘一览"
+msgstr "收盘一览"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-recap-head.title"
+msgstr "收盘一览"
+
 #: src/analysis/tools.ts
 #: src/connections/agent/alice-sim.ts
 msgid "收盘价"
@@ -15511,6 +15704,10 @@ msgstr "新建工作区"
 msgid "新建工作区打开"
 msgstr "新建工作区打开"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "新建带密钥的连接…"
+msgstr "新建带密钥的连接…"
+
 #: src/shell/alerts/AlertDialog.tsx
 msgid "新建提醒"
 msgstr "新建提醒"
@@ -15668,6 +15865,10 @@ msgstr "日 K"
 msgid "日 K 压缩"
 msgstr "日 K 压缩"
 
+#: src/analysis/adapters/DeskFocusView.tsx
+msgid "日 K 没取到"
+msgstr "日 K 没取到"
+
 #. placeholder {0}: candles.length
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "日 K（近 {0} 根）"
@@ -15806,10 +16007,9 @@ msgstr "时间跨度"
 msgid "明天"
 msgstr "明天"
 
-#. placeholder {0}: short(readouts.nextDay)
 #: src/analysis/adapters/CnEventsView.tsx
-msgid "明日 {0} 事件"
-msgstr "明日 {0} 事件"
+msgid "明日 {day} 事件"
+msgstr "明日 {day} 事件"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -15838,6 +16038,11 @@ msgstr "明细"
 msgid "明细包括今天封住的个股，以及昨天涨停、今天未晋级的（炸板、跌停、没涨停）。点题材卡底部或题材标签只看这个题材，再点一次标签回到全部。按题材分组时，个股归在它的第一个题材，在其他题材组里淡显；组头的家数、成交额按组内全部个股计算。几天几板：本轮从第一个涨停起的交易日数和其中的涨停次数，中间断一天仍算同一轮，停牌日不计。封成比 = 封单额 ÷ 成交额。"
 msgstr "明细包括今天封住的个股，以及昨天涨停、今天未晋级的（炸板、跌停、没涨停）。点题材卡底部或题材标签只看这个题材，再点一次标签回到全部。按题材分组时，个股归在它的第一个题材，在其他题材组里淡显；组头的家数、成交额按组内全部个股计算。几天几板：本轮从第一个涨停起的交易日数和其中的涨停次数，中间断一天仍算同一轮，停牌日不计。封成比 = 封单额 ÷ 成交额。"
 
+#. placeholder {0}: card.show(before)
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "昨 {0}"
+msgstr "昨 {0}"
+
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "昨 {clock}"
 msgstr "昨 {clock}"
@@ -15851,6 +16056,12 @@ msgstr "昨天"
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "昨天 {0} 封板，今天 {1}"
 msgstr "昨天 {0} 封板，今天 {1}"
+
+#. placeholder {0}: tier.boards
+#. placeholder {1}: tier.stocks.length
+#: src/analysis/adapters/PrevSealedView.tsx
+msgid "昨天 {0} 板，{1} 只"
+msgstr "昨天 {0} 板，{1} 只"
 
 #. placeholder {0}: clockOfMinute(span.from)
 #. placeholder {1}: clockOfPull(span.to)
@@ -15874,6 +16085,10 @@ msgstr "昨天 3 板以上"
 msgid "昨天和今天都没有涨停"
 msgstr "昨天和今天都没有涨停"
 
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "昨天没有"
+msgstr "昨天没有"
+
 #: src/analysis/adapters/AuctionHoldView.tsx
 msgid "昨天没涨停"
 msgstr "昨天没涨停"
@@ -15896,6 +16111,16 @@ msgstr "昨天涨停今天表现"
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "昨天涨停晋级"
 msgstr "昨天涨停晋级"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/desk-tools.ts
+msgid "昨天涨停的"
+msgstr "昨天涨停的"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-prev-today.title"
+msgstr "昨天涨停的"
 
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "昨天涨停的个股里，今天又封住的只数"
@@ -15968,6 +16193,10 @@ msgstr "昨日连板"
 #: src/connections/sources/dataset-names.ts
 msgid "昨日连板数"
 msgstr "昨日连板数"
+
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "昨涨停今天"
+msgstr "昨涨停今天"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "昨涨停翻红"
@@ -16908,6 +17137,7 @@ msgid "极度贪婪"
 msgstr "极度贪婪"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/PrevSealedView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "板"
 msgstr "板"
@@ -17127,6 +17357,10 @@ msgstr "标签（错误类型）只能在界面上建、改、删"
 #: src/shell/App.tsx
 msgid "标签名称"
 msgstr "标签名称"
+
+#: src/shell/menus/DayBoardButton.tsx
+msgid "标签已满，关掉一个再打开"
+msgstr "标签已满，关掉一个再打开"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -17818,10 +18052,12 @@ msgid "正在读…"
 msgstr "正在读…"
 
 #: src/analysis/adapters/BoardMemberList.tsx
+#: src/analysis/adapters/DeskFocusView.tsx
 #: src/analysis/auction-hold-catalog.tsx
 #: src/analysis/board-density-catalog.tsx
 #: src/analysis/board-quadrant-catalog.tsx
 #: src/analysis/board-rotation-catalog.tsx
+#: src/analysis/desk-catalog.tsx
 #: src/analysis/ladder-replay-catalog.tsx
 #: src/analysis/money-shift-catalog.tsx
 #: src/analysis/next-seal-catalog.tsx
@@ -18084,6 +18320,10 @@ msgstr "比值"
 msgid "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"
 msgstr "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"
 
+#: src/analysis/ashare-tools.ts
+msgid "比板价"
+msgstr "比板价"
+
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "比率看差额（百分点），不算变化率"
 msgstr "比率看差额（百分点），不算变化率"
@@ -18291,6 +18531,11 @@ msgstr "没封"
 #: src/analysis/cycle-tools.ts
 msgid "没封住"
 msgstr "没封住"
+
+#. placeholder {0}: row.trying.length
+#: src/analysis/adapters/LadderReplayView.tsx
+msgid "没封住 {0} 只"
+msgstr "没封住 {0} 只"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
@@ -18580,6 +18825,10 @@ msgstr "没有数据"
 msgid "没有日 K"
 msgstr "没有日 K"
 
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "没有昨天的可比"
+msgstr "没有昨天的可比"
+
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
 msgstr "没有本机服务"
@@ -18606,6 +18855,7 @@ msgstr "没有标准数据集 {detail}"
 msgid "没有根组件（id 为 root 的那个）"
 msgstr "没有根组件（id 为 root 的那个）"
 
+#: src/analysis/adapters/DeskFocusView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "没有涨停原因"
 msgstr "没有涨停原因"
@@ -18797,6 +19047,10 @@ msgstr "没有这份我的工具"
 msgid "没有这份数据"
 msgstr "没有这份数据"
 
+#: src/analysis/adapters/PulseLack.tsx
+msgid "没有这天的涨跌家数"
+msgstr "没有这天的涨跌家数"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.pending.notFound"
@@ -18918,6 +19172,10 @@ msgstr "没有连接提供数据集 {0}，连上后再判"
 #: src/analysis/functions.ts
 msgid "没有连接提供数据集 {dataset}"
 msgstr "没有连接提供数据集 {dataset}"
+
+#: src/analysis/adapters/DeskFocusView.tsx
+msgid "没有连接提供日 K"
+msgstr "没有连接提供日 K"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "没有连接提供这只票的 K 线"
@@ -19215,6 +19473,7 @@ msgstr "涨 5% 以上"
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
 #: src/analysis/adapters/NearLimitView.tsx
+#: src/analysis/adapters/RecapHeadView.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -19227,8 +19486,15 @@ msgstr "涨停"
 msgid "涨停 · 炸板 · 跌停"
 msgstr "涨停 · 炸板 · 跌停"
 
+#. placeholder {0}: span.count
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "涨停 {0}"
+msgstr "涨停 {0}"
+
 #. placeholder {0}: count ?? '—'
+#. placeholder {0}: theme.count
 #: src/analysis/adapters/DailyDigestView.tsx
+#: src/analysis/adapters/DeskFocusView.tsx
 msgid "涨停 {0} 只"
 msgstr "涨停 {0} 只"
 
@@ -19258,6 +19524,10 @@ msgstr "涨停、炸板、回封"
 msgid "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动"
 msgstr "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动"
 
+#: src/analysis/ashare-tools.ts
+msgid "涨停、跌停、最高板、封板率、昨天涨停的今天等一排数，带昨天的数和近 20 天小柱；右边是一天五段各封住几只"
+msgstr "涨停、跌停、最高板、封板率、昨天涨停的今天等一排数，带昨天的数和近 20 天小柱；右边是一天五段各封住几只"
+
 #: src/analysis/tool-meta.ts
 msgid "涨停与连板"
 msgstr "涨停与连板"
@@ -19269,6 +19539,10 @@ msgstr "涨停价"
 #: src/analysis/adapters/ThemeLanesView.tsx
 msgid "涨停最多"
 msgstr "涨停最多"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨停最多的题材一块一个：涨停几只、为什么、成交多少，下面是连板最高的两只票的日 K；点题材整屏联动，点票联动品种"
+msgstr "涨停最多的题材一块一个：涨停几只、为什么、成交多少，下面是连板最高的两只票的日 K；点题材整屏联动，点票联动品种"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "涨停减跌停"
@@ -19449,6 +19723,10 @@ msgstr "涨跌列"
 #: src/connections/agent/agent-trust.ts
 msgid "涨跌家数"
 msgstr "涨跌家数"
+
+#: src/analysis/adapters/PulseLack.tsx
+msgid "涨跌家数暂时取不到，{seconds} 秒后再试"
+msgstr "涨跌家数暂时取不到，{seconds} 秒后再试"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
@@ -19680,6 +19958,10 @@ msgstr "满"
 #: src/analysis/history-tools.ts
 msgid "满一年"
 msgstr "满一年"
+
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "满分 100"
+msgstr "满分 100"
 
 #: src/analysis/view-switch.ts
 msgid "瀑布图"
@@ -20442,6 +20724,14 @@ msgstr "看的是联动组当前的板块，名字或代码要是新浪的板块
 msgid "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0。现在只有模拟行情提供这张表。"
 msgstr "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0。现在只有模拟行情提供这张表。"
 
+#: src/shell/menus/DayBoardButton.tsx
+msgid "看盘"
+msgstr "看盘"
+
+#: src/shell/menus/DayBoardButton.tsx
+msgid "看盘：打开「盘前盘中盘后」"
+msgstr "看盘：打开「盘前盘中盘后」"
+
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "看表"
@@ -20751,6 +21041,7 @@ msgstr "窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时或
 
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/NextSealView.tsx
+#: src/analysis/adapters/RecapHeadView.tsx
 #: src/analysis/adapters/SealOutcomeView.tsx
 #: src/analysis/adapters/ThemeLanesView.tsx
 #: src/analysis/ashare-tools.ts
@@ -21285,16 +21576,6 @@ msgstr "综合分"
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgid "绿涨红跌"
 msgstr "绿涨红跌"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "绿涨红跌（默认）或红涨绿跌；所有面板和图表一起换，买卖色跟着涨跌走，错误提示的红不变"
-msgstr "绿涨红跌（默认）或红涨绿跌；所有面板和图表一起换，买卖色跟着涨跌走，错误提示的红不变"
-
-#: src/shell/settings/AppearanceSettingsPage.tsx
-msgctxt "tooltip"
-msgid "绿涨红跌（默认）或红涨绿跌（A 股、东方财富、同花顺的习惯）。所有面板和图表一起换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。"
-msgstr "绿涨红跌（默认）或红涨绿跌（A 股、东方财富、同花顺的习惯）。所有面板和图表一起换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/book-sync.ts
@@ -22087,6 +22368,11 @@ msgstr "行情明细"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-quotes.title"
 msgstr "行情明细"
+
+#: src/analysis/adapters/RecapHeadView.tsx
+#: src/analysis/adapters/SentimentView.tsx
+msgid "行情没取到"
+msgstr "行情没取到"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
@@ -23251,6 +23537,7 @@ msgstr "跌 5% 以上"
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
+#: src/analysis/adapters/RecapHeadView.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/adapters/SealOutcomeView.tsx
 #: src/analysis/ashare-tools.ts
@@ -23356,6 +23643,20 @@ msgstr "跟右边的格子合并"
 #: src/panels/panel-menu.tsx
 msgid "跟左边的格子合并"
 msgstr "跟左边的格子合并"
+
+#: src/shell/settings/AppearanceSettingsPage.tsx
+msgid "跟市场"
+msgstr "跟市场"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "跟市场（默认，A 股看板红涨绿跌、其余绿涨红跌），或者选定一种；选定后所有面板和图表一起换，买卖色跟着涨跌走，错误提示的红不变"
+msgstr "跟市场（默认，A 股看板红涨绿跌、其余绿涨红跌），或者选定一种；选定后所有面板和图表一起换，买卖色跟着涨跌走，错误提示的红不变"
+
+#: src/shell/settings/AppearanceSettingsPage.tsx
+msgctxt "tooltip"
+msgid "跟市场（默认）：A 股看板红涨绿跌，其余绿涨红跌。选了另外两项，所有面板和图表都照它换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。"
+msgstr "跟市场（默认）：A 股看板红涨绿跌，其余绿涨红跌。选了另外两项，所有面板和图表都照它换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。"
 
 #: src/time/zone-list.ts
 msgid "跟电脑一致"
@@ -23487,6 +23788,11 @@ msgstr "较上一交易日"
 #: src/analysis/tools.ts
 msgid "较早一半"
 msgstr "较早一半"
+
+#. placeholder {0}: signed(head.amountChange)
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "较昨天 {0}"
+msgstr "较昨天 {0}"
 
 #: src/analysis/adapters/MarketHeadView.tsx
 msgid "较昨天同时刻"
@@ -24035,6 +24341,10 @@ msgstr "这一天没有板块盘中快照"
 msgid "这一天没有涨停"
 msgstr "这一天没有涨停"
 
+#: src/analysis/desk-catalog.tsx
+msgid "这一天没有涨停，认不出题材"
+msgstr "这一天没有涨停，认不出题材"
+
 #: src/analysis/cycle-tools.ts
 msgid "这一天没有涨停或跌停"
 msgstr "这一天没有涨停或跌停"
@@ -24098,6 +24408,10 @@ msgstr "这一期有更正公告，看到的是 {announced} 的更正版"
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "这一期有更正公告，看到的是更正版"
 msgstr "这一期有更正公告，看到的是更正版"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "这一条只给公开行情，不用密钥，也没有账户和下单。要用 OKX 账户，另外新建一条带密钥的连接。"
+msgstr "这一条只给公开行情，不用密钥，也没有账户和下单。要用 OKX 账户，另外新建一条带密钥的连接。"
 
 #: src/analysis/brief/resolve.ts
 msgid "这一条没有阈值"
@@ -24584,6 +24898,10 @@ msgstr "这台机器的 IP 不在这把密钥的白名单里：到 OKX 的 API �
 #: src/connections/service/exchange-errors.ts
 msgid "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
 msgstr "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
+
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "这天没有"
+msgstr "这天没有"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -25841,6 +26159,10 @@ msgstr "集合竞价（9:25）就封住的个股，多半买不到"
 msgid "集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动"
 msgstr "集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "零头"
+msgstr "零头"
+
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "需留意"
 msgstr "需留意"
@@ -26098,6 +26420,10 @@ msgstr "题材成分"
 msgid "题材成分"
 msgstr "题材成分"
 
+#: src/analysis/desk-tools.ts
+msgid "题材按那天涨停的只数排；每个题材放连板最高的两只，一样高取封得早的。没开盘时那天是上一个交易日。小字是龙头的涨停原因，横条是这个题材涨停的票一共成交多少。"
+msgstr "题材按那天涨停的只数排；每个题材放连板最高的两只，一样高取封得早的。没开盘时那天是上一个交易日。小字是龙头的涨停原因，横条是这个题材涨停的票一共成交多少。"
+
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "题材排序"
 msgstr "题材排序"
@@ -26253,6 +26579,18 @@ msgstr "首板"
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "首板 {0}"
 msgstr "首板 {0}"
+
+#: src/analysis/fetching.ts
+msgid "首次准备中"
+msgstr "首次准备中"
+
+#: src/analysis/fetching.ts
+msgid "首次准备中，已取 {done} 个"
+msgstr "首次准备中，已取 {done} 个"
+
+#: src/analysis/fetching.ts
+msgid "首次准备中，已取 {done}/{total}"
+msgstr "首次准备中，已取 {done}/{total}"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "首笔成交号"

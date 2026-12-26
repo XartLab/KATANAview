@@ -1014,6 +1014,7 @@ msgid "空着是品种的默认数量。写的是下面「数量单位」里选�
 msgstr "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "等待最新价"
 msgstr "等待最新价"
@@ -1030,6 +1031,11 @@ msgstr "紧凑"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "股"
 msgstr "股"
+
+#. placeholder {0}: formatDateTimeOrDash(lostAt)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "行情从 {0} 起断开，现在没有最新价。恢复后才能下单。"
+msgstr "行情从 {0} 起断开，现在没有最新价。恢复后才能下单。"
 
 #. placeholder {0}: filled(stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx

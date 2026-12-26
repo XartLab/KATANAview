@@ -3,10 +3,10 @@ import { useLingui, Trans } from '@lingui/react/macro'
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  formatAmount,
   formatAvgPrice,
   formatSignedMoney,
   type Account,
+  type Cashflow,
   type LedgerAction,
   type Playbook,
   type Tag,
@@ -21,7 +21,7 @@ import { DataTable } from '../kit/table/DataTable'
 import type { PanelContext } from '../kit/types'
 import { tradeInfo, tradeRows, instrumentCode, readSpecs } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
-import { executionsColumns, executionsColumnSpecs, TRIP_FILLS_SORT } from '../ledger-tables/journal-columns'
+import { tripFillsColumns, tripFillsColumnSpecs, TRIP_FILLS_SORT } from '../ledger-tables/journal-columns'
 import { formatDateTimeOrDash, formatDuration, pnlClass } from '../ledger-tables/journal-view'
 import { MistakeTagsDialog } from './MistakeTagsDialog'
 import { PlaybookCell } from '../ledger-tables/PlaybookCell'
@@ -29,7 +29,7 @@ import { mistakeTags, noteHint, noteState, toggleTagId } from './trip-review-vie
 import { showTripOnChart } from './trip-focus'
 import { excursionItems } from './trip-excursion-view'
 import { useTripExcursion } from './use-trip-prices'
-import { tripStatusText, type TripRow } from './trips-view'
+import { feesText, tripFills, tripFunding, tripStatusText, type TripRow } from './trips-view'
 import type { LedgerOutcome } from '../../ledger/outcome'
 
 // 单笔复盘页（#576，#390，决策记录 0027）：从「交易」页点一笔进来。上面是概要，中间是这一笔的成交，下面是人写的复盘：
@@ -44,6 +44,7 @@ export function TripReviewPage({
   review,
   reviews,
   trades,
+  cashflows,
   accounts,
   playbooks,
   tags,
@@ -57,6 +58,7 @@ export function TripReviewPage({
   /** 全部复盘（删错误类型前数有几份在用）。 */
   reviews: readonly TripReview[]
   trades: readonly Trade[]
+  cashflows: readonly Cashflow[]
   accounts: readonly Account[]
   playbooks: readonly Playbook[]
   tags: readonly Tag[]
@@ -71,14 +73,15 @@ export function TripReviewPage({
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
   const accountName = accounts.find((account) => account.id === row.accountId)?.name ?? '—'
   const fills = useMemo(() => {
-    const ids = new Set(trip.fillIds)
+    const parts = tripFills(trip, trades)
     return tradeRows(
-      trades.filter((trade) => ids.has(trade.id)),
+      parts.map((part) => part.trade),
       accounts,
       places,
-    )
-  }, [trip.fillIds, trades, accounts, places])
+    ).map((item, index) => ({ ...item, splitFrom: parts[index]!.splitFrom }))
+  }, [trip, trades, accounts, places])
 
+  const orderCount = new Set(fills.flatMap((item) => (item.orderId ? [item.orderId] : []))).size
   const [managing, setManaging] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const write = (patch: { note?: string; playbookId?: string | null; tagIds?: string[] }): boolean => {
@@ -101,8 +104,12 @@ export function TripReviewPage({
   const chosen = new Set(review?.tagIds ?? [])
   const net = formatSignedMoney(row.net, row.pnlCurrency)
   const priceDp = places(row.instrument).price
-  const fee = row.fees.length ? row.fees.map((item) => `${formatAmount(item.amount)} ${item.currency}`).join(', ') : '—'
-  const excursion = useTripExcursion(trip, specs.get(trip.instrument))
+  const open = row.status === 'open'
+  const funding = tripFunding(trip, cashflows)
+  const spec = specs.get(trip.instrument)
+  // 现货没有资金费；合约没记到也写出来，免得以为漏了
+  const hasFunding = funding.length > 0 || (spec !== undefined && ['linear', 'inverse'].includes(spec.kind))
+  const excursion = useTripExcursion(trip, spec)
   const [chartNote, setChartNote] = useState<string | null>(null)
   const showOnChart = () => {
     const result = showTripOnChart(ctx, trip, Date.now())
@@ -116,15 +123,35 @@ export function TripReviewPage({
     { label: t`进场`, value: `${formatDateTimeOrDash(row.openTime)} @ ${formatAvgPrice(row.avgEntry, priceDp)}` },
     {
       label: t`出场`,
-      value:
-        row.status === 'open'
-          ? t`进行中`
-          : `${formatDateTimeOrDash(row.closeTime)} @ ${row.avgExit === null ? '—' : formatAvgPrice(row.avgExit, priceDp)}`,
+      value: open
+        ? t`进行中`
+        : `${formatDateTimeOrDash(row.closeTime)} @ ${row.avgExit === null ? '—' : formatAvgPrice(row.avgExit, priceDp)}`,
     },
     { label: t`持仓时长`, value: formatDuration(row.holdMs) },
-    { label: t`净盈亏`, value: net, tone: pnlClass(row.net) },
+    {
+      label: t`净盈亏`,
+      value: net,
+      tone: pnlClass(row.net),
+      ...(open ? { note: t`只含已平部分，扣了它分摊的手续费` } : {}),
+    },
     ...excursionItems(excursion),
-    { label: t`手续费`, value: fee },
+    {
+      label: t`手续费`,
+      value: feesText(row.fees),
+      ...(open ? { note: t`其中已平部分分摊 ${feesText(row.closedFees)}` } : {}),
+    },
+    ...(hasFunding
+      ? [
+          {
+            label: t`资金费`,
+            value: funding.length
+              ? funding.map((item) => `${formatSignedMoney(item.amount, item.currency)} ${item.currency}`).join(', ')
+              : t`没有记录`,
+            note: trip.leg === 'net' ? t`没算进净盈亏` : t`没算进净盈亏；多空两边合在一起记`,
+            test: 'trip-funding',
+          },
+        ]
+      : []),
   ]
 
   return (
@@ -158,6 +185,16 @@ export function TripReviewPage({
           </div>
         ))}
       </dl>
+      {trip.residue !== '0' && (
+        <p className="kc-jr-note-line">
+          {t`卖完还剩零头 ${trip.residue} ${spec?.base ?? ''}：不足一个数量步长，交易所卖不掉，这一笔算平完。`}
+        </p>
+      )}
+      {trip.carriedIn !== '0' && (
+        <p className="kc-jr-note-line">
+          {t`卖出里含以前留下的零头 ${trip.carriedIn} ${spec?.base ?? ''}，按它原来的买价算盈亏。`}
+        </p>
+      )}
       {(row.missingOpen || row.fromOpening) && (
         <p className="kc-jr-note-line">
           {row.missingOpen ? (
@@ -171,12 +208,18 @@ export function TripReviewPage({
       <section aria-labelledby={`${row.id}-fills`} className="kc-jr-trip-block">
         <h4 id={`${row.id}-fills`}>
           <Trans>本笔成交</Trans> <small>{fills.length}</small>
+          {orderCount > 0 && (
+            <small>
+              {' · '}
+              {t`来自 ${orderCount} 张委托，每次成交的手续费在表里`}
+            </small>
+          )}
         </h4>
         <div className="kc-jr-trip-fills" style={{ ['--rows' as string]: Math.min(fills.length, 8) }}>
           <DataTable
             ctx={ctx}
-            columns={executionsColumns}
-            columnSpecs={executionsColumnSpecs}
+            columns={tripFillsColumns}
+            columnSpecs={tripFillsColumnSpecs}
             sortKey="sortTripFills"
             rows={fills}
             rowId={(item) => item.id}

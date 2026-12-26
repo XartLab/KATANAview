@@ -1,0 +1,338 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「盘前盘中盘后」照样例加的三格（#3124）：今天看什么（kc-df）、昨天涨停的（kc-ps）、盘后报头（kc-rh）。 */
+
+/* 宿主那几层跟着格子的高走：件铺满一格（同 ladder-replay.css）。 */
+.kc-an-stack.is-column:has(> .kc-an-slot > * > :is(.kc-df, .kc-ps)) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-an-slot:has(> * > :is(.kc-df, .kc-ps)) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-board-tile-body .kc-an:has(:is(.kc-df, .kc-ps)) {
+  padding: 0;
+}
+
+/* 今天看什么：两行四列，格子窄了少排几列、往下滚。 */
+.kc-df {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-auto-rows: minmax(112px, 1fr);
+  min-height: 0;
+  overflow-y: auto;
+  container-type: size;
+}
+.kc-df-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  border-right: 1px solid var(--line-200);
+  border-bottom: 1px solid var(--line-200);
+}
+.kc-df-card[data-picked] {
+  box-shadow: inset 0 0 0 1px var(--signal-orange);
+}
+.kc-df-card[data-faded] {
+  opacity: 0.45;
+}
+.kc-df-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  text-align: left;
+}
+.kc-df-head:not(:disabled) {
+  cursor: pointer;
+}
+.kc-df-head > svg {
+  flex: none;
+  color: var(--pnl-up);
+}
+.kc-df-head > b {
+  overflow: hidden;
+  font: var(--text-title) var(--font-sans);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-df-head > em {
+  flex: none;
+  margin-left: auto;
+  color: var(--pnl-up);
+  font-style: normal;
+  font-weight: 600;
+}
+.kc-df-why {
+  flex: none;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-df-money {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-df-money > i {
+  flex: 1;
+  height: 6px;
+  background: var(--bg-300);
+}
+.kc-df-money > i > i {
+  display: block;
+  height: 100%;
+  background: var(--ink-300);
+}
+.kc-df-stocks {
+  display: flex;
+  flex: 1 1 0;
+  gap: 8px;
+  min-height: 0;
+}
+.kc-df-stock {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-df-stock:hover {
+  background: var(--bg-200);
+}
+.kc-df-stock > svg.k-mink-chart {
+  flex: 1 1 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+}
+.kc-df-name {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  white-space: nowrap;
+}
+.kc-df-name > b {
+  overflow: hidden;
+  color: var(--ink-100);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.kc-df-name > small {
+  flex: none;
+  color: var(--ink-300);
+  font: inherit;
+}
+.kc-df-name > span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+:is(.kc-df-name, .kc-rh) [data-tone='up'] {
+  color: var(--pnl-up);
+}
+:is(.kc-df-name, .kc-rh) [data-tone='down'] {
+  color: var(--pnl-down);
+}
+.kc-df-none {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  color: var(--ink-300);
+}
+
+/* 格子矮时先收原因和成交那两行（悬停卡头还有），日 K 留着。 */
+@container (max-height: 330px) {
+  .kc-df-why,
+  .kc-df-money {
+    display: none;
+  }
+  .kc-df-card {
+    padding: 4px 8px;
+  }
+}
+
+/* 昨天涨停的。 */
+.kc-ps {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 4px 4px 8px;
+  overflow-y: auto;
+}
+.kc-ps-tier {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  padding-bottom: 4px;
+}
+.kc-ps-tier > h4 {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 26px;
+}
+.kc-ps-tier > h4 > b {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  font-weight: 700;
+}
+.kc-ps-tier > h4 > small {
+  font: inherit;
+}
+.kc-ps-tier > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 2px;
+}
+.kc-ps-tier button {
+  --tone: var(--ink-300);
+
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  background: color-mix(in srgb, var(--tone) calc(12% + var(--heat) * 48%), var(--bg-100));
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-ps-tier button[data-tone='up'] {
+  --tone: var(--pnl-up);
+}
+.kc-ps-tier button[data-tone='down'] {
+  --tone: var(--pnl-down);
+}
+.kc-ps-tier button:hover {
+  outline: 1px solid var(--ink-100);
+}
+.kc-ps-tier button > svg {
+  flex: none;
+}
+.kc-ps-tier button > b {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ps-tier button > span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 盘后报头。 */
+.kc-rh {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kc-rh-card,
+.kc-rh-span {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding: 4px 6px;
+  overflow: hidden;
+  border-right: 1px solid var(--line-200);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 14px;
+  white-space: nowrap;
+}
+.kc-rh-card > b {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+.kc-rh-card > small {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.kc-rh-card > i {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  min-height: 0;
+  max-height: 24px;
+}
+.kc-rh-card > i > i {
+  flex: 1;
+  min-height: 1px;
+  border-left: 1px solid transparent;
+  background: var(--ink-400) padding-box;
+}
+.kc-rh-card > i > i:last-child {
+  background: var(--ink-100) padding-box;
+}
+.kc-rh-span {
+  flex: 1.6 1 104px;
+  min-width: 84px;
+}
+.kc-rh-span > h4 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--ink-200);
+  font: inherit;
+}
+/* 报头没有格头，说明的 ⓘ 浮在右上角：最后一段的字靠左，给它让开。 */
+.kc-rh-span:last-of-type > h4 {
+  gap: 6px;
+  justify-content: flex-start;
+}
+.kc-rh-span em {
+  font-style: normal;
+}
+.kc-rh-span > p {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--ink-100);
+  line-height: 17px;
+}
+.kc-rh-span > p > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-rh-span > p > b {
+  margin-left: auto;
+  color: var(--pnl-up);
+  font-variant-numeric: tabular-nums;
+}
+.kc-rh-reason {
+  position: absolute;
+  inset: auto 8px 2px auto;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}

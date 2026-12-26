@@ -2,7 +2,18 @@
 import type { Bar } from '@katanaview/chart'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { describe, expect, it } from 'vite-plus/test'
-import { barPoints, indexFor, intradayPoints, isStock, peersOf, reasonsOf, sealFacts } from './stock-rail-model'
+import {
+  barPoints,
+  defaultStock,
+  indexFor,
+  industryPeers,
+  intradayPoints,
+  isStock,
+  peersOf,
+  reasonsOf,
+  sealFacts,
+  tradeFacts,
+} from './stock-rail-model'
 import { resolveTheme, type Source, type ThemeDay } from './theme-focus'
 
 const ready = (rows: readonly DatasetRow[]): Source => ({ status: 'ready', rows })
@@ -108,4 +119,39 @@ it('叠哪个指数、哪些代码是股票', () => {
   ])
   expect(['600519.XSHG', '000001.XSHE', '301234.XSHE', '920001.BJSE'].every(isStock)).toBe(true)
   expect(['000001.XSHG', '399006.XSHE', '510300.XSHG', '000688.XSHG'].some(isStock)).toBe(false)
+})
+
+describe('一直在右边的股票栏', () => {
+  const limitUp = ready([
+    { symbol: 'A', name: '甲', streak: 1, firstSealedAt: 1, industry: '银行', amount: 3, turnoverRate: 2.5 },
+    { symbol: 'B', name: '乙', streak: 4, firstSealedAt: 9, industry: '汽车', changePercent: 10 },
+    { symbol: 'C', name: '丙', streak: 4, firstSealedAt: 5, industry: '汽车', changePercent: 20 },
+  ])
+
+  it('没点过股票时放连板最高、封得最早的；选了题材就在它里面挑，里面没有涨停的照旧', () => {
+    const none = resolveTheme('', day, failed, failed)
+    expect(defaultStock(limitUp, none)).toMatchObject({ symbol: 'C', theme: '' })
+    const members = (...symbols: string[]) =>
+      ({ status: 'ready', name: '芯片', basis: 'today', members: new Set(symbols) }) as const
+    expect(defaultStock(limitUp, members('A'))).toMatchObject({ symbol: 'A', ties: 1, theme: '芯片' })
+    expect(defaultStock(limitUp, members('X'))).toMatchObject({ symbol: 'C', theme: '' })
+    expect(defaultStock(failed, none)).toBeNull()
+  })
+
+  it('成交、换手、行业从它在的那张表里取；同行业的票去掉自己和重复的，涨得多的在前', () => {
+    const previous = ready([
+      { symbol: 'D', name: '丁', industry: '汽车', changePercent: 15 },
+      { symbol: 'B', name: '乙', industry: '汽车', changePercent: 1 },
+    ])
+    expect(tradeFacts('A', [limitUp])).toEqual({ industry: '银行', amount: 3, turnover: 2.5, float: null })
+    expect(tradeFacts('Z', [limitUp, failed])).toBeNull()
+    expect(industryPeers('C', [limitUp, previous])).toMatchObject({
+      theme: '汽车',
+      list: [
+        { symbol: 'D', change: 15 },
+        { symbol: 'B', change: 10 },
+      ],
+    })
+    expect(industryPeers('A', [limitUp, previous])).toBeNull()
+  })
 })

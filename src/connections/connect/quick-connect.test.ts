@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { firstSymbol, quickConnectSource } from './quick-connect'
+import { defaultInstrument, defaultTarget, quickConnectSource } from './quick-connect'
+import type { Instrument, Quote24h } from '@katanaview/market/instruments'
 import { serviceSources } from '../sources/service-sources'
 import { listDataSources } from '../sources/sources'
 import type { DataSource } from '../sources/source-types'
@@ -29,6 +30,11 @@ describe('一键连接选哪个数据源', () => {
     expect(quickConnectSource(listDataSources(), [])?.id).toBe('service:public')
   })
 
+  it('只能靠密钥连的数据源不替用户连', () => {
+    serviceSources.set([info('bit', 'US'), info('alpaca', 'US')])
+    expect(quickConnectSource(listDataSources(), [])).toBeNull()
+  })
+
   it('服务没报数据源：没东西可连，空态保持原样', () => {
     expect(quickConnectSource(listDataSources(), [])).toBeNull()
   })
@@ -43,14 +49,54 @@ describe('一键连接选哪个数据源', () => {
 describe('连上之后看哪个品种', () => {
   const source = (directory: DataSource['directory']) => ({ directory }) as DataSource
   it('取品种目录的第一个', async () => {
-    const result = await firstSymbol(
+    const result = await defaultTarget(
       source(() => Promise.resolve({ instruments: [{ ref: 'A.SIM' }, { ref: 'B.SIM' }] as never, quotes: new Map() })),
     )
-    expect(result).toBe('A.SIM')
+    expect(result?.ref).toBe('A.SIM')
   })
 
   it('目录是空的或取失败：返回 null，让用户自己选，不抛', async () => {
-    expect(await firstSymbol(source(() => Promise.resolve({ instruments: [], quotes: new Map() })))).toBeNull()
-    expect(await firstSymbol(source(() => Promise.reject(new Error('断了'))))).toBeNull()
+    expect(await defaultTarget(source(() => Promise.resolve({ instruments: [], quotes: new Map() })))).toBeNull()
+    expect(await defaultTarget(source(() => Promise.reject(new Error('断了'))))).toBeNull()
+  })
+})
+
+describe('一键连接默认打开哪个品种', () => {
+  const item = (ref: string, base: string, quote: string, product: 'spot' | 'perp') =>
+    ({ ref, symbol: ref, base, quote, product }) as Instrument
+  const volumes = (entries: Record<string, number>) =>
+    new Map(Object.entries(entries).map(([ref, quoteVolume]) => [ref, { quoteVolume }])) as unknown as ReadonlyMap<
+      string,
+      Quote24h
+    >
+
+  it('目录排第一的是冷门现货（BTCPLN）时，不打开它，打开 BTC 的 USDT 永续', () => {
+    const list = [
+      item('BTCPLN', 'BTC', 'PLN', 'spot'),
+      item('ETHUSDT.P', 'ETH', 'USDT', 'perp'),
+      item('BTCUSDT.P', 'BTC', 'USDT', 'perp'),
+    ]
+    expect(defaultInstrument(list, volumes({ BTCPLN: 10, 'ETHUSDT.P': 9e9, 'BTCUSDT.P': 5e9 }))?.ref).toBe('BTCUSDT.P')
+  })
+
+  it('没有 BTC 永续：取成交额最大的永续，不取成交额更大的现货', () => {
+    const list = [
+      item('BTCUSDT', 'BTC', 'USDT', 'spot'),
+      item('A.P', 'A', 'USDT', 'perp'),
+      item('B.P', 'B', 'USDT', 'perp'),
+    ]
+    expect(defaultInstrument(list, volumes({ BTCUSDT: 9e9, 'A.P': 1, 'B.P': 2 }))?.ref).toBe('B.P')
+  })
+
+  it('没有永续取成交额最大的；没有行情数字取第一个；空目录是 null', () => {
+    const list = [item('X', 'X', 'USD', 'spot'), item('Y', 'Y', 'USD', 'spot')]
+    expect(defaultInstrument(list, volumes({ X: 1, Y: 2 }))?.ref).toBe('Y')
+    expect(defaultInstrument(list, new Map())?.ref).toBe('X')
+    expect(defaultInstrument([], new Map())).toBeNull()
+  })
+
+  it('币安和 OKX 都没连时，一键连接先连 OKX', () => {
+    serviceSources.set([info('binance', 'BINANCE'), info('okx', 'OKX')])
+    expect(quickConnectSource(listDataSources(), [])?.id).toBe('service:okx')
   })
 })
