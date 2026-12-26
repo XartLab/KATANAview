@@ -13,7 +13,17 @@ import '../../../styles/equity-curve.css'
 // 按调用方给的显示时区写。图表包只有一条价格轴，画不了两个区，所以这里自己画 SVG。
 // 基准线（#2170）：points 之外可以再给几条对照曲线（买入持有、沪深 300），每条一个值数组、与 points 一一对应，null 是这一点没有值（起点之前），
 // 线在 null 处断开；颜色走 series-2、series-3（--eq-ref-n），提示窗里按名字各写一行。
-// 组件卡里这几样还没做：多策略、刷选、对数轴、首次出现的画线动效。
+// 选一段（select）：点一个点选它所在的那段回撤，在图上拖一下框一段时间，Esc 清除；←→ 走点、Enter 选。选中的时间段用一条淡色带标出。
+// 组件卡里这几样还没做：多策略、对数轴、首次出现的画线动效。
+
+/** 图上选一段：range 是现在选着的时间段（含两头），null 是没选。点、框、清除都由宿主决定怎么算。 */
+export type EquityCurveSelect = {
+  range: { from: number; to: number } | null
+  label: string
+  onPick: (index: number) => void
+  onBrush: (from: number, to: number) => void
+  onClear: () => void
+}
 
 export type EquityCurvePoint = {
   /** 这一点的时刻（毫秒）：横轴按它摆。 */
@@ -101,7 +111,9 @@ export function EquityCurve({
   readout,
   summary,
   actions,
+  select,
 }: {
+  select?: EquityCurveSelect
   points: readonly EquityCurvePoint[]
   /** 标题：一行只写名字，后面跟图例（组件卡 EquityCurve）。 */
   title: string
@@ -130,6 +142,7 @@ export function EquityCurve({
   const [width, setWidth] = useState(DEFAULT_WIDTH)
   const [height, setHeight] = useState(HEIGHT)
   const [hover, setHover] = useState<number | null>(null)
+  const [drag, setDrag] = useState<{ from: number; to: number } | null>(null)
   const patternId = `eq-dots-${useId().replaceAll(':', '')}`
 
   const count = points.length
@@ -213,14 +226,55 @@ export function EquityCurve({
       : `M${x(0)} ${zero} ${points.map((point, index) => `L${x(index)} ${yDrawdown(point.drawdown)}`).join(' ')} L${x(count - 1)} ${zero} Z`
 
   // 悬停取横向最近的点；同一时刻的几笔取最后那笔（它的权益是那一刻之后的）
-  const move = (event: React.PointerEvent<SVGRectElement>) => {
+  const plotX = (event: React.PointerEvent<SVGRectElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
-    const at = left + ((event.clientX - box.left) / box.width) * plot
+    return left + ((event.clientX - box.left) / box.width) * plot
+  }
+  const nearestTo = (at: number) => {
     let nearest = 0
     for (let index = 1; index < count; index++)
       if (Math.abs(x(index) - at) <= Math.abs(x(nearest) - at)) nearest = index
-    setHover(nearest)
+    return nearest
   }
+  const timeAt = (at: number) => start + (Math.min(Math.max(at, left), left + plot) - left) * ((end - start) / plot)
+  const move = (event: React.PointerEvent<SVGRectElement>) => {
+    const at = plotX(event)
+    setHover(nearestTo(at))
+    if (drag) setDrag({ ...drag, to: at })
+  }
+  // 拖过 BRUSH_PX 才算框选，没拖就是点
+  const BRUSH_PX = 6
+  const release = (event: React.PointerEvent<SVGRectElement>) => {
+    if (!drag || !select) return
+    const at = plotX(event)
+    setDrag(null)
+    if (Math.abs(at - drag.from) < BRUSH_PX) select.onPick(nearestTo(at))
+    else select.onBrush(timeAt(Math.min(drag.from, at)), timeAt(Math.max(drag.from, at)))
+  }
+  const key = (event: React.KeyboardEvent<SVGRectElement>) => {
+    if (!select) return
+    const at = hover ?? count - 1
+    const to = (next: number) => {
+      event.preventDefault()
+      setHover(Math.min(count - 1, Math.max(0, next)))
+    }
+    if (event.key === 'ArrowLeft') to(at - 1)
+    else if (event.key === 'ArrowRight') to(at + 1)
+    else if (event.key === 'Home') to(0)
+    else if (event.key === 'End') to(count - 1)
+    else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      select.onPick(at)
+    } else if (event.key === 'Escape') select.onClear()
+  }
+  const band = drag
+    ? { x1: Math.min(drag.from, drag.to), x2: Math.max(drag.from, drag.to) }
+    : select?.range
+      ? {
+          x1: timeX(select.range.from, start, end, left, plot),
+          x2: timeX(select.range.to, start, end, left, plot),
+        }
+      : null
   const shownX = hover === null ? 0 : x(index)
 
   return (
@@ -279,6 +333,15 @@ export function EquityCurve({
             </text>
           ))}
         </g>
+        {band && (
+          <rect
+            className="k-eq-range"
+            x={band.x1}
+            y={TOP}
+            width={Math.max(2, band.x2 - band.x1)}
+            height={zero + drawdownHeight - TOP}
+          />
+        )}
         {area && <path className="k-eq-dd" d={area} fill={`url(#${patternId})`} />}
         {references.map((reference, index) => (
           <path
@@ -306,8 +369,33 @@ export function EquityCurve({
           width={plot}
           height={zero + drawdownHeight - TOP}
           onPointerMove={move}
-          onPointerLeave={() => setHover(null)}
-          onPointerCancel={() => setHover(null)}
+          onPointerLeave={() => {
+            if (!drag) setHover(null)
+          }}
+          onPointerCancel={() => {
+            setHover(null)
+            setDrag(null)
+          }}
+          {...(select
+            ? {
+                tabIndex: 0,
+                role: 'slider',
+                'aria-label': select.label,
+                'aria-valuemin': 1,
+                'aria-valuemax': count,
+                'aria-valuenow': index + 1,
+                'aria-valuetext': `${points[index].title} ${points[index].equityText}`,
+                onKeyDown: key,
+                onFocus: () => setHover((current) => current ?? count - 1),
+                onBlur: () => setHover(null),
+                onPointerDown: (event: React.PointerEvent<SVGRectElement>) => {
+                  event.currentTarget.setPointerCapture(event.pointerId)
+                  const at = plotX(event)
+                  setDrag({ from: at, to: at })
+                },
+                onPointerUp: release,
+              }
+            : {})}
         />
       </svg>
       {shown && (

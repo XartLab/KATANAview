@@ -2398,6 +2398,8 @@ export function createGateway(deps: GatewayDeps) {
           message: '这张单声明只减仓，可它会让实例的仓位变大或反向',
         }
       case 'instance_state': {
+        if (call.state === 'no_account')
+          return /*i18n*/ { id: 'execution.engine.noAccount', message: '引擎还没报账户，先不放行加仓' }
         const names: Record<string, Message> = {
           paused: /*i18n*/ { id: 'execution.engine.state.paused', message: '暂停' },
           risk_paused: /*i18n*/ { id: 'execution.engine.state.riskPaused', message: '风控暂停' },

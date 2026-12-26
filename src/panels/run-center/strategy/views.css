@@ -100,31 +100,6 @@
   text-align: right;
 }
 
-.kc-run-grid .kc-run-cell {
-  padding-inline: 6px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.kc-run-identity,
-.kc-run-control {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-
-.kc-run-control .kc-run-budget-cell {
-  min-width: 0;
-}
-
-.kc-run-control .kc-run-actions {
-  gap: 2px;
-}
-
-.kc-run-control .kc-run-daily {
-  font: var(--text-caption) var(--font-sans-small);
-}
-
 .kc-run-tabs {
   min-width: 0;
 }
@@ -163,4 +138,105 @@
   font: var(--text-caption) var(--font-sans-small);
   font-variant-numeric: tabular-nums;
   color: var(--k-content-body-foreground);
+}
+
+/* 复盘：收益/回撤曲线、选一段后的提示行、一笔交易的经过（InstanceReturns）。 */
+.kc-run-curve {
+  min-width: 0;
+}
+.kc-run-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 4px 0;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans-small);
+}
+.kc-run-journey {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  animation: kc-run-journey-in 160ms ease-out;
+}
+.kc-run-journey > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans-small);
+}
+/* 开仓、平仓两栏并排，窄了上下排，开仓在前。 */
+.kc-run-journey-phases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px 20px;
+}
+.kc-run-journey-phases > section {
+  min-width: 0;
+}
+.kc-run-journey :is(h5, h6) {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans-small);
+}
+.kc-run-journey h5 {
+  margin-block-end: 6px;
+  padding-block-end: 4px;
+  border-block-end: 1px solid var(--line-100);
+  font-weight: 600;
+}
+.kc-run-journey h6 {
+  color: var(--ink-300);
+}
+.kc-run-journey ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-run-journey li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 2px 8px;
+}
+.kc-run-journey li > :not(h6) {
+  grid-column: 2;
+}
+.kc-run-journey li > h6 {
+  grid-row: 1;
+}
+.kc-run-journey p {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.kc-run-journey time {
+  flex: none;
+  color: var(--ink-300);
+}
+.kc-run-journey small {
+  margin-inline-start: 6px;
+  color: var(--ink-300);
+  font: inherit;
+}
+.kc-run-journey .kc-run-journey-missing {
+  color: var(--ink-300);
+}
+@keyframes kc-run-journey-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-run-journey {
+    animation: none;
+  }
 }

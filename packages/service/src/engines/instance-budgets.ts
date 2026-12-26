@@ -33,6 +33,7 @@ import {
   acceptProposed,
   demandGaps,
   demandRowsOf,
+  isLaunchOf,
   isStartOf,
   startRowsOf,
   type CapChange,
@@ -168,8 +169,12 @@ export function createBudgetFileStorage(path: string): BudgetStorage {
 }
 
 export type InstanceBudgets = {
-  /** 每个有额度记录的实例的状态（界面用）；传入眼下的墙钟，到点的放宽先换上。 */
-  states(): Record<string, EngineBudgetState>
+  /** 每个有额度记录的实例的状态（界面用），到点的放宽先换上。这条连接还没认过账户时不给存着的，快照里的实例都写明不知道。 */
+  states(snapshot: EngineSnapshot | null): Record<string, EngineBudgetState>
+  /** 这条连接上引擎报过账户没有；没报过就说不清实例是谁的，加仓单一律不放行。之后哪一帧漏报，沿用上次的。 */
+  known(): boolean
+  /** 记着回撤碰线叫停的实例；拦单要用。 */
+  riskPaused(id: string): boolean
   set(id: string, budget: InstanceBudget): EngineBudgetResult
   /** 发启动指令之前把要求的限额写进存档。写成是 null，写不成是原因（那就不能启动）。 */
   begin(start: StartRow): string | null
@@ -191,7 +196,7 @@ export type InstanceBudgets = {
   unreadable(): string | null
   /** 同名的上一次启动还没认出实例：unanswered 没等到回执，refused 引擎说没挂上、还在看快照里有没有它。没有是 null。 */
   awaiting(name: string): 'unanswered' | 'refused' | null
-  /** 眼下这份记录是不是这台引擎这个账户的。false：刚连上还没报账户，别拿实例编号去查、去改、去删。 */
+  /** 最近一帧报了账户，人才能改、删、恢复。false：账户不明，一律拒收，免得改到别的账户的记录上。 */
   ready(): boolean
   /** 实例眼下的限额比要求的松在哪几项；没有记录（老实例）或都对得上是空数组。instance 为空：引擎还没报它。 */
   gaps(id: string, instance: EngineInstance | undefined): EngineLimitGap[]
@@ -264,6 +269,8 @@ export function createInstanceBudgets({
   let reported = false
   /** 每个编号现在这份要求是哪一次记下的：删了重建就换，旧实例晚到的回执据此认出来。 */
   const births = new Map<string, object>()
+  /** 刚认出来、快照里还没见到在跑的编号：这时帧里没有它不算被删了。 */
+  const arriving = new Set<string>()
   const parked = new Map<string, Section>()
   const section = () => ({ instances: Object.fromEntries(instances), starts: [...starts], demands: [...demands] })
   const contents = (): BudgetData => ({
@@ -289,7 +296,7 @@ export function createInstanceBudgets({
       parked.set(scope, section())
       load(parked.get(next))
       parked.delete(next)
-      for (const map of [tracks, meters, drawdowns, sent, held, missing]) map.clear()
+      for (const map of [tracks, meters, drawdowns, sent, held, missing, arriving]) map.clear()
     }
     const first = scope === null && instances.size === 0 && starts.length === 0
     scope = next
@@ -379,10 +386,11 @@ export function createInstanceBudgets({
   }
   const bind = (start: StartRow, id: string) => {
     if (!starts.includes(start)) return
-    const { name, demand } = start
+    const { name, demand, launch } = start
     starts = starts.filter((row) => row.name !== name)
-    demands = [...demands.filter((row) => row.id !== id), { id, demand, proposed: {} }]
+    demands = [...demands.filter((row) => row.id !== id), { id, demand, proposed: {}, launch }]
     births.set(id, {})
+    arriving.add(id)
     forget(id)
     // 回撤线没存上：要求照样记着（存档里还是启动前写的那份），补上之前不让它跑。
     const failed =
@@ -392,12 +400,45 @@ export function createInstanceBudgets({
     boundStarts.set(start, { id, ...(failed ? { error: failed.message } : {}) })
     save()
   }
+  /**
+   * 编号会被复用：实例从清单里没了、停掉以后同名又跑起来，或者策略、品种对不上，就不再认那份回测凭据。
+   * 要求的限额照旧留着，宁可多管。
+   */
+  const dropStaleLaunches = (snapshot: EngineSnapshot) => {
+    demands = demands.map((row) => {
+      const found = snapshot.instances.find((item) => item.id === row.id)
+      const running = found !== undefined && found.state !== 'stopped'
+      const fresh = arriving.has(row.id)
+      // 已停止的那行可能是同名的旧实例，新的还没报上来
+      if (running) arriving.delete(row.id)
+      if (!row.launch || arriving.has(row.id)) return row
+      if (!found || !isLaunchOf(row.launch, found) || (running && row.ended)) return { ...row, launch: null }
+      // 服务亲眼看着它起来的才记版本；记过的不改，引擎换了版本界面拿它比得出来
+      if (running && fresh && row.launch.version === undefined)
+        return { ...row, launch: { ...row.launch, version: found.catalogVersion } }
+      return running || row.ended ? row : { ...row, ended: true }
+    })
+  }
   const entry = (id: string): Stored => instances.get(id) ?? { record: EMPTY_BUDGET, riskPaused: null }
 
+  const ready = () => scoped && reported
+  const gaps = (id: string, instance: EngineInstance | undefined): EngineLimitGap[] => {
+    const row = demands.find((item) => item.id === id)
+    return row ? demandGaps(row.demand, instance?.ownLimits, instances.get(id)?.record.budget ?? null) : []
+  }
+
   return {
-    states() {
+    known: () => scoped,
+    riskPaused: (id) => !!instances.get(id)?.riskPaused,
+    states(snapshot) {
       const at = now()
       const out: Record<string, EngineBudgetState> = {}
+      const why = unreadable !== null ? 'archive' : scoped ? null : 'account'
+      if (why !== null) {
+        for (const { id } of snapshot?.instances ?? [])
+          out[id] = { budget: null, pending: null, drawdown: null, riskPaused: null, unpriced: [], unknown: why }
+        return out
+      }
       const ids = new Set([...instances.keys(), ...drawdowns.keys()])
       for (const id of ids) {
         const { record: raw, riskPaused } = entry(id)
@@ -414,7 +455,11 @@ export function createInstanceBudgets({
           drawdown: drawdowns.get(id) ?? null,
           riskPaused,
           unpriced: missing.get(id)?.overdue ? missing.get(id)!.unpriced : [],
+          launch: demands.find((row) => row.id === id)?.launch ?? null,
         }
+        const seen = snapshot?.instances.find((item) => item.id === id)
+        const short = seen ? gaps(id, seen) : []
+        if (short.length > 0) out[id].limitsMissing = short
       }
       return out
     },
@@ -436,28 +481,34 @@ export function createInstanceBudgets({
       if (same.length === 0) return null
       return same.some((row) => refused.has(row)) ? 'refused' : 'unanswered'
     },
-    ready: () => scope === null || (scoped && reported),
+    ready,
     birthOf: (id) => births.get(id),
     recognize(snapshot) {
+      const { accountId } = snapshot.account
+      reported = accountId !== null && accountId !== undefined && accountId !== ''
       if (unreadable !== null) {
         const again = storage?.load()
-        if (!again?.ok) return true
+        if (!again?.ok) {
+          scoped ||= reported
+          return true
+        }
         unreadable = null
+        scoped = false // 刚读出来的可能是别的账户的，等这一帧认
         adopt(again.data)
         saved = JSON.stringify(contents())
       }
-      const { accountId } = snapshot.account
-      reported = accountId !== null && accountId !== undefined && accountId !== ''
       if (accountId) {
         enter(`${snapshot.engine.node}|${accountId}`)
         scoped = true
-      } else if (scope !== null && !scoped) return false
+      } else if (!scoped) return false
       for (const instance of snapshot.instances) {
         // 同名的发过几次：认最近一次
         const start = starts.findLast((row) => isStartOf(row, instance))
         if (start) bind(start, instance.id)
         demands = demands.map((row) => (row.id === instance.id ? acceptProposed(row, instance.ownLimits) : row))
       }
+      // 引擎停着、在收尾时清单不全，不拿它判断谁没了
+      if (reported && snapshot.engine.state === 'running' && !snapshot.engine.halted) dropStaleLaunches(snapshot)
       // 发指令时就在的实例后来没了：编号空出来，之后再出现的是新的
       for (const row of starts) row.known = row.known.filter((id) => snapshot.instances.some((item) => item.id === id))
       for (const [start, at] of refused)
@@ -468,10 +519,7 @@ export function createInstanceBudgets({
       save()
       return true
     },
-    gaps(id, instance) {
-      const row = demands.find((item) => item.id === id)
-      return row ? demandGaps(row.demand, instance?.ownLimits, instances.get(id)?.record.budget ?? null) : []
-    },
+    gaps,
     demandOf: (id) => demands.find((row) => row.id === id)?.demand ?? null,
     propose(id, values) {
       if (Object.keys(values).length === 0 || !demands.some((row) => row.id === id)) return null

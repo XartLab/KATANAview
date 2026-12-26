@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import type { EngineOrder, EnginePosition, EngineSnapshot } from '@katanaview/market/wire/engine'
 import { leftovers, uncovered, unattended } from './leftovers-model'
 import { roleName } from './run-center-model'
+import { orderTypeName } from './strategy/activity'
 import './leftovers.css'
 
 /** 本页没有平仓、撤单的通路：引擎只对开盘计划收平仓指令，界面也没接。 */
@@ -34,7 +35,7 @@ function Items({ positions, orders }: { positions: EnginePosition[]; orders: Eng
         )
       })}
       {orders.map((order) => {
-        const name = order.role ? roleName(order.role) : order.orderType
+        const name = order.role ? roleName(order.role) : orderTypeName(order.orderType)
         const side = order.orderSide === 'SELL' ? t`卖` : t`买`
         const trigger = order.triggerPrice ?? order.price
         return (
