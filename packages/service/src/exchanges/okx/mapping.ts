@@ -28,6 +28,8 @@ export type OkxMeta = {
   lotSz?: number
   /** 最小下单量（minSz，单位同 lotSz）。 */
   minSz?: number
+  /** 最小价位（tickSz）有几位小数。 */
+  priceDecimals?: number
 }
 
 /** 数量换成基础币：sz 是 OKX 给的数量（现货基础币、永续张数），price 是那一笔 / 那一档的价格。 */
@@ -111,6 +113,7 @@ export function toInstrument(raw: OkxInstrument): { instrument: Instrument; meta
       inverse,
       ...(lot === null ? {} : { lotSz: lot }),
       ...(min === null ? {} : { minSz: min }),
+      priceDecimals: decimals(raw.tickSz),
     },
   }
 }

@@ -54,7 +54,9 @@ export type Metric = HealthRule['metric']
 /** 默认阈值：错误 3 次沿用这张表单原来的默认；延迟 800 毫秒是起步值，没有实测出处（待定，跟规则一起调）。 */
 export const DEFAULT_THRESHOLD: Record<Metric, number> = { errors: 3, latencyP95: 800 }
 
-export const metricName = (metric: Metric): string => (metric === 'errors' ? t`错误次数` : t`延迟 p95`)
+/** 引擎的「延迟」样本其实是前后两帧隔多久（monitor.ts），别的才是行情到达延迟：分开叫。 */
+export const metricName = (metric: Metric, target: string): string =>
+  metric === 'errors' ? t`错误次数` : target === 'engine' ? t`帧间隔 p95` : t`延迟 p95`
 export const metricUnit = (metric: Metric): string => (metric === 'errors' ? t`次` : t`毫秒`)
 
 type Parsed = { ok: true; value: number } | { ok: false; reason: string }
@@ -73,9 +75,10 @@ function positive(text: string, integer: string | null): Parsed {
 export const parseThreshold = (text: string, metric: Metric): Parsed =>
   positive(text, metric === 'errors' ? t`错误次数要填整数` : null)
 
-/** 规则的人话名：「所有实例 · 5 分钟内错误 ≥ 3 次」「引擎 · 延迟 p95 ≥ 800 毫秒」。服务限 100 字，超了截断。 */
-export function ruleName(label: string, metric: Metric, threshold: number): string {
-  const condition = metric === 'errors' ? t`5 分钟内错误 ≥ ${threshold} 次` : t`延迟 p95 ≥ ${threshold} 毫秒`
+/** 规则的人话名：「所有实例 · 5 分钟内错误 ≥ 3 次」「引擎 · 帧间隔 p95 ≥ 800 毫秒」。服务限 100 字，超了截断。 */
+export function ruleName(target: string, label: string, metric: Metric, threshold: number): string {
+  const condition =
+    metric === 'errors' ? t`5 分钟内错误 ≥ ${threshold} 次` : t`${metricName(metric, target)} ≥ ${threshold} 毫秒`
   return `${label} · ${condition}`.slice(0, NAME_MAX)
 }
 

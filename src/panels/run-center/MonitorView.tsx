@@ -253,7 +253,7 @@ function InstanceDiagnostics({ view, failed }: { view: View; failed: boolean }) 
       </span>
       {stale && <span className="kc-mon-bad">{t`监控快照已过期`}</span>}
       {unsynced > 0 && <span className="kc-mon-bad">{t`未同步 ${unsynced}`}</span>}
-      {!stale && !unsynced && instances.length > 0 && <span>{unknown ? t`同步待核实` : t`已同步`}</span>}
+      {!stale && !unsynced && instances.length > 0 && <span>{unknown ? t`仓位待核实` : t`仓位方向一致`}</span>}
       {errors > 0 && <span className="kc-mon-bad">{t`5 分钟错误 ${errors}`}</span>}
       {instances.length > 0 && <span>{t`实例诊断`}</span>}
     </span>
@@ -310,9 +310,9 @@ function Instances({ instances, engineIdle }: { instances: readonly Instance[]; 
             {t`未同步`}
           </span>
         ) : row.sync.state === 'synced' ? (
-          t`已同步`
+          <span title={t`只核对了这个实例自己的方向，数量没有核对`}>{t`方向一致`}</span>
         ) : (
-          dash
+          <span title={t`这一帧里没有认到这个实例的策略，不能当作对得上`}>{t`待核实`}</span>
         ),
     },
     {
@@ -387,7 +387,8 @@ function Overview({ view, showInstances }: { view: View; showInstances: boolean 
     id: item.id,
     name: item.id === 'engine' ? t`引擎` : item.name,
     state: item.state === 'down' ? 'error' : item.state === 'unknown' ? 'offline' : item.stale ? 'degraded' : 'ok',
-    latencyMs: item.state === 'unknown' ? null : (item.latency?.p50 ?? null),
+    // 引擎这一项量的是前后两帧隔多久，不是延迟：连接那一列不写，下面的指标里叫帧间隔。
+    latencyMs: item.state === 'unknown' || item.id === 'engine' ? null : (item.latency?.p50 ?? null),
     lastBeat: item.state === 'unknown' ? null : item.lastBeatAt,
     detail: item.reason,
   }))
@@ -420,7 +421,7 @@ function Overview({ view, showInstances }: { view: View; showInstances: boolean 
       symbol: t`品种`,
       status: t`状态`,
       position: t`仓位（引擎原量）`,
-      pnl: t`今日盈亏`,
+      pnl: t`今日盈亏（不含隔夜仓）`,
       quota: t`回撤占线`,
       lastTrade: t`最近成交`,
       actions: t`操作`,
@@ -455,7 +456,7 @@ function Overview({ view, showInstances }: { view: View; showInstances: boolean 
                   label: links[index]!.name,
                   value: milliseconds(component.latency?.p95),
                   unit: t`毫秒`,
-                  note: t`延迟 P95`,
+                  note: component.id === 'engine' ? t`帧间隔 P95` : t`延迟 P95`,
                   series: [],
                   sparkLabel: t`没有历史序列`,
                 },

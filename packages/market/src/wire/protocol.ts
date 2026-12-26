@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
+import { tradeArchiveInputSchema } from './trade-archive.ts'
 import { datasetSpecSchema } from './dataset.ts'
 import type { Message, Text } from './message.ts'
 import type { Role } from './trading.ts'
@@ -104,6 +105,8 @@ const capabilitySchema = z.object({
   intervals: intervalsSchema.optional(),
   /** 只在 bars 上：true 是能按比例口径给前、后复权的柱（bars.get / bars.subscribe 收 adjust）；不写就是不支持，前端不出复权开关。 */
   adjust: z.boolean().optional(),
+  /** 只在 trades 上：true 是本机存着逐笔，能直接要足迹柱与覆盖情况（tradeBars.get、tradeCoverage.get，#1786）。 */
+  archive: z.boolean().optional(),
 })
 export type Capability = z.infer<typeof capabilitySchema>
 
@@ -234,6 +237,9 @@ export const OPS = {
   // 本机服务存的历史（决策记录 0045，取代 0033 的块缓存与它的上限）：看占用、清空（只清本地仓库）。只给 ui：这是用户在设置里做的事，Agent 不碰。回 HistoryCacheStatus。
   'historyCache.get': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
   'historyCache.clear': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
+  // 逐笔存档（#1786）：录哪些品种、留几天、最多占多少，和现在的进度、缺口、占用。同上只给 ui。
+  'tradeArchive.get': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
+  'tradeArchive.set': { kind: 'request', capability: null, roles: ['ui'], params: tradeArchiveInputSchema },
   // 强平常驻订阅（#1995）：界面把自选与工作区里的永续品种全量交给本机服务，服务常驻订阅它们的强平流并存档（面板关了也在攒）。
   // 只给 ui；回 { watching }（实际订了几个，超过上限的被截掉）。
   'derivatives.watch': {
@@ -261,6 +267,26 @@ export const OPS = {
       .strict(),
   },
   'trades.get': { kind: 'request', capability: 'trades', params: z.object(historyShape).strict() },
+  // 存着的逐笔（#1786）：覆盖到哪儿、建好的时间柱（带价位明细，trade-archive.ts 的 WireBar）。这个品种没有在存时回 null。
+  'tradeCoverage.get': {
+    kind: 'request',
+    capability: 'trades',
+    params: z.object({ ...sourceShape, symbol: text(64), start: finite, end: finite }).strict(),
+  },
+  'tradeBars.get': {
+    kind: 'request',
+    capability: 'trades',
+    params: z
+      .object({
+        ...sourceShape,
+        symbol: text(64),
+        ms: z.number().int().positive().max(86_400_000),
+        tickSize: finite.positive(),
+        start: finite,
+        end: finite.optional(),
+      })
+      .strict(),
+  },
   'trades.subscribe': {
     kind: 'stream',
     capability: 'trades',

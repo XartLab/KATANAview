@@ -39,9 +39,10 @@ import {
 import { classifyEmpty } from './calendar.ts'
 import { OUTCOME_SUFFIX, encodeOutcome, readOutcome, type FetchRecord, type RecordedOutcome } from './fetch-outcome.ts'
 import { acquireLock, type WarehouseLock } from './lock.ts'
+import { createTradesStore, type TradesStore } from './trades-store.ts'
 
 // 本地数据仓库（决策记录 0045，#1623）：行情落在数据目录下的 DBN 文件里，服务读它、写它，断网也能看已存的。
-// 这一版只有 K 线（ohlcv-*），逐笔与盘口下一票。磁盘上的文件是唯一的真相：覆盖区间（取过哪些时间段，含「取过但没有数据」）、
+// 这里是 K 线（ohlcv-*），逐笔在 trades-store.ts（同一个目录、同一把锁），盘口以后。磁盘上的文件是唯一的真相：覆盖区间（取过哪些时间段，含「取过但没有数据」）、
 // 缺口、最后一根的位置全从各帧的索引帧里读出来，内存里的只是缓存，丢了可以重建。
 //
 // 读分两条路：readColumns 是快路径，按帧解压后直接读成 TypedArray（列式），不给每条记录造 bigint 或对象，图表、回放、批量回补、缺口检测走它；
@@ -111,10 +112,12 @@ export type UpdateResult = {
 }
 
 export type Warehouse = {
-  /** 拿不到写入锁：只读。 */
+  /** 拿不到写入锁：只读。占着锁的进程退出后会接手，那时变成假。 */
   readonly readOnly: boolean
   /** 这个目录以前没有仓库（刚建的）：调用方据此清掉旧的历史缓存。 */
   readonly firstStart: boolean
+  /** 逐笔（#1786）：同一个仓库目录与写入锁。 */
+  readonly trades: TradesStore
   readColumns(query: Series & { start: bigint; end: bigint }): Promise<OhlcvColumns>
   read(query: Series & { start: bigint; end: bigint }): Promise<RecordOf<OhlcvSchemaName>[]>
   /** 取过的区间（并集，升序，不含暂定帧）。 */
@@ -153,8 +156,13 @@ export type OpenOptions = {
    * 与「拿不到锁的只读」同一套读路径，区别是它从不碰磁盘上的任何东西，所以服务正开着、写着的时候也能读。
    */
   readOnly?: boolean
+  /** 拿不到锁时多久再试一次（毫秒；测试注入）。 */
+  takeOverMs?: number
   log?: (message: string, error?: unknown) => void
 }
+
+/** 占着锁的进程退出后多久内接手：10 秒，只读一个几十字节的文件。 */
+const TAKE_OVER_MS = 10_000
 
 export class WarehouseVersionError extends Error {
   constructor(found: string) {
@@ -195,10 +203,10 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
   )
   if (found !== null && found !== LAYOUT_VERSION) throw new WarehouseVersionError(found)
 
-  const lock: WarehouseLock | null = explicitReadOnly
+  let lock: WarehouseLock | null = explicitReadOnly
     ? null
     : await acquireLock(join(dir, '.lock'), (message) => log?.(message))
-  const readOnly = lock === null
+  let readOnly = lock === null
   if (readOnly) {
     if (!explicitReadOnly) log?.(`仓库的写入锁被别的进程占着，这个进程只读：${join(dir, '.lock')}`)
   } else {
@@ -237,6 +245,29 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
       return run(handle, scan)
     })
   }
+
+  const trades = createTradesStore({ dir, readOnly: () => readOnly, now, log })
+
+  // 占着锁的进程退出了就接手（同一数据目录开过两个服务、先开的先关）：从此由这个进程写。
+  let taking: Promise<void> | null = null
+  const takeOver = async () => {
+    const got = await acquireLock(join(dir, '.lock'), (message) => log?.(message)).catch(() => null)
+    if (!got) return
+    lock = got
+    clearInterval(takeOverTimer)
+    await rm(tmpDir(dir), { recursive: true, force: true }).catch(() => {})
+    // 那个进程写过的，内存里的逐笔索引不知道：重新扫。K 线的索引按文件大小与时间校验，不用管。
+    trades.forget()
+    readOnly = false
+    log?.(`占着仓库写入锁的进程退出了，由这个进程接着写：${dir}`)
+  }
+  const takeOverTimer =
+    readOnly && !explicitReadOnly
+      ? setInterval(() => {
+          taking ??= takeOver().finally(() => (taking = null))
+        }, options.takeOverMs ?? TAKE_OVER_MS)
+      : undefined
+  takeOverTimer?.unref()
 
   const seriesDir = ({ schema, instrument }: Series) => filePath(dir, schema, instrument, 'x').replace(/[^/\\]+$/, '')
   async function partitionFiles(series: Series): Promise<string[]> {
@@ -519,8 +550,11 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
   }
 
   return {
-    readOnly,
+    get readOnly() {
+      return readOnly
+    },
     firstStart: found === null,
+    trades,
     readColumns,
     async read(query) {
       return columnsToRecords(query.schema, query.instrument, await readColumns(query))
@@ -560,7 +594,7 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
           if (files.length === 0) continue
           const latest = await withScan(
             join(seriesDir(series), files[files.length - 1]),
-            async (_h, scan) => scan.frames.findLast(isClosed)?.source,
+            async (_h, scan) => scan.frames.filter(isClosed).at(-1)?.source,
           )
           out.push({ ...series, source: latest ?? undefined })
         }
@@ -571,12 +605,17 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     async clear() {
       if (readOnly) return
       await Promise.all(tails.values())
+      await trades.idle()
       await rm(dataDir(dir), { recursive: true, force: true })
       await mkdir(dataDir(dir), { recursive: true, mode: 0o700 })
       scans.clear()
+      trades.forget()
     },
     async close() {
+      clearInterval(takeOverTimer)
+      await taking
       await Promise.all(tails.values())
+      await trades.idle()
       await lock?.release()
     },
   }

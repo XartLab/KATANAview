@@ -71,9 +71,14 @@ export function IntervalInputDialog({
   )
 }
 
-/** 预填的字不要被选中，也不要让光标落在开头：接着敲就是接在后面。 */
+/**
+ * 预填的字不要被选中，也不要让光标落在开头：接着敲就是接在后面。
+ * 打开对话框的焦点逻辑会在 focus 事件之后再把框里的字全选（实测 sel 0-1），所以等它做完再放一次；
+ * 不放的话 `15` 里的 `5` 会顶掉预填的 `1`。
+ */
 const putCaretAtEnd = (event: FocusEvent<HTMLInputElement>) => {
   const input = event.currentTarget
-  const end = input.value.length
-  input.setSelectionRange(end, end)
+  const place = () => input.setSelectionRange(input.value.length, input.value.length)
+  place()
+  queueMicrotask(place)
 }

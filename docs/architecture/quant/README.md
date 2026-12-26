@@ -10,7 +10,7 @@
 2. **容器图**　浏览器组织工作区。本机服务承接脚本回测，转发行情和执行请求。模拟引擎负责托管实例和撮合。
 3. **组件图**　研究区把待确认的参数交给运行区，把脚本回测请求交给本机服务。这两条线靠得很近，点箭头可以核对起点和终点。成交复盘同时读取实例回报和台账明细。交易台账在图中指浏览器查账能力，图不规定物理存储位置。
 
-[结构源文件](structure/workspaces.c4) · [原始需求与归属](requirements.md) · [运行规则](contract/katana.browser.run.vdmsl) · [复盘规则](contract/katana.browser.review.vdmsl)
+[结构源文件](structure/workspaces.c4) · [原始需求与归属](requirements.md) · [运行规则](contract/katana.browser.run.vdmsl) · [复盘规则](contract/katana.browser.review.vdmsl) · [运行记录规则](contract/katana.service.history.vdmsl)
 
 ## 用一笔交易读懂边界
 
@@ -34,6 +34,8 @@
 - **跨合约同号（#3163）。** 同账户同实例的 BTC 和 ETH 复用客户单号、成交号时，按合约与客户单号选择 BTC，只计入 BTC 的 0.1 USDT，不计 ETH 的 9 USDT。按外部快照复现，未确认引擎会主动产生该组合。
 - **额度恢复仍有缺口（2026-12-26）。** 在隔离进程中，以持仓 0、买入 2、持仓上限 1 调用实例检查。正常返回 max_position。让 createInstanceBudgets 读盘失败后再观察运行实例，得到空额度，checkEngineOrder 返回 null。只验证了实例这一关，账户风控和全局锁另行生效。对照 [#3197](https://github.com/XartLab/KATANAview/pull/3197) 时需单独验证重启后首次加仓、只减仓和额度恢复。
 - [需求](requirements.md)中，REQ-1 至 REQ-3 延续 [#3082](https://github.com/XartLab/KATANAview/issues/3082)。REQ-4、REQ-6 取自[运行 E07、E01](../../product/ard/05-execution.md)，REQ-5 取自[复盘 C03](../../product/ard/07-review.md)。约束由模型检查，运行效果仍按[工作区](../../product/ard/01-workspace.md)、[研究](../../product/ard/04-research.md)、运行和复盘的验收动作确认。
+
+- **运行记录实测（2026-12-26）。** 用 OKX 公开行情加本机模拟撮合起真引擎，走过暂停、恢复、回撤碰线、强杀重启引擎、重启服务。暂停和恢复比引擎日志晚 16 毫秒和 6 毫秒，拒单晚不到 0.5 秒，引擎重启后约 1.5 秒重新有依据，断开的 75 秒标成「收不到引擎」。REQ-7 至 REQ-11 的需求取自用户同日同意的运行时间带。
 
 ## 在本机重现
 
