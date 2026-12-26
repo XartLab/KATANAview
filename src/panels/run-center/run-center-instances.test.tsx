@@ -513,6 +513,13 @@ describe('引擎锁 (engine.locks)', () => {
     expect(button(render(withLocks([lock]), false, {}, { receivedAt: 0 }))).toMatch(DISABLED_ATTR)
   })
 
+  it('交易锁锁着时按钮是灰的，旁边写明先解开哪把锁', () => {
+    const html = render(withLocks([lock]), true)
+    expect(button(html)).toMatch(DISABLED_ATTR)
+    expect(html).toContain('先解开顶栏的交易锁')
+    expect(render(withLocks([lock]))).not.toContain('先解开顶栏的交易锁')
+  })
+
   it('老引擎不报锁：什么都不画', () => {
     expect(button(render(withLocks()))).toBeUndefined()
     expect(button(render(withLocks([])))).toBeUndefined()

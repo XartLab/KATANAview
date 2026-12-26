@@ -514,6 +514,10 @@ msgstr "停止记号"
 msgid "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
 msgstr "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
 
+#: src/panels/run-center/EngineLocks.tsx
+msgid "先解开顶栏的交易锁"
+msgstr "先解开顶栏的交易锁"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "入场"

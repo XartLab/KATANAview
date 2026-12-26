@@ -223,6 +223,9 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
     async release(input) {
       try {
         const [body] = await request(link, 'engine.lock.release', input)
+        // 服务的兜底拒绝是给日志看的英文，换成界面同一句话。
+        if ((body as { error?: unknown } | null)?.error === 'trading_locked')
+          return { ok: false, message: t`先解开顶栏的交易锁` }
         return asStopResult(body)
       } catch (error) {
         return failure(error)

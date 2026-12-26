@@ -514,6 +514,10 @@ msgstr "Stop marker"
 msgid "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
 msgstr "Send the bot a message in Telegram first, then press the button below."
 
+#: src/panels/run-center/EngineLocks.tsx
+msgid "先解开顶栏的交易锁"
+msgstr "Unlock the trading lock in the top bar first"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "入场"

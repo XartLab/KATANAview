@@ -252,7 +252,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       </header>
       <StopLine state={state.stop} />
       {snapshot && <DrawdownGate gate={snapshot.engine.drawdownGate} current={engineCurrent} />}
-      {snapshot && <EngineLocks locks={snapshot.engine.locks} store={store} current={engineCurrent} />}
+      {snapshot && <EngineLocks locks={snapshot.engine.locks} store={store} current={engineCurrent} locked={locked} />}
       {research && !canAttach && (
         <p className="kc-run-note is-warn" role="status">
           {research.strategyId} · {research.version} · {locked ? t`交易已锁定` : t`等待引擎就绪`}

@@ -13,11 +13,14 @@ export function EngineLocks({
   locks,
   store,
   current,
+  locked,
 }: {
   locks: EngineLock[] | undefined
   store: EngineStore
   /** 快照是不是眼下的。 */
   current: boolean
+  /** 全局交易锁锁着：解锁放开加仓，同恢复实例一样不让点。 */
+  locked: boolean
 }) {
   const { t } = useLingui()
   const [seen, setSeen] = useState<EngineLock | null>(null)
@@ -38,7 +41,7 @@ export function EngineLocks({
           <LockText lock={lock} />
           <Button
             size="sm"
-            disabled={!current || !lock.releasable || pending}
+            disabled={!current || !lock.releasable || pending || locked}
             onClick={() => {
               setRefusal(null)
               setSeen(lock)
@@ -46,6 +49,7 @@ export function EngineLocks({
           >
             {t`解锁…`}
           </Button>
+          {locked && <span className="kc-run-note-inline">{t`先解开顶栏的交易锁`}</span>}
         </div>
       ))}
       {refusal && (
@@ -53,7 +57,16 @@ export function EngineLocks({
           {refusal}
         </p>
       )}
-      {seen && <ReleaseDialog seen={seen} store={store} current={current} onClose={() => setSeen(null)} onSend={send} />}
+      {seen && (
+        <ReleaseDialog
+          seen={seen}
+          store={store}
+          current={current}
+          locked={locked}
+          onClose={() => setSeen(null)}
+          onSend={send}
+        />
+      )}
     </>
   )
 }
@@ -81,12 +94,14 @@ function ReleaseDialog({
   seen,
   store,
   current,
+  locked,
   onClose,
   onSend,
 }: {
   seen: EngineLock
   store: EngineStore
   current: boolean
+  locked: boolean
   onClose: () => void
   onSend: (lock: EngineLock, reason: string) => void
 }) {
@@ -112,7 +127,7 @@ function ReleaseDialog({
         <>
           {/* 默认焦点在取消上：回车不会解锁。 */}
           <Button autoFocus onClick={onClose}>{t`取消`}</Button>
-          <Button variant="danger" disabled={!current || changed} onClick={confirm}>
+          <Button variant="danger" disabled={!current || changed || locked} onClick={confirm}>
             {t`确认解锁`}
           </Button>
         </>
@@ -120,6 +135,11 @@ function ReleaseDialog({
     >
       <div className="kc-run-confirm">
         <LockText lock={seen} />
+        {locked && (
+          <p className="kc-run-warn" role="alert">
+            {t`先解开顶栏的交易锁`}
+          </p>
+        )}
         {changed && (
           <p className="kc-run-warn" role="alert">
             <Trans>锁的内容变了，没有发送。关掉后看最新的再确认。</Trans>

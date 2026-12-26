@@ -7158,6 +7158,10 @@ msgstr "First see what data is needed, then decide which tool to call."
 msgid "先联动：给这个面板和图表选同一个联动组（左上角的圆点）"
 msgstr "Link first: give this panel and the chart the same link group (the dot at the top left)"
 
+#: src/connections/service/engine.ts
+msgid "先解开顶栏的交易锁"
+msgstr "Unlock the trading lock in the top bar first"
+
 #: src/connections/agent/agent-permissions.ts
 msgid "先问"
 msgstr "Ask first"
