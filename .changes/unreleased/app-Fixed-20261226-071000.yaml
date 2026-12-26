@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**An instance's drawdown now prices closed trades from their fills.** Before, a trade closed after a price gap or a dropped connection was counted at its last known profit, and a trade opened and closed between two updates was missed."
+time: 2026-12-26T07:10:00.000000+08:00

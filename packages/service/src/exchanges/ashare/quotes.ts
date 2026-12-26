@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A 股的实时行情（能力 quotes）：腾讯行情快照，所有订阅共用一个轮询（订的品种合起来，每 50 个一批），盘中 5 秒一轮、收盘后 5 分钟一轮。
+// A 股的实时行情（能力 quotes）：同一个来源的所有订阅共用一个轮询（订的品种合起来，每 50 个一批），盘中 5 秒一轮、收盘后 5 分钟一轮。
 // 订阅时先推一次（马上跑一轮），之后每轮有变化的才推给订了它的。行情带交易所口径的昨收（涨跌停的基准，Quote24h.prevClose）
 // 与涨跌停价（Quote24h.limitUp / limitDown，腾讯第 47、48 位；2026-11-23 实测 159915 创业板ETF 昨收 2.230、涨停 2.676、
 // 跌停 1.784，是 ±20%）。两位有一位空或 0 就不带，界面回到规则表算，不当成不设涨跌幅：哪类票会给空没实测到（新股上市头几天
@@ -15,8 +15,7 @@ import { marketHours } from './periods.ts'
 import { parseRef, tencentSymbol, type AshareSymbol } from './symbols.ts'
 import { QUOTE_BATCH, type Tencent } from './tencent.ts'
 
-export type QuotesOptions = {
-  tencent: Tencent
+type PollOptions = {
   now?: () => number
   /** 盘中间隔与实时行情开关；不给就是默认的 5 秒、开着。 */
   polling?: PollingSettings
@@ -41,14 +40,39 @@ const sameQuote = (a: Quote24h, b: Quote24h) =>
   a.limitUp === b.limitUp &&
   a.limitDown === b.limitDown
 
-export function createQuotes(options: QuotesOptions) {
+export function createQuotes(options: PollOptions & { tencent: Tencent }) {
+  return pollQuotes(options, async (batch, signal) => {
+    const quotes = await options.tencent.quotes(
+      batch.map(([, symbol]) => symbol),
+      signal,
+    )
+    const out = new Map<string, Quote24h>()
+    for (const [ref, symbol] of batch) {
+      const found = quotes.get(tencentSymbol(symbol))
+      if (found)
+        out.set(ref, {
+          last: found.last,
+          changePercent: found.changePercent,
+          quoteVolume: found.quoteVolume,
+          prevClose: found.prevClose,
+          ...(found.limitUp && found.limitDown ? { limitUp: found.limitUp, limitDown: found.limitDown } : {}),
+        })
+    }
+    return out
+  })
+}
+
+export function pollQuotes(
+  options: PollOptions,
+  fetchBatch: (batch: readonly [string, AshareSymbol][], signal: AbortSignal) => Promise<ReadonlyMap<string, Quote24h>>,
+) {
   const now = options.now ?? Date.now
   const polling = options.polling ?? pollingOf(createRefreshStore())
   const idleMs = options.idleMs ?? 300_000
   const subscriptions = new Set<Subscription>()
   const board = new Map<string, Quote24h>()
   let timer: ReturnType<typeof setTimeout> | undefined
-  let running = false
+  let running: AbortController | undefined
   let again = false
   let enabled = polling.enabled()
 
@@ -70,7 +94,7 @@ export function createQuotes(options: QuotesOptions) {
       again = true
       return
     }
-    running = true
+    running = new AbortController()
     clearTimeout(timer)
     const wanted = new Map<string, AshareSymbol>()
     for (const subscription of subscriptions)
@@ -84,24 +108,18 @@ export function createQuotes(options: QuotesOptions) {
     for (let index = 0; index < symbols.length; index += QUOTE_BATCH) {
       const batch = symbols.slice(index, index + QUOTE_BATCH)
       try {
-        const quotes = await options.tencent.quotes(batch.map(([, symbol]) => symbol))
-        for (const [ref, symbol] of batch) {
-          const found = quotes.get(tencentSymbol(symbol))
-          if (!found) continue
+        const quotes = await fetchBatch(batch, running.signal)
+        for (const [ref] of batch) {
+          const quote = quotes.get(ref)
+          if (!quote) continue
           received.add(ref)
-          const quote: Quote24h = {
-            last: found.last,
-            changePercent: found.changePercent,
-            quoteVolume: found.quoteVolume,
-            prevClose: found.prevClose,
-            ...(found.limitUp && found.limitDown ? { limitUp: found.limitUp, limitDown: found.limitDown } : {}),
-          }
           const before = board.get(ref)
           if (before && sameQuote(before, quote)) continue
           board.set(ref, quote)
           changed.add(ref)
         }
       } catch (error) {
+        if (running.signal.aborted) break
         options.log?.('A 股实时行情这一批没取到', error)
       }
     }
@@ -122,7 +140,7 @@ export function createQuotes(options: QuotesOptions) {
       subscription.fresh = false
       if (picked.size > 0) subscription.onQuotes(picked)
     }
-    running = false
+    running = undefined
     if (again) {
       again = false
       return round()
@@ -141,7 +159,10 @@ export function createQuotes(options: QuotesOptions) {
       void round()
       return () => {
         subscriptions.delete(subscription)
-        if (subscriptions.size === 0) clearTimeout(timer)
+        if (subscriptions.size === 0) {
+          clearTimeout(timer)
+          running?.abort()
+        }
       }
     },
   }

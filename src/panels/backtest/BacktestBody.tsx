@@ -204,7 +204,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           <BacktestRules ctx={ctx} />
         </div>
       )}
-      {restricted && run.status.kind === 'done' && (
+      {restricted && !outdated && run.status.kind === 'done' && (
         <p className="kc-backtest-note">{t`离场规则和滑点仅用于回测。清除后重新回测才能启动。`}</p>
       )}
       {expanded &&
@@ -212,8 +212,9 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         (handoff && basis ? (
           <div className="kc-backtest-basis">
             <p>{basis}</p>
-            <p>{t`v${handoff.version} · ${run.initialCapital} USDT · 只做多 · 回看 ${handoff.params.lookback} 根 · 波动窗口 ${handoff.params.vol_window} 根 · 目标波动率 ${percent(Number(handoff.params.vol_target))} · 杠杆上限 ${handoff.params.max_leverage} 倍`}</p>
+            <p>{t`${run.initialCapital} USDT · 只做多 · 回看 ${handoff.params.lookback} 根 · 波动窗口 ${handoff.params.vol_window} 根 · 目标波动率 ${percent(Number(handoff.params.vol_target))} · 杠杆上限 ${handoff.params.max_leverage} 倍`}</p>
             <p>{t`回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。`}</p>
+            <p>{t`规则跟引擎策略 ${handoff.strategyId}（版本 ${handoff.checked.version}）逐根对过仓位。启动时用引擎现在的版本，策略说明或参数变了会先列出来等你确认。`}</p>
           </div>
         ) : (
           run.status.kind === 'done' &&

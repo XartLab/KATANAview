@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**The A-share board reads more naturally and lines up better.** Six tools have shorter Chinese names, their sentences and legends are rewritten, tabs keep their names in narrow tiles, and text shares one left edge. Data a source never had is no longer marked as stalled. (#3124)'
+time: 2026-12-26T08:00:00.0000000+08:00

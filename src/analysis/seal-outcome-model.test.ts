@@ -17,7 +17,7 @@ const stocks = outcomeStocks({
   limitDown: [{ symbol: 'c', name: 'c', industry: '地产' }],
 })
 
-describe('打板赚不赚的数', () => {
+describe('打板盈亏的数', () => {
   it('在涨停价上买：昨天的看今天涨跌幅，今天还封着的是 0，炸了的是现价离涨停价多少', () => {
     expect(stocks.map((stock) => [stock.code, stock.when, Math.round(stock.gain * 10) / 10, stock.held])).toEqual([
       ['a', 'prev', 10, true],

@@ -60,7 +60,7 @@ export const DATASET_TRUST = {
   'cn.events': { trust: 'external', name: msg`A 股事件日历` },
   'cn.auction': { trust: 'platform', name: msg`集合竞价` },
   'cn.auctionQueue': { trust: 'platform', name: msg`竞价涨停挂单` },
-  'cn.nearLimit': { trust: 'platform', name: msg`快要封板的票` },
+  'cn.nearLimit': { trust: 'platform', name: msg`临近涨停` },
   // 盘面补齐（#2167）：区间涨跌、RPS、百日新高、情绪走势是本机存档算出来的数；板块成分的简称与板块名是上游给的行情数据，同别的行情表。
   'cn.periodRank': { trust: 'platform', name: msg`区间涨跌` },
   'cn.rps': { trust: 'platform', name: msg`RPS 相对强度` },

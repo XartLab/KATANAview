@@ -28,7 +28,7 @@ export const cnLadderReplay = (): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`左边是昨天涨停、今天还没接上的，和今天炸了的。封板率 = 封住 ÷（封住 + 炸着）。封单额只有最新的，往回拖时不写。`,
+      text: t`左边是昨天涨停、今天还没封住的，以及今天炸板的。封板率 = 封住 ÷（封住 + 炸板）。封单额只有最新值，回看时不显示。`,
     },
   ],
 })

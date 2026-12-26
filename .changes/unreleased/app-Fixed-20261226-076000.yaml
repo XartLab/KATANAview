@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**An engine restart no longer changes an instance's drawdown.** Before, a rounded entry price could count the same loss twice. A realized loss that restarts from zero, or an old fill that arrives late, no longer changes the drawdown either."
+time: 2026-12-26T07:55:00.000000+08:00

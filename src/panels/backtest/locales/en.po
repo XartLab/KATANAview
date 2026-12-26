@@ -25,6 +25,15 @@ msgstr ""
 msgid "{0} · 1 分钟 · {1} 至 {2}（{3}）· 不复权"
 msgstr "{0} · 1 min · {1} to {2} ({3}) · Unadjusted"
 
+#. placeholder {0}: run.initialCapital
+#. placeholder {1}: handoff.params.lookback
+#. placeholder {2}: handoff.params.vol_window
+#. placeholder {3}: percent(Number(handoff.params.vol_target))
+#. placeholder {4}: handoff.params.max_leverage
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} USDT · 只做多 · 回看 {1} 根 · 波动窗口 {2} 根 · 目标波动率 {3} · 杠杆上限 {4} 倍"
+msgstr ""
+
 #. placeholder {0}: analysis.strategy.periods
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 个交易日"
@@ -236,16 +245,6 @@ msgstr "Sells held by T+1 (deferred)"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "T+1：当天买的当天不能卖"
 msgstr "T+1: shares bought today can't be sold today"
-
-#. placeholder {0}: handoff.version
-#. placeholder {1}: run.initialCapital
-#. placeholder {2}: handoff.params.lookback
-#. placeholder {3}: handoff.params.vol_window
-#. placeholder {4}: percent(Number(handoff.params.vol_target))
-#. placeholder {5}: handoff.params.max_leverage
-#: src/panels/backtest/BacktestBody.tsx
-msgid "v{0} · {1} USDT · 只做多 · 回看 {2} 根 · 波动窗口 {3} 根 · 目标波动率 {4} · 杠杆上限 {5} 倍"
-msgstr "v{0} · {1} USDT · Long only · Lookback {2} · Volatility window {3} · Target volatility {4} · Max leverage {5}x"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
@@ -1789,6 +1788,12 @@ msgstr "Watch out"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "规则与口径"
 msgstr "Rules and basis"
+
+#. placeholder {0}: handoff.strategyId
+#. placeholder {1}: handoff.checked.version
+#: src/panels/backtest/BacktestBody.tsx
+msgid "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时用引擎现在的版本，策略说明或参数变了会先列出来等你确认。"
+msgstr "Positions were checked bar by bar against engine strategy {0} (version {1}). Starting uses the engine's current version; changes to its description or parameters are listed for you to confirm first."
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "计入成本"

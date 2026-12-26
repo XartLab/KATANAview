@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**The drawdown stop now stays on when the engine is slow to confirm the pause.** Before, a late or failed confirmation cleared the stop, so the instance could run again after an engine restart. A refused pause is now retried every few seconds."
+time: 2026-12-26T07:00:00.000000+08:00

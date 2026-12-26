@@ -20,7 +20,7 @@ export function TileInfo({ name, note, queries }: { name: string; note: string; 
   const warning = {
     error: t`没取到`,
     fallback: t`备用来源`,
-    absent: t`有的数据没有`,
+    absent: t`部分数据不提供`,
     incomplete: t`数据不全`,
   }
   return (

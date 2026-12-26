@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Starting a strategy from a backtest asks for confirmation only when its description or parameters changed.** An engine build with a new version but the same description shows a note instead."
+time: 2026-12-26T07:40:00.000000+08:00

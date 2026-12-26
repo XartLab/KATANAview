@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**A missing fill no longer erases a loss from an instance's drawdown.** When the fills do not explain the position the engine reports, the earlier loss stays counted, so the drawdown stop may trigger sooner."
+time: 2026-12-26T07:20:00.000000+08:00
