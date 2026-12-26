@@ -20,6 +20,7 @@ import type {
   EngineIntervention,
   EngineOrder,
   EngineSnapshot,
+  EngineLock,
   EngineStrategy,
 } from '@katanaview/market/wire/engine'
 import type { ParamProperty, ParamsSchema } from '@katanaview/market/wire/engine-params'
@@ -654,4 +655,10 @@ export type EngineProcessPhase = 'off' | 'starting' | 'running' | 'restarting' |
 export function engineProcessPhase(on: boolean, row: { link: string } | null): EngineProcessPhase {
   if (!on) return 'off'
   return row?.link === 'running' || row?.link === 'failed' || row?.link === 'restarting' ? row.link : 'starting'
+}
+
+/** 最新一帧里还是不是人看到的那把锁：token、why、effect 有一个变了就不是了。变了回 null。 */
+export function sameLock(seen: EngineLock, latest: readonly EngineLock[] | undefined): EngineLock | null {
+  const now = latest?.find((item) => item.lock === seen.lock && item.id === seen.id)
+  return now && now.token === seen.token && now.why === seen.why && now.effect === seen.effect ? now : null
 }

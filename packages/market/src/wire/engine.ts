@@ -34,6 +34,14 @@ export function stopReason(reason: string | undefined): string | undefined {
 }
 
 const instanceId = z.string().min(1).max(128)
+/** 引擎能从界面解的锁（k-atana#3831，快照 engine.locks）。 */
+export const ENGINE_LOCK_KINDS = ['drawdown', 'halt', 'daily_loss'] as const
+const lockKind = z.enum(ENGINE_LOCK_KINDS)
+/** 引擎写给人看的话最长收多少字符：超了截断加省略号，不让整帧、整条回执被丢掉。 */
+export const ENGINE_PROSE_MAX = 2000
+const prose = z
+  .string()
+  .transform((text) => (text.length > ENGINE_PROSE_MAX ? `${text.slice(0, ENGINE_PROSE_MAX)}…` : text))
 const instanceCommandParams = z
   .object({ id: instanceId, reason: z.string().max(ENGINE_STOP_REASON_MAX).optional() })
   .strict()
@@ -87,6 +95,19 @@ export const ENGINE_OPS = {
   },
   // 删实例：只删已停止的、从面板挂上的实例（配置文件里的由引擎拒，写明去改配置）。
   'engine.instance.remove': { kind: 'request', roles: UI, params: instanceCommandParams },
+  // 解一把锁：token 是人确认时看到的那一版，引擎对不上就拒。halt 与 daily_loss 的 id 是 null。
+  'engine.lock.release': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        lock: lockKind,
+        id: instanceId.nullable(),
+        token: z.string().min(1).max(128),
+        reason: z.string().max(ENGINE_STOP_REASON_MAX).optional(),
+      })
+      .strict(),
+  },
   // 挂策略的表单要的：引擎能挂哪些策略、每个的参数 schema、节点的账户与能交易的品种。只读。
   'engine.catalog': { kind: 'request', roles: UI, params: z.object({}).strict() },
   // 挂策略：服务按最近一次 catalog 先查（checkCreate），过了转给引擎；引擎在运行中的节点上登记启动，新实例随后几帧出现。额度由服务存。
@@ -346,7 +367,7 @@ const interventionSchema = z
     recorded_at: z.union([ms, z.string().max(64)]),
     action: name,
     source: name,
-    reason: z.string().max(2000),
+    reason: prose,
     outcome: name.optional(),
   })
   .transform((i) => {
@@ -372,7 +393,22 @@ export const engineSnapshotSchema = z
         venue: name,
         state: name,
         // 引擎为什么停着（面板停止过、要人在本机 engine --resume 才解）；没停为 null，旧引擎不带。
-        halted: z.string().max(2000).nullable().optional(),
+        halted: prose.nullable().optional(),
+        // 眼下锁着的锁（k-atana#3831）；老引擎不带。why、effect 是引擎的原话。
+        locks: z
+          .array(
+            z.object({
+              lock: lockKind,
+              id: name.nullable(),
+              why: prose,
+              effect: prose,
+              since: z.number().int().nullable(),
+              token: z.string().max(128),
+              releasable: z.boolean(),
+            }),
+          )
+          .max(500)
+          .optional(),
         ts: ms.nullable(),
         // 回撤闸（k-atana#3763）：两条线是账户回撤的百分数；missing 非空就是没有闸。老引擎不带。
         drawdown_gate: z
@@ -417,6 +453,7 @@ export const engineSnapshotSchema = z
       /** running / stopped。 */
       state: s.engine.state,
       halted: s.engine.halted ?? null,
+      ...(s.engine.locks ? { locks: s.engine.locks } : {}),
       ts: s.engine.ts,
       ...(s.engine.drawdown_gate
         ? {
@@ -457,6 +494,8 @@ export type EnginePosition = EngineSnapshot['positions'][number]
 export type EngineStrategy = EngineSnapshot['strategies'][number]
 export type EngineCatalogEntry = EngineSnapshot['catalog'][number]
 export type EngineInstance = EngineSnapshot['instances'][number]
+export type EngineLock = NonNullable<EngineSnapshot['engine']['locks']>[number]
+export type EngineLockRelease = EngineOpInput<'engine.lock.release'>
 export type EngineIntervention = NonNullable<EngineSnapshot['interventions']>[number]
 
 /** 桥对指令的回执；实例的指令把 id 原样带回（服务按 cmd 加 id 对回执）。 */
@@ -473,12 +512,13 @@ export const engineAckSchema = z.object({
     'instance.set_params',
     'instance.create',
     'instance.remove',
+    'lock.release',
   ]),
-  id: name.optional(),
+  id: name.nullish(),
   /** instance.create 成功时：新实例在节点里的编号（如 Trend-td_btc）；id 是请求里的实例名。 */
   instance: name.optional(),
   ok: z.boolean(),
-  message: z.string().max(2000).optional(),
+  message: prose.optional(),
 })
 
 // fills 分页请求 {"type":"fills","after","limit"} 的回答：引擎全部成交按 (ts_event, trade_id) 从旧到新的一页；next 为 null 是到头了。
@@ -663,6 +703,8 @@ export type EngineHost = {
   stop(reason?: string): Promise<EngineStopResult>
   /** 实例的暂停、只停开仓、恢复、停止（reason 同上）；交易锁锁着时恢复回 trading_locked，不发给引擎。 */
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineInstanceResult>
+  /** 解锁（带人看到的 token）；交易锁锁着时服务拒（trading_locked），不发给引擎。 */
+  release(input: EngineLockRelease): Promise<EngineInstanceResult>
   /** 改参数：服务先检查（checkSetParams），不过不转发。 */
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
   /** 挂策略的表单数据（问引擎的 catalog）。 */

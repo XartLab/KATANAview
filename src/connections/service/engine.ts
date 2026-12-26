@@ -11,6 +11,7 @@ import {
   type EngineCreateInput,
   type EngineCreateResult,
   type EngineInstanceCommand,
+  type EngineLockRelease,
   type EngineSetParamsResult,
   type EngineStopResult,
   type EngineView,
@@ -54,6 +55,8 @@ export type EngineStore = {
    * reason 同 stop：去空白，空的不带。
    */
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineStopResult>
+  /** 解锁一把锁（token 是人看到的那一版）。回执的原话原样带回。 */
+  release(input: EngineLockRelease): Promise<EngineStopResult>
   /** 改参数。服务先查「在暂停」与参数 schema，不过就不转发，回 `error`（not_paused / invalid_params）和说明。 */
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
   /** 改实例的额度（#1479）：收紧立刻生效，放宽进冷却（结果里带可确认和作废的时刻）。额度由服务存和校验。 */
@@ -212,6 +215,14 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       const trimmed = stopReason(reason)
       try {
         const [body] = await request(link, INSTANCE_OP[command], trimmed ? { id, reason: trimmed } : { id })
+        return asStopResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async release(input) {
+      try {
+        const [body] = await request(link, 'engine.lock.release', input)
         return asStopResult(body)
       } catch (error) {
         return failure(error)

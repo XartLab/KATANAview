@@ -124,6 +124,7 @@ const fixed = (state: EngineState): EngineStore => ({
   instance: async () => ({ ok: true }),
   setParams: async () => ({ ok: true }),
   setBudget: async () => ({ ok: true, effect: 'applied' }),
+  release: async () => ({ ok: true }),
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   create: async () => ({ ok: false as const, message: 'no create' }),

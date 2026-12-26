@@ -297,3 +297,62 @@ describe('引擎桥的客户端', () => {
     expect(engineUrlFromEnv({ KATANA_ENGINE_URL: 'off' })).toBeNull()
   })
 })
+
+describe('解锁 (lock.release)', () => {
+  const halt = {
+    lock: 'halt',
+    id: null,
+    why: '面板停止',
+    effect: '清掉停止记号',
+    since: null,
+    token: 't1',
+    releasable: true,
+  }
+  const drawdown = { ...halt, lock: 'drawdown', id: 'trend-btc', token: 't2' }
+
+  async function locked() {
+    const views = await setup()
+    const frame = bridgeFrame()
+    fake.push({ ...frame, engine: { ...(frame.engine as object), locks: [halt, drawdown] } })
+    await until(() => views.at(-1)?.snapshot?.engine.locks?.length === 2)
+    return views
+  }
+
+  it('带人看到的 token；引擎级的锁不带 id；回执没有 id 也对得上', async () => {
+    const views = await locked()
+    expect(await bridge!.release({ lock: 'halt', id: null, token: 't1' })).toEqual({ ok: true })
+    expect(await bridge!.release({ lock: 'drawdown', id: 'trend-btc', token: 't2', reason: ' 核对过 ' })).toEqual({
+      ok: true,
+    })
+    expect(fake.commands).toEqual([
+      { type: 'lock.release', lock: 'halt', token: 't1' },
+      { type: 'lock.release', lock: 'drawdown', id: 'trend-btc', token: 't2', reason: '核对过' },
+    ])
+    await until(() => views.at(-1)?.snapshot?.engine.locks?.length === 0)
+  })
+
+  it('引擎拒绝的原话带回；一次只等一条', async () => {
+    await locked()
+    expect(await bridge!.release({ lock: 'halt', id: null, token: 'old' })).toEqual({
+      ok: false,
+      message: '锁的状态变了, 看最新的再确认',
+    })
+    const [first, second] = await Promise.all([
+      bridge!.release({ lock: 'halt', id: null, token: 't1' }),
+      bridge!.release({ lock: 'drawdown', id: 'trend-btc', token: 't2' }),
+    ])
+    expect(first).toEqual({ ok: true })
+    expect(second).toMatchObject({ ok: false })
+    expect(fake.commands).toHaveLength(2)
+  })
+
+  it('交易锁锁着时服务拒，不发给引擎', async () => {
+    await locked()
+    bridge!.attachOrders?.({ locked: () => true, gated: () => false, watch: () => () => {} } as never)
+    expect(await bridge!.release({ lock: 'halt', id: null, token: 't1' })).toMatchObject({
+      ok: false,
+      error: 'trading_locked',
+    })
+    expect(fake.commands).toEqual([])
+  })
+})

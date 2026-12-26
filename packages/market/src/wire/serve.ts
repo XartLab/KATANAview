@@ -624,27 +624,29 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         const run =
           engine === 'engine.stop'
             ? host.stop(stopReason((input as EngineOpInput<'engine.stop'>).reason))
-            : engine === 'engine.instance.confirmBudget'
-              ? host.confirmBudget((input as EngineOpInput<'engine.instance.confirmBudget'>).id)
-              : engine === 'engine.instance.setBudget'
-                ? host.setBudget(
-                    (input as EngineOpInput<'engine.instance.setBudget'>).id,
-                    (input as EngineOpInput<'engine.instance.setBudget'>).budget,
-                  )
-                : engine === 'engine.catalog'
-                  ? host.catalog()
-                  : engine === 'engine.instance.create'
-                    ? host.create(input as EngineOpInput<'engine.instance.create'>)
-                    : engine === 'engine.instance.setParams'
-                      ? host.setParams(
-                          (input as EngineOpInput<'engine.instance.setParams'>).id,
-                          (input as EngineOpInput<'engine.instance.setParams'>).params,
-                        )
-                      : host.instance(
-                          ENGINE_INSTANCE_OPS[engine],
-                          (input as EngineOpInput<'engine.instance.pause'>).id,
-                          stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
-                        )
+            : engine === 'engine.lock.release'
+              ? host.release(input as EngineOpInput<'engine.lock.release'>)
+              : engine === 'engine.instance.confirmBudget'
+                ? host.confirmBudget((input as EngineOpInput<'engine.instance.confirmBudget'>).id)
+                : engine === 'engine.instance.setBudget'
+                  ? host.setBudget(
+                      (input as EngineOpInput<'engine.instance.setBudget'>).id,
+                      (input as EngineOpInput<'engine.instance.setBudget'>).budget,
+                    )
+                  : engine === 'engine.catalog'
+                    ? host.catalog()
+                    : engine === 'engine.instance.create'
+                      ? host.create(input as EngineOpInput<'engine.instance.create'>)
+                      : engine === 'engine.instance.setParams'
+                        ? host.setParams(
+                            (input as EngineOpInput<'engine.instance.setParams'>).id,
+                            (input as EngineOpInput<'engine.instance.setParams'>).params,
+                          )
+                        : host.instance(
+                            ENGINE_INSTANCE_OPS[engine],
+                            (input as EngineOpInput<'engine.instance.pause'>).id,
+                            stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
+                          )
         run.then(
           (result) => {
             inFlight -= 1

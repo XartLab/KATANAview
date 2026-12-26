@@ -53,6 +53,7 @@ import {
 } from './run-center-model'
 import { useEngineCurrent } from './AttentionList'
 import { DrawdownGate } from './DrawdownGate'
+import { EngineLocks } from './EngineLocks'
 import { StaleSnapshot } from './StaleSnapshot'
 import { StopLeftovers, Unattended } from './StopLeftovers'
 import { unattended } from './leftovers-model'
@@ -251,6 +252,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       </header>
       <StopLine state={state.stop} />
       {snapshot && <DrawdownGate gate={snapshot.engine.drawdownGate} current={engineCurrent} />}
+      {snapshot && <EngineLocks locks={snapshot.engine.locks} store={store} current={engineCurrent} />}
       {research && !canAttach && (
         <p className="kc-run-note is-warn" role="status">
           {research.strategyId} · {research.version} · {locked ? t`交易已锁定` : t`等待引擎就绪`}

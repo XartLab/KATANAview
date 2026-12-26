@@ -71,6 +71,7 @@
 - **新指令（服务到引擎）：** `{"type":"instance.pause","id":"…","reason":"…"}`，`instance.stop_entries`、`instance.resume`、`instance.stop` 同形（`reason` 可不带，服务去掉首尾空白，空的不带键）；
   `{"type":"instance.set_params","id":"…","params":{…}}`。引擎的回执 `{"v":2,"type":"ack","cmd":"instance.pause","id":"…","ok":true|false,"message":"…"}`：
   `cmd` 是指令的 `type`、`id` 原样带回（服务按两者对回执，等 5 秒；整台 `stop` 的回执没有 `id`），失败写 `message`。
+- **解锁（k-atana#3831）：** 快照 `engine.locks` 列出眼下的锁（`why`、`effect` 原样显示）。op `engine.lock.release {lock, id, token, reason?}` 发 `lock.release`（`halt`、`daily_loss` 不带 `id`），回执不带 `id`，服务一次只等一条；交易锁锁着时服务拒。
 - **线协议 op（只给 `ui`，参数 `.strict()`）：** `engine.instance.pause`、`engine.instance.stopEntries`、`engine.instance.resume`、`engine.instance.stop`（`{id, reason?}`），`engine.instance.setParams`（`{id, params}`）。
   `setParams` 转发前服务做两道检查，拿最后一帧：实例要在 `paused`；`params` 要符合该实例那份策略库条目（`catalog_id` + `catalog_version`）的 `params_schema`。
   不过就不转发、直接回 `{ ok: false, error: 'not_paused' | 'invalid_params', message }`（找不到实例或还没有帧也算 `not_paused`）。引擎的失败回执仍是 `{ ok: false, message }`。

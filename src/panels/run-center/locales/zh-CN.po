@@ -506,6 +506,10 @@ msgstr "停止实例"
 msgid "停止引擎"
 msgstr "停止引擎"
 
+#: src/panels/run-center/EngineLocks.tsx
+msgid "停止记号"
+msgstr "停止记号"
+
 #: src/panels/run-center/Channels.tsx
 msgid "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
 msgstr "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
@@ -758,12 +762,14 @@ msgstr "占毛利"
 msgid "占用"
 msgstr "占用"
 
+#: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "原因"
 msgstr "原因"
 
+#: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "原因（可不填）"
@@ -807,6 +813,7 @@ msgstr "发给"
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -1146,6 +1153,10 @@ msgstr "实例名"
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例回撤到线，已被暂停"
 msgstr "实例回撤到线，已被暂停"
+
+#: src/panels/run-center/EngineLocks.tsx
+msgid "实例回撤锁"
+msgstr "实例回撤锁"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "实例复盘"
@@ -1558,6 +1569,10 @@ msgstr "当前回撤 {0}"
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "当前权益"
 msgstr "当前权益"
+
+#: src/panels/run-center/EngineLocks.tsx
+msgid "当日亏损锁"
+msgstr "当日亏损锁"
 
 #: src/panels/run-center/strategy/activity.ts
 msgid "待撤"
@@ -2606,6 +2621,14 @@ msgstr "确认放宽实例的额度"
 msgid "确认放宽限额"
 msgstr "确认放宽限额"
 
+#: src/panels/run-center/EngineLocks.tsx
+msgid "确认解锁"
+msgstr "确认解锁"
+
+#: src/panels/run-center/EngineLocks.tsx
+msgid "确认解除引擎的这把锁"
+msgstr "确认解除引擎的这把锁"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "确认账户、品种和参数"
 msgstr "确认账户、品种和参数"
@@ -2784,6 +2807,14 @@ msgstr "规则列表"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "规则已保存"
 msgstr "规则已保存"
+
+#: src/panels/run-center/EngineLocks.tsx
+msgid "解锁"
+msgstr "解锁"
+
+#: src/panels/run-center/EngineLocks.tsx
+msgid "解锁…"
+msgstr "解锁…"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "解除停止"
@@ -3255,6 +3286,10 @@ msgstr "钉钉：群设置 → 机器人 → 添加机器人 → 自定义，安
 #: src/panels/run-center/Channels.tsx
 msgid "钉钉机器人的安全设置里选了「加签」，就把以 SEC 开头的密钥填在这里；没选就留空。"
 msgstr "钉钉机器人的安全设置里选了「加签」，就把以 SEC 开头的密钥填在这里；没选就留空。"
+
+#: src/panels/run-center/EngineLocks.tsx
+msgid "锁的内容变了，没有发送。关掉后看最新的再确认。"
+msgstr "锁的内容变了，没有发送。关掉后看最新的再确认。"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "错误（5 分钟）"

@@ -13,6 +13,7 @@ import {
   engineCatalogFrameSchema,
   ENGINE_INSTANCE_OPS,
   ENGINE_OPS,
+  ENGINE_PROSE_MAX,
   type EngineHost,
   type EngineView,
 } from './engine.ts'
@@ -57,9 +58,10 @@ function setup(role: Role, engine?: EngineHost) {
 
 const noInstance: Pick<
   EngineHost,
-  'instance' | 'setParams' | 'setBudget' | 'confirmBudget' | 'tradeLocked' | 'catalog' | 'create'
+  'instance' | 'setParams' | 'setBudget' | 'confirmBudget' | 'tradeLocked' | 'catalog' | 'create' | 'release'
 > = {
   setBudget: async () => ({ ok: true, effect: 'applied' }),
+  release: async () => ({ ok: true }),
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   create: async () => ({ ok: false as const, message: 'no create' }),
@@ -452,6 +454,7 @@ describe('实例的 op', () => {
       stop: async () => ({ ok: true }),
       setParams: async () => ({ ok: true }),
       setBudget: async () => ({ ok: true, effect: 'applied' }),
+      release: async () => ({ ok: true }),
       confirmBudget: async () => ({ ok: true, effect: 'applied' }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
       create: async () => ({ ok: false as const, message: 'no create' }),
@@ -528,6 +531,7 @@ describe('额度的 op（#1479）', () => {
         calls.push(['set', id, budget])
         return { ok: true, effect: 'applied' }
       },
+      release: async () => ({ ok: true }),
       confirmBudget: async (id) => {
         calls.push(['confirm', id])
         return { ok: true, effect: 'applied' }
@@ -763,5 +767,67 @@ describe('挂策略', () => {
     expect(calls).toEqual([base])
     expect(ui.frames.some((frame) => frame.type === 'error' && frame.id === 'd')).toBe(true)
     expect(ui.frames.some((frame) => frame.type === 'data' && frame.id === 'e')).toBe(true)
+  })
+})
+
+describe('engine.lock.release', () => {
+  const lock = {
+    lock: 'halt',
+    id: null,
+    why: '面板停止',
+    effect: '清掉停止记号',
+    since: null,
+    token: 't1',
+    releasable: true,
+  }
+
+  it('只给界面；参数原样交给引擎一侧', async () => {
+    const seen: unknown[] = []
+    const host: EngineHost = {
+      ...noInstance,
+      watch: () => () => {},
+      stop: async () => ({ ok: true }),
+      release: async (input) => {
+        seen.push(input)
+        return { ok: true }
+      },
+    }
+    const params = { lock: 'drawdown', id: 'trend-btc', token: 't1' }
+    const agent = setup('agent', host)
+    agent.open('a', 'engine.lock.release', params)
+    expect(agent.frames[0]).toMatchObject({ type: 'error', code: 'forbidden' })
+    const ui = setup('ui', host)
+    ui.open('b', 'engine.lock.release', params)
+    ui.open('c', 'engine.lock.release', { lock: 'halt', id: null })
+    await flush()
+    expect(seen).toEqual([params])
+  })
+
+  it('快照带锁原样转；引擎的长文字截断，不丢整帧；老引擎不带就没有这个键', () => {
+    const long = '长'.repeat(ENGINE_PROSE_MAX + 50)
+    const engine = { node: 'katana-engine', exec: 'replay', venue: 'OKX', state: 'running', ts: START }
+    const frame = {
+      v: 2,
+      type: 'snapshot',
+      engine,
+      account: { account_id: null, balances: [] },
+      strategies: [],
+      orders: [],
+      fills: [],
+      positions: [],
+      instances: [],
+    }
+    const parsed = engineSnapshotSchema.parse({
+      ...frame,
+      engine: { ...engine, halted: long, locks: [lock, { ...lock, lock: 'daily_loss', why: long, effect: long }] },
+    })
+    expect(parsed.engine.locks?.[0]).toEqual(lock)
+    expect(parsed.engine.locks?.[1]?.why).toHaveLength(ENGINE_PROSE_MAX + 1)
+    expect(parsed.engine.locks?.[1]?.effect.endsWith('…')).toBe(true)
+    expect(parsed.engine.halted).toHaveLength(ENGINE_PROSE_MAX + 1)
+    expect(engineSnapshotSchema.parse(frame).engine).not.toHaveProperty('locks')
+    expect(
+      engineAckSchema.parse({ v: 2, type: 'ack', cmd: 'lock.release', ok: false, message: long }).message,
+    ).toHaveLength(ENGINE_PROSE_MAX + 1)
   })
 })
