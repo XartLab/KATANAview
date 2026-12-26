@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isTradingDay } from '@katanaview/market/rules'
 import type { BacktestResult } from '../../connections/sources/research'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import {
@@ -6,14 +7,13 @@ import {
   buyAndHold,
   curveStats,
   dailyReturns,
-  periodsPerYear,
   riskStats,
   sampleSize,
   type RiskStats,
   type SampleSize,
-} from './risk-model'
+} from '@katanaview/market/backtest-stats'
 
-// 策略报告里「策略 / 买入持有 / 沪深 300」三列的读数（#2170）：把 risk-model 的纯函数按一次回测的结果接起来。口径在 risk-model.ts 头注释（R1–R7）。
+// 策略报告里「策略 / 买入持有 / 沪深 300」三列的读数（#2170）：把市场包 backtest-stats 的纯函数按一次回测的结果接起来。口径在 backtest-stats.ts 头注释（R1–R7）。
 
 export type CurveReading = RiskStats & { totalReturn: number | null }
 
@@ -41,6 +41,21 @@ export type Analysis = {
   excess: number | null
   /** 样本：交易笔数、有持仓的天数、够不够（R8）。 */
   sample: SampleSize
+}
+
+const DAY = 86_400_000
+const BEIJING = 8 * 3_600_000
+
+/** R3：一年的期数。ashare 时按那一年的交易日数，否则按有没有周末的 K 线。 */
+export function periodsPerYear(times: readonly number[], ashare: boolean): number {
+  if (ashare) {
+    const year = new Date((times.at(-1) ?? 0) + BEIJING).getUTCFullYear()
+    let count = 0
+    for (let at = Date.UTC(year, 0, 1); at < Date.UTC(year + 1, 0, 1); at += DAY)
+      if (isTradingDay(new Date(at).toISOString().slice(0, 10), 'cn')) count++
+    return count
+  }
+  return times.some((time) => [0, 6].includes(new Date(time).getUTCDay())) ? 365 : 252
 }
 
 export function analyze(

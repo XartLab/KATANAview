@@ -273,6 +273,8 @@ export default defineConfig({
           'packages/service/example-packs/**',
           // 假新闻服务只在测试里用，没录到时回给测试的那句话是写给开发者的。
           'packages/service/src/dev/fake-newsnow.ts',
+          // 假引擎照抄 k-atana 的中文拒绝原因，界面测试要看到跟真引擎一样的话。
+          'packages/service/src/dev/fake-engine.ts',
         ],
         rules: { 'katana-i18n/no-cjk-literal': 'off' },
       },
