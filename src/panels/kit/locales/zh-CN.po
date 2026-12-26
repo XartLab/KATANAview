@@ -492,6 +492,10 @@ msgctxt "tooltip"
 msgid "价格提醒触发时"
 msgstr "价格提醒触发时"
 
+#: src/panels/kit/order/order-qty.ts
+msgid "份"
+msgstr "份"
+
 #: src/panels/kit/market/market-status.ts
 #: src/panels/kit/news/news-data.ts
 msgid "休市"
@@ -1407,6 +1411,15 @@ msgstr "成交"
 msgid "flow.tooDenseTrades"
 msgstr "成交太密：超过 {max} 笔。少加载一些分钟。"
 
+#: src/panels/kit/EstimateBadge.tsx
+msgctxt "tooltip"
+msgid "成交按回放到的真实逐笔撮合"
+msgstr "成交按回放到的真实逐笔撮合"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "成交数据取不到"
+msgstr "成交数据取不到"
+
 #: src/panels/kit/market/volume-unit.ts
 msgid "成交量"
 msgstr "成交量"
@@ -1491,6 +1504,10 @@ msgctxt "tooltip"
 msgid "按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框。图、盘口、仓位表、下单面板共用这一项。"
 msgstr "按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框。图、盘口、仓位表、下单面板共用这一项。"
 
+#: src/panels/kit/EstimateBadge.tsx
+msgid "按逐笔撮合"
+msgstr "按逐笔撮合"
+
 #: src/panels/kit/ChangeSymbolButton.tsx
 msgid "换一个品种"
 msgstr "换一个品种"
@@ -1519,6 +1536,10 @@ msgstr "撤单"
 #: src/panels/kit/settings/SettingsFooter.tsx
 msgid "撤销本次修改"
 msgstr "撤销本次修改"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "撮合还没跟上"
+msgstr "撮合还没跟上"
 
 #. placeholder {0}: entry.label
 #: src/panels/kit/toolbar/MenuEntries.tsx
@@ -1899,6 +1920,18 @@ msgstr "正在取品种信息"
 msgid "正在取品种目录"
 msgstr "正在取品种目录"
 
+#: src/panels/kit/EstimateBadge.tsx
+msgid "正在取成交数据，撮合还没跟上回放时刻：先暂停等一会儿，或放慢速度，挂单会按时间先后补上成交。"
+msgstr "正在取成交数据，撮合还没跟上回放时刻：先暂停等一会儿，或放慢速度，挂单会按时间先后补上成交。"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "正在取数据"
+msgstr "正在取数据"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "正在取这一段的成交数据，取到了才能下单。"
+msgstr "正在取这一段的成交数据，取到了才能下单。"
+
 #: src/panels/kit/order/recorded-text.ts
 msgid "正在补 {from} 到 {to} 的逐笔成交，补完自动画上"
 msgstr "正在补 {from} 到 {to} 的逐笔成交，补完自动画上"
@@ -1959,6 +1992,10 @@ msgstr "没有图层 {id}"
 #: src/panels/kit/config.ts
 msgid "config.noTool"
 msgstr "没有工具 {id}"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "没有成交数据"
+msgstr "没有成交数据"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -2343,6 +2380,10 @@ msgctxt "tooltip"
 msgid "联动组同步"
 msgstr "联动组同步"
 
+#: src/panels/kit/order/order-qty.ts
+msgid "股"
+msgstr "股"
+
 #: src/panels/kit/table/table-appearance.ts
 msgid "背景"
 msgstr "背景"
@@ -2545,8 +2586,8 @@ msgid "这一步的详情"
 msgstr "这一步的详情"
 
 #: src/panels/kit/EstimateBadge.tsx
-msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
-msgstr "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
+msgid "这一段回放没有能用来撮合的逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
+msgstr "这一段回放没有能用来撮合的逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
 
 #: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "这一轮"
@@ -2607,6 +2648,14 @@ msgstr "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗�
 #: src/panels/kit/order/ConfirmOrder.tsx
 msgid "这张单"
 msgstr "这张单"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段。"
+msgstr "这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段。"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "这段的成交数据取不到，单不会成交：{detail}。检查网络，取到了会自动恢复。"
+msgstr "这段的成交数据取不到，单不会成交：{detail}。检查网络，取到了会自动恢复。"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgctxt "tooltip"

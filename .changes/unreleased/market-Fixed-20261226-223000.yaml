@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Order size in an OKX replay matches the live ticket.** One contract of BTCUSDT.P is 0.01 BTC in a replay too; it used to be sent as 1 BTC'
+time: 2026-12-26T22:30:00+08:00

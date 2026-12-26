@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
 import type { Account, Order, Trade } from '@katanaview/ledger'
 import { WireError } from '@katanaview/market/wire/protocol'
+import { playReplay, setReplay, startReplay } from '../connections/sources/replay'
 import { PERP, START, tradingEnv, type TradingEnv } from './test-env'
 
 let env: TradingEnv
@@ -25,6 +26,23 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
     expect(env.client.positions(account)[0]).toMatchObject({ instrument: PERP, qty: '2' })
     // 镜像是只读的：前端台账不能改这个账户的记录
     expect(env.ledger.action({ type: 'account.delete', account, withRecords: true }, 'ui')).toMatchObject({ ok: false })
+  })
+
+  it('回放播着的时候，每个命令前面先报页面播到了哪一刻（同一条链路，先进先出）', async () => {
+    env = await tradingEnv()
+    const account = await env.openReplay()
+    const wall = Date.now()
+    const replay = startReplay({ session: 1, scope: 'all', owner: 'p1', start: START, step: 1000, speed: 1 }, wall)
+    try {
+      setReplay(playReplay(replay, true, wall))
+      await env.client.place({ account, instrument: PERP, side: 'buy', type: 'limit', price: '90', qty: '1' })
+      const ops = env.wire.frames.up.map((text) => JSON.parse(text)).filter((frame) => frame.op)
+      const placed = ops.findIndex((frame) => frame.op === 'order.place')
+      expect(ops[placed - 1]).toMatchObject({ op: 'replay.seen', params: { session: 1 } })
+      expect(ops[placed - 1].params.time).toBeGreaterThanOrEqual(START)
+    } finally {
+      setReplay(null)
+    }
   })
 
   it('交易锁在服务里：锁上以后开仓被拒（code locked），平仓放行；锁状态经 trading.watch 回到 store', async () => {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import type { ExecutionClient, ExecutionResult } from '../../../execution/client'
-import { appDefaultQty } from '../../../execution/replay-hints'
+import { defaultQty } from '../../kit/order/order-qty'
 import { dec, type ExitLegName, type OrderType, type Side } from '@katanaview/ledger'
 import { dragOutLeg, priceText, type TradeLineSpec, type TradeTarget } from './trade-overlay'
 
@@ -11,10 +11,10 @@ import { dragOutLeg, priceText, type TradeLineSpec, type TradeTarget } from './t
 /** 图上要下单的账户与品种（这张图正在回放交易的那一个）。 */
 export type TradeScope = { accountId: string; instrument: string }
 
-/** 下单数量：买卖条中间的数量框（设置 orderQty）填了正数就用它，没填（0）用品种的默认数量（1，外汇 1000，照 TradingView）。 */
+/** 下单数量：买卖条中间的数量框（设置 orderQty）填了正数就用它，没填（0）用品种的默认数量（跟下单面板同一个）。单位是基础币。 */
 export function tradeQty(orderQty: unknown, instrument: string): string {
   const typed = typeof orderQty === 'number' ? orderQty : Number(orderQty)
-  return Number.isFinite(typed) && typed > 0 ? priceText(typed) : appDefaultQty(instrument)
+  return Number.isFinite(typed) && typed > 0 ? priceText(typed) : defaultQty(instrument)
 }
 
 export function placeMarket(

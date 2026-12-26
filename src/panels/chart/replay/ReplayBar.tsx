@@ -127,6 +127,13 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
       ? account.replay?.fidelity === 'bar'
       : symbol !== null && host.execution.replayFidelity(symbol) === 'bar'
 
+  const pickDate = (
+    <Button size="sm" onClick={() => ctx.openPanelDialog('replayDate')}>
+      <CalendarDays />
+      <Trans>选择日期…</Trans>
+    </Button>
+  )
+
   return (
     <div ref={barRef} className="kc-replay-bar" role="toolbar" aria-label={t`回放`} onKeyDown={roving.onKeyDown}>
       <span className="kc-replay-state">
@@ -144,6 +151,8 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
           >
             <Scissors />
           </IconButton>
+          {/* 回放到的地方没有 K 线时图上没得点，重选起点只能靠选日期 */}
+          {picking && pickDate}
           <IconButton
             label={mine.playing ? t`暂停` : t`播放`}
             title={`${mine.playing ? t({ message: '暂停', context: 'tooltip' }) : t({ message: '播放', context: 'tooltip' })} ${hotkeyText('chart.replayPlay')}`}
@@ -183,7 +192,9 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
             <Bookmark />
           </IconButton>
           {estimate && (
-            <EstimateBadge prefix={account ? undefined : t`这一刻没有逐笔：现在开回放交易会按 K 线估算。`} />
+            <EstimateBadge
+              prefix={account ? undefined : t`这一刻没有能用来撮合的逐笔：现在开回放交易会按 K 线估算。`}
+            />
           )}
         </>
       )}
@@ -192,10 +203,7 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
           <span className="kc-replay-hint">
             <Trans>点图上一根 K 线作为起点</Trans>
           </span>
-          <Button size="sm" onClick={() => ctx.openPanelDialog('replayDate')}>
-            <CalendarDays />
-            <Trans>选择日期…</Trans>
-          </Button>
+          {pickDate}
           <Button size="sm" onClick={() => startRandom(ctx, host)}>
             <Dices />
             <Trans>随机 K 线</Trans>

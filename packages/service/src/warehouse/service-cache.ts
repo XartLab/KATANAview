@@ -165,6 +165,8 @@ export function createServiceHistoryCache(
         })
       : null,
   )
+  let made: TradeArchive | null = null
+  void archive.then((found) => void (made = found))
   const trades: TradeArchive | undefined = dataDir
     ? {
         attach: (port) => void archive.then((made) => made?.attach(port)),
@@ -172,6 +174,18 @@ export function createServiceHistoryCache(
         timeBars: async (...args) => (await archive)?.timeBars(...args) ?? null,
         volumeAtPrice: async (...args) => (await archive)?.volumeAtPrice(...args) ?? null,
         trades: async (...args) => (await archive)?.trades(...args) ?? [],
+        kept: () => made?.kept() ?? [],
+        watch(listener) {
+          let stop: (() => void) | undefined
+          let stopped = false
+          void archive.then((found) => {
+            if (!stopped) stop = found?.watch(listener)
+          })
+          return () => {
+            stopped = true
+            stop?.()
+          }
+        },
         status: async () => (await archive)?.status() ?? { available: false },
         set: async (input) => (await archive)?.set(input) ?? { available: false },
         clear: async (wipe) => {
