@@ -453,6 +453,34 @@ describe('记录跟着人改，别的时候一直管着', () => {
     expect(demand(disk)?.maxNotional).toBe('300')
   })
 
+  it('同一条连接里账户忽然不报了：不删同名的，要求还在', async () => {
+    const { bridge, disk, latest, sol } = await started()
+    await bridge.instance('stop', ID)
+    await until(() => sol()?.state === 'stopped')
+    const gone = { account_id: null, balances: [] }
+    fake.push(bridgeFrame({ interventions: undefined, account: gone, instances: fake.instances }))
+    await until(() => latest().snapshot?.account.accountId === null)
+    expect(await bridge.instance('remove', ID)).toEqual({ ok: false, message: expect.stringContaining('account') })
+    expect(demand(disk)).toEqual({ maxNotional: '500', maxPositionNotional: '2000', drawdownStop: '100' })
+  })
+
+  it('改限额没等到回执，删掉同名重建：旧回执到了不动新的要求', async () => {
+    const { bridge, disk, sol } = await started()
+    fake.ack = { mode: 'silent' }
+    await bridge.setLimits(ID, { values: { maxNotional: '900' }, confirmed: true })
+    fake.ack = { mode: 'ok' }
+    await bridge.instance('stop', ID)
+    await until(() => sol()?.state === 'stopped')
+    expect(await bridge.instance('remove', ID)).toEqual({ ok: true })
+    fake.push(bridgeFrame({ interventions: undefined, instances: defaultInstances() }))
+    await until(() => sol() === undefined)
+    await bridge.create({ ...START, maxNotional: '300' })
+    await until(() => demand(disk)?.maxNotional === '300')
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.limits', id: ID, ok: true })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(demand(disk)?.maxNotional).toBe('300')
+  })
+
   it('撤销了的放宽不再算数：引擎报出那个数也要停', async () => {
     const { bridge, disk, latest, sol } = await started()
     fake.ack = { mode: 'silent' }

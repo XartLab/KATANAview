@@ -656,10 +656,13 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     if (loosens.length > 0 && !confirmed)
       return { ok: false, loosens, message: 'looser than the limits this instance was started with; confirm it' }
     const own = instanceNow(id)?.ownLimits
+    const born = budgets.birthOf(id)
     const unsaved = budgets.propose(id, pick(looser))
     if (unsaved !== null) return { ok: false, message: unsaved }
     /** 引擎有了答复：说好了的换掉要求，不再等的放宽划掉。存不下回原因。 */
     const finish = (result: EngineLimitsResult): string | null => {
+      // 等回执的这段时间里实例删了、同名重建了：这是旧实例的回执，不动新的要求。
+      if (budgets.birthOf(id) !== born) return null
       // 成功还带话：放宽的几项要等冷却、再确认一次，现在还是原来的数。
       const applied = (field: EngineCapField) =>
         result.ok && (result.message === undefined || !isLooser(values[field] ?? null, own?.[field] ?? null))

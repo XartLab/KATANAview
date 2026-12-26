@@ -199,6 +199,8 @@ export type InstanceBudgets = {
   demandOf(id: string): LimitDemand | null
   /** 人确认了这些放宽，指令正要发：先记下，引擎报出这个数时才换掉要求。写不成返回原因，那就别发。 */
   propose(id: string, values: CapChange): string | null
+  /** 这个编号现在这份要求的身份；删了重建后不同。 */
+  birthOf(id: string): object | undefined
   /** 改限额的指令有了结果：fields 的放宽不再等；applied 是引擎说已经生效的数，要求换成它。写不成返回原因（内存里照新的算，之后再补写）。 */
   settleCaps(id: string, fields: readonly EngineCapField[], applied: CapChange): string | null
   /** 确认冷却到了的放宽（0021 的第二次确认）。 */
@@ -258,6 +260,10 @@ export function createInstanceBudgets({
   let saved = ''
   /** 这条连接上引擎报过账户没有。 */
   let scoped = false
+  /** 最近一帧报没报账户：没报时说不清实例是哪个账户的，不删、不恢复、不改。 */
+  let reported = false
+  /** 每个编号现在这份要求是哪一次记下的：删了重建就换，旧实例晚到的回执据此认出来。 */
+  const births = new Map<string, object>()
   const parked = new Map<string, Section>()
   const section = () => ({ instances: Object.fromEntries(instances), starts: [...starts], demands: [...demands] })
   const contents = (): BudgetData => ({
@@ -376,6 +382,7 @@ export function createInstanceBudgets({
     const { name, demand } = start
     starts = starts.filter((row) => row.name !== name)
     demands = [...demands.filter((row) => row.id !== id), { id, demand, proposed: {} }]
+    births.set(id, {})
     forget(id)
     // 回撤线没存上：要求照样记着（存档里还是启动前写的那份），补上之前不让它跑。
     const failed =
@@ -429,7 +436,8 @@ export function createInstanceBudgets({
       if (same.length === 0) return null
       return same.some((row) => refused.has(row)) ? 'refused' : 'unanswered'
     },
-    ready: () => scoped || scope === null,
+    ready: () => scope === null || (scoped && reported),
+    birthOf: (id) => births.get(id),
     recognize(snapshot) {
       if (unreadable !== null) {
         const again = storage?.load()
@@ -439,6 +447,7 @@ export function createInstanceBudgets({
         saved = JSON.stringify(contents())
       }
       const { accountId } = snapshot.account
+      reported = accountId !== null && accountId !== undefined && accountId !== ''
       if (accountId) {
         enter(`${snapshot.engine.node}|${accountId}`)
         scoped = true
@@ -568,6 +577,7 @@ export function createInstanceBudgets({
     forget(id) {
       forget(id)
       demands = demands.filter((row) => row.id !== id)
+      births.set(id, {})
       save()
     },
   }
