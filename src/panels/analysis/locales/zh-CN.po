@@ -1072,6 +1072,10 @@ msgstr "收盘点位"
 msgid "收起"
 msgstr "收起"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "收起这一栏"
+msgstr "收起这一栏"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "改"
 msgstr "改"
@@ -1524,6 +1528,10 @@ msgstr "稿里的每个数都要从 A 股数据集里取；没连上时不写稿
 #: src/panels/analysis/recap-periods-text.ts
 msgid "窄幅震荡"
 msgstr "窄幅震荡"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "窗口窄，这一栏盖住了右边的格子"
+msgstr "窗口窄，这一栏盖住了右边的格子"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "等 Agent"

@@ -22,6 +22,7 @@ import { sameTheme } from '../../analysis/theme-focus'
 import { openSourceIds } from '../../connections/connect/connection'
 import { useServiceSources } from '../../connections/sources/data-sources'
 import { sourceFor } from '../../connections/sources/sources'
+import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { moveOf } from './theme-text'
 import { useBoardDataset } from './use-board-dataset'
@@ -136,6 +137,12 @@ export function StockRail({
           <X aria-hidden="true" />
         </button>
       </header>
+      {overlay && (
+        <p className="kc-stock-rail-over">
+          {t`窗口窄，这一栏盖住了右边的格子`}
+          <Button size="sm" onClick={onClose}>{t`收起这一栏`}</Button>
+        </p>
+      )}
       <div className="kc-stock-rail-body">
         <Part title={candles.length > 0 ? t`日 K · 近 ${candles.length} 根` : t`日 K`}>
           {shapes ? (

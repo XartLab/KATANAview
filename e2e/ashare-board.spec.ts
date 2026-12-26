@@ -664,6 +664,13 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await expect(rail.getByRole('heading', { name: '封板' })).toBeVisible()
   await expect(rail.getByRole('button', { name: '模拟题材 B' })).toHaveAttribute('aria-pressed', 'true')
   expect((await latest.boundingBox())!.width).toBe(before)
+  // 盖着就写明盖着，正好盖住整列，点「收起」露出来。
+  await expect(rail).toContainText('这一栏盖住了右边的格子')
+  expect(Math.abs((await rail.boundingBox())!.x - (await latest.boundingBox())!.x)).toBeLessThanOrEqual(2)
+  await rail.getByRole('button', { name: '收起这一栏' }).click()
+  await expect(rail).toHaveCount(0)
+  await names.first().click()
+  await expect(rail).toBeVisible()
 
   await page.keyboard.press('Escape')
   await expect(rail).toHaveCount(0)

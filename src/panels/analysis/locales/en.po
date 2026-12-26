@@ -1072,6 +1072,10 @@ msgstr "Close"
 msgid "收起"
 msgstr "Less"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "收起这一栏"
+msgstr "Close this rail"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "改"
 msgstr "Edit"
@@ -1524,6 +1528,10 @@ msgstr ""
 #: src/panels/analysis/recap-periods-text.ts
 msgid "窄幅震荡"
 msgstr "Narrow range"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "窗口窄，这一栏盖住了右边的格子"
+msgstr "Narrow window: this rail covers the tiles on the right"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "等 Agent"
