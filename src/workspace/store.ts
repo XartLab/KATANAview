@@ -72,6 +72,7 @@ import { BOOK_COLORS } from '../panels/kit/market/book-defaults'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/settings/templates'
 import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
 import { createExecutionClient, type ExecutionClient, type RiskResult } from '../execution/client'
+import { replayGuard } from '../execution/order-guard'
 import { appFidelity, appSpecFor } from '../execution/replay-hints'
 import { serviceLink } from '../connections/sources/service-sources'
 import type { RiskActionInput } from '@katanaview/market/wire/trading'
@@ -442,6 +443,7 @@ export function createConsoleController(
     link: serviceLink.link,
     ledger,
     hints: { specFor: appSpecFor, fidelity: appFidelity },
+    guard: replayGuard.guard,
   }),
   {
     locks = createWindowLocks({ manager: null, channel: null }),
@@ -521,6 +523,12 @@ export function createConsoleController(
       const config = setSetting(specFor('accounts'), item.config, 'account', account ?? '')
       return typeof config === 'string' ? item : { ...item, config }
     })
+  replayGuard.bind((panelId) => {
+    for (const workspace of store.state.workspace.workspaces)
+      for (const pane of workspace.layout.panes)
+        for (const widget of pane.widgets) if (widget.id === panelId) return widget.symbol
+    return null
+  })
   const store = createStore<ConsoleState>({
     workspace: alignAccounts(loaded.state, prefs.viewAccount),
     templates: savedTemplates,

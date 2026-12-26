@@ -37,6 +37,7 @@ import {
   exitLegOf,
   legComment,
   PROTECTION_TAG,
+  RESTART_LOST,
   EXIT_LEG_TEXT,
   type ExitLegName,
   bracketEntryOf,
@@ -72,6 +73,7 @@ import { createVenueReports, type VenueReportsDeps } from './venue-reports.ts'
 import { clientOrderIdOf } from './client-order-id.ts'
 import { pickArrival } from './arrival.ts'
 import { createReplayVenue } from './replay-venue.ts'
+import { createVenueExits } from './venue-exits.ts'
 import { PAPER_DEFAULTS } from './paper-defaults.ts'
 import { isAuctionTif } from './paper-orders.ts'
 import { createRiskGuard, type AccountRiskView } from './risk-guard.ts'
@@ -332,6 +334,11 @@ type Prepared = {
   comment: string
 }
 
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+const CLOSE_COMMENT = '平仓'
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+const REVERSE_COMMENT = '反手'
+
 export function createGateway(deps: GatewayDeps) {
   const { ledger, storage } = deps
   const log = deps.log ?? silentLogger
@@ -502,6 +509,8 @@ export function createGateway(deps: GatewayDeps) {
           .map((order) => order.parentId!),
       )
       for (const id of parents) syncHeldLegs(id)
+      sweepVenueExits()
+      exits.step()
       bump()
     },
     // OKX 把括号单的止盈止损挂成同一项算法单（共用一个客户端号，#2332）；QMT 的子单各是各的单
@@ -535,7 +544,12 @@ export function createGateway(deps: GatewayDeps) {
       engineReports.startup('engine')
       bitReports.startup('bit')
     },
-    snapshot: (identity, data) => reportsOf(identity).snapshot(identity, data),
+    snapshot: (identity, data) => {
+      // 重新对过账：上次没撤掉的残留止损再试一次
+      sweeping.clear()
+      for (const { cleared } of closing.values()) cleared?.clear()
+      return reportsOf(identity).snapshot(identity, data)
+    },
     update: (identity, data) => {
       const result = reportsOf(identity).update(identity, data)
       settleReplacements()
@@ -1108,7 +1122,8 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   /** 把请求校验成可以下的单；不写任何东西。 */
-  function prepare(request: unknown): Prepared | GatewayResult {
+  /** clearing：平仓单，这个品种挂着的单检查通过以后都会先撤掉，不占额度。 */
+  function prepare(request: unknown, clearing = false): Prepared | GatewayResult {
     if (!isRecord(request))
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.orderRequestNotObject', message: '下单请求不是对象' })
     const account = accountOf(request.account)
@@ -1304,9 +1319,15 @@ export function createGateway(deps: GatewayDeps) {
           message: '次日开盘单、今日收盘单不带止盈止损：成交以后在持仓上加',
         },
       )
+    // 只减仓的单不跟仓位自己的止盈止损抢额度：平掉以后止盈止损才撤，成交时场所按剩下的仓位分
+    const exempt = clearing
+      ? restingOn(account, spec.ref)
+      : request.reduceOnly === true && !stopsFreezeBalance(account, spec)
+        ? new Set(guardsOf(account.id, spec.ref).map((order) => order.id))
+        : undefined
     // A 股规则（#1697）：收单时段、申报数量、价格（涨跌停与价位）、T+1 可用数量。场所给情形、规则在 ashare-rules.ts
     if (target.ashare) {
-      const situation = target.ashare(account, spec.ref, tif)
+      const situation = target.ashare(account, spec.ref, tif, exempt)
       if (!situation.ok) return reject(situation.code, situation.message)
       const verdict = situation.context
         ? checkAshareOrder({ side: request.side, type, qty, price }, situation.context)
@@ -1345,6 +1366,7 @@ export function createGateway(deps: GatewayDeps) {
             isLiveOrder(order) &&
             order.side === 'sell' &&
             order.instrument === request.instrument &&
+            !exempt?.has(order.id) &&
             (!reported || order.type === 'stop' || order.type === 'stop_limit'),
         )
         .reduce((sum, order) => sum.plus(dec(order.qty)).minus(dec(order.filledQty)), ZERO)
@@ -1428,7 +1450,7 @@ export function createGateway(deps: GatewayDeps) {
     const known = new Map(ordersOf().map((order) => [order.id, order]))
     const updates = update.orders.flatMap((change) => {
       const order = known.get(change.orderId)
-      return order && isLiveOrder(order) ? [{ id: change.orderId, patch: patchOf(change) }] : []
+      return order && isLiveOrder(order) ? [{ id: change.orderId, patch: withCleared(change) }] : []
     })
     if (updates.length > 0) {
       const result = write({ type: 'order.update', updates })
@@ -1444,11 +1466,15 @@ export function createGateway(deps: GatewayDeps) {
     }
     for (const id of entries) syncHeldLegs(id)
     settleReplacements()
+    exits.note(update)
+    for (const { orderId, why } of update.cancelFailed ?? []) if (sweeping.has(orderId)) markStuck(orderId, why)
     // 异步场所：发出后没回话的标待核实；请求有了结果的清掉在途记录（先标待核实再清：同一批里核实完的不会留着）
     if (update.unverified && update.unverified.length > 0) deps.inflight?.unverified?.(update.unverified)
     if (update.settled && update.settled.length > 0) deps.inflight?.after(update.settled)
     // 成交改了持仓：持仓平了或者反向了，原来的保护单（止盈止损）不再有意义，量比持仓大的缩到持仓那么大。
     const swept = new Set(update.fills.map((fill) => `${fill.accountId}|${fill.instrument}`))
+    for (const { orderId } of update.cancelFailed ?? [])
+      for (const [key, { cleared }] of closing) if (cleared?.delete(orderId)) swept.add(key)
     // 模拟盘部分成交后撤余单只回委托状态。此时附件才转为持仓保护，能保护的量还要扣去已经出场的量。
     // 只看刚结束的入场单，收缩或撤销附件自己的回报不会再触发清理。
     const remainingByEntry = new Map<string, Dec>()
@@ -1467,12 +1493,14 @@ export function createGateway(deps: GatewayDeps) {
     for (const key of swept) {
       const [accountId, instrument] = splitPair(key, '|')
       sweepProtection(accountId, instrument, remainingByEntry)
+      sweepClosedExits(accountId, instrument)
     }
     // 成交改了盈亏与敞口：看看有没有限额越线（越线就给这个账户下锁）。
     for (const accountId of new Set(update.fills.map((fill) => fill.accountId))) {
       const account = accountOf(accountId)
       if (account && venueFor(account)) guard.sync(account)
     }
+    exits.step()
   }
 
   /** 回放账户记到的最后一刻往前推（接着继续时要核对）。 */
@@ -1514,6 +1542,7 @@ export function createGateway(deps: GatewayDeps) {
     stopPrice: key === 'stopLoss' ? price : null,
     state: 'working' as const,
     createdAt: now,
+    exit: { leg: key, protection: false },
     comment: legComment(BRACKET_TAG, key),
   })
   /** 双向持仓账户里括号单的腿作用在入场单开的那条腿上。 */
@@ -1634,10 +1663,182 @@ export function createGateway(deps: GatewayDeps) {
     write({ type: 'order.update', updates: [{ id: leg.id, patch: { state: 'canceled', endedAt: now } }] })
   }
 
-  // 本机模拟盘的随单止盈止损在入场成交后也保护净持仓。尚未成交的入场单仍独立管理。
+  /** 挂着的、管着现有仓位的止盈止损：仓位保护单，和入场单已经有成交的括号腿。 */
+  const positionExits = (accountId: string, instrument: string): Order[] =>
+    ordersOf(accountId).filter((order) => {
+      if (!isLiveOrder(order) || order.instrument !== instrument) return false
+      if (isProtection(order)) return true
+      if (!isBracketLeg(order) || !order.parentId) return false
+      return dec(orderOf(order.parentId)?.filledQty ?? '0').gt(0)
+    })
+
+  /** 平仓时留着的单：止盈止损，加上人自己挂的只减仓止损。本机撮合里不能做空的品种，卖出的止损触发时最多卖到没有仓位，也是只减仓。 */
+  const guardsOf = (accountId: string, instrument: string): Order[] => {
+    const account = accountOf(accountId)
+    const longOnly = account !== undefined && !remote(account) && ensureSpec(instrument)?.allowShort === false
+    const ids = new Set(positionExits(accountId, instrument).map((order) => order.id))
+    return ordersOf(accountId).filter((order) => {
+      if (!isLiveOrder(order) || order.instrument !== instrument) return false
+      const stop = order.type === 'stop' || order.type === 'stop_limit'
+      return (
+        ids.has(order.id) ||
+        (stop && (order.reduceOnly === true || (longOnly && order.side === 'sell')) && !isBracketLeg(order))
+      )
+    })
+  }
+
+  /**
+   * 交易所的现货：OKX 的止盈止损、OCO 一挂上就冻结对应的币（帮助中心 Spot Trading - Instruction of Order Types，2026-12-26 读），
+   * 不先撤就没有余额可卖。合约、回放、模拟盘不是这样。
+   */
+  const stopsFreezeBalance = (account: Account, spec: InstrumentSpec): boolean =>
+    remote(account) && spec.kind === 'spot'
+  /** 交易所账户：发出去的单、撤单都要等回报。 */
+  const remote = (account: Account): boolean =>
+    account.external !== null && account.source !== 'replay' && account.source !== 'paper'
+
+  /**
+   * 交易所账户点了平仓的品种：ids 是点的时候挂着的单，closeIds 是平仓单，side 是平仓的方向，双向持仓两边都平是 null。
+   * 仓位确认没了以后把它们撤掉；told 是平仓以后又冒出来的单已经看过一遍。
+   * cleared 是平仓单前面先撤的普通限价单和它的写法；没撤成的拿掉，仓位没了以后跟别的单一起再撤。
+   */
+  type Closing = {
+    ids: Set<string>
+    closeIds: string[]
+    side: Side | null
+    told: boolean
+    cleared?: Map<string, string>
+  }
+  const closing = new Map<string, Closing>()
+  /** 因为仓位没了已经去撤的单：撤单要等回报，不重复发；撤不掉的下一次对账再试。 */
+  const sweeping = new Set<string>()
+  /**
+   * 交易所账户的仓位没了以后收掉残留的单（回放与模拟盘由场所在成交那一刻收）。止盈止损不管仓位是怎么没的都收；
+   * 别的挂单、引擎的腿、入场单还挂着的腿只在人点了平仓时收，别的时候归它们自己。
+   */
+  function sweepClosedExits(accountId: string, instrument: string) {
+    const key = `${accountId}|${instrument}`
+    const account = accountOf(accountId)
+    if (!account || !remote(account)) return
+    const flat = ledger
+      .derive()
+      .positions(accountId)
+      .every((row) => row.instrument !== instrument || dec(row.qty).isZero())
+    let asked = closing.get(key)
+    const closes = (asked?.closeIds ?? []).flatMap((id) => orderOf(id) ?? [])
+    const pending = closes.length === 0 || closes.some(isLiveOrder)
+    const filled = closes.some((order) => order.state === 'filled')
+    // 平仓没成，或者平掉以后又有了新的仓位：原来的单一张都不动
+    if (asked && !pending && (!filled || (!flat && closes.every(exits.booked)))) {
+      closing.delete(key)
+      asked = undefined
+    }
+    let left = asked !== undefined && pending
+    const exitIds = new Set(positionExits(accountId, instrument).map((order) => order.id))
+    for (const order of ordersOf(accountId)) {
+      const wanted = asked?.ids.has(order.id) === true
+      if (!isLiveOrder(order) || order.instrument !== instrument || !(wanted || exitIds.has(order.id))) continue
+      const parent = order.parentId ? orderOf(order.parentId) : undefined
+      const ours = order.by !== 'strategy' && parent?.by !== 'strategy'
+      if (!wanted && (!ours || (parent && isLiveOrder(parent)))) continue
+      // 锁着（急停）时交易所账户里没人点平仓的止盈止损不收：急停刚撤的入场单可能已经成交、回报还没到，它正护着那个仓位（mayProtect）。解锁以后再收
+      if (!wanted && lockEngaged()) continue
+      const reduces = exitIds.has(order.id) || order.reduceOnly === true
+      if (reduces ? reduceRoom({ accountId, instrument, side: order.side })?.isZero() !== true : !flat) {
+        left = true
+        sweeping.delete(order.id)
+        continue
+      }
+      left = true
+      if (asked?.cleared?.has(order.id)) continue
+      // 入场单带的腿跟着入场单撤：入场单抢先成交了，它们要留着护住新成交的
+      if (sweeping.has(order.id) || (parent && isLiveOrder(parent) && asked?.ids.has(parent.id))) continue
+      const since = Math.min(order.createdAt, parent?.createdAt ?? order.createdAt)
+      if (!venueFor(account)?.check(account).ok || !isFlat(account, instrument, since)) continue
+      sweeping.add(order.id)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
+      const result = cancelOrder(order, '仓位已平，挂单撤销')
+      if (!result.ok) {
+        const why = messageText(result.message)
+        exits.note({ cancelFailed: [{ orderId: order.id, why, live: true }] })
+        markStuck(order.id, why)
+      }
+    }
+    if (asked && flat && !pending && !asked.told) {
+      asked.told = true
+      for (const order of ordersOf(accountId))
+        if (
+          isLiveOrder(order) &&
+          order.instrument === instrument &&
+          order.type !== 'market' &&
+          order.side === asked.side &&
+          !asked.ids.has(order.id) &&
+          !exitIds.has(order.id) &&
+          order.reduceOnly !== true
+        )
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 记在单上的原因，是存档文字，不随界面语言变
+          markStuck(order.id, '平仓的时候新挂的，不是只减仓')
+    }
+    if (!left) closing.delete(key)
+  }
+
+  /**
+   * 台账说交易所账户没有仓位了，是不是真的：委托报了成交、成交明细还没到，或者对账时交易所说还有仓位，都不算，止损留着。
+   * 只看 since 以后的委托。双向持仓不写成交，永远判不了。
+   */
+  function isFlat(account: Account, instrument: string, since: number): boolean {
+    if (account.positionMode === 'hedge') return false
+    const mismatch = account.venue?.mismatch.find((item) => item.instrument === instrument)
+    if (mismatch && !dec(mismatch.theirs).isZero()) return false
+    return ordersOf(account.id).every(
+      (order) => order.instrument !== instrument || order.createdAt < since || exits.booked(order),
+    )
+  }
+
+  /** 平仓前先撤的限价单（数量 @ 价格），抢先成交了的不算。 */
+  const clearedOf = (mark: Closing | undefined): string =>
+    [...(mark?.cleared ?? [])].flatMap(([id, text]) => (orderOf(id)?.state === 'filled' ? [] : [text])).join(', ')
+
+  /** 平仓单被拒：原因后面写明先撤了哪几张限价单。 */
+  function withCleared(change: VenueOrderChange) {
+    const patch = patchOf(change)
+    if (change.state !== 'rejected') return patch
+    const mark = [...closing.values()].find((item) => item.closeIds.includes(change.orderId))
+    const orders = clearedOf(mark)
+    if (!orders) return patch
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 写进订单备注，是存档文字，不随界面语言变
+    const text = `平仓前先撤了限价单，没有挂回：${mark?.side === 'sell' ? '卖' : '买'} ${orders}`
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+    return { ...patch, comment: [change.comment, text].filter(Boolean).join('；').slice(0, 500) }
+  }
+
+  /** 仓位没了却撤不掉的止盈止损：记在单上，界面一直提醒到它没了为止。 */
+  function markStuck(orderId: string, why: string) {
+    const order = orderOf(orderId)
+    if (!order || !isLiveOrder(order) || order.cancelFailed === why) return
+    write({ type: 'order.update', updates: [{ id: orderId, patch: { cancelFailed: why.slice(0, 500) } }] })
+    log.error('execution', `仓位已平，${orderId} 还挂着：${why}`)
+  }
+
+  /** 交易所的回报不论从哪条来（推送、快照、核实），仓位没了就收掉残留的止盈止损。 */
+  function sweepVenueExits() {
+    for (const account of (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(remote)) {
+      const instruments = new Set(
+        ordersOf(account.id).flatMap((order) =>
+          isLiveOrder(order) && order.type !== 'market' ? [order.instrument] : [],
+        ),
+      )
+      for (const key of closing.keys())
+        if (splitPair(key, '|')[0] === account.id) instruments.add(splitPair(key, '|')[1])
+      for (const instrument of instruments) sweepClosedExits(account.id, instrument)
+    }
+  }
+
+  // 本机模拟盘与回放的随单止盈止损在入场成交后也保护净持仓。尚未成交的入场单仍独立管理。
   function protectsPosition(account: Account, order: Order) {
     if (isProtection(order)) return true
-    if (account.source !== 'paper' || !isBracketLeg(order) || !order.parentId) return false
+    if ((account.source !== 'paper' && account.source !== 'replay') || !isBracketLeg(order) || !order.parentId)
+      return false
     const parent = orderOf(order.parentId)
     return parent && !isLiveOrder(parent) && dec(parent.filledQty).gt(0)
   }
@@ -1747,6 +1948,41 @@ export function createGateway(deps: GatewayDeps) {
   venues.push(...extraVenues)
   const stopUpdates = [decorated, ...extraVenues].map((item) => item.onUpdate(persist))
 
+  // 交易所账户的平仓、反手（要等回报的那几步）
+  const exits = createVenueExits({
+    ledger,
+    write,
+    transaction,
+    inflight: deps.inflight,
+    now: wallNow,
+    log,
+    accountOf,
+    venueFor,
+    ordersOf,
+    isLive: isLiveOrder,
+    floor: floorToStep,
+    heldOf: (accountId, instrument) => floorToStep(dec(netQty(accountId, instrument)), instrument),
+    isFlat: (accountId, instrument, since) => {
+      const account = accountOf(accountId)
+      return account !== undefined && isFlat(account, instrument, since)
+    },
+    cancel: (order) => cancelOrder(order),
+    openBlock: (account, order, qty) => {
+      const spec = ensureSpec(order.instrument)
+      const target = venueFor(account)
+      if (!spec || !target)
+        return reject('unknown', /*i18n*/ { id: 'execution.unknown.instrumentShort', message: '不认得品种' })
+      const { side, instrument } = order
+      const price = target.lastPrice(account, instrument)
+      return (
+        lockGate('increase') ??
+        guard.check(account, { instrument, side, qty: dec(qty), price, spec }, true, order.id) ??
+        marginBlock(account, spec, { side, qty, price }, { dropOrder: order.id })
+      )
+    },
+    changed: () => bump(),
+  })
+
   // ---- 下单 ----
 
   /** 只减仓的单平的是哪条腿：双向持仓卖平多、买平空，净持仓不分腿。 */
@@ -1763,6 +1999,8 @@ export function createGateway(deps: GatewayDeps) {
     provenance?: { by: IntentBy; intentId: string; clientId: string | null },
     /** 平仓（只减仓）：双向持仓账户要指明平的是哪条腿（#407 第 5 条）；净持仓账户 leg 是 null。 */
     exit?: { leg: 'long' | 'short' | null },
+    /** 反手（模拟盘、回放）：一张单平掉再反向开。 */
+    flips = false,
   ): GatewayResult {
     const { account, venue: target, takeProfit, stopLoss, takeProfitTrigger, stopLossTrigger, comment } = prepared
     const instrument = prepared.spec.ref
@@ -1800,6 +2038,8 @@ export function createGateway(deps: GatewayDeps) {
         price: input.price,
         stopPrice: input.stopPrice,
         ...('triggerPxType' in input ? { triggerPxType: input.triggerPxType } : {}),
+        ...(index > 0 || exit ? { reduceOnly: true } : {}),
+        ...('exit' in input ? { exit: input.exit } : {}),
         state: 'working' as const,
         createdAt: now,
         comment: input.comment,
@@ -1847,6 +2087,7 @@ export function createGateway(deps: GatewayDeps) {
           parentId: index === 0 ? null : at(ids, 0),
           link: index === 0 ? null : 'bracket',
           ...(index === 0 && fillCheck ? { fillCheck: true } : {}),
+          ...(flips ? { flips: true } : {}),
           ...(index === 0 ? { tif: prepared.tif } : {}),
           // 出场单（括号单的止盈止损）永远只减仓
           ...(index > 0 || exit ? { reduceOnly: true } : {}),
@@ -1915,12 +2156,13 @@ export function createGateway(deps: GatewayDeps) {
     )
 
   /** 这张单成交后对敞口的影响（锁着时放不放行）：括号单按增加算，见 classify.ts。 */
-  function placeExposure(prepared: Prepared, side: Side, qty = prepared.qty): RiskChange {
+  function placeExposure(prepared: Prepared, side: Side, qty = prepared.qty, reduceOnly = false): RiskChange {
     const { account, spec } = prepared
     return classifyPlace(
       { side, qty: dec(qty), withExits: prepared.takeProfit !== null || prepared.stopLoss !== null },
       dec(netQty(account.id, spec.ref)),
-      restingSameSideQty(ordersOf(account.id), account.id, spec.ref, side),
+      // 只减仓的单开不出反向仓：挂着的止损不占它的额度，锁着时照样能平。
+      reduceOnly ? ZERO : restingSameSideQty(ordersOf(account.id), account.id, spec.ref, side),
     )
   }
 
@@ -1944,7 +2186,11 @@ export function createGateway(deps: GatewayDeps) {
             return leg === 'long' ? held : held.negated()
           })()
         : dec(netQty(account.id, spec.ref))
-    const resting = restingSameSideQty(ordersOf(account.id), account.id, spec.ref, side)
+    // 市价平仓不跟只减仓的止损抢额度：止损没触发前不占可平量，触发时按剩下的仓位减量
+    const guards =
+      prepared.price === null && prepared.stopPrice === null ? guardsOf(account.id, spec.ref).map(({ id }) => id) : []
+    const others = ordersOf(account.id).filter(({ id }) => !guards.includes(id))
+    const resting = restingSameSideQty(others, account.id, spec.ref, side)
     if (classifyPlace({ side, qty: dec(prepared.qty), withExits: false }, net, resting) === 'reduce') return null
     return reject(
       'position',
@@ -2068,7 +2314,9 @@ export function createGateway(deps: GatewayDeps) {
     const prepared = prepare(request)
     if (lockEngaged()) {
       // 请求本身都校验不过，分类算不出：按增加处理
-      const gated = lockGate('account' in prepared ? placeExposure(prepared, request.side) : null)
+      const gated = lockGate(
+        'account' in prepared ? placeExposure(prepared, request.side, prepared.qty, request.reduceOnly === true) : null,
+      )
       if (gated) return gated
     }
     if (!('account' in prepared)) return prepared
@@ -2660,7 +2908,8 @@ export function createGateway(deps: GatewayDeps) {
         account?.source === 'replay'
         ? true
         : undefined
-    return intentOf(order)?.request.reduceOnly
+    // 平仓单没有意图，只减仓记在委托上
+    return order.reduceOnly === true ? true : intentOf(order)?.request.reduceOnly
   }
 
   /**
@@ -2672,7 +2921,7 @@ export function createGateway(deps: GatewayDeps) {
     if (exitLegOf(order) !== null || bracketEntryOf(order) !== null || order.exchangeOrderId?.startsWith('oco:'))
       return true
     const reduceOnly = reduceOnlyOf(order)
-    if (reduceOnly === true || intentOf(order)?.request.reduceOnly) return true
+    if (reduceOnly === true || order.reduceOnly || intentOf(order)?.request.reduceOnly) return true
     if (order.type !== 'stop' && order.type !== 'stop_limit') return false
     // 双向持仓里没标只减仓的单开的是另一条腿，护不了这一条
     if (accountOf(order.accountId)?.positionMode === 'hedge') return reduceOnly === undefined
@@ -2703,6 +2952,8 @@ export function createGateway(deps: GatewayDeps) {
     const target = account ? venueFor(account) : undefined
     if (!account || !target)
       return reject('venue', /*i18n*/ { id: 'execution.venue.accountNoVenue', message: '这个账户没有场所' })
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+    if (exits.isStaged(order.id)) return exits.dropStaged(order.id, why ?? '已撤销')
     const result = target.cancel(order.id, why)
     if (result === null) {
       // 场所不认得：绑的那一段回放已经不在了（刷新页面、退出回放留下的挂单）。绑的回放确实在、场所却不认得，不能替场所撒谎。
@@ -2808,7 +3059,19 @@ export function createGateway(deps: GatewayDeps) {
     return qty.isNegative() ? floored.negated() : floored
   }
 
-  /** 平仓（TradingView 的叉号、ATAS 的 Flatten）：撤掉这个品种的挂单，再用市价单平掉持仓；反手是平掉再反向开同样多。 */
+  /**
+   * 模拟盘、回放平仓前撤挂单：只减仓的止盈止损留着；别的都撤，挤在一起成交会开出反向仓。先撤止损再平的话，平仓单迟迟不成交时
+   * 仓位就没有保护。留下的等仓位真的平了由场所撤（replay-venue.ts 的 dropOrphans）。
+   */
+  function clearForClose(account: Account, instrument: string) {
+    const kept = new Set(guardsOf(account.id, instrument).map((order) => order.id))
+    for (const id of restingOn(account, instrument)) if (!kept.has(id)) cancelOrder(orderOf(id)!)
+  }
+
+  /**
+   * 平仓（TradingView 的叉号、ATAS 的 Flatten）：用市价单平掉持仓，这个品种的挂单都撤掉（交易所账户等仓位没了才撤）；
+   * 反手是平掉再反向开同样多。
+   */
   function close(accountId: string, instrument: string, by: By, reverse = false): GatewayResult {
     if (!allowedBy(by)) return actorResult()
     // 平仓永远是减少；反手平掉再反向开，反向开的那一半是增加
@@ -2820,12 +3083,34 @@ export function createGateway(deps: GatewayDeps) {
     if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
     if (account.positionMode === 'hedge') return closeLegs(account, instrument, reverse)
     const held = floorToStep(dec(netQty(accountId, instrument)), instrument)
+    if (!reverse && remote(account)) {
+      const stopped = exits.stay(accountId, instrument)
+      if (held.isZero()) {
+        // 反手已经平掉、还没反向开：不开了就是平好了
+        if (stopped) return { ok: true }
+        // 反向开的那张已经发出去：不能说没有仓位，等它有了结果再平
+        const pending = exits.busy(accountId, instrument, true)
+        if (pending) return pending
+      }
+    }
+    // 模拟盘、回放的反手是一张双倍的市价单：正好成交到空仓时点平仓，把剩下的撤掉就停在空仓
+    if (!reverse && held.isZero() && !remote(account)) {
+      const rest = ordersOf(accountId).find(
+        (order) =>
+          order.instrument === instrument &&
+          order.type === 'market' &&
+          order.state === 'partial' &&
+          order.reduceOnly !== true,
+      )
+      if (rest) return cancelOrder(rest)
+    }
     if (held.isZero())
       return reject(
         'position',
         /*i18n*/ { id: 'execution.position.none', message: '{instrument} 没有仓位', values: { instrument } },
       )
-    if (reverse && ensureSpec(instrument)?.allowShort === false)
+    const spot = remote(account) && ensureSpec(instrument)?.kind === 'spot'
+    if (reverse && (spot || ensureSpec(instrument)?.allowShort === false))
       return reject(
         'position',
         /*i18n*/ {
@@ -2861,20 +3146,21 @@ export function createGateway(deps: GatewayDeps) {
         )
       if (short) return short
     }
+    if (remote(account))
+      return spot ? closeSpot(account, instrument, held) : closeAtVenue(account, instrument, held, reverse)
     const request = {
       account: accountId,
       instrument,
       side,
       type: 'market' as const,
       qty: canon(reverse ? held.abs().times(2) : held.abs()),
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-      comment: reverse ? '反手' : '平仓',
+      comment: reverse ? REVERSE_COMMENT : CLOSE_COMMENT,
+      ...(reverse ? {} : { reduceOnly: true }),
     }
-    // 先撤单：挂着的卖单会占掉不能做空的品种的额度；撤单时锁、场所也都过一遍。
-    for (const order of ordersOf(accountId).filter((item) => isLiveOrder(item) && item.instrument === instrument))
-      cancelOrder(order)
-    const prepared = prepare(request)
+    // 先看能不能平（A 股当天买的卖不了），再撤普通挂单：平不了的话原来的止损要留着
+    const prepared = prepare(request, true)
     if (!('account' in prepared)) return prepared
+    clearForClose(account, instrument)
     // 反手的后一半要开反向仓，不是只减仓；单纯平仓只减仓（交易所场所据此发 reduceOnly）
     return submitAll(
       prepared,
@@ -2883,7 +3169,111 @@ export function createGateway(deps: GatewayDeps) {
       false,
       undefined,
       reverse ? undefined : { leg: null },
+      reverse,
     )
+  }
+
+  /**
+   * 交易所合约账户的平仓、反手：直接发只减仓的市价单，不等别的单。只减仓由交易所保证不反向；没成的话止盈止损和别的保护都还在。
+   * 只有跟平仓同方向、没勾只减仓的普通限价单先发撤单（不等确认、不挂回）：它不是保护，平仓成交以后、撤掉之前要是成交了，会开出反向仓。
+   * OKX 单向、双向持仓都一样：市价单排在最前，挂着的只减仓限价单超出仓位的部分由 OKX 自己减量或撤掉，不拒新单；没勾只减仓的留着；
+   * 止盈止损没触发前不占可平量（帮助中心 Basic order types 的 Reduce-only order 一节，2026-12-26 读）。
+   */
+  function closeAtVenue(account: Account, instrument: string, held: Dec, reverse: boolean): GatewayResult {
+    if (reverse) {
+      const pending = exits.busy(account.id, instrument, true)
+      if (pending) return pending
+    }
+    const side: Side = held.gt(0) ? 'sell' : 'buy'
+    const cleared = new Map<string, string>()
+    const mark: Closing = { ids: restingOn(account, instrument), closeIds: [], side, told: false, cleared }
+    closing.set(`${account.id}|${instrument}`, mark)
+    const sent = sendClose(account, instrument, side, held, null, () => {
+      for (const order of ordersOf(account.id)) {
+        if (!mark.ids.has(order.id) || order.type !== 'limit' || order.side !== side) continue
+        if (reduceOnlyOf(order) || exitLegOf(order) || bracketEntryOf(order) !== null) continue
+        // 先记再撤：同步的结果会再进来
+        cleared.set(order.id, `${canon(dec(order.qty).minus(order.filledQty))} @ ${order.price}`)
+        if (!cancelOrder(order).ok) cleared.delete(order.id)
+      }
+    })
+    if (!sent.ok) {
+      closing.delete(`${account.id}|${instrument}`)
+      const orders = clearedOf(mark)
+      if (!orders) return sent
+      return reject(
+        sent.code,
+        /*i18n*/ {
+          id: 'execution.position.closeRefusedCleared',
+          message: '{why}（平仓前先撤了限价单，没有挂回：{orders}）',
+          values: { why: sent.message, orders },
+        },
+      )
+    }
+    mark.closeIds.push(sent.id!)
+    if (!reverse) return sent
+    const openId = exits.reverse(account, venueFor(account)!, sent.id!, REVERSE_COMMENT)
+    return openId === null
+      ? reject('ledger', /*i18n*/ { id: 'execution.ledger.noOrderId', message: '台账没有返回订单号' })
+      : { ok: true, id: sent.id!, ids: [sent.id!, openId] }
+  }
+
+  /** 交易所现货平仓：每张挂着的卖单都占着币，先撤它们再卖（venue-exits.ts）。能不能发在撤之前查。 */
+  function closeSpot(account: Account, instrument: string, held: Dec): GatewayResult {
+    const pending = exits.busy(account.id, instrument, false)
+    if (pending) return pending
+    const target = venueFor(account)
+    if (!target) return reject('venue', /*i18n*/ { id: 'execution.venue.accountNoVenue', message: '这个账户没有场所' })
+    const usable = target.check(account)
+    if (!usable.ok) return reject(usable.code, usable.message)
+    const order = { instrument, side: 'sell' as const, qty: canon(held), type: 'market' as const, price: null }
+    const valid = target.validate?.({ ...order, tif: 'GTC' }, account)
+    if (valid && !valid.ok) return reject(valid.code, valid.message)
+    const occupying = ordersOf(account.id).filter((item) => {
+      if (!isLiveOrder(item) || item.instrument !== instrument || item.side !== 'sell') return false
+      // 入场单一手没成交，它的止盈止损还没挂上，不占币
+      const parent = item.parentId ? orderOf(item.parentId) : undefined
+      return !parent || !isLiveOrder(parent) || dec(parent.filledQty).gt(0)
+    })
+    const mark: Closing = { ids: restingOn(account, instrument), closeIds: [], side: 'sell', told: true }
+    closing.set(`${account.id}|${instrument}`, mark)
+    const sent = exits.sell(account, target, instrument, occupying, CLOSE_COMMENT)
+    if (sent.ok) mark.closeIds.push(sent.id!)
+    else closing.delete(`${account.id}|${instrument}`)
+    return sent
+  }
+
+  /** 这个品种现在挂着的单。 */
+  const restingOn = (account: Account, instrument: string) =>
+    new Set(
+      ordersOf(account.id).flatMap((order) =>
+        isLiveOrder(order) && order.instrument === instrument ? [order.id] : [],
+      ),
+    )
+
+  /** 发一张只减仓的市价单；leg 是双向持仓要平的那条腿。 */
+  function sendClose(
+    account: Account,
+    instrument: string,
+    side: Side,
+    qty: Dec,
+    leg: 'long' | 'short' | null,
+    /** 检查都过了、发出去之前做的事。 */
+    before?: () => void,
+  ): GatewayResult {
+    const prepared = prepare({
+      account: account.id,
+      instrument,
+      side,
+      type: 'market',
+      qty: canon(qty.abs()),
+      reduceOnly: true,
+      comment: CLOSE_COMMENT,
+    })
+    if (!('account' in prepared)) return prepared
+    before?.()
+    const entry = { side, type: 'market' as const, qty: prepared.qty, price: null, stopPrice: null }
+    return submitAll(prepared, [entry], false, false, undefined, { leg })
   }
 
   /**
@@ -2909,34 +3299,27 @@ export function createGateway(deps: GatewayDeps) {
         'position',
         /*i18n*/ { id: 'execution.position.none', message: '{instrument} 没有仓位', values: { instrument } },
       )
-    for (const order of ordersOf(account.id).filter((item) => isLiveOrder(item) && item.instrument === instrument))
-      cancelOrder(order)
+    const mark: Closing = {
+      ids: restingOn(account, instrument),
+      closeIds: [],
+      side: null,
+      told: true,
+    }
+    closing.set(`${account.id}|${instrument}`, mark)
     let failed: GatewayResult | null = null
     for (const row of held) {
-      const side: Side = row.leg === 'long' ? 'sell' : 'buy'
-      const prepared = prepare({
-        account: account.id,
+      const leg = row.leg as 'long' | 'short'
+      const sent = sendClose(
+        account,
         instrument,
-        side,
-        type: 'market',
-        qty: canon(floorToStep(dec(row.qty), instrument).abs()),
-        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-        comment: '平仓',
-      })
-      if (!('account' in prepared)) {
-        failed ??= prepared
-        continue
-      }
-      const sent = submitAll(
-        prepared,
-        [{ side, type: 'market', qty: prepared.qty, price: null, stopPrice: null }],
-        false,
-        false,
-        undefined,
-        { leg: row.leg as 'long' | 'short' },
+        leg === 'long' ? 'sell' : 'buy',
+        floorToStep(dec(row.qty), instrument),
+        leg,
       )
-      if (!sent.ok) failed ??= sent
+      if (sent.ok) mark.closeIds.push(sent.id!)
+      else failed ??= sent
     }
+    if (mark.closeIds.length === 0) closing.delete(`${account.id}|${instrument}`)
     return failed ?? { ok: true }
   }
 
@@ -3341,6 +3724,9 @@ export function createGateway(deps: GatewayDeps) {
           price: leg.type === 'limit' ? price : null,
           stopPrice: leg.type === 'stop' ? price : null,
           ...(trigger ? { triggerPxType: trigger } : {}),
+          // 重启后靠它认出是保护单接着看，不记就只能撤掉，仓位没了止损
+          reduceOnly: true,
+          exit: { leg: leg.key, protection: group?.link !== 'bracket' },
           state: 'working',
           createdAt: now,
           ...(group?.link === 'bracket'
@@ -4060,10 +4446,13 @@ export function createGateway(deps: GatewayDeps) {
   function restoreEntries(accountId: string): VenueRestoreIn[] {
     const all = ordersOf(accountId)
     const trades = ledger.queryAll({ kind: 'trades', account: accountId }) as { orderId: string | null }[]
-    // 只减仓不记在委托上，记在下单意图里（request.reduceOnly）：接回时从意图读，场所撮合前照旧按仓位复核（#3047 评审）
+    // 用户下的只减仓单记在下单意图里（request.reduceOnly），平仓单和保护单没有意图、记在委托上（order.reduceOnly）：接回时从意图读，场所撮合前照旧按仓位复核（#3047 评审）
     const intents = new Map(
       (ledger.queryAll({ kind: 'intents', account: accountId }) as Intent[]).map((intent) => [intent.id, intent]),
     )
+    // 委托上还没有 reduceOnly 字段时下的平仓单、保护单：没有意图，备注只有网关会这样写。按只减仓接回，最多是没仓位可减被撤，开不出反向仓。
+    const isOldExit = (order: Order) =>
+      !order.intentId && ((order.type === 'market' && order.comment === CLOSE_COMMENT) || exitLegOf(order) !== null)
     const restoreOf = (order: Order): VenueRestoreIn => {
       const link = order.exchangeOrderId?.startsWith('oco:')
         ? 'oco'
@@ -4088,12 +4477,16 @@ export function createGateway(deps: GatewayDeps) {
         avgPrice: order.avgPrice,
         fills: trades.filter((trade) => trade.orderId === order.id).length,
         ...(order.tif ? { tif: order.tif as Tif } : {}),
+        // 反手的市价单还没成交：接回以后止盈止损照样先让它
+        ...(order.type === 'market' && order.comment === REVERSE_COMMENT ? { flips: true } : {}),
         // 顶层的单（不是括号腿、保护单）：意图找得到就带上只减仓；找不到是 reduceOnlyKnown false，调用方决定接不接
-        ...(link === null && exitLegOf(order)?.protection !== true
-          ? order.intentId && intents.has(order.intentId)
-            ? { reduceOnly: intents.get(order.intentId)!.request.reduceOnly }
-            : { reduceOnlyKnown: false }
-          : { reduceOnly: link !== 'bracket' }),
+        ...(link === 'bracket'
+          ? { reduceOnly: false }
+          : link === 'oco' || order.reduceOnly || isOldExit(order)
+            ? { reduceOnly: true }
+            : order.intentId && intents.has(order.intentId)
+              ? { reduceOnly: intents.get(order.intentId)!.request.reduceOnly }
+              : { reduceOnlyKnown: false }),
         // 集合竞价单（#3044）：顺延了几次、从哪一刻起算它等的下一次，都从委托的过程里读
         ...(isAuctionTif(order.tif)
           ? {
@@ -4390,7 +4783,7 @@ export function createGateway(deps: GatewayDeps) {
             state: 'canceled' as const,
             endedAt: wallNow(),
             // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-            comment: '服务重启后找不到这张单的下单意图，判断不了是不是只减仓，不接着撮合，撤掉',
+            comment: `${RESTART_LOST}找不到这张单的下单意图，判断不了是不是只减仓，不接着撮合，撤掉`,
           },
         })),
       })
@@ -4412,7 +4805,7 @@ export function createGateway(deps: GatewayDeps) {
           state: 'canceled' as const,
           endedAt: wallNow(),
           // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-          comment: `服务重启后接不回场所：${restored ? messageText(restored.message) : '没有模拟盘场所'}`,
+          comment: `${RESTART_LOST}接不回场所：${restored ? messageText(restored.message) : '没有模拟盘场所'}`,
         },
       })),
     })
@@ -4718,6 +5111,7 @@ export function createGateway(deps: GatewayDeps) {
       if (poll) clearInterval(poll)
       stopWatchingReplay()
       for (const stop of stopUpdates) stop()
+      exits.dispose()
       venue.dispose()
       for (const extra of extraVenues) extra.dispose()
     },

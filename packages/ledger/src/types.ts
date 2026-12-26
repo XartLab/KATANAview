@@ -5,6 +5,7 @@
 // 字段的取舍参照（2026-10-11，其中交易所的列名为凭文档记忆，待用真实导出文件核对）：ATAS X 的 Accounts / Orders / Trades /
 // Journal / Executions 列（#232 实测）、TradingView Broker API 的 Order / Position / Execution、币安 userTrades、OKX fills、
 // Bybit execution、A 股券商对账单、Beancount 的批次与记账方法。
+import type { ExitMark } from './legs.ts'
 
 // 4：加了意图（intents）、策略版本（strategyVersions）、账户快照（accountSnapshots）、对账记录（reconcileRuns）四类记录，
 // 委托多了三个可选字段 by / intentId / clientId，批次的 ids 多了四组（#429，决策记录 0014、调研 #428 第 3 节）；
@@ -280,6 +281,19 @@ export type Order = Meta & {
   stopPrice: string | null
   /** 止盈止损腿的触发价看哪种价（可选字段、不升格式版本）；不写是最新价。 */
   triggerPxType?: TriggerPxType | null
+  /** 只减仓（可选字段、不升格式版本）：止盈止损、平仓单写 true，服务重启后据此接着撮合。不写不等于「不是」，旧单没有这个字段。 */
+  reduceOnly?: true
+  /** 止盈止损的标记：网关下单时写的，认保护单只看它（exitLegOf）；备注用户也能填。旧单没有这个字段。 */
+  exit?: ExitMark
+  /**
+   * 交易所现货平仓要先撤的卖单：记在平仓单上，处理完清空。gone 是交易所确认为这次平仓撤掉了、没触发也没成交，
+   * 没卖掉时只有这种才挂回。挂回的那张也用它记着顶替的是哪一张。
+   */
+  freed?: { id: string; gone?: true }[]
+  /** 现货平仓没成、原来的止盈止损也没挂回的原因（记在平仓单上）；界面据此提醒这笔没有止损。 */
+  lostStop?: string
+  /** 仓位已经没了、这张单却还挂在交易所的原因（撤不掉，或者不是只减仓、到价会开新仓）；界面据此一直提醒。 */
+  cancelFailed?: string
   state: OrderState
   filledQty: string
   avgPrice: string | null

@@ -19,7 +19,11 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState, type FocusEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { AlertTrigger } from '@katanaview/alerts'
+import type { Ledger, Order } from '@katanaview/ledger'
 import { alertMirror } from '../../connections/service/alerts-mirror'
+import { watchLostStops, watchStuckStops, type LostStop } from '../../execution/lost-stops'
+import { watchOrderFailures } from '../../execution/order-failures'
+import { instrumentCode } from '../../panels/ledger-tables/ledger-view'
 import { panelName } from '../../panels/registry'
 import type { ActionResult } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
@@ -176,6 +180,8 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
       <AlertFeed show={show} sticky={!prefs.autoHide} />
       <ExternalOrderFeed show={show} />
       <ConnectedFeed show={show} />
+      <OrderFailureFeed show={show} ledger={controller.ledger} />
+      <LostStopFeed show={show} ledger={controller.ledger} />
       <VoiceFeed show={show} retouch={retouch} sticky={!prefs.autoHide} />
       <PaneFullFeed controller={controller} show={show} />
       {createPortal(
@@ -244,6 +250,64 @@ function ExternalOrderFeed({ show }: { show: Show }) {
       announce(alert.message)
     }
   }, [alerts])
+  return null
+}
+
+// 市价单提交以后又被撤掉或拒掉：说清是哪张单、为什么没成交（order-failures.ts）。
+function OrderFailureFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
+  const { t } = useLingui()
+  const announce = useEffectEvent((order: Order) => {
+    const side = order.side === 'buy' ? t`买` : t`卖`
+    show(
+      {
+        title: t`这张单没有成交完`,
+        description: `${instrumentCode(order.instrument)} · ${side} ${order.qty} · ${order.comment}`,
+        status: 'warning',
+      },
+      false,
+    )
+  })
+  useEffect(() => watchOrderFailures(ledger, announce), [ledger])
+  return null
+}
+
+// 仓位还开着却没有止损了，或者仓位没了止损却撤不掉：一直留在屏上，不按时长收（lost-stops.ts）。
+function LostStopFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
+  const { t } = useLingui()
+  const announce = useEffectEvent(({ order, position, cause, why }: LostStop) => {
+    const code = instrumentCode(position.instrument)
+    const side = Number(position.qty) > 0 ? t`多` : t`空`
+    const qty = position.qty.replace('-', '')
+    const price = order.stopPrice ?? order.price ?? '—'
+    show(
+      {
+        title: t`${code} 现在没有止损`,
+        description:
+          cause === 'restart'
+            ? t`${side} ${qty} 的仓位还开着，原来 ${price} 的止损在服务重启时没能接上，已撤掉。请重新设一个。`
+            : t`平仓没有成交，${side} ${qty} 的仓位还开着，原来的止盈止损没有挂回：${why}。这笔没有止损，去看一眼。`,
+        status: 'warning',
+      },
+      true,
+    )
+  })
+  const stuck = useEffectEvent((order: Order) => {
+    const code = instrumentCode(order.instrument)
+    const price = order.stopPrice ?? order.price ?? '—'
+    const reason = order.cancelFailed ?? ''
+    const side = order.side === 'buy' ? t`买` : t`卖`
+    const qty = order.qty
+    show(
+      {
+        title: t`${code} 仓位已平，还有挂单`,
+        description: t`${side} ${qty} 还挂在交易所，到 ${price} 就触发，可能开出新的仓位：${reason}。请撤掉它。`,
+        status: 'warning',
+      },
+      true,
+    )
+  })
+  useEffect(() => watchLostStops(ledger, announce), [ledger])
+  useEffect(() => watchStuckStops(ledger, stuck), [ledger])
   return null
 }
 
