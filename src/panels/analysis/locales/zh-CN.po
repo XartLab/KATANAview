@@ -294,8 +294,8 @@ msgstr "「{0}」：{1}"
 
 #. placeholder {0}: item.name
 #: src/panels/analysis/BoardWaiting.tsx
-msgid "「{0}」还没接上"
-msgstr "「{0}」还没接上"
+msgid "「{0}」未接入"
+msgstr "「{0}」未接入"
 
 #: src/panels/analysis/BoardBody.tsx
 msgid "「{name}」的区域降成了次级"
@@ -1221,13 +1221,17 @@ msgstr "昨日涨停池"
 msgid "显示"
 msgstr "显示"
 
-#: src/panels/analysis/TileInfo.tsx
-msgid "有的数据没有"
-msgstr "有的数据没有"
-
 #: src/panels/analysis/recap-periods-text.ts
 msgid "未到"
 msgstr "未到"
+
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "未接入"
+msgstr "未接入"
+
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "未接入的组件"
+msgstr "未接入的组件"
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "未接到数据"
@@ -1827,14 +1831,6 @@ msgstr "还原到 100%"
 msgid "还没取到"
 msgstr "还没取到"
 
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "还没接上"
-msgstr "还没接上"
-
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "还没接上的组件"
-msgstr "还没接上的组件"
-
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "还没有：先复制一份内置工具"
 msgstr "还没有：先复制一份内置工具"
@@ -1952,6 +1948,10 @@ msgstr "选了「{name}」"
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "通用"
 msgstr "通用"
+
+#: src/panels/analysis/TileInfo.tsx
+msgid "部分数据不提供"
+msgstr "部分数据不提供"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "重写"

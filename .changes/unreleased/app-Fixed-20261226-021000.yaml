@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Start a strategy from its backtest again.** The engine''s current version is used, and any differences from the backtest are listed for you to confirm first.'
+time: 2026-12-26T02:10:00.000000+08:00

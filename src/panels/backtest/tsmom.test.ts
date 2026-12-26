@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { parseScript, SCRIPT_REF } from '../../analysis/script/definition'
 import { activateLocale } from '../../i18n/i18n'
 import type { StrategyRun } from '../kit/order/strategy-runs'
+import engine from './tsmom-engine.json'
 import { tsmomScript, tsmomHandoff, TSMOM } from './tsmom'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -56,6 +57,23 @@ describe('时间序列动量', () => {
     ])
   })
 
+  // 对照数据由 scripts/tsmom_engine_golden.py 跑引擎源码的 on_bar 生成；规则变了重新生成，这条就红。
+  it('同一串收盘价，脚本和引擎源码每根收盘后的仓位一样（#3198）', async () => {
+    expect(engine.params).toEqual(TSMOM.params)
+    // 引擎的每一项参数回测都给了值（品种单独给），没有靠默认值蒙过去的。
+    expect(Object.keys(engine.declared.params)).toEqual([...Object.keys(TSMOM.params), 'instrument_id'].sort())
+    const parsed = parseScript(script)
+    if (!parsed.ok) throw new Error(parsed.problems.join(' '))
+    const compiled = await compileScript(parsed.definition.source)
+    if (!compiled.ok) throw new Error(compiled.error)
+    const packed = new Float64Array(engine.closes.length * BAR_FIELDS)
+    engine.closes.forEach((p, i) => packed.set([i * 60_000, p, p, p, p, 1], i * BAR_FIELDS))
+    const held = engine.closes.map(() => 0)
+    for (const intent of runScript(compiled.module, packed, 1, new Float64Array()).intents)
+      held.fill(intent.kind === 'entry' ? (intent.qty ?? Number.NaN) : 0, intent.bar)
+    expect(held).toEqual(engine.lots.map(Number))
+  })
+
   it('止损、止盈、持有期限和滑点不能静默丢弃，重算前后均拒绝移交', () => {
     const none = { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: null }
     for (const key of Object.keys(none)) {
@@ -71,7 +89,7 @@ describe('时间序列动量', () => {
   it('匹配完整脚本、图表、周期与成功报告才交给运行中心，带上研究本金', () => {
     const handoff = tsmomHandoff(run, chart, instrument)
     expect(handoff).toEqual({
-      version: '1.0.66',
+      checked: { version: engine.version, declared: engine.declared },
       strategyId: 'crypto_tsmom',
       instrumentId: 'BTC-USDT-SWAP.OKX',
       symbol: 'BTCUSDT-PERP.OKX',

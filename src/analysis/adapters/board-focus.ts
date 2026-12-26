@@ -19,7 +19,7 @@ export const BoardFocusContext = createContext<BoardFocus | null>(null)
 export const useBoardFocus = (): BoardFocus | null => use(BoardFocusContext)
 
 /**
- * 自己记着点中了哪个板块的件（钱往哪走、板块强弱图）跟看板对齐：names 里有选中的题材就点中它，没有或取消了就收起。
+ * 自己记着点中了哪个板块的件（资金轮动、板块强弱图）跟看板对齐：names 里有选中的题材就点中它，没有或取消了就收起。
  * names 到了、选中的变了才对一次，件里自己的点击不受影响。
  */
 export function useFollowFocus(names: readonly string[], picked: string, pick: (name: string) => void): void {

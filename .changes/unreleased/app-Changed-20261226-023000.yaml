@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Strategy limits now say which ones take effect.** Without a gateway on the account, only the drawdown stop works; max position and max order notional are recorded but block no orders.'
+time: 2026-12-26T02:30:00.000000+08:00

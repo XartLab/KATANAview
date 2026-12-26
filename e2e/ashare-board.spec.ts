@@ -280,34 +280,34 @@ test('从模板新建「盘前盘中盘后」：盘前、盘中、盘后三个�
   const pages = board(page).getByRole('tablist', { name: '看板的页' })
   await expect(pages.getByRole('tab')).toHaveText(['盘前', '盘中', '盘后'])
   await expect(pages.getByRole('tab', { name: '盘前' })).toHaveAttribute('aria-selected', 'true')
-  await expect(tile(page, '明天谁容易接上')).toBeVisible()
+  await expect(tile(page, '明日连板概率')).toBeVisible()
   await expect(tile(page, '连板回放')).toHaveCount(0)
 
   await pages.getByRole('tab', { name: '盘中', exact: true }).click()
   await expect(pages.getByRole('tab', { name: '盘中', exact: true })).toHaveAttribute('aria-selected', 'true')
-  await expect(tile(page, '题材谁带头').getByTestId('theme-lanes')).toBeVisible({ timeout: 40_000 })
-  await expect(tile(page, '打板赚不赚').getByTestId('seal-outcome')).toBeVisible()
+  await expect(tile(page, '题材龙头').getByTestId('theme-lanes')).toBeVisible({ timeout: 40_000 })
+  await expect(tile(page, '打板盈亏').getByTestId('seal-outcome')).toBeVisible()
   // 时间拖回开盘：换成那一分钟的只数，写出全天几只（键盘走同一条路）。
-  const lanes = tile(page, '题材谁带头')
+  const lanes = tile(page, '题材龙头')
   const lanesSay = lanes.getByTestId('theme-lanes-say')
   await expect(lanesSay).not.toContainText('全天')
   // 报头已有的几个数，没拖时不再写；拖了才写那一刻的。
-  await expect(lanesSay.getByText('封住过')).toBeHidden()
+  await expect(lanesSay.getByText('封过板')).toBeHidden()
   await lanes.getByRole('slider').press('Home')
   await expect(lanesSay).toContainText(/09:30.*全天 \d+ 只/)
   // 框的左边那头往右拖：早盘封的出了框，昨天封的只数跟着变，写出框的是几点到几点。
-  const outcome = tile(page, '打板赚不赚')
+  const outcome = tile(page, '打板盈亏')
   const outcomeSay = outcome.getByTestId('seal-outcome-say')
-  await expect(outcomeSay).toContainText('昨天封的')
-  await expect(outcomeSay.getByText('还封着')).toBeHidden()
+  await expect(outcomeSay).toContainText('昨天涨停')
+  await expect(outcomeSay.getByText('仍封住')).toBeHidden()
   const track = (await outcome.getByTestId('seal-span').boundingBox())!
   await page.mouse.move(track.x + track.width * 0.05, track.y + track.height / 2)
   await page.mouse.down()
   await page.mouse.move(track.x + track.width * 0.9, track.y + track.height / 2, { steps: 6 })
   await page.mouse.up()
-  await expect(outcomeSay).toContainText(/昨天 \d\d:\d\d–\d\d:\d\d 封的/)
-  await expect(outcomeSay).toContainText('今天同一段封的0 只')
-  await expect(outcomeSay.getByText('还封着')).toBeVisible()
+  await expect(outcomeSay).toContainText(/昨天 \d\d:\d\d–\d\d:\d\d 涨停/)
+  await expect(outcomeSay).toContainText('今天同时段0 只')
+  await expect(outcomeSay.getByText('仍封住')).toBeVisible()
   // 报头已有封住、炸着、封板率：连板回放停在最新时不再写一遍，往回拖了才写那一刻的。
   const replaySay = tile(page, '连板回放').getByTestId('ladder-say')
   await expect(replaySay.getByText('封板率')).toBeHidden()
@@ -347,7 +347,7 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   // 盘中一页：原来的「综合看盘」（#2194 合进「盘前盘中盘后」的页签）。
   await page.getByRole('tab', { name: '盘中', exact: true }).click()
 
-  // 涨停池叠在「打板赚不赚」后面（预选跌停池），跟「回封」同一格：先切过去。
+  // 涨停池叠在「打板盈亏」后面（预选跌停池），跟「回封」同一格：先切过去。
   const pool = board(page).locator('.kc-board-tile', { has: page.getByRole('tab', { name: '回封' }) })
   await pool.getByRole('tab', { name: '涨停池' }).click()
   await expect(pool.locator('[data-row]').first()).toBeVisible({ timeout: 40_000 })
@@ -468,10 +468,10 @@ test('从模板新建「选股分析」：主位只有接上的格，没接上�
   await expect(board(page).getByText('未接数据源')).toHaveCount(0)
   await expect(board(page).getByRole('tab', { name: '历史牛股' })).toHaveCount(0)
 
-  const waiting = board(page).getByRole('group', { name: '还没接上的组件' })
-  await expect(waiting).toContainText('还没接上')
+  const waiting = board(page).getByRole('group', { name: '未接入的组件' })
+  await expect(waiting).toContainText('未接入')
   await waiting.getByRole('button', { name: '历史牛股' }).click()
-  const detail = page.getByRole('dialog', { name: '「历史牛股」还没接上' })
+  const detail = page.getByRole('dialog', { name: '「历史牛股」未接入' })
   await expect(detail).toContainText('260 个交易日')
   await expect(detail).toContainText('还没有能给的连接')
   await page.keyboard.press('Escape')
@@ -487,7 +487,7 @@ test('从模板新建「选股分析」：主位只有接上的格，没接上�
   await expect(board(page).locator('.kc-board-tile')).toHaveCount(3)
   await expect(tile(page, '恐贪指数')).toContainText(/分位等权合成/)
   await expect(tile(page, '恐贪指数').locator('.kc-an-fg-score')).toHaveText(/^\d{1,3}$/)
-  await expect(board(page).getByRole('group', { name: '还没接上的组件' })).toHaveCount(0)
+  await expect(board(page).getByRole('group', { name: '未接入的组件' })).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
@@ -552,7 +552,7 @@ test('复盘总结的四段条：四格各有涨跌、形态与成交占比，�
 })
 
 // 小窗口（#3124）：1257×896 下一格只有 314×341，图和名单都得留得下，不许被说明文字压没。
-test('「盘前盘中盘后」在 1257×896 的窗口里，涨停还剩几只、板块强弱图、连板回放、明天谁容易接上都看得见图和名单', async ({
+test('「盘前盘中盘后」在 1257×896 的窗口里，涨停留存、板块强弱图、连板回放、明日连板概率都看得见图和名单', async ({
   page,
 }) => {
   test.setTimeout(180_000)
@@ -563,7 +563,7 @@ test('「盘前盘中盘后」在 1257×896 的窗口里，涨停还剩几只、
     await expect(part).toBeVisible({ timeout: 40_000 })
     await expect.poll(async () => (await part.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(least)
   }
-  await board(page).getByRole('tab', { name: '涨停还剩几只', exact: true }).click()
+  await board(page).getByRole('tab', { name: '涨停留存', exact: true }).click()
   await tall('.kc-ah-groups', 88)
   await expect(board(page).locator('.kc-ah-cell').first()).toBeInViewport()
   await board(page).getByRole('tablist', { name: '看板的页' }).getByRole('tab', { name: '盘后' }).click()
@@ -576,12 +576,12 @@ test('「盘前盘中盘后」在 1257×896 的窗口里，涨停还剩几只、
   await tall('.kc-ns-chart', 140)
   await expect(board(page).locator('.kc-ns-chart')).toBeInViewport({ ratio: 0.3 })
   // 看板里口径说明收在格头的 ⓘ 里。
-  await board(page).getByRole('button', { name: '「明天谁容易接上」的说明' }).click()
-  await expect(page.locator('.kc-board-info-pop')).toContainText('真去打板多半比这差')
+  await board(page).getByRole('button', { name: '「明日连板概率」的说明' }).click()
+  await expect(page.locator('.kc-board-info-pop')).toContainText('实际打板的结果多半比这里差')
 })
 
 // 小窗口（#2453）：格子最小 273×275，时间条、重放和两个开关都要整个留在格子里。
-test('「盘前盘中盘后」在小窗口里，快要封板的票能看见名单、时间条和全部按钮', async ({ page }) => {
+test('「盘前盘中盘后」在小窗口里，临近涨停能看见名单、时间条和全部按钮', async ({ page }) => {
   test.setTimeout(120_000)
   await page.setViewportSize({ width: 1366, height: 768 })
   await openBoard(page, '盘前盘中盘后')
