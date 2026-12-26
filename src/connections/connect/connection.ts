@@ -249,6 +249,19 @@ export const needsSecrets = (provider: string): boolean => {
   return info.fields.length > 0 && info.localPath !== true
 }
 
+/**
+ * 不填密钥的 OKX 公开行情（行情本来就不要密钥）：provider 还是 okx（数据源是同一个 service:okx），用固定的 id 认它，
+ * 没有账户和下单。要密钥的 OKX 模拟盘、实盘是别的连接，同时存在也不冲突。
+ */
+export const OKX_PUBLIC_ID = 'okx-public'
+
+export const isOkxPublic = (connection: Pick<Connection, 'provider' | 'id'>): boolean =>
+  connection.provider === 'okx' && connection.id === OKX_PUBLIC_ID
+
+/** 这一条连接要不要填密钥：同 needsSecrets，只是 OKX 公开行情不要。 */
+export const needsSecretsFor = (connection: Pick<Connection, 'provider' | 'id'>): boolean =>
+  !isOkxPublic(connection) && needsSecrets(connection.provider)
+
 /** 添加时要不要先填表：有要填的项；别的点一下卡片就连。 */
 export const needsForm = (provider: string): boolean => providerInfo(provider).fields.length > 0
 
@@ -295,16 +308,18 @@ export function providerName(provider: string): string {
 export const envName = (env: ConnectionEnv) => (env === 'demo' ? t`模拟盘` : t`实盘`)
 
 /** 环境牌上的字：模拟行情是「模拟」，不是「实盘」（没有真钱的东西不挂实盘牌，#1649）；别的按环境。 */
-export const connectionEnvName = (provider: string, env: ConnectionEnv): string =>
-  provider === 'bit'
-    ? t`只读`
-    : provider === 'sim'
-      ? t`模拟`
-      : provider === CUSTOM_API
-        ? t`数据`
-        : providerInfo(provider).process
-          ? t`本机`
-          : envName(env)
+export const connectionEnvName = (provider: string, env: ConnectionEnv, id?: string): string =>
+  provider === 'okx' && id === OKX_PUBLIC_ID
+    ? t`公开`
+    : provider === 'bit'
+      ? t`只读`
+      : provider === 'sim'
+        ? t`模拟`
+        : provider === CUSTOM_API
+          ? t`数据`
+          : providerInfo(provider).process
+            ? t`本机`
+            : envName(env)
 
 /**
  * 新连接的默认名字：提供方 + 环境；免 key 的已知提供方（币安）写「公开行情」。
@@ -325,8 +340,12 @@ export function defaultName(provider: string, env: ConnectionEnv, label?: string
 }
 
 /** 界面上显示的连接名：自动起的默认名按当前语言翻，用户写的照写。 */
-export const connectionName = (connection: Pick<Connection, 'name' | 'autoName' | 'provider' | 'env'>): string =>
-  connection.autoName ? defaultName(connection.provider, connection.env) : connection.name
+export const connectionName = (connection: Pick<Connection, 'id' | 'name' | 'autoName' | 'provider' | 'env'>): string =>
+  connection.autoName
+    ? isOkxPublic(connection)
+      ? t({ message: 'OKX 公开行情', context: 'newdata' })
+      : defaultName(connection.provider, connection.env)
+    : connection.name
 
 /**
  * 启动时自动连接的默认值：模拟盘默认连，实盘默认不连（#1455 决定 3）。免 key 的公开行情没有账户、不能下单，

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { useEffect, useMemo, useState } from 'react'
 import { textOf } from '../../../i18n/text'
 import { openSourceIds } from '../../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { loadDirectory, useServiceSources } from '../../../connections/sources/data-sources'
-import { firstSymbol, quickConnectSource } from '../../../connections/connect/quick-connect'
+import { defaultTarget, quickConnectSource, type DefaultTarget } from '../../../connections/connect/quick-connect'
 import type { DataSource } from '../../../connections/sources/source-types'
 import { Button } from '../../../ui/Button'
 import { usePanelHost } from '../host'
@@ -15,6 +16,27 @@ import type { PanelContext } from '../types'
 
 // 看一个品种的面板在能取数据之前的空态（resolve-symbol.ts 的各种状态）。各面板只给自己的两句话：
 // 没选品种时的标题（idle），没连接时这个面板不显示什么（offline）。
+
+/** 已经连着的数据源里，默认该打开哪个品种（BTC 永续等，见 quick-connect.ts）：给了数据源才去取；取不到是 null。 */
+function useDefaultTarget(candidates: readonly DataSource[]): DefaultTarget | null {
+  const key = candidates.map((source) => source.id).join(',')
+  const [found, setFound] = useState<{ key: string; target: DefaultTarget } | null>(null)
+  const stable = useMemo(() => candidates, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    let live = true
+    void (async () => {
+      for (const source of stable) {
+        const target = await defaultTarget(source)
+        if (target) return live ? setFound({ key, target }) : undefined
+      }
+    })()
+    return () => {
+      live = false
+    }
+  }, [stable, key])
+  // 数据源变了，上一次取到的品种就不算数
+  return found?.key === key ? found.target : null
+}
 
 export function SymbolState({
   ctx,
@@ -46,15 +68,30 @@ export function SymbolState({
   const sources = useServiceSources()
   const connected = useAnyConnected()
   const quick = quickConnect && resolved.state === 'idle' ? quickConnectSource(sources, connections) : null
+  const [notice, setNotice] = useState<string | null>(null)
+  // 数据源已经连着、图上还没有品种：直接给「打开 BTC 永续」，第一次打开不用先去翻品种目录。
+  const target = useDefaultTarget(
+    quickConnect && resolved.state === 'idle' && connected
+      ? sources
+          .filter((source) => !source.replay && connections.includes(source.id))
+          .sort((a, b) => Number(b.id === 'service:okx') - Number(a.id === 'service:okx'))
+      : [],
+  )
   const connect = (source: DataSource) => {
     host.setConnection(source.id, true)
     // 连上就把图表（连同它的联动组）带到这个数据源的第一个品种，一次点击就有图；这段时间里用户自己选了品种就不覆盖。
-    void firstSymbol(source).then((symbol) => {
+    setNotice(null)
+    void defaultTarget(source).then((found) => {
+      const symbol = found?.ref ?? null
       const current = host.store
         .get()
         .workspace.workspaces.flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
         .find((widget) => widget.id === ctx.instance.id)
       if (symbol && (current?.symbol ?? null) === null) ctx.dispatch({ type: 'symbol', symbol })
+      else if (!symbol)
+        setNotice(
+          t`已连上，但没取到它的品种目录（网络不通或要走代理）。点「选择品种」重试，或到「全部连接…」看这个连接的状态。`,
+        )
     })
   }
   const choose = <Button onClick={() => ctx.openDialog({ type: 'instruments' })}>{t`选择品种`}</Button>
@@ -75,7 +112,7 @@ export function SymbolState({
               </>
             }
           >
-            <p>{t`连上后直接打开第一个品种。`}</p>
+            <p>{notice ?? t`连上后直接打开成交最活跃的永续（BTC）。`}</p>
           </PanelState>
         )
       // 没有数据源连着：只写一句状态，不放按钮（首屏的主按钮只有图表里那一个）。没得一键连的图表留一个文字链接，免得无路可走。
@@ -93,8 +130,22 @@ export function SymbolState({
           />
         )
       return (
-        <PanelState tag={tag ?? undefined} title={idle} actions={choose}>
+        <PanelState
+          tag={tag ?? undefined}
+          title={idle}
+          actions={
+            <>
+              {target && (
+                <Button variant="primary" onClick={() => ctx.dispatch({ type: 'symbol', symbol: target.ref })}>
+                  {target.perp ? t`打开 ${target.label} 永续` : t`打开 ${target.label}`}
+                </Button>
+              )}
+              {choose}
+            </>
+          }
+        >
           {hint && <p>{hint}</p>}
+          {notice && <p>{notice}</p>}
         </PanelState>
       )
     case 'offline':

@@ -714,6 +714,11 @@ msgstr "{0}：封住 {1} 只，炸板 {2} 只"
 msgid "{0}：还有 {1} 条"
 msgstr "{0}：还有 {1} 条"
 
+#. placeholder {0}: failure.text
+#: src/connections/connect/connection-state.ts
+msgid "{0}：连不上 OKX 的行情。检查网络，被限制访问的网络要走代理；通了以后点「测试」重试，不用重新填任何东西。"
+msgstr "{0}：连不上 OKX 的行情。检查网络，被限制访问的网络要走代理；通了以后点「测试」重试，不用重新填任何东西。"
+
 #. placeholder {0}: textOf(link.message)
 #: src/connections/connect/connection-view.ts
 msgid "{0}。点「重新检查」重新连接。"
@@ -4252,6 +4257,15 @@ msgstr "MCP 令牌"
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name 要是 1 到 {MAX_NAME} 个字"
 
+#: src/shell/connections/ProviderCards.tsx
+msgid "OKX 公开行情"
+msgstr "OKX 公开行情"
+
+#: src/connections/connect/connection.ts
+msgctxt "newdata"
+msgid "OKX 公开行情"
+msgstr "OKX 公开行情"
+
 #: src/connections/service/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX 实盘（真钱）"
@@ -5523,6 +5537,10 @@ msgstr "不生效的也画，颜色淡、不能拖"
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "不用代理"
 msgstr "不用代理"
+
+#: src/shell/connections/ProviderCards.tsx
+msgid "不用密钥，点一下就连"
+msgstr "不用密钥，点一下就连"
 
 #: src/shell/connections/ProviderCards.tsx
 msgid "不用真钱 · {base}"
@@ -7456,6 +7474,10 @@ msgstr "公告与增减持"
 #: src/analysis/premarket-tools.ts
 msgid "公告条数"
 msgstr "公告条数"
+
+#: src/connections/connect/connection.ts
+msgid "公开"
+msgstr "公开"
 
 #: src/connections/connect/connection-state.ts
 msgid "公开行情，没有账户"

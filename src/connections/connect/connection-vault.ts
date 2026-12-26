@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import '../../i18n/i18n'
 import { isMessage } from '@katanaview/market/wire/message'
 import { translateText } from '../../i18n/translate-message'
-import { bitKeys, needsSecrets, providerInfo, type Connection } from './connection'
+import { bitKeys, needsSecretsFor, providerInfo, type Connection } from './connection'
 import { draftValues, type FieldDraft } from './connection-list'
 import type { ServiceEndpoint } from '../service/local-service'
 
@@ -256,7 +256,7 @@ export async function saveConnection(
   onVerifying: (verifying: boolean) => void = () => {},
 ): Promise<SaveOutcome> {
   const saved: Connection = { ...connection, on: false, manual: false }
-  if (!needsSecrets(connection.provider)) return { ok: true, connection: saved, warnings: [] }
+  if (!needsSecretsFor(connection)) return { ok: true, connection: saved, warnings: [] }
   onVerifying(true)
   try {
     const result = await vault.save(connection, secrets)
@@ -268,6 +268,6 @@ export async function saveConnection(
 
 /** 删除一个连接：先删保险箱里的密钥，成功了才返回 true（密钥没删掉就不删连接，免得密钥留在服务里却没人管）。免 key 的直接成功。 */
 export async function deleteConnection(vault: ConnectionVault, connection: Connection): Promise<VaultResult<object>> {
-  if (!needsSecrets(connection.provider)) return { ok: true }
+  if (!needsSecretsFor(connection)) return { ok: true }
   return vault.remove(connection)
 }

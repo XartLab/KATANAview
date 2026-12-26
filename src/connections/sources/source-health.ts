@@ -20,7 +20,7 @@ const REGION = /\b451\b|地区|防火墙/
 const WAF_403 = (text: string) => /\b403\b/.test(text) && /\b(waf|cloudfront)\b/i.test(text)
 const RATE = /\b(429|418)\b|限频|封了/
 const AUTH = /\b(401|403)\b|密钥|签名|权限|api.?key|unauthori[sz]ed/i
-const NETWORK = /连不上|超时|断开|timeout|disconnected|network/i
+const NETWORK = /连不上|超时|断开|timeout|disconnected|network|ECONN\w*|ENOTFOUND|ETIMEDOUT|fetch failed/i
 
 /** 把一个请求错误归类。WireError 带 reason.code 时先看它；其余看文字（服务把交易所的 HTTP 状态写在文字里）。 */
 export function classifyFailure(error: unknown): SourceFailure {

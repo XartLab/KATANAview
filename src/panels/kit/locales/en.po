@@ -1278,6 +1278,10 @@ msgstr "Expired"
 msgid "已连上 {found}"
 msgstr ""
 
+#: src/panels/kit/symbol/SymbolState.tsx
+msgid "已连上，但没取到它的品种目录（网络不通或要走代理）。点「选择品种」重试，或到「全部连接…」看这个连接的状态。"
+msgstr "Connected, but its symbol directory could not be fetched (network down or a proxy is needed). Click \"Choose symbol\" to retry, or open \"All connections…\" to see this connection's status."
+
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
 msgid "已连接的数据源断开或出错时"
@@ -1397,6 +1401,16 @@ msgstr "Turnover"
 #: src/panels/kit/market/volume-unit.ts
 msgid "成交额 ({quote})"
 msgstr "Turnover ({quote})"
+
+#. placeholder {0}: target.label
+#: src/panels/kit/symbol/SymbolState.tsx
+msgid "打开 {0}"
+msgstr "Open {0}"
+
+#. placeholder {0}: target.label
+#: src/panels/kit/symbol/SymbolState.tsx
+msgid "打开 {0} 永续"
+msgstr "Open {0} perpetual"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "把当前设置存成新模板…"
@@ -2523,8 +2537,8 @@ msgid "进行中"
 msgstr "Open"
 
 #: src/panels/kit/symbol/SymbolState.tsx
-msgid "连上后直接打开第一个品种。"
-msgstr "Once connected, the first instrument opens directly."
+msgid "连上后直接打开成交最活跃的永续（BTC）。"
+msgstr "Once connected, the most active perpetual (BTC) opens right away."
 
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "连上行情后显示"
