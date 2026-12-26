@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { CloseAsk, CloseBook } from '@katanaview/market/wire/trading'
+import type { CloseAsk, CloseBook, CloseOrder } from '@katanaview/market/wire/trading'
 import type { ExecutionClient, ExecutionResult, FlattenResult } from '../../execution/client'
 import { msg, plural, t } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
-import { canon, dec, isPerpRef, type Account, type Side } from '@katanaview/ledger'
+import { canon, dec, formatAvgPrice, formatQty, isPerpRef, type Account, type Side } from '@katanaview/ledger'
 import type { CloseLeg } from './position-book'
 
 // 仓位簿的平仓、反手、全平（#349 第 1 个 PR）的纯逻辑：一行（或选中的几行）底下的仓位，各自能不能平、怎么平。
@@ -183,12 +183,44 @@ function booksOf(legs: readonly CloseLeg[], qty?: string): { books?: CloseBook[]
             leg: leg.leg,
             seen: leg.qty,
             ...(leg.contracts ? { contracts: true } : {}),
-            ...(qty === undefined ? {} : { qty }),
+            ...(qty !== undefined ? { qty } : leg.orders ? { orders: leg.orders.map(({ id }) => id) } : {}),
           },
         ]
       : [],
   )
   return books.length > 0 ? { books } : {}
+}
+
+/** 问服务这几条现在各多少、会撤哪几张；确认框写的、发出去的都照它。现货另问（use-spot-sale.ts）。 */
+export async function withPreview(execution: ExecutionClient, legs: readonly CloseLeg[]): Promise<CloseLeg[]> {
+  const targets = new Map<string, CloseLeg[]>()
+  for (const leg of legs) {
+    const key = `${leg.accountId}\u0000${leg.instrument}`
+    targets.set(key, [...(targets.get(key) ?? []), leg])
+  }
+  const groups = [...targets.values()]
+  const told = await execution.previewClose(
+    groups.map((group) => ({ accountId: group[0].accountId, instrument: group[0].instrument, ...booksOf(group) })),
+  )
+  return groups.flatMap((group, at) => {
+    const seen = told?.[at]
+    return group.map((leg, index): CloseLeg => {
+      const book = seen?.books?.find((item) => item.mode === leg.mode && item.leg === leg.leg)
+      if (book) return { ...leg, ...book }
+      // 不分全仓、逐仓的账户：这个品种的挂单只写在第一条下面
+      if (seen?.orders) return { ...leg, orders: index === 0 ? seen.orders : [] }
+      return { ...leg, orders: undefined, unread: true }
+    })
+  })
+}
+
+/** 挂单写成一行：「卖 2 @ 51000 限价」；不是在这里挂的写明。 */
+export function orderLine(order: CloseOrder, places: { price: number | null; qty: number | null }): string {
+  const size = order.contracts ? t`${order.qty} 张` : formatQty(order.qty, places.qty)
+  const side = order.side === 'buy' ? t`买` : t`卖`
+  const price = order.price === null ? '' : ` @ ${formatAvgPrice(order.price, places.price)}`
+  const type = order.type === 'stop' ? t`止盈止损` : order.type === 'market' ? t`市价` : t`限价`
+  return `${side} ${size}${price} ${type}${order.outside ? t`（不是在这里挂的）` : ''}`
 }
 
 /** 没发出去、要照新的数量重新确认的：把这几条换成现在的数；没有要重问的是 null。 */

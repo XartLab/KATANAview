@@ -20,6 +20,8 @@ const RETRY_MS = 200
 const CANCEL_MS = 5_000
 /** 撤完再读还有，最多撤几轮。 */
 const ROUNDS = 3
+/** 平仓前撤挂单最多等这么久：撤不掉也要平，不能让它拖着。 */
+const DROP_MS = 2_000
 /**
  * 撤单限频：普通单每个品种每 2 秒 60 次（Cancel order），计划单每个品种每 2 秒 20 张（Cancel algo order），
  * 两样分开数。一次发这么多，超过的隔 2 秒再发。
@@ -94,7 +96,28 @@ export type DirectClear = {
   positions: DirectPosition[]
 }
 
+/** 挂着的一张，和它属于哪一份仓位。 */
+export type DirectPending = DirectOrder & {
+  key: string
+  instId: string
+  leg: 'net' | 'long' | 'short'
+  /** 等触发的止盈止损，正护着仓位：平掉以后才撤，平仓没成时保护还在。 */
+  guards: boolean
+  live: Live
+}
+export type DirectLook = {
+  /** 没读到的几类挂单。 */
+  missed: DirectPart[]
+  orders: DirectPending[]
+  /** 读不到是 null。 */
+  positions: DirectPosition[] | null
+}
+
 export type OkxDirect = {
+  /** 挂着的全部单和仓位，叫它以后才读的；同时来的几个合成一次读。 */
+  look(): Promise<DirectLook>
+  /** 撤这几张，挂单列表里没有了才返回；撤不掉的试 ROUNDS 次、过 DROP_MS 也返回，再 look 一次就知道。 */
+  drop(orders: readonly DirectPending[]): Promise<void>
   /** 撤会开仓、加仓的单，留护着仓位的；inFlight：等还在路上的下单有结果，路上有过是 true。 */
   clear(inFlight: () => Promise<boolean>): Promise<DirectClear>
   /** 只凭台账撤一张普通单（交易所读不到的时候）；撤成了是 null，没撤成是原因。 */
@@ -270,13 +293,13 @@ export function createOkxDirect(options: {
       ? trade.cancelAlgo({ instId: order.raw.instId, algoId: (order.raw as OkxPendingAlgoRaw).algoId })
       : trade.cancel({ instId: order.raw.instId, ordId: (order.raw as OkxOrderRaw).ordId })
   type Asked = { order: Live; outcome: TradeOutcome<unknown> | { kind: 'rejected'; code: string; message: Text } }
-  async function cancelAll(orders: readonly Live[], asked: Map<string, Asked>) {
+  async function cancelAll(orders: readonly Live[], asked: Map<string, Asked>, ms = CANCEL_MS) {
     const send = async (list: readonly Live[], burst: number) => {
       for (let from = 0; from < list.length; from += burst) {
         if (from > 0) await sleep(BURST_MS)
         await Promise.all(
           list.slice(from, from + burst).map(async (order) => {
-            const outcome = (await within(cancelOne(order), CANCEL_MS)) ?? {
+            const outcome = (await within(cancelOne(order), ms)) ?? {
               kind: 'unknown' as const,
               message: 'timeout',
             }
@@ -571,7 +594,87 @@ export function createOkxDirect(options: {
     return result
   }
 
+  const readPart = (part: DirectPart) =>
+    part === 'orders' ? readPlain() : readAlgos(part as (typeof ALGO_PARTS)[number])
+  async function lookNow(): Promise<DirectLook> {
+    const metas = specs()
+    const parts: DirectPart[] = ['orders', ...ALGO_PARTS]
+    if (!(await mine())) return { missed: parts, orders: [], positions: null }
+    const [rows, held] = await Promise.all([
+      Promise.all(parts.map((part) => read(() => readPart(part), ATTEMPT_MS))),
+      read(readPositions),
+    ])
+    const found = await metas
+    const all = rows.flatMap((list) => list ?? [])
+    // 冰山、时间加权拆出来的小单也带着算法单号，不是触发出来的止损
+    const sliced = new Set(
+      all.flatMap(({ algo, stop, raw }) => (algo && !stop ? [(raw as OkxPendingAlgoRaw).algoId] : [])),
+    )
+    const live = all.map((order) =>
+      order.algo || !sliced.has((order.raw as OkxOrderRaw).algoId ?? '') ? order : { ...order, stop: false },
+    )
+    return {
+      missed: parts.filter((_, index) => rows[index] === null),
+      orders: live.map((order) => ({
+        ...describe(order, found, held ?? []),
+        key: order.key,
+        instId: order.raw.instId,
+        leg: isLeg(order.raw.posSide) ? (order.raw.posSide as 'long' | 'short') : 'net',
+        guards: order.stop && judge(order, live, held ?? []) !== 'open',
+        live: order,
+      })),
+      positions: held && held.map(describePosition(found)),
+    }
+  }
+  let looking: Promise<unknown> | null = null
+  let nextLook: Promise<DirectLook> | null = null
+  /** 正在读的那次可能早于叫它的时刻，不能拿来用：等它完再读一次，等着的几个共用。 */
+  function look(): Promise<DirectLook> {
+    if (nextLook) return nextLook
+    const before = looking
+    const run = (async () => {
+      // 同一个品种循环里一起叫的，合成一次
+      await (before ?? Promise.resolve())
+      nextLook = null
+      return lookNow()
+    })()
+    nextLook = run
+    const done = run
+      .catch(() => {})
+      .finally(() => {
+        if (looking === done) looking = null
+      })
+    looking = done
+    return run
+  }
+  async function drop(orders: readonly DirectPending[]) {
+    const until = now() + DROP_MS
+    const asked = new Map<string, Asked>()
+    let left = orders.map((order) => order.live)
+    for (let round = 1; left.length > 0; round += 1) {
+      await cancelAll(
+        left.filter((order) => asked.get(order.key)?.outcome.kind !== 'ok'),
+        asked,
+        Math.max(1, until - now()),
+      )
+      const hanging = new Set<string>()
+      await Promise.all(
+        [...new Set(left.map((order) => order.part))].map(async (part) => {
+          const rows = await read(() => readPart(part), ATTEMPT_MS)
+          for (const { key } of rows ?? left.filter((order) => order.part === part)) hanging.add(key)
+        }),
+      )
+      left = left.filter((order) => hanging.has(order.key))
+      // 收下了的等它从列表里消失；被拒的只试几次
+      const accepted = left.some((order) => asked.get(order.key)?.outcome.kind === 'ok')
+      if (now() >= until || (round >= ROUNDS && !accepted)) return
+      if (left.length > 0) await sleep(SETTLE_MS * 2)
+    }
+  }
+
   const direct: OkxDirect = {
+    look,
+    drop,
     clear,
     async cancel({ instrument, clientId, exchangeId }) {
       const instId = (await specs())?.get(instrument)?.instId ?? instIdOf(instrument)

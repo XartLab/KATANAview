@@ -201,7 +201,10 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         // 仓位刚变了：没变的已经发了，变了的照新的数量让人确认
         if (again) return ctx.openPanelDialog('close', { action, legs: again })
         const exchange = plans.some((plan) => accountMap.get(plan.leg.accountId)?.source !== 'replay')
-        const text = result.ok && !result.unrecorded ? sentText(action, sent, exchange) : (result.message ?? '')
+        const text =
+          result.ok && !result.unrecorded && !result.leftover
+            ? sentText(action, sent, exchange)
+            : (result.message ?? '')
         const untouched = untouchedText(plans)
         setNotice({ text: untouched ? `${text} · ${untouched}` : text, bad: !result.ok })
       })

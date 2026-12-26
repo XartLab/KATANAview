@@ -48,12 +48,15 @@ const META: OkxMeta = {
 }
 
 /** 交易所一侧：挂单、成交、持仓都在内存里，服务关了重开它还在。clientOrderIdOf 是 execution 包的那个（dev 里不直接引它）。 */
-export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
+export function createInlineOkx(clientOrderIdOf: (orderId: string) => string, { hedge = false } = {}) {
   const orders = new Map<string, OkxOrderRaw>()
   const fills: OkxFillRaw[] = []
   /** 永续的仓位：全仓、逐仓各一份。 */
   const books = { cross: 0, isolated: 0 }
+  /** 双向持仓：全仓、逐仓里多空各一份，都是正数。 */
+  const legs: Record<string, number> = {}
   type Mode = keyof typeof books
+  const isSpot = (instId: string) => instId.split('-').length === 2
   const modeOf = (order: { tdMode?: string }): Mode => (order.tdMode === 'isolated' ? 'isolated' : 'cross')
   const net = () => books.cross + books.isolated
   /** 接下来几次读仓位：[过多少毫秒才看仓位，看完再过多少毫秒才回话]。 */
@@ -62,6 +65,10 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
   let cancelDelay = 0
   /** 平这一种仓位的单都拒。 */
   const refuse = new Set<Mode>()
+  /** 这几张单怎么撤都撤不掉。 */
+  const stuck = new Set<string>()
+  /** 撤单到的时候已经抢先成交的。 */
+  const fillsFirst = new Set<string>()
   let flatAt = 0
   let ids = 0
   /** 每动一次往后走一毫秒，时间不重复。 */
@@ -72,6 +79,11 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
   let listener: ((push: OkxPrivatePush) => void) | null = null
   /** 现货的币：一共多少、其中被占着多少。 */
   const coins = { total: 0, frozen: 0 }
+  /** 挂着的卖单占着的币；止损没触发前不占。 */
+  const offered = () =>
+    [...orders.values()]
+      .filter((order) => live(order) && isSpot(order.instId) && order.side === 'sell' && order.ordType !== 'stop')
+      .reduce((sum, order) => sum + Number(order.sz) - Number(order.accFillSz), 0)
   const details = () =>
     coins.total === 0
       ? []
@@ -80,9 +92,9 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
             ccy: 'ETH',
             eq: String(coins.total),
             cashBal: String(coins.total),
-            availBal: String(coins.total - coins.frozen),
+            availBal: String(coins.total - coins.frozen - offered()),
             availEq: '',
-            frozenBal: String(coins.frozen),
+            frozenBal: String(coins.frozen + offered()),
             ordFrozen: String(coins.frozen),
             eqUsd: '0',
             upl: '',
@@ -129,6 +141,11 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     mgnMode: mode,
     uTime: String(time),
   })
+  const legKey = (order: { tdMode?: string; posSide?: string }) => `${modeOf(order)}|${order.posSide}`
+  const legRow = (key: string) => {
+    const [mode, posSide] = key.split('|') as [Mode, string]
+    return { ...bookRow(mode), posId: key, posSide, pos: String(legs[key]) }
+  }
   const push = (order: OkxOrderRaw) => listener?.({ kind: 'orders', data: [{ ...order }] })
   const live = (order: OkxOrderRaw) => order.state === 'live' || order.state === 'partially_filled'
   const place = (side: 'buy' | 'sell', input: Partial<OkxOrderRaw> = {}) => {
@@ -171,7 +188,8 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
         uTime: at,
       })
       const signed = order.side === 'buy' ? size : -size
-      if (order.instId === INLINE_SPOT) coins.total += signed
+      if (isSpot(order.instId)) coins.total += signed
+      else if (hedge) legs[legKey(order)] = (legs[legKey(order)] ?? 0) + (order.posSide === 'long' ? signed : -signed)
       else books[modeOf(order)] += signed
       if (net() === 0) flatAt = time
       const fill = { tradeId: `T${fills.length + 1}`, fillPx: String(price), fillSz: String(size), execType: 'T' }
@@ -188,13 +206,17 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
         ts: at,
       })
       push({ ...order, ...fill, fillTime: at, fillFee: '-0.05', fillFeeCcy: 'USDT' })
-      if (order.instId === INST) listener?.({ kind: 'positions', data: [bookRow(modeOf(order))] })
+      if (isSpot(order.instId)) okx.balance(1000)
+      if (order.instId === INST)
+        listener?.({ kind: 'positions', data: [hedge ? legRow(legKey(order)) : bookRow(modeOf(order))] })
     },
     cancel(ordId: string) {
       const order = orders.get(ordId)
-      if (!order || !live(order)) return
+      if (!order || !live(order) || stuck.has(ordId)) return
       Object.assign(order, { state: 'canceled', uTime: String((time += 1)) })
       push(order)
+      // 撤掉卖单，占着的币解冻，余额跟着推
+      if (isSpot(order.instId)) okx.balance(1000)
     },
     trade(side: 'buy' | 'sell', size = 1) {
       okx.fill(place(side, { sz: String(size) }), size)
@@ -216,6 +238,9 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     opening: () => [...orders.values()].filter((order) => live(order) && !order.reduceOnly),
     position: net,
     books,
+    legs,
+    stuck,
+    fillsFirst,
     positionDelays,
     slowCancel: (ms: number) => void (cancelDelay = ms),
     refuse,
@@ -246,14 +271,18 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
   const rest = {
     config: async () => {
       await configHeld
-      return [{ uid: '1', acctLv: '2', posMode: 'net_mode', perm: 'read_only,trade' }]
+      return [{ uid: '1', acctLv: '2', posMode: hedge ? 'long_short_mode' : 'net_mode', perm: 'read_only,trade' }]
     },
     balance: async () => [{ totalEq: '1000', uTime: String(time), details: details() }],
     positions: async () => {
       const [before = 0, after = 0] = positionDelays.shift() ?? []
       if (before > 0) await new Promise((resolve) => setTimeout(resolve, before))
       readable()
-      const rows = (['cross', 'isolated'] as const).filter((mode) => books[mode] !== 0).map(bookRow)
+      const rows = hedge
+        ? Object.keys(legs)
+            .filter((key) => legs[key] !== 0)
+            .map(legRow)
+        : (['cross', 'isolated'] as const).filter((mode) => books[mode] !== 0).map(bookRow)
       if (after > 0) await new Promise((resolve) => setTimeout(resolve, after))
       return rows
     },
@@ -277,7 +306,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       const from = after === undefined ? all.length : all.findIndex((order) => order.ordId === after)
       return all
         .slice(0, from)
-        .filter((order) => !live(order) && (order.instId === INLINE_SPOT) === (type === 'SPOT'))
+        .filter((order) => !live(order) && isSpot(order.instId) === (type === 'SPOT'))
         .slice(-100)
         .reverse()
         .map((order) => ({ ...order }))
@@ -303,16 +332,23 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     const order = orders.get(ordId)
     const hanging = order !== undefined && live(order)
     events.push(`cancel ${ordId}`)
+    if (hanging && fillsFirst.has(ordId)) okx.fill(ordId, Number(order.sz) - Number(order.accFillSz))
     okx.cancel(ordId)
-    return outcome(ordId, hanging)
+    return outcome(ordId, hanging && !stuck.has(ordId))
   }
   /** 只减仓的单在这一份仓位里最多能成交多少。 */
-  const closable = (side: 'buy' | 'sell', mode: Mode) =>
-    refuse.has(mode) ? 0 : Math.max(0, side === 'sell' ? books[mode] : -books[mode])
+  const closable = (side: 'buy' | 'sell', order: { tdMode?: string; posSide?: string }) => {
+    const mode = modeOf(order)
+    if (refuse.has(mode)) return 0
+    if (hedge) return (order.posSide === 'long') === (side === 'sell') ? (legs[legKey(order)] ?? 0) : 0
+    return Math.max(0, side === 'sell' ? books[mode] : -books[mode])
+  }
+  const sentAs = (instId: string, side: string, qty: string, mode?: string, posSide?: string) =>
+    [`submit ${instId} ${side} ${qty}`, mode === 'isolated' ? mode : '', posSide ?? ''].filter(Boolean).join(' ')
   /** 只减仓的市价单：最多平到零，剩下的撤掉。 */
   const reduce = (ordId: string) => {
     const order = orders.get(ordId)!
-    const size = Math.min(Number(order.sz), closable(order.side as 'buy' | 'sell', modeOf(order)))
+    const size = Math.min(Number(order.sz), closable(order.side as 'buy' | 'sell', order))
     if (size > 0) okx.fill(ordId, size)
     okx.cancel(ordId)
   }
@@ -323,10 +359,10 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     cancelAlgo: ({ algoId }: { algoId: string }) => cancelById(algoId),
     order: async ({ ordId }: { ordId: string }) => ({ kind: 'ok' as const, data: orders.get(ordId) ?? null }),
     algoOrder: async () => ({ kind: 'ok' as const, data: null }),
-    submit: async (order: { instId: string; side: 'buy' | 'sell'; sz: string; tdMode?: string }) => {
-      const { instId, side, sz, tdMode } = order
-      events.push(`submit ${instId} ${side} ${sz}${tdMode === 'isolated' ? ' isolated' : ''}`)
-      if (closable(side, modeOf(order)) === 0)
+    submit: async (order: { instId: string; side: 'buy' | 'sell'; sz: string; tdMode?: string; posSide?: string }) => {
+      const { instId, side, sz, tdMode, posSide } = order
+      events.push(sentAs(instId, side, sz, tdMode, posSide))
+      if (closable(side, order) === 0)
         return { kind: 'rejected' as const, code: '51169', message: 'no position to close' }
       const id = place(side, { ...order, ordType: 'market', px: '', reduceOnly: 'true' })
       reduce(id)
@@ -348,10 +384,11 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       price: string
       reduceOnly?: boolean
       marginMode?: Mode
+      posSide?: 'long' | 'short'
     }) {
       const market = order.type === 'market'
       const instId = order.instrument === INLINE_SPOT_REF ? INLINE_SPOT : INST
-      events.push(`submit ${instId} ${order.side} ${order.qty}${order.marginMode === 'isolated' ? ' isolated' : ''}`)
+      events.push(sentAs(instId, order.side, order.qty, order.marginMode, order.posSide))
       const id = place(order.side, {
         instId,
         clOrdId: clientOrderIdOf(order.id),
@@ -359,9 +396,10 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
         px: order.price ?? '',
         sz: order.qty,
         ...(order.marginMode ? { tdMode: order.marginMode } : {}),
+        ...(order.posSide ? { posSide: order.posSide } : {}),
         ...(order.reduceOnly === true ? { reduceOnly: 'true' } : {}),
       })
-      if (market && order.reduceOnly === true && instId !== INLINE_SPOT) reduce(id)
+      if (market && (order.reduceOnly === true || order.posSide) && instId !== INLINE_SPOT) reduce(id)
       else if (market) okx.fill(id, Number(order.qty))
       return { ok: true, pending: true }
     },

@@ -281,6 +281,10 @@ export type SeenPosition = {
   marginMode?: MarginMode
   /** 同一个合约还有另一份仓位。 */
   shared?: boolean
+  /** 这一份还挂着的单（台账的编号）：仓位没了只收它们，反手等它们没了才反向开。 */
+  hanging?: string[]
+  /** 平仓前已经撤掉的：编号和写给人看的「数量 @ 价格」。 */
+  cleared?: [id: string, text: string][]
 }
 
 export type PositionView = {
@@ -2035,7 +2039,7 @@ export function createGateway(deps: GatewayDeps) {
     const orders = clearedOf(mark)
     if (!orders) return patch
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 写进订单备注，是存档文字，不随界面语言变
-    const text = `平仓前先撤了限价单，没有挂回：${mark?.side === 'sell' ? '卖' : '买'} ${orders}`
+    const text = `平仓前先撤了挂单，没有挂回：${orders}`
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
     return { ...patch, comment: [change.comment, text].filter(Boolean).join('；').slice(0, 500) }
   }
@@ -3492,12 +3496,17 @@ export function createGateway(deps: GatewayDeps) {
       if (pending) return pending
     }
     const side: Side = held.gt(0) ? 'sell' : 'buy'
-    const cleared = new Map<string, string>()
-    const mark: Closing = { ids: restingOn(account, instrument), closeIds: [], side, told: false, cleared }
+    const mark: Closing = {
+      ids: book?.hanging ? new Set(book.hanging) : restingOn(account, instrument),
+      closeIds: [],
+      side,
+      told: false,
+      cleared: new Map(book?.cleared),
+    }
     closing.set(`${account.id}|${instrument}`, mark)
-    const sent = sendClose(account, instrument, side, held, { leg: null, marginMode: book?.marginMode }, () =>
-      clearFlipping(account, mark, side),
-    )
+    const sent = sendClose(account, instrument, side, held, { leg: null, marginMode: book?.marginMode }, () => {
+      if (!book?.hanging) clearFlipping(account, mark, side)
+    })
     if (!sent.ok) {
       closing.delete(`${account.id}|${instrument}`)
       const orders = clearedOf(mark)
@@ -3506,7 +3515,7 @@ export function createGateway(deps: GatewayDeps) {
         sent.code,
         /*i18n*/ {
           id: 'execution.position.closeRefusedCleared',
-          message: '{why}（平仓前先撤了限价单，没有挂回：{orders}）',
+          message: '{why}（平仓前先撤了挂单，没有挂回：{orders}）',
           values: { why: sent.message, orders },
         },
       )
@@ -3516,6 +3525,7 @@ export function createGateway(deps: GatewayDeps) {
     const openId = exits.reverse(account, venueFor(account)!, sent.id!, REVERSE_COMMENT, {
       ...(book?.marginMode ? { marginMode: book.marginMode } : {}),
       ...(book?.shared ? { shared: true } : {}),
+      ...(book?.hanging ? { hanging: book.hanging } : {}),
     })
     return openId === null
       ? reject('ledger', /*i18n*/ { id: 'execution.ledger.noOrderId', message: '台账没有返回订单号' })
@@ -3534,8 +3544,8 @@ export function createGateway(deps: GatewayDeps) {
     }
   }
 
-  /** 交易所现货平仓：每张挂着的卖单都占着币，先撤它们再卖（venue-exits.ts）。能不能发在撤之前查。 */
-  function closeSpot(account: Account, instrument: string, held: Dec, free = true): GatewayResult {
+  /** 交易所现货平仓：每张挂着的卖单都占着币，先撤它们再卖（venue-exits.ts）；ids 是只撤其中哪几张。能不能发在撤之前查。 */
+  function closeSpot(account: Account, instrument: string, held: Dec, ids?: readonly string[]): GatewayResult {
     const pending = exits.busy(account.id, instrument, false)
     if (pending) return pending
     const target = venueFor(account)
@@ -3546,12 +3556,18 @@ export function createGateway(deps: GatewayDeps) {
     const valid = target.validate?.({ ...order, tif: 'GTC' }, account)
     if (valid && !valid.ok) return reject(valid.code, valid.message)
     const occupying = ordersOf(account.id).filter((item) => {
-      if (!free || !isLiveOrder(item) || item.instrument !== instrument || item.side !== 'sell') return false
+      if (ids && !ids.includes(item.id)) return false
+      if (!isLiveOrder(item) || item.instrument !== instrument || item.side !== 'sell') return false
       // 入场单一手没成交，它的止盈止损还没挂上，不占币
       const parent = item.parentId ? orderOf(item.parentId) : undefined
       return !parent || !isLiveOrder(parent) || dec(parent.filledQty).gt(0)
     })
-    const mark: Closing = { ids: restingOn(account, instrument), closeIds: [], side: 'sell', told: true }
+    const mark: Closing = {
+      ids: ids ? new Set(ids) : restingOn(account, instrument),
+      closeIds: [],
+      side: 'sell',
+      told: true,
+    }
     closing.set(`${account.id}|${instrument}`, mark)
     const sent = exits.sell(account, target, instrument, occupying, held, CLOSE_COMMENT)
     if (sent.ok) mark.closeIds.push(sent.id!)
@@ -3559,13 +3575,13 @@ export function createGateway(deps: GatewayDeps) {
     return sent
   }
 
-  /** 交易所现货：卖人确认过的数量。free 是先撤挂着的卖单，把占着的币放出来。 */
-  function sellSpot(accountId: string, instrument: string, by: By, qty: string, free: boolean): GatewayResult {
+  /** 交易所现货：卖人确认过的数量，先撤人确认过的那几张卖单（ids）。 */
+  function sellSpot(accountId: string, instrument: string, by: By, qty: string, ids: readonly string[]): GatewayResult {
     if (!allowedBy(by)) return actorResult()
     const account = accountOf(accountId)
     if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
     ensureSpec(instrument)
-    return closeSpot(account, instrument, dec(qty), free)
+    return closeSpot(account, instrument, dec(qty), ids)
   }
 
   /** 这个品种现在挂着的单。 */
@@ -3637,10 +3653,11 @@ export function createGateway(deps: GatewayDeps) {
         /*i18n*/ { id: 'execution.position.none', message: '{instrument} 没有仓位', values: { instrument } },
       )
     const mark: Closing = {
-      ids: restingOn(account, instrument),
+      ids: seen ? new Set(seen.flatMap((row) => row.hanging ?? [])) : restingOn(account, instrument),
       closeIds: [],
       side: null,
       told: true,
+      cleared: new Map(seen?.flatMap((row) => row.cleared ?? [])),
     }
     closing.set(`${account.id}|${instrument}`, mark)
     const results = held.map((row) => {
@@ -3648,7 +3665,7 @@ export function createGateway(deps: GatewayDeps) {
       const leg = row.leg === 'net' ? null : row.leg
       const side: Side = (leg === null ? qty.gt(0) : leg === 'long') ? 'sell' : 'buy'
       const sent = sendClose(account, instrument, side, qty, { leg, marginMode: row.marginMode }, () => {
-        if (leg === null) clearFlipping(account, mark, side)
+        if (leg === null && !row.hanging) clearFlipping(account, mark, side)
       })
       if (sent.ok) mark.closeIds.push(sent.id!)
       return sent
@@ -5367,6 +5384,11 @@ export function createGateway(deps: GatewayDeps) {
     },
     flatten,
     sellSpot,
+    /** 平掉（反手）这个品种会撤的挂单：不经 OKX 的账户给确认框用。 */
+    clearedByClose(accountId: string, instrument: string): Order[] {
+      const account = accountOf(accountId)
+      return account ? [...restingOn(account, instrument)].map((id) => orderOf(id)!) : []
+    },
     submitPending,
     submitPendingMargin,
     acceptPending,

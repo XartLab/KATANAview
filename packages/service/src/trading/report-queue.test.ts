@@ -679,6 +679,79 @@ describe('全仓和逐仓并存', () => {
     await settle(okx, s)
     expect(position(s)).toBe(-1)
   })
+
+  describe('平这一份先撤这一份的挂单', () => {
+    const onlyCross = [{ mode: 'cross', leg: 'net', seen: '2' }]
+    const withOrders = async () => {
+      const t = await setup(2, -1)
+      const adds = t.okx.place('buy', { px: '50', sz: '2', tdMode: 'cross' })
+      const sells = t.okx.place('sell', { px: '120', sz: '1', tdMode: 'cross' })
+      const stop = t.okx.place('sell', { ordType: 'stop', px: '80', sz: '2', tdMode: 'cross', reduceOnly: 'true' })
+      const other = t.okx.place('sell', { px: '130', sz: '1', tdMode: 'isolated' })
+      const otherStop = t.okx.place('buy', { ordType: 'stop', px: '110', tdMode: 'isolated', reduceOnly: 'true' })
+      await until(() => t.s.records.orders.size >= 7, '挂单进了台账')
+      return { ...t, adds, sells, stop, other, otherStop }
+    }
+
+    it.each([
+      ['连着', 'position.close', 'submit BTC-USDT-SWAP sell 2', 0],
+      ['推送断', 'position.close', 'submit BTC-USDT-SWAP sell 2', 0],
+      ['连着', 'position.reverse', 'submit BTC-USDT-SWAP sell 2', -2],
+    ])('%s，%s：开仓单先撤干净再发平仓单，止损等平掉了再撤，另一份的不碰', async (link, op, submit, after) => {
+      const t = await withOrders()
+      if (link === '推送断') t.s.link('down')
+      expect(await t.s.request(op, { ...t.target, books: onlyCross })).toMatchObject({ ok: true })
+      await until(() => t.okx.books.cross === after, `仓位 ${JSON.stringify(t.okx.books)}`)
+      await until(() => t.okx.resting().length === 2, '这一份的撤干净')
+      const { events } = t.okx
+      expect(events.slice(0, 3)).toEqual([`cancel ${t.adds}`, `cancel ${t.sells}`, submit])
+      expect(new Set(events.filter((event) => event.startsWith('cancel ')))).toEqual(
+        new Set([t.adds, t.sells, t.stop].map((id) => `cancel ${id}`)),
+      )
+      expect(events.filter((event) => event.startsWith('submit '))).toHaveLength(op === 'position.close' ? 1 : 2)
+      expect(t.okx.resting().map((order) => order.ordId)).toEqual([t.other, t.otherStop])
+      expect(t.okx.books.isolated).toBe(-1)
+    })
+
+    it('撤不掉的：平仓照样发，写明还有几张', async () => {
+      const t = await withOrders()
+      t.okx.stuck.add(t.adds)
+      const result = await t.s.request('position.close', { ...t.target, books: onlyCross })
+      expect(t.okx.books.cross).toBe(0)
+      expect(result).toMatchObject({ ok: true, leftover: true })
+      expect(JSON.stringify(result.message)).toContain('service.trading.openingLeft')
+      expect(t.okx.resting().map((order) => order.ordId)).toEqual([t.adds, t.other, t.otherStop])
+    }, 20_000)
+
+    it('框开着的时候又挂了一张：不撤也不平，照新的重新确认', async () => {
+      const t = await withOrders()
+      const books = [{ ...onlyCross[0], orders: [t.adds, t.stop] }]
+      const result = await t.s.request('position.close', { ...t.target, books })
+      expect(result).toMatchObject({ ok: false, message: { id: 'service.trading.booksChanged' } })
+      const asked = (result.ask as { books: { orders: { id: string }[] }[] }).books[0]!.orders.map(({ id }) => id)
+      expect(new Set(asked)).toEqual(new Set([t.adds, t.sells, t.stop]))
+      expect(t.okx.events).toEqual([])
+    })
+
+    it('撤的时候它抢先成交了：不照旧数发，重新问', async () => {
+      const t = await withOrders()
+      t.okx.fillsFirst.add(t.adds)
+      const result = await t.s.request('position.close', { ...t.target, books: onlyCross })
+      expect(result).toMatchObject({
+        ok: false,
+        message: { id: 'service.trading.booksChangedCleared' },
+        ask: { books: [{ mode: 'cross', qty: '4' }] },
+      })
+      expect(t.okx.events.filter((event) => event.startsWith('submit '))).toEqual([])
+    })
+
+    it('只平一部分：一张都不撤', async () => {
+      const t = await withOrders()
+      const books = [{ ...onlyCross[0], qty: '1' }]
+      expect(await t.s.request('position.close', { ...t.target, books })).toMatchObject({ ok: true })
+      expect(t.okx.events).toEqual(['submit BTC-USDT-SWAP sell 1'])
+    })
+  })
 })
 
 describe('同一个品种一次只办一个', () => {
@@ -991,8 +1064,13 @@ describe('逐份平仓', () => {
 describe('现货平仓', () => {
   const account = (s: InlineService) => [...s.records.accounts.values()].find((item) => item.external)!.id
   const sold = (okx: InlineOkx) => okx.events.filter((event) => event.startsWith('submit '))
-  const close = (s: InlineService, spot?: { qty: string; booked: string; available: string }) =>
-    s.request('position.close', { account: account(s), instrument: INLINE_SPOT_REF, ...(spot ? { spot } : {}) })
+  type Sale = { qty: string; booked: string; available: string; orders?: string[]; cancel?: boolean }
+  const close = (s: InlineService, sale?: Sale) =>
+    s.request('position.close', {
+      account: account(s),
+      instrument: INLINE_SPOT_REF,
+      ...(sale ? { spot: { orders: [], cancel: true, ...sale } } : {}),
+    })
   const flatten = (s: InlineService, ...instruments: string[]) =>
     s.request('position.flatten', {
       targets: instruments.map((instrument) => ({ accountId: account(s), instrument })),
@@ -1096,6 +1174,62 @@ describe('现货平仓', () => {
     await until(() => (lastRunOf(s)?.gaps?.length ?? 0) > 0, '写着没核全')
     await flatten(s, INLINE_SPOT_REF)
     expect(sold(okx)).toEqual([])
+  })
+
+  describe('挂着的卖单', () => {
+    const selling = async () => {
+      const okx = createInlineOkx(clientOrderIdOf)
+      okx.coins.total = 8
+      const s = await open(okx)
+      okx.tradeSpot('buy', 2)
+      await settle(okx, s)
+      const same = okx.place('sell', { instId: INLINE_SPOT, sz: '2', px: '3000' })
+      const usdc = okx.place('sell', { instId: 'ETH-USDC', sz: '3', px: '3100' })
+      await until(() => [...s.records.orders.values()].some((order) => order.exchangeOrderId === same), '挂单进台账')
+      return { okx, s, same, usdc, orders: [same, usdc] }
+    }
+
+    it('都列出来，别处挂的标明；先撤再卖，卖一部分也不挂回', async () => {
+      const { okx, s, orders } = await selling()
+      expect(await close(s)).toMatchObject({
+        ask: {
+          booked: '2',
+          available: '10',
+          tied: '5',
+          orders: [
+            { id: orders[0], qty: '2', outside: true },
+            { id: orders[1], qty: '3', outside: true, instrument: 'ETHUSDC.OKX' },
+          ],
+        },
+      })
+      expect(await close(s, { qty: '1', booked: '2', available: '10', orders })).toMatchObject({ ok: true })
+      await until(() => sold(okx).length === 1, '卖出')
+      expect(new Set(okx.events.slice(0, 2))).toEqual(new Set(orders.map((id) => `cancel ${id}`)))
+      expect(okx.events.slice(2)).toEqual([`submit ${INLINE_SPOT} sell 1`])
+      expect(okx.resting()).toEqual([])
+      expect(okx.coins.total).toBe(9)
+    })
+
+    it('人选了不撤：一张不动，最多卖没占着的；挂单变了就重新问', async () => {
+      const { okx, s, orders } = await selling()
+      const sale = { qty: '6', booked: '2', available: '10', orders, cancel: false }
+      expect(await close(s, sale)).toMatchObject({ message: { id: 'service.trading.spotTooMuch' } })
+      expect(await close(s, { ...sale, qty: '1', orders: [orders[0]!] })).toMatchObject({
+        message: { id: 'service.trading.spotChanged' },
+      })
+      expect(okx.events).toEqual([])
+      expect(await close(s, { ...sale, qty: '1' })).toMatchObject({ ok: true })
+      expect(okx.events).toEqual([`submit ${INLINE_SPOT} sell 1`])
+      expect(okx.resting()).toHaveLength(2)
+    })
+
+    it('有一张撤不掉：不卖，免得两边都卖', async () => {
+      const { okx, s, orders, usdc } = await selling()
+      okx.stuck.add(usdc)
+      const result = await close(s, { qty: '1', booked: '2', available: '10', orders })
+      expect(result).toMatchObject({ ok: false, message: { id: 'service.trading.spotStuck' } })
+      expect(sold(okx)).toEqual([])
+    }, 20_000)
   })
 
   it('急停不卖现货', async () => {

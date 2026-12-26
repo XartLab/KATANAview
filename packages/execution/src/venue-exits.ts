@@ -69,6 +69,8 @@ type Task = {
   marginMode?: MarginMode
   /** 同一个合约还有另一份仓位（全仓、逐仓各一份）：台账只有净数，归零、残留的单都没法按这一份看，平仓单全部成交就算平了。 */
   shared?: boolean
+  /** 反向开之前要等它们没了的单；不给是这个品种挂着的全部。 */
+  hanging?: string[]
   /** 现货：人要卖的数量，和下单那一刻台账的持仓；撤卖单的工夫里它们抢先卖掉的要扣掉。 */
   sale?: { qty: Dec; held: Dec }
   timer: ReturnType<typeof setTimeout> | null
@@ -213,7 +215,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
     target: Venue,
     closeId: string,
     comment: string,
-    book: Pick<Task, 'marginMode' | 'shared'> = {},
+    book: Pick<Task, 'marginMode' | 'shared' | 'hanging'> = {},
   ): string | null {
     const close = orderOf(closeId)!
     const { instrument, side, qty } = close
@@ -373,7 +375,10 @@ export function createVenueExits(deps: VenueExitsDeps) {
     if (!task.shared && !held.isZero())
       return halt(`别的单也成交了，现在还有${held.gt(0) ? '多' : '空'} ${canon(held.abs())}`, '平仓单成交了')
     const old = ordersOf(task.accountId).filter(
-      (order) => !task.shared && isLive(order) && order.instrument === task.instrument && order.id !== open.id,
+      (order) =>
+        isLive(order) &&
+        order.id !== open.id &&
+        (task.hanging ? task.hanging.includes(order.id) : !task.shared && order.instrument === task.instrument),
     )
     const stuck = old.find((order) => failed.has(order.id)) ?? (task.expired ? old[0] : undefined)
     if (stuck)
@@ -407,11 +412,9 @@ export function createVenueExits(deps: VenueExitsDeps) {
    */
   function settle(task: Task, before: Order) {
     const close = orderOf(before.id) ?? before
-    // 全卖掉了就不用挂回；只卖了一部分的（人只要卖这么多、或余额没全解冻），剩下的照样要护住
+    // 卖成了就不挂回：确认框里写的是撤掉，挂回去的以后还会卖，卖的可能是原来就有的币
     const sold = close.state === 'filled' && !close.lostStop
-    // 成交还没都入账，台账的持仓不能拿来算还剩多少
-    if (close.freed && sold && !booked(close)) return
-    if (!close.freed || (sold && !deps.heldOf(close.accountId, close.instrument).gt(0))) {
+    if (!close.freed || sold) {
       if (close.freed) patch(close.id, { freed: [] })
       return finish(task)
     }

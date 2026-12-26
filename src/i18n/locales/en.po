@@ -1768,6 +1768,7 @@ msgstr "Themes with limit-ups on {of}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
 msgid "execution.position.bookJoin"
 msgstr "{one}; {two}"
 
@@ -2701,8 +2702,9 @@ msgstr "{why}; reconnecting in {seconds, plural, one {# second} other {# seconds
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
 msgid "execution.position.closeRefusedCleared"
-msgstr "{why} (canceled before the close and not placed again: {orders})"
+msgstr "{why} (resting orders canceled before the close were not restored: {orders})"
 
 #: src/analysis/ashare-tools.ts
 msgid "{WINDOW_BOARDS}连板"
@@ -4596,6 +4598,11 @@ msgstr "The OKX instrument list has not been read yet, so contracts cannot be co
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noInstrument"
 msgstr "{ref} is not in the OKX instrument list"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ordersUnread"
+msgstr "Not all resting OKX orders could be read; some may remain and reopen the position if filled"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -6920,7 +6927,7 @@ msgstr "Fewer than two instruments held; not applicable for now"
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.booksChanged"
-msgstr "The position just changed, so nothing was sent. Confirm again with the new size."
+msgstr "The position or resting orders just changed; nothing was sent. Confirm again with the new figures"
 
 #: src/analysis/tools.ts
 msgid "仓位数量"
@@ -13378,6 +13385,11 @@ msgstr "Close"
 msgid "平仓会按现在的价成交，不是图上回放到的价。"
 msgstr "The position would close at the current market price, not the price shown in the replay."
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.closeSent"
+msgstr "Close order sent"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "平仓后可在这里核对成交与费用。"
 msgstr "Review fills and fees here after closing a position."
@@ -14830,6 +14842,11 @@ msgstr "Position mode"
 msgid "持卖"
 msgstr "Short"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.booksChangedCleared"
+msgstr "Resting orders were canceled first, and the position changed meanwhile; no close order was sent. Confirm again with the new figures"
+
 #: src/shell/agents/AgentRow.tsx
 msgid "指定"
 msgstr "Custom"
@@ -15940,7 +15957,7 @@ msgstr "Quantity {qty} exceeds the per-order limit of {max} shares"
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.spotChanged"
-msgstr "The amounts just changed, so nothing was sold. Confirm again with the new amounts."
+msgstr "The amounts or resting orders just changed; nothing was sold. Confirm again with the new figures"
 
 #. placeholder {0}: themeOf(item.row)
 #: src/analysis/adapters/DataTable.tsx
@@ -24686,6 +24703,21 @@ msgstr "{0} more of the same old form (change path and call to @path and @call);
 #: src/shell/Gate.tsx
 msgid "还有 {0} 条"
 msgstr "{0} more"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotStuck"
+msgstr "{n} sell orders could not be canceled; nothing was sold. Confirm again with the current figures"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.openingLeft"
+msgstr "{n} resting orders could not be canceled and will reopen the position if filled"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.guardsLeft"
+msgstr "{n} take-profit/stop-loss orders could not be canceled"
 
 #: src/connections/sources/custom-sources.ts
 msgid "还有数据源在用它：{usedBy}"

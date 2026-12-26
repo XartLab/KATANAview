@@ -53,6 +53,9 @@ import {
   type CloseBook,
   type EstopOrder,
   type EstopPosition,
+  type CloseAsk,
+  type CloseOrder,
+  type ClosePreview,
   type HeldBook,
   type SpotSale,
   type OkxUnreadPart,
@@ -83,7 +86,14 @@ import {
   type ReconcileRun,
 } from '@katanaview/ledger'
 import type { ExchangeLedgerSink, ReportSource } from '../exchanges/okx/account/ledger-sink.ts'
-import type { DirectClear, DirectOrder, DirectPosition, OkxDirect } from '../exchanges/okx/trade/direct.ts'
+import type {
+  DirectClear,
+  DirectLook,
+  DirectOrder,
+  DirectPending,
+  DirectPosition,
+  OkxDirect,
+} from '../exchanges/okx/trade/direct.ts'
 import type { TradeOutcome } from '../exchanges/okx/trade/rest.ts'
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
@@ -147,6 +157,9 @@ const IN_FLIGHT_MS = 2_000
 /** 一次平仓、反手最多占着那个品种这么久等结果：比反手两步自己的等待（各 10 秒）略长。 */
 const WORK_MS = 25_000
 const WORK_POLL_MS = 20
+/** 平仓单发出去以后，等交易所说这一份没了再撤它的止盈止损：最多等这么久，隔一下问一次（读仓位 2 秒 10 次）。 */
+const TIDY_MS = 3_000
+const TIDY_POLL_MS = 200
 
 const reject = (code: Extract<TradingResult, { ok: false }>['code'], message: Message): TradingResult => ({
   ok: false,
@@ -953,6 +966,26 @@ export function createTrading(options: TradingOptions): Trading {
     if (!found?.exchangeOrderId?.startsWith('bracket:')) return found ? [found] : []
     return orders.filter((order) => order.exchangeOrderId === found.exchangeOrderId && isLive(order))
   }
+  /** 条件单撤掉只有推送会说，对账读不到：推送断着时台账会一直以为它还挂着，这里直接记上。 */
+  function bookAlgos(accountId: string, rows: readonly DirectOrder[]) {
+    const account = attempt('cannot read accounts', () => estopAccounts())?.find((item) => item.id === accountId)
+    const algos = rows.flatMap((row) =>
+      row.algo && row.clientId ? [{ clientId: row.clientId, state: 'canceled' as const, at: now() }] : [],
+    )
+    if (!account?.external || algos.length === 0 || store.status().state !== 'ok') return
+    attempt('canceled algo orders not booked', () =>
+      gate().reports.update(
+        {
+          ...account.external!,
+          provider: 'okx',
+          env: account.source === 'sim' ? 'demo' : 'live',
+          name: account.name,
+          currency: account.currency,
+        },
+        { algos, orders: [], fills: [], hedge: account.positionMode === 'hedge', balances: null },
+      ),
+    )
+  }
   /** 直接在交易所那边清：读挂单和仓位、撤、再读。读不到就退回台账，只撤明确是开仓的普通单，止损一张不动。 */
   async function clearAtOkx(account: Account, direct: OkxDirect): Promise<EstopDirect> {
     const report = await direct.clear(inFlight(account.id)).catch((error: unknown) => {
@@ -960,23 +993,7 @@ export function createTrading(options: TradingOptions): Trading {
       return null
     })
     const fallback = new Map<string, Text | null>()
-    // 条件单撤掉只有推送会说，对账读不到：推送断着时台账会一直以为它还挂着，这里直接记上
-    const algos = (report?.canceled ?? []).flatMap((row) =>
-      row.algo && row.clientId ? [{ clientId: row.clientId, state: 'canceled' as const, at: now() }] : [],
-    )
-    if (algos.length > 0 && store.status().state === 'ok')
-      attempt('estop: canceled algo orders not booked', () =>
-        gate().reports.update(
-          {
-            ...account.external!,
-            provider: 'okx',
-            env: account.source === 'sim' ? 'demo' : 'live',
-            name: account.name,
-            currency: account.currency,
-          },
-          { algos, orders: [], fills: [], hedge: account.positionMode === 'hedge', balances: null },
-        ),
-      )
+    bookAlgos(account.id, report?.canceled ?? [])
     if (report && !report.missed.includes('orders')) return { account, report, fallback }
     const orders = attempt('estop: cannot read orders', () => ordersOf(account.id)) ?? []
     const asked = new Set(
@@ -1256,6 +1273,10 @@ export function createTrading(options: TradingOptions): Trading {
     id: 'service.trading.closing',
     message: '正在平，等这一次有结果再操作',
   }
+  const SPOT_CHANGED: Message = /*i18n*/ {
+    id: 'service.trading.spotChanged',
+    message: '数量或挂单刚变了，没有卖；照新的重新确认',
+  }
   const REVERSING: Message = /*i18n*/ {
     id: 'service.trading.reversing',
     message: '上一次反手还没有结果，等它办完再操作',
@@ -1287,6 +1308,24 @@ export function createTrading(options: TradingOptions): Trading {
     id: 'service.trading.sentUnrecorded',
     message: '已发到 OKX，本机没记下来',
   }
+  const SENT: Message = /*i18n*/ { id: 'service.trading.closeSent', message: '平仓单已发' }
+  const joined = (notes: readonly Message[]): Message =>
+    notes.reduce((one, two): Message => {
+      return /*i18n*/ { id: 'execution.position.bookJoin', message: '{one}；{two}', values: { one, two } }
+    })
+  const orderText = (order: DirectOrder) => `${canon(dec(order.qty).minus(order.filledQty))} @ ${order.price ?? '-'}`
+  /** 平仓没成：前面已经撤掉的挂单写出来，它们没有挂回。 */
+  const withCleared = (result: TradingResult, cleared: readonly DirectOrder[]): TradingResult =>
+    result.ok || cleared.length === 0
+      ? result
+      : {
+          ...result,
+          message: /*i18n*/ {
+            id: 'execution.position.closeRefusedCleared',
+            message: '{why}（平仓前先撤了挂单，没有挂回：{orders}）',
+            values: { why: result.message, orders: cleared.map(orderText).join(', ') },
+          },
+        }
   /** 两边各自从张数换算过来的，末位会差一点。 */
   const near = (a: string, b: string) => dec(a).minus(b).abs().lte(dec(b).abs().times(1e-9))
   const storeFailed = (result: unknown) => {
@@ -1295,30 +1334,98 @@ export function createTrading(options: TradingOptions): Trading {
   }
   /** 存储坏着时办成的，按 cid 记在内存里：同一个请求重发不再发单。 */
   const unrecorded = new Map<string, Promise<unknown>>()
-  /** 占着币、卖之前要先撤的：台账里这个品种挂着的卖单。 */
-  const sellsOn = (account: string, instrument: string) =>
-    ordersOf(account).filter((order) => isLive(order) && order.instrument === instrument && order.side === 'sell')
-  /** 现货平仓要问人的：本机记着买了多少、OKX 上能卖多少。读不到 OKX 是 null。 */
+  /** 交易所那边挂着的一张，写给人看、也写给确认的请求对。 */
+  const closeOrderOf = (accountId: string, row: DirectPending): CloseOrder => {
+    const ours = matches(row, attempt('cannot read orders', () => ordersOf(accountId)) ?? [])
+    return {
+      id: row.id,
+      instrument: row.instrument,
+      side: row.side,
+      type: row.type,
+      qty: canon(dec(row.qty).minus(row.filledQty)),
+      price: row.price,
+      ...(ours.some((order) => order.by !== 'external') ? {} : { outside: true as const }),
+      ...(row.contracts ? { contracts: true as const } : {}),
+    }
+  }
+  const sameIds = (a: readonly string[], b: readonly string[]) =>
+    a.length === b.length && b.every((id) => a.includes(id))
+  /** 这一份仓位的挂单：品种、全仓还是逐仓、方向腿都一样；单向持仓两个方向都算。 */
+  const ordersOfBook = (look: DirectLook, row: DirectPosition) =>
+    look.orders.filter(
+      (order) => order.instId === row.instId && order.marginMode === row.marginMode && order.leg === row.leg,
+    )
+  const heldBook = (accountId: string, look: DirectLook, row: DirectPosition): HeldBook => ({
+    mode: row.marginMode,
+    leg: row.leg,
+    qty: row.qty ?? row.size,
+    ...(row.qty === null ? { contracts: true as const } : {}),
+    orders: ordersOfBook(look, row).map((order) => closeOrderOf(accountId, order)),
+    ...(look.missed.length > 0 ? { unread: true as const } : {}),
+  })
+  /** 现货平仓要问人的：本机记着买了多少、OKX 上能卖多少、这个币种挂着哪些卖单。读不到 OKX 是 null。 */
   async function spotAsk(direct: OkxDirect, accountId: string, instrument: string) {
-    const spot = await direct.spot(instrument)
+    const [spot, look] = await Promise.all([direct.spot(instrument), direct.look()])
     if (!spot) return null
     const ours = heldOf(accountId).find((row) => row.instrument === instrument)
-    const hanging = sellsOn(accountId, instrument).reduce(
-      (sum, order) => sum.plus(dec(order.qty).minus(order.filledQty)),
-      dec('0'),
+    const sells = look.orders.filter(
+      ({ instId, side }) => side === 'sell' && instId.split('-').length === 2 && instId.split('-')[0] === spot.ccy,
     )
+    const hanging = sells.reduce((sum, order) => sum.plus(dec(order.qty).minus(order.filledQty)), dec('0'))
     const locked = dec(spot.total).minus(spot.available)
     const tied = locked.lt(hanging) ? locked : hanging
     const linked = estopAccounts().find((item) => item.id === accountId)?.venue?.link === 'connected'
-    return {
+    const ask = {
       kind: 'spot' as const,
       ccy: spot.ccy,
       booked: ours && dec(ours.qty).gt(0) ? canon(dec(ours.qty)) : '0',
       available: canon(dec(spot.available).plus(tied.gt(0) ? tied : 0)),
       tied: canon(tied.gt(0) ? tied : dec('0')),
+      orders: sells.map((order) => closeOrderOf(accountId, order)),
+      ...(look.missed.length > 0 ? { unread: true as const } : {}),
       sure: linked && okxReady() && !fillsUnread(accountId),
-      free: dec(spot.available),
     }
+    return { ask, sells }
+  }
+  const spotChanged = (spot: SpotSale, ask: Extract<CloseAsk, { kind: 'spot' }>) =>
+    !dec(spot.booked).eq(ask.booked) ||
+    !dec(spot.available).eq(ask.available) ||
+    !sameIds(
+      spot.orders,
+      ask.orders.map(({ id }) => id),
+    )
+  /** 确认框要的：平几份、各多少、会撤哪几张，都是交易所这一刻的。 */
+  async function previewClose(targets: readonly CloseTarget[]): Promise<{ ok: true; legs: ClosePreview[] }> {
+    const accounts = attempt('cannot read accounts', () => estopAccounts()) ?? []
+    const legs = targets.map(async ({ accountId, instrument, ref, books }): Promise<ClosePreview> => {
+      const direct =
+        directOf(accounts.find((item) => item.id === accountId)) ??
+        (accounts.length === 0 && ref ? directByRef(ref) : null)
+      if (!direct) {
+        const orders = unavailable()
+          ? undefined
+          : gate()
+              .clearedByClose(accountId, instrument)
+              .map((order): CloseOrder => ({
+                id: order.id,
+                instrument,
+                side: order.side,
+                type: order.type === 'stop_limit' ? 'stop' : order.type,
+                qty: canon(dec(order.qty).minus(order.filledQty)),
+                price: order.stopPrice ?? order.price,
+              }))
+        return { accountId, instrument, ...(orders ? { orders } : {}) }
+      }
+      if (isSpot(instrument)) return { accountId, instrument }
+      const look = await direct.look()
+      const rows = look.positions?.filter(
+        (row) =>
+          row.instrument === instrument &&
+          (!books || books.some((book) => book.mode === row.marginMode && book.leg === row.leg)),
+      )
+      return { accountId, instrument, ...(rows ? { books: rows.map((row) => heldBook(accountId, look, row)) } : {}) }
+    })
+    return { ok: true, legs: await Promise.all(legs) }
   }
 
   type CloseTarget = { accountId: string; instrument: string; ref?: string; books?: CloseBook[]; spot?: SpotSale }
@@ -1329,6 +1436,8 @@ export function createTrading(options: TradingOptions): Trading {
     sent?: TradingResult
     /** 网关那条路因为存储坏了没办成时，直接发。 */
     direct?: () => Promise<TradingResult>
+    /** 发出去以后的收尾：撤这一份的止盈止损；返回要给人看的话。 */
+    tidy?: () => Promise<Message[]>
     skipped?: true
   }
   /**
@@ -1430,66 +1539,100 @@ export function createTrading(options: TradingOptions): Trading {
           }
         const now = await spotAsk(direct, accountId, instrument)
         if (!now) return refuse(reject('unknown', NOT_CONFIRMED))
-        const { free, ...ask } = now
+        const { ask, sells } = now
         if (dec(ask.available).isZero() && dec(ask.booked).isZero())
           return { run: () => gate().close(accountId, instrument, 'ui') }
         const { spot } = target
-        if (!spot || !dec(spot.booked).eq(ask.booked) || !dec(spot.available).eq(ask.available)) {
+        if (!spot || spotChanged(spot, ask)) {
           const message: Message = spot
-            ? /*i18n*/ { id: 'service.trading.spotChanged', message: '数量刚变了，没有卖；照新的数量重新确认' }
+            ? SPOT_CHANGED
             : /*i18n*/ { id: 'service.trading.spotAsk', message: '现货要先定卖多少，没有卖' }
           return refuse({ ok: false, code: 'position', message, ask })
         }
-        if (!dec(spot.qty).gt(0) || dec(spot.qty).gt(ask.available))
+        const most = spot.cancel ? ask.available : canon(dec(ask.available).minus(ask.tied))
+        if (!dec(spot.qty).gt(0) || dec(spot.qty).gt(most))
           return refuse(
             reject(
               'invalid',
               /*i18n*/ {
                 id: 'service.trading.spotTooMuch',
                 message: '要卖的数量要大于 0、不超过 {qty}',
-                values: { qty: ask.available },
+                values: { qty: most },
               },
             ),
           )
-        return { run: () => hold(gate().sellSpot(accountId, instrument, 'ui', spot.qty, dec(spot.qty).gt(free))) }
+        if (!spot.cancel) return { run: () => hold(gate().sellSpot(accountId, instrument, 'ui', spot.qty, [])) }
+        // 台账里有的由网关撤（没卖成会挂回），别的先直接撤；有一张撤不掉就不卖，免得两边都卖
+        const booked = new Map(sells.map((row) => [row, matches(row, ordersOf(accountId)).filter(isLive)]))
+        const own = (row: DirectPending) =>
+          row.instrument === instrument && (booked.get(row) ?? []).some((order) => order.instrument === instrument)
+        const others = sells.filter((row) => !own(row))
+        if (others.length > 0) {
+          await direct.drop(others)
+          const after = await spotAsk(direct, accountId, instrument)
+          if (!after) return refuse(reject('unknown', NOT_CONFIRMED))
+          const stuck = after.sells.filter((row) => !sells.some((old) => old.key === row.key && own(old)))
+          if (stuck.length > 0)
+            return refuse({
+              ok: false,
+              code: 'position',
+              message: /*i18n*/ {
+                id: 'service.trading.spotStuck',
+                message: '还有 {n} 张卖单没撤掉，没有卖；照现在的数重新确认',
+                values: { n: stuck.length },
+              },
+              ask: after.ask,
+            })
+          if (!dec(after.ask.available).eq(ask.available) || !dec(after.ask.booked).eq(ask.booked))
+            return refuse({ ok: false, code: 'position', message: SPOT_CHANGED, ask: after.ask })
+        }
+        const ids = sells.filter(own).flatMap((row) => booked.get(row)!.map((order) => order.id))
+        return { run: () => hold(gate().sellSpot(accountId, instrument, 'ui', spot.qty, ids)) }
       }
-      const all = (await direct.positions())?.filter((row) => row.instrument === instrument)
-      if (!all) return refuse(reject('unknown', NOT_CONFIRMED))
-      const heldBy = (row: DirectPosition): HeldBook => ({
-        mode: row.marginMode,
-        leg: row.leg,
-        qty: row.qty ?? row.size,
-        ...(row.qty === null ? { contracts: true as const } : {}),
-      })
       const wanted = new Map(books?.map((book) => [`${book.mode}|${book.leg}`, book]))
       const wantedOf = (row: DirectPosition) => wanted.get(`${row.marginMode}|${row.leg}`)
-      const rows = books && books.length > 0 ? all.filter(wantedOf) : all
-      const same = rows.every((row) => {
-        const book = wantedOf(row)
-        const held = heldBy(row)
-        return !book || (near(book.seen, held.qty) && book.contracts === held.contracts)
-      })
-      if (books && rows.length > 0 && (!same || rows.length !== wanted.size))
-        return refuse({
+      const pick = (look: DirectLook) => {
+        const all = look.positions?.filter((row) => row.instrument === instrument) ?? null
+        return { all, rows: books && books.length > 0 ? all?.filter(wantedOf) : all }
+      }
+      let look = await direct.look()
+      let { all, rows } = pick(look)
+      if (!all || !rows) return refuse(reject('unknown', NOT_CONFIRMED))
+      /** 跟人看到的不一样：份数、数量，第一遍还要看挂单是不是那几张。 */
+      const changed = (list: readonly DirectPosition[], checkOrders: boolean) =>
+        list.length !== wanted.size ||
+        list.some((row) => {
+          const book = wantedOf(row)!
+          const held = heldBook(accountId, look, row)
+          return (
+            !near(book.seen, held.qty) ||
+            book.contracts !== held.contracts ||
+            (checkOrders &&
+              book.qty === undefined &&
+              book.orders !== undefined &&
+              !sameIds(
+                book.orders,
+                held.orders.map(({ id }) => id),
+              ))
+          )
+        })
+      const askAgain = (list: readonly DirectPosition[], message: Message) =>
+        refuse({
           ok: false,
           code: 'position',
-          message: /*i18n*/ {
-            id: 'service.trading.booksChanged',
-            message: '仓位刚变了，没有发单；照新的数量重新确认',
-          },
-          ask: { kind: 'books', books: rows.map(heldBy) },
+          message,
+          ask: { kind: 'books', books: list.map((row) => heldBook(accountId, look, row)) },
         })
+      if (books && books.length > 0 && rows.length > 0 && changed(rows, true))
+        return askAgain(
+          rows,
+          /*i18n*/ { id: 'service.trading.booksChanged', message: '仓位或挂单刚变了，没有发单；照新的重新确认' },
+        )
       const none = reject(
         'position',
         /*i18n*/ { id: 'execution.position.none', message: '{instrument} 没有仓位', values: { instrument } },
       )
       if (rows.length === 0 && books && books.length > 0) return refuse(none)
-      const seen = rows.map((row): SeenPosition => ({
-        leg: row.leg,
-        qty: row.qty ?? row.size,
-        marginMode: row.marginMode,
-        ...(all.length > 1 && row.leg === 'net' ? { shared: true } : {}),
-      }))
       const partly = rows.some((row) => wantedOf(row)?.qty !== undefined)
       if (
         partly &&
@@ -1502,6 +1645,117 @@ export function createTrading(options: TradingOptions): Trading {
         return refuse(
           reject('invalid', /*i18n*/ { id: 'service.trading.badPartial', message: '要平的数量要大于 0、不超过仓位' }),
         )
+      const down = unavailable()
+      if (reverse && down) return refuse(down)
+      const openings = (list: readonly DirectPosition[]) =>
+        list.flatMap((row) => ordersOfBook(look, row)).filter((order) => !order.guards)
+      /** 已经撤掉的：平仓没成时要写出来。 */
+      const cleared: DirectPending[] = []
+      const listed = new Set(look.orders.map((order) => order.key))
+      const tried = new Set<string>()
+      // 反方向的挂单撤掉以后，原来算护仓的条件单可能变成会开仓的：再撤一轮。撤的时候新挂的不撤，写进没撤掉的
+      while (!partly) {
+        const before = openings(rows).filter((order) => listed.has(order.key) && !tried.has(order.key))
+        if (before.length === 0) break
+        for (const order of before) tried.add(order.key)
+        await direct.drop(before)
+        // 撤单的工夫可能成交了：仓位、挂单都再读一遍
+        look = await direct.look()
+        ;({ all, rows } = pick(look))
+        const gone = before.filter(
+          (order) => !look.missed.includes(order.live.part) && !look.orders.some((item) => item.key === order.key),
+        )
+        cleared.push(...gone)
+        bookAlgos(accountId, gone)
+        if (!all || !rows) return refuse(withCleared(reject('unknown', NOT_CONFIRMED), cleared))
+        if (books && books.length > 0 && rows.length === 0) return refuse(withCleared(none, cleared))
+        if (books && books.length > 0 && changed(rows, false))
+          return askAgain(
+            rows,
+            /*i18n*/ {
+              id: 'service.trading.booksChangedCleared',
+              message: '挂单先撤了，撤的工夫仓位变了，没有发平仓单；照新的重新确认',
+            },
+          )
+      }
+      const idsOf = (list: readonly DirectPending[]) => {
+        const known = attempt('cannot read orders', () => ordersOf(accountId)) ?? []
+        return list.flatMap((order) => matches(order, known).map(({ id }) => id))
+      }
+      const inBook = (order: DirectPending, row: DirectPosition) =>
+        order.instId === row.instId && order.marginMode === row.marginMode && order.leg === row.leg
+      const seen = rows.map((row): SeenPosition => ({
+        leg: row.leg,
+        qty: row.qty ?? row.size,
+        marginMode: row.marginMode,
+        ...(all!.length > 1 && row.leg === 'net' ? { shared: true } : {}),
+        hanging: idsOf(ordersOfBook(look, row)),
+        cleared: cleared.filter((order) => inBook(order, row)).map((order) => [order.id, orderText(order)]),
+      }))
+      const stuck = partly ? 0 : openings(rows).length
+      const unread = !partly && look.missed.length > 0
+      /** 这一份平掉以后撤它的止盈止损；返回没撤掉的张数。没确认平掉的留着护仓。 */
+      const tidyBook = async (row: DirectPosition): Promise<number> => {
+        const guards = ordersOfBook(look, row).filter((order) => order.guards)
+        if (guards.length === 0) return 0
+        const until = performance.now() + TIDY_MS
+        for (;;) {
+          const now = (await direct.positions())?.find(
+            (item) => item.instId === row.instId && item.marginMode === row.marginMode && item.leg === row.leg,
+          )
+          if (now === undefined || dec(now.size).gt(0) !== dec(row.size).gt(0)) break
+          if (closed || performance.now() >= until) return guards.length
+          await pauseFor(TIDY_POLL_MS)
+        }
+        const hanging = async () => {
+          const now = await direct.look()
+          return guards.filter(
+            (order) => now.missed.includes(order.live.part) || now.orders.some((item) => item.key === order.key),
+          )
+        }
+        const left = await hanging()
+        if (left.length === 0) return 0
+        await direct.drop(left)
+        const still = await hanging()
+        bookAlgos(
+          accountId,
+          left.filter((order) => !still.includes(order)),
+        )
+        return still.length
+      }
+      /** 平仓单发出去以后的收尾；要给人看的话是空的就没有。 */
+      const tidy = async (list: readonly DirectPosition[]): Promise<Message[]> => {
+        const guards = partly ? 0 : (await Promise.all(list.map(tidyBook))).reduce((sum, count) => sum + count, 0)
+        return [
+          ...(stuck > 0
+            ? [
+                /*i18n*/ {
+                  id: 'service.trading.openingLeft',
+                  message: '还有 {n} 张挂单没撤掉，成交后会重新开仓',
+                  values: { n: stuck },
+                },
+              ]
+            : []),
+          ...(guards > 0
+            ? [
+                /*i18n*/ {
+                  id: 'service.trading.guardsLeft',
+                  message: '还有 {n} 张止盈止损没撤掉',
+                  values: { n: guards },
+                },
+              ]
+            : []),
+          ...(unread
+            ? [
+                /*i18n*/ {
+                  id: 'service.trading.ordersUnread',
+                  message: 'OKX 的挂单没读全，可能还有没撤掉的，成交后会重新开仓',
+                },
+              ]
+            : []),
+        ]
+      }
+      const current = rows
       const sendAll = async (list: readonly DirectPosition[]): Promise<TradingResult> => {
         const outcomes = await Promise.all(list.map((row) => direct.close(row, wantedOf(row)?.qty)))
         const sent = outcomes.flatMap((outcome, index) =>
@@ -1518,36 +1772,39 @@ export function createTrading(options: TradingOptions): Trading {
           outcomes.map(sentDirect),
         )
       }
-      const down = unavailable()
       if (reverse) {
-        if (down) return refuse(down)
         const built = gate()
         if (rows.length <= 1 || rows.some((row) => row.leg !== 'net'))
-          return { run: () => hold(built.reverse(accountId, instrument, 'ui', seen)) }
+          return { run: () => hold(built.reverse(accountId, instrument, 'ui', seen)), tidy: () => tidy(current) }
         // 一份反完再反下一份：两份的单挤在一起，分不清谁的成交
         const results: TradingResult[] = []
-        for (const row of seen) {
+        const notes: Message[] = []
+        for (const [index, row] of seen.entries()) {
           const result = attempt('cannot reverse', () => built.reverse(accountId, instrument, 'ui', [row]))
           results.push(result ?? reject('unknown', NOT_CONFIRMED))
+          // 止盈止损撤掉了才反向开，不能等到最后一起收
+          if (result?.ok && index < seen.length) notes.push(...(await tidy([rows[index]!])))
           if (result?.ok && result.ids) await waitFor(over(accountId, result.ids))
         }
         const result = closedEach(seen, results)
-        return { run: () => result, sent: result }
+        const once = notes.filter((note, index) => notes.findIndex((item) => item.id === note.id) === index)
+        return { run: () => result, sent: result, tidy: async () => once }
       }
       if (partly || down || !okxReady() || rows.some((row) => row.qty === null)) {
-        const result = rows.length === 0 ? none : await sendAll(rows)
-        return { run: () => result, sent: result }
+        const result = withCleared(rows.length === 0 ? none : await sendAll(rows), cleared)
+        return { run: () => result, sent: result, tidy: () => tidy(current) }
       }
       return {
         run: () => hold(gate().close(accountId, instrument, 'ui', seen)),
+        tidy: () => tidy(current),
         // 网关那条路可能已经发出去了几份：再读一次，数量没变的才发
         direct: async () => {
           const now = (await direct.positions())?.filter((row) => row.instrument === instrument)
           if (!now) return reject('unknown', NOT_CONFIRMED)
           const left = now.filter((row) =>
-            rows.some((old) => old.marginMode === row.marginMode && old.leg === row.leg && old.size === row.size),
+            current.some((old) => old.marginMode === row.marginMode && old.leg === row.leg && old.size === row.size),
           )
-          return left.length > 0 ? sendAll(left) : { ok: true }
+          return left.length > 0 ? withCleared(await sendAll(left), cleared) : { ok: true }
         },
       }
     }
@@ -1587,8 +1844,16 @@ export function createTrading(options: TradingOptions): Trading {
         })
         if (!flattening) return legs[0]!.result
         const whole = flattened(legs.map(({ leg }) => leg))
+        if (!whole.ok) return whole
         const unrecorded = legs.some(({ result }) => result.ok && result.unrecorded)
-        return whole.ok && unrecorded ? { ...whole, message: UNRECORDED, unrecorded } : whole
+        const left = legs.flatMap(({ result }) => (result.ok && result.leftover ? [result.message!] : []))
+        const notes = left.length > 0 ? left : unrecorded ? [UNRECORDED] : []
+        return {
+          ...whole,
+          ...(notes.length > 0 ? { message: joined(notes) } : {}),
+          ...(unrecorded ? { unrecorded } : {}),
+          ...(left.length > 0 ? { leftover: true } : {}),
+        }
       }
       const results = new Map<string, TradingResult>()
       let composed: unknown
@@ -1604,7 +1869,24 @@ export function createTrading(options: TradingOptions): Trading {
         (key) =>
           (plans.get(key)?.sent && lostAll) || (plans.get(key)?.direct && (lostAll || storeFailed(results.get(key)))),
       )
-      if (again.length === 0) return answer
+      /** 收尾要等平仓单成交，所以在记录以后做；有没撤掉的，写进这一次的回答。 */
+      const tidied = async (reply: unknown): Promise<unknown> => {
+        let noted = false
+        await Promise.all(
+          [...merged.keys()].map(async (key) => {
+            const result = results.get(key)
+            const tidy = plans.get(key)?.tidy
+            if (!result || !tidy || !(result.ok || 'ids' in result)) return
+            const notes = await tidy()
+            if (notes.length === 0) return
+            noted = true
+            const message = joined([...(result.message ? [result.message] : [SENT]), ...notes])
+            results.set(key, result.ok ? { ...result, message, leftover: true } : { ...result, message })
+          }),
+        )
+        return noted ? compose(results) : reply
+      }
+      if (again.length === 0) return answer === composed ? await tidied(answer) : answer
       await Promise.all(
         [...merged.keys()].map(async (key) => {
           const planned = plans.get(key)
@@ -1616,7 +1898,7 @@ export function createTrading(options: TradingOptions): Trading {
           results.set(key, result.ok ? { ...result, message: UNRECORDED, unrecorded: true } : result)
         }),
       )
-      return compose(results)
+      return await tidied(compose(results))
     } finally {
       for (const { waits, free } of claims.values()) void Promise.all(waits).then(free, free)
     }
@@ -1631,6 +1913,7 @@ export function createTrading(options: TradingOptions): Trading {
   type WriteOp = Exclude<
     TradingRequestOp,
     | 'order.check'
+    | 'position.preview'
     | 'risk.estop'
     | CloseOp
     | 'risk.probe'
@@ -1795,6 +2078,7 @@ export function createTrading(options: TradingOptions): Trading {
     // 所有别的请求的入口：新加的操作不用自己记得。平仓不能被存储拦下，写不进去的照样留着重写
     if (closesPosition(op)) attempt('cannot book reports before closing', flushReports)
     else flushReports()
+    if (op === 'position.preview') return previewClose((rawParams as TradingOpParams<'position.preview'>).targets)
     if (op === 'order.check') {
       const down = unavailable()
       return down ?? gate().check((rawParams as TradingOpParams<'order.check'>).request)

@@ -20,11 +20,14 @@ const target = (t: Rig, instrument = BTC_PERP) => ({ account: t.accountId, instr
 /** 现货平仓：先问，再照问到的数确认；qty 不给就填两者里小的那个。 */
 async function sellSpot(t: Rig, qty?: string) {
   const asked = await t.send('position.close', target(t, SPOT))
-  const { ask } = asked as { ask?: { booked: string; available: string } }
+  const { ask } = asked as { ask?: { booked: string; available: string; orders: { id: string }[] } }
   if (!ask) return asked
   const { booked, available } = ask
   const least = Number(booked) < Number(available) ? booked : available
-  return t.send('position.close', { ...target(t, SPOT), spot: { qty: qty ?? least, booked, available } })
+  return t.send('position.close', {
+    ...target(t, SPOT),
+    spot: { qty: qty ?? least, booked, available, orders: ask.orders.map(({ id }) => id), cancel: true },
+  })
 }
 /** 等请求的回话与推送都走完。 */
 const quiet = () => new Promise((resolve) => setTimeout(resolve, 150))
@@ -79,7 +82,7 @@ describe('反手不超量', () => {
 })
 
 describe('平仓、反手有了成交才撤止损', () => {
-  it('反手已经平掉、旧止损还没撤完时点平仓：不反向开，停在空仓', async () => {
+  it('反手已经平掉、旧止损还没撤完时点平仓：最后停在空仓', async () => {
     const t = await start()
     await long(t)
     // 撤单没有回话，查单也卡着：结果一直没出来
@@ -87,12 +90,13 @@ describe('平仓、反手有了成交才撤止损', () => {
     const release = t.okx.account.holdAlgoQueries()
     await t.send('position.reverse', target(t))
     await until(() => t.okx.account.algoQueries().length > 0, '去查止损')
-    // 等反手有了结果（等不到撤单结果，停在空仓）再读仓位：已经没有了
-    expect(await t.send('position.close', target(t))).toMatchObject({ message: { id: 'execution.position.none' } })
+    // 第一次撤止损没有回话，服务会再撤一次；反手办完了再平，照那时的仓位平掉
+    expect(await t.send('position.close', target(t))).toMatchObject({ ok: true })
     release()
     await quiet()
     expect(t.okx.account.positionSize(INST)).toBe('0')
-    expect(posts(t.okx, ORDER)).toHaveLength(2)
+    // 开、平、反向开、再平，各一张
+    expect(posts(t.okx, ORDER)).toHaveLength(4)
   })
 
   for (const op of ['position.close', 'position.reverse'])
@@ -136,15 +140,19 @@ describe('平仓、反手有了成交才撤止损', () => {
     return ids
   }
 
-  it('平仓：别的单一张都不先撤，第一个请求就是只减仓市价单；仓位没了才把它们撤掉', async () => {
+  it('平仓：普通挂单先撤干净，再发只减仓市价单；止损等仓位没了才撤', async () => {
     const t = await start()
     const sl = await long(t)
     const ids = await crowd(t)
     const before = t.okx.account.writes().length
     expect((await t.send('position.close', target(t))).ok).toBe(true)
     await until(() => [sl, ...ids].every((id) => orderOf(t, id)?.state === 'canceled'), '残留的单都撤掉')
-    const [first] = t.okx.account.writes().slice(before)
-    expect(first).toMatchObject({ path: ORDER, body: { side: 'sell', ordType: 'market', sz: '1', reduceOnly: true } })
+    const writes = t.okx.account.writes().slice(before)
+    expect(writes.slice(0, 2).map((item) => item.path)).toEqual([CANCEL, CANCEL])
+    expect(writes[2]).toMatchObject({
+      path: ORDER,
+      body: { side: 'sell', ordType: 'market', sz: '1', reduceOnly: true },
+    })
     expect(t.okx.account.positionSize(INST)).toBe('0')
   })
 
@@ -180,7 +188,7 @@ describe('平仓、反手有了成交才撤止损', () => {
     await until(() => orderOf(t, closed.id)?.state === 'rejected', '平仓被拒')
     await until(() => orderOf(t, limit.id)?.state === 'canceled', '限价单撤掉')
     await quiet()
-    expect(orderOf(t, closed.id)?.comment).toMatch(/Too Many Requests.*卖 0\.01 @ 60001/)
+    expect(orderOf(t, closed.id)?.comment).toMatch(/Too Many Requests.*0\.01 @ 60001/)
     expect(orderOf(t, sl)?.state).toBe('working')
     expect(posts(t.okx, ORDER)).toHaveLength(3)
   })
@@ -191,13 +199,14 @@ describe('平仓、反手有了成交才撤止损', () => {
     const limit = await t.place({ side: 'sell', type: 'limit', qty: '0.01', price: '60001' })
     await until(() => orderOf(t, limit.id)?.exchangeOrderId?.startsWith('FO') === true, '限价单认领')
     t.okx.account.intercept((path) => (path === CANCEL ? { code: '50001', msg: 'Unavailable' } : undefined))
-    await t.send('position.close', target(t))
+    expect(await t.send('position.close', target(t))).toMatchObject({ ok: true, leftover: true })
     await until(() => orderOf(t, limit.id)?.cancelFailed?.includes('Unavailable') === true, '记下原因')
     expect(t.okx.account.positionSize(INST)).toBe('0')
-    expect(posts(t.okx, CANCEL)).toHaveLength(2)
+    // 平仓前试三次，仓位没了再试一次
+    expect(posts(t.okx, CANCEL)).toHaveLength(4)
   })
 
-  it('平仓被限流拒掉（50011）：原来的单一张没动，一个撤单都没发', async () => {
+  it('平仓被限流拒掉（50011）：止损都还在，先撤掉的两张限价单写进原因', async () => {
     const t = await start()
     const sl = await long(t)
     const ids = await crowd(t)
@@ -205,9 +214,9 @@ describe('平仓、反手有了成交才撤止损', () => {
     const closed = await t.send('position.close', target(t))
     await until(() => orderOf(t, closed.id)?.state === 'rejected', '平仓被拒')
     await quiet()
-    expect([sl, ...ids].map((id) => orderOf(t, id)?.state)).toEqual(Array(4).fill('working'))
-    expect([...posts(t.okx, CANCEL), ...posts(t.okx, CANCEL_ALGO)]).toEqual([])
-    expect(orderOf(t, closed.id)?.comment).toContain('Too Many Requests')
+    expect([sl, ...ids].map((id) => orderOf(t, id)?.state)).toEqual(['working', 'canceled', 'working', 'canceled'])
+    expect(posts(t.okx, CANCEL_ALGO)).toEqual([])
+    expect(orderOf(t, closed.id)?.comment).toMatch(/Too Many Requests(?=.*0\.01 @ 70000)(?=.*0\.01 @ 50000)/)
   })
 
   it('平仓单还在路上时新挂的、没勾只减仓的止损：不冒充保护单，平掉以后记在单上提醒', async () => {
@@ -290,6 +299,8 @@ describe('反手的平仓单到达时，买入条件单先触发了', () => {
     await received(t.okx, ALGO)
     await quiet()
     t.okx.account.intercept((path) => {
+      // 先撤它也撤不掉
+      if (path === CANCEL_ALGO) return { code: '50001', msg: 'Unavailable' }
       if (path === ORDER) {
         t.okx.account.intercept(null)
         t.okx.account.triggerAlgo(clientOrderIdOf(extra.id!))
@@ -343,7 +354,7 @@ describe('现货平仓：止损冻结着币', () => {
     expect(posts(t.okx, ALGO)).toHaveLength(0)
   })
 
-  it('只卖一部分：占着币的止损先撤，卖完照剩下的数量挂回', async () => {
+  it('只卖一部分：占着币的止损先撤，卖完不挂回：留着的话之后还会卖，卖的可能是原有的币', async () => {
     const t = await start()
     await t.placeReady({ instrument: SPOT, type: 'market', qty: '0.02', stopLoss: '58000' })
     await until(() => t.trades().length === 1, '现货开仓成交')
@@ -356,8 +367,9 @@ describe('现货平仓：止损冻结着币', () => {
     expect(await sellSpot(t, '0.005')).toMatchObject({ ok: true })
     await until(() => t.trades().length === 2, '卖掉了')
     expect(posts(t.okx, ORDER).at(-1)!.body).toMatchObject({ side: 'sell', sz: '0.005' })
-    await until(() => posts(t.okx, ALGO).length > 0, '挂回')
-    expect(posts(t.okx, ALGO).at(-1)!.body).toMatchObject({ sz: '0.015', slTriggerPx: '58000' })
+    await quiet()
+    expect(posts(t.okx, ALGO)).toEqual([])
+    expect(t.orders().filter((order) => order.type === 'stop' && order.state === 'working')).toEqual([])
   })
 
   it('卖不出去：立刻按原价把止损挂回', async () => {
@@ -470,11 +482,12 @@ describe('现货平仓：止损冻结着币', () => {
     await sellSpot(t)
     const back = () => t.orders().filter((order) => order.freed && order.type !== 'market')
     await until(() => back().some((order) => order.state === 'rejected'), '后一项被拒')
-    expect(back().map((order) => [order.stopPrice ?? order.price, order.state])).toEqual([
-      ['65000', 'working'],
-      ['58000', 'working'],
-      ['66000', 'rejected'],
-    ])
+    // 同一毫秒记下的几张在列表里先后不定，只看各自的结果
+    expect(Object.fromEntries(back().map((order) => [order.stopPrice ?? order.price, order.state]))).toEqual({
+      65000: 'working',
+      58000: 'working',
+      66000: 'rejected',
+    })
   })
 
   it('卖不出去，挂着的买单一张没动', async () => {

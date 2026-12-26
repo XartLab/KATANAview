@@ -2,8 +2,8 @@
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useMemo, useState } from 'react'
-import { formatAvgPrice, formatMoneyAmount, formatQty, dec, type Account, type Order } from '@katanaview/ledger'
+import { useEffect, useMemo, useState } from 'react'
+import { formatAvgPrice, formatMoneyAmount, formatQty, dec, type Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -11,9 +11,10 @@ import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
 import { FormMessage } from './FormMessage'
-import { instrumentCode, readAccounts, readLiveOrders } from './ledger-view'
+import { instrumentCode, readAccounts } from './ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
 import { modeName } from './position-book'
+import { CloseOrders } from './CloseOrders'
 import { SpotSaleFields } from './SpotSaleFields'
 import { useSpotSale } from './use-spot-sale'
 import {
@@ -24,6 +25,7 @@ import {
   runClose,
   runPartial,
   untouchedText,
+  withPreview,
   type CloseRequest,
   type PlannedLeg,
 } from './position-close'
@@ -31,7 +33,7 @@ import {
 // 平仓、反手、全平的确认框（名义价值超过「超过这个名义价值要确认」才弹，门槛空着不弹，直接下）。
 // 版式照 2026-10-17 TradingView Paper Trading 实测：平仓框 = 一行持仓摘要 +「部分平仓」勾选，右下角取消 / 平仓；
 // 反手框 = 一句确认，右下角取消 / 反手。文字是中文译法，TradingView 的原文是 Close position / Partial close / Reverse … position?，措辞待核对。
-// 摘要三行：「品种 · 多 1 @ 均价」、灰字账户名（有挂单会一起撤的写在后面）、灰字估算盈亏（用实时价算的，写明估算）。
+// 摘要三行：「品种 · 多 1 @ 均价」、灰字账户名、灰字估算盈亏（用实时价算的，写明估算），下面列会撤的挂单。
 // 全平和分组行平仓一次平好几条，标题写实际会平的数量；平不了的（手工 / 导入账户、已结束的回放）单独用灰字说明白。
 // 部分平仓只开放单条（多条各填各的数量没有意义）。下单只经 Execution Gateway（锁、校验都在那里），这里不写台账。
 
@@ -42,11 +44,6 @@ const direction = (plan: PlannedLeg) =>
 const sized = (plan: PlannedLeg, qty: string, places: number | null) =>
   plan.leg.contracts ? t`${dec(qty).abs().toFixed()} 张` : formatQty(dec(qty).abs().toFixed(), places)
 const keyOf = ({ leg }: PlannedLeg) => [leg.accountId, leg.instrument, leg.leg, leg.mode ?? ''].join('\u0000')
-
-function liveCount(orders: readonly Order[], plan: PlannedLeg): number {
-  return orders.filter((order) => order.accountId === plan.leg.accountId && order.instrument === plan.leg.instrument)
-    .length
-}
 
 /** 平不了的一条，用一句人话说为什么、该怎么办。 */
 function skippedText(plan: PlannedLeg, source: string | undefined): string {
@@ -78,7 +75,6 @@ function CloseConfirm({
   const { t } = useLingui()
   const host = usePanelHost()
   const accounts = useLedgerRead(readAccounts)
-  const orders = useLedgerRead(readLiveOrders)
   const places = useInstrumentPlaces()
   const locked = useSelector(host.execution.store, (state) => state.locked)
   const connected = useSelector(host.execution.store, (state) => state.connected)
@@ -105,6 +101,22 @@ function CloseConfirm({
     host.execution,
     single?.spot ? { accountId: single.leg.accountId, instrument: single.leg.instrument } : null,
   )
+  // 平多少、撤哪几张都由服务读了交易所再说，框里只照着写；读不到也能平，写明没读到
+  const [asked, setAsked] = useState(false)
+  useEffect(() => {
+    let gone = false
+    const wanted = sendable.filter((plan) => !plan.spot).map((plan) => plan.leg)
+    void withPreview(host.execution, wanted).then((fresh) => {
+      if (gone) return
+      setLegs((now) => now.map((leg) => fresh[wanted.indexOf(leg)] ?? leg))
+      setAsked(true)
+    })
+    return () => {
+      gone = true
+    }
+    // 只在打开时问一次；确认时变了，服务的回答里带着新的
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [])
   const [sent, setSent] = useState(false)
   const [partial, setPartial] = useState(false)
   const [qty, setQty] = useState('')
@@ -130,7 +142,7 @@ function CloseConfirm({
       )
       if (again) setLegs(again)
       // 发出去了、但本机没记下来：不能一关了之
-      if (result.ok && result.unrecorded) setSent(true)
+      if (result.ok && (result.unrecorded || result.leftover)) setSent(true)
       else if (result.ok) return onClose()
       setMessage({ text: result.message ?? '', bad: !result.ok })
     } finally {
@@ -149,9 +161,32 @@ function CloseConfirm({
   const blocked =
     busy ||
     !connected ||
+    !asked ||
     sendable.length === 0 ||
     (single !== null && partial && problem !== null) ||
     (single?.spot === true && !sale.ready)
+
+  /** 这一条会撤的挂单。 */
+  const cancels = (plan: PlannedLeg) => {
+    if (plan.spot) return null
+    const { orders, unread } = plan.leg
+    if (!asked) return <span className="kc-pb-plan-sub">{t`正在核对会撤哪几张挂单…`}</span>
+    return (
+      <>
+        {orders && orders.length > 0 && (
+          <>
+            <span className="kc-pb-plan-sub">
+              {orders.some((order) => order.type === 'stop')
+                ? t`${plural(orders.length, { other: '会撤掉 # 张挂单，止盈止损等平掉了再撤：' })}`
+                : t`${plural(orders.length, { other: '会撤掉 # 张挂单：' })}`}
+            </span>
+            <CloseOrders orders={orders} instrument={plan.leg.instrument} label={t`会撤的挂单`} />
+          </>
+        )}
+        {unread && <span className="kc-pb-plan-sub">{t`挂单没读全，可能还有没列出来的；平仓照发。`}</span>}
+      </>
+    )
+  }
 
   /** 一条仓位的三行摘要。 */
   const summary = (plan: PlannedLeg) => {
@@ -159,7 +194,6 @@ function CloseConfirm({
       .positions(plan.leg.accountId)
       .find((row) => row.instrument === plan.leg.instrument && row.leg === plan.leg.leg && row.mode === plan.leg.mode)
     const { price: pricePlaces, qty: qtyPlaces } = places(plan.leg.instrument)
-    const cancels = liveCount(orders, plan)
     const pnl = position?.unrealized ?? null
     const pnlNumber = pnl ? dec(pnl.amount) : null
     return (
@@ -168,15 +202,13 @@ function CloseConfirm({
           {instrumentCode(plan.leg.instrument)} · {direction(plan)} {sized(plan, plan.leg.qty, qtyPlaces)}
           {position?.avgPrice ? ` @ ${formatAvgPrice(position.avgPrice, pricePlaces)}` : ''}
         </span>
-        <span className="kc-pb-plan-sub">
-          {plan.accountName}
-          {!reverse && !partial && cancels > 0 ? t` · ${plural(cancels, { other: '同时撤 # 张挂单' })}` : ''}
-        </span>
+        <span className="kc-pb-plan-sub">{plan.accountName}</span>
         {pnl && pnlNumber && (
           <span className="kc-pb-plan-sub">
             {t`约 ${pnlNumber.gt(0) ? '+' : pnlNumber.lt(0) ? '−' : ''}${formatMoneyAmount(pnlNumber.abs().toFixed(), pnl.currency)} ${pnl.currency}（估算）`}
           </span>
         )}
+        {!partial && cancels(plan)}
       </li>
     )
   }
@@ -210,10 +242,11 @@ function CloseConfirm({
         )}
         {reverse && single && (
           <p className="kc-pb-plan-sub">
-            {t`平掉现有仓位，再反向开同样多（市价${side(single)} ${sized(single, single.qty, places(single.leg.instrument).qty)}），先撤掉这个品种的挂单。`}
+            {t`平掉现有仓位，再反向开同样多（市价${side(single)} ${sized(single, single.qty, places(single.leg.instrument).qty)}）。`}
           </p>
         )}
-        {single?.spot && <SpotSaleFields sale={sale} />}
+        {reverse && single && cancels(single)}
+        {single?.spot && <SpotSaleFields sale={sale} instrument={single.leg.instrument} />}
         {single && !reverse && !single.spot && !single.leg.contracts && (
           <div className="kc-pb-partial">
             <Checkbox checked={partial} onChange={setPartial}>

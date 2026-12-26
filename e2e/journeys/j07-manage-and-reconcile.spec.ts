@@ -143,7 +143,7 @@ test('J07 管仓与对账', async ({ page, rig }) => {
     const close = page.getByRole('dialog', { name: '平仓' })
     await expect(close).toContainText('按市价平掉下面的仓位')
     await expect(close).toContainText('BTCUSDT.P · 全仓 多 0.04 @ 59,000.0')
-    await expect(close).toContainText('同时撤 2 张挂单')
+    await expect(close).toContainText('会撤掉 2 张挂单')
     await close.getByRole('button', { name: '平仓', exact: true }).click()
     await expect(close).toHaveCount(0)
     // 结果：一张只减仓的市价卖单成交，仓位没了，两张保护单都成了「已撤」

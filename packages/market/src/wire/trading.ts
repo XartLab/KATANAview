@@ -45,6 +45,8 @@ export type TradingResult =
       ids?: string[]
       /** 单已经发到交易所，本机存储没记下来：message 要给人看。 */
       unrecorded?: true
+      /** 平仓单发出去了，还有挂单没撤掉或没读到：message 要给人看。 */
+      leftover?: true
     }
   | {
       ok: false
@@ -61,10 +63,36 @@ export type HeldBook = {
   qty: string
   /** qty 是张数：合约面值没读到。 */
   contracts?: true
+  /** 全平、反手会撤掉的挂单：这一份的全部；部分平仓不撤。 */
+  orders: CloseOrder[]
+  /** OKX 的挂单没读全：可能还有没列出来的。 */
+  unread?: true
 }
-/** 要平（反手）的一份：seen 是人看到的数量，跟交易所此刻的不一样就不发；qty 是只平其中多少，不给是全平。 */
+/** 平仓要撤的一张挂单。 */
+export type CloseOrder = {
+  /** 交易所的委托号或算法单号；不经 OKX 的账户是台账的编号。 */
+  id: string
+  instrument: string
+  side: 'buy' | 'sell'
+  type: 'market' | 'limit' | 'stop'
+  /** 还没成交的。 */
+  qty: string
+  /** 止盈止损是触发价。 */
+  price: string | null
+  /** 不是在这里挂的。 */
+  outside?: true
+  contracts?: true
+}
+/** 平仓、反手以前给人看的：books 是 OKX 的几份仓位；别的账户只有 orders。都没有就是没读到。 */
+export type ClosePreview = {
+  accountId: string
+  instrument: string
+  books?: HeldBook[]
+  orders?: CloseOrder[]
+}
+/** 要平（反手）的一份：seen 是人看到的数量、orders 是人看到要撤的挂单，跟交易所此刻的不一样就不发；qty 是只平其中多少，不给是全平。 */
 export type CloseBook = z.infer<typeof closeBook>
-/** 现货要卖多少由人定：booked 是本机记的买入、available 是撤掉挂着的卖单以后 OKX 上能卖的，任一变了就不发。 */
+/** 现货要卖多少由人定。booked、available、orders 是人看到的（同 CloseAsk），任一变了就不发；cancel 是先撤掉 orders 再卖。 */
 export type SpotSale = z.infer<typeof spotSale>
 export type CloseAsk =
   | { kind: 'books'; books: HeldBook[] }
@@ -73,9 +101,13 @@ export type CloseAsk =
       ccy: string
       booked: string
       available: string
-      /** available 里现在被挂着的卖单占着的：卖之前会先撤它们。 */
+      /** available 里现在被挂着的卖单占着的：不撤它们就卖不到。 */
       tied: string
-      /** 成交核全了：booked 是准的。 */
+      /** 这个币种挂着的卖单，哪里挂的都算。 */
+      orders: CloseOrder[]
+      /** OKX 的挂单没读全。 */
+      unread?: true
+      /** 成交核全了；只影响一句说明，不影响要卖多少。 */
       sure: boolean
     }
 
@@ -296,16 +328,20 @@ const amendPatch = z
     triggerPxType: triggerPxType.optional(),
   })
   .strict()
+const orderIds = z.array(text(200)).max(2000)
 const closeBook = z
   .object({
     mode: z.enum(['cross', 'isolated']),
     leg: z.enum(['net', 'long', 'short']),
     seen: decimal,
     contracts: z.literal(true).optional(),
+    orders: orderIds.optional(),
     qty: decimal.optional(),
   })
   .strict()
-const spotSale = z.object({ qty: decimal, booked: decimal, available: decimal }).strict()
+const spotSale = z
+  .object({ qty: decimal, booked: decimal, available: decimal, orders: orderIds, cancel: z.boolean() })
+  .strict()
 /** ref 是账户在交易所那边的编号：本机存储读不出来时照它找到账户。 */
 const closeWhat = { ref: text(200).optional(), books: z.array(closeBook).max(4).optional() }
 const target = z.object({ accountId: account, instrument, ...closeWhat }).strict()
@@ -341,6 +377,12 @@ export const TRADING_OPS = {
         kind: z.enum(['limit', 'stop']).optional(),
       })
       .strict(),
+  },
+  // 平仓、反手以前看一眼会撤哪几张、平多少：只读
+  'position.preview': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ targets: z.array(target).min(1).max(100) }).strict(),
   },
   'position.close': {
     kind: 'request',

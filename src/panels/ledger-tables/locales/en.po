@@ -7,10 +7,6 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#: src/panels/ledger-tables/CloseDialog.tsx
-msgid " · {cancels, plural, other {同时撤 # 张挂单}}"
-msgstr " · also cancels {cancels, plural, one {# order} other {# orders}}"
-
 #. placeholder {0}: summary.correctedDays
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid " · 冲正 {0} 天"
@@ -56,6 +52,10 @@ msgstr ""
 msgid "（{signed}）"
 msgstr " ({signed})"
 
+#: src/panels/ledger-tables/position-close.ts
+msgid "（不是在这里挂的）"
+msgstr " (not placed here)"
+
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "（估算）"
 msgstr " (estimate)"
@@ -84,6 +84,16 @@ msgstr "{0, plural, one {# day} other {# days}}"
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "{0, plural, other {# 笔}}"
 msgstr "{0, plural, one {# fill} other {# fills}}"
+
+#. placeholder {0}: orders.length
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "{0, plural, other {会撤掉 # 张挂单，止盈止损等平掉了再撤：}}"
+msgstr "{0, plural, one {Cancels # resting order; take-profit/stop-loss only after the close fills:} other {Cancels # resting orders; take-profit/stop-loss only after the close fills:}}"
+
+#. placeholder {0}: orders.length
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "{0, plural, other {会撤掉 # 张挂单：}}"
+msgstr "{0, plural, one {Cancels # resting order:} other {Cancels # resting orders:}}"
 
 #. placeholder {0}: dry?.added ?? parsed.rows.length
 #: src/panels/ledger-tables/ImportDialog.tsx
@@ -158,7 +168,9 @@ msgid "{0} 天 · 至 {1}"
 msgstr "{0} d · to {1}"
 
 #. placeholder {0}: dec(qty).abs().toFixed()
+#. placeholder {0}: order.qty
 #: src/panels/ledger-tables/CloseDialog.tsx
+#: src/panels/ledger-tables/position-close.ts
 msgid "{0} 张"
 msgstr "{0} contracts"
 
@@ -368,6 +380,10 @@ msgctxt "tooltip"
 msgid "CSV，UTF-8 或 GBK"
 msgstr "CSV, UTF-8 or GBK"
 
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "OKX 的挂单没读全，可能还有没列出来的卖单。"
+msgstr "Not all resting OKX orders could be read; there may be sell orders not listed here."
+
 #: src/panels/ledger-tables/position-protect.ts
 msgid "一次只能保护一条仓位"
 msgstr "Only one position can be protected at a time"
@@ -397,6 +413,12 @@ msgstr "Unknown: this order has no intent record (older source or import)"
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "不对比"
 msgstr "None"
+
+#. placeholder {0}: sale.later
+#. placeholder {1}: ask.ccy
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "不撤的话，它们之后还可能再卖 {0} {1}。"
+msgstr "If kept, they may later sell another {0} {1}."
 
 #: src/panels/ledger-tables/orders-columns.tsx
 msgctxt "tooltip"
@@ -428,6 +450,10 @@ msgstr "CSI 500"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "中间价"
 msgstr "Mid price"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "买"
+msgstr "Buy"
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
@@ -527,6 +553,10 @@ msgstr "Enter a positive price"
 msgid "价格要大于 0"
 msgstr "Price must be greater than 0"
 
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "会撤的挂单"
+msgstr "Orders to cancel"
+
 #: src/panels/ledger-tables/IntradayMark.tsx
 msgid "估"
 msgstr "Est."
@@ -564,6 +594,11 @@ msgstr "Export first"
 msgid "先导出，再重置；或者明确选「放弃数据并重置」。"
 msgstr "Export first, then reset; or explicitly choose \"Discard data and reset\"."
 
+#. placeholder {0}: ask.orders.length
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "先撤掉挂着的 {0} 张卖单"
+msgstr "First cancel the {0} resting sell orders"
+
 #: src/panels/ledger-tables/RoundsTable.tsx
 msgctxt "tooltip"
 msgid "先进先出配对：一次平仓吃掉一个开仓批次的一段算一个回合，部分平仓拆成几段，反手拆成平旧与开新两段；净盈亏含分到的佣金与印花税。点一行看它的批次消耗，并在净值图上框出持仓区间"
@@ -600,12 +635,6 @@ msgstr "Fully filled"
 #: src/panels/ledger-tables/RestoreDialog.tsx
 msgid "关闭"
 msgstr "Close"
-
-#. placeholder {0}: ask.tied
-#. placeholder {1}: ask.ccy
-#: src/panels/ledger-tables/SpotSaleFields.tsx
-msgid "其中 {0} {1} 被挂着的卖单占着，卖得多了会先撤掉它们。"
-msgstr "{0} {1} of this is held by open sell orders. Selling more than the rest cancels them first."
 
 #: src/panels/ledger-tables/ledger-view.ts
 #: src/panels/ledger-tables/position-book.ts
@@ -754,6 +783,10 @@ msgstr "Loading"
 msgctxt "下单来源"
 msgid "助手"
 msgstr "Assistant"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "卖"
+msgstr "Sell"
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
@@ -1071,6 +1104,15 @@ msgstr "Base currency"
 msgid "基础币 / 计价币"
 msgstr "Base / quote currency"
 
+#. placeholder {0}: ask.booked
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "填 {0}"
+msgstr "Use {0}"
+
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "填 {most}"
+msgstr "Use {most}"
+
 #: src/panels/ledger-tables/journal-columns.tsx
 #: src/panels/ledger-tables/NoteCell.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
@@ -1313,6 +1355,7 @@ msgid "已锁定"
 msgstr "Locked"
 
 #: src/panels/ledger-tables/ledger-view.ts
+#: src/panels/ledger-tables/position-close.ts
 msgid "市价"
 msgstr "Market"
 
@@ -1351,8 +1394,8 @@ msgstr "Average win ÷ |average loss|; empty when there are no losing rounds"
 #. placeholder {0}: side(single)
 #. placeholder {1}: sized(single, single.qty, places(single.leg.instrument).qty)
 #: src/panels/ledger-tables/CloseDialog.tsx
-msgid "平掉现有仓位，再反向开同样多（市价{0} {1}），先撤掉这个品种的挂单。"
-msgstr "Close the current position, then open the same size the other way (market {0} {1}), canceling this instrument's working orders first."
+msgid "平掉现有仓位，再反向开同样多（市价{0} {1}）。"
+msgstr "Close the position, then open the same size the other way (market {0} {1})."
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "年化"
@@ -1458,8 +1501,8 @@ msgid "成交时间"
 msgstr "Fill time"
 
 #: src/panels/ledger-tables/SpotSaleFields.tsx
-msgid "成交还没核全，软件记的数不一定准，所以没有替你填；请自己核对后填。"
-msgstr "Fills are not fully verified yet, so the recorded amount may be wrong and nothing was filled in. Check it and enter the amount yourself."
+msgid "成交还没核全，软件记的数不一定准。"
+msgstr "Fills are not fully reconciled, so the recorded amount may be off."
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "成交量"
@@ -1596,6 +1639,14 @@ msgstr "Working orders"
 #: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "挂单止盈止损"
 msgstr "Order exits"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "挂单没读全，可能还有没列出来的；平仓照发。"
+msgstr "Not all resting orders could be read; some may be missing here. The close is still sent."
+
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "挂着的卖单"
+msgstr "Resting sell orders"
 
 #. placeholder {0}: zoneLabel(zone, openedAt)
 #: src/panels/ledger-tables/ExecutionDialog.tsx
@@ -1744,10 +1795,9 @@ msgstr "Qty"
 msgid "数量 {0}"
 msgstr "Size {0}"
 
-#. placeholder {0}: ask.available
 #: src/panels/ledger-tables/SpotSaleFields.tsx
-msgid "数量，不超过 {0}"
-msgstr "Amount, up to {0}"
+msgid "数量，不超过 {most}"
+msgstr "Quantity, up to {most}"
 
 #. placeholder {0}: formatQty(dec(single.leg.qty).abs().toFixed(), places(single.leg.instrument).qty)
 #: src/panels/ledger-tables/CloseDialog.tsx
@@ -1986,6 +2036,10 @@ msgstr "Take profit"
 msgid "止盈价"
 msgstr "Take profit"
 
+#: src/panels/ledger-tables/position-close.ts
+msgid "止盈止损"
+msgstr "TP/SL"
+
 #: src/panels/ledger-tables/orders-columns.tsx
 msgctxt "tooltip"
 msgid "止盈止损、止损单的触发价看哪种价；没有的写「—」"
@@ -2011,6 +2065,10 @@ msgstr "Syncing accounts…"
 #: src/panels/ledger-tables/SpotSaleFields.tsx
 msgid "正在向 OKX 核对能卖多少…"
 msgstr "Checking with OKX how much can be sold…"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "正在核对会撤哪几张挂单…"
+msgstr "Checking which orders will be canceled…"
 
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "正常"
@@ -2517,11 +2575,10 @@ msgstr "Start · {0}"
 msgid "起点之前没有基准收盘，基准从第一个定版日算起"
 msgstr "No benchmark close before the start; the benchmark starts from the first settled day"
 
-#. placeholder {0}: ask.available
-#. placeholder {1}: ask.ccy
+#. placeholder {0}: ask.ccy
 #: src/panels/ledger-tables/SpotSaleFields.tsx
-msgid "超过 OKX 上可用的 {0} {1}"
-msgstr "More than the {0} {1} available on OKX"
+msgid "超过 OKX 上可用的 {most} {0}"
+msgstr "More than the {most} {0} available on OKX"
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "超额"
@@ -2537,11 +2594,10 @@ msgstr "−{body} ticks from average"
 
 #. placeholder {0}: ask.booked
 #. placeholder {1}: ask.ccy
-#. placeholder {2}: ask.available
-#. placeholder {3}: ask.ccy
+#. placeholder {2}: ask.ccy
 #: src/panels/ledger-tables/SpotSaleFields.tsx
-msgid "软件记的是这里买了 {0} {1}，OKX 上可用 {2} {3}，要卖多少？"
-msgstr "Recorded as bought here: {0} {1}. Available on OKX: {2} {3}. How much do you want to sell?"
+msgid "软件记的是这里买了 {0} {1}，OKX 上可用 {most} {2}，要卖多少？"
+msgstr "Recorded here: {0} {1} bought. Available on OKX: {most} {2}. How much to sell?"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "过户费"
@@ -2704,6 +2760,7 @@ msgid "错误类型"
 msgstr "Mistake types"
 
 #: src/panels/ledger-tables/ledger-view.ts
+#: src/panels/ledger-tables/position-close.ts
 msgid "限价"
 msgstr "Limit"
 

@@ -15,7 +15,7 @@ let counter = 0
 export async function noteResult(chart: string, pending: Promise<ExecutionResult>): Promise<void> {
   const result = await pending
   // 发出去了、但本机没记下来，也要让人看见
-  if (result.ok && !result.unrecorded) return clearNote(chart)
+  if (result.ok && !result.unrecorded && !result.leftover) return clearNote(chart)
   counter += 1
   const id = counter
   notes.setState((state) => ({ ...state, [chart]: { id, text: result.message ?? '' } }))

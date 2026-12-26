@@ -14,6 +14,7 @@ import type {
 import {
   type CloseAsk,
   type CloseBook,
+  type ClosePreview,
   type SpotSale,
   type LedgerWatchItem,
   type MarginChangeInput,
@@ -221,6 +222,7 @@ function faultResult(error: unknown): ExecutionResult {
 type Written = Exclude<
   TradingRequestOp,
   | 'order.check'
+  | 'position.preview'
   | 'risk.probe'
   | 'margin.setting'
   | 'margin.estimate'
@@ -661,6 +663,19 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         ...(filter.side ? { side: filter.side } : {}),
         ...(filter.kind ? { kind: filter.kind } : {}),
       }),
+    /** 平仓、反手以前看一眼：平几份、各多少、会撤哪几张。读不到是 null。 */
+    previewClose: async (
+      targets: ({ accountId: string; instrument: string } & Pick<CloseWhat, 'books'>)[],
+    ): Promise<ClosePreview[] | null> => {
+      const reply = (await send('position.preview', {
+        targets: targets.map(({ accountId, instrument, books }) => ({
+          accountId,
+          instrument,
+          ...closeWhat(accountId, instrument, books ? { books } : {}),
+        })),
+      }).catch(() => null)) as { ok?: boolean; legs?: ClosePreview[] } | null
+      return reply?.legs ?? null
+    },
     close: (account: string, instrument: string, what: CloseWhat = {}) =>
       guarded(
         { kind: 'close', legs: [{ account, instrument }] },

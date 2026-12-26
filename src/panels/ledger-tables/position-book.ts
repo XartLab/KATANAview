@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { CloseOrder } from '@katanaview/market/wire/trading'
 import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/market/catalog'
 import { translateText } from '../../i18n/translate-message'
 import {
@@ -71,6 +72,10 @@ export type CloseLeg = {
   qty: string
   /** qty 是张数（合约面值没读到）。 */
   contracts?: true
+  /** 全平、反手会撤的挂单，服务照这一刻读的；还没问到是空的。 */
+  orders?: CloseOrder[]
+  /** 挂单没读全。 */
+  unread?: true
 }
 const closeLegOf = (leaf: BookLeaf): CloseLeg => ({
   accountId: leaf.account.id,

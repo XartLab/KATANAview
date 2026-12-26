@@ -30,6 +30,13 @@ test('OKX 全仓多 2、逐仓空 2 逐行平，现货先问卖多少', async ({
     const dir = process.env.KV_SHOTS
     if (dir) await (target ?? page).screenshot({ path: `${dir}/${name}.png` })
   }
+  const canceled = () =>
+    account
+      .writes()
+      .flatMap((item) => (item.path === '/api/v5/trade/cancel-order' ? [(item.body as { ordId: string }).ordId] : []))
+  /** 在 OKX 那边挂一张。 */
+  const rest = (ordId: string, instId: string, side: 'buy' | 'sell', sz: string, px: string, tdMode: string) =>
+    account.placeOrder({ ordId, instId, side, ordType: 'limit', state: 'live', sz, px, tdMode } as never)
   const orders = () => account.writes().flatMap((item) => (item.path === '/api/v5/trade/order' ? [item.body] : []))
   let count = 0
   const outside = (instId: string, side: 'buy' | 'sell', sz: string, px: string, mode: string) => {
@@ -94,24 +101,39 @@ test('OKX 全仓多 2、逐仓空 2 逐行平，现货先问卖多少', async ({
     await shot('2-isolated-closed')
   })
 
-  await test.step('现货：弹框写两个数，默认填小的那个，卖的就是框里的数', async () => {
+  await test.step('现货：弹框写两个数，不替人填，列出挂着的卖单，卖的就是框里的数', async () => {
+    rest('SELL1', 'ETH-USDT', 'sell', '1', '4000', 'cash')
     await row('ETHUSDT').click({ button: 'right' })
     await page.getByRole('menuitem', { name: '平仓', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: '平仓' })
     await expect(dialog).toContainText('软件记的是这里买了 2 ETH，OKX 上可用 7 ETH，要卖多少？')
-    await expect(dialog.getByLabel('卖出数量')).toHaveValue('2')
+    await expect(dialog.getByLabel('卖出数量')).toHaveValue('')
+    await expect(dialog.getByRole('button', { name: '平仓', exact: true })).toBeDisabled()
+    await expect(dialog.getByRole('list', { name: '挂着的卖单' })).toHaveText(
+      /卖 1.* @ 4.?000.* 限价（不是在这里挂的）/,
+    )
+    await expect(dialog.getByRole('checkbox', { name: '先撤掉挂着的 1 张卖单' })).toBeChecked()
     await shot('3-spot-ask')
+    await dialog.getByRole('checkbox', { name: '先撤掉挂着的 1 张卖单' }).click()
+    await expect(dialog).toContainText('它们之后还可能再卖 1 ETH')
+    await shot('3-spot-keep')
+    await dialog.getByRole('checkbox', { name: '先撤掉挂着的 1 张卖单' }).click()
+    await dialog.getByRole('button', { name: '填 2', exact: true }).click()
+    await expect(dialog.getByLabel('卖出数量')).toHaveValue('2')
     // 确认的工夫 OKX 上的余额变了：不卖，换成新的数
     account.setBalance('ETH', '1.5')
     await dialog.getByRole('button', { name: '平仓', exact: true }).click()
     await expect(dialog).toContainText('OKX 上可用 1.5 ETH')
-    await expect(dialog.getByLabel('卖出数量')).toHaveValue('1.5')
+    await expect(dialog.getByLabel('卖出数量')).toHaveValue('')
     await shot('4-spot-changed')
     expect(orders()).toHaveLength(1)
+    expect(canceled()).toEqual([])
+    await dialog.getByRole('button', { name: '填 1.5', exact: true }).click()
     await dialog.getByRole('button', { name: '平仓', exact: true }).click()
     await expect(dialog).toHaveCount(0)
     await expect.poll(orders).toHaveLength(2)
     expect(orders()[1]).toMatchObject({ instId: 'ETH-USDT', side: 'sell', sz: '1.5' })
+    expect(canceled()).toEqual(['SELL1'])
   })
 
   await test.step('下单面板：第一份后面注明另一份', async () => {
@@ -133,16 +155,23 @@ test('OKX 全仓多 2、逐仓空 2 逐行平，现货先问卖多少', async ({
     await panel.hover()
     await page.keyboard.press('Alt+Enter')
     await expect(row('逐仓')).toHaveCount(1)
+    rest('BUY1', swap.instId, 'buy', '2', '50000', 'cross')
+    rest('SELL2', swap.instId, 'sell', '1', '70000', 'cross')
+    rest('ISO1', swap.instId, 'buy', '1', '51000', 'isolated')
     await row('全仓').click({ button: 'right' })
     await page.getByRole('menuitem', { name: '反手', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: /^反手/ })
     await expect(dialog).toContainText('全仓 多 0.02')
     await expect(dialog).toContainText('市价卖出 0.04')
+    await expect(dialog.getByRole('list', { name: '会撤的挂单' }).getByRole('listitem')).toHaveCount(2)
+    await expect(dialog).toContainText('会撤掉 2 张挂单')
+    await expect(dialog).not.toContainText('51')
     await shot('6-reverse')
     await dialog.getByRole('button', { name: '反手', exact: true }).click()
     await expect(dialog).toHaveCount(0)
     const sent = () => orders().slice(2) as { sz: string; side: string; tdMode: string }[]
     await expect.poll(() => sent().reduce((sum, order) => sum + Number(order.sz), 0)).toBe(4)
     expect(sent().every((order) => order.side === 'sell' && order.tdMode === 'cross')).toBe(true)
+    expect(canceled().slice(1).sort()).toEqual(['BUY1', 'SELL2'])
   })
 })

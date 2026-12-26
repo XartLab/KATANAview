@@ -1768,6 +1768,7 @@ msgstr "{of} 涨停的题材"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
 msgid "execution.position.bookJoin"
 msgstr "{one}；{two}"
 
@@ -2701,8 +2702,9 @@ msgstr "{why}，{seconds} 秒后重连"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
 msgid "execution.position.closeRefusedCleared"
-msgstr "{why}（平仓前先撤了限价单，没有挂回：{orders}）"
+msgstr "{why}（平仓前先撤了挂单，没有挂回：{orders}）"
 
 #: src/analysis/ashare-tools.ts
 msgid "{WINDOW_BOARDS}连板"
@@ -4596,6 +4598,11 @@ msgstr "OKX 的品种目录还没读到，换算不了张数，稍后再试"
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noInstrument"
 msgstr "OKX 的品种目录里没有 {ref}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ordersUnread"
+msgstr "OKX 的挂单没读全，可能还有没撤掉的，成交后会重新开仓"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -6920,7 +6927,7 @@ msgstr "仓位不到两个品种，暂不适用"
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.booksChanged"
-msgstr "仓位刚变了，没有发单；照新的数量重新确认"
+msgstr "仓位或挂单刚变了，没有发单；照新的重新确认"
 
 #: src/analysis/tools.ts
 msgid "仓位数量"
@@ -13378,6 +13385,11 @@ msgstr "平仓"
 msgid "平仓会按现在的价成交，不是图上回放到的价。"
 msgstr "平仓会按现在的价成交，不是图上回放到的价。"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.closeSent"
+msgstr "平仓单已发"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "平仓后可在这里核对成交与费用。"
 msgstr "平仓后可在这里核对成交与费用。"
@@ -14830,6 +14842,11 @@ msgstr "持仓模式"
 msgid "持卖"
 msgstr "持卖"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.booksChangedCleared"
+msgstr "挂单先撤了，撤的工夫仓位变了，没有发平仓单；照新的重新确认"
+
 #: src/shell/agents/AgentRow.tsx
 msgid "指定"
 msgstr "指定"
@@ -15940,7 +15957,7 @@ msgstr "数量 {qty} 超过单笔上限 {max} 股"
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.spotChanged"
-msgstr "数量刚变了，没有卖；照新的数量重新确认"
+msgstr "数量或挂单刚变了，没有卖；照新的重新确认"
 
 #. placeholder {0}: themeOf(item.row)
 #: src/analysis/adapters/DataTable.tsx
@@ -24686,6 +24703,21 @@ msgstr "还有 {0} 处同样的旧写法（path、call 都要改成 @path、@cal
 #: src/shell/Gate.tsx
 msgid "还有 {0} 条"
 msgstr "还有 {0} 条"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotStuck"
+msgstr "还有 {n} 张卖单没撤掉，没有卖；照现在的数重新确认"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.openingLeft"
+msgstr "还有 {n} 张挂单没撤掉，成交后会重新开仓"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.guardsLeft"
+msgstr "还有 {n} 张止盈止损没撤掉"
 
 #: src/connections/sources/custom-sources.ts
 msgid "还有数据源在用它：{usedBy}"
