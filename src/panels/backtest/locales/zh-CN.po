@@ -1803,6 +1803,10 @@ msgstr "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时�
 msgid "计入成本"
 msgstr "计入成本"
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "计入成本"
+msgstr "计入成本"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "请先切到图表标签，或将图表拆到旁边再回测"
 msgstr "请先切到图表标签，或将图表拆到旁边再回测"
