@@ -27,6 +27,20 @@ const FRAME_ROWS = 20_000
 const ZSTD_MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd])
 const DAY = 86_400_000
 
+/** 文件头（一个 zstd 帧，RFC 8878 第 3.1.1 节）在哪儿结束：第一个索引帧就该从那儿开始。 */
+function headEnd(bytes: Buffer): number {
+  const flags = bytes[4]
+  const single = (flags >> 5) & 1
+  let at = 5 + (single ? 0 : 1) + [0, 1, 2, 4][flags & 3] + [single, 2, 4, 8][flags >> 6]
+  for (let last = false; !last && at + 3 <= bytes.length;) {
+    const block = bytes.readUIntLE(at, 3)
+    last = (block & 1) === 1
+    // 类型 1 是一个字节重复若干次，只占一个字节。
+    at += 3 + (((block >> 1) & 3) === 1 ? 1 : block >> 3)
+  }
+  return at + (flags & 4 ? 4 : 0)
+}
+
 /** 一段首尾相接的成交：号与时间都是闭区间。 */
 export type TradeRun = { firstId: number; lastId: number; from: number; to: number }
 
@@ -53,7 +67,7 @@ export type TradesStore = {
    * 回真：有坏帧，已经丢掉，这次给的缺了它们；runs 变了，调用方要重读。
    */
   read(instrument: string, from: number, to: number, visit: (columns: TradeColumnsRaw) => void): Promise<boolean>
-  /** 每个品种每天占多少字节，日期升序。 */
+  /** 每个品种每天占多少字节，日期升序；排着的写完了才算。 */
   days(): Promise<{ instrument: string; day: number; bytes: number }[]>
   dropDay(instrument: string, day: number): Promise<void>
   /** 丢过坏帧、还没报过的是哪几天；取走就清掉。 */
@@ -138,9 +152,11 @@ export function createTradesStore(options: {
     // 文件头坏了整个不要：连它是不是我们写的都说不准。
     if (!(await readAt(handle, 4, 0)).equals(ZSTD_MAGIC)) return { frames: [], broken: true }
     const frames: Frame[] = []
-    let at = (await readAt(handle, Math.min(size, 4096), 0)).indexOf(INDEX_PATTERN, 4)
-    let broken = at < 0
-    if (broken) at = await nextIndex(handle, size, 4)
+    const probe = await readAt(handle, Math.min(size, 4096), 0)
+    let at = probe.indexOf(INDEX_PATTERN, 4)
+    // 第一个索引帧不紧跟着文件头：前面还有一帧，它的索引坏了。
+    let broken = at !== headEnd(probe)
+    if (at < 0) at = await nextIndex(handle, size, 4)
     while (at >= 0 && at < size) {
       const frame = await frameAt(handle, size, at)
       if (
@@ -339,12 +355,13 @@ export function createTradesStore(options: {
       }
       return broken
     },
-    async days() {
-      const out: { instrument: string; day: number; bytes: number }[] = []
-      for (const instrument of await instruments())
-        for (const [day, file] of await index(instrument)) out.push({ instrument, day, bytes: file.goodEnd })
-      return out.sort((a, b) => a.day - b.day)
-    },
+    days: () =>
+      serial(async () => {
+        const out: { instrument: string; day: number; bytes: number }[] = []
+        for (const instrument of await instruments())
+          for (const [day, file] of await index(instrument)) out.push({ instrument, day, bytes: file.goodEnd })
+        return out.sort((a, b) => a.day - b.day)
+      }),
     dropDay: (instrument, day) =>
       serial(async () => {
         const days = await index(instrument)

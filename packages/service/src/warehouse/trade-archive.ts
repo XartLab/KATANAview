@@ -292,6 +292,15 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     const depth = backfill === 'all' ? days : Math.min(days, RECENT_DAYS)
     return Math.max((Math.floor(now() / DAY) - depth) * DAY, evicted === null ? 0 : (evicted + 1) * DAY)
   }
+  /** 正在改设置：从算会删哪些到删完，别的不往仓库里写，不然删掉的比问的多。几次改动排队。 */
+  let changing: Promise<void> | null = null
+  const exclusive = async (run: () => Promise<void>) => {
+    while (changing) await changing
+    const done = run()
+    const gate = done.catch(() => {}).then(() => void (changing = null))
+    changing = gate
+    await done
+  }
   /** 写入锁不是一开始就在手里的，拿到以后要先重读设置：占着锁的那个进程可能改过。读不出来的每次再试。 */
   let owned = !store.readOnly
   const own = async () => {
@@ -365,7 +374,10 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     tape.writing = batch
     const done = (async () => {
       try {
-        for (const segment of batch) await save(tape, segment.rows)
+        for (const segment of batch) {
+          while (changing) await changing
+          await save(tape, segment.rows)
+        }
         tape.writing = []
         tape.flushFailures = 0
         tape.flushAt = 0
@@ -537,6 +549,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
       .slice(0, missing < 0 ? pages : missing)
       .map((rows, i): TradePage => ({ before: before - i * source.pageRows, rows: rows! }))
     if (got.length > 0) {
+      while (changing) await changing
       await keep(job, got)
       // 有进展就不算连着失败：限频按 IP 算，同一台机器上还有别的程序在用时隔几页就会被挡一次，歇最短的那一档就够。
       streak = 0
@@ -897,32 +910,34 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
         const found = await port?.describe(instrument).catch(() => null)
         if (found && 'refused' in found) return { ...(await status()), refused: found.refused }
       }
-      const before = settings.get()
-      const next = { days: input.days ?? before.days, capBytes: input.capBytes ?? before.capBytes }
-      const tighter = next.days < before.days || next.capBytes < before.capBytes
-      // 设置没读出来的，不知道用户原来留几天：当成调小了，先问。
-      const plan = tighter || !settings.trusted ? expiredFiles(await store.days(), next, Math.floor(now() / DAY)) : null
-      if (plan && plan.drop.length > 0) {
-        const { drop } = plan
-        const token = tokenOf(drop)
-        if (confirm !== token) {
-          asking = { before: (drop.at(-1)!.day + 1) * DAY, until: now() + FOCUS_MS }
-          const days = new Set(drop.map((file) => file.day)).size
-          return {
-            ...(await status()),
-            confirm: { days, bytes: drop.reduce((sum, file) => sum + file.bytes, 0), token },
+      let confirming: { days: number; bytes: number; token: string } | null = null
+      await exclusive(async () => {
+        const before = settings.get()
+        const next = { days: input.days ?? before.days, capBytes: input.capBytes ?? before.capBytes }
+        const tighter = next.days < before.days || next.capBytes < before.capBytes
+        // 设置没读出来的，不知道用户原来留几天：当成调小了，先问。
+        const plan =
+          tighter || !settings.trusted ? expiredFiles(await store.days(), next, Math.floor(now() / DAY)) : null
+        if (plan && plan.drop.length > 0) {
+          const { drop } = plan
+          const token = tokenOf(drop)
+          if (confirm !== token) {
+            asking = { before: (drop.at(-1)!.day + 1) * DAY, until: now() + FOCUS_MS }
+            const days = new Set(drop.map((file) => file.day)).size
+            confirming = { days, bytes: drop.reduce((sum, file) => sum + file.bytes, 0), token }
+            return
           }
         }
-      }
-      // 上限调大了，之前因为装不下删掉的可以再补回来。
-      const roomier = next.capBytes > before.capBytes
-      await settings.set({ ...input, ...(roomier ? { evicted: null } : {}) })
-      await sync()
-      if (plan) {
+        // 上限调大了，之前因为装不下删掉的可以再补回来。
+        const roomier = next.capBytes > before.capBytes
+        await settings.set({ ...input, ...(roomier ? { evicted: null } : {}) })
+        if (!plan) return
         asking = null
         // 只删用户确认过的那一批。
         await remove(plan)
-      }
+      })
+      if (confirming) return { ...(await status()), confirm: confirming }
+      await sync()
       poke()
       return status()
     },

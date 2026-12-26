@@ -544,15 +544,28 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
             // 实时的一条可能并了几笔（tradeId 是最后一笔的号，count 是几笔），历史接口是一笔一条。
             let edge = 0
             let edgeId = 0
-            /** 攒着的实时成交；first 是这一条盖住的第一个号。 */
-            let held: { trade: Trade; first: number }[] | null = null
-            const emit = (trades: readonly Trade[]) => {
-              const fresh = trades.filter((trade) => Number(trade.id) > edgeId)
+            /** 一条成交；first 是它盖住的第一个号。 */
+            type Piece = { trade: Trade; first: number }
+            /** 已发的最后一毫秒里的几条。 */
+            let tail: Piece[] = []
+            /** 补的时候攒着的实时成交。 */
+            let held: Piece[] | null = null
+            /** 没发过的那部分：补来的只到一条合并成交盖住的前几笔、那一条后到的，减掉已经发了的几笔。 */
+            const unsent = ({ trade, first }: Piece): Piece[] => {
+              if (Number(trade.id) <= edgeId) return []
+              if (first > edgeId) return [{ trade, first }]
+              const sent = tail.reduce((sum, item) => sum + (item.first >= first ? item.trade.amount : 0), 0)
+              return [{ trade: { ...trade, amount: Number((trade.amount - sent).toPrecision(12)) }, first: edgeId + 1 }]
+            }
+            const emit = (pieces: readonly Piece[]) => {
+              const fresh = pieces.flatMap(unsent)
               if (fresh.length === 0) return
-              fresh.sort((a, b) => Number(a.id) - Number(b.id))
-              edge = Math.max(edge, fresh.at(-1)!.time)
-              edgeId = Number(fresh.at(-1)!.id)
-              onTrades(fresh)
+              fresh.sort((a, b) => Number(a.trade.id) - Number(b.trade.id))
+              const last = fresh.at(-1)!.trade
+              edge = Math.max(edge, last.time)
+              edgeId = Number(last.id)
+              tail = [...tail, ...fresh].filter(({ trade }) => trade.time === last.time)
+              onTrades(fresh.map(({ trade }) => trade))
             }
             stops.push(
               stream.subscribe({ channel: 'trades', instId: meta.instId }, (push) => {
@@ -562,7 +575,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
                   return trade ? { trade, first: Number(trade.id) - Number((row as OkxTrade).count || 1) + 1 } : []
                 })
                 if (held) held.push(...batch)
-                else emit(batch.map((item) => item.trade))
+                else emit(batch)
               }),
               // 断线那一段：在存档的品种由存档补一次、各个订阅共用，这里照发实时；界面按覆盖情况等它补上再重画（trade-series.ts）。
               // 没在存的现取一小段，期间到的实时成交先攒着：先发出去的话，补回来的都比它早，会被当成旧的丢掉。
@@ -585,7 +598,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
                       ({ id }) =>
                         !waiting.some(({ trade, first }) => Number(id) >= first && Number(id) <= Number(trade.id)),
                     )
-                    emit([...missed, ...waiting.map((item) => item.trade)])
+                    emit([...missed.map((trade) => ({ trade, first: Number(trade.id) })), ...waiting])
                   })
               }),
             )

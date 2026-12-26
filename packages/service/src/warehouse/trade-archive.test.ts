@@ -788,7 +788,7 @@ describe('逐笔存档：文件坏了', () => {
   })
 
   /** 7 天前的一天，三帧（每帧 50 笔）；默认只往回补最近 3 天。 */
-  async function threeFrames(options: { drop?: 'index' | 'data' | 'ids' | 'length' } = {}) {
+  async function threeFrames(options: { drop: 'index' | 'data' | 'ids' | 'length'; frame?: number }) {
     const dir = await tempDir()
     const exchange = fakeExchange({ first: 1, last: 0, at: every2s(NOON - 7 * DAY) })
     const first = await start(dir, exchange, { settings: { days: 30, backfill: 'recent' } })
@@ -805,13 +805,13 @@ describe('逐笔存档：文件坏了', () => {
     const starts: number[] = []
     for (let at = bytes.indexOf(INDEX_PATTERN); at >= 0; at = bytes.indexOf(INDEX_PATTERN, at + 1)) starts.push(at)
     expect(starts.length).toBe(3)
-    const second = starts[1]
+    const second = starts[options.frame ?? 1]
     const at = {
       index: second,
       length: second + 32,
       data: second + INDEX_FRAME_LEN + 6,
       ids: second + INDEX_FRAME_LEN + bytes.readUInt32LE(second + 32),
-    }[options.drop ?? 'ids']
+    }[options.drop]
     bytes[at] ^= 0x1f
     await writeFile(file, bytes)
     return { dir, exchange, file }
@@ -841,6 +841,14 @@ describe('逐笔存档：文件坏了', () => {
       await settled(() => expect(second.settings.get().damaged).toEqual([]))
     },
   )
+
+  it('第一帧的索引坏了：后面两帧留着，缺的照样标成要补、补回来', async () => {
+    const { dir, exchange } = await threeFrames({ drop: 'index', frame: 0 })
+    exchange.state.last = 150
+    const { archive, settings } = await start(dir, exchange, { sleep: short })
+    await settled(async () => expect(await idsOf(archive)).toEqual(range(1, 150)))
+    await settled(() => expect(settings.get().damaged).toEqual([]))
+  })
 
   it('整个文件不认识：当没有，从头补', async () => {
     const { dir, exchange, file } = await recorded()
@@ -931,6 +939,48 @@ describe('逐笔存档：设置', () => {
     expect(await warehouse.trades.days()).toEqual(files)
     expect(await archive.set({ days: 6, confirm: again.token })).toMatchObject({ days: 6 })
     expect(await warehouse.trades.days()).toEqual(files.slice(again.days))
+  })
+
+  it('确认的那一刻正往会删的那天写：等它写完再算，多出来的重新问', async () => {
+    const at = (id: number) => NOON - 8 * DAY + id * SECOND
+    const exchange = fakeExchange({ first: 1, last: 0, at })
+    let gate: Promise<void> | null = null
+    let blocked = false
+    const { archive, warehouse } = await start(await tempDir(), exchange, {
+      settings: { days: 30, backfill: 'recent' },
+      store: (store) => ({
+        ...store,
+        get readOnly() {
+          return store.readOnly
+        },
+        async append(input) {
+          if (gate) {
+            blocked = true
+            await gate
+          }
+          return store.append(input)
+        },
+      }),
+    })
+    exchange.push(exchange.rowOf(101))
+    await archive.set({ enabled: false })
+    await archive.set({ enabled: true })
+    await vi.waitFor(() => expect(exchange.subscribed()).toBe(true))
+    const [{ bytes }] = await warehouse.trades.days()
+    let open = () => {}
+    gate = new Promise((resolve) => (open = resolve))
+    exchange.state.last = 100
+    await archive.set({ backfill: 'all' })
+    await settled(() => expect(blocked).toBe(true))
+    const asked = await archive.set({ days: 7 })
+    expect(asked).toMatchObject({ confirm: { days: 1, bytes } })
+    const token = asked.available ? asked.confirm!.token : ''
+    open()
+    const again = await archive.set({ days: 7, confirm: token })
+    const files = await warehouse.trades.days()
+    expect(again).toMatchObject({ days: 30, confirm: { bytes: files[0].bytes } })
+    expect(files).toEqual([expect.objectContaining({ bytes: expect.any(Number) })])
+    expect(files[0].bytes).toBeGreaterThan(bytes)
   })
 
   it('总开关：关了不录、不答，存过的留着；开了接着录', async () => {
