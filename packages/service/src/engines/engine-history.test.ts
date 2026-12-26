@@ -2,6 +2,7 @@
 import {
   appendFileSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -226,8 +227,9 @@ describe('引擎运行记录', () => {
     const saved = readdirSync(dir).map((name) => readFileSync(join(dir, name), 'utf8'))
     rmSync(dir, { recursive: true })
     now += 60_000
-    const next = start()
+    mkdirSync(dir)
     writeFileSync(join(dir, '000000-1.jsonl'), saved.join(''))
+    const next = start()
     const all = await read(next.recorder)
     const until = all.instance!.spans.at(-1)!.until
     expect(until).toBeLessThanOrEqual(killed)
@@ -405,6 +407,28 @@ describe('引擎运行记录', () => {
     // 那时连着的是另一台：对这台来说是没连上，不是「引擎在但没有这个实例」。
     expect(history.engine).toHaveLength(1)
     expect(instance?.spans.every((row) => row.account === 'B' && row.since >= since)).toBe(true)
+  })
+
+  it('换了账户、新账户只来过不算依据的帧：也不给上一个账户的', async () => {
+    const first = start()
+    first.run(5000, { account: 'A' })
+    await first.recorder.close()
+    const second = start()
+    second.run(5000, { account: 'B', engine: { ts: T0 } })
+    const { history } = await read(second.recorder)
+    expect(history.instances).toEqual([])
+    expect(history.equity).toEqual([])
+  })
+
+  it('连着两次都是下单：各记一条，数是各自的', async () => {
+    const s = start()
+    const ordered = (bar_ts: number, target_qty: string, position_qty: string) => ({
+      strategy: { decision: { bar_ts, reason: 'ordered', target_qty, position_qty } },
+    })
+    s.run(2000, ordered(1, '1', '0'))
+    s.run(2000, ordered(2, '3', '1'))
+    const { instance } = await read(s.recorder)
+    expect(instance?.decisions.map((row) => row.decision.target_qty)).toEqual(['1', '3'])
   })
 
   it('记录很多时一页有上限，接着问能问全、不重不漏', async () => {

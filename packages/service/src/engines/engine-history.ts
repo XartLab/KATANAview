@@ -95,6 +95,8 @@ export function createEngineHistory(options: {
   let prior: HistoryFrame | null = null
   /** 已经落盘到哪一刻。 */
   let engineSaved = 0
+  /** 眼下（或刚断开）的是哪台、哪个账户；这次还没连上过是 null，照盘上最后那台。 */
+  let current: string | null = null
   let serviceSaved = 0
   let sampledAt = 0
   const legsSeen = new Map<string, string>()
@@ -227,14 +229,13 @@ export function createEngineHistory(options: {
 
   const onFrame = (view: EngineView, snapshot: EngineSnapshot, at: number) => {
     const source = `${run}:${connection}`
+    const name = nameOf(view, snapshot)
+    // 头一帧不算状态的依据，但眼下是哪台、哪个账户已经知道了：别把上一台的记录当成它的。
+    current = name
     const frame: HistoryFrame = { source, beat: snapshot.engine.ts, at }
     const evidence = isEvidence(prior, frame)
     prior = frame
     if (!evidence) return
-    const { node, exec, venue } = snapshot.engine
-    // 一台引擎只有一个账户；换了账户就是另一台，同名实例和权益都不接在一起。
-    const account = snapshot.instances.find((row) => row.account !== '')?.account ?? snapshot.account.accountId
-    const name = JSON.stringify([view.url, node, exec, venue, account])
     if (engine && (!joins(engine, frame) || engine.key !== name)) closeEngine()
 
     const rows = new Map(
@@ -291,8 +292,8 @@ export function createEngineHistory(options: {
       }
       const strategy = snapshot.strategies.find((row) => row.strategyId === id)
       const decision = strategy?.decision
-      if (decision && decisionSeen.get(id) !== decision.reason) {
-        decisionSeen.set(id, decision.reason)
+      if (decision && decisionSeen.get(id) !== decisionKey(decision)) {
+        decisionSeen.set(id, decisionKey(decision))
         lines.push({ d: at, engine: name, id, decision })
       }
       const before = errorsSeen.get(id)
@@ -354,7 +355,7 @@ export function createEngineHistory(options: {
         parsed.push(entry.parsed)
       }
       return {
-        ...newestPage(parsed, from, to, options.pageChars ?? PAGE_CHARS),
+        ...newestPage(parsed, current, from, to, options.pageChars ?? PAGE_CHARS),
         at: now(),
         broken: broken?.message ?? null,
       }
@@ -370,6 +371,13 @@ export function createEngineHistory(options: {
       await drained()
     },
   }
+}
+
+/** 一台引擎只有一个账户；换了账户就是另一台，同名实例和权益都不接在一起。 */
+function nameOf(view: EngineView, snapshot: EngineSnapshot): string {
+  const { node, exec, venue } = snapshot.engine
+  const account = snapshot.instances.find((row) => row.account !== '')?.account ?? snapshot.account.accountId
+  return JSON.stringify([view.url, node, exec, venue, account])
 }
 
 function conditionOf(
@@ -389,6 +397,10 @@ function conditionOf(
     reason: strategy?.blockedReason ?? null,
   }
 }
+
+/** 原因或目标、现有仓位变了，或又下了一次单，才算新的决定；收盘价这类每根都变的不算。 */
+const decisionKey = ({ reason, target_qty, position_qty, bar_ts }: Decision): string =>
+  JSON.stringify([reason, target_qty, position_qty, /^(ordered|entry_submitted)$/.test(reason) ? bar_ts : null])
 
 /** 引擎只给最近 100 条报错：找出旧的结尾接在哪，后面的是新的。 */
 function newErrors(before: readonly string[], after: readonly string[]): string[] {
@@ -454,10 +466,10 @@ export function parseHistoryFile(text: string): Parsed {
 type Page = Omit<EngineHistory, 'at' | 'broken'>
 
 /** [from, to] 里装得下的最新一段；没装下时返回的 from 靠后，界面拿它接着问更早的。 */
-function newestPage(files: readonly Parsed[], from: number, to: number, room: number): Page {
+function newestPage(files: readonly Parsed[], current: string | null, from: number, to: number, room: number): Page {
   // 窗口短就全给：重新连上后的头一个数离断开前的不到一分钟，抽掉它那一段就没有数了。
   const step = (to - from) / MAX_POINTS
-  const full = assemble(files, from, to, step)
+  const full = assemble(files, current, from, to, step)
   const items: { at: number; size: number }[] = []
   const add = (rows: readonly ({ until: number } | { at: number })[]) => {
     for (const row of rows) {
@@ -475,12 +487,12 @@ function newestPage(files: readonly Parsed[], from: number, to: number, room: nu
   for (const { at, size } of items) {
     used += size
     // 同一毫秒的不拆开：最新的那一毫秒总要给，不然界面问不下去。
-    if (used > room && at < items[0].at) return assemble(files, at + 1, to, step)
+    if (used > room && at < items[0].at) return assemble(files, current, at + 1, to, step)
   }
   return full
 }
 
-function assemble(files: readonly Parsed[], from: number, to: number, step: number): Page {
+function assemble(files: readonly Parsed[], current: string | null, from: number, to: number, step: number): Page {
   // 换文件时带过去的段两份里都有：留后一份的（更长），位置也按后一份。
   const spans = new Map<string, ParsedSpan>()
   for (const { spans: list } of files)
@@ -492,7 +504,7 @@ function assemble(files: readonly Parsed[], from: number, to: number, step: numb
   const inRange = ordered.filter((span) => span.since <= to && span.until >= from)
   // 换过引擎（回放换成模拟、换了节点或账户）的旧实例跟眼下的同名也不是一回事，只给最近那台的。
   const last = ordered.findLast((span) => span.line.l === 'e')?.line
-  const engine = last?.l === 'e' ? last.engine : null
+  const engine = current ?? (last?.l === 'e' ? last.engine : null)
 
   const layer = (l: 's' | 'e') =>
     inRange

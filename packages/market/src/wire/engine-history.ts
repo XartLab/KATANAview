@@ -52,7 +52,7 @@ export type HistoryInstance = {
   /** 按写入先后排，重叠时后面的为准。 */
   spans: (HistorySpan & HistoryCondition)[]
   positions: { at: number; legs: HistoryLeg[] }[]
-  /** 策略对 K 线的决定，原因换了才记一条。 */
+  /** 策略对 K 线的决定；原因、目标或现有仓位变了，或又下了单，才记一条。 */
   decisions: { at: number; decision: EngineDecision }[]
   /** 约每分钟一个数。 */
   pnl: { at: number; unrealized: string | null; today: string | null }[]

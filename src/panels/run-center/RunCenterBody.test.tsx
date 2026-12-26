@@ -158,6 +158,10 @@ describe('运行中心', () => {
     expect(render({ ...old, view: { ...old.view!, link: 'connecting' } })).toContain(stale)
   })
 
+  it('引擎在线、一个实例都没有：时间带还在，能回看以前的', () => {
+    expect(render(connected())).toContain('正在读运行记录')
+  })
+
   it('引擎还在说桥协议 v1：明说要升级到 v2，不是通用的错误或空视图', () => {
     const html = render({
       view: {

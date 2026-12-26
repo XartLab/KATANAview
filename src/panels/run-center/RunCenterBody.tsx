@@ -171,7 +171,12 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         selected={selected}
         onSelect={pickInstance}
       />
-      {(snapshot.instances.length > 0 || hasSelection) && <StrategyPane view={view} timeline={timeline} />}
+      {snapshot.instances.length > 0 || hasSelection ? (
+        <StrategyPane view={view} timeline={timeline} />
+      ) : (
+        // 实例都删了，以前的记录还能回看。
+        <RunTimeline {...timeline} selected={null} />
+      )}
     </>
   ) : state.view && state.view.link !== 'off' && !state.code ? (
     // 引擎断着的时候正是要回看的时候：没有快照也给时间带。
