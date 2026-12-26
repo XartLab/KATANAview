@@ -589,12 +589,14 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
                 }
                 held = []
                 void (async () => {
-                  let trades: Trade[] = []
+                  // 一次最多取回最近一截：又断过要再取时，前一次取到的也留着，后一次可能已经够不着那么早的。
+                  const filled = new Map<string, Trade>()
                   do {
                     again = false
                     try {
-                      if (await options.trades?.coverage(symbol, edge, now())) trades = []
-                      else trades = await fetchTrades(meta, { start: edge, limit: BACKFILL_TRADES })
+                      if (!(await options.trades?.coverage(symbol, edge, now())))
+                        for (const trade of await fetchTrades(meta, { start: edge, limit: BACKFILL_TRADES }))
+                          filled.set(trade.id, trade)
                     } catch (error) {
                       log('补逐笔失败', error)
                     }
@@ -603,7 +605,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
                   held = null
                   if (stopped) return
                   // 两边都有的用攒着的那一条：历史可能只取到它盖住的前几笔。
-                  const missed = trades.filter(
+                  const missed = [...filled.values()].filter(
                     ({ id }) =>
                       !waiting.some(({ trade, first }) => Number(id) >= first && Number(id) <= Number(trade.id)),
                   )

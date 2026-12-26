@@ -237,6 +237,25 @@ describe('补的时候又断一次', () => {
     ])
     expect(totals()).toEqual([6, 6])
   })
+
+  it('后一次够不着那么早的：前一次取到的不丢', async () => {
+    const { emit, link, one, state, got } = await rig()
+    emit([one(102)])
+    let open = () => {}
+    link('down')
+    state.recent = [one(103)]
+    state.latest = new Promise((resolve) => (open = resolve))
+    link('up')
+    await vi.waitFor(() => expect(state.asked).toBe(2))
+    emit([one(104)])
+    link('down')
+    link('up')
+    state.recent = [one(105)]
+    open()
+    emit([one(106)])
+    await vi.waitFor(() => expect(got.map((trades) => trades.at(-1)!.id)).toEqual(['106', '106']))
+    for (const trades of got) expect(ids(trades)).toEqual(expect.arrayContaining([102, 103, 104, 105, 106]))
+  })
 })
 
 describe('存着逐笔', () => {

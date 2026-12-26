@@ -96,6 +96,15 @@ const headOf = (instrument: string, start: number) =>
   encodeFileHead('trades', instrument.slice(instrument.lastIndexOf('.') + 1), instrument, msToNs(start))
 const dayKey = (day: number) => new Date(day * DAY).toISOString().slice(0, 10)
 
+/** 内容解不开就是 null。 */
+function decoded<T>(run: () => T): T | null {
+  try {
+    return run()
+  } catch {
+    return null
+  }
+}
+
 export function createTradesStore(options: {
   dir: string
   /** 现在能不能写：写入锁可能过一会儿才拿到（warehouse.ts 的接手）。 */
@@ -125,29 +134,26 @@ export function createTradesStore(options: {
 
   /** at 处的那一帧；索引、长度、成交号有一样不是写下时的样子就是 null。 */
   async function frameAt(handle: FileHandle, size: number, at: number): Promise<Frame | null> {
-    try {
-      const raw = await readAt(handle, INDEX_FRAME_LEN, at)
-      const index = decodeIndex(raw)
-      if (!index) return null
-      const dataOffset = at + INDEX_FRAME_LEN
-      const end = dataOffset + index.dataLen + index.extLen
-      if (end > size) return null
-      const head = await readAt(handle, TRADE_EXT_HEAD, dataOffset + index.dataLen)
-      const ids = decodeTradeIds(head)
-      if (!sameAsWritten(raw, head)) return null
-      return {
-        ...ids,
-        from: Number(index.first / 1_000_000n),
-        to: Number(index.last / 1_000_000n),
-        rows: index.rows,
-        indexOffset: at,
-        dataOffset,
-        dataLen: index.dataLen,
-        end,
-        qtyDecimals: index.qtyDecimals,
-      }
-    } catch {
-      return null
+    // 盘读不出来（EIO 之类）照样往外抛，这次不认，下次再读；只有读到的内容不对才算坏帧，坏帧是要删掉重取的。
+    const raw = await readAt(handle, INDEX_FRAME_LEN, at)
+    const index = decoded(() => decodeIndex(raw))
+    if (!index) return null
+    const dataOffset = at + INDEX_FRAME_LEN
+    const end = dataOffset + index.dataLen + index.extLen
+    if (end > size) return null
+    const head = await readAt(handle, TRADE_EXT_HEAD, dataOffset + index.dataLen)
+    const ids = decoded(() => (sameAsWritten(raw, head) ? decodeTradeIds(head) : null))
+    if (!ids) return null
+    return {
+      ...ids,
+      from: Number(index.first / 1_000_000n),
+      to: Number(index.last / 1_000_000n),
+      rows: index.rows,
+      indexOffset: at,
+      dataOffset,
+      dataLen: index.dataLen,
+      end,
+      qtyDecimals: index.qtyDecimals,
     }
   }
 
