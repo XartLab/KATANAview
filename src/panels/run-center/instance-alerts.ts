@@ -2,11 +2,11 @@
 import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import { t } from '@lingui/core/macro'
-import { oldCodeNotice } from '../../connections/service/engine'
+import { limitGapText, oldCodeNotice } from '../../connections/service/engine'
 import { heldElsewhere, heldPositions } from './attention-model'
-import { capFieldName, instanceNotes, minutesUntil, quoteCurrencyOf, unknownStateNote } from './run-center-model'
+import { capFieldName, instanceNotes, minutesUntil, unknownStateNote } from './run-center-model'
 import { durationText } from './timeline/timeline-model'
-import { drawdownLines, lineOwner, type WatchRow } from './watch-model'
+import { runsLoose, type WatchRow } from './watch-model'
 
 /** 行上那一句提醒：text 是行里写的，full 是细节和悬停里的整句。 */
 export type InstanceAlert = { key: string; text: string; full: string }
@@ -21,6 +21,13 @@ export function instanceAlerts(
   const { instance } = row
   const alerts: InstanceAlert[] = []
   const add = (key: string, text: string, full = text) => alerts.push({ key, text, full })
+  const missing = budget?.limitsMissing ?? []
+  const loose = runsLoose(instance, budget)
+  if (missing.length > 0 && (loose || instance.state === 'paused')) {
+    const what = missing.map(limitGapText).join(t`；`)
+    const text = loose ? t`限额没落实，还没停下` : t`限额没落实，已暂停`
+    add('limits', text, t`${text}：${what}`)
+  }
   if (silentFor !== null) add('silent', t`没回音：在等 ${silentFor}`)
   const unknown = unknownStateNote(instance)
   if (unknown) add('unknown', t`不认识引擎报的「${instance.stateRaw ?? '—'}」，按不能开仓处理`, unknown)
@@ -32,15 +39,11 @@ export function instanceAlerts(
   if (stop && stopMissing) add('stop', stop)
   if (snapshot.strategies.find((item) => item.strategyId === instance.id)?.placesStop === false)
     add('no-stop', t`这个策略没有止损`)
-  if (ruler.staleFor !== null) {
+  // 有回撤线的，价格旧了、缺了写在「离停手」那一格（余量算不准），这里不再写一遍。
+  if (ruler.staleFor !== null && ruler.blind.length === 0) {
     const age = durationText(ruler.staleFor)
     add('stale', t`价格 ${age}没更新`, t`价格 ${age}没更新，浮盈和回撤可能不准`)
   }
-  if (budget && budget.unpriced.length > 0)
-    add('unpriced', t`回撤暂时量不全：${budget.unpriced.join(' / ')} 还没有浮动盈亏`)
-  if (ruler.state === 'line')
-    for (const line of drawdownLines(instance, budget, quoteCurrencyOf(instance.symbols[0])))
-      if (line.blind) add(`blind:${line.by}`, t`${lineOwner(line.by)}算不出：${line.text}`)
   if (budget?.pending)
     add(
       'pending',

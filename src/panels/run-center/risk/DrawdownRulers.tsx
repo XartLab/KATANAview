@@ -8,8 +8,7 @@ import { formatTimeOrDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { Slider } from '../../../ui/Slider'
-import { durationText } from '../timeline/timeline-model'
-import { lineEffect, lineOwner, usedPct } from '../watch-model'
+import { blindTexts, lineEffect, lineOwner, usedPct } from '../watch-model'
 import { drawdownRulers, moveFor, usedAfter, type DrawdownRuler, type RulerLine } from './drawdown-ruler'
 import './risk.css'
 
@@ -50,7 +49,7 @@ export function DrawdownRulers({
   const unset = names('no-line')
   const silent = names('not-given')
   const [first] = lined
-  const movable = lined.some((row) => row.state === 'line' && row.exposure)
+  const movable = lined.some((row) => row.state === 'line' && row.blind.length === 0 && row.exposure)
   return (
     <section className={`kc-ruler${current ? '' : ' is-stale'}`} aria-label={t`离回撤线还有多远`}>
       <h3 className="kc-ruler-title">
@@ -110,11 +109,10 @@ function BreachText({ row }: { row: DrawdownRuler }) {
     if (row.trippedBy === 'engine') return t`碰过线，只许减仓，解锁才恢复`
     return row.halted ? t`碰过线，已暂停` : t`碰过线，叫它暂停了，引擎还没停下，仍可能下单`
   }
-  if (row.state === 'unknown') return t`算不出`
+  if (row.blind.length > 0) return t`余量算不准：${blindTexts(row)}`
   if (row.legs.length === 0) return t`空仓，价格怎么走都不碰线`
   if (row.unreachable) return t`跌到 0 也碰不到线`
-  if (row.staleFor !== null) return t`价格过期 ${durationText(row.staleFor)}，算不出还能走多少`
-  if (row.exposure === null) return t`持仓没有价格、不知道是几点的价，或不是 U 本位，算不出还能走多少`
+  if (row.exposure === null) return t`持仓不是 U 本位，或缺合约乘数，算不出还能走多少`
   if (row.breachPct === null) return t`多空抵平，一起涨跌不碰线`
   return breachText(row)
 }
@@ -125,10 +123,12 @@ function breachText({ breachPct }: DrawdownRuler): string {
   return (breachPct ?? 0) < 0 ? t`再跌 ${pct}% 碰线` : t`再涨 ${pct}% 碰线`
 }
 
-function LineText({ line }: { line: RulerLine }) {
+/** sure 是 false：数算不准，只写引擎或服务给的已用多少，不写还差多少。 */
+function LineText({ line, sure }: { line: RulerLine; sure: boolean }) {
   const { t } = useLingui()
   const unit = line.currency ? ` ${line.currency}` : ''
-  return t`已用 ${money(line.used)} / ${money(line.stop)}${unit}（${usedPct(line)}%），还差 ${money(line.remaining)}`
+  const used = t`已用 ${money(line.used)} / ${money(line.stop)}${unit}（${usedPct(line)}%）`
+  return sure ? t`${used}，还差 ${money(line.remaining)}` : used
 }
 
 function Ruler({
@@ -151,14 +151,15 @@ function Ruler({
   const { line, other } = row
   const stop = Number(line?.stop ?? 0)
   const used = line ? usedAfter(row, move) : 0
-  const draggable = row.state === 'line' && !!row.exposure
+  const sure = row.blind.length === 0
+  const draggable = row.state === 'line' && sure && !!row.exposure
   return (
     <div className={`kc-ruler-row${row.state === 'tripped' || (line && used >= stop) ? ' is-hit' : ''}`}>
       <div className="kc-ruler-head">
         <Button size="sm" variant="ghost" aria-pressed={selected} onClick={() => onSelect(row.id)}>
           {row.id}
         </Button>
-        {line && row.state !== 'tripped' && (
+        {line && sure && row.state !== 'tripped' && (
           <span>{t`还差 ${money(line.remaining)}${line.currency ? ` ${line.currency}` : ''}`}</span>
         )}
         <span className="kc-ruler-breach">
@@ -194,20 +195,13 @@ function Ruler({
             : t`${signed(move)} 时回撤 ${money(used)}，还差 ${money(stop - used)}`}
         </p>
       )}
-      {row.unpriced.length > 0 && (
-        <p className="kc-ruler-detail is-warn">{t`${row.unpriced.join(t`、`)} 没有价格，回撤可能偏小`}</p>
-      )}
-      {row.state === 'line' && row.staleFor !== null && (
-        <p className="kc-ruler-detail is-warn">{t`回撤也是按这个过期的价算的，可能不准`}</p>
-      )}
-      {row.state === 'unknown' && row.why && <p className="kc-ruler-detail is-warn">{row.why}</p>}
       <details className="kc-ruler-more">
         <summary>{t`怎么算的`}</summary>
         {[line, other].map(
           (item) =>
             item && (
               <p key={item.by} className="kc-ruler-detail">
-                <LineText line={item} />
+                <LineText line={item} sure={sure} />
                 <span>{t`${lineOwner(item.by)}，${lineEffect(item.by)}`}</span>
               </p>
             ),

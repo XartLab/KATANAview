@@ -1,4 +1,4 @@
 project: app
 kind: Added
-body: Starting a strategy from a backtest keeps that backtest with the instance, and Run Center links back to it. The start window says what each limit does and asks for a drawdown line or an explicit "None".
+body: Starting a strategy from a backtest keeps that backtest with the instance, and Run Center links back to it and says when the parameters or the strategy version have changed since. The start window says what each limit does and asks for a drawdown line or an explicit "None".
 time: 2026-12-26T22:30:00Z

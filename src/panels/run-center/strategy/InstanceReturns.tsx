@@ -15,7 +15,7 @@ import type { ActionResult } from '../../kit/types'
 import { instrumentCode } from '../../ledger-tables/ledger-view'
 import { averageText, quantityText } from './activity'
 import { closedReturns } from './closed-returns'
-import { deepestDrawdown, drawdownAt, inRange, returnsCurve, type TimeRange } from './returns-curve'
+import { deepestDrawdown, drawdownAt, inRange, keptPick, returnsCurve, type TimeRange } from './returns-curve'
 import { tripJourney, type JourneyPhase } from './trip-journey'
 import type { StrategyView } from './types'
 
@@ -41,6 +41,17 @@ export function InstanceReturns({ view, review }: { view: StrategyView; review: 
   const showAll = () => {
     setRange(null)
     setPickedId(null)
+  }
+  // 换到另一段：展开的那笔不在里面就收起，不然图上框着一段、下面写着别处的一笔
+  const changeRange = (next: TimeRange | null) => {
+    setRange(next)
+    setPickedId((id) =>
+      keptPick(
+        groups.flatMap((group) => group.trades),
+        next,
+        id,
+      ),
+    )
   }
   // 点开一笔时先清掉订单筛选：这笔的下单、入账记录可能在别的订单上，筛着会漏
   const pick = (id: string | null) => {
@@ -121,7 +132,7 @@ export function InstanceReturns({ view, review }: { view: StrategyView; review: 
               range={range}
               shown={shown}
               picked={picked !== undefined}
-              onRange={setRange}
+              onRange={changeRange}
               onAll={showAll}
               onPickTrade={pick}
             />

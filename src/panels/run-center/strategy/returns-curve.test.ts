@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dec } from '@katanaview/ledger'
 import { describe, expect, it } from 'vite-plus/test'
-import { deepestDrawdown, drawdownAt, inRange, returnsCurve, type CurveTrade } from './returns-curve'
+import { deepestDrawdown, drawdownAt, inRange, keptPick, returnsCurve, type CurveTrade } from './returns-curve'
 
 const trade = (id: string, openTime: number, closeTime: number, net: string): CurveTrade => ({
   id,
@@ -20,6 +20,14 @@ const trades = [
 const { points, tradeIds } = returnsCurve(trades, 'USDT', (i) => `第 ${i} 笔`)
 
 describe('收益/回撤曲线', () => {
+  it('换到另一段：展开的那笔平仓不在里面就收起，在里面的留着', () => {
+    const rows = trades.map((row) => ({ trip: { id: row.id }, closeTime: row.closeTime }))
+    expect(keptPick(rows, { from: 20, to: 30 }, 'b')).toBe('b')
+    expect(keptPick(rows, { from: 31, to: 50 }, 'b')).toBeNull()
+    expect(keptPick(rows, null, 'b')).toBe('b')
+    expect(keptPick(rows, { from: 20, to: 30 }, null)).toBeNull()
+  })
+
   it('起点是第一笔开仓时的 0，之后每笔平仓一个点，回撤离此前高点算', () => {
     expect(points.map((p) => [p.time, p.equity, p.drawdown])).toEqual([
       [0, 0, 0],

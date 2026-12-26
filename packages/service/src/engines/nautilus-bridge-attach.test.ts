@@ -124,6 +124,8 @@ describe('启动时的回测凭据', () => {
     backtest: TEST_BACKTEST,
   }
   const RUNNING = { ...defaultInstances()[0]!, id: 'Trend-sol', symbols: [REQUEST.instrument] }
+  const versionOf = (view: EngineView) =>
+    view.snapshot?.instances.find((item) => item.id === 'Trend-sol')?.catalogVersion
   const has = (view: EngineView, id = 'Trend-sol') => view.snapshot?.instances.some((item) => item.id === id) === true
   /** 存档放在内存里，重开一座桥就是服务重启。 */
   const open = async (data: { saved: BudgetData | null }) => {
@@ -152,10 +154,15 @@ describe('启动时的回测凭据', () => {
     expect(await first.bridge.create({ ...REQUEST, launch: LAUNCH })).toMatchObject({ ok: true })
     expect(fake.commands.at(-1)).not.toHaveProperty('launch')
     await until(() => has(first.latest()!))
-    expect(first.launch()).toEqual(LAUNCH)
+    const kept = { ...LAUNCH, version: has(first.latest()!) ? versionOf(first.latest()!) : '' }
+    expect(kept.version).not.toBe('')
+    expect(first.launch()).toEqual(kept)
     const again = await open(data)
     await until(() => again.latest()?.snapshot != null)
-    expect(again.launch()).toEqual(LAUNCH)
+    // 服务离线时换了策略版本：记着的还是启动时那版，界面拿它比
+    fake.push(bridgeFrame({ instances: [{ ...RUNNING, catalog_version: '9.9.9' }] }))
+    await until(() => versionOf(again.latest()!) === '9.9.9')
+    expect(again.launch()).toEqual(kept)
   })
 
   it('不是从回测启动的、同名重建的都是没有，不认旧的', async () => {
@@ -199,7 +206,7 @@ describe('启动时的回测凭据', () => {
     const push = (state: string) => fake.push(bridgeFrame({ instances: [{ ...RUNNING, state }] }))
     push('stopped')
     await until(() => first.latest()?.snapshot?.instances[0]?.state === 'stopped')
-    expect(first.launch()).toEqual(LAUNCH)
+    expect(first.launch()).toMatchObject(LAUNCH)
     const again = await open(data)
     push('stopped')
     await until(() => again.latest()?.snapshot?.instances[0]?.state === 'stopped')
@@ -224,7 +231,7 @@ describe('启动时的回测凭据', () => {
       fake.push(bridgeFrame({ instances: [{ ...RUNNING, state, params }] }))
       await until(() => latest()?.snapshot?.instances[0]?.state === state)
     }
-    expect(launch()).toEqual(LAUNCH)
+    expect(launch()).toMatchObject(LAUNCH)
   })
 
   it('同名但策略或品种不同：不认', async () => {

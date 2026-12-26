@@ -140,6 +140,8 @@ export function strategyScope(
         time: step.time,
         instrumentId,
         clientOrderId,
+        accountId: trace.order.accountId,
+        instanceId: order.strategyId,
         trace: { orderId: trace.order.id },
       })
     })

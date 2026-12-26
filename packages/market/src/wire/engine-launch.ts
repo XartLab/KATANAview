@@ -53,6 +53,8 @@ const backtestSchema = z.object({
 
 export const launchRecordSchema = z.object({
   strategyId: text,
+  /** 启动时引擎跑的策略版本，服务头一次看到这个实例在跑时记下；没有是还没看到。 */
+  version: text.optional(),
   /** 引擎的品种编号；symbol 是图上的写法。 */
   instrument: text,
   symbol: text,

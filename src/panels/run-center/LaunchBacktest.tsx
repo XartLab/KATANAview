@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { frameLabel, parseFrame } from '@katanaview/market/frames'
+import type { EngineInstance } from '@katanaview/market/wire/engine'
+import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
 import type { ParamsSchema } from '@katanaview/market/wire/engine-params'
 import { useLingui } from '@lingui/react/macro'
@@ -14,25 +16,27 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { PanelHostContext } from '../kit/host'
 import { money, percent, signed } from '../kit/number-text'
 import { useCostText } from '../kit/order/use-cost-text'
-import { launchParams, paramLabel, quoteCurrencyOf } from './run-center-model'
+import { launchParams, launchVersion, paramLabel, quoteCurrencyOf } from './run-center-model'
 
 /** 实例是从哪份回测启动的：点了回到那份报告，图上已经不是那份了就看当时存下的摘要。 */
 export function LaunchBacktest({
-  launch,
-  params,
+  budget,
+  instance,
   schema,
 }: {
-  /** null 是没有记录；undefined 是服务的存档读不出来，不知道有没有。 */
-  launch: LaunchRecord | null | undefined
-  /** 引擎现在报的参数。 */
-  params: Record<string, unknown>
+  /** launch 是 null 就是没有记录；没带是不知道有没有，为什么在 unknown 里。 */
+  budget: EngineBudgetState | undefined
+  /** 引擎现在报的参数、策略版本从这里取。 */
+  instance: EngineInstance
   schema: ParamsSchema | null
 }) {
   const { t } = useLingui()
   const host = useContext(PanelHostContext)
   const [open, setOpen] = useState(false)
+  const launch = budget?.launch
   if (!launch) {
-    const why = launch === null ? t`没有回测记录` : t`记录暂时读不出来`
+    const why =
+      launch === null ? t`没有回测记录` : budget?.unknown === 'account' ? t`等引擎报账户` : t`记录暂时读不出来`
     return (
       <div className="kc-ins-launch kc-ins-sub" title={t`启动时的回测：${why}`}>
         {why}
@@ -40,7 +44,15 @@ export function LaunchBacktest({
     )
   }
   const { result, report } = launch.backtest
-  const now = launchParams(launch, params, schema)
+  const params = launchParams(launch, instance.params, schema)
+  const version = launchVersion(launch, instance.catalogVersion)
+  // 短字排在数字旁边，整句在悬停里；改过的在前，没核对的在后。
+  const notes = [
+    params === 'changed' && { warn: true, text: t`参数改过`, full: t`参数改过，跟启动时不同` },
+    version === 'changed' && { warn: true, text: t`策略版本变了`, full: t`策略版本变了，跟启动时不同` },
+    params === 'unknown' && { warn: false, text: t`参数没核对`, full: t`启动后没核对参数` },
+    version === 'unknown' && { warn: false, text: t`版本没核对`, full: t`启动时没记下策略版本，没法核对` },
+  ].filter((note) => note !== false)
   const [profit, drawdown] = [percent(result.profitRate), percent(result.drawdownRate)]
   return (
     <div className="kc-ins-launch" onClick={(event) => event.stopPropagation()}>
@@ -58,14 +70,13 @@ export function LaunchBacktest({
         </span>
         <span>{t`最大回撤 ${drawdown}`}</span>
       </Button>
-      {now === 'changed' && (
-        <span className="kc-ins-launch-note is-warn" title={t`参数改过，跟启动时不同`}>
-          {t`参数改过`}
-        </span>
-      )}
-      {now === 'unknown' && (
-        <span className="kc-ins-launch-note" title={t`启动后没核对参数`}>
-          {t`参数没核对`}
+      {notes.length > 0 && (
+        <span className="kc-ins-launch-notes">
+          {notes.map((note) => (
+            <span key={note.text} className={`kc-ins-launch-note${note.warn ? ' is-warn' : ''}`} title={note.full}>
+              {note.text}
+            </span>
+          ))}
         </span>
       )}
       <ConsoleDialog

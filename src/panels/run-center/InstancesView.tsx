@@ -31,7 +31,7 @@ import {
 } from './run-center-model'
 import { StopLeftovers } from './StopLeftovers'
 import { useSteadyRows } from './use-steady-rows'
-import { keepOrder, watchRows, type WatchRow } from './watch-model'
+import { heldBack, keepOrder, watchRows, type WatchRow } from './watch-model'
 import './instances.css'
 
 // 实例列表（#1478，ADR 0042）：一行一个实例，够宽时一格一列，不够时折成几行；每格在 InstanceCell，点开的细节在 InstanceDetail。
@@ -88,8 +88,14 @@ export function InstancesView({
   // 要人处理的排最前，同类按离停手线的远近排（watch-model）；每行的「离停手还差多少」也从这里取。
   const watched = watchRows(instanceRows(snapshot), snapshot, budgets, now)
   const [box, setBox] = useState<HTMLDivElement | null>(null)
-  const { held, handlers } = useSteadyRows(box)
-  const rows = keepOrder(watched, (item) => item.row.instance.id, held)
+  const [area, setArea] = useState<HTMLDivElement | null>(null)
+  const idOf = (item: WatchRow) => item.row.instance.id
+  const { held, handlers, refresh } = useSteadyRows(area, {
+    order: watched.map(idOf),
+    urgent: new Set(watched.filter((item) => item.urgent).map(idOf)),
+  })
+  const rows = keepOrder(watched, idOf, held?.order ?? null)
+  const waitingUp = heldBack(watched, held)
   const day = instanceStatsDay(snapshot)
   const current = useEngineCurrent(store, now)
   const section = useRef<HTMLElement>(null)
@@ -206,51 +212,60 @@ export function InstancesView({
   return (
     <section ref={section} aria-label={t`实例`}>
       <AttentionList snapshot={snapshot} store={store} current={current} onSelect={show} />
-      <h4 className="kc-run-title">
-        {t`实例`}{' '}
-        <span>
-          {rows.length > 0 && <>{day} · </>}
-          {t`${rows.length} 个实例`}
-        </span>
-      </h4>
-      {rows.length === 0 ? (
-        <p className="kc-run-empty">{t`引擎里没有实例`}</p>
-      ) : (
-        <div ref={setBox} className={`kc-ins${wide ? ' is-wide' : ''}`} {...handlers}>
-          <DataGrid
-            columns={columns}
-            layout={layout}
-            rows={rows}
-            rowId={(item) => item.row.instance.id}
-            label={t`实例`}
-            hideHeader={!wide}
-            rowProps={({ row: { instance } }) => ({
-              'data-instance': instance.id,
-              'aria-current': instance.id === selected || undefined,
-              ...(initial.has(instance.id) ? {} : { 'data-new': '' }),
-            })}
-            renderSubRow={(item) => <div className="kc-run-params-pane">{pane(item)}</div>}
-            expanded={expanded}
-            onExpandedChange={(id, next) => setOpen(next ? { id, kind: 'detail' } : null)}
-            density="relaxed"
-            restoreRow={selected}
-            isOpened={({ row }) => row.instance.id === selected}
-            onOpen={({ row }) => {
-              const { id } = row.instance
-              const shown = open?.id === id && open.kind === 'detail'
-              setOpen(shown ? null : { id, kind: 'detail' })
-              // onSelect 再点一次是取消：细节和选中一起开、一起收。
-              if (shown === (selected === id)) onSelect(id)
-            }}
-            autoRowHeight
-            ruled
-            stretch
-            fit
-            classNames={{ root: 'kc-run-grid', cell: 'kc-run-cell', subrow: 'kc-run-params-row' }}
-            collapseColumns={false}
-          />
-        </div>
-      )}
+      <div ref={setArea} {...handlers}>
+        <h4 className="kc-run-title">
+          {t`实例`}{' '}
+          <span className="kc-ins-refresh" role="status">
+            {waitingUp > 0 && (
+              <Button variant="link" size="sm" onClick={refresh}>
+                {t`有 ${waitingUp} 个要处理，点这里排到前面`}
+              </Button>
+            )}
+          </span>
+          <span className="kc-ins-count">
+            {rows.length > 0 && <>{day} · </>}
+            {t`${rows.length} 个实例`}
+          </span>
+        </h4>
+        {rows.length === 0 ? (
+          <p className="kc-run-empty">{t`引擎里没有实例`}</p>
+        ) : (
+          <div ref={setBox} className={`kc-ins${wide ? ' is-wide' : ''}`}>
+            <DataGrid
+              columns={columns}
+              layout={layout}
+              rows={rows}
+              rowId={(item) => item.row.instance.id}
+              label={t`实例`}
+              hideHeader={!wide}
+              rowProps={({ row: { instance } }) => ({
+                'data-instance': instance.id,
+                'aria-current': instance.id === selected || undefined,
+                ...(initial.has(instance.id) ? {} : { 'data-new': '' }),
+              })}
+              renderSubRow={(item) => <div className="kc-run-params-pane">{pane(item)}</div>}
+              expanded={expanded}
+              onExpandedChange={(id, next) => setOpen(next ? { id, kind: 'detail' } : null)}
+              density="relaxed"
+              restoreRow={selected}
+              isOpened={({ row }) => row.instance.id === selected}
+              onOpen={({ row }) => {
+                const { id } = row.instance
+                const shown = open?.id === id && open.kind === 'detail'
+                setOpen(shown ? null : { id, kind: 'detail' })
+                // onSelect 再点一次是取消：细节和选中一起开、一起收。
+                if (shown === (selected === id)) onSelect(id)
+              }}
+              autoRowHeight
+              ruled
+              stretch
+              fit
+              classNames={{ root: 'kc-run-grid', cell: 'kc-run-cell', subrow: 'kc-run-params-row' }}
+              collapseColumns={false}
+            />
+          </div>
+        )}
+      </div>
       <RejectedOrders rejects={rejects} linkId={linkId} />
       {notice && (
         <p className="kc-run-note is-warn" role="alert">

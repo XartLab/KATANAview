@@ -9,10 +9,10 @@ import type { InstanceAlert } from './instance-alerts'
 import { InstanceLimits } from './InstanceLimits'
 import { InstancePositions } from './InstancePositions'
 import { drawdownLineNote, guardHint, instanceNotes, quoteCurrencyOf, versionLabel } from './run-center-model'
-import { drawdownLines, lineEffect, lineOwner, type WatchRow } from './watch-model'
+import { blindTexts, drawdownLines, lineEffect, lineOwner, type WatchRow } from './watch-model'
 
 /** 下面几块自己会写整句的提醒，上面就不再列一遍。 */
-const SHOWN_BELOW = /^(setup:|cap:|blind:|no-stop$|stop$|elsewhere$)/
+const SHOWN_BELOW = /^(setup:|cap:|no-stop$|stop$|elsewhere$)/
 
 /** 点开一行看到的细节：行上放不下的整句提醒、两条回撤线各自的数、限额、持仓和最近的决定。 */
 export function InstanceDetail({
@@ -58,6 +58,7 @@ export function InstanceDetail({
             {line.set && <small>{lineEffect(line.by)}</small>}
           </p>
         ))}
+        {item.ruler.blind.length > 0 && <p className="is-warn">{t`余量算不准：${blindTexts(item.ruler)}`}</p>}
         {item.ruler.state === 'tripped' && item.ruler.why && <p>{item.ruler.why}</p>}
         {budget?.budget && (
           <p>

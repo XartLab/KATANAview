@@ -156,6 +156,26 @@
   background: var(--signal-amber);
 }
 
+/* 冻着时冒出来的一句：跟标题同一行、同一个行高，不推动下面的行。 */
+.kc-run-title:has(> .kc-ins-refresh) {
+  gap: 8px;
+  white-space: nowrap;
+}
+.kc-run-title > .kc-ins-refresh {
+  flex: none;
+  margin-inline-end: auto;
+}
+.kc-run-title > .kc-ins-count {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-ins-refresh > .k-btn {
+  height: 16px;
+  padding: 0;
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans-small);
+}
 .kc-ins-launch {
   display: flex;
   gap: var(--space-2);
@@ -163,6 +183,10 @@
   min-width: 0;
 }
 /* 参数跟启动时对不上：短字排在回测数字右边，不加行高，全话在悬停里。 */
+/* 要写两样时上下各一行，正好跟旁边两行数字一样高。 */
+.kc-ins-launch-notes {
+  display: grid;
+}
 .kc-ins-launch-note {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
@@ -355,6 +379,9 @@
 }
 .kc-ins-detail p > small:only-child {
   margin: 0;
+}
+.kc-ins-detail .is-warn {
+  color: var(--signal-amber);
 }
 .kc-ins-detail-alerts {
   grid-column: 1 / -1;

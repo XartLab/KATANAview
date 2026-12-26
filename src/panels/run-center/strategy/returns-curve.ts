@@ -75,3 +75,10 @@ export function deepestDrawdown(points: readonly Pick<EquityCurvePoint, 'time' |
 }
 
 export const inRange = (time: number, range: TimeRange | null) => !range || (time >= range.from && time <= range.to)
+
+/** 换到这一段以后，展开的那笔还留不留：平仓不在里面就不留。 */
+export const keptPick = (
+  trades: readonly { trip: { id: string }; closeTime: number }[],
+  range: TimeRange | null,
+  picked: string | null,
+): string | null => trades.find((row) => row.trip.id === picked && inRange(row.closeTime, range))?.trip.id ?? null

@@ -333,6 +333,7 @@ describe('启动时的回测', () => {
   const text = (launch?: LaunchRecord | null) => render(snapshot([instance({})]), false, state(launch))
   const LAUNCH = {
     strategyId: 'trend_donchian',
+    version: instance({}).catalogVersion,
     instrument: 'BTC-USDT-SWAP.OKX',
     symbol: 'BTCUSDT-PERP.OKX',
     params: {},
@@ -358,6 +359,19 @@ describe('启动时的回测', () => {
     // 引擎只报跟默认不同的：没报的按默认比
     expect(at({ risk: '30' })).not.toContain(CHANGED)
     expect(at({})).toContain('启动后没核对参数')
+  })
+  it('策略版本跟启动时不同就写明；启动时没记下版本的说没核对', () => {
+    const CHANGED = '策略版本变了，跟启动时不同'
+    expect(text(LAUNCH)).not.toContain('策略版本变了')
+    expect(text(LAUNCH)).not.toContain('版本没核对')
+    expect(text({ ...LAUNCH, version: 'older' })).toContain(CHANGED)
+    expect(text({ ...LAUNCH, version: undefined })).toContain('版本没核对')
+  })
+  it('引擎还没报账户：写在等账户，不说没有记录', () => {
+    const waiting = { ...state()['trend-btc']!, unknown: 'account' as const }
+    const html = render(snapshot([instance({})]), false, { 'trend-btc': waiting })
+    expect(html).toContain('启动时的回测：等引擎报账户')
+    expect(html).not.toContain('没有回测记录')
   })
   it('有的写收益和回撤、能点；不是从回测启动的写明没有；存档读不出来不说成没有', () => {
     expect(text(LAUNCH)).toContain('aria-label="启动时的回测：收益 1.20%，最大回撤 0.80%"')
@@ -422,11 +436,12 @@ describe('实例的回撤线（#1479）', () => {
     expect(html).not.toContain('当前回撤')
   })
 
-  it('有仓位一直没有浮动盈亏：写明回撤暂时量不全、缺哪个品种；都有数时不写', () => {
+  it('有仓位一直没有浮动盈亏：写余量算不准、缺哪个品种，不写还差多少；都有数时不写', () => {
     const one = snapshot([instance({})])
     const html = render(one, false, { 'trend-btc': state({ unpriced: ['BTC-USDT-SWAP.OKX'] }) })
-    expect(html).toContain('回撤暂时量不全：BTC-USDT-SWAP.OKX 还没有浮动盈亏')
-    expect(render(one, false, { 'trend-btc': state({}) })).not.toContain('回撤暂时量不全')
+    expect(html).toContain('余量算不准：BTC-USDT-SWAP 没有价格')
+    expect(html).not.toContain('还差 88')
+    expect(render(one, false, { 'trend-btc': state({}) })).not.toContain('余量算不准')
   })
 
   it('账户经网关的不写「下单前拦」，账户专用的写「事后守」；被拒的引擎单列出拦在哪一道和原因', () => {

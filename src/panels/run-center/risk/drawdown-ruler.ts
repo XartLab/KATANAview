@@ -29,6 +29,17 @@ export type RulerLeg = {
   stop: { price: string | null; distancePct: string | null; confirmed: boolean } | null
 }
 
+/** 有线，但眼下的数不能当准：是哪一样缺了。 */
+export type RulerBlind =
+  /** 引擎还没报账户 / 存档读不出来：不知道本机服务的线设在哪。 */
+  | { kind: 'account' | 'archive' }
+  /** 最旧的价过了多久没更新，毫秒。 */
+  | { kind: 'stale'; age: number }
+  /** 这几个品种没有价格，或不知道价是几点的。 */
+  | { kind: 'unpriced' | 'untimed'; symbols: string[] }
+  /** 这条线用了多少没有数；why 是引擎的原话。 */
+  | { kind: 'line'; by: RulerLine['by']; why: string | null }
+
 export type DrawdownRuler = {
   id: string
   /** tripped 已碰线停着；unknown 有线但量不出；no-line 没设线；not-given 老引擎不报、面板也没设。 */
@@ -42,6 +53,8 @@ export type DrawdownRuler = {
   line: RulerLine | null
   /** 引擎和面板都设了线时，后到的那条。 */
   other: RulerLine | null
+  /** 算不准的原因，要紧的在前；空的才能把 line 当结论（两条线里有一条算不准，另一条也不能单独作数）。 */
+  blind: RulerBlind[]
   legs: RulerLeg[]
   /** 最旧那条仓位的价过期了多久，毫秒；都新鲜是 null。 */
   staleFor: number | null
@@ -56,6 +69,9 @@ export type DrawdownRuler = {
   /** 策略不挂止损单。老引擎不说是 undefined。 */
   placesStop: boolean | undefined
 }
+
+/** 本机服务那份记录眼下是哪种不知道；知道是 null。 */
+const unknownOf = (budget: EngineBudgetState | undefined): 'account' | 'archive' | null => budget?.unknown ?? null
 
 const lineOf = (by: RulerLine['by'], stop: string, used: string, currency: string | null): RulerLine => ({
   by,
@@ -100,7 +116,8 @@ function positionsOf(snapshot: EngineSnapshot, id: string, currency: string | nu
         ? size * Number(row.avgPxOpen) + (long ? Number(row.unrealizedPnl) : -Number(row.unrealizedPnl))
         : null
       const linear = quote !== null && quote !== 'USD' && quote === settle
-      const age = known ? now - Number(row.priceTs) : 0
+      // 旧不旧只看价的时间：缺乘数算不出敞口时，价照样是旧的。
+      const age = row.priceTs != null ? now - row.priceTs : 0
       const stale = age > PRICE_MAX_AGE_MS
       if (stale) staleFor = Math.max(staleFor ?? 0, age)
       exposure = exposure === null || value === null || !linear || stale ? null : exposure + (long ? value : -value)
@@ -131,6 +148,29 @@ function positionsOf(snapshot: EngineSnapshot, id: string, currency: string | nu
   return { legs, exposure, staleFor }
 }
 
+function blindOf(
+  snapshot: EngineSnapshot,
+  row: EngineInstance,
+  budget: EngineBudgetState | undefined,
+  staleFor: number | null,
+): RulerBlind[] {
+  const out: RulerBlind[] = []
+  const unknown = unknownOf(budget)
+  if (unknown) out.push({ kind: unknown })
+  if (staleFor !== null) out.push({ kind: 'stale', age: staleFor })
+  const held = snapshot.positions.filter((item) => item.strategyId === row.id && Number(item.quantity) !== 0)
+  const priceless = held.filter((item) => item.unrealizedPnl === null).map((item) => item.instrumentId)
+  const unpriced = [...new Set([...priceless, ...(budget?.unpriced ?? [])])]
+  if (unpriced.length > 0) out.push({ kind: 'unpriced', symbols: unpriced })
+  const untimed = held.filter((item) => item.unrealizedPnl !== null && item.priceTs == null)
+  if (untimed.length > 0) out.push({ kind: 'untimed', symbols: untimed.map((item) => item.instrumentId) })
+  const { drawdown } = row
+  if (drawdown && (drawdown.stop !== null || drawdown.reason) && !engineLine(drawdown))
+    out.push({ kind: 'line', by: 'engine', why: drawdown.reason })
+  if (budget?.budget && budget.drawdown === null) out.push({ kind: 'line', by: 'panel', why: null })
+  return out
+}
+
 export function rulerOf(
   snapshot: EngineSnapshot,
   row: EngineInstance,
@@ -140,7 +180,7 @@ export function rulerOf(
   const [line = null, other = null] = [engineLine(row.drawdown), panelLine(budget)]
     .filter((item) => item !== null)
     .sort((a, b) => compareDecimal(a.remaining, b.remaining))
-  const hasLine = !!budget?.budget || (row.drawdown?.stop ?? null) !== null
+  const hasLine = !!budget?.budget || unknownOf(budget) !== null || (row.drawdown?.stop ?? null) !== null
   const tripped = !!row.drawdown?.tripped || !!budget?.riskPaused
   const state = tripped
     ? 'tripped'
@@ -152,7 +192,9 @@ export function rulerOf(
           ? 'not-given'
           : 'no-line'
   const { legs, exposure, staleFor } = positionsOf(snapshot, row.id, line?.currency ?? null, now)
-  const raw = state === 'line' && line && exposure ? (-Number(line.remaining) / exposure) * 100 : null
+  const blind = state === 'line' || state === 'unknown' ? blindOf(snapshot, row, budget, staleFor) : []
+  const raw =
+    state === 'line' && blind.length === 0 && line && exposure ? (-Number(line.remaining) / exposure) * 100 : null
   const unreachable = raw !== null && raw < -100
   const strategy = snapshot.strategies.find((item) => item.strategyId === row.id)
   return {
@@ -163,6 +205,7 @@ export function rulerOf(
     why: row.drawdown?.reason ?? null,
     line,
     other,
+    blind,
     legs,
     staleFor,
     exposure,
@@ -174,8 +217,9 @@ export function rulerOf(
 }
 
 const RANK = { tripped: 0, line: 1, unknown: 2, 'no-line': 3, 'not-given': 3 } as const
-/** 有线但仓位的价算不了的，跟量不出的排一起：不拿旧价争先后。 */
-const rankOf = (row: DrawdownRuler) => (row.state === 'line' && row.exposure === null ? RANK.unknown : RANK[row.state])
+/** 有线但算不准的，跟量不出的排一起：不拿旧价争先后。 */
+const rankOf = (row: DrawdownRuler) =>
+  row.state === 'line' && (row.exposure === null || row.blind.length > 0) ? RANK.unknown : RANK[row.state]
 
 /** 先碰线的在前：已碰线、按还要走多少、空仓的按剩余比例，然后是量不出的和没设线的。停掉又空仓的不列。 */
 export function drawdownRulers(

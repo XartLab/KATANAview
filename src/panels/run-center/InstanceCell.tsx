@@ -66,7 +66,7 @@ export function InstanceCell({
     case 'line':
       return <GapCell item={item} />
     case 'launch':
-      return <LaunchBacktest launch={budget?.launch} params={row.instance.params} schema={row.schema} />
+      return <LaunchBacktest budget={budget} instance={row.instance} schema={row.schema} />
     case 'actions':
       return <ActionsCell row={row} budget={budget} {...actions} />
   }
@@ -220,7 +220,9 @@ function GapCell({ item }: { item: WatchRow }) {
   const { ruler } = item
   const currency = quoteCurrencyOf(item.row.instance.symbols[0])
   const { text, usedPct, hot } = stopGap(ruler, currency)
-  const by = ruler.state === 'tripped' ? ruler.trippedBy : ruler.line?.by
+  // 百分数在、又没到 100 的才是「还差多少」；别的几句自己是整句。
+  const measured = usedPct !== null && usedPct < 100
+  const by = ruler.state === 'tripped' ? ruler.trippedBy : usedPct === null ? null : ruler.line?.by
   const sentence = stopGapText(ruler, currency)
   return (
     <div
@@ -229,10 +231,10 @@ function GapCell({ item }: { item: WatchRow }) {
     >
       <span className="kc-ins-gap-text">
         <span>
-          {ruler.state === 'line' && <span className="kc-ins-label">{t`离停手`}</span>}
+          {measured && <span className="kc-ins-label">{t`离停手`}</span>}
           {text}
         </span>
-        {ruler.state === 'line' && <span className="kc-ins-sub">{t`已用 ${usedPct}%`}</span>}
+        {measured && <span className="kc-ins-sub">{t`已用 ${usedPct}%`}</span>}
       </span>
       {usedPct !== null && (
         <span

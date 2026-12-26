@@ -195,13 +195,14 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
   return { ok: false, message }
 }
 
-const gapText = ({ field, required, actual }: EngineLimitGap) => {
+/** 启动时要求的一项限额差在哪：「单笔名义上限没设上（要 500）」。 */
+export const limitGapText = ({ field, required, actual }: EngineLimitGap) => {
   const name = field === 'drawdownStop' ? t`回撤线` : field === 'maxNotional' ? t`单笔名义上限` : t`最大仓位（金额）`
   return actual === null ? t`${name}没设上（要 ${required}）` : t`${name}是 ${actual}，比要求的 ${required} 松`
 }
 /** 不让恢复的原因：缺哪几项、去哪补。 */
 const limitsMissing = (missing: readonly EngineLimitGap[]) => {
-  const items = missing.map(gapText).join('; ')
+  const items = missing.map(limitGapText).join('; ')
   return t`${items}。先点「额度」（回撤线）「限额」（两项上限）补齐再恢复`
 }
 

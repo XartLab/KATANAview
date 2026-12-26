@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
 import type { LaunchRecord } from './engine-launch.ts'
+import type { EngineLimitGap } from './engine.ts'
 
 // 下单策略实例的额度（#1479，ADR 0042 第 2、3 条）：回撤线，由本机服务存和校验（单笔与持仓名义上限归引擎，见 engine.ts 的 instance.limits），前端和引擎都不能自己改。
 // 这里是纯函数（界面和服务共用，不碰 Node 与 DOM）：额度的形状、放宽的判定、改额度的结果（收紧立刻生效，放宽进冷却）、回撤的算法。
@@ -446,6 +447,13 @@ export function createPnlMeter(
 
 /** 一个实例的额度状态（engine.watch 的 view.budgets 里，按实例 id）。 */
 export type EngineBudgetState = {
+  /**
+   * 不知道这个实例该用哪份记录，下面几项是空的不等于没设：account 引擎还没报账户编号（记录按账户分开存），
+   * archive 存档读不出来。界面写不知道，不写「没设」。
+   */
+  unknown?: 'account' | 'archive'
+  /** 启动时要求的限额眼下没到位的几项；都到位、没要求过的不带。 */
+  limitsMissing?: EngineLimitGap[]
   /** 生效的额度；没设过是 null。 */
   budget: InstanceBudget | null
   /** 待生效的放宽（冷却中）。 */

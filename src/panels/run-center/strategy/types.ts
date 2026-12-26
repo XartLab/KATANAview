@@ -14,6 +14,9 @@ export type AuditRow = {
   detail: string
   clientOrderId?: string
   instrumentId?: string
+  /** 台账里是哪个账户、哪个实例的单；单号在别的账户、品种下可能重复。 */
+  accountId?: string
+  instanceId?: string
   trace?: TraceParams
   /** 订单追踪里的哪一步（下单意图、网关、场所、成交、入账）；引擎自己的记录没有。 */
   stage?: 'intent' | 'gate' | 'venue' | 'fill' | 'ledger'

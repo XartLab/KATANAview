@@ -671,6 +671,10 @@ export function launchParams(
   return checked.length < pairs.length ? 'unknown' : 'same'
 }
 
+/** 引擎现在跑的策略版本跟启动时比；启动那会儿没记下就是 unknown。 */
+export const launchVersion = ({ version }: LaunchRecord, now: string): 'same' | 'changed' | 'unknown' =>
+  version === undefined ? 'unknown' : version === now ? 'same' : 'changed'
+
 /** 启动窗口的回撤线必须明确选：填了就是那个数，说了不设是 null，都没有就不让启动。 */
 export function chosenBudget(
   draft: BudgetDraft,

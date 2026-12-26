@@ -193,6 +193,22 @@ describe('引擎的下单帧', () => {
     expect(byId['bad-mkt']?.price).toBeUndefined()
   })
 
+  it('改单被拒：查得到原单就带上它的品种和价位，查不到两样都不带', async () => {
+    const { gateway } = stub()
+    const { latest } = await setup(gateway)
+    const [known] = (bridgeFrame() as { orders: Record<string, unknown>[] }).orders
+    const order = { ...known, strategy_id: 'trend-btc', client_order_id: 'bad-known' }
+    fake.push(bridgeFrame({ orders: [order] }))
+    await until(() => latest().snapshot?.orders.some((row) => row.clientOrderId === 'bad-known') === true)
+    for (const client_order_id of ['bad-known', 'bad-lost'])
+      fake.send({ v: 2, type: 'order.amend', instance_id: 'trend-btc', client_order_id, price: '91' })
+    await until(() => (latest().orderRejects?.length ?? 0) === 2)
+    const byId = Object.fromEntries((latest().orderRejects ?? []).map((row) => [row.clientOrderId, row]))
+    expect(byId['bad-known']).toMatchObject({ instrumentId: 'BTC-USDT-SWAP.OKX', price: '91' })
+    expect(byId['bad-lost']).not.toHaveProperty('instrumentId')
+    expect(byId['bad-lost']).not.toHaveProperty('price')
+  })
+
   it('不认得的实例：把 null 交给网关，由它拒', async () => {
     const { gateway, seen } = stub()
     await setup(gateway)

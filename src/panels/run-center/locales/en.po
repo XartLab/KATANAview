@@ -22,7 +22,10 @@ msgstr ", limit {0}"
 msgid "、"
 msgstr ", "
 
+#: src/panels/run-center/attention-model.ts
+#: src/panels/run-center/instance-alerts.ts
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/watch-model.ts
 msgid "；"
 msgstr "; "
 
@@ -156,11 +159,6 @@ msgstr "{0} steps / {1} tokens"
 msgid "{0} 没在正常跑的 {1} 段"
 msgstr "{0}: {1} stretches not running normally"
 
-#. placeholder {0}: row.unpriced.join(t`、`)
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "{0} 没有价格，回撤可能偏小"
-msgstr "{0} has no price; drawdown may read low"
-
 #. placeholder {0}: instance.id
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "{0} 的参数"
@@ -231,12 +229,6 @@ msgstr "{0} (no longer in the engine)"
 #: src/panels/run-center/run-center-model.ts
 msgid "{0}填 {value}，{problem}"
 msgstr "{0} is {value}: {problem}"
-
-#. placeholder {0}: lineOwner(line.by)
-#. placeholder {1}: line.text
-#: src/panels/run-center/instance-alerts.ts
-msgid "{0}算不出：{1}"
-msgstr "{0} cannot be measured: {1}"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "{actions} 条告警未解除"
@@ -352,6 +344,10 @@ msgid "{id} 的限额"
 msgstr "Limits of {id}"
 
 #: src/panels/run-center/attention-model.ts
+msgid "{id} 限额没落实，还没停下：{what}"
+msgstr "{id}: required limits not in place and not halted yet: {what}"
+
+#: src/panels/run-center/attention-model.ts
 msgid "{id}：{note}"
 msgstr "{id}: {note}"
 
@@ -434,6 +430,19 @@ msgstr "{name}, can open"
 msgid "{name}实例"
 msgstr "{name} instance"
 
+#: src/panels/run-center/watch-model.ts
+msgid "{names} 没有价格"
+msgstr "no price for {names}"
+
+#: src/panels/run-center/watch-model.ts
+msgid "{owner}用了多少没有数"
+msgstr "{owner}: usage unknown"
+
+#. placeholder {0}: blind.why
+#: src/panels/run-center/watch-model.ts
+msgid "{owner}算不出，{0}"
+msgstr "{owner} cannot be computed: {0}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "{researchBlock}，恢复后才能启动。填好的内容都留着。"
 msgstr "{researchBlock}. You can start once it recovers; everything you filled in is kept."
@@ -473,6 +482,10 @@ msgstr "{split} to {end}"
 msgid "{start} 至 {split}"
 msgstr "{start} to {split}"
 
+#: src/panels/run-center/instance-alerts.ts
+msgid "{text}：{what}"
+msgstr "{text}: {what}"
+
 #. placeholder {0}: property.unit
 #: src/panels/run-center/run-center-model.ts
 msgid "{title}（{0}）"
@@ -485,6 +498,11 @@ msgstr "Unattended positions or orders: {unattended}"
 #: src/panels/run-center/EstopReport.tsx
 msgid "{unknown}；现在没锁"
 msgstr "{unknown}; trading is not locked now"
+
+#. placeholder {0}: money(line.remaining)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{used}，还差 {0}"
+msgstr "{used}, {0} left"
 
 #: src/panels/run-center/strategy/activity.ts
 msgid "{value} 原量"
@@ -625,6 +643,10 @@ msgstr "Close positions. Stops, take profits, reduce-only orders and conditional
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "不知道"
 msgstr "Unknown"
+
+#: src/panels/run-center/watch-model.ts
+msgid "不知道 {names} 的价是几点的"
+msgstr "price time unknown for {names}"
 
 #. placeholder {0}: most[1]
 #: src/panels/run-center/run-center-model.ts
@@ -808,6 +830,7 @@ msgid "价格"
 msgstr "Price"
 
 #: src/panels/run-center/instance-alerts.ts
+#: src/panels/run-center/watch-model.ts
 msgid "价格 {age}没更新"
 msgstr "Price not updated for {age}"
 
@@ -830,11 +853,6 @@ msgstr "Price alerts, monitoring rules and silences; channels are in Settings �
 #: src/panels/run-center/MonitorView.tsx
 msgid "价格提醒、监控规则与静默"
 msgstr "Price alerts, monitoring rules and silences"
-
-#. placeholder {0}: durationText(row.staleFor)
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "价格过期 {0}，算不出还能走多少"
-msgstr "Price is {0} old; cannot tell how far it can move"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "任务"
@@ -876,6 +894,15 @@ msgstr "Does"
 #: src/panels/run-center/EstopReport.tsx
 msgid "余仓"
 msgstr "Position left"
+
+#. placeholder {0}: blindTexts(item.ruler)
+#. placeholder {0}: blindTexts(row)
+#. placeholder {0}: blindTexts(ruler)
+#: src/panels/run-center/InstanceDetail.tsx
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+#: src/panels/run-center/watch-model.ts
+msgid "余量算不准：{0}"
+msgstr "Margin uncertain: {0}"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "你停下了这次运行"
@@ -1554,6 +1581,10 @@ msgstr "Conditions and result saved at start"
 msgid "启动时改成"
 msgstr "Changed at start"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "启动时没记下策略版本，没法核对"
+msgstr "The strategy version was not recorded at start, so it cannot be checked"
+
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "启动时的回测"
@@ -1625,10 +1656,6 @@ msgstr "the instrument is set separately"
 msgid "回到现在"
 msgstr "Back to now"
 
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "回撤也是按这个过期的价算的，可能不准"
-msgstr "The drawdown also uses this old price and may be off"
-
 #: src/panels/run-center/MonitorView.tsx
 msgid "回撤占线"
 msgstr "Drawdown vs limit"
@@ -1637,18 +1664,13 @@ msgstr "Drawdown vs limit"
 msgid "回撤占线 {percent}%"
 msgstr "Drawdown: {percent}% of limit"
 
-#. placeholder {0}: budget.unpriced.join(' / ')
-#: src/panels/run-center/instance-alerts.ts
-msgid "回撤暂时量不全：{0} 还没有浮动盈亏"
-msgstr "Drawdown is incomplete for now: no unrealized P&L yet for {0}"
+#: src/panels/run-center/watch-model.ts
+msgid "回撤没有数"
+msgstr "no drawdown figure"
 
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "回撤碰线"
 msgstr "Drawdown line hit"
-
-#: src/panels/run-center/watch-model.ts
-msgid "回撤算不出，不知道还差多少"
-msgstr "Drawdown unknown, room left unknown"
 
 #: src/panels/run-center/InstanceCell.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -2138,10 +2160,9 @@ msgstr "Canceled {0}"
 #. placeholder {0}: money(line.used)
 #. placeholder {1}: money(line.stop)
 #. placeholder {2}: usedPct(line)
-#. placeholder {3}: money(line.remaining)
 #: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "已用 {0} / {1}{unit}（{2}%），还差 {3}"
-msgstr "Used {0} / {1}{unit} ({2}%), {3} left"
+msgid "已用 {0} / {1}{unit}（{2}%）"
+msgstr "Used {0} / {1}{unit} ({2}%)"
 
 #: src/panels/run-center/watch-model.ts
 msgid "已用 {spent} / {line}（{pct}%）"
@@ -2854,8 +2875,8 @@ msgid "持仓 {0}"
 msgstr "Positions {0}"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "持仓没有价格、不知道是几点的价，或不是 U 本位，算不出还能走多少"
-msgstr "Position has no price, no price time, or is not linear; cannot tell how far price can move"
+msgid "持仓不是 U 本位，或缺合约乘数，算不出还能走多少"
+msgstr "The position is not USDT-margined or its multiplier is missing, so the remaining move cannot be computed"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "持仓量"
@@ -3287,6 +3308,10 @@ msgstr "Earlier"
 msgid "更晚"
 msgstr "Later"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "有 {waitingUp} 个要处理，点这里排到前面"
+msgstr "{waitingUp} need attention, click to move to top"
+
 #: src/panels/run-center/instance-alerts.ts
 #: src/panels/run-center/InstancePositions.tsx
 msgid "有仓位，没记在本实例名下"
@@ -3415,6 +3440,10 @@ msgstr "Local service has no external engine configured"
 #: src/panels/run-center/watch-model.ts
 msgid "本机服务的回撤线"
 msgstr "Local service drawdown line"
+
+#: src/panels/run-center/watch-model.ts
+msgid "本机的额度档案读不出来"
+msgstr "the local budget file cannot be read"
 
 #: src/panels/run-center/Channels.tsx
 msgid "机器人开了签名校验才要填"
@@ -3946,6 +3975,10 @@ msgstr "Slippage bp"
 msgid "版本 {version}"
 msgstr "Version {version}"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "版本没核对"
+msgstr "Version unchecked"
+
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
@@ -4214,6 +4247,11 @@ msgstr "Waiting for you to claim a position"
 msgid "等信号"
 msgstr "Waiting for signal"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+#: src/panels/run-center/watch-model.ts
+msgid "等引擎报账户"
+msgstr "waiting for the engine to report its account"
+
 #: src/panels/run-center/strategy/analysis.ts
 msgid "等确认过期"
 msgstr "expired awaiting review"
@@ -4258,6 +4296,14 @@ msgstr "Strategy resumed"
 msgid "策略报错"
 msgstr "Strategy error"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "策略版本变了"
+msgstr "Version changed"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "策略版本变了，跟启动时不同"
+msgstr "The strategy version changed since start"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "策略状态待核实"
 msgstr "Strategy status unconfirmed"
@@ -4280,7 +4326,6 @@ msgstr "Strategy errors"
 msgid "签名密钥（可选）"
 msgstr "Signing key (optional)"
 
-#: src/panels/run-center/risk/DrawdownRulers.tsx
 #: src/panels/run-center/watch-model.ts
 msgid "算不出"
 msgstr "Cannot tell"
@@ -5119,6 +5164,14 @@ msgstr "Limits {id}"
 #: src/panels/run-center/run-center-model.ts
 msgid "限额和回撤线存不下，策略没有启动。先修好或移走本机的额度档案、重启界面服务，再来启动。原因：{message}"
 msgstr "The limits and the drawdown line cannot be saved, so the strategy was not started. Fix or move the budget file on this machine, restart the interface service, then start again. Reason: {message}"
+
+#: src/panels/run-center/instance-alerts.ts
+msgid "限额没落实，已暂停"
+msgstr "Limits not in place, paused"
+
+#: src/panels/run-center/instance-alerts.ts
+msgid "限额没落实，还没停下"
+msgstr "Limits not in place, not halted yet"
 
 #: src/panels/run-center/Channels.tsx
 msgid "隐藏"

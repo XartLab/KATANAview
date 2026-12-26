@@ -33,13 +33,24 @@ export function tripJourney(
 ): JourneyPhase[] {
   const { trip } = trade
   const currency = trip.pnlCurrency
-  const fills = new Map(uniqueFills(instance.fills).flatMap((fill) => (fill.ledgerId ? [[fill.ledgerId, fill]] : [])))
+  const fills = new Map(
+    uniqueFills(instance.fills.filter((fill) => fill.instrumentId === trip.instrument)).flatMap((fill) =>
+      fill.ledgerId ? [[fill.ledgerId, fill]] : [],
+    ),
+  )
   const byTime = (lines: JourneyLine[]) => lines.sort((a, b) => (a.time ?? Infinity) - (b.time ?? Infinity))
 
   const phase = (id: JourneyPhase['id'], label: string): JourneyPhase => {
     const steps = trip.steps.filter((step) => step.effect === id)
     const orderIds = new Set(steps.flatMap((step) => fills.get(step.fillId)?.clientOrderId ?? []))
-    const trace = audit.filter((row) => row.clientOrderId && orderIds.has(row.clientOrderId))
+    const trace = audit.filter(
+      (row) =>
+        row.clientOrderId &&
+        orderIds.has(row.clientOrderId) &&
+        row.instrumentId === trip.instrument &&
+        row.accountId === trip.accountId &&
+        (row.instanceId === undefined || row.instanceId === instance.id),
+    )
 
     const orderLines = byTime([
       ...instance.orders

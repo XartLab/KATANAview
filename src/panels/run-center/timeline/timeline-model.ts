@@ -128,11 +128,11 @@ export function blockName(kind: BlockKind): string {
   }
 }
 
-/** 时长：最多写两级，不到一分钟写秒。 */
+/** 时长：最多写两级，不到两分钟写秒。 */
 export function durationText(ms: number): string {
   if (ms < 1000) return t`不到 1 秒`
   const seconds = Math.round(ms / 1000)
-  if (seconds < 60) return t`${seconds} 秒`
+  if (seconds < 120) return t`${seconds} 秒`
   const minutes = Math.round(seconds / 60)
   if (minutes < 60) return t`${minutes} 分`
   const [hours, rest] = [Math.floor(minutes / 60), minutes % 60]

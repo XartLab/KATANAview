@@ -453,6 +453,53 @@ describe('记录跟着人改，别的时候一直管着', () => {
     expect(demand(disk)?.maxNotional).toBe('300')
   })
 
+  it('叫不停：限额没落实一直写在视图里，停住了也还写着差哪项；补齐才没有', async () => {
+    const { disk } = await started()
+    fake.ack = { mode: 'fail', message: 'busy' }
+    push(caps(null))
+    const again = await connect(disk)
+    const missing = [{ field: 'maxNotional', required: '500', actual: null }]
+    await until(() => pauses() > 0)
+    expect(again.sol()?.state).toBe('running')
+    expect(again.latest().budgets[ID]?.limitsMissing).toEqual(missing)
+    fake.ack = { mode: 'ok' }
+    ahead = 1000
+    push(caps(null))
+    await until(() => again.sol()?.state === 'paused')
+    expect(again.latest().budgets[ID]?.limitsMissing).toEqual(missing)
+    push(caps('500'))
+    await until(() => again.sol()?.ownLimits?.maxNotional === '500')
+    expect(again.latest().budgets[ID]?.limitsMissing).toBeUndefined()
+  })
+
+  it('重启后还没报账户：不把存着的回撤线、凭据当成它的，写明在等账户；账户忽然不报时碰线照样叫停', async () => {
+    const { disk, latest } = await started()
+    const gone = { account_id: null, balances: [] }
+    const other = { ...fake.instances.at(-1)!, symbols: ['ETH-USDT-SWAP.OKX'] }
+    const before = fake.instances
+    fake.push(bridgeFrame({ interventions: undefined, account: gone, instances: [other] }))
+    await until(() => latest().snapshot?.account.accountId === null)
+    expect(latest().budgets[ID]).toMatchObject({ budget: null, unknown: 'account' })
+    const again = await connect(disk)
+    expect(again.latest().budgets[ID]).toMatchObject({ budget: null, drawdown: null, unknown: 'account' })
+    expect(again.latest().budgets[ID]).not.toHaveProperty('launch')
+    fake.push(bridgeFrame({ interventions: undefined, instances: before }))
+    await until(() => again.latest().budgets[ID]?.budget?.drawdownStop === '100')
+    expect(again.latest().budgets[ID]?.unknown).toBeUndefined()
+    // 这条连接认过账户了：之后哪一帧没报，要求照样管着
+    const count = pauses()
+    const loose = before.map((item) => (item.id === ID ? { ...item, ...caps(null) } : item))
+    fake.push(bridgeFrame({ interventions: undefined, account: gone, instances: loose }))
+    await until(() => pauses() > count)
+  })
+
+  it('存档读不出来：写明不知道，不写成没设', async () => {
+    const { disk } = await started()
+    disk.broken = true
+    const again = await connect(disk)
+    expect(again.latest().budgets[ID]).toMatchObject({ budget: null, unknown: 'archive' })
+  })
+
   it('同一条连接里账户忽然不报了：不删同名的，要求还在', async () => {
     const { bridge, disk, latest, sol } = await started()
     await bridge.instance('stop', ID)

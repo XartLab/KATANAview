@@ -178,7 +178,7 @@ export type EngineOrderRejectRecord = {
   clientOrderId: string
   check: EngineOrderCheck
   reason: string
-  /** 被拒的下单帧自己带的品种和价位（限价取 price，止损取 stop_price）；市价单、改单、撤单没有价位，改单、撤单也没有品种。 */
+  /** 被拒的下单帧自己带的品种和价位（限价取 price，止损取 stop_price），市价单没有价位。改单的帧没有品种，改了价位的从快照里查原单补上；查不到、没改价位和撤单的两样都不带。 */
   instrumentId?: string
   price?: string
 }

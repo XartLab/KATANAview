@@ -169,8 +169,10 @@ export function createBudgetFileStorage(path: string): BudgetStorage {
 }
 
 export type InstanceBudgets = {
-  /** 每个有额度记录的实例的状态（界面用）；传入眼下的墙钟，到点的放宽先换上。 */
-  states(): Record<string, EngineBudgetState>
+  /** 每个有额度记录的实例的状态（界面用），到点的放宽先换上。账户没报时不给存着的，快照里的实例都写明不知道。 */
+  states(snapshot: EngineSnapshot | null): Record<string, EngineBudgetState>
+  /** 记着回撤碰线叫停的实例；不管这一帧报没报账户，拦单要用。 */
+  riskPaused(id: string): boolean
   set(id: string, budget: InstanceBudget): EngineBudgetResult
   /** 发启动指令之前把要求的限额写进存档。写成是 null，写不成是原因（那就不能启动）。 */
   begin(start: StartRow): string | null
@@ -404,19 +406,36 @@ export function createInstanceBudgets({
     demands = demands.map((row) => {
       const found = snapshot.instances.find((item) => item.id === row.id)
       const running = found !== undefined && found.state !== 'stopped'
+      const fresh = arriving.has(row.id)
       // 已停止的那行可能是同名的旧实例，新的还没报上来
       if (running) arriving.delete(row.id)
       if (!row.launch || arriving.has(row.id)) return row
       if (!found || !isLaunchOf(row.launch, found) || (running && row.ended)) return { ...row, launch: null }
+      // 服务亲眼看着它起来的才记版本；记过的不改，引擎换了版本界面拿它比得出来
+      if (running && fresh && row.launch.version === undefined)
+        return { ...row, launch: { ...row.launch, version: found.catalogVersion } }
       return running || row.ended ? row : { ...row, ended: true }
     })
   }
   const entry = (id: string): Stored => instances.get(id) ?? { record: EMPTY_BUDGET, riskPaused: null }
 
+  const ready = () => scope === null || (scoped && reported)
+  const gaps = (id: string, instance: EngineInstance | undefined): EngineLimitGap[] => {
+    const row = demands.find((item) => item.id === id)
+    return row ? demandGaps(row.demand, instance?.ownLimits, instances.get(id)?.record.budget ?? null) : []
+  }
+
   return {
-    states() {
+    riskPaused: (id) => !!instances.get(id)?.riskPaused,
+    states(snapshot) {
       const at = now()
       const out: Record<string, EngineBudgetState> = {}
+      const why = unreadable !== null ? 'archive' : ready() ? null : 'account'
+      if (why !== null) {
+        for (const { id } of snapshot?.instances ?? [])
+          out[id] = { budget: null, pending: null, drawdown: null, riskPaused: null, unpriced: [], unknown: why }
+        return out
+      }
       const ids = new Set([...instances.keys(), ...drawdowns.keys()])
       for (const id of ids) {
         const { record: raw, riskPaused } = entry(id)
@@ -433,9 +452,11 @@ export function createInstanceBudgets({
           drawdown: drawdowns.get(id) ?? null,
           riskPaused,
           unpriced: missing.get(id)?.overdue ? missing.get(id)!.unpriced : [],
-          // 存档读不出来时不知道有没有，不说「没有」
-          ...(unreadable === null ? { launch: demands.find((row) => row.id === id)?.launch ?? null } : {}),
+          launch: demands.find((row) => row.id === id)?.launch ?? null,
         }
+        const seen = snapshot?.instances.find((item) => item.id === id)
+        const short = seen ? gaps(id, seen) : []
+        if (short.length > 0) out[id].limitsMissing = short
       }
       return out
     },
@@ -457,7 +478,7 @@ export function createInstanceBudgets({
       if (same.length === 0) return null
       return same.some((row) => refused.has(row)) ? 'refused' : 'unanswered'
     },
-    ready: () => scope === null || (scoped && reported),
+    ready,
     birthOf: (id) => births.get(id),
     recognize(snapshot) {
       if (unreadable !== null) {
@@ -491,10 +512,7 @@ export function createInstanceBudgets({
       save()
       return true
     },
-    gaps(id, instance) {
-      const row = demands.find((item) => item.id === id)
-      return row ? demandGaps(row.demand, instance?.ownLimits, instances.get(id)?.record.budget ?? null) : []
-    },
+    gaps,
     demandOf: (id) => demands.find((row) => row.id === id)?.demand ?? null,
     propose(id, values) {
       if (Object.keys(values).length === 0 || !demands.some((row) => row.id === id)) return null

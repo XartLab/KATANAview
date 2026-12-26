@@ -46,6 +46,17 @@ const order = (clientOrderId: string, side: string, patch = {}) =>
     ...patch,
   }) as never
 
+/** 台账追踪出来的一行：账户、品种、实例都齐。 */
+const traced = (
+  row: Pick<AuditRow, 'id' | 'time' | 'label' | 'detail' | 'clientOrderId' | 'stage'>,
+  patch = {},
+): AuditRow => ({
+  ...row,
+  accountId: trip.accountId,
+  instrumentId: trip.instrument,
+  instanceId: 'x',
+  ...patch,
+})
 const instance = (patch: Partial<StrategyInstance>): StrategyInstance =>
   ({
     id: 'x',
@@ -58,11 +69,26 @@ const instance = (patch: Partial<StrategyInstance>): StrategyInstance =>
   }) as unknown as StrategyInstance
 
 describe('一笔交易的经过', () => {
+  it('别的账户、品种、实例的同号单不混进来', () => {
+    const base = { id: 'm', time: 900, label: '确认', detail: '本单', clientOrderId: 'o1', stage: 'venue' } as const
+    const audit = [
+      traced(base),
+      traced({ ...base, detail: '别的账户' }, { accountId: 'other' }),
+      traced({ ...base, detail: '别的品种' }, { instrumentId: 'ETH' }),
+      traced({ ...base, detail: '别的实例' }, { instanceId: 'y' }),
+      traced({ ...base, detail: '没写品种' }, { instrumentId: undefined }),
+    ]
+    const other = { ...engineFill('t-9', 'l1', 'o9', 'BUY'), instrumentId: 'ETH' }
+    const fills = [other, engineFill('t-1', 'l1', 'o1', 'BUY')]
+    const [open] = tripJourney(trade, instance({ fills }), audit, new Map<BoardFill, FillCost>())
+    expect(open!.stages[0]!.lines.map((line) => line.detail)).toEqual(['本单'])
+  })
+
   it('开仓、平仓分两段，各写下单、成交、入账；单子类型、入账多少钱都说成话', () => {
     const audit: AuditRow[] = [
-      { id: 't1', time: 900, label: '策略要求下单', detail: 'x', clientOrderId: 'o1', stage: 'intent' },
-      { id: 't2', time: 950, label: '下单前检查', detail: '放行', clientOrderId: 'o1', stage: 'gate' },
-      { id: 't3', time: 6000, label: '入账', detail: '1 笔', clientOrderId: 'o2', stage: 'ledger' },
+      traced({ id: 't1', time: 900, label: '策略要求下单', detail: 'x', clientOrderId: 'o1', stage: 'intent' }),
+      traced({ id: 't2', time: 950, label: '下单前检查', detail: '放行', clientOrderId: 'o1', stage: 'gate' }),
+      traced({ id: 't3', time: 6000, label: '入账', detail: '1 笔', clientOrderId: 'o2', stage: 'ledger' }),
     ]
     const phases = tripJourney(
       trade,
