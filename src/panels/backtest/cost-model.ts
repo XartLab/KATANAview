@@ -15,20 +15,30 @@ const STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 10_000]
 const EDGES = [...STEPS.map((edge) => -edge).reverse(), 0, ...STEPS]
 
 /** 分布的一格：from ≤ 每边毛利 < to；两头的格收下所有更远的。 */
-export type CostBin = { from: number; to: number; count: number }
+export type CostBin = { from: number; to: number; count: number; /** 其中不够付自己成本的几笔。 */ lost: number }
 
 /**
  * 每边毛利的分布。格子近 0 处密、远处疏（1、2、5、10……bp）：成本只有几 bp，等宽的格会把它挤成一条缝。
  * 至少画到 −5 和 reach（滑块能拨到的最大成本），线不会跑出图。
  */
-export function costBins(edges: readonly number[], reach: number): CostBin[] {
+export function costBins(trades: readonly { edge: number; cost: number }[], reach: number): CostBin[] {
+  const edges = trades.map((trade) => trade.edge)
   const low = edges.reduce((least, value) => Math.min(least, value), -5)
   const high = edges.reduce((most, value) => Math.max(most, value), Math.max(20, reach))
   const start = Math.max(0, EDGES.findIndex((edge) => edge > low) - 1)
   const above = EDGES.findIndex((edge) => edge >= high)
   const end = above < 0 ? EDGES.length - 1 : above
-  const bins = EDGES.slice(start, end).map((from, index) => ({ from, to: EDGES[start + index + 1]!, count: 0 }))
-  for (const value of edges) bins[binOf(bins, value)]!.count++
+  const bins = EDGES.slice(start, end).map((from, index) => ({
+    from,
+    to: EDGES[start + index + 1]!,
+    count: 0,
+    lost: 0,
+  }))
+  for (const { edge, cost } of trades) {
+    const bin = bins[binOf(bins, edge)]!
+    bin.count++
+    if (edge < cost) bin.lost++
+  }
   return bins
 }
 

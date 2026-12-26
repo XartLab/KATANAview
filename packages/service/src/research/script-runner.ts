@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Worker } from 'node:worker_threads'
-import type { StrategyResult, StrategySettings } from '@katanaview/execution/strategy'
+import type { BacktestOutcome, BacktestSettings, BreakEven } from '@katanaview/execution/backtest'
 import type { SegmentBasis, SegmentStats } from '@katanaview/market/backtest-stats'
 import type { StrategyIntent } from '@katanaview/script'
 
@@ -9,6 +9,10 @@ import type { StrategyIntent } from '@katanaview/script'
 
 /** 一次运行的上限：同决策记录 0036 浏览器里的 2 秒（10 万根 EMA 实测 19 ms，留足余量）。 */
 export const RUN_TIMEOUT = 2000
+/**
+ * 脚本跑完、开始模拟成交以后另算的上限（起步值，待定）：撮合不会死循环，只防意外。2 万根、根根调仓实测一遍 0.8 秒（2026-12-26），找平衡点要十来遍。
+ */
+export const SIMULATE_TIMEOUT = 30_000
 /** 第一次要加载编译器、编译源码：编译（不算运行）最多等这么久（起步值，待定：0036 实测编译 376 ms，冷加载编译器另算；测量票 #2017）。 */
 export const COMPILE_TIMEOUT = 30_000
 
@@ -20,9 +24,6 @@ export type StatsOptions = SegmentBasis & { split: number }
 /** ms 是脚本加模拟成交用了多久，页面拿它估剩余时间。 */
 export type RunStats = { ms: number; whole: SegmentStats; inSample: SegmentStats; outSample: SegmentStats }
 
-/** netRebalance：同向调仓按净变化量算（execution 的 net-rebalance.ts）。参数优化和成本拨杆要，图上的回测照旧。 */
-export type RunSettings = StrategySettings & { netRebalance?: boolean }
-
 /** strategy 给了：跑完脚本接着在线程里做模拟成交，交回 result（不交输出）；stats 也给了：只交回读数。 */
 export type ThreadRun = {
   id: number
@@ -30,18 +31,22 @@ export type ThreadRun = {
   bars: Float64Array
   slots: number
   inputs: Float64Array
-  strategy?: RunSettings
+  strategy?: BacktestSettings
   stats?: StatsOptions
+  /** 不要报告，只找平衡点。 */
+  breakEven?: boolean
 }
 export type ThreadReply =
-  | { type: 'started'; id: number }
+  | { type: 'started' | 'simulating'; id: number }
   | { type: 'result'; id: number; outputs: Float64Array[]; intents: StrategyIntent[] }
-  | { type: 'backtest'; id: number; result: StrategyResult }
+  | { type: 'backtest'; id: number; result: BacktestOutcome }
+  | { type: 'break-even'; id: number; breakEven: BreakEven }
   | { type: 'stats'; id: number; stats: RunStats }
   | { type: 'error'; id: number; error: string }
 
 export type ScriptRun = { ok: true; outputs: Float64Array[]; intents: StrategyIntent[] } | { ok: false; error: string }
-export type BacktestRun = { ok: true; result: StrategyResult } | { ok: false; error: string }
+export type BacktestRun = { ok: true; result: BacktestOutcome } | { ok: false; error: string }
+export type BreakEvenRun = { ok: true; breakEven: BreakEven } | { ok: false; error: string }
 
 export type StatsRun = { ok: true; stats: RunStats } | { ok: false; error: string }
 
@@ -52,7 +57,7 @@ export type ScriptRunner = {
     bars: Float64Array,
     slots: number,
     inputs: Float64Array,
-    strategy: RunSettings,
+    strategy: BacktestSettings,
   ): Promise<BacktestRun>
   /** 跟 backtest 同一次运行，只交回读数。 */
   stats(
@@ -60,16 +65,28 @@ export type ScriptRunner = {
     bars: Float64Array,
     slots: number,
     inputs: Float64Array,
-    strategy: RunSettings,
+    strategy: BacktestSettings,
     stats: StatsOptions,
   ): Promise<StatsRun>
+  /** 平衡点（backtest-run.ts 的 findBreakEven）。要跑好几遍，用另一个线程，不挡后面的回测；signal 中止就结束它。 */
+  breakEven(
+    source: string,
+    bars: Float64Array,
+    slots: number,
+    inputs: Float64Array,
+    strategy: BacktestSettings,
+    signal: AbortSignal,
+  ): Promise<BreakEvenRun>
   close(): Promise<void>
 }
 
 type Settled = { ok: true; reply: ThreadReply } | { ok: false; error: string }
 type Pending = { resolve: (result: Settled) => void; timer: ReturnType<typeof setTimeout> }
 
-export function createScriptRunner(options: { runTimeout?: number; compileTimeout?: number } = {}): ScriptRunner {
+type RunnerOptions = { runTimeout?: number; compileTimeout?: number }
+
+/** 一个线程和排着它的活。 */
+function createThread(options: RunnerOptions) {
   const runTimeout = options.runTimeout ?? RUN_TIMEOUT
   const compileTimeout = options.compileTimeout ?? COMPILE_TIMEOUT
   let thread: Worker | null = null
@@ -94,11 +111,12 @@ export function createScriptRunner(options: { runTimeout?: number; compileTimeou
       resourceLimits: { maxOldGenerationSizeMb: THREAD_HEAP_MB },
     })
     created.on('message', (message: ThreadReply) => {
-      if (message.type === 'started') {
+      if (message.type === 'started' || message.type === 'simulating') {
         const item = pending.get(message.id)
         if (!item) return
+        const limit = message.type === 'started' ? runTimeout : SIMULATE_TIMEOUT
         clearTimeout(item.timer)
-        item.timer = setTimeout(() => kill(`timeout: ran over ${runTimeout} ms`), runTimeout)
+        item.timer = setTimeout(() => kill(`timeout: ran over ${limit} ms`), limit)
       } else if (message.type === 'error') settle(message.id, { ok: false, error: message.error })
       else settle(message.id, { ok: true, reply: message })
     })
@@ -122,6 +140,21 @@ export function createScriptRunner(options: { runTimeout?: number; compileTimeou
     })
 
   return {
+    send,
+    close: async () => {
+      const current = thread
+      thread = null
+      for (const id of pending.keys()) settle(id, { ok: false, error: 'closed' })
+      await current?.terminate()
+    },
+  }
+}
+
+export function createScriptRunner(options: RunnerOptions = {}): ScriptRunner {
+  const main = createThread(options)
+  const { send } = main
+  let side: ReturnType<typeof createThread> | null = null
+  return {
     run: async (source, bars, slots, inputs) => {
       const settled = await send({ source, bars, slots, inputs })
       if (!settled.ok) return settled
@@ -143,11 +176,22 @@ export function createScriptRunner(options: { runTimeout?: number; compileTimeou
         ? { ok: true, stats: settled.reply.stats }
         : { ok: false, error: 'unexpected reply' }
     },
+    breakEven: async (source, bars, slots, inputs, strategy, signal) => {
+      const runner = (side ??= createThread(options))
+      const stop = () => {
+        if (side === runner) side = null
+        void runner.close()
+      }
+      signal.addEventListener('abort', stop, { once: true })
+      const settled = await runner.send({ source, bars, slots, inputs, strategy, breakEven: true })
+      signal.removeEventListener('abort', stop)
+      if (!settled.ok) return settled
+      return settled.reply.type === 'break-even'
+        ? { ok: true, breakEven: settled.reply.breakEven }
+        : { ok: false, error: 'unexpected reply' }
+    },
     close: async () => {
-      const current = thread
-      thread = null
-      for (const id of pending.keys()) settle(id, { ok: false, error: 'closed' })
-      await current?.terminate()
+      await Promise.all([main.close(), side?.close()])
     },
   }
 }

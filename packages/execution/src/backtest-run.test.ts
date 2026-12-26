@@ -1,0 +1,239 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import { findBreakEven, runBacktest, type BacktestSettings } from './backtest-run.ts'
+import { fundingMeter, type FundingRow } from './funding.ts'
+import type { StrategyIntentInput } from './strategy-sim.ts'
+
+// 成本拨杆审查（2026-12-26）给的算例，数字照抄；还有资金费的结算规则。
+
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+const GAP = 8 * HOUR + 60_000
+
+const settings: BacktestSettings = {
+  initialCapital: 1000,
+  commissionPercent: 0,
+  slippageTicks: 0,
+  tickSize: '0.001',
+  qtyStep: '0',
+  qtyType: 'fixed',
+  qtyValue: 1,
+  netRebalance: true,
+}
+const wholeEquity = { ...settings, qtyType: 'percent_of_equity', qtyValue: 100 } as const
+/** 每根一个 [开, 收]；高低就是两头。 */
+const barsOf = (prices: [number, number][], step = HOUR) =>
+  prices.map(([open, close], index) => ({
+    time: index * step,
+    open,
+    high: Math.max(open, close),
+    low: Math.min(open, close),
+    close,
+    volume: 1e9,
+  }))
+const enter = (bar: number, qty: number | null = null): StrategyIntentInput => ({
+  bar,
+  kind: 'entry',
+  signal: 0,
+  direction: 1,
+  qty,
+})
+const close = (bar: number): StrategyIntentInput => ({ bar, kind: 'close', signal: 0 })
+/** 每 8 小时一期，rates 里没写的那几期是 0。 */
+const funded = (hours: number, rates: Record<number, number>) => ({
+  gap: GAP,
+  rows: Array.from({ length: Math.floor(hours / 8) + 1 }, (_, at) => ({
+    time: at * 8 * HOUR,
+    rate: rates[at * 8] ?? 0,
+  })),
+})
+const net = (result: { equity: number[] }) => result.equity.at(-1)! - 1000
+
+// 两笔全仓：第 2 根开盘买，第 9 根开盘卖；第 10 根开盘买，第 11 根开盘卖。
+const twoTrades = (first: [number, number], second: [number, number]) => ({
+  bars: barsOf([
+    [first[0], first[0]],
+    [first[0], first[0]],
+    ...Array.from({ length: 7 }, () => [first[0], first[0]] as [number, number]),
+    [first[1], second[0]],
+    [second[0], second[0]],
+    [second[1], second[1]],
+    [second[1], second[1]],
+  ]),
+  intents: [enter(1), close(8), enter(9), close(10)],
+})
+
+describe('资金费进权益', () => {
+  it('第一笔付掉 1%，第二笔按剩下的权益定仓：亏 0.0505，不是赚 0.05', () => {
+    const { bars, intents } = twoTrades([100, 100], [100, 101.005])
+    const result = runBacktest(bars, intents, { ...wholeEquity, funding: funded(13, { 8: 1 }) })
+    expect(result.trades[1]!.quantity).toBeCloseTo(9.9)
+    expect(net(result)).toBeCloseTo(-0.0505, 6)
+    expect(result.trades.map((trade) => trade.pnl)).toEqual([expect.closeTo(-10), expect.closeTo(9.9495)])
+  })
+
+  it('日线到期按收盘平仓：当天 8 点那一期还拿着，要付；下一天 0 点的不付', () => {
+    const bars = barsOf(
+      [
+        [100, 100],
+        [100, 100],
+        [100, 100.05],
+        [100, 100],
+      ],
+      DAY,
+    )
+    const exits = { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: 1 }
+    const result = runBacktest(bars, [enter(0)], { ...settings, exits, funding: funded(96, { 56: 0.1, 72: 5 }) })
+    expect(result.trades).toMatchObject([{ exitBar: 2, exitReason: 'max-hold', pnl: expect.closeTo(-0.05) }])
+    expect(net(result)).toBeCloseTo(-0.05)
+  })
+
+  it('同向调仓抵完以后结算：权益、每笔盈亏、逐期金额对得上', () => {
+    const bars = barsOf(Array.from({ length: 20 }, (_, at) => [100 + at, 100 + at + 1] as [number, number]))
+    const intents = [enter(0, 3), close(4), enter(4, 5), close(12), enter(12, 2), close(17)]
+    const result = runBacktest(bars, intents, { ...settings, funding: funded(20, { 8: 0.1, 16: -0.2 }) })
+    if (result.funding?.kind !== 'ok') throw new Error('缺资金费')
+    expect(result.trades).toHaveLength(1)
+    expect(result.funding.charges).toEqual([
+      { bar: 8, trade: 0, amount: expect.closeTo(-5 * 108 * 0.001) },
+      { bar: 16, trade: 0, amount: expect.closeTo(2 * 116 * 0.002) },
+    ])
+    expect(result.trades[0]!.pnl).toBeCloseTo(net(result))
+    const plain = runBacktest(bars, intents, settings)
+    expect(net(result) - net(plain)).toBeCloseTo(-0.54 + 0.464)
+  })
+
+  it('历史没盖住持仓：一期都不算，写从哪儿缺', () => {
+    const { bars, intents } = twoTrades([100, 110], [110, 120])
+    const { rows } = funded(13, { 8: 1 })
+    const result = runBacktest(bars, intents, { ...wholeEquity, funding: { gap: GAP, rows: rows.slice(1) } })
+    expect(result.funding).toEqual({ kind: 'missing', from: 8 * HOUR, need: 2 * HOUR })
+    expect(net(result)).toBeCloseTo(net(runBacktest(bars, intents, wholeEquity)))
+  })
+})
+
+describe('平衡点', () => {
+  it('按权益定仓：带着它重跑就是零，不是零成本盈亏除以成交额的 16.64bp', () => {
+    const { bars, intents } = twoTrades([100, 200], [100, 50.5])
+    const found = findBreakEven(bars, intents, wholeEquity)
+    expect(found).toMatchObject({ exact: true, fixed: false, net: expect.closeTo(10) })
+    expect(found.commission! * 100).toBeGreaterThan(20)
+    const at = (commissionPercent: number) => net(runBacktest(bars, intents, { ...wholeEquity, commissionPercent }))
+    expect(at(0.1664)).toBeCloseTo(2.4834, 1)
+    expect(at(0.2)).toBeCloseTo(0.9681, 1)
+    expect(at(found.commission!)).toBeCloseTo(0, 2)
+  })
+
+  it('数量写死就是盈亏除以成交额；不收成本也亏就没有', () => {
+    const { bars, intents } = twoTrades([100, 200], [100, 50.5])
+    const fixed = { ...settings, qtyValue: 2 }
+    expect(findBreakEven(bars, intents, fixed)).toMatchObject({
+      fixed: true,
+      commission: expect.closeTo((101 / 901) * 100),
+    })
+    const losing = twoTrades([100, 90], [100, 90])
+    expect(findBreakEven(losing.bars, losing.intents, wholeEquity)).toMatchObject({ commission: null, funding: null })
+    const paid = twoTrades([100, 100.5], [100, 100])
+    const funding = funded(13, { 8: 1 })
+    expect(findBreakEven(paid.bars, paid.intents, { ...settings, funding })).toMatchObject({
+      commission: null,
+      net: expect.closeTo(-0.5),
+      funding: expect.closeTo(-1),
+    })
+  })
+
+  it('数量取整让盈亏跳过零：写不精确，给出还没亏的那一头', () => {
+    // 第一笔剩 901，第二笔 225 一手买 4 手要 900：手续费一过 1 块就只买得起 3 手，盈亏从 +3 跳到负。
+    const { bars, intents } = twoTrades([100, 90.1], [225, 251])
+    const stepped = { ...wholeEquity, qtyStep: '1' }
+    const found = findBreakEven(bars, intents, stepped)
+    expect(found).toMatchObject({ exact: false, commission: expect.closeTo(100 / 1901, 3) })
+    const at = (commissionPercent: number) => net(runBacktest(bars, intents, { ...stepped, commissionPercent }))
+    expect(at(found.commission!)).toBeGreaterThan(2)
+    expect(at(found.commission! + 0.001)).toBeLessThan(-20)
+  })
+})
+
+describe('本金亏光（#3219）', () => {
+  it('停在亏光的那一根，后面不再开仓：亏 120，不是赚 20', () => {
+    const { bars, intents } = twoTrades([100, 40], [40, 110])
+    const result = runBacktest(bars, intents, { ...settings, initialCapital: 100, qtyValue: 2 })
+    expect(result).toMatchObject({ ruined: 9, trades: [{ open: false, pnl: expect.closeTo(-120) }] })
+    expect(result.equity.slice(9)).toEqual([-20, -20, -20, -20])
+  })
+
+  it('还拿着就亏光：按那根的收盘价平掉，不等它涨回来', () => {
+    const bars = barsOf([
+      [100, 100],
+      [100, 100],
+      [90, 40],
+      [40, 300],
+    ])
+    const result = runBacktest(bars, [enter(0)], { ...settings, initialCapital: 100, qtyValue: 2 })
+    expect(result).toMatchObject({ ruined: 2, trades: [{ exitReason: 'ruined', exitPrice: 40, open: false }] })
+    expect(result.equity).toEqual([100, 100, -20, -20])
+  })
+
+  it('没亏光：没有这一项，也不改结果', () => {
+    const { bars, intents } = twoTrades([100, 90], [90, 80])
+    expect(runBacktest(bars, intents, settings)).not.toHaveProperty('ruined')
+  })
+})
+
+describe('结算规则', () => {
+  const bars = Array.from({ length: 48 }, (_, index) => ({ time: index * HOUR, open: 100 + index }))
+  const rows: FundingRow[] = [0, 8, 16, 24, 32, 40, 48].map((hour) => ({ time: hour * HOUR, rate: 0.01 }))
+  const run = (fills: [hour: number, qty: number, trade?: number][], history = rows) => {
+    const meter = fundingMeter(bars, { rows: history, gap: GAP })
+    for (const [hour, qty, trade = 0] of fills) {
+      meter.settle(hour * HOUR)
+      meter.fill(trade, qty, hour * HOUR)
+    }
+    meter.settle(48 * HOUR - 1)
+    return meter.finish(48 * HOUR)
+  }
+
+  it('多头付、空头收；结算那一刻才进场的不付，才平仓的照付', () => {
+    expect(
+      run([
+        [8, 2],
+        [24, -2],
+        [25, -1, 1],
+        [33, 1, 1],
+      ]),
+    ).toEqual({
+      kind: 'ok',
+      charges: [
+        { bar: 16, trade: 0, amount: expect.closeTo(-2 * 116 * 0.0001) },
+        { bar: 24, trade: 0, amount: expect.closeTo(-2 * 124 * 0.0001) },
+        { bar: 32, trade: 1, amount: expect.closeTo(132 * 0.0001) },
+      ],
+    })
+  })
+
+  it('历史从持仓中途才开始、中间漏一期、末尾没到：都算缺，不当 0', () => {
+    const held: [number, number][] = [[1, 1]]
+    expect(run(held, rows.slice(2))).toEqual({ kind: 'missing', from: 16 * HOUR, need: HOUR })
+    expect(
+      run(
+        held,
+        rows.filter((_, at) => at !== 2),
+      ).kind,
+    ).toBe('missing')
+    expect(run(held, rows.slice(0, 5)).kind).toBe('missing')
+    expect(run(held, [])).toEqual({ kind: 'missing', from: null, need: HOUR })
+  })
+
+  it('没盖住的那段空着仓就不算缺', () => {
+    expect(
+      run(
+        [
+          [17, 1],
+          [26, -1],
+        ],
+        rows.slice(2, 5),
+      ),
+    ).toMatchObject({ kind: 'ok', charges: [{ bar: 24 }] })
+    expect(run([], [])).toEqual({ kind: 'ok', charges: [] })
+  })
+})

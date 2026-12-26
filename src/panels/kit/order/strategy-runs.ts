@@ -72,6 +72,8 @@ export type StrategyRun = {
   /** 内置示例策略在指标库里的中文显示名（跟界面语言走，读时再翻）；用户改过的脚本没有，用 title。 */
   titleMessage?: MessageDescriptor
   initialCapital: number
+  /** 脚本声明里没填手续费（请求里按 0 发）；明写 0 的不算。 */
+  commissionUnset?: boolean
   signals: readonly string[]
   /** 跑的那段 K 线每根的开盘时刻（权益曲线的横轴）。 */
   times: readonly number[]

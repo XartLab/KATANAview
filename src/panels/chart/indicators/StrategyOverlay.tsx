@@ -99,6 +99,7 @@ export function StrategyOverlay({
           bars,
           strategy: {
             ...definition.strategy,
+            commission_percent: definition.strategy.commission_percent ?? 0,
             slippage_ticks: slippageTicks ?? definition.strategy.slippage_ticks,
           },
           tickSize: tick,
@@ -119,6 +120,7 @@ export function StrategyOverlay({
           // 内置示例（脚本没被改过）用指标库里的中文名；用户改过的脚本用它声明的标题。
           titleMessage: exampleTitle(layer.script),
           initialCapital: definition.strategy.initial_capital,
+          commissionUnset: definition.strategy.commission_percent === null,
           signals: definition.strategy.signals,
           times,
           prices,

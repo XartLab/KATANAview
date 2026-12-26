@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { PnlText } from '@katana-ui/react/quotes'
 import { useLingui } from '@lingui/react/macro'
-import { formatDate, formatDateTime } from '../../time/format'
+import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { Slider } from '../../ui/Slider'
@@ -16,7 +16,17 @@ import '../../styles/cost-lever.css'
 
 export function CostHead({ lever, onOptimize }: { lever: CostLever; onOptimize: () => void }) {
   const { t } = useLingui()
-  const zone = useDisplayZone()
+  // 不收成本也不赚：是毛利就亏，还是被资金费吃光。
+  const noBreakEven = ({ net, funding }: { net: number; funding: number | null }) => {
+    const gross = net - (funding ?? 0)
+    const loss = money(-gross)
+    const afterFunding = money(-net)
+    return gross > 0
+      ? t`手续费和滑点一分不收，付完资金费也亏 ${afterFunding}，费率再低也回不了本。`
+      : gross < 0
+        ? t`不算成本就已经亏 ${loss}，费率再低也回不了本。`
+        : t`不算成本刚好不赚不亏，收一点成本就亏。`
+  }
   const failed = typeof lever.state === 'object' && (
     <span className="kc-cost-state" role="alert">
       {lever.ready
@@ -31,30 +41,29 @@ export function CostHead({ lever, onOptimize }: { lever: CostLever; onOptimize: 
         {failed}
       </section>
     )
-  const { view, costs, tick, funding, fundingOn, commissionMax, slippageScale: scale } = lever
-  const { breakEven, verdict } = view
+  const { view, costs, tick, funding, fundingOn, breakEven, commissionMax, slippageScale: scale } = lever
   const cost = view.commissionBp + view.slippageBp
-  if (verdict === 'idle')
+  if (view.turnover <= 0)
     return (
       <section className="kc-cost" aria-label={t`成本拨杆`}>
         <p className="kc-cost-answer">{t`这段行情没有成交，没有成本可算。`}</p>
       </section>
     )
-  const loss = money(-view.gross)
-  const afterFunding = money(-(view.gross + (view.funding ?? 0)))
-  // 撮合不管钱够不够（#3219）：本金亏光以后的盈亏不能当真，写明从哪儿开始。
-  const ruined = view.equity.findIndex((value) => value <= 0)
-  const ruinedAt = ruined < 0 ? '' : formatDateTime(lever.base.run.times[ruined]!, zone)
+  const at = typeof breakEven === 'object' && breakEven.at !== null ? breakEven : null
+  const point = at && (at.about ? t`约 ${bp(at.at!)}` : bp(at.at!))
+  // 重跑过的看净盈亏正负，免得差一点点时这句话和旁边的数打架；估算时按成本比。
+  const losing = at && (lever.exact ? view.net < 0 : cost > at.at!)
+  const away = at && bp(Math.abs(cost - at.at!))
   const answer =
-    breakEven === null
-      ? verdict === 'gross-loss'
-        ? view.gross < 0
-          ? t`不算成本就已经亏 ${loss}，费率再低也回不了本。`
-          : t`不算成本刚好不赚不亏，收一点成本就亏。`
-        : t`手续费和滑点一分不收，付完资金费也亏 ${afterFunding}，费率再低也回不了本。`
-      : cost > breakEven
-        ? t`每边成本要低于 ${bp(breakEven)} 才不亏，现在多了 ${bp(cost - breakEven)}。`
-        : t`每边成本涨到 ${bp(breakEven)} 才开始亏，现在还差 ${bp(breakEven - cost)}。`
+    breakEven === 'loading'
+      ? t`正在找平衡点。`
+      : breakEven === 'failed'
+        ? t`平衡点没算出来。`
+        : at
+          ? losing
+            ? t`每边成本要低于 ${point} 才不亏，现在多了 ${away}。`
+            : t`每边成本涨到 ${point} 才开始亏，现在还差 ${away}。`
+          : noBreakEven(breakEven)
   return (
     <section className="kc-cost" aria-label={t`成本拨杆`} data-cost-state={lever.exact ? 'exact' : 'estimate'}>
       <div className="kc-cost-top">
@@ -64,11 +73,12 @@ export function CostHead({ lever, onOptimize }: { lever: CostLever; onOptimize: 
         <span
           data-cost="break-even"
           title={t({
-            message: '平衡点 =（毛利 + 资金费）÷ 成交额。每边是一次买或一次卖，1bp 是万分之一，一买一卖要付两次。',
+            message:
+              '每边成本涨到这个数，重跑一遍盈亏正好是零。按成本全是手续费找；写「约」的，成交数量会随成本变，换成滑点会差一点。每边是一次买或一次卖，1bp 是万分之一。',
             context: 'tooltip',
           })}
         >
-          {t`平衡点`} <b>{breakEven === null ? t`没有` : bp(breakEven)}</b>
+          {t`平衡点`} <b>{typeof breakEven === 'string' ? '…' : (point ?? t`没有`)}</b>
         </span>
         <span data-cost="current">
           {t`现在`} <b>{bp(cost)}</b>
@@ -107,11 +117,6 @@ export function CostHead({ lever, onOptimize }: { lever: CostLever; onOptimize: 
       <p className="kc-cost-answer" data-cost="answer" aria-live="polite">
         {answer}
       </p>
-      {ruined >= 0 && (
-        <p className="kc-cost-answer" data-cost="ruined">
-          {t`按这个成本，本金到 ${ruinedAt} 就亏光了，后面的盈亏是假设还有钱继续交易算的。`}
-        </p>
-      )}
       <div className="kc-cost-sliders">
         <label>
           <span>{t`手续费`}</span>

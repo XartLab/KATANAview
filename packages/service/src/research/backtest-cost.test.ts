@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { netRebalance } from '@katanaview/execution/net-rebalance'
-import { simulateStrategy, type StrategyIntentInput, type StrategySettings } from '@katanaview/execution/strategy'
+import { runBacktest, type BacktestSettings } from '@katanaview/execution/backtest'
+import type { StrategyIntentInput } from '@katanaview/execution/strategy'
 import { costView, type CostLevel } from '@katanaview/market/backtest-cost'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -28,7 +28,8 @@ const close = (bar: number): StrategyIntentInput => ({ bar, kind: 'close', signa
 // 数量写死，所以换成本不会换数量，估算该跟重跑分毫不差。第 3、5 根是同向调仓（先平再开）。
 const intents = [enter(0, 3), close(2), enter(2, 5), close(4), enter(4, 2), close(6), enter(7, 4, -1), close(9)]
 const run = (cost: CostLevel, takeProfitPercent: number | null = null) => {
-  const settings: StrategySettings = {
+  const settings: BacktestSettings = {
+    netRebalance: true,
     initialCapital: 10_000,
     commissionPercent: cost.commission,
     slippageTicks: cost.slippage,
@@ -38,11 +39,11 @@ const run = (cost: CostLevel, takeProfitPercent: number | null = null) => {
     qtyValue: 1,
     ...(takeProfitPercent === null ? {} : { exits: { stopLossPercent: null, takeProfitPercent, maxHoldDays: null } }),
   }
-  return netRebalance(bars, simulateStrategy(bars, intents, settings), settings, intents)
+  return runBacktest(bars, intents, settings)
 }
 const NONE = { commission: 0, slippage: 0 }
 const view = (was: CostLevel, now: CostLevel, takeProfit: number | null = null) =>
-  costView(run(was, takeProfit), { initialCapital: 10_000, tick: 0.01, was, now, funding: null })
+  costView({ ...run(was, takeProfit), charges: [] }, { initialCapital: 10_000, tick: 0.01, was, now, funding: false })
 
 describe('换一档成本', () => {
   const agree = (was: CostLevel, now: CostLevel, takeProfit: number | null) => {
@@ -73,12 +74,5 @@ describe('换一档成本', () => {
   it('同向调仓只按差额算成交额：3 → 5 → 2 不是全平再全开', () => {
     const { turnover } = view(NONE, NONE)
     expect(turnover).toBeCloseTo(3 * 101 + 2 * 110 + 3 * 103 + 2 * 104 + 4 * (109 + 101), 0)
-  })
-
-  it('把平衡点当手续费再跑一遍，净盈亏是 0', () => {
-    const { breakEven, verdict } = view(NONE, { commission: 0.05, slippage: 3 })
-    expect(verdict).toBe('ok')
-    const at = { commission: breakEven! / 100, slippage: 0 }
-    expect(run(at).equity.at(-1)! - 10_000).toBeCloseTo(0, 6)
   })
 })

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parentPort } from 'node:worker_threads'
-import { netRebalance } from '@katanaview/execution/net-rebalance'
-import { simulateStrategy, type StrategyBar } from '@katanaview/execution/strategy'
+import { findBreakEven, runBacktest } from '@katanaview/execution/backtest'
+import type { StrategyBar } from '@katanaview/execution/strategy'
 import { segmentStats } from '@katanaview/market/backtest-stats'
 import { BAR_FIELDS, type StrategyIntent } from '@katanaview/script'
 import type { ThreadReply, ThreadRun } from './script-runner.ts'
@@ -50,8 +50,10 @@ port.on('message', async (job: ThreadRun) => {
       const [time, open, high, low, close, volume] = job.bars.subarray(at, at + BAR_FIELDS)
       bars.push({ time: time!, open: open!, high: high!, low: low!, close: close!, volume: volume! })
     }
-    const simulated = simulateStrategy(bars, intents, job.strategy)
-    const result = job.strategy.netRebalance ? netRebalance(bars, simulated, job.strategy, intents) : simulated
+    reply({ type: 'simulating', id: job.id })
+    if (job.breakEven)
+      return reply({ type: 'break-even', id: job.id, breakEven: findBreakEven(bars, intents, job.strategy) })
+    const result = runBacktest(bars, intents, job.strategy)
     if (!job.stats) return reply({ type: 'backtest', id: job.id, result })
     const { split, ...basis } = job.stats
     const run = {

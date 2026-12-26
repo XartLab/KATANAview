@@ -472,6 +472,11 @@ msgstr "All"
 msgid "全部交易"
 msgstr "All trades"
 
+#: src/panels/backtest/CostBreakdown.tsx
+msgctxt "tooltip"
+msgid "全部成交额平均下来的每边成本。每笔够不够付，按它自己的成本算。"
+msgstr "Average cost per side across all traded value. Whether a trade covers its cost is judged on that trade's own cost."
+
 #: src/panels/backtest/TradingHours.tsx
 msgid "全部时段"
 msgstr "All hours"
@@ -484,6 +489,14 @@ msgstr "Off"
 msgctxt "exit rule off"
 msgid "关"
 msgstr "Off"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "其中已平仓"
+msgstr "of which closed"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "其中未平仓"
+msgstr "of which open"
 
 #: src/panels/backtest/CostHead.tsx
 msgid "再试一次"
@@ -576,7 +589,6 @@ msgstr "Longest winning streak"
 msgid "净值曲线"
 msgstr ""
 
-#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "净利润"
 msgstr "Net income"
@@ -658,6 +670,11 @@ msgstr ""
 msgctxt "column"
 msgid "到"
 msgstr "To"
+
+#. placeholder {0}: formatDateTime(ruinedAt, zone)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "到 {0} 本金亏光，按那根的收盘价平仓，后面不再交易。"
+msgstr "Capital ran out at {0}. The position was closed at that bar's close and nothing trades after it."
 
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/use-exit-labels.ts
@@ -1044,9 +1061,8 @@ msgid "平衡点"
 msgstr "Break-even"
 
 #: src/panels/backtest/CostHead.tsx
-msgctxt "tooltip"
-msgid "平衡点 =（毛利 + 资金费）÷ 成交额。每边是一次买或一次卖，1bp 是万分之一，一买一卖要付两次。"
-msgstr "Break-even = (gross + funding) ÷ turnover. A side is one buy or one sell. 1 bp is 0.01%, and a round trip pays twice."
+msgid "平衡点没算出来。"
+msgstr "The break-even point could not be computed."
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
@@ -1236,10 +1252,6 @@ msgstr "From the adjusted previous close, so slightly off the exchange's"
 msgid "按脚本"
 msgstr "Script"
 
-#: src/panels/backtest/CostHead.tsx
-msgid "按这个成本，本金到 {ruinedAt} 就亏光了，后面的盈亏是假设还有钱继续交易算的。"
-msgstr "At this cost the capital is gone by {ruinedAt}. Results after that assume trading could go on."
-
 #: src/panels/backtest/TradingHours.tsx
 msgid "损益"
 msgstr "P&L"
@@ -1373,6 +1385,12 @@ msgstr "The local service stopped or failed ({0}). These are only the combinatio
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "本金"
 msgstr ""
+
+#: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/use-exit-labels.ts
+msgctxt "exit reason"
+msgid "本金亏光"
+msgstr "Capital gone"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益"
@@ -1560,6 +1578,15 @@ msgstr "Loading funding history. Net P&L doesn't include it yet."
 msgid "正在回测…"
 msgstr ""
 
+#: src/panels/backtest/CostHead.tsx
+msgid "正在找平衡点。"
+msgstr "Finding the break-even point."
+
+#. placeholder {0}: names(waiting)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "正在按成本重算：{0}"
+msgstr "Recalculating with costs: {0}"
+
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "正在读取 OKX 品种目录…"
 msgstr ""
@@ -1575,6 +1602,10 @@ msgstr "Step must be above 0"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "每一组的平仓笔数都不到 {MIN_SAMPLE_TRADES} 笔，热力图不画。"
 msgstr "Every combination closed fewer than {MIN_SAMPLE_TRADES} trades, so no heatmap is drawn."
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "每个品种按它自己的手续费、滑点和资金费算；净盈亏和收益率算到期末，含没平仓的浮动盈亏。"
+msgstr "Each symbol uses its own commission, slippage and funding. Net P&L and return run to the end of the period and include open positions."
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "每平一笔记录一次累计净盈亏"
@@ -1611,17 +1642,18 @@ msgstr "Each trade's P&L divided by its turnover, before fees and slippage. Bins
 msgid "每边成本（bp），拖动改手续费"
 msgstr "Cost per side (bp), drag to change the fee"
 
-#. placeholder {0}: bp(breakEven)
-#. placeholder {1}: bp(breakEven - cost)
 #: src/panels/backtest/CostHead.tsx
-msgid "每边成本涨到 {0} 才开始亏，现在还差 {1}。"
-msgstr "It starts losing when the cost per side reaches {0}. There is {1} to spare."
+msgid "每边成本涨到 {point} 才开始亏，现在还差 {away}。"
+msgstr "It starts losing once cost per side reaches {point}; there are {away} to spare."
 
-#. placeholder {0}: bp(breakEven)
-#. placeholder {1}: bp(cost - breakEven)
 #: src/panels/backtest/CostHead.tsx
-msgid "每边成本要低于 {0} 才不亏，现在多了 {1}。"
-msgstr "The cost per side must be below {0} to avoid a loss. It is {1} too high."
+msgctxt "tooltip"
+msgid "每边成本涨到这个数，重跑一遍盈亏正好是零。按成本全是手续费找；写「约」的，成交数量会随成本变，换成滑点会差一点。每边是一次买或一次卖，1bp 是万分之一。"
+msgstr "Rerun with this cost per side and P&L is exactly zero. It is found with all cost taken as commission. \"About\" means trade sizes change with cost, so slippage gives a slightly different result. A side is one buy or one sell; 1bp is one ten-thousandth."
+
+#: src/panels/backtest/CostHead.tsx
+msgid "每边成本要低于 {point} 才不亏，现在多了 {away}。"
+msgstr "Cost per side must be below {point} to avoid a loss; it is {away} too high."
 
 #: src/panels/backtest/CostHead.tsx
 msgid "每边手续费（bp）"
@@ -1691,6 +1723,11 @@ msgstr "No results"
 msgid "没有被涨跌停或 T+1 推迟的出场。"
 msgstr "No exits were deferred by price limits or T+1."
 
+#. placeholder {0}: names(failed)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "没算出来，不在表里：{0}"
+msgstr "Could not be computed, not in the table: {0}"
+
 #: src/panels/backtest/OptimizeView.tsx
 msgid "没算手续费"
 msgstr "Fees not counted"
@@ -1751,6 +1788,7 @@ msgctxt "price limit"
 msgid "涨跌幅"
 msgstr "Price limit"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/BacktestRules.tsx
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/CostBreakdown.tsx
@@ -1949,6 +1987,11 @@ msgstr ""
 msgid "算波动率时，回测按 K 线周期年化（1 分钟是 √525600），旧引擎固定用 √365。1 分钟线上旧引擎会把波动算小约 38 倍，仓位比回测大，最多到杠杆上限"
 msgstr "The backtest annualizes volatility by bar interval (√525600 on 1-minute bars); older engines always use √365. On 1-minute bars they read volatility about 38 times too low, so positions are larger than in the backtest, up to the leverage cap"
 
+#. placeholder {0}: bp(at.at!)
+#: src/panels/backtest/CostHead.tsx
+msgid "约 {0}"
+msgstr "about {0}"
+
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "约束挡下的"
 msgstr "Held by constraints"
@@ -2044,6 +2087,7 @@ msgstr "Trough {0}"
 msgid "费用合计"
 msgstr "Total fees"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/CostBreakdown.tsx
 #: src/panels/backtest/CostHead.tsx
 msgid "资金费"

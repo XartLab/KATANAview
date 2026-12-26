@@ -41,7 +41,7 @@ export type BacktestTrade = {
   exitIntended?: number | null
 }
 
-export const EXIT_REASONS = ['signal', 'stop-loss', 'take-profit', 'max-hold'] as const
+export const EXIT_REASONS = ['signal', 'stop-loss', 'take-profit', 'max-hold', 'ruined'] as const
 export type BacktestExitReason = (typeof EXIT_REASONS)[number]
 
 /** 回测面板里设的离场规则（百分数、交易日数，null 是不开），随请求交给服务。 */
@@ -68,6 +68,8 @@ export type BacktestRequest = {
   benchmark?: { source: string; symbol: string; interval: string | null }
   /** 同向调仓按净变化量收费、不算平仓。只有参数优化要；图上的回测不给。 */
   netRebalance?: boolean
+  /** 永续的资金费历史：[结算时刻毫秒, 费率百分数]，按时刻升序。给了就边撮合边结算。 */
+  funding?: readonly (readonly [number, number])[]
 }
 
 /** 参数优化里的一组（#1105）：整段、样本内、样本外三份读数；ms 是这一组跑了多久。跑不出来的只有 error。 */
@@ -104,6 +106,24 @@ export type BacktestBenchmark =
   | { symbol: string; closes: (number | null)[]; mode: 'same-day' | 'previous-close' }
   | { symbol: string; error: string; message?: string }
 
+/** 一次资金费结算：哪根 K 线、归哪笔交易、收到多少（负数是付出）。 */
+export type BacktestFunding =
+  | { kind: 'ok'; charges: { bar: number; trade: number; amount: number }[] }
+  /** 历史没盖住持仓，一期都没算；from 是历史从什么时候开始，need 是从什么时候起的持仓补不上。 */
+  | { kind: 'missing'; from: number | null; need: number }
+
+/** 平衡点：不计滑点，手续费收到 commission（百分比）时重跑一遍盈亏正好是零；不收也不赚是 null。 */
+export type BacktestBreakEven = {
+  /** 一分成本不收时的盈亏，和其中的资金费（没算是 null）。 */
+  net: number
+  funding: number | null
+  commission: number | null
+  /** 假：盈亏在这里由正变负，但没有正好是零的那一点。 */
+  exact: boolean
+  /** 真：成交数量不随成本变。 */
+  fixed: boolean
+}
+
 export type BacktestFees = { commissionRate: number; commissionMin: number; stampRate: number; transferRate: number }
 
 export type BacktestResult = {
@@ -117,6 +137,10 @@ export type BacktestResult = {
   /** 这次用的费率（服务取模拟盘默认值）。 */
   fees?: BacktestFees
   benchmark?: BacktestBenchmark
+  /** 请求带了资金费历史才有；已经算进权益和每笔盈亏。 */
+  funding?: BacktestFunding
+  /** 第几根收盘时本金亏光，后面停止交易。 */
+  ruined?: number
 }
 
 /** 请求里的 A 股约束：规则从规则表（market/rules）取、费率从模拟盘默认值取，服务只照着算（router 头注释）。 */
@@ -244,9 +268,32 @@ function parseBenchmark(value: unknown): BacktestBenchmark | null {
   return { symbol: value.symbol, closes: value.closes as (number | null)[], mode: value.mode }
 }
 
+function parseFunding(value: unknown): BacktestFunding | null {
+  if (!isRecord(value)) return null
+  if (value.kind === 'missing' && isNumOrNull(value.from) && isNum(value.need)) return value as BacktestFunding
+  const { charges } = value
+  return value.kind === 'ok' &&
+    Array.isArray(charges) &&
+    charges.every((item) => isRecord(item) && isNum(item.bar) && isNum(item.trade) && isNum(item.amount))
+    ? (value as BacktestFunding)
+    : null
+}
+
+export function parseBreakEven(value: unknown): BacktestBreakEven | null {
+  if (!isRecord(value)) return null
+  const { net, funding, commission, exact, fixed } = value
+  return isNum(net) &&
+    isNumOrNull(funding) &&
+    isNumOrNull(commission) &&
+    typeof exact === 'boolean' &&
+    typeof fixed === 'boolean'
+    ? (value as BacktestBreakEven)
+    : null
+}
+
 export function parseBacktest(value: unknown): BacktestResult | null {
   if (!isRecord(value)) return null
-  const { trades, fills, equity, skipped, blocks, costs, fees, benchmark } = value
+  const { trades, fills, equity, skipped, blocks, costs, fees, benchmark, funding, ruined } = value
   if (!Array.isArray(trades) || !trades.every(isTrade)) return null
   if (!Array.isArray(fills) || !fills.every(isFill)) return null
   if (!Array.isArray(equity) || !equity.every(isNum)) return null
@@ -276,6 +323,8 @@ export function parseBacktest(value: unknown): BacktestResult | null {
     return null
   const parsedBenchmark = benchmark === undefined ? undefined : parseBenchmark(benchmark)
   if (parsedBenchmark === null) return null
+  const parsedFunding = funding === undefined ? undefined : parseFunding(funding)
+  if (parsedFunding === null || (ruined !== undefined && !isNum(ruined))) return null
   return {
     trades,
     fills,
@@ -285,6 +334,8 @@ export function parseBacktest(value: unknown): BacktestResult | null {
     ...(costs ? { costs: costs as BacktestCosts } : {}),
     ...(fees ? { fees: fees as BacktestFees } : {}),
     ...(parsedBenchmark ? { benchmark: parsedBenchmark } : {}),
+    ...(parsedFunding ? { funding: parsedFunding } : {}),
+    ...(isNum(ruined) ? { ruined } : {}),
   }
 }
 
@@ -432,6 +483,11 @@ export function createResearchClient(
     backtest(request: BacktestRequest, signal?: AbortSignal): Promise<ResearchReply<BacktestResult>> {
       const { bars, ...rest } = request
       return post('/research/backtest', { ...rest, bars: wireBars(bars) }, parseBacktest, signal)
+    },
+    /** 同一次回测的平衡点；request 里的手续费和滑点不影响结果。signal 中止就断开，那头立刻停。 */
+    breakEven(request: BacktestRequest, signal?: AbortSignal): Promise<ResearchReply<BacktestBreakEven>> {
+      const { bars, benchmark: _benchmark, ...rest } = request
+      return post('/research/break-even', { ...rest, bars: wireBars(bars) }, parseBreakEven, signal)
     },
     /**
      * 同一次回测换多组参数各跑一遍（#1105）：跑完一组交回一组，先跑完的先到。signal 中止就断开，服务那头的线程立刻结束。

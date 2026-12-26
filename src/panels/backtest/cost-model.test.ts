@@ -2,9 +2,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { bpText, commissionReach, costBins, placeOf, slippageScale, toPercent, valueAt } from './cost-model'
 
+const tradesAt = (edges: number[], cost = 0) => edges.map((edge) => ({ edge, cost }))
+
 describe('分布与滑块', () => {
   it('每个数落在一格里，近 0 处密；画到滑块能到的地方', () => {
-    const bins = costBins([-3, -1, 0, 0.5, 3, 40_000], 30)
+    const bins = costBins(tradesAt([-3, -1, 0, 0.5, 3, 40_000]), 30)
     expect(bins.reduce((sum, bin) => sum + bin.count, 0)).toBe(6)
     expect(bins.find((bin) => bin.from === 0)).toMatchObject({ to: 1, count: 2 })
     expect(bins.at(-1)).toMatchObject({ to: 10_000, count: 1 })
@@ -12,8 +14,16 @@ describe('分布与滑块', () => {
     expect(costBins([], 0)[0]!.from).toBe(-5)
   })
 
+  it('够不够付成本按每一笔自己的成本数，同一格里可以一半一半', () => {
+    const bins = costBins([{ edge: 3, cost: 1 }, { edge: 3, cost: 4 }, ...tradesAt([-1])], 30)
+    expect(bins.filter((bin) => bin.count > 0)).toMatchObject([
+      { count: 1, lost: 1 },
+      { count: 2, lost: 1 },
+    ])
+  })
+
   it('画的位置和拖回来的数互为反函数', () => {
-    const bins = costBins([-40, 60], 20)
+    const bins = costBins(tradesAt([-40, 60]), 20)
     for (const value of [-20, 0, 0.7, 3.3, 14]) expect(valueAt(bins, placeOf(bins, value))).toBeCloseTo(value, 9)
     expect(valueAt(bins, -1)).toBe(-50)
   })

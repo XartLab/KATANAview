@@ -472,6 +472,11 @@ msgstr "全部"
 msgid "全部交易"
 msgstr "全部交易"
 
+#: src/panels/backtest/CostBreakdown.tsx
+msgctxt "tooltip"
+msgid "全部成交额平均下来的每边成本。每笔够不够付，按它自己的成本算。"
+msgstr "全部成交额平均下来的每边成本。每笔够不够付，按它自己的成本算。"
+
 #: src/panels/backtest/TradingHours.tsx
 msgid "全部时段"
 msgstr "全部时段"
@@ -484,6 +489,14 @@ msgstr "关"
 msgctxt "exit rule off"
 msgid "关"
 msgstr "关"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "其中已平仓"
+msgstr "其中已平仓"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "其中未平仓"
+msgstr "其中未平仓"
 
 #: src/panels/backtest/CostHead.tsx
 msgid "再试一次"
@@ -576,7 +589,6 @@ msgstr "最长连胜"
 msgid "净值曲线"
 msgstr "净值曲线"
 
-#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "净利润"
 msgstr "净利润"
@@ -658,6 +670,11 @@ msgstr "初始资金 + 已平与未平盈亏，每根 K 线收盘一点"
 msgctxt "column"
 msgid "到"
 msgstr "到"
+
+#. placeholder {0}: formatDateTime(ruinedAt, zone)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "到 {0} 本金亏光，按那根的收盘价平仓，后面不再交易。"
+msgstr "到 {0} 本金亏光，按那根的收盘价平仓，后面不再交易。"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/use-exit-labels.ts
@@ -1044,9 +1061,8 @@ msgid "平衡点"
 msgstr "平衡点"
 
 #: src/panels/backtest/CostHead.tsx
-msgctxt "tooltip"
-msgid "平衡点 =（毛利 + 资金费）÷ 成交额。每边是一次买或一次卖，1bp 是万分之一，一买一卖要付两次。"
-msgstr "平衡点 =（毛利 + 资金费）÷ 成交额。每边是一次买或一次卖，1bp 是万分之一，一买一卖要付两次。"
+msgid "平衡点没算出来。"
+msgstr "平衡点没算出来。"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
@@ -1236,10 +1252,6 @@ msgstr "按复权后的前收盘算，跟交易所的会差一点"
 msgid "按脚本"
 msgstr "按脚本"
 
-#: src/panels/backtest/CostHead.tsx
-msgid "按这个成本，本金到 {ruinedAt} 就亏光了，后面的盈亏是假设还有钱继续交易算的。"
-msgstr "按这个成本，本金到 {ruinedAt} 就亏光了，后面的盈亏是假设还有钱继续交易算的。"
-
 #: src/panels/backtest/TradingHours.tsx
 msgid "损益"
 msgstr "损益"
@@ -1373,6 +1385,12 @@ msgstr "本机服务断了或出错（{0}），下面只是断之前跑完的这
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "本金"
 msgstr "本金"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/use-exit-labels.ts
+msgctxt "exit reason"
+msgid "本金亏光"
+msgstr "本金亏光"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益"
@@ -1560,6 +1578,15 @@ msgstr "正在取资金费历史，净盈亏里还没算。"
 msgid "正在回测…"
 msgstr "正在回测…"
 
+#: src/panels/backtest/CostHead.tsx
+msgid "正在找平衡点。"
+msgstr "正在找平衡点。"
+
+#. placeholder {0}: names(waiting)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "正在按成本重算：{0}"
+msgstr "正在按成本重算：{0}"
+
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "正在读取 OKX 品种目录…"
 msgstr "正在读取 OKX 品种目录…"
@@ -1575,6 +1602,10 @@ msgstr "步长要大于 0"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "每一组的平仓笔数都不到 {MIN_SAMPLE_TRADES} 笔，热力图不画。"
 msgstr "每一组的平仓笔数都不到 {MIN_SAMPLE_TRADES} 笔，热力图不画。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "每个品种按它自己的手续费、滑点和资金费算；净盈亏和收益率算到期末，含没平仓的浮动盈亏。"
+msgstr "每个品种按它自己的手续费、滑点和资金费算；净盈亏和收益率算到期末，含没平仓的浮动盈亏。"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "每平一笔记录一次累计净盈亏"
@@ -1611,17 +1642,18 @@ msgstr "每笔的盈亏除以它的成交额，不扣手续费和滑点；格子
 msgid "每边成本（bp），拖动改手续费"
 msgstr "每边成本（bp），拖动改手续费"
 
-#. placeholder {0}: bp(breakEven)
-#. placeholder {1}: bp(breakEven - cost)
 #: src/panels/backtest/CostHead.tsx
-msgid "每边成本涨到 {0} 才开始亏，现在还差 {1}。"
-msgstr "每边成本涨到 {0} 才开始亏，现在还差 {1}。"
+msgid "每边成本涨到 {point} 才开始亏，现在还差 {away}。"
+msgstr "每边成本涨到 {point} 才开始亏，现在还差 {away}。"
 
-#. placeholder {0}: bp(breakEven)
-#. placeholder {1}: bp(cost - breakEven)
 #: src/panels/backtest/CostHead.tsx
-msgid "每边成本要低于 {0} 才不亏，现在多了 {1}。"
-msgstr "每边成本要低于 {0} 才不亏，现在多了 {1}。"
+msgctxt "tooltip"
+msgid "每边成本涨到这个数，重跑一遍盈亏正好是零。按成本全是手续费找；写「约」的，成交数量会随成本变，换成滑点会差一点。每边是一次买或一次卖，1bp 是万分之一。"
+msgstr "每边成本涨到这个数，重跑一遍盈亏正好是零。按成本全是手续费找；写「约」的，成交数量会随成本变，换成滑点会差一点。每边是一次买或一次卖，1bp 是万分之一。"
+
+#: src/panels/backtest/CostHead.tsx
+msgid "每边成本要低于 {point} 才不亏，现在多了 {away}。"
+msgstr "每边成本要低于 {point} 才不亏，现在多了 {away}。"
 
 #: src/panels/backtest/CostHead.tsx
 msgid "每边手续费（bp）"
@@ -1691,6 +1723,11 @@ msgstr "没有结果"
 msgid "没有被涨跌停或 T+1 推迟的出场。"
 msgstr "没有被涨跌停或 T+1 推迟的出场。"
 
+#. placeholder {0}: names(failed)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "没算出来，不在表里：{0}"
+msgstr "没算出来，不在表里：{0}"
+
 #: src/panels/backtest/OptimizeView.tsx
 msgid "没算手续费"
 msgstr "没算手续费"
@@ -1751,6 +1788,7 @@ msgctxt "price limit"
 msgid "涨跌幅"
 msgstr "涨跌幅"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/BacktestRules.tsx
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/CostBreakdown.tsx
@@ -1949,6 +1987,11 @@ msgstr "策略没跑成"
 msgid "算波动率时，回测按 K 线周期年化（1 分钟是 √525600），旧引擎固定用 √365。1 分钟线上旧引擎会把波动算小约 38 倍，仓位比回测大，最多到杠杆上限"
 msgstr "算波动率时，回测按 K 线周期年化（1 分钟是 √525600），旧引擎固定用 √365。1 分钟线上旧引擎会把波动算小约 38 倍，仓位比回测大，最多到杠杆上限"
 
+#. placeholder {0}: bp(at.at!)
+#: src/panels/backtest/CostHead.tsx
+msgid "约 {0}"
+msgstr "约 {0}"
+
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "约束挡下的"
 msgstr "约束挡下的"
@@ -2044,6 +2087,7 @@ msgstr "谷底 {0}"
 msgid "费用合计"
 msgstr "费用合计"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/CostBreakdown.tsx
 #: src/panels/backtest/CostHead.tsx
 msgid "资金费"

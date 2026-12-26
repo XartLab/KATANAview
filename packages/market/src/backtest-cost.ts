@@ -3,8 +3,9 @@
 // 成本拨杆（#1105）：一次回测的成交，换一档手续费和滑点会怎样。撮合在服务里，这里只改账：
 //  L1. 先把撮合已经计进去的手续费和滑点加回来，得到不计成本的盈亏，再按新的一档扣，所以不会扣两次。
 //  L2. 数量不变。按权益比例定数量的策略，换了成本数量也会变，所以拖动时是估算，松手后由服务重跑一遍。
-//  L3. 成本一律按「每边」写：一次买或一次卖的成交额收多少 bp。平衡点 = 不计成本的盈亏（加资金费）÷ 成交额。
+//  L3. 成本一律按「每边」写：一次买或一次卖的成交额收多少 bp。平衡点不在这里算：要按「重跑一遍就是零」找（执行包的 backtest-run.ts）。
 //  L4. 挂单成交没有滑点（跟撮合的 S 系列规则一致）。
+//  L5. 资金费撮合时已经结过，这里只决定要不要把它去掉；去掉后数量也不变，所以同样是估算。
 
 type Fill = {
   bar: number
@@ -29,6 +30,8 @@ export type CostTrade<T> = {
   trade: T
   /** 每边毛利（bp）：成本涨到这个数，这笔刚好不赚不亏。 */
   edge: number
+  /** 这一笔自己每边付了多少（bp）。滑点按跳算，价低的那笔付得多，不能拿全部交易的平均数比。 */
+  cost: number
 }
 
 export type CostView<T> = {
@@ -44,9 +47,6 @@ export type CostView<T> = {
   /** 每边成本（bp）：手续费和滑点各多少。 */
   commissionBp: number
   slippageBp: number
-  /** 每边成本涨到多少（bp）净盈亏归零；没有这样的成本是 null。 */
-  breakEven: number | null
-  verdict: 'idle' | 'gross-loss' | 'funding-loss' | 'ok'
   grossEquity: number[]
   equity: number[]
   trades: T[]
@@ -57,14 +57,20 @@ export type CostView<T> = {
 const BP = 10_000
 
 export function costView<T extends Trade>(
-  base: { fills: readonly Fill[]; trades: readonly T[]; equity: readonly number[] },
+  base: {
+    fills: readonly Fill[]
+    trades: readonly T[]
+    equity: readonly number[]
+    /** 已经算进 equity 和每笔盈亏的资金费。 */
+    charges: readonly FundingCharge[]
+  },
   {
     initialCapital,
     tick,
     was,
     now,
     funding,
-  }: { initialCapital: number; tick: number; was: CostLevel; now: CostLevel; funding: readonly FundingCharge[] | null },
+  }: { initialCapital: number; tick: number; was: CostLevel; now: CostLevel; funding: boolean },
 ): CostView<T> {
   const slots = base.equity.length
   const addBack = new Float64Array(slots)
@@ -101,9 +107,13 @@ export function costView<T extends Trade>(
     sums.commission += fee
     sums.slippage += slip
   }
-  for (const item of funding ?? []) {
-    paid[item.bar]! += item.amount
-    of(item.trade).funding += item.amount
+  for (const { bar, trade, amount } of base.charges) {
+    addBack[bar]! -= amount
+    const sums = of(trade)
+    sums.was -= amount
+    if (!funding) continue
+    paid[bar]! += amount
+    sums.funding += amount
   }
   const grossEquity: number[] = []
   const equity: number[] = []
@@ -123,23 +133,24 @@ export function costView<T extends Trade>(
     if (!sums) return trade
     const gross = trade.pnl + sums.was + sums.funding
     const next = { ...trade, commission: sums.commission, pnl: gross - sums.commission - sums.slippage }
-    if (!trade.open && sums.turnover > 0) closed.push({ trade: next, edge: (gross / sums.turnover) * BP })
+    if (!trade.open && sums.turnover > 0)
+      closed.push({
+        trade: next,
+        edge: (gross / sums.turnover) * BP,
+        cost: ((sums.commission + sums.slippage) / sums.turnover) * BP,
+      })
     return next
   })
   const gross = (grossEquity.at(-1) ?? initialCapital) - initialCapital
-  const fundingTotal = funding ? received : null
-  const earned = gross + received
   return {
     gross,
     commission,
     slippage,
-    funding: fundingTotal,
-    net: earned - commission - slippage,
+    funding: funding ? received : null,
+    net: gross + received - commission - slippage,
     turnover,
     commissionBp: turnover > 0 ? (commission / turnover) * BP : 0,
     slippageBp: turnover > 0 ? (slippage / turnover) * BP : 0,
-    breakEven: turnover > 0 && earned > 0 ? (earned / turnover) * BP : null,
-    verdict: turnover <= 0 ? 'idle' : gross <= 0 ? 'gross-loss' : earned <= 0 ? 'funding-loss' : 'ok',
     grossEquity,
     equity,
     trades,
@@ -147,61 +158,5 @@ export function costView<T extends Trade>(
   }
 }
 
-/** 一期资金费：结算时刻（毫秒）与费率（百分数，0.01 是 0.01%）。 */
-export type FundingRow = { time: number; rate: number }
-export type FundingCover =
-  | { kind: 'ok'; charges: FundingCharge[] }
-  /** 历史没盖住持仓的那几段；from 是历史从什么时候开始，一期都没有是 null。 */
-  | { kind: 'missing'; from: number | null; need: number }
-
 /** 两次结算最多隔多久；多一分钟是交易所时刻的毫秒误差。 */
 export const FUNDING_GAP = 8 * 3_600_000 + 60_000
-
-/**
- * 按持仓跨过的结算时刻算资金费：费率为正时多头付、空头收，金额 = 结算前的持仓 × 那一刻的价 × 费率。
- * 结算那一刻成交的不算持有过。价取含那一刻的那根 K 线的开盘。历史没盖住的持仓不当 0，整个算「缺」。
- */
-export function fundingCharges(
-  fills: readonly Fill[],
-  bars: readonly { time: number; open: number }[],
-  rows: readonly FundingRow[],
-  end: number,
-): FundingCover {
-  const charges: FundingCharge[] = []
-  const held = new Map<number, number>()
-  let next = 0
-  let bar = 0
-  // 持着仓、还没确认有结算记录的那一段从哪儿算起；空仓是 null。
-  let since: number | null = null
-  const step = (until: number) => {
-    for (; next < fills.length && fills[next]!.time < until; next++) {
-      const fill = fills[next]!
-      const qty = (held.get(fill.trade) ?? 0) + (fill.side === 'buy' ? fill.qty : -fill.qty)
-      const flat = Math.abs(qty) < fill.qty * 1e-9
-      if (flat) held.delete(fill.trade)
-      else held.set(fill.trade, qty)
-      if (held.size === 0) since = null
-      else since ??= fill.time
-    }
-  }
-  const first = rows[0]?.time ?? null
-  const missing = (need: number): FundingCover => ({ kind: 'missing', from: first, need })
-  let last = Number.NEGATIVE_INFINITY
-  for (const row of [...rows, { time: end, rate: null }]) {
-    if (row.time > end || (row.rate !== null && row.time < (bars[0]?.time ?? 0))) {
-      last = Math.max(last, row.time <= end ? row.time : last)
-      continue
-    }
-    // 上一期到这一期之间持过仓，而两期隔得比最长的结算间隔还久：中间漏了。
-    const opened = next
-    const from = since
-    step(row.time)
-    const touched = from ?? (next > opened ? fills[opened]!.time : null)
-    if (touched !== null && row.time - last > FUNDING_GAP) return missing(touched)
-    last = row.time
-    if (row.rate === null || held.size === 0) continue
-    while (bar + 1 < bars.length && bars[bar + 1]!.time <= row.time) bar++
-    for (const [trade, qty] of held) charges.push({ bar, trade, amount: (-qty * bars[bar]!.open * row.rate) / 100 })
-  }
-  return { kind: 'ok', charges }
-}

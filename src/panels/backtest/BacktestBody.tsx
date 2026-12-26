@@ -55,7 +55,8 @@ import { exitOptions } from './exit-model'
 import { money, percent, ratio, signed } from './number-text'
 import { bpText as bp } from './cost-model'
 import { updateOptimize } from './optimize-store'
-import { useCostedReport, useCostLever, type CostLever, type ReadyLever } from './use-cost-lever'
+import { canCost, useSettledReports } from './cost-store'
+import { CostKeeper, useCostedReport, useCostLever, type CostLever, type ReadyLever } from './use-cost-lever'
 import { useExitLabel } from './use-exit-labels'
 import '../../styles/backtest.css'
 
@@ -117,6 +118,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   // 成本拨杆（#1105）：每一页、导出和图上选中的那笔都按它现在的成本算，不会一页一个数。
   const lever = useCostLever(run ?? NO_RUN, run?.status.kind === 'done' && tab !== 'optimize')
   const { report, grossEquity } = useCostedReport(run ?? NO_RUN, lever)
+  const settled = useSettledReports(runs)
   const chart = charts.find((item) => item.id === run?.chartId)
   const resolved = useResolvedSymbol(run?.symbol ?? null, chart?.id)
   if (!run || setup) {
@@ -142,6 +144,9 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       ? tsmomHandoff(run, chart, resolved.instrument, { exits, slippageTicks })
       : null
   const outdated = chart && resolved.state === 'ready' && isOutdatedTsmom(run, chart, resolved.instrument)
+  // 分标的和导出：每个品种按自己的成本，选中的这份看它拨杆现在的位置。
+  const reports = settled.map((item, index) => (runs[index] === run ? report : item))
+  const costed = runs.filter((item) => item.title === run.title && canCost(item))
   const pages = reportPages(run, runs)
   // 换到没有这一页的品种：回到第一页。
   const shownTab = tab === 'interval' || pages.some(([id]) => id === tab) ? (tab as ReportTab) : 'overview'
@@ -162,6 +167,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       : null
   return (
     <div className="kc-backtest" {...(tab === 'closed' && closedTradeActions(ctx.workspaceId, report))}>
+      {tab !== 'optimize' && costed.map((item) => <CostKeeper key={item.key} run={item} />)}
       <div className="kc-backtest-bar kc-backtest-head">
         {runs.length > 1 && (
           <Select
@@ -179,9 +185,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         <PriceBasisNote run={run} />
         {tab !== 'optimize' && basis && <span className="kc-backtest-summary" title={basis}>{t`OKX · 1 分钟`}</span>}
         <Button size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{t`回测参数`}</Button>
-        {tab !== 'optimize' && (
-          <ExportButton run={report} runs={runs.map((item) => (item === run ? report : item))} riskFree={riskFree} />
-        )}
+        {tab !== 'optimize' && <ExportButton run={report} runs={reports} riskFree={riskFree} />}
         <Button size="sm" onClick={() => setSetup(true)}>{t`选择策略`}</Button>
         {/* 参数优化页上看的是别的参数，这时启动用的却是图上那组，容易弄错：先用回图上，再到报告页启动。 */}
         {tab !== 'optimize' && handoff && host.openStrategyRun && (
@@ -274,7 +278,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           workspaceId={ctx.workspaceId}
           reportId={ctx.instance.id}
           run={report}
-          runs={runs.map((item) => (item === run ? report : item))}
+          runs={reports}
           lever={lever}
           grossEquity={grossEquity}
           tab={shownTab}
@@ -547,13 +551,12 @@ function RunView({
   }
   // 分布上选中的那一档：交易列表只留这几笔，多一列每边毛利；点一笔，图表跳过去，这里写它离回本多远。
   const costTrades = ({ view }: ReadyLever, { from, to }: { from: number; to: number }) => {
-    const { closed, commissionBp, slippageBp } = view
-    const rows = closed.filter(({ edge }) => edge >= from && edge < to)
+    const rows = view.closed.filter(({ edge }) => edge >= from && edge < to)
     const edges = new Map(rows.map(({ trade, edge }) => [trade, edge]))
     const trades = rows.map(({ trade }) => trade)
     const picked = focusedTrade(run, trades, focus)
     const edge = picked && edges.get(picked)
-    const cost = commissionBp + slippageBp
+    const cost = rows.find(({ trade }) => trade === picked)?.cost ?? 0
     return (
       <>
         <div className="kc-backtest-bar" data-cost="bin">
@@ -604,6 +607,9 @@ function RunView({
     )
   }
   if (tab === 'overview') {
+    // #3219：拖动时的估算还没停下来，先按权益曲线写。
+    const ruined = result.ruined ?? (lever ? result.equity.findIndex((value) => value <= 0) : -1)
+    const ruinedAt = run.times[ruined]
     const canRate = run.initialCapital > 0
     const byRate = canRate && rate
     const points = equityPoints(run.times, result.equity, run.initialCapital, byRate ? 'rate' : 'amount').map(
@@ -712,6 +718,11 @@ function RunView({
               onOptimize?.()
             }}
           />
+        )}
+        {ruinedAt !== undefined && (
+          <p className="kc-cost-answer" data-ruined={ruined} role="alert">
+            {t`到 ${formatDateTime(ruinedAt, zone)} 本金亏光，按那根的收盘价平仓，后面不再交易。`}
+          </p>
         )}
         <EquityCurve
           key={view}
@@ -1189,6 +1200,9 @@ function Symbols({ run, runs }: { run: StrategyRun; runs: readonly StrategyRun[]
   const { t } = useLingui()
   const same = symbolRunsOf(run, runs)
   const rows = symbolRows(same)
+  const waiting = runs.filter((item) => item.title === run.title && item.status.kind === 'running')
+  const failed = runs.filter((item) => item.title === run.title && item.status.kind === 'error')
+  const names = (list: readonly StrategyRun[]) => list.map((item) => item.symbolName ?? item.symbol).join(' · ')
   type Row = (typeof rows)[number]
   return (
     <>
@@ -1201,12 +1215,19 @@ function Symbols({ run, runs }: { run: StrategyRun; runs: readonly StrategyRun[]
           { id: 'name', label: t`名称`, width: 110, text: (row) => row.name },
           { id: 'trades', label: t`已平交易`, width: 80, align: 'end', text: (row) => String(row.trades) },
           { id: 'winRate', label: t`胜率`, width: 80, align: 'end', text: (row) => percent(row.winRate) },
-          { id: 'net', label: t`净利润`, width: 100, align: 'end', text: (row) => signed(row.netProfit) },
+          { id: 'net', label: t`净盈亏`, width: 100, align: 'end', text: (row) => signed(row.netProfit) },
           { id: 'return', label: t`收益率`, width: 90, align: 'end', text: (row) => percent(row.totalReturn) },
           { id: 'dd', label: t`最大回撤`, width: 90, align: 'end', text: (row) => percent(row.maxDrawdownPct) },
           { id: 'fee', label: t`手续费`, width: 90, align: 'end', text: (row) => money(row.commission) },
         ]}
       />
+      {waiting.length > 0 && (
+        <p className="kc-backtest-note" data-symbols="waiting">{t`正在按成本重算：${names(waiting)}`}</p>
+      )}
+      {failed.length > 0 && <p className="kc-backtest-note" role="alert">{t`没算出来，不在表里：${names(failed)}`}</p>}
+      <p className="kc-backtest-note">
+        {t`每个品种按它自己的手续费、滑点和资金费算；净盈亏和收益率算到期末，含没平仓的浮动盈亏。`}
+      </p>
       <p className="kc-backtest-note">
         {t`同一个工作区里同一个策略（脚本标题相同）在各张图上的结果，一个品种一行；要比更多品种，在更多图上加同一个策略。`}
       </p>
@@ -1231,10 +1252,16 @@ function symbolRunsOf(run: StrategyRun, runs: readonly StrategyRun[]): SymbolRun
   )
 }
 
+/** 算进净盈亏的资金费；没算（现货、关了、历史缺）是 null，不写 0。 */
+const fundingTotal = ({ funding }: BacktestResult) =>
+  funding?.kind === 'ok' ? funding.charges.reduce((sum, item) => sum + item.amount, 0) : null
+
 /** 导出 CSV：概要、净值曲线、交易、分标的四段，全量（不管页面画了多少）。 */
 function ExportButton({ run, runs, riskFree }: { run: StrategyRun; runs: readonly StrategyRun[]; riskFree: number }) {
   const { t, i18n } = useLingui()
   const result = run.status.kind === 'done' ? run.status.result : null
+  // 别的品种还没按自己的成本跑好：这时导出会少几行。
+  const waiting = runs.some((item) => item.title === run.title && item.status.kind === 'running')
   const exportCsv = () => {
     if (!result) return
     const analysis = analyze(run, result, riskFree)
@@ -1247,7 +1274,10 @@ function ExportButton({ run, runs, riskFree }: { run: StrategyRun; runs: readonl
         title: t`概要`,
         header: [t`指标`, t`策略`, t`买入持有`, t`沪深 300`],
         rows: [
-          [t`净利润`, stats.netProfit, null, null],
+          // 跟概要页同一口径：算到期末，含没平的。
+          [t`净盈亏`, stats.finalEquity - run.initialCapital, null, null],
+          [t`其中已平仓`, stats.netProfit, null, null],
+          [t`其中未平仓`, stats.openPnl, null, null],
           [t`期末权益`, stats.finalEquity, analysis.buyHold?.curve.at(-1) ?? null, bench?.at(-1) ?? null],
           [
             t`区间收益`,
@@ -1280,6 +1310,8 @@ function ExportButton({ run, runs, riskFree }: { run: StrategyRun; runs: readonl
           [t`无风险利率 %/年`, riskFree, null, null],
           [t`最大回撤`, stats.maxDrawdown, null, null],
           [t`手续费`, stats.commission, null, null],
+          [t`滑点`, result.costs?.slippage ?? null, null, null],
+          [t`资金费`, fundingTotal(result), null, null],
         ],
       },
       {
@@ -1310,7 +1342,7 @@ function ExportButton({ run, runs, riskFree }: { run: StrategyRun; runs: readonl
       },
       {
         title: t`分标的`,
-        header: [t`品种`, t`名称`, t`已平交易`, t`胜率`, t`净利润`, t`收益率`, t`最大回撤`, t`手续费`],
+        header: [t`品种`, t`名称`, t`已平交易`, t`胜率`, t`净盈亏`, t`收益率`, t`最大回撤`, t`手续费`],
         rows: symbolRows(symbolRunsOf(run, runs)).map((row) => [
           row.symbol,
           row.name,
@@ -1326,7 +1358,7 @@ function ExportButton({ run, runs, riskFree }: { run: StrategyRun; runs: readonl
     downloadText(csv, `${reportTitle(run, (message) => i18n._(message))}.csv`)
   }
   return (
-    <Button size="sm" disabled={!result} onClick={exportCsv}>
+    <Button size="sm" disabled={!result || waiting} onClick={exportCsv}>
       {t`导出 CSV`}
     </Button>
   )

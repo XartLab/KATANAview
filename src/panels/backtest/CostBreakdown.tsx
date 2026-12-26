@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
-import { binOf, bpText as bp, costBins, placeOf, toPercent, valueAt, type CostBin } from './cost-model'
+import { bpText as bp, costBins, placeOf, toPercent, valueAt, type CostBin } from './cost-model'
 import { money, signed } from './number-text'
 import type { ReadyLever } from './use-cost-lever'
 import '../../styles/cost-lever.css'
@@ -29,16 +29,12 @@ export function CostBreakdown({
   const plot = useRef<HTMLDivElement>(null)
   const { view, commissionMax } = lever
   const { closed } = view
-  if (view.verdict === 'idle') return null
+  if (view.turnover <= 0) return null
   const cost = view.commissionBp + view.slippageBp
-  const bins = costBins(
-    closed.map((item) => item.edge),
-    commissionMax + 10,
-  )
+  const bins = costBins(closed, commissionMax + 10)
   const most = Math.max(1, ...bins.map((item) => item.count))
   const line = placeOf(bins, cost)
-  const lineBin = binOf(bins, cost)
-  const below = closed.filter((item) => item.edge < cost).length
+  const below = closed.filter((item) => item.edge < item.cost).length
   // 线是手续费加滑点：滑点留在原处，动的是手续费。
   const feeAt = (value: number) =>
     toPercent(Math.round(Math.min(commissionMax, Math.max(0, value - view.slippageBp)) * 10) / 10)
@@ -120,12 +116,12 @@ export function CostBreakdown({
           </span>
         </figcaption>
         <div className="kc-cost-plot" ref={plot}>
-          {bins.map((item, index) => {
+          {bins.map((item) => {
             const from = edgeText(item.from)
             const to = edgeText(item.to)
             const picked = bin?.from === item.from && bin.to === item.to
-            // 线穿过的那一格按位置分成两色。
-            const cut = index < lineBin ? 100 : index > lineBin ? 0 : (line * bins.length - index) * 100
+            // 每笔付的成本不一样，一格里不够付的占多少就红多少，不按竖线切。
+            const cut = item.count > 0 ? (item.lost / item.count) * 100 : 0
             return (
               <button
                 key={item.from}
@@ -163,7 +159,15 @@ export function CostBreakdown({
             }}
             onPointerUp={() => lever.settle()}
           >
-            <span className={line > 0.7 ? 'is-left' : undefined}>{bp(cost)}</span>
+            <span
+              title={t({
+                message: '全部成交额平均下来的每边成本。每笔够不够付，按它自己的成本算。',
+                context: 'tooltip',
+              })}
+              className={line > 0.7 ? 'is-left' : undefined}
+            >
+              {bp(cost)}
+            </span>
           </div>
         </div>
         <div className="kc-cost-axis" aria-hidden="true">
