@@ -32,7 +32,14 @@ export const INSTANCE_TRANSITIONS: Record<
   pause: { running: 'paused', entries_stopped: 'paused' },
   stop_entries: { running: 'entries_stopped' },
   resume: { paused: 'running', entries_stopped: 'running', risk_paused: 'running' },
-  stop: { running: 'stopped', paused: 'stopped', entries_stopped: 'stopped', risk_paused: 'stopped', error: 'stopped' },
+  stop: {
+    running: 'stopped',
+    paused: 'stopped',
+    entries_stopped: 'stopped',
+    risk_paused: 'stopped',
+    error: 'stopped',
+    needs_setup: 'stopped',
+  },
   // 删：只删停了的；删掉后实例从帧里消失（applyInstance 里特办）
   remove: { stopped: 'stopped', error: 'stopped' },
 }
@@ -363,6 +370,23 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     record(command.type as string, id, command.reason, { before: { state: from }, after: { state: next } })
     return { ok: true }
   }
+  /** 解锁：照 k-atana snapshot._release 查锁在不在、能不能解、token 对不对；返回拒绝原因。 */
+  const release = (command: Record<string, unknown>): string | null => {
+    const engine = (lastFrame?.engine ?? {}) as Frame
+    const locks = (engine.locks ?? []) as {
+      lock: string
+      id: string | null
+      effect: string
+      token: string
+      releasable: boolean
+    }[]
+    const row = locks.find((item) => item.lock === command.lock && item.id === (command.id ?? null))
+    if (!row) return '这把锁现在没有锁着'
+    if (!row.releasable) return row.effect
+    if (command.token !== row.token) return '锁的状态变了, 看最新的再确认'
+    lastFrame = { ...lastFrame, engine: { ...engine, locks: locks.filter((item) => item !== row) } }
+    return null
+  }
   const fake: FakeEngine = {
     url: `ws://127.0.0.1:${(server.address() as AddressInfo).port}`,
     commands: [],
@@ -434,6 +458,21 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         return
       }
       const isInstance = typeof command.type === 'string' && command.type.startsWith('instance.')
+      if (command.type === 'lock.release') {
+        if (fake.ack.mode === 'silent') return
+        const refused = fake.ack.mode === 'ok' ? release(command) : (fake.ack.message ?? 'refused')
+        client.send(
+          JSON.stringify({
+            v: 2,
+            type: 'ack',
+            cmd: 'lock.release',
+            ok: refused === null,
+            ...(refused === null ? {} : { message: refused }),
+          }),
+        )
+        if (lastFrame) emit(lastFrame)
+        return
+      }
       // v1 的引擎不认实例指令：不改状态也不回执。
       if (isInstance && fake.protocol === 1) return
       let outcome: { ok: boolean; message?: string } | null = null

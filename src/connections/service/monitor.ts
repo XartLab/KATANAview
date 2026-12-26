@@ -49,8 +49,6 @@ export type Instance = {
   unclaimed?: number
   health: Component | null
   budget: {
-    maxPosition: string | null
-    maxOrderNotional: string | null
     drawdownStop: string | null
     drawdown: string | null
     drawdownUsed: number | null

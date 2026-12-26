@@ -116,9 +116,29 @@ msgstr "{actions} 条告警未解除"
 msgid "{code} {side} {quantity}（原量）"
 msgstr "{code} {side} {quantity}（原量）"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "{count} 分钟"
+msgstr "{count} 分钟"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{count} 天"
+msgstr "{count} 天"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{count} 小时"
+msgstr "{count} 小时"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "{count} 笔已平仓"
 msgstr "{count} 笔已平仓"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{days} 天 {hours} 小时"
+msgstr "{days} 天 {hours} 小时"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{hours} 小时 {minutes} 分钟"
+msgstr "{hours} 小时 {minutes} 分钟"
 
 #: src/panels/run-center/AttentionList.tsx
 msgid "{id} 上有认不出来源的仓位，等你认领（下面的回答对全部条目一起生效）"
@@ -144,9 +164,17 @@ msgstr "{id} 的计划报错 {count} 条：{message}"
 msgid "{id} 的认领没成功：{message}"
 msgstr "{id} 的认领没成功：{message}"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "{id} 的限额"
+msgstr "{id} 的限额"
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "{id} 的额度"
 msgstr "{id} 的额度"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{id}：{note}"
+msgstr "{id}：{note}"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "{instrument} 止损单不够：还有 {left} 没有保护。"
@@ -161,6 +189,7 @@ msgid "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
 msgstr "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
+#: src/panels/run-center/InstanceLimits.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}：{from} → {to}"
 
@@ -168,6 +197,10 @@ msgstr "{label}：{from} → {to}"
 #: src/panels/run-center/task-runs-model.ts
 msgid "{minutes} 分 {0} 秒"
 msgstr "{minutes} 分 {0} 秒"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{minutes} 分钟"
+msgstr "{minutes} 分钟"
 
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "{n} 条"
@@ -186,6 +219,14 @@ msgstr "{name} {0}"
 msgid "{name} {id} 没成功：{message}"
 msgstr "{name} {id} 没成功：{message}"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "{name} 放宽到 {value}：冷却已到，{left} 内不确认就作废"
+msgstr "{name} 放宽到 {value}：冷却已到，{left} 内不确认就作废"
+
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "{name} 放宽到 {value}：还有 {left} 才能确认"
+msgstr "{name} 放宽到 {value}：还有 {left} 才能确认"
+
 #: src/panels/run-center/InstancesView.tsx
 msgid "{name}实例"
 msgstr "{name}实例"
@@ -201,6 +242,14 @@ msgstr "{seconds} 秒"
 #: src/panels/run-center/attention-model.ts
 msgid "{source}发的「{action}」失败 {count} 次，见干预记录"
 msgstr "{source}发的「{action}」失败 {count} 次，见干预记录"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{span}一根，引擎用成交价合成"
+msgstr "{span}一根，引擎用成交价合成"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{span}一根，用交易所的 K 线"
+msgstr "{span}一根，用交易所的 K 线"
 
 #. placeholder {0}: property.unit
 #: src/panels/run-center/run-center-model.ts
@@ -288,10 +337,6 @@ msgstr "上限（必填，超过就停并写明原因）"
 msgid "上面是现在的数量，看过再回答。"
 msgstr "上面是现在的数量，看过再回答。"
 
-#: src/panels/run-center/run-center-model.ts
-msgid "下单前拦：超额的单进不了网关"
-msgstr "下单前拦：超额的单进不了网关"
-
 #: src/panels/run-center/strategy/analysis.ts
 msgid "下单意图"
 msgstr "下单意图"
@@ -299,6 +344,10 @@ msgstr "下单意图"
 #: src/panels/run-center/PushPreviewList.tsx
 msgid "下面是发出去的原文，渠道里会按格式显示。"
 msgstr "下面是发出去的原文，渠道里会按格式显示。"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "不会下单"
+msgstr "不会下单"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
@@ -313,6 +362,10 @@ msgstr "不能大于 {0}"
 #: src/panels/run-center/run-center-model.ts
 msgid "不能小于 {0}"
 msgstr "不能小于 {0}"
+
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "不设上限"
+msgstr "不设上限"
 
 #: src/panels/run-center/ClaimConfirm.tsx
 msgid "之后策略可能会平掉这些仓"
@@ -346,8 +399,8 @@ msgid "事件类别"
 msgstr "事件类别"
 
 #: src/panels/run-center/run-center-model.ts
-msgid "事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单"
-msgstr "事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单"
+msgid "事后守：碰线时暂停，不在下单前拦"
+msgstr "事后守：碰线时暂停，不在下单前拦"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "交易"
@@ -403,10 +456,6 @@ msgstr "从现在起静默"
 msgid "仓位"
 msgstr "仓位"
 
-#: src/panels/run-center/run-center-model.ts
-msgid "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
-msgstr "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
-
 #: src/panels/run-center/MonitorView.tsx
 msgid "仓位（引擎原量）"
 msgstr "仓位（引擎原量）"
@@ -427,6 +476,10 @@ msgstr "仓位还留着：{count} 个仓位没有在跑的策略管，止损不�
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "代码：<0>{0}</0>"
 msgstr "代码：<0>{0}</0>"
+
+#: src/panels/run-center/EnginePnl.tsx
+msgid "价 {at}"
+msgstr "价 {at}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
@@ -506,6 +559,10 @@ msgstr "保存并测试中…"
 msgid "保存规则"
 msgstr "保存规则"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "保存限额"
+msgstr "保存限额"
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "保存额度"
 msgstr "保存额度"
@@ -517,6 +574,10 @@ msgstr "保护单"
 #: src/panels/run-center/run-center-model.ts
 msgid "保证金"
 msgstr "保证金"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "保证金上限（1 倍杠杆）"
+msgstr "保证金上限（1 倍杠杆）"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "停下后没有策略再管这些仓位，止损不会再移动，只剩已经挂着的单。"
@@ -550,9 +611,17 @@ msgstr "停止实例"
 msgid "停止引擎"
 msgstr "停止引擎"
 
+#: src/panels/run-center/EngineLocks.tsx
+msgid "停止记号"
+msgstr "停止记号"
+
 #: src/panels/run-center/Channels.tsx
 msgid "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
 msgstr "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
+
+#: src/panels/run-center/EngineLocks.tsx
+msgid "先解开顶栏的交易锁"
+msgstr "先解开顶栏的交易锁"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
@@ -607,6 +676,10 @@ msgstr "关闭"
 msgid "关闭引擎进程"
 msgstr "关闭引擎进程"
 
+#: src/panels/run-center/AccountPnl.tsx
+msgid "其中不归任何实例（手工单）"
+msgstr "其中不归任何实例（手工单）"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "其他"
 msgstr "其他"
@@ -650,9 +723,17 @@ msgstr "最多几步（工具调用）"
 msgid "最多多少 token"
 msgstr "最多多少 token"
 
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "最大亏损（不含手续费、滑点、跳空）"
+msgstr "最大亏损（不含手续费、滑点、跳空）"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "最大仓位"
 msgstr "最大仓位"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "最大仓位（金额）"
+msgstr "最大仓位（金额）"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "最大持仓"
@@ -784,6 +865,10 @@ msgstr "动作"
 msgid "升级"
 msgstr "升级"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "单笔上限 {perOrder} · 仓位上限 {position} {currency}"
+msgstr "单笔上限 {perOrder} · 仓位上限 {position} {currency}"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "单笔名义上限"
 msgstr "单笔名义上限"
@@ -806,12 +891,14 @@ msgstr "占毛利"
 msgid "占用"
 msgstr "占用"
 
+#: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "原因"
 msgstr "原因"
 
+#: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "原因（可不填）"
@@ -860,8 +947,10 @@ msgstr "发给"
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/ClaimConfirm.tsx
+#: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
+#: src/panels/run-center/InstanceLimits.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunPushes.tsx
@@ -869,9 +958,26 @@ msgstr "发给"
 msgid "取消"
 msgstr "取消"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "取消放宽"
+msgstr "取消放宽"
+
+#. placeholder {0}: instance.id
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "取消放宽 {0} {name}"
+msgstr "取消放宽 {0} {name}"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "另有 {beyond} 条更早的没有列出"
 msgstr "另有 {beyond} 条更早的没有列出"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "只做多"
+msgstr "只做多"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "只做空"
+msgstr "只做空"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "只停开仓"
@@ -903,8 +1009,8 @@ msgid "只能用字母、数字、下划线，1–20 个"
 msgstr "只能用字母、数字、下划线，1–20 个"
 
 #: src/panels/run-center/InstanceParamsForm.tsx
-msgid "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。"
-msgstr "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。"
+msgid "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。写在 engine.toml 里的实例删不掉。"
+msgstr "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。写在 engine.toml 里的实例删不掉。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
@@ -977,6 +1083,10 @@ msgstr "启动引擎"
 msgid "启动策略"
 msgstr "启动策略"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "启动预估与限额（两项必填）"
+msgstr "启动预估与限额（两项必填）"
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/MonitorView.tsx
 msgid "告警规则"
@@ -1025,6 +1135,14 @@ msgstr "回撤暂时量不全：{0} 还没有浮动盈亏"
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线"
 msgstr "回撤线"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "回撤线 {drawdownStop}"
+msgstr "回撤线 {drawdownStop}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "回撤线需要界面服务开着才生效，不保证一定停得住。"
+msgstr "回撤线需要界面服务开着才生效，不保证一定停得住。"
 
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "回撤闸：已停止加仓（减仓和止损照常）"
@@ -1100,6 +1218,10 @@ msgstr "均价 {0}"
 msgid "填一个数"
 msgstr "填一个数"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "填好后实例停在暂停，点「恢复」才开始下单。"
+msgstr "填好后实例停在暂停，点「恢复」才开始下单。"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "备注"
 msgstr "备注"
@@ -1114,6 +1236,10 @@ msgstr "复盘品种"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "多"
 msgstr "多"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "多空都做"
+msgstr "多空都做"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "失联"
@@ -1213,6 +1339,10 @@ msgstr "实例名"
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例回撤到线，已被暂停"
 msgstr "实例回撤到线，已被暂停"
+
+#: src/panels/run-center/EngineLocks.tsx
+msgid "实例回撤锁"
+msgstr "实例回撤锁"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "实例复盘"
@@ -1502,6 +1632,14 @@ msgstr "延迟 P95"
 msgid "延迟 p95 ≥ {threshold} 毫秒"
 msgstr "延迟 p95 ≥ {threshold} 毫秒"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "建议值，可改"
+msgstr "建议值，可改"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。"
+msgstr "建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。"
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "开仓均价"
@@ -1573,6 +1711,10 @@ msgstr "引擎只有一个账户"
 msgid "引擎多了参数「{0}」，默认 {value}，回测没有算它"
 msgstr "引擎多了参数「{0}」，默认 {value}，回测没有算它"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "引擎已收下，以实例上显示的上限为准"
+msgstr "引擎已收下，以实例上显示的上限为准"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎已确认停止（{at}）。交易所上的止损仍在。"
 msgstr "引擎已确认停止（{at}）。交易所上的止损仍在。"
@@ -1626,6 +1768,15 @@ msgstr "引擎没有报回撤闸状态，不能确认有没有闸。"
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎没有说原因"
 msgstr "引擎没有说原因"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "引擎没让启动，没给出原因。"
+msgstr "引擎没让启动，没给出原因。"
+
+#. placeholder {0}: refusal.reason
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "引擎没让启动：{0}"
+msgstr "引擎没让启动：{0}"
 
 #. placeholder {0}: draft.strategyId
 #: src/panels/run-center/run-center-model.ts
@@ -1683,9 +1834,17 @@ msgstr "当前权益"
 msgid "当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线"
 msgstr "当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线"
 
+#: src/panels/run-center/EngineLocks.tsx
+msgid "当日亏损锁"
+msgstr "当日亏损锁"
+
 #: src/panels/run-center/strategy/activity.ts
 msgid "待撤"
 msgstr "待撤"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "待设置"
+msgstr "待设置"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "快照过期，下面是最后一次读到的。"
@@ -2016,6 +2175,10 @@ msgstr "改"
 msgid "改 {0}"
 msgstr "改 {0}"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "改「{label}」这一项再试。"
+msgstr "改「{label}」这一项再试。"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "改任务"
 msgstr "改任务"
@@ -2057,6 +2220,10 @@ msgstr "放宽待生效：{0} 分钟后生效，到时还要再确认一次；�
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "放宽要冷却 24 小时：期间旧额度继续管用，到点后还要再确认一次才换，7 天内不确认就作废。"
 msgstr "放宽要冷却 24 小时：期间旧额度继续管用，到点后还要再确认一次才换，7 天内不确认就作废。"
+
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "放宽限额"
+msgstr "放宽限额"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "放宽额度"
@@ -2276,6 +2443,10 @@ msgstr "未实现"
 msgid "未联动"
 msgstr "未联动"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "未设"
+msgstr "未设"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "未设额度"
 msgstr "未设额度"
@@ -2315,6 +2486,10 @@ msgstr "机器人开了签名校验才要填"
 #: src/panels/run-center/Channels.tsx
 msgid "机器人还没收到消息：先在 Telegram 里给它发一句话，再点一次"
 msgstr "机器人还没收到消息：先在 Telegram 里给它发一句话，再点一次"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "权益下不了一个最小单位，至少要 {minEquity} {unit}"
+msgstr "权益下不了一个最小单位，至少要 {minEquity} {unit}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "来源"
@@ -2366,6 +2541,10 @@ msgstr "次"
 msgid "止损"
 msgstr "止损"
 
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "止损价"
+msgstr "止损价"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "止损价 {stopPrice}"
 msgstr "止损价 {stopPrice}"
@@ -2387,6 +2566,7 @@ msgid "正值为不利滑点，负值为有利滑点"
 msgstr "正值为不利滑点，负值为有利滑点"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
+#: src/panels/run-center/InstanceLimits.tsx
 msgid "正在保存…"
 msgstr "正在保存…"
 
@@ -2437,6 +2617,10 @@ msgstr "正在读监控"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "正在连引擎"
 msgstr "正在连引擎"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "正在预估…"
+msgstr "正在预估…"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "正常"
@@ -2520,6 +2704,10 @@ msgstr "没有"
 msgid "没有仓位"
 msgstr "没有仓位"
 
+#: src/panels/run-center/EnginePnl.tsx
+msgid "没有价格"
+msgstr "没有价格"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有余额"
 msgstr "没有余额"
@@ -2561,6 +2749,10 @@ msgstr "没有成功：{0}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有挂单"
 msgstr "没有挂单"
+
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "没有改动"
+msgstr "没有改动"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有未解除的告警"
@@ -2626,9 +2818,18 @@ msgid "测试消息已发出"
 msgstr "测试消息已发出"
 
 #: src/panels/run-center/InstancePositions.tsx
+#: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
+
+#: src/panels/run-center/AccountPnl.tsx
+msgid "浮动盈亏合计"
+msgstr "浮动盈亏合计"
+
+#: src/panels/run-center/AccountPnl.tsx
+msgid "浮动盈亏合计：没有持仓"
+msgstr "浮动盈亏合计：没有持仓"
 
 #: src/panels/run-center/InstancePositions.tsx
 msgid "浮盈不分策略：引擎只给了品种合计"
@@ -2779,6 +2980,10 @@ msgstr "看谁"
 msgid "看过新的数量了"
 msgstr "看过新的数量了"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "真钱账户放宽限额要先冷却，冷却期满后还要再确认一次才生效；期间旧限额继续管用。"
+msgstr "真钱账户放宽限额要先冷却，冷却期满后还要再确认一次才生效；期间旧限额继续管用。"
+
 #: src/panels/run-center/AttentionList.tsx
 msgid "知道了"
 msgstr "知道了"
@@ -2804,13 +3009,27 @@ msgstr "确认全部已升级的提醒"
 msgid "确认关闭引擎进程"
 msgstr "确认关闭引擎进程"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "确认后放宽立即生效。"
+msgstr "确认后放宽立即生效。"
+
 #: src/panels/run-center/ClaimConfirm.tsx
 msgid "确认接管"
 msgstr "确认接管"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
+#: src/panels/run-center/InstanceLimits.tsx
 msgid "确认放宽"
 msgstr "确认放宽"
+
+#. placeholder {0}: instance.id
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "确认放宽 {0} {name}"
+msgstr "确认放宽 {0} {name}"
+
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "确认放宽实例的限额"
+msgstr "确认放宽实例的限额"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "确认放宽实例的额度"
@@ -2819,6 +3038,14 @@ msgstr "确认放宽实例的额度"
 #: src/panels/run-center/run-center-model.ts
 msgid "确认放宽限额"
 msgstr "确认放宽限额"
+
+#: src/panels/run-center/EngineLocks.tsx
+msgid "确认解锁"
+msgstr "确认解锁"
+
+#: src/panels/run-center/EngineLocks.tsx
+msgid "确认解除引擎的这把锁"
+msgstr "确认解除引擎的这把锁"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "确认账户、品种和参数"
@@ -2996,6 +3223,14 @@ msgstr "规则列表"
 msgid "规则已保存"
 msgstr "规则已保存"
 
+#: src/panels/run-center/EngineLocks.tsx
+msgid "解锁"
+msgstr "解锁"
+
+#: src/panels/run-center/EngineLocks.tsx
+msgid "解锁…"
+msgstr "解锁…"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "解除停止"
 msgstr "解除停止"
@@ -3075,6 +3310,7 @@ msgstr "该实例暂无订单"
 msgid "该项金额与毛盈亏的绝对值之比"
 msgstr "该项金额与毛盈亏的绝对值之比"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "详情"
 msgstr "详情"
@@ -3128,10 +3364,6 @@ msgid "账户回撤到警戒线"
 msgstr "账户回撤到警戒线"
 
 #: src/panels/run-center/run-center-model.ts
-msgid "账户没接网关时，最大仓位和单笔名义上限不生效，只记录、不拦单；只有回撤线生效，碰线时暂停实例。"
-msgstr "账户没接网关时，最大仓位和单笔名义上限不生效，只记录、不拦单；只有回撤线生效，碰线时暂停实例。"
-
-#: src/panels/run-center/run-center-model.ts
 msgid "账户限制"
 msgstr "账户限制"
 
@@ -3147,6 +3379,10 @@ msgstr "费用"
 #: src/panels/run-center/task-runs-model.ts
 msgid "超过 token 上限（{0}），已停下"
 msgstr "超过 token 上限（{0}），已停下"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "超过单笔名义上限"
+msgstr "超过单笔名义上限"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "超过多少"
@@ -3322,6 +3558,11 @@ msgstr "这个服务没有推送渠道，存了也不会推"
 #: src/panels/run-center/RunPushes.tsx
 msgid "这个服务没有推送渠道，推不了"
 msgstr "这个服务没有推送渠道，推不了"
+
+#: src/panels/run-center/InstanceLimits.tsx
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "这个策略没有止损"
+msgstr "这个策略没有止损"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "这个策略没有这项参数"
@@ -3515,6 +3756,10 @@ msgstr "钉钉：群设置 → 机器人 → 添加机器人 → 自定义，安
 msgid "钉钉机器人的安全设置里选了「加签」，就把以 SEC 开头的密钥填在这里；没选就留空。"
 msgstr "钉钉机器人的安全设置里选了「加签」，就把以 SEC 开头的密钥填在这里；没选就留空。"
 
+#: src/panels/run-center/EngineLocks.tsx
+msgid "锁的内容变了，没有发送。关掉后看最新的再确认。"
+msgstr "锁的内容变了，没有发送。关掉后看最新的再确认。"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "错误（5 分钟）"
 msgstr "错误（5 分钟）"
@@ -3534,6 +3779,15 @@ msgstr "错过了怎么办"
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"
 msgstr "降级"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "限额"
+msgstr "限额"
+
+#. placeholder {0}: instance.id
+#: src/panels/run-center/InstancesView.tsx
+msgid "限额 {0}"
+msgstr "限额 {0}"
 
 #: src/panels/run-center/Channels.tsx
 msgid "隐藏"
@@ -3583,6 +3837,14 @@ msgstr "顺延"
 msgid "预览消息"
 msgstr "预览消息"
 
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "预计名义金额"
+msgstr "预计名义金额"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "预计数量"
+msgstr "预计数量"
+
 #: src/panels/run-center/InstancesView.tsx
 msgid "额度"
 msgstr "额度"
@@ -3593,8 +3855,8 @@ msgid "额度 {0}"
 msgstr "额度 {0}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
-msgid "额度（可全部留空，设置时须填满三项）"
-msgstr "额度（可全部留空，设置时须填满三项）"
+msgid "额度（回撤线必填）"
+msgstr "额度（回撤线必填）"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "额度已生效"
