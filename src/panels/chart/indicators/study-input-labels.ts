@@ -26,6 +26,46 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
     i18n._({ id: 'study.adaptive-rsi-ma.input.rsiSmooth', message: 'RSI 平滑（0 不平滑）' }),
   'study.adaptive-rsi-ma.input.scale': () => i18n._({ id: 'study.adaptive-rsi-ma.input.scale', message: '缩放' }),
   'study.adaptive-rsi-ma.input.source': () => i18n._({ id: 'study.adaptive-rsi-ma.input.source', message: '来源' }),
+  'study.adaptive-big-trades.input.topPercent': () =>
+    i18n._({ id: 'study.adaptive-big-trades.input.topPercent', message: '标出最大的百分之几' }),
+  'study.adaptive-big-trades.input.hours': () =>
+    i18n._({ id: 'study.adaptive-big-trades.input.hours', message: '跟最近几小时比' }),
+  'study.adaptive-big-trades.input.side': () => i18n._({ id: 'study.adaptive-big-trades.input.side', message: '方向' }),
+  'study.adaptive-big-trades.input.side.option.any': () =>
+    i18n._({ id: 'study.adaptive-big-trades.input.side.option.any', message: '买和卖' }),
+  'study.adaptive-big-trades.input.side.option.buy': () =>
+    i18n._({ id: 'study.adaptive-big-trades.input.side.option.buy', message: '只看买' }),
+  'study.adaptive-big-trades.input.side.option.sell': () =>
+    i18n._({ id: 'study.adaptive-big-trades.input.side.option.sell', message: '只看卖' }),
+  'study.adaptive-big-trades.input.minSize': () =>
+    i18n._({ id: 'study.adaptive-big-trades.input.minSize', message: '最小气泡直径' }),
+  'study.adaptive-big-trades.input.maxSize': () =>
+    i18n._({ id: 'study.adaptive-big-trades.input.maxSize', message: '最大气泡直径' }),
+  'study.adaptive-big-trades.input.labels': () =>
+    i18n._({ id: 'study.adaptive-big-trades.input.labels', message: '气泡里写大小' }),
+  'study.adaptive-big-trades.input.buyColor': () =>
+    i18n._({ id: 'study.adaptive-big-trades.input.buyColor', message: '买方颜色' }),
+  'study.adaptive-big-trades.input.sellColor': () =>
+    i18n._({ id: 'study.adaptive-big-trades.input.sellColor', message: '卖方颜色' }),
+  'study.adaptive-big-trades.short': () => i18n._({ id: 'study.adaptive-big-trades.short', message: '自适应大单' }),
+  'study.adaptive-big-trades.text.buy': (values) =>
+    i18n._({ id: 'study.adaptive-big-trades.text.buy', message: '主动买 {size}', values }),
+  'study.adaptive-big-trades.text.sell': (values) =>
+    i18n._({ id: 'study.adaptive-big-trades.text.sell', message: '主动卖 {size}', values }),
+  'study.adaptive-big-trades.text.rank': (values) =>
+    i18n._({
+      id: 'study.adaptive-big-trades.text.rank',
+      message: '最近 {hours} 小时 {total} 笔里排前 {share}',
+      values,
+    }),
+  'study.adaptive-big-trades.text.least': (values) =>
+    i18n._({ id: 'study.adaptive-big-trades.text.least', message: '现在 {size} 起算大单', values }),
+  'study.adaptive-big-trades.text.fill': (values) =>
+    i18n._({
+      id: 'study.adaptive-big-trades.text.fill',
+      message: '均价 {price} · {fills} 笔成交 · {time} UTC',
+      values,
+    }),
   'study.adx.input.length': () => i18n._({ id: 'study.adx.input.length', message: 'DI 长度' }),
   'study.adx.input.smoothing': () => i18n._({ id: 'study.adx.input.smoothing', message: 'ADX 平滑' }),
   'study.ama.input.fast': () => i18n._({ id: 'study.ama.input.fast', message: '快常数' }),
@@ -272,6 +312,61 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
     i18n._({ id: 'study.chandelier-exit.plot.long', message: '多头离场', values }),
   'study.chandelier-exit.plot.short': (values) =>
     i18n._({ id: 'study.chandelier-exit.plot.short', message: '空头离场', values }),
+  'study.cluster-search.input.topPercent': () =>
+    i18n._({ id: 'study.cluster-search.input.topPercent', message: '成交量排前百分之几（0 = 不看）' }),
+  'study.cluster-search.input.hours': () =>
+    i18n._({ id: 'study.cluster-search.input.hours', message: '跟最近几小时比' }),
+  'study.cluster-search.input.minVolume': () =>
+    i18n._({ id: 'study.cluster-search.input.minVolume', message: '成交量至少（0 = 不看）' }),
+  'study.cluster-search.input.maxVolume': () =>
+    i18n._({ id: 'study.cluster-search.input.maxVolume', message: '成交量至多（0 = 不限）' }),
+  'study.cluster-search.input.minDelta': () =>
+    i18n._({ id: 'study.cluster-search.input.minDelta', message: '买卖差至少（0 = 不看）' }),
+  'study.cluster-search.input.ratio': () =>
+    i18n._({ id: 'study.cluster-search.input.ratio', message: '一边至少是另一边几倍（0 = 不看）' }),
+  'study.cluster-search.input.minTrades': () =>
+    i18n._({ id: 'study.cluster-search.input.minTrades', message: '笔数至少（0 = 不看）' }),
+  'study.cluster-search.input.side': () => i18n._({ id: 'study.cluster-search.input.side', message: '哪边多' }),
+  'study.cluster-search.input.side.option.any': () =>
+    i18n._({ id: 'study.cluster-search.input.side.option.any', message: '都行' }),
+  'study.cluster-search.input.side.option.buy': () =>
+    i18n._({ id: 'study.cluster-search.input.side.option.buy', message: '买方' }),
+  'study.cluster-search.input.side.option.sell': () =>
+    i18n._({ id: 'study.cluster-search.input.side.option.sell', message: '卖方' }),
+  'study.cluster-search.input.where': () => i18n._({ id: 'study.cluster-search.input.where', message: '在柱的哪里' }),
+  'study.cluster-search.input.where.option.any': () =>
+    i18n._({ id: 'study.cluster-search.input.where.option.any', message: '任何位置' }),
+  'study.cluster-search.input.where.option.high': () =>
+    i18n._({ id: 'study.cluster-search.input.where.option.high', message: '最高价' }),
+  'study.cluster-search.input.where.option.low': () =>
+    i18n._({ id: 'study.cluster-search.input.where.option.low', message: '最低价' }),
+  'study.cluster-search.input.where.option.body': () =>
+    i18n._({ id: 'study.cluster-search.input.where.option.body', message: '实体' }),
+  'study.cluster-search.input.where.option.upperWick': () =>
+    i18n._({ id: 'study.cluster-search.input.where.option.upperWick', message: '上影线' }),
+  'study.cluster-search.input.where.option.lowerWick': () =>
+    i18n._({ id: 'study.cluster-search.input.where.option.lowerWick', message: '下影线' }),
+  'study.cluster-search.input.onlyLargest': () =>
+    i18n._({ id: 'study.cluster-search.input.onlyLargest', message: '每根柱只标最大的' }),
+  'study.cluster-search.input.rowTicks': () =>
+    i18n._({ id: 'study.cluster-search.input.rowTicks', message: '几个最小价位并一格（0 = 自动）' }),
+  'study.cluster-search.input.buyColor': () =>
+    i18n._({ id: 'study.cluster-search.input.buyColor', message: '买方多的颜色' }),
+  'study.cluster-search.input.sellColor': () =>
+    i18n._({ id: 'study.cluster-search.input.sellColor', message: '卖方多的颜色' }),
+  'study.cluster-search.short': () => i18n._({ id: 'study.cluster-search.short', message: '找大单' }),
+  'study.cluster-search.text.volume': (values) =>
+    i18n._({
+      id: 'study.cluster-search.text.volume',
+      message: '成交量 {volume} · 最近 {hours} 小时排前 {share}',
+      values,
+    }),
+  'study.cluster-search.text.volumeOnly': (values) =>
+    i18n._({ id: 'study.cluster-search.text.volumeOnly', message: '成交量 {volume}', values }),
+  'study.cluster-search.text.sides': (values) =>
+    i18n._({ id: 'study.cluster-search.text.sides', message: '买 {buy} · 卖 {sell} · 差 {delta}', values }),
+  'study.cluster-search.text.row': (values) =>
+    i18n._({ id: 'study.cluster-search.text.row', message: '{low} – {high} · {trades} 笔', values }),
   'study.cluster-statistics.input.ask': () => i18n._({ id: 'study.cluster-statistics.input.ask', message: '行 · Ask' }),
   'study.cluster-statistics.input.bid': () => i18n._({ id: 'study.cluster-statistics.input.bid', message: '行 · Bid' }),
   'study.cluster-statistics.input.centerAlign': () =>
@@ -333,6 +428,43 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
     i18n._({ id: 'study.cumulative-daily-volume.plot.volume', message: '成交量', values }),
   'study.cumulative-daily-volume.short': () =>
     i18n._({ id: 'study.cumulative-daily-volume.short', message: '日内累计量' }),
+  'study.cvd-pro-multi.input.largePercent': () =>
+    i18n._({ id: 'study.cvd-pro-multi.input.largePercent', message: '大单：最大的百分之几' }),
+  'study.cvd-pro-multi.input.smallPercent': () =>
+    i18n._({ id: 'study.cvd-pro-multi.input.smallPercent', message: '小单：最小的百分之几' }),
+  'study.cvd-pro-multi.input.hours': () => i18n._({ id: 'study.cvd-pro-multi.input.hours', message: '跟最近几小时比' }),
+  'study.cvd-pro-multi.input.largeFrom': () =>
+    i18n._({ id: 'study.cvd-pro-multi.input.largeFrom', message: '多大起算大单（0 = 自动）' }),
+  'study.cvd-pro-multi.input.smallBelow': () =>
+    i18n._({ id: 'study.cvd-pro-multi.input.smallBelow', message: '多大以下算小单（0 = 自动）' }),
+  'study.cvd-pro-multi.input.session': () => i18n._({ id: 'study.cvd-pro-multi.input.session', message: '按会话清零' }),
+  'study.cvd-pro-multi.input.session.option.custom': () =>
+    i18n._({ id: 'study.cvd-pro-multi.input.session.option.custom', message: '自定开始时间' }),
+  'study.cvd-pro-multi.input.session.option.default': () =>
+    i18n._({ id: 'study.cvd-pro-multi.input.session.option.default', message: '每个会话（UTC 日）' }),
+  'study.cvd-pro-multi.input.session.option.none': () =>
+    i18n._({ id: 'study.cvd-pro-multi.input.session.option.none', message: '不清零' }),
+  'study.cvd-pro-multi.input.sessionStart': () =>
+    i18n._({ id: 'study.cvd-pro-multi.input.sessionStart', message: '会话开始（UTC 几点）' }),
+  'study.cvd-pro-multi.plot.large': (values) =>
+    i18n._({ id: 'study.cvd-pro-multi.plot.large', message: '大单', values }),
+  'study.cvd-pro-multi.plot.medium': (values) =>
+    i18n._({ id: 'study.cvd-pro-multi.plot.medium', message: '中单', values }),
+  'study.cvd-pro-multi.plot.small': (values) =>
+    i18n._({ id: 'study.cvd-pro-multi.plot.small', message: '小单', values }),
+  'study.cvd-pro-multi.short': () => i18n._({ id: 'study.cvd-pro-multi.short', message: '大小单 CVD' }),
+  'study.cvd-pro-multi.text.bounds': (values) =>
+    i18n._({ id: 'study.cvd-pro-multi.text.bounds', message: '小单 < {small}，大单 ≥ {large}；0 以上是净买', values }),
+  'study.cvd-pro-multi.text.restarted': (values) =>
+    i18n._({
+      id: 'study.cvd-pro-multi.text.restarted',
+      message: '小单 < {small}，大单 ≥ {large}；0 以上是净买；前面有缺，从 {since} UTC 起重新累计',
+      values,
+    }),
+  'study.cvd-pro-multi.text.short': (values) =>
+    i18n._({ id: 'study.cvd-pro-multi.text.short', message: '之前不到 1000 笔单，还定不出大小单的界限', values }),
+  'study.cvd-pro-multi.text.missing': (values) =>
+    i18n._({ id: 'study.cvd-pro-multi.text.missing', message: '这根没有单笔大小', values }),
   'study.cvd.input.mode': () => i18n._({ id: 'study.cvd.input.mode', message: '样式' }),
   'study.cvd.input.mode.option.bars': () => i18n._({ id: 'study.cvd.input.mode.option.bars', message: '柱状' }),
   'study.cvd.input.mode.option.candles': () => i18n._({ id: 'study.cvd.input.mode.option.candles', message: '蜡烛' }),

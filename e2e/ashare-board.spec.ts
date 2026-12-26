@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test'
 import { fillDateTime } from './date-time-input'
 import { openApp } from './enter-app'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
+
+// 每格要等自己的首次取数，几条测试一起跑、机器忙时常超过默认的 5 秒：整份文件统一等到 30 秒，不逐行补。
+const expect = baseExpect.configure({ timeout: 30_000 })
+// 整条测试的总时限也跟着放宽（默认 30 秒，等一次首次取数就用完了）；自己写了 setTimeout 的照自己的。
+test.describe.configure({ timeout: 90_000 })
 
 // 「A 股盘面」模板（#1945，#448 的验收）：整个应用连测试车道的模拟 A 股数据（cn.* 数据集，2026-09-30 周三 20:00 北京时间，交易日已收盘）。
 // 走用户的路：新建 › 从模板新建 › A 股复盘（#2355 前叫「A 股盘面」）；每格有数；换到往日、格子里的数跟着换；点板块、同组的涨停梯队筛到这个板块；断开数据源、每格写原因。

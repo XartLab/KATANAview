@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '../model/types'
 import { ABSORPTION } from './absorption'
+import { ADAPTIVE_BIG_TRADES } from './adaptive-big-trades'
 import { ADL } from './adl'
 import { ADX } from './adx'
 import { AMPLITUDE } from './amplitude'
@@ -11,10 +12,12 @@ import { BARS_VOLUME_FILTER } from './bars-volume-filter'
 import { BIG_TRADES } from './big-trades'
 import { BOLLINGER } from './bollinger'
 import { CCI } from './cci'
+import { CLUSTER_SEARCH } from './cluster-search'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
 import { CROSS_STUDIES } from './cross-studies'
 import { CUMULATIVE_DAILY_VOLUME } from './cumulative-daily-volume'
+import { CVD_BY_SIZE } from './cvd-by-size'
 import { DAILY_LINES } from './daily-lines'
 import { DELTA_STUDIES } from './delta'
 import { DELTA_STRENGTH } from './delta-strength'
@@ -53,6 +56,7 @@ import { VWAP_TWAP } from './vwap-twap'
 // 排序由 registry-order.test.ts 守着。STUDIES 的先后只用来按 id 建索引，界面上的顺序在应用的指标目录里。
 export const STUDIES: readonly StudyDef[] = [
   ABSORPTION,
+  ADAPTIVE_BIG_TRADES,
   ADL,
   ADX,
   AMPLITUDE,
@@ -63,10 +67,12 @@ export const STUDIES: readonly StudyDef[] = [
   BIG_TRADES,
   BOLLINGER,
   CCI,
+  CLUSTER_SEARCH,
   CLUSTER_STATISTICS,
   ...CLUSTER_STUDIES,
   ...CROSS_STUDIES,
   CUMULATIVE_DAILY_VOLUME,
+  CVD_BY_SIZE,
   DAILY_LINES,
   DELTA_STRENGTH,
   ...DELTA_STUDIES,

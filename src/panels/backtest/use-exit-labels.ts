@@ -17,8 +17,11 @@ export function useExitLabel(): (trade: BacktestTrade) => string {
           ? t({ message: '止盈', context: 'exit reason' })
           : trade.exitReason === 'max-hold'
             ? t({ message: '到期', context: 'exit reason' })
-            : t({ message: '信号', context: 'exit reason' })
-    if (!trade.exitDeferred) return trade.exitReason === 'max-hold' ? t`${reason} · 收盘` : reason
+            : trade.exitReason === 'ruined'
+              ? t({ message: '本金亏光', context: 'exit reason' })
+              : t({ message: '信号', context: 'exit reason' })
+    if (!trade.exitDeferred)
+      return trade.exitReason === 'max-hold' || trade.exitReason === 'ruined' ? t`${reason} · 收盘` : reason
     const why = trade.exitDeferred === 'limit-down' ? t`跌停` : t`T+1`
     return t`${reason} · 顺延到开盘（${why}）`
   }

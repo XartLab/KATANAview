@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { PRICE_VOLUME, SPREAD, type Bar } from '../model/types'
 import type { Trade } from './datafeed'
+import { orderTally, resumeOrders, type Order, type OrderTally } from './order-tally'
 import { sideInferrer } from './trade-side'
 
 // 逐笔建柱（#101）：时间柱与六种非时间柱，每根柱同时累出价位明细与柱内 Delta 的高低。足迹、集群统计、成交量分布、
@@ -52,13 +53,15 @@ export type TradeBars = {
   readonly bars: readonly Bar[]
   /** 正在形成的那根还差多少收柱；没有正在形成的柱（刚收完、还没有成交）、时间柱与一笔一根时是 null。 */
   progress(): BarProgress | null
-  /** 加一批逐笔（时间升序，接在上一批后面；比上一笔早的跳过）。返回这批改到的第一根柱的序号，这批没有成交时是 bars.length。 */
+  /** 加一批逐笔（时间升序，接在上一批后面；比上一笔早的跳过）。返回这批改到的第一根柱的序号（一张主动单跨过收柱时，
+   * 是它开始的那根收完的柱：只有 orderSizes、bigOrders 变），这批没有成交时是 bars.length。 */
   push(trades: readonly Trade[]): number
   /**
    * 从别处建好的时间柱接着建（数据源从存着的逐笔建的，getTradeBars）：整份换成 bars，最后一根当作还在形成，时间早于它最后一笔的成交不再收。
+   * order 是最后一根里可能还没推完的那张主动单（RecordedBars 的 edge.order）：同一毫秒接着来的几笔并进它。
    * 只给时间柱用；bars 空着就是从头开始。
    */
-  resume(bars: readonly Bar[]): void
+  resume(bars: readonly Bar[], order: Order | null): void
   /** 只留最后 keep 根（Order Flow 一笔一根，实时一直往下建时丢掉最早的）。 */
   trim(keep: number): void
 }
@@ -112,6 +115,8 @@ type Forming = {
   cells: Map<number, Cell>
   /** 按成交前买一卖一分的段，平铺（见 Spreads）。 */
   spreads: number[]
+  /** 每一笔主动单的大小（见 order-tally.ts）。 */
+  orders: OrderTally
   /** 价格型柱：第一根出来之前这根不进 bars（攒着的成交都算进第一根）。别的柱总是 true。 */
   shown: boolean
   /** Point & figure：一格的高度（最小价位数），画 X / O 要用。 */
@@ -322,6 +327,7 @@ export type TradeBarOptions = { inferSide?: boolean }
 export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBarOptions = {}): TradeBars {
   const places = decimalsOf(tickSize)
   const price = (tick: number) => Number((tick * tickSize).toFixed(places))
+  const roundPrice = (value: number) => price(Math.round(value / tickSize))
   let bars: Bar[] = []
   let forming: Forming | null = null
   let lastTime = -Infinity
@@ -339,6 +345,17 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
   let pending: Trade[] = []
   let pendingBucket = 0
   let infer = options.inferSide === true ? sideInferrer() : null
+  // 一张主动单跨过收柱（后面几笔同一毫秒、同一方向）：整张记在它开始的那根里，不按收柱的地方拆小，换哪种柱大小都一样。
+  // tally 是那根收完的柱的单，at 是它的序号；grown 是又并进了几笔、那根还没换成新的。
+  let carry: { tally: OrderTally; at: number; grown: boolean } | null = null
+  /** 这批里换过的最早那根收完的柱。 */
+  let touched = Infinity
+  const settleCarry = () => {
+    if (!carry?.grown) return
+    bars[carry.at] = { ...bars[carry.at], ...carry.tally.snapshot() }
+    touched = Math.min(touched, carry.at)
+    carry.grown = false
+  }
 
   const priceVolumes = (cells: Map<number, Cell>) => {
     const ticks = [...cells.keys()].sort((a, b) => a - b)
@@ -366,6 +383,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
     buyVolume: bar.buy,
     priceVolumes: priceVolumes(bar.cells),
     ...(bar.spreads.length === 0 ? {} : { spreads: Float64Array.from(bar.spreads) }),
+    ...bar.orders.snapshot(),
     maxDelta: bar.maxDelta,
     minDelta: bar.minDelta,
     lastTime: bar.last,
@@ -393,11 +411,14 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
     minDelta: Infinity,
     cells: new Map(),
     spreads: [],
+    orders: orderTally(roundPrice),
     shown: shape === null && rule.type !== 'lineBreak',
   })
 
   const close = () => {
+    const { orders } = forming!
     bars.push(snapshot(forming!))
+    if (orders.unfinished()) carry = { tally: orders, at: bars.length - 1, grown: false }
     forming = null
   }
 
@@ -406,6 +427,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
     ...bar,
     cells: new Map([...bar.cells].map(([tick, cell]) => [tick, { ...cell }])),
     spreads: [...bar.spreads],
+    orders: bar.orders.clone(),
   })
   /** 价格型柱：这一根的开高低收就是线（列）本身，不是成交价。 */
   const applyLine = (bar: Forming, line: Line) => {
@@ -445,6 +467,13 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
     bar.maxDelta = Math.max(bar.maxDelta, bar.delta)
     bar.minDelta = Math.min(bar.minDelta, bar.delta)
     addSpread(bar, trade)
+    if (carry?.tally.continues(trade.time, trade.side)) carry.grown = true
+    else {
+      settleCarry()
+      carry = null
+    }
+    const orders = carry?.tally ?? bar.orders
+    orders.add(trade.time, trade.side, trade.price, trade.amount)
   }
 
   /** 价差分段（照 ATAS Spread Volumes）：买一或卖一跟上一段不同就开新段，主动买记在卖一、主动卖记在买一。 */
@@ -615,6 +644,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
       // 正在形成的那根总在最后：先拿掉它上一次的快照，收柱时、这批算完时再放回去。
       bars = tailCount > 0 ? bars.slice(0, -tailCount) : [...bars]
       const from = bars.length
+      touched = from
       let changed = false
       for (const trade of trades) {
         if (trade.time < lastTime) continue
@@ -622,17 +652,19 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
         changed = true
         step(trade)
       }
+      settleCarry()
       const tail = tailBars()
       tailCount = tail.length
       bars.push(...tail)
-      return changed ? from : bars.length
+      return changed ? touched : bars.length
     },
-    resume(given) {
+    resume(given, order) {
       if (rule.type !== 'time') throw new Error('only time bars can be resumed')
       bars = [...given]
       const last = bars.at(-1)
       tailCount = last ? 1 : 0
       forming = null
+      carry = null
       lastTime = -Infinity
       day = null
       if (!last) return
@@ -673,11 +705,15 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
         minDelta: last.minDelta ?? buy - sell,
         cells,
         spreads: [...(last.spreads ?? [])],
+        orders: resumeOrders(roundPrice, last, order),
         shown: true,
       }
     },
     trim(keep) {
-      if (bars.length > keep) bars = bars.slice(bars.length - keep)
+      const cut = bars.length - keep
+      if (cut <= 0) return
+      bars = bars.slice(cut)
+      carry = carry && carry.at >= cut ? { ...carry, at: carry.at - cut } : null
     },
     progress() {
       if (rule.type === 'lineBreak') {

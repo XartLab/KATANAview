@@ -1,0 +1,188 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 成本拨杆（#1105）：答案、两个滑块、分布与分步。涨跌色跟用户的涨跌配色走。 */
+
+/* 往下拖分布上的竖线时，答案和滑块留在眼前。 */
+.kc-cost {
+  position: sticky;
+  top: -8px;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block: var(--space-1);
+  background: var(--k-container-primary-background);
+  font-variant-numeric: tabular-nums;
+}
+.kc-cost-top,
+.kc-cost-actions,
+.kc-cost-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.kc-cost-actions {
+  margin-left: auto;
+}
+.kc-cost-net {
+  color: var(--ink-100);
+  font-size: var(--text-title-size);
+}
+.kc-cost-top b {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-cost-state {
+  color: var(--ink-300);
+}
+.kc-cost-answer {
+  margin: 0;
+  color: var(--ink-100);
+}
+.kc-cost-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0 var(--space-4);
+}
+.kc-cost-sliders label {
+  display: grid;
+  grid-template-columns: max-content 1fr minmax(5.5em, max-content);
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-cost-sliders b {
+  color: var(--ink-100);
+  font-weight: 400;
+  text-align: right;
+}
+.kc-cost-charts {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: var(--space-2) var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+.kc-cost-dist {
+  min-width: 0;
+  margin: 0;
+}
+.kc-cost-dist figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin-bottom: var(--space-1);
+  color: var(--ink-300);
+}
+.kc-cost-dist figcaption b {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-cost-plot {
+  position: relative;
+  display: flex;
+  height: 96px;
+  border-bottom: 1px solid var(--line-200);
+}
+.kc-cost-bin {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.kc-cost-bin:disabled {
+  cursor: default;
+}
+.kc-cost-bin:hover:enabled,
+.kc-cost-bin[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--ink-100) 12%, transparent);
+}
+.kc-cost-bin:focus-visible,
+.kc-cost-line:focus-visible {
+  outline: 1px solid var(--focus-ring);
+}
+.kc-cost-bin i {
+  display: block;
+  width: calc(100% - 2px);
+  margin-inline: auto;
+}
+/* 看得见的线 2px，抓的范围 16px。 */
+.kc-cost-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+  margin-left: -8px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.kc-cost-line::before {
+  position: absolute;
+  inset: 0 7px;
+  background: var(--ink-100);
+  content: '';
+}
+.kc-cost-line span {
+  position: absolute;
+  top: 0;
+  left: 14px;
+  color: var(--ink-100);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.kc-cost-line span.is-left {
+  right: 14px;
+  left: auto;
+}
+.kc-cost-axis {
+  display: flex;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans-small);
+}
+/* 数字写在格子的左边界上。 */
+.kc-cost-axis span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: visible;
+  white-space: nowrap;
+}
+.kc-cost-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: center;
+  margin: 0;
+}
+.kc-cost-steps > div {
+  display: grid;
+  grid-template-columns: 4em 1fr 6.5em;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-cost-steps dd {
+  margin: 0;
+}
+.kc-cost-track {
+  position: relative;
+  height: 14px;
+}
+.kc-cost-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 1px;
+}
+.kc-cost-track .is-up {
+  background: var(--pnl-up);
+}
+.kc-cost-track .is-down {
+  background: var(--pnl-down);
+}
+.kc-cost-amount {
+  color: var(--ink-100);
+  text-align: right;
+}

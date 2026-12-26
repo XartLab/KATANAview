@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Find the big orders without guessing a number.** *Adaptive Big Trades* compares every aggressive order with the last 24 hours of the same instrument and marks the largest ones; hover a bubble to see its size and where it ranks. *Cluster Search* boxes the footprint prices that match your own mix of volume, delta, buy/sell ratio and trade count. *CVD by order size* draws small, medium and large orders as three separate lines."
+time: 2026-12-26T05:00:00Z

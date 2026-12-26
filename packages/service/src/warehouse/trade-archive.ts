@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createHash } from 'node:crypto'
-import type { Bar, PriceVolume, Trade, TradeCoverage } from '@katanaview/market/wire/datafeed'
+import type { Bar, PriceVolume, Trade, TradeCoverage, TradeEdge } from '@katanaview/market/wire/datafeed'
 import type { TradeArchiveInput, TradeArchiveItem, TradeArchiveStatus } from '@katanaview/market/wire/trade-archive'
 import type { Text } from '@katanaview/market/wire/message'
 import { runInBackground } from '../priority.ts'
@@ -66,7 +66,7 @@ export type TradeArchive = {
     start: number
     /** 不给就到最新一笔。 */
     end?: number
-  }): Promise<(TradeCoverage & { bars: Bar[]; edge: { time: number; ids: string[] } }) | null>
+  }): Promise<(TradeCoverage & { bars: Bar[]; edge: TradeEdge }) | null>
   volumeAtPrice(instrument: string, start: number, end: number, group: number): Promise<PriceVolume[] | null>
   /** 时间在 [start, end] 里存着的成交，升序。 */
   trades(instrument: string, start: number, end: number): Promise<Trade[]>
@@ -864,7 +864,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
       const day = Math.floor(coverage.from / DAY) * DAY
       const from =
         coverage.from <= start ? start : Math.min(day + Math.ceil((coverage.from - day) / ms) * ms, day + DAY)
-      if (from > end) return { ...coverage, from, bars: [], edge: { time: end, ids: [] } }
+      if (from > end) return { ...coverage, from, bars: [], edge: { time: end, ids: [], order: null } }
       const tally = tallyTimeBars(ms, tickSize, from, end)
       // 读到坏帧就按丢掉以后的覆盖重算，不拿缺了一截的当完整的给。
       if (await scan(tape, from, end, (columns, at) => tally.push(columns, at))) return archive.timeBars(request)

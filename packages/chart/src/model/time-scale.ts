@@ -52,7 +52,7 @@ export class TimeScale {
   /** prepended：往左补了几根（视图不动）；不传时，多出来的算新 K 线。 */
   setCount(count: number, change: { prepended?: number } = {}) {
     const appended = change.prepended === undefined ? count - this.count : 0
-    if (appended > 0 && this.rightOffset < 0 && this.count > 0) this.rightOffset -= appended
+    if (this.rightOffset < 0 && this.count > 0) this.rightOffset = Math.min(0, this.rightOffset - appended)
     this.count = count
     this.clamp()
   }
