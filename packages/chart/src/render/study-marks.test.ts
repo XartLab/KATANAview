@@ -4,7 +4,7 @@ import { PriceScale } from '../model/price-scale'
 import { TimeScale } from '../model/time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial } from '../model/types'
 import type { Frame } from './frame'
-import { barPaint, cellsByBar, drawMarks, drawRects, edgeLabels, lineBoxes } from './study-marks'
+import { barPaint, bubbleBoxes, cellsByBar, drawMarks, drawRects, edgeLabels, lineBoxes } from './study-marks'
 
 type Call = { op: string; args: number[]; fill?: unknown; stroke?: unknown; font?: unknown; align?: unknown }
 /** 记录型画布：量字宽按字号的 0.6 倍一个字。 */
@@ -227,6 +227,30 @@ describe('主图标注（指标的 marks）', () => {
     ])
     expect(p.args[2]).toBeLessThan(f.price.yOf(102))
     expect([s1.args[0], s1.args[1], s1.align, s1.fill]).toEqual(['S1', Math.round(f.time.xOf(2)) - 2, 'right', 'blue'])
+  })
+
+  it('气泡的外框：普通图上是那个圆；足迹图上给了价位段的是那一段，没给 id 的不算', () => {
+    const bubbles = [
+      { id: 'cell', index: 1, price: 100, size: 16, color: 'red', row: { low: 99, high: 101 } },
+      { index: 2, price: 100, size: 16, color: 'red' },
+    ]
+    const boxOf = (f: Frame) => {
+      const found = bubbleBoxes(f, [{ owner: 'k', marks: { bubbles } }], extent)
+      expect(found.map((item) => item.bubble.id)).toEqual(['cell'])
+      return found[0].box
+    }
+    const plain = frame()
+    expect(boxOf(plain)).toEqual({
+      left: plain.time.xOf(1) - 8,
+      right: plain.time.xOf(1) + 8,
+      top: plain.price.yOf(100) - 8,
+      bottom: plain.price.yOf(100) + 8,
+    })
+    const flow = frame({ seriesType: 'footprint' }, 120)
+    const box = boxOf(flow)
+    expect(Math.abs(box.top - flow.price.yOf(101))).toBeLessThanOrEqual(1)
+    expect(Math.abs(box.bottom - flow.price.yOf(99))).toBeLessThanOrEqual(1)
+    expect(box.right - box.left).toBeGreaterThan(16)
   })
 
   // 手算：价格轴高 200 像素、autoFit(90, 110) 把 90–110 摆满；价 100 在正中，y = 100 左右（用 f.price.yOf 读，不另写死）。

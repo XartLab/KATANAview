@@ -60,7 +60,7 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
   const [active, setActive] = useState(0)
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
 
-  // 当前图的品种由哪个数据源供数：常用组合据此判断要的逐笔、L2 有没有（#1653）；没选品种或没连上是 null。
+  // 当前图的品种由哪个数据源供数：常用组合据此判断要的逐笔有没有（#1653）；没选品种或没连上是 null。
   const dataSource = usePanelSource(ctx.instance.symbol, ctx.instance.id)
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const have = dataSource
@@ -627,7 +627,7 @@ export function Discover({
             onClick={() => setFlowOpen((open) => !open)}
           >
             <ChevronRight aria-hidden />
-            <Trans>订单流组合（要逐笔或 L2）</Trans>
+            <Trans>订单流组合（要逐笔）</Trans>
             <span>{folded.length}</span>
           </button>
           {flowOpen && (

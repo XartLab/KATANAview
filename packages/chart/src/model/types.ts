@@ -33,6 +33,16 @@ export type Spreads = Float64Array
 /** 价差分段里第 i 段的四个数从 i × stride 起。 */
 export const SPREAD = { stride: 4, bid: 0, ask: 1, sellVolume: 2, buyVolume: 3 } as const
 
+/**
+ * 一根柱里每一笔主动单多大（同一毫秒、同一方向连着的几笔成交算一笔单，见 data/order-tally.ts）。
+ * OrderSizes 每行三个数：单的大小、这么大的买单几笔、卖单几笔，大小升序，一笔不漏；BigOrders 是最大的那些单，
+ * 每行五个数：时间、成交均价（收到最小价位）、大小、方向（1 买 −1 卖）、由几笔成交组成，从大到小。
+ */
+export type OrderSizes = Float64Array
+export type BigOrders = Float64Array
+export const ORDER_SIZE = { stride: 3, size: 0, buys: 1, sells: 2 } as const
+export const BIG_ORDER = { stride: 5, time: 0, price: 1, size: 2, side: 3, fills: 4 } as const
+
 /** 价位明细展开成对象（读起来方便；画图、算指标直接按 PRICE_VOLUME 读数组）。 */
 export function priceVolumeRows(rows: PriceVolumes): PriceVolume[] {
   const out: PriceVolume[] = []
@@ -74,6 +84,9 @@ export type Bar = {
   priceVolumes?: PriceVolumes
   /** 按成交前买一卖一分的段（见 Spreads）；只有逐笔建、成交带报价的柱才有。 */
   spreads?: Spreads
+  /** 每一笔主动单的大小与最大的那些单（见 OrderSizes）；只有逐笔建的柱才有。 */
+  orderSizes?: OrderSizes
+  bigOrders?: BigOrders
   maxDelta?: number
   minDelta?: number
   lastTime?: number

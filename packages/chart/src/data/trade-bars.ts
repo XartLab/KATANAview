@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { PRICE_VOLUME, SPREAD, type Bar } from '../model/types'
 import type { Trade } from './datafeed'
+import { orderTally, type OrderTally } from './order-tally'
 import { sideInferrer } from './trade-side'
 
 // 逐笔建柱（#101）：时间柱与六种非时间柱，每根柱同时累出价位明细与柱内 Delta 的高低。足迹、集群统计、成交量分布、
@@ -107,6 +108,8 @@ type Forming = {
   cells: Map<number, Cell>
   /** 按成交前买一卖一分的段，平铺（见 Spreads）。 */
   spreads: number[]
+  /** 每一笔主动单的大小（见 order-tally.ts）。 */
+  orders: OrderTally
   /** 价格型柱：第一根出来之前这根不进 bars（攒着的成交都算进第一根）。别的柱总是 true。 */
   shown: boolean
   /** Point & figure：一格的高度（最小价位数），画 X / O 要用。 */
@@ -361,6 +364,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
     buyVolume: bar.buy,
     priceVolumes: priceVolumes(bar.cells),
     ...(bar.spreads.length === 0 ? {} : { spreads: Float64Array.from(bar.spreads) }),
+    ...bar.orders.snapshot(),
     maxDelta: bar.maxDelta,
     minDelta: bar.minDelta,
     lastTime: bar.last,
@@ -388,6 +392,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
     minDelta: Infinity,
     cells: new Map(),
     spreads: [],
+    orders: orderTally((value) => price(Math.round(value / tickSize))),
     shown: shape === null && rule.type !== 'lineBreak',
   })
 
@@ -401,6 +406,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
     ...bar,
     cells: new Map([...bar.cells].map(([tick, cell]) => [tick, { ...cell }])),
     spreads: [...bar.spreads],
+    orders: bar.orders.clone(),
   })
   /** 价格型柱：这一根的开高低收就是线（列）本身，不是成交价。 */
   const applyLine = (bar: Forming, line: Line) => {
@@ -440,6 +446,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
     bar.maxDelta = Math.max(bar.maxDelta, bar.delta)
     bar.minDelta = Math.min(bar.minDelta, bar.delta)
     addSpread(bar, trade)
+    bar.orders.add(trade.time, trade.side, trade.price, trade.amount)
   }
 
   /** 价差分段（照 ATAS Spread Volumes）：买一或卖一跟上一段不同就开新段，主动买记在卖一、主动卖记在买一。 */
