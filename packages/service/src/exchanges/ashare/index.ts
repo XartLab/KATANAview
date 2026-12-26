@@ -586,7 +586,9 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       throw new WireError(
         'source_error',
         '全市场日线存档里还没有数据：服务在后台从通达信盘后包回补最近 260 个交易日（约 1 小时），回补完才有区间涨跌、RPS 与百日新高；没开定时存档（没有数据目录）的不回补',
-        { code: 'not_ready', text: '全市场日线存档还是空的' },
+        options.schedule
+          ? { code: 'preparing', text: '全市场日线正在回补，约 1 小时' }
+          : { code: 'not_ready', text: '没开定时存档（没有数据目录），不回补全市场日线' },
       )
     let matrix = matrices.get(files)
     if (!matrix) {

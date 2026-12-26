@@ -164,12 +164,12 @@ describe('一行跟选中的题材有没有关系', () => {
 })
 
 describe('题材条', () => {
-  it('按涨停只数、再按涨幅排；涨幅是名单里的票的平均', () => {
+  it('按涨停只数、再按涨幅排；涨幅是这几只涨停票的平均，昨天涨停今天没封住的不混进来', () => {
     expect(themeChips(day())).toEqual({
       previous: false,
       chips: [
         { name: '算力', count: 2, change: 15, priced: 2 },
-        { name: '芯片', count: 1, change: 3, priced: 2 },
+        { name: '芯片', count: 1, change: 10, priced: 1 },
       ],
     })
   })

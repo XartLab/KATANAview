@@ -4,7 +4,8 @@ import { activateLocale } from '../i18n/i18n'
 import { ashareTools } from './ashare-tools'
 import { checkDefinition } from './definition'
 import { coverageOf } from './reminder-model'
-import { open, resolve, table } from './ashare-test-env'
+import { env, open, resolve, table } from './ashare-test-env'
+import { isUnavailable } from './format'
 import type { Row } from './tables'
 import { BUILT_IN_TOOLS } from './tools'
 
@@ -21,6 +22,10 @@ describe('A 股的内置工具', () => {
       'cn-indices',
       'cn-market-breadth',
       'cn-market-pulse',
+      'cn-focus-today',
+      'cn-prev-today',
+      'cn-recap-head',
+      'cn-desk-pulse',
       'cn-breadth-distribution',
       'cn-breadth-day',
       'cn-limit-ladder',
@@ -376,6 +381,35 @@ describe('A 股的内置工具', () => {
     expect(distribution[0]).toMatchObject({ limitUp: expect.any(Number), limitDown: expect.any(Number) })
     expect((component('dist').buckets as unknown[]).length).toBe(11)
     expect(component('dist').summary).toEqual([])
+  })
+
+  it('涨跌分布：选了往日，下方的指数分时是别的日子的就写这天没有，不拿最近一天的顶（#3124）', async () => {
+    const { context, component } = open('cn-breadth-distribution', { tradeDate: '2026-09-29' })
+    expect((await table(context, component('lines').rows, (got) => got.length > 0)).length).toBeGreaterThan(0)
+    env.pastDay = '2026-09-29'
+    try {
+      const { context: past, component: pastOf } = open('cn-breadth-distribution', { tradeDate: '2026-09-29' })
+      const got = await resolve<unknown>(past, pastOf('lines').rows, isUnavailable)
+      expect(isUnavailable(got) && got.absent).toBe(true)
+    } finally {
+      delete env.pastDay
+    }
+  })
+
+  it('选了往日：按日取的逐日序列（恐贪指数）截止在那一天，不被当成别的日子的数（#3124）', async () => {
+    env.pastDay = '2026-09-29'
+    try {
+      const { context, component } = open('cn-fear-greed', { tradeDate: '2026-09-29' })
+      const rows = await resolve<unknown>(
+        context,
+        component('board').rows,
+        (got) => !isUnavailable(got) || got.absent === true,
+      )
+      expect(isUnavailable(rows)).toBe(false)
+      expect((rows as { rows: unknown[] }).rows.length).toBeGreaterThan(0)
+    } finally {
+      delete env.pastDay
+    }
   })
 
   it('盘中异动：类型写成名字不是编号；下拉选「涨跌停」只剩封板、开板四类', async () => {

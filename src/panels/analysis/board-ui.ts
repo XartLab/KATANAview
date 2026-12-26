@@ -8,11 +8,13 @@ export type BoardUi = {
   edit: boolean
   /** 组件库：关着是 null；开着时 into 是要叠进去的那一格的 id，没有就是新开一格。 */
   library: { into?: string } | null
-  /** 股票栏里是哪只票（#3124）；没点过股票、关掉了是 null。 */
+  /** 股票栏里点的是哪只票（#3124）；没点过是 null，窗口够宽时栏里默认放那天板数最高的一只。 */
   stock: string | null
+  /** 人把股票栏收起来了：点下一只票再出来。 */
+  railClosed: boolean
 }
 
-const IDLE: BoardUi = { edit: false, library: null, stock: null }
+const IDLE: BoardUi = { edit: false, library: null, stock: null, railClosed: false }
 const states = new Map<string, BoardUi>()
 const listeners = new Set<() => void>()
 
@@ -27,7 +29,7 @@ export const boardUi = (instanceId: string): BoardUi => states.get(instanceId) ?
 
 export function setBoardUi(instanceId: string, patch: Partial<BoardUi>): void {
   const next = { ...boardUi(instanceId), ...patch }
-  if (!next.edit && next.library === null && next.stock === null) states.delete(instanceId)
+  if (!next.edit && next.library === null && next.stock === null && !next.railClosed) states.delete(instanceId)
   else states.set(instanceId, next)
   for (const listener of listeners) listener()
 }

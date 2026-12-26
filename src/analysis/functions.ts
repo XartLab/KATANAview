@@ -3,6 +3,7 @@
 import type { Bar } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market/instruments'
 import type { DatasetField, DatasetRow, DatasetTable } from '@katanaview/market/wire/dataset'
+import type { Reason } from '@katanaview/market/wire/protocol'
 import { msg } from '@lingui/core/macro'
 import { createFunctionImplementation, type FunctionImplementation } from '@a2ui/web_core/catalog'
 import { setValue, signal, type Signal } from '@a2ui/web_core/reactivity'
@@ -17,12 +18,13 @@ import type { DatasetProvider, DataSource } from '../connections/sources/sources
 import { withCalendarWindow } from './calendar-window'
 import { displayZone, subscribeDisplayZone } from '../time/current'
 import { datasetSource, registerSources, sourcesOf } from './cite-source'
-import type { FetchOutcome, FetchRegistry } from './fetching'
+import { preparingText, type FetchOutcome, type FetchRegistry, type Preparing } from './fetching'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
 import { isStaleValue, isUnavailable, staleOf, unavailable, type Stale, type Unavailable } from './format'
 import type { RawEntry, RawRecorder } from './raw-log'
 import { rowsOf, type Table } from './tables'
 import { sub, type Problem } from '../i18n/problem'
+import { offDay, OffDayError } from './off-day'
 import type { OpenRowWatch } from './theme-link'
 import { checkSteps } from './transform-steps'
 import { sessionStatsRows, type SessionRow } from './pine/session-stats'
@@ -50,6 +52,8 @@ export type AnalysisEnv = {
   dataset: (id: string) => DatasetProvider | null
   /** 取数的函数把上游原样给的值记下来，给工具的「原数」一栏（raw-log.ts，决策记录 0037，#660）；不给就不记。 */
   record?: RawRecorder
+  /** 看板看的是哪个往日（off-day.ts）；看最近一天、不是看板的不给。给了以后别的日子的 A 股数一律当「这天没有」。 */
+  pastDay?: string | null
   /** 看板要数一格里几只票跟选中的题材有关（theme-link.ts，#3124）：query 每次往外给表时报一声。没给就不报。 */
   watchRows?: OpenRowWatch
   /** 来源角标的「打开原表」（#1069）：在旁边开一个只含这张表的分析组件面板，参数是产出这个数的那次 query 的。没给就不画这个动作。 */
@@ -101,6 +105,7 @@ const reasonIn = <T>(...values: unknown[]): T | undefined => values.find(isUnava
 
 /** 取数失败的原因：线上的错带了原因就用它的话（服务的原话不翻），别的用错误本身的话，都没有就是我们的话。 */
 function reasonText(error: unknown): Problem {
+  if (error instanceof OffDayError) return error.problem
   if (typeof error === 'object' && error !== null) {
     const reason = (error as { reason?: { text?: unknown } }).reason
     if (typeof reason?.text === 'string' && reason.text) return msg`${reason.text}`
@@ -115,6 +120,14 @@ function reasonText(error: unknown): Problem {
 const ABSENT: ReadonlySet<unknown> = new Set(['source_unsupported', 'non_trading_day'])
 const isAbsent = (error: unknown): boolean =>
   ABSENT.has((error as { reason?: { code?: unknown } } | null | undefined)?.reason?.code)
+/** 首次准备中隔多久再问（毫秒）：问的是本机服务，它在后台取，不多占上游。 */
+const PREPARING_MS = 5000
+/** 服务正在第一次取这份数据（Reason.code 是 preparing）：给进度；不是这种原因是 null。 */
+function preparingOf(error: unknown): Preparing | null {
+  const reason = (error as { reason?: Reason } | null | undefined)?.reason
+  if (reason?.code !== 'preparing') return null
+  return { done: reason.progress?.done ?? null, total: reason.progress?.total ?? null }
+}
 const noFeed = (symbol: string) => unavailable(msg`没有连接提供 ${symbol} 的行情`)
 
 const numbers = (value: unknown): number[] =>
@@ -539,13 +552,20 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       function load() {
         const registered = env.fetching?.begin(
           { name: spec.name, source: provider!.name ?? null },
-          { key, dataset, periodMs: seconds === null ? null : seconds * 1000 },
+          {
+            key,
+            dataset,
+            periodMs: seconds === null ? null : seconds * 1000,
+            ask: () => provider!.query(dataset, params, new AbortController().signal),
+          },
         )
         // 查询销毁之后才回来的结果不报：它已经从登记表撤掉了，不能再算进去。
         const done = (outcome: FetchOutcome) => registered?.(controller.signal.aborted ? undefined : outcome)
         provider!
           .query(dataset, params, controller.signal)
           .then((table) => {
+            const off = offDay(dataset, params, table, env.pastDay ?? null)
+            if (off) throw new OffDayError(off)
             // 结果报给登记表（取到几行）：看板的格子据此分「返回为空」与有数（fetching.ts）。
             done({
               rows: table.rows.length,
@@ -569,6 +589,18 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             again()
           })
           .catch((error: unknown) => {
+            const preparing = preparingOf(error)
+            if (preparing) {
+              done({ rows: last?.result.rows.length ?? 0, preparing })
+              if (controller.signal.aborted) return
+              if (!last) {
+                const value = unavailable(preparingText(preparing), fields)
+                setValue(out, value)
+                raw(value)
+              }
+              timer = setTimeout(load, PREPARING_MS)
+              return
+            }
             const reason = reasonText(error)
             // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」。
             done(
@@ -577,8 +609,11 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
                 : { rows: 0, error: reason, absent: isAbsent(error) },
             )
             if (controller.signal.aborted) return
-            const text: Problem = seconds === null ? reason : msg`${sub(reason)}，${seconds} 秒后重试`
-            const value = last ? { ...last.result, stale: { at: last.at, reason: text } } : unavailable(text, fields)
+            const text: Problem =
+              seconds === null || isAbsent(error) ? reason : msg`${sub(reason)}，${seconds} 秒后重试`
+            const value = last
+              ? { ...last.result, stale: { at: last.at, reason: text } }
+              : unavailable(text, fields, isAbsent(error))
             if (last) show(value as QueryResult)
             else setValue(out, value)
             raw(value)

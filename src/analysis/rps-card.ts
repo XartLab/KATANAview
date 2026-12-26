@@ -96,5 +96,6 @@ export const cardCandles = (daily: readonly Bar[]) =>
     high: bar.high,
     low: bar.low,
     close: bar.close,
+    volume: bar.volume,
     time: beijingDate(bar.time),
   }))

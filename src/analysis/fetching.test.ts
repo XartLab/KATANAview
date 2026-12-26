@@ -49,6 +49,7 @@ describe('createFetchRegistry', () => {
       settled: 0,
       rows: 0,
       error: null,
+      preparing: null,
       asOf: {},
       queries: [],
     })

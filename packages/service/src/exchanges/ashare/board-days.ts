@@ -21,7 +21,7 @@ import { runInBackground } from '../../priority.ts'
 import { createProvider, decodeJson, UpstreamError, type ProviderOptions } from '../http.ts'
 import { settledAt, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'
-import { closeOf, PoolUnavailableError, tradeDate } from './pools.ts'
+import { closeOf, PoolUnavailableError, PreparingError, tradeDate } from './pools.ts'
 
 export const TENCENT_BOARD_KLINE_URL = 'https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get'
 const HEADERS = { Referer: 'https://stockapp.finance.qq.com/' }
@@ -383,9 +383,9 @@ export function createBoardDays({
       if ((await missing(kind, until)).includes(day)) await start(kind, until)
       if (columns.length < LEAST) {
         if (state.running)
-          throw new PoolUnavailableError(
-            'not_ready',
+          throw new PreparingError(
             `正在取板块往日的日线（腾讯，每个板块一次请求，取完存在本机），已取 ${state.done}/${state.total || '…'} 个，取完这里就有数`,
+            { done: state.done, total: state.total || null },
           )
         if (state.failed) throw state.failed.error
         throw new PoolUnavailableError(
