@@ -295,7 +295,7 @@ describe('竞价涨停挂单 cn.auctionQueue', () => {
     try {
       fake = await startFakeAshare({ now: () => at })
       const schedule: ServiceClock = { now: () => at, every: () => () => {} }
-      const source = await ashareAdapter({ endpoints: fake.endpoints, now: () => at, dataDir, schedule }).open(schedule)
+      const source = ashareAdapter({ endpoints: fake.endpoints, now: () => at, dataDir, schedule }).open(schedule)
       await expect
         .poll(
           () =>

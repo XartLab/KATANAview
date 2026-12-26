@@ -46,10 +46,6 @@ export type DepthOptions = {
 const same = (a: DepthUpdate, b: DepthUpdate) => JSON.stringify([a.bids, a.asks]) === JSON.stringify([b.bids, b.asks])
 
 export function createDepth(options: DepthOptions) {
-  const now = options.now ?? Date.now
-  const liveMs = options.liveMs ?? 5_000
-  const idleMs = options.idleMs ?? 300_000
-
   /** 一批 ref → 五档快照；不认识的代码、上游没给的没有条目。分批串行，一批失败整个抛出（调用方记原因）。 */
   async function batch(refs: readonly string[], signal?: AbortSignal): Promise<Map<string, SealQuote>> {
     const wanted = refs.flatMap((ref) => {
@@ -71,7 +67,17 @@ export function createDepth(options: DepthOptions) {
     return out
   }
 
-  function subscribe(
+  return { batch, subscribe: pollDepth(options, batch) }
+}
+
+export function pollDepth(
+  options: Omit<DepthOptions, 'tencent'>,
+  batch: (refs: readonly string[], signal: AbortSignal) => Promise<ReadonlyMap<string, SealQuote>>,
+) {
+  const now = options.now ?? Date.now
+  const liveMs = options.liveMs ?? 5_000
+  const idleMs = options.idleMs ?? 300_000
+  return function subscribe(
     request: { symbol: string },
     onDepth: (update: DepthUpdate) => void,
     onStatus?: ServedStatusListener,
@@ -116,6 +122,4 @@ export function createDepth(options: DepthOptions) {
       controller.abort()
     }
   }
-
-  return { batch, subscribe }
 }
