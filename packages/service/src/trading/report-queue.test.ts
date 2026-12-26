@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { mkdtempSync, rmSync } from 'node:fs'
-import { StatementSync } from 'node:sqlite'
+import { DatabaseSync, StatementSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { clientOrderIdOf } from '@katanaview/execution'
 import { TRADING_OPS } from '@katanaview/market/wire/trading'
-import { spotFlatIsSure } from '../../../execution/src/fill-audit.ts'
+import { identityOf } from '../exchanges/okx/account/ledger-sink.ts'
 import { until } from '../dev/okx-rig.ts'
-import { createInlineOkx, INLINE_REF, type InlineOkx, type InlineService } from '../dev/okx-inline-rig.ts'
+import {
+  createInlineOkx,
+  INLINE_OTHER,
+  INLINE_REF,
+  INLINE_T0,
+  type InlineOkx,
+  type InlineService,
+} from '../dev/okx-inline-rig.ts'
 
 // 交易所回报排着队的时候来了别的事：急停、平仓、下单、关服务都要先把已经到了的写完；
 // 读不到品种目录、硬盘写不进去，队列都要接着走。
@@ -36,6 +43,8 @@ async function open(okx: InlineOkx, wait = true) {
 const idle = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 /** 交易所有的成交台账都有了，队列也空了。 */
 async function settle(okx: InlineOkx, s: InlineService) {
+  const known = () => new Set([...s.records.orders.values()].map((order) => order.exchangeOrderId))
+  await until(() => okx.resting().every((order) => known().has(order.ordId)), '挂单都进台账')
   await until(() => s.records.trades.size >= okx.fills(), `补齐 ${s.records.trades.size}/${okx.fills()}`)
   for (let turn = 0; turn < 6; turn += 1) await idle()
 }
@@ -48,6 +57,42 @@ async function congest(okx: InlineOkx, s: InlineService) {
 }
 const position = (s: InlineService) =>
   [...s.records.trades.values()].reduce((sum, t) => sum + (t.side === 'buy' ? 1 : -1) * Number(t.qty), 0)
+
+/** 台账里有 1 手仓位（或没有）和一张止损，接着仓位要变。 */
+async function stopBeforeFlip(side: 'buy' | 'sell' | null, stopSide: 'buy' | 'sell') {
+  const okx = createInlineOkx(clientOrderIdOf)
+  const s = await open(okx)
+  if (side) okx.trade(side)
+  await settle(okx, s)
+  const account = [...s.records.accounts.keys()][0]
+  const request = { account, instrument: INLINE_REF, side: stopSide, type: 'stop', qty: '1', stopPrice: '110' }
+  expect(await s.request('order.place', { request })).toMatchObject({ ok: true })
+  return { okx, s, stop: okx.resting()[0]!.ordId }
+}
+const closing = { instrument: INLINE_REF, side: 'sell', type: 'limit', qty: '1', price: '90', reduceOnly: true }
+/** 买入 1 手排着；界面收到它的那一刻，交易所又推来卖出 2 手。 */
+async function sellOnNotice() {
+  const okx = createInlineOkx(clientOrderIdOf)
+  const s = await open(okx)
+  const account = [...s.records.accounts.keys()][0]
+  // 上一次通知的歇息过了，这一次写完当场通知
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  s.onWatch(() => {
+    if (s.records.trades.size === 0) return
+    s.onWatch(null)
+    okx.trade('sell', 2)
+  })
+  okx.trade('buy')
+  return { okx, s, account }
+}
+/** 写这几张表一律失败，到 vi.restoreAllMocks 为止。 */
+function breakWrites(table: RegExp) {
+  const run = StatementSync.prototype.run
+  vi.spyOn(StatementSync.prototype, 'run').mockImplementation(function (this: StatementSync, ...args) {
+    if (table.test(this.sourceSQL)) throw new Error('硬盘写不进去')
+    return run.apply(this, args as never)
+  })
+}
 
 describe('先清队，再办事', () => {
   it('急停越不过已经到了的成交和挂单：挂单撤掉，仓位照最新的报', async () => {
@@ -62,25 +107,89 @@ describe('先清队，再办事', () => {
     expect(okx.opening()).toEqual([])
   })
 
-  it('急停的次序：落锁停策略 → 撤已知的开仓单 → 写排着的 → 撤写出来的新开仓单；前两步不等积压', async () => {
+  it('急停的次序：落锁停策略 → 撤别的品种已知的开仓单 → 写排着的 → 撤这个品种的；前两步不等积压', async () => {
     const okx = createInlineOkx(clientOrderIdOf)
     const s = await open(okx)
-    const known = okx.place('buy')
-    await until(() => s.records.orders.size > 0, '挂单进台账')
+    const other = okx.place('buy', { instId: INLINE_OTHER })
+    const same = okx.place('buy')
+    await until(() => s.records.orders.size > 1, '挂单进台账')
     await congest(okx, s)
     for (let index = 0; index < 300; index += 1) okx.trade('buy')
     const fresh = okx.place('buy')
     const asked = s.request('risk.estop')
     for (let turn = 0; turn < 3; turn += 1) await Promise.resolve()
-    expect(okx.events).toEqual(['engine.stop', `cancel ${known}`])
+    // BTC 有还没入账的成交：它的单等清完队再判断
+    expect(okx.events).toEqual(['engine.stop', `cancel ${other}`])
     expect(await s.booked()).toBeLessThan(okx.fills())
     const result = await asked
-    expect(okx.events).toEqual(['engine.stop', `cancel ${known}`, `cancel ${fresh}`])
+    expect(okx.events.slice(2).sort()).toEqual([`cancel ${fresh}`, `cancel ${same}`].sort())
     expect(okx.opening()).toEqual([])
     expect(result).toMatchObject({ ok: true, alreadyLocked: false, positions: [{ qty: '301' }], failed: [] })
     expect(result.okxUnsynced).toBeUndefined()
-    expect((result.requested as unknown[]).length + (result.canceled as unknown[]).length).toBe(2)
+    expect((result.requested as unknown[]).length + (result.canceled as unknown[]).length).toBe(3)
   })
+
+  it('多仓 1 手、买入止损 1 手，卖出 2 手的回报刚到就急停：止损护着新的空仓，留着', async () => {
+    const { okx, s, stop } = await stopBeforeFlip('buy', 'buy')
+    okx.trade('sell', 2)
+    const result = await s.request('risk.estop')
+    expect(okx.position()).toBe(-1)
+    expect(okx.resting().map((order) => order.ordId)).toEqual([stop])
+    expect(result).toMatchObject({ kept: [{ side: 'buy', type: 'stop' }], positions: [{ qty: '-1' }] })
+  })
+
+  it('反过来：没仓位时挂的买入止损，买入 1 手的回报刚到就急停：它变成加仓单，一次就撤掉', async () => {
+    const { okx, s } = await stopBeforeFlip(null, 'buy')
+    okx.trade('buy')
+    const result = await s.request('risk.estop')
+    expect(okx.position()).toBe(1)
+    expect(okx.resting()).toEqual([])
+    expect(result.kept).toEqual([])
+  })
+
+  it('挂单的回报连着两次都没写进台账：急停写明没同步，不许全空还说办妥；重连补上以后不再说', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    breakWrites(/INTO ledger_orders/)
+    okx.place('buy')
+    const result = await s.request('risk.estop')
+    expect(okx.opening()).toHaveLength(1)
+    expect(result.okxUnsynced).toBe(true)
+    vi.restoreAllMocks()
+    s.link('down')
+    s.link('up')
+    await until(() => s.records.orders.size > 0, '补上')
+    const again = await s.request('risk.estop')
+    expect(okx.opening()).toEqual([])
+    expect(again.okxUnsynced).toBeUndefined()
+  })
+
+  it('写完通知界面时又推来卖出 2 手：第一次风控检查就看得到', async () => {
+    const { s, account } = await sellOnNotice()
+    const check = await s.request('order.check', { request: { ...closing, account } })
+    expect(await s.booked()).toBe(2)
+    expect(check.ok).toBe(false)
+  })
+
+  it('写完通知界面时又推来卖出 2 手就关服务：关的时候库里两笔都在', async () => {
+    const { okx, s } = await sellOnNotice()
+    s.close()
+    service = null
+    const db = new DatabaseSync(path)
+    expect(db.prepare('SELECT count(*) AS n FROM ledger_trades').get()).toEqual({ n: 2 })
+    db.close()
+    expect(okx.fills()).toBe(2)
+  })
+
+  it('每通知一次就又推来一笔：清队有上限，急停照样回来，写明没同步', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    s.onWatch(() => okx.trade('buy'))
+    okx.trade('buy')
+    const result = await s.request('risk.estop')
+    s.onWatch(null)
+    expect(result).toMatchObject({ ok: true, okxUnsynced: true })
+  }, 30_000)
 
   it('急停时 OKX 没同步（目录没读到、通道断着）：结果里说明，不算都办妥；同步了就不说', async () => {
     const okx = createInlineOkx(clientOrderIdOf)
@@ -99,12 +208,13 @@ describe('先清队，再办事', () => {
   it('急停的撤单发出去以后，排着的先停一会儿不写，不跟请求抢主线程', async () => {
     const okx = createInlineOkx(clientOrderIdOf)
     const s = await open(okx)
-    okx.place('buy')
+    okx.place('buy', { instId: INLINE_OTHER })
     await until(() => s.records.orders.size > 0, '挂单进台账')
     await congest(okx, s)
     for (let index = 0; index < 300; index += 1) okx.trade('buy')
     const asked = s.request('risk.estop')
     await Promise.resolve()
+    expect(okx.events).toHaveLength(2)
     const before = await s.booked()
     await new Promise((resolve) => setTimeout(resolve, 40))
     expect(await s.booked()).toBe(before)
@@ -202,6 +312,48 @@ describe('读不到品种目录', () => {
   })
 })
 
+describe('目录一直读不到，交易所上又有很多成交', () => {
+  /** 建过账的账户重启后读不到目录，来 501 笔买入和 4100 次余额更新。 */
+  async function flooded() {
+    const okx = createInlineOkx(clientOrderIdOf)
+    await open(okx)
+    service!.close()
+    okx.failDirectory(Number.POSITIVE_INFINITY)
+    const s = await open(okx, false)
+    await until(() => s.manager.status().link === 'live', '通道连上')
+    for (let index = 0; index < 501; index += 1) okx.trade('buy')
+    for (let index = 0; index < 4100; index += 1) okx.balance(index)
+    return { okx, s }
+  }
+  const whole = async (okx: InlineOkx, s: InlineService) => {
+    await until(linked(s), '重新连上')
+    // 一连上就是全的：没读全以前账户一直标着没连上
+    expect(await s.booked()).toBe(501)
+    const result = await s.request('risk.estop')
+    expect(result).toMatchObject({ positions: [{ qty: '501' }] })
+    expect(result.okxUnsynced).toBeUndefined()
+    expect(okx.position()).toBe(501)
+  }
+
+  it('超限作废以后重新对账：501 手补齐，补齐以前急停写明没同步', async () => {
+    const { okx, s } = await flooded()
+    await idle()
+    expect(linked(s)()).toBe(false)
+    expect((await s.request('risk.estop')).okxUnsynced).toBe(true)
+    okx.failDirectory(0)
+    await whole(okx, s)
+  })
+
+  it('目录没恢复就关服务：再开以后先标着没同步，补齐 501 手才算连上', async () => {
+    const { okx } = await flooded()
+    service!.close()
+    const s = await open(okx, false)
+    expect((await s.request('risk.estop')).okxUnsynced).toBe(true)
+    okx.failDirectory(0)
+    await whole(okx, s)
+  })
+})
+
 describe('成交核对跟队列接上（#1992）', () => {
   const account = (s: InlineService) => [...s.records.accounts.values()].find((item) => item.external)!
   const runs = (s: InlineService) => [...s.records.reconcileRuns.values()].sort((a, b) => a.at - b.at)
@@ -217,7 +369,7 @@ describe('成交核对跟队列接上（#1992）', () => {
     let broken = 0
     vi.spyOn(StatementSync.prototype, 'run').mockImplementation(function (this: StatementSync, ...args) {
       // 对账记录是这一次提交里的：写到它就坏，前面的成交、已核全时刻都要一起退回去
-      if (args.some((value) => String(value).includes('"layer":"trades"'))) {
+      if (args.some((value) => typeof value === 'string' && value.includes('"layer":"trades"'))) {
         broken += 1
         throw new Error('硬盘写不进去')
       }
@@ -237,6 +389,9 @@ describe('成交核对跟队列接上（#1992）', () => {
 
   it('积压超限作废过推送：成交接口还没给全的那一轮算没读全，不撤现货止损；读全了才算', async () => {
     const okx = createInlineOkx(clientOrderIdOf)
+    const checked = account(await open(okx)).venue?.checkedTo
+    expect(checked).toBeGreaterThan(0)
+    service!.close()
     okx.failDirectory(Number.POSITIVE_INFINITY)
     const s = await open(okx, false)
     await until(() => s.manager.status().link === 'live', '通道连上')
@@ -247,28 +402,53 @@ describe('成交核对跟队列接上（#1992）', () => {
     okx.hiddenFills.add('T1')
     for (let index = 0; index < 5000; index += 1) okx.balance(index)
     okx.failDirectory(0)
-    await until(() => runs(s).length > 0, '重新对账')
-    expect(spotFlatIsSure(runs(s).toReversed(), INLINE_REF, 0)).toBe(false)
-    expect(account(s).venue?.checkedTo).toBeUndefined()
+    await until(() => s.records.trades.size >= 600, '重新对账')
+    // 有这种缺口，网关就不撤现货的止损（fill-audit.ts 的 spotFlatIsSure，okx-exits.test.ts 测它）
+    expect(runs(s).at(-1)?.gaps).toContainEqual(expect.objectContaining({ kind: 'unreadable', count: 1 }))
+    expect((await s.accountNow()).venue?.checkedTo).toBe(checked)
+    okx.hiddenFills.clear()
+    await until(() => (account(s).venue?.checkedTo ?? 0) >= checked! && !runs(s).at(-1)?.gaps, '过一会儿自己读全了')
+    expect(await s.booked()).toBe(602)
   })
 
   it('核对用的快照排在已经排队的回报后面：不会把排着的成交当成漏记补进去', async () => {
     const okx = createInlineOkx(clientOrderIdOf)
     const s = await open(okx)
     await congest(okx, s)
-    for (let index = 0; index < 200; index += 1) okx.trade('buy')
+    const identity = identityOf('1', 'demo')
+    const at = INLINE_T0
+    const fills = Array.from({ length: 120 }, (_, index) => ({
+      execId: `Q${index}`,
+      exchangeOrderId: null,
+      instrument: INLINE_REF,
+      side: 'buy' as const,
+      qty: '1',
+      price: '100',
+      time: at,
+      fee: null,
+      liquidity: null,
+    }))
+    for (const fill of fills) s.trading.reports.update(identity, { orders: [], fills: [fill], hedge: false })
+    s.trading.reports.snapshot(identity, {
+      orders: [],
+      fills,
+      positions: [{ instrument: INLINE_REF, qty: '121', avgPrice: '100' }],
+      hedge: false,
+      balances: null,
+      at,
+      audit: { from: at - 1, to: at, mark: at, edge: at - 1, endpoint: 'test', fills, gaps: [] },
+    })
     const known = runs(s).length
-    s.link('down')
-    s.link('up')
-    await until(() => runs(s).length > known, '重连后核对')
-    expect(runs(s).at(-1)).toMatchObject({ added: 0, diffs: [], counts: { theirs: 201, matched: 201 } })
+    await until(() => runs(s).length > known, '核对过')
+    // 快照要是抢在前面，这 120 笔就会当成它补上的
+    expect(runs(s).at(-1)).toMatchObject({ added: 0, diffs: [], counts: { theirs: 120, matched: 120 } })
   })
 })
 
 describe('随便穿插', () => {
   type Step =
     | { kind: 'trade' | 'rest' | 'partial'; side: 'buy' | 'sell'; size: number }
-    | { kind: 'estop' | 'close' | 'restart' | 'pause' | 'balance' }
+    | { kind: 'estop' | 'close' | 'restart' | 'pause' | 'balance' | 'stop' | 'flip' | 'broken' | 'dark' }
   function script(seed: number): Step[] {
     let state = seed
     const random = () => {
@@ -285,7 +465,11 @@ describe('随便穿插', () => {
       if (roll < 0.84) return { kind: 'balance' }
       if (roll < 0.88) return { kind: 'estop' }
       if (roll < 0.93) return { kind: 'close' }
-      if (roll < 0.96) return { kind: 'restart' }
+      if (roll < 0.94) return { kind: 'restart' }
+      if (roll < 0.95) return { kind: 'dark' }
+      if (roll < 0.96) return { kind: 'broken' }
+      if (roll < 0.975) return { kind: 'stop' }
+      if (roll < 0.99) return { kind: 'flip' }
       return { kind: 'pause' }
     })
   }
@@ -295,11 +479,32 @@ describe('随便穿插', () => {
     const okx = createInlineOkx(clientOrderIdOf)
     let s = await open(okx)
     let failures = 0
+    let diskDown = false
+    /** 急停以后：限价开仓单都撤了；止损护着现在这个仓位的都在，会加仓的都撤了。 */
+    const estop = async (index: number) => {
+      const before = okx.resting().filter((order) => order.ordType === 'stop' && Number(order.cTime) > okx.flatAt())
+      const { kept } = (await s.request('risk.estop')) as unknown as { kept: { id: string }[] }
+      // 反方向的挂单还没确认撤掉时，说不准的止损留着，但要在清单里点名
+      const named = new Set(kept.map((order) => s.records.orders.get(order.id)?.exchangeOrderId))
+      const held = okx.position()
+      const closes = (order: { side: string }) => held === 0 || (order.side === 'sell') === held > 0
+      const adds = okx
+        .opening()
+        .filter((order) => order.ordType !== 'stop' || !(closes(order) || named.has(order.ordId)))
+      const after = okx.resting().filter((order) => order.ordType === 'stop' && closes(order))
+      const alive = new Set(after.map((order) => order.ordId))
+      expect(adds, `第 ${index} 步急停以后还有开仓单`).toEqual([])
+      expect(
+        before.filter((order) => closes(order) && !alive.has(order.ordId)),
+        `第 ${index} 步急停撤了护着仓位的止损`,
+      ).toEqual([])
+      await s.request('lock.set', { locked: false })
+    }
     if (faults) {
       const run = StatementSync.prototype.run
       let writes = 0
       vi.spyOn(StatementSync.prototype, 'run').mockImplementation(function (this: StatementSync, ...args) {
-        if (/INTO ledger_(trades|orders)/.test(this.sourceSQL) && (writes += 1) % 101 === 0) {
+        if (/INTO ledger_(trades|orders)/.test(this.sourceSQL) && (diskDown || (writes += 1) % 101 === 0)) {
           failures += 1
           throw new Error('硬盘写不进去')
         }
@@ -318,6 +523,44 @@ describe('随便穿插', () => {
         s = await open(okx, !faults)
         // 目录没读到以前也有推送进来
         if (faults) await until(() => s.manager.status().link === 'live', '通道连上')
+      } else if (step.kind === 'dark') {
+        // 目录一直没读到就关服务，那段时间有成交
+        s.close()
+        okx.failDirectory(faults ? Number.POSITIVE_INFINITY : 0)
+        s = await open(okx, !faults)
+        await until(() => s.manager.status().link === 'live', '通道连上')
+        for (let count = 0; count < 3; count += 1) okx.trade('buy')
+        if (!faults) await settle(okx, s)
+        s.close()
+        okx.failDirectory(0)
+        s = await open(okx)
+      } else if (step.kind === 'broken') {
+        // 落盘连着失败时急停：看不到的单要写明；硬盘好了以后重连补上
+        await until(linked(s), '连上')
+        okx.place('buy')
+        if (faults) {
+          diskDown = true
+          const result = await s.request('risk.estop')
+          diskDown = false
+          if (result.ok && okx.opening().some((order) => order.ordType === 'limit'))
+            expect(result.okxUnsynced, `第 ${index} 步没撤掉的单没写明`).toBe(true)
+        } else await settle(okx, s)
+        s.link('down')
+        s.link('up')
+        await until(linked(s), '重新连上')
+        await estop(index)
+      } else if (step.kind === 'stop') {
+        await until(linked(s), '连上')
+        const account = [...s.records.accounts.keys()][0]
+        const side = okx.position() > 0 ? 'sell' : 'buy'
+        const request = { account, instrument: INLINE_REF, side, type: 'stop', qty: '1', stopPrice: '110' }
+        if ((await s.request('order.place', { request })).code === 'ledger') await s.request('order.place', { request })
+      } else if (step.kind === 'flip') {
+        // 反手成交刚到就急停
+        await until(linked(s), '连上')
+        const held = okx.position()
+        if (held !== 0) okx.trade(held > 0 ? 'sell' : 'buy', Math.abs(held) * 2)
+        await estop(index)
       } else {
         // 目录读不到的时候张数换不成数量，急停也没法知道：等它读到
         await until(linked(s), '连上')
@@ -327,9 +570,7 @@ describe('随便穿插', () => {
           // 平仓单自己没落盘：没有发出去，人看到提示再点一次
           if ((await close()).code === 'ledger') await close()
         } else {
-          await s.request('risk.estop')
-          expect(okx.opening(), `第 ${index} 步急停以后还有开仓单`).toEqual([])
-          await s.request('lock.set', { locked: false })
+          await estop(index)
         }
       }
       if (faults) s.slowWatch(index % 9 === 0 ? 35 : 0)
@@ -351,7 +592,9 @@ describe('随便穿插', () => {
           order: exchangeId.get(t.orderId ?? ''),
         }))
         .sort((a, b) => Number(a.execId!.slice(1)) - Number(b.execId!.slice(1))),
+      // 止损不比：仓位中途正好归零时，锁着和没锁着收不收它本来就不一样
       orders: [...s.records.orders.values()]
+        .filter((o) => o.type !== 'stop')
         .map((o) => [o.exchangeOrderId, o.side, o.type, o.qty, o.price, o.state, o.filledQty, o.avgPrice])
         .sort((a, b) => Number(a[0]!.slice(1)) - Number(b[0]!.slice(1))),
       balance: [...s.records.accounts.values()][0]!.venue?.balances?.equityUsd,

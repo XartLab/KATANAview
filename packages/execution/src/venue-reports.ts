@@ -78,6 +78,8 @@ export type ReportedOrder = {
   updatedAt: number
   /** 不是 KATANA 下的（交易所 App、别的程序）：委托的 by 记成 external。 */
   external: boolean
+  /** 只减仓；交易所没说是 undefined。 */
+  reduceOnly?: boolean
   /** 外部引擎的策略下的（委托的 by 记成 strategy，备注是实例号）。 */
   strategy?: boolean
   /** 外部单的来源说明（A 股 QMT 是它的策略名）：记进委托的备注，委托表按它分组（#1697）。 */
@@ -532,6 +534,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
               endedAt: terminal(item.state) ? item.updatedAt : null,
               exchangeOrderId: item.exchangeOrderId,
               ...(item.clientId ? { clientId: item.clientId } : {}),
+              ...(item.reduceOnly ? { reduceOnly: true } : {}),
               ...(item.external ? { by: 'external' as const } : item.strategy ? { by: 'strategy' as const } : {}),
               ...(item.note ? { comment: item.note } : {}),
             },
@@ -548,6 +551,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (known.exchangeOrderId !== item.exchangeOrderId && !PLACEHOLDER.test(known.exchangeOrderId ?? ''))
         patch.exchangeOrderId = item.exchangeOrderId
       if (known.state !== item.state) patch.state = item.state
+      // 旧版入账时没记的，这里补上
+      if (item.reduceOnly && !known.reduceOnly && known.by === 'external') patch.reduceOnly = true
       // 被交易所废掉的单把理由写进备注（QMT 的废单理由，#1697）
       if (item.state === 'rejected' && item.note && known.comment !== item.note) patch.comment = item.note
       if (known.filledQty !== item.filledQty) patch.filledQty = item.filledQty

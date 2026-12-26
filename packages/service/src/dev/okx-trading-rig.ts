@@ -26,7 +26,9 @@ export async function stop() {
   fake = live = abort = null
 }
 
-export async function start(options: { hedge?: boolean; acctLv?: string; sideLookupTimeoutMs?: number } = {}) {
+export async function start(
+  options: { hedge?: boolean; acctLv?: string; sideLookupTimeoutMs?: number; fillRounds?: number } = {},
+) {
   fake = await startFakeOkx()
   fake.account.setConfig({
     perm: 'read_only,trade',
@@ -36,7 +38,12 @@ export async function start(options: { hedge?: boolean; acctLv?: string; sideLoo
   live = createLiveSources({
     rest: { baseUrl: fake.url, rateLimit: false },
     stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
-    account: { baseUrl: fake.url, wsUrl: fake.wsUrl, sideLookupTimeoutMs: options.sideLookupTimeoutMs },
+    account: {
+      baseUrl: fake.url,
+      wsUrl: fake.wsUrl,
+      sideLookupTimeoutMs: options.sideLookupTimeoutMs,
+      fillRounds: options.fillRounds,
+    },
     vault: createMemoryVault(),
     trading: (scope, venues) => createTrading({ scope, path: ':memory:', replayVenues: ['okx'], venues }),
   })

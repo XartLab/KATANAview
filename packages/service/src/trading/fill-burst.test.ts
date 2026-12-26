@@ -312,10 +312,19 @@ describe('一批成交一起入账', () => {
 
 describe('入账和入账以后的动作分开失败', () => {
   /** 挂一张带代管止损 95 的买单，返回它的客户端号。 */
-  async function withStop(failInflight: number) {
+  async function withStop(failInflight: number, takeProfit?: string) {
     const world = await boot(() => false, { failInflight })
     const placed = world.gateway.place(
-      { account: world.account, instrument: REF, side: 'buy', type: 'limit', qty: '3', price: '100', stopLoss: '95' },
+      {
+        account: world.account,
+        instrument: REF,
+        side: 'buy',
+        type: 'limit',
+        qty: '3',
+        price: '100',
+        stopLoss: '95',
+        takeProfit,
+      },
       'ui',
     )
     expect(placed.ok, JSON.stringify(placed)).toBe(true)
@@ -358,6 +367,21 @@ describe('入账和入账以后的动作分开失败', () => {
     expect(world.gateway.unsentStops()).toEqual([])
     world.gateway.tick()
     expect(world.stops()).toHaveLength(1)
+  })
+
+  it('止盈 105、止损 95，头 3 次都写不进去：止损排在前面，两张都列出来，哪张先成就发哪张', async () => {
+    const world = await withStop(3, '105')
+    const legs = () => world.gateway.unsentStops().map((item) => item.leg)
+    world.gateway.reports.updateAll(IDENTITY, [world.part(1)])
+    expect(world.stops()).toEqual([])
+    expect(legs()).toEqual(['stopLoss', 'takeProfit'])
+    // 第二轮：止损还是写不进去（第 3 次），止盈不等它
+    world.gateway.tick()
+    expect(world.stops()).toMatchObject([{ type: 'limit' }])
+    expect(legs()).toEqual(['stopLoss'])
+    world.gateway.tick()
+    expect(world.stops()).toMatchObject([{ type: 'limit' }, { type: 'stop' }])
+    expect(legs()).toEqual([])
   })
 
   it('第一次写品种规格失败：两笔都入账，跟委托的关联也在', async () => {

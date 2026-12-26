@@ -20,6 +20,9 @@ import { createMemoryVault } from './memory-vault.ts'
 export const INLINE_REF = 'BTCUSDT-PERP.OKX'
 export const INLINE_T0 = Date.UTC(2026, 11, 26, 2)
 const INST = 'BTC-USDT-SWAP'
+/** 第二个品种，只用来挂单。 */
+export const INLINE_OTHER = 'ETH-USDT-SWAP'
+const OTHER_REF = 'ETHUSDT-PERP.OKX'
 const SPEC: InstrumentInput = {
   ref: INLINE_REF,
   kind: 'linear',
@@ -41,9 +44,10 @@ const META: OkxMeta = {
 
 /** 交易所一侧：挂单、成交、持仓都在内存里，服务关了重开它还在。clientOrderIdOf 是 execution 包的那个（dev 里不直接引它）。 */
 export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
-  const orders = new Map<string, OkxOrderRaw & { reduceOnly?: boolean }>()
+  const orders = new Map<string, OkxOrderRaw>()
   const fills: OkxFillRaw[] = []
   let position = 0
+  let flatAt = 0
   let ids = 0
   /** 每动一次往后走一毫秒，时间不重复。 */
   let time = INLINE_T0
@@ -58,7 +62,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
   const events: string[] = []
   const push = (order: OkxOrderRaw) => listener?.({ kind: 'orders', data: [{ ...order }] })
   const live = (order: OkxOrderRaw) => order.state === 'live' || order.state === 'partially_filled'
-  const place = (side: 'buy' | 'sell', input: Partial<OkxOrderRaw> & { reduceOnly?: boolean } = {}) => {
+  const place = (side: 'buy' | 'sell', input: Partial<OkxOrderRaw> = {}) => {
     const at = String((time += 1))
     const order = {
       ordId: `E${(ids += 1)}`,
@@ -98,6 +102,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
         uTime: at,
       })
       position += order.side === 'buy' ? size : -size
+      if (position === 0) flatAt = time
       const fill = { tradeId: `T${fills.length + 1}`, fillPx: String(price), fillSz: String(size), execType: 'T' }
       fills.push({
         ...fill,
@@ -132,6 +137,8 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     /** 还挂着、会开仓加仓的单。 */
     opening: () => [...orders.values()].filter((order) => live(order) && !order.reduceOnly),
     position: () => position,
+    /** 仓位最近一次正好归零的时刻：在它以前挂的止损，服务会自己收掉。 */
+    flatAt: () => flatAt,
     /** 交易所的钟往前拨。 */
     pass: (ms: number) => void (time += ms),
     fills: () => fills.length,
@@ -189,10 +196,10 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       const market = order.type === 'market'
       const id = place(order.side, {
         clOrdId: clientOrderIdOf(order.id),
-        ordType: market ? 'market' : 'limit',
+        ordType: market ? 'market' : order.type.startsWith('stop') ? 'stop' : 'limit',
         px: order.price ?? '',
         sz: order.qty,
-        reduceOnly: order.reduceOnly === true || market,
+        ...(order.reduceOnly === true || market ? { reduceOnly: 'true' } : {}),
       })
       if (market) okx.fill(id, Number(order.qty))
       return { ok: true, pending: true }
@@ -243,7 +250,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       { tradeLocked: async () => void events.push('engine.stop') } as unknown as EngineHost,
     )
     const trading = scope.trading!
-    trading.addSpecs([SPEC])
+    trading.addSpecs([SPEC, { ...SPEC, ref: OTHER_REF, base: 'ETH' }])
     await trading.ready
     const records = {
       accounts: new Map<string, Account>(),
@@ -252,6 +259,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       reconcileRuns: new Map<string, ReconcileRun>(),
     }
     let watchCost = 0
+    let watched: (() => void) | null = null
     const call = { role: 'ui' as const, signal: new AbortController().signal, fail: () => {} }
     trading.host.stream('ledger.watch', {}, {
       ...call,
@@ -263,6 +271,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
         }
         const from = performance.now()
         while (performance.now() - from < watchCost);
+        watched?.()
       },
     } as never)
     const vault = createMemoryVault()
@@ -290,7 +299,10 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
           directoryDown -= 1
           throw new Error('503')
         }
-        return new Map([[INLINE_REF, META]])
+        return new Map([
+          [INLINE_REF, META],
+          [OTHER_REF, { ...META, instId: INLINE_OTHER, ref: OTHER_REF, base: 'ETH' }],
+        ])
       },
       retryMs: () => 1,
       now: () => time,
@@ -308,6 +320,8 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       logs,
       /** 界面每收一次推送就占主线程这么久：让回报排起队来。 */
       slowWatch: (ms: number) => void (watchCost = ms),
+      /** 界面每收到一次推送就叫一次（在通知里头，同步的）。 */
+      onWatch: (run: (() => void) | null) => void (watched = run),
       /** 台账里这一刻有几笔成交：重新订一次读整份（平时推给界面的会歇着合并，不能拿来数）。只等微任务，不让出主线程。 */
       booked: () =>
         new Promise<number>((resolve) => {

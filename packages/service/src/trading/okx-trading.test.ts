@@ -525,6 +525,20 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
     expect((await estop(t)).kept).toMatchObject([{ id: stop, reverse }])
   })
 
+  it('在 OKX 那边挂的只减仓卖单 RO1（62000，2 张）：台账认得出只减仓，急停不撤', async () => {
+    const t = await start()
+    await long(t)
+    t.okx.account.placeOrder(
+      { ordId: 'RO1', instId: INST, side: 'sell', px: '62000', sz: '2', reduceOnly: 'true' },
+      { push: true },
+    )
+    await until(() => t.orders().some((order) => order.exchangeOrderId === 'RO1'), '外部单进台账')
+    expect(t.orders().find((order) => order.exchangeOrderId === 'RO1')).toMatchObject({ reduceOnly: true })
+    const result = await estop(t)
+    expect(result.kept).toMatchObject([{ qty: '0.02', reduceOnly: true }])
+    expect(posts(t.okx, '/api/v5/trade/cancel-order')).toEqual([])
+  })
+
   it('止损限价单成交了一部分：剩下的不撤不改，清单写它只减仓', async () => {
     const t = await start()
     await long(t, '0.03')
@@ -566,7 +580,12 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
     await t.send('lock.set', { locked: false })
     const cover = await sellStop(t, '70000', '0.01', { side: 'buy' })
     await resting(t, { side: 'sell', price: '61000', qty: '0.05' })
+    t.okx.account.refuse('/api/v5/trade/cancel-order', true)
     expect((await estop(t)).kept).toMatchObject([{ id: cover, reverse: '0.01' }])
+    // 反方向那张确认撤掉了：仓位翻不过来，它只会加仓
+    t.okx.account.refuse('/api/v5/trade/cancel-order', false)
+    expect((await estop(t)).kept).toEqual([])
+    await until(() => stateOf(t, cover) === 'canceled', '只会加仓的撤掉')
   })
 
   it('现货没有空仓可护：挂着的条件买单一律撤，跟账户里有没有币无关', async () => {

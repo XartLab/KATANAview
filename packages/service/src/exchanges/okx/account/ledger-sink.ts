@@ -40,8 +40,10 @@ export type ExchangeLedgerSink = {
 }
 
 export type ReportSource = {
-  /** 台账这边要动手（下单、关服务……）之前叫：手里还排着的回报当场全部交出来，不许等下一轮。 */
-  handOver(): void
+  /** 台账这边要动手（下单、关服务……）之前叫：手里还排着的回报当场全部交出来，不许等下一轮。返回交出来东西没有。 */
+  handOver(): boolean
+  /** 还没交给台账的成交是哪些品种的；说不清（没连着、正在读全量、扣着触发单）是 null。 */
+  unbooked(): ReadonlySet<string> | null
   /** 还有排着的、自己正往台账交，等一等就有。 */
   waiting(): boolean
   /** 连着的账户到这一刻收到的都交了；没连上、读不到品种目录、还在查触发边的是 false。没有接着的账户是 true。 */
@@ -108,6 +110,7 @@ export function reportedOrder(order: AccountOrder, metas: MetaByRef): ReportedOr
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
     external: order.external,
+    ...(order.reduceOnly ? { reduceOnly: true } : {}),
   }
 }
 

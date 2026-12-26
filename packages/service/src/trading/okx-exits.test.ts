@@ -623,7 +623,7 @@ describe('重连没读全成交：止损不撤（#1992）', () => {
   }
 
   it('现货：台账净数量是零也不撤，补齐以后仓位和止损都在；真卖掉了再撤', async () => {
-    const t = await start()
+    const t = await start({ fillRounds: 0 })
     const sl = await spotLong(t)
     churn(t, 'BTC-USDT', '0.01', '0.02')
     t.okx.dropSockets()
@@ -647,7 +647,7 @@ describe('重连没读全成交：止损不撤（#1992）', () => {
   })
 
   it('永续：交易所说仓位还在，不撤', async () => {
-    const t = await start()
+    const t = await start({ fillRounds: 0 })
     const sl = await long(t)
     churn(t, INST, '1', '2')
     t.okx.dropSockets()
@@ -659,7 +659,7 @@ describe('重连没读全成交：止损不撤（#1992）', () => {
 
   it('永续平掉了：别的品种没读全不耽误撤残留的止损，不会触发成反向仓', async () => {
     for (const bracket of [false, true]) {
-      const t = await start()
+      const t = await start({ fillRounds: 0 })
       const leg = await long(t, bracket)
       const stopId = bracket
         ? leg

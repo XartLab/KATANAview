@@ -1656,11 +1656,9 @@ export function createGateway(deps: GatewayDeps) {
       return
     }
     const qty = canon(filled)
-    for (const leg of live) {
+    const syncLeg = (leg: Order) => {
       if (leg.exchangeOrderId?.startsWith(HELD_PREFIX)) {
         // 记成「发出去了」和在途记录一起落盘：哪个写不进去都退回还没发，下次重发；台账没记上就不发，免得发两张
-        // 先记下「还没发出去」，发了才划掉：中途哪一步抛错，界面都看得到
-        unsentLegs.add(leg.id)
         transaction(() => {
           const marked = write({
             type: 'order.update',
@@ -1711,6 +1709,21 @@ export function createGateway(deps: GatewayDeps) {
         else if (grown.ok && !grown.pending) write({ type: 'order.update', updates: [{ id: leg.id, patch: { qty } }] })
       }
     }
+    // 先发止损；一张没发成不挡另一张，全部试过再把头一个错误抛出去
+    const waiting = live
+      .filter((leg) => leg.exchangeOrderId?.startsWith(HELD_PREFIX))
+      .sort((a, b) => Number(legKeyOf(b) === 'stopLoss') - Number(legKeyOf(a) === 'stopLoss'))
+    // 先都记下「还没发出去」，发了才划掉：中途哪一步抛错，界面都看得到
+    for (const leg of waiting) unsentLegs.add(leg.id)
+    const failures: unknown[] = []
+    for (const leg of [...waiting, ...live.filter((item) => !waiting.includes(item))]) {
+      try {
+        syncLeg(leg)
+      } catch (error) {
+        failures.push(error)
+      }
+    }
+    if (failures.length > 0) throw failures[0]
   }
   /** 这条腿还挂在一张没结束的入场单上：是就是那张入场单。 */
   const bracketParentOf = (order: Order): Order | null => {

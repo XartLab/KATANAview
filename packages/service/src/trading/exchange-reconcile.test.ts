@@ -36,7 +36,7 @@ async function start(prepare: (okx: FakeOkx) => void = () => {}, daysAgo = 0) {
   live = createLiveSources({
     rest: { baseUrl: okx.url, rateLimit: false },
     stream: { wsUrl: okx.wsUrl, reconnectMs: 20, log: () => {} },
-    account: { baseUrl: okx.url, wsUrl: okx.wsUrl, now },
+    account: { baseUrl: okx.url, wsUrl: okx.wsUrl, now, fillRounds: 0 },
     vault: createMemoryVault(),
     trading: (scope) => createTrading({ scope, path: ':memory:', replayVenues: ['okx'] }),
   })

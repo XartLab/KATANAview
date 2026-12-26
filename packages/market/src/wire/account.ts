@@ -80,6 +80,8 @@ export type AccountOrder = {
   tag: string
   /** 不是我们（KATANA）的 tag 下的单：别的程序、网页端或手机端下的。检测并告警，不拦截。 */
   external: boolean
+  /** 只减仓；交易所没给是 undefined。 */
+  reduceOnly?: boolean
   createdAt: number
   updatedAt: number
 }

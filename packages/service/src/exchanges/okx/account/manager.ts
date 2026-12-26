@@ -285,6 +285,8 @@ export type OkxAccountManagerOptions = {
   now?: () => number
   /** 读全量失败后第几次重试等多久，毫秒。 */
   retryMs?: (failures: number) => number
+  /** 核全过的账户一次没读完成交时，最多接着读几次；测试用 0 停在页数上限。 */
+  fillRounds?: number
   log?: (message: string) => void
   /** 品种目录（ref → 面值等）：台账回报把张数换成基础币要用；读不到目录这一次就不报（不猜单位）。 */
   metas?: () => Promise<MetaByRef>
@@ -306,6 +308,10 @@ const SIDE_LOOKUP_TIMEOUT_MS = 5_000
 
 const FILL_PAGE = 100
 const FILL_PAGES = 5
+/** 核全过的账户重连：一次没读完时最多接着读几次（每次 FILL_PAGES 页）。 */
+const FILL_ROUNDS = 40
+/** 作废过的成交没读回来时，最多再对几次账。 */
+const REREADS = 10
 /** 读全量期间排着的推送最多留多少条（正常远用不到；卡住了不让它无限涨）。 */
 const BUFFER_LIMIT = 2000
 /** 读不到品种目录时，等着写进台账的推送最多留多少条；超了整份作废，标成没连上，等目录读到了重新对账。 */
@@ -435,18 +441,28 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     void runReports()
   }
   /** 排着的当场全部交给台账。目录还没读到、要先查触发边的留在队里。 */
-  function handOver() {
-    if (!ledgerSink || !directory) return
+  function handOver(): boolean {
+    let handed = false
+    if (!ledgerSink || !directory) return handed
     for (let report = headReport(); report; report = headReport()) {
       // 写的时候可能又来推送（写台账会触发撤单）：另排一批，不并进正在交的这批
       delete report.open
       try {
-        if (!report.now(ledgerSink, directory)) return
+        if (!report.now(ledgerSink, directory)) return handed
       } catch (error) {
         reportError(error)
       }
+      handed = true
       if (reports[0] === report) reports.shift()
     }
+    return handed
+  }
+  function unbooked(): ReadonlySet<string> | null {
+    if (activeId === null) return new Set()
+    // 整份快照排着、触发单扣着：里面有什么成交说不清
+    if (link !== 'live' || syncing || heldBy.size > 0 || reports.some((report) => !report.list)) return null
+    const fills = reports.flatMap((report) => report.list ?? []).flatMap((item) => item.fills)
+    return fills.some((fill) => fill.ref === null) ? null : new Set(fills.map((fill) => fill.ref!))
   }
   // 括号单的止盈止损共用一个算法单客户端号，触发的是哪一边：推送的 actualSide 没到时查 GET /trade/order-algo（#2341）。
   // 只缓存两样：查到了的 tp / sl，和还在进行中的请求（同一个号同时只查一次）。查失败、查不到不缓存：这个号下一次有回报时再查。
@@ -734,7 +750,14 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     if (!alive()) throw new OkxApiError('stopped', '账户通道已断开', 'other')
     const identity = identityOf(config.uid, activeEnv)
     const since = (await ledgerSink?.checkedTo(identity)) ?? null
-    const round = await loadFills(rest, identity.ref, since, alive)
+    let round = await loadFills(rest, identity.ref, since, alive)
+    // 核全过的账户：一直读到接上那一刻为止，接上之前不算同步好（台账标着没连上，重启后也一样）。实在太多就先交，核对记录写明没读全
+    for (
+      let more = 0;
+      since !== null && round.stop === 'capped' && more < (options.fillRounds ?? FILL_ROUNDS);
+      more += 1
+    )
+      round = await loadFills(rest, identity.ref, since, alive)
 
     // 在途的以 orders-pending 为准（同一张委托在 history 里不会是在途）；其余近期委托来自 history。
     const orderRows = new Map<string, AccountOrder>()
@@ -782,6 +805,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     /** 私有流连上过几次。 */
     let connections = 0
     let failures = 0
+    let rereads = 0
     let retry: ReturnType<typeof setTimeout> | undefined
     let buffered: OkxPrivatePush[] = []
     /** 回报因为读不到品种目录积压超限、整份作废过：目录读到了才重新对账，之前一直算没连上。 */
@@ -854,6 +878,11 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           setLink('live')
           emit({ type: 'snapshot', state })
           reportSnapshot(withDiscarded(round))
+          // 成交接口比推送慢：作废的还没都读回来，过一会儿再对一次
+          if (discarded.size > 0 && rereads < REREADS) {
+            clearTimeout(retry)
+            retry = setTimeout(() => void reconcile(), retryMs(rereads++))
+          }
           broadcastStatus()
           notify()
         } while (again && alive())
@@ -1379,6 +1408,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       ledgerSink = sink
       sink.addSource({
         handOver,
+        unbooked,
         waiting: () => directory !== null && headReport() !== undefined,
         caughtUp: () =>
           activeId === null || (link === 'live' && !syncing && headReport() === undefined && heldBy.size === 0),

@@ -52,6 +52,8 @@ export type OkxPositionRaw = {
 
 export type OkxOrderRaw = {
   ordId: string
+  /** 'true' / 'false'（文档写的是字符串）。 */
+  reduceOnly?: string
   clOrdId: string
   instId: string
   side: string

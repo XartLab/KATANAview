@@ -139,6 +139,7 @@ export function toOrder(raw: OkxOrderRaw): AccountOrder | null {
     avgFillPrice: num(raw.avgPx),
     tag,
     external: !isOwnTag(tag),
+    ...(raw.reduceOnly === undefined ? {} : { reduceOnly: String(raw.reduceOnly) === 'true' }),
     createdAt: num(raw.cTime) ?? 0,
     updatedAt: num(raw.uTime) ?? num(raw.cTime) ?? 0,
   }
