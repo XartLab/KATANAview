@@ -260,6 +260,50 @@ describe('取数', () => {
     }
   })
 
+  it('补缺时上游断了：停下，不算一次；下次先问还没问到的，断多少次都不耗掉那三次', async () => {
+    const run = setup(EVENING)
+    run.empty.add('B')
+    run.empty.add('C')
+    await run.days.query({}).catch(() => {})
+    await settle()
+    run.empty.clear()
+    const round = async (index: number) => {
+      run.asked.length = 0
+      run.set(EVENING + index * 30 * 60_000)
+      await run.days.query({})
+      await settle()
+      return [...run.asked]
+    }
+    for (const code of ['A', 'B', 'C']) run.broken.set(code, Infinity)
+    // 问 B 失败两次，再问一个早就取到过的 A：也不通，就是上游断了，不接着问 C。
+    expect(await round(1)).toEqual(['B', 'B', 'A'])
+    // 请求口停过一次以后，再失败一次就又停：第二次没发出去。
+    expect(await round(2)).toEqual(['C'])
+    for (const index of [3, 4, 5]) expect(await round(index)).toHaveLength(1)
+    run.broken.clear()
+    expect((await round(6)).toSorted()).toEqual(['B', 'C'])
+    expect((await run.days.query({ days: 30 })).source.incomplete).toBeUndefined()
+  })
+
+  it('补缺时只是那几个板块坏了、上游是通的：接着问完，算一次，三次以后不再问', async () => {
+    const run = setup(EVENING)
+    run.empty.add('B')
+    run.empty.add('C')
+    await run.days.query({}).catch(() => {})
+    await settle()
+    run.empty.clear()
+    for (const code of ['B', 'C']) run.broken.set(code, Infinity)
+    const counts: number[] = []
+    for (let index = 1; index <= 5; index++) {
+      run.asked.length = 0
+      run.set(EVENING + index * 30 * 60_000)
+      await run.days.query({})
+      await settle()
+      counts.push(run.asked.filter((code) => code !== 'A').length)
+    }
+    expect(counts).toEqual([4, 4, 4, 0, 0])
+  })
+
   it('当天的排行没取全、或者还没到收盘那一刻：不存成那天的', async () => {
     const run = setup(EVENING)
     await run.days.query({}).catch(() => {})
