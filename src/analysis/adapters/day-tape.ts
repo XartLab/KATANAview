@@ -27,7 +27,7 @@ export function useSlide(order: readonly string[], cause: string) {
   useLayoutEffect(() => {
     const before = last.current
     const host = list.current
-    // 量每一行真实的位置，不按行高乘名次算：行可以不一样高（题材谁带头）。
+    // 量每一行真实的位置，不按行高乘名次算：行可以不一样高（题材龙头）。
     const tops = new Map<string, number>()
     for (const element of host?.children ?? [])
       tops.set((element as HTMLElement).dataset.key ?? '', (element as HTMLElement).offsetTop)

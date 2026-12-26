@@ -129,13 +129,13 @@ export type FakeEngine = {
   interventions: Frame[]
   /**
    * 引擎现在的实例；push 带 instances 的帧会换成那一帧的，之后的指令改它、补推的帧带它。
-   * ack.mode 为 fail 时指令照样失败不改状态，silent 不回也不改。
+   * ack.mode 为 fail 时指令照样失败不改状态，silent 不回也不改，idle 回成功但状态没变。
    */
   instances: FakeInstance[]
   /** 引擎说哪一版桥协议：1 推没有 instances / params_schema 的 v1 帧、回执带 v:1（测未升级的引擎）；默认 2。 */
   protocol: 1 | 2
   /** 停止回执怎么回：ok、失败、或者不回（测超时）。 */
-  ack: { mode: 'ok' | 'fail' | 'silent'; message?: string }
+  ack: { mode: 'ok' | 'fail' | 'silent' | 'idle'; message?: string }
   /** 引擎的全部成交历史（从旧到新）；fills 分页请求按它回答。 */
   fillHistory: Frame[]
   /** 引擎发一个下单帧（order.submit / amend / cancel）给本机服务（#1490）。 */
@@ -305,10 +305,13 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     if (fake.instances.some((item) => item.id === id)) return { ok: false, message: `instance ${id} already exists` }
     const owner = fake.instances.find((item) => item.symbols.includes(instrument))
     if (owner) return { ok: false, message: `${instrument} already belongs to instance ${owner.id}` }
+    const listed = (fake.catalog.strategies as { id: string; version: string }[]).find(
+      (item) => item.id === command.catalog_id,
+    )
     fake.instances.push({
       id,
       catalog_id: String(command.catalog_id),
-      catalog_version: '1.0.0',
+      catalog_version: listed?.version ?? '1.0.0',
       account: 'OKX-001',
       symbols: [instrument],
       params: { ...(command.params as Record<string, unknown>), instrument_id: instrument },
@@ -437,7 +440,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         })
       }
       if (fake.ack.mode === 'silent') return
-      const ok = outcome ? outcome.ok : fake.ack.mode === 'ok'
+      const ok = outcome ? outcome.ok : fake.ack.mode !== 'fail'
       const message = outcome?.message ?? fake.ack.message
       client.send(
         JSON.stringify({

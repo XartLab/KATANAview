@@ -468,19 +468,19 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     }),
     // 板块盘中轮动（BoardRotation）：登记与实现在 board-rotation-catalog.tsx。
     ...createBoardRotationComponents(env),
-    // 钱往哪走（MoneyShift，#3124）：登记与实现在 money-shift-catalog.tsx。
+    // 资金轮动（MoneyShift，#3124）：登记与实现在 money-shift-catalog.tsx。
     ...createMoneyShiftComponents(env),
     // 连板回放（LadderReplay，#3124）：登记与实现在 ladder-replay-catalog.tsx。
     ...createLadderReplayComponents(env),
     // 板块强弱图（BoardQuadrant，#3124）：登记与实现在 board-quadrant-catalog.tsx。
     ...createBoardQuadrantComponents(env),
-    // 明天谁容易接上（NextSeal，#3124）：登记与实现在 next-seal-catalog.tsx。
+    // 明日连板概率（NextSeal，#3124）：登记与实现在 next-seal-catalog.tsx。
     ...createNextSealComponents(env),
-    // 涨停还剩几只（AuctionHold，#3124）：登记与实现在 auction-hold-catalog.tsx。
+    // 涨停留存（AuctionHold，#3124）：登记与实现在 auction-hold-catalog.tsx。
     ...createAuctionHoldComponents(env),
-    // 快要封板的票（NearLimit，#2453）：登记与实现在 near-limit-catalog.tsx。
+    // 临近涨停（NearLimit，#2453）：登记与实现在 near-limit-catalog.tsx。
     ...createNearLimitComponents(env),
-    // 看板报头、题材谁带头、打板赚不赚（#3124）：登记在 board-density-catalog.tsx。
+    // 看板报头、题材龙头、打板盈亏（#3124）：登记在 board-density-catalog.tsx。
     ...createBoardDensityComponents(env),
     // 概念强度（BoardStrength）：登记与实现在 board-strength-catalog.tsx。
     ...createBoardStrengthComponents(env),
