@@ -30,6 +30,7 @@ export function RecapHeadView({
   lack,
   shareLack,
   amountLack,
+  spansLack,
 }: {
   head: MarketHead
   /** 逐日的一列，最后一根是看的那天。 */
@@ -42,6 +43,8 @@ export function RecapHeadView({
   shareLack: MoodLack | null
   /** 没有两市成交是为什么。 */
   amountLack: MoodLack | null
+  /** 五个时段的涨停原因表没有行是为什么；有行是 null。缺档时不写「涨停 0」。 */
+  spansLack: MoodLack | null
 }) {
   const { t } = useLingui()
   const lackWord = useMoodLackWord()
@@ -66,6 +69,7 @@ export function RecapHeadView({
       good: 'more',
     },
   ]
+  const spansWord = spansLack === null ? null : spansLack.kind === 'past' ? t`这天没有` : lackWord(spansLack)
   const spanNames: Record<RecapSpan['key'], string> = {
     auction: t`竞价`,
     open: t`开盘半小时`,
@@ -102,9 +106,15 @@ export function RecapHeadView({
         <small>{head.mood === null && lack ? lackWord(lack) : t`满分 100`}</small>
       </div>
       {spans.map((span) => (
-        <section key={span.key} className="kc-rh-span" aria-label={t`${spanNames[span.key]}，封住 ${span.count} 只`}>
+        <section
+          key={span.key}
+          className="kc-rh-span"
+          aria-label={
+            spansWord ? t`${spanNames[span.key]}，${spansWord}` : t`${spanNames[span.key]}，封住 ${span.count} 只`
+          }
+        >
           <h4>
-            {spanNames[span.key]} <em>{t`涨停 ${span.count}`}</em>
+            {spanNames[span.key]} <em>{spansWord ?? t`涨停 ${span.count}`}</em>
           </h4>
           {span.themes.map((theme) => (
             <p key={theme.name}>

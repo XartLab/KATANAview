@@ -77,6 +77,18 @@ describe('报头的数', () => {
     expect(marketHead({ ...tables, date: null }).amount).toBe(120)
   })
 
+  it('当天还没有成交额：不拿前一个交易日的累计顶上，写没有', () => {
+    const yesterday = Date.parse('2026-12-24T15:00:00+08:00')
+    const none = { indices: [], breadth: [], history: [], intraday: [] }
+    const sentiment = [{ date: '2026-12-25' }]
+    const turnover = [{ time: yesterday, cumAmount: 1.2e12 }]
+    expect(marketHead({ ...none, sentiment, turnover }).amount).toBeNull()
+    expect(marketHead({ ...none, sentiment: [], turnover, date: '2026-12-25' }).amount).toBeNull()
+    // 那一天的累计在就用它。
+    const same = [{ time: Date.parse('2026-12-25T15:00:00+08:00'), cumAmount: 1.1e12 }]
+    expect(marketHead({ ...none, sentiment, turnover: same }).amount).toBe(1.1e12)
+  })
+
   it('没取到的是 null，不写 0', () => {
     const empty = marketHead({ indices: [], breadth: [], sentiment: [], history: [], intraday: [] })
     expect(empty).toMatchObject({

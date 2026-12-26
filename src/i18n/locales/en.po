@@ -671,6 +671,11 @@ msgstr "first reached the limit at {0}, then reopened"
 msgid "{0}，{seconds} 秒后重试"
 msgstr "{0}, retry in {seconds} s"
 
+#. placeholder {0}: spanNames[span.key]
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "{0}，{spansWord}"
+msgstr ""
+
 #. placeholder {0}: dayText(today)
 #: src/analysis/adapters/CloseCompareView.tsx
 msgid "{0}，存档里没有上一交易日"
@@ -24718,6 +24723,10 @@ msgstr "This machine's IP is not on the key's allowlist. Add it in OKX API manag
 #: src/connections/service/exchange-errors.ts
 msgid "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
 msgstr "This computer's IP is not on this key's whitelist: add it in OKX API management, or use a key with no IP binding."
+
+#: src/analysis/adapters/RecapHeadView.tsx
+msgid "这天没有"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts

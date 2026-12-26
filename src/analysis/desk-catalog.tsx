@@ -137,6 +137,7 @@ export function createDeskComponents(env: AnalysisEnv): ReactComponentImplementa
           lack={moodLack(sentiment)}
           shareLack={tableLack(breadth)}
           amountLack={tableLack(turnover) ?? tableLack(breadth)}
+          spansLack={tableLack(reasons)}
         />
       )
     }),

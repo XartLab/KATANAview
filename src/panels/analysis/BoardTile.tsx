@@ -83,7 +83,8 @@ export function BoardTile({
   const day = String(ctx.settings.tradeDate ?? '')
   const skips = skipsOf(stored, day)
   const { shown, passed } = shownTab(skips, tile.tools, tile.active, desk && !edit)
-  const past = usePastDay(desk ? day : '')
+  // 往日判断在格子外壳上，不论哪个布局（#3124）：每一格的数据日期对不上就写「这天没有」，新加的格子不用自己记得。
+  const past = usePastDay(day)
   // 看最近一天时数会来（开盘前开着看板，9:30 以后才有封板盘口）：隔一会儿问一次，来了就回到前面的页签。往日的不会再来。
   const recheck = useEffectEvent(async () => {
     const back = await askSkipped(skips)

@@ -148,28 +148,6 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(ladder.getByText('3 板', { exact: true })).toBeVisible()
   await expect(ladder.getByText('晋级 1/1')).toBeVisible()
 
-  // 换到往日（2026-09-29）：涨停梯队与题材热点都换成那天的数（最高板 3 板落到 2 板，沪主板晋级 1/3），不是空态、加载中或报错。
-  await fillDateTime(page.locator('.kc-pane'), '交易日的日期', '2026-09-29')
-  await expect(ladder.getByText('2 板', { exact: true })).toBeVisible()
-  await expect(ladder.getByText('晋级 1/3')).toBeVisible()
-  await expect(ladder.getByText('3 板', { exact: true })).toHaveCount(0)
-  await expect(ladder.getByText('模拟沪主板').first()).toBeVisible()
-  await expect(ladder.getByText('模拟创业板').first()).toBeVisible()
-  await expect(ladder.locator('.kc-board-idle, .kc-board-lack')).toHaveCount(0)
-  await tile(page, '热门板块').getByRole('tab', { name: '题材热点' }).click()
-  await expect(firstCard.locator('[data-slot="theme-board"]')).toHaveText('2板')
-  await tile(page, '题材热点').getByRole('tab', { name: '热门板块' }).click()
-  // 市场宽度也按选的那天取：那天没存过就写没有，不拿 9 月 30 日的数顶。
-  await expect(tile(page, '市场宽度')).toContainText('2026-09-29 这一天没有存档')
-  await expect(tile(page, '市场宽度')).not.toContainText('数据时间 2026-09-30')
-  // 看板头与格底都不写来源（#3124）：来源和长说明在格头的信息按钮里；模拟源的指数名、领涨股都是 A 股的中文名。
-  await expect(board(page)).not.toContainText('来源 ·')
-  await ladder.getByRole('button', { name: '「连板梯队」的说明' }).click()
-  await expect(page.locator('.kc-board-info-pop')).toContainText(/模拟行情.*\d+ 秒刷新/)
-  await page.keyboard.press('Escape')
-  await expect(tile(page, '热门板块').getByText('模拟沪主板')).toBeVisible()
-  await expect(tile(page, '热门板块').getByText(/USDT/)).toHaveCount(0)
-
   // 点概念板块：梯队只能按行业筛，写原因，不写「这一天没有涨停」。
   await tile(page, '热门板块').getByRole('gridcell', { name: '模拟概念 A' }).click()
   await expect(ladder.getByText('这个板块筛不到涨停的票：梯队只能按行业筛，概念板块筛不了')).toBeVisible()
@@ -181,6 +159,34 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await tile(page, '热门板块').getByRole('gridcell', { name: '机器人' }).click()
   await expect(ladder.getByText('模拟沪主板').first()).toBeVisible()
   await expect(ladder.getByText('模拟创业板')).toHaveCount(0)
+
+  // 换到往日（2026-09-29，梯队还筛着机器人）：涨停梯队与题材热点都换成那天的数（最高板 3 板落到 2 板，沪主板晋级 1/3），不是空态、加载中或报错。
+  await fillDateTime(page.locator('.kc-pane'), '交易日的日期', '2026-09-29')
+  await expect(ladder.getByText('2 板', { exact: true })).toBeVisible()
+  await expect(ladder.getByText('晋级 1/3')).toBeVisible()
+  await expect(ladder.getByText('3 板', { exact: true })).toHaveCount(0)
+  await expect(ladder.getByText('模拟沪主板').first()).toBeVisible()
+  await expect(ladder.locator('.kc-board-idle, .kc-board-lack')).toHaveCount(0)
+  await tile(page, '热门板块').getByRole('tab', { name: '题材热点' }).click()
+  await expect(firstCard.locator('[data-slot="theme-board"]')).toHaveText('2板')
+  await tile(page, '题材热点').getByRole('tab', { name: '热门板块' }).click()
+  // 市场宽度也按选的那天取：那天没存过就写没有，不拿 9 月 30 日的数顶。
+  await expect(tile(page, '市场宽度')).toContainText('2026-09-29 这一天没有存档')
+  await expect(tile(page, '市场宽度')).not.toContainText('数据时间 2026-09-30')
+  // 往日的页面不论哪个布局，每一格都过往日判断：热门板块、涨幅榜、成交额榜只有 9 月 30 日的，写这天没有，不拿 30 日的顶；
+  // 涨跌分布下面的指数分时也是（它不带日期）。
+  await expect(tile(page, '热门板块')).toContainText('这天没有')
+  await expect(tile(page, '热门板块').getByText('模拟概念 A')).toHaveCount(0)
+  await expect(tile(page, '涨幅榜')).toContainText('这天没有')
+  await expect(tile(page, '涨幅榜').locator('[data-row]')).toHaveCount(0)
+  await expect(tile(page, '成交额榜')).toContainText('这天没有')
+  await expect(tile(page, '成交额榜').locator('[data-row]')).toHaveCount(0)
+  // 看板头与格底都不写来源（#3124）：来源和长说明在格头的信息按钮里；模拟源的指数名、领涨股都是 A 股的中文名。
+  await expect(board(page)).not.toContainText('来源 ·')
+  await ladder.getByRole('button', { name: '「连板梯队」的说明' }).click()
+  await expect(page.locator('.kc-board-info-pop')).toContainText(/模拟行情.*\d+ 秒刷新/)
+  await page.keyboard.press('Escape')
+  await expect(tile(page, '热门板块').getByText(/USDT/)).toHaveCount(0)
 
   // 取到过、重取失败（决策记录 0037，#2874）：市场状态里的数照旧是最后一次的，下面写停在什么时候、为什么，不装成现价。
   // 指数表 5 秒重取一次，打开故障后下一轮就停住；三只指数经 transform 按编号筛出来，说明要跟着带到读数上。
