@@ -526,6 +526,8 @@ export function createVenueExits(deps: VenueExitsDeps) {
     stay,
     sell,
     step,
+    /** 有平仓、反手还没走完。 */
+    active: () => tasks.size > 0,
     booked,
     isStaged: (id: string) => staged.has(id),
     /** 还没发出去的单直接在台账里撤掉。 */

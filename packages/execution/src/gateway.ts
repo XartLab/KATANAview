@@ -69,7 +69,7 @@ import {
   type RiskChange,
 } from './classify.ts'
 import { checkAshareOrder } from './ashare-rules.ts'
-import { createVenueReports, type VenueReportsDeps } from './venue-reports.ts'
+import { createVenueReports, type ReportedFill, type VenueReportsDeps } from './venue-reports.ts'
 import { clientOrderIdOf } from './client-order-id.ts'
 import { pickArrival } from './arrival.ts'
 import { createReplayVenue } from './replay-venue.ts'
@@ -498,10 +498,21 @@ export function createGateway(deps: GatewayDeps) {
     ledger,
     write: ledger.claimAdapter(adapter),
     ensureSpec,
-    transaction: (run) => transaction(run),
+    transaction: (run) => {
+      try {
+        return transaction(run)
+      } catch (error) {
+        // 这个事务里新写的品种规格跟着回滚了，缓存里的不能再用
+        specCache.clear()
+        throw error
+      }
+    },
     now: () => wallNow(),
     log,
+    followUp: (fills, first) => reportFollowUp(fills, first),
+    updated: () => settleReplacements(),
     changed: () => {
+      if (!reportFollowUp()) return bump()
       // 交易所的回报直接写台账（不经 persist）：网关代管的括号单腿在这里跟上入场单的成交
       const parents = new Set(
         ordersOf()
@@ -550,11 +561,8 @@ export function createGateway(deps: GatewayDeps) {
       for (const { cleared } of closing.values()) cleared?.clear()
       return reportsOf(identity).snapshot(identity, data)
     },
-    update: (identity, data) => {
-      const result = reportsOf(identity).update(identity, data)
-      settleReplacements()
-      return result
-    },
+    update: (identity, data) => reportsOf(identity).update(identity, data),
+    updateAll: (identity, list) => reportsOf(identity).updateAll(identity, list),
     unresolvedSides: (identity, data) => reportsOf(identity).unresolvedSides(identity, data),
     cacheSize: () => {
       const sizes = [okxReports, qmtReports, engineReports, bitReports].map((item) => item.cacheSize())
@@ -1818,6 +1826,44 @@ export function createGateway(deps: GatewayDeps) {
     if (!order || !isLiveOrder(order) || order.cancelFailed === why) return
     write({ type: 'order.update', updates: [{ id: orderId, patch: { cancelFailed: why.slice(0, 500) } }] })
     log.error('execution', `仓位已平，${orderId} 还挂着：${why}`)
+  }
+
+  /**
+   * 回报写到这里，changed 现在跑一遍会不会做什么：在平仓、反手、撤单重挂的路上，有代管的腿，或者仓位没了而它的止盈止损还挂着。
+   * 宁可多说有（多提交一次），不能漏：一阵成交里仓位中途平过一次，那一刻就要撤旧止损，不能等后面又开了仓。
+   * 从头配对算仓位很贵，不每条都算：一个事务里算过一次以后，只减掉后来往平仓方向成交的量，减完还明显有仓位就不用再算。
+   */
+  const reportRooms = new Map<string, Dec>()
+  function reportFollowUp(fills: readonly ReportedFill[] = [], first = true): boolean {
+    if (first) reportRooms.clear()
+    if (closing.size > 0 || sweeping.size > 0 || replacing.size > 0 || exits.active()) return true
+    for (const account of (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(remote)) {
+      const seen = new Set<string>()
+      for (const order of ledger.ordersView(account.id)) {
+        if (order.type === 'market' && order.freed?.length) return true
+        if (!isLiveOrder(order)) continue
+        if (isHeldLeg(order)) return true
+        if (!isProtection(order) && !isBracketLeg(order)) continue
+        const { instrument, side } = order
+        const key = `${account.id}|${instrument}|${side}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        const known = reportRooms.get(key)
+        if (known) {
+          const left = fills
+            .filter((item) => item.instrument === instrument && item.side === side)
+            .reduce((sum, item) => sum.minus(dec(item.qty)), known)
+          reportRooms.set(key, left)
+          const spec = ensureSpec(instrument)
+          // 现货的手续费会扣掉一点币，不按成交量推
+          if (spec && spec.kind !== 'spot' && left.gt(D.max(dec(spec.qtyStep), dec(spec.dustBelow ?? '0')))) continue
+        }
+        const room = reduceRoom({ accountId: account.id, instrument, side })
+        if (!room || room.isZero()) return true
+        reportRooms.set(key, room)
+      }
+    }
+    return false
   }
 
   /** 交易所的回报不论从哪条来（推送、快照、核实），仓位没了就收掉残留的止盈止损。 */

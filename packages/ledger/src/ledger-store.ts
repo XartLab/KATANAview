@@ -15,6 +15,7 @@ import {
   type Changes,
   type LedgerRecords,
   type Message,
+  type Order,
   type OrderState,
   type Origin,
   type RecordKind,
@@ -509,13 +510,13 @@ export function createLedger(deps: LedgerDeps) {
     return { ok: true, message: /*i18n*/ { id: 'ledger.store.cleared', message: '台账已清空' } }
   }
 
-  function run(request: LedgerQuery, limit: number): unknown[] {
+  function run(request: LedgerQuery, limit: number, copy = true): unknown[] {
     const inRange = (time: number) =>
       (request.from === undefined || time >= request.from) && (request.to === undefined || time < request.to)
     const pending = (batchId: string) => data.batches.get(batchId)?.state === 'pending'
     const wanted = (batchId: string) =>
       request.pending ? pending(batchId) : data.batches.get(batchId)?.state === 'applied'
-    const take = <T>(list: T[]): unknown[] => structuredClone(list.slice(0, limit))
+    const take = <T>(list: T[]): unknown[] => (copy ? structuredClone(list.slice(0, limit)) : list)
     const newest = request.order === 'desc'
     const ordered = <T>(list: T[]): T[] => (newest ? list.reverse() : list)
     const byAccount = (accountId: string) => !request.account || accountId === request.account
@@ -654,6 +655,13 @@ export function createLedger(deps: LedgerDeps) {
   /** 界面读：不设上限（日志、成交页要看全部）；返回的是内存里的副本。 */
   const queryAll = (request: LedgerQuery): unknown[] => run(request, Infinity)
 
+  /**
+   * 一个账户的委托，跟 queryAll 一样的次序，但不复制：给逐条处理回报的地方读，几千张委托每条回报都复制一遍太慢。
+   * 拿到的是台账里的那一份，只许读；台账改委托是换一条新记录，手里这份不会跟着变。
+   */
+  const ordersView = (account: string): readonly Readonly<Order>[] =>
+    run({ kind: 'orders', account }, Infinity, false) as Order[]
+
   let journalMemo: { version: number; rows: JournalRow[] } | null = null
   /**
    * 交易日志的行（每笔开平仓一行，见 journal.ts），按平仓时间排；归档账户的不算。同一份快照只算一次。
@@ -691,6 +699,7 @@ export function createLedger(deps: LedgerDeps) {
     preview,
     query,
     queryAll,
+    ordersView,
     journalRows,
     reset,
     exportAll,

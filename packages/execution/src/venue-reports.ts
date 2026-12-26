@@ -186,6 +186,14 @@ export type VenueReportsDeps = {
   log: Logger
   /** 写完了（让界面跟上）。 */
   changed: () => void
+  /**
+   * 现在调 changed 有没有事要做（要撤残留的止损、要发代管的腿……）。连着写几条回报时靠它断开：有事就先提交、先做，
+   * 后面的回报等做完再写，跟一条一条写时在同一个地方做；没有事的才并进同一个事务。不给就每条各一个事务。
+   * fills 是刚写的这一条带的成交；first 是这个事务的第一条（之前记着的仓位不能再用）。
+   */
+  followUp?: (fills: readonly ReportedFill[], first: boolean) => boolean
+  /** 每个增量事务写完、changed 与 siblingsClosed 之后调。 */
+  updated?: () => void
   /** 一对止盈止损里对侧的子单在台账里收掉了（写完以后才调）：网关据此让场所去撤交易所那边的算法单（OKX 同一项算法单触发后自己结束，场所不再发请求）。 */
   siblingsClosed?: (orders: Order[]) => void
   /**
@@ -195,6 +203,9 @@ export type VenueReportsDeps = {
    */
   nativeBracket?: boolean
 }
+
+/** 记着多少个算过的客户端号，满了清空重来。 */
+const CLIENT_IDS_KEEP = 50_000
 
 const sourceOf = (env: 'demo' | 'live'): AccountSource => (env === 'demo' ? 'sim' : 'live')
 
@@ -234,7 +245,14 @@ function legByPrice(group: readonly Order[], price: string | null): Order | null
 }
 
 export function createVenueReports(deps: VenueReportsDeps) {
-  const { ledger, write, log } = deps
+  const { ledger, log } = deps
+  /** 落盘失败就抛：这一批整个回滚，不留下委托写进去了、成交没写进去的半批。校验没过的照旧返回结果，由各处记日志。 */
+  const write = (request: LedgerAction): LedgerResult => {
+    const result = deps.write(request)
+    if (!result.ok && typeof result.message === 'object' && result.message.id === 'ledger.store.saveFailed')
+      throw new Error(messageText(result.message))
+    return result
+  }
 
   // 共用一个客户端号的止盈止损（deps.nativeBracket）：触发的是哪一边，每个交易所委托号只认一次，委托回报与成交回报都跟这个结论走，
   // 不逐笔各认各的。sides：交易所说的触发边（OKX 的 actualSide，来自 orders-algo 推送，或服务层查 order-algo 得到的），键是账户 + 算法单的客户端号；
@@ -283,7 +301,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
     if (!account) return []
     const all = ordersOf(account.id)
     const known = new Set(all.flatMap((order) => (order.exchangeOrderId ? [order.exchangeOrderId] : [])))
-    const byClient = new Map(all.map((order) => [clientOrderIdOf(order.id), order]))
+    const byClient = new Map(all.map((order) => [clientIdOf(order.id), order]))
     const wanted = new Set<string>()
     for (const item of [...data.orders, ...data.fills]) {
       const { clientId, exchangeOrderId } = item
@@ -310,7 +328,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
     for (const group of groups.values()) {
       if (!group.every((order) => terminal(order.state))) continue
       // 一组共用一个客户端号（止盈那张的，没有止盈是止损的）：各张的号都删一遍，不去猜是哪张
-      for (const order of group) sides.delete(`${prefix}${clientOrderIdOf(order.id)}`)
+      for (const order of group) sides.delete(`${prefix}${clientIdOf(order.id)}`)
       const ids = new Set(group.map((order) => order.id))
       for (const [key, legId] of legClaims) if (key.startsWith(prefix) && ids.has(legId)) legClaims.delete(key)
     }
@@ -319,7 +337,17 @@ export function createVenueReports(deps: VenueReportsDeps) {
   const accounts = () => ledger.queryAll({ kind: 'accounts' }) as Account[]
   const findAccount = (identity: ExchangeIdentity): Account | undefined =>
     accounts().find((item) => item.external?.provider === identity.provider && item.external.ref === identity.ref)
-  const ordersOf = (accountId: string) => ledger.queryAll({ kind: 'orders', account: accountId }) as Order[]
+  const ordersOf = (accountId: string) => ledger.ordersView(accountId)
+  /** 委托号换客户端号只看委托号本身：算过的记着，不在每条回报里把全部委托重算一遍。 */
+  const knownClientIds = new Map<string, string>()
+  const clientIdOf = (orderId: string): string => {
+    const known = knownClientIds.get(orderId)
+    if (known !== undefined) return known
+    if (knownClientIds.size >= CLIENT_IDS_KEEP) knownClientIds.clear()
+    const made = clientOrderIdOf(orderId)
+    knownClientIds.set(orderId, made)
+    return made
+  }
 
   /** 找账户；没有就建（决策 3：按 external.ref 认，同一个 uid 永远是同一个账户）。 */
   function ensureAccount(identity: ExchangeIdentity, hedge: boolean, at: number): Account | null {
@@ -418,7 +446,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
     const all = ordersOf(account.id)
     for (const order of all) {
       if (order.exchangeOrderId) byExchange.set(order.exchangeOrderId, order)
-      byClient.set(clientOrderIdOf(order.id), order)
+      byClient.set(clientIdOf(order.id), order)
     }
     const adds: LedgerAction[] = []
     const updates: { id: string; patch: Record<string, unknown> }[] = []
@@ -549,7 +577,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
     const byId = new Map(all.map((order) => [order.id, order]))
     for (const order of all) {
       if (order.exchangeOrderId) orderIds.set(order.exchangeOrderId, order.id)
-      clientIds.set(clientOrderIdOf(order.id), order.id)
+      clientIds.set(clientIdOf(order.id), order.id)
     }
     // 止盈止损共用一个客户端号时，跟着委托回报的结论走（同一个交易所委托号只认一次）；成交先到就在这里认并记下
     const claimedBy = (item: ReportedFill): string | undefined => {
@@ -800,9 +828,10 @@ export function createVenueReports(deps: VenueReportsDeps) {
    * 触发了（triggered）只记触发的是哪一边，给后面触发出来的单认腿用。
    */
   function writeAlgos(account: Account, algos: readonly ReportedAlgo[]) {
+    if (algos.length === 0) return
     const all = ordersOf(account.id)
     const byClient = new Map<string, Order>()
-    for (const order of all) byClient.set(clientOrderIdOf(order.id), order)
+    for (const order of all) byClient.set(clientIdOf(order.id), order)
     for (const item of algos) {
       if (item.state === 'triggered') {
         // 只记我们自己的括号单的号（别人的算法单没有子单组，也就没有收尾时清它的时机）
@@ -840,39 +869,86 @@ export function createVenueReports(deps: VenueReportsDeps) {
   }
 
   /** 推送来的增量（委托变化、成交）：只写事实，不比持仓（持仓推送与成交推送不同步，每次比会闪）。 */
-  function update(identity: ExchangeIdentity, data: VenueIncrement): VenueOutcome {
-    const outcome: VenueOutcome = { ok: false, fills: 0, orders: 0, dropped: 0 }
-    if (identity.provider === 'bit') return outcome
-    const siblings: Order[] = []
-    deps.transaction(() => {
-      const account = findAccount(identity)
-      if (!account) return
-      const orders = writeOrders(account, data.orders)
-      writeAlgos(account, data.algos ?? [])
-      outcome.orders = orders.written
-      outcome.dropped += orders.dropped
-      if (!data.hedge) {
-        const fills = writeFills(account, data.fills)
-        outcome.fills = fills.written
-        outcome.dropped += fills.dropped
-      }
-      siblings.push(...closeSiblings(account))
-      prune(account)
-      if (data.balances) {
-        const venue = venueOf(account)
-        setVenue(account, { ...venue, ...balancesOf(venue, data.balances, deps.now()) })
-      }
-      outcome.ok = true
-    })
-    deps.changed()
-    if (siblings.length > 0) deps.siblingsClosed?.(siblings)
+  function writeUpdate(account: Account, data: VenueIncrement, siblings: Order[]): VenueOutcome {
+    const orders = writeOrders(account, data.orders)
+    writeAlgos(account, data.algos ?? [])
+    const outcome: VenueOutcome = { ok: true, fills: 0, orders: orders.written, dropped: orders.dropped }
+    if (!data.hedge) {
+      const fills = writeFills(account, data.fills)
+      outcome.fills = fills.written
+      outcome.dropped += fills.dropped
+    }
+    siblings.push(...closeSiblings(account))
+    prune(account)
+    if (data.balances) {
+      const venue = venueOf(account)
+      setVenue(account, { ...venue, ...balancesOf(venue, data.balances, deps.now()) })
+    }
     return outcome
   }
+
+  /**
+   * 连着来的几条增量按次序写，能并的并进一个事务：每条照样各写各的（记录、批次、审计跟一条一条写一样），只是一起落盘、
+   * 写完只通知一次。写到有事要做（followUp、对侧收掉）就在那里断开。一批里有一条写不进去，这一批整个回滚，
+   * 再一条一条重写，写不进去的只丢那一条；全部写完以后把头一个错误抛给调用方。
+   */
+  function updateAll(identity: ExchangeIdentity, list: readonly VenueIncrement[]): VenueOutcome {
+    const total: VenueOutcome = { ok: false, fills: 0, orders: 0, dropped: 0 }
+    if (identity.provider === 'bit') return total
+    const failures: unknown[] = []
+    let index = 0
+    /** 到这个下标为止一条一个事务（刚回滚过的那一批）。 */
+    let soloUntil = 0
+    while (index < list.length) {
+      const start = index
+      const siblings: Order[] = []
+      const done: VenueOutcome[] = []
+      const remembered = { sides: [...sides], legClaims: [...legClaims] }
+      try {
+        deps.transaction(() => {
+          for (let item = list[index]; item; item = list[index]) {
+            const account = findAccount(identity)
+            if (account) done.push(writeUpdate(account, item, siblings))
+            index += 1
+            if (index >= list.length || index <= soloUntil || siblings.length > 0) break
+            if (deps.followUp?.(item.fills, index === start + 1) !== false) break
+          }
+        })
+      } catch (error) {
+        // 台账回滚了，认腿的结论也退回去
+        sides.clear()
+        for (const [key, side] of remembered.sides) sides.set(key, side)
+        legClaims.clear()
+        for (const [key, leg] of remembered.legClaims) legClaims.set(key, leg)
+        if (start < soloUntil || list.length === 1) {
+          failures.push(error)
+          index = start + 1
+        } else {
+          soloUntil = Math.min(index + 1, list.length)
+          index = start
+        }
+        continue
+      }
+      for (const item of done) {
+        total.ok = true
+        total.fills += item.fills
+        total.orders += item.orders
+        total.dropped += item.dropped
+      }
+      deps.changed()
+      if (siblings.length > 0) deps.siblingsClosed?.(siblings)
+      deps.updated?.()
+    }
+    if (failures.length > 0) throw failures[0]
+    return total
+  }
+
+  const update = (identity: ExchangeIdentity, data: VenueIncrement): VenueOutcome => updateAll(identity, [data])
 
   /** 认腿缓存里现在有几条（测试看收尾时清没清）。 */
   const cacheSize = () => ({ sides: sides.size, legClaims: legClaims.size })
 
-  return { link, startup, snapshot, update, unresolvedSides, cacheSize }
+  return { link, startup, snapshot, update, updateAll, unresolvedSides, cacheSize }
 }
 
 export type VenueReports = ReturnType<typeof createVenueReports>

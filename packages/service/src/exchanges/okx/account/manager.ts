@@ -51,7 +51,14 @@ import {
 import type { OkxPrivateStream } from './stream.ts'
 import type { OkxTradeRest } from '../trade/rest.ts'
 import type { OkxAlgoPushRaw, OkxPrivatePush } from './types.ts'
-import type { ExchangeIdentity, ReportedAlgo, ReportedFill, ReportedOrder } from '@katanaview/execution'
+import type {
+  ExchangeIdentity,
+  ReportedAlgo,
+  ReportedBalances,
+  ReportedFill,
+  ReportedOrder,
+  VenueIncrement,
+} from '@katanaview/execution'
 
 // OKX 账户的接入管理（#405，只读）：把保险箱里的模拟盘密钥、REST、私有 WebSocket 接成一个「账户数据源」。
 // 密钥按连接存（#1456）：每个连接一个保险箱名 conn-<id>，增删改验都带连接 id；账户通道一次只接一个连接（多账户并行接入是以后的事）。
@@ -355,8 +362,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   const sideLookups = new Map<string, Promise<'tp' | 'sl' | null>>()
   // 扣着等查询的触发单回报：号 → 这个号最近一条扣着的回报写完的时刻。同一个号内部按到达次序，别的号和别的回报不等它。
   const heldBy = new Map<string, Promise<void>>()
+  type Increment = { orders: AccountOrder[]; fills: AccountFill[]; balances: ReportedBalances | null }
+  /** 排在队尾、还没开始写的那一批推送增量：后面紧跟着的推送并进来，一起换算、一起问、一起写。别的回报排进来就不再并。 */
+  let openIncrements: { session: number; list: Increment[] } | null = null
   const reportLater = (write: (sink: ExchangeLedgerSink, metas: MetaByRef) => void | Promise<void>) => {
     const at = generation
+    openIncrements = null
     reportChain = reportChain.then(async () => {
       if (!ledgerSink || !options.metas) return
       try {
@@ -809,39 +820,66 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     // 余额推送只带变了的币种，台账存的是整份：把合并后的全部余额报过去
     const balances = events.some((event) => event.type === 'balances') ? reportedBalances(state) : null
     if (orders.length === 0 && fills.length === 0 && !balances) return
+    if (openIncrements?.session === generation) return void openIncrements.list.push({ orders, fills, balances })
     const hedge = isHedge(config)
     const session = generation
+    const batch = { session, list: [{ orders, fills, balances }] as Increment[] }
     reportLater(async (sink, metas) => {
+      if (openIncrements === batch) openIncrements = null
       const identity = identityOf(config.uid, activeEnv)
-      const increment = incrementOf(orders, fills, hedge, metas, balances)
-      // 括号单触发出来的单要先知道触发的是止盈还是止损：推送里没有 actualSide 就先去查（#2341）。
-      // 只扣住这几个号的触发单回报；别的委托、成交、余额照常先写，查询慢或挂住也不挡它们。
-      const unresolved = new Set(await sink.unresolvedSides(identity, increment))
-      // 同一个号前面还有扣着的回报没写完：这条也跟着扣，不能越过它
-      const held = (id: string | null | undefined): id is string => !!id && (unresolved.has(id) || heldBy.has(id))
-      const heldOrders = increment.orders.filter((item) => held(item.clientId))
-      const keyOfExchange = new Map(heldOrders.map((item) => [item.exchangeOrderId, item.clientId!]))
-      const keyOfFill = (item: ReportedFill): string | undefined => {
-        if (held(item.clientId)) return item.clientId
-        return item.exchangeOrderId ? keyOfExchange.get(item.exchangeOrderId) : undefined
+      const list = batch.list.map((item) => incrementOf(item.orders, item.fills, hedge, metas, item.balances))
+      // 没有扣着的、这一批里也没有要去问触发边的（多数时候）：按次序直接交出去
+      if (list.length > 1 && heldBy.size === 0) {
+        const all = { orders: list.flatMap((item) => item.orders), fills: list.flatMap((item) => item.fills) }
+        if ((await sink.unresolvedSides(identity, all)).length === 0) {
+          if (session !== generation || link !== 'live') return
+          for (const increment of list) sink.update(identity, increment)
+          return
+        }
       }
-      const heldFills = increment.fills.filter((item) => keyOfFill(item) !== undefined)
-      if (heldOrders.length === 0 && heldFills.length === 0) {
-        sink.update(identity, increment)
-        return
+      for (const increment of list) {
+        if (session !== generation || link !== 'live') return
+        await writeIncrement(sink, identity, increment, hedge, session)
       }
-      const free = {
-        ...increment,
-        orders: increment.orders.filter((item) => !heldOrders.includes(item)),
-        fills: increment.fills.filter((item) => !heldFills.includes(item)),
-      }
-      if (free.orders.length > 0 || free.fills.length > 0 || free.balances) sink.update(identity, free)
-      const parts = new Map<string, { orders: ReportedOrder[]; fills: ReportedFill[] }>()
-      const partOf = (key: string) => parts.get(key) ?? parts.set(key, { orders: [], fills: [] }).get(key)!
-      for (const item of heldOrders) partOf(item.clientId!).orders.push(item)
-      for (const item of heldFills) partOf(keyOfFill(item)!).fills.push(item)
-      for (const [key, part] of parts) holdAndWrite(sink, identity, key, part, hedge, session)
     })
+    openIncrements = batch
+  }
+
+  /** 一条增量写进台账。 */
+  async function writeIncrement(
+    sink: ExchangeLedgerSink,
+    identity: ExchangeIdentity,
+    increment: VenueIncrement,
+    hedge: boolean,
+    session: number,
+  ) {
+    // 括号单触发出来的单要先知道触发的是止盈还是止损：推送里没有 actualSide 就先去查（#2341）。
+    // 只扣住这几个号的触发单回报；别的委托、成交、余额照常先写，查询慢或挂住也不挡它们。
+    const unresolved = new Set(await sink.unresolvedSides(identity, increment))
+    // 同一个号前面还有扣着的回报没写完：这条也跟着扣，不能越过它
+    const held = (id: string | null | undefined): id is string => !!id && (unresolved.has(id) || heldBy.has(id))
+    const heldOrders = increment.orders.filter((item) => held(item.clientId))
+    const keyOfExchange = new Map(heldOrders.map((item) => [item.exchangeOrderId, item.clientId!]))
+    const keyOfFill = (item: ReportedFill): string | undefined => {
+      if (held(item.clientId)) return item.clientId
+      return item.exchangeOrderId ? keyOfExchange.get(item.exchangeOrderId) : undefined
+    }
+    const heldFills = increment.fills.filter((item) => keyOfFill(item) !== undefined)
+    if (heldOrders.length === 0 && heldFills.length === 0) {
+      sink.update(identity, increment)
+      return
+    }
+    const free = {
+      ...increment,
+      orders: increment.orders.filter((item) => !heldOrders.includes(item)),
+      fills: increment.fills.filter((item) => !heldFills.includes(item)),
+    }
+    if (free.orders.length > 0 || free.fills.length > 0 || free.balances) sink.update(identity, free)
+    const parts = new Map<string, { orders: ReportedOrder[]; fills: ReportedFill[] }>()
+    const partOf = (key: string) => parts.get(key) ?? parts.set(key, { orders: [], fills: [] }).get(key)!
+    for (const item of heldOrders) partOf(item.clientId!).orders.push(item)
+    for (const item of heldFills) partOf(keyOfFill(item)!).fills.push(item)
+    for (const [key, part] of parts) holdAndWrite(sink, identity, key, part, hedge, session)
   }
 
   /** 这一批回报里，号 key 的触发单带没带成交价（带了，查不到触发边时台账才有价格可以退而求其次）。 */

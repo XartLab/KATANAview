@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**The workspace stays responsive when hundreds of fills arrive at once.** A burst of about 500 fills on an OKX account used to block the local service until every fill was booked, and the workspace reported that the service was disconnected. The same burst is now booked in a few batches, and you can keep placing and canceling orders meanwhile'
+time: 2026-12-26T21:30:00+08:00

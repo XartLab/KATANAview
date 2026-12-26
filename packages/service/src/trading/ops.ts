@@ -17,12 +17,14 @@
 import {
   createEngineFeed,
   createGateway,
+  type ExchangeIdentity,
   type ExecutionGateway,
   type MarginChange,
   type PendingExecution,
   relaxPhase,
   relaxWindow,
   type RiskAction,
+  type VenueIncrement,
 } from '@katanaview/execution'
 import type { Venue, VenueFactory } from '@katanaview/execution/venues'
 import {
@@ -119,6 +121,12 @@ export type Trading = {
 export const LOCK_META_KEY = 'katana.console.trade-lock.meta'
 /** 台账分块推的大小。 */
 const LEDGER_CHUNK = 500
+/** 交易所回报连着写台账，一次最多占主线程多久；到点让出一轮，别的请求（下单、心跳）先走。 */
+const REPORT_SLICE_MS = 30
+/** 挨着的增量回报最多几条并进一个事务：每条都落盘一次的话，光等硬盘就要好几秒。 */
+const REPORT_BATCH = 50
+/** 交易所回报写进台账以后通知一次要重算风控、重推状态：做一次花了多久，就至少歇它的几倍再做下一次，中间的变化合成一次。 */
+const REPORT_NOTIFY_REST = 4
 
 const reject = (code: Extract<TradingResult, { ok: false }>['code'], message: Message): TradingResult => ({
   ok: false,
@@ -159,6 +167,44 @@ export function createTrading(options: TradingOptions): Trading {
   const notify = () => {
     for (const listener of listeners) listener()
     scanFeed()
+  }
+
+  // 交易所回报写台账时，每写一条记录都通知一遍的话，风控、状态、引擎订单每次都要整个重算：500 笔成交就是上千次，
+  // 台账越长每次越慢。所以写的时候只记「有变化」，写完（事务已提交）再通知一次；一阵回报连着来时按 REPORT_NOTIFY_REST 歇着合并。
+  const ledgerWatchers = new Set<() => void>()
+  let reporting = false
+  let reportsUnseen = false
+  let reportTimer: ReturnType<typeof setTimeout> | undefined
+  let reportNotifyFrom = 0
+  const publish = () => {
+    clearTimeout(reportTimer)
+    reportTimer = undefined
+    reportsUnseen = false
+    for (const watcher of ledgerWatchers) watcher()
+    notify()
+  }
+  const publishReports = () => {
+    if (closed || !reportsUnseen) return
+    const from = performance.now()
+    if (from < reportNotifyFrom) {
+      reportTimer ??= setTimeout(() => {
+        reportTimer = undefined
+        publishReports()
+      }, reportNotifyFrom - from)
+      return
+    }
+    try {
+      publish()
+    } catch (error) {
+      log('交易所回报写完后通知界面出错', error)
+    }
+    const done = performance.now()
+    reportNotifyFrom = done + (done - from) * REPORT_NOTIFY_REST
+  }
+  /** 台账或网关的状态变了：回报写到一半时先记着，别的（下单、撤单、模拟撮合）马上通知。 */
+  const changed = () => {
+    if (reporting) reportsUnseen = true
+    else publish()
   }
   const paper = createPaper(
     scope,
@@ -208,6 +254,8 @@ export function createTrading(options: TradingOptions): Trading {
       error: (area, message) => log(`${area}：${message}`),
     },
   })
+
+  const ledgerSubscription = ledger.store.subscribe(changed)
 
   // 场所的成交也推给界面当事件（提示音、气泡）：网关把包出来的场所收为唯一入口，这里在 onUpdate 外面再包一层
   const decorate = (venue: Venue): Venue => {
@@ -342,17 +390,11 @@ export function createTrading(options: TradingOptions): Trading {
         lastLocks = locks
         for (const key of locks.split(',').filter(Boolean)) if (!before.has(key)) emit('risk.locked', { key })
       }
-      notify()
+      changed()
     })
     stopGateway = () => {
       subscription.unsubscribe()
       built.dispose()
-    }
-    const unsubscribeLedger = ledger.store.subscribe(notify)
-    const previousStop = stopGateway
-    stopGateway = () => {
-      unsubscribeLedger.unsubscribe()
-      previousStop()
     }
 
     if (store.status().state === 'ok')
@@ -403,30 +445,82 @@ export function createTrading(options: TradingOptions): Trading {
     log('交易模块启动失败', error)
   })
 
-  /** 交易所账户的回报排在启动完成之后、按到达次序写；库不可用时丢弃（没有台账就没地方写，状态由 trading.watch 的 storage 说明）。 */
-  function later(run: (built: ExecutionGateway) => void) {
-    void ready.then(() => {
-      if (!gateway || closed || store.status().state !== 'ok') return
-      try {
-        run(gateway)
-      } catch (error) {
-        log('交易所回报写进台账出错', error)
+  type ReportUpdate = { identity: ExchangeIdentity; data: VenueIncrement }
+  type ReportJob = { run: () => void } | { update: ReportUpdate }
+  const reportQueue: ReportJob[] = []
+  let draining = false
+  /** 下一批最多并几条：按上一批的快慢调，台账大、写得慢时一批也不超过 REPORT_SLICE_MS 太多。 */
+  let batchLimit = 10
+  /** 这一轮事件循环里从什么时候开始写回报的；让出过一轮就清掉。 */
+  let sliceFrom: number | null = null
+  const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve))
+  async function drainReports() {
+    await ready
+    for (let job = reportQueue.shift(); job; job = reportQueue.shift()) {
+      if (sliceFrom === null) {
+        sliceFrom = performance.now()
+        setImmediate(() => (sliceFrom = null))
+      } else if (performance.now() - sliceFrom > REPORT_SLICE_MS) await nextTurn()
+      if ('run' in job) {
+        job.run()
+        continue
       }
-    })
+      const { identity } = job.update
+      const batch = [job.update.data]
+      while (batch.length < batchLimit) {
+        const next = reportQueue[0]
+        if (!next || !('update' in next)) break
+        if (next.update.identity.provider !== identity.provider || next.update.identity.ref !== identity.ref) break
+        batch.push(next.update.data)
+        reportQueue.shift()
+      }
+      const from = performance.now()
+      writeReport((built) => built.reports.updateAll(identity, batch))
+      const each = (performance.now() - from) / batch.length
+      batchLimit = Math.max(
+        1,
+        Math.min(REPORT_BATCH, batchLimit * 2, Math.floor(REPORT_SLICE_MS / Math.max(each, 0.01))),
+      )
+    }
+    draining = false
   }
+  /** 交易所账户的回报排在启动完成之后、按到达次序做；做久了让出主线程。 */
+  function enqueue(job: ReportJob) {
+    reportQueue.push(job)
+    if (draining) return
+    draining = true
+    void drainReports()
+  }
+  /** 库不可用时丢弃（没有台账就没地方写，状态由 trading.watch 的 storage 说明）。 */
+  function writeReport(run: (built: ExecutionGateway) => void) {
+    if (!gateway || closed || store.status().state !== 'ok') return
+    reporting = true
+    try {
+      run(gateway)
+    } catch (error) {
+      log('交易所回报写进台账出错', error)
+    } finally {
+      reporting = false
+    }
+    publishReports()
+  }
+  const later = (run: (built: ExecutionGateway) => void) => enqueue({ run: () => writeReport(run) })
   const reports: ExchangeLedgerSink = {
     link: (identity, state, hedge) => later((built) => built.reports.link(identity, state, hedge)),
     snapshot: (identity, data) => later((built) => built.reports.snapshot(identity, data)),
-    update: (identity, data) => later((built) => built.reports.update(identity, data)),
+    update: (identity, data) => enqueue({ update: { identity, data } }),
     unresolvedSides: (identity, data) =>
-      ready.then(() => {
-        if (!gateway || closed || store.status().state !== 'ok') return []
-        try {
-          return gateway.reports.unresolvedSides(identity, data)
-        } catch (error) {
-          log('查括号单还缺哪几个触发边时出错', error)
-          return []
+      new Promise((resolve) => {
+        const run = () => {
+          if (!gateway || closed || store.status().state !== 'ok') return resolve([])
+          try {
+            resolve(gateway.reports.unresolvedSides(identity, data))
+          } catch (error) {
+            log('查括号单还缺哪几个触发边时出错', error)
+            resolve([])
+          }
         }
+        enqueue({ run })
       }),
   }
 
@@ -1002,8 +1096,8 @@ export function createTrading(options: TradingOptions): Trading {
         call.data(items.slice(index, index + LEDGER_CHUNK))
     }
     push()
-    const subscription = ledger.store.subscribe(push)
-    return () => subscription.unsubscribe()
+    ledgerWatchers.add(push)
+    return () => void ledgerWatchers.delete(push)
   }
 
   function watchTrading(call: TradingStreamCall): () => void {
@@ -1230,7 +1324,10 @@ export function createTrading(options: TradingOptions): Trading {
       limitUp?.close()
       stopTick?.()
       stopGateway?.()
+      ledgerSubscription.unsubscribe()
+      clearTimeout(reportTimer)
       listeners.clear()
+      ledgerWatchers.clear()
       eventListeners.clear()
       ledger.close()
       store.close()
