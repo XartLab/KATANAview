@@ -1257,6 +1257,10 @@ msgstr "Ready"
 msgid "工具"
 msgstr "Tool"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "已下单（目标 {target}，下单前 {held}）"
+msgstr "Order placed (target {target}, held before {held})"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已了结"
 msgstr "Closed"
@@ -1306,6 +1310,10 @@ msgstr "Signed"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "已升级（已升级通知）"
 msgstr ""
+
+#: src/panels/run-center/run-center-model.ts
+msgid "已发入场单（收盘 {close}，上轨 {upper}，下轨 {lower}）"
+msgstr "Entry order sent (close {close}, upper {upper}, lower {lower})"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "已发出"
@@ -1627,6 +1635,10 @@ msgstr "Drawdown now {0}"
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "当前权益"
 msgstr "Equity"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线"
+msgstr "Daily loss line hit: target position set to zero (an exit order is sent if a position is held), locked until the UTC day boundary"
 
 #: src/panels/run-center/strategy/activity.ts
 msgid "待撤"
@@ -2286,6 +2298,14 @@ msgstr "times"
 msgid "止损"
 msgstr "Stop"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "止损价 {stopPrice}"
+msgstr "Stop price {stopPrice}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "止损单挂在场上"
+msgstr "A stop order is working at the venue"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损已上移"
 msgstr "Stop trailed by"
@@ -2370,6 +2390,50 @@ msgstr "Gross P&L"
 #: src/panels/run-center/MonitorView.tsx
 msgid "毫秒"
 msgstr "ms"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：K 线不够，有 {closes} 根收盘，要 {needed} 根"
+msgstr "No order: not enough bars, {closes} closes, need {needed}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：下单被引擎拦下"
+msgstr "No order: blocked by the engine"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：信号权重 {weight}，目标仓位 {target}"
+msgstr "No order: signal weight {weight}, target position {target}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：入场单被拒"
+msgstr "No order: entry order rejected"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：入场推迟"
+msgstr "No order: entry deferred"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：已有进行中的计划，不找新的入场"
+msgstr "No order: a plan is already in progress, not looking for a new entry"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：已经在目标仓位（目标 {target}，现有 {held}）"
+msgstr "No order: already at target (target {target}, held {held})"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：指标还在预热"
+msgstr "No order: indicators still warming up"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：没突破，收盘 {close}，上轨 {upper}，下轨 {lower}"
+msgstr "No order: no breakout, close {close}, upper {upper}, lower {lower}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：等旧的挂单撤掉"
+msgstr "No order: waiting for old orders to cancel"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：要调的量小于最小下单量（目标 {target}，现有 {held}）"
+msgstr "No order: adjustment below the minimum order size (target {target}, held {held})"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "没人管的仓位"
@@ -3136,6 +3200,10 @@ msgstr ""
 msgid "还没有触发过"
 msgstr ""
 
+#: src/panels/run-center/run-center-model.ts
+msgid "还没评估过 K 线"
+msgstr "No bar evaluated yet"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "这一轮 token"
 msgstr ""
@@ -3197,6 +3265,10 @@ msgstr "This run wrote no report, so there is nothing to push"
 #: src/panels/run-center/RunLog.tsx
 msgid "这次运行没有调用工具"
 msgstr ""
+
+#: src/panels/run-center/run-center-model.ts
+msgid "这笔持仓场上没有止损单"
+msgstr "No stop order at the venue for this position"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "这里还不能平仓或撤单。要处理请到交易所的网页或 App。"

@@ -1257,6 +1257,10 @@ msgstr "就绪"
 msgid "工具"
 msgstr "工具"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "已下单（目标 {target}，下单前 {held}）"
+msgstr "已下单（目标 {target}，下单前 {held}）"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已了结"
 msgstr "已了结"
@@ -1306,6 +1310,10 @@ msgstr "已加签"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "已升级（已升级通知）"
 msgstr "已升级（已升级通知）"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "已发入场单（收盘 {close}，上轨 {upper}，下轨 {lower}）"
+msgstr "已发入场单（收盘 {close}，上轨 {upper}，下轨 {lower}）"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "已发出"
@@ -1627,6 +1635,10 @@ msgstr "当前回撤 {0}"
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "当前权益"
 msgstr "当前权益"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线"
+msgstr "当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线"
 
 #: src/panels/run-center/strategy/activity.ts
 msgid "待撤"
@@ -2286,6 +2298,14 @@ msgstr "次"
 msgid "止损"
 msgstr "止损"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "止损价 {stopPrice}"
+msgstr "止损价 {stopPrice}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "止损单挂在场上"
+msgstr "止损单挂在场上"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损已上移"
 msgstr "止损已上移"
@@ -2370,6 +2390,50 @@ msgstr "毛盈亏"
 #: src/panels/run-center/MonitorView.tsx
 msgid "毫秒"
 msgstr "毫秒"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：K 线不够，有 {closes} 根收盘，要 {needed} 根"
+msgstr "没下单：K 线不够，有 {closes} 根收盘，要 {needed} 根"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：下单被引擎拦下"
+msgstr "没下单：下单被引擎拦下"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：信号权重 {weight}，目标仓位 {target}"
+msgstr "没下单：信号权重 {weight}，目标仓位 {target}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：入场单被拒"
+msgstr "没下单：入场单被拒"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：入场推迟"
+msgstr "没下单：入场推迟"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：已有进行中的计划，不找新的入场"
+msgstr "没下单：已有进行中的计划，不找新的入场"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：已经在目标仓位（目标 {target}，现有 {held}）"
+msgstr "没下单：已经在目标仓位（目标 {target}，现有 {held}）"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：指标还在预热"
+msgstr "没下单：指标还在预热"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：没突破，收盘 {close}，上轨 {upper}，下轨 {lower}"
+msgstr "没下单：没突破，收盘 {close}，上轨 {upper}，下轨 {lower}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：等旧的挂单撤掉"
+msgstr "没下单：等旧的挂单撤掉"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没下单：要调的量小于最小下单量（目标 {target}，现有 {held}）"
+msgstr "没下单：要调的量小于最小下单量（目标 {target}，现有 {held}）"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "没人管的仓位"
@@ -3136,6 +3200,10 @@ msgstr "还没有规则"
 msgid "还没有触发过"
 msgstr "还没有触发过"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "还没评估过 K 线"
+msgstr "还没评估过 K 线"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "这一轮 token"
 msgstr "这一轮 token"
@@ -3197,6 +3265,10 @@ msgstr "这次运行没有写出报告，没有可推的"
 #: src/panels/run-center/RunLog.tsx
 msgid "这次运行没有调用工具"
 msgstr "这次运行没有调用工具"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "这笔持仓场上没有止损单"
+msgstr "这笔持仓场上没有止损单"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "这里还不能平仓或撤单。要处理请到交易所的网页或 App。"

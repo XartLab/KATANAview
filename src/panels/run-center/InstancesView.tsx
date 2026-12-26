@@ -30,6 +30,7 @@ import {
   minutesUntil,
   pnlTone,
   type InstanceRow,
+  instanceNotes,
 } from './run-center-model'
 import { StopLeftovers } from './StopLeftovers'
 
@@ -135,6 +136,7 @@ export function InstancesView({
               symbols={instance.symbols}
               current={current}
             />
+            <InstanceNotes {...instanceNotes(snapshot, instance.id)} />
             <div className="kc-run-budget-cell">
               <div>{budgetSummary(budget?.budget ?? null)}</div>
               {budget?.drawdown != null && <div>{t`当前回撤 ${budget.drawdown}`}</div>}
@@ -380,5 +382,14 @@ function FillCount({ count }: { count: number | null }) {
     <span key={count} className={`kc-run-fills${count !== first ? ' is-new' : ''}`}>
       {count}
     </span>
+  )
+}
+
+function InstanceNotes({ stop, why }: { stop: string | null; why: string | null }) {
+  return (
+    <>
+      {stop && <div>{stop}</div>}
+      {why && <div className="kc-run-note-inline">{why}</div>}
+    </>
   )
 }
