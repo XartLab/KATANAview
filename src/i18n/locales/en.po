@@ -2977,6 +2977,10 @@ msgid "panel.group.ashare.title"
 msgstr "A-shares"
 
 #: src/analysis/board.ts
+msgid "A 股 · 全天看盘"
+msgstr "A-shares · Full day"
+
+#: src/analysis/board.ts
 msgid "A 股 · 实用工具"
 msgstr "A-shares · Utilities"
 
@@ -7273,6 +7277,11 @@ msgstr "Cross"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
+msgid "全天"
+msgstr "Full day"
+
+#: src/workspace/templates/template-library.ts
+msgctxt "模板分组短名"
 msgid "全天"
 msgstr "Full day"
 
@@ -13924,6 +13933,10 @@ msgstr "Open: {0}"
 msgid "打开「{0}」"
 msgstr "Open \"{0}\""
 
+#: src/shell/menus/DayBoardButton.tsx
+msgid "打开「盘前盘中盘后」，按北京时间落在对应的一页"
+msgstr "Open “Pre, intraday and post-market” on the page for the current Beijing time"
+
 #: src/router.tsx
 msgid "打开最近的工作区"
 msgstr "Open the most recent workspace"
@@ -17150,6 +17163,10 @@ msgstr "Tags (mistake types) can only be created, edited and deleted in the inte
 #: src/shell/App.tsx
 msgid "标签名称"
 msgstr "Tab name"
+
+#: src/shell/menus/DayBoardButton.tsx
+msgid "标签已满，关掉一个再打开"
+msgstr "Too many tabs. Close one first"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -20478,6 +20495,14 @@ msgstr "Shows the linked group's current board, which has to be a Sina board by 
 #: src/analysis/cycle-tools.ts
 msgid "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0。现在只有模拟行情提供这张表。"
 msgstr ""
+
+#: src/shell/menus/DayBoardButton.tsx
+msgid "看盘"
+msgstr "Day board"
+
+#: src/shell/menus/DayBoardButton.tsx
+msgid "看盘：打开「盘前盘中盘后」"
+msgstr "Day board: open “Pre, intraday and post-market”"
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/analysis/adapters/TimelineStrip.tsx

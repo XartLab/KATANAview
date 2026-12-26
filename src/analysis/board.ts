@@ -74,7 +74,14 @@ export type BoardPage = { id: string; tiles: BoardTile[] }
  * 分页的看板（pages）：tiles 永远是当前这一页的格子，别的代码（网格、适配、改布局的动作）只认 tiles，不知道有分页；
  * pages 里各页的格子在存之前才由 tiles 回写当前页（syncPages，boardText 调它）。没有 pages 就是一页的看板，跟以前一样。
  */
-export type Board = { preset?: string; tiles: BoardTile[]; pages?: BoardPage[]; page?: number }
+export type Board = {
+  preset?: string
+  tiles: BoardTile[]
+  pages?: BoardPage[]
+  page?: number
+  /** 人手动换过页：停在 page；没换过的按北京时间落页（board-clock.ts）。 */
+  pagePicked?: true
+}
 /**
  * 一张看板最多几页。待定：没有实测，6 是照复盘吧看盘工作台一个模板最多的页签数（盘前、盘中、盘后三个，留一倍）估的。
  */
@@ -218,7 +225,8 @@ export function readBoard(text: unknown): { board: Board; problems: BoardProblem
       pages.push({ id: item.id, tiles: demote({ tiles }, found).tiles })
     }
     const page = isInt(raw.page, 0, pages.length - 1) ? raw.page : 0
-    return { board: { ...preset, tiles: pages[page].tiles, pages, page }, problems }
+    const picked = raw.pagePicked === true ? { pagePicked: true as const } : {}
+    return { board: { ...preset, tiles: pages[page].tiles, pages, page, ...picked }, problems }
   }
   const tiles = parseTiles(raw.tiles, seen)
   if (!tiles) return null
@@ -312,7 +320,7 @@ export function applyBoardAction(board: Board, action: BoardAction): Board {
       if (!board.pages || !isInt(action.index, 0, board.pages.length - 1) || action.index === (board.page ?? 0))
         return board
       const synced = syncPages(board)
-      return { ...synced, page: action.index, tiles: synced.pages![action.index].tiles }
+      return { ...synced, page: action.index, pagePicked: true, tiles: synced.pages![action.index].tiles }
     }
     case 'activate': {
       const tile = find(action.tile)
@@ -453,11 +461,13 @@ const EVENTS = (focus: 'today' | 'next'): BoardTile['params'] => ({
 // 没收的：「盘中实时看盘模板白色主题」是「综合看盘」换浅色，我们用主题切换；组件仓库就是看板的「添加组件」；早晚报是盘前的「早报」与盘后的「复盘总结」。
 // 每格的行列是照 1600×900 估的，没有逐格实测。
 
-export type BoardGroup = 'general' | 'pre' | 'live' | 'after' | 'topic' | 'screen' | 'tools'
+export type BoardGroup = 'general' | 'day' | 'pre' | 'live' | 'after' | 'topic' | 'screen' | 'tools'
 
 /** 模板菜单里的分组，顺序照复盘吧「更多」。 */
 export const BOARD_GROUPS: readonly { id: BoardGroup; name: () => string }[] = [
   { id: 'general', name: () => t`通用` },
+  // 一天从头看到尾的那张排在 A 股各组最前（#3124，用户 2026-12-26：它压在「盘后复盘」里找不到）。
+  { id: 'day', name: () => t`A 股 · 全天看盘` },
   { id: 'pre', name: () => t`A 股 · 盘前准备` },
   { id: 'live', name: () => t`A 股 · 盘中盯盘` },
   { id: 'after', name: () => t`A 股 · 盘后复盘` },
@@ -625,7 +635,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
   // 各格的行列在 1920×1080 与 1366×768 下用 2026-12-25 收盘的真实数据量过（#3124）。
   builtInPaged(
     'cn-review',
-    'after',
+    'day',
     () => t`盘前盘中盘后`,
     () => t`盘前、盘中、盘后三个页签：盘前准备、盘中一屏、盘后复盘各一整屏`,
     // 三页的格子照用户 2026-12-24 认可的样例摆（#3124）：哪一格讲什么、占多大都跟样例；样例里没有而这里原来就有的工具收在页签里。

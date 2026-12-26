@@ -859,6 +859,15 @@
     background-color 0.12s,
     color 0.12s;
 }
+.kc-day-board {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+}
+.kc-day-board:disabled {
+  opacity: 0.45;
+}
 .kc-pinned-tool:hover {
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink-100);

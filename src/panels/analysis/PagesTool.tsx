@@ -5,6 +5,7 @@ import { createElement, useMemo } from 'react'
 import { applyBoardAction, boardText, pageName, parseBoard } from '../../analysis/board'
 import { isBoardPanel } from '../../analysis/board'
 import type { PanelContext } from '../kit/types'
+import { useClockBoard } from './use-clock-board'
 import { MASTHEAD_INDICES, useIndexLines } from './use-index-lines'
 
 // 看板自己的那几样放进面板工具条（#3124）：换页、三个指数。原来日期、换页、题材、指标各占一行，叠了四层；
@@ -19,7 +20,10 @@ export const pagedBoard = (ctx: PanelContext) => {
 
 export function PagesTool({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const board = useMemo(() => pagedBoard(ctx), [ctx])
+  const board = useClockBoard(
+    useMemo(() => pagedBoard(ctx), [ctx]),
+    ctx.settings.tradeDate,
+  )
   if (!board?.pages) return null
   const current = board.page ?? 0
   return (

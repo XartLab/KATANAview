@@ -2977,6 +2977,10 @@ msgid "panel.group.ashare.title"
 msgstr "A 股"
 
 #: src/analysis/board.ts
+msgid "A 股 · 全天看盘"
+msgstr "A 股 · 全天看盘"
+
+#: src/analysis/board.ts
 msgid "A 股 · 实用工具"
 msgstr "A 股 · 实用工具"
 
@@ -7273,6 +7277,11 @@ msgstr "全仓"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
+msgid "全天"
+msgstr "全天"
+
+#: src/workspace/templates/template-library.ts
+msgctxt "模板分组短名"
 msgid "全天"
 msgstr "全天"
 
@@ -13924,6 +13933,10 @@ msgstr "打开：{0}"
 msgid "打开「{0}」"
 msgstr "打开「{0}」"
 
+#: src/shell/menus/DayBoardButton.tsx
+msgid "打开「盘前盘中盘后」，按北京时间落在对应的一页"
+msgstr "打开「盘前盘中盘后」，按北京时间落在对应的一页"
+
 #: src/router.tsx
 msgid "打开最近的工作区"
 msgstr "打开最近的工作区"
@@ -17150,6 +17163,10 @@ msgstr "标签（错误类型）只能在界面上建、改、删"
 #: src/shell/App.tsx
 msgid "标签名称"
 msgstr "标签名称"
+
+#: src/shell/menus/DayBoardButton.tsx
+msgid "标签已满，关掉一个再打开"
+msgstr "标签已满，关掉一个再打开"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -20478,6 +20495,14 @@ msgstr "看的是联动组当前的板块，名字或代码要是新浪的板块
 #: src/analysis/cycle-tools.ts
 msgid "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0。现在只有模拟行情提供这张表。"
 msgstr "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0。现在只有模拟行情提供这张表。"
+
+#: src/shell/menus/DayBoardButton.tsx
+msgid "看盘"
+msgstr "看盘"
+
+#: src/shell/menus/DayBoardButton.tsx
+msgid "看盘：打开「盘前盘中盘后」"
+msgstr "看盘：打开「盘前盘中盘后」"
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/analysis/adapters/TimelineStrip.tsx

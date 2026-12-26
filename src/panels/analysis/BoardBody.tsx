@@ -37,6 +37,7 @@ import { BoardTile } from './BoardTile'
 import { defaultStock } from '../../analysis/stock-rail-model'
 import { StockRail } from './StockRail'
 import { ThemeStrip } from './ThemeStrip'
+import { useClockBoard } from './use-clock-board'
 import { useThemeFocus } from './use-theme-focus'
 import type { TileThemes } from './use-tile-theme'
 import 'react-grid-layout/css/styles.css'
@@ -69,7 +70,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const id = ctx.instance.id
   const ui = useBoardUi(id)
   const read = useMemo(() => readBoard(ctx.settings.board), [ctx.settings.board])
-  const board = read?.board ?? null
+  const board = useClockBoard(read?.board ?? null, ctx.settings.tradeDate)
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
