@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { LimitUpTimeline, type TimelineItem } from '@katana-ui/react/cn'
 import { useLingui } from '@lingui/react/macro'
+import { useRef } from 'react'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
+import { useRelatedMarks } from './board-focus'
 import { cnLabelsFor } from './cn-labels'
 import { HoverLayer, type HoverInfo } from './HoverLayer'
 
@@ -22,10 +24,12 @@ export function TimelineView({
 }) {
   const { i18n } = useLingui()
   const labels = cnLabelsFor(i18n.locale).timeline
+  const root = useRef<HTMLDivElement>(null)
+  useRelatedMarks(root, '[data-slot="timeline-card"][data-code]', (card) => card.dataset.code)
   if (items.length === 0)
     return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : labels.empty}</p>
   return (
-    <HoverLayer cards={cards}>
+    <HoverLayer cards={cards} root={root}>
       <LimitUpTimeline items={items} labels={labels} onSelect={onSelect ? (item) => onSelect(item.code) : undefined} />
     </HoverLayer>
   )

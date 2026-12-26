@@ -18,6 +18,7 @@ import {
   type DayGroup,
 } from '../cn-events-model'
 import { cnAmountText, type Stale } from '../format'
+import { useRelated } from './board-focus'
 import { ReadoutCard } from './ReadoutCard'
 import '../../styles/cn-events.css'
 
@@ -254,6 +255,7 @@ function EventList({
   const { t } = useLingui()
   const weekday = useWeekday()
   const groupLabel = useGroupLabel()
+  const related = useRelated()
   if (groups.length === 0) return <p className="kc-ev-empty">{empty}</p>
   return (
     <div className="kc-ev-list">
@@ -269,9 +271,11 @@ function EventList({
               <span className="kc-ev-day-count">{t`${group.events.length} 件`}</span>
             </h4>
             <ul className="kc-ev-rows">
-              {group.events.map((event) => (
-                <EventRow key={event.id} event={event} onLink={onLink} />
-              ))}
+              {related
+                .first(group.events, (event) => event.symbol)
+                .map((event) => (
+                  <EventRow key={event.id} event={event} onLink={onLink} />
+                ))}
             </ul>
           </section>
         )
@@ -316,6 +320,7 @@ function EventRow({ event, onLink }: { event: CnEvent & { watched: boolean }; on
   const periodLabel = usePeriodLabel()
   const weekday = useWeekday()
   const code = event.symbol.split('.')[0]
+  const { mark } = useRelated()
   const tierLabel = {
     small: t({ message: '小', context: 'unlock tier' }),
     medium: t({ message: '中', context: 'unlock tier' }),
@@ -336,7 +341,7 @@ function EventRow({ event, onLink }: { event: CnEvent & { watched: boolean }; on
     if (main === null && sub !== null) [main, sub] = [sub, null]
   }
   return (
-    <li>
+    <li {...mark(event.symbol)}>
       <button
         type="button"
         className={`kc-ev-row is-${event.category}${event.watched ? ' is-watched' : ''}`}

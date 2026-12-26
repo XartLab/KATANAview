@@ -1,4 +1,4 @@
 project: app
 kind: Changed
-body: 运行中心：启动策略要填单笔名义上限和最大仓位（金额），点启动前显示引擎算的预估和建议值；实例卡显示引擎生效的上限、待设置缺什么、策略有没有止损，并能在面板改上限（放宽要确认，真钱账户要冷却）。原来本机服务存的最大仓位（数量）和单笔名义上限删掉了，回撤线不变。
+body: The A-share hot boards, board ranking and board heatmaps now read Tencent's boards. Industries are Shenwan level-2 industries, the limit-up ladder filters by them, and concept lists leave out groups that are not themes, such as yesterday's limit-ups or index constituents. The falling count is replaced by the number of constituents, because Tencent does not publish it
 time: 2026-12-26T02:00:00+08:00
