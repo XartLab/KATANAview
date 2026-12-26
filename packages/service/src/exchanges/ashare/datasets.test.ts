@@ -87,8 +87,24 @@ describe('cn.indices 按交易日取日 K', () => {
     expect(table.rows.filter((row) => row.last === 101)).toHaveLength(8)
     expect(table.rows.find((row) => row.symbol === '899050.BJSE')).toMatchObject({ last: null, changePercent: null })
     expect(table.source.incomplete).toBe('899050.BJSE 的日 K 没取到：连不上')
+    // 往日的收盘不会变：同一天再问用取过的，不重问九只（腾讯按频率限流）。
     down.add('*')
-    await expect(datasets.query('cn.indices', { date: '2026-11-13' })).rejects.toThrow('连不上')
+    expect(await datasets.query('cn.indices', { date: '2026-11-13' })).toBe(table)
+    await expect(datasets.query('cn.indices', { date: '2026-11-12' })).rejects.toThrow('连不上')
+  })
+
+  it('往日的名字从现价快照补；快照没取到就空着', async () => {
+    const datasets = createDatasets({
+      tencent: {
+        quotes: () => Promise.resolve(new Map([['sh000001', { name: '上证指数', stamp: '20261113150000' }]])),
+      } as unknown as Tencent,
+      latestPackage,
+      now: () => now,
+      indexBars: () => Promise.resolve({ bars: [], provider: 'tencent', fallback: false }),
+    })
+    const { rows } = await datasets.query('cn.indices', { date: '2026-11-13' })
+    expect(rows[0]).toMatchObject({ name: '上证指数', last: null })
+    expect(rows[1]!.name).toBeNull()
   })
 
   it('没到的日子、休市日说原因，不回空表', async () => {
