@@ -8,6 +8,13 @@ import { activateLocale, i18n } from '../../../i18n/i18n'
 import { DrawdownRulers } from './DrawdownRulers'
 import { stopGap } from '../watch-model'
 import { attentionItems } from '../attention-model'
+import {
+  addDecimal,
+  drawdownReached,
+  multiplyDecimal,
+  stepDrawdown,
+  subtractDecimal,
+} from '@katanaview/market/wire/engine-budget'
 import { drawdownRulers, hitsAt } from './drawdown-ruler'
 import { readRulerOpen, writeRulerOpen } from './ruler-open'
 
@@ -73,10 +80,11 @@ const fleet = snapshot(
   [position('far'), position('near')],
 )
 
-const render = (shot = fleet, current = true, budgets: Record<string, EngineBudgetState> = {}) =>
+const render = (shot = fleet, current = true, budgets: Record<string, EngineBudgetState> = {}, initialMove = 0) =>
   renderToString(
     <I18nProvider i18n={i18n}>
       <DrawdownRulers
+        initialMove={initialMove}
         snapshot={shot}
         budgets={budgets}
         current={current}
@@ -249,15 +257,105 @@ describe('离回撤线还有多远', () => {
     expect(stopGap(rows[0]!, null).text).toBe('已碰回撤线，已暂停')
   })
 
-  it('恰好到线按显示精度算碰线：滑杆的摘要和单行一致', () => {
-    // 线 100，已用 80.82，多仓价值 1370：−1.4% 恰好到线，浮点会得到 99.99999999999999。
-    const shot = snapshot(
-      [instance('a', { drawdown: drawdown('100', '80.82', '0') })],
-      [{ ...position('a'), avgPxOpen: '68500', unrealizedPnl: '0' }],
+  /** 一个仓：数量 × 乘数 1 × 开仓价 = 敞口，浮盈 0，价是新的。 */
+  const held = (id: string, value: string, patch: Partial<EnginePosition> = {}): EnginePosition => ({
+    ...position(id),
+    quantity: '1',
+    avgPxOpen: value,
+    unrealizedPnl: '0',
+    priceTs: NOW,
+    ...patch,
+  })
+  const unit = (shot: EngineSnapshot): EngineSnapshot => ({
+    ...shot,
+    instruments: [{ instrumentId: 'BTC-USDT-SWAP.OKX', multiplier: '1', priceIncrement: '0.1', sizeIncrement: '1' }],
+  })
+
+  it('滑杆假设用十进制精确算，跟服务同一个判断：恰好到线碰线，差一点不碰', () => {
+    const at = (stop: string, value: string, move: number) =>
+      hitsAt(
+        drawdownRulers(
+          unit(snapshot([instance('a', { drawdown: drawdown(stop, '0', '0') })], [held('a', value)])),
+          {},
+          NOW,
+        ),
+        move,
+      )
+    expect(at('0.315', '45', -0.7)).toEqual(['a'])
+    expect(at('0.01', '6', -0.1)).toEqual([])
+    expect(at('0.004', '10', 1)).toEqual([])
+    expect(at('0.006', '6', -0.1)).toEqual(['a'])
+    // 线 100，已用 80.82，多仓价值 1370：−1.4% 恰好到线。
+    const shot = unit(snapshot([instance('b', { drawdown: drawdown('100', '80.82', '0') })], [held('b', '1370')]))
+    expect(hitsAt(drawdownRulers(shot, {}, NOW), -1.4)).toEqual(['b'])
+  })
+
+  it('等设置、出错这类下不了单的状态：碰线只写已碰线，不说还没停下、不说叫它暂停了', () => {
+    const shot = snapshot([instance('a', { state: 'needs_setup' })], [held('a', '1000', { unrealizedPnl: '-120' })])
+    const budgets = { a: budget({ budget: { drawdownStop: '100' }, drawdown: '120' }) }
+    for (const state of ['needs_setup', 'error', 'stopped'] as const) {
+      const one = { ...shot, instances: [instance('a', { state })] }
+      const html = render(one, true, budgets)
+      expect(html).toContain('a 已经碰线')
+      expect(html).not.toContain('还没停下')
+      expect(
+        attentionItems(one, budgets, [], NOW)
+          .map((item) => item.text)
+          .join('\n'),
+      ).not.toContain('还没停下')
+      expect(stopGap(drawdownRulers(one, budgets, NOW)[0]!, null).text).not.toContain('还没停下')
+    }
+    const running = { ...shot, instances: [instance('a', { state: 'running' })] }
+    expect(render(running, true, budgets)).toContain('还没停下')
+    const unknown = { ...shot, instances: [instance('a', { state: 'unknown' })] }
+    expect(render(unknown, true, budgets)).toContain('还没停下')
+  })
+
+  it('滑杆摘要：有报价过期、算不准、没设线的持仓时，不断言没有策略碰线', () => {
+    const shot = unit(
+      snapshot(
+        [
+          instance('link', { drawdown: drawdown('100', '0', '0') }),
+          instance('eth', { drawdown: drawdown('1', '0', '0') }),
+          instance('held'),
+        ],
+        [held('link', '10'), held('eth', '1901', { priceTs: NOW - 100_000 }), held('held', '500')],
+      ),
     )
-    const rows = drawdownRulers(shot, {}, NOW)
-    expect(rows[0]!.exposure).toBeCloseTo(1370)
-    expect(hitsAt(rows, -1.4)).toEqual(['a'])
+    storage('1')
+    const html = render(shot, true, {}, -1)
+    expect(html).toContain('算得准的里没有碰线')
+    expect(html).toContain('eth')
+    expect(html).toContain('held')
+    expect(html).toContain('算不准')
+    expect(html).not.toContain('没有策略碰线')
+    // 都算得准时才这么说。
+    const sure = unit(snapshot([instance('link', { drawdown: drawdown('100', '0', '0') })], [held('link', '10')]))
+    expect(render(sure, true, {}, -1)).toContain('-1.00% 时，没有策略碰线')
+  })
+
+  it('随机对比：同样的输入，界面的碰线结论等于服务端那个函数的结论', () => {
+    let seed = 11
+    const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
+    const int = (max: number) => Math.floor(rand() * max)
+    const pickOne = <T,>(items: T[]) => items[int(items.length)]!
+    const decimal = (digits: number) => `${int(1000)}.${String(int(10 ** digits)).padStart(digits, '0')}`
+    for (let round = 0; round < 400; round++) {
+      const stop = pickOne([decimal(3), '0.004', '0.01', '0.315', '100'])
+      const peak = decimal(2)
+      const pnl = subtractDecimal(peak, pickOne(['0', '0.5', decimal(2)]))
+      const value = pickOne([decimal(0), '45', '6', '10', '1370', decimal(2)])
+      const move = pickOne([-0.7, -0.1, 1, -1.4, 0, -10, 10, Number((rand() * 20 - 10).toFixed(1))])
+      const shot = unit(snapshot([instance('a', { drawdown: drawdown(stop, peak, pnl) })], [held('a', value)]))
+      const [ruler] = drawdownRulers(shot, {}, NOW)
+      // 服务：盈亏变成 pnl + 敞口×涨跌幅，回撤 = 高点 − 盈亏（不小于 0），不小于线就叫停。
+      const gain = multiplyDecimal(multiplyDecimal(value, move.toFixed(4)), '0.01')
+      const step = stepDrawdown({ peak }, addDecimal(pnl, gain))
+      const expected = drawdownReached(step.drawdown, stop)
+      // 已经在线上的，界面本来就写已碰线，不进滑杆的名单。
+      if (ruler!.state !== 'line') continue
+      expect(hitsAt([ruler!], move).length === 1, `${stop} ${peak} ${pnl} ${value} ${move}`).toBe(expected)
+    }
   })
 
   it('随机的实例状态：收起行点名的风险，包含实例行和展开行里的全部风险', () => {

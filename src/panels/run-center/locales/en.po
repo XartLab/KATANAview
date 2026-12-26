@@ -29,6 +29,10 @@ msgstr ", "
 msgid "；"
 msgstr "; "
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "；{doubtful} 算不准"
+msgstr "; {doubtful} can't be worked out"
+
 #. placeholder {0}: formatTimeOrDateTime(leg.priceTs, now, zone)
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "（{0} 的价）"
@@ -133,6 +137,11 @@ msgstr "Not confirmed canceled: {0}"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "{0} 时，没有策略碰线"
 msgstr "At {0}, no strategy hits its line"
+
+#. placeholder {0}: signed(move)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0} 时，算得准的里没有碰线"
+msgstr "At {0}, none of the ones that can be worked out hit their line"
 
 #. placeholder {0}: signed(move)
 #. placeholder {1}: hits.join(t`、`)
@@ -2227,6 +2236,10 @@ msgid "已确认"
 msgstr "Confirmed"
 
 #: src/panels/run-center/watch-model.ts
+msgid "已碰回撤线"
+msgstr "Drawdown line reached"
+
+#: src/panels/run-center/watch-model.ts
 msgid "已碰回撤线，只许减仓"
 msgstr "Drawdown line hit, reduce only"
 
@@ -4242,6 +4255,10 @@ msgstr "Move to the line {0}% = {1} left ÷ net position value {2}"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "碰线的涨跌幅按现在的净持仓算，所有持仓同一个幅度，不含手续费和资金费。"
 msgstr "Moves are based on the current net position, with the same percent move for all holdings, excluding fees and funding."
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "碰过线"
+msgstr "Hit its line"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "碰过线，只许减仓，解锁才恢复"

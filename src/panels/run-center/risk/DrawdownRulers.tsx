@@ -13,7 +13,7 @@ import {
   drawdownRulers,
   hitsAt,
   moveFor,
-  reachesAt,
+  reachesAfter,
   runsPastLine,
   usedAfter,
   type DrawdownRuler,
@@ -39,6 +39,7 @@ export function DrawdownRulers({
   now,
   selected,
   onSelect,
+  initialMove = 0,
 }: {
   snapshot: EngineSnapshot
   budgets: Readonly<Record<string, EngineBudgetState>>
@@ -48,9 +49,11 @@ export function DrawdownRulers({
   selected: string | null
   /** 点名字：列表、时间带一起换到这个实例。 */
   onSelect: (id: string) => void
+  /** 滑杆一开始在哪（百分数）；测试用，界面里总是 0。 */
+  initialMove?: number
 }) {
   const { t } = useLingui()
-  const [move, setMove] = useState(0)
+  const [move, setMove] = useState(initialMove)
   const [open, setOpen] = useState(readRulerOpen)
   const body = useId()
   const rulers = drawdownRulers(snapshot, budgets, now)
@@ -84,6 +87,8 @@ export function DrawdownRulers({
     )
     .map((row) => row.id)
     .join(t`、`)
+  // 余量算不准、没设线的持仓：滑杆算不了它们，摘要不能说没有碰线。
+  const doubtful = [unsure, bare].filter(Boolean).join(t`、`)
   const amount = near?.line ? `${money(near.line.remaining)}${near.line.currency ? ` ${near.line.currency}` : ''}` : ''
   const movable = lined.some((row) => row.state === 'line' && row.blind.length === 0 && row.exposure)
   const hits = movable && move !== 0 ? hitsAt(rulers, move) : null
@@ -136,7 +141,12 @@ export function DrawdownRulers({
           )}
           {hits && (
             <p className={`kc-ruler-detail${hits.length > 0 ? ' is-hit' : ''}`} role="status">
-              {hits.length > 0 ? t`${signed(move)} 时会碰线：${hits.join(t`、`)}` : t`${signed(move)} 时，没有策略碰线`}
+              {hits.length > 0
+                ? t`${signed(move)} 时会碰线：${hits.join(t`、`)}`
+                : doubtful
+                  ? t`${signed(move)} 时，算得准的里没有碰线`
+                  : t`${signed(move)} 时，没有策略碰线`}
+              {doubtful && t`；${doubtful} 算不准`}
             </p>
           )}
           {lined.map((row) => (
@@ -168,7 +178,8 @@ function BreachText({ row }: { row: DrawdownRuler }) {
   const { t } = useLingui()
   if (row.state === 'tripped') {
     if (row.trippedBy === 'engine') return t`碰过线，只许减仓，解锁才恢复`
-    return row.halted ? t`碰过线，已暂停` : t`碰过线，叫它暂停了，引擎还没停下，仍可能下单`
+    if (row.halted) return t`碰过线，已暂停`
+    return row.watched ? t`碰过线，叫它暂停了，引擎还没停下，仍可能下单` : t`碰过线`
   }
   if (row.blind.length > 0) return t`余量算不准：${blindTexts(row)}`
   if (row.legs.length === 0) return t`空仓，价格怎么走都不碰线`
@@ -215,7 +226,7 @@ function Ruler({
   const sure = row.blind.length === 0
   const draggable = row.state === 'line' && sure && !!row.exposure
   return (
-    <div className={`kc-ruler-row${row.state === 'tripped' || (line && reachesAt(used, stop)) ? ' is-hit' : ''}`}>
+    <div className={`kc-ruler-row${row.state === 'tripped' || (line && reachesAfter(row, move)) ? ' is-hit' : ''}`}>
       <div className="kc-ruler-head">
         <Button size="sm" variant="ghost" aria-pressed={selected} onClick={() => onSelect(row.id)}>
           {row.id}
@@ -251,7 +262,7 @@ function Ruler({
       )}
       {line && move !== 0 && draggable && (
         <p className="kc-ruler-detail kc-ruler-guess">
-          {reachesAt(used, stop)
+          {reachesAfter(row, move)
             ? t`${signed(move)} 时碰线，回撤 ${money(used)}`
             : t`${signed(move)} 时回撤 ${money(used)}，还差 ${money(stop - used)}`}
         </p>

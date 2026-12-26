@@ -143,7 +143,9 @@ export function stopGap(ruler: DrawdownRuler, currency: string | null): StopGap 
   const [cause] = ruler.blind
   const hit = (text: string) => ({ text, usedPct: 100, hot: true })
   // 引擎报它停住了的，不说它还可能下单。
-  const reached = () => hit(ruler.halted ? t`已碰回撤线，已暂停` : t`已碰回撤线，还没停下，仍可能下单`)
+  // 只有服务看着的状态（在交易的）才说还可能下单；下不了单的（等设置、出错、已停）只写已碰线。
+  const reached = () =>
+    hit(ruler.halted ? t`已碰回撤线，已暂停` : ruler.watched ? t`已碰回撤线，还没停下，仍可能下单` : t`已碰回撤线`)
   const unsure = () => ({ text: t`余量算不准：${cause ? blindText(cause) : t`回撤没有数`}`, usedPct: null, hot: true })
   switch (ruler.state) {
     case 'tripped':

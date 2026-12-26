@@ -29,6 +29,10 @@ msgstr "、"
 msgid "；"
 msgstr "；"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "；{doubtful} 算不准"
+msgstr "；{doubtful} 算不准"
+
 #. placeholder {0}: formatTimeOrDateTime(leg.priceTs, now, zone)
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "（{0} 的价）"
@@ -133,6 +137,11 @@ msgstr "{0} 张没确认撤掉"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "{0} 时，没有策略碰线"
 msgstr "{0} 时，没有策略碰线"
+
+#. placeholder {0}: signed(move)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0} 时，算得准的里没有碰线"
+msgstr "{0} 时，算得准的里没有碰线"
 
 #. placeholder {0}: signed(move)
 #. placeholder {1}: hits.join(t`、`)
@@ -2227,6 +2236,10 @@ msgid "已确认"
 msgstr "已确认"
 
 #: src/panels/run-center/watch-model.ts
+msgid "已碰回撤线"
+msgstr "已碰回撤线"
+
+#: src/panels/run-center/watch-model.ts
 msgid "已碰回撤线，只许减仓"
 msgstr "已碰回撤线，只许减仓"
 
@@ -4242,6 +4255,10 @@ msgstr "碰线幅度 {0}% = 还差 {1} ÷ 净持仓价值 {2}"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "碰线的涨跌幅按现在的净持仓算，所有持仓同一个幅度，不含手续费和资金费。"
 msgstr "碰线的涨跌幅按现在的净持仓算，所有持仓同一个幅度，不含手续费和资金费。"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "碰过线"
+msgstr "碰过线"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "碰过线，只许减仓，解锁才恢复"
