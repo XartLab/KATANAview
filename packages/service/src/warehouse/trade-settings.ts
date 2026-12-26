@@ -17,9 +17,9 @@ export type TradeSettingsData = {
 
 /**
  * 默认录三个 USDT 永续、留 30 天。
- * 上限 3 GB 按实测推（2026-12-26，真 OKX）：平均每个成交号落盘 BTC 3.50、ETH 2.80、SOL 1.88 字节，
- * 近 24 小时成交号 466 万、432 万、70 万，合约 30 MB 一天、30 天 0.9 GB；近几天里最忙的一天（680 万、690 万、120 万）约 45 MB，
- * 30 天都这么忙是 1.4 GB。取它的两倍多，留给多录几个品种。
+ * 上限 3 GB 按实测推（2026-12-26，真 OKX）：BTC 整整 24 小时 502 万个成交号落盘 18.1 MB（每号 3.61 字节）；
+ * ETH、SOL 录了 4–6 小时，每号 2.92、1.93 字节，按近 24 小时的 432 万、70 万号折 12.6 MB、1.4 MB。合约 32 MB 一天、30 天 1 GB。
+ * 近几天里最忙的一天（680 万、690 万、120 万）约 47 MB，30 天都这么忙是 1.4 GB。取它的两倍多，留给多录几个品种。
  */
 export const DEFAULT_TRADE_SETTINGS: TradeSettingsData = {
   instruments: ['BTCUSDT-PERP.OKX', 'ETHUSDT-PERP.OKX', 'SOLUSDT-PERP.OKX'],
