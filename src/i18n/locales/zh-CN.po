@@ -3255,6 +3255,11 @@ msgid "ledger.backup.badSnapshot"
 msgstr "accountSnapshots 里有不合法的快照：{id}"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badActiveFrom"
+msgstr "activeFrom 要是时间"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.agent"
 msgstr "Agent"
@@ -4774,6 +4779,11 @@ msgstr "replay 要是对象"
 #: packages/ledger/src/actions.ts
 msgid "ledger.replay.badEndedAt"
 msgstr "replay.endedAt 要是时间或 null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.replay.badMatchedTo"
+msgstr "replay.matchedTo 要是品种到时间的表"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10729,11 +10739,13 @@ msgid "ledger.account.replayByAdapter"
 msgstr "回放交易的设置只由适配器记在回放账户上"
 
 #. js-lingui-explicit-id
+#: packages/market/src/history-follow.ts
 #: packages/market/src/history-replay.ts
 msgid "market.replay.barsFailed"
 msgstr "回放取 K 线失败：{reason}"
 
 #. js-lingui-explicit-id
+#: packages/market/src/history-follow.ts
 #: packages/market/src/history-replay.ts
 msgid "market.replay.tradesFailed"
 msgstr "回放取逐笔失败：{reason}"
@@ -10748,11 +10760,6 @@ msgstr "回放已经结束"
 #: packages/execution/src/gateway.ts
 msgid "execution.ended.replayEarlier"
 msgstr "回放时刻比这个账户记到的最后一刻早（{time}），接不上"
-
-#. js-lingui-explicit-id
-#: packages/market/src/history-replay.ts
-msgid "market.replay.noBars"
-msgstr "回放时刻这里没有 K 线"
 
 #: src/workspace/store.ts
 msgid "回放模板满了（最多 {limit, plural, other {# 个}}），先删几个"
@@ -18244,9 +18251,9 @@ msgid "正在取这一天的票…"
 msgstr "正在取这一天的票…"
 
 #. js-lingui-explicit-id
-#: packages/market/src/history-replay.ts
-msgid "market.replay.catchingUp"
-msgstr "正在取逐笔，还没跟上回放时刻"
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.replayDataLoading"
+msgstr "正在取这一段的成交数据，还不知道单能不能成交：取到了再下"
 
 #: src/connections/service/engine-process.ts
 msgid "正在启动网关"

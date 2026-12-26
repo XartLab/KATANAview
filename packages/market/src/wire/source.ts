@@ -19,12 +19,6 @@ import type { DatasetTable } from './dataset.ts'
 /** 服务这一侧的连接状态回调：说明文字是消息描述符（发到界面再翻），或数据源给的原话（字符串，不翻）；图表包的 FeedStatusListener 给界面一侧用，文字已经是翻好的字符串。 */
 export type ServedStatusListener = (live: boolean, message?: Text) => void
 
-/**
- * 撮合用的订阅（回放，history-replay.ts）：一根、一笔都不许跳，回放走得多快都从订阅那一刻起补齐（界面用的订阅跳远了只推最近一段）。
- * 状态回调随之多一种：live 为真又带说明，是连着、但这一刻有话要说——逐笔是还在取、落后于回放时刻，K 线是回放时刻这里没有 K 线。
- */
-export type Every = { every?: boolean }
-
 /** 服务里的 Datafeed：形状同图表包的 Datafeed，只是订阅的状态回调带消息描述符。 */
 export type ServedFeed = Pick<
   Datafeed,
@@ -37,13 +31,13 @@ export type ServedFeed = Pick<
   | 'getTradeBars'
 > & {
   subscribeBars(
-    request: BarsSubscription & Every,
+    request: BarsSubscription,
     onBar: (bar: Bar) => void,
     onStatus?: ServedStatusListener,
     onResetCacheNeeded?: () => void,
   ): () => void
   subscribeTrades?(
-    request: { symbol: string } & Every,
+    request: { symbol: string },
     onTrades: (trades: Trade[]) => void,
     onStatus?: ServedStatusListener,
   ): () => void
@@ -83,6 +77,9 @@ export type SourceOf<Feed, Status> = {
   query?: (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => Promise<DatasetTable>
 }
 
-export type ServedSource = SourceOf<ServedFeed, ServedStatusListener>
+export type ServedSource = SourceOf<ServedFeed, ServedStatusListener> & {
+  /** 按时间取历史的数据源在回放里另给一份不按回放时刻截的历史：只给回放撮合读（history-follow.ts 自己截），不给界面。 */
+  history?: Pick<ServedFeed, 'getBars' | 'getTrades'>
+}
 /** 前端一侧：状态文字已经翻成界面语言。 */
 export type RemoteSource = SourceOf<Datafeed, FeedStatusListener>

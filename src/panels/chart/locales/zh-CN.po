@@ -15,6 +15,10 @@ msgstr " · 常驻"
 msgid "—（还没到）"
 msgstr "—（还没到）"
 
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "、"
+msgstr "、"
+
 #: src/panels/chart/indicators/studies.ts
 #: src/panels/chart/timeframe/go-to.ts
 msgid "；"
@@ -377,6 +381,10 @@ msgstr "{span} 之间没有柱"
 #: src/panels/chart/timeframe/go-to.ts
 msgid "{span} 在图上最早一根之前：{0}"
 msgstr "{span} 在图上最早一根之前：{0}"
+
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "{start} 到 {end}"
+msgstr "{start} 到 {end}"
 
 #: src/panels/chart/chart-ask.ts
 msgid "{start} 开（{tag}）"
@@ -7656,6 +7664,10 @@ msgstr "数据从 {first} 起。本机还没存下这个品种的逐笔，回放
 msgid "数据从 {first} 起。能撮合的逐笔从 {trades} 起；更早的起点图照常回放，回放交易按 {finest} K 线估算。"
 msgstr "数据从 {first} 起。能撮合的逐笔从 {trades} 起；更早的起点图照常回放，回放交易按 {finest} K 线估算。"
 
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "数据从 {first} 起。能撮合的逐笔只有 {spans}；别的起点图照常回放，回放交易按 {finest} K 线估算。"
+msgstr "数据从 {first} 起。能撮合的逐笔只有 {spans}；别的起点图照常回放，回放交易按 {finest} K 线估算。"
+
 #: src/panels/chart/symbol-info.ts
 msgid "数据源"
 msgstr "数据源"
@@ -9858,6 +9870,10 @@ msgstr "现价线和价格轴上现价标签的颜色；留空跟涨跌：最新
 msgctxt "tooltip"
 msgid "现价线的线型；上面的「商品代码」选了「线形图」才看得到"
 msgstr "现价线的线型；上面的「商品代码」选了「线形图」才看得到"
+
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "现在"
+msgstr "现在"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts

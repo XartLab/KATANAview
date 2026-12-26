@@ -609,7 +609,7 @@ export type TradingState = {
   replay: {
     account: string | null
     paused: string[]
-    feed: { state: 'none' | 'behind' } | { state: 'failed'; detail: string } | null
+    feed: { state: 'loading' | 'none' | 'behind' } | { state: 'failed'; detail: string } | null
   }
   /** 风控设置读不读得出来（读不出来按锁着处理，面板据此提示重置）。 */
   risk: 'ok' | 'unreadable'

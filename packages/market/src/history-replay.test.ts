@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, Trade } from '@katanaview/chart/datafeed'
-import { closedBars, withHistoryReplay, type ClosedBar, type ReplayClock } from './history-replay'
+import { withHistoryReplay, type ReplayClock } from './history-replay'
 import { textOf, type Text } from './wire/message'
 import type { ServedFeed } from './wire/source'
 import { combineBars } from './resample'
@@ -235,61 +235,6 @@ describe('withHistoryReplay：逐笔', () => {
     expect(pending.every((item) => item.aborted)).toBe(true)
   })
 
-  it('撮合用的订阅（every）：一下跳过一个多小时也一笔不少；没跟上时说一声，跟上了收回', async () => {
-    const start = at('2026-10-10T10:00:00')
-    const replay = manualClock(start)
-    const feed = withHistoryReplay(history, replay.clock, { finest: () => 'M1', wall: () => WALL })
-    const got: Trade[] = []
-    const said: (string | null)[] = []
-    const stop = feed.subscribeTrades!(
-      { symbol: SIM1, every: true },
-      (trades) => got.push(...trades),
-      (_live, message) => said.push(message === undefined ? null : textOf(message)),
-    )
-    replay.set(start + 70 * MIN)
-    replay.set(start + 90 * MIN)
-    expect(said).toEqual(['正在取逐笔，还没跟上回放时刻'])
-    await vi.waitFor(() => expect(said.at(-1)).toBeNull())
-    stop()
-    const whole = await history.getTrades!({
-      symbol: SIM1,
-      start: start + 1,
-      end: start + 90 * MIN,
-      limit: 1_000_000,
-      signal: signal(),
-    })
-    expect(got.map((trade) => trade.id)).toEqual(whole.map((trade) => trade.id))
-  })
-
-  it('撮合用的 K 线订阅（every）：一下跳过两千多根也一根不少；这一刻没有 K 线时说出来', async () => {
-    const start = at('2026-10-01T10:00:00')
-    const replay = manualClock(start)
-    /** 这一刻以后交易所停了。 */
-    const halt = start + 2500 * MIN
-    const halted: ServedFeed = {
-      ...history,
-      getBars: async (request) => (await history.getBars(request)).filter((bar) => bar.time < halt),
-    }
-    const feed = withHistoryReplay(halted, replay.clock, { finest: () => 'M1', wall: () => WALL })
-    const got: ClosedBar[] = []
-    const said: (string | null)[] = []
-    const stop = feed.subscribeBars(
-      { symbol: SIM1, interval: 'M1', every: true },
-      closedBars('M1', (bars) => got.push(...bars)),
-      (_live, message) => said.push(message === undefined ? null : textOf(message)),
-    )
-    await settle()
-    replay.set(start + 2400 * MIN)
-    await settle()
-    expect(got.map((bar) => bar.time)).toEqual(Array.from({ length: 2400 }, (_, i) => start + i * MIN))
-    expect(said).toEqual([null])
-    replay.set(start + 2600 * MIN)
-    await settle()
-    stop()
-    expect(said).toEqual([null, '回放时刻这里没有 K 线'])
-    expect(got.every((bar) => bar.end <= start + 2600 * MIN)).toBe(true)
-  })
-
   it('订阅：回放走进数据源能取的区间之前报原因，走进去以后接着推', async () => {
     const start = at('2026-10-10T10:00:00')
     const replay = manualClock(start)
@@ -324,24 +269,5 @@ describe('withHistoryReplay：逐笔', () => {
     expect(replay.subscribeDepth).toBeUndefined()
     expect(replay.subscribeLiquidations).toBeUndefined()
     expect(replay.getDepthHistory).toBeUndefined()
-  })
-})
-
-describe('closedBars：只交已经收盘的 K 线', () => {
-  const bar = (time: number, close: number): Bar => ({ time, open: 1, high: 2, low: 0.5, close, volume: 3 })
-  it('正在走的那一根反复推不交；后一根出现时交前一根的最后样子，收盘时刻是开盘加周期', () => {
-    const out: ClosedBar[] = []
-    const onBar = closedBars('M1', (bars) => out.push(...bars))
-    onBar(bar(0, 1))
-    onBar(bar(0, 1.5))
-    expect(out).toEqual([])
-    onBar(bar(60_000, 1))
-    expect(out).toEqual([{ time: 0, end: 60_000, open: 1, high: 2, low: 0.5, close: 1.5, volume: 3 }])
-    // 更早的（乱序）不理
-    onBar(bar(0, 9))
-    expect(out).toHaveLength(1)
-  })
-  it('不定长的周期不收', () => {
-    expect(() => closedBars('MN', () => {})).toThrow()
   })
 })

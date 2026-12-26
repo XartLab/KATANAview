@@ -51,9 +51,6 @@ const SETTLE_MS = 2000
 /** 合正在走的那一根时，从大到小用的周期（都整除一天、互相嵌套）。 */
 const LADDER = ['D', 'H1', 'M1', 'S1']
 
-const NO_BARS: Text = /*i18n*/ { id: 'market.replay.noBars', message: '回放时刻这里没有 K 线' }
-const CATCHING_UP: Text = /*i18n*/ { id: 'market.replay.catchingUp', message: '正在取逐笔，还没跟上回放时刻' }
-
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 const sameBar = (a: Bar, b: Bar) =>
@@ -145,20 +142,16 @@ export function withHistoryReplay(feed: ServedFeed, clock: ReplayClock, options:
 
   const replay: ServedFeed = {
     getBars,
-    subscribeBars({ symbol, interval, every = false }, onBar, onStatus) {
-      const span = every ? frameMs(interval) : null
+    subscribeBars({ symbol, interval }, onBar, onStatus) {
       const abort = new AbortController()
       let last: Bar | null = null
       let seen = NaN
-      /** every：这一刻之前的都取过了。 */
-      let from = 0
       let busy = false
       let again = false
-      let state: string | null = null
+      let live: boolean | null = null
       const report = (up: boolean, message?: Text) => {
-        const key = up ? `up|${message === undefined ? '' : textOf(message)}` : null
-        if (key !== null && state === key) return
-        state = key
+        if (live === up && up) return
+        live = up
         onStatus?.(up, message)
       }
       const tick = async () => {
@@ -172,35 +165,22 @@ export function withHistoryReplay(feed: ServedFeed, clock: ReplayClock, options:
             again = false
             const at = now()
             if (at === seen) continue
-            // 一根都不许跳的（every）：从上一根分段往前取到回放时刻；第一次只看这一根和前两根有没有。别的只取最近的一段。
-            if (span && !last) from = Math.max(from, (seen || at) - 2 * span)
-            for (let done = false; !done;) {
-              const start: number | undefined = span ? Math.max(from, last?.time ?? 0) : last?.time
-              const end: number = span ? Math.min(at, start! + (BAR_CATCHUP - 1) * span) : at
-              const bars = await getBars({
-                symbol,
-                interval,
-                ...(start === undefined ? {} : { start }),
-                end,
-                limit: start === undefined ? 1 : BAR_CATCHUP,
-                signal: abort.signal,
-              })
-              if (abort.signal.aborted) return
-              // 第一次只给最新的一根：之前的是订阅以前的。
-              for (const bar of Number.isNaN(seen) ? bars.slice(-1) : bars) {
-                if (last && (bar.time < last.time || sameBar(last, bar))) continue
-                last = bar
-                onBar(bar)
-              }
-              done = end >= at
-              // 这一段取过了：一根都没有（交易所那时停了）也往前走。
-              if (!done) from = end
-            }
+            const bars = await getBars({
+              symbol,
+              interval,
+              ...(last ? { start: last.time } : {}),
+              end: at,
+              limit: last ? BAR_CATCHUP : 1,
+              signal: abort.signal,
+            })
+            if (abort.signal.aborted) return
             seen = at
-            // 回放时刻所在的这一根和前一根都没有：这里没有数据。只差一根的可能是刚收盘、交易所还没落库。
-            const newest: number = last?.time ?? -Infinity
-            if (span && newest + 2 * span <= at) report(true, NO_BARS)
-            else report(true)
+            report(true)
+            for (const bar of bars) {
+              if (last && (bar.time < last.time || sameBar(last, bar))) continue
+              last = bar
+              onBar(bar)
+            }
           } while (again && !abort.signal.aborted)
         } catch (error) {
           if (!abort.signal.aborted)
@@ -230,7 +210,7 @@ export function withHistoryReplay(feed: ServedFeed, clock: ReplayClock, options:
   return {
     ...replay,
     getTrades,
-    subscribeTrades({ symbol, every = false }, onTrades, onStatus) {
+    subscribeTrades({ symbol }, onTrades, onStatus) {
       const abort = new AbortController()
       /** 已经推到哪一刻（含）。 */
       let sent = now()
@@ -308,8 +288,6 @@ export function withHistoryReplay(feed: ServedFeed, clock: ReplayClock, options:
       const tick = async () => {
         if (busy) {
           again = true
-          // 过了一拍还没取完：落后于回放时刻了，说一声。
-          if (every && sent < now()) report(true, CATCHING_UP)
           return
         }
         busy = true
@@ -319,7 +297,7 @@ export function withHistoryReplay(feed: ServedFeed, clock: ReplayClock, options:
             const at = now()
             if (at <= sent) continue
             // 一下跳得很远：只推最近这一段，中间的不读。
-            if (!every && at - sent > STREAM_CATCHUP_MS) {
+            if (at - sent > STREAM_CATCHUP_MS) {
               sent = at - STREAM_CATCHUP_MS
               buffer = buffer.filter((trade) => trade.time > sent)
               covered = Math.max(covered, sent)
@@ -340,20 +318,12 @@ export function withHistoryReplay(feed: ServedFeed, clock: ReplayClock, options:
               covered = from.time - 1
               restart()
             }
-            const push = (to: number) => {
-              const ready = buffer.filter((trade) => trade.time <= to)
-              buffer = buffer.slice(ready.length)
-              sent = to
-              if (ready.length) onTrades(ready)
-            }
-            // 一笔都不许跳的（every）：读到一窗推一窗，不把一整段攒在内存里。
-            while (every && covered < at) {
-              await readTo(Math.min(at, covered + window))
-              push(Math.min(at, covered))
-            }
             if (covered < at) await readTo(at)
-            push(at)
+            const ready = buffer.filter((trade) => trade.time <= at)
+            buffer = buffer.slice(ready.length)
+            sent = at
             report(true)
+            if (ready.length) onTrades(ready)
             // 后台往前预取（不等它；失败了下一次推送时会重读并报出来）。
             const ahead = Math.min(at + PREFETCH_MS, Math.floor(wall()) - SETTLE_MS)
             if (ahead > covered) readTo(ahead).catch(() => {})
@@ -380,36 +350,5 @@ export function withHistoryReplay(feed: ServedFeed, clock: ReplayClock, options:
         stop()
       }
     },
-  }
-}
-
-/** 已经收盘的一根 K 线（回放按 K 线估算撮合用，#394）：end 是收盘时刻（不含）。 */
-export type ClosedBar = {
-  time: number
-  end: number
-  open: number
-  high: number
-  low: number
-  close: number
-  volume: number
-}
-
-/**
- * 回放里订一路 K 线（withHistoryReplay 的 subscribeBars：正在走的那一根会反复推），只往下交已经收盘的：
- * 后一根出现了，前一根才算收盘（后一根的开盘不晚于回放时刻，前一根的收盘也就不晚于它）。interval 要是定长的周期。
- * 返回给 subscribeBars 的 onBar。
- */
-export function closedBars(interval: string, onBars: (bars: ClosedBar[]) => void): (bar: Bar) => void {
-  const frame = parseFrame(interval)
-  const ms = frame ? frameMs(frame) : null
-  if (!ms) throw new Error(`不是定长的周期：${interval}`)
-  let pending: Bar | null = null
-  return (bar) => {
-    if (pending && bar.time < pending.time) return
-    if (pending && bar.time > pending.time) {
-      const { time, open, high, low, close, volume } = pending
-      onBars([{ time, end: time + ms, open, high, low, close, volume }])
-    }
-    pending = bar
   }
 }

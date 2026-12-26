@@ -160,18 +160,25 @@ export function createReplayVenue({
   bindRef: () => string | null
   /** 撮合这个账户的这个品种用的行情现在怎么样；null 是跟得上（或没在收）。 */
   feed: (account: Account, instrument: string) => ReplayFeedState
+  /** 这个回放账户每个品种已经撮合到哪一刻（这一段里收过行情的品种）；没收过是 null。 */
+  matchedTo: (account: Account) => Record<string, number> | null
 } {
   const slots = new Map<string, Slot>()
   const configs = new Map<string, AccountVenueConfig>()
   const tapes = new Map<string, { stop: () => void; last: Dec | null; feed: ReplayFeedState }>()
   const listeners = new Set<(update: VenueUpdate) => void>()
+  /** 每个回放账户每个品种已经撮合到哪一刻（含）：行情按它接着取，吃完才往前推（决策记录 0032）。 */
+  const matched = new Map<string, Record<string, number>>()
   /** 每一段回放里场所最后见到的逐笔的时刻（暂停会话时记到账户上）。 */
   const lastSeen = new Map<number, number>()
   let seq = 0
 
   const fidelityOf = (accountId: string): ReplayFidelity => (configs.get(accountId) ?? DEFAULT_VENUE_CONFIG).fidelity
-  const tapeKey = (session: number, instrument: string, fidelity: ReplayFidelity) =>
-    `${session}|${instrument}|${fidelity}`
+  /** 回放账户各收各的行情（各有各的「已撮合到哪一刻」）；模拟盘是实时行情，同一个品种的账户共用一路。 */
+  const tapeKey = (session: number, instrument: string, accountId: string) =>
+    paper ? `${session}|${instrument}` : `${session}|${instrument}|${accountId}`
+  const tapeOf = (session: number, instrument: string, accountId: string) =>
+    tapes.get(tapeKey(session, instrument, accountId))
   const sessionOf = (account: Account): number | null => {
     if (paper) return account.source === 'paper' ? 1 : null
     const external = account.external
@@ -203,6 +210,7 @@ export function createReplayVenue({
       ...(slot.comment !== undefined ? { comment: slot.comment } : {}),
       ...(slot.capped ? { qty: canon(slot.order.qty) } : {}),
       ...(deferred ? { deferred } : {}),
+      ...(slot.order.triggered && isLive(slot) ? { triggered: true as const } : {}),
       ...extra,
     }
   }
@@ -274,11 +282,11 @@ export function createReplayVenue({
   }
 
   /** 这一段回放里这个品种、这种撮合口径的在场委托，按账户分。 */
-  function liveByAccount(session: number, instrument: string, fidelity: ReplayFidelity) {
+  function liveByAccount(session: number, instrument: string, owner: string) {
     const byAccount = new Map<string, Slot[]>()
     for (const slot of slots.values()) {
       if (slot.session !== session || slot.instrument !== instrument || !isLive(slot)) continue
-      if (fidelityOf(slot.accountId) !== fidelity) continue
+      if (!paper && slot.accountId !== owner) continue
       byAccount.set(slot.accountId, [...(byAccount.get(slot.accountId) ?? []), slot])
     }
     return byAccount
@@ -610,9 +618,23 @@ export function createReplayVenue({
         dropOrphans(live, net, balances.get(accountId) ?? net, time, touched)
   }
 
-  function onPrints(session: number, instrument: string, raws: RawPrint[]) {
-    const tape = tapes.get(tapeKey(session, instrument, 'tick'))
-    if (!tape || raws.length === 0) return
+  /** 这一批吃完了：撮合进度推到 to。要在 emit 之前推，网关把它跟这一批的成交一起写进台账。 */
+  function advance(accountId: string, instrument: string, to: number | undefined) {
+    if (paper || to === undefined) return
+    const at = matched.get(accountId)
+    if (to > (at?.[instrument] ?? 0)) matched.set(accountId, { ...at, [instrument]: to })
+  }
+  /** 撮合这几张单，记下哪几张在这里触发了、还没成交：触发要写进台账，接回来不用再等一次触发价。 */
+  function noting<T>(mine: Slot[], touched: Set<Slot>, match: () => T): T {
+    const waiting = mine.filter((slot) => !slot.order.triggered)
+    const hits = match()
+    for (const slot of waiting) if (slot.order.triggered) touched.add(slot)
+    return hits
+  }
+
+  function onPrints(session: number, instrument: string, owner: string, raws: RawPrint[], through?: number) {
+    const tape = tapeOf(session, instrument, owner)
+    if (!tape) return
     const fills: VenueFill[] = []
     const touched = new Set<Slot>()
     const taken = new Map<string, Dec>()
@@ -626,7 +648,7 @@ export function createReplayVenue({
       const rounds: Round[] = []
       const since = fills.length
       // 每个账户各自看到完整的一笔成交：模拟账户不是行情里的参与者，不互相抢量。
-      for (const [accountId, every] of liveByAccount(session, instrument, 'tick')) {
+      for (const [accountId, every] of liveByAccount(session, instrument, owner)) {
         const rules = rulesFor(accountId, instrument)
         if (!rules) continue
         rounds.push({ accountId, live: every, net: netFor(accountId, instrument, every, balances) })
@@ -647,11 +669,13 @@ export function createReplayVenue({
         )
         if (mine.length === 0) continue
         const net = netFor(accountId, instrument, every, balances)
-        const hits = matchPrint(
-          mine.map((slot) => slot.order),
-          print,
-          rules,
-          net === null ? room : paperRoom(mine, net),
+        const hits = noting(mine, touched, () =>
+          matchPrint(
+            mine.map((slot) => slot.order),
+            print,
+            rules,
+            net === null ? room : paperRoom(mine, net),
+          ),
         )
         record(accountId, instrument, hits, fills, touched, taken)
         if (net !== null) {
@@ -661,14 +685,15 @@ export function createReplayVenue({
       }
       settle(rounds, fills.slice(since), balances, print.time, touched)
     }
+    advance(owner, instrument, through ?? raws.filter((raw) => !raw.reference).at(-1)?.time)
     if (touched.size === 0 && fills.length === 0) return
     emit({ fills, orders: [...touched].map((slot) => changeOf(slot)) })
   }
 
   /** 按 K 线估算的账户：每根已收盘的最细 K 线按估算路径撮合（matching.ts 的 matchBar）。 */
-  function onBars(session: number, instrument: string, raws: RawBar[]) {
-    const tape = tapes.get(tapeKey(session, instrument, 'bar'))
-    if (!tape || raws.length === 0) return
+  function onBars(session: number, instrument: string, owner: string, raws: RawBar[], through?: number) {
+    const tape = tapeOf(session, instrument, owner)
+    if (!tape) return
     const fills: VenueFill[] = []
     const touched = new Set<Slot>()
     const taken = new Map<string, Dec>()
@@ -680,7 +705,7 @@ export function createReplayVenue({
       lastSeen.set(session, bar.end - 1)
       const rounds: Round[] = []
       const since = fills.length
-      for (const [accountId, every] of liveByAccount(session, instrument, 'bar')) {
+      for (const [accountId, every] of liveByAccount(session, instrument, owner)) {
         const all = yielding(every)
         const rules = rulesFor(accountId, instrument)
         if (!rules) continue
@@ -693,12 +718,14 @@ export function createReplayVenue({
         )
         if (mine.length === 0) continue
         const net = netFor(accountId, instrument, every, balances)
-        const hits = matchBar(
-          mine.map((slot) => slot.order),
-          bar,
-          rules,
-          net === null ? room : paperRoom(mine, net),
-          rivals,
+        const hits = noting(mine, touched, () =>
+          matchBar(
+            mine.map((slot) => slot.order),
+            bar,
+            rules,
+            net === null ? room : paperRoom(mine, net),
+            rivals,
+          ),
         )
         rounds.push({ accountId, live: every, net })
         if (net !== null) balances.set(accountId, netAfter(hits, net))
@@ -706,6 +733,7 @@ export function createReplayVenue({
       }
       settle(rounds, fills.slice(since), balances, bar.end - 1, touched)
     }
+    advance(owner, instrument, through ?? raws.filter((raw) => !raw.reference).at(-1)?.end)
     if (touched.size === 0 && fills.length === 0) return
     emit({ fills, orders: [...touched].map((slot) => changeOf(slot)) })
   }
@@ -714,19 +742,33 @@ export function createReplayVenue({
     for (const listener of listeners) listener(update)
   }
 
-  function ensureTape(session: number, instrument: string, fidelity: ReplayFidelity) {
-    const key = tapeKey(session, instrument, fidelity)
+  /** 开始收 after 之后的行情。没有挂单时从当下起就行：没有单，之前的行情撮合不出什么。 */
+  function ensureTape(session: number, account: Account, instrument: string, after: number) {
+    const key = tapeKey(session, instrument, account.id)
     if (tapes.has(key)) return
     const entry = { stop: () => {}, last: null as Dec | null, feed: null as ReplayFeedState }
     tapes.set(key, entry)
     const onState = (state: ReplayFeedState) => {
+      if (JSON.stringify(entry.feed) === JSON.stringify(state)) return
       entry.feed = state
       emit({ fills: [], orders: [] })
     }
     entry.stop =
-      fidelity === 'bar'
-        ? port.bars(session, instrument, (raws) => onBars(session, instrument, raws), onState)
-        : port.tape(session, instrument, (raws) => onPrints(session, instrument, raws), onState)
+      fidelityOf(account.id) === 'bar'
+        ? port.bars(
+            session,
+            instrument,
+            (raws, to) => onBars(session, instrument, account.id, raws, to),
+            onState,
+            after,
+          )
+        : port.tape(
+            session,
+            instrument,
+            (raws, to) => onPrints(session, instrument, account.id, raws, to),
+            onState,
+            after,
+          )
   }
 
   /**
@@ -745,7 +787,7 @@ export function createReplayVenue({
   const stopWatching = port.subscribe(onReplayChanged)
 
   const feedOf = (session: number, instrument: string, accountId: string): ReplayFeedState =>
-    tapes.get(tapeKey(session, instrument, fidelityOf(accountId)))?.feed ?? null
+    tapeOf(session, instrument, accountId)?.feed ?? null
 
   const common = paper
     ? {
@@ -897,7 +939,17 @@ export function createReplayVenue({
           message: /*i18n*/ { id: 'execution.venue.unknownInstrument', message: '场所不认得这个品种' },
         }
       // 没有成交数据的地方收了也是一直挂着：当场拒，说清怎么办（模拟盘行情断不断由它自己的规则管）。
+      if (!paper) ensureTape(session, account, order.instrument, current.time)
       const feed = paper ? null : feedOf(session, order.instrument, order.accountId)
+      if (feed?.state === 'loading')
+        return {
+          ok: false,
+          code: 'venue',
+          message: /*i18n*/ {
+            id: 'execution.venue.replayDataLoading',
+            message: '正在取这一段的成交数据，还不知道单能不能成交：取到了再下',
+          },
+        }
       if (feed?.state === 'none')
         return {
           ok: false,
@@ -951,7 +1003,7 @@ export function createReplayVenue({
         capped: false,
         auction: auctionOf(order.tif, order.instrument, current.time, 0, current.time),
       })
-      ensureTape(session, order.instrument, fidelityOf(order.accountId))
+      ensureTape(session, account, order.instrument, current.time)
       return { ok: true }
     },
     amend(orderId, patch) {
@@ -1029,6 +1081,7 @@ export function createReplayVenue({
         seq += 1
         order.seq = seq
         order.activeFrom = current.time
+        if (!paper) extra.activeFrom = current.time
       }
       slot.state = order.filled.gt(0) ? 'partial' : 'working'
       return { ok: true, update: { fills: [], orders: [changeOf(slot, extra)] } }
@@ -1079,10 +1132,11 @@ export function createReplayVenue({
             limit: order.price === null ? null : dec(order.price),
             stop: order.stopPrice === null ? null : dec(order.stopPrice),
             // 限价止盈没有触发这回事（按标记价触发的除外），部分成交了也还在等价：当成触发的话会占满仓位，后面的平仓被当成没有可减的撤掉。
-            // 触发的状态不存：成交过的止损单一定触发过，没成交过的从头等触发（待核对：触发后没成交就退出再继续的极少数情形）。
-            triggered: filled.gt(0) && (order.type !== 'limit' || order.triggerPxType === 'mark'),
+            // 触发过没有看台账记的；成交过的止损单一定触发过（早先的单没记）。
+            triggered:
+              order.triggered === true || (filled.gt(0) && (order.type !== 'limit' || order.triggerPxType === 'mark')),
             ...(order.triggerPxType === 'mark' ? { triggerOn: 'mark' as const } : {}),
-            activeFrom: current.time,
+            activeFrom: order.activeFrom ?? current.time,
             seq,
           },
           accountId: order.accountId,
@@ -1110,8 +1164,19 @@ export function createReplayVenue({
             current.time,
           ),
         })
-        if (LIVE.includes(order.state)) ensureTape(session, order.instrument, fidelityOf(order.accountId))
       }
+      // 单都接回了才开始收行情：退出期间那一段要拿全部挂单来撮合
+      for (const order of orders)
+        if (LIVE.includes(order.state))
+          ensureTape(
+            session,
+            account,
+            order.instrument,
+            matched.get(account.id)?.[order.instrument] ??
+              account.replay?.matchedTo?.[order.instrument] ??
+              account.replay?.lastTime ??
+              current.time,
+          )
       // 接回的集合竞价单（#3044）：它等的那一刻已经在停机期间过去了，没有那一刻的价，过期并写原因
       const missed = new Set<Slot>()
       for (const order of orders) {
@@ -1132,21 +1197,23 @@ export function createReplayVenue({
       const session = sessionOf(account)
       return session === null ? null : (lastSeen.get(session) ?? null)
     },
+    matchedTo: (account) => matched.get(account.id) ?? null,
     knows: (orderId) => slots.has(orderId),
     watch(account, instrument) {
       const session = sessionOf(account)
-      if (session !== null) ensureTape(session, instrument, fidelityOf(account.id))
+      const now = port.current()?.time
+      if (session !== null && now !== undefined) ensureTape(session, account, instrument, now)
     },
     lastPrice: (account, instrument) => {
       const session = sessionOf(account)
-      const last = session === null ? null : tapes.get(tapeKey(session, instrument, fidelityOf(account.id)))?.last
+      const last = session === null ? null : tapeOf(session, instrument, account.id)?.last
       return last ? canon(last) : null
     },
     // 回放到的逐笔就是这一刻的最新成交价，数据时间戳取场所此刻（回放时钟），回放里行情没有「过期」的说法；没有盘口、没有标记价
     quote: (account, instrument) => {
       const session = sessionOf(account)
       const current = port.current()
-      const last = session === null ? null : tapes.get(tapeKey(session, instrument, fidelityOf(account.id)))?.last
+      const last = session === null ? null : tapeOf(session, instrument, account.id)?.last
       if (!last || session === null || !current || current.session !== session) return null
       return { book: null, last: { price: canon(last), time: current.time }, mark: null }
     },

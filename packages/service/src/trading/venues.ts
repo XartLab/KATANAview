@@ -9,9 +9,9 @@
 import { D, type InstrumentInput } from '@katanaview/ledger'
 import type { RawPrint, ReplayFeedState, ReplayFidelity, ReplayPort } from '@katanaview/execution/venues'
 import { frameMs } from '@katanaview/market/frames'
-import { closedBars } from '@katanaview/market/history-replay'
+import { followBars, followTrades, type FollowSource, type FollowState } from '@katanaview/market/history-follow'
 import { replayTradesGap, type SourceInfo } from '@katanaview/market/wire/protocol'
-import { textOf, type Text } from '@katanaview/market/wire/message'
+import { textOf } from '@katanaview/market/wire/message'
 import { type ReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
 import { type ServedSource } from '@katanaview/market/wire/source'
 
@@ -31,6 +31,11 @@ export type ReplayScope = {
   /** 外部引擎的桥（有才有）：交易锁锁上时叫它暂停实例、停（#1479）。读的时候才取：范围先建、引擎后挂。 */
   engine?: { tradeLocked(estopId?: string): Promise<void> }
 }
+
+/** 回放时刻之前这么多根里都没有 K 线，就是这里没有数据。 */
+const NEAR_BARS = 2
+/** 看到的价取失败时隔多久再取。 */
+const SEED_RETRY_MS = 1000
 
 /** 品种 id 是「代码.场所」，场所是最后一个点后面的（决策记录 0044）。 */
 const venueOf = (ref: string): string => ref.slice(ref.lastIndexOf('.') + 1)
@@ -89,28 +94,72 @@ export function createReplayPort(
     const info = scope.sources.list().find((item) => item.id === sourceOf(scope, allowed, instrument))
     return product ? info?.replayHistory?.find((item) => item.product === product) : undefined
   }
-  /** 订阅那一刻图上看到的价：第一笔（第一根）到之前先当最新价，不撮合（照 TradingView 的回放交易，按看到的价下单）。 */
+  /** 撮合读的是整段历史，由 history-follow.ts 按「已撮合到哪一刻」和回放时刻截；没有另给一份的（模拟市场，时间的纯函数）用墙钟上的那一个。 */
+  const follow = (session: number, instrument: string): FollowSource | null => {
+    const sourceId = sourceOf(scope, allowed, instrument)
+    const clock = scope.replays.clockFor(session)
+    if (!clock || !sourceId) return null
+    const feed = scope.resolve(sourceId, clock)?.history ?? scope.resolve(sourceId, scope.clock)?.feed
+    if (!feed) return null
+    const wall = () => scope.clock.now()
+    return {
+      feed,
+      clock,
+      wall,
+      tradesFrom: () => {
+        const history = historyOf(instrument)
+        const window = history?.tradesWindowMs
+        return history && window != null ? { time: wall() - window, text: history.text } : null
+      },
+    }
+  }
+  /**
+   * 开始收的那一刻图上看到的价：第一笔（第一根）到之前先当最新价，不撮合（照 TradingView 的回放交易，按看到的价下单）。
+   * 取失败隔一会儿再取，取到为止：按 K 线估算时「这里有没有 K 线」看的就是它（bar 是 null 就是没有）。
+   */
   const seed = (
     session: number,
     instrument: string,
-    give: (seen: { time: number; price: number; volume: number }) => void,
+    onSeen: (bar: { time: number; close: number; volume: number } | null) => void,
+    onFail: (reason: string) => void = () => {},
   ) => {
     const finest = historyOf(instrument)?.finest
     const feed = feedOf(session, instrument)
-    const at = scope.replays.clockFor(session)?.now()
-    if (!finest || !feed || at === undefined) return () => {}
+    const clock = scope.replays.clockFor(session)
+    const span = finest === undefined ? null : frameMs(finest)
+    if (!finest || !feed || !clock || span === null) return () => {}
     const abort = new AbortController()
-    // 只看这一根和前两根：更早的价不是「现在」的价。
-    const start = at - 2 * (frameMs(finest) ?? 0)
-    feed.getBars({ symbol: instrument, interval: finest, start, end: at, limit: 3, signal: abort.signal }).then(
-      (bars) => {
-        const last = bars.at(-1)
-        if (last && !abort.signal.aborted) give({ time: last.time, price: last.close, volume: last.volume })
-      },
-      // 取不到就没有参考价；为什么取不到，下面的订阅会报。
-      () => {},
-    )
-    return () => abort.abort()
+    let busy = false
+    const ask = async () => {
+      if (busy || abort.signal.aborted) return
+      busy = true
+      try {
+        const at = clock.now()
+        // 只看这一根和前两根：更早的价不是「现在」的价。
+        const start = at - NEAR_BARS * span
+        const bars = await feed.getBars({
+          symbol: instrument,
+          interval: finest,
+          start,
+          end: at,
+          limit: NEAR_BARS + 1,
+          signal: abort.signal,
+        })
+        if (abort.signal.aborted) return
+        stop()
+        onSeen(bars.at(-1) ?? null)
+      } catch (error) {
+        if (!abort.signal.aborted) onFail(error instanceof Error ? error.message : String(error))
+      } finally {
+        busy = false
+      }
+    }
+    const stop = clock.every(SEED_RETRY_MS, () => void ask())
+    void ask()
+    return () => {
+      abort.abort()
+      stop()
+    }
   }
   return {
     current: () => scope.replays.current(),
@@ -121,39 +170,88 @@ export function createReplayPort(
       if (at === undefined || !history) return 'tick'
       return replayTradesGap([history], history.product, instrument, at, scope.clock.now()) ? 'bar' : 'tick'
     },
-    tape: (session, instrument, onPrints, onState) => {
+    tape: (session, instrument, onPrints, onState, after) => {
+      const source = follow(session, instrument)
+      if (!source?.feed.getTrades) {
+        onState({ state: 'none' })
+        return () => {}
+      }
       let started = false
-      const stopSeed = seed(session, instrument, ({ time, price }) => {
-        if (!started) onPrints([{ id: 'seen', time, price, amount: 0, side: 'unknown', reference: true }])
+      const stopSeed = seed(session, instrument, (seen) => {
+        if (seen && !started)
+          onPrints([{ id: 'seen', time: seen.time, price: seen.close, amount: 0, side: 'unknown', reference: true }])
       })
-      const stop = feedOf(session, instrument)?.subscribeTrades?.(
-        { symbol: instrument, every: true },
-        (trades) => {
-          started = true
-          onPrints(trades.map(toRaw))
+      const stop = followTrades(
+        source,
+        { symbol: instrument, after },
+        {
+          onItems: (trades, through) => {
+            started ||= trades.length > 0
+            onPrints(trades.map(toRaw), through)
+          },
+          onState: (state) => onState(stateOf(state)),
         },
-        (live, message) => onState?.(live ? (message === undefined ? null : { state: 'behind' }) : failed(message)),
       )
       return () => {
         stopSeed()
-        stop?.()
+        stop()
       }
     },
-    bars: (session, instrument, onBars, onState) => {
+    bars: (session, instrument, onBars, onState, after) => {
+      const source = follow(session, instrument)
       const finest = historyOf(instrument)?.finest
-      const feed = feedOf(session, instrument)
-      if (!finest || !feed) return () => {}
+      const span = finest === undefined ? null : frameMs(finest)
+      if (!source || !finest || span === null) {
+        onState({ state: 'none' })
+        return () => {}
+      }
       let started = false
-      const stopSeed = seed(session, instrument, ({ time, price, volume }) => {
-        const flat = { open: price, high: price, low: price, close: price, volume }
-        if (!started) onBars([{ time, end: time, ...flat, reference: true }])
-      })
-      const closed = closedBars(finest, (bars) => {
-        started = true
-        onBars(bars)
-      })
-      const stop = feed.subscribeBars({ symbol: instrument, interval: finest, every: true }, closed, (live, message) =>
-        onState?.(live ? (message === undefined ? null : { state: 'none' }) : failed(message)),
+      let feed: FollowState = 'loading'
+      /** 开始收的那一刻有没有 K 线，问到了没有。 */
+      let seen: ReplayFeedState = { state: 'loading' }
+      /** 见到的最后一根的收盘、已经交到哪一刻：隔得太远就是这里没有 K 线。 */
+      let newest = -Infinity
+      let through = after
+      const tell = () => {
+        const now = stateOf(feed)
+        if (now?.state === 'failed' || now?.state === 'loading' || now?.state === 'behind') onState(now)
+        else if (through - newest <= NEAR_BARS * span) onState(null)
+        else onState(seen ?? { state: 'none' })
+      }
+      const stopSeed = seed(
+        session,
+        instrument,
+        (bar) => {
+          seen = null
+          if (bar) {
+            newest = Math.max(newest, bar.time + span)
+            const { time, close, volume } = bar
+            if (!started)
+              onBars([{ time, end: time, open: close, high: close, low: close, close, volume, reference: true }])
+          }
+          tell()
+        },
+        (reason) => {
+          seen = { state: 'failed', detail: reason }
+          tell()
+        },
+      )
+      const stop = followBars(
+        source,
+        { symbol: instrument, interval: finest, after },
+        {
+          onItems: (bars, to) => {
+            started ||= bars.length > 0
+            newest = Math.max(newest, bars.at(-1)?.end ?? newest)
+            through = to
+            onBars(bars, to)
+            tell()
+          },
+          onState: (state) => {
+            feed = state
+            tell()
+          },
+        },
       )
       return () => {
         stopSeed()
@@ -163,10 +261,8 @@ export function createReplayPort(
   }
 }
 
-const failed = (message: Text | undefined): ReplayFeedState => ({
-  state: 'failed',
-  detail: message === undefined ? '' : textOf(message),
-})
+const stateOf = (state: FollowState): ReplayFeedState =>
+  state === null ? null : typeof state === 'string' ? { state } : { state: 'failed', detail: textOf(state.failed) }
 
 const decimal = (value: number) => new D(value).toFixed()
 
@@ -223,14 +319,21 @@ export function watchPrices(port: ReplayPort, instruments: readonly string[], on
     })
   }
   const attach = () => {
-    const now = port.current()?.session ?? null
+    const current = port.current()
+    const now = current?.session ?? null
     if (now === session) return
     for (const stop of stops) stop()
     stops = []
     session = now
-    if (now !== null)
+    if (current !== null)
       stops = instruments.map((instrument) =>
-        port.fidelity(now, instrument) === 'bar' ? port.bars(now, instrument, poke) : port.tape(now, instrument, poke),
+        port[port.fidelity(current.session, instrument) === 'bar' ? 'bars' : 'tape'](
+          current.session,
+          instrument,
+          poke,
+          () => {},
+          current.time,
+        ),
       )
     poke()
   }

@@ -18,7 +18,7 @@ TradingView、NinjaTrader、NautilusTrader 用开高低收的路径估算盘中�
   连接器截逐笔（`withHistoryReplay` 的 `tradesFrom`）和回放场所定口径（`replayTradesGap`）读同一张表，不会一个说有、一个说没有。
   前端从 `src/connections/sources/sources.ts` 的 `replaySourceFor` 取得回放数据源；服务端的 `ReplayPort` 实现在 `packages/service/src/trading/venues.ts`。两端按同一数据源能力声明判定逐笔覆盖，网关读取 `ReplayPort.fidelity`。
 - **估算不造逐笔**：服务不吐「合成逐笔」，磁带、足迹、成交量分布照旧只有真实成交（[0005](./0005-no-fake-data.md)）。
-  回放来源多一路 `ReplayPort.bars`：订最细周期的回放 K 线，只往下交已经收盘的（`closedBars`：后一根出现了才交前一根），只进撮合，不进任何面板。
+  回放来源多一路 `ReplayPort.bars`：最细周期的 K 线，只往下交已经收盘的（`packages/market/src/history-follow.ts` 的 `followBars`），只进撮合，不进任何面板。
 - **估算规则**写在 `packages/execution/src/matching.ts` 的后半（`matchBar`），逐条有手算的单测：
   - 路径：开盘价离最高价更近走 开→高→低→收，否则 开→低→高→收（TradingView Broker emulator、NinjaTrader、NautilusTrader）；一根的量平分给四个点，余数给收盘点（NautilusTrader）。
   - 提交时正在走的那一根整根不参与（它在提交以前走过哪些价不知道）；市价按下一根的开盘价。
@@ -52,9 +52,17 @@ TradingView、NinjaTrader、NautilusTrader 用开高低收的路径估算盘中�
 
 - **`ReplayHistory.stored`**：现取赶不上回放的数据源（OKX）写出本机逐笔存档（#1786）里一笔不缺的那一段，`replayTradesGap` 只在那一段里说有逐笔。
   别处是 `bar`。`TradeArchive.kept()` 给最新一段；没在录的品种没有。两端仍然读同一张表。逐笔面板不看它，照旧现取。
-- **撮合用的订阅一笔不跳**（`Every`，`packages/market/src/wire/source.ts`）：回放走得多快都从订阅那一刻补齐，界面用的订阅不变。
+- **每个回放账户记「已撮合到哪一刻」**（`ReplayMeta.matchedTo`，按品种）：撮合只吃（这一刻，当下的回放时刻] 之间、按时间先后、一笔一根不缺的行情，
+  吃完才往前推，跟那一批成交一起写进台账。撮合读行情只有 `history-follow.ts` 这一条路，界面用的订阅不变。由它得出：
+  - 取数是异步的，交的时候按当下的回放时刻截；暂停、换周期以后才取回来的，多出来的留着，回放走到再交。
+  - 取失败、没取完，这一刻不动，下次从这里接着取；退出、刷新再继续，从存着的这一刻接着撮合，中间那段补上；没有挂单就从当下起，不去取中间那段。
+  - 接回来的单只吃它挂上去（或最后一次改价）以后的行情；退出时正走到一半的那根 K 线收盘后整根撮合，只对在它开始前就挂着的单。触发过还没成交的记在单上（`Order.triggered`）。
+  - 放着的时候撮合比画面晚一拍（100 毫秒，`ReplaySessionClock.settled`）：点暂停的消息到服务之前服务还在往前推算，不晚这一拍就会成交在停住以后。
+- **第一次取数没回来前不收单**（`loading`）：还不知道有没有数据，明说「正在取」。
 - **行情的状态交给场所**（`ReplayFeedState`）：没有数据、取不到时 `submit` 当场拒并说怎么办，已挂的单不撤；落后时照收，界面写明。
 - **开户那一刻先有参考价**（`reference`）：图上看到的那个价，只当最新价，不撮合。
 - **页面刷新、关掉时结束这一段**（`pagehide`）：以前服务留着停住的时钟，账户看着还能下单，单子却再也不会撮合；现在按「退出了回放」暂停，能继续。
+  从浏览器的前进后退缓存里回来时是同一段，网关照「继续」自动接回；接不回来就解开绑定，显示成暂停着的。
+- **选日期的标注和开户用同一个判断**（`replayTradesGap`），算上存档截止的时刻。
 - TradingView 官方只写了市价单「with execution at the price you see」、暂停时不能交易（博客 Back to trade with Bar Replay，2026-12-26 读），
   没写限价、止损怎么撮合；市价单按下一根 1 分钟线的开盘价，就是看到的价。暂停时我们照收，说明回放往前走才会成交。

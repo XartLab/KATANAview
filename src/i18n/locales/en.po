@@ -3255,6 +3255,11 @@ msgid "ledger.backup.badSnapshot"
 msgstr "accountSnapshots has an invalid snapshot: {id}"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badActiveFrom"
+msgstr "activeFrom must be a time"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.agent"
 msgstr "Agent"
@@ -4774,6 +4779,11 @@ msgstr "replay must be an object"
 #: packages/ledger/src/actions.ts
 msgid "ledger.replay.badEndedAt"
 msgstr "replay.endedAt must be a time or null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.replay.badMatchedTo"
+msgstr "replay.matchedTo must map symbols to times"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10729,11 +10739,13 @@ msgid "ledger.account.replayByAdapter"
 msgstr "Replay trading settings are recorded on the replay account by the adapter only"
 
 #. js-lingui-explicit-id
+#: packages/market/src/history-follow.ts
 #: packages/market/src/history-replay.ts
 msgid "market.replay.barsFailed"
 msgstr "Failed to fetch candles for replay: {reason}"
 
 #. js-lingui-explicit-id
+#: packages/market/src/history-follow.ts
 #: packages/market/src/history-replay.ts
 msgid "market.replay.tradesFailed"
 msgstr "Failed to fetch trades for replay: {reason}"
@@ -10748,11 +10760,6 @@ msgstr "The replay has ended"
 #: packages/execution/src/gateway.ts
 msgid "execution.ended.replayEarlier"
 msgstr "The replay time is earlier than the last moment recorded for this account ({time}), so it cannot be continued"
-
-#. js-lingui-explicit-id
-#: packages/market/src/history-replay.ts
-msgid "market.replay.noBars"
-msgstr "There are no bars at the replay time"
 
 #: src/workspace/store.ts
 msgid "回放模板满了（最多 {limit, plural, other {# 个}}），先删几个"
@@ -18244,9 +18251,9 @@ msgid "正在取这一天的票…"
 msgstr "Loading stocks for this day…"
 
 #. js-lingui-explicit-id
-#: packages/market/src/history-replay.ts
-msgid "market.replay.catchingUp"
-msgstr "Loading trades, not yet caught up with the replay time"
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.replayDataLoading"
+msgstr "Still loading trade data for this period, so it isn't known yet whether the order can fill. Place it once the data is in"
 
 #: src/connections/service/engine-process.ts
 msgid "正在启动网关"

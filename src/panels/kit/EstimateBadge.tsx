@@ -41,7 +41,12 @@ export function ReplayFeedTag() {
   if (!feed) return null
   return (
     <Tag className="kc-rt-feed">
-      {{ behind: () => t`撮合还没跟上`, none: () => t`没有成交数据`, failed: () => t`成交数据取不到` }[feed.state]()}
+      {{
+        loading: () => t`正在取数据`,
+        behind: () => t`撮合还没跟上`,
+        none: () => t`没有成交数据`,
+        failed: () => t`成交数据取不到`,
+      }[feed.state]()}
     </Tag>
   )
 }
@@ -53,7 +58,8 @@ export function ReplayFeedNote() {
   if (!feed) return null
   const detail = feed.state === 'failed' ? feed.detail : ''
   const text = {
-    behind: () => t`正在取逐笔，撮合还没跟上回放时刻：先暂停等一会儿，或放慢速度，挂单会按时间先后补上成交。`,
+    loading: () => t`正在取这一段的成交数据，取到了才能下单。`,
+    behind: () => t`正在取成交数据，撮合还没跟上回放时刻：先暂停等一会儿，或放慢速度，挂单会按时间先后补上成交。`,
     none: () => t`这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段。`,
     failed: () => t`这段的成交数据取不到，单不会成交：${detail}。检查网络，取到了会自动恢复。`,
   }[feed.state]()

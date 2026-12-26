@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { now as clockNow } from '../../connections/clock'
 import { useNow } from '../../ui/use-now'
-import { paperMarketFor, ticketLot, ticketReadOnly } from './paper-instrument'
+import { paperMarketFor, ticketReadOnly } from './paper-instrument'
 import { nextAuction, sessionOf } from '@katanaview/market/rules'
 import { useTradeQuote } from '../../connections/sources/trade-quote'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
@@ -23,7 +23,6 @@ import {
   parseDec,
   type Account,
   type Dec,
-  type InstrumentSpec,
   type OrderType,
   type Side,
   type TriggerPxType,

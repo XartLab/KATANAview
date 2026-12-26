@@ -15,6 +15,10 @@ msgstr " · Sticky"
 msgid "—（还没到）"
 msgstr "— (not yet)"
 
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "、"
+msgstr ", "
+
 #: src/panels/chart/indicators/studies.ts
 #: src/panels/chart/timeframe/go-to.ts
 msgid "；"
@@ -377,6 +381,10 @@ msgstr "No bars between {span}"
 #: src/panels/chart/timeframe/go-to.ts
 msgid "{span} 在图上最早一根之前：{0}"
 msgstr "{span} is before the earliest bar on the chart: {0}"
+
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "{start} 到 {end}"
+msgstr "{start} to {end}"
 
 #: src/panels/chart/chart-ask.ts
 msgid "{start} 开（{tag}）"
@@ -7656,6 +7664,10 @@ msgstr "Data starts at {first}. This symbol’s trades are not stored on this co
 msgid "数据从 {first} 起。能撮合的逐笔从 {trades} 起；更早的起点图照常回放，回放交易按 {finest} K 线估算。"
 msgstr "Data starts at {first}. Trades that orders can fill against start at {trades}. Earlier starts still replay the chart, and replay trading estimates fills from {finest} bars."
 
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "数据从 {first} 起。能撮合的逐笔只有 {spans}；别的起点图照常回放，回放交易按 {finest} K 线估算。"
+msgstr "Data starts {first}. Trades for fills cover only {spans}. From any other start the chart replays as usual and replay trading is estimated from {finest} bars."
+
 #: src/panels/chart/symbol-info.ts
 msgid "数据源"
 msgstr "Data source"
@@ -9858,6 +9870,10 @@ msgstr "Color of the price line and the last price label on the price scale; lea
 msgctxt "tooltip"
 msgid "现价线的线型；上面的「商品代码」选了「线形图」才看得到"
 msgstr "Line style of the price line; only visible when Symbol above includes Line"
+
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "现在"
+msgstr "Now"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts

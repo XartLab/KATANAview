@@ -1,4 +1,4 @@
 project: market
 kind: Fixed
-body: '**Orders fill when you replay real OKX history.** Fills use recorded trades where this computer has them and are estimated from bars elsewhere, and the account says which. Where there is no data, the order is refused at once with a way forward instead of waiting forever'
+body: '**Orders fill when you replay real OKX history.** Fills use recorded trades where this computer has them and are estimated from bars elsewhere, and the account says which. Where there is no data, the order is refused at once with a way forward instead of waiting forever. Pausing, leaving and resuming, or a failed download no longer skips a fill or fills ahead of the replay'
 time: 2026-12-26T21:55:00+08:00

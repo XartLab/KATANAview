@@ -135,9 +135,10 @@ export type RawBar = {
 export type ReplayFidelity = 'tick' | 'bar'
 
 /**
- * 撮合用的行情现在怎么样（null 是跟得上）：none 回放时刻这里没有成交数据；failed 取不到，detail 是原因；behind 逐笔还在取、落后于回放时刻。
+ * 撮合用的行情现在怎么样（null 是跟得上）：loading 第一次取数还没回来、不知道有没有；none 回放时刻这里没有成交数据；
+ * failed 取不到，detail 是原因；behind 还在取、落后于回放时刻。
  */
-export type ReplayFeedState = { state: 'none' | 'behind' } | { state: 'failed'; detail: string } | null
+export type ReplayFeedState = { state: 'loading' | 'none' | 'behind' } | { state: 'failed'; detail: string } | null
 
 /**
  * 回放场所向外要的东西：现在回放到哪一刻、回放变了通知我、某品种这一段回放能按什么撮合、回放到的逐笔成交或已收盘的 K 线。
@@ -150,22 +151,24 @@ export type ReplayPort = {
   subscribe: (listener: () => void) => () => void
   /** 第 session 段回放里某品种在回放到的这一刻有没有逐笔：有是 tick，没有（数据源取不到这么早的）是 bar。 */
   fidelity: (session: number, instrument: string) => ReplayFidelity
-  /** 第 session 段回放里某品种回放到的逐笔成交：按批推，批内升序，从订阅那一刻起不重不漏。返回取消订阅函数。 */
+  /**
+   * 第 session 段回放里某品种的逐笔成交：交 (after, 当下的回放时刻] 之间的，按批推，批内升序，不重不漏。
+   * through 是这一批以后已经交到哪一刻（这一批可以是空的）；只有参考价的那一批不给。返回取消订阅函数。
+   */
   tape: (
     session: number,
     instrument: string,
-    onPrints: (prints: RawPrint[]) => void,
-    onState?: (state: ReplayFeedState) => void,
+    onPrints: (prints: RawPrint[], through?: number) => void,
+    onState: (state: ReplayFeedState) => void,
+    after: number,
   ) => () => void
-  /**
-   * 第 session 段回放里某品种回放到的已收盘的最细 K 线（按 K 线估算用）：只推收盘不晚于回放时刻的，按批推，批内升序，
-   * 从订阅那一刻起不重不漏。返回取消订阅函数。
-   */
+  /** 同 tape，交的是已收盘的最细 K 线（按 K 线估算用）：收盘时刻在 (after, 当下的回放时刻] 之间的。 */
   bars: (
     session: number,
     instrument: string,
-    onBars: (bars: RawBar[]) => void,
-    onState?: (state: ReplayFeedState) => void,
+    onBars: (bars: RawBar[], through?: number) => void,
+    onState: (state: ReplayFeedState) => void,
+    after: number,
   ) => () => void
 }
 
@@ -234,6 +237,10 @@ export type VenueRestoreIn = VenueOrderIn & {
   /** 集合竞价单（#3044）：已经顺延了几次（过程里 deferred 的条数），从哪一刻起算它等的下一次（最后一次顺延或下单的时刻）。 */
   deferrals?: number
   auctionSince?: number
+  /** 从哪一刻之后的行情起撮合它（下单、最后一次改价的时刻）：接回来补退出期间的行情时，早于它的不吃。只有回放给。 */
+  activeFrom?: number
+  /** 已经触发过、还没成交完。 */
+  triggered?: true
   /** 接回时判断不了是不是只减仓（顶层的单，找不到下单意图）：false。接回的调用方据此不接、撤掉（#3047 评审）。 */
   reduceOnlyKnown?: boolean
 }
@@ -268,6 +275,10 @@ export type VenueOrderChange = {
   triggerPxType?: TriggerPxType
   /** 交易所给的委托号（场所收到交易所的回执时带上）。 */
   exchangeOrderId?: string
+  /** 改价以后重新排队的时刻（只有回放给，见 Order.activeFrom）。 */
+  activeFrom?: number
+  /** 触发了、还没成交完。 */
+  triggered?: true
   /** 场所把这张单顺延了一次（#3044）：原因，记进委托的过程（deferred）。 */
   deferred?: string
 }

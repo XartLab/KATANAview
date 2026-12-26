@@ -1905,8 +1905,16 @@ msgid "正在取品种目录"
 msgstr "正在取品种目录"
 
 #: src/panels/kit/EstimateBadge.tsx
-msgid "正在取逐笔，撮合还没跟上回放时刻：先暂停等一会儿，或放慢速度，挂单会按时间先后补上成交。"
-msgstr "正在取逐笔，撮合还没跟上回放时刻：先暂停等一会儿，或放慢速度，挂单会按时间先后补上成交。"
+msgid "正在取成交数据，撮合还没跟上回放时刻：先暂停等一会儿，或放慢速度，挂单会按时间先后补上成交。"
+msgstr "正在取成交数据，撮合还没跟上回放时刻：先暂停等一会儿，或放慢速度，挂单会按时间先后补上成交。"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "正在取数据"
+msgstr "正在取数据"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "正在取这一段的成交数据，取到了才能下单。"
+msgstr "正在取这一段的成交数据，取到了才能下单。"
 
 #: src/panels/kit/order/recorded-text.ts
 msgid "正在补 {from} 到 {to} 的逐笔成交，补完自动画上"

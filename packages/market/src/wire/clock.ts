@@ -21,13 +21,19 @@ export function replayTime(replay: ReplayClockState, wall: number): number {
 /** 回放时最勤的定时：一步一步走时 K 线要及时跟上（实时行情的 250ms 太慢，每秒 10 步时会一次跳好几步）。 */
 export const REPLAY_TICK_MS = 100
 
+/**
+ * 一段回放的时钟。settled 是界面这时肯定也走到了的那一刻：界面点暂停时停在它自己那一刻，消息到服务之前服务还在往前推算，
+ * 所以放着时晚一拍（REPLAY_TICK_MS）；停着就是 now。收不回来的事（撮合）按它算，不会算到停住以后去。
+ */
+export type ReplaySessionClock = ServiceClock & { settled(): number }
+
 /** 服务里的回放段：参数由前端经 replay.set 同步（rev 单调，只收更大的），每段一个时钟，同一段总是同一个对象。 */
 export type ReplayRegistry = {
   /** 收下这份参数；rev 不比已有的大就忽略，返回是否收下。 */
   set(params: ReplayClockParams): boolean
   end(session: number): void
   /** 这一段回放的时钟（读的总是最新参数）；没有这一段返回 null。 */
-  clockFor(session: number): ServiceClock | null
+  clockFor(session: number): ReplaySessionClock | null
   /**
    * 现在的这一段回放：最近一次收下参数的那一段（界面同一时刻只有一段回放在放），连同它回放到的时刻；它结束了、被挤掉了是 null。
    * 服务里的回放场所（交易，决策记录 0029）据此知道「现在在回放哪一段」。
@@ -43,8 +49,10 @@ export type ReplayRegistry = {
  * （手动拨的测试时钟没有定时，不跑这一遍就永远不推）。
  */
 export function createReplayRegistry(base: ServiceClock, keep = 8): ReplayRegistry {
-  type Entry = { params: ReplayClockParams; clock: ServiceClock; ticks: Set<() => void> }
+  type Entry = { params: ReplayClockParams; clock: ReplaySessionClock; ticks: Set<() => void> }
   const sessions = new Map<number, Entry>()
+  /** 最近结束的一段：页面从前进后退缓存里回来时还是它，图表的订阅手里还拿着它的时钟，要接着用同一个。 */
+  let ended: { session: number; entry: Entry } | null = null
   const listeners = new Set<() => void>()
   let latest: number | null = null
   const notify = () => {
@@ -69,11 +77,18 @@ export function createReplayRegistry(base: ServiceClock, keep = 8): ReplayRegist
         for (const tick of new Set(known.ticks)) tick()
         return true
       }
-      const entry: Entry = {
+      const back = ended?.session === params.session ? ended.entry : null
+      if (back) back.params = params
+      const entry: Entry = back ?? {
         params,
         ticks: new Set(),
         clock: {
           now: () => replayTime(entry.params, base.now()),
+          settled: () =>
+            replayTime(
+              entry.params,
+              Math.max(entry.params.wall, base.now() - (entry.params.playing ? REPLAY_TICK_MS : 0)),
+            ),
           every: (ms, tick) => {
             // 各登记各的：同一个函数登记两次，取消一个不影响另一个。
             const mine = () => tick()
@@ -89,11 +104,16 @@ export function createReplayRegistry(base: ServiceClock, keep = 8): ReplayRegist
       sessions.set(params.session, entry)
       while (sessions.size > keep) sessions.delete(sessions.keys().next().value as number)
       latest = params.session
+      ended = null
       notify()
+      for (const tick of new Set(entry.ticks)) tick()
       return true
     },
     end(session) {
-      if (!sessions.delete(session)) return
+      const entry = sessions.get(session)
+      if (!entry) return
+      sessions.delete(session)
+      ended = { session, entry }
       if (latest === session) latest = null
       notify()
     },

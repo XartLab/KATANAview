@@ -780,9 +780,11 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
     // OKX 文档写它只有最近 3 个月（2026-10 记忆，待核对官方文档），更早的回放里没有逐笔、明说原因。
     replay(clock): ServedSource {
       const now = () => Date.now()
+      const history = cachedHistory(withResample(feed(now), { native: () => NATIVE_FRAMES }))
       return {
+        history,
         feed: {
-          ...withHistoryReplay(cachedHistory(withResample(feed(now), { native: () => NATIVE_FRAMES })), clock, {
+          ...withHistoryReplay(history, clock, {
             finest: () => REPLAY_HISTORY[0].finest,
             tradesFrom: () => ({ time: Date.now() - HISTORY_TRADES_WINDOW_MS, text: REPLAY_HISTORY[0].text }),
           }),
