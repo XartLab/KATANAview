@@ -10,7 +10,7 @@ import {
 } from '@katana-ui/react/blocks'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { useMemo, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../../hotkeys/match'
 import { textOf } from '../../../i18n/text'
 import { useDisplayZone } from '../../../time/use-display-zone'
@@ -133,6 +133,9 @@ const toGridColumn = <Row extends object>(column: DataColumn<Row>): GridColumn<R
   csvHeader: column.csvHeader,
 })
 
+/** 数字列自动加宽的上限（px）。 */
+const MAX_FIT_WIDTH = 480
+
 const ACTION_IDS = {
   copy: 'table.copy',
   save: 'table.save',
@@ -184,6 +187,9 @@ export function DataTable<Row extends object>({
   const specs = (fixedLayout ? columnSpecs : ctx.spec.columns) ?? []
   const resolved = resolveColumns(columnSpecs ?? ctx.spec.columns, fixedLayout ? [] : ctx.instance.config.columns)
   const fixedIds = new Set((columnSpecs ?? specs).filter((spec) => spec.fixed).map((spec) => spec.id))
+  // 数字列（右对齐）放不下就加宽：量格子里实际的字（scrollWidth 比 clientWidth 宽就是被截了），把列宽写进列设置（同拖宽），
+  // 表自己横向滚动。用户拖窄、数字写长了都不截头几位。量的是 DOM，不调列的 text()（有的列取值会去拉行情）。
+  const measure = useRef<HTMLDivElement>(null)
   const layout: GridColumnLayout[] = resolved.map((column) => {
     const spec = specs.find((item) => item.id === column.id)
     return {
@@ -192,6 +198,37 @@ export function DataTable<Row extends object>({
       align: spec?.align === 'right' ? 'end' : 'start',
       fixed: fixedIds.has(column.id),
     }
+  })
+
+  useLayoutEffect(() => {
+    const rowsEl = measure.current?.querySelectorAll<HTMLElement>('.kc-dt-row')
+    if (!rowsEl || fixedLayout) return
+    const shown = layout.filter((column) => column.visible)
+    const wanted = new Map<string, number>()
+    let ruler: CanvasRenderingContext2D | null = null
+    for (const row of rowsEl)
+      row.querySelectorAll<HTMLElement>('.kc-dt-cell').forEach((cell, index) => {
+        const column = shown[index]
+        if (!column || cell.scrollWidth <= cell.clientWidth + 1) return
+        // 要的宽度只由格子里的字决定（量字、不量格子），同一段字算出同一个数：写进列宽一次就稳定，不会越加越宽
+        const style = getComputedStyle(cell)
+        const pad = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+        const font = (ruler ??= document.createElement('canvas').getContext('2d'))
+        if (!font) return
+        font.font = style.font
+        // 量字估一个宽度，再用格子实际溢出的量兜底（字体、字重、字距量不准的时候）；列宽封顶，不会无止境地加
+        const need = Math.min(
+          MAX_FIT_WIDTH,
+          Math.ceil(
+            Math.max(
+              font.measureText(cell.textContent ?? '').width + pad + 4,
+              (column.width ?? cell.clientWidth) + cell.scrollWidth - cell.clientWidth,
+            ),
+          ),
+        )
+        if (need > (column.width ?? 0) && need > (wanted.get(column.id) ?? 0)) wanted.set(column.id, need)
+      })
+    for (const [id, width] of wanted) ctx.dispatch({ type: 'column', id, width })
   })
 
   const resetColumns = () => {
@@ -225,39 +262,41 @@ export function DataTable<Row extends object>({
 
   return (
     <DataGridHostProvider value={gridHost}>
-      <DataGrid
-        columns={gridColumns}
-        layout={layout}
-        rows={rows}
-        rowId={rowId}
-        label={label}
-        sort={sort}
-        sortRemovable={defaultSort === ''}
-        onSortChange={(next) => ctx.dispatch({ type: 'set', key: sortKey, value: formatSort(next) })}
-        onResize={fixedLayout ? undefined : (id, width) => ctx.dispatch({ type: 'column', id, width })}
-        onResetColumns={fixedLayout ? undefined : resetColumns}
-        onOpen={onOpen}
-        restoreRow={restoreRow}
-        isOpened={isOpened}
-        rowClass={rowClass}
-        menu={menu as ((rows: Row[]) => readonly GridMenuEntry[]) | undefined}
-        extrasFirst={extrasFirst}
-        menuTail={menuTail}
-        panelMenu={panelMenu}
-        rowInfo={rowInfo}
-        askText={askText}
-        exportName={exportName}
-        onExport={downloadText}
-        foot={foot}
-        presorted={presorted}
-        rowTree={rowTree}
-        live={live}
-        // 台账表先不收列：按声明顺序收会最先收走「操作」（平仓按钮），看不见平仓比截半列更糟；各表的列优先级另做（#2277）。
-        collapseColumns={false}
-        timeZone={zone}
-        sortLocale="zh-CN"
-        classNames={HOOKS}
-      />
+      <div ref={measure} style={{ display: 'contents' }}>
+        <DataGrid
+          columns={gridColumns}
+          layout={layout}
+          rows={rows}
+          rowId={rowId}
+          label={label}
+          sort={sort}
+          sortRemovable={defaultSort === ''}
+          onSortChange={(next) => ctx.dispatch({ type: 'set', key: sortKey, value: formatSort(next) })}
+          onResize={fixedLayout ? undefined : (id, width) => ctx.dispatch({ type: 'column', id, width })}
+          onResetColumns={fixedLayout ? undefined : resetColumns}
+          onOpen={onOpen}
+          restoreRow={restoreRow}
+          isOpened={isOpened}
+          rowClass={rowClass}
+          menu={menu as ((rows: Row[]) => readonly GridMenuEntry[]) | undefined}
+          extrasFirst={extrasFirst}
+          menuTail={menuTail}
+          panelMenu={panelMenu}
+          rowInfo={rowInfo}
+          askText={askText}
+          exportName={exportName}
+          onExport={downloadText}
+          foot={foot}
+          presorted={presorted}
+          rowTree={rowTree}
+          live={live}
+          // 台账表先不收列：按声明顺序收会最先收走「操作」（平仓按钮），看不见平仓比截半列更糟；各表的列优先级另做（#2277）。
+          collapseColumns={false}
+          timeZone={zone}
+          sortLocale="zh-CN"
+          classNames={HOOKS}
+        />
+      </div>
     </DataGridHostProvider>
   )
 }

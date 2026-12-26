@@ -262,7 +262,7 @@ export function mergeFills(
 ): { head: MergedFill; children: MergedFill[] }[] {
   const groups = new Map<string, (typeof fills)[number][]>()
   for (const fill of fills) {
-    const key = fill.trade?.orderId ? `o:${fill.trade.orderId}` : `t:${fill.id}`
+    const key = fill.trade?.orderId ? `o:${fill.trade.accountId}:${fill.trade.orderId}` : `t:${fill.id}`
     const list = groups.get(key)
     if (list) list.push(fill)
     else groups.set(key, [fill])

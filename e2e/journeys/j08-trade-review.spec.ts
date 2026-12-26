@@ -70,6 +70,39 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
     await expect(trips.getByRole('row', { name: /^委托/ })).toHaveCount(2)
     await trips.getByRole('row', { name: /^委托/ }).first().click()
     await expect(trips.getByRole('row', { name: /^成交/ })).toHaveCount(1)
+    // 窄栏：数字列任何宽度都不许把数字截掉（格子里的字比格子宽就是截了）；毛盈亏 − 手续费 = 净盈亏在显示的位数上对得上
+    const clipped = (table: ReturnType<typeof journal.getByRole>) =>
+      table.evaluate((el) =>
+        [...el.querySelectorAll<HTMLElement>('.kc-dt-cell.is-end')]
+          .filter((cell) => cell.scrollWidth > cell.clientWidth + 1)
+          .map((cell) => cell.textContent),
+      )
+    const amounts = await trips.evaluate((el) => {
+      const heads = [...el.querySelectorAll('[role="columnheader"]')].map((head) => head.textContent ?? '')
+      const row = [...el.querySelectorAll('[role="row"]')].find((item) => item.textContent?.includes('SIM1USDT.P'))
+      const cells = [...(row?.querySelectorAll('[role="gridcell"]') ?? [])].map((cell) => cell.textContent ?? '')
+      const at = (name: string) =>
+        Number(cells[heads.findIndex((head) => head.includes(name))]?.replace(/[^\d.+−-]/g, '').replace('−', '-'))
+      return { gross: at('毛盈亏'), fee: at('手续费'), net: at('净盈亏') }
+    })
+    expect(Math.abs(amounts.gross - amounts.fee - amounts.net)).toBeLessThan(0.0101)
+    // 把手续费列拖到最窄：格子放不下数字，表要把它加宽回来，不能留着截掉的数字
+    const handle = trips.getByRole('separator', { name: '调整「手续费」列宽' })
+    await handle.scrollIntoViewIfNeeded()
+    const box = await handle.boundingBox()
+    if (!box) throw new Error('找不到手续费列的拖宽手柄')
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x - 300, box.y + box.height / 2, { steps: 6 })
+    await page.mouse.up()
+    await expect.poll(() => clipped(trips)).toEqual([])
+    await page.setViewportSize({ width: 800, height: 700 })
+    await expect.poll(() => clipped(trips)).toEqual([])
+    for (const name of ['委托', '成交']) {
+      await journal.getByRole('button', { name, exact: true }).click()
+      expect(await clipped(journal.getByRole('treegrid').or(journal.getByRole('grid')).first())).toEqual([])
+    }
+    await journal.getByRole('button', { name: '交易', exact: true }).click()
     await trip.click({ button: 'right' })
     await page.getByRole('menuitem', { name: '打开复盘页' }).click()
     await expect(journal.getByRole('heading', { name: /^SIM1USDT\.P · 多/ })).toBeVisible()

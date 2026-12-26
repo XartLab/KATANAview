@@ -15,6 +15,7 @@ import {
   tickPlaces,
 } from './format.ts'
 import { dec } from './num.ts'
+import { formatFeeAmount, reconcileNet } from './format.ts'
 import { BTC_PERP } from './test-data.ts'
 import type { InstrumentSpec } from './types.ts'
 
@@ -125,5 +126,30 @@ describe('从品种规格取位数', () => {
     expect(placesFor(s)).toEqual({ price: 1, qty: 3 })
     expect(placesFor(s, 2)).toEqual({ price: 2, qty: 3 })
     expect(placesFor(undefined, 2)).toEqual({ price: 2, qty: null })
+  })
+})
+
+describe('手续费金额：2 位小数，小于 0.01 的给 4 位有效数字', () => {
+  it('不拖一长串小数，也不把小额写成 0.00', () => {
+    expect(formatFeeAmount('148.40524188')).toBe('148.41')
+    expect(formatFeeAmount('1234567.891')).toBe('1,234,567.89')
+    expect(formatFeeAmount('0.0024150')).toBe('0.002415')
+    expect(formatFeeAmount('0.00494441')).toBe('0.004944')
+    expect(formatFeeAmount('0.5')).toBe('0.50')
+    expect(formatFeeAmount('0')).toBe('0')
+  })
+})
+
+describe('毛盈亏 − 手续费 = 净盈亏：显示的位数上也对得上', () => {
+  it('取整后对得上就不提示', () => {
+    expect(reconcileNet('13.52', '0.9782215', '12.5417785', 'USDT')).toBeNull()
+  })
+  it('取整后差 0.01：以净盈亏为准，返回显示出来的三个数和差', () => {
+    expect(reconcileNet('10.004', '0.006', '9.998', 'USDT')).toEqual({
+      gross: '10.00',
+      fee: '0.006',
+      net: '10.00',
+      diff: '0.01',
+    })
   })
 })

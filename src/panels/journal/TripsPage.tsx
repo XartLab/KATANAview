@@ -90,13 +90,16 @@ export function TripsPage({
     // 只在挂上来时认一次
     // oxlint-disable-next-line react/exhaustive-deps
   }, [])
-  const instrumentOf = (tripId: string) => tripById.get(tripId)?.instrument ?? ''
+  const tripOf = (tripId: string) => {
+    const trip = tripById.get(tripId)
+    return { instrument: trip?.instrument ?? '', direction: trip?.direction ?? 'long' }
+  }
   const treeColumns = useMemo(
-    () => tripTreeColumns(columns, places, instrumentOf),
+    () => tripTreeColumns(columns, places, tripOf),
     // oxlint-disable-next-line react/exhaustive-deps
     [columns, places, tripById],
   )
-  const focusId = focusedTripId(ctx.settings.focus, rows)
+  const focusId = focusedTripId(ctx.settings.focus, rows, trades)
   const [openTrips, setOpenTrips] = useState<ReadonlySet<string>>(() => new Set(focusId ? [focusId] : []))
   const [openOrders, setOpenOrders] = useState<ReadonlySet<string>>(new Set())
   const ordersOf = (tripId: string): OrderGroup[] => {
@@ -152,7 +155,7 @@ export function TripsPage({
       rows={treeRows}
       rowId={(row) => row.id}
       onOpen={onRow}
-      restoreRow={restoreRow ?? focusId}
+      restoreRow={restoreRow}
       isOpened={(row) => row.kind === 'trip' && row.id === focusId}
       presorted
       rowTree={(row) =>
@@ -187,7 +190,15 @@ export function TripsPage({
           },
         ]
       }}
-      rowClass={(row) => (row.kind !== 'trip' ? 'is-detail' : row.row.missingOpen ? 'is-missing' : undefined)}
+      rowClass={(row) =>
+        row.kind === 'order'
+          ? 'is-detail is-order'
+          : row.kind === 'fill'
+            ? 'is-detail is-fill'
+            : row.row.missingOpen
+              ? 'is-missing'
+              : undefined
+      }
     />
   )
 }

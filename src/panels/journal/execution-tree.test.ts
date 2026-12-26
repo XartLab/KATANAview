@@ -3,12 +3,20 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { TradeTableRow } from '../ledger-tables/ledger-view'
 import { execTreeRows, mergeByOrder } from './execution-tree'
 
-const row = (id: string, orderId: string | null, qty: string, price: string, time: number): TradeTableRow =>
+const row = (
+  id: string,
+  orderId: string | null,
+  qty: string,
+  price: string,
+  time: number,
+  accountId = 'acc-1',
+): TradeTableRow =>
   ({
     id,
     execId: id,
     orderId,
     account: 'a',
+    accountId,
     accountSource: 'paper',
     stale: false,
     instrument: 'X',
@@ -44,5 +52,21 @@ describe('成交页按委托合并', () => {
     expect(open).toHaveLength(2 + 60)
     expect(open.filter((r) => r.level === 2)).toHaveLength(60)
     expect(execTreeRows(groups, new Set([groups[1]!.head.id]))).toHaveLength(2)
+  })
+})
+
+describe('合并键不用账户显示名', () => {
+  it('两个同名账户、同一个交易所委托号：各是各的一行，删除只带走自己那一组的成交', () => {
+    const groups = mergeByOrder([
+      row('a1', '42', '1', '100', 1, 'acc-1'),
+      row('a2', '42', '1', '110', 2, 'acc-1'),
+      row('b1', '42', '1', '200', 1, 'acc-2'),
+      row('b2', '42', '1', '180', 2, 'acc-2'),
+    ])
+    expect(groups).toHaveLength(2)
+    expect(groups.map((g) => g.head.fillIds.sort())).toEqual([
+      ['a1', 'a2'],
+      ['b1', 'b2'],
+    ])
   })
 })

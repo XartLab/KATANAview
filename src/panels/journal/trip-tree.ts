@@ -16,8 +16,10 @@ export type OrderGroup = {
   qty: string
   /** 成交均价（数量加权）。 */
   price: string
-  /** 第一笔成交的时间。 */
+  /** 第一笔成交的时间（开仓的委托写它：同这一笔的进场时间）。 */
   time: number
+  /** 最后一笔成交的时间（平仓的委托写它：同这一笔的出场时间，即回到空仓的那一笔成交）。 */
+  lastTime: number
   fees: Money[]
   fills: Trade[]
 }
@@ -48,6 +50,7 @@ export function groupByOrder(trades: readonly Trade[]): OrderGroup[] {
       qty: qty.toFixed(),
       price: qty.isZero() ? fills[0]!.price : value.div(qty).toFixed(),
       time: fills[0]!.time,
+      lastTime: fills.at(-1)!.time,
       fees: sumFees(fills),
       fills,
     }
@@ -100,15 +103,31 @@ export const sortTrips = (
   sort: SortSpec | null,
 ) => sortHeads(rows, column, sort, (a, b) => a.openTime - b.openTime || (a.id < b.id ? -1 : 1))
 
-/** 「在交易日志里打开」要落到哪一笔：focus 是 `last@时间戳`（这几行里开仓最晚的一笔）或某一笔的 id；没有是 null。 */
-export function focusedTripId(focus: unknown, rows: readonly Pick<TripRow, 'id' | 'openTime'>[]): string | null {
+/**
+ * 「在交易日志里打开」要落到哪一笔。focus 三种写法：
+ * - `last@随机数`：这几行里含「最后入账的那笔成交」的一笔（成交按 time、seq 定先后，同毫秒按入账顺序，不靠开仓时间猜）；
+ * - `fill:成交 id`：含这笔成交的一笔；
+ * - 某一笔的 id。
+ * 反手的那张成交在前后两笔里都有，取后开的那笔（行是按开仓先后排的）。没有是 null。
+ */
+export function focusedTripId(
+  focus: unknown,
+  rows: readonly Pick<TripRow, 'id' | 'openTime' | 'fillIds'>[],
+  trades: readonly Pick<Trade, 'id' | 'time' | 'seq'>[] = [],
+): string | null {
   if (typeof focus !== 'string' || focus === '') return null
-  if (focus.startsWith('last@'))
-    return (
-      rows.reduce<Pick<TripRow, 'id' | 'openTime'> | null>(
-        (best, row) => (best === null || row.openTime > best.openTime ? row : best),
-        null,
-      )?.id ?? null
-    )
+  const holding = (fillId: string) => [...rows].reverse().find((row) => row.fillIds.includes(fillId))?.id ?? null
+  if (focus.startsWith('fill:')) return holding(focus.slice(5))
+  if (focus.startsWith('last@')) {
+    const inRows = new Set(rows.flatMap((row) => row.fillIds))
+    const last = trades
+      .filter((trade) => inRows.has(trade.id))
+      .reduce<Pick<Trade, 'id' | 'time' | 'seq'> | null>((best, trade) => {
+        if (best === null) return trade
+        const order = trade.time - best.time || trade.seq - best.seq || (trade.id < best.id ? -1 : 1)
+        return order > 0 ? trade : best
+      }, null)
+    return last ? holding(last.id) : null
+  }
   return rows.some((row) => row.id === focus) ? focus : null
 }

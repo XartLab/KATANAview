@@ -3,6 +3,8 @@ import { t } from '@lingui/core/macro'
 import {
   filterBy,
   formatAmount,
+  formatFeeAmount,
+  reconcileNet,
   dec,
   type Account,
   type AccountSource,
@@ -47,6 +49,8 @@ export type TripRow = {
   fees: Money[]
   /** 手续费里已平部分分摊到的：进行中的净盈亏只扣这些。 */
   closedFees: Money[]
+  /** 这一笔涉及的成交 id（按出现的先后）：「在交易日志里打开」靠它找到含某笔成交的一笔。 */
+  fillIds: string[]
   /** 现货平完后还留着的零头（不足一个数量步长，卖不掉）；没有是 "0"。 */
   residue: string
   /** 成交额与币种（统计按品种看资金分布要用）。 */
@@ -114,6 +118,7 @@ export function tripRows(input: {
       pnlCurrency: trip.pnlCurrency,
       fees: trip.fees,
       closedFees: trip.closedFees,
+      fillIds: trip.fillIds,
       residue: trip.residue,
       notional: trip.notional,
       notionalCurrency: trip.notionalCurrency,
@@ -148,15 +153,12 @@ export function tripStatusText(row: Pick<TripRow, 'status' | 'missingOpen' | 're
 }
 
 /** 手续费写成一行，按币种隔开；没有写「—」。 */
+/** 手续费（2 位小数；小于 0.01 给 4 位有效数字）；完整值用 feesFullText 放悬停。 */
 export const feesText = (fees: readonly Money[]): string =>
-  fees.length ? fees.map((fee) => `${feeAmount(fee.amount)} ${fee.currency}`).join(', ') : '—'
+  fees.length ? fees.map((fee) => `${formatFeeAmount(fee.amount)} ${fee.currency}`).join(', ') : '—'
 
-/** 手续费的写法：一笔几百块的写到分，小额的多写几位（0.0024 不能写成 0.00），不拖一长串小数把列撑歪。 */
-export function feeAmount(value: string): string {
-  const amount = dec(value)
-  const places = amount.abs().gte(1) ? 2 : amount.abs().gte(0.01) ? 4 : 8
-  return formatAmount(amount.decimalPlaces(places).toFixed())
-}
+export const feesFullText = (fees: readonly Money[]): string =>
+  fees.length ? fees.map((fee) => `${formatAmount(fee.amount)} ${fee.currency}`).join(', ') : '—'
 
 /** 错误类型列的字：这一笔复盘里挂的错误类型名（标签已删的跳过），逗号隔开。 */
 export const tripMistakeNames = (row: Pick<TripRow, 'tagIds'>, tags: readonly Tag[]): string =>
@@ -196,4 +198,12 @@ export function tripFunding(
     sums.set(flow.currency, (sums.get(flow.currency) ?? dec('0')).plus(dec(flow.amount)))
   }
   return [...sums].map(([currency, amount]) => ({ currency, amount: amount.toFixed() }))
+}
+
+/** 毛盈亏 − 手续费 ≠ 净盈亏（在显示的位数上）时返回三个显示值与差；对得上是 null。进行中的只扣已平部分分摊的手续费。 */
+export function netRounding(row: Pick<TripRow, 'pnl' | 'net' | 'pnlCurrency' | 'status' | 'fees' | 'closedFees'>) {
+  const fee = (row.status === 'open' ? row.closedFees : row.fees)
+    .filter((money) => money.currency === row.pnlCurrency)
+    .reduce((sum, money) => sum.plus(dec(money.amount)), dec('0'))
+  return reconcileNet(row.pnl, fee.toFixed(), row.net, row.pnlCurrency)
 }

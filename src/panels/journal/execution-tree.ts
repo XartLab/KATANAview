@@ -3,7 +3,7 @@ import { dec, type Fee } from '@katanaview/ledger'
 import type { TradeTableRow } from '../ledger-tables/ledger-view'
 
 // 「成交」页按委托合并：同一张委托的成交（一张市价单被撮合拆成几十笔碎成交）是一行，点开看逐笔。
-// 合并行仍是一条 TradeTableRow（数量相加、价格按数量加权、手续费相加、时间取第一笔），所以列和复制导出不用改。
+// 合并行仍是一条 TradeTableRow（数量相加、价格按数量加权、手续费相加、时间取最后一笔成交：委托成交完的那一刻，同「交易」页平仓委托与出场时间的口径），所以列和复制导出不用改。
 // 没有委托号的成交（导入的、手工补的）各算一行。笔数按合并行数，不按碎成交数。
 
 export type ExecRow = TradeTableRow & {
@@ -29,11 +29,11 @@ const sumFees = (rows: readonly TradeTableRow[]): Fee[] => {
 
 export type ExecGroup = { head: ExecRow; fills: TradeTableRow[] }
 
-/** 按委托合并；组按第一笔成交的先后排，组内成交按先后。 */
+/** 按委托合并；组内成交按先后，合并行的时间是最后一笔成交的时间。 */
 export function mergeByOrder(rows: readonly TradeTableRow[]): ExecGroup[] {
   const groups = new Map<string, TradeTableRow[]>()
   for (const row of [...rows].sort((a, b) => a.time - b.time || (a.id < b.id ? -1 : 1))) {
-    const key = row.orderId ? `o:${row.account}:${row.orderId}` : `t:${row.id}`
+    const key = row.orderId ? `o:${row.accountId}:${row.orderId}` : `t:${row.id}`
     const list = groups.get(key)
     if (list) list.push(row)
     else groups.set(key, [row])
@@ -52,6 +52,7 @@ export function mergeByOrder(rows: readonly TradeTableRow[]): ExecGroup[] {
         qty: qty.toFixed(),
         price: qty.isZero() ? first.price : value.div(qty).toFixed(),
         fees: sumFees(fills),
+        time: fills.at(-1)!.time,
         level: 1,
         count: fills.length,
         expanded: false,

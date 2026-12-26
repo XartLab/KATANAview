@@ -18,7 +18,8 @@ import {
 import { gentle, snappy } from '@katana-ui/react/motion'
 import { KeyStats, PnlText } from '@katana-ui/react/quotes'
 import {
-  formatAmount,
+  formatFeeAmount,
+  formatSignedMoney,
   formatAvgPrice,
   formatPrice,
   formatQty,
@@ -69,8 +70,8 @@ export function useTradeRows(ledger: Ledger, accountId: string | null): Row[] {
 }
 
 const direction = (trip: Trip) => (trip.direction === 'long' ? t`做多` : t`做空`)
-const signed = (amount: string) => (Number(amount) > 0 ? '+' : '') + formatAmount(amount)
-const pnl = (amount: string) => <PnlText value={amount}>{signed(amount)}</PnlText>
+const signed = (amount: string, currency: string) => formatSignedMoney(amount, currency)
+const pnl = (amount: string, currency: string) => <PnlText value={amount}>{signed(amount, currency)}</PnlText>
 
 function Shared({ row, field }: { row: Row; field: 'symbol' | 'first' | 'entry' | 'exit' }) {
   return (
@@ -107,10 +108,10 @@ const listColumns: GridColumn<Row>[] = [
   { id: 'closed', text: (r) => formatDateTime(r.trip.closeTime!) },
   {
     id: 'net',
-    text: (r) => signed(r.trip.net) + ' ' + r.trip.pnlCurrency,
+    text: (r) => signed(r.trip.net, r.trip.pnlCurrency) + ' ' + r.trip.pnlCurrency,
     render: ({ trip }) => (
       <>
-        {pnl(trip.net)} {trip.pnlCurrency} <ChevronRight size={13} aria-hidden />
+        {pnl(trip.net, trip.pnlCurrency)} {trip.pnlCurrency} <ChevronRight size={13} aria-hidden />
       </>
     ),
   },
@@ -221,12 +222,12 @@ function Summary({ row, recent }: { row: Row; recent: boolean }) {
       title={`${recent ? t`最近平仓` : t`本笔结算`} · ${row.symbol} · ${direction(trip)}`}
       columns={4}
       items={[
-        { label: t`净盈亏`, value: pnl(trip.net), unit: trip.pnlCurrency },
-        { label: t`毛盈亏`, value: pnl(trip.pnl), unit: trip.pnlCurrency },
+        { label: t`净盈亏`, value: pnl(trip.net, trip.pnlCurrency), unit: trip.pnlCurrency },
+        { label: t`毛盈亏`, value: pnl(trip.pnl, trip.pnlCurrency), unit: trip.pnlCurrency },
         {
           label: t`手续费`,
           value:
-            trip.fees.map((fee) => formatAmount(fee.amount) + ' ' + fee.currency).join(' + ') ||
+            trip.fees.map((fee) => formatFeeAmount(fee.amount) + ' ' + fee.currency).join(' + ') ||
             '0 ' + trip.pnlCurrency,
         },
         { label: t`持仓时长`, value: formatDuration(trip.holdMs) },

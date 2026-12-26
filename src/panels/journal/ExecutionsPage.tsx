@@ -49,10 +49,12 @@ export function ExecutionsPage({
   }, [groups, open, sort])
   const rowMenu = (picked: ExecRow[]): MenuEntry[] => {
     const ids = [...new Set(picked.flatMap((row) => row.fillIds))]
+    // 删除前写明是哪个账户的：两个账户可以同名，所以名字后面跟内部编号的尾巴
+    const owners = [...new Set(picked.map((row) => t`${row.account}（${row.accountId.slice(-4)}）`))].join(t`、`)
     return [
       {
         type: 'item',
-        label: ids.length > 1 ? t`删除 ${ids.length} 笔成交` : t`删除成交`,
+        label: ids.length > 1 ? t`删除 ${ids.length} 笔成交（账户 ${owners}）` : t`删除成交（账户 ${owners}）`,
         onSelect: () => act({ type: 'trade.delete', ids }),
       },
     ]
@@ -76,7 +78,7 @@ export function ExecutionsPage({
             return next
           })
       }}
-      rowClass={(row) => (row.level === 2 ? 'is-detail' : undefined)}
+      rowClass={(row) => (row.level === 2 ? 'is-detail is-order' : undefined)}
       label={t`成交表`}
       exportName="executions"
       defaultSort={EXECUTIONS_SORT}

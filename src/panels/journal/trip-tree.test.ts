@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { buildTrips, type Trade, type TripFill } from '@katanaview/ledger'
 import { focusedTripId, groupByOrder, orderRowId, tripTreeRows } from './trip-tree'
-import { feeAmount, tripFills, tripRows } from './trips-view'
+import { netRounding, tripFills, tripRows } from './trips-view'
 import { utcClock, type Account, type JournalFilter } from '@katanaview/ledger'
 
 const spec = {
@@ -126,24 +126,32 @@ describe('一笔 → 委托 → 逐笔成交', () => {
 
 describe('在交易日志里打开：落到哪一笔', () => {
   const rows = [
-    { id: 'a', openTime: 1 },
-    { id: 'b', openTime: 5 },
-    { id: 'c', openTime: 3 },
+    { id: 'a', openTime: 1, fillIds: ['x1'] },
+    { id: 'b', openTime: 5, fillIds: ['x2'] },
+    { id: 'c', openTime: 3, fillIds: ['x3'] },
   ]
-  it('last@ 是开仓最晚的一笔，给 id 就是那一笔，找不到或没给是 null', () => {
-    expect(focusedTripId('last@123', rows)).toBe('b')
+  const trades = [
+    { id: 'x1', time: 1, seq: 1 },
+    { id: 'x2', time: 5, seq: 2 },
+    { id: 'x3', time: 3, seq: 3 },
+  ]
+  it('last@ 是含最后一笔成交的那一笔，给 id 就是那一笔，找不到或没给是 null', () => {
+    expect(focusedTripId('last@123', rows, trades)).toBe('b')
     expect(focusedTripId('c', rows)).toBe('c')
     expect(focusedTripId('zzz', rows)).toBeNull()
     expect(focusedTripId('', rows)).toBeNull()
-    expect(focusedTripId('last@1', [])).toBeNull()
+    expect(focusedTripId('last@1', [], [])).toBeNull()
   })
 })
 
-describe('手续费的写法', () => {
-  it('几百块的写到分，小额多写几位，不拖一长串小数', () => {
-    expect(feeAmount('148.40524188')).toBe('148.41')
-    expect(feeAmount('0.0024150')).toBe('0.002415')
-    expect(feeAmount('0.5')).toBe('0.5')
-    expect(feeAmount('0')).toBe('0')
+describe('毛盈亏 − 手续费 = 净盈亏', () => {
+  it('取整后对不上时给出提示数据，对得上是 null', () => {
+    const base = { pnlCurrency: 'USDT', status: 'closed' as const, closedFees: [] }
+    expect(
+      netRounding({ ...base, pnl: '13.52', net: '12.5417785', fees: [{ currency: 'USDT', amount: '0.9782215' }] }),
+    ).toBeNull()
+    expect(
+      netRounding({ ...base, pnl: '10.004', net: '9.998', fees: [{ currency: 'USDT', amount: '0.006' }] }),
+    ).toMatchObject({ diff: '0.01' })
   })
 })

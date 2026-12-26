@@ -573,3 +573,33 @@
 .kc-jr-tag-used {
   color: var(--ink-300);
 }
+
+/* 数字列右对齐：放不下时从左边起写（safe），不从左边截掉头几位；放得下仍靠右 */
+.k-grid-cell.kc-dt-cell.is-end {
+  justify-content: safe flex-end;
+}
+/* 三层表（笔 → 委托 → 成交）：往右缩进、越往下越淡，一眼分清层级；涨跌色（买红卖绿 / 多空）不淡 */
+.kc-dt-row.is-detail .kc-dt-cell:not(.is-up):not(.is-down) {
+  color: var(--ink-300);
+}
+.kc-dt-row.is-order .kc-dt-cell:first-child {
+  padding-left: 20px;
+}
+.kc-dt-row.is-fill .kc-dt-cell:first-child {
+  padding-left: 32px;
+}
+.kc-dt-row.is-fill .kc-dt-cell {
+  opacity: 0.85;
+}
+
+/* 下拉触发器：选中的名字太长（例：回放账户名）时截成省略号，不压到旁边的下拉上；全名在 title 里 */
+.k-sel {
+  min-width: 0;
+  max-width: 100%;
+}
+.k-sel > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
