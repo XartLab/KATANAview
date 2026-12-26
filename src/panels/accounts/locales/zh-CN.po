@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/accounts/EnginePnlNote.tsx
+msgctxt "清单分隔符"
+msgid "、"
+msgstr "、"
+
 #. placeholder {0}: row.missingPrices
 #: src/panels/accounts/accounts-columns.tsx
 msgctxt "tooltip"
@@ -39,6 +44,10 @@ msgstr "{count} 个接近强平"
 #: src/panels/accounts/account-labels.ts
 msgid "{count} 张委托"
 msgstr "{count} 张委托"
+
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "{symbols}：多个实例持有，见运行页"
+msgstr "{symbols}：多个实例持有，见运行页"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "BIT 只读"
@@ -283,6 +292,10 @@ msgstr "平仓 {0} {1}"
 #: src/panels/accounts/account-labels.ts
 msgid "开仓均价"
 msgstr "开仓均价"
+
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "引擎数据过期或连接断了，浮动盈亏现在不知道"
+msgstr "引擎数据过期或连接断了，浮动盈亏现在不知道"
 
 #: src/panels/accounts/account-labels.ts
 msgid "强平价"
@@ -532,6 +545,14 @@ msgstr "没有持仓"
 #: src/panels/accounts/accounts-columns.tsx
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
+
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "浮动盈亏用引擎报的值"
+msgstr "浮动盈亏用引擎报的值"
+
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "浮动盈亏用引擎报的值，价取自 {at}"
+msgstr "浮动盈亏用引擎报的值，价取自 {at}"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/accounts-columns.tsx

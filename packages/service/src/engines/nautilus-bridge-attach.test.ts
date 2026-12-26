@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { EngineView } from '@katanaview/market/wire/engine'
 import type { InstanceBudget } from '@katanaview/market/wire/engine-budget'
 import { until } from '../dev/binance-test-support.ts'
-import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
+import { bridgeFrame, defaultInstances, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import { RELAX_RULES } from '../trading/ops.ts'
 import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
 // 挂策略（k-atana attach.py）：服务问引擎的 catalog、按它先查再转发 instance.create、存额度；删实例连额度一起删。对着假引擎桥（真的本机 WebSocket）。
 
-const BUDGET: InstanceBudget = { maxPosition: '1', maxOrderNotional: '1000', drawdownStop: '100' }
+const BUDGET: InstanceBudget = { drawdownStop: '100' }
 const REQUEST = {
   catalogId: 'trend_donchian',
   name: 'sol',
@@ -98,5 +98,260 @@ describe('挂策略', () => {
     expect(await bridge.instance('remove', 'Trend-sol')).toEqual({ ok: true })
     expect(latest().budgets['Trend-sol']).toBeUndefined()
     await until(() => latest().snapshot?.instances.every((item) => item.id !== 'Trend-sol') === true)
+  })
+
+  it('create：两项上限按桥上的名字发给引擎，小数末尾的 0 去掉', async () => {
+    const { bridge } = await setup()
+    await bridge.create({ ...REQUEST, maxNotional: '500.50', maxPositionNotional: '2000' })
+    expect(fake.commands.at(-1)).toMatchObject({
+      type: 'instance.create',
+      max_notional: '500.5',
+      max_position_notional: '2000',
+    })
+  })
+})
+
+describe('挂上以后核对限额', () => {
+  const CAPPED = { ...REQUEST, maxNotional: '500', maxPositionNotional: '2000' }
+  const types = () => fake.commands.map((command) => (command as { type: string }).type)
+  const start = async () => {
+    fake = await startFakeEngine()
+    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300, relax: RELAX_RULES })
+    const views: EngineView[] = []
+    bridge.watch((view) => views.push(view))
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.snapshot != null)
+    return { bridge, latest: () => views.at(-1)! }
+  }
+
+  it('快照里的限额跟要的一样（写法不同按数值比）才算成', async () => {
+    const { bridge, latest } = await start()
+    expect(await bridge.create({ ...CAPPED, maxNotional: '500.50' })).toMatchObject({ ok: true })
+    expect(latest().snapshot?.instances.at(-1)?.ownLimits).toEqual({
+      maxNotional: '500.5',
+      maxPositionNotional: '2000',
+    })
+    expect(types()).not.toContain('instance.pause')
+  })
+
+  it('回执说好、快照里却没有：暂停它，回报引擎报的数，额度照样看着', async () => {
+    const { bridge, latest } = await start()
+    fake.limits = 'ignored'
+    expect(await bridge.create({ ...CAPPED, budget: BUDGET })).toEqual({
+      ok: false,
+      error: 'limits_not_applied',
+      id: 'Trend-sol',
+      paused: true,
+      applied: { maxNotional: null, maxPositionNotional: null },
+      message: expect.any(String),
+    })
+    await until(() => latest().snapshot?.instances.at(-1)?.state === 'paused')
+    expect(latest().budgets['Trend-sol']?.budget).toEqual(BUDGET)
+  })
+
+  it('暂停也没成：paused 是 false，带原因', async () => {
+    const { bridge } = await start()
+    fake.limits = 'ignored'
+    const result = bridge.create(CAPPED)
+    await until(() => fake.instances.some((item) => item.id === 'Trend-sol'))
+    fake.ack = { mode: 'fail', message: 'busy' }
+    expect(await result).toMatchObject({ error: 'limits_not_applied', paused: false, message: 'busy' })
+  })
+
+  it('没等到回执：说明白是没等到，不替人猜，也不去停别的实例', async () => {
+    const { bridge } = await start()
+    await bridge.catalog()
+    fake.ack = { mode: 'silent' }
+    expect(await bridge.create(CAPPED)).toEqual({ ok: false, error: 'unanswered', message: expect.any(String) })
+    expect(types()).not.toContain('instance.pause')
+  })
+
+  it('超时以后同名的先不许再启动，免得晚到的回执认错人；别的名字照常', async () => {
+    fake = await startFakeEngine()
+    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300, attachTimeoutMs: 300, relax: RELAX_RULES })
+    let link: EngineView | null = null
+    bridge.watch((view) => (link = view))
+    fake.push(bridgeFrame())
+    await until(() => link?.snapshot != null)
+    await bridge.catalog()
+    fake.ack = { mode: 'silent' }
+    expect(await bridge.create(CAPPED)).toMatchObject({ error: 'unanswered' })
+    fake.ack = { mode: 'ok' }
+    const sent = () => types().filter((type) => type === 'instance.create').length
+    expect(await bridge.create(CAPPED)).toMatchObject({ error: 'unanswered' })
+    expect(sent()).toBe(1)
+    expect(await bridge.create({ ...CAPPED, name: 'other' })).toMatchObject({ ok: true })
+  })
+
+  it('旧引擎的实例都不带限额：不发 instance.create', async () => {
+    const { bridge, latest } = await start()
+    fake.limits = 'old'
+    fake.push(bridgeFrame({ instances: defaultInstances().map(({ own_limits: _caps, ...item }) => item) }))
+    await until(() => latest().snapshot?.instances[0]?.ownLimits === undefined)
+    expect(await bridge.create(CAPPED)).toMatchObject({ ok: false, error: 'limits_unsupported' })
+    expect(types()).not.toContain('instance.create')
+  })
+
+  it('旧引擎上一个实例都没有时：挂上发现没有限额，暂停', async () => {
+    const { bridge, latest } = await start()
+    fake.limits = 'old'
+    fake.push(bridgeFrame({ instances: [] }))
+    await until(() => latest().snapshot?.instances.length === 0)
+    expect(await bridge.create(CAPPED)).toMatchObject({ error: 'limits_not_applied', applied: null, paused: true })
+  })
+})
+
+describe('状态不认识的实例', () => {
+  it('当成可能还在跑：锁交易时一样叫它暂停', async () => {
+    const { bridge, latest } = await setup()
+    const [first, second] = defaultInstances()
+    fake.push(bridgeFrame({ instances: [{ ...first, state: 'cooling' }, second] }))
+    await until(() => latest().snapshot?.instances[0]?.state === 'unknown')
+    expect(latest().snapshot?.instances[0]?.stateRaw).toBe('cooling')
+    await bridge.tradeLocked()
+    expect(fake.commands).toContainEqual(expect.objectContaining({ type: 'instance.pause', id: 'trend-btc' }))
+  })
+
+  it('碰了回撤线照样叫停', async () => {
+    const { bridge, latest } = await setup()
+    await bridge.setBudget('trend-btc', { drawdownStop: '10' })
+    const position = (unrealized: string) => ({
+      instrument_id: 'BTC-USDT-SWAP.OKX',
+      strategy_id: 'trend-btc',
+      position_side: 'LONG',
+      quantity: '1',
+      avg_px_open: '100',
+      realized_pnl: '0',
+      unrealized_pnl: unrealized,
+      ts_opened: 1,
+    })
+    const [first] = defaultInstances()
+    const odd = [{ ...first, state: 'cooling' }]
+    fake.push(bridgeFrame({ instances: odd, fills: [], positions: [position('0')] }))
+    await until(() => latest().snapshot?.instances[0]?.state === 'unknown')
+    fake.push(bridgeFrame({ instances: odd, fills: [], positions: [position('-50')] }))
+    await until(() => fake.commands.some((item) => (item as { type: string }).type === 'instance.pause'))
+  })
+})
+
+describe('启动预估与实例上限', () => {
+  const sent = () => fake.commands.at(-1) as { type: string; id?: string }
+  const asked = async (type: string) => until(() => sent()?.type === type)
+
+  it('preview：按 id 对回答，数照引擎的给；ok=false 原样带引擎的话', async () => {
+    const { bridge } = await setup()
+    fake.ack = { mode: 'silent' }
+    const first = bridge.preview({ ...REQUEST, maxNotional: '100' })
+    await asked('preview')
+    expect(sent()).toEqual({
+      type: 'preview',
+      id: expect.any(String),
+      catalog_id: 'trend_donchian',
+      instrument: 'SOL-USDT-SWAP.OKX',
+      params: REQUEST.params,
+      max_notional: '100',
+    })
+    fake.send({
+      v: 2,
+      type: 'preview',
+      id: sent().id,
+      ok: true,
+      currency: 'USDT',
+      equity: '10000',
+      price: '150',
+      estimate: {
+        quantity: '2',
+        notional: '300',
+        equity_pct: '3',
+        margin_upper_bound: '300',
+        has_stop: true,
+        stop_price: '140',
+        stop_distance: '10',
+        max_loss: '20',
+        exceeds_max_notional: true,
+        no_order_reason: null,
+      },
+      suggested: {
+        max_notional: '1000',
+        max_position_notional: '3000',
+        max_position_quantity: '20',
+        drawdown_stop: '1500',
+        min_equity: null,
+      },
+    })
+    await expect(first).resolves.toMatchObject({
+      ok: true,
+      preview: {
+        currency: 'USDT',
+        estimate: { marginUpperBound: '300', maxLoss: '20', exceedsMaxNotional: true, noOrderReason: null },
+        suggested: { maxNotional: '1000', maxPositionNotional: '3000' },
+      },
+    })
+
+    const second = bridge.preview(REQUEST)
+    await until(() => sent().type === 'preview' && sent().id !== undefined && fake.commands.length > 1)
+    fake.send({ v: 2, type: 'preview', id: sent().id, ok: false, message: '这个策略暂不支持预估' })
+    await expect(second).resolves.toEqual({ ok: false, message: '这个策略暂不支持预估', kind: 'no_estimate' })
+  })
+
+  it('不认识 preview 的旧引擎回 error，预估拿这条原因', async () => {
+    const { bridge } = await setup()
+    fake.ack = { mode: 'silent' }
+    const result = bridge.preview(REQUEST)
+    await asked('preview')
+    fake.send({ v: 2, type: 'error', message: "不认识的指令: 'preview'" })
+    await expect(result).resolves.toEqual({
+      ok: false,
+      message: "不认识的指令: 'preview'",
+      kind: 'too_old',
+    })
+  })
+
+  it('instance.limits：没确认的放宽带回 loosens；确认带 expected；待生效时带回引擎的话', async () => {
+    const { bridge } = await setup()
+    fake.ack = { mode: 'silent' }
+    const ack = (cmd: string, body: object) => fake.send({ v: 2, type: 'ack', cmd, id: 'trend-btc', ...body })
+
+    const refused = bridge.setLimits('trend-btc', { values: { maxNotional: '2000' }, confirmed: false })
+    await asked('instance.limits')
+    expect(sent()).toEqual({
+      type: 'instance.limits',
+      id: 'trend-btc',
+      values: { max_notional: '2000' },
+      confirmed: false,
+    })
+    ack('instance.limits', { ok: false, message: '放宽要确认: max_notional', loosens: ['max_notional'] })
+    await expect(refused).resolves.toEqual({
+      ok: false,
+      message: '放宽要确认: max_notional',
+      loosens: ['maxNotional'],
+    })
+
+    const pending = bridge.setLimits('trend-btc', {
+      values: { maxNotional: '2000' },
+      confirmed: true,
+      expected: { maxNotional: '1000' },
+    })
+    await until(() => (sent() as { confirmed?: boolean }).confirmed === true)
+    expect(sent()).toMatchObject({ expected: { max_notional: '1000' } })
+    ack('instance.limits', { ok: true, message: '要到明天以后再确认一次才生效' })
+    await expect(pending).resolves.toEqual({ ok: true, message: '要到明天以后再确认一次才生效' })
+
+    const confirm = bridge.confirmLimits('trend-btc', ['maxPositionNotional'], { maxPositionNotional: '5000' })
+    await asked('instance.limits.confirm')
+    expect(sent()).toEqual({
+      type: 'instance.limits.confirm',
+      id: 'trend-btc',
+      fields: ['max_position_notional'],
+      expected: { max_position_notional: '5000' },
+    })
+    ack('instance.limits.confirm', { ok: true })
+    await expect(confirm).resolves.toEqual({ ok: true })
+
+    const cancel = bridge.cancelLimits('trend-btc', ['maxNotional'])
+    await asked('instance.limits.cancel')
+    expect(sent()).toEqual({ type: 'instance.limits.cancel', id: 'trend-btc', fields: ['max_notional'] })
+    ack('instance.limits.cancel', { ok: false, message: '没有在等生效的放宽' })
+    await expect(cancel).resolves.toEqual({ ok: false, message: '没有在等生效的放宽' })
   })
 })

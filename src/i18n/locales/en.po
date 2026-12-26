@@ -302,7 +302,7 @@ msgstr "{0} {1}, {2} events"
 #. placeholder {0}: testedAt()
 #: src/shell/connections/ConnectionList.tsx
 msgid "{0} BIT 账户已连接，只读同步。"
-msgstr ""
+msgstr "{0} BIT account connected, read-only sync."
 
 #. placeholder {0}: percent(head.prevRed.now, 0, false)
 #: src/analysis/adapters/MarketHeadView.tsx
@@ -556,7 +556,7 @@ msgstr "{0} Test passed: the TDX vipdoc folder was read."
 #. placeholder {0}: testedAt()
 #: src/shell/connections/ConnectionList.tsx
 msgid "{0} 测试通过：进程在跑。"
-msgstr ""
+msgstr "{0} Test passed: the process is running."
 
 #. placeholder {0}: grant.name
 #: src/shell/agents/AgentRow.tsx
@@ -3294,7 +3294,7 @@ msgstr ""
 
 #: src/connections/connect/connection.ts
 msgid "Alpaca 的 Key ID 与 Secret（模拟盘 paper 的密钥即可，免费账户就有）；只读行情，默认 IEX 数据源，不下单。密钥只存在本机。"
-msgstr ""
+msgstr "Alpaca Key ID and Secret (paper keys are enough, and a free account has them). Read-only quotes, IEX feed by default, no order placement. Keys stay on this machine only."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/feed-text.ts
@@ -3414,7 +3414,7 @@ msgstr "bind to a page control; use an input control component"
 
 #: src/connections/connect/connection-state.ts
 msgid "BIT 只同步账户、持仓和订单。"
-msgstr ""
+msgstr "BIT only syncs the account, positions and orders."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/quotes.ts
@@ -3432,7 +3432,7 @@ msgstr ""
 
 #: src/shell/connections/ConnectionList.tsx
 msgid "BIT 美股配置已保存，连接状态见下方。"
-msgstr ""
+msgstr "BIT US stocks settings saved. See the connection status below."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/quotes.ts
@@ -3461,11 +3461,11 @@ msgstr ""
 
 #: src/connections/connect/connection-state.ts
 msgid "BIT 账户同步失败。"
-msgstr ""
+msgstr "BIT account sync failed."
 
 #: src/shell/connections/ConnectionList.tsx
 msgid "BIT 账户尚未连接。"
-msgstr ""
+msgstr "BIT account is not connected yet."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/manager.ts
@@ -3540,7 +3540,7 @@ msgstr "engine must not be empty"
 
 #: src/connections/connect/connection.ts
 msgid "engine.toml"
-msgstr ""
+msgstr "engine.toml"
 
 #: src/analysis/financials-model.ts
 msgid "EPS"
@@ -3650,7 +3650,7 @@ msgstr "Chart trading"
 
 #: src/connections/connect/connection.ts
 msgid "k-atana 文件夹"
-msgstr ""
+msgstr "k-atana folder"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4504,7 +4504,7 @@ msgstr "Price or Quantity is not a number"
 
 #: src/connections/connect/connection.ts
 msgid "Python 命令"
-msgstr ""
+msgstr "Python command"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/venue.ts
@@ -4518,7 +4518,7 @@ msgstr "The QMT account is not connected: connect it under Connections; orders c
 
 #: src/connections/connect/connection.ts
 msgid "qmtcli 命令"
-msgstr ""
+msgstr "qmtcli command"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
@@ -4862,11 +4862,11 @@ msgstr ""
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "UTA 股票 API"
-msgstr ""
+msgstr "UTA stock API"
 
 #: src/connections/connect/connection-state.ts
 msgid "UTA 行情需另接数据源。"
-msgstr ""
+msgstr "UTA quotes need a separate data source."
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -5428,7 +5428,7 @@ msgstr "No index"
 
 #: src/connections/connect/connection-state.ts
 msgid "不可下单"
-msgstr ""
+msgstr "No order placement"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
@@ -5441,7 +5441,7 @@ msgstr "Unavailable"
 
 #: src/shell/connections/CapabilityTable.tsx
 msgid "不合格"
-msgstr ""
+msgstr "Failed"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "不在池"
@@ -7022,7 +7022,7 @@ msgstr ""
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "修改接口或跟踪列表后，请重新填写密钥。"
-msgstr ""
+msgstr "After changing the API or the followed list, enter the key again."
 
 #: src/shell/settings/AppSettingsDialog.tsx
 msgctxt "tooltip"
@@ -7188,6 +7188,10 @@ msgstr "First see what data is needed, then decide which tool to call."
 #: src/workspace/store.ts
 msgid "先联动：给这个面板和图表选同一个联动组（左上角的圆点）"
 msgstr "Link first: give this panel and the chart the same link group (the dot at the top left)"
+
+#: src/connections/service/engine.ts
+msgid "先解开顶栏的交易锁"
+msgstr "Unlock the trading lock in the top bar first"
 
 #: src/connections/agent/agent-permissions.ts
 msgid "先问"
@@ -9066,7 +9070,7 @@ msgstr "Past date"
 
 #: src/shell/connections/CapabilityTable.tsx
 msgid "历史检查"
-msgstr ""
+msgstr "History check"
 
 #: src/analysis/cn-pending.ts
 msgid "历史牛股"
@@ -10713,7 +10717,7 @@ msgstr "The venue does not know this instrument"
 
 #: src/shell/connections/CustomVenues.tsx
 msgid "场所代码"
-msgstr ""
+msgstr "Venue code"
 
 #: src/connections/sources/custom-sources.ts
 msgid "场所代码 {detail} 是内置的，换一个"
@@ -11282,7 +11286,7 @@ msgstr "Live"
 
 #: src/shell/connections/CapabilityTable.tsx
 msgid "实时检查"
-msgstr ""
+msgstr "Live check"
 
 #: src/shell/settings/RefreshSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -12405,7 +12409,7 @@ msgstr "There is already a Local TDX connection: change its path in its Settings
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.busy"
-msgstr ""
+msgstr "A strategy engine is already running: disconnect it first"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -13982,7 +13986,7 @@ msgstr "Write both the approver and the approval time, or neither"
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.noConfig"
-msgstr ""
+msgstr "engine.toml not found"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "找不到子组件"
@@ -13991,7 +13995,7 @@ msgstr "Child component not found"
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.noFolder"
-msgstr ""
+msgstr "That folder was not found"
 
 #: src/connections/service/local-service.ts
 msgid "找本机服务时出错"
@@ -14498,7 +14502,7 @@ msgstr ""
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "接口"
-msgstr ""
+msgstr "API"
 
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "接棒后"
@@ -14775,7 +14779,7 @@ msgstr "Undo this batch"
 #: src/shell/connections/PaperAccountsPane.tsx
 msgctxt "tooltip"
 msgid "撤掉挂单，清空持仓与成交，资金回到初始"
-msgstr ""
+msgstr "Cancel open orders, clear positions and fills, and reset funds to the starting amount"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -16123,11 +16127,11 @@ msgstr "The service has no key for this connection: open Settings and enter it a
 
 #: src/connections/connect/connection-state.ts
 msgid "服务里没有这个连接的设置：打开设置，重新填一次"
-msgstr ""
+msgstr "The service has no settings for this connection: open Settings and enter them again"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "服务验证通过，尚未保存。"
-msgstr ""
+msgstr "Verified by the service, not saved yet."
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "期初持仓"
@@ -16319,7 +16323,7 @@ msgstr "local file"
 #. placeholder {0}: item.file
 #: src/shell/connections/CapabilityTable.tsx
 msgid "本地文件（{0}）"
-msgstr ""
+msgstr "Local file ({0})"
 
 #: src/connections/agent/agent-permissions.ts
 msgid "本地脚本"
@@ -16348,7 +16352,7 @@ msgstr "This month"
 
 #: src/connections/connect/connection.ts
 msgid "本机"
-msgstr ""
+msgstr "This machine"
 
 #: src/shell/settings/ConflictRow.tsx
 msgid "本机：{existingDetail}"
@@ -16626,7 +16630,7 @@ msgstr "The local OpenAlice, which chats with you in the chat panel"
 
 #: src/connections/connect/connection-state.ts
 msgid "本机进程，没有账户和下单"
-msgstr ""
+msgstr "Local process, no account or order placement"
 
 #: src/workspace/backup/backup-sources.ts
 msgid "本机那个任务已经不在了"
@@ -16805,7 +16809,7 @@ msgstr "Source flag"
 
 #: src/shell/connections/CapabilityTable.tsx
 msgid "来自"
-msgstr ""
+msgstr "From"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "极度恐慌"
@@ -17361,7 +17365,7 @@ msgstr "Sim, replay and live accounts are created by the adapter only"
 
 #: src/shell/connections/ConnectionsDialog.tsx
 msgid "模拟交易"
-msgstr ""
+msgstr "Paper trading"
 
 #: src/connections/service/engine.ts
 msgid "模拟撮合（实时行情）"
@@ -17412,7 +17416,7 @@ msgstr ""
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "模拟盘市场"
-msgstr ""
+msgstr "Paper market"
 
 #: src/agent/ops.ts
 msgid "模拟盘持仓已变化或不存在，请重新查询"
@@ -17435,7 +17439,7 @@ msgstr ""
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "模拟盘账户名"
-msgstr ""
+msgstr "Paper account name"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -18206,7 +18210,7 @@ msgstr "Not finished: the speech engine never answered"
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "没成功"
-msgstr ""
+msgstr "Did not work"
 
 #. placeholder {0}: phase.batch.revertFailed.length
 #. placeholder {1}: phase.batch.revertFailed .map((item) => item.label) .join('、')
@@ -19034,7 +19038,7 @@ msgstr "Test failed: {reason}"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "测试连接"
-msgstr ""
+msgstr "Test connection"
 
 #: src/shell/menus/AddMenu.tsx
 msgid "浏览全部模板…"
@@ -20055,7 +20059,7 @@ msgstr "What it registers"
 
 #: src/shell/connections/CustomVenues.tsx
 msgid "登记场所"
-msgstr ""
+msgstr "Register venue"
 
 #: src/connections/sources/custom-source-state.ts
 msgid "登记时的一致性检查没有通过"
@@ -20763,7 +20767,7 @@ msgstr "Waiting for data"
 
 #: src/connections/connect/connection.ts
 msgid "策略引擎"
-msgstr ""
+msgstr "Strategy engine"
 
 #: src/connections/service/engine.ts
 msgid "策略报了 {errors} 个错误"
@@ -20883,7 +20887,7 @@ msgstr "Paste API info"
 
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、records 下每个行情 schema（history 或 file）的 url、field_map、formats"
-msgstr ""
+msgstr "Paste the data source config: id, name, venue, auth, plus url, field_map and formats for each standard dataset under datasets and each market schema (history or file) under records"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -20965,7 +20969,7 @@ msgstr "Wire protocol"
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "练习"
-msgstr ""
+msgstr "Practice"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "组"
@@ -21375,7 +21379,7 @@ msgstr "US stocks"
 
 #: src/connections/connect/connection.ts
 msgid "美股（Alpaca）"
-msgstr ""
+msgstr "US stocks (Alpaca)"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/index.ts
@@ -21402,11 +21406,11 @@ msgstr "US-stock themes"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "美股实时行情。账户、持仓和订单只读，不可下单。"
-msgstr ""
+msgstr "Real-time US stock quotes. Account, positions and orders are read-only; no order placement."
 
 #: src/connections/connect/connection.ts
 msgid "美股行情与账户同步 · 只读"
-msgstr ""
+msgstr "US stock quotes and account sync · read-only"
 
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "翘了"
@@ -21576,7 +21580,7 @@ msgstr "Capability"
 
 #: src/shell/connections/CapabilityTable.tsx
 msgid "能力与一致性检查"
-msgstr ""
+msgstr "Capability and conformance checks"
 
 #: src/connections/connect/connection-list.ts
 msgid "能否下单"
@@ -22440,7 +22444,7 @@ msgstr "Setting a limit needs confirmation first"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "证券 API"
-msgstr ""
+msgstr "Securities API"
 
 #: src/analysis/view-switch.ts
 msgid "评级"
@@ -22632,7 +22636,7 @@ msgstr "Make sure the local service is running, then click \"Recheck\"."
 
 #: src/connections/connect/connection-state.ts
 msgid "请重新填写 BIT 密钥。"
-msgstr ""
+msgstr "Enter the BIT key again."
 
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "读不出来（主密钥换了或格式不对）：删掉重填"
@@ -22794,7 +22798,7 @@ msgstr "Accounts"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。"
-msgstr ""
+msgstr "Account, positions and orders are read-only; no order placement. Quotes need a separate data source; Alpaca can be configured on its own."
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -22920,7 +22924,7 @@ msgstr "The account channel serves one connection at a time"
 
 #: src/connections/connect/connection-state.ts
 msgid "账户通道已被其他连接占用。"
-msgstr ""
+msgstr "The account channel is in use by another connection."
 
 #: src/connections/connect/connection-state.ts
 msgid "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
@@ -23244,11 +23248,11 @@ msgstr "Same as this computer"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "跟踪列表最多 200 个字符。"
-msgstr ""
+msgstr "The followed list can be at most 200 characters."
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "跟踪美股"
-msgstr ""
+msgstr "US stocks to follow"
 
 #: src/analysis/brief/display.ts
 msgid "跟阈值持平"
@@ -23336,7 +23340,7 @@ msgstr "Who leads"
 #. placeholder {0}: item.poll
 #: src/shell/connections/CapabilityTable.tsx
 msgid "轮询，间隔 {0} 秒"
-msgstr ""
+msgstr "Polling every {0} s"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -24105,6 +24109,10 @@ msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has
 msgid "这个备份来自更新的版本（格式 {version}），请先升级"
 msgstr "This backup is from a newer version (format {version}); update first"
 
+#: src/connections/service/engine.ts
+msgid "这个实例跑的是旧版代码。重启引擎后会用新版。改参数前请先重启。"
+msgstr "This instance runs old strategy code. Restarting the engine picks up the new version. Restart before changing parameters."
+
 #: src/workspace/store.ts
 msgid "这个工作区在另一个窗口里开着"
 msgstr "This workspace is open in another window"
@@ -24175,7 +24183,7 @@ msgstr "This source is not set up yet: fix what the raw error names (path, token
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.noScript"
-msgstr ""
+msgstr "This folder has no scripts/katana.py: enter the root of the k-atana repository"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/vipdoc.ts
@@ -24322,7 +24330,7 @@ msgstr "The saved bridge address and token cannot be read: delete the connection
 
 #: src/connections/connect/connection-state.ts
 msgid "这个连接只接行情，没有账户和下单。"
-msgstr ""
+msgstr "This connection only provides market data, with no account or order placement."
 
 #: src/connections/connect/connection-registry.ts
 msgid "这个连接现在不能连：实盘账户暂未开放"
@@ -24716,7 +24724,7 @@ msgstr "Only {0} usable components (needs {FEAR_GREED_MIN_PARTS}), so no reading
 
 #: src/shell/connections/ConnectionList.tsx
 msgid "进程没有在跑"
-msgstr ""
+msgstr "The process is not running"
 
 #: src/analysis/cycle-tools.ts
 msgid "连"
@@ -25344,7 +25352,7 @@ msgstr "The config has no separate \"id:\" line, so its ID can't be changed. Put
 
 #: src/shell/connections/CustomVenues.tsx
 msgid "配置里的 venue 写内置的场所，或在这里登记自己的（大写字母开头，3 到 16 位大写字母与数字）。"
-msgstr ""
+msgstr "In the config, set venue to a built-in exchange, or register your own here (3 to 16 uppercase letters and digits, starting with a letter)."
 
 #: src/shell/settings/packs-model.ts
 msgid "配色"
@@ -26179,7 +26187,7 @@ msgstr "Default"
 
 #: src/connections/connect/connection.ts
 msgid "默认：k-atana 状态目录下的 engine/engine.toml"
-msgstr ""
+msgstr "Default: engine/engine.toml under the k-atana state folder"
 
 #: src/connections/connect/connection.ts
 msgid "默认：安装包自带的引擎"
@@ -26187,7 +26195,7 @@ msgstr "Default: the engine shipped with the app"
 
 #: src/connections/connect/connection.ts
 msgid "默认：装了 uv 用 uv run python，否则 python"
-msgstr ""
+msgstr "Default: uv run python if uv is installed, otherwise python"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "默认四条"

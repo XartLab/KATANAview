@@ -327,6 +327,15 @@ describe('gateway.reports：交易所账户写进台账', () => {
     expect(accounts()[0]!.venue!.mismatch).toEqual([])
   })
 
+  it('realign 只认外部引擎的账户：交易所账户带了也不改账', async () => {
+    const { gateway, trades, accounts } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot({ positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }] }))
+    const count = trades().length
+    gateway.reports.snapshot(IDENTITY, snapshot({ at: T + 60_000, positions: [], realign: true }))
+    expect(trades()).toHaveLength(count)
+    expect(accounts()[0]!.venue!.mismatch).toEqual([{ instrument: PERP, ours: '1', theirs: '0' }])
+  })
+
   it('现货不做持仓对账：台账里有现货成交、交易所没有持仓，不标「与交易所不符」', async () => {
     const { gateway, accounts } = await setup()
     gateway.reports.snapshot(
@@ -335,6 +344,15 @@ describe('gateway.reports：交易所账户写进台账', () => {
     )
     expect(accounts()[0]!.venue!.mismatch).toEqual([])
     gateway.reports.snapshot(IDENTITY, snapshot({ at: T + 60_000 }))
+    expect(accounts()[0]!.venue!.mismatch).toEqual([])
+  })
+
+  it('现货有持仓回报也不补：反复对齐不会一笔笔多记', async () => {
+    const { gateway, trades, accounts } = await setup()
+    const at = (time: number) =>
+      snapshot({ at: time, positions: [{ instrument: SPOT, qty: '0.2', avgPrice: '60000' }], realign: true })
+    for (const step of [0, 1, 2]) gateway.reports.snapshot(IDENTITY, at(T + step * 60_000))
+    expect(trades()).toEqual([])
     expect(accounts()[0]!.venue!.mismatch).toEqual([])
   })
 
