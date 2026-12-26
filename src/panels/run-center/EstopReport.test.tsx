@@ -92,7 +92,13 @@ it('留着的单里有触发后会反向的：标题点名，逐张写方向、�
     { ...order, id: 'o-safe', side: 'sell', type: 'stop', price: '57000', reduceOnly: true },
   ]
   const html = await render({ result: { ...result, engineRequested: false, closed: [], failed: [], kept } })
-  for (const text of ['1 张触发后可能反向开仓或加仓', '最多会开出 0.03 空仓', '58,000', '留着的条件单', '只会减仓，急停不撤'])
+  for (const text of [
+    '1 张触发后可能反向开仓或加仓',
+    '最多会开出 0.03 空仓',
+    '58,000',
+    '留着的条件单',
+    '只会减仓，急停不撤',
+  ])
     expect(html).toContain(text)
   expect(html).toContain('data-tone="bad"')
 })
