@@ -656,6 +656,9 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await pages.getByRole('tab', { name: '盘中' }).click()
 
   // 点股票：右边出栏，盖在格子上，格子的宽不变。
+  // 换回这页时涨停、炸板两张表先后到：等两张都到齐，不然第一行是炸板的票。
+  await expect(names).toHaveCount(3, { timeout: 40_000 })
+  await expect(names.first()).toContainText('模拟沪主板')
   const before = (await latest.boundingBox())!.width
   await names.first().click()
   const rail = board(page).getByRole('complementary', { name: /^股票栏/ })
