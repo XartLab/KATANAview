@@ -487,6 +487,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     store,
     // 命令（都是意图：服务按锁、风控、账户、场所重新判，回答是服务算好的）
     place: (orderRequest: OrderRequest) => command('order.place', { request: orderRequest }),
+    releaseEngine: (accountId: string) => command('engine.release', { account: accountId }),
     amend: (
       order: string,
       patch: { qty?: string; price?: string; stopPrice?: string; triggerPxType?: TriggerPxType },

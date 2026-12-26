@@ -18,6 +18,7 @@ import type { PanelContext } from '../kit/types'
 import { ConfirmOrder } from '../kit/order/ConfirmOrder'
 import { needsConfirm } from '../kit/order/confirm-rule'
 import { PaperQuantityContext } from '../kit/order/last-qty'
+import { ReleaseEngine } from './ReleaseEngine'
 import { describeRequest } from '../kit/order/order-ticket-model'
 import type { TopOfBook } from '../kit/order/order-ticket-offset'
 import type { TradingState } from '../kit/order/use-trading'
@@ -134,7 +135,13 @@ export function PaperOrderTicket({
     lotSize: Number(step),
     fees,
   })
-  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
+  const [message, setMessage] = useState<{
+    text: string
+    bad: boolean
+    /** 被引擎拒、可解除的账户。 */
+    release?: string | undefined
+    released?: boolean
+  } | null>(null)
   const [pending, setPending] = useState<{ request: OrderRequest; lines: string[] } | null>(null)
   const [busy, setBusy] = useState(false)
   const active = useRef(false)
@@ -144,7 +151,7 @@ export function PaperOrderTicket({
       active.current = false
     }
   }, [])
-  const fail = (text: string) => setMessage({ text, bad: true })
+  const fail = (text: string, release?: string) => setMessage({ text, bad: true, release })
   // KatanaUI 0.8.0 只受控价格。沿用票据自身的开仓 / 限价切换，保留数量、杠杆和保护草稿。
   const receivePrice = useEffectEvent((quote: TicketPrice) => {
     if (quote.accountId !== account.id || quote.instrument !== instrument || blocked) return
@@ -200,7 +207,7 @@ export function PaperOrderTicket({
     setBusy(true)
     try {
       const result = await execution.place(request)
-      if (!result.ok) return fail(result.message)
+      if (!result.ok) return fail(result.message, result.releasableAccount)
       if (!request.reduceOnly) rememberQty(instrument, request.qty)
       chart.submitted()
       setMessage({ text: t`已提交：${describeRequest(request)}`, bad: false })
@@ -357,7 +364,22 @@ export function PaperOrderTicket({
       {message && (
         <div className="kc-ot-feedback">
           <FormMessage text={message.text} bad={message.bad} />
-          {!message.bad && <Button size="sm" onClick={showOrders}>{t`查看委托`}</Button>}
+          {!message.bad && !message.released && <Button size="sm" onClick={showOrders}>{t`查看委托`}</Button>}
+          {message.release === account.id && (
+            <ReleaseEngine
+              key={account.id}
+              accountName={account.name}
+              onRelease={async () => {
+                const result = await execution.releaseEngine(account.id)
+                if (!result.ok) return fail(result.message)
+                setMessage({
+                  text: t`已解除：之后这个账户的手动单不再查引擎限额`,
+                  bad: false,
+                  released: true,
+                })
+              }}
+            />
+          )}
         </div>
       )}
       {chart.edit && (

@@ -25,12 +25,12 @@ afterEach(async () => {
   await fake.close()
 })
 
-async function setup(attachTimeoutMs = 2000) {
+async function setup(attachTimeoutMs = 2000, frame = bridgeFrame()) {
   fake = await startFakeEngine()
   bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 2000, attachTimeoutMs, relax: RELAX_RULES })
   const views: EngineView[] = []
   bridge.watch((view) => views.push(view))
-  fake.push(bridgeFrame())
+  fake.push(frame)
   await until(() => views.at(-1)?.snapshot != null && views.at(-1)?.link === 'connected')
   return { latest: () => views.at(-1)!, bridge }
 }
@@ -98,5 +98,16 @@ describe('挂策略', () => {
     expect(await bridge.instance('remove', 'Trend-sol')).toEqual({ ok: true })
     expect(latest().budgets['Trend-sol']).toBeUndefined()
     await until(() => latest().snapshot?.instances.every((item) => item.id !== 'Trend-sol') === true)
+  })
+})
+
+describe('解除引擎账户', () => {
+  it('引擎连着且快照里还在管它：不给解除；不归它管的无所谓', async () => {
+    // 默认帧是回放，不管任何账户；这里要模拟盘
+    const engine = { node: 'katana-engine', exec: 'demo', venue: 'OKX', state: 'running', ts: 1_790_000_000_000 }
+    const { bridge, latest } = await setup(2000, bridgeFrame({ engine }))
+    const managed = latest().snapshot!.instances[0]!.account
+    expect(bridge.releaseAccount({ id: managed, name: managed, external: null })).toBe(false)
+    expect(bridge.releaseAccount({ id: 'mine', name: 'mine', external: null })).toBe(true)
   })
 })

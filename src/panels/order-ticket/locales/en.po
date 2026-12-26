@@ -130,6 +130,10 @@ msgstr "Below minimum size"
 msgid "中间价"
 msgstr "Mid price"
 
+#: src/panels/order-ticket/ReleaseEngine.tsx
+msgid "之后这个账户的手动单不再查引擎限额。"
+msgstr "Manual orders on this account will no longer be checked against engine limits."
+
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
@@ -320,6 +324,7 @@ msgid "参考价 {0} · 滑点 {1} bp"
 msgstr "Ref. price {0} · slippage {1} bp"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
+#: src/panels/order-ticket/ReleaseEngine.tsx
 msgid "取消"
 msgstr "Cancel"
 
@@ -507,6 +512,10 @@ msgstr "Submitted {0}"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "已提交：{0} {1}"
 msgstr "Submitted: {0} {1}"
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "已解除：之后这个账户的手动单不再查引擎限额"
+msgstr "Released: manual orders on this account are no longer checked against engine limits"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "币"
@@ -999,6 +1008,10 @@ msgstr "Confirm {0} {code}"
 msgid "确认{action} {code}"
 msgstr "Confirm {action} {code}"
 
+#: src/panels/order-ticket/ReleaseEngine.tsx
+msgid "确认解除"
+msgstr "Confirm release"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "空"
@@ -1099,6 +1112,10 @@ msgstr "Order type"
 msgid "请先完成或放弃当前确认，再从图上选价"
 msgstr "Finish or dismiss the current confirmation before picking a chart price"
 
+#: src/panels/order-ticket/ReleaseEngine.tsx
+msgid "请先确认引擎已经停了。引擎重新连上、快照里仍在管这个账户时，会自动恢复检查。"
+msgstr "Make sure the engine is stopped first. If it reconnects and its snapshot still manages this account, checks resume automatically."
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "请切换到 A 股模拟盘账户。"
 msgstr "Switch to an A-share paper account."
@@ -1157,6 +1174,10 @@ msgstr "No instrument selected"
 #: src/panels/order-ticket/no-account.ts
 msgid "这个本机服务没有装配可下单的账户：没有模拟盘，也没有交易所模拟盘。"
 msgstr "This local service has no account type that can place orders: no paper trading and no exchange demo accounts."
+
+#: src/panels/order-ticket/ReleaseEngine.tsx
+msgid "这个账户不再由引擎管"
+msgstr "Stop engine management of this account"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"

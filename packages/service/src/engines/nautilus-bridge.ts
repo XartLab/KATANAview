@@ -52,6 +52,7 @@ import {
   reducesOnly,
   tradedByEngine,
   type EngineAccounts,
+  withReleases,
   type ManualOrder,
   type ManualVerdict,
 } from './manual-check.ts'
@@ -85,6 +86,8 @@ export type EngineBridge = EngineHost & {
   checkOrder(order: ManualOrder): Promise<ManualVerdict>
   /** 「策略引擎」连接删掉了：不再把那些账户当引擎账户（引擎再连上会重新认）。 */
   forgetAccounts(): void
+  /** 人说这个账户不再归引擎管；引擎连着且快照里还在管它时不给解除（false）。 */
+  releaseAccount(account: ManualOrder['account']): boolean
   /** 交易模块接上：每一帧里订单状态或成交变了，就把引擎账户的委托、成交、持仓、余额经回报入口写进台账。 */
   attachLedger(target: EngineLedgerTarget): void
   close(): void
@@ -307,9 +310,14 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   async function checkOrder(order: ManualOrder): Promise<ManualVerdict> {
     const known = view.snapshot ? engineAccounts(view.snapshot) : traded
     if (reducesOnly(order) || !known || !tradedByEngine(known, order.account)) return { ok: true }
+    if (traded?.released?.some((item) => item.id === order.account.id)) return { ok: true }
     const refuse = (message: Text): ManualVerdict => ({ ok: false, message })
     if (view.link !== 'connected' || !view.snapshot) {
-      return refuse(/*i18n*/ { id: 'service.engine.manualOffline', message: '引擎没连上，这个账户归引擎管，不能加仓' })
+      return {
+        ok: false,
+        message: /*i18n*/ { id: 'service.engine.manualOffline', message: '引擎没连上，这个账户归引擎管，不能加仓' },
+        releasable: true,
+      }
     }
     const wire = engineCheckOrder(view.snapshot, order)
     if (!wire) {
@@ -328,6 +336,16 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     if (reply.ok) return { ok: true }
     if (!heard) return refuse(/*i18n*/ { id: 'service.engine.manualNoReply', message: '引擎没回话，不能加仓' })
     return refuse(reply.message ?? /*i18n*/ { id: 'service.engine.manualNoReason', message: '引擎没给原因' })
+  }
+
+  function releaseAccount({ id, name, external }: ManualOrder['account']): boolean {
+    const live = view.link === 'connected' && view.snapshot
+    if (live && tradedByEngine(engineAccounts(live), { id, name, external })) return false
+    const base = traded ?? (view.snapshot ? engineAccounts(view.snapshot) : null)
+    if (!base) return true
+    const others = base.released?.filter((item) => item.id !== id) ?? []
+    remember({ ...base, released: [...others, { id, name, external: external && { ref: external.ref } }] })
+    return true
   }
 
   /** 发一条指令，等同键的回执（5 秒）；桥不在就直接失败。 */
@@ -523,7 +541,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         }
         // 事后守：算每个实例的回撤，碰线的记风控暂停并叫引擎暂停；记着风控暂停却又跑起来的（引擎重启过）再叫一次。
         const { pauses } = budgets.observe(snapshot.data)
-        remember(engineAccounts(snapshot.data))
+        remember(withReleases(engineAccounts(snapshot.data), traded))
         publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
         toLedger(snapshot.data)
         for (const { id, drawdown, line } of pauses) {
@@ -627,6 +645,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     },
     checkOrder,
     forgetAccounts: () => remember(null),
+    releaseAccount,
     async tradeLocked() {
       const trading = (view.snapshot?.instances ?? []).filter(
         (item) => item.state === 'running' || item.state === 'entries_stopped',

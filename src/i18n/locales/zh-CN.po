@@ -22209,6 +22209,11 @@ msgstr "解禁"
 msgid "解禁 {0}"
 msgstr "解禁 {0}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.engineStillTrading"
+msgstr "解除不了：引擎正连着并且还在管这个账户，或者找不到账户"
+
 #: src/shell/alerts/AlertDialog.tsx
 msgid "触发"
 msgstr "触发"

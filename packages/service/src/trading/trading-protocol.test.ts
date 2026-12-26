@@ -557,10 +557,12 @@ describe('线路上的名字对得上执行包', () => {
 describe('手动单先问引擎限额（k-atana#3841）', () => {
   it('引擎不放就不下单、不发场所；问的时候带着这张单是不是只减仓（引擎那层对只减仓单不问，见 manual-check.test.ts）', async () => {
     const asked: { side: string; qty: string; reduceOnly: boolean }[] = []
-    let answer = { ok: false as boolean, message: '超过单笔名义上限' }
+    let answer = { ok: false as boolean, message: '超过单笔名义上限', releasable: false }
+    const released: string[] = []
     const engine = {
       watch: () => () => {},
       tradeLocked: async () => {},
+      releaseAccount: (account: { id: string }) => released.push(account.id) > 0,
       checkOrder: async (order: { side: string; qty: string; reduceOnly: boolean }) => {
         asked.push({ side: order.side, qty: order.qty, reduceOnly: order.reduceOnly })
         return answer
@@ -571,10 +573,17 @@ describe('手动单先问引擎限额（k-atana#3841）', () => {
     const submits = spy.calls.submit.length
     expect(await t.place(t.order('buy', '1'))).toMatchObject({ ok: false, code: 'risk' })
     expect(spy.calls.submit.length).toBe(submits)
-    answer = { ok: true, message: '' }
+    answer = { ok: false, message: '引擎没连上', releasable: true }
+    const stopped = await t.place(t.order('buy', '1'))
+    const account = t.order('buy', '1').account
+    expect(stopped).toMatchObject({ ok: false, releasableAccount: account })
+    expect(await t.cmd('engine.release', { account })).toEqual({ ok: true })
+    expect(released).toEqual([account])
+    answer = { ok: true, message: '', releasable: false }
     expect(await t.place(t.order('buy', '1', { type: 'limit', price: t.limitBelow() }))).toMatchObject({ ok: true })
     await t.place(t.order('sell', '1', { reduceOnly: true }))
     expect(asked).toEqual([
+      { side: 'buy', qty: '1', reduceOnly: false },
       { side: 'buy', qty: '1', reduceOnly: false },
       { side: 'buy', qty: '1', reduceOnly: false },
       { side: 'sell', qty: '1', reduceOnly: true },

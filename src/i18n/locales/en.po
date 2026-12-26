@@ -22209,6 +22209,11 @@ msgstr "Lock-up expiry"
 msgid "解禁 {0}"
 msgstr "Unlock {0}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.engineStillTrading"
+msgstr "Cannot release: the engine is connected and still managing this account, or the account was not found"
+
 #: src/shell/alerts/AlertDialog.tsx
 msgid "触发"
 msgstr "Trigger"
