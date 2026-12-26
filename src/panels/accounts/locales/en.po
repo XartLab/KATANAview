@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/accounts/EnginePnlNote.tsx
+msgctxt "清单分隔符"
+msgid "、"
+msgstr ", "
+
 #. placeholder {0}: row.missingPrices
 #: src/panels/accounts/accounts-columns.tsx
 msgctxt "tooltip"

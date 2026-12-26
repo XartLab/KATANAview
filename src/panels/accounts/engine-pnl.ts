@@ -8,6 +8,8 @@ import { symbolRef } from '../kit/engine-symbol'
 export type EngineMarks = {
   /** false：快照过期、断开或不是这个账户，浮盈一律不知道。 */
   current: boolean
+  /** 判新鲜用的那个「现在」；价时间显不显示日期也按它。 */
+  now: number
   /** 这个品种的浮盈；只在引擎正好有一笔持仓时给它报的值，其余是 null。 */
   pnl(instrument: string): string | null
   /** 几个实例同时持有的品种：引擎没给品种合计，前端不相加。 */
@@ -44,6 +46,7 @@ export function engineMarks(account: Account, state: EngineState, now: number): 
   const totalRow = rows?.find((row) => row.currency === account.currency)
   return {
     current,
+    now,
     pnl: (instrument) => {
       const [position, more] = held.get(instrument) ?? []
       // 没有 price_ts 的旧引擎给的是品种合计，不当这一笔的

@@ -10,8 +10,8 @@ export function EnginePnlNote({ marks }: { marks: EngineMarks }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
   if (!marks.current) return <p className="kc-lt-note is-warn">{t`引擎数据过期或连接断了，浮动盈亏现在不知道`}</p>
-  const at = marks.priceTs === null ? null : formatTimeOrDateTime(marks.priceTs, Date.now(), zone)
-  const symbols = marks.shared.map(instrumentCode).join('、')
+  const at = marks.priceTs === null ? null : formatTimeOrDateTime(marks.priceTs, marks.now, zone)
+  const symbols = marks.shared.map(instrumentCode).join(t({ message: '、', context: '清单分隔符' }))
   return (
     <>
       <p className="kc-lt-note">{at === null ? t`浮动盈亏用引擎报的值` : t`浮动盈亏用引擎报的值，价取自 ${at}`}</p>
