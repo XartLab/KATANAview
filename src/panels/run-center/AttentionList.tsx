@@ -45,9 +45,13 @@ export function AttentionList({
     <section className="kc-attention" aria-label={t`要处理`}>
       <h4 className="kc-attention-title">{t`要处理 · ${count} 件`}</h4>
       <ul>
-        {items.map(({ key, text, at, instanceId }) => (
+        {items.map(({ key, text, at, instanceId, full }) => (
           <li key={key}>
-            <span id={`${prefix}${key}`} className="kc-attention-text" title={text}>
+            <span
+              id={`${prefix}${key}`}
+              className={full ? 'kc-attention-text is-full' : 'kc-attention-text'}
+              title={text}
+            >
               {at !== null && <span className="kc-attention-at">{formatTime(at)} </span>}
               {text}
             </span>

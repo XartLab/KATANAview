@@ -8,7 +8,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { PanelState } from '../../kit/PanelState'
 import type { ListColumn } from '../../kit/table/ListTable'
 import { instrumentCode } from '../../ledger-tables/ledger-view'
-import { pnlTone, sideName } from '../run-center-model'
+import { pnlTone, sideName, versionLabel } from '../run-center-model'
 import { formatDateTime, formatIso, formatTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
@@ -353,7 +353,9 @@ export function StrategyPane({ view, review }: { view: StrategyView; review?: In
     <Tabs value={tab} onValueChange={setTab} className="kc-run-tabs">
       <div className="kc-run-context">
         <span>
-          {selected.id} · {selected.account} · {selected.catalogVersion} · {selected.state}
+          {selected.id} · {selected.account} ·{' '}
+          <span title={selected.catalogVersion}>{versionLabel(selected.catalogVersion, selected.versionDate)}</span> ·{' '}
+          {selected.state}
         </span>
         {orderId && <Button size="sm" onClick={() => view.pickOrder(null)}>{t`清除订单筛选`}</Button>}
       </div>

@@ -106,7 +106,7 @@
 
 ### 额度与回撤线（#1479，ADR 0042 第 2、4 条）
 
-- **存哪、谁能改：** 每个实例的额度 `{maxPosition, maxOrderNotional, drawdownStop}`（三个正的十进制字符串）由本机服务存在数据目录的 `engine-budgets.json`（原子写；读不出来不覆盖，改额度一律拒绝，同风险限额的 unreadable），
+- **存哪、谁能改：** 每个实例的额度 `{drawdownStop}`（正的十进制字符串）由本机服务存在数据目录的 `engine-budgets.json`（原子写；读不出来不覆盖，改额度一律拒绝，同风险限额的 unreadable），
   只有 op `engine.instance.setBudget {id, budget}`（`ui` 角色）能改，界面和引擎都不能自己改。
 - **收紧立刻生效，放宽照 0021 走：** 任何一项调高就是放宽（`isLooseningBudget`，更大 = 更宽）。放宽进「待生效」：旧额度继续管用，冷却到点后要再确认一次（op `engine.instance.confirmBudget {id}`）才换，
   7 天不确认作废；收紧或新增立刻生效并作废待生效的放宽。冷却与作废的时间窗就是 0021 的 `relaxWindow`、`relaxPhase`（`packages/execution/src/risk/relax.ts`，限额与实例额度共用，只有一份），
@@ -114,7 +114,7 @@
 - **回撤线是事后守：** 账户的场所还没接网关时（见下一节「引擎的下单意图进网关」），Nautilus 的单不经网关，服务拦不了下单前。服务按每一帧算每个实例的盈亏高点与当前盈亏之差，碰到 `drawdownStop` 就发 `instance.pause`（原因「回撤到线」）并记风控暂停，
   界面一直在额度旁边写「事后守：碰线时暂停，不在下单前拦」。恢复的确认框写明当时的回撤、线和眼下的回撤。恢复后高点从恢复那一帧重新起算。
 - **实例的盈亏（待核对）：** 取帧里 `positions` 中 `strategy_id` 等于实例 `id` 的所有持仓的已实现加浮动盈亏。这个对应关系是假定（假引擎里也是这样造的），k-atana 那边实例的 `strategy_id` 是不是实例 id 要核对（k-atana#1233）；不对就回撤算不出。
-- **单笔名义与最大仓位：** 经网关的账户（见下一节）由网关在下单前拦；没经网关的账户这两项只存、只显示。
+- **单笔名义与持仓名义上限归引擎：** 面板不存也不算。`instance.create` 可带 `max_notional`、`max_position_notional`；`instance.limits` / `.confirm` / `.cancel` 改实例自己的上限（放宽要 `confirmed` 加 `expected`，冷却由引擎记）；快照的 `strategies[].limits` 是生效值、`places_stop` 是挂不挂止损，`instances[]` 的 `needs_setup` 状态、`setup_missing`、`own_limits`、`limits_pending` 原样给界面。`preview` 请求只问引擎启动前的预估与建议值。回执只用来说失败原因和引擎的话，现值看快照。
 
 ### 引擎的下单意图进网关（#1490，ADR 0042 第 1 条）
 
@@ -125,7 +125,7 @@
   同一个 `client_order_id` 重发回同一张单，不重复下单。改单、撤单只许动这个实例自己的单。
 - **检查顺序（`packages/execution/src/gateway.ts` 的 `placeEngine`）：** 交易锁 → 0021 账户限额 → 实例额度 → 保证金。实例额度（`engine-intake.ts`，纯函数）：
   只管**会增加仓位**的单（减仓的单永远放行，除非账户被锁或限额拦）；先看实例状态（不是 `running` 的只许减仓：`paused / risk_paused / entries_stopped / stopped / error`），再看 `reduce_only` 声明，
-  然后下单后的最坏仓位（净仓位加在途单）超过 `maxPosition` 就拒，最后单笔名义（数量 × 价格 × 合约乘数，市价单用最新价，拿不到价就拒）超过 `maxOrderNotional` 就拒。
+  然后下单后的最坏仓位（净仓位加在途单）超过 `maxPosition` 就拒，最后单笔名义（数量 × 价格 × 合约乘数，市价单用最新价，拿不到价就拒）超过 `maxOrderNotional` 就拒。服务现在不再给网关带 `maxPosition`、`maxOrderNotional`（两项从实例额度里删了，上限归引擎），这两道检查没有输入。
   拒绝的理由写明是哪一道检查，`check` 取 `lock / account_limit / max_position / max_order_notional / instance_state / reduce_only / instance / venue / margin / invalid / unknown`；
   被拒的单在台账里记一条 `rejected` 的意图（`rulesHit` 写检查名，跟 0021 的拒绝一样可追），运行中心列出最近 50 条被拒的引擎单。
 - **场所：** 只有账户自己已有的场所（回放、模拟的接口）。OKX 实盘账户的实例一律拒，理由「这个账户的场所还没接（#407）」；OKX 的场所等 #407，这一步不建。

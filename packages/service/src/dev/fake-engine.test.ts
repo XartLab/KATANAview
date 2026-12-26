@@ -29,14 +29,30 @@ async function send(command: Record<string, unknown>): Promise<Ack> {
   return result
 }
 
-const STATES: EngineInstanceState[] = ['running', 'paused', 'entries_stopped', 'risk_paused', 'stopped', 'error']
+const STATES: EngineInstanceState[] = [
+  'running',
+  'paused',
+  'entries_stopped',
+  'needs_setup',
+  'risk_paused',
+  'stopped',
+  'error',
+]
 
 // null = 非法迁移；删（remove）把实例从帧里拿掉，单独测
 const EXPECTED: Record<
   Exclude<EngineInstanceCommand, 'remove'>,
   Record<EngineInstanceState, EngineInstanceState | null>
 > = {
-  pause: { running: 'paused', paused: null, entries_stopped: 'paused', risk_paused: null, stopped: null, error: null },
+  pause: {
+    running: 'paused',
+    paused: null,
+    entries_stopped: 'paused',
+    risk_paused: null,
+    stopped: null,
+    error: null,
+    needs_setup: null,
+  },
   stop_entries: {
     running: 'entries_stopped',
     paused: null,
@@ -44,6 +60,7 @@ const EXPECTED: Record<
     risk_paused: null,
     stopped: null,
     error: null,
+    needs_setup: null,
   },
   resume: {
     running: null,
@@ -52,6 +69,7 @@ const EXPECTED: Record<
     risk_paused: 'running',
     stopped: null,
     error: null,
+    needs_setup: null,
   },
   stop: {
     running: 'stopped',
@@ -60,6 +78,7 @@ const EXPECTED: Record<
     risk_paused: 'stopped',
     stopped: null,
     error: 'stopped',
+    needs_setup: 'stopped',
   },
 }
 

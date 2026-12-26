@@ -15,6 +15,7 @@ import { TextInput } from '../../ui/TextInput'
 import {
   budgetDraftOf,
   budgetFieldName,
+  drawdownLineNote,
   guardHint,
   minutesUntil,
   parseBudgetDraft,
@@ -22,7 +23,7 @@ import {
   type InstanceRow,
 } from './run-center-model'
 
-// 实例的额度编辑（#1479，ADR 0042 第 2 条）：三项（最大仓位、单笔名义上限、回撤线）。额度由服务存和校验：收紧立刻生效；
+// 实例的回撤线编辑（#1479，ADR 0042 第 2 条；单笔与持仓名义上限归引擎，见 InstanceLimits）。额度由服务存和校验：收紧立刻生效；
 // 放宽（任何一项调高）先确认，然后进冷却（照 0021：24 小时，旧额度继续管用），到点还要再点一次「确认放宽」才换，7 天不确认作废。
 
 export function InstanceBudgetForm({
@@ -117,6 +118,7 @@ export function InstanceBudgetForm({
         })}
       </div>
       <p className="kc-run-note-inline">{guardHint(guard)}</p>
+      <p className="kc-run-note-inline is-warn">{drawdownLineNote()}</p>
       {pending && (
         <div className="kc-run-pending" role="status">
           <span>

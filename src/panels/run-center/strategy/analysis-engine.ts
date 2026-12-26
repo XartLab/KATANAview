@@ -121,7 +121,7 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
   const { accountId } = snapshot.account
   const live = ['okx-live', 'gateway'].includes(snapshot.engine.exec)
   const ref = `engine:${accountId}:${live ? 'live' : 'demo'}`
-  return instanceRows(snapshot).map(({ instance, name }) => {
+  return instanceRows(snapshot).map(({ instance, name, versionDate }) => {
     const { id, account } = instance
     const rows = scopedTo(snapshot, id)
     // ops.ts 的 accountFor 允许账户编号或名称。本机直连不能回退到同名镜像，反之亦然。
@@ -181,6 +181,7 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       engine: engineKey(view),
       catalogId: instance.catalogId,
       catalogVersion: instance.catalogVersion,
+      ...(versionDate ? { versionDate } : {}),
       name,
       account,
       ledgerAccountId: index?.account,

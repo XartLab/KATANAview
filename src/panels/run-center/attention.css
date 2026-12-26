@@ -41,6 +41,9 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
+.kc-attention-text.is-full {
+  display: block;
+}
 .kc-attention-at {
   font-family: var(--font-mono);
   color: var(--ink-300);

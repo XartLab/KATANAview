@@ -33,6 +33,8 @@ export interface AttentionItem {
   at: number | null
   /** 能定位到的实例；实例列表里没有这个实例时是 null，不给「查看」。 */
   instanceId: string | null
+  /** 整段显示、不按三行折叠：引擎给的说明里「下一步怎么办」可能在后面。 */
+  full?: boolean
 }
 
 /** 一件事一行；同一实例的多次拒单、同一动作的多次失败并成一行，写次数和最近一次。 */
@@ -66,6 +68,9 @@ export function attentionItems(
     if (state === 'error') items.push({ key: `state:${id}`, text: t`${id} 出错了`, at: null, instanceId: id })
     if (state === 'risk_paused')
       items.push({ key: `state:${id}`, text: t`${id} 回撤到线，已暂停`, at: null, instanceId: id })
+    // 引擎给的话原样带上，前面只加实例名。
+    const note = instance.note
+    if (note) items.push({ key: `note:${id}`, text: t`${id}：${note}`, at: null, instanceId: id, full: true })
   }
 
   snapshot.strategies.forEach((strategy, index) => {

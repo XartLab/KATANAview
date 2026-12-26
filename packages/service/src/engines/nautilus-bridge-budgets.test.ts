@@ -8,7 +8,7 @@ import type { InstanceBudget } from '@katanaview/market/wire/engine-budget'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import { RELAX_RULES } from '../trading/ops.ts'
-import { createBudgetFileStorage } from './instance-budgets.ts'
+import { createBudgetFileStorage, parseBudgetData } from './instance-budgets.ts'
 import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
 // 实例的额度与回撤线、交易锁（#1479，ADR 0042 第 2、3、4 条）：对着假引擎桥（真的本机 WebSocket）验证。
@@ -16,7 +16,7 @@ import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
 const COOLDOWN = 24 * 3600_000 // 0021 的 COOLDOWN_MS
 const TTL = 7 * COOLDOWN // 0021 的 PENDING_TTL_MS
-const BUDGET: InstanceBudget = { maxPosition: '1', maxOrderNotional: '1000', drawdownStop: '100' }
+const BUDGET: InstanceBudget = { drawdownStop: '100' }
 const DRAWDOWN_REASON = '回撤到线'
 const LOCK_REASON = '交易锁'
 
@@ -26,7 +26,8 @@ let dir: string | undefined
 afterEach(async () => {
   bridge?.close()
   bridge = undefined
-  await fake.close()
+  // 只读存档的用例不起假引擎
+  await fake?.close()
   if (dir) await rm(dir, { recursive: true, force: true })
   dir = undefined
 })
@@ -64,6 +65,17 @@ const lossFrame = (pnl: string) =>
       },
     ],
   })
+
+describe('早先的存档', () => {
+  it('带最大仓位、单笔名义上限的旧存档照样读得出回撤线，两项丢掉；别的多余键仍当损坏', () => {
+    const file = (budget: object) =>
+      JSON.stringify({ format: 1, instances: { a: { record: { budget, pending: null }, riskPaused: null } } })
+    expect(
+      parseBudgetData(file({ maxPosition: '1', maxOrderNotional: '10', drawdownStop: '100' }))?.instances.a?.record,
+    ).toEqual({ budget: { drawdownStop: '100' }, pending: null })
+    expect(parseBudgetData(file({ drawdownStop: '100', other: '1' }))).toBeNull()
+  })
+})
 
 describe('额度：收紧立刻生效，放宽进冷却', () => {
   it('第一次设立刻生效；收紧立刻生效；放宽进待生效，旧额度继续管用，冷却后要确认，过 7 天作废', async () => {
@@ -105,7 +117,7 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
 
     // 过期作废：再放宽一次，7 天不确认
     const again = clock.now
-    await bridge!.setBudget('trend-btc', { ...loosen, maxPosition: '9' })
+    await bridge!.setBudget('trend-btc', { drawdownStop: '90' })
     clock.now = again + TTL
     expect(await bridge!.confirmBudget('trend-btc')).toMatchObject({
       ok: false,
@@ -153,19 +165,21 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
     const path = join(dir, 'engine-budgets.json')
     const first = await setup({ path })
     await bridge!.setBudget('trend-btc', BUDGET)
-    await bridge!.setBudget('trend-btc', { ...BUDGET, maxPosition: '5' })
+    await bridge!.setBudget('trend-btc', { drawdownStop: '500' })
     expect(first.latest().budgets['trend-btc']?.pending).not.toBeNull()
     bridge!.close()
-    await fake.close()
+    // 只读存档的用例不起假引擎
+    await fake?.close()
 
     const second = await setup({ path })
     expect(second.latest().budgets['trend-btc']).toMatchObject({
       budget: BUDGET,
-      pending: { budget: { maxPosition: '5' } },
+      pending: { budget: { drawdownStop: '500' } },
     })
 
     bridge!.close()
-    await fake.close()
+    // 只读存档的用例不起假引擎
+    await fake?.close()
     await writeFile(path, '{ broken')
     await setup({ path })
     const refused = await bridge!.setBudget('trend-btc', BUDGET)
@@ -281,7 +295,8 @@ describe('交易锁', () => {
 
   it('桥不在：不抛错', async () => {
     const { latest } = await setup()
-    await fake.close()
+    // 只读存档的用例不起假引擎
+    await fake?.close()
     await until(() => latest().link === 'connecting')
     await expect(bridge!.tradeLocked()).resolves.toBeUndefined()
     fake = await startFakeEngine()

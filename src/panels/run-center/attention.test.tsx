@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { EngineInstance, EnginePosition, EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
+import {
+  checkSetParams,
+  type EngineInstance,
+  type EnginePosition,
+  type EngineSnapshot,
+  type EngineView,
+} from '@katanaview/market/wire/engine'
 import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
@@ -7,6 +13,7 @@ import type { EngineStore } from '../../connections/service/engine'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { attentionItems, heldPositions } from './attention-model'
 import { InstancesView } from './InstancesView'
+import { instanceRows, versionLabel } from './run-center-model'
 
 // 运行中心的「要处理」与实例行的持仓：只摆引擎给的事实，不相加、不把过期的当现状。
 
@@ -116,6 +123,48 @@ describe('要处理', () => {
   })
 })
 
+describe('引擎给实例的说明', () => {
+  it('原样列进要处理；没有这一项就不列', () => {
+    const note = '停止已发，2 张入场单 30 秒没撤干净'
+    const rows = (item: EngineInstance) => attentionItems(snapshot({ instances: [item] }), {}, [])
+    expect(rows(instance({ id: 'a', note })).map((row) => row.text)).toEqual([`a：${note}`])
+    expect(rows(instance({ id: 'a' }))).toEqual([])
+  })
+})
+
+describe('策略版本', () => {
+  it('有日期写日期加指纹前 7 位，没有照原样', () => {
+    expect(versionLabel('0123456789ab', '2026-12-25')).toBe('2026-12-25 · 0123456')
+    expect(versionLabel('1.0.0')).toBe('1.0.0')
+  })
+})
+
+describe('旧版代码的实例', () => {
+  const entry = {
+    id: 'trend',
+    name: '趋势',
+    version: 'bbbbbbbbbbbb',
+    status: 'paper',
+    markets: [],
+    summary: '',
+    sources: [],
+    params: {},
+    paramsSchema: { type: 'object' as const, properties: {} },
+    path: '',
+  }
+  const old = instance({ id: 'a', catalogId: 'trend', catalogVersion: 'aaaaaaaaaaaa', state: 'paused' })
+  const snap = snapshot({ instances: [old], catalog: [entry] })
+
+  it('名字照取，参数 schema 不套，并标成旧版', () => {
+    expect(instanceRows(snap)[0]).toMatchObject({ name: '趋势', schema: null, outdated: true })
+    expect(instanceRows(snapshot({ instances: [old] }))[0]).toMatchObject({ name: 'trend', outdated: false })
+  })
+
+  it('服务拒绝改参数时给出旧版这个原因', () => {
+    expect(checkSetParams(snap, 'a', {})).toMatchObject({ ok: false, error: 'old_code' })
+  })
+})
+
 describe('回撤闸进要处理', () => {
   it('警戒和停止进列表，正常和判不出不进', () => {
     const rows = (status: 'ok' | 'warn' | 'stopped' | 'unknown') => {
@@ -206,5 +255,25 @@ describe('实例列表上的要处理与持仓', () => {
     expect(html).not.toContain('要处理 · ')
     expect(html).toContain('快照过期，现在有没有要处理的事不知道')
     expect(html).toContain('过期前的持仓')
+  })
+})
+
+describe('停止没做完的说明（引擎的 note）', () => {
+  const NOTE = '撤开仓单超时，仍按停开仓跑着'
+  const stopping = snapshot({ instances: [instance({ state: 'entries_stopped', note: NOTE })] })
+
+  it('进要处理，原样带引擎的话；没有就不进', () => {
+    expect(attentionItems(stopping, {}, []).map((item) => [item.text, item.instanceId])).toEqual([
+      [`${instance({}).id}：${NOTE}`, instance({}).id],
+    ])
+    expect(attentionItems(snapshot({ instances: [instance({})] }), {}, [])).toEqual([])
+  })
+
+  it('这一行整段显示，不按三行折叠', () => {
+    expect(render(stopping, Date.now())).toContain('kc-attention-text is-full')
+  })
+
+  it('实例行上也看得到', () => {
+    expect(render(stopping, Date.now()).split(NOTE).length - 1).toBeGreaterThanOrEqual(2)
   })
 })

@@ -9,7 +9,7 @@ import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
 // 挂策略（k-atana attach.py）：服务问引擎的 catalog、按它先查再转发 instance.create、存额度；删实例连额度一起删。对着假引擎桥（真的本机 WebSocket）。
 
-const BUDGET: InstanceBudget = { maxPosition: '1', maxOrderNotional: '1000', drawdownStop: '100' }
+const BUDGET: InstanceBudget = { drawdownStop: '100' }
 const REQUEST = {
   catalogId: 'trend_donchian',
   name: 'sol',
@@ -98,5 +98,133 @@ describe('挂策略', () => {
     expect(await bridge.instance('remove', 'Trend-sol')).toEqual({ ok: true })
     expect(latest().budgets['Trend-sol']).toBeUndefined()
     await until(() => latest().snapshot?.instances.every((item) => item.id !== 'Trend-sol') === true)
+  })
+
+  it('create：两项上限按桥上的名字发给引擎，小数末尾的 0 去掉', async () => {
+    const { bridge } = await setup()
+    await bridge.create({ ...REQUEST, maxNotional: '500.50', maxPositionNotional: '2000' })
+    expect(fake.commands.at(-1)).toMatchObject({
+      type: 'instance.create',
+      max_notional: '500.5',
+      max_position_notional: '2000',
+    })
+  })
+})
+
+describe('启动预估与实例上限', () => {
+  const sent = () => fake.commands.at(-1) as { type: string; id?: string }
+  const asked = async (type: string) => until(() => sent()?.type === type)
+
+  it('preview：按 id 对回答，数照引擎的给；ok=false 原样带引擎的话', async () => {
+    const { bridge } = await setup()
+    fake.ack = { mode: 'silent' }
+    const first = bridge.preview({ ...REQUEST, maxNotional: '100' })
+    await asked('preview')
+    expect(sent()).toEqual({
+      type: 'preview',
+      id: expect.any(String),
+      catalog_id: 'trend_donchian',
+      instrument: 'SOL-USDT-SWAP.OKX',
+      params: REQUEST.params,
+      max_notional: '100',
+    })
+    fake.send({
+      v: 2,
+      type: 'preview',
+      id: sent().id,
+      ok: true,
+      currency: 'USDT',
+      equity: '10000',
+      price: '150',
+      estimate: {
+        quantity: '2',
+        notional: '300',
+        equity_pct: '3',
+        margin_upper_bound: '300',
+        has_stop: true,
+        stop_price: '140',
+        stop_distance: '10',
+        max_loss: '20',
+        exceeds_max_notional: true,
+        no_order_reason: null,
+      },
+      suggested: {
+        max_notional: '1000',
+        max_position_notional: '3000',
+        max_position_quantity: '20',
+        drawdown_stop: '1500',
+        min_equity: null,
+      },
+    })
+    await expect(first).resolves.toMatchObject({
+      ok: true,
+      preview: {
+        currency: 'USDT',
+        estimate: { marginUpperBound: '300', maxLoss: '20', exceedsMaxNotional: true, noOrderReason: null },
+        suggested: { maxNotional: '1000', maxPositionNotional: '3000' },
+      },
+    })
+
+    const second = bridge.preview(REQUEST)
+    await until(() => sent().type === 'preview' && sent().id !== undefined && fake.commands.length > 1)
+    fake.send({ v: 2, type: 'preview', id: sent().id, ok: false, message: '这个策略暂不支持预估' })
+    await expect(second).resolves.toEqual({ ok: false, message: '这个策略暂不支持预估' })
+  })
+
+  it('不认识 preview 的旧引擎回 error，预估拿这条原因', async () => {
+    const { bridge } = await setup()
+    fake.ack = { mode: 'silent' }
+    const result = bridge.preview(REQUEST)
+    await asked('preview')
+    fake.send({ v: 2, type: 'error', message: "不认识的指令: 'preview'" })
+    await expect(result).resolves.toEqual({ ok: false, message: "不认识的指令: 'preview'" })
+  })
+
+  it('instance.limits：没确认的放宽带回 loosens；确认带 expected；待生效时带回引擎的话', async () => {
+    const { bridge } = await setup()
+    fake.ack = { mode: 'silent' }
+    const ack = (cmd: string, body: object) => fake.send({ v: 2, type: 'ack', cmd, id: 'trend-btc', ...body })
+
+    const refused = bridge.setLimits('trend-btc', { values: { maxNotional: '2000' }, confirmed: false })
+    await asked('instance.limits')
+    expect(sent()).toEqual({
+      type: 'instance.limits',
+      id: 'trend-btc',
+      values: { max_notional: '2000' },
+      confirmed: false,
+    })
+    ack('instance.limits', { ok: false, message: '放宽要确认: max_notional', loosens: ['max_notional'] })
+    await expect(refused).resolves.toEqual({
+      ok: false,
+      message: '放宽要确认: max_notional',
+      loosens: ['maxNotional'],
+    })
+
+    const pending = bridge.setLimits('trend-btc', {
+      values: { maxNotional: '2000' },
+      confirmed: true,
+      expected: { maxNotional: '1000' },
+    })
+    await until(() => (sent() as { confirmed?: boolean }).confirmed === true)
+    expect(sent()).toMatchObject({ expected: { max_notional: '1000' } })
+    ack('instance.limits', { ok: true, message: '要到明天以后再确认一次才生效' })
+    await expect(pending).resolves.toEqual({ ok: true, message: '要到明天以后再确认一次才生效' })
+
+    const confirm = bridge.confirmLimits('trend-btc', ['maxPositionNotional'], { maxPositionNotional: '5000' })
+    await asked('instance.limits.confirm')
+    expect(sent()).toEqual({
+      type: 'instance.limits.confirm',
+      id: 'trend-btc',
+      fields: ['max_position_notional'],
+      expected: { max_position_notional: '5000' },
+    })
+    ack('instance.limits.confirm', { ok: true })
+    await expect(confirm).resolves.toEqual({ ok: true })
+
+    const cancel = bridge.cancelLimits('trend-btc', ['maxNotional'])
+    await asked('instance.limits.cancel')
+    expect(sent()).toEqual({ type: 'instance.limits.cancel', id: 'trend-btc', fields: ['max_notional'] })
+    ack('instance.limits.cancel', { ok: false, message: '没有在等生效的放宽' })
+    await expect(cancel).resolves.toEqual({ ok: false, message: '没有在等生效的放宽' })
   })
 })
