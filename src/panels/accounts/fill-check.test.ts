@@ -2,6 +2,7 @@
 import type { Ledger, ReconcileDiff, ReconcileRun } from '@katanaview/ledger'
 import { describe, expect, it } from 'vite-plus/test'
 import { checkNeedsLook, checkRows, checkVerdict } from './fill-check'
+import { formatDate } from '../../time/format'
 
 const AT = Date.UTC(2026, 11, 26, 12)
 const run = (patch: Partial<ReconcileRun>): ReconcileRun =>
@@ -73,6 +74,12 @@ describe('一行结论', () => {
       expect(text).toContain('没核全：')
       expect(text).not.toContain('一致')
     }
+  })
+
+  it('交易所不给的那段写明几号到几号', () => {
+    const [from, to] = [Date.UTC(2026, 5, 9, 12), Date.UTC(2026, 8, 28, 12)]
+    const text = checkVerdict(run({ status: 'incomplete', gaps: [{ kind: 'window', count: 0, from, to }] }))
+    expect(text).toBe(`没核全：${formatDate(from)} 到 ${formatDate(to)} 没核，交易所只给近 3 个月的成交`)
   })
 
   it('有差异又没核全，两件都写', () => {

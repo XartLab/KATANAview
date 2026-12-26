@@ -2200,7 +2200,10 @@ function diffDetailOk({ trade, currency, reason }: ReconcileDiff): boolean {
       normalize(trade.qty) !== null &&
       normalize(trade.price) !== null &&
       isTime(trade.time) &&
-      textOrNull(trade.orderId))
+      textOrNull(trade.orderId) &&
+      (trade.fee === undefined ||
+        trade.fee === null ||
+        (isRecord(trade.fee) && normalize(trade.fee.amount) !== null && !!text(trade.fee.currency, MAX_ID))))
   const currencyOk =
     currency === undefined || (isRecord(currency) && textOrNull(currency.ours) && textOrNull(currency.theirs))
   return tradeOk && currencyOk && (reason === undefined || isMessage(reason))
@@ -2215,6 +2218,8 @@ const gapsOk = (gaps: unknown): boolean =>
         isRecord(gap) &&
         RECONCILE_GAP_KINDS.includes(gap.kind as ReconcileGap['kind']) &&
         isCount(gap.count) &&
+        (gap.from === undefined) === (gap.to === undefined) &&
+        (gap.to === undefined || (isTime(gap.from) && isTime(gap.to) && gap.from < gap.to)) &&
         (gap.instruments === undefined ||
           (Array.isArray(gap.instruments) && gap.instruments.every((item) => !!text(item, MAX_ID)))),
     ))

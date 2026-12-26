@@ -48,6 +48,7 @@ const context = ({
   known: () => true,
   hedge: false,
   checkedTo: null,
+  previous: [],
   added: 0,
   at: AT,
   ...patch,

@@ -22,14 +22,19 @@ afterEach(async () => {
 
 const quiet = { push: false }
 
-async function start(prepare: (okx: FakeOkx) => void = () => {}) {
+const DAY = 24 * 3600_000
+const HISTORY = '/api/v5/trade/fills-history'
+
+/** daysAgo：第一次连上（核全）是几天前，之后回到现在。 */
+async function start(prepare: (okx: FakeOkx) => void = () => {}, daysAgo = 0) {
+  let behind = daysAgo * DAY
   const okx = (fake = await startFakeOkx())
   okx.account.placeOrder({ ordId: 'O-1', instId: 'BTC-USDT-SWAP', sz: '900', px: '59000' }, quiet)
   prepare(okx)
   live = createLiveSources({
     rest: { baseUrl: okx.url, rateLimit: false },
     stream: { wsUrl: okx.wsUrl, reconnectMs: 20, log: () => {} },
-    account: { baseUrl: okx.url, wsUrl: okx.wsUrl },
+    account: { baseUrl: okx.url, wsUrl: okx.wsUrl, now: () => Date.now() - behind },
     vault: createMemoryVault(),
     trading: (scope) => createTrading({ scope, path: ':memory:', replayVenues: ['okx'] }),
   })
@@ -56,6 +61,7 @@ async function start(prepare: (okx: FakeOkx) => void = () => {}) {
   await live.account!.configure('c1', { provider: 'okx', env: 'demo', credentials: FAKE_CREDENTIALS })
   live.account!.connect('c1')
   await until(() => runs().length === 1, '第一次连上核对过')
+  behind = 0
   /** 断线重连，等新的一条对账记录。 */
   const reconnect = async () => {
     const before = runs().length
@@ -232,5 +238,102 @@ describe('重连后核对成交和手续费', () => {
       okx.account.fill('O-1', { tradeId: 'T-1', px: '59000', sz: '4' }, quiet)
     })
     expect(runs()[0]).toMatchObject({ status: 'incomplete', diffs: [], gaps: [{ kind: 'hedge', count: 1 }] })
+  })
+
+  it('上次的差异没解决就一直带着，哪怕这次没再读到那一笔', async () => {
+    const { okx, reconnect, trades } = await start(undefined, 0.01)
+    okx.account.fill('O-1', {
+      tradeId: 'T-FEE',
+      px: '59000',
+      sz: '1',
+      rest: { fee: '-0.25', ts: String(Date.now() - 60_000) },
+    })
+    await until(() => trades().length === 1, '推送的成交入账')
+    okx.account.fill(
+      'O-1',
+      { tradeId: 'T-LOST', px: '59000.05', sz: '1', rest: { ts: String(Date.now() - 60_000) } },
+      quiet,
+    )
+    expect((await reconnect()).diffs).toHaveLength(2)
+    for (let index = 0; index < 250; index += 1)
+      okx.account.fill(
+        'O-1',
+        { tradeId: `T-${index}`, px: '59000', sz: '1', rest: { ts: String(Date.now() - 60_000) } },
+        quiet,
+      )
+    await reconnect()
+    // 这一次只翻到上次核全的那一刻，第一页里没有那两笔
+    const run = await reconnect()
+    expect(run).toMatchObject({ status: 'diff', counts: { theirs: 100, matched: 100 } })
+    expect(run.diffs.map((diff) => diff.kind).sort()).toEqual(['fee', 'missing'])
+    expect(messageText(run.diffs.find((diff) => diff.kind === 'missing')!.reason!)).toContain('不是最小价位')
+  })
+})
+
+describe('离上次核全超过 3 天：接着翻近 3 个月的成交', () => {
+  const history = (okx: FakeOkx) => okx.requests.filter((item) => item.path === HISTORY)
+  const at = (days: number) => ({ rest: { ts: String(Date.now() - days * DAY) } })
+
+  it('停了 10 天：漏记的补上，读到核全的那一刻才算一致', async () => {
+    const { okx, reconnect, trades } = await start((fake) => fake.account.limitFills(), 10)
+    okx.account.placeOrder({ ordId: 'O-S', instId: 'BTC-USDT', sz: '9', px: '59000' }, quiet)
+    okx.account.fill('O-1', { tradeId: 'T-8', px: '59000', sz: '1', ...at(8) }, quiet)
+    okx.account.fill('O-S', { tradeId: 'T-7', px: '59000', sz: '1', ...at(7) }, quiet)
+    okx.account.fill('O-1', { tradeId: 'T-1', px: '59000', sz: '1', ...at(1) }, quiet)
+    const run = await reconnect()
+    expect(run).toMatchObject({ status: 'ok', counts: { ours: 3, theirs: 3, matched: 3 }, added: 3 })
+    expect(run.gaps).toBeUndefined()
+    expect(run.to - run.from).toBeGreaterThanOrEqual(10 * DAY)
+    expect(
+      trades()
+        .map((item) => item.execId ?? '')
+        .sort((a, b) => a.localeCompare(b)),
+    ).toEqual(['T-1', 'T-7', 'T-8'])
+    expect(history(okx).every((item) => item.method === 'GET')).toBe(true)
+    // 核全以后不再翻这个接口
+    const asked = history(okx).length
+    expect((await reconnect()).status).toBe('ok')
+    expect(history(okx)).toHaveLength(asked)
+  })
+
+  it('一次翻不完：没核全，下次接着翻，中间新来的也核', async () => {
+    const { okx, reconnect } = await start((fake) => fake.account.limitFills(), 10)
+    for (let index = 0; index < 750; index += 1)
+      okx.account.fill('O-1', { tradeId: `T-${index}`, px: '59000', sz: '1', ...at(5) }, quiet)
+    const first = await reconnect()
+    expect(first).toMatchObject({ status: 'incomplete', diffs: [], gaps: [{ kind: 'window', count: 0 }] })
+    expect(first.gaps![0]!.to).toBeUndefined()
+    expect(history(okx)).toHaveLength(8)
+    okx.account.fill('O-1', { tradeId: 'T-NEW', px: '59000', sz: '1', ...at(0) }, quiet)
+    expect(await reconnect()).toMatchObject({ status: 'ok', counts: { ours: 751, theirs: 751, matched: 751 } })
+  })
+
+  it('停了 200 天：拉不到的那段写一次几号到几号，之后正常核', async () => {
+    const { okx, runs, reconnect } = await start((fake) => fake.account.limitFills(), 200)
+    okx.account.fill('O-1', { tradeId: 'T-150', px: '59000', sz: '1', ...at(150) }, quiet)
+    okx.account.fill('O-1', { tradeId: 'T-60', px: '59000', sz: '1', ...at(60) }, quiet)
+    const run = await reconnect()
+    expect(run).toMatchObject({ status: 'incomplete', counts: { theirs: 1, matched: 1 }, gaps: [{ kind: 'window' }] })
+    expect(run.gaps![0]!.to).toBe(run.from)
+    expect(run.gaps![0]!.to! - run.gaps![0]!.from!).toBeGreaterThan(105 * DAY)
+    expect((await reconnect()).status).toBe('ok')
+    expect(runs().filter((item) => item.gaps)).toHaveLength(1)
+  })
+
+  it('这个接口读失败：账户照样连上，写没核全，下次接着读', async () => {
+    const { okx, reconnect } = await start((fake) => fake.account.limitFills(), 10)
+    okx.account.fill('O-1', { tradeId: 'T-8', px: '59000', sz: '1', ...at(8) }, quiet)
+    okx.failNext(HISTORY)
+    expect(await reconnect()).toMatchObject({ status: 'incomplete', gaps: [{ kind: 'window' }], added: 0 })
+    expect(await reconnect()).toMatchObject({ status: 'ok', added: 1 })
+  })
+
+  it('第一次连的账户不翻 3 个月', async () => {
+    const { okx, runs } = await start((fake) => {
+      fake.account.limitFills()
+      fake.account.fill('O-1', { tradeId: 'T-8', px: '59000', sz: '1', ...at(8) }, quiet)
+    })
+    expect(runs()[0]).toMatchObject({ status: 'ok', counts: { theirs: 0 } })
+    expect(history(okx)).toHaveLength(0)
   })
 })

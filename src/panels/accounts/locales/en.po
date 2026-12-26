@@ -34,6 +34,12 @@ msgstr "{0} · Follow trading account"
 msgid "{0} {1} 没能记进台账：{2}"
 msgstr "{0} {1} could not be recorded in the ledger: {2}"
 
+#. placeholder {0}: formatDate(from)
+#. placeholder {1}: formatDate(to)
+#: src/panels/accounts/fill-check.ts
+msgid "{0} 到 {1} 没核，交易所只给近 3 个月的成交"
+msgstr "{0} to {1} was never checked, the exchange only returns the last 3 months of fills"
+
 #. placeholder {0}: order.symbol
 #: src/panels/accounts/account-labels.ts
 msgid "{0} 新价格"
@@ -98,6 +104,10 @@ msgstr ""
 #: src/panels/accounts/AccountPanel.tsx
 msgid "UTA 股票 API 不提供独立逐笔成交"
 msgstr ""
+
+#: src/panels/accounts/fill-check.ts
+msgid "上次核全是 3 天以前，更早的成交还没读完，下次连上接着读"
+msgstr "last full check was over 3 days ago and older fills are not all read yet, the next reconnect continues"
 
 #: src/panels/accounts/account-labels.ts
 msgid "买"
@@ -572,10 +582,6 @@ msgstr "Qty"
 #: src/panels/accounts/fill-check.ts
 msgid "数量 {0} 不是数量步长 {1} 的整数倍"
 msgstr "quantity {0} is not a multiple of the quantity step {1}"
-
-#: src/panels/accounts/fill-check.ts
-msgid "断开太久，交易所只给近 3 天的成交"
-msgstr "disconnected too long, the exchange only returns the last 3 days of fills"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx

@@ -185,6 +185,10 @@ export function planReconcile(
 /** 成交核对的记录每个账户留几条：界面只用最新一条，多留的给排查用；对账记录全台账共用一个上限，不能让它一直攒。 */
 const AUDITS_KEEP = 20
 
+/** 这次核对里交易所已经不给、以后也核不了的那一段。 */
+const lostSpan = (run: Pick<ReconcileRunInput, 'gaps'>) =>
+  run.gaps?.find((gap) => gap.kind === 'window' && gap.to !== undefined)
+
 export type VenueReportsDeps = {
   ledger: Ledger
   /** 网关占下的 adapter:okx 写入口。 */
@@ -741,19 +745,27 @@ export function createVenueReports(deps: VenueReportsDeps) {
     return venue.balances ? { balances: venue.balances } : {}
   }
 
+  /** 这个账户的成交核对记录，新的在前。 */
+  const auditsOf = (account: string): ReconcileRun[] =>
+    (ledger.queryAll({ kind: 'reconcileRuns', account, order: 'desc' }) as ReconcileRun[]).filter(
+      (run) => run.layer === 'trades',
+    )
+
   /** 写下这一轮的核对结果；读全了（有没有差异都算）才把「已核全到」往前推。 */
-  function writeAudit(identity: ExchangeIdentity, audit: FillAudit, run: ReconcileRunInput) {
+  function writeAudit(identity: ExchangeIdentity, audit: FillAudit, run: ReconcileRunInput, past: ReconcileRun[]) {
     const account = findAccount(identity)
     if (!account) return
-    const old = (ledger.queryAll({ kind: 'reconcileRuns', account: account.id, order: 'desc' }) as ReconcileRun[])
-      .filter((item) => item.layer === 'trades')
-      .slice(AUDITS_KEEP - 1)
+    // 写着哪一段再也核不了的留着：每 3 个月最多一条，攒不起来
+    const old = past.slice(AUDITS_KEEP - 1).filter((item) => !lostSpan(item))
     if (old.length > 0) write({ type: 'reconcile.delete', ids: old.map((item) => item.id) })
     const result = write(auditAction(account.id, run))
     if (!result.ok) return log.warn('execution', `核对结果没写进台账：${messageText(result.message)}`)
     const venue = venueOf(account)
-    if (run.status !== 'incomplete' && audit.mark > (venue.checkedTo ?? 0))
-      setVenue(account, { ...venue, checkedTo: audit.mark })
+    const lost = lostSpan(run)
+    // 除了交易所不再给的那段，别的都核全了；没核全但有那一段时，推到那段的末尾，只写这一次
+    const whole = (run.gaps ?? []).every((gap) => gap === lost)
+    const next = whole ? audit.mark : (lost?.to ?? 0)
+    if (next > (venue.checkedTo ?? 0)) setVenue(account, { ...venue, checkedTo: next })
   }
 
   // ---- 对外 ----
@@ -824,7 +836,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
       })
       siblings.push(...closeSiblings(fresh))
       prune(fresh)
-      if (data.audit)
+      if (data.audit) {
+        const past = auditsOf(account.id)
         writeAudit(
           identity,
           data.audit,
@@ -834,10 +847,13 @@ export function createVenueReports(deps: VenueReportsDeps) {
             known: (instrument) => deps.ensureSpec(instrument) !== null,
             hedge: data.hedge,
             checkedTo: venue.checkedTo ?? null,
+            previous: past[0]?.diffs ?? [],
             added,
             at: data.at,
           }),
+          past,
         )
+      }
       outcome.ok = true
     })
     deps.changed()

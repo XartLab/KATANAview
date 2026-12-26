@@ -564,6 +564,8 @@ export type ReconcileTrade = {
   price: string
   time: number
   orderId: string | null
+  /** 交易所报的手续费（付出为负），零费是 null；没有这一项是交易所没给。下一次核对拿它再比。 */
+  fee?: { amount: string; currency: string } | null
 }
 
 /**
@@ -580,7 +582,14 @@ export const RECONCILE_GAP_KINDS: readonly ReconcileGapKind[] = [
   'hedge',
 ]
 /** 一个没核全的原因和它影响的成交笔数（说不出几笔是 0）。 */
-export type ReconcileGap = { kind: ReconcileGapKind; count: number; instruments?: string[] }
+export type ReconcileGap = {
+  kind: ReconcileGapKind
+  count: number
+  instruments?: string[]
+  /** window 才有：这一段（毫秒）交易所已经不给了，以后也核不了。没有就是还没读到、下次接着读。 */
+  from?: number
+  to?: number
+}
 
 /** 对账记录（#429）：永久，「对过账」本身也要能查。 */
 export type ReconcileRun = Meta & {

@@ -50,17 +50,41 @@ function venueFee(fill: ReportedFill): { amount: string; currency: string } | nu
   return { amount: canon(dec(fill.fee.amount).negated()), currency: fill.fee.currency }
 }
 
-const detail = (fill: ReportedFill): NonNullable<ReconcileDiff['trade']> => ({
+type AuditFill = FillAudit['fills'][number]
+
+const detail = (fill: AuditFill): NonNullable<ReconcileDiff['trade']> => ({
   instrument: fill.instrument,
   side: fill.side,
   qty: fill.qty,
   price: fill.price,
   time: fill.time,
   orderId: fill.exchangeOrderId,
+  ...(fill.feeUnknown ? {} : { fee: fill.fee }),
 })
 
-/** 一笔成交两边都有时哪里不一样；一样是空数组。feeKnown 是假时不比手续费。 */
-function compare(trade: Readonly<Trade>, fill: ReportedFill, feeKnown: boolean): ReconcileDiff[] {
+/** 上次留下的差异还原成交易所当时报的那几笔（一笔可能有几条差异）。 */
+function unresolved(diffs: readonly ReconcileDiff[]): Map<string, { fill: AuditFill; reason?: Message }> {
+  const left = new Map<string, { fill: AuditFill; reason?: Message }>()
+  for (const { theirId, trade, reason } of diffs) {
+    if (!theirId || !trade || left.has(theirId)) continue
+    const { orderId, fee, ...rest } = trade
+    left.set(theirId, {
+      fill: {
+        ...rest,
+        execId: theirId.slice(trade.instrument.length + 1),
+        exchangeOrderId: orderId,
+        fee: fee ?? null,
+        liquidity: null,
+        ...(fee === undefined ? { feeUnknown: true } : {}),
+      },
+      ...(reason ? { reason } : {}),
+    })
+  }
+  return left
+}
+
+/** 一笔成交两边都有时哪里不一样；一样是空数组。交易所没给手续费的不比手续费。 */
+function compare(trade: Readonly<Trade>, fill: AuditFill): ReconcileDiff[] {
   const base = { ourId: trade.id, theirId: auditKey(fill), trade: detail(fill) }
   const diffs: ReconcileDiff[] = []
   if (trade.side !== fill.side) diffs.push({ ...base, kind: 'qty', field: 'side', ours: trade.side, theirs: fill.side })
@@ -68,7 +92,7 @@ function compare(trade: Readonly<Trade>, fill: ReportedFill, feeKnown: boolean):
     diffs.push({ ...base, kind: 'qty', field: 'qty', ours: trade.qty, theirs: fill.qty })
   if (!dec(trade.price).eq(fill.price))
     diffs.push({ ...base, kind: 'price', field: 'price', ours: trade.price, theirs: fill.price })
-  if (!feeKnown) return diffs
+  if (fill.feeUnknown) return diffs
   const ours = ledgerFee(trade)
   const theirs = venueFee(fill)
   const otherCurrency = ours !== null && theirs !== null && ours.currency !== theirs.currency
@@ -93,6 +117,8 @@ export type AuditContext = {
   hedge: boolean
   /** 以前核全到哪一刻；没核全过是 null。 */
   checkedTo: number | null
+  /** 上一次核对留下的差异：这次没重新读到的那几笔，拿当时报的再比一遍台账，仍对不上就接着留。 */
+  previous: readonly ReconcileDiff[]
   added: number
   at: number
 }
@@ -104,6 +130,17 @@ export function auditFills(audit: FillAudit, context: AuditContext): ReconcileRu
   let ours = 0
   let matched = 0
   const total = audit.fills.length + unread(audit.gaps)
+  const left = unresolved(context.previous)
+  const missing = (fill: AuditFill, reason?: Message): ReconcileDiff => ({
+    kind: 'missing',
+    ourId: null,
+    theirId: auditKey(fill),
+    field: null,
+    ours: null,
+    theirs: fill.qty,
+    trade: detail(fill),
+    ...(reason ? { reason } : {}),
+  })
   if (context.hedge) gaps.push({ kind: 'hedge', count: total })
   else {
     const unsized: string[] = []
@@ -115,33 +152,26 @@ export function auditFills(audit: FillAudit, context: AuditContext): ReconcileRu
         unsized.push(fill.instrument)
         continue
       }
-      if (!trade) {
-        const reason = context.rejected.get(key)
-        diffs.push({
-          kind: 'missing',
-          ourId: null,
-          theirId: key,
-          field: null,
-          ours: null,
-          theirs: fill.qty,
-          trade: detail(fill),
-          ...(reason ? { reason } : {}),
-        })
-        continue
+      if (trade) ours += 1
+      if (trade && fill.feeUnknown) {
+        noFee += 1
+        // 上次给过手续费的，下面拿上次的比
+        if (left.has(key)) continue
       }
-      ours += 1
-      const feeKnown = fill.feeUnknown !== true
-      if (!feeKnown) noFee += 1
-      const found = compare(trade, fill, feeKnown)
+      left.delete(key)
+      const found = trade ? compare(trade, fill) : [missing(fill, context.rejected.get(key))]
       diffs.push(...found)
-      if (feeKnown && found.length === 0) matched += 1
+      if (!fill.feeUnknown && found.length === 0) matched += 1
     }
     if (unsized.length > 0) addUnsized(gaps, unsized)
     if (noFee > 0) gaps.push({ kind: 'no_fee', count: noFee })
   }
-  const truncated = gaps.some((gap) => gap.kind === 'truncated')
-  if (!truncated && context.checkedTo !== null && context.checkedTo < audit.from)
-    gaps.push({ kind: 'window', count: 0 })
+  for (const { fill, reason } of left.values()) {
+    const trade = context.trade(fill.instrument, fill.execId)
+    diffs.push(...(trade ? compare(trade, fill) : [missing(fill, reason)]))
+  }
+  const told = gaps.some((gap) => gap.kind === 'truncated' || gap.kind === 'window')
+  if (!told && context.checkedTo !== null && context.checkedTo < audit.from) gaps.push({ kind: 'window', count: 0 })
   return {
     from: Math.min(audit.from, audit.to),
     to: audit.to,

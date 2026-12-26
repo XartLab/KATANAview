@@ -26,8 +26,8 @@ export type ExchangeLedgerSink = {
   link(identity: ExchangeIdentity, state: 'connected' | 'disconnected', hedge: boolean): void
   snapshot(identity: ExchangeIdentity, data: VenueSnapshot): void
   update(identity: ExchangeIdentity, data: VenueIncrement): void
-  /** 这个账户的成交已核全到哪一刻；没核全过、台账还没准备好是 null（那就把交易所给的都读一遍）。 */
-  checkedTo(identity: ExchangeIdentity): number | null
+  /** 这个账户的成交已核全到哪一刻；没核全过、台账不可用是 null。等台账准备好才答：重启后抢在它前面问，会当成没核全过。 */
+  checkedTo(identity: ExchangeIdentity): Promise<number | null>
   /**
    * 这批增量里还没有 actualSide 的括号单算法单客户端号（要去 order-algo 查的）；台账还没准备好或不可用是空。
    * 排在前面已经交出去的写入之后才答（和它们走同一条队），所以答的是它们写完以后的样子（#2341）。
@@ -153,15 +153,28 @@ export type FillRound = {
   unreadable: number
   /** 开始读的时刻：这以后的成交不归这一轮管。 */
   readAt: number
-  /** 怎么停下来的：end 交易所没有更早的了；reached 读过了上次核全的那一刻；capped 到了翻页上限还没读到。 */
-  stop: 'end' | 'reached' | 'capped'
+  /** 上次核全到哪一刻；没核全过是 null。 */
+  since: number | null
+  /**
+   * 怎么停下来的：end 近 3 天的读完了；reached 读过了上次核全的那一刻；capped 到了翻页上限还没读到；
+   * history 近 3 天的读完，近 3 个月的也读回了那一刻（或读完了）；older 近 3 天的读完，更早的还没读完。
+   */
+  stop: 'end' | 'reached' | 'capped' | 'history' | 'older'
 }
 
 /** /trade/fills 给的时段：近 3 天（OKX v5 文档「Get transaction details (last 3 days)」，2026-12-26 核对）。 */
 const FILLS_WINDOW_MS = 3 * 24 * 60 * 60 * 1000
+/** /trade/fills-history 给的时段：近 3 个月（出处见 rest.ts）。文档没说几天，按任何连着 3 个月里最短的 89 天算，不多说。 */
+const HISTORY_WINDOW_MS = 89 * 24 * 60 * 60 * 1000
 
 /** 本机和交易所的钟最多差多少：差过 30 秒 OKX 就拒收请求（50102），读得到就在这以内。「已核全到」往前留这么多，重叠的再比一遍。 */
 const CLOCK_SLACK_MS = 30_000
+
+/** 近 3 天的成交接不接得上 since 那一刻；接不上要去翻近 3 个月的。 */
+export const beyondFills = (since: number, readAt: number): boolean => since < readAt - FILLS_WINDOW_MS + CLOCK_SLACK_MS
+/** 两次读之间隔得比近 3 天还久：中间有一段两次都没读到，上次的不能接着用。 */
+export const fillsOverlap = (before: number, readAt: number): boolean =>
+  readAt - before < FILLS_WINDOW_MS - CLOCK_SLACK_MS
 
 /** 把这一轮的成交换成台账的口径交去核对。换算走和入账同一条路，精度一样，不会比出假差异。 */
 export function auditOf(round: FillRound, metas: MetaByRef): FillAudit {
@@ -176,16 +189,24 @@ export function auditOf(round: FillRound, metas: MetaByRef): FillAudit {
     fills.push(round.feeUnknown.has(fill.id) ? { ...reported, feeUnknown: true } : reported)
   }
   const oldest = round.fills.reduce((least, fill) => Math.min(least, fill.time), round.readAt)
+  const { since, stop, readAt } = round
+  const edge = readAt - HISTORY_WINDOW_MS
+  // 最早那一毫秒可能只读到一部分，从下一毫秒算起
+  let from = oldest + 1
+  if (stop === 'end' || stop === 'older') from = readAt - FILLS_WINDOW_MS
+  if (stop === 'history') from = Math.max(since ?? edge, edge)
   const gaps: ReconcileGap[] = []
-  if (round.stop === 'capped') gaps.push({ kind: 'truncated', count: round.fills.length })
+  if (stop === 'older') gaps.push({ kind: 'window', count: 0 })
+  if (stop === 'history' && since !== null && since < edge)
+    gaps.push({ kind: 'window', count: 0, from: since, to: edge })
+  if (stop === 'capped') gaps.push({ kind: 'truncated', count: round.fills.length })
   if (unsized.length > 0) gaps.push({ kind: 'no_spec', count: unsized.length, instruments: [...new Set(unsized)] })
   if (round.unreadable > 0) gaps.push({ kind: 'unreadable', count: round.unreadable })
   return {
-    // 最早那一毫秒可能只读到一部分，从下一毫秒算起
-    from: round.stop === 'end' ? round.readAt - FILLS_WINDOW_MS : oldest + 1,
-    to: round.readAt,
-    mark: round.readAt - CLOCK_SLACK_MS,
-    endpoint: 'GET /api/v5/trade/fills',
+    from,
+    to: readAt,
+    mark: readAt - CLOCK_SLACK_MS,
+    endpoint: `GET /api/v5/trade/fills${stop === 'history' || stop === 'older' ? ' + /fills-history' : ''}`,
     fills,
     gaps,
   }

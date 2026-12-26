@@ -419,7 +419,9 @@ export function createTrading(options: TradingOptions): Trading {
     snapshot: (identity, data) => later((built) => built.reports.snapshot(identity, data)),
     update: (identity, data) => later((built) => built.reports.update(identity, data)),
     checkedTo: (identity) =>
-      gateway && !closed && store.status().state === 'ok' ? gateway.reports.checkedTo(identity) : null,
+      ready.then(() =>
+        gateway && !closed && store.status().state === 'ok' ? gateway.reports.checkedTo(identity) : null,
+      ),
     unresolvedSides: (identity, data) =>
       ready.then(() => {
         if (!gateway || closed || store.status().state !== 'ok') return []

@@ -28,6 +28,7 @@ const REST_METHODS = new Set([
   'getOrderList',
   'getOrderHistory',
   'getFills',
+  'getFillsHistory',
 ])
 // getWsStore 与 executeReconnectableClose：代理设置变了，断开已连上的连接让 okx-api 重连（#1609），不发任何请求。
 const STREAM_METHODS = new Set(['on', 'subscribe', 'closeAll', 'getWsStore', 'executeReconnectableClose'])

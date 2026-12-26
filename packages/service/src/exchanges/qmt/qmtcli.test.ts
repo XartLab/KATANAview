@@ -122,7 +122,7 @@ test('管理器：qmtcli 接法验过才存，连上把快照写进台账，连�
     snapshot: (identity: { ref: string }, data: { positions: unknown[]; orders: unknown[] }) =>
       calls.push(`snapshot ${identity.ref} ${data.positions.length}/${data.orders.length}`),
     update: () => {},
-    checkedTo: () => null,
+    checkedTo: async () => null,
     unresolvedSides: async () => [],
   }
   const manager = createQmtManager({ vault: vault as never, runQmtcli: fake, pollMs: 60_000, now: () => NOW })

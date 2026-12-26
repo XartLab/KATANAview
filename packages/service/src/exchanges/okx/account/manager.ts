@@ -34,6 +34,8 @@ import {
   toPosition,
 } from './mapping.ts'
 import {
+  beyondFills,
+  fillsOverlap,
   identityOf,
   incrementOf,
   isHedge,
@@ -44,6 +46,7 @@ import {
   type MetaByRef,
 } from './ledger-sink.ts'
 import {
+  FILLS_TYPES,
   OkxApiError,
   failureField,
   type OkxFailureCategory,
@@ -297,8 +300,19 @@ const SIDE_LOOKUP_TIMEOUT_MS = 5_000
 
 const FILL_PAGE = 100
 const FILL_PAGES = 5
-/** 翻到页数上限还没读完的成交（从最新到最早、中间不缺）；读完了是空的。只在这次连接里留着，重启就从头读。 */
-type PartialFills = { rows: OkxFillRaw[] }
+/** 近 3 个月的成交一次连接最多翻几页：产品类型有 6 种、各至少一页，留在每 2 秒 10 次的限频以内。 */
+const HISTORY_PAGES = 8
+type OlderCursor = { type: number; start: string | undefined; after: string | undefined }
+/**
+ * 还没读完的成交；读完了是空的。只在这次连接里留着，重启就从头读。rows 从最新到最早，近 3 天的那一截中间不缺；
+ * older 是近 3 个月的读到第几种产品类型、从哪个 billId 往前（start 是每种类型的起点），还没开始读是 null。
+ */
+type PartialFills = {
+  rows: OkxFillRaw[]
+  older: OlderCursor | null
+  readAt: number
+}
+const NOTHING_READ: PartialFills = { rows: [], older: null, readAt: 0 }
 /** 读全量期间排着的推送最多留多少条（正常远用不到；卡住了不让它无限涨）。 */
 const BUFFER_LIMIT = 2000
 
@@ -561,8 +575,9 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   // ---- 读全量（对账） ----
 
   /**
-   * 从最新往回读成交，读过 since（上次核全的那一刻）为止；没有 since 就读到交易所没有更早的（近 3 天）。
-   * 一次最多 FILL_PAGES 页。没读完的留在 partial 里：下一次先读新来的，接上以后从停下的地方往回读，两次读到的合起来核对。
+   * 从最新往回读成交，读过 since（上次核全的那一刻）为止；没有 since 就只读近 3 天。since 比 3 天还早，接着翻近 3 个月的。
+   * 一次最多 FILL_PAGES 页（近 3 个月的另算 HISTORY_PAGES 页）。没读完的留在 partial 里：下一次先读新来的，接上以后从停下的地方
+   * 往回读，两次读到的合起来核对。
    */
   async function loadFills(
     rest: OkxPrivateRest,
@@ -571,7 +586,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     alive: () => boolean,
   ): Promise<FillRound> {
     const readAt = now()
-    const held = partial.rows
+    const held = fillsOverlap(partial.readAt, readAt) ? partial.rows : []
+    let older = fillsOverlap(partial.readAt, readAt) ? partial.older : null
     let rows: OkxFillRaw[] = []
     let joined = held.length === 0
     let stop: FillRound['stop'] = 'capped'
@@ -582,17 +598,46 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       const batch = await rest.fills({ limit: FILL_PAGE, ...(after === undefined ? {} : { after }) })
       rows = rows.concat(batch)
       if (batch.length < FILL_PAGE) stop = 'end'
-      const seam = joined ? -1 : rows.findIndex((row) => row.billId === held[0]!.billId)
-      if (seam >= 0) {
+      if (!joined && (stop === 'end' || rows.some((row) => row.billId === held[0]!.billId))) {
         joined = true
-        // 这一页比上次读到的还深（到头了）就用这一页的
-        if (stop === 'capped') rows = rows.slice(0, seam).concat(held)
+        rows = [...new Map([...rows, ...held].map((row) => [row.billId, row])).values()]
+        // 上次近 3 天的已经读完，接上就够了
+        if (older) stop = 'end'
       }
       // 严格早于那一刻才算读过：同一毫秒的可能还有几笔在下一页
       const last = rows.at(-1)
       if (stop === 'capped' && since !== null && last && Number(last.ts) < since) stop = 'reached'
     }
-    partial.rows = stop === 'capped' ? rows : []
+    if (stop === 'end' && since !== null && beyondFills(since, readAt)) {
+      const start = rows.at(-1)?.billId
+      older ??= { type: 0, start, after: start }
+      stop = 'older'
+      for (let page = 0; page < HISTORY_PAGES && older.type < FILLS_TYPES.length && alive(); page += 1) {
+        const { type, start, after }: OlderCursor = older
+        let batch: OkxFillRaw[]
+        try {
+          batch = await rest.fillsHistory({
+            type: FILLS_TYPES[type]!,
+            begin: since,
+            limit: FILL_PAGE,
+            ...(after === undefined ? {} : { after }),
+          })
+        } catch (error) {
+          // 补旧账读不到不耽误账户连上：写没核全，下次从这里接着读。密钥被拒照常往外抛
+          if (!(error instanceof OkxApiError) || error.kind === 'auth') throw error
+          log(`近 3 个月的成交没读完：${error.message}`)
+          break
+        }
+        rows = rows.concat(batch)
+        older =
+          batch.length < FILL_PAGE
+            ? { type: type + 1, start, after: start }
+            : { type, start, after: batch.at(-1)!.billId }
+      }
+      if (older.type === FILLS_TYPES.length) stop = 'history'
+    }
+    const unfinished = stop === 'capped' || stop === 'older'
+    Object.assign(partial, unfinished ? { rows, older: stop === 'older' ? older : null, readAt } : NOTHING_READ)
     const fills: AccountFill[] = []
     const feeUnknown = new Set<string>()
     let unreadable = 0
@@ -605,7 +650,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       fills.push(fill)
       if (feeMissing(row)) feeUnknown.add(fill.id)
     }
-    return { fills, feeUnknown, unreadable, readAt, stop }
+    return { fills, feeUnknown, unreadable, readAt, since, stop }
   }
 
   async function loadSnapshot(
@@ -626,7 +671,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     if (!config) throw new OkxApiError('no_config', 'OKX 没有返回账户配置', 'other')
     const balance = toBalances(balanceRows[0] ?? { totalEq: '', uTime: '', details: [] })
     if (!alive()) throw new OkxApiError('stopped', '账户通道已断开', 'other')
-    const since = ledgerSink?.checkedTo(identityOf(config.uid, activeEnv)) ?? null
+    const since = (await ledgerSink?.checkedTo(identityOf(config.uid, activeEnv))) ?? null
     const round = await loadFills(rest, since, partial, alive)
 
     // 在途的以 orders-pending 为准（同一张委托在 history 里不会是在途）；其余近期委托来自 history。
@@ -675,7 +720,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     let failures = 0
     let retry: ReturnType<typeof setTimeout> | undefined
     let buffered: OkxPrivatePush[] = []
-    const partial: PartialFills = { rows: [] }
+    const partial: PartialFills = { ...NOTHING_READ }
 
     setLink('connecting', /*i18n*/ { id: 'service.okx.connecting', message: '正在连接 OKX 账户' })
 

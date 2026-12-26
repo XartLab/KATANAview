@@ -143,6 +143,8 @@ export type FakeAccount = {
   refuse(path: string, on: boolean): void
   /** 服务端所有已知的成交（按 billId 升序），测试拿它当「该有的」标准答案。 */
   allFills(): readonly OkxFillRaw[]
+  /** 让 /trade/fills、/trade/fills-history 跟真接口一样只给近 3 天、近 3 个月（按 ts 和本机的钟）；默认全给，因为这里的钟停在 2026-10。 */
+  limitFills(): void
 }
 
 export type FakeAccountHooks = {
@@ -158,6 +160,8 @@ const same = (a: string, b: string) => {
   const right = Buffer.from(b)
   return left.length === right.length && timingSafeEqual(left, right)
 }
+
+const DAY_MS = 24 * 3600_000
 
 export function createFakeAccount(hooks: FakeAccountHooks) {
   let credentials = FAKE_CREDENTIALS
@@ -175,6 +179,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
   const positions = new Map<string, OkxPositionRaw>()
   const orders = new Map<string, OkxOrderRaw>()
   const fills: OkxFillRaw[] = []
+  let fillsLimited = false
   let lastPrice = '60000'
   const writes: { path: string; body: unknown }[] = []
   const dropping = new Map<string, { process: boolean }>()
@@ -381,7 +386,22 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         return ok(
           [...fills]
             .reverse()
-            .filter((item) => Number(item.billId) < after)
+            .filter(
+              (item) => Number(item.billId) < after && (!fillsLimited || Number(item.ts) >= Date.now() - 3 * DAY_MS),
+            )
+            .slice(0, Math.min(Number(query.limit ?? 100), 100)),
+        )
+      }
+      case '/api/v5/trade/fills-history': {
+        // instType 必填；begin 按 ts 截
+        if (!query.instType) return { status: 200, text: body('51000', 'Parameter instType error') }
+        const after = query.after === undefined ? Number.POSITIVE_INFINITY : Number(query.after)
+        const oldest = Math.max(Number(query.begin ?? 0), fillsLimited ? Date.now() - 89 * DAY_MS : 0)
+        return ok(
+          [...fills]
+            .reverse()
+            .filter((item) => Number(item.billId) < after && Number(item.ts) >= oldest)
+            .filter((item) => typeOf(item.instId) === query.instType)
             .slice(0, Math.min(Number(query.limit ?? 100), 100)),
         )
       }
@@ -941,6 +961,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       }
     },
     allFills: () => fills,
+    limitFills: () => void (fillsLimited = true),
     seedHolding(options) {
       const push = { push: options?.push ?? false }
       api.setPosition({ posId: 'P-SEED', instId: 'BTC-USDT-SWAP', pos: '3', avgPx: '60000' }, push)

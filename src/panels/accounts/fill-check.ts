@@ -15,7 +15,7 @@ import {
   type Trade,
 } from '@katanaview/ledger'
 import { translateMessage } from '../../i18n/translate-message'
-import { formatMonthDayMinute } from '../../time/format'
+import { formatDate, formatMonthDayMinute } from '../../time/format'
 import { instrumentCode, SIDE_NAMES } from '../ledger-tables/ledger-view'
 
 // 重连后核对成交和手续费（#1992）：服务每次重连写一条对账记录，这里把最近一条说成人话。
@@ -29,12 +29,14 @@ export function latestCheck(ledger: Ledger, account: string): ReconcileRun | nul
   return runs.filter((run) => run.layer === 'trades').at(-1) ?? null
 }
 
-function gapText({ kind, count, instruments }: ReconcileGap): string {
+function gapText({ kind, count, instruments, from, to }: ReconcileGap): string {
   switch (kind) {
     case 'truncated':
       return i18n._(msg`成交太多，只读到最近 ${count} 笔`)
     case 'window':
-      return i18n._(msg`断开太久，交易所只给近 3 天的成交`)
+      return from !== undefined && to !== undefined
+        ? i18n._(msg`${formatDate(from)} 到 ${formatDate(to)} 没核，交易所只给近 3 个月的成交`)
+        : i18n._(msg`上次核全是 3 天以前，更早的成交还没读完，下次连上接着读`)
     case 'no_spec': {
       const names = (instruments ?? []).map(instrumentCode).join(', ')
       return i18n._(msg`缺 ${names} 的合约规格，${plural(count, { other: '# 笔没法比' })}`)

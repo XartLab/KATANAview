@@ -615,6 +615,31 @@ describe('重连后的成交核对：核全到哪一刻、读多少台账、留�
     expect(mark()).toBe(T + 3000 - 30_000)
   })
 
+  it('差异带到对上为止：台账后来收下了那一笔、费用也对，就不再带', async () => {
+    const { gateway, ledger } = await setup()
+    const lost = fill({ execId: 'F-LOST' })
+    // 第一次没收下（这一轮的快照里没有它，核对读到了）
+    gateway.reports.snapshot(IDENTITY, snapshot({ audit: whole(T, [lost]) }))
+    expect(latest(ledger).diffs).toMatchObject([{ kind: 'missing' }])
+    gateway.reports.snapshot(IDENTITY, sync(T + 1000))
+    expect(latest(ledger)).toMatchObject({ status: 'diff', diffs: [{ kind: 'missing' }], counts: { theirs: 0 } })
+    // 收下了，但手续费不一样：换成手续费差异接着带
+    gateway.reports.update(IDENTITY, {
+      hedge: false,
+      orders: [],
+      fills: [{ ...lost, fee: { amount: '-0.3', currency: 'USDT' } }],
+      balances: null,
+    })
+    gateway.reports.snapshot(IDENTITY, sync(T + 2000))
+    expect(latest(ledger).diffs).toMatchObject([{ kind: 'fee', ours: '0.3', theirs: '0.1' }])
+    // 交易所这次报的和台账一样：对上了
+    gateway.reports.snapshot(
+      IDENTITY,
+      snapshot({ at: T + 3000, audit: whole(T + 3000, [{ ...lost, fee: { amount: '-0.3', currency: 'USDT' } }]) }),
+    )
+    expect(latest(ledger)).toMatchObject({ status: 'ok', diffs: [] })
+  })
+
   it('两万笔历史：核对只按成交号查这一轮的几笔，不读全部', async () => {
     const { gateway, ledger } = await setup()
     const old = Array.from({ length: 20_000 }, (_, index) => fill({ execId: `H-${index}`, time: T - 20_000 + index }))
@@ -662,5 +687,21 @@ describe('重连后的成交核对：核全到哪一刻、读多少台账、留�
     expect(kept.at(-1)!.at).toBe(T + 1000)
     expect(kept.filter((item) => item.layer === 'trades')).toHaveLength(20)
     expect(kept.filter((item) => item.layer === 'balance')).toHaveLength(1)
+  })
+
+  it('写着「几号到几号没核」的那条不淘汰，之后从那个边界往后核', async () => {
+    const { gateway, ledger } = await setup()
+    const mark = T - 200 * DAY
+    const from = T - 89 * DAY
+    gateway.reports.snapshot(IDENTITY, sync(mark + 30_000))
+    gateway.reports.snapshot(
+      IDENTITY,
+      sync(T, [], { from, gaps: [{ kind: 'window', count: 0, from: mark, to: from }] }),
+    )
+    for (let index = 1; index <= 25; index += 1) gateway.reports.snapshot(IDENTITY, sync(T + index * 1000))
+    const runs = ledger.queryAll({ kind: 'reconcileRuns' }) as ReconcileRun[]
+    expect(runs.filter((item) => item.gaps?.some((gap) => gap.to === from))).toHaveLength(1)
+    expect(runs.at(-1)!.status).toBe('ok')
+    expect(runs).toHaveLength(21)
   })
 })
