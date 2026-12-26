@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MessageDescriptor } from '@lingui/core'
 import { parseSymbolRef } from '@katanaview/market/catalog'
+import { tradesRoundTheClock, type Instrument } from '@katanaview/market/instruments'
 import { useSyncExternalStore } from 'react'
+import { ASHARE_VENUES } from '../market/ashare-constraints'
 import type { RunCosts } from './backtest-costs'
 import type { BacktestSpan } from './backtest-setup'
 import type { BacktestExits, BacktestRequest, BacktestResult } from '../../../connections/sources/research'
@@ -98,6 +100,8 @@ export type StrategyRun = {
   slippage?: { ticks: number; tick: string }
   /** 日线基准（沪深 300）的品种；没有是这个品种没有对应的基准。 */
   benchmarkSymbol?: string
+  /** 按哪种交易日历年化。 */
+  calendar: RunCalendar
   /** 图表周期的粗细：intraday 日内，daily 日线，coarse 周线及更粗（没有日频收益，日频年化、夏普、索提诺不算）。没给按日线看。 */
   cadence?: 'intraday' | 'daily' | 'coarse'
   /** 这次发给服务的请求。参数优化拿它换参数再跑，保证跟图上这份报告是同一段行情、同一套成交设置；Pine 路径没有。 */
@@ -105,6 +109,13 @@ export type StrategyRun = {
   /** 图层改之前的脚本和参数，在同一段行情、同一套成本上重跑的结果；没改过没有，正在跑时也没有。 */
   before?: { initialCapital: number; status: Extract<StrategyRunStatus, { kind: 'done' | 'error' }> }
   status: StrategyRunStatus
+}
+
+/** always 全天候，cn 按 A 股开市的日子，weekdays 只知道周末休市。 */
+export type RunCalendar = 'always' | 'cn' | 'weekdays'
+export const calendarOf = (instrument: Pick<Instrument, 'category' | 'venue'> | null): RunCalendar => {
+  if (instrument && tradesRoundTheClock(instrument)) return 'always'
+  return instrument && ASHARE_VENUES.includes(instrument.venue) ? 'cn' : 'weekdays'
 }
 
 let runs: ReadonlyMap<string, StrategyRun> = new Map()

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { splitBar } from '@katanaview/market/backtest-stats'
+import type { Instrument } from '@katanaview/market/instruments'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { parseScript } from '../../analysis/script/definition'
@@ -38,9 +39,11 @@ import {
   triedKey,
   updateOptimize,
   useOptimize,
+  wholeRequest,
 } from './optimize-store'
-import { CostInputs, useRunCostText } from './CostLine'
+import { CostInputs, CostLine, fundingLeftOut, useRunCostText } from './CostLine'
 import { OptimizeResults } from './OptimizeResults'
+import { ProofButton, ProofView } from './ProofView'
 import type { SaveCosts } from './use-cost-lever'
 import { useDuration, useInputName, useObjectiveNames } from './use-optimize-labels'
 
@@ -59,6 +62,7 @@ export function OptimizeView({
   save,
   onApply,
   report,
+  instrument,
 }: {
   run: StrategyRun
   chart: PanelInstance
@@ -67,6 +71,8 @@ export function OptimizeView({
   onApply: (params: LayerParams) => void
   /** 画一份完整报告（报告组件在 BacktestBody）。 */
   report: (preview: StrategyRun) => ReactNode
+  /** 换一段再验时按新的日期重取 A 股的涨跌幅。 */
+  instrument: Instrument | null
 }) {
   const { t } = useLingui()
   const nameOf = useInputName()
@@ -127,7 +133,7 @@ export function OptimizeView({
     loading.current?.abort()
     const abort = new AbortController()
     loading.current = abort
-    const chosen = { ...job.request, inputs: job.combos[at]! }
+    const chosen = { ...wholeRequest(job), inputs: job.combos[at]! }
     const shell: StrategyRun = {
       ...job.run,
       key: `${run.key}#${at}`,
@@ -179,10 +185,13 @@ export function OptimizeView({
           {apply(job.combos[preview.index]!)}
         </div>
         <p className="kc-backtest-note">
-          {costText(job.run).text}
+          {costText(job.dropped ? fundingLeftOut(job.run) : job.run).text}
           {t`。`}
-          {t`跟图上那份报告按同一套成本算，用回图上数不变。`}
+          {job.dropped
+            ? t`这批的整段都没算资金费，用回图上历史够的话会算上，数会差一点。`
+            : t`跟图上那份报告按同一套成本算，用回图上数不变。`}
         </p>
+        <CostLine run={{ ...preview.run, costs: undefined }} />
         {report(preview.run)}
       </>
     )
@@ -213,9 +222,8 @@ export function OptimizeView({
         <span>{t`计入成本`}</span>
         <CostInputs run={run} save={save} disabled={running} />
       </div>
-      <p className="kc-backtest-note" data-costs={spent.missing ? 'missing' : 'counted'}>
-        {spent.text}
-        {t`。`}
+      <CostLine run={run} />
+      <p className="kc-backtest-note">
         {spent.missing && t`成本少算了，结果比实际好看，交易越频繁差得越多。`}
         {t`图上那份报告用的也是这一套，在这里改，图上跟着重跑。`}
       </p>
@@ -233,6 +241,10 @@ export function OptimizeView({
           onPick={(at) => updateOptimize(run.key, { picked: at })}
           onOpen={(at) => void open(at)}
           apply={apply}
+          proof={(at) => ({
+            button: <ProofButton runKey={run.key} job={job} at={at} instrument={instrument} />,
+            view: <ProofView runKey={run.key} job={job} at={at} instrument={instrument} />,
+          })}
         />
       )}
     </div>

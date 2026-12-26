@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { canon, dec, type Dec } from '@katanaview/ledger'
 import {
+  barMatcher,
   barPath,
   matchBar,
   matchPrint,
@@ -232,33 +233,33 @@ describe('按 K 线估算（规则 B1～B8，决策记录 0032）', () => {
     expect(barPath(bar(100, 103, 97, 102)).map((leg) => leg.leg)).toEqual(['O', 'L', 'H', 'C'])
   })
 
-  it('B9：同一根分两次撮合，后一次只从 progress.from 的路径点起、用前一次剩下的量', () => {
+  it('B9：一个路径点一个路径点地撮合，中途换了委托，接着用剩下的量', () => {
     // 开100 高104 低97 收102，量 100：O L H C 各 25。先一张买 60：O 吃 25、L 25、H 10（用到第 2 个路径点）。
-    const one = bar(100, 104, 97, 102, 100)
-    const progress = { available: barPath(one).map((leg) => leg.amount), from: 0 }
-    const buy = at({ qty: 60 })
-    expect(
-      matchBar([buy], one, RULES, undefined, undefined, undefined, progress).map((fill) => canon(fill.qty)),
-    ).toEqual(['25', '25', '10'])
-    // 再一张卖 100 的止损 98，从第 3 个路径点（C）起：前面的 L97 不算，C 102 也到不了 98，不触发；
-    // 同一张换成市价卖，只能吃 C 点剩下的 25（H 点剩的 15 在 from 之前）。
-    progress.from = 3
-    expect(
-      matchBar(
-        [at({ side: 'sell', type: 'stop', stop: 98, qty: 100 })],
-        one,
-        RULES,
-        undefined,
-        undefined,
-        undefined,
-        progress,
-      ),
-    ).toEqual([])
-    const sell = at({ side: 'sell', qty: 100 })
-    expect(
-      matchBar([sell], one, RULES, undefined, undefined, undefined, progress).map((fill) => canon(fill.qty)),
-    ).toEqual(['25'])
-    expect(progress.available.map(canon)).toEqual(['0', '0', '15', '0'])
+    const matcher = barMatcher(bar(100, 104, 97, 102, 100), RULES)
+    const walk = (from: number, order: EngineOrder) => {
+      const fills: string[] = []
+      const queue = matcher.queueOf([order])
+      for (let k = from; k < 4; k++)
+        matcher.step(k, queue, { room: remaining, onFill: (fill) => fills.push(canon(fill.qty)) })
+      return fills
+    }
+    expect(walk(0, at({ qty: 60 }))).toEqual(['25', '25', '10'])
+    // 再一张卖 100 的止损 98，从第 3 个路径点（C）起：前面的 L97 不算，C 102 也到不了 98，不触发。
+    expect(walk(3, at({ side: 'sell', type: 'stop', stop: 98, qty: 100 }))).toEqual([])
+    // 同一张换成市价卖，只能吃 C 点剩下的 25（H 点剩的 15 已经过去了）。
+    expect(matcher.fillableAfter(2, dec('100'))).toBe(true)
+    expect(walk(3, at({ side: 'sell', qty: 100 }))).toEqual(['25'])
+    expect(matcher.fillableAfter(2, dec('100'))).toBe(false)
+  })
+
+  it('B9：before 说停，这一根后面都不成交，止损也不算触发', () => {
+    const matcher = barMatcher(bar(100, 104, 97, 102, 100), RULES)
+    const stop = at({ side: 'sell', type: 'stop', stop: 98, qty: 10 })
+    const seen: string[] = []
+    const before = (point: Dec) => (seen.push(canon(point)), false)
+    matcher.step(1, matcher.queueOf([stop]), { room: remaining, before })
+    expect(seen).toEqual(['98'])
+    expect(stop).toMatchObject({ triggered: false })
   })
 
   it('量平分给四个点，余数给收盘点', () => {

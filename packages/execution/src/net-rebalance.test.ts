@@ -198,6 +198,6 @@ describe('同向调仓按净变化量算', () => {
       limits: [],
       days: [0, 1, 2, 3, 4, 5],
     }
-    same([enter(0, 1), leave(1), enter(1, 1)], { ...SETTINGS, ashare })
+    same([enter(0, 1), leave(1), enter(1, 1)], { ...SETTINGS, initialCapital: 100_000, ashare })
   })
 })

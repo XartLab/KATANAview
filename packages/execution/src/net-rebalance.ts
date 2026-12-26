@@ -60,6 +60,38 @@ function overlap(...legs: readonly [StrategyFill[], StrategyFill[]]): Map<Strate
   return offset
 }
 
+/** N1：next 是接着 before 的调仓。placed 是 next 的进场单在哪根收盘下的。 */
+export const rejoins = (before: StrategyTrade, next: StrategyTrade, placed: number): boolean =>
+  before.exitReason === 'signal' &&
+  before.exitBar !== null &&
+  before.exitBar > placed &&
+  before.side === next.side &&
+  before.signal === next.signal &&
+  before.exitSignal === next.signal
+
+/** 一次调仓抵掉的钱：price 是买卖价差那部分，fee 是手续费，charges 是跨根调仓时中间那几期补上的资金费。 */
+type Refund = { price: number; fee: number; charges: FundingCharge[] }
+export function refundOf(
+  bars: readonly StrategyBar[],
+  exits: StrategyFill[],
+  entries: StrategyFill[],
+  funding: FundingSettings | undefined,
+  trade: number,
+): Refund {
+  let price = 0
+  let fee = 0
+  const cuts = [...overlap(exits, entries)]
+  for (const [fill, qty] of cuts) {
+    price += (fill.side === 'buy' ? qty : -qty) * fill.price
+    fee += (fill.commission * qty) / fill.qty
+  }
+  // 抵掉的那部分等于一直拿着，平掉到补回来之间的资金费也要补。
+  const held = cuts
+    .map(([fill, qty]) => ({ time: fill.settledAt ?? fill.time, qty: fill.side === 'buy' ? -qty : qty }))
+    .sort((a, b) => a.time - b.time)
+  return { price, fee, charges: funding ? chargesBetween(bars, funding.rows, trade, held) : [] }
+}
+
 export function netRebalance(
   bars: readonly StrategyBar[],
   result: StrategyResult,
@@ -72,15 +104,7 @@ export function netRebalance(
   for (const { trade, placed } of result.fills) if (placed !== undefined) orderedAt[trade] = placed
   const joined = trades.map((trade, index) => {
     const before = trades[index - 1]
-    return (
-      before !== undefined &&
-      before.exitReason === 'signal' &&
-      before.exitBar !== null &&
-      before.exitBar > at(orderedAt, index) &&
-      before.side === trade.side &&
-      before.signal === trade.signal &&
-      before.exitSignal === trade.signal
-    )
+    return before !== undefined && rejoins(before, trade, at(orderedAt, index))
   })
   if (!joined.includes(true)) return result
 
@@ -96,15 +120,17 @@ export function netRebalance(
     const legs = fill.role === 'exit' ? exits : entries
     legs.set(fill.trade, [...(legs.get(fill.trade) ?? []), fill])
   }
-  /** 到 until 那根为止，第 index 笔的进场跟前一笔的平仓抵掉多少：哪次成交抵几手。 */
-  const offsetsOf = (index: number, until: number): Map<StrategyFill, number> => {
+  /** 到 until 那根为止，第 index 笔的进场和前一笔的平仓。 */
+  const legsOf = (index: number, until: number): [StrategyFill[], StrategyFill[]] => {
     const ordered = at(orderedAt, index)
-    return overlap(
+    return [
       (exits.get(index - 1) ?? []).filter((fill) => fill.bar > ordered),
       (entries.get(index) ?? []).filter((fill) => fill.bar <= until),
-    )
+    ]
   }
-  const offset = new Map(joined.flatMap((join, index) => (join ? [...offsetsOf(index, Number.POSITIVE_INFINITY)] : [])))
+  const offset = new Map(
+    joined.flatMap((join, index) => (join ? [...overlap(...legsOf(index, Number.POSITIVE_INFINITY))] : [])),
+  )
   const saved = [...offset.values()].reduce((sum, qty) => sum + qty, 0)
   const fills = result.fills.flatMap((fill) => {
     const qty = minus(fill.qty, offset.get(fill) ?? 0)
@@ -143,8 +169,7 @@ export function netRebalance(
   let current = -1
   /** 每笔到这一根为止买卖的现金进出，不含手续费。 */
   const flows = merged.map(() => 0)
-  /** 每次调仓到这一根为止抵掉的：price 是买卖价差那部分，fee 是手续费，charges 是跨根调仓时中间那几期补上的资金费。 */
-  type Refund = { price: number; fee: number; charges: FundingCharge[] }
+  /** 每次调仓到这一根为止抵掉的。 */
   const refunds = new Map<number, Refund>()
   const amountOf = (charges: readonly FundingCharge[]) => charges.reduce((sum, charge) => sum + charge.amount, 0)
   let back = 0
@@ -166,25 +191,15 @@ export function netRebalance(
     for (const id of new Set(
       now.filter((fill) => fill.role === 'entry' && at(joined, fill.trade)).map((f) => f.trade),
     )) {
-      let price = 0
-      let fee = 0
-      const cuts = [...offsetsOf(id, index)]
-      for (const [fill, qty] of cuts) {
-        price += (fill.side === 'buy' ? qty : -qty) * fill.price
-        fee += (fill.commission * qty) / fill.qty
-      }
       const group = at(groupOf, id)
-      // 抵掉的那部分等于一直拿着，平掉到补回来之间的资金费也要补。
-      const held = cuts
-        .map(([fill, qty]) => ({ time: fill.settledAt ?? fill.time, qty: fill.side === 'buy' ? -qty : qty }))
-        .sort((a, b) => a.time - b.time)
-      const charges = settings.funding ? chargesBetween(bars, settings.funding.rows, group, held) : []
+      const now = refundOf(bars, ...legsOf(id, index), settings.funding, group)
+      const { price, fee, charges } = now
       const was: Refund = refunds.get(id) ?? { price: 0, fee: 0, charges: [] }
       const paid = amountOf(charges) - amountOf(was.charges)
       flows[group] = at(flows, group) + price - was.price
       at(legs, group).funding += paid
       back += price - was.price + fee - was.fee + paid
-      refunds.set(id, { price, fee, charges })
+      refunds.set(id, now)
     }
     for (const fill of now) {
       current = at(groupOf, fill.trade)
@@ -204,7 +219,7 @@ export function netRebalance(
       trade.maxRunup = Math.max(trade.maxRunup, paper(good))
       trade.maxDrawdown = Math.min(trade.maxDrawdown, paper(bad))
     }
-    return cash + back + position * bar.close
+    return result.ruined && index >= result.ruined.bar ? 0 : cash + back + position * bar.close
   })
 
   const lastClose = bars.at(-1)?.close ?? 0
@@ -218,6 +233,8 @@ export function netRebalance(
     trade.commission = commission
     trade.pnl =
       sign * (exitValue - entryCost + (trade.open ? (entered - exited) * lastClose : 0)) - commission + funding
+    if (trade.exitReason === 'ruined' || (result.ruined && index === merged.length - 1))
+      trade.pnl += result.ruined!.short
   }
   const funding = settings.funding ? coverage(bars, fills, settings.funding, at(ends, bars.length - 1)) : undefined
   if (funding?.kind === 'ok') {
