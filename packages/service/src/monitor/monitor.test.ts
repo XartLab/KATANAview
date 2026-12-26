@@ -233,6 +233,11 @@ describe('monitor', () => {
     log.append({ tier: 'action', code: 'instance.unsynced', subject: 'A1', detail: '', key: 'k' })
     for (let step = 0; step < 1000; step += 1) log.append({ tier: 'record', code: 'r', subject: 's', detail: '' })
     expect(log.open('k')).toBe(true)
+    for (let step = 0; step < 600; step += 1)
+      log.append({ tier: 'action', code: 'a', subject: 's', detail: '', key: `a${step}` })
+    for (let step = 0; step < 600; step += 1) log.resolve(`a${step}`)
+    log.append({ tier: 'record', code: 'r', subject: 's', detail: '' })
+    expect(log.list()).toHaveLength(501)
   })
 
   it('一个实例做两个品种，报过的错只记一次', () => {

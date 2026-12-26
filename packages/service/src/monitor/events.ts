@@ -72,7 +72,7 @@ export function createEventLog(
       events.push(event)
       // 带键、没解除的不占名额也不挤掉：挤掉就再也不提醒，或者每帧重报一次
       const spare = events.filter((item) => !(item.key && item.resolvedAt === null))
-      if (spare.length > MAX_EVENTS) events.splice(events.indexOf(spare[0]!), 1)
+      for (const item of spare.slice(0, Math.max(0, spare.length - MAX_EVENTS))) events.splice(events.indexOf(item), 1)
       for (const listener of listeners) listener(event)
       return event
     },
