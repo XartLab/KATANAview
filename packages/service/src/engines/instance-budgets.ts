@@ -169,9 +169,11 @@ export function createBudgetFileStorage(path: string): BudgetStorage {
 }
 
 export type InstanceBudgets = {
-  /** 每个有额度记录的实例的状态（界面用），到点的放宽先换上。账户没报时不给存着的，快照里的实例都写明不知道。 */
+  /** 每个有额度记录的实例的状态（界面用），到点的放宽先换上。这条连接还没认过账户时不给存着的，快照里的实例都写明不知道。 */
   states(snapshot: EngineSnapshot | null): Record<string, EngineBudgetState>
-  /** 记着回撤碰线叫停的实例；不管这一帧报没报账户，拦单要用。 */
+  /** 这条连接上引擎报过账户没有；没报过就说不清实例是谁的，加仓单一律不放行。之后哪一帧漏报，沿用上次的。 */
+  known(): boolean
+  /** 记着回撤碰线叫停的实例；拦单要用。 */
   riskPaused(id: string): boolean
   set(id: string, budget: InstanceBudget): EngineBudgetResult
   /** 发启动指令之前把要求的限额写进存档。写成是 null，写不成是原因（那就不能启动）。 */
@@ -194,7 +196,7 @@ export type InstanceBudgets = {
   unreadable(): string | null
   /** 同名的上一次启动还没认出实例：unanswered 没等到回执，refused 引擎说没挂上、还在看快照里有没有它。没有是 null。 */
   awaiting(name: string): 'unanswered' | 'refused' | null
-  /** 眼下这份记录是不是这台引擎这个账户的。false：刚连上还没报账户，别拿实例编号去查、去改、去删。 */
+  /** 最近一帧报了账户，人才能改、删、恢复。false：账户不明，一律拒收，免得改到别的账户的记录上。 */
   ready(): boolean
   /** 实例眼下的限额比要求的松在哪几项；没有记录（老实例）或都对得上是空数组。instance 为空：引擎还没报它。 */
   gaps(id: string, instance: EngineInstance | undefined): EngineLimitGap[]
@@ -419,18 +421,19 @@ export function createInstanceBudgets({
   }
   const entry = (id: string): Stored => instances.get(id) ?? { record: EMPTY_BUDGET, riskPaused: null }
 
-  const ready = () => scope === null || (scoped && reported)
+  const ready = () => scoped && reported
   const gaps = (id: string, instance: EngineInstance | undefined): EngineLimitGap[] => {
     const row = demands.find((item) => item.id === id)
     return row ? demandGaps(row.demand, instance?.ownLimits, instances.get(id)?.record.budget ?? null) : []
   }
 
   return {
+    known: () => scoped,
     riskPaused: (id) => !!instances.get(id)?.riskPaused,
     states(snapshot) {
       const at = now()
       const out: Record<string, EngineBudgetState> = {}
-      const why = unreadable !== null ? 'archive' : ready() ? null : 'account'
+      const why = unreadable !== null ? 'archive' : scoped ? null : 'account'
       if (why !== null) {
         for (const { id } of snapshot?.instances ?? [])
           out[id] = { budget: null, pending: null, drawdown: null, riskPaused: null, unpriced: [], unknown: why }
@@ -481,19 +484,23 @@ export function createInstanceBudgets({
     ready,
     birthOf: (id) => births.get(id),
     recognize(snapshot) {
+      const { accountId } = snapshot.account
+      reported = accountId !== null && accountId !== undefined && accountId !== ''
       if (unreadable !== null) {
         const again = storage?.load()
-        if (!again?.ok) return true
+        if (!again?.ok) {
+          scoped ||= reported
+          return true
+        }
         unreadable = null
+        scoped = false // 刚读出来的可能是别的账户的，等这一帧认
         adopt(again.data)
         saved = JSON.stringify(contents())
       }
-      const { accountId } = snapshot.account
-      reported = accountId !== null && accountId !== undefined && accountId !== ''
       if (accountId) {
         enter(`${snapshot.engine.node}|${accountId}`)
         scoped = true
-      } else if (scope !== null && !scoped) return false
+      } else if (!scoped) return false
       for (const instance of snapshot.instances) {
         // 同名的发过几次：认最近一次
         const start = starts.findLast((row) => isStartOf(row, instance))

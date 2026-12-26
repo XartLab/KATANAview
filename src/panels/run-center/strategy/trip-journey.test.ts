@@ -84,6 +84,19 @@ describe('一笔交易的经过', () => {
     expect(open!.stages[0]!.lines.map((line) => line.detail)).toEqual(['本单'])
   })
 
+  it('分批平仓的入账时间写最晚那笔，不管审计记录怎么排', () => {
+    const row = (id: string, time: number) =>
+      traced({ id, time, label: '入账', detail: '1 笔', clientOrderId: 'o2', stage: 'ledger' })
+    const fills = [engineFill('t-2', 'l2', 'o2', 'SELL')]
+    for (const audit of [
+      [row('late', 3000), row('early', 2000)],
+      [row('early', 2000), row('late', 3000)],
+    ]) {
+      const phases = tripJourney(trade, instance({ fills }), audit, new Map<BoardFill, FillCost>())
+      expect(phases[1]!.stages[2]!.lines[0]!.time).toBe(3000)
+    }
+  })
+
   it('开仓、平仓分两段，各写下单、成交、入账；单子类型、入账多少钱都说成话', () => {
     const audit: AuditRow[] = [
       traced({ id: 't1', time: 900, label: '策略要求下单', detail: 'x', clientOrderId: 'o1', stage: 'intent' }),

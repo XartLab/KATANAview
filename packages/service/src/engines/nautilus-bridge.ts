@@ -602,7 +602,12 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           id: found.id,
           account: found.account,
           // 引擎只知道 paused；服务记了回撤暂停的，对网关说 risk_paused
-          state: found.state === 'paused' && budgets.riskPaused(found.id) ? 'risk_paused' : found.state,
+          // 账户还没报：不知道它有没有被叫停过，网关只放行减仓和撤单
+          state: !budgets.known()
+            ? 'no_account'
+            : found.state === 'paused' && budgets.riskPaused(found.id)
+              ? 'risk_paused'
+              : found.state,
           // 单笔与持仓名义上限由引擎自己查（instance.limits），服务不再存。
           limits: null,
         }

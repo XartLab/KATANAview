@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { EngineCreateInput, EngineView } from '@katanaview/market/wire/engine'
+import type { EngineOrderGateway } from '@katanaview/market/wire/engine-orders'
+import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
+import { TEST_BACKTEST } from '@katanaview/market/wire/engine-launch-test-support'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, defaultInstances, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import { RELAX_RULES } from '../trading/ops.ts'
@@ -22,6 +25,14 @@ const START: EngineCreateInput = {
   budget: { drawdownStop: '100' },
 }
 const ID = 'Trend-sol'
+const LAUNCH: LaunchRecord = {
+  strategyId: 'trend_donchian',
+  instrument: 'SOL-USDT-SWAP.OKX',
+  symbol: 'SOLUSDT-PERP.OKX',
+  params: { risk: '10', entry_period: 5 },
+  changed: {},
+  backtest: TEST_BACKTEST,
+}
 
 let fake: FakeEngine
 let bridge: EngineBridge | undefined
@@ -77,6 +88,11 @@ async function setup() {
   fake.push(bridgeFrame({ interventions: undefined }))
   const disk = createDisk()
   return { disk, ...(await connect(disk)) }
+}
+const started = async () => {
+  const context = await setup()
+  expect(await context.bridge.create(START)).toMatchObject({ ok: true, id: ID })
+  return context
 }
 /** 引擎里的实例换成这样，再推一帧。 */
 const push = (patch: Partial<FakeEngine['instances'][number]> = {}) => {
@@ -172,11 +188,6 @@ describe('审查单里的四种', () => {
 })
 
 describe('记录跟着人改，别的时候一直管着', () => {
-  const started = async () => {
-    const context = await setup()
-    expect(await context.bridge.create(START)).toMatchObject({ ok: true, id: ID })
-    return context
-  }
   const demand = (disk: Disk) => parseBudgetData(disk.text!)?.demands?.[0]?.demand
 
   it('没要求的项明确记成 null；写在发启动指令之前', async () => {
@@ -475,11 +486,12 @@ describe('记录跟着人改，别的时候一直管着', () => {
   it('重启后还没报账户：不把存着的回撤线、凭据当成它的，写明在等账户；账户忽然不报时碰线照样叫停', async () => {
     const { disk, latest } = await started()
     const gone = { account_id: null, balances: [] }
-    const other = { ...fake.instances.at(-1)!, symbols: ['ETH-USDT-SWAP.OKX'] }
     const before = fake.instances
-    fake.push(bridgeFrame({ interventions: undefined, account: gone, instances: [other] }))
+    fake.push(bridgeFrame({ interventions: undefined, account: gone, instances: before }))
     await until(() => latest().snapshot?.account.accountId === null)
-    expect(latest().budgets[ID]).toMatchObject({ budget: null, unknown: 'account' })
+    // 这条连接认过账户：漏报一帧，记录照旧
+    expect(latest().budgets[ID]?.unknown).toBeUndefined()
+    expect(latest().budgets[ID]?.budget).toEqual(START.budget)
     const again = await connect(disk)
     expect(again.latest().budgets[ID]).toMatchObject({ budget: null, drawdown: null, unknown: 'account' })
     expect(again.latest().budgets[ID]).not.toHaveProperty('launch')
@@ -546,5 +558,147 @@ describe('记录跟着人改，别的时候一直管着', () => {
     const again = await connect(disk)
     await until(() => again.sol()?.state === 'paused')
     expect(sol()).toBeDefined()
+  })
+})
+
+describe('账户：没报、报 A、漏报、报 B', () => {
+  const frame = (account: string | null, own: string | null) => {
+    const instance = { ...defaultInstances()[0]!, id: ID, symbols: ['SOL-USDT-SWAP.OKX'], ...caps(own) }
+    return bridgeFrame({
+      interventions: undefined,
+      account: { account_id: account, balances: [] },
+      instances: [{ ...instance, account: account ?? 'OKX-001' }],
+    })
+  }
+  /** 网关只记下收到的实例状态：不是 running 的，网关只放行减仓、撤单（engine-orders.test.ts）。 */
+  const gateway = () => {
+    const states: (string | undefined)[] = []
+    const stub: EngineOrderGateway = {
+      locked: () => false,
+      gated: () => true,
+      watch: () => () => {},
+      backlog: () => [],
+      handle: (intent, instance) => {
+        states.push(instance?.state)
+        return {
+          v: 2,
+          type: 'order.reject',
+          client_order_id: intent.client_order_id,
+          reason: 'stub',
+          check: 'unknown',
+        }
+      },
+    }
+    return { states, stub }
+  }
+  const MISSING = [{ field: 'maxNotional', required: '500', actual: null }]
+  const A = 'OKX-001'
+  const known = { gateState: 'running', unknown: undefined, budget: START.budget, missing: MISSING, pauses: true }
+  it.each([
+    {
+      name: '没报：加仓交网关按账户不明拒，人改的一律拒收，不拿存档说事',
+      frames: [null],
+      want: { gateState: 'no_account', unknown: 'account', budget: null, missing: undefined, pauses: false },
+      writes: 'refused',
+    },
+    { name: '报 A：照 A 的记录管', frames: [A], want: known, writes: 'taken' },
+    { name: '报过 A 又漏报：照旧，人改的先拒收', frames: [A, null], want: known, writes: 'refused' },
+    {
+      name: '报过 A 又报 B：旧的不带过来',
+      frames: [A, 'OKX-002'],
+      want: { gateState: 'running', unknown: undefined, budget: null, missing: undefined, pauses: false },
+      writes: 'taken',
+    },
+    {
+      name: '报过 A、报 B、再漏报：沿用的是 B',
+      frames: [A, 'OKX-002', null],
+      want: { gateState: 'running', unknown: undefined, budget: null, missing: undefined, pauses: false },
+      writes: 'refused',
+    },
+  ])('$name', async ({ frames, want, writes }) => {
+    const { disk } = await started()
+    fake.ack = { mode: 'fail', message: 'busy' }
+    const [first, ...rest] = frames
+    fake.push(frame(first!, null))
+    const { bridge, latest } = await connect(disk)
+    const { states, stub } = gateway()
+    bridge.attachOrders!(stub)
+    for (const account of rest) {
+      fake.push(frame(account, null))
+      await until(() => latest().snapshot?.account.accountId === account)
+    }
+    // 最后一种账户再来一帧：还没停下的照样再叫
+    const before = pauses()
+    ahead += 60_000
+    fake.push(frame(frames.at(-1)!, null))
+    if (want.pauses) await until(() => pauses() > before)
+    fake.send({
+      v: 2,
+      type: 'order.submit',
+      instance_id: ID,
+      client_order_id: 'c-1',
+      instrument: 'SOL-USDT-SWAP.OKX',
+      side: 'buy',
+      order_type: 'market',
+      qty: '0.5',
+      reduce_only: false,
+    })
+    await until(() => states.length === 1)
+    if (!want.pauses) expect(pauses()).toBe(before)
+    const state = latest().budgets[ID]
+    expect({
+      gateState: states[0],
+      unknown: state?.unknown,
+      budget: state?.budget ?? null,
+      missing: state?.limitsMissing,
+      pauses: want.pauses,
+    }).toEqual(want)
+
+    const text = disk.text
+    const answers = {
+      setBudget: await bridge.setBudget(ID, { drawdownStop: '50' }),
+      setLimits: await bridge.setLimits(ID, { values: { maxNotional: '400' }, confirmed: false }),
+      resume: await bridge.instance('resume', ID),
+      remove: await bridge.instance('remove', ID),
+      create: await bridge.create({ ...REQUEST, name: 'other', launch: LAUNCH }),
+    }
+    const refused = Object.entries(answers).filter(
+      ([, result]) => !result.ok && String((result as { message?: string }).message).includes('reported its account'),
+    )
+    expect(refused.map(([name]) => name)).toEqual(writes === 'refused' ? Object.keys(answers) : [])
+    if (writes === 'refused') expect(disk.text).toBe(text)
+  })
+
+  it('空存档、首帧没报账户：回撤线不收，后来报 B 的同名实例不会继承', async () => {
+    fake = await startFakeEngine()
+    fake.push(frame(null, null))
+    const disk = createDisk()
+    const { bridge, latest } = await connect(disk)
+    expect(await bridge.setBudget(ID, { drawdownStop: '50' })).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('account'),
+    })
+    expect(latest().budgets[ID]).toMatchObject({ budget: null, unknown: 'account' })
+    expect(disk.text).toBeNull()
+    fake.push(frame('OKX-002', null))
+    await until(() => latest().snapshot?.account.accountId === 'OKX-002')
+    expect(latest().budgets[ID]?.budget ?? null).toBeNull()
+  })
+
+  it('存着回撤 110 碰线 100 的风控暂停，重启首帧没报账户、实例在跑：加仓按账户不明交网关', async () => {
+    const { disk } = await started()
+    const data = parseBudgetData(disk.text!)!
+    const riskPaused = { at: 1, drawdown: '110', line: '100' }
+    disk.text = JSON.stringify({ ...data, instances: { [ID]: { ...data.instances[ID]!, riskPaused } } })
+    fake.push(frame(null, '500'))
+    const { bridge, latest } = await connect(disk)
+    const { states, stub } = gateway()
+    bridge.attachOrders!(stub)
+    fake.send({ v: 2, type: 'order.cancel', instance_id: ID, client_order_id: 'c-1' })
+    await until(() => states.length === 1)
+    expect(states).toEqual(['no_account'])
+    fake.push(frame('OKX-001', '500'))
+    await until(() => pauses() > 0)
+    expect(latest().budgets[ID]?.riskPaused).toEqual(riskPaused)
   })
 })

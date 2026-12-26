@@ -64,7 +64,9 @@ export function watchRows(
       .filter((strategy) => strategy.strategyId === instance.id)
       .flatMap((strategy) => strategy.dataFeeds ?? [])
       .find((item) => !item.ok)
-    const share = leftShare(ruler)
+    // 算不准的不按旧数排远近；数已经到线的（0）照样算。
+    const left = leftShare(ruler)
+    const share = ruler.blind.length > 0 && left !== 0 ? null : left
     const loose = runsLoose(instance, budgets[instance.id])
     const silentFor = feed && state !== 'stopped' ? feed.waitingFor : null
     const watch: WatchClass = loose

@@ -448,7 +448,7 @@ export function createPnlMeter(
 /** 一个实例的额度状态（engine.watch 的 view.budgets 里，按实例 id）。 */
 export type EngineBudgetState = {
   /**
-   * 不知道这个实例该用哪份记录，下面几项是空的不等于没设：account 引擎还没报账户编号（记录按账户分开存），
+   * 不知道这个实例该用哪份记录，下面几项是空的不等于没设：account 这条连接上引擎还没报过账户编号（记录按账户分开存），
    * archive 存档读不出来。界面写不知道，不写「没设」。
    */
   unknown?: 'account' | 'archive'

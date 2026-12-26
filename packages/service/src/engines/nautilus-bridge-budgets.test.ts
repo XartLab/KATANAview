@@ -616,8 +616,11 @@ describe('有仓位没有浮动盈亏（引擎还没收到报价）', () => {
       log: (message) => logs.push(message),
     })
     budgets.set('trend-btc', BUDGET)
-    const observe = (...positions: ReturnType<typeof position>[]) =>
-      budgets.observe(engineSnapshotSchema.parse(bridgeFrame({ positions } as never)))
+    const observe = (...positions: ReturnType<typeof position>[]) => {
+      const snapshot = engineSnapshotSchema.parse(bridgeFrame({ positions } as never))
+      budgets.recognize(snapshot)
+      return budgets.observe(snapshot)
+    }
     return { clock, logs, budgets, observe, state: () => budgets.states(null)['trend-btc']! }
   }
 

@@ -13537,6 +13537,11 @@ msgstr "The engine node stopped"
 msgid "引擎节点停了并已退出，下面是最后一帧"
 msgstr "The engine node stopped and exited; showing the last update"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.engine.noAccount"
+msgstr "The engine has not reported its account yet; orders that add to a position are not allowed"
+
 #. placeholder {0}: slot.cite
 #: src/analysis/brief/resolve.ts
 msgid "引用 {0} 是整张表，槽位要引一行"

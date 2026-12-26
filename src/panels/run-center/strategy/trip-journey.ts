@@ -93,7 +93,8 @@ export function tripJourney(
     })
 
     const count = steps.length
-    const booked = trace.filter((row) => row.stage === 'ledger').at(-1)?.time ?? null
+    const times = trace.flatMap((row) => (row.stage === 'ledger' && row.time !== null ? [row.time] : []))
+    const booked = times.length > 0 ? Math.max(...times) : null
     const [gross, net] = [trade.gross, trade.net].map((value) => `${formatSignedMoney(value, currency)} ${currency}`)
     const ledgerLines: JourneyLine[] =
       count === 0
