@@ -591,6 +591,12 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         },
       )
     },
+    claim(command, id, positions) {
+      const sent = positions.map(({ instrumentId, quantity }) => ({ instrument_id: instrumentId, quantity }))
+      return send({ type: `instance.${command}`, id, positions: sent }, command).then((result) =>
+        result.ok ? { ok: true } : result,
+      )
+    },
     async setBudget(id, budget) {
       if (!view.snapshot?.instances.some((item) => item.id === id))
         return { ok: false, message: `no instance "${id}" in the latest frame from the engine` }

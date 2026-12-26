@@ -50,6 +50,8 @@ export type ProviderField = {
   pick?: 'okx'
   /** 从固定的几项里选一个：[交给服务的值, 显示的字]；第一项是不选时的样子。 */
   choices?: () => readonly (readonly [string, string])[]
+  /** 控件下面的一行说明：选项里放不下的话写这里，下拉框里的字要能看全。 */
+  note?: () => string
   /** 不必填、但不收进「高级」：选它会换掉接下来发生的事。 */
   top?: true
 }
@@ -181,9 +183,11 @@ const PROVIDERS: readonly ProviderInfo[] = [
         secret: false,
         top: true,
         choices: () => [
-          ['config', t`按 engine.toml（自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘）`],
-          ['sandbox', t`本机模拟撮合（公开行情，不连账户、不用密钥）`],
+          ['config', t`按 engine.toml（可能是实盘）`],
+          ['sandbox', t`本机模拟撮合（不连账户）`],
         ],
+        note: () =>
+          t`按 engine.toml：自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘。本机模拟撮合：只用公开行情，不用密钥。`,
       },
       {
         key: 'folder',

@@ -12,6 +12,7 @@ import {
   engineAckSchema,
   engineCatalogFrameSchema,
   enginePreviewFrameSchema,
+  ENGINE_CLAIM_OPS,
   ENGINE_INSTANCE_OPS,
   ENGINE_OPS,
   type EngineHost,
@@ -59,6 +60,7 @@ function setup(role: Role, engine?: EngineHost) {
 const noInstance: Pick<
   EngineHost,
   | 'instance'
+  | 'claim'
   | 'setParams'
   | 'setBudget'
   | 'confirmBudget'
@@ -80,6 +82,7 @@ const noInstance: Pick<
   create: async () => ({ ok: false as const, message: 'no create' }),
   tradeLocked: async () => {},
   instance: async () => ({ ok: true }),
+  claim: async () => ({ ok: true }),
   setParams: async () => ({ ok: true }),
 }
 
@@ -472,16 +475,18 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
 })
 
 describe('实例的 op', () => {
-  it('六个 op 只给 ui；每个都是 request', () => {
-    const ops = Object.keys(ENGINE_INSTANCE_OPS).concat('engine.instance.setParams') as (keyof typeof ENGINE_OPS)[]
-    expect(ops).toHaveLength(6)
+  it('八个 op 只给 ui；每个都是 request', () => {
+    const ops = Object.keys({ ...ENGINE_INSTANCE_OPS, ...ENGINE_CLAIM_OPS }).concat(
+      'engine.instance.setParams',
+    ) as (keyof typeof ENGINE_OPS)[]
+    expect(ops).toHaveLength(8)
     for (const op of ops) {
       expect(ENGINE_OPS[op].kind).toBe('request')
       expect(ENGINE_OPS[op].roles).toEqual(['ui'])
     }
     const { frames, open } = setup('agent', { watch: () => () => {}, stop: async () => ({ ok: true }), ...noInstance })
     for (const [index, op] of ops.entries()) open(`a${index}`, op, { id: 'i-1', params: {} })
-    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(Array(6).fill('forbidden'))
+    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(Array(8).fill('forbidden'))
   })
 
   it('pause / stopEntries / resume / stop：原因去空白，指令名对得上；参数 .strict()', async () => {
@@ -489,6 +494,7 @@ describe('实例的 op', () => {
     const { frames, open } = setup('ui', {
       watch: () => () => {},
       stop: async () => ({ ok: true }),
+      claim: async () => ({ ok: true }),
       setParams: async () => ({ ok: true }),
       preview: async () => ({ ok: false as const, message: 'no preview' }),
       setLimits: async () => ({ ok: true }),
@@ -780,6 +786,53 @@ describe('挂策略', () => {
     expect(
       engineAckSchema.safeParse({ v: 2, type: 'ack', cmd: 'instance.remove', id: 'Trend-x', ok: true }).success,
     ).toBe(true)
+  })
+
+  it('实例行的 unclaimed：带着就解析，已停止的行和旧引擎不带这个键', () => {
+    const frame = (patch: object) =>
+      engineSnapshotSchema.parse({ ...INSTANCE_FRAME, instances: [{ ...INSTANCE_FRAME.instances[0], ...patch }] })
+        .instances[0]
+    const unclaimed = [{ instrument_id: 'BTC-USDT-SWAP.OKX', quantity: '-1E+2', avg_price: '45720.1' }]
+    expect(frame({ unclaimed })?.unclaimed).toEqual([
+      { instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-100', avgPrice: '45720.1' },
+    ])
+    expect(frame({ unclaimed: [{ ...unclaimed[0], account: 'OKX-001', live: false }] })?.unclaimed).toEqual([
+      { instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-100', avgPrice: '45720.1', account: 'OKX-001', live: false },
+    ])
+    expect(frame({ unclaimed: [] })?.unclaimed).toEqual([])
+    expect(frame({})).not.toHaveProperty('unclaimed')
+  })
+
+  it('回执：认领仓位的两条指令认得，拒绝原因原样保留', () => {
+    for (const cmd of ['instance.adopt_position', 'instance.leave_position']) {
+      const ack = { v: 2, type: 'ack', cmd, id: 'Trend-x', ok: false, message: '实例 Trend-x 没有待认领的仓位' }
+      expect(engineAckSchema.parse(ack)).toEqual(ack)
+    }
+  })
+
+  it('op：认领带着仓位原样交给宿主，不带、空的、数量不是字符串都不收', async () => {
+    const calls: unknown[] = []
+    const { frames, open } = setup('ui', {
+      ...noInstance,
+      watch: () => () => {},
+      stop: async () => ({ ok: true }),
+      claim: async (command, id, positions) => {
+        calls.push([command, id, positions])
+        return { ok: true }
+      },
+    })
+    const positions = [{ instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-0.50' }]
+    open('a', 'engine.instance.adoptPosition', { id: 'i-1', positions })
+    open('b', 'engine.instance.leavePosition', { id: 'i-1', positions })
+    open('c', 'engine.instance.adoptPosition', { id: 'i-1' })
+    open('d', 'engine.instance.adoptPosition', { id: 'i-1', positions: [] })
+    open('e', 'engine.instance.adoptPosition', { id: 'i-1', positions: [{ ...positions[0], quantity: -0.5 }] })
+    await flush()
+    expect(calls).toEqual([
+      ['adopt_position', 'i-1', positions],
+      ['leave_position', 'i-1', positions],
+    ])
+    expect(frames.flatMap((frame) => (frame.type === 'error' ? [frame.id] : []))).toEqual(['c', 'd', 'e'])
   })
 
   it('op：catalog 与 create 只给 ui；ui 的 create 校验形状后原样交给宿主', async () => {

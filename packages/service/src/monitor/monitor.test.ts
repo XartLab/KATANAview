@@ -162,6 +162,14 @@ describe('monitor', () => {
     expect(monitor.snapshot().events.find((event) => event.code === 'instance.unsynced')?.resolvedAt).not.toBeNull()
   })
 
+  it('待认领的仓带条数给交班摘要，没有不带这个键', () => {
+    const { monitor, push } = rig()
+    const [first, ...rest] = bridgeFrame().instances as Record<string, unknown>[]
+    const leg = { instrument_id: 'BTC-USDT-SWAP.OKX', quantity: '1', avg_price: '2' }
+    push(frame({ instances: [{ ...first, unclaimed: [leg] }, ...rest] }))
+    expect(monitor.snapshot().instances.map((item) => item.unclaimed)).toEqual([1, undefined])
+  })
+
   it('策略报错：每多一条就记一次，错误数读数跟着变', () => {
     const { monitor, push } = rig()
     const withErrors = (errors: string[]) =>

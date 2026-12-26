@@ -29,6 +29,7 @@ import {
 import { textOf, type Text } from './message.ts'
 import type { ServedSource } from './source.ts'
 import {
+  ENGINE_CLAIM_OPS,
   ENGINE_INSTANCE_OPS,
   ENGINE_OPS,
   engineRoleAllows,
@@ -658,11 +659,17 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
                                   (input as EngineOpInput<'engine.instance.setParams'>).id,
                                   (input as EngineOpInput<'engine.instance.setParams'>).params,
                                 )
-                              : host.instance(
-                                  ENGINE_INSTANCE_OPS[engine],
-                                  (input as EngineOpInput<'engine.instance.pause'>).id,
-                                  stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
-                                )
+                              : engine === 'engine.instance.adoptPosition' || engine === 'engine.instance.leavePosition'
+                                ? host.claim(
+                                    ENGINE_CLAIM_OPS[engine],
+                                    (input as EngineOpInput<typeof engine>).id,
+                                    (input as EngineOpInput<typeof engine>).positions,
+                                  )
+                                : host.instance(
+                                    ENGINE_INSTANCE_OPS[engine],
+                                    (input as EngineOpInput<'engine.instance.pause'>).id,
+                                    stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
+                                  )
         run.then(
           (result) => {
             inFlight -= 1

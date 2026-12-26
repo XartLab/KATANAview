@@ -5,6 +5,7 @@ import type { BacktestTrade } from '../../../connections/sources/research'
 import type { StrategyRun } from '../../kit/order/strategy-runs'
 import { drawHoldingStrip } from './holding-strip'
 import {
+  barSnapshot,
   intervalCadence,
   runFingerprint,
   setStrategyMarkers,
@@ -197,5 +198,18 @@ describe('回测的重跑指纹（#3039：回测口径跟图上的复权开关�
   it('同一段 K 线、同一个方式：指纹不变，不重跑', () => {
     expect(runFingerprint([...raw], 'none')).toBe(runFingerprint(raw, 'none'))
     expect(runFingerprint([], 'none')).toBe('0')
+  })
+})
+
+describe('回测用的那段行情', () => {
+  it('新 K 线到了、报告还没重算完：请求里的 K 线、时间和价格仍是发出去那一刻的，根数一样', () => {
+    const bar = (time: number, close: number) => ({ time, open: 1, high: 9, low: 1, close, volume: 1 })
+    const live = [bar(0, 2), bar(60_000, 3)]
+    const taken = barSnapshot(live)
+    live[1]!.close = 7
+    live.push(bar(120_000, 8))
+    expect(taken.bars).toEqual([bar(0, 2), bar(60_000, 3)])
+    expect(taken.times).toEqual([0, 60_000])
+    expect(taken.prices).toEqual({ firstOpen: 1, closes: [2, 3] })
   })
 })
