@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { SegmentStats } from '@katanaview/market/backtest-stats'
 import { describe, expect, it } from 'vite-plus/test'
-import type { OptimizeRow } from '../../connections/sources/research'
+import type { BacktestRequest, OptimizeRow } from '../../connections/sources/research'
 import {
   best,
   carriedOver,
@@ -11,11 +11,13 @@ import {
   expand,
   numericInputs,
   objectiveValue,
+  outcome,
   rangeCount,
   rangeProblem,
   rangeValues,
   rank,
   surroundings,
+  withCosts,
 } from './optimize-model'
 
 const [fast, , size] = numericInputs([
@@ -115,10 +117,47 @@ describe('排名与提醒', () => {
     expect(best(rank([row(0, { sharpe: null })], 'sharpe'), 'sharpe')).toBeNull()
   })
 
-  it('目标值都是越大越好；没有回撤时收益回撤比算不出来', () => {
+  it('目标值都是越大越好；没赚也没回撤时收益回撤比算不出来', () => {
     expect(objectiveValue(segment(), 'returnToDrawdown')).toBe(2)
-    expect(objectiveValue(segment({ maxDrawdown: 0 }), 'returnToDrawdown')).toBeNull()
+    expect(objectiveValue(segment({ maxDrawdown: 0, profit: 0 }), 'returnToDrawdown')).toBeNull()
     expect(objectiveValue(segment(), 'drawdown')).toBe(-0.005)
+  })
+
+  it('没有亏损不是算不出来：排在亏钱的前面，几组都没有亏损时赚得多的在前；一笔没平才算不出来', () => {
+    const flawless = { profitFactor: null, winRate: 1, maxDrawdown: 0 }
+    const rows = [
+      row(0, { profitFactor: 0.4, profit: -50, returnRate: -0.05 }),
+      row(1, { ...flawless, returnRate: 0.01 }),
+      row(2, { ...flawless, returnRate: 0.02 }),
+      row(3, { profitFactor: 3 }),
+    ]
+    expect(rank(rows, 'profitFactor').map((item) => item.index)).toEqual([2, 1, 3, 0])
+    expect(best(rank(rows, 'returnToDrawdown'), 'returnToDrawdown')?.index).toBe(2)
+    expect(objectiveValue(segment({ profitFactor: null, winRate: null, trades: 0 }), 'profitFactor')).toBeNull()
+    expect(objectiveValue(segment({ profitFactor: null, winRate: 0 }), 'profitFactor')).toBeNull()
+    const axes = [{ index: 0, key: 'fast', values: [1, 2, 3, 4] }]
+    const combos = expand(axes, [0])
+    expect(surroundings(axes, combos, rows, 1, 'profitFactor')).toMatchObject({ worst: 0.4, median: Infinity })
+  })
+
+  it('样本外：没平过仓、笔数太少都看不出好坏，够了才说赚不赚', () => {
+    const at = (change: Partial<SegmentStats>) => outcome(segment(change))
+    expect(at({ trades: 0, profit: 0 })).toBe('none')
+    expect(at({ trades: 29, profit: -5 })).toBe('few')
+    expect(at({ trades: 30, profit: -5 })).toBe('lost')
+    expect(at({ trades: 30, profit: 5 })).toBe('won')
+  })
+
+  it('计入成本只换手续费和滑点，不改图上那份请求；没填照图上的', () => {
+    const request = { source: 's', strategy: { commission_percent: 0, slippage_ticks: 2, qty_value: 1 } }
+    const given = request as unknown as BacktestRequest
+    expect(withCosts(given, { commission: 0.05, slippage: 1 }).strategy).toEqual({
+      commission_percent: 0.05,
+      slippage_ticks: 1,
+      qty_value: 1,
+    })
+    expect(request.strategy.commission_percent).toBe(0)
+    expect(withCosts(given, null)).toBe(given)
   })
 
   it('周围：各差一档以内，多数不赚钱就是孤立的好结果', () => {
@@ -146,10 +185,12 @@ describe('排名与提醒', () => {
     })
   })
 
-  it('样本内赚钱的里面，样本外也赚的有几组', () => {
-    expect(carriedOver([row(0, {}, {}), row(1, {}, { profit: -1 }), row(2, { profit: -1 }, {})])).toEqual({
-      inSample: 2,
+  it('样本内赚钱的里面，样本外也赚的有几组，笔数太少看不出的另算', () => {
+    const rows = [row(0, {}, {}), row(1, {}, { profit: -1 }), row(2, { profit: -1 }, {}), row(3, {}, { trades: 2 })]
+    expect(carriedOver(rows)).toEqual({
+      inSample: 3,
       both: 1,
+      unclear: 1,
     })
   })
 

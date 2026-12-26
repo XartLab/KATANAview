@@ -6,7 +6,7 @@ import { parseScript, SCRIPT_REF } from '../../analysis/script/definition'
 import { activateLocale } from '../../i18n/i18n'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import engine from './tsmom-tuned.vectors.json'
-import { tsmomScript, tsmomHandoff, TSMOM } from './tsmom'
+import { isOutdatedTsmom, tsmomScript, tsmomHandoff, TSMOM } from './tsmom'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -28,6 +28,18 @@ const run: StrategyRun = {
 }
 
 describe('时间序列动量', () => {
+  it('旧版本加的动量图层认得出来，提示重新选策略；现在这份和别的策略不提示', () => {
+    const withScript = (item: string) => ({
+      ...chart,
+      config: { ...chart.config, layers: [{ ...layer, script: item }] },
+    })
+    const old = script.replace('Lookback bars', 'old')
+    expect(isOutdatedTsmom(run, chart, instrument)).toBe(false)
+    expect(isOutdatedTsmom(run, withScript(old), instrument)).toBe(true)
+    expect(tsmomHandoff(run, withScript(old), instrument)).toBeNull()
+    expect(isOutdatedTsmom({ ...run, title: 'MA cross' }, withScript(old), instrument)).toBe(false)
+  })
+
   it('编译并逐根跑实际回测脚本，两期样本波动按引擎的 365 年化，跌或平时平仓', async () => {
     const parsed = parseScript(script)
     if (!parsed.ok) throw new Error(parsed.problems.join(' '))

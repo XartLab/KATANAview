@@ -2,9 +2,10 @@
 import { splitBar } from '@katanaview/market/backtest-stats'
 import { useSyncExternalStore } from 'react'
 import { research, type BacktestRequest, type OptimizeRow } from '../../connections/sources/research'
+import type { PanelHost } from '../kit/host'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import { periodsPerYear } from './analysis-model'
-import type { Axis, Objective, Range } from './optimize-model'
+import { withCosts, type Axis, type Costs, type Objective, type Range } from './optimize-model'
 
 // 参数优化的运行状态（#1105，决策记录 0065）：按图上的策略图层各存一份，切页签、应用参数后结果还在；是窗口里的运行状态，不存档。
 // 一次优化从头到尾用开始那一刻的行情与设置（request 是快照），中途来了新 K 线也不换，每组才可比。
@@ -34,6 +35,8 @@ export type OptimizeJob = {
 export type OptimizeEntry = {
   ranges: Record<string, Range>
   objective: Objective
+  /** 只在优化里算的手续费和滑点；null 是照图上的设置。 */
+  costs: Costs | null
   job: OptimizeJob | null
   /** 试跑一组要多久、这台机器最多开几个线程；没试过是 null。key 是试的哪一份（策略、品种、参数），bars 是当时几根 K 线。 */
   probe: { key: string; ms: number; limit: number; bars: number } | null
@@ -46,6 +49,7 @@ export type OptimizeEntry = {
 const EMPTY: OptimizeEntry = {
   ranges: {},
   objective: 'profit',
+  costs: null,
   job: null,
   probe: null,
   tried: { key: '', count: 0 },
@@ -75,12 +79,46 @@ export function useOptimize(key: string): OptimizeEntry {
   return useSyncExternalStore(subscribe, read, read)
 }
 
+type Charts = Pick<PanelHost['store'], 'get' | 'subscribe'>
+let charts: Charts | null = null
+/** 图上这份策略现在是哪个品种、哪份脚本；图关了、图层删了是 null。所有工作区都找，切走工作区不算关图。 */
+const onChart = (chartId: string, layerId: string) => {
+  for (const workspace of charts?.get().workspace.workspaces ?? [])
+    for (const pane of workspace.layout.panes)
+      for (const widget of pane.widgets) {
+        const layer = widget.id === chartId && widget.config.layers.find((item) => item.id === layerId)
+        if (layer) return JSON.stringify([widget.symbol, layer.script])
+      }
+  return null
+}
+/** 每份结果开始时对着的是什么（onChart 的写法）。 */
+const subjects = new Map<string, string | null>()
+
+/** 盯着图：换了品种或脚本、删了图层、关了图，优化就停，结果连同存着的 K 线一起清掉。 */
+export function followCharts(store: Charts) {
+  if (charts === store) return
+  charts = store
+  store.subscribe(() => {
+    if (charts !== store) return
+    for (const [key, subject] of subjects) {
+      const { job } = optimizeEntry(key)
+      if (!job || onChart(job.run.chartId, job.run.layerId) === subject) continue
+      subjects.delete(key)
+      running.get(key)?.abort()
+      running.delete(key)
+      updateOptimize(key, { job: null, picked: null })
+    }
+  })
+}
+
 /** 换了脚本或品种，「一共试过几组」从头数。 */
 export const triedKey = (run: StrategyRun) => JSON.stringify([run.symbol, run.request?.source])
 
-const basisOf = (run: StrategyRun, bars: number, riskFreePercent: number) => ({
-  split: splitBar(bars),
-  perYear: periodsPerYear(run.times, run.benchmarkSymbol !== undefined),
+const timesOf = (request: BacktestRequest) => request.bars.map((bar) => bar.time)
+
+const basisOf = (run: StrategyRun, request: BacktestRequest, riskFreePercent: number) => ({
+  split: splitBar(request.bars.length),
+  perYear: periodsPerYear(timesOf(request), run.benchmarkSymbol !== undefined),
   riskFreePercent,
   daily: run.cadence !== 'coarse',
 })
@@ -97,7 +135,7 @@ export async function probe(key: string, run: StrategyRun, probeKey: string, sig
   await research.optimize(
     request,
     Array.from({ length: PROBE_RUNS }, () => request.inputs),
-    basisOf(run, request.bars.length, 0),
+    basisOf(run, request, 0),
     {
       start: (start) => (limit = start.limit),
       row: (row) => {
@@ -119,17 +157,19 @@ export async function startOptimize(
   axes: Axis[],
   grid: number[][],
   riskFree: number,
+  costs: Costs | null,
 ): Promise<void> {
   if (!run.request) return
   running.get(key)?.abort()
   const abort = new AbortController()
   running.set(key, abort)
-  // 图上最后一根还在变，拷一份。
-  const request: BacktestRequest = { ...run.request, bars: run.request.bars.map((bar) => ({ ...bar })) }
+  subjects.set(key, onChart(run.chartId, run.layerId))
+  // 拷一份：从头到尾用开始那一刻的行情。
+  const request = withCosts({ ...run.request, bars: run.request.bars.map((bar) => ({ ...bar })) }, costs)
   const same = (combo: readonly number[]) => combo.every((value, index) => value === request.inputs[index])
   const at = grid.findIndex(same)
   const combos = at < 0 ? [...grid, [...request.inputs]] : grid
-  const basis = basisOf(run, request.bars.length, riskFree)
+  const basis = basisOf(run, request, riskFree)
   updateOptimize(key, {
     picked: null,
     job: {
@@ -202,4 +242,33 @@ export function cancelOptimize(key: string) {
   running.get(key)?.abort()
   running.delete(key)
   updateJob(key, { state: 'cancelled', finishedAt: Date.now() })
+}
+
+/** 图上现在的样子跟这份结果开始时哪里不一样。settings：周期、成交设置、成本、离场规则、A 股约束、复权、无风险利率与不能调范围的参数；bars：行情段。 */
+export function drift(
+  job: OptimizeJob,
+  run: StrategyRun,
+  now: { inputs: readonly { index: number }[]; riskFree: number; costs: Costs | null },
+): { settings: boolean; bars: boolean } {
+  if (!run.request) return { settings: true, bars: false }
+  const request = withCosts(run.request, now.costs)
+  const numeric = new Set(now.inputs.map((input) => input.index))
+  const spacing = (times: readonly number[]) =>
+    Math.min(...times.slice(1, 20).map((time, index) => time - times[index]!))
+  const terms = (of: StrategyRun, { strategy, exits, ashare, tickSize, inputs, bars }: BacktestRequest, rate: number) =>
+    JSON.stringify([
+      strategy,
+      exits,
+      ashare && { ...ashare, limitSchedule: null },
+      tickSize,
+      inputs.filter((_, index) => !numeric.has(index)),
+      spacing(bars.slice(0, 20).map((bar) => bar.time)),
+      of.basis?.adjust,
+      rate,
+    ])
+  const span = ({ bars }: BacktestRequest) => `${bars.length}:${bars[0]?.time}:${bars.at(-1)?.time}`
+  return {
+    settings: terms(job.run, job.request, job.riskFree) !== terms(run, request, now.riskFree),
+    bars: span(job.request) !== span(request),
+  }
 }

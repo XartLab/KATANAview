@@ -5,6 +5,7 @@ import { openPanel, SIM1 } from './support'
 
 // 参数优化（#1105，决策记录 0065）。测试车道里的模拟行情，均线交叉示例策略：
 // 1. 选范围 → 优化 → 热力图点一格换一组 → 点一行看完整报告 → 用这组参数：图上重跑后的期末权益跟刚看的那份报告一字不差；
+//    只在优化里计入手续费：优化里那份报告变差，图上那份不变，改了成本旧结果标过期；
 // 2. 大网格跑到一半取消：立刻停，已经跑完的留着，马上能再开一次；超过上限不给开始。
 
 const MA_CROSS = EXAMPLE_SCRIPTS.find((item) => item.id === 'ma-cross')!.script
@@ -68,6 +69,27 @@ test('backtest-optimize', async ({ page }) => {
   await expect(report.getByRole('region', { name: '选中的一组' })).toBeVisible()
   await report.getByRole('button', { name: '看最好的一组' }).click()
   await expect(report.getByRole('region', { name: '最好的一组' })).toBeVisible()
+
+  // 结果写明用的是哪段行情。计入手续费再跑：每一组都变差，图上那份报告不动。
+  await expect(report.getByTestId('optimize-span')).toContainText('的 500 根 K 线')
+  const dearer = report.getByRole('region', { name: '最好的一组' }).getByRole('row').nth(1)
+  const cheap = await dearer.innerText()
+  await setNumber(report, '手续费，每笔成交额的百分比', '0.1')
+  await expect(report.getByText('手续费每笔成交 0.1%')).toBeVisible()
+  await expect(report.getByText('下面是按改之前算的')).toBeVisible()
+  await report.getByRole('button', { name: '开始优化' }).click()
+  await expect(report.getByTestId('optimize-tried')).toContainText('一共试了 18 组', { timeout: 60_000 })
+  await expect(report.getByText('下面是按改之前算的')).toBeHidden()
+  await expect(dearer).not.toHaveText(cheap, { useInnerText: true })
+  await table.locator('[data-row]').nth(3).click()
+  await expect(report.getByText('手续费每笔成交 0.1% · 没算滑点 · 没算资金费')).toBeVisible()
+  await expect(finalEquity(report)).toBeVisible({ timeout: 30_000 })
+  await report.getByRole('button', { name: '返回优化结果' }).click()
+  await report.getByRole('button', { name: '看最好的一组' }).click()
+  await setNumber(report, '手续费，每笔成交额的百分比', '0')
+  await report.getByRole('button', { name: '开始优化' }).click()
+  await expect(report.getByTestId('optimize-tried')).toContainText('一共试了 27 组', { timeout: 60_000 })
+  await expect(dearer).toHaveText(cheap, { useInnerText: true })
 
   // 点一行看完整报告，再用回图上。
   await table.locator('[data-row]').nth(3).click()

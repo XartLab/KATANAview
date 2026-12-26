@@ -15,6 +15,7 @@ import {
   carriedOver,
   isGood,
   objectiveValue,
+  outcome,
   rank,
   surroundings,
   tooFew,
@@ -29,12 +30,30 @@ import { useDuration, useInputName, useObjectiveNames } from './use-optimize-lab
 
 const DAY = 86_400_000
 
-const objectiveText = (objective: Objective, value: number | null) =>
-  objective === 'profit' || objective === 'drawdown' ? percent(value) : ratio(value)
+const noLimit = (value: number | null) => value === Number.POSITIVE_INFINITY
+/** 热力图一格的值：笔数太少、算不出来的留空；没有上限的画不出深浅，也留空，图下写明。 */
+const shade = (row: GoodRow, objective: Objective) => {
+  const value = tooFew(row) ? null : objectiveValue(row.inSample, objective)
+  return noLimit(value) ? null : value
+}
+
+/** 目标值的写法；没有上限的（Infinity）写明是没有亏损还是没有回撤，不写成「—」。 */
+function useObjectiveText() {
+  const { t } = useLingui()
+  return (objective: Objective, value: number | null) =>
+    noLimit(value)
+      ? objective === 'profitFactor'
+        ? t`没有亏损`
+        : t`没有回撤`
+      : objective === 'profit' || objective === 'drawdown'
+        ? percent(value)
+        : ratio(value)
+}
 
 export function OptimizeResults({
   job,
-  stale,
+  changed,
+  chartBars,
   tried,
   objective,
   picked,
@@ -46,8 +65,9 @@ export function OptimizeResults({
   apply,
 }: {
   job: OptimizeJob
-  /** 图上的设置已经跟开始优化时不一样。 */
-  stale: boolean
+  /** 图上现在的设置、行情跟开始优化时是不是不一样了。 */
+  changed: { settings: boolean; bars: boolean }
+  chartBars: number
   tried: number
   objective: Objective
   picked: number | null
@@ -67,14 +87,19 @@ export function OptimizeResults({
   const baseline = job.rows.filter(isGood).find((row) => row.index === job.baseline) ?? null
   const failed = grid.flatMap((row) => (isGood(row) ? [] : [row.error]))
   const running = job.state === 'running'
-  const from = formatDateTime(job.run.times[0]!, zone)
-  const to = formatDateTime(job.run.times.at(-1)!, zone)
+  const { bars } = job.request
+  const from = formatDateTime(bars[0]!.time, zone)
+  const to = formatDateTime(bars.at(-1)!.time, zone)
   return (
     <>
       <Progress job={job} done={grid.length} onCancel={onCancel} />
-      {stale && !running && (
+      <p className="kc-backtest-note" data-testid="optimize-span">
+        {t`下面用的是 ${from} 至 ${to} 的 ${bars.length} 根 K 线。`}
+        {changed.bars && t`图上现在是 ${chartBars} 根，新的没算进来，重新优化才有。`}
+      </p>
+      {changed.settings && !running && (
         <p className="kc-backtest-note" role="status">
-          {t`图上的周期或回测设置改过了，下面是按改之前算的（${from} 至 ${to}）。重新优化才对得上。`}
+          {t`周期、回测设置、无风险利率或计入的成本改过了，下面是按改之前算的。重新优化才对得上。`}
         </p>
       )}
       {failed.length > 0 && <p className="kc-backtest-note">{t`${failed.length} 组没跑成：${failed[0]}`}</p>}
@@ -171,6 +196,7 @@ function Chosen({
 }) {
   const { t } = useLingui()
   const names = useObjectiveNames()
+  const objectiveText = useObjectiveText()
   const around = surroundings(job.axes, job.combos, job.rows, row.index, objective)
   const finished = job.rows.filter((item) => item.index < job.total)
   const carried = carriedOver(finished)
@@ -188,19 +214,23 @@ function Chosen({
         ]
       : []),
   ]
+  const outside = outcome(row.outSample)
   const warnings = [
     tooFew(row)
       ? t`样本内只有 ${row.inSample.trades} 笔平仓，不到 ${MIN_SAMPLE_TRADES} 笔，这一组的好坏多半是碰巧。`
       : null,
-    row.outSample.profit <= 0 && row.inSample.profit > 0
+    outside === 'none' ? t`样本外一笔都没平仓，看不出好坏。` : null,
+    outside === 'few' ? t`样本外只有 ${row.outSample.trades} 笔平仓，不到 ${MIN_SAMPLE_TRADES} 笔，看不出好坏。` : null,
+    outside === 'lost' && row.inSample.profit > 0
       ? t`换到样本外就不赚钱了（${percent(row.outSample.returnRate)}）。`
       : null,
     row.inSample.profit <= 0 ? t`这一组在样本内也不赚钱。` : null,
     around.isolated && row.inSample.profit > 0 ? t`周围多数不赚钱，参数稍微一动结果就变，这一组可能只是碰巧。` : null,
   ].filter((text) => text !== null)
   // 夏普按天算：天数少于回测报告用的下限时，几天的波动就能把它放得很大。
-  const days = (from: number, to: number) => Math.ceil((job.run.times[to]! - job.run.times[from]!) / DAY)
-  const [inDays, outDays] = [days(0, job.split - 1), days(job.split, job.run.times.length - 1)]
+  const { bars } = job.request
+  const days = (from: number, to: number) => Math.ceil((bars[to]!.time - bars[from]!.time) / DAY)
+  const [inDays, outDays] = [days(0, job.split - 1), days(job.split, bars.length - 1)]
   const shortSharpe =
     Math.min(inDays, outDays) < MIN_SAMPLE_HELD_DAYS &&
     [row.inSample, row.outSample].some((item) => item.sharpe !== null)
@@ -235,7 +265,13 @@ function Chosen({
             text: (line) => percent(line.stats.maxDrawdownRate),
           },
           { id: 'sharpe', label: t`夏普`, width: 64, align: 'end', text: (line) => ratio(line.stats.sharpe) },
-          { id: 'pf', label: t`盈利因子`, width: 80, align: 'end', text: (line) => ratio(line.stats.profitFactor) },
+          {
+            id: 'pf',
+            label: t`盈利因子`,
+            width: 80,
+            align: 'end',
+            text: (line) => objectiveText('profitFactor', objectiveValue(line.stats, 'profitFactor')),
+          },
           { id: 'win', label: t`胜率`, width: 72, align: 'end', text: (line) => percent(line.stats.winRate) },
           { id: 'trades', label: t`平仓笔数`, width: 80, align: 'end', text: (line) => String(line.stats.trades) },
         ]}
@@ -255,7 +291,11 @@ function Chosen({
           ? t`这次试了 ${finished.length} 组，打开窗口以来一共试了 ${tried} 组。试得越多，最好的那组越可能是碰巧。`
           : t`这次试了 ${finished.length} 组。试得越多，最好的那组越可能是碰巧。`}
         <br />
-        {t`样本内赚钱的 ${carried.inSample} 组里，样本外也赚钱的有 ${carried.both} 组。`}
+        {carried.inSample === 0
+          ? t`样本内没有一组赚钱。`
+          : carried.unclear > 0
+            ? t`样本内赚钱的 ${carried.inSample} 组里，样本外也赚钱的有 ${carried.both} 组，笔数太少看不出的有 ${carried.unclear} 组。`
+            : t`样本内赚钱的 ${carried.inSample} 组里，样本外也赚钱的有 ${carried.both} 组。`}
       </p>
     </section>
   )
@@ -277,9 +317,13 @@ function Surface({
   const { t } = useLingui()
   const nameOf = useInputName()
   const names = useObjectiveNames()
+  const objectiveText = useObjectiveText()
   const axes = job.axes.filter((axis) => axis.values.length > 1)
   const combo = job.combos[top.index]!
   const [slice, setSlice] = useState(() => Object.fromEntries(axes.map((axis) => [axis.key, combo[axis.index]!])))
+  const unbounded = job.rows
+    .filter(isGood)
+    .some((row) => row.index < job.total && !tooFew(row) && noLimit(objectiveValue(row.inSample, objective)))
   const points = useMemo(
     () =>
       job.rows
@@ -288,7 +332,7 @@ function Surface({
         .map((row) => ({
           id: String(row.index),
           params: Object.fromEntries(job.axes.map((axis) => [axis.key, job.combos[row.index]![axis.index]!])),
-          metrics: { value: tooFew(row) ? null : objectiveValue(row.inSample, objective) },
+          metrics: { value: shade(row, objective) },
         })),
     [job, objective],
   )
@@ -346,7 +390,11 @@ function Surface({
         }}
       />
       {points.some((point) => point.metrics.value === null) && (
-        <p className="kc-backtest-note">{t`空格是样本内平仓不到 ${MIN_SAMPLE_TRADES} 笔，或算不出这个目标的组。`}</p>
+        <p className="kc-backtest-note">
+          {unbounded
+            ? t`空格是样本内平仓不到 ${MIN_SAMPLE_TRADES} 笔、算不出这个目标，或没有亏损、没有回撤（没有上限，画不出深浅）的组，这种看下面的表。`
+            : t`空格是样本内平仓不到 ${MIN_SAMPLE_TRADES} 笔，或算不出这个目标的组。`}
+        </p>
       )}
     </div>
   )
@@ -368,6 +416,7 @@ function ResultTable({
   const { t } = useLingui()
   const zone = useDisplayZone()
   const nameOf = useInputName()
+  const objectiveText = useObjectiveText()
   const [sort, setSort] = useState<{ id: string; desc: boolean } | null>(null)
   const [refused, setRefused] = useState(false)
   const place = useMemo(() => new Map(ranked.map((row, at) => [row.index, at + 1])), [ranked])
@@ -394,7 +443,12 @@ function ResultTable({
     figure('in:rate', t`样本内收益`, (row) => row.inSample.returnRate),
     figure('in:dd', t`样本内回撤`, (row) => row.inSample.maxDrawdownRate),
     figure('in:sharpe', t`样本内夏普`, (row) => row.inSample.sharpe, ratio),
-    figure('in:pf', t`样本内盈利因子`, (row) => row.inSample.profitFactor, ratio),
+    figure(
+      'in:pf',
+      t`样本内盈利因子`,
+      (row) => objectiveValue(row.inSample, 'profitFactor'),
+      (value) => objectiveText('profitFactor', value),
+    ),
     {
       ...figure('in:trades', t`样本内笔数`, (row) => row.inSample.trades),
       text: (row) => (tooFew(row) ? t`${row.inSample.trades} 太少` : String(row.inSample.trades)),

@@ -2,14 +2,15 @@
 import { splitBar } from '@katanaview/market/backtest-stats'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
-import { parseScript } from '../../analysis/script/definition'
-import { research } from '../../connections/sources/research'
+import { MAX_COMMISSION_PERCENT, MAX_SLIPPAGE_TICKS, parseScript } from '../../analysis/script/definition'
+import { research, type BacktestRequest } from '../../connections/sources/research'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { NumberInput } from '../../ui/NumberInput'
 import { Select } from '../../ui/Select'
+import { usePanelHost } from '../kit/host'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { LayerParams, PanelInstance } from '../kit/types'
 import {
@@ -23,18 +24,21 @@ import {
   rangeCount,
   rangeProblem,
   rangeValues,
+  withCosts,
+  type Costs,
   type NumericInput,
   type Objective,
   type Range,
 } from './optimize-model'
 import {
   cancelOptimize,
+  drift,
+  followCharts,
   probe,
   startOptimize,
   triedKey,
   updateOptimize,
   useOptimize,
-  type OptimizeJob,
 } from './optimize-store'
 import { OptimizeResults } from './OptimizeResults'
 import { useDuration, useInputName, useObjectiveNames } from './use-optimize-labels'
@@ -46,24 +50,6 @@ const NO_INPUTS: NumericInput[] = []
 
 const sameNumbers = (a: readonly number[], b: readonly number[]) =>
   a.length === b.length && a.every((value, index) => value === b[index])
-
-/** 图上的设置跟这份结果开始时一样吗：周期、成交设置、离场规则、A 股约束、复权与不能调范围的参数。 */
-function sameSetup(job: OptimizeJob, run: StrategyRun, inputs: readonly NumericInput[]): boolean {
-  const now = run.request
-  if (!now) return false
-  const numeric = new Set(inputs.map((input) => input.index))
-  const fixed = (values: readonly number[]) => values.filter((_, index) => !numeric.has(index))
-  const spacing = (times: readonly number[]) =>
-    Math.min(...times.slice(1, 20).map((time, index) => time - times[index]!))
-  const terms = ({ strategy, exits, ashare, tickSize }: typeof now) =>
-    JSON.stringify([strategy, exits, ashare && { ...ashare, limitSchedule: null }, tickSize])
-  return (
-    terms(job.request) === terms(now) &&
-    sameNumbers(fixed(job.request.inputs), fixed(now.inputs)) &&
-    spacing(job.run.times) === spacing(run.times) &&
-    job.run.basis?.adjust === run.basis?.adjust
-  )
-}
 
 export function OptimizeView({
   run,
@@ -81,6 +67,9 @@ export function OptimizeView({
 }) {
   const { t } = useLingui()
   const nameOf = useInputName()
+  const costText = useCostText()
+  const { store } = usePanelHost()
+  useEffect(() => followCharts(store), [store])
   const entry = useOptimize(run.key)
   const layer = chart.config.layers.find((item) => item.id === run.layerId)
   const script = layer?.script
@@ -129,11 +118,18 @@ export function OptimizeView({
 
   const open = async (at: number) => {
     if (!job) return
+    const { slippage_ticks: ticks } = job.request.strategy
     loading.current?.abort()
     const abort = new AbortController()
     loading.current = abort
     const chosen = { ...job.request, inputs: job.combos[at]! }
-    const shell: StrategyRun = { ...job.run, key: `${run.key}#${at}`, request: chosen, status: { kind: 'running' } }
+    const shell: StrategyRun = {
+      ...job.run,
+      key: `${run.key}#${at}`,
+      request: chosen,
+      slippage: { ticks, tick: job.request.tickSize },
+      status: { kind: 'running' },
+    }
     updateOptimize(run.key, { picked: at })
     setPreview({ index: at, run: shell })
     const reply = await research.backtest(chosen, abort.signal)
@@ -175,6 +171,7 @@ export function OptimizeView({
           <span className="kc-backtest-title">{comboText(job.combos[preview.index]!)}</span>
           {apply(job.combos[preview.index]!)}
         </div>
+        <p className="kc-backtest-note">{costText(job.request)}</p>
         {report(preview.run)}
       </>
     )
@@ -182,10 +179,10 @@ export function OptimizeView({
   return (
     <div className="kc-opt">
       <Setup
-        run={run}
+        runKey={run.key}
+        bars={request.bars}
         inputs={inputs}
         current={current}
-        bars={request.bars.length}
         ranges={entry.ranges}
         objective={entry.objective}
         probe={entry.probe?.key === probeKey ? entry.probe : null}
@@ -197,14 +194,20 @@ export function OptimizeView({
           })
           // 用了哪些范围记下来：之后应用参数，范围不跟着重新居中。
           updateOptimize(run.key, { ranges })
-          void startOptimize(run.key, run, axes, expand(axes, current), riskFree)
+          void startOptimize(run.key, run, axes, expand(axes, current), riskFree, entry.costs)
         }}
       />
-      <Costs request={request} />
+      <CostSettings
+        request={request}
+        costs={entry.costs}
+        disabled={running}
+        onCosts={(costs) => updateOptimize(run.key, { costs })}
+      />
       {job && (
         <OptimizeResults
           job={job}
-          stale={!sameSetup(job, run, inputs)}
+          changed={drift(job, run, { inputs, riskFree, costs: entry.costs })}
+          chartBars={request.bars.length}
           tried={entry.tried.count}
           objective={entry.objective}
           picked={entry.picked}
@@ -221,20 +224,20 @@ export function OptimizeView({
 }
 
 function Setup({
-  run,
+  runKey,
+  bars,
   inputs,
   current,
-  bars,
   ranges: saved,
   objective,
   probe: measured,
   running,
   onStart,
 }: {
-  run: StrategyRun
+  runKey: string
+  bars: BacktestRequest['bars']
   inputs: readonly NumericInput[]
   current: readonly number[]
-  bars: number
   ranges: Record<string, Range>
   objective: Objective
   probe: { ms: number; limit: number; bars: number } | null
@@ -267,17 +270,18 @@ function Setup({
   const problems = inputs.map((input) => why(input, ranges[input.key]!))
   const broken = problems.some((problem) => problem !== null)
   const count = broken ? 0 : comboCount(Object.values(ranges))
-  const split = splitBar(bars)
+  const total = bars.length
+  const split = splitBar(total)
   const set = (key: string, change: Partial<Range>) =>
-    updateOptimize(run.key, { ranges: { ...ranges, [key]: { ...ranges[key]!, ...change } } })
-  const time = (at: number) => formatDateTime(run.times[at]!, zone)
+    updateOptimize(runKey, { ranges: { ...ranges, [key]: { ...ranges[key]!, ...change } } })
+  const time = (at: number) => formatDateTime(bars[at]!.time, zone)
   const status = () => {
     if (split < 1) return t`K 线太少，切不出样本内外两段。`
     if (broken) return t`先改好上面标出的范围。`
     if (count === 0) return t`至少勾一个参数。`
     if (count > MAX_COMBOS) return t`${count} 组，超过一次最多 ${MAX_COMBOS} 组：把步长放大，或少勾一个参数。`
     if (!measured) return t`${count} 组，一次最多 ${MAX_COMBOS} 组`
-    const spent = duration(estimateMs((measured.ms * bars) / measured.bars, count, measured.limit))
+    const spent = duration(estimateMs((measured.ms * total) / measured.bars, count, measured.limit))
     return t`${count} 组，大约 ${spent}，最多 ${measured.limit} 个线程一起跑`
   }
   return (
@@ -327,7 +331,7 @@ function Setup({
             label={t`按什么挑`}
             value={objective}
             options={OBJECTIVES.map((key) => [key, objectives[key]] as const)}
-            onValue={(key) => updateOptimize(run.key, { objective: key as Objective, picked: null })}
+            onValue={(key) => updateOptimize(runKey, { objective: key as Objective, picked: null })}
           />
         </span>
         <Button
@@ -338,26 +342,100 @@ function Setup({
         >{t`开始优化`}</Button>
         <span data-testid="optimize-count">{status()}</span>
       </div>
+      {Object.values(ranges).filter((range) => range.on).length > 1 && (
+        <p className="kc-backtest-note">
+          {t`每种搭配都会跑，不检查参数之间的关系：比如快线比慢线还长的那些组也算在里面。`}
+        </p>
+      )}
       {split >= 1 && (
         <p className="kc-backtest-note">
-          {t`用图上这 ${bars} 根 K 线，按时间切两段：前 70%（${time(0)} 至 ${time(split - 1)}）是样本内，用来挑；后 30%（到 ${time(bars - 1)}）是样本外，只用来核对。`}
+          {t`用图上这 ${total} 根 K 线，按时间切两段：前 70%（${time(0)} 至 ${time(split - 1)}）是样本内，用来挑；后 30%（到 ${time(total - 1)}）是样本外，只用来核对。`}
         </p>
       )}
     </>
   )
 }
 
-/** 这次回测算了哪些成本；没算的照实写。 */
-function Costs({ request }: { request: NonNullable<StrategyRun['request']> }) {
+/** 一次回测算了哪些成本，没算的照实写。 */
+function useCostText(): (request: BacktestRequest) => string {
   const { t } = useLingui()
-  const { commission_percent: commission, slippage_ticks: slippage } = request.strategy
-  const fee = request.ashare ? t`手续费按 A 股费率` : commission > 0 ? t`手续费每笔成交 ${commission}%` : t`没算手续费`
-  const slip = slippage > 0 ? t`滑点 ${slippage} 跳` : t`没算滑点`
+  return ({ ashare, strategy: { commission_percent: commission, slippage_ticks: slippage } }) => {
+    const fee = ashare ? t`手续费按 A 股费率` : commission > 0 ? t`手续费每笔成交 ${commission}%` : t`没算手续费`
+    const slip = slippage > 0 ? t`滑点 ${slippage} 跳` : t`没算滑点`
+    return ashare ? `${fee} · ${slip}` : t`${fee} · ${slip} · 没算资金费`
+  }
+}
+
+/** 只在优化里算的手续费和滑点，和一句话写明算了什么、没算什么。只改优化用的请求，不动图上的设置，所以不影响「启动」。 */
+function CostSettings({
+  request,
+  costs,
+  disabled,
+  onCosts,
+}: {
+  request: BacktestRequest
+  costs: Costs | null
+  disabled: boolean
+  onCosts: (costs: Costs) => void
+}) {
+  const { t } = useLingui()
+  const { commission_percent: commission, slippage_ticks: slippage } = withCosts(request, costs).strategy
+  const costText = useCostText()
   const missing = (!request.ashare && commission === 0) || slippage === 0
+  const extra =
+    (!request.ashare && commission !== request.strategy.commission_percent) ||
+    slippage !== request.strategy.slippage_ticks
+  // 不知道最小价位时滑点加不上。
+  const tick = Number(request.tickSize) > 0 ? request.tickSize : null
+  const set = (change: Partial<Costs>) => onCosts({ commission, slippage, ...change })
   return (
-    <p className="kc-backtest-note" data-costs={missing ? 'missing' : 'counted'}>
-      {request.ashare ? `${fee} · ${slip}` : t`${fee} · ${slip} · 没算资金费`}
-      {missing && t`。成本少算了，结果比实际好看，交易越频繁差得越多。`}
-    </p>
+    <>
+      <div className="kc-backtest-bar" role="group" aria-label={t`优化时计入的成本`}>
+        <span>{t`计入成本`}</span>
+        {!request.ashare && (
+          <NumberInput
+            size="sm"
+            width={176}
+            caption={t`手续费（每笔成交）`}
+            unit="%"
+            label={t`手续费，每笔成交额的百分比`}
+            value={commission}
+            min={0}
+            max={MAX_COMMISSION_PERCENT}
+            step={0.01}
+            autoValue={0}
+            autoText={t`不算`}
+            disabled={disabled}
+            onValueChange={(value) => set({ commission: value })}
+          />
+        )}
+        {tick && (
+          <NumberInput
+            size="sm"
+            width={148}
+            caption={t`滑点`}
+            unit={t({ message: '跳', context: 'unit' })}
+            label={t`滑点（最小价位的跳数）`}
+            value={slippage}
+            min={0}
+            max={MAX_SLIPPAGE_TICKS}
+            step={1}
+            autoValue={0}
+            autoText={t`不算`}
+            disabled={disabled}
+            onValueChange={(value) => set({ slippage: value })}
+          />
+        )}
+        {tick && <span>{t`1 跳 = ${tick}`}</span>}
+      </div>
+      <p className="kc-backtest-note" data-costs={missing ? 'missing' : 'counted'}>
+        {costText(withCosts(request, costs))}
+        {missing &&
+          (request.ashare
+            ? t`。成本少算了，结果比实际好看，交易越频繁差得越多。`
+            : t`。成本少算了，结果比实际好看，交易越频繁差得越多：按你账户的费率填上再优化。`)}
+        {extra && t`。只在优化里算，图上那份报告不变，用回图上的也只有参数。`}
+      </p>
+    </>
   )
 }

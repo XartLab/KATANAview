@@ -2,7 +2,7 @@
 import { request } from 'node:http'
 import type { StrategyResult } from '@katanaview/execution/strategy'
 import { dailyReturns, reportStats, riskStats, splitBar } from '@katanaview/market/backtest-stats'
-import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { generateToken } from '../access.ts'
 import { createService, type Service } from '../server.ts'
 import { goodHeaders, send } from '../test-support.ts'
@@ -131,6 +131,26 @@ describe('参数优化的接口', () => {
     COMPILE_TIMEOUT,
   )
 
+  it(
+    '样本内到切分点前一根为止：一直拿着仓位，切分点那一根暴跌，样本内看不见，样本外从这一根算起',
+    async () => {
+      const hold = `let started = false
+export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void {
+  if (!started) strategyEntry(0, 1, 0)
+  started = true
+}`
+      const flat = (price: number) => [price, price, price, price]
+      const crash = bars.map((bar, index) => [bar[0]!, ...flat(index < split ? 100 : 50), 1])
+      const free = { ...base.strategy, commission_percent: 0, slippage_ticks: 0 }
+      const body = { source: hold, slots: 0, bars: crash, strategy: free, tickSize: '0.1', qtyStep: '0', stats }
+      const reply = await post('/research/optimize', { ...body, combos: [[0]] })
+      const row = lines(reply.body)[1]!
+      expect(row.inSample).toMatchObject({ profit: 0, maxDrawdown: 0 })
+      expect(row.outSample).toMatchObject({ profit: -2500, maxDrawdown: -2500 })
+    },
+    COMPILE_TIMEOUT,
+  )
+
   it('写坏了回 400 并说是哪一项', async () => {
     const field = async (body: object) => {
       const reply = await post('/research/optimize', { ...base, combos, stats, ...body })
@@ -211,4 +231,57 @@ describe('参数优化的调度', () => {
     expect(seen).toHaveLength(6)
     expect(open).toBeLessThanOrEqual(0)
   })
+
+  it('跑完就把线程关掉', async () => {
+    let open = 0
+    const runner = () => {
+      open++
+      return {
+        stats: async () => ({ ok: true, stats: {} as RunStats }),
+        close: async () => {
+          open--
+        },
+      } as unknown as ScriptRunner
+    }
+    await optimize(job(3), new AbortController().signal, { start: () => {}, row: () => {} }, runner)
+    expect(open).toBe(0)
+  })
+
+  /** 一组跑起来就不回来，直到线程被结束；真线程遇上死循环就是这样。 */
+  const stuck = (log: string[], name: string) => () => {
+    let end = () => {}
+    const ended = new Promise<void>((resolve) => (end = resolve))
+    return {
+      stats: async () => {
+        log.push(`${name} 开跑`)
+        await ended
+        return { ok: false, error: 'closed' }
+      },
+      close: async () => {
+        log.push(`${name} 关线程`)
+        end()
+      },
+    } as unknown as ScriptRunner
+  }
+
+  it('取消当场结束正在跑的线程，不等这一组跑完；排队的那次等它关了线程才开跑', async () => {
+    const log: string[] = []
+    const [first, second] = [new AbortController(), new AbortController()]
+    const quiet = { start: () => {}, row: () => {} }
+    const one = optimize(job(1), first.signal, quiet, stuck(log, '甲'))
+    const two = optimize(job(1), second.signal, quiet, stuck(log, '乙'))
+    await vi.waitFor(() => expect(log).toEqual(['甲 开跑']))
+    // 甲还占着，乙一直排着。
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(log).toEqual(['甲 开跑'])
+    const at = performance.now()
+    first.abort()
+    await one
+    // 脚本自己的时限是 2 秒，等到那时才停就不算当场结束。
+    expect(performance.now() - at).toBeLessThan(1000)
+    await vi.waitFor(() => expect(log.at(-1)).toBe('乙 开跑'))
+    expect(log.indexOf('甲 关线程')).toBeLessThan(log.indexOf('乙 开跑'))
+    second.abort()
+    await two
+  }, 5000)
 })

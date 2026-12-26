@@ -26,7 +26,7 @@ import { focusChartTrade, useTradeFocus, useReviewedRuns } from '../kit/order/tr
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { PanelContext } from '../kit/types'
 import { BacktestSetup } from './BacktestSetup'
-import { hasBacktestRules, tsmomHandoff } from './tsmom'
+import { hasBacktestRules, isOutdatedTsmom, tsmomHandoff } from './tsmom'
 import type { BacktestResult, BacktestTrade } from '../../connections/sources/research'
 import { analyze, type Analysis, type CurveReading } from './analysis-model'
 import { sectionsCsv, symbolRows, type SymbolRun } from './export-model'
@@ -126,6 +126,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
     chart && resolved.state === 'ready' && resolved.source.id === OKX_SERVICE_SOURCE
       ? tsmomHandoff(run, chart, resolved.instrument, { exits, slippageTicks })
       : null
+  const outdated = chart && resolved.state === 'ready' && isOutdatedTsmom(run, chart, resolved.instrument)
   const tabs = (
     <Segmented
       size="sm"
@@ -157,7 +158,9 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           </span>
         )}
         <PriceBasisNote run={run} />
-        {basis && <span className="kc-backtest-summary" title={basis}>{t`OKX · 1 分钟 · 不计费用`}</span>}
+        {tab !== 'optimize' && basis && (
+          <span className="kc-backtest-summary" title={basis}>{t`OKX · 1 分钟 · 不计费用`}</span>
+        )}
         <Button size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{t`回测参数`}</Button>
         {tab !== 'optimize' && <ExportButton run={run} runs={runs} riskFree={riskFree} />}
         <Button size="sm" onClick={() => setSetup(true)}>{t`选择策略`}</Button>
@@ -213,8 +216,14 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
             <p>{t`回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。`}</p>
           </div>
         ) : (
-          run.status.kind === 'done' && <p className="kc-backtest-note">{t`当前策略、品种或周期不支持启动。`}</p>
+          run.status.kind === 'done' &&
+          !outdated && <p className="kc-backtest-note">{t`当前策略、品种或周期不支持启动。`}</p>
         ))}
+      {outdated && run.status.kind === 'done' && (
+        <p className="kc-backtest-note">
+          {t`图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉。`}
+        </p>
+      )}
       {failure && <p role="alert">{failure}</p>}
       {tab === 'optimize' && chart && run.status.kind !== 'absent' ? (
         <OptimizeView

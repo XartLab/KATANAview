@@ -112,6 +112,17 @@ export function isMinuteChart(chart: Chart) {
   return chart.symbol === TSMOM.symbol && barType === 'time' && timeframe === 'M1'
 }
 
+/** 图上这份动量策略的脚本跟现在生成的不一样：旧版本加的，或手改过。启动只认现在这份，要重新选一次策略。 */
+export function isOutdatedTsmom(run: StrategyRun, chart: Chart, lot: Lot): boolean {
+  const script = chart.config.layers.find((item) => item.id === run.layerId)?.script
+  return (
+    isMinuteChart(chart) &&
+    run.title.startsWith(`${TSMOM.strategyId} · `) &&
+    !!script &&
+    script !== tsmomScript(run.initialCapital, lot)
+  )
+}
+
 // 当前引擎没有对应的离场参数。设置更新到报告重算完成之间，也不能用旧报告启动。
 export function hasBacktestRules(run: StrategyRun, current?: Pick<StrategyOptions, 'exits' | 'slippageTicks'>) {
   return (
