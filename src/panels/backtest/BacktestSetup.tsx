@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { frameLabel } from '@katanaview/market/frames'
 import { useState } from 'react'
 import { MAX_CAPITAL, SCRIPT_REF } from '../../analysis/script/definition'
 import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
@@ -9,19 +10,27 @@ import { textOf } from '../../i18n/text'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
 import { Select } from '../../ui/Select'
+import { chartFrame } from '../kit/chart-interval'
 import { usePanelHost } from '../kit/host'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { PanelAction, PanelContext, PanelInstance } from '../kit/types'
-import { isMinuteChart, TSMOM, tsmomScript } from './tsmom'
+import { engineBar, isTsmomSymbol, TSMOM, tsmomScript } from './tsmom'
+
+/** 图上的周期引擎跑不了时换成日线：引擎里这个策略默认就是日线。 */
+const FALLBACK_FRAME = 'D'
 
 export function BacktestSetup({
   ctx,
   charts,
+  replace,
   onRun,
   onCancel,
 }: {
   ctx: PanelContext
   charts: PanelInstance[]
+  /** 正在看的那份：换策略就换掉它那一层，不再叠一层。 */
+  replace?: Pick<StrategyRun, 'chartId' | 'layerId'>
   onRun: (key: string) => void
   onCancel?: () => void
 }) {
@@ -31,14 +40,18 @@ export function BacktestSetup({
   const [capital, setCapital] = useState(Number(TSMOM.params.capital))
   const [failure, setFailure] = useState<string | null>(null)
   const chart = charts.find((item) => item.id === chartId) ?? charts.find((item) => item.symbol) ?? charts[0]
-  const resolved = useResolvedSymbol(TSMOM.symbol, chart?.id)
+  // 图上的品种和周期引擎跑得了就照图上的跑，跑不了的那项才换。
+  const symbol = chart?.symbol && isTsmomSymbol(chart.symbol) ? chart.symbol : TSMOM.symbol
+  const timeframe = (chart && engineBar(chart.config.settings) && chartFrame(chart.config.settings)) || FALLBACK_FRAME
+  const frame = textOf(frameLabel(timeframe))
+  const resolved = useResolvedSymbol(symbol, chart?.id)
   const okx = useServiceSources().find((source) => source.id === OKX_SERVICE_SOURCE && source.state === 'ready')
   const ready = resolved.state === 'ready' && resolved.source.id === OKX_SERVICE_SOURCE
   const script = ready ? tsmomScript(capital, resolved.instrument) : null
-  const matches = chart && isMinuteChart(chart)
+  const code = resolved.state === 'ready' ? resolved.instrument.code : symbol
+  const matches = chart && symbol === chart.symbol && !!engineBar(chart.config.settings)
   const existing = (source: string) =>
     chart?.config.layers.find((layer) => layer.ref === SCRIPT_REF && layer.script === source)
-  const waiting = script && matches && existing(script)?.hidden === false && !onCancel
   const start = (source: string) => {
     if (!chart) return
     const apply = (action: PanelAction) => {
@@ -47,19 +60,22 @@ export function BacktestSetup({
       return result
     }
     if (source === script && !matches) {
-      if (chart.symbol !== TSMOM.symbol && !apply({ type: 'symbol', symbol: TSMOM.symbol }).ok) return
-      if (
-        chart.config.settings.barType &&
-        chart.config.settings.barType !== 'time' &&
-        !apply({ type: 'set', key: 'barType', value: 'time' }).ok
-      )
-        return
-      if (!apply({ type: 'set', key: 'timeframe', value: 'M1' }).ok) return
+      const changes: PanelAction[] = [
+        { type: 'symbol', symbol },
+        { type: 'set', key: 'barType', value: 'time' },
+        { type: 'set', key: 'timeframe', value: timeframe },
+      ]
+      if (!changes.every((action) => apply(action).ok)) return
     }
     const layer = existing(source)
     if (layer) {
       if (layer.hidden && !apply({ type: 'layer', id: layer.id, hidden: false }).ok) return
       onRun(`${chart.id}:${layer.id}`)
+      return
+    }
+    if (replace && replace.chartId === chart.id) {
+      if (apply({ type: 'layer', id: replace.layerId, script: source, params: {} }).ok)
+        onRun(`${chart.id}:${replace.layerId}`)
       return
     }
     const added = apply({ type: 'addLayer', ref: SCRIPT_REF, script: source })
@@ -107,8 +123,8 @@ export function BacktestSetup({
               />
             </span>
             {script && (
-              <Button size="sm" variant="primary" disabled={!!waiting} onClick={() => start(script)}>
-                {matches ? t`回测时间序列动量` : t`切换到 BTC 永续 1 分钟并回测`}
+              <Button size="sm" variant="primary" onClick={() => start(script)}>
+                {matches ? t`回测时间序列动量` : t`切到 ${code} · ${frame} 并回测`}
               </Button>
             )}
             {resolved.state === 'offline' && okx && (
@@ -121,12 +137,11 @@ export function BacktestSetup({
           </div>
           <p className="kc-backtest-note">
             {ready
-              ? t`${textOf(resolved.source.name)} · ${resolved.instrument.code} · 1 分钟 · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍`
+              ? t`${textOf(resolved.source.name)} · ${code} · ${frame} · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍`
               : resolved.state === 'loading'
                 ? t`正在读取 OKX 品种目录…`
-                : t`请连接 OKX 行情并确认目录中有 BTC/USDT 永续合约。`}
+                : t`请连接 OKX 行情并确认目录里有 ${symbol}。`}
           </p>
-          {waiting && <p role="status">{t`已添加策略，等待图表历史行情。`}</p>}
           {resolved.state === 'failed' && <p role="alert">{resolved.message}</p>}
           {chart.symbol && (
             <div className="kc-backtest-bar">
@@ -147,7 +162,7 @@ export function BacktestSetup({
           )}
         </>
       )}
-      <p className="kc-backtest-note">{t`使用图表已加载的历史行情回测，不向交易账户下单。`}</p>
+      <p className="kc-backtest-note">{t`回测用一段固定的历史行情，跑完可以改区间；不向交易账户下单。`}</p>
       {failure && <p role="alert">{failure}</p>}
     </div>
   )

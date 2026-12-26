@@ -85,6 +85,15 @@
   stroke: var(--series-3);
   background: var(--series-3);
 }
+/* 上一次的结果：细的虚线，只作对照。 */
+.k-eq-ref[data-reference='before'] {
+  stroke: var(--ink-300);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+[data-reference='before'] > .k-eq-key-line {
+  background: var(--ink-300);
+}
 .k-eq-cross {
   stroke: var(--chart-crosshair);
   stroke-width: 1;

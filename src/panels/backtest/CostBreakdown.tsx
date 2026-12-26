@@ -5,7 +5,7 @@ import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { bpText as bp, costBins, placeOf, toPercent, valueAt, type CostBin } from './cost-model'
 import { money, signed } from './number-text'
-import type { ReadyLever } from './use-cost-lever'
+import type { CostLever } from './use-cost-lever'
 import '../../styles/cost-lever.css'
 
 // 成本拨杆的下半（#1105）：每笔毛利的分布（竖线是现在的成本，可以拖）和从毛利走到净盈亏的几步。
@@ -19,7 +19,7 @@ export function CostBreakdown({
   bin,
   onBin,
 }: {
-  lever: ReadyLever
+  lever: CostLever
   /** 选中的那一格；null 是没选。 */
   bin: Pick<CostBin, 'from' | 'to'> | null
   onBin: (bin: CostBin | null) => void
@@ -49,7 +49,7 @@ export function CostBreakdown({
     event.preventDefault()
     lever.settle({ commission: feeAt(target) })
   }
-  const { times } = lever.base.run
+  const { times } = lever.run
   const [bars, from, to] = [times.length, formatDateTime(times[0]!, zone), formatDateTime(times.at(-1)!, zone)]
   const turnover = money(view.turnover)
   const steps = [
@@ -74,7 +74,7 @@ export function CostBreakdown({
       from: view.gross - view.commission,
       to: view.gross - view.commission - view.slippage,
     },
-    ...(lever.funding.kind === 'none' || (lever.funding.kind === 'ok' && !lever.fundingOn)
+    ...(lever.funding.kind === 'none' || lever.funding.kind === 'off'
       ? []
       : [
           {
@@ -157,7 +157,7 @@ export function CostBreakdown({
             onPointerMove={(event) => {
               if (event.currentTarget.hasPointerCapture(event.pointerId)) lever.drag({ commission: pointed(event) })
             }}
-            onPointerUp={() => lever.settle()}
+            onPointerUp={() => lever.settle({ commission: lever.costs.commission })}
           >
             <span
               title={t({

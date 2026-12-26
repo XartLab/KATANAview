@@ -902,6 +902,11 @@ msgstr "Bars"
 msgid "study.delta.input.barsDirection"
 msgstr "Bar direction"
 
+#. placeholder {0}: error instanceof Error ? error.message : String(error)
+#: src/panels/chart/indicators/use-backtest-bars.ts
+msgid "K 线没取到：{0}"
+msgstr "Could not load bars: {0}"
+
 #: src/panels/chart/appearance/style-appearance.ts
 msgid "K 线着色方式"
 msgstr "Candle coloring mode"
@@ -10587,6 +10592,10 @@ msgstr "Rank Correlation Index (RCI)"
 msgid "策略"
 msgstr "Strategy"
 
+#: src/panels/chart/spec.tsx
+msgid "策略回测"
+msgstr "Strategy backtest"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.sma.title"
@@ -12400,6 +12409,10 @@ msgstr "No single-order sizes for this bar"
 #: src/panels/chart/news/NewsRail.tsx
 msgid "这段区间没有新闻"
 msgstr "No news in this range"
+
+#: src/panels/chart/indicators/use-backtest-bars.ts
+msgid "这段时间没有 K 线，换一段区间再回测。"
+msgstr "There are no bars in this range. Pick another one."
 
 #: src/panels/chart/news/use-news-marks.ts
 msgid "这种柱型不显示新闻标记"

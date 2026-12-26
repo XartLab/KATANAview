@@ -2,7 +2,7 @@
 import { splitBar } from '@katanaview/market/backtest-stats'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
-import { MAX_COMMISSION_PERCENT, MAX_SLIPPAGE_TICKS, parseScript } from '../../analysis/script/definition'
+import { parseScript } from '../../analysis/script/definition'
 import { research, type BacktestRequest } from '../../connections/sources/research'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -11,6 +11,7 @@ import { Checkbox } from '../../ui/Checkbox'
 import { NumberInput } from '../../ui/NumberInput'
 import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
+import { reportState } from '../kit/order/current-report'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { LayerParams, PanelInstance } from '../kit/types'
 import {
@@ -24,15 +25,12 @@ import {
   rangeCount,
   rangeProblem,
   rangeValues,
-  withCosts,
-  type Costs,
   type NumericInput,
   type Objective,
   type Range,
 } from './optimize-model'
 import {
   cancelOptimize,
-  costsOf,
   drift,
   followCharts,
   probe,
@@ -41,7 +39,9 @@ import {
   updateOptimize,
   useOptimize,
 } from './optimize-store'
+import { CostInputs, useCostText } from './CostLine'
 import { OptimizeResults } from './OptimizeResults'
+import type { SaveCosts } from './use-cost-lever'
 import { useDuration, useInputName, useObjectiveNames } from './use-optimize-labels'
 
 // 参数优化（#1105，决策记录 0065）：选范围、批量回测、比较、看某一组的完整报告、用回图上。
@@ -56,12 +56,14 @@ export function OptimizeView({
   run,
   chart,
   riskFree,
+  save,
   onApply,
   report,
 }: {
   run: StrategyRun
   chart: PanelInstance
   riskFree: number
+  save: SaveCosts
   onApply: (params: LayerParams) => void
   /** 画一份完整报告（报告组件在 BacktestBody）。 */
   report: (preview: StrategyRun) => ReactNode
@@ -72,7 +74,6 @@ export function OptimizeView({
   const { store } = usePanelHost()
   useEffect(() => followCharts(store), [store])
   const entry = useOptimize(run.key)
-  const costs = costsOf(entry, run.symbol)
   const layer = chart.config.layers.find((item) => item.id === run.layerId)
   const script = layer?.script
   const parsed = script ? parseScript(script) : null
@@ -86,9 +87,11 @@ export function OptimizeView({
   const job =
     entry.job && entry.job.request.source === request?.source && entry.job.run.symbol === run.symbol ? entry.job : null
   const running = job?.state === 'running'
+  // 图上改了还没算完：手里的请求是旧的，不拿它开跑，也不跟它比哪组正用着。
+  const state = reportState(run, chart)
 
   const probeKey = JSON.stringify([triedKey(run), request?.inputs])
-  const ready = run.status.kind === 'done' && inputs.length > 0
+  const ready = run.status.kind === 'done' && state === 'current' && inputs.length > 0
   const measure = useEffectEvent((signal: AbortSignal) => {
     if (entry.probe?.key !== probeKey) void probe(run.key, run, probeKey, signal)
   })
@@ -115,12 +118,12 @@ export function OptimizeView({
     )
 
   const current = request.inputs
+  const spent = costText(run)
   const comboText = (combo: readonly number[]) =>
     inputs.map((input) => `${nameOf(input.title)} ${combo[input.index]}`).join(' · ')
 
   const open = async (at: number) => {
     if (!job) return
-    const { slippage_ticks: ticks } = job.request.strategy
     loading.current?.abort()
     const abort = new AbortController()
     loading.current = abort
@@ -129,7 +132,6 @@ export function OptimizeView({
       ...job.run,
       key: `${run.key}#${at}`,
       request: chosen,
-      slippage: { ticks, tick: job.request.tickSize },
       status: { kind: 'running' },
     }
     updateOptimize(run.key, { picked: at })
@@ -144,12 +146,15 @@ export function OptimizeView({
     setPreview({ index: at, run: { ...shell, status } })
   }
   const apply = (combo: readonly number[]) =>
-    sameNumbers(combo, current) ? (
+    state === 'updating' ? (
+      <Button size="sm" disabled>{t`正在重算`}</Button>
+    ) : sameNumbers(combo, current) ? (
       <Button size="sm" disabled>{t`图上正用着这组`}</Button>
     ) : (
       <Button
         size="sm"
         variant="primary"
+        disabled={state !== 'current'}
         onClick={() =>
           onApply({
             ...layer?.params,
@@ -174,10 +179,9 @@ export function OptimizeView({
           {apply(job.combos[preview.index]!)}
         </div>
         <p className="kc-backtest-note">
-          {costText(job.request)}
+          {costText(job.run).text}
           {t`。`}
-          {!job.request.ashare && t`同向加减仓只按差额收费，从空仓到清空算一笔平仓。`}
-          {t`图上那份报告不算这里填的成本，用回图上后收益和笔数可能不一样。`}
+          {t`跟图上那份报告按同一套成本算，用回图上数不变。`}
         </p>
         {report(preview.run)}
       </>
@@ -194,6 +198,7 @@ export function OptimizeView({
         objective={entry.objective}
         probe={entry.probe?.key === probeKey ? entry.probe : null}
         running={running}
+        state={state}
         onStart={(ranges) => {
           const axes = inputs.flatMap((input) => {
             const range = ranges[input.key]!
@@ -201,19 +206,23 @@ export function OptimizeView({
           })
           // 用了哪些范围记下来：之后应用参数，范围不跟着重新居中。
           updateOptimize(run.key, { ranges })
-          void startOptimize(run.key, run, axes, expand(axes, current), riskFree, costs)
+          void startOptimize(run.key, run, axes, expand(axes, current), riskFree)
         }}
       />
-      <CostSettings
-        request={request}
-        costs={costs}
-        disabled={running}
-        onCosts={(next) => updateOptimize(run.key, { costs: { ...next, symbol: run.symbol } })}
-      />
+      <div className="kc-backtest-bar">
+        <span>{t`计入成本`}</span>
+        <CostInputs run={run} save={save} disabled={running} />
+      </div>
+      <p className="kc-backtest-note" data-costs={spent.missing ? 'missing' : 'counted'}>
+        {spent.text}
+        {t`。`}
+        {spent.missing && t`成本少算了，结果比实际好看，交易越频繁差得越多。`}
+        {t`图上那份报告用的也是这一套，在这里改，图上跟着重跑。`}
+      </p>
       {job && (
         <OptimizeResults
           job={job}
-          changed={drift(job, run, { inputs, riskFree, costs })}
+          changed={drift(job, run, { inputs, riskFree })}
           chartBars={request.bars.length}
           tried={entry.tried.count}
           objective={entry.objective}
@@ -239,6 +248,7 @@ function Setup({
   objective,
   probe: measured,
   running,
+  state,
   onStart,
 }: {
   runKey: string
@@ -249,6 +259,7 @@ function Setup({
   objective: Objective
   probe: { ms: number; limit: number; bars: number } | null
   running: boolean
+  state: ReturnType<typeof reportState>
   onStart: (ranges: Record<string, Range>) => void
 }) {
   const { t } = useLingui()
@@ -344,9 +355,11 @@ function Setup({
         <Button
           size="sm"
           variant="primary"
-          disabled={running || count === 0 || count > MAX_COMBOS || split < 1}
+          disabled={running || state !== 'current' || count === 0 || count > MAX_COMBOS || split < 1}
           onClick={() => onStart(ranges)}
-        >{t`开始优化`}</Button>
+        >
+          {state === 'updating' ? t`正在重算` : t`开始优化`}
+        </Button>
         <span data-testid="optimize-count">{status()}</span>
       </div>
       {Object.values(ranges).filter((range) => range.on).length > 1 && (
@@ -359,99 +372,6 @@ function Setup({
           {t`用图上这 ${total} 根 K 线，按时间切两段：前 70%（${time(0)} 至 ${time(split - 1)}）是样本内，用来挑；后 30%（到 ${time(total - 1)}）是样本外，只用来核对。`}
         </p>
       )}
-    </>
-  )
-}
-
-/** 一次回测算了哪些成本，没算的照实写。 */
-function useCostText(): (request: BacktestRequest) => string {
-  const { t } = useLingui()
-  return ({ ashare, strategy: { commission_percent: commission, slippage_ticks: slippage } }) => {
-    const fee = ashare ? t`手续费按 A 股费率` : commission > 0 ? t`手续费每笔成交 ${commission}%` : t`没算手续费`
-    const slip = slippage > 0 ? t`滑点 ${slippage} 跳` : t`没算滑点`
-    return ashare ? `${fee} · ${slip}` : t`${fee} · ${slip} · 没算资金费`
-  }
-}
-
-/** 只在优化里算的手续费和滑点，和一句话写明算了什么、没算什么。只改优化用的请求，不动图上的设置，所以不影响「启动」。 */
-function CostSettings({
-  request,
-  costs,
-  disabled,
-  onCosts,
-}: {
-  request: BacktestRequest
-  costs: Costs | null
-  disabled: boolean
-  onCosts: (costs: Costs) => void
-}) {
-  const { t } = useLingui()
-  const { commission_percent: commission, slippage_ticks: slippage } = withCosts(request, costs).strategy
-  const costText = useCostText()
-  const missing = (!request.ashare && commission === 0) || slippage === 0
-  const extra =
-    (!request.ashare && commission !== request.strategy.commission_percent) ||
-    slippage !== request.strategy.slippage_ticks
-  // 不知道最小价位时滑点加不上。
-  const tick = Number(request.tickSize) > 0 ? request.tickSize : null
-  // 填得跟图上一样就是没另填，继续跟着图上走。
-  const set = (change: Partial<Costs>) => {
-    const next = { commission: costs?.commission ?? null, slippage: costs?.slippage ?? null, ...change }
-    onCosts({
-      commission: next.commission === request.strategy.commission_percent ? null : next.commission,
-      slippage: next.slippage === request.strategy.slippage_ticks ? null : next.slippage,
-    })
-  }
-  return (
-    <>
-      <div className="kc-backtest-bar" role="group" aria-label={t`优化时计入的成本`}>
-        <span>{t`计入成本`}</span>
-        {!request.ashare && (
-          <NumberInput
-            size="sm"
-            width={176}
-            caption={t`手续费（每笔成交）`}
-            unit="%"
-            label={t`手续费，每笔成交额的百分比`}
-            value={commission}
-            min={0}
-            max={MAX_COMMISSION_PERCENT}
-            step={0.01}
-            autoValue={0}
-            autoText={t`不算`}
-            disabled={disabled}
-            onValueChange={(value) => set({ commission: value })}
-          />
-        )}
-        {tick && (
-          <NumberInput
-            size="sm"
-            width={148}
-            caption={t`滑点`}
-            unit={t({ message: '跳', context: 'unit' })}
-            label={t`滑点（最小价位的跳数）`}
-            value={slippage}
-            min={0}
-            max={Math.max(MAX_SLIPPAGE_TICKS, slippage)}
-            step={1}
-            autoValue={0}
-            autoText={t`不算`}
-            disabled={disabled}
-            onValueChange={(value) => set({ slippage: value })}
-          />
-        )}
-        {tick && <span>{t`1 跳 = ${tick}`}</span>}
-      </div>
-      <p className="kc-backtest-note" data-costs={missing ? 'missing' : 'counted'}>
-        {costText(withCosts(request, costs))}
-        {t`。`}
-        {missing &&
-          (request.ashare
-            ? t`成本少算了，结果比实际好看，交易越频繁差得越多。`
-            : t`成本少算了，结果比实际好看，交易越频繁差得越多：按你账户的费率填上再优化。`)}
-        {!request.ashare && t`同向加减仓只按差额收费，从空仓到清空算一笔平仓，跟图上报告的笔数可能不一样。`}
-        {extra && t`只在优化里算，图上那份报告不变，用回图上的也只有参数。`}
-      </p>
     </>
   )
 }

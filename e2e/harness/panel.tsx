@@ -972,7 +972,9 @@ function Harness({ init }: { init: PanelInit }) {
       const next = setDrawingSync(drawingStore.state, 'harness', action.mode)
       if (next) drawingStore.setState(() => next)
     }
-    applyOwn(action)
+    // 改设置、换品种也写进工作区存着的那份：别的面板（回测）从那儿读图表的设置，跟应用一样。
+    if (action.type === 'set' || action.type === 'symbol') host.panelAction(init.id, action)
+    else applyOwn(action)
     // 联动组的换品种与 showRange：跟应用的控制器一样，同组别的面板跟着换品种，同组的图收到「摆到这一段」。
     if (action.type === 'symbol' && init.group !== null)
       for (const other of panels)

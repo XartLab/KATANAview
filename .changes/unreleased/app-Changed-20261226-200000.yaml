@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**One set of costs everywhere.** The strategy summary on the chart, the report, the CSV, parameter optimization and applying a combination now use the same commission, slippage and funding, saved per symbol with the chart. The report always states what is included and what is not. Pine strategies that set no commission use the OKX regular taker rate on OKX perpetuals instead of zero, and an explicit 0 stays 0. (#1105)'
+time: 2026-12-26T20:00:00.0000000+08:00

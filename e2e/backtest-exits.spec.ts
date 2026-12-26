@@ -44,7 +44,7 @@ test('backtest-exits', async ({ page }) => {
   await expect(basis).toHaveText('按不复权价回测', { timeout: 60_000 })
 
   await report.getByRole('button', { name: '回测参数' }).click()
-  const rules = report.getByRole('group', { name: '离场与滑点' })
+  const rules = report.getByRole('group', { name: '回测设置' })
   await setNumber(rules, '止损（持仓成本下方 %）', '3')
   await setNumber(rules, '最长持有几个交易日', '2')
   await setNumber(rules, '滑点（最小价位的跳数）', '2')
@@ -84,10 +84,12 @@ test('backtest-exits-etf', async ({ page }) => {
     height: 420,
     settings: { timeframe: 'D' },
     layers: [{ id: 'l1', ref: 'script', hidden: false, script: MA_CROSS, params: {} }],
-    peer: { kind: 'backtest', symbol: null, settings: { slippage: 1, stopLoss: 3 } },
+    peer: { kind: 'backtest', symbol: null, settings: { stopLoss: 3 } },
   })
   const report = page.locator('#pane2')
   await expect(report.getByTestId('backtest-price-basis')).toBeVisible({ timeout: 60_000 })
+  await report.getByRole('button', { name: '回测参数' }).click()
+  await setNumber(report, '滑点（最小价位的跳数）', '1')
   await report.getByRole('button', { name: '成交约束' }).click()
   const table = report.getByRole('table', { name: '成交约束' })
   await expect(table.getByRole('row', { name: /^印花税/ })).toContainText('不收')

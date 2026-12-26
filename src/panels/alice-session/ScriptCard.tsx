@@ -8,6 +8,7 @@ import { SCRIPT_REF, type ScriptCheck } from '../../analysis/script/definition'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
+import { earlierLayer } from '../kit/script-layer'
 import type { PanelInstance } from '../kit/types'
 import { PlaceToolContext } from './place-tool'
 
@@ -30,6 +31,7 @@ export function ScriptCard({ source, check }: { source: string; check: ScriptChe
   const [picked, setPicked] = useState<string | null>(null)
   const chart = charts.find((item) => item.id === picked) ?? charts[0] ?? null
   const added = chart?.config.layers.some((layer) => layer.ref === SCRIPT_REF && layer.script === source) ?? false
+  const earlier = chart ? earlierLayer(chart.config.layers, SCRIPT_REF, source) : undefined
   const [error, setError] = useState<string | null>(null)
   const saved = useSelector(host.store, (state) => state.prefs.scripts.some((item) => item.script === source))
   const title = check.ok ? check.definition.title : t`指标脚本（不合规）`
@@ -121,11 +123,16 @@ export function ScriptCard({ source, check }: { source: string; check: ScriptChe
                 disabled={added || !chart}
                 onClick={() => {
                   if (!chart) return
-                  const outcome = host.panelAction(chart.id, { type: 'addLayer', ref: SCRIPT_REF, script: source })
+                  const outcome = host.panelAction(
+                    chart.id,
+                    earlier
+                      ? { type: 'layer', id: earlier.id, script: source }
+                      : { type: 'addLayer', ref: SCRIPT_REF, script: source },
+                  )
                   setError(outcome.ok ? null : outcome.message)
                 }}
               >
-                {added ? t`已加到图上` : t`加到图上`}
+                {added ? t`已加到图上` : earlier ? t`更新图上的` : t`加到图上`}
               </Button>
             </>
           )}

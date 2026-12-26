@@ -17,7 +17,7 @@ import {
   updateColumn,
   updateLayer,
 } from './config'
-import type { FieldSpec, PanelSpec } from './types'
+import type { FieldSpec, Layer, PanelConfig, PanelSpec } from './types'
 
 const fields: FieldSpec[] = [
   { key: 'grid', label: '网格', tab: 'g', type: 'bool', default: true },
@@ -147,6 +147,49 @@ describe('设置模型', () => {
     expect(isLayer(added.layers[0])).toBe(true)
     expect(typeof addLayer(emptyConfig(), 'script', 'l1', undefined, 'x'.repeat(40_000))).toBe('string')
     expect(isLayer({ id: 'l1', ref: 'script', hidden: false, script: 1 })).toBe(false)
+  })
+
+  const change = (config: PanelConfig, ...args: [Parameters<typeof updateLayer>[2], Layer?]) => {
+    const next = updateLayer(config, 'l1', ...args)
+    if (typeof next === 'string') throw new Error(next)
+    return next
+  }
+
+  it('脚本图层换脚本、改参数：还是那一层，改之前的留在 before；再切回去就是对调；不比了就去掉', () => {
+    const added = addLayer(emptyConfig(), 'pine', 'l1', { n: 1 }, 'old')
+    if (typeof added === 'string') throw new Error(added)
+    const saved = change(added, { script: 'new' })
+    expect(saved.layers).toEqual([
+      {
+        id: 'l1',
+        ref: 'pine',
+        hidden: false,
+        script: 'new',
+        params: { n: 1 },
+        before: { script: 'old', params: { n: 1 } },
+      },
+    ])
+    expect(isLayer(saved.layers[0])).toBe(true)
+    // 显示、折叠不算改动；写成一样的参数也不算。
+    expect(change(change(saved, { hidden: true }), { params: { n: 1 } }).layers[0]!.before).toEqual({
+      script: 'old',
+      params: { n: 1 },
+    })
+    const back = change(saved, { script: 'old', params: { n: 1 } })
+    expect(back.layers[0]).toMatchObject({ script: 'old', before: { script: 'new', params: { n: 1 } } })
+    expect('before' in change(back, { before: null }).layers[0]!).toBe(false)
+    expect(updateLayer(added, 'l1', { script: 'x'.repeat(40_000) })).toMatch('脚本太长')
+    expect(isLayer({ id: 'l1', ref: 'pine', hidden: false, script: 'a', before: { script: 1 } })).toBe(false)
+  })
+
+  it('设置栏里连着调几下算一轮：before 是这一轮开始时的，调回原样就当没改', () => {
+    const added = addLayer(emptyConfig(), 'pine', 'l1', { n: 1 }, 'old')
+    if (typeof added === 'string') throw new Error(added)
+    const start = change(added, { params: { n: 2 } })
+    const since = start.layers[0]!
+    const twice = change(change(start, { params: { n: 3 } }, since), { params: { n: 4 } }, since)
+    expect(twice.layers[0]).toMatchObject({ params: { n: 4 }, before: { script: 'old', params: { n: 2 } } })
+    expect(change(twice, { params: { n: 2 } }, since).layers[0]).toEqual(since)
   })
 
   it('图层折叠只存 true（展开就去掉）；折叠的类型不对不收；moveLayer 按下标挪、超出夹到头尾、没有的 id 报错', () => {

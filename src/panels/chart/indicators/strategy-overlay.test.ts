@@ -2,19 +2,18 @@
 import type { ChartApi, ChartMouseEvent, ChartPrimitive, PrimitiveScope, SeriesMarker } from '@katanaview/chart'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { BacktestTrade } from '../../../connections/sources/research'
-import type { StrategyRun } from '../../kit/order/strategy-runs'
+import { pruneStrategyRuns, publishStrategyRun, strategyRun, type StrategyRun } from '../../kit/order/strategy-runs'
 import { drawHoldingStrip } from './holding-strip'
 import {
-  barSnapshot,
   intervalCadence,
-  runFingerprint,
+  publishWaiting,
   setStrategyMarkers,
   showStrategyMarkers,
   strategyTradeLinks,
   strategyTradeSelection,
+  settledUntil,
+  tradesUntil,
 } from './strategy-overlay'
-import { adjustBars } from '@katanaview/market/adjust'
-import { simFactors } from '@katanaview/market/sim'
 
 describe('图表周期的粗细', () => {
   it('周、月（含年）是 coarse，日线是 daily，分钟小时与非时间柱按日内', () => {
@@ -61,6 +60,21 @@ function result(layerId: string, trades = [closed]): StrategyRun {
     status: { kind: 'done', result: { trades, fills: [], equity: [], skipped: [] } },
   }
 }
+
+describe('K 线还没到', () => {
+  it('只换了区间或成本：旧报告留着，标成在重算', () => {
+    const run = {
+      ...result('waiting'),
+      span: { slot: 'A|M1', from: 0, to: 9, days: null, capped: false, chart: false },
+    }
+    publishStrategyRun(run)
+    publishWaiting([run], 'A|M1', null)
+    expect(strategyRun(run.key)).toMatchObject({ updating: true, status: run.status })
+    publishWaiting([run], 'A|M5', null)
+    expect(strategyRun(run.key)?.status).toEqual({ kind: 'running' })
+    pruneStrategyRuns(run.chartId, 'script', new Set())
+  })
+})
 
 describe('策略交易视图', () => {
   it('同图层修改参数后即使成交编号和时间相同也不能回放旧报告', () => {
@@ -172,52 +186,78 @@ describe('策略交易视图', () => {
   })
 })
 
-describe('回测的重跑指纹（#3039：回测口径跟图上的复权开关一致）', () => {
-  // 模拟深主板 004998 在 2026-06-15 除权（10 送 3 派 5）：用模拟的后复权因子把同一段日线换成前复权，头尾时刻不变。
-  const DAY = 86_400_000
-  const start = Date.parse('2026-06-10T00:00:00Z')
-  const raw = Array.from({ length: 6 }, (_, index) => ({
-    time: start + index * DAY,
-    open: 10,
-    high: 10.2,
-    low: 9.8,
-    close: 10,
-    volume: 1000,
-  }))
-  const factors = simFactors('004998.XSHE')
-  const forward = adjustBars(raw, factors, 'forward')
-
-  it('切复权：头尾时刻不变，指纹也变（原来只看根数与头尾时刻，报告不重跑）', () => {
-    expect(forward[0]!.time).toBe(raw[0]!.time)
-    expect(forward[0]!.open).not.toBe(raw[0]!.open)
-    expect(runFingerprint(forward, 'forward')).not.toBe(runFingerprint(raw, 'none'))
-    // 先换方式、K 线还没到：也重跑一次（价没换时结果相同，报告上写的口径跟着变）。
-    expect(runFingerprint(raw, 'forward')).not.toBe(runFingerprint(raw, 'none'))
+describe('回放时图只走到一半', () => {
+  it('后面的成交不画：标记和连线都截到图上最后一根', () => {
+    const draw = vi.fn()
+    const api = { setSeriesMarkers: draw } as unknown as ChartApi
+    const at = (time: number): SeriesMarker => ({
+      id: String(time),
+      time,
+      position: 'belowBar',
+      shape: 'arrowUp',
+      color: 'red',
+    })
+    setStrategyMarkers(api, 'script', [at(10), at(20), at(30)])
+    const hide = showStrategyMarkers(api, 20)
+    expect(draw.mock.lastCall![0].map((item: { time: number }) => item.time)).toEqual([10, 20])
+    hide()
+    expect(strategyTradeLinks([closed], null, 'links', closed.exitTime! - 1)).toEqual([])
+    expect(strategyTradeLinks([closed], null, 'links', closed.exitTime!)).toHaveLength(1)
   })
 
-  it('末根没收盘：只有最低、最高价或成交量变了，也重跑（止损会在这时候碰到）', () => {
-    const last = raw.at(-1)!
-    for (const change of [{ low: last.low - 5 }, { high: last.high + 5 }, { volume: last.volume + 1 }])
-      expect(runFingerprint([...raw.slice(0, -1), { ...last, ...change }], 'none')).not.toBe(
-        runFingerprint(raw, 'none'),
-      )
-  })
-
-  it('同一段 K 线、同一个方式：指纹不变，不重跑', () => {
-    expect(runFingerprint([...raw], 'none')).toBe(runFingerprint(raw, 'none'))
-    expect(runFingerprint([], 'none')).toBe('0')
-  })
-})
-
-describe('回测用的那段行情', () => {
-  it('新 K 线到了、报告还没重算完：请求里的 K 线、时间和价格仍是发出去那一刻的，根数一样', () => {
-    const bar = (time: number, close: number) => ({ time, open: 1, high: 9, low: 1, close, volume: 1 })
-    const live = [bar(0, 2), bar(60_000, 3)]
-    const taken = barSnapshot(live)
-    live[1]!.close = 7
-    live.push(bar(120_000, 8))
-    expect(taken.bars).toEqual([bar(0, 2), bar(60_000, 3)])
-    expect(taken.times).toEqual([0, 60_000])
-    expect(taken.prices).toEqual({ firstOpen: 1, closes: [2, 3] })
+  it('持仓条：还没走到平仓的那笔写持仓中和当时的浮动盈亏，走到了才有平仓价', () => {
+    const long: BacktestTrade = {
+      ...closed,
+      side: 'long',
+      entryTime: 1,
+      exitTime: 4,
+      exitBar: 3,
+      exitPrice: 120,
+      quantity: 2,
+      commission: 0.5,
+      pnl: 39.5,
+    }
+    const fill = { bar: 0, qty: 2, trade: 0, commission: 0.2 }
+    const done = {
+      trades: [long],
+      equity: [],
+      skipped: [],
+      fills: [
+        { ...fill, time: 1, side: 'buy' as const, price: 100, role: 'entry' as const },
+        { ...fill, time: 4, side: 'sell' as const, price: 120, role: 'exit' as const, commission: 0.3 },
+      ],
+      funding: {
+        kind: 'ok' as const,
+        charges: [
+          { bar: 1, trade: 0, amount: -0.1 },
+          { bar: 3, trade: 0, amount: -7 },
+        ],
+      },
+    }
+    const bar = (time: number, price: number) => ({ time, price })
+    const at = (time: number, price: number) => tradesUntil(done, [1, 2, 3, 4], bar(time, price))
+    // 2 × (103 − 100) − 进场手续费 0.2 − 走到这时付过的资金费 0.1。
+    expect(at(2, 103)[0]).toMatchObject({ open: true, exitTime: null, exitPrice: null, exitBar: null })
+    expect(at(2, 103)[0]!.pnl).toBeCloseTo(5.7)
+    expect(at(4, 120)).toEqual([long])
+    const short = tradesUntil({ ...done, trades: [{ ...long, side: 'short' }] }, [1, 2, 3, 4], bar(2, 103))
+    expect(short[0]!.pnl).toBeCloseTo(-6.3)
+    // 最后一根还在走（回放此刻还在这根里）：这根里的平仓、分批成交都不算，走完才算。
+    const run = (openNow: number) => tradesUntil(done, [1, 2, 3, 4], bar(settledUntil(4, openNow), 120))[0]!
+    expect(run(4)).toMatchObject({ open: true, exitTime: null, exitPrice: null })
+    expect(run(5)).toEqual(long)
+    // 后面才加的仓不算进来：数量、均价都是当时的。
+    const added = {
+      ...done,
+      trades: [{ ...long, quantity: 12, entryPrice: 101.67 }],
+      fills: [
+        { ...done.fills[0]!, qty: 10, commission: 0 },
+        { ...done.fills[0]!, qty: 2, price: 110, time: 3 },
+      ],
+      funding: undefined,
+    }
+    expect(tradesUntil(added, [1, 2, 3, 4], bar(1, 100))[0]).toMatchObject({ quantity: 10, entryPrice: 100, pnl: 0 })
+    // 平时不在回放，原样给。
+    expect(tradesUntil(done, [1, 2, 3, 4], null)).toBe(done.trades)
   })
 })

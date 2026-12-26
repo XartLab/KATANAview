@@ -1,103 +1,162 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { resolveInputs, type ChartApi } from '@katanaview/chart'
+import type { ChartApi } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useMemo } from 'react'
+import { declaresStrategy, guessTitle } from '../../../analysis/pine/declaration'
 import { toBacktest } from '../../../analysis/pine/strategy'
-import { pineError, pineKind, pineStrategyResult, pineStudy, pineTitle } from '../../../analysis/pine/study'
-import { subscribeScripts } from '../../../analysis/script/study'
-import { currentInterval } from '../timeframe/timeframes'
+import { backtestPine } from '../../../analysis/pine/study'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
-import { publishStrategyRun, pruneStrategyRuns } from '../../kit/order/strategy-runs'
+import { pineCosts } from '../../../analysis/pine/costs'
+import { isPerpetual, resolveCosts } from '../../kit/order/backtest-costs'
+import type { BacktestCosts } from '../../kit/order/backtest-setup'
+import { askedFor } from '../../kit/order/current-report'
+import {
+  publishStrategyRun,
+  pruneStrategyRuns,
+  startStrategyRun,
+  type StrategyRun,
+} from '../../kit/order/strategy-runs'
 import type { PanelContext } from '../../kit/types'
 import { token } from '../appearance/css-token'
-import { intervalCadence, setStrategyMarkers, strategyMarkers } from './strategy-overlay'
-import { pineSource } from './studies'
+import { chartFrame } from '../../kit/chart-interval'
+import {
+  intervalCadence,
+  pineStrategyLayers,
+  publishWaiting,
+  setStrategyMarkers,
+  strategyMarkers,
+  tickText,
+} from './strategy-overlay'
+import type { BacktestFeed } from './use-backtest-bars'
 
-// 图上的 Pine 策略（#2151 第 2 步）：声明里写了 strategy() 的 Pine 图层，回测跟指标一起在 Worker 里的引擎算完（不下单、不碰任何账户；
-// 只在图上回测）。算完的结果译成策略报告的形状登进 kit/strategy-runs，「回测」面板出报告，成交画成序列标记（同本机服务那一路的画法）。
-// 结果跟着指标走：K 线或参数变了，指标重算完会通知，这里读最新的；算着的时候旧报告留着（没有「正在回测」那一态：Worker 里一般几百毫秒）。
+// 图上的 Pine 策略（#2151 第 2 步）：声明里写了 strategy() 的 Pine 图层，拿固定区间的 K 线（use-backtest-bars）在 Worker 里的引擎回测
+// （不下单、不碰任何账户）。跟图上画的指标分开跑：那份跟着图上加载的 K 线变。
+// 结果译成策略报告的形状登进 kit/strategy-runs，「回测」面板出报告，成交画成序列标记（同本机服务那一路的画法）。
 
-export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: PanelContext; symbol: string }) {
+export function PineStrategyOverlay({
+  api,
+  ctx,
+  symbol,
+  tick,
+  feed,
+  costs: saved,
+}: {
+  api: ChartApi | null
+  ctx: PanelContext
+  symbol: string
+  /** 最小价位；不知道是 0。 */
+  tick: number
+  feed: BacktestFeed
+  /** 用户给这个品种改过的成本。 */
+  costs: BacktestCosts | undefined
+}) {
   const { t } = useLingui()
   const chartId = ctx.instance.id
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
-  const interval = currentInterval(ctx.settings)
-  const intervalKey = JSON.stringify(interval)
-  const cadence = intervalCadence(interval.kind === 'time' ? interval.id : null)
+  const cadence = intervalCadence(chartFrame(ctx.settings))
   const layers = ctx.instance.config.layers
-  const wanted = useMemo(
-    () =>
-      layers.flatMap((layer) => {
-        const source = layer.hidden ? undefined : pineSource(layer)
-        return source === undefined
-          ? []
-          : [{ layer, source, configKey: JSON.stringify([source, layer.params, intervalKey]) }]
-      }),
-    [layers, intervalKey],
-  )
+  const wanted = useMemo(() => pineStrategyLayers(layers), [layers])
   const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
+  const { data, error } = feed
+  const costsKey = JSON.stringify([saved?.commission, saved?.slippage])
 
   useEffect(() => {
+    pruneStrategyRuns(chartId, 'pine', new Set(wanted.map(({ layer }) => `${chartId}:${layer.id}`)))
     if (!api) return
-    const publishAll = () => {
-      const bars = api.mainSeries().bars()
-      const keep = new Set<string>()
-      const markers: ReturnType<typeof strategyMarkers> = []
-      const colors = { buy: token('--pnl-up', '#5bd36b'), sell: token('--pnl-down', '#ff5a5a') }
-      for (const { layer, source, configKey } of wanted) {
-        // 还没算过（声明没交回）或不是策略脚本：不登。
-        if (pineKind(source) !== 'strategy') continue
-        const key = `${chartId}:${layer.id}`
-        keep.add(key)
-        const title = pineTitle(source) ?? 'Pine'
-        const base = {
-          key,
-          configKey,
-          origin: 'pine' as const,
+    if (wanted.length === 0) {
+      setStrategyMarkers(api, 'pine', [])
+      return
+    }
+    const identity = ({ layer, source }: (typeof wanted)[number]) => ({
+      key: `${chartId}:${layer.id}`,
+      origin: 'pine' as const,
+      chartId,
+      layerId: layer.id,
+      symbol,
+      symbolName,
+      title: guessTitle(source) ?? 'Pine',
+    })
+    if (!data) {
+      publishWaiting(wanted.map(identity), feed.slot, error)
+      return
+    }
+    let stopped = false
+    const colors = { buy: token('--pnl-up', '#5bd36b'), sell: token('--pnl-down', '#ff5a5a') }
+    const { bars } = data
+    void Promise.all(
+      wanted.map(async (item) => {
+        const settingsKey = JSON.stringify([item.source, item.layer.params, data.key])
+        const costs = resolveCosts(symbol, pineCosts(item.source), saved)
+        const base: Omit<StrategyRun, 'status'> = {
+          ...identity(item),
+          settingsKey,
+          configKey: JSON.stringify([settingsKey, costsKey]),
+          asked: askedFor(item.layer, saved, 'pine'),
+          costs: { ...costs, funding: isPerpetual(symbol) ? 'engine' : 'none' },
+          ...(costs.slippage === null ? {} : { slippage: { ticks: costs.slippage, tick: tickText(tick) } }),
           cadence,
-          chartId,
-          layerId: layer.id,
-          symbol,
-          symbolName,
-          title,
+          initialCapital: 0,
+          signals: [],
           times: bars.map((bar) => bar.time),
-          prices: { firstOpen: bars[0]?.open ?? 0, closes: bars.map((bar) => bar.close) },
+          prices: { firstOpen: bars[0]!.open, closes: bars.map((bar) => bar.close) },
           // Pine 引擎是外部的 WASM，撮合在引擎里，A 股的涨跌停、T+1、整手与费用管不到；报告里写明（#2170）。
-          constraints: { kind: 'off' as const, reason: 'engine' as const },
+          constraints: { kind: 'off', reason: 'engine' },
+          basis: { adjust: data.adjust, source: data.source },
+          span: data.span,
         }
-        const error = pineError(source)
-        if (error !== null) {
-          publishStrategyRun({ ...base, initialCapital: 0, signals: [], status: { kind: 'error', message: error } })
-          continue
+        startStrategyRun(base)
+        // 脚本写了的照脚本；没写的（公开费率）和用户改的换进去，不悄悄按零算。
+        const change = {
+          ...(costs.commission === null || costs.commissionFrom === 'script' ? {} : { commission: costs.commission }),
+          ...(costs.slippage === null || costs.slippageFrom === 'script' ? {} : { slippage: costs.slippage }),
         }
-        const strategy = pineStrategyResult(source, resolveInputs(pineStudy(source), layer.params), bars)
-        // 这一轮还没算完：旧报告与旧标记不动（算完会通知）。
-        if (!strategy) continue
+        const reply = await backtestPine(item.source, item.layer.params, bars, tick, change)
+        if (stopped) return []
+        if (!reply.ok) {
+          publishStrategyRun({ ...base, status: { kind: 'error', message: reply.error } })
+          return []
+        }
+        const { title, strategy } = reply
         const { result, signals } = toBacktest(strategy)
-        publishStrategyRun({
+        const done: StrategyRun = {
           ...base,
+          title,
           initialCapital: strategy.initial_capital,
           signals,
           status: { kind: 'done', result },
-        })
-        markers.push(...strategyMarkers(layer.id, { title, strategy: { signals } }, result, colors, words))
-      }
-      pruneStrategyRuns(chartId, 'pine', keep)
-      setStrategyMarkers(api, 'pine', markers)
-    }
-    const stop = subscribeScripts(
-      wanted.map(({ source }) => source),
-      publishAll,
-    )
-    publishAll()
+        }
+        publishStrategyRun(done)
+        const { before } = item.layer
+        // 改之前的那份按现在的成本跑，差别只来自改动。脚本里用变量写的成本读不出数，照它自己的。
+        if (before?.script && declaresStrategy(before.script))
+          void backtestPine(before.script, before.params, bars, tick, {
+            ...(costs.commission === null ? {} : { commission: costs.commission }),
+            ...(costs.slippage === null ? {} : { slippage: costs.slippage }),
+          }).then((earlier) => {
+            if (stopped) return
+            publishStrategyRun({
+              ...done,
+              before: earlier.ok
+                ? {
+                    initialCapital: earlier.strategy.initial_capital,
+                    status: { kind: 'done', result: toBacktest(earlier.strategy).result },
+                  }
+                : { initialCapital: 0, status: { kind: 'error', message: earlier.error } },
+            })
+          })
+        return strategyMarkers(item.layer.id, { title, strategy: { signals } }, result, colors, words)
+      }),
+    ).then((markers) => {
+      if (!stopped) setStrategyMarkers(api, 'pine', markers.flat())
+    })
     return () => {
-      stop()
+      stopped = true
       setStrategyMarkers(api, 'pine', [])
     }
-    // words 随语言变，换语言时重画标记即可，不必每次渲染都重订阅。
+    // words 随语言变，品种名只用来显示：都不必重跑。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, wanted, chartId, symbol, symbolName, cadence])
+  }, [api, wanted, chartId, symbol, cadence, tick, costsKey, data, error])
 
   // 图关了：摘掉这张图的结果。
   useEffect(() => () => pruneStrategyRuns(chartId, 'pine', new Set()), [chartId])
