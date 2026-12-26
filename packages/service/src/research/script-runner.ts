@@ -20,15 +20,19 @@ export const COMPILE_TIMEOUT = 30_000
 export const THREAD_HEAP_MB = 512
 
 /** 参数优化要的读数怎么算（backtest-stats.ts 的 G1–G3）：split 是样本外从第几根开始。 */
-export type StatsOptions = SegmentBasis & { split: number }
+export type StatsOptions = SegmentBasis & {
+  split: number
+  /** false：整段和样本外不算资金费，样本内照算（同一批里有的组整段缺历史）。 */
+  wholeFunding?: boolean
+}
 /** ms 是脚本加模拟成交用了多久，页面拿它估剩余时间。 */
 export type RunStats = {
   ms: number
   whole: SegmentStats
   inSample: SegmentStats
   outSample: SegmentStats
-  /** 资金费历史盖不住这一组的持仓，这一组没算资金费。 */
-  fundingShort?: true
+  /** 资金费历史盖不住这一组的持仓：inSample 是样本内就缺，whole 是只有样本外缺。缺的那段没算资金费。 */
+  fundingShort?: 'inSample' | 'whole'
 }
 
 /** strategy 给了：跑完脚本接着在线程里做模拟成交，交回 result（不交输出）；stats 也给了：只交回读数。 */

@@ -2,7 +2,14 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { research, type BacktestRequest } from '../../connections/sources/research'
 import type { StrategyRun } from '../kit/order/strategy-runs'
-import { cancelOptimize, drift, followCharts, optimizeEntry as read, startOptimize } from './optimize-store'
+import {
+  cancelOptimize,
+  drift,
+  followCharts,
+  optimizeEntry as read,
+  startOptimize,
+  wholeRequest,
+} from './optimize-store'
 
 const DAY = 86_400_000
 const bars = Array.from({ length: 10 }, (_, at) => ({ time: at * DAY, open: 1, high: 1, low: 1, close: 1, volume: 1 }))
@@ -114,7 +121,7 @@ describe('参数优化的运行状态', () => {
     const own = { ...run, request: { ...run.request!, source: 'mix', funding: [[0, 0.01]] as const } }
     const spy = vi.spyOn(research, 'optimize').mockImplementation(async (sent, combos, _stats, on) => {
       combos.forEach((_, index) =>
-        on.row(sent.funding && index === 1 ? { ...row(index), fundingShort: true } : row(index)),
+        on.row(sent.funding && index === 1 ? { ...row(index), fundingShort: 'inSample' as const } : row(index)),
       )
       return { ok: true, value: null }
     })
@@ -130,10 +137,32 @@ describe('参数优化的运行状态', () => {
     )
     expect(spy.mock.calls.map(([sent]) => 'funding' in sent)).toEqual([true, false])
     const { job, tried } = read('g')
-    expect(job).toMatchObject({ state: 'done', dropped: [[0, 0.01]], rows: [{ index: 0 }, { index: 1 }] })
+    expect(job).toMatchObject({
+      state: 'done',
+      dropped: { funding: [[0, 0.01]], from: 'start' },
+      rows: [{ index: 0 }, { index: 1 }],
+    })
     expect(job!.request).not.toHaveProperty('funding')
     expect(tried.count).toBe(2)
     expect(drift(job!, own, { inputs: [], riskFree: 2 }).settings).toBe(false)
+  })
+
+  it('只有样本外缺资金费历史：样本内照算、排名不动，样本外和整段整批去掉重跑', async () => {
+    const own = { ...run, request: { ...run.request!, source: 'tail', funding: [[0, 0.01]] as const } }
+    const spy = vi.spyOn(research, 'optimize').mockImplementation(async (_sent, _combos, stats, on) => {
+      on.row(stats.wholeFunding ? { ...row(0), fundingShort: 'whole' } : row(0))
+      return { ok: true, value: null }
+    })
+    await startOptimize('h', own, axes, [[5, 21]], 2)
+    expect(spy.mock.calls.map(([sent, , stats]) => ['funding' in sent, stats.wholeFunding])).toEqual([
+      [true, true],
+      [true, false],
+    ])
+    const job = read('h').job!
+    expect(job).toMatchObject({ state: 'done', dropped: { from: 'split' }, rows: [{ index: 0 }] })
+    expect(job.request.funding).toEqual([[0, 0.01]])
+    expect(wholeRequest(job)).not.toHaveProperty('funding')
+    expect(drift(job, own, { inputs: [], riskFree: 2 }).settings).toBe(false)
   })
 
   it('图上跟结果哪里不一样：多了 K 线是行情变了，改利率或成本是设置变了', async () => {

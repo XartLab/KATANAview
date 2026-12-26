@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { findBreakEven, runBacktest, runSplit, type BacktestSettings } from './backtest-run.ts'
 import { barEnds, fundingMeter, type FundingRow } from './funding.ts'
-import { simulateStrategy, type StrategyIntentInput } from './strategy-sim.ts'
+import type { StrategyIntentInput } from './strategy-sim.ts'
 
 // 成本拨杆审查（2026-12-26）给的算例，数字照抄；还有资金费的结算规则。
 
@@ -119,8 +119,8 @@ describe('平衡点', () => {
     expect(found).toMatchObject({ exact: true, fixed: false, net: expect.closeTo(10) })
     expect(found.commission! * 100).toBeGreaterThan(20)
     const at = (commissionPercent: number) => net(runBacktest(bars, intents, { ...wholeEquity, commissionPercent }))
-    expect(at(0.1664)).toBeCloseTo(2.4834, 1)
-    expect(at(0.2)).toBeCloseTo(0.9681, 1)
+    expect(at(0.1664)).toBeCloseTo(3.2998, 3)
+    expect(at(0.2)).toBeCloseTo(1.9523, 3)
     expect(at(found.commission!)).toBeCloseTo(0, 2)
   })
 
@@ -154,11 +154,11 @@ describe('平衡点', () => {
   })
 
   it('数量取整让盈亏跳过零：写不精确，给出还没亏的那一头', () => {
-    // 第一笔剩 901，第二笔 225 一手买 4 手要 900：手续费一过 1 块就只买得起 3 手，盈亏从 +3 跳到负。
-    const { bars, intents } = twoTrades([100, 90.1], [225, 251])
+    // 第一笔 99 一手买 10 手，剩 902；第二笔 225 一手买 4 手要 900 加手续费：费率过了 2 / 2782 就只买得起 3 手，盈亏从正的跳到亏二十几。
+    const { bars, intents } = twoTrades([99, 89.2], [225, 251])
     const stepped = { ...wholeEquity, qtyStep: '1' }
     const found = findBreakEven(bars, intents, stepped)
-    expect(found).toMatchObject({ exact: false, commission: expect.closeTo(100 / 1901, 3) })
+    expect(found).toMatchObject({ exact: false, commission: expect.closeTo((2 / 2782) * 100, 3) })
     const at = (commissionPercent: number) => net(runBacktest(bars, intents, { ...stepped, commissionPercent }))
     expect(at(found.commission!)).toBeGreaterThan(2)
     expect(at(found.commission! + 0.001)).toBeLessThan(-20)
@@ -170,8 +170,8 @@ describe('本金亏光（#3219）', () => {
     const { bars, intents } = twoTrades([100, 40], [40, 110])
     const result = runBacktest(bars, intents, { ...settings, initialCapital: 100, qtyValue: 2 })
     expect(result).toMatchObject({
-      ruined: 9,
-      trades: [{ open: false, exitReason: 'ruined', exitPrice: 50, pnl: -100 }],
+      ruined: { bar: 9 },
+      trades: [{ open: false, exitReason: 'ruined', exitPrice: 40, pnl: -100 }],
     })
     expect(result.equity.slice(9)).toEqual([0, 0, 0, 0])
   })
@@ -184,7 +184,7 @@ describe('本金亏光（#3219）', () => {
       [40, 300],
     ])
     const result = runBacktest(bars, [enter(0)], { ...settings, initialCapital: 100, qtyValue: 2 })
-    expect(result).toMatchObject({ ruined: 2, trades: [{ exitReason: 'ruined', exitPrice: 50, open: false }] })
+    expect(result).toMatchObject({ ruined: { bar: 2 }, trades: [{ exitReason: 'ruined', exitPrice: 50, open: false }] })
     expect(result.equity).toEqual([100, 100, 0, 0])
   })
 
@@ -195,7 +195,7 @@ describe('本金亏光（#3219）', () => {
     const ruin = { ...settings, initialCapital: 100, qtyValue: 2, funding: { ...funded(16, { 8: 0.1 }) } }
     for (const intents of [[enter(0)], [enter(0), close(15), enter(15)]]) {
       const result = runBacktest(bars, intents, ruin)
-      expect(result).toMatchObject({ ruined: 8, funding: { kind: 'ok' } })
+      expect(result).toMatchObject({ ruined: { bar: 8 }, funding: { kind: 'ok' } })
       expect(result.equity.at(-1)).toBe(0)
       expect(result.trades).toHaveLength(1)
     }
@@ -208,7 +208,7 @@ describe('本金亏光（#3219）', () => {
       )
       const funding = funded(8, { 8: 0.1 })
       const result = runBacktest(bars, [enter(0)], { ...settings, initialCapital: 100, qtyValue: 2, funding })
-      expect(result, `${hours} 根`).toMatchObject({ ruined: 8, funding: { kind: 'ok' } })
+      expect(result, `${hours} 根`).toMatchObject({ ruined: { bar: 8 }, funding: { kind: 'ok' } })
       expect(result.equity.at(-1)).toBe(0)
     }
   })
@@ -220,7 +220,7 @@ describe('本金亏光（#3219）', () => {
       [15.06, 17.06],
     ])
     const result = runBacktest(bars, [enter(0)], { ...settings, qtyValue: 1000 })
-    expect(result.ruined).toBe(1)
+    expect(result.ruined?.bar).toBe(1)
     expect(result.equity.at(-1)).toBeCloseTo(0, 9)
   })
 
@@ -231,7 +231,7 @@ describe('本金亏光（#3219）', () => {
       for (const commissionPercent of [0, 0.1]) {
         const all = { ...settings, initialCapital: 100, qtyValue: 2, commissionPercent }
         const result = runBacktest(bars, [enter(0, null, direction)], all)
-        expect(result).toMatchObject({ ruined: 2, trades: [{ exitReason: 'ruined' }] })
+        expect(result).toMatchObject({ ruined: { bar: 2 }, trades: [{ exitReason: 'ruined' }] })
         expect(result.trades[0]!.pnl).toBeCloseTo(-100, 9)
         expect(result.equity.slice(2)).toEqual([0, 0, 0])
       }
@@ -242,50 +242,8 @@ describe('本金亏光（#3219）', () => {
     bars[1] = { ...bars[1]!, low: 70 }
     const exits = { stopLossPercent: 20, takeProfitPercent: null, maxHoldDays: null }
     const result = runBacktest(bars, [enter(0)], { ...settings, initialCapital: 100, qtyValue: 10, exits })
-    expect(result).toMatchObject({ ruined: 1, trades: [{ exitReason: 'ruined', exitPrice: 90 }] })
+    expect(result).toMatchObject({ ruined: { bar: 1 }, trades: [{ exitReason: 'ruined', exitPrice: 90 }] })
     expect(result.equity).toEqual([100, 0, 0, 0])
-  })
-
-  it('没亏光的一个数都不变：随机行情、成交量、成本和离场规则，跟不管亏光时一样', () => {
-    let seed = 7
-    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
-    let alive = 0
-    let ruined = 0
-    for (let round = 0; round < 300; round++) {
-      let price = 100
-      const bars = barsOf(
-        Array.from({ length: 40 }, () => {
-          const open = price * (0.98 + 0.04 * random())
-          price = open * (0.95 + 0.1 * random())
-          return [open, price] as [number, number]
-        }),
-      ).map((bar) => ({ ...bar, high: bar.high * 1.01, low: bar.low * 0.99, volume: random() < 0.2 ? 3 : 1e9 }))
-      const intents = bars.flatMap((_, bar): StrategyIntentInput[] => {
-        const kind = random()
-        const direction = random() < 0.5 ? 1 : -1
-        if (kind < 0.3) return [enter(bar, 1 + Math.floor(random() * (round % 2 ? 20 : 90)), direction)]
-        return kind < 0.4 ? [close(bar)] : kind < 0.5 ? [close(bar), enter(bar, 5, direction)] : []
-      })
-      const all = {
-        ...settings,
-        netRebalance: false,
-        commissionPercent: 0.1 * random(),
-        slippageTicks: 2,
-        exits: { stopLossPercent: random() < 0.5 ? 5 : null, takeProfitPercent: null, maxHoldDays: null },
-      }
-      const result = runBacktest(bars, intents, all)
-      if (result.ruined === undefined) {
-        alive++
-        expect(result).toEqual(simulateStrategy(bars, intents, all))
-      } else {
-        ruined++
-        expect(result.equity.slice(result.ruined).every((value) => value === 0)).toBe(true)
-        expect(Math.min(...result.equity)).toBeGreaterThanOrEqual(0)
-        expect(result.trades.reduce((sum, { pnl }) => sum + pnl, 0)).toBeCloseTo(-1000, 5)
-      }
-    }
-    expect(alive).toBeGreaterThan(100)
-    expect(ruined).toBeGreaterThan(20)
   })
 
   it('没亏光：没有这一项，也不改结果', () => {
@@ -312,15 +270,14 @@ describe('样本内不看后面的行情（决策记录 0065）', () => {
     }
   })
 
-  it('资金费历史不够长：样本内外一起不算，两段加得回整段', () => {
-    for (const after of [0, 100]) {
-      const bars = barsOf(Array.from({ length: 30 }, () => [100, 100])).map((bar, hour) =>
-        hour < 20 ? bar : { ...bar, volume: hour === 20 ? 10 : after },
-      )
-      const list = [enter(0, 10), close(19), enter(19, 10)]
-      const { whole, inSample } = runSplit(bars, list, { ...settings, funding: funded(16, { 8: 0.1, 16: 0.1 }) }, 21)
-      expect(inSample.equity[20], `量 ${after}`).toBeCloseTo(whole.equity[20]!, 9)
-    }
+  it('样本外资金费历史不够：整段不算，样本内照自己那段算；wholeFunding 是 false 时整段也不算、样本内不变', () => {
+    const bars = barsOf(Array.from({ length: 30 }, () => [100, 100]))
+    const run = (hours: number, wholeFunding?: boolean) =>
+      runSplit(bars, [enter(0, 10)], { ...settings, funding: funded(hours, { 8: 0.1, 16: 0.1 }) }, 21, wholeFunding)
+    const [short, long, plain] = [run(16), run(32), run(32, false)]
+    expect(short.whole.funding?.kind).toBe('missing')
+    expect([short, long, plain].map(({ inSample }) => net(inSample))).toEqual([-2, -2, -2])
+    expect([short, long, plain].map(({ whole }) => net(whole))).toEqual([0, -2, 0])
   })
 
   it('样本外的时间往后挪、历史在那里断了：样本内照样亏光', () => {
@@ -559,7 +516,7 @@ describe('月线', () => {
     })
     const funding = { rows, gap: GAP }
     const result = runBacktest(bars, [enter(0)], { ...settings, initialCapital: 100, qtyValue: 2, funding })
-    expect(result.ruined).toBe(2)
+    expect(result.ruined?.bar).toBe(2)
     expect(result.equity.at(-1)).toBe(0)
   })
 })

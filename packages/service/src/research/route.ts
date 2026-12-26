@@ -89,11 +89,12 @@ function readCombos(value: unknown): Float64Array[] | null {
 
 function readStats(value: unknown, bars: number): StatsOptions | null {
   if (!isRecord(value)) return null
-  const { split, perYear, riskFreePercent, daily } = value
+  const { split, perYear, riskFreePercent, daily, wholeFunding = true } = value
   if (!Number.isInteger(split) || (split as number) < 1 || (split as number) >= bars) return null
   if (!isFiniteNumber(perYear) || perYear <= 0 || typeof daily !== 'boolean') return null
   if (!isFiniteNumber(riskFreePercent) || riskFreePercent <= -100) return null
-  return { split: split as number, perYear, riskFreePercent, daily }
+  if (typeof wholeFunding !== 'boolean') return null
+  return { split: split as number, perYear, riskFreePercent, daily, wholeFunding }
 }
 
 function readBars(value: unknown): StrategyBar[] | null {

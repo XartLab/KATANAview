@@ -685,7 +685,7 @@ function RunView({
   }
   if (tab === 'overview') {
     // #3219：拖动时的估算还没停下来，先按权益曲线写。
-    const ruined = result.ruined ?? (lever ? result.equity.findIndex((value) => value <= 0) : -1)
+    const ruined = result.ruined?.bar ?? (lever ? result.equity.findIndex((value) => value <= 0) : -1)
     const ruinedAt = run.times[ruined]
     const canRate = run.initialCapital > 0
     const byRate = canRate && rate
@@ -799,7 +799,9 @@ function RunView({
         {lever && <CostHead lever={lever} />}
         {ruinedAt !== undefined && (
           <p className="kc-cost-answer" data-ruined={ruined} role="alert">
-            {t`${formatDateTime(ruinedAt, zone).slice(0, 16)} 亏光，按权益到 0 的价强平，之后没再开仓。`}
+            {result.ruined?.short
+              ? t`${formatDateTime(ruinedAt, zone).slice(0, 16)} 亏光强平，之后没再开仓。跳空亏过头，按 0 记。`
+              : t`${formatDateTime(ruinedAt, zone).slice(0, 16)} 亏光，按权益到 0 的价强平，之后没再开仓。`}
           </p>
         )}
         <EquityCurve

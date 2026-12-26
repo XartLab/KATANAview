@@ -12,8 +12,8 @@ msgid "。"
 msgstr "。"
 
 #: src/panels/backtest/ProofView.tsx
-msgid "。优化这批就没算资金费，两段也都不算。"
-msgstr "。优化这批就没算资金费，两段也都不算。"
+msgid "。优化那批的整段没算资金费，两段也都不算。"
+msgstr "。优化那批的整段没算资金费，两段也都不算。"
 
 #: src/panels/backtest/ProofView.tsx
 msgid "。有一段的资金费算不了，所以两段都没算，挑参数那段会跟图上差一点。"
@@ -67,14 +67,14 @@ msgid "{0} 个百分点"
 msgstr "{0} 个百分点"
 
 #. placeholder {0}: formatDateTime(ruinedAt, zone).slice(0, 16)
-#: src/panels/backtest/LeverageText.tsx
-msgid "{0} 亏光，之后没再开仓"
-msgstr "{0} 亏光，之后没再开仓"
-
-#. placeholder {0}: formatDateTime(ruinedAt, zone).slice(0, 16)
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 亏光，按权益到 0 的价强平，之后没再开仓。"
 msgstr "{0} 亏光，按权益到 0 的价强平，之后没再开仓。"
+
+#. placeholder {0}: formatDateTime(ruinedAt, zone).slice(0, 16)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} 亏光强平，之后没再开仓。跳空亏过头，按 0 记。"
+msgstr "{0} 亏光强平，之后没再开仓。跳空亏过头，按 0 记。"
 
 #. placeholder {0}: money(result.costs.commission + result.costs.stamp + result.costs.transfer)
 #. placeholder {0}: money(result.costs.slippage)
@@ -202,6 +202,10 @@ msgid "{heading} · 样本外"
 msgstr "{heading} · 样本外"
 
 #: src/panels/backtest/OptimizeResults.tsx
+msgid "{heading} · 样本外 · 没算资金费"
+msgstr "{heading} · 样本外 · 没算资金费"
+
+#: src/panels/backtest/OptimizeResults.tsx
 msgid "{heading}：{combo}"
 msgstr "{heading}：{combo}"
 
@@ -254,6 +258,14 @@ msgstr "{time} · 无已平仓交易"
 #: src/panels/backtest/TradingHours.tsx
 msgid "{value} 笔"
 msgstr "{value} 笔"
+
+#: src/panels/backtest/LeverageText.tsx
+msgid "{when} 亏光，之后没再开仓"
+msgstr "{when} 亏光，之后没再开仓"
+
+#: src/panels/backtest/LeverageText.tsx
+msgid "{when} 亏光，之后没再开仓；跳空亏过头，按 0 记"
+msgstr "{when} 亏光，之后没再开仓；跳空亏过头，按 0 记"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "{width}（{date} 起）"
@@ -1634,6 +1646,10 @@ msgid "有持仓的观测日数"
 msgstr "有持仓的观测日数"
 
 #: src/panels/backtest/OptimizeResults.tsx
+msgid "有的组样本外缺资金费历史，这批的样本外和整段都不算资金费。样本内照算，排名不受影响。"
+msgstr "有的组样本外缺资金费历史，这批的样本外和整段都不算资金费。样本内照算，排名不受影响。"
+
+#: src/panels/backtest/OptimizeResults.tsx
 msgid "有的组资金费历史不够长，这批全部不算资金费，互相才比得了。用回图上，历史够的那组会算上，数会差一点。"
 msgstr "有的组资金费历史不够长，这批全部不算资金费，互相才比得了。用回图上，历史够的那组会算上，数会差一点。"
 
@@ -2614,8 +2630,8 @@ msgid "这份策略还没跑过，跑完一次才能优化参数。"
 msgstr "这份策略还没跑过，跑完一次才能优化参数。"
 
 #: src/panels/backtest/OptimizeView.tsx
-msgid "这批都没算资金费，用回图上历史够的话会算上，数会差一点。"
-msgstr "这批都没算资金费，用回图上历史够的话会算上，数会差一点。"
+msgid "这批的整段都没算资金费，用回图上历史够的话会算上，数会差一点。"
+msgstr "这批的整段都没算资金费，用回图上历史够的话会算上，数会差一点。"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "这次"

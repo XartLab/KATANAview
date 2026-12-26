@@ -150,7 +150,33 @@ describe('参数优化的接口', () => {
         stats,
       }
       const rows = lines((await post('/research/optimize', asked)).body).slice(1, -1)
-      expect(rows.sort((a, b) => a.index - b.index).map((row) => row.fundingShort)).toEqual([true, undefined])
+      expect(rows.sort((a, b) => a.index - b.index).map((row) => row.fundingShort)).toEqual(['inSample', undefined])
+    },
+    COMPILE_TIMEOUT,
+  )
+
+  it(
+    '只有样本外缺资金费历史：样本内照算；wholeFunding 是 false 时整段不算，样本内一字不差',
+    async () => {
+      const [from, until] = [bars[0]![0]!, bars[split]![0]!]
+      const funding = Array.from({ length: Math.ceil((until - from) / 28_800_000) }, (_, at) => [
+        from + at * 28_800_000,
+        0.01,
+      ])
+      const ask = async (more: object) =>
+        lines(
+          (await post('/research/optimize', { ...base, funding, combos: [[5, 20]], stats: { ...stats, ...more } }))
+            .body,
+        )[1]!
+      const [short, apart] = [await ask({}), await ask({ wholeFunding: false })]
+      expect(short.fundingShort).toBe('whole')
+      expect(apart.fundingShort).toBeUndefined()
+      expect(apart.inSample).toEqual(short.inSample)
+      expect(apart.whole).toEqual(short.whole)
+      const { funding: _funding, ...plain } = { ...base, funding }
+      const [, free] = lines((await post('/research/optimize', { ...plain, combos: [[5, 20]], stats })).body)
+      expect(apart.whole).toEqual(free!.whole)
+      expect(apart.inSample.profit).not.toBe(free!.inSample.profit)
     },
     COMPILE_TIMEOUT,
   )

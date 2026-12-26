@@ -190,7 +190,7 @@ export function ProofView({
               ).text
             }
             {status.funding !== 'same' && t`。有一段的资金费算不了，所以两段都没算，挑参数那段会跟图上差一点。`}
-            {job.dropped && t`。优化这批就没算资金费，两段也都不算。`}
+            {job.dropped && t`。优化那批的整段没算资金费，两段也都不算。`}
             {seen > 1 && ` ${t`这段已经验过 ${seen} 组参数，照它来挑就不算没见过的行情了。`}`}
           </p>
         </>

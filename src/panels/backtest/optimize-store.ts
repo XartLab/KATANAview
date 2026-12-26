@@ -5,7 +5,7 @@ import { research, type BacktestRequest, type OptimizeRow } from '../../connecti
 import type { PanelHost } from '../kit/host'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import { periodsPerYear } from './analysis-model'
-import type { Axis, Objective, Range } from './optimize-model'
+import type { Axis, GoodRow, Objective, Range } from './optimize-model'
 import { frameOf, spanOf, type Proof, type UsedSpans } from './proof-model'
 
 // 参数优化的运行状态（#1105，决策记录 0065）：按图上的策略图层各存一份，切页签、应用参数后结果还在；是窗口里的运行状态，不存档。
@@ -31,8 +31,17 @@ export type OptimizeJob = {
   rows: OptimizeRow[]
   state: 'running' | 'done' | 'cancelled' | { error: string }
   finishedAt: number | null
-  /** 有的组资金费历史不够长，整批都没算：request 里已经去掉，原来的留在这里。 */
-  dropped?: BacktestRequest['funding']
+  /**
+   * 有的组资金费历史不够长，整批都没算，原来的历史留在这里。from 是从哪里起没算：
+   * start 是样本内就缺，request 里也去掉；split 是只有样本外缺，样本内照算，排名不受后面的历史影响。
+   */
+  dropped?: { funding: BacktestRequest['funding']; from: 'start' | 'split' }
+}
+
+/** 整段那一列是按什么跑的：看完整报告、换段再验都从它出发。 */
+export const wholeRequest = ({ request, dropped }: OptimizeJob): BacktestRequest => {
+  const { funding: _funding, ...plain } = request
+  return dropped ? plain : request
 }
 
 export type OptimizeEntry = {
@@ -238,19 +247,23 @@ export async function startOptimize(
     })
   }
   abort.signal.addEventListener('abort', flush, { once: true })
-  const batch = async (asked: BacktestRequest): Promise<Awaited<ReturnType<typeof research.optimize>> | 'short'> => {
+  type Short = NonNullable<GoodRow['fundingShort']>
+  const batch = async (
+    asked: BacktestRequest,
+    wholeFunding = true,
+  ): Promise<Awaited<ReturnType<typeof research.optimize>> | Short> => {
     const once = new AbortController()
-    let short = false
+    let short: Short | null = null
     const reply = await research.optimize(
       asked,
       combos,
-      basis,
+      { ...basis, wholeFunding },
       {
         start: ({ threads }) => updateJob(key, { threads, startedAt: Date.now() }),
         row: (row) => {
           if (abort.signal.aborted || short) return
-          if ('fundingShort' in row && asked.funding) {
-            short = true
+          if ('fundingShort' in row && row.fundingShort && asked.funding) {
+            short = row.fundingShort
             once.abort()
             return
           }
@@ -260,19 +273,21 @@ export async function startOptimize(
       },
       AbortSignal.any([abort.signal, once.signal]),
     )
-    return short ? 'short' : reply
+    return short ?? reply
   }
-  let reply = await batch(request)
-  if (reply === 'short' && !abort.signal.aborted) {
-    // 有的组历史够、有的不够，一半扣了资金费一半没扣，就没法比：整批去掉重来。
+  // 有的组历史够、有的不够，一半扣了资金费一半没扣，就没法比：那一段整批去掉重来。样本外缺的只去掉样本外和整段的。
+  const again = (funding: BacktestRequest['funding'], asked: BacktestRequest, from: 'start' | 'split') => {
     clearTimeout(timer)
     timer = undefined
     waiting = []
-    const { funding, ...plain } = request
-    updateJob(key, { request: plain, dropped: funding, rows: [] })
-    reply = await batch(plain)
+    updateJob(key, { request: asked, dropped: { funding, from }, rows: [] })
+    return batch(asked, from === 'start')
   }
-  if (reply === 'short') return
+  const { funding, ...plain } = request
+  let reply = await batch(request)
+  if (reply === 'whole' && !abort.signal.aborted) reply = await again(funding, request, 'split')
+  if (reply === 'inSample' && !abort.signal.aborted) reply = await again(funding, plain, 'start')
+  if (reply === 'inSample' || reply === 'whole') return
   if (abort.signal.aborted) return
   flush()
   running.delete(key)
@@ -327,7 +342,7 @@ export function drift(
   const span = ({ bars }: BacktestRequest) => `${bars.length}:${bars[0]?.time}:${bars.at(-1)?.time}`
   return {
     settings:
-      terms(job.run, job.dropped ?? job.request.funding, job.request, job.riskFree) !==
+      terms(job.run, job.dropped?.funding ?? job.request.funding, job.request, job.riskFree) !==
       terms(run, request.funding, request, now.riskFree),
     bars: span(job.request) !== span(request),
   }

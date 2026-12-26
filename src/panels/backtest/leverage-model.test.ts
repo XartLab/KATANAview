@@ -12,9 +12,10 @@ describe('杠杆', () => {
     expect(leverageOf({ fills: [], equity }, [])).toBeNull()
   })
 
-  it('写出来超过 1 倍才提醒：全仓扣掉手续费的 1.001 倍不算', () => {
-    expect(borrowed({ avg: 1, peak: 1.001 })).toBe(false)
-    expect(borrowed({ avg: 1, peak: 1.06 })).toBe(true)
+  it('超过 1 倍就提醒，按没取整的数判，写出来也看得出超过；开盘差一跳的 1.000002 倍不算', () => {
+    expect(borrowed({ avg: 1, peak: 1.0005 })).toBe(true)
+    expect(borrowed({ avg: 1, peak: 1.000002 })).toBe(false)
+    expect([times(1.0005), times(1.004), times(1.06), times(1)]).toEqual(['1.0005', '1.004', '1.1', '1.0'])
     expect([times(0.034), times(4.93)]).toEqual(['0.03', '4.9'])
   })
 })

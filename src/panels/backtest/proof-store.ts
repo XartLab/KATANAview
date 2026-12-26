@@ -10,7 +10,7 @@ import {
 import { sourceById } from '../../connections/sources/sources'
 import { loadSpanBars } from '../kit/order/backtest-bars'
 import { loadFunding } from '../kit/order/funding-history'
-import { optimizeEntry, recordUsed, updateOptimize, usedSpans, type OptimizeJob } from './optimize-store'
+import { optimizeEntry, recordUsed, updateOptimize, usedSpans, wholeRequest, type OptimizeJob } from './optimize-store'
 import {
   closing,
   curveOf,
@@ -57,7 +57,7 @@ export async function verify(
   try {
     const bars = await barsOf(job, span, signal, (count) => publish({ kind: 'loading', bars: count }))
     const times = bars.map((bar) => bar.time)
-    const { benchmark: _benchmark, funding, ashare, ...rest } = job.request
+    const { benchmark: _benchmark, funding, ashare, ...rest } = wholeRequest(job)
     const before: BacktestRequest = {
       ...rest,
       inputs: job.combos[at]!,

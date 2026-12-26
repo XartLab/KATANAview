@@ -28,10 +28,17 @@ export function leverageOf(
   return bars > 0 ? { avg: sum / bars, peak } : null
 }
 
-/** 写到一位小数，不到 1 倍的写两位。 */
-export const times = (value: number) => value.toFixed(value < 0.95 ? 2 : 1)
-/** 写出来超过 1 倍才提醒：全仓买入后扣掉手续费、开盘跳一点，会是 1.00 几。 */
-export const borrowed = ({ peak }: Leverage) => Number(times(peak)) > 1
+/** 超过 1 倍；万分之一以内的不算（起步值，待定）：下一根开盘差一跳就会到 1.000002 倍，不是真借了钱。 */
+const over = (value: number) => value > 1 + 1e-4
+/** 写到一位小数，不到 1 倍的写两位；刚过 1 倍的写到看得出超过。 */
+export const times = (value: number) => {
+  if (value < 0.95) return value.toFixed(2)
+  let digits = 1
+  while (over(value) && Number(value.toFixed(digits)) <= 1) digits++
+  return value.toFixed(digits)
+}
+/** 按没取整的数判：超过一点也是借了钱。 */
+export const borrowed = ({ peak }: Leverage) => over(peak)
 
 /** 平均杠杆差到几倍算不同（起步值，待定）。 */
 const APART = 1.5

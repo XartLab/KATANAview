@@ -52,6 +52,8 @@ export function barEnds(bars: readonly { time: number }[]): number[] {
 export function fundingMeter(bars: readonly { time: number; open: number }[], { rows, gap }: FundingSettings) {
   const charges: FundingCharge[] = []
   const held = new Map<number, number>()
+  /** 每笔拿过的最多数量：平光时剩的浮点误差跟它比，不能跟最后那一小笔比。 */
+  const most = new Map<number, number>()
   const begin = bars[0]?.time ?? 0
   let last = Number.NEGATIVE_INFINITY
   let next = 0
@@ -69,6 +71,8 @@ export function fundingMeter(bars: readonly { time: number; open: number }[], { 
     touched = since
   }
   return {
+    /** until（含）以前还没结的下一期是什么时候；没有是 null。 */
+    due: (until: number): number | null => (next < rows.length && rows[next]!.time <= until ? rows[next]!.time : null),
     /** 结到 until（含），交回这一段新收付的。 */
     settle(until: number): FundingCharge[] {
       const from = charges.length
@@ -83,7 +87,9 @@ export function fundingMeter(bars: readonly { time: number; open: number }[], { 
     /** qty 买正卖负。 */
     fill(trade: number, qty: number, time: number) {
       const now = (held.get(trade) ?? 0) + qty
-      if (Math.abs(now) < Math.abs(qty) * 1e-9) held.delete(trade)
+      const peak = Math.max(most.get(trade) ?? 0, Math.abs(now))
+      most.set(trade, peak)
+      if (Math.abs(now) <= peak * 1e-9) held.delete(trade)
       else held.set(trade, now)
       if (held.size === 0) {
         since = null

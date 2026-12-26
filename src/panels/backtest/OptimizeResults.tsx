@@ -102,7 +102,9 @@ export function OptimizeResults({
       </p>
       {job.dropped && (
         <p className="kc-backtest-note" role="status" data-testid="optimize-funding">
-          {t`有的组资金费历史不够长，这批全部不算资金费，互相才比得了。用回图上，历史够的那组会算上，数会差一点。`}
+          {job.dropped.from === 'start'
+            ? t`有的组资金费历史不够长，这批全部不算资金费，互相才比得了。用回图上，历史够的那组会算上，数会差一点。`
+            : t`有的组样本外缺资金费历史，这批的样本外和整段都不算资金费。样本内照算，排名不受影响。`}
         </p>
       )}
       {changed.settings && !running && (
@@ -216,7 +218,11 @@ function Chosen({
   type Line = { id: string; label: string; stats: GoodRow['inSample'] }
   const lines: Line[] = [
     { id: 'in', label: t`${heading} · 样本内`, stats: row.inSample },
-    { id: 'out', label: t`${heading} · 样本外`, stats: row.outSample },
+    {
+      id: 'out',
+      label: job.dropped?.from === 'split' ? t`${heading} · 样本外 · 没算资金费` : t`${heading} · 样本外`,
+      stats: row.outSample,
+    },
     { id: 'whole', label: job.dropped ? t`整段 · 没算资金费` : t`整段 · 用回图上就是这个数`, stats: row.whole },
     ...(baseline && baseline.index !== row.index
       ? [

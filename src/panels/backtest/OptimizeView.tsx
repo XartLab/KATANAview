@@ -39,6 +39,7 @@ import {
   triedKey,
   updateOptimize,
   useOptimize,
+  wholeRequest,
 } from './optimize-store'
 import { CostInputs, CostLine, fundingLeftOut, useRunCostText } from './CostLine'
 import { OptimizeResults } from './OptimizeResults'
@@ -132,7 +133,7 @@ export function OptimizeView({
     loading.current?.abort()
     const abort = new AbortController()
     loading.current = abort
-    const chosen = { ...job.request, inputs: job.combos[at]! }
+    const chosen = { ...wholeRequest(job), inputs: job.combos[at]! }
     const shell: StrategyRun = {
       ...job.run,
       key: `${run.key}#${at}`,
@@ -187,7 +188,7 @@ export function OptimizeView({
           {costText(job.dropped ? fundingLeftOut(job.run) : job.run).text}
           {t`。`}
           {job.dropped
-            ? t`这批都没算资金费，用回图上历史够的话会算上，数会差一点。`
+            ? t`这批的整段都没算资金费，用回图上历史够的话会算上，数会差一点。`
             : t`跟图上那份报告按同一套成本算，用回图上数不变。`}
         </p>
         <CostLine run={{ ...preview.run, costs: undefined }} />

@@ -81,7 +81,7 @@ export type OptimizeRow =
       inSample: SegmentStats
       outSample: SegmentStats
       /** 资金费历史盖不住这一组的持仓，这一组没算。 */
-      fundingShort?: true
+      fundingShort?: 'inSample' | 'whole'
     }
   | { index: number; error: string }
 /** threads 是这次开了几个线程，limit 是这台机器最多开几个。 */
@@ -148,7 +148,8 @@ export type BacktestResult = {
   /** 请求带了资金费历史才有；已经算进权益和每笔盈亏。 */
   funding?: BacktestFunding
   /** 本金在第几根亏光，当场强平，后面停止交易。 */
-  ruined?: number
+  /** short 是跳空亏过头、没记到账户的。 */
+  ruined?: { bar: number; short: number }
 }
 
 /** 请求里的 A 股约束：规则从规则表（market/rules）取、费率从模拟盘默认值取，服务只照着算（router 头注释）。 */
@@ -332,7 +333,7 @@ export function parseBacktest(value: unknown): BacktestResult | null {
   const parsedBenchmark = benchmark === undefined ? undefined : parseBenchmark(benchmark)
   if (parsedBenchmark === null) return null
   const parsedFunding = funding === undefined ? undefined : parseFunding(funding)
-  if (parsedFunding === null || (ruined !== undefined && !isNum(ruined))) return null
+  if (parsedFunding === null || (ruined !== undefined && !isRuin(ruined))) return null
   return {
     trades,
     fills,
@@ -343,7 +344,7 @@ export function parseBacktest(value: unknown): BacktestResult | null {
     ...(fees ? { fees: fees as BacktestFees } : {}),
     ...(parsedBenchmark ? { benchmark: parsedBenchmark } : {}),
     ...(parsedFunding ? { funding: parsedFunding } : {}),
-    ...(isNum(ruined) ? { ruined } : {}),
+    ...(isRuin(ruined) ? { ruined } : {}),
   }
 }
 
@@ -409,12 +410,19 @@ const isSegment = (value: unknown): value is SegmentStats =>
   ['profit', 'maxDrawdown', 'maxDrawdownRate', 'trades'].every((key) => isNum(value[key])) &&
   ['returnRate', 'sharpe', 'profitFactor', 'winRate'].every((key) => isNumOrNull(value[key]))
 
+const isRuin = (value: unknown): value is { bar: number; short: number } =>
+  isRecord(value) && isNum(value.bar) && isNum(value.short)
+
 function parseOptimizeRow(value: Record<string, unknown>): OptimizeRow | null {
   const { index, ms, whole, inSample, outSample, error } = value
   if (!isNum(index)) return null
   if (typeof error === 'string') return { index, error }
   if (!isNum(ms) || !isSegment(whole) || !isSegment(inSample) || !isSegment(outSample)) return null
-  return { index, ms, whole, inSample, outSample, ...(value.fundingShort === true ? { fundingShort: true } : {}) }
+  const short: Pick<Extract<OptimizeRow, { ms: number }>, 'fundingShort'> = value.fundingShort === 'inSample' ||
+  value.fundingShort === 'whole'
+    ? { fundingShort: value.fundingShort }
+    : {}
+  return { index, ms, whole, inSample, outSample, ...short }
 }
 
 export function parseUniverse(value: unknown): UniverseReply | null {
@@ -504,7 +512,7 @@ export function createResearchClient(
     async optimize(
       request: BacktestRequest,
       combos: readonly (readonly number[])[],
-      stats: SegmentBasis & { split: number },
+      stats: SegmentBasis & { split: number; wholeFunding?: boolean },
       on: { start?: (start: OptimizeStart) => void; row: (row: OptimizeRow) => void },
       signal?: AbortSignal,
     ): Promise<ResearchReply<null>> {

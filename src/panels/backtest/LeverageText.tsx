@@ -25,6 +25,9 @@ export function LeverageText({ leverage }: { leverage: Leverage | null }) {
 export function useRuinText() {
   const { t } = useLingui()
   const zone = useDisplayZone()
-  return ({ ruinedAt }: Pick<Figures, 'ruinedAt'>) =>
-    ruinedAt === null ? null : t`${formatDateTime(ruinedAt, zone).slice(0, 16)} 亏光，之后没再开仓`
+  return ({ ruinedAt, overdrawn }: Pick<Figures, 'ruinedAt' | 'overdrawn'>) => {
+    if (ruinedAt === null) return null
+    const when = formatDateTime(ruinedAt, zone).slice(0, 16)
+    return overdrawn ? t`${when} 亏光，之后没再开仓；跳空亏过头，按 0 记` : t`${when} 亏光，之后没再开仓`
+  }
 }

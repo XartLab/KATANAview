@@ -54,17 +54,18 @@ port.on('message', async (job: ThreadRun) => {
     if (job.breakEven)
       return reply({ type: 'break-even', id: job.id, breakEven: findBreakEven(bars, intents, job.strategy) })
     if (!job.stats) return reply({ type: 'backtest', id: job.id, result: runBacktest(bars, intents, job.strategy) })
-    const { split, ...basis } = job.stats
+    const { split, wholeFunding, ...basis } = job.stats
     const { initialCapital } = job.strategy
     const times = bars.map((bar) => bar.time)
-    const run = runSplit(bars, intents, job.strategy, split)
+    const run = runSplit(bars, intents, job.strategy, split, wholeFunding)
     const all = { times, initialCapital, equity: run.whole.equity, trades: run.whole.trades }
     const [whole, inSample, outSample] = [
       segmentStats(all, 0, bars.length, basis),
       segmentStats({ ...all, equity: run.inSample.equity, trades: run.inSample.trades }, 0, split, basis),
       segmentStats(all, split, bars.length, basis),
     ]
-    const short = run.whole.funding?.kind === 'missing' ? { fundingShort: true as const } : {}
+    const missing = (['inSample', 'whole'] as const).find((part) => run[part].funding?.kind === 'missing')
+    const short = missing ? { fundingShort: missing } : {}
     reply({ type: 'stats', id: job.id, stats: { ms: performance.now() - began, whole, inSample, outSample, ...short } })
   } catch (error) {
     reply({ type: 'error', id: job.id, error: error instanceof Error ? error.message : String(error) })

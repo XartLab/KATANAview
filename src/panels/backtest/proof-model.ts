@@ -39,6 +39,8 @@ export type Figures = Span & {
   leverage: Leverage | null
   /** 哪根亏光的。 */
   ruinedAt: number | null
+  /** 跳空亏过头，多亏的没记到账户。 */
+  overdrawn?: boolean
 }
 export type CurvePoint = { time: number; value: number }
 export type Segment = { figures: Figures; curve: CurvePoint[] }
@@ -92,7 +94,8 @@ export function figuresOf(
     avgTrade: stats.avgTrade,
     daily: days > 0 ? profit / capital / days : 0,
     leverage: leverageOf(result, closes),
-    ruinedAt: ruined === undefined ? null : (times[ruined] ?? null),
+    ruinedAt: ruined === undefined ? null : (times[ruined.bar] ?? null),
+    ...(ruined && ruined.short > 0 ? { overdrawn: true } : {}),
   }
 }
 
