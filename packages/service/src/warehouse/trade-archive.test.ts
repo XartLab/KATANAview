@@ -361,6 +361,19 @@ describe('逐笔存档：收与补', () => {
     expect(calls).toBeLessThan(36)
   })
 
+  it('同一个 IP 上还有别的程序、隔几页就被限一次：每次都取到了几页，就不越等越久', async () => {
+    const exchange = fakeExchange({ first: 1, last: 300, at: every2s(NOON - 700 * SECOND) })
+    const page = exchange.port.page
+    let calls = 0
+    exchange.port.page = (...args) => (++calls % 7 === 0 ? Promise.reject(new Error('OKX 50011')) : page(...args))
+    const { archive, waits } = await start(await tempDir(), exchange)
+    exchange.push(exchange.rowOf(301))
+    await settled(async () => expect(await idsOf(archive)).toEqual(range(1, 301)))
+    const rests = waits.filter((ms) => ms < 60_000)
+    expect(rests.length).toBeGreaterThan(3)
+    expect(new Set(rests)).toEqual(new Set([2000]))
+  })
+
   it('跨过 UTC 0 点的一段分到两个日文件，读出来还是连的', async () => {
     const midnight = NOON - 12 * 3600 * SECOND
     const exchange = fakeExchange({ first: 1, last: 60, at: every2s(midnight - 60 * SECOND) })

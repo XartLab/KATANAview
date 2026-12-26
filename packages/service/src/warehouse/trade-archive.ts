@@ -465,7 +465,12 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     const got = found
       .slice(0, missing < 0 ? pages : missing)
       .map((rows, i): TradePage => ({ before: before - i * source.pageRows, rows: rows! }))
-    if (got.length > 0) await keep(job, got)
+    if (got.length > 0) {
+      await keep(job, got)
+      // 有进展就不算连着失败：限频按 IP 算，同一台机器上还有别的程序在用时隔几页就会被挡一次，歇最短的那一档就够。
+      streak = 0
+      tape.failures = 0
+    }
     if (failure) throw (failure as { error: unknown }).error
   }
 
