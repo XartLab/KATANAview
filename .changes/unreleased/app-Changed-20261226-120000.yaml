@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The Start strategy window now says what happens when the drawdown line is hit.** The local service pauses the instance: no new position-adding orders are sent, orders already resting are not cancelled, and you continue with Resume in the instance list."
+time: 2026-12-26T12:00:00Z

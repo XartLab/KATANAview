@@ -3051,6 +3051,10 @@ msgstr "确认解除引擎的这把锁"
 msgid "确认账户、品种和参数"
 msgstr "确认账户、品种和参数"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "碰线后暂停该实例、不发新的加仓单（已挂的单不撤），在实例列表点「恢复」继续。"
+msgstr "碰线后暂停该实例、不发新的加仓单（已挂的单不撤），在实例列表点「恢复」继续。"
+
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx

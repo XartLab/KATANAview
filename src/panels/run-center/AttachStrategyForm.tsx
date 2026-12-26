@@ -511,6 +511,9 @@ export function AttachStrategyForm({
                 {t`建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。`}
               </p>
               <p className="kc-run-note-inline is-warn">{drawdownLineNote()}</p>
+              <p className="kc-run-field-help">
+                {t`碰线后暂停该实例、不发新的加仓单（已挂的单不撤），在实例列表点「恢复」继续。`}
+              </p>
               {BUDGET_FIELDS.map((field) => (
                 <div key={field} className="kc-run-field">
                   <label>

@@ -3051,6 +3051,10 @@ msgstr "Confirm releasing this engine lock"
 msgid "确认账户、品种和参数"
 msgstr "Check account, symbol and parameters"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "碰线后暂停该实例、不发新的加仓单（已挂的单不撤），在实例列表点「恢复」继续。"
+msgstr "When the line is hit the instance pauses: no new adding orders (resting ones stay); press Resume in the instance list."
+
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
