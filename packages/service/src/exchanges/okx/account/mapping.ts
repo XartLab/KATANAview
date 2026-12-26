@@ -177,6 +177,12 @@ export function toFill(raw: OkxFillRaw): AccountFill | null {
   }
 }
 
+/** 这一条没给手续费，或给了数没给币种：toFill 里会变成 0，核对时不能当真。 */
+export const feeMissing = (raw: OkxFillRaw): boolean => {
+  const fee = num(raw.fee)
+  return fee === null || (fee !== 0 && !raw.feeCcy)
+}
+
 /** orders 频道的推送里带着这一次的成交（tradeId 非空）：转成成交记录。没有成交返回 null。 */
 export function toFillFromOrder(raw: OkxOrderRaw): AccountFill | null {
   if (!raw.tradeId) return null

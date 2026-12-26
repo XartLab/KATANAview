@@ -143,6 +143,18 @@ describe('引擎下单进网关', () => {
     expect(reject(orders.handle(submit(), instance({ state: 'risk_paused' }))).check).toBe('instance_state')
   })
 
+  it('引擎还没报账户：加仓被拒、写明为什么；撤单照放', async () => {
+    const { orders, instance, submit, reject } = await setup()
+    const blind = instance({ state: 'no_account' })
+    const reply = reject(orders.handle(submit(), blind))
+    expect(reply.check).toBe('instance_state')
+    expect(reply.reason).toBe('引擎还没报账户，先不放行加仓')
+    const resting = submit({ client_order_id: 'rest', price: '1' })
+    expect(orders.handle(resting, instance()).type).toBe('order.ack')
+    const cancel = { v: 2, type: 'order.cancel', instance_id: 'trend-btc', client_order_id: 'rest' } as const
+    expect(orders.handle(cancel, blind).type).toBe('order.ack')
+  })
+
   it('交易锁上时开仓被拒，check 是 lock', async () => {
     const { orders, instance, submit, reject } = await setup()
     await trading!.host.request('lock.set', { cid: 'lock', locked: true }, CALL)

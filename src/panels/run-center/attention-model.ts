@@ -9,7 +9,7 @@ import {
   type EngineSnapshot,
 } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
-import type { EngineState, EngineStore } from '../../connections/service/engine'
+import { limitGapText, type EngineState, type EngineStore } from '../../connections/service/engine'
 import {
   effectiveState,
   interventionActionName,
@@ -17,6 +17,7 @@ import {
   orderCheckName,
   recentInterventions,
 } from './run-center-model'
+import { runsLoose } from './watch-model'
 
 // 运行中心实例列表顶上的「要处理」与实例行里的持仓。只摆引擎和服务已经给出的事实，
 // 前端不另算盈亏、仓位（累计、账户合计由引擎给，见 2233admin/k-atana#3744）。
@@ -72,6 +73,10 @@ export function attentionItems(
   for (const instance of snapshot.instances) {
     const id = instance.id
     const state = effectiveState(instance, budgets[id])
+    if (runsLoose(instance, budgets[id])) {
+      const what = budgets[id]!.limitsMissing!.map(limitGapText).join(t`；`)
+      items.push({ key: `limits:${id}`, text: t`${id} 限额没落实，还没停下：${what}`, at: null, instanceId: id })
+    }
     if (state === 'error') items.push({ key: `state:${id}`, text: t`${id} 出错了`, at: null, instanceId: id })
     if (state === 'risk_paused')
       items.push({ key: `state:${id}`, text: t`${id} 回撤到线，已暂停`, at: null, instanceId: id })

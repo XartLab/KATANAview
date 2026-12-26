@@ -193,7 +193,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     relax: options.relax,
     log: options.log,
   })
-  let view: EngineView = { link: 'connecting', url, snapshot: null, receivedAt: null, budgets: budgets.states() }
+  let view: EngineView = { link: 'connecting', url, snapshot: null, receivedAt: null, budgets: budgets.states(null) }
   // 等回执的：键是 `指令` 或 `指令|实例 id`（回执带同样的 cmd 和 id）。
   let waiting: { key: string; resolve: (result: CommandResult) => void }[] = []
   // 等 preview 回答的：按发出去的 id 对。
@@ -347,11 +347,19 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     for (const item of next.snapshot.instances) out[item.account] = orders.gated(item.account) ? 'before' : 'after'
     return out
   }
+  /** 断线以后留着的是末帧，额度也留末帧那份：断着时说不清下一台是哪个账户。 */
+  const budgetsOf = ({ link, snapshot }: Pick<EngineView, 'link' | 'snapshot'>) => {
+    if (link !== 'connected') return view.budgets
+    const states = budgets.states(snapshot)
+    // 人刚收紧过的，引擎这几帧报的可能还是旧数，不说没落实
+    for (const id of tightened.keys()) delete states[id]?.limitsMissing
+    return states
+  }
   const publish = (next: Omit<EngineView, 'budgets' | 'lockStop' | 'orderRejects' | 'accountGuards'>) => {
     const accountGuards = guards(next)
     view = {
       ...next,
-      budgets: budgets.states(),
+      budgets: budgetsOf(next),
       ...(lockStop ? { lockStop } : {}),
       ...(rejects.length > 0 ? { orderRejects: rejects } : {}),
       ...(accountGuards ? { accountGuards } : {}),
@@ -553,6 +561,16 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     if (orders) sendFeed(orders.backlog(parsed.data.since))
   }
 
+  /** 改单的帧没有品种：按实例和单号查原单；没有、或对应好几个品种就是不知道。 */
+  const instrumentOf = ({ instance_id, client_order_id }: EngineOrderIntent): string | undefined => {
+    const found = new Set(
+      (view.snapshot?.orders ?? [])
+        .filter((row) => row.strategyId === instance_id && row.clientOrderId === client_order_id)
+        .map((row) => row.instrumentId),
+    )
+    return found.size === 1 ? [...found][0] : undefined
+  }
+
   /** 引擎发来的下单意图：校验形状 → 查实例（用服务自己的快照和额度，不信帧里自报的）→ 交给网关 → 回 ack 或 reject。 */
   function handleOrderFrame(frame: unknown) {
     const type = (frame as { type: string }).type
@@ -579,13 +597,17 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     }
     const intent: EngineOrderIntent = parsed.data
     const found = view.snapshot?.instances.find((item) => item.id === intent.instance_id)
-    const state = view.budgets[intent.instance_id]
     const instance: EngineOrderInstance | null = found
       ? {
           id: found.id,
           account: found.account,
           // 引擎只知道 paused；服务记了回撤暂停的，对网关说 risk_paused
-          state: found.state === 'paused' && state?.riskPaused ? 'risk_paused' : found.state,
+          // 账户还没报：不知道它有没有被叫停过，网关只放行减仓和撤单
+          state: !budgets.known()
+            ? 'no_account'
+            : found.state === 'paused' && budgets.riskPaused(found.id)
+              ? 'risk_paused'
+              : found.state,
           // 单笔与持仓名义上限由引擎自己查（instance.limits），服务不再存。
           limits: null,
         }
@@ -601,6 +623,9 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         } as const)
     socket.send(JSON.stringify(reply))
     if (reply.type === 'order.reject') {
+      const quoted = intent.type === 'order.cancel' ? undefined : (intent.price ?? intent.stop_price)
+      // 只有品种没有价位的读作市价单，只有价位没有品种的对不上图：改单两样齐了才记，撤单都不记
+      const instrumentId = intent.type === 'order.submit' ? intent.instrument : quoted && instrumentOf(intent)
       rejects = [
         {
           at: now(),
@@ -608,6 +633,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           clientOrderId: reply.client_order_id,
           check: reply.check,
           reason: reply.reason,
+          ...(instrumentId ? { instrumentId } : {}),
+          ...(instrumentId && quoted ? { price: quoted } : {}),
         },
         ...rejects,
       ].slice(0, 50)
@@ -1114,6 +1141,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           maxPositionNotional: input.maxPositionNotional ?? null,
           drawdownStop: input.budget?.drawdownStop ?? null,
         },
+        launch: input.launch ?? null,
       }
       // 上一次同名的断线前没等到结果：引擎挂一个最长要 attachTimeoutMs，连着看够这么久还没有它，才算没挂上。
       const watched = framesSince === null ? 0 : now() - framesSince

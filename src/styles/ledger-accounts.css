@@ -186,3 +186,14 @@
 .kc-cash-equity > .kc-lt-note {
   margin: 0;
 }
+/* 成交核对对话框：一句结论、差异表、没收下的原因。 */
+.kc-fill-check {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.kc-fill-check p {
+  margin: 0;
+  color: var(--ink-200);
+}

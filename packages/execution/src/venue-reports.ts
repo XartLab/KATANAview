@@ -34,7 +34,10 @@ import {
   type LedgerAction,
   type LedgerResult,
   type Logger,
+  type Message,
   type Order,
+  type ReconcileRun,
+  type ReconcileRunInput,
   type Trade,
   type OrderState,
   type OrderType,
@@ -42,6 +45,7 @@ import {
   type VenueMeta,
 } from '@katanaview/ledger'
 import { clientOrderIdOf } from './client-order-id.ts'
+import { auditAction, auditFills, auditKey, lostSpan, type FillAudit } from './fill-audit.ts'
 
 /** 交易所账户的身份：provider 与 ref 一起认账户（external）。 */
 export type ExchangeIdentity = {
@@ -111,6 +115,8 @@ export type VenueSnapshot = {
   positions: ReportedPosition[]
   /** 还有仓、但缺规格算不出数量的品种：不能当成空仓去补齐，只标不符。 */
   unsized?: readonly string[]
+  /** 有认不出品种的仓位：这一份不能用来判断哪个品种是零。 */
+  positionsUnsure?: true
   /** 账户层级的原值（OKX acctLv）；没读到是 null / 不给。 */
   level?: string | null
   /** 交易所报来的余额与权益；这一次没拿到是 null（台账里上一份留着）。 */
@@ -122,6 +128,8 @@ export type VenueSnapshot = {
    * 交易所账户不给，对不上只标出来等人看。
    */
   realign?: boolean
+  /** 这一轮读到的成交和读的范围：给了就在写完以后逐笔核对，结论记成一条对账记录（只记，不改成交）。 */
+  audit?: FillAudit
   at: number
 }
 
@@ -147,6 +155,10 @@ export type VenueIncrement = {
   hedge: boolean
   /** 余额推送：带上现在全部的余额（合并后的），不是只有变了的币种。 */
   balances?: ReportedBalances | null
+  /** 持仓推送：带上现在全部的持仓，没列出来的就是零。unsized、positionsUnsure 同 VenueSnapshot，跟着它一起给。 */
+  positions?: readonly ReportedPosition[]
+  unsized?: readonly string[]
+  positionsUnsure?: true
 }
 
 export type VenueOutcome = {
@@ -175,6 +187,9 @@ export function planReconcile(
   if (!price || !parseDec(price)?.gt(0)) return null
   return { side: delta.gt(0) ? 'buy' : 'sell', qty: canon(delta.abs()), price }
 }
+
+/** 成交核对的记录每个账户留几条：界面只用最新一条，多留的给排查用；对账记录全台账共用一个上限，不能让它一直攒。 */
+const AUDITS_KEEP = 20
 
 export type VenueReportsDeps = {
   ledger: Ledger
@@ -269,6 +284,9 @@ export function createVenueReports(deps: VenueReportsDeps) {
     if (key) legClaims.set(key, leg.id)
     return leg
   }
+
+  /** 这个账户的成交已核全到哪一刻；还没核全过、台账里没有这个账户是 null。 */
+  const checkedTo = (identity: ExchangeIdentity): number | null => findAccount(identity)?.venue?.checkedTo ?? null
 
   /**
    * 这批回报里还要问交易所「触发的是止盈还是止损」的算法单客户端号（括号单共用的那个）：触发出来的单认到的是成对的括号单子单，
@@ -385,6 +403,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
           ? findAccount(identity)
           : ensureAccount(identity, hedge, at)
       if (!found) return
+      if (state === 'disconnected') holding.delete(found.id)
       const account = state === 'connected' ? syncMode(found, hedge) : found
       const venue = venueOf(account)
       const nextHedge = state === 'connected' ? hedge : venue.hedge
@@ -399,12 +418,18 @@ export function createVenueReports(deps: VenueReportsDeps) {
     deps.transaction(() => {
       const at = deps.now()
       for (const account of accounts())
-        if (
-          (!provider || account.external?.provider === provider) &&
-          account.venue &&
-          account.venue.link !== 'disconnected'
-        )
-          setVenue(account, { ...account.venue, link: 'disconnected', linkAt: at })
+        if ((!provider || account.external?.provider === provider) && account.venue) {
+          const venue = account.venue
+          const live = venue.link !== 'disconnected'
+          // 趁 linkAt 还没被这次启动盖掉，先把旧账户的起点定下来（只有 OKX 核对成交）
+          const legacy = account.external?.provider === 'okx' && isLegacy(venue)
+          if (live || legacy)
+            setVenue(account, {
+              ...venue,
+              ...(live ? { link: 'disconnected' as const, linkAt: at } : {}),
+              ...(legacy ? { managedFrom: managedSince(account, venue) } : {}),
+            })
+        }
     })
     deps.changed()
   }
@@ -542,7 +567,11 @@ export function createVenueReports(deps: VenueReportsDeps) {
 
   // ---- 成交 ----
 
-  function writeFills(account: Account, reported: readonly ReportedFill[]): { written: number; dropped: number } {
+  function writeFills(
+    account: Account,
+    reported: readonly ReportedFill[],
+  ): { written: number; dropped: number; rejected: Map<string, Message> } {
+    const rejected = new Map<string, Message>()
     const orderIds = new Map<string, string>()
     const clientIds = new Map<string, string>()
     const all = ordersOf(account.id)
@@ -594,10 +623,11 @@ export function createVenueReports(deps: VenueReportsDeps) {
       // 重复的成交（同一个成交号再报一次）台账回「全部是重复的」且 ok；真的写不进去才算丢
       if (!result.ok) {
         dropped += 1
+        if (result.message) rejected.set(auditKey(item), result.message)
         log.warn('execution', `交易所的成交没写进台账：${messageText(result.message)}`)
       } else if ((result.added ?? 0) > 0) written += 1
     }
-    return { written, dropped }
+    return { written, dropped, rejected }
   }
 
   // ---- 持仓对齐 ----
@@ -724,6 +754,71 @@ export function createVenueReports(deps: VenueReportsDeps) {
     return venue.balances ? { balances: venue.balances } : {}
   }
 
+  /** 这个账户的成交核对记录，新的在前。 */
+  const auditsOf = (account: string): ReconcileRun[] =>
+    (ledger.queryAll({ kind: 'reconcileRuns', account, order: 'desc' }) as ReconcileRun[]).filter(
+      (run) => run.layer === 'trades',
+    )
+
+  /** 交易所现在报着仓位的合约，一个账户一份：连上以后的快照给一整份，之后跟着持仓推送换；断开就没有了。null 是这份里有认不出品种的。 */
+  const holding = new Map<string, { sized: ReadonlySet<string>; unsized: ReadonlySet<string> } | null>()
+  const hold = (account: Account, data: Pick<VenueIncrement, 'positions' | 'unsized' | 'positionsUnsure'>) =>
+    holding.set(
+      account.id,
+      data.positionsUnsure
+        ? null
+        : {
+            sized: new Set(data.positions?.filter((item) => !dec(item.qty).isZero()).map((item) => item.instrument)),
+            unsized: new Set(data.unsized),
+          },
+    )
+  /** 这次连上以后，交易所报的这个合约的仓位：zero 是零；held 有；unsure 说不准（有但算不出数量，或有认不出品种的）；没报过是 null。 */
+  function exchangePosition(accountId: string, instrument: string): 'zero' | 'held' | 'unsure' | null {
+    const now = holding.get(accountId)
+    if (now === undefined) return null
+    if (now === null || now.unsized.has(instrument)) return 'unsure'
+    return now.sized.has(instrument) ? 'held' : 'zero'
+  }
+
+  /**
+   * 旧版同步过、没记「从哪一刻开始管」的账户，缺口从哪里算起：最近一笔从交易所收来的成交；没有就是最近一次断开（上次异常停机没记断开的，
+   * 从连上那一刻算）；都没有就从建账户算。往早里算，宁可多写一段没核。
+   */
+  function managedSince(account: Account, venue: VenueMeta): number {
+    const trades = ledger.queryAll({ kind: 'trades', account: account.id }) as Trade[]
+    const last = trades.reduce((most, item) => (item.kind === 'fill' ? Math.max(most, item.time) : most), 0)
+    return last || venue.linkAt || account.createdAt
+  }
+  const isLegacy = (venue: VenueMeta) =>
+    venue.baselined && venue.managedFrom === undefined && venue.checkedTo === undefined
+
+  /** 期初仓位推断在哪一刻：这一刻和更早的成交已经算在里面。第一次同步定下来，以后不变；没有这条界线是 0。 */
+  function baseOf(account: Account, venue: VenueMeta, audit: FillAudit | undefined): number | undefined {
+    if (venue.baseAt !== undefined || !audit) return venue.baseAt
+    // 读到的最早那一毫秒可能还有几笔没读到，整个算进期初
+    if (!venue.baselined) return audit.gaps.some((gap) => gap.kind === 'truncated') ? audit.from - 1 : 0
+    // 以前同步的账户没记过：台账里最早那笔就是当时读到的头，只查这一次
+    const times = (ledger.queryAll({ kind: 'trades', account: account.id }) as Trade[]).map((trade) => trade.time)
+    return times.reduce((least, time) => Math.min(least, time), times[0] ?? 0)
+  }
+
+  /** 写下这一轮的核对结果；读全了（有没有差异都算）才把「已核全到」往前推。 */
+  function writeAudit(identity: ExchangeIdentity, audit: FillAudit, run: ReconcileRunInput, past: ReconcileRun[]) {
+    const account = findAccount(identity)
+    if (!account) return
+    // 写着哪一段再也核不了的留着：每 3 天最多一条，攒不起来
+    const old = past.slice(AUDITS_KEEP - 1).filter((item) => !lostSpan(item))
+    if (old.length > 0) write({ type: 'reconcile.delete', ids: old.map((item) => item.id) })
+    const result = write(auditAction(account.id, run))
+    if (!result.ok) return log.warn('execution', `核对结果没写进台账：${messageText(result.message)}`)
+    const venue = venueOf(account)
+    const lost = lostSpan(run)
+    // 除了再也核不了的那段，别的都核全了；没核全但有那一段时，推到那段的末尾，只写这一次
+    const whole = (run.gaps ?? []).every((gap) => gap === lost)
+    const next = whole ? audit.mark : (lost?.to ?? 0)
+    if (next > (venue.checkedTo ?? 0)) setVenue(account, { ...venue, checkedTo: next })
+  }
+
   // ---- 对外 ----
 
   /** 整体快照（连上、重连对账后）：委托、成交、持仓对齐一起写，一个事务。 */
@@ -755,19 +850,39 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (!ensured) return
       const account = syncMode(ensured, data.hedge)
       const venue = venueOf(account)
+      const managedFrom =
+        venue.managedFrom ??
+        (!venue.baselined
+          ? (data.audit?.mark ?? data.at)
+          : data.audit && isLegacy(venue)
+            ? managedSince(account, venue)
+            : undefined)
+      hold(account, data)
+      // 第一次同步有合约成交读不出来：它可能已经在交易所的仓位里，这时补期初，读出来以后就算了两遍。等读得出那一轮再定
+      const deferred = !venue.baselined && data.audit?.openingUnsure === true
+      const baseAt = deferred ? undefined : baseOf(account, venue, data.audit)
+      const reported = data.fills.filter((fill) => fill.time > (baseAt ?? 0))
       const orders = writeOrders(account, data.orders)
       outcome.orders = orders.written
       outcome.dropped += orders.dropped
       let mismatch = venue.mismatch
+      let rejected: ReadonlyMap<string, Message> = new Map()
+      let added = 0
       if (!data.hedge) {
-        const fills = writeFills(account, data.fills)
+        const fills = writeFills(account, reported)
+        rejected = fills.rejected
+        added = fills.written
         outcome.fills = fills.written
         outcome.dropped += fills.dropped
-        const earliest = data.fills.reduce((least, item) => Math.min(least, item.time), data.at)
+        const earliest = reported.reduce((least, item) => Math.min(least, item.time), data.at)
         const aligned = align(
           account,
           data.positions,
-          !venue.baselined ? 'first' : data.realign && identity.provider === 'engine' ? 'realign' : 'check',
+          !venue.baselined && !deferred
+            ? 'first'
+            : data.realign && identity.provider === 'engine'
+              ? 'realign'
+              : 'check',
           data.at,
           earliest,
           data.unsized ?? [],
@@ -779,14 +894,38 @@ export function createVenueReports(deps: VenueReportsDeps) {
       setVenue(fresh, {
         link: 'connected',
         linkAt: venue.link === 'connected' ? venue.linkAt : data.at,
-        baselined: venue.baselined || !data.hedge,
+        baselined: venue.baselined || (!data.hedge && !deferred),
         hedge: data.hedge,
         mismatch,
         ...balancesOf(venue, data.balances, data.at),
         ...(data.level ? { level: data.level } : venue.level ? { level: venue.level } : {}),
+        ...(venue.checkedTo === undefined ? {} : { checkedTo: venue.checkedTo }),
+        // 双向持仓不写期初，等换回单向、真同步那一次再定
+        ...(baseAt === undefined || data.hedge ? {} : { baseAt }),
+        ...(managedFrom === undefined || data.hedge ? {} : { managedFrom }),
       })
       siblings.push(...closeSiblings(fresh))
       prune(fresh)
+      if (data.audit) {
+        const past = auditsOf(account.id)
+        writeAudit(
+          identity,
+          data.audit,
+          auditFills(data.audit, {
+            trade: (instrument, execId) => ledger.tradeByExec(account.id, instrument, execId),
+            rejected,
+            known: (instrument) => deps.ensureSpec(instrument) !== null,
+            hedge: data.hedge,
+            checkedTo: venue.checkedTo ?? (venue.baselined ? managedFrom : venue.managedFrom) ?? null,
+            first: !venue.baselined && !deferred,
+            baseAt: baseAt ?? 0,
+            previous: past[0]?.diffs ?? [],
+            added,
+            at: data.at,
+          }),
+          past,
+        )
+      }
       outcome.ok = true
     })
     deps.changed()
@@ -849,6 +988,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (!account) return
       const orders = writeOrders(account, data.orders)
       writeAlgos(account, data.algos ?? [])
+      if (data.positions) hold(account, data)
       outcome.orders = orders.written
       outcome.dropped += orders.dropped
       if (!data.hedge) {
@@ -872,7 +1012,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
   /** 认腿缓存里现在有几条（测试看收尾时清没清）。 */
   const cacheSize = () => ({ sides: sides.size, legClaims: legClaims.size })
 
-  return { link, startup, snapshot, update, unresolvedSides, cacheSize }
+  return { link, startup, snapshot, update, checkedTo, exchangePosition, unresolvedSides, cacheSize }
 }
 
 export type VenueReports = ReturnType<typeof createVenueReports>

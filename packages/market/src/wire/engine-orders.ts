@@ -178,6 +178,9 @@ export type EngineOrderRejectRecord = {
   clientOrderId: string
   check: EngineOrderCheck
   reason: string
+  /** 被拒的下单帧自己带的品种和价位（限价取 price，止损取 stop_price），市价单没有价位。改单的帧没有品种，改了价位的从快照里查原单补上；查不到、没改价位和撤单的两样都不带。 */
+  instrumentId?: string
+  price?: string
 }
 
 /** 引擎单的拦截发生在下单前（经网关）还是事后（专用账户模式，服务只能看快照）。 */

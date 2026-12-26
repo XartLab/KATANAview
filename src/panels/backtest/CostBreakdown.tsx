@@ -4,7 +4,7 @@ import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { bpText as bp, costBins, placeOf, toPercent, valueAt, type CostBin } from './cost-model'
-import { money, signed } from './number-text'
+import { money, signed } from '../kit/number-text'
 import type { CostLever } from './use-cost-lever'
 import '../../styles/cost-lever.css'
 
