@@ -338,11 +338,13 @@ export function createVenueExits(deps: VenueExitsDeps) {
     const open = orderOf(task.openId!)
     const account = deps.accountOf(task.accountId)
     if (!open || !account || !isLive(open)) return finish(task)
-    const halt = (why: string) => {
-      drop(open.id, `仓位已平，没有反向开仓：${why}`)
+    const halt = (why: string, was = '仓位已平') => {
+      drop(open.id, `${was}，没有反向开仓：${why}`)
       finish(task)
     }
-    if (!deps.heldOf(task.accountId, task.instrument).isZero()) return halt('平掉以后仓位又变了')
+    const held = deps.heldOf(task.accountId, task.instrument)
+    if (!held.isZero())
+      return halt(`别的单也成交了，现在还有${held.gt(0) ? '多' : '空'} ${canon(held.abs())}`, '平仓单成交了')
     const old = ordersOf(task.accountId).filter(
       (order) => isLive(order) && order.instrument === task.instrument && order.id !== open.id,
     )
@@ -410,7 +412,8 @@ export function createVenueExits(deps: VenueExitsDeps) {
         // 撤销的推送比撤单的回话先到：等回话说清是不是我们撤的
         else if (!known && !task.expired) left.push(...group.map(({ freed }) => freed))
         else lost = '交易所没有确认原来的卖单是我们撤掉的'
-      }
+      } else if (live.length === 0 && !group.some(({ order }) => order.state === 'filled'))
+        lost = '原来的卖单已经触发、成交了一部分，剩下的撤掉了'
     }
     // 先记下处理过了再挂：同步回报会再进来
     patch(close.id, { freed: left, ...(lost === null ? {} : { lostStop: lost }) })

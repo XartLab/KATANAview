@@ -495,11 +495,12 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   }
 
   /**
-   * 撤算法单，再去查它现在怎样，以查回来的为准：已经撤了、不存在的把 gone 里的单记撤销；触发了的等触发出来的单的回报；
+   * 撤算法单，再去查它现在怎样，以查回来的为准：已经撤了、不存在的把 gone 里的单记撤销；触发了的去撤触发出来的那张普通委托（止损限价触发以后还会挂着）；
    * 还挂着或查不到的报撤单失败，网关据此停下或提醒。同一项正在撤的不重复发。
    */
   const cancellingAlgos = new Set<string>()
-  async function cancelAlgo(rest: OkxTradeRest, instId: string, algoClOrdId: string, gone: () => VenueOrderChange[]) {
+  async function cancelAlgo(rest: OkxTradeRest, meta: OkxMeta, algoClOrdId: string, gone: () => VenueOrderChange[]) {
+    const { instId } = meta
     if (cancellingAlgos.has(algoClOrdId)) return
     cancellingAlgos.add(algoClOrdId)
     try {
@@ -515,7 +516,19 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         return emit(outcome.kind === 'ok' ? { orders, cancelFailed: failed(false) } : { cancelFailed: failed(false) })
       if (found.data?.state === 'canceled' && outcome.kind !== 'rejected') return emit({ orders, cancelConfirmed: ids })
       if (found.data === null || found.data.state === 'canceled') return emit({ orders, cancelFailed: failed(false) })
-      if (isOpen(found.data)) emit({ cancelFailed: failed(true) })
+      if (isOpen(found.data)) return emit({ cancelFailed: failed(true) })
+      const [ordId] = found.data.ordIdList ?? []
+      if (!ordId) return
+      // 一对里触发的是哪一张：交易所说的那一边；另一张跟着作废
+      const side = found.data.actualSide
+      const fired = ids.find((id) => (lookup.order(id)?.type === 'limit' ? 'tp' : 'sl') === side) ?? ids[0]
+      await cancelPlain(
+        rest,
+        fired,
+        { instId, ordId },
+        meta,
+        orders.filter((item) => item.orderId !== fired),
+      )
     } finally {
       cancellingAlgos.delete(algoClOrdId)
     }
@@ -530,6 +543,8 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     orderId: string,
     ref: { instId: string } & ({ clOrdId: string } | { ordId: string }),
     meta: OkxMeta,
+    /** 条件单触发出来的委托：同一对里没触发的那张。这种单撤掉以后不算「没触发过」，不会按原样挂回。 */
+    voided?: VenueOrderChange[],
   ) {
     const outcome = await rest.cancel(ref)
     const isOpen = (found: OkxOrderRaw) => ['working', 'partial'].includes(STATE[found.state] ?? 'canceled')
@@ -551,7 +566,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         endedAt: null,
         qty: state.filledQty,
       }))
-      return emit({ orders: [state, ...kids] })
+      return emit({ orders: [state, ...kids, ...(voided ?? [])] })
     }
     const kids = children.map((item) => ({
       orderId: item.id,
@@ -561,6 +576,11 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       endedAt: state.endedAt,
       comment: '随入场单撤销',
     }))
+    if (voided)
+      return emit({
+        orders: [state, ...voided],
+        cancelFailed: [state, ...voided].map((item) => ({ orderId: item.orderId, why: '触发以后才撤掉的' })),
+      })
     emit({
       orders: [state, ...kids],
       ...(outcome.kind === 'rejected' ? { cancelFailed: [{ orderId, why }] } : { cancelConfirmed: [orderId] }),
@@ -824,7 +844,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       const { rest } = checked.session
       if (isStandaloneStop(order) && !isAlgoChild(order)) {
         // 单独下的条件单：按我们给的 algoClOrdId 撤（POST /trade/cancel-algos，#1702）；撤成功台账里这张就标撤销
-        void cancelAlgo(rest, meta.instId, lookup.clientId(order.id), () => [
+        void cancelAlgo(rest, meta, lookup.clientId(order.id), () => [
           {
             orderId: order.id,
             state: 'canceled',
@@ -842,7 +862,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         if (order.state === 'canceled' || order.state === 'filled' || order.state === 'rejected')
           return { ok: true, pending: true }
         const pair = [order, ...siblingsOf(order)]
-        void cancelAlgo(rest, meta.instId, pairClientId(order), () =>
+        void cancelAlgo(rest, meta, pairClientId(order), () =>
           pair.map((item) => ({
             orderId: item.id,
             state: 'canceled' as const,

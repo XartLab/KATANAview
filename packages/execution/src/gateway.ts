@@ -1120,7 +1120,8 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   /** 把请求校验成可以下的单；不写任何东西。 */
-  function prepare(request: unknown): Prepared | GatewayResult {
+  /** clearing：平仓单，这个品种挂着的单检查通过以后都会先撤掉，不占额度。 */
+  function prepare(request: unknown, clearing = false): Prepared | GatewayResult {
     if (!isRecord(request))
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.orderRequestNotObject', message: '下单请求不是对象' })
     const account = accountOf(request.account)
@@ -1317,8 +1318,9 @@ export function createGateway(deps: GatewayDeps) {
         },
       )
     // 只减仓的单不跟仓位自己的止盈止损抢额度：平掉以后止盈止损才撤，成交时场所按剩下的仓位分
-    const exempt =
-      request.reduceOnly === true && !stopsFreezeBalance(account, spec)
+    const exempt = clearing
+      ? restingOn(account, spec.ref)
+      : request.reduceOnly === true && !stopsFreezeBalance(account, spec)
         ? new Set(guardsOf(account.id, spec.ref).map((order) => order.id))
         : undefined
     // A 股规则（#1697）：收单时段、申报数量、价格（涨跌停与价位）、T+1 可用数量。场所给情形、规则在 ashare-rules.ts
@@ -2160,7 +2162,11 @@ export function createGateway(deps: GatewayDeps) {
             return leg === 'long' ? held : held.negated()
           })()
         : dec(netQty(account.id, spec.ref))
-    const resting = restingSameSideQty(ordersOf(account.id), account.id, spec.ref, side)
+    // 市价平仓不跟只减仓的止损抢额度：止损没触发前不占可平量，触发时按剩下的仓位减量
+    const guards =
+      prepared.price === null && prepared.stopPrice === null ? guardsOf(account.id, spec.ref).map(({ id }) => id) : []
+    const others = ordersOf(account.id).filter(({ id }) => !guards.includes(id))
+    const resting = restingSameSideQty(others, account.id, spec.ref, side)
     if (classifyPlace({ side, qty: dec(prepared.qty), withExits: false }, net, resting) === 'reduce') return null
     return reject(
       'position',
@@ -2950,6 +2956,17 @@ export function createGateway(deps: GatewayDeps) {
         if (pending) return pending
       }
     }
+    // 模拟盘、回放的反手是一张双倍的市价单：正好成交到空仓时点平仓，把剩下的撤掉就停在空仓
+    if (!reverse && held.isZero() && !remote(account)) {
+      const rest = ordersOf(accountId).find(
+        (order) =>
+          order.instrument === instrument &&
+          order.type === 'market' &&
+          order.state === 'partial' &&
+          order.reduceOnly !== true,
+      )
+      if (rest) return cancelOrder(rest)
+    }
     if (held.isZero())
       return reject(
         'position',
@@ -3003,10 +3020,10 @@ export function createGateway(deps: GatewayDeps) {
       comment: reverse ? REVERSE_COMMENT : CLOSE_COMMENT,
       ...(reverse ? {} : { reduceOnly: true }),
     }
-    // 先撤普通挂单：挂着的卖单会占掉不能做空的品种的额度；撤单时锁、场所也都过一遍。
-    const kept = clearForClose(account, instrument)
-    const prepared = prepare(request)
+    // 先看能不能平（A 股当天买的卖不了），再撤普通挂单：平不了的话原来的止损要留着
+    const prepared = prepare(request, true)
     if (!('account' in prepared)) return prepared
+    const kept = clearForClose(account, instrument)
     // 反手的后一半要开反向仓，不是只减仓；单纯平仓只减仓（交易所场所据此发 reduceOnly）
     const sent = submitAll(
       prepared,

@@ -343,6 +343,9 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
                 triggerPx: found.triggerPx,
                 ordPx: found.orderPx,
                 ...(found.actualSide ? { actualSide: found.actualSide } : {}),
+                ordIdList: [...orders.values()]
+                  .filter((item) => (item as { algoClOrdId?: string }).algoClOrdId === found.algoClOrdId)
+                  .map((item) => item.ordId),
               },
             ])
           : ok([])

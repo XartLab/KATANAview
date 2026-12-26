@@ -725,6 +725,20 @@ describe('A 股模拟盘', () => {
     expect(env.trades()[1].fees[1]).toMatchObject({ kind: 'tax', amount: '0.525' })
   })
 
+  it('当天又买了一笔，全平被 T+1 拒：原来挂的止损还在', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    expect(env.gateway.place(buy(id, STOCK, '100'), 'ui')).toMatchObject({ ok: true })
+    env.print(STOCK, 10)
+    env.nextDay()
+    const stop = { ...sell(id, STOCK, '100'), type: 'stop' as const, stopPrice: '9.5' }
+    expect(env.gateway.place(stop, 'ui')).toMatchObject({ ok: true })
+    expect(env.gateway.place(buy(id, STOCK, '100'), 'ui')).toMatchObject({ ok: true })
+    env.print(STOCK, 10)
+    expect(env.gateway.close(id, STOCK, 'ui')).toMatchObject({ ok: false, code: 'position' })
+    expect(env.orders().filter((order) => order.state === 'working')).toMatchObject([{ stopPrice: '9.5' }])
+  })
+
   it('封在涨停价上，买单排队不成交；价格打开以后到价成交；限价单穿价才成交', async () => {
     const env = await setup()
     const id = env.open('ashare')
@@ -812,6 +826,31 @@ describe('加密模拟盘', () => {
         .filter((row) => row.qty !== '0'),
     ).toEqual([])
     expect(env.orders().filter((order) => order.state === 'working')).toEqual([])
+  })
+
+  it('反手刚好成交到空仓时点平仓：剩下的撤掉，停在空仓', async () => {
+    const env = await setup()
+    const id = env.open('crypto', '10000')
+    expect(env.gateway.place(buy(id, PERP, '3'), 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 100)
+    expect(env.gateway.reverse(id, PERP, 'ui')).toMatchObject({ ok: true })
+    env.batch(PERP, [{ price: 100, amount: 3 }])
+    expect(env.orders().at(-1)).toMatchObject({ state: 'partial', filledQty: '3' })
+    expect(env.gateway.close(id, PERP, 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 100)
+    expect(env.trades()).toHaveLength(2)
+  })
+
+  it('手挂了只减仓止损，再下只减仓市价单照样能平', async () => {
+    const env = await setup()
+    const id = env.open('crypto', '10000')
+    expect(env.gateway.place(buy(id, PERP, '3'), 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 100)
+    const reduce = { ...sell(id, PERP, '3'), reduceOnly: true }
+    expect(env.gateway.place({ ...reduce, type: 'stop', stopPrice: '95' }, 'ui')).toMatchObject({ ok: true })
+    expect(env.gateway.place(reduce, 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 90)
+    expect(env.ledger.derive().positions(id)[0]?.qty ?? '0').toBe('0')
   })
 
   it('永续：改杠杆、保证金模式记在模拟盘账户上（以前台账只许交易所 / 回放 / 实盘账户记，模拟盘被拒）', async () => {

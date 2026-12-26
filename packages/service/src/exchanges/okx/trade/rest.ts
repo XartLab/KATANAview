@@ -127,6 +127,8 @@ export type OkxAlgoRaw = {
    * 真实响应里随单挂的止盈止损触发后是否带它、没触发时是不是空串，待模拟盘核对。
    */
   actualSide?: string
+  /** 触发以后生成的普通委托（OKX v5 GET /trade/order-algo 的 ordIdList）。 */
+  ordIdList?: string[]
 }
 
 export type OkxAck = { ordId: string; clOrdId: string }
