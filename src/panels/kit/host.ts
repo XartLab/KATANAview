@@ -216,6 +216,8 @@ export type PanelHost = {
   alertAction: (action: AlertAction) => Promise<ActionResult>
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
+  /** 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种并停在 at 那一刻（没有图就开一张）；结果的 id 是那张图。 */
+  showAlertOnChart: (symbol: string, at: number) => ActionResult
   openStrategyRun?: (draft: StrategyRunDraft) => ActionResult
   /** 回到启动时记下的那份回测报告；图上已经不是那份了回失败，什么都不动。 */
   openReport?: (report: ReportRef) => ActionResult

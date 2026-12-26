@@ -36,7 +36,7 @@ it('价格提醒用交互表读服务镜像，保留联动、操作和未判定�
   const html = render()
   expect(html).toContain('role="grid"')
   expect(html).toContain('data-row="price-1"')
-  expect(html).toContain('在联动的图上打开 SIM1USDT-PERP.SIM')
+  expect(html).toContain('看图 SIM1USDT-PERP.SIM')
   expect(html).toContain('暂时没法判断')
   for (const operation of ['停止', '编辑', '删除']) expect(html).toContain(`${operation}：SIM1`)
   alertMirror.store.setState((state) => ({ ...state, link: 'offline' }))

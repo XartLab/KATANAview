@@ -108,11 +108,6 @@ msgid "在 Smart Tape 工具条的「提醒」里添加，这里统一开关。"
 msgstr "Add them from the Alerts menu in the Smart Tape toolbar; switch them on and off here."
 
 #: src/panels/alerts/AlertsBody.tsx
-msgctxt "tooltip"
-msgid "在联动的图上打开 {symbol}"
-msgstr "Open {symbol} in the linked chart"
-
-#: src/panels/alerts/AlertsBody.tsx
 msgid "导出 CSV"
 msgstr "Export CSV"
 
@@ -237,13 +232,13 @@ msgstr "Clear log"
 #. placeholder {0}: alert.symbol
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "tooltip"
-msgid "点一下在联动的图上打开 {0}，双击编辑"
-msgstr "Click to open {0} in the linked chart, double-click to edit"
+msgid "点一下看图 {0}，双击编辑"
+msgstr "Click to show the {0} chart, double-click to edit"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "tooltip"
-msgid "点一下在联动的图上打开 {symbol}"
-msgstr "Click to open {symbol} in the linked chart"
+msgid "点一下看图 {symbol}"
+msgstr "Click to show the {symbol} chart"
 
 #: src/panels/alerts/AlertsBody.tsx
 #: src/panels/alerts/spec.tsx
@@ -266,6 +261,15 @@ msgstr "Judged by the local service; fires even when the page is closed."
 #: src/panels/alerts/AlertsBody.tsx
 msgid "看全部"
 msgstr "Show all"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "看图"
+msgstr "Show chart"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "tooltip"
+msgid "看图 {symbol}"
+msgstr "Show the {symbol} chart"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "磁带"
