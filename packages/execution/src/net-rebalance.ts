@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dec } from '@katanaview/ledger'
 import { at } from './at.ts'
-import type { StrategyBar, StrategyFill, StrategyResult, StrategySettings, StrategyTrade } from './strategy-sim.ts'
+import type {
+  StrategyBar,
+  StrategyFill,
+  StrategyIntentInput,
+  StrategyResult,
+  StrategySettings,
+  StrategyTrade,
+} from './strategy-sim.ts'
 
 // 同向调仓按净变化量算（#1105，决策记录 0065）。脚本接口只有进和平，动量策略调仓只能写成「全平再全开」，simulateStrategy 照做，
 // 两腿都收手续费和滑点；引擎按仓位差下单，只收差的那部分。这里在模拟成交之后改账，不动撮合：
-//  N1. 前一笔由信号平掉，同一根 K 线上同一个信号又同方向进场，就是调仓。两腿重叠的数量没有成交，只留差的那部分，原价、原费率。
+//  N1. 前一笔由信号平掉，还没平完就下了同一个信号、同方向的进场单，就是调仓。两腿重叠的数量没有成交，只留差的那部分，原价、原费率。
 //  N2. 接起来的几笔并成一笔：从空仓进场到全部平掉才算一笔平仓；均价按实际买进、卖出的量算，数量是一共进场的量。
 //  N3. 反手、换了信号、止损止盈和到期出场不并；没有调仓时原样交回同一份结果。
 //  N4. A 股不做：有最低佣金、印花税和 T+1，差额成交不是这么算的。
@@ -20,15 +27,25 @@ export function netRebalance(
   bars: readonly StrategyBar[],
   result: StrategyResult,
   settings: StrategySettings,
+  intents: readonly StrategyIntentInput[],
 ): StrategyResult {
   if (settings.ashare) return result
   const { trades } = result
+  // 每笔的进场单是哪根 K 线收盘下的：成交前最近的那个进场信号。量不够时，成交会比下单晚好几根。
+  const entered = intents.filter((intent) => intent.kind === 'entry')
+  let seen = 0
+  const orderedAt = trades.map((trade) => {
+    let bar = Number.POSITIVE_INFINITY
+    while (seen < entered.length && at(entered, seen).bar < trade.entryBar) bar = at(entered, seen++).bar
+    return bar
+  })
   const joined = trades.map((trade, index) => {
     const before = trades[index - 1]
     return (
       before !== undefined &&
       before.exitReason === 'signal' &&
-      before.exitBar === trade.entryBar &&
+      before.exitBar !== null &&
+      before.exitBar > at(orderedAt, index) &&
       before.side === trade.side &&
       before.signal === trade.signal &&
       before.exitSignal === trade.signal
@@ -40,22 +57,30 @@ export function netRebalance(
   let last = -1
   const groupOf = joined.map((join) => (join ? last : ++last))
 
-  // N1：抵掉重叠的数量。前一笔最后一次出场，对后一笔第一次进场。
-  const lastExit = new Map<number, StrategyFill>()
-  const firstEntry = new Map<number, StrategyFill>()
+  // N1：抵掉重叠的数量。一张单可能分几次、跨几根成交，两边都从最后成交的往前抵，留下最先成交的那些。
+  // 减仓因此跟直接下差额那张单一样；加仓要等平完才轮到，价格是平完那一刻的，比直接下单晚一点。
+  const exits = new Map<number, StrategyFill[]>()
+  const entries = new Map<number, StrategyFill[]>()
   for (const fill of result.fills) {
-    if (fill.role === 'exit') lastExit.set(fill.trade, fill)
-    else if (!firstEntry.has(fill.trade)) firstEntry.set(fill.trade, fill)
+    const legs = fill.role === 'exit' ? exits : entries
+    legs.set(fill.trade, [...(legs.get(fill.trade) ?? []), fill])
   }
   const offset = new Map<StrategyFill, number>()
   let saved = 0
   joined.forEach((join, index) => {
-    const exit = lastExit.get(index - 1)
-    const entry = firstEntry.get(index)
-    if (!join || !exit || !entry) return
-    const both = Math.min(exit.qty, entry.qty)
-    offset.set(exit, both)
-    offset.set(entry, (offset.get(entry) ?? 0) + both)
+    if (!join) return
+    const ordered = at(orderedAt, index)
+    const legs = [(exits.get(index - 1) ?? []).filter((fill) => fill.bar > ordered), entries.get(index) ?? []]
+    const total = (leg: StrategyFill[]) => leg.reduce((sum, fill) => minus(sum, -fill.qty), 0)
+    const both = Math.min(...legs.map(total))
+    for (const leg of legs) {
+      let left = both
+      for (const fill of [...leg].reverse()) {
+        const cut = Math.min(left, fill.qty)
+        if (cut > 0) offset.set(fill, cut)
+        left = minus(left, cut)
+      }
+    }
     saved += 2 * both
   })
   const fills = result.fills.flatMap((fill) => {

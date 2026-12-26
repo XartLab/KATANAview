@@ -164,6 +164,7 @@ const NEWS: readonly {
   summary: string
   important: boolean
   codes: readonly string[]
+  subjects?: string
 }[] = [
   /* oxlint-disable katana-i18n/no-cjk-literal -- 快讯是行情数据（模拟源写中文），不是界面文案 */
   { at: [7, 30], title: '模拟快讯：隔夜外盘收盘，三大指数涨跌不一', summary: '', important: false, codes: [] },
@@ -188,6 +189,7 @@ const NEWS: readonly {
     summary: '模拟数据，不是真实的快讯正文。',
     important: true,
     codes: ['605990', '689990'],
+    subjects: '机器人',
   },
   // 重点资讯（#2712）的夹具：同一事件重发（只差标点）、换个说法再报一次、只靠关键字判重点的、涉及模拟深主板（e2e 加进自选）的。
   {
@@ -217,6 +219,7 @@ const NEWS: readonly {
     summary: '',
     important: false,
     codes: ['309790'],
+    subjects: '半导体',
   },
   {
     at: [13, 40],
@@ -276,6 +279,8 @@ function news(now: number): DatasetRow[] {
       summary: item.summary,
       important: item.important,
       symbols: symbols.map((instrument) => instrument.ref).join(','),
+      subjects: item.subjects ?? '',
+      sources: 'sim',
     })
   })
   return rows.sort((a, b) => (b.time as number) - (a.time as number))

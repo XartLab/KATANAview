@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState, type ReactNode } from 'react'
+import { sameTheme } from '@katanaview/market/cn-themes'
 import { lanesAt, placeTags, type LaneRow, type LaneStock, type ThemeLane } from '../theme-lanes-model'
+import { useRelated } from './board-focus'
 import { DayScrub } from './DayScrub'
 import { clockOfMinute, clockOfPull, DAY, useSlide } from './day-tape'
 import { labelWidth } from './label-width'
@@ -26,6 +28,8 @@ export type ThemeLanesProps = {
   day: string
   end: number
   onStock?: (code: string) => void
+  /** 看板选中的题材：它那条跑道提到最前。 */
+  picked?: string
 }
 
 /** 名字最多叠几行；「没有同伴的」票多，多给两行。 */
@@ -33,12 +37,17 @@ const LINES = 2
 const ALONE_LINES = 5
 const LINE_H = 18
 
-export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock }: ThemeLanesProps) {
+export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, picked = '' }: ThemeLanesProps) {
   const { t } = useLingui()
   const [at, setAt] = useState<number | null>(null)
   const [axis, size] = useSize<HTMLDivElement>()
   const m = Math.min(at ?? end, end)
-  const rows = useMemo(() => lanesAt(lanes, m), [lanes, m])
+  const related = useRelated()
+  const all = useMemo(() => lanesAt(lanes, m), [lanes, m])
+  const rows = useMemo(() => {
+    const mine = (row: LaneRow) => row.lane.theme !== null && sameTheme(row.lane.theme, picked)
+    return [...all.filter(mine), ...all.filter((row) => !mine(row))]
+  }, [all, picked])
   const list = useSlide(
     rows.map((row) => row.lane.theme ?? ''),
     String(at),
@@ -50,7 +59,7 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock }
   if (lanes.length === 0) return <p className="kc-tl-empty">{empty}</p>
 
   const back = m < end
-  const first = rows.find((row) => row.lane.theme !== null)
+  const first = all.find((row) => row.lane.theme !== null)
   const sealed = new Set(rows.flatMap((row) => row.sealed.map((stock) => stock.code))).size
   const tierText = (stock: LaneStock) => (stock.streak > 1 ? t`${stock.streak} 板` : '')
   const clockOf = (stock: LaneStock) => (stock.auction ? t`竞价` : clockOfMinute(stock.minute))
@@ -95,6 +104,7 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock }
             <button
               key={stock.code}
               type="button"
+              {...related.mark(stock.code)}
               className="kc-tl-tag"
               data-lead={(row.leader === stock && theme !== null) || undefined}
               data-open={stock.opens > 0 || undefined}

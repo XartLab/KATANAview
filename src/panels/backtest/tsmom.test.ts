@@ -37,18 +37,22 @@ describe('时间序列动量', () => {
     expect(isOutdatedTsmom(run, chart, instrument)).toBe(false)
     expect(isOutdatedTsmom(run, withScript(old), instrument)).toBe(true)
     expect(tsmomHandoff(run, withScript(old), instrument)).toBeNull()
+    // 小时线、日线上的旧脚本不能启动，回测也是错的，一样提示。
+    const hourly = { ...withScript(old), config: { ...withScript(old).config, settings: { timeframe: 'H1' } } }
+    expect(isOutdatedTsmom(run, hourly, instrument)).toBe(true)
     expect(isOutdatedTsmom({ ...run, title: 'MA cross' }, withScript(old), instrument)).toBe(false)
   })
 
-  it('编译并逐根跑实际回测脚本，两期样本波动按引擎的 365 年化，跌或平时平仓', async () => {
+  it('编译并逐根跑实际回测脚本，波动按 K 线周期年化，跌或平时平仓', async () => {
     const parsed = parseScript(script)
     if (!parsed.ok) throw new Error(parsed.problems.join(' '))
     expect(parsed.definition.strategy?.initial_capital).toBe(1000)
     const compiled = await compileScript(parsed.definition.source)
     if (!compiled.ok) throw new Error(compiled.error)
-    const runBars = (closes: number[], inputs = [1, 2, 0.2, 1]) => {
+    const DAY = 86_400_000
+    const runBars = (closes: number[], inputs = [1, 2, 0.2, 1], timeOf = (i: number) => i * DAY) => {
       const packed = new Float64Array(closes.length * BAR_FIELDS)
-      closes.forEach((p, i) => packed.set([i * 60_000, p, p, p, p, 1], i * BAR_FIELDS))
+      closes.forEach((p, i) => packed.set([timeOf(i), p, p, p, p, 1], i * BAR_FIELDS))
       return runScript(compiled.module, packed, 1, Float64Array.from(inputs)).intents
     }
     const vol = Math.log(1.1) * Math.sqrt(365 / 2)
@@ -67,6 +71,14 @@ describe('时间序列动量', () => {
       { bar: 3, kind: 'close', signal: 0 },
       { bar: 3, kind: 'entry', signal: 0, direction: 1, qty: 8.2644 },
     ])
+    // 1 分钟一年 525600 根，同样的涨跌年化出来大 √1440 倍，仓位小同样倍数；中间缺几根，周期照样认得出。
+    const minute = Math.log(1.1) * Math.sqrt(525_600 / 2)
+    const small = Math.floor(((1000 * 0.2) / minute / 110) * 1e4) / 1e4
+    for (const at of [0, 1, 2])
+      expect(
+        runBars([100, 100, 110], undefined, (i) => (i + (i > at ? 0 : -5)) * 60_000),
+        `第 ${at} 根后缺 5 根`,
+      ).toEqual([{ bar: 2, kind: 'entry', signal: 0, direction: 1, qty: small }])
     // 看三根、波动窗口三根：前三根不动；第 3 根收盘比第 0 根高，仓位按三个对数收益的样本标准差定。
     const returns = [Math.log(1.02), Math.log(101 / 102), Math.log(105 / 101)]
     const mean = (returns[0]! + returns[1]! + returns[2]!) / 3
@@ -87,19 +99,20 @@ describe('时间序列动量', () => {
     if (!parsed.ok) throw new Error(parsed.problems.join(' '))
     const compiled = await compileScript(parsed.definition.source)
     if (!compiled.ok) throw new Error(compiled.error)
-    const packed = new Float64Array(engine.closes.length * BAR_FIELDS)
-    engine.closes.forEach((p, i) => packed.set([i * 60_000, p, p, p, p, 1], i * BAR_FIELDS))
-    // 默认参数和几组调过的都对：参数优化挑出来的也能启动（#1105）。
-    const sets = [{ params: {}, lots: engine.lots }, ...engine.tuned]
-    expect(sets.length).toBeGreaterThan(3)
-    for (const { params, lots } of sets) {
-      const { lookback, vol_window, vol_target, max_leverage } = { ...engine.params, ...params }
+    // 默认参数和几组调过的（#1105），各在 1 分钟、1 小时、日线上对（#3220）。
+    const steps: Record<string, number> = { MINUTE: 60_000, HOUR: 3_600_000, DAY: 86_400_000 }
+    expect(new Set(engine.runs.map((item) => item.params.bar)).size).toBe(3)
+    for (const { params, lots } of engine.runs) {
+      const { bar, lookback, vol_window, vol_target, max_leverage } = { ...engine.params, ...params }
+      const step = steps[bar.split('-')[1]!]!
+      const packed = new Float64Array(engine.closes.length * BAR_FIELDS)
+      engine.closes.forEach((p, i) => packed.set([i * step, p, p, p, p, 1], i * BAR_FIELDS))
       const inputs = [lookback, vol_window, Number(vol_target), Number(max_leverage)]
       const held = engine.closes.map(() => 0)
       for (const intent of runScript(compiled.module, packed, 1, Float64Array.from(inputs)).intents)
         held.fill(intent.kind === 'entry' ? (intent.qty ?? Number.NaN) : 0, intent.bar)
       expect(held.some((lot) => lot > 0)).toBe(true)
-      expect(held, JSON.stringify(params)).toEqual(lots.map(Number))
+      expect(held, JSON.stringify(params)).toEqual(lots.split(' ').map(Number))
     }
   })
 
@@ -118,7 +131,7 @@ describe('时间序列动量', () => {
   it('匹配完整脚本、图表、周期与成功报告才交给运行中心，带上研究本金', () => {
     const handoff = tsmomHandoff(run, chart, instrument)
     expect(handoff).toEqual({
-      checked: { version: engine.version, declared: engine.declared },
+      checked: { version: engine.version, declared: engine.declared, versions: engine.versions },
       strategyId: 'crypto_tsmom',
       instrumentId: 'BTC-USDT-SWAP.OKX',
       symbol: 'BTCUSDT-PERP.OKX',

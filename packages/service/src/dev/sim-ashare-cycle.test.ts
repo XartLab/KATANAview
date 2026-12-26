@@ -68,6 +68,9 @@ describe.skipIf(!built)('模拟行情的情绪周期、主线、异动边缘', (
     expect(members.rows.length).toBeGreaterThan(0)
     for (const row of members.rows) expect(Object.keys(row).sort()).toEqual(names(CN_THEME_MEMBERS.fields))
     expect((await querySimCnCycle(clock, 'cn.themeMembers', {})).rows).toEqual([])
+    await expect(querySimCnCycle(clock, 'cn.themeMembers', { board: '没有的板块' })).rejects.toMatchObject({
+      code: 'invalid_request',
+    })
   })
 
   it('异动边缘：最多 200 行、按接近度从高到低，每行字段齐', async () => {

@@ -15,6 +15,10 @@ msgstr ", {share} of turnover"
 msgid "，缺 {gaps} 分钟"
 msgstr ", {gaps} minutes missing"
 
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "；"
+msgstr "; "
+
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/BriefSentence.tsx
 #: src/panels/analysis/CheckForm.tsx
@@ -71,6 +75,23 @@ msgstr "fetched {0}"
 msgid "{0} 句没显示"
 msgstr "{0} sentences not shown"
 
+#. placeholder {0}: chip.priced
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "{0} 只涨停票平均"
+msgstr "avg of {0} limit-up stocks"
+
+#. placeholder {0}: count.total
+#. placeholder {1}: count.kept
+#: src/panels/analysis/theme-text.ts
+msgid "{0} 只里 {1} 只是「{name}」的，亮着；其余变暗"
+msgstr "{1} of {0} are “{name}” stocks and stay lit; the rest are dimmed"
+
+#. placeholder {0}: count.total
+#. placeholder {1}: count.kept
+#: src/panels/analysis/theme-text.ts
+msgid "{0} 只里 {1} 只是「{name}」的，现在列出来的里没有，都变暗了"
+msgstr "{1} of {0} are “{name}” stocks, but none is listed right now; all are dimmed"
+
 #. placeholder {0}: names[item.symbol]
 #. placeholder {0}: names[single.symbol]
 #: src/panels/analysis/RecapPeriodsStrip.tsx
@@ -92,6 +113,17 @@ msgstr ""
 #: src/panels/analysis/NextDayBody.tsx
 msgid "{0} 条草稿 · {1} · 未生效"
 msgstr ""
+
+#. placeholder {0}: count.total
+#. placeholder {1}: count.kept
+#: src/panels/analysis/theme-text.ts
+msgid "{0} 条里 {1} 条跟「{name}」有关，排在前面，其余变暗"
+msgstr "{1} of {0} items are about “{name}” and come first; the rest are dimmed"
+
+#. placeholder {0}: count.total
+#: src/panels/analysis/theme-text.ts
+msgid "{0} 条里没有提到「{name}」的，都变暗了"
+msgstr "None of the {0} items mentions “{name}”; all are dimmed"
 
 #. placeholder {0}: row.count
 #: src/panels/analysis/MonitorTile.tsx
@@ -115,6 +147,23 @@ msgstr ""
 msgid "{0} 起，最近一次 {1}，共 {2} 次"
 msgstr "{0} onward, latest {1}, {2} times"
 
+#. placeholder {0}: chip.name
+#. placeholder {1}: chip.priced
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "{0}：没对上腾讯的板块，这是认得出的 {1} 只平均（含昨天涨停、今天没封住的）"
+msgstr "{0}: no matching Tencent board; average of the {1} stocks we can place, including yesterday’s limit-ups that did not hold today"
+
+#. placeholder {0}: chip.name
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "{0}：涨跌还没取到"
+msgstr "{0}: no change yet"
+
+#. placeholder {0}: chip.name
+#. placeholder {1}: move.text
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "{0}：腾讯同名板块 {1}"
+msgstr "{0}: Tencent board of the same name, {1}"
+
 #. placeholder {0}: board.name
 #. placeholder {0}: item.name
 #. placeholder {1}: typeName(board.type)
@@ -134,6 +183,22 @@ msgstr "{0} "
 msgid "{0}里 {1} 的"
 msgstr "{0}, row {1}, "
 
+#: src/panels/analysis/theme-text.ts
+msgid "{board}，涨停原因写了它的 {named} 只（{extra} 只不在成分里）"
+msgstr "{board}, plus {named} with it in their limit-up reasons ({extra} not in the board)"
+
+#: src/panels/analysis/theme-text.ts
+msgid "{board}，涨停原因写了它的 {named} 只都在里面"
+msgstr "{board}; all {named} with it in their limit-up reasons are among them"
+
+#: src/panels/analysis/theme-text.ts
+msgid "{board}；涨停原因没取全，写了它的可能漏"
+msgstr "{board}; limit-up reasons are incomplete, so some stocks may be missing"
+
+#: src/panels/analysis/theme-text.ts
+msgid "{board}；这两天没有票的涨停原因写它"
+msgstr "{board}; no limit-up reason names it on these two days"
+
 #: src/panels/analysis/NextDayBody.tsx
 msgid "{date} 收盘定稿（15:05）后判。"
 msgstr ""
@@ -146,10 +211,57 @@ msgstr ""
 msgid "{date} 还没有验证条件"
 msgstr ""
 
+#: src/panels/analysis/StockRail.tsx
+msgid "{label}。{latest}"
+msgstr "{label}. {latest}"
+
+#. placeholder {0}: focus.missing
+#: src/panels/analysis/theme-text.ts
+msgid "{listed}（还缺 {0} 只没给）"
+msgstr "{listed} ({0} more not returned)"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "{name} 的分时，跟{indexName}比"
+msgstr "{name} intraday, against {indexName}"
+
+#. placeholder {0}: candles.length
+#: src/panels/analysis/StockRail.tsx
+msgid "{name} 近 {0} 根日 K"
+msgstr "{name}, last {0} daily candles"
+
 #: src/panels/analysis/ViewSwitch.tsx
 #: src/panels/analysis/ViewTool.tsx
 msgid "{name}（默认）"
 msgstr "{name} (default)"
+
+#. placeholder {0}: clock(stopped.at)
+#. placeholder {1}: stopped.reason
+#: src/panels/analysis/theme-text.ts
+msgid "{name}停在 {0}，之后没取到：{1}"
+msgstr "{name} stopped at {0}, later requests failed: {1}"
+
+#. placeholder {0}: table.reason
+#: src/panels/analysis/theme-text.ts
+msgid "{name}没取到：{0}"
+msgstr "{name} unavailable: {0}"
+
+#: src/panels/analysis/theme-text.ts
+msgid "{name}缺 {missing} 只"
+msgstr "{name} missing {missing} stocks"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "{opens} 次"
+msgstr "{opens}×"
+
+#. placeholder {0}: window.days
+#. placeholder {1}: window.boards
+#: src/panels/analysis/StockRail.tsx
+msgid "{streak} 板（{0} 天 {1} 板）"
+msgstr "{streak} in a row ({1} in {0} days)"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "{streak} 连板"
+msgstr "{streak} in a row"
 
 #. placeholder {0}: period.start?.clock ?? '—'
 #. placeholder {1}: period.end?.clock ?? '—'
@@ -164,6 +276,15 @@ msgstr "{title} minute detail"
 #: src/panels/analysis/MonitorTile.tsx
 msgid "{when}。板块异动不换联动品种"
 msgstr "{when}. Sector moves do not change the linked symbol"
+
+#. placeholder {0}: reasonOf(focus.lost)
+#: src/panels/analysis/theme-text.ts
+msgid "{why}；腾讯板块没取到：{0}"
+msgstr "{why}; Tencent board not available: {0}"
+
+#: src/panels/analysis/theme-text.ts
+msgid "{why}；腾讯板块里没有同名的"
+msgstr "{why}; Tencent has no board with this name"
 
 #. placeholder {0}: item.text
 #. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(t({ message: '；', context: '原因之间的分隔符' }))
@@ -308,6 +429,10 @@ msgstr "Trade date"
 msgid "交易日回到最近一个"
 msgstr "Back to the latest trade date"
 
+#: src/panels/analysis/theme-text.ts
+msgid "亮着的是「{name}」，别的变暗"
+msgstr "“{name}” is highlighted, the rest are dimmed"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "亿"
 msgstr "×100M"
@@ -378,6 +503,10 @@ msgstr "The day total turnover is missing (no 15:00 point), so no share"
 msgid "全市场"
 msgstr "Whole market "
 
+#: src/panels/analysis/BoardTile.tsx
+msgid "全市场的数"
+msgstr "Whole market"
+
 #: src/panels/analysis/SectorTool.tsx
 msgid "全部"
 msgstr "All"
@@ -397,6 +526,10 @@ msgstr "Close tab \"{name}\""
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "关闭组件库"
 msgstr "Close component library"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "关闭股票栏"
+msgstr "Close the stock panel"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "其他表"
@@ -418,6 +551,10 @@ msgstr "Latest"
 msgid "最高"
 msgstr "High"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "写「—」的，数据源没给"
+msgstr "“—” means the data source gave no value"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "写下"
 msgstr ""
@@ -429,6 +566,23 @@ msgstr ""
 #: src/panels/analysis/recap-periods-text.ts
 msgid "冲高回落"
 msgstr "Spike and fade"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "几板"
+msgstr "Boards"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "分时"
+msgstr "Intraday"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "分时 · {day}"
+msgstr "Intraday · {day}"
+
+#. placeholder {0}: minutes.reason
+#: src/panels/analysis/StockRail.tsx
+msgid "分时没取到：{0}"
+msgstr "Could not load intraday: {0}"
 
 #: src/panels/analysis/spec.tsx
 msgid "分析"
@@ -489,6 +643,11 @@ msgstr "Check on"
 msgid "刷新"
 msgstr "Refresh"
 
+#: src/panels/analysis/StockRail.tsx
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "前一个交易日的涨停原因"
+msgstr "Previous day’s limit-up reasons"
+
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "加页签到「{into}」"
 msgstr "Add a tab to \"{into}\""
@@ -535,6 +694,10 @@ msgstr "Loading"
 msgid "取消"
 msgstr "Cancel"
 
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "取消选中「{name}」"
+msgstr "Clear “{name}”"
+
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "口径"
 msgstr "Basis"
@@ -562,6 +725,16 @@ msgstr ""
 #: src/panels/analysis/WebPageForm.tsx
 msgid "可写联动品种的占位："
 msgstr ""
+
+#: src/panels/analysis/StockRail.tsx
+msgid "同题材"
+msgstr "Same theme"
+
+#. placeholder {0}: peers.theme
+#. placeholder {1}: peers.list.length
+#: src/panels/analysis/StockRail.tsx
+msgid "同题材「{0}」· 另外 {1} 只"
+msgstr "Same theme “{0}” · {1} more"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "名"
@@ -685,6 +858,14 @@ msgstr ""
 msgid "对方的响应头只许它自己的域名嵌（frame-ancestors），格子里只会是浏览器的错误页。到浏览器里看："
 msgstr ""
 
+#: src/panels/analysis/StockRail.tsx
+msgid "封单"
+msgstr "Seal"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "封板"
+msgstr "Sealed"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "将写下"
 msgstr "Will write"
@@ -746,6 +927,10 @@ msgstr "Unchanged count"
 msgid "并排"
 msgstr "Side by side"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "开板"
+msgstr "Opens"
+
 #: src/panels/analysis/recap-periods-text.ts
 msgid "开盘"
 msgstr "Market open"
@@ -753,6 +938,22 @@ msgstr "Market open"
 #: src/panels/analysis/MonitorTile.tsx
 msgid "异动太多，只列最近的；更早的在收件箱里。"
 msgstr "Too many moves to list; showing the latest. Older ones are in the inbox."
+
+#: src/panels/analysis/StockRail.tsx
+msgid "当天和前一个交易日涨停过的票里，只有它是这个题材"
+msgstr "It is the only stock in this theme among those that hit limit-up on this day or the trading day before"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "当天和前一个交易日都没有涨停，没有原因可写"
+msgstr "No limit-up on this day or the trading day before, so there is no reason to show"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "当天没有涨停、炸板、跌停，前一个交易日也没有涨停，没有封单可写"
+msgstr "Not limit-up, broken or limit-down on this day, and no limit-up the trading day before, so there is no seal to show"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "当天没有涨停；前一个交易日的没取到"
+msgstr "No limit-up on this day; the previous trading day could not be loaded"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "待核"
@@ -770,6 +971,10 @@ msgstr "Turnover {share}"
 #: src/panels/analysis/RecapPeriodDetail.tsx
 msgid "成交额"
 msgstr "Turnover"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "成分股"
+msgstr "Members"
 
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgctxt "分析工具"
@@ -816,6 +1021,15 @@ msgstr "Rocket"
 #: src/panels/analysis/CheckForm.tsx
 msgid "指数"
 msgstr "Indices"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "指数分时"
+msgstr "Index intraday"
+
+#. placeholder {0}: indices.reason
+#: src/panels/analysis/StockRail.tsx
+msgid "指数没取到：{0}"
+msgstr "Could not load the index: {0}"
 
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "按指数分时分四段算涨跌、振幅和成交占比；午休不计，缺的分钟不补。形态门槛仍在校准。"
@@ -896,6 +1110,10 @@ msgstr "Close"
 msgid "收起"
 msgstr "Less"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "收起这一栏"
+msgstr "Close this rail"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "改"
 msgstr "Edit"
@@ -938,9 +1156,17 @@ msgstr "Incomplete"
 msgid "数据不全：{0}"
 msgstr "Incomplete: {0}"
 
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "数据不全：{gaps}"
+msgstr "Incomplete data: {gaps}"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "数据集"
 msgstr "Datasets"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "新浪板块成分"
+msgstr "Sina board members"
 
 #: src/panels/analysis/brief-request.ts
 msgid "新闻一共有多少条没取到，可能不止上面这些。"
@@ -958,6 +1184,15 @@ msgstr "No data"
 msgid "无法核对"
 msgstr ""
 
+#: src/panels/analysis/StockRail.tsx
+msgid "日 K"
+msgstr "Daily"
+
+#. placeholder {0}: candles.length
+#: src/panels/analysis/StockRail.tsx
+msgid "日 K · 近 {0} 根"
+msgstr "Daily · last {0} candles"
+
 #: src/panels/analysis/NextDayBody.tsx
 msgid "明天要验证的"
 msgstr ""
@@ -965,6 +1200,22 @@ msgstr ""
 #: src/panels/analysis/NextDayBody.tsx
 msgid "明天要验证的（{next}）"
 msgstr ""
+
+#: src/panels/analysis/StockRail.tsx
+msgid "昨天 {streak} 板"
+msgstr "{streak} in a row yesterday"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "昨天涨停，今天没封过板，没有封单、首封、开板"
+msgstr "Limit-up yesterday, never sealed today: no seal orders, first seal or reopenings"
+
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "昨天的题材"
+msgstr "Yesterday's themes"
+
+#: src/panels/analysis/theme-text.ts
+msgid "昨日涨停池"
+msgstr "Yesterday’s limit-ups"
 
 #: src/panels/analysis/spec.tsx
 msgid "显示"
@@ -1021,8 +1272,8 @@ msgid "板块：在表里点一个题材换，同组的分析组件一起换"
 msgstr "Sector: click a theme in a table to switch it for the whole group"
 
 #: src/panels/analysis/CheckForm.tsx
-msgid "板块名或代码，如 半导体、BK0917"
-msgstr "Sector name or code, e.g. 半导体, BK0917"
+msgid "板块名或代码，如 半导体、pt01801081"
+msgstr ""
 
 #: src/panels/analysis/MonitorTile.tsx
 msgid "板块异动"
@@ -1050,9 +1301,30 @@ msgstr "Bar count"
 msgid "概念"
 msgstr "Concept"
 
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "概念板块行情"
+msgstr "Concept boards"
+
+#: src/panels/analysis/theme-text.ts
+msgid "正在认「{name}」的票"
+msgstr "Finding “{name}” stocks"
+
+#: src/panels/analysis/theme-text.ts
+msgid "正在认哪些票属于它"
+msgstr "Finding which stocks belong to it"
+
+#: src/panels/analysis/StockRail.tsx
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "正在读取"
+msgstr "Loading"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "正在读取…"
 msgstr "Reading…"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "正在读取指数"
+msgstr "Loading the index"
 
 #: src/panels/analysis/RecapPeriodDetail.tsx
 msgid "段尾"
@@ -1091,6 +1363,10 @@ msgstr "Failed: {0}"
 msgid "没存上"
 msgstr "Couldn't save"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "没有分时"
+msgstr "No intraday data"
+
 #: src/panels/analysis/ToolMenu.tsx
 msgid "没有匹配的工具"
 msgstr "No matching tools"
@@ -1098,6 +1374,15 @@ msgstr "No matching tools"
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "没有匹配的组件"
 msgstr "No matching components"
+
+#. placeholder {0}: reasonOf(focus.reason)
+#: src/panels/analysis/theme-text.ts
+msgid "没有变暗：{0}"
+msgstr "Nothing dimmed: {0}"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "没有涨停原因，认不出它是哪个题材"
+msgstr "No limit-up reason, so its theme is unknown"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "没有这个板块"
@@ -1115,6 +1400,14 @@ msgstr "No connection provides sector data"
 msgid "没有连接提供能事后核的 A 股数据集，写不了条件。"
 msgstr ""
 
+#: src/panels/analysis/use-board-dataset.ts
+msgid "没有连接提供这份数据"
+msgstr "No connection provides this data"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "没有连接提供这只票的 K 线"
+msgstr "No connection provides candles for this stock"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "沪深 300"
 msgstr "CSI 300"
@@ -1123,9 +1416,32 @@ msgstr "CSI 300"
 msgid "涨停"
 msgstr "Limit up"
 
+#. placeholder {0}: chip.count
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "涨停 {0} 只"
+msgstr "{0} limit-ups"
+
+#: src/panels/analysis/StockRail.tsx
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "涨停原因"
+msgstr "Limit-up reasons"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "涨停原因 · 前一个交易日的"
+msgstr "Limit-up reason · previous trading day"
+
+#. placeholder {0}: tables.today.reason
+#: src/panels/analysis/StockRail.tsx
+msgid "涨停原因没取到：{0}"
+msgstr "Could not load the limit-up reason: {0}"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "涨停家数"
 msgstr "Limit-ups"
+
+#: src/panels/analysis/theme-text.ts
+msgid "涨停池"
+msgstr "Limit-up pool"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "涨幅排名"
@@ -1163,6 +1479,14 @@ msgstr "Clear sector"
 #: src/panels/analysis/MonitorTile.tsx
 msgid "炸板"
 msgstr "Broken"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "炸板了，没有封单；炸板池不给几板"
+msgstr "The seal broke, so there are no seal orders; the source gives no streak for broken seals"
+
+#: src/panels/analysis/theme-text.ts
+msgid "炸板池"
+msgstr "Broken limit-up pool"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "点"
@@ -1277,6 +1601,10 @@ msgstr ""
 msgid "窄幅震荡"
 msgstr "Narrow range"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "窗口窄，这一栏盖住了右边的格子"
+msgstr "Narrow window: this rail covers the tiles on the right"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "等 Agent"
 msgstr ""
@@ -1339,6 +1667,24 @@ msgstr ""
 msgid "联动板块"
 msgstr "Sector"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "股票栏：{name}"
+msgstr "Stock panel: {name}"
+
+#. placeholder {0}: typeof facts.pending.reason === 'string' ? facts.pending.reason : ''
+#: src/panels/analysis/StockRail.tsx
+msgid "股票池没取到：{0}"
+msgstr "Could not load the limit pools: {0}"
+
+#: src/panels/analysis/theme-text.ts
+msgid "腾讯板块、涨停原因、行业、新浪板块里都没有这个名字，没有变暗"
+msgstr "No Tencent board, limit-up reason, industry or Sina board has this name; nothing dimmed"
+
+#: src/panels/analysis/StockRail.tsx
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "腾讯板块成分"
+msgstr "Tencent board members"
+
 #: src/panels/analysis/WebPageForm.tsx
 msgid "自己填网址"
 msgstr ""
@@ -1376,6 +1722,39 @@ msgstr ""
 #: src/panels/analysis/CheckForm.tsx
 msgid "行业"
 msgstr "Industry"
+
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "行业板块行情"
+msgstr "Industry boards"
+
+#: src/panels/analysis/theme-text.ts
+msgid "认不出「{name}」的票，没有变暗"
+msgstr "Cannot tell which stocks are “{name}”; nothing dimmed"
+
+#: src/panels/analysis/theme-text.ts
+msgid "认出 {count} 只，只按前一个交易日的涨停原因"
+msgstr "{count} stocks, from the previous trading day's limit-up reasons only"
+
+#: src/panels/analysis/theme-text.ts
+msgid "认出 {count} 只，只按当天和前一个交易日的涨停原因"
+msgstr "{count} stocks, from this day's and the previous trading day's limit-up reasons only"
+
+#: src/panels/analysis/theme-text.ts
+msgid "认出 {count} 只，只按当天的涨停原因，前一个交易日的没取到"
+msgstr "{count} stocks, from this day's limit-up reasons only; the previous trading day's are not available"
+
+#: src/panels/analysis/theme-text.ts
+msgid "认出 {count} 只，按新浪板块现在的成分"
+msgstr "{count} stocks, by the current members of the Sina sector"
+
+#: src/panels/analysis/theme-text.ts
+msgid "认出 {count} 只，按行业，只认得涨停、炸板、跌停过的票"
+msgstr "{count} stocks, by industry; only covers stocks in the limit-up, broken and limit-down pools"
+
+#. placeholder {0}: focus.listed ?? 0
+#: src/panels/analysis/theme-text.ts
+msgid "认出 {count} 只：腾讯板块现在的成分 {0} 只"
+msgstr "{count} stocks: {0} current members of the Tencent board"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
@@ -1420,6 +1799,18 @@ msgstr "Timed out: no response in {0} s"
 msgid "跌停家数"
 msgstr "Limit-downs"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "跌停封单"
+msgstr "Limit-down orders"
+
+#: src/panels/analysis/theme-text.ts
+msgid "跌停池"
+msgstr "Limit-down pool"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "跌停的票，数据源不给首封"
+msgstr "The source gives no first seal time for limit-down stocks"
+
 #: src/panels/analysis/WebPageFrame.tsx
 msgid "载入中"
 msgstr ""
@@ -1452,6 +1843,22 @@ msgstr ""
 msgid "还没选品种"
 msgstr "No instrument selected"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "这一天和之前都没有日 K"
+msgstr "No daily candles on or before this day"
+
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "这一天没有涨停原因"
+msgstr "No limit-up reasons on this day"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "这一天的分时没有（1 分钟线只留最近几天的）"
+msgstr "No intraday data for this day (1-minute candles only go back a few days)"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "这一天的指数分时没有（只有最近一个交易日的）"
+msgstr "No index intraday data for this day (only the latest trading day is available)"
+
 #: src/panels/analysis/BoardTile.tsx
 msgid "这一格的组件"
 msgstr "Components in this tile"
@@ -1460,10 +1867,49 @@ msgstr "Components in this tile"
 msgid "这个网址嵌不了"
 msgstr ""
 
+#: src/panels/analysis/StockRail.tsx
+msgid "这只票的 K 线没取到"
+msgstr "Could not load candles for this stock"
+
+#. placeholder {0}: count.total
+#: src/panels/analysis/theme-text.ts
+msgid "这格 {0} 只都是「{name}」的"
+msgstr "All {0} stocks here are “{name}”"
+
+#. placeholder {0}: count.total
+#: src/panels/analysis/theme-text.ts
+msgid "这格 {0} 只里没有「{name}」的票，都变暗了"
+msgstr "None of the {0} stocks here is “{name}”; all are dimmed"
+
+#: src/panels/analysis/theme-text.ts
+msgid "这格不分题材"
+msgstr "Not split by theme"
+
+#: src/panels/analysis/theme-text.ts
+msgid "这格是全市场的数，不分题材"
+msgstr "Whole-market numbers, not split by theme"
+
+#. placeholder {0}: count.total
+#: src/panels/analysis/theme-text.ts
+msgid "这格的 {0} 个名字里没有「{name}」，没有变暗"
+msgstr "“{name}” is not among the {0} names here, nothing is dimmed"
+
+#: src/panels/analysis/theme-text.ts
+msgid "这格还没有名字可比，不分「{name}」"
+msgstr "No names here to match “{name}” against"
+
+#: src/panels/analysis/theme-text.ts
+msgid "这格还没有票，不分「{name}」"
+msgstr "No stocks here yet to match with “{name}”"
+
 #. placeholder {0}: period.end?.clock ?? ''
 #: src/panels/analysis/RecapPeriodDetail.tsx
 msgid "进行中，到 {0}"
 msgstr "In progress, to {0}"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "连 {streak} 个跌停"
+msgstr "{streak} limit-downs in a row"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
@@ -1495,9 +1941,17 @@ msgstr ""
 msgid "退回的理由"
 msgstr ""
 
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "选了「{name}」"
+msgstr "Picked “{name}”"
+
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "通用"
 msgstr "General"
+
+#: src/panels/analysis/use-theme-focus.ts
+msgid "那天存的是东方财富的板块，跟腾讯的对不上，没有用"
+msgstr "that day holds Eastmoney boards, which do not match Tencent’s, so it is not used"
 
 #: src/panels/analysis/TileInfo.tsx
 msgid "部分数据不提供"
@@ -1531,6 +1985,23 @@ msgstr "Range-bound"
 #: src/panels/analysis/WebPageBar.tsx
 msgid "页面空白或报错，多半是对方不让别的网站嵌它：到浏览器里看"
 msgstr ""
+
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "题材"
+msgstr "Theme"
+
+#. placeholder {0}: tables.today.reason
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "题材没取到：{0}"
+msgstr "Could not load themes: {0}"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "首封"
+msgstr "First seal"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "首板"
+msgstr "1st board"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "高于"

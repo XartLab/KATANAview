@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { hasNativeEngine } from '@katanaview/data-engine'
 import { expect, it, vi } from 'vite-plus/test'
+import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { ashareAdapter } from '../ashare/index.ts'
 
 const clock = { now: () => 0, every: () => () => {} }
@@ -86,4 +88,46 @@ it('全市场保留缺报并标不完整，按场所筛选；用户显式改回�
 })
 it('TDXCLI 不接受外部地址', () => {
   expect(() => ashareAdapter({ tdxcliUrl: 'http://example.org/' })).toThrow(/TDXCLI/)
+})
+
+// 看板的格子（板块、涨跌分布、涨停价、量比、封单）要的字段 TDXCLI 不给：它们读的是内置行情，接上 TDXCLI 不许变数。
+it.skipIf(!hasNativeEngine())('看板用到的表不受 TDXCLI 影响：缺的字段不混进来，数跟没接时一样', async () => {
+  const now = () => Date.parse('2026-10-22T10:00:00+08:00')
+  const fake = await startFakeAshare({ now })
+  const asked: string[] = []
+  const signal = new AbortController().signal
+  const connect = (url?: string) =>
+    ashareAdapter({
+      endpoints: fake.endpoints,
+      now,
+      tdxcliUrl: url,
+      fetch: async (input, init) => {
+        const address = new URL(input instanceof Request ? input.url : input)
+        if (address.origin !== tdxcliUrl) return fetch(input, init)
+        asked.push(address.pathname)
+        const schema = address.pathname === '/securities' ? 'tdx-serve.securities.v1' : 'tdx-serve.allquotes.v2'
+        return Response.json({ ok: true, schema, items: [bank, missing], partial: true, freshness: 'unknown' })
+      },
+    }).open({ now, every: () => () => {} })
+  try {
+    const plain = connect()
+    const tdx = connect(tdxcliUrl)
+    expect((await tdx.query!('cn.snapshot', {}, signal)).source.provider).toBe('tdxcli')
+    const before = asked.length
+    const same = async (dataset: string, params: Record<string, unknown> = {}) => {
+      const [expected, got] = [await plain.query!(dataset, params, signal), await tdx.query!(dataset, params, signal)]
+      // 假行情里没有快封板的票，那张表是空的。
+      if (dataset !== 'cn.nearLimit') expect(expected.rows.length, dataset).toBeGreaterThan(0)
+      expect(got, dataset).toEqual(expected)
+    }
+    await same('cn.boards', { type: 'concept' })
+    await same('cn.boards', { type: 'industry' })
+    await same('cn.breadth')
+    await same('cn.limitUp')
+    await same('cn.indices')
+    await same('cn.nearLimit')
+    expect(asked).toHaveLength(before)
+  } finally {
+    await fake.close()
+  }
 })

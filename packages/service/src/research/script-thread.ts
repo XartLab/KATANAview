@@ -51,7 +51,7 @@ port.on('message', async (job: ThreadRun) => {
       bars.push({ time: time!, open: open!, high: high!, low: low!, close: close!, volume: volume! })
     }
     const simulated = simulateStrategy(bars, intents, job.strategy)
-    const result = job.strategy.netRebalance ? netRebalance(bars, simulated, job.strategy) : simulated
+    const result = job.strategy.netRebalance ? netRebalance(bars, simulated, job.strategy, intents) : simulated
     if (!job.stats) return reply({ type: 'backtest', id: job.id, result })
     const { split, ...basis } = job.stats
     const run = {
