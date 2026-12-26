@@ -168,6 +168,5 @@ export function carriedOver(rows: readonly OptimizeRow[]): { inSample: number; b
   return { inSample: winners.length, both: winners.filter((row) => row.outSample.profit > 0).length }
 }
 
-/** 几个线程一起跑能快几倍。依据：2026-12-26 本机实测 4 线程合每组 60 ms，1 线程 126 ms，快一倍，不是快四倍。 */
-export const estimateMs = (ms: number, count: number, limit: number): number =>
-  (ms * count) / Math.sqrt(Math.min(limit, count))
+/** 估时：ms 是几个线程同时跑着时一组要多久（试跑就是这么量的），所以直接除以线程数。 */
+export const estimateMs = (ms: number, count: number, limit: number): number => (ms * count) / Math.min(limit, count)

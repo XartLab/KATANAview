@@ -1258,6 +1258,10 @@ msgstr "样本内盈利因子"
 msgid "样本内笔数"
 msgstr "样本内笔数"
 
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本内约 {inDays} 天、样本外约 {outDays} 天，不到 {MIN_SAMPLE_HELD_DAYS} 天的夏普容易大得离谱，别拿它当真。图上往左拖，装更长的历史再优化。"
+msgstr "样本内约 {inDays} 天、样本外约 {outDays} 天，不到 {MIN_SAMPLE_HELD_DAYS} 天的夏普容易大得离谱，别拿它当真。图上往左拖，装更长的历史再优化。"
+
 #. placeholder {0}: carried.inSample
 #. placeholder {1}: carried.both
 #: src/panels/backtest/OptimizeResults.tsx
@@ -1816,15 +1820,15 @@ msgstr "这次"
 msgid "这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。"
 msgstr "这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。"
 
-#. placeholder {0}: job.total
+#. placeholder {0}: finished.length
 #: src/panels/backtest/OptimizeResults.tsx
-msgid "这次试 {0} 组，打开窗口以来一共试了 {tried} 组。试得越多，最好的那组越可能是碰巧。"
-msgstr "这次试 {0} 组，打开窗口以来一共试了 {tried} 组。试得越多，最好的那组越可能是碰巧。"
+msgid "这次试了 {0} 组，打开窗口以来一共试了 {tried} 组。试得越多，最好的那组越可能是碰巧。"
+msgstr "这次试了 {0} 组，打开窗口以来一共试了 {tried} 组。试得越多，最好的那组越可能是碰巧。"
 
-#. placeholder {0}: job.total
+#. placeholder {0}: finished.length
 #: src/panels/backtest/OptimizeResults.tsx
-msgid "这次试 {0} 组。试得越多，最好的那组越可能是碰巧。"
-msgstr "这次试 {0} 组。试得越多，最好的那组越可能是碰巧。"
+msgid "这次试了 {0} 组。试得越多，最好的那组越可能是碰巧。"
+msgstr "这次试了 {0} 组。试得越多，最好的那组越可能是碰巧。"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TradingHours.tsx

@@ -35,7 +35,7 @@ export type OptimizeEntry = {
   ranges: Record<string, Range>
   objective: Objective
   job: OptimizeJob | null
-  /** 单独试跑一组要多久、这台机器最多开几个线程；没试过是 null。key 是试的哪一份（策略、品种、参数），bars 是当时几根 K 线。 */
+  /** 试跑一组要多久、这台机器最多开几个线程；没试过是 null。key 是试的哪一份（策略、品种、参数），bars 是当时几根 K 线。 */
   probe: { key: string; ms: number; limit: number; bars: number } | null
   /** 打开窗口以来，这份策略在这个品种上一共试过几组。 */
   tried: { key: string; count: number }
@@ -85,7 +85,10 @@ const basisOf = (run: StrategyRun, bars: number, riskFreePercent: number) => ({
   daily: run.cadence !== 'coarse',
 })
 
-/** 试跑现在这一组，量出一组要多久。优化在跑时不试。 */
+/** 试跑几遍：线程最多 4 个，8 遍保证有线程跑到第二遍。头一遍带着刚起来的慢，2026-12-26 实测会估长几倍。 */
+const PROBE_RUNS = 8
+
+/** 拿现在这一组试跑，量出一组要多久。优化在跑时不试。 */
 export async function probe(key: string, run: StrategyRun, probeKey: string, signal: AbortSignal) {
   const { request } = run
   if (!request || splitBar(request.bars.length) < 1 || optimizeEntry(key).job?.state === 'running') return
@@ -93,12 +96,12 @@ export async function probe(key: string, run: StrategyRun, probeKey: string, sig
   let ms: number | null = null
   await research.optimize(
     request,
-    [request.inputs],
+    Array.from({ length: PROBE_RUNS }, () => request.inputs),
     basisOf(run, request.bars.length, 0),
     {
       start: (start) => (limit = start.limit),
       row: (row) => {
-        if (!('error' in row)) ms = row.ms
+        if (!('error' in row)) ms = Math.min(ms ?? row.ms, row.ms)
       },
     },
     signal,
@@ -181,6 +184,13 @@ export async function startOptimize(
   if (abort.signal.aborted) return
   flush()
   running.delete(key)
+  // 真跑过一次就按实测的算。
+  const { job, probe: tested } = optimizeEntry(key)
+  if (reply.ok && job && tested) {
+    const each = (Date.now() - job.startedAt) / combos.length
+    const ms = each * Math.min(tested.limit, combos.length)
+    updateOptimize(key, { probe: { ...tested, ms, bars: request.bars.length } })
+  }
   updateJob(key, {
     finishedAt: Date.now(),
     state: reply.ok ? 'done' : { error: reply.reason === 'absent' ? '' : reply.message },

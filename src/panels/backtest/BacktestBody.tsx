@@ -159,9 +159,10 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         <PriceBasisNote run={run} />
         {basis && <span className="kc-backtest-summary" title={basis}>{t`OKX · 1 分钟 · 不计费用`}</span>}
         <Button size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{t`回测参数`}</Button>
-        <ExportButton run={run} runs={runs} riskFree={riskFree} />
+        {tab !== 'optimize' && <ExportButton run={run} runs={runs} riskFree={riskFree} />}
         <Button size="sm" onClick={() => setSetup(true)}>{t`选择策略`}</Button>
-        {handoff && host.openStrategyRun && (
+        {/* 参数优化页上看的是别的参数，这时启动用的却是图上那组，容易弄错：先用回图上，再到报告页启动。 */}
+        {tab !== 'optimize' && handoff && host.openStrategyRun && (
           <Button
             size="sm"
             variant="primary"

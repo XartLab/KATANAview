@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DataGrid } from '@katana-ui/react/blocks'
 import { ParamSurfaceHeatmap } from '@katana-ui/react/quant'
-import { MIN_SAMPLE_TRADES } from '@katanaview/market/backtest-stats'
+import { MIN_SAMPLE_HELD_DAYS, MIN_SAMPLE_TRADES } from '@katanaview/market/backtest-stats'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { formatDateTime } from '../../time/format'
@@ -26,6 +26,8 @@ import type { OptimizeJob } from './optimize-store'
 import { useDuration, useInputName, useObjectiveNames } from './use-optimize-labels'
 
 // 参数优化的结果（#1105，决策记录 0065）：进度、最好的一组与提醒、热力图、结果表。挑选只看样本内，样本外只给人核对。
+
+const DAY = 86_400_000
 
 const objectiveText = (objective: Objective, value: number | null) =>
   objective === 'profit' || objective === 'drawdown' ? percent(value) : ratio(value)
@@ -170,7 +172,8 @@ function Chosen({
   const { t } = useLingui()
   const names = useObjectiveNames()
   const around = surroundings(job.axes, job.combos, job.rows, row.index, objective)
-  const carried = carriedOver(job.rows.filter((item) => item.index < job.total))
+  const finished = job.rows.filter((item) => item.index < job.total)
+  const carried = carriedOver(finished)
   const goal = names[objective]
   const heading = isTop ? t`最好的一组` : t`选中的一组`
   const combo = comboText(job.combos[row.index]!)
@@ -195,6 +198,12 @@ function Chosen({
     row.inSample.profit <= 0 ? t`这一组在样本内也不赚钱。` : null,
     around.isolated && row.inSample.profit > 0 ? t`周围多数不赚钱，参数稍微一动结果就变，这一组可能只是碰巧。` : null,
   ].filter((text) => text !== null)
+  // 夏普按天算：天数少于回测报告用的下限时，几天的波动就能把它放得很大。
+  const days = (from: number, to: number) => Math.ceil((job.run.times[to]! - job.run.times[from]!) / DAY)
+  const [inDays, outDays] = [days(0, job.split - 1), days(job.split, job.run.times.length - 1)]
+  const shortSharpe =
+    Math.min(inDays, outDays) < MIN_SAMPLE_HELD_DAYS &&
+    [row.inSample, row.outSample].some((item) => item.sharpe !== null)
   const median = objectiveText(objective, around.median)
   const worst = objectiveText(objective, around.worst)
   return (
@@ -231,15 +240,20 @@ function Chosen({
           { id: 'trades', label: t`平仓笔数`, width: 80, align: 'end', text: (line) => String(line.stats.trades) },
         ]}
       />
+      {shortSharpe && (
+        <p className="kc-backtest-note">
+          {t`样本内约 ${inDays} 天、样本外约 ${outDays} 天，不到 ${MIN_SAMPLE_HELD_DAYS} 天的夏普容易大得离谱，别拿它当真。图上往左拖，装更长的历史再优化。`}
+        </p>
+      )}
       <p className="kc-backtest-note" data-testid="optimize-around">
         {around.count > 0
           ? t`参数各差一档以内的 ${around.count} 组里 ${around.profitable} 组赚钱，${goal}的中位数 ${median}，最差 ${worst}。`
           : t`周围没有跑完的组可以比。`}
       </p>
       <p className="kc-backtest-note" data-testid="optimize-tried">
-        {tried > job.total
-          ? t`这次试 ${job.total} 组，打开窗口以来一共试了 ${tried} 组。试得越多，最好的那组越可能是碰巧。`
-          : t`这次试 ${job.total} 组。试得越多，最好的那组越可能是碰巧。`}
+        {tried > finished.length
+          ? t`这次试了 ${finished.length} 组，打开窗口以来一共试了 ${tried} 组。试得越多，最好的那组越可能是碰巧。`
+          : t`这次试了 ${finished.length} 组。试得越多，最好的那组越可能是碰巧。`}
         <br />
         {t`样本内赚钱的 ${carried.inSample} 组里，样本外也赚钱的有 ${carried.both} 组。`}
       </p>

@@ -153,8 +153,8 @@ describe('排名与提醒', () => {
     })
   })
 
-  it('估时：四个线程按快一倍算，只有一组时不打折', () => {
-    expect(estimateMs(100, 100, 4)).toBe(5000)
+  it('估时：按线程数分摊，只有一组时不打折', () => {
+    expect(estimateMs(100, 100, 4)).toBe(2500)
     expect(estimateMs(100, 1, 4)).toBe(100)
   })
 })

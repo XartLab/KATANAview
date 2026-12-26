@@ -51,7 +51,7 @@ test('backtest-optimize', async ({ page }) => {
   await report.getByRole('button', { name: '开始优化' }).click()
   await expect(report.getByRole('group', { name: '参数优化进度' })).toContainText('优化完成', { timeout: 60_000 })
   await expect(report.getByRole('group', { name: '参数优化进度' })).toContainText('9 / 9')
-  await expect(report.getByTestId('optimize-tried')).toContainText('这次试 9 组')
+  await expect(report.getByTestId('optimize-tried')).toContainText('这次试了 9 组')
   await expect(report.getByTestId('optimize-around')).toContainText(/各差一档以内的 [3-8] 组里 \d 组赚钱/)
   const table = report.getByRole('grid', { name: '优化结果' })
   await expect(table.locator('[data-row]')).toHaveCount(9)
