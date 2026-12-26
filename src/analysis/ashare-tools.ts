@@ -722,15 +722,19 @@ const pulseComponent = (id: string, dated = false) => {
         ? { '@call': 'field', args: { table: query('cn.turnoverProjection', DATE), column: 'cumAmount', row: -1 } }
         : field(market, 'amount'),
       // 预测成交（#2739）：cn.turnoverProjection 最后一行（此刻那一分钟）；开盘太早、节奏不足时是空，件写「—」。口径与「估算」字样在「预测成交」工具里。
-      turnoverForecast: {
-        '@call': 'field',
-        args: { table: query('cn.turnoverProjection', DATE), column: 'projected', row: -1 },
-      },
+      // 整屏看板另有一格「预测成交」，报头不再写一遍，也不为它多占一行。
+      ...(dated
+        ? {}
+        : {
+            turnoverForecast: {
+              '@call': 'field',
+              args: { table: query('cn.turnoverProjection', DATE), column: 'projected', row: -1 },
+            },
+          }),
     },
-    ...(dated ? { sealRate: field(sentiment, 'sealRate') } : {}),
-    unavailable: {
-      mainNetInflow: t`没有主力净流入的来源，不补`,
-    },
+    ...(dated
+      ? { sealRate: field(sentiment, 'sealRate') }
+      : { unavailable: { mainNetInflow: t`没有主力净流入的来源，不补` } }),
     distribution: {
       rows: market,
       buckets: [

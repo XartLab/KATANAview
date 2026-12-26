@@ -539,6 +539,13 @@
   border: 0;
   border-radius: 0;
 }
+/* 滚一下就停在整张卡的上沿，标题不切半截。 */
+.is-desk .k-theme-cards {
+  scroll-snap-type: y proximity;
+}
+.is-desk .k-theme-cell {
+  scroll-snap-align: start;
+}
 .is-desk .k-theme-foot {
   display: none;
 }
@@ -560,6 +567,13 @@
   .is-desk .kc-bq-body {
     min-height: 144px;
   }
+  /* 选了题材，格头下多一行说明：图再让一行，四角的字不切。 */
+  .is-desk .kc-board-tile:has(.kc-board-theme) .kc-bq-body {
+    min-height: 116px;
+  }
+  .is-desk .kc-board-tile:has(.kc-board-theme) .kc-bq-key {
+    display: none;
+  }
 }
 
 /* 涨跌家数取不到时的报头：取得到的几个数一人一格铺满，下面一句说多久再试。 */
@@ -568,11 +582,16 @@
   flex-direction: column;
   justify-content: center;
   gap: 4px;
+  flex: 1 1 auto;
   min-width: 0;
   padding: 4px 12px;
 }
+.kc-pulse-lack > dl > div {
+  flex: 1 1 auto;
+}
 .kc-pulse-lack > dl {
   display: flex;
+  justify-content: space-between;
   gap: 24px;
   margin: 0;
   overflow: hidden;
@@ -612,6 +631,10 @@
 .is-desk .kc-board-tile.is-masthead .kc-an-stack.is-row > .kc-an-slot > * > * {
   height: 100%;
   border: 0;
+}
+/* 预测成交另有一格，主力净流入没有来源：报头里不占一行「—」。 */
+.is-desk .is-masthead .k-pulse-read:is([data-key='turnoverForecast'], [data-key='mainNetInflow']) {
+  display: none;
 }
 .is-desk .is-masthead .kc-an-pulse-asof {
   display: none;

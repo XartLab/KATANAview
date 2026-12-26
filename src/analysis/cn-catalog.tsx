@@ -312,7 +312,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           reason={data?.reason}
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
           asOf={asOfText}
-          dense={props.sealRate !== undefined}
+          dense={'sealRate' in props}
           sealRate={valueOf(props.sealRate, reason).value}
           stale={staleIn([...Object.values(counts), ...Object.values(given), distribution?.rows])}
         />
