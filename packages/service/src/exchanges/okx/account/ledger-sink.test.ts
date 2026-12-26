@@ -84,8 +84,8 @@ describe('OKX 账户回报：数量换成基础币', () => {
 
   it('持仓换算不了数量也要报有仓；连品种都认不出，说明这一份不全', () => {
     const report = (ref: string | null) => reportedPositions({ positions: [position({ ref })] } as never, metas)
-    expect(report('XYZ.OKX')).toEqual({ positions: [], unsized: ['XYZ.OKX'] })
-    expect(report(null)).toEqual({ positions: [], unsized: [], positionsUnsure: true })
+    expect(report('XYZ.OKX')).toEqual({ positions: [], books: [], unsized: ['XYZ.OKX'] })
+    expect(report(null)).toEqual({ positions: [], books: [], unsized: [], positionsUnsure: true })
   })
 })
 

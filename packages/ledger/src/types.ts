@@ -136,6 +136,15 @@ export type BitSnapshot = {
  * balances：交易所最近一次报来的余额与权益（#1660，照 NautilusTrader 的 AccountState），只存最新一份，不存历史（净值曲线另开票）；没报过是没有。
  * 加这个字段不升格式版本（同 replay、margin）：没有它的账户读成「不是交易所账户」。
  */
+/** 交易所报的一份合约仓位：同一个合约的全仓、逐仓各是一份，双向持仓的多、空两条腿也各是一份。 */
+export type VenuePosition = {
+  instrument: string
+  mode: MarginMode
+  leg: 'net' | 'long' | 'short'
+  /** 带符号：多为正、空为负。 */
+  qty: string
+  avgPrice: string | null
+}
 export type VenueMeta = {
   link: 'connected' | 'disconnected'
   linkAt: number
@@ -143,6 +152,8 @@ export type VenueMeta = {
   hedge: boolean
   mismatch: { instrument: string; ours: string; theirs: string }[]
   balances?: VenueBalances | null
+  /** 交易所现在报的每一份合约仓位；台账按成交算的只有净数。没报过是没有这一项。 */
+  positions?: VenuePosition[]
   bit?: BitSnapshot
   /** 交易所的账户层级原值（OKX acctLv：'1' 是现货模式，不能下合约单）；没读到是没有这一项。可选字段、不升格式版本。 */
   level?: string

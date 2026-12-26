@@ -14,10 +14,11 @@ let counter = 0
 /** 一个结果（命令发给服务，等回答）：失败了把原因记给这张图；成功了清掉上一条。返回的 Promise 在记完以后落定，按钮用它置灰。 */
 export async function noteResult(chart: string, pending: Promise<ExecutionResult>): Promise<void> {
   const result = await pending
-  if (result.ok) return clearNote(chart)
+  // 发出去了、但本机没记下来，也要让人看见
+  if (result.ok && !result.unrecorded) return clearNote(chart)
   counter += 1
   const id = counter
-  notes.setState((state) => ({ ...state, [chart]: { id, text: result.message } }))
+  notes.setState((state) => ({ ...state, [chart]: { id, text: result.message ?? '' } }))
   setTimeout(() => {
     if (notes.state[chart]?.id === id) clearNote(chart)
   }, NOTE_MS)

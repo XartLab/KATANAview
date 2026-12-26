@@ -13,12 +13,16 @@ import type { PanelDialogProps } from '../kit/types'
 import { FormMessage } from './FormMessage'
 import { instrumentCode, readAccounts, readLiveOrders } from './ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
+import { modeName } from './position-book'
+import { SpotSaleFields, useSpotSale } from './spot-sale'
 import {
   asCloseRequest,
+  askedAgain,
   partialError,
   planClose,
   runClose,
   runPartial,
+  untouchedText,
   type CloseRequest,
   type PlannedLeg,
 } from './position-close'
@@ -31,7 +35,12 @@ import {
 // 部分平仓只开放单条（多条各填各的数量没有意义）。下单只经 Execution Gateway（锁、校验都在那里），这里不写台账。
 
 const side = (plan: PlannedLeg) => (plan.side === 'buy' ? t`买入` : t`卖出`)
-const direction = (plan: PlannedLeg) => (dec(plan.leg.qty).gt(0) ? t`多` : t`空`)
+const direction = (plan: PlannedLeg) =>
+  (plan.leg.mode ? `${modeName(plan.leg.mode)} ` : '') + (dec(plan.leg.qty).gt(0) ? t`多` : t`空`)
+/** 这一份的数量；合约面值没读到的是张数。 */
+const sized = (plan: PlannedLeg, qty: string, places: number | null) =>
+  plan.leg.contracts ? t`${dec(qty).abs().toFixed()} 张` : formatQty(dec(qty).abs().toFixed(), places)
+const keyOf = ({ leg }: PlannedLeg) => [leg.accountId, leg.instrument, leg.leg, leg.mode ?? ''].join('\u0000')
 
 function liveCount(orders: readonly Order[], plan: PlannedLeg): number {
   return orders.filter((order) => order.accountId === plan.leg.accountId && order.instrument === plan.leg.instrument)
@@ -79,16 +88,23 @@ function CloseConfirm({
     tradable: (account: Account) => host.execution.tradable(account),
   }
   const accountMap = useMemo(() => new Map(accounts.map((account) => [account.id, account])), [accounts])
+  // 确认的工夫仓位变了：换成现在的数，再让人点一次
+  const [legs, setLegs] = useState(request.legs)
   const plans = useMemo(
-    () => planClose(request.legs, request.action, accountMap, live),
+    () => planClose(legs, request.action, accountMap, live),
     // 回放账户开着还是结束了是读 Gateway 的现状；跟着台账与 Gateway 的版本重算。
     // oxlint-disable-next-line react/exhaustive-deps
-    [request, accountMap, live.accountId],
+    [legs, request.action, accountMap, live.accountId],
   )
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   const sendable = plans.filter((plan) => plan.route === 'gateway')
   const skipped = plans.filter((plan) => plan.route !== 'gateway')
   const single = sendable.length === 1 && plans.length === 1 ? sendable[0] : null
+  const sale = useSpotSale(
+    host.execution,
+    single?.spot ? { accountId: single.leg.accountId, instrument: single.leg.instrument } : null,
+  )
+  const [sent, setSent] = useState(false)
   const [partial, setPartial] = useState(false)
   const [qty, setQty] = useState('')
   const problem = single && partial ? partialError(single.leg.qty, qty) : null
@@ -102,12 +118,20 @@ function CloseConfirm({
     if (error) return setMessage({ text: error, bad: true })
     setBusy(true)
     try {
-      const result =
-        single && partial
+      const result = single?.spot
+        ? await sale.sell()
+        : single && partial
           ? await runPartial(host.execution, single, qty)
           : (await runClose(host.execution, request.action, plans)).result
-      if (result.ok) onClose()
-      else setMessage({ text: result.message, bad: true })
+      const again = askedAgain(
+        plans.map((plan) => plan.leg),
+        result,
+      )
+      if (again) setLegs(again)
+      // 发出去了、但本机没记下来：不能一关了之
+      if (result.ok && result.unrecorded) setSent(true)
+      else if (result.ok) return onClose()
+      setMessage({ text: result.message ?? '', bad: !result.ok })
     } finally {
       setBusy(false)
     }
@@ -117,24 +141,30 @@ function CloseConfirm({
     ? single
       ? t`反手 ${instrumentCode(single.leg.instrument)} 的仓位？`
       : t`反手`
-    : request.legs.length > 1
+    : legs.length > 1
       ? t`${plural(sendable.length, { other: '平仓 # 个仓位' })}`
       : t`平仓`
   const label = reverse ? t`反手` : t`平仓`
-  const blocked = busy || !connected || sendable.length === 0 || (single !== null && partial && problem !== null)
+  const blocked =
+    busy ||
+    !connected ||
+    sendable.length === 0 ||
+    (single !== null && partial && problem !== null) ||
+    (single?.spot === true && !sale.ready)
 
   /** 一条仓位的三行摘要。 */
   const summary = (plan: PlannedLeg) => {
-    const position = host.execution.positions(plan.leg.accountId).find((row) => row.instrument === plan.leg.instrument)
+    const position = host.execution
+      .positions(plan.leg.accountId)
+      .find((row) => row.instrument === plan.leg.instrument && row.leg === plan.leg.leg && row.mode === plan.leg.mode)
     const { price: pricePlaces, qty: qtyPlaces } = places(plan.leg.instrument)
     const cancels = liveCount(orders, plan)
     const pnl = position?.unrealized ?? null
     const pnlNumber = pnl ? dec(pnl.amount) : null
     return (
-      <li key={`${plan.leg.accountId}\u0000${plan.leg.instrument}\u0000${plan.leg.leg}`} className="kc-pb-plan-item">
+      <li key={keyOf(plan)} className="kc-pb-plan-item">
         <span className="kc-pb-plan-main">
-          {instrumentCode(plan.leg.instrument)} · {direction(plan)}{' '}
-          {formatQty(dec(plan.leg.qty).abs().toFixed(), qtyPlaces)}
+          {instrumentCode(plan.leg.instrument)} · {direction(plan)} {sized(plan, plan.leg.qty, qtyPlaces)}
           {position?.avgPrice ? ` @ ${formatAvgPrice(position.avgPrice, pricePlaces)}` : ''}
         </span>
         <span className="kc-pb-plan-sub">
@@ -169,7 +199,7 @@ function CloseConfirm({
       <div className="k-dlg-body kc-pb-confirm">
         {reverse && single && (
           <p className="kc-pb-sentence">
-            {t`确定要反手 ${single.accountName} 的 ${instrumentCode(single.leg.instrument)} 仓位吗？`}
+            {t`确定要反手 ${single.accountName} 的 ${instrumentCode(single.leg.instrument)} ${direction(single)} ${sized(single, single.leg.qty, places(single.leg.instrument).qty)} 吗？`}
           </p>
         )}
         {!(reverse && single) && sendable.length > 0 && (
@@ -179,10 +209,11 @@ function CloseConfirm({
         )}
         {reverse && single && (
           <p className="kc-pb-plan-sub">
-            {t`平掉现有仓位，再反向开同样多（市价${side(single)} ${formatQty(single.qty, places(single.leg.instrument).qty)}），先撤掉这个品种的挂单。`}
+            {t`平掉现有仓位，再反向开同样多（市价${side(single)} ${sized(single, single.qty, places(single.leg.instrument).qty)}），先撤掉这个品种的挂单。`}
           </p>
         )}
-        {single && !reverse && (
+        {single?.spot && <SpotSaleFields sale={sale} />}
+        {single && !reverse && !single.spot && !single.leg.contracts && (
           <div className="kc-pb-partial">
             <Checkbox checked={partial} onChange={setPartial}>
               {t`部分平仓`}
@@ -203,13 +234,10 @@ function CloseConfirm({
         {problem && qty !== '' && <p className="kc-pb-plan-sub">{problem}</p>}
         {skipped.length > 0 && (
           <div className="kc-pb-skipped" aria-label={t`不会平的仓位`} role="group">
-            <p className="kc-pb-plan-sub">{t`这次不会平：`}</p>
+            <p className="kc-pb-plan-sub">{untouchedText(skipped) || t`这次不会平：`}</p>
             <ul className="kc-pb-plan is-skipped">
               {skipped.map((plan) => (
-                <li
-                  key={`${plan.leg.accountId}\u0000${plan.leg.instrument}\u0000${plan.leg.leg}`}
-                  className="kc-pb-plan-sub"
-                >
+                <li key={keyOf(plan)} className="kc-pb-plan-sub">
                   {skippedText(plan, accountMap.get(plan.leg.accountId)?.source)}
                 </li>
               ))}
@@ -224,10 +252,12 @@ function CloseConfirm({
         {message && <FormMessage text={message.text} bad={message.bad} />}
       </div>
       <footer className="k-dlg-foot">
-        <Button onClick={onClose}>{t`取消`}</Button>
-        <Button variant="primary" disabled={blocked} onClick={confirm}>
-          {label}
-        </Button>
+        <Button onClick={onClose}>{sent ? t`关闭` : t`取消`}</Button>
+        {!sent && (
+          <Button variant="primary" disabled={blocked} onClick={confirm}>
+            {label}
+          </Button>
+        )}
       </footer>
     </ConsoleDialog>
   )

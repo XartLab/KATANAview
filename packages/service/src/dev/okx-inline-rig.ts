@@ -115,6 +115,20 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       release()
     }
   }
+  const bookRow = (mode: Mode) => ({
+    posId: mode,
+    instId: INST,
+    instType: 'SWAP',
+    posSide: 'net',
+    pos: String(books[mode]),
+    avgPx: '100',
+    markPx: '100',
+    upl: '0',
+    liqPx: '',
+    lever: '1',
+    mgnMode: mode,
+    uTime: String(time),
+  })
   const push = (order: OkxOrderRaw) => listener?.({ kind: 'orders', data: [{ ...order }] })
   const live = (order: OkxOrderRaw) => order.state === 'live' || order.state === 'partially_filled'
   const place = (side: 'buy' | 'sell', input: Partial<OkxOrderRaw> = {}) => {
@@ -174,6 +188,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
         ts: at,
       })
       push({ ...order, ...fill, fillTime: at, fillFee: '-0.05', fillFeeCcy: 'USDT' })
+      if (order.instId === INST) listener?.({ kind: 'positions', data: [bookRow(modeOf(order))] })
     },
     cancel(ordId: string) {
       const order = orders.get(ordId)
@@ -238,22 +253,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       const [before = 0, after = 0] = positionDelays.shift() ?? []
       if (before > 0) await new Promise((resolve) => setTimeout(resolve, before))
       readable()
-      const rows = (['cross', 'isolated'] as const)
-        .filter((mode) => books[mode] !== 0)
-        .map((mode) => ({
-          posId: mode,
-          instId: INST,
-          instType: 'SWAP',
-          posSide: 'net',
-          pos: String(books[mode]),
-          avgPx: '100',
-          markPx: '100',
-          upl: '0',
-          liqPx: '',
-          lever: '1',
-          mgnMode: mode,
-          uTime: String(time),
-        }))
+      const rows = (['cross', 'isolated'] as const).filter((mode) => books[mode] !== 0).map(bookRow)
       if (after > 0) await new Promise((resolve) => setTimeout(resolve, after))
       return rows
     },

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { copyFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { DatabaseSync, StatementSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -725,10 +725,7 @@ describe('同一个品种一次只办一个', () => {
     relink(s)
     const targets = [{ accountId: ledgerAccount(s), instrument: INLINE_SPOT_REF }]
     for (let time = 0; time < 2; time += 1)
-      expect(await s.request('position.flatten', { targets })).toMatchObject({
-        ok: false,
-        legs: [{ message: { id: 'service.trading.spotUnknown', values: { qty: '10' } } }],
-      })
+      expect(await s.request('position.flatten', { targets })).toMatchObject({ ok: false, legs: [{ skipped: true }] })
     expect(okx.events).toEqual([])
   })
 })
@@ -872,11 +869,134 @@ describe('没核全先写后擦', () => {
   )
 })
 
+// 人看到的数量带着发过来，发出去的就是那么多；存储坏着也照样平
+describe('逐份平仓', () => {
+  const setup = async (cross: number, isolated: number) => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    const hold = (size: number, tdMode: string) => {
+      const order = { sz: String(Math.abs(size)), tdMode }
+      if (size !== 0) okx.fill(okx.place(size > 0 ? 'buy' : 'sell', order), Math.abs(size))
+    }
+    hold(cross, 'cross')
+    hold(isolated, 'isolated')
+    await settle(okx, s)
+    const books = () => account(s).venue?.positions ?? []
+    await until(() => books().length === Number(cross !== 0) + Number(isolated !== 0), '逐份都写进来')
+    return { okx, s, hold, books }
+  }
+  const account = (s: InlineService) => [...s.records.accounts.values()].find((item) => item.external)!
+  const send = (
+    s: InlineService,
+    op: 'position.close' | 'position.reverse',
+    books: readonly { mode: string; seen: string; qty?: string }[],
+  ) =>
+    s.request(op, {
+      account: account(s).id,
+      instrument: INLINE_REF,
+      ref: account(s).external!.ref,
+      books: books.map((book) => ({ leg: 'net', ...book })),
+    })
+  const isolatedLeg = (qty: string) => ({ instrument: INLINE_REF, mode: 'isolated', leg: 'net', qty })
+
+  it('全仓多 2、逐仓空 2：净数是零，两份照样都在账户上；点哪份平哪份', async () => {
+    const { okx, s, books } = await setup(2, -2)
+    expect(books()).toMatchObject([{ mode: 'cross', qty: '2' }, isolatedLeg('-2')])
+    expect(await send(s, 'position.close', [{ mode: 'isolated', seen: '-2' }])).toMatchObject({ ok: true })
+    expect(okx.books).toEqual({ cross: 2, isolated: 0 })
+    await until(() => books().length === 1, '平掉的那份没了')
+  })
+
+  it('只反手逐仓那一份：先平 1 再开 1，全仓不动', async () => {
+    const { okx, s } = await setup(2, -1)
+    expect(await send(s, 'position.reverse', [{ mode: 'isolated', seen: '-1' }])).toMatchObject({ ok: true })
+    await until(() => okx.books.isolated === 1, '反过来了')
+    expect(okx.books.cross).toBe(2)
+    expect(okx.events).toEqual(['submit BTC-USDT-SWAP buy 1 isolated', 'submit BTC-USDT-SWAP buy 1 isolated'])
+  })
+
+  it('只有逐仓多 3、账户没存过保证金模式：平 1 张发的是逐仓单', async () => {
+    const { okx, s } = await setup(0, 3)
+    expect(await send(s, 'position.close', [{ mode: 'isolated', seen: '3', qty: '1' }])).toMatchObject({ ok: true })
+    expect(okx.events).toEqual(['submit BTC-USDT-SWAP sell 1 isolated'])
+    expect(okx.books.isolated).toBe(2)
+  })
+
+  it('看到的数量过时了：不发，带回现在的数', async () => {
+    const { okx, s, hold } = await setup(2, 0)
+    hold(1, 'cross')
+    expect(await send(s, 'position.close', [{ mode: 'cross', seen: '2' }])).toMatchObject({
+      ok: false,
+      message: { id: 'service.trading.booksChanged' },
+      ask: { kind: 'books', books: [{ mode: 'cross', leg: 'net', qty: '3' }] },
+    })
+    expect(okx.events).toEqual([])
+  })
+
+  it.each([
+    ['写不进去', false],
+    ['写不进去', true],
+    ['提交不了', false],
+    ['提交不了', true],
+  ])('急停以后存储%s（部分平仓：%s）：永续照样平得掉，写明本机没记下来', async (how, part) => {
+    const { okx, s } = await setup(3, 0)
+    const run = StatementSync.prototype.run
+    const exec = DatabaseSync.prototype.exec
+    if (how === '写不进去')
+      vi.spyOn(StatementSync.prototype, 'run').mockImplementation(function (this: StatementSync, ...args) {
+        if (/^\s*(INSERT|UPDATE|DELETE|REPLACE)/i.test(this.sourceSQL)) throw new Error('盘满了')
+        return run.apply(this, args as never)
+      })
+    else
+      vi.spyOn(DatabaseSync.prototype, 'exec').mockImplementation(function (this: DatabaseSync, sql) {
+        if (/^\s*COMMIT/i.test(sql)) throw new Error('盘满了')
+        return exec.call(this, sql)
+      })
+    await s.request('risk.estop')
+    const book = { mode: 'cross', seen: '3', ...(part ? { qty: '1' } : {}) }
+    expect(await send(s, 'position.close', [book])).toMatchObject({
+      ok: true,
+      message: { id: 'service.trading.sentUnrecorded' },
+    })
+    expect(okx.position()).toBe(part ? 2 : 0)
+    vi.restoreAllMocks()
+    if (!part) return
+    expect(await send(s, 'position.close', [{ mode: 'cross', seen: '2' }])).toMatchObject({ ok: true })
+    expect(okx.position()).toBe(0)
+  })
+
+  it('一开始库就读不出来：照请求里交易所那边的编号平', async () => {
+    const { okx, s } = await setup(2, 0)
+    const { id, external } = account(s)
+    s.close()
+    writeFileSync(path, 'not a database at all, just text '.repeat(200))
+    for (const tail of ['-wal', '-shm']) rmSync(path + tail, { force: true })
+    const broken = await open(okx, false)
+    const params = {
+      account: id,
+      instrument: INLINE_REF,
+      ref: external!.ref,
+      books: [{ mode: 'cross', leg: 'net', seen: '2' }],
+    }
+    await until(() => broken.manager.status().link === 'live', '通道连上')
+    expect(await broken.request('position.close', params)).toMatchObject({
+      ok: true,
+      message: { id: 'service.trading.sentUnrecorded' },
+    })
+    expect(okx.position()).toBe(0)
+  })
+})
+
 // 现货交易所只有余额，分不出哪些是在这里买的：成交没核全时不替人猜要卖多少。
 describe('现货平仓', () => {
   const account = (s: InlineService) => [...s.records.accounts.values()].find((item) => item.external)!.id
   const sold = (okx: InlineOkx) => okx.events.filter((event) => event.startsWith('submit '))
-  const close = (s: InlineService) => s.request('position.close', { account: account(s), instrument: INLINE_SPOT_REF })
+  const close = (s: InlineService, spot?: { qty: string; booked: string; available: string }) =>
+    s.request('position.close', { account: account(s), instrument: INLINE_SPOT_REF, ...(spot ? { spot } : {}) })
+  const flatten = (s: InlineService, ...instruments: string[]) =>
+    s.request('position.flatten', {
+      targets: instruments.map((instrument) => ({ accountId: account(s), instrument })),
+    })
   const unread = async (okx: InlineOkx, s: InlineService) => {
     okx.failFills(Number.POSITIVE_INFINITY)
     s.link('down')
@@ -884,62 +1004,98 @@ describe('现货平仓', () => {
     await until(linked(s), '连上')
   }
 
-  it.each(['连着', '推送断'])(
-    '台账没仓位、成交没核全（%s）：一张不发，说可用多少；自己填数量照样卖得掉',
-    async (link) => {
-      const okx = createInlineOkx(clientOrderIdOf)
-      okx.coins.total = 7
-      const s = await open(okx)
-      await unread(okx, s)
-      if (link === '推送断') s.link('down')
-      const closed = await close(s)
-      expect(closed).toMatchObject({
-        ok: false,
-        message: { id: 'service.trading.spotUnknown', values: { qty: '7', ccy: 'ETH' } },
-      })
-      const flat = await s.request('position.flatten', {
-        targets: [{ accountId: account(s), instrument: INLINE_SPOT_REF }],
-      })
-      expect(flat).toMatchObject({ ok: false, legs: [{ ok: false, message: { id: 'service.trading.spotUnknown' } }] })
-      expect(sold(okx)).toEqual([])
-      if (link === '推送断') return
-      const request = { account: account(s), instrument: INLINE_SPOT_REF, side: 'sell', type: 'market', qty: '3' }
-      expect(await s.request('order.place', { request })).toMatchObject({ ok: true })
-      expect(sold(okx).at(-1)).toBe(`submit ${INLINE_SPOT} sell 3`)
-      expect(okx.coins.total).toBe(4)
-    },
-  )
-
   it.each([
-    ['连着', 10, 0, 10],
-    ['推送断', 10, 9, 1],
-  ])('台账 2、没核全（%s）：交易所一共 %i、占着 %i，不替人卖，说可用 %i', async (link, total, frozen, free) => {
+    ['核全了', true],
+    ['没核全', false],
+  ])('%s：都先问要卖多少，写明记着买了 2、可用 7；确认了才卖，卖的就是确认的数', async (_, sure) => {
     const okx = createInlineOkx(clientOrderIdOf)
+    okx.coins.total = 5
     const s = await open(okx)
     okx.tradeSpot('buy', 2)
     await settle(okx, s)
-    Object.assign(okx.coins, { total, frozen })
-    await unread(okx, s)
-    if (link === '推送断') s.link('down')
-    const closed = await close(s)
+    if (!sure) await unread(okx, s)
+    const asked = { kind: 'spot', ccy: 'ETH', booked: '2', available: '7', tied: '0', sure }
+    expect(await close(s)).toMatchObject({ ok: false, ask: asked })
     expect(sold(okx)).toEqual([])
-    expect(closed).toMatchObject({
-      ok: false,
-      message: { id: 'service.trading.spotUnknown', values: { qty: String(free), ccy: 'ETH' } },
-    })
+    expect(await close(s, { qty: '3', booked: '2', available: '7' })).toMatchObject({ ok: true })
+    expect(sold(okx)).toEqual([`submit ${INLINE_SPOT} sell 3`])
+    expect(okx.coins.total).toBe(4)
   })
 
-  it('核全了：按台账平；台账没有就是没有仓位', async () => {
+  it('确认的工夫数变了：不卖，照新的再问；要卖的比可用的多也不卖', async () => {
     const okx = createInlineOkx(clientOrderIdOf)
-    okx.coins.total = 8
     const s = await open(okx)
     okx.tradeSpot('buy', 2)
     await settle(okx, s)
-    const closed = await close(s)
-    expect(closed).toMatchObject({ ok: true })
-    expect(sold(okx)).toEqual([`submit ${INLINE_SPOT} sell 2`])
+    okx.coins.frozen = 1
+    expect(await close(s, { qty: '2', booked: '2', available: '2' })).toMatchObject({
+      ok: false,
+      message: { id: 'service.trading.spotChanged' },
+      ask: { available: '1' },
+    })
+    expect(await close(s, { qty: '2', booked: '2', available: '1' })).toMatchObject({
+      message: { id: 'service.trading.spotTooMuch' },
+    })
+    expect(sold(okx)).toEqual([])
+  })
+
+  it('全部平仓：永续平掉，现货跳过，写明没动几个；反手不卖现货', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    okx.tradeSpot('buy', 2)
+    okx.trade('buy', 1)
     await settle(okx, s)
-    expect(await close(s)).toMatchObject({ ok: false, message: { id: 'execution.position.none' } })
+    const result = await flatten(s, INLINE_REF, INLINE_SPOT_REF)
+    expect(result).toMatchObject({ ok: true, legs: [{ ok: true }, { ok: false, skipped: true }] })
+    expect(JSON.stringify(result.message)).toContain('execution.position.spotUntouched')
+    expect(await flatten(s, INLINE_SPOT_REF)).toMatchObject({ ok: false, legs: [{ skipped: true }] })
+    const target = { account: account(s), instrument: INLINE_SPOT_REF }
+    expect(await s.request('position.reverse', target)).toMatchObject({ ok: false })
+    expect(sold(okx)).toEqual([`submit BTC-USDT-SWAP sell 1`])
+  })
+
+  it('接入前挂的卖单重连时成交、成交接口漏了它：怎么点都不自动卖原有的币', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    okx.coins.total = 8
+    const old = okx.place('sell', { instId: INLINE_SPOT, sz: '2' })
+    okx.pass(90_000)
+    let s = await open(okx)
+    okx.tradeSpot('buy', 2)
+    await settle(okx, s)
+    const release = okx.holdReconnect()
+    relink(s)
+    okx.fill(old, 2)
+    okx.hiddenFills.add(`T${okx.fills()}`)
+    s.close()
+    release()
+    okx.pass(65_000)
+    s = await open(okx)
+    await flatten(s, INLINE_SPOT_REF)
+    await close(s)
+    expect(sold(okx)).toEqual([])
+    expect(okx.coins.total).toBe(8)
+  })
+
+  it('卖单成交了 1.999 和 0.001，漏了后一笔：不算核全，也不自动卖', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    okx.coins.total = 8
+    let s = await open(okx)
+    okx.tradeSpot('buy', 2)
+    const sell = okx.place('sell', { instId: INLINE_SPOT, sz: '2' })
+    await settle(okx, s)
+    const release = okx.holdReconnect()
+    relink(s)
+    okx.fill(sell, 1.999)
+    okx.fill(sell, 0.001)
+    okx.hiddenFills.add(`T${okx.fills()}`)
+    s.close()
+    release()
+    okx.pass(65_000)
+    s = await open(okx)
+    await until(() => s.records.trades.size === 2, '读得到的都补上')
+    await until(() => (lastRunOf(s)?.gaps?.length ?? 0) > 0, '写着没核全')
+    await flatten(s, INLINE_SPOT_REF)
+    expect(sold(okx)).toEqual([])
   })
 
   it('急停不卖现货', async () => {

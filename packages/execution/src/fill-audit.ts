@@ -285,8 +285,8 @@ function shortOrders(audit: FillAudit, context: AuditContext, owed: readonly str
     wanted.set(id, { instrument, id, filled: filledQty })
   }
   return [...wanted.values()].flatMap(({ instrument, id, filled }) => {
-    // 反向合约的数量各按自己的价折算，差一点是正常的
-    const enough = dec(filled).times(0.999)
+    // 反向合约的数量各按自己的价折算，只让出折算的末位
+    const enough = dec(filled).times(1 - 1e-6)
     const seen = got.get(id) ?? dec('0')
     if (seen.gte(enough)) return []
     const booked = context.bookedOf(id, read)

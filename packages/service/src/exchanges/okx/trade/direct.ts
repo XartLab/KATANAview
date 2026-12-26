@@ -102,7 +102,8 @@ export type OkxDirect = {
   /** 现在的仓位；读不到是 null。 */
   positions(): Promise<DirectPosition[] | null>
   /** 不经台账发一张只减仓的市价单：账户通道没连着时平仓用。 */
-  close(position: DirectPosition): Promise<TradeOutcome<OkxAck>>
+  /** 照刚读到的这份仓位发只减仓的市价单；qty 是只平其中多少（基础币），不给是全平。 */
+  close(position: DirectPosition, qty?: string): Promise<TradeOutcome<OkxAck>>
   /** 直接发的这张单有结果了吗（成交、撤掉、被拒）；没问到是 false。 */
   ended(instId: string, orderId: string): Promise<boolean>
   /** 现货：这个币现在有多少（余额里分不出哪些是买来的）；读不到是 null。 */
@@ -589,8 +590,17 @@ export function createOkxDirect(options: {
       const rows = (await mine()) ? await read(readPositions) : null
       return rows && rows.map(describePosition(await metas))
     },
-    async close(position) {
-      const size = dec(position.size)
+    async close(position, qty) {
+      const all = dec(position.size)
+      let size = all
+      if (qty !== undefined && position.qty !== null) {
+        const lot = (await specs())?.get(position.instrument)?.lotSz
+        size = all.times(dec(qty).abs().div(dec(position.qty).abs()))
+        const lots = size.div(decimalOf(lot ?? 1))
+        if (!lots.minus(lots.toFixed(0)).abs().lt(1e-6) || lots.abs().lt(0.5))
+          return { kind: 'rejected', code: 'lotSz', message: `${canon(size.abs())} / ${lot ?? 1}` }
+        size = dec(lots.toFixed(0)).times(decimalOf(lot ?? 1))
+      }
       return (
         (await within(
           trade.submit({

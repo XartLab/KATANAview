@@ -38,8 +38,46 @@ export const REJECT_CODES = [
 export type RejectCode = (typeof REJECT_CODES)[number]
 
 export type TradingResult =
-  | { ok: true; message?: Message; id?: string; ids?: string[] }
-  | { ok: false; code: RejectCode; message: Message }
+  | {
+      ok: true
+      message?: Message
+      id?: string
+      ids?: string[]
+      /** 单已经发到交易所，本机存储没记下来：message 要给人看。 */
+      unrecorded?: true
+    }
+  | {
+      ok: false
+      code: RejectCode
+      message: Message
+      /** 没有发单：先让人照这里的数重新确认，再带着它发一次。 */
+      ask?: CloseAsk
+    }
+
+/** OKX 的一份仓位，身份是 品种 + 全仓还是逐仓 + 方向腿；qty 带符号（多正空负）。 */
+export type HeldBook = {
+  mode: 'cross' | 'isolated'
+  leg: 'net' | 'long' | 'short'
+  qty: string
+  /** qty 是张数：合约面值没读到。 */
+  contracts?: true
+}
+/** 要平（反手）的一份：seen 是人看到的数量，跟交易所此刻的不一样就不发；qty 是只平其中多少，不给是全平。 */
+export type CloseBook = z.infer<typeof closeBook>
+/** 现货要卖多少由人定：booked 是本机记的买入、available 是撤掉挂着的卖单以后 OKX 上能卖的，任一变了就不发。 */
+export type SpotSale = z.infer<typeof spotSale>
+export type CloseAsk =
+  | { kind: 'books'; books: HeldBook[] }
+  | {
+      kind: 'spot'
+      ccy: string
+      booked: string
+      available: string
+      /** available 里现在被挂着的卖单占着的：卖之前会先撤它们。 */
+      tied: string
+      /** 成交核全了：booked 是准的。 */
+      sure: boolean
+    }
 
 /** 风险限额命令的结果：生效方式（立即 / 放宽进待生效 / 待生效被取消）或被拒的原因（比 RejectCode 多了确认、冷却、过期、没变化这几种）。 */
 export type RiskResult =
@@ -258,7 +296,19 @@ const amendPatch = z
     triggerPxType: triggerPxType.optional(),
   })
   .strict()
-const target = z.object({ accountId: account, instrument }).strict()
+const closeBook = z
+  .object({
+    mode: z.enum(['cross', 'isolated']),
+    leg: z.enum(['net', 'long', 'short']),
+    seen: decimal,
+    contracts: z.literal(true).optional(),
+    qty: decimal.optional(),
+  })
+  .strict()
+const spotSale = z.object({ qty: decimal, booked: decimal, available: decimal }).strict()
+/** ref 是账户在交易所那边的编号：本机存储读不出来时照它找到账户。 */
+const closeWhat = { ref: text(200).optional(), books: z.array(closeBook).max(4).optional() }
+const target = z.object({ accountId: account, instrument, ...closeWhat }).strict()
 const marginChange = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('leverage'), account, instrument, leverage: z.number().int().min(1).max(1000) }).strict(),
   z.object({ kind: z.literal('mode'), account, instrument, mode: z.enum(['cross', 'isolated']) }).strict(),
@@ -292,8 +342,16 @@ export const TRADING_OPS = {
       })
       .strict(),
   },
-  'position.close': { kind: 'request', roles: UI, params: z.object({ cid, account, instrument }).strict() },
-  'position.reverse': { kind: 'request', roles: UI, params: z.object({ cid, account, instrument }).strict() },
+  'position.close': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, account, instrument, ...closeWhat, spot: spotSale.optional() }).strict(),
+  },
+  'position.reverse': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, account, instrument, ...closeWhat }).strict(),
+  },
   'position.flatten': {
     kind: 'request',
     roles: UI,

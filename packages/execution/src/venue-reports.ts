@@ -43,6 +43,7 @@ import {
   type OrderType,
   type VenueBalances,
   type VenueMeta,
+  type VenuePosition,
 } from '@katanaview/ledger'
 import { clientOrderIdOf } from './client-order-id.ts'
 import {
@@ -130,6 +131,8 @@ export type VenueSnapshot = {
   fills: ReportedFill[]
   /** 交易所现在的全部持仓（没列出的品种就是空仓）。 */
   positions: ReportedPosition[]
+  /** 同 VenueIncrement。 */
+  books?: readonly VenuePosition[]
   /** 还有仓、但缺规格算不出数量的品种：不能当成空仓去补齐，只标不符。 */
   unsized?: readonly string[]
   /** 有认不出品种的仓位：这一份不能用来判断哪个品种是零。 */
@@ -177,6 +180,8 @@ export type VenueIncrement = {
   balances?: ReportedBalances | null
   /** 持仓推送：带上现在全部的持仓，没列出来的就是零。unsized、positionsUnsure 同 VenueSnapshot，跟着它一起给。 */
   positions?: readonly ReportedPosition[]
+  /** 跟 positions 同一刻的，同一个合约的全仓、逐仓各是一条；台账按净数对，这些给界面逐份列。 */
+  books?: readonly VenuePosition[]
   unsized?: readonly string[]
   positionsUnsure?: true
 }
@@ -1047,6 +1052,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
         hedge: data.hedge,
         mismatch,
         ...balancesOf(venue, data.balances, data.at),
+        ...(data.books ? { positions: [...data.books] } : venue.positions ? { positions: venue.positions } : {}),
         ...(data.level ? { level: data.level } : venue.level ? { level: venue.level } : {}),
         ...(venue.checkedTo === undefined ? {} : { checkedTo: venue.checkedTo }),
         // 双向持仓不写期初，等换回单向、真同步那一次再定
@@ -1150,10 +1156,14 @@ export function createVenueReports(deps: VenueReportsDeps) {
     }
     siblings.push(...closeSiblings(account))
     prune(account)
-    if (data.balances) {
-      const venue = venueOf(account)
-      setVenue(account, { ...venue, ...balancesOf(venue, data.balances, deps.now()) })
-    }
+    const venue = venueOf(account)
+    const moved = data.books !== undefined && JSON.stringify(data.books) !== JSON.stringify(venue.positions)
+    if (data.balances || moved)
+      setVenue(account, {
+        ...venue,
+        ...(data.balances ? balancesOf(venue, data.balances, deps.now()) : {}),
+        ...(moved ? { positions: [...data.books!] } : {}),
+      })
     return outcome
   }
 

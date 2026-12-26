@@ -11,6 +11,7 @@ import { useTradeQuote } from '../../connections/sources/trade-quote'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { OrderRequest, Tif } from '../../execution/client'
 import { appQtyStep } from '../../execution/replay-hints'
+import { bookTag, heldBooks, otherBooks } from '../kit/order/held-books'
 import { rememberQty } from '../kit/order/last-qty'
 import { defaultQty } from '../kit/order/order-qty'
 import { catalogTicketSpec, type TicketSpec } from './ticket-spec'
@@ -478,8 +479,7 @@ function OrderTicketForm({
   const tif: Tif = tifs.includes(pickedTif) ? pickedTif : 'GTC'
   const baseName = spec?.base ?? (specs.get(instrument)?.kind === 'stock' ? t`股` : t`币`)
 
-  const position =
-    host.execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero()) ?? null
+  const [position = null, ...others] = heldBooks(host.execution, account.id, instrument)
   const held = position ? dec(position.qty) : null
   const pnl = position?.unrealized ? dec(position.unrealized.amount) : null
 
@@ -579,19 +579,21 @@ function OrderTicketForm({
             : null
     const short = reducing ? reduceBlock(canClose, quantity) : null
     const blockedBy = reducing
-      ? short === 'none'
-        ? closing
-          ? side === 'sell'
-            ? t`没有多仓可平`
-            : t`没有空仓可平`
-          : side === 'sell'
-            ? t`没有多仓可减`
-            : t`没有空仓可减`
-        : short === 'over'
+      ? others.length > 0
+        ? t`有全仓、逐仓几份仓位，到仓位表里选一份平`
+        : short === 'none'
           ? closing
-            ? t`超过可平 ${formatQty(canClose.toFixed(), qtyPlaces)}`
-            : t`超过可减 ${formatQty(canClose.toFixed(), qtyPlaces)}`
-          : null
+            ? side === 'sell'
+              ? t`没有多仓可平`
+              : t`没有空仓可平`
+            : side === 'sell'
+              ? t`没有多仓可减`
+              : t`没有空仓可减`
+          : short === 'over'
+            ? closing
+              ? t`超过可平 ${formatQty(canClose.toFixed(), qtyPlaces)}`
+              : t`超过可减 ${formatQty(canClose.toFixed(), qtyPlaces)}`
+            : null
       : wrong
     const coins = quantity ? quantity.times(dec(contractSize)) : null
     return {
@@ -1258,9 +1260,15 @@ function OrderTicketForm({
           </p>
           {position && held && (
             <p className="kc-ot-position">
-              <span className="kc-ot-label">{t`仓位`}</span> {held.gt(0) ? t`多` : t`空`}{' '}
-              {formatQty(held.abs().times(dec(contractSize)).toFixed(), qtyPlaces)} {baseName}
+              <span className="kc-ot-label">{t`仓位`}</span> {bookTag(position, others.length > 0)}{' '}
+              {held.gt(0) ? t`多` : t`空`} {formatQty(held.abs().times(dec(contractSize)).toFixed(), qtyPlaces)}{' '}
+              {baseName}
               {position.avgPrice ? ` @ ${formatPrice(position.avgPrice, pricePlaces)}` : ''}
+              {others.length > 0 &&
+                ` · ${otherBooks(
+                  others.map((row) => ({ ...row, qty: dec(row.qty).times(dec(contractSize)).toFixed() })),
+                  qtyPlaces,
+                )}`}
               {pnl && <span className={pnl.gte(0) ? 'is-up' : 'is-down'}> {signed(pnl)}</span>}
             </p>
           )}

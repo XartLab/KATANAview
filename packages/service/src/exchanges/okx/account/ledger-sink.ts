@@ -13,7 +13,7 @@ import type {
   VenueIncrement,
   VenueSnapshot,
 } from '@katanaview/execution'
-import { canon, dec, type ReconcileGap } from '@katanaview/ledger'
+import { canon, dec, type ReconcileGap, type VenuePosition } from '@katanaview/ledger'
 import type { AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
 import { baseAmount, type OkxMeta } from '../mapping.ts'
 import type { ConnectionEnv } from './credentials.ts'
@@ -146,8 +146,10 @@ const present = <T>(item: T | null): item is T => item !== null
 export function reportedPositions(
   state: AccountState,
   metas: MetaByRef,
-): Required<Pick<VenueSnapshot, 'positions' | 'unsized'>> & Pick<VenueSnapshot, 'positionsUnsure'> {
+): Required<Pick<VenueSnapshot, 'positions' | 'unsized' | 'books'>> & Pick<VenueSnapshot, 'positionsUnsure'> {
   const positions: ReportedPosition[] = []
+  const books: VenuePosition[] = []
+  const hedge = isHedge(state.config)
   const unsized: string[] = []
   let unsure = false
   for (const position of state.positions) {
@@ -162,8 +164,16 @@ export function reportedPositions(
     }
     const qty = decimalOf(position.side === 'long' ? size : -size)
     const avgPrice = position.avgPrice === null ? null : decimalOf(position.avgPrice)
+    if (size !== 0)
+      books.push({
+        instrument: position.ref,
+        mode: position.marginMode === 'isolated' ? 'isolated' : 'cross',
+        leg: hedge ? position.side : 'net',
+        qty,
+        avgPrice,
+      })
     // 同一个合约的全仓、逐仓是两份，台账只记净数
-    const same = isHedge(state.config) ? undefined : positions.find((item) => item.instrument === position.ref)
+    const same = hedge ? undefined : positions.find((item) => item.instrument === position.ref)
     if (!same) {
       positions.push({ instrument: position.ref, qty, avgPrice })
       continue
@@ -172,7 +182,8 @@ export function reportedPositions(
     same.qty = canon(dec(same.qty).plus(qty))
     same.split = true
   }
-  return { positions, unsized, ...(unsure ? { positionsUnsure: true } : {}) }
+  books.sort((a, b) => `${a.instrument}|${a.mode}|${a.leg}`.localeCompare(`${b.instrument}|${b.mode}|${b.leg}`))
+  return { positions, books, unsized, ...(unsure ? { positionsUnsure: true } : {}) }
 }
 
 /** 余额与权益（数字写成十进制字符串）；还没读到余额（总权益没有、也没有币种）是 null。 */

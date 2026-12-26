@@ -35,7 +35,9 @@ import {
   availability,
   planClose,
   runClose,
+  askedAgain,
   sentText,
+  untouchedText,
   uniqueLegs,
   type CloseAction,
 } from '../ledger-tables/position-close'
@@ -177,6 +179,8 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
       })
     }
     if (
+      // 现货要人定卖多少，一定要弹
+      !sendable.some((plan) => plan.spot) &&
       !needsConfirm(
         host,
         legsNotional(
@@ -186,20 +190,18 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         ),
       )
     ) {
-      void runClose(host.execution, action, plans).then(({ result, sent }) =>
-        setNotice(
-          result.ok
-            ? {
-                text: sentText(
-                  action,
-                  sent,
-                  plans.some((plan) => accountMap.get(plan.leg.accountId)?.source !== 'replay'),
-                ),
-                bad: false,
-              }
-            : { text: result.message, bad: true },
-        ),
-      )
+      void runClose(host.execution, action, plans).then(({ result, sent }) => {
+        const again = askedAgain(
+          plans.map((plan) => plan.leg),
+          result,
+        )
+        // 仓位刚变了：没变的已经发了，变了的照新的数量让人确认
+        if (again) return ctx.openPanelDialog('close', { action, legs: again })
+        const exchange = plans.some((plan) => accountMap.get(plan.leg.accountId)?.source !== 'replay')
+        const text = result.ok && !result.unrecorded ? sentText(action, sent, exchange) : (result.message ?? '')
+        const untouched = untouchedText(plans)
+        setNotice({ text: untouched ? `${text} · ${untouched}` : text, bad: !result.ok })
+      })
       return
     }
     ctx.openPanelDialog('close', { action, legs: plans.map((plan) => plan.leg) })

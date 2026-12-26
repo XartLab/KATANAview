@@ -12,6 +12,9 @@ import type {
   LimitUpState as WireLimitUpState,
 } from '@katanaview/market/wire/limit-up'
 import {
+  type CloseAsk,
+  type CloseBook,
+  type SpotSale,
   type LedgerWatchItem,
   type MarginChangeInput,
   type MarginAccountResult as WireMarginAccountResult,
@@ -43,10 +46,14 @@ import {
   type Changes,
   type InstrumentInput,
   type Ledger,
+  type Leg,
   type MirrorWriter,
   type Money,
   type Order,
   type TriggerPxType,
+  dec,
+  isPerpRef,
+  rowsByBook,
 } from '@katanaview/ledger'
 import { confirmPlayed } from '../connections/sources/replay-confirm'
 import { translateDeep, type Translated } from '../i18n/translate-message'
@@ -79,13 +86,26 @@ export type Tif = NonNullable<OrderRequestInput['tif']>
 export type { PaperAccountInput, PaperSettingsInput, PendingExecution, ReplayAccountInput }
 
 /** 全平里每一条（账户，品种）的结果。 */
-export type FlattenLeg = { accountId: string; instrument: string; ok: boolean; message: string }
+export type FlattenLeg = {
+  accountId: string
+  instrument: string
+  ok: boolean
+  message: string
+  /** OKX 现货：不替人卖，跳过。 */
+  skipped?: true
+  ask?: CloseAsk
+}
+/** 平仓、反手指明的那几份，和现货要卖多少；不给就是现在看到的全部。 */
+export type CloseWhat = { books?: CloseBook[]; spot?: SpotSale }
 export type FlattenResult = ExecutionResult & { legs?: FlattenLeg[] }
 
 /** 一个账户在一个品种上的持仓，连最新价和浮动盈亏；从台账（本机与镜像）和账户自己的行情算出来，保证金读数不在这里（见 margin.setting）。 */
 export type PositionView = {
   accountId: string
   instrument: string
+  /** OKX 的永续：全仓、逐仓各一行。 */
+  leg: Leg
+  mode?: 'cross' | 'isolated'
   /** 有符号：多头正、空头负。 */
   qty: string
   avgPrice: string | null
@@ -555,22 +575,40 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
   }
 
   const positions = (accountId?: string): PositionView[] =>
-    ledger
-      .derive()
-      .positions(accountId)
-      .map((row) => {
-        const last = ownQuote(row.accountId, row.instrument) ?? null
-        return {
-          accountId: row.accountId,
-          instrument: row.instrument,
-          qty: row.qty,
-          avgPrice: row.avgPrice,
-          realizedPnl: row.realizedPnl,
-          fees: row.fees,
-          last,
-          unrealized: ledger.derive().unrealized(row.accountId, row.instrument, last),
-        }
-      })
+    rowsByBook(
+      accountId === undefined
+        ? (ledger.queryAll({ kind: 'accounts' }) as Account[])
+        : [accountOf(accountId)].flatMap((account) => account ?? []),
+      ledger.derive().positions(accountId),
+    ).map((row) => {
+      const last = ownQuote(row.accountId, row.instrument) ?? null
+      return {
+        accountId: row.accountId,
+        instrument: row.instrument,
+        leg: row.leg,
+        ...(row.mode ? { mode: row.mode } : {}),
+        qty: row.qty,
+        avgPrice: row.avgPrice,
+        realizedPnl: row.realizedPnl,
+        fees: row.fees,
+        last,
+        unrealized: ledger.derive().unrealized(row.accountId, row.instrument, last),
+      }
+    })
+
+  /**
+   * OKX 账户的平仓带上人看到的那几份（全仓 / 逐仓、方向、数量），服务照这些发，对不上就不发；
+   * 交易所那边的编号也带上，服务的存储读不出来时还找得到账户。
+   */
+  const closeWhat = (accountId: string, instrument: string, what: CloseWhat = {}) => {
+    const account = accountOf(accountId)
+    if (account?.external?.provider !== 'okx') return {}
+    const seen = positions(accountId)
+      .filter((row) => row.instrument === instrument && !dec(row.qty).isZero())
+      .map((row) => ({ mode: row.mode ?? 'cross', leg: row.leg, seen: row.qty }))
+    const books = isPerpRef(instrument) ? (what.books ?? seen) : []
+    return { ref: account.external.ref, ...(books.length > 0 ? { books } : {}) }
+  }
 
   /** 账户在服务里对应的场所；找场所的规则同网关：QMT 账户只认 provider 为 qmt 的场所。 */
   const venueOf = (account: Account) => {
@@ -623,25 +661,40 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         ...(filter.side ? { side: filter.side } : {}),
         ...(filter.kind ? { kind: filter.kind } : {}),
       }),
-    close: (account: string, instrument: string) =>
+    close: (account: string, instrument: string, what: CloseWhat = {}) =>
       guarded(
         { kind: 'close', legs: [{ account, instrument }] },
-        () => command('position.close', { account, instrument }),
+        () =>
+          command('position.close', {
+            account,
+            instrument,
+            ...closeWhat(account, instrument, what),
+            ...(what.spot ? { spot: what.spot } : {}),
+          }),
         (replay) => command('position.close', { account: replay, instrument }),
       ),
-    reverse: (account: string, instrument: string) =>
+    reverse: (account: string, instrument: string, what: Pick<CloseWhat, 'books'> = {}) =>
       guarded(
         { kind: 'reverse', legs: [{ account, instrument }] },
-        () => command('position.reverse', { account, instrument }),
+        () => command('position.reverse', { account, instrument, ...closeWhat(account, instrument, what) }),
         (replay) => command('position.reverse', { account: replay, instrument }),
       ),
-    flatten: (targets: { accountId: string; instrument: string }[]): Promise<FlattenResult> => {
+    flatten: (
+      targets: ({ accountId: string; instrument: string } & Pick<CloseWhat, 'books'>)[],
+    ): Promise<FlattenResult> => {
       const [only] = targets
       return guarded<FlattenResult>(
         { kind: 'close', legs: targets.map((item) => ({ account: item.accountId, instrument: item.instrument })) },
-        () => command('position.flatten', { targets }),
+        () =>
+          command('position.flatten', {
+            targets: targets.map(({ accountId, instrument, books }) => ({
+              accountId,
+              instrument,
+              ...closeWhat(accountId, instrument, books ? { books } : {}),
+            })),
+          }),
         targets.length === 1
-          ? (replay) => command('position.flatten', { targets: [{ ...only, accountId: replay }] })
+          ? (replay) => command('position.flatten', { targets: [{ accountId: replay, instrument: only.instrument }] })
           : undefined,
       )
     },

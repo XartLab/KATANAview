@@ -69,6 +69,8 @@ type Task = {
   marginMode?: MarginMode
   /** 同一个合约还有另一份仓位（全仓、逐仓各一份）：台账只有净数，归零、残留的单都没法按这一份看，平仓单全部成交就算平了。 */
   shared?: boolean
+  /** 现货：人要卖的数量，和下单那一刻台账的持仓；撤卖单的工夫里它们抢先卖掉的要扣掉。 */
+  sale?: { qty: Dec; held: Dec }
   timer: ReturnType<typeof setTimeout> | null
   expired: boolean
 }
@@ -240,15 +242,23 @@ export function createVenueExits(deps: VenueExitsDeps) {
     target: Venue,
     instrument: string,
     occupying: readonly Order[],
+    size: Dec,
     comment: string,
   ): GatewayResult {
-    const qty = canon(deps.heldOf(account.id, instrument))
+    const qty = canon(size)
     const freed = occupying.map(({ id }) => ({ id }))
     const closeId = stage(account, target, [
       { instrument, side: 'sell', qty, reduceOnly: true, comment, ...(freed.length > 0 ? { freed } : {}) },
     ])?.[0]
     if (!closeId) return reject('ledger', /*i18n*/ { id: 'execution.ledger.noOrderId', message: '台账没有返回订单号' })
-    const task = start({ accountId: account.id, instrument, closeId, openId: null, phase: 'free' })
+    const task = start({
+      accountId: account.id,
+      instrument,
+      closeId,
+      openId: null,
+      phase: 'free',
+      sale: { qty: size, held: deps.heldOf(account.id, instrument) },
+    })
     arm(task)
     for (const order of occupying) failed.delete(order.id)
     for (const order of occupying) {
@@ -314,7 +324,8 @@ export function createVenueExits(deps: VenueExitsDeps) {
     }
     const account = deps.accountOf(task.accountId)
     const target = account ? deps.venueFor(account) : undefined
-    const held = deps.heldOf(task.accountId, task.instrument)
+    const now = deps.heldOf(task.accountId, task.instrument)
+    const held = task.sale ? D.min(task.sale.qty, task.sale.qty.plus(now).minus(task.sale.held)) : now
     if (!account || !target || !held.gt(0)) return give('撤单的时候仓位已经没有了，不用再平', 'canceled')
     const available = availableOf(account, task.instrument)
     if (available?.lt(held) && !task.expired) return
@@ -396,8 +407,11 @@ export function createVenueExits(deps: VenueExitsDeps) {
    */
   function settle(task: Task, before: Order) {
     const close = orderOf(before.id) ?? before
-    // 全卖掉了就不用挂回；余额没全解冻、只卖了一部分的（记着 lostStop），剩下的照样要护住
-    if (!close.freed || (close.state === 'filled' && !close.lostStop)) {
+    // 全卖掉了就不用挂回；只卖了一部分的（人只要卖这么多、或余额没全解冻），剩下的照样要护住
+    const sold = close.state === 'filled' && !close.lostStop
+    // 成交还没都入账，台账的持仓不能拿来算还剩多少
+    if (close.freed && sold && !booked(close)) return
+    if (!close.freed || (sold && !deps.heldOf(close.accountId, close.instrument).gt(0))) {
       if (close.freed) patch(close.id, { freed: [] })
       return finish(task)
     }

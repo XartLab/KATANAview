@@ -17,6 +17,15 @@ afterEach(stop)
 type Rig = Awaited<ReturnType<typeof start>>
 const orderOf = (t: Rig, id: string | undefined) => t.orders().find((item) => item.id === id)
 const target = (t: Rig, instrument = BTC_PERP) => ({ account: t.accountId, instrument })
+/** 现货平仓：先问，再照问到的数确认；qty 不给就填两者里小的那个。 */
+async function sellSpot(t: Rig, qty?: string) {
+  const asked = await t.send('position.close', target(t, SPOT))
+  const { ask } = asked as { ask?: { booked: string; available: string } }
+  if (!ask) return asked
+  const { booked, available } = ask
+  const least = Number(booked) < Number(available) ? booked : available
+  return t.send('position.close', { ...target(t, SPOT), spot: { qty: qty ?? least, booked, available } })
+}
 /** 等请求的回话与推送都走完。 */
 const quiet = () => new Promise((resolve) => setTimeout(resolve, 150))
 
@@ -325,13 +334,30 @@ describe('现货平仓：止损冻结着币', () => {
       if (path === CANCEL_ALGO) setTimeout(() => t.okx.account.setBalance('BTC', '0.01'), 60)
       return undefined
     })
-    const closed = await t.send('position.close', target(t, SPOT))
+    const closed = await sellSpot(t)
     expect(closed.ok).toBe(true)
     await until(() => orderOf(t, closed.id)?.state === 'filled', '平仓成交')
     expect(orderOf(t, sl)?.state).toBe('canceled')
     expect(posts(t.okx, ORDER)[1].body).toMatchObject({ side: 'sell', sz: '0.01' })
     await quiet()
     expect(posts(t.okx, ALGO)).toHaveLength(0)
+  })
+
+  it('只卖一部分：占着币的止损先撤，卖完照剩下的数量挂回', async () => {
+    const t = await start()
+    await t.placeReady({ instrument: SPOT, type: 'market', qty: '0.02', stopLoss: '58000' })
+    await until(() => t.trades().length === 1, '现货开仓成交')
+    t.okx.account.setBalance('BTC', '0.02', { available: '0' })
+    await until(() => available(t) === '0', '余额冻结写进台账')
+    t.okx.account.intercept((path) => {
+      if (path === CANCEL_ALGO) t.okx.account.setBalance('BTC', '0.02')
+      return undefined
+    })
+    expect(await sellSpot(t, '0.005')).toMatchObject({ ok: true })
+    await until(() => t.trades().length === 2, '卖掉了')
+    expect(posts(t.okx, ORDER).at(-1)!.body).toMatchObject({ side: 'sell', sz: '0.005' })
+    await until(() => posts(t.okx, ALGO).length > 0, '挂回')
+    expect(posts(t.okx, ALGO).at(-1)!.body).toMatchObject({ sz: '0.015', slTriggerPx: '58000' })
   })
 
   it('卖不出去：立刻按原价把止损挂回', async () => {
@@ -341,7 +367,7 @@ describe('现货平仓：止损冻结着币', () => {
       if (path === CANCEL_ALGO) t.okx.account.setBalance('BTC', '0.01')
       return path === ORDER ? { code: '51008', msg: 'Insufficient balance' } : undefined
     })
-    const closed = await t.send('position.close', target(t, SPOT))
+    const closed = await sellSpot(t)
     await until(() => orderOf(t, closed.id)?.state === 'rejected', '卖单被拒')
     await received(t.okx, ALGO)
     expect(posts(t.okx, ALGO)[0].body).toMatchObject({ side: 'sell', sz: '0.01', slTriggerPx: '50000' })
@@ -373,7 +399,7 @@ describe('现货平仓：止损冻结着币', () => {
     t.okx.account.setBalance('BTC', '0.02', { available: '0.01' })
     await until(() => available(t) === '0.01', '余额冻结写进台账')
     refuseOnce(t, '0.02')
-    const closed = await t.send('position.close', target(t, SPOT))
+    const closed = await sellSpot(t)
     await received(t.okx, ALGO)
     await quiet()
     expect(posts(t.okx, ALGO).map((item) => item.body)).toMatchObject([
@@ -391,7 +417,7 @@ describe('现货平仓：止损冻结着币', () => {
     // 再平一次：挂回的那项已经用掉，只卖剩下的
     t.okx.account.setBalance('BTC', '0.01')
     await until(() => available(t) === '0.01', '余额')
-    await t.send('position.close', target(t, SPOT))
+    await sellSpot(t)
     await until(() => Math.abs(sold(t) - 0.02) < 1e-9, '剩下的卖掉')
   })
 
@@ -402,14 +428,16 @@ describe('现货平仓：止损冻结着币', () => {
     t.okx.account.setBalance('BTC', '0.02', { available: '0' })
     await until(() => available(t) === '0', '余额冻结写进台账')
     refuseOnce(t, '0.02')
-    await t.send('position.close', target(t, SPOT))
+    await sellSpot(t)
     await received(t.okx, ALGO)
     await quiet()
-    const again = await t.send('position.close', target(t, SPOT))
+    const again = await sellSpot(t)
     expect(again.ok).toBe(true)
     await until(() => orderOf(t, again.id)?.state === 'filled', '卖掉')
     expect(sold(t)).toBeCloseTo(0.02)
-    expect(t.orders().filter((order) => order.freed && order.state === 'working')).toEqual([])
+    // 成交入账以后才算得出还剩多少、要不要再挂
+    await until(() => !t.orders().some((order) => order.freed && order.state === 'working'), '收尾')
+    expect(posts(t.okx, ALGO)).toHaveLength(1)
   })
 
   it('只有止盈：挂回的还是只有止盈的一项', async () => {
@@ -419,7 +447,7 @@ describe('现货平仓：止损冻结着币', () => {
     t.okx.account.setBalance('BTC', '0.02', { available: '0' })
     await until(() => available(t) === '0', '余额冻结写进台账')
     refuseOnce(t, '0.02')
-    await t.send('position.close', target(t, SPOT))
+    await sellSpot(t)
     await received(t.okx, ALGO)
     expect(posts(t.okx, ALGO)[0].body).toMatchObject({ ordType: 'conditional', sz: '0.02', tpTriggerPx: '65000' })
     expect(posts(t.okx, ALGO)[0].body).not.toHaveProperty('slTriggerPx')
@@ -439,7 +467,7 @@ describe('现货平仓：止损冻结着币', () => {
         ? { code: '51008', msg: 'Insufficient balance' }
         : undefined
     })
-    await t.send('position.close', target(t, SPOT))
+    await sellSpot(t)
     const back = () => t.orders().filter((order) => order.freed && order.type !== 'market')
     await until(() => back().some((order) => order.state === 'rejected'), '后一项被拒')
     expect(back().map((order) => [order.stopPrice ?? order.price, order.state])).toEqual([
@@ -455,7 +483,7 @@ describe('现货平仓：止损冻结着币', () => {
     const bid = await t.place({ instrument: SPOT, side: 'buy', type: 'limit', qty: '0.01', price: '49000' })
     await received(t.okx, ORDER, 2)
     refuseOnce(t, '0.01')
-    await t.send('position.close', target(t, SPOT))
+    await sellSpot(t)
     await received(t.okx, ALGO)
     await quiet()
     expect(posts(t.okx, CANCEL)).toEqual([])
@@ -467,7 +495,7 @@ describe('现货平仓：止损冻结着币', () => {
     const sl = await spotLong(t)
     t.okx.account.intercept((path) => (path === CANCEL_ALGO ? { code: '50011', msg: 'Too Many Requests' } : undefined))
     t.okx.account.failAlgoQueries(true)
-    const closed = await t.send('position.close', target(t, SPOT))
+    const closed = await sellSpot(t)
     await until(() => !!orderOf(t, closed.id)?.lostStop, '记下没有止损')
     expect(orderOf(t, closed.id)?.state).toBe('rejected')
     t.okx.account.intercept(null)
@@ -488,7 +516,7 @@ describe('现货平仓：止损冻结着币', () => {
       t.okx.account.cancelAlgo(clientOrderIdOf(sl))
       return { code: '51400', msg: 'canceled' }
     })
-    const closed = await t.send('position.close', target(t, SPOT))
+    const closed = await sellSpot(t)
     await until(() => !!orderOf(t, closed.id)?.lostStop, '记下没有止损')
     await quiet()
     expect(posts(t.okx, ALGO)).toEqual([])
@@ -513,7 +541,7 @@ describe('现货平仓：止损冻结着币', () => {
         if (path === CANCEL) t.okx.account.setBalance('BTC', '0.01')
         return refused && path === ORDER ? { code: '51008', msg: 'Insufficient balance' } : undefined
       })
-      const closed = await t.send('position.close', target(t, SPOT))
+      const closed = await sellSpot(t)
       await until(() => orderOf(t, closed.id)?.state === (refused ? 'rejected' : 'filled'), '平仓有了结果')
       await quiet()
       expect(orderOf(t, sl)).toMatchObject({ state: 'canceled', filledQty: '0.01' })
@@ -531,7 +559,7 @@ describe('现货平仓：止损冻结着币', () => {
       t.okx.account.triggerAlgo(clientOrderIdOf(sl))
       return { code: '51000', msg: 'Algo order does not exist' }
     })
-    const closed = await t.send('position.close', target(t, SPOT))
+    const closed = await sellSpot(t)
     await until(() => orderOf(t, closed.id)?.endedAt != null, '平仓有了结果')
     await quiet()
     expect(sold(t)).toBeCloseTo(0.01)
@@ -546,7 +574,7 @@ describe('现货平仓：止损冻结着币', () => {
       if (path === CANCEL_ALGO) t.okx.account.setBalance('BTC', '0.01')
       return path === ORDER || path === ALGO ? { code: '51008', msg: 'Insufficient balance' } : undefined
     })
-    await t.send('position.close', target(t, SPOT))
+    await sellSpot(t)
     await until(
       () => t.orders().some((order) => order.freed && order.state === 'rejected' && order.type === 'stop'),
       '挂回被拒',
@@ -559,7 +587,7 @@ describe('现货平仓：止损冻结着币', () => {
     const t = await start()
     const sl = await spotLong(t)
     t.okx.account.intercept((path) => (path === CANCEL_ALGO ? { code: '50001', msg: 'Unavailable' } : undefined))
-    const closed = await t.send('position.close', target(t, SPOT))
+    const closed = await sellSpot(t)
     await until(() => orderOf(t, closed.id)?.state === 'rejected', '平仓写明没做成')
     expect(orderOf(t, closed.id)?.comment).toContain('Unavailable')
     expect(orderOf(t, closed.id)?.lostStop).toBeUndefined()

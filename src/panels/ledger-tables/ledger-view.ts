@@ -18,6 +18,7 @@ import {
   dec,
   lastPriceOf,
   positionPnlAt,
+  rowsByBook,
   sumMoney,
   type OwnQuote,
   type Prices,
@@ -110,7 +111,9 @@ export const readAccounts = (ledger: Ledger): Account[] =>
   })
 export const readSpecs = (ledger: Ledger): Map<string, InstrumentSpec> =>
   new Map(read<InstrumentSpec>(ledger, { kind: 'instruments' }).map((spec) => [spec.ref, spec]))
-export const readPositions = (ledger: Ledger): PositionRow[] => read<PositionRow>(ledger, { kind: 'positions' })
+/** 持仓行；OKX 的永续一份（全仓 / 逐仓）一行，抵成零也列。 */
+export const readPositions = (ledger: Ledger): PositionRow[] =>
+  rowsByBook(read<Account>(ledger, { kind: 'accounts' }), read<PositionRow>(ledger, { kind: 'positions' }))
 export const readSummaries = (ledger: Ledger): Map<string, AccountSummary> =>
   new Map(read<AccountSummary>(ledger, { kind: 'summary' }).map((summary) => [summary.accountId, summary]))
 export const readTrades = (ledger: Ledger): Trade[] =>
