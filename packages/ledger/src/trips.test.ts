@@ -301,6 +301,34 @@ describe('一笔交易与整组配对对拍', () => {
   )
 })
 
+describe('一笔一行的净盈亏加总（随机成交序列）', () => {
+  it.each([
+    ['FIFO', 'fifo'],
+    ['均价法', 'average'],
+  ] as const)('%s：任意成交序列最后平掉，每笔净盈亏加起来 = 账户已实现盈亏 − 手续费', (_n, method) => {
+    for (const seed of [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
+      const fills = randomFills(rng(seed), 30)
+      // 最后补一张把仓位平到 0 的成交：这样没有进行中的一笔，所有手续费都落在某一笔里
+      const position = pairFills(fills, PERP, method, 'net').position
+      const rest = dec(position.qty)
+      if (!rest.isZero())
+        fills.push(
+          fill('flat', rest.gt(0) ? 'sell' : 'buy', rest.abs().toFixed(), '107', 99, { fees: [usdt('0.0500')] }),
+        )
+      const whole = pairFills(fills, PERP, method, 'net')
+      const result = buildTrips(fills, PERP, scope, method, 'net')
+      expect(
+        result.every((t) => t.status === 'closed'),
+        `seed ${seed}`,
+      ).toBe(true)
+      const net = result.reduce((acc, t) => acc.plus(dec(t.net)), dec('0'))
+      const realized = whole.realizedPnl.reduce((acc, m) => acc.plus(dec(m.amount)), dec('0'))
+      const fees = whole.fees.reduce((acc, m) => acc.plus(dec(m.amount)), dec('0'))
+      expect(net.toFixed(), `seed ${seed}`).toBe(realized.minus(fees).toFixed())
+    }
+  })
+})
+
 describe('台账里的分笔：多品种交错、关联复盘', () => {
   let counter = 0
   async function setup() {

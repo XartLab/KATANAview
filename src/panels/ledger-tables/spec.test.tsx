@@ -54,7 +54,7 @@ describe('交易表四个面板的契约', () => {
   it('切换账户只重置与账户相关的日志筛选，保留页签、时段和排序', () => {
     const keys = tradingAccountSpec.fields.map((field) => field.key)
     expect(new Set(keys).size).toBe(keys.length)
-    const base = { account: 'A', accountTab: 'journal', page: 'trips', period: 'today', sort: 'account:asc' }
+    const base = { account: 'A', accountTab: 'journal', page: 'stats', period: 'today', sort: 'account:asc' }
     const config = {
       ...emptyConfig(),
       settings: { ...base, trip: 'A-1', currency: 'USD', instrument: 'AAA', playbook: 'breakout' },

@@ -14436,6 +14436,14 @@ msgstr "手续费「{feeText}」不是数字"
 msgid "手续费币种"
 msgstr "手续费币种"
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "手续费按 A 股默认（佣金万 2.5、最低 5 元、卖出印花税），可在「填费率」里改。"
+msgstr "手续费按 A 股默认（佣金万 2.5、最低 5 元、卖出印花税），可在「填费率」里改。"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "手续费按 OKX 普通用户费率，取现货吃单 0.10%（永续吃单是 0.05%）；一个账户一个费率，可在「填费率」里改。"
+msgstr "手续费按 OKX 普通用户费率，取现货吃单 0.10%（永续吃单是 0.05%）；一个账户一个费率，可在「填费率」里改。"
+
 #: src/shell/alerts/AlertToasts.tsx
 msgid "打不开图"
 msgstr "打不开图"

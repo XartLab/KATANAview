@@ -59,7 +59,7 @@ async function openLimitUp(page: Page) {
   const paper = dialog.getByRole('region', { name: '模拟盘' })
   await paper.getByRole('textbox', { name: '模拟盘账户名' }).fill('打板练习')
   await paper.getByRole('button', { name: '开模拟盘账户' }).click()
-  await expect(paper.getByText(/佣金万/)).toBeVisible()
+  await expect(paper.getByText(/佣金万.*印花税万/)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
 

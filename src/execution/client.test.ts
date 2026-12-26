@@ -12,6 +12,28 @@ afterEach(() => env?.dispose())
 const orders = () => env.ledger.queryAll({ kind: 'orders' }) as Order[]
 const trades = () => env.ledger.queryAll({ kind: 'trades' }) as Trade[]
 
+describe('币本位合约：回放和模拟盘盈亏还算不准，不让开单', () => {
+  const INV = 'INV@t'
+  const specs = {
+    [PERP]: { ref: PERP, kind: 'linear', base: 'P', quote: 'USDT', tickSize: '1', contractSize: '1', qtyStep: '0' },
+    [INV]: { ref: INV, kind: 'inverse', base: 'B', quote: 'USD', tickSize: '1', contractSize: '100', qtyStep: '0' },
+  } as const
+  it('回放账户对 inverse 合约下单被拒并写明原因；线性合约照常；平仓不拦', async () => {
+    env = await tradingEnv({ specs: specs as never })
+    const account = await env.openReplay({ initialCash: '10000', instrument: INV, currency: 'USD' })
+    const refused = await env.client.place({ account, instrument: INV, side: 'buy', type: 'market', qty: '1' })
+    expect(refused).toMatchObject({ ok: false })
+    expect(refused.ok === false && refused.message).toContain('币本位合约的盈亏还算不准')
+    expect(await env.client.check({ account, instrument: INV, side: 'buy', type: 'market', qty: '1' })).toMatchObject({
+      ok: false,
+    })
+    env.fake.feed(PERP, [rawPrint(START + 1, 100, 1)])
+    expect(await env.client.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1' })).toMatchObject({
+      ok: true,
+    })
+  })
+})
+
 describe('执行客户端：命令经线路到服务，结果和台账镜像回到前端', () => {
   it('下单：服务里的网关接下，委托和成交经 ledger.watch 进前端台账的镜像', async () => {
     env = await tradingEnv()

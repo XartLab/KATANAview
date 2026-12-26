@@ -10,6 +10,7 @@ import {
   type PositionRow,
   type Ledger,
   formatAmount,
+  formatFeeAmount,
   formatMoneyAmount,
   formatPrice,
   formatQty,
@@ -505,6 +506,8 @@ export type TradeTableRow = {
   id: string
   execId: string | null
   orderId: string | null
+  /** 账户的内部编号：合并、删除都认它，不认显示名（两个账户可以同名）。 */
+  accountId: string
   account: string
   /** 账户的来源：成交表每行写账户牌（实盘 / 模拟 / 回放）。 */
   accountSource: AccountSource
@@ -539,6 +542,7 @@ export function tradeRows(
     id: trade.id,
     execId: trade.execId,
     orderId: trade.orderId,
+    accountId: trade.accountId,
     account: names.get(trade.accountId) ?? trade.accountId,
     accountSource: byId.get(trade.accountId)?.source ?? 'manual',
     stale: byId.get(trade.accountId)?.venue?.link === 'disconnected',
@@ -556,9 +560,9 @@ export function tradeRows(
   }))
 }
 
-/** 手续费：不按币种位数截（小额的会写成 0.00），最多 8 位。 */
+/** 手续费：2 位小数，小于 0.01 的给 4 位有效数字（formatFeeAmount）；完整值在悬停里（费用逐项 feeItemsText，那里不取整）。 */
 export const feeText = (fees: readonly Fee[]): string =>
-  fees.length === 0 ? DASH : fees.map((fee) => `${formatAmount(fee.amount)} ${fee.currency}`).join(t`；`)
+  fees.length === 0 ? DASH : fees.map((fee) => `${formatFeeAmount(fee.amount)} ${fee.currency}`).join(t`；`)
 
 const FEE_KIND_NAMES: Record<FeeKind, MessageDescriptor> = {
   commission: msg`佣金`,
@@ -582,7 +586,7 @@ export const feeTotalText = (fees: readonly Fee[]): string => {
   if (fees.length === 0) return DASH
   const sums = new Map<string, InstanceType<typeof D>>()
   for (const fee of fees) sums.set(fee.currency, (sums.get(fee.currency) ?? new D(0)).plus(fee.amount))
-  return [...sums].map(([currency, sum]) => `${formatMoneyAmount(sum.toFixed(), currency)} ${currency}`).join(t`；`)
+  return [...sums].map(([currency, sum]) => `${formatFeeAmount(sum.toFixed())} ${currency}`).join(t`；`)
 }
 
 const BASIS_NAMES: Record<TradePricing['basis'], MessageDescriptor> = {
