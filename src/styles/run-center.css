@@ -309,6 +309,7 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-mono);
   font-style: normal;
+  white-space: nowrap;
 }
 .kc-run-refusal {
   max-height: 160px;
@@ -982,6 +983,33 @@ label.kc-run-field {
   padding: 0;
   color: var(--ink-300);
   font-size: var(--text-caption-size);
+}
+/* 回撤线旁边的两句：这份回测的最大回撤、碰线靠谁停。跟输入框并排，窄了落到下一行。 */
+.kc-run-line-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  grid-column: 2 / -1;
+}
+/* 「启动时的回测」跟同一格的别的行左对齐，长了照常换行。 */
+.kc-run-control .kc-run-launch-link {
+  height: auto;
+  padding-inline: 0;
+  text-align: left;
+  white-space: normal;
+}
+/* 启动时的回测摘要：一行一项，名字占一列。 */
+.kc-run-launch {
+  padding: var(--space-3) var(--space-4);
+}
+.kc-run-launch dl > div {
+  display: contents;
+}
+.kc-run-launch dt {
+  white-space: nowrap;
+}
+.kc-run-launch dd {
+  overflow-wrap: anywhere;
 }
 /* 刚挂上的实例行进场：从上方轻落、底色带一下强调色后退掉（挂上了的回执，不是装饰）。用 translate，不碰虚拟列表定位用的 transform。 */
 .kc-run-grid [data-new] {

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { ReportRef } from '@katanaview/market/wire/engine-launch'
+import { textHash } from '../../../analysis/text-hash'
 import { currentInterval, intervalKey } from '../chart-interval'
 import type { Layer, PanelInstance, Settings } from '../types'
 import { backtestSetup, spanKey, type BacktestCosts, type BacktestSpan } from './backtest-setup'
@@ -22,28 +24,48 @@ export function askedFor(
 export const chartSlot = (symbol: string, settings: Settings) => spanKey(symbol, intervalKey(currentInterval(settings)))
 
 /** 报告跑的是不是设置里现在这段。从逐笔建的柱（chart）取不到历史，头一根是图上有的那根，只比右端。 */
-export const coversSpan = (span: NonNullable<StrategyRun['span']>, wanted: BacktestSpan) =>
+export const coversSpan = (span: ReportRef['span'], wanted: BacktestSpan) =>
   span.to === wanted.to && (span.chart || span.from === wanted.from)
 
 type Chart = Pick<PanelInstance, 'id' | 'symbol'> & { config: Pick<PanelInstance['config'], 'layers' | 'settings'> }
+
+/** 报告跑的还是图上这个品种、这一段时，图上这份策略现在的条件（askedFor 的写法）；不是是 null。 */
+function askedNow(
+  report: { chartId: string; layerId: string; symbol: string; span?: ReportRef['span'] | undefined },
+  origin: StrategyRun['origin'],
+  chart: Chart,
+): string | null {
+  const { settings, layers } = chart.config
+  const layer = layers.find((item) => item.id === report.layerId)
+  if (!layer || chart.symbol === null || report.chartId !== chart.id || report.symbol !== chart.symbol) return null
+  const slot = chartSlot(chart.symbol, settings)
+  const { spans, costs } = backtestSetup(settings)
+  const wanted = spans[slot]
+  // 布局只读时区间存不下来，图表按自己定的那段跑。
+  if (report.span?.slot !== slot || (wanted && !coversSpan(report.span, wanted))) return null
+  return askedFor(layer, costs[chart.symbol], origin)
+}
 
 /** current 就是图上现在这份；updating 在重算；failed 行情没取到或没跑成，没有报告可用。 */
 export function reportState(run: StrategyRun, chart: Chart): 'current' | 'updating' | 'failed' {
   const { kind } = run.status
   if (run.updating || kind === 'running') return 'updating'
-  const { settings, layers } = chart.config
-  const layer = layers.find((item) => item.id === run.layerId)
-  if (layer && chart.symbol !== null && run.chartId === chart.id && run.symbol === chart.symbol) {
-    const slot = chartSlot(chart.symbol, settings)
-    const { spans, costs } = backtestSetup(settings)
-    const wanted = spans[slot]
-    if (
-      run.span?.slot === slot &&
-      // 布局只读时区间存不下来，图表按自己定的那段跑。
-      (!wanted || coversSpan(run.span, wanted)) &&
-      run.asked === askedFor(layer, costs[chart.symbol], run.origin)
-    )
-      return 'current'
-  }
+  const asked = askedNow(run, run.origin, chart)
+  if (asked !== null && run.asked === asked) return 'current'
   return kind === 'done' ? 'updating' : 'failed'
+}
+
+/** 启动时记下这份报告的样子：条件只记指纹，脚本原文太长。 */
+export function reportRef({ chartId, layerId, symbol, asked, span }: StrategyRun): ReportRef | null {
+  if (asked === undefined || !span) return null
+  const { slot, from, to, chart } = span
+  return { chartId, layerId, symbol, asked: textHash(asked), span: { slot, from, to, chart } }
+}
+
+/** 这张图现在跑出来的还是不是记下的那份：策略没藏起来、那段区间还存着、条件一样。能启动的只有脚本策略。 */
+export function stillReported(ref: ReportRef, chart: Chart): boolean {
+  const asked = askedNow(ref, 'script', chart)
+  const hidden = chart.config.layers.find((layer) => layer.id === ref.layerId)?.hidden
+  const kept = backtestSetup(chart.config.settings).spans[ref.span.slot] !== undefined
+  return asked !== null && kept && !hidden && textHash(asked) === ref.asked
 }

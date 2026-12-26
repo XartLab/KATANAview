@@ -19,6 +19,8 @@ import { trackLastSeen } from './shell/last-seen'
 import { WorkspaceInUse } from './shell/workspace/WorkspaceInUse'
 import { t } from '@lingui/core/macro'
 import { PanelHostContext, type PanelHost } from './panels/kit/host'
+import { stillReported } from './panels/kit/order/current-report'
+import { requestReport } from './panels/kit/order/report-request'
 import { clearStrategyRunDraft, setStrategyRunDraft } from './panels/kit/strategy-run-draft'
 import type { ConsoleController } from './workspace/store'
 
@@ -96,6 +98,30 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
         .navigate({ to: '/w/$workspaceId', params: { workspaceId: id } })
         .catch(() => clearStrategyRunDraft(id))
       return { ok: true, id }
+    },
+    openReport(report) {
+      const gone = { ok: false, message: t`图上已经不是那份回测` } as const
+      for (const { id: workspaceId, layout } of controller.store.state.workspace.workspaces) {
+        const pane = layout.panes.find((item) => item.widgets.some((widget) => widget.id === report.chartId))
+        if (!pane) continue
+        const index = pane.widgets.findIndex((widget) => widget.id === report.chartId)
+        // 图和回测面板叠在同一格时切到一个就盖住另一个，图不在前台算不出报告。
+        const covered = pane.widgets.some((widget) => widget.kind === 'backtest')
+        if (covered || !stillReported(report, pane.widgets[index])) return gone
+        const show = () => {
+          // 那个工作区开在别的窗口时，页面已经说明，不去动它的布局。
+          if (!controller.locks.held().has(workspaceId)) return
+          controller.selectWidgetTab(workspaceId, pane.id, index)
+          if (layout.maximizedPaneId) controller.maximizePane(workspaceId, layout.maximizedPaneId)
+          const shown = layout.panes.some((item) => item.widgets.some((widget) => widget.kind === 'backtest'))
+            ? controller.showPanel('backtest')
+            : controller.placePanel(report.chartId, 'backtest')
+          if (shown.ok) requestReport(workspaceId, `${report.chartId}:${report.layerId}`)
+        }
+        void router.navigate({ to: '/w/$workspaceId', params: { workspaceId } }).then(show, () => undefined)
+        return { ok: true, id: workspaceId }
+      }
+      return gone
     },
   }
   return router

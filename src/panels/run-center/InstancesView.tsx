@@ -15,6 +15,7 @@ import { AttentionList, useEngineCurrent } from './AttentionList'
 import { InstanceBudgetForm } from './InstanceBudgetForm'
 import { InstanceLimitsForm, InstanceLimits } from './InstanceLimits'
 import { EnginePnl } from './EnginePnl'
+import { LaunchBacktest } from './LaunchBacktest'
 import { InstanceParamsForm } from './InstanceParamsForm'
 import { InstancePositions } from './InstancePositions'
 import { RejectedOrders } from './RejectedOrders'
@@ -191,6 +192,7 @@ export function InstancesView({
               now={now}
               store={store}
             />
+            <LaunchBacktest launch={budget?.launch} schema={row.schema} />
             <div className="kc-run-budget-cell">
               <div>{budgetSummary(budget?.budget ?? null)}</div>
               {budget?.budget && <div className="kc-run-note-inline">{drawdownLineNote()}</div>}

@@ -117,6 +117,10 @@
 
 - **存哪、谁能改：** 每个实例的额度 `{drawdownStop}`（正的十进制字符串）由本机服务存在数据目录的 `engine-budgets.json`（原子写；读不出来不覆盖，改额度一律拒绝，同风险限额的 unreadable），
   只有 op `engine.instance.setBudget {id, budget}`（`ui` 角色）能改，界面和引擎都不能自己改。
+- **启动时回撤线要明确选：** 填一个数，或者选「不设」（不带 `budget`），都没有不发指令。窗口里写明各项管到哪一步：单笔名义上限和最大仓位由引擎在开仓单提交前拦；回撤线由本机服务看快照，碰线后发暂停，不在下单前拦。
+- **启动时的回测凭据：** 从回测启动的，`engine.instance.create` 带 `launch`（`packages/market/src/wire/engine-launch.ts`：参数、区间、数据来源、成本、结果、优化试过几组和样本切分），跟启动要求的限额存在同一行，
+  随 `view.budgets[id].launch` 发回来；只给人看，不发给引擎。没有是 `null`，存档读不出来时不带这一项。删了重建、策略或品种对不上、在引擎跑着时从清单里消失过，都不再认旧凭据；
+  工作台断线期间在别处删掉又建了同名、同策略、同品种的，认不出来。报告不存：图上还是那份回测就回到图上重算，不是了就看凭据里的摘要。
 - **收紧立刻生效，放宽照 0021 走：** 任何一项调高就是放宽（`isLooseningBudget`，更大 = 更宽）。放宽进「待生效」：旧额度继续管用，冷却到点后要再确认一次（op `engine.instance.confirmBudget {id}`）才换，
   7 天不确认作废；收紧或新增立刻生效并作废待生效的放宽。冷却与作废的时间窗就是 0021 的 `relaxWindow`、`relaxPhase`（`packages/execution/src/risk/relax.ts`，限额与实例额度共用，只有一份），
   由 `trading/ops.ts` 传给桥（桥不能自己引 execution）。界面在放宽前弹确认框，行里写「X 分钟后生效」。

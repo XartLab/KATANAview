@@ -247,6 +247,10 @@ msgstr "{days} 天 {left} 小时"
 msgid "{engineReason}。还在跑的实例：{running}"
 msgstr "{engineReason}。还在跑的实例：{running}"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "{from} 至 {to}，{bars} 根"
+msgstr "{from} 至 {to}，{bars} 根"
+
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "{hours} 小时"
 msgstr "{hours} 小时"
@@ -405,6 +409,14 @@ msgstr "{span}一根，引擎用成交价合成"
 msgid "{span}一根，用交易所的 K 线"
 msgstr "{span}一根，用交易所的 K 线"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "{split} 至 {end}"
+msgstr "{split} 至 {end}"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "{start} 至 {split}"
+msgstr "{start} 至 {split}"
+
 #. placeholder {0}: property.unit
 #: src/panels/run-center/run-center-model.ts
 msgid "{title}（{0}）"
@@ -512,6 +524,10 @@ msgstr "上面是现在的数量，看过再回答。"
 msgid "下单"
 msgstr "下单"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "下单前拦"
+msgstr "下单前拦"
+
 #: src/panels/run-center/strategy/analysis.ts
 msgid "下单意图"
 msgstr "下单意图"
@@ -558,6 +574,10 @@ msgstr "不能大于 {0}"
 #: src/panels/run-center/run-center-model.ts
 msgid "不能小于 {0}"
 msgstr "不能小于 {0}"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "不设"
+msgstr "不设"
 
 #: src/panels/run-center/InstanceLimits.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -621,6 +641,10 @@ msgstr "交易所止损单"
 #: src/panels/run-center/EstopReport.tsx
 msgid "交易所没收下这张单，不是急停撤的"
 msgstr "交易所没收下这张单，不是急停撤的"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "交易笔数"
+msgstr "交易笔数"
 
 #: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -994,6 +1018,10 @@ msgstr "最大仓位"
 msgid "最大仓位（金额）"
 msgstr "最大仓位（金额）"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "最大回撤"
+msgstr "最大回撤"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "最大持仓"
 msgstr "最大持仓"
@@ -1091,6 +1119,10 @@ msgstr "分钟数"
 msgid "分钟数要填整数"
 msgstr "分钟数要填整数"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "初始资金"
+msgstr "初始资金"
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -1131,6 +1163,10 @@ msgstr "到期失效，不是急停撤的"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
 msgstr "动作"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "区间"
+msgstr "区间"
 
 #: src/panels/run-center/Channels.tsx
 msgid "升级"
@@ -1200,6 +1236,7 @@ msgstr "去运行中心核查"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/LaunchBacktest.tsx
 #: src/panels/run-center/RunLog.tsx
 msgid "参数"
 msgstr "参数"
@@ -1212,6 +1249,10 @@ msgstr "参数 {0}"
 #: src/panels/run-center/run-center-model.ts
 msgid "参数 {key} 的说明改了，现在是「{now}」，核对时是「{then}」"
 msgstr "参数 {key} 的说明改了，现在是「{now}」，核对时是「{then}」"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "参数优化"
+msgstr "参数优化"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "发出 {sent}"
@@ -1395,6 +1436,26 @@ msgstr "启动（实盘）"
 msgid "启动引擎"
 msgstr "启动引擎"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "启动时存下的条件和结果"
+msgstr "启动时存下的条件和结果"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "启动时改成"
+msgstr "启动时改成"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "启动时的回测"
+msgstr "启动时的回测"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "启动时的回测：{why}"
+msgstr "启动时的回测：{why}"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "启动时的回测：收益 {profit}，最大回撤 {drawdown}"
+msgstr "启动时的回测：收益 {profit}，最大回撤 {drawdown}"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "启动策略"
@@ -1435,6 +1496,10 @@ msgstr "品种 / 单号"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "品种 / 时间"
 msgstr "品种 / 时间"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "品种和周期"
+msgstr "品种和周期"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "品种要单独给"
@@ -1529,6 +1594,10 @@ msgstr "图上查看"
 msgid "图表"
 msgstr "图表"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "图表已经改过或关掉，这是启动时存下的"
+msgstr "图表已经改过或关掉，这是启动时存下的"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "在曲线上选一段回撤"
 msgstr "在曲线上选一段回撤"
@@ -1585,6 +1654,10 @@ msgstr "均价 {0}"
 #: src/panels/run-center/alert-forms-model.ts
 msgid "填一个数"
 msgstr "填一个数"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "填一个金额，或选「不设」"
+msgstr "填一个金额，或选「不设」"
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "填好后实例停在暂停，点「恢复」才开始下单。"
@@ -2030,10 +2103,6 @@ msgstr "延迟 P95"
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "建议值，可改"
 msgstr "建议值，可改"
-
-#: src/panels/run-center/AttachStrategyForm.tsx
-msgid "建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。"
-msgstr "建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。"
 
 #: src/panels/run-center/strategy/trip-journey.ts
 msgid "开仓"
@@ -2503,6 +2572,10 @@ msgstr "成交价"
 msgid "成功"
 msgstr "成功"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "成本"
+msgstr "成本"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "我知道有差别，仍要启动"
 msgstr "我知道有差别，仍要启动"
@@ -2668,6 +2741,10 @@ msgstr "按每根 K 线的收盘价计算动量并调整仓位"
 msgid "按状态"
 msgstr "按状态"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "挑参数用的"
+msgstr "挑参数用的"
+
 #: src/panels/run-center/AttentionList.tsx
 msgid "接管：这些仓记到策略名下，之后策略可能会平掉这些仓。"
 msgstr "接管：这些仓记到策略名下，之后策略可能会平掉这些仓。"
@@ -2775,6 +2852,10 @@ msgstr "操作"
 msgid "收不到引擎"
 msgstr "收不到引擎"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "收益（含未平仓）"
+msgstr "收益（含未平仓）"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "收盘后（A 股交易日 15:05 上海）"
 msgstr "收盘后（A 股交易日 15:05 上海）"
@@ -2865,6 +2946,10 @@ msgstr "放行"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "数据旧了，下面是最后一帧"
 msgstr "数据旧了，下面是最后一帧"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "数据来源"
+msgstr "数据来源"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "数据源"
@@ -3452,6 +3537,10 @@ msgstr "没有可用的模型：{said}"
 msgid "没有回撤闸"
 msgstr "没有回撤闸"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "没有回测记录"
+msgstr "没有回测记录"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有引擎的数据"
 msgstr "没有引擎的数据"
@@ -3498,6 +3587,10 @@ msgstr "没有符合的提醒"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有订单"
 msgstr "没有订单"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "没有记下"
+msgstr "没有记下"
 
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "没有记录（服务没在记）"
@@ -3689,6 +3782,10 @@ msgstr "用途"
 #: src/panels/run-center/run-center-model.ts
 msgid "申请放宽限额"
 msgstr "申请放宽限额"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "留着核对的"
+msgstr "留着核对的"
 
 #. placeholder {0}: count('kept')
 #: src/panels/run-center/EstopReport.tsx
@@ -3908,6 +4005,7 @@ msgstr "等页面打开 · 已等 {0}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/LaunchBacktest.tsx
 msgid "策略"
 msgstr "策略"
 
@@ -4123,6 +4221,10 @@ msgstr "触发方式"
 msgid "触发日志"
 msgstr "触发日志"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "触线后暂停"
+msgstr "触线后暂停"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "计划"
@@ -4169,6 +4271,10 @@ msgstr "记录"
 msgid "记录 {0}"
 msgstr "记录 {0}"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "记录暂时读不出来"
+msgstr "记录暂时读不出来"
+
 #. placeholder {0}: history.broken
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "记录没存上（不影响引擎和下单）：{0}"
@@ -4178,6 +4284,10 @@ msgstr "记录没存上（不影响引擎和下单）：{0}"
 #: src/panels/run-center/Channels.tsx
 msgid "识别为：{0}"
 msgstr "识别为：{0}"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "试过 {tried} 组"
+msgstr "试过 {tried} 组"
 
 #: src/panels/run-center/strategy/use-instance-view.ts
 msgid "该实例已不在当前引擎快照中"
@@ -4495,6 +4605,10 @@ msgstr "这个策略没有这项参数"
 msgid "这些仓已经不在待认领里，没有发送。"
 msgstr "这些仓已经不在待认领里，没有发送。"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "这份回测的最大回撤：{tested}"
+msgstr "这份回测的最大回撤：{tested}"
+
 #: src/panels/run-center/RunPushes.tsx
 msgid "这份报告还没推过"
 msgstr "这份报告还没推过"
@@ -4811,8 +4925,8 @@ msgid "额度 {0}"
 msgstr "额度 {0}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
-msgid "额度（回撤线必填）"
-msgstr "额度（回撤线必填）"
+msgid "额度（填回撤线，或选「不设」）"
+msgstr "额度（填回撤线，或选「不设」）"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "额度已生效"
