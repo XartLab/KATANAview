@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { frameMs, parseFrame } from '@katanaview/market/frames'
 import type { Instrument } from '@katanaview/market/instruments'
 import { SCRIPT_REF } from '../../analysis/script/definition'
 import type { BacktestExits } from '../../connections/sources/research'
@@ -16,10 +17,9 @@ export const TSMOM = {
    * versions 是引擎历史上每份代码的版本号，按规则跟脚本一不一样分好。
    */
   checked: { version, declared, versions },
+  /** 图上不是 OKX 的 USDT 永续时，换到这个品种。 */
   symbol: 'BTCUSDT-PERP.OKX',
-  instrumentId: 'BTC-USDT-SWAP.OKX',
   params: {
-    bar: '1-MINUTE-LAST-INTERNAL',
     sides: 'long',
     lookback: 1,
     vol_window: 2,
@@ -121,52 +121,113 @@ export function tsmomParams(layer: Pick<Layer, 'params'>) {
   }
 }
 
-export function isMinuteChart(chart: Chart) {
-  const { barType = 'time', timeframe } = chart.config.settings
-  return chart.symbol === TSMOM.symbol && barType === 'time' && timeframe === 'M1'
-}
+/** 引擎跑得了的品种：OKX 的 USDT 永续。仓位按币数算，合约乘数由引擎换算，哪个币都一样。 */
+export const isTsmomSymbol = (symbol: string | null) => symbol?.endsWith('USDT-PERP.OKX') ?? false
+
+const UNITS = { M: ['MINUTE', [1, 3, 5, 15, 30]], H: ['HOUR', [1, 2, 4, 6, 12]], D: ['DAY', [1]] } as const
 
 /**
- * 图上这份动量策略的脚本跟现在生成的不一样：旧版本加的，或手改过。启动只认现在这份，要重新选一次策略。
- * 小时线和日线不能启动，但旧脚本的回测一样是错的，也要提示。
+ * 图表周期 → 引擎的 K 线写法；引擎跑不了的周期（周线、月线、自定义周期、非时间柱）是 null。
+ * 都订交易所的 K 线（EXTERNAL）：引擎自己聚合的（INTERNAL）收盘价会缺最后一段（k-atana bar_feed.py，2026-12-25 实测）。
+ * 能订哪些照 OKX 的 K 线频道；6 小时以上的频道按北京时间切，引擎用 1 小时线按 UTC 合成（data_watch.py），跟回测的切点一样，
+ * 最大到日线。
  */
-export function isOutdatedTsmom(run: StrategyRun, chart: Chart, lot: Lot): boolean {
-  const script = chart.config.layers.find((item) => item.id === run.layerId)?.script
-  return (
-    chart.symbol === TSMOM.symbol &&
-    run.title.startsWith(`${TSMOM.strategyId} · `) &&
-    !!script &&
-    script !== tsmomScript(run.initialCapital, lot)
-  )
+export function engineBar(settings: Chart['config']['settings']): string | null {
+  const { barType = 'time', timeframe } = settings
+  const frame = barType === 'time' && typeof timeframe === 'string' ? parseFrame(timeframe) : null
+  if (!frame || !(frame.unit in UNITS)) return null
+  const [name, sizes] = UNITS[frame.unit as keyof typeof UNITS]
+  return (sizes as readonly number[]).includes(frame.n) ? `${frame.n}-${name}-LAST-EXTERNAL` : null
+}
+
+/** 旧引擎固定按日线年化（√365），其他周期上波动算小多少倍。 */
+export function oldRule(timeframe: string) {
+  const perYear = YEAR_MS / frameMs(timeframe)!
+  return { perYear, ratio: Math.sqrt(perYear / 365) }
 }
 
 // 当前引擎没有对应的离场参数。设置更新到报告重算完成之间，也不能用旧报告启动。
-export function hasBacktestRules(run: StrategyRun, current?: BacktestExits) {
+function hasBacktestRules(run: StrategyRun, current?: BacktestExits) {
   return [run.exits, current].some((rules) => rules && Object.values(rules).some((x) => x != null))
 }
 
-/** 不按脚本名认策略。切周期后上次报告可能仍在，另查成交所需的下一根与实际分钟间距。 */
-export function tsmomHandoff(run: StrategyRun, chart: Chart, lot: Lot, current?: BacktestExits) {
-  if (hasBacktestRules(run, current)) return null
+/** 还差什么才能启动。顺序就是补的顺序。 */
+export type LaunchBlocker =
+  /** 引擎里没有图上这个策略。 */
+  | { kind: 'strategy' }
+  /** 不是 OKX 的 USDT 永续，或行情不是从本机服务的 OKX 来的。 */
+  | { kind: 'symbol' }
+  | { kind: 'source' }
+  /** 引擎没有这个周期。 */
+  | { kind: 'timeframe' }
+  /** 脚本是旧的，或改过。 */
+  | { kind: 'script' }
+  | { kind: 'hidden' }
+  /** 引擎没有止损、止盈、最长持有。 */
+  | { kind: 'exits' }
+  | { kind: 'failed' }
+  | { kind: 'running' }
+  | { kind: 'bars'; need: number }
+
+/** 名字像不算数：能不能启动看脚本是不是一字不差，见 checkLaunch。 */
+const isTsmom = (run: StrategyRun) => run.origin === 'script' && run.title.startsWith(`${TSMOM.strategyId} · `)
+
+type Launch = { ready: ReturnType<typeof draftOf>; blockers?: undefined } | { ready: null; blockers: LaunchBlocker[] }
+
+const draftOf = (
+  run: StrategyRun,
+  layer: Layer,
+  bar: string,
+  instrument: Lot & Pick<Instrument, 'base' | 'quote'>,
+) => ({
+  strategyId: TSMOM.strategyId,
+  checked: TSMOM.checked,
+  symbol: run.symbol,
+  instrumentId: `${instrument.base}-${instrument.quote}-SWAP.OKX`,
+  params: { bar, ...tsmomParams(layer), capital: String(run.initialCapital) },
+})
+
+/**
+ * 能启动就给出要带过去的，不能就逐条说差什么。instrument 是 OKX 行情目录里的那条，没有是 null。
+ * 手续费和滑点只是回测怎么算钱，引擎按真实成交走，不拦。
+ */
+export function checkLaunch(
+  run: StrategyRun,
+  chart: Chart,
+  instrument: (Lot & Pick<Instrument, 'base' | 'quote'>) | null,
+  current?: BacktestExits,
+): Launch {
+  if (!isTsmom(run)) return { ready: null, blockers: [{ kind: 'strategy' }] }
+  const blockers: LaunchBlocker[] = []
+  const layer = chart.config.layers.find((item) => item.id === run.layerId)
+  const bar = engineBar(chart.config.settings)
+  if (!isTsmomSymbol(chart.symbol)) blockers.push({ kind: 'symbol' })
+  else if (!instrument) blockers.push({ kind: 'source' })
+  else if (layer && (layer.ref !== SCRIPT_REF || layer.script !== tsmomScript(run.initialCapital, instrument)))
+    blockers.push({ kind: 'script' })
+  if (!bar) blockers.push({ kind: 'timeframe' })
+  if (layer?.hidden) blockers.push({ kind: 'hidden' })
+  if (hasBacktestRules(run, current)) blockers.push({ kind: 'exits' })
+  if (blockers.length || !layer || !bar || !instrument)
+    return { ready: null, blockers: blockers.length ? blockers : [{ kind: 'running' }] }
+
   const { status, times } = run
+  if (status.kind === 'absent' || status.kind === 'error') return { ready: null, blockers: [{ kind: 'failed' }] }
+  const params = tsmomParams(layer)
+  const wanted = [params.lookback, params.vol_window, Number(params.vol_target), Number(params.max_leverage)]
+  // 切了品种、周期或参数，报告还没重算完时，手里的是旧的那份。
+  const period = frameMs(String(chart.config.settings.timeframe))
   if (
-    run.origin !== 'script' ||
+    status.kind !== 'done' ||
+    run.updating ||
     run.chartId !== chart.id ||
     run.symbol !== chart.symbol ||
-    !isMinuteChart(chart) ||
-    status.kind !== 'done' ||
     status.result.equity.length !== times.length ||
-    !times.some((time, i) => i > 0 && time - times[i - 1]! === 60_000)
+    (run.request && !run.request.inputs.every((value, index) => value === wanted[index])) ||
+    (times.length > 1 && !times.some((time, i) => i > 0 && time - times[i - 1]! === period))
   )
-    return null
-  const layer = chart.config.layers.find((item) => item.id === run.layerId)
-  if (!layer || layer.hidden || layer.ref !== SCRIPT_REF || layer.script !== tsmomScript(run.initialCapital, lot))
-    return null
-  const params = tsmomParams(layer)
-  // 改了参数、报告还没重算完时，手里的是旧参数的报告。
-  const tested = run.request?.inputs
-  const wanted = [params.lookback, params.vol_window, Number(params.vol_target), Number(params.max_leverage)]
-  if (tested && !tested.every((value, index) => value === wanted[index])) return null
-  if (times.length < Math.max(params.lookback, params.vol_window) + 2) return null
-  return { ...TSMOM, params: { ...params, capital: String(run.initialCapital) } }
+    return { ready: null, blockers: [{ kind: 'running' }] }
+  const need = Math.max(params.lookback, params.vol_window) + 2
+  if (times.length < need) return { ready: null, blockers: [{ kind: 'bars', need }] }
+  return { ready: draftOf(run, layer, bar, instrument) }
 }

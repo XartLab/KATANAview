@@ -6,11 +6,11 @@ import { parseScript, SCRIPT_REF } from '../../analysis/script/definition'
 import { activateLocale } from '../../i18n/i18n'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import engine from './tsmom-engine.json'
-import { isOutdatedTsmom, tsmomScript, tsmomHandoff, TSMOM } from './tsmom'
+import { checkLaunch, engineBar, oldRule, tsmomScript, TSMOM } from './tsmom'
 
 beforeAll(() => activateLocale('zh-CN'))
 
-const instrument = { qtyStep: 0.0001, minQty: 0.0001 }
+const instrument = { base: 'BTC', quote: 'USDT', qtyStep: 0.0001, minQty: 0.0001 }
 const script = tsmomScript(1000, instrument)
 const layer = { id: 'l1', ref: SCRIPT_REF, script, hidden: false }
 const chart = { id: 'c1', symbol: TSMOM.symbol, config: { settings: { timeframe: 'M1' }, layers: [layer] } }
@@ -28,21 +28,6 @@ const run: StrategyRun = {
 }
 
 describe('时间序列动量', () => {
-  it('旧版本加的动量图层认得出来，提示重新选策略；现在这份和别的策略不提示', () => {
-    const withScript = (item: string) => ({
-      ...chart,
-      config: { ...chart.config, layers: [{ ...layer, script: item }] },
-    })
-    const old = script.replace('Lookback bars', 'old')
-    expect(isOutdatedTsmom(run, chart, instrument)).toBe(false)
-    expect(isOutdatedTsmom(run, withScript(old), instrument)).toBe(true)
-    expect(tsmomHandoff(run, withScript(old), instrument)).toBeNull()
-    // 小时线、日线上的旧脚本不能启动，回测也是错的，一样提示。
-    const hourly = { ...withScript(old), config: { ...withScript(old).config, settings: { timeframe: 'H1' } } }
-    expect(isOutdatedTsmom(run, hourly, instrument)).toBe(true)
-    expect(isOutdatedTsmom({ ...run, title: 'MA cross' }, withScript(old), instrument)).toBe(false)
-  })
-
   it('编译并逐根跑实际回测脚本，波动按 K 线周期年化，跌或平时平仓', async () => {
     const parsed = parseScript(script)
     if (!parsed.ok) throw new Error(parsed.problems.join(' '))
@@ -92,9 +77,9 @@ describe('时间序列动量', () => {
 
   // 对照数据由 scripts/tsmom_engine_golden.py 跑引擎源码的 on_bar 生成；规则变了重新生成，这条就红。
   it('同一串收盘价，脚本和引擎源码每根收盘后的仓位一样（#3198）', async () => {
-    expect(engine.params).toEqual(TSMOM.params)
+    expect(engine.params).toEqual({ bar: engineBar({ timeframe: 'M1' }), ...TSMOM.params })
     // 引擎的每一项参数回测都给了值（品种单独给），没有靠默认值蒙过去的。
-    expect(Object.keys(engine.declared.params)).toEqual([...Object.keys(TSMOM.params), 'instrument_id'].sort())
+    expect(Object.keys(engine.declared.params)).toEqual([...Object.keys(TSMOM.params), 'bar', 'instrument_id'].sort())
     const parsed = parseScript(script)
     if (!parsed.ok) throw new Error(parsed.problems.join(' '))
     const compiled = await compileScript(parsed.definition.source)
@@ -116,26 +101,33 @@ describe('时间序列动量', () => {
     }
   })
 
-  it('止损、止盈、持有期限和滑点不能静默丢弃，重算前后均拒绝移交', () => {
-    const none = { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: null }
-    for (const key of Object.keys(none)) {
-      const exits = { ...none, [key]: 1 }
-      expect(tsmomHandoff({ ...run, exits }, chart, instrument)).toBeNull()
-      expect(tsmomHandoff(run, chart, instrument, exits)).toBeNull()
-    }
-    // 滑点、手续费只是回测怎么算钱，引擎按真实成交走，不拦启动。
-    expect(tsmomHandoff({ ...run, slippage: { ticks: 2, tick: '0.1' } }, chart, instrument, none)).not.toBeNull()
-  })
+  const launch = (
+    change: { run?: Partial<StrategyRun>; settings?: object; layer?: object; symbol?: string } = {},
+    exits?: Parameters<typeof checkLaunch>[3],
+    lot: Parameters<typeof checkLaunch>[2] = instrument,
+  ) =>
+    checkLaunch(
+      { ...run, ...change.run },
+      {
+        ...chart,
+        symbol: change.symbol ?? chart.symbol,
+        config: { settings: { timeframe: 'M1', ...change.settings }, layers: [{ ...layer, ...change.layer }] },
+      },
+      lot,
+      exits,
+    )
+  const kinds = (...args: Parameters<typeof launch>) => launch(...args).blockers?.map((blocker) => blocker.kind)
+  const none = { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: null }
+  const every = (step: number) => [0, step, 2 * step, 3 * step]
 
-  it('匹配完整脚本、图表、周期与成功报告才交给运行中心，带上研究本金', () => {
-    const handoff = tsmomHandoff(run, chart, instrument)
-    expect(handoff).toEqual({
+  it('都对得上才交给运行中心，带上图上的周期、本金和品种', () => {
+    expect(launch().ready).toEqual({
       checked: { version: engine.version, declared: engine.declared, versions: engine.versions },
       strategyId: 'crypto_tsmom',
       instrumentId: 'BTC-USDT-SWAP.OKX',
       symbol: 'BTCUSDT-PERP.OKX',
       params: {
-        bar: '1-MINUTE-LAST-INTERNAL',
+        bar: '1-MINUTE-LAST-EXTERNAL',
         sides: 'long',
         capital: '1000',
         lookback: 1,
@@ -144,46 +136,104 @@ describe('时间序列动量', () => {
         max_leverage: '1',
       },
     })
-    const changed = {
-      ...chart,
-      config: { ...chart.config, layers: [{ ...layer, script: script.replace('Math.log', 'Math.exp') }] },
+    const more = { run: { initialCapital: 2500 }, layer: { script: tsmomScript(2500, instrument) } }
+    expect(launch(more).ready?.params.capital).toBe('2500')
+    // 别的 USDT 永续一样能启动，按它自己的步长。
+    const lot = { base: 'ETH', quote: 'USDT', qtyStep: 0.001, minQty: 0.001 }
+    const eth = {
+      symbol: 'ETHUSDT-PERP.OKX',
+      run: { symbol: 'ETHUSDT-PERP.OKX' },
+      layer: { script: tsmomScript(1000, lot) },
     }
-    expect(tsmomHandoff(run, changed, instrument)).toBeNull()
-    expect(tsmomHandoff(run, { ...chart, symbol: 'ETHUSDT-PERP.OKX' }, instrument)).toBeNull()
-    expect(
-      tsmomHandoff(run, { ...chart, config: { ...chart.config, settings: { timeframe: 'M5' } } }, instrument),
-    ).toBeNull()
-    expect(tsmomHandoff({ ...run, times: [0, 300_000, 600_000, 900_000] }, chart, instrument)).toBeNull()
-    expect(tsmomHandoff({ ...run, times: [] }, chart, instrument)).toBeNull()
-    expect(tsmomHandoff({ ...run, status: { kind: 'absent' } }, chart, instrument)).toBeNull()
-    expect(tsmomHandoff({ ...run, initialCapital: 2500 }, chart, instrument)).toBeNull()
-    const updated = {
-      ...chart,
-      config: { ...chart.config, layers: [{ ...layer, script: tsmomScript(2500, instrument) }] },
-    }
-    expect(tsmomHandoff({ ...run, initialCapital: 2500 }, updated, instrument)?.params.capital).toEqual('2500')
-    expect(tsmomHandoff(run, chart, { qtyStep: 0.01 })).toBeNull()
+    expect(launch(eth, none, lot).ready).toMatchObject({
+      instrumentId: 'ETH-USDT-SWAP.OKX',
+      symbol: 'ETHUSDT-PERP.OKX',
+    })
   })
 
-  it('调过的参数原样带进启动；报告还是旧参数算的时候不给启动', () => {
-    const params = { lookback: 5, vol_window: 10, vol_target: 0.35, max_leverage: 2 }
-    const tuned = { ...chart, config: { ...chart.config, layers: [{ ...layer, params }] } }
-    const times = Array.from({ length: 12 }, (_, index) => index * 60_000)
-    const request = (inputs: number[]) => ({ inputs }) as StrategyRun['request']
-    const done: StrategyRun = {
-      ...run,
-      times,
-      status: { kind: 'done', result: { trades: [], fills: [], skipped: [], equity: times.map(() => 1000) } },
+  it('1 分钟到日线都能启动，周线、月线、自定义周期和非时间柱写明换哪个', () => {
+    for (const [timeframe, step, bar] of [
+      ['M15', 900_000, '15-MINUTE-LAST-EXTERNAL'],
+      ['H1', 3_600_000, '1-HOUR-LAST-EXTERNAL'],
+      ['H12', 43_200_000, '12-HOUR-LAST-EXTERNAL'],
+      ['D', 86_400_000, '1-DAY-LAST-EXTERNAL'],
+    ] as const)
+      expect(launch({ settings: { timeframe }, run: { times: every(step) } }).ready?.params.bar).toBe(bar)
+    for (const settings of [
+      { timeframe: 'W' },
+      { timeframe: 'MN' },
+      { timeframe: 'H3' },
+      { timeframe: 'M7' },
+      { timeframe: 'S30' },
+      { barType: 'renko' },
+    ])
+      expect([settings, kinds({ settings })]).toEqual([settings, ['timeframe']])
+  })
+
+  it('差什么写什么，几条一起差就一起列', () => {
+    expect(kinds({ run: { title: 'MA cross' } })).toEqual(['strategy'])
+    expect(kinds({ run: { origin: 'pine' } })).toEqual(['strategy'])
+    expect(kinds({ symbol: '600519.XSHG' })).toEqual(['symbol'])
+    expect(kinds({}, none, null)).toEqual(['source'])
+    expect(kinds({ layer: { script: script.replace('Math.log', 'Math.exp') } })).toEqual(['script'])
+    expect(kinds({}, none, { ...instrument, qtyStep: 0.01 })).toEqual(['script'])
+    expect(kinds({ layer: { hidden: true } })).toEqual(['hidden'])
+    for (const key of Object.keys(none)) {
+      const exits = { ...none, [key]: 1 }
+      // 刚清掉、报告还是旧的那份，也不能拿去启动。
+      expect(kinds({ run: { exits } }, none)).toEqual(['exits'])
+      expect(kinds({}, exits)).toEqual(['exits'])
     }
-    const handoff = (inputs: number[]) => tsmomHandoff({ ...done, request: request(inputs) }, tuned, instrument)
-    expect(handoff([5, 10, 0.35, 2])?.params).toMatchObject({
+    expect(kinds({ settings: { timeframe: 'W' }, layer: { hidden: true } }, { ...none, maxHoldDays: 2 })).toEqual([
+      'timeframe',
+      'hidden',
+      'exits',
+    ])
+    expect(kinds({ run: { status: { kind: 'absent' } } })).toEqual(['failed'])
+    // 滑点、手续费只是回测怎么算钱，引擎按真实成交走，不拦。
+    expect(launch({ run: { slippage: { ticks: 2, tick: '0.1' } } }, none).ready).not.toBeNull()
+  })
+
+  it('手里的报告不是图上现在这份，等它算完', () => {
+    for (const change of [
+      { status: { kind: 'running' } },
+      { updating: true },
+      { symbol: 'ETHUSDT-PERP.OKX' },
+      { times: every(300_000) },
+      { times: [0, 60_000] },
+    ] as Partial<StrategyRun>[])
+      expect([change, kinds({ run: change })]).toEqual([change, ['running']])
+  })
+
+  it('调过的参数原样带进启动；报告还是旧参数算的就等；根数不够写明要几根', () => {
+    const params = { lookback: 5, vol_window: 10, vol_target: 0.35, max_leverage: 2 }
+    const times = Array.from({ length: 12 }, (_, index) => index * 60_000)
+    const equity = times.map(() => 1000)
+    const tuned = (inputs: number[], change: Partial<StrategyRun> = {}) =>
+      launch({
+        layer: { params },
+        run: {
+          times,
+          status: { kind: 'done', result: { trades: [], fills: [], skipped: [], equity } },
+          request: { inputs } as StrategyRun['request'],
+          ...change,
+        },
+      })
+    expect(tuned([5, 10, 0.35, 2]).ready?.params).toMatchObject({
       lookback: 5,
       vol_window: 10,
       vol_target: '0.35',
       max_leverage: '2',
       capital: '1000',
     })
-    expect(handoff([1, 2, 0.2, 1])).toBeNull()
-    expect(tsmomHandoff({ ...run, request: request([5, 10, 0.35, 2]) }, tuned, instrument)).toBeNull()
+    expect(tuned([1, 2, 0.2, 1]).blockers).toEqual([{ kind: 'running' }])
+    expect(tuned([5, 10, 0.35, 2], { times: run.times, status: run.status }).blockers).toEqual([
+      { kind: 'bars', need: 12 },
+    ])
+  })
+
+  it('旧引擎按日线年化：1 分钟差 38 倍，日线上一样', () => {
+    expect(oldRule('M1')).toEqual({ perYear: 525_600, ratio: Math.sqrt(1440) })
+    expect(oldRule('D')).toEqual({ perYear: 365, ratio: 1 })
   })
 })

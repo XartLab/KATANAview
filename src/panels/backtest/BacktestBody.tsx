@@ -23,10 +23,11 @@ import { BACKTEST_SETTING, withCosts } from '../kit/order/backtest-setup'
 import { setStrategyOptions, type StrategyRun } from '../kit/order/strategy-runs'
 import { focusChartTrade, useTradeFocus, useReviewedRuns } from '../kit/order/trade-focus'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
-import type { PanelContext } from '../kit/types'
+import type { PanelAction, PanelContext } from '../kit/types'
 import { BacktestSetup } from './BacktestSetup'
 import { BacktestSpanBar } from './BacktestSpanBar'
-import { hasBacktestRules, isOutdatedTsmom, tsmomHandoff } from './tsmom'
+import { checkLaunch, oldRule } from './tsmom'
+import { LaunchBlockers } from './LaunchBlockers'
 import type { BacktestResult, BacktestTrade } from '../../connections/sources/research'
 import { analyze, type Analysis, type CurveReading } from './analysis-model'
 import { sectionsCsv, symbolRows, type SymbolRun } from './export-model'
@@ -51,7 +52,7 @@ import { CostBreakdown } from './CostBreakdown'
 import { CostHead } from './CostHead'
 import { OptimizeView } from './OptimizeView'
 import { TradingHours } from './TradingHours'
-import { exitOptions } from './exit-model'
+import { EXIT_OFF, exitOptions } from './exit-model'
 import { money, percent, ratio, signed } from './number-text'
 import { bpText as bp } from './cost-model'
 import { CostInputs, CostLine } from './CostLine'
@@ -112,12 +113,16 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
     [ashareOn, exitKey],
   )
   const chart = charts.find((item) => item.id === run?.chartId)
+  const onChart = (...actions: PanelAction[]) => {
+    if (!chart) return
+    const failed = actions.map((action) => host.panelAction(chart.id, action)).find((result) => !result.ok)
+    setFailure(failed && !failed.ok ? failed.message : null)
+  }
   // 成本存在图表设置里：图上的成交、每一页报告、导出和参数优化都用这一份。
   const saveCosts: SaveCosts = (change) => {
     if (!chart || !run) return
     const value = withCosts(chart.config.settings, run.symbol, change)
-    const result = host.panelAction(chart.id, { type: 'set', key: BACKTEST_SETTING, value })
-    setFailure(result.ok ? null : result.message)
+    onChart({ type: 'set', key: BACKTEST_SETTING, value })
   }
   const lever = useCostLever(run ?? NO_RUN, tab !== 'optimize', saveCosts)
   const { report, grossEquity } = useCostedReport(run ?? NO_RUN, lever)
@@ -139,12 +144,9 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       />
     )
   }
-  const restricted = hasBacktestRules(run, exits)
-  const handoff =
-    chart && resolved.state === 'ready' && resolved.source.id === OKX_SERVICE_SOURCE
-      ? tsmomHandoff(run, chart, resolved.instrument, exits)
-      : null
-  const outdated = chart && resolved.state === 'ready' && isOutdatedTsmom(run, chart, resolved.instrument)
+  const okx = resolved.state === 'ready' && resolved.source.id === OKX_SERVICE_SOURCE ? resolved.instrument : null
+  const launch = chart && resolved.state !== 'loading' ? checkLaunch(run, chart, okx, exits) : null
+  const handoff = launch?.ready ?? null
   // 分标的和导出：选中的这份看它拨杆现在的位置。
   const reports = runs.map((item) => (item === run ? report : item))
   const pages = reportPages(run, runs)
@@ -159,7 +161,12 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       options={[...pages, ['optimize', t`参数优化`]]}
     />
   )
-  const change = t`算波动率时，回测按 K 线周期年化（1 分钟是 √525600），旧引擎固定用 √365。1 分钟线上旧引擎会把波动算小约 38 倍，仓位比回测大，最多到杠杆上限`
+  const old = oldRule(chart && handoff ? String(chart.config.settings.timeframe) : 'D')
+  const [perYear, times] = [String(old.perYear), old.ratio.toPrecision(2)]
+  const change =
+    old.ratio > 1
+      ? t`算波动率时，回测按 K 线周期年化（这个周期是 √${perYear}），旧引擎固定用 √365。这个周期上旧引擎会把波动算小约 ${times} 倍，仓位比回测大，最多到杠杆上限`
+      : t`算波动率时，回测按 K 线周期年化，旧引擎固定用 √365。日线上两边一样，别的周期不一样`
   const title = reportTitle(run, (message) => i18n._(message))
   return (
     <div className="kc-backtest" {...(tab === 'closed' && closedTradeActions(ctx.workspaceId, report))}>
@@ -182,12 +189,14 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         <Button size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{t`回测参数`}</Button>
         {tab !== 'optimize' && <ExportButton run={report} runs={reports} riskFree={riskFree} />}
         <Button size="sm" onClick={() => setSetup(true)}>{t`选择策略`}</Button>
-        {/* 参数优化页上看的是别的参数，这时启动用的却是图上那组，容易弄错：先用回图上，再到报告页启动。 */}
-        {tab !== 'optimize' && handoff && host.openStrategyRun && (
+        {/* 一直在，不能点就灰着，下面写明差什么。参数优化页上看的是别的参数，这时启动用的却是图上那组，容易弄错。 */}
+        {host.openStrategyRun && (
           <Button
             size="sm"
             variant="primary"
+            disabled={!handoff || tab === 'optimize'}
             onClick={() => {
+              if (!handoff) return
               const result = host.openStrategyRun?.({ ...handoff, checked: { ...handoff.checked, change } })
               setFailure(result && !result.ok ? result.message : null)
             }}
@@ -196,6 +205,25 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           </Button>
         )}
       </div>
+      {host.openStrategyRun && chart && launch?.blockers && (
+        <LaunchBlockers
+          blockers={launch.blockers}
+          fixes={{
+            pickStrategy: () => setSetup(true),
+            timeframe: (id) =>
+              onChart({ type: 'set', key: 'barType', value: 'time' }, { type: 'set', key: 'timeframe', value: id }),
+            connect: () => ctx.openDialog({ type: 'connections' }),
+            show: () => onChart({ type: 'layer', id: run.layerId, hidden: false }),
+            clearExits: () => {
+              for (const key of ['stopLoss', 'takeProfit', 'maxHold'])
+                ctx.dispatch({ type: 'set', key, value: EXIT_OFF })
+            },
+          }}
+        />
+      )}
+      {tab === 'optimize' && host.openStrategyRun && handoff && (
+        <p className="kc-backtest-note">{t`启动用的是图上那组参数。先点「用这组参数」，再到报告页启动。`}</p>
+      )}
       {chart && <BacktestSpanBar key={chart.id} run={run} chart={chart} />}
       {tab !== 'optimize' && <CostLine run={report} />}
       {(tab === 'optimize' || shownTab !== 'overview' || report.status.kind !== 'done') && (
@@ -227,25 +255,12 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           {tab !== 'optimize' && <CostInputs run={run} save={saveCosts} />}
         </div>
       )}
-      {restricted && !outdated && run.status.kind === 'done' && (
-        <p className="kc-backtest-note">{t`离场规则仅用于回测。清除后重新回测才能启动。`}</p>
-      )}
-      {expanded &&
-        !restricted &&
-        (handoff ? (
-          <div className="kc-backtest-basis">
-            <p>{t`${run.initialCapital} USDT · 只做多 · 回看 ${handoff.params.lookback} 根 · 波动窗口 ${handoff.params.vol_window} 根 · 目标波动率 ${percent(Number(handoff.params.vol_target))} · 杠杆上限 ${handoff.params.max_leverage} 倍`}</p>
-            <p>{t`报告按下一根开盘撮合，同向调仓按仓位差收费；手续费、滑点和资金费看「权益与回撤」。启动后按仓位差下单。`}</p>
-            <p>{t`规则跟引擎策略 ${handoff.strategyId}（版本 ${handoff.checked.version}）逐根对过仓位。启动时用引擎现在的版本，规则、策略说明或参数跟回测不同，会先列出来等你确认。`}</p>
-          </div>
-        ) : (
-          run.status.kind === 'done' &&
-          !outdated && <p className="kc-backtest-note">{t`当前策略、品种或周期不支持启动。`}</p>
-        ))}
-      {outdated && run.status.kind === 'done' && (
-        <p className="kc-backtest-note">
-          {t`图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉；自己改过的先另存。`}
-        </p>
+      {expanded && handoff && (
+        <div className="kc-backtest-basis">
+          <p>{t`${run.initialCapital} USDT · 只做多 · 回看 ${handoff.params.lookback} 根 · 波动窗口 ${handoff.params.vol_window} 根 · 目标波动率 ${percent(Number(handoff.params.vol_target))} · 杠杆上限 ${handoff.params.max_leverage} 倍`}</p>
+          <p>{t`报告按下一根开盘撮合，同向调仓按仓位差收费；手续费、滑点和资金费看「权益与回撤」。启动后按仓位差下单。`}</p>
+          <p>{t`规则跟引擎策略 ${handoff.strategyId}（版本 ${handoff.checked.version}）逐根对过仓位。启动时用引擎现在的版本，规则、策略说明或参数跟回测不同，会先列出来等你确认。`}</p>
+        </div>
       )}
       {failure && <p role="alert">{failure}</p>}
       {tab === 'optimize' && chart && run.status.kind !== 'absent' ? (
@@ -255,10 +270,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           chart={chart}
           riskFree={riskFree}
           save={saveCosts}
-          onApply={(params) => {
-            const result = host.panelAction(chart.id, { type: 'layer', id: run.layerId, params })
-            setFailure(result.ok ? null : result.message)
-          }}
+          onApply={(params) => onChart({ type: 'layer', id: run.layerId, params })}
           report={(preview) => (
             <PreviewReport
               key={preview.key}

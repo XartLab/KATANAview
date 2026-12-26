@@ -11,17 +11,16 @@ msgstr ""
 msgid "。"
 msgstr "。"
 
-#. placeholder {0}: textOf(resolved.source.name)
-#. placeholder {1}: resolved.instrument.code
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "{0} · {1} · 1 分钟 · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
-msgstr "{0} · {1} · 1 分钟 · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
-
 #. placeholder {0}: bp(view.slippageBp)
 #. placeholder {1}: costs.slippage
 #: src/panels/backtest/CostHead.tsx
 msgid "{0} · {1} 跳"
 msgstr "{0} · {1} 跳"
+
+#. placeholder {0}: textOf(resolved.source.name)
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "{0} · {code} · {frame} · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
+msgstr "{0} · {code} · {frame} · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
 
 #. placeholder {0}: run.initialCapital
 #. placeholder {1}: handoff.params.lookback
@@ -648,8 +647,8 @@ msgid "分标的统计"
 msgstr "分标的统计"
 
 #: src/panels/backtest/BacktestSetup.tsx
-msgid "切换到 BTC 永续 1 分钟并回测"
-msgstr "切换到 BTC 永续 1 分钟并回测"
+msgid "切到 {code} · {frame} 并回测"
+msgstr "切到 {code} · {frame} 并回测"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "初始资金"
@@ -771,6 +770,10 @@ msgstr "名称"
 msgid "启动"
 msgstr "启动"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "启动用的是图上那组参数。先点「用这组参数」，再到报告页启动。"
+msgstr "启动用的是图上那组参数。先点「用这组参数」，再到报告页启动。"
+
 #: src/panels/backtest/TradingHours.tsx
 msgid "周一"
 msgstr "周一"
@@ -852,6 +855,11 @@ msgstr "回放这笔"
 msgid "回测区间"
 msgstr "回测区间"
 
+#. placeholder {0}: blocker.need
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "回测区间太短，这组参数至少要 {0} 根。在下面把区间选长一点。"
+msgstr "回测区间太短，这组参数至少要 {0} 根。在下面把区间选长一点。"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回测参数"
 msgstr "回测参数"
@@ -872,6 +880,10 @@ msgstr "回测时间序列动量"
 msgid "回测止"
 msgstr "回测止"
 
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "回测没跑成，先看下面写的原因。"
+msgstr "回测没跑成，先看下面写的原因。"
+
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "回测用一段固定的历史行情，跑完可以改区间；不向交易账户下单。"
 msgstr "回测用一段固定的历史行情，跑完可以改区间；不向交易账户下单。"
@@ -883,6 +895,10 @@ msgstr "回测设置"
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgid "回测起"
 msgstr "回测起"
+
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "回测还没算完，算完就能点。"
+msgstr "回测还没算完，算完就能点。"
 
 #: src/panels/backtest/use-optimize-labels.ts
 msgid "回看根数"
@@ -908,9 +924,9 @@ msgstr "图上正用着这组"
 msgid "图上现在是 {chartBars} 根，新的没算进来，重新优化才有。"
 msgstr "图上现在是 {chartBars} 根，新的没算进来，重新优化才有。"
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉；自己改过的先另存。"
-msgstr "图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉；自己改过的先另存。"
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "图上的动量策略是旧版本或改过的脚本，引擎不认。重新选一次，再删掉旧的那个图层；自己改过的先另存。"
+msgstr "图上的动量策略是旧版本或改过的脚本，引擎不认。重新选一次，再删掉旧的那个图层；自己改过的先另存。"
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "图上那份报告用的也是这一套，在这里改，图上跟着重跑。"
@@ -1072,6 +1088,22 @@ msgstr "序号"
 msgid "开始优化"
 msgstr "开始优化"
 
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "引擎只能跑 OKX 的 USDT 永续，图上不是。"
+msgstr "引擎只能跑 OKX 的 USDT 永续，图上不是。"
+
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "引擎没有止损、止盈和最长持有，带着它们回测的结果跟启动后对不上。"
+msgstr "引擎没有止损、止盈和最长持有，带着它们回测的结果跟启动后对不上。"
+
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "引擎跑不了图上这个周期：OKX 实时 K 线只有 1 到 30 分钟、1 到 12 小时和日线。换成"
+msgstr "引擎跑不了图上这个周期：OKX 实时 K 线只有 1 到 30 分钟、1 到 12 小时和日线。换成"
+
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "引擎里没有图上这个策略：它只跑自己的策略，脚本搬不过去。现在跟回测对过仓位的是时间序列动量。"
+msgstr "引擎里没有图上这个策略：它只跑自己的策略，脚本搬不过去。现在跟回测对过仓位的是时间序列动量。"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "当前周期没有进场小时。请切换到日内周期查看交易时段。"
 msgstr "当前周期没有进场小时。请切换到日内周期查看交易时段。"
@@ -1079,10 +1111,6 @@ msgstr "当前周期没有进场小时。请切换到日内周期查看交易时
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "当前图表策略"
 msgstr "当前图表策略"
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "当前策略、品种或周期不支持启动。"
-msgstr "当前策略、品种或周期不支持启动。"
 
 #: src/panels/backtest/use-optimize-labels.ts
 msgid "快线长度"
@@ -1258,6 +1286,10 @@ msgstr "损益"
 msgid "换到样本外就不赚钱了（{0}）。"
 msgstr "换到样本外就不赚钱了（{0}）。"
 
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "换品种"
+msgstr "换品种"
+
 #: src/panels/backtest/use-optimize-labels.ts
 msgid "收益回撤比"
 msgstr "收益回撤比"
@@ -1276,6 +1308,10 @@ msgstr "收益率"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "收起"
 msgstr "收起"
+
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "改用时间序列动量"
+msgstr "改用时间序列动量"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "数据不到 2 天"
@@ -1335,6 +1371,10 @@ msgstr "时间"
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "时间序列动量"
 msgstr "时间序列动量"
+
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "显示图层"
+msgstr "显示图层"
 
 #: src/panels/backtest/TradingHours.tsx
 msgid "暂无出场时间和价格完整的已平仓交易。"
@@ -1806,6 +1846,10 @@ msgctxt "price limit"
 msgid "涨跌幅"
 msgstr "涨跌幅"
 
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "清掉离场规则"
+msgstr "清掉离场规则"
+
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/CostBreakdown.tsx
@@ -1922,10 +1966,6 @@ msgid "离场规则"
 msgstr "离场规则"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "离场规则仅用于回测。清除后重新回测才能启动。"
-msgstr "离场规则仅用于回测。清除后重新回测才能启动。"
-
-#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "空"
 msgstr "空"
@@ -1983,6 +2023,10 @@ msgstr "第 {index} 笔：{name}"
 msgid "策略"
 msgstr "策略"
 
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "策略图层藏起来了。"
+msgstr "策略图层藏起来了。"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "策略在本机服务里跑：连上本机服务后自动出报告。"
 msgstr "策略在本机服务里跑：连上本机服务后自动出报告。"
@@ -2000,8 +2044,12 @@ msgid "算了资金费"
 msgstr "算了资金费"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "算波动率时，回测按 K 线周期年化（1 分钟是 √525600），旧引擎固定用 √365。1 分钟线上旧引擎会把波动算小约 38 倍，仓位比回测大，最多到杠杆上限"
-msgstr "算波动率时，回测按 K 线周期年化（1 分钟是 √525600），旧引擎固定用 √365。1 分钟线上旧引擎会把波动算小约 38 倍，仓位比回测大，最多到杠杆上限"
+msgid "算波动率时，回测按 K 线周期年化，旧引擎固定用 √365。日线上两边一样，别的周期不一样"
+msgstr "算波动率时，回测按 K 线周期年化，旧引擎固定用 √365。日线上两边一样，别的周期不一样"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "算波动率时，回测按 K 线周期年化（这个周期是 √{perYear}），旧引擎固定用 √365。这个周期上旧引擎会把波动算小约 {times} 倍，仓位比回测大，最多到杠杆上限"
+msgstr "算波动率时，回测按 K 线周期年化（这个周期是 √{perYear}），旧引擎固定用 √365。这个周期上旧引擎会把波动算小约 {times} 倍，仓位比回测大，最多到杠杆上限"
 
 #. placeholder {0}: bp(at.at!)
 #: src/panels/backtest/CostHead.tsx
@@ -2057,6 +2105,7 @@ msgid "至少勾一个参数。"
 msgstr "至少勾一个参数。"
 
 #: src/panels/backtest/BacktestSetup.tsx
+#: src/panels/backtest/LaunchBlockers.tsx
 msgid "行情连接"
 msgstr "行情连接"
 
@@ -2067,6 +2116,10 @@ msgstr "表格视图"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "要小心"
 msgstr "要小心"
+
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "要用本机服务的 OKX 行情，现在没连上。"
+msgstr "要用本机服务的 OKX 行情，现在没连上。"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "规则与口径"
@@ -2099,8 +2152,8 @@ msgid "请把起止日期选全。"
 msgstr "请把起止日期选全。"
 
 #: src/panels/backtest/BacktestSetup.tsx
-msgid "请连接 OKX 行情并确认目录中有 BTC/USDT 永续合约。"
-msgstr "请连接 OKX 行情并确认目录中有 BTC/USDT 永续合约。"
+msgid "请连接 OKX 行情并确认目录里有 {symbol}。"
+msgstr "请连接 OKX 行情并确认目录里有 {symbol}。"
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "调哪些参数"
@@ -2202,6 +2255,14 @@ msgstr "返回报告"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "返回曲线"
 msgstr "返回曲线"
+
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "还不能启动"
+msgstr "还不能启动"
+
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "还不能启动：{text}"
+msgstr "还不能启动：{text}"
 
 #: src/panels/backtest/CostHead.tsx
 msgid "还原"
@@ -2336,6 +2397,10 @@ msgstr "选择回测策略"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "选择策略"
 msgstr "选择策略"
+
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "重新选策略"
+msgstr "重新选策略"
 
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgctxt "tooltip"
