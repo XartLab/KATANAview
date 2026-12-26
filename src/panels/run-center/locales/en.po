@@ -120,6 +120,10 @@ msgstr "{code} {side} {quantity} (raw)"
 msgid "{count} 笔已平仓"
 msgstr "Closed trades: {count}"
 
+#: src/panels/run-center/attention-model.ts
+msgid "{fact}，不会开新仓；止损和减仓照常"
+msgstr "{fact}. It will not open new positions; stops and reductions still work"
+
 #: src/panels/run-center/AttentionList.tsx
 msgid "{id} 上有认不出来源的仓位，等你认领（下面的回答对全部条目一起生效）"
 msgstr "{id} holds positions of unknown origin and is waiting for your answer (your choice applies to every leg below)"
@@ -137,6 +141,10 @@ msgid "{id} 有 {count} 笔下单被网关拒，最近拦在{check}：{reason}"
 msgstr "{id}: {count} orders rejected by the gateway, latest at {check}: {reason}"
 
 #: src/panels/run-center/attention-model.ts
+msgid "{id} 现在不会开新仓：{reason}；止损和减仓照常"
+msgstr "{id} will not open new positions: {reason}. Stops and reductions still work"
+
+#: src/panels/run-center/attention-model.ts
 msgid "{id} 的计划报错 {count} 条：{message}"
 msgstr "{id}: {count} plan errors: {message}"
 
@@ -147,6 +155,15 @@ msgstr "Answering for {id} failed: {message}"
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "{id} 的额度"
 msgstr "Budget of {id}"
+
+#. placeholder {0}: formatTime(feed.lastReceivedMs)
+#: src/panels/run-center/attention-model.ts
+msgid "{id} 行情断了（{what}，最后一次 {0}）"
+msgstr "{id} lost market data ({what}, last at {0})"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{id} 还没收到行情（{what}）"
+msgstr "{id} has not received market data yet ({what})"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "{instrument} 止损单不够：还有 {left} 没有保护。"
@@ -262,6 +279,10 @@ msgstr ""
 #: src/panels/run-center/Channels.tsx
 msgid "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
 msgstr "Discord: Edit Channel → Integrations → Webhooks → New Webhook, then copy the Webhook URL."
+
+#: src/panels/run-center/attention-model.ts
+msgid "K 线 {target}"
+msgstr "bars {target}"
 
 #. placeholder {0}: milliseconds(ms)
 #: src/panels/run-center/MonitorView.tsx
@@ -1615,6 +1636,10 @@ msgstr "Engine is not running"
 msgid "引擎没有发来策略库"
 msgstr "The engine sent no strategy library"
 
+#: src/panels/run-center/attention-model.ts
+msgid "引擎没有报告行情状态，请更新引擎"
+msgstr "The engine does not report market data status. Update the engine."
+
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "引擎没有报回撤闸当前状态，不能确认有没有触发"
 msgstr "The engine reports no current gate status, so whether it has been hit is unknown"
@@ -1626,6 +1651,10 @@ msgstr "The engine reports no drawdown gate status, so whether there is a gate i
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎没有说原因"
 msgstr "The engine gave no reason"
+
+#: src/panels/run-center/attention-model.ts
+msgid "引擎没说原因"
+msgstr "the engine gave no reason"
 
 #. placeholder {0}: draft.strategyId
 #: src/panels/run-center/run-center-model.ts
@@ -3142,6 +3171,10 @@ msgstr "Peak equity"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "费用"
 msgstr "Fees"
+
+#: src/panels/run-center/attention-model.ts
+msgid "资金费 {target}"
+msgstr "funding {target}"
 
 #. placeholder {0}: run.caps.maxTokens
 #: src/panels/run-center/task-runs-model.ts
