@@ -606,7 +606,7 @@ msgstr "Quote has no time, no draft"
 
 #: src/panels/limit-up-orders/PlacedTable.tsx
 msgid "被拒"
-msgstr ""
+msgstr "Rejected"
 
 #: src/panels/limit-up-orders/LimitUpBody.tsx
 msgid "规则和草稿都在本机服务里，连上了才看得到。"

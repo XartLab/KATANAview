@@ -55,27 +55,39 @@ export type EstopOrder = {
   instrument: string
   side: string
   type: string
+  /** 委托量与已成交量：撤掉的是两者的差。 */
   qty: string
+  filledQty: string
   price: string | null
+  /** 全部撤完后重新查到的台账状态（working / partial / filled / canceled / rejected / expired）。 */
+  state: string
 }
 export type EstopPosition = { account: string; instrument: string; leg: string; qty: string; avgPrice: string | null }
 export type EstopResult =
   | {
       ok: true
+      /** 这次急停的编号（请求里的 cid 原样带回）：清单、引擎回执按它对，不按时间猜。 */
+      id: string
       /** 急停执行的时刻（服务时钟）。 */
       at: number
       /** 之前就锁着（这次没有新锁）。 */
       alreadyLocked: boolean
-      /** 配了外部引擎：已请它暂停实例并整台停止（回执在 engine.watch 的 lockStop 里，不在这里等）。 */
+      /** 配了外部引擎：已请它暂停实例并整台停止（停没停下在 engine.watch 的 lockStop 里，按 id 对，不在这里等）。 */
       engineRequested: boolean
-      /** 台账里已经撤掉的。 */
+      /** 台账里已经撤掉的（成交过一部分的，看 filledQty）。 */
       canceled: EstopOrder[]
+      /** 没等撤就结束了的：已成交，或被交易所拒了（看 state）。 */
+      closed: EstopOrder[]
       /** 撤单已经发给交易所、台账还没看到结果（等交易所确认，不当成撤掉了）。 */
       requested: EstopOrder[]
-      /** 锁着撤不掉、还留着的挂单（保护性止损）。 */
-      kept: EstopOrder[]
-      /** 撤失败了的（别的原因，例如场所拒了），带原因。 */
-      failed: (EstopOrder & { reason: string })[]
+      /**
+       * 可能护着仓位、有意留着的：止损、止盈、只减仓的单，以及判断不清的条件单。
+       * reduceOnly：确认只减仓。不是的，reverse 是照这时的仓位成交后最多会反向（没有仓位时是新）开出多少，不会就不带。
+       * idle：随一张没成交的入场单挂着，还没护着任何仓位，入场单撤掉它也跟着没了。
+       */
+      kept: (EstopOrder & { reduceOnly: boolean; reverse?: string; idle?: true })[]
+      /** 撤失败了的（别的原因，例如场所拒了），带原因（我们自己写的是消息描述符，界面按语言翻）。 */
+      failed: (EstopOrder & { reason: Text })[]
       /** 撤单之后还有的仓位（急停不平仓）。 */
       positions: EstopPosition[]
     }
@@ -355,7 +367,7 @@ export const TRADING_OPS = {
   'risk.action': { kind: 'request', roles: UI, params: z.object({ cid, action: riskActionSchema }).strict() },
   'risk.reset': { kind: 'request', roles: UI, params: z.object({ cid }).strict() },
   // 急停（#1991 M1，产品稿：一键全停保留）：先锁交易（增加敞口的拒，减仓放行；外部引擎的实例暂停、整台停止，同 lock.set），
-  // 再撤每个账户的挂单（保护性止损在锁下撤不掉，留着），回答里列撤了哪些单、留着哪些单、剩下哪些仓位。只给人（ui），agent 不能急停。
+  // 再撤每个账户里会开仓、加仓的挂单（可能护着仓位的一张不撤），回答里列撤了哪些单、留着哪些单、剩下哪些仓位。只给人（ui），agent 不能急停。
   'risk.estop': { kind: 'request', roles: UI, params: z.object({ cid }).strict() },
   'risk.probe': { kind: 'request', roles: UI, params: z.object({ account, limit: limitSchema }).strict() },
   // 永续合约的杠杆、保证金模式与规则 / 下单前的保证金预估：只读，下单面板的估算块读（0029 没列，PR3 补，见 PR3 落地记录）。

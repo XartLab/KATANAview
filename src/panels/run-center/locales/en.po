@@ -12,10 +12,6 @@ msgstr ""
 msgid "、"
 msgstr ", "
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "、请引擎停下"
-msgstr ", asked the engine to stop"
-
 #: src/panels/run-center/run-center-model.ts
 msgid "；"
 msgstr "; "
@@ -97,6 +93,22 @@ msgstr "{0} h ago"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "{0} 已经碰线"
 msgstr "{0} has hit its line"
+
+#. placeholder {0}: group.rows.length
+#. placeholder {1}: group.positions.length
+#: src/panels/run-center/EstopReport.tsx
+msgid "{0} 张单 · {1} 个仓位"
+msgstr "Orders: {0} · Positions: {1}"
+
+#. placeholder {0}: group.reversible
+#: src/panels/run-center/EstopReport.tsx
+msgid "{0} 张可能反向开仓或加仓"
+msgstr "{0} may open or add to a position"
+
+#. placeholder {0}: group.unsettled
+#: src/panels/run-center/EstopReport.tsx
+msgid "{0} 张没确认撤掉"
+msgstr "Not confirmed canceled: {0}"
 
 #. placeholder {0}: signed(move)
 #. placeholder {1}: money(used)
@@ -231,6 +243,10 @@ msgstr "{days} d {hours} h"
 msgid "{days} 天 {left} 小时"
 msgstr "{days} d {left} h"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "{engineReason}。还在跑的实例：{running}"
+msgstr "{engineReason}. Instances still running: {running}"
+
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "{hours} 小时"
 msgstr "{hours} h"
@@ -317,6 +333,10 @@ msgstr "{minutes} min {0} s"
 msgid "{minutes} 分钟"
 msgstr "{minutes} min"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "{naked} 个仓位没有止损"
+msgstr "{naked, plural, one {# position has no stop} other {# positions have no stop}}"
+
 #. placeholder {0}: instance.id
 #: src/panels/run-center/InstancesView.tsx
 msgid "{name} {0}"
@@ -333,6 +353,10 @@ msgstr "{name} loosened to {value}: cooldown over, expires unless confirmed with
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "{name} 放宽到 {value}：还有 {left} 才能确认"
 msgstr "{name} loosened to {value}: {left} until it can be confirmed"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "{name} 的单和仓位"
+msgstr "Orders and positions of {name}"
 
 #. placeholder {0}: reading.reason.replace(/^[A-Z][A-Z_]+:\s*/, '')
 #: src/panels/run-center/timeline/RunTimeline.tsx
@@ -380,6 +404,10 @@ msgstr "{title} ({0})"
 #: src/panels/run-center/MonitorView.tsx
 msgid "{unattended} 项仓位或挂单没人管"
 msgstr "Unattended positions or orders: {unattended}"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "{unknown}；现在没锁"
+msgstr "{unknown}; trading is not locked now"
 
 #: src/panels/run-center/strategy/activity.ts
 msgid "{value} 原量"
@@ -475,6 +503,11 @@ msgstr "The quantities above are current. Check them before answering."
 msgid "下单意图"
 msgstr "Order intent"
 
+#. placeholder {0}: formatDateTime(result.at)
+#: src/panels/run-center/EstopReport.tsx
+msgid "下面是上一次急停（{0}）的清单，不是这一次的。"
+msgstr "The list below is from the previous emergency stop ({0}), not this one."
+
 #: src/panels/run-center/PushPreviewList.tsx
 msgid "下面是发出去的原文，渠道里会按格式显示。"
 msgstr "This is the text as sent; the channel renders the formatting."
@@ -483,6 +516,10 @@ msgstr "This is the text as sent; the channel renders the formatting."
 msgid "不会下单"
 msgstr "No order will be sent"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "不会做"
+msgstr "Does not"
+
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "不到 1 秒"
 msgstr "under 1 s"
@@ -490,6 +527,10 @@ msgstr "under 1 s"
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
 msgstr "Not one of the allowed options"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "不平仓；止损、止盈、只减仓的单，和看不准是不是在护仓位的条件单都不撤、不改数量。仓位要另外去平"
+msgstr "Close positions. Stops, take profits, reduce-only orders and conditional orders that might protect a position are not canceled or resized. Close positions separately"
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "不知道"
@@ -509,6 +550,10 @@ msgstr "Must not be below {0}"
 #: src/panels/run-center/run-center-model.ts
 msgid "不设上限"
 msgstr "no limit"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "之后"
+msgstr "Afterwards"
 
 #: src/panels/run-center/ClaimConfirm.tsx
 msgid "之后策略可能会平掉这些仓"
@@ -552,10 +597,19 @@ msgstr "Trading locked"
 msgid "交易已锁定，解开后才能启动。"
 msgstr "Trading is locked. Unlock it to start."
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "交易所单号"
+msgstr "Exchange order ID"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
 msgstr "Stop at exchange"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "交易所没收下这张单，不是急停撤的"
+msgstr "The exchange rejected this order; the emergency stop did not cancel it"
+
+#: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "交易锁"
 msgstr "Trade lock"
@@ -613,6 +667,10 @@ msgstr "Positions not verified"
 #: src/panels/run-center/MonitorView.tsx
 msgid "仓位方向一致"
 msgstr "Position direction matches"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "仓位表"
+msgstr "Positions"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "仓位还留着：{count} 个仓位没有在跑的策略管，止损不会再移动。"
@@ -684,6 +742,14 @@ msgstr "WeCom"
 #: src/panels/run-center/Channels.tsx
 msgid "企业微信：在群聊里 添加群机器人 → 新建，复制 Webhook 地址。每个机器人每分钟最多收 20 条。"
 msgstr "WeCom: in the group chat add a group bot → New, then copy the Webhook address. Each bot takes at most 20 messages a minute."
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "会做"
+msgstr "Does"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "余仓"
+msgstr "Position left"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "你停下了这次运行"
@@ -773,6 +839,10 @@ msgstr "Stop engine"
 #: src/panels/run-center/run-center-model.ts
 msgid "停止记号"
 msgstr "Stop marker"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "先到交易所的网页或 App 看挂单和仓位，那里不经过本机服务。本机服务连上后，再看这几张表："
+msgstr "First check open orders and positions on the exchange website or app; that does not go through the local service. Once the local service is back, check these panels:"
 
 #: src/panels/run-center/Channels.tsx
 msgid "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
@@ -1022,6 +1092,10 @@ msgstr "Until {0}"
 msgid "到今天结束"
 msgstr "Until end of today"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "到期失效，不是急停撤的"
+msgstr "Expired; the emergency stop did not cancel it"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
 msgstr "Action"
@@ -1029,6 +1103,10 @@ msgstr "Action"
 #: src/panels/run-center/Channels.tsx
 msgid "升级"
 msgstr "Escalation"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "单号"
+msgstr "Order ID"
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "单笔上限 {perOrder} · 仓位上限 {position} {currency}"
@@ -1062,15 +1140,32 @@ msgstr "Usage"
 msgid "原因"
 msgstr "Reason"
 
+#. placeholder {0}: row.reason ?? '—'
+#: src/panels/run-center/EstopReport.tsx
+msgid "原因：{0}"
+msgstr "Reason: {0}"
+
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "原因（可不填）"
 msgstr "Reason (optional)"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "去哪核查"
+msgstr "Where to check"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "去建一个"
 msgstr "create one"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "去订单表核查"
+msgstr "Check orders"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "去运行中心核查"
+msgstr "Check Run center"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -1134,6 +1229,10 @@ msgstr "Cancel loosening {0} {name}"
 #: src/panels/run-center/MonitorView.tsx
 msgid "另有 {beyond} 条更早的没有列出"
 msgstr "{beyond} older events are not listed"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "只会减仓，急停不撤"
+msgstr "Reduce-only; the emergency stop keeps it"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "只做多"
@@ -1199,6 +1298,14 @@ msgstr "Free"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "可用写工具（只进待确认）"
 msgstr "May use write tools (Pending only)"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "可能执行了，也可能没有。先去核查，也可以再按一次"
+msgstr "It may or may not have run. Check first, or trigger it again"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "可能护着仓位，急停不撤。没确认只减仓：仓位先平掉的话，成交后会反向开仓"
+msgstr "May protect a position, so the emergency stop keeps it. Not confirmed reduce-only: if the position is closed first, a fill opens the opposite side"
 
 #: src/panels/run-center/strategy/activity.ts
 msgid "台账成交"
@@ -1439,6 +1546,7 @@ msgid "复盘品种"
 msgstr "Instrument to review"
 
 #: src/panels/run-center/ClaimConfirm.tsx
+#: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
@@ -1647,6 +1755,10 @@ msgstr "Tool"
 msgid "已下单（目标 {target}，下单前 {held}）"
 msgstr "Order placed (target {target}, held before {held})"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "已不在挂单里"
+msgstr "No longer open"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已了结"
 msgstr "Closed"
@@ -1705,10 +1817,6 @@ msgstr "Entry order sent (close {close}, upper {upper}, lower {lower})"
 msgid "已发出"
 msgstr "Sent"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "已发撤单待确认"
-msgstr "Cancel sent, awaiting confirmation"
-
 #: src/panels/run-center/Channels.tsx
 msgid "已发送"
 msgstr "Sent"
@@ -1753,9 +1861,15 @@ msgstr "Accepted"
 msgid "已提交"
 msgstr "Submitted"
 
+#: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/strategy/activity.ts
 msgid "已撤"
 msgstr "Canceled"
+
+#. placeholder {0}: count('canceled')
+#: src/panels/run-center/EstopReport.tsx
+msgid "已撤 {0}"
+msgstr "Canceled {0}"
 
 #. placeholder {0}: activity.fillCount
 #: src/panels/run-center/strategy/StrategyPane.tsx
@@ -1770,6 +1884,10 @@ msgstr "Known fees"
 msgid "已确认"
 msgstr "Confirmed"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "已等 {seconds} 秒；收到之前都算未确认"
+msgstr "Waited {seconds} s; unconfirmed until the reply arrives"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "已解除"
 msgstr "Cleared"
@@ -1777,6 +1895,10 @@ msgstr "Cleared"
 #: src/panels/run-center/run-center-model.ts
 msgid "已请求"
 msgstr "Requested"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "已请求暂停实例并停引擎，未确认：还没收到引擎回执"
+msgstr "Asked to pause instances and stop the engine. Unconfirmed: no engine receipt yet"
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/strategy/activity.ts
@@ -1787,15 +1909,9 @@ msgstr "Expired"
 msgid "已释放"
 msgstr "Disposed"
 
-#. placeholder {0}: result.engineRequested ? t`、请引擎停下` : ''
-#. placeholder {1}: result.canceled.length
-#. placeholder {2}: result.requested.length
-#. placeholder {3}: result.failed.length
-#. placeholder {4}: result.kept.length
-#. placeholder {5}: result.positions.length
-#: src/panels/run-center/MonitorView.tsx
-msgid "已锁交易{0}。撤了 {1} 张单，已发撤单待确认 {2} 张，撤失败 {3} 张，留着 {4} 张（保护性止损），还有 {5} 个仓位（急停不平仓）。"
-msgstr "Trading locked{0}. Canceled {1} orders, {2} cancels awaiting confirmation, {3} cancels failed, {4} kept (protective stops), {5} positions remain (the emergency stop does not close positions)."
+#: src/panels/run-center/EstopReport.tsx
+msgid "已锁上，只许减仓"
+msgstr "Locked, reduce-only"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "币种"
@@ -1927,6 +2043,11 @@ msgstr "The engine has only one account"
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎多了参数「{0}」，默认 {value}，回测没有算它"
 msgstr "The engine has an extra parameter, {0} (default {value}), that the backtest does not model"
+
+#. placeholder {0}: formatTime(receipt.stoppedAt)
+#: src/panels/run-center/EstopReport.tsx
+msgid "引擎已停，没有实例在交易，{0}"
+msgstr "Engine stopped, no instance trading, {0}"
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "引擎已收下，以实例上显示的上限为准"
@@ -2130,6 +2251,15 @@ msgstr "Cancel pending"
 msgid "待核实"
 msgstr "Unverified"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "待确认"
+msgstr "Pending"
+
+#. placeholder {0}: count('pending')
+#: src/panels/run-center/EstopReport.tsx
+msgid "待确认 {0}"
+msgstr "Awaiting confirmation {0}"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "待设置"
 msgstr "Needs setup"
@@ -2166,18 +2296,70 @@ msgstr "How to set it up"
 msgid "急停"
 msgstr "E-stop"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停不会平仓。要平，到仓位表核对方向、数量和价格再下单。"
+msgstr "The emergency stop does not close positions. To close them, check side, size and price in Positions first."
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停做到哪一步"
+msgstr "Emergency stop progress"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停前就锁着"
+msgstr "Already locked before the emergency stop"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停已发出，等本机服务回复"
+msgstr "Emergency stop sent, waiting for the local service"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "急停已执行"
 msgstr "Emergency stop executed"
 
-#. placeholder {0}: outcome.failed ?? ''
-#: src/panels/run-center/MonitorView.tsx
-msgid "急停没有完成：{0}"
-msgstr "Emergency stop did not complete: {0}"
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停已执行，该撤的单都撤了"
+msgstr "Emergency stop done, all orders due for cancellation are canceled"
 
-#: src/panels/run-center/MonitorView.tsx
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停已执行，还有 {open} 项没确认"
+msgstr "Emergency stop done, {open} unconfirmed"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停时，本机台账里的账户没有挂单，也没有仓位。"
+msgstr "No open orders or positions in the local ledger at the time of the stop."
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停时留着，后来结束了：{now}"
+msgstr "Kept at the emergency stop, ended later: {now}"
+
+#. placeholder {0}: formatAmount(now)
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停时的数量；现在 {0}"
+msgstr "Size at the stop; now {0}"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停时的数量；现在已平"
+msgstr "Size at the stop; now flat"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停时锁上了，后来已解锁"
+msgstr "Locked by the emergency stop, unlocked since"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停没有平它"
+msgstr "Not closed by the emergency stop"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停没有执行"
+msgstr "The emergency stop did not run"
+
+#: src/panels/run-center/EstopReport.tsx
 msgid "急停结果"
 msgstr "Emergency stop result"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停那一刻还没有，后来才有的仓位"
+msgstr "Not there at the emergency stop; opened later"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "总额"
@@ -2211,6 +2393,14 @@ msgstr "Filled (raw)"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "成交与成本"
 msgstr "Fills and costs"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "成交了 {filled}，剩 {rest}"
+msgstr "Filled {filled}, {rest} left"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "成交了 {filled}，撤掉 {rest}"
+msgstr "Filled {filled}, canceled {rest}"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "成交价"
@@ -2253,6 +2443,10 @@ msgstr "Fee rebate"
 #: src/panels/run-center/RunLog.tsx
 msgid "打开 KATANAview 后会接着跑"
 msgstr "Continues once KATANAview is open"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "打开仓位表"
+msgstr "Open Positions"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端"
@@ -2431,21 +2625,35 @@ msgstr "Alert views"
 msgid "搜索提醒"
 msgstr "Search alerts"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "撤前已成交"
+msgstr "Filled before cancel"
+
+#. placeholder {0}: count('filled')
+#: src/panels/run-center/EstopReport.tsx
+msgid "撤前已成交 {0}"
+msgstr "Filled before cancel {0}"
+
 #: src/panels/run-center/strategy/analysis.ts
 msgid "撤单"
 msgstr "Cancel order"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "撤单已发给交易所，还没收到结果"
+msgstr "Cancel sent to the exchange, no result yet"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "撤回放宽申请"
 msgstr "Loosen request withdrawn"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "撤失败的单"
-msgstr "Orders that failed to cancel"
+#: src/panels/run-center/EstopReport.tsx
+msgid "撤失败"
+msgstr "Cancel failed"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "撤掉的单"
-msgstr "Canceled orders"
+#. placeholder {0}: count('failed')
+#: src/panels/run-center/EstopReport.tsx
+msgid "撤失败 {0}"
+msgstr "Cancel failed {0}"
 
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/MonitorView.tsx
@@ -2762,6 +2970,31 @@ msgstr "Out of sync {unsynced}"
 msgid "未实现"
 msgstr "Unrealized"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "未确认"
+msgstr "Unconfirmed"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "未确认：没收到急停的结果"
+msgstr "Unconfirmed: no result from the emergency stop"
+
+#. placeholder {0}: receipt?.message ?? ''
+#: src/panels/run-center/EstopReport.tsx
+msgid "未确认停止：{0}"
+msgstr "Stop not confirmed: {0}"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "未确认停止：引擎收到了停止请求，还没看到它停下"
+msgstr "Stop not confirmed: the engine received the request but has not been seen to stop"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "未确认停止：引擎没开或没连上，停止请求没送到"
+msgstr "Stop not confirmed: the engine is off or not connected, so the request was not delivered"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "未确认停止：引擎没有回执"
+msgstr "Stop not confirmed: no receipt from the engine"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "未联动"
 msgstr "Unlinked"
@@ -2789,6 +3022,14 @@ msgstr "Run by the local service"
 #: src/panels/run-center/task-runs-model.ts
 msgid "本机服务执行，{why}"
 msgstr "Run by the local service, {why}"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "本机服务执行到一半出错，做到哪一步不知道"
+msgstr "The local service failed partway; how far it got is unknown"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "本机服务没接策略引擎，没有发停止请求。另外在跑的引擎要单独去停"
+msgstr "No strategy engine is connected to the local service, so no stop was sent. Stop any engine running elsewhere separately"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "本机服务没有配外部引擎"
@@ -2888,6 +3129,11 @@ msgstr "Stop price {stopPrice}"
 #: src/panels/run-center/run-center-model.ts
 msgid "止损单挂在场上"
 msgstr "A stop order is working at the venue"
+
+#. placeholder {0}: formatAmount(covered)
+#: src/panels/run-center/EstopReport.tsx
+msgid "止损只护着 {0}"
+msgstr "stops cover only {0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损已上移"
@@ -3040,11 +3286,6 @@ msgstr "Unattended positions"
 msgid "没发 {held}"
 msgstr "{held} not sent"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "没有"
-msgstr "None"
-
-#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"
 msgstr "No positions"
@@ -3063,6 +3304,10 @@ msgstr "No balances"
 msgid "没有历史序列"
 msgstr "No historical data"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "没有发到本机服务，什么都没停"
+msgstr "It did not reach the local service; nothing was stopped"
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "没有可核实的订单到达价，无法计算滑点"
 msgstr "Slippage is unavailable without a verified arrival price."
@@ -3079,10 +3324,6 @@ msgstr "No model available: {said}"
 msgid "没有回撤闸"
 msgstr "No drawdown gate"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "没有回答"
-msgstr "No answer"
-
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有引擎的数据"
 msgstr "No engine data"
@@ -3093,10 +3334,15 @@ msgstr "No engine data"
 msgid "没有成功：{0}"
 msgstr "Did not succeed: {0}"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "没有执行"
+msgstr "Did not run"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "没有报限额"
 msgstr "no limits reported"
 
+#: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有挂单"
 msgstr "No working orders"
@@ -3108,6 +3354,10 @@ msgstr "Nothing changed"
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有未解除的告警"
 msgstr "No unresolved alerts"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "没有止损"
+msgstr "No stop"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "没有渠道投递"
@@ -3141,6 +3391,16 @@ msgstr "Not connected to the local service: monitoring and alerts run in the loc
 #: src/panels/run-center/AlertRouting.tsx
 msgid "没有静默"
 msgstr "No silences"
+
+#. placeholder {0}: formatAmount(row.reverse)
+#: src/panels/run-center/EstopReport.tsx
+msgid "没确认只减仓：照现在的仓位和挂单，成交后最多会开出 {0} 多仓。要不要撤由你定"
+msgstr "Not confirmed reduce-only: with the current position and open orders, a fill can open up to {0} long. Cancel it if you do not want that"
+
+#. placeholder {0}: formatAmount(row.reverse)
+#: src/panels/run-center/EstopReport.tsx
+msgid "没确认只减仓：照现在的仓位和挂单，成交后最多会开出 {0} 空仓。要不要撤由你定"
+msgstr "Not confirmed reduce-only: with the current position and open orders, a fill can open up to {0} short. Cancel it if you do not want that"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。"
@@ -3218,6 +3478,10 @@ msgstr "Depth"
 msgid "添加渠道"
 msgstr "Add channel"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "清单来自本机台账。引擎自己挂的单、在别处下的单，以引擎和交易所为准。"
+msgstr "This list comes from the local ledger. For orders placed by the engine itself or elsewhere, rely on the engine and the exchange."
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "清空"
 msgstr "Clear"
@@ -3270,6 +3534,10 @@ msgstr "Unknown"
 msgid "现在"
 msgstr "Now"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "现在是锁着的"
+msgstr "Locked now"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "生效"
 msgstr "Active"
@@ -3290,13 +3558,26 @@ msgstr "Role"
 msgid "申请放宽限额"
 msgstr "Loosen limits requested"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "留着的仓位"
-msgstr "Positions left open"
+#. placeholder {0}: count('kept')
+#: src/panels/run-center/EstopReport.tsx
+msgid "留着没撤 {0}"
+msgstr "kept {0}"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "留着的单"
-msgstr "Orders kept"
+#: src/panels/run-center/EstopReport.tsx
+msgid "留着的单里有 {reversible} 张触发后可能反向开仓或加仓"
+msgstr "{reversible} of the kept orders may open the opposite side or add to a position when triggered"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "留着的平仓单"
+msgstr "Closing order kept"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "留着的条件单"
+msgstr "Conditional order kept"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "留着的止损"
+msgstr "Stop kept"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "盈亏"
@@ -3450,6 +3731,7 @@ msgid "离回撤线还有多远"
 msgstr "Distance to drawdown line"
 
 #: src/panels/run-center/ClaimConfirm.tsx
+#: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
@@ -3487,6 +3769,10 @@ msgstr "Strategy"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "策略不挂止损单"
 msgstr "Strategy places no stop order"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "策略与引擎"
+msgstr "Strategies and engine"
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "策略最近的决定"
@@ -3602,6 +3888,15 @@ msgstr "Data gap"
 msgid "被停用或锁住"
 msgstr "Disabled or locked"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "被拒"
+msgstr "Rejected"
+
+#. placeholder {0}: count('rejected')
+#: src/panels/run-center/EstopReport.tsx
+msgid "被拒 {0}"
+msgstr "rejected {0}"
+
 #: src/panels/run-center/RejectedOrders.tsx
 msgid "被拒的下单"
 msgstr "Rejected orders"
@@ -3659,6 +3954,10 @@ msgstr "Unlock"
 msgid "解锁…"
 msgstr "Release lock…"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "解锁不会自动恢复策略，要到运行中心逐个恢复"
+msgstr "Unlocking does not resume strategies; resume each one in Run center"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "解除停止"
 msgstr "Resumed"
@@ -3693,6 +3992,14 @@ msgstr "Orders {0}"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "订单 {orderId} · {0} 笔成交"
 msgstr "Order {orderId} · {0} fills"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "订单表"
+msgstr "Orders table"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "订单表、仓位表、运行中心"
+msgstr "Orders, Positions, Run center"
 
 #. placeholder {0}: entry.version
 #: src/panels/run-center/run-center-model.ts
@@ -3885,6 +4192,7 @@ msgstr "Run {0}"
 msgid "运行中"
 msgstr "Running"
 
+#: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/spec.tsx
 msgid "运行中心"
 msgstr "Run Center"
@@ -3984,6 +4292,10 @@ msgstr "Never triggered"
 #: src/panels/run-center/run-center-model.ts
 msgid "还没评估过 K 线"
 msgstr "No bar evaluated yet"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "还留着 {holding} 个仓位、{kept} 张没撤的单"
+msgstr "{holding} positions and {kept} orders remain"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "这一帧里没有认到这个实例的策略，不能当作对得上"
@@ -4157,6 +4469,10 @@ msgstr "Select strategy"
 msgid "选的渠道都不在了，没有可预览的消息"
 msgstr "None of the selected channels exist any more, so there is nothing to preview"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "逐单撤单"
+msgstr "Order cancels"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "通用 JSON"
 msgstr "Generic JSON"
@@ -4226,6 +4542,10 @@ msgstr "DingTalk: Group settings → Bots → Add bot → Custom, choose “Sign
 #: src/panels/run-center/Channels.tsx
 msgid "钉钉机器人的安全设置里选了「加签」，就把以 SEC 开头的密钥填在这里；没选就留空。"
 msgstr "If the bot's security setting is “Sign”, put the key that starts with SEC here; otherwise leave it empty."
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "锁上交易（只许减仓）、暂停策略实例并停引擎、撤掉所有账户里会开仓、加仓的挂单"
+msgstr "Lock trading (reduce-only), pause strategy instances and stop the engine, cancel orders that open or add to positions in all accounts"
 
 #: src/panels/run-center/EngineLocks.tsx
 msgid "锁的内容变了，没有发送。关掉后看最新的再确认。"

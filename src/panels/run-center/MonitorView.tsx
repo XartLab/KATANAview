@@ -7,10 +7,9 @@ import {
 } from '@katana-ui/react/blocks'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger, HoldToConfirm } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import type { EstopResult } from '@katanaview/market/wire/trading'
 import { useContext, useState, type ReactNode } from 'react'
 import type { Component, Instance, MonitorView as View } from '../../connections/service/monitor'
-import { textOf } from '../../i18n/text'
+import { estop as estopStore } from '../../execution/estop'
 import { formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button, buttonClass } from '../../ui/Button'
@@ -21,6 +20,7 @@ import { readLiveOrders, readPositions } from '../ledger-tables/ledger-view'
 import { useLedgerRead, useLedgerState } from '../ledger-tables/use-ledger'
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import { AlertRouting } from './AlertRouting'
+import { EstopReport } from './EstopReport'
 import {
   ageText,
   dimensionLed,
@@ -86,17 +86,11 @@ export function MonitorView({
   const monitor = useMonitor()
   const { view } = monitor
   const host = useContext(PanelHostContext)
-  const [stop, setStop] = useState<{ result: EstopResult | null; failed: string | null } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   const estop = async () => {
     if (!host) return
-    const result = await host.execution.risk.estop()
-    setStop(
-      result.ok && 'canceled' in result
-        ? { result, failed: null }
-        : { result: null, failed: result.ok ? t`没有回答` : textOf(result.message) },
-    )
+    await estopStore.run(host.execution.risk.estop)
     monitor.refresh()
   }
 
@@ -109,7 +103,7 @@ export function MonitorView({
           <span className="kc-mon-spacer" />
           {host && <EstopButton instances={null} onConfirm={() => void estop()} />}
         </header>
-        {stop && <EstopOutcome outcome={stop} />}
+        {host && <EstopReport execution={host.execution} ledger={host.ledger} />}
         {children}
         <p className="kc-mon-empty" role="status">
           {monitor.failed ? t`没有连上本机服务：监控与告警跑在本机服务里` : t`正在读监控`}
@@ -130,7 +124,7 @@ export function MonitorView({
         <span className="kc-mon-spacer" />
         {host && <EstopButton instances={view.instances} onConfirm={() => void estop()} />}
       </header>
-      {stop && <EstopOutcome outcome={stop} />}
+      {host && <EstopReport execution={host.execution} ledger={host.ledger} />}
       {children ? (
         <InstanceDiagnostics view={view} failed={monitor.failed} />
       ) : (
@@ -513,59 +507,5 @@ function Overview({ view, showInstances }: { view: View; showInstances: boolean 
           </div>
         )}
     </>
-  )
-}
-
-function EstopOutcome({ outcome }: { outcome: { result: EstopResult | null; failed: string | null } }) {
-  const { t } = useLingui()
-  const result = outcome.result
-  if (!result || !result.ok)
-    return (
-      <p className="kc-mon-bad" role="alert">
-        {t`急停没有完成：${outcome.failed ?? ''}`}
-      </p>
-    )
-  return (
-    <section className="kc-mon-stop" aria-label={t`急停结果`}>
-      <p role="status">
-        {t`已锁交易${result.engineRequested ? t`、请引擎停下` : ''}。撤了 ${result.canceled.length} 张单，已发撤单待确认 ${result.requested.length} 张，撤失败 ${result.failed.length} 张，留着 ${result.kept.length} 张（保护性止损），还有 ${result.positions.length} 个仓位（急停不平仓）。`}
-      </p>
-      <div className="kc-mon-stop-lists">
-        <OrderList label={t`撤掉的单`} orders={result.canceled} />
-        <OrderList label={t`已发撤单待确认`} orders={result.requested} />
-        <ul aria-label={t`撤失败的单`}>
-          {result.failed.length === 0 ? <li>{t`没有`}</li> : null}
-          {result.failed.map((order) => (
-            <li key={order.id}>
-              {order.instrument} {order.side} {order.qty}: {order.reason}
-            </li>
-          ))}
-        </ul>
-        <OrderList label={t`留着的单`} orders={result.kept} />
-        <ul aria-label={t`留着的仓位`}>
-          {result.positions.length === 0 ? <li>{t`没有仓位`}</li> : null}
-          {result.positions.map((position) => (
-            <li key={`${position.account}|${position.instrument}|${position.leg}`}>
-              {position.instrument} {position.leg} {position.qty}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  )
-}
-
-function OrderList({ label, orders }: { label: string; orders: Extract<EstopResult, { ok: true }>['canceled'] }) {
-  const { t } = useLingui()
-  return (
-    <ul aria-label={label}>
-      {orders.length === 0 ? <li>{t`没有`}</li> : null}
-      {orders.map((order) => (
-        <li key={order.id}>
-          {order.instrument} {order.side} {order.type} {order.qty}
-          {order.price ? ` @ ${order.price}` : ''}
-        </li>
-      ))}
-    </ul>
   )
 }
