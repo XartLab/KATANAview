@@ -49,6 +49,7 @@ export function ConnectionRow({
   providerLabel,
   channels,
   warnings,
+  uid,
   test,
   testing,
   summary,
@@ -65,6 +66,8 @@ export function ConnectionRow({
   channels: ConnectionChannels
   /** 服务给的提醒（比如密钥带交易或提现权限）。 */
   warnings: readonly string[]
+  /** 密钥对应的交易所账户 UID（保存时验过的）；没有就不写。 */
+  uid?: string | undefined
   test: TestResult | null
   testing: boolean
   /** 连上的账户概览；没有就不给「账户概览」按钮。 */
@@ -129,6 +132,7 @@ export function ConnectionRow({
                   >
                     {connectionEnvName(connection.provider, connection.env)}
                   </span>
+                  {uid !== undefined && <span className="kc-conn-uid">UID {uid}</span>}
                 </>
               )}
             </small>

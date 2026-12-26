@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**The pre-market, live and after-close board shows more on one screen.** Its header now compares each number with yesterday, each tool appears once per page, and source lines are gone from board headers and tiles. Sources are in the info button on each tile; failed data and backup sources still show in the tile header. Boards you already created keep their layout; create a new one from the template to get this. (#3124)'
+time: 2026-12-25T23:10:01.0000000+08:00

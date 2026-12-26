@@ -230,6 +230,7 @@ function LimitForm({
         {!view.enforced && (
           <p className="kc-lt-hint">{t`这个账户的单不是在这里下的：限额只显示使用度，拦不住下单。`}</p>
         )}
+        <p className="kc-lt-hint is-warn">{t`限额对策略引擎下的单无效。`}</p>
         <FormMessage text={message} bad />
       </div>
       <div className="k-dlg-foot kc-ll-foot">

@@ -105,6 +105,13 @@ function reasonText(error: unknown): Problem {
   }
   return msg`取数失败，服务没有说原因`
 }
+/**
+ * 本来就没有的原因（wire/protocol.ts 的 Reason.code）：不是取坏了，格头不当故障报。
+ * not_ready 不在内：上游不通、这一轮没存上也报它，当成「没有」会藏掉故障。
+ */
+const ABSENT: ReadonlySet<unknown> = new Set(['source_unsupported', 'non_trading_day'])
+const isAbsent = (error: unknown): boolean =>
+  ABSENT.has((error as { reason?: { code?: unknown } } | null | undefined)?.reason?.code)
 const noFeed = (symbol: string) => unavailable(msg`没有连接提供 ${symbol} 的行情`)
 
 const numbers = (value: unknown): number[] =>
@@ -532,7 +539,15 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
           .query(dataset, params, controller.signal)
           .then((table) => {
             // 结果报给登记表（取到几行）：看板的格子据此分「返回为空」与有数（fetching.ts）。
-            done({ rows: table.rows.length, asOf: table.asOf })
+            done({
+              rows: table.rows.length,
+              asOf: table.asOf,
+              origin: {
+                provider: table.source.provider,
+                fallback: table.source.fallback ? table.source.difference : null,
+                incomplete: table.source.incomplete ?? null,
+              },
+            })
             if (controller.signal.aborted) return
             // 来源登记在这一次的 rows 上，field 取数时读它：角标写的就是产出这个数的这一次（cite-source.ts）。
             const rows = registerSources(
@@ -550,8 +565,8 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」。
             done(
               last
-                ? { rows: last.result.rows.length, error: reason, asOf: last.result.asOf }
-                : { rows: 0, error: reason },
+                ? { rows: last.result.rows.length, error: reason, absent: isAbsent(error), asOf: last.result.asOf }
+                : { rows: 0, error: reason, absent: isAbsent(error) },
             )
             if (controller.signal.aborted) return
             const text: Problem = seconds === null ? reason : msg`${sub(reason)}，${seconds} 秒后重试`

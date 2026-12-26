@@ -229,6 +229,27 @@ describe('只减仓与双向持仓的腿', () => {
     expect(env.gateway.place(limit(env.account), 'ui')).toMatchObject({ ok: true })
     expect(env.sent.at(-1)!.reduceOnly).toBeUndefined()
   })
+  it('手动挂的保护单带 reduceOnly，多仓空仓都是（k-atana#3851）', async () => {
+    for (const [qty, side, prices] of [
+      ['1', 'sell', { takeProfit: '70000', stopLoss: '50000' }],
+      ['-1', 'buy', { takeProfit: '50000', stopLoss: '70000' }],
+    ] as const) {
+      const env = await setup({}, false, { positions: [{ instrument: PERP, qty, avgPrice: '60000' }] })
+      expect(env.gateway.setProtection(env.account, PERP, prices, 'ui')).toMatchObject({ ok: true })
+      expect(env.sent).toHaveLength(2)
+      for (const order of env.sent) expect(order).toMatchObject({ side, reduceOnly: true })
+    }
+  })
+
+  it('双向持仓设持仓止盈止损：说清是双向持仓设不了，不说没有仓位，也不发单', async () => {
+    const env = await setup({}, true)
+    expect(env.gateway.setProtection(env.account, PERP, { stopLoss: '50000' }, 'ui')).toMatchObject({
+      ok: false,
+      message: { id: 'execution.protection.hedge' },
+    })
+    expect(env.sent).toEqual([])
+  })
+
   it('双向持仓：开多是 buy + long，开空是 sell + short；净持仓账户不带腿', async () => {
     const hedge = await setup({}, true)
     hedge.gateway.place(limit(hedge.account), 'ui')

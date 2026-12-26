@@ -865,12 +865,308 @@ test('ashare-tools-board-rotation-closed-day', async ({ page }) => {
   await expect(page.locator('.kc-br-line')).toHaveCount(0)
 })
 
-// 封板盘口（#2768，TSP L06 / L07 / L08）：车道拨到 2026-10-22（周四）15:30，模拟源给全天的五档判定（一百多只涨停、几只跌停）。
+// 轮到谁（#3124，板块盘中轮动的另一种画法）：换过去看得到棒子和答案，门槛拖大棒数变少，时间拖回上午只剩那时传过的棒，点一行写出这个板块今天的涨停。
+test('ashare-tools-board-relay', async ({ page }) => {
+  await open(page, 'cn-board-rotation', { width: 1100, height: 620, time: Date.parse('2026-10-22T15:30:00+08:00') })
+  await page.getByRole('button', { name: '轮到谁', exact: true }).click()
+  const relay = page.getByTestId('board-relay')
+  const led = relay.locator('li[data-led]')
+  await expect(led.first()).toBeVisible()
+  const all = await led.count()
+  expect(all).toBeGreaterThan(3)
+  await expect(page.getByTestId('relay-now')).toContainText(/传了 \d+ 棒/)
+  await expect(page.getByTestId('relay-next')).toContainText(/\d+ 回 \d+ 回涨/)
+  await relay.getByRole('slider', { name: '连着领够几分钟算接棒' }).press('End')
+  await expect.poll(() => led.count()).toBeLessThan(all)
+  await relay.getByRole('slider', { name: '连着领够几分钟算接棒' }).press('Home')
+  const time = relay.getByRole('slider', { name: '看哪一刻领到谁' })
+  await time.press('Home')
+  for (let step = 0; step < 4; step += 1) await time.press('Shift+ArrowRight')
+  await expect(time).toHaveAttribute('aria-valuetext', '10:10')
+  await expect.poll(() => led.count()).toBeLessThan(all)
+  await relay.getByRole('button', { name: '回到现在' }).click()
+  const row = relay.locator('li').filter({ hasText: '软件开发' })
+  await row.getByRole('button').click()
+  await expect(page.getByTestId('relay-limit-up')).toContainText(/软件开发 涨停 \d+ 只/)
+  // 在曲线画法里换板块类型，点中的行业也一起清掉。
+  await page.getByRole('button', { name: '曲线', exact: true }).click()
+  await page.getByRole('button', { name: '概念', exact: true }).click()
+  await page.getByRole('button', { name: '轮到谁', exact: true }).click()
+  await expect(relay.locator('li').first()).toBeVisible()
+  await expect(relay).not.toContainText('软件开发')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+// 封得牢吗（#3124，封板盘口的默认画法）：拖门槛，不稳的只数跟着变；拖时间轴回到上午，列表换成那一刻封着的票并标出后来炸的，按「回到现在」复原。
+test('ashare-tools-money-shift', async ({ page }) => {
+  // 「钱往哪走」（#3124）：框一段时间，两边的板块与答案一起变；点板块看里面谁在吸钱；概念剔掉不是题材的；重放走到头回到现在。
+  await page.setViewportSize({ width: 1040, height: 600 })
+  await open(page, 'cn-money-shift', { width: 1000, height: 560 })
+  const shift = page.getByTestId('money-shift')
+  const say = page.getByTestId('money-say')
+  await expect(say).toContainText('14:30–15:00', { timeout: 20_000 })
+  await expect(say).toContainText('流出最多')
+  await expect(say).toContainText('流进最多')
+  await expect(shift.getByText(/30 个行业合计流[进出]/)).toBeVisible()
+
+  // 拖框的中间：整段往回挪，长短不变。
+  const track = (await page.getByTestId('money-span').boundingBox())!
+  const x = (m: number) => track.x + (track.width * m) / 240
+  await page.mouse.move(x(225), track.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(x(105), track.y + 20, { steps: 6 })
+  await page.mouse.up()
+  await expect(say).toContainText('11:00–13:00')
+  // 拖左边那一头：只改长短。重放完停在最新，长短还是自己拖的。
+  await page.getByRole('slider', { name: '从几点' }).press('Shift+ArrowLeft')
+  await expect(say).toContainText('10:50–13:00')
+  await page.getByRole('button', { name: '重放当天走势' }).click()
+  await expect(page.getByRole('button', { name: '停止重放' })).toBeVisible()
+  await expect(say).toContainText('14:20–15:00', { timeout: 16_000 })
+  await expect(page.getByRole('button', { name: '重放当天走势' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '回到现在' })).toHaveCount(0)
+  await page.getByRole('button', { name: '30 分', exact: true }).click()
+  await expect(say).toContainText('14:30–15:00')
+  await page.getByRole('slider', { name: '到几点' }).press('Shift+ArrowLeft')
+  await expect(say).toContainText('14:30–14:50')
+  await page.getByRole('button', { name: '回到现在' }).click()
+  await expect(say).toContainText('14:30–15:00')
+
+  // 点流进最多的板块：下面列里面的票，再点一次收起。
+  const first = shift.locator('.kc-ms-row[data-side="into"]').first()
+  const name = (await first.getAttribute('title'))!
+  await first.click()
+  await expect(page.getByTestId('money-stocks')).toContainText(name)
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await first.click()
+  await expect(page.getByTestId('money-stocks')).toContainText('点一个板块')
+
+  // 概念：不合计；属性类板块默认藏着，点一下都看。
+  await page.getByRole('button', { name: '概念', exact: true }).click()
+  await expect(shift.getByText('一只票算进好几个概念，不连线、不合计')).toBeVisible()
+  await page.getByRole('button', { name: /只看题材，藏了 \d+ 个/ }).click()
+  await expect(page.getByRole('button', { name: '只看题材', exact: true })).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('ashare-tools-ladder-replay', async ({ page }) => {
+  // 「连板回放」（#3124）：模拟里 605990 十点一刻封上、十点半炸、十点三刻回封，拖时间看它在左右两边来回；按行业筛；重放走到头回到现在。
+  await page.setViewportSize({ width: 1040, height: 600 })
+  await open(page, 'cn-ladder-replay', { width: 1000, height: 560 })
+  const ladder = page.getByTestId('ladder-replay')
+  const say = page.getByTestId('ladder-say')
+  const time = page.getByRole('slider', { name: '看哪一分钟' })
+  const sealed = ladder.locator('.kc-lr-side[data-side="sealed"]')
+  const trying = ladder.locator('.kc-lr-side[data-side="try"]')
+  await expect(sealed.getByText('回封 10:45')).toBeVisible({ timeout: 20_000 })
+  await expect(sealed.getByText('竞价')).toBeVisible()
+  await expect(say).toContainText('封板率')
+  const name = (await sealed.locator('.kc-lr-cell', { hasText: '回封 10:45' }).locator('b').innerText()).trim()
+
+  // 拖到 10:35：它炸着，在左边；黄字写这时封住的到最后还封着几只。
+  const box = (await time.boundingBox())!
+  await page.mouse.move(box.x + box.width * (200 / 240), box.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * (65 / 240), box.y + 20, { steps: 6 })
+  await page.mouse.up()
+  await expect(say).toContainText('10:35')
+  await expect(trying.locator('.kc-lr-cell', { hasText: name })).toContainText('炸 10:30')
+  await expect(say).toContainText('这时封住的')
+  // 再往前到 10:20：封着，还没炸过。
+  await time.press('Shift+ArrowLeft')
+  await time.press('ArrowLeft')
+  await expect(sealed.locator('.kc-lr-cell', { hasText: name })).toContainText('10:15')
+  await page.getByRole('button', { name: '回到现在' }).click()
+  await expect(sealed.getByText('回封 10:45')).toBeVisible()
+
+  // 按行业筛：点一个只剩它的票，再点一次全回来。
+  const cells = ladder.locator('.kc-lr-cell')
+  const all = await cells.count()
+  await page.getByRole('button', { name: '行业', exact: true }).click()
+  const chip = page.getByTestId('ladder-groups').getByRole('button').first()
+  await chip.click()
+  await expect(chip).toHaveAttribute('aria-pressed', 'true')
+  await expect(cells).not.toHaveCount(all)
+  await chip.click()
+  await expect(cells).toHaveCount(all)
+
+  await page.getByRole('button', { name: '重放当天走势' }).click()
+  await expect(page.getByRole('button', { name: '停止重放' })).toBeVisible()
+  await expect(sealed.getByText('回封 10:45')).toBeVisible({ timeout: 16_000 })
+  await expect(page.getByRole('button', { name: '重放当天走势' })).toBeVisible({ timeout: 16_000 })
+})
+
+test('ashare-tools-board-quadrant', async ({ page }) => {
+  // 「板块强弱图」（#3124）：拖日期点跟着走、松手停在整天；点一个板块列里面的票，再点一次收起；行业没有「只看题材」。
+  await page.setViewportSize({ width: 1040, height: 600 })
+  await open(page, 'cn-board-quadrant', { width: 1000, height: 560 })
+  const map = page.getByTestId('board-quadrant')
+  const days = page.getByRole('slider', { name: '看哪一天' })
+  await expect(map.locator('.kc-bq-name').first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('quadrant-say')).toContainText('领涨')
+  const latest = await days.getAttribute('aria-valuetext')
+  const spots = () => map.locator('svg circle').evaluateAll((dots) => dots.map((dot) => dot.getAttribute('cx')).join())
+  const before = await spots()
+
+  const box = (await days.boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.9, box.y + 14)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.4, box.y + 14, { steps: 6 })
+  await page.mouse.up()
+  await expect(days).not.toHaveAttribute('aria-valuetext', latest!)
+  await expect.poll(spots).not.toBe(before)
+  // 选中的就是指着的那一格（头几天没画格，格子从第一个能看的日子铺起）。
+  const on = (await map.locator('.kc-bq-days > [data-on]').boundingBox())!
+  expect(on.x).toBeLessThanOrEqual(box.x + box.width * 0.4 + 1)
+  expect(on.x + on.width).toBeGreaterThanOrEqual(box.x + box.width * 0.4 - 1)
+  await page.getByRole('button', { name: '回到最新' }).click()
+  await expect(days).toHaveAttribute('aria-valuetext', latest!)
+
+  const first = map.locator('.kc-bq-item').first()
+  const name = (await first.getAttribute('title'))!
+  await first.click()
+  const members = page.getByTestId('quadrant-members')
+  await expect(members).toContainText(name)
+  await expect(members.getByRole('button').first()).toBeVisible()
+  await first.click()
+  await expect(members).toContainText('点一个板块')
+
+  await page.getByRole('button', { name: '行业', exact: true }).click()
+  await expect(page.getByRole('button', { name: /只看题材/ })).toHaveCount(0)
+  await page.getByRole('button', { name: '用 12 秒重放这些天' }).click()
+  await expect(page.getByRole('button', { name: '停止重放' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '用 12 秒重放这些天' })).toBeVisible({ timeout: 16_000 })
+  await expect(days).toHaveAttribute('aria-valuetext', latest!)
+})
+
+test('ashare-tools-next-seal', async ({ page }) => {
+  // 「明天谁容易接上」（#3124）：拖框的角，过去一年的次数跟着变；键盘一格一格地动；回头看上一天写接上几只。
+  await page.setViewportSize({ width: 1040, height: 600 })
+  await open(page, 'cn-next-seal', { width: 1000, height: 560 })
+  const say = page.getByTestId('next-seal-say')
+  const plot = page.locator('.kc-ns-plot')
+  await expect(plot).toBeVisible({ timeout: 20_000 })
+  await expect(say).toContainText('10:00 前封上、封单占流通 1% 以上')
+  const before = await say.textContent()
+  const gain = page.getByTestId('next-seal-gain')
+  const gainBefore = await gain.textContent()
+
+  const box = (await plot.boundingBox())!
+  const grip = (await page.locator('.kc-ns-grip[data-axis="both"]').boundingBox())!
+  await page.mouse.move(grip.x + 6, grip.y + 6)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * (11 / 13), box.y + box.height * (10 / 11), { steps: 6 })
+  await page.mouse.up()
+  await expect(say).toContainText('14:00 前封上、封单占流通 0.1% 以上')
+  await expect(say).not.toHaveText(before!)
+  await expect(gain).not.toHaveText(gainBefore!)
+
+  const until = page.getByRole('slider', { name: '几点前封上' })
+  await until.press('ArrowLeft')
+  await expect(until).toHaveAttribute('aria-valuetext', '13:30')
+  await page.getByRole('button', { name: '3 板以上' }).click()
+  await page.getByRole('button', { name: '全部', exact: true }).click()
+
+  await page.getByRole('button', { name: /估得准不准/ }).click()
+  await expect(say).toContainText(/(这回|到现在)接上/)
+  await page.getByRole('button', { name: /估得准不准/ }).click()
+  await expect(say).not.toContainText(/(这回|到现在)接上/)
+})
+
+test('ashare-tools-auction-hold', async ({ page }) => {
+  // 「涨停还剩几只」（#3124）：拖到 9:15 全都挂着，拖回 9:25 有掉的；只看掉了的；重放走完停在最后。
+  await page.setViewportSize({ width: 1040, height: 600 })
+  await open(page, 'cn-auction-hold', { width: 1000, height: 560 })
+  const hold = page.getByTestId('auction-hold')
+  const bars = page.getByRole('slider', { name: '看竞价第几分钟' })
+  await expect(bars).toHaveAttribute('aria-valuetext', '9:25', { timeout: 20_000 })
+  await expect(page.getByTestId('auction-hold-say')).toContainText('没撮合的买单')
+  await expect(hold.locator('.kc-ah-cell[data-gone]').first()).toContainText('掉')
+
+  const box = (await bars.boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.95, box.y + 50)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.03, box.y + 50, { steps: 8 })
+  await page.mouse.up()
+  await expect(bars).toHaveAttribute('aria-valuetext', '9:15')
+  await expect(hold.locator('.kc-ah-cell[data-gone]')).toHaveCount(0)
+  await bars.press('End')
+  await expect(bars).toHaveAttribute('aria-valuetext', '9:25')
+
+  await page.getByRole('button', { name: '掉了', exact: true }).click()
+  await expect(hold.locator('.kc-ah-cell:not([data-gone])')).toHaveCount(0)
+  await page.getByRole('button', { name: '用 12 秒重放竞价' }).click()
+  await expect(bars).toHaveAttribute('aria-valuetext', '9:15')
+  await expect(page.getByRole('button', { name: '用 12 秒重放竞价' })).toBeVisible({ timeout: 16_000 })
+  await expect(bars).toHaveAttribute('aria-valuetext', '9:25')
+})
+
+test('ashare-tools-near-limit', async ({ page }) => {
+  // 「快要封板的票」（#2453）：门槛往右拖，在里面的变少；时间往回拖，每行写后来碰没碰到板；重放走完回到最后。
+  await page.setViewportSize({ width: 1040, height: 700 })
+  await open(page, 'cn-near-limit', { width: 1000, height: 640 })
+  const near = page.getByTestId('near-limit')
+  const within = near.getByRole('slider', { name: '离涨停多近才算' })
+  const time = near.getByRole('slider', { name: '看哪一分钟' })
+  await expect(within).toHaveAttribute('aria-valuetext', '1.5%', { timeout: 20_000 })
+  await expect(page.getByTestId('near-limit-say')).toContainText('到过这么近的')
+
+  // 「20%」关掉，数要跟着变（单位换算错过一次，按了没反应）。
+  const say = page.getByTestId('near-limit-say')
+  const all = (await say.textContent())!
+  await near.getByRole('button', { name: '20%' }).click()
+  await expect(say).not.toHaveText(all)
+  await near.getByRole('button', { name: '20%' }).click()
+  await expect(say).toHaveText(all)
+
+  await time.press('Home')
+  for (let i = 0; i < 6; i++) await time.press('Shift+ArrowRight')
+  await expect(page.getByTestId('near-limit-say')).toContainText('这时封着')
+  await expect(near.locator('.kc-nl-later').first()).toHaveText(/封住|碰过|没碰到/)
+
+  const grip = (await within.boundingBox())!
+  await expect(near.locator('.kc-nl-row[data-on]')).not.toHaveCount(0)
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + 60)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + 5000, grip.y + 60, { steps: 6 })
+  await page.mouse.up()
+  await expect(within).toHaveAttribute('aria-valuetext', '0.2%')
+  await expect(near.locator('.kc-nl-row:not([data-on])')).not.toHaveCount(0)
+
+  await near.getByRole('button', { name: /重放/ }).click()
+  await expect(near.locator('.kc-nl-later').first()).toBeAttached()
+  await expect(near.locator('.kc-nl-later')).toHaveCount(0, { timeout: 16_000 })
+})
+
+test('ashare-tools-seal-hold', async ({ page }) => {
+  await open(page, 'cn-seal-book', { width: 980, height: 620, time: Date.parse('2026-10-22T15:30:00+08:00') })
+  const hold = page.getByTestId('seal-hold')
+  await expect(hold.locator('li')).toHaveCount(114)
+  const shaky = async () => hold.locator('li[data-group="shaky"]').count()
+  const before = await shaky()
+  expect(before).toBeGreaterThan(0)
+  await expect(hold.locator('li').first()).toHaveAttribute('data-group', 'shaky')
+  // 门槛降到最低：不稳的变少。
+  await hold.getByRole('slider', { name: '封单剩不到几成算不稳' }).press('Home')
+  await expect.poll(shaky).toBeLessThan(before)
+  // 时间拖回 10:20：13:45 炸的那些那时还封着，标「后来炸」。
+  const time = hold.getByRole('slider', { name: '看哪一刻的封单' })
+  await expect(hold.getByText('后来炸', { exact: true })).toHaveCount(0)
+  await time.press('Home')
+  for (let step = 0; step < 5; step += 1) await time.press('Shift+ArrowRight')
+  await expect(time).toHaveAttribute('aria-valuetext', '10:20')
+  await expect(hold.getByText('后来炸', { exact: true }).first()).toBeAttached()
+  await hold.getByRole('button', { name: '回到现在' }).click()
+  await expect(time).toHaveAttribute('aria-valuetext', '现在')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+// 封板盘口的明细（#2768，TSP L06 / L07 / L08）：车道拨到 2026-10-22（周四）15:30，模拟源给全天的五档判定（一百多只涨停、几只跌停）。
 // 断言用户看得见的：计数一行跟列表对得上、真封排在假封前面并按封单额从大到小、切到封单量读数写股、跌停池的翘板带时刻且用跌停色、
 // 按异动排时最新的事在最前、往日整块写原因且不逐行重复。
 test('ashare-tools-seal-book', async ({ page }) => {
   await open(page, 'cn-seal-book', { width: 980, height: 620, time: Date.parse('2026-10-22T15:30:00+08:00') })
   const book = page.getByTestId('seal-book')
+  await book.getByRole('button', { name: '明细', exact: true }).click()
   const rows = book.locator('tbody tr')
   await expect(rows).toHaveCount(114)
   const counts = page.getByTestId('seal-counts')
