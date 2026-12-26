@@ -200,6 +200,7 @@ export type AshareOptions = {
 const unsupported = (text: Message): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
 
 export function ashareInfo(): SourceInfo {
+  const news = newsSpec()
   const capabilities: SourceInfo['capabilities'] = {}
   for (const id of CAPABILITY_IDS)
     capabilities[id] = unsupported(/*i18n*/ { id: 'service.ashare.noData', message: 'A 股公开数据没有这项数据' })
@@ -257,8 +258,8 @@ export function ashareInfo(): SourceInfo {
         thsHotSpec(),
         intradaySpec(),
         turnoverProjectionSpec(),
-        newsSpec(),
-        keyNewsSpec('eastmoney+cninfo'),
+        news,
+        keyNewsSpec(`${news.origin.provider}+cninfo`),
         globalQuotesSpecs(),
         futuresOISpec(),
         announcementsSpec(),
@@ -363,7 +364,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const thsProvider = createProvider({ ...common, name: '同花顺', gapMs: 1000, jitterMs: 300, headers: THS_HEADERS })
   const reasons = createLimitUpReasons({ ths: createThs(thsProvider, endpoints.thsLimitUp), now: options.now, archive })
   const hot = createThsHot(thsProvider, { url: endpoints.thsHot, now: options.now })
-  const news = createNews(eastmoneyNews, { url: endpoints.eastmoneyNews, now: options.now })
+  const news = createNews(eastmoneyNews, { url: endpoints.eastmoneyNews, now: options.now, fetch: options.fetch })
   const dragonTiger = createDragonTiger(eastmoneyData, {
     url: endpoints.eastmoneyDatacenter,
     now: options.now,
