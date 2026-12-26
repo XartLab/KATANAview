@@ -106,6 +106,11 @@ async function launchService(): Promise<void> {
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 进程名只出现在日志与系统进程列表里，不是界面文字
         serviceName: 'KATANA 本机服务',
         stdio: 'inherit',
+        // 安装包里带了引擎时（resources/engine），服务用它起引擎，用户不用填 k-atana 文件夹。
+        env: {
+          ...process.env,
+          ...(app.isPackaged ? { KATANA_ENGINE_BUNDLE: join(process.resourcesPath, 'engine') } : {}),
+        },
       }) as unknown as ServiceChild,
     // token 与密钥保险箱的主密钥（#405）只经子进程的私有消息通道交过去，不进命令行参数。
     init: {

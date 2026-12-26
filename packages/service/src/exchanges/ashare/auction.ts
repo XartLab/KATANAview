@@ -6,7 +6,8 @@
 // 未验证：这台机器连得上腾讯，但没在 09:15–09:25 这个时段里实测过它给的是不是竞价的撮合价与累计成交额（本版开发时在盘外）。
 // 所以写存档前核对快照的行情时刻：不在当天 09:15 之后的（上游还给着昨天收盘的数）不存，不拿旧数冒充竞价；09:20 是 A 股竞价「不可撤单」的起点
 // （深沪交易所的集合竞价规则，09:15–09:20 可申报可撤单，09:20–09:25 可申报不可撤单），所以 lateAmount 记的是撤不掉的那一段。
-// 未做：未匹配量（要五档盘口的买一、卖一量，没验证竞价时段的盘口字段）、竞价评分（规则待定，#1823）。
+// 已知不对：2026-12-25 逐分钟实取，09:25 撮合之前累计成交额一直是 0，所以 lateAmount 等于全部竞价金额，不是「抢筹」；要改成按买一量算。
+// 未匹配量见 cn.auctionQueue（只有挂在涨停价上的票）；竞价评分未做（规则待定，#1823）。
 
 import { CN_AUCTION } from '@katanaview/market/wire/cn/premarket'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'

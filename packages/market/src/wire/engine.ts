@@ -131,6 +131,9 @@ export function plainDecimal(text: string): string {
 
 const num = z.string().max(64).transform(plainDecimal)
 const optionalNum = num.nullable()
+// 给人看的话超长就截断：一个字段过长不能让整帧解析失败、整个面板没数据。标识符照旧按上限拒收。
+const prose = (max: number) =>
+  z.string().transform((value) => (value.length > max ? `${value.slice(0, max - 1)}…` : value))
 const ms = z.number().int().nonnegative()
 const name = z.string().max(128)
 
@@ -297,7 +300,7 @@ const instanceSchema = z
     fills_today: z.number().int().nonnegative().nullable().default(null),
     pnl_today: optionalNum.default(null),
     // 引擎对这个实例状态的一句说明（k-atana#3772：停止发了、挂单还没撤干净时写原因）；界面原样显示。
-    note: z.string().max(2000).nullable().optional(),
+    note: prose(2000).nullable().optional(),
     // 本实例自己持仓的浮盈（k-atana#3782）："0" 空仓，null 没价；旧引擎不带。
     unrealized: optionalNum.optional(),
     price_ts: ms.nullable().optional(),
@@ -402,6 +405,23 @@ export const engineSnapshotSchema = z
         // 引擎为什么停着（面板停止过、要人在本机 engine --resume 才解）；没停为 null，旧引擎不带。
         halted: z.string().max(2000).nullable().optional(),
         ts: ms.nullable(),
+        // 回撤闸（k-atana#3763）：两条线是账户回撤的百分数；missing 非空就是没有闸。老引擎不带。
+        drawdown_gate: z
+          .object({
+            warn_pct: num.nullable(),
+            stop_pct: num.nullable(),
+            missing: z.array(z.string().max(2000)).max(50),
+            // 当前状态 ok / warn / stopped / unknown；不认识的词当 unknown，别让整帧被丢掉。
+            status: z.enum(['ok', 'warn', 'stopped', 'unknown']).catch('unknown').optional(),
+            drawdown_pct: num.nullable().optional(),
+            peak_equity: num.nullable().optional(),
+            equity: num.nullable().optional(),
+            currency: name.nullable().optional(),
+            /** 判定时间，UTC 毫秒。 */
+            at: ms.nullable().optional(),
+          })
+          .nullable()
+          .optional(),
       })
       .passthrough(),
     account: z.object({
@@ -431,6 +451,21 @@ export const engineSnapshotSchema = z
       state: s.engine.state,
       halted: s.engine.halted ?? null,
       ts: s.engine.ts,
+      ...(s.engine.drawdown_gate
+        ? {
+            drawdownGate: {
+              warnPct: s.engine.drawdown_gate.warn_pct,
+              stopPct: s.engine.drawdown_gate.stop_pct,
+              missing: s.engine.drawdown_gate.missing,
+              status: s.engine.drawdown_gate.status ?? null,
+              drawdownPct: s.engine.drawdown_gate.drawdown_pct ?? null,
+              peakEquity: s.engine.drawdown_gate.peak_equity ?? null,
+              equity: s.engine.drawdown_gate.equity ?? null,
+              currency: s.engine.drawdown_gate.currency ?? null,
+              at: s.engine.drawdown_gate.at ?? null,
+            },
+          }
+        : {}),
     },
     account: {
       accountId: s.account.account_id,

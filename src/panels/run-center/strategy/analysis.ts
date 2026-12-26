@@ -3,7 +3,16 @@ import { t } from '@lingui/core/macro'
 import { sumFees, traceOrder, type Fee, type Ledger, type TraceFill, type TraceStep } from '@katanaview/ledger'
 import { readTraceData, slippageBps, slippageTone } from '../../ledger-tables/order-trace-view'
 import { sideName } from '../run-center-model'
-import type { AuditRow, BoardFill, BoardOrder, FillCost, StrategyInstance, StrategyScope } from './types'
+import {
+  fillKey,
+  instanceKey,
+  instanceTrips,
+  matchesOrder,
+  orderKey,
+  tripForFill,
+  type selectionFor,
+} from './selection'
+import type { AuditRow, BoardFill, BoardOrder, FillCost, OrderRef, StrategyInstance, StrategyScope } from './types'
 
 export { engineInstances } from './analysis-engine'
 
@@ -61,7 +70,7 @@ function fillCost(fill: BoardFill, trace?: TraceFill): FillCost {
 export function uniqueFills(rows: BoardFill[]) {
   const seen = new Set<string>()
   return rows.filter((fill) => {
-    const key = JSON.stringify([fill.instrumentId, fill.clientOrderId, fill.tradeId])
+    const key = fillKey(fill)
     if (seen.has(key)) return false
     seen.add(key)
     return true
@@ -70,31 +79,31 @@ export function uniqueFills(rows: BoardFill[]) {
 
 export function strategyScope(
   instance: StrategyInstance | null,
-  orderId: string | null,
+  filter: OrderRef | null,
   ledger: Ledger | null,
 ): StrategyScope {
-  const focused = (row: { clientOrderId?: string }) => orderId === null || orderId === row.clientOrderId
-  const orders = instance?.orders ?? []
+  const focused = (row: Partial<OrderRef>) => !filter || matchesOrder(row, filter)
+  const orders = instance?.orders.filter(focused) ?? []
   const audit = instance?.audit.filter(focused) ?? []
   const fills = uniqueFills(instance?.fills.filter(focused) ?? [])
   const costs = new Map<BoardFill, FillCost>()
   const traces = new Map<string, TraceFill>()
-  const selected = orders.filter(focused)
-  const data = ledger && selected.some((row) => row.ledgerId) ? readTraceData(ledger) : null
+  const data = ledger && orders.some((row) => row.ledgerId) ? readTraceData(ledger) : null
   if (data) {
     // 与费用表共用已核对的成交集合，防止只凭同一个委托编号混进其他账户或品种的记录。
-    const linked = new Set(instance?.fills.filter(focused).map((fill) => fill.ledgerId))
+    const linked = new Set(fills.map((fill) => fill.ledgerId))
     data.trades = data.trades.filter((trade) => linked.has(trade.id))
   }
-  for (const order of selected) {
-    const { clientOrderId, ledgerId } = order
+  for (const order of orders) {
+    const { instrumentId, clientOrderId, ledgerId } = order
     const trace = data && ledgerId ? traceOrder(ledgerId, data) : null
     if (!trace || !trace.hasEvents) {
       audit.push({
-        id: `snapshot:${clientOrderId}`,
+        id: `snapshot:${orderKey(order)}`,
         time: order.tsLast,
         label: t`引擎订单`,
         detail: `${order.instrumentId} · ${order.orderStatus}`,
+        instrumentId,
         clientOrderId,
         trace: trace ? { orderId: trace.order.id } : undefined,
       })
@@ -110,6 +119,7 @@ export function strategyScope(
         ...row,
         id: `trace:${trace.order.id}:${index}`,
         time: step.time,
+        instrumentId,
         clientOrderId,
         trace: { orderId: trace.order.id },
       })
@@ -117,7 +127,7 @@ export function strategyScope(
   }
 
   for (const fill of fills) {
-    const key = JSON.stringify([fill.instrumentId, fill.clientOrderId, fill.tradeId])
+    const key = fillKey(fill)
     const trace = fill.ledgerId ? traces.get(fill.ledgerId) : undefined
     costs.set(fill, fillCost(fill, trace))
     if (!trace)
@@ -126,9 +136,35 @@ export function strategyScope(
         time: fill.tsEvent,
         label: t`引擎成交`,
         detail: `${sideName(fill.orderSide)} ${fill.lastQty} @ ${fill.lastPx}`,
+        instrumentId: fill.instrumentId,
         clientOrderId: fill.clientOrderId,
       })
   }
   audit.sort((a, b) => (b.time ?? -1) - (a.time ?? -1))
   return { orders, fills, audit, costs, fees: sumFees([...costs.values()].flatMap((cost) => cost.fees)) }
+}
+
+// 图表和明细共用委托范围。持仓仍属整个实例，完整开平仓从未裁剪的成交核对。
+export function strategyReview(
+  { selected, symbol, order, fill }: ReturnType<typeof selectionFor>,
+  data: Ledger | null,
+) {
+  const scope = strategyScope(selected, order, data)
+  const trips = instanceTrips(data, selected, symbol, order)
+  const focus = selected
+    ? {
+        symbol,
+        trips,
+        reviewKey: JSON.stringify([instanceKey(selected), selected.ledgerAccountId, symbol, order, fill?.tradeId]),
+        selected: {
+          id: selected.id,
+          account: selected.account,
+          positions: selected.positions,
+          rawQuantitySymbols: selected.rawQuantitySymbols,
+          orders: scope.orders,
+          fills: scope.fills,
+        },
+      }
+    : null
+  return { scope, trips, trip: tripForFill(trips, fill), focus }
 }

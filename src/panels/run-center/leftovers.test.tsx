@@ -4,7 +4,7 @@ import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
-import { StopLeftovers, Unattended } from './Leftovers'
+import { StopLeftovers, Unattended } from './StopLeftovers'
 import { leftovers, unattended, uncovered } from './leftovers-model'
 
 beforeAll(() => activateLocale('zh-CN'))
