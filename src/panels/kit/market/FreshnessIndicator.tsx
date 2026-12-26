@@ -24,7 +24,9 @@ export function FreshnessIndicator({ sources, onReload }: { sources: readonly Fr
   const { t, i18n } = useLingui()
   const zone = useDisplayZone()
   const now = useNow(TICK_MS, clockNow)
-  const worst = freshnessNow(sources, now)
+  // 本来就没有的那几路没有新鲜度可言；全是这种时不出徽标，原因在格头的 ⓘ 里。
+  const known = sources.filter((source) => !source.absent)
+  const worst = freshnessNow(known, now)
   if (!worst) return null
   const { state, source } = worst
   const period = source.periodMs === null ? t`只取一次（不定时刷新）` : t`每 ${Math.round(source.periodMs / 1000)} 秒`
@@ -44,7 +46,7 @@ export function FreshnessIndicator({ sources, onReload }: { sources: readonly Fr
           : `${formatDateTime(source.lastErrorAt, zone)} · ${renderProblem(source.lastError, i18n)}`,
     },
   ]
-  const datasets = freshnessByDataset(sources, now).length
+  const datasets = freshnessByDataset(known, now).length
   if (datasets > 1) details.push({ label: t`数据集`, value: t`这一格共 ${datasets} 个，徽标写最不新鲜的一个` })
   const status = freshnessLabel(state)
   const reading = state === 'closed' || source.lastSuccessAt === null ? undefined : ageLabel(now - source.lastSuccessAt)

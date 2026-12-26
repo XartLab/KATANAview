@@ -122,7 +122,16 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
     snapshot && fresh && running && !snapshot.engine.halted && !state.view?.protocolMismatch
       ? snapshot.instances.filter((row) => effectiveState(row, state.view?.budgets[row.id]) === 'running').length
       : null
-  const canAttach = running && fresh && !snapshot?.engine.halted && !locked
+  const engineReady = running && fresh && !snapshot?.engine.halted
+  const canAttach = engineReady && !locked
+  // 启动窗口开着时引擎几秒没回音或锁上交易，窗口留着、只是不能启动：关掉再开会丢掉填好的内容和勾过的确认。
+  const attachOpen = attaching || !!research
+  const [attachShown, setAttachShown] = useState(false)
+  if (attachShown !== (attachOpen && (canAttach || attachShown))) setAttachShown(!attachShown)
+  // 断线重连后、第一帧到之前没有快照（#3162）：开着的启动窗口沿用上一帧认账户，不然会被卸掉、填好的丢了。
+  const [lastSnapshot, setLastSnapshot] = useState(snapshot)
+  if (snapshot && snapshot !== lastSnapshot) setLastSnapshot(snapshot)
+  const attachTo = snapshot ?? (attachShown ? lastSnapshot : null)
   const instances = snapshot && (
     <>
       <Unattended snapshot={snapshot} current={engineCurrent} />
@@ -174,6 +183,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       : idleKind === 'not-configured'
         ? { href: ENGINE_CONFIG_URL, label: t`怎么配` }
         : null
+  // 从回测来、引擎还不能接：写哪种「不能」。
+  const researchBlock = idleLabel || t`引擎${light.text}`
   const confirmStop = () => {
     setConfirming(false)
     void store.stop(reason)
@@ -253,9 +264,16 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       </header>
       <StopLine state={state.stop} />
       {snapshot && <DrawdownGate gate={snapshot.engine.drawdownGate} current={engineCurrent} />}
-      {research && !canAttach && (
+      {research && !canAttach && !attachShown && (
         <p className="kc-run-note is-warn" role="status">
-          {research.strategyId} · {research.version} · {locked ? t`交易已锁定` : t`等待引擎就绪`}
+          {engineReady
+            ? t`还没启动 ${research.strategyId}：交易已锁定。解开交易锁后会自动打开启动窗口。`
+            : t`还没启动 ${research.strategyId}：${researchBlock}。让引擎跑起来，启动窗口会自动打开，不用重新回测。`}{' '}
+          {!engineReady && (
+            <a href={idleLink?.href ?? ENGINE_START_URL} target="_blank" rel="noreferrer noopener">
+              {idleLink?.label ?? t`怎么启动`}
+            </a>
+          )}{' '}
           <Button size="sm" onClick={() => clearStrategyRunDraft(ctx.workspaceId)}>{t`取消`}</Button>
         </p>
       )}
@@ -357,17 +375,24 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
         <NoEngine store={store} off={idleKind === 'not-configured'} raw={light.raw} />
       )}
-      {snapshot && canAttach && (
+      {attachTo && (canAttach || attachShown) && (
         <AttachStrategyForm
           key={JSON.stringify([
             state.view?.url,
-            snapshot.engine.node,
-            snapshot.engine.exec,
-            snapshot.account.accountId,
+            attachTo.engine.node,
+            attachTo.engine.exec,
+            attachTo.account.accountId,
           ])}
-          open={attaching || !!research}
+          open={attachOpen}
+          blocked={
+            canAttach
+              ? null
+              : engineReady
+                ? t`交易已锁定，解开后才能启动。`
+                : t`${researchBlock}，恢复后才能启动。填好的内容都留着。`
+          }
           research={research}
-          exec={snapshot.engine.exec}
+          exec={attachTo.engine.exec}
           onCreated={created}
           onOpenChange={(open) => {
             setAttaching(open)
@@ -376,8 +401,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           store={store}
           // 单测里只渲染面板本身时 ctx 是空的
           symbol={ctx.instance?.symbol ?? null}
-          taken={snapshot.instances.map((item) => item.id)}
-          live={snapshot.engine.exec === 'okx-live' || snapshot.engine.exec === 'gateway'}
+          taken={attachTo.instances.map((item) => item.id)}
+          live={attachTo.engine.exec === 'okx-live' || attachTo.engine.exec === 'gateway'}
         />
       )}
       <ConsoleDialog
