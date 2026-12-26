@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { findBreakEven, runBacktest, runSplit, type BacktestSettings } from './backtest-run.ts'
-import { fundingMeter, type FundingRow } from './funding.ts'
+import { barEnds, fundingMeter, type FundingRow } from './funding.ts'
 import type { StrategyIntentInput } from './strategy-sim.ts'
 
 // 成本拨杆审查（2026-12-26）给的算例，数字照抄；还有资金费的结算规则。
@@ -494,6 +494,23 @@ describe('月线', () => {
     const result = runBacktest(bars, [enter(0)], { ...settings, initialCapital: 100, qtyValue: 2, funding })
     expect(result.ruined).toBe(2)
     expect(result.equity.at(-1)).toBeCloseTo(-0.1, 9)
+  })
+})
+
+describe('每根到什么时候为止', () => {
+  const at = (...dates: string[]) => dates.map((date) => ({ time: Date.parse(`${date}Z`) }))
+  const ends = (bars: { time: number }[]) => barEnds(bars).map((time) => new Date(time).toISOString().slice(0, 16))
+
+  it('4 周线不是月线；月线按日历，UTC 和北京时间都认', () => {
+    expect(ends(at('2025-05-12T00:00', '2025-06-09T00:00')).at(-1)).toBe('2025-07-07T00:00')
+    expect(ends(at('2025-01-01T00:00', '2025-02-01T00:00')).at(-1)).toBe('2025-03-01T00:00')
+    expect(ends(at('2025-01-31T16:00', '2025-02-28T16:00')).at(-1)).toBe('2025-03-31T16:00')
+  })
+
+  it('9 小时线每天末根短一截，断档不拖长前一根', () => {
+    expect(
+      ends(at('2025-01-01T00:00', '2025-01-01T09:00', '2025-01-01T18:00', '2025-01-02T00:00', '2025-01-03T00:00')),
+    ).toEqual(['2025-01-01T09:00', '2025-01-01T18:00', '2025-01-02T00:00', '2025-01-02T09:00', '2025-01-03T09:00'])
   })
 })
 

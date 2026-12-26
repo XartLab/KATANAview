@@ -16,25 +16,29 @@ export type FundingResult =
   | { kind: 'missing'; from: number | null; need: number }
 
 const DAY = 86_400_000
-/** 过几个月的同一天。交易所的月线从 UTC 或北京时间的 1 号零点开，按哪个是 1 号来数。 */
-function addMonths(time: number, months: number): number {
-  const shift = new Date(time).getUTCDate() === 1 ? 0 : DAY / 3
-  const date = new Date(time + shift)
-  return date.setUTCMonth(date.getUTCMonth() + months) - shift
-}
+/** 交易所的月线从 UTC 或北京时间的 1 号零点开；返回离 1 号零点差多少，不是月线的开盘是 null。 */
+const monthShift = (time: number) =>
+  [0, DAY / 3].find((shift) => (time + shift) % DAY === 0 && new Date(time + shift).getUTCDate() === 1) ?? null
 
 /**
- * 每根 K 线到什么时候为止：开盘加上周期，周期是见过的最短间隔，月线按日历。中间断了一截的不拖到下一根，
- * 断开那段的资金费归下一根：不然断档以后才收的钱会提前算进断档前那根的权益，把它判成亏光。
+ * 每根 K 线到什么时候为止：开盘加上周期。周期是出现最多的那个间隔（9 小时线每天末根只有 6 小时），月线按日历数。
+ * 中间断了一截的不拖到下一根，断开那段的资金费归下一根：不然断档以后才收的钱会提前算进断档前那根的权益，把它判成亏光。
  */
 export function barEnds(bars: readonly { time: number }[]): number[] {
-  const step = bars.reduce(
-    (least, { time }, index) => (index === 0 ? least : Math.min(least, time - bars[index - 1]!.time)),
-    Number.POSITIVE_INFINITY,
-  )
-  const months = Math.round(step / (30.4 * DAY))
-  const after = (time: number) =>
-    step === Number.POSITIVE_INFINITY ? time + 60_000 : months >= 1 ? addMonths(time, months) : time + step
+  const counts = new Map<number, number>()
+  for (let index = 1; index < bars.length; index++) {
+    const step = bars[index]!.time - bars[index - 1]!.time
+    counts.set(step, (counts.get(step) ?? 0) + 1)
+  }
+  let [step, most] = [60_000, 0]
+  for (const [value, count] of counts) if (count > most) [step, most] = [value, count]
+  const monthly = step >= 28 * DAY && bars.every(({ time }) => monthShift(time) !== null)
+  const after = (time: number) => {
+    if (!monthly) return time + step
+    const shift = monthShift(time)!
+    const date = new Date(time + shift)
+    return date.setUTCMonth(date.getUTCMonth() + Math.round(step / (30.4 * DAY))) - shift
+  }
   return bars.map(({ time }, index) => Math.min(after(time), bars[index + 1]?.time ?? Number.POSITIVE_INFINITY))
 }
 
