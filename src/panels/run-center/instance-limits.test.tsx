@@ -123,7 +123,7 @@ describe('实例卡', () => {
     const html = status(row, strategy({ limits: null }))
     expect(html).toContain('没设单笔额度 max_notional')
     expect(html).toContain('可用保证金差 12 USDT')
-    expect(html).toContain('单笔上限 未设 · 仓位上限 未设 USDT')
+    expect(html).toContain('单笔上限 没设 · 仓位上限 没设')
     const form = render(<InstanceLimitsForm instance={row} realMoney store={store} />)
     expect(form).toContain('引擎版本太旧，不支持限额，请先升级')
     const own = { maxNotional: null, maxPositionNotional: null }
@@ -140,7 +140,7 @@ describe('实例卡', () => {
       instance(),
       strategy({ limits: { maxNotional: '1000', maxPositionNotional: '5000' }, placesStop: false }),
     )
-    expect(html).toContain('单笔上限 1000 · 仓位上限 5000 USDT')
+    expect(html).toContain('单笔上限 1000 USDT · 仓位上限 5000 USDT')
     expect(html).toContain('这个策略没有止损')
     expect(status(instance(), strategy({ placesStop: true }))).not.toContain('这个策略没有止损')
   })

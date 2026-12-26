@@ -7,7 +7,7 @@ import { Button } from '../../ui/Button'
 import { Slider } from '../../ui/Slider'
 import { Toggle } from '../../ui/Toggle'
 import { bpText as bp, toBp, toPercent } from './cost-model'
-import { money, signed } from './number-text'
+import { money, signed } from '../kit/number-text'
 import type { CostLever } from './use-cost-lever'
 import '../../styles/cost-lever.css'
 

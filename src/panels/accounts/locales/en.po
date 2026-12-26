@@ -12,6 +12,10 @@ msgctxt "清单分隔符"
 msgid "、"
 msgstr ", "
 
+#: src/panels/accounts/fill-check.ts
+msgid "；"
+msgstr "; "
+
 #. placeholder {0}: row.missingPrices
 #: src/panels/accounts/accounts-columns.tsx
 msgctxt "tooltip"
@@ -23,15 +27,48 @@ msgstr "{0, plural, one {# position has no quote, so unrealized P&L cannot be ca
 msgid "{0} · 跟随交易账户"
 msgstr "{0} · Follow trading account"
 
+#. placeholder {0}: row.symbol
+#. placeholder {1}: row.theirs
+#. placeholder {2}: row.reason
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "{0} {1} 没能记进台账：{2}"
+msgstr "{0} {1} could not be recorded in the ledger: {2}"
+
+#. placeholder {0}: formatMonthDayMinute(from ?? 0)
+#. placeholder {1}: formatMonthDayMinute(to ?? 0)
+#: src/panels/accounts/fill-check.ts
+msgid "{0} 到 {1} 没核，交易所接口只给近 3 天的成交"
+msgstr "{0} to {1} was never checked, the exchange API only returns the last 3 days of fills"
+
+#. placeholder {0}: formatMonthDayMinute(from)
+#. placeholder {1}: formatMonthDayMinute(to)
+#: src/panels/accounts/fill-check.ts
+msgid "{0} 到 {1} 没核，第一次连上时成交太多，没读完"
+msgstr "{0} to {1} was never checked, there were too many fills to read on the first connection"
+
 #. placeholder {0}: order.symbol
 #: src/panels/accounts/account-labels.ts
 msgid "{0} 新价格"
 msgstr "New price for {0}"
 
+#. placeholder {0}: formatMonthDayMinute(run.from)
+#. placeholder {1}: formatMonthDayMinute(run.to)
+#: src/panels/accounts/fill-check.ts
+msgid "{0} 至 {1}"
+msgstr "{0} – {1}"
+
 #. placeholder {0}: row.name
 #: src/panels/accounts/AccountsBody.tsx
 msgid "{0}：对冲持仓模式暂不对账，持仓以交易所为准"
 msgstr "{0}: hedge position mode is not reconciled yet; positions are as the exchange reports them"
+
+#: src/panels/accounts/fill-check.ts
+msgid "{count, plural, other {# 笔交易所没给手续费}}"
+msgstr "{count, plural, one {# fill came without a fee from the exchange} other {# fills came without a fee from the exchange}}"
+
+#: src/panels/accounts/fill-check.ts
+msgid "{count, plural, other {# 笔成交缺字段，读不出来}}"
+msgstr "{count, plural, one {# fill has missing fields and could not be read} other {# fills have missing fields and could not be read}}"
 
 #: src/panels/accounts/account-labels.ts
 msgid "{count} 个持仓"
@@ -48,6 +85,15 @@ msgstr "Orders: {count}"
 #: src/panels/accounts/EnginePnlNote.tsx
 msgid "{symbols}：多个实例持有，见运行页"
 msgstr "{symbols}: held by several instances, see the run page"
+
+#. placeholder {0}: run.diffs.length
+#: src/panels/accounts/fill-check.ts
+msgid "{total, plural, other {# 笔成交}}，{0, plural, other {# 处和交易所对不上}}"
+msgstr "{total, plural, one {# fill} other {# fills}}, {0, plural, one {# difference from the exchange} other {# differences from the exchange}}"
+
+#: src/panels/accounts/fill-check.ts
+msgid "{total, plural, other {# 笔成交和手续费与交易所一致}}"
+msgstr "{total, plural, one {# fill and its fee match the exchange} other {# fills and their fees match the exchange}}"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "BIT 只读"
@@ -72,6 +118,10 @@ msgstr "Buy"
 #: src/panels/accounts/OrderBracketsButton.tsx
 msgid "买入"
 msgstr "Buy"
+
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "交易所"
+msgstr "Exchange"
 
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
@@ -105,8 +155,15 @@ msgid "仓位"
 msgstr "Positions"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/fill-check.ts
 msgid "价格"
 msgstr "Price"
+
+#. placeholder {0}: text(values?.price)
+#. placeholder {1}: text(values?.tickSize)
+#: src/panels/accounts/fill-check.ts
+msgid "价格 {0} 不是最小价位 {1} 的整数倍"
+msgstr "price {0} is not a multiple of the tick size {1}"
 
 #: src/panels/accounts/account-labels.ts
 msgid "价格要大于 0"
@@ -148,6 +205,10 @@ msgstr "Cancel all"
 msgid "全部订单"
 msgstr "All orders"
 
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "关闭"
+msgstr "Close"
+
 #: src/panels/accounts/account-labels.ts
 msgid "最新价"
 msgstr "Last"
@@ -180,6 +241,10 @@ msgstr "Danger"
 msgid "原持仓批次已变化，请返回仓位行重新操作"
 msgstr ""
 
+#: src/panels/accounts/fill-check.ts
+msgid "双向持仓模式的成交不核对，持仓以交易所为准"
+msgstr "fills are not checked in hedge mode; positions are as the exchange reports them"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgctxt "tooltip"
 msgid "只有连上的交易所账户有这项数据：手工和导入的账户台账算不出，不猜"
@@ -194,6 +259,15 @@ msgstr "Free"
 msgid "可用（扣挂单）"
 msgstr "Available (after open orders)"
 
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "台账"
+msgstr "Ledger"
+
+#: src/panels/accounts/FillCheckDialog.tsx
+msgctxt "tooltip"
+msgid "台账和交易所对不上的成交与手续费"
+msgstr "Fills and fees that differ between the ledger and the exchange"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "各币种余额"
 msgstr "Balances by currency"
@@ -205,12 +279,25 @@ msgstr "Total"
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/BitOrders.tsx
+#: src/panels/accounts/FillCheckDialog.tsx
 msgid "品种"
 msgstr "Instrument"
+
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "哪一项"
+msgstr "Item"
 
 #: src/panels/accounts/account-labels.ts
 msgid "多"
 msgstr "Long"
+
+#: src/panels/accounts/fill-check.ts
+msgid "多记 {amount}"
+msgstr "{amount} over"
+
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "委托"
+msgstr "Orders"
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "委托价"
@@ -236,6 +323,10 @@ msgstr "Safe"
 msgid "对冲账户的分腿还不能单独平"
 msgstr "Hedged legs cannot be closed separately yet"
 
+#: src/panels/accounts/fill-check.ts
+msgid "少记 {amount}"
+msgstr "{amount} short"
+
 #: src/panels/accounts/AccountPanel.tsx
 msgid "尚未收到 BIT 账户快照"
 msgstr ""
@@ -244,6 +335,10 @@ msgstr ""
 #: src/panels/accounts/AccountsBody.tsx
 msgid "展开账户权益"
 msgstr "Show account equity"
+
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "差多少"
+msgstr "Difference"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "已平净盈亏"
@@ -273,6 +368,10 @@ msgstr "Expired"
 #: src/panels/accounts/accounts-columns.tsx
 msgid "币种"
 msgstr "Currency"
+
+#: src/panels/accounts/fill-check.ts
+msgid "币种不同"
+msgstr "Different currency"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/BitOrders.tsx
@@ -341,6 +440,7 @@ msgstr "Total equity"
 
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/fill-check.ts
 msgid "成交"
 msgstr "Fills"
 
@@ -356,14 +456,30 @@ msgstr "Fill price basis"
 msgid "成交均价"
 msgstr "Avg fill price"
 
+#: src/panels/accounts/fill-check.ts
+msgid "成交太多，只读到最近 {count} 笔"
+msgstr "too many fills, only the latest {count} were read"
+
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "成交差异"
+msgstr "Fill differences"
+
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/BitOrders.tsx
 msgid "成交数量"
 msgstr "Filled quantity"
 
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "成交时间"
+msgstr "Fill time"
+
 #: src/panels/accounts/AccountPanel.tsx
 msgid "成交时间（UTC）"
 msgstr "Fill time (UTC)"
+
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "成交核对"
+msgstr "Fill check"
 
 #: src/panels/accounts/position-action.ts
 msgid "所选账户已变化，请核对账户后重新操作"
@@ -379,6 +495,7 @@ msgstr "The selected account is unavailable. Switch accounts to continue."
 
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/fill-check.ts
 msgid "手续费"
 msgstr "Fee"
 
@@ -458,14 +575,26 @@ msgid "数据可能过期"
 msgstr "Data may be stale"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/fill-check.ts
 msgid "数量"
 msgstr "Qty"
+
+#. placeholder {0}: text(values?.qty)
+#. placeholder {1}: text(values?.qtyStep)
+#: src/panels/accounts/fill-check.ts
+msgid "数量 {0} 不是数量步长 {1} 的整数倍"
+msgstr "quantity {0} is not a multiple of the quantity step {1}"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/BitOrders.tsx
+#: src/panels/accounts/fill-check.ts
 msgid "方向"
 msgstr "Side"
+
+#: src/panels/accounts/fill-check.ts
+msgid "方向相反"
+msgstr "Opposite side"
 
 #: src/panels/accounts/account-labels.ts
 msgid "时间（UTC）"
@@ -516,6 +645,15 @@ msgstr "Filter"
 msgid "极近强平"
 msgstr "Very close to liquidation"
 
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "查看"
+msgstr "View"
+
+#. placeholder {0}: row.symbol
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "查看 {0} 的原委托"
+msgstr "View the original {0} order"
+
 #: src/panels/accounts/BitOrders.tsx
 msgid "止损市价"
 msgstr ""
@@ -533,14 +671,27 @@ msgstr "TP/SL"
 msgid "止盈止损 1 档"
 msgstr "TP/SL · 1 level"
 
+#: src/panels/accounts/fill-check.ts
+msgid "没有"
+msgstr "None"
+
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/BitOrders.tsx
 msgid "没有委托"
 msgstr "No order"
 
+#: src/panels/accounts/fill-check.ts
+msgid "没有成交"
+msgstr "No executions"
+
 #: src/panels/accounts/account-labels.ts
 msgid "没有持仓"
 msgstr "No positions"
+
+#. placeholder {0}: run.gaps.map(gapText).join(i18n._(msg`；`))
+#: src/panels/accounts/fill-check.ts
+msgid "没核全：{0}"
+msgstr "Not fully checked: {0}"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "浮动盈亏"
@@ -553,6 +704,10 @@ msgstr "Unrealized PnL as reported by the engine"
 #: src/panels/accounts/EnginePnlNote.tsx
 msgid "浮动盈亏用引擎报的值，价取自 {at}"
 msgstr "Unrealized PnL as reported by the engine, price from {at}"
+
+#: src/panels/accounts/fill-check.ts
+msgid "漏记 {qty}"
+msgstr "{qty} missing"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/accounts-columns.tsx
@@ -569,6 +724,10 @@ msgstr "Cash"
 msgid "现金账户权益"
 msgstr "Cash account equity"
 
+#: src/panels/accounts/FillCheckLine.tsx
+msgid "看差异"
+msgstr "View differences"
+
 #: src/panels/accounts/account-labels.ts
 msgid "空"
 msgstr "Short"
@@ -577,6 +736,15 @@ msgstr "Short"
 #: src/panels/accounts/BitOrders.tsx
 msgid "类型"
 msgstr "Type"
+
+#: src/panels/accounts/fill-check.ts
+msgid "缺 {names} 的合约规格，{count, plural, other {# 笔没法比}}"
+msgstr "no contract specs for {names}, {count, plural, one {# fill could not be compared} other {# fills could not be compared}}"
+
+#. placeholder {0}: run.added
+#: src/panels/accounts/fill-check.ts
+msgid "补上 {0, plural, other {# 笔}}"
+msgstr "{0, plural, one {# missed fill added} other {# missed fills added}}"
 
 #: src/panels/accounts/spec.tsx
 msgid "表格"
@@ -688,6 +856,10 @@ msgstr "Select accounts"
 #: src/panels/accounts/BitOrders.tsx
 msgid "部分成交"
 msgstr "Partially filled"
+
+#: src/panels/accounts/FillCheckLine.tsx
+msgid "重连核对"
+msgstr "Reconnect check"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/BitOrders.tsx

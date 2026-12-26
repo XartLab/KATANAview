@@ -4,7 +4,10 @@ import type { EngineView } from '@katanaview/market/wire/engine'
 import type { InstanceBudget } from '@katanaview/market/wire/engine-budget'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, defaultInstances, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
+import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
+import { TEST_BACKTEST } from '@katanaview/market/wire/engine-launch-test-support'
 import { RELAX_RULES } from '../trading/ops.ts'
+import { parseBudgetData, type BudgetData } from './instance-budgets.ts'
 import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
 // 挂策略（k-atana attach.py）：服务问引擎的 catalog、按它先查再转发 instance.create、存额度；删实例连额度一起删。对着假引擎桥（真的本机 WebSocket）。
@@ -108,6 +111,149 @@ describe('挂策略', () => {
       max_notional: '500.5',
       max_position_notional: '2000',
     })
+  })
+})
+
+describe('启动时的回测凭据', () => {
+  const LAUNCH: LaunchRecord = {
+    strategyId: REQUEST.catalogId,
+    instrument: REQUEST.instrument,
+    symbol: 'SOLUSDT-PERP.OKX',
+    params: { risk: '10', entry_period: 5 },
+    changed: {},
+    backtest: TEST_BACKTEST,
+  }
+  const RUNNING = { ...defaultInstances()[0]!, id: 'Trend-sol', symbols: [REQUEST.instrument] }
+  const versionOf = (view: EngineView) =>
+    view.snapshot?.instances.find((item) => item.id === 'Trend-sol')?.catalogVersion
+  const has = (view: EngineView, id = 'Trend-sol') => view.snapshot?.instances.some((item) => item.id === id) === true
+  /** 存档放在内存里，重开一座桥就是服务重启。 */
+  const open = async (data: { saved: BudgetData | null }) => {
+    bridge?.close()
+    bridge = createEngineBridge({
+      url: fake.url,
+      stopTimeoutMs: 2000,
+      relax: RELAX_RULES,
+      budgetStorage: {
+        load: () => ({ ok: true, data: data.saved && parseBudgetData(JSON.stringify(data.saved)) }),
+        save: (next) => (data.saved = next),
+      },
+    })
+    let view: EngineView | null = null
+    bridge.watch((next) => (view = next))
+    const latest = () => view as EngineView | null
+    return { bridge, latest, launch: () => latest()?.budgets['Trend-sol']?.launch }
+  }
+
+  it('记在新实例名下，不发给引擎；服务重启以后还在', async () => {
+    fake = await startFakeEngine()
+    const data = { saved: null }
+    const first = await open(data)
+    fake.push(bridgeFrame())
+    await until(() => first.latest()?.snapshot != null)
+    expect(await first.bridge.create({ ...REQUEST, launch: LAUNCH })).toMatchObject({ ok: true })
+    expect(fake.commands.at(-1)).not.toHaveProperty('launch')
+    await until(() => has(first.latest()!))
+    const kept = { ...LAUNCH, version: has(first.latest()!) ? versionOf(first.latest()!) : '' }
+    expect(kept.version).not.toBe('')
+    expect(first.launch()).toEqual(kept)
+    const again = await open(data)
+    await until(() => again.latest()?.snapshot != null)
+    // 服务离线时换了策略版本：记着的还是启动时那版，界面拿它比
+    fake.push(bridgeFrame({ instances: [{ ...RUNNING, catalog_version: '9.9.9' }] }))
+    await until(() => versionOf(again.latest()!) === '9.9.9')
+    expect(again.launch()).toEqual(kept)
+  })
+
+  it('不是从回测启动的、同名重建的都是没有，不认旧的', async () => {
+    fake = await startFakeEngine()
+    const { bridge, latest, launch } = await open({ saved: null })
+    fake.push(bridgeFrame())
+    await until(() => latest()?.snapshot != null)
+    await bridge.create({ ...REQUEST, launch: LAUNCH })
+    await until(() => has(latest()!))
+    await bridge.instance('stop', 'Trend-sol')
+    await bridge.instance('remove', 'Trend-sol')
+    await until(() => !has(latest()!))
+    await bridge.create(REQUEST)
+    await until(() => has(latest()!))
+    expect(launch()).toBeNull()
+  })
+
+  it('在别处删掉、又在别处挂了个同名的：旧凭据不跟过去，回撤线照旧管着', async () => {
+    fake = await startFakeEngine()
+    const { bridge, latest, launch } = await open({ saved: null })
+    fake.push(bridgeFrame())
+    await until(() => latest()?.snapshot != null)
+    await bridge.create({ ...REQUEST, launch: LAUNCH, budget: BUDGET })
+    await until(() => has(latest()!))
+    fake.push(bridgeFrame({ instances: [] }))
+    await until(() => !has(latest()!))
+    fake.push(bridgeFrame({ instances: [RUNNING] }))
+    await until(() => has(latest()!))
+    expect(launch()).toBeNull()
+    expect(latest()?.budgets['Trend-sol']?.budget).toEqual(BUDGET)
+  })
+
+  it('看到过它停掉，同名又跑起来就是重建的：中间没有空清单、服务重启过也不认', async () => {
+    fake = await startFakeEngine()
+    const data = { saved: null }
+    const first = await open(data)
+    fake.push(bridgeFrame())
+    await until(() => first.latest()?.snapshot != null)
+    await first.bridge.create({ ...REQUEST, launch: LAUNCH })
+    await until(() => has(first.latest()!))
+    const push = (state: string) => fake.push(bridgeFrame({ instances: [{ ...RUNNING, state }] }))
+    push('stopped')
+    await until(() => first.latest()?.snapshot?.instances[0]?.state === 'stopped')
+    expect(first.launch()).toMatchObject(LAUNCH)
+    const again = await open(data)
+    push('stopped')
+    await until(() => again.latest()?.snapshot?.instances[0]?.state === 'stopped')
+    push('running')
+    await until(() => again.latest()?.snapshot?.instances[0]?.state === 'running')
+    expect(again.launch()).toBeNull()
+  })
+
+  it('暂停了改参数再恢复还是同一个实例，凭据留着', async () => {
+    fake = await startFakeEngine()
+    const { bridge, latest, launch } = await open({ saved: null })
+    fake.push(bridgeFrame())
+    await until(() => latest()?.snapshot != null)
+    await bridge.create({ ...REQUEST, launch: LAUNCH })
+    await until(() => has(latest()!))
+    for (const [state, period] of [
+      ['paused', 5],
+      ['paused', 25],
+      ['running', 25],
+    ] as const) {
+      const params = { risk: '10', entry_period: period }
+      fake.push(bridgeFrame({ instances: [{ ...RUNNING, state, params }] }))
+      await until(() => latest()?.snapshot?.instances[0]?.state === state)
+    }
+    expect(launch()).toMatchObject(LAUNCH)
+  })
+
+  it('同名但策略或品种不同：不认', async () => {
+    fake = await startFakeEngine()
+    const { bridge, latest, launch } = await open({ saved: null })
+    fake.push(bridgeFrame())
+    await until(() => latest()?.snapshot != null)
+    await bridge.create({ ...REQUEST, launch: LAUNCH })
+    await until(() => has(latest()!))
+    fake.push(bridgeFrame({ instances: [{ ...RUNNING, symbols: ['ETH-USDT-SWAP.OKX'] }] }))
+    await until(() => latest()?.snapshot?.instances[0]?.symbols[0] === 'ETH-USDT-SWAP.OKX')
+    expect(launch()).toBeNull()
+  })
+
+  it('凭据坏了只丢凭据，限额照旧读得出来', () => {
+    const demand = { maxNotional: '5', maxPositionNotional: null, drawdownStop: null }
+    const text = JSON.stringify({
+      format: 1,
+      instances: {},
+      demands: [{ id: 'Trend-sol', demand, proposed: {}, launch: { nope: 1 } }],
+    })
+    expect(parseBudgetData(text)?.demands).toEqual([{ id: 'Trend-sol', demand, proposed: {}, launch: null }])
   })
 })
 

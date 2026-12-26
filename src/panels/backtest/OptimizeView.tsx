@@ -39,7 +39,7 @@ import {
   updateOptimize,
   useOptimize,
 } from './optimize-store'
-import { CostInputs, useCostText } from './CostLine'
+import { CostInputs, useRunCostText } from './CostLine'
 import { OptimizeResults } from './OptimizeResults'
 import type { SaveCosts } from './use-cost-lever'
 import { useDuration, useInputName, useObjectiveNames } from './use-optimize-labels'
@@ -70,7 +70,7 @@ export function OptimizeView({
 }) {
   const { t } = useLingui()
   const nameOf = useInputName()
-  const costText = useCostText()
+  const costText = useRunCostText()
   const { store } = usePanelHost()
   useEffect(() => followCharts(store), [store])
   const entry = useOptimize(run.key)

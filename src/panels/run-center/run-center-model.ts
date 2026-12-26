@@ -9,6 +9,7 @@ import { formatDate, formatDateTime } from '../../time/format'
 import type { LedState } from '../../ui/Led'
 import { BUDGET_FIELDS, compareDecimal, instanceBudgetSchema } from '@katanaview/market/wire/engine-budget'
 import { ENGINE_CAP_FIELDS, type EngineCapField } from '@katanaview/market/wire/engine'
+import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
 import type { EngineGuardMode, EngineOrderCheck } from '@katanaview/market/wire/engine-orders'
 import type { EngineBudgetState, InstanceBudget } from '@katanaview/market/wire/engine-budget'
 import type {
@@ -142,7 +143,10 @@ export function decisionText(decision: EngineDecision | null): string {
  * 实例卡上的止损和「为什么没下单」：引擎没给就是 null，不推算。
  * 止损只认场上挂着的那张单：计划里的 stop_price 在只出信号的策略、已平仓的实例上也有，场上并没有单。
  */
-export function instanceNotes(snapshot: EngineSnapshot, id: string): { stop: string | null; why: string | null } {
+export function instanceNotes(
+  snapshot: EngineSnapshot,
+  id: string,
+): { stop: string | null; /** 有仓位、场上却没有确认的止损单。 */ stopMissing: boolean; why: string | null } {
   const strategy = snapshot.strategies.find((row) => row.strategyId === id)
   const stops = snapshot.orders.filter((order) => order.strategyId === id && order.role === 'stop' && isWorking(order))
   const stopOrder = stops.find(isAtVenue)
@@ -160,6 +164,7 @@ export function instanceNotes(snapshot: EngineSnapshot, id: string): { stop: str
         : held
           ? t`这笔持仓场上没有止损单`
           : null,
+    stopMissing: !stopOrder,
     why: decision === undefined ? null : `${bar}${decisionText(decision)}`,
   }
 }
@@ -633,15 +638,55 @@ export function parseBudgetDraft(
   return { ok: false, errors }
 }
 
+/** 从回测启动的带着那份回测：什么策略、品种、参数，启动窗口里又改了哪几项。 */
+export function launchRecord(
+  schema: ParamsSchema,
+  { strategyId, instrumentId, symbol, params, backtest }: StrategyRunDraft,
+  draft: Record<string, ParamDraft>,
+): LaunchRecord {
+  const changed = changedParams(schema, params, draft).values
+  return { strategyId, instrument: instrumentId, symbol, params, changed, backtest }
+}
+
+/**
+ * 引擎现在报的参数跟启动时比。same 一样；changed 不一样；unknown 是引擎没报全，没法核对。
+ * 引擎没报的那项按这一版的默认值比；启动时没有的项（引擎后来多的）改离了默认值也算改过。
+ */
+export function launchParams(
+  { params, changed, instrument }: LaunchRecord,
+  now: Record<string, unknown>,
+  schema: ParamsSchema | null,
+): 'same' | 'changed' | 'unknown' {
+  if (Object.keys(now).length === 0) return 'unknown'
+  const started: Record<string, unknown> = { ...params, ...changed }
+  const known = (key: string) => schema?.properties[key]?.default
+  const pairs = [...new Set([...Object.keys(started), ...Object.keys(now)])]
+    // 引擎多报的，策略库没列的（实例名这类）和品种不算参数
+    .filter((key) => key in started || (schema?.properties[key] && now[key] !== instrument))
+    .map((key) => [started[key] ?? known(key), now[key] ?? known(key)] as const)
+  const same = (a: unknown, b: unknown) =>
+    String(a) === String(b) || (String(a).trim() !== '' && Number(a) === Number(b))
+  const checked = pairs.filter(([then, value]) => then !== undefined && value !== undefined)
+  if (checked.some(([then, value]) => !same(then, value))) return 'changed'
+  return checked.length < pairs.length ? 'unknown' : 'same'
+}
+
+/** 引擎现在跑的策略版本跟启动时比；启动那会儿没记下就是 unknown。 */
+export const launchVersion = ({ version }: LaunchRecord, now: string): 'same' | 'changed' | 'unknown' =>
+  version === undefined ? 'unknown' : version === now ? 'same' : 'changed'
+
+/** 启动窗口的回撤线必须明确选：填了就是那个数，说了不设是 null，都没有就不让启动。 */
+export function chosenBudget(
+  draft: BudgetDraft,
+  none: boolean,
+): { ok: true; budget: InstanceBudget | null } | { ok: false; errors: Partial<Record<BudgetField, string>> } {
+  if (none) return { ok: true, budget: null }
+  if (draft.drawdownStop.trim() === '') return { ok: false, errors: { drawdownStop: t`填一个金额，或选「不设」` } }
+  return parseBudgetDraft(draft)
+}
+
 /** 还有几分钟冷却到点（至少 1）。 */
 export const minutesUntil = (at: number, now: number): number => Math.max(1, Math.ceil((at - now) / 60_000))
-
-/** 额度的一行摘要（列表里用）：没设过写「未设」。 */
-export function budgetSummary(budget: InstanceBudget | null): string {
-  if (!budget) return t`未设额度`
-  const { drawdownStop } = budget
-  return t`回撤线 ${drawdownStop}`
-}
 
 /**
  * 没有引擎快照时的四种情况（#2358 审查：「本机服务没连上」「服务没配外部引擎」「引擎没在运行」「正在连」不混成一句，界面各写各的字）：

@@ -580,6 +580,14 @@ export function createTrading(options: TradingOptions): Trading {
     link: (identity, state, hedge) => later((built) => built.reports.link(identity, state, hedge)),
     snapshot: (identity, data) => later((built) => built.reports.snapshot(identity, data)),
     update: (identity, data) => enqueue({ update: { identity, data } }),
+    // 排在前面的回报写完再答：回报会让出主线程，直接答可能答在它们前面
+    checkedTo: (identity) =>
+      new Promise((resolve) =>
+        enqueue({
+          run: () =>
+            resolve(gateway && !closed && store.status().state === 'ok' ? gateway.reports.checkedTo(identity) : null),
+        }),
+      ),
     unresolvedSides: (identity, data) =>
       new Promise((resolve) => enqueue({ run: () => resolve(unresolvedNow(identity, data)) })),
     unresolvedNow: (identity, data) => {

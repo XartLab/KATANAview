@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 不走网络的假 OKX（同一个进程里、推送是同步的）：真的账户管理器 + 真的交易模块 + SQLite 文件。
 // 测「回报排队时又来了急停、平仓、关服务」这种要卡准先后的事用；签名、断线重连这些用 fake-okx.ts。
-import type { Account, Order, Trade } from '@katanaview/ledger'
+import type { Account, Order, ReconcileRun, Trade } from '@katanaview/ledger'
 import type { InstrumentInput } from '@katanaview/ledger'
 import type { Venue } from '@katanaview/execution/venues'
 import type { LedgerWatchItem } from '@katanaview/market/wire/trading'
@@ -52,6 +52,8 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
   /** 接下来几次读品种目录失败。 */
   let directoryDown = 0
   let directoryReads = 0
+  /** REST 还查不到的成交号（推送比成交接口快）。 */
+  const hiddenFills = new Set<string>()
   /** 按先后记：请引擎停下、发撤单请求。 */
   const events: string[] = []
   const push = (order: OkxOrderRaw) => listener?.({ kind: 'orders', data: [{ ...order }] })
@@ -81,6 +83,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
   const okx = {
     place,
     events,
+    hiddenFills,
     /** 成交 size 张，每笔价格轮着变。 */
     fill(ordId: string, size = 1) {
       const order = orders.get(ordId)!
@@ -129,6 +132,8 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     /** 还挂着、会开仓加仓的单。 */
     opening: () => [...orders.values()].filter((order) => live(order) && !order.reduceOnly),
     position: () => position,
+    /** 交易所的钟往前拨。 */
+    pass: (ms: number) => void (time += ms),
     fills: () => fills.length,
     failDirectory(times: number) {
       directoryDown = times
@@ -162,6 +167,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       type === 'SPOT' ? [] : [...orders.values()].filter((order) => !live(order)).map((order) => ({ ...order })),
     fills: async ({ after, limit }: { after?: string; limit: number }) =>
       fills
+        .filter((fill) => !hiddenFills.has(fill.tradeId as string))
         .filter((fill) => after === undefined || Number(fill.billId) < Number(after))
         .toReversed()
         .slice(0, limit),
@@ -243,6 +249,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       accounts: new Map<string, Account>(),
       orders: new Map<string, Order>(),
       trades: new Map<string, Trade>(),
+      reconcileRuns: new Map<string, ReconcileRun>(),
     }
     let watchCost = 0
     const call = { role: 'ui' as const, signal: new AbortController().signal, fail: () => {} }
@@ -312,6 +319,18 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
                 if (item.type === 'record' && item.kind === 'trades') count += 1
                 if (item.type === 'synced') resolve(count)
               }
+            },
+          } as never)
+        }),
+      /** 台账里这一刻的交易所账户（同 booked，重新读一次）。 */
+      accountNow: () =>
+        new Promise<Account>((resolve) => {
+          trading.host.stream('ledger.watch', {}, {
+            ...call,
+            data: (body: unknown) => {
+              for (const item of body as LedgerWatchItem[])
+                if (item.type === 'record' && item.kind === 'accounts' && (item.record as Account).external)
+                  resolve(item.record as Account)
             },
           } as never)
         }),

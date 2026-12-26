@@ -222,7 +222,7 @@ it('核对环境、账户、实例、品种、订单及成交号，追踪以真�
   const selected = strategyScope(alpha, alpha.orders[0], data)
   expect(selected.costs.get(alpha.fills[0])).toMatchObject({ bps: '+100.0', tone: 'down' })
   expect(selected.fees).toMatchObject([{ amount: '0.1' }])
-  expect(selected.audit).toContainEqual(expect.objectContaining({ label: '网关', trace: { orderId: 'O1' } }))
+  expect(selected.audit).toContainEqual(expect.objectContaining({ label: '下单前检查', trace: { orderId: 'O1' } }))
   expect(engineInstances(view('gateway'), data)[0].orders[0].ledgerId).toBeUndefined()
   expect(engineInstances(view(), ledger('ETHUSDT-PERP.OKX'))[0].orders[0].ledgerId).toBeUndefined()
   expect(engineInstances(view(), ledger(undefined, 'engine:OTHER:demo'))[0].orders[0].ledgerId).toBeUndefined()

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { oldCodeNotice } from '../../connections/service/engine'
 import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire/engine'
@@ -9,46 +8,50 @@ import { useMemo, useRef, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { AttentionList, useEngineCurrent } from './AttentionList'
+import { useWidthOf } from '../kit/use-width-of'
+import { instanceAlerts } from './instance-alerts'
 import { InstanceBudgetForm } from './InstanceBudgetForm'
-import { InstanceLimitsForm, InstanceLimits } from './InstanceLimits'
-import { EnginePnl } from './EnginePnl'
+import { InstanceCell, type InstanceCellId, type InstancePane } from './InstanceCell'
+import { InstanceDetail } from './InstanceDetail'
+import { InstanceLimitsForm } from './InstanceLimits'
 import { InstanceParamsForm } from './InstanceParamsForm'
-import { InstancePositions } from './InstancePositions'
 import { RejectedOrders } from './RejectedOrders'
 import {
-  quoteCurrencyOf,
-  drawdownLineNote,
-  budgetSummary,
-  guardHint,
-  effectiveState,
   instanceActionName,
-  instanceActions,
   instanceCommandHint,
-  instanceLed,
   instanceRows,
   instanceStatsDay,
-  instanceStateName,
-  isRealMoney,
-  unknownStateNote,
   isLiveExec,
-  minutesUntil,
-  pnlTone,
+  isRealMoney,
+  versionLabel,
   type InstanceAction,
   type InstanceRow,
-  versionLabel,
-  instanceNotes,
 } from './run-center-model'
 import { StopLeftovers } from './StopLeftovers'
+import { useSteadyRows } from './use-steady-rows'
+import { heldBack, keepOrder, watchRows, type WatchRow } from './watch-model'
+import './instances.css'
 
-// 实例列表（#1478，ADR 0042）：一行一个实例，列是策略（名字加版本）、账户（带实盘或模拟牌）、品种、状态灯、操作。
+// 实例列表（#1478，ADR 0042）：一行一个实例，够宽时一格一列，不够时折成几行；每格在 InstanceCell，点开的细节在 InstanceDetail。
 // 按钮只给当下合法的那几个（迁移表在 run-center-model 的 instanceActions）。暂停、只停开仓、停止点了弹一个能不填的原因框（不是确认：减风险的永远发得出去）；
 // 恢复要确认，框里写明账户和是否实盘，交易锁锁着时按钮灰着。「参数」在行内展开成表单。
-// 今日盈亏与成交笔数是引擎算的（UTC 日，今天的成交；k-atana snapshot._today）。点一行选中这个实例，下面的计划、订单、成交、仓位只看它；再点本行清除订单筛选。
+// 今日盈亏与成交笔数是引擎算的（UTC 日，今天的成交；k-atana snapshot._today）。点一行选中这个实例并展开细节，下面的计划、订单、成交、仓位只看它；再点本行收起细节、清除订单筛选。
 
-type InstancePane = 'params' | 'budget' | 'limits'
+/** 一格一列时每列至少多宽（像素）：按 11px 字放得下两行短句量的，操作列是六个按钮的宽。 */
+const WIDTHS = { identity: 252, symbol: 116, position: 100, today: 96, line: 164, launch: 104, actions: 275 }
+/** 列表比这窄就把一行折起来。 */
+const WIDE = Object.values(WIDTHS).reduce((sum, width) => sum + width, 0)
+
+const rowText = (row: InstanceRow) =>
+  [
+    row.name,
+    versionLabel(row.version, row.versionDate),
+    row.instance.id,
+    row.instance.account,
+    ...row.instance.symbols,
+  ].join(' · ')
 
 type Dialog = { command: InstanceAction; row: InstanceRow }
 
@@ -62,6 +65,7 @@ export function InstancesView({
   now,
   selected,
   onSelect,
+  linkId,
 }: {
   snapshot: EngineSnapshot
   store: EngineStore
@@ -77,9 +81,21 @@ export function InstancesView({
   now: number
   /** 全局交易锁锁着：恢复是加风险的，锁着时不让恢复。 */
   locked: boolean
+  /** 跟图表联动的频道（悬停拒单时图上对准那一刻）；没进联动组是 null。 */
+  linkId: string | null
 }) {
   const { t } = useLingui()
-  const rows = instanceRows(snapshot)
+  // 要人处理的排最前，同类按离停手线的远近排（watch-model）；每行的「离停手还差多少」也从这里取。
+  const watched = watchRows(instanceRows(snapshot), snapshot, budgets, now)
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const [area, setArea] = useState<HTMLDivElement | null>(null)
+  const idOf = (item: WatchRow) => item.row.instance.id
+  const { held, handlers, refresh } = useSteadyRows(area, {
+    order: watched.map(idOf),
+    urgent: new Set(watched.filter((item) => item.urgent).map(idOf)),
+  })
+  const rows = keepOrder(watched, idOf, held?.order ?? null)
+  const waitingUp = heldBack(watched, held)
   const day = instanceStatsDay(snapshot)
   const current = useEngineCurrent(store, now)
   const section = useRef<HTMLElement>(null)
@@ -103,224 +119,154 @@ export function InstancesView({
   const [initial] = useState(() => new Set(snapshot.instances.map((item) => item.id)))
   const toggle = (id: string, kind: InstancePane) =>
     setOpen(open?.id === id && open.kind === kind ? null : { id, kind })
-  const columns: GridColumn<InstanceRow>[] = [
-    {
-      id: 'strategy',
-      type: 'custom',
-      text: (row) =>
-        [
-          row.name,
-          versionLabel(row.version, row.versionDate),
-          row.instance.id,
-          row.instance.account,
-          ...row.instance.symbols,
-        ].join(' · '),
-      cell: (row) => {
-        const { instance } = row
-        const state = effectiveState(instance, budgets[instance.id])
-        const stateText = instanceStateName(state)
-        return (
-          <div className="kc-run-identity">
-            <span className="kc-run-instance-state">
-              <Led state={instanceLed(state)} label={t`状态：${stateText}`} />
-              {stateText}
-              {live && <span className="kc-run-exec is-live">{t`实盘`}</span>}
-            </span>
-            <div>
-              <strong>{row.name}</strong>{' '}
-              <span className="kc-run-strategy-id" title={row.version}>
-                {versionLabel(row.version, row.versionDate)}
-              </span>
-            </div>
-            {row.outdated && <div className="kc-run-note-inline is-warn">{oldCodeNotice()}</div>}
-            <div className="kc-run-strategy-id">{instance.id}</div>
-            <div>{instance.account}</div>
-            <div>{instance.symbols.join(' / ')}</div>
-          </div>
-        )
-      },
-    },
-    {
-      id: 'actions',
-      type: 'custom',
-      cell: (row) => {
-        const { instance } = row
-        const budget = budgets[instance.id]
-        const state = effectiveState(instance, budget)
-        const tone = pnlTone(instance.pnlToday)
-        return (
-          <div className="kc-run-control">
-            {instance.unrealized !== undefined && (
-              <div className="kc-run-daily">
-                {t`浮动盈亏`} <EnginePnl value={instance.unrealized} priceTs={instance.priceTs ?? null} now={now} />
+  const alertsOf = (item: WatchRow) => instanceAlerts(item, snapshot, budgets[item.row.instance.id], now)
+  const cell = (part: InstanceCellId, item: WatchRow) => {
+    const { row } = item
+    const { id } = row.instance
+    return (
+      <InstanceCell
+        part={part}
+        item={item}
+        snapshot={snapshot}
+        budget={budgets[id]}
+        live={live}
+        current={current}
+        now={now}
+        locked={locked}
+        open={open?.id === id ? open.kind : null}
+        onCommand={(command) => {
+          setNotice(null)
+          setDialog({ command, row })
+        }}
+        onToggle={(kind) => toggle(id, kind)}
+      />
+    )
+  }
+  // 够宽就一格一列，不够就把这几格叠进一格，由 instances.css 按列表自己的宽度排成两到五行。
+  const wide = (useWidthOf(box) ?? 0) >= WIDE
+  const layout: GridColumnLayout[] = wide
+    ? [
+        { id: 'identity', label: t`策略`, width: WIDTHS.identity, visible: true },
+        { id: 'symbol', label: t`品种`, width: WIDTHS.symbol, visible: true },
+        { id: 'position', label: t`仓位`, width: WIDTHS.position, visible: true },
+        { id: 'today', label: t`今日盈亏`, width: WIDTHS.today, visible: true },
+        { id: 'line', label: t`离停手`, width: WIDTHS.line, visible: true },
+        { id: 'launch', label: t`启动时的回测`, width: WIDTHS.launch, visible: true },
+        { id: 'actions', label: t`操作`, width: WIDTHS.actions, visible: true, align: 'end' },
+      ]
+    : [{ id: 'all', label: t`实例`, width: 240, visible: true }]
+  const columns: GridColumn<WatchRow>[] = wide
+    ? layout.map(({ id }) => ({
+        id,
+        type: 'custom' as const,
+        text: ({ row }: WatchRow) => (id === 'identity' ? rowText(row) : ''),
+        cell: (item: WatchRow) => cell(id as InstanceCellId, item),
+      }))
+    : [
+        {
+          id: 'all',
+          type: 'custom',
+          text: ({ row }) => rowText(row),
+          cell: (item) => (
+            <div className="kc-ins-fold">
+              {cell('identity', item)}
+              <div className="kc-ins-holding">
+                {cell('symbol', item)}
+                {cell('position', item)}
               </div>
-            )}
-            <div className="kc-run-daily">
-              {t`今日盈亏`}{' '}
-              <span className={`kc-run-pnl${tone ? ` is-${tone}` : ''}`}>{instance.pnlToday ?? DASH}</span>
-              {' · '}
-              {t`今日成交`} <FillCount count={instance.fillsToday} />
-              <div className="kc-run-note-inline">{t`今天成交，不含隔夜仓`}</div>
+              {cell('today', item)}
+              {cell('line', item)}
+              {cell('launch', item)}
+              {cell('actions', item)}
             </div>
-            {unknownStateNote(instance) && (
-              <div className="kc-run-note-inline is-warn">{unknownStateNote(instance)}</div>
-            )}
-            {instance.note && <div className="kc-run-note-inline is-warn">{instance.note}</div>}
-            <InstancePositions
-              now={now}
-              snapshot={snapshot}
-              instanceId={instance.id}
-              symbols={instance.symbols}
-              current={current}
-            />
-            <InstanceNotes {...instanceNotes(snapshot, instance.id)} />
-            <InstanceLimits
-              instance={instance}
-              strategy={snapshot.strategies.find((item) => item.strategyId === instance.id)}
-              now={now}
-              store={store}
-            />
-            <div className="kc-run-budget-cell">
-              <div>{budgetSummary(budget?.budget ?? null)}</div>
-              {budget?.budget && <div className="kc-run-note-inline">{drawdownLineNote()}</div>}
-              {budget?.drawdown != null && (
-                <div>
-                  {t`当前回撤 ${budget.drawdown}`} {quoteCurrencyOf(instance.symbols[0])}
-                </div>
-              )}
-              {budget && budget.unpriced.length > 0 && (
-                <div className="kc-run-note-inline is-warn">
-                  {t`回撤暂时量不全：${budget.unpriced.join(' / ')} 还没有浮动盈亏`}
-                </div>
-              )}
-              {budget?.pending && (
-                <div className="kc-run-note-inline is-warn">
-                  {now < budget.pending.confirmableAt
-                    ? t`放宽待生效：${minutesUntil(budget.pending.confirmableAt, now)} 分钟后生效`
-                    : t`放宽冷却已到，等你确认`}
-                </div>
-              )}
-              <div className="kc-run-budget-hint">{guardHint(guards[instance.account])}</div>
-            </div>
-            <span className="kc-run-actions" onClick={(event) => event.stopPropagation()}>
-              {instanceActions(state).map((command) => {
-                const blocked = command === 'resume' && locked
-                const name = instanceActionName(command)
-                return (
-                  <span key={command} title={blocked ? t`交易锁锁着` : undefined}>
-                    <Button
-                      size="sm"
-                      variant={command === 'stop' ? 'danger' : undefined}
-                      disabled={blocked}
-                      aria-label={t`${name} ${instance.id}`}
-                      onClick={() => {
-                        setNotice(null)
-                        setDialog({ command, row })
-                      }}
-                    >
-                      {name}
-                    </Button>
-                  </span>
-                )
-              })}
-              <Button
-                size="sm"
-                aria-expanded={open?.id === instance.id && open.kind === 'params'}
-                aria-label={t`参数 ${instance.id}`}
-                onClick={() => toggle(instance.id, 'params')}
-              >
-                {t`参数`}
-              </Button>
-              <Button
-                size="sm"
-                aria-expanded={open?.id === instance.id && open.kind === 'budget'}
-                aria-label={t`额度 ${instance.id}`}
-                onClick={() => toggle(instance.id, 'budget')}
-              >
-                {t`额度`}
-              </Button>
-              {state !== 'stopped' && state !== 'error' && (
-                <Button
-                  size="sm"
-                  aria-expanded={open?.id === instance.id && open.kind === 'limits'}
-                  aria-label={t`限额 ${instance.id}`}
-                  onClick={() => toggle(instance.id, 'limits')}
-                >
-                  {t`限额`}
-                </Button>
-              )}
-            </span>
-          </div>
-        )
-      },
-    },
-  ]
-  // 905px 工作台右栏实测内容宽 301px。与成交和订单表一样留出滚动条位置，宽栏由 DataGrid 等比铺开。
-  const layout: GridColumnLayout[] = [
-    { id: 'strategy', label: t`策略`, width: 128, visible: true },
-    { id: 'actions', label: t`操作`, width: 168, visible: true },
-  ]
+          ),
+        },
+      ]
+  const pane = (item: WatchRow) => {
+    const { row } = item
+    const { id, account, state } = row.instance
+    const kind = open?.id === id ? open.kind : null
+    if (kind === 'params') return <InstanceParamsForm row={row} />
+    if (kind === 'budget')
+      return <InstanceBudgetForm row={row} state={budgets[id]} now={now} store={store} guard={guards[account]} />
+    return (
+      <>
+        {kind === 'detail' && (
+          <InstanceDetail
+            item={item}
+            snapshot={snapshot}
+            budget={budgets[id]}
+            guard={guards[account]}
+            alerts={alertsOf(item)}
+            current={current}
+            now={now}
+            store={store}
+          />
+        )}
+        {(kind === 'limits' || state === 'needs_setup') && (
+          <InstanceLimitsForm key={id} instance={row.instance} realMoney={isRealMoney(snapshot.engine)} store={store} />
+        )}
+      </>
+    )
+  }
   return (
     <section ref={section} aria-label={t`实例`}>
       <AttentionList snapshot={snapshot} store={store} current={current} onSelect={show} />
-      <h4 className="kc-run-title">
-        {t`实例`}{' '}
-        <span>
-          {rows.length > 0 && <>{day} · </>}
-          {t`${rows.length} 个实例`}
-        </span>
-      </h4>
-      {rows.length === 0 ? (
-        <p className="kc-run-empty">{t`引擎里没有实例`}</p>
-      ) : (
-        <DataGrid
-          columns={columns}
-          layout={layout}
-          rows={rows}
-          rowId={(row) => row.instance.id}
-          label={t`实例`}
-          rowProps={(row) => ({
-            'data-instance': row.instance.id,
-            'aria-current': row.instance.id === selected || undefined,
-            ...(initial.has(row.instance.id) ? {} : { 'data-new': '' }),
-          })}
-          renderSubRow={(row) => (
-            <div className="kc-run-params-pane">
-              {open?.id === row.instance.id && open.kind === 'budget' ? (
-                <InstanceBudgetForm
-                  row={row}
-                  state={budgets[row.instance.id]}
-                  now={now}
-                  store={store}
-                  guard={guards[row.instance.account]}
-                />
-              ) : (open?.id === row.instance.id ? open.kind === 'limits' : row.instance.state === 'needs_setup') ? (
-                <InstanceLimitsForm
-                  key={row.instance.id}
-                  instance={row.instance}
-                  realMoney={isRealMoney(snapshot.engine)}
-                  store={store}
-                />
-              ) : (
-                <InstanceParamsForm row={row} />
-              )}
-            </div>
-          )}
-          expanded={expanded}
-          onExpandedChange={(id, next) => setOpen(next ? { id, kind: open?.id === id ? open.kind : 'params' } : null)}
-          density="relaxed"
-          restoreRow={selected}
-          isOpened={(row) => row.instance.id === selected}
-          onOpen={(row) => onSelect(row.instance.id)}
-          autoRowHeight
-          ruled
-          stretch
-          fit
-          classNames={{ root: 'kc-run-grid', cell: 'kc-run-cell', subrow: 'kc-run-params-row' }}
-          collapseColumns={false}
-        />
-      )}
-      <RejectedOrders rejects={rejects} />
+      <div ref={setArea} {...handlers}>
+        <h4 className="kc-run-title">
+          {t`实例`}{' '}
+          <span className="kc-ins-refresh" role="status">
+            {waitingUp > 0 && (
+              <Button variant="link" size="sm" onClick={refresh}>
+                {t`有 ${waitingUp} 个要处理，点这里排到前面`}
+              </Button>
+            )}
+          </span>
+          <span className="kc-ins-count">
+            {rows.length > 0 && <>{day} · </>}
+            {t`${rows.length} 个实例`}
+          </span>
+        </h4>
+        {rows.length === 0 ? (
+          <p className="kc-run-empty">{t`引擎里没有实例`}</p>
+        ) : (
+          <div ref={setBox} className={`kc-ins${wide ? ' is-wide' : ''}`}>
+            <DataGrid
+              columns={columns}
+              layout={layout}
+              rows={rows}
+              rowId={(item) => item.row.instance.id}
+              label={t`实例`}
+              hideHeader={!wide}
+              rowProps={({ row: { instance } }) => ({
+                'data-instance': instance.id,
+                'aria-current': instance.id === selected || undefined,
+                ...(initial.has(instance.id) ? {} : { 'data-new': '' }),
+              })}
+              renderSubRow={(item) => <div className="kc-run-params-pane">{pane(item)}</div>}
+              expanded={expanded}
+              onExpandedChange={(id, next) => setOpen(next ? { id, kind: 'detail' } : null)}
+              density="relaxed"
+              restoreRow={selected}
+              isOpened={({ row }) => row.instance.id === selected}
+              onOpen={({ row }) => {
+                const { id } = row.instance
+                const shown = open?.id === id && open.kind === 'detail'
+                setOpen(shown ? null : { id, kind: 'detail' })
+                // onSelect 再点一次是取消：细节和选中一起开、一起收。
+                if (shown === (selected === id)) onSelect(id)
+              }}
+              autoRowHeight
+              ruled
+              stretch
+              fit
+              classNames={{ root: 'kc-run-grid', cell: 'kc-run-cell', subrow: 'kc-run-params-row' }}
+              collapseColumns={false}
+            />
+          </div>
+        )}
+      </div>
+      <RejectedOrders rejects={rejects} linkId={linkId} />
       {notice && (
         <p className="kc-run-note is-warn" role="alert">
           {notice}
@@ -436,27 +382,5 @@ function CommandDialog({
         <p className="kc-run-reason-hint">{t`写进引擎的干预日志；不填也能发。`}</p>
       </div>
     </ConsoleDialog>
-  )
-}
-
-const DASH = '—'
-
-/** 今日成交笔数；有新成交时数字闪一下（成交到了的反馈，不是装饰）。 */
-function FillCount({ count }: { count: number | null }) {
-  const [first] = useState(count)
-  if (count === null) return <span>{DASH}</span>
-  return (
-    <span key={count} className={`kc-run-fills${count !== first ? ' is-new' : ''}`}>
-      {count}
-    </span>
-  )
-}
-
-function InstanceNotes({ stop, why }: { stop: string | null; why: string | null }) {
-  return (
-    <>
-      {stop && <div>{stop}</div>}
-      {why && <div className="kc-run-note-inline">{why}</div>}
-    </>
   )
 }

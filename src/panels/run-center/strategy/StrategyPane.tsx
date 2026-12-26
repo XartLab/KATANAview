@@ -13,7 +13,7 @@ import { formatDateTime, formatIso, formatTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { fillKey, instanceKey, matchesOrder, orderKey } from './selection'
-import { averageText, inspectActivity, instanceActivity, orderStatus, quantityText } from './activity'
+import { averageText, inspectActivity, instanceActivity, orderStatus, orderTypeName, quantityText } from './activity'
 import { RunTimeline, type RunTimelineProps } from '../timeline/RunTimeline'
 import { InstanceReturns, type InstanceReview } from './InstanceReturns'
 import type { AuditRow, BoardFill, BoardOrder, StrategyView } from './types'
@@ -182,11 +182,11 @@ function Orders({ view }: { view: StrategyView }) {
           label: t`委托价`,
           width: 65,
           align: 'end',
-          text: (r) => r.price ?? r.orderType,
-          title: (r) => t`${r.orderType} · 成交均价 ${r.avgPx ?? dash}`,
+          text: (r) => r.price ?? orderTypeName(r.orderType),
+          title: (r) => t`${orderTypeName(r.orderType)} · 成交均价 ${r.avgPx ?? dash}`,
           cell: (r) => (
             <Pair
-              main={r.price ?? (r.orderType === 'MARKET' ? t`市价` : r.orderType)}
+              main={r.price ?? orderTypeName(r.orderType)}
               sub={averageText(view.selected, r.instrumentId, r.avgPx)}
             />
           ),

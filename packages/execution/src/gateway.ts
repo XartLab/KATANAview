@@ -31,6 +31,7 @@ import {
   type Order,
   type OrderType,
   type Side,
+  type ReconcileRun,
   type Trade,
   type TriggerPxType,
   TRIGGER_PX_TYPES,
@@ -71,6 +72,7 @@ import {
 } from './classify.ts'
 import { checkAshareOrder } from './ashare-rules.ts'
 import { createVenueReports, saved, type ReportedFill, type VenueReportsDeps } from './venue-reports.ts'
+import { spotFlatIsSure } from './fill-audit.ts'
 import { clientOrderIdOf } from './client-order-id.ts'
 import { pickArrival } from './arrival.ts'
 import { createReplayVenue } from './replay-venue.ts'
@@ -599,6 +601,9 @@ export function createGateway(deps: GatewayDeps) {
     },
     update: (identity, data) => reportsOf(identity).update(identity, data),
     updateAll: (identity, list) => reportsOf(identity).updateAll(identity, list),
+    checkedTo: (identity) => reportsOf(identity).checkedTo(identity),
+    exchangePosition: (accountId, instrument) =>
+      okxReports.exchangePosition(accountId, instrument) ?? qmtReports.exchangePosition(accountId, instrument),
     unresolvedSides: (identity, data) => reportsOf(identity).unresolvedSides(identity, data),
     cacheSize: () => {
       const sizes = [okxReports, qmtReports, engineReports, bitReports].map((item) => item.cacheSize())
@@ -1815,6 +1820,7 @@ export function createGateway(deps: GatewayDeps) {
       if (sweeping.has(order.id) || (parent && isLiveOrder(parent) && asked?.ids.has(parent.id))) continue
       const since = Math.min(order.createdAt, parent?.createdAt ?? order.createdAt)
       if (!venueFor(account)?.check(account).ok || !isFlat(account, instrument, since)) continue
+      if (!mayClear(account, instrument, since)) continue
       sweeping.add(order.id)
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
       const result = cancelOrder(order, '仓位已平，挂单撤销')
@@ -1849,10 +1855,25 @@ export function createGateway(deps: GatewayDeps) {
   function isFlat(account: Account, instrument: string, since: number): boolean {
     if (account.positionMode === 'hedge') return false
     const mismatch = account.venue?.mismatch.find((item) => item.instrument === instrument)
-    if (mismatch && !dec(mismatch.theirs).isZero()) return false
+    if (mismatch && !dec(mismatch.theirs).isZero() && reports.exchangePosition(account.id, instrument) !== 'zero')
+      return false
     return ordersOf(account.id).every(
       (order) => order.instrument !== instrument || order.createdAt < since || exits.booked(order),
     )
+  }
+
+  /**
+   * 台账说仓位没了，能不能据此撤单（#1992）。合约交易所会报仓位：对账时对不上的，或最近一次没核全的，只要它这次连上以后报的也是零就行，跟别的品种没读全无关。有仓位但算不出数量的不撤。
+   * 现货不报仓位，看成交核对记录。
+   */
+  function mayClear(account: Account, instrument: string, since: number): boolean {
+    const runs = (
+      ledger.queryAll({ kind: 'reconcileRuns', account: account.id, order: 'desc' }) as ReconcileRun[]
+    ).filter((run) => run.layer === 'trades')
+    if (ensureSpec(instrument)?.kind === 'spot') return spotFlatIsSure(runs, instrument, since)
+    const sure = !runs[0]?.gaps?.length && !account.venue?.mismatch.some((item) => item.instrument === instrument)
+    const theirs = reports.exchangePosition(account.id, instrument)
+    return theirs === 'zero' || (sure && theirs !== 'unsure')
   }
 
   /** 平仓前先撤的限价单（数量 @ 价格），抢先成交了的不算。 */
@@ -2497,6 +2518,8 @@ export function createGateway(deps: GatewayDeps) {
           message: '这张单声明只减仓，可它会让实例的仓位变大或反向',
         }
       case 'instance_state': {
+        if (call.state === 'no_account')
+          return /*i18n*/ { id: 'execution.engine.noAccount', message: '引擎还没报账户，先不放行加仓' }
         const names: Record<string, Message> = {
           paused: /*i18n*/ { id: 'execution.engine.state.paused', message: '暂停' },
           risk_paused: /*i18n*/ { id: 'execution.engine.state.riskPaused', message: '风控暂停' },

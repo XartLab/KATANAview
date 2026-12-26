@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**An OKX spot stop loss is no longer cancelled by mistake after a reconnect.** With more than 500 fills while offline, the app could take the position for closed and cancel its stop. It now keeps the order until all fills are read and match'
+time: 2026-12-26T23:05:00+08:00

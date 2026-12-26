@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { clientOrderIdOf } from '@katanaview/execution'
 import { TRADING_OPS } from '@katanaview/market/wire/trading'
+import { spotFlatIsSure } from '../../../execution/src/fill-audit.ts'
 import { until } from '../dev/okx-rig.ts'
 import { createInlineOkx, INLINE_REF, type InlineOkx, type InlineService } from '../dev/okx-inline-rig.ts'
 
@@ -198,6 +199,69 @@ describe('读不到品种目录', () => {
     expect(s.manager.status().link).toBe('live')
     expect(linked(s)()).toBe(true)
     expect(position(s)).toBe(1)
+  })
+})
+
+describe('成交核对跟队列接上（#1992）', () => {
+  const account = (s: InlineService) => [...s.records.accounts.values()].find((item) => item.external)!
+  const runs = (s: InlineService) => [...s.records.reconcileRuns.values()].sort((a, b) => a.at - b.at)
+
+  it('「已核全到」跟这批成交同一次提交：落盘失败就不推进，写进去了才推进', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    const before = account(s).venue!.checkedTo!
+    s.link('down')
+    for (let index = 0; index < 3; index += 1) okx.trade('buy')
+    okx.pass(120_000)
+    const run = StatementSync.prototype.run
+    let broken = 0
+    vi.spyOn(StatementSync.prototype, 'run').mockImplementation(function (this: StatementSync, ...args) {
+      // 对账记录是这一次提交里的：写到它就坏，前面的成交、已核全时刻都要一起退回去
+      if (args.some((value) => String(value).includes('"layer":"trades"'))) {
+        broken += 1
+        throw new Error('硬盘写不进去')
+      }
+      return run.apply(this, args)
+    })
+    s.link('up')
+    await until(() => broken >= 2, '快照写了两次都失败')
+    expect(await s.booked()).toBe(0)
+    expect((await s.accountNow()).venue?.checkedTo).toBe(before)
+    vi.restoreAllMocks()
+    s.link('down')
+    s.link('up')
+    await settle(okx, s)
+    await until(() => (account(s).venue?.checkedTo ?? 0) > before, '核全时刻推进')
+    expect(await s.booked()).toBe(3)
+  })
+
+  it('积压超限作废过推送：成交接口还没给全的那一轮算没读全，不撤现货止损；读全了才算', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    okx.failDirectory(Number.POSITIVE_INFINITY)
+    const s = await open(okx, false)
+    await until(() => s.manager.status().link === 'live', '通道连上')
+    okx.trade('buy')
+    okx.trade('sell')
+    // 后面还有 600 笔，头两笔已经不在账户状态里了
+    for (let index = 0; index < 600; index += 1) okx.trade(index % 2 ? 'sell' : 'buy')
+    okx.hiddenFills.add('T1')
+    for (let index = 0; index < 5000; index += 1) okx.balance(index)
+    okx.failDirectory(0)
+    await until(() => runs(s).length > 0, '重新对账')
+    expect(spotFlatIsSure(runs(s).toReversed(), INLINE_REF, 0)).toBe(false)
+    expect(account(s).venue?.checkedTo).toBeUndefined()
+  })
+
+  it('核对用的快照排在已经排队的回报后面：不会把排着的成交当成漏记补进去', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    await congest(okx, s)
+    for (let index = 0; index < 200; index += 1) okx.trade('buy')
+    const known = runs(s).length
+    s.link('down')
+    s.link('up')
+    await until(() => runs(s).length > known, '重连后核对')
+    expect(runs(s).at(-1)).toMatchObject({ added: 0, diffs: [], counts: { theirs: 201, matched: 201 } })
   })
 })
 

@@ -136,6 +136,20 @@ describe('要处理', () => {
   })
 })
 
+describe('启动时要求的限额没落实', () => {
+  const state = { limitsMissing: [{ field: 'maxNotional', required: '500', actual: '900' }] } as never
+  const texts = (patch: Partial<EngineInstance>) =>
+    attentionItems(snapshot({ instances: [instance({ id: 'a', ...patch })] }), { a: state }, []).map(
+      (item) => item.text,
+    )
+  it('还在跑、状态不明的进提醒，写差哪项；停住了的不进', () => {
+    const text = 'a 限额没落实，还没停下：单笔名义上限是 900，比要求的 500 松'
+    expect(texts({})).toEqual([text])
+    expect(texts({ state: 'unknown' })).toContain(text)
+    expect(texts({ state: 'paused' })).toEqual([])
+  })
+})
+
 describe('引擎给实例的说明', () => {
   it('原样列进要处理；没有这一项就不列', () => {
     const note = '停止已发，2 张入场单 30 秒没撤干净'
@@ -251,6 +265,7 @@ const render = (shot: EngineSnapshot, receivedAt: number, store = fakeStore(shot
         now={now}
         selected={null}
         onSelect={() => {}}
+        linkId={null}
       />
     </I18nProvider>,
   ).replaceAll('<!-- -->', '')

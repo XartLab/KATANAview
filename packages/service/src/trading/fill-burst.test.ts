@@ -441,7 +441,11 @@ describe('OKX 账户一次涌进几百笔成交', () => {
   const trade = (okx: FakeOkx, count: number, push: boolean) => {
     for (let index = 0; index < count; index += 1) {
       okx.account.placeOrder({ ordId: `B${index}`, instId: 'BTC-USDT-SWAP', sz: '1' }, { push })
-      okx.account.fill(`B${index}`, { tradeId: `T${index}`, px: '60000', sz: '1' }, { push })
+      okx.account.fill(
+        `B${index}`,
+        { tradeId: `T${index}`, px: '60000', sz: '1', rest: { ts: String(Date.now()) } },
+        { push },
+      )
     }
   }
 

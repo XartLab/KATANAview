@@ -12,6 +12,7 @@ import {
 import { BUDGET_FIELDS } from '@katanaview/market/wire/engine-budget'
 import { useContext, useEffect, useEffectEvent, useId, useState } from 'react'
 import { PanelHostContext, type StrategyRunDraft } from '../kit/host'
+import { money, percent } from '../kit/number-text'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
@@ -40,7 +41,9 @@ import {
   drawdownLineNote,
   enumLabel,
   fillSuggested,
-  parseBudgetDraft,
+  chosenBudget,
+  launchRecord,
+  quoteCurrencyOf,
   refusedParam,
   startRefusal,
   createUnanswered,
@@ -96,6 +99,8 @@ export function AttachStrategyForm({
   const [name, setName] = useState('')
   const [draft, setDraft] = useState<Record<string, ParamDraft>>({})
   const [budget, setBudget] = useState<BudgetDraft>(budgetDraftOf(null))
+  /** 说了不设回撤线。 */
+  const [noLine, setNoLine] = useState(false)
   const [caps, setCaps] = useState<CapDraft>(capDraftOf(undefined))
   // 人改过的项不再被引擎的建议值盖掉
   const [typedCaps, setTypedCaps] = useState<readonly EngineCapField[]>([])
@@ -118,6 +123,9 @@ export function AttachStrategyForm({
     setPreview(null)
   }
   const listId = useId()
+  const tested = research
+    ? `${money(research.backtest.result.drawdown)} ${quoteCurrencyOf(research.instrumentId) ?? ''} · ${percent(research.backtest.result.drawdownRate)}`
+    : null
 
   const host = useContext(PanelHostContext)
   const names = taken.map(instanceNameOf)
@@ -259,6 +267,7 @@ export function AttachStrategyForm({
       setAccepted(false)
       setUnverified(false)
       setBudget(budgetDraftOf(null))
+      setNoLine(false)
       setCaps(capDraftOf(undefined))
       setTypedCaps([])
       setPreview(null)
@@ -275,7 +284,7 @@ export function AttachStrategyForm({
     if (!entry || !ready) return
     if (host?.execution.store.state.locked) return setNotice(t`交易已锁定`)
     const { values, errors: draftErrors } = changedParams(entry.paramsSchema, {}, draft)
-    const parsedBudget = parseBudgetDraft(budget)
+    const parsedBudget = chosenBudget(budget, noLine)
     const required = parseCapDraft(caps)
     const local: Errors = {
       ...draftErrors,
@@ -291,8 +300,9 @@ export function AttachStrategyForm({
       ...(entry.instrumentParam ? { instrument: typed } : {}),
       ...(venue?.account ? { account: venue.account } : {}),
       params: values,
-      ...(parsedBudget.ok ? { budget: parsedBudget.budget } : {}),
+      ...(parsedBudget.ok && parsedBudget.budget ? { budget: parsedBudget.budget } : {}),
       ...(required.ok ? required.values : {}),
+      ...(research ? { launch: launchRecord(entry.paramsSchema, research, draft) } : {}),
     })
     setBusy(false)
     if (result.ok) {
@@ -534,20 +544,20 @@ export function AttachStrategyForm({
               />
             </fieldset>
             <fieldset className="kc-run-fields">
-              <legend>{t`额度（回撤线必填）`}</legend>
-              <p className="kc-run-field-help">
-                {t`建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。`}
-              </p>
-              <p className="kc-run-note-inline is-warn">{drawdownLineNote()}</p>
+              <legend>{t`额度（填回撤线，或选「不设」）`}</legend>
               {BUDGET_FIELDS.map((field) => (
                 <div key={field} className="kc-run-field">
                   <label>
-                    <span>{budgetFieldName(field)}</span>
+                    <span>
+                      {budgetFieldName(field)}
+                      <em className="kc-run-range">{t`触线后暂停`}</em>
+                    </span>
                     <TextInput
                       aria-label={budgetFieldName(field)}
                       aria-invalid={errors[field] ? true : undefined}
                       inputMode="decimal"
                       value={budget[field]}
+                      disabled={noLine}
                       autoComplete="off"
                       onChange={(event) => {
                         setBudget((old) => ({ ...old, [field]: event.target.value }))
@@ -556,8 +566,19 @@ export function AttachStrategyForm({
                     />
                   </label>
                   {fieldError(field)}
+                  <Checkbox
+                    checked={noLine}
+                    onChange={(next) => {
+                      setNoLine(next)
+                      clear(field)
+                    }}
+                  >{t`不设`}</Checkbox>
                 </div>
               ))}
+              <div className="kc-run-line-notes">
+                {tested && <p className="kc-run-note-inline">{t`这份回测的最大回撤：${tested}`}</p>}
+                {!noLine && <p className="kc-run-note-inline is-warn">{drawdownLineNote()}</p>}
+              </div>
             </fieldset>
             {differences.length > 0 && (
               <div className="kc-run-note-inline is-warn kc-run-differences" role="group" aria-label={t`跟回测的差别`}>

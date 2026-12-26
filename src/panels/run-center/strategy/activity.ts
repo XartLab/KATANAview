@@ -24,6 +24,30 @@ export function orderStatus(value: string) {
   return label ? i18n._(label) : value
 }
 
+/** Nautilus 的 OrderType；认不得的原样写。 */
+export function orderTypeName(type: string): string {
+  switch (type) {
+    case 'MARKET':
+      return t`市价单`
+    case 'LIMIT':
+      return t`限价单`
+    case 'STOP_MARKET':
+      return t`止损市价单`
+    case 'STOP_LIMIT':
+      return t`止损限价单`
+    case 'MARKET_IF_TOUCHED':
+      return t`触价市价单`
+    case 'LIMIT_IF_TOUCHED':
+      return t`触价限价单`
+    case 'TRAILING_STOP_MARKET':
+      return t`跟踪止损市价单`
+    case 'TRAILING_STOP_LIMIT':
+      return t`跟踪止损限价单`
+    default:
+      return type
+  }
+}
+
 export type ActivityEvent = TimelineEvent & { detail: string; fill?: BoardFill; order?: OrderRef }
 
 // 与账户仓位表共用加权均价格式（#336）。只格式化读数，追踪与成本仍取原始值。
