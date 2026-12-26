@@ -189,6 +189,8 @@ describe('交易表的列', () => {
     const row = rows().find((r) => r.accountId === 'a1' && r.status === 'closed')!
     expect(col('trips-account').text(row)).toBe('账户 a1')
     expect(col('trips-direction').text(row)).toBe('多')
+    // 加仓两次共 2 个：数量写这一笔最大的持仓量，不是第一张单的 1
+    expect(col('trips-qty').text(row)).toBe('2.000')
     expect(col('trips-entry').text(row)).toBe('105.00')
     expect(col('trips-exit').text(row)).toBe('120.00')
     expect(col('trips-hold').text(row)).toBe('2 小时')
@@ -215,6 +217,7 @@ describe('英文界面', () => {
       const missing = rows().find((r) => r.missingOpen)!
       expect(tripStatusText(open)).toBe('Open')
       expect(tripStatusText(missing)).toBe('Closed (entry missing)')
+      expect(tripsColumnSpecs.find((spec) => spec.id === 'trips-qty')?.label).toBeDefined()
     } finally {
       await activateLocale('zh-CN')
     }

@@ -2,6 +2,7 @@
 import {
   formatAmount,
   formatAvgPrice,
+  formatQty,
   formatSignedMoney,
   type InstrumentSpec,
   type PlacesOf,
@@ -74,6 +75,13 @@ export function tripsColumns(input: {
       id: 'trips-direction',
       text: (row) => (row.direction === 'long' ? t`多` : t`空`),
       tone: (row) => (row.direction === 'long' ? 'up' : 'down'),
+    },
+    {
+      id: 'trips-qty',
+      kind: 'number',
+      text: (row) => formatQty(row.qty, places(row.instrument).qty),
+      sort: (row) => row.qty,
+      title: () => t`这一笔持仓量最大的时候（分批开、加仓的看总量）`,
     },
     {
       id: 'trips-open',

@@ -1693,6 +1693,7 @@ msgid "数据源里没有这个基准，不画基准"
 msgstr "数据源里没有这个基准，不画基准"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/journal-columns.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 #: src/panels/ledger-tables/PendingDialog.tsx

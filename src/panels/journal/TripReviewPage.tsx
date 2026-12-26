@@ -21,7 +21,7 @@ import { DataTable } from '../kit/table/DataTable'
 import type { PanelContext } from '../kit/types'
 import { tradeInfo, tradeRows, instrumentCode, readSpecs } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
-import { executionsColumns, executionsColumnSpecs, TRIP_FILLS_SORT } from '../ledger-tables/journal-columns'
+import { executionsColumns, tripFillsColumnSpecs, TRIP_FILLS_SORT } from '../ledger-tables/journal-columns'
 import { formatDateTimeOrDash, formatDuration, pnlClass } from '../ledger-tables/journal-view'
 import { MistakeTagsDialog } from './MistakeTagsDialog'
 import { PlaybookCell } from '../ledger-tables/PlaybookCell'
@@ -79,6 +79,7 @@ export function TripReviewPage({
     )
   }, [trip.fillIds, trades, accounts, places])
 
+  const orderCount = new Set(fills.flatMap((item) => (item.orderId ? [item.orderId] : []))).size
   const [managing, setManaging] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const write = (patch: { note?: string; playbookId?: string | null; tagIds?: string[] }): boolean => {
@@ -171,12 +172,18 @@ export function TripReviewPage({
       <section aria-labelledby={`${row.id}-fills`} className="kc-jr-trip-block">
         <h4 id={`${row.id}-fills`}>
           <Trans>本笔成交</Trans> <small>{fills.length}</small>
+          {orderCount > 0 && (
+            <small>
+              {' · '}
+              {t`来自 ${orderCount} 张委托，每次成交的手续费在表里`}
+            </small>
+          )}
         </h4>
         <div className="kc-jr-trip-fills" style={{ ['--rows' as string]: Math.min(fills.length, 8) }}>
           <DataTable
             ctx={ctx}
             columns={executionsColumns}
-            columnSpecs={executionsColumnSpecs}
+            columnSpecs={tripFillsColumnSpecs}
             sortKey="sortTripFills"
             rows={fills}
             rowId={(item) => item.id}

@@ -30,6 +30,8 @@ export type TripRow = {
   status: 'open' | 'closed'
   openTime: number
   closeTime: number | null
+  /** 这一笔里持仓量（绝对值）最大到多少：分批开的看总量，不是第一张单的量。 */
+  qty: string
   holdMs: number | null
   avgEntry: string
   avgExit: string | null
@@ -95,6 +97,7 @@ export function tripRows(input: {
       status: trip.status,
       openTime: trip.openTime,
       closeTime: trip.closeTime,
+      qty: trip.maxQty,
       holdMs: trip.holdMs,
       avgEntry: trip.avgEntry,
       avgExit: trip.avgExit,

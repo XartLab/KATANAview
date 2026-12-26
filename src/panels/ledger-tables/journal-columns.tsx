@@ -42,6 +42,7 @@ export const tripsColumnSpecs: ColumnSpec[] = [
   { id: 'trips-account', label: msg`账户`, width: 110, fixed: true },
   { id: 'trips-instrument', label: msg`品种`, width: 120 },
   { id: 'trips-direction', label: msg`方向`, width: 60 },
+  { id: 'trips-qty', label: msg`数量`, width: 90, align: 'right' },
   { id: 'trips-open', label: msg`进场时间`, width: 160 },
   { id: 'trips-entry', label: msg`进场均价`, width: 100, align: 'right' },
   { id: 'trips-close', label: msg`出场时间`, width: 160 },
@@ -62,6 +63,14 @@ export const ORDERS_SORT = 'orders-time:desc'
 export const EXECUTIONS_SORT = 'executions-time:desc'
 /** 单笔页里这一笔的成交：从开仓到平仓按时间顺着看。 */
 export const TRIP_FILLS_SORT = 'executions-time:asc'
+/** 单笔页里的成交表：这一笔里每次成交的费用直接看得见（成交页里默认收着），账户和策略是同一个，不占地方。 */
+export const tripFillsColumnSpecs: ColumnSpec[] = executionsColumnSpecs.map((spec) =>
+  spec.id === 'executions-fees'
+    ? { ...spec, visible: true }
+    : spec.id === 'executions-account' || spec.id === 'executions-strategy'
+      ? { ...spec, visible: false }
+      : spec,
+)
 
 export const journalColumnSpecs: ColumnSpec[] = [
   { id: 'journal-account', label: msg`账户`, width: 110, fixed: true },

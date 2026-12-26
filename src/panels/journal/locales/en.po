@@ -870,6 +870,10 @@ msgstr "Fills in this trade table"
 msgid "来源"
 msgstr "Source"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "来自 {orderCount} 张委托，每次成交的手续费在表里"
+msgstr "from {orderCount} orders; the fee of each fill is in the table"
+
 #. placeholder {0}: meta.cash
 #. placeholder {1}: account.currency
 #: src/panels/journal/AccountNav.tsx
@@ -1187,6 +1191,10 @@ msgstr "No mistake types yet."
 #: src/panels/journal/TripReviewPage.tsx
 msgid "还没有错误类型。先「管理错误类型」建几个，再在这里勾选。"
 msgstr "No mistake types yet. Create some with “Manage mistake types”, then tick them here."
+
+#: src/panels/journal/trips-columns.tsx
+msgid "这一笔持仓量最大的时候（分批开、加仓的看总量）"
+msgstr "Largest position held during this trade (scaled-in trades show the total)"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "这一笔的剧本"

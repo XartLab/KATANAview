@@ -2391,13 +2391,13 @@ export function createConsoleController(
     },
     /**
      * 在交易日志里打开某个账户的记录（回放交易结束弹窗的「在交易日志里打开」）：当前工作区已有交易日志就切过去，没有就新开一个；
-     * 过滤清成只看这个账户、日志页。改设置走 panelAction，跟用户自己点过滤条是同一个入口。
+     * 过滤清成只看这个账户、「交易」页（一笔从开仓到平完一行；「日志」页是逐条配对，碎）。改设置走 panelAction，跟用户自己点过滤条是同一个入口。
      */
     openInJournal: (accountId: string): ActionResult => {
       const target = focusOrAddWidget('journal')
       if (target === null) return fail(t`放不下交易日志：这个窗格的标签满了`)
       const settings: [string, string][] = [
-        ['page', 'journal'],
+        ['page', 'trips'],
         ['account', accountId],
         ['source', ''],
         ['period', 'all'],
