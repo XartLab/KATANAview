@@ -102,6 +102,17 @@ export type DatasetsOptions = {
 
 type Snapshot = { at: number; table: Promise<DatasetTable> }
 
+export async function snapshotQuery(
+  params: Record<string, unknown>,
+  load: () => Promise<DatasetTable>,
+): Promise<DatasetTable> {
+  const parsed = CN_SNAPSHOT.params.safeParse(params)
+  if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+  const full = await load()
+  const venue = parsed.data.venue
+  return venue ? { ...full, rows: full.rows.filter((row) => String(row.symbol).endsWith(`.${venue}`)) } : full
+}
+
 export function createDatasets(options: DatasetsOptions) {
   const now = options.now ?? Date.now
   let snapshot: Snapshot | null = null
@@ -227,14 +238,7 @@ export function createDatasets(options: DatasetsOptions) {
     /** 不走缓存的全市场快照：竞价时段每分钟存一份用（auction.ts），缓存的 10 分钟会把竞价的数盖掉。 */
     fresh: (): Promise<DatasetTable> => reasoned(loadSnapshot),
     async query(dataset: string, params: Record<string, unknown>): Promise<DatasetTable> {
-      if (dataset === CN_SNAPSHOT.id) {
-        const parsed = CN_SNAPSHOT.params.safeParse(params)
-        if (!parsed.success)
-          throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-        const full = await reasoned(cachedSnapshot)
-        const venue = parsed.data.venue
-        return venue ? { ...full, rows: full.rows.filter((row) => String(row.symbol).endsWith(`.${venue}`)) } : full
-      }
+      if (dataset === CN_SNAPSHOT.id) return snapshotQuery(params, () => reasoned(cachedSnapshot))
       if (dataset === CN_INDICES.id) {
         const parsed = CN_INDICES.params.safeParse(params)
         if (!parsed.success)

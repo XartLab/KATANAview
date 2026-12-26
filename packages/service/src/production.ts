@@ -200,6 +200,7 @@ export function createProductionSources({
     log,
     schedule: dataDir ? systemClock : undefined,
     providers: ashareProviderSet([tdxLocal.provider]),
+    tdxcliUrl: process.env.KATANA_TDXCLI_URL,
     polling: pollingOf(refresh),
   })
   const sources = createLiveSources({
