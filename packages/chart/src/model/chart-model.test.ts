@@ -21,6 +21,19 @@ const bars: Bar[] = Array.from({ length: 50 }, (_, index) => {
   return { time: index * 60_000, open: price, high: price, low: price, close: price, volume: 1, priceVolumes: levels }
 })
 
+describe('拿掉最右边的柱', () => {
+  it('pop：柱、显示和时间轴一起变少，指标重算', () => {
+    const model = new ChartModel({})
+    model.setData(bars)
+    model.setStudies([{ id: 'sma', type: 'sma' }])
+    model.ensureStudies()
+    model.pop(1)
+    expect(model.raw).toEqual(bars.slice(0, -1))
+    expect(model.display).toHaveLength(bars.length - 1)
+    expect(model.studies[0].output).toBeNull()
+  })
+})
+
 describe('按可见范围算的指标', () => {
   it('可见范围变了（平移）才重算，别的指标不跟着重算', () => {
     const model = new ChartModel({ footprint: { tickSize: 1 }, timeScale: { barSpacing: 10, rightOffset: 0 } })

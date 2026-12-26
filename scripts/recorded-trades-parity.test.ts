@@ -27,7 +27,8 @@ function rows(count: number): TradeRow[] {
   let time = START
   return Array.from({ length: count }, (_, i) => {
     tick += Math.floor(next() * 7) - 3
-    time += Math.floor(next() * 8000)
+    // 一半的成交跟上一笔同一毫秒：一张主动单吃几档。
+    if (next() < 0.5) time += Math.floor(next() * 16_000)
     return {
       id: i + 1,
       count: 1,
@@ -76,7 +77,7 @@ describe('存着的逐笔建的柱与图表自己建的一样', () => {
       const bars = tally.bars()
       const expected = chart.bars
       expect(bars.length).toBe(expected.length)
-      expect(edge).toEqual({ time: to, ids: list.filter((row) => row.time === to).map((row) => String(row.id)) })
+      expect(edge).toMatchObject({ time: to, ids: list.filter((row) => row.time === to).map((row) => String(row.id)) })
       const { head, bars: wire } = encodeRecordedBars({ from, rest: 'complete', gaps: [], bars, edge }, TICK)
       const back = decodeRecordedBars(head, JSON.parse(JSON.stringify(wire)), TICK).bars
       for (const got of [bars, back])
@@ -95,8 +96,44 @@ describe('存着的逐笔建的柱与图表自己建的一样', () => {
           expect(bar.minDelta).toBeCloseTo(want.minDelta!, 8)
           expect(bar.priceVolumes!.length).toBe(want.priceVolumes!.length)
           bar.priceVolumes!.forEach((value, at) => expect(value).toBeCloseTo(want.priceVolumes![at], 8))
+          expect(bar.orderSizes).toEqual(want.orderSizes)
+          expect(bar.bigOrders).toEqual(want.bigOrders)
         })
+      // 旧版服务的柱没有单笔大小那几列：还原出来也没有，不是零笔。
+      const old = decodeRecordedBars(
+        head,
+        wire.map(({ t, p, d, l, tick, n, b, s }) => ({ t, p, d, l, tick, n, b, s })),
+        TICK,
+      )
+      expect(old.bars.some((bar) => bar.orderSizes || bar.bigOrders)).toBe(false)
     })
+
+  it('存档的柱接着实时成交建：接在一张主动单中间也跟一次建全的一样', () => {
+    const rule = { type: 'time', ms: 300_000 } as const
+    const trades = list.map((row) => ({
+      id: String(row.id),
+      time: row.time,
+      price: row.price / 1e9,
+      amount: row.size / 1e4,
+      side: row.side,
+    }))
+    const whole = tradeBars(rule, TICK)
+    whole.push(trades)
+    for (let cut = 2000; cut < 2020; cut++) {
+      const tally = tallyTimeBars(rule.ms, TICK, from, to)
+      tally.push(columns(list.slice(0, cut)), 0)
+      const { head, bars } = encodeRecordedBars(
+        { from, rest: 'complete', gaps: [], bars: tally.bars(), edge: tally.edge() },
+        TICK,
+      )
+      const back = decodeRecordedBars(JSON.parse(JSON.stringify(head)), bars, TICK)
+      const live = tradeBars(rule, TICK)
+      live.resume(back.bars, back.edge.order)
+      live.push(trades.slice(cut))
+      expect(live.bars.map((bar) => bar.orderSizes)).toEqual(whole.bars.map((bar) => bar.orderSizes))
+      expect(live.bars.map((bar) => bar.bigOrders)).toEqual(whole.bars.map((bar) => bar.bigOrders))
+    }
+  })
 
   it('按价位的成交：分两段加再合，跟一次加的一样；并桶后总量不变', () => {
     const whole: Profile = new Map()

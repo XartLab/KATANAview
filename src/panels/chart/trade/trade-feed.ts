@@ -19,7 +19,8 @@ type TradeChart = {
   mainSeries(): {
     setData(bars: readonly Bar[]): void
     prependData(bars: readonly Bar[]): number
-    update(bar: Bar, kind?: UpdateKind): void
+    update(bar: Bar, kind?: UpdateKind, back?: number): void
+    pop(count: number): void
   }
   applyOptions(patch: { lastPrice: { note: string | null } }): void
 }
@@ -49,6 +50,8 @@ export function attachTradeBars(
   let detached = false
   // 图上今天那条序列有几根（更早的几天接在它左边，不算）：实时更新的序号以它为准。
   let today = 0
+  /** 左边接上过更早的几天。 */
+  let older = false
   const report = (patch: Partial<ChartStatus>) => {
     status = { ...status, ...patch }
     if (!detached) onStatus(status)
@@ -76,17 +79,25 @@ export function attachTradeBars(
         today = event.bars.length
         report({ state: today > 0 ? 'ready' : 'empty', building: undefined })
         break
-      case 'update':
+      case 'update': {
+        // 暂定的线（Line break）又不成立时柱比刚才少：先拿掉多出来的，再一根一根换。
+        const count = event.from + event.bars.length
+        if (count < today) series.pop(today - count)
+        today = Math.min(today, count)
         event.bars.forEach((bar, offset) => {
           const index = event.from + offset
-          series.update(bar, index < today ? 'replace' : 'append')
+          if (index < today) series.update(bar, 'replace', today - 1 - index)
+          else series.update(bar, 'append')
           today = Math.max(today, index + 1)
         })
         showNote(event.progress)
-        if (status.state === 'empty') report({ state: 'ready' })
+        if (status.state === 'empty' && today > 0) report({ state: 'ready' })
+        else if (status.state === 'ready' && today === 0 && !older) report({ state: 'empty' })
         break
+      }
       case 'older':
         series.prependData(event.bars)
+        older = true
         if (status.state === 'empty') report({ state: 'ready' })
         break
       case 'coverage':

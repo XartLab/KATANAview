@@ -2,6 +2,7 @@
 import {
   PRICE_VOLUME,
   tradeBars,
+  type Bar,
   type Datafeed,
   type Trade,
   type TradeBarRule,
@@ -184,6 +185,40 @@ describe('逐笔建柱的数据服务', () => {
     series()
   })
 
+  it('新价线暂定的那根又不成立：更新报出变少，接起来跟整份重建一样', async () => {
+    const rule = { type: 'lineBreak', lines: 3, ms: 60_000 } as const
+    const at = (offset: number, price: number): Trade => ({
+      id: String(offset),
+      time: NOW + offset,
+      price,
+      amount: 1,
+      side: 'buy',
+    })
+    // 第二轮：第一根线还是暂定的就退回去，一根都不剩。
+    for (const list of [
+      [at(1, 100), at(60_000, 102), at(120_000, 103), at(120_001, 101)],
+      [at(1, 100), at(60_000, 102), at(60_001, 100)],
+    ]) {
+      const { feed, push } = fakeFeed([])
+      let current: Bar[] = []
+      const close = openTradeSeries(
+        feed,
+        { symbol: 'X', rule, tickSize: 1, days: 1, since: null },
+        (event) => {
+          if (event.type === 'bars') current = event.bars
+          if (event.type === 'update') current = [...current.slice(0, event.from), ...event.bars]
+        },
+        { now: () => NOW, clock: () => 0, pause: async () => {}, wait: async () => {} },
+      )
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      for (const item of list) push([item])
+      const whole = tradeBars(rule, 1)
+      whole.push(list)
+      expect(current).toEqual(whole.bars)
+      close()
+    }
+  })
+
   it('一个时间窗撞上取数上限就减半重取，不漏成交', async () => {
     const dense = tape(TODAY, TODAY + 59_999, 1).concat(tape(TODAY, TODAY + 9_999, 1, 'u'))
     dense.sort((a, b) => a.time - b.time)
@@ -349,6 +384,21 @@ describe('数据源自己存着逐笔', () => {
   const RECORDED: TradeBarRule = { type: 'time', ms: 300_000 }
   const M5 = 300_000
 
+  /** 最后那张主动单：同一毫秒、同一方向连着的几笔。 */
+  const lastOrder = (trades: readonly Trade[]) => {
+    const last = trades.at(-1)
+    if (!last) return null
+    const from = [...trades].findLastIndex((trade) => trade.time !== last.time || trade.side !== last.side) + 1
+    const fills = trades.slice(from)
+    return {
+      time: last.time,
+      buy: last.side === 'buy',
+      size: fills.reduce((sum, trade) => sum + trade.amount, 0),
+      money: fills.reduce((sum, trade) => sum + trade.price * trade.amount, 0),
+      fills: fills.length,
+    }
+  }
+
   /** 存着逐笔的假源：reached 之后的连续有；每问一次覆盖就往回补 step。lost 是补不回来的一段。 */
   function recordedFeed(trades: readonly Trade[], reached: number, step: number, lost?: { from: number; to: number }) {
     const fake = fakeFeed(trades)
@@ -378,7 +428,11 @@ describe('数据源自己存着逐笔', () => {
         ...found,
         from,
         bars: [...builder.bars],
-        edge: { time, ids: inside.filter((trade) => trade.time === time).map((trade) => trade.id) },
+        edge: {
+          time,
+          ids: inside.filter((trade) => trade.time === time).map((trade) => trade.id),
+          order: lastOrder(inside),
+        },
       }
     }
     return { ...fake, state }
@@ -414,6 +468,43 @@ describe('数据源自己存着逐笔', () => {
     const bars = events.find((event) => event.type === 'bars')!.bars
     const update = events.filter((event) => event.type === 'update').at(-1)!
     expect([...bars.slice(0, update.from), ...update.bars]).toEqual(whole([...trades, ...fresh.slice(1)], RECORDED))
+  })
+
+  it('一张主动单一半在存档里、一半是实时推来的：并成一张，不当两张小的', async () => {
+    const trades = tape(TODAY, NOW, 5_000)
+    const rest = [1, 2, 3].map((i) => ({ ...trades.at(-1)!, id: `rest-${i}`, price: 100 + i, amount: 7 }))
+    const { feed, push } = recordedFeed(trades, TODAY, 0)
+    const events = await run(feed, 1, RECORDED)
+    push(rest)
+    const bars = events.find((event) => event.type === 'bars')!.bars
+    const update = events.filter((event) => event.type === 'update').at(-1)!
+    expect([...bars.slice(0, update.from), ...update.bars]).toEqual(whole([...trades, ...rest], RECORDED))
+  })
+
+  it('旧版服务汇总的柱不带单笔大小：不用它，从逐笔重建', async () => {
+    const trades = tape(TODAY, NOW, 5_000)
+    const { feed, calls } = recordedFeed(trades, TODAY, 0)
+    const bars = feed.getTradeBars!
+    feed.getTradeBars = async (request) => {
+      const found = (await bars(request))!
+      return { ...found, bars: found.bars.map(({ orderSizes: _s, bigOrders: _b, ...bar }) => bar) }
+    }
+    const events = await run(feed, 1, RECORDED)
+    expect(events.find((event) => event.type === 'bars')!.bars).toEqual(whole(trades, RECORDED))
+    expect(calls.length).toBeGreaterThan(0)
+  })
+
+  it('今天还没有成交、昨天的是旧版服务汇总的：昨天那段也从逐笔重建，不丢', async () => {
+    const trades = tape(TODAY - DAY, TODAY - 1, 60_000)
+    const { feed } = recordedFeed(trades, TODAY - DAY, 0)
+    const bars = feed.getTradeBars!
+    feed.getTradeBars = async (request) => {
+      const found = (await bars(request))!
+      return { ...found, bars: found.bars.map(({ orderSizes: _s, bigOrders: _b, ...bar }) => bar) }
+    }
+    const events = await run(feed, 2, RECORDED)
+    const older = events.filter((event) => event.type === 'older').flatMap((event) => event.bars)
+    expect(older).toEqual(whole(trades, RECORDED))
   })
 
   it('补不回来的一段：说出来，缺了成交的那两根不画，更早的照样接上', async () => {
@@ -463,7 +554,7 @@ describe('数据源自己存着逐笔', () => {
         rest: 'complete',
         gaps: [],
         bars: [...builder.bars],
-        edge: { time: last.time, ids: [last.id] },
+        edge: { time: last.time, ids: [last.id], order: lastOrder(inside) },
       }
     }
     const events: SeriesEvent[] = []
@@ -544,7 +635,7 @@ describe('数据源自己存着逐笔', () => {
       const { start, end = NOW, ms } = request
       const covered = found(start, end)
       const from = covered.from <= start ? start : TODAY + Math.ceil((covered.from - TODAY) / ms) * ms
-      if (from > end) return { ...covered, from, bars: [], edge: { time: end, ids: [] } }
+      if (from > end) return { ...covered, from, bars: [], edge: { time: end, ids: [], order: null } }
       return { ...(await bars({ ...request, start: from }))!, ...covered, from }
     }
     return feed
