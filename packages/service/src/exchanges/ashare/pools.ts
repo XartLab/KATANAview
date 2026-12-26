@@ -247,6 +247,21 @@ export type Pools = {
   derived(dataset: DerivedId, date: string | undefined): Promise<DatasetTable>
 }
 
+/** 存着的一张池子哪里不好：缺几只，或者有重复行（旧版本存下的）。好的没有。 */
+export function poolLack({ source, rows }: DatasetTable): string | undefined {
+  const kept = bySymbol(rows).size
+  return source.incomplete ?? (kept < rows.length ? repeated(kept, rows.length) : undefined)
+}
+
+const repeated = (kept: number, total: number) => `${kept} of ${total} stocks, upstream repeated some rows`
+
+/** 旧存档重取不到了：去掉重复照给，写明。重复一行就是少了一只，所以缺几只是知道的，缺哪几只不知道。 */
+const withoutRepeats = (stored: DatasetTable): DatasetTable => ({
+  ...stored,
+  source: { ...stored.source, incomplete: poolLack(stored) },
+  rows: [...bySymbol(stored.rows).values()],
+})
+
 export type PoolsOptions = {
   url?: string
   now?: () => number
@@ -280,6 +295,13 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
         prevLimitUp: prevLimitUp.rows,
       }
       const tables = [limitUp, broken, limitDown, prevLimitUp]
+      const lacks = tables.flatMap(({ dataset: pool, source }) =>
+        source.incomplete ? [`${pool}: ${source.incomplete}`] : [],
+      )
+      const lacking = (more: readonly string[]) => {
+        const notes = [...lacks, ...more]
+        return notes.length > 0 ? { incomplete: notes.join('; ') } : {}
+      }
       const base = {
         dataset,
         asOf: Math.min(...tables.map((table) => table.asOf)),
@@ -293,7 +315,7 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
           source: {
             provider: 'eastmoney',
             fallback: false,
-            ...(missing.length > 0 ? { incomplete: `Not loaded yet: ${missing.join(', ')}` } : {}),
+            ...lacking(missing.length > 0 ? [`Not loaded yet: ${missing.join(', ')}`] : []),
           },
           rows: cnLadderRows(input, extras),
         }
@@ -304,7 +326,7 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
       const missing = market && 'missing' in market ? market.missing : null
       return {
         ...base,
-        source: { provider: 'eastmoney', fallback: false, ...(missing ? { incomplete: missing } : {}) },
+        source: { provider: 'eastmoney', fallback: false, ...lacking(missing ? [missing] : []) },
         rows: [cnSentimentRow(date, input, { market: ready })],
       }
     },
@@ -315,7 +337,8 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
         pool,
         date,
         () => shared(`${pool}/${date}`, POOLS_REFRESH_SECONDS * 1000, () => fetchPool(pool, date)),
-        (table) => table.source.incomplete === undefined && bySymbol(table.rows).size === table.rows.length,
+        (table) => poolLack(table) === undefined,
+        withoutRepeats,
       )
     },
   }
@@ -359,7 +382,7 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
       source: {
         provider: 'eastmoney',
         fallback: false,
-        ...(rows.size < total ? { incomplete: `${rows.size} of ${total} stocks, upstream repeated some rows` } : {}),
+        ...(rows.size < total ? { incomplete: repeated(rows.size, total) } : {}),
       },
       rows: [...rows.values()],
     }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 每日存档（#447）：存一天读回来一样、坏文件当没有、没定的那天不存；定时：启动只补缺的天、上游没有的那天不再问、别的失败过 30 分钟再试、
 // 09:26 存昨日涨停的竞价快照。数据目录用临时目录，时钟注入。不连外网。
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -10,6 +10,7 @@ import { type DatasetTable } from '@katanaview/market/wire/dataset'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { createArchive } from './archive.ts'
+import { replaceFile } from './replace-file.ts'
 import { AUCTION_KEY, recentTradingDays, startDailyArchive } from './daily.ts'
 import { UpstreamError } from '../http.ts'
 import { isBackground } from '../../priority.ts'
@@ -105,6 +106,68 @@ describe('存档', () => {
     expect(await archive.read('2026-10-22', 'cn.limitUp')).toEqual(good)
   })
 
+  it('存着的那份不好、重新问又失败：给修过的旧存档，不让这一天打不开；给不出修过的才报错', async () => {
+    const archive = createArchive({ now: () => utc('2026-10-22T08:00:00') })
+    const old = table('cn.limitUp', '2026-10-22')
+    await archive.write('2026-10-22', 'cn.limitUp', old)
+    const gone = async (): Promise<DatasetTable> => {
+      throw new UpstreamError('gone')
+    }
+    const mend = (stored: DatasetTable): DatasetTable => ({
+      ...stored,
+      source: { provider: 'test', fallback: false, incomplete: 'mended' },
+    })
+    const ask = (fix?: typeof mend, load = gone) => archive.through('cn.limitUp', '2026-10-22', load, () => false, fix)
+    expect((await ask(mend)).source.incomplete).toBe('mended')
+    expect((await ask(mend)).rows).toEqual(old.rows)
+    // 快过保留期时上游回一张空的：同样不拿它顶。
+    expect((await ask(mend, async () => ({ ...old, rows: [] }))).rows).toEqual(old.rows)
+    await expect(ask()).rejects.toThrow('gone')
+    // 修过的只是这次给的，存档不动。
+    expect(await archive.read('2026-10-22', 'cn.limitUp')).toEqual(old)
+  })
+
+  it('两个进程同时写同一份：各用各的临时文件，不留下来', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'ashare-archive-'))
+    const file = join(folder, 'a.json')
+    const used = new Set<string>()
+    const move = async (from: string, to: string) => (used.add(from), rename(from, to))
+    await Promise.all(Array.from({ length: 8 }, (_, index) => replaceFile(file, String(index), { rename: move })))
+    expect(used.size).toBe(8)
+    expect([...used].every((name) => name.includes(`.${process.pid}.`))).toBe(true)
+    expect(await readdir(folder)).toEqual(['a.json'])
+  })
+
+  it('改名遇上 EPERM（Windows 上有人正开着那个文件）等一下再试；一直不行就报错，临时文件删掉', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'ashare-archive-'))
+    const file = join(folder, 'a.json')
+    let left = 2
+    const move = async (from: string, to: string) => {
+      if (left-- > 0) throw Object.assign(new Error('busy'), { code: 'EPERM' })
+      await rename(from, to)
+    }
+    await replaceFile(file, 'one', { rename: move, sleep: async () => {} })
+    expect(await readFile(file, 'utf8')).toBe('one')
+    left = Infinity
+    await expect(replaceFile(file, 'two', { rename: move, sleep: async () => {} })).rejects.toThrow('busy')
+    expect(await readdir(folder)).toEqual(['a.json'])
+  })
+
+  it('只读的第二个进程：存的只留在自己内存里，不动数据目录', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'ashare-archive-'))
+    const archive = createArchive({ dataDir: folder, now: () => EVENING, writer: Promise.resolve(false) })
+    await archive.write('2026-10-22', 'cn.limitUp', table('cn.limitUp', '2026-10-22'))
+    expect(await archive.read('2026-10-22', 'cn.limitUp')).toEqual(table('cn.limitUp', '2026-10-22'))
+    expect(await readdir(folder)).toEqual([])
+    // 数据目录里已经有的照样读得到。
+    await mkdir(join(folder, 'ashare', 'archive', '2026-10-21'), { recursive: true })
+    await writeFile(
+      join(folder, 'ashare', 'archive', '2026-10-21', 'cn.limitUp.json'),
+      JSON.stringify(table('cn.limitUp', '2026-10-21')),
+    )
+    expect(await archive.read('2026-10-21', 'cn.limitUp')).toEqual(table('cn.limitUp', '2026-10-21'))
+  })
+
   it('给了数据目录：再开一个连接器取同一天，读存档不问上游', async () => {
     folder = await mkdtemp(join(tmpdir(), 'ashare-archive-'))
     const fake = await startFakeAshare({ now: () => EVENING })
@@ -178,6 +241,46 @@ describe('定时存档', () => {
     expect(seen.every(Boolean)).toBe(true)
     // 定时任务之外不是后台。
     expect(isBackground()).toBe(false)
+  })
+
+  it('存着的那份有毛病：趁上游还留着重取覆盖；没修好的过 30 分钟再试，修好就不再问', async () => {
+    const start = utc('2026-10-22T12:00:00')
+    const archive = createArchive({ now: () => start })
+    for (const date of recentTradingDays('2026-10-22'))
+      await archive.write(date, 'cn.limitUp', table('cn.limitUp', date))
+    const bad = { ...table('cn.limitUp', '2026-10-15'), rows: [{ bad: true }] }
+    await archive.write('2026-10-15', 'cn.limitUp', bad)
+    const asked: string[] = []
+    let fixed = false
+    const { clock, set, tick } = manualClock(start)
+    startDailyArchive({
+      clock,
+      archive,
+      jobs: [
+        {
+          key: 'cn.limitUp',
+          lack: (item) => (item.rows[0]?.bad ? 'bad rows' : undefined),
+          load: async (date) => {
+            asked.push(date)
+            if (fixed) await archive.write(date, 'cn.limitUp', table('cn.limitUp', date))
+            return table('cn.limitUp', date)
+          },
+        },
+      ],
+    })
+    await settle()
+    tick()
+    await settle()
+    expect(asked).toEqual(['2026-10-15'])
+    fixed = true
+    set(start + 30 * 60_000)
+    tick()
+    await settle()
+    set(start + 60 * 60_000)
+    tick()
+    await settle()
+    expect(asked).toEqual(['2026-10-15', '2026-10-15'])
+    expect(await archive.read('2026-10-15', 'cn.limitUp')).toEqual(table('cn.limitUp', '2026-10-15'))
   })
 
   it('上游没有这一天（non_trading_day）不再问；别的失败过 30 分钟再试', async () => {

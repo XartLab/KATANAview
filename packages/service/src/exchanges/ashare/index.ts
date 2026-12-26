@@ -147,6 +147,7 @@ import {
   EASTMONEY_TOPIC_URL,
   isDerivedId,
   isPoolId,
+  poolLack,
   POOLS_REFRESH_SECONDS,
   type PoolId,
 } from './pools.ts'
@@ -204,6 +205,8 @@ export type AshareOptions = {
   endpoints?: AshareEndpoints
   /** 服务的数据目录：盘后包存在 ashare/tdx/ 下、每日存档在 ashare/archive/ 下；不给就每次启动重新下载、存档只在内存里。 */
   dataDir?: string
+  /** 这个进程能不能写数据目录（同一个目录开了两个服务时只有一个能写）；不给就是能。 */
+  writer?: Promise<boolean>
   /** 按这个时钟每天定时存档、启动时补齐（daily.ts）；正式运行给墙钟。不给就不定时，只在有人取的时候顺手存。 */
   schedule?: ServiceClock
   /** 历史块缓存（history-store.ts，和币安回放共用一个）：只缓存日线，见 ashareAdapter。不给就每次问上游。 */
@@ -356,7 +359,12 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const eastmoneyF10 = eastmoneyOf('东方财富 F10')
   const financials = createFinancials(eastmoneyF10, { url: endpoints.eastmoneyF10, now: options.now })
   const eastmoney = createEastmoney(eastmoneyQuote, endpoints.eastmoneyKline)
-  const archive = createArchive({ dataDir: options.dataDir, now: options.now, log: options.log })
+  const archive = createArchive({
+    dataDir: options.dataDir,
+    writer: options.writer,
+    now: options.now,
+    log: options.log,
+  })
   // 情绪分的全市场行情（market-input.ts）：后台取，用到的几张表在下面建好之后才会被调到。
   const marketInput = createMarketInput({
     now: options.now,
@@ -420,7 +428,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   })
   if (options.schedule) {
     const poolJobs = (['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const).map(
-      (id: PoolId): DailyJob => ({ key: id, load: (date) => pools.query(id, date) }),
+      (id: PoolId): DailyJob => ({ key: id, load: (date) => pools.query(id, date), lack: poolLack }),
     )
     startDailyArchive({
       clock: options.schedule,
@@ -429,7 +437,13 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         ...poolJobs,
         { key: CN_LIMIT_UP_REASONS.id, load: (date) => reasons.query(date) },
         { key: CN_DRAGON_TIGER.id, load: (date) => dragonTiger.archiveDaily(date) },
-        { key: CN_NEAR_LIMIT.id, load: (date) => nearLimit.query(date), latestOnly: true, urgent: true },
+        {
+          key: CN_NEAR_LIMIT.id,
+          load: (date) => nearLimit.query(date),
+          latestOnly: true,
+          urgent: true,
+          lack: (table) => table.source.incomplete,
+        },
       ],
       auction: (date) => pools.query('cn.prevLimitUp', date),
       auctionSnapshot: async (date, minute) => {

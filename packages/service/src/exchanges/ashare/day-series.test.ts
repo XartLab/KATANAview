@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 日序列存档（#2167）：固定时钟、假上游。不连外网。
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -34,7 +34,7 @@ function manualClock(start: number) {
 function fakeUpstream(clock: ServiceClock) {
   const calls: string[] = []
   let serial = 0
-  const state = { fail: false, asOfOverride: null as number | null, noScore: false }
+  const state = { fail: false, asOfOverride: null as number | null, noScore: false, partial: '' }
   const source: ServedSource = {
     query: async (dataset, params) => {
       calls.push(`${dataset}:${JSON.stringify(params)}`)
@@ -44,7 +44,7 @@ function fakeUpstream(clock: ServiceClock) {
         dataset,
         asOf: state.asOfOverride ?? at(`${new Date(clock.now() + 8 * 3_600_000).toISOString().slice(0, 10)}T15:00:00`),
         availableAt: clock.now(),
-        source: { provider: 'fake', fallback: false },
+        source: { provider: 'fake', fallback: false, ...(state.partial ? { incomplete: state.partial } : {}) },
         rows: [
           {
             serial,
@@ -145,6 +145,38 @@ describe('日序列存档', () => {
     run.set(at(`${THU}T15:40:00`))
     await run.tick()
     expect((await run.store.get(THU, 'cn.sentiment'))?.table.rows[0]!.emotionScore).toBe(55)
+  })
+
+  it('板块排行缺了几个：不存成那天的，按失败记写明缺几个；30 分钟后取全了再存', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    run.state.partial = '809 of 811 boards'
+    await run.tick()
+    for (const key of ['cn.boards.concept', 'cn.boards.industry']) {
+      expect(await run.store.get(THU, key)).toBeNull()
+      const failure = (await run.store.failures()).find((item) => item.date === THU && item.key === key)
+      expect(failure?.reason).toContain('809 of 811 boards')
+    }
+    run.state.partial = ''
+    run.set(at(`${THU}T15:36:00`))
+    await run.tick()
+    expect(await run.store.get(THU, 'cn.boards.concept')).not.toBeNull()
+  })
+
+  it('只读的第二个进程：存的只留在自己内存里，不动数据目录', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'day-series-'))
+    const store = createSeriesStore({ dataDir: folder, writer: Promise.resolve(false) })
+    const table: DatasetTable = {
+      dataset: 'cn.breadth',
+      asOf: 1,
+      availableAt: 1,
+      source: { provider: 'fake', fallback: false },
+      rows: [],
+    }
+    await store.put(THU, 'cn.breadth', { fetchedAt: 1, table })
+    await store.fail({ date: THU, key: 'cn.breadth', at: 1, reason: 'x', attempts: 1 })
+    expect((await store.get(THU, 'cn.breadth'))?.table).toEqual(table)
+    expect(await store.days()).toEqual([THU])
+    expect(await readdir(folder)).toEqual([])
   })
 
   it('按日期取回的记录与当时上游给的逐字段相同；没存过的日期是「没有存档」，不是空表', async () => {
