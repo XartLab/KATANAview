@@ -6,6 +6,7 @@
 // - 品种规格：从数据源的品种目录来，只认允许做回放交易的数据源（replayVenues，开发入口给 sim，正式入口给币安与 OKX）、永续和现货。
 // - 账户行情的价格总线：account.quote.watch 订阅的品种，回放到的逐笔一来就通知。
 
+import type { ManualOrder, ManualVerdict } from '../engines/manual-check.ts'
 import { D, type InstrumentInput } from '@katanaview/ledger'
 import type { RawPrint, ReplayFidelity, ReplayPort } from '@katanaview/execution/venues'
 import { closedBars } from '@katanaview/market/history-replay'
@@ -21,7 +22,11 @@ export type ReplayScope = {
   /** 数据源的能力声明（回放里各类产品的逐笔能取多久，#394）。 */
   sources: { list(): readonly SourceInfo[] }
   /** 外部引擎的桥（有才有）：交易锁锁上时叫它暂停实例、停（#1479）。读的时候才取：范围先建、引擎后挂。 */
-  engine?: { tradeLocked(): Promise<void> }
+  engine?: {
+    tradeLocked(): Promise<void>
+    /** 手动单下单、改单前问引擎（归它管的账户才问，k-atana#3841）。 */
+    checkOrder?(order: ManualOrder): Promise<ManualVerdict>
+  }
 }
 
 /** 品种 id 是「代码.场所」，场所是最后一个点后面的（决策记录 0044）。 */

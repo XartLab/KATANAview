@@ -19,6 +19,7 @@ import {
   createGateway,
   type ExecutionGateway,
   type MarginChange,
+  type OrderRequest,
   type PendingExecution,
   relaxPhase,
   relaxWindow,
@@ -58,7 +59,15 @@ import {
 } from '@katanaview/market/wire/trading'
 import { textOf, type Message } from '@katanaview/market/wire/message'
 import { WireError } from '@katanaview/market/wire/protocol'
-import { createLedger, messageText, type InstrumentInput, type Ledger, type Order } from '@katanaview/ledger'
+import {
+  createLedger,
+  messageText,
+  type Account,
+  type InstrumentInput,
+  type Ledger,
+  type Order,
+} from '@katanaview/ledger'
+import type { ManualOrder } from '../engines/manual-check.ts'
 import type { ExchangeLedgerSink } from '../exchanges/okx/account/ledger-sink.ts'
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
@@ -797,7 +806,90 @@ export function createTrading(options: TradingOptions): Trading {
       return answer
     }
     const handler = writes[op] as (p: unknown) => unknown
+    const refused = await engineRefusal(op, rawParams as Params)
+    if (refused) return refused
     return runWrite(op, rawParams as Params, () => handler(rawParams))
+  }
+
+  /**
+   * 归引擎管的账户，会下单或改单的手动操作先问引擎限额（k-atana#3841）。平仓、全平、止盈止损本来就只减仓，不问。
+   * 同一个 cid 已经办过的不再问，让它回放原结果。
+   */
+  async function engineRefusal(op: TradingRequestOp, params: Params): Promise<TradingResult | null> {
+    if (!scope.engine?.checkOrder || unavailable()) return null
+    if (typeof params.cid !== 'string' || store.intents.get(params.cid)) return null
+    const order = manualOrder(op, params)
+    if (!order) return null
+    const verdict = await scope.engine.checkOrder(order)
+    if (verdict.ok) return null
+    const message: Message = /*i18n*/ {
+      id: 'service.trading.engineRefused',
+      message: '引擎限额不放行：{detail}。要平仓用持仓表的平仓按钮',
+      values: { detail: verdict.message },
+    }
+    emit('reject', { op, code: 'risk', message })
+    return reject('risk', message)
+  }
+
+  /** 这个操作会发给场所的那张单；不下单、不改单，或者找不到账户、订单的（网关自己会拒）是 null。 */
+  function manualOrder(op: TradingRequestOp, params: Params): ManualOrder | null {
+    const accountOf = (id: string) =>
+      (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.id === id)
+    const placed = (request: OrderRequest): ManualOrder | null => {
+      const account = accountOf(request.account)
+      return account
+        ? {
+            account,
+            instrument: request.instrument,
+            side: request.side,
+            qty: request.qty,
+            price: request.price ?? null,
+            stopPrice: request.stopPrice ?? null,
+            reduceOnly: request.reduceOnly === true,
+          }
+        : null
+    }
+    if (op === 'order.place') return placed((params as TradingOpParams<'order.place'>).request)
+    if (op === 'pending.accept') {
+      const item = gate().store.state.pending.find((entry) => entry.id === params.id && entry.state === 'pending')
+      return item?.request ? placed(item.request) : null
+    }
+    if (op === 'order.amend') {
+      const { order: id, patch } = params as TradingOpParams<'order.amend'>
+      const order = (ledger.queryAll({ kind: 'orders' }) as Order[]).find((item) => item.id === id)
+      const account = order && accountOf(order.accountId)
+      if (!order || !account) return null
+      return {
+        account,
+        instrument: order.instrument,
+        side: order.side,
+        qty: patch.qty ?? order.qty,
+        price: patch.price ?? order.price,
+        stopPrice: patch.stopPrice ?? order.stopPrice,
+        reduceOnly: gate().reducing(id, patch.qty ?? order.qty),
+        orderId: id,
+      }
+    }
+    if (op === 'position.reverse') {
+      // 反手里平掉的那一半是减仓，只问反向新开的那一半。
+      const { account: id, instrument } = params as TradingOpParams<'position.reverse'>
+      const account = accountOf(id)
+      const row = (ledger.queryAll({ kind: 'positions', account: id }) as { instrument: string; qty: string }[]).find(
+        (item) => item.instrument === instrument && /[1-9]/.test(item.qty),
+      )
+      if (!account || !row) return null
+      const short = row.qty.startsWith('-')
+      return {
+        account,
+        instrument,
+        side: short ? 'buy' : 'sell',
+        qty: short ? row.qty.slice(1) : row.qty,
+        price: null,
+        stopPrice: null,
+        reduceOnly: false,
+      }
+    }
+    return null
   }
 
   // ---- 流 ----

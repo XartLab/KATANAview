@@ -541,6 +541,8 @@ export function checkEngineSettings(settings: EngineSettings, bundled = false): 
 }
 
 export type EngineConnectionsOptions = {
+  /** 删掉了一个「策略引擎」连接。 */
+  onRemoved?: () => void
   dataDir?: string | undefined
   /** 安装包里引擎目录的路径；默认读环境变量 KATANA_ENGINE_BUNDLE（桌面主进程设的）。 */
   bundle?: string | undefined
@@ -675,6 +677,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
         supervisors.delete(id)
         delete stored[id]
         save()
+        options.onRemoved?.()
       }
       return { status: 200, body: { connections: rows() } }
     },

@@ -4497,6 +4497,17 @@ export function createGateway(deps: GatewayDeps) {
     place,
     amend,
     cancel,
+    /**
+     * 改单改到 qty 是不是还只减仓：下单时带了只减仓（场所单上带着）；出场腿、保护单不加量也算。
+     * 保护单发给场所时不带只减仓，加量要当普通单查。
+     */
+    reducing: (orderId: string, qty: string): boolean => {
+      const order = orderOf(orderId)
+      if (!order) return false
+      if (exitLegOf(order) !== null && !dec(qty).gt(dec(order.qty))) return true
+      const intents = ledger.queryAll({ kind: 'intents', account: order.accountId }) as Intent[]
+      return intents.find((item) => item.id === order.intentId)?.request.reduceOnly === true
+    },
     /** 引擎的委托号对应的台账委托号（只认该实例名下的），给服务回 ack、改单、撤单用。 */
     engineOrderId,
     engineBook,
