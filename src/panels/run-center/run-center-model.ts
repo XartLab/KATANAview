@@ -5,7 +5,7 @@ import { t } from '@lingui/core/macro'
 import type { StrategyRunDraft } from '../kit/host'
 import { checkParams } from '@katanaview/market/wire/engine-params'
 import type { EngineState } from '../../connections/service/engine'
-import { formatDate } from '../../time/format'
+import { formatDate, formatDateTime } from '../../time/format'
 import type { LedState } from '../../ui/Led'
 import { BUDGET_FIELDS, compareDecimal, instanceBudgetSchema } from '@katanaview/market/wire/engine-budget'
 import { ENGINE_CAP_FIELDS, type EngineCapField } from '@katanaview/market/wire/engine'
@@ -21,6 +21,7 @@ import type {
   EngineIntervention,
   EngineOrder,
   EngineSnapshot,
+  EngineDecision,
   EngineStrategy,
 } from '@katanaview/market/wire/engine'
 import type { ParamProperty, ParamsSchema } from '@katanaview/market/wire/engine-params'
@@ -99,6 +100,58 @@ export function workingOrders(snapshot: EngineSnapshot): EngineOrder[] {
 /** 成交，最近的在前。 */
 export function recentFills(snapshot: EngineSnapshot, limit = 50): EngineFill[] {
   return [...snapshot.fills].sort((a, b) => (b.tsEvent ?? 0) - (a.tsEvent ?? 0)).slice(0, limit)
+}
+
+/** 最近一根 K 线为什么下单或没下单，只复述引擎给的数；不认得的原因原样显示代码。 */
+export function decisionText(decision: EngineDecision | null): string {
+  if (decision === null) return t`还没评估过 K 线`
+  const { reason } = decision
+  const or = (value: string | number | undefined) => value ?? '—'
+  const [closes, needed, weight] = [or(decision.closes), or(decision.needed), or(decision.weight)]
+  const [target, held] = [or(decision.target_qty), or(decision.position_qty)]
+  const [close, upper, lower] = [or(decision.close), or(decision.upper), or(decision.lower)]
+  const words: Record<string, () => string> = {
+    signal_flat: () => t`没下单：信号权重 ${weight}，目标仓位 ${target}`,
+    window_short: () => t`没下单：K 线不够，有 ${closes} 根收盘，要 ${needed} 根`,
+    below_min: () => t`没下单：要调的量小于最小下单量（目标 ${target}，现有 ${held}）`,
+    on_target: () => t`没下单：已经在目标仓位（目标 ${target}，现有 ${held}）`,
+    ordered: () => t`已下单（目标 ${target}，下单前 ${held}）`,
+    refused: () => t`没下单：下单被引擎拦下`,
+    daily_loss_lock: () => t`当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线`,
+    warming: () => t`没下单：指标还在预热`,
+    no_breakout: () => t`没下单：没突破，收盘 ${close}，上轨 ${upper}，下轨 ${lower}`,
+    holding: () => t`没下单：已有进行中的计划，不找新的入场`,
+    stale_cancel_pending: () => t`没下单：等旧的挂单撤掉`,
+    entry_submitted: () => t`已发入场单（收盘 ${close}，上轨 ${upper}，下轨 ${lower}）`,
+    entry_refused: () => t`没下单：入场单被拒`,
+    entry_deferred: () => t`没下单：入场推迟`,
+  }
+  return words[reason]?.() ?? reason
+}
+
+/**
+ * 实例卡上的止损和「为什么没下单」：引擎没给就是 null，不推算。
+ * 止损只认场上挂着的那张单：计划里的 stop_price 在只出信号的策略、已平仓的实例上也有，场上并没有单。
+ */
+export function instanceNotes(snapshot: EngineSnapshot, id: string): { stop: string | null; why: string | null } {
+  const strategy = snapshot.strategies.find((row) => row.strategyId === id)
+  const stopOrder = snapshot.orders.find(
+    (order) => order.strategyId === id && order.role === 'stop' && isWorking(order),
+  )
+  const stopPrice = stopOrder ? (stopOrder.triggerPrice ?? stopOrder.price) : null
+  const held = snapshot.positions.some((position) => position.strategyId === id && Number(position.quantity) !== 0)
+  const decision = strategy?.decision
+  const bar = decision ? `${formatDateTime(decision.bar_ts, 'utc')} UTC · ` : ''
+  return {
+    stop: stopOrder
+      ? stopPrice
+        ? t`止损价 ${stopPrice}`
+        : t`止损单挂在场上`
+      : held
+        ? t`这笔持仓场上没有止损单`
+        : null,
+    why: decision === undefined ? null : `${bar}${decisionText(decision)}`,
+  }
 }
 
 /** 只看一个实例：计划、订单、成交、仓位按 strategy_id（引擎里就是实例号）筛；null 是全部。 */
@@ -316,11 +369,14 @@ export const instanceLed = (state: EngineInstanceState): LedState =>
         ? 'off'
         : 'danger'
 
+/** 实例菜单里的指令；认领仓位的两条只回答引擎问的那笔仓，不进菜单。 */
+export type InstanceAction = EngineInstanceCommand
+
 /**
  * 每个状态下能发哪些指令（docs/architecture/trading/engines.md 桥 v2 的迁移表，界面只给合法的；
  * 引擎自己也会拒非法迁移）。风控暂停只由服务切进去，指令切不进，但能从它恢复或停止。
  */
-const LEGAL: Record<EngineInstanceCommand, readonly EngineInstanceState[]> = {
+const LEGAL: Record<InstanceAction, readonly EngineInstanceState[]> = {
   pause: ['running', 'entries_stopped'],
   stop_entries: ['running'],
   resume: ['paused', 'entries_stopped', 'risk_paused'],
@@ -328,12 +384,12 @@ const LEGAL: Record<EngineInstanceCommand, readonly EngineInstanceState[]> = {
   // 删：只删停了的（从面板挂上的；配置文件里的由引擎拒并写明去改配置）
   remove: ['stopped', 'error'],
 }
-const ORDER: readonly EngineInstanceCommand[] = ['pause', 'stop_entries', 'resume', 'stop', 'remove']
+const ORDER: readonly InstanceAction[] = ['pause', 'stop_entries', 'resume', 'stop', 'remove']
 
-export const instanceActions = (state: EngineInstanceState): EngineInstanceCommand[] =>
+export const instanceActions = (state: EngineInstanceState): InstanceAction[] =>
   ORDER.filter((command) => LEGAL[command].includes(state))
 
-export function instanceActionName(command: EngineInstanceCommand): string {
+export function instanceActionName(command: InstanceAction): string {
   switch (command) {
     case 'pause':
       return t`暂停`
@@ -470,7 +526,7 @@ function paramErrorText(text: string): string {
 }
 
 /** 指令对话框里的一句话：这个指令会让实例怎样。 */
-export function instanceCommandHint(command: EngineInstanceCommand, id: string): string {
+export function instanceCommandHint(command: InstanceAction, id: string): string {
   switch (command) {
     case 'pause':
       return t`实例 ${id} 不再下新单，撤掉没成交的入场单；止损和止盈留着。`

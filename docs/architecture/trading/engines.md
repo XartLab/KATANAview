@@ -102,7 +102,7 @@
     `create` 转发前服务按最近一次 catalog 查一遍（`checkCreate`：能挂、实例名、品种在节点的品种里、账户、参数合 schema），不过回 `{ ok: false, error: 'invalid', fields, message }`，按字段写在表单里；过了才发给引擎，等回执 15 秒（引擎在节点线程里建策略、读品种主表）。带了额度就当新增存下（立刻生效）；删实例连额度一起删。
   - 界面：品种先取联动组里图表的品种（只在引擎给的 OKX 品种里对，不跨交易所猜），参数只发改过的；新实例的行进场时轻落一下。
   - 从回测启动（#3198）：版本以 catalog 回答为准，界面不写死。清单里没有、挂不了、参数不认，三种都不启动并写下一步；引擎多了参数、改了策略说明或参数的标题、单位、说明，列出差别，勾选后才发 `instance.create`；只是版本号不同就提一句，不用勾。
-    回测脚本是照引擎规则另写的，一致性靠 `src/panels/backtest/tsmom-engine.json` 守：引擎源码逐根算出的仓位，单测拿它对界面的脚本。k-atana 改了 `crypto_tsmom` 就跑 `python scripts/tsmom_engine_golden.py --repo <k-atana 目录>`：说「规则没变」就不用动（想更新版本号加 `--write`）；说变了就先改脚本，再 `--write`。
+    回测脚本是照引擎规则另写的，一致性靠 `src/panels/backtest/tsmom-engine.json` 守：引擎源码逐根算出的仓位，默认参数和几组调过的都有，单测拿它对界面的脚本。k-atana 改了 `crypto_tsmom` 就跑 `python scripts/tsmom_engine_golden.py --repo <k-atana 目录>`：说「规则没变」就不用动（想更新版本号加 `--write`）；说变了就先改脚本，再 `--write`。
     版本号不当规则变没变的依据：k-atana#3775 起它是代码指纹，算的是策略目录全部 `.py`、`strategy.toml`（不含 `[gate]`）和 12 个共用引擎模块，2026-12-24 到 12-25 两天在 dev 上出过 23 个不同的值，跑出来的仓位头尾一样。
     取舍：引擎只改代码、不改说明和参数的规则变动，启动窗口只会写「还没逐根对过」，拦不住，要靠上面这条命令发现。要在启动时就拦住，得让 k-atana 另报一个只算信号和定仓的规则版本。
   - 限制：品种要有行情才能挂：sandbox 加没订阅过的品种会重起只读行情的 uta（撮合在本机，不碰挂单）；okx-demo / okx-live 的 uta 同时管下单连接，只许挂启动时订阅过的品种（引擎配置 `universe` 预先写上），否则回「写进 universe 再重启一次」。sandbox 的模拟账户把成交记在文件里，重启后经启动对账恢复仓位与余额，台账不再标「与交易所不符」（删 `<state>/engine/sandbox/sim-state.json` 重置）。参数的标签、单位、说明来自引擎配置类字段上的 `param(标题, 单位, 说明)`（schema 的 `title`、`unit`、`description`），没写标题的参数露出键名。
