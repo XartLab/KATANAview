@@ -310,7 +310,7 @@ msgstr "Judged by the local service; fires even when the page is closed."
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "盘中没在看"
-msgstr "Not watching intrabar"
+msgstr "Not watching"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "看全部"

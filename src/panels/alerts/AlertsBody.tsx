@@ -275,8 +275,8 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
           title: alert.note || t({ message: `点一下看图 ${alert.symbol}，双击编辑`, context: 'tooltip' }),
         })}
         layout={[
-          { id: 'status', label: t`状态`, width: 110, visible: true },
-          { id: 'symbol', label: t`品种`, width: 190, visible: true },
+          { id: 'status', label: t`状态`, width: 148, visible: true },
+          { id: 'symbol', label: t`品种`, width: 152, visible: true },
           { id: 'condition', label: t({ message: '条件', context: '列头' }), width: 240, visible: true },
           { id: 'expiry', label: t`到期`, width: 140, visible: true },
           { id: 'created', label: t({ message: '创建', context: '列头' }), width: 140, visible: true },
