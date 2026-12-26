@@ -189,12 +189,26 @@ describe('取数', () => {
     expect(fenbu()).toHaveLength(1)
   })
 
-  it('家数那一半取不到，整张表就是失败，不回只有分布的半张；失败的不留，下一次重取', async () => {
+  it('三个综指的家数取不到：家数由分布加出来，成交额空着并写明不全；格式变了一样', async () => {
     fake = await startFakeAshare({ now: () => EVENING })
     const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
     fake.fail('emulist', 500)
+    const table = await source.query!('cn.breadth', {}, signal)
+    const row = table.rows[0]!
+    const sum = (...bins: string[]) => bins.reduce((total, bin) => total + Number(row[bin]), 0)
+    expect(row.rising).toBe(sum('limitUp', 'upOver7', 'up5To7', 'up3To5', 'up0To3'))
+    expect(row.falling).toBe(sum('limitDown', 'downOver7', 'down5To7', 'down3To5', 'down0To3'))
+    expect(row.unchanged).toBe(row.flat)
+    expect(row.amount).toBeNull()
+    expect(table.source.incomplete).toContain('没有成交额')
+  })
+
+  it('分布那一半取不到就是失败；失败的不留，下一次重取', async () => {
+    fake = await startFakeAshare({ now: () => EVENING })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+    fake.fail('emtopic', 500)
     expect((await reasonOf(source.query!('cn.breadth', {}, signal))).code).toBe('source_error')
-    fake.fail('emulist', null)
+    fake.fail('emtopic', null)
     expect((await source.query!('cn.breadth', {}, signal)).rows).toHaveLength(1)
   })
 })

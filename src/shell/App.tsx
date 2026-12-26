@@ -56,6 +56,7 @@ import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
 import { WorkspaceTour } from './workspace/WorkspaceTour'
 import { InspectContextMenu } from './menus/InspectContextMenu'
+import { DayBoardButton } from './menus/DayBoardButton'
 import { PinnedTools } from './menus/PinnedTools'
 import { LocalServiceStatus } from './connections/LocalServiceStatus'
 import { PreferredVenues } from '../connections/connect/connection-capabilities'
@@ -561,6 +562,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             opener={quickOpener}
           />
         </nav>
+        <DayBoardButton controller={controller} workspaceId={workspaceId} onGo={go} />
         <PinnedTools
           pinned={workspace.pinned}
           onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}

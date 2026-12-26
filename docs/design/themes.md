@@ -8,7 +8,7 @@ Paper（浅色）还没做。切换在「设置 › 外观」，跟账户走（�
 ## 怎么切，切的是什么
 
 - 根节点 `data-theme="console|graphite"`；`data-transparency="reduced"` 表示玻璃退成实色（设置里的「减少透明度」或系统的 `prefers-reduced-transparency`，任一开着）。
-- 根节点 `data-updown="intl|cn"`：涨跌颜色（#456，决策记录 0019），`cn` 下 `tokens.css` 互换 `pnl-up/pnl-down`、面积版与发散色阶的深浅档（KatanaUI `packages/tokens/scripts/sync-tokens.mjs` 的 `UPDOWN_SWAPS`）；表示涨跌、买卖的 CSS 读 `--pnl-*`，不读 `--signal-green/red`（错误色，不换），`src/styles/appearance.test.ts` 扫。
+- 根节点 `data-updown="intl|cn"`：涨跌颜色（#456，决策记录 0019；没选过时根节点是 `intl`，A 股看板给自己那一块写 `cn`），`cn` 下 `tokens.css` 互换 `pnl-up/pnl-down`、面积版与发散色阶的深浅档（KatanaUI `packages/tokens/scripts/sync-tokens.mjs` 的 `UPDOWN_SWAPS`）；表示涨跌、买卖的 CSS 读 `--pnl-*`，不读 `--signal-green/red`（错误色，不换），`src/styles/appearance.test.ts` 扫。
 - 颜色、圆角、玻璃都是 `@katana-ui/tokens` 的 `tokens.json` 生成的 CSS 变量（`@katana-ui/tokens/tokens.css`）。**切换只换变量**：组件不重排、不重建。
 - 画在画布上的图表读不到变量的变化：它订阅 `useThemeRevision()`，主题变了再读一遍变量、`applyOptions`，**引擎和画布元素还是原来那个**
   （`e2e/theme.spec.ts` 里 `theme-switch` 给画布元素打记号，切完记号还在）。画在 Worker 里的面板同理，下一帧重读。

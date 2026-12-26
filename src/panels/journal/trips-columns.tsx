@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
-  formatAmount,
   formatAvgPrice,
+  formatQty,
   formatSignedMoney,
   type InstrumentSpec,
   type PlacesOf,
@@ -16,7 +16,7 @@ import { formatDateTimeOrDash, formatDuration, pnlClass } from '../ledger-tables
 import { ExcursionCell } from './ExcursionCell'
 import { playbookLabel } from '../ledger-tables/PlaybookCell'
 import { excursionPlain, type ExcursionKind, type ExcursionState } from './trip-excursion-view'
-import { tripMistakeNames, tripStatusText, type TripRow } from './trips-view'
+import { feesText, tripMistakeNames, tripStatusText, type TripRow } from './trips-view'
 
 // 「交易」页的列（#575）：一笔一行。列 id 加 trips- 前缀（同一个面板里几张表的列 id 不能重）。
 // 列的取舍照 ATAS X Trading Journal 的 Journal 页（2026-10-11 实测，#232）再加复盘的三列（是否复盘、剧本、错误类型，#390）。
@@ -76,6 +76,13 @@ export function tripsColumns(input: {
       tone: (row) => (row.direction === 'long' ? 'up' : 'down'),
     },
     {
+      id: 'trips-qty',
+      kind: 'number',
+      text: (row) => formatQty(row.qty, places(row.instrument).qty),
+      sort: (row) => row.qty,
+      title: () => t`这一笔持仓量最大的时候（分批开、加仓的看总量）`,
+    },
+    {
       id: 'trips-open',
       kind: 'time',
       text: (row) => formatDateTimeOrDash(row.openTime),
@@ -116,15 +123,16 @@ export function tripsColumns(input: {
       tone: (row) => toneOf(row.net),
       title: (row) =>
         row.status === 'open'
-          ? t`进行中：只含已经平掉的部分（${row.pnlCurrency}，盈亏减同币种手续费）`
+          ? t`进行中：只含已经平掉的部分（${row.pnlCurrency}，盈亏减这部分分摊的同币种手续费）`
           : t`盈亏减同币种手续费（${row.pnlCurrency}）`,
     },
     excursionColumn('mfe'),
     excursionColumn('mae'),
     {
       id: 'trips-fees',
-      text: (row) =>
-        row.fees.length ? row.fees.map((fee) => `${formatAmount(fee.amount)} ${fee.currency}`).join(', ') : '—',
+      text: (row) => feesText(row.fees),
+      title: (row) =>
+        row.status === 'open' ? t`到现在一共花的手续费，其中已平部分分摊 ${feesText(row.closedFees)}` : undefined,
     },
     { id: 'trips-status', text: tripStatusText, tone: (row) => (row.status === 'open' ? 'muted' : undefined) },
     {

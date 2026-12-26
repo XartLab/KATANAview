@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**One click to the A-share day board.** A button in the top bar opens it, or switches to it when it is already open. It lands on the page for the current Beijing time until you pick a page yourself. (#3124)'
+time: 2026-12-26T09:35:00.0000000+08:00

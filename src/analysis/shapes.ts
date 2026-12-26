@@ -86,6 +86,10 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   TurnoverForecast: ['series'],
   // 封板盘口（#2768）：只认 cn.seals 的列，同上不进「换个画法」的候选。
   SealBook: ['table'],
+  // 「盘前盘中盘后」照样例加的三格（#3124）：只认各自那几张表的列，同上。
+  DeskFocus: ['table'],
+  PrevSealed: ['table'],
+  RecapHead: ['table'],
   // 情绪走势（#2703）：逐日序列加某天的明细两张表、叠指数日 K，同上不进「换个画法」的候选。
   EmotionCurves: ['series'],
   // A 股事件日历（#2699）：周视图、列表、读数都在件里，只认 cn.events 的列，同上不进「换个画法」的候选。

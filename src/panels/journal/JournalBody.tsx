@@ -352,6 +352,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
           review={data.reviews.find((item) => item.id === tripId)}
           reviews={data.reviews}
           trades={data.trades}
+          cashflows={data.cashflows}
           accounts={data.accounts}
           playbooks={data.playbooks}
           tags={data.tags}

@@ -25,6 +25,7 @@ describe('待接清单空了以后', () => {
       'cn-overseas',
       'cn-us-themes',
       'cn-indices',
+      'cn-fear-greed',
     ])
     expect(board.BUILT_IN_BOARDS.map((item) => item.id)).toContain('cn-funds')
     for (const item of board.AUTHORED_BOARDS) expect(item.waiting).toEqual([])

@@ -78,6 +78,15 @@ export function parseFenbu(date: string, payload: unknown): FenbuResult {
   return { kind: 'bins', bins }
 }
 
+/** 十一档加成上涨 / 平盘 / 下跌家数。 */
+export function countsOf(bins: Record<CnBreadthBin, number>): { rising: number; unchanged: number; falling: number } {
+  return {
+    rising: bins.limitUp + bins.upOver7 + bins.up5To7 + bins.up3To5 + bins.up0To3,
+    unchanged: bins.flat,
+    falling: bins.limitDown + bins.downOver7 + bins.down5To7 + bins.down3To5 + bins.down0To3,
+  }
+}
+
 /** 三个综指的上涨 / 平盘 / 下跌家数与成交额，合起来；三个缺一个就是失败（家数少一个交易所会误导）。 */
 export function parseUlist(payload: unknown): { rising: number; unchanged: number; falling: number; amount: number } {
   const data = pushData('ulist.np', payload)
@@ -129,18 +138,27 @@ export function createBreadth(providers: BreadthProviders, options: BreadthOptio
     )
     if (fenbu.kind === 'otherDay')
       throw new PoolUnavailableError('not_ready', `东方财富的涨跌分布还是 ${fenbu.qdate} 的，${date} 的还没有`)
+    // 三个综指的家数取不到（push2delay 2026-12-26 整天回 502）：家数改由同一张分布加出来，成交额那一列空着，写明不全。
     const counts = await get(
       providers.counts,
       `${ulistUrl}?${new URLSearchParams({ fltt: '2', secids: BREADTH_SECIDS, fields: 'f12,f104,f105,f106,f6' }).toString()}`,
       parseUlist,
-    )
+    ).catch((error: unknown) => {
+      if (!(error instanceof UpstreamError)) throw error
+      return { ...countsOf(fenbu.bins), amount: null }
+    })
     // 同涨停四池：收盘后描述的是那天 15:00，盘中是此刻。
     const asOf = Math.min(now(), closeOf(date))
     return {
       dataset: CN_BREADTH.id,
       asOf,
       availableAt: asOf,
-      source: { provider: 'eastmoney', fallback: false },
+      source: {
+        provider: 'eastmoney',
+        fallback: false,
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 服务的原话，界面原样写在格头的说明里
+        ...(counts.amount === null ? { incomplete: '三个综指的家数取不到，家数由涨跌分布加出来，没有成交额' } : {}),
+      },
       rows: [{ date, ...fenbu.bins, ...counts }],
     }
   }

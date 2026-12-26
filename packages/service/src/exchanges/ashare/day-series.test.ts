@@ -161,6 +161,22 @@ describe('日序列存档', () => {
     expect(await run.store.get(THU, 'cn.snapshot')).not.toBeNull()
   })
 
+  it('涨跌家数缺成交额的那张（breadth.ts）：定时取的、收盘后顺手看的都不存，取全了再存', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    run.state.partial = '没有成交额'
+    await run.tick()
+    expect(await run.store.get(THU, 'cn.breadth')).toBeNull()
+    const failure = (await run.store.failures()).find((item) => item.date === THU && item.key === 'cn.breadth')
+    expect(failure?.reason).toContain('没有成交额')
+    run.set(at(`${THU}T15:20:00`))
+    await run.source.query!('cn.breadth', { date: THU }, signal)
+    expect(await run.store.get(THU, 'cn.breadth')).toBeNull()
+    run.state.partial = ''
+    await run.source.query!('cn.breadth', { date: THU }, signal)
+    expect((await run.store.get(THU, 'cn.breadth'))?.table.source.incomplete).toBeUndefined()
+    expect(await run.store.get(THU, 'cn.breadth')).not.toBeNull()
+  })
+
   it('板块排行、全市场快照缺了几个：不存成那天的，按失败记写明缺几个；30 分钟后取全了再存', async () => {
     const run = setup(`${THU}T15:05:00`)
     run.state.partial = '809 of 811 boards'

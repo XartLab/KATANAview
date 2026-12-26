@@ -111,7 +111,7 @@ export const CN_BOARD_ROTATION: DatasetDefinition<typeof cnBoardDayParams> = {
  */
 export const CN_BOARD_INTRADAY_RANK: DatasetDefinition<typeof cnBoardDayParams> = {
   id: 'cn.boardIntradayRank',
-  name: 'Sector intraday ranking',
+  name: 'Intraday sector ranking',
   shape: 'table',
   params: cnBoardDayParams,
   fields: [
