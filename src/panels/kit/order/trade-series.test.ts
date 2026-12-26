@@ -485,9 +485,32 @@ describe('数据源自己存着逐笔', () => {
     const bars = events.filter((event) => event.type === 'bars').map((event) => event.bars)
     expect(bars.length).toBe(2)
     expect(bars[0]).toEqual([])
+    // 现在这一根都还不全：不说补到了哪一刻。
+    expect(events.find((event) => event.type === 'coverage')!.coverage).toMatchObject({ from: null, filling: true })
     const first = events.findIndex((event) => event.type === 'older')
     expect(first).toBeLessThan(events.findLastIndex((event) => event.type === 'bars'))
     expect(bars[1]).toEqual(whole(trades, RECORDED))
+  })
+
+  it('已经出图以后取更早的失败：接着重试，不把图停掉；一直不行就留着已有的、说原因', async () => {
+    const trades = tape(TODAY - DAY, NOW, 5_000)
+    for (const failures of [3, Infinity]) {
+      const { feed } = recordedFeed(trades, TODAY - DAY, 0)
+      const bars = feed.getTradeBars!
+      let asked = 0
+      feed.getTradeBars = async (request) => {
+        asked += 1
+        if (asked > 1 && asked <= 1 + failures) throw new Error('服务断了')
+        return bars(request)
+      }
+      const events = await run(feed, 2, RECORDED)
+      expect(events.some((event) => event.type === 'error')).toBe(false)
+      const last = events.at(-1)!
+      if (failures === 3) {
+        expect(last).toEqual({ type: 'done' })
+        expect(events.some((event) => event.type === 'older')).toBe(true)
+      } else expect(last).toMatchObject({ type: 'done', message: { id: 'flow.olderFailed' } })
+    }
   })
 
   it('别的柱：先从补到的那一刻建起来，补到 0 点后整份重建，跟一次建全的一样', async () => {

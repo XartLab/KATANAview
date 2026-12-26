@@ -7,6 +7,7 @@ import {
   type Trade,
   type TradeBarRule,
   type TradeBars,
+  type RecordedBars,
   type TradeCoverage,
 } from '@katanaview/chart'
 import type { PackageMessage } from '../../../i18n/translate-message'
@@ -38,6 +39,8 @@ export const MAX_BARS_PER_DAY = 20_000
 export const MAX_TRADE_BARS = 100_000
 /** 数据源还在往回补逐笔时，隔多久问一次又补到哪儿了：OKX 按限频一秒约 900 笔，3 秒够补出 BTC 永续几十秒到一分钟的成交。 */
 const FILL_POLL_MS = 3_000
+/** 图已经出了、取更早的失败时重试几次：每 3 秒一次共一分钟，本机服务重启（实测 8 秒内）等得过来。 */
+const RECORD_RETRIES = 20
 /** 连续算多久让一下，好处理关闭这类消息（毫秒）。 */
 const SLICE_MS = 50
 
@@ -326,9 +329,9 @@ function openOnce(
     ready()
     let shown = first.from
     let found: TradeCoverage = first
-    report(shown, found)
-    /** 从现在往回不缺的到哪儿（跳过一段以后就停在那一段上面）。 */
-    let contiguous = shown
+    /** 从现在往回不缺的到哪儿（跳过一段以后就停在那一段上面）；现在这一根都还不全就是 null。 */
+    let contiguous = first.bars.length === 0 && first.rest === 'filling' ? null : shown
+    report(contiguous, found)
     const floor = start - (options.days - 1) * DAY
     /** 还没出的那一段的末尾（不含）；一次最多要一个 UTC 日。 */
     let head = found.rest === 'complete' ? start : first.from
@@ -371,14 +374,30 @@ function openOnce(
       if (signal.aborted || head <= floor) break
       const from = Math.max(floor, Math.floor((head - 1) / DAY) * DAY)
       emit({ type: 'building', day: Math.max(1, Math.round((start - from) / DAY)), done: 0 })
-      const next = await ask(from, head - 1)
+      let next: RecordedBars | null = null
+      for (let failures = 0; ; failures++) {
+        try {
+          next = await ask(from, head - 1)
+          break
+        } catch (error) {
+          if (signal.aborted) return true
+          // 图已经出了：服务断一下就歇一会儿再取；一直取不到才停下说原因，已有的柱与实时照常。
+          if (failures >= RECORD_RETRIES) {
+            emit({ type: 'done', message: olderFailed(Math.max(1, Math.round((start - from) / DAY)), error, rule) })
+            return true
+          }
+          await env.wait(FILL_POLL_MS, signal)
+          if (signal.aborted) return true
+        }
+      }
       if (!next || signal.aborted) break
       if (next.bars.length > 0) emit({ type: 'older', bars: next.bars })
       shown = next.from
       if (next.from < head) head = next.from
       if (next.rest === 'complete') head = from
       found = next
-      report(hole ? contiguous : (contiguous = shown), found)
+      if (!hole && since === null) contiguous = shown
+      report(contiguous, found)
     }
     if (signal.aborted) return true
     emit({ type: 'done' })
@@ -455,11 +474,7 @@ function openOnce(
         if (signal.aborted) return
         emit({
           type: 'done',
-          message: /*i18n*/ {
-            id: 'flow.olderFailed',
-            message: '{day} 天前的柱没建出来：{reason}',
-            values: { day, reason: reason(error, rule) },
-          },
+          message: olderFailed(day, error, rule),
         })
         return
       }
@@ -470,6 +485,14 @@ function openOnce(
   })()
 
   return stop
+}
+
+const olderFailed = (day: number, error: unknown, rule: TradeBarRule): PackageMessage => {
+  return /*i18n*/ {
+    id: 'flow.olderFailed',
+    message: '{day} 天前的柱没建出来：{reason}',
+    values: { day, reason: reason(error, rule) },
+  }
 }
 
 function reason(error: unknown, rule?: TradeBarRule): PackageMessage | string {

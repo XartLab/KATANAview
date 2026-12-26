@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Footprint, CVD, volume profile, All Prices and Market Stats open with real history on OKX perpetuals.** While the local service runs it now records every public trade of the perpetuals you pick (BTC, ETH and SOL by default) and fills older history in the background within the exchange's rate limit. Charts show what is stored right away and say how far back it reaches; a stretch being filled is left blank until it is ready, and one the exchange no longer has is marked as missing instead of being drawn as continuous. Settings › Replay › Trade archive shows the space used and lets you change the symbols, the days kept (30 by default) and the size limit (3 GB by default, oldest day deleted first)."
+time: 2026-12-26T03:30:00Z

@@ -4,7 +4,7 @@ import { z } from 'zod'
 // 逐笔存档（#1786）的线上约定：设置与现状（tradeArchive.get / tradeArchive.set）。足迹柱的编码在 recorded-bars.ts。
 // 纯类型与校验，不碰 Node 与 DOM（依赖规则 market-wire-pure）。
 
-/** 容量上限的下限（字节）：要装得下当天正在录的，不然删旧的也腾不出地方。默认三个品种一天约 0.1 GB（trade-settings.ts 的实测），取 1 GB。 */
+/** 容量上限的下限（字节）：要装得下当天正在录的，不然删旧的也腾不出地方。默认三个品种一天约 0.03 GB（trade-settings.ts 的实测），取 1 GB 够再录几十个。 */
 export const TRADE_CAP_MIN = 1_000_000_000
 /** 保留天数的上限：OKX 的历史逐笔只给最近 3 个月（adapter.ts 的 HISTORY_TRADES_WINDOW_MS），再长补不到。 */
 export const TRADE_DAYS_MAX = 89
