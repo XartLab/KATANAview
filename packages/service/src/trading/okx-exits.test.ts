@@ -156,12 +156,27 @@ describe('平仓、反手有了成交才撤止损', () => {
     await long(t)
     const [closed, loose] = await Promise.all([
       t.send('position.close', target(t)),
-      t.place({ side: 'sell', type: 'stop', qty: '0.01', stopPrice: '55000', comment: '保护单：止损' }),
+      // 比仓位大：不超过仓位的条件单网关会自己带上只减仓（#1991）
+      t.place({ side: 'sell', type: 'stop', qty: '0.02', stopPrice: '55000', comment: '保护单：止损' }),
     ])
     expect([closed.ok, loose.ok]).toEqual([true, true])
     await until(() => (orderOf(t, loose.id)?.cancelFailed ?? '') !== '', '记下提醒')
-    expect(orderOf(t, loose.id)).toMatchObject({ state: 'working', side: 'sell', qty: '0.01', stopPrice: '55000' })
+    expect(orderOf(t, loose.id)).toMatchObject({ state: 'working', side: 'sell', qty: '0.02', stopPrice: '55000' })
     expect(orderOf(t, loose.id)?.exit).toBeUndefined()
+  })
+
+  it('锁着（急停）时没点平仓、仓位没了：止损不自动撤，解锁以后再收', async () => {
+    const t = await start()
+    const sl = await long(t)
+    await t.send('lock.set', { locked: true })
+    expect((await t.place({ side: 'sell', type: 'market', qty: '0.01', reduceOnly: true })).ok).toBe(true)
+    await until(() => t.trades().length === 2, '平掉')
+    await quiet()
+    expect(posts(t.okx, CANCEL_ALGO)).toEqual([])
+    expect(orderOf(t, sl)?.state).toBe('working')
+    await t.send('lock.set', { locked: false })
+    await t.place({ side: 'buy', type: 'limit', qty: '0.01', price: '50000' })
+    await until(() => orderOf(t, sl)?.state === 'canceled', '解锁后收掉')
   })
 
   it('平掉以后残留的单撤不掉：每一张都记下原因', async () => {

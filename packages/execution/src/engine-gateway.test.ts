@@ -12,7 +12,7 @@ import { T0, why } from '@katanaview/ledger/testing'
 import type { EngineCall } from './engine-intake.ts'
 import { createGateway } from './gateway.ts'
 import { createFakeReplayPort, createVenueSpy, rawPrint } from './test-port.ts'
-import type { GatewayResult, OrderRequest } from './types.ts'
+import type { GatewayResult, OrderRequest, Venue } from './types.ts'
 
 // 引擎的下单意图经网关（#1490，ADR 0042 第 1 条）：by 是 'engine'，必须带实例；交易锁 → 账户限额 → 实例额度与状态；
 // 台账里每张单记着是哪个实例下的（意图的策略编号）。回放用测试自己放的逐笔成交；手算的结果写在用例注释里。
@@ -23,7 +23,7 @@ const SPECS: Record<string, InstrumentInput> = {
 }
 const START = T0 + 1000
 
-async function setup() {
+async function setup(decorate: (venue: Venue) => Venue = (venue) => venue) {
   let counter = 0
   const ledger = createLedger({
     open: () => Promise.resolve(createMemoryPort()),
@@ -46,7 +46,7 @@ async function setup() {
     specFor: (ref) => SPECS[ref] ?? null,
     newId: () => `g${++ids}x${Math.random().toString(16).slice(2, 10)}`,
     riskPollMs: 0,
-    decorateVenue: spy.decorate,
+    decorateVenue: (venue) => spy.decorate(decorate(venue)),
   })
   fake.start(1, START)
   const opened = gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP, initialCash: '100000' })
@@ -227,6 +227,39 @@ describe('实例状态', () => {
     expect(failure(gateway.place(req(account, 'buy', '1'), 'engine', call({ reduceOnly: true })))).toMatchObject({
       rule: 'reduce_only',
     })
+  })
+})
+
+describe('声明只减仓的单（#1991）', () => {
+  /** 多 2，实例挂一张只减仓的止损 2（触发 95）。 */
+  async function guarded(decorate?: (venue: Venue) => Venue) {
+    const env = await setup(decorate)
+    env.gateway.place(req(env.account, 'buy', '2'), 'engine', call())
+    env.fake.feed(PERP, [rawPrint(START + 2, 100, 100)])
+    const placed = env.gateway.place(
+      req(env.account, 'sell', '2', { type: 'stop', stopPrice: '95' }),
+      'engine',
+      call({ reduceOnly: true }),
+    )
+    if (!placed.ok) throw new Error(why(placed))
+    return { ...env, stop: placed.id! }
+  }
+
+  it('标记交给场所：人先平掉仓位，止损再触发也不会反向开仓', async () => {
+    const { gateway, account, ledger, fake, spy, stop } = await guarded()
+    expect(spy.calls.submit.at(-1)).toMatchObject({ id: stop, reduceOnly: true })
+    expect(spy.calls.submit[0]).not.toHaveProperty('reduceOnly')
+    expect(gateway.protection(stop)).toEqual({ reduceOnly: true })
+    gateway.place(req(account, 'sell', '2'), 'ui')
+    fake.feed(PERP, [rawPrint(START + 3, 100, 100)])
+    fake.feed(PERP, [rawPrint(START + 4, 94, 100)])
+    const net = ledger.derive().positions(account)
+    expect(net.filter((row) => Number(row.qty) !== 0)).toEqual([])
+  })
+
+  it('场所传不了只减仓：留着这张单，但不说它只减仓', async () => {
+    const { gateway, stop } = await guarded((venue) => ({ ...venue, reduceOnly: false }))
+    expect(gateway.protection(stop)).toEqual({ reduceOnly: false })
   })
 })
 

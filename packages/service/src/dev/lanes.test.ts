@@ -117,6 +117,7 @@ describe('只给 K 线的车道（#970）', () => {
     expect(source.feed?.subscribeDepth).toBeUndefined()
     expect(source.feed?.getTrades).toBeUndefined()
     expect((await control(port, 'POST', '/__test/lanes', { barsOnly: 'yes' })).status).toBe(400)
+    expect((await control(port, 'POST', '/__test/lanes', { fullMarket: 'yes' })).status).toBe(400)
   })
 })
 

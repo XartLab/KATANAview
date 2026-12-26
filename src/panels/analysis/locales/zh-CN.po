@@ -760,10 +760,6 @@ msgid "取最近多少根 K 线来算"
 msgstr "取最近多少根 K 线来算"
 
 #: src/panels/analysis/BoardTile.tsx
-msgid "取完自动显示"
-msgstr "取完自动显示"
-
-#: src/panels/analysis/BoardTile.tsx
 msgid "取数中"
 msgstr "取数中"
 
@@ -1978,6 +1974,10 @@ msgstr "还原「{name}」"
 #: src/panels/analysis/WebPageBar.tsx
 msgid "还原到 100%"
 msgstr "还原到 100%"
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "还在取，取完自动显示"
+msgstr "还在取，取完自动显示"
 
 #: src/panels/analysis/TileInfo.tsx
 msgid "还没取到"

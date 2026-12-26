@@ -5,7 +5,7 @@ import { research, type BacktestRequest, type OptimizeRow } from '../../connecti
 import type { PanelHost } from '../kit/host'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import { periodsPerYear } from './analysis-model'
-import { withCosts, type Axis, type Costs, type Objective, type Range } from './optimize-model'
+import type { Axis, Objective, Range } from './optimize-model'
 
 // 参数优化的运行状态（#1105，决策记录 0065）：按图上的策略图层各存一份，切页签、应用参数后结果还在；是窗口里的运行状态，不存档。
 // 一次优化从头到尾用开始那一刻的行情与设置（request 是快照），中途来了新 K 线也不换，每组才可比。
@@ -35,8 +35,6 @@ export type OptimizeJob = {
 export type OptimizeEntry = {
   ranges: Record<string, Range>
   objective: Objective
-  /** 只在优化里算的手续费和滑点，和是给哪个品种填的；null 是照图上的设置。读用 costsOf。 */
-  costs: (Costs & { symbol: string }) | null
   job: OptimizeJob | null
   /** 试跑一组要多久、这台机器最多开几个线程；没试过是 null。key 是试的哪一份（策略、品种、参数），bars 是当时几根 K 线。 */
   probe: { key: string; ms: number; limit: number; bars: number } | null
@@ -49,7 +47,6 @@ export type OptimizeEntry = {
 const EMPTY: OptimizeEntry = {
   ranges: {},
   objective: 'profit',
-  costs: null,
   job: null,
   probe: null,
   tried: { key: '', count: 0 },
@@ -60,10 +57,6 @@ let entries: ReadonlyMap<string, OptimizeEntry> = new Map()
 const listeners = new Set<() => void>()
 const running = new Map<string, AbortController>()
 export const optimizeEntry = (key: string): OptimizeEntry => entries.get(key) ?? EMPTY
-
-/** 这个品种填过的成本。费率和一跳多大都跟着品种，别的品种填的不拿来用。 */
-export const costsOf = ({ costs }: OptimizeEntry, symbol: string): Costs | null =>
-  costs?.symbol === symbol ? costs : null
 
 export function updateOptimize(key: string, change: Partial<OptimizeEntry>) {
   entries = new Map(entries).set(key, { ...optimizeEntry(key), ...change })
@@ -161,7 +154,6 @@ export async function startOptimize(
   axes: Axis[],
   grid: number[][],
   riskFree: number,
-  costs: Costs | null,
 ): Promise<void> {
   if (!run.request) return
   running.get(key)?.abort()
@@ -170,8 +162,7 @@ export async function startOptimize(
   subjects.set(key, onChart(run.chartId, run.layerId))
   // 拷一份：从头到尾用开始那一刻的行情。
   const bars = run.request.bars.map((bar) => ({ ...bar }))
-  // 引擎按仓位差下单，成本和笔数也按这个口径算（决策记录 0065）。
-  const request = withCosts({ ...run.request, bars, netRebalance: true }, costs)
+  const request = { ...run.request, bars }
   const same = (combo: readonly number[]) => combo.every((value, index) => value === request.inputs[index])
   const at = grid.findIndex(same)
   const combos = at < 0 ? [...grid, [...request.inputs]] : grid
@@ -254,16 +245,21 @@ export function cancelOptimize(key: string) {
 export function drift(
   job: OptimizeJob,
   run: StrategyRun,
-  now: { inputs: readonly { index: number }[]; riskFree: number; costs: Costs | null },
+  now: { inputs: readonly { index: number }[]; riskFree: number },
 ): { settings: boolean; bars: boolean } {
   if (!run.request) return { settings: true, bars: false }
-  const request = withCosts(run.request, now.costs)
+  const { request } = run
   const numeric = new Set(now.inputs.map((input) => input.index))
   const spacing = (times: readonly number[]) =>
     Math.min(...times.slice(1, 20).map((time, index) => time - times[index]!))
-  const terms = (of: StrategyRun, { strategy, exits, ashare, tickSize, inputs, bars }: BacktestRequest, rate: number) =>
+  const terms = (
+    of: StrategyRun,
+    { strategy, funding, exits, ashare, tickSize, inputs, bars }: BacktestRequest,
+    rate: number,
+  ) =>
     JSON.stringify([
       strategy,
+      funding?.length,
       exits,
       ashare && { ...ashare, limitSchedule: null },
       tickSize,

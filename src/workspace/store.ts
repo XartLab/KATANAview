@@ -1331,7 +1331,17 @@ export function createConsoleController(
         return { ...result, id }
       }
       case 'layer':
-        return withConfig(updateLayer(widget.config, action.id, action))
+        // 设置栏开着时一格一格调参数算一轮：改之前的那份取设置栏打开时的。
+        return withConfig(
+          updateLayer(
+            widget.config,
+            action.id,
+            action,
+            action.params && store.state.settingsDock?.widgetId === widgetId
+              ? store.state.settingsDock.snapshot.layers.find((layer) => layer.id === action.id)
+              : undefined,
+          ),
+        )
       case 'moveLayer':
         return withConfig(moveLayer(widget.config, action.id, action.to))
       case 'sync':

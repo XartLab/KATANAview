@@ -34,6 +34,7 @@ function setup() {
 describe('openPanel 白名单', () => {
   it.each([
     'orderTicket',
+    'limitUpOrders',
     'dom',
     'accounts',
     'positions',

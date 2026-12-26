@@ -598,6 +598,8 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     tifs: ['GTC', 'IOC', 'FOK', 'post_only'],
     triggerPxTypes: ['last', 'mark', 'index'],
     nativeBracket: true,
+    // 净持仓带 reduceOnly，双向持仓的平仓单由 posSide 指明平哪条腿（paramsOf、algoParamsOf）
+    reduceOnly: true,
     check: (account) => {
       const result = usable(account)
       return result.ok ? { ok: true } : result

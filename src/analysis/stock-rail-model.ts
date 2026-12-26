@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
 import type { DatasetCell, DatasetRow } from '@katanaview/market/wire/dataset'
-import { changesOf, resolveTheme, themesBySymbol, type Source, type ThemeDay, type ThemeFocus } from './theme-focus'
+import { themesBySymbol } from '@katanaview/market/cn-themes'
+import { changesOf, resolveTheme, type Source, type ThemeDay, type ThemeFocus } from './theme-focus'
 import { beijingDate, sessionMinute } from './rps-card'
 
 // 股票栏（#3124）的纯函数：一只票那天封板怎么样、因为什么涨停、同题材有谁、分时的点。取数在 panels/analysis/StockRail.tsx。

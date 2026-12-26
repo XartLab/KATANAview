@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
+import { limitUpRuleSchema, limitUpSettingsSchema } from './limit-up.ts'
 import type { Message, Text } from './message.ts'
 
 // 线路协议里交易这一族的 op 与流（决策记录 0029 第 3 节）：参数的校验、谁能调（角色）、结果的形状。
@@ -54,27 +55,39 @@ export type EstopOrder = {
   instrument: string
   side: string
   type: string
+  /** 委托量与已成交量：撤掉的是两者的差。 */
   qty: string
+  filledQty: string
   price: string | null
+  /** 全部撤完后重新查到的台账状态（working / partial / filled / canceled / rejected / expired）。 */
+  state: string
 }
 export type EstopPosition = { account: string; instrument: string; leg: string; qty: string; avgPrice: string | null }
 export type EstopResult =
   | {
       ok: true
+      /** 这次急停的编号（请求里的 cid 原样带回）：清单、引擎回执按它对，不按时间猜。 */
+      id: string
       /** 急停执行的时刻（服务时钟）。 */
       at: number
       /** 之前就锁着（这次没有新锁）。 */
       alreadyLocked: boolean
-      /** 配了外部引擎：已请它暂停实例并整台停止（回执在 engine.watch 的 lockStop 里，不在这里等）。 */
+      /** 配了外部引擎：已请它暂停实例并整台停止（停没停下在 engine.watch 的 lockStop 里，按 id 对，不在这里等）。 */
       engineRequested: boolean
-      /** 台账里已经撤掉的。 */
+      /** 台账里已经撤掉的（成交过一部分的，看 filledQty）。 */
       canceled: EstopOrder[]
+      /** 没等撤就结束了的：已成交，或被交易所拒了（看 state）。 */
+      closed: EstopOrder[]
       /** 撤单已经发给交易所、台账还没看到结果（等交易所确认，不当成撤掉了）。 */
       requested: EstopOrder[]
-      /** 锁着撤不掉、还留着的挂单（保护性止损）。 */
-      kept: EstopOrder[]
-      /** 撤失败了的（别的原因，例如场所拒了），带原因。 */
-      failed: (EstopOrder & { reason: string })[]
+      /**
+       * 可能护着仓位、有意留着的：止损、止盈、只减仓的单，以及判断不清的条件单。
+       * reduceOnly：确认只减仓。不是的，reverse 是照这时的仓位成交后最多会反向（没有仓位时是新）开出多少，不会就不带。
+       * idle：随一张没成交的入场单挂着，还没护着任何仓位，入场单撤掉它也跟着没了。
+       */
+      kept: (EstopOrder & { reduceOnly: boolean; reverse?: string; idle?: true })[]
+      /** 撤失败了的（别的原因，例如场所拒了），带原因（我们自己写的是消息描述符，界面按语言翻）。 */
+      failed: (EstopOrder & { reason: Text })[]
       /** 撤单之后还有的仓位（急停不平仓）。 */
       positions: EstopPosition[]
     }
@@ -354,7 +367,7 @@ export const TRADING_OPS = {
   'risk.action': { kind: 'request', roles: UI, params: z.object({ cid, action: riskActionSchema }).strict() },
   'risk.reset': { kind: 'request', roles: UI, params: z.object({ cid }).strict() },
   // 急停（#1991 M1，产品稿：一键全停保留）：先锁交易（增加敞口的拒，减仓放行；外部引擎的实例暂停、整台停止，同 lock.set），
-  // 再撤每个账户的挂单（保护性止损在锁下撤不掉，留着），回答里列撤了哪些单、留着哪些单、剩下哪些仓位。只给人（ui），agent 不能急停。
+  // 再撤每个账户里会开仓、加仓的挂单（可能护着仓位的一张不撤），回答里列撤了哪些单、留着哪些单、剩下哪些仓位。只给人（ui），agent 不能急停。
   'risk.estop': { kind: 'request', roles: UI, params: z.object({ cid }).strict() },
   'risk.probe': { kind: 'request', roles: UI, params: z.object({ account, limit: limitSchema }).strict() },
   // 永续合约的杠杆、保证金模式与规则 / 下单前的保证金预估：只读，下单面板的估算块读（0029 没列，PR3 补，见 PR3 落地记录）。
@@ -374,7 +387,44 @@ export const TRADING_OPS = {
       })
       .strict(),
   },
+  // 打板（#2453）：规则选票、写草稿、人确认才下，只进本机 A 股模拟账户。全部只给界面；agent 角色一个也不能调。
+  'limitup.settings': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, settings: limitUpSettingsSchema }).strict(),
+  },
+  'limitup.rule.save': { kind: 'request', roles: UI, params: z.object({ cid, rule: limitUpRuleSchema }).strict() },
+  'limitup.rule.remove': { kind: 'request', roles: UI, params: z.object({ cid, rule: text(64) }).strict() },
+  // 现在选一遍：规则关着时只列票不写单。
+  'limitup.scan': { kind: 'request', roles: UI, params: z.object({ rule: text(64) }).strict() },
+  // 核对：重取行情与表、重算价和量，不下单。
+  'limitup.review': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ drafts: z.array(text(64)).min(1).max(50) }).strict(),
+  },
+  // 确认：带核对给的一次性号与逐张人看过的版本号；服务再核对一次，有变化的不下。
+  'limitup.confirm': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        cid,
+        pass: text(64),
+        items: z
+          .array(z.object({ draft: text(64), version: z.number().int().min(1) }).strict())
+          .min(1)
+          .max(50),
+      })
+      .strict(),
+  },
+  'limitup.discard': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, drafts: z.array(text(64)).min(1).max(50) }).strict(),
+  },
   // ---- 流（订阅型，先推一次现状再推变化；都是只读）----
+  'limitup.watch': { kind: 'stream', roles: UI, params: z.object({}).strict() },
   'ledger.watch': {
     kind: 'stream',
     roles: UI,
@@ -557,6 +607,8 @@ export type TradingState = {
   /** 风控设置读不读得出来（读不出来按锁着处理，面板据此提示重置）。 */
   risk: 'ok' | 'unreadable'
   unverified: UnverifiedOrder[]
+  /** 撮合行情断着的模拟盘挂单（委托号）：恢复以前不会成交，单子还在。 */
+  stalled: string[]
   /** 装配了哪些场所；amend 是能不能原地改单（false 的由界面撤了重下），tifs 是能选的有效期（回放场所只有 GTC），provider 有值的只服务那种 external.provider 的账户（QMT）。 */
   venues: {
     id: string
@@ -588,7 +640,8 @@ export type QuoteWatchItem = [instrument: string, price: string | null]
 
 // ---- 服务一侧的接口（ChannelServer 调它；服务里的实现在 packages/service/src/trading/ops.ts）----
 
-export type TradingCall = { role: Role; signal: AbortSignal }
+/** connection：同一条连接上的调用是同一个对象，只拿来比是不是同一条；没有它的调用用不了绑连接的东西（打板的一次性号）。 */
+export type TradingCall = { role: Role; signal: AbortSignal; connection?: object }
 
 export type TradingStreamCall = TradingCall & {
   /** 推一批元素（数组）。 */

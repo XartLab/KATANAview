@@ -30,7 +30,8 @@ import {
   setMode,
   type ReplayMode,
 } from '../../kit/replay/replay-mode'
-import { currentInterval, intervalKey, intervalSettings, parseInterval, chooseInterval } from '../timeframe/timeframes'
+import { currentInterval, intervalKey } from '../../kit/chart-interval'
+import { intervalSettings, parseInterval, chooseInterval } from '../timeframe/timeframes'
 
 // 回放的操作（#251）：进入、选起点、播放、前进一根、改速度与回放周期、跳回实时、退出与继续。界面（ReplayBar、工具条、快捷键）都调这里。
 // 回放时钟（connections/replay.ts）是全局的，这里只是按图表的设置把它摆好；会话存进工作区走 ctx.dispatch 的 replaySession。

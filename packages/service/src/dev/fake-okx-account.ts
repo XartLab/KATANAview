@@ -130,6 +130,8 @@ export type FakeAccount = {
   cancelAlgo(algoClOrdId: string): void
   /** 交易所侧的算法单触发后没下成（order_failed）：推 orders-algo，不下触发单。 */
   failAlgo(algoClOrdId: string): void
+  /** 让发到这个地址的写请求之后都被拒（50011 限流），什么都不做；false 恢复。 */
+  refuse(path: string, on: boolean): void
   /** 服务端所有已知的成交（按 billId 升序），测试拿它当「该有的」标准答案。 */
   allFills(): readonly OkxFillRaw[]
 }
@@ -168,6 +170,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
   const writes: { path: string; body: unknown }[] = []
   const dropping = new Map<string, { process: boolean }>()
   let interceptor: Parameters<FakeAccount['intercept']>[0] = null
+  const refusing = new Set<string>()
   type Algo = {
     algoClOrdId: string
     instId: string
@@ -301,7 +304,9 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       writes.push({ path: url.pathname, body: parsed })
       const asked = interceptor?.(url.pathname, parsed)
       if (asked && 'code' in asked) return failure(asked.code, asked.msg)
-      const reply = trade(url.pathname, parsed)
+      const reply = refusing.has(url.pathname)
+        ? failure('50011', 'Rate limit reached (fake okx: refuse switch)')
+        : trade(url.pathname, parsed)
       if (asked) return { ...reply, hold: asked.hold }
       return drop ? { ...reply, drop: true } : reply
     }
@@ -834,6 +839,10 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     intercept(hook) {
       interceptor = hook
     },
+    refuse(path, on) {
+      if (on) refusing.add(path)
+      else refusing.delete(path)
+    },
     failAlgo(id) {
       const algo = algos.get(id)
       if (!algo || algo.state !== 'live') throw new Error(`假 OKX 没有在等的算法单 ${id}`)
@@ -858,7 +867,14 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       if (!algo || algo.state !== 'live') throw new Error(`假 OKX 没有在等的算法单 ${id}`)
       const both = algo.tpTriggerPx !== undefined && algo.slTriggerPx !== undefined
       if (both && !leg) throw new Error(`算法单 ${id} 同一项里有止盈和止损：要指明触发的是 tp 还是 sl`)
-      const sz = algoSz(algo)
+      // 净持仓下的只减仓：OKX 把量压到现在的仓位，没有可减的就下不成
+      const net = held(algo.instId, 'net')
+      const closable = Math.max(0, algo.side === 'sell' ? net : -net)
+      const sz = algo.reduceOnly && !hedgeMode() ? String(Math.min(Number(algoSz(algo)), closable)) : algoSz(algo)
+      if (algo.reduceOnly && Number(sz) === 0) {
+        api.failAlgo(id)
+        return ''
+      }
       if (!(Number(sz) > 0)) throw new Error(`算法单 ${id} 的父单还没成交，没有可保护的数量`)
       const triggerPx =
         leg === 'tp' ? algo.tpTriggerPx : leg === 'sl' ? algo.slTriggerPx : (algo.tpTriggerPx ?? algo.slTriggerPx)

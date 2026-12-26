@@ -79,7 +79,7 @@ describe('锁上时叫外部引擎停（#1479，0042 第 4 条）', () => {
 })
 
 describe('急停（#1991 M1）', () => {
-  it('锁上交易、撤掉能撤的挂单、保护性止损留着，清单写明撤了什么、留着什么、剩下什么仓位', async () => {
+  it('锁上交易、撤掉开仓的挂单、止盈止损都留着，清单写明撤了什么、留着什么、剩下什么仓位', async () => {
     const { port } = await start()
     const t = await trader(port)
     await t.fill('buy', '1')
@@ -106,13 +106,29 @@ describe('急停（#1991 M1）', () => {
       positions: { qty: string; account: string }[]
     }
     expect(result).toMatchObject({ ok: true, alreadyLocked: false, engineRequested: false })
-    expect(result.canceled.map((order) => order.type).sort()).toEqual(['limit', 'limit'])
-    expect(result.kept.map((order) => order.type)).toEqual(['stop'])
+    expect(result.canceled.map((order) => order.type).sort()).toEqual(['limit'])
+    expect(result.kept.map((order) => order.type).sort()).toEqual(['limit', 'stop'])
     expect(result.positions).toMatchObject([{ account: t.account, qty: '1' }])
-    // 台账里真的只剩止损；锁真的锁上了：开仓被拒，仓位还在
-    expect((await t.working()).map((row) => row.type)).toEqual(['stop'])
+    // 台账里真的只剩止盈止损；锁真的锁上了：开仓被拒，仓位还在
+    expect(new Set((await t.working()).map((row) => row.type))).toEqual(new Set(['limit', 'stop']))
     expect(await t.place(t.order('buy', '1'))).toMatchObject(LOCKED)
     expect(await t.net()).toBeCloseTo(1)
+  })
+
+  it('随单带止盈止损的仓位急停：止盈、止损都留着；没成交的入场单连同它的两张一起算已撤，不算留着', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    const exits = { takeProfit: String(Math.round(t.last() * 1.1)), stopLoss: String(Math.round(t.last() * 0.8)) }
+    const placed = (await t.place(t.order('buy', '1', exits))) as { ids: string[] }
+    await t.advance()
+    await t.place(t.order('buy', '1', { type: 'limit', price: t.limitBelow(), ...exits }))
+    const id = cid()
+    const result = (await t.ui.request('risk.estop', { cid: id })) as Record<string, { id: string; state: string }[]>
+    expect(result.id).toBe(id)
+    expect(result.kept.map((row) => row.id)).toEqual(placed.ids.slice(1))
+    expect(result.canceled).toHaveLength(3)
+    expect(result.failed).toEqual([])
+    expect((await t.working()).map((row) => row.id)).toEqual(placed.ids.slice(1))
   })
 
   it('已经锁着再急停：照样撤单，标明之前就锁着', async () => {

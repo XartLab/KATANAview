@@ -23,10 +23,10 @@ function setup() {
     }),
   } as unknown as ReplayScope
   const paper = createPaper(scope, ['sim'], () => false)
-  const prints: { price: number }[] = []
+  const prints: { price: number; time: number; reference?: true }[] = []
   paper.feed.tape(STOCK, (batch) => prints.push(...batch))
-  const quote = (last: number, prevClose: number) =>
-    push!(new Map([[STOCK, { last, prevClose } as unknown as Quote24h]]))
+  const quote = (last: number, prevClose: number, patch: Partial<Quote24h> = {}) =>
+    push!(new Map([[STOCK, { last, prevClose, quoteTime: NOW, ...patch } as unknown as Quote24h]]))
   return { paper, prints, quote }
 }
 
@@ -45,6 +45,20 @@ describe('模拟盘 A 股规则', () => {
     expect(paper.rules.sealed(STOCK, 21.99, NOW)).toBeNull()
     expect(paper.rules.sealed(STOCK, 18, NOW)).toBe('down')
     expect(paper.rules.sealed(STOCK, 18.01, NOW)).toBeNull()
+  })
+
+  it('合成的那一笔用数据源的时刻；不是当天的、停牌的、没时刻的只给参考价，不撮合', () => {
+    const { prints, quote } = setup()
+    quote(20, 20, { quoteTime: NOW - 3000 })
+    quote(20, 20, { quoteTime: NOW - 86_400_000 })
+    quote(20, 20, { halted: true })
+    quote(20, 20, { quoteTime: undefined })
+    expect(prints.map((print) => [print.time, print.reference ?? false])).toEqual([
+      [NOW - 3000, false],
+      [NOW - 86_400_000, true],
+      [NOW, true],
+      [NOW, true],
+    ])
   })
 
   it('行情到了，规则判断通过', () => {

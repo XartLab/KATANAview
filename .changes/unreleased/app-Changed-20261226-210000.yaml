@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Start is always on the report.** When a backtest cannot be started, the button is greyed out and each missing item is listed with a button that fixes it. Time-series momentum now starts from any OKX USDT perpetual on 1 to 30 minute, 1 to 12 hour and daily charts, and slippage no longer blocks it. The engine subscribes to exchange bars, as in the backtest. (#1105)'
+time: 2026-12-26T21:00:00.0000000+08:00

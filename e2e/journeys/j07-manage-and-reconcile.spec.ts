@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { chart, setConfirmAbove } from './app'
-import { addPanelInDepthCell, connectOkx, expect, openApp, pickBtcPerp, test } from './okx'
+import { addPanelInDepthCell, connectOkx, expect, openApp, openDefaultPerp, test } from './okx'
 
 // J07 管仓与对账（docs/product/journeys.md，产品稿场景 3、4、5）：参考 ATAS、OKX。
 // 整个应用连一个真的服务进程（KATANA_OKX=fake、带数据目录）和测试进程里的假 OKX，装配见 ./okx.ts。
@@ -45,10 +45,8 @@ test('J07 管仓与对账', async ({ page, rig }) => {
 
   await test.step('1. 买 10 个单位、成交 4 个：持仓 +4、在途 6，各个面板显示一致（场景 3）。', async () => {
     await openApp(page)
-    await page.getByRole('button', { name: '连接模拟行情' }).click()
-    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+    await openDefaultPerp(page)
     await connectOkx(page)
-    await pickBtcPerp(page)
     await addPanelInDepthCell(page, '下单面板')
     // 限价 59,000 买 10 张，随单带止损 58,000 与止盈 62,000
     await setConfirmAbove(page, '100')

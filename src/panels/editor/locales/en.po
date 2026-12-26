@@ -49,6 +49,26 @@ msgid "取消"
 msgstr "Cancel"
 
 #: src/panels/editor/EditorBody.tsx
+msgid "另加一份"
+msgstr "Add another"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "图上就是这份"
+msgstr "The chart already has this version"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "图上的换成这份了"
+msgstr "Replaced on the chart"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "图上的换成这份了。回测面板里能跟上一次比，也能切回去"
+msgstr "Replaced on the chart. The backtest panel compares it with the previous version, and you can switch back"
+
+#: src/panels/editor/spec.tsx
+msgid "图层"
+msgstr "Layer"
+
+#: src/panels/editor/EditorBody.tsx
 msgid "已加到图上"
 msgstr "Added to chart"
 
@@ -64,6 +84,10 @@ msgstr "Could not rename"
 #: src/panels/editor/EditorBody.tsx
 msgid "改名"
 msgstr "Rename"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "更新图上的"
+msgstr "Update on chart"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "检查中…"

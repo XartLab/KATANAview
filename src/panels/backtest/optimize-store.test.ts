@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { research, type BacktestRequest } from '../../connections/sources/research'
 import type { StrategyRun } from '../kit/order/strategy-runs'
-import { cancelOptimize, costsOf, drift, followCharts, optimizeEntry as read, startOptimize } from './optimize-store'
+import { cancelOptimize, drift, followCharts, optimizeEntry as read, startOptimize } from './optimize-store'
 
 const DAY = 86_400_000
 const bars = Array.from({ length: 10 }, (_, at) => ({ time: at * DAY, open: 1, high: 1, low: 1, close: 1, volume: 1 }))
@@ -45,7 +45,6 @@ describe('参数优化的运行状态', () => {
         [9, 21],
       ],
       2,
-      null,
     )
     expect(read('a').job).toMatchObject({ total: 2, baseline: 1, state: 'done', split: 7 })
     expect(spy.mock.calls[0]![1]).toHaveLength(2)
@@ -58,7 +57,6 @@ describe('参数优化的运行状态', () => {
         [6, 21],
       ],
       2,
-      null,
     )
     expect(read('a').job).toMatchObject({
       total: 2,
@@ -90,7 +88,6 @@ describe('参数优化的运行状态', () => {
         [9, 21],
       ],
       2,
-      null,
     )
     cancelOptimize('b')
     await started
@@ -99,33 +96,30 @@ describe('参数优化的运行状态', () => {
     expect(read('b').job).toMatchObject({ state: 'cancelled', rows: [{ index: 0 }] })
   })
 
-  it('开始那一刻拷一份行情，之后图上变了不受影响；无风险利率和切分照传；成本只改送出去的那份', async () => {
+  it('开始那一刻拷一份行情，之后图上变了不受影响；无风险利率和切分照传；成本就是图上那份的', async () => {
     const live = bars.map((bar) => ({ ...bar }))
-    const own = { ...request, bars: live } as unknown as BacktestRequest
+    const own = { ...request, bars: live, netRebalance: true, funding: [[0, 0.01]] } as unknown as BacktestRequest
     const spy = vi.spyOn(research, 'optimize').mockResolvedValue({ ok: true, value: null })
-    const started = startOptimize('e', { ...run, request: own }, axes, [[5, 21]], 3.5, {
-      commission: 0.05,
-      slippage: 2,
-    })
+    const started = startOptimize('e', { ...run, request: own }, axes, [[5, 21]], 3.5)
     live.at(-1)!.close = 99
     live.push({ ...bars[0]!, time: 10 * DAY })
     await started
     const [sent, , stats] = spy.mock.calls[0]!
     expect(sent.bars).toEqual(bars)
-    expect(sent.strategy).toMatchObject({ commission_percent: 0.05, slippage_ticks: 2 })
-    expect(own.strategy).toEqual({})
-    expect([sent.netRebalance, own.netRebalance]).toEqual([true, undefined])
+    expect({ ...sent, bars: null }).toEqual({ ...own, bars: null })
     expect(stats).toMatchObject({ riskFreePercent: 3.5, split: 7 })
   })
 
   it('图上跟结果哪里不一样：多了 K 线是行情变了，改利率或成本是设置变了', async () => {
     vi.spyOn(research, 'optimize').mockResolvedValue({ ok: true, value: null })
-    await startOptimize('f', run, axes, [[5, 21]], 2, null)
+    await startOptimize('f', run, axes, [[5, 21]], 2)
     const job = read('f').job!
-    const now = { inputs: [], riskFree: 2, costs: null }
+    const now = { inputs: [], riskFree: 2 }
     expect(drift(job, run, now)).toEqual({ settings: false, bars: false })
     expect(drift(job, run, { ...now, riskFree: 3 }).settings).toBe(true)
-    expect(drift(job, run, { ...now, costs: { commission: 0.05, slippage: 0 } }).settings).toBe(true)
+    const other = (change: object) => ({ ...run, request: { ...run.request!, ...change } })
+    expect(drift(job, other({ strategy: { commission_percent: 0.05 } }), now).settings).toBe(true)
+    expect(drift(job, other({ funding: [[0, 0.01]] }), now).settings).toBe(true)
     const longer = [...bars, { ...bars[0]!, time: 10 * DAY }]
     const grown = { ...run, request: { ...run.request!, bars: longer } }
     expect(drift(job, grown, now)).toEqual({ settings: false, bars: true })
@@ -167,7 +161,7 @@ describe('参数优化的运行状态', () => {
       state = board([chart()])
       notify()
       const own = { ...run, request: { ...run.request!, source: `case ${at}` } }
-      const started = startOptimize('c:l', own, axes, [[5, 21]], 2, null)
+      const started = startOptimize('c:l', own, axes, [[5, 21]], 2)
       state = board([chart({}, [{ ...layer, params: { fast: 5 }, hidden: true }])])
       notify()
       state = { workspace: { workspaces: [...board(away).workspace.workspaces, ...state.workspace.workspaces] } }
@@ -179,13 +173,6 @@ describe('参数优化的运行状态', () => {
       expect(aborted.at(-1)).toBe(`case ${at}`)
       expect(read('c:l').job).toBeNull()
     }
-  })
-
-  it('填过的成本只认当时的品种：换品种就不用，换回来还在', () => {
-    const entry = { ...read('none'), costs: { symbol: 'X', commission: 0.05, slippage: null } }
-    expect(costsOf(entry, 'X')).toMatchObject({ commission: 0.05, slippage: null })
-    expect(costsOf(entry, 'Y')).toBeNull()
-    expect(costsOf(read('none'), 'X')).toBeNull()
   })
 
   it('半路断了：写成出错，已经到的行还在', async () => {
@@ -202,7 +189,6 @@ describe('参数优化的运行状态', () => {
         [9, 21],
       ],
       2,
-      null,
     )
     expect(read('d').job).toMatchObject({ state: { error: 'stream ended early' }, rows: [{ index: 0 }] })
   })

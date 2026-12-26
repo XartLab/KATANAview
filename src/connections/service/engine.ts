@@ -20,6 +20,8 @@ import {
   type EngineClaimCommand,
   type EngineClaimPosition,
   type EngineInstanceCommand,
+  type EngineInstanceResult,
+  type EngineLimitGap,
   type EngineLockRelease,
   type EngineSetParamsResult,
   type EngineStopResult,
@@ -151,14 +153,13 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
     fields?: unknown
     budget?: unknown
     paused?: unknown
+    pauseMessage?: unknown
     applied?: unknown
   } | null
-  if (value && value.ok === true && typeof value.id === 'string')
-    return {
-      ok: true,
-      id: value.id,
-      ...(value.budget ? { budget: asBudgetResult(value.budget) } : {}),
-    }
+  if (value && value.ok === true && typeof value.id === 'string') {
+    const budget = value.budget ? asBudgetResult(value.budget) : null
+    return { ok: true, id: value.id, ...(budget?.ok ? { budget } : {}) }
+  }
   const message = value && typeof value.message === 'string' ? value.message : t`引擎没有说原因`
   const fields =
     value && typeof value.fields === 'object' && value.fields !== null
@@ -170,6 +171,16 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
       : undefined
   if (value?.error === 'invalid') return { ok: false, error: 'invalid', message, fields }
   if (value?.error === 'unanswered') return { ok: false, error: 'unanswered', message }
+  if (value?.error === 'budget_unavailable') return { ok: false, error: 'budget_unavailable', message }
+  if (value?.error === 'budget_not_saved' && typeof value.id === 'string')
+    return {
+      ok: false,
+      error: 'budget_not_saved',
+      message,
+      id: value.id,
+      paused: value.paused === true,
+      ...(typeof value.pauseMessage === 'string' ? { pauseMessage: value.pauseMessage } : {}),
+    }
   if (value?.error === 'limits_unsupported') return { ok: false, error: 'limits_unsupported', message }
   if (value?.error === 'limits_not_applied' && typeof value.id === 'string') {
     const raw = value.applied as Record<string, unknown> | null | undefined
@@ -182,6 +193,16 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
     return { ok: false, error: 'limits_not_applied', message, id: value.id, paused: value.paused === true, applied }
   }
   return { ok: false, message }
+}
+
+const gapText = ({ field, required, actual }: EngineLimitGap) => {
+  const name = field === 'drawdownStop' ? t`回撤线` : field === 'maxNotional' ? t`单笔名义上限` : t`最大仓位（金额）`
+  return actual === null ? t`${name}没设上（要 ${required}）` : t`${name}是 ${actual}，比要求的 ${required} 松`
+}
+/** 不让恢复的原因：缺哪几项、去哪补。 */
+const limitsMissing = (missing: readonly EngineLimitGap[]) => {
+  const items = missing.map(gapText).join('; ')
+  return t`${items}。先点「额度」（回撤线）「限额」（两项上限）补齐再恢复`
 }
 
 const asLimitsResult = (body: unknown): EngineLimitsResult => {
@@ -273,6 +294,10 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       const trimmed = stopReason(reason)
       try {
         const [body] = await request(link, INSTANCE_OP[command], trimmed ? { id, reason: trimmed } : { id })
+        const refused = body as Extract<EngineInstanceResult, { error: string }> | null
+        if (refused?.error === 'limits_missing') return { ok: false, message: limitsMissing(refused.missing) }
+        if (refused?.error === 'limits_unreadable')
+          return { ok: false, message: t`额度档案读不出来，不知道它启动时要求的限额。先修好或移走本机的额度档案再恢复` }
         return asStopResult(body)
       } catch (error) {
         return failure(error)

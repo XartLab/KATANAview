@@ -562,4 +562,37 @@ describe('评审补的三条（#3047 Codex）', () => {
     expect(unknown.stop()).toMatchObject({ state: 'canceled', comment: expect.stringMatching(/^服务重启后/) })
     expect(unknown.net()).toBe(1)
   })
+
+  it('服务重启后，持仓的单张止损、随单的止盈止损都接着撮合，触发后不超过仓位', async () => {
+    const first = await setup(cn('2026-12-22T10:00:00'))
+    const open = (order: Record<string, unknown>, protection?: { stopLoss: string }) => {
+      const account = first.open('crypto', { slippageBps: '0' })
+      first.print(PERP, 100, first.clock.now + 1000)
+      const placed = first.gateway.place(
+        { account, instrument: PERP, side: 'buy', type: 'market', qty: '2', ...order },
+        'ui',
+      )
+      expect(placed.ok, placed.ok ? '' : why(placed)).toBe(true)
+      first.print(PERP, 100, first.clock.now + 1000)
+      if (protection) expect(first.gateway.setProtection(account, PERP, protection, 'ui')).toMatchObject({ ok: true })
+      return account
+    }
+    const accounts = [open({}, { stopLoss: '95' }), open({ takeProfit: '110', stopLoss: '95' })]
+    first.gateway.dispose()
+    await first.ledger.flush()
+    const second = await setup(0, { port: first.port, clock: first.clock })
+    for (const account of accounts)
+      expect(
+        second.gateway.place({ account, instrument: PERP, side: 'sell', type: 'market', qty: '1' }, 'ui'),
+      ).toMatchObject({ ok: true })
+    second.print(PERP, 100, first.clock.now + 1000)
+    second.print(PERP, 93, first.clock.now + 1000)
+    for (const account of accounts)
+      expect(
+        second.ledger
+          .derive()
+          .positions(account)
+          .filter((row) => Number(row.qty) !== 0),
+      ).toEqual([])
+  })
 })

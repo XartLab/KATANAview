@@ -87,7 +87,22 @@ export function countsOf(bins: Record<CnBreadthBin, number>): { rising: number; 
   }
 }
 
-/** 三个综指的上涨 / 平盘 / 下跌家数与成交额，合起来；三个缺一个就是失败（家数少一个交易所会误导）。 */
+/**
+ * 存档里的涨跌分布：涨平跌家数按存下的十一档重新加（同 countsOf）。早先存的是三个综指的成分只数，比分布多两百多只，
+ * 同一天盘中与盘后读到两个数；十一档不全的不动。
+ */
+export function recountBreadth(table: DatasetTable): DatasetTable {
+  const rows = table.rows.map((row) => {
+    if (!CN_BREADTH_BINS.every((bin) => typeof row[bin] === 'number')) return row
+    return {
+      ...row,
+      ...countsOf(Object.fromEntries(CN_BREADTH_BINS.map((bin) => [bin, row[bin]])) as Record<CnBreadthBin, number>),
+    }
+  })
+  return { ...table, rows }
+}
+
+/** 三个综指的上涨 / 平盘 / 下跌家数与成交额，合起来；三个缺一个就是失败（成交额少一个交易所会误导）。涨平跌家数不用它，见 fetchBreadth。 */
 export function parseUlist(payload: unknown): { rising: number; unchanged: number; falling: number; amount: number } {
   const data = pushData('ulist.np', payload)
   const diff = data?.diff
@@ -138,14 +153,16 @@ export function createBreadth(providers: BreadthProviders, options: BreadthOptio
     )
     if (fenbu.kind === 'otherDay')
       throw new PoolUnavailableError('not_ready', `东方财富的涨跌分布还是 ${fenbu.qdate} 的，${date} 的还没有`)
-    // 三个综指的家数取不到（push2delay 2026-12-26 整天回 502）：家数改由同一张分布加出来，成交额那一列空着，写明不全。
-    const counts = await get(
+    // 涨平跌家数一律由分布加出来：跟同屏的分布柱、往日存档是同一份（上证、深证、北证的综指成分只数加起来是另一个口径，
+    // 含 B 股等，比分布多两百多只；盘中靠它、盘后靠存档里另一天取的，同一天会差出两百只，2026-12-26 push2delay 回 502 时撞见）。
+    // 三个综指只给成交额；取不到时成交额空着，写明不全。
+    const amount = await get(
       providers.counts,
       `${ulistUrl}?${new URLSearchParams({ fltt: '2', secids: BREADTH_SECIDS, fields: 'f12,f104,f105,f106,f6' }).toString()}`,
-      parseUlist,
+      (payload) => parseUlist(payload).amount,
     ).catch((error: unknown) => {
       if (!(error instanceof UpstreamError)) throw error
-      return { ...countsOf(fenbu.bins), amount: null }
+      return null
     })
     // 同涨停四池：收盘后描述的是那天 15:00，盘中是此刻。
     const asOf = Math.min(now(), closeOf(date))
@@ -157,9 +174,9 @@ export function createBreadth(providers: BreadthProviders, options: BreadthOptio
         provider: 'eastmoney',
         fallback: false,
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 服务的原话，界面原样写在格头的说明里
-        ...(counts.amount === null ? { incomplete: '三个综指的家数取不到，家数由涨跌分布加出来，没有成交额' } : {}),
+        ...(amount === null ? { incomplete: '三个综指的成交额取不到，没有成交额' } : {}),
       },
-      rows: [{ date, ...fenbu.bins, ...counts }],
+      rows: [{ date, ...fenbu.bins, ...countsOf(fenbu.bins), amount }],
     }
   }
 

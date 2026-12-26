@@ -4,24 +4,71 @@
 // 这里先从源码里读 indicator() / strategy() 的 overlay 参数当初值（Pine 的默认是 false）；引擎交回后用它的为准。
 // 只扫声明那一次调用的括号，跳过字符串里的括号；读不出的当副图。
 
-/** 声明调用的括号里的文本（不含括号）；找不到声明是 null。 */
-export function declarationArguments(source: string): string | null {
+type Range = { start: number; end: number }
+
+/** 逐个交出有内容的字符，整个字符串算一个；空白和注释跳过。 */
+function* tokens(source: string, { start, end }: Range): Generator<Range & { text: string }> {
+  const pattern = /\s+|\/\/.*|"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|[^]/gy
+  pattern.lastIndex = start
+  while (pattern.lastIndex < end) {
+    const at = pattern.lastIndex
+    const text = pattern.exec(source)![0]
+    if (text.trim() !== '' && !text.startsWith('//')) yield { start: at, end: at + text.length, text }
+  }
+}
+
+/** 声明调用的括号里从哪到哪（不含括号）；找不到声明是 null。 */
+export function declarationRange(source: string): Range | null {
   const match = /^[ \t]*(?:indicator|strategy)[ \t]*\(/m.exec(source)
   if (!match) return null
-  let depth = 1
-  let quote: string | null = null
   const start = match.index + match[0].length
-  for (let index = start; index < source.length; index++) {
-    const char = source[index]
-    if (quote) {
-      if (char === '\\') index++
-      else if (char === quote) quote = null
-    } else if (char === '"' || char === "'") quote = char
-    else if (char === '(') depth++
-    else if (char === ')' && --depth === 0) return source.slice(start, index)
+  let depth = 1
+  for (const token of tokens(source, { start, end: source.length })) {
+    if (token.text === '(') depth++
+    else if (token.text === ')' && --depth === 0) return { start, end: token.start }
   }
   return null
 }
+
+/** 声明调用的括号里的文本（不含括号）；找不到声明是 null。 */
+export function declarationArguments(source: string): string | null {
+  const range = declarationRange(source)
+  return range && source.slice(range.start, range.end)
+}
+
+/** 一个参数：按位置写的 name 是 null；start、end 是值在源码里的位置，不含两头的空白和注释。 */
+export type Argument = Range & { name: string | null; value: string }
+
+/** 括号里最外层的参数，按写的先后。 */
+export function topLevelArguments(source: string, range: Range): Argument[] {
+  const list: Argument[] = []
+  let name: string | null = null
+  let value: Range | null = null
+  let depth = 0
+  const close = () => {
+    if (value) list.push({ ...value, name, value: source.slice(value.start, value.end) })
+    name = null
+    value = null
+  }
+  for (const { start, end, text } of tokens(source, range)) {
+    if (depth === 0 && text === ',') {
+      close()
+      continue
+    }
+    if ('([{'.includes(text)) depth++
+    else if (')]}'.includes(text)) depth--
+    const before: string = value ? source.slice((value as Range).start, (value as Range).end) : ''
+    if (depth === 0 && text === '=' && name === null && /^\w+$/.test(before)) {
+      name = before
+      value = null
+    } else value = { start: (value as Range | null)?.start ?? start, end }
+  }
+  close()
+  return list
+}
+
+/** 源码声明的是策略（写了 strategy()），不用等引擎编译。 */
+export const declaresStrategy = (source: string): boolean => /^[ \t]*strategy[ \t]*\(/m.test(source)
 
 export function guessOverlay(source: string): boolean {
   const args = declarationArguments(source)

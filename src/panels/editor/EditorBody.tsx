@@ -4,11 +4,13 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState } from 'react'
 import { pineSymbol, runPine } from '../../analysis/pine/client'
+import { declaresStrategy } from '../../analysis/pine/declaration'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
 import { inputClass, TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
+import { earlierLayer } from '../kit/script-layer'
 import type { PanelContext } from '../kit/types'
 import { applyEdits, diagnosticRange, lineColumn } from './editor-model'
 import '../../styles/editor.css'
@@ -16,6 +18,8 @@ import '../../styles/editor.css'
 // 脚本编辑器（#2151 第 3 步）：写 Pine 脚本，边写边在 Worker 里的引擎上检查（诊断、声明的参数），可以加到图上；
 // 光标在名字上时 F12 跳到它的定义、F2 改名（引擎的符号表验过，撞名的不给改）。脚本存在面板设置里，随工作区存。
 // 编辑区用原生多行文本框（没有语法高亮：另引一个编辑器库太重，先不做）。
+
+const PINE_REF = 'pine'
 
 /** 检查是 Worker 里编译一遍（不带 K 线）；停手这么久才查，免得每个键都发（起步值，待定：只为合并连续敲键）。 */
 const CHECK_DELAY = 400
@@ -80,13 +84,35 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
       (pane) => pane.widgets.filter((widget) => widget.kind === 'chart'),
     ),
   )
-  const chart = charts.find((item) => item.id === picked) ?? charts[0] ?? null
+  const linked = typeof ctx.settings.layer === 'string' ? ctx.settings.layer : ''
+  const chart =
+    charts.find((item) => item.id === picked) ??
+    charts.find((item) => item.config.layers.some((layer) => layer.id === linked)) ??
+    charts[0] ??
+    null
+  const onChart = chart && earlierLayer(chart.config.layers, PINE_REF, text, linked)
 
   const fresh = check !== null && check.source === text ? check : null
   const failed = fresh?.result && !fresh.result.ok ? fresh.result : null
   const ok = fresh?.result?.ok ? fresh.result : null
   const diagnostics: PineDiagnostic[] = [...(failed?.diagnostics ?? []), ...(ok?.warnings ?? [])]
   const blocked = text.trim() === '' || fresh === null || failed !== null || fresh.error !== null
+
+  const add = () => {
+    if (!chart) return
+    const outcome = host.panelAction(chart.id, { type: 'addLayer', ref: PINE_REF, script: text })
+    setNote(outcome.ok ? t`已加到图上` : outcome.message)
+    if (outcome.ok && outcome.id) ctx.dispatch({ type: 'set', key: 'layer', value: outcome.id })
+  }
+  /** 换掉图上那一层，参数留着；是策略的，回测面板拿上一次的对照。 */
+  const update = (id: string) => {
+    if (!chart || !onChart) return
+    if (onChart.script === text) return setNote(t`图上就是这份`)
+    const outcome = host.panelAction(chart.id, { type: 'layer', id, script: text })
+    if (!outcome.ok) return setNote(outcome.message)
+    ctx.dispatch({ type: 'set', key: 'layer', value: id })
+    setNote(declaresStrategy(text) ? t`图上的换成这份了。回测面板里能跟上一次比，也能切回去` : t`图上的换成这份了`)
+  }
 
   const select = (from: number, to: number) => {
     const element = area.current
@@ -152,14 +178,11 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
           variant="primary"
           size="sm"
           disabled={blocked || !chart}
-          onClick={() => {
-            if (!chart) return
-            const outcome = host.panelAction(chart.id, { type: 'addLayer', ref: 'pine', script: text })
-            setNote(outcome.ok ? t`已加到图上` : outcome.message)
-          }}
+          onClick={() => (onChart ? update(onChart.id) : add())}
         >
-          {t`加到图上`}
+          {onChart ? t`更新图上的` : t`加到图上`}
         </Button>
+        {onChart && <Button size="sm" disabled={blocked} onClick={add}>{t`另加一份`}</Button>}
         <Button size="sm" disabled={text === ''} onClick={() => void goToDefinition()}>
           {t`跳转到定义`}
         </Button>

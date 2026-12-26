@@ -157,9 +157,9 @@ export const routes = [
   },
   {
     task: /下单|订单|委托|仓位|平仓|止损|止盈|保护单|交易锁|执行网关|风险|风控|成交|对账|J0[67]\b|gateway/i,
-    file: /(?:^(?:packages\/execution|src\/execution)\/|\/(?:trading|order-ticket|orders|positions|loss-limits|risk-board)\/|\/(?:gateway|order-|j0[67]-))/,
+    file: /(?:^(?:packages\/execution|src\/execution)\/|\/(?:trading|order-ticket|orders|positions|loss-limits|limit-up-orders|risk-board)\/|\/(?:gateway|order-|j0[67]-))/,
     ids: '0006 0016 0019 0021 0029',
-    owns: 'packages/execution src/execution packages/service/src/trading src/panels/order-ticket src/panels/orders src/panels/positions src/panels/loss-limits src/panels/risk-board',
+    owns: 'packages/execution src/execution packages/service/src/trading src/panels/order-ticket src/panels/orders src/panels/positions src/panels/loss-limits src/panels/limit-up-orders src/panels/risk-board',
     flows: 'J06 J07',
     docs: [journeys, `${trading}/gateway.md`],
     tests: [pure, 'packages/execution/src/risk-gateway.test.ts', 'packages/execution/src/single-entrance.test.ts'],

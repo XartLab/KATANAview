@@ -79,6 +79,7 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
     replay: { account: gateway.replayAccount()?.id ?? null, paused: gateway.pausedReplayAccounts().map((a) => a.id) },
     risk: gateway.risk.status(),
     unverified: [],
+    stalled: [],
     venues: gateway.venues().map((item) => ({ ...item, state: 'ready' as const })),
     storage: { state: 'ok' as const, reasons: [] },
     version: gateway.store.state.version,

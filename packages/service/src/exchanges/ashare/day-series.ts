@@ -19,6 +19,7 @@ import { join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
+import { recountBreadth } from './breadth.ts'
 import { CN_FUND_FLOW } from '@katanaview/market/wire/cn/flows'
 import { CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
 import { CN_SENTIMENT } from '@katanaview/market/wire/cn/derived'
@@ -352,6 +353,7 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
             const entry = await store.get(requested, key)
             if (!entry) return missing(requested, key)
             const venue = dataset === CN_SNAPSHOT.id ? params.venue : undefined
+            if (dataset === CN_BREADTH.id) return recountBreadth(entry.table)
             return typeof venue === 'string'
               ? { ...entry.table, rows: entry.table.rows.filter((row) => String(row.symbol).endsWith(`.${venue}`)) }
               : entry.table

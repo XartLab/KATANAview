@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { bareTheme as bare, cnThemeRows, sameTheme, themesOfReasons } from '@katanaview/market/cn-themes'
+import {
+  bareTheme as bare,
+  cnThemeRows,
+  sameTheme,
+  themesBySymbol,
+  themesOfReasons,
+} from '@katanaview/market/cn-themes'
 import type { DatasetCell, DatasetRow } from '@katanaview/market/wire/dataset'
 import type { Problem } from '../i18n/problem'
 
@@ -67,19 +73,6 @@ const numberOf = (cell: DatasetCell | undefined): number | null =>
 
 /** 上游的股票池把行业截成四个字（「计算机设备」写成「计算机设」），所以只比前四个字。 */
 const INDUSTRY_CHARS = 4
-
-/** 每只票带的题材：那天涨停的只看那天的原因，那天没涨停的看前一个交易日的。 */
-export function themesBySymbol(
-  today: readonly DatasetRow[],
-  previous: readonly DatasetRow[],
-): ReadonlyMap<string, readonly string[]> {
-  const out = new Map<string, readonly string[]>()
-  for (const row of [...previous, ...today]) {
-    const symbol = textOf(row.symbol)
-    if (symbol) out.set(symbol, themesOfReasons(row.reasons))
-  }
-  return out
-}
 
 const withTheme = (themes: ReadonlyMap<string, readonly string[]>, name: string): Set<string> =>
   new Set([...themes].filter(([, list]) => list.includes(name)).map(([symbol]) => symbol))
