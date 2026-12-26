@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parentPort } from 'node:worker_threads'
+import { netRebalance } from '@katanaview/execution/net-rebalance'
 import { simulateStrategy, type StrategyBar } from '@katanaview/execution/strategy'
+import { segmentStats } from '@katanaview/market/backtest-stats'
 import { BAR_FIELDS, type StrategyIntent } from '@katanaview/script'
 import type { ThreadReply, ThreadRun } from './script-runner.ts'
 
@@ -39,6 +41,7 @@ port.on('message', async (job: ThreadRun) => {
   const reply = (message: ThreadReply) => port.postMessage(message)
   if (!module.ok) return reply({ type: 'error', id: job.id, error: module.error })
   reply({ type: 'started', id: job.id })
+  const began = performance.now()
   try {
     const { outputs, intents } = runScript(module.module, job.bars, job.slots, job.inputs)
     if (!job.strategy) return reply({ type: 'result', id: job.id, outputs, intents })
@@ -47,7 +50,22 @@ port.on('message', async (job: ThreadRun) => {
       const [time, open, high, low, close, volume] = job.bars.subarray(at, at + BAR_FIELDS)
       bars.push({ time: time!, open: open!, high: high!, low: low!, close: close!, volume: volume! })
     }
-    reply({ type: 'backtest', id: job.id, result: simulateStrategy(bars, intents, job.strategy) })
+    const simulated = simulateStrategy(bars, intents, job.strategy)
+    const result = job.strategy.netRebalance ? netRebalance(bars, simulated, job.strategy) : simulated
+    if (!job.stats) return reply({ type: 'backtest', id: job.id, result })
+    const { split, ...basis } = job.stats
+    const run = {
+      times: bars.map((bar) => bar.time),
+      equity: result.equity,
+      trades: result.trades,
+      initialCapital: job.strategy.initialCapital,
+    }
+    const [whole, inSample, outSample] = [
+      segmentStats(run, 0, bars.length, basis),
+      segmentStats(run, 0, split, basis),
+      segmentStats(run, split, bars.length, basis),
+    ]
+    reply({ type: 'stats', id: job.id, stats: { ms: performance.now() - began, whole, inSample, outSample } })
   } catch (error) {
     reply({ type: 'error', id: job.id, error: error instanceof Error ? error.message : String(error) })
   }

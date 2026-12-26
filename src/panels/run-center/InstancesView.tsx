@@ -2,7 +2,7 @@
 import { oldCodeNotice } from '../../connections/service/engine'
 import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ENGINE_STOP_REASON_MAX, type EngineInstanceCommand, type EngineSnapshot } from '@katanaview/market/wire/engine'
+import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire/engine'
 import { type EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import { type EngineGuardMode, type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import { useMemo, useRef, useState } from 'react'
@@ -31,8 +31,10 @@ import {
   isLiveExec,
   minutesUntil,
   pnlTone,
+  type InstanceAction,
   type InstanceRow,
   versionLabel,
+  instanceNotes,
 } from './run-center-model'
 import { StopLeftovers } from './StopLeftovers'
 
@@ -41,7 +43,7 @@ import { StopLeftovers } from './StopLeftovers'
 // 恢复要确认，框里写明账户和是否实盘，交易锁锁着时按钮灰着。「参数」在行内展开成表单。
 // 今日盈亏与成交笔数是引擎算的（UTC 日，今天的成交；k-atana snapshot._today）。点一行选中这个实例，下面的计划、订单、成交、仓位只看它；再点本行清除订单筛选。
 
-type Dialog = { command: EngineInstanceCommand; row: InstanceRow }
+type Dialog = { command: InstanceAction; row: InstanceRow }
 
 export function InstancesView({
   snapshot,
@@ -154,6 +156,7 @@ export function InstancesView({
               symbols={instance.symbols}
               current={current}
             />
+            <InstanceNotes {...instanceNotes(snapshot, instance.id)} />
             <div className="kc-run-budget-cell">
               <div>{budgetSummary(budget?.budget ?? null)}</div>
               {budget?.drawdown != null && <div>{t`当前回撤 ${budget.drawdown}`}</div>}
@@ -315,7 +318,7 @@ function CommandDialog({
   live: boolean
   budgets: Record<string, EngineBudgetState>
   onClose: () => void
-  onSend: (command: EngineInstanceCommand, id: string, reason: string) => void
+  onSend: (command: InstanceAction, id: string, reason: string) => void
 }) {
   const { t } = useLingui()
   const [reason, setReason] = useState('')
@@ -399,5 +402,14 @@ function FillCount({ count }: { count: number | null }) {
     <span key={count} className={`kc-run-fills${count !== first ? ' is-new' : ''}`}>
       {count}
     </span>
+  )
+}
+
+function InstanceNotes({ stop, why }: { stop: string | null; why: string | null }) {
+  return (
+    <>
+      {stop && <div>{stop}</div>}
+      {why && <div className="kc-run-note-inline">{why}</div>}
+    </>
   )
 }
