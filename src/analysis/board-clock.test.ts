@@ -1,11 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { applyBoardAction, boardText, BUILT_IN_BOARDS, parseBoard, type Board } from './board'
-import { clockPageId, onClockPage } from './board-clock'
+import { clockPageId, latestDataDay, onClockPage } from './board-clock'
 
 const at = (time: string) => Date.parse(`${time}+08:00`)
 const board = () => parseBoard(boardText(BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board))!
 const pageOf = (item: Board) => item.pages![item.page ?? 0].id
+
+describe('不选交易日时看的那一天（#3124）', () => {
+  it.each([
+    ['2026-12-25T09:24:59', '2026-12-24'],
+    ['2026-12-25T09:25:00', '2026-12-25'],
+    ['2026-12-26T10:00:00', '2026-12-25'],
+  ])('%s 是 %s', (time, day) => {
+    expect(latestDataDay(at(time))).toBe(day)
+  })
+})
 
 describe('「盘前盘中盘后」按北京时间落页（#3124）', () => {
   it.each([

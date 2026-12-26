@@ -62,6 +62,11 @@ msgstr "{0} {1}"
 msgid "{0} 不让别的网站嵌它的页面"
 msgstr ""
 
+#. placeholder {0}: lone.length
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "{0} 个题材各只有 1 只涨停"
+msgstr "{0} themes with 1 limit-up each"
+
 #. placeholder {0}: age.value
 #: src/panels/analysis/MonitorTile.tsx
 msgid "{0} 分钟前"
@@ -143,6 +148,17 @@ msgstr "{1} of {0} items are about “{name}” and come first; the rest are dim
 #: src/panels/analysis/theme-text.ts
 msgid "{0} 条里没有提到「{name}」的，都变暗了"
 msgstr "None of the {0} items mentions “{name}”; all are dimmed"
+
+#. placeholder {0}: suggested.streak
+#: src/panels/analysis/StockRail.tsx
+msgid "{0} 板，只有它一只"
+msgstr "{0} boards, the only one"
+
+#. placeholder {0}: suggested.streak
+#. placeholder {1}: suggested.ties
+#: src/panels/analysis/StockRail.tsx
+msgid "{0} 板的有 {1} 只，这只封得最早"
+msgstr "{1} stocks at {0} boards; this one sealed first"
 
 #. placeholder {0}: row.count
 #: src/panels/analysis/MonitorTile.tsx
@@ -299,6 +315,11 @@ msgstr ""
 #: src/panels/analysis/BoardWaiting.tsx
 msgid "「{0}」未接入"
 msgstr "“{0}” is not connected yet"
+
+#. placeholder {0}: suggested.theme
+#: src/panels/analysis/StockRail.tsx
+msgid "「{0}」里最高板"
+msgstr "Longest streak in {0}"
 
 #: src/panels/analysis/BoardBody.tsx
 msgid "「{name}」的区域降成了次级"
@@ -492,6 +513,10 @@ msgstr "Gap down, "
 msgid "低走"
 msgstr "falling"
 
+#: src/panels/analysis/BoardUpdate.tsx
+msgid "你改过这张看板的布局，所以没有自动换"
+msgstr "You changed this board, so its layout was kept"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "保存"
 msgstr "Save"
@@ -543,6 +568,11 @@ msgstr "Close the stock panel"
 #: src/panels/analysis/CheckForm.tsx
 msgid "其他表"
 msgstr "Other tables"
+
+#. placeholder {0}: lone.length
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "其余 {0} 个"
+msgstr "{0} more"
 
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "内置"
@@ -691,6 +721,10 @@ msgstr "Interval for fetching candles"
 msgctxt "tooltip"
 msgid "取最近多少根 K 线来算"
 msgstr "How many of the latest candles to compute from"
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "取完自动显示"
+msgstr "Shows when done"
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "取数中"
@@ -924,6 +958,10 @@ msgstr "Tool definition"
 msgid "已在看板里"
 msgstr "On the board"
 
+#: src/panels/analysis/BoardUpdate.tsx
+msgid "已换成新版面"
+msgstr "Switched to the new layout"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "已接受"
 msgstr "Accepted"
@@ -958,6 +996,10 @@ msgstr "Market open"
 #: src/panels/analysis/MonitorTile.tsx
 msgid "异动太多，只列最近的；更早的在收件箱里。"
 msgstr "Too many moves to list; showing the latest. Older ones are in the inbox."
+
+#: src/panels/analysis/StockRail.tsx
+msgid "当天最高板"
+msgstr "Longest streak of the day"
 
 #: src/panels/analysis/StockRail.tsx
 msgid "当天和前一个交易日涨停过的票里，只有它是这个题材"
@@ -1075,6 +1117,10 @@ msgctxt "tooltip"
 msgid "换位置、加页签、移除格子"
 msgstr "Move, add tabs, remove tiles"
 
+#: src/panels/analysis/BoardUpdate.tsx
+msgid "换成新版面"
+msgstr "Use the new layout"
+
 #: src/panels/analysis/StockRail.tsx
 msgid "换手"
 msgstr "Turnover rate"
@@ -1107,6 +1153,10 @@ msgstr "Search components"
 msgid "搜索组件名或描述"
 msgstr "Search by name or description"
 
+#: src/panels/analysis/BoardUpdate.tsx
+msgid "撤销"
+msgstr "Undo"
+
 #. placeholder {0}: close.text
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "收 {0}"
@@ -1133,6 +1183,7 @@ msgid "收盘点位"
 msgstr "Close"
 
 #: src/panels/analysis/RecapPeriodDetail.tsx
+#: src/panels/analysis/ThemeStrip.tsx
 msgid "收起"
 msgstr "Less"
 
@@ -1234,6 +1285,10 @@ msgstr "Yesterday's themes"
 #: src/panels/analysis/spec.tsx
 msgid "显示"
 msgstr "Show"
+
+#: src/panels/analysis/BoardUpdate.tsx
+msgid "有新版面"
+msgstr "New layout available"
 
 #: src/panels/analysis/recap-periods-text.ts
 msgid "未到"
@@ -1539,6 +1594,10 @@ msgstr "View"
 msgid "画法：这份工具没有别的画法"
 msgstr "View: this tool has no other views"
 
+#: src/panels/analysis/BoardUpdate.tsx
+msgid "留着现在的"
+msgstr "Keep mine"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "监控通知"
 msgstr "Monitor feed"
@@ -1589,6 +1648,10 @@ msgstr "Board pages"
 #: src/panels/analysis/BoardBody.tsx
 msgid "看板里还没有组件"
 msgstr "No components on this board yet"
+
+#: src/panels/analysis/BoardUpdate.tsx
+msgid "知道了"
+msgstr "Got it"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "科创 50"
@@ -2003,6 +2066,10 @@ msgstr "First seal"
 #: src/panels/analysis/StockRail.tsx
 msgid "首板"
 msgstr "1st board"
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "首次准备的进度"
+msgstr "First-time loading progress"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "高于"

@@ -45,6 +45,18 @@ describe('题材条', () => {
     expect(plain(html(themesOf('', today)))).toBe('芯片 +15.00% 2 算力 +20.00% 1 白酒 +10.00% 1')
   })
 
+  it('只有 1 只涨停的多了收成「其余 N 个」；选中的那个照样露着', () => {
+    const many = ready([
+      { symbol: 'B', reasons: '芯片', changePercent: 10 },
+      { symbol: 'D', reasons: '芯片+算力', changePercent: 20 },
+      ...['白酒', '黄金', '港口', '猪肉'].map((reasons, at) => ({ symbol: `S${at}`, reasons, changePercent: 10 })),
+    ])
+    expect(plain(html(themesOf('', many)))).toBe('芯片 +15.00% 2 其余 5 个')
+    const out = plain(html(themesOf('黄金', many)))
+    expect(out).toContain('黄金 +10.00% 1 其余 4 个')
+    expect(out).not.toContain('猪肉')
+  })
+
   it('选中的按下去了，写明按什么认出几只，有取消的按钮', () => {
     const out = html(themesOf('芯片', today))
     expect(out.match(/aria-pressed="true"/g)).toHaveLength(1)

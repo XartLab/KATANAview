@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
-import { useLayoutEffect, useRef, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { ThemeIcon } from '../../analysis/adapters/ThemeIcon'
 import { sameTheme } from '../../analysis/theme-focus'
 import { focusText, moveOf } from './theme-text'
@@ -27,6 +27,11 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
     if (left < box.scrollLeft || left + chip.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = left - 24
   }, [name])
   const text = focusText(focus)
+  // 只有 1 只涨停的一大串收成一个「其余 N 个」：前面几个才是当天的主线。选中的那个、没有一个到 2 只的日子、只有三个以内的照常都写。
+  const [open, setOpen] = useState(false)
+  const lone = strip.chips.filter((chip) => chip.count < 2 && !sameTheme(chip.name, name))
+  const folds = lone.length > 3 && lone.length < strip.chips.length
+  const chips = folds && !open ? strip.chips.filter((chip) => !lone.includes(chip)) : strip.chips
   return (
     <div className="kc-theme-strip" role="group" aria-label={t`题材`}>
       {strip.previous && <b className="kc-theme-strip-label">{t`昨天的题材`}</b>}
@@ -39,7 +44,7 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
             if (event.deltaX === 0) event.currentTarget.scrollLeft += event.deltaY
           }}
         >
-          {strip.chips.map((chip) => {
+          {chips.map((chip) => {
             const move = moveOf(chip.change)
             const on = sameTheme(chip.name, name)
             return (
@@ -65,6 +70,17 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
               </button>
             )
           })}
+          {folds && (
+            <button
+              type="button"
+              className="kc-theme-strip-rest"
+              aria-expanded={open}
+              title={t`${lone.length} 个题材各只有 1 只涨停`}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? t`收起` : t`其余 ${lone.length} 个`}
+            </button>
+          )}
         </div>
       ) : (
         <span className="kc-theme-strip-empty">

@@ -252,7 +252,7 @@ export function LadderReplayView(props: LadderReplayProps) {
           </span>
         )}
         {moment.top && moment.top.tier > 1 && (
-          <span>
+          <span className="kc-lr-top">
             {t`最高连板`} <b data-now="">{t`${moment.top.tier} 板`} </b>
             <b>{moment.top.names.slice(0, 2).join(t`、`)}</b>
             {moment.top.names.length > 2 && t`等 ${moment.top.names.length} 只`}
@@ -325,7 +325,18 @@ export function LadderReplayView(props: LadderReplayProps) {
                   </>
                 )}
               </div>
-              <div className="kc-lr-side" data-side="try">
+              <div className="kc-lr-side" data-side="try" data-open={openTiers.includes(row.tier) || undefined}>
+                {/* 只在笔记本屏的矮格里出现（theme-focus.css）：没封住的先收着。 */}
+                {row.trying.length > 0 && !openTiers.includes(row.tier) && (
+                  <button
+                    type="button"
+                    className="kc-lr-rest kc-lr-fold"
+                    aria-expanded={false}
+                    onClick={() => setOpenTiers((tiers) => [...tiers, row.tier])}
+                  >
+                    {t`没封住 ${row.trying.length} 只`}
+                  </button>
+                )}
                 {(openTiers.includes(row.tier) ? row.trying : row.trying.slice(0, TRY_FEW)).map(cell)}
                 {row.trying.length > TRY_FEW && (
                   <button

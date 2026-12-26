@@ -6533,6 +6533,7 @@ msgstr "今日重要提醒"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/digest-tools.ts
 #: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
 msgid "今昨对比"
 msgstr "今昨对比"
 
@@ -11706,6 +11707,7 @@ msgstr "封板时点分布：半小时一档，柱高是这一档首次封板的
 #: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/MarketHeadView.tsx
+#: src/analysis/adapters/PulseLack.tsx
 #: src/analysis/adapters/RecapHeadView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -18329,6 +18331,11 @@ msgstr "没封"
 msgid "没封住"
 msgstr "没封住"
 
+#. placeholder {0}: row.trying.length
+#: src/analysis/adapters/LadderReplayView.tsx
+msgid "没封住 {0} 只"
+msgstr "没封住 {0} 只"
+
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
 msgstr "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
@@ -18830,6 +18837,10 @@ msgstr "没有这份我的工具"
 #: src/analysis/RawDataView.tsx
 msgid "没有这份数据"
 msgstr "没有这份数据"
+
+#: src/analysis/adapters/PulseLack.tsx
+msgid "没有这天的涨跌家数"
+msgstr "没有这天的涨跌家数"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -19503,6 +19514,10 @@ msgstr "涨跌列"
 #: src/connections/agent/agent-trust.ts
 msgid "涨跌家数"
 msgstr "涨跌家数"
+
+#: src/analysis/adapters/PulseLack.tsx
+msgid "涨跌家数暂时取不到，{seconds} 秒后再试"
+msgstr "涨跌家数暂时取不到，{seconds} 秒后再试"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
@@ -26304,6 +26319,18 @@ msgstr "首板"
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "首板 {0}"
 msgstr "首板 {0}"
+
+#: src/analysis/fetching.ts
+msgid "首次准备中"
+msgstr "首次准备中"
+
+#: src/analysis/fetching.ts
+msgid "首次准备中，已取 {done} 个"
+msgstr "首次准备中，已取 {done} 个"
+
+#: src/analysis/fetching.ts
+msgid "首次准备中，已取 {done}/{total}"
+msgstr "首次准备中，已取 {done}/{total}"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "首笔成交号"

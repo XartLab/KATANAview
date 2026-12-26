@@ -19,6 +19,7 @@ import {
   industryPeers,
   tradeFacts,
   sealFacts,
+  type DefaultStock,
   type SealFacts,
 } from '../../analysis/stock-rail-model'
 import { sameTheme } from '../../analysis/theme-focus'
@@ -72,6 +73,7 @@ const beijingClock = (time: number): string => new Date(time + 8 * 3_600_000).to
 
 export function StockRail({
   symbol,
+  suggested,
   themes,
   tradeDate,
   overlay,
@@ -83,6 +85,8 @@ export function StockRail({
   themes: BoardThemes
   /** 工具条上选的交易日；没选是空串，看最近一天。 */
   tradeDate: string
+  /** 没点过票、自己带出来的：为什么是它；点过的是 null。 */
+  suggested: DefaultStock | null
   /** 盖在格子上（窗口窄），还是把格子推窄。 */
   overlay: boolean
   onStock: (symbol: string) => void
@@ -143,6 +147,14 @@ export function StockRail({
           <X aria-hidden="true" />
         </button>
       </header>
+      {suggested && (
+        <p className="kc-stock-rail-why">
+          <b>{suggested.theme ? t`「${suggested.theme}」里最高板` : t`当天最高板`}</b>
+          {suggested.ties > 1
+            ? t`${suggested.streak} 板的有 ${suggested.ties} 只，这只封得最早`
+            : t`${suggested.streak} 板，只有它一只`}
+        </p>
+      )}
       {overlay && (
         <p className="kc-stock-rail-over">
           {t`窗口窄，这一栏盖住了右边的格子`}

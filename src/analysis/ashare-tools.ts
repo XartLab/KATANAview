@@ -717,13 +717,17 @@ const pulseComponent = (id: string, dated = false) => {
       yesterdayLimitUp: field(yesterday, 'n'),
       yesterdayLimitDown: field(dayBefore, 'limitDown'),
       yesterdayBroken: field(dayBefore, 'broken'),
-      turnover: field(market, 'amount'),
+      // 整屏看板的两市成交额取分时累计：涨跌家数那一家取不到时也有。
+      turnover: dated
+        ? { '@call': 'field', args: { table: query('cn.turnoverProjection', DATE), column: 'cumAmount', row: -1 } }
+        : field(market, 'amount'),
       // 预测成交（#2739）：cn.turnoverProjection 最后一行（此刻那一分钟）；开盘太早、节奏不足时是空，件写「—」。口径与「估算」字样在「预测成交」工具里。
       turnoverForecast: {
         '@call': 'field',
         args: { table: query('cn.turnoverProjection', DATE), column: 'projected', row: -1 },
       },
     },
+    ...(dated ? { sealRate: field(sentiment, 'sealRate') } : {}),
     unavailable: {
       mainNetInflow: t`没有主力净流入的来源，不补`,
     },

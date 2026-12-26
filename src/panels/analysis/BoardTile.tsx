@@ -31,6 +31,7 @@ import { ViewSwitch } from './ViewSwitch'
 import { useViewSource } from '../kit/analysis-body/view-source'
 import { WebPageTile } from './WebPageTile'
 import { createTileAnswer, MAIN_TABLE, openAll } from './tile-answer'
+import { preparingText } from '../../analysis/fetching'
 import { LOADING_TIMEOUT_MS, useTileStatus } from './tile-status'
 import { useTileTheme, type TileThemes } from './use-tile-theme'
 
@@ -112,15 +113,16 @@ export function BoardTile({
   )
   const status = useTileStatus(fetch.summary)
   const empty = !pending && !brief && !custom && !raw && status !== 'none' && status !== 'data'
+  const preparing = status === 'preparing' ? (fetch.summary?.preparing ?? null) : null
   const reason =
-    status === 'fetching'
-      ? t`取数中`
-      : status === 'timeout'
-        ? t`超时：${LOADING_TIMEOUT_MS / 1000} 秒没有回应`
-        : status === 'empty'
-          ? t`返回为空`
-          : status === 'error' && fetch.summary?.error
-            ? t`报错：${renderProblem(fetch.summary.error, i18n)}`
+    status === 'timeout'
+      ? t`超时：${LOADING_TIMEOUT_MS / 1000} 秒没有回应`
+      : status === 'empty'
+        ? t`返回为空`
+        : status === 'error' && fetch.summary?.error
+          ? t`报错：${renderProblem(fetch.summary.error, i18n)}`
+          : preparing
+            ? t`取完自动显示`
             : ''
   // 这一格自己的面板上下文：工具是这一格的，输入值存在看板布局里这一格名下；别的（品种、板块、交易日的联动）照旧走面板。
   const root = useRef<HTMLElement>(null)
@@ -299,7 +301,16 @@ export function BoardTile({
       </div>
       {empty ? (
         <div className="kc-board-idle" role="status">
-          <b>{t`未接到数据`}</b>
+          <b>
+            {preparing
+              ? renderProblem(preparingText(preparing), i18n)
+              : status === 'fetching'
+                ? t`取数中`
+                : t`未接到数据`}
+          </b>
+          {preparing?.total ? (
+            <progress value={preparing.done ?? 0} max={preparing.total} aria-label={t`首次准备的进度`} />
+          ) : null}
           <span className="kc-board-idle-reason">{reason}</span>
           {datasets.length > 0 ? (
             <code>{datasets.map((id) => datasetName(i18n, id, knownDataset(id)?.spec.name)).join(' · ')}</code>

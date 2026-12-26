@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isTradingDay, localClock } from '@katanaview/market/rules'
+import { isTradingDay, localClock, previousTradingDay } from '@katanaview/market/rules'
 import { syncPages, type Board } from './board'
 
 // 「盘前盘中盘后」没有手动换过页时，按北京时间落在对应的一页（#3124）；手动换过（pagePicked）就停在人选的那页。
@@ -8,6 +8,12 @@ import { syncPages, type Board } from './board'
 /** 连续竞价开始与收盘（北京时间）。依据：沪深交易所交易规则，9:30 开始连续竞价、15:00 收盘。 */
 const OPEN = '09:30'
 const CLOSE = '15:00'
+
+/** 不选交易日时看的是哪天：交易日 09:25（集合竞价出价）起是今天，之前和休市日是上一个交易日。跟服务的 tradeDate（pools.ts）同一个口径。 */
+export function latestDataDay(now: number): string {
+  const { date, clock } = localClock(now, 'Asia/Shanghai')
+  return isTradingDay(date, 'cn') && clock >= '09:25' ? date : previousTradingDay(date, 'cn')
+}
 
 /** 这一刻该看哪一页：开盘前盘前，到收盘是盘中（含午休），之后盘后；休市日、看往日是盘后。 */
 export function clockPageId(now: number, tradeDate: string): 'pre' | 'live' | 'after' {

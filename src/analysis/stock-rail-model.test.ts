@@ -130,11 +130,11 @@ describe('一直在右边的股票栏', () => {
 
   it('没点过股票时放连板最高、封得最早的；选了题材就在它里面挑，里面没有涨停的照旧', () => {
     const none = resolveTheme('', day, failed, failed)
-    expect(defaultStock(limitUp, none)).toBe('C')
+    expect(defaultStock(limitUp, none)).toMatchObject({ symbol: 'C', theme: '' })
     const members = (...symbols: string[]) =>
       ({ status: 'ready', name: '芯片', basis: 'today', members: new Set(symbols) }) as const
-    expect(defaultStock(limitUp, members('A'))).toBe('A')
-    expect(defaultStock(limitUp, members('X'))).toBe('C')
+    expect(defaultStock(limitUp, members('A'))).toMatchObject({ symbol: 'A', ties: 1, theme: '芯片' })
+    expect(defaultStock(limitUp, members('X'))).toMatchObject({ symbol: 'C', theme: '' })
     expect(defaultStock(failed, none)).toBeNull()
   })
 

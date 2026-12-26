@@ -162,7 +162,6 @@
   letter-spacing: 0;
   font-style: normal;
   -webkit-font-smoothing: none;
-  font-smooth: never;
 }
 /* 格头名字前的小图标：12px、次要色，跟格号的点阵标签同一行基线。 */
 .kc-board-tile-icon {
@@ -853,6 +852,19 @@
 .kc-board-tile.is-error > .kc-board-idle {
   box-shadow: inset 2px 0 0 var(--signal-red);
 }
+.kc-board-idle progress {
+  width: min(160px, 60%);
+  height: 4px;
+  border: 0;
+  background: var(--bg-300);
+  accent-color: var(--ink-200);
+}
+.kc-board-idle progress::-webkit-progress-bar {
+  background: var(--bg-300);
+}
+.kc-board-idle progress::-webkit-progress-value {
+  background: var(--ink-200);
+}
 .kc-board-idle b {
   color: var(--ink-100);
   font-weight: 600;
@@ -867,10 +879,7 @@
   color: var(--ink-300);
   /* 数据集名单折成两行时两行差不多长，不把一个名字拆到下一行只剩两个字。 */
   text-wrap: balance;
-  font: var(--text-tag-md) var(--font-dot);
-  letter-spacing: 0;
-  -webkit-font-smoothing: none;
-  font-smooth: never;
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-board-idle-retry {
   height: 20px;
@@ -931,7 +940,6 @@
   font: var(--text-tag-md) var(--font-dot);
   letter-spacing: 0;
   -webkit-font-smoothing: none;
-  font-smooth: never;
 }
 .kc-board-waiting-item {
   display: inline-flex;
@@ -986,7 +994,6 @@
   font: var(--text-tag-md) var(--font-dot);
   letter-spacing: 0;
   -webkit-font-smoothing: none;
-  font-smooth: never;
 }
 .kc-board-lack-text {
   overflow: hidden;
@@ -1014,7 +1021,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   -webkit-font-smoothing: none;
-  font-smooth: never;
 }
 .kc-board-info {
   display: inline-flex;

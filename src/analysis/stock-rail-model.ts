@@ -69,8 +69,11 @@ export function sealFacts(symbol: string, pools: readonly Source[]): SealFacts |
   return before ? { ...EMPTY, state: 'missed', streak: numberOf(before.prevStreak) } : { ...EMPTY, state: 'none' }
 }
 
+/** 默认带出的那只票和为什么是它：几板、同样高的有几只、是在哪个题材里挑的（全市场是空串）。 */
+export type DefaultStock = { symbol: string; streak: number; ties: number; theme: string }
+
 /** 没点过票时股票栏放哪只：那天板数最高的，一样高取封得早的；选了题材先在它的票里找。一只涨停都没有是 null。 */
-export function defaultStock(limitUp: Source | undefined, focus: ThemeFocus): string | null {
+export function defaultStock(limitUp: Source | undefined, focus: ThemeFocus): DefaultStock | null {
   const rows = limitUp?.status === 'ready' ? limitUp.rows : []
   const mine = focus.status === 'ready' ? rows.filter((row) => focus.members.has(textOf(row.symbol))) : []
   const best = [...(mine.length > 0 ? mine : rows)].sort(
@@ -78,7 +81,16 @@ export function defaultStock(limitUp: Source | undefined, focus: ThemeFocus): st
       (numberOf(b.streak) ?? 0) - (numberOf(a.streak) ?? 0) ||
       (numberOf(a.firstSealedAt) ?? Infinity) - (numberOf(b.firstSealedAt) ?? Infinity),
   )[0]
-  return best ? textOf(best.symbol) || null : null
+  const symbol = textOf(best?.symbol)
+  if (!best || !symbol) return null
+  const streak = numberOf(best.streak) ?? 1
+  const from = mine.length > 0 ? mine : rows
+  return {
+    symbol,
+    streak,
+    ties: from.filter((row) => (numberOf(row.streak) ?? 1) === streak).length,
+    theme: mine.length > 0 && focus.status === 'ready' ? focus.name : '',
+  }
 }
 
 /** 这只票的涨停原因：那天的，没有就是前一个交易日的（old 为真）。题材的认法同整屏，不另算。 */

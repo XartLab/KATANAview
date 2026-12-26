@@ -98,6 +98,7 @@ const MarketPulseApi = {
         .strict()
         .optional()
         .describe('最右的涨跌分布柱'),
+      sealRate: VALUE.optional().describe('封板率'),
       unavailable: z.record(z.string(), z.string()).optional().describe('没来源的读数：键同 readings，值是原因'),
       basis: DynamicStringSchema.optional().describe('昨日读数后的说明（如基准日）'),
     })
@@ -311,6 +312,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           reason={data?.reason}
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
           asOf={asOfText}
+          dense={props.sealRate !== undefined}
+          sealRate={valueOf(props.sealRate, reason).value}
           stale={staleIn([...Object.values(counts), ...Object.values(given), distribution?.rows])}
         />
       )

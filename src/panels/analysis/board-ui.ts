@@ -12,9 +12,11 @@ export type BoardUi = {
   stock: string | null
   /** 人把股票栏收起来了：点下一只票再出来。 */
   railClosed: boolean
+  /** 刚换成新版面：换之前存着的布局，点「撤销」放回去；没换过、撤销了是 null。 */
+  replaced: string | null
 }
 
-const IDLE: BoardUi = { edit: false, library: null, stock: null, railClosed: false }
+const IDLE: BoardUi = { edit: false, library: null, stock: null, railClosed: false, replaced: null }
 const states = new Map<string, BoardUi>()
 const listeners = new Set<() => void>()
 
@@ -29,7 +31,8 @@ export const boardUi = (instanceId: string): BoardUi => states.get(instanceId) ?
 
 export function setBoardUi(instanceId: string, patch: Partial<BoardUi>): void {
   const next = { ...boardUi(instanceId), ...patch }
-  if (!next.edit && next.library === null && next.stock === null && !next.railClosed) states.delete(instanceId)
+  if (!next.edit && next.library === null && next.stock === null && !next.railClosed && next.replaced === null)
+    states.delete(instanceId)
   else states.set(instanceId, next)
   for (const listener of listeners) listener()
 }

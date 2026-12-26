@@ -31,6 +31,7 @@ import type { PanelContext } from '../kit/types'
 import { setBoardUi, useBoardUi } from './board-ui'
 import { fitBoard } from './board-fit'
 import { BoardLibrary } from './BoardLibrary'
+import { BoardUpdate } from './BoardUpdate'
 import { BoardWaiting } from './BoardWaiting'
 import { boardToolName } from './board-tool-name'
 import { BoardTile } from './BoardTile'
@@ -171,7 +172,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   // 不够宽：点了票才出，盖在右边的格子上，别的格子不动。
   const roomy = stage - RAIL_PX >= MIN_PUSHED_PX
   const suggested = useMemo(() => defaultStock(tables.pools[0], focus), [tables, focus])
-  const stock = !themed || ui.railClosed ? null : (ui.stock ?? (roomy ? suggested : null))
+  const stock = !themed || ui.railClosed ? null : (ui.stock ?? (roomy ? (suggested?.symbol ?? null) : null))
   const pushed = stock !== null && roomy
 
   if (!board) {
@@ -239,6 +240,15 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                 </Button>
               </div>
             ) : null}
+            <BoardUpdate
+              board={board}
+              replaced={ui.replaced}
+              onChange={(next, replaced) => {
+                ctx.dispatch({ type: 'set', key: 'board', value: next })
+                setBoardUi(id, { replaced })
+              }}
+              onDismiss={() => setBoardUi(id, { replaced: null })}
+            />
             {themed ? <ThemeStrip themes={themes} onPick={pickTheme} /> : null}
             <div className={`kc-board-stage${pushed ? ' is-pushed' : ''}`}>
               <div
@@ -296,6 +306,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
               {stock !== null ? (
                 <StockRail
                   symbol={stock}
+                  suggested={ui.stock === null ? suggested : null}
                   themes={themes}
                   tradeDate={tradeDate}
                   overlay={!pushed}

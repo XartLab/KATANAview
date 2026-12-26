@@ -38,6 +38,8 @@ const PANE_H = { curve: 112, index: 72 }
 const PANE_MIN = 44
 /** 栏之间的空（px）：放得下一行栏名（11px 字加上下留白），且跟上一栏底下的刻度字分得开，推导。 */
 const GAP = 24
+/** 笔记本屏上的格子矮（图不到 160px 高）：两栏都露全比刻度疏朗要紧，栏和栏空各收一点。推导：两栏 30 加两道 16 加日期 18 是 110。 */
+const SHORT = { room: 160, pane: 30, gap: 16 }
 /** 左边纵轴刻度的宽、右边留白、底下日期行的高（px）：刻度 4 位数字的宽加 6px，推导。 */
 const PAD = { left: 40, right: 10, bottom: 18 }
 /** 少于这么多天时每天画点（点太密就成了粗线）。依据: 推导——每天 ≥ 6px 时点才分得开，600px 宽的格子约 90 天。 */
@@ -165,27 +167,30 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
   const slot = count > 0 ? plotW / count : plotW
   const xAt = (at: number) => PAD.left + slot * (at + 0.5)
   // 看板的格子有多高图就画多高：几栏平分；分下来太矮就只摆得下几栏算几栏，后面的往下滚。
+  const short = room !== null && room < SHORT.room
+  const gap = short ? SHORT.gap : GAP
+  const paneMin = short ? SHORT.pane : PANE_MIN
   const paneH = (() => {
     if (room === null) return PANE_H.curve
-    const fit = (shownPanes: number) => (room - PAD.bottom - GAP * shownPanes) / shownPanes
+    const fit = (shownPanes: number) => (room - PAD.bottom - gap * shownPanes) / shownPanes
     let n = Math.max(1, panes.length)
-    while (n > 1 && fit(n) < PANE_MIN) n -= 1
-    return Math.round(Math.max(PANE_MIN, fit(n)))
+    while (n > 1 && fit(n) < paneMin) n -= 1
+    return Math.round(Math.max(paneMin, fit(n)))
   })()
   const layout: { kind: 'curve' | 'index'; top: number; height: number; at: number }[] = []
-  let cursorY = GAP
+  let cursorY = gap
   panes.forEach((_, at) => {
     layout.push({ kind: 'curve', top: cursorY, height: paneH, at })
-    cursorY += paneH + GAP
+    cursorY += paneH + gap
   })
   // 取到日 K 的指数才占一栏；还在取、取不到、这段时间没有日 K 的收成图下一行说明（#2708 评审：空栏浪费半屏）。
   const drawn = props.indexes.filter((series) => series.candles?.some((candle) => candle !== null) === true)
   const waiting = props.indexes.filter((series) => !drawn.includes(series))
   drawn.forEach((_, at) => {
     layout.push({ kind: 'index', top: cursorY, height: PANE_H.index, at })
-    cursorY += PANE_H.index + GAP
+    cursorY += PANE_H.index + gap
   })
-  const chartH = cursorY - GAP + PAD.bottom
+  const chartH = cursorY - gap + PAD.bottom
   const shown = hover ?? (count > 0 ? count - 1 : null)
 
   const onMove = (event: ReactPointerEvent<SVGSVGElement>) => {
@@ -432,9 +437,9 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
                 key={`gap-${at}`}
                 className="kc-ec-gap"
                 x={xAt(at) - slot / 2}
-                y={GAP}
+                y={gap}
                 width={slot}
-                height={chartH - GAP - PAD.bottom}
+                height={chartH - gap - PAD.bottom}
               />
             ))}
             {layout.map((item) =>
@@ -454,7 +459,7 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
               </text>
             ))}
             {hover !== null && (
-              <line className="kc-ec-cross" x1={xAt(hover)} x2={xAt(hover)} y1={GAP} y2={chartH - PAD.bottom} />
+              <line className="kc-ec-cross" x1={xAt(hover)} x2={xAt(hover)} y1={gap} y2={chartH - PAD.bottom} />
             )}
           </svg>
           {hover !== null && hoverDay && (

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
+import { latestDataDay } from '../../analysis/board-clock'
+import { now as clockNow } from '../../connections/clock'
 import { DateTimeInput } from '../../ui/DateTimeInput'
+import { useNow } from '../../ui/use-now'
 import type { PanelContext } from '../kit/types'
 import { TRADE_DATE } from '../kit/analysis-body/trade-date'
 
@@ -11,12 +14,14 @@ import { TRADE_DATE } from '../kit/analysis-body/trade-date'
 export function TradeDateTool({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const value = String(ctx.settings.tradeDate)
+  const latest = latestDataDay(useNow(30_000, clockNow))
   return (
     <span className="kc-tool-channel">
       <DateTimeInput
         label={t`交易日`}
         size="sm"
-        date={TRADE_DATE.test(value) ? value : ''}
+        // 没选就写实际在看的那天，不留「年-月-日」。
+        date={TRADE_DATE.test(value) ? value : latest}
         onDate={(date) => {
           // 没填完的不写：只在清空或填成一个完整日期时换。
           if (date === '' || TRADE_DATE.test(date)) ctx.dispatch({ type: 'set', key: 'tradeDate', value: date })

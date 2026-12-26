@@ -81,6 +81,45 @@ export type Board = {
   page?: number
   /** 人手动换过页：停在 page；没换过的按北京时间落页（board-clock.ts）。 */
   pagePicked?: true
+  /** 来自内置看板的哪一版（layoutKey）：版面跟它一样就是没改过，换新版面时自动跟上（board-upgrade.ts）。 */
+  base?: string
+}
+
+/** 把键排好序再写成文本：同样的内容写出来一样，跟写的先后无关。 */
+const canonical = (value: unknown): string =>
+  JSON.stringify(value, (_key, item: unknown) =>
+    isRecord(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1))) : item,
+  )
+
+/** 版面的指纹：各页有哪些格、摆在哪、叠了什么、输入值与画法。停在哪一页、哪个页签不算，那是看的时候切的。 */
+export function layoutKey(board: Board): string {
+  const pages = syncPages(board).pages ?? [{ id: '', tiles: board.tiles }]
+  const text = canonical(
+    pages.map((page) => [
+      page.id,
+      page.tiles.map(({ id, x, y, w, h, tools, params = {}, views = {} }) => ({
+        id,
+        x,
+        y,
+        w,
+        h,
+        tools,
+        params,
+        views,
+      })),
+    ]),
+  )
+  // cyrb53（公有领域，bryc）：53 位，只用来认同一份内置版面，不防伪造。
+  let a = 0xdeadbeef
+  let b = 0x41c6ce57
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i)
+    a = Math.imul(a ^ code, 2654435761)
+    b = Math.imul(b ^ code, 1597334677)
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909)
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909)
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
 }
 /**
  * 一张看板最多几页。待定：没有实测，6 是照复盘吧看盘工作台一个模板最多的页签数（盘前、盘中、盘后三个，留一倍）估的。
@@ -226,7 +265,8 @@ export function readBoard(text: unknown): { board: Board; problems: BoardProblem
     }
     const page = isInt(raw.page, 0, pages.length - 1) ? raw.page : 0
     const picked = raw.pagePicked === true ? { pagePicked: true as const } : {}
-    return { board: { ...preset, tiles: pages[page].tiles, pages, page, ...picked }, problems }
+    const base = isId(raw.base) ? { base: raw.base } : {}
+    return { board: { ...preset, tiles: pages[page].tiles, pages, page, ...picked, ...base }, problems }
   }
   const tiles = parseTiles(raw.tiles, seen)
   if (!tiles) return null
@@ -594,7 +634,8 @@ const builtInPaged = (
   },
   get board() {
     const live = pages().map((page) => ({ id: page.id, tiles: liveTiles(page.tiles, PENDING_TOOLS) }))
-    return { preset: id, tiles: live[0]?.tiles ?? [], pages: live, page: 0 }
+    const board: Board = { preset: id, tiles: live[0]?.tiles ?? [], pages: live, page: 0 }
+    return { ...board, base: layoutKey(board) }
   },
   get waiting() {
     return waitingTools(
