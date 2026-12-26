@@ -335,6 +335,10 @@ msgstr "Down"
 msgid "下跌 %"
 msgstr "Down by %"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "不低于"
+msgstr "At or above"
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "不再提示"
 msgstr "Don't show again"
@@ -355,6 +359,10 @@ msgstr "Unknown flag color"
 #: src/panels/kit/symbol/watchlists.ts
 msgid "不认识的颜色"
 msgstr "Unknown color"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "不高于"
+msgstr "At or below"
 
 #: src/panels/kit/symbol/provider-name.ts
 msgid "东方财富"
@@ -726,6 +734,15 @@ msgstr "Positive"
 #: src/panels/kit/news/news-data.ts
 msgid "利空"
 msgstr "Negative"
+
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "到期"
+msgstr "Due"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "到期提醒"
+msgstr "Due reminder"
 
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "刷新周期"
@@ -1398,6 +1415,14 @@ msgstr "Turnover"
 msgid "成交额 ({quote})"
 msgstr "Turnover ({quote})"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "批次已不在台账"
+msgstr "Lot no longer in the ledger"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "批次已卖完"
+msgstr "Lot sold out"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "把当前设置存成新模板…"
 msgstr "Save current settings as a new template…"
@@ -1822,6 +1847,11 @@ msgstr "Next open"
 msgid "止损"
 msgstr "Stop"
 
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "止损"
+msgstr "Stop loss"
+
 #. placeholder {0}: request.stopLoss
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损 {0}"
@@ -1830,6 +1860,11 @@ msgstr "Stop loss {0}"
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损限价"
 msgstr "Stop limit"
+
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "止盈"
+msgstr "Take profit"
 
 #. placeholder {0}: request.takeProfit
 #: src/panels/kit/order/order-ticket-model.ts

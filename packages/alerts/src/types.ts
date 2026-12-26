@@ -5,6 +5,8 @@
  * 价位类：cross 穿越（哪个方向都算）、above 上穿、below 下穿（这三个是一下子的事）；greater 高于、less 低于（是一种状态）。
  * 通道类（price 是下沿、upper 是上沿）：enter 进入、exit 离开（一下子的事）；inside 在通道内、outside 在通道外（状态）。
  * 移动类（price 是幅度、window 是窗口）：up / down 在窗口内从最低涨了 / 从最高跌了这么多，upPct / downPct 按百分比（状态）。
+ * 持仓提醒（#3067）加的：atLeast 不低于、atMost 不高于（价位类的状态，含等于，同 TSP 止盈止损的 >= / <=）；
+ * date 日期类（price 是提醒的时刻，UTC 毫秒），到了这一刻就触发，跟价格无关。
  */
 export type AlertCondition =
   | 'cross'
@@ -20,7 +22,10 @@ export type AlertCondition =
   | 'down'
   | 'upPct'
   | 'downPct'
-export type ConditionKind = 'level' | 'channel' | 'move'
+  | 'atLeast'
+  | 'atMost'
+  | 'date'
+export type ConditionKind = 'level' | 'channel' | 'move' | 'date'
 /**
  * once：触发一次就停（已触发）；every：每次发生（状态类是每次由不成立变成成立）触发一次，一直生效；
  * minute：照 TradingView 的 Once per minute，发生或成立期间最多每分钟一次。
@@ -45,6 +50,8 @@ export type PriceAlert = AlertRule & {
   armedAt: number
   /** 最近一次触发的时刻。 */
   triggeredAt: number | null
+  /** 按交易台账的买入批次生成的持仓提醒（#3067）带的批次标识；别的提醒没有。 */
+  lot?: LotTag
 }
 
 /** 触发记录的一条：哪条告警、什么时候、当时的价格。告警删了记录还留着，所以带上品种与条件。 */
@@ -67,6 +74,7 @@ export type AlertDraft = {
   repeat?: AlertRepeat
   expiresAt?: number | null
   note?: string
+  lot?: LotTag
 }
 
 export type AlertAction =
@@ -77,6 +85,7 @@ export type AlertAction =
   | { type: 'resume'; id: string }
   | { type: 'delete'; id: string }
   | { type: 'clearLog' }
+  | LotAction
 
 /**
  * 给用户看的文字的消息描述符（#1537）：包不引 Lingui 运行时，文字写成带 i18n 注释（行内块注释，内容是 i18n）的 `{ id, message }`，
@@ -95,3 +104,39 @@ export type AlertOutcome = { book: AlertBook; result: AlertResult }
 
 /** 一个价：成交（逐笔）或行情推送的那一刻。 */
 export type Tick = { time: number; price: number }
+
+/** 持仓提醒的哪一条：止盈、止损、到期。 */
+export type LotRole = 'target' | 'stop' | 'due'
+/** 批次没了、提醒自动停的原因：soldOut 卖完了（FIFO 扣光）；gone 账户已不在台账。 */
+export type LotEnd = 'soldOut' | 'gone'
+
+/**
+ * 持仓提醒的批次标识（#3067）：哪个账户、哪笔买入成交（台账 FIFO 批次的 id），这一条是止盈、止损还是到期；
+ * 成本与买入交易日是建的时候的快照（面板上认批次用，批次卖完以后台账里就没有了）。
+ */
+export type LotTag = {
+  account: string
+  trade: string
+  role: LotRole
+  cost: number
+  day: string
+  /** 用户设的参数（同一批次的几条都一样），再打开对话框时照原样填回去。 */
+  setting: LotSetting
+  ended?: LotEnd
+}
+
+/** 持仓提醒的参数：止盈 %、止损 %（0 是不设）、到期（持有几个交易日或到期日，null 不设）、提前几个交易日。 */
+export type LotSetting = {
+  targetPct: number
+  stopPct: number
+  due: { holdDays: number } | { date: string } | null
+  leadDays: number
+}
+
+/**
+ * 持仓提醒的修改（lots.ts 的 applyLotAction）：setLot 把一个批次的提醒整组换成 drafts（先删旧的再建新的，一条建不成整组不动，
+ * 照 TSP backend/app/api/lots.py 批次与派生规则同锁写入）；drafts 为空就是删掉这个批次的提醒。endLots 是批次没了：提醒停下并写明原因。
+ */
+export type LotAction =
+  | { type: 'setLot'; account: string; trade: string; symbol: string; drafts: AlertDraft[] }
+  | { type: 'endLots'; lots: { account: string; trade: string; reason: LotEnd }[] }

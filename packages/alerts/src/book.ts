@@ -17,6 +17,7 @@ import {
   oneOf,
   ruleOf,
 } from './rules.ts'
+import { applyLotAction, decodeLotTag } from './lots.ts'
 import type {
   AlertAction,
   AlertBook,
@@ -58,6 +59,7 @@ function checkRule(rule: Partial<AlertRule>): Message | null {
         ? /*i18n*/ { id: 'alerts.rule.percentTooBig', message: '百分比要小于 100' }
         : null
     case 'level':
+    case 'date':
       return null
   }
 }
@@ -65,6 +67,12 @@ function checkRule(rule: Partial<AlertRule>): Message | null {
 const readRule = (entry: Partial<AlertRule>): AlertRule | null => {
   const rule = { ...entry, upper: entry.upper ?? null, window: entry.window ?? null } as AlertRule
   return checkRule(rule) === null ? ruleOf(rule) : null
+}
+
+/** 持仓提醒的批次标识（#3067）：认得的才带上，别的提醒没有这个字段。 */
+const lotOf = (value: unknown) => {
+  const lot = decodeLotTag(value)
+  return lot ? { lot } : {}
 }
 
 /** 读存档：不认识的、字段不对的丢掉。 */
@@ -95,6 +103,7 @@ export function decodeAlerts(value: unknown): AlertBook {
       expiresAt: isTime(entry.expiresAt) ? entry.expiresAt : null,
       note: typeof entry.note === 'string' ? entry.note.slice(0, MAX_ALERT_NOTE) : '',
       triggeredAt: isTime(entry.triggeredAt) ? entry.triggeredAt : null,
+      ...lotOf(entry.lot),
     })
   }
   const log: AlertTrigger[] = []
@@ -192,12 +201,18 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
         createdAt: now,
         armedAt: now,
         triggeredAt: null,
+        ...lotOf(action.lot),
       }
       return { book: { ...book, alerts: [...book.alerts, alert] }, result: ok(undefined, alert.id) }
     }
     case 'edit': {
       const alert = find(action.id)
       if (!alert) return same(fail(/*i18n*/ { id: 'alerts.action.notFound', message: '提醒不存在' }))
+      // 持仓提醒（#3067）的价与到期由批次的参数（lot.setting）算出来，单条改了参数就对不上：在批次里整组改（setLot）。
+      if (alert.lot)
+        return same(
+          fail(/*i18n*/ { id: 'alerts.lot.editInLot', message: '持仓提醒在仓位的「设持仓提醒…」里按批次一起改' }),
+        )
       const { symbol, condition, price, upper, window, repeat, expiresAt, note } = action.patch
       const rule = {
         condition: condition ?? alert.condition,
@@ -245,6 +260,9 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
     }
     case 'clearLog':
       return book.log.length ? { book: { ...book, log: [] }, result: ok() } : same(ok())
+    case 'setLot':
+    case 'endLots':
+      return applyLotAction(book, action, now, newId, applyAlertAction)
   }
 }
 

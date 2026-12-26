@@ -12,6 +12,7 @@ import {
   applyAlertAction,
   createWatch,
   dueAlerts,
+  dueReminders,
   findTriggers,
   recordAlerts,
   type AlertAction,
@@ -197,7 +198,10 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
 
   const take = (symbol: string, subscription: Subscription, ticks: readonly Tick[]) => {
     if (ticks.length === 0) return
-    const fired = findTriggers(store.prices().alerts, symbol, subscription.watch, ticks)
+    record(findTriggers(store.prices().alerts, symbol, subscription.watch, ticks))
+  }
+
+  const record = (fired: { id: string; at: number; last: number }[]) => {
     if (fired.length === 0) return
     const seen = new Set(store.prices().log.map((item) => item.id))
     store.setPrices(recordAlerts(store.prices(), fired, [], newId))
@@ -212,18 +216,27 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       subject: trigger.symbol,
       key: priceKey(trigger.alert),
       ref: trigger.id,
-      detail: noticeText({
-        id: trigger.id,
-        alert: trigger.alert,
-        symbol: trigger.symbol,
-        condition: trigger.condition,
-        price: trigger.price,
-        upper: trigger.upper,
-        last: trigger.last,
-        at: trigger.at,
-      }),
+      detail:
+        lotText(trigger) +
+        noticeText({
+          id: trigger.id,
+          alert: trigger.alert,
+          symbol: trigger.symbol,
+          condition: trigger.condition,
+          price: trigger.price,
+          upper: trigger.upper,
+          last: trigger.last,
+          at: trigger.at,
+        }),
       at: trigger.at,
     })
+
+  // 持仓提醒（#3067）的推送前面写明是哪个批次的哪一条：手机上一眼认得出（推送文字这一版只有中文，同 alerts/webhook.ts 的说明）。
+  const LOT_ROLE_TEXT = { target: '止盈', stop: '止损', due: '到期' } as const
+  const lotText = (trigger: AlertTrigger) => {
+    const lot = store.prices().alerts.find((alert) => alert.id === trigger.alert)?.lot
+    return lot ? `[持仓提醒·${LOT_ROLE_TEXT[lot.role]}，${lot.day} 买入的批次，成本 ${lot.cost}] ` : ''
+  }
 
   const syncWatches = () => {
     const symbols = new Set(
@@ -279,6 +292,13 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     clock.every(1000, () => {
       const expired = dueAlerts(store.prices().alerts, clock.now())
       if (expired.length > 0) store.setPrices(recordAlerts(store.prices(), [], expired, newId))
+      // 持仓提醒的到期（#3067）：到了提醒的时刻就报，带上这个品种最近一笔的价；服务还没收到过它的价就等第一笔。
+      record(
+        dueReminders(store.prices().alerts, clock.now()).flatMap((alert) => {
+          const last = watches.get(alert.symbol)?.watch.last
+          return last ? [{ id: alert.id, at: clock.now(), last }] : []
+        }),
+      )
       router.tick()
       syncWatches()
     }),
@@ -333,15 +353,23 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       return { rev, at: clock.now(), alerts, log, escalated, unjudged }
     },
     act(action) {
-      const outcome = applyAlertAction(store.prices(), action, clock.now(), newId)
+      const before = store.prices()
+      const outcome = applyAlertAction(before, action, clock.now(), newId)
       // 建（或恢复）一条服务没有行情源可盯的告警：照实回答，不建成一条永远不触发的告警。
-      if (outcome.result.ok && (action.type === 'create' || action.type === 'resume')) {
+      if (outcome.result.ok && (action.type === 'create' || action.type === 'resume' || action.type === 'setLot')) {
         const symbol =
-          action.type === 'create' ? action.symbol : outcome.book.alerts.find((item) => item.id === action.id)?.symbol
+          action.type === 'create' || action.type === 'setLot'
+            ? action.symbol
+            : outcome.book.alerts.find((item) => item.id === action.id)?.symbol
         if (symbol !== undefined && !infoFor(symbol)) return { ok: false, message: NO_SOURCE }
       }
       if (outcome.book !== store.prices()) store.setPrices(outcome.book)
       if (action.type === 'delete') events.resolve(priceKey(action.id))
+      // 持仓提醒整组换掉、批次卖完停下的：它们待处理的触发事件算处理掉，不再升级。
+      if (action.type === 'setLot' || action.type === 'endLots')
+        for (const alert of before.alerts)
+          if (!outcome.book.alerts.some((item) => item.id === alert.id && !item.lot?.ended))
+            events.resolve(priceKey(alert.id))
       if (action.type === 'clearLog')
         for (const event of events.list()) if (event.code === 'alert.price' && event.key) events.resolve(event.key)
       syncWatches()

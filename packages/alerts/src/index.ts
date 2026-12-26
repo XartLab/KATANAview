@@ -17,3 +17,14 @@ export {
 } from './rules.ts'
 export { applyAlertAction, decodeAlerts, dueAlerts, recordAlerts } from './book.ts'
 export { createTrail, createWatch, crossed, findTriggers, type Trail, type Watch } from './judge.ts'
+export {
+  decodeLotTag,
+  dueReminders,
+  lotReminderPlan,
+  lotsToEnd,
+  roundToTick,
+  type LotDue,
+  type LotLevel,
+  type LotPlan,
+  type LotPlanInput,
+} from './lots.ts'

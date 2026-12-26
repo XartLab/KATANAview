@@ -259,6 +259,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     for (const item of items as LedgerWatchItem[]) {
       if (item.type === 'reset') {
         held = {}
+        // 先说「还没同步完」再清空：读台账的人（持仓提醒跟着台账停，#3078）看到空的镜像时，已经知道这不是账户真没了。
+        patch({ ledgerSynced: false })
         mirror.reset()
       } else if (item.type === 'record') {
         if (!(MIRROR_KINDS as readonly string[]).includes(item.kind)) continue
@@ -291,10 +293,11 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
   const applyState = (wire: WireTradingState) => {
     const state = translateDeep(wire)
     if (epoch !== null && state.epoch !== epoch) {
+      // 同上：先把 ledgerSynced 置 false，再清空镜像。
+      patch({ risks: {}, ledgerSynced: false })
       mirror.reset()
       mirrorRev = null
       held = {}
-      patch({ risks: {}, ledgerSynced: false })
       epoch = state.epoch
       openLedger()
     } else if (epoch === null) {

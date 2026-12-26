@@ -6,7 +6,7 @@ import { formatPrice } from '@katana-ui/react/quant/format'
 import type { LedState } from '../../ui/Led'
 import { PITCHES } from '../kit/alerts/alert-sound'
 import { textOf, type Text } from '../../i18n/text'
-import { describeRule } from '../kit/alerts/alerts'
+import { describeRule, LOT_ENDS, LOT_ROLES } from '../kit/alerts/alerts'
 import { tableCsv } from '@katana-ui/react/blocks'
 import type { HostWorkspaces } from '../kit/host'
 import { workspaceName } from '../kit/workspace-name'
@@ -56,6 +56,23 @@ export const symbolCode = (ref: string) => parseSymbolRef(ref).code
 export const conditionText = (alert: AlertRule, precision: number | null) =>
   describeRule(alert, (value) => formatLevel(value, precision))
 
+/** 持仓提醒（#3067）在告警面板里认批次：品种下的小标签写「09-30 买入」，条件下写「止损 · 成本 21.50」；不是持仓提醒是 null。 */
+export const lotLabel = (alert: PriceAlert): string | null => {
+  if (!alert.lot) return null
+  const day = alert.lot.day.slice(5)
+  return t`${day} 买入`
+}
+export const lotCostText = (alert: PriceAlert, precision: number | null): string | null => {
+  if (!alert.lot) return null
+  const cost = formatLevel(alert.lot.cost, precision)
+  return t`成本 ${cost}`
+}
+
+/** 持仓提醒是哪一条（止盈、止损、到期）；批次卖完的写原因。 */
+export const lotRoleText = (alert: PriceAlert): string | null => (alert.lot ? textOf(LOT_ROLES[alert.lot.role]) : null)
+export const lotEndText = (alert: PriceAlert): string | null =>
+  alert.lot?.ended ? textOf(LOT_ENDS[alert.lot.ended]) : null
+
 /** 条件格子下面那一行：触发方式。 */
 export const repeatText = (alert: PriceAlert) => {
   if (alert.repeat === 'once') return t`触发一次`
@@ -77,8 +94,10 @@ export function logCsv(log: readonly AlertTrigger[]): string {
 /** 导出触发记录的文件名：katana-alert-log-20261022.csv（显示时区里的日期）。 */
 export const logFileName = (now: number) => `katana-alert-log-${formatDate(now).replaceAll('-', '')}.csv`
 
+/** 「到期」列（告警自己的过期时间）。持仓提醒没有过期时间，跟着批次走：写「—」，悬停说「批次卖完自动停」，免得和「到期提醒」看着矛盾。 */
 export const expiryText = (alert: PriceAlert) =>
-  alert.expiresAt === null ? t`不过期` : formatDayMinute(alert.expiresAt)
+  alert.lot ? '—' : alert.expiresAt === null ? t`不过期` : formatDayMinute(alert.expiresAt)
+export const expiryTitle = (alert: PriceAlert) => (alert.lot ? t`持仓提醒不过期，批次卖完自动停` : expiryText(alert))
 
 export const timeText = (time: number | null) => (time === null ? '—' : formatDayMinute(time))
 

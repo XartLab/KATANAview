@@ -8,6 +8,10 @@ msgstr ""
 "Language: zh-CN\n"
 
 #: src/panels/alerts/alerts-view.ts
+msgid "{day} 买入"
+msgstr "{day} 买入"
+
+#: src/panels/alerts/alerts-view.ts
 msgid "{name} · 磁带 {nth}"
 msgstr "{name} · 磁带 {nth}"
 
@@ -89,6 +93,10 @@ msgid "到期"
 msgstr "到期"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "北京时间"
+msgstr "北京时间"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "启用：{where} {code} {alertName}"
 msgstr "启用：{where} {code} {alertName}"
 
@@ -153,6 +161,23 @@ msgstr "恢复：{code} {condition}"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "成交价"
 msgstr "成交价"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "成本 {cost}"
+msgstr "成本 {cost}"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "持仓提醒的标签"
+msgid "批次"
+msgstr "批次"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "持仓提醒不过期，批次卖完自动停"
+msgstr "持仓提醒不过期，批次卖完自动停"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "持仓提醒在仓位簿那一行的铃（设持仓提醒…）里改"
+msgstr "持仓提醒在仓位簿那一行的铃（设持仓提醒…）里改"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "提示音"

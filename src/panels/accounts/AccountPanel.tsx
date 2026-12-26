@@ -30,6 +30,7 @@ import { accountLabels } from './account-labels'
 import { cancelCurrentOrder } from './cancel-order'
 import { checkPosition, manageable } from './position-action'
 import { BitOrders } from './BitOrders'
+import { LotReminderStrip } from '../ledger-tables/LotReminderStrip'
 import { bitOrders, type accountDetails, type accountFills } from './account-data'
 
 // 白板读数和 KatanaUI gallery/pages/account.tsx 的展示阈值。只对模拟保证金占用率标档，不作用于实盘风控。
@@ -336,6 +337,13 @@ export function AccountPanel({
           }
           hideTotals={positions.some((p) => p.margin === null || !Number.isFinite(p.unrealizedPnl))}
         />
+        {!bit && (
+          <LotReminderStrip
+            account={account}
+            legs={positions.flatMap((p) => (p.closeLeg ? [p.closeLeg] : []))}
+            onOpen={(leg) => ctx.openPanelDialog('lots', leg)}
+          />
+        )}
       </TabsContent>
       {active ? (
         <TabsContent value="orders">

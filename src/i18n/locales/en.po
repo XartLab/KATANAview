@@ -6154,6 +6154,11 @@ msgid "交易日"
 msgstr "Trade date"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.noCalendar"
+msgstr "The trading calendar is too short to work out the due date"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.journal.title"
 msgstr "Trading Journal"
@@ -8544,6 +8549,16 @@ msgstr "To"
 #: src/shell/alerts/AlertDialog.tsx
 msgid "到期"
 msgstr "Expiry"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badDate"
+msgstr "Write the due date as year-month-day"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.dateBeforeBuy"
+msgstr "The due date must be a trading day after the buy date"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -13938,6 +13953,16 @@ msgid "ledger.intent.approvalPair"
 msgstr "Write both the approver and the approval time, or neither"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badLot"
+msgstr "Unknown lot"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badCost"
+msgstr "The lot cost must be above 0"
+
+#. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.noConfig"
 msgstr ""
@@ -14141,6 +14166,11 @@ msgstr "Open interest"
 msgid "execution.levels.stale"
 msgstr "The position or its exits changed. Refresh and try again."
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.lot.editInLot"
+msgstr "Edit lot reminders together from Set lot reminders… on the position"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "持仓时长"
 msgstr "Holding time"
@@ -14152,6 +14182,11 @@ msgstr "Position mode"
 #: src/analysis/premarket-tools.ts
 msgid "持卖"
 msgstr "Short"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badHold"
+msgstr "Holding days must be a whole number of at least 1"
 
 #: src/shell/agents/AgentRow.tsx
 msgid "指定"
@@ -14512,6 +14547,11 @@ msgstr "Submit order"
 msgid "提供方"
 msgstr "Provider"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badLead"
+msgstr "Days ahead must be a whole number of at least 0"
+
 #: src/shell/alerts/AlertToasts.tsx
 msgid "提示"
 msgstr "Notifications"
@@ -14591,6 +14631,11 @@ msgstr "When an alert fires, also send an operating system notification, visible
 msgctxt "tooltip"
 msgid "提醒触发的弹出提示到时自己收起；关了一直留着"
 msgstr "Notices from fired alerts close on their own after the set time; when off they stay until dismissed"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.mismatch"
+msgstr "The reminders do not match the lot"
 
 #: src/connections/agent/alice-sim.ts
 msgid "提问场景只有这一轮，开新对话再试别的。"
@@ -17519,6 +17564,11 @@ msgstr "Stop"
 msgid "止损 {stopLoss}"
 msgstr "stop loss {stopLoss}"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.stopTooBig"
+msgstr "Stop loss % must be below 100"
+
 #: src/analysis/tools.ts
 msgid "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段"
 msgstr "Stop, entry, 1R, 2R and 3R share one price axis: the stop-to-entry segment is the loss, entry-to-3R is the gain"
@@ -17526,6 +17576,11 @@ msgstr "Stop, entry, 1R, 2R and 3R share one price axis: the stop-to-entry segme
 #: src/analysis/tools.ts
 msgid "止损价"
 msgstr "Stop price"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.stopZero"
+msgstr "The stop price rounds to 0; use a smaller stop loss %"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -17544,6 +17599,16 @@ msgstr "take-profit"
 #: src/workspace/proposals.ts
 msgid "止盈 {takeProfit}"
 msgstr "take profit {takeProfit}"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.negativePct"
+msgstr "Take profit % and stop loss % cannot be negative"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.nothing"
+msgstr "Set at least one of take profit, stop loss or due date"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

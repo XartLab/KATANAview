@@ -28,6 +28,9 @@ export const ALERT_CONDITIONS: readonly AlertCondition[] = [
   'down',
   'upPct',
   'downPct',
+  'atLeast',
+  'atMost',
+  'date',
 ]
 export const ALERT_REPEATS: readonly AlertRepeat[] = ['once', 'every', 'minute']
 /** 移动类的窗口（毫秒）：1 分钟到 1 天。 */
@@ -55,6 +58,9 @@ const KIND: Record<AlertCondition, ConditionKind> = {
   down: 'move',
   upPct: 'move',
   downPct: 'move',
+  atLeast: 'level',
+  atMost: 'level',
+  date: 'date',
 }
 export const conditionKind = (condition: AlertCondition) => KIND[condition]
 /** 一下子的事（穿过、进出通道）；其余是状态，成立期间一直成立。 */

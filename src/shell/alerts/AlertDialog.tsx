@@ -17,7 +17,7 @@ import { alertsOffline } from '../../connections/service/alerts-mirror'
 import { useAlertMirror } from '../../connections/service/use-alert-mirror'
 import { useDirectory, useLiveQuotes, useReplay } from '../../connections/sources/data-sources'
 import { liveSourceFor } from '../../connections/sources/sources'
-import { CONDITIONS, REPEATS, WINDOWS, alertPrecision } from '../../panels/kit/alerts/alerts'
+import { PICKABLE_CONDITIONS, REPEATS, WINDOWS, alertPrecision } from '../../panels/kit/alerts/alerts'
 import { textOf, textOptions } from '../../i18n/text'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -184,7 +184,7 @@ export function AlertDialog({
           <Select
             label={t`条件`}
             value={condition}
-            options={textOptions(CONDITIONS)}
+            options={textOptions(PICKABLE_CONDITIONS)}
             width={200}
             onValue={(value) => setDraft(chooseCondition(draft, value as AlertCondition, price, precision))}
           />

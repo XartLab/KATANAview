@@ -60,6 +60,8 @@ const CONDITION_LABELS: Record<string, string> = {
   down: '下跌',
   upPct: '上涨百分比',
   downPct: '下跌百分比',
+  atLeast: '不低于',
+  atMost: '不高于',
 }
 
 const DISCORD_MAX = 2000
@@ -88,6 +90,9 @@ export const dingtalkSign = (secret: string, millis: number): string =>
 
 /** 通用的一句话；时间用 UTC 的 ISO 格式（显示时区的偏好在界面里，服务端不知道）。 */
 export function noticeText(notice: AlertNotice): string {
+  // 持仓提醒的到期（#3067）：price 是提醒的时刻，不是价位。
+  if (notice.condition === 'date')
+    return `${notice.symbol} 持仓到期提醒：最新价 ${notice.last}，${new Date(notice.at).toISOString()}`
   const label = CONDITION_LABELS[notice.condition] ?? notice.condition
   const level = notice.upper === null ? `${notice.price}` : `${notice.price} 到 ${notice.upper}`
   return `${notice.symbol} 价格告警触发：最新价 ${notice.last}（${label} ${level}），${new Date(notice.at).toISOString()}`

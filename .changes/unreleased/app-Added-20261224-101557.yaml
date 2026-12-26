@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Lot reminders for China A-share positions**: set take-profit, stop-loss and due-date reminders per buy lot straight from the ledger. Prices snap to the tick size, due dates count trading days, the local service checks them with the page closed, and a lot''s reminders stop by themselves once it is sold out.'
+time: 2026-12-24T10:15:57.177327113+08:00

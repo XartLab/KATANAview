@@ -17,13 +17,26 @@ export type AlertLine = { line: PriceLine; stop: () => void }
 /** 拖的是哪条边：price 是价位或通道下沿，upper 是通道上沿。 */
 export type AlertEdge = 'price' | 'upper'
 
-const MARKS: Partial<Record<AlertCondition, string>> = { cross: '↕', above: '↑', below: '↓', greater: '>', less: '<' }
+const MARKS: Partial<Record<AlertCondition, string>> = {
+  cross: '↕',
+  above: '↑',
+  below: '↓',
+  greater: '>',
+  less: '<',
+  atLeast: '≥',
+  atMost: '≤',
+}
 const title = (alert: PriceAlert, edge: AlertEdge) =>
-  conditionKind(alert.condition) === 'channel'
-    ? edge === 'upper'
-      ? t`提醒 通道上沿`
-      : t`提醒 通道下沿`
-    : t`提醒 ${MARKS[alert.condition] ?? ''}`
+  // 持仓提醒（#3067）的止盈、止损线写明是哪一条。
+  alert.lot?.role === 'target'
+    ? t`止盈 ${MARKS[alert.condition] ?? ''}`
+    : alert.lot?.role === 'stop'
+      ? t`止损 ${MARKS[alert.condition] ?? ''}`
+      : conditionKind(alert.condition) === 'channel'
+        ? edge === 'upper'
+          ? t`提醒 通道上沿`
+          : t`提醒 通道下沿`
+        : t`提醒 ${MARKS[alert.condition] ?? ''}`
 
 /** lines 里一条线的键：告警的 id，上沿那条多一截。 */
 export const alertLineKey = (id: string, edge: AlertEdge) => (edge === 'upper' ? `${id}${UPPER}` : id)
@@ -42,7 +55,7 @@ export function syncAlertLines(
   const want = new Map<string, { alert: PriceAlert; edge: AlertEdge; price: number }>()
   for (const alert of alerts) {
     const kind = conditionKind(alert.condition)
-    if (kind === 'move') continue
+    if (kind === 'move' || kind === 'date') continue
     want.set(alert.id, { alert, edge: 'price', price: alert.price })
     if (kind === 'channel') want.set(alertLineKey(alert.id, 'upper'), { alert, edge: 'upper', price: alert.upper! })
   }
@@ -58,7 +71,8 @@ export function syncAlertLines(
       price,
       title: title(alert, edge),
       color: active ? colors.active : colors.inactive,
-      draggable: active,
+      // 持仓提醒的线不能拖：参数在批次里整组改（#3078）。
+      draggable: active && !alert.lot,
     }
     const existing = lines.get(key)
     if (existing) {
@@ -69,7 +83,7 @@ export function syncAlertLines(
     }
     const line = chart.createPriceLine({ ...look, lineStyle: 'dashed', id: `${ALERT_LINE}${key}` })
     const stop = line.subscribeDrag(({ phase, price: next }) => {
-      if (phase === 'end') onMoved(alert.id, next, edge)
+      if (phase === 'end' && !alert.lot) onMoved(alert.id, next, edge)
     })
     lines.set(key, { line, stop })
   }

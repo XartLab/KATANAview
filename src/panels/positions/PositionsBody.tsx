@@ -43,6 +43,8 @@ import type { Account, InstrumentSpec } from '@katanaview/ledger'
 import { breakevenPrice, protectAvailability } from '../ledger-tables/position-protect'
 import { moneyText, positionColumns } from './positions-columns'
 import { usePositionBookInput } from '../ledger-tables/use-book-input'
+import { lotAvailability } from '../ledger-tables/lot-reminders'
+import { useAlertBook } from '../../connections/service/use-alert-mirror'
 
 // 仓位簿（目录「表格」组的「仓位」，#237 起，#333 对齐 PositionBook 卡）：持了什么、分布在哪、赚亏多少。
 // 五种视角、聚合规则、列的固定顺序见 position-book.ts 与 positions-columns.tsx。
@@ -226,6 +228,16 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         setNotice(result.ok ? { text: t`止损已移到开仓价`, bad: false } : { text: result.message, bad: true }),
       )
   }
+  // ---- 持仓提醒（#3067）：A 股多头叶行行尾的铃、右键「设持仓提醒…」 ----
+  const alertBook = useAlertBook()
+  const lotState = (row: BookRow) =>
+    row.kind === 'leaf' && row.legs.length === 1
+      ? lotAvailability(row.legs[0]!, accountMap.get(row.legs[0]!.accountId), alertBook.alerts)
+      : null
+  const beginLots = (row: BookRow) => {
+    const [leg] = row.legs
+    if (leg) ctx.openPanelDialog('lots', { accountId: leg.accountId, instrument: leg.instrument })
+  }
   // 盈亏数字（点或右键）：列出构成它的成交，每笔能追踪（#1992）
   const pnlFills = (row: BookRow) => ctx.openPanelDialog('pnl', { sources: row.sources, label: row.main })
   const closeControls: CloseControls = {
@@ -234,12 +246,27 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     protectState,
     protect: beginProtect,
     pnlFills,
+    lotState,
+    lots: beginLots,
   }
   const everything = groupIds(tree)
   const foldEntries = (): MenuEntry[] => [
     { type: 'item', label: t`展开全部`, onSelect: () => setExpanded(everything, true) },
     { type: 'item', label: t`折叠全部`, onSelect: () => setExpanded(everything, false) },
   ]
+  const lotEntries = (one: BookRow | null): MenuEntry[] => {
+    const state = one ? lotState(one) : null
+    if (!one || !state) return []
+    return [
+      {
+        type: 'item',
+        label: t`设持仓提醒…`,
+        hint: state.ok ? undefined : state.why,
+        disabled: !state.ok,
+        onSelect: () => beginLots(one),
+      },
+    ]
+  }
   const closeEntries = (picked: BookRow[]): MenuEntry[] => {
     const legs = uniqueLegs(picked.flatMap((row) => row.legs))
     const many = legs.length > 1
@@ -275,6 +302,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
             },
           ]
         : []),
+      ...lotEntries(one),
       entry('close', many ? t`${plural(legs.length, { other: '平仓 # 个仓位' })}` : t`平仓`),
       ...(many ? [] : [entry('reverse', t`反手`)]),
     ]
