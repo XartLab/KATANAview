@@ -60,8 +60,8 @@ export const sourceOptions = (labels: ChartLabels | null | undefined): readonly 
   SOURCES.map(([value, text]) => [value, labels?.(`study.source.${value}`) ?? text] as const)
 
 /** 一句 MarkText 换成当前语言：给了 id 且宿主有这条翻译就用它（values 填占位符），否则留英文默认。 */
-const localText = (labels: ChartLabels, text: MarkText): string =>
-  (text.id ? labels(text.id, text.values) : undefined) ?? text.text
+export const localText = (labels: ChartLabels | null | undefined, text: MarkText): string =>
+  (text.id ? labels?.(text.id, text.values) : undefined) ?? text.text
 
 /** 指标图上写的字：带 textId 的边（最大价位线上的时段等）、带 localized 的形状标注，宿主给了 labels 就换成当前语言，没给留英文。在视图里每帧做一次。 */
 export function localizeOutput(labels: ChartLabels | null | undefined, output: StudyOutput): StudyOutput {

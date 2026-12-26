@@ -29,6 +29,7 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
     'stop-loss': t({ message: '止损', context: 'exit reason' }),
     'take-profit': t({ message: '止盈', context: 'exit reason' }),
     'max-hold': t({ message: '到期', context: 'exit reason' }),
+    ruined: t({ message: '本金亏光', context: 'exit reason' }),
     open: t`未平`,
   }
   const exits = run.exits

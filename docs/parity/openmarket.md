@@ -668,7 +668,7 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 | W04 | Regime filter (4h trend gate) | 4h 趋势闸：按状态给线着色，高周期同意时标入场 | 没有 | 指标不能读别的周期（#923）；按根涂底色的引擎能力已有（R05、脚本见 S114） | [#923] | https://openmarket.xyz/wrun/cookbook/overview |
 | W05 | Key levels | 关键价位（前日、前周高低与当日开盘） | 有 | 指标 daily-lines「日线价位」：PDH / PDL / PDC / PWH / PWL / DO 六条水平线（默认开 PDH、PDL、DO），线名写在右端、价格轴标价，每条可调颜色与线型，可选画到碰到为止；日按 UTC 日、周从 UTC 周一起 | — | https://openmarket.xyz/wrun/cookbook/overview |
 | W06 | Zone tracker | 供需框，价格回补后熄灭 | 没有 | 引擎有区间框（R03），还没有内置指标用它画供需框并在价格回补后熄灭；脚本能画框（S119），但没有这份示例 | [#894] | https://openmarket.xyz/wrun/cookbook/overview |
-| W07 | Session map | 亚洲、伦敦、纽约三段各一个框住高低的框，带标签 | 没有 | 有入口：指标库「时段着色」（`session-color`，没有算法） | [#593] | https://openmarket.xyz/wrun/cookbook/overview |
+| W07 | Session map | 亚洲、伦敦、纽约三段各一个框住高低的框，带标签 | 没有 | 没有入口（画不出来的条目已从指标库去掉） | [#593] | https://openmarket.xyz/wrun/cookbook/overview |
 | W08 | Volume heat hours | 每个整点一个框，按该小时量对平均小时量着色 | 没有 | 引擎有区间框（R03），还没有内置指标按小时画框着色；脚本能画框（S119），但没有这份示例 | [#894] | https://openmarket.xyz/wrun/cookbook/overview |
 | W09 | Supply and demand zones | 确认的摆动点画框，延伸到被收盘突破，标突破 | 没有 | 引擎有区间框与形状标记（R02、R03），还没有内置的供需区指标 | [#894] | https://openmarket.xyz/wrun/cookbook/overview |
 | W10 | Trend alignment | 1h、4h EMA 阶梯，三周期一致时涂底，三格状态条 | 没有 | 指标不能读别的周期（#923）；按根涂底色的引擎能力已有（R05） | [#923] | https://openmarket.xyz/wrun/cookbook/overview |

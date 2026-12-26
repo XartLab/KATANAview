@@ -3434,7 +3434,7 @@ msgstr "API key（可不填）"
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.arrivalBadPrices"
-msgstr "arrival 的 bid、ask、last 是十进制字符串或 null，source 非空"
+msgstr "arrival 的 bid、ask、last、mark 是十进制字符串或 null，source 非空"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -3792,7 +3792,7 @@ msgstr "KATANA 内置分析工具 · 50、120、250 日相对强度，三线红�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-news.reference"
-msgstr "KATANA 内置分析工具 · 7×24 财经快讯，新的在上面（照复盘吧大盘直播，数据来自东方财富快讯）"
+msgstr "KATANA 内置分析工具 · 7×24 财经快讯，新的在上面（照复盘吧大盘直播，数据来自金十、财联社与东方财富快讯）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3827,7 +3827,7 @@ msgstr "KATANA 内置分析工具 · 上市公司公告与增减持，新的在�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger.reference"
-msgstr "KATANA 内置分析工具 · 上榜股票按净买入排（功能参照 tick-stock-panel 复盘）"
+msgstr "KATANA 内置分析工具 · 上榜个股带一排席位，报头有机构与北向净买，可按封板、营业部净买净卖、合力、机构筛（结构照复盘吧龙虎榜的个股视图）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3852,7 +3852,7 @@ msgstr "KATANA 内置分析工具 · 中金所股指期货会员持仓排名与�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-breadth.reference"
-msgstr "KATANA 内置分析工具 · 主要指数、涨跌家数、涨跌幅分布、情绪分（功能参照 tick-stock-panel 看板）"
+msgstr "KATANA 内置分析工具 · 主要指数、市场全景条、情绪分与六个维度（功能参照 tick-stock-panel 看板）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3902,7 +3902,7 @@ msgstr "KATANA 内置分析工具 · 全市场跌幅前 50（照 tick-stock-pane
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-reminders.reference"
-msgstr "KATANA 内置分析工具 · 公告里的监管 / 异常波动、停牌、复牌、增减持，按类别筛选计数（功能参照复盘吧今日重要提醒，按公告标题归类，数据来自巨潮资讯）"
+msgstr "KATANA 内置分析工具 · 公告里的退市风险、监管、异常波动、停复牌、增减持，按类别分组、可搜索，写明读取时刻与查没查完（功能参照复盘吧今日重要提醒，按公告标题归类，数据来自巨潮资讯）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4027,7 +4027,7 @@ msgstr "KATANA 内置分析工具 · 板块盘中净流入与涨跌幅曲线、�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-financials.reference"
-msgstr "KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（照 TSP 财务分析，数据来自东方财富 F10 或自接的同形数据）"
+msgstr "KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（数据来自东方财富 F10 或自接的同形数据）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4052,7 +4052,7 @@ msgstr "KATANA 内置分析工具 · 概念板块的云图（照复盘吧题材�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sentiment-history.reference"
-msgstr "KATANA 内置分析工具 · 每个交易日的涨停、跌停、炸板、封板率、连板高度、上涨比例与百日新高，逐日攒下来（照复盘吧市场环境的情绪趋势，数据来自本机服务的每日存档）"
+msgstr "KATANA 内置分析工具 · 每个交易日的最新高度、压力高度、大面、大肉，与涨停、跌停、炸板、封板率、上涨比例、百日新高，可叠指数日 K，点数看是哪几只票（照复盘吧情绪数据，数据来自本机服务的每日存档）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4132,7 +4132,7 @@ msgstr "KATANA 内置分析工具 · 离交易所异常波动阈值近的票（�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-near-limit.reference"
-msgstr "KATANA 内置分析工具 · 离涨停价只差一点、还没封住的票，拖门槛和时间看谁冲上去了（照复盘吧寻龙看盘的打板监控，价格来自腾讯公开行情）"
+msgstr "KATANA 内置分析工具 · 离涨停价只差一点、还没封住的票，拖门槛和时间看谁冲上去了（价格来自腾讯公开行情）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4207,7 +4207,7 @@ msgstr "KATANA 内置分析工具 · 集合竞价明细榜与高开低开统计�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-auction-hold.reference"
-msgstr "KATANA 内置分析工具 · 集合竞价里挂在涨停价上的票，拖 9:15 到 9:25 看谁撤了（带 TSP「竞价异动」的事后对照，照复盘吧竞价按昨天几板分开；数据是本机服务每分钟存的）"
+msgstr "KATANA 内置分析工具 · 集合竞价里挂在涨停价上的票，拖 9:15 到 9:25 看谁掉了（带 TSP「竞价异动」的事后对照，照复盘吧竞价按昨天几板分开；数据是本机服务每分钟存的）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4465,7 +4465,7 @@ msgstr "OKX 账户没连上，不能下单"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noAmendExit"
-msgstr "OKX 账户现在不能改止盈止损和条件价：撤掉重挂"
+msgstr "OKX 账户现在不能改止盈止损：撤掉重挂"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -4874,7 +4874,7 @@ msgstr "TDXCLI 本机行情快照"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badTif"
-msgstr "tif 是 GTC、IOC、FOK 或 post_only"
+msgstr "tif 是 GTC、IOC、FOK、post_only、at_open（次日开盘）或 at_close（今日收盘）"
 
 #: src/ledger/csv.ts
 msgid "time_utc「{timeText}」不是 ISO 8601（以 Z 结尾的 UTC）"
@@ -4969,7 +4969,7 @@ msgstr "UTA 行情需另接数据源。"
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.venue.bad"
-msgstr "venue 要有 link、linkAt、baselined、mismatch"
+msgstr "venue 要有 link、linkAt、baselined、hedge、mismatch"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -19275,7 +19275,7 @@ msgstr "没有那天的数：{reason}"
 #. js-lingui-explicit-id
 #: packages/service/src/chat/config.ts
 msgid "service.chat.notConfigured"
-msgstr "服务的环境里没有配模型：设 ANTHROPIC_API_KEY，或 KATANA_CHAT_MODEL（用本机的 Ollama）后重启服务"
+msgstr "没有配模型：在「连接 → Agent」里添加一条模型凭据，或在服务的环境里设 ANTHROPIC_API_KEY / KATANA_CHAT_MODEL（本机的 Ollama）后重启服务"
 
 #: src/workspace/store.ts
 msgid "没有面板动作 {unknownType}"
@@ -22692,7 +22692,7 @@ msgstr "要选模拟或实盘"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badEnv"
-msgstr "要选模拟盘或实盘"
+msgstr "要选模拟盘"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "覆盖"

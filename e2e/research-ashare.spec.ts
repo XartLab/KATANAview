@@ -167,15 +167,14 @@ test('research-ashare-backtest', async ({ page }) => {
   await expect(rules.getByRole('row', { name: /涨跌幅/ })).toContainText('±10%')
   await expect(rules.getByRole('row', { name: /交收/ })).toContainText('T+1')
 
-  // 绩效页：夏普、买入持有有数；沪深 300 在测试车道里没有这个指数，写明原因、不编数。
-  await report.getByRole('button', { name: '绩效' }).click()
+  // 权益与回撤页下面的指标表：夏普、买入持有有数；沪深 300 在测试车道里没有这个指数，写明原因、不编数。
+  await report.getByRole('button', { name: '权益与回撤' }).click()
   const performance = report.getByRole('table', { name: '绩效' })
   const sharpe = performance.getByRole('row', { name: /^夏普/ })
   await expect(sharpe.getByRole('cell').nth(1)).toHaveText(/^-?\d+\.\d{2}$/)
   await expect(sharpe.getByRole('cell').nth(2)).toHaveText(/^-?\d+\.\d{2}$/)
   await expect(sharpe.getByRole('cell').nth(3)).toHaveText('—')
   await expect(report.locator('[data-benchmark="error"]')).toContainText('沪深 300 对照没有出来')
-  await report.getByRole('button', { name: '权益与回撤' }).click()
   await expect(metric(page, 'sharpe')).toHaveText(/\d\.\d{2}/)
   await expect(report.locator('path[data-reference="buyHold"]')).toHaveAttribute('d', /^M[\d.]+ [\d.]+ L/)
   await expect(report.getByRole('group', { name: '概览读数' })).toContainText('年化收益')

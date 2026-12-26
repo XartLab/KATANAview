@@ -3434,7 +3434,7 @@ msgstr "API key (optional)"
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.arrivalBadPrices"
-msgstr "arrival bid, ask and last are decimal strings or null, and source is not empty"
+msgstr "arrival bid, ask, last and mark are decimal strings or null, and source is not empty"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -3792,7 +3792,7 @@ msgstr "Built-in KATANA analysis tool · 50, 120 and 250-day relative strength, 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-news.reference"
-msgstr "KATANA built-in analysis tool · 24/7 market flash news, newest on top (modeled on the fupanba Market Live, data from Eastmoney flash news)"
+msgstr "KATANA built-in analysis tool · 24/7 market flash news, newest on top (modeled on the fupanba Market Live, data from Jin10, CLS and Eastmoney flash news)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3852,7 +3852,7 @@ msgstr "KATANA built-in analysis tool · CFFEX index-futures member positions an
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-breadth.reference"
-msgstr "KATANA built-in analysis tool · major indices, advancers and decliners, change distribution, sentiment score (features after tick-stock-panel Dashboard)"
+msgstr "KATANA built-in analysis tool · major indices, market overview strip, sentiment score and its six dimensions (features after tick-stock-panel Dashboard)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4027,7 +4027,7 @@ msgstr "KATANA built-in analysis tool · Intraday sector net inflow and change l
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-financials.reference"
-msgstr "KATANA built-in analysis tool · Key metrics, the three statements and period comparison, aligned to announcement dates (after TSP financial analysis; data from Eastmoney F10 or your own source in the same shape)"
+msgstr "KATANA built-in analysis tool · Key metrics, the three statements and period comparison, aligned to announcement dates (data from Eastmoney F10 or your own source in the same shape)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4052,7 +4052,7 @@ msgstr "KATANA built-in tool · Word cloud of concept boards (after the 84x.cn t
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sentiment-history.reference"
-msgstr "Built-in KATANA analysis tool · limit-ups, limit-downs, broken limit-ups, seal rate, board height, rising share and 100-day highs for each trading day, accumulated day by day (modelled on the reference site’s sentiment trend; data from this machine’s daily archives)"
+msgstr "KATANA built-in analysis tool · latest height, pressure height, big losses and big gains for each trading day, plus limit-ups, limit-downs, broken limit-ups, seal rate, rising share and 100-day highs; can overlay the index daily chart, and clicking a point lists its stocks (after Fupanba sentiment data; data from the local service’s daily archives)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4207,7 +4207,7 @@ msgstr "KATANA built-in analysis tool · Call-auction detail board and up/down-o
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-auction-hold.reference"
-msgstr "KATANA built-in analysis tool · Stocks at the limit during the opening auction: drag 9:15 to 9:25 to see who leaves (with TSP's auction follow-up, and Fupanba-style grouping by yesterday's boards; data saved every minute by the local service)"
+msgstr "KATANA built-in analysis tool · Stocks at the limit during the opening auction: drag 9:15 to 9:25 to see which drop off (with TSP's auction follow-up, and Fupanba-style grouping by yesterday's boards; data saved every minute by the local service)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4874,7 +4874,7 @@ msgstr "TDXCLI local market snapshot"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badTif"
-msgstr "tif must be GTC, IOC, FOK or post_only"
+msgstr "tif must be GTC, IOC, FOK, post_only, at_open (next open) or at_close (today’s close)"
 
 #: src/ledger/csv.ts
 msgid "time_utc「{timeText}」不是 ISO 8601（以 Z 结尾的 UTC）"
@@ -4969,7 +4969,7 @@ msgstr "UTA quotes need a separate data source."
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.venue.bad"
-msgstr "venue needs link, linkAt, baselined and mismatch"
+msgstr "venue needs link, linkAt, baselined, hedge and mismatch"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -22692,7 +22692,7 @@ msgstr "Choose demo or live"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badEnv"
-msgstr ""
+msgstr "Choose the paper environment"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "覆盖"

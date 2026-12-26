@@ -28,7 +28,7 @@ const intentsOf = (targets: number[], signal = 0): StrategyIntentInput[] =>
 const run = (opens: number[], targets: number[], settings = SETTINGS) => {
   const bars = barsOf(opens)
   const raw = simulateStrategy(bars, intentsOf(targets), settings)
-  return { raw, net: netRebalance(bars, raw, settings, intentsOf(targets)) }
+  return { raw, net: netRebalance(bars, raw, settings) }
 }
 
 /** 引擎的口径，另写一份：下一根开盘按「目标 − 现有」下一张单，手续费和滑点只按这个差收；从空到空算一笔。 */
@@ -112,7 +112,7 @@ describe('同向调仓按净变化量算', () => {
       const targets = [from, from, from, from, to, to, to, to, to, 0, 0, 0, 0, 0]
       const bars = targets.map((_, i) => ({ time: i * 60_000, open: 100, high: 100, low: 100, close: 100, volume }))
       const intents = intentsOf(targets)
-      const net = netRebalance(bars, simulateStrategy(bars, intents, settings), settings, intents)
+      const net = netRebalance(bars, simulateStrategy(bars, intents, settings), settings)
       // 手算：建仓、差额、清空各收 0.1%。10→11 是 1.0 + 0.1 + 1.1 = 2.2，跟量够不够无关。
       const fee = (from + Math.abs(to - from) + to) * 0.1
       const label = `${from}→${to}，每根量 ${volume}`
@@ -135,7 +135,7 @@ describe('同向调仓按净变化量算', () => {
       [19, 4],
     ] as const) {
       const intents = intentsOf(bars.map((_, at) => (at < 3 ? from : to)))
-      const net = netRebalance(bars, simulateStrategy(bars, intents, settings), settings, intents)
+      const net = netRebalance(bars, simulateStrategy(bars, intents, settings), settings)
       const direct = simulateStrategy(
         bars,
         [{ bar: 3, kind: 'entry', signal: 0, direction: -1, qty: from - to }],
@@ -152,7 +152,7 @@ describe('同向调仓按净变化量算', () => {
     const targets = [10, 10, 10, 0, 10, 10, 10, 10]
     const bars = targets.map((_, i) => ({ time: i * 60_000, open: 100, high: 100, low: 100, close: 100, volume: 8 }))
     const intents = intentsOf(targets)
-    const net = netRebalance(bars, simulateStrategy(bars, intents, settings), settings, intents)
+    const net = netRebalance(bars, simulateStrategy(bars, intents, settings), settings)
     // 建仓 10 + 平掉 8 + 买回 8；没平的 2 手不动。
     expect(net.costs.commission).toBeCloseTo((10 + 8 + 8) * 0.1, 9)
   })
@@ -164,7 +164,7 @@ describe('同向调仓按净变化量算', () => {
     const targets = [12, 12, 12, 12, 12, 13, 0, 12, 12, 12, 12, 12, 12]
     const bars = targets.map((_, i) => ({ time: i * 60_000, open: 100, high: 100, low: 100, close: 100, volume: 4 }))
     const intents = intentsOf(targets)
-    const net = netRebalance(bars, simulateStrategy(bars, intents, settings), settings, intents)
+    const net = netRebalance(bars, simulateStrategy(bars, intents, settings), settings)
     // 建仓 12 + 卖 8 + 买回 8。
     expect(net.costs.commission).toBeCloseTo((12 + 8 + 8) * 0.1, 9)
     expect(net.trades).toHaveLength(1)
@@ -183,7 +183,7 @@ describe('同向调仓按净变化量算', () => {
     const same = (intents: StrategyIntentInput[], settings = SETTINGS) => {
       const raw = simulateStrategy(bars, intents, settings)
       expect(raw.trades.length).toBeGreaterThan(1)
-      expect(netRebalance(bars, raw, settings, intents)).toBe(raw)
+      expect(netRebalance(bars, raw, settings)).toBe(raw)
     }
     const enter = (bar: number, direction: 1 | -1, signal = 0) =>
       ({ bar, kind: 'entry', signal, direction, qty: 200 }) as const

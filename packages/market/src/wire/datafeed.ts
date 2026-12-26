@@ -11,5 +11,6 @@ export type {
   RecordedBars,
   Trade,
   TradeCoverage,
+  TradeEdge,
   TradesRequest,
 } from '@katanaview/chart/datafeed'

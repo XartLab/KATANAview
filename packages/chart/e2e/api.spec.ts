@@ -605,15 +605,21 @@ test('同一时间开的几根柱是几根：append 新开一根，replace 改�
     main.update({ ...next, close: next.close + 1, high: next.close + 1 }, 'append')
     main.update({ ...next, close: next.close + 2, high: next.close + 2 }, 'replace')
     await window.harness.frames(2)
-    const bars = main.bars()
+    const bars = [...main.bars()]
+    const x = chart.timeToCoordinate(next.time)
+    const first = chart.logicalToCoordinate(before)
+    main.pop(2)
+    await window.harness.frames(2)
     return {
+      left: main.bars().length - before,
       added: bars.length - before,
       closes: bars.slice(-2).map((bar) => bar.close - next.close),
-      x: chart.timeToCoordinate(next.time),
-      first: chart.logicalToCoordinate(before),
+      x,
+      first,
     }
   })
   expect(result.added).toBe(2)
+  expect(result.left).toBe(0)
   expect(result.closes).toEqual([0, 2])
   expect(result.x).toBeCloseTo(result.first!, 6)
 })

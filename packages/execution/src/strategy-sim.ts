@@ -2,6 +2,7 @@
 import { dec, D, ZERO, type Dec, type Side } from '@katanaview/ledger'
 import { barPath, matchBar, type BarPrint, type BarProgress, type EngineOrder, type MatchRules } from './matching.ts'
 import { at } from './at.ts'
+import { barEnds, fundingMeter, type FundingResult, type FundingSettings } from './funding.ts'
 
 // 脚本策略的成交（决策记录 2026-11-15「脚本策略接口」）：脚本只交「意图序列」（第几根、进 / 平 / 全平、信号号、方向、数量），
 // 这里把意图换成市价委托，交给回放撮合的 K 线估算（matching.ts 的 matchBar，决策记录 0032 的 B1、B2）成交，不另写撮合规则。
@@ -45,6 +46,9 @@ import { at } from './at.ts'
 //      不把整根重撮一遍；这笔交易开始出场（止损止盈触发、到期、信号出场成交）时，没成交完的进场余单撤掉，不再买进已经在平的那笔。
 //  X5. 每笔交易记出场原因（信号、止损、止盈、到期）；被 T+1 或跌停推迟的记「顺延」与原定的价（止损止盈是线价、信号是第一次被挡那根的开盘、到期是那天的收盘），
 //      报告据此算顺延少卖了多少。
+// 资金费与亏光（#1105、#3219）：
+//  S14. 给了 settings.funding 就边撮合边结算，进现金，所以后面按权益定的数量跟着变。结算看成交落在路径的哪一刻（开盘、盘中、收盘），不看记账的 time。
+//  S15. 给了 settings.haltBar：那一根收盘按收盘价平掉，后面的意图不再下单（是哪一根由 backtest-run.ts 找）。
 
 /** 一根 K 线：time 开盘时刻（毫秒）。数是 JS 数（脚本里也是 f64）。 */
 export type StrategyBar = { time: number; open: number; high: number; low: number; close: number; volume: number }
@@ -78,7 +82,8 @@ export type ExitSettings = {
   days?: readonly number[]
 }
 
-export type ExitReason = 'signal' | 'stop-loss' | 'take-profit' | 'max-hold'
+/** ruined 是本金亏光，停在那一根（S15）。 */
+export type ExitReason = 'signal' | 'stop-loss' | 'take-profit' | 'max-hold' | 'ruined'
 /** 出场被推迟的原因：开盘（或到期那天收盘）在跌停价上、T+1 当天买的不能卖。 */
 export type ExitDeferral = 'limit-down' | 't1'
 
@@ -94,6 +99,10 @@ export type StrategySettings = {
   qtyValue: number
   ashare?: AshareSettings
   exits?: ExitSettings
+  /** 永续的资金费历史（S14）。 */
+  funding?: FundingSettings
+  /** 停在第几根（S15）。 */
+  haltBar?: number
 }
 
 export type StrategyFill = {
@@ -106,6 +115,12 @@ export type StrategyFill = {
   /** 这笔成交属于第几笔交易（trades 的序号），是进场还是出场。 */
   trade: number
   role: 'entry' | 'exit'
+  /** 进场单是哪根收盘下的；量不够时成交会晚好几根。 */
+  placed?: number
+  /** 挂单成交：没有滑点。界面换滑点估算时要知道哪几笔不用加。 */
+  maker?: true
+  /** 给了资金费才有：成交落在路径的哪一刻，结算按它算（S14）。 */
+  settledAt?: number
 }
 
 /** 一笔交易（字段照 KatanaUI StrategyReport 的 ReportTrade，加上 K 线序号与「未平」）。 */
@@ -124,7 +139,7 @@ export type StrategyTrade = {
   exitPrice: number | null
   quantity: number
   commission: number
-  /** 净盈亏（已扣手续费）；未平的按最后一根收盘价计。 */
+  /** 净盈亏（已扣手续费，算上资金费）；未平的按最后一根收盘价计。 */
   pnl: number
   maxRunup: number
   maxDrawdown: number
@@ -150,6 +165,8 @@ export type StrategyResult = {
   /** 手续费的三个部分（合计 = 各笔交易手续费之和）：佣金、印花税、过户费；没给 ashare 时印花税与过户费是 0。
    * slippage 是滑点让成交价变差的金额（不在手续费里，已经算在成交价里；涨跌停封掉的部分不算，S13）。 */
   costs: { commission: number; stamp: number; transfer: number; slippage: number }
+  /** 给了资金费历史才有：已经算进权益与每笔的净盈亏。 */
+  funding?: FundingResult
 }
 
 type Pending = {
@@ -157,6 +174,7 @@ type Pending = {
   role: 'entry' | 'exit'
   trade: number
   signal: number | null
+  placed?: number
   /** 出场单的原因；保护单（止损、止盈）还没触发前 protective 为真，不算进「在场委托」（S3）。 */
   reason?: ExitReason
   protective?: boolean
@@ -174,6 +192,8 @@ type Open = {
   exited: Dec
   entryCost: number
   exitValue: number
+  /** 到现在收付的资金费。 */
+  funding: number
 }
 
 const num = (value: number): Dec => dec(String(value))
@@ -243,13 +263,16 @@ export function simulateStrategy(
   let pending: Pending[] = []
   const byId = new Map<string, Pending>()
   let seq = 0
-
-  const barEnd = (index: number): number => {
-    const next = bars[index + 1]
-    if (next) return next.time
-    const previous = bars[index - 1]
-    return at(bars, index).time + (previous ? at(bars, index).time - previous.time : 60_000)
+  const meter = settings.funding ? fundingMeter(bars, settings.funding) : null
+  const settle = (until: number) => {
+    for (const { trade, amount } of meter?.settle(until) ?? []) {
+      cash += amount
+      open.get(trade)!.funding += amount
+    }
   }
+
+  const endTimes = barEnds(bars)
+  const barEnd = (index: number): number => at(endTimes, index)
 
   /** S3：已成交的仓位加上还没成交完的委托（还没触发的止损止盈不算）。 */
   const expected = (): { qty: Dec; signal: number | null } => {
@@ -375,7 +398,9 @@ export function simulateStrategy(
           exitDeferred: null,
           exitIntended: null,
         })
-        submit(intent.direction === 1 ? 'buy' : 'sell', qty, next.time, 'entry', id, intent.signal)
+        submit(intent.direction === 1 ? 'buy' : 'sell', qty, next.time, 'entry', id, intent.signal, {
+          placed: index,
+        })
       } else if (holding && (intent.kind === 'closeAll' || now.signal === intent.signal)) {
         flatten(intent.kind === 'close' ? intent.signal : null)
       }
@@ -384,7 +409,9 @@ export function simulateStrategy(
 
   const equityAt = (price: number) => cash + position.toNumber() * price
 
-  const apply = (item: Pending, qty: Dec, price: number, bar: number, time: number) => {
+  /** time 是成交落在路径的哪一刻（结算资金费用）；记账一律记那根 K 线的开盘时刻（#3039，见下）。 */
+  const apply = (item: Pending, qty: Dec, price: number, bar: number, time: number, maker: boolean) => {
+    settle(time)
     const amount = qty.toNumber()
     const buy = item.order.side === 'buy'
     const value = amount * price
@@ -405,16 +432,29 @@ export function simulateStrategy(
     }
     cash += buy ? -amount * price - commission : amount * price - commission
     position = buy ? position.plus(qty) : position.minus(qty)
-    fills.push({ bar, time, side: item.order.side, qty: amount, price, commission, trade: item.trade, role: item.role })
+    fills.push({
+      bar,
+      time: at(bars, bar).time,
+      side: item.order.side,
+      qty: amount,
+      price,
+      commission,
+      trade: item.trade,
+      role: item.role,
+      ...(item.placed === undefined ? {} : { placed: item.placed }),
+      ...(maker ? { maker } : {}),
+      ...(meter ? { settledAt: time } : {}),
+    })
+    meter?.fill(item.trade, buy ? amount : -amount, time)
     let holding = open.get(item.trade)
     if (item.role === 'entry') {
       const trade = at(trades, item.trade)
       if (!holding) {
-        holding = { trade, entered: ZERO, exited: ZERO, entryCost: 0, exitValue: 0 }
+        holding = { trade, entered: ZERO, exited: ZERO, entryCost: 0, exitValue: 0, funding: 0 }
         open.set(item.trade, holding)
         activeTrade = item.trade
         trade.entryBar = bar
-        trade.entryTime = time
+        trade.entryTime = at(bars, bar).time
       }
       holding.entered = holding.entered.plus(qty)
       holding.entryCost += amount * price
@@ -436,10 +476,10 @@ export function simulateStrategy(
       }
       if (holding.exited.gte(holding.entered)) {
         trade.exitBar = bar
-        trade.exitTime = time
+        trade.exitTime = at(bars, bar).time
         trade.open = false
         const sign = trade.side === 'long' ? 1 : -1
-        trade.pnl = sign * (holding.exitValue - holding.entryCost) - trade.commission
+        trade.pnl = sign * (holding.exitValue - holding.entryCost) - trade.commission + holding.funding
         open.delete(item.trade)
         if (activeTrade === item.trade) activeTrade = null
       }
@@ -612,7 +652,7 @@ export function simulateStrategy(
         if (worse.gt(0)) costs.slippage += worse.times(fill.qty).toNumber()
         // 成交时刻记成交的那根 K 线的时刻（#3039）：路径点的时刻（开盘后三分之一根、收盘前一毫秒）只是估算路径的内部刻度，
         // 日线上会露成 16:00、23:59:59；进场、止损、到期都按「哪一根」记，跟图上的成交标记同一口径。
-        apply(item, fill.qty, price.toNumber(), index, raw.time)
+        apply(item, fill.qty, price.toNumber(), index, fill.time, fill.liquidity === 'maker')
       }
       pending = pending.filter((item) => item.order.filled.lt(item.order.qty))
       settleProtection()
@@ -651,10 +691,41 @@ export function simulateStrategy(
       settleProtection()
     }
 
+    /** 按这一根的收盘价（加滑点）平掉。 */
+    const sellAtClose = (tradeId: number, qty: Dec, reason: ExitReason) => {
+      const long = position.gt(0)
+      const close = num(raw.close)
+      let price = long ? close.minus(slip) : close.plus(slip)
+      if (limit) price = long ? D.max(price, num(limit.down)) : D.min(price, num(limit.up))
+      const worse = long ? close.minus(price) : price.minus(close)
+      if (worse.gt(0)) costs.slippage += worse.times(qty).toNumber()
+      const item: Pending = {
+        order: {
+          id: `close:${index}`,
+          side: long ? 'sell' : 'buy',
+          type: 'market',
+          qty,
+          filled: qty,
+          limit: null,
+          stop: null,
+          triggered: false,
+          activeFrom: raw.time,
+          seq: ++seq,
+        },
+        role: 'exit',
+        trade: tradeId,
+        signal: null,
+        reason,
+      }
+      // 落在收盘那个路径点上，跟 barPath 的 C 同一毫秒。
+      apply(item, qty, price.toNumber(), index, bar.end - 1, false)
+    }
+
     // X4：到期按收盘价卖；收盘在跌停价上封死就顺延到下一根开盘。
     if (exits?.maxHoldDays && activeTrade !== null) {
       const holding = open.get(activeTrade)
-      const lastOfDay = index === bars.length - 1 || dayOf(index + 1) !== day
+      // 样本内只给前一段 K 线，日期还是整段的：切在一天中间时，那一根不是当天最后一根。
+      const lastOfDay = (dayList ? dayList[index + 1] : index + 1) !== day
       if (holding && lastOfDay && !liveExit(activeTrade) && day - dayOf(holding.trade.entryBar) >= exits.maxHoldDays) {
         const tradeId = activeTrade
         const long = holding.trade.side === 'long'
@@ -674,30 +745,7 @@ export function simulateStrategy(
               intended: raw.close,
             })
         } else {
-          const close = num(raw.close)
-          let price = long ? close.minus(slip) : close.plus(slip)
-          if (limit) price = long ? D.max(price, num(limit.down)) : D.min(price, num(limit.up))
-          const worse = long ? close.minus(price) : price.minus(close)
-          if (worse.gt(0)) costs.slippage += worse.times(qty).toNumber()
-          const item: Pending = {
-            order: {
-              id: `close:${index}`,
-              side: long ? 'sell' : 'buy',
-              type: 'market',
-              qty,
-              filled: qty,
-              limit: null,
-              stop: null,
-              triggered: false,
-              activeFrom: raw.time,
-              seq: ++seq,
-            },
-            role: 'exit',
-            trade: tradeId,
-            signal: null,
-            reason: 'max-hold',
-          }
-          apply(item, qty, price.toNumber(), index, raw.time)
+          sellAtClose(tradeId, qty, 'max-hold')
           settleProtection()
         }
       }
@@ -713,8 +761,13 @@ export function simulateStrategy(
       trade.maxRunup = Math.max(trade.maxRunup, best)
       trade.maxDrawdown = Math.min(trade.maxDrawdown, worst)
     }
+    settle(bar.end - 1)
+    if (index === settings.haltBar) {
+      pending = []
+      if (activeTrade !== null && !position.isZero()) sellAtClose(activeTrade, position.abs(), 'ruined')
+    }
     equity.push(equityAt(raw.close))
-    decide(index)
+    if (index < (settings.haltBar ?? Number.POSITIVE_INFINITY)) decide(index)
   })
 
   if (pending.some((item) => !item.protective) && bars.length > 0)
@@ -729,12 +782,15 @@ export function simulateStrategy(
       trade.pnl =
         sign * (last.close - trade.entryPrice) * qty +
         sign * (final.exitValue - trade.entryPrice * final.exited.toNumber()) -
-        trade.commission
+        trade.commission +
+        final.funding
     }
   }
   const filled = trades.filter((trade) => trade.entryBar >= 0)
   const renumber = new Map(filled.map((trade, at) => [trade.id, at]))
   for (const fill of fills) fill.trade = renumber.get(fill.trade) ?? fill.trade
   filled.forEach((trade, at) => (trade.id = at))
-  return { trades: filled, fills, equity, skipped, blocks, costs }
+  const funding = meter?.finish(bars.length > 0 ? barEnd(bars.length - 1) : 0)
+  if (funding?.kind === 'ok') for (const item of funding.charges) item.trade = renumber.get(item.trade) ?? item.trade
+  return { trades: filled, fills, equity, skipped, blocks, costs, ...(funding ? { funding } : {}) }
 }
