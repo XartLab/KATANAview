@@ -12,6 +12,10 @@ type Order = { time: number; buy: boolean; size: number; money: number; fills: n
 
 export type OrderTally = {
   add(time: number, side: 'buy' | 'sell' | 'unknown', price: number, amount: number): void
+  /** 最后一张单还没推完，这一笔接在它后面。 */
+  continues(time: number, side: 'buy' | 'sell' | 'unknown'): boolean
+  /** 最后一张单可能还没推完。 */
+  unfinished(): boolean
   snapshot(): Required<Pick<Bar, 'orderSizes' | 'bigOrders'>>
   clone(): OrderTally
 }
@@ -55,6 +59,9 @@ export function orderTally(
       current.money += price * amount
       current.fills += 1
     },
+    continues: (time, side) =>
+      current !== null && side !== 'unknown' && current.time === time && current.buy === (side === 'buy'),
+    unfinished: () => current !== null,
     snapshot() {
       // 最后一张单可能还没推完：快照里先按现在的大小算，下一份快照重算。
       const all = new Map(sizes)

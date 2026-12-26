@@ -116,9 +116,17 @@ describe('自适应大单', () => {
 
 describe('大小单 CVD', () => {
   it('三条线加起来是全部的累计 Delta；自己填界限时每条线等于逐笔加出来的', () => {
-    const auto = run('cvd-pro-multi', bars).plots
+    const { plots: auto, notes } = run('cvd-pro-multi', bars)
+    // 头几根之前不到 1000 笔，定不出界限：不画，之后从 0 累计。
+    const first = auto[0].values.findIndex((value) => value !== null)
+    expect(orders.filter((order) => order.time < bars[first].time).length).toBeGreaterThanOrEqual(1000)
+    expect(orders.filter((order) => order.time < bars[first - 1].time).length).toBeLessThan(1000)
+    expect(notes![first - 1]!.key).toBe('short')
+    expect(notes![first]!.key).toBe('restarted')
     const manual = run('cvd-pro-multi', bars, { smallBelow: 0.2, largeFrom: 3 }).plots
-    const total = orders.reduce((sum, order) => sum + (order.buy ? order.size : -order.size), 0)
+    const total = orders
+      .filter((order) => order.time >= bars[first].time)
+      .reduce((sum, order) => sum + (order.buy ? order.size : -order.size), 0)
     const last = (plots: typeof auto) => plots.map((plot) => plot.values.at(-1)!)
     expect(last(auto).reduce((sum, value) => sum + value, 0)).toBeCloseTo(total, 6)
     const part = (from: number, to: number) =>
@@ -138,7 +146,7 @@ describe('近期分布', () => {
         orderSizes: Float64Array.from({ length: count * 3 }, (_, i) => [Math.floor(i / 3) + 1, 1, 0][i % 3]),
       }) as unknown as Bar
     const list = [bar(0, 10), bar(HOUR, 1)]
-    const tops = recentSizes<number>(1)(list, 'k', 24, orderSamples, (_, recent) => recent.top(1 - 80 / 100))
+    const tops = recentSizes<number>()(list, 'k', 24, orderSamples, (_, recent) => recent.top(1 - 80 / 100))
     expect(tops[1]).toBe(9)
   })
 })
@@ -181,5 +189,138 @@ describe('找大单', () => {
     expect(found({ minVolume: 20 })).toEqual(want((cell) => cell.volume >= 20))
     expect(found({ minTrades: 15 })).toEqual(want((cell) => cell.trades >= 15))
     expect(found({ minDelta: 10, side: 'sell' })).toEqual(want((cell) => cell.sell - cell.buy >= 10))
+  })
+})
+
+/** 一笔成交：毫秒、价、量、方向。 */
+let serial = 0
+const fill = (time: number, price: number, amount: number, side: Trade['side']): Trade => ({
+  id: String(serial++),
+  time,
+  price,
+  amount,
+  side,
+})
+/** 历史里 count 笔单，大小 1 到 5，跟后面的不在同一根分钟柱。 */
+const past = (count: number) =>
+  Array.from({ length: count }, (_, i) => fill(i * 10, 100, 1 + (i % 5), i % 2 ? 'buy' : 'sell'))
+const minutes = (list: readonly Trade[], tick = 1) => {
+  const builder = tradeBars({ type: 'time', ms: MINUTE }, tick)
+  builder.push(list)
+  return builder.bars
+}
+
+describe('审查里的算例', () => {
+  const bounds = { smallBelow: 5, largeFrom: 10 }
+  const lastSum = (list: readonly Bar[], inputs: StudyInputs) =>
+    run('cvd-pro-multi', list, inputs).plots.map((plot) => plot.values.at(-1))
+
+  it('大小单 CVD 中间缺一根：缺的那根断开，之后从 0 累计并写从什么时候起；换了会话不再写', () => {
+    const list = minutes([
+      fill(0, 100, 12, 'buy'),
+      fill(MINUTE, 100, 30, 'sell'),
+      fill(2 * MINUTE, 100, 2, 'sell'),
+      fill(24 * HOUR, 100, 3, 'buy'),
+    ]).map(({ orderSizes, ...bar }, index) => (index === 1 ? bar : { ...bar, orderSizes }))
+    const { plots, notes } = run('cvd-pro-multi', list, bounds)
+    expect(plots.map((plot) => plot.values)).toEqual([
+      [0, null, -2, 3],
+      [0, null, 0, 0],
+      [12, null, 0, 0],
+    ])
+    expect(notes!.map((note) => note?.key)).toEqual(['bounds', 'missing', 'restarted', 'bounds'])
+    expect(notes![2]!.values!.since).toBe('01-01 00:02')
+  })
+
+  it('没有成交的空柱不算缺：接着累计', () => {
+    const [first, last] = minutes([fill(0, 100, 12, 'buy'), fill(2 * MINUTE, 100, 2, 'sell')])
+    const empty: Bar = { time: MINUTE, open: 100, high: 100, low: 100, close: 100, volume: 0 }
+    expect(lastSum([first, empty, last], bounds)).toEqual([-2, 0, 12])
+  })
+
+  it('自适应大单之前不到 1000 笔时不画，正好 1000 笔起画', () => {
+    const buy = fill(MINUTE, 100, 3, 'buy')
+    expect(run('adaptive-big-trades', minutes([buy])).marks!.bubbles).toEqual([])
+    const big = fill(MINUTE, 100, 50, 'buy')
+    const at = (count: number) => run('adaptive-big-trades', minutes([...past(count), big])).marks!.bubbles!.length
+    expect([at(999), at(1000)]).toEqual([0, 1])
+  })
+
+  it('已经画出的大单不因为同一根里后来更大的单撤掉', () => {
+    const early = [...past(1000), fill(MINUTE, 100, 6, 'buy')]
+    const later = [...early, ...Array.from({ length: 50 }, (_, i) => fill(MINUTE + 1 + i, 100, 90, 'sell'))]
+    const seen = (list: readonly Trade[]) => run('adaptive-big-trades', minutes(list)).marks!.bubbles!
+    const [mark] = seen(early)
+    expect(mark.value).toBe(6)
+    expect(seen(later)).toContainEqual(mark)
+    expect(seen(later)).toHaveLength(51)
+  })
+
+  it('一张主动单跨过收柱：整张记在它开始的那根，换哪种柱都分到同一档；一笔一笔推也一样', () => {
+    const list = [fill(0, 100, 10, 'sell'), fill(1, 100, 6, 'buy'), fill(1, 100, 6, 'buy'), fill(2, 100, 1, 'sell')]
+    for (const rule of [
+      { type: 'time', ms: MINUTE },
+      { type: 'tick', trades: 2 },
+      { type: 'tick', trades: 1 },
+      { type: 'volume', volume: 15 },
+      { type: 'trades', merge: false },
+    ] as const) {
+      const whole = tradeBars(rule, 1)
+      whole.push(list)
+      expect(lastSum(whole.bars, bounds)).toEqual([-1, 0, 2])
+      expect(whole.bars.flatMap((bar) => [...bar.bigOrders!].filter((_, i) => i % 5 === 2))).toHaveLength(3)
+      const live = tradeBars(rule, 1)
+      for (const item of list) live.push([item])
+      expect(live.bars).toEqual(whole.bars)
+    }
+  })
+
+  it('丢掉最早的柱之后，跨柱的那张单还记在原来那根', () => {
+    const builder = tradeBars({ type: 'tick', trades: 1 }, 1)
+    builder.push([fill(0, 100, 1, 'sell'), fill(1, 100, 6, 'buy')])
+    builder.trim(1)
+    expect(builder.push([fill(1, 100, 6, 'buy')])).toBe(0)
+    expect(builder.bars.map((bar) => [...bar.orderSizes!])).toEqual([[12, 1, 0], []])
+  })
+
+  const cluster = (list: readonly Trade[], tick: number, inputs: StudyInputs) =>
+    computeStudy(
+      studyDef('cluster-search')!,
+      minutes(list, tick),
+      { topPercent: 0, ...inputs },
+      { tick, visible: null },
+    ).marks!.bubbles!
+
+  it('找大单：买卖相等、方向全不明不算哪边占优', () => {
+    const even = [fill(0, 100, 0.1, 'buy'), fill(1, 100, 0.2, 'buy'), fill(2, 100, 0.3, 'sell')]
+    expect(cluster(even, 1, { side: 'buy' })).toEqual([])
+    expect(cluster(even, 1, { side: 'sell' })).toEqual([])
+    const [mark] = cluster(even, 1, {})
+    const [unknown] = cluster([fill(0, 100, 5, 'unknown')], 1, {})
+    const { buyColor, sellColor } = Object.fromEntries(
+      studyDef('cluster-search')!.inputs.map((input) => [input.key, input.default]),
+    )
+    for (const { color } of [mark, unknown]) expect([buyColor, sellColor]).not.toContain(color)
+    expect(mark.tooltip!.find((line) => line.id?.endsWith('sides'))!.values!.delta).toBe('0')
+  })
+
+  it('找大单：只有一个成交价 100.1 时是最高、最低、实体，不是影线', () => {
+    const hit = (where: string) => cluster([fill(0, 100.1, 1, 'buy')], 0.1, { where, rowTicks: 1 }).length
+    expect(['high', 'low', 'body', 'upperWick', 'lowerWick'].map(hit)).toEqual([1, 1, 1, 0, 0])
+  })
+
+  it('找大单：成交量、Delta、倍数的边界不受拆单影响', () => {
+    const whole = [fill(0, 100, 0.3, 'buy')]
+    const split = [fill(0, 100, 0.1, 'buy'), fill(0, 100, 0.2, 'buy')]
+    for (const list of [whole, split]) {
+      expect(cluster(list, 1, { maxVolume: 0.3 })).toHaveLength(1)
+      expect(cluster(list, 1, { minVolume: 0.3, minDelta: 0.3 })).toHaveLength(1)
+      expect(cluster([...list, fill(1, 100, 0.1, 'sell')], 1, { ratio: 3 })).toHaveLength(1)
+    }
+  })
+
+  it('找大单按排名找：之前不到 300 格时不标，同一根里后来的成交不影响', () => {
+    const list = [fill(0, 100, 3, 'buy'), fill(1, 200, 5, 'sell')]
+    expect(cluster(list, 1, { topPercent: 1, rowTicks: 1 })).toEqual([])
   })
 })

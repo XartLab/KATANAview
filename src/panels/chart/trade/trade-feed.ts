@@ -18,7 +18,7 @@ type TradeChart = {
   mainSeries(): {
     setData(bars: readonly Bar[]): void
     prependData(bars: readonly Bar[]): number
-    update(bar: Bar, kind?: UpdateKind): void
+    update(bar: Bar, kind?: UpdateKind, back?: number): void
   }
   applyOptions(patch: { lastPrice: { note: string | null } }): void
 }
@@ -77,7 +77,8 @@ export function attachTradeBars(
       case 'update':
         event.bars.forEach((bar, offset) => {
           const index = event.from + offset
-          series.update(bar, index < today ? 'replace' : 'append')
+          if (index < today) series.update(bar, 'replace', today - 1 - index)
+          else series.update(bar, 'append')
           today = Math.max(today, index + 1)
         })
         showNote(event.progress)

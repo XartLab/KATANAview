@@ -1792,6 +1792,11 @@ msgid "主要"
 msgstr "主要"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.text.short"
+msgstr "之前不到 1000 笔单，还定不出大小单的界限"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.zigzag.title"
 msgstr "之字转向 ZigZag"
@@ -5808,6 +5813,11 @@ msgstr "小单 < {small}，大单 ≥ {large}；0 以上是净买"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.text.restarted"
+msgstr "小单 < {small}，大单 ≥ {large}；0 以上是净买；前面有缺，从 {since} UTC 起重新累计"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.cvd-pro-multi.input.smallPercent"
 msgstr "小单：最小的百分之几"
 
@@ -6869,6 +6879,11 @@ msgstr "成交量"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.vsa-better-volume.plot.volume"
 msgstr "成交量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.text.volumeOnly"
+msgstr "成交量 {volume}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts

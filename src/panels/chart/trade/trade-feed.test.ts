@@ -49,4 +49,36 @@ describe('非时间柱接到图上：还差多少收柱（#110）', () => {
     detach()
     expect(notes.at(-1)).toBeNull()
   })
+
+  it('更新从收完的柱起时，每一根都换到自己的位置，不都落在最后一根上', () => {
+    let emit: (event: SeriesEvent) => void = () => {}
+    const client: FlowClient = {
+      open: (_init, onEvent) => {
+        emit = onEvent
+        return () => {}
+      },
+    }
+    const calls: unknown[][] = []
+    const chart = {
+      mainSeries: () => ({
+        setData() {},
+        prependData: () => 0,
+        update: (item: Bar, ...how: unknown[]) => void calls.push([item.time, ...how]),
+      }),
+      applyOptions() {},
+    }
+    attachTradeBars(
+      chart,
+      client,
+      { source: 'sim', symbol: 'X', rule: { type: 'tick', trades: 2 }, tickSize: 1, days: 1, since: null },
+      () => {},
+    )
+    emit({ type: 'bars', bars: [bar(0), bar(1), bar(2)], progress: null })
+    emit({ type: 'update', from: 1, bars: [bar(1), bar(2), bar(3)], progress: null })
+    expect(calls).toEqual([
+      [1, 'replace', 1],
+      [2, 'replace', 0],
+      [3, 'append'],
+    ])
+  })
 })

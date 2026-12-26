@@ -38,8 +38,9 @@ export type SeriesDataApi = {
   /**
    * 实时更新：kind 不给时按时间认（同一时间改最后一根，更晚的新开一根，照 lightweight-charts）；非时间柱几根可以同一时间开，
    * 由调用方说明是新开一根（append）还是改最后一根（replace）。比最后一根早的忽略。
+   * replace 时 back 说往回数几根（0 是最后一根），时间要跟原来那根一样：一笔主动单跨过收柱时，收完的那根还要改（见 tradeBars）。
    */
-  update(bar: Bar, kind?: UpdateKind): void
+  update(bar: Bar, kind?: UpdateKind, back?: number): void
   bars(): readonly Bar[]
 }
 

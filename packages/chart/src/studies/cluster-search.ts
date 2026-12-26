@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { PRICE_VOLUME, type Bar } from '../model/types'
+import { decimalPlaces } from './decimals'
 import { priceTick } from './order-flow'
 import { hoursInput, hoursText, shareText, sizeText } from './order-sizes'
 import { recentSizes, type Recent } from './recent-sizes'
@@ -21,10 +22,13 @@ import {
 // 放大缩小、补历史都不变。
 
 const ID = 'cluster-search'
-const AUTO_ROW = 0.0002
-/** 近期至少有多少格才拿之前的分布当门槛（前 1% 至少有几格）。 */
+/** 自动时一格约是价格的几分之一。 */
+const AUTO_ROWS = 5000
+/** 之前至少有多少格才按分布定门槛、写排名（前 1% 至少有几格）；不够时按排名找的不画。 */
 const LEAST_CELLS = 300
 const FULL_AT = 8
+/** 买卖一样多、或方向全不明的格子：不算哪边占优。 */
+const EVEN = 'rgba(128,128,128,0.9)'
 
 const text = (key: string, value: string, values?: MarkText['values']): MarkText => ({
   id: studyLabelId.text(ID, key),
@@ -32,8 +36,17 @@ const text = (key: string, value: string, values?: MarkText['values']): MarkText
   ...(values ? { values } : {}),
 })
 
-/** 并好的一格：从 low 到 high 几个最小价位（含两头）。 */
-type Row = { low: number; high: number; volume: number; buy: number; sell: number; trades: number }
+/** 并好的一格：low、high 是第几个最小价位（含两头，整数，比较时没有浮点误差）；delta 是主动买减主动卖。 */
+type Row = { low: number; high: number; volume: number; buy: number; sell: number; delta: number; trades: number }
+
+/**
+ * 把几笔量加减出来的浮点尾巴去掉（0.1 + 0.2 - 0.3 是 0），收到格子成交量的第 12 位有效数字上：比交易所的数量步长细，
+ * 又比累加的误差粗。柱上没有数量步长，反向合约换成币之后也没有固定步长，所以按有效数字收。
+ */
+function tidy(value: number, volume: number): number {
+  const places = Math.min(100, Math.max(0, 11 - Math.floor(Math.log10(volume || 1))))
+  return Number(value.toFixed(places)) + 0
+}
 
 /** 不小于 need 的 1、2、5、10、20、50…。 */
 function autoRow(need: number): number {
@@ -45,15 +58,15 @@ function autoRow(need: number): number {
 function rowsOf(bar: Bar, tick: number, given: number): Row[] {
   const levels = bar.priceVolumes
   if (!levels || !(tick > 0)) return []
-  const group = given > 0 ? Math.round(given) : autoRow((bar.open * AUTO_ROW) / tick)
+  const group = given > 0 ? Math.round(given) : autoRow(Math.round(bar.open / tick) / AUTO_ROWS)
   const rows: Row[] = []
   let at = NaN
   for (let i = 0; i < levels.length; i += PRICE_VOLUME.stride) {
     const key = Math.floor(Math.round(levels[i + PRICE_VOLUME.price] / tick) / group)
     if (key !== at) {
       at = key
-      const low = key * group * tick
-      rows.push({ low, high: low + (group - 1) * tick, volume: 0, buy: 0, sell: 0, trades: 0 })
+      const low = key * group
+      rows.push({ low, high: low + group - 1, volume: 0, buy: 0, sell: 0, delta: 0, trades: 0 })
     }
     const row = rows[rows.length - 1]
     row.volume += levels[i + PRICE_VOLUME.volume]
@@ -61,17 +74,25 @@ function rowsOf(bar: Bar, tick: number, given: number): Row[] {
     row.sell += levels[i + PRICE_VOLUME.sellVolume]
     row.trades += levels[i + PRICE_VOLUME.trades]
   }
+  for (const row of rows) {
+    const { volume } = row
+    row.delta = tidy(row.buy - row.sell, volume)
+    row.buy = tidy(row.buy, volume)
+    row.sell = tidy(row.sell, volume)
+    row.volume = tidy(volume, volume)
+  }
   return rows
 }
 
 /** 这一格在柱的哪一段：跟那一段有重叠就算。 */
-function located(row: Row, bar: Bar, where: unknown): boolean {
-  const [bottom, top] = [Math.min(bar.open, bar.close), Math.max(bar.open, bar.close)]
+function located(row: Row, bar: Bar, tick: number, where: unknown): boolean {
+  const at = (price: number) => Math.round(price / tick)
+  const [bottom, top] = [at(Math.min(bar.open, bar.close)), at(Math.max(bar.open, bar.close))]
   switch (where) {
     case 'high':
-      return row.high >= bar.high
+      return row.high >= at(bar.high)
     case 'low':
-      return row.low <= bar.low
+      return row.low <= at(bar.low)
     case 'body':
       return row.high >= bottom && row.low <= top
     case 'upperWick':
@@ -84,7 +105,7 @@ function located(row: Row, bar: Bar, where: unknown): boolean {
 }
 
 type Found = Omit<MarkBubble, 'index'>
-const walk = recentSizes<Found[]>(LEAST_CELLS)
+const walk = recentSizes<Found[]>()
 
 export function clusterSearch(bars: readonly Bar[], inputs: StudyInputs, env: StudyEnv): StudyOutput {
   const tick = priceTick(bars, env.tick)
@@ -97,12 +118,14 @@ export function clusterSearch(bars: readonly Bar[], inputs: StudyInputs, env: St
     n('ratio'),
     n('minTrades'),
   ]
-  const places = Math.max(0, Math.ceil(-Math.log10(tick || 1) - 1e-9))
+  const places = decimalPlaces(tick)
   const samples = (bar: Bar) => rowsOf(bar, tick, group).flatMap((row) => [row.volume, 1])
   const visit = (bar: Bar, recent: Recent): Found[] => {
+    const enough = recent.total >= LEAST_CELLS
+    if (topPercent > 0 && !enough) return []
     const least = topPercent > 0 ? recent.top(topPercent / 100) : 0
     let hits = rowsOf(bar, tick, group).filter((row) => {
-      const delta = row.buy - row.sell
+      const { delta } = row
       const [more, less] = delta >= 0 ? [row.buy, row.sell] : [row.sell, row.buy]
       return (
         row.volume >= least &&
@@ -110,16 +133,16 @@ export function clusterSearch(bars: readonly Bar[], inputs: StudyInputs, env: St
         (maxVolume <= 0 || row.volume <= maxVolume) &&
         Math.abs(delta) >= minDelta &&
         row.trades >= minTrades &&
-        (ratio <= 0 || (more > 0 && more >= less * ratio)) &&
+        (ratio <= 0 || (more > 0 && more >= tidy(less * ratio, row.volume))) &&
         (inputs.side !== 'buy' || delta > 0) &&
         (inputs.side !== 'sell' || delta < 0) &&
-        located(row, bar, inputs.where)
+        located(row, bar, tick, inputs.where)
       )
     })
     if (inputs.onlyLargest === true && hits.length > 1)
       hits = [hits.reduce((best, row) => (row.volume > best.volume ? row : best))]
     return hits.map((row) => {
-      const delta = row.buy - row.sell
+      const { delta } = row
       const share = shareText(Math.max(1, recent.atLeast(row.volume)) / Math.max(1, recent.total))
       const past = hoursText(recent.hours)
       const values = {
@@ -128,8 +151,8 @@ export function clusterSearch(bars: readonly Bar[], inputs: StudyInputs, env: St
         sell: sizeText(row.sell),
         delta: `${delta > 0 ? '+' : ''}${sizeText(delta)}`,
         trades: row.trades,
-        low: row.low.toFixed(places),
-        high: row.high.toFixed(places),
+        low: (row.low * tick).toFixed(places),
+        high: (row.high * tick).toFixed(places),
         share,
         hours: past,
       }
@@ -138,12 +161,14 @@ export function clusterSearch(bars: readonly Bar[], inputs: StudyInputs, env: St
       const strength = floor > 0 ? Math.min(1, Math.log2(row.volume / floor) / Math.log2(FULL_AT)) : 0
       return {
         id: `${bar.time}:${values.low}`,
-        price: (row.low + row.high) / 2,
-        color: String(delta >= 0 ? inputs.buyColor : inputs.sellColor),
+        price: ((row.low + row.high) / 2) * tick,
+        color: delta === 0 ? EVEN : String(delta > 0 ? inputs.buyColor : inputs.sellColor),
         size: 10 + 14 * strength,
-        row: { low: row.low - tick / 2, high: row.high + tick / 2 },
+        row: { low: (row.low - 0.5) * tick, high: (row.high + 0.5) * tick },
         tooltip: [
-          text('volume', `Volume ${values.volume} · top ${share} in the last ${past}h`, values),
+          enough
+            ? text('volume', `Volume ${values.volume} · top ${share} in the last ${past}h`, values)
+            : text('volumeOnly', `Volume ${values.volume}`, values),
           text('sides', `Buy ${values.buy} · sell ${values.sell} · delta ${values.delta}`, values),
           text('row', `${values.low} – ${values.high} · ${row.trades} trades`, values),
         ],
@@ -166,6 +191,7 @@ export const CLUSTER_SEARCH: StudyDef = {
   needs: 'trades',
   notes: [
     ['volume', 'Volume {volume} · top {share} in the last {hours}h'],
+    ['volumeOnly', 'Volume {volume}'],
     ['sides', 'Buy {buy} · sell {sell} · delta {delta}'],
     ['row', '{low} – {high} · {trades} trades'],
   ],

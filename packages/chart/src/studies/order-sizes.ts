@@ -16,7 +16,7 @@ export function orderSamples(bar: Bar): Float64Array {
   return out
 }
 
-/** 至少看过多少笔单才拿之前的分布当门槛：前 0.1% 至少要有一笔。 */
+/** 之前至少有多少笔单才按分布定门槛，不够时不画：前 0.1% 至少要有一笔。 */
 export const LEAST_ORDERS = 1000
 
 /** 按近期多久的分布定（小时）：默认一天，BTC、ETH 永续日内几个时段的冷热都看过一遍。 */

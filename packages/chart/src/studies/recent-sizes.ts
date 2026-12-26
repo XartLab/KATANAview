@@ -5,7 +5,7 @@ import type { Bar } from '../model/types'
 // 问某个大小排在前百分之几、前百分之几从多大起。只看之前的，不看这根自己的，所以：
 // - 正在形成的那根从头到尾用同一个门槛，已经画上去的不会因为后来的成交又消失；
 // - 收完的柱算一次就不变，新来一笔只重算最后一根（结果按柱对象记着，见 Memo）。
-// 前面的样本不够 least 个时（刚加载的头几根），把这根自己的也算上。
+// 前面的样本够不够用由指标看 total 自己定，不够时不拿这根自己的凑：凑了，同一根里后来的成交会把先画上的撤掉。
 
 const HOUR = 3_600_000
 /** 记住几组参数的结果（几张图、几个实例各一组），多了丢最早用的。 */
@@ -80,8 +80,8 @@ class Window implements Recent {
 type Slot<T> = { first: Bar; prev: Bar | null; value: T }
 type Memo<T> = { bars: WeakMap<Bar, Slot<T>>; tail: { first: Bar; prev: Bar; window: Window } | null }
 
-/** 一个指标的「逐根按近期分布算」：samples 取一根柱的样本，least 是样本最少几个。 */
-export function recentSizes<T>(least: number) {
+/** 一个指标的「逐根按近期分布算」：samples 取一根柱的样本。 */
+export function recentSizes<T>() {
   const memos = new Map<string, Memo<T>>()
   return (
     bars: readonly Bar[],
@@ -146,12 +146,8 @@ export function recentSizes<T>(least: number) {
     for (let index = base; index < from; index++) apply(index, 1)
     for (let index = from; index < count; index++) {
       while (start < starts[index]) apply(start++, -1)
-      const short = window.total < least
-      if (short) apply(index, 1)
       compute(index, window)
-      if (index < last) {
-        if (!short) apply(index, 1)
-      } else if (short) memo.tail = null
+      if (index < last) apply(index, 1)
       else if (last > 0) memo.tail = { first: bars[starts[last]], prev: bars[last - 1], window }
     }
     return out

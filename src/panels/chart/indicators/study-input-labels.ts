@@ -361,6 +361,8 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
       message: '成交量 {volume} · 最近 {hours} 小时排前 {share}',
       values,
     }),
+  'study.cluster-search.text.volumeOnly': (values) =>
+    i18n._({ id: 'study.cluster-search.text.volumeOnly', message: '成交量 {volume}', values }),
   'study.cluster-search.text.sides': (values) =>
     i18n._({ id: 'study.cluster-search.text.sides', message: '买 {buy} · 卖 {sell} · 差 {delta}', values }),
   'study.cluster-search.text.row': (values) =>
@@ -453,6 +455,14 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.cvd-pro-multi.short': () => i18n._({ id: 'study.cvd-pro-multi.short', message: '大小单 CVD' }),
   'study.cvd-pro-multi.text.bounds': (values) =>
     i18n._({ id: 'study.cvd-pro-multi.text.bounds', message: '小单 < {small}，大单 ≥ {large}；0 以上是净买', values }),
+  'study.cvd-pro-multi.text.restarted': (values) =>
+    i18n._({
+      id: 'study.cvd-pro-multi.text.restarted',
+      message: '小单 < {small}，大单 ≥ {large}；0 以上是净买；前面有缺，从 {since} UTC 起重新累计',
+      values,
+    }),
+  'study.cvd-pro-multi.text.short': (values) =>
+    i18n._({ id: 'study.cvd-pro-multi.text.short', message: '之前不到 1000 笔单，还定不出大小单的界限', values }),
   'study.cvd-pro-multi.text.missing': (values) =>
     i18n._({ id: 'study.cvd-pro-multi.text.missing', message: '这根没有单笔大小', values }),
   'study.cvd.input.mode': () => i18n._({ id: 'study.cvd.input.mode', message: '样式' }),

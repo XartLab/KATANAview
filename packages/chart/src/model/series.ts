@@ -117,8 +117,8 @@ export class AddedSeries {
   }
 
   /** 实时更新，规则同主序列；返回有没有收下。 */
-  update(bar: Bar, kind: UpdateKind | undefined, main: readonly Bar[]): boolean {
-    const result = applyBarUpdate(this.raw, bar, kind)
+  update(bar: Bar, kind: UpdateKind | undefined, main: readonly Bar[], back?: number): boolean {
+    const result = applyBarUpdate(this.raw, bar, kind, back)
     if (result.kind === 'ignored') return false
     this.raw = result.bars
     this.realign(main)

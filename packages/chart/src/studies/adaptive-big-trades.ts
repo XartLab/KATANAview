@@ -22,7 +22,7 @@ const text = (key: string, value: string, values?: MarkText['values']): MarkText
 })
 
 type Found = Omit<MarkBubble, 'index'>
-const walk = recentSizes<Found[]>(LEAST_ORDERS)
+const walk = recentSizes<Found[]>()
 
 export function adaptiveBigTrades(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
   const fraction = Number(inputs.topPercent) / 100
@@ -32,7 +32,7 @@ export function adaptiveBigTrades(bars: readonly Bar[], inputs: StudyInputs): St
   const labels = inputs.labels !== false
   const visit = (bar: Bar, recent: Recent): Found[] => {
     const orders = bar.bigOrders
-    if (!orders || orders.length === 0) return []
+    if (!orders || orders.length === 0 || recent.total < LEAST_ORDERS) return []
     const least = recent.top(fraction)
     const out: Found[] = []
     for (let at = 0; at < orders.length; at += BIG_ORDER.stride) {

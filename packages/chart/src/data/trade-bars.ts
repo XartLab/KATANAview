@@ -53,7 +53,8 @@ export type TradeBars = {
   readonly bars: readonly Bar[]
   /** 正在形成的那根还差多少收柱；没有正在形成的柱（刚收完、还没有成交）、时间柱与一笔一根时是 null。 */
   progress(): BarProgress | null
-  /** 加一批逐笔（时间升序，接在上一批后面；比上一笔早的跳过）。返回这批改到的第一根柱的序号，这批没有成交时是 bars.length。 */
+  /** 加一批逐笔（时间升序，接在上一批后面；比上一笔早的跳过）。返回这批改到的第一根柱的序号（一张主动单跨过收柱时，
+   * 是它开始的那根收完的柱：只有 orderSizes、bigOrders 变），这批没有成交时是 bars.length。 */
   push(trades: readonly Trade[]): number
   /** 只留最后 keep 根（Order Flow 一笔一根，实时一直往下建时丢掉最早的）。 */
   trim(keep: number): void
@@ -337,6 +338,17 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
   let pending: Trade[] = []
   let pendingBucket = 0
   let infer = options.inferSide === true ? sideInferrer() : null
+  // 一张主动单跨过收柱（后面几笔同一毫秒、同一方向）：整张记在它开始的那根里，不按收柱的地方拆小，换哪种柱大小都一样。
+  // tally 是那根收完的柱的单，at 是它的序号；grown 是又并进了几笔、那根还没换成新的。
+  let carry: { tally: OrderTally; at: number; grown: boolean } | null = null
+  /** 这批里换过的最早那根收完的柱。 */
+  let touched = Infinity
+  const settleCarry = () => {
+    if (!carry?.grown) return
+    bars[carry.at] = { ...bars[carry.at], ...carry.tally.snapshot() }
+    touched = Math.min(touched, carry.at)
+    carry.grown = false
+  }
 
   const priceVolumes = (cells: Map<number, Cell>) => {
     const ticks = [...cells.keys()].sort((a, b) => a - b)
@@ -397,7 +409,9 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
   })
 
   const close = () => {
+    const { orders } = forming!
     bars.push(snapshot(forming!))
+    if (orders.unfinished()) carry = { tally: orders, at: bars.length - 1, grown: false }
     forming = null
   }
 
@@ -446,7 +460,13 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
     bar.maxDelta = Math.max(bar.maxDelta, bar.delta)
     bar.minDelta = Math.min(bar.minDelta, bar.delta)
     addSpread(bar, trade)
-    bar.orders.add(trade.time, trade.side, trade.price, trade.amount)
+    if (carry?.tally.continues(trade.time, trade.side)) carry.grown = true
+    else {
+      settleCarry()
+      carry = null
+    }
+    const orders = carry?.tally ?? bar.orders
+    orders.add(trade.time, trade.side, trade.price, trade.amount)
   }
 
   /** 价差分段（照 ATAS Spread Volumes）：买一或卖一跟上一段不同就开新段，主动买记在卖一、主动卖记在买一。 */
@@ -617,6 +637,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
       // 正在形成的那根总在最后：先拿掉它上一次的快照，收柱时、这批算完时再放回去。
       bars = tailCount > 0 ? bars.slice(0, -tailCount) : [...bars]
       const from = bars.length
+      touched = from
       let changed = false
       for (const trade of trades) {
         if (trade.time < lastTime) continue
@@ -624,13 +645,17 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
         changed = true
         step(trade)
       }
+      settleCarry()
       const tail = tailBars()
       tailCount = tail.length
       bars.push(...tail)
-      return changed ? from : bars.length
+      return changed ? touched : bars.length
     },
     trim(keep) {
-      if (bars.length > keep) bars = bars.slice(bars.length - keep)
+      const cut = bars.length - keep
+      if (cut <= 0) return
+      bars = bars.slice(cut)
+      carry = carry && carry.at >= cut ? { ...carry, at: carry.at - cut } : null
     },
     progress() {
       if (rule.type === 'lineBreak') {

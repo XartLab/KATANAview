@@ -1792,6 +1792,11 @@ msgid "主要"
 msgstr "Primary"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.text.short"
+msgstr "Fewer than 1000 orders before this bar: size bounds not known yet"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.zigzag.title"
 msgstr "Zig Zag"
@@ -5808,6 +5813,11 @@ msgstr "small < {small}, large ≥ {large}; above 0 = net buying"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.text.restarted"
+msgstr "small < {small}, large ≥ {large}; above 0 = net buying; counted from {since} UTC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.cvd-pro-multi.input.smallPercent"
 msgstr "Small: the bottom (%)"
 
@@ -6869,6 +6879,11 @@ msgstr "Volume"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.vsa-better-volume.plot.volume"
 msgstr "Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.text.volumeOnly"
+msgstr "Volume {volume}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
