@@ -25,7 +25,7 @@ import {
   type EngineStopResult,
   type EngineView,
 } from '@katanaview/market/wire/engine'
-import type { EngineHistory } from '@katanaview/market/wire/engine-history'
+import { joinHistory, type EngineHistory } from '@katanaview/market/wire/engine-history'
 import { request } from '@katanaview/market/wire/remote'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type EngineBudgetResult, type InstanceBudget } from '@katanaview/market/wire/engine-budget'
@@ -352,8 +352,17 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       }
     },
     async history(from, to) {
-      const [body] = await request(link, 'engine.history', { from, to })
-      return body as EngineHistory
+      const ask = async (until: number) => {
+        const [body] = await request(link, 'engine.history', { from, to: until })
+        return body as EngineHistory
+      }
+      let all = await ask(to)
+      // 服务一次只给一页，从新到旧接着问；中途换了引擎或账户就从头问。
+      while (all.from > from) {
+        const older = await ask(all.from - 1)
+        all = older.source === all.source ? joinHistory(older, all) : await ask(to)
+      }
+      return all
     },
     async confirmLimits(id, fields, expected) {
       try {

@@ -22,8 +22,10 @@ export type Summary = {
   /** 有记录的毫秒数（各实例相加）。 */
   known: number
   unknown: number
-  /** 能开仓的毫秒数；引擎没说过是 null。 */
+  /** 能开仓的毫秒数，占比拿 told 当分母；引擎没说过是 null。 */
   canOpen: number | null
+  /** 有记录、引擎也说了能不能开仓的毫秒数。 */
+  told: number
   /** 在跑但被拦着的，按类；拦得久的在前。 */
   blocks: { kind: BlockKind; ms: number; count: number }[]
 }
@@ -73,6 +75,7 @@ export function summaryOf(bands: readonly Band[]): Summary {
   let known = 0
   let unknown = 0
   let canOpen: number | null = null
+  let told = 0
   const blocks = new Map<BlockKind, { kind: BlockKind; ms: number; count: number }>()
   for (const { segments } of bands)
     for (const { since, until, reading } of segments) {
@@ -82,7 +85,10 @@ export function summaryOf(bands: readonly Band[]): Summary {
         continue
       }
       known += ms
-      if (reading.canOpen !== null) canOpen = (canOpen ?? 0) + (reading.canOpen && reading.state === 'running' ? ms : 0)
+      if (reading.canOpen !== null) {
+        told += ms
+        canOpen = (canOpen ?? 0) + (reading.canOpen && reading.state === 'running' ? ms : 0)
+      }
       const kind = blockKind(reading)
       if (kind === null) continue
       const row = blocks.get(kind) ?? { kind, ms: 0, count: 0 }
@@ -90,7 +96,7 @@ export function summaryOf(bands: readonly Band[]): Summary {
       row.count += 1
       blocks.set(kind, row)
     }
-  return { known, unknown, canOpen, blocks: [...blocks.values()].sort((a, b) => b.ms - a.ms) }
+  return { known, unknown, canOpen, told, blocks: [...blocks.values()].sort((a, b) => b.ms - a.ms) }
 }
 
 export function readingName(reading: HistoryReading): string {

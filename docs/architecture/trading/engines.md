@@ -63,7 +63,7 @@
 
 协议版本从 1 升到 2，**不留 v1 的兼容**：帧里 `v` 不是 2 的整帧不收，服务保留上一帧并在消息里写第一条原因。引擎一侧的实现开在 k-atana（另一张票）。v1 的其余部分照旧（引擎开桥、服务去连、每 0.5 秒一帧、整台 `stop` 语义不变）。
 
-- **运行记录：** 桥只有最新一帧，本机服务把引擎连没连着、各实例状态和原因、仓位、决定、报错的变化追加到 `<数据目录>/engine-history/*.jsonl`，每 60 秒另记一次浮盈和引擎给的权益；界面经 `engine.history { from, to }` 取，一次最多 7 天。什么算连着、什么是不知道、保留多久见[运行记录规则](../quant/contract/katana.service.history.vdmsl)；写失败停 60 秒再试，不影响桥和下单。
+- **运行记录：** 桥只有最新一帧，本机服务把引擎连没连着、各实例状态和原因、仓位、决定、报错的变化追加到 `<数据目录>/engine-history/*.jsonl`，每 60 秒另记一次浮盈和引擎给的权益；界面经 `engine.history { from, to }` 取，一次最多 7 天；一页约 0.5 MB，装不下时先给最新的一段并在 `from` 写明从哪一刻起，界面接着问更早的。换了引擎或账户的不接在一起。什么算连着、什么是不知道、保留多久见[运行记录规则](../quant/contract/katana.service.history.vdmsl)；落盘异步做，写失败停 60 秒再试，不影响桥和下单。
 - **快照多 `instances`（必带）：** 每个实例 `{ id, catalog_id, catalog_version, account, symbols, params, state }`。
   `state` 是 `running`、`paused`、`entries_stopped`、`risk_paused`、`stopped`、`error` 之一（下划线写法；ADR 里的连字符是文字写法）。额度不在帧里：由服务存、服务校验（第 2 张票）。
 - **策略库条目多 `params_schema`（必带）：** JSON Schema 的一个子集，校验函数在 `packages/market/src/wire/engine-params.ts`（界面和服务共用，不加 ajv）。

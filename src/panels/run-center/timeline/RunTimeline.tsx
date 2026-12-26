@@ -65,6 +65,7 @@ function readingText(reading: HistoryReading): string {
   const name = readingName(reading)
   if (typeof reading !== 'object') return name
   if (reading.state === 'running' && reading.canOpen === true) return t`${name}，能开仓`
+  if (reading.state === 'running' && reading.canOpen === null) return t`${name}，引擎没说能不能开仓`
   // 「实例 paused」只是把状态又说了一遍。
   return reading.reason && !reading.reason.endsWith(` ${reading.state}`)
     ? t`${name}，不能开仓：${reading.reason.replace(/^[A-Z][A-Z_]+:\s*/, '')}`
@@ -178,7 +179,8 @@ export function TimelineView({
     setEnd(event.at + span / 2 >= history.at ? null : event.at + span / 2)
   }
   const top = summary.blocks[0]
-  const percent = (ms: number) => `${Math.round((ms / Math.max(1, summary.known)) * 100)}%`
+  const percent = (ms: number) => `${Math.round((ms / Math.max(1, summary.told)) * 100)}%`
+  const untold = summary.known - summary.told
   const current = bands.find((band) => band.id === selected) ?? bands[0]
   const inView = timeline?.events.filter((event) => event.at >= from && event.at <= to) ?? []
   const picked = timeline?.events.find((event) => event.id === timeline.picked) ?? timeline?.events[0]
@@ -192,12 +194,14 @@ export function TimelineView({
             ? t`这段时间没有记录`
             : summary.canOpen === null
               ? t`引擎没说能不能开仓`
-              : t`有记录的时间里 ${percent(summary.canOpen)} 能开仓`}
+              : untold > 0
+                ? t`引擎说得出的时间里 ${percent(summary.canOpen)} 能开仓`
+                : t`有记录的时间里 ${percent(summary.canOpen)} 能开仓`}
         </strong>
         <span>
           {top
             ? t`拦得最久：${blockName(top.kind)} ${durationText(top.ms)}`
-            : summary.known > 0 && summary.canOpen !== null && t`在跑的时候没被拦过`}
+            : summary.known > 0 && untold === 0 && t`在跑的时候没被拦过`}
         </span>
       </p>
       <div className="kc-tl-tools">
@@ -352,7 +356,7 @@ export function TimelineView({
           ))}
         </div>
       </div>
-      {(summary.blocks.length > 0 || summary.unknown > 0) && (
+      {(summary.blocks.length > 0 || summary.unknown > 0 || untold > 0) && (
         <div className="kc-tl-chips">
           {summary.blocks.map(({ kind, ms, count }) => (
             <Button
@@ -365,6 +369,7 @@ export function TimelineView({
               {t`${blockName(kind)} ${count} 段 ${durationText(ms)}`}
             </Button>
           ))}
+          {untold > 0 && <span>{t`引擎没说能不能开仓 ${durationText(untold)}`}</span>}
           {summary.unknown > 0 && <span>{t`各实例合计不知道 ${durationText(summary.unknown)}`}</span>}
         </div>
       )}

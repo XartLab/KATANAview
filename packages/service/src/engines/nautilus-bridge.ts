@@ -150,7 +150,7 @@ export function engineFromEnv(
       ...bridge,
       history: history.read,
       close() {
-        history.close()
+        void history.close()
         bridge.close()
       },
     },
@@ -613,8 +613,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         }
         // 事后守：算每个实例的回撤，碰线的记风控暂停并叫引擎暂停；记着风控暂停却又跑起来的（引擎重启过）再叫一次。
         const { pauses } = budgets.observe(snapshot.data)
-        publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
-        toLedger(snapshot.data)
+        // 先叫停，再告诉别人：听的人（界面、台账、运行记录）慢了也挡不住这条指令。
         for (const { id, drawdown, line } of pauses) {
           options.log?.(`instance ${id} hit its drawdown line (${drawdown} >= ${line}); pausing it`)
           void send({ type: 'instance.pause', id, reason: DRAWDOWN_REASON }, 'pause').then((result) => {
@@ -624,6 +623,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
             publish(view)
           })
         }
+        publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
+        toLedger(snapshot.data)
       },
       close: (info) => {
         settle({

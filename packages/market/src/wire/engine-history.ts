@@ -61,6 +61,10 @@ export type HistoryInstance = {
 }
 
 export type EngineHistory = {
+  /** 这一页从哪一刻起；比要的晚就是没装下，再问 [要的, from - 1]，用 joinHistory 接上。 */
+  from: number
+  /** 哪台引擎、哪个账户的；变了就不能跟之前的接在一起。没记过是 null。 */
+  source: string | null
   /** 服务答这一问的时刻。 */
   at: number
   service: HistorySpan[]
@@ -70,6 +74,83 @@ export type EngineHistory = {
   equity: { at: number; equity: string | null; currency: string | null }[]
   /** 眼下没在记的原因；正常是 null。 */
   broken: string | null
+}
+
+// ---- 接起来 ----
+
+/** older 管到 newer.from 为止，之后都用 newer 的。两边要是同一个 source。 */
+export function joinHistory(older: EngineHistory, newer: EngineHistory): EngineHistory {
+  const cut = newer.from
+  /** ordered：重叠时后面的为准，接口两边只有正好挨着才并，不然先后会变。 */
+  const spans = <S extends HistorySpan>(
+    a: readonly S[],
+    b: readonly S[],
+    same: (x: S, y: S) => boolean,
+    ordered: boolean,
+  ) => {
+    const left = a.filter((row) => row.since < cut).map((row) => ({ ...row, until: Math.min(row.until, cut) }))
+    const right = b.filter((row) => row.until >= cut).map((row) => ({ ...row, since: Math.max(row.since, cut) }))
+    const [head] = right
+    const at = head ? left.findLastIndex((row) => row.until === cut && same(row, head)) : -1
+    if (at === -1 || head.since !== cut || (ordered && at !== left.length - 1)) return [...left, ...right]
+    left[at] = { ...left[at], until: head.until }
+    return [...left, ...right.slice(1)]
+  }
+  const rows = <R extends { at: number }>(a: readonly R[], b: readonly R[]) => [
+    ...a.filter((row) => row.at < cut),
+    ...b.filter((row) => row.at >= cut),
+  ]
+  const ids = new Set([...older.instances, ...newer.instances].map((row) => row.id))
+  return {
+    from: older.from,
+    source: newer.source,
+    at: newer.at,
+    broken: newer.broken,
+    service: spans(older.service, newer.service, () => true, false),
+    engine: spans(older.engine, newer.engine, () => true, false),
+    instances: [...ids].map((id) => {
+      const a = older.instances.find((row) => row.id === id)
+      const b = newer.instances.find((row) => row.id === id)
+      if (!a) return b!
+      return {
+        id,
+        symbols: (b ?? a).symbols,
+        spans: spans(a.spans, b?.spans ?? [], (x, y) => conditionKey(x) === conditionKey(y), true),
+        positions: rows(a.positions, b?.positions ?? []),
+        decisions: rows(a.decisions, b?.decisions ?? []),
+        pnl: rows(a.pnl, b?.pnl ?? []),
+        errors: rows(a.errors, b?.errors ?? []),
+      }
+    }),
+    equity: rows(older.equity, newer.equity),
+  }
+}
+
+/** 窗口往后走了：from 之前的去掉，仓位和决定各留一条当起点。 */
+export function trimHistory(history: EngineHistory, from: number): EngineHistory {
+  const spans = <S extends HistorySpan>(list: readonly S[]) => list.filter((row) => row.until >= from)
+  const rows = <R extends { at: number }>(list: readonly R[]) => list.filter((row) => row.at >= from)
+  const state = <R extends { at: number }>(list: readonly R[]) => {
+    const start = latestAt(list, from)
+    return start ? list.slice(list.indexOf(start)) : [...list]
+  }
+  return {
+    ...history,
+    from,
+    service: spans(history.service),
+    engine: spans(history.engine),
+    equity: rows(history.equity),
+    instances: history.instances
+      .map((row) => ({
+        ...row,
+        spans: spans(row.spans),
+        positions: state(row.positions),
+        decisions: state(row.decisions),
+        pnl: rows(row.pnl),
+        errors: rows(row.errors),
+      }))
+      .filter((row) => row.spans.length > 0),
+  }
 }
 
 // ---- 读 ----

@@ -8,6 +8,7 @@ import { formatTimeOrDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { Slider } from '../../../ui/Slider'
+import { durationText } from '../timeline/timeline-model'
 import { drawdownRulers, moveFor, usedAfter, type DrawdownRuler, type RulerLine } from './drawdown-ruler'
 import './risk.css'
 
@@ -37,7 +38,7 @@ export function DrawdownRulers({
 }) {
   const { t } = useLingui()
   const [move, setMove] = useState(0)
-  const rulers = drawdownRulers(snapshot, budgets)
+  const rulers = drawdownRulers(snapshot, budgets, now)
   if (rulers.length === 0) return null
   const lined = rulers.filter((row) => row.state !== 'no-line' && row.state !== 'not-given')
   const names = (state: DrawdownRuler['state']) =>
@@ -104,11 +105,15 @@ export function DrawdownRulers({
 /** 价格再走多少会碰线；说不出的写为什么。 */
 function BreachText({ row }: { row: DrawdownRuler }) {
   const { t } = useLingui()
-  if (row.state === 'tripped') return row.trippedBy === 'panel' ? t`碰过线，已暂停` : t`碰过线，只许减仓，解锁才恢复`
+  if (row.state === 'tripped') {
+    if (row.trippedBy === 'engine') return t`碰过线，只许减仓，解锁才恢复`
+    return row.halted ? t`碰过线，已暂停` : t`碰过线，叫它暂停了，引擎还没停下，仍可能下单`
+  }
   if (row.state === 'unknown') return t`算不出`
   if (row.legs.length === 0) return t`空仓，价格怎么走都不碰线`
   if (row.unreachable) return t`跌到 0 也碰不到线`
-  if (row.exposure === null) return t`持仓没有价格或不是 U 本位，算不出还能走多少`
+  if (row.staleFor !== null) return t`价格过期 ${durationText(row.staleFor)}，算不出还能走多少`
+  if (row.exposure === null) return t`持仓没有价格、不知道是几点的价，或不是 U 本位，算不出还能走多少`
   if (row.breachPct === null) return t`多空抵平，一起涨跌不碰线`
   return breachText(row)
 }
@@ -193,6 +198,9 @@ function Ruler({
       {row.unpriced.length > 0 && (
         <p className="kc-ruler-detail is-warn">{t`${row.unpriced.join(t`、`)} 没有价格，回撤可能偏小`}</p>
       )}
+      {row.state === 'line' && row.staleFor !== null && (
+        <p className="kc-ruler-detail is-warn">{t`回撤也是按这个过期的价算的，可能不准`}</p>
+      )}
       {row.state === 'unknown' && row.why && <p className="kc-ruler-detail is-warn">{row.why}</p>}
       <details className="kc-ruler-more">
         <summary>{t`怎么算的`}</summary>
@@ -216,18 +224,17 @@ function Ruler({
             {row.legs.map((leg) => (
               <span key={`${leg.instrumentId}:${leg.long}`}>
                 {leg.instrumentId} {leg.long ? t`多` : t`空`} {leg.price === null ? t`没有价格` : money(leg.price)}
-                {leg.priceTs !== null && t`（${formatTimeOrDateTime(leg.priceTs, now, zone)} 的价）`}
+                {leg.priceTs !== null && t`（${formatTimeOrDateTime(leg.priceTs, now, zone)} 的价）`}{' '}
+                {leg.stop === null
+                  ? t`场上没有止损单`
+                  : leg.stop.price === null
+                    ? t`止损单挂在场上`
+                    : leg.stop.distancePct === null
+                      ? t`场上止损 ${money(leg.stop.price)}`
+                      : t`场上止损 ${money(leg.stop.price)}，离现价 ${leg.stop.distancePct}%`}
               </span>
             ))}
-            <span>
-              {row.stopPrice !== null
-                ? row.stopDistancePct !== null
-                  ? t`止损 ${money(row.stopPrice)}，离现价 ${row.stopDistancePct}%`
-                  : t`止损 ${money(row.stopPrice)}，离现价多远引擎没给`
-                : row.placesStop === false
-                  ? t`策略不挂止损单`
-                  : t`止损价引擎没给`}
-            </span>
+            {row.placesStop === false && <span>{t`策略不挂止损单`}</span>}
             <span>{t`杠杆引擎没给`}</span>
           </p>
         )}

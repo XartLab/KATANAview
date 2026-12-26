@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ENGINE_OPS } from '@katanaview/market/wire/engine'
 import type { EngineHistory, HistoryCondition, HistoryInstance } from '@katanaview/market/wire/engine-history'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../../i18n/i18n'
 import { bandsOf, durationText, summaryOf, ticksOf } from './timeline-model'
+import { windowOf } from './use-engine-history'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -23,6 +25,8 @@ const instance = (
   ...patch,
 })
 const history = (instances: HistoryInstance[], patch: Partial<EngineHistory> = {}): EngineHistory => ({
+  from: 0,
+  source: 'e',
   at: 100 * MIN,
   service: [{ since: 0, until: 100 * MIN }],
   engine: [{ since: 10 * MIN, until: 100 * MIN }],
@@ -65,6 +69,15 @@ describe('运行时间带', () => {
     expect(summaryOf(rows).canOpen).toBeNull()
   })
 
+  it('前半没说能不能开仓、后半能开：分母只有后半', () => {
+    const spans = [
+      { since: 10 * MIN, until: 40 * MIN, ...run, canOpen: null },
+      { since: 40 * MIN, until: 70 * MIN, ...run },
+    ]
+    const summary = summaryOf(bandsOf(history([instance('a', spans)]), ['a'], 0, 100 * MIN))
+    expect(summary).toMatchObject({ known: 60 * MIN, told: 30 * MIN, canOpen: 30 * MIN })
+  })
+
   it('眼下有的实例在前，已经不在的也列；没有记录时整条是不知道', () => {
     const rows = bandsOf(
       history([instance('old', [{ since: 10 * MIN, until: 20 * MIN, ...run }])]),
@@ -104,6 +117,12 @@ describe('运行时间带', () => {
       [20, 40, 1],
       [60, 70, -0.5],
     ])
+  })
+
+  it('窗口是奇数毫秒时挪半窗，问服务的仍是整毫秒', () => {
+    const span = 3_600_001
+    const asked = windowOf(1_790_000_000_000 - span / 2, span)
+    expect(ENGINE_OPS['engine.history'].params.safeParse(asked).success).toBe(true)
   })
 
   it('刻度落在整点上，时长说人话', () => {

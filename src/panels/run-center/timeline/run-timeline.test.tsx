@@ -12,6 +12,8 @@ const T = Date.UTC(2026, 11, 26, 4)
 const MIN = 60_000
 const run: HistoryCondition = { state: 'running', account: 'A', canOpen: true, reason: null }
 const history = (to: number): EngineHistory => ({
+  from: T,
+  source: 'e',
   at: T + 60 * MIN,
   service: [{ since: T, until: to }],
   engine: [{ since: T, until: to }],

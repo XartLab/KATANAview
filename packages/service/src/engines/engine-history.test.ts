@@ -1,14 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire/engine'
-import { HISTORY_MAX_AGE_MS, readingAt, segmentsOf } from '@katanaview/market/wire/engine-history'
+import { HISTORY_MAX_AGE_MS, joinHistory, readingAt, segmentsOf } from '@katanaview/market/wire/engine-history'
 import { bridgeFrame } from '../dev/fake-engine.ts'
 import { createEngineHistory, type EngineHistoryRecorder } from './engine-history.ts'
 
 const T0 = 1_790_000_000_000
+const realSetTimeout = setTimeout
 let root: string
 let dir: string
 let now: number
@@ -20,11 +30,23 @@ beforeEach(() => {
   dir = join(root, 'engine-history')
   now = T0
 })
-afterEach(() => {
-  for (const item of open.splice(0)) item.close()
+afterEach(async () => {
+  for (const item of open.splice(0)) await item.close()
   vi.useRealTimers()
   rmSync(root, { recursive: true, force: true })
 })
+
+/** 等盘上写完：不经 read，免得它自己先存一次。 */
+async function settled() {
+  let before = ''
+  for (let same = 0; same < 5;) {
+    await new Promise<void>((resolve) => realSetTimeout(resolve, 5))
+    const names = existsSync(dir) ? readdirSync(dir) : []
+    const after = names.map((name) => readFileSync(join(dir, name)).length).join()
+    same = after !== '' && after === before ? same + 1 : 0
+    before = after
+  }
+}
 
 type Patch = {
   state?: string
@@ -32,11 +54,12 @@ type Patch = {
   reason?: string | null
   engine?: object
   extra?: object
+  account?: string
   strategy?: object
 }
 
 /** 一个服务：自己推视图、自己走钟。 */
-function start(fileBytes?: number) {
+function start(fileBytes?: number, pageChars?: number) {
   let push: (view: EngineView) => void = () => {}
   let beat = 0
   const recorder = createEngineHistory({
@@ -49,6 +72,7 @@ function start(fileBytes?: number) {
       }
     },
     ...(fileBytes ? { fileBytes } : {}),
+    ...(pageChars ? { pageChars } : {}),
   })
   open.push(recorder)
   const view = (patch: Patch | null): EngineView => ({
@@ -89,7 +113,7 @@ function start(fileBytes?: number) {
                 id: 'a',
                 catalog_id: 't',
                 catalog_version: '1',
-                account: 'OKX-001',
+                account: patch.account ?? 'OKX-001',
                 symbols: ['BTC-USDT-SWAP.OKX'],
                 params: {},
                 state: patch.state ?? 'running',
@@ -179,7 +203,7 @@ describe('引擎运行记录', () => {
   it('服务关掉的时段没有记录；重开后接着记，旧的还在', async () => {
     const first = start()
     first.run(5000)
-    first.recorder.close()
+    await first.recorder.close()
     const closed = now
     now += 60_000
     const second = start()
@@ -196,6 +220,7 @@ describe('引擎运行记录', () => {
     const s = start()
     s.run(24_000)
     const killed = now
+    await settled()
     // 不 close：另起一个直接读盘上的。
     open.splice(0)
     const saved = readdirSync(dir).map((name) => readFileSync(join(dir, name), 'utf8'))
@@ -235,12 +260,15 @@ describe('引擎运行记录', () => {
 
   it('换文件不把一段切成两段；坏了一行，后面的不会把它续上', async () => {
     const s = start(900)
-    s.run(200_000)
+    for (let i = 0; i < 20; i += 1) {
+      s.run(10_000)
+      await settled()
+    }
     expect(readdirSync(dir).length).toBeGreaterThan(1)
     expect((await read(s.recorder)).instance?.spans).toHaveLength(1)
 
     const last = join(dir, readdirSync(dir).sort().at(-1)!)
-    s.recorder.close()
+    await s.recorder.close()
     const broken = now
     appendFileSync(last, '{"x":3\n{"f":' + (broken + 500_000) + '}\n')
     now += 10_000
@@ -306,16 +334,16 @@ describe('引擎运行记录', () => {
     })
   })
 
-  it('太旧的整份删掉，正在写的留着', () => {
+  it('太旧的整份删掉，正在写的留着', async () => {
     const s = start()
-    s.recorder.close()
+    await s.recorder.close()
     const [old] = readdirSync(dir)
     utimesSync(join(dir, old), T0 / 1000, T0 / 1000)
     now = T0 + HISTORY_MAX_AGE_MS + 60_000
     const next = start()
+    await next.recorder.close()
     expect(readdirSync(dir)).toHaveLength(1)
     expect(readdirSync(dir)).not.toContain(old)
-    next.recorder.close()
   })
 
   it('写不进去不抛错，停记录并说明；好了以后接着记，中间不补', async () => {
@@ -329,5 +357,81 @@ describe('引擎运行记录', () => {
     expect(all.history.broken).toBeNull()
     expect(stateAt(all, T0 + 3000)).toBe('no-record')
     expect(stateAt(all, now - 1000)).toBe('running')
+  })
+
+  it('引擎没给时刻：分不清是不是重发，不算依据', async () => {
+    const s = start()
+    s.run(6500, { engine: { ts: null } })
+    const { history } = await read(s.recorder)
+    expect(history.instances).toEqual([])
+    expect(history.engine).toEqual([])
+  })
+
+  it('实例没了两帧又回来：仓位重新记一条', async () => {
+    const s = start()
+    const positions = [
+      {
+        instrument_id: 'BTC-USDT-SWAP.OKX',
+        strategy_id: 'a',
+        position_side: 'LONG',
+        quantity: '1',
+        avg_px_open: '1',
+        realized_pnl: '0',
+        unrealized_pnl: '0',
+        ts_opened: 1,
+      },
+    ]
+    s.run(3000, { extra: { positions } })
+    s.run(1000, { extra: { instances: [] } })
+    const back = now
+    s.run(3000, { extra: { positions } })
+    const { instance } = await read(s.recorder)
+    expect(instance?.spans).toHaveLength(2)
+    expect(instance?.positions.map((row) => row.at)).toEqual([T0 + 500, back])
+  })
+
+  it('换了账户：同名实例、权益都不接在一起', async () => {
+    const gate = (equity: string) => ({
+      drawdown_gate: { warn_pct: '5', stop_pct: '10', missing: [], equity, currency: 'USDT' },
+    })
+    const first = start()
+    first.run(5000, { account: 'A', engine: gate('100') })
+    await first.recorder.close()
+    const second = start()
+    const since = now
+    second.run(5000, { account: 'B', engine: gate('900') })
+    const { history, instance } = await read(second.recorder)
+    expect(history.equity.map((row) => row.equity)).toEqual(['900'])
+    expect(instance?.spans.every((row) => row.account === 'B' && row.since >= since)).toBe(true)
+  })
+
+  it('记录很多时一页有上限，接着问能问全、不重不漏', async () => {
+    const PAGE = 20_000
+    const s = start(undefined, PAGE)
+    const long = (i: number) => `${i}:${'错'.repeat(1800)}`
+    for (let i = 0; i < 300; i += 1)
+      s.run(500, {
+        strategy: { errors: [long(i - 1), long(i)] },
+        can: i % 40 < 20,
+        reason: i % 40 < 20 ? null : '对账',
+      })
+    const to = now
+    let all = await s.recorder.read(T0, to)
+    let pages = 1
+    expect(all.from).toBeGreaterThan(T0)
+    while (all.from > T0) {
+      const older = await s.recorder.read(T0, all.from - 1)
+      expect(JSON.stringify(older).length).toBeLessThan(PAGE * 1.2)
+      all = joinHistory(older, all)
+      pages += 1
+    }
+    expect(pages).toBeGreaterThan(3)
+    const [row] = all.instances
+    // 头一帧不算依据，第二帧里已经有的不列。
+    expect(row.errors.map((item) => Number(item.text.split(':')[0]))).toEqual(
+      Array.from({ length: 298 }, (_, i) => i + 2),
+    )
+    expect(row.spans).toHaveLength(15)
+    expect(all.engine).toHaveLength(1)
   })
 })

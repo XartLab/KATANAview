@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
-import type { EngineInstance, EnginePosition, EngineSnapshot } from '@katanaview/market/wire/engine'
+import type { EngineInstance, EngineOrder, EnginePosition, EngineSnapshot } from '@katanaview/market/wire/engine'
 import { describe, expect, it } from 'vite-plus/test'
-import { drawdownRulers, moveFor, usedAfter } from './drawdown-ruler'
+import { drawdownRulers as rulersAt, moveFor, usedAfter } from './drawdown-ruler'
+
+const NOW = 10_000
+const drawdownRulers = (view: EngineSnapshot, budgets: Record<string, EngineBudgetState>) =>
+  rulersAt(view, budgets, NOW)
 
 const instance = (id: string, patch: Partial<EngineInstance> = {}): EngineInstance => ({
   id,
@@ -155,5 +159,66 @@ describe('回撤尺', () => {
     expect(usedAfter(ruler, -5)).toBeCloseTo(10 + 62)
     expect(usedAfter(ruler, 5)).toBe(0)
     expect(moveFor(ruler, 72)).toBeCloseTo(-5)
+  })
+
+  it('叫停被拒、实例还在跑：不算已经停住', () => {
+    const risk = {
+      a: budget({ budget: { drawdownStop: '10' }, drawdown: '12', riskPaused: { at: 1, drawdown: '12', line: '10' } }),
+    }
+    expect(drawdownRulers(snapshot([instance('a')]), risk)[0]).toMatchObject({ state: 'tripped', halted: false })
+    expect(drawdownRulers(snapshot([instance('a', { state: 'paused' })]), risk)[0].halted).toBe(true)
+  })
+
+  it('止损只认场上挂着的单，计划里的止损价不算', () => {
+    const plan = {
+      strategyId: 'a',
+      instrumentId: 'BTC-USDT-SWAP.OKX',
+      stopPrice: '95',
+      stopDistancePct: '5',
+      placesStop: false,
+    } as EngineSnapshot['strategies'][number]
+    const base = { ...snapshot([instance('a')], [position('a')]), strategies: [plan] }
+    expect(drawdownRulers(base, {})[0].legs[0].stop).toBeNull()
+    const order = {
+      strategyId: 'a',
+      instrumentId: 'BTC-USDT-SWAP.OKX',
+      role: 'stop',
+      orderSide: 'SELL',
+      orderStatus: 'ACCEPTED',
+      triggerPrice: '95.0',
+      price: null,
+    } as EngineOrder
+    expect(drawdownRulers({ ...base, orders: [order] }, {})[0].legs[0].stop).toEqual({
+      price: '95.0',
+      distancePct: '5',
+    })
+    // 挪过的单跟计划价不一样：引擎给的距离不是它的。
+    expect(drawdownRulers({ ...base, orders: [{ ...order, triggerPrice: '97' }] }, {})[0].legs[0].stop).toEqual({
+      price: '97',
+      distancePct: null,
+    })
+    expect(drawdownRulers({ ...base, orders: [{ ...order, orderStatus: 'CANCELED' }] }, {})[0].legs[0].stop).toBeNull()
+  })
+
+  it('老引擎不带价的时间、浮盈是品种合计：不算', () => {
+    const line = { drawdown: drawdown('10', '0', '0') }
+    const old = (id: string) => {
+      const { priceTs: _, ...row } = position(id, { quantity: '1', avgPxOpen: '100', unrealizedPnl: '20' })
+      return row
+    }
+    const [ruler] = drawdownRulers(snapshot([instance('a', line), instance('b', line)], [old('a'), old('b')]), {})
+    expect(ruler).toMatchObject({ exposure: null, breachPct: null })
+    expect(ruler.legs[0].price).toBeNull()
+  })
+
+  it('价过期一小时：不算、不排在新鲜的前面，说得出过期多久', () => {
+    const near = instance('old', { drawdown: drawdown('100', '0', '-99') })
+    const far = instance('new', { drawdown: drawdown('500', '0', '0') })
+    const rows = drawdownRulers(
+      snapshot([near, far], [position('old', { priceTs: NOW - 3_600_000 }), position('new')]),
+      {},
+    )
+    expect(rows.map((row) => row.id)).toEqual(['new', 'old'])
+    expect(rows[1]).toMatchObject({ staleFor: 3_600_000, exposure: null, breachPct: null })
   })
 })

@@ -5,10 +5,13 @@ import {
   HISTORY_MAX_AGE_MS,
   HISTORY_MAX_BYTES,
   isEvidence,
+  joinHistory,
   joins,
   keepFiles,
   readingAt,
   segmentsOf,
+  trimHistory,
+  type EngineHistory,
   type HistoryCondition,
 } from './engine-history.ts'
 
@@ -113,5 +116,52 @@ describe('运行记录的规则', () => {
     expect(kinds).toEqual(['data', 'warming', 'claim', 'reconcile', 'drawdown', 'streak', 'stopped', 'other'])
     expect(blockKind({ ...blocked('实例 paused'), state: 'paused' })).toBeNull()
     expect(blockKind(run)).toBeNull()
+  })
+
+  const page = (from: number, spans: EngineHistory['instances'][number]['spans'], at: number[]): EngineHistory => ({
+    from,
+    source: 'e',
+    at: 100,
+    broken: null,
+    service: [{ since: 0, until: 100 }],
+    engine: [{ since: 0, until: 100 }],
+    equity: at.map((time) => ({ at: time, equity: '1', currency: null })),
+    instances: [
+      {
+        id: 'a',
+        symbols: [],
+        spans,
+        positions: at.map((time) => ({ at: time, legs: [] })),
+        decisions: [],
+        pnl: [],
+        errors: [],
+      },
+    ],
+  })
+
+  it('两页接起来：跨过接口的一段还是一段，重复的只留一份', () => {
+    const all = joinHistory(page(0, [span(0, 100)], [5, 45]), page(50, [span(0, 100)], [45, 60]))
+    expect(all.from).toBe(0)
+    expect(all.engine).toEqual([{ since: 0, until: 100 }])
+    expect(all.instances[0].spans).toEqual([span(0, 100)])
+    expect(all.instances[0].positions.map((row) => row.at)).toEqual([5, 45, 60])
+  })
+
+  it('时钟回拨留下的重叠，接完以后先后不变', () => {
+    const spans = [span(0, 100), span(20, 40, blocked('对账'))]
+    const all = joinHistory(page(0, spans, []), page(50, spans, []))
+    expect([10, 30, 45, 60].map((at) => (readingAt(all, all.instances[0], at) as HistoryCondition).canOpen)).toEqual([
+      true,
+      false,
+      true,
+      true,
+    ])
+  })
+
+  it('窗口往后走：旧的去掉，仓位留一条当起点', () => {
+    const kept = trimHistory(page(0, [span(0, 10), span(10, 100)], [5, 45, 60]), 50)
+    expect(kept.instances[0].spans).toHaveLength(1)
+    expect(kept.instances[0].positions.map((row) => row.at)).toEqual([45, 60])
+    expect(kept.equity.map((row) => row.at)).toEqual([60])
   })
 })

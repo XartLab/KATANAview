@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 引擎运行记录：引擎只给最新一帧，这里把状态变化记到数据目录的 engine-history/，给运行中心的时间带。规则见 wire/engine-history.ts 与它指的合约。
-// 每个服务进程写自己的文件（序号-进程号.jsonl），两个服务同时开着也不抢同一个文件；读的时候按序号合起来，后写的为准。
-// 只听不说：出什么错都只记日志、停一会儿再记，不抛给引擎桥，不影响引擎和下单。
+// 每个服务进程写自己的文件（序号-进程号-随机串.jsonl），两个服务同时开着也不抢同一个文件；读的时候按序号合起来，后写的为准。
+// 只听不说：听的时候只动内存，落盘排队异步做；出什么错都只记日志、停一会儿再记，不抛给引擎桥，不影响引擎和下单。
 
-import { appendFileSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { appendFile, mkdir, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
 import {
@@ -30,6 +29,12 @@ const FILE_BYTES = 1024 * 1024
 const RETRY_MS = 60_000
 /** 一次最多给界面多少个权益点。 */
 const MAX_POINTS = 1440
+/** 一页最多多少字符：全是中文也就 1.5 MB，远小于连接的拥塞线 4 MB（outbound.ts）。 */
+const PAGE_CHARS = 512 * 1024
+/** 一条报错给界面多少字符：同一毫秒的不能再分页，所以单条也要有上限。 */
+const ERROR_CHARS = 500
+/** 磁盘卡住时最多攒多少行，超了当写失败。平常一秒一两行。 */
+const MAX_PENDING = 5000
 
 type Decision = HistoryInstance['decisions'][number]['decision']
 
@@ -60,7 +65,7 @@ type Open = { n: number; line: Extract<Line, { o: number }>; source: string; unt
 
 export type EngineHistoryRecorder = {
   read(from: number, to: number): Promise<EngineHistory>
-  close(): void
+  close(): Promise<void>
 }
 
 export function createEngineHistory(options: {
@@ -70,11 +75,13 @@ export function createEngineHistory(options: {
   log?: ((message: string, error?: unknown) => void) | undefined
   /** 测试里换小。 */
   fileBytes?: number
+  pageChars?: number
 }): EngineHistoryRecorder {
   const { dir, log } = options
   const now = options.now ?? Date.now
   const fileBytes = options.fileBytes ?? FILE_BYTES
-  const run = `${now()}-${process.pid}-${Math.random().toString(36).slice(2, 8)}`
+  const tag = `${process.pid}-${Math.random().toString(36).slice(2, 8)}`
+  const run = `${now()}-${tag}`
   let count = 0
   let file: { path: string; bytes: number } | null = null
   let broken: { at: number; message: string } | null = null
@@ -94,52 +101,82 @@ export function createEngineHistory(options: {
   const decisionSeen = new Map<string, string>()
   const errorsSeen = new Map<string, readonly string[]>()
 
+  /** 还没落盘的行，按先后。 */
+  let pending: Line[] = []
+  let pumping: Promise<void> | null = null
   const write = (lines: Line[]) => {
     if (lines.length === 0) return
-    ensureFile()
-    const text = `${lines.map((line) => JSON.stringify(line)).join('\n')}\n`
-    appendFileSync(file!.path, text)
-    file!.bytes += Buffer.byteLength(text)
+    if (pending.length + lines.length > MAX_PENDING) throw new Error('磁盘太慢，运行记录攒得太多')
+    pending.push(...lines)
+    pumping ??= pump()
   }
-  /** 没有文件、写满了、或被人删了：开新的一份，把开着的段带过去。 */
-  function ensureFile() {
-    if (file && file.bytes < fileBytes && statSync(file.path, { throwIfNoEntry: false })) return
-    mkdirSync(dir, { recursive: true })
-    const last = listFiles(dir).at(-1)?.seq ?? 0
-    const path = join(dir, `${String(last + 1).padStart(6, '0')}-${process.pid}.jsonl`)
-    const open = [service, engine, ...instances.values()].filter((item) => item !== null)
-    const head: Line[] = [{ h: 1, run, at: now() }, ...open.map((item) => ({ ...item.line, u: item.until }))]
-    const text = `${head.map((line) => JSON.stringify(line)).join('\n')}\n`
-    appendFileSync(path, text, { flag: 'ax' })
+  const drained = async () => {
+    while (pumping) await pumping
+  }
+  /** 一批一批写：同时只有一批在写，先后不乱。 */
+  async function pump() {
+    while (pending.length > 0) {
+      const batch = pending
+      pending = []
+      // 换文件时把这一批之后还开着的段带过去。
+      const carry = [service, engine, ...instances.values()].flatMap((item): Line[] =>
+        item ? [{ ...item.line, u: item.until }] : [],
+      )
+      try {
+        // 被人删了的当没有。
+        if (file && !(await stat(file.path).catch(() => null))) file = null
+        if (file) {
+          const text = textOf(batch)
+          await appendFile(file.path, text)
+          file.bytes += Buffer.byteLength(text)
+        }
+        if (!file) await openFile([...batch, ...carry])
+        else if (file.bytes >= fileBytes) await openFile(carry)
+        if (broken) log?.('引擎运行记录恢复了')
+        broken = null
+      } catch (error) {
+        fail(error)
+      }
+    }
+    pumping = null
+  }
+  async function openFile(lines: Line[]) {
+    await mkdir(dir, { recursive: true })
+    const last = (await listFiles(dir)).at(-1)?.seq ?? 0
+    const path = join(dir, `${String(last + 1).padStart(6, '0')}-${tag}.jsonl`)
+    const text = textOf([{ h: 1, run, at: now() }, ...lines])
+    await appendFile(path, text, { flag: 'ax' })
     file = { path, bytes: Buffer.byteLength(text) }
     // 仓位和决定只在变了时记：新的一份里要有起点。
     legsSeen.clear()
     decisionSeen.clear()
-    prune()
+    await prune()
   }
-  const prune = () => {
+  const prune = async () => {
     pruned = now()
-    const files = listFiles(dir)
+    const files = await listFiles(dir)
     const kept = new Set(keepFiles(files, now()))
-    for (const item of files) if (!kept.has(item) && item.path !== file?.path) rmSync(item.path, { force: true })
+    for (const item of files) if (!kept.has(item) && item.path !== file?.path) await rm(item.path, { force: true })
   }
 
   /** 记录这边出错只停记录：开着的段都不要了，过一会儿当新的一段接着记，中间是「没有记录」。 */
+  const fail = (error: unknown) => {
+    if (!broken) log?.('引擎运行记录写不进去，先停记录；引擎和下单不受影响', error)
+    broken = { at: now(), message: error instanceof Error ? error.message : String(error) }
+    pending = []
+    file = null
+    service = null
+    engine = null
+    prior = null
+    instances.clear()
+    forget()
+  }
   const guard = (work: () => void) => {
     if (broken && Math.abs(now() - broken.at) < RETRY_MS) return
     try {
       work()
-      if (broken) log?.('引擎运行记录恢复了')
-      broken = null
     } catch (error) {
-      if (!broken) log?.('引擎运行记录写不进去，先停记录；引擎和下单不受影响', error)
-      broken = { at: now(), message: error instanceof Error ? error.message : String(error) }
-      file = null
-      service = null
-      engine = null
-      prior = null
-      instances.clear()
-      forget()
+      fail(error)
     }
   }
   const forget = () => {
@@ -155,7 +192,7 @@ export function createEngineHistory(options: {
     if (last && joins(last, { source: run, at })) {
       last.until = Math.max(last.until, at)
       if (last.until - serviceSaved >= CHECKPOINT_MS) saveService()
-      if (Math.abs(at - pruned) >= 3_600_000) prune()
+      if (Math.abs(at - pruned) >= 3_600_000) prune().catch(fail)
       return
     }
     // 第一次，或者电脑睡过、时钟被拨过：另起一段。
@@ -190,12 +227,14 @@ export function createEngineHistory(options: {
 
   const onFrame = (view: EngineView, snapshot: EngineSnapshot, at: number) => {
     const source = `${run}:${connection}`
-    const frame: HistoryFrame = { source, beat: snapshot.engine.ts ?? at, at }
+    const frame: HistoryFrame = { source, beat: snapshot.engine.ts, at }
     const evidence = isEvidence(prior, frame)
     prior = frame
     if (!evidence) return
     const { node, exec, venue } = snapshot.engine
-    const name = JSON.stringify([view.url, node, exec, venue])
+    // 一台引擎只有一个账户；换了账户就是另一台，同名实例和权益都不接在一起。
+    const account = snapshot.instances.find((row) => row.account !== '')?.account ?? snapshot.account.accountId
+    const name = JSON.stringify([view.url, node, exec, venue, account])
     if (engine && (!joins(engine, frame) || engine.key !== name)) closeEngine()
 
     const rows = new Map(
@@ -205,7 +244,13 @@ export function createEngineHistory(options: {
     if (gone.length > 0) {
       // 这一帧里没有它了：它停在上一帧，别跟着这一帧延长。
       saveEngine()
-      for (const [id] of gone) instances.delete(id)
+      for (const [id] of gone) {
+        instances.delete(id)
+        // 它再回来时仓位、决定都要重新记一条，不然那一段没有起点。
+        legsSeen.delete(id)
+        decisionSeen.delete(id)
+        errorsSeen.delete(id)
+      }
       write(gone.map(([, item]) => ({ x: item.n })))
     }
     const edge = engine ? Math.max(engine.until, at) : at
@@ -294,7 +339,8 @@ export function createEngineHistory(options: {
   return {
     async read(from, to) {
       flush()
-      const files = listFiles(dir).filter((item) => item.lastAt >= from)
+      await drained()
+      const files = (await listFiles(dir)).filter((item) => item.lastAt >= from)
       for (const path of cache.keys()) if (!files.some((item) => item.path === path)) cache.delete(path)
       const parsed: Parsed[] = []
       for (const { path, bytes } of files) {
@@ -307,9 +353,13 @@ export function createEngineHistory(options: {
         }
         parsed.push(entry.parsed)
       }
-      return { ...assemble(parsed, from, to), at: now(), broken: broken?.message ?? null }
+      return {
+        ...newestPage(parsed, from, to, options.pageChars ?? PAGE_CHARS),
+        at: now(),
+        broken: broken?.message ?? null,
+      }
     },
-    close() {
+    async close() {
       stopWatching()
       clearInterval(timer)
       guard(() => {
@@ -317,6 +367,7 @@ export function createEngineHistory(options: {
         saveService()
         saveEngine()
       })
+      await drained()
     },
   }
 }
@@ -346,23 +397,21 @@ function newErrors(before: readonly string[], after: readonly string[]): string[
   return [...after]
 }
 
+const textOf = (lines: readonly Line[]) => `${lines.map((line) => JSON.stringify(line)).join('\n')}\n`
+
 type HistoryFile = { path: string; seq: number; lastAt: number; bytes: number }
 /** 按写入先后；删到一半没了的跳过。 */
-function listFiles(dir: string): HistoryFile[] {
-  let names: string[]
-  try {
-    names = readdirSync(dir)
-  } catch {
-    return []
-  }
-  return names
-    .flatMap((name) => {
-      const match = /^(\d+)-\d+\.jsonl$/.exec(name)
+async function listFiles(dir: string): Promise<HistoryFile[]> {
+  const names = await readdir(dir).catch(() => [])
+  const files = await Promise.all(
+    names.map(async (name) => {
+      const match = /^(\d+)-[\w-]+\.jsonl$/.exec(name)
       const path = join(dir, name)
-      const stat = match && statSync(path, { throwIfNoEntry: false })
-      return stat ? [{ path, seq: Number(match[1]), lastAt: stat.mtimeMs, bytes: stat.size }] : []
-    })
-    .sort((a, b) => a.seq - b.seq || (a.path < b.path ? -1 : 1))
+      const info = match && (await stat(path).catch(() => null))
+      return info ? [{ path, seq: Number(match[1]), lastAt: info.mtimeMs, bytes: info.size }] : []
+    }),
+  )
+  return files.flat().sort((a, b) => a.seq - b.seq || (a.path < b.path ? -1 : 1))
 }
 
 // ---- 读 ----
@@ -402,7 +451,36 @@ export function parseHistoryFile(text: string): Parsed {
   return out
 }
 
-function assemble(files: readonly Parsed[], from: number, to: number): Omit<EngineHistory, 'at' | 'broken'> {
+type Page = Omit<EngineHistory, 'at' | 'broken'>
+
+/** [from, to] 里装得下的最新一段；没装下时返回的 from 靠后，界面拿它接着问更早的。 */
+function newestPage(files: readonly Parsed[], from: number, to: number, room: number): Page {
+  // 窗口短就全给：重新连上后的头一个数离断开前的不到一分钟，抽掉它那一段就没有数了。
+  const step = (to - from) / MAX_POINTS
+  const full = assemble(files, from, to, step)
+  const items: { at: number; size: number }[] = []
+  const add = (rows: readonly ({ until: number } | { at: number })[]) => {
+    for (const row of rows) {
+      const at = Math.min(to, Math.max(from, 'until' in row ? row.until : row.at))
+      items.push({ at, size: JSON.stringify(row).length })
+    }
+  }
+  add(full.service)
+  add(full.engine)
+  add(full.equity)
+  for (const row of full.instances)
+    for (const rows of [row.spans, row.positions, row.decisions, row.pnl, row.errors]) add(rows)
+  items.sort((a, b) => b.at - a.at)
+  let used = 0
+  for (const { at, size } of items) {
+    used += size
+    // 同一毫秒的不拆开：最新的那一毫秒总要给，不然界面问不下去。
+    if (used > room && at < items[0].at) return assemble(files, at + 1, to, step)
+  }
+  return full
+}
+
+function assemble(files: readonly Parsed[], from: number, to: number, step: number): Page {
   // 换文件时带过去的段两份里都有：留后一份的（更长），位置也按后一份。
   const spans = new Map<string, ParsedSpan>()
   for (const { spans: list } of files)
@@ -434,8 +512,6 @@ function assemble(files: readonly Parsed[], from: number, to: number): Omit<Engi
       row.spans.push({ since, until, ...line.c })
     }
   const equity: EngineHistory['equity'] = []
-  // 窗口短就全给：重新连上后的头一个数离断开前的不到一分钟，抽掉它那一段就没有数了。
-  const step = (to - from) / MAX_POINTS
   let sampled = -Infinity
   const rows = files.flatMap((item) => item.rows).filter((row) => row.engine === engine)
   const timeOf = (row: Parsed['rows'][number]) => ('p' in row ? row.p : 'd' in row ? row.d : 'r' in row ? row.r : row.q)
@@ -454,10 +530,12 @@ function assemble(files: readonly Parsed[], from: number, to: number): Omit<Engi
     if (!target) continue
     if ('p' in row) keepFrom(target.positions, { at, legs: row.legs }, from)
     else if ('d' in row) keepFrom(target.decisions, { at, decision: row.decision }, from)
-    else if (at >= from) target.errors.push({ at, text: row.text })
+    else if (at >= from) target.errors.push({ at, text: clipped(row.text) })
   }
-  return { service: layer('s'), engine: layer('e'), instances: [...instances.values()], equity }
+  return { from, source: engine, service: layer('s'), engine: layer('e'), instances: [...instances.values()], equity }
 }
+
+const clipped = (text: string) => (text.length > ERROR_CHARS ? `${text.slice(0, ERROR_CHARS - 1)}…` : text)
 
 /** from 之前的只留最后一条，当起点。 */
 function keepFrom<Row extends { at: number }>(list: Row[], row: Row, from: number) {

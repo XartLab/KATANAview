@@ -340,6 +340,10 @@ msgid "{name}，不能开仓：{0}"
 msgstr "{name}，不能开仓：{0}"
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "{name}，引擎没说能不能开仓"
+msgstr "{name}，引擎没说能不能开仓"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "{name}，能开仓"
 msgstr "{name}，能开仓"
 
@@ -634,6 +638,11 @@ msgstr "价格提醒、监控规则、静默；渠道在「设置 › 推送渠�
 #: src/panels/run-center/MonitorView.tsx
 msgid "价格提醒、监控规则与静默"
 msgstr "价格提醒、监控规则与静默"
+
+#. placeholder {0}: durationText(row.staleFor)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "价格过期 {0}，算不出还能走多少"
+msgstr "价格过期 {0}，算不出还能走多少"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "任务"
@@ -1282,6 +1291,10 @@ msgstr "回到现在"
 msgid "回撤 {0} / {1}{unit}，还差 {2}（{share}）"
 msgstr "回撤 {0} / {1}{unit}，还差 {2}（{share}）"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "回撤也是按这个过期的价算的，可能不准"
+msgstr "回撤也是按这个过期的价算的，可能不准"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "回撤占线"
 msgstr "回撤占线"
@@ -1371,6 +1384,21 @@ msgstr "地址等于密码，只存在本机保险箱。"
 #: src/panels/run-center/Channels.tsx
 msgid "地址读不出来"
 msgstr "地址读不出来"
+
+#. placeholder {0}: money(leg.stop.price)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "场上止损 {0}"
+msgstr "场上止损 {0}"
+
+#. placeholder {0}: money(leg.stop.price)
+#. placeholder {1}: leg.stop.distancePct
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "场上止损 {0}，离现价 {1}%"
+msgstr "场上止损 {0}，离现价 {1}%"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "场上没有止损单"
+msgstr "场上没有止损单"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "场所"
@@ -1988,6 +2016,11 @@ msgstr "引擎没让启动：{0}"
 msgid "引擎没说能不能开仓"
 msgstr "引擎没说能不能开仓"
 
+#. placeholder {0}: durationText(untold)
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "引擎没说能不能开仓 {0}"
+msgstr "引擎没说能不能开仓 {0}"
+
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "引擎没说这是不是真钱账户，分不清：真钱账户要先冷却、期满再确认一次才生效，模拟账户确认后立刻生效。"
 msgstr "引擎没说这是不是真钱账户，分不清：真钱账户要先冷却、期满再确认一次才生效，模拟账户确认后立刻生效。"
@@ -2017,6 +2050,11 @@ msgstr "引擎的线，碰了只许减仓"
 #: src/panels/run-center/strategy/analysis.ts
 msgid "引擎订单"
 msgstr "引擎订单"
+
+#. placeholder {0}: percent(summary.canOpen)
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "引擎说得出的时间里 {0} 能开仓"
+msgstr "引擎说得出的时间里 {0} 能开仓"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "引擎里没有实例"
@@ -2256,8 +2294,8 @@ msgid "持仓 {0}"
 msgstr "持仓 {0}"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "持仓没有价格或不是 U 本位，算不出还能走多少"
-msgstr "持仓没有价格或不是 U 本位，算不出还能走多少"
+msgid "持仓没有价格、不知道是几点的价，或不是 U 本位，算不出还能走多少"
+msgstr "持仓没有价格、不知道是几点的价，或不是 U 本位，算不出还能走多少"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "持仓量"
@@ -2831,17 +2869,6 @@ msgstr "次"
 msgid "止损"
 msgstr "止损"
 
-#. placeholder {0}: money(row.stopPrice)
-#. placeholder {1}: row.stopDistancePct
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "止损 {0}，离现价 {1}%"
-msgstr "止损 {0}，离现价 {1}%"
-
-#. placeholder {0}: money(row.stopPrice)
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "止损 {0}，离现价多远引擎没给"
-msgstr "止损 {0}，离现价多远引擎没给"
-
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "止损价"
 msgstr "止损价"
@@ -2851,9 +2878,6 @@ msgid "止损价 {stopPrice}"
 msgstr "止损价 {stopPrice}"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "止损价引擎没给"
-msgstr "止损价引擎没给"
-
 #: src/panels/run-center/run-center-model.ts
 msgid "止损单挂在场上"
 msgstr "止损单挂在场上"
@@ -3400,6 +3424,10 @@ msgstr "碰线的涨跌幅按现在的净持仓算，所有持仓同一个幅度
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "碰过线，只许减仓，解锁才恢复"
 msgstr "碰过线，只许减仓，解锁才恢复"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "碰过线，叫它暂停了，引擎还没停下，仍可能下单"
+msgstr "碰过线，叫它暂停了，引擎还没停下，仍可能下单"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "碰过线，已暂停"

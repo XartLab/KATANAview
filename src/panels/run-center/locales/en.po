@@ -340,6 +340,10 @@ msgid "{name}，不能开仓：{0}"
 msgstr "{name}, cannot open: {0}"
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "{name}，引擎没说能不能开仓"
+msgstr "{name}; engine did not say whether it can open"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "{name}，能开仓"
 msgstr "{name}, can open"
 
@@ -634,6 +638,11 @@ msgstr "Price alerts, monitoring rules and silences; channels are in Settings �
 #: src/panels/run-center/MonitorView.tsx
 msgid "价格提醒、监控规则与静默"
 msgstr "Price alerts, monitoring rules and silences"
+
+#. placeholder {0}: durationText(row.staleFor)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "价格过期 {0}，算不出还能走多少"
+msgstr "Price is {0} old; cannot tell how far it can move"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "任务"
@@ -1282,6 +1291,10 @@ msgstr "Back to now"
 msgid "回撤 {0} / {1}{unit}，还差 {2}（{share}）"
 msgstr "Drawdown {0} / {1}{unit}, {2} left ({share})"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "回撤也是按这个过期的价算的，可能不准"
+msgstr "The drawdown also uses this old price and may be off"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "回撤占线"
 msgstr "Drawdown vs limit"
@@ -1371,6 +1384,21 @@ msgstr "The address works like a password. It is kept only in the local vault."
 #: src/panels/run-center/Channels.tsx
 msgid "地址读不出来"
 msgstr "Cannot read the address"
+
+#. placeholder {0}: money(leg.stop.price)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "场上止损 {0}"
+msgstr "Working stop {0}"
+
+#. placeholder {0}: money(leg.stop.price)
+#. placeholder {1}: leg.stop.distancePct
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "场上止损 {0}，离现价 {1}%"
+msgstr "Working stop {0}, {1}% from price"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "场上没有止损单"
+msgstr "No working stop order"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "场所"
@@ -1988,6 +2016,11 @@ msgstr "The engine refused to start: {0}"
 msgid "引擎没说能不能开仓"
 msgstr "Engine does not say whether it can open"
 
+#. placeholder {0}: durationText(untold)
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "引擎没说能不能开仓 {0}"
+msgstr "Engine did not say whether it can open: {0}"
+
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "引擎没说这是不是真钱账户，分不清：真钱账户要先冷却、期满再确认一次才生效，模拟账户确认后立刻生效。"
 msgstr "The engine did not say whether this is a real-money account, so this cannot be told apart: on a real-money account loosening waits out a cooldown and needs a second confirmation; on a simulated account it takes effect as soon as you confirm."
@@ -2017,6 +2050,11 @@ msgstr "Engine line; reduce-only once hit"
 #: src/panels/run-center/strategy/analysis.ts
 msgid "引擎订单"
 msgstr "Engine order"
+
+#. placeholder {0}: percent(summary.canOpen)
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "引擎说得出的时间里 {0} 能开仓"
+msgstr "Could open {0} of the time the engine reported on"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "引擎里没有实例"
@@ -2256,8 +2294,8 @@ msgid "持仓 {0}"
 msgstr "Positions {0}"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "持仓没有价格或不是 U 本位，算不出还能走多少"
-msgstr "Position has no price or is not linear; cannot tell how far price can move"
+msgid "持仓没有价格、不知道是几点的价，或不是 U 本位，算不出还能走多少"
+msgstr "Position has no price, no price time, or is not linear; cannot tell how far price can move"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "持仓量"
@@ -2831,17 +2869,6 @@ msgstr "times"
 msgid "止损"
 msgstr "Stop"
 
-#. placeholder {0}: money(row.stopPrice)
-#. placeholder {1}: row.stopDistancePct
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "止损 {0}，离现价 {1}%"
-msgstr "Stop {0}, {1}% from price"
-
-#. placeholder {0}: money(row.stopPrice)
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "止损 {0}，离现价多远引擎没给"
-msgstr "Stop {0}; distance not reported by the engine"
-
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "止损价"
 msgstr "Stop price"
@@ -2851,9 +2878,6 @@ msgid "止损价 {stopPrice}"
 msgstr "Stop price {stopPrice}"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "止损价引擎没给"
-msgstr "Stop price not reported by the engine"
-
 #: src/panels/run-center/run-center-model.ts
 msgid "止损单挂在场上"
 msgstr "A stop order is working at the venue"
@@ -3400,6 +3424,10 @@ msgstr "Moves are based on the current net position, with the same percent move 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "碰过线，只许减仓，解锁才恢复"
 msgstr "Hit the line: reduce only until you unlock it"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "碰过线，叫它暂停了，引擎还没停下，仍可能下单"
+msgstr "Hit its line; pause requested but the engine has not stopped and may still trade"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "碰过线，已暂停"

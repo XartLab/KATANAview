@@ -2,7 +2,8 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { WebSocket } from 'ws'
 import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire/engine'
 import type { InstanceBudget } from '@katanaview/market/wire/engine-budget'
 import { until } from '../dev/binance-test-support.ts'
@@ -209,6 +210,25 @@ describe('回撤碰线：叫引擎暂停并记风控暂停（事后守）', () =
     fake.push({ ...lossFrame('-130'), instances: fake.instances })
     await until(() => latest().budgets['trend-btc']?.drawdown === '130')
     expect(fake.commands).toHaveLength(1)
+  })
+
+  it('先叫停再告诉别人：听的人看到这一帧时，指令已经发出去了', async () => {
+    await setup()
+    await bridge!.setBudget('trend-btc', BUDGET)
+    fake.push(lossFrame('0'))
+    const sent = vi.spyOn(WebSocket.prototype, 'send')
+    const before: number[] = []
+    const stop = bridge!.watch((view) => {
+      if (view.budgets['trend-btc']?.riskPaused)
+        before.push(
+          sent.mock.calls.filter(([text]) => typeof text === 'string' && text.includes('instance.pause')).length,
+        )
+    })
+    fake.push(lossFrame('-120'))
+    await until(() => before.length > 0)
+    stop()
+    sent.mockRestore()
+    expect(before[0]).toBe(1)
   })
 
   it('没设额度的、已经暂停的实例不管', async () => {
