@@ -30,6 +30,11 @@ describe('一键连接选哪个数据源', () => {
     expect(quickConnectSource(listDataSources(), [])?.id).toBe('service:public')
   })
 
+  it('只能靠密钥连的数据源不替用户连', () => {
+    serviceSources.set([info('bit', 'US'), info('alpaca', 'US')])
+    expect(quickConnectSource(listDataSources(), [])).toBeNull()
+  })
+
   it('服务没报数据源：没东西可连，空态保持原样', () => {
     expect(quickConnectSource(listDataSources(), [])).toBeNull()
   })

@@ -15,6 +15,7 @@ import {
   needsForm,
   needsSecretsFor,
   newConnection,
+  newPublicConnection,
   providerName,
   sourceIdOf,
   type Connection,
@@ -133,11 +134,7 @@ export function ConnectionList({
   // OKX 公开行情：固定一行（id okx-public），已经有就把它连上，没有就加上；不问密钥。
   const connectOkxPublic = () => {
     const existing = connections.find(isOkxPublic)
-    const connection: Connection = existing ?? {
-      ...newConnection({ id: OKX_PUBLIC_ID, provider: 'okx', env: 'live', autoConnect: true }),
-      name: 'OKX public market data',
-      autoName: true,
-    }
+    const connection: Connection = existing ?? newPublicConnection('okx')!
     if (!existing) {
       const added = controller.connectionAction({ type: 'add', connection })
       if (!added.ok) return setNotice(added.message)
@@ -410,6 +407,12 @@ export function ConnectionList({
                       vault={vaultState}
                       controller={controller}
                       onCancel={() => setEditing(null)}
+                      onAddAccount={() => {
+                        setEditing(null)
+                        startAdding()
+                        setPickEnv(undefined)
+                        setPick(connection.provider)
+                      }}
                       onDone={(id, newWarnings) => {
                         setEditing(null)
                         setSaved((current) => ({ ...current, [id]: newWarnings }))

@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
-import { createLedger, createMemoryPort, dec, utcClock, type JournalFilter } from '@katanaview/ledger'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { createLedger, createMemoryPort, dec, utcClock, type Cashflow, type JournalFilter } from '@katanaview/ledger'
 import { BTC_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
+import { activateLocale } from '../../i18n/i18n'
 import { readJournalData } from './journal-data'
-import { tripRows, type TripRow } from './trips-view'
+import { tripFillsColumns, type TripFillRow } from '../ledger-tables/journal-columns'
+import { tripFills, tripFunding, tripRows, type TripRow } from './trips-view'
 
 // 合成「一笔一行」不能改钱：台账里逐条记下的成交，按「从开仓到平完」合成一行以后，毛盈亏、手续费、净盈亏加起来
 // 要和「日志」页逐条配对的结果一模一样。四种形状各造一份：分批开平、反手（一张成交同时平旧开新）、还没平完、
 // 两个账户做同一个品种。坏了会红的是这里的加总，不是某一行的写法。
+
+beforeAll(() => activateLocale('zh-CN'))
 
 const all: JournalFilter = {
   period: 'all',
@@ -88,7 +92,7 @@ describe('一笔一行与逐条配对：钱一分不差', () => {
       )
   })
 
-  it('还没平完的一笔：已平部分的毛盈亏算进去，手续费连还开着的那部分一起扣；总手续费等于全部成交之和', async () => {
+  it('还没平完的一笔：已平部分的毛盈亏算进去，手续费只扣已平部分分摊的；总手续费等于全部成交之和', async () => {
     const { ledger, a1 } = await seeded()
     const data = readJournalData(ledger)
     const rows = tripRows({
@@ -102,9 +106,11 @@ describe('一笔一行与逐条配对：钱一分不差', () => {
     const open = rows.filter((row) => row.status === 'open')
     expect(open).toHaveLength(1)
     expect(open[0]).toMatchObject({ accountId: a1, direction: 'long', qty: '0.2', closeTime: null, holdMs: null })
-    // 空头平完后又买了 0.2 开出的多头，一分钱毛盈亏都还没落袋，只有开仓的手续费
+    // 空头平完后又买了 0.2 开出的多头，一点都没平：净盈亏是 0，开仓的手续费另列着
     expect(open[0].pnl).toBe('0')
-    expect(open[0].net).toBe('-0.02')
+    expect(open[0].net).toBe('0')
+    expect(open[0].fees).toEqual([{ currency: 'USDT', amount: '0.02' }])
+    expect(open[0].closedFees).toEqual([])
     // 手续费总和：每张成交的手续费都落在某一笔里，不多不少
     const everyFee = sumOf(data.trades.flatMap((item) => item.fees.map((fee) => fee.amount)))
     expect(sumOf(rows.flatMap((row) => row.fees.map((fee) => fee.amount))).toFixed()).toBe(everyFee.toFixed())
@@ -158,5 +164,40 @@ describe('一笔一行与逐条配对：钱一分不差', () => {
         .plus(sumOf(of(a2).map((row) => row.net)))
         .toFixed(),
     )
+  })
+
+  it('反手那张成交在两笔详情里各写分到的数量和手续费，并带着整张多大', async () => {
+    const { ledger, a1 } = await seeded()
+    const data = readJournalData(ledger, a1)
+    const [long, short] = [...data.trips].sort((x, y) => x.openTime - y.openTime)
+    const reversal = (trip: (typeof data.trips)[number]) =>
+      tripFills(trip, data.trades)
+        .filter((item) => item.splitFrom !== null)
+        .map(({ trade: item, splitFrom }) => [item.qty, item.fees, splitFrom])
+    expect(reversal(long)).toEqual([['0.3', [{ kind: 'commission', amount: '0.03', currency: 'USDT' }], '0.8']])
+    expect(reversal(short)).toEqual([['0.5', [{ kind: 'commission', amount: '0.05', currency: 'USDT' }], '0.8']])
+    // 详情表里的手续费加起来就是汇总里的手续费
+    for (const trip of data.trips)
+      expect(
+        sumOf(tripFills(trip, data.trades).flatMap(({ trade: item }) => item.fees.map((fee) => fee.amount))).toFixed(),
+      ).toBe(sumOf(trip.fees.map((fee) => fee.amount)).toFixed())
+    const qty = tripFillsColumns.find((column) => column.id === 'executions-qty')!
+    const row = { qty: '0.3', splitFrom: '0.8', places: { price: 1, qty: 1 } } as TripFillRow
+    expect(qty.text(row)).toContain('原单 0.8')
+  })
+
+  it('资金费按这一笔的持有时间单列，不进净盈亏；反手那一刻的只算一次', () => {
+    const flow = (time: number, amount: string, patch = {}) =>
+      ({ kind: 'funding', accountId: 'a', instrument: 'X', currency: 'USDT', time, amount, ...patch }) as Cashflow
+    const flows = [
+      flow(10, '-9'),
+      flow(20, '-2'),
+      flow(30, '-1'),
+      flow(20, '5', { accountId: 'b' }),
+      flow(20, '7', { kind: 'interest' }),
+    ]
+    const scope = { accountId: 'a', instrument: 'X' }
+    expect(tripFunding({ ...scope, openTime: 10, closeTime: 30 }, flows)).toEqual([{ currency: 'USDT', amount: '-3' }])
+    expect(tripFunding({ ...scope, openTime: 30, closeTime: null }, flows)).toEqual([])
   })
 })

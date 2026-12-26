@@ -256,7 +256,10 @@ export async function saveConnection(
   onVerifying: (verifying: boolean) => void = () => {},
 ): Promise<SaveOutcome> {
   const saved: Connection = { ...connection, on: false, manual: false }
-  if (!needsSecretsFor(connection)) return { ok: true, connection: saved, warnings: [] }
+  if (!needsSecretsFor(connection))
+    return Object.values(secrets).some((value) => value !== undefined && value.trim() !== '')
+      ? { ok: false, error: 'invalid', message: t`公开行情连接不存密钥：要用账户，请新建一条带密钥的连接。` }
+      : { ok: true, connection: saved, warnings: [] }
   onVerifying(true)
   try {
     const result = await vault.save(connection, secrets)

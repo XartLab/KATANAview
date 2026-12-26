@@ -15,7 +15,7 @@ import type { DataColumn, Tone } from '../kit/table/DataTable'
 import type { ColumnSpec } from '../kit/types'
 import { orderColumnSpecs, orderColumns } from './orders-columns'
 import { tradeColumnSpecs, tradeColumns } from './trades-columns'
-import { instrumentCode } from './ledger-view'
+import { instrumentCode, type TradeTableRow } from './ledger-view'
 import type { DisplayZone } from '../../time/zone'
 import { formatDateTimeOrDash, formatPnl, pnlClass } from './journal-view'
 import { NoteCell } from './NoteCell'
@@ -67,9 +67,27 @@ export const TRIP_FILLS_SORT = 'executions-time:asc'
 export const tripFillsColumnSpecs: ColumnSpec[] = executionsColumnSpecs.map((spec) =>
   spec.id === 'executions-fees'
     ? { ...spec, visible: true }
-    : spec.id === 'executions-account' || spec.id === 'executions-strategy'
-      ? { ...spec, visible: false }
-      : spec,
+    : spec.id === 'executions-qty'
+      ? { ...spec, width: 190 }
+      : spec.id === 'executions-account' || spec.id === 'executions-strategy'
+        ? { ...spec, visible: false }
+        : spec,
+)
+
+/** 单笔页里的一次成交；splitFrom 是反手那张整张多大（这里只写分到这一笔的一段），别的是 null。 */
+export type TripFillRow = TradeTableRow & { splitFrom: string | null }
+export const tripFillsColumns: DataColumn<TripFillRow>[] = executionsColumns.map((column) =>
+  column.id === 'executions-qty'
+    ? {
+        ...column,
+        text: (row) => {
+          const qty = formatQty(row.qty, row.places.qty)
+          return row.splitFrom === null ? qty : t`${qty}（反手，原单 ${formatQty(row.splitFrom, row.places.qty)}）`
+        },
+        title: (row) =>
+          row.splitFrom === null ? undefined : t`这张成交同时平了旧仓、开了新仓：数量和手续费只写分到这一笔的那一段`,
+      }
+    : column,
 )
 
 export const journalColumnSpecs: ColumnSpec[] = [

@@ -86,7 +86,8 @@ export function tripExcursion(
     const next = trip.steps[index + 1]
     states.push({
       from: step.time,
-      to: next ? next.time : (trip.closeTime ?? Number.POSITIVE_INFINITY),
+      // 平完以后才卖掉的零头也是一步，这一笔的浮动只看到平完为止
+      to: Math.min(next?.time ?? Number.POSITIVE_INFINITY, trip.closeTime ?? Number.POSITIVE_INFINITY),
       signed: dec(step.qtyAfter).times(direction),
       cash,
     })

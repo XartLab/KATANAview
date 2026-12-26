@@ -3,7 +3,13 @@ import { plural, t } from '@lingui/core/macro'
 import { textOf } from '../i18n/text'
 import { createStore } from '@tanstack/react-store'
 import { isDataSourceId, unknownSymbol } from '../connections/sources/data-sources'
-import { newConnection, openSourceIds, sourceIdOf, type Connection } from '../connections/connect/connection'
+import {
+  newPublicConnection,
+  openSourceIds,
+  publicConnectionOf,
+  sourceIdOf,
+  type Connection,
+} from '../connections/connect/connection'
 import { applyConnectionAction, type ConnectionAction } from '../connections/connect/connection-actions'
 import { mainInstruments } from '../connections/sources/main-instruments'
 import { sourceHealth } from '../connections/sources/source-health'
@@ -2289,14 +2295,16 @@ export function createConsoleController(
       const before = openSourceIds(store.state.prefs.connections)
       if (before.includes(id) === on) return
       const provider = id.slice('service:'.length)
-      const matching = store.state.prefs.connections.filter((item) => sourceIdOf(item) === id)
-      if (matching.length === 0) {
-        // 打开一个还没有连接的数据源：新建一行（默认设置，免 key 的才会走到这里）再连上
-        if (!on) return
-        const added = newConnection({ id: provider, provider })
-        if (!changeConnections({ type: 'add', connection: added }, false).ok) return
-        changeConnections({ type: 'setOn', id: added.id, on: true }, false)
-      } else for (const item of matching) changeConnections({ type: 'setOn', id: item.id, on }, false)
+      if (on) {
+        // 只打开公开行情那一条，没有就新建；同一个数据源下带密钥的账户、手动断开的别的连接都不动。
+        const existing = publicConnectionOf(store.state.prefs.connections, id)
+        const row = existing ?? newPublicConnection(provider)
+        if (!row) return
+        if (!existing && !changeConnections({ type: 'add', connection: row }, false).ok) return
+        if (!changeConnections({ type: 'setOn', id: row.id, on: true }, false).ok) return
+      } else
+        for (const item of store.state.prefs.connections.filter((connection) => sourceIdOf(connection) === id))
+          changeConnections({ type: 'setOn', id: item.id, on: false }, false)
       // 重新打开的数据源不留着上次的请求失败，等这次请求的结果。
       if (on) sourceHealth.ok(provider)
       log.info('connections.data', `${on ? '连接' : '断开'}数据源：${textOf(sourceById(id)?.name ?? id)}`)

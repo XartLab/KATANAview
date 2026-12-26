@@ -7492,6 +7492,10 @@ msgstr "Public market data, no account"
 msgid "service.okx.note"
 msgstr "Public market data needs no key; the account is read-only and needs a demo-trading key in the connection settings. Candles of 6 hours and longer use the UTC calendar. Perpetual open interest is in USD; funding rate and open interest have history (open interest only the latest 1440 rows, older rows come from this machine's own archive); liquidations are live only (recorded from connection, no backfill)"
 
+#: src/connections/connect/connection-vault.ts
+msgid "公开行情连接不存密钥：要用账户，请新建一条带密钥的连接。"
+msgstr "A public market data connection stores no keys. To use an account, add a separate connection with an API key."
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "公式"
 msgstr "Formula"
@@ -15435,6 +15439,10 @@ msgstr "New workspace"
 #: src/shell/alerts/AlertToasts.tsx
 msgid "新建工作区打开"
 msgstr "Open in a new workspace"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "新建带密钥的连接…"
+msgstr "Add a connection with an API key…"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgid "新建提醒"
@@ -23979,6 +23987,10 @@ msgstr "This period has a correction; showing the version announced on {announce
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "这一期有更正公告，看到的是更正版"
 msgstr "This period has a correction; showing the corrected version"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "这一条只给公开行情，不用密钥，也没有账户和下单。要用 OKX 账户，另外新建一条带密钥的连接。"
+msgstr "This connection only provides public market data. It needs no key and has no account or trading. To use your OKX account, add a separate connection with an API key."
 
 #: src/analysis/brief/resolve.ts
 msgid "这一条没有阈值"

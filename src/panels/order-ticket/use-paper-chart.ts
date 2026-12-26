@@ -64,7 +64,12 @@ export function usePaperChart(
 ) {
   const root = useRef<HTMLDivElement>(null)
   const [limit, setLimit] = useState(last)
-  if (limit === null && last !== null) setLimit(last)
+  // 自动填进去的那个价：断流时跟着撤掉（人改过的留着），恢复后填新的
+  const [seed, setSeed] = useState(last)
+  if (limit === null && last !== null) {
+    setLimit(last)
+    setSeed(last)
+  } else if (last === null && limit !== null && limit === seed) setLimit(null)
   const price = limit ?? ''
   const [fields, setFields] = useState<ReturnType<typeof readPaperFields>>(null)
   const refresh = useEffectEvent(() => {

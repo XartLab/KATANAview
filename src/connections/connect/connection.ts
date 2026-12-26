@@ -391,6 +391,29 @@ export function newConnection(input: {
   }
 }
 
+/** 这个提供方不填密钥就能看行情：免 key 的提供方，和 OKX（走 okx-public 那一条）。 */
+export const hasPublicMarket = (provider: string): boolean => provider === 'okx' || !needsSecrets(provider)
+
+/** 新建一条公开行情连接：OKX 是固定 id 的那一条，别的免 key 提供方按默认设置。只有密钥连接的提供方没有，返回 null。 */
+export function newPublicConnection(provider: string): Connection | null {
+  if (!hasPublicMarket(provider)) return null
+  if (provider !== 'okx') return newConnection({ id: provider, provider })
+  return {
+    ...newConnection({ id: OKX_PUBLIC_ID, provider, env: 'live', autoConnect: true }),
+    name: 'OKX public market data',
+    autoName: true,
+  }
+}
+
+/**
+ * 「连接行情」该打开哪一条：只在公开行情连接里挑一条（没被手动断开过的优先），带密钥的账户从不在里面。
+ * 打开账户会接上交易通道，那是用户在连接列表里自己点的事。
+ */
+export function publicConnectionOf(connections: readonly Connection[], sourceId: string): Connection | null {
+  const rows = connections.filter((item) => sourceIdOf(item) === sourceId && !needsSecretsFor(item))
+  return rows.find((item) => !item.manual) ?? rows[0] ?? null
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 

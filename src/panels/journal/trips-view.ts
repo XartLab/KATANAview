@@ -2,12 +2,16 @@
 import { t } from '@lingui/core/macro'
 import {
   filterBy,
+  formatAmount,
+  dec,
   type Account,
   type AccountSource,
+  type Cashflow,
   type Clock,
   type JournalFilter,
   type Money,
   type Tag,
+  type Trade,
   type Trip,
   type TripReview,
 } from '@katanaview/ledger'
@@ -41,6 +45,10 @@ export type TripRow = {
   pnl: string
   pnlCurrency: string
   fees: Money[]
+  /** 手续费里已平部分分摊到的：进行中的净盈亏只扣这些。 */
+  closedFees: Money[]
+  /** 现货平完后还留着的零头（不足一个数量步长，卖不掉）；没有是 "0"。 */
+  residue: string
   /** 成交额与币种（统计按品种看资金分布要用）。 */
   notional: string
   notionalCurrency: string
@@ -105,6 +113,8 @@ export function tripRows(input: {
       pnl: trip.pnl,
       pnlCurrency: trip.pnlCurrency,
       fees: trip.fees,
+      closedFees: trip.closedFees,
+      residue: trip.residue,
       notional: trip.notional,
       notionalCurrency: trip.notionalCurrency,
       reviewed: note !== undefined,
@@ -130,11 +140,16 @@ export function tripRows(input: {
   )
 }
 
-/** 状态列的字：进行中 / 已平；缺开仓的在后面标出来。 */
-export function tripStatusText(row: Pick<TripRow, 'status' | 'missingOpen'>): string {
+/** 状态列的字：进行中 / 已平；缺开仓的、留下零头的在后面标出来（零头按原值写，不按数量步长舍成 0）。 */
+export function tripStatusText(row: Pick<TripRow, 'status' | 'missingOpen' | 'residue'>): string {
   if (row.status === 'open') return t`进行中`
+  if (!row.missingOpen && row.residue !== '0') return t`已平（零头 ${row.residue}）`
   return row.missingOpen ? t`已平（缺开仓）` : t`已平`
 }
+
+/** 手续费写成一行，按币种隔开；没有写「—」。 */
+export const feesText = (fees: readonly Money[]): string =>
+  fees.length ? fees.map((fee) => `${formatAmount(fee.amount)} ${fee.currency}`).join(', ') : '—'
 
 /** 错误类型列的字：这一笔复盘里挂的错误类型名（标签已删的跳过），逗号隔开。 */
 export const tripMistakeNames = (row: Pick<TripRow, 'tagIds'>, tags: readonly Tag[]): string =>
@@ -142,3 +157,36 @@ export const tripMistakeNames = (row: Pick<TripRow, 'tagIds'>, tags: readonly Ta
     .map((id) => tags.find((tag) => tag.id === id)?.name)
     .filter((name) => name !== undefined)
     .join(', ')
+
+/**
+ * 这一笔的成交，每张只算自己这一段：反手那张同时平旧仓、开新仓，两笔各写分到的数量和手续费，splitFrom 是整张成交多大。
+ */
+export function tripFills(trip: Pick<Trip, 'fillIds' | 'steps'>, trades: readonly Trade[]) {
+  const ids = new Set(trip.fillIds)
+  const parts = new Map(
+    trip.steps.flatMap((step) => (step.part ? [[step.fillId, { ...step.part, qty: step.qty }]] : [])),
+  )
+  return trades
+    .filter((trade) => ids.has(trade.id))
+    .map((trade) => {
+      const part = parts.get(trade.id)
+      return part
+        ? { trade: { ...trade, qty: part.qty, fees: part.fees }, splitFrom: part.fillQty }
+        : { trade, splitFrom: null }
+    })
+}
+
+/** 这一笔持有期间收付的资金费，按币种加总（进账为正）。只给人看，不进净盈亏（决策记录 0027）。 */
+export function tripFunding(
+  trip: Pick<Trip, 'accountId' | 'instrument' | 'openTime' | 'closeTime'>,
+  flows: readonly Cashflow[],
+): Money[] {
+  const sums = new Map<string, ReturnType<typeof dec>>()
+  for (const flow of flows) {
+    if (flow.kind !== 'funding' || flow.accountId !== trip.accountId || flow.instrument !== trip.instrument) continue
+    // 开仓那一刻的归上一笔，平仓那一刻的归这一笔：反手时两笔首尾相接，不重复算
+    if (flow.time <= trip.openTime || (trip.closeTime !== null && flow.time > trip.closeTime)) continue
+    sums.set(flow.currency, (sums.get(flow.currency) ?? dec('0')).plus(dec(flow.amount)))
+  }
+  return [...sums].map(([currency, amount]) => ({ currency, amount: amount.toFixed() }))
+}

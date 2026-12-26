@@ -25,6 +25,8 @@ import type { CostMethod, Fee, Money, Side } from './types.ts'
 // - 还没回到空仓的是「进行中」的一笔（status: 'open'）：已实现盈亏只含已经平掉的部分。
 // - 平的比持仓多、又不能反手开仓（现货、对冲的一条腿）时，多出的部分缺开仓数据：这笔照常关掉，标 missingOpen（同日志，
 //   统计时由调用方决定排不排除）；空仓时来的平仓（没有持仓可平）不属于任何一笔。
+// - 现货买入的手续费扣币，卖完常留下不足一个数量步长的零头，交易所下不了这么小的单：剩下的小于 dustBelow 就算平完，
+//   下一次买入另起一笔。零头记在留下它的那一笔上（residue）；以后随别的卖单一起卖掉了，按它原来的买价算进卖掉它的那一笔（carriedIn）。
 // - 盈亏、手续费不另算：把这一笔自己的成交段交给 pairFills 配对，用的就是整组配对的同一套代码；
 //   每一笔的盈亏、手续费加起来等于整组配对的结果（trips.test.ts 对拍）。
 // - 分笔只看成交的数量，不看记账方法（FIFO / 均价）：均价法的账户分出来的笔和 FIFO 一样。
@@ -42,6 +44,8 @@ export type TripStep = {
   price: string
   /** 这一步之后这一笔的持仓量（绝对值），平完是 "0"。 */
   qtyAfter: string
+  /** 这笔成交是反手、只有一段算在这一笔里：整笔成交多大，和这一段分到的手续费。不是反手的没有。 */
+  part?: { fillQty: string; fees: Fee[] }
 }
 
 export type TripFlag =
@@ -84,7 +88,16 @@ export type Trip = {
   pnlCurrency: string
   /** 这一笔全部成交产生的手续费，按币种（含进行中还没平的那部分的）。 */
   fees: Money[]
-  /** 净盈亏 = 毛盈亏 − 同币种的手续费（同 journal-stats 的 resultOf；别的币种的手续费单列，不折算）。 */
+  /** fees 里已平部分分摊到的（开仓的按平掉的数量分）：平完的和 fees 一样，进行中的只有一部分。 */
+  closedFees: Money[]
+  /** 现货平完后还留着的零头（基础币，不足一个数量步长，卖不掉）；没有是 "0"。 */
+  residue: string
+  /** 这一笔卖出里含以前几笔留下的零头多少（基础币）；没有是 "0"。 */
+  carriedIn: string
+  /**
+   * 净盈亏 = 毛盈亏 − 同币种的手续费（同 journal-stats 的 resultOf；别的币种的手续费单列，不折算）。
+   * 进行中的只扣已平部分分摊的（closedFees），跟毛盈亏是同一段。
+   */
   net: string
   /**
    * 成交额：本笔每一步的 数量 × 合约乘数 × 价格 加起来（开仓价、平仓价各算一次，同日志行的口径），币种是品种的计价币。
@@ -117,6 +130,8 @@ type Building = {
   position: Dec
   maxQty: Dec
   flags: Set<TripFlag>
+  residue: Dec
+  carriedIn: Dec
   closeTime: number | null
 }
 
@@ -130,6 +145,37 @@ export function buildTrips(
 ): Trip[] {
   const done: Building[] = []
   let current: Building | null = null
+  // 各笔留下、还没卖掉的零头：谁留的、多少、什么价买的
+  const dust: { owner: Building; qty: Dec; price: string }[] = []
+  const floor = spec.kind === 'spot' ? dec(spec.dustBelow ?? '0') : ZERO
+
+  /** trip 要多卖 wanted：从零头里按先后拿，按原来的买价垫成它的开仓；返回拿到多少。零头本来就是它自己留的不用垫。 */
+  const useDust = (trip: Building, wanted: Dec): Dec => {
+    let got = ZERO
+    while (dust.length > 0 && got.lt(wanted)) {
+      const lot = dust[0]!
+      const part = wanted.minus(got).lt(lot.qty) ? wanted.minus(got) : lot.qty
+      if (lot.owner !== trip) {
+        trip.pieces.push({
+          id: `${lot.owner.first.id}:dust`,
+          kind: 'opening',
+          side: 'buy',
+          qty: canon(part),
+          price: lot.price,
+          time: trip.first.time,
+          seq: trip.first.seq,
+          fees: [],
+        })
+        trip.carriedIn = trip.carriedIn.plus(part)
+      }
+      lot.owner.residue = lot.owner.residue.minus(part)
+      lot.qty = lot.qty.minus(part)
+      if (lot.qty.isZero()) dust.shift()
+      got = got.plus(part)
+    }
+    trip.position = trip.position.plus(got)
+    return got
+  }
 
   const canOpen = (side: Side): boolean =>
     leg === 'long' ? side === 'buy' : leg === 'short' ? side === 'sell' : side === 'buy' || spec.allowShort
@@ -143,6 +189,8 @@ export function buildTrips(
     position: ZERO,
     maxQty: ZERO,
     flags: new Set(flags),
+    residue: ZERO,
+    carriedIn: ZERO,
     closeTime: null,
   })
 
@@ -153,7 +201,9 @@ export function buildTrips(
     qty: Dec,
     price: Dec,
     piece: { qty: Dec; bag: FeeBag },
+    part?: { fillQty: string },
   ) => {
+    const fees = feesOf(piece.bag)
     trip.pieces.push({
       id: raw.id,
       kind: raw.kind,
@@ -162,7 +212,7 @@ export function buildTrips(
       price: raw.price,
       time: raw.time,
       seq: raw.seq,
-      fees: feesOf(piece.bag),
+      fees,
     })
     trip.position = effect === 'open' ? trip.position.plus(qty) : trip.position.minus(qty)
     if (trip.position.gt(trip.maxQty)) trip.maxQty = trip.position
@@ -174,6 +224,7 @@ export function buildTrips(
       qty: canon(qty),
       price: canon(price),
       qtyAfter: canon(trip.position),
+      ...(part ? { part: { ...part, fees } } : {}),
     })
   }
 
@@ -187,20 +238,29 @@ export function buildTrips(
       take(current, raw, 'open', qty, price, { qty, bag })
       continue
     }
-    // 空仓时来的平仓：没有持仓可平，不属于任何一笔
-    if (!current) continue
+    if (!current) {
+      // 空仓时来的平仓：卖的是以前留下的零头就补到最后那一笔里；别的没有持仓可平，不属于任何一笔
+      const last = done.at(-1)
+      const left = dust.reduce((sum, lot) => sum.plus(lot.qty), ZERO)
+      if (last && qty.lte(left)) {
+        useDust(last, qty)
+        take(last, raw, 'close', qty, price, { qty, bag })
+      }
+      continue
+    }
 
+    if (qty.gt(current.position) && dust.length > 0) useDust(current, qty.minus(current.position))
     const closed = qty.lt(current.position) ? qty : current.position
     const excess = qty.minus(closed)
     if (excess.gt(0) && leg === 'net' && canOpen(raw.side)) {
       // 反手：平掉的那一段留在旧的一笔，剩下的开新的一笔
       const closing = takeShare(bag, closed, qty)
-      take(current, raw, 'close', closed, price, { qty: closed, bag: closing })
+      take(current, raw, 'close', closed, price, { qty: closed, bag: closing }, { fillQty: raw.qty })
       current.flags.add('reversedOut')
       current.closeTime = raw.time
       done.push(current)
       current = start(raw, direction, ['reversedIn'])
-      take(current, raw, 'open', excess, price, { qty: excess, bag })
+      take(current, raw, 'open', excess, price, { qty: excess, bag }, { fillQty: raw.qty })
       continue
     }
     if (excess.gt(0)) {
@@ -210,7 +270,13 @@ export function buildTrips(
     } else {
       take(current, raw, 'close', closed, price, { qty: closed, bag })
     }
-    if (current.position.isZero()) {
+    if (current.position.lt(floor) || current.position.isZero()) {
+      if (current.position.gt(0)) {
+        const { avgPrice } = pairFills(current.pieces, spec, method, leg).position
+        current.residue = current.position
+        dust.push({ owner: current, qty: current.position, price: avgPrice ?? canon(price) })
+        current.position = ZERO
+      }
       current.closeTime = raw.time
       done.push(current)
       current = null
@@ -221,11 +287,19 @@ export function buildTrips(
   return done.map((trip) => finish(trip, spec, scope, method, leg))
 }
 
+const sumMoney = (list: readonly Money[]): Money[] => {
+  const bag: FeeBag = new Map()
+  for (const { currency, amount } of list) bag.set(currency, (bag.get(currency) ?? ZERO).plus(dec(amount)))
+  return [...bag].map(([currency, amount]) => ({ currency, amount: canon(amount) }))
+}
+
 function finish(trip: Building, spec: SpecIn, scope: TripScope, method: CostMethod, leg: Leg): Trip {
   const paired = pairFills(trip.pieces, spec, method, leg)
   const currency = pnlCurrency(spec)
   const pnl = dec(paired.realizedPnl.find((money) => money.currency === currency)?.amount ?? '0')
-  const feeInPnlCurrency = paired.fees.reduce(
+  const closed = trip.closeTime !== null
+  const closedFees = closed ? paired.fees : sumMoney(paired.matches.flatMap((match) => match.fees))
+  const feeInPnlCurrency = closedFees.reduce(
     (sum, fee) => (fee.currency === currency ? sum.plus(dec(fee.amount)) : sum),
     ZERO,
   )
@@ -254,7 +328,7 @@ function finish(trip: Building, spec: SpecIn, scope: TripScope, method: CostMeth
     instrument: scope.instrument,
     leg,
     direction: trip.direction > 0 ? 'long' : 'short',
-    status: trip.closeTime === null ? 'open' : 'closed',
+    status: closed ? 'closed' : 'open',
     openTime,
     closeTime: trip.closeTime,
     holdMs: trip.closeTime === null ? null : trip.closeTime - openTime,
@@ -266,6 +340,9 @@ function finish(trip: Building, spec: SpecIn, scope: TripScope, method: CostMeth
     pnl: canon(pnl),
     pnlCurrency: currency,
     fees: paired.fees,
+    closedFees,
+    residue: canon(trip.residue),
+    carriedIn: canon(trip.carriedIn),
     net: canon(pnl.minus(feeInPnlCurrency)),
     notional: canon(notional),
     notionalCurrency: spec.quote,

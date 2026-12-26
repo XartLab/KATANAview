@@ -273,6 +273,11 @@ msgstr "{name}：{0}"
 msgid "{otherCurrency, plural, other {# 项}}不是 {0}，没算（没有汇率）"
 msgstr "{otherCurrency, plural, other {# 项}}不是 {0}，没算（没有汇率）"
 
+#. placeholder {0}: formatQty(row.splitFrom, row.places.qty)
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "{qty}（反手，原单 {0}）"
+msgstr "{qty}（反手，原单 {0}）"
+
 #: src/panels/ledger-tables/ImportSummary.tsx
 msgid "{rows, plural, other {笔成交}}，涉及"
 msgstr "{rows, plural, other {笔成交}}，涉及"
@@ -2532,6 +2537,10 @@ msgstr "这个账户的单不是在这里下的（手工、导入的账户只记
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "这份代码读不懂库里的格式，为了不丢你敲进去的记录，台账先只读。先导出，再重置，然后用导入把记录放回来。"
 msgstr "这份代码读不懂库里的格式，为了不丢你敲进去的记录，台账先只读。先导出，再重置，然后用导入把记录放回来。"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "这张成交同时平了旧仓、开了新仓：数量和手续费只写分到这一笔的那一段"
+msgstr "这张成交同时平了旧仓、开了新仓：数量和手续费只写分到这一笔的那一段"
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "这次不会平："

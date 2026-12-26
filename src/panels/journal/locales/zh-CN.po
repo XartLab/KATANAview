@@ -240,6 +240,11 @@ msgctxt "星期"
 msgid "六"
 msgstr "六"
 
+#. placeholder {0}: feesText(row.closedFees)
+#: src/panels/journal/TripReviewPage.tsx
+msgid "其中已平部分分摊 {0}"
+msgstr "其中已平部分分摊 {0}"
+
 #: src/panels/journal/AdvancedStats.tsx
 msgctxt "tooltip"
 msgid "最后一笔平仓的本地日期"
@@ -355,6 +360,11 @@ msgstr "删除剧本：{0}"
 msgid "删除成交"
 msgstr "删除成交"
 
+#. placeholder {0}: feesText(row.closedFees)
+#: src/panels/journal/trips-columns.tsx
+msgid "到现在一共花的手续费，其中已平部分分摊 {0}"
+msgstr "到现在一共花的手续费，其中已平部分分摊 {0}"
+
 #: src/panels/journal/AccountNav.tsx
 msgid "前高到谷底"
 msgstr "前高到谷底"
@@ -384,11 +394,27 @@ msgstr "单笔净盈亏最小"
 msgid "单笔成交表排序"
 msgstr "单笔成交表排序"
 
+#. placeholder {0}: trip.carriedIn
+#. placeholder {1}: spec?.base ?? ''
+#: src/panels/journal/TripReviewPage.tsx
+msgid "卖出里含以前留下的零头 {0} {1}，按它原来的买价算盈亏。"
+msgstr "卖出里含以前留下的零头 {0} {1}，按它原来的买价算盈亏。"
+
+#. placeholder {0}: trip.residue
+#. placeholder {1}: spec?.base ?? ''
+#: src/panels/journal/TripReviewPage.tsx
+msgid "卖完还剩零头 {0} {1}：不足一个数量步长，交易所卖不掉，这一笔算平完。"
+msgstr "卖完还剩零头 {0} {1}：不足一个数量步长，交易所卖不掉，这一笔算平完。"
+
 #: src/panels/journal/ExportDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/journal/PlaybookDialog.tsx
 msgid "取消"
 msgstr "取消"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "只含已平部分，扣了它分摊的手续费"
+msgstr "只含已平部分，扣了它分摊的手续费"
 
 #: src/panels/journal/JournalBody.tsx
 msgid "台账里一共有 {closedTotal, plural, other {# 笔已平的交易}}，被时段、账户、品种或剧本筛掉了。"
@@ -573,6 +599,11 @@ msgstr "已平"
 #: src/panels/journal/trips-view.ts
 msgid "已平（缺开仓）"
 msgstr "已平（缺开仓）"
+
+#. placeholder {0}: row.residue
+#: src/panels/journal/trips-view.ts
+msgid "已平（零头 {0}）"
+msgstr "已平（零头 {0}）"
 
 #: src/panels/journal/StatCards.tsx
 msgid "已平仓交易统计"
@@ -938,9 +969,21 @@ msgstr "没有能算净值的账户"
 msgid "没有订单记录"
 msgstr "没有订单记录"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "没有记录"
+msgstr "没有记录"
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "没有错误类型"
 msgstr "没有错误类型"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "没算进净盈亏"
+msgstr "没算进净盈亏"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "没算进净盈亏；多空两边合在一起记"
+msgstr "没算进净盈亏；多空两边合在一起记"
 
 #: src/panels/journal/AdvancedStats.tsx
 msgid "活跃周期（天）"
@@ -1145,6 +1188,10 @@ msgstr "账户"
 msgid "账户信息"
 msgstr "账户信息"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "资金费"
+msgstr "资金费"
+
 #: src/panels/journal/JournalFilterBar.tsx
 msgid "起始"
 msgstr "起始"
@@ -1225,8 +1272,8 @@ msgstr "进行中"
 
 #. placeholder {0}: row.pnlCurrency
 #: src/panels/journal/trips-columns.tsx
-msgid "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
-msgstr "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
+msgid "进行中：只含已经平掉的部分（{0}，盈亏减这部分分摊的同币种手续费）"
+msgstr "进行中：只含已经平掉的部分（{0}，盈亏减这部分分摊的同币种手续费）"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx

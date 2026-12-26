@@ -142,7 +142,13 @@ function fillsOf({ trip, spec }: Row, byId: Map<string, Trade>) {
   return trip.steps.map((step, index) => {
     const trade = byId.get(step.fillId)
     const action =
-      step.effect === 'open' ? (index === 0 ? t`开仓` : t`加仓`) : step.qtyAfter === '0' ? t`平仓` : t`减仓`
+      step.effect === 'open'
+        ? index === 0
+          ? t`开仓`
+          : t`加仓`
+        : step.qtyAfter === '0' || index === trip.steps.length - 1
+          ? t`平仓`
+          : t`减仓`
     const side = trade ? (trade.side === 'buy' ? t`买入` : t`卖出`) : '—'
     return {
       ...step,

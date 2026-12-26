@@ -7492,6 +7492,10 @@ msgstr "公开行情，没有账户"
 msgid "service.okx.note"
 msgstr "公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计；资金费率与持仓量有历史（持仓量只有最近 1440 条，更早的靠本机存档），强平只有实时的（从连上起记，不回补）"
 
+#: src/connections/connect/connection-vault.ts
+msgid "公开行情连接不存密钥：要用账户，请新建一条带密钥的连接。"
+msgstr "公开行情连接不存密钥：要用账户，请新建一条带密钥的连接。"
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "公式"
 msgstr "公式"
@@ -15435,6 +15439,10 @@ msgstr "新建工作区"
 #: src/shell/alerts/AlertToasts.tsx
 msgid "新建工作区打开"
 msgstr "新建工作区打开"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "新建带密钥的连接…"
+msgstr "新建带密钥的连接…"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgid "新建提醒"
@@ -23979,6 +23987,10 @@ msgstr "这一期有更正公告，看到的是 {announced} 的更正版"
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "这一期有更正公告，看到的是更正版"
 msgstr "这一期有更正公告，看到的是更正版"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "这一条只给公开行情，不用密钥，也没有账户和下单。要用 OKX 账户，另外新建一条带密钥的连接。"
+msgstr "这一条只给公开行情，不用密钥，也没有账户和下单。要用 OKX 账户，另外新建一条带密钥的连接。"
 
 #: src/analysis/brief/resolve.ts
 msgid "这一条没有阈值"
