@@ -99,7 +99,7 @@ export function AlertDialog({
   if (!shown || !draft || !symbol) return null
   const editing = editingId !== null
   const ref = parseSymbolRef(symbol)
-  const { price, condition } = effectiveDraft(draft, last, precision)
+  const { price, condition } = effectiveDraft(draft, last, precision, instrument?.tickSize ?? null)
   const kind = conditionKind(condition)
   const step = priceStep(instrument?.tickSize ?? null, price || (last ?? 0))
   const save = async () => {
@@ -107,7 +107,7 @@ export function AlertDialog({
     const expiresAt = expiryOf(draft, editing, zone)
     if (expiresAt === 'invalid') return setMessage(t`到期的日期不对`)
     const fields = {
-      ...draftRule(draft, last, precision),
+      ...draftRule(draft, last, precision, instrument?.tickSize ?? null),
       repeat: draft.repeat,
       note: draft.note,
       ...(expiresAt !== undefined ? { expiresAt } : {}),

@@ -149,8 +149,25 @@ function rank(instrument: Instrument, text: string): number | null {
   return null
 }
 
+/**
+ * 品种的交易所原生代码，搜索框里敲原生写法时拿它精确比对。目前只有 OKX 能确定（现货 BTC-USDT、永续 BTC-USDT-SWAP，instId 由币与计价货币直接组成）；
+ * 交割合约目录里没有交割日期、其它交易所的原生代码就是 symbol，都不在这里猜，返回 null（搜不到）。
+ */
+export function nativeCode(
+  instrument: Pick<Instrument, 'venue' | 'category' | 'product' | 'base' | 'quote'>,
+): string | null {
+  if (instrument.venue !== 'OKX' || instrument.category !== 'crypto') return null
+  const id = `${instrument.base}-${instrument.quote}`.toUpperCase()
+  if (instrument.product === 'spot') return id
+  return instrument.product === 'perp' ? id + '-SWAP' : null
+}
+
 export const searchAsset = (instrument: Instrument) =>
   instrument.category === 'forex' ? instrument.code : instrument.base
+
+const isPair = (instrument: Instrument, pair: { base: string; quote: string }) =>
+  (instrument.base === pair.base && instrument.quote === pair.quote) ||
+  (instrument.category === 'forex' && instrument.code === pair.base + pair.quote)
 
 export function searchInstruments(
   instruments: readonly Instrument[],
@@ -160,16 +177,14 @@ export function searchInstruments(
   limit = 60,
   order: 'volume' | 'markets' = 'volume',
 ): AssetRow[] {
-  // 有该货币对时 EUR/USD 可以直接选。其他比值仍留给公式处理。
-  const pair = query.ratio ? query.text.toUpperCase().replace('/', '') : null
-  if (query.ratio && !/^[a-z]{3}\/[a-z]{3}$/i.test(query.text)) return []
+  const pair = query.pair
   const views = query.views.map(applyView)
-  const products = [...new Set([...filter.products, ...query.products])]
-  const quote = query.quote ?? filter.quote
-  const text = pair ?? query.text.trim().toUpperCase()
+  // 原生写法自己说清了产品与计价货币：勾选的产品、计价货币筛选不参与（以写法为准）。
+  const products = query.native ? [] : [...new Set([...filter.products, ...query.products])]
+  const quote = query.native ? null : (query.quote ?? filter.quote)
+  const text = query.native ?? (pair ? `${pair.base}/${pair.quote}` : query.text.trim().toUpperCase())
   const groups = new Map<string, { rank: number; rows: InstrumentRow[]; category: AssetClass }>()
   for (const instrument of instruments) {
-    if (pair && (instrument.category !== 'forex' || instrument.code !== pair)) continue
     if (filter.category !== 'all' && instrument.category !== filter.category) continue
     if (query.classes.length && !query.classes.includes(instrument.category)) continue
     if (filter.venues.length && !filter.venues.includes(instrument.venue)) continue
@@ -185,7 +200,16 @@ export function searchInstruments(
       continue
     if (quote && instrument.quote !== quote) continue
     if (products.length && !products.includes(instrument.product)) continue
-    const score = rank(instrument, text)
+    // 带 - 的原生写法、/ 与 _ 的币对：币与计价币精确相等才算（外汇的 EURUSD 按代码），没有就是没有，不退到模糊
+    const score = query.native
+      ? nativeCode(instrument) === query.native
+        ? 0
+        : null
+      : pair
+        ? isPair(instrument, pair)
+          ? 0
+          : null
+        : rank(instrument, text)
     if (score === null) continue
     // 上证指数和深市股票都可以叫 000001，美股与币种也会同名；各自保留独立入口。
     const key = instrument.category + ':' + searchAsset(instrument)

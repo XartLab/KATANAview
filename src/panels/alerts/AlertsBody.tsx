@@ -39,7 +39,7 @@ import { useDisplayZone } from '../../time/use-display-zone'
 
 // 告警面板主体（照 TradingView 的告警管理，#40）：三页。告警（一行一条：状态、品种、条件、触发方式、到期、创建、最近触发，
 // 行尾停止 / 恢复、编辑、删除）；磁带提醒（各智能磁带的提醒，每条一个开关，#36）；触发记录（时刻、品种、条件、成交价，能导出 CSV、能清空）。
-// 点一行在联动的图上打开那个品种，双击编辑。价格告警的改动走 PanelHost.alertAction，磁带提醒的开关走 PanelHost.panelAction
+// 点一行看图（切到那个品种的图，没有就开一张），双击编辑。价格告警的改动走 PanelHost.alertAction，磁带提醒的开关走 PanelHost.panelAction
 // （跟在磁带里开关是同一个入口）；价格告警在本机服务里存、在那里判断（决策记录 0041），这里读的是它的镜像：
 // 连不上本机服务时告警与触发记录两页写「现在连不上」，不显示旧的列表、改动的按钮置灰；磁带提醒是面板自己的，不受影响。
 
@@ -84,9 +84,8 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       setSaid({ book, workspaces, page, text: t`${subject}：${reason}`, bad: true })
     })
   }
-  const open = (symbol: string) => {
-    if (symbol !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol })
-  }
+  // 看图：切到看着这个品种的图（没有就开一张），停在触发的那一根；还没触发过的停在最新一根。
+  const open = (symbol: string, at?: number | null) => run(t`看图`, host.showAlertOnChart(symbol, at ?? Date.now()))
   const edit = (alert: PriceAlert) => ctx.openDialog({ type: 'alert', id: alert.id })
   /** 行尾的按钮：双击只算一下（删掉一行后下一行正好移到指针底下，第二下会点中它）。 */
   const once = (action: () => void) => (event: MouseEvent) => {
@@ -101,12 +100,12 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
     stretch: true,
     timeZone: zone,
     locale: i18n.locale,
-    onOpen: ({ symbol }: { symbol: string | null }) => {
-      if (symbol) open(symbol)
+    onOpen: ({ symbol, at, triggeredAt }: { symbol: string | null; at?: number; triggeredAt?: number | null }) => {
+      if (symbol) open(symbol, at ?? triggeredAt)
     },
     isOpened: ({ symbol }: { symbol: string | null }) => symbol !== null && symbol === ctx.instance.symbol,
   } as const
-  const openTitle = (symbol: string) => t({ message: `点一下在联动的图上打开 ${symbol}`, context: 'tooltip' })
+  const openTitle = (symbol: string) => t({ message: `点一下看图 ${symbol}`, context: 'tooltip' })
   let content
   if ((page === 'log' || page === 'alerts') && (offline || pending)) {
     content = offline ? (
@@ -142,7 +141,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
               id: 'symbol',
               type: 'custom',
               text: (item) => symbolCode(item.symbol),
-              cell: (item) => <OpenButton symbol={item.symbol} onOpen={open} />,
+              cell: (item) => <OpenButton symbol={item.symbol} onOpen={(symbol) => open(symbol, item.at)} />,
             },
             { id: 'condition', text: (item) => conditionText(item, precision(item.symbol)) },
             { id: 'last', text: (item) => formatLevel(item.last, precision(item.symbol)) },
@@ -253,7 +252,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
         rowId={(alert) => alert.id}
         rowProps={(alert) => ({
           className: `is-${alert.status}`,
-          title: alert.note || t({ message: `点一下在联动的图上打开 ${alert.symbol}，双击编辑`, context: 'tooltip' }),
+          title: alert.note || t({ message: `点一下看图 ${alert.symbol}，双击编辑`, context: 'tooltip' }),
         })}
         layout={[
           { id: 'status', label: t`状态`, width: 110, visible: true },
@@ -285,7 +284,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
             title: (alert) => alert.note || alert.symbol,
             cell: (alert) => (
               <span className="kc-alerts-symbol">
-                <OpenButton symbol={alert.symbol} onOpen={open} />
+                <OpenButton symbol={alert.symbol} onOpen={(symbol) => open(symbol, alert.triggeredAt)} />
                 {alert.note && <small>{alert.note}</small>}
               </span>
             ),
@@ -415,13 +414,13 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   )
 }
 
-/** 品种：点了在联动的图上打开（键盘也能点）；名字只写代码，完整的品种代码在提示里。 */
+/** 品种：点了看图（键盘也能点）；名字只写代码，完整的品种代码在提示里。 */
 function OpenButton({ symbol, onOpen }: { symbol: string; onOpen: (symbol: string) => void }) {
   return (
     <button
       type="button"
       className="kc-alerts-open"
-      title={t({ message: `在联动的图上打开 ${symbol}`, context: 'tooltip' })}
+      title={t({ message: `看图 ${symbol}`, context: 'tooltip' })}
       onClick={(event) => {
         event.stopPropagation()
         onOpen(symbol)

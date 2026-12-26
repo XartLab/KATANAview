@@ -14365,6 +14365,10 @@ msgstr "手续费「{feeText}」不是数字"
 msgid "手续费币种"
 msgstr "手续费币种"
 
+#: src/shell/alerts/AlertToasts.tsx
+msgid "打不开图"
+msgstr "打不开图"
+
 #: src/shell/menus/QuickSearch.tsx
 msgid "打字搜画图工具、指标、命令、设置"
 msgstr "打字搜画图工具、指标、命令、设置"
@@ -15675,6 +15679,10 @@ msgstr "放不下：这个窗格的标签满了"
 #: src/workspace/store.ts
 msgid "放不下交易日志：这个窗格的标签满了"
 msgstr "放不下交易日志：这个窗格的标签满了"
+
+#: src/workspace/store.ts
+msgid "放不下图表：这个窗格的标签满了"
+msgstr "放不下图表：这个窗格的标签满了"
 
 #: src/shell/workspace/MyStuff.tsx
 msgid "放不回去：工作区满了，或已经有同一个"
@@ -18348,6 +18356,10 @@ msgstr "正在回放 {time}"
 msgid "正在回放 {time}，没有下单"
 msgstr "正在回放 {time}，没有下单"
 
+#: src/workspace/store.ts
+msgid "正在回放全部图表：先退出回放，再看这条提醒的图"
+msgstr "正在回放全部图表：先退出回放，再看这条提醒的图"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "正在念…"
@@ -19336,6 +19348,10 @@ msgstr "没有这个剧本；先 playbook.create"
 #: packages/ledger/src/actions.ts
 msgid "ledger.fail.unknownAction"
 msgstr "没有这个动作：{type}"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "没有这个品种"
+msgstr "没有这个品种"
 
 #: src/workspace/store.ts
 msgid "没有这个工作区"
@@ -21040,6 +21056,10 @@ msgstr "目前封住"
 msgid "目前已再涨停"
 msgstr "目前已再涨停"
 
+#: src/shell/menus/SymbolSearch.tsx
+msgid "目录里没有这个原生代码：不会换成别的币或别的产品。"
+msgstr "目录里没有这个原生代码：不会换成别的币或别的产品。"
+
 #: src/analysis/brief/book.ts
 msgid "目标交易日要在 {writtenOn} 之后"
 msgstr "目标交易日要在 {writtenOn} 之后"
@@ -21077,6 +21097,10 @@ msgstr "看哪一天"
 #: src/analysis/ashare-tools.ts
 msgid "看哪一类"
 msgstr "看哪一类"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "看图"
+msgstr "看图"
 
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "看完整输入"

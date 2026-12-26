@@ -48,7 +48,13 @@ import { alertActionResult } from '../panels/kit/alerts/alert-result'
 import { alertsOffline, runAlertAction } from '../connections/service/alerts-mirror'
 import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol/symbol-notes'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
-import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/sources/replay'
+import {
+  currentReplay,
+  decodeReplayTemplates,
+  replayFollows,
+  upsertReplayTemplate,
+  type ReplayTemplate,
+} from '../connections/sources/replay'
 import {
   applyIndicatorTemplate,
   decodeIndicatorTemplates,
@@ -128,6 +134,8 @@ import {
   type SymbolFavoriteAction,
 } from '../panels/kit/symbol/symbol-favorites'
 import { decodeRecentSymbols, recordSymbolChange } from '../panels/kit/symbol/recent-symbols'
+import { viewOf } from '../panels/chart/timeframe/go-to'
+import { dropLook, requestLook } from '../panels/chart/timeframe/look-request'
 import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/order/targets'
 import {
   applyWatchlistAction,
@@ -189,6 +197,7 @@ import {
   setWorkspaceReplay,
   setWidgetGroup,
   setWidgetSymbol,
+  setWidgetSymbolSolo,
   setWorkspaceMarket,
   toggleWorkspaceFavorite,
   togglePaneMaximize,
@@ -1463,6 +1472,8 @@ export function createConsoleController(
         if (symbol !== null && (symbol.length < 1 || symbol.length > 32)) return fail(t`品种代码长度 1–32`)
         const unknown = symbol === null ? null : unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
         if (unknown) return fail(unknown)
+        // 这张图等着的「看图」是旧品种的：换了品种就作废
+        dropLook(widgetId)
         update((current) => setWidgetSymbol(current, widgetId, symbol))
         if (symbol !== null) {
           const prefs = freshPrefs()
@@ -2443,6 +2454,59 @@ export function createConsoleController(
       if (!isPanelKind(kind)) return fail(t`没有这种面板`)
       const id = focusOrAddWidget(kind)
       return id === null ? fail(t`放不下：这个窗格的标签满了`) : { ok: true, id }
+    },
+    /**
+     * 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种、摆到 at 那一刻。
+     * 先找已经看着这个品种的图，其次第一张图（换品种），都没有就开一张；用到的那张切到前面。结果的 id 是那张图。
+     */
+    showAlertOnChart: (symbol: string, at: number): ActionResult => {
+      const workspace = activeWorkspace(store.state.workspace)
+      const replay = currentReplay()
+      // 回放中的图（单图回放的那张、全部图表回放时的每一张）显示的是历史行情，提醒是实时的：不拿来看，也不改它的品种。
+      const charts = workspace.layout.panes.flatMap((pane) =>
+        pane.widgets.flatMap((widget, index) =>
+          widget.kind === 'chart' && !replayFollows(replay, widget.id) ? [{ pane, index, widget }] : [],
+        ),
+      )
+      // 先选定一张目标图：同品种的实时图 → 没分组的实时图 → 新开一张不分组的。分了组的图绝不改品种、不改组（它和下单面板等联动着）。
+      const hit =
+        charts.find((item) => item.widget.symbol === symbol) ?? charts.find((item) => item.widget.group === null)
+      let id: string
+      const reveal = (current: WorkspaceState, paneId: PaneId) => {
+        const max = current.workspaces.find((item) => item.id === workspace.id)?.layout.maximizedPaneId
+        return max && max !== paneId ? togglePaneMaximize(current, workspace.id, max) : current
+      }
+      if (hit) {
+        update((current) => selectPaneWidget(reveal(current, hit.pane.id), workspace.id, hit.pane.id, hit.index))
+        id = hit.widget.id
+      } else {
+        if (replay?.scope === 'all') return fail(t`正在回放全部图表：先退出回放，再看这条提醒的图`)
+        // 新开的图不加入任何联动组，所以不会碰含回放图的组
+        const instance = { ...newInstance('chart'), group: null }
+        const paneId = workspace.layout.focusedPaneId
+        const added = update((current) => addPaneWidget(reveal(current, paneId), workspace.id, paneId, instance))
+        if (!added) return fail(t`放不下图表：这个窗格的标签满了`)
+        id = instance.id
+      }
+      // 旧待办作废（换品种之前先清），再只换这一张的品种，最后写新待办：图能画了取走一次。
+      dropLook(id)
+      if (!hit || hit.widget.symbol !== symbol) {
+        const unknown = unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
+        if (unknown) return fail(unknown)
+        update((current) => setWidgetSymbolSolo(current, id, symbol))
+        const prefs = freshPrefs()
+        commitPrefs({ ...prefs, recentSymbols: recordSymbolChange(prefs.recentSymbols, symbol) })
+      }
+      const widget = findWidget(store.state.workspace, id)?.widget
+      requestLook(id, {
+        symbol,
+        at,
+        view: () => {
+          const now = findWidget(store.state.workspace, id)?.widget
+          return viewOf(now?.config.settings ?? widget?.config.settings ?? {}, symbol)
+        },
+      })
+      return { ok: true, id }
     },
     // TradingView 图表右键选价（2026-12-22 核对）。价格只导入草稿，买卖方向和提交始终由用户决定。
     openOrderTicket: (chartId: string, quote: TicketPrice): ActionResult => {

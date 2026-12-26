@@ -9,6 +9,7 @@ import {
   expiryOf,
   initialDraft,
   priceStep,
+  roundPrice,
   setExpiryOpen,
   DEFAULT_EXPIRY_MS,
 } from './alert-form'
@@ -40,14 +41,65 @@ describe('建提醒窗的表单', () => {
     expect(autoCondition(90, null)).toBe('above')
   })
 
-  it('新建没给价格：跟着现价走（现价晚到、换了都跟上），条件也跟着；用户改过就不再跟', () => {
+  it('新建没给价格：默认价在现价上方一点（现价晚到、换了都跟上），绝不等于现价，建好不会马上响；用户改过就不再跟', () => {
     const draft = initialDraft({ type: 'alert', symbol: 'X.SIM' }, null, UTC)
     expect(effectiveDraft(draft, null, 1)).toEqual({ price: 0, condition: 'above' })
-    expect(effectiveDraft(draft, 100.04, 1)).toEqual({ price: 100, condition: 'above' })
+    expect(effectiveDraft(draft, 100.04, 1)).toEqual({ price: 100.5, condition: 'above' })
     expect(effectiveDraft({ ...draft, price: 95, priceSet: true }, 100, 1)).toEqual({ price: 95, condition: 'below' })
     expect(
       effectiveDraft({ ...draft, price: 95, priceSet: true, condition: 'above', conditionSet: true }, 100, 1),
     ).toEqual({ price: 95, condition: 'above' })
+  })
+
+  it('默认价永远离开现价至少一格：价很小、精度很细、不知道精度都一样；选了下穿或低于就放在下方', () => {
+    const draft = initialDraft({ type: 'alert', symbol: 'X.SIM' }, null, UTC)
+    for (const [last, precision] of [
+      [100, 1],
+      [0.00001234, 8],
+      [3, 0],
+      [1234.5678, null],
+      [0.5, 1],
+    ] as const) {
+      const { price } = effectiveDraft(draft, last, precision)
+      expect(price).toBeGreaterThan(roundPrice(last, precision))
+    }
+    expect(effectiveDraft(draft, 3, 0).price).toBe(4)
+    const below = chooseCondition(draft, 'below', 100, 1)
+    expect(effectiveDraft(below, 100, 1)).toEqual({ price: 99.5, condition: 'below' })
+    expect(effectiveDraft(chooseCondition(draft, 'less', 3, 0), 3, 0).price).toBe(2)
+    const made = draftRule(draft, 100, 1)
+    expect(made.price).not.toBe(100)
+  })
+
+  it('默认价落在最小跳动的整数倍上：方向对、不为 0、不等于现价；放不下（下穿会到 0）就留空', () => {
+    const draft = initialDraft({ type: 'alert', symbol: 'X.SIM' }, null, UTC)
+    const down = chooseCondition(draft, 'below', 1, 8)
+    // 审查：现价 1e-8、精度 8、下穿，原来是 0，存不了；现在留空让人填
+    expect(effectiveDraft(down, 0.00000001, 8, 0.00000001).price).toBe(0)
+    // 审查：现价 1、精度 2、最小跳动 0.1，原来是 1.01 / 0.99，都不在档位上
+    expect(effectiveDraft(draft, 1, 2, 0.1).price).toBe(1.1)
+    expect(effectiveDraft(chooseCondition(draft, 'below', 1, 2), 1, 2, 0.1).price).toBe(0.9)
+    // 现价不在档位上也是：1.03 的上一档、下一档（1.1）、上一档（1.0）
+    expect(effectiveDraft(draft, 1.03, 2, 0.1).price).toBe(1.1)
+    expect(effectiveDraft(chooseCondition(draft, 'below', 1.03, 2), 1.03, 2, 0.1).price).toBe(1)
+    // 期货 0.25 一档、价 5000：0.5% = 25 = 100 档
+    expect(effectiveDraft(draft, 5000, 2, 0.25).price).toBe(5025)
+    for (const [last, precision, tick] of [
+      [100, 1, 0.1],
+      [0.5, 1, 0.1],
+      [3, 0, 1],
+      [62000.4, 1, 0.1],
+      [0.0000007, 8, 1e-8],
+    ] as const) {
+      const up = effectiveDraft(draft, last, precision, tick).price
+      const lower = effectiveDraft(chooseCondition(draft, 'below', last, precision), last, precision, tick).price
+      expect(up).toBeGreaterThan(last)
+      expect(Math.round(up / tick) * tick).toBeCloseTo(up, 8)
+      if (lower !== 0) {
+        expect(lower).toBeLessThan(last)
+        expect(Math.round(lower / tick) * tick).toBeCloseTo(lower, 8)
+      }
+    }
   })
 
   it('右键给了价：价格不动，条件随现价（现价到了才知道在哪一边）；给了条件就用给的', () => {
@@ -113,10 +165,10 @@ describe('建提醒窗的表单', () => {
     expect(draftRule(up, 200, 1)).toEqual({ condition: 'up', price: 2, upper: null, window: 3_600_000 })
     expect(chooseCondition({ ...up, amount: 7 }, 'down', 200, 1).amount).toBe(7)
     expect(chooseCondition({ ...up, amount: 7 }, 'upPct', 200, 1).amount).toBe(1)
-    // 换回价位类：价格还跟着现价。
+    // 换回价位类：价格还跟着现价（在它上方一点）。
     expect(draftRule(chooseCondition(up, 'cross', 200, 1), 201, 1)).toEqual({
       condition: 'cross',
-      price: 201,
+      price: 202.1,
       upper: null,
       window: null,
     })

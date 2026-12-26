@@ -188,7 +188,7 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
   }, [])
   return (
     <>
-      <AlertFeed show={show} sticky={!prefs.autoHide} />
+      <AlertFeed controller={controller} show={show} sticky={!prefs.autoHide} />
       <ExternalOrderFeed show={show} />
       <ConnectedFeed show={show} />
       <OrderFailureFeed show={show} ledger={controller.ledger} />
@@ -221,13 +221,27 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
   )
 }
 
-function AlertFeed({ show, sticky }: { show: Show; sticky: boolean }) {
+function AlertFeed({ controller, show, sticky }: { controller: ConsoleController; show: Show; sticky: boolean }) {
+  const { t } = useLingui()
   // 弹提示时读最新的告警簿（拿备注）；新触发由镜像报来（按记录 id 去重，第一次读到的旧记录不报）。
   const announce = useEffectEvent((fired: readonly AlertTrigger[]) => {
     const { alerts } = alertMirror.get().book
     for (const item of fired) {
       const note = alerts.find((alert) => alert.id === item.alert)?.note
-      show({ title: alertTitle(item), description: alertText(item, note), key: item.id }, sticky)
+      // 「看图」：切到这个品种的图，停在触发的那一根；没有图就开一张。放不下时说原因，不静默。
+      const look = () => {
+        const result = controller.showAlertOnChart(item.symbol, item.at)
+        if (!result.ok) show({ title: t`打不开图`, description: result.message, status: 'warning' }, false)
+      }
+      show(
+        {
+          title: alertTitle(item),
+          description: alertText(item, note),
+          key: item.id,
+          actions: [{ label: t`看图`, run: look }],
+        },
+        sticky,
+      )
     }
   })
   useEffect(() => {
