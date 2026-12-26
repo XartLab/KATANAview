@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
+import { limitUpRuleSchema, limitUpSettingsSchema } from './limit-up.ts'
 import type { Message, Text } from './message.ts'
 
 // 线路协议里交易这一族的 op 与流（决策记录 0029 第 3 节）：参数的校验、谁能调（角色）、结果的形状。
@@ -374,7 +375,43 @@ export const TRADING_OPS = {
       })
       .strict(),
   },
+  // 打板（#2453）：规则选票、写草稿、人确认才下，只进本机 A 股模拟账户。全部只给界面；agent 角色一个也不能调。
+  'limitup.settings': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, settings: limitUpSettingsSchema }).strict(),
+  },
+  'limitup.rule.save': { kind: 'request', roles: UI, params: z.object({ cid, rule: limitUpRuleSchema }).strict() },
+  'limitup.rule.remove': { kind: 'request', roles: UI, params: z.object({ cid, rule: text(64) }).strict() },
+  // 现在选一遍：规则关着时只列票不写单。
+  'limitup.scan': { kind: 'request', roles: UI, params: z.object({ rule: text(64) }).strict() },
+  // 核对：重取行情与表、重算价和量，不下单。
+  'limitup.review': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ drafts: z.array(text(64)).min(1).max(50) }).strict(),
+  },
+  // 确认：逐张带人看过的版本号；服务再核对一次，有变化的不下。
+  'limitup.confirm': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        cid,
+        items: z
+          .array(z.object({ draft: text(64), version: z.number().int().min(1) }).strict())
+          .min(1)
+          .max(50),
+      })
+      .strict(),
+  },
+  'limitup.discard': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, drafts: z.array(text(64)).min(1).max(50) }).strict(),
+  },
   // ---- 流（订阅型，先推一次现状再推变化；都是只读）----
+  'limitup.watch': { kind: 'stream', roles: UI, params: z.object({}).strict() },
   'ledger.watch': {
     kind: 'stream',
     roles: UI,

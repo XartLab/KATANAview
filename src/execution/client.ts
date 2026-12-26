@@ -4,6 +4,13 @@ import { createStore } from '@tanstack/react-store'
 import { request } from '@katanaview/market/wire/remote'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type Channel, type ChannelHandlers, type Link } from '@katanaview/market/wire/link'
+import type {
+  LimitUpConfirmResult as WireLimitUpConfirmResult,
+  LimitUpReviewResult as WireLimitUpReviewResult,
+  LimitUpRule,
+  LimitUpSettings,
+  LimitUpState as WireLimitUpState,
+} from '@katanaview/market/wire/limit-up'
 import {
   type LedgerWatchItem,
   type MarginChangeInput,
@@ -59,6 +66,9 @@ export type RiskProbeResult = Translated<WireRiskProbeResult>
 export type MarginSettingResult = Translated<WireMarginSettingResult>
 export type MarginEstimateResult = Translated<WireMarginEstimateResult>
 export type MarginAccountResult = Translated<WireMarginAccountResult>
+export type LimitUpState = Translated<WireLimitUpState>
+export type LimitUpReviewResult = Translated<WireLimitUpReviewResult>
+export type LimitUpConfirmResult = Translated<WireLimitUpConfirmResult>
 export type OrderRequest = OrderRequestInput
 /** 有效期（网关校验账户的场所支不支持）。 */
 export type Tif = NonNullable<OrderRequestInput['tif']>
@@ -177,7 +187,13 @@ function faultResult(error: unknown): ExecutionResult {
 
 type Written = Exclude<
   TradingRequestOp,
-  'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate' | 'margin.account'
+  | 'order.check'
+  | 'risk.probe'
+  | 'margin.setting'
+  | 'margin.estimate'
+  | 'margin.account'
+  | 'limitup.scan'
+  | 'limitup.review'
 >
 type WithoutCid<Op extends Written> = Omit<TradingOpInput<Op>, 'cid'>
 
@@ -202,7 +218,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
 
   /** 一条一直开着的订阅：链路在就开，断了等回来再开；服务把它关了（拒绝、出错）就停在那里，等下次链路回来。 */
   function keepOpen(
-    op: 'trading.watch' | 'risk.watch' | 'ledger.watch' | 'account.quote.watch',
+    op: 'trading.watch' | 'risk.watch' | 'ledger.watch' | 'account.quote.watch' | 'limitup.watch',
     params: () => unknown,
     onData: (items: unknown[]) => void,
     onDown: () => void,
@@ -447,6 +463,31 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       send('margin.account', { account: accountId }) as Promise<MarginAccountResult | ExecutionResult>,
   }
 
+  /** 打板（#2453）：规则选票、写草稿、人确认才下，只进本机 A 股模拟账户。confirm 只由面板确认框里的按钮调。 */
+  const limitUp = {
+    /** 开着面板时才订；没连上或断了推 null。 */
+    watch(onState: (state: LimitUpState | null) => void): () => void {
+      const stream = keepOpen(
+        'limitup.watch',
+        () => ({}),
+        (items) => onState(translateDeep((items as WireLimitUpState[]).at(-1)!)),
+        () => onState(null),
+      )
+      return () => stream.stop()
+    },
+    saveSettings: (settings: LimitUpSettings) => command('limitup.settings', { settings }),
+    saveRule: (rule: LimitUpRule) => command('limitup.rule.save', { rule }),
+    removeRule: (rule: string) => command('limitup.rule.remove', { rule }),
+    scan: (rule: string) => send('limitup.scan', { rule }) as Promise<ExecutionResult>,
+    review: (drafts: string[]) =>
+      send('limitup.review', { drafts }) as Promise<LimitUpReviewResult | Extract<ExecutionResult, { ok: false }>>,
+    confirm: (items: { draft: string; version: number }[]) =>
+      send('limitup.confirm', { cid: newCid(), items }) as Promise<
+        LimitUpConfirmResult | Extract<ExecutionResult, { ok: false }>
+      >,
+    discard: (drafts: string[]) => command('limitup.discard', { drafts }),
+  }
+
   // ---- 读（同步，读的都是已经推到这里的）----
 
   const ownQuote = (accountId: string, instrument: string): string | null | undefined => {
@@ -548,6 +589,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       send('order.check', { request: orderRequest }) as Promise<ExecutionResult>,
     risk,
     margin,
+    limitUp,
     // 读
     /** 现在这一段回放对应的回放账户（没结束的）。 */
     replayAccount: (): Account | undefined => {

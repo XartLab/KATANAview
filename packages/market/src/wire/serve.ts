@@ -182,6 +182,8 @@ const WHEN_CONGESTED: Partial<
   },
   'risk.watch': (item) => (item as { account: string }).account,
   'account.quote.watch': (item) => (item as [string, unknown])[0],
+  // 打板的状态每次都是全量：只留最新。
+  'limitup.watch': () => 'state',
   // 账户事件是增量，丢一个状态就错了：堵着就结束通道，客户端重订拿新的快照。
   'account.watch': 'end',
   // 引擎的现状每一帧都是全量：只留最新。

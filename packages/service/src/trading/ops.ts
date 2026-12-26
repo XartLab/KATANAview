@@ -58,10 +58,18 @@ import {
 } from '@katanaview/market/wire/trading'
 import { textOf, type Message } from '@katanaview/market/wire/message'
 import { WireError } from '@katanaview/market/wire/protocol'
-import { createLedger, messageText, type InstrumentInput, type Ledger, type Order } from '@katanaview/ledger'
+import {
+  createLedger,
+  messageText,
+  type Account,
+  type InstrumentInput,
+  type Ledger,
+  type Order,
+} from '@katanaview/ledger'
 import type { ExchangeLedgerSink } from '../exchanges/okx/account/ledger-sink.ts'
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
+import { createLimitUp, type LimitUp, type LimitUpFresh } from './limit-up.ts'
 import { createPaper } from './paper.ts'
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
 
@@ -215,6 +223,7 @@ export function createTrading(options: TradingOptions): Trading {
   }
 
   let gateway: ExecutionGateway | null = null
+  let limitUp: LimitUp | null = null
   let stopTick: (() => void) | null = null
   let stopGateway: (() => void) | null = null
 
@@ -337,10 +346,27 @@ export function createTrading(options: TradingOptions): Trading {
       previousStop()
     }
 
+    if (store.status().state === 'ok')
+      limitUp = createLimitUp({
+        scope,
+        venues: options.paperVenues ?? options.replayVenues,
+        epoch,
+        kv: store.kv,
+        transaction: (run) => store.transaction(run),
+        account: (id) => (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.id === id),
+        orders: (account) => ledger.queryAll({ kind: 'orders', account }) as Order[],
+        check: (request) => built.check(request),
+        place: (request, approval) => built.placeLimitUp(request, approval),
+        cancel: (order) => built.cancel(order, 'ui'),
+        changed: notify,
+        log,
+      })
+
     const tick = () => {
       if (!gateway || store.status().state !== 'ok') return
       try {
         gateway.tick()
+        limitUp?.tick()
         store.intents.prune(now() - INTENT_TTL_MS)
       } catch (error) {
         store.fault(
@@ -578,6 +604,7 @@ export function createTrading(options: TradingOptions): Trading {
   }
 
   const gate = () => gateway as ExecutionGateway
+  const plans = () => limitUp as LimitUp
 
   /**
    * 出口把网关的消息描述符展开成中文源文：服务到界面的线上仍是字符串。服务自己的文案翻译归 #1541，这里只保证包里的描述符不漏到线上。
@@ -684,7 +711,14 @@ export function createTrading(options: TradingOptions): Trading {
 
   type WriteOp = Exclude<
     TradingRequestOp,
-    'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate' | 'margin.account'
+    | 'order.check'
+    | 'risk.probe'
+    | 'margin.setting'
+    | 'margin.estimate'
+    | 'margin.account'
+    | 'limitup.scan'
+    | 'limitup.review'
+    | 'limitup.confirm'
   >
   /** 写命令：参数的形状是 op 表里 zod 校验过的那个，查表执行（不在这里按角色分支）。 */
   const writes: { [Op in WriteOp]: (p: TradingOpParams<Op>) => unknown } = {
@@ -753,6 +787,10 @@ export function createTrading(options: TradingOptions): Trading {
       )
       return written.ok ? { ok: true } : { ok: false, code: 'ledger', message: written.message }
     },
+    'limitup.settings': (p) => plans().saveSettings(p.settings),
+    'limitup.rule.save': (p) => plans().saveRule(p.rule),
+    'limitup.rule.remove': (p) => plans().removeRule(p.rule),
+    'limitup.discard': (p) => plans().discard(p.drafts),
   }
 
   async function request(op: TradingRequestOp, rawParams: unknown, call: TradingCall): Promise<unknown> {
@@ -796,8 +834,29 @@ export function createTrading(options: TradingOptions): Trading {
       const answer: MarginEstimateResult | TradingResult = 'ok' in estimate ? estimate : { ok: true, estimate }
       return answer
     }
+    if (op.startsWith('limitup.') && !unavailable() && !limitUp)
+      return reject('ledger', /*i18n*/ { id: 'service.trading.starting', message: '交易模块还在启动，稍后再试' })
+    if (op === 'limitup.scan') {
+      const down = unavailable()
+      if (down) return down
+      await plans().scan((rawParams as TradingOpParams<'limitup.scan'>).rule)
+      return { ok: true } satisfies TradingResult
+    }
+    if (op === 'limitup.review')
+      return unavailable() ?? plans().review((rawParams as TradingOpParams<'limitup.review'>).drafts)
+    if (op === 'limitup.confirm') {
+      // 打板唯一的下单路：先取最新的行情与表（可以等），再在一个写命令里核对、下单
+      const { items } = rawParams as TradingOpParams<'limitup.confirm'>
+      const down = unavailable()
+      const fresh: LimitUpFresh = down ? new Map() : await plans().prepare(items.map((item) => item.draft))
+      const result = runWrite(op, rawParams as Params, () => plans().confirm(items, fresh))
+      if ((result as { ok: boolean }).ok === false) limitUp?.reload()
+      return result
+    }
     const handler = writes[op] as (p: unknown) => unknown
-    return runWrite(op, rawParams as Params, () => handler(rawParams))
+    const result = runWrite(op, rawParams as Params, () => handler(rawParams))
+    if (op.startsWith('limitup.') && (result as { ok: boolean }).ok === false) limitUp?.reload()
+    return result
   }
 
   // ---- 流 ----
@@ -833,6 +892,8 @@ export function createTrading(options: TradingOptions): Trading {
         return watchRisk(call)
       case 'account.quote.watch':
         return watchQuotes(params.account as string, params.instruments as string[], call)
+      case 'limitup.watch':
+        return watchLimitUp(call)
     }
   }
 
@@ -889,6 +950,21 @@ export function createTrading(options: TradingOptions): Trading {
       listeners.delete(push)
       eventListeners.delete(onEvent)
     }
+  }
+
+  function watchLimitUp(call: TradingStreamCall): () => void {
+    let last = ''
+    const push = () => {
+      if (!limitUp || store.status().state !== 'ok') return
+      const state = limitUp.state()
+      const body = JSON.stringify(state)
+      if (body === last) return
+      last = body
+      call.data([state])
+    }
+    push()
+    listeners.add(push)
+    return () => void listeners.delete(push)
   }
 
   function watchRisk(call: TradingStreamCall): () => void {
@@ -1078,6 +1154,7 @@ export function createTrading(options: TradingOptions): Trading {
     close() {
       if (closed) return
       closed = true
+      limitUp?.close()
       stopTick?.()
       stopGateway?.()
       listeners.clear()
