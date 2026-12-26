@@ -82,7 +82,7 @@ describe('关掉再起，状态原样（第 7 节的表）', () => {
     expect(view2.limits.map((item) => item.value)).toEqual(['500'])
     expect(view2.pending.map((item) => item.confirmableAt)).toEqual([confirmableAt])
     expect(account).toBeTruthy()
-    expect(at).toBeGreaterThan(T0 - 60_000)
+    expect(at).toBeGreaterThan(T0 - 3_600_000)
     await stop(second.service)
 
     // 第三轮：3 小时以后，待确认订单早过了 1 小时

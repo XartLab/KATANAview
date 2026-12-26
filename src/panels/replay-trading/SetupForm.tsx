@@ -116,7 +116,7 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
       </div>
       {estimate && (
         <p className="kc-rt-note is-warn" role="note" title={estimateTitle()}>
-          {t`这一段回放没有逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。`}
+          {t`这一段回放没有能用来撮合的逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。`}
         </p>
       )}
       <div className="kc-rt-setup-actions">

@@ -3255,6 +3255,11 @@ msgid "ledger.backup.badSnapshot"
 msgstr "accountSnapshots has an invalid snapshot: {id}"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badActiveFrom"
+msgstr "activeFrom must be a time"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.agent"
 msgstr "Agent"
@@ -4751,6 +4756,11 @@ msgid "execution.invalid.badQtyStep"
 msgstr "qty must be a decimal string greater than 0 that fits the quantity step"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badQueue"
+msgstr "queue must be a positive integer"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badReconcileRun"
 msgstr "reconcileRuns has an invalid reconciliation record: {id}"
@@ -4779,6 +4789,11 @@ msgstr "replay must be an object"
 #: packages/ledger/src/actions.ts
 msgid "ledger.replay.badEndedAt"
 msgstr "replay.endedAt must be a time or null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.replay.badMatchedTo"
+msgstr "replay.matchedTo must map symbols to times"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10734,11 +10749,13 @@ msgid "ledger.account.replayByAdapter"
 msgstr "Replay trading settings are recorded on the replay account by the adapter only"
 
 #. js-lingui-explicit-id
+#: packages/market/src/history-follow.ts
 #: packages/market/src/history-replay.ts
 msgid "market.replay.barsFailed"
 msgstr "Failed to fetch candles for replay: {reason}"
 
 #. js-lingui-explicit-id
+#: packages/market/src/history-follow.ts
 #: packages/market/src/history-replay.ts
 msgid "market.replay.tradesFailed"
 msgstr "Failed to fetch trades for replay: {reason}"
@@ -10757,6 +10774,11 @@ msgstr "The replay time is earlier than the last moment recorded for this accoun
 #: src/workspace/store.ts
 msgid "回放模板满了（最多 {limit, plural, other {# 个}}），先删几个"
 msgstr "Replay templates are full (at most {limit, plural, one {# template} other {# templates}}); delete some first"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.replayBehind"
+msgstr "Fill data for the replay has not caught up with the current moment, so this was not carried out. Check your network and try again"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -18262,6 +18284,11 @@ msgstr "Loading financial statements…"
 msgid "正在取这一天的票…"
 msgstr "Loading stocks for this day…"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.replayDataLoading"
+msgstr "Still loading trade data for this period, so it isn't known yet whether the order can fill. Place it once the data is in"
+
 #: src/connections/service/engine-process.ts
 msgid "正在启动网关"
 msgstr "Starting the gateway"
@@ -25503,6 +25530,16 @@ msgstr "No announcements to flag in this period"
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "这段时间里还没有存下任何一天"
 msgstr "No day in this range has been archived yet"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.noReplayData"
+msgstr "There is no trade data here, so the order would not fill. Play forward to where there are bars, or click \"Choose start again\" on the replay bar"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.replayDataFailed"
+msgstr "The trade data here could not be loaded, so the order would not fill: {detail}. Check your network and try again; it recovers on its own once the data loads"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "这种语言里没有这条文案（{selected}）。"

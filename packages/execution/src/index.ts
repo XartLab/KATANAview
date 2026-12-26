@@ -20,6 +20,7 @@ export type {
   RawBar,
   RawPrint,
   RejectCode,
+  ReplayFeedState,
   ReplayFidelity,
   ReplayPort,
   VenueQuote,

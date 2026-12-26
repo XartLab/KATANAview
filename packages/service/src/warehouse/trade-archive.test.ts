@@ -163,6 +163,22 @@ describe('逐笔存档：收与补', () => {
     expect(exchange.state.background).toBe(true)
   })
 
+  it('回放撮合认的那一段：从最新一段一笔不缺的整点起，录着就到现在，断着就到最后一笔；变了通知', async () => {
+    const exchange = fakeExchange({ first: 1, last: 5400, at: every2s(NOON - 3 * 3600 * SECOND) })
+    const { archive } = await start(await tempDir(), exchange)
+    let told = 0
+    archive.watch(() => told++)
+    expect(archive.kept()).toEqual([])
+    exchange.push(exchange.rowOf(5401))
+    await settled(async () => expect(await idsOf(archive)).toHaveLength(5401))
+    await settled(() => expect(archive.kept()).toEqual([{ instrument: BTC, from: expect.any(Number), to: null }]))
+    expect(archive.kept()[0].from).toBeLessThanOrEqual(NOON - 2 * 3600 * SECOND)
+    expect(archive.kept()[0].from % (3600 * SECOND)).toBe(0)
+    await settled(() => expect(told).toBeGreaterThan(0))
+    exchange.setLink(false)
+    expect(archive.kept()[0].to).toBe(exchange.rowOf(5401).time)
+  })
+
   it('重复、乱序的推送只留一份，按成交号排好', async () => {
     const exchange = fakeExchange({ first: 100, last: 99, at: every2s(NOON - 700 * SECOND) })
     const { archive } = await start(await tempDir(), exchange)

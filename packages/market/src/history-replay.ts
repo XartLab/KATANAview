@@ -352,34 +352,3 @@ export function withHistoryReplay(feed: ServedFeed, clock: ReplayClock, options:
     },
   }
 }
-
-/** 已经收盘的一根 K 线（回放按 K 线估算撮合用，#394）：end 是收盘时刻（不含）。 */
-export type ClosedBar = {
-  time: number
-  end: number
-  open: number
-  high: number
-  low: number
-  close: number
-  volume: number
-}
-
-/**
- * 回放里订一路 K 线（withHistoryReplay 的 subscribeBars：正在走的那一根会反复推），只往下交已经收盘的：
- * 后一根出现了，前一根才算收盘（后一根的开盘不晚于回放时刻，前一根的收盘也就不晚于它）。interval 要是定长的周期。
- * 返回给 subscribeBars 的 onBar。
- */
-export function closedBars(interval: string, onBars: (bars: ClosedBar[]) => void): (bar: Bar) => void {
-  const frame = parseFrame(interval)
-  const ms = frame ? frameMs(frame) : null
-  if (!ms) throw new Error(`不是定长的周期：${interval}`)
-  let pending: Bar | null = null
-  return (bar) => {
-    if (pending && bar.time < pending.time) return
-    if (pending && bar.time > pending.time) {
-      const { time, open, high, low, close, volume } = pending
-      onBars([{ time, end: time + ms, open, high, low, close, volume }])
-    }
-    pending = bar
-  }
-}
