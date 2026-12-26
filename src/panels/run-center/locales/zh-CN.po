@@ -1546,6 +1546,11 @@ msgstr "引擎：{0}"
 msgid "引擎：{idleLabel}"
 msgstr "引擎：{idleLabel}"
 
+#. placeholder {0}: entry.version
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎（版本 {0}）的规则跟回测不同。{change}。"
+msgstr "引擎（版本 {0}）的规则跟回测不同。{change}。"
+
 #. placeholder {0}: light.text
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎{0}"
@@ -1638,11 +1643,6 @@ msgstr "引擎没有说原因"
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎现在不能启动 {0}：{reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。"
 msgstr "引擎现在不能启动 {0}：{reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。"
-
-#. placeholder {0}: entry.version
-#: src/panels/run-center/run-center-model.ts
-msgid "引擎现在的代码（{0}）还没跟回测逐根对过，上次对过仓位的是 {version}。策略说明和参数都没变。"
-msgstr "引擎现在的代码（{0}）还没跟回测逐根对过，上次对过仓位的是 {version}。策略说明和参数都没变。"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎的品种里没有它"
@@ -3055,6 +3055,11 @@ msgstr "订单 {0}"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "订单 {orderId} · {0} 笔成交"
 msgstr "订单 {orderId} · {0} 笔成交"
+
+#. placeholder {0}: entry.version
+#: src/panels/run-center/run-center-model.ts
+msgid "认不出引擎（版本 {0}）用哪套规则，这份代码没跟回测核对过。可能不同的地方：{change}。"
+msgstr "认不出引擎（版本 {0}）用哪套规则，这份代码没跟回测核对过。可能不同的地方：{change}。"
 
 #: src/panels/run-center/Channels.tsx
 msgid "认不出这是什么，检查有没有复制完整"

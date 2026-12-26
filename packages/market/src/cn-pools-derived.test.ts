@@ -101,18 +101,17 @@ describe('市场情绪（cn.sentiment）', () => {
   })
 
   // 全市场行情：四只在交易的票（+6、+1、−4、+1），一只停牌、一只没取到行情（都不算）；四只核心指数平均 +0.75%；
-  // 概念里「昨日涨停」不是题材、不算，主线取 AI（+4%，涨跌家数 3）、X、Bank。
+  // 概念里「昨日涨停」不是题材、不算，主线取 AI（+4%，成分 3 只）、X、Bank。
   const quote = (changePercent: number | null, volume: number | null, volumeRatio: number | null) => ({
     symbol: 'x',
     changePercent,
     volume,
     volumeRatio,
   })
-  const board = (name: string, changePercent: number, rising: number, falling: number) => ({
+  const board = (name: string, changePercent: number, members: number) => ({
     name,
     changePercent,
-    rising,
-    falling,
+    members,
   })
   const MARKET: CnMarket = {
     snapshot: [
@@ -130,11 +129,11 @@ describe('市场情绪（cn.sentiment）', () => {
       { symbol: '000688.XSHG', changePercent: 2 },
       { symbol: '000300.XSHG', changePercent: 9 },
     ],
-    concepts: [board('昨日涨停', 8, 4, 0), board('AI', 4, 2, 1), board('X', 1, 1, 0)],
-    industries: [board('Bank', 2, 1, 1)],
+    concepts: [board('昨日涨停', 8, 4), board('AI', 4, 3), board('X', 1, 1)],
+    industries: [board('Bank', 2, 2)],
   }
 
-  it('全市场行情 → TSP 的指标：停牌与没行情的不算，平均与中位是小数，主线不取「昨日」开头的板块', () => {
+  it('全市场行情 → TSP 的指标：停牌与没行情的不算，平均与中位是小数，主线不取属性类板块', () => {
     expect(cnMarketMetrics(MARKET)).toEqual({
       up_pct: 75,
       down_pct: 25,

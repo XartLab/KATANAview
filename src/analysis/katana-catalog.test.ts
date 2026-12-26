@@ -3,8 +3,9 @@ import { MessageProcessor } from '@a2ui/web_core/processing'
 import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
+import type { Related } from './adapters/board-focus'
 import { checkDefinition, COMPONENT_NAMES } from './definition'
-import { CATALOG_ID, channelLabel, createKatanaCatalog, defaultSummary } from './katana-catalog'
+import { CATALOG_ID, channelLabel, createKatanaCatalog, defaultSummary, tableOf } from './katana-catalog'
 import { BUILT_IN_TOOLS } from './tools'
 
 const env = { source: () => null, link: () => {}, dataset: () => null }
@@ -114,5 +115,30 @@ describe('分析组件的读屏名与工具条字随界面语言变', () => {
       await activateLocale('zh-CN')
     }
     expect(channelLabel(i18n, 'symbol', 'XAU')).toBe('在联动组里换到 XAU')
+  })
+})
+
+describe('只列前几行的表', () => {
+  const rows = ['A', 'B', 'C', 'D'].map((symbol, at) => ({ symbol, theme: `题材${symbol}`, change: 9 - at }))
+  const props = { rows: { rows, asOf: 0 }, sortBy: 'change', descending: true, limit: 2 }
+  const symbols = (table: ReturnType<typeof tableOf>) => table.rows.map((row) => row.symbol)
+  const only = (symbol: string): Related => {
+    const own = (item: unknown) => (item as { symbol?: unknown }).symbol === symbol
+    return {
+      dim: (item) => !own(item),
+      first: (items, of) => [...items.filter((item) => own(of(item))), ...items.filter((item) => !own(of(item)))],
+      mark: () => ({}),
+    }
+  }
+
+  it('看板选中了题材：先把有关的排到前面再截，不然截掉的正好是它（#3124）', () => {
+    expect(symbols(tableOf(props))).toEqual(['A', 'B'])
+    expect(symbols(tableOf(props, only('D')))).toEqual(['D', 'A'])
+  })
+
+  it('一行一个题材的表：选中的那个排在后面，换到最前面再截', () => {
+    const focus = { field: 'theme', name: '题材D' } as Parameters<typeof tableOf>[2]
+    expect(symbols(tableOf(props, undefined, focus))).toEqual(['A', 'B'])
+    expect(symbols(tableOf(props, { ...only(''), first: (items) => items }, focus))).toEqual(['D', 'A'])
   })
 })

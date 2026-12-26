@@ -173,7 +173,15 @@ describe('临近涨停 cn.nearLimit', () => {
     startDailyArchive({
       clock: { now: () => at.now, every: (_ms, run) => ((tick = run), () => {}) },
       archive,
-      jobs: [{ key: 'cn.nearLimit', load: (date) => fresh.query(date), latestOnly: true, urgent: true }],
+      jobs: [
+        {
+          key: 'cn.nearLimit',
+          load: (date) => fresh.query(date),
+          latestOnly: true,
+          urgent: true,
+          lack: (table) => table.source.incomplete,
+        },
+      ],
     })
     await vi.waitFor(() => expect(days.mock.calls.length).toBeGreaterThanOrEqual(6))
     expect((await archive.read(DAY, 'cn.nearLimit'))?.rows).toHaveLength(2)
@@ -195,7 +203,15 @@ describe('临近涨停 cn.nearLimit', () => {
     startDailyArchive({
       clock,
       archive,
-      jobs: [{ key: 'cn.nearLimit', load: (date) => near.query(date), latestOnly: true, urgent: true }],
+      jobs: [
+        {
+          key: 'cn.nearLimit',
+          load: (date) => near.query(date),
+          latestOnly: true,
+          urgent: true,
+          lack: (table) => table.source.incomplete,
+        },
+      ],
     })
     await vi.waitFor(async () => expect((await archive.read(DAY, 'cn.nearLimit'))?.rows).toHaveLength(1))
   })

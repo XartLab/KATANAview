@@ -1,0 +1,298 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 整屏联动（#3124）：题材条、格子上的那句话、变暗的题材卡、右边的股票栏。由 BoardBody 直接引入，理由同 board.css。 */
+
+/* 题材条：一行，跟页签条一样高；左边题材横着滚，右边是选中的那个和它按什么认的。 */
+.kc-theme-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px;
+  overflow: hidden;
+  box-shadow: inset 0 -1px 0 var(--line-200);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-theme-strip-label {
+  flex: none;
+  color: var(--ink-200);
+  font-weight: 600;
+}
+.kc-theme-strip-list {
+  display: flex;
+  flex: 1 1 0;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* 右边淡出：看得出后面还有。 */
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+.kc-theme-strip-list > * {
+  flex: none;
+}
+.kc-theme-strip-empty {
+  flex: 1 1 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-theme-strip-move,
+.kc-theme-strip-count {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.kc-theme-strip-count {
+  color: var(--ink-300);
+}
+.kc-theme-strip-focus {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 50%;
+}
+.kc-theme-strip-focus > b,
+.kc-theme-strip-focus > button {
+  flex: none;
+}
+.kc-theme-strip-focus > b {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+/* 选中的那颗底色是亮的：涨跌色和灰字在上面看不清，跟名字一个颜色。 */
+.k-pill[data-selected] .kc-theme-strip-move,
+.k-pill[data-selected] .kc-theme-strip-count {
+  color: inherit;
+}
+/* 写哪张表缺几只、停在几点；比题材先让出地方。 */
+.kc-theme-strip-gaps {
+  flex: 0 1 auto;
+  max-width: 25%;
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+}
+.kc-theme-strip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-theme-strip-move.is-up,
+.kc-stock-rail-move.is-up {
+  color: var(--pnl-up);
+}
+.kc-theme-strip-move.is-down,
+.kc-stock-rail-move.is-down {
+  color: var(--pnl-down);
+}
+
+/* 选中题材后，格子里跟它无关的票：字退成辅助色，涨跌色也退掉（正负号照样说方向），图形减淡。不用整行 opacity：
+   2026-11-12 量过，跌幅的对比会掉到 2.3:1，低于 4.5:1（analysis.css 的 .is-muted 同一个理由）。画在图上的点没有字，用 opacity。 */
+.kc-board [data-dim],
+.kc-board [data-dim] :not(svg, svg *),
+.kc-board .kc-so-line [data-dim] [data-tone] {
+  color: var(--ink-300);
+}
+.kc-board [data-dim] :is(i, svg, .kc-an-cell-bar, .kc-an-cell-center, .kc-an-symbol-mark) {
+  opacity: 0.45;
+}
+.kc-board :is(circle, path, .kc-ns-dot)[data-dim] {
+  opacity: 0.25;
+}
+.kc-board .kc-tl-tag[data-dim],
+.kc-board .kc-lr-tier .kc-lr-cell[data-dim]:not(:hover),
+.kc-board .kc-ah-cell[data-dim] {
+  background: none;
+}
+.kc-board .kc-ns-name[data-dim] {
+  display: none;
+}
+
+/* 格子上的那句话：格头下面一行。 */
+.kc-board-theme {
+  flex: none;
+  margin: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--signal-orange) 8%, transparent);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 报头没有格头、只有一行数：那句话落在右上角，跟读数的名字一行。 */
+.kc-board-tile.is-masthead {
+  position: relative;
+}
+.kc-board-tile.is-masthead > .kc-board-theme {
+  position: absolute;
+  top: 0;
+  /* 右边是说明按钮。 */
+  right: 24px;
+  z-index: 1;
+  padding: 0 4px;
+  background: none;
+  color: var(--ink-300);
+}
+/* 说明按钮带着「没取到」这类字时会变宽，那句话落到右下角，两句不叠。 */
+.kc-board-tile.is-masthead:has(> .kc-board-tile-head > .kc-board-info[data-trouble]) > .kc-board-theme {
+  top: auto;
+  right: 0;
+  bottom: 0;
+}
+.k-theme-cell.is-dimmed {
+  opacity: 0.45;
+}
+
+/* 网格和股票栏放在一起的那一块。推窄时网格让出股票栏的宽；窗口窄时股票栏盖在右边的格子上。 */
+.kc-board-stage {
+  --kc-stock-rail: 320px;
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-board-stage.is-pushed > .kc-board-grid {
+  margin-right: var(--kc-stock-rail);
+}
+.kc-board:focus {
+  outline: none;
+}
+.kc-stock-rail {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--kc-stock-rail), 100%);
+  background: var(--bg-100);
+  box-shadow: -1px 0 0 var(--line-200);
+}
+/* 盖着的时候跟网格的一列一样宽（四列各占四分之一），正好盖住整列，不露出一条切断的字。 */
+.kc-stock-rail.is-overlay {
+  width: min(max(var(--kc-stock-rail), 25%), 100%);
+  box-shadow:
+    -1px 0 0 var(--line-200),
+    -24px 0 48px rgba(0, 0, 0, 0.5);
+}
+.kc-stock-rail-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 6px 0 12px;
+  box-shadow: inset 0 -1px 0 var(--line-100);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-stock-rail-over {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 12px;
+  box-shadow: inset 0 -1px 0 var(--line-100);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-stock-rail-head > .kc-board-ctl {
+  margin-left: auto;
+}
+.kc-stock-rail-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-stock-rail-code {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-stock-rail-move,
+.kc-stock-rail-code {
+  font-variant-numeric: tabular-nums;
+}
+.kc-stock-rail-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.kc-stock-rail-part {
+  padding: 8px 12px;
+  box-shadow: inset 0 -1px 0 var(--line-100);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-stock-rail-part > h3 {
+  margin: 0 0 6px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-stock-rail-k {
+  display: block;
+  width: 100%;
+  height: 104px;
+}
+.kc-stock-rail-lack {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-stock-rail-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+.kc-stock-rail-facts + .kc-stock-rail-lack {
+  margin-top: 6px;
+}
+.kc-stock-rail-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kc-stock-rail-facts dt {
+  flex: none;
+  color: var(--ink-300);
+}
+.kc-stock-rail-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-stock-rail-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.kc-stock-rail-peers {
+  margin: 0 -12px;
+  padding: 0;
+  list-style: none;
+}
+.kc-stock-rail-peers button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 26px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  cursor: pointer;
+}
+.kc-stock-rail-peers button:hover {
+  background: var(--bg-300);
+}
+.kc-stock-rail-peers .kc-stock-rail-move {
+  margin-left: auto;
+}

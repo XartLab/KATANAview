@@ -1354,7 +1354,7 @@ test('ashare-tools-key-news', async ({ page }) => {
 
   // 口径收在 ⓘ 里。
   await pane.getByRole('button', { name: '口径' }).click()
-  await expect(page.getByText(/重点按规则判：来源标红、标题含监管或政策关键字.*涉及自选或持仓/)).toBeVisible()
+  await expect(page.getByText(/重点按规则判：来源标了重点、标题含监管或政策关键字.*涉及自选或持仓/)).toBeVisible()
   await page.keyboard.press('Escape')
 
   // 点条目上的品种：面板发出换品种（联动组跟着换）。

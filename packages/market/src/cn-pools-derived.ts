@@ -26,6 +26,7 @@
 // 没给、或哪个维度缺数，就不给总分（emotionScore 为空），不拿中性 50 充数。
 
 import type { DatasetCell, DatasetRow } from './wire/dataset'
+import { isLabelBoard } from './cn-label-boards'
 import { nextWindow, type LimitWindow } from './cn-limit-window'
 import { emotionScore, TSP_EMOTION_CONFIG, type EmotionConfig, type Metrics } from './emotion-score'
 
@@ -73,12 +74,6 @@ const STRONG_MOVE = 3
 const HIGH_VOLUME_RATIO = 1.5
 /** 主线取概念、行业各自涨幅最高的几个（TSP：concept_rank / industry_rank 的 leading[:3]）。 */
 const MAINLINE_TOP = 3
-/**
- * 东方财富的概念板块里有几个按「昨天涨停过」圈出来的板块（昨日涨停、昨日连板、昨日触板及其「含一字」版）：成分每天换，不是题材，
- * 天然排在涨幅榜前面。TSP 的概念来自同花顺，没有这几个；这里按名字开头的「昨日」剔掉，免得主线维度每天被它们占住。
- */
-const NOT_A_THEME = /^\u6628\u65e5/
-
 const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
 
 /**
@@ -118,8 +113,8 @@ export function cnMarketMetrics(market: CnMarket): Metrics {
       boards
         .flatMap((row) => {
           const change = numberOf(row.changePercent)
-          if (change === null || NOT_A_THEME.test(typeof row.name === 'string' ? row.name : '')) return []
-          return [{ change, members: (numberOf(row.rising) ?? 0) + (numberOf(row.falling) ?? 0) }]
+          if (change === null || (typeof row.name === 'string' && isLabelBoard(row.name))) return []
+          return [{ change, members: numberOf(row.members) ?? 0 }]
         })
         .sort((a, b) => b.change - a.change)
         .slice(0, MAINLINE_TOP),
