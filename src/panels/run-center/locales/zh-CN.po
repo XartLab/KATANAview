@@ -419,6 +419,14 @@ msgstr "仓位变了，没有发送。上面是现在的数量，看过再回答
 msgid "仓位变了，没有发送。上面是现在的数量，看过再确认。"
 msgstr "仓位变了，没有发送。上面是现在的数量，看过再确认。"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "仓位待核实"
+msgstr "仓位待核实"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "仓位方向一致"
+msgstr "仓位方向一致"
+
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "仓位还留着：{count} 个仓位没有在跑的策略管，止损不会再移动。"
 msgstr "仓位还留着：{count} 个仓位没有在跑的策略管，止损不会再移动。"
@@ -891,6 +899,10 @@ msgid "只在 A 股交易日跑（休市日跳过，不补）"
 msgstr "只在 A 股交易日跑（休市日跳过，不补）"
 
 #: src/panels/run-center/MonitorView.tsx
+msgid "只核对了这个实例自己的方向，数量没有核对"
+msgstr "只核对了这个实例自己的方向，数量没有核对"
+
+#: src/panels/run-center/MonitorView.tsx
 msgid "只看最近几条"
 msgstr "只看最近几条"
 
@@ -950,10 +962,6 @@ msgstr "同品种还有不归这个实例的仓位，停止不会动它："
 #: src/panels/run-center/MonitorView.tsx
 msgid "同步"
 msgstr "同步"
-
-#: src/panels/run-center/MonitorView.tsx
-msgid "同步待核实"
-msgstr "同步待核实"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "名称"
@@ -1370,10 +1378,6 @@ msgstr "已发撤单待确认"
 msgid "已发送"
 msgstr "已发送"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "已同步"
-msgstr "已同步"
-
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已实现"
 msgstr "已实现"
@@ -1686,6 +1690,10 @@ msgstr "当日亏损触线：目标仓位清零（有仓就发平仓单），锁
 #: src/panels/run-center/strategy/activity.ts
 msgid "待撤"
 msgstr "待撤"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "待核实"
+msgstr "待核实"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "快照过期，下面是最后一次读到的。"
@@ -2106,6 +2114,10 @@ msgstr "新建静默"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "方向"
 msgstr "方向"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "方向一致"
+msgstr "方向一致"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "无人值守任务"
@@ -3294,6 +3306,10 @@ msgstr "还没有触发过"
 #: src/panels/run-center/run-center-model.ts
 msgid "还没评估过 K 线"
 msgstr "还没评估过 K 线"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "这一帧里没有认到这个实例的策略，不能当作对得上"
+msgstr "这一帧里没有认到这个实例的策略，不能当作对得上"
 
 #: src/panels/run-center/RunLog.tsx
 msgid "这一轮 token"

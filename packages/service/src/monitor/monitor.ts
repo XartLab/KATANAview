@@ -21,7 +21,7 @@ import {
   type Dimensions,
   type HealthRegistry,
 } from './health.ts'
-import { checkSync, type InstanceSync } from './sync.ts'
+import { belongsTo, checkSync, type InstanceSync } from './sync.ts'
 
 /** 刷新一遍状态的间隔：服务的墙钟每 5 秒看一次（桥帧新不新要靠它发现「没有回音」）；起步值，待定（#1996）。 */
 export const REFRESH_MS = 5000
@@ -299,10 +299,16 @@ export function createMonitor(
           detail: sync.detail ?? '',
           key: syncKey,
         })
-      else if (sync?.state !== 'unsynced') events.resolve(syncKey)
+      // 只有真的对上了才解除；这一帧认不出策略不等于恢复。已经停了、名下也没仓的除外，它不会再有策略可对。
+      else if (
+        sync?.state === 'synced' ||
+        (instance.state === 'stopped' &&
+          !snapshot.positions.some((position) => belongsTo(instance, position) && Number(position.quantity) > 0))
+      )
+        events.resolve(syncKey)
       // 策略报的错：每个策略的错误数涨了几个就记几次（桥的 errors 是累积的列表，最多 100 条；变短当作清空重来）。
       for (const strategy of snapshot.strategies) {
-        if (!(strategy.strategyId.includes(instance.id) || instance.symbols.includes(strategy.instrumentId))) continue
+        if (!belongsTo(instance, strategy)) continue
         const key = `${instance.id}|${strategy.strategyId}`
         const known = errorsSeen.get(key)
         const count = strategy.errors.length
@@ -370,7 +376,7 @@ export function createMonitor(
         const line = budget ? String(budget.drawdownStop) : null
         const used = line !== null && drawdown !== null && Number(line) > 0 ? Number(drawdown) / Number(line) : null
         const positions = frame!.positions.filter(
-          (position) => instance.symbols.includes(position.instrumentId) && Number(position.quantity) > 0,
+          (position) => belongsTo(instance, position) && Number(position.quantity) > 0,
         )
         return {
           id: instance.id,
