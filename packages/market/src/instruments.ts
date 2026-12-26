@@ -97,6 +97,10 @@ export type Quote24h = {
    */
   limitUp?: number | null
   limitDown?: number | null
+  /** 数据源盖在这份行情上的时刻（毫秒）；不给就不写，不拿收到的时刻顶替。价没变只有它走了不另推一次。 */
+  quoteTime?: number
+  /** 数据源说停牌；没说就不写。 */
+  halted?: boolean
 }
 
 export type InstrumentRow = { instrument: Instrument; quote: Quote24h | null }

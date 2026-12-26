@@ -26,5 +26,6 @@ export type {
 } from './types.ts'
 export * from './engine-feed.ts'
 export * from './venue-reports.ts'
+export type { LimitUpApproval } from './limit-up-intake.ts'
 export { clientOrderIdOf } from './client-order-id.ts'
 export { PAPER_DEFAULTS } from './paper-defaults.ts'

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import type { TableRow } from './table-rows'
-import { themesBySymbol } from './theme-focus'
+import { themesBySymbol } from '@katanaview/market/cn-themes'
 
 // 「盘前盘中盘后」三格新画法的数（#3124，样子照用户认可的样例）：今天看什么、昨天涨停的今天怎样、盘后报头。只归并，不取数。
 
