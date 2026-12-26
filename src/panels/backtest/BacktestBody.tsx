@@ -21,6 +21,7 @@ import { usePanelHost } from '../kit/host'
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import { PanelState } from '../kit/PanelState'
 import { BACKTEST_SETTING, withCosts } from '../kit/order/backtest-setup'
+import { reportState } from '../kit/order/current-report'
 import { clearReportRequest, useReportRequest } from '../kit/order/report-request'
 import { setStrategyOptions, type StrategyRun } from '../kit/order/strategy-runs'
 import { focusChartTrade, useTradeFocus, useReviewedRuns } from '../kit/order/trade-focus'
@@ -28,6 +29,11 @@ import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { PanelAction, PanelContext } from '../kit/types'
 import { BacktestSetup } from './BacktestSetup'
 import { BeforeCompare } from './BeforeCompare'
+import { paramValues } from './before-model'
+import { keptRun } from './kept-model'
+import { keepRun, useKeptRuns } from './kept-store'
+import { KeptCompare } from './KeptCompare'
+import { useInputName } from './use-optimize-labels'
 import { BacktestSpanBar } from './BacktestSpanBar'
 import { checkLaunch, oldRule, tsmomScript } from './tsmom'
 import { LaunchBlockers } from './LaunchBlockers'
@@ -67,7 +73,7 @@ import '../../styles/backtest.css'
 
 // 回测面板（策略报告，M3 #1993）：图上加了策略脚本（声明里有 strategy），这里出那份策略在回放撮合上的报告。
 // #2997，KatanaUI StrategyReport 由平仓重算。逐 K 权益、基准、成交约束、跨标的和含未平的原始明细保留独立入口。
-type Tab = ReportTab | 'optimize'
+type Tab = ReportTab | 'optimize' | 'compare'
 export type ReportTab = 'closed' | 'overview' | 'hours' | 'constraints' | 'symbols' | 'trades' | 'interval'
 
 const tone = (value: number) => (value > 0 ? 'up' : value < 0 ? 'down' : undefined)
@@ -149,6 +155,8 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const lever = useCostLever(run ?? NO_RUN, tab !== 'optimize', saveCosts)
   const { report, grossEquity } = useCostedReport(run ?? NO_RUN, lever)
   const resolved = useResolvedSymbol(run?.symbol ?? null, chart?.id)
+  const kept = useKeptRuns()
+  const nameOf = useInputName()
   if (!run || setup) {
     if (!charts.length && panes.some((pane) => pane.widgets.some((item) => item.kind === 'chart')))
       return <PanelState title={t`请先切到图表标签，或将图表拆到旁边再回测`} />
@@ -180,9 +188,9 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
     <Segmented
       size="sm"
       label={t`报告页`}
-      value={tab === 'optimize' ? tab : shownTab === 'interval' ? 'trades' : shownTab}
+      value={tab === 'optimize' || tab === 'compare' ? tab : shownTab === 'interval' ? 'trades' : shownTab}
       onValue={(value) => setTab(value as Tab)}
-      options={[...pages, ['optimize', t`参数优化`]]}
+      options={[...pages, ['optimize', t`参数优化`], ['compare', kept.length > 0 ? t`对比 ${kept.length}` : t`对比`]]}
     />
   )
   const old = oldRule(chart && handoff ? (chartFrame(chart.config.settings) ?? 'D') : 'D')
@@ -192,6 +200,23 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       ? t`算波动率时，回测按 K 线周期年化（这个周期是 √${perYear}），旧引擎固定用 √365。这个周期上旧引擎会把波动算小约 ${times} 倍，仓位比回测大，最多到杠杆上限`
       : t`算波动率时，回测按 K 线周期年化，旧引擎固定用 √365。日线上两边一样，别的周期不一样`
   const title = reportTitle(run, (message) => i18n._(message))
+  const paramsOf = (entry: StrategyRun) => {
+    const on = charts.find((item) => item.id === entry.chartId)?.config.layers.find(({ id }) => id === entry.layerId)
+    return on
+      ? paramValues(on)
+          .map((item) => `${nameOf(item.title)} ${item.value}`)
+          .join(' · ')
+      : ''
+  }
+  const names = runs.map((entry) => reportTitle(entry, (message) => i18n._(message)))
+  // 重名的带上参数，参数也一样的带上序号，不然下拉里分不清。
+  const labels = runs.map((entry, at) =>
+    names.filter((name) => name === names[at]).length > 1
+      ? [names[at], paramsOf(entry), `#${at + 1}`].filter(Boolean).join(' · ')
+      : names[at]!,
+  )
+  const snapshot = chart && reportState(run, chart) === 'current' ? keptRun(run, title, paramsOf(run)) : null
+  const saved = snapshot !== null && kept.some(({ id }) => id === snapshot.id)
   return (
     <div className="kc-backtest" {...(tab === 'closed' && closedTradeActions(ctx.workspaceId, report))}>
       <CostKeeper run={run} />
@@ -200,7 +225,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           <Select
             label={t`哪个策略`}
             value={run.key}
-            options={runs.map((entry) => [entry.key, reportTitle(entry, (message) => i18n._(message))] as const)}
+            options={runs.map((entry, at) => [entry.key, labels[at]!] as const)}
             onValue={(key) => choose({ key, latest: newest!.key })}
           />
         )}
@@ -211,7 +236,16 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         )}
         <PriceBasisNote run={run} />
         <Button size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{t`回测参数`}</Button>
-        {tab !== 'optimize' && <ExportButton run={report} runs={reports} riskFree={riskFree} />}
+        {tab !== 'optimize' && (
+          <Button
+            size="sm"
+            disabled={!snapshot || saved}
+            onClick={() => snapshot && setFailure(keepRun(snapshot) ? null : t`浏览器存不下了，先在「对比」里删几份。`)}
+          >
+            {saved ? t`已存下` : t`存下来比`}
+          </Button>
+        )}
+        {tab !== 'optimize' && tab !== 'compare' && <ExportButton run={report} runs={reports} riskFree={riskFree} />}
         <Button size="sm" onClick={() => setSetup(true)}>{t`选择策略`}</Button>
         {/* 一直在，不能点就灰着，下面写明差什么。参数优化页上看的是别的参数，这时启动用的却是图上那组，容易弄错。 */}
         {host.openStrategyRun && (
@@ -257,8 +291,10 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       )}
       {chart && <BacktestSpanBar key={chart.id} run={run} chart={chart} />}
       {tab !== 'optimize' && <CostLine run={report} />}
-      {tab !== 'optimize' && layer && <BeforeCompare key={layer.id} run={report} layer={layer} onLayer={onChart} />}
-      {(tab === 'optimize' || shownTab !== 'overview' || report.status.kind !== 'done') && (
+      {tab !== 'optimize' && tab !== 'compare' && layer && (
+        <BeforeCompare key={layer.id} run={report} layer={layer} onLayer={onChart} />
+      )}
+      {(tab === 'optimize' || tab === 'compare' || shownTab !== 'overview' || report.status.kind !== 'done') && (
         <div className="kc-backtest-bar">{tabs}</div>
       )}
       {expanded && (
@@ -313,7 +349,10 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
               tick={resolved.state === 'ready' ? resolved.instrument.tickSize : undefined}
             />
           )}
+          instrument={resolved.state === 'ready' ? resolved.instrument : null}
         />
+      ) : tab === 'compare' ? (
+        <KeptCompare current={snapshot} />
       ) : (
         <RunView
           key={JSON.stringify([run.key, run.symbol, run.settingsKey])}

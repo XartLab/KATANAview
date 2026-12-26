@@ -50,6 +50,15 @@ const tuned = (combos: number[][], source = 'plot(close)') =>
   tuning({ combos, total: combos.length, rows: combos.map((_, index) => ({ index })) }, source)
 
 describe('从回测启动带走的凭据', () => {
+  it('笔数只数平了的，跟报告和优化表同一个数', () => {
+    const trades = [
+      { pnl: 1, commission: 0, open: false },
+      { pnl: 2, commission: 0, open: true },
+    ]
+    const held = { ...run, status: { kind: 'done', result: { trades, equity: [1000, 1003] } } } as never
+    expect(launchBacktest(held, settings, none)?.result.trades).toBe(1)
+  })
+
   it('记下结果、区间、数据和成本；存得进服务', () => {
     const backtest = launchBacktest(run, settings, none)
     expect(backtest).toMatchObject({

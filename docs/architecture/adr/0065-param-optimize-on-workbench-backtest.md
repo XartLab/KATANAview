@@ -59,6 +59,18 @@
 
 换品种、换脚本、删图层、关图，正在跑的优化停掉，结果连同存着的 K 线一起清。切走工作区、隐藏图层、改参数不清。
 
+### 3.3 换一段再验（2026-12-27）
+
+- 选中一组后，参数固定不动，在另一段历史上按同一份请求再跑一次，只换 K 线和对应的资金费历史。两段并排：收益率、平均每天、最大回撤、平仓笔数、每笔平均，加一行差多少。
+- 打开窗口以来挑参数用过的每一段都不能拿来验，样本外那三成看过了也算用过。默认用挨着的后面一段（MT5 的 Forward 用较新的数据），不够长就用前面一段，长度跟原段一样；也能自己选日期，重叠就写明并且不给跑。
+- 有一段的资金费算不了，两段都改成不算，写明。只扣一边就不是同一套成本。
+- 只写结果，不打分，不替人挑。同一段拿几组参数验过，写出组数。
+- 参照：[MT5 Forward](https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization#forward)（引自先前调研）、[StrategyQuant IS and OOS Degradation Score](https://strategyquant.com/codebase/is-and-oos-degradation-score/)、[MultiCharts Strategy Robustness](https://www.multicharts.com/trading-software/index.php?title=Strategy_Robustness)（页面 403，只看到搜索摘要）、[QuantConnect Out of Sample Period](https://www.quantconnect.com/docs/v2/cloud-platform/backtesting/results)。
+
+### 3.4 存下来比（2026-12-27）
+
+改脚本、改参数照旧更新图上那一层。想留住某一次就「存下来比」：读数、条件和抽稀过的净值曲线存在浏览器本地，最多 12 份；一次叠三份，品种、区间、成本、本金、离场规则不同的标出来。
+
 ### 4. 上限与取消
 
 2026-12-26 在 16 线程的机器上，拿 2 万根 K 线的均线交叉实测：

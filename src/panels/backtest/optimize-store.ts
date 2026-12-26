@@ -6,6 +6,7 @@ import type { PanelHost } from '../kit/host'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import { periodsPerYear } from './analysis-model'
 import type { Axis, Objective, Range } from './optimize-model'
+import type { Proof, UsedSpans } from './proof-model'
 
 // 参数优化的运行状态（#1105，决策记录 0065）：按图上的策略图层各存一份，切页签、应用参数后结果还在；是窗口里的运行状态，不存档。
 // 一次优化从头到尾用开始那一刻的行情与设置（request 是快照），中途来了新 K 线也不换，每组才可比。
@@ -42,6 +43,10 @@ export type OptimizeEntry = {
   tried: { key: string; count: number }
   /** 点选的那一组；null 是看最好的一组。 */
   picked: number | null
+  /** 拿一组固定参数换一段行情再验的结果；重新优化就清掉。 */
+  proof: Proof | null
+  /** 打开窗口以来，这份策略在这个品种上挑参数用过、验过哪几段。 */
+  used: { key: string } & UsedSpans
 }
 
 const EMPTY: OptimizeEntry = {
@@ -51,6 +56,8 @@ const EMPTY: OptimizeEntry = {
   probe: null,
   tried: { key: '', count: 0 },
   picked: null,
+  proof: null,
+  used: { key: '', spans: [], checked: [] },
 }
 
 let entries: ReadonlyMap<string, OptimizeEntry> = new Map()
@@ -103,7 +110,8 @@ export function followCharts(store: Charts) {
       subjects.delete(key)
       running.get(key)?.abort()
       running.delete(key)
-      updateOptimize(key, { job: null, picked: null })
+      optimizeEntry(key).proof?.abort.abort()
+      updateOptimize(key, { job: null, picked: null, proof: null })
     }
   })
 }
@@ -167,8 +175,14 @@ export async function startOptimize(
   const at = grid.findIndex(same)
   const combos = at < 0 ? [...grid, [...request.inputs]] : grid
   const basis = basisOf(run, request, riskFree)
+  const tried = triedKey(run)
+  const { used, proof } = optimizeEntry(key)
+  proof?.abort.abort()
+  const seen = used.key === tried ? used : { spans: [], checked: [] }
   updateOptimize(key, {
     picked: null,
+    proof: null,
+    used: { key: tried, checked: seen.checked, spans: [...seen.spans, { from: bars[0]!.time, to: bars.at(-1)!.time }] },
     job: {
       request,
       run,
@@ -186,7 +200,6 @@ export async function startOptimize(
       finishedAt: null,
     },
   })
-  const tried = triedKey(run)
   // K 线少的时候一秒能回来几百组：攒一下再更新，页面不跟着每组重画。
   let waiting: OptimizeRow[] = []
   let timer: ReturnType<typeof setTimeout> | undefined

@@ -116,6 +116,27 @@ describe('参数优化的接口', () => {
   )
 
   it(
+    '带上资金费、按仓位差收费（图上永续发的就是这样）：用回图上，净收益、回撤、笔数逐项相同',
+    async () => {
+      const funding = Array.from({ length: 33 }, (_, at) => [(at - 1) * 28_800_000, at % 2 ? 0.03 : -0.01])
+      const chart = { ...base, netRebalance: true, funding }
+      const reply = await post('/research/optimize', { ...chart, combos: [[5, 20]], stats })
+      const { whole } = lines(reply.body)[1]!
+      const single = JSON.parse((await post('/research/backtest', { ...chart, inputs: [5, 20] })).body)
+      const report = reportStats(single.trades, single.equity, 10_000)
+      expect(single.funding.kind).toBe('ok')
+      expect(single.funding.charges.length).toBeGreaterThan(0)
+      expect(whole).toMatchObject({
+        profit: report.finalEquity - 10_000,
+        maxDrawdown: report.maxDrawdown,
+        maxDrawdownRate: report.maxDrawdownPct,
+        trades: report.count,
+      })
+    },
+    COMPILE_TIMEOUT,
+  )
+
+  it(
     '样本内的读数不受样本外行情影响：换掉后三成 K 线，样本内一字不差',
     async () => {
       const bent = bars.map((bar, index) => (index < split ? bar : [bar[0]!, 1000, 1010, 990, 1000, 50]))

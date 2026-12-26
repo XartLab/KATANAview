@@ -48,7 +48,8 @@ export function launchBacktest(
       profitRate: profit / initialCapital,
       drawdown: Math.abs(stats.maxDrawdown),
       drawdownRate: Math.abs(stats.maxDrawdownPct),
-      trades: trades.length,
+      // 没平的不算，跟报告、优化表里的笔数同一个数法。
+      trades: stats.count,
     },
     tuning:
       tuned && bars[job.split]
