@@ -304,8 +304,9 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
         orderQuotes: (refs, onQuotes, onStatus) => {
           const resolved = resolve('quotes')
           const source = resolved.ok && resolved.provider.exchangeTimed ? route('quotes') : fallback()
-          if (!source.subscribeQuotes) throw unsupported('quotes')
-          return source.subscribeQuotes(refs, onQuotes, onStatus)
+          const subscribe = source.orderQuotes ?? source.subscribeQuotes
+          if (!subscribe) throw unsupported('quotes')
+          return subscribe(refs, onQuotes, onStatus)
         },
         query: async (dataset, params, signal) => {
           if (dataset === CN_SNAPSHOT.id) {

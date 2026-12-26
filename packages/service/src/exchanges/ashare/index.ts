@@ -844,6 +844,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         return directory
       },
       subscribeQuotes: quotes.subscribe,
+      orderQuotes: quotes.subscribeTicks,
       factors: async (symbol) =>
         (await factors.query({ symbol })).rows.map((row) => ({ time: Number(row.date), factor: Number(row.factor) })),
     }),
