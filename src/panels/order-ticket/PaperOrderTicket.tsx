@@ -5,7 +5,7 @@ import { iconButtonClass } from '../../ui/IconButton'
 import { OrderTicket, type OrderDraft } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useContext, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { dec, formatMoneyAmount, formatPrice, paperRatesFor, type Account, type Dec } from '@katanaview/ledger'
 import type { SessionPhase } from '@katanaview/market/rules'
 import type { TicketPrice } from '../kit/order/ticket-price'
@@ -85,16 +85,12 @@ export function PaperOrderTicket({
   const labels = paperTicketLabels()
   const { price: places } = useInstrumentPlaces()(instrument)
   const confirmAbove = useSelector(host.store, (s) => s.prefs.confirmAbove)
-  const version = useSelector(execution.store, (s) => s.version)
-  const quoteVersion = useSelector(execution.store, (s) => s.quoteVersion)
+  useSelector(execution.store, (s) => s.version)
+  useSelector(execution.store, (s) => s.quoteVersion)
   const summaries = useLedgerRead(readSummaries)
   const margin = spec.margin && account.paper?.market === 'crypto'
   const { setting } = useMarginSetting(execution, account.id, instrument, !!margin && trading.connected && !blocked)
-  const trigger = useMemo(
-    () => ({ version, quoteVersion, summaries, setting }),
-    [version, quoteVersion, summaries, setting],
-  )
-  const snapshot = useMarginAccount(execution, margin && trading.connected && !blocked ? account.id : null, trigger)
+  const snapshot = useMarginAccount(execution, margin && trading.connected && !blocked ? account.id : null)
   const liveOrders = useLedgerRead(readLiveOrders)
   const available = margin ? paperMarginAvailable(account, snapshot) : (summaries.get(account.id)?.balance ?? null)
   // A 股模拟盘：成交时机（#3044）。即时是 KatanaUI 的票据；次日开盘、今日收盘是集合竞价单（AuctionTicket）

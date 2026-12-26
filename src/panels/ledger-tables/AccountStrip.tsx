@@ -30,22 +30,17 @@ export function AccountStrip({ privacy }: { privacy: boolean }) {
   const state = useLedgerState()
   const ownQuote = useOwnQuote()
   const tradeAccount = useSelector(host.store, (state) => state.prefs.tradeAccount)
-  const version = useSelector(host.execution.store, (state) => state.version)
-  const quoteVersion = useSelector(host.execution.store, (state) => state.quoteVersion)
+  useSelector(host.execution.store, (state) => state.version)
   const choices = tradableAccounts(host, accounts)
   const account = pickTradeAccount(choices, tradeAccount)
   const accountId = account?.id ?? null
-  // 品种列表按内容记（换成字符串比）：数组每次是新的，直接当依赖会让实时价的订阅与重读跟着每次渲染换
+  // 品种列表按内容记（换成字符串比）：数组每次是新的，直接当依赖会让实时价的订阅跟着每次渲染换
   const instrumentKey = [
     ...new Set(positions.filter((row) => row.accountId === accountId).map((row) => row.instrument)),
   ].join('\n')
   const instruments = useMemo(() => (instrumentKey === '' ? [] : instrumentKey.split('\n')), [instrumentKey])
   const prices = usePrices(instruments)
-  const trigger = useMemo(
-    () => ({ version, quoteVersion, prices, summaries }),
-    [version, quoteVersion, prices, summaries],
-  )
-  const view = useMarginAccount(host.execution, accountId, trigger)
+  const view = useMarginAccount(host.execution, accountId)
   if (!account) return null
   const [row] = accountRows({
     accounts: [account],

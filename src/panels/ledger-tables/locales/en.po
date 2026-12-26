@@ -493,6 +493,10 @@ msgstr "Not reported by exchange"
 msgid "交易所确认收到"
 msgstr "Exchange acknowledged"
 
+#: src/panels/ledger-tables/position-risk.ts
+msgid "交易所账户的强平价由交易所算，成交后看仓位表"
+msgstr "The exchange works out the liquidation price for this account; see the Positions table after the fill"
+
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "交易账户"
 msgstr "Trading account"
@@ -1290,8 +1294,8 @@ msgid "导出整库…"
 msgstr "Export whole ledger…"
 
 #: src/panels/ledger-tables/position-risk.ts
-msgid "已到强平价"
-msgstr "At liquidation price"
+msgid "已到强平线"
+msgstr "At liquidation"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "已导入"
@@ -2028,6 +2032,10 @@ msgid "权益"
 msgstr "Equity"
 
 #: src/panels/ledger-tables/position-risk.ts
+msgid "权益已经不够维持保证金"
+msgstr "Equity no longer covers the maintenance margin"
+
+#: src/panels/ledger-tables/position-risk.ts
 msgid "极近强平"
 msgstr "Very close to liquidation"
 
@@ -2063,8 +2071,8 @@ msgid "模拟"
 msgstr "Simulated"
 
 #: src/panels/ledger-tables/position-risk.ts
-msgid "模拟盘到强平价不会自动平仓，只提示"
-msgstr "Paper accounts are not closed at the liquidation price; this is a warning only"
+msgid "模拟盘到强平线不会自动平仓，只提示"
+msgstr "Paper trading only warns: it does not close the position at liquidation"
 
 #: src/panels/ledger-tables/position-close.ts
 msgid "模拟盘账户没连上，现在不能下单"
@@ -2306,6 +2314,10 @@ msgstr "Spot left alone; close it on its own to sell"
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "现金"
 msgstr "Cash"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "由交易所算"
+msgstr "Set by exchange"
 
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "盈亏"
@@ -2691,6 +2703,14 @@ msgstr "+{body} ticks from average"
 #: src/panels/ledger-tables/position-protect.ts
 msgid "距均价 −{body} 跳"
 msgstr "−{body} ticks from average"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "距离按最新价 {mark} 算（行情没给标记价）"
+msgstr "Distance measured from the last price {mark} (no mark price in this feed)"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "距离按标记价 {mark} 算"
+msgstr "Distance measured from the mark price {mark}"
 
 #. placeholder {0}: ask.booked
 #. placeholder {1}: ask.ccy

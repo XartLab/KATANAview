@@ -766,6 +766,12 @@ msgstr "Type"
 msgid "缺 {names} 的合约规格，{count, plural, other {# 笔没法比}}"
 msgstr "no contract specs for {names}, {count, plural, one {# fill could not be compared} other {# fills could not be compared}}"
 
+#. placeholder {0}: formatMoneyAmount(details.marginFunds, account.currency)
+#. placeholder {1}: account.currency
+#: src/panels/accounts/AccountPanel.tsx
+msgid "能当保证金 {0} {1}：权益按市值算进了现货，但现货不当合约的保证金"
+msgstr "Usable as margin {0} {1}: equity counts spot at market value, but spot is not futures margin"
+
 #. placeholder {0}: run.added
 #: src/panels/accounts/fill-check.ts
 msgid "补上 {0, plural, other {# 笔}}"

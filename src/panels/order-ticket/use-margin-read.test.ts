@@ -5,11 +5,9 @@ import { estimateReader } from './use-margin-read'
 const estimate = {
   notional: '100',
   initialMargin: '10',
-  liquidationPrice: null,
-  liquidationReason: 'never' as const,
-  crossPeers: 0,
+  fees: [],
   availableBefore: '200',
-  availableAfter: '190',
+  after: null,
 }
 
 const slow = () => new Promise<typeof estimate>((resolve) => setTimeout(() => resolve(estimate), 900))

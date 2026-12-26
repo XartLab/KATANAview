@@ -1,118 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { createLedger, createMemoryPort, dec, type InstrumentInput, type Trade } from '@katanaview/ledger'
+import { dec, type Trade } from '@katanaview/ledger'
 import { why } from '@katanaview/ledger/testing'
-import { createGateway } from './gateway.ts'
 import { accountMargin, type AccountMarginIn, type MarginInstrumentIn } from './margin.ts'
 import type { MaintenanceBracket } from './margin-rules.ts'
-import { createFakeReplayPort } from './test-port.ts'
-import type { PaperFeed, RawPrint } from './types.ts'
+import { BTC, ETH, setupPaper as setup, SPOT } from './test-paper.ts'
 
 // 强平价对不对（#3255 同一轮）：拿「把价格推到那里，权益是不是正好掉到维持保证金」来核对，不拿另一条强平公式核对。
 // 另外核对：下单前的预估等于成交后仓位上的；模拟盘按品种和挂单 / 吃单收费，逐笔对到分。
-
-const BTC = 'BTCUSDT.P'
-const ETH = 'ETHUSDT.P'
-const SPOT = 'BTCUSDT.X'
-const TICK: Record<string, string> = { [BTC]: '0.1', [ETH]: '0.01', [SPOT]: '0.1' }
-const specOf = (ref: string): InstrumentInput | null =>
-  TICK[ref]
-    ? {
-        ref,
-        kind: ref === SPOT ? 'spot' : 'linear',
-        base: ref.slice(0, 3),
-        quote: 'USDT',
-        tickSize: TICK[ref],
-        contractSize: '1',
-        qtyStep: '0.001',
-      }
-    : null
-
-async function setup(cash = '1000000', input: Record<string, unknown> = {}, brackets?: readonly MaintenanceBracket[]) {
-  let now = Date.UTC(2026, 11, 27)
-  let id = 0
-  const tapes = new Map<string, Set<(prints: RawPrint[]) => void>>()
-  const feed: PaperFeed = {
-    now: () => now,
-    tape: (instrument, onPrints) => {
-      const set = tapes.get(instrument) ?? new Set()
-      tapes.set(instrument, set.add(onPrints))
-      return () => void set.delete(onPrints)
-    },
-  }
-  const ledger = createLedger({
-    open: () => Promise.resolve(createMemoryPort()),
-    now: () => now,
-    newId: () => `l${++id}`,
-  })
-  await ledger.ready
-  const memory = new Map<string, string>()
-  const gateway = createGateway({
-    ledger,
-    storage: { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) },
-    replay: createFakeReplayPort().port,
-    paper: {
-      feed,
-      rules: {
-        market: () => 'crypto',
-        ashare: () => {
-          throw new Error('没有 A 股')
-        },
-        sealed: () => null,
-      },
-    },
-    specFor: specOf,
-    newId: () => `g${++id}`,
-    wallNow: () => now,
-    riskPollMs: 0,
-    ...(brackets
-      ? { marginRulesFor: () => ({ maxLeverage: 125, defaultLeverage: 20, defaultMode: 'cross' as const, brackets }) }
-      : {}),
-  })
-  const opened = gateway.openPaperAccount({
-    name: '模拟',
-    market: 'crypto',
-    initialCash: cash,
-    slippageBps: '0',
-    ...input,
-  })
-  if (!opened.ok) throw new Error(why(opened))
-  const account = opened.id!
-  const print = (instrument: string, price: number, book: { bid?: number; ask?: number } = {}) => {
-    now += 1000
-    const raw: RawPrint = {
-      id: `p${now}`,
-      time: now,
-      price,
-      amount: 1e12,
-      side: 'unknown',
-      bid: book.bid ?? price,
-      ask: book.ask ?? price,
-    }
-    for (const listener of tapes.get(instrument) ?? []) listener([raw])
-  }
-  const request = (instrument: string, side: 'buy' | 'sell', qty: string, price?: string) => ({
-    account,
-    instrument,
-    side,
-    type: price ? ('limit' as const) : ('market' as const),
-    qty,
-    ...(price ? { price } : {}),
-  })
-  const place = (...args: Parameters<typeof request>) => {
-    const result = gateway.place(request(...args), 'ui')
-    if (!result.ok) throw new Error(why(result))
-  }
-  const margin = (instrument: string) =>
-    gateway.margin.account(account)!.positions.find((item) => item.ref === instrument)!
-  const estimate = (...args: Parameters<typeof request>) => {
-    const result = gateway.margin.estimate(request(...args))
-    if ('ok' in result) throw new Error(why(result))
-    return result
-  }
-  const trades = () => ledger.queryAll({ kind: 'trades' }) as Trade[]
-  return { gateway, ledger, account, print, place, margin, estimate, trades }
-}
 
 /** 把一个品种的价推到 price，按那一刻的权益和维持保证金看该不该强平。 */
 function breached(input: AccountMarginIn, ref: string, price: string): boolean {
@@ -198,9 +93,12 @@ describe('强平价和真的到线的那个价对得上', () => {
       liquidationPrice: null,
       liquidationReason: 'never',
     })
-    expect(env.estimate(BTC, 'buy', '0.01')).toMatchObject({ liquidationPrice: null, liquidationReason: 'never' })
+    expect((await env.estimate(BTC, 'buy', '0.01')).row).toMatchObject({
+      liquidationPrice: null,
+      liquidationReason: 'never',
+    })
     // 空头涨得到，但要涨到天上
-    expect(Number(env.estimate(BTC, 'sell', '0.03').liquidationPrice)).toBeGreaterThan(40_000_000)
+    expect(Number((await env.estimate(BTC, 'sell', '0.03')).row!.liquidationPrice)).toBeGreaterThan(40_000_000)
   })
 
   it('保证金率是权益 ÷ 维持保证金：全仓按整个账户，逐仓按本份', async () => {
@@ -247,8 +145,9 @@ describe('下单前的预估等于成交后仓位上的强平价（同一个成�
       ['sell', '1.2', 64200],
       ['sell', '0.1', 64600],
     ] as const) {
-      if (env.gateway.positions(env.account).length > 0) env.print(BTC, price)
-      const before = env.estimate(BTC, side, qty, String(price))
+      env.gateway.check(env.request(BTC, 'buy', '0.001', '1'))
+      env.print(BTC, price)
+      const before = (await env.estimate(BTC, side, qty)).row!
       env.place(BTC, side, qty)
       env.print(BTC, price)
       expect(before.liquidationPrice).not.toBeNull()
@@ -260,7 +159,7 @@ describe('下单前的预估等于成交后仓位上的强平价（同一个成�
     const env = await setup('8000')
     env.place(ETH, 'sell', '20')
     env.print(ETH, 2500)
-    const before = env.estimate(BTC, 'buy', '0.5', '64000')
+    const before = (await env.estimate(BTC, 'buy', '0.5', '64000')).row!
     env.place(BTC, 'buy', '0.5')
     env.print(BTC, 64000)
     near(before.liquidationPrice, env.margin(BTC).liquidationPrice, 0.1)
@@ -278,11 +177,12 @@ describe('下单前的预估等于成交后仓位上的强平价（同一个成�
       qty: '0.5',
       price: '64000',
     }
-    const picked = env.gateway.margin.estimate(order, { mode: 'isolated', leverage: 10 })
+    const picked = await env.gateway.margin.estimate(order, { mode: 'isolated', leverage: 10 })
     if ('ok' in picked) throw new Error(why(picked))
     // 逐仓 10 倍：64000 × 0.9 ÷ 0.996
-    near(picked.liquidationPrice, String((64000 * 0.9) / 0.996), 0.1)
-    expect(picked.initialMargin).toBe('3200')
+    const row = picked.after!.positions[0]!
+    near(row.liquidationPrice, String((64000 * 0.9) / 0.996), 0.1)
+    expect(row.initialMargin).toBe('3200')
     expect(env.gateway.margin.setting(env.account, BTC)).toMatchObject({ mode: 'cross', leverage: 20 })
   })
 })

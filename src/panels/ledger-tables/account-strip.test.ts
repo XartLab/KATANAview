@@ -9,6 +9,7 @@ const view = (over: Partial<AccountMarginView> = {}): AccountMarginView => ({
   currency: 'USDT',
   balance: '10000',
   equity: '9850',
+  marginFunds: '10000',
   crossMargin: '750',
   isolatedMargin: '0',
   reserved: '0',
@@ -34,6 +35,8 @@ describe('账户条', () => {
   it('保证金余量 = (权益 − 维持保证金) ÷ 权益；没有仓位是 100%', () => {
     expect(stripValues(view(), row).buffer).toBeCloseTo((9850 - 74.25) / 9850, 10)
     expect(stripValues(view({ maintenance: '0' }), { ...row, openPnl: '0' }).buffer).toBe(1)
+    // 花 5,000 买了现货：权益不变，能当保证金的只剩 5,000 − 150
+    expect(stripValues(view({ marginFunds: '5000' }), row).buffer).toBeCloseTo((4850 - 74.25) / 4850, 10)
   })
 
   it('读不到的项是 null，不拿别的数顶：没有读数、缺行情、权益不是正数', () => {
@@ -45,12 +48,12 @@ describe('账户条', () => {
       available: null,
       buffer: null,
     })
-    expect(stripValues(view({ maintenance: null }), { ...row, openPnl: null })).toMatchObject({
+    expect(stripValues(view({ maintenance: null, unrealized: null }), { ...row, openPnl: null })).toMatchObject({
       unrealized: null,
       equity: null,
       buffer: null,
     })
-    expect(stripValues(view(), { ...row, balance: '100', openPnl: '-150' }).buffer).toBeNull()
+    expect(stripValues(view({ marginFunds: '100' }), { ...row, balance: '100' }).buffer).toBeNull()
   })
 })
 

@@ -403,7 +403,6 @@ export function buildBook(input: BookInput, view: BookView, margins: MarginViews
           leg: leaf.leg,
           mode: leaf.mode,
           qty: leaf.qty,
-          last: leaf.last,
           pricePlaces: leaf.pricePlaces,
           margin: margins.get(leaf.account.id),
         })

@@ -493,6 +493,10 @@ msgstr "交易所没返回"
 msgid "交易所确认收到"
 msgstr "交易所确认收到"
 
+#: src/panels/ledger-tables/position-risk.ts
+msgid "交易所账户的强平价由交易所算，成交后看仓位表"
+msgstr "交易所账户的强平价由交易所算，成交后看仓位表"
+
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "交易账户"
 msgstr "交易账户"
@@ -1290,8 +1294,8 @@ msgid "导出整库…"
 msgstr "导出整库…"
 
 #: src/panels/ledger-tables/position-risk.ts
-msgid "已到强平价"
-msgstr "已到强平价"
+msgid "已到强平线"
+msgstr "已到强平线"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "已导入"
@@ -2028,6 +2032,10 @@ msgid "权益"
 msgstr "权益"
 
 #: src/panels/ledger-tables/position-risk.ts
+msgid "权益已经不够维持保证金"
+msgstr "权益已经不够维持保证金"
+
+#: src/panels/ledger-tables/position-risk.ts
 msgid "极近强平"
 msgstr "极近强平"
 
@@ -2063,8 +2071,8 @@ msgid "模拟"
 msgstr "模拟"
 
 #: src/panels/ledger-tables/position-risk.ts
-msgid "模拟盘到强平价不会自动平仓，只提示"
-msgstr "模拟盘到强平价不会自动平仓，只提示"
+msgid "模拟盘到强平线不会自动平仓，只提示"
+msgstr "模拟盘到强平线不会自动平仓，只提示"
 
 #: src/panels/ledger-tables/position-close.ts
 msgid "模拟盘账户没连上，现在不能下单"
@@ -2306,6 +2314,10 @@ msgstr "现货没动，要卖请单独平它"
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "现金"
 msgstr "现金"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "由交易所算"
+msgstr "由交易所算"
 
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "盈亏"
@@ -2691,6 +2703,14 @@ msgstr "距均价 +{body} 跳"
 #: src/panels/ledger-tables/position-protect.ts
 msgid "距均价 −{body} 跳"
 msgstr "距均价 −{body} 跳"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "距离按最新价 {mark} 算（行情没给标记价）"
+msgstr "距离按最新价 {mark} 算（行情没给标记价）"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "距离按标记价 {mark} 算"
+msgstr "距离按标记价 {mark} 算"
 
 #. placeholder {0}: ask.booked
 #. placeholder {1}: ask.ccy

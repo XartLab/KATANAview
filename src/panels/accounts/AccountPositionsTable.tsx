@@ -18,7 +18,6 @@ import { dec, formatSignedPercent } from '@katanaview/ledger'
 import { t } from '@lingui/core/macro'
 import { LiquidationDistance } from '../ledger-tables/LiquidationDistance'
 import {
-  LIQUIDATION_WARN_PCT,
   distanceHint,
   distanceText,
   leverageText,
@@ -74,7 +73,7 @@ export function AccountPositionsTable({
     return value === null || !Number.isFinite(value) ? null : formatSignedPercent(dec(String(value)))
   }
   // 放不下时按 priority 从大到小收起；有仓位快到强平价时，距离比浮盈先留下
-  const near = positions.some((row) => row.risk.level === 'warn' || row.risk.level === 'danger')
+  const near = positions.some((row) => row.risk.level !== 'none')
   const columns: GridColumn<AccountPosition>[] = [
     {
       id: 'symbol',
@@ -222,7 +221,9 @@ export function AccountPositionsTable({
       visible: Boolean(onClose || onSetTpsl),
     },
   ]
-  const totals = positionTotals(positions, LIQUIDATION_WARN_PCT)
+  const totals = positionTotals(positions, 0)
+  // 有几份快到强平线：按服务给的等级数，不用 KatanaUI 拿最新价另算的那个
+  const atRisk = positions.filter((row) => row.risk.level !== 'none').length
   // 窄栏放不下一行：一份仓位一张卡，强平价和距离不收进「更多列」里
   if (width !== null && width < CARD_WIDTH)
     return (
@@ -283,9 +284,9 @@ export function AccountPositionsTable({
               <span>
                 {labels.totals.margin} <span data-slot="positions-total-margin">{amount(totals.margin)}</span>
               </span>
-              {totals.atRisk > 0 && (
+              {atRisk > 0 && (
                 <span className="k-pos-foot-risk" data-slot="positions-at-risk">
-                  {labels.totals.atRisk(totals.atRisk)}
+                  {labels.totals.atRisk(atRisk)}
                 </span>
               )}
             </div>

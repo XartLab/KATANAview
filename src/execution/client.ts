@@ -18,7 +18,8 @@ import {
   type SpotSale,
   type LedgerWatchItem,
   type MarginChangeInput,
-  type MarginAccountResult as WireMarginAccountResult,
+  type AccountMarginView,
+  type MarginWatchItem,
   type MarginEstimateResult as WireMarginEstimateResult,
   type MarginSettingResult as WireMarginSettingResult,
   type OrderRequestInput,
@@ -77,7 +78,6 @@ export type RiskView = Translated<WireRiskView>
 export type RiskProbeResult = Translated<WireRiskProbeResult>
 export type MarginSettingResult = Translated<WireMarginSettingResult>
 export type MarginEstimateResult = Translated<WireMarginEstimateResult>
-export type MarginAccountResult = Translated<WireMarginAccountResult>
 export type LimitUpState = Translated<WireLimitUpState>
 export type LimitUpReviewResult = Translated<WireLimitUpReviewResult>
 export type LimitUpConfirmResult = Translated<WireLimitUpConfirmResult>
@@ -148,6 +148,8 @@ export type ExecutionState = {
   venues: TradingState['venues']
   /** 每个账户的风控读数（risk.watch）。 */
   risks: Record<string, RiskView>
+  /** 有人在看的账户的保证金快照（margin.watch）；null 是服务没有这个账户，没有这一键是还没收到、或断线了。 */
+  margins: Readonly<Record<string, AccountMarginView | null>>
 }
 
 const initial = (): ExecutionState => ({
@@ -170,6 +172,7 @@ const initial = (): ExecutionState => ({
   unsentStops: [],
   venues: [],
   risks: {},
+  margins: {},
 })
 
 export type ExecutionHints = {
@@ -226,7 +229,6 @@ type Written = Exclude<
   | 'risk.probe'
   | 'margin.setting'
   | 'margin.estimate'
-  | 'margin.account'
   | 'limitup.scan'
   | 'limitup.review'
 >
@@ -254,7 +256,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
 
   /** 一条一直开着的订阅：链路在就开，断了等回来再开；服务把它关了（拒绝、出错）就停在那里，等下次链路回来。 */
   function keepOpen(
-    op: 'trading.watch' | 'risk.watch' | 'ledger.watch' | 'account.quote.watch' | 'limitup.watch',
+    op: 'trading.watch' | 'risk.watch' | 'margin.watch' | 'ledger.watch' | 'account.quote.watch' | 'limitup.watch',
     params: () => unknown,
     onData: (items: unknown[]) => void,
     onDown: () => void,
@@ -533,6 +535,38 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       send('risk.probe', { account: accountId, limit }) as Promise<RiskProbeResult | ExecutionResult>,
   }
 
+  // 一个账户只订一条，谁都不看了才退。快照跟着价跳，只写 margins、不加 version，免得每一跳整个面板都重算
+  const marginStreams = new Map<string, { users: number; stream: Stream }>()
+  const setMargin = (accountId: string, view?: AccountMarginView | null) =>
+    store.setState((state) => {
+      const { [accountId]: _old, ...rest } = state.margins
+      return { ...state, margins: view === undefined ? rest : { ...rest, [accountId]: view } }
+    })
+  function watchMargin(accountId: string): () => void {
+    const entry = marginStreams.get(accountId) ?? {
+      users: 0,
+      stream: keepOpen(
+        'margin.watch',
+        () => ({ account: accountId }),
+        (items) => setMargin(accountId, (items as MarginWatchItem[]).at(-1)!.view),
+        // 断了：旧数不能当现在的看
+        () => setMargin(accountId),
+      ),
+    }
+    entry.users += 1
+    marginStreams.set(accountId, entry)
+    let left = false
+    return () => {
+      if (left) return
+      left = true
+      entry.users -= 1
+      if (entry.users > 0) return
+      entry.stream.stop()
+      marginStreams.delete(accountId)
+      setMargin(accountId)
+    }
+  }
+
   const margin = {
     setting: (accountId: string, instrument: string) =>
       send('margin.setting', { account: accountId, instrument }) as Promise<MarginSettingResult | ExecutionResult>,
@@ -541,8 +575,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       send('margin.estimate', { request: orderRequest, ...(draft ? { margin: draft } : {}) }) as Promise<
         MarginEstimateResult | ExecutionResult
       >,
-    account: (accountId: string) =>
-      send('margin.account', { account: accountId }) as Promise<MarginAccountResult | ExecutionResult>,
+    /** 开始看一个账户的快照：推来的在 store 的 margins 里。 */
+    watch: watchMargin,
   }
 
   /** 打板（#2453）：规则选票、写草稿、人确认才下，只进本机 A 股模拟账户。confirm 只由面板确认框里的按钮调。 */

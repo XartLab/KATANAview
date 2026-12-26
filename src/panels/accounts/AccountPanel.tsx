@@ -257,6 +257,11 @@ export function AccountPanel({
           {t`现金`} {formatMoneyAmount(bit.cash, account.currency)} {account.currency}
         </p>
       )}
+      {typeof details.marginFunds === 'string' && (
+        <p className="kc-lt-note" data-slot="account-margin-funds">
+          {t`能当保证金 ${formatMoneyAmount(details.marginFunds, account.currency)} ${account.currency}：权益按市值算进了现货，但现货不当合约的保证金`}
+        </p>
+      )}
     </>
   )
   const select = (value: string) => {

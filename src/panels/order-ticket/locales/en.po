@@ -590,7 +590,7 @@ msgstr "Turn on TP/SL and enter a stop loss to size by risk amount"
 msgid "开空"
 msgstr "Open short"
 
-#. placeholder {0}: read.estimate ? liquidationText(estimateLiquidation(read.estimate, setting.mode, pricePlaces)) : '—'
+#. placeholder {0}: read.estimate ? liquidationText(estimateLiquidation(read.estimate, instrument, pricePlaces)) : '—'
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "强平 {0}"
 msgstr "Liq. {0}"

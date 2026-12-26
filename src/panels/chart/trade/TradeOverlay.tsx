@@ -237,13 +237,7 @@ export function TradeOverlay({
   // 停在仓位线上写出的强平价与保证金：跟账户页、仓位簿同一份读数
   const lineRows = scope ? (heldRow ? [heldRow] : []) : readOnly
   const lineAccounts = accounts.filter((account) => lineRows.some((row) => row.accountId === account.id))
-  const lastPrice = (scope ? trading.last : null) ?? livePrices.get(symbol) ?? null
-  const margins = useMarginViews(
-    host.execution,
-    lineAccounts,
-    summaries,
-    `${lastPrice}|${host.ledger.store.get().version}`,
-  )
+  const margins = useMarginViews(host.execution, lineAccounts, summaries)
   const lineRisks = new Map(
     lineRows.map((row) => [
       scope || row === liveRow ? POSITION_LINE : readOnlyLineId(row),
@@ -254,7 +248,6 @@ export function TradeOverlay({
         leg: row.leg,
         mode: row.mode,
         qty: row.qty,
-        last: lastPrice,
         pricePlaces: places.price,
         margin: margins.get(row.accountId),
       }),

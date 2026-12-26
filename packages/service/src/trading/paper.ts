@@ -2,7 +2,7 @@
 // 模拟盘（#1108）在服务一侧的接线：实时行情（逐笔，没有逐笔的品种用实时行情的最新价合成）与 A 股规则。撮合在执行包（复用回放场所的 matching），
 // 这里不撮合、不碰台账，只回答三件事：现在几点（服务时钟）、品种这一刻成交在什么价、A 股规则判断要的情形（涨跌停、T+1 可卖、时段）。
 import type { PaperFeed, PaperRules, RawPrint } from '@katanaview/execution/venues'
-import { sellableOfTrades } from '@katanaview/ledger'
+import { isPerpRef, sellableOfTrades } from '@katanaview/ledger'
 import { limitPrices, localClock, nextAuction, rulesFor, settlementBasis } from '@katanaview/market/rules'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { sourceOf, toRaw, type ReplayScope } from './venues.ts'
@@ -38,6 +38,35 @@ export function createPaper(
     onFeedChange()
   }
 
+  /**
+   * 永续的标记价（强平按它算）：数据源的实时行情里有就带在逐笔上，断了就不带，仓位风险退回按最新价算并写明。
+   * 现在只有币安给（Quote24h.markPrice）；OKX 的行情里没有。
+   */
+  const withMark = (
+    instrument: string,
+    source: NonNullable<ReturnType<ReplayScope['resolve']>>,
+    subscribe: (markOf: () => { mark?: number }) => (() => void) | null | undefined,
+  ): (() => void) => {
+    let mark: number | undefined
+    const stopQuotes = isPerpRef(instrument)
+      ? source.subscribeQuotes?.(
+          [instrument],
+          (batch) => {
+            const next = batch.get(instrument)?.markPrice
+            if (next !== undefined && next > 0) mark = next
+          },
+          (up) => {
+            if (!up) mark = undefined
+          },
+        )
+      : undefined
+    const stop = subscribe(() => (mark === undefined ? {} : { mark }))
+    return () => {
+      stop?.()
+      stopQuotes?.()
+    }
+  }
+
   const feed: PaperFeed = {
     now: () => scope.clock.now(),
     tape: (instrument, onPrints) => {
@@ -46,9 +75,12 @@ export function createPaper(
       if (!source) return () => {}
       const onStatus = (up: boolean) => setDown(instrument, !up)
       if (ashareInstrument(instrument) === null && source.feed?.subscribeTrades)
-        return (
-          source.feed.subscribeTrades({ symbol: instrument }, (trades) => onPrints(trades.map(toRaw)), onStatus) ??
-          (() => {})
+        return withMark(instrument, source, (markOf) =>
+          source.feed!.subscribeTrades!(
+            { symbol: instrument },
+            (trades) => onPrints(trades.map((trade) => ({ ...toRaw(trade), ...markOf() }))),
+            onStatus,
+          ),
         )
       const subscribe = source.orderQuotes ?? source.subscribeQuotes
       if (!subscribe) return () => {}

@@ -80,6 +80,14 @@ describe('OKX 账户回报：数量换成基础币', () => {
     expect(books({ liquidationPrice: null, marginRatio: null, margin: null, leverage: null })).toMatchObject([
       { risk: { liquidationPrice: null, marginRatio: null, margin: null, leverage: null } },
     ])
+    // 强平距离按交易所自己的标记价算：100 对 99 差 1%，行情最新价 112 不参与
+    expect(books({ markPrice: 100, liquidationPrice: 99, marginRatio: 1.4 })).toMatchObject([
+      { risk: { mark: '100', distancePercent: '1', distanceGap: '1', level: 'danger' } },
+    ])
+    // 保证金率跌到 100%：就是到线了，没返回强平价也一样
+    expect(books({ markPrice: 100, liquidationPrice: null, marginRatio: 1 })).toMatchObject([
+      { risk: { distancePercent: '0', level: 'reached' } },
+    ])
   })
 
   it('现货数量本来就是基础币，不再乘面值；反向合约 张数 × 面值 ÷ 价格', () => {

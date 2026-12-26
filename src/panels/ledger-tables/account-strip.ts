@@ -5,9 +5,9 @@ import type { AccountMarginView } from '@katanaview/market/wire/trading'
 import type { AccountRow } from './ledger-view'
 
 // 台账面板顶上的账户条（照 TradingView 新版账户管理器的那一排，2026-12-17 截图）：浮动盈亏、已平盈亏、权益、占用保证金、可用资金、保证金余量。
-// 盈亏与余额跟账户表同一份（accountRows：台账的成交 + 界面的实时价，和仓位表的浮盈一致）；占用、可用、维持保证金是网关算的（margin.account，
+// 盈亏与余额跟账户表同一份（accountRows：台账的成交 + 界面的实时价，和仓位表的浮盈一致）；占用、可用、维持保证金是网关算的（margin.watch 推来的快照，
 // 跟下单前的保证金预估同一份），现货没有保证金，这几项按网关给的写。读不到的项是 null，界面写「—」，不拿别的数顶。
-// 权益 = 余额 + 浮动盈亏。保证金余量 = (权益 − 维持保证金) ÷ 权益：离强平还有多少（没有仓位是 100%）。TradingView 的 Margin buffer 口径帮助中心没写：待核对。
+// 权益 = 余额 + 浮动盈亏。保证金余量 = (能当保证金的权益 − 维持保证金) ÷ 能当保证金的权益（现货不算在内）：离强平还有多少（没有仓位是 100%）。TradingView 的 Margin buffer 口径帮助中心没写：待核对。
 
 export type StripValues = {
   unrealized: Dec | null
@@ -72,13 +72,18 @@ export function stripValues(
   const maintenance = read(view?.maintenance)
   const cross = read(view?.crossMargin)
   const isolated = read(view?.isolatedMargin)
+  const funds = read(view?.marginFunds)
+  const open = read(view?.unrealized)
+  // 花在现货上的钱不当保证金：余量按能当保证金的那部分算
+  const collateral = funds && open ? funds.plus(open) : equity
   return {
     unrealized,
     realized: read(row?.closedPnl),
     equity,
     margin: cross && isolated ? cross.plus(isolated) : null,
     available: read(view?.available),
-    buffer: equity && maintenance && equity.gt(0) ? equity.minus(maintenance).div(equity).toNumber() : null,
+    buffer:
+      collateral && maintenance && collateral.gt(0) ? collateral.minus(maintenance).div(collateral).toNumber() : null,
   }
 }
 

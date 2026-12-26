@@ -590,7 +590,7 @@ msgstr "开止盈止损、填止损才能按风险金额算数量"
 msgid "开空"
 msgstr "开空"
 
-#. placeholder {0}: read.estimate ? liquidationText(estimateLiquidation(read.estimate, setting.mode, pricePlaces)) : '—'
+#. placeholder {0}: read.estimate ? liquidationText(estimateLiquidation(read.estimate, instrument, pricePlaces)) : '—'
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "强平 {0}"
 msgstr "强平 {0}"

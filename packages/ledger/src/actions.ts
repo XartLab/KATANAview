@@ -167,6 +167,8 @@ export type OrderPatch = {
   queue?: number
   /** 见 Order.triggered。 */
   triggered?: true
+  /** 见 Order.crossing；null 是改了价、要重新定。 */
+  crossing?: boolean | null
   comment?: string
   /** 挂上父单（括号单的出场单、算法单的子单，#1992）：下单时子单先于父单的编号落台账，之后补上；只写一次。 */
   parentId?: string
@@ -572,6 +574,16 @@ function venueRiskFrom(value: unknown): VenuePositionRisk | null {
     if (number === null && raw !== null) return null
     out[key] = number
   }
+  for (const key of ['mark', 'distancePercent', 'distanceGap'] as const) {
+    const raw = value[key]
+    if (raw === undefined) continue
+    const number = typeof raw === 'string' ? normalize(raw) : null
+    if (number === null && raw !== null) return null
+    out[key] = number
+  }
+  const level = (['none', 'warn', 'danger', 'reached'] as const).find((item) => item === value.level)
+  if (value.level !== undefined && level === undefined) return null
+  if (level !== undefined) out.level = level
   return out
 }
 
@@ -1552,6 +1564,8 @@ function updateOrders(
       next.queue = patch.queue as number
     }
     if (patch.triggered === true) next.triggered = true
+    if (typeof patch.crossing === 'boolean') next.crossing = patch.crossing
+    else if (patch.crossing === null) delete next.crossing
     if (patch.lostStop !== undefined) {
       const why = optText(patch.lostStop, MAX_NOTE)
       if (why == null)

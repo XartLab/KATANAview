@@ -62,6 +62,10 @@ test('仓位表写出强平价：全仓小仓不会触发，逐仓跟预估一�
     await expect(row).toContainText('强平距离')
     await expect(row).toContainText(/极近强平\s*\d+\.\d+% · /)
     await expect.poll(() => clipped(row)).toEqual([])
+    // 底栏的时钟整个露在设置钮左边
+    const clock = (await page.locator('.kc-desk-time time').boundingBox())!
+    const settings = (await page.getByRole('button', { name: '交易栏设置' }).boundingBox())!
+    expect(clock.x + clock.width).toBeLessThanOrEqual(settings.x)
   })
 })
 

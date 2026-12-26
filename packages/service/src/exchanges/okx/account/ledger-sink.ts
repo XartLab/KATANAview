@@ -13,7 +13,7 @@ import type {
   VenueIncrement,
   VenueSnapshot,
 } from '@katanaview/execution'
-import { canon, dec, type ReconcileGap, type VenuePosition } from '@katanaview/ledger'
+import { canon, dec, liquidationDistance, type ReconcileGap, type VenuePosition } from '@katanaview/ledger'
 import type { AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
 import { baseAmount, type OkxMeta } from '../mapping.ts'
 import type { ConnectionEnv } from './credentials.ts'
@@ -167,6 +167,8 @@ export function reportedPositions(
     }
     const qty = decimalOf(position.side === 'long' ? size : -size)
     const avgPrice = position.avgPrice === null ? null : decimalOf(position.avgPrice)
+    const mark = reported(position.markPrice)
+    const liquidationPrice = reported(position.liquidationPrice)
     if (size !== 0)
       books.push({
         instrument: position.ref,
@@ -175,10 +177,18 @@ export function reportedPositions(
         qty,
         avgPrice,
         risk: {
-          liquidationPrice: reported(position.liquidationPrice),
+          liquidationPrice,
           marginRatio: reported(position.marginRatio),
           margin: reported(position.margin),
           leverage: reported(position.leverage),
+          mark,
+          // 强平价、标记价、保证金率出自同一条回报：距离在这里算好，界面照写
+          ...liquidationDistance({
+            long: size > 0,
+            mark,
+            liquidationPrice,
+            reached: position.marginRatio !== null && position.marginRatio !== undefined && position.marginRatio <= 1,
+          }),
         },
       })
     // 同一个合约的全仓、逐仓是两份，台账只记净数

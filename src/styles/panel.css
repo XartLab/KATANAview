@@ -5398,7 +5398,8 @@ button.kc-object-name:hover {
 .kc-liq[data-risk='warn'] {
   color: var(--k-status-warn-foreground);
 }
-.kc-liq[data-risk='danger'] {
+.kc-liq[data-risk='danger'],
+.kc-liq[data-risk='reached'] {
   color: var(--k-status-danger-foreground);
   font-weight: 700;
 }

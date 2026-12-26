@@ -63,7 +63,6 @@ export function accountDetails(
         kind: undefined,
         leg: 'net',
         qty: p.qty,
-        last: null,
         pricePlaces: null,
       }),
     }))
@@ -72,6 +71,7 @@ export function accountDetails(
       orders: [],
       estimated: false,
       cashEquity: null,
+      marginFunds: null,
       equity: {
         equity: numberOrMissing(bit.equityUsd),
         available: numberOrMissing(bit.available),
@@ -122,7 +122,6 @@ export function accountDetails(
       leg: p.leg,
       mode: p.mode,
       qty: p.qty,
-      last: p.last,
       pricePlaces: p.pricePlaces,
       // 记过资金、还没读到的是 undefined（写「读取中」），没记过资金的是 null
       margin: margin ?? (marginAccountId(account, summary) === null ? null : undefined),
@@ -198,6 +197,8 @@ export function accountDetails(
     // 现金账户（A 股模拟盘）没有保证金：不标「保证金估算」，权益读数换成现金账户的几项（cashEquity）
     estimated: margin !== null && cash === null,
     cashEquity: cash,
+    /** 花在现货上的钱不能当保证金：能当保证金的跟权益不是同一个数时单独写出来（照 OKX 合约模式）。没有现货是 null。 */
+    marginFunds: cash === null && margin && margin.marginFunds !== margin.balance ? margin.marginFunds : null,
     equity: {
       equity: cash ? cash.equity : numberOrMissing(venue?.equity ?? margin?.equity),
       available: cash ? cash.available : numberOrMissing(venue?.available ?? margin?.available),

@@ -198,7 +198,6 @@ export type EstopResult =
 export type RiskProbeResult = { ok: true; status: RiskLimitStatus } | Rejected
 export type MarginSettingResult = { ok: true; setting: MarginSettingView | null } | Rejected
 export type MarginEstimateResult = { ok: true; estimate: MarginEstimate } | Rejected
-export type MarginAccountResult = { ok: true; account: AccountMarginView | null } | Rejected
 
 // ---- 参数 ----
 
@@ -530,7 +529,6 @@ export const TRADING_OPS = {
       .strict(),
   },
   // 账户的保证金读数（余额、权益、占用、可用、维持保证金）：台账面板顶上的账户条读；没有场所的账户（手工、导入）回 null。
-  'margin.account': { kind: 'request', roles: UI, params: z.object({ account }).strict() },
   'ledger.annotate': {
     kind: 'request',
     roles: UI,
@@ -588,6 +586,7 @@ export const TRADING_OPS = {
   },
   'trading.watch': { kind: 'stream', roles: UI, params: z.object({}).strict() },
   'risk.watch': { kind: 'stream', roles: UI, params: z.object({}).strict() },
+  'margin.watch': { kind: 'stream', roles: UI, params: z.object({ account }).strict() },
   'account.quote.watch': {
     kind: 'stream',
     roles: UI,
@@ -722,18 +721,20 @@ export type MarginSettingView = {
   brackets: readonly MaintenanceBracketView[]
 }
 
-/** 强平价为什么没有：never 价格跌到 0 也不到线；noPrice 有仓位缺最新价；noFunds 账户没记过资金。 */
-export type LiquidationReasonName = 'never' | 'noPrice' | 'noFunds'
+/** 强平价的说明：never 价格跌到 0 也不到线；reached 权益已经不够维持保证金；noPrice 有仓位缺现价；noFunds 账户没记过资金。 */
+export type LiquidationReasonName = 'never' | 'reached' | 'noPrice' | 'noFunds'
 
-/** 下单前的保证金预估。 */
+/** 离强平线多近：10% 以内 warn、5% 以内 danger、reached 已经到了。 */
+export type LiquidationLevelName = 'none' | 'warn' | 'danger' | 'reached'
+
+/** 下单前的保证金预估：服务在账户副本上真撮合一遍，after 是成交以后的整份快照。 */
 export type MarginEstimate = {
   notional: string
   initialMargin: string
+  fees: { currency: string; amount: string }[]
   availableBefore: string | null
-  availableAfter: string | null
-  liquidationPrice: string | null
-  liquidationReason: LiquidationReasonName | null
-  crossPeers: number
+  /** 交易所账户是 null：它的强平由交易所算。 */
+  after: AccountMarginView | null
 }
 
 /** 账户的保证金读数；金额是账户币种的十进制串，算不出（缺最新价、没记过资金）是 null。 */
@@ -741,7 +742,10 @@ export type AccountMarginView = {
   accountId: string
   currency: string
   balance: string | null
+  /** 余额加全部仓位的浮动盈亏，现货按市值算在内。 */
   equity: string | null
+  /** 当保证金用的钱：余额减去花在现货上的（别的币不当保证金，照 OKX 合约模式）。 */
+  marginFunds: string | null
   crossMargin: string | null
   isolatedMargin: string | null
   reserved: string | null
@@ -765,6 +769,12 @@ export type AccountPositionMargin = {
   maintenanceMargin: string | null
   liquidationPrice: string | null
   liquidationReason: LiquidationReasonName | null
+  /** mark 是标记价还是最新价（行情里没有标记价）。 */
+  markSource: 'mark' | 'last' | null
+  /** 离强平价还有百分之几（"8.21"）、差多少钱；到了或过了是 0。 */
+  distancePercent: string | null
+  distanceGap: string | null
+  level: LiquidationLevelName
   /** 能动用的权益 ÷ 维持保证金，1 就是 100%，跌到 1 到强平线（同 OKX mgnRatio）。 */
   marginRatio: string | null
   /** 同账户还有几个别的全仓仓位；大于 0 时强平价按它们价格不变算。 */
@@ -823,6 +833,9 @@ export type TradingWatchItem =
 
 /** risk.watch 推的元素：一个账户的风控读数（限额、使用度、越限锁、待生效的放宽、触发历史），由服务算好。 */
 export type RiskWatchItem = { account: string; view: RiskView }
+
+/** margin.watch 推的元素：这个账户整份保证金快照，任何一个仓位的价、成交、余额变了就重推一份；没有这个账户是 null。 */
+export type MarginWatchItem = { account: string; view: AccountMarginView | null }
 
 /** account.quote.watch 推的元素：[品种, 账户自己的最新价]；回放账户只给回放到的最新价，没有是 null。 */
 export type QuoteWatchItem = [instrument: string, price: string | null]

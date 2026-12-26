@@ -21,6 +21,10 @@ const row = (over: Partial<AccountPositionMargin> = {}): AccountPositionMargin =
   ref: REF,
   qty: '0.5',
   mark: '64000',
+  markSource: 'last',
+  distancePercent: '8',
+  distanceGap: '5120',
+  level: 'warn',
   mode: 'cross',
   leverage: 20,
   notional: '32000',
@@ -39,7 +43,6 @@ const of = (over: Partial<Parameters<typeof positionRisk>[0]> = {}, item: Partia
     kind: 'linear',
     leg: 'net',
     qty: '0.5',
-    last: '64000',
     pricePlaces: 1,
     margin: { positions: [row(item)] } as unknown as AccountMarginView,
     ...over,
@@ -53,21 +56,44 @@ describe('仓位的强平价、距离、保证金写成什么字', () => {
       '8.00% · 5,120.0',
       '接近强平',
     ])
-    expect(riskWord(of({}, { liquidationPrice: '61440' }).level)).toBe('极近强平')
-    expect(riskWord(of({}, { liquidationPrice: '50000' }).level)).toBeNull()
+    expect(riskWord(of({}, { level: 'danger' }).level)).toBe('极近强平')
+    expect(riskWord(of({}, { level: 'none' }).level)).toBeNull()
     expect([marginText(near), leverageText(near), ratioText(near)]).toEqual(['1,600.00', '全仓 20x', '1250%'])
   })
 
-  it('空头的强平价在上面；已经越过写「已到强平价」，不写负数', () => {
-    expect(distanceText(of({ qty: '-0.5' }, { liquidationPrice: '70400' }))).toBe('10.00% · 6,400.0')
-    const past = of({ last: '58000' })
-    expect([distanceText(past), past.level]).toEqual(['已到强平价', 'danger'])
+  it('距离和等级照服务给的写，界面不拿别的价再算；到了写「已到强平线」，绝不写「不会触发」', () => {
+    expect(
+      distanceText(of({ qty: '-0.5' }, { liquidationPrice: '70400', distancePercent: '10', distanceGap: '6400' })),
+    ).toBe('10.00% · 6,400.0')
+    const over = {
+      distancePercent: '0',
+      distanceGap: '0',
+      level: 'reached' as const,
+      liquidationReason: 'reached' as const,
+    }
+    for (const past of [of({}, over), of({}, { ...over, liquidationPrice: null })]) {
+      expect([distanceText(past), past.level, riskWord(past.level)]).toEqual(['已到强平线', 'reached', null])
+      expect(liquidationHint(past)).toContain('权益已经不够维持保证金')
+    }
+    expect(liquidationText(of({}, { ...over, liquidationPrice: null }))).toBe('已到强平线')
+  })
+
+  it('写明距离按标记价还是最新价算', () => {
+    expect(liquidationHint(of())).toContain('按最新价 64,000.0 算（行情没给标记价）')
+    expect(liquidationHint(of({}, { markSource: 'mark' }))).toContain('按标记价 64,000.0 算')
   })
 
   it('不会触发、远得没边：不写假的近数', () => {
-    const never = of({}, { liquidationPrice: null, liquidationReason: 'never' })
+    const never = of(
+      {},
+      { liquidationPrice: null, liquidationReason: 'never', distancePercent: null, distanceGap: null, level: 'none' },
+    )
     expect([liquidationText(never), distanceText(never), riskWord(never.level)]).toEqual(['不会触发', '不会触发', null])
-    expect(distanceText(of({ qty: '-0.01' }, { liquidationPrice: '99000000' }))).toBe('>999%')
+    expect(
+      distanceText(
+        of({ qty: '-0.01' }, { liquidationPrice: '99000000', distancePercent: '154587.5', distanceGap: '98936000' }),
+      ),
+    ).toBe('>999%')
   })
 
   it('全仓另有仓位要写明其他仓位价格不变', () => {
@@ -95,7 +121,16 @@ describe('仓位的强平价、距离、保证金写成什么字', () => {
         venue: { positions: [{ instrument: REF, leg: 'net', mode: 'isolated', qty: '0.5', avgPrice: '64000', risk }] },
       }) as unknown as Account
     const reported = of({
-      account: venue({ liquidationPrice: '61000', marginRatio: '9.8', margin: '1601', leverage: '20' }),
+      account: venue({
+        liquidationPrice: '61000',
+        marginRatio: '9.8',
+        margin: '1601',
+        leverage: '20',
+        mark: '64000',
+        distancePercent: '4.6875',
+        distanceGap: '3000',
+        level: 'danger',
+      }),
       mode: 'isolated',
     })
     expect([liquidationText(reported), marginText(reported), leverageText(reported), ratioText(reported)]).toEqual([
@@ -104,15 +139,17 @@ describe('仓位的强平价、距离、保证金写成什么字', () => {
       '逐仓 20x',
       '980.0%',
     ])
+    expect([distanceText(reported), riskWord(reported.level)]).toEqual(['4.69% · 3,000.0', '极近强平'])
+    expect(liquidationHint(reported)).toContain('按标记价 64,000.0 算')
     expect(liquidationText(of({ account: venue(), mode: 'isolated' }))).toBe('交易所没返回')
     // 全仓、逐仓各一份：不拿另一份的数
     expect(liquidationText(of({ account: venue(), mode: 'cross' }))).toBe('交易所没返回')
   })
 
   it('几份仓位取离强平最近的那份', () => {
-    const far = of({}, { liquidationPrice: '30000' })
+    const far = of({}, { liquidationPrice: '30000', distancePercent: '53.1', distanceGap: '34000' })
     const near = of()
-    const never = of({}, { liquidationPrice: null, liquidationReason: 'never' })
+    const never = of({}, { liquidationPrice: null, liquidationReason: 'never', distancePercent: null })
     expect(nearestRisk([never, far, near, null])).toBe(near)
     expect(nearestRisk([null])).toBeNull()
   })

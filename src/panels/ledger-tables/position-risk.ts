@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 一份仓位的强平价、强平距离、占用保证金、杠杆、保证金率（#3255 同一轮）：账户页、仓位簿、图上仓位线的悬停、运行中心都从这里取数与文字。
-// 界面不算强平价：模拟盘和回放账户读服务端的 margin.account（网关按整个账户算），交易所账户读交易所自己报的数（台账 account.venue.positions[].risk）。
+// 界面不算强平价，也不算距离：模拟盘和回放账户读服务推来的保证金快照（margin.watch，网关按整个账户算），交易所账户读台账里交易所报的数（account.venue.positions[].risk，距离由服务按同一条回报里的标记价算好）。
 // 列的排法照 OKX 永续持仓栏：标记价 → 强平价 →（我们加的强平距离）→ 浮盈 → 保证金 → 维持保证金率。
-import { liquidationDistance, liquidationRisk, type LiquidationRisk } from '@katana-ui/react/blocks'
-import type { AccountMarginView, MarginEstimate } from '@katanaview/market/wire/trading'
+import type {
+  AccountMarginView,
+  AccountPositionMargin,
+  LiquidationLevelName,
+  MarginEstimate,
+} from '@katanaview/market/wire/trading'
 import {
-  canon,
   dec,
   formatMoneyAmount,
   formatPrice,
@@ -16,10 +19,7 @@ import {
 } from '@katanaview/ledger'
 import { t } from '@lingui/core/macro'
 
-/** 离强平不到 10% 提示、不到 5% 警示：沿用 KatanaUI PositionsTable 的默认值（liquidationWarnPct = 10，警示是它的一半）。 */
-export const LIQUIDATION_WARN_PCT = 10
-
-/** 能读 margin.account 的账户：本机的模拟、回放账户，且记过资金；交易所账户读交易所报的。 */
+/** 有保证金快照（margin.watch）的账户：本机的模拟、回放账户，且记过资金；交易所账户读交易所报的。 */
 export function marginAccountId(account?: Account, summary?: AccountSummary) {
   if (!account || account.venue) return null
   // 网关创建、恢复回放账户时用 external 绑定回放会话，资金仍在本机。
@@ -30,7 +30,18 @@ export function marginAccountId(account?: Account, summary?: AccountSummary) {
 }
 
 /** 强平价为什么没有。 */
-type Missing = 'spot' | 'never' | 'noPrice' | 'noFunds' | 'reading' | 'venue' | 'engine' | 'account' | 'flat'
+type Missing =
+  | 'spot'
+  | 'never'
+  | 'reached'
+  | 'noPrice'
+  | 'noFunds'
+  | 'reading'
+  | 'venue'
+  | 'venueEstimate'
+  | 'engine'
+  | 'account'
+  | 'flat'
 
 export type PositionRisk = {
   long: boolean
@@ -41,11 +52,14 @@ export type PositionRisk = {
   mode: 'cross' | 'isolated' | null
   liquidationPrice: string | null
   why: Missing | null
-  /** 离强平价还有百分之几；已经过了是 0；没有强平价是 null。 */
+  /** 离强平价还有百分之几，服务算好的；到了或过了是 0；没有强平价是 null。 */
   percent: number | null
-  /** 现价与强平价的差（正数）。 */
+  /** 差多少钱（正数）。 */
   gap: string | null
-  level: LiquidationRisk
+  level: LiquidationLevelName
+  /** 距离按哪个价算的。 */
+  mark: string | null
+  markSource: 'mark' | 'last' | null
   margin: string | null
   leverage: string | null
   /** 维持保证金率，1 是 100%，跌到 1 开始强平。 */
@@ -63,9 +77,8 @@ type PositionOf = {
   mode?: 'cross' | 'isolated'
   /** 有符号数量。 */
   qty: string
-  last: string | null
   pricePlaces: number | null
-  /** 模拟、回放账户的 margin.account；还没读到是 undefined。 */
+  /** 模拟、回放账户的保证金快照；还没收到是 undefined。 */
   margin?: AccountMarginView | null
 }
 
@@ -80,6 +93,8 @@ const EMPTY: PositionRisk = {
   percent: null,
   gap: null,
   level: 'none',
+  mark: null,
+  markSource: null,
   margin: null,
   leverage: null,
   ratio: null,
@@ -88,19 +103,34 @@ const EMPTY: PositionRisk = {
 /** 策略引擎的仓位：引擎的快照没有强平价和保证金（wire/engine.ts 的 positions），照实写没报。 */
 export const ENGINE_RISK: PositionRisk = { ...EMPTY, why: 'engine' }
 
-/** 下单前的预估（margin.estimate）写成同一套字。 */
-export const estimateLiquidation = (
-  estimate: Pick<MarginEstimate, 'liquidationPrice' | 'liquidationReason' | 'crossPeers'>,
-  mode: 'cross' | 'isolated',
-  pricePlaces: number | null,
-): PositionRisk => ({
-  ...EMPTY,
-  mode,
-  pricePlaces,
-  liquidationPrice: estimate.liquidationPrice,
-  why: estimate.liquidationPrice === null ? (estimate.liquidationReason ?? 'flat') : null,
-  peers: mode === 'cross' ? estimate.crossPeers : 0,
+/** 服务快照里的一行，照写。 */
+const fromRow = (base: PositionRisk, row: AccountPositionMargin): PositionRisk => ({
+  ...base,
+  mode: row.mode,
+  liquidationPrice: row.liquidationPrice,
+  why: row.liquidationPrice === null ? (row.liquidationReason ?? 'noPrice') : null,
+  percent: row.distancePercent === null ? null : Number(row.distancePercent),
+  gap: row.distanceGap,
+  level: row.level,
+  mark: row.mark,
+  markSource: row.markSource,
+  margin: row.initialMargin,
+  leverage: String(row.leverage),
+  ratio: row.marginRatio,
+  peers: row.mode === 'cross' ? row.crossPeers : 0,
 })
+
+/** 下单前的预估（margin.estimate 的 after）：成交以后这个品种的那一行，跟仓位表同一套字。 */
+export function estimateLiquidation(
+  estimate: Pick<MarginEstimate, 'after'>,
+  instrument: string,
+  pricePlaces: number | null,
+): PositionRisk {
+  const base = { ...EMPTY, pricePlaces }
+  if (estimate.after === null) return { ...base, why: 'venueEstimate' }
+  const row = estimate.after.positions.find((item) => item.ref === instrument)
+  return row ? fromRow({ ...base, long: dec(row.qty).isPositive() }, row) : { ...base, why: 'flat' }
+}
 
 export function positionRisk(at: PositionOf): PositionRisk {
   const base: PositionRisk = {
@@ -120,51 +150,25 @@ export function positionRisk(at: PositionOf): PositionRisk {
         row.instrument === at.instrument && row.leg === at.leg && (at.mode === undefined || row.mode === at.mode),
     )
     const risk = reported?.risk
-    return measured(
-      {
-        ...base,
-        mode: reported?.mode ?? base.mode,
-        liquidationPrice: risk?.liquidationPrice ?? null,
-        why: risk?.liquidationPrice ? null : 'venue',
-        margin: risk?.margin ?? null,
-        leverage: risk?.leverage ?? null,
-        ratio: risk?.marginRatio ?? null,
-      },
-      at.last,
-    )
+    return {
+      ...base,
+      mode: reported?.mode ?? base.mode,
+      liquidationPrice: risk?.liquidationPrice ?? null,
+      why: risk?.liquidationPrice ? null : risk?.level === 'reached' ? 'reached' : 'venue',
+      percent: risk?.distancePercent == null ? null : Number(risk.distancePercent),
+      gap: risk?.distanceGap ?? null,
+      level: risk?.level ?? 'none',
+      mark: risk?.mark ?? null,
+      markSource: risk?.mark == null ? null : 'mark',
+      margin: risk?.margin ?? null,
+      leverage: risk?.leverage ?? null,
+      ratio: risk?.marginRatio ?? null,
+    }
   }
   if (at.account && !['paper', 'replay', 'sim'].includes(at.account.source)) return { ...base, why: 'account' }
   if (at.margin === undefined) return { ...base, why: 'reading' }
   const row = at.margin?.positions.find((item) => item.ref === at.instrument)
-  if (!row) return { ...base, why: at.margin ? 'account' : 'noFunds' }
-  return measured(
-    {
-      ...base,
-      mode: row.mode,
-      liquidationPrice: row.liquidationPrice,
-      why: row.liquidationPrice === null ? (row.liquidationReason ?? 'noPrice') : null,
-      margin: row.initialMargin,
-      leverage: String(row.leverage),
-      ratio: row.marginRatio,
-      peers: row.mode === 'cross' ? row.crossPeers : 0,
-    },
-    at.last ?? row.mark,
-  )
-}
-
-function measured(risk: PositionRisk, last: string | null): PositionRisk {
-  if (risk.liquidationPrice === null || last === null) return risk
-  const percent = liquidationDistance(risk.long ? 'long' : 'short', Number(last), Number(risk.liquidationPrice))
-  if (percent === null) return risk
-  const gap = dec(last)
-    .minus(dec(risk.liquidationPrice))
-    .times(risk.long ? 1 : -1)
-  return {
-    ...risk,
-    percent: Math.max(0, percent),
-    gap: canon(gap.isNegative() ? dec('0') : gap),
-    level: liquidationRisk(percent, LIQUIDATION_WARN_PCT),
-  }
+  return row ? fromRow(base, row) : { ...base, why: at.margin ? 'account' : 'noFunds' }
 }
 
 /** 几份仓位里离强平最近的一份；一份有强平价的都没有时取第一份（写它的原因）。 */
@@ -190,6 +194,10 @@ export function liquidationText(risk: PositionRisk): string {
       return t`不适用`
     case 'never':
       return t`不会触发`
+    case 'reached':
+      return t`已到强平线`
+    case 'venueEstimate':
+      return t`由交易所算`
     case 'noPrice':
       return t`缺现价`
     case 'noFunds':
@@ -216,6 +224,8 @@ export function liquidationHint(risk: PositionRisk): string {
       return risk.peers > 0
         ? t`按现在的资金，其他仓位价格不变时，这个价格跌到 0 也够维持保证金`
         : t`按现在的资金，价格跌到 0 也够维持保证金`
+    case 'venueEstimate':
+      return t`交易所账户的强平价由交易所算，成交后看仓位表`
     case 'noPrice':
       return t`有仓位还没有最新价，强平价算不出；行情到了就有`
     case 'noFunds':
@@ -239,20 +249,25 @@ export function liquidationHint(risk: PositionRisk): string {
         : t`全仓：按整个账户的钱算`,
     t`维持保证金率跌到 100% 就到强平线`,
   ]
+  if (risk.level === 'reached') parts.unshift(t`权益已经不够维持保证金`)
+  if (risk.mark !== null) {
+    const mark = formatPrice(risk.mark, risk.pricePlaces)
+    parts.push(risk.markSource === 'mark' ? t`距离按标记价 ${mark} 算` : t`距离按最新价 ${mark} 算（行情没给标记价）`)
+  }
   return parts.join(t`；`)
 }
 
 /** 到强平还有多远：「8.21% · 5,254.3」；超过 999% 只写大于号，价差照写在悬停里。 */
 export function distanceText(risk: PositionRisk): string {
+  if (risk.level === 'reached') return t`已到强平线`
   if (risk.percent === null || risk.gap === null)
     return risk.why === 'spot' || risk.why === 'never' ? liquidationText(risk) : '—'
-  if (risk.percent === 0) return t`已到强平价`
   if (risk.percent > 999) return '>999%'
   return `${risk.percent.toFixed(2)}% · ${formatPrice(risk.gap, risk.pricePlaces)}`
 }
 
-/** 近的时候写出来的字；不近是 null。 */
-export function riskWord(level: LiquidationRisk): string | null {
+/** 近的时候前面加写的字；不近、或已经到了（距离那格自己写「已到强平线」）是 null。 */
+export function riskWord(level: LiquidationLevelName): string | null {
   return level === 'danger' ? t`极近强平` : level === 'warn' ? t`接近强平` : null
 }
 
@@ -282,6 +297,6 @@ export const ratioHint = (risk: PositionRisk): string =>
 
 /** 强平距离的说明：近了补一句本机模拟盘不会真的强平（撮合里没有强平这一步），免得人以为会自动平掉。 */
 export const distanceHint = (risk: PositionRisk): string =>
-  riskWord(risk.level) && risk.paper
-    ? [liquidationHint(risk), t`模拟盘到强平价不会自动平仓，只提示`].join(t`；`)
+  risk.level !== 'none' && risk.paper
+    ? [liquidationHint(risk), t`模拟盘到强平线不会自动平仓，只提示`].join(t`；`)
     : liquidationHint(risk)

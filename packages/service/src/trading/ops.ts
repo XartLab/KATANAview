@@ -43,12 +43,12 @@ import { type RelaxRules } from '@katanaview/market/wire/engine-budget'
 import {
   roleAllows,
   type LedgerWatchItem,
-  type MarginAccountResult,
   type MarginEstimateResult,
   type MarginSettingResult,
   type RiskProbeResult,
   type RiskResult,
   type RiskView,
+  type MarginWatchItem,
   type RiskWatchItem,
   type CloseBook,
   type EstopOrder,
@@ -2103,19 +2103,11 @@ export function createTrading(options: TradingOptions): Trading {
       }
       return answer
     }
-    if (op === 'margin.account') {
-      const { account } = rawParams as TradingOpParams<'margin.account'>
-      const answer: MarginAccountResult | TradingResult = unavailable() ?? {
-        ok: true,
-        account: gate().margin.account(account),
-      }
-      return answer
-    }
     if (op === 'margin.estimate') {
       const down = unavailable()
       if (down) return down
       const { request, margin } = rawParams as TradingOpParams<'margin.estimate'>
-      const estimate = gate().margin.estimate(request, margin)
+      const estimate = await gate().margin.estimate(request, margin)
       const answer: MarginEstimateResult | TradingResult = 'ok' in estimate ? estimate : { ok: true, estimate }
       return answer
     }
@@ -2181,6 +2173,8 @@ export function createTrading(options: TradingOptions): Trading {
         return watchTrading(call)
       case 'risk.watch':
         return watchRisk(call)
+      case 'margin.watch':
+        return watchMargin(params.account as string, call)
       case 'account.quote.watch':
         return watchQuotes(params.account as string, params.instruments as string[], call)
       case 'limitup.watch':
@@ -2297,6 +2291,21 @@ export function createTrading(options: TradingOptions): Trading {
     push()
     listeners.add(push)
     return () => void listeners.delete(push)
+  }
+
+  /** 快照由网关算、由网关定什么时候推；网关还在启动时等它好了再接上。 */
+  function watchMargin(account: string, call: TradingStreamCall): () => void {
+    let stop: (() => void) | null = null
+    const attach = () => {
+      if (stop || !gateway || store.status().state !== 'ok') return
+      stop = gateway.margin.watch(account, (view) => call.data([{ account, view } satisfies MarginWatchItem]))
+    }
+    attach()
+    listeners.add(attach)
+    return () => {
+      listeners.delete(attach)
+      stop?.()
+    }
   }
 
   function watchQuotes(account: string, instruments: string[], call: TradingStreamCall): () => void {

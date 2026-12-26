@@ -267,6 +267,7 @@ describe('账户面板的单账户投影', () => {
       currency: btc.currency,
       balance: '8000',
       equity: '8005',
+      marginFunds: '8000',
       crossMargin: '12',
       isolatedMargin: '0',
       reserved: '11',
@@ -291,6 +292,12 @@ describe('账户面板的单账户投影', () => {
     expect(view.positions[0].margin).toBeNull()
     expect(accountDetails(input, btc, summary, { ...snapshot, accountId: 'other' }).estimated).toBe(false)
     expect(accountDetails(input, btc, summary, { ...snapshot, currency: 'CNY' }).estimated).toBe(false)
+    // 权益按市值算进现货，能当保证金的是另一个数：两个分开给
+    expect(view.marginFunds).toBeNull()
+    expect(accountDetails(input, btc, summary, { ...snapshot, equity: '8105', marginFunds: '5000' })).toMatchObject({
+      equity: { equity: 8105 },
+      marginFunds: '5000',
+    })
     const detail = accountDetails(input, btc, summary, {
       ...snapshot,
       positions: [
@@ -298,6 +305,10 @@ describe('账户面板的单账户投影', () => {
           ref: BTC_PERP.ref,
           qty: '1',
           mark: '125',
+          markSource: 'last',
+          distancePercent: null,
+          distanceGap: null,
+          level: 'none',
           mode: 'cross',
           leverage: 10,
           notional: '125',

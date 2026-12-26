@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { dec, formatSignedPercent, type Side } from '@katanaview/ledger'
 import type { MarginEstimate, MarginSettingView } from '@katanaview/market/wire/trading'
 import type { ExecutionClient, OrderRequest } from '../../execution/client'
-import { estimateLiquidation, liquidationHint, liquidationText } from '../ledger-tables/position-risk'
+import { distanceText, estimateLiquidation, liquidationHint, liquidationText } from '../ledger-tables/position-risk'
 import type { readPaperFields } from './use-paper-chart'
 import { useMarginEstimate } from './use-margin-read'
 
@@ -76,14 +76,15 @@ export function LiquidationAfter({
   if (!fields) return null
   const cell = (side: Side, estimate: MarginEstimate | null) => {
     if (!estimate) return <dd data-side={side}>—</dd>
-    const risk = estimateLiquidation(estimate, setting.mode, places)
+    const risk = estimateLiquidation(estimate, instrument, places)
+    // 多仓的强平价在现价下面、空仓在上面
     const away =
-      estimate.liquidationPrice !== null && last !== null && Number(last) > 0
-        ? dec(estimate.liquidationPrice).div(dec(last)).minus(1).times(100)
+      risk.liquidationPrice !== null && risk.percent !== null && risk.level !== 'reached'
+        ? dec(String(risk.percent)).times(risk.long ? -1 : 1)
         : null
     return (
       <dd data-side={side} title={liquidationHint(risk)}>
-        {liquidationText(risk)}
+        {risk.level === 'reached' ? distanceText(risk) : liquidationText(risk)}
         {away && <small> {away.abs().gt(999) ? '>999%' : formatSignedPercent(away)}</small>}
       </dd>
     )

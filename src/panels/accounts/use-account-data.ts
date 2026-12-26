@@ -38,11 +38,7 @@ export function useAccountData(selectedId: unknown, list: boolean, privacy: bool
   )
   const current = showList || privacy ? undefined : account
   const summary = current && summaries.get(current.id)
-  const trigger = useMemo(
-    () => ({ summary, prices: input.prices, ownQuote: input.ownQuote }),
-    [summary, input.prices, input.ownQuote],
-  )
-  const snapshot = useMarginAccount(host.execution, marginAccountId(current, summary), trigger)
+  const snapshot = useMarginAccount(host.execution, marginAccountId(current, summary))
   const engineAccount = current?.external?.provider === 'engine'
   const engineState = useSyncExternalStore(
     engineAccount ? engineStore.subscribe : noSubscribe,

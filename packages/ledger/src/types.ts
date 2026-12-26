@@ -163,6 +163,14 @@ export type VenuePositionRisk = {
   /** 占用保证金：全仓是 imr，逐仓是这个仓位自己的 margin。 */
   margin: string | null
   leverage: string | null
+  /**
+   * 交易所同一条回报里的标记价，和服务按它算好的强平距离（到强平价还有百分之几、差多少钱、算不算近）。界面只显示，不拿别处的最新价再算。
+   * 可选字段、不升格式版本：以前同步的没有。
+   */
+  mark?: string | null
+  distancePercent?: string | null
+  distanceGap?: string | null
+  level?: 'none' | 'warn' | 'danger' | 'reached'
 }
 export type VenueMeta = {
   link: 'connected' | 'disconnected'
@@ -348,6 +356,11 @@ export type Order = Meta & {
   queue?: number
   /** 回放、模拟盘的委托已经触发、还没成交完：接回来不用再等触发价。可选字段、不升格式版本。 */
   triggered?: true
+  /**
+   * 回放、模拟盘的限价单：true 是提交（或改价）时已经越过对手价、还没吃完，按市场价成交、收吃单费；false 是挂着；
+   * 没有是还没定（按 K 线估算的等下一根开盘价，旧单也没有）。可选字段、不升格式版本。
+   */
+  crossing?: boolean
   endedAt: number | null
   exchangeOrderId: string | null
   comment: string

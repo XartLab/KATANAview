@@ -247,6 +247,8 @@ export type VenueRestoreIn = VenueOrderIn & {
   queue?: number
   /** 已经触发过、还没成交完。 */
   triggered?: true
+  /** 限价单是吃单还是挂着，提交（或改价）时定的（见 Order.crossing）；没有是还没定。 */
+  crossing?: boolean
   /** 接回时判断不了是不是只减仓（顶层的单，找不到下单意图）：false。接回的调用方据此不接、撤掉（#3047 评审）。 */
   reduceOnlyKnown?: boolean
 }
@@ -287,6 +289,8 @@ export type VenueOrderChange = {
   queue?: number
   /** 触发了、还没成交完。 */
   triggered?: true
+  /** 限价单现在是吃单还是挂着（见 Order.crossing）；null 是改了价、还没定。回放、模拟盘的限价单才有。 */
+  crossing?: boolean | null
   /** 场所把这张单顺延了一次（#3044）：原因，记进委托的过程（deferred）。 */
   deferred?: string
 }
@@ -306,6 +310,9 @@ export type VenueUpdate = {
   /** 我们发的撤单成了，又查过一次：交易所说这些单确实撤掉了，没有触发、一点没成交。 */
   cancelConfirmed?: string[]
 }
+
+/** 场所手上一个品种现在的价：最新价、最近一笔带的买一卖一与标记价；没有的是 null。 */
+export type MarketNow = { last: string; bid: string | null; ask: string | null; mark: string | null }
 
 export type AccountVenueConfig = {
   /** 市价单与止损单成交价上加的跳数（买加卖减），第一版默认 0。 */
@@ -498,6 +505,10 @@ export type Venue = {
   watch: (account: Account, instrument: string) => void
   /** 最新价（来自回放到的逐笔）；还没收到逐笔就是 null，不猜。 */
   lastPrice: (account: Account, instrument: string) => string | null
+  /** 手上现在的价（回放、模拟盘给）：标记价有就给，仓位风险先用标记价；交易所场所的 lastPrice 已经是标记价，不给这个。 */
+  marketNow?: (account: Account, instrument: string) => MarketNow | null
+  /** 有品种的价变了（这一批成交已经报过以后才通知）；返回取消订阅函数。 */
+  onPrice?: (listener: (instrument: string) => void) => () => void
   /**
    * 到达价用的行情快照（#1992）：每一种价各带自己的数据时间戳（收到的时刻，毫秒）；没有的是 null。
    * 与 lastPrice 分开：lastPrice 是风控与保证金估算用的参考价（交易所场所可以是标记价），到达价要如实说是哪一种价。

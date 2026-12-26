@@ -766,6 +766,12 @@ msgstr "类型"
 msgid "缺 {names} 的合约规格，{count, plural, other {# 笔没法比}}"
 msgstr "缺 {names} 的合约规格，{count, plural, other {# 笔没法比}}"
 
+#. placeholder {0}: formatMoneyAmount(details.marginFunds, account.currency)
+#. placeholder {1}: account.currency
+#: src/panels/accounts/AccountPanel.tsx
+msgid "能当保证金 {0} {1}：权益按市值算进了现货，但现货不当合约的保证金"
+msgstr "能当保证金 {0} {1}：权益按市值算进了现货，但现货不当合约的保证金"
+
 #. placeholder {0}: run.added
 #: src/panels/accounts/fill-check.ts
 msgid "补上 {0, plural, other {# 笔}}"

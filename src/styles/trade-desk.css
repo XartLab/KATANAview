@@ -158,6 +158,20 @@
   }
 }
 
+/* 窄到放不下一行时收起延迟、区间不占固定宽度，时钟不被钉在右边的设置钮盖住。 */
+@media (width < 560px) {
+  .kc-trade-scenes {
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+  }
+  .kc-desk-time span {
+    display: none;
+  }
+  .kc-desk-range:not(:empty) {
+    min-width: 0;
+  }
+}
+
 .kc-dock-board .kc-trade-desk .kc-pane-slot .kc-widget-tabs {
   flex-shrink: 0;
   max-width: 72%;

@@ -119,7 +119,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   const replayId = host.execution.replayAccount()?.id ?? null
   const view = bookView(ctx.settings.view)
   const summaries = useLedgerRead(readSummaries)
-  const margins = useMarginViews(host.execution, input.accounts, summaries, input)
+  const margins = useMarginViews(host.execution, input.accounts, summaries)
   const tree = useMemo(() => buildBook(input, view, margins), [input, view, margins])
 
   // 展开状态只记用户点过的分组，换视角就清空（默认值跟着视角走）。由视角推导的状态在渲染时调整。
