@@ -194,6 +194,9 @@ const num = z.string().max(64).transform(plainDecimal)
 const optionalNum = num.nullable()
 const ms = z.number().int().nonnegative()
 const name = z.string().max(128)
+// 给人看的话超长就截断：一个字段过长不能让整帧解析失败、整个面板没数据。标识符照旧按上限拒收。
+const prose = (max: number) =>
+  z.string().transform((value) => (value.length > max ? `${value.slice(0, max - 1)}…` : value))
 
 const orderSchema = z
   .object({
@@ -384,7 +387,7 @@ const instanceSchema = z
     fills_today: z.number().int().nonnegative().nullable().default(null),
     pnl_today: optionalNum.default(null),
     // 引擎对这个实例状态的一句说明（k-atana#3772：停止发了、挂单还没撤干净时写原因）；界面原样显示。
-    note: z.string().max(2000).nullable().optional(),
+    note: prose(2000).nullable().optional(),
     // 本实例自己持仓的浮盈（k-atana#3782）："0" 空仓，null 没价；旧引擎不带。
     unrealized: optionalNum.optional(),
     price_ts: ms.nullable().optional(),
@@ -393,7 +396,7 @@ const instanceSchema = z
       .array(
         z.object({
           code: name,
-          message: z.string().max(2000),
+          message: prose(2000),
           param: name.nullable(),
           shortfall: name.nullable(),
           currency: name.optional(),
@@ -638,8 +641,8 @@ export const enginePreviewFrameSchema = z
     type: z.literal('preview'),
     id: name.nullable().optional(),
     ok: z.boolean(),
-    message: z.string().max(2000).optional(),
-    reason: z.string().max(2000).optional(),
+    message: prose(2000).optional(),
+    reason: prose(2000).optional(),
     currency: name.optional(),
     equity: optionalNum.optional(),
     price: num.optional(),
@@ -654,7 +657,7 @@ export const enginePreviewFrameSchema = z
         stop_distance: optionalNum,
         max_loss: optionalNum,
         exceeds_max_notional: z.boolean(),
-        no_order_reason: z.string().max(2000).nullable(),
+        no_order_reason: prose(2000).nullable(),
       })
       .nullable()
       .optional(),

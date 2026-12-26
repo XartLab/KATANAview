@@ -857,6 +857,21 @@ describe('实例上限与启动预估的帧', () => {
     expect(snapshot.engine).not.toHaveProperty('realMoney')
   })
 
+  it('引擎给人看的话超长就截断，整帧照样收下', () => {
+    const long = '长'.repeat(5000)
+    const base = frame()
+    const [instance] = base.instances
+    const snapshot = engineSnapshotSchema.parse({
+      ...base,
+      instances: [{ ...instance, note: long, setup_missing: [{ ...instance.setup_missing[0], message: long }] }],
+    })
+    const cut = `${'长'.repeat(1999)}…`
+    expect(snapshot.instances[0]).toMatchObject({ note: cut, setupMissing: [{ message: cut }] })
+    expect(
+      enginePreviewFrameSchema.parse({ v: 2, type: 'preview', ok: false, message: long, reason: long }),
+    ).toMatchObject({ message: cut, preview: { reason: cut } })
+  })
+
   it('回执认实例上限的三条指令与 loosens；预估 ok=false 只带原因', () => {
     for (const cmd of ['instance.limits', 'instance.limits.confirm', 'instance.limits.cancel'])
       expect(engineAckSchema.safeParse({ v: 2, type: 'ack', cmd, id: 'a', ok: true }).success).toBe(true)
