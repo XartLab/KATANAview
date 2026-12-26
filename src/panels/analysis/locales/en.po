@@ -2117,6 +2117,11 @@ msgstr "Some data is not provided"
 msgid "重写"
 msgstr ""
 
+#: src/panels/analysis/FreshnessTool.tsx
+#: src/panels/analysis/panel-fetch.ts
+msgid "重新取数"
+msgstr "Reload data"
+
 #: src/panels/analysis/BoardTile.tsx
 #: src/panels/analysis/WebPageFrame.tsx
 msgid "重试"
