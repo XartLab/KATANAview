@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import { focusThemes, prevTiers, recapSeries, recapSpans } from './desk-model'
+
+/** 北京时间 2026-12-25 几点几分。 */
+const at = (clock: string) => Date.parse(`2026-12-25T${clock}+08:00`)
+
+describe('「盘前盘中盘后」照样例加的三格（#3124）', () => {
+  it('今天看什么：每个题材放连板最高的两只，一样高取封得早的；成交只加取到的，一只都没有就是没有', () => {
+    const reasons = [
+      { symbol: 'A', name: '甲', reasons: '芯片+算力', firstSealedAt: at('10:00:00'), streakLabel: '首板' },
+      { symbol: 'B', name: '乙', reasons: '芯片', firstSealedAt: at('09:40:00'), streakLabel: '首板' },
+      { symbol: 'C', name: '丙', reasons: '芯片', firstSealedAt: at('14:00:00'), streakLabel: '3连板' },
+    ]
+    const ladder = [
+      { symbol: 'C', tier: 3, amount: 5 },
+      { symbol: 'A', tier: 1, amount: 2 },
+    ]
+    const [chip, compute, gone] = focusThemes(
+      [{ theme: '芯片', count: 3 }, { theme: '算力', count: 1 }, { theme: '白酒' }],
+      reasons,
+      ladder,
+      8,
+    )
+    expect(chip).toMatchObject({ count: 3, why: '芯片', amount: 7 })
+    expect(chip.stocks.map((stock) => stock.name)).toEqual(['丙', '乙'])
+    expect(compute.stocks.map((stock) => stock.name)).toEqual(['甲'])
+    expect(gone).toMatchObject({ count: 0, amount: null, stocks: [] })
+    expect(focusThemes([{ theme: '芯片' }, { theme: '算力' }], reasons, ladder, 1)).toHaveLength(1)
+  })
+
+  it('昨天涨停的：按昨天几板分档，高的在前；档里涨得多的在前，没取到涨跌的排最后；题材认不出写行业', () => {
+    const tiers = prevTiers(
+      [
+        { symbol: 'A', name: '甲', prevStreak: 1, changePercent: -0.02, industry: '银行' },
+        { symbol: 'B', name: '乙', prevStreak: 1, changePercent: null },
+        { symbol: 'C', name: '丙', prevStreak: 1, changePercent: 0.1 },
+        { symbol: 'D', name: '丁', prevStreak: 4, changePercent: 0 },
+      ],
+      [{ symbol: 'C', reasons: '芯片+算力' }],
+    )
+    expect(tiers.map((tier) => [tier.boards, tier.stocks.map((stock) => stock.name).join('')])).toEqual([
+      [4, '丁'],
+      [1, '丙甲乙'],
+    ])
+    expect(tiers[1].stocks.map((stock) => stock.topic)).toEqual(['芯片', '银行', ''])
+  })
+
+  it('盘后五段：竞价就封住的单算一段，没有首封时刻的不算进哪一段', () => {
+    const spans = recapSpans(
+      [
+        { symbol: 'A', reasons: '芯片', firstSealedAt: at('09:25:00') },
+        { symbol: 'B', reasons: '芯片+算力', firstSealedAt: at('09:45:00') },
+        { symbol: 'C', reasons: '芯片', firstSealedAt: at('09:50:00') },
+        { symbol: 'D', reasons: '算力', firstSealedAt: at('10:30:00') },
+        { symbol: 'E', reasons: '算力', firstSealedAt: at('13:30:00') },
+        { symbol: 'F', reasons: '算力', firstSealedAt: at('14:50:00') },
+        { symbol: 'G', reasons: '算力' },
+      ],
+      1,
+    )
+    expect(spans.map((span) => [span.key, span.count])).toEqual([
+      ['auction', 1],
+      ['open', 2],
+      ['morning', 1],
+      ['afternoon', 1],
+      ['close', 1],
+    ])
+    expect(spans[1].themes).toEqual([{ name: '芯片', count: 2 }])
+  })
+
+  it('近几天的小柱从早到晚，最后一根是看的那天；看往日时不带进后来的日子', () => {
+    const history = [
+      { date: '2026-12-26', limitUp: 99 },
+      { date: '2026-12-24', limitUp: 62 },
+      { date: '2026-12-23', limitUp: null },
+    ]
+    expect(recapSeries(history, { date: '2026-12-25', limitUp: 24 }, 'limitUp')).toEqual([null, 62, 24])
+  })
+})

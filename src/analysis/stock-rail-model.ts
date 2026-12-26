@@ -69,6 +69,18 @@ export function sealFacts(symbol: string, pools: readonly Source[]): SealFacts |
   return before ? { ...EMPTY, state: 'missed', streak: numberOf(before.prevStreak) } : { ...EMPTY, state: 'none' }
 }
 
+/** 没点过票时股票栏放哪只：那天板数最高的，一样高取封得早的；选了题材先在它的票里找。一只涨停都没有是 null。 */
+export function defaultStock(limitUp: Source | undefined, focus: ThemeFocus): string | null {
+  const rows = limitUp?.status === 'ready' ? limitUp.rows : []
+  const mine = focus.status === 'ready' ? rows.filter((row) => focus.members.has(textOf(row.symbol))) : []
+  const best = [...(mine.length > 0 ? mine : rows)].sort(
+    (a, b) =>
+      (numberOf(b.streak) ?? 0) - (numberOf(a.streak) ?? 0) ||
+      (numberOf(a.firstSealedAt) ?? Infinity) - (numberOf(b.firstSealedAt) ?? Infinity),
+  )[0]
+  return best ? textOf(best.symbol) || null : null
+}
+
 /** 这只票的涨停原因：那天的，没有就是前一个交易日的（old 为真）。题材的认法同整屏，不另算。 */
 export function reasonsOf(symbol: string, day: ThemeDay): { themes: readonly string[]; old: boolean } {
   const rows = (source: Source) => (source.status === 'ready' ? source.rows : [])
@@ -112,6 +124,41 @@ export function peersOf(symbol: string, day: ThemeDay, lists: readonly Source[],
     }))
     .sort((a, b) => (b.change ?? -Infinity) - (a.change ?? -Infinity) || (a.symbol < b.symbol ? -1 : 1))
   return { theme: best.name, list }
+}
+
+/** 这只票当天的成交：在涨停、炸板、跌停、昨日涨停哪张表里就用哪张的；都不在是 null。换手是百分数。 */
+export function tradeFacts(
+  symbol: string,
+  pools: readonly Source[],
+): { industry: string | null; amount: number | null; turnover: number | null; float: number | null } | null {
+  const row = pools.map((pool) => rowIn(pool, symbol)).find((item) => item !== undefined)
+  return row
+    ? {
+        industry: textOf(row.industry) || null,
+        amount: numberOf(row.amount),
+        turnover: numberOf(row.turnoverRate),
+        float: numberOf(row.floatMarketCap),
+      }
+    : null
+}
+
+/** 同行业里在这几张表里的票（当天涨停、炸板、跌停，昨天涨停）；认不出行业、没有别的是 null。 */
+export function industryPeers(symbol: string, pools: readonly Source[]): Peers {
+  const industry = tradeFacts(symbol, pools)?.industry
+  if (!industry) return null
+  const list = new Map<string, Peer>()
+  for (const pool of pools)
+    if (pool.status === 'ready')
+      for (const row of pool.rows) {
+        const code = textOf(row.symbol)
+        if (code !== symbol && !list.has(code) && row.industry === industry)
+          list.set(code, { symbol: code, name: textOf(row.name), change: numberOf(row.changePercent) })
+      }
+  if (list.size === 0) return null
+  return {
+    theme: industry,
+    list: [...list.values()].sort((a, b) => (b.change ?? -Infinity) - (a.change ?? -Infinity)),
+  }
 }
 
 /** 分时的一点：时刻「HH:MM」，值是相对昨收的涨跌（百分数）。 */

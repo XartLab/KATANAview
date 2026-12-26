@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { Pill } from '@katana-ui/react'
 import { X } from 'lucide-react'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type CSSProperties } from 'react'
+import { ThemeIcon } from '../../analysis/adapters/ThemeIcon'
 import { sameTheme } from '../../analysis/theme-focus'
 import { focusText, moveOf } from './theme-text'
 import type { BoardThemes } from './use-theme-focus'
 
-// 看板报头下面的一排题材（#3124）：名字、平均涨幅、涨停几只；点一下整屏亮出它的票、别的变暗，再点一下取消。放不下横着滚。
+// 看板顶上的一排题材（#3124）：等宽的小格，图标、名字、平均涨跌、涨停几只，底下一道线是强弱；点一下整屏亮出它的票、别的变暗，再点一下取消。
+// 放不下横着滚。选了以后右边多一块，写它的票是按什么认出来的。
+
+/** 底线走满一格对应的平均涨跌（百分数）：涨停原因里的题材多数在 10 上下，取 10，封板的走满。 */
+const FULL_MOVE = 10
 
 export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (name: string) => void }) {
   const { t } = useLingui()
@@ -17,7 +21,7 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
   // 从别的格子选的题材可能在右边看不见的地方：滚到它。
   useLayoutEffect(() => {
     const box = list.current
-    const chip = box?.querySelector<HTMLElement>('[data-selected]')
+    const chip = box?.querySelector<HTMLElement>('[aria-pressed="true"]')
     if (!box || !chip) return
     const left = chip.offsetLeft - box.offsetLeft
     if (left < box.scrollLeft || left + chip.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = left - 24
@@ -25,7 +29,7 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
   const text = focusText(focus)
   return (
     <div className="kc-theme-strip" role="group" aria-label={t`题材`}>
-      <b className="kc-theme-strip-label">{strip.previous ? t`昨天的题材` : t`题材`}</b>
+      {strip.previous && <b className="kc-theme-strip-label">{t`昨天的题材`}</b>}
       {strip.chips.length > 0 ? (
         <div
           className="kc-theme-strip-list"
@@ -39,21 +43,26 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
             const move = moveOf(chip.change)
             const on = sameTheme(chip.name, name)
             return (
-              <Pill
+              <button
                 key={chip.name}
-                size="sm"
-                selected={on}
+                type="button"
+                aria-pressed={on}
+                data-tone={move.tone}
+                style={
+                  { '--strength': `${Math.min(1, Math.abs(chip.change ?? 0) / FULL_MOVE) * 100}%` } as CSSProperties
+                }
                 title={
                   chip.change === null
-                    ? t`${chip.name}：认得出的票今天的涨跌还没取到`
-                    : t`${chip.name}：认得出的 ${chip.priced} 只平均 ${move.text}（含昨天涨停、今天没封住的）`
+                    ? t`${chip.name}：涨停 ${chip.count} 只；认得出的票今天的涨跌还没取到`
+                    : t`${chip.name}：涨停 ${chip.count} 只，认得出的 ${chip.priced} 只平均 ${move.text}（含昨天涨停、今天没封住的）`
                 }
                 onClick={() => onPick(on ? '' : chip.name)}
               >
-                {chip.name}
-                <span className={`kc-theme-strip-move is-${move.tone}`}>{move.text}</span>
-                <span className="kc-theme-strip-count">{t`${chip.count} 只`}</span>
-              </Pill>
+                <ThemeIcon name={chip.name} size={16} />
+                <span>{chip.name}</span>
+                <b>{move.text}</b>
+                <em aria-label={t`涨停 ${chip.count} 只`}>{chip.count}</em>
+              </button>
             )
           })}
         </div>
@@ -68,9 +77,8 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
       )}
       {name !== '' && (
         <span className="kc-theme-strip-focus" role="status">
-          <b>{t`选了「${name}」`}</b>
           <span className="kc-theme-strip-text" title={text}>
-            {text}
+            <b>{t`选了「${name}」`}</b> {text}
           </span>
           <button
             type="button"

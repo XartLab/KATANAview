@@ -38,6 +38,7 @@ import { createBoardStrengthComponents } from './board-strength-catalog'
 import { createDigestComponents } from './digest-catalog'
 import { createFinancialsComponents } from './financials-catalog'
 import { createLimitDeskComponents } from './limit-desk-catalog'
+import { createDeskComponents } from './desk-catalog'
 import { createSealBookComponents } from './seal-book-catalog'
 import { createEmotionCurvesComponents } from './emotion-curves-catalog'
 import { createCnEventsComponents } from './cn-events-catalog'
@@ -500,6 +501,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createLimitDeskComponents(env),
     // 封板盘口（SealBook，#2768）：登记与实现在 seal-book-catalog.tsx。
     ...createSealBookComponents(env),
+    // 今天看什么、昨天涨停的、收盘一览（#3124）：登记与实现在 desk-catalog.tsx。
+    ...createDeskComponents(env),
     // 情绪走势（EmotionCurves，#2703）：登记与实现在 emotion-curves-catalog.tsx。
     ...createEmotionCurvesComponents(env),
     // A 股事件日历（CnEvents）：登记与实现在 cn-events-catalog.tsx。

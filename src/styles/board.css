@@ -203,20 +203,72 @@
   color: var(--ink-100);
   font-weight: 600;
 }
-/* 看板的页签条（#2194「A 股复盘」盘前 / 盘中 / 盘后）：同格头页签的写法，摆在整张看板顶上，一条细条跟台面隔一条线。 */
+/* 看板的页（#2194 盘前 / 盘中 / 盘后）：放在面板工具条里的一组按钮，选中的反白。 */
 .kc-board-pages {
   display: flex;
   flex: none;
-  align-items: center;
-  gap: 2px;
-  height: 28px;
-  padding: 0 8px;
-  box-shadow: inset 0 -1px 0 var(--line-200);
-  font: var(--text-data) var(--font-sans);
+  border: 1px solid var(--line-200);
 }
-.kc-board-pages .kc-board-tab {
-  height: 22px;
+.kc-board-pages > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
   padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-board-pages > button + button {
+  border-left: 1px solid var(--line-200);
+}
+.kc-board-pages > button:hover {
+  color: var(--ink-100);
+}
+.kc-board-pages > button[aria-selected='true'] {
+  background: var(--ink-100);
+  color: var(--bg-000);
+  font-weight: 600;
+}
+/* 工具条上的三个指数。 */
+.kc-board-indices {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-left: 8px;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-board-indices > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kc-board-indices svg {
+  width: 54px;
+  height: 18px;
+}
+.kc-board-indices path {
+  fill: none;
+  stroke: currentColor;
+  vector-effect: non-scaling-stroke;
+}
+.kc-board-indices path.is-zero {
+  stroke: var(--ink-400);
+  stroke-dasharray: 2 2;
+}
+.kc-board-indices b {
+  font: var(--text-num-sm) var(--font-mono);
+}
+.kc-board-indices [data-tone='up'] :is(b, svg) {
+  color: var(--pnl-up);
+}
+.kc-board-indices [data-tone='down'] :is(b, svg) {
+  color: var(--pnl-down);
 }
 /* 格子窄了格头怎么让（#2870）：原来页签条整条一起收、越界的部分直接裁掉，没选中的页签被裁成半个字（「跌」「A」），
    再窄就轮到靠右的新鲜度徽标被格子右沿裁掉。现在按先后让：没选中的页签先收成「题材…」（各自带省略号，不裁半个字），

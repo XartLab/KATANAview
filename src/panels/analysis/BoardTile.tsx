@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
 import { EmphasisProvider } from '@katana-ui/react'
 import { useSelector } from '@tanstack/react-store'
-import { createElement, useCallback, useMemo, useRef, useState } from 'react'
+import { createElement, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { REGION_EMPHASIS, regionOf, type BoardAction, type BoardTile as Tile } from '../../analysis/board'
 import type { AnalysisDefinition } from '../../analysis/definition'
 import type { FetchSummary } from '../../analysis/fetching'
@@ -30,6 +30,7 @@ import { boardToolName } from './board-tool-name'
 import { ViewSwitch } from './ViewSwitch'
 import { useViewSource } from '../kit/analysis-body/view-source'
 import { WebPageTile } from './WebPageTile'
+import { createTileAnswer, MAIN_TABLE, openAll } from './tile-answer'
 import { LOADING_TIMEOUT_MS, useTileStatus } from './tile-status'
 import { useTileTheme, type TileThemes } from './use-tile-theme'
 
@@ -62,7 +63,15 @@ export function BoardTile({
 }) {
   const { t, i18n } = useLingui()
   const [raw, setRaw] = useState(false)
-  const tool = tile.tools[tile.active] ?? tile.tools[0]
+  const desk = themes !== undefined
+  // 默认的页签这天没有数（往日的盘中快照、没开着服务那天的竞价）时先看下一个有数的，人点过页签就听他的。只在这次会话里换，不改布局。
+  const [seen, setSeen] = useState<{ day: string; none: ReadonlySet<string>; touched: boolean }>(NOTHING_SEEN)
+  const day = String(ctx.settings.tradeDate ?? '')
+  const none = seen.day === day ? seen.none : NOTHING_SEEN.none
+  const next = tile.tools.findIndex((id) => !none.has(id))
+  const passed = desk && !edit && !seen.touched && tile.active === 0 && next > 0
+  const shown = passed ? next : tile.active
+  const tool = tile.tools[shown] ?? tile.tools[0]
   const region = regionOf(tile)
   const name = boardToolName(tool)
   const Icon = boardToolIcon(tool)
@@ -94,8 +103,13 @@ export function BoardTile({
   // 网页格的定义只有一句「只在看板里用」（给单放进分析组件面板的情形），在看板里不出。
   const note = useMemo(() => (custom ? '' : noteOf(active.definition)), [custom, active])
   // 取数状况（analysis/fetching.ts）：整格没数时按它分「取数中、超时、返回为空、报错」写原因，不读画出来的字或类名（#1801，用户 2026-11-12 定）。
-  const [fetch, setFetch] = useState<{ summary: FetchSummary | null; retry?: () => void }>({ summary: null })
-  const onFetch = useCallback((summary: FetchSummary | null, retry: () => void) => setFetch({ summary, retry }), [])
+  const [fetch, setFetch] = useState<{ tool?: string; summary: FetchSummary | null; retry?: () => void }>({
+    summary: null,
+  })
+  const onFetch = useCallback(
+    (summary: FetchSummary | null, retry: () => void) => setFetch({ tool, summary, retry }),
+    [tool],
+  )
   const status = useTileStatus(fetch.summary)
   const empty = !pending && !brief && !custom && !raw && status !== 'none' && status !== 'data'
   const reason =
@@ -111,6 +125,18 @@ export function BoardTile({
   // 这一格自己的面板上下文：工具是这一格的，输入值存在看板布局里这一格名下；别的（品种、板块、交易日的联动）照旧走面板。
   const root = useRef<HTMLElement>(null)
   const { linked, watchRows, shared, related, note: themeNote } = useTileTheme(tool, themes, root)
+  // 右上角的一句结论（tile-answer.ts）：只有整屏联动的看板写。
+  const answer = useMemo(() => (desk ? createTileAnswer(tool) : null), [desk, tool])
+  const answerText = useSyncExternalStore(answer?.subscribe ?? NO_SUBSCRIBE, answer?.text ?? NO_ANSWER, NO_ANSWER)
+  const blank = useSyncExternalStore(answer?.subscribe ?? NO_SUBSCRIBE, answer?.blank ?? NOT_BLANK, NOT_BLANK)
+  const queries = (fetch.tool === tool && fetch.summary?.queries) || []
+  const nothing =
+    blank ||
+    (queries.length > 0 && queries.every((query) => query.absent === true)) ||
+    queries.some((query) => query.absent === true && query.dataset === MAIN_TABLE[tool])
+  // 由取数结果推导的状态在渲染时调整（React 文档的写法）：每个工具只记一次，后面的都没有就停回第一个，让它自己写为什么没有。
+  if (desk && nothing && !none.has(tool)) setSeen({ day, none: new Set([...none, tool]), touched: seen.touched })
+  const watched = useMemo(() => openAll(watchRows, answer?.open), [watchRows, answer])
   const inner = useMemo<PanelContext>(
     () => ({
       ...ctx,
@@ -152,6 +178,7 @@ export function BoardTile({
             {String(index).padStart(2, '0')}
           </span>
         ) : null}
+        {desk && Icon ? createElement(Icon, { className: 'kc-board-tile-icon', 'aria-hidden': true }) : null}
         {tile.tools.length > 1 ? (
           <div className="kc-board-tabs" role="tablist" aria-label={t`这一格的组件`}>
             {tile.tools.map((id, index) => (
@@ -159,10 +186,13 @@ export function BoardTile({
                 key={id}
                 type="button"
                 role="tab"
-                aria-selected={index === tile.active}
-                title={boardToolName(id)}
-                className={`kc-board-tab${index === tile.active ? ' is-on' : ''}`}
-                onClick={() => onAct({ type: 'activate', tile: tile.id, index })}
+                aria-selected={index === shown}
+                title={passed && none.has(id) ? t`${boardToolName(id)}：这天没有数，先看后面的` : boardToolName(id)}
+                className={`kc-board-tab${index === shown ? ' is-on' : ''}${passed && none.has(id) ? ' is-none' : ''}`}
+                onClick={() => {
+                  setSeen({ day, none, touched: true })
+                  onAct({ type: 'activate', tile: tile.id, index })
+                }}
               >
                 {boardToolName(id)}
               </button>
@@ -170,11 +200,16 @@ export function BoardTile({
           </div>
         ) : (
           <>
-            {Icon ? createElement(Icon, { className: 'kc-board-tile-icon', 'aria-hidden': true }) : null}
+            {!desk && Icon ? createElement(Icon, { className: 'kc-board-tile-icon', 'aria-hidden': true }) : null}
             <b className="kc-board-tile-title">{name}</b>
           </>
         )}
         <TileInfo name={name} note={note} queries={fetch.summary?.queries ?? []} />
+        {answerText ? (
+          <span className="kc-board-answer" title={answerText}>
+            <span>{answerText}</span>
+          </span>
+        ) : null}
         <span className="kc-board-ctls">
           {edit ? (
             <>
@@ -221,7 +256,7 @@ export function BoardTile({
               )}
               <button
                 type="button"
-                className="kc-board-ctl"
+                className="kc-board-ctl kc-board-max"
                 aria-label={maximized ? t`还原「${name}」` : t`放大「${name}」`}
                 aria-pressed={maximized}
                 onClick={onMaximize}
@@ -255,7 +290,7 @@ export function BoardTile({
             ) : (
               <BoardFocusContext value={shared}>
                 <BoardRelatedContext value={related}>
-                  <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact watchRows={watchRows} />
+                  <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact watchRows={watched} />
                 </BoardRelatedContext>
               </BoardFocusContext>
             )}
@@ -279,6 +314,11 @@ export function BoardTile({
     </section>
   )
 }
+
+const NOTHING_SEEN = { day: '', none: new Set<string>(), touched: false }
+const NOT_BLANK = () => false
+const NO_SUBSCRIBE = () => () => {}
+const NO_ANSWER = () => null
 
 /** 工具定义里 note 文字（说明，几段用换行连起来）；没有是空。 */
 function noteOf(definition: AnalysisDefinition | null): string {

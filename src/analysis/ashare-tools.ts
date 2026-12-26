@@ -35,6 +35,7 @@ import {
   cnThemeMembers,
 } from './cycle-tools'
 import { cnLimitDesk, cnTurnoverForecast } from './limit-desk-tool'
+import { cnFocusToday, cnPrevToday, cnRecapHead } from './desk-tools'
 import { cnSealBook } from './seal-book-tool'
 import { cnEvents } from './cn-events-tool'
 import { cnKeyNews } from './key-news-tool'
@@ -664,7 +665,7 @@ const breadthHistogram = (id: string, rows: unknown) => ({
  * 读数的取法与件的读数键照复盘吧看盘工作台首屏那一排（84x.cn/t/live-desk，2026-11-20 读），没有抄它的代码与文字。
  */
 const pulseComponent = (id: string) => {
-  const market = query('cn.breadth')
+  const market = query('cn.breadth', DATE)
   const sentiment = sentimentOf(DATE)
   const pool = query('cn.limitUp', DATE)
   const sum = (column: string) => ({
@@ -1205,12 +1206,18 @@ const cnBrokenDrop = (): AnalysisDefinition => ({
       id: 'root',
       component: 'Table',
       link: 'symbol',
-      rows: broken,
-      sortBy: 'changePercent',
+      // 比板价：现价离涨停价还差多少，跌得最深的在上面。
+      rows: {
+        '@call': 'transform',
+        args: { input: broken, steps: [{ calculate: 'datum.price / datum.limitPrice - 1', as: 'fromLimit' }] },
+      },
+      sortBy: 'fromLimit',
       descending: false,
       columns: [
         { key: 'name', label: t`名称`, item: 'symbol' },
-        { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+        { key: 'fromLimit', label: t`比板价`, format: 'percent', item: 'centerBar' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+        { key: 'firstSealedAt', label: t`首封`, format: 'clock', signed: false },
         { key: 'amplitude', label: t`振幅`, format: 'percent', signed: false },
         { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
       ],
@@ -1255,6 +1262,8 @@ const cnThemes = (): AnalysisDefinition => ({
         streakField: 'streakLabel',
         reasonsField: 'reasons',
       },
+      // 成交额条与成员的小走势取自梯队那张表，同「最强题材」。
+      stocks: { rows: query('cn.ladder', DATE), codeField: 'symbol', amountField: 'amount', sparkField: 'spark' },
       hover: limitUpHover(),
       limit: BOARD_ROWS.themeCards,
     },
@@ -1921,6 +1930,38 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`市场全景`,
     () => t`涨平跌家数、涨停炸板跌停、最高板、成交额与十一档涨跌分布合成一条；没有来源的读数写「—」并带原因`,
     () => ({ title: t`市场全景`, components: [{ ...pulseComponent('root') }] }),
+  ),
+  tool(
+    'cn-focus-today',
+    () => t`今天看什么`,
+    () =>
+      t`涨停最多的题材一块一个：涨停几只、为什么、成交多少，下面是连板最高的两只票的日 K；点题材整屏联动，点票联动品种`,
+    cnFocusToday,
+  ),
+  tool(
+    'cn-prev-today',
+    () => t`昨天涨停的`,
+    () => t`前一个交易日涨停的票按几板分档，一只一块，底色按今天涨跌深浅，点一只联动品种`,
+    cnPrevToday,
+  ),
+  tool(
+    'cn-recap-head',
+    () => t`收盘一览`,
+    () => t`涨停、跌停、最高板、封板率、昨天涨停的今天等一排数，带昨天的数和近 20 天小柱；右边是一天五段各封住几只`,
+    cnRecapHead,
+  ),
+  tool(
+    'cn-desk-pulse',
+    () => t`全景与情绪`,
+    () => t`市场全景条加情绪分：涨跌家数、涨停跌停、昨天的对比、成交额、涨跌分布，右边是情绪在哪一档，一条看全`,
+    () => ({
+      title: t`全景与情绪`,
+      components: [
+        { id: 'root', component: 'Row', children: ['pulse', 'emotion'] },
+        pulseComponent('pulse'),
+        sentimentComponent('emotion'),
+      ],
+    }),
   ),
   tool(
     'cn-breadth-distribution',

@@ -1,22 +1,22 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* 整屏联动（#3124）：题材条、格子上的那句话、变暗的题材卡、右边的股票栏。由 BoardBody 直接引入，理由同 board.css。 */
 
-/* 题材条：一行，跟页签条一样高；左边题材横着滚，右边是选中的那个和它按什么认的。 */
+/* 题材条：一排等宽的小格（图标、名字、平均涨跌、涨停几只，底下一道线是强弱），右边是选中的那个和它按什么认的。 */
 .kc-theme-strip {
   display: flex;
   flex: none;
   align-items: center;
   gap: 8px;
-  height: 30px;
-  padding: 0 8px;
+  height: 42px;
+  padding: 0 4px;
   overflow: hidden;
-  box-shadow: inset 0 -1px 0 var(--line-200);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   white-space: nowrap;
 }
 .kc-theme-strip-label {
   flex: none;
+  padding-left: 4px;
   color: var(--ink-200);
   font-weight: 600;
 }
@@ -27,55 +27,109 @@
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
-  /* 右边淡出：看得出后面还有。 */
-  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
 }
-.kc-theme-strip-list > * {
-  flex: none;
+.kc-theme-strip-list > button {
+  position: relative;
+  display: grid;
+  flex: 1 0 116px;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  grid-template-rows: 18px 16px;
+  column-gap: 6px;
+  align-items: center;
+  height: 38px;
+  padding: 0 8px 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-theme-strip-list > button::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--strength);
+  height: 2px;
+  background: var(--ink-300);
+}
+.kc-theme-strip-list > button[data-tone='up']::after {
+  background: var(--pnl-up);
+}
+.kc-theme-strip-list > button[data-tone='down']::after {
+  background: var(--pnl-down);
+}
+.kc-theme-strip-list > button:hover {
+  background: var(--bg-200);
+}
+.kc-theme-strip-list > button[aria-pressed='true'] {
+  background: var(--bg-300);
+  box-shadow: inset 0 0 0 1px var(--signal-orange);
+  color: var(--ink-100);
+}
+.kc-theme-strip-list > button > svg {
+  grid-row: 1 / 3;
+}
+.kc-theme-strip-list > button > span {
+  overflow: hidden;
+  color: var(--ink-100);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.kc-theme-strip-list > button > b {
+  grid-column: 2;
+  font: var(--text-num-sm) var(--font-mono);
+}
+.kc-theme-strip-list > button[data-tone='up'] > b {
+  color: var(--pnl-up);
+}
+.kc-theme-strip-list > button[data-tone='down'] > b {
+  color: var(--pnl-down);
+}
+.kc-theme-strip-list > button > em {
+  grid-row: 2;
+  grid-column: 3;
+  min-width: 18px;
+  padding: 0 4px;
+  background: var(--bg-300);
+  color: var(--ink-100);
+  font: var(--text-num-sm) var(--font-mono);
+  line-height: 15px;
+  text-align: center;
 }
 .kc-theme-strip-empty {
   flex: 1 1 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.kc-theme-strip-move,
-.kc-theme-strip-count {
-  margin-left: 6px;
-  font-variant-numeric: tabular-nums;
-}
-.kc-theme-strip-count {
-  color: var(--ink-300);
-}
 .kc-theme-strip-focus {
   display: flex;
   flex: 0 1 auto;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   min-width: 0;
-  max-width: 50%;
+  max-width: 40%;
 }
-.kc-theme-strip-focus > b,
-.kc-theme-strip-focus > button {
-  flex: none;
-}
-.kc-theme-strip-focus > b {
+.kc-theme-strip-focus b {
   color: var(--ink-100);
   font-weight: 600;
 }
-/* 选中的那颗底色是亮的：涨跌色和灰字在上面看不清，跟名字一个颜色。 */
-.k-pill[data-selected] .kc-theme-strip-move,
-.k-pill[data-selected] .kc-theme-strip-count {
-  color: inherit;
+.kc-theme-strip-focus > button {
+  flex: none;
 }
+/* 两行写得下就不用省略号。 */
 .kc-theme-strip-text {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 16px;
+  white-space: normal;
 }
-.kc-theme-strip-move.is-up,
 .kc-stock-rail-move.is-up {
   color: var(--pnl-up);
 }
-.kc-theme-strip-move.is-down,
 .kc-stock-rail-move.is-down {
   color: var(--pnl-down);
 }
@@ -135,7 +189,7 @@
 
 /* 网格和股票栏放在一起的那一块。推窄时网格让出股票栏的宽；窗口窄时股票栏盖在右边的格子上。 */
 .kc-board-stage {
-  --kc-stock-rail: 320px;
+  --kc-stock-rail: 300px;
   position: relative;
   display: flex;
   flex: 1 1 auto;
@@ -220,10 +274,10 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-.kc-stock-rail-k {
+.kc-stock-rail-k > svg[data-inline] {
   display: block;
   width: 100%;
-  height: 104px;
+  height: 132px;
 }
 .kc-stock-rail-lack {
   margin: 0;
@@ -281,4 +335,287 @@
 }
 .kc-stock-rail-peers .kc-stock-rail-move {
   margin-left: auto;
+}
+
+/* 「盘前盘中盘后」的格子（#3124，用户拿样例定的样子）：一格一框，中间留 4px 的缝（BoardBody 的 DESK_GAP）；
+   格头 28px 带下边线，前面是图标，选中的页签是 2px 的强调色下划线，右边一句结论和放大。没有编号和橙条。 */
+.is-desk .kc-board-grid {
+  background: var(--bg-000);
+}
+.is-desk .kc-board-tile {
+  border: 1px solid var(--line-200);
+  background: var(--bg-100);
+  box-shadow: none;
+}
+.is-desk .kc-board-tile > .kc-board-tile-head,
+.is-desk .kc-board-tile.is-lead > .kc-board-tile-head {
+  gap: 8px;
+  height: 28px;
+  padding: 0 4px 0 8px;
+  border-bottom: 1px solid var(--line-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.is-desk .kc-board-tile-title::before,
+.is-desk .kc-board-tab.is-on::before {
+  display: none;
+}
+.is-desk .kc-board-tile-title {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.is-desk .kc-board-tile-icon {
+  width: 14px;
+  height: 14px;
+}
+.is-desk .kc-board-tabs {
+  align-self: stretch;
+  gap: 0;
+  margin-left: 0;
+}
+.is-desk .kc-board-tab {
+  height: 100%;
+  padding: 0 6px;
+  border-radius: 0;
+}
+.is-desk .kc-board-tab.is-on {
+  box-shadow: inset 0 -2px 0 var(--signal-orange);
+}
+/* 结论放不下时整句不写，不切半句、也不挤页签：第一行留一个空的占位，句子折到第二行就被高度裁掉。 */
+.is-desk .kc-board-answer {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  height: 20px;
+  overflow: hidden;
+  color: var(--ink-100);
+  font-weight: 600;
+  line-height: 20px;
+}
+.is-desk .kc-board-answer::before {
+  content: '';
+  width: 1px;
+  height: 20px;
+}
+.is-desk .kc-board-tab.is-none {
+  color: var(--ink-300);
+  text-decoration: line-through;
+}
+.is-desk .kc-board-answer + .kc-board-ctls {
+  margin-left: 0;
+}
+/* 放大一直在；换画法、看原数指到这一格才出，平时不占地方。 */
+.is-desk .kc-board-ctls {
+  flex: none;
+  opacity: 1;
+}
+.kc-board.is-desk:not(.is-edit)
+  .kc-board-tile:not(:hover, :focus-within, .is-max)
+  .kc-board-ctls
+  > :not(.kc-board-max, [aria-expanded='true']) {
+  display: none;
+}
+/* 数是新的、收盘了都只留一盏灯，延迟和停更才写字；点开照样有来源和时间。 */
+.is-desk
+  .kc-board-tile-head
+  > [data-slot='freshness-badge']:not([data-freshness='delayed'], [data-freshness='stalled']) {
+  gap: 0;
+  padding: 0;
+}
+.is-desk
+  .kc-board-tile-head
+  > [data-slot='freshness-badge']:not([data-freshness='delayed'], [data-freshness='stalled'])
+  .k-fresh-text {
+  display: none;
+}
+.is-desk .kc-stock-rail:not(.is-overlay) {
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
+  width: calc(var(--kc-stock-rail) - 4px);
+  border: 1px solid var(--line-200);
+  box-shadow: none;
+}
+/* 涨跌幅的格子整格上底色，越涨越深；原来那条正负条不画（净买入那种不是涨跌幅的照旧画条）。 */
+.is-desk :is([role='gridcell'], [role='cell']):has(.is-heat) {
+  position: relative;
+}
+.is-desk .is-heat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.is-desk .is-heat {
+  position: static;
+  isolation: auto;
+}
+.is-desk :is([role='gridcell'], [role='cell']):has(.is-heat) {
+  isolation: isolate;
+}
+.is-desk .is-heat.is-up::before {
+  background: color-mix(in srgb, var(--pnl-up) calc(6% + var(--heat) * 34%), transparent);
+}
+.is-desk .is-heat.is-down::before {
+  background: color-mix(in srgb, var(--pnl-down) calc(6% + var(--heat) * 34%), transparent);
+}
+.is-desk .is-heat > .kc-an-cell-center {
+  display: none;
+}
+.is-desk .kc-an-symbol > svg {
+  flex: none;
+  color: var(--ink-300);
+}
+/* 题材卡：一排放不下就折到第二排，卡脚那行「查看几只」不占地方（点卡头一样）。 */
+.is-desk .k-theme-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  gap: 0;
+  align-content: start;
+  height: 100%;
+  overflow: hidden auto;
+}
+.is-desk .k-theme-cell {
+  width: auto;
+  min-width: 0;
+  border-right: 1px solid var(--line-200);
+  border-bottom: 1px solid var(--line-200);
+}
+.is-desk .k-theme-card {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.is-desk .k-theme-foot {
+  display: none;
+}
+
+/* 盘中报头：左边市场全景，右边情绪一条窄的；数据时间在格头的说明里。 */
+.is-desk .kc-board-tile.is-masthead .kc-an-stack.is-row > .kc-an-slot {
+  justify-content: stretch;
+  min-width: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.is-desk .kc-board-tile.is-masthead .kc-an-stack.is-row > .kc-an-slot:first-child {
+  flex: 1 1 0;
+}
+.is-desk .kc-board-tile.is-masthead .kc-an-stack.is-row > .kc-an-slot:last-child:not(:first-child) {
+  flex: 0 0 min(330px, 26%);
+}
+.is-desk .kc-board-tile.is-masthead .kc-an-stack.is-row > .kc-an-slot > * > * {
+  height: 100%;
+  border: 0;
+}
+.is-desk .is-masthead .kc-an-pulse-asof {
+  display: none;
+}
+
+/* 连板回放：一档一条，左边「几板」和晋级几只，右边封住的实底色块排前面、没封住的压淡接在后面。
+   按题材或行业筛、两行的卡放大这一格再出：题材条已经能筛。 */
+.is-desk .kc-board-tile:not(.is-max) :is(.kc-lr-head, .kc-lr-topics, .kc-lr-more, .kc-lr .kc-br-bar > .k-seg) {
+  display: none;
+}
+.is-desk .kc-lr-tier {
+  grid-template-columns: 64px minmax(0, 1fr);
+  row-gap: 2px;
+  padding: 4px 0;
+}
+.is-desk .kc-lr-rung {
+  grid-row: 1 / 3;
+}
+.is-desk .kc-lr-rung b {
+  font: var(--text-title) var(--font-sans);
+  font-weight: 700;
+}
+.is-desk .kc-lr-side {
+  grid-column: 2;
+}
+.is-desk .kc-lr-side[data-side='sealed'] {
+  order: -1;
+}
+.is-desk .kc-lr-side:empty {
+  display: none;
+}
+.is-desk .kc-lr-tier.kc-lr-tier .kc-lr-side[data-side] {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.is-desk .kc-board-tile:not(.is-max) .kc-lr-cell {
+  flex-wrap: nowrap;
+  align-items: center;
+  height: 22px;
+}
+.is-desk .kc-lr-tier.kc-lr-tier .kc-lr-cell[data-state='sealed'] {
+  border-left-color: transparent;
+  background: color-mix(in srgb, var(--pnl-up) 52%, var(--bg-100));
+  color: var(--ink-100);
+}
+.kc-lr-cell > svg {
+  display: none;
+}
+.is-desk .kc-lr-cell > svg {
+  display: block;
+  flex: none;
+}
+
+/* 报头矮（笔记本屏一行约 25px）时收紧：小字只留一行，情绪那条不写口径。 */
+.is-desk .kc-board-tile.is-masthead .kc-board-tile-body {
+  container: masthead / size;
+}
+@container masthead (max-height: 96px) {
+  .is-desk .k-pulse {
+    flex-wrap: nowrap;
+    padding: 2px 8px;
+  }
+  .is-desk .k-pulse-count dd {
+    font: var(--text-title) var(--font-sans);
+    font-weight: 700;
+  }
+  .is-desk .k-pulse-readings {
+    max-height: 18px;
+  }
+  .is-desk .k-sentiment {
+    gap: 2px;
+    padding: 4px 12px;
+  }
+  .is-desk .k-sentiment-score {
+    font: var(--text-title) var(--font-sans);
+    font-weight: 700;
+  }
+  .is-desk .k-sentiment-basis {
+    display: none;
+  }
+}
+@container masthead (max-height: 60px) {
+  .is-desk .kc-rh-card > i {
+    display: none;
+  }
+  .is-desk .kc-rh-card,
+  .is-desk .kc-rh-span {
+    flex-basis: 72px;
+    padding: 2px 6px;
+  }
+  .is-desk .kc-rh-span {
+    flex-basis: 112px;
+  }
+  .is-desk .kc-rh-card > b {
+    line-height: 17px;
+  }
+  .is-desk .kc-rh-span > p {
+    line-height: 15px;
+  }
+}
+/* 情绪走势的一排控件只占一行，放不下的（叠指数）放大这一格再选，图多出一行的高。 */
+.is-desk .kc-board-tile:not(.is-max) .kc-ec-bar {
+  height: 28px;
+  overflow: hidden;
+}
+/* 报头里情绪那条：五段色带不许被压没，行距收一点。 */
+.is-desk .is-masthead .k-sentiment {
+  gap: 4px;
+}
+.is-desk .is-masthead .k-sentiment-band {
+  flex: none;
 }

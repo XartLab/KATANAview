@@ -18,6 +18,7 @@ import {
 // - half：20 列，每格占的列数不变（相对宽度翻倍），按阅读顺序重新往下排，一行剩下的空给这一行最后一格；
 // - stack：一列，按阅读顺序从上往下堆，每格高度照旧。
 // 后两档是从存着的布局算出来的、只用来显示：不存、不能拖，回到够宽时还是原来的布局。
+// 格子之间留缝的看板（#3124「盘前盘中盘后」），缝算在一行、一列里：行高是去掉缝以后的。
 // 高度：一行最少 MIN_ROW_PX，放不下就在看板里上下滚动，不再把格子压扁或截掉。
 
 /**
@@ -107,8 +108,8 @@ function stackPlaces(board: Board): BoardPlace[] {
 
 const rowsOf = (places: readonly BoardPlace[]) => Math.max(0, ...places.map((place) => place.y + place.h))
 
-/** 按面板的宽高给看板排位置。宽或高是 0（还没量到）时照原布局、不滚动。 */
-export function fitBoard(board: Board, width: number, height: number): BoardFit {
+/** 按面板的宽高给看板排位置。宽或高是 0（还没量到）时照原布局、不滚动。gap 是格子之间（和四边）的缝，像素。 */
+export function fitBoard(board: Board, width: number, height: number, gap = 0): BoardFit {
   const mode = width > 0 ? boardFitMode(board, width) : 'full'
   const places =
     mode === 'full'
@@ -118,12 +119,15 @@ export function fitBoard(board: Board, width: number, height: number): BoardFit 
         : stackPlaces(board)
   // 原布局：一屏的行数把面板高分匀（格子多了加行）；合并与堆叠：行高跟原布局一屏 24 行时一样，排得更长就滚动。
   const screenRows = mode === 'full' ? boardScreenRows(board) : BOARD_SCREEN_ROWS
-  const rowHeight = Math.max(MIN_ROW_PX, height > 0 ? Math.floor(height / screenRows) : MIN_ROW_PX)
+  const share = (height - gap) / screenRows
+  // 有缝时不取整：24 行各丢零点几像素，底下会露出一条空的。
+  const pitch = Math.max(MIN_ROW_PX, height > 0 ? (gap > 0 ? share : Math.floor(share)) : MIN_ROW_PX)
   return {
     mode,
     cols: mode === 'full' ? BOARD_COLS : mode === 'half' ? HALF_COLS : 1,
-    rowHeight,
+    rowHeight: pitch - gap,
     places,
-    scroll: height > 0 && rowsOf(places) * rowHeight > height,
+    // 半个像素以内是除不尽的零头，不算放不下。
+    scroll: height > 0 && rowsOf(places) * pitch + gap > height + 0.5,
   }
 }

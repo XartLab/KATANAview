@@ -8,6 +8,7 @@ import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import type { PanelContext, PanelSpec } from '../kit/types'
 import { BoardTools } from './BoardTools'
 import { setBoardUi } from './board-ui'
+import { IndexTool, pagedBoard, PagesTool } from './PagesTool'
 import { SectorTool } from './SectorTool'
 import { TradeDateTool } from './TradeDateTool'
 import { AnalysisListPicker } from './AnalysisListPicker'
@@ -103,6 +104,15 @@ export const analysisSpec: PanelSpec = {
   ],
   tools: [
     groupTool,
+    // 分页看板的页（#3124）：放在工具条里，不另占一行。
+    {
+      id: 'pages',
+      label: msg`看板的页`,
+      side: 'left',
+      keep: true,
+      available: (ctx) => pagedBoard(ctx) !== null,
+      render: (ctx) => <PagesTool ctx={ctx} />,
+    },
     // 品种框只在工具真的按联动品种算时出现（跟自选列表的选择一样）：盘面类的工具（指数、广度、榜单）看的是全市场，
     // 放一个「选择品种」既用不上又占掉头上三分之一的宽度（#782：密度）。
     { ...symbolTool, available: notBoard, render: (ctx) => <AnalysisSymbolBlock ctx={ctx} /> },
@@ -172,7 +182,8 @@ export const analysisSpec: PanelSpec = {
       label: msg`板块`,
       side: 'left',
       keep: true,
-      available: binds('sector'),
+      // 「盘前盘中盘后」的题材在题材条里选，不再放第二个入口。
+      available: (ctx) => binds('sector')(ctx) && pagedBoard(ctx) === null,
       render: (ctx) => <SectorTool ctx={ctx} />,
       menu: (ctx) => ({
         type: 'item',
@@ -180,6 +191,14 @@ export const analysisSpec: PanelSpec = {
         disabled: !ctx.settings.sector,
         onSelect: () => ctx.dispatch({ type: 'set', key: 'sector', value: '' }),
       }),
+    },
+    // 三个指数：窄了收起来，数在报头和「指数」那一格里也有。
+    {
+      id: 'indices',
+      label: msg`指数`,
+      side: 'left',
+      available: (ctx) => pagedBoard(ctx) !== null,
+      render: (ctx) => <IndexTool ctx={ctx} />,
     },
     {
       id: 'board',

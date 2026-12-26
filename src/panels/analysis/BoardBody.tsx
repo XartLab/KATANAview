@@ -21,6 +21,8 @@ import { datasetProvider } from '../../connections/sources/sources'
 import { Button } from '../../ui/Button'
 import { ashareUpDown } from '../../styles/appearance'
 import { UpDownContext } from '../../analysis/adapters/board-cell'
+import { SymbolThemeContext } from '../../analysis/adapters/theme-icon'
+import { themesBySymbol } from '../../analysis/theme-focus'
 import { usePanelHost } from '../kit/host'
 import { useSelector } from '@tanstack/react-store'
 import { renderProblem } from '../../i18n/problem'
@@ -29,10 +31,10 @@ import type { PanelContext } from '../kit/types'
 import { setBoardUi, useBoardUi } from './board-ui'
 import { fitBoard } from './board-fit'
 import { BoardLibrary } from './BoardLibrary'
-import { BoardPages } from './BoardPages'
 import { BoardWaiting } from './BoardWaiting'
 import { boardToolName } from './board-tool-name'
 import { BoardTile } from './BoardTile'
+import { defaultStock } from '../../analysis/stock-rail-model'
 import { StockRail } from './StockRail'
 import { ThemeStrip } from './ThemeStrip'
 import { useThemeFocus } from './use-theme-focus'
@@ -47,13 +49,15 @@ import '../../styles/theme-focus.css'
 // 网格用 react-grid-layout（MIT）：编辑布局时拖格头换位置、拖右边与下边改大小，格子互不重叠、往上靠拢。
 // 接法照 zadescoxp/order-flow-screener 的 components/GridWorkspace.tsx（Apache-2.0，2026-11-12 读；用户 2026-11-12：
 // 「把参照仓库的网格工作区搬进看板」）：量容器的宽高、行高按一屏的行数分匀、只在编辑时开拖动与改大小、往上靠拢、
-// 只在编辑时才把网格报回来的布局存下去。跟它不一样的地方：我们是 40 列、格子之间没有缝（一整块台面用细线分格），所以间距是 0。
+// 只在编辑时才把网格报回来的布局存下去。跟它不一样的地方：我们是 40 列、格子之间默认没有缝（一整块台面用细线分格）；「盘前盘中盘后」一格一框、留 4px 的缝（#3124，用户照样例定）。
 // 面板窄了、矮了怎么排见 board-fit.ts：窄了合并或堆叠，矮了行高有下限、放不下就上下滚动（#1801）。
 
 /** 整屏联动（题材条、点题材整屏亮出它的票、股票栏）只有这张看板有。 */
 const THEMED = 'cn-review'
-/** 股票栏的宽（像素）：同组件库抽屉，日 K 60 根一根约 5 像素；对得上 theme-focus.css 的 --kc-stock-rail。 */
-const RAIL_PX = 320
+/** 「盘前盘中盘后」格子之间和四边的缝（像素），照用户认可的样例。 */
+const DESK_GAP = 4
+/** 股票栏的宽（像素）：日 K 60 根一根约 4.6 像素，封板四项两列放得下；对得上 theme-focus.css 的 --kc-stock-rail。 */
+const RAIL_PX = 300
 /** 看板被推窄后至少还要这么宽（像素）。依据：#3124 要求 1257 宽的窗口里格子不能挤坏，看过图的最窄的宽就是它；再窄报头的数会被切掉。 */
 const MIN_PUSHED_PX = 1257
 
@@ -109,8 +113,10 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
     },
     [act],
   )
+  const themed = board?.preset === THEMED
+  const gap = themed ? DESK_GAP : 0
   // 跟着面板大小排（board-fit.ts）：够宽是存着的布局；窄了合并成 20 列或堆成一列，只用来显示，不存、不能拖。
-  const fit = useMemo(() => (board ? fitBoard(board, width, height) : null), [board, width, height])
+  const fit = useMemo(() => (board ? fitBoard(board, width, height, gap) : null), [board, width, height, gap])
   const editable = ui.edit && fit?.mode === 'full'
   useLayoutEffect(() => {
     latest.current = { board, dispatch: ctx.dispatch, edit: editable }
@@ -141,22 +147,31 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const lackingAshare = lacking.some((id) => id.startsWith('cn.'))
 
   // 整屏联动（#3124）：选中的题材就是联动组的 sector 通道，跟着面板的设置走，换页、换日期都留着；名单按看的那天现认。
-  const themed = board?.preset === THEMED
   const tradeDate = String(ctx.settings.tradeDate ?? '')
   const themes = useThemeFocus(String(ctx.settings.sector ?? ''), tradeDate, themed)
   const pickTheme = useCallback(
     (name: string) => void latest.current.dispatch({ type: 'set', key: 'sector', value: name }),
     [],
   )
-  const openStock = useCallback((symbol: string) => setBoardUi(id, { stock: symbol }), [id])
-  const { focus } = themes
+  const openStock = useCallback((symbol: string) => setBoardUi(id, { stock: symbol, railClosed: false }), [id])
+  const { focus, tables } = themes
   const tileThemes = useMemo<TileThemes | undefined>(
     () => (themed ? { focus, pick: pickTheme, onStock: openStock } : undefined),
     [themed, focus, pickTheme, openStock],
   )
-  const stock = themed ? ui.stock : null
-  // 窗口够宽就把格子推窄，不够就盖在右边的格子上，别的格子不动。
-  const pushed = stock !== null && stage - RAIL_PX >= MIN_PUSHED_PX
+  // 一只票是哪个题材（给图标用）：涨停原因里的第一个，那天没涨停的看前一个交易日的。
+  const themeOf = useMemo(() => {
+    if (!themed) return null
+    const rows = (table: typeof tables.today) => (table.status === 'ready' ? table.rows : [])
+    const known = themesBySymbol(rows(tables.today), rows(tables.previous))
+    return (symbol: string) => known.get(symbol)?.[0]
+  }, [themed, tables])
+  // 窗口够宽：股票栏一直在右边，格子让出它的宽；没点过票时放板数最高的那只（选了题材就在它的票里找）。
+  // 不够宽：点了票才出，盖在右边的格子上，别的格子不动。
+  const roomy = stage - RAIL_PX >= MIN_PUSHED_PX
+  const suggested = useMemo(() => defaultStock(tables.pools[0], focus), [tables, focus])
+  const stock = !themed || ui.railClosed ? null : (ui.stock ?? (roomy ? suggested : null))
+  const pushed = stock !== null && roomy
 
   if (!board) {
     return (
@@ -173,139 +188,140 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   return (
     <TableDensityContext value="compact">
       <UpDownContext value={tone}>
-        <div
-          className={`kc-board${ui.edit ? ' is-edit' : ''}`}
-          data-updown={tone}
-          // 点过看板哪里，Esc 都收得到（点在字上时焦点落在这里）。
-          tabIndex={themed ? -1 : undefined}
-          // 往下走的那一程就收：点过一行，表里那一行是选中的，等表先「清选择」要按两下 Esc。
-          onKeyDownCapture={(event) => {
-            if (!themed || event.key !== 'Escape' || event.defaultPrevented) return
-            // 弹层、菜单、组件库开着时 Esc 是关它们的；输入框里的 Esc 归输入框。
-            const target = event.target as HTMLElement
-            if (
-              !event.currentTarget.contains(target) ||
-              target.closest(OWN_ESCAPE) ||
-              document.querySelector('[role="menu"]')
-            )
-              return
-            if (stock !== null) setBoardUi(id, { stock: null })
-            else if (focus.status !== 'none') pickTheme('')
-            else return
-            event.preventDefault()
-            event.stopPropagation()
-          }}
-        >
-          {ui.edit
-            ? (read?.problems ?? []).map((problem) => {
-                const tile = board.tiles.find((item) => item.id === problem.tile)
-                const name = boardToolName(tile?.tools[tile.active] ?? problem.tile)
-                return (
-                  <div key={problem.tile} className="kc-board-banner" role="status">
-                    <b>{t`「${name}」的区域降成了次级`}</b>
-                    <span className="kc-board-banner-dot" aria-hidden="true">
-                      ·
-                    </span>
-                    <span>{renderProblem(problem.reason, i18n)}</span>
-                  </div>
-                )
-              })
-            : null}
-          {lacking.length > 0 ? (
-            <div className="kc-board-banner" role="status">
-              <b>{lackingAshare ? t`未连接 A 股数据源` : t`未连接数据源`}</b>
-              <span className="kc-board-banner-dot" aria-hidden="true">
-                ·
-              </span>
-              <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
-                {t`连接…`}
-              </Button>
-            </div>
-          ) : null}
-          <BoardPages board={board} onAct={act} />
-          {themed ? <ThemeStrip themes={themes} onPick={pickTheme} /> : null}
-          <div className={`kc-board-stage${pushed ? ' is-pushed' : ''}`}>
-            <div
-              className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}
-              ref={containerRef}
-              // 编辑布局时在格点上打一层点（board.css）：点距就是一列宽、一行高，拖格子时看得见往哪一格落。
-              // --board-view-h：网格看得见的高；放大的一格盖满它（网格能滚动时，网格本身比它高）。
-              style={
-                {
-                  '--board-col': `${width / cols}px`,
-                  '--board-row': `${rowHeight}px`,
-                  '--board-view-h': `${height}px`,
-                } as CSSProperties
-              }
-            >
-              {board.tiles.length === 0 ? (
-                <PanelState
-                  title={t`看板里还没有组件`}
-                  actions={<Button onClick={() => setBoardUi(id, { library: {} })}>{t`添加组件`}</Button>}
-                >
-                  <p>{t`从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。`}</p>
-                </PanelState>
-              ) : mounted && width > 0 && height > 0 ? (
-                <ReactGridLayout
-                  width={width}
-                  layout={layout}
-                  gridConfig={{ cols, rowHeight, margin: [0, 0], containerPadding: [0, 0] }}
-                  dragConfig={{ enabled: editable, handle: '.kc-board-tile-head', cancel: 'button', threshold: 3 }}
-                  resizeConfig={{ enabled: editable, handles: ['se', 'e', 's'] }}
-                  compactor={verticalCompactor}
-                  onLayoutChange={onLayoutChange}
-                >
-                  {board.tiles.map((tile) => (
-                    <div key={tile.id} className={`kc-board-cell${maximized === tile.id ? ' is-max' : ''}`}>
-                      <BoardTile
-                        ctx={ctx}
-                        tile={tile}
-                        index={numbers.get(tile.id)}
-                        edit={ui.edit}
-                        maximized={maximized === tile.id}
-                        onAct={act}
-                        onMaximize={() => {
-                          // 放大的一格从网格顶上盖下来：先滚回顶上，放大期间网格不滚。
-                          containerRef.current?.scrollTo({ top: 0 })
-                          setMaximized((current) => (current === tile.id ? null : tile.id))
-                        }}
-                        onAddTab={() => setBoardUi(id, { library: { into: tile.id } })}
-                        themes={tileThemes}
-                      />
+        <SymbolThemeContext value={themeOf}>
+          <div
+            className={`kc-board${ui.edit ? ' is-edit' : ''}${themed ? ' is-desk' : ''}`}
+            data-updown={tone}
+            // 点过看板哪里，Esc 都收得到（点在字上时焦点落在这里）。
+            tabIndex={themed ? -1 : undefined}
+            // 往下走的那一程就收：点过一行，表里那一行是选中的，等表先「清选择」要按两下 Esc。
+            onKeyDownCapture={(event) => {
+              if (!themed || event.key !== 'Escape' || event.defaultPrevented) return
+              // 弹层、菜单、组件库开着时 Esc 是关它们的；输入框里的 Esc 归输入框。
+              const target = event.target as HTMLElement
+              if (
+                !event.currentTarget.contains(target) ||
+                target.closest(OWN_ESCAPE) ||
+                document.querySelector('[role="menu"]')
+              )
+                return
+              if (ui.stock !== null) setBoardUi(id, { stock: null })
+              else if (focus.status !== 'none') pickTheme('')
+              else return
+              event.preventDefault()
+              event.stopPropagation()
+            }}
+          >
+            {ui.edit
+              ? (read?.problems ?? []).map((problem) => {
+                  const tile = board.tiles.find((item) => item.id === problem.tile)
+                  const name = boardToolName(tile?.tools[tile.active] ?? problem.tile)
+                  return (
+                    <div key={problem.tile} className="kc-board-banner" role="status">
+                      <b>{t`「${name}」的区域降成了次级`}</b>
+                      <span className="kc-board-banner-dot" aria-hidden="true">
+                        ·
+                      </span>
+                      <span>{renderProblem(problem.reason, i18n)}</span>
                     </div>
-                  ))}
-                </ReactGridLayout>
+                  )
+                })
+              : null}
+            {lacking.length > 0 ? (
+              <div className="kc-board-banner" role="status">
+                <b>{lackingAshare ? t`未连接 A 股数据源` : t`未连接数据源`}</b>
+                <span className="kc-board-banner-dot" aria-hidden="true">
+                  ·
+                </span>
+                <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
+                  {t`连接…`}
+                </Button>
+              </div>
+            ) : null}
+            {themed ? <ThemeStrip themes={themes} onPick={pickTheme} /> : null}
+            <div className={`kc-board-stage${pushed ? ' is-pushed' : ''}`}>
+              <div
+                className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}
+                ref={containerRef}
+                // 编辑布局时在格点上打一层点（board.css）：点距就是一列宽、一行高，拖格子时看得见往哪一格落。
+                // --board-view-h：网格看得见的高；放大的一格盖满它（网格能滚动时，网格本身比它高）。
+                style={
+                  {
+                    '--board-col': `${(width - gap) / cols}px`,
+                    '--board-row': `${rowHeight + gap}px`,
+                    '--board-view-h': `${height}px`,
+                  } as CSSProperties
+                }
+              >
+                {board.tiles.length === 0 ? (
+                  <PanelState
+                    title={t`看板里还没有组件`}
+                    actions={<Button onClick={() => setBoardUi(id, { library: {} })}>{t`添加组件`}</Button>}
+                  >
+                    <p>{t`从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。`}</p>
+                  </PanelState>
+                ) : mounted && width > 0 && height > 0 ? (
+                  <ReactGridLayout
+                    width={width}
+                    layout={layout}
+                    gridConfig={{ cols, rowHeight, margin: [gap, gap], containerPadding: [gap, gap] }}
+                    dragConfig={{ enabled: editable, handle: '.kc-board-tile-head', cancel: 'button', threshold: 3 }}
+                    resizeConfig={{ enabled: editable, handles: ['se', 'e', 's'] }}
+                    compactor={verticalCompactor}
+                    onLayoutChange={onLayoutChange}
+                  >
+                    {board.tiles.map((tile) => (
+                      <div key={tile.id} className={`kc-board-cell${maximized === tile.id ? ' is-max' : ''}`}>
+                        <BoardTile
+                          ctx={ctx}
+                          tile={tile}
+                          index={themed ? undefined : numbers.get(tile.id)}
+                          edit={ui.edit}
+                          maximized={maximized === tile.id}
+                          onAct={act}
+                          onMaximize={() => {
+                            // 放大的一格从网格顶上盖下来：先滚回顶上，放大期间网格不滚。
+                            containerRef.current?.scrollTo({ top: 0 })
+                            setMaximized((current) => (current === tile.id ? null : tile.id))
+                          }}
+                          onAddTab={() => setBoardUi(id, { library: { into: tile.id } })}
+                          themes={tileThemes}
+                        />
+                      </div>
+                    ))}
+                  </ReactGridLayout>
+                ) : null}
+              </div>
+              {stock !== null ? (
+                <StockRail
+                  symbol={stock}
+                  themes={themes}
+                  tradeDate={tradeDate}
+                  overlay={!pushed}
+                  onStock={(symbol) => {
+                    openStock(symbol)
+                    ctx.dispatch({ type: 'symbol', symbol })
+                  }}
+                  onTheme={pickTheme}
+                  onClose={() => setBoardUi(id, { stock: null, railClosed: true })}
+                />
               ) : null}
             </div>
-            {stock !== null ? (
-              <StockRail
-                symbol={stock}
-                themes={themes}
-                tradeDate={tradeDate}
-                overlay={!pushed}
-                onStock={(symbol) => {
-                  openStock(symbol)
-                  ctx.dispatch({ type: 'symbol', symbol })
+            <BoardWaiting tools={boardWaiting(board)} />
+            {library ? (
+              <BoardLibrary
+                used={used}
+                into={target ? boardToolName(target.tools[target.active] ?? target.tools[0]) : undefined}
+                onAdd={(tool) => {
+                  act({ type: 'add', tool, ...(target ? { into: target.id } : { size: toolSize(tool) }) })
+                  // 往一格里叠页签是一次一个；新开格子可以连着加几个，抽屉留着。
+                  if (target) setBoardUi(id, { library: null })
                 }}
-                onTheme={pickTheme}
-                onClose={() => setBoardUi(id, { stock: null })}
+                onClose={() => setBoardUi(id, { library: null })}
               />
             ) : null}
           </div>
-          <BoardWaiting tools={boardWaiting(board)} />
-          {library ? (
-            <BoardLibrary
-              used={used}
-              into={target ? boardToolName(target.tools[target.active] ?? target.tools[0]) : undefined}
-              onAdd={(tool) => {
-                act({ type: 'add', tool, ...(target ? { into: target.id } : { size: toolSize(tool) }) })
-                // 往一格里叠页签是一次一个；新开格子可以连着加几个，抽屉留着。
-                if (target) setBoardUi(id, { library: null })
-              }}
-              onClose={() => setBoardUi(id, { library: null })}
-            />
-          ) : null}
-        </div>
+        </SymbolThemeContext>
       </UpDownContext>
     </TableDensityContext>
   )

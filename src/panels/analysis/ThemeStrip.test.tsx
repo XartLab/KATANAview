@@ -42,7 +42,7 @@ const plain = (text: string) =>
 
 describe('题材条', () => {
   it('每个题材写名字、涨幅、涨停几只，按只数再按涨幅排；没选时右边不占地方', () => {
-    expect(plain(html(themesOf('', today)))).toBe('题材 芯片 +15.00% 2 只 算力 +20.00% 1 只 白酒 +10.00% 1 只')
+    expect(plain(html(themesOf('', today)))).toBe('芯片 +15.00% 2 算力 +20.00% 1 白酒 +10.00% 1')
   })
 
   it('选中的按下去了，写明按什么认出几只，有取消的按钮', () => {
@@ -70,8 +70,8 @@ describe('题材条', () => {
 
   it('盘前还没有涨停：列昨天的，涨跌写「—」；取不到写原因', () => {
     const early = html(themesOf('', ready([]), ready([{ symbol: 'A', reasons: '白酒', changePercent: 10 }])))
-    expect(plain(early)).toBe('昨天的题材 白酒 — 1 只')
-    expect(plain(html(themesOf('', { status: 'failed', reason: '上游 502' })))).toBe('题材 题材没取到：上游 502')
+    expect(plain(early)).toBe('昨天的题材 白酒 — 1')
+    expect(plain(html(themesOf('', { status: 'failed', reason: '上游 502' })))).toBe('题材没取到：上游 502')
   })
 })
 

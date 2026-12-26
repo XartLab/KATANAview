@@ -27,7 +27,7 @@ import {
 import { Sparkline, SymbolMark, symbolMenu } from '@katana-ui/react'
 import type { SymbolRowActions } from '../functions'
 import { useLingui } from '@lingui/react/macro'
-import { Fragment, useMemo, useRef, type ReactNode } from 'react'
+import { Fragment, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../../time/zone'
@@ -39,6 +39,8 @@ import { boardOf } from '../cn-pieces'
 import { formatValue, plainText, type Stale } from '../format'
 import { sameTheme } from '../theme-focus'
 import { useBoardFocus, useRelated } from './board-focus'
+import { useSymbolTheme } from './theme-icon'
+import { ThemeIcon } from './ThemeIcon'
 import { columnScale, ruleFor, type CellPick, type TableColumn, type TableRow } from '../table-rows'
 
 /** 表里的一节：表格是一节（按日分组时每天一节），分组列表每组两节（正常的、淡的）。 */
@@ -79,6 +81,9 @@ export function columnPriorities(columns: readonly TableColumn[]): { priority: n
   )
 }
 
+/** 涨跌幅那一格的底色到头对应的涨跌：主板一个涨停。只在「盘前盘中盘后」里画（theme-focus.css 的 .is-heat）。 */
+const FULL_HEAT = 0.1
+
 /** 目录的列声明 → DataGrid 的列。数的写法仍是 formatValue（口径：加号、减号、紧凑写法不变），DataGrid 管对齐、等宽数字与行。 */
 function gridColumns(
   columns: readonly TableColumn[],
@@ -87,6 +92,7 @@ function gridColumns(
   zone: DisplayZone,
   cn: boolean,
   labels: CnLabels,
+  topicOf: ((symbol: string) => string | undefined) | null,
 ): GridColumn<Item>[] {
   const ranks = columnPriorities(columns)
   const build = (column: TableColumn): GridColumn<Item> => {
@@ -121,14 +127,21 @@ function gridColumns(
         cell: (item) => {
           const name = plainText(read(item))
           // 代码带交易所后缀（603259.SH）时拆开：后缀当场所传，不然字母圆标会把后缀的字母（SH、SZ）当成品种的字母。
-          const [code, venue] = plainText(item.row[column.codeKey ?? 'symbol']).split('.')
+          const symbol = plainText(item.row[column.codeKey ?? 'symbol'])
+          const [code, venue] = symbol.split('.')
           if (!name) return '—'
+          // 看板里（盘前盘中盘后）：题材的图标比名称首字有用；没有题材也没有行业的（指数、外盘）不画。
+          const topic = topicOf?.(symbol) ?? plainText(item.row.industry ?? '')
           return (
             <span className="kc-an-symbol">
               {/* 圆标是装饰：名称就在旁边，读屏不念两遍。 */}
-              <span className="kc-an-symbol-mark" aria-hidden="true">
-                <SymbolMark symbol={code || undefined} venue={venue} name={name} size="sm" />
-              </span>
+              {topicOf ? (
+                topic && <ThemeIcon name={topic} size={13} />
+              ) : (
+                <span className="kc-an-symbol-mark" aria-hidden="true">
+                  <SymbolMark symbol={code || undefined} venue={venue} name={name} size="sm" />
+                </span>
+              )}
               {/* 名称列有上限时长名省略号，悬停看全名。 */}
               <span className="kc-an-symbol-name" title={name}>
                 {name}
@@ -226,7 +239,10 @@ function gridColumns(
           )
         },
       }
-    if (column.item === 'centerBar')
+    // 看板里的涨跌幅一列都铺底色（样例的写法），声明了正负条的、没声明的一样。
+    const heat =
+      format === 'percent' && (column.item === 'centerBar' || (topicOf !== null && column.key === 'changePercent'))
+    if (column.item === 'centerBar' || heat)
       return {
         ...base,
         type: 'custom',
@@ -235,7 +251,10 @@ function gridColumns(
           if (value === null) return shown(item).text
           const share = Math.min(1, Math.abs(value) / (scales.get(column.key) ?? 1)) * 50
           return (
-            <span className={`kc-an-cell-bars is-${toneFor(item) ?? 'flat'}`}>
+            <span
+              className={`kc-an-cell-bars is-${toneFor(item) ?? 'flat'}${heat ? ' is-heat' : ''}`}
+              style={{ '--heat': Math.min(1, Math.abs(value) / FULL_HEAT) } as CSSProperties}
+            >
               <span className="kc-an-cell-center" aria-hidden="true">
                 <span className={value < 0 ? 'is-neg' : 'is-pos'} style={{ width: `${share}%` }} />
               </span>
@@ -471,14 +490,15 @@ export function DataTable({
     .map((column) => `${column.key}:${columnScale(all, column.key)}`)
     .join()
   /* oxlint-disable react-hooks/exhaustive-deps -- key 与 scalesKey 就是 columns 与 all 的内容；labels 按语言取、同一语言是同一个对象；对象每次渲染都是新的，列对象要稳定（DataGrid 的约定） */
+  const topicOf = useSymbolTheme()
   const grid = useMemo(() => {
     const scales = new Map(
       columns
         .filter((column) => column.item === 'centerBar')
         .map((column) => [column.key, columnScale(all, column.key)]),
     )
-    return gridColumns(columns, scales, pick, zone, cn, labels)
-  }, [key, scalesKey, pick, zone, cn, labels])
+    return gridColumns(columns, scales, pick, zone, cn, labels, topicOf)
+  }, [key, scalesKey, pick, zone, cn, labels, topicOf])
   /* oxlint-enable react-hooks/exhaustive-deps */
   // 看板选中了题材时，有关的票在每一节里排前面，其余变暗跟在后面（#3124）；一行都不去掉。
   const related = useRelated()
