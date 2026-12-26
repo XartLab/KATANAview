@@ -30,8 +30,6 @@ const instance: Instance = {
   position: '-0.00000001',
   health: null,
   budget: {
-    maxPosition: null,
-    maxOrderNotional: null,
     drawdownStop: null,
     drawdown: null,
     drawdownUsed: null,

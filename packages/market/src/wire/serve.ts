@@ -632,26 +632,44 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
                     (input as EngineOpInput<'engine.instance.setBudget'>).id,
                     (input as EngineOpInput<'engine.instance.setBudget'>).budget,
                   )
-                : engine === 'engine.catalog'
-                  ? host.catalog()
-                  : engine === 'engine.instance.create'
-                    ? host.create(input as EngineOpInput<'engine.instance.create'>)
-                    : engine === 'engine.instance.setParams'
-                      ? host.setParams(
-                          (input as EngineOpInput<'engine.instance.setParams'>).id,
-                          (input as EngineOpInput<'engine.instance.setParams'>).params,
+                : engine === 'engine.instance.setLimits'
+                  ? host.setLimits(
+                      (input as EngineOpInput<'engine.instance.setLimits'>).id,
+                      input as EngineOpInput<'engine.instance.setLimits'>,
+                    )
+                  : engine === 'engine.instance.confirmLimits'
+                    ? host.confirmLimits(
+                        (input as EngineOpInput<'engine.instance.confirmLimits'>).id,
+                        (input as EngineOpInput<'engine.instance.confirmLimits'>).fields,
+                        (input as EngineOpInput<'engine.instance.confirmLimits'>).expected,
+                      )
+                    : engine === 'engine.instance.cancelLimits'
+                      ? host.cancelLimits(
+                          (input as EngineOpInput<'engine.instance.cancelLimits'>).id,
+                          (input as EngineOpInput<'engine.instance.cancelLimits'>).fields,
                         )
-                      : engine === 'engine.instance.adoptPosition' || engine === 'engine.instance.leavePosition'
-                        ? host.claim(
-                            ENGINE_CLAIM_OPS[engine],
-                            (input as EngineOpInput<typeof engine>).id,
-                            (input as EngineOpInput<typeof engine>).positions,
-                          )
-                        : host.instance(
-                            ENGINE_INSTANCE_OPS[engine],
-                            (input as EngineOpInput<'engine.instance.pause'>).id,
-                            stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
-                          )
+                      : engine === 'engine.preview'
+                        ? host.preview(input as EngineOpInput<'engine.preview'>)
+                        : engine === 'engine.catalog'
+                          ? host.catalog()
+                          : engine === 'engine.instance.create'
+                            ? host.create(input as EngineOpInput<'engine.instance.create'>)
+                            : engine === 'engine.instance.setParams'
+                              ? host.setParams(
+                                  (input as EngineOpInput<'engine.instance.setParams'>).id,
+                                  (input as EngineOpInput<'engine.instance.setParams'>).params,
+                                )
+                              : engine === 'engine.instance.adoptPosition' || engine === 'engine.instance.leavePosition'
+                                ? host.claim(
+                                    ENGINE_CLAIM_OPS[engine],
+                                    (input as EngineOpInput<typeof engine>).id,
+                                    (input as EngineOpInput<typeof engine>).positions,
+                                  )
+                                : host.instance(
+                                    ENGINE_INSTANCE_OPS[engine],
+                                    (input as EngineOpInput<'engine.instance.pause'>).id,
+                                    stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
+                                  )
         run.then(
           (result) => {
             inFlight -= 1

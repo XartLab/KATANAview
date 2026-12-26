@@ -54,8 +54,6 @@ export type InstanceRow = {
   unclaimed?: number
   health: ComponentHealth | null
   budget: {
-    maxPosition: string | null
-    maxOrderNotional: string | null
     drawdownStop: string | null
     drawdown: string | null
     /** 回撤占线的比例（0 到 1 以上）；没设线或没算过是 null。显示用的浮点，不参与任何判定。 */
@@ -387,8 +385,6 @@ export function createMonitor(
           ...(instance.unclaimed?.length ? { unclaimed: instance.unclaimed.length } : {}),
           health: health.get(instanceKey(instance.id)),
           budget: {
-            maxPosition: budget?.maxPosition ?? null,
-            maxOrderNotional: budget?.maxOrderNotional ?? null,
             drawdownStop: line,
             drawdown,
             drawdownUsed: used !== null && Number.isFinite(used) ? used : null,

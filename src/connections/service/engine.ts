@@ -4,6 +4,12 @@
 
 import { t } from '@lingui/core/macro'
 import {
+  ENGINE_CAP_FIELDS,
+  type EngineCapField,
+  type EngineLimitsInput,
+  type EngineLimitsResult,
+  type EnginePreviewInput,
+  type EnginePreviewResult,
   ENGINE_CLAIM_OPS,
   ENGINE_INSTANCE_OPS,
   engineFresh,
@@ -69,6 +75,17 @@ export type EngineStore = {
   catalog(): Promise<EngineCatalogResult>
   /** 挂策略：服务先查（不过回 invalid 与按字段的原因），过了转给引擎；引擎在运行中的节点上登记启动（不重建、别的实例的挂单不动），新实例几秒内出现在帧里。 */
   create(input: EngineCreateInput): Promise<EngineCreateResult>
+  /** 启动前预估：引擎算，界面原样显示。 */
+  preview(input: EnginePreviewInput): Promise<EnginePreviewResult>
+  /** 改实例自己的单笔与持仓名义上限；放宽没确认时引擎回拒并带 loosens。现值以快照为准。 */
+  setLimits(id: string, input: EngineLimitsInput): Promise<EngineLimitsResult>
+  /** 冷却到了的放宽再确认一次；取消还在等的放宽。 */
+  confirmLimits(
+    id: string,
+    fields: EngineCapField[],
+    expected: Partial<Record<EngineCapField, string>>,
+  ): Promise<EngineLimitsResult>
+  cancelLimits(id: string, fields: EngineCapField[]): Promise<EngineLimitsResult>
 }
 
 const INITIAL: EngineState = { view: null, stop: { status: 'idle' } }
@@ -144,6 +161,16 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
         )
       : undefined
   return value?.error === 'invalid' ? { ok: false, error: 'invalid', message, fields } : { ok: false, message }
+}
+
+const asLimitsResult = (body: unknown): EngineLimitsResult => {
+  const value = body as { ok?: unknown; message?: unknown; loosens?: unknown } | null
+  const message = value && typeof value.message === 'string' ? value.message : undefined
+  if (value && value.ok === true) return message ? { ok: true, message } : { ok: true }
+  const loosens = Array.isArray(value?.loosens)
+    ? ENGINE_CAP_FIELDS.filter((field) => (value.loosens as unknown[]).includes(field))
+    : []
+  return { ok: false, message: message ?? t`引擎没有说原因`, ...(loosens.length > 0 ? { loosens } : {}) }
 }
 
 const failure = (error: unknown) => ({
@@ -269,6 +296,41 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       try {
         const [body] = await request(link, 'engine.instance.create', input)
         return asCreateResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async preview(input) {
+      try {
+        const [body] = await request(link, 'engine.preview', input)
+        const value = body as EnginePreviewResult | null
+        return value && (value.ok === true || typeof value.message === 'string')
+          ? value
+          : { ok: false, message: t`引擎没有说原因` }
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async setLimits(id, input) {
+      try {
+        const [body] = await request(link, 'engine.instance.setLimits', { id, ...input })
+        return asLimitsResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async confirmLimits(id, fields, expected) {
+      try {
+        const [body] = await request(link, 'engine.instance.confirmLimits', { id, fields, expected })
+        return asLimitsResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async cancelLimits(id, fields) {
+      try {
+        const [body] = await request(link, 'engine.instance.cancelLimits', { id, fields })
+        return asLimitsResult(body)
       } catch (error) {
         return failure(error)
       }

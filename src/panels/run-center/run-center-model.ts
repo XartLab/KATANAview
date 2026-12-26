@@ -7,7 +7,8 @@ import { checkParams } from '@katanaview/market/wire/engine-params'
 import type { EngineState } from '../../connections/service/engine'
 import { formatDate, formatDateTime } from '../../time/format'
 import type { LedState } from '../../ui/Led'
-import { BUDGET_FIELDS, instanceBudgetSchema } from '@katanaview/market/wire/engine-budget'
+import { BUDGET_FIELDS, compareDecimal, instanceBudgetSchema } from '@katanaview/market/wire/engine-budget'
+import { ENGINE_CAP_FIELDS, type EngineCapField } from '@katanaview/market/wire/engine'
 import type { EngineGuardMode, EngineOrderCheck } from '@katanaview/market/wire/engine-orders'
 import type { EngineBudgetState, InstanceBudget } from '@katanaview/market/wire/engine-budget'
 import type {
@@ -348,6 +349,8 @@ export function instanceStateName(state: EngineInstanceState): string {
       return t`暂停`
     case 'entries_stopped':
       return t`只停开仓`
+    case 'needs_setup':
+      return t`待设置`
     case 'risk_paused':
       return t`风控暂停`
     case 'stopped':
@@ -360,7 +363,7 @@ export function instanceStateName(state: EngineInstanceState): string {
 export const instanceLed = (state: EngineInstanceState): LedState =>
   state === 'running'
     ? 'ok'
-    : state === 'paused' || state === 'entries_stopped'
+    : state === 'paused' || state === 'entries_stopped' || state === 'needs_setup'
       ? 'warn'
       : state === 'stopped'
         ? 'off'
@@ -377,7 +380,7 @@ const LEGAL: Record<InstanceAction, readonly EngineInstanceState[]> = {
   pause: ['running', 'entries_stopped'],
   stop_entries: ['running'],
   resume: ['paused', 'entries_stopped', 'risk_paused'],
-  stop: ['running', 'paused', 'entries_stopped', 'risk_paused', 'error'],
+  stop: ['running', 'paused', 'entries_stopped', 'needs_setup', 'risk_paused', 'error'],
   // 删：只删停了的（从面板挂上的；配置文件里的由引擎拒并写明去改配置）
   remove: ['stopped', 'error'],
 }
@@ -544,10 +547,6 @@ type BudgetField = (typeof BUDGET_FIELDS)[number]
 
 export function budgetFieldName(field: BudgetField): string {
   switch (field) {
-    case 'maxPosition':
-      return t`最大仓位`
-    case 'maxOrderNotional':
-      return t`单笔名义上限`
     case 'drawdownStop':
       return t`回撤线`
   }
@@ -596,13 +595,7 @@ export function effectiveState(instance: EngineInstance, budget: EngineBudgetSta
 
 export type BudgetDraft = Record<BudgetField, string>
 
-// 「最大仓位」「单笔名义上限」现在没有人按它拦（引擎不把订单交给本机服务检查，2233admin/k-atana#3754），界面先不露出来，
-// 引擎按实例读到了再放出来。已经设过的值原样带着走。
-export const SHOWN_BUDGET_FIELDS: readonly BudgetField[] = ['drawdownStop']
-
 export const budgetDraftOf = (budget: InstanceBudget | null): BudgetDraft => ({
-  maxPosition: budget?.maxPosition ?? '',
-  maxOrderNotional: budget?.maxOrderNotional ?? '',
   drawdownStop: budget?.drawdownStop ?? '',
 })
 
@@ -645,6 +638,79 @@ export function engineIdle(state: Pick<EngineState, 'view' | 'code'>): EngineIdl
   if (view.link === 'off') return 'not-configured'
   if (view.snapshot || view.protocolMismatch) return null
   return view.link === 'connecting' && view.message ? 'not-running' : 'connecting'
+}
+
+// ---- 实例的单笔与持仓名义上限（引擎的 instance.limits）和启动预估：引擎算、引擎守，这里只管填和显示 ----
+
+export function capFieldName(field: EngineCapField): string {
+  return field === 'maxNotional' ? t`单笔名义上限` : t`最大仓位（金额）`
+}
+
+export type CapDraft = Record<EngineCapField, string>
+export type CapValues = Partial<Record<EngineCapField, string>>
+
+export const capDraftOf = (caps: Partial<Record<EngineCapField, string | null>> | undefined): CapDraft => ({
+  maxNotional: caps?.maxNotional ?? '',
+  maxPositionNotional: caps?.maxPositionNotional ?? '',
+})
+
+const isAmount = (text: string) => instanceBudgetSchema.shape.drawdownStop.safeParse(text).success
+
+/** required 里的项必须填；别的项空着就不带。填了的都要是大于 0 的数。 */
+export function parseCapDraft(
+  draft: CapDraft,
+  required: readonly EngineCapField[] = ENGINE_CAP_FIELDS,
+): { ok: true; values: CapValues } | { ok: false; errors: CapValues } {
+  const values: CapValues = {}
+  const errors: CapValues = {}
+  for (const field of ENGINE_CAP_FIELDS) {
+    const text = draft[field].trim()
+    if (text === '' && !required.includes(field)) continue
+    if (isAmount(text)) values[field] = text
+    else errors[field] = t`要填大于 0 的数`
+  }
+  return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, values }
+}
+
+/** 跟现在的自身上限不一样的项（只发改了的）。 */
+export function changedCaps(values: CapValues, own: EngineInstance['ownLimits']): CapValues {
+  return Object.fromEntries(
+    ENGINE_CAP_FIELDS.flatMap((field) => {
+      const next = values[field]
+      const old = own?.[field]
+      return next === undefined || (old != null && compareDecimal(next, old) === 0) ? [] : [[field, next]]
+    }),
+  )
+}
+
+/** 放宽确认时带给引擎的现值：用户眼下看到的实例自身上限。 */
+export function expectedCaps(fields: readonly EngineCapField[], own: EngineInstance['ownLimits']): CapValues {
+  return Object.fromEntries(
+    fields.flatMap((field) => {
+      const value = own?.[field]
+      return value == null ? [] : [[field, value]]
+    }),
+  )
+}
+
+/** 引擎给了新的建议值：人改过的项留着，别的换成建议值；没有建议就清空（上一个品种的建议不能留下）。 */
+export function fillSuggested(old: CapDraft, typed: readonly EngineCapField[], suggested: CapValues | null): CapDraft {
+  const next = { ...old }
+  for (const field of ENGINE_CAP_FIELDS) if (!typed.includes(field)) next[field] = suggested?.[field] ?? ''
+  return next
+}
+
+/** 引擎没说是不是真钱就按真钱（宁可多确认一次）。 */
+export const isRealMoney = (engine: { realMoney?: boolean }): boolean => engine.realMoney !== false
+
+/** 还剩多久，写到分钟（不足 1 分钟按 1 分钟）。 */
+export function timeLeft(at: number, now: number): string {
+  const total = minutesUntil(at, now)
+  const days = Math.floor(total / 1440)
+  const hours = Math.floor((total % 1440) / 60)
+  const minutes = total % 60
+  if (days > 0) return t`${days} 天 ${hours} 小时`
+  return hours > 0 ? t`${hours} 小时 ${minutes} 分钟` : t`${minutes} 分钟`
 }
 
 // ---- 挂策略（k-atana attach.py）：表单的纯逻辑 ----
