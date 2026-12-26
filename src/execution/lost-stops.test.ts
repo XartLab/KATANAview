@@ -124,6 +124,15 @@ describe('重启丢掉的止损', () => {
     env.watch()
     expect(env.told).toEqual(['90'])
   })
+  it('止损挂回了、止盈没能挂回：也提醒', async () => {
+    const env = await setup('已撤销')
+    env.add({ state: 'working', stopPrice: '85' })
+    const gone = { type: 'limit', price: '120', stopPrice: undefined, parentId: 'o-close', freed: ['o-tp'] }
+    env.add({ state: 'rejected', endedAt: 310, ...gone })
+    const causes: string[] = []
+    watchLostStops(env.ledger, (lost) => causes.push(lost.cause))
+    expect(causes).toEqual(['profit'])
+  })
   it('仓位没了、止损撤不掉：提醒一次，换了原因也不重复', async () => {
     const env = await setup('已撤销')
     const { patch } = env.add({ state: 'working' })

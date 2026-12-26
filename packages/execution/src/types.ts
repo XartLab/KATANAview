@@ -252,8 +252,8 @@ export type VenueUpdate = {
   orders: VenueOrderChange[]
   unverified?: string[]
   settled?: string[]
-  /** 撤单没成、这张单还挂着（或不知道还在不在）的：原因。交易所说已经成交、已经撤掉的不算，等它的回报。 */
-  cancelFailed?: { orderId: string; why: string }[]
+  /** 撤单没成、这张单还挂着（或不知道还在不在）的：原因。交易所说已经成交、已经撤掉的不算，等它的回报。live：查过了，确实还挂着。 */
+  cancelFailed?: { orderId: string; why: string; live?: boolean }[]
 }
 
 export type AccountVenueConfig = {

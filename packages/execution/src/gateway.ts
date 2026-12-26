@@ -1899,6 +1899,11 @@ export function createGateway(deps: GatewayDeps) {
     isLive: isLiveOrder,
     heldOf: (accountId, instrument) => floorToStep(dec(netQty(accountId, instrument)), instrument),
     cancel: (order) => cancelOrder(order),
+    exitsOf: (accountId, instrument) =>
+      new Set([
+        ...positionExits(accountId, instrument).map((order) => order.id),
+        ...ordersOf(accountId).flatMap((order) => (order.reduceOnly === true ? [order.id] : [])),
+      ]),
     closeBlock: (account, order, qty, own) => {
       const { instrument, side, comment } = order
       const checked = prepare(
@@ -3048,7 +3053,7 @@ export function createGateway(deps: GatewayDeps) {
       spot,
       reverse,
       keep: new Set(spot ? [] : kept.map((item) => item.id)),
-      freed: spot ? kept.filter((item) => item.type === 'stop' || item.type === 'stop_limit') : [],
+      freed: spot ? kept : [],
       comments: { close: CLOSE_COMMENT, open: REVERSE_COMMENT },
     })
   }

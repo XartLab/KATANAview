@@ -159,6 +159,67 @@ describe('挂着的限价单没撤干净，不平也不反手', () => {
   })
 })
 
+describe('等撤单的时候情况变了', () => {
+  const CANCEL = '/api/v5/trade/cancel-order'
+  const hanging = (t: Rig) => t.orders().filter((order) => order.stopPrice && order.state === 'working')
+
+  for (const added of [
+    { type: 'limit', price: '70000' },
+    { type: 'stop', stopPrice: '58000' },
+  ])
+    it(`又挂了一张会开出反向仓的 ${added.type} 单：不平，写明原因`, async () => {
+      const t = await start()
+      await long(t)
+      const bid = await t.place({ side: 'buy', type: 'limit', qty: '0.01', price: '50000' })
+      await received(t.okx, ORDER, 2)
+      t.okx.account.intercept((path) => (path === CANCEL ? { code: '51400', msg: 'filled or canceled' } : undefined))
+      const closed = await t.send('position.close', target(t))
+      await received(t.okx, CANCEL)
+      expect((await t.place({ side: 'sell', qty: '0.01', ...added })).ok).toBe(true)
+      const seen = posts(t.okx, ORDER).filter((item) => (item.body as { ordType: string }).ordType === 'market').length
+      const ordId = orderOf(t, bid.id)!.exchangeOrderId!
+      t.okx.account.cancel(ordId)
+      await until(() => orderOf(t, closed.id)?.state === 'rejected', '平仓写明没成')
+      const after = posts(t.okx, ORDER).filter((item) => (item.body as { ordType: string }).ordType === 'market').length
+      expect(after).toBe(seen)
+      expect(t.okx.account.positionSize(INST)).toBe('1')
+    })
+
+  it('撤带止损的买单时它抢先成交，平仓又被拒：两张止损都在', async () => {
+    const t = await start()
+    await long(t)
+    const bid = await t.place({ side: 'buy', type: 'limit', qty: '0.01', price: '50000', stopLoss: '48000' })
+    await received(t.okx, ORDER, 2)
+    await until(() => !!orderOf(t, bid.id)?.exchangeOrderId, '买单挂上')
+    t.okx.account.intercept((path) => {
+      if (path === ORDER) return { code: '51008', msg: 'Insufficient balance' }
+      if (path !== CANCEL) return undefined
+      t.okx.account.fill(orderOf(t, bid.id)!.exchangeOrderId!, { tradeId: 'TBID', px: '50000', sz: '1' })
+      return { code: '51402', msg: 'filled' }
+    })
+    const closed = await t.send('position.close', target(t))
+    await until(() => orderOf(t, closed.id)?.state === 'rejected', '平仓被拒')
+    await quiet()
+    const hung = hanging(t).map((order) => order.stopPrice)
+    expect(new Set(hung)).toEqual(new Set(['48000', '58000']))
+    expect(posts(t.okx, CANCEL_ALGO)).toHaveLength(0)
+  })
+
+  it('平仓被限流拒掉（50011）：随单的止盈、止损都还在，仓位不变', async () => {
+    const t = await start()
+    const opened = await t.placeReady({ type: 'market', qty: '0.02', takeProfit: '65000', stopLoss: '58000' })
+    await until(() => t.trades().length === 1, '开仓成交')
+    t.okx.account.intercept((path) => (path === ORDER ? { code: '50011', msg: 'Too Many Requests' } : undefined))
+    const closed = await t.send('position.close', target(t))
+    await until(() => orderOf(t, closed.id)?.state === 'rejected', '平仓被拒')
+    await quiet()
+    const legs = (opened as { ids?: string[] }).ids!.slice(1)
+    expect(legs.map((id) => orderOf(t, id)?.state)).toEqual(['working', 'working'])
+    expect(posts(t.okx, CANCEL_ALGO)).toHaveLength(0)
+    expect(t.okx.account.positionSize(INST)).toBe('2')
+  })
+})
+
 describe('现货平仓：止损冻结着币', () => {
   it('先撤止损、等余额解冻再卖', async () => {
     const t = await start()
@@ -204,6 +265,45 @@ describe('现货平仓：止损冻结着币', () => {
     await received(t.okx, ALGO)
     expect(posts(t.okx, ALGO)[0].body).toMatchObject({ side: 'sell', sz: '0.01', triggerPx: '50000' })
   })
+
+  it('止损没撤掉、平仓没成，之后用户在 OKX 自己撤掉这张止损：不替他挂回', async () => {
+    const t = await start()
+    const sl = await spotLong(t)
+    t.okx.account.intercept((path) => (path === CANCEL_ALGO ? { code: '50001', msg: 'Unavailable' } : undefined))
+    const closed = await t.send('position.close', target(t, SPOT))
+    await until(() => orderOf(t, closed.id)?.state === 'rejected', '平仓没成')
+    t.okx.account.intercept(null)
+    t.okx.account.cancelAlgo(clientOrderIdOf(sl))
+    await until(() => orderOf(t, sl)?.state === 'canceled', '止损撤掉写进台账')
+    await quiet()
+    expect(posts(t.okx, ALGO)).toHaveLength(0)
+  })
+
+  for (const [name, legs, hung, lost] of [
+    ['止盈和止损：止损挂回，止盈写明没能挂回', { takeProfit: '65000', stopLoss: '58000' }, ['58000'], ['65000']],
+    ['只有止盈：按原价挂回', { takeProfit: '65000' }, ['65000'], []],
+  ] as const)
+    it(`平仓被限流拒掉（50011），原来带着${name}`, async () => {
+      const t = await start()
+      await t.placeReady({ instrument: SPOT, type: 'market', qty: '0.02', ...legs })
+      await until(() => t.trades().length === 1, '现货开仓成交')
+      t.okx.account.setBalance('BTC', '0.02', { available: '0' })
+      await until(() => available(t) === '0', '余额冻结写进台账')
+      let refused = false
+      t.okx.account.intercept((path) => {
+        if (path === CANCEL_ALGO) t.okx.account.setBalance('BTC', '0.02')
+        if (path !== ORDER || refused) return undefined
+        refused = true
+        return { code: '50011', msg: 'Too Many Requests' }
+      })
+      const closed = await t.send('position.close', target(t, SPOT))
+      await until(() => orderOf(t, closed.id)?.state === 'rejected', '卖单被拒')
+      await quiet()
+      const again = t.orders().filter((order) => order.parentId === closed.id)
+      const at = (state: string) =>
+        again.filter((order) => order.state === state).map((order) => order.stopPrice ?? order.price)
+      expect([at('working'), at('rejected')]).toEqual([hung, lost])
+    })
 
   it('止损也挂不回：那张止损记着被拒、指着平仓单，界面据此一直提醒', async () => {
     const t = await start()

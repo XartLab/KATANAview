@@ -1044,6 +1044,10 @@ msgstr "Lists for {code} (in {count})"
 msgid "{code} 现在没有止损"
 msgstr "{code} has no stop loss now"
 
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 的止盈没有了"
+msgstr "{code}: take profit is gone"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
@@ -12901,6 +12905,11 @@ msgstr "Close time"
 #: src/shell/alerts/AlertToasts.tsx
 msgid "平仓没有成交，{side} {qty} 的仓位还开着，原来 {price} 的止损没能挂回：{0}。请重新设一个。"
 msgstr "The close did not fill. The {side} {qty} position is still open, and its stop at {price} could not be placed again: {0}. Set a new stop."
+
+#. placeholder {0}: order.comment
+#: src/shell/alerts/AlertToasts.tsx
+msgid "平仓没有成交，{side} {qty} 的仓位还开着，原来 {price} 的止盈没能挂回：{0}。需要的话请重新设一个。"
+msgstr "The close did not fill. The {side} {qty} position is still open, and its take profit at {price} could not be placed again: {0}. Set a new one if you need it."
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"

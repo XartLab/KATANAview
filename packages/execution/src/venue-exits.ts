@@ -47,6 +47,8 @@ export type VenueExitsDeps = {
   /** 按数量步长取整后的净持仓。 */
   heldOf: (accountId: string, instrument: string) => Dec
   cancel: (order: Order) => GatewayResult
+  /** 只会减仓的单（止盈止损、只减仓的单）：平仓时留着也开不出反向仓。 */
+  exitsOf: (accountId: string, instrument: string) => ReadonlySet<string>
   /** 发平仓单之前再校验一遍；own 是这次自己先记下的单，不算进占用。null 是可以发。 */
   closeBlock: (account: Account, order: Order, qty: string, own: ReadonlySet<string>) => GatewayResult | null
   /** 开反向仓之前再过一遍锁、风控、保证金。null 是可以发。 */
@@ -63,6 +65,8 @@ type Task = {
   /** clear 等挂单撤干净，thaw 等余额解冻，closing 等平仓单的结果，flat 等旧的止盈止损撤干净。 */
   phase: 'clear' | 'thaw' | 'closing' | 'flat'
   waiting: string[]
+  /** 开始时就在的单，和这次自己的两张。等撤单时冒出来的别的单要另外看。 */
+  known: ReadonlySet<string>
   timer: ReturnType<typeof setTimeout> | null
   expired: boolean
 }
@@ -225,6 +229,10 @@ export function createVenueExits(deps: VenueExitsDeps) {
     const resting = ordersOf(account.id).filter(
       (order) => isLive(order) && order.instrument === instrument && !input.keep.has(order.id),
     )
+    // 入场单带的止盈止损不单独撤：入场单撤了它们跟着没；入场单抢先成交了，它们要留着护住新成交的
+    const ids = new Set(resting.map((order) => order.id))
+    const canceling = resting.filter((order) => !(order.parentId && ids.has(order.parentId)))
+    for (const order of input.freed) letGo.delete(order.id)
     const closeId = stage(account, target, {
       ...base,
       reduceOnly: true,
@@ -241,12 +249,13 @@ export function createVenueExits(deps: VenueExitsDeps) {
       spot: input.spot,
       phase: 'clear',
       // 别的程序下的单也要等它撤掉：留着的话，平掉以后它再成交就是反向仓
-      waiting: resting.map((order) => order.id),
+      waiting: canceling.map((order) => order.id),
+      known: new Set([...ids, ...input.keep, closeId, ...(openId ? [openId] : [])]),
       timer: null,
       expired: false,
     }
     tasks.set(`${account.id}|${instrument}`, task)
-    for (const order of resting) {
+    for (const order of canceling) {
       failedCancels.delete(order.id)
       const result = deps.cancel(order)
       if (!result.ok && isLive(orderOf(order.id) ?? order)) failedCancels.set(order.id, messageText(result.message))
@@ -308,6 +317,17 @@ export function createVenueExits(deps: VenueExitsDeps) {
         if (stuck !== null) give(`原来的挂单没撤掉（${stuck}），没有平仓`)
         return
       }
+      // 等的时候又挂上来的单（现货卖不出反向仓，不用管）：平掉以后它成交就是反向仓
+      const exits = task.spot ? null : deps.exitsOf(task.accountId, task.instrument)
+      const added = ordersOf(task.accountId).some(
+        (order) =>
+          exits !== null &&
+          isLive(order) &&
+          order.instrument === task.instrument &&
+          !task.known.has(order.id) &&
+          !exits.has(order.id),
+      )
+      if (added) return give('撤单的时候又挂了新的单，没有平仓')
       const account = deps.accountOf(task.accountId)
       const held = deps.heldOf(task.accountId, task.instrument)
       if (!account || held.isZero()) return give('撤单的时候仓位已经没有了，不用再平', 'canceled')
@@ -383,7 +403,11 @@ export function createVenueExits(deps: VenueExitsDeps) {
     // 没连上时发不出去：等连上、对过账再挂
     if (!account || !target || !target.check(account).ok) return
     const mine = ordersOf(close.accountId).filter((order) => order.instrument === close.instrument)
-    const stops = close.freed!.map((id) => mine.find((order) => order.id === id)).filter((order) => order !== undefined)
+    // 一份币只冻结得住一张单：先挂止损，还有剩的才轮到止盈
+    const stops = close
+      .freed!.map((id) => mine.find((order) => order.id === id))
+      .filter((order) => order !== undefined)
+      .sort((a, b) => Number(isStop(b)) - Number(isStop(a)))
     // 后来又平过一次、撤的是同一张止损：归后面那次管
     const takenOver = (id: string) =>
       mine.some(
@@ -403,10 +427,13 @@ export function createVenueExits(deps: VenueExitsDeps) {
         exposed,
       )
     for (const stop of stops) {
-      if (stop.state !== 'canceled' || letGo.has(stop.id) || takenOver(stop.id) || !left.gt(0)) continue
+      if (stop.state !== 'canceled' || letGo.has(stop.id) || takenOver(stop.id)) continue
       if ((stop.endedAt ?? 0) > (close.endedAt ?? 0) + RESTORE_WINDOW_MS) continue
       if (mine.some((order) => order.parentId === close.id && order.freed?.includes(stop.id))) continue
-      const qty = canon(D.min(left, dec(stop.qty).minus(dec(stop.filledQty))))
+      const rest = dec(stop.qty).minus(dec(stop.filledQty))
+      const displaced = !left.gt(0)
+      if (displaced && (isStop(stop) || !exposed.gt(0))) continue
+      const qty = canon(D.min(displaced ? exposed : left, rest))
       // 卖剩的零头低于最小下单量：挂不了止损，也不用提醒
       const small = target.validate?.({ ...stop, qty, tif: 'GTC' }, account)
       if (small && !small.ok && small.code === 'invalid' && close.state === 'filled') continue
@@ -421,11 +448,19 @@ export function createVenueExits(deps: VenueExitsDeps) {
         reduceOnly: true,
         parentId: close.id,
         freed: [stop.id],
-        comment: legComment(PROTECTION_TAG, 'stopLoss'),
+        comment: legComment(PROTECTION_TAG, isStop(stop) ? 'stopLoss' : 'takeProfit'),
       })
       if (!id) continue
+      if (displaced) {
+        drop(id, '平仓没成，币已经用来挂回止损，止盈没能挂回')
+        continue
+      }
       left = left.minus(dec(qty))
-      if (send(id, qty)) log.warn('execution', `${close.id} 没有平掉，止损 ${stop.stopPrice} 挂回：${id}`)
+      if (send(id, qty))
+        log.warn(
+          'execution',
+          `${close.id} 没有平掉，${isStop(stop) ? '止损' : '止盈'} ${stop.stopPrice ?? stop.price} 挂回：${id}`,
+        )
     }
     if (!stops.some(isLive)) finishing.add(close.id)
   }
@@ -467,7 +502,11 @@ export function createVenueExits(deps: VenueExitsDeps) {
     },
     letGo: (id: string) => void letGo.add(id),
     note(failed: NonNullable<VenueUpdate['cancelFailed']>) {
-      for (const item of failed) failedCancels.set(item.orderId, item.why)
+      for (const item of failed) {
+        failedCancels.set(item.orderId, item.why)
+        // 交易所说它还好好挂着：以后再没了就不是这次平仓撤的，不替人挂回
+        if (item.live) letGo.add(item.orderId)
+      }
     },
     dispose() {
       for (const task of tasks.values()) if (task.timer) clearTimeout(task.timer)

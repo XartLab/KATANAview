@@ -278,14 +278,16 @@ function LostStopFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
     const code = instrumentCode(position.instrument)
     const side = Number(position.qty) > 0 ? t`多` : t`空`
     const qty = position.qty.replace('-', '')
-    const price = order.stopPrice ?? '—'
+    const price = order.stopPrice ?? order.price ?? '—'
     show(
       {
-        title: t`${code} 现在没有止损`,
+        title: cause === 'profit' ? t`${code} 的止盈没有了` : t`${code} 现在没有止损`,
         description:
           cause === 'restart'
             ? t`${side} ${qty} 的仓位还开着，原来 ${price} 的止损在服务重启时没能接上，已撤掉。请重新设一个。`
-            : t`平仓没有成交，${side} ${qty} 的仓位还开着，原来 ${price} 的止损没能挂回：${order.comment}。请重新设一个。`,
+            : cause === 'profit'
+              ? t`平仓没有成交，${side} ${qty} 的仓位还开着，原来 ${price} 的止盈没能挂回：${order.comment}。需要的话请重新设一个。`
+              : t`平仓没有成交，${side} ${qty} 的仓位还开着，原来 ${price} 的止损没能挂回：${order.comment}。请重新设一个。`,
         status: 'warning',
       },
       true,

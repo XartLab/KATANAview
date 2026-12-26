@@ -467,7 +467,9 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       if (found.kind === 'ok' && (found.data === null || found.data.state === 'canceled'))
         return emit({ orders: gone() })
       if (found.kind === 'ok' && found.data !== null && !['live', 'pause'].includes(found.data.state)) return
-      emit({ cancelFailed: gone().map(({ orderId }) => ({ orderId, why })) })
+      emit({
+        cancelFailed: gone().map(({ orderId }) => ({ orderId, why, ...(found.kind === 'ok' ? { live: true } : {}) })),
+      })
     } finally {
       cancellingAlgos.delete(algoClOrdId)
     }

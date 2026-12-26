@@ -1044,6 +1044,10 @@ msgstr "{code} 加进哪些列表（在 {count} 个里）"
 msgid "{code} 现在没有止损"
 msgstr "{code} 现在没有止损"
 
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 的止盈没有了"
+msgstr "{code} 的止盈没有了"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
@@ -12901,6 +12905,11 @@ msgstr "平仓时间"
 #: src/shell/alerts/AlertToasts.tsx
 msgid "平仓没有成交，{side} {qty} 的仓位还开着，原来 {price} 的止损没能挂回：{0}。请重新设一个。"
 msgstr "平仓没有成交，{side} {qty} 的仓位还开着，原来 {price} 的止损没能挂回：{0}。请重新设一个。"
+
+#. placeholder {0}: order.comment
+#: src/shell/alerts/AlertToasts.tsx
+msgid "平仓没有成交，{side} {qty} 的仓位还开着，原来 {price} 的止盈没能挂回：{0}。需要的话请重新设一个。"
+msgstr "平仓没有成交，{side} {qty} 的仓位还开着，原来 {price} 的止盈没能挂回：{0}。需要的话请重新设一个。"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
