@@ -58,7 +58,7 @@ describe('今日重要提醒件', () => {
     const html = text(render())
     expect(html).toContain('2 条需留意 我的个股 1 条 共 4 条')
     expect(html).toContain('09:00 更新 12-18 15:00 以来 共查 1,535 条公告')
-    expect(html).not.toContain('没查完')
+    expect(html).not.toContain('没有查完')
     // 选了交易日：那一整天。
     const day = { ...coverage, from: at('2026-12-18T00:00:00'), scanned: 9 }
     expect(text(render({ coverage: day }))).toContain('09:00 更新 12-18 全天')

@@ -26,7 +26,7 @@ import '../../styles/day-tape.css'
 import '../../styles/auction-hold.css'
 
 // 「涨停留存」（#3124）：上面一分钟一根柱，拖着看 9:15 到 9:25 谁掉了、谁新来；下面按昨天几板分开，一只一格。
-// 搬自 XartLab/design-pipeline examples/a-share-board 的「盘前 · 涨停留存」，数换成本机服务存的竞价五档。
+// 搬自 XartLab/design-pipeline examples/a-share-board 的「盘前 · 涨停还剩几只」，数换成本机服务存的竞价五档。
 // 只有拖、点、重放时才动；数据刷新直接换，不加装饰动效。
 
 export type AuctionHoldProps = {
@@ -200,8 +200,8 @@ export function AuctionHoldView(props: AuctionHoldProps) {
         })}
       </div>
       <p className="kc-ah-key">
-        <span data-stay>{t`始终留在涨停价`}</span>
-        <span data-left>{t`中途掉下`}</span>
+        <span data-stay>{t`到最后仍在`}</span>
+        <span data-left>{t`后来掉下`}</span>
         <span>{t`虚线后不能撤单，再掉下是卖单所致`}</span>
         <span>{t`每格：未撮合买单占流通盘的比例，每分钟一根`}</span>
         {stocks.some((stock) => stock.after !== null) && <span>{t`实心圆：开盘后封住`}</span>}

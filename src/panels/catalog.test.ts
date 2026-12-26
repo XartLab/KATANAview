@@ -66,6 +66,13 @@ describe('新面板目录', () => {
     expect(catalogItem('analysis')?.name).toBe('分析组件')
   })
 
+  it('A 股内置工具在目录里的名字跟工具自己的名字一样（两边各有一份译文，改名要一起改）', () => {
+    const title = new Map<string, string>(BUILT_IN_TOOLS.map((tool) => [tool.id, tool.name]))
+    const listed = CATALOG_ITEMS.filter((item) => item.tool?.startsWith('cn-') && title.has(item.tool))
+    expect(listed.length).toBeGreaterThan(50)
+    expect(listed.filter((item) => item.name !== title.get(item.tool!)).map((item) => item.name)).toEqual([])
+  })
+
   it('A 股工作区隐藏强平类与加密专属入口', () => {
     const cn = names(catalogFor('cn'))
     expect(cn).not.toContain('成交与强平')

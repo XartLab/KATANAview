@@ -64,6 +64,6 @@ describe('明日连板概率', () => {
     const live = text({ known: true, open: true, stocks: known })
     expect(live).toContain('目前已再涨停 1 / 2')
     expect(live).toContain('今天还没收盘，结果未定')
-    expect(text({ before: null })).not.toContain('估得准不准')
+    expect(text({ before: null })).not.toContain('验证')
   })
 })

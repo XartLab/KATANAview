@@ -292,6 +292,11 @@ msgstr "{0} {1}, {2} events"
 msgid "{0} BIT 账户已连接，只读同步。"
 msgstr ""
 
+#. placeholder {0}: percent(head.prevRed.now, 0, false)
+#: src/analysis/adapters/MarketHeadView.tsx
+msgid "{0} 上涨"
+msgstr "{0} in profit"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
@@ -760,6 +765,11 @@ msgstr "{0} (not set up yet)"
 #: src/shell/connections/ProbeMatrix.tsx
 msgid "{0}/分"
 msgstr "{0}/min"
+
+#. placeholder {0}: Math.round((head.rising / total) * 100)
+#: src/analysis/adapters/MarketHeadView.tsx
+msgid "{0}% 上涨"
+msgstr "{0}% rising"
 
 #. placeholder {0}: fieldName(result.field)
 #: src/shell/settings/BuiltinCredentials.tsx
@@ -5177,16 +5187,6 @@ msgstr "Up"
 msgid "上涨 · 平盘 · 下跌"
 msgstr "Advancers · Unchanged · Decliners"
 
-#. placeholder {0}: percent(head.prevRed.now, 0, false)
-#: src/analysis/adapters/MarketHeadView.tsx
-msgid "上涨 {0}"
-msgstr "Rising {0}"
-
-#. placeholder {0}: Math.round((head.rising / total) * 100)
-#: src/analysis/adapters/MarketHeadView.tsx
-msgid "上涨 {0}%"
-msgstr "Rising {0}%"
-
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/tools.ts
 msgid "上涨占比"
@@ -5790,10 +5790,6 @@ msgstr "CSI 500"
 msgid "中证 500（IC）"
 msgstr "CSI 500 (IC)"
 
-#: src/analysis/adapters/AuctionHoldView.tsx
-msgid "中途掉下"
-msgstr "Left later"
-
 #: src/analysis/ashare-tools.ts
 msgid "中金所股指期货会员持仓排名：每个合约多空前 20 名的持仓与增减，加逐名次明细"
 msgstr "CFFEX index-futures member position rankings: top-20 long and short positions and changes per contract, plus rank-by-rank detail"
@@ -6229,10 +6225,6 @@ msgstr "Popularity"
 #: src/analysis/board.ts
 msgid "人气榜、飙升榜与题材热点并排"
 msgstr "Popularity board, fast-risers board and limit-up themes side by side"
-
-#: src/analysis/adapters/ThemeLanesView.tsx
-msgid "仅一只的题材"
-msgstr "Single-stock themes"
 
 #: src/connections/connect/connection-summary.ts
 msgid "仅行情 · 账户未配置"
@@ -7649,6 +7641,10 @@ msgstr "To elsewhere"
 msgid "其他来源"
 msgstr "From elsewhere"
 
+#: src/analysis/adapters/ThemeLanesView.tsx
+msgid "其他题材"
+msgstr "Other themes"
+
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "典型完成"
 msgstr "Typical share"
@@ -8531,6 +8527,10 @@ msgstr "Income statement"
 #: src/analysis/tools.ts
 msgid "到"
 msgstr "to"
+
+#: src/analysis/adapters/AuctionHoldView.tsx
+msgid "到最后仍在"
+msgstr "Still there at the end"
 
 #: src/analysis/adapters/SpanScrub.tsx
 msgid "到几点"
@@ -9940,6 +9940,10 @@ msgstr "Name can be at most 64 characters"
 msgid "后来"
 msgstr "Later"
 
+#: src/analysis/adapters/AuctionHoldView.tsx
+msgid "后来掉下"
+msgstr "Dropped later"
+
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "后来炸"
 msgstr "broke later"
@@ -11080,10 +11084,6 @@ msgstr "Failed"
 #: src/shell/workspace/MyStuff.tsx
 msgid "套到当前的图上"
 msgstr "Apply to the current chart"
-
-#: src/analysis/adapters/AuctionHoldView.tsx
-msgid "始终留在涨停价"
-msgstr "Stayed to the end"
 
 #: src/connections/agent/agent-permissions.ts
 msgctxt "preset"
