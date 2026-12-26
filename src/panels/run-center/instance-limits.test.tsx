@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { EngineInstance, EnginePreview, EngineSnapshot, EngineStrategy } from '@katanaview/market/wire/engine'
+import type { EngineInstance, EnginePreview, EngineStrategy } from '@katanaview/market/wire/engine'
+import { previewAllowsStart } from '@katanaview/market/wire/engine'
 import { I18nProvider } from '@lingui/react'
 import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
@@ -17,6 +18,8 @@ import {
   instanceLed,
   instanceStateName,
   isRealMoney,
+  limitsNotApplied,
+  lockName,
   parseCapDraft,
   timeLeft,
 } from './run-center-model'
@@ -80,10 +83,24 @@ describe('模型', () => {
     expect(fillSuggested(old, [], null)).toEqual({ maxNotional: '', maxPositionNotional: '' })
   })
 
-  it('没说是不是真钱按真钱；剩余时间；待设置只能停止', () => {
-    expect(isRealMoney({})).toBe(true)
-    expect(isRealMoney({ realMoney: true })).toBe(true)
-    expect(isRealMoney({ realMoney: false } as EngineSnapshot['engine'])).toBe(false)
+  it('是不是真钱：引擎说了照它的；没说按执行模式认；认不出是分不清', () => {
+    expect(isRealMoney({ exec: 'sandbox' })).toBe(false)
+    expect(isRealMoney({ exec: 'okx-demo' })).toBe(false)
+    expect(isRealMoney({ exec: 'okx-live' })).toBe(true)
+    expect(isRealMoney({ exec: 'gateway' })).toBe(true)
+    expect(isRealMoney({ exec: 'something-new' })).toBeNull()
+    expect(isRealMoney({ exec: 'sandbox', realMoney: true })).toBe(true)
+    expect(isRealMoney({ exec: 'okx-live', realMoney: false })).toBe(false)
+  })
+
+  it('不认识的锁有通用叫法；不认识的状态只留暂停和停止，不给恢复', () => {
+    expect(lockName('loss_streak')).toBe('连亏暂停')
+    expect(lockName('moon_phase')).toBe('引擎锁（moon_phase）')
+    expect(instanceActions('unknown')).toEqual(['pause', 'stop'])
+    expect(instanceLed('unknown')).toBe('danger')
+  })
+
+  it('剩余时间；待设置只能停止', () => {
     expect(timeLeft(90 * 60_000, 0)).toBe('1 小时 30 分钟')
     expect(timeLeft(25 * 3600_000, 0)).toBe('1 天 1 小时')
     expect(timeLeft(1000, 0)).toBe('1 分钟')
@@ -108,6 +125,11 @@ describe('实例卡', () => {
     expect(html).toContain('可用保证金差 12 USDT')
     expect(html).toContain('单笔上限 未设 · 仓位上限 未设 USDT')
     const form = render(<InstanceLimitsForm instance={row} realMoney store={store} />)
+    expect(form).toContain('引擎版本太旧，不支持限额，请先升级')
+    const own = { maxNotional: null, maxPositionNotional: null }
+    expect(render(<InstanceLimitsForm instance={{ ...row, ownLimits: own }} realMoney store={store} />)).not.toContain(
+      '版本太旧',
+    )
     expect(form).toContain('单笔名义上限')
     expect(form).toContain('最大仓位（金额）')
     expect(form).toContain('点「恢复」才开始下单')
@@ -197,10 +219,27 @@ describe('启动预估', () => {
     expect(html).not.toContain('止损价')
   })
 
-  it('ok=false 原样显示引擎的话；预估不了写原因', () => {
+  it('没有预估就不能启动：太旧写升级，超时写原因并能重试；只有「这个策略没有预估」放行', () => {
+    const old = { ok: false, kind: 'too_old', message: "不认识的指令: 'preview'" } as const
+    const late = { ok: false, message: 'no preview from the engine within 30 s' } as const
+    const none = { ok: false, kind: 'no_estimate', message: '这个策略暂不支持预估' } as const
+    expect([null, old, late, none].map(previewAllowsStart)).toEqual([false, false, false, true])
+    expect(render(<PreviewEstimate result={old} pending={false} />)).toContain('引擎版本太旧，不支持限额，请先升级')
+    const html = render(<PreviewEstimate result={late} pending={false} onRetry={() => {}} />)
+    expect(html).toContain('先不能启动：no preview')
+    expect(html).toContain('重新预估')
+    expect(render(<PreviewEstimate result={none} pending={false} />)).toContain('两项限额自己填好再启动')
+  })
+
+  it('挂上了但限额没生效：写明引擎报的是什么、停下没有', () => {
+    const base = { id: 'Trend-sol', message: 'timeout' }
+    expect(limitsNotApplied({ ...base, paused: true, applied: null })).toContain('没有报限额）。已替你暂停它')
     expect(
-      render(<PreviewEstimate result={{ ok: false, message: '这个策略暂不支持预估' }} pending={false} />),
-    ).toContain('这个策略暂不支持预估')
+      limitsNotApplied({ ...base, paused: false, applied: { maxNotional: null, maxPositionNotional: '5' } }),
+    ).toContain('最大仓位（金额） 5），替你暂停也没成功：timeout。请马上')
+  })
+
+  it('预估不了写原因', () => {
     expect(preview({ ...PREVIEW, estimate: null, reason: '历史 K 线不够 (只有 3 根), 预估不了' })).toContain(
       '历史 K 线不够 (只有 3 根), 预估不了',
     )

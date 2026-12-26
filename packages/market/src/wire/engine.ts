@@ -36,9 +36,9 @@ export function stopReason(reason: string | undefined): string | undefined {
 
 const instanceId = z.string().min(1).max(128)
 const ms = z.number().int().nonnegative()
-/** 引擎能从界面解的锁（k-atana#3831，快照 engine.locks）。 */
-export const ENGINE_LOCK_KINDS = ['drawdown', 'loss_streak', 'halt', 'daily_loss'] as const
-const lockKind = z.enum(ENGINE_LOCK_KINDS)
+/** 引擎的锁里界面有专门叫法的（k-atana#3831，快照 engine.locks）；引擎会多出新的锁，不认识的照样收、照样算锁着。 */
+export const ENGINE_LOCK_KINDS = ['drawdown', 'halt', 'daily_loss', 'loss_streak'] as const
+const lockKind = z.string().min(1).max(128)
 /** 引擎写给人看的话最长收多少字符：超了截断加省略号，不让整帧、整条回执被丢掉。 */
 export const ENGINE_PROSE_MAX = 2000
 const instanceCommandParams = z
@@ -240,6 +240,18 @@ const prose = (max: number) =>
   z.string().transform((value) => (value.length > max ? `${value.slice(0, max - 1)}…` : value))
 const name = z.string().max(128)
 
+/** 逐行读，读不懂的只丢那一行：只用在丢了不会让人以为更安全的地方。 */
+const goodRows = <T extends z.ZodType>(row: T, max: number) =>
+  z
+    .array(z.unknown())
+    .max(max)
+    .transform((rows) =>
+      rows.flatMap((item): z.output<T>[] => {
+        const parsed = row.safeParse(item)
+        return parsed.success ? [parsed.data] : []
+      }),
+    )
+
 const orderSchema = z
   .object({
     client_order_id: name,
@@ -359,7 +371,8 @@ const strategySchema = z
     // 策略在等信号、手上没有计划时 plan_id 为 null、side 为 flat（引擎的趋势策略这类常驻策略）。
     plan_id: name.nullable(),
     instrument_id: name,
-    side: z.enum(['long', 'short', 'flat']),
+    // 不认识的方向写成 unknown，界面照「不知道」画，不当空仓。
+    side: z.enum(['long', 'short', 'flat', 'unknown']).catch('unknown'),
     state: name,
     done: z.boolean(),
     entry_price: optionalNum,
@@ -396,7 +409,7 @@ const strategySchema = z
       .max(100)
       .optional(),
     // null 是还没评估过；旧引擎不带这个键。
-    decision: decisionSchema.nullable().optional(),
+    decision: decisionSchema.nullable().optional().catch(undefined),
   })
   .transform((s) => ({
     ...(s.decision === undefined ? {} : { decision: s.decision }),
@@ -436,8 +449,14 @@ export const ENGINE_INSTANCE_STATES = [
   'risk_paused',
   'stopped',
   'error',
+  // 引擎报了这里没有的状态：不当它在跑、也不当它停了，只留暂停和停止，不让恢复，服务照样看回撤。原词在 stateRaw。
+  'unknown',
 ] as const
 export type EngineInstanceState = (typeof ENGINE_INSTANCE_STATES)[number]
+const knownState = (state: string): { state: EngineInstanceState; stateRaw?: string } =>
+  state !== 'unknown' && (ENGINE_INSTANCE_STATES as readonly string[]).includes(state)
+    ? { state: state as EngineInstanceState }
+    : { state: 'unknown', stateRaw: state }
 
 // 按结算币的浮盈合计（k-atana#3782）：unrealized 为 null 是有仓位没价，不是 0；price_ts 是合计里最旧那个价的时间。
 const pnlRows = z
@@ -470,7 +489,7 @@ const instanceSchema = z
     account: name,
     symbols: z.array(name).max(100),
     params: z.record(z.string().max(128), z.unknown()),
-    state: z.enum(ENGINE_INSTANCE_STATES),
+    state: name,
     // 今天（UTC 日）的成交笔数与盈亏（计价币，隔夜仓不计；k-atana snapshot._today）；旧引擎不带是 null。
     fills_today: z.number().int().nonnegative().nullable().default(null),
     pnl_today: optionalNum.default(null),
@@ -511,11 +530,15 @@ const instanceSchema = z
         }),
       )
       .max(20)
-      .optional(),
+      .optional()
+      .catch(undefined),
     own_limits: z
       .object({ max_notional: optionalNum.optional(), max_position_notional: optionalNum.optional() })
       .optional(),
-    limits_pending: z.record(name, z.object({ value: optionalNum, confirmable_at: name, expires_at: name })).optional(),
+    limits_pending: z
+      .record(name, z.object({ value: optionalNum, confirmable_at: name, expires_at: name }))
+      .optional()
+      .catch(undefined),
     // 认不出来源、等用户回答归谁的仓（k-atana #3862）：没有是空数组，已停止的实例和旧引擎不带这个键。数量带方向，空头为负。
     unclaimed: z
       .array(
@@ -552,7 +575,7 @@ const instanceSchema = z
     account: i.account,
     symbols: i.symbols,
     params: i.params,
-    state: i.state,
+    ...knownState(i.state),
     fillsToday: i.fills_today,
     pnlToday: i.pnl_today,
     ...(i.unclaimed ? { unclaimed: i.unclaimed } : {}),
@@ -588,7 +611,7 @@ const catalogEntrySchema = z
     summary: prose(2000),
     sources: z.array(prose(500)).max(50),
     params: z.record(z.string().max(128), z.unknown()),
-    // 参数 schema（JSON Schema 的子集，engine-params.ts）：界面按它生成表单，服务按它校验 setParams。不在子集里的整帧不收。
+    // 参数 schema（JSON Schema 的子集，engine-params.ts）：界面按它生成表单，服务按它校验 setParams。不在子集里的只丢这一条。
     params_schema: paramsSchemaField,
     path: z.string().max(500),
   })
@@ -630,6 +653,35 @@ const interventionSchema = z
     }
   })
 
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 跟引擎自己的原因（中文）写在同一列里，不随界面语言变
+const UNREADABLE_GATE = '引擎报的回撤闸读不懂'
+
+const lockSchema = z.object({
+  lock: lockKind,
+  id: name.nullable(),
+  why: prose(ENGINE_PROSE_MAX),
+  effect: prose(ENGINE_PROSE_MAX),
+  since: z.number().int().nullable(),
+  token: z.string().max(128),
+  releasable: z.boolean(),
+})
+/** 读不懂的锁也留着，当成解不开的锁：少报一把锁会让人以为能加仓。 */
+const lockRow = z.unknown().transform((row): z.output<typeof lockSchema> => {
+  const parsed = lockSchema.safeParse(row)
+  if (parsed.success) return parsed.data
+  const raw = (typeof row === 'object' && row !== null ? row : {}) as Record<string, unknown>
+  const text = (value: unknown, max: number) => (typeof value === 'string' ? value.slice(0, max) : '')
+  return {
+    lock: text(raw.lock, 128) || 'unknown',
+    id: text(raw.id, 128) || null,
+    why: text(raw.why, ENGINE_PROSE_MAX),
+    effect: text(raw.effect, ENGINE_PROSE_MAX),
+    since: null,
+    token: '',
+    releasable: false,
+  }
+})
+
 /** 引擎桥的一帧快照（校验过、换成驼峰）。 */
 export const engineSnapshotSchema = z
   .object({
@@ -644,20 +696,7 @@ export const engineSnapshotSchema = z
         // 引擎为什么停着（面板停止过、要人在本机 engine --resume 才解）；没停为 null，旧引擎不带。
         halted: prose(ENGINE_PROSE_MAX).nullable().optional(),
         // 眼下锁着的锁（k-atana#3831）；老引擎不带。why、effect 是引擎的原话。
-        locks: z
-          .array(
-            z.object({
-              lock: lockKind,
-              id: name.nullable(),
-              why: prose(ENGINE_PROSE_MAX),
-              effect: prose(ENGINE_PROSE_MAX),
-              since: z.number().int().nullable(),
-              token: z.string().max(128),
-              releasable: z.boolean(),
-            }),
-          )
-          .max(500)
-          .optional(),
+        locks: z.array(lockRow).max(500).optional(),
         ts: ms.nullable(),
         // 执行端动的是不是真钱；现在的引擎不带，界面按真钱处理。
         real_money: z.boolean().optional(),
@@ -677,7 +716,9 @@ export const engineSnapshotSchema = z
             at: ms.nullable().optional(),
           })
           .nullable()
-          .optional(),
+          .optional()
+          // 读不懂的闸当成没有闸在起作用，不当成正常。
+          .catch(() => ({ warn_pct: null, stop_pct: null, missing: [UNREADABLE_GATE], status: 'unknown' as const })),
       })
       .passthrough(),
     account: z.object({
@@ -687,7 +728,8 @@ export const engineSnapshotSchema = z
       unattributed: pnlRows,
     }),
     strategies: z.array(strategySchema).max(100),
-    catalog: z.array(catalogEntrySchema).max(500).default([]),
+    // 参数表读不懂的策略不收：改参数时查不到它，服务就拒，不会放过没校验的参数。
+    catalog: goodRows(catalogEntrySchema, 500).default([]),
     instances: z.array(instanceSchema).max(200),
     instruments: z.array(instrumentSpecSchema).max(500).default([]),
     orders: z.array(orderSchema).max(5000),
@@ -695,7 +737,7 @@ export const engineSnapshotSchema = z
     fills_total: z.number().int().nonnegative().optional(),
     fills_truncated: z.boolean().optional(),
     positions: z.array(positionSchema).max(1000),
-    interventions: z.array(interventionSchema).max(1000).optional(),
+    interventions: goodRows(interventionSchema, 1000).optional(),
   })
   .transform((s) => ({
     engine: {
@@ -860,7 +902,16 @@ export const enginePreviewFrameSchema = z
     },
   }))
 export type EnginePreview = z.output<typeof enginePreviewFrameSchema>['preview']
-export type EnginePreviewResult = { ok: true; preview: EnginePreview } | { ok: false; message: string }
+/**
+ * 失败时 kind 说能不能照样启动：too_old 引擎不认识 preview（也就没有限额，不能启动）；no_estimate 引擎有限额、
+ * 只是这个策略没有预估（可以启动）；不带的是超时、断线、算不出，都不能启动。
+ */
+export type EnginePreviewResult =
+  | { ok: true; preview: EnginePreview }
+  | { ok: false; message: string; kind?: 'too_old' | 'no_estimate' }
+/** 预估的结果够不够启动：没有答复、答复是失败都不够。 */
+export const previewAllowsStart = (result: EnginePreviewResult | null): boolean =>
+  result !== null && (result.ok || result.kind === 'no_estimate')
 /** 改实例上限的回执：message 是引擎的话（待生效、被拒的原因）。现值从快照看，回执不当现值用。 */
 export type EngineLimitsResult =
   | { ok: true; message?: string }
@@ -895,7 +946,7 @@ export const engineCatalogFrameSchema = z
           status: name,
           markets: z.array(name).max(20),
           summary: prose(2000),
-          params_schema: paramsSchemaField,
+          params_schema: z.unknown(),
           instrument_param: name.nullable(),
           attachable: z.boolean(),
           reason: prose(2000).optional(),
@@ -915,29 +966,53 @@ export const engineCatalogFrameSchema = z
       .max(20),
   })
   .transform((frame) => ({
-    strategies: frame.strategies.map((item) => ({
-      id: item.id,
-      name: item.name,
-      version: item.version,
-      ...(item.version_date ? { versionDate: item.version_date } : {}),
-      status: item.status,
-      markets: item.markets,
-      summary: item.summary,
-      paramsSchema: item.params_schema,
-      instrumentParam: item.instrument_param,
-      attachable: item.attachable,
-      reason: item.reason ?? null,
-    })),
+    strategies: frame.strategies.map((item) => {
+      // 参数表读不懂的策略留在清单里但不能启动，写明原因；别的策略照常。
+      const schema = parseParamsSchema(item.params_schema)
+      return {
+        id: item.id,
+        name: item.name,
+        version: item.version,
+        ...(item.version_date ? { versionDate: item.version_date } : {}),
+        status: item.status,
+        markets: item.markets,
+        summary: item.summary,
+        paramsSchema: schema.ok ? schema.schema : ({ type: 'object', properties: {} } as ParamsSchema),
+        instrumentParam: item.instrument_param,
+        attachable: item.attachable && schema.ok,
+        reason: schema.ok
+          ? (item.reason ?? null)
+          : `unsupported parameter schema: ${schema.errors.join('; ').slice(0, 300)}`,
+      }
+    }),
     venues: frame.venues,
   }))
 export type EngineAttachCatalog = z.output<typeof engineCatalogFrameSchema>
 export type EngineAttachable = EngineAttachCatalog['strategies'][number]
 
 export type EngineCatalogResult = { ok: true; catalog: EngineAttachCatalog } | { ok: false; message: string }
-/** 挂策略的结果：成功带新实例的编号；服务自己拦下的带 invalid（没转发给引擎）。 */
+/**
+ * 挂策略的结果：成功带新实例的编号；服务自己拦下的带 invalid（没转发给引擎）。
+ * limits_unsupported：引擎太旧、不认限额，没有启动。limits_not_applied：实例挂上了，但引擎报的限额跟要的不一样；
+ * unanswered：指令发出去了、没等到回执，引擎可能已经挂上，要人去核对。
+ * paused 说服务替人暂停成功没有，applied 是引擎实际报的（一直没报是 null）。
+ */
 export type EngineCreateResult =
   | { ok: true; id: string; budget?: EngineBudgetResult }
-  | { ok: false; message: string; error?: 'invalid'; fields?: Record<string, string> }
+  | {
+      ok: false
+      message: string
+      error?: 'invalid' | 'limits_unsupported' | 'unanswered'
+      fields?: Record<string, string>
+    }
+  | {
+      ok: false
+      message: string
+      error: 'limits_not_applied'
+      id: string
+      paused: boolean
+      applied: Record<EngineCapField, string | null> | null
+    }
 
 /**
  * 挂策略转发之前的检查（纯函数，服务用最近一次 catalog 调它；界面也用它在提交前标字段）：

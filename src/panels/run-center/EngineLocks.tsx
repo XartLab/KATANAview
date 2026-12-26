@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_STOP_REASON_MAX, type EngineLock } from '@katanaview/market/wire/engine'
-import { useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
-import { sameLock } from './run-center-model'
+import { lockName, sameLock } from './run-center-model'
 
 /** 引擎锁着的每一把锁：原因和解开的后果照引擎原话写，解锁要在确认框里再点一次。老引擎不报锁，什么都不画。 */
 export function EngineLocks({
@@ -36,8 +36,8 @@ export function EngineLocks({
   }
   return (
     <>
-      {locks?.map((lock) => (
-        <div key={`${lock.lock}|${lock.id}`} className="kc-run-note is-warn" role="status">
+      {locks?.map((lock, index) => (
+        <div key={`${lock.lock}|${lock.id}|${index}`} className="kc-run-note is-warn" role="status">
           <LockText lock={lock} />
           <Button
             size="sm"
@@ -72,17 +72,10 @@ export function EngineLocks({
 }
 
 function LockText({ lock }: { lock: EngineLock }) {
-  const { t } = useLingui()
-  const names: Record<EngineLock['lock'], string> = {
-    drawdown: t`实例回撤锁`,
-    loss_streak: t`连亏暂停`,
-    halt: t`停止记号`,
-    daily_loss: t`当日亏损锁`,
-  }
   return (
     <>
       <strong>
-        {names[lock.lock]}
+        {lockName(lock.lock)}
         {lock.id !== null && ` · ${lock.id}`}
       </strong>
       <p>{lock.why}</p>
@@ -107,6 +100,7 @@ function ReleaseDialog({
   onSend: (lock: EngineLock, reason: string) => void
 }) {
   const { t } = useLingui()
+  const cancel = useRef<HTMLButtonElement>(null)
   const [reason, setReason] = useState('')
   const [refused, setRefused] = useState(false)
   const state = useSyncExternalStore(store.subscribe, store.get, store.get)
@@ -122,12 +116,13 @@ function ReleaseDialog({
       onOpenChange={(next) => !next && onClose()}
       title={t`解锁`}
       description={t`确认解除引擎的这把锁`}
+      initialFocus={cancel}
       led="warn"
       width={420}
       footer={
         <>
           {/* 默认焦点在取消上：回车不会解锁。 */}
-          <Button autoFocus onClick={onClose}>{t`取消`}</Button>
+          <Button ref={cancel} onClick={onClose}>{t`取消`}</Button>
           <Button variant="danger" disabled={!current || changed || locked} onClick={confirm}>
             {t`确认解锁`}
           </Button>

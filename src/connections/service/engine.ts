@@ -150,6 +150,8 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
     error?: unknown
     fields?: unknown
     budget?: unknown
+    paused?: unknown
+    applied?: unknown
   } | null
   if (value && value.ok === true && typeof value.id === 'string')
     return {
@@ -166,7 +168,20 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
           ),
         )
       : undefined
-  return value?.error === 'invalid' ? { ok: false, error: 'invalid', message, fields } : { ok: false, message }
+  if (value?.error === 'invalid') return { ok: false, error: 'invalid', message, fields }
+  if (value?.error === 'unanswered') return { ok: false, error: 'unanswered', message }
+  if (value?.error === 'limits_unsupported') return { ok: false, error: 'limits_unsupported', message }
+  if (value?.error === 'limits_not_applied' && typeof value.id === 'string') {
+    const raw = value.applied as Record<string, unknown> | null | undefined
+    const applied = raw
+      ? {
+          maxNotional: typeof raw.maxNotional === 'string' ? raw.maxNotional : null,
+          maxPositionNotional: typeof raw.maxPositionNotional === 'string' ? raw.maxPositionNotional : null,
+        }
+      : null
+    return { ok: false, error: 'limits_not_applied', message, id: value.id, paused: value.paused === true, applied }
+  }
+  return { ok: false, message }
 }
 
 const asLimitsResult = (body: unknown): EngineLimitsResult => {

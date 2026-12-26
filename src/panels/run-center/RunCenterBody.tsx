@@ -5,7 +5,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire/engine'
 import { createStore, useSelector } from '@tanstack/react-store'
-import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/service/engine'
 import { engineProcessStore, requestEngineProcess } from '../../connections/service/engine-process'
 import { localService } from '../../connections/service/local-service'
@@ -99,6 +99,7 @@ function EngineSuggestion({ ctx }: { ctx: PanelContext }) {
 
 export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext; store?: EngineStore }) {
   const { t } = useLingui()
+  const cancel = useRef<HTMLButtonElement>(null)
   const state = useSyncExternalStore(store.subscribe, store.get, store.get)
   const now = useNow()
   const engineCurrent = useEngineCurrent(store, now)
@@ -439,11 +440,12 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         onOpenChange={setConfirming}
         title={t`停止引擎`}
         description={t`叫引擎节点停下`}
+        initialFocus={cancel}
         led="warn"
         width={420}
         footer={
           <>
-            <Button onClick={() => setConfirming(false)}>{t`取消`}</Button>
+            <Button ref={cancel} onClick={() => setConfirming(false)}>{t`取消`}</Button>
             <Button variant="danger" onClick={confirmStop}>
               {t`停止`}
             </Button>
@@ -565,7 +567,7 @@ function SnapshotView({
                     <dd>{strategy.entryPrice ?? DASH}</dd>
                     <dt>{t`止损`}</dt>
                     <dd data-testid="run-stop">{strategy.stopPrice ?? DASH}</dd>
-                    <dt>{strategy.side === 'long' ? t`最高` : t`最低`}</dt>
+                    <dt>{strategy.side === 'long' ? t`最高` : strategy.side === 'unknown' ? t`极值` : t`最低`}</dt>
                     <dd>{strategy.extreme ?? DASH}</dd>
                     <dt>{t`止损已上移`}</dt>
                     <dd>{locked ?? DASH}</dd>

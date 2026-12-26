@@ -255,6 +255,14 @@ msgstr "{id} 出错了"
 msgid "{id} 回撤到线，已暂停"
 msgstr "{id} 回撤到线，已暂停"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "{id} 已经挂上，但引擎没按你填的限额执行（引擎报的：{applied}），替你暂停也没成功：{message}。请马上在实例列表里停止它。"
+msgstr "{id} 已经挂上，但引擎没按你填的限额执行（引擎报的：{applied}），替你暂停也没成功：{message}。请马上在实例列表里停止它。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{id} 已经挂上，但引擎没按你填的限额执行（引擎报的：{applied}）。已替你暂停它，没有核对清楚前别恢复；不要就停止并删除，再升级引擎。"
+msgstr "{id} 已经挂上，但引擎没按你填的限额执行（引擎报的：{applied}）。已替你暂停它，没有核对清楚前别恢复；不要就停止并删除，再升级引擎。"
+
 #: src/panels/run-center/attention-model.ts
 msgid "{id} 有 {count} 笔下单被网关拒，最近拦在{check}：{reason}"
 msgstr "{id} 有 {count} 笔下单被网关拒，最近拦在{check}：{reason}"
@@ -494,6 +502,7 @@ msgid "不能小于 {0}"
 msgstr "不能小于 {0}"
 
 #: src/panels/run-center/InstanceLimits.tsx
+#: src/panels/run-center/run-center-model.ts
 msgid "不设上限"
 msgstr "不设上限"
 
@@ -744,7 +753,7 @@ msgstr "停止实例"
 msgid "停止引擎"
 msgstr "停止引擎"
 
-#: src/panels/run-center/EngineLocks.tsx
+#: src/panels/run-center/run-center-model.ts
 msgid "停止记号"
 msgstr "停止记号"
 
@@ -1504,7 +1513,7 @@ msgstr "实例名"
 msgid "实例回撤到线，已被暂停"
 msgstr "实例回撤到线，已被暂停"
 
-#: src/panels/run-center/EngineLocks.tsx
+#: src/panels/run-center/run-center-model.ts
 msgid "实例回撤锁"
 msgstr "实例回撤锁"
 
@@ -1907,6 +1916,11 @@ msgstr "引擎快照已过时"
 msgid "引擎成交"
 msgstr "引擎成交"
 
+#. placeholder {0}: instance.stateRaw ?? '—'
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎报的状态「{0}」这个版本不认识，按不能开仓处理。"
+msgstr "引擎报的状态「{0}」这个版本不认识，按不能开仓处理。"
+
 #. placeholder {0}: entry.summary
 #. placeholder {1}: declared.summary
 #: src/panels/run-center/run-center-model.ts
@@ -1949,9 +1963,17 @@ msgstr "引擎没有报回撤闸状态，不能确认有没有闸。"
 msgid "引擎没有说原因"
 msgstr "引擎没有说原因"
 
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "引擎没有这个策略的预估，两项限额自己填好再启动。"
+msgstr "引擎没有这个策略的预估，两项限额自己填好再启动。"
+
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "引擎没给"
 msgstr "引擎没给"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "引擎没给出预估，先不能启动：{message}"
+msgstr "引擎没给出预估，先不能启动：{message}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "引擎没让启动，没给出原因。"
@@ -1965,6 +1987,14 @@ msgstr "引擎没让启动：{0}"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "引擎没说能不能开仓"
 msgstr "引擎没说能不能开仓"
+
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "引擎没说这是不是真钱账户，分不清：真钱账户要先冷却、期满再确认一次才生效，模拟账户确认后立刻生效。"
+msgstr "引擎没说这是不是真钱账户，分不清：真钱账户要先冷却、期满再确认一次才生效，模拟账户确认后立刻生效。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎版本太旧，不支持限额，请先升级"
+msgstr "引擎版本太旧，不支持限额，请先升级"
 
 #. placeholder {0}: draft.strategyId
 #: src/panels/run-center/run-center-model.ts
@@ -2009,6 +2039,10 @@ msgstr "引擎里的策略（版本 {0}）不认回测用的参数，没有启�
 msgid "引擎里的策略跟回测有差别："
 msgstr "引擎里的策略跟回测有差别："
 
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎锁（{lock}）"
+msgstr "引擎锁（{lock}）"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "归零"
 msgstr "归零"
@@ -2034,7 +2068,7 @@ msgstr "当前权益"
 msgid "当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线"
 msgstr "当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线"
 
-#: src/panels/run-center/EngineLocks.tsx
+#: src/panels/run-center/run-center-model.ts
 msgid "当日亏损锁"
 msgstr "当日亏损锁"
 
@@ -2509,6 +2543,10 @@ msgstr "新建静默"
 msgid "方向"
 msgstr "方向"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "方向不明"
+msgstr "方向不明"
+
 #: src/panels/run-center/TaskRuns.tsx
 msgid "无人值守任务"
 msgstr "无人值守任务"
@@ -2739,6 +2777,10 @@ msgstr "杠杆引擎没给"
 msgid "来源"
 msgstr "来源"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "极值"
+msgstr "极值"
+
 #: src/panels/run-center/Channels.tsx
 msgid "查找中…"
 msgstr "查找中…"
@@ -2775,6 +2817,10 @@ msgstr "模型"
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
 msgstr "模拟盘"
+
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "模拟账户，确认后放宽立刻生效。"
+msgstr "模拟账户，确认后放宽立刻生效。"
 
 #: src/panels/run-center/alert-forms-model.ts
 msgid "次"
@@ -3011,6 +3057,10 @@ msgstr "没有引擎的数据"
 msgid "没有成功：{0}"
 msgstr "没有成功：{0}"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "没有报限额"
+msgstr "没有报限额"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有挂单"
 msgstr "没有挂单"
@@ -3055,6 +3105,10 @@ msgstr "没有连上本机服务：监控与告警跑在本机服务里"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "没有静默"
 msgstr "没有静默"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。"
+msgstr "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。"
 
 #: src/panels/run-center/RunLog.tsx
 msgid "没等到页面，没执行"
@@ -3171,6 +3225,10 @@ msgstr "状态"
 #: src/panels/run-center/InstancesView.tsx
 msgid "状态：{stateText}"
 msgstr "状态：{stateText}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "状态不明"
+msgstr "状态不明"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "现在"
@@ -3289,10 +3347,6 @@ msgstr "确认全部已升级的提醒"
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "确认关闭引擎进程"
 msgstr "确认关闭引擎进程"
-
-#: src/panels/run-center/InstanceLimits.tsx
-msgid "确认后放宽立即生效。"
-msgstr "确认后放宽立即生效。"
 
 #: src/panels/run-center/ClaimConfirm.tsx
 msgid "确认接管"
@@ -3997,7 +4051,7 @@ msgstr "进程重启中"
 msgid "连不上 Telegram，稍后再试"
 msgstr "连不上 Telegram，稍后再试"
 
-#: src/panels/run-center/EngineLocks.tsx
+#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "连亏暂停"
 msgstr "连亏暂停"
@@ -4091,6 +4145,10 @@ msgstr "部分成交"
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "配置的线：警戒线 {warn}%，停止线 {stop}%"
 msgstr "配置的线：警戒线 {warn}%，停止线 {stop}%"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "重新预估"
+msgstr "重新预估"
 
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/RunCenterBody.tsx

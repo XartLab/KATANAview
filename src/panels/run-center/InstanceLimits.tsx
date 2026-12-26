@@ -2,7 +2,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_CAP_FIELDS, type EngineCapField, type EngineInstance } from '@katanaview/market/wire/engine'
 import type { EngineStrategy } from '@katanaview/market/wire/engine'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -10,6 +10,7 @@ import { TextInput } from '../../ui/TextInput'
 import {
   capDraftOf,
   capFieldName,
+  engineTooOld,
   changedCaps,
   expectedCaps,
   parseCapDraft,
@@ -156,10 +157,12 @@ export function InstanceLimitsForm({
   store,
 }: {
   instance: EngineInstance
-  realMoney: boolean
+  /** null：引擎没说，执行模式也认不出。 */
+  realMoney: boolean | null
   store: EngineStore
 }) {
   const { t } = useLingui()
+  const cancel = useRef<HTMLButtonElement>(null)
   const { id, ownLimits } = instance
   const [draft, setDraft] = useState<CapDraft>(() => capDraftOf(ownLimits))
   const [errors, setErrors] = useState<CapValues>({})
@@ -213,7 +216,7 @@ export function InstanceLimitsForm({
       aria-label={t`${id} 的限额`}
       onSubmit={(event) => {
         event.preventDefault()
-        if (!busy) submit()
+        if (!busy && ownLimits) submit()
       }}
     >
       <div className="kc-run-fields">
@@ -230,8 +233,13 @@ export function InstanceLimitsForm({
       {instance.state === 'needs_setup' && (
         <p className="kc-run-note-inline">{t`填好后实例停在暂停，点「恢复」才开始下单。`}</p>
       )}
+      {!ownLimits && (
+        <p className="kc-run-note-inline is-warn" role="alert">
+          {engineTooOld()}
+        </p>
+      )}
       <div className="kc-run-params-foot">
-        <Button type="submit" variant="primary" size="sm" disabled={busy}>
+        <Button type="submit" variant="primary" size="sm" disabled={busy || !ownLimits}>
           {busy ? t`正在保存…` : t`保存限额`}
         </Button>
         {notice && (
@@ -245,11 +253,12 @@ export function InstanceLimitsForm({
         onOpenChange={(open) => !open && setConfirming(null)}
         title={t`放宽限额`}
         description={t`确认放宽实例的限额`}
+        initialFocus={cancel}
         led="warn"
         width={420}
         footer={
           <>
-            <Button onClick={() => setConfirming(null)}>{t`取消`}</Button>
+            <Button ref={cancel} onClick={() => setConfirming(null)}>{t`取消`}</Button>
             <Button
               variant="danger"
               onClick={() => {
@@ -265,10 +274,14 @@ export function InstanceLimitsForm({
       >
         <div className="kc-run-confirm">
           <p>
-            {realMoney ? (
+            {realMoney === null ? (
+              <Trans>
+                引擎没说这是不是真钱账户，分不清：真钱账户要先冷却、期满再确认一次才生效，模拟账户确认后立刻生效。
+              </Trans>
+            ) : realMoney ? (
               <Trans>真钱账户放宽限额要先冷却，冷却期满后还要再确认一次才生效；期间旧限额继续管用。</Trans>
             ) : (
-              <Trans>确认后放宽立即生效。</Trans>
+              <Trans>模拟账户，确认后放宽立刻生效。</Trans>
             )}
           </p>
           <ul>
