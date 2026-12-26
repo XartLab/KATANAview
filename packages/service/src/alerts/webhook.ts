@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { TriggerWatch } from '@katanaview/alerts'
 import { createHmac } from 'node:crypto'
 /* oxlint-disable katana-i18n/no-cjk-literal -- 推送正文和失败原因这一版只有中文：服务端还没有界面语言的偏好可读，推到手机上的句子随哪种语言要另做决定（PR 里列为待定），不在这一步 */
 // 告警的 Webhook 推送（决策记录 0041、#733 的第 2 到 4 条里「消息体」与「发送」两件事；目的地的存取与界面、触发事件的接线在后面的票）：
@@ -34,7 +35,7 @@ export type WebhookDestination = {
   secret?: string
 }
 
-/** 触发记录里推送要用的字段（`@katanaview/alerts` 的 AlertTrigger 满足这个形状；这里不依赖那个包，等服务接上告警时再说）。 */
+/** 触发记录里推送要用的字段（`@katanaview/alerts` 的 AlertTrigger 满足这个形状）。 */
 export type AlertNotice = {
   id: string
   alert: string
@@ -44,6 +45,7 @@ export type AlertNotice = {
   upper: number | null
   last: number
   at: number
+  watch?: TriggerWatch
 }
 
 const CONDITION_LABELS: Record<string, string> = {
@@ -60,6 +62,7 @@ const CONDITION_LABELS: Record<string, string> = {
   down: '下跌',
   upPct: '上涨百分比',
   downPct: '下跌百分比',
+  signal: '出现',
 }
 
 const DISCORD_MAX = 2000
@@ -86,8 +89,40 @@ export const feishuSign = (secret: string, seconds: number): string =>
 export const dingtalkSign = (secret: string, millis: number): string =>
   encodeURIComponent(createHmac('sha256', secret).update(`${millis}\n${secret}`).digest('base64'))
 
+/** 指标、画线、信号的提醒写的是「哪条线怎么了」，数写到 6 位有效数字（指标值没有最小价位）。 */
+const short = (value: number) => String(Number(value.toPrecision(6)))
+const iso = (time: number) => new Date(time).toISOString()
+
+function ruleText(notice: AlertNotice, watch: TriggerWatch): string {
+  const label = CONDITION_LABELS[notice.condition] ?? notice.condition
+  const bound = watch.against ?? (notice.upper === null ? `${notice.price}` : `${notice.price} 到 ${notice.upper}`)
+  const rule = notice.condition === 'signal' ? `${watch.label} ${label}` : `${watch.label} ${label} ${bound}`
+  return `${rule}（${watch.interval}，${watch.timing === 'close' ? '收盘后' : '实时'}）`
+}
+
+function watchText(notice: AlertNotice, watch: TriggerWatch): string {
+  const rule = `${notice.symbol} ${ruleText(notice, watch)}`
+  const { missed } = watch
+  if (missed)
+    return missed.count === 1
+      ? `${rule} 在服务没看着的时候发生过，K 线开盘 ${iso(missed.to)}`
+      : `${rule} 在服务没看着的时候发生过 ${missed.count} 次，第一次的 K 线开盘 ${iso(missed.from)}，最近一次 ${iso(missed.to)}`
+  const value = watch.value === null ? '' : `${watch.label} ${short(watch.value)}，`
+  return `${rule} 提醒触发：${value}最新价 ${notice.last}，K 线开盘 ${iso(watch.bar)}`
+}
+
+/** 好几条提醒都错过了：合成一句，免得一串全响出来。 */
+export function missedText(notices: readonly AlertNotice[]): string {
+  if (notices.length === 1) return noticeText(notices[0]!)
+  const count = notices.reduce((sum, notice) => sum + (notice.watch?.missed?.count ?? 1), 0)
+  const shown = notices.slice(0, 5).map((notice) => `${notice.symbol} ${ruleText(notice, notice.watch!)}`)
+  const rest = notices.length > 5 ? ` 等 ${notices.length} 条` : ''
+  return `服务没看着的时候，${notices.length} 条提醒一共发生过 ${count} 次：${shown.join('；')}${rest}`
+}
+
 /** 通用的一句话；时间用 UTC 的 ISO 格式（显示时区的偏好在界面里，服务端不知道）。 */
 export function noticeText(notice: AlertNotice): string {
+  if (notice.watch) return watchText(notice, notice.watch)
   const label = CONDITION_LABELS[notice.condition] ?? notice.condition
   const level = notice.upper === null ? `${notice.price}` : `${notice.price} 到 ${notice.upper}`
   return `${notice.symbol} 价格告警触发：最新价 ${notice.last}（${label} ${level}），${new Date(notice.at).toISOString()}`

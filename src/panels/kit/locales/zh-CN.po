@@ -310,6 +310,14 @@ msgstr "Bid（主动卖）"
 msgid "ETF"
 msgstr "ETF"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "K 线取不到，稍后再试"
+msgstr "K 线取不到，稍后再试"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "K 线还不够长，这条线算不出值，够了再接着判"
+msgstr "K 线还不够长，这条线算不出值，够了再接着判"
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "k-atana 引擎"
 msgstr "k-atana 引擎"
@@ -392,6 +400,14 @@ msgstr "中性"
 #: src/panels/kit/symbol/provider-name.ts
 msgid "中金所"
 msgstr "中金所"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "中间缺了 K 线，补齐后从缺的地方接着判"
+msgstr "中间缺了 K 线，补齐后从缺的地方接着判"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "中间缺了 K 线，补齐后再开始看"
+msgstr "中间缺了 K 线，补齐后再开始看"
 
 #: src/panels/kit/alerts/alert-sound.ts
 msgid "中音"
@@ -657,6 +673,10 @@ msgstr "冻结 / 解冻"
 msgctxt "tooltip"
 msgid "冻结：画面停住，成交照收"
 msgstr "冻结：画面停住，成交照收"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "出现"
+msgstr "出现"
 
 #: src/panels/kit/order/trace/TraceDetail.tsx
 #: src/panels/kit/symbol/SymbolState.tsx
@@ -995,6 +1015,10 @@ msgstr "回撤"
 msgid "固定"
 msgstr "固定"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "图上刚改过，换好前先不判"
+msgstr "图上刚改过，换好前先不判"
+
 #: src/panels/kit/settings/indicator-templates.ts
 msgid "图上没有指标，没什么可存的"
 msgstr "图上没有指标，没什么可存的"
@@ -1016,6 +1040,10 @@ msgstr "在其他市场里找"
 msgid "在图上显示"
 msgstr "在图上显示"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "在外面"
+msgstr "在外面"
+
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "在自选面板里往这个列表加品种，这里就按它们现算。"
 msgstr "在自选面板里往这个列表加品种，这里就按它们现算。"
@@ -1027,6 +1055,10 @@ msgstr "在通道内"
 #: src/panels/kit/alerts/alerts.ts
 msgid "在通道外"
 msgstr "在通道外"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "在里面"
+msgstr "在里面"
 
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "填数量"
@@ -1283,6 +1315,10 @@ msgstr "已新建「{0}」"
 msgid "已清空收藏"
 msgstr "已清空收藏"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "已经到期，等后面几根收了把最后一根判完就停"
+msgstr "已经到期，等后面几根收了把最后一根判完就停"
+
 #: src/panels/kit/symbol/watchlists.ts
 msgid "已经在列表里"
 msgstr "已经在列表里"
@@ -1520,6 +1556,10 @@ msgstr "换成 {item}"
 msgid "排序的列不合法"
 msgstr "排序的列不合法"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "推送断了，靠定时取数，可能晚一会儿"
+msgstr "推送断了，靠定时取数，可能晚一会儿"
+
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "提示音"
 msgstr "提示音"
@@ -1540,6 +1580,10 @@ msgstr "撤销本次修改"
 #: src/panels/kit/EstimateBadge.tsx
 msgid "撮合还没跟上"
 msgstr "撮合还没跟上"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "收盘后"
+msgstr "收盘后"
 
 #. placeholder {0}: entry.label
 #: src/panels/kit/toolbar/MenuEntries.tsx
@@ -1912,6 +1956,10 @@ msgstr "止损限价"
 msgid "止盈 {0}"
 msgstr "止盈 {0}"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "正在取 K 线"
+msgstr "正在取 K 线"
+
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "正在取品种信息"
 msgstr "正在取品种信息"
@@ -2152,6 +2200,14 @@ msgstr "点一下重新取数"
 msgid "生效"
 msgstr "生效"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "画的线已经走到头，向右延长后接着看"
+msgstr "画的线已经走到头，向右延长后接着看"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "画线的起点太早，取不到那时的 K 线"
+msgstr "画线的起点太早，取不到那时的 K 线"
+
 #: src/panels/kit/table/table-appearance.ts
 msgctxt "tooltip"
 msgid "留空用主题色"
@@ -2160,6 +2216,14 @@ msgstr "留空用主题色"
 #: src/panels/kit/news/news-data.ts
 msgid "盘中"
 msgstr "盘中"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "盘中实时"
+msgstr "盘中实时"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "盘中来得太快没跟上，从现在重新看"
+msgstr "盘中来得太快没跟上，从现在重新看"
 
 #: src/panels/kit/news/news-data.ts
 msgid "盘前"
@@ -2202,6 +2266,10 @@ msgstr "确认改名"
 msgctxt "tooltip"
 msgid "磁带、成交与强平的提醒命中时"
 msgstr "磁带、成交与强平的提醒命中时"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "离开"
+msgstr "离开"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "离开通道"
@@ -2393,6 +2461,15 @@ msgstr "背景"
 msgid "config.scriptTooLong"
 msgstr "脚本太长（最多 {max} 个字）"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "脚本跑不起来"
+msgstr "脚本跑不起来"
+
+#. placeholder {0}: brief(detail)
+#: src/panels/kit/alerts/alerts.ts
+msgid "脚本跑不起来：{0}"
+msgstr "脚本跑不起来：{0}"
+
 #: src/panels/kit/symbol/provider-name.ts
 msgid "腾讯"
 msgstr "腾讯"
@@ -2447,6 +2524,14 @@ msgstr "蓝"
 msgctxt "newdata"
 msgid "蓝旗"
 msgstr "蓝旗"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "行情断了，接上后从头看起，断开那段不补"
+msgstr "行情断了，接上后从头看起，断开那段不补"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "行情断了，接上后把断开那段补判一遍"
+msgstr "行情断了，接上后把断开那段补判一遍"
 
 #: src/panels/kit/table/table-appearance.ts
 msgid "行高"
@@ -2506,6 +2591,10 @@ msgstr "设置对象：{0}"
 #: src/panels/kit/settings/SettingsRail.tsx
 msgid "设置页签"
 msgstr "设置页签"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "该来的行情没来，一直在重试"
+msgstr "该来的行情没来，一直在重试"
 
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx
@@ -2601,6 +2690,10 @@ msgstr "这一轮还没有可画的步骤。"
 msgid "这一项锁着，先解锁"
 msgstr "这一项锁着，先解锁"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "这个品种没有连上的数据源"
+msgstr "这个品种没有连上的数据源"
+
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "这个品种的数据源还没连接，{offline}。"
 msgstr "这个品种的数据源还没连接，{offline}。"
@@ -2608,6 +2701,10 @@ msgstr "这个品种的数据源还没连接，{offline}。"
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "这个图层没有参数"
 msgstr "这个图层没有参数"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "这个指标本机服务算不出"
+msgstr "这个指标本机服务算不出"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "这个指标没有可调参数。"
@@ -2661,6 +2758,10 @@ msgstr "这段的成交数据取不到，单不会成交：{detail}。检查网�
 msgctxt "tooltip"
 msgid "这类面板的模板：点一行应用；行尾可设为默认、改名、导出、删除；底部导入或恢复出厂。"
 msgstr "这类面板的模板：点一行应用；行尾可设为默认、改名、导出、删除；底部导入或恢复出厂。"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "进入"
+msgstr "进入"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "进入通道"

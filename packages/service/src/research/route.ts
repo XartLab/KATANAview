@@ -33,7 +33,8 @@ import type { SourceHub } from '../sources.ts'
 import type { ResearchSource, ScanAsset, ScanMember } from './market-data.ts'
 import { parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
 import { scanSet, type LimitRuleOf } from './scan-set.ts'
-import type { ScriptRunner, StatsOptions } from './script-runner.ts'
+import { packBars, type ScriptRunner } from './script-runner.ts'
+import type { StatsOptions } from './split-stats.ts'
 import { MAX_COMBOS, OPTIMIZE_THREADS, optimize } from './optimize.ts'
 import { loaderFor, resolveUniverse, type UniverseRequest } from './universe.ts'
 
@@ -89,11 +90,14 @@ function readCombos(value: unknown): Float64Array[] | null {
 
 function readStats(value: unknown, bars: number): StatsOptions | null {
   if (!isRecord(value)) return null
-  const { split, perYear, riskFreePercent, daily } = value
+  const { split, perYear, riskFreePercent, daily, wholeFunding = true } = value
   if (!Number.isInteger(split) || (split as number) < 1 || (split as number) >= bars) return null
-  if (!isFiniteNumber(perYear) || perYear <= 0 || typeof daily !== 'boolean') return null
+  if (!isRecord(perYear) || typeof daily !== 'boolean') return null
+  const { inSample, whole } = perYear
+  if (!isFiniteNumber(inSample) || inSample <= 0 || !isFiniteNumber(whole) || whole <= 0) return null
   if (!isFiniteNumber(riskFreePercent) || riskFreePercent <= -100) return null
-  return { split: split as number, perYear, riskFreePercent, daily }
+  if (typeof wholeFunding !== 'boolean') return null
+  return { split: split as number, perYear: { inSample, whole }, riskFreePercent, daily, wholeFunding }
 }
 
 function readBars(value: unknown): StrategyBar[] | null {
@@ -324,16 +328,6 @@ export function alignBenchmark(
   return { closes, mode }
 }
 
-const pack = (
-  bars: readonly { time: number; open: number; high: number; low: number; close: number; volume: number }[],
-) => {
-  const out = new Float64Array(bars.length * BAR_FIELDS)
-  bars.forEach((bar, index) =>
-    out.set([bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume], index * BAR_FIELDS),
-  )
-  return out
-}
-
 type BenchmarkIn = { source: string; symbol: string; frame: Frame | null }
 function readBenchmark(value: unknown): BenchmarkIn | null | undefined {
   if (value === undefined) return undefined
@@ -445,7 +439,7 @@ export async function routeResearch(
       response.flushHeaders()
       const line = (value: unknown) => response.write(`${JSON.stringify(value)}\n`)
       await optimize(
-        { source: job.source, bars: pack(read.bars), slots: job.slots, combos, strategy: read.settings, stats },
+        { source: job.source, bars: packBars(read.bars), slots: job.slots, combos, strategy: read.settings, stats },
         aborted,
         {
           start: (threads) => line({ type: 'start', total: combos.length, threads, limit: OPTIMIZE_THREADS }),
@@ -468,7 +462,7 @@ export async function routeResearch(
       if (benchmark === null) return reply(400, { error: 'invalid', field: 'benchmark' })
       // 模拟成交也在脚本线程里跑（script-thread.ts），受同一个超时管住，不占服务的主线程。
       const [run, aligned] = await Promise.all([
-        runner.backtest(job.source, pack(bars), job.slots, job.inputs, settings),
+        runner.backtest(job.source, packBars(bars), job.slots, job.inputs, settings),
         benchmark ? loadBenchmark(hub?.scope(principal) ?? null, benchmark, bars) : Promise.resolve(undefined),
       ])
       if (!run.ok) return reply(422, { error: 'script', message: run.error })
@@ -479,7 +473,7 @@ export async function routeResearch(
       const read = readRun(body)
       if (!read.ok) return reply(400, { error: 'invalid', field: read.field })
       const aborted = abortOnDisconnect(response)
-      const run = await runner.breakEven(job.source, pack(read.bars), job.slots, job.inputs, read.settings, aborted)
+      const run = await runner.breakEven(job.source, packBars(read.bars), job.slots, job.inputs, read.settings, aborted)
       return run.ok ? reply(200, run.breakEven) : reply(422, { error: 'script', message: run.error })
     }
 

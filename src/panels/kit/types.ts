@@ -4,6 +4,7 @@ import type { ComponentType, ReactNode } from 'react'
 import type { ReplaySave } from '../../connections/sources/replay'
 import type { LinkGroup } from '../../ui/Led'
 import type { AlertCondition } from '@katanaview/alerts'
+import type { WatchOffer } from './alerts/watch-offer'
 import type { MarketScope, PanelKind } from '../catalog'
 import type { AccountChoice } from './order/position-accounts'
 import type { Text } from '../../i18n/text'
@@ -315,8 +316,8 @@ export type ShellDialog =
       placeChart?: boolean
     }
   | { type: 'unbuilt'; name: string; reference: string }
-  /** 建价格告警（symbol、price、condition 是预填的，不给 price 用现价）；给了 id 是改那一条。 */
-  | { type: 'alert'; symbol?: string; price?: number; condition?: AlertCondition; id?: string }
+  /** 建提醒（symbol、price、condition 是预填的，不给 price 用现价）；给了 id 是改那一条；watch 是图上的指标、画线、策略信号（#1991）。 */
+  | { type: 'alert'; symbol?: string; price?: number; condition?: AlertCondition; id?: string; watch?: WatchOffer }
 
 /** 面板对话框拿到的属性：params 是 ctx.openPanelDialog(name, params) 传的，每个对话框自己认它要的形状。 */
 export type PanelDialogProps = { ctx: PanelContext; open: boolean; onClose: () => void; params?: unknown }

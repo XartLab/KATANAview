@@ -154,14 +154,18 @@ describe('历史 K 线 getBars', () => {
 describe('实时 K 线 subscribeBars', () => {
   const subscribe = async (feed = bars(), symbol = 'BTCUSDT.BINANCE') => {
     const got: Bar[] = []
+    const backfills: boolean[] = []
     const status: [boolean, string | undefined][] = []
     const stop = feed.subscribeBars(
       { symbol, interval: 'M1' },
-      (bar) => got.push(bar),
+      (bar, backfill = false) => {
+        got.push(bar)
+        backfills.push(backfill)
+      },
       (ok, message) => status.push([ok, message === undefined ? undefined : textOf(message)]),
     )
     await until(() => fake.sockets('spot').length === 1 && fake.sockets('spot')[0].streams.has('btcusdt@kline_1m'))
-    return { got, status, stop, conn: () => fake.sockets('spot')[0] }
+    return { got, backfills, status, stop, conn: () => fake.sockets('spot')[0] }
   }
 
   it('订的是 <品种>@kline_<周期>；来一条推一条，同一根重复的最新状态也推，完全一样的不重复推', async () => {
@@ -195,7 +199,7 @@ describe('实时 K 线 subscribeBars', () => {
     fake = await sampleExchange()
     let count = 5
     serveKlines(fake, 'spot', () => count)
-    const { got, status, conn, stop } = await subscribe()
+    const { got, backfills, status, conn, stop } = await subscribe()
     await until(() => status.some(([ok]) => ok))
     conn().push('btcusdt@kline_1m', klineEvent(T0 + 4 * MINUTE, 100_004))
     await until(() => got.length === 1)
@@ -210,6 +214,8 @@ describe('实时 K 线 subscribeBars', () => {
     fake.sockets('spot')[0].push('btcusdt@kline_1m', klineEvent(T0 + 8 * MINUTE, 100_008))
     await until(() => got.length === 5)
     expect(got.at(-1)!.time).toBe(T0 + 8 * MINUTE)
+    // 补来的标明是补的，直播的不标。
+    expect(backfills).toEqual([false, true, true, true, false])
     expect(status.filter(([ok]) => !ok).length).toBeGreaterThan(0) // 断开时报过「没连上」
     expect(status.at(-1)![0]).toBe(true)
     stop()

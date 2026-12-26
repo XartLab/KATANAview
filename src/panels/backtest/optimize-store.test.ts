@@ -2,7 +2,15 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { research, type BacktestRequest } from '../../connections/sources/research'
 import type { StrategyRun } from '../kit/order/strategy-runs'
-import { cancelOptimize, drift, followCharts, optimizeEntry as read, startOptimize } from './optimize-store'
+import {
+  basisOf,
+  cancelOptimize,
+  drift,
+  followCharts,
+  optimizeEntry as read,
+  startOptimize,
+  wholeRequest,
+} from './optimize-store'
 
 const DAY = 86_400_000
 const bars = Array.from({ length: 10 }, (_, at) => ({ time: at * DAY, open: 1, high: 1, low: 1, close: 1, volume: 1 }))
@@ -31,6 +39,20 @@ const row = (index: number) => ({ index, ms: 1, whole: segment, inSample: segmen
 afterEach(() => vi.restoreAllMocks())
 
 describe('参数优化的运行状态', () => {
+  it('一年的期数按品种的交易日历：样本外落在周末、跨到下一年，样本内的都不变', () => {
+    const of = (calendar: StrategyRun['calendar'], shift: number) =>
+      basisOf(
+        { calendar, cadence: 'intraday' },
+        { bars: bars.map((bar, at) => ({ ...bar, time: Date.UTC(2025, 11, 22) + at * DAY + (at >= 7 ? shift : 0) })) },
+        3,
+      ).perYear
+    expect(of('always', 0)).toEqual({ inSample: 365, whole: 365 })
+    expect(of('weekdays', 2 * DAY)).toEqual({ inSample: 252, whole: 252 })
+    expect(of('cn', 0).inSample).toBe(243)
+    expect(of('cn', 30 * DAY).inSample).toBe(243)
+    expect(of('cn', 30 * DAY).whole).not.toBe(243)
+  })
+
   it('现在的参数在网格里就不多跑；不在就多跑一组，不算进试过的组数', async () => {
     const spy = vi.spyOn(research, 'optimize').mockImplementation(async (_request, combos, _stats, on) => {
       combos.forEach((_, index) => on.row(row(index)))
@@ -108,6 +130,54 @@ describe('参数优化的运行状态', () => {
     expect(sent.bars).toEqual(bars)
     expect({ ...sent, bars: null }).toEqual({ ...own, bars: null })
     expect(stats).toMatchObject({ riskFreePercent: 3.5, split: 7 })
+  })
+
+  it('有一组资金费历史不够：整批去掉资金费重跑，不留一半扣一半没扣的', async () => {
+    const own = { ...run, request: { ...run.request!, source: 'mix', funding: [[0, 0.01]] as const } }
+    const spy = vi.spyOn(research, 'optimize').mockImplementation(async (sent, combos, _stats, on) => {
+      combos.forEach((_, index) =>
+        on.row(sent.funding && index === 1 ? { ...row(index), fundingShort: 'inSample' as const } : row(index)),
+      )
+      return { ok: true, value: null }
+    })
+    await startOptimize(
+      'g',
+      own,
+      axes,
+      [
+        [5, 21],
+        [9, 21],
+      ],
+      2,
+    )
+    expect(spy.mock.calls.map(([sent]) => 'funding' in sent)).toEqual([true, false])
+    const { job, tried } = read('g')
+    expect(job).toMatchObject({
+      state: 'done',
+      dropped: { funding: [[0, 0.01]], from: 'start' },
+      rows: [{ index: 0 }, { index: 1 }],
+    })
+    expect(job!.request).not.toHaveProperty('funding')
+    expect(tried.count).toBe(2)
+    expect(drift(job!, own, { inputs: [], riskFree: 2 }).settings).toBe(false)
+  })
+
+  it('只有样本外缺资金费历史：样本内照算、排名不动，样本外和整段整批去掉重跑', async () => {
+    const own = { ...run, request: { ...run.request!, source: 'tail', funding: [[0, 0.01]] as const } }
+    const spy = vi.spyOn(research, 'optimize').mockImplementation(async (_sent, _combos, stats, on) => {
+      on.row(stats.wholeFunding ? { ...row(0), fundingShort: 'whole' } : row(0))
+      return { ok: true, value: null }
+    })
+    await startOptimize('h', own, axes, [[5, 21]], 2)
+    expect(spy.mock.calls.map(([sent, , stats]) => ['funding' in sent, stats.wholeFunding])).toEqual([
+      [true, true],
+      [true, false],
+    ])
+    const job = read('h').job!
+    expect(job).toMatchObject({ state: 'done', dropped: { from: 'split' }, rows: [{ index: 0 }] })
+    expect(job.request.funding).toEqual([[0, 0.01]])
+    expect(wholeRequest(job)).not.toHaveProperty('funding')
+    expect(drift(job, own, { inputs: [], riskFree: 2 }).settings).toBe(false)
   })
 
   it('图上跟结果哪里不一样：多了 K 线是行情变了，改利率或成本是设置变了', async () => {

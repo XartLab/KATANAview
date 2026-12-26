@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Check a set of parameters on history that was not used to pick them.** After optimizing, one click reruns the chosen set on another period at the same costs and shows both periods side by side: return, drawdown, trades, average trade and how much was lost. Periods that overlap the data used for picking are refused'
+time: 2026-12-27T01:00:00+08:00

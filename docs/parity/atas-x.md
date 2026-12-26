@@ -1062,7 +1062,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Smart Tape alerts | 成交带告警（6 种 Filtration Mode + 量区间 + 高亮 + 声音） | 有 | 智能磁带「提醒」：六种模式、量区间、底色 / 整行、三个音高；告警面板第三页汇总所有磁带提醒 | — | [KB-tapealert] |
-| 2 | Indicator alerts (Alerts tab) | 指标告警（Order Flow Indicator、Cluster Search、Dynamic Levels、Big Trades、RTIndicator 等） | 没有 | 指标没有告警页 | [#743] | [KB-alerts]; [KB-indset] |
+| 2 | Indicator alerts (Alerts tab) | 指标告警（Order Flow Indicator、Cluster Search、Dynamic Levels、Big Trades、RTIndicator 等） | 部分 | 图上右键指标的线或标记 →「加提醒」，条件与判定见决策记录 0041（#1991）；要逐笔成交的指标（足迹、大单、动态价位等）还不能加，菜单里写原因 | [#743] | [KB-alerts]; [KB-indset] |
 | 3 | Cluster Statistics alerts (14 metrics) | 统计行告警 | 没有 | 集群统计指标有，没有告警 | [#743] | [KB-clstat] |
 | 4 | Adaptive Big Trades alerts | 自适应大单告警（8.0.14） | 没有 | 自适应大单只有目录 | [#743] | [CL-14] |
 | 5 | Delta reversal alerts / Delta Turnaround new-bar-only | Delta 告警（7.0.9） | 没有 | Delta 有算法，没有告警；Delta Turnaround 只有目录 | [#743] | [CL-709] |
@@ -1084,7 +1084,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 21 | Desktop notifications (Show / Duration / Max. Count / Position) | 桌面通知（8.0.12 左右侧、一键清除） | 有 | 触发时弹页内提示框（每个标签页都弹），两条以上有「全部关掉」；可开系统通知、可关自动收起（#535）；设置 › 告警可设显示时长（3–60 秒）、最多同时几条（1–10，超出的最旧一条先收起）、位置（右下 / 左下 / 右上 / 左上，比 ATAS 的左右多上下；#747） | [#747] | [KB-common]; [CL-12] |
 | 22 | Email alerts (discontinued) | 邮件（已停） | 没有 | 建议不做：ATAS 已停用 | [#171] | [KB-alerts] |
 | 23 | Limitation: no alerts when ATAS closed / PC asleep | 关机不触发 | 有 | 比 ATAS 好：价格告警在本机服务里判，页面关着也触发（service/monitor/service.ts，决策记录 0041） | — | [KB-alerts] |
-| 24 | Drawing-object price alerts | 绘图对象告警（按对象自己的品种） | 没有 | 告警包（packages/alerts）只有价格条件，没有画线告警 | — | [CL-16] |
+| 24 | Drawing-object price alerts | 绘图对象告警（按对象自己的品种） | 有 | 图上右键趋势线、水平线、通道、矩形等 →「加提醒」，拖动画线后提醒跟着用新的（#1991） | — | [CL-16] |
 
 ## 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell
 

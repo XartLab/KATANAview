@@ -2453,6 +2453,11 @@ export function createConsoleController(
       }
       return ok()
     },
+    /** 本窗口拥有的工作区里的那个面板（别的窗口开着的不算）。 */
+    ownWidget: (id: string): PanelInstance | undefined => {
+      const found = findWidget(store.state.workspace, id)
+      return found && owned().has(found.workspace.id) ? found.widget : undefined
+    },
     /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。结果的 id 是那个面板（报告格子接着改它的设置，#662）。 */
     showPanel: (kind: string): ActionResult => {
       if (!isPanelKind(kind)) return fail(t`没有这种面板`)
@@ -2461,9 +2466,9 @@ export function createConsoleController(
     },
     /**
      * 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种、摆到 at 那一刻。
-     * 先找已经看着这个品种的图，其次第一张图（换品种），都没有就开一张；用到的那张切到前面。结果的 id 是那张图。
+     * 先找建提醒的那张图（panel，还看着这个品种才算），再找看着这个品种的图，其次第一张图（换品种），都没有就开一张；用到的那张切到前面。结果的 id 是那张图。
      */
-    showAlertOnChart: (symbol: string, at: number): ActionResult => {
+    showAlertOnChart: (symbol: string, at: number, panel?: string): ActionResult => {
       const workspace = activeWorkspace(store.state.workspace)
       const replay = currentReplay()
       // 回放中的图（单图回放的那张、全部图表回放时的每一张）显示的是历史行情，提醒是实时的：不拿来看，也不改它的品种。
@@ -2473,8 +2478,11 @@ export function createConsoleController(
         ),
       )
       // 先选定一张目标图：同品种的实时图 → 没分组的实时图 → 新开一张不分组的。分了组的图绝不改品种、不改组（它和下单面板等联动着）。
+      // 指标、画线的提醒先认建它的那张图（panel，还看着这个品种才算）。
       const hit =
-        charts.find((item) => item.widget.symbol === symbol) ?? charts.find((item) => item.widget.group === null)
+        charts.find((item) => item.widget.id === panel && item.widget.symbol === symbol) ??
+        charts.find((item) => item.widget.symbol === symbol) ??
+        charts.find((item) => item.widget.group === null)
       let id: string
       const reveal = (current: WorkspaceState, paneId: PaneId) => {
         const max = current.workspaces.find((item) => item.id === workspace.id)?.layout.maximizedPaneId

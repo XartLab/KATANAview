@@ -773,10 +773,6 @@ msgstr "交易所止损单"
 msgid "交易所没收下这张单，不是急停撤的"
 msgstr "交易所没收下这张单，不是急停撤的"
 
-#: src/panels/run-center/LaunchBacktest.tsx
-msgid "交易笔数"
-msgstr "交易笔数"
-
 #: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "交易锁"
@@ -875,10 +871,6 @@ msgstr "价格 {age}没更新"
 #: src/panels/run-center/instance-alerts.ts
 msgid "价格 {age}没更新，浮盈和回撤可能不准"
 msgstr "价格 {age}没更新，浮盈和回撤可能不准"
-
-#: src/panels/run-center/MonitorView.tsx
-msgid "价格告警"
-msgstr "价格告警"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "价格提醒"
@@ -2325,6 +2317,10 @@ msgstr "平仓 {quantity}，成交价 {price}"
 msgid "平仓均价"
 msgstr "平仓均价"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "平仓笔数"
+msgstr "平仓笔数"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "序"
 msgstr "序"
@@ -3054,13 +3050,25 @@ msgstr "提醒列表"
 msgid "提醒工具条"
 msgstr "提醒工具条"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "提醒恢复监控"
+msgstr "提醒恢复监控"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒排序"
 msgstr "提醒排序"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "提醒没在监控"
+msgstr "提醒没在监控"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒视图"
 msgstr "提醒视图"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "提醒触发"
+msgstr "提醒触发"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "搜索提醒"
@@ -5218,6 +5226,10 @@ msgstr "错误次数要填整数"
 #: src/panels/run-center/TaskForm.tsx
 msgid "错过了怎么办"
 msgstr "错过了怎么办"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "错过的提醒"
+msgstr "错过的提醒"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"

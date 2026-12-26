@@ -39,11 +39,11 @@ module.exports = {
       name: 'market-chart-types-only',
       severity: 'error',
       comment:
-        '市场包只用图表包定义的接口类型（Bar、Datafeed，照 TradingView 的数据源适配器），不调用图表包的代码；只有 wire/order-tally.ts 转出单笔大小的算法，服务与图表用同一份。',
+        '市场包只用图表包定义的接口类型（Bar、Datafeed，照 TradingView 的数据源适配器），不调用图表包的代码；只有两处例外，服务与图表用同一份：wire/order-tally.ts 转出单笔大小的算法，studies.ts 转出内置指标的计算（指标提醒由服务判断，#1991）。',
       from: { path: '^packages/market/src/' },
       to: {
         path: '^packages/chart/',
-        pathNot: '^packages/chart/src/data/order-tally\\.ts$',
+        pathNot: '^packages/chart/src/(data/order-tally|studies/index)\\.ts$',
         dependencyTypesNot: ['type-only'],
       },
     },
@@ -329,8 +329,9 @@ module.exports = {
       comment: '包与包之间也只走出口。',
       from: { path: '^packages/([^/]+)/' },
       to: {
-        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|conformance/index\\.ts$|data/(datafeed|order-tally)\\.ts$)',
+        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|conformance/index\\.ts$|studies/index\\.ts$|data/(datafeed|order-tally)\\.ts$)',
         // 市场包按模块的子路径（@katanaview/market/<模块>，src 下一层的文件）与 wire/<模块> 一样放行；根出口 index.ts 仍只给仓库外（no-market-barrel）。
+        // 图表包的 ./studies 只出指标算法（纯函数，不碰画布）：市场包的 studies.ts 转给服务判定指标提醒（#1991）。
         // 市场包的 ./conformance（一致性审计，不引测试框架）只给服务包的体检命令用，不发布（决策记录 0046）。
         // 服务包除根出口外还有两个只含小东西的出口：access（token 生成，不带 ws）、protocol（外壳与服务之间的消息约定）。
         // 台账包与执行包各有一个只给测试用的出口（./testing）：样本成交（test-data.ts）、测试用的回放来源（test-port.ts）。
@@ -588,9 +589,10 @@ module.exports = {
     {
       name: 'chart-studies-below-model',
       severity: 'error',
-      comment: '指标计算只吃 K 线，只依赖 model 里的类型。',
+      comment:
+        '指标计算只吃 K 线，只依赖 model 里的类型。例外：子路径 ./studies 顺带转出画线的几何（line-geometry.ts，纯函数），服务判画线提醒用（#1991）。',
       from: { path: '^packages/chart/src/studies/', pathNot: '\\.test\\.ts$' },
-      to: { path: '^packages/chart/src/(?!studies/|model/types\\.ts$)' },
+      to: { path: '^packages/chart/src/(?!studies/|model/types\\.ts$|drawings/line-geometry\\.ts$)' },
     },
     {
       name: 'chart-model-is-pure',

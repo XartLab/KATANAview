@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
-import type { SegmentBasis, SegmentStats } from '@katanaview/market/backtest-stats'
+import type { SegmentStats } from '@katanaview/market/backtest-stats'
 import type { ServiceEndpoint } from '../service/local-service'
 import { serviceLink } from './service-sources'
 
@@ -74,7 +74,15 @@ export type BacktestRequest = {
 
 /** 参数优化里的一组（#1105）：整段、样本内、样本外三份读数；ms 是这一组跑了多久。跑不出来的只有 error。 */
 export type OptimizeRow =
-  | { index: number; ms: number; whole: SegmentStats; inSample: SegmentStats; outSample: SegmentStats }
+  | {
+      index: number
+      ms: number
+      whole: SegmentStats
+      inSample: SegmentStats
+      outSample: SegmentStats
+      /** 资金费历史盖不住这一组的持仓，这一组没算。 */
+      fundingShort?: 'inSample' | 'whole'
+    }
   | { index: number; error: string }
 /** threads 是这次开了几个线程，limit 是这台机器最多开几个。 */
 export type OptimizeStart = { total: number; threads: number; limit: number }
@@ -92,8 +100,20 @@ export type BacktestFill = {
   maker?: true
 }
 
+/** 三段读数怎么算：split 是样本外从第几根起；perYear 是一年几期，按品种的交易日历；daily 是有没有日频收益。 */
+export type OptimizeStats = {
+  split: number
+  perYear: { inSample: number; whole: number }
+  riskFreePercent: number
+  daily: boolean
+  wholeFunding?: boolean
+}
+
 /** 没下单或没成交完的意图（形状同执行包的 StrategyResult.skipped）：量一直不够（数据源没给成交量）时是 unfilled。 */
-export type BacktestSkip = { bar: number; reason: 'zero-qty' | 'last-bar' | 'unfilled' | 'limit-up' | 'no-short' }
+export type BacktestSkip = {
+  bar: number
+  reason: 'zero-qty' | 'last-bar' | 'unfilled' | 'limit-up' | 'no-short' | 'no-cash'
+}
 
 /** A 股约束拦下的出场（这一根没卖成、留到下一根）：跌停卖不掉、T+1 当天不能卖。 */
 export type BacktestBlock = { bar: number; reason: 'limit-down' | 't1' }
@@ -139,8 +159,9 @@ export type BacktestResult = {
   benchmark?: BacktestBenchmark
   /** 请求带了资金费历史才有；已经算进权益和每笔盈亏。 */
   funding?: BacktestFunding
-  /** 第几根收盘时本金亏光，后面停止交易。 */
-  ruined?: number
+  /** 本金在第几根亏光，当场强平，后面停止交易。 */
+  /** short 是跳空亏过头、没记到账户的。 */
+  ruined?: { bar: number; short: number }
 }
 
 /** 请求里的 A 股约束：规则从规则表（market/rules）取、费率从模拟盘默认值取，服务只照着算（router 头注释）。 */
@@ -210,7 +231,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isNum = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 const isNumOrNull = (value: unknown) => value === null || isNum(value)
 
-const SKIP_REASONS: readonly string[] = ['zero-qty', 'last-bar', 'unfilled', 'limit-up', 'no-short']
+const SKIP_REASONS: readonly string[] = ['zero-qty', 'last-bar', 'unfilled', 'limit-up', 'no-short', 'no-cash']
 const BLOCK_REASONS: readonly string[] = ['limit-down', 't1']
 const isSkip = (value: unknown): value is BacktestSkip =>
   isRecord(value) && isNum(value.bar) && typeof value.reason === 'string' && SKIP_REASONS.includes(value.reason)
@@ -324,7 +345,7 @@ export function parseBacktest(value: unknown): BacktestResult | null {
   const parsedBenchmark = benchmark === undefined ? undefined : parseBenchmark(benchmark)
   if (parsedBenchmark === null) return null
   const parsedFunding = funding === undefined ? undefined : parseFunding(funding)
-  if (parsedFunding === null || (ruined !== undefined && !isNum(ruined))) return null
+  if (parsedFunding === null || (ruined !== undefined && !isRuin(ruined))) return null
   return {
     trades,
     fills,
@@ -335,7 +356,7 @@ export function parseBacktest(value: unknown): BacktestResult | null {
     ...(fees ? { fees: fees as BacktestFees } : {}),
     ...(parsedBenchmark ? { benchmark: parsedBenchmark } : {}),
     ...(parsedFunding ? { funding: parsedFunding } : {}),
-    ...(isNum(ruined) ? { ruined } : {}),
+    ...(isRuin(ruined) ? { ruined } : {}),
   }
 }
 
@@ -401,12 +422,19 @@ const isSegment = (value: unknown): value is SegmentStats =>
   ['profit', 'maxDrawdown', 'maxDrawdownRate', 'trades'].every((key) => isNum(value[key])) &&
   ['returnRate', 'sharpe', 'profitFactor', 'winRate'].every((key) => isNumOrNull(value[key]))
 
+const isRuin = (value: unknown): value is { bar: number; short: number } =>
+  isRecord(value) && isNum(value.bar) && isNum(value.short)
+
 function parseOptimizeRow(value: Record<string, unknown>): OptimizeRow | null {
   const { index, ms, whole, inSample, outSample, error } = value
   if (!isNum(index)) return null
   if (typeof error === 'string') return { index, error }
   if (!isNum(ms) || !isSegment(whole) || !isSegment(inSample) || !isSegment(outSample)) return null
-  return { index, ms, whole, inSample, outSample }
+  const short: Pick<Extract<OptimizeRow, { ms: number }>, 'fundingShort'> = value.fundingShort === 'inSample' ||
+  value.fundingShort === 'whole'
+    ? { fundingShort: value.fundingShort }
+    : {}
+  return { index, ms, whole, inSample, outSample, ...short }
 }
 
 export function parseUniverse(value: unknown): UniverseReply | null {
@@ -496,7 +524,7 @@ export function createResearchClient(
     async optimize(
       request: BacktestRequest,
       combos: readonly (readonly number[])[],
-      stats: SegmentBasis & { split: number },
+      stats: OptimizeStats,
       on: { start?: (start: OptimizeStart) => void; row: (row: OptimizeRow) => void },
       signal?: AbortSignal,
     ): Promise<ResearchReply<null>> {

@@ -117,7 +117,7 @@ export function withResample(feed: ServedFeed, { native, page = DEFAULT_PAGE }: 
 
   function subscribeBars(
     request: BarsSubscription,
-    onBar: (bar: Bar) => void,
+    onBar: (bar: Bar, backfill?: boolean) => void,
     onStatus?: ServedStatusListener,
     onResetCacheNeeded?: () => void,
   ): () => void {
@@ -230,7 +230,7 @@ function liveBars(
   feed: ServedFeed,
   plan: Plan,
   { symbol, adjust }: BarsSubscription,
-  onBar: (bar: Bar) => void,
+  onBar: (bar: Bar, backfill?: boolean) => void,
   onStatus?: ServedStatusListener,
   onResetCacheNeeded?: () => void,
 ): () => void {
@@ -239,13 +239,13 @@ function liveBars(
   const abort = new AbortController()
   let stopped = false
   /** 补数还没完成时到的更新。 */
-  let queue: Bar[] | null = null
+  let queue: [Bar, boolean | undefined][] | null = null
   let ready = false
   let failed = false
   let bucket = NaN
   const bars = new Map<number, Bar>()
 
-  const apply = (bar: Bar) => {
+  const apply = (bar: Bar, backfill?: boolean) => {
     const at = bucketStart(bar.time, rule)
     if (at < bucket) return
     if (at > bucket) {
@@ -254,11 +254,11 @@ function liveBars(
     }
     bars.set(bar.time, bar)
     const sorted = [...bars.entries()].sort((a, b) => a[0] - b[0]).map(([, item]) => item)
-    onBar(combineBars(bucket, sorted))
+    onBar(combineBars(bucket, sorted), backfill)
   }
 
-  const fill = (first: Bar) => {
-    queue = [first]
+  const fill = (first: Bar, backfill?: boolean) => {
+    queue = [[first, backfill]]
     ready = false
     bucket = bucketStart(first.time, rule)
     bars.clear()
@@ -283,7 +283,7 @@ function liveBars(
             failed = false
             onStatus?.(true)
           }
-          for (const item of waiting) apply(item)
+          for (const item of waiting) apply(...item)
         },
         (error: unknown) => {
           if (stopped) return
@@ -303,11 +303,11 @@ function liveBars(
 
   const unsubscribe = feed.subscribeBars(
     { symbol, interval: base, ...withAdjust },
-    (bar) => {
+    (bar, backfill) => {
       if (stopped) return
-      if (ready) apply(bar)
-      else if (queue) queue.push(bar)
-      else fill(bar)
+      if (ready) apply(bar, backfill)
+      else if (queue) queue.push([bar, backfill])
+      else fill(bar, backfill)
     },
     onStatus,
     onResetCacheNeeded,

@@ -26,6 +26,7 @@ it('选中一笔成交以后改成本：重算期间面板看到的是「在重�
     title: 'x',
     initialCapital: 1000,
     signals: [],
+    calendar: 'always',
     times: [0],
     settingsKey: 's',
     configKey: 'fee-0',

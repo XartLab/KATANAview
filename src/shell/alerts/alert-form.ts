@@ -199,6 +199,7 @@ export function draftRule(
     case 'move':
       return { condition, price: draft.amount ?? 0, upper: null, window: draft.window }
     case 'level':
+    case 'signal':
       return { condition, price, upper: null, window: null }
   }
 }

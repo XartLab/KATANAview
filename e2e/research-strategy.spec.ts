@@ -40,7 +40,7 @@ async function addStrategy(page: Page) {
 /** 按定义另算：EMA 交叉的信号、下一根开盘成交、只做多、一个仓位；最后一根的信号不成交。 */
 const expected = (page: Page) =>
   page.evaluate(
-    ({ fast, slow, from, to }) => {
+    ({ fast, slow, from, to, step }) => {
       const chart = window.panelHarness.chart()!
       const all = chart.mainSeries().bars()
       const start = all.findIndex((bar) => bar.time >= from)
@@ -68,11 +68,16 @@ const expected = (page: Page) =>
       })
       const closed = trades.filter((trade) => trade.exit !== null)
       let net = 0
-      for (const trade of closed) net += bars[trade.exit!].open - bars[trade.entry].open
-      // 每根的量平分给四个路径点：开盘点的量要够 1 手，成交价才是开盘价。
+      // 每次买权益的 100%：数量按信号那根的收盘价算，照步长往下取整。
+      const lots = trades.map((trade) => {
+        const qty = Math.floor((10_000 + net) / bars[trade.entry - 1].close / step + 1e-9) * step
+        if (trade.exit !== null) net += qty * (bars[trade.exit].open - bars[trade.entry].open)
+        return qty
+      })
+      // 每根的量平分给四个路径点：开盘点的量要够买的数量，成交价才是开盘价。
       const thin = trades
-        .flatMap((trade) => [trade.entry, trade.exit ?? trade.entry])
-        .filter((at) => bars[at].volume / 4 < 1)
+        .flatMap((trade, at) => [trade.entry, trade.exit ?? trade.entry].map((bar) => ({ bar, qty: lots[at] })))
+        .filter(({ bar, qty }) => bars[bar].volume / 4 < qty)
       const range = chart.visibleLogicalRange()!
       // 图上要验的那一根：可见范围里的进场；优先低点比左右两根都低的（邻根的影线不会伸进箭头那一块）。
       const visible = trades
@@ -96,7 +101,7 @@ const expected = (page: Page) =>
               },
       }
     },
-    { fast: FAST, slow: SLOW, ...SPAN },
+    { fast: FAST, slow: SLOW, step: 0.00001, ...SPAN },
   )
 
 /** 买入箭头的颜色（--pnl-up，按画布的写法归一成 rgb）在竖条（x ± 5，低点下 3 到 14px）里的像素数。 */
@@ -162,7 +167,7 @@ test('research-strategy-report', async ({ page }) => {
   await expect(report.locator('[data-metric="tradeCount"]')).toBeVisible({ timeout: 45_000 })
   const want = await expected(page)
   expect(want.count, '样本里要有已平的交易').toBeGreaterThan(0)
-  expect(want.thin, '成交那几根的量要够 1 手').toEqual([])
+  expect(want.thin, '成交那几根的量要够买的数量').toEqual([])
   // KatanaUI 报告只统计已平仓交易，未平单独显示，笔数要完整匹配。
   const kpis = report.locator('[data-slot="strategy-report-kpis"]')
   await expect(kpis.locator('[data-metric="tradeCount"]')).toHaveText(`交易笔数${want.count}`)

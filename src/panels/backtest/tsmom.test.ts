@@ -21,6 +21,7 @@ const run: StrategyRun = {
   key: 'c1:l1',
   title: 'crypto_tsmom · 1000 USDT',
   signals: ['Long'],
+  calendar: 'always',
   chartId: 'c1',
   layerId: layer.id,
   origin: 'script',
