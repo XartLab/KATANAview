@@ -35,6 +35,11 @@ msgid "{0} {1} 没能记进台账：{2}"
 msgstr "{0} {1} could not be recorded in the ledger: {2}"
 
 #. placeholder {0}: formatMonthDayMinute(from ?? 0)
+#: src/panels/accounts/fill-check.ts
+msgid "{0} 以后的成交还在读"
+msgstr "Still reading fills since {0}"
+
+#. placeholder {0}: formatMonthDayMinute(from ?? 0)
 #. placeholder {1}: formatMonthDayMinute(to ?? 0)
 #: src/panels/accounts/fill-check.ts
 msgid "{0} 到 {1} 没核，交易所接口只给近 3 天的成交"
@@ -69,6 +74,10 @@ msgstr "{count, plural, one {# fill came without a fee from the exchange} other 
 #: src/panels/accounts/fill-check.ts
 msgid "{count, plural, other {# 笔成交缺字段，读不出来}}"
 msgstr "{count, plural, one {# fill has missing fields and could not be read} other {# fills have missing fields and could not be read}}"
+
+#: src/panels/accounts/fill-check.ts
+msgid "{count, plural, other {# 笔成交还没读回来}}"
+msgstr "{count, plural, one {# fill not read back yet} other {# fills not read back yet}}"
 
 #: src/panels/accounts/account-labels.ts
 msgid "{count} 个持仓"

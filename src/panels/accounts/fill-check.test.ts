@@ -76,6 +76,12 @@ describe('一行结论', () => {
     }
   })
 
+  it('成交还在后面读：写没核全、差几笔或从哪一刻起', () => {
+    const gap = (count: number) => run({ status: 'incomplete', gaps: [{ kind: 'unread', count, from: AT }] })
+    expect(checkVerdict(gap(2))).toContain('没核全：2 笔成交还没读回来')
+    expect(checkVerdict(gap(0))).toContain(`没核全：${formatMonthDayMinute(AT)} 以后的成交还在读`)
+  })
+
   it('以后也核不了的那段写明几号到几号和原因', () => {
     const [from, to] = [Date.UTC(2026, 11, 9, 12), Date.UTC(2026, 11, 23, 12)]
     const span = `没核全：${formatMonthDayMinute(from)} 到 ${formatMonthDayMinute(to)} 没核，`

@@ -2,6 +2,7 @@
 import type {
   Account,
   AccountSource,
+  MarginMode,
   Order,
   OrderState,
   OrderType,
@@ -92,7 +93,8 @@ export type GatewayResult =
       /** 全撤（order.cancelAll）：已撤、发给交易所还没确认、没撤成、锁着时留下的保护单，各几张。 */
       counts?: { canceled: number; requested: number; failed: number; kept: number }
     }
-  | { ok: false; message: Message; code: RejectCode; rule?: string }
+  /** ids：几份仓位只办成一部分时，已经发出去的那几张。 */
+  | { ok: false; message: Message; code: RejectCode; rule?: string; ids?: string[] }
 
 export const reject = (code: RejectCode, message: Message, rule?: string): GatewayResult =>
   rule === undefined ? { ok: false, code, message } : { ok: false, code, message, rule }
@@ -216,6 +218,8 @@ export type VenueOrderIn = {
    * 净持仓账户和回放账户是 null / 不给。
    */
   posSide?: 'long' | 'short' | null
+  /** 平仓、反手：这份仓位押在哪种保证金下（同一个合约的全仓、逐仓是两份）。不给就照账户记着的设置。 */
+  marginMode?: MarginMode
   /**
    * 括号单的止盈止损随入场单一起发给交易所（OKX 的 attachAlgoOrds，#407 第 6 条），只在场所声明 nativeBracket 时给：
    * 出场两张单的台账委托号在这里，场所不再对它们单独 submit。

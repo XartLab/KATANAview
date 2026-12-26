@@ -136,6 +136,15 @@ export type BitSnapshot = {
  * balances：交易所最近一次报来的余额与权益（#1660，照 NautilusTrader 的 AccountState），只存最新一份，不存历史（净值曲线另开票）；没报过是没有。
  * 加这个字段不升格式版本（同 replay、margin）：没有它的账户读成「不是交易所账户」。
  */
+/** 交易所报的一份合约仓位：同一个合约的全仓、逐仓各是一份，双向持仓的多、空两条腿也各是一份。 */
+export type VenuePosition = {
+  instrument: string
+  mode: MarginMode
+  leg: 'net' | 'long' | 'short'
+  /** 带符号：多为正、空为负。 */
+  qty: string
+  avgPrice: string | null
+}
 export type VenueMeta = {
   link: 'connected' | 'disconnected'
   linkAt: number
@@ -143,6 +152,8 @@ export type VenueMeta = {
   hedge: boolean
   mismatch: { instrument: string; ours: string; theirs: string }[]
   balances?: VenueBalances | null
+  /** 交易所现在报的每一份合约仓位；台账按成交算的只有净数。没报过是没有这一项。 */
+  positions?: VenuePosition[]
   bit?: BitSnapshot
   /** 交易所的账户层级原值（OKX acctLv：'1' 是现货模式，不能下合约单）；没读到是没有这一项。可选字段、不升格式版本。 */
   level?: string
@@ -588,15 +599,16 @@ export type ReconcileTrade = {
 
 /**
  * 没核全的原因：truncated 翻页到上限还没读完；window 断开得比交易所给的时段还久；no_spec 缺合约规格换算不了；
- * no_fee 交易所没给手续费；unreadable 成交缺关键字段读不出来；hedge 双向持仓模式的成交不进台账。
+ * no_fee 交易所没给手续费；unreadable 成交缺关键字段读不出来；unread 还没读完，或收到过又丢掉的还没读回来（from 起）；hedge 双向持仓模式的成交不进台账。
  */
-export type ReconcileGapKind = 'truncated' | 'window' | 'no_spec' | 'no_fee' | 'unreadable' | 'hedge'
+export type ReconcileGapKind = 'truncated' | 'window' | 'no_spec' | 'no_fee' | 'unreadable' | 'unread' | 'hedge'
 export const RECONCILE_GAP_KINDS: readonly ReconcileGapKind[] = [
   'truncated',
   'window',
   'no_spec',
   'no_fee',
   'unreadable',
+  'unread',
   'hedge',
 ]
 /** 一个没核全的原因和它影响的成交笔数（说不出几笔是 0）。 */
@@ -607,6 +619,8 @@ export type ReconcileGap = {
   /** 这一段（毫秒）没核、以后也核不了：window 一定有；truncated 只有第一次连上时有（那段算在期初仓位里），没有就是下次接着读。 */
   from?: number
   to?: number
+  /** unread 才有：收到过、没进台账就丢掉的成交（品种:成交号），一笔一笔读回来才算补齐。 */
+  fills?: string[]
 }
 
 /** 对账记录（#429）：永久，「对过账」本身也要能查。 */

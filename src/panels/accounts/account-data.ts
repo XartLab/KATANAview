@@ -14,7 +14,7 @@ import {
   type BookInput,
   type Trade,
 } from '@katanaview/ledger'
-import type { CloseLeg } from '../ledger-tables/position-book'
+import { modeName, type CloseLeg } from '../ledger-tables/position-book'
 import { feeItemsText, feeText, feeTotalText, instrumentCode } from '../ledger-tables/ledger-view'
 import { paperFreeCash } from '../ledger-tables/paper-cash'
 import type { EngineMarks } from './engine-pnl'
@@ -130,9 +130,15 @@ export function accountDetails(
     return {
       // 叶行 ID 含分隔符 NUL，传入 data-row 前编码。联动只使用台账原始品种 ID。
       id: encodeURIComponent(p.id),
-      closeLeg: { accountId: p.account.id, instrument: p.instrument, leg: p.leg, qty: p.qty },
+      closeLeg: {
+        accountId: p.account.id,
+        instrument: p.instrument,
+        leg: p.leg,
+        ...(p.mode ? { mode: p.mode } : {}),
+        qty: p.qty,
+      },
       instrument: p.instrument,
-      symbol: instrumentCode(p.instrument),
+      symbol: p.mode ? `${instrumentCode(p.instrument)} ${modeName(p.mode)}` : instrumentCode(p.instrument),
       side: dec(p.qty).isPositive() ? 'long' : 'short',
       quantity: Math.abs(Number(p.qty)),
       entryPrice: numberOrMissing(p.avgPrice),

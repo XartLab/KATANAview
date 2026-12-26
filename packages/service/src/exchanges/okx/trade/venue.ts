@@ -280,8 +280,8 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       : []
     return {
       instId: meta.instId,
-      // 保证金模式取账户记着的（台账里的设置，没记过按全仓）；改保证金模式、杠杆本票不做
-      tdMode: perp ? (saved?.mode === 'isolated' ? 'isolated' : 'cross') : 'cash',
+      // 平仓、反手带着那份仓位的保证金模式；别的取账户记着的（台账里的设置，没记过按全仓）；改保证金模式、杠杆本票不做
+      tdMode: perp ? (order.marginMode ?? saved?.mode ?? 'cross') : 'cash',
       clOrdId: lookup.clientId(order.id),
       tag: KATANA_ORDER_TAG,
       side: order.side,
@@ -350,7 +350,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     const quoteBuy = quoteBuyOf(order, meta)
     return {
       instId: meta.instId,
-      tdMode: perp ? (saved?.mode === 'isolated' ? 'isolated' : 'cross') : 'cash',
+      tdMode: perp ? (order.marginMode ?? saved?.mode ?? 'cross') : 'cash',
       algoClOrdId: lookup.clientId(order.id),
       tag: KATANA_ORDER_TAG,
       side: order.side,

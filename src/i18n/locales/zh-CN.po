@@ -1121,6 +1121,14 @@ msgid "{code} 加进哪些列表（在 {count} 个里）"
 msgstr "{code} 加进哪些列表（在 {count} 个里）"
 
 #: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 止损没发出去，正在重试"
+msgstr "{code} 止损没发出去，正在重试"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 止盈没发出去，正在重试"
+msgstr "{code} 止盈没发出去，正在重试"
+
+#: src/shell/alerts/AlertToasts.tsx
 msgid "{code} 现在没有止损"
 msgstr "{code} 现在没有止损"
 
@@ -1341,6 +1349,7 @@ msgstr "{instrument} 杠杆改成 {leverage}x"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
 msgid "execution.position.none"
 msgstr "{instrument} 没有仓位"
 
@@ -1699,6 +1708,11 @@ msgid "{name}是 {actual}，比要求的 {required} 松"
 msgstr "{name}是 {actual}，比要求的 {required} 松"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.bookFailed"
+msgstr "{name}没成：{why}"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 #: src/execution/risk.ts
 msgid "execution.risk.noLossThreshold"
@@ -1751,6 +1765,12 @@ msgstr "{note}实时靠轮询，每 {seconds} 秒取一次"
 #: src/analysis/adapters/DeskFocusView.tsx
 msgid "{of} 涨停的题材"
 msgstr "{of} 涨停的题材"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
+msgid "execution.position.bookJoin"
+msgstr "{one}；{two}"
 
 #. placeholder {0}: list.join('、')
 #: src/shell/connections/sources-transfer-texts.ts
@@ -2074,6 +2094,11 @@ msgstr "{title}的声音"
 #: src/connections/connect/connection-summary.ts
 msgid "{total, plural, other {# 个连接}}"
 msgstr "{total, plural, other {# 个连接}}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.booksPartly"
+msgstr "{total} 份仓位办成 {done} 份。{list}"
 
 #: src/analysis/adapters/BoardMemberList.tsx
 msgid "{total} 只"
@@ -2677,8 +2702,9 @@ msgstr "{why}，{seconds} 秒后重连"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
 msgid "execution.position.closeRefusedCleared"
-msgstr "{why}（平仓前先撤了限价单，没有挂回：{orders}）"
+msgstr "{why}（平仓前先撤了挂单，没有挂回：{orders}）"
 
 #: src/analysis/ashare-tools.ts
 msgid "{WINDOW_BOARDS}连板"
@@ -4495,6 +4521,11 @@ msgid "OKX 实盘（真钱）"
 msgstr "OKX 实盘（真钱）"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.okxRefusedClose"
+msgstr "OKX 拒了平仓单：{code} {detail}"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthRejected"
 msgstr "OKX 拒绝了订单簿订阅：{detail}"
@@ -4522,6 +4553,11 @@ msgstr "OKX 模拟盘"
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.noDepthHistory"
 msgstr "OKX 没有公开的历史订单簿"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/direct.ts
+msgid "service.okx.direct.noAnswer"
+msgstr "OKX 没有回话"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
@@ -4562,6 +4598,11 @@ msgstr "OKX 的品种目录还没读到，换算不了张数，稍后再试"
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noInstrument"
 msgstr "OKX 的品种目录里没有 {ref}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ordersUnread"
+msgstr "OKX 的挂单没读全，可能还有没撤掉的，成交后会重新开仓"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -5365,6 +5406,11 @@ msgstr "上一交易日"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "上一周"
 msgstr "上一周"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.reversing"
+msgstr "上一次反手还没有结果，等它办完再操作"
 
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "上一步"
@@ -6878,6 +6924,11 @@ msgstr "仓位"
 msgid "execution.risk.fewInstruments"
 msgstr "仓位不到两个品种，暂不适用"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.booksChanged"
+msgstr "仓位或挂单刚变了，没有发单；照新的重新确认"
+
 #: src/analysis/tools.ts
 msgid "仓位数量"
 msgstr "仓位数量"
@@ -7537,6 +7588,10 @@ msgstr "入场"
 msgid "入场价"
 msgstr "入场价"
 
+#: src/shell/alerts/AlertToasts.tsx
+msgid "入场单已经成交，这张单还没到交易所。发出去以后这条提示会自己消失。"
+msgstr "入场单已经成交，这张单还没到交易所。发出去以后这条提示会自己消失。"
+
 #: src/workspace/proposals.ts
 msgid "全仓"
 msgstr "全仓"
@@ -7545,6 +7600,16 @@ msgstr "全仓"
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.cross"
 msgstr "全仓"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.crossLong"
+msgstr "全仓多仓"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.crossShort"
+msgstr "全仓空仓"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
@@ -11436,6 +11501,11 @@ msgstr "多了一个右花括号"
 msgid "service.credentials.unknownFields"
 msgstr "多了不认识的字段（{count} 个）"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.long"
+msgstr "多仓"
+
 #. placeholder {0}: list(extra)
 #: src/i18n/translation-rows.ts
 msgid "多出 {0}"
@@ -12485,6 +12555,11 @@ msgid "已卸载 {0}"
 msgstr "已卸载 {0}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.sentUnrecorded"
+msgstr "已发到 OKX，本机没记下来"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cancelled"
 msgstr "已取消"
@@ -12615,6 +12690,7 @@ msgstr "已常驻记录 {watching} / {total} 个永续的强平；超出的没�
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
 msgid "execution.position.closed"
 msgstr "已平仓"
 
@@ -13308,6 +13384,11 @@ msgstr "平仓"
 #: src/shell/ReplayOrderDialog.tsx
 msgid "平仓会按现在的价成交，不是图上回放到的价。"
 msgstr "平仓会按现在的价成交，不是图上回放到的价。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.closeSent"
+msgstr "平仓单已发"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "平仓后可在这里核对成交与费用。"
@@ -14769,6 +14850,11 @@ msgstr "持仓模式"
 msgid "持卖"
 msgstr "持卖"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.booksChangedCleared"
+msgstr "挂单先撤了，撤的工夫仓位变了，没有发平仓单；照新的重新确认"
+
 #: src/shell/agents/AgentRow.tsx
 msgid "指定"
 msgstr "指定"
@@ -15333,6 +15419,11 @@ msgid "execution.cancelAll.done"
 msgstr "撤了 {canceled} 张{requested}{failed}{kept}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/direct.ts
+msgid "service.okx.direct.stillThere"
+msgstr "撤了几轮还有新的挂上来"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.trade.cancelAll.name"
 msgstr "撤全部挂单"
@@ -15870,6 +15961,11 @@ msgstr "数量 {qty} 要是正整数（股）"
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.lotMax"
 msgstr "数量 {qty} 超过单笔上限 {max} 股"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotChanged"
+msgstr "数量或挂单刚变了，没有卖；照新的重新确认"
 
 #. placeholder {0}: themeOf(item.row)
 #: src/analysis/adapters/DataTable.tsx
@@ -18356,6 +18452,11 @@ msgstr "正在回放 {time}，没有下单"
 msgid "正在回放全部图表：先退出回放，再看这条提醒的图"
 msgstr "正在回放全部图表：先退出回放，再看这条提醒的图"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.closing"
+msgstr "正在平，等这一次有结果再操作"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "正在念…"
@@ -19614,6 +19715,11 @@ msgstr "没生成：{0}，{1}"
 msgid "没看着的时候，{0} 条提醒发生过"
 msgstr "没看着的时候，{0} 条提醒发生过"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.okxNotConfirmed"
+msgstr "没能从 OKX 确认，请到交易所看"
+
 #. placeholder {0}: result.message
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "没能执行：{0}"
@@ -20700,9 +20806,19 @@ msgid "market.product.spot"
 msgstr "现货"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.spotUntouched"
+msgstr "现货 {left} 个没动，要卖请逐个平"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.scope"
 msgstr "现货 + 永续"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotSkipped"
+msgstr "现货不自动卖，没动；要卖请单独平它"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/index.ts
@@ -20713,6 +20829,11 @@ msgstr "现货与 U 本位永续"
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.stopBuyTooSmall"
 msgstr "现货止损买单要按金额下（数量 × 触发价）：{amount} {quote} 低于 OKX 的最小下单额 {least} {quote}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotAsk"
+msgstr "现货要先定卖多少，没有卖"
 
 #: src/analysis/financials-model.ts
 msgid "现金净增加额"
@@ -21402,6 +21523,11 @@ msgstr "稿里没有一节"
 #: src/shell/alerts/AlertToasts.tsx
 msgid "空"
 msgstr "空"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.short"
+msgstr "空仓"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/replay-report.ts
@@ -22972,6 +23098,11 @@ msgstr "要先输入口令"
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotTooMuch"
+msgstr "要卖的数量要大于 0、不超过 {qty}"
+
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "要在 {min} 到 {max} 之间"
 msgstr "要在 {min} 到 {max} 之间"
@@ -23005,6 +23136,11 @@ msgstr "要导出的数据源"
 #: src/analysis/pine/session-stats.ts
 msgid "要小时线或日线"
 msgstr "要小时线或日线"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.badPartial"
+msgstr "要平的数量要大于 0、不超过仓位"
 
 #: src/analysis/cn-pending.ts
 msgid "要接场内 ETF 行情与申赎：全市场快照这一版只收股票，要把 ETF 加进快照，申赎与跟踪指数还没有来源。"
@@ -24576,6 +24712,21 @@ msgstr "还有 {0} 处同样的旧写法（path、call 都要改成 @path、@cal
 msgid "还有 {0} 条"
 msgstr "还有 {0} 条"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotStuck"
+msgstr "还有 {n} 张卖单没撤掉，没有卖；照现在的数重新确认"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.openingLeft"
+msgstr "还有 {n} 张挂单没撤掉，成交后会重新开仓"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.guardsLeft"
+msgstr "还有 {n} 张止盈止损没撤掉"
+
 #: src/connections/sources/custom-sources.ts
 msgid "还有数据源在用它：{usedBy}"
 msgstr "还有数据源在用它：{usedBy}"
@@ -24986,6 +25137,11 @@ msgstr "这个区间里没有票"
 #: src/shell/settings/McpTokens.tsx
 msgid "这个名字已经有令牌：再发就换新的，旧的立刻作废。"
 msgstr "这个名字已经有令牌：再发就换新的，旧的立刻作废。"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.manyBooks"
+msgstr "这个品种有全仓、逐仓几份仓位，分不清减哪一份；到仓位表里选一份平"
 
 #: src/ui/AgentMark.tsx
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
@@ -26175,6 +26331,16 @@ msgstr "逐仓"
 msgid "逐仓"
 msgstr "逐仓"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.isolatedLong"
+msgstr "逐仓多仓"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.isolatedShort"
+msgstr "逐仓空仓"
+
 #: src/analysis/ashare-tools.ts
 msgid "逐日曲线：最新高度与压力高度、大面与大肉，可加涨停、封板率等，可叠指数日 K；逐日表里点数看是哪几只票，缺存档的日子写原因"
 msgstr "逐日曲线：最新高度与压力高度、大面与大肉，可加涨停、封板率等，可叠指数日 K；逐日表里点数看是哪几只票，缺存档的日子写原因"
@@ -26641,6 +26807,11 @@ msgstr "隐藏全部绘图和指标"
 #: src/agent/ops.ts
 msgid "隐藏工具 {id}"
 msgstr "隐藏工具 {id}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/direct.ts
+msgid "service.okx.direct.attachedStays"
+msgstr "随单挂的买入单撤不掉，卖单成交后会再买回来，请到交易所撤"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "随应用分发的字体、图标和借用的开源代码，各自的出处与许可"

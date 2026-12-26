@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { CloseOrder } from '@katanaview/market/wire/trading'
 import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/market/catalog'
 import { translateText } from '../../i18n/translate-message'
 import {
@@ -62,11 +63,25 @@ export const NO_CLASS = msg`其他`
 // ---- 显示行：分组行与叶行 ----
 
 /** 要平的一条仓位：哪个账户、哪个品种、记账的腿，和现在的有符号数量。 */
-export type CloseLeg = { accountId: string; instrument: string; leg: Leg; qty: string }
+export type CloseLeg = {
+  accountId: string
+  instrument: string
+  leg: Leg
+  /** OKX 的永续：平的是全仓还是逐仓那一份。 */
+  mode?: 'cross' | 'isolated'
+  qty: string
+  /** qty 是张数（合约面值没读到）。 */
+  contracts?: true
+  /** 全平、反手会撤的挂单，服务照这一刻读的；还没问到是空的。 */
+  orders?: CloseOrder[]
+  /** 挂单没读全。 */
+  unread?: true
+}
 const closeLegOf = (leaf: BookLeaf): CloseLeg => ({
   accountId: leaf.account.id,
   instrument: leaf.instrument,
   leg: leaf.leg,
+  ...(leaf.mode ? { mode: leaf.mode } : {}),
   qty: leaf.qty,
 })
 
@@ -250,6 +265,9 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
   }
 }
 
+/** 全仓 / 逐仓。 */
+export const modeName = (mode: 'cross' | 'isolated'): string => (mode === 'cross' ? t`全仓` : t`逐仓`)
+
 function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow {
   const underSymbol = view === 'symbol' || view === 'symbolAccount'
   const underAccount = view === 'account'
@@ -257,7 +275,9 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     lead: underAccount ? null : leaf.account.code,
     leadHint: underAccount ? null : leaf.account.name,
     main: underSymbol ? leaf.account.name : codeOf(leaf.instrument),
-    note: underSymbol ? '' : venueName(leaf.instrument),
+    note: [underSymbol ? '' : venueName(leaf.instrument), leaf.mode ? modeName(leaf.mode) : '']
+      .filter((part) => part !== '')
+      .join(' · '),
   }
   const money = (amount: string | null) => (amount === null ? null : [{ currency: leaf.currency, amount }])
   return {

@@ -21,6 +21,8 @@ afterEach(async () => {
 })
 
 const quiet = { push: false }
+/** 一次没读完、还会接着往回读的。 */
+const isEndless = (gap: { kind: string; to?: number }) => gap.kind === 'truncated' && gap.to === undefined
 
 const DAY = 24 * 3600_000
 const FILLS = '/api/v5/trade/fills'
@@ -54,26 +56,31 @@ async function start(prepare: (okx: FakeOkx) => void = () => {}, daysAgo = 0) {
       for (const item of body as LedgerWatchItem[]) {
         if (item.type !== 'record') continue
         const map = (records as Record<string, Map<string, unknown>>)[item.kind]
-        map?.set((item.record as { id: string }).id, item.record)
+        const { id, deletedAt } = item.record as { id: string; deletedAt?: number | null }
+        if (deletedAt) map?.delete(id)
+        else map?.set(id, item.record)
       }
     },
     fail: () => {},
   } as never)
   const runs = () => [...records.reconcileRuns.values()].sort((a, b) => a.at - b.at || a.rev - b.rev)
+  /** 成交在后面接着读，还没读完的那条不算；读完的才是核对过的。 */
+  const settled = () => runs().filter((run) => !run.gaps?.some((gap) => gap.kind === 'unread' || isEndless(gap)))
   await live.account!.configure('c1', { provider: 'okx', env: 'demo', credentials: FAKE_CREDENTIALS })
   live.account!.connect('c1')
-  await until(() => runs().length === 1, '第一次连上核对过')
+  await until(() => settled().length === 1, '第一次连上核对过')
   behind = 0
   /** 断线重连，等新的一条对账记录。 */
   const reconnect = async () => {
-    const before = runs().length
+    const before = runs().at(-1)!.at
     okx.dropSockets()
-    await until(() => runs().length > before, '重连后核对过')
+    await until(() => runs().at(-1)!.at > before && settled().at(-1) === runs().at(-1), '重连后核对过')
     return runs().at(-1)!
   }
   return {
     okx,
     runs,
+    settled,
     account: live.account!,
     accounts: () => [...records.accounts.values()],
     reconnect,
@@ -185,7 +192,7 @@ describe('重连后核对成交和手续费', () => {
   })
 
   it('读成交的时候断线：旧请求回来不能变回可交易，重新连上再读一遍', async () => {
-    const { okx, runs, account, accounts } = await start()
+    const { okx, runs, settled, account, accounts } = await start()
     const release = okx.holdPath(FILLS)
     okx.dropSockets()
     const asked = okx.requests.filter((item) => item.path === FILLS).length
@@ -198,22 +205,27 @@ describe('重连后核对成交和手续费', () => {
     await new Promise((resolve) => setTimeout(resolve, 200))
     expect(account.status().link).toBe('down')
     expect(account.tradeSession()).toBeNull()
-    expect(runs()).toHaveLength(1)
+    // 断线时没读完的那一轮不算核过：只写着从哪一刻起没读全
+    expect(runs().at(-1)).toMatchObject({ status: 'incomplete', gaps: [{ kind: 'unread' }] })
+    expect(settled()).toHaveLength(1)
     expect(accounts()[0]!.venue!.link).toBe('disconnected')
     okx.refuseConnections(0)
-    await until(() => runs().length === 2, '重新连上再读')
+    await until(() => settled().length === 2 && settled().at(-1) === runs().at(-1), '重新连上再读')
     expect(account.tradeSession()).not.toBeNull()
   })
 
   it('手动断开再连，也接着上次停下的地方读', async () => {
-    const { okx, runs, account, reconnect, trades } = await start()
+    const { okx, runs, settled, account, trades } = await start()
     const ts = String(Date.now())
     for (let index = 0; index < 801; index += 1)
       okx.account.fill('O-1', { tradeId: `T-${index}`, px: '59000', sz: '1', rest: { ts } }, quiet)
-    expect(await reconnect()).toMatchObject({ status: 'incomplete', gaps: [{ kind: 'truncated', count: 500 }] })
+    const release = okx.holdPath(FILLS)
+    okx.dropSockets()
+    await until(() => runs().at(-1)!.gaps?.[0]?.kind === 'unread', '连上了，成交还在读')
     account.disconnect('c1')
+    release()
     account.connect('c1')
-    await until(() => runs().length === 3, '手动重连后核对过')
+    await until(() => settled().length === 2 && settled().at(-1) === runs().at(-1), '手动重连后核对过')
     expect(runs().at(-1)).toMatchObject({ status: 'ok', counts: { ours: 801, theirs: 801, matched: 801 } })
     await until(() => trades().length === 801, '都补回来')
   })
@@ -252,21 +264,16 @@ describe('重连后核对成交和手续费', () => {
     expect(run.from).toBe(old + 1)
   })
 
-  it('断线期间同一毫秒 501 笔：第一次没核全，再连一次接着读完才算一致', async () => {
+  it('断线期间同一毫秒 501 笔：一次读不完，接着读完才算一致', async () => {
     const { okx, reconnect, trades } = await start()
     const ts = String(Date.now())
     for (let index = 0; index < 501; index += 1)
       okx.account.fill('O-1', { tradeId: `T-${index}`, px: '59000', sz: '1', rest: { ts } }, quiet)
-    expect(await reconnect()).toMatchObject({ status: 'incomplete', gaps: [{ kind: 'truncated', count: 500 }] })
-    expect(await reconnect()).toMatchObject({
-      status: 'ok',
-      counts: { ours: 501, theirs: 501, matched: 501 },
-      added: 1,
-    })
+    expect(await reconnect()).toMatchObject({ status: 'ok', counts: { ours: 501, theirs: 501, matched: 501 } })
     await until(() => trades().length === 501, '漏的那笔补回来')
   })
 
-  it('接着读完的那一次：上一次读到的差异还在，中间新来的也核了', async () => {
+  it('接着读完的那一次：前面几轮读到的差异还在', async () => {
     const { okx, reconnect } = await start()
     const ts = String(Date.now())
     for (let index = 0; index < 501; index += 1)
@@ -275,10 +282,8 @@ describe('重连后核对成交和手续费', () => {
         { tradeId: `T-${index}`, px: index === 300 ? '59000.05' : '59000', sz: '1', rest: { ts } },
         quiet,
       )
-    expect(await reconnect()).toMatchObject({ status: 'incomplete', diffs: [{ kind: 'missing' }] })
-    okx.account.fill('O-1', { tradeId: 'T-NEW', px: '59000', sz: '1', rest: { ts } }, quiet)
     const run = await reconnect()
-    expect(run).toMatchObject({ status: 'diff', counts: { ours: 501, theirs: 502, matched: 501 }, added: 2 })
+    expect(run).toMatchObject({ status: 'diff', counts: { ours: 500, theirs: 501, matched: 500 } })
     expect(run.diffs).toHaveLength(1)
   })
 

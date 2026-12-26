@@ -5572,6 +5572,20 @@ button.kc-object-name:hover {
   font-weight: 400;
   line-height: 18px;
 }
+.kc-pb-orders {
+  display: grid;
+  gap: 2px;
+  max-height: 148px;
+  margin: 0;
+  padding: 0 0 0 12px;
+  overflow-y: auto;
+  list-style: none;
+}
+.kc-pb-fill {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
 .kc-pb-skipped {
   display: flex;
   flex-direction: column;

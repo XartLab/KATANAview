@@ -417,8 +417,9 @@ describe('交易所：下单时没带腿的入场单，网关代管止盈止损'
     env.fill(entry, '1')
     const out = env.sent.slice(1)
     expect(out.map((item) => [item.id, item.qty, item.reduceOnly, item.link])).toEqual([
-      [tp, '1', true, null],
+      // 先发止损
       [sl, '1', true, null],
+      [tp, '1', true, null],
     ])
     expect(env.order(sl)).toMatchObject({ qty: '1', exchangeOrderId: `emul:${entry}` })
 

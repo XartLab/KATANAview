@@ -1121,6 +1121,14 @@ msgid "{code} 加进哪些列表（在 {count} 个里）"
 msgstr "Lists for {code} (in {count})"
 
 #: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 止损没发出去，正在重试"
+msgstr "{code} stop loss not sent, retrying"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 止盈没发出去，正在重试"
+msgstr "{code} take profit not sent, retrying"
+
+#: src/shell/alerts/AlertToasts.tsx
 msgid "{code} 现在没有止损"
 msgstr "{code} has no stop loss now"
 
@@ -1341,6 +1349,7 @@ msgstr "{instrument} leverage set to {leverage}x"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
 msgid "execution.position.none"
 msgstr "{instrument} has no position"
 
@@ -1699,6 +1708,11 @@ msgid "{name}是 {actual}，比要求的 {required} 松"
 msgstr "{name} is {actual}, looser than the required {required}"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.bookFailed"
+msgstr "{name} failed: {why}"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 #: src/execution/risk.ts
 msgid "execution.risk.noLossThreshold"
@@ -1751,6 +1765,12 @@ msgstr ""
 #: src/analysis/adapters/DeskFocusView.tsx
 msgid "{of} 涨停的题材"
 msgstr "Themes with limit-ups on {of}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
+msgid "execution.position.bookJoin"
+msgstr "{one}; {two}"
 
 #. placeholder {0}: list.join('、')
 #: src/shell/connections/sources-transfer-texts.ts
@@ -2074,6 +2094,11 @@ msgstr "{title} sound"
 #: src/connections/connect/connection-summary.ts
 msgid "{total, plural, other {# 个连接}}"
 msgstr "{total, plural, one {# connection} other {# connections}}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.booksPartly"
+msgstr "{done} of {total} positions done. {list}"
 
 #: src/analysis/adapters/BoardMemberList.tsx
 msgid "{total} 只"
@@ -2677,8 +2702,9 @@ msgstr "{why}; reconnecting in {seconds, plural, one {# second} other {# seconds
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
 msgid "execution.position.closeRefusedCleared"
-msgstr "{why} (canceled before the close and not placed again: {orders})"
+msgstr "{why} (resting orders canceled before the close were not restored: {orders})"
 
 #: src/analysis/ashare-tools.ts
 msgid "{WINDOW_BOARDS}连板"
@@ -4495,6 +4521,11 @@ msgid "OKX 实盘（真钱）"
 msgstr "OKX live (real money)"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.okxRefusedClose"
+msgstr "OKX rejected the closing order: {code} {detail}"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthRejected"
 msgstr "OKX rejected the order book subscription: {detail}"
@@ -4522,6 +4553,11 @@ msgstr "OKX demo"
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.noDepthHistory"
 msgstr "OKX has no public order book history"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/direct.ts
+msgid "service.okx.direct.noAnswer"
+msgstr "OKX did not answer"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
@@ -4562,6 +4598,11 @@ msgstr "The OKX instrument list has not been read yet, so contracts cannot be co
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noInstrument"
 msgstr "{ref} is not in the OKX instrument list"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ordersUnread"
+msgstr "Not all resting OKX orders could be read; some may remain and reopen the position if filled"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -5365,6 +5406,11 @@ msgstr "Previous day"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "上一周"
 msgstr "Previous week"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.reversing"
+msgstr "The last reverse has not finished yet. Try again when it has."
 
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "上一步"
@@ -6878,6 +6924,11 @@ msgstr "Positions"
 msgid "execution.risk.fewInstruments"
 msgstr "Fewer than two instruments held; not applicable for now"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.booksChanged"
+msgstr "The position or resting orders just changed; nothing was sent. Confirm again with the new figures"
+
 #: src/analysis/tools.ts
 msgid "仓位数量"
 msgstr "Position size"
@@ -7537,6 +7588,10 @@ msgstr "Entry"
 msgid "入场价"
 msgstr "Entry price"
 
+#: src/shell/alerts/AlertToasts.tsx
+msgid "入场单已经成交，这张单还没到交易所。发出去以后这条提示会自己消失。"
+msgstr "The entry order has filled, but this order has not reached the exchange yet. This message goes away once it is sent."
+
 #: src/workspace/proposals.ts
 msgid "全仓"
 msgstr "Cross"
@@ -7545,6 +7600,16 @@ msgstr "Cross"
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.cross"
 msgstr "Cross"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.crossLong"
+msgstr "Cross long"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.crossShort"
+msgstr "Cross short"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
@@ -11436,6 +11501,11 @@ msgstr "Unmatched closing curly brace"
 msgid "service.credentials.unknownFields"
 msgstr "{count, plural, one {# unknown field} other {# unknown fields}}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.long"
+msgstr "Long position"
+
 #. placeholder {0}: list(extra)
 #: src/i18n/translation-rows.ts
 msgid "多出 {0}"
@@ -12485,6 +12555,11 @@ msgid "已卸载 {0}"
 msgstr "Uninstalled {0}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.sentUnrecorded"
+msgstr "Sent to OKX, but this computer did not record it"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cancelled"
 msgstr "Cancelled"
@@ -12615,6 +12690,7 @@ msgstr "Recording liquidations for {watching} of {total} perpetuals; the rest ar
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
 msgid "execution.position.closed"
 msgstr "Closed"
 
@@ -13308,6 +13384,11 @@ msgstr "Close"
 #: src/shell/ReplayOrderDialog.tsx
 msgid "平仓会按现在的价成交，不是图上回放到的价。"
 msgstr "The position would close at the current market price, not the price shown in the replay."
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.closeSent"
+msgstr "Close order sent"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "平仓后可在这里核对成交与费用。"
@@ -14769,6 +14850,11 @@ msgstr "Position mode"
 msgid "持卖"
 msgstr "Short"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.booksChangedCleared"
+msgstr "Resting orders were canceled first, and the position changed meanwhile; no close order was sent. Confirm again with the new figures"
+
 #: src/shell/agents/AgentRow.tsx
 msgid "指定"
 msgstr "Custom"
@@ -15333,6 +15419,11 @@ msgid "execution.cancelAll.done"
 msgstr "Canceled {canceled, plural, one {# order} other {# orders}}{requested}{failed}{kept}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/direct.ts
+msgid "service.okx.direct.stillThere"
+msgstr "New orders kept appearing after several rounds of canceling"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.trade.cancelAll.name"
 msgstr "Cancel all orders"
@@ -15870,6 +15961,11 @@ msgstr "Quantity {qty} must be a positive whole number of shares"
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.lotMax"
 msgstr "Quantity {qty} exceeds the per-order limit of {max} shares"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotChanged"
+msgstr "The amounts or resting orders just changed; nothing was sold. Confirm again with the new figures"
 
 #. placeholder {0}: themeOf(item.row)
 #: src/analysis/adapters/DataTable.tsx
@@ -18356,6 +18452,11 @@ msgstr "Replaying {time}. No order was placed."
 msgid "正在回放全部图表：先退出回放，再看这条提醒的图"
 msgstr "All charts are replaying: leave replay first, then show this alert's chart"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.closing"
+msgstr "Already closing. Wait for the result before trying again."
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "正在念…"
@@ -19614,6 +19715,11 @@ msgstr "Not created: {0}, {1}"
 msgid "没看着的时候，{0} 条提醒发生过"
 msgstr "{0} alerts happened while nothing was watching"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.okxNotConfirmed"
+msgstr "Could not confirm with OKX. Check on the exchange"
+
 #. placeholder {0}: result.message
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "没能执行：{0}"
@@ -20700,9 +20806,19 @@ msgid "market.product.spot"
 msgstr "Spot"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.spotUntouched"
+msgstr "{left} spot holdings left alone; close them one at a time to sell"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.scope"
 msgstr "Spot + perpetuals"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotSkipped"
+msgstr "Spot is not sold automatically, so it was left alone. Close it on its own to sell."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/index.ts
@@ -20713,6 +20829,11 @@ msgstr "Spot and USD-M perpetuals"
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.stopBuyTooSmall"
 msgstr "Spot stop-buy orders are placed by amount (quantity x trigger price): {amount} {quote} is below the OKX minimum order amount of {least} {quote}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotAsk"
+msgstr "Choose how much spot to sell first. Nothing was sold."
 
 #: src/analysis/financials-model.ts
 msgid "现金净增加额"
@@ -21402,6 +21523,11 @@ msgstr ""
 #: src/shell/alerts/AlertToasts.tsx
 msgid "空"
 msgstr "Short"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.short"
+msgstr "Short position"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/replay-report.ts
@@ -22972,6 +23098,11 @@ msgstr "Enter a passphrase first"
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} of the panels being closed have changed settings, indicators or drawings. Closing them discards these changes."
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotTooMuch"
+msgstr "The amount to sell must be above 0 and at most {qty}"
+
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "要在 {min} 到 {max} 之间"
 msgstr "Must be between {min} and {max}"
@@ -23005,6 +23136,11 @@ msgstr "Sources to export"
 #: src/analysis/pine/session-stats.ts
 msgid "要小时线或日线"
 msgstr "Needs hourly or daily bars"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.badPartial"
+msgstr "The size to close must be above 0 and at most the position"
 
 #: src/analysis/cn-pending.ts
 msgid "要接场内 ETF 行情与申赎：全市场快照这一版只收股票，要把 ETF 加进快照，申赎与跟踪指数还没有来源。"
@@ -24576,6 +24712,21 @@ msgstr "{0} more of the same old form (change path and call to @path and @call);
 msgid "还有 {0} 条"
 msgstr "{0} more"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotStuck"
+msgstr "{n} sell orders could not be canceled; nothing was sold. Confirm again with the current figures"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.openingLeft"
+msgstr "{n} resting orders could not be canceled and will reopen the position if filled"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.guardsLeft"
+msgstr "{n} take-profit/stop-loss orders could not be canceled"
+
 #: src/connections/sources/custom-sources.ts
 msgid "还有数据源在用它：{usedBy}"
 msgstr "Still used by data sources: {usedBy}"
@@ -24986,6 +25137,11 @@ msgstr "No stocks in this window"
 #: src/shell/settings/McpTokens.tsx
 msgid "这个名字已经有令牌：再发就换新的，旧的立刻作废。"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.manyBooks"
+msgstr "This symbol has both cross and isolated positions, so it is unclear which one to reduce. Close one from the positions table."
 
 #: src/ui/AgentMark.tsx
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
@@ -26175,6 +26331,16 @@ msgstr "Isolated"
 msgid "逐仓"
 msgstr "Isolated"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.isolatedLong"
+msgstr "Isolated long"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.isolatedShort"
+msgstr "Isolated short"
+
 #: src/analysis/ashare-tools.ts
 msgid "逐日曲线：最新高度与压力高度、大面与大肉，可加涨停、封板率等，可叠指数日 K；逐日表里点数看是哪几只票，缺存档的日子写原因"
 msgstr "Daily curves: highest tier against pressure tier, big drops against big rebounds, plus limit-ups, seal rate and more, with index daily bars alongside; click a count in the daily table to see which stocks; days without an archive say why"
@@ -26641,6 +26807,11 @@ msgstr "Hide all drawings and indicators"
 #: src/agent/ops.ts
 msgid "隐藏工具 {id}"
 msgstr "Hide tool {id}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/direct.ts
+msgid "service.okx.direct.attachedStays"
+msgstr "The buy order attached to this sell order can't be canceled here. It buys back after the sell fills; cancel it on the exchange"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "随应用分发的字体、图标和借用的开源代码，各自的出处与许可"

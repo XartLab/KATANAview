@@ -25,6 +25,8 @@ export type PositionRow = {
   accountId: string
   instrument: string
   leg: Leg
+  /** OKX 的永续：全仓还是逐仓（rowsByBook 才有）。 */
+  mode?: 'cross' | 'isolated'
   qty: string
   avgPrice: string | null
   lots: Lot[]

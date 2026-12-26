@@ -350,6 +350,10 @@ msgstr "This fills in the price. Submit the order in the ticket."
 msgid "可减 {0} {baseName}"
 msgstr "Can reduce {0} {baseName}"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "可卖"
+msgstr "Can sell"
+
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "可平 {0} {baseName}"
@@ -792,6 +796,10 @@ msgstr "Side"
 #: src/panels/order-ticket/spec.tsx
 msgid "显示"
 msgstr "Show"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "有全仓、逐仓几份仓位，到仓位表里选一份平"
+msgstr "There are cross and isolated positions. Close one from the positions table."
 
 #: src/panels/order-ticket/TifRow.tsx
 msgid "有效期"

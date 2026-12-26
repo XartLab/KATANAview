@@ -696,10 +696,12 @@
 }
 .kc-ot-gos {
   position: sticky;
-  bottom: 0;
+  /* 贴到面板最底边（盖过面板 12px 的内边距），底色不透明：滚到后面的行不会从按钮下面透出来 */
+  bottom: -12px;
   z-index: 1;
-  padding-block: var(--space-1);
-  background: var(--tile);
+  margin-bottom: -12px;
+  padding-block: var(--space-1) 12px;
+  background: var(--k-container-primary-background);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);

@@ -36,7 +36,11 @@ export async function start(options: { hedge?: boolean; acctLv?: string; sideLoo
   live = createLiveSources({
     rest: { baseUrl: fake.url, rateLimit: false },
     stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
-    account: { baseUrl: fake.url, wsUrl: fake.wsUrl, sideLookupTimeoutMs: options.sideLookupTimeoutMs },
+    account: {
+      baseUrl: fake.url,
+      wsUrl: fake.wsUrl,
+      sideLookupTimeoutMs: options.sideLookupTimeoutMs,
+    },
     vault: createMemoryVault(),
     trading: (scope, venues) => createTrading({ scope, path: ':memory:', replayVenues: ['okx'], venues }),
   })

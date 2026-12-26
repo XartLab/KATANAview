@@ -53,9 +53,17 @@ import {
   type OkxPrivateRest,
 } from './rest.ts'
 import type { OkxPrivateStream } from './stream.ts'
+import { createOkxDirect } from '../trade/direct.ts'
 import type { OkxTradeRest } from '../trade/rest.ts'
-import type { OkxFillRaw, OkxAlgoPushRaw, OkxPrivatePush } from './types.ts'
-import type { ExchangeIdentity, ReportedAlgo, ReportedFill, ReportedOrder } from '@katanaview/execution'
+import type { OkxFillRaw, OkxAlgoPushRaw, OkxOrderRaw, OkxPrivatePush } from './types.ts'
+import type {
+  ExchangeIdentity,
+  ReportedAlgo,
+  ReportedBalances,
+  ReportedFill,
+  ReportedOrder,
+  VenueIncrement,
+} from '@katanaview/execution'
 
 // OKX 账户的接入管理（#405，只读）：把保险箱里的模拟盘密钥、REST、私有 WebSocket 接成一个「账户数据源」。
 // 密钥按连接存（#1456）：每个连接一个保险箱名 conn-<id>，增删改验都带连接 id；账户通道一次只接一个连接（多账户并行接入是以后的事）。
@@ -299,8 +307,17 @@ const SIDE_LOOKUP_TIMEOUT_MS = 5_000
 
 const FILL_PAGE = 100
 const FILL_PAGES = 5
-/** 读全量期间排着的推送最多留多少条（正常远用不到；卡住了不让它无限涨）。 */
+/** 核对成交有没有给全时，已结束的委托每类最多往回翻这么多页（一页 100 张）。 */
+const ORDER_PAGES = 50
+/** 丢掉过的、读不出来的成交还没补齐时，先按 retryMs 退避着再读几次，再往后隔 REREAD_SLOW_MS 读一次。 */
+const REREADS = 10
+const REREAD_SLOW_MS = 600_000
+/** 读全量期间排着的推送最多留多少条（正常远用不到）；超了先记下没读全，整份作废重新读。 */
 const BUFFER_LIMIT = 2000
+/** 推送里见过的成交号每攒这么多，去台账问一次哪些已经入账。 */
+const HEARD_LIMIT = 5000
+/** 读不到品种目录时，等着写进台账的推送最多留多少条；超了整份作废，标成没连上，等目录读到了重新对账。 */
+const REPORT_LIMIT = 5000
 
 export const NOT_CONNECTABLE: Message = /*i18n*/ {
   id: 'service.okx.notConnectable',
@@ -353,54 +370,175 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   const reportLink = (state: 'connected' | 'disconnected') => {
     if (ledgerSink && reported) ledgerSink.link(identityOf(reported.uid, reported.env), state, reported.hedge)
   }
-  // 换算要等品种目录，所以回报排成一条队（快照、增量不乱序）；等的这段里通道断了或换了会话的，这一条作废。
-  let reportChain: Promise<void> = Promise.resolve()
+  // 换算要等品种目录，所以回报排成一条队（快照、增量不乱序），做完队头才轮到下一条。读不到目录时队头留着，退避重试；
+  // 换了会话的作废，通道断了的留着，接上以后先写它们再写新的快照。
+  type Report = {
+    session: number
+    /** 队尾这批推送增量还能往里并；开始写了、后面排了别的就不能。 */
+    open?: true
+    /** 推送增量还没交出去的。 */
+    list?: Increment[]
+    /** 写进台账。中途 current 变假（被 now 抢先交了、通道断了）就停下，返回 false。 */
+    write(sink: ExchangeLedgerSink, metas: MetaByRef, current: () => boolean): Promise<boolean>
+    /** 当场交给台账，不等任何请求；要先去查触发边的交不了，返回 false。 */
+    now(sink: ExchangeLedgerSink, metas: MetaByRef): boolean
+  }
+  const reports: Report[] = []
+  let reporting = false
+  /** 品种目录：读到一次就一直用（live.ts 也是读到就不再读）。 */
+  let directory: MetaByRef | null = null
+  let directoryFailures = 0
+  /** 退避等着的时候叫醒它。 */
+  let wake: () => void = () => {}
+  async function loadDirectory(): Promise<MetaByRef> {
+    directory = await options.metas!()
+    directoryFailures = 0
+    wake()
+    return directory
+  }
+  /** 现在能写的队头；通道断着时先不写。 */
+  const headReport = (): Report | undefined => {
+    while (reports[0] && reports[0].session !== generation) reports.shift()
+    return link === 'live' ? reports[0] : undefined
+  }
+  const reportError = (error: unknown) =>
+    log(`OKX 账户回报没写进台账：${error instanceof Error ? error.message : String(error)}`)
+  async function runReports() {
+    // 同一段网络数据里的几条推送先都排进来，一起写
+    await Promise.resolve()
+    for (let report = headReport(); report && ledgerSink; report = headReport()) {
+      if (!directory) {
+        try {
+          await loadDirectory()
+        } catch (error) {
+          log(`读不到 OKX 品种目录，账户回报先排着：${error instanceof Error ? error.message : String(error)}`)
+          await new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, retryMs(directoryFailures++))
+            wake = () => {
+              clearTimeout(timer)
+              resolve()
+            }
+          })
+        }
+        continue
+      }
+      delete report.open
+      const current = () => headReport() === report
+      let done = true
+      try {
+        done = await report.write(ledgerSink, directory, current)
+      } catch (error) {
+        reportError(error)
+      }
+      if (done && reports[0] === report) reports.shift()
+    }
+    reporting = false
+  }
+  function reportLater(report: Omit<Report, 'session'>) {
+    if (!ledgerSink || !options.metas || crowded()) return
+    delete reports.at(-1)?.open
+    reports.push({ ...report, session: generation })
+    if (reporting) return
+    reporting = true
+    void runReports()
+  }
+  /** 排着的当场全部交给台账。目录还没读到、要先查触发边的留在队里。 */
+  function handOver(): boolean {
+    let handed = false
+    if (!ledgerSink || !directory) return handed
+    for (let report = headReport(); report; report = headReport()) {
+      // 写的时候可能又来推送（写台账会触发撤单）：另排一批，不并进正在交的这批
+      delete report.open
+      try {
+        if (!report.now(ledgerSink, directory)) return handed
+      } catch (error) {
+        reportError(error)
+      }
+      handed = true
+      if (reports[0] === report) reports.shift()
+    }
+    return handed
+  }
+  /** 推送里见过、还没确认入账的成交（品种:成交号）：接口没给全它们以前，不算核全。 */
+  const heard = new Set<string>()
+  const hear = (push: OkxPrivatePush) => {
+    // 双向持仓的成交不进台账
+    if (push.kind !== 'orders' || isHedge(state.config)) return
+    for (const row of push.data) {
+      const fill = toFillFromOrder(row)
+      if (!fill?.ref) continue
+      heard.add(`${fill.ref}:${fill.tradeId}`)
+      if (heard.size % HEARD_LIMIT === 0 && reported) void forget(identityOf(reported.uid, reported.env), [])
+    }
+  }
+  /** 入了账的、这一轮接口里读到的不用再记。 */
+  async function forget(identity: ExchangeIdentity, read: readonly AccountFill[]) {
+    const keys = [...heard]
+    const known = await ledgerSink?.fillsState(identity, keys)
+    for (const key of known?.booked ?? []) heard.delete(key)
+    for (const fill of read) heard.delete(`${fill.ref}:${fill.tradeId}`)
+    return known
+  }
+  /** 排着的回报作废。成交不用另外记：连上时已经写着没核全。 */
+  function dropReports() {
+    reports.length = 0
+  }
   // 括号单的止盈止损共用一个算法单客户端号，触发的是哪一边：推送的 actualSide 没到时查 GET /trade/order-algo（#2341）。
   // 只缓存两样：查到了的 tp / sl，和还在进行中的请求（同一个号同时只查一次）。查失败、查不到不缓存：这个号下一次有回报时再查。
   // 换会话时清掉。
   const sideLookups = new Map<string, Promise<'tp' | 'sl' | null>>()
   // 扣着等查询的触发单回报：号 → 这个号最近一条扣着的回报写完的时刻。同一个号内部按到达次序，别的号和别的回报不等它。
   const heldBy = new Map<string, Promise<void>>()
-  const reportLater = (write: (sink: ExchangeLedgerSink, metas: MetaByRef) => void | Promise<void>) => {
-    const at = generation
-    reportChain = reportChain.then(async () => {
-      if (!ledgerSink || !options.metas) return
-      try {
-        const metas = await options.metas()
-        if (at !== generation || link !== 'live') return
-        await write(ledgerSink, metas)
-      } catch (error) {
-        options.log?.(
-          `OKX 账户回报没写进台账（读不到品种目录）：${error instanceof Error ? error.message : String(error)}`,
-        )
-      }
-    })
+  type Increment = {
+    orders: AccountOrder[]
+    fills: AccountFill[]
+    balances: ReportedBalances | null
+    /** 持仓变了：那一刻的账户，持仓只用来认「交易所那边已经是零」，报整份。 */
+    moved: AccountState | null
   }
-  const reportSnapshot = (round?: FillRound) => {
+  const reportSnapshot = (round: FillRound | 'unread') => {
     const config = state.config
     if (config && activeId !== null) uids.set(activeId, config.uid)
     if (!ledgerSink || !config) return
     reported = { uid: config.uid, env: activeEnv, hedge: isHedge(config) }
     const snapshotState = state
-    const session = generation
-    reportLater(async (sink, metas) => {
-      const identity = identityOf(config.uid, activeEnv)
-      const data = snapshotOf(snapshotState, metas, now(), round)
-      // 前面扣着的触发单回报先写完，快照不越过它们。
-      // 已知限制：快照写入排在这条回报队列里，下面按号串行去查 order-algo，最坏情况是每个待认腿的号最多等一次 REST 超时（15 秒），
-      // 而且只发生在连上和重连时；这次不拆，专门的数值与拆法待测量，见 #2344。
-      await Promise.all(heldBy.values())
-      // 断线期间触发了、orders-algo 的推送也丢了：快照里的触发单一样要先知道触发的是哪一边，再写（#2341）
-      const keys = await sink.unresolvedSides(identity, data)
-      if (keys.length > 0) await settleSides(sink, identity, keys, data.hedge, pricedIn(data.orders, data.fills))
-      // 查的这段里通道断了或换了会话的，这一条作废
-      if (session !== generation || link !== 'live') return
-      sink.snapshot(identity, data)
+    const identity = identityOf(config.uid, activeEnv)
+    const at = now()
+    const waiting = [...heard]
+    reportLater({
+      async write(sink, metas, current) {
+        const data = snapshotOf(snapshotState, metas, at, round, waiting)
+        // 前面扣着的触发单回报先写完，快照不越过它们。
+        // 已知限制：快照写入排在这条回报队列里，下面按号串行去查 order-algo，最坏情况是每个待认腿的号最多等一次 REST 超时（15 秒），
+        // 而且只发生在连上和重连时；这次不拆，专门的数值与拆法待测量，见 #2344。
+        await Promise.all(heldBy.values())
+        if (!current()) return false
+        // 断线期间触发了、orders-algo 的推送也丢了：快照里的触发单一样要先知道触发的是哪一边，再写（#2341）
+        const keys = await sink.unresolvedSides(identity, data)
+        if (!current()) return false
+        if (keys.length > 0) await settleSides(sink, identity, keys, data.hedge, pricedIn(data.orders, data.fills))
+        // 查的这段里通道断了、换了会话、已经交出去的，这一条不写
+        if (!current()) return false
+        sink.snapshot(identity, data)
+        return true
+      },
+      now(sink, metas) {
+        const data = snapshotOf(snapshotState, metas, at, round, waiting)
+        if (heldBy.size > 0 || sink.unresolvedNow(identity, data).length > 0) return false
+        sink.snapshot(identity, data)
+        return true
+      },
     })
   }
 
   let stopSession: (() => void) | null = null
+  /** 标成没连上，退避着重新读全量。 */
+  let resync: ((why: string) => void) | null = null
+  /** 有回报没写进台账：歇一下，把挂单、仓位和成交重新报一份。resyncNow 是整个重新读一遍。 */
+  let reread: (() => void) | null = null
+  let resyncNow: (() => void) | null = null
   let trade: OkxTradeRest | null = null
+  let reads: OkxPrivateRest | null = null
   let generation = 0
   let queue: Promise<unknown> = Promise.resolve()
 
@@ -419,6 +557,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const text = next === 'live' ? undefined : why
     const changed = link !== next || reason !== text
     const wasLive = link === 'live'
+    // 要断了：已经收到的先交给台账，再标断开
+    if (wasLive && next !== 'live') handOver()
     link = next
     reason = text
     if (!changed) return
@@ -525,21 +665,20 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       }
       if (fresh.length > 0) take({ type: 'positions', positions: fresh })
     } else if (push.kind === 'orders') {
-      const known = new Map(next.orders.map((item) => [item.id, item]))
+      // 一条推送通常只有一行：直接找，不为它把现有的几百项都建成索引
+      const { orders: known, fills: seen } = next
       const fresh: AccountOrder[] = []
-      const seenFills = new Set(next.fills.map((item) => item.id))
       const fills: AccountFill[] = []
       for (const row of push.data) {
         const mapped = toOrder(row)
-        if (mapped && mapped.updatedAt >= (known.get(mapped.id)?.updatedAt ?? 0)) fresh.push(mapped)
+        if (mapped && mapped.updatedAt >= (known.find((item) => item.id === mapped.id)?.updatedAt ?? 0))
+          fresh.push(mapped)
         // 成交按 品种:成交号 去重：推送里的和对账补上来的是同一笔就只留一次。
         const fill = toFillFromOrder(row)
-        if (fill && !seenFills.has(fill.id)) {
-          seenFills.add(fill.id)
-          fills.push(fill)
-        }
+        const repeated = (item: AccountFill) => item.id === fill?.id
+        if (fill && !seen.some(repeated) && !fills.some(repeated)) fills.push(fill)
       }
-      const created = fresh.filter((item) => !known.has(item.id))
+      const created = fresh.filter((item) => !known.some((order) => order.id === item.id))
       if (fresh.length > 0) take({ type: 'orders', orders: fresh })
       if (fills.length > 0) take({ type: 'fills', fills })
       for (const order of created) {
@@ -594,6 +733,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       const last = rows.at(-1)
       if (stop === 'capped' && since !== null && last && Number(last.ts) < since) stop = 'reached'
     }
+    const orders = stop === 'capped' || since === null ? [] : await loadEnded(rest, since, alive)
     if (stop === 'capped') partials.set(account, { rows, readAt })
     else partials.delete(account)
     const fills = new Map<string, AccountFill>()
@@ -611,14 +751,31 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       fills.set(fill.id, fill)
       if (feeMissing(row)) feeUnknown.add(fill.id)
     }
-    return { fills: [...fills.values()], feeUnknown, unreadable, contractUnreadable, readAt, stop }
+    return { fills: [...fills.values()], feeUnknown, unreadable, contractUnreadable, readAt, stop, orders }
+  }
+
+  /** since 以后下的、已经结束的委托：它们报的成交量拿来核对成交给没给全。 */
+  async function loadEnded(rest: OkxPrivateRest, since: number, alive: () => boolean): Promise<AccountOrder[]> {
+    const read = async (type: 'SPOT' | 'SWAP') => {
+      const rows: OkxOrderRaw[] = []
+      for (let page = 0; page < ORDER_PAGES; page += 1) {
+        const batch = await rest.recentOrders(type, rows.at(-1)?.ordId)
+        if (!alive()) throw new OkxApiError('stopped', '账户通道已断开', 'other')
+        rows.push(...batch)
+        if (batch.length < 100 || batch.every((row) => Number(row.cTime) < since)) break
+      }
+      return rows
+    }
+    const rows = (await Promise.all([read('SPOT'), read('SWAP')])).flat()
+    return rows.map(toOrder).filter((order): order is AccountOrder => order !== null)
   }
 
   async function loadSnapshot(
     rest: OkxPrivateRest,
     previous: AccountState,
     alive: () => boolean,
-  ): Promise<{ state: AccountState; round: FillRound }> {
+    withFills: (identity: ExchangeIdentity, hedge: boolean) => Promise<FillRound | 'unread'>,
+  ): Promise<{ state: AccountState; round: FillRound | 'unread' }> {
     const [configRows, balanceRows, positionRows, pending, spot, swap] = await Promise.all([
       rest.config(),
       rest.balance(),
@@ -631,9 +788,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     if (!config) throw new OkxApiError('no_config', 'OKX 没有返回账户配置', 'other')
     const balance = toBalances(balanceRows[0] ?? { totalEq: '', uTime: '', details: [] })
     if (!alive()) throw new OkxApiError('stopped', '账户通道已断开', 'other')
-    const identity = identityOf(config.uid, activeEnv)
-    const since = (await ledgerSink?.checkedTo(identity)) ?? null
-    const round = await loadFills(rest, identity.ref, since, alive)
+    const round = await withFills(identityOf(config.uid, activeEnv), isHedge(config))
 
     // 在途的以 orders-pending 为准（同一张委托在 history 里不会是在途）；其余近期委托来自 history。
     const orderRows = new Map<string, AccountOrder>()
@@ -654,7 +809,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     }
     next = applyAccountEvent(next, { type: 'positions', positions })
     next = applyAccountEvent(next, { type: 'orders', orders })
-    next = applyAccountEvent(next, { type: 'fills', fills: round.fills })
+    if (round !== 'unread') next = applyAccountEvent(next, { type: 'fills', fills: round.fills })
 
     // 外部下单的告警：第一次读全量只告警还在途的（历史上用户自己下过的不翻出来吓人）；重连之后的对账，断线期间新出现的外部委托都告警。
     const firstLoad = previous.syncedAt === null
@@ -675,6 +830,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const rest = options.makeRest(credentials, activeEnv)
     const stream = options.makeStream(credentials, activeEnv)
     trade = options.makeTrade?.(credentials, activeEnv) ?? null
+    reads = rest
     let loading = false
     let again = false
     let streamUp = false
@@ -683,6 +839,16 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     let failures = 0
     let retry: ReturnType<typeof setTimeout> | undefined
     let buffered: OkxPrivatePush[] = []
+    /** 排着的推送超限、整份作废过：这一轮读到的可能比它们旧，要再读一轮。 */
+    let overflowed = false
+    /** 接着的成交要读到哪里；filling 是正在读（或歇着等下一次）。 */
+    let filling = false
+    let refill = false
+    let wakeFills: () => void = () => {}
+    /** 定过期初仓位的账户：先连上能交易，成交在后面读。 */
+    let baselined = false
+    /** 回报因为读不到品种目录积压超限、整份作废过：目录读到了才重新对账，之前一直算没连上。 */
+    let directoryFirst = false
 
     setLink('connecting', /*i18n*/ { id: 'service.okx.connecting', message: '正在连接 OKX 账户' })
 
@@ -694,6 +860,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       stopSession = null
       state = emptyAccountState()
       trade = null
+      reads = null
       setLink(
         'rejected',
         /*i18n*/ {
@@ -718,6 +885,87 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       if (streamUp) retry = setTimeout(() => void reconcile(), retryMs(failures++))
     }
 
+    resync = (why) => {
+      directoryFirst = true
+      fail(new OkxApiError('directory', why, 'other'))
+    }
+
+    async function begin(identity: ExchangeIdentity, hedge: boolean) {
+      if (ledgerSink && !(await ledgerSink.begin(identity, hedge, now())))
+        throw new OkxApiError('ledger', '「没核全」的标记写不进台账', 'other')
+    }
+
+    const pause = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, ms)
+        wakeFills = () => {
+          clearTimeout(timer)
+          resolve()
+        }
+      })
+    /** 成交在后面接着读：一直读到上次核全的那一刻，丢掉过的、读不出来的也读回来为止。读的时候照常交易。 */
+    async function readFills({ wait = 0, onlyIfUnread = false } = {}) {
+      const config = state.config
+      if (!ledgerSink || !config) return
+      if (filling) {
+        refill = true
+        return wakeFills()
+      }
+      filling = true
+      const identity = identityOf(config.uid, activeEnv)
+      let tries = 0
+      let failed = 0
+      const again = () => (tries < REREADS ? retryMs(tries++) : REREAD_SLOW_MS)
+      try {
+        if (wait > 0) await pause(wait)
+        if (onlyIfUnread && !refill && !(await ledgerSink.fillsState(identity))?.unread) return
+        while (alive() && link === 'live') {
+          refill = false
+          const connection = connections
+          try {
+            await begin(identity, isHedge(config))
+            const known = await ledgerSink.fillsState(identity)
+            const round = await loadFills(rest, identity.ref, known?.checkedTo ?? null, alive)
+            // 仓位跟成交要是同一刻的：读这一轮的时候又成交过，拿先前那份来比会说对不上
+            const shown = state.positions
+            const positions = (await rest.positions())
+              .map(toPosition)
+              .filter((item): item is AccountPosition => item !== null)
+            // 读的时候断过、已经连回来的：断开那段不在这一份里，重读
+            if (connection !== connections) continue
+            if (!alive() || link !== 'live') return
+            failed = 0
+            // 问的时候来过仓位推送的，推送更新，留着它
+            if (state.positions === shown) state = { ...state, positions: positions.filter((item) => item.size > 0) }
+            const seen = new Set(state.fills.map((fill) => fill.id))
+            const fresh = round.fills.filter((fill) => !seen.has(fill.id))
+            if (fresh.length > 0) {
+              const event: AccountEvent = { type: 'fills', fills: fresh }
+              state = applyAccountEvent(state, event)
+              emit(event)
+            }
+            reportSnapshot(round)
+            // 双向持仓的成交不进台账，读一轮给界面看就够
+            if (isHedge(config)) return
+            if (round.stop === 'capped') continue
+            const after = await forget(identity, round.fills)
+            if (refill) continue
+            if (!after?.unread) return
+            await pause(again())
+          } catch (error) {
+            if (!alive()) return
+            if (error instanceof OkxApiError && error.kind === 'auth') return reject(error.message)
+            log(`读 OKX 成交失败，稍后再读：${error instanceof Error ? error.message : String(error)}`)
+            await pause(retryMs(failed++))
+          }
+        }
+      } finally {
+        filling = false
+      }
+    }
+    reread = () => void readFills({ wait: retryMs(0) })
+    resyncNow = () => void reconcile()
+
     async function reconcile() {
       if (!alive()) return
       if (loading) {
@@ -728,13 +976,29 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       try {
         do {
           again = false
+          if (directoryFirst) await loadDirectory()
+          if (!alive()) return
+          directoryFirst = false
           const connection = connections
-          const { state: snapshot, round } = await loadSnapshot(rest, state, alive)
+          const { state: snapshot, round } = await loadSnapshot(rest, state, alive, async (identity, hedge) => {
+            if (hedge && ledgerSink) return 'unread'
+            // 别的都还没写、还没说连上，先存「从已核全那一刻起没核全」
+            await begin(identity, hedge)
+            const known = baselined ? null : await ledgerSink?.fillsState(identity)
+            baselined ||= known?.baselined === true
+            // 第一次同步要拿成交定期初仓位，只有它等一轮
+            return baselined ? 'unread' : loadFills(rest, identity.ref, known?.checkedTo ?? null, alive)
+          })
           if (!alive()) return
           // 读的时候私有流断过：这份是断开前读的，不能拿它说连上了。还断着就等重新连上再读，已经连回来的马上重读
           if (!streamUp) return
           if (connection !== connections) continue
           // 读的这段时间里到的推送，按更新时间合进去（旧的丢掉）。
+          if (overflowed) {
+            overflowed = false
+            again = true
+            continue
+          }
           let next = snapshot
           for (const push of buffered) next = applyPush(next, push).next
           buffered = []
@@ -745,6 +1009,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           reportSnapshot(round)
           broadcastStatus()
           notify()
+          void readFills({ onlyIfUnread: round !== 'unread' })
         } while (again && alive())
       } catch (error) {
         fail(error)
@@ -772,6 +1037,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     stream.start((push) => {
       if (!alive()) return
       if (push.kind === 'rejected') return reject(push.message)
+      hear(push)
       if (push.kind === 'failed') {
         log(`订阅出错 ${push.code}：${push.message}`)
         return setLink(
@@ -788,7 +1054,10 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       // 还没读完全量（或断着）：先排着，读完按更新时间合进去。
       if (link !== 'live' || loading) {
         buffered.push(push)
-        if (buffered.length > BUFFER_LIMIT) buffered.splice(0, buffered.length - BUFFER_LIMIT)
+        if (buffered.length > BUFFER_LIMIT) {
+          buffered = []
+          overflowed = true
+        }
         return
       }
       const { next, events } = applyPush(state, push)
@@ -799,6 +1068,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
 
     stopSession = () => {
       clearTimeout(retry)
+      wakeFills()
       stream.close()
     }
   }
@@ -834,9 +1104,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     })
     if (algos.length === 0) return
     const hedge = isHedge(config)
-    reportLater((sink) =>
-      sink.update(identityOf(config.uid, activeEnv), { algos, orders: [], fills: [], hedge, balances: null }),
-    )
+    const identity = identityOf(config.uid, activeEnv)
+    const now = (sink: ExchangeLedgerSink) => {
+      sink.update(identity, { algos, orders: [], fills: [], hedge, balances: null })
+      return true
+    }
+    reportLater({ write: async (sink) => now(sink), now })
   }
 
   /** 推送的增量：委托变化与成交写进台账（持仓不在这里比，见 venue-reports.ts）。 */
@@ -847,45 +1120,113 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const fills = events.flatMap((event) => (event.type === 'fills' ? event.fills : []))
     // 余额推送只带变了的币种，台账存的是整份：把合并后的全部余额报过去
     const balances = events.some((event) => event.type === 'balances') ? reportedBalances(state) : null
-    // 持仓只用来认「交易所那边已经是零」，同样报整份
     const moved = events.some((event) => event.type === 'positions') ? state : null
     if (orders.length === 0 && fills.length === 0 && !balances && !moved) return
+    const item: Increment = { orders, fills, balances, moved }
+    const last = reports.at(-1)
+    if (last?.open && last.list && last.session === generation) {
+      if (crowded()) return
+      last.list.push(item)
+      return
+    }
     const hedge = isHedge(config)
     const session = generation
-    reportLater(async (sink, metas) => {
-      const identity = identityOf(config.uid, activeEnv)
-      const increment = {
-        ...incrementOf(orders, fills, hedge, metas, balances),
-        ...(moved ? reportedPositions(moved, metas) : {}),
-      }
-      // 括号单触发出来的单要先知道触发的是止盈还是止损：推送里没有 actualSide 就先去查（#2341）。
-      // 只扣住这几个号的触发单回报；别的委托、成交、余额照常先写，查询慢或挂住也不挡它们。
-      const unresolved = new Set(await sink.unresolvedSides(identity, increment))
-      // 同一个号前面还有扣着的回报没写完：这条也跟着扣，不能越过它
-      const held = (id: string | null | undefined): id is string => !!id && (unresolved.has(id) || heldBy.has(id))
-      const heldOrders = increment.orders.filter((item) => held(item.clientId))
-      const keyOfExchange = new Map(heldOrders.map((item) => [item.exchangeOrderId, item.clientId!]))
-      const keyOfFill = (item: ReportedFill): string | undefined => {
-        if (held(item.clientId)) return item.clientId
-        return item.exchangeOrderId ? keyOfExchange.get(item.exchangeOrderId) : undefined
-      }
-      const heldFills = increment.fills.filter((item) => keyOfFill(item) !== undefined)
-      if (heldOrders.length === 0 && heldFills.length === 0) {
-        sink.update(identity, increment)
-        return
-      }
-      const free = {
-        ...increment,
-        orders: increment.orders.filter((item) => !heldOrders.includes(item)),
-        fills: increment.fills.filter((item) => !heldFills.includes(item)),
-      }
-      if (free.orders.length > 0 || free.fills.length > 0 || free.balances || moved) sink.update(identity, free)
-      const parts = new Map<string, { orders: ReportedOrder[]; fills: ReportedFill[] }>()
-      const partOf = (key: string) => parts.get(key) ?? parts.set(key, { orders: [], fills: [] }).get(key)!
-      for (const item of heldOrders) partOf(item.clientId!).orders.push(item)
-      for (const item of heldFills) partOf(keyOfFill(item)!).fills.push(item)
-      for (const [key, part] of parts) holdAndWrite(sink, identity, key, part, hedge, session)
+    const identity = identityOf(config.uid, activeEnv)
+    /** 还没交出去的；交一条去一条，写到一半被 now 接手也不重不漏。 */
+    const list: Increment[] = [item]
+    const convert = (raw: Increment, metas: MetaByRef): VenueIncrement => ({
+      ...incrementOf(raw.orders, raw.fills, hedge, metas, raw.balances),
+      ...(raw.moved ? reportedPositions(raw.moved, metas) : {}),
     })
+    const wholeOf = (metas: MetaByRef) => {
+      const all = list.map((raw) => convert(raw, metas))
+      return { all, orders: all.flatMap((each) => each.orders), fills: all.flatMap((each) => each.fills) }
+    }
+    reportLater({
+      open: true,
+      list,
+      async write(sink, metas, current) {
+        // 没有扣着的、这一批里也没有要去问触发边的（多数时候）：按次序直接交出去
+        if (list.length > 1 && heldBy.size === 0) {
+          const { all, ...whole } = wholeOf(metas)
+          const unresolved = await sink.unresolvedSides(identity, whole)
+          if (!current()) return false
+          if (unresolved.length === 0) {
+            list.length = 0
+            for (const increment of all) sink.update(identity, increment)
+            return true
+          }
+        }
+        for (let raw = list[0]; raw; raw = list[0]) {
+          const increment = convert(raw, metas)
+          const unresolved = await sink.unresolvedSides(identity, increment)
+          if (!current()) return false
+          list.shift()
+          writeIncrement(sink, identity, increment, unresolved, hedge, session)
+        }
+        return true
+      },
+      now(sink, metas) {
+        const { all, ...whole } = wholeOf(metas)
+        list.length = 0
+        if (heldBy.size === 0 && sink.unresolvedNow(identity, whole).length === 0)
+          for (const increment of all) sink.update(identity, increment)
+        else
+          for (const increment of all)
+            writeIncrement(sink, identity, increment, sink.unresolvedNow(identity, increment), hedge, session)
+        return true
+      },
+    })
+  }
+
+  /** 读不到品种目录、排着的推送超限：排着的都作废（以后整份对账补），标成没连上，不装作还同步着。 */
+  let waiting = 0
+  function crowded(): boolean {
+    if (directory || ++waiting <= REPORT_LIMIT) return false
+    waiting = 0
+    dropReports()
+    log(`读不到 OKX 品种目录，等着写进台账的推送超过 ${REPORT_LIMIT} 条：全部作废，目录读到以后重新对账`)
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 跟别的 OkxApiError 一样，是给界面的原因里填的明细
+    resync?.('OKX 品种目录一直读不出来，台账没有同步')
+    return true
+  }
+
+  /** 一条增量写进台账；asked 是这一条里要先查触发边的号。 */
+  function writeIncrement(
+    sink: ExchangeLedgerSink,
+    identity: ExchangeIdentity,
+    increment: VenueIncrement,
+    asked: readonly string[],
+    hedge: boolean,
+    session: number,
+  ) {
+    // 括号单触发出来的单要先知道触发的是止盈还是止损：推送里没有 actualSide 就先去查（#2341）。
+    // 只扣住这几个号的触发单回报；别的委托、成交、余额照常先写，查询慢或挂住也不挡它们。
+    const unresolved = new Set(asked)
+    // 同一个号前面还有扣着的回报没写完：这条也跟着扣，不能越过它
+    const held = (id: string | null | undefined): id is string => !!id && (unresolved.has(id) || heldBy.has(id))
+    const heldOrders = increment.orders.filter((item) => held(item.clientId))
+    const keyOfExchange = new Map(heldOrders.map((item) => [item.exchangeOrderId, item.clientId!]))
+    const keyOfFill = (item: ReportedFill): string | undefined => {
+      if (held(item.clientId)) return item.clientId
+      return item.exchangeOrderId ? keyOfExchange.get(item.exchangeOrderId) : undefined
+    }
+    const heldFills = increment.fills.filter((item) => keyOfFill(item) !== undefined)
+    if (heldOrders.length === 0 && heldFills.length === 0) {
+      sink.update(identity, increment)
+      return
+    }
+    const free = {
+      ...increment,
+      orders: increment.orders.filter((item) => !heldOrders.includes(item)),
+      fills: increment.fills.filter((item) => !heldFills.includes(item)),
+    }
+    if (free.orders.length > 0 || free.fills.length > 0 || free.balances || free.positions) sink.update(identity, free)
+    const parts = new Map<string, { orders: ReportedOrder[]; fills: ReportedFill[] }>()
+    const partOf = (key: string) => parts.get(key) ?? parts.set(key, { orders: [], fills: [] }).get(key)!
+    for (const item of heldOrders) partOf(item.clientId!).orders.push(item)
+    for (const item of heldFills) partOf(keyOfFill(item)!).fills.push(item)
+    for (const [key, part] of parts) holdAndWrite(sink, identity, key, part, hedge, session)
   }
 
   /** 这一批回报里，号 key 的触发单带没带成交价（带了，查不到触发边时台账才有价格可以退而求其次）。 */
@@ -987,14 +1328,24 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   }
 
   function endSession() {
+    handOver()
+    if (reports.length > 0) {
+      log(`OKX 账户断开时还有 ${reports.length} 批回报没写进台账，下次连上靠对账补`)
+      dropReports()
+    }
+    waiting = 0
+    resync = reread = resyncNow = null
     reportLink('disconnected')
     reported = null
     generation += 1
+    wake()
     sideLookups.clear()
     heldBy.clear()
     stopSession?.()
     stopSession = null
+    heard.clear()
     trade = null
+    reads = null
     state = emptyAccountState()
   }
 
@@ -1175,7 +1526,25 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     attachLedger(sink) {
       if (ledgerSink || closed) return
       ledgerSink = sink
-      if (link === 'live') reportSnapshot()
+      sink.addSource({
+        handOver,
+        reread: () => reread?.(),
+        ready: () => link === 'live' && trade !== null && directory !== null,
+        direct(ref) {
+          const uid = activeId === null ? undefined : uids.get(activeId)
+          const [, wanted = '', env] = ref.split(':')
+          if (!reads || !trade || !options.metas || env !== activeEnv || (uid ?? wanted) !== wanted) return null
+          return createOkxDirect({
+            uid: wanted,
+            known: uid !== undefined,
+            rest: reads,
+            trade,
+            metas: options.metas,
+            log,
+          })
+        },
+      })
+      if (link === 'live') resyncNow?.()
     },
     status,
     start() {

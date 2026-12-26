@@ -52,7 +52,7 @@ export function checkPosition(host: PanelHost, ctx: PanelContext, leg: CloseLeg,
     return blocked(t`该品种的持仓与交易所不符，请核对仓位`)
   const matches = (item: { accountId: string; instrument: string }) =>
     item.accountId === leg.accountId && item.instrument === leg.instrument
-  const held = readPositions(host.ledger).find((p) => matches(p) && p.leg === 'net')
+  const held = readPositions(host.ledger).find((p) => matches(p) && p.leg === 'net' && p.mode === leg.mode)
   if (!held?.lots.length) return blocked(t`该仓位已不存在，请返回仓位列表`)
   if (held.qty.startsWith('-') !== leg.qty.startsWith('-')) return blocked(t`持仓方向已改变，请核对仓位后重新操作`)
   if (held.qty !== leg.qty) return blocked(t`持仓数量已从 ${leg.qty} 变为 ${held.qty}，请重新确认`)

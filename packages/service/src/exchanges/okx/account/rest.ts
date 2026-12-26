@@ -2,7 +2,14 @@
 import { RestClient } from 'okx-api'
 import type { Network } from '../../../network/network.ts'
 import { redact, type OkxCredentials } from './credentials.ts'
-import type { OkxAccountConfigRaw, OkxBalanceRaw, OkxFillRaw, OkxOrderRaw, OkxPositionRaw } from './types.ts'
+import type {
+  OkxAccountConfigRaw,
+  OkxBalanceRaw,
+  OkxFillRaw,
+  OkxOrderRaw,
+  OkxPendingAlgoRaw,
+  OkxPositionRaw,
+} from './types.ts'
 
 // OKX 账户的 REST 只经这里出去（okx-api 只在 rest.ts 与 stream.ts 里引用，依赖规则 okx-api-behind-interface），而且只有读：
 // 账户配置、余额、持仓、在途委托、近期委托、近期成交，对应 okx-api@3.2.6 的 getAccountConfiguration / getBalance / getPositions /
@@ -18,9 +25,12 @@ export type OkxPrivateRest = {
   balance(): Promise<OkxBalanceRaw[]>
   positions(): Promise<OkxPositionRaw[]>
   /** 在途的委托（OKX 一次最多 100 条，够用；超过的下次推送会补上）。 */
-  pendingOrders(): Promise<OkxOrderRaw[]>
-  /** 近期（7 天内，待核对）已经结束的委托，最新的在前；instType 是 OKX 的产品类型。 */
-  recentOrders(type: 'SPOT' | 'SWAP'): Promise<OkxOrderRaw[]>
+  /** 在途委托，最新的在前；after：只要委托号比它旧的（一页最多 PENDING_PAGE 张）。 */
+  pendingOrders(after?: string): Promise<OkxOrderRaw[]>
+  /** 在途的计划、止盈止损单；ordType 可以逗号连着写 conditional,oco。 */
+  pendingAlgos(ordType: string, after?: string): Promise<OkxPendingAlgoRaw[]>
+  /** 近期（7 天内，待核对）已经结束的委托，最新的在前，一页 100 张；after：只要委托号比它旧的。 */
+  recentOrders(type: 'SPOT' | 'SWAP', after?: string): Promise<OkxOrderRaw[]>
   /** 近期成交，最新的在前；after 是 billId，只要比它更早的。 */
   fills(query: { after?: string; limit: number }): Promise<OkxFillRaw[]>
 }
@@ -177,6 +187,9 @@ export function sanitizeFailure(error: unknown, credentials: OkxCredentials): Ok
   return new OkxApiError('unknown', 'OKX 请求失败', 'other')
 }
 
+/** orders-pending、orders-algo-pending 一页最多给几张（OKX v5 文档：Maximum 100, default 100）。 */
+export const PENDING_PAGE = 100
+
 /** 请求超时的默认值（毫秒）：沿用本文件原来的数，下单的请求超时也是它（#407 第 4 条不另设数字）。 */
 export const DEFAULT_TIMEOUT_MS = 15_000
 
@@ -214,9 +227,16 @@ export function createOkxPrivateRest(options: OkxPrivateRestOptions): OkxPrivate
     balance: () => guard(() => client.getBalance()) as Promise<OkxBalanceRaw[]>,
     positions: () => guard(() => client.getPositions()) as Promise<OkxPositionRaw[]>,
     // 不带 instType 就是所有产品类型的在途委托；okx-api 的类型把 instType 写成必填，这里按文档不传。
-    pendingOrders: () => guard(() => client.getOrderList({} as never)) as Promise<OkxOrderRaw[]>,
-    recentOrders: (type) =>
-      guard(() => client.getOrderHistory({ instType: type, limit: '100' })) as Promise<OkxOrderRaw[]>,
+    pendingOrders: (after) =>
+      guard(() => client.getOrderList((after === undefined ? {} : { after }) as never)) as Promise<OkxOrderRaw[]>,
+    pendingAlgos: (ordType, after) =>
+      guard(() =>
+        client.getAlgoOrderList({ ordType, ...(after === undefined ? {} : { after }) } as never),
+      ) as unknown as Promise<OkxPendingAlgoRaw[]>,
+    recentOrders: (type, after) =>
+      guard(() =>
+        client.getOrderHistory({ instType: type, limit: '100', ...(after === undefined ? {} : { after }) }),
+      ) as Promise<OkxOrderRaw[]>,
     fills: ({ after, limit }) =>
       guard(() => client.getFills({ limit: String(limit), ...(after === undefined ? {} : { after }) })) as Promise<
         OkxFillRaw[]

@@ -585,6 +585,10 @@ msgstr "先选中一个模板"
 msgid "先选中或新建一个模板"
 msgstr "先选中或新建一个模板"
 
+#: src/panels/kit/order/held-books.ts
+msgid "全仓"
+msgstr "全仓"
+
 #: src/panels/kit/table/CnSegmentNav.tsx
 msgid "全部"
 msgstr "全部"
@@ -890,6 +894,11 @@ msgstr "取消新建默认：{name}"
 msgid "另存为新模板…"
 msgstr "另存为新模板…"
 
+#. placeholder {0}: each.join('、')
+#: src/panels/kit/order/held-books.ts
+msgid "另有{0}"
+msgstr "另有{0}"
+
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "只取一次（不定时刷新）"
 msgstr "只取一次（不定时刷新）"
@@ -1080,6 +1089,10 @@ msgstr "复制"
 #: src/panels/kit/order/trace/TraceDetail.tsx
 msgid "复制{label}"
 msgstr "复制{label}"
+
+#: src/panels/kit/order/held-books.ts
+msgid "多 {size}"
+msgstr "多 {size}"
 
 #: src/panels/kit/table/table-appearance.ts
 msgctxt "tooltip"
@@ -1782,6 +1795,10 @@ msgstr "更换代码…"
 msgid "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
 msgstr "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
 
+#: src/panels/kit/order/position-action.ts
+msgid "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
+msgstr "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
+
 #: src/panels/kit/order/targets.ts
 msgid "有账户不在台账里"
 msgstr "有账户不在台账里"
@@ -2282,6 +2299,10 @@ msgstr "科创板"
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "移除"
 msgstr "移除"
+
+#: src/panels/kit/order/held-books.ts
+msgid "空 {size}"
+msgstr "空 {size}"
 
 #: src/panels/kit/order/confirm-rule.ts
 msgid "空着不确认"
@@ -2827,6 +2848,10 @@ msgstr "选择一个品种看「{0}」"
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "选择品种"
 msgstr "选择品种"
+
+#: src/panels/kit/order/held-books.ts
+msgid "逐仓"
+msgstr "逐仓"
 
 #. placeholder {0}: spanText(coverage.at - coverage.from)
 #: src/panels/kit/order/recorded-text.ts

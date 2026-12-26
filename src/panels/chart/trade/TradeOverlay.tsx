@@ -18,7 +18,8 @@ import { traceFillMarker } from './trade-menu'
 import { needsConfirm, notionalOf } from '../../kit/order/confirm-rule'
 import { useInstanceFocus } from '../../kit/order/instance-focus'
 import { instanceTradePlan } from './instance-trades'
-import { requestPositionAction } from '../../kit/order/position-action'
+import { bookTag } from '../../kit/order/held-books'
+import { requestPositionAction, type PositionScope } from '../../kit/order/position-action'
 import { noteResult } from '../../kit/order/trade-note'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { remainingQty, tradeStep } from './trade-inputs'
@@ -209,8 +210,9 @@ export function TradeOverlay({
     : [
         ...(showPosition ? readOnly : []).flatMap((row) => {
           const line = positionLine(positionInput(row, positionUnit, instrumentSpec, livePrices.get(symbol) ?? null), {
-            id: canEditPosition(row.accountId) ? POSITION_LINE : readOnlyLineId(row),
-            editable: canEditPosition(row.accountId),
+            // 全仓、逐仓各一条线；能点的是第一条，另一条到仓位表里平
+            id: row === liveRow ? POSITION_LINE : readOnlyLineId(row),
+            editable: row === liveRow,
             dragOut: row === paperRow && canPullPaper(idle?.lines ?? [], row.qty),
             hasTakeProfit:
               idle?.lines.some((line) => line.protection && line.draggable && line.leg === 'takeProfit') ?? false,
@@ -219,7 +221,10 @@ export function TradeOverlay({
             reverseButton: options.reverseButton,
             qtyPlaces: places.qty,
             look,
-            badge: accounts.find((item) => item.id === row.accountId)?.source === 'paper' ? t`模拟` : undefined,
+            badge:
+              accounts.find((item) => item.id === row.accountId)?.source === 'paper'
+                ? t`模拟`
+                : bookTag(row, readOnly.length > 1) || undefined,
           })
           return line ? [line] : []
         }),
@@ -228,7 +233,13 @@ export function TradeOverlay({
   const step = tradeStep(resolved.state === 'ready' ? resolved.instrument : null, instrumentSpec?.tickSize)
   const frozen = managed || rescaled || step === undefined
   const specs = pinTradeLines(planned, frozen).map((item) => (step === undefined ? item : { ...item, step }))
-  const liveScope: TradeScope | null = liveRow ? { accountId: liveRow.accountId, instrument: symbol } : null
+  const liveScope: (TradeScope & PositionScope) | null = liveRow
+    ? {
+        accountId: liveRow.accountId,
+        instrument: symbol,
+        ...(liveRow.mode ? { leg: liveRow.leg, mode: liveRow.mode } : {}),
+      }
+    : null
   // 作用与连线从 Trip 来（台账的分笔）：回放图只看回放账户的
   const tripList = idle
     ? idle.trips

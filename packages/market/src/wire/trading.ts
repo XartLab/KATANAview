@@ -38,8 +38,80 @@ export const REJECT_CODES = [
 export type RejectCode = (typeof REJECT_CODES)[number]
 
 export type TradingResult =
-  | { ok: true; message?: Message; id?: string; ids?: string[] }
-  | { ok: false; code: RejectCode; message: Message }
+  | {
+      ok: true
+      message?: Message
+      id?: string
+      ids?: string[]
+      /** 单已经发到交易所，本机存储没记下来：message 要给人看。 */
+      unrecorded?: true
+      /** 平仓单发出去了，还有挂单没撤掉或没读到：message 要给人看。 */
+      leftover?: true
+    }
+  | {
+      ok: false
+      code: RejectCode
+      message: Message
+      /** 没有发单：先让人照这里的数重新确认，再带着它发一次。 */
+      ask?: CloseAsk
+    }
+
+/** OKX 的一份仓位，身份是 品种 + 全仓还是逐仓 + 方向腿；qty 带符号（多正空负）。 */
+export type HeldBook = {
+  mode: 'cross' | 'isolated'
+  leg: 'net' | 'long' | 'short'
+  qty: string
+  /** qty 是张数：合约面值没读到。 */
+  contracts?: true
+  /** 全平、反手会撤掉的挂单：这一份的全部；部分平仓不撤。 */
+  orders: CloseOrder[]
+  /** OKX 的挂单没读全：可能还有没列出来的。 */
+  unread?: true
+}
+/** 平仓要撤的一张挂单。 */
+export type CloseOrder = {
+  /** 交易所的委托号或算法单号；不经 OKX 的账户是台账的编号。 */
+  id: string
+  instrument: string
+  side: 'buy' | 'sell'
+  type: 'market' | 'limit' | 'stop'
+  /** 还没成交的。 */
+  qty: string
+  /** 止盈止损是触发价。 */
+  price: string | null
+  /** 止盈和止损是同一张单（二选一）时的止盈触发价，price 是止损的。 */
+  takeProfit?: string
+  /** 不是在这里挂的。 */
+  outside?: true
+  contracts?: true
+}
+/** 平仓、反手以前给人看的：books 是 OKX 的几份仓位；别的账户只有 orders。都没有就是没读到。 */
+export type ClosePreview = {
+  accountId: string
+  instrument: string
+  books?: HeldBook[]
+  orders?: CloseOrder[]
+}
+/** 要平（反手）的一份：seen 是人看到的数量、orders 是人看到要撤的挂单，跟交易所此刻的不一样就不发；qty 是只平其中多少，不给是全平。 */
+export type CloseBook = z.infer<typeof closeBook>
+/** 现货要卖多少由人定。booked、available、orders 是人看到的（同 CloseAsk），任一变了就不发；cancel 是先撤掉 orders 再卖。 */
+export type SpotSale = z.infer<typeof spotSale>
+export type CloseAsk =
+  | { kind: 'books'; books: HeldBook[] }
+  | {
+      kind: 'spot'
+      ccy: string
+      booked: string
+      available: string
+      /** available 里现在被挂着的卖单占着的：不撤它们就卖不到。 */
+      tied: string
+      /** 这个币种挂着的卖单，哪里挂的都算。 */
+      orders: CloseOrder[]
+      /** OKX 的挂单没读全。 */
+      unread?: true
+      /** 成交核全了；只影响一句说明，不影响要卖多少。 */
+      sure: boolean
+    }
 
 /** 风险限额命令的结果：生效方式（立即 / 放宽进待生效 / 待生效被取消）或被拒的原因（比 RejectCode 多了确认、冷却、过期、没变化这几种）。 */
 export type RiskResult =
@@ -61,8 +133,35 @@ export type EstopOrder = {
   price: string | null
   /** 全部撤完后重新查到的台账状态（working / partial / filled / canceled / rejected / expired）。 */
   state: string
+  /** qty、filledQty 是张数：合约面值没读到，换不成币。 */
+  contracts?: true
+  /** 合约单押在哪种保证金下；交易所报的才有。 */
+  marginMode?: 'cross' | 'isolated'
+  /** 撤掉的这张普通单跟仓位方向相反、没标只减仓：多半是拿来止盈的，撤了要让人知道。 */
+  closing?: true
 }
-export type EstopPosition = { account: string; instrument: string; leg: string; qty: string; avgPrice: string | null }
+/** 急停时没能从 OKX 读到的：普通挂单、哪一类计划单（orders-algo-pending 的 ordType）、仓位。 */
+export type OkxUnreadPart =
+  | 'orders'
+  | 'conditional,oco'
+  | 'trigger'
+  | 'move_order_stop'
+  | 'iceberg'
+  | 'smart_iceberg'
+  | 'twap'
+  | 'chase'
+  | 'positions'
+export type EstopPosition = {
+  account: string
+  instrument: string
+  leg: string
+  qty: string
+  avgPrice: string | null
+  /** 同一个合约的全仓、逐仓是两份仓位；交易所报的才有。 */
+  marginMode?: 'cross' | 'isolated'
+  /** 同 EstopOrder。 */
+  contracts?: true
+}
 export type EstopResult =
   | {
       ok: true
@@ -74,7 +173,7 @@ export type EstopResult =
       alreadyLocked: boolean
       /** 配了外部引擎：已请它暂停实例并整台停止（停没停下在 engine.watch 的 lockStop 里，按 id 对，不在这里等）。 */
       engineRequested: boolean
-      /** 台账里已经撤掉的（成交过一部分的，看 filledQty）。 */
+      /** 已经撤掉的（成交过一部分的，看 filledQty）：OKX 账户是交易所上已经没有了，别的账户看台账。 */
       canceled: EstopOrder[]
       /** 没等撤就结束了的：已成交，或被交易所拒了（看 state）。 */
       closed: EstopOrder[]
@@ -90,6 +189,10 @@ export type EstopResult =
       failed: (EstopOrder & { reason: Text })[]
       /** 撤单之后还有的仓位（急停不平仓）。 */
       positions: EstopPosition[]
+      /** 没能从 OKX 读到（或再读一遍确认）挂单和仓位：上面只是已知的，界面要叫人到交易所看。 */
+      okxUnconfirmed?: true
+      /** 没读到的是哪几样；okxUnconfirmed 时才有，账户通道没有交易接口的没有。 */
+      okxUnread?: OkxUnreadPart[]
     }
   | Rejected
 export type RiskProbeResult = { ok: true; status: RiskLimitStatus } | Rejected
@@ -227,7 +330,23 @@ const amendPatch = z
     triggerPxType: triggerPxType.optional(),
   })
   .strict()
-const target = z.object({ accountId: account, instrument }).strict()
+const orderIds = z.array(text(200)).max(2000)
+const closeBook = z
+  .object({
+    mode: z.enum(['cross', 'isolated']),
+    leg: z.enum(['net', 'long', 'short']),
+    seen: decimal,
+    contracts: z.literal(true).optional(),
+    orders: orderIds.optional(),
+    qty: decimal.optional(),
+  })
+  .strict()
+const spotSale = z
+  .object({ qty: decimal, booked: decimal, available: decimal, orders: orderIds, cancel: z.boolean() })
+  .strict()
+/** ref 是账户在交易所那边的编号：本机存储读不出来时照它找到账户。 */
+const closeWhat = { ref: text(200).optional(), books: z.array(closeBook).max(4).optional() }
+const target = z.object({ accountId: account, instrument, ...closeWhat }).strict()
 const marginChange = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('leverage'), account, instrument, leverage: z.number().int().min(1).max(1000) }).strict(),
   z.object({ kind: z.literal('mode'), account, instrument, mode: z.enum(['cross', 'isolated']) }).strict(),
@@ -261,8 +380,22 @@ export const TRADING_OPS = {
       })
       .strict(),
   },
-  'position.close': { kind: 'request', roles: UI, params: z.object({ cid, account, instrument }).strict() },
-  'position.reverse': { kind: 'request', roles: UI, params: z.object({ cid, account, instrument }).strict() },
+  // 平仓、反手以前看一眼会撤哪几张、平多少：只读
+  'position.preview': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ targets: z.array(target).min(1).max(100) }).strict(),
+  },
+  'position.close': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, account, instrument, ...closeWhat, spot: spotSale.optional() }).strict(),
+  },
+  'position.reverse': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, account, instrument, ...closeWhat }).strict(),
+  },
   'position.flatten': {
     kind: 'request',
     roles: UI,
@@ -614,6 +747,8 @@ export type TradingState = {
   /** 风控设置读不读得出来（读不出来按锁着处理，面板据此提示重置）。 */
   risk: 'ok' | 'unreadable'
   unverified: UnverifiedOrder[]
+  /** 该发给交易所、还没发出去的止盈止损，网关正在每秒重试；发出去就没有了。 */
+  unsentStops: { orderId: string; instrument: string; leg: 'takeProfit' | 'stopLoss' }[]
   /** 撮合行情断着的模拟盘挂单（委托号）：恢复以前不会成交，单子还在。 */
   stalled: string[]
   /** 装配了哪些场所；amend 是能不能原地改单（false 的由界面撤了重下），tifs 是能选的有效期（回放场所只有 GTC），provider 有值的只服务那种 external.provider 的账户（QMT）。 */

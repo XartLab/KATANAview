@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { CloseAsk, CloseBook, CloseOrder } from '@katanaview/market/wire/trading'
 import type { ExecutionClient, ExecutionResult, FlattenResult } from '../../execution/client'
 import { msg, plural, t } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
-import { canon, dec, type Account, type Side } from '@katanaview/ledger'
+import { canon, dec, formatAvgPrice, formatQty, isPerpRef, type Account, type Side } from '@katanaview/ledger'
 import type { CloseLeg } from './position-book'
 
 // 仓位簿的平仓、反手、全平（#349 第 1 个 PR）的纯逻辑：一行（或选中的几行）底下的仓位，各自能不能平、怎么平。
@@ -41,6 +42,8 @@ export type PlannedLeg = {
   /** 要下 / 要补录的方向（和持仓相反）与数量（反手是持仓的两倍）。 */
   side: Side
   qty: string
+  /** OKX 现货：交易所只有余额，分不出哪些是在这里买的，要人定卖多少。 */
+  spot?: true
 }
 
 /** 现在能下单的回放账户（回放没结束）的 id；没有是 null。 */
@@ -91,16 +94,18 @@ export function planLeg(
     side: (held.gt(0) ? 'sell' : 'buy') as Side,
     qty: canon(action === 'reverse' ? size.times(2) : size),
   }
-  if (leg.leg !== 'net') return { ...planned, route: 'blocked', reason: t`对冲账户的分腿还不能单独平` }
+  if (leg.leg !== 'net' && !leg.mode) return { ...planned, route: 'blocked', reason: t`对冲账户的分腿还不能单独平` }
   if (held.isZero()) return { ...planned, route: 'blocked', reason: t`没有仓位` }
-  return { ...planned, ...routeOf(account, live) }
+  const spot = account?.external?.provider === 'okx' && !isPerpRef(leg.instrument)
+  if (spot && action === 'reverse') return { ...planned, spot, route: 'blocked', reason: t`现货不能反手` }
+  return { ...planned, ...(spot ? { spot } : {}), ...routeOf(account, live) }
 }
 
 /** 同一条（账户，品种，腿）只留一份：选了分组行又选了它下面的子行时不会平两次。 */
 export function uniqueLegs(legs: readonly CloseLeg[]): CloseLeg[] {
   const seen = new Set<string>()
   return legs.filter((leg) => {
-    const key = `${leg.accountId}\u0000${leg.instrument}\u0000${leg.leg}`
+    const key = `${leg.accountId}\u0000${leg.instrument}\u0000${leg.leg}\u0000${leg.mode ?? ''}`
     if (seen.has(key)) return false
     seen.add(key)
     return true
@@ -113,7 +118,12 @@ export function planClose(
   accounts: ReadonlyMap<string, Account>,
   live: LiveReplay,
 ): PlannedLeg[] {
-  return uniqueLegs(legs).map((leg) => planLeg(leg, action, accounts, live))
+  const plans = uniqueLegs(legs).map((leg) => planLeg(leg, action, accounts, live))
+  if (plans.length < 2) return plans
+  // 几条一起平时不替人卖现货：卖多少要一条一条定
+  return plans.map((plan) =>
+    plan.spot && plan.route === 'gateway' ? { ...plan, route: 'blocked', reason: t`现货没动，要卖请单独平它` } : plan,
+  )
 }
 
 export type CloseAvailability = { ok: boolean; why: string }
@@ -137,19 +147,102 @@ export async function runClose(
   execution: ExecutionClient,
   action: CloseAction,
   plans: readonly PlannedLeg[],
-): Promise<{ result: ExecutionResult; sent: number }> {
+): Promise<{ result: FlattenResult; sent: number }> {
   const routed = plans.filter((plan) => plan.route === 'gateway')
   if (action === 'reverse') {
     const [only] = routed
     if (routed.length !== 1)
       return { result: { ok: false, code: 'invalid', message: t`反手一次只能反一条仓位` }, sent: 0 }
-    const result = await execution.reverse(only.leg.accountId, only.leg.instrument)
+    const { leg } = only
+    const result = await execution.reverse(leg.accountId, leg.instrument, booksOf([leg]))
     return { result, sent: result.ok ? 1 : 0 }
   }
+  // 同一个品种的全仓、逐仓合成一个目标，各带各的数量
+  const targets = new Map<string, CloseLeg[]>()
+  for (const { leg } of routed) {
+    const key = `${leg.accountId}\u0000${leg.instrument}`
+    targets.set(key, [...(targets.get(key) ?? []), leg])
+  }
   const result: FlattenResult = await execution.flatten(
-    routed.map((plan) => ({ accountId: plan.leg.accountId, instrument: plan.leg.instrument })),
+    [...targets.values()].map((legs) => ({
+      accountId: legs[0].accountId,
+      instrument: legs[0].instrument,
+      ...booksOf(legs),
+    })),
   )
   return { result, sent: (result.legs ?? []).filter((leg) => leg.ok).length }
+}
+
+/** 人看到的那几份：身份和数量。不分全仓、逐仓的账户是空的。 */
+function booksOf(legs: readonly CloseLeg[], qty?: string): { books?: CloseBook[] } {
+  const books = legs.flatMap((leg): CloseBook[] =>
+    leg.mode
+      ? [
+          {
+            mode: leg.mode,
+            leg: leg.leg,
+            seen: leg.qty,
+            ...(leg.contracts ? { contracts: true } : {}),
+            ...(qty !== undefined ? { qty } : leg.orders ? { orders: leg.orders.map(({ id }) => id) } : {}),
+          },
+        ]
+      : [],
+  )
+  return books.length > 0 ? { books } : {}
+}
+
+/** 问服务这几条现在各多少、会撤哪几张；确认框写的、发出去的都照它。现货另问（use-spot-sale.ts）。 */
+export async function withPreview(execution: ExecutionClient, legs: readonly CloseLeg[]): Promise<CloseLeg[]> {
+  const targets = new Map<string, CloseLeg[]>()
+  for (const leg of legs) {
+    const key = `${leg.accountId}\u0000${leg.instrument}`
+    targets.set(key, [...(targets.get(key) ?? []), leg])
+  }
+  const groups = [...targets.values()]
+  const told = await execution.previewClose(
+    groups.map((group) => ({ accountId: group[0].accountId, instrument: group[0].instrument, ...booksOf(group) })),
+  )
+  return groups.flatMap((group, at) => {
+    const seen = told?.[at]
+    return group.map((leg, index): CloseLeg => {
+      const book = seen?.books?.find((item) => item.mode === leg.mode && item.leg === leg.leg)
+      if (book) return { ...leg, ...book }
+      // 不分全仓、逐仓的账户：这个品种的挂单只写在第一条下面
+      if (seen?.orders) return { ...leg, orders: index === 0 ? seen.orders : [] }
+      return { ...leg, orders: undefined, unread: true }
+    })
+  })
+}
+
+/** 挂单写成一行：「卖 2 @ 51000 限价」；不是在这里挂的写明。 */
+export function orderLine(order: CloseOrder, places: { price: number | null; qty: number | null }): string {
+  const size = order.contracts ? t`${order.qty} 张` : formatQty(order.qty, places.qty)
+  const side = order.side === 'buy' ? t`买` : t`卖`
+  const at = (price: string) => formatAvgPrice(price, places.price)
+  const other = order.takeProfit === undefined ? '' : ` / ${at(order.takeProfit)}`
+  const price = order.price === null ? '' : ` @ ${at(order.price)}${other}`
+  const type = order.type === 'stop' ? t`止盈止损` : order.type === 'market' ? t`市价` : t`限价`
+  return `${side} ${size}${price} ${type}${order.outside ? t`（不是在这里挂的）` : ''}`
+}
+
+/** 没发出去、要照新的数量重新确认的：把这几条换成现在的数；没有要重问的是 null。 */
+export function askedAgain(legs: readonly CloseLeg[], result: FlattenResult): CloseLeg[] | null {
+  if (result.ok) return null
+  const fresh = ({ accountId, instrument }: Pick<CloseLeg, 'accountId' | 'instrument'>, ask: CloseAsk | undefined) =>
+    ask?.kind === 'books' ? ask.books.map((book): CloseLeg => ({ accountId, instrument, ...book })) : null
+  if (!result.legs) return result.ask ? fresh(legs[0], result.ask) : null
+  if (!result.legs.some((leg) => leg.ask)) return null
+  return result.legs.flatMap((done) => {
+    if (done.ok) return []
+    const same = legs.filter((leg) => leg.accountId === done.accountId && leg.instrument === done.instrument)
+    return fresh(done, done.ask) ?? same
+  })
+}
+
+/** 这一批里没动的现货有几个；没有是空的。 */
+export function untouchedText(plans: readonly PlannedLeg[]): string {
+  const count = plans.filter((plan) => plan.spot && plan.route === 'blocked').length
+  return count === 0 ? '' : t`${plural(count, { other: '现货 # 个没动' })}`
 }
 
 /** 提交之后给用户看的一句话：市价单要等回放里的下一笔成交才成交，所以说「已提交」，不说「已平」。 */
@@ -177,6 +270,9 @@ export function partialError(held: string, text: string): string | null {
 
 /** 部分平仓：下一张反向市价单，数量是填的那部分；不撤挂单（和 TradingView 的 Partial close 一样只减仓）。 */
 export function runPartial(execution: ExecutionClient, plan: PlannedLeg, qty: string): Promise<ExecutionResult> {
+  // 从那一份里减：保证金模式跟着它走，不看账户里存的
+  if (plan.leg.mode)
+    return execution.close(plan.leg.accountId, plan.leg.instrument, booksOf([plan.leg], canon(dec(qty))))
   return execution.place({
     account: plan.leg.accountId,
     instrument: plan.leg.instrument,

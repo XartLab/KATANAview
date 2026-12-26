@@ -53,6 +53,7 @@ import {
   type VenueBalance,
   type VenueBalances,
   type VenueMeta,
+  type VenuePosition,
   type ReconcileDiff,
   type ReconcileGap,
   type ReconcileLayer,
@@ -534,6 +535,8 @@ function venueMetaFrom(value: unknown): VenueMeta | Message {
   }
   const balances = value.balances === undefined || value.balances === null ? null : venueBalancesFrom(value.balances)
   if (balances !== null && isMessage(balances)) return balances
+  const positions = value.positions === undefined ? null : venuePositionsFrom(value.positions)
+  if (value.positions !== undefined && !positions) return bad
   const bit = value.bit === undefined ? null : bitSnapshotFrom(value.bit)
   if (value.bit !== undefined && !bit) return bad
   return {
@@ -543,6 +546,7 @@ function venueMetaFrom(value: unknown): VenueMeta | Message {
     hedge: value.hedge,
     mismatch,
     ...(balances ? { balances } : {}),
+    ...(positions ? { positions } : {}),
     ...(bit ? { bit } : {}),
     ...(typeof value.level === 'string' && value.level !== '' && value.level.length <= 16
       ? { level: value.level }
@@ -551,6 +555,23 @@ function venueMetaFrom(value: unknown): VenueMeta | Message {
     ...(value.baseAt === 0 || isTime(value.baseAt) ? { baseAt: value.baseAt } : {}),
     ...(isTime(value.managedFrom) ? { managedFrom: value.managedFrom } : {}),
   }
+}
+
+/** 交易所报的合约仓位；形状不对是 null。 */
+function venuePositionsFrom(value: unknown): VenuePosition[] | null {
+  if (!Array.isArray(value) || value.length > MAX_ROWS) return null
+  const rows: VenuePosition[] = []
+  for (const entry of value) {
+    if (!isRecord(entry)) return null
+    const instrument = text(entry.instrument, MAX_ID)
+    const qty = normalize(entry.qty)
+    const avgPrice = entry.avgPrice === null ? null : normalize(entry.avgPrice)
+    const { mode, leg } = entry
+    if (!instrument || qty === null || (avgPrice === null && entry.avgPrice !== null)) return null
+    if ((mode !== 'cross' && mode !== 'isolated') || (leg !== 'net' && leg !== 'long' && leg !== 'short')) return null
+    rows.push({ instrument, mode, leg, qty, avgPrice })
+  }
+  return rows
 }
 
 /** 交易所余额快照：形状不对返回原因。币种数有上限（一个账户不会有几百个币种）。 */
@@ -2240,11 +2261,14 @@ const gapsOk = (gaps: unknown): boolean =>
         isRecord(gap) &&
         RECONCILE_GAP_KINDS.includes(gap.kind as ReconcileGap['kind']) &&
         isCount(gap.count) &&
-        (gap.from === undefined) === (gap.to === undefined) &&
+        (gap.kind === 'unread'
+          ? isTime(gap.from) && gap.to === undefined
+          : (gap.from === undefined) === (gap.to === undefined)) &&
         (gap.kind !== 'window' || gap.to !== undefined) &&
         (gap.to === undefined || (isTime(gap.from) && isTime(gap.to) && gap.from < gap.to)) &&
         (gap.instruments === undefined ||
-          (Array.isArray(gap.instruments) && gap.instruments.every((item) => !!text(item, MAX_ID)))),
+          (Array.isArray(gap.instruments) && gap.instruments.every((item) => !!text(item, MAX_ID)))) &&
+        (gap.fills === undefined || (Array.isArray(gap.fills) && gap.fills.every((item) => !!text(item, MAX_ID)))),
     ))
 
 export function runConsistency(run: RunFields): Message | null {

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
+import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { dec, formatAmount, type Ledger, type Order } from '@katanaview/ledger'
+import { dec, formatAmount, type Account, type Ledger, type Order, type ReconcileRun } from '@katanaview/ledger'
+import type { OkxUnreadPart } from '@katanaview/market/wire/trading'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useSyncExternalStore } from 'react'
 import { useAccountNamesVersion } from '../../connections/connect/account-names'
@@ -77,7 +79,20 @@ export function useEstopAccounts(record: EstopRecord | null, execution: Executio
     if (!result) return []
     let live: EstopLive | null = null
     if (synced) {
-      live = { orders: ledger.queryAll({ kind: 'orders' }) as Order[], positions: readPositions(ledger) }
+      const runs = ledger.queryAll({ kind: 'reconcileRuns' }) as ReconcileRun[]
+      const unread = (account: string) =>
+        runs
+          .filter((run) => run.accountId === account && run.layer === 'trades')
+          .at(-1)
+          ?.gaps?.some((gap) => gap.kind === 'unread')
+      const accounts = (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(
+        ({ id, external, venue }) => external?.provider === 'okx' && (venue?.link !== 'connected' || unread(id)),
+      )
+      live = {
+        orders: ledger.queryAll({ kind: 'orders' }) as Order[],
+        positions: readPositions(ledger),
+        behind: new Set(accounts.map((account) => account.id)),
+      }
     }
     return estopAccounts(result, live)
     // 台账是可变对象，读的输入是它的版本号
@@ -247,6 +262,22 @@ function Steps({
   const engineText = engine !== 'stopped' && running ? t`${engineReason}。还在跑的实例：${running}` : engineReason
   const count = (fate: OrderFate) =>
     accounts.reduce((sum, group) => sum + group.rows.filter((row) => row.fate === fate).length, 0)
+  const closing = accounts.reduce(
+    (sum, group) => sum + group.rows.filter((row) => row.fate === 'canceled' && row.order.closing).length,
+    0,
+  )
+  const partNames: Record<OkxUnreadPart, string> = {
+    orders: t`普通挂单`,
+    'conditional,oco': t`止盈止损和 OCO`,
+    trigger: t`计划委托`,
+    move_order_stop: t`移动止损`,
+    iceberg: t`冰山委托`,
+    smart_iceberg: t`智能冰山委托`,
+    twap: t`时间加权委托`,
+    chase: t`追逐限价委托`,
+    positions: t`仓位`,
+  }
+  const unread = (result.okxUnread ?? []).map((part) => partNames[part]).join(t`、`)
   const parts = [
     [count('failed'), t`撤失败 ${count('failed')}`],
     [count('pending'), t`待确认 ${count('pending')}`],
@@ -287,6 +318,16 @@ function Steps({
       >
         {parts.length > 0 ? parts.join(' · ') : t`没有挂单`}
       </Step>
+      {closing > 0 && (
+        <Step tone="warn" name={t`平仓方向的单`}>
+          {t`${plural(closing, { one: '撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了', other: '撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了' })}`}
+        </Step>
+      )}
+      {result.okxUnconfirmed && (
+        <Step tone="bad" name={t`交易所核对`}>
+          {unread ? t`没能从 OKX 确认：${unread}没读到，请到交易所看` : t`没能从 OKX 确认，请到交易所看`}
+        </Step>
+      )}
     </ul>
   )
 }
@@ -330,7 +371,10 @@ function WhereToCheck({ onOpen }: { onOpen: Open }) {
 }
 
 const positionRow = (holding: EstopHolding) => (
-  <PositionRow key={`${holding.position.instrument}|${holding.position.leg}`} holding={holding} />
+  <PositionRow
+    key={`${holding.position.instrument}|${holding.position.marginMode ?? ''}|${holding.position.leg}`}
+    holding={holding}
+  />
 )
 
 function AccountGroup({ group, name, open }: { group: EstopAccount; name: string; open: boolean }) {
@@ -356,6 +400,12 @@ function AccountGroup({ group, name, open }: { group: EstopAccount; name: string
       </CollapsibleContent>
     </Collapsible>
   )
+}
+
+/** 合约单、仓位押在哪种保证金下：同一个合约可以两种都有。 */
+function MarginTag({ mode }: { mode: 'cross' | 'isolated' | undefined }) {
+  const { t } = useLingui()
+  return mode ? <>{mode === 'cross' ? t`全仓` : t`逐仓`} </> : null
 }
 
 function OrderRow({ row }: { row: EstopRow }) {
@@ -405,7 +455,9 @@ function OrderRow({ row }: { row: EstopRow }) {
     <li data-fate={row.fate}>
       <span className="kc-estop-fate">{fates[row.fate]}</span>
       <span className="kc-estop-what" title={order.instrument}>
-        <b>{instrumentCode(order.instrument)}</b> {side} {type} {formatAmount(row.qty)}
+        <b>{instrumentCode(order.instrument)}</b> <MarginTag mode={order.marginMode} />
+        {side} {type} {formatAmount(row.qty)}
+        {order.contracts && ` ${t`张`}`}
         {order.price ? ` @ ${formatAmount(order.price)}` : ''}
       </span>
       <time dateTime={new Date(row.at).toISOString()} title={formatDateTime(row.at)}>
@@ -414,6 +466,9 @@ function OrderRow({ row }: { row: EstopRow }) {
       <span className="kc-estop-more">
         {amounts && <span>{amounts}</span>}
         {reason && <span>{reason}</span>}
+        {row.fate === 'canceled' && order.closing && (
+          <span>{t`和仓位方向相反，没勾只减仓，也撤了：当止盈挂的话，要重新挂`}</span>
+        )}
         <span>
           {t`单号`} <code>{order.id}</code>
         </span>
@@ -436,8 +491,9 @@ function PositionRow({ holding }: { holding: EstopHolding }) {
     <li data-fate={naked ? 'naked' : 'position'}>
       <span className="kc-estop-fate">{naked ? t`没有止损` : t`余仓`}</span>
       <span className="kc-estop-what" title={position.instrument}>
-        <b>{instrumentCode(position.instrument)}</b> {short ? t`空` : t`多`}{' '}
-        {formatAmount(position.qty.replace(/^-/, ''))}
+        <b>{instrumentCode(position.instrument)}</b> <MarginTag mode={position.marginMode} />
+        {short ? t`空` : t`多`} {formatAmount(position.qty.replace(/^-/, ''))}
+        {position.contracts && ` ${t`张`}`}
         {position.avgPrice ? ` @ ${formatAmount(position.avgPrice)}` : ''}
       </span>
       <span className="kc-estop-more">

@@ -35,7 +35,9 @@ import {
   availability,
   planClose,
   runClose,
+  askedAgain,
   sentText,
+  untouchedText,
   uniqueLegs,
   type CloseAction,
 } from '../ledger-tables/position-close'
@@ -103,6 +105,9 @@ function Foot({ totals, view, hint }: { totals: BookTotals; view: string; hint: 
   )
 }
 
+/** OKX 的永续一份一行（全仓 / 逐仓会抵成零），所在的分组默认就展开。 */
+const listsBooks = (row: BookRow): boolean => row.legs.some((leg) => leg.mode)
+
 export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   const { i18n, t } = useLingui()
   const host = usePanelHost()
@@ -120,13 +125,13 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   })
   if (picked.view !== view) setPicked({ view, open: new Map() })
   const open = picked.view === view ? picked.open : new Map<string, boolean>()
-  const isExpanded = (row: BookRow) => open.get(row.id) ?? startsExpanded(view)
+  const isExpanded = (row: BookRow) => open.get(row.id) ?? (startsExpanded(view) || listsBooks(row))
   const setExpanded = (ids: readonly string[], value: boolean) =>
     setPicked({ view, open: new Map([...open, ...ids.map((id) => [id, value] as const)]) })
 
   const sort = parseSort(ctx.settings.sort, columnIds)
   const rows = useMemo(
-    () => withPnlShare(visibleRows(tree, sort, (row) => open.get(row.id) ?? startsExpanded(view))),
+    () => withPnlShare(visibleRows(tree, sort, isExpanded)),
     // oxlint-disable-next-line react/exhaustive-deps
     [tree, sort?.id, sort?.desc, open, view],
   )
@@ -177,6 +182,8 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
       })
     }
     if (
+      // 现货要人定卖多少，一定要弹
+      !sendable.some((plan) => plan.spot) &&
       !needsConfirm(
         host,
         legsNotional(
@@ -186,20 +193,21 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         ),
       )
     ) {
-      void runClose(host.execution, action, plans).then(({ result, sent }) =>
-        setNotice(
-          result.ok
-            ? {
-                text: sentText(
-                  action,
-                  sent,
-                  plans.some((plan) => accountMap.get(plan.leg.accountId)?.source !== 'replay'),
-                ),
-                bad: false,
-              }
-            : { text: result.message, bad: true },
-        ),
-      )
+      void runClose(host.execution, action, plans).then(({ result, sent }) => {
+        const again = askedAgain(
+          plans.map((plan) => plan.leg),
+          result,
+        )
+        // 仓位刚变了：没变的已经发了，变了的照新的数量让人确认
+        if (again) return ctx.openPanelDialog('close', { action, legs: again })
+        const exchange = plans.some((plan) => accountMap.get(plan.leg.accountId)?.source !== 'replay')
+        const text =
+          result.ok && !result.unrecorded && !result.leftover
+            ? sentText(action, sent, exchange)
+            : (result.message ?? '')
+        const untouched = untouchedText(plans)
+        setNotice({ text: untouched ? `${text} · ${untouched}` : text, bad: !result.ok })
+      })
       return
     }
     ctx.openPanelDialog('close', { action, legs: plans.map((plan) => plan.leg) })

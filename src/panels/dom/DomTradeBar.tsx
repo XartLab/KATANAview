@@ -7,6 +7,7 @@ import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
 import { ConfirmOrder } from '../kit/order/ConfirmOrder'
 import { usePanelHost } from '../kit/host'
+import { bookTag, heldBooks, otherBooks } from '../kit/order/held-books'
 import { useTradeNote } from '../kit/order/trade-note'
 import type { PanelContext } from '../kit/types'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
@@ -35,9 +36,7 @@ export function DomTradeBar({
   const places = useInstrumentPlaces()(symbol)
   const note = useTradeNote(ctx.instance.id)
   const { account } = trading
-  const position = account
-    ? (host.execution.positions(account.id).find((row) => row.instrument === symbol && !dec(row.qty).isZero()) ?? null)
-    : null
+  const [position = null, ...others] = account ? heldBooks(host.execution, account.id, symbol) : []
   const held = position ? dec(position.qty) : null
   const pnl = position?.unrealized ? dec(position.unrealized.amount) : null
   if (positionOnly && !position) return null
@@ -47,8 +46,10 @@ export function DomTradeBar({
         <span className="kc-dom-trade-position" role="status" aria-label={t`当前持仓`}>
           {held && position ? (
             <>
-              {held.gt(0) ? t`多` : t`空`} {formatQty(held.abs().toFixed(), places.qty)}
+              {bookTag(position, others.length > 0)} {held.gt(0) ? t`多` : t`空`}{' '}
+              {formatQty(held.abs().toFixed(), places.qty)}
               {position.avgPrice ? ` @ ${formatPrice(position.avgPrice, places.price)}` : ''}
+              {others.length > 0 && ` · ${otherBooks(others, places.qty)}`}
               {pnl && position.unrealized && (
                 <PnlText value={pnl.toString()}>
                   {' '}
