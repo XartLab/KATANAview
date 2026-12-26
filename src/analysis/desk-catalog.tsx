@@ -5,11 +5,13 @@ import { DynamicValueSchema } from '@a2ui/web_core/v1_0'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { z } from 'zod'
+import { now as clockNow } from '../connections/clock'
 import { ReasonText } from '../ui/ReasonText'
 import { useBoardFocus } from './adapters/board-focus'
 import { DeskFocusView } from './adapters/DeskFocusView'
 import { PrevSealedView } from './adapters/PrevSealedView'
 import { RecapHeadView } from './adapters/RecapHeadView'
+import { latestDataDay } from './board-clock'
 import { focusThemes, prevTiers, recapSeries, recapSpans } from './desk-model'
 import type { AnalysisEnv } from './functions'
 import { ladderDay } from './ladder-replay-model'
@@ -124,6 +126,7 @@ export function createDeskComponents(env: AnalysisEnv): ReactComponentImplementa
             intraday: tableData(intraday).rows,
             turnover: tableData(turnover).rows,
             date: typeof date === 'string' && date !== '' ? date : null,
+            latest: latestDataDay(clockNow()),
           }),
           series: (key: string) => recapSeries(past, today[0], key),
           spans: recapSpans(tableData(reasons).rows, SPAN_THEMES),

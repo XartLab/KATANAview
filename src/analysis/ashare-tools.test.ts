@@ -396,6 +396,22 @@ describe('A 股的内置工具', () => {
     }
   })
 
+  it('选了往日：按日取的逐日序列（恐贪指数）截止在那一天，不被当成别的日子的数（#3124）', async () => {
+    env.pastDay = '2026-09-29'
+    try {
+      const { context, component } = open('cn-fear-greed', { tradeDate: '2026-09-29' })
+      const rows = await resolve<unknown>(
+        context,
+        component('board').rows,
+        (got) => !isUnavailable(got) || got.absent === true,
+      )
+      expect(isUnavailable(rows)).toBe(false)
+      expect((rows as { rows: unknown[] }).rows.length).toBeGreaterThan(0)
+    } finally {
+      delete env.pastDay
+    }
+  })
+
   it('盘中异动：类型写成名字不是编号；下拉选「涨跌停」只剩封板、开板四类', async () => {
     const { surface, context, component } = open('cn-market-changes')
     const all = await table(context, component('feed').rows, (got) => got.length > 0)

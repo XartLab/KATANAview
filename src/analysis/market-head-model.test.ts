@@ -84,6 +84,8 @@ describe('报头的数', () => {
     const turnover = [{ time: yesterday, cumAmount: 1.2e12 }]
     expect(marketHead({ ...none, sentiment, turnover }).amount).toBeNull()
     expect(marketHead({ ...none, sentiment: [], turnover, date: '2026-12-25' }).amount).toBeNull()
+    // 情绪表没回来、也没选日期：按「现在该看哪一天」认，前一个交易日的不顶。
+    expect(marketHead({ ...none, sentiment: [], turnover, latest: '2026-12-25' }).amount).toBeNull()
     // 那一天的累计在就用它。
     const same = [{ time: Date.parse('2026-12-25T15:00:00+08:00'), cumAmount: 1.1e12 }]
     expect(marketHead({ ...none, sentiment, turnover: same }).amount).toBe(1.1e12)

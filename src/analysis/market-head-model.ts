@@ -67,6 +67,8 @@ export function marketHead(tables: {
   turnover?: readonly TableRow[]
   /** 用户选的交易日；没选是 null。 */
   date?: string | null
+  /** 没选日期、情绪表又没回来时，现在该看的那一天（board-clock 的最近一个有数的交易日）。 */
+  latest?: string | null
 }): MarketHead {
   const sentiment = tables.sentiment[0]
   const today = typeof sentiment?.date === 'string' ? sentiment.date : null
@@ -82,7 +84,7 @@ export function marketHead(tables: {
   })
   const breadth = tables.breadth[0]
   // 分时只有最近一个交易日的：选了往日时不拿它顶，小图与「比昨天同一时刻」空着。
-  const day = tables.date ?? today
+  const day = tables.date ?? today ?? tables.latest ?? null
   const intraday = tables.intraday.filter((row) => {
     const time = num(row.time)
     return time !== null && (day === null || dayOf(time) === day)

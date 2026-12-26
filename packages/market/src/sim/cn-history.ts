@@ -309,6 +309,8 @@ export async function querySimCnHistory(
       break
     case 'cn.sentimentHistory': {
       const end = simTradeDate(now, input.date)
+      // 同真服务：序列的 asOf 是最后一天的收盘，选往日时不是此刻。
+      asOf = Math.min(now, Date.parse(`${end}T07:00:00Z`))
       rows = sentimentHistory(
         end,
         typeof input.days === 'number' ? input.days : 30,
