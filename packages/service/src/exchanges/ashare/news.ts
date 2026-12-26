@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 财经快讯 cn.news（标准定义在 market wire/cn/attention.ts）：金十（jin10.ts）、财联社（cls.ts）、东方财富（eastmoney-news.ts）三家各取最近一批，
-// 归并成一件一行。归并用重点资讯同一套规则（data-engine 的 ashare/news.rs），标题与正文按那里的来源先后取。
+// 说法一样的合成一行（data-engine 的 ashare/news.rs，比重点资讯严：宁可重复，不可错合），标题与正文按那里的来源先后取。
 // 配了本机 hot-crawler（KATANA_HOT_CRAWLER_URL，#3164）时，它存过的那家先读存档；存档没有、过期或连不上，这一家改为直接抓取，并写明。
 // 一家一次只用一条路：存档和直接抓的不掺在一起，编号又是同一套，同一条不会出现两次。来源一律写媒体，不写爬虫。
 // 三家各有请求口和 60 秒的缓存：一家坏了不连累别家。缺了哪家写在 source.incomplete；三家都没取到才失败。
 // 标题、正文是上游写的文字（Agent 读到按外部内容对待，前端 agent-trust.ts）。
 
-import { ashareKeyNews, type AshareNewsItem } from '@katanaview/data-engine'
+import { ashareNewsReports, type AshareNewsItem } from '@katanaview/data-engine'
 import { CN_NEWS } from '@katanaview/market/wire/cn/attention'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { createProvider, UpstreamError, type ProviderOptions } from '../http.ts'
@@ -99,7 +99,7 @@ export function newsTable(ways: readonly NewsWay[]): DatasetTable {
   const known = new Set(
     got.flatMap((table) => table.rows.flatMap((row) => (row.important === null ? [] : [text(row.id)]))),
   )
-  const rows = ashareKeyNews(got.flatMap((table) => newsItems(table.rows, `news:${table.source.provider}`))).map(
+  const rows = ashareNewsReports(got.flatMap((table) => newsItems(table.rows, `news:${table.source.provider}`))).map(
     (event): DatasetRow => ({
       id: event.id,
       time: event.time,
@@ -126,7 +126,7 @@ export const newsSpec = (): DatasetSpec =>
     origin: {
       provider: 'jin10+cls+eastmoney',
       official: false,
-      note: 'Jin10, CLS and Eastmoney market news, one row per event with every outlet that reported it (public web data, not official APIs); text is written by the upstream',
+      note: 'Jin10, CLS and Eastmoney market news, identical headlines share one row that lists every outlet (public web data, not official APIs); text is written by the upstream',
     },
   })
 

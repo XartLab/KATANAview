@@ -1,11 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! 重点资讯（复盘吧 Z33）：快讯与公告归并成一件件的事，按来源标红与监管、政策关键字分层。自选、持仓与首屏 Top6 在界面上分。
-//! 去重只比标题：归一后完全相同或字二元组 Dice 相似度到 SAME_EVENT_SIMILARITY，且两边标题里的数字一边包含另一边；阈值依据见 docs/user/ashare-metrics.md。
+//! 去重只比标题，宁可重复、不可错合。两档：
+//! - same_report（大盘直播）：归一后相同，或一条是另一条从头开始的整句，还要在 REPORT_WINDOW_MS 之内。
+//! - same_event（重点资讯）：另外收字二元组 Dice 相似度到 SAME_EVENT_SIMILARITY 的，但两边不一样的字只能是数字与套话（FILLERS、REACHES）——
+//!   主语、品种、涨跌这些字不同就是两件事。依据见 docs/user/ashare-metrics.md。
 
 use std::collections::{HashMap, HashSet};
 
 /// 两条标题算同一事件的相似度下限（字二元组 Dice，0–1）。
 pub const SAME_EVENT_SIMILARITY: f64 = 0.6;
+
+/// 大盘直播里两条隔多久以内才可能是同一条，毫秒。待定：依据见 docs/user/ashare-metrics.md。
+pub const REPORT_WINDOW_MS: f64 = 30.0 * 60_000.0;
+
+/// 只有一边写了、写不写都是同一件事的字，长的在前。涨跌、高低、将与拟、期货、「至」（降至 3% 不是降 3%）这类改了意思的不许加进来。
+const FILLERS: &[&str] = &[
+    "美元", "宣布", "表示", "日内", "盘中", "最新", "现报", "单周", "合计", "共计", "总计", "消息", "称", "约", "共",
+    "的", "了", "份", "点", "元", "吨",
+];
+/// 两边写法不同、意思一样的字：幅度后面怎么接数字。
+const REACHES: &[&str] = &["扩大至", "扩大到", "达", "为"];
+
+/// 多出来的那半句里有这些词，说的可能是前半句不成立，不合。
+const DENIALS: &[&str] = &["否认", "不实", "辟谣", "澄清", "谣言", "传闻", "取消", "撤回", "更正"];
 
 /// 几家都报时用谁的标题与正文，前面的优先（用户 2026-12-26 定：金十 > 财联社 > 东方财富）；不在表里的（公告、模拟源）排在后面，同级取最新一条。
 const SOURCE_ORDER: &[&str] = &["news:jin10", "news:cls", "news:eastmoney"];
@@ -134,6 +151,9 @@ const KEYWORDS: &[Keyword] = &[
         any: &["印花税"],
     },
 ];
+
+/// 短到这个字数以下的整句可能只是个名字，不拿它认同一条。
+const MIN_CLAUSE: usize = 6;
 
 const FOREIGN: &[&str] = &[
     "欧洲",
@@ -326,19 +346,110 @@ pub fn title_similarity(a: &str, b: &str) -> f64 {
     }
 }
 
+/// 数字按先后一边包含另一边：「铜涨 5% 锌涨 3%」跟「铜涨 3% 锌涨 5%」不算。
 fn nested(a: &[String], b: &[String]) -> bool {
     let (small, large) = if a.len() <= b.len() { (a, b) } else { (b, a) };
-    small.iter().all(|item| large.contains(item))
+    let mut rest = large.iter();
+    small.iter().all(|item| rest.any(|other| other == item))
 }
 
-/// 两条标题是不是同一事件：数字一边包含另一边，并且归一后完全相同（空标题不算）或相似度到阈值。
-pub fn same_event(a: &str, b: &str) -> bool {
-    let left = normalize_title(a);
-    let right = normalize_title(b);
-    if left.is_empty() || right.is_empty() || !nested(&title_numbers(a), &title_numbers(b)) {
+/// 两串字对齐（最长公共子序列）之后，每一处不一样的地方两边各多出来什么。
+fn differences(a: &[char], b: &[char]) -> Vec<(String, String)> {
+    let width = b.len() + 1;
+    let mut lcs = vec![0u32; (a.len() + 1) * width];
+    for i in (0..a.len()).rev() {
+        for j in (0..b.len()).rev() {
+            lcs[i * width + j] = if a[i] == b[j] {
+                lcs[(i + 1) * width + j + 1] + 1
+            } else {
+                lcs[(i + 1) * width + j].max(lcs[i * width + j + 1])
+            };
+        }
+    }
+    let (mut i, mut j) = (0, 0);
+    let mut found = Vec::new();
+    let mut spot = (String::new(), String::new());
+    while i < a.len() || j < b.len() {
+        if i < a.len() && j < b.len() && a[i] == b[j] {
+            found.push(std::mem::take(&mut spot));
+            i += 1;
+            j += 1;
+        } else if j == b.len() || (i < a.len() && lcs[(i + 1) * width + j] >= lcs[i * width + j + 1]) {
+            spot.0.push(a[i]);
+            i += 1;
+        } else {
+            spot.1.push(b[j]);
+            j += 1;
+        }
+    }
+    found.push(spot);
+    found.retain(|(left, right)| !left.is_empty() || !right.is_empty());
+    found
+}
+
+/// 这一处不一样只是说法不同：一边多了几个套话，或者两边都是 REACHES 里的。
+fn only_wording((left, right): &(String, String)) -> bool {
+    if !left.is_empty() && !right.is_empty() {
+        return REACHES.contains(&left.as_str()) && REACHES.contains(&right.as_str());
+    }
+    let mut rest = format!("{left}{right}");
+    while let Some(word) = FILLERS.iter().chain(REACHES).find(|word| rest.starts_with(**word)) {
+        rest.drain(..word.len());
+    }
+    rest.is_empty()
+}
+
+/// 归一后的字，数字连同单位拿掉：数字另有 nested 比。
+fn words_only(title: &str) -> Vec<char> {
+    let mut text = normalize_title(title);
+    let mut numbers = title_numbers(title);
+    numbers.sort_by_key(|number| std::cmp::Reverse(number.len()));
+    for number in numbers {
+        text = text.replace(&number, "");
+    }
+    text.chars().collect()
+}
+
+/// 一条是另一条从头开始的整句：短的结束的地方，长的正好断句。「日经225指数」接着「期货」的不算，多出来的半句在否认的也不算。
+fn leading_clause(a: &str, b: &str) -> bool {
+    let (left, right) = (normalize_title(a), normalize_title(b));
+    let (short, long, title) = if left.len() <= right.len() {
+        (left, right, b)
+    } else {
+        (right, left, a)
+    };
+    let length = short.chars().count();
+    if length < MIN_CLAUSE || !long.starts_with(&short) {
         return false;
     }
-    left == right || title_similarity(a, b) >= SAME_EVENT_SIMILARITY
+    let raw: Vec<char> = fold(title).chars().collect();
+    let breaks = |&(at, &c): &(usize, &char)| {
+        let next = raw.get(at + 1);
+        let clause = match c {
+            '，' | '。' | '；' | ';' | '！' | '!' => true,
+            // 「1,000」里的不是句读。
+            ',' => !next.is_some_and(char::is_ascii_digit),
+            // 有的家用空格代替逗号；英文词之间的空格不是。
+            ' ' => next.is_some_and(|x| x.is_alphabetic() && !x.is_ascii()),
+            _ => false,
+        };
+        clause && normalize_title(&raw[..at].iter().collect::<String>()) == short
+    };
+    raw.iter().enumerate().any(|spot| breaks(&spot)) && !DENIALS.iter().any(|word| long[short.len()..].contains(word))
+}
+
+/// 两条快讯说的是不是同一条：归一后完全相同（空标题不算），或一条是另一条从头开始的整句。
+pub fn same_report(a: &str, b: &str) -> bool {
+    let left = normalize_title(a);
+    !left.is_empty() && (left == normalize_title(b) || leading_clause(a, b))
+}
+
+/// 两条标题是不是同一事件：same_report，或者数字一边包含另一边、相似度到阈值、差的字全是套话。
+pub fn same_event(a: &str, b: &str) -> bool {
+    same_report(a, b)
+        || (nested(&title_numbers(a), &title_numbers(b))
+            && title_similarity(a, b) >= SAME_EVENT_SIMILARITY
+            && differences(&words_only(a), &words_only(b)).iter().all(only_wording))
 }
 
 /// 两边都写了品种又一只不重合：不同公司的事（公告标题多是套话），不合。
@@ -372,7 +483,7 @@ pub fn keywords(title: &str) -> (Vec<String>, Vec<&'static str>) {
 /// 一件事在归并途中：比同一事件一直用最先进来的（最新一条）的标题，换了代表也不变，免得一路串起来。
 struct Draft<'a> {
     event: Event,
-    anchor: &'a str,
+    anchor: &'a Item,
     rank: usize,
     flagged: bool,
 }
@@ -380,6 +491,17 @@ struct Draft<'a> {
 /// 归并加分层，新的在前。从新到旧逐条看，跟已有某件事最新一条的标题是同一事件就合进去；来源更优先的那条换上来当代表（编号、时刻、标题、正文一起换）。
 /// 同一来源同一编号的重复条目只算一次。
 pub fn key_news(items: &[Item]) -> Vec<Event> {
+    merge(items, |anchor, item| same_event(&anchor.title, &item.title))
+}
+
+/// 大盘直播：只合说法一样的，隔得久的同一句话是又发生了一次。
+pub fn news_reports(items: &[Item]) -> Vec<Event> {
+    merge(items, |anchor, item| {
+        (anchor.time - item.time).abs() <= REPORT_WINDOW_MS && same_report(&anchor.title, &item.title)
+    })
+}
+
+fn merge(items: &[Item], same: impl Fn(&Item, &Item) -> bool) -> Vec<Event> {
     let mut sorted: Vec<&Item> = items.iter().collect();
     sorted.sort_by(|a, b| b.time.total_cmp(&a.time).then_with(|| a.id.cmp(&b.id)));
     let mut drafts: Vec<Draft> = Vec::new();
@@ -396,7 +518,7 @@ pub fn key_news(items: &[Item]) -> Vec<Event> {
             ..
         }) = drafts
             .iter_mut()
-            .find(|draft| same_subject(&draft.event.symbols, &item.symbols) && same_event(draft.anchor, &item.title))
+            .find(|draft| same_subject(&draft.event.symbols, &item.symbols) && same(draft.anchor, item))
         {
             event.count += 1;
             event.ids.push(item.id.clone());
@@ -439,7 +561,7 @@ pub fn key_news(items: &[Item]) -> Vec<Event> {
                 keywords: Vec::new(),
                 reasons: Vec::new(),
             },
-            anchor: &item.title,
+            anchor: item,
             rank,
             flagged: item.flagged,
         });
@@ -515,6 +637,72 @@ mod tests {
         assert!(!same_event("！！", "？"));
         assert!(!same_event("沪指涨幅扩大至1.5%", "沪指涨幅扩大至15%"));
         assert!(!same_event("净利润-1.2亿元", "净利润1.2亿元"));
+    }
+
+    /// 前两对是 2026-12-26 真实数据里错合过的，后面的是同一类里别的写法。只差主语、品种、涨跌的，两档都不合。
+    #[test]
+    fn keeps_different_events_apart() {
+        for (a, b) in [
+            ("碳酸锂主力合约日内跌幅扩大至5%", "氢氧化锂主力合约日内跌幅达5%"),
+            ("日经225指数日内涨超1%", "日经225指数期货日内涨超1%"),
+            ("日经225指数", "日经225指数期货"),
+            ("沪铜主力合约日内涨超2%", "沪锌主力合约日内涨超2%"),
+            ("沪铜主力合约日内涨超2%", "沪铜主力合约日内跌超2%"),
+            ("A股三大指数集体高开", "A股三大指数集体低开"),
+            ("平安银行拟10派2元", "华夏银行拟10派2元"),
+            ("美国宣布对欧盟商品加征关税", "美国宣布对日本商品加征关税"),
+            ("央行宣布降息25个基点", "印度央行宣布降息25个基点"),
+            ("平安银行拟10派2元", "平安银行拟10派2.5元"),
+            ("某公司拟收购某资产", "某公司拟收购某资产，公司否认"),
+            ("央行将下调存款准备金率", "央行下调存款准备金率"),
+            ("沪铜主力合约涨超2%", "沪铜涨超2%"),
+            ("一年期贷款利率下调至0.25%", "一年期贷款利率下调0.25%"),
+            ("沪深300指数期货日内跌100点", "沪深300指数期货日内跌100元"),
+            ("沪铜主力合约涨5%沪锌主力合约涨3%", "沪铜主力合约涨3%沪锌主力合约涨5%"),
+        ] {
+            assert!(!same_event(a, b) && !same_event(b, a), "{a} / {b}");
+            assert!(!same_report(a, b) && !same_report(b, a), "{a} / {b}");
+        }
+    }
+
+    #[test]
+    fn same_report_takes_whole_leading_clauses_only() {
+        let long = "沪铜主力合约日内涨超2.00%，现报93890.00元/吨。";
+        assert!(same_report("沪铜主力合约日内涨超2%", long) && same_report(long, "沪铜主力合约日内涨超2%"));
+        assert!(same_report(
+            "沪铜主力合约日内涨超2%",
+            "沪铜主力合约日内涨超2% 现报93890.00元/吨"
+        ));
+        assert!(!same_report("Apple to buy Foo", "Apple to buy Foo Bar"));
+        assert!(!same_report("沪深两市成交额1", "沪深两市成交额1,000亿元"));
+        assert!(same_report("证监会发布新规！", "证监会 发布新规"));
+        assert!(!same_report("！！", "？"));
+        // 说法不同的宁可留两条；重点资讯认得出套话。
+        let (a, b) = ("碳酸锂主力合约日内跌幅扩大至5%", "碳酸锂主力合约跌幅达5%");
+        assert!(!same_report(a, b) && same_event(a, b));
+        assert!(!same_report("沪指涨1%", "沪指涨1%，银行领涨"), "太短，像个名字");
+    }
+
+    #[test]
+    fn repeats_after_the_window_are_new_reports() {
+        let item = |id: &str, minutes: f64| Item {
+            id: id.into(),
+            time: minutes * 60_000.0,
+            title: "沪铜主力合约日内涨超2%".into(),
+            summary: String::new(),
+            flagged: false,
+            symbols: vec![],
+            source: "news:cls".into(),
+        };
+        let ids = |events: Vec<Event>| events.into_iter().map(|event| event.ids).collect::<Vec<_>>();
+        assert_eq!(
+            ids(news_reports(&[item("a", 0.0), item("b", 30.0)])),
+            vec![s(&["b", "a"])]
+        );
+        assert_eq!(
+            ids(news_reports(&[item("a", 0.0), item("b", 31.0)])),
+            vec![s(&["b"]), s(&["a"])]
+        );
     }
 
     #[test]

@@ -128,8 +128,10 @@ describe.skipIf(!hasNativeEngine())('三家归并', () => {
         subjects: '期货市场情报',
       }),
     ])
-    expect(find('外贸银行')).toEqual([
-      expect.objectContaining({ title: '俄罗斯外贸银行：增发股票总额达3749亿卢布', sources: 'jin10,cls,eastmoney' }),
+    // 财联社与东方财富写的是「宣布增发」，说法一样；金十换了说法，宁可留两行。
+    expect(find('外贸银行').map((row) => [row.title, row.sources])).toEqual([
+      ['俄罗斯外贸银行宣布增发股票总额达3749亿卢布', 'cls,eastmoney'],
+      ['俄罗斯外贸银行：增发股票总额达3749亿卢布', 'jin10'],
     ])
     expect(find('成都')).toEqual([expect.objectContaining({ sources: 'jin10,cls,eastmoney', subjects: '人工智能' })])
     expect(table.source).toEqual({ provider: 'jin10+cls+eastmoney', fallback: false })
@@ -138,9 +140,29 @@ describe.skipIf(!hasNativeEngine())('三家归并', () => {
     )
   })
 
+  it('只差品种、涨跌的不合；隔开半小时以上的同一句话是又发生了一次', () => {
+    const at = beijing('2026-12-25T21:00:00')
+    const row = (id: string, title: string, minutes: number) => ({
+      id,
+      title,
+      time: at - minutes * 60_000,
+      summary: '',
+    })
+    const titles = [
+      row('a', '碳酸锂主力合约日内跌幅扩大至5%', 0),
+      row('b', '氢氧化锂主力合约日内跌幅达5%', 1),
+      row('c', '碳酸锂主力合约日内跌幅达5%', 2),
+      row('d', '碳酸锂主力合约日内跌幅扩大至5%', 31),
+    ]
+    const source = { provider: 'cls', fallback: false as const }
+    const table = { dataset: 'cn.news', asOf: at, availableAt: at, source, rows: titles }
+    const result = newsTable([{ provider: 'cls', result: { status: 'fulfilled', value: table } }])
+    expect(result.rows.map((item) => item.id)).toEqual(['a', 'b', 'c', 'd'])
+  })
+
   it('跨午夜：零点前后两家报的同一件事合得上，日期各是各的', () => {
-    const [telegraph] = fixture.cls.data.roll_data
-    const flash = fixture.jin10.find((item) => item.data.content.includes('外贸银行'))!
+    const telegraph = fixture.cls.data.roll_data.find((item) => item.content.includes('沪铜'))!
+    const flash = fixture.jin10.find((item) => item.data.content.includes('沪铜'))!
     const table = newsTable([
       got('jin10', parseJin10(script([{ ...flash, time: '2026-12-25 23:59:58' }]))),
       got('cls', parseCls(roll([{ ...telegraph, ctime: beijing('2026-12-26T00:00:03') / 1000 }]))),
