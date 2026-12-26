@@ -2,6 +2,7 @@
 import type { SourceInfo } from '@katanaview/market/wire/protocol'
 import { describe, expect, it } from 'vite-plus/test'
 import { newConnection, type Connection } from './connection'
+import { classifyFailure } from '../sources/source-health'
 import { describeConnection, type ConnectionContext } from './connection-state'
 
 const ok = { ok: true } as const
@@ -59,6 +60,28 @@ describe('连接的状态机', () => {
     )
     expect(kinds(channels)).toEqual(['connected', 'unconfigured', 'unconfigured'])
     expect(channels.account.detail).toBe('还没填 Key')
+  })
+
+  it('OKX 公开行情：行情灯照常看数据源，账户和下单写「公开行情，没有账户」，不报缺密钥', () => {
+    const connection = { ...newConnection({ id: 'okx-public', provider: 'okx', env: 'live' }), on: true }
+    const channels = describeConnection(connection, context({ info: info({}, { id: 'okx' }) }))
+    expect(kinds(channels)).toEqual(['connected', 'unavailable', 'unavailable'])
+    expect(channels.account.detail).toBe('公开行情，没有账户')
+  })
+
+  it('OKX 公开行情连不上：行情灯是红的，写原因，也写下一步（检查网络或代理、再测试），不只是一句 ECONNREFUSED', () => {
+    const connection = { ...newConnection({ id: 'okx-public', provider: 'okx', env: 'live' }), on: true }
+    const channels = describeConnection(
+      connection,
+      context({
+        info: info({}, { id: 'okx' }),
+        failure: classifyFailure(new Error('connect ECONNREFUSED 127.0.0.1:9')),
+      }),
+    )
+    expect(channels.market.status).toMatchObject({ kind: 'error', category: 'network' })
+    expect(channels.market.detail).toBe(
+      'connect ECONNREFUSED 127.0.0.1:9：连不上 OKX 的行情。检查网络，被限制访问的网络要走代理；通了以后点「测试」重试，不用重新填任何东西。',
+    )
   })
 
   it('币安 451：能力声明可用，但真实请求失败，行情灯是红的「出错」，带分类和原因', () => {

@@ -742,6 +742,11 @@ msgstr "{0}：小柱是近 {1} 个交易日"
 msgid "{0}：还有 {1} 条"
 msgstr "{0}：还有 {1} 条"
 
+#. placeholder {0}: failure.text
+#: src/connections/connect/connection-state.ts
+msgid "{0}：连不上 OKX 的行情。检查网络，被限制访问的网络要走代理；通了以后点「测试」重试，不用重新填任何东西。"
+msgstr "{0}：连不上 OKX 的行情。检查网络，被限制访问的网络要走代理；通了以后点「测试」重试，不用重新填任何东西。"
+
 #. placeholder {0}: textOf(link.message)
 #: src/connections/connect/connection-view.ts
 msgid "{0}。点「重新检查」重新连接。"
@@ -4320,6 +4325,15 @@ msgstr "MCP 令牌"
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name 要是 1 到 {MAX_NAME} 个字"
 
+#: src/shell/connections/ProviderCards.tsx
+msgid "OKX 公开行情"
+msgstr "OKX 公开行情"
+
+#: src/connections/connect/connection.ts
+msgctxt "newdata"
+msgid "OKX 公开行情"
+msgstr "OKX 公开行情"
+
 #: src/connections/service/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX 实盘（真钱）"
@@ -5618,6 +5632,10 @@ msgstr "不生效的也画，颜色淡、不能拖"
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "不用代理"
 msgstr "不用代理"
+
+#: src/shell/connections/ProviderCards.tsx
+msgid "不用密钥，点一下就连"
+msgstr "不用密钥，点一下就连"
 
 #: src/shell/connections/ProviderCards.tsx
 msgid "不用真钱 · {base}"
@@ -7594,6 +7612,10 @@ msgstr "公告与增减持"
 msgid "公告条数"
 msgstr "公告条数"
 
+#: src/connections/connect/connection.ts
+msgid "公开"
+msgstr "公开"
+
 #: src/connections/connect/connection-state.ts
 msgid "公开行情，没有账户"
 msgstr "公开行情，没有账户"
@@ -7602,6 +7624,10 @@ msgstr "公开行情，没有账户"
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.note"
 msgstr "公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计；资金费率与持仓量有历史（持仓量只有最近 1440 条，更早的靠本机存档），强平只有实时的（从连上起记，不回补）"
+
+#: src/connections/connect/connection-vault.ts
+msgid "公开行情连接不存密钥：要用账户，请新建一条带密钥的连接。"
+msgstr "公开行情连接不存密钥：要用账户，请新建一条带密钥的连接。"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "公式"
@@ -15673,6 +15699,10 @@ msgstr "新建工作区"
 #: src/shell/alerts/AlertToasts.tsx
 msgid "新建工作区打开"
 msgstr "新建工作区打开"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "新建带密钥的连接…"
+msgstr "新建带密钥的连接…"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgid "新建提醒"
@@ -24375,6 +24405,10 @@ msgstr "这一期有更正公告，看到的是 {announced} 的更正版"
 msgid "这一期有更正公告，看到的是更正版"
 msgstr "这一期有更正公告，看到的是更正版"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "这一条只给公开行情，不用密钥，也没有账户和下单。要用 OKX 账户，另外新建一条带密钥的连接。"
+msgstr "这一条只给公开行情，不用密钥，也没有账户和下单。要用 OKX 账户，另外新建一条带密钥的连接。"
+
 #: src/analysis/brief/resolve.ts
 msgid "这一条没有阈值"
 msgstr "这一条没有阈值"
@@ -26120,6 +26154,10 @@ msgstr "集合竞价（9:25）就封住的个股，多半买不到"
 #: src/analysis/ashare-tools.ts
 msgid "集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动"
 msgstr "集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "零头"
+msgstr "零头"
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "需留意"

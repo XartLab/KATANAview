@@ -13,7 +13,7 @@ import {
   type SpecIn,
 } from './pairing.ts'
 import { buildTrips, type Trip, type TripFill } from './trips.ts'
-import type { Account, Money, Trade } from './types.ts'
+import type { Account, InstrumentSpec, Money, Trade } from './types.ts'
 
 // 派生：持仓、开平仓配对、账户汇总。按（账户，品种）缓存配对结果，缓存键是分组的版本戳加账户的记账方法 / 持仓模式：
 // 补录、导入一批成交只重算受影响的那几个分组（决策记录 0014）。
@@ -62,6 +62,9 @@ export function createDerivation(data: LedgerData) {
   const tripCache = new Map<string, { key: string; value: Trip[] }>()
   const stats = { computed: 0 }
 
+  /** 小于它的数量交易所下不了单：数量步长；步长是 0（不校验，交易所品种）的用交易所的最小可交易量（dustBelow，#1702）。 */
+  const floorOf = (spec: InstrumentSpec): string => (dec(spec.qtyStep).gt(0) ? spec.qtyStep : (spec.dustBelow ?? '0'))
+
   const specOf = (instrument: string): SpecIn | null => {
     const spec = data.instruments.get(instrument)
     return spec
@@ -72,6 +75,7 @@ export function createDerivation(data: LedgerData) {
           tickSize: spec.tickSize,
           contractSize: spec.contractSize,
           allowShort: spec.allowShort,
+          dustBelow: floorOf(spec),
         }
       : null
   }
@@ -149,9 +153,7 @@ export function createDerivation(data: LedgerData) {
    */
   const isDust = (instrument: string, qty: string): boolean => {
     const spec = data.instruments.get(instrument)
-    const step = dec(spec?.qtyStep ?? '0')
-    // qtyStep 是 0（不校验，交易所品种）的，用交易所的最小可交易量（dustBelow，#1702）
-    const floor = step.gt(0) ? step : dec(spec?.dustBelow ?? '0')
+    const floor = dec(spec ? floorOf(spec) : '0')
     const size = dec(qty).abs()
     return floor.gt(0) && size.gt(0) && size.lt(floor)
   }

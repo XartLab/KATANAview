@@ -660,6 +660,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
     refs: readonly string[],
     onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void,
     now: () => number,
+    onStatus?: ServedStatusListener,
   ): () => void {
     let stopped = false
     const stops: (() => void)[] = []
@@ -730,12 +731,18 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
         for (const meta of [...metas.values()].slice(0, MAX_LIVE_QUOTES)) {
           stops.push(
             stream.subscribe({ channel: 'tickers', instId: meta.instId }, (push) => {
+              if (metas.size === 1 && pushFailure(push, onStatus)) return
               if (push.kind === 'data') emit(meta, push.data as OkxTicker[], false)
             }),
           )
         }
+        // 行情连接断了要报：不报的话订阅者手里最后那个价会一直当现价。连上后交易所对每个频道先推一份现在的。
+        // 放在快照后面，断着的时候订阅的，那份快照也不能当现价。
+        stops.push(trackLink(onStatus, () => {}))
       } catch (error) {
-        if (!stopped) log('行情订阅失败', error)
+        if (stopped) return
+        log('行情订阅失败', error)
+        onStatus?.(false, errorText(error))
       }
     })()
     return () => {
@@ -760,7 +767,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       return {
         feed: withResample(feed(now), { native: () => NATIVE_FRAMES }),
         directory: () => directory(now()),
-        subscribeQuotes: (refs, onQuotes) => subscribeQuotes(refs, onQuotes, now),
+        subscribeQuotes: (refs, onQuotes, onStatus) => subscribeQuotes(refs, onQuotes, now, onStatus),
         query: createOkxDerivatives({ rest, store, metaFor: (ref) => metaFor(ref, now()), now }),
         ...(options.account ? { account: options.account.feed } : {}),
       }

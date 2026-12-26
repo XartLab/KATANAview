@@ -10,7 +10,7 @@ import {
   isCustomConnection,
   isLocalPathConnection,
   isProcessConnection,
-  needsSecrets,
+  needsSecretsFor,
   type Connection,
 } from './connection'
 import type { CustomProbe } from '../sources/custom-source-state'
@@ -155,6 +155,9 @@ function missing(capability: Capability): ChannelStatus {
 function marketFailureReason(connection: Connection, failure: SourceFailure): string {
   if (connection.provider === 'binance' && failure.category === 'region' && /\b451\b/.test(failure.text))
     return binanceHint(451)?.text ?? failure.text
+  // OKX 公开行情不填任何东西就能连：连不上多半是网络（限制访问的网络要走代理），说原因，也说下一步。
+  if (connection.provider === 'okx' && (failure.category === 'network' || failure.category === 'other'))
+    return t`${failure.text}：连不上 OKX 的行情。检查网络，被限制访问的网络要走代理；通了以后点「测试」重试，不用重新填任何东西。`
   return failure.text
 }
 
@@ -355,7 +358,7 @@ export function describeConnection(connection: Connection, context: ConnectionCo
   if (connection.provider === 'bit') return bitChannels(connection, context.server, channel(market))
 
   // 要密钥、但只读行情的（Alpaca，#1995）：没有账户和下单，不借用账户通道（它一次只接一个连接）的状态。
-  if (needsSecrets(connection.provider) && !hasAccount(connection.provider)) {
+  if (needsSecretsFor(connection) && !hasAccount(connection.provider)) {
     const none = t`这个连接只接行情，没有账户和下单。`
     return {
       market: channel(market),
@@ -365,7 +368,7 @@ export function describeConnection(connection: Connection, context: ConnectionCo
   }
 
   // 免 key 的连接没有账户和下单。
-  if (!needsSecrets(connection.provider)) {
+  if (!needsSecretsFor(connection)) {
     const none = t`公开行情，没有账户`
     return {
       market: channel(market),

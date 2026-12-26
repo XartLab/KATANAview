@@ -240,6 +240,11 @@ msgctxt "星期"
 msgid "六"
 msgstr "Sat"
 
+#. placeholder {0}: feesText(row.closedFees)
+#: src/panels/journal/TripReviewPage.tsx
+msgid "其中已平部分分摊 {0}"
+msgstr "{0} of it belongs to the closed part"
+
 #: src/panels/journal/AdvancedStats.tsx
 msgctxt "tooltip"
 msgid "最后一笔平仓的本地日期"
@@ -355,6 +360,11 @@ msgstr "Delete playbook: {0}"
 msgid "删除成交"
 msgstr "Delete execution"
 
+#. placeholder {0}: feesText(row.closedFees)
+#: src/panels/journal/trips-columns.tsx
+msgid "到现在一共花的手续费，其中已平部分分摊 {0}"
+msgstr "All fees paid so far; {0} of it belongs to the closed part"
+
 #: src/panels/journal/AccountNav.tsx
 msgid "前高到谷底"
 msgstr "Peak to trough"
@@ -384,11 +394,27 @@ msgstr "Smallest net P&L of a single trade"
 msgid "单笔成交表排序"
 msgstr "Trip executions table sort"
 
+#. placeholder {0}: trip.carriedIn
+#. placeholder {1}: spec?.base ?? ''
+#: src/panels/journal/TripReviewPage.tsx
+msgid "卖出里含以前留下的零头 {0} {1}，按它原来的买价算盈亏。"
+msgstr "The sale includes {0} {1} left over from earlier trades, with P&L based on its original buy price."
+
+#. placeholder {0}: trip.residue
+#. placeholder {1}: spec?.base ?? ''
+#: src/panels/journal/TripReviewPage.tsx
+msgid "卖完还剩零头 {0} {1}：不足一个数量步长，交易所卖不掉，这一笔算平完。"
+msgstr "{0} {1} is left over. That is less than one quantity step, so the exchange cannot sell it, and this trade counts as closed."
+
 #: src/panels/journal/ExportDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/journal/PlaybookDialog.tsx
 msgid "取消"
 msgstr "Cancel"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "只含已平部分，扣了它分摊的手续费"
+msgstr "Closed part only, after its share of fees"
 
 #: src/panels/journal/JournalBody.tsx
 msgid "台账里一共有 {closedTotal, plural, other {# 笔已平的交易}}，被时段、账户、品种或剧本筛掉了。"
@@ -573,6 +599,11 @@ msgstr "Closed"
 #: src/panels/journal/trips-view.ts
 msgid "已平（缺开仓）"
 msgstr "Closed (entry missing)"
+
+#. placeholder {0}: row.residue
+#: src/panels/journal/trips-view.ts
+msgid "已平（零头 {0}）"
+msgstr "Closed ({0} left over)"
 
 #: src/panels/journal/StatCards.tsx
 msgid "已平仓交易统计"
@@ -870,6 +901,10 @@ msgstr "Fills in this trade table"
 msgid "来源"
 msgstr "Source"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "来自 {orderCount} 张委托，每次成交的手续费在表里"
+msgstr "from {orderCount} orders; the fee of each fill is in the table"
+
 #. placeholder {0}: meta.cash
 #. placeholder {1}: account.currency
 #: src/panels/journal/AccountNav.tsx
@@ -934,9 +969,21 @@ msgstr ""
 msgid "没有订单记录"
 msgstr "No orders"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "没有记录"
+msgstr "No records"
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "没有错误类型"
 msgstr "No mistake type"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "没算进净盈亏"
+msgstr "Not included in net P&L"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "没算进净盈亏；多空两边合在一起记"
+msgstr "Not included in net P&L; long and short sides are combined"
 
 #: src/panels/journal/AdvancedStats.tsx
 msgid "活跃周期（天）"
@@ -1141,6 +1188,10 @@ msgstr "Account"
 msgid "账户信息"
 msgstr "Account info"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "资金费"
+msgstr "Funding"
+
 #: src/panels/journal/JournalFilterBar.tsx
 msgid "起始"
 msgstr "From"
@@ -1188,6 +1239,10 @@ msgstr "No mistake types yet."
 msgid "还没有错误类型。先「管理错误类型」建几个，再在这里勾选。"
 msgstr "No mistake types yet. Create some with “Manage mistake types”, then tick them here."
 
+#: src/panels/journal/trips-columns.tsx
+msgid "这一笔持仓量最大的时候（分批开、加仓的看总量）"
+msgstr "Largest position held during this trade (scaled-in trades show the total)"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "这一笔的剧本"
 msgstr "Playbook for this trade"
@@ -1217,8 +1272,8 @@ msgstr "Open"
 
 #. placeholder {0}: row.pnlCurrency
 #: src/panels/journal/trips-columns.tsx
-msgid "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
-msgstr "Open: only the part already closed counts ({0}, P&L minus fees in the same currency)"
+msgid "进行中：只含已经平掉的部分（{0}，盈亏减这部分分摊的同币种手续费）"
+msgstr "Open: covers only the closed part ({0}, P&L minus that part's share of fees in the same currency)"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
