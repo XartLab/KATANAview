@@ -3,7 +3,7 @@
 // 这里不撮合、不碰台账，只回答三件事：现在几点（服务时钟）、品种这一刻成交在什么价、A 股规则判断要的情形（涨跌停、T+1 可卖、时段）。
 import type { PaperFeed, PaperRules, RawPrint } from '@katanaview/execution/venues'
 import { sellableOfTrades } from '@katanaview/ledger'
-import { limitPrices, nextAuction, rulesFor, settlementBasis } from '@katanaview/market/rules'
+import { limitPrices, localClock, nextAuction, rulesFor, settlementBasis } from '@katanaview/market/rules'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { sourceOf, toRaw, type ReplayScope } from './venues.ts'
 import { kindOf, parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
@@ -11,6 +11,8 @@ import { ashareContextOf } from '../exchanges/qmt/rules.ts'
 
 /** 合成逐笔的量：行情快照没有量，给一个远大于任何单子的数，让撮合只按价判断（模拟盘不是行情里的参与者，不互相抢量）。 */
 const SYNTHETIC_AMOUNT = 1e12
+
+const dayOf = (time: number) => localClock(time, 'Asia/Shanghai').date
 
 const ashareInstrument = (ref: string) => {
   const symbol = parseRef(ref)
@@ -22,9 +24,19 @@ export function createPaper(
   allowed: readonly string[],
   /** 非 A 股的品种是不是认得（品种目录里有）：认得才是加密账户能交易的。 */
   knows: (instrument: string) => boolean,
-): { feed: PaperFeed; rules: PaperRules } {
+  /** 有品种的撮合行情断了或恢复了。 */
+  onFeedChange: () => void = () => {},
+): { feed: PaperFeed; rules: PaperRules; feedDown: (instrument: string) => boolean } {
   /** 订阅过的 A 股品种最近一次实时行情（带昨收，涨跌停价由它算）。 */
   const quotes = new Map<string, Quote24h>()
+  /** 数据源说断了、还没恢复的品种：只用来在单子上写明，撮合照旧（没有新的成交价就不撮合）。 */
+  const down = new Set<string>()
+  const setDown = (instrument: string, isDown: boolean) => {
+    if (down.has(instrument) === isDown) return
+    if (isDown) down.add(instrument)
+    else down.delete(instrument)
+    onFeedChange()
+  }
 
   const feed: PaperFeed = {
     now: () => scope.clock.now(),
@@ -32,28 +44,40 @@ export function createPaper(
       const sourceId = sourceOf(scope, allowed, instrument)
       const source = sourceId ? scope.resolve(sourceId, scope.clock) : null
       if (!source) return () => {}
+      const onStatus = (up: boolean) => setDown(instrument, !up)
       if (ashareInstrument(instrument) === null && source.feed?.subscribeTrades)
         return (
-          source.feed.subscribeTrades({ symbol: instrument }, (trades) => onPrints(trades.map(toRaw))) ?? (() => {})
+          source.feed.subscribeTrades({ symbol: instrument }, (trades) => onPrints(trades.map(toRaw)), onStatus) ??
+          (() => {})
         )
-      if (!source.subscribeQuotes) return () => {}
+      const subscribe = source.orderQuotes ?? source.subscribeQuotes
+      if (!subscribe) return () => {}
       let seq = 0
-      return source.subscribeQuotes([instrument], (batch) => {
-        const quote = batch.get(instrument)
-        if (!quote || !(quote.last > 0)) return
-        quotes.set(instrument, quote)
-        seq += 1
-        const print: RawPrint = {
-          id: `${instrument}:q${seq}`,
-          time: scope.clock.now(),
-          price: quote.last,
-          amount: SYNTHETIC_AMOUNT,
-          side: 'unknown',
-          bid: quote.last,
-          ask: quote.last,
-        }
-        onPrints([print])
-      })
+      return subscribe(
+        [instrument],
+        (batch) => {
+          const quote = batch.get(instrument)
+          if (!quote || !(quote.last > 0)) return
+          quotes.set(instrument, quote)
+          seq += 1
+          const now = scope.clock.now()
+          // A 股按数据源的时刻撮合：不是当天的、停牌的、没带时刻的只当最新价看（#2453）
+          const traded = quote.quoteTime !== undefined && dayOf(quote.quoteTime) === dayOf(now) && !quote.halted
+          const matched = ashareInstrument(instrument) === null || traded
+          const print: RawPrint = {
+            id: `${instrument}:q${seq}`,
+            time: ashareInstrument(instrument) === null ? now : (quote.quoteTime ?? now),
+            price: quote.last,
+            amount: SYNTHETIC_AMOUNT,
+            side: 'unknown',
+            bid: quote.last,
+            ask: quote.last,
+            ...(matched ? {} : { reference: true }),
+          }
+          onPrints([print])
+        },
+        onStatus,
+      )
     },
   }
 
@@ -129,5 +153,5 @@ export function createPaper(
     limits: limitsOf,
     auction,
   }
-  return { feed, rules }
+  return { feed, rules, feedDown: (instrument) => down.has(instrument) }
 }

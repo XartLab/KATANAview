@@ -570,6 +570,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const auctionQueue = createAuctionQueue({ archive, now: options.now })
   // A 股事件日历（events.ts）：东方财富 datacenter-web，跟龙虎榜同一个请求口。
   const events = createEvents(eastmoneyData, { url: endpoints.eastmoneyDatacenter, now: options.now })
+  // 第一次取要排队问十几次上游：服务起来就在后台取好，用户打开看板时已经有了（带 schedule 的正式服务才取，测试与模拟源不碰上游）。
+  if (options.schedule) events.warm()
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
   const dayBars = createDayBars({
     store: createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log }),
@@ -799,6 +801,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     id: ASHARE_SOURCE_ID,
     name: info.name,
     provides: ['directory', 'bars.daily', 'bars.minute', 'quotes', 'adjustFactors', 'depth5'],
+    exchangeTimed: true,
     // 「重新检测」（#2784）显示的限频：由上面各请求口的最小间隔推出（rpmOfGap）。K 线沪深先走腾讯（失败才用东方财富补，bars.ts），
     // 行情一次最多 QUOTE_BATCH 只（tencent.ts），复权因子走新浪，品种目录走通达信盘后包。
     limits: {
@@ -843,6 +846,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         return directory
       },
       subscribeQuotes: quotes.subscribe,
+      orderQuotes: quotes.subscribeTicks,
       factors: async (symbol) =>
         (await factors.query({ symbol })).rows.map((row) => ({ time: Number(row.date), factor: Number(row.factor) })),
     }),

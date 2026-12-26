@@ -1,4 +1,4 @@
 project: app
 kind: Fixed
-body: '**A strategy no longer starts with the wrong limits or without its drawdown line.** Starting the same name again is refused while the first start is still running, the limits you asked for are saved before the start and checked on every update, also after a lost connection or a restart: an instance running with looser limits is paused and cannot be resumed until they are set, and changing a cap waits for a new estimate before Start is available.'
+body: 'A-share paper orders no longer fill on quotes from an earlier day, quotes of suspended stocks, or quotes stamped before the order was placed. Matching now uses the exchange time of each quote'
 time: 2026-12-26T18:00:00.0000000+08:00

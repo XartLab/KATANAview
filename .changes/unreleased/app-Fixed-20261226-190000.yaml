@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Browser tests follow the new first screen.** The OKX trade-archive, order-planning and position-management journeys now open the default BTC perpetual from the empty chart, and the paper-trading journeys add the simulated market from the connections window, instead of looking for a "Connect simulated market" button that no longer shows once OKX public data connects on its own. (#3124)'
+time: 2026-12-26T19:00:00+08:00

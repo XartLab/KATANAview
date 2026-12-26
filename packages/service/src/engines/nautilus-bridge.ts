@@ -20,6 +20,7 @@ import {
   ENGINE_BRIDGE_VERSION,
   engineAckSchema,
   engineSnapshotSchema,
+  engineTrading,
   stopReason,
   type EngineAttachCatalog,
   type EngineCapField,
@@ -206,6 +207,37 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     null
 
   let lockStop: EngineView['lockStop']
+  // 整台停止的回执不带编号：同时发两条分不清回的是哪一条，所以一条有了结果才发下一条
+  let stopQueue: Promise<unknown> = Promise.resolve()
+  // 超时没等到、以后可能才来的停止回执有几份。回执按发出的次序来，所以下一条停止先把这些认给前面的；
+  // 超时后才来的，按次序认到最后那条停止头上
+  let lateStops = 0
+  let heldStop: { result: EngineStopResult; frame: number } | null = null
+  // 锁交易那条停止超时了、它自己的回执还没来：来了要改写 lockStop
+  let lateLock = false
+  // 收到过几帧快照、最近一条停止有结果时是第几帧：回执和之后的帧可能挤在同一刻到
+  let frames = 0
+  let settledAtFrame = 0
+  const sendStop = (reason?: string) => {
+    const sent = stopQueue.then(() => {
+      lateLock = false
+      return send(reason ? { type: 'stop', reason } : { type: 'stop' }, 'stop')
+    })
+    stopQueue = sent
+    return sent
+  }
+  /** 收到停止请求不等于停好了：看之后的快照。锁着的时候一直看，解锁以后实例恢复了也不改这一次的结论。 */
+  const checkStopped = (snapshot: EngineSnapshot) => {
+    if (!lockStop || !(orders ? orders.locked() : lockStop.stoppedAt === null)) return
+    const running = snapshot.instances.filter(engineTrading).map((item) => item.id)
+    if (snapshot.engine.state !== 'stopped' || running.length > 0) {
+      lockStop = { ...lockStop, running, stoppedAt: null }
+      return
+    }
+    // 亲眼看到停了，有没有回执都算引擎停了
+    const { message: _message, ...rest } = lockStop
+    lockStop = { ...rest, ok: true, running, stoppedAt: lockStop.stoppedAt ?? now() }
+  }
   // 引擎的下单意图交给网关（#1490）：入口接线时装上；被拒的留最近 50 条给运行中心看
   let orders: EngineOrderGateway | null = null
   let rejects: EngineOrderRejectRecord[] = []
@@ -361,6 +393,20 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   /** 这条连接上头一帧快照的时刻。 */
   let framesSince: number | null = null
   const settle = (result: CommandResult, key?: string) => {
+    if (key === undefined) {
+      lateStops = 0
+      heldStop = null
+    } else if (key === 'stop' && lateStops > 0) {
+      lateStops -= 1
+      if (waiting.some((item) => item.key === 'stop')) heldStop = { result, frame: frames }
+      else if (lateStops === 0 && lateLock && lockStop && lockStop.stoppedAt === null) {
+        lateLock = false
+        const { message: _message, ...rest } = lockStop
+        lockStop = { ...rest, ok: result.ok, ...(result.ok ? {} : { message: result.message }) }
+        publish(view)
+      }
+      return
+    }
     const late = [...lateAnswers].filter(([name]) => key === undefined || name === key)
     for (const [name, answer] of late) {
       lateAnswers.delete(name)
@@ -379,8 +425,11 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     /** 超时以后回执才到时办什么（启动和改限额用）。 */
     onLate?: (result: CommandResult) => void,
   ): Promise<CommandResult> => {
-    if (!socket.isOpen() || !socket.send(JSON.stringify(command)))
+    if (!socket.isOpen() || !socket.send(JSON.stringify(command))) {
+      // 没发出去：手里的快照都是之前的，不能拿来证明这一次停了
+      if (command.type === 'stop') settledAtFrame = frames
       return Promise.resolve({ ok: false, message: `not connected to the engine; the ${label} was not sent` })
+    }
     // 解锁的回执不带 id（回撤锁也是），只能按指令名对。
     const key =
       command.id === undefined || command.type === 'lock.release' ? command.type : `${command.type}|${command.id}`
@@ -389,18 +438,27 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         key,
         resolve: (result: CommandResult) => {
           clearTimeout(timer)
+          if (key === 'stop') {
+            settledAtFrame = frames
+            heldStop = null
+          }
           resolve(result)
         },
       }
       const timer = setTimeout(() => {
         waiting = waiting.filter((other) => other !== item)
+        const held = key === 'stop' ? heldStop : null
+        if (key === 'stop') lateStops += 1
         if (onLate) lateAnswers.set(key, onLate)
-        resolve({
+        item.resolve({
           ok: false,
           message: `no ${label} acknowledgement from the engine within ${Math.round(timeoutMs / 1000)} s`,
           unanswered: true,
         })
+        // 等的时候来过一份、分不清是哪一条的：不当成这一条的结果，但引擎还活着，那之后的快照算数
+        if (held) settledAtFrame = held.frame
       }, timeoutMs)
+      if (key === 'stop') heldStop = null
       waiting.push(item)
     })
   }
@@ -824,6 +882,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         // 事后守：算每个实例的回撤，碰线的记风控暂停并叫引擎暂停；记着风控暂停却又跑起来的（引擎重启过）再叫一次。
         const comparable = budgets.recognize(snapshot.data)
         const pauses = comparable ? budgets.observe(snapshot.data).pauses : []
+        frames += 1
+        checkStopped(snapshot.data)
         // 先叫停，再告诉别人：听的人（界面、台账、运行记录）慢了也挡不住这条指令。
         for (const { id, drawdown, line } of pauses) {
           options.log?.(`instance ${id} hit its drawdown line (${drawdown} >= ${line}); pausing it`)
@@ -875,7 +935,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     stop(reason) {
       // 原因只在有字时带（k-atana #220 的桥收 {"type":"stop","reason":"…"}，不带的记「panel stop (未填)」）。
       const trimmed = stopReason(reason)
-      return send(trimmed ? { type: 'stop', reason: trimmed } : { type: 'stop' }, 'stop')
+      return sendStop(trimmed)
     },
     instance(command, id, reason) {
       // 交易锁锁着时不恢复（ADR 0042 写指令那张表，#1494）：锁在服务里（0029），这道关也在服务里拦，不只靠界面把按钮灰掉。
@@ -977,19 +1037,26 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       publish(view)
       return result
     },
-    async tradeLocked() {
-      const trading = (view.snapshot?.instances ?? []).filter(
-        (item) => item.state === 'running' || item.state === 'entries_stopped' || item.state === 'unknown',
-      )
+    async tradeLocked(estopId) {
+      const trading = (view.snapshot?.instances ?? []).filter(engineTrading)
       lockStop = undefined
       publish(view)
       const [, stopped] = await Promise.all([
         Promise.allSettled(
           trading.map((item) => send({ type: 'instance.pause', id: item.id, reason: TRADE_LOCK_REASON }, 'pause')),
         ),
-        send({ type: 'stop', reason: TRADE_LOCK_REASON }, 'stop'),
+        sendStop(TRADE_LOCK_REASON),
       ])
-      lockStop = stopped.ok ? { at: now(), ok: true } : { at: now(), ok: false, message: stopped.message }
+      lateLock = lateStops > 0
+      lockStop = {
+        at: now(),
+        ok: stopped.ok,
+        ...(stopped.ok ? {} : { message: stopped.message }),
+        ...(estopId === undefined ? {} : { estopId }),
+        stoppedAt: null,
+        running: (view.snapshot?.instances ?? []).filter(engineTrading).map((item) => item.id),
+      }
+      if (view.snapshot && frames > settledAtFrame) checkStopped(view.snapshot)
       publish(view)
     },
     async setParams(id, params): Promise<EngineSetParamsResult> {

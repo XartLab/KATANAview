@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
 import type { Account, Order, Trade } from '@katanaview/ledger'
+import { WireError } from '@katanaview/market/wire/protocol'
 import { PERP, START, tradingEnv, type TradingEnv } from './test-env'
 
 let env: TradingEnv
@@ -41,6 +42,27 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
       code: 'locked',
     })
     expect(await env.client.close(account, PERP)).toMatchObject({ ok: true })
+  })
+
+  it('打板的确认发出后断线：不补发，回错误让人自己去看（#2453，同 #3123 的一次确认）', async () => {
+    const sent: string[] = []
+    let fail: (error: Error) => void = () => {}
+    env = await tradingEnv()
+    const { open } = env.wire.link
+    env.wire.link.open = (op, params, handlers) => {
+      if (op !== 'limitup.confirm') return open(op, params, handlers)
+      sent.push(op)
+      fail = (error) => handlers.error(error as never)
+      return { close() {} } as never
+    }
+    const answer = env.client.limitUp.confirm('p1', [{ draft: 'd1', version: 1 }])
+    await env.settle()
+    fail(new WireError('disconnected', '本机服务已断开'))
+    expect(await answer).toMatchObject({ ok: false })
+    env.wire.drop()
+    env.wire.connect()
+    await env.settle()
+    expect(sent).toEqual(['limitup.confirm'])
   })
 
   it('链路没连上：命令不发出去，回「未连接本机服务」，台账不变', async () => {

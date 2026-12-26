@@ -7,7 +7,7 @@ import { WireError } from '@katanaview/market/wire/protocol'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import { UpstreamError } from '../http.ts'
-import { parseFenbu, parseUlist } from './breadth.ts'
+import { parseFenbu, parseUlist, recountBreadth } from './breadth.ts'
 import { ashareAdapter } from './index.ts'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
@@ -108,6 +108,39 @@ describe('解析', () => {
   })
 })
 
+describe('存档重算', () => {
+  it('涨平跌家数按十一档重加；十一档不全的行不动', () => {
+    const table = {
+      dataset: 'cn.breadth',
+      asOf: 1,
+      availableAt: 1,
+      source: { provider: 'eastmoney', fallback: false as const },
+      rows: [
+        {
+          limitUp: 1,
+          upOver7: 1,
+          up5To7: 1,
+          up3To5: 1,
+          up0To3: 1,
+          flat: 7,
+          down0To3: 2,
+          down3To5: 2,
+          down5To7: 2,
+          downOver7: 2,
+          limitDown: 2,
+          rising: 99,
+          unchanged: 99,
+          falling: 99,
+        },
+        { rising: 99, unchanged: 99, falling: 99 },
+      ],
+    }
+    const { rows } = recountBreadth(table as never)
+    expect(rows[0]).toMatchObject({ rising: 5, unchanged: 7, falling: 10 })
+    expect(rows[1]).toEqual({ rising: 99, unchanged: 99, falling: 99 })
+  })
+})
+
 describe('取数', () => {
   it('涨跌分布只有最近一个交易日：往日是 source_unsupported，没到的是 not_ready，周末写了日期是 non_trading_day，09:25 前写了当天是 not_ready', async () => {
     const at = (time: number) => ashareAdapter({ now: () => time, fetch: undefined }).open(clock)
@@ -148,7 +181,7 @@ describe('取数', () => {
     })
   })
 
-  it('连接器打在假上游上：涨跌分布一行，十一档和三所家数各自原样', async () => {
+  it('连接器打在假上游上：涨跌分布一行，十一档与加出来的家数，成交额取自三个综指', async () => {
     fake = await startFakeAshare({ now: () => EVENING })
     const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
     const breadth = await source.query!('cn.breadth', {}, signal)
@@ -168,9 +201,10 @@ describe('取数', () => {
         down5To7: 15 + 14,
         downOver7: 13 + 12 + 11,
         limitDown: 10,
-        rising: 2850,
-        unchanged: 150,
-        falling: 2200,
+        // 家数是十一档加出来的（涨 297、平 21、跌 165），不用三个综指的成分只数（假上游给的 2850、150、2200）：同屏的分布柱与往日存档是同一个口径。
+        rising: 32 + 90 + 55 + 51 + 69,
+        unchanged: 21,
+        falling: 10 + 36 + 29 + 33 + 57,
         amount: 1_220_000_000_000,
       },
     ])
@@ -189,7 +223,7 @@ describe('取数', () => {
     expect(fenbu()).toHaveLength(1)
   })
 
-  it('三个综指的家数取不到：家数由分布加出来，成交额空着并写明不全；格式变了一样', async () => {
+  it('三个综指取不到：家数照样由分布加出来，只是成交额空着并写明不全；格式变了一样', async () => {
     fake = await startFakeAshare({ now: () => EVENING })
     const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
     fake.fail('emulist', 500)

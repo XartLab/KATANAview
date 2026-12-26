@@ -1,0 +1,104 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 顶栏的全局急停：按钮不随宽度消失，窄屏只收起旁边的字。浮层挂在顶栏下面，不挡顶栏。 */
+.kc-estop {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-left: 8px;
+}
+.kc-estop .k-hold {
+  height: 24px;
+  min-width: 0;
+  padding: 0 8px;
+  touch-action: none;
+}
+.kc-estop-toggle,
+.kc-estop-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-estop-toggle:hover,
+.kc-estop-close:hover {
+  color: var(--ink-100);
+}
+.kc-estop-toggle:focus-visible,
+.kc-estop-close:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.kc-estop-toggle[data-open-items] {
+  color: var(--signal-red);
+}
+.kc-estop-toggle svg,
+.kc-estop-close svg {
+  width: 14px;
+  height: 14px;
+}
+/* 顶栏有毛玻璃（backdrop-filter），自成一层，浮层会被下面的面板盖住：开着时把整条顶栏提起来，低于对话框与菜单（49、50）。 */
+.kc-topbar:has(.kc-estop-pop) {
+  position: relative;
+  z-index: 40;
+}
+.kc-estop-pop {
+  position: fixed;
+  top: calc(var(--rail-compact-h) + 4px);
+  right: 8px;
+  display: grid;
+  gap: 8px;
+  box-sizing: border-box;
+  width: min(600px, calc(100vw - 16px));
+  max-height: calc(100dvh - var(--rail-compact-h) - 48px);
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-overlay);
+  background: var(--bg-200);
+  box-shadow: var(--lift);
+}
+.kc-estop-pop .kc-estop-head,
+.kc-estop-how {
+  margin: 0;
+  padding-right: 32px;
+}
+.kc-estop-how {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-estop-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.kc-estop-caption {
+  margin-left: 8px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+@media (width < 1200px) {
+  .kc-estop-caption,
+  .kc-estop-toggle span {
+    display: none;
+  }
+}
+@media (width < 600px) {
+  .kc-estop {
+    margin-left: 0;
+  }
+  /* 锁上时顶栏只留锁的图标（红框还在），把地方让给急停；引擎停没停在急停结果里写着。 */
+  .kc-topbar .kc-trade-lock > span {
+    display: none;
+  }
+}

@@ -725,6 +725,88 @@ describe('交易锁', () => {
     expect(latest().lockStop).toMatchObject({ ok: true })
   })
 
+  it('回执 ok 不算停好：之后的快照里实例还在跑就不写停了，并列出是哪些；真停下的那一帧才算', async () => {
+    const { latest } = await setup()
+    // idle：回执说成功，状态没变（停机失败、实例仍是 running）
+    fake.ack = { mode: 'idle' }
+    await bridge!.tradeLocked('e1')
+    fake.push(bridgeFrame())
+    await until(() => latest().lockStop?.running.length === 1)
+    expect(latest().lockStop).toMatchObject({ ok: true, estopId: 'e1', stoppedAt: null, running: ['trend-btc'] })
+    // 实例停了、引擎自己还在跑：仍不算
+    const frame = bridgeFrame()
+    frame.instances = (frame.instances as object[]).map((item) => ({ ...item, state: 'paused' }))
+    fake.push(frame)
+    await until(() => latest().lockStop?.running.length === 0)
+    expect(latest().lockStop?.stoppedAt).toBeNull()
+    fake.push({ ...frame, engine: { ...(frame.engine as object), state: 'stopped' } })
+    await until(() => latest().lockStop?.stoppedAt != null)
+  })
+
+  it('连按两次：第二条停止等第一条有了结果才发，各记各的回执，第二条失败不会被第一条的成功盖掉', async () => {
+    const { views } = await setup()
+    fake.ack = { mode: 'silent' }
+    const first = bridge!.tradeLocked('e1')
+    const second = bridge!.tradeLocked('e2')
+    const stops = () => (fake.commands as { type: string }[]).filter((command) => command.type === 'stop').length
+    await until(() => stops() === 1)
+    const reply = (ok: boolean) => fake.send({ v: 2, type: 'ack', cmd: 'stop', ok, ...(ok ? {} : { message: 'no' }) })
+    const pauses = () => fake.send({ v: 2, type: 'ack', cmd: 'instance.pause', id: 'trend-btc', ok: true })
+    pauses()
+    reply(true)
+    await first
+    await until(() => stops() === 2)
+    reply(false)
+    await second
+    const seen = views.flatMap((view) => (view.lockStop ? [`${view.lockStop.estopId} ${view.lockStop.ok}`] : []))
+    expect([...new Set(seen)]).toEqual(['e1 true', 'e2 false'])
+  })
+
+  it('第一条超时、回执迟到：不算到第二条头上，第二条自己的失败留得住', async () => {
+    const { latest } = await setup({ stopTimeoutMs: 300 })
+    fake.ack = { mode: 'silent' }
+    await bridge!.tradeLocked('e1')
+    expect(latest().lockStop).toMatchObject({ estopId: 'e1', ok: false })
+    const second = bridge!.tradeLocked('e2')
+    await until(() => (fake.commands as { type: string }[]).filter((command) => command.type === 'stop').length === 2)
+    fake.send({ v: 2, type: 'ack', cmd: 'stop', ok: true })
+    fake.send({ v: 2, type: 'ack', cmd: 'stop', ok: false, message: 'cannot stop' })
+    await second
+    expect(latest().lockStop).toMatchObject({ estopId: 'e2', ok: false, message: 'cannot stop' })
+  })
+
+  it('第二条也超时：等待时只来了第一条的成功，不当成第二条的；第二条的失败晚到也认得回来', async () => {
+    const { latest } = await setup({ stopTimeoutMs: 200 })
+    fake.ack = { mode: 'silent' }
+    await bridge!.tradeLocked('e1')
+    const second = bridge!.tradeLocked('e2')
+    await until(() => (fake.commands as { type: string }[]).filter((command) => command.type === 'stop').length === 2)
+    fake.send({ v: 2, type: 'ack', cmd: 'stop', ok: true })
+    await second
+    expect(latest().lockStop).toMatchObject({ estopId: 'e2', ok: false, stoppedAt: null })
+    fake.send({ v: 2, type: 'ack', cmd: 'stop', ok: false, message: 'cannot stop' })
+    await until(() => latest().lockStop?.message === 'cannot stop')
+    expect(latest().lockStop).toMatchObject({ estopId: 'e2', ok: false })
+  })
+
+  it('停过一次后引擎断开，再急停：请求没发出去，旧快照不能证明这一次停了', async () => {
+    const { latest } = await setup()
+    await bridge!.tradeLocked('e1')
+    await until(() => latest().lockStop?.stoppedAt != null)
+    await fake.close()
+    await until(() => latest().link === 'connecting')
+    await bridge!.tradeLocked('e2')
+    expect(latest().lockStop).toMatchObject({ estopId: 'e2', ok: false, stoppedAt: null })
+    fake = await startFakeEngine()
+  })
+
+  it('回执和已停的快照挤在一起到：不用再等下一帧就认出已停', async () => {
+    const { latest } = await setup()
+    await bridge!.tradeLocked('e1')
+    await until(() => latest().snapshot?.engine.state === 'stopped')
+    expect(latest().lockStop).toMatchObject({ running: [], stoppedAt: expect.any(Number) })
+  })
+
   it('桥不在：不抛错', async () => {
     const { latest } = await setup()
     // 只读存档的用例不起假引擎
