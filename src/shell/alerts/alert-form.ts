@@ -93,28 +93,39 @@ export const roundPrice = (value: number, precision: number | null) =>
 export const DEFAULT_GAP = 0.005
 
 /**
- * 没填价格时的默认价：离开现价一点（下穿、低于放在下面，其余在上面）。等于现价的话，建好后价格在它附近一跳就响。
- * 按品种精度取整后若还等于现价，再挪一格，所以任何价位、任何精度都不会等于现价。
+ * 没填价格时的默认价：离开现价 0.5%（下穿、低于放在下面，其余在上面），落在最小跳动 tick 的整数倍上，至少隔一档。
+ * 等于现价的话，建好后价格在它附近一跳就响；不在档位上的价交易所不收。tick 没给就按精度的最后一位算；
+ * 精度也不知道时只按比例。放不下（往下会到 0 或更小）返回 0，界面上留空让人自己填。
  */
-export function defaultPrice(now: number, condition: AlertCondition, precision: number | null): number {
+export function defaultPrice(
+  now: number,
+  condition: AlertCondition,
+  precision: number | null,
+  tick: number | null = null,
+): number {
   const down = condition === 'below' || condition === 'less'
-  const moved = roundPrice(now * (down ? 1 - DEFAULT_GAP : 1 + DEFAULT_GAP), precision)
-  if (moved !== now || precision === null) return moved
-  const tick = 10 ** -precision
-  return roundPrice(now + (down ? -tick : tick), precision)
+  const step = tick !== null && tick > 0 ? tick : precision === null ? null : 10 ** -precision
+  if (step === null) return now * (down ? 1 - DEFAULT_GAP : 1 + DEFAULT_GAP)
+  const gap = Math.max(1, Math.ceil((now * DEFAULT_GAP) / step - 1e-9))
+  const at = now / step
+  const index = down ? Math.ceil(at - 1e-9) - gap : Math.floor(at + 1e-9) + gap
+  if (index <= 0) return 0
+  const digits = Math.max(precision ?? 0, Math.ceil(-Math.log10(step) - 1e-9), 0)
+  return Number((index * step).toFixed(digits))
 }
 
-/** 现在显示、要存的价格与条件：没给定、没改过的跟着现价（价格离现价一点，见 defaultPrice）。 */
+/** 现在显示、要存的价格与条件：没给定、没改过的跟着现价（价格离现价一点，见 defaultPrice）。tick 是品种的最小跳动。 */
 export function effectiveDraft(
   draft: AlertDraft,
   last: number | null,
   precision: number | null,
+  tick: number | null = null,
 ): { price: number; condition: AlertCondition } {
   const now = last === null ? null : roundPrice(last, precision)
   const price =
     draft.priceSet || now === null
       ? draft.price
-      : defaultPrice(now, draft.conditionSet ? draft.condition : 'above', precision)
+      : defaultPrice(now, draft.conditionSet ? draft.condition : 'above', precision, tick)
   return { price, condition: draft.conditionSet ? draft.condition : autoCondition(price, now) }
 }
 
@@ -175,8 +186,13 @@ export function chooseCondition(
 }
 
 /** 要存的条件：价位类用跟着现价的那个价与条件，通道类用下沿上沿，移动类用幅度与窗口。 */
-export function draftRule(draft: AlertDraft, last: number | null, precision: number | null): AlertRule {
-  const { price, condition } = effectiveDraft(draft, last, precision)
+export function draftRule(
+  draft: AlertDraft,
+  last: number | null,
+  precision: number | null,
+  tick: number | null = null,
+): AlertRule {
+  const { price, condition } = effectiveDraft(draft, last, precision, tick)
   switch (conditionKind(condition)) {
     case 'channel':
       return { condition, price: draft.price, upper: draft.upper, window: null }

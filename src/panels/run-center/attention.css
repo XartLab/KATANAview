@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* 「要处理」块与实例行里的持仓。窄栏约 300px：文字换行，按钮不缩。 */
 .kc-attention {
-  margin: 0 0 8px;
-  padding: 6px var(--inset-x);
+  margin: 0;
+  padding: 4px var(--inset-x);
   border: 1px solid var(--line-100);
   border-left: 2px solid var(--signal-amber);
   font-size: var(--text-caption-size);
@@ -41,9 +41,9 @@
 .kc-attention li {
   display: flex;
   gap: 8px;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  padding: 2px 0;
+  padding: 0;
 }
 /* 认领的每条仓是一段话，不是「文字 + 按钮」一行：照普通块排，不然窄窗口里「模拟盘 / 实盘」被挤成一字一行。 */
 ul.kc-claim-legs > li {
@@ -70,4 +70,20 @@ ul.kc-claim-legs strong {
 .kc-run-holding {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+/* 宽时标题放左边、事项放右边，省一行高；窄栏标题仍在上面。 */
+@container kc-run (min-width: 900px) {
+  .kc-attention:not(.is-unknown) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: start;
+  }
+  .kc-attention-title {
+    grid-row: 1;
+    margin: 0;
+  }
+  .kc-attention > :not(.kc-attention-title) {
+    grid-column: 2;
+  }
 }

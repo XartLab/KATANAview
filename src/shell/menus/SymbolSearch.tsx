@@ -471,6 +471,9 @@ export function SymbolSearch({
             <div className="kc-ss-list">
               <AssetList
                 directory={directory}
+                native={
+                  parsed.native ?? (parsed.pair && !parsed.ratio ? `${parsed.pair.base}_${parsed.pair.quote}` : null)
+                }
                 unavailable={
                   !cn && directory?.status === 'ready' && shown.category !== 'all' && !counts.has(shown.category)
                 }
@@ -720,6 +723,7 @@ const priceText = (value: number, precision: number) => formatPrice(value, { pre
 
 function AssetList({
   directory,
+  native,
   rows,
   unavailable,
   active,
@@ -734,6 +738,8 @@ function AssetList({
   onOtherMarkets,
 }: {
   directory: DirectoryState | null
+  /** 搜的是原生代码（BTC-USDT-SWAP）：目录里没有就明说，不退到别的品种。 */
+  native: string | null
   rows: AssetRow[]
   unavailable: boolean
   active: number
@@ -773,6 +779,12 @@ function AssetList({
       // 每个源的原因、重试和「去连接修」在窗口顶上那条横幅里（DirectoryFailures），这里只说结果。
       <PanelState title={t`品种目录没取到`}>
         <p>{t`已连的数据源都没取到，原因在上面。修好连接后点「重试」。`}</p>
+      </PanelState>
+    )
+  if (rows.length === 0 && native && directory.status === 'ready')
+    return (
+      <PanelState title={t`没有这个品种`}>
+        <p>{t({ message: '目录里没有这个原生代码：不会换成别的币或别的产品。' })}</p>
       </PanelState>
     )
   if (rows.length === 0 && unavailable)

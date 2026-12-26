@@ -18344,6 +18344,10 @@ msgstr "正在回放 {time}"
 msgid "正在回放 {time}，没有下单"
 msgstr "正在回放 {time}，没有下单"
 
+#: src/workspace/store.ts
+msgid "正在回放全部图表：先退出回放，再看这条提醒的图"
+msgstr "正在回放全部图表：先退出回放，再看这条提醒的图"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "正在念…"
@@ -19332,6 +19336,10 @@ msgstr "没有这个剧本；先 playbook.create"
 #: packages/ledger/src/actions.ts
 msgid "ledger.fail.unknownAction"
 msgstr "没有这个动作：{type}"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "没有这个品种"
+msgstr "没有这个品种"
 
 #: src/workspace/store.ts
 msgid "没有这个工作区"
@@ -21040,6 +21048,10 @@ msgstr "目前封住"
 #: src/analysis/adapters/NextSealView.tsx
 msgid "目前已再涨停"
 msgstr "目前已再涨停"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "目录里没有这个原生代码：不会换成别的币或别的产品。"
+msgstr "目录里没有这个原生代码：不会换成别的币或别的产品。"
 
 #: src/analysis/brief/book.ts
 msgid "目标交易日要在 {writtenOn} 之后"

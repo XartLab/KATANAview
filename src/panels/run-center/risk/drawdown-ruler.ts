@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EngineInstance, EngineSnapshot } from '@katanaview/market/wire/engine'
-import { compareDecimal, subtractDecimal, type EngineBudgetState } from '@katanaview/market/wire/engine-budget'
+import {
+  addDecimal,
+  compareDecimal,
+  drawdownReached,
+  isWatchedState,
+  multiplyDecimal,
+  subtractDecimal,
+  type EngineBudgetState,
+} from '@katanaview/market/wire/engine-budget'
 import { effectiveState, isAtVenue, isWorking, quoteCurrencyOf } from '../run-center-model'
 
 // 每个实例离回撤线还有多远。回撤和线都用引擎（实例锁）或本机服务（面板额度）给的数，这里不重算盈亏。
@@ -48,6 +56,8 @@ export type DrawdownRuler = {
   trippedBy: RulerLine['by'] | null
   /** 引擎报它真停住了。叫停的指令被拒、还没回时是 false：它还在交易。 */
   halted: boolean
+  /** 服务眼下看着它的回撤线、碰线就叫停（在交易的、状态不认识的）；别的状态下单不了。 */
+  watched: boolean
   /** 已碰线或量不出时，引擎的原话。 */
   why: string | null
   line: RulerLine | null
@@ -60,6 +70,8 @@ export type DrawdownRuler = {
   staleFor: number | null
   /** 带方向的净名义价值（计价币）；空仓是 0，算不出、价过期是 null。 */
   exposure: number | null
+  /** 同一个数的十进制精确值，滑杆假设用它算，不走浮点。 */
+  exposureExact: string | null
   /** 所有持仓一起涨跌百分之几会碰线；空仓、对冲平、算不出、碰不到都是 null。 */
   breachPct: number | null
   /** 只剩多头，价格跌到 0 也亏不到线。 */
@@ -101,6 +113,7 @@ function positionsOf(snapshot: EngineSnapshot, id: string, currency: string | nu
   const strategy = snapshot.strategies.find((item) => item.strategyId === id)
   let staleFor: number | null = null
   let exposure: number | null = 0
+  let exact: string | null = '0'
   let settle = currency
   const legs = snapshot.positions
     .filter((row) => row.strategyId === id && Number(row.quantity) !== 0)
@@ -110,17 +123,27 @@ function positionsOf(snapshot: EngineSnapshot, id: string, currency: string | nu
       settle ??= quote
       const multiplier = snapshot.instruments.find((item) => item.instrumentId === row.instrumentId)?.multiplier
       const size = multiplier === undefined ? NaN : Math.abs(Number(row.quantity)) * Number(multiplier)
+      const sizeExact = multiplier === undefined ? null : multiplyDecimal(row.quantity.replace(/^-/, ''), multiplier)
       // 老引擎不带价的时间，给的浮盈还是整个品种的合计：不知道就不算。
       const known = row.priceTs != null && row.avgPxOpen !== null && row.unrealizedPnl !== null && size > 0
       const value = known
         ? size * Number(row.avgPxOpen) + (long ? Number(row.unrealizedPnl) : -Number(row.unrealizedPnl))
         : null
+      const valueExact =
+        known && sizeExact !== null && row.avgPxOpen !== null && row.unrealizedPnl !== null
+          ? addDecimal(
+              multiplyDecimal(sizeExact, row.avgPxOpen),
+              long ? row.unrealizedPnl : subtractDecimal('0', row.unrealizedPnl),
+            )
+          : null
       const linear = quote !== null && quote !== 'USD' && quote === settle
       // 旧不旧只看价的时间：缺乘数算不出敞口时，价照样是旧的。
       const age = row.priceTs != null ? now - row.priceTs : 0
       const stale = age > PRICE_MAX_AGE_MS
       if (stale) staleFor = Math.max(staleFor ?? 0, age)
-      exposure = exposure === null || value === null || !linear || stale ? null : exposure + (long ? value : -value)
+      const ok = value !== null && valueExact !== null && linear && !stale
+      exposure = exposure === null || !ok ? null : exposure + (long ? value : -value)
+      exact = exact === null || !ok ? null : long ? addDecimal(exact, valueExact) : subtractDecimal(exact, valueExact)
       const sent = snapshot.orders.filter(
         (item) =>
           item.strategyId === id &&
@@ -145,7 +168,7 @@ function positionsOf(snapshot: EngineSnapshot, id: string, currency: string | nu
         stop: order ? { price: stopPrice, distancePct, confirmed: isAtVenue(order) } : null,
       }
     })
-  return { legs, exposure, staleFor }
+  return { legs, exposure, exact, staleFor }
 }
 
 function blindOf(
@@ -181,7 +204,11 @@ export function rulerOf(
     .filter((item) => item !== null)
     .sort((a, b) => compareDecimal(a.remaining, b.remaining))
   const hasLine = !!budget?.budget || unknownOf(budget) !== null || (row.drawdown?.stop ?? null) !== null
-  const tripped = !!row.drawdown?.tripped || !!budget?.riskPaused
+  // 已碰线只有这一个判断：引擎或面板记了碰线，或者回撤已经不小于线（不看有没有暂停记录）。
+  const tripped =
+    !!row.drawdown?.tripped ||
+    !!budget?.riskPaused ||
+    [line, other].some((item) => item && drawdownReached(item.used, item.stop))
   const state = tripped
     ? 'tripped'
     : line
@@ -191,7 +218,7 @@ export function rulerOf(
         : row.drawdown === undefined
           ? 'not-given'
           : 'no-line'
-  const { legs, exposure, staleFor } = positionsOf(snapshot, row.id, line?.currency ?? null, now)
+  const { legs, exposure, exact, staleFor } = positionsOf(snapshot, row.id, line?.currency ?? null, now)
   const blind = state === 'line' || state === 'unknown' ? blindOf(snapshot, row, budget, staleFor) : []
   const raw =
     state === 'line' && blind.length === 0 && line && exposure ? (-Number(line.remaining) / exposure) * 100 : null
@@ -201,6 +228,7 @@ export function rulerOf(
     id: row.id,
     state,
     trippedBy: row.drawdown?.tripped ? 'engine' : budget?.riskPaused ? 'panel' : null,
+    watched: isWatchedState(row.state),
     halted: ['paused', 'risk_paused', 'stopped'].includes(effectiveState(row, budget)),
     why: row.drawdown?.reason ?? null,
     line,
@@ -209,6 +237,7 @@ export function rulerOf(
     legs,
     staleFor,
     exposure,
+    exposureExact: exact,
     breachPct: unreachable ? null : raw,
     unreachable,
     unpriced: budget?.budget ? budget.unpriced : [],
@@ -238,12 +267,40 @@ export function drawdownRulers(
     )
 }
 
-/** 所有持仓一起涨跌 movePct（百分数）后的回撤；涨回高点以上算 0。 */
-export const usedAfter = ({ line, exposure }: DrawdownRuler, movePct: number): number =>
-  Math.max(0, Number(line?.used ?? 0) - ((exposure ?? 0) * movePct) / 100)
+/** 滑杆的涨跌幅写成十进制字符串（四位小数），好跟服务一样精确地算。 */
+const moveText = (movePct: number): string => movePct.toFixed(4)
+
+/** 所有持仓一起涨跌 movePct（百分数）后的回撤，十进制精确值；涨回高点以上算 0。没有精确敞口时按没动算。 */
+export function usedAfterText({ line, exposureExact }: DrawdownRuler, movePct: number): string {
+  const used = line?.used ?? '0'
+  if (exposureExact === null) return used
+  const delta = multiplyDecimal(multiplyDecimal(exposureExact, moveText(movePct)), '0.01')
+  const next = subtractDecimal(used, delta)
+  return next.startsWith('-') ? '0' : next
+}
+
+/** 同上，给画图用的浮点数。 */
+export const usedAfter = (row: DrawdownRuler, movePct: number): number => Number(usedAfterText(row, movePct))
+
+/** 假设涨跌后到线了没有：跟服务叫停实例用同一个判断。 */
+export const reachesAfter = (row: DrawdownRuler, movePct: number): boolean =>
+  !!row.line && drawdownReached(usedAfterText(row, movePct), row.line.stop)
 
 /** 回撤要到 used，所有持仓得一起涨跌百分之几；没有敞口是 null。多头最多跌 100%。 */
 export function moveFor({ line, exposure }: DrawdownRuler, used: number): number | null {
   if (!line || !exposure) return null
   return Math.max(-100, ((Number(line.used) - used) / exposure) * 100)
 }
+
+/** 所有持仓一起涨跌 movePct 后会碰线的实例（已碰线的不算，算不准的不猜）。 */
+export const hitsAt = (rulers: readonly DrawdownRuler[], movePct: number): string[] =>
+  rulers
+    .filter(
+      (row) =>
+        row.state === 'line' && row.blind.length === 0 && !!row.exposure && !!row.line && reachesAfter(row, movePct),
+    )
+    .map((row) => row.id)
+
+/** 碰了线、叫它暂停了，引擎还没停下：它仍可能下单。引擎自己锁了只许减仓的不算。 */
+export const runsPastLine = (row: DrawdownRuler): boolean =>
+  row.state === 'tripped' && row.trippedBy !== 'engine' && row.watched && !row.halted

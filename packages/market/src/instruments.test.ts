@@ -4,12 +4,14 @@ import { emptyFilter, formatSymbolRef, type CnSegment } from './catalog'
 import {
   contractSize,
   hasContractSize,
+  nativeCode,
   searchInstruments,
   tradesRoundTheClock,
   type Instrument,
   type Quote24h,
 } from './instruments'
 import { parseSymbolQuery } from './query'
+import okxDirectory from './fixtures/okx-directory.json'
 
 const inst = (code: string, base: string, quote: string, product: 'spot' | 'perp'): Instrument => ({
   ref: formatSymbolRef(code.replace('.P', ''), 'BINANCE', product),
@@ -285,5 +287,80 @@ describe('contractSize：每张合约折多少标的', () => {
     expect(contractSize({ ...perp, unitOfMeasureQty: 1 })).toBe(1)
     expect(hasContractSize({ ...perp, unitOfMeasureQty: 1 })).toBe(true)
     expect(hasContractSize({ ...perp, contractMultiplier: 1 })).toBe(true)
+  })
+})
+
+describe('交易所原生写法精确匹配（OKX 真实公开目录）', () => {
+  // 样本：OKX 公开接口 instruments 的现货与永续，过一遍适配器（toInstrument）留下的 [instId, 币, 计价币, 产品]，只有代码字段。
+  const rows = okxDirectory as unknown as [string, string, string, 'spot' | 'perp'][]
+  const dir: Instrument[] = rows.map(([, base, quote, product]) => ({
+    ...inst(base + quote + (product === 'perp' ? '.P' : ''), base, quote, product),
+    ref: formatSymbolRef(base + quote, 'OKX', product),
+    venue: 'OKX',
+  }))
+  const volume = new Map<string, Quote24h>()
+  const found = (text: string, list: Instrument[] = dir) =>
+    searchInstruments(list, volume, parseSymbolQuery(text), emptyFilter()).flatMap((row) =>
+      row.instruments.map((item) => item.instrument),
+    )
+
+  it('样本有 1833 条（1260 现货、573 永续），nativeCode 还原的就是 instId', () => {
+    expect(rows).toHaveLength(1833)
+    dir.forEach((item, index) => expect(nativeCode(item)).toBe(rows[index][0]))
+  })
+
+  it('每一条用自己的原生代码、BASE/QUOTE、BASE_QUOTE 搜：币和计价币都对，一条不漏', () => {
+    for (const [index, item] of dir.entries()) {
+      const [instId, base, quote] = rows[index]
+      expect(found(instId).map((x) => x.ref)).toEqual([item.ref])
+      expect(found(instId.toLowerCase()).map((x) => x.ref)).toEqual([item.ref])
+      for (const text of [`${base}/${quote}`, `${base}_${quote}`]) {
+        const got = found(text)
+        expect(got.map((x) => x.ref)).toContain(item.ref)
+        for (const x of got) expect([x.base, x.quote]).toEqual([base, quote])
+      }
+    }
+  })
+
+  it('审查原例：目录里没有的币对不退到别的币（XSPYUSDC、MERLUSDC），带 - 的显示没有这个品种', () => {
+    for (const text of ['PYUSD/USDC', 'PYUSD_USDC', 'RLUSD/USDC', 'RLUSD_USDC', 'PYUSD-USDC', 'ZZZZ-BTC']) {
+      expect(rows.some(([id]) => id === text.replace(/[/_]/, '-'))).toBe(false)
+      expect(found(text)).toEqual([])
+    }
+  })
+
+  it('ETH-BTC、BTC-TRY、BTC-AUD 这类非稳定币计价也认', () => {
+    for (const id of ['ETH-BTC', 'BTC-TRY', 'BTC-AUD']) {
+      if (!rows.some(([x]) => x === id)) continue
+      expect(found(id).map((x) => nativeCode(x))).toEqual([id])
+    }
+    expect(rows.some(([x]) => x === 'ETH-BTC')).toBe(true)
+  })
+
+  it('BTC-USDT 现货、BTC-USDT-SWAP 永续；/ 和 _ 在同一个币对里现货永续都给，永续成交额大排前面', () => {
+    expect(found('BTC-USDT').map((x) => x.ref)).toEqual(['BTCUSDT.OKX'])
+    expect(found('BTC-USDT-SWAP').map((x) => x.ref)).toEqual(['BTCUSDT-PERP.OKX'])
+    expect(found('BTC-USDT-270326')).toEqual([])
+    const quotes = new Map<string, Quote24h>([['BTCUSDT-PERP.OKX', { last: 1, changePercent: 0, quoteVolume: 9e9 }]])
+    for (const text of ['BTC/USDT', 'BTC_USDT'])
+      expect(
+        searchInstruments(dir, quotes, parseSymbolQuery(text), emptyFilter())[0].instruments.map(
+          (x) => x.instrument.ref,
+        ),
+      ).toEqual(['BTCUSDT-PERP.OKX', 'BTCUSDT.OKX'])
+  })
+
+  it('勾选的产品筛选跟 - 写法冲突：以写法为准', () => {
+    const only = { ...emptyFilter(), products: ['perp' as const] }
+    expect(
+      searchInstruments(dir, volume, parseSymbolQuery('BTC-USDT'), only).map((r) => r.instruments[0].instrument.ref),
+    ).toEqual(['BTCUSDT.OKX'])
+  })
+
+  it('外汇 EUR/USD：目录里有这个币对就给币对，没有才当比值（没有结果、界面画「比值」）', () => {
+    const eurusd: Instrument = { ...inst('EURUSD', 'EUR', 'USD', 'spot'), category: 'forex', venue: 'FOREX' }
+    expect(found('EUR/USD', [...dir, eurusd]).map((x) => x.code)).toEqual(['EURUSD'])
+    expect(found('EUR/USD')).toEqual([])
+    expect(parseSymbolQuery('BTC/ETH').ratio).toBe(true)
   })
 })
