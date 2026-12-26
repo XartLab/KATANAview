@@ -56,6 +56,7 @@ import {
 import { useEngineCurrent } from './AttentionList'
 import { DrawdownGate } from './DrawdownGate'
 import { EngineLocks } from './EngineLocks'
+import { DrawdownRulers } from './risk/DrawdownRulers'
 import { StaleSnapshot } from './StaleSnapshot'
 import { StopLeftovers, Unattended } from './StopLeftovers'
 import { unattended } from './leftovers-model'
@@ -147,6 +148,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         selected={selected}
         onSelect={pickInstance}
       />
+      <DrawdownRulers snapshot={snapshot} budgets={state.view?.budgets ?? {}} current={engineCurrent} now={now} />
       {(snapshot.instances.length > 0 || hasSelection) && <StrategyPane view={view} />}
     </>
   )
