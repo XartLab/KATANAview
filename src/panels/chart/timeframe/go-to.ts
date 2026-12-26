@@ -174,8 +174,13 @@ function flushFocus(id: string) {
   if (!focus || !chart || readySymbols.get(id) !== focus.symbol) return
   clearTimeout(focus.timer)
   focusing.delete(id)
+  // 只有一个时刻（提醒触发的那一刻）：停在包着它的那根，十字线落在上面，跟「转到日期」一样；一段才摆成区间。
   const window = focusWindow(focus.from, focus.to, chart.options().intervalMs)
-  void showCustomRange(id, window.from, window.to, focus.view()).then((result) => {
+  const shown =
+    focus.from === focus.to
+      ? goToTime(id, focus.from, focus.view())
+      : showCustomRange(id, window.from, window.to, focus.view())
+  void shown.then((result) => {
     if (!result.ok && result.message !== superseded()) setViewNote(id, result.message)
   })
 }

@@ -2444,6 +2444,29 @@ export function createConsoleController(
       const id = focusOrAddWidget(kind)
       return id === null ? fail(t`放不下：这个窗格的标签满了`) : { ok: true, id }
     },
+    /**
+     * 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种、摆到 at 那一刻。
+     * 先找已经看着这个品种的图，其次第一张图（换品种），都没有就开一张；用到的那张切到前面。结果的 id 是那张图。
+     */
+    showAlertOnChart: (symbol: string, at: number): ActionResult => {
+      const workspace = activeWorkspace(store.state.workspace)
+      const charts = workspace.layout.panes.flatMap((pane) =>
+        pane.widgets.flatMap((widget, index) => (widget.kind === 'chart' ? [{ pane, index, widget }] : [])),
+      )
+      const hit = charts.find((item) => item.widget.symbol === symbol) ?? charts[0]
+      let id: string | null
+      if (hit) {
+        update((current) => selectPaneWidget(current, workspace.id, hit.pane.id, hit.index))
+        id = hit.widget.id
+      } else id = focusOrAddWidget('chart')
+      if (id === null) return fail(t`放不下图表：这个窗格的标签满了`)
+      if (!hit || hit.widget.symbol !== symbol) {
+        const changed = panelAction(id, { type: 'symbol', symbol })
+        if (!changed.ok) return changed
+      }
+      const shown = panelAction(id, { type: 'showRange', symbol, from: at, to: at })
+      return shown.ok ? { ok: true, id } : shown
+    },
     // TradingView 图表右键选价（2026-12-22 核对）。价格只导入草稿，买卖方向和提交始终由用户决定。
     openOrderTicket: (chartId: string, quote: TicketPrice): ActionResult => {
       const source = findWidget(store.state.workspace, chartId)

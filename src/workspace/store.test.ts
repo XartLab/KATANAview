@@ -279,6 +279,37 @@ describe('控制台状态', () => {
     expect(after[0].config.settings.instrument).toBeUndefined()
   })
 
+  it('提醒响了「看图」：没有图就开一张、品种换成提醒的、摆到触发那一刻；已有看着这个品种的图就用它，不新开也不动别的图', () => {
+    const { controller, workspaceId } = setup()
+    const charts = () =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((pane) => pane.widgets)
+        .filter((widget) => widget.kind === 'chart')
+    const shown: Record<string, unknown[]> = {}
+    const watch = (id: string) => controller.link.subscribe(id, (message) => (shown[id] ??= []).push(message))
+    const at = Date.UTC(2026, 11, 27, 3, 30)
+    expect(charts()).toHaveLength(0)
+    expect(controller.showAlertOnChart('BTCUSDT.BINANCE', at)).toMatchObject({ ok: true })
+    expect(charts()).toHaveLength(1)
+    expect(charts()[0].symbol).toBe('BTCUSDT.BINANCE')
+    const [first] = charts()
+    // 再开一张看别的品种的图：提醒是 ETH 的，就用 ETH 那张，BTC 那张不动
+    const other = controller.addWidget(workspaceId, 'p1', 'chart')!
+    controller.panelAction(other, { type: 'symbol', symbol: 'ETHUSDT.BINANCE' })
+    watch(first.id)
+    watch(other)
+    expect(controller.showAlertOnChart('ETHUSDT.BINANCE', at)).toMatchObject({ ok: true, id: other })
+    expect(charts()).toHaveLength(2)
+    expect(charts().find((widget) => widget.id === first.id)!.symbol).toBe('BTCUSDT.BINANCE')
+    expect(shown[other]).toEqual([{ type: 'show', symbol: 'ETHUSDT.BINANCE', from: at, to: at }])
+    expect(shown[first.id]).toBeUndefined()
+    // 没有看这个品种的图：用第一张，换品种
+    expect(controller.showAlertOnChart('SOLUSDT.BINANCE', at)).toMatchObject({ ok: true })
+    expect(charts()).toHaveLength(2)
+    expect(charts().map((widget) => widget.symbol)).toContain('SOLUSDT.BINANCE')
+  })
+
   it('在一个面板旁边开新面板：切开它的格子放在右边，设置先过校验，跟着存档；不合法的设置不开', () => {
     const { storage, controller, workspaceId } = setup()
     const chat = controller.addWidget(workspaceId, 'p1', 'aliceSession')!

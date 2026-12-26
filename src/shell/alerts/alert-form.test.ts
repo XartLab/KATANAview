@@ -9,6 +9,7 @@ import {
   expiryOf,
   initialDraft,
   priceStep,
+  roundPrice,
   setExpiryOpen,
   DEFAULT_EXPIRY_MS,
 } from './alert-form'
@@ -40,14 +41,34 @@ describe('建提醒窗的表单', () => {
     expect(autoCondition(90, null)).toBe('above')
   })
 
-  it('新建没给价格：跟着现价走（现价晚到、换了都跟上），条件也跟着；用户改过就不再跟', () => {
+  it('新建没给价格：默认价在现价上方一点（现价晚到、换了都跟上），绝不等于现价，建好不会马上响；用户改过就不再跟', () => {
     const draft = initialDraft({ type: 'alert', symbol: 'X.SIM' }, null, UTC)
     expect(effectiveDraft(draft, null, 1)).toEqual({ price: 0, condition: 'above' })
-    expect(effectiveDraft(draft, 100.04, 1)).toEqual({ price: 100, condition: 'above' })
+    expect(effectiveDraft(draft, 100.04, 1)).toEqual({ price: 100.5, condition: 'above' })
     expect(effectiveDraft({ ...draft, price: 95, priceSet: true }, 100, 1)).toEqual({ price: 95, condition: 'below' })
     expect(
       effectiveDraft({ ...draft, price: 95, priceSet: true, condition: 'above', conditionSet: true }, 100, 1),
     ).toEqual({ price: 95, condition: 'above' })
+  })
+
+  it('默认价永远离开现价至少一格：价很小、精度很细、不知道精度都一样；选了下穿或低于就放在下方', () => {
+    const draft = initialDraft({ type: 'alert', symbol: 'X.SIM' }, null, UTC)
+    for (const [last, precision] of [
+      [100, 1],
+      [0.00001234, 8],
+      [3, 0],
+      [1234.5678, null],
+      [0.5, 1],
+    ] as const) {
+      const { price } = effectiveDraft(draft, last, precision)
+      expect(price).toBeGreaterThan(roundPrice(last, precision))
+    }
+    expect(effectiveDraft(draft, 3, 0).price).toBe(4)
+    const below = chooseCondition(draft, 'below', 100, 1)
+    expect(effectiveDraft(below, 100, 1)).toEqual({ price: 99.5, condition: 'below' })
+    expect(effectiveDraft(chooseCondition(draft, 'less', 3, 0), 3, 0).price).toBe(2)
+    const made = draftRule(draft, 100, 1)
+    expect(made.price).not.toBe(100)
   })
 
   it('右键给了价：价格不动，条件随现价（现价到了才知道在哪一边）；给了条件就用给的', () => {
@@ -113,10 +134,10 @@ describe('建提醒窗的表单', () => {
     expect(draftRule(up, 200, 1)).toEqual({ condition: 'up', price: 2, upper: null, window: 3_600_000 })
     expect(chooseCondition({ ...up, amount: 7 }, 'down', 200, 1).amount).toBe(7)
     expect(chooseCondition({ ...up, amount: 7 }, 'upPct', 200, 1).amount).toBe(1)
-    // 换回价位类：价格还跟着现价。
+    // 换回价位类：价格还跟着现价（在它上方一点）。
     expect(draftRule(chooseCondition(up, 'cross', 200, 1), 201, 1)).toEqual({
       condition: 'cross',
-      price: 201,
+      price: 202,
       upper: null,
       window: null,
     })

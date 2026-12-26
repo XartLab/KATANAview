@@ -108,11 +108,6 @@ msgid "在 Smart Tape 工具条的「提醒」里添加，这里统一开关。"
 msgstr "在 Smart Tape 工具条的「提醒」里添加，这里统一开关。"
 
 #: src/panels/alerts/AlertsBody.tsx
-msgctxt "tooltip"
-msgid "在联动的图上打开 {symbol}"
-msgstr "在联动的图上打开 {symbol}"
-
-#: src/panels/alerts/AlertsBody.tsx
 msgid "导出 CSV"
 msgstr "导出 CSV"
 
@@ -237,13 +232,13 @@ msgstr "清空记录"
 #. placeholder {0}: alert.symbol
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "tooltip"
-msgid "点一下在联动的图上打开 {0}，双击编辑"
-msgstr "点一下在联动的图上打开 {0}，双击编辑"
+msgid "点一下看图 {0}，双击编辑"
+msgstr "点一下看图 {0}，双击编辑"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "tooltip"
-msgid "点一下在联动的图上打开 {symbol}"
-msgstr "点一下在联动的图上打开 {symbol}"
+msgid "点一下看图 {symbol}"
+msgstr "点一下看图 {symbol}"
 
 #: src/panels/alerts/AlertsBody.tsx
 #: src/panels/alerts/spec.tsx
@@ -266,6 +261,15 @@ msgstr "由本机服务判断，页面关着也触发。"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "看全部"
 msgstr "看全部"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "看图"
+msgstr "看图"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "tooltip"
+msgid "看图 {symbol}"
+msgstr "看图 {symbol}"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "磁带"

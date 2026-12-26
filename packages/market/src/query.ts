@@ -116,12 +116,44 @@ const push = <T>(list: T[], value: T) => {
   if (!list.includes(value)) list.push(value)
 }
 
+/** 交易所原生写法的后缀 → 产品：OKX 的 -SWAP、-SPOT，带日期的交割合约 -250328。 */
+const NATIVE_PRODUCT: Record<string, ProductType> = {
+  SWAP: 'perp',
+  PERP: 'perp',
+  SPOT: 'spot',
+  FUTURES: 'future',
+  FUTURE: 'future',
+  OPTION: 'option',
+}
+const NATIVE_PAIR = /^([A-Za-z0-9]{1,15})[-_/]([A-Za-z]{2,6})(?:[-_](SWAP|PERP|SPOT|FUTURES?|OPTION|\d{6,8}))?$/i
+
+/**
+ * 把 BTC-USDT-SWAP（OKX）、BTC/USDT、BTC_USDT 拆成币、计价货币与产品；认不出（计价货币不在表里、两边都是三个字母的 EUR/USD 这类比值）返回 null。
+ */
+function nativePair(word: string): { base: string; quote: Quote; product: ProductType | null } | null {
+  const match = NATIVE_PAIR.exec(word)
+  if (!match) return null
+  const [, base, rawQuote, suffix] = match
+  const quote = rawQuote.toUpperCase()
+  if (!(QUOTES as readonly string[]).includes(quote)) return null
+  if (!suffix && word.includes('/') && /^[A-Za-z]{3}$/.test(base) && quote.length === 3) return null
+  const product = suffix ? (/^\d/.test(suffix) ? 'future' : NATIVE_PRODUCT[suffix.toUpperCase()]) : null
+  return { base, quote: quote as Quote, product }
+}
+
 export function parseSymbolQuery(input: string): ParsedQuery {
   const parsed: ParsedQuery = { text: '', products: [], venues: [], quote: null, classes: [], views: [], ratio: false }
   const rest: string[] = []
   // 允许把界面上显示的「A 股」连同中间空格一起粘贴进来。
   const normalized = input.trim().replace(/(^|\s)a\s+股(?=\s|$)/gi, '$1ashare')
   for (const word of normalized.split(/\s+/).filter(Boolean)) {
+    const native = nativePair(word)
+    if (native) {
+      parsed.quote = native.quote
+      if (native.product) push(parsed.products, native.product)
+      rest.push(native.base)
+      continue
+    }
     if (word.includes('/')) {
       parsed.ratio = true
       rest.push(word)

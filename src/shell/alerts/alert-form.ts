@@ -89,15 +89,32 @@ export function initialDraft(target: AlertTarget, editing: PriceAlert | null, zo
 export const roundPrice = (value: number, precision: number | null) =>
   precision === null ? value : Number(value.toFixed(precision))
 
-/** 现在显示、要存的价格与条件：没给定、没改过的跟着现价。 */
+/** 没填价格时离现价多远：0.5%。 */
+export const DEFAULT_GAP = 0.005
+
+/**
+ * 没填价格时的默认价：离开现价一点（下穿、低于放在下面，其余在上面）。等于现价的话，建好后价格在它附近一跳就响。
+ * 按品种精度取整后若还等于现价，再挪一格，所以任何价位、任何精度都不会等于现价。
+ */
+export function defaultPrice(now: number, condition: AlertCondition, precision: number | null): number {
+  const down = condition === 'below' || condition === 'less'
+  const moved = roundPrice(now * (down ? 1 - DEFAULT_GAP : 1 + DEFAULT_GAP), precision)
+  if (moved !== now || precision === null) return moved
+  const tick = 10 ** -precision
+  return roundPrice(now + (down ? -tick : tick), precision)
+}
+
+/** 现在显示、要存的价格与条件：没给定、没改过的跟着现价（价格离现价一点，见 defaultPrice）。 */
 export function effectiveDraft(
   draft: AlertDraft,
   last: number | null,
   precision: number | null,
 ): { price: number; condition: AlertCondition } {
-  // 现价也按精度取整再比：价格跟着现价时两边相等，是上穿。
   const now = last === null ? null : roundPrice(last, precision)
-  const price = draft.priceSet || now === null ? draft.price : now
+  const price =
+    draft.priceSet || now === null
+      ? draft.price
+      : defaultPrice(now, draft.conditionSet ? draft.condition : 'above', precision)
   return { price, condition: draft.conditionSet ? draft.condition : autoCondition(price, now) }
 }
 

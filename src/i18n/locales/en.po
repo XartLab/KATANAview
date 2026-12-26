@@ -14323,6 +14323,10 @@ msgstr "Fee \"{feeText}\" is not a number"
 msgid "手续费币种"
 msgstr "Fee currency"
 
+#: src/shell/alerts/AlertToasts.tsx
+msgid "打不开图"
+msgstr "Can't open the chart"
+
 #: src/shell/menus/QuickSearch.tsx
 msgid "打字搜画图工具、指标、命令、设置"
 msgstr "Type to search drawing tools, indicators, commands and settings"
@@ -15628,6 +15632,10 @@ msgstr "Cannot fit: this pane's tabs are full"
 #: src/workspace/store.ts
 msgid "放不下交易日志：这个窗格的标签满了"
 msgstr "Cannot fit the trading journal: this pane's tabs are full"
+
+#: src/workspace/store.ts
+msgid "放不下图表：这个窗格的标签满了"
+msgstr "No room for a chart: this pane has no free tab"
 
 #: src/shell/workspace/MyStuff.tsx
 msgid "放不回去：工作区满了，或已经有同一个"
@@ -21025,6 +21033,10 @@ msgstr "Day"
 #: src/analysis/ashare-tools.ts
 msgid "看哪一类"
 msgstr "Kind"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "看图"
+msgstr "Show chart"
 
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "看完整输入"
