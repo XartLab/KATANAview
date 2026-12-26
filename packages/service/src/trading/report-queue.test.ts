@@ -44,7 +44,9 @@ const idle = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 /** 交易所有的成交台账都有了，队列也空了。 */
 async function settle(okx: InlineOkx, s: InlineService) {
   const known = () => new Set([...s.records.orders.values()].map((order) => order.exchangeOrderId))
-  await until(() => okx.resting().every((order) => known().has(order.ordId)), '挂单都进台账')
+  // 自己下的止损台账里本来就有；读挂单的接口不含计划单，它的委托号推送没落盘就补不回来
+  const ours = (order: { ordType: string; clOrdId: string }) => order.ordType === 'stop' && order.clOrdId !== ''
+  await until(() => okx.resting().every((order) => ours(order) || known().has(order.ordId)), '挂单都进台账')
   await until(() => s.records.trades.size >= okx.fills(), `补齐 ${s.records.trades.size}/${okx.fills()}`)
   for (let turn = 0; turn < 6; turn += 1) await idle()
 }
