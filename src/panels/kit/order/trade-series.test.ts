@@ -523,6 +523,24 @@ describe('数据源自己存着逐笔', () => {
     expect(shown[1]).toEqual(whole(trades, RULE))
   })
 
+  it('别的柱：刚重启、新的一笔还没到时不逼数据源去取一整天，等存着的补上再整份重建', async () => {
+    const trades = tape(TODAY, NOW, 5_000)
+    const { feed, state, calls } = recordedFeed(trades, NOW + 1, 0)
+    let asked = 0
+    const coverage = feed.getTradeCoverage!
+    feed.getTradeCoverage = async (request) => {
+      if (++asked === 3) state.reached = TODAY
+      return coverage(request)
+    }
+    const events = await run(feed, 1)
+    const shown = events.filter((event) => event.type === 'bars').map((event) => event.bars)
+    expect(shown[0]).toEqual([])
+    expect(shown.at(-1)).toEqual(whole(trades, RULE))
+    expect(events.find((event) => event.type === 'coverage')!.coverage).toMatchObject({ from: null, filling: true })
+    expect(calls.length).toBeGreaterThan(0)
+    expect(asked).toBeGreaterThanOrEqual(3)
+  })
+
   it('这个品种没有在存：照原来的现取现建', async () => {
     const trades = tape(TODAY, NOW, 5_000)
     const { feed, calls } = fakeFeed(trades)

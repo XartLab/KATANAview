@@ -192,15 +192,18 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
     const { first, last } = sparkRange(now)
     if (queuedTrades) queuedTrades = queuedTrades.filter((trade) => trade.time >= first)
     report({ state: 'loading', message: undefined })
-    // 存着的逐笔还没补满这 15 分钟：先要有的那一段，更早的补上了再要（不逼着数据源当场去取）。
+    // 存着的逐笔还没补满这 15 分钟：先要有的那一段，更早的补上了再要（不逼着数据源当场去取，刚重启、一笔还没到时也是）。
     const covered = async () => {
       const found = await env.feed.getTradeCoverage!({ symbol: env.symbol, start: first, end: now, signal })
-      return found && found.from <= now && found.from > first ? found : null
+      return found && found.from > first ? found : null
     }
     const recent = async () => {
       const partial = env.feed.getTradeCoverage ? await covered() : null
       const start = partial ? cellAfter(partial.from) : first
-      const trades = await env.feed.getTrades!({ symbol: env.symbol, start, end: now, limit: TRADES_LIMIT, signal })
+      const trades =
+        start > now
+          ? []
+          : await env.feed.getTrades!({ symbol: env.symbol, start, end: now, limit: TRADES_LIMIT, signal })
       return { trades, start, filling: partial?.rest === 'filling' }
     }
     Promise.all([

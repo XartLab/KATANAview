@@ -370,6 +370,18 @@ describe('OKX 这类：没有历史订单簿、K 线不带主动买量，但数�
     painter.dispose()
   })
 
+  it('刚重启、新的一笔还没到：不逼数据源去取这 15 分钟，先出价格与订单簿，补上了再画', async () => {
+    const state = { reached: Infinity }
+    const { painter, statuses, asked } = recorded(state)
+    await vi.advanceTimersByTimeAsync(600)
+    expect(statuses.at(-1)).toMatchObject({ state: 'ready' })
+    expect(asked).toEqual([])
+    state.reached = NOW - 86_400_000 * 2
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(asked[0].start).toBe(sparkRange(NOW + 3_600).first)
+    painter.dispose()
+  })
+
   it('订单簿只给到千分之一：如实报够到多远，不写成 2.5%', async () => {
     const { painter, statuses } = recorded({ reached: 0 })
     await vi.advanceTimersByTimeAsync(600)

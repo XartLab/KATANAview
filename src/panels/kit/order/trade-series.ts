@@ -244,7 +244,7 @@ function openOnce(
       return { at, until, span, cancel, trades }
     }
     let width = WINDOW_START
-    let current: Window | null = open(from, width)
+    let current: Window | null = from > to ? null : open(from, width)
     let slice = env.clock()
     while (current) {
       // 流水线：等这一窗的时候下一窗已经在路上（服务生成、编码，和这边解码、建柱各占一头，不再轮流等）。
@@ -412,10 +412,13 @@ function openOnce(
     return true
   }
 
-  /** 存着的逐笔在 [from, to] 里补到哪儿了；数据源不存、这个品种没在存、末尾就没有的，都当不用等。 */
+  /**
+   * 存着的逐笔在 [from, to] 里补到哪儿了；数据源不存、这个品种没在存、末尾就没有又不会补的，都当不用等。
+   * from 可能比 to 还晚：一笔都还没有（刚重启），但会补上。
+   */
   const coverageOf = async (from: number, to: number): Promise<TradeCoverage | null> => {
     const found = await feed.getTradeCoverage?.({ symbol, start: from, end: to, signal })
-    return found && found.from <= to ? found : null
+    return found && (found.from <= to || found.rest === 'filling') ? found : null
   }
 
   void (async () => {
@@ -426,7 +429,7 @@ function openOnce(
       const covered = await coverageOf(start, end)
       if (covered && covered.from > start) {
         partial = covered
-        report(covered.from, covered)
+        report(covered.from > end ? null : covered.from, covered)
       }
       await load(today, 0, partial?.from ?? start, end, (trades) => {
         if (trades.length === 0) return
@@ -449,7 +452,7 @@ function openOnce(
       if (signal.aborted) return
       partial = await coverageOf(start, end).catch(() => partial)
       if (!partial || partial.from <= start) return again()
-      report(partial.from, partial)
+      report(partial.from > end ? null : partial.from, partial)
     }
     if (partial) {
       emit({ type: 'done' })
