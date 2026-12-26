@@ -163,6 +163,9 @@ describe('OKX 的逐份仓位与现货', () => {
     expect(orderLine({ ...limit, type: 'stop', outside: undefined, contracts: true }, { price: 1, qty: 2 })).toBe(
       '买 2 张 @ 50,000.0 止盈止损',
     )
+    expect(orderLine({ ...limit, type: 'stop', outside: undefined, takeProfit: '61000' }, { price: 1, qty: 2 })).toBe(
+      '买 2.00 @ 50,000.0 / 61,000.0 止盈止损',
+    )
     await runClose(execution, 'close', plan(legs))
     expect(sent).toMatchObject([
       [{ books: [{ seen: '3', orders: ['O1'] }] }, { books: [{ seen: '1', leg: 'net', mode: 'cross' }] }],

@@ -1344,6 +1344,7 @@ export function createTrading(options: TradingOptions): Trading {
       type: row.type,
       qty: canon(dec(row.qty).minus(row.filledQty)),
       price: row.price,
+      ...(row.takeProfit ? { takeProfit: row.takeProfit } : {}),
       ...(ours.some((order) => order.by !== 'external') ? {} : { outside: true as const }),
       ...(row.contracts ? { contracts: true as const } : {}),
     }

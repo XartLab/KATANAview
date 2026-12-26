@@ -218,7 +218,9 @@ export async function withPreview(execution: ExecutionClient, legs: readonly Clo
 export function orderLine(order: CloseOrder, places: { price: number | null; qty: number | null }): string {
   const size = order.contracts ? t`${order.qty} 张` : formatQty(order.qty, places.qty)
   const side = order.side === 'buy' ? t`买` : t`卖`
-  const price = order.price === null ? '' : ` @ ${formatAvgPrice(order.price, places.price)}`
+  const at = (price: string) => formatAvgPrice(price, places.price)
+  const other = order.takeProfit === undefined ? '' : ` / ${at(order.takeProfit)}`
+  const price = order.price === null ? '' : ` @ ${at(order.price)}${other}`
   const type = order.type === 'stop' ? t`止盈止损` : order.type === 'market' ? t`市价` : t`限价`
   return `${side} ${size}${price} ${type}${order.outside ? t`（不是在这里挂的）` : ''}`
 }

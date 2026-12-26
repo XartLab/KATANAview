@@ -79,6 +79,8 @@ export type CloseOrder = {
   qty: string
   /** 止盈止损是触发价。 */
   price: string | null
+  /** 止盈和止损是同一张单（二选一）时的止盈触发价，price 是止损的。 */
+  takeProfit?: string
   /** 不是在这里挂的。 */
   outside?: true
   contracts?: true

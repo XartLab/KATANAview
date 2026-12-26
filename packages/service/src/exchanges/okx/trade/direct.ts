@@ -103,6 +103,8 @@ export type DirectPending = DirectOrder & {
   leg: 'net' | 'long' | 'short'
   /** 等触发的止盈止损，正护着仓位：平掉以后才撤，平仓没成时保护还在。 */
   guards: boolean
+  /** 止盈止损是一张单时的止盈触发价；price 是止损的。 */
+  takeProfit?: string
   live: Live
 }
 export type DirectLook = {
@@ -594,6 +596,10 @@ export function createOkxDirect(options: {
     return result
   }
 
+  const takeProfitOf = (order: Live): { takeProfit?: string } => {
+    const { slTriggerPx, tpTriggerPx } = order.raw as OkxPendingAlgoRaw
+    return order.algo && present(slTriggerPx) && present(tpTriggerPx) ? { takeProfit: tpTriggerPx! } : {}
+  }
   const readPart = (part: DirectPart) =>
     part === 'orders' ? readPlain() : readAlgos(part as (typeof ALGO_PARTS)[number])
   async function lookNow(): Promise<DirectLook> {
@@ -621,6 +627,7 @@ export function createOkxDirect(options: {
         instId: order.raw.instId,
         leg: isLeg(order.raw.posSide) ? (order.raw.posSide as 'long' | 'short') : 'net',
         guards: order.stop && judge(order, live, held ?? []) !== 'open',
+        ...takeProfitOf(order),
         live: order,
       })),
       positions: held && held.map(describePosition(found)),
