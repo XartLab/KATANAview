@@ -171,6 +171,20 @@ test('backtest-start：填表时引擎几秒没回音，表单和勾选都留着
   expect(engine.commands).toContainEqual(expect.objectContaining({ type: 'instance.create', id: 'mine' }))
 })
 
+test('backtest-start：填表时引擎断线重连，第一帧到之前表单也留着', async ({ page, engine, rig: _rig }) => {
+  test.setTimeout(150_000)
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  const name = dialog.getByLabel('实例名', { exact: true })
+  await name.fill('mine')
+  const start = dialog.getByRole('button', { name: '启动', exact: true })
+  await expect(start).toBeEnabled()
+  engine.drop()
+  await expect(start).toBeDisabled()
+  await expect(start).toBeEnabled({ timeout: 15_000 })
+  await expect(name).toHaveValue('mine')
+})
+
 test('backtest-start：引擎恢复了，清单还没重新读到之前不能启动', async ({ page, engine, rig: _rig }) => {
   test.setTimeout(150_000)
   await startFromBacktest(page)

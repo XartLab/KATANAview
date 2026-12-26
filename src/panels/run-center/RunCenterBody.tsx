@@ -126,6 +126,10 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const attachOpen = attaching || !!research
   const [attachShown, setAttachShown] = useState(false)
   if (attachShown !== (attachOpen && (canAttach || attachShown))) setAttachShown(!attachShown)
+  // 断线重连后、第一帧到之前没有快照（#3162）：开着的启动窗口沿用上一帧认账户，不然会被卸掉、填好的丢了。
+  const [lastSnapshot, setLastSnapshot] = useState(snapshot)
+  if (snapshot && snapshot !== lastSnapshot) setLastSnapshot(snapshot)
+  const attachTo = snapshot ?? (attachShown ? lastSnapshot : null)
   const instances = snapshot && (
     <>
       <Unattended snapshot={snapshot} current={engineCurrent} />
@@ -364,13 +368,13 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
         <NoEngine store={store} off={idleKind === 'not-configured'} raw={light.raw} />
       )}
-      {snapshot && (canAttach || attachShown) && (
+      {attachTo && (canAttach || attachShown) && (
         <AttachStrategyForm
           key={JSON.stringify([
             state.view?.url,
-            snapshot.engine.node,
-            snapshot.engine.exec,
-            snapshot.account.accountId,
+            attachTo.engine.node,
+            attachTo.engine.exec,
+            attachTo.account.accountId,
           ])}
           open={attachOpen}
           blocked={
@@ -381,8 +385,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
                 : t`${researchBlock}，恢复后才能启动。填好的内容都留着。`
           }
           research={research}
-          guard={state.view?.accountGuards?.[snapshot.account.accountId ?? '']}
-          exec={snapshot.engine.exec}
+          guard={state.view?.accountGuards?.[attachTo.account.accountId ?? '']}
+          exec={attachTo.engine.exec}
           onCreated={created}
           onOpenChange={(open) => {
             setAttaching(open)
@@ -391,8 +395,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           store={store}
           // 单测里只渲染面板本身时 ctx 是空的
           symbol={ctx.instance?.symbol ?? null}
-          taken={snapshot.instances.map((item) => item.id)}
-          live={snapshot.engine.exec === 'okx-live' || snapshot.engine.exec === 'gateway'}
+          taken={attachTo.instances.map((item) => item.id)}
+          live={attachTo.engine.exec === 'okx-live' || attachTo.engine.exec === 'gateway'}
         />
       )}
       <ConsoleDialog
