@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import type { ReactNode } from 'react'
-import type { Account } from '@katanaview/ledger'
+import { useCallback, type ReactNode } from 'react'
+import type { Account, Ledger } from '@katanaview/ledger'
 import { Tag } from '@katana-ui/react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Button } from '../../ui/Button'
@@ -11,9 +11,12 @@ import type { PanelContext } from '../kit/types'
 import { AccountBadge } from '../ledger-tables/AccountBadge'
 import { LedgerFrame } from '../ledger-tables/LedgerFrame'
 import { NoAccounts } from '../ledger-tables/NoAccounts'
+import { useLedgerRead } from '../ledger-tables/use-ledger'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import { accountColumns } from './accounts-columns'
 import { AccountPanel } from './AccountPanel'
+import { FillCheckLine } from './FillCheckLine'
+import { latestCheck } from './fill-check'
 import { useAccountData } from './use-account-data'
 import '../../styles/ledger-accounts.css'
 
@@ -70,7 +73,13 @@ export function AccountsBody({
       <Button size="sm" onClick={() => showList(true)}>{t`账户表`}</Button>
     </>
   )
-  const warnings = list ? rows.filter((row) => row.hedge && !row.archived) : account?.venue?.hedge ? [account] : []
+  const accountId = account?.id
+  const check = useLedgerRead(
+    useCallback((ledger: Ledger) => (accountId ? latestCheck(ledger, accountId) : null), [accountId]),
+  )
+  // 核对那一行已经说了双向持仓不核对，就不再重复一行
+  const hedged = account?.venue?.hedge && !(details && check) ? [account] : []
+  const warnings = list ? rows.filter((row) => row.hedge && !row.archived) : hedged
   return (
     <LedgerFrame
       ctx={ctx}
@@ -104,6 +113,7 @@ export function AccountsBody({
       ) : (
         <div className="kc-account-panel">
           {!details && <div className="kc-account-switch">{controls}</div>}
+          {details && check && <FillCheckLine ctx={ctx} run={check} />}
           {!!account?.venue?.mismatch.length && (
             <p className="kc-lt-note is-warn" role="status">{t`持仓与交易所不符，以交易所为准`}</p>
           )}

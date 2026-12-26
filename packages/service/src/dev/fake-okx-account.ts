@@ -65,7 +65,16 @@ export type FakeAccount = {
   /** 成交（部分或全部）：更新委托、记一笔成交；默认推 orders 频道（带这一笔的成交字段）。 */
   fill(
     ordId: string,
-    fill: { tradeId: string; px: string; sz: string; execType?: 'T' | 'M' },
+    fill: {
+      tradeId: string
+      px: string
+      sz: string
+      execType?: 'T' | 'M'
+      /** 推送里的手续费，不给是 -0.1。 */
+      pushFee?: string
+      /** 成交接口（/trade/fills）里跟推送不一样的字段：错费、缺费这类场景用。 */
+      rest?: Partial<OkxFillRaw>
+    },
     options?: PushOptions,
   ): OkxFillRaw
   cancel(ordId: string, options?: PushOptions): void
@@ -134,6 +143,8 @@ export type FakeAccount = {
   refuse(path: string, on: boolean): void
   /** 服务端所有已知的成交（按 billId 升序），测试拿它当「该有的」标准答案。 */
   allFills(): readonly OkxFillRaw[]
+  /** 让 /trade/fills 跟真接口一样只给近 3 天（按 ts）；默认全给，因为这里的钟停在 2026-10。 */
+  limitFills(now: () => number): void
 }
 
 export type FakeAccountHooks = {
@@ -149,6 +160,8 @@ const same = (a: string, b: string) => {
   const right = Buffer.from(b)
   return left.length === right.length && timingSafeEqual(left, right)
 }
+
+const DAY_MS = 24 * 3600_000
 
 export function createFakeAccount(hooks: FakeAccountHooks) {
   let credentials = FAKE_CREDENTIALS
@@ -166,6 +179,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
   const positions = new Map<string, OkxPositionRaw>()
   const orders = new Map<string, OkxOrderRaw>()
   const fills: OkxFillRaw[] = []
+  let fillsNow: (() => number) | null = null
   let lastPrice = '60000'
   const writes: { path: string; body: unknown }[] = []
   const dropping = new Map<string, { process: boolean }>()
@@ -372,7 +386,9 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         return ok(
           [...fills]
             .reverse()
-            .filter((item) => Number(item.billId) < after)
+            .filter(
+              (item) => Number(item.billId) < after && Number(item.ts) >= (fillsNow ? fillsNow() - 3 * DAY_MS : 0),
+            )
             .slice(0, Math.min(Number(query.limit ?? 100), 100)),
         )
       }
@@ -799,6 +815,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         feeCcy: 'USDT',
         fee: '-0.1',
         ts: stamp,
+        ...input.rest,
       }
       fills.push(record)
       maybePush(
@@ -810,8 +827,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
             fillPx: input.px,
             fillSz: input.sz,
             fillTime: stamp,
-            fillFee: record.fee,
-            fillFeeCcy: record.feeCcy,
+            fillFee: input.pushFee ?? '-0.1',
+            fillFeeCcy: 'USDT',
             execType: record.execType,
           },
         ],
@@ -931,6 +948,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       }
     },
     allFills: () => fills,
+    limitFills: (now) => void (fillsNow = now),
     seedHolding(options) {
       const push = { push: options?.push ?? false }
       api.setPosition({ posId: 'P-SEED', instId: 'BTC-USDT-SWAP', pos: '3', avgPx: '60000' }, push)

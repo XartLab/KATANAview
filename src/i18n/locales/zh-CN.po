@@ -3743,6 +3743,11 @@ msgstr "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序�
 msgid "ledger.update.badFreed"
 msgstr "freed 是委托号的列表"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.badGaps"
+msgstr "gaps 要写没核全的原因和笔数，added 是非负整数"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "GDP"
 msgstr "GDP"
@@ -12324,6 +12329,11 @@ msgstr "差异的 {key} 要是字符串或 null"
 msgid "ledger.reconcile.badDiffKind"
 msgstr "差异的 kind 是 {list}"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.badDiffDetail"
+msgstr "差异里的成交、币种或原因不合法"
+
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "差额"
 msgstr "差额"
@@ -16630,6 +16640,11 @@ msgstr "有数的票"
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "有新版 {version}"
 msgstr "有新版 {version}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.gapsNeedIncomplete"
+msgstr "有没核全的原因时 status 是 incomplete"
 
 #: src/analysis/premarket-tools.ts
 msgid "有的指数上游不给报价时刻（写「—」），上游没有的指数也占一行、数是「—」。已收盘的市场写的是它收盘那一刻。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"

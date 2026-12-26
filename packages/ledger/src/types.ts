@@ -141,6 +141,15 @@ export type VenueMeta = {
   bit?: BitSnapshot
   /** 交易所的账户层级原值（OKX acctLv：'1' 是现货模式，不能下合约单）；没读到是没有这一项。可选字段、不升格式版本。 */
   level?: string
+  /** 成交已核全到哪一刻（epoch 毫秒）：只有读全并逐笔比过才往前推，断开、重启都不改它。没核全过是没有这一项。可选字段、不升格式版本。 */
+  checkedTo?: number
+  /**
+   * 第一次同步没读全时，期初仓位是推断在哪一刻的（epoch 毫秒）：这一刻和更早的成交已经算在期初里，不再入账。
+   * 0 是读全了，没有这条界线。可选字段、不升格式版本；没有这一项是以前同步的账户。
+   */
+  baseAt?: number
+  /** 从哪一刻开始管这个账户（epoch 毫秒）：第一次同步读成交的时刻，不管那次核没核全。可选字段、不升格式版本。 */
+  managedFrom?: number
 }
 
 /** 交易所账户的一个币种：权益、可用、冻结（这个币种自己的数量），以及折合美元的权益。 */
@@ -546,6 +555,47 @@ export type ReconcileDiff = {
   field: string | null
   ours: string | null
   theirs: string | null
+  /** 这笔成交是哪一笔（成交层的差异才有，值取交易所报的）。可选字段、不升格式版本。 */
+  trade?: ReconcileTrade
+  /** 手续费差异两边各自的币种；那一边没有手续费是 null。可选字段、不升格式版本。 */
+  currency?: { ours: string | null; theirs: string | null }
+  /** 缺的那笔台账为什么没收下（写入口的原话）。可选字段、不升格式版本。 */
+  reason?: Message
+}
+
+/** 差异指着的那笔成交。orderId 是交易所的委托号（台账没有这笔成交时靠它找到原委托）。 */
+export type ReconcileTrade = {
+  instrument: string
+  side: Side
+  qty: string
+  price: string
+  time: number
+  orderId: string | null
+  /** 交易所报的手续费（付出为负），零费是 null；没有这一项是交易所没给。下一次核对拿它再比。 */
+  fee?: { amount: string; currency: string } | null
+}
+
+/**
+ * 没核全的原因：truncated 翻页到上限还没读完；window 断开得比交易所给的时段还久；no_spec 缺合约规格换算不了；
+ * no_fee 交易所没给手续费；unreadable 成交缺关键字段读不出来；hedge 双向持仓模式的成交不进台账。
+ */
+export type ReconcileGapKind = 'truncated' | 'window' | 'no_spec' | 'no_fee' | 'unreadable' | 'hedge'
+export const RECONCILE_GAP_KINDS: readonly ReconcileGapKind[] = [
+  'truncated',
+  'window',
+  'no_spec',
+  'no_fee',
+  'unreadable',
+  'hedge',
+]
+/** 一个没核全的原因和它影响的成交笔数（说不出几笔是 0）。 */
+export type ReconcileGap = {
+  kind: ReconcileGapKind
+  count: number
+  instruments?: string[]
+  /** 这一段（毫秒）没核、以后也核不了：window 一定有；truncated 只有第一次连上时有（那段算在期初仓位里），没有就是下次接着读。 */
+  from?: number
+  to?: number
 }
 
 /** 对账记录（#429）：永久，「对过账」本身也要能查。 */
@@ -559,6 +609,10 @@ export type ReconcileRun = Meta & {
   /** 各类计数：我们这边几条、交易所那边几条、对上几条。 */
   counts: { ours: number; theirs: number; matched: number }
   diffs: ReconcileDiff[]
+  /** 没核全的原因（status 是 incomplete 时有）。可选字段、不升格式版本。 */
+  gaps?: ReconcileGap[]
+  /** 这一次补进台账的成交笔数。可选字段、不升格式版本。 */
+  added?: number
   /** 对账发生的时刻。 */
   at: number
   /** 调的交易所接口名。 */
