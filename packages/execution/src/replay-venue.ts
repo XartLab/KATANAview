@@ -279,50 +279,31 @@ export function createReplayVenue({
   }
 
   /**
-   * 只减仓的挂单成交前复核：按台账里这一刻的仓位（加上这一批里别的只减仓单已经占掉的、还没写进台账的量）算还能减多少，
-   * 数量压到这么多，剩下的不要了；一点也减不了就撤。没有这一步，挂着的只减仓单在仓位被别的单平掉之后会开出反向仓位。
+   * 只减仓的挂单成交前复核：按台账里这一刻的仓位（减去这一批里只减仓单已经平掉、还没写进台账的量）压数量，一点也减不了就撤。
+   * 几张只减仓单加起来比仓位大时都留着：没成交的那张不能把别的止损挤掉；同一笔里谁先成交谁占仓位，由 paperRoom 卡住。
    */
-  function reduceChecked(
-    accountId: string,
-    all: Slot[],
-    range: { low: Dec; high: Dec; mark?: Dec | null },
-    taken: Map<string, Dec>,
-    time: number,
-    touched: Set<Slot>,
-  ) {
-    const claimed = new Map(taken)
-    // 没到触发价的条件单还没进场：不占额度，也不因为别的只减仓单占满了就撤（OKX 的算法单触发后才变成委托）
-    const waits = ({ order }: Slot) => {
-      if ((order.type !== 'stop' && order.type !== 'stop_limit') || order.triggered) return false
-      const mark = order.triggerOn === 'mark' ? range.mark : null
-      return order.side === 'buy' ? (mark ?? range.high).lt(order.stop!) : (mark ?? range.low).gt(order.stop!)
-    }
-    // 触发了的条件单和市价单先占，挂着的限价单后占
-    const ranked = [...all].sort((a, b) => Number(a.order.type === 'limit') - Number(b.order.type === 'limit'))
-    const kept = ranked.filter((slot) => {
-      if (!slot.reduceOnly || !reduceRoom || waits(slot)) return true
+  function reduceChecked(accountId: string, all: Slot[], taken: Map<string, Dec>, time: number, touched: Set<Slot>) {
+    return all.filter((slot) => {
+      if (!slot.reduceOnly || !reduceRoom) return true
       const key = `${accountId}|${slot.instrument}|${slot.order.side}`
       const room = reduceRoom({ accountId, instrument: slot.instrument, side: slot.order.side })
       if (room === null) return true
-      const left = room.minus(claimed.get(key) ?? ZERO)
+      const left = room.minus(taken.get(key) ?? ZERO)
       if (left.lte(0)) {
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
         end(slot, 'canceled', time, '只减仓：已经没有可减的仓位')
         touched.add(slot)
         return false
       }
-      const want = remaining(slot.order)
-      if (want.gt(left)) {
+      if (remaining(slot.order).gt(left)) {
         slot.order.qty = slot.order.filled.plus(left)
         slot.capped = true
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
         slot.comment = `只减仓：仓位只剩 ${canon(left)}，数量压到 ${canon(slot.order.qty)}`
         touched.add(slot)
       }
-      claimed.set(key, (claimed.get(key) ?? ZERO).plus(remaining(slot.order)))
       return true
     })
-    return all.filter((slot) => kept.includes(slot))
   }
 
   /** 带 fillCheck 的委托在第一次撮合前补检保证金（下单时没价没法预检的市价单），不够就撤；返回留下的。 */
@@ -538,6 +519,22 @@ export function createReplayVenue({
     }
   }
 
+  /** 这一批撮合时的净仓（台账里的，加上这一批已经成交的）；在场的单都不看仓位时是 null。 */
+  function netFor(accountId: string, instrument: string, mine: Slot[], balances: Map<string, Dec>): Dec | null {
+    if (!mine.some((slot) => slot.paperExit || slot.reduceOnly)) return null
+    const known = balances.get(accountId)
+    if (known) return known
+    if (paper) return dec(paper.lookup.net(accountId, instrument))
+    const long = reduceRoom?.({ accountId, instrument, side: 'sell' }) ?? null
+    const short = reduceRoom?.({ accountId, instrument, side: 'buy' }) ?? null
+    return long === null || short === null ? null : long.minus(short)
+  }
+  const netAfter = (hits: EngineFill[], net: Dec): Dec =>
+    hits.reduce(
+      (held, hit) => (slots.get(hit.orderId)!.order.side === 'buy' ? held.plus(hit.qty) : held.minus(hit.qty)),
+      net,
+    )
+
   function shrinkPeers(hits: EngineFill[], touched: Set<Slot>) {
     for (const hit of hits) {
       const slot = slots.get(hit.orderId)!
@@ -578,16 +575,12 @@ export function createReplayVenue({
         const mine = reduceChecked(
           accountId,
           guarded(accountId, instrument, open, print.time, touched),
-          { low: print.price, high: print.price, mark: print.mark },
           taken,
           print.time,
           touched,
         )
         if (mine.length === 0) continue
-        const net =
-          paper && mine.some((slot) => slot.paperExit || slot.reduceOnly) && paper.rules.market(instrument) === 'crypto'
-            ? (balances.get(accountId) ?? dec(paper.lookup.net(accountId, instrument)))
-            : null
+        const net = netFor(accountId, instrument, mine, balances)
         const hits = matchPrint(
           mine.map((slot) => slot.order),
           print,
@@ -596,13 +589,7 @@ export function createReplayVenue({
         )
         record(accountId, instrument, hits, fills, touched, taken)
         if (net !== null) {
-          balances.set(
-            accountId,
-            hits.reduce(
-              (held, hit) => (slots.get(hit.orderId)!.order.side === 'buy' ? held.plus(hit.qty) : held.minus(hit.qty)),
-              net,
-            ),
-          )
+          balances.set(accountId, netAfter(hits, net))
           shrinkPeers(hits, touched)
         }
       }
@@ -619,6 +606,7 @@ export function createReplayVenue({
     const fills: VenueFill[] = []
     const touched = new Set<Slot>()
     const taken = new Map<string, Dec>()
+    const balances = new Map<string, Dec>()
     for (const raw of raws) {
       const bar = toBar(raw)
       tape.last = bar.close
@@ -629,19 +617,20 @@ export function createReplayVenue({
         const mine = reduceChecked(
           accountId,
           guarded(accountId, instrument, all, bar.time, touched),
-          bar,
           taken,
           bar.time,
           touched,
         )
         if (mine.length === 0) continue
+        const net = netFor(accountId, instrument, mine, balances)
         const hits = matchBar(
           mine.map((slot) => slot.order),
           bar,
           rules,
-          room,
+          net === null ? room : paperRoom(mine, net),
           rivals,
         )
+        if (net !== null) balances.set(accountId, netAfter(hits, net))
         record(accountId, instrument, hits, fills, touched, taken)
       }
       settleBrackets(bar.end - 1, touched)
@@ -854,7 +843,8 @@ export function createReplayVenue({
         endedAt: null,
         comment: undefined,
         fillCheck: order.fillCheck === true && !isAuctionTif(order.tif),
-        reduceOnly: order.reduceOnly === true && order.parentId === null,
+        // 随单的腿看入场单成交了多少，模拟盘的看 paperExit；其余的（回放里持仓保护的两张都算）按仓位复核
+        reduceOnly: order.reduceOnly === true && (order.parentId === null || (order.link === 'oco' && !row)),
         paperExit: !!row && (order.parentId !== null || exitLegOf(row)?.protection === true),
         capped: false,
         auction: auctionOf(order.tif, order.instrument, current.time, 0, current.time),
@@ -1004,7 +994,8 @@ export function createReplayVenue({
           comment: undefined,
           fillCheck: false,
           // 只减仓从下单意图接回（#3047 评审）：撮合前照旧按仓位复核，仓位没了就撤，不开反向仓位
-          reduceOnly: order.reduceOnly === true && order.parentId === null,
+          // 随单的腿看入场单成交了多少，模拟盘的看 paperExit；其余的（回放里持仓保护的两张都算）按仓位复核
+          reduceOnly: order.reduceOnly === true && (order.parentId === null || (order.link === 'oco' && !row)),
           paperExit: !!row && (order.parentId !== null || exitLegOf(row)?.protection === true),
           capped: false,
           auction: auctionOf(

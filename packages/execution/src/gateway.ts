@@ -2673,6 +2673,9 @@ export function createGateway(deps: GatewayDeps) {
     const guarded = order.side === 'sell' ? net : net.negated()
     if (guarded.gt(0)) return true
     const live = ordersOf(order.accountId).filter((item) => isLiveOrder(item) && item.instrument === order.instrument)
+    // 本机撮合（模拟盘、回放）成交当场就进台账，没有迟到的回报：没护着仓位的就是开仓、加仓的单
+    const source = accountOf(order.accountId)?.source
+    if (source === 'paper' || source === 'replay') return false
     // 自己带着止盈止损的是入场单
     if (live.some((item) => bracketEntryOf(item) === order.id)) return false
     // 方向和台账里的仓位相同：反方向的挂单要是已经成交、只是回报没到，仓位就翻过来了，这张正护着它
@@ -4077,9 +4080,7 @@ export function createGateway(deps: GatewayDeps) {
           ? order.intentId && intents.has(order.intentId)
             ? { reduceOnly: intents.get(order.intentId)!.request.reduceOnly }
             : { reduceOnlyKnown: false }
-          : link === null
-            ? { reduceOnly: true }
-            : {}),
+          : { reduceOnly: link !== 'bracket' }),
         // 集合竞价单（#3044）：顺延了几次、从哪一刻起算它等的下一次，都从委托的过程里读
         ...(isAuctionTif(order.tif)
           ? {
