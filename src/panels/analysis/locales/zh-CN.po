@@ -1166,6 +1166,10 @@ msgstr "换成新版面"
 msgid "换手"
 msgstr "换手"
 
+#: src/panels/analysis/spec.tsx
+msgid "换新版面前的布局"
+msgstr "换新版面前的布局"
+
 #: src/panels/analysis/recap-periods-text.ts
 msgid "探底回升"
 msgstr "探底回升"
@@ -1265,6 +1269,7 @@ msgstr "放大"
 msgid "放大「{name}」"
 msgstr "放大「{name}」"
 
+#: src/panels/analysis/ThemeStrip.tsx
 #: src/panels/analysis/TileInfo.tsx
 msgid "数据不全"
 msgstr "数据不全"
@@ -2017,6 +2022,10 @@ msgstr "这个网址嵌不了"
 #: src/panels/analysis/StockRail.tsx
 msgid "这只票的 K 线没取到"
 msgstr "这只票的 K 线没取到"
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "这天没有"
+msgstr "这天没有"
 
 #. placeholder {0}: count.total
 #: src/panels/analysis/theme-text.ts

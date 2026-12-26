@@ -91,11 +91,14 @@ describe('题材条', () => {
       plain(html(themesOf('', today, ready([]), none, { boards: [onDay(stored(provider), day)] })))
     expect(strip('tencent')).toContain('芯片 −2.20%')
     expect(strip('eastmoney')).toContain('芯片 +15.00% 2 只涨停票平均')
-    expect(strip('eastmoney')).toContain('数据不全：概念板块行情没取到：那天存的是东方财富的板块')
+    expect(strip('eastmoney')).toMatch(/数据不全$/)
+    expect(html(themesOf('', today, ready([]), none, { boards: [onDay(stored('eastmoney'), day)] }))).toContain(
+      'title="概念板块行情没取到：那天存的是东方财富的板块',
+    )
     expect(onDay(stored('tencent'), '2026-12-25')).toMatchObject({ status: 'failed', absent: true })
   })
 
-  it('哪张表缺几只、停在几点、没取到，直接写出来；都好就不占地方', () => {
+  it('哪张表缺几只、停在几点、没取到放在悬停和读屏里，条上只写「数据不全」；都好就不占地方', () => {
     const at = Date.parse('2026-12-25T06:30:00Z')
     const pools: BoardTable[] = [
       { ...(ready([]) as Extract<BoardTable, { status: 'ready' }>), incomplete: '80 of 86 stocks, upstream repeated' },
@@ -103,8 +106,11 @@ describe('题材条', () => {
       { status: 'failed', reason: '超时' },
       ready([]),
     ]
-    const out = plain(html(themesOf('', today, ready([]), none, { pools })))
-    expect(out).toContain('数据不全：涨停池缺 6 只；炸板池停在 14:30，之后没取到：上游 502；跌停池没取到：超时')
+    const out = html(themesOf('', today, ready([]), none, { pools }))
+    expect(plain(out)).toMatch(/数据不全$/)
+    expect(out).toContain(
+      'aria-label="数据不全：涨停池缺 6 只；炸板池停在 14:30，之后没取到：上游 502；跌停池没取到：超时',
+    )
     expect(plain(html(themesOf('', today)))).not.toContain('数据不全')
     const listed: BoardTable = {
       ...(ready([{ symbol: 'B' }]) as Extract<BoardTable, { status: 'ready' }>),

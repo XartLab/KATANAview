@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { BUILT_IN_BOARDS, boardText, layoutKey, parseBoard, syncPages, type Board } from './board'
-import { boardAge, freshBoard, keepBoard, upgradeBoard } from './board-upgrade'
+import { boardAge, freshBoard, keepBoard, updateBanner, upgradeBoard } from './board-upgrade'
 
 const latest = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
 /** 存下来再读回来：跟真的存着的看板走同一条路。 */
@@ -39,6 +39,21 @@ describe('存着的「盘前盘中盘后」跟不跟新版面（#3124）', () =>
     const kept = stored(keepBoard(mine))
     expect(boardAge(kept)).toBe('current')
     expect(layoutKey(kept)).toBe(layoutKey(mine))
+  })
+
+  it('换完能撤销，换页不影响；又改过布局、点过「知道了」、存的那份坏了就不能', () => {
+    const mine = stored(edited(older()))
+    const before = boardText(mine)
+    expect(updateBanner(mine, '')).toBe('offer')
+    const next = stored(upgradeBoard(mine))
+    expect(updateBanner(next, before)).toBe('done')
+    expect(layoutKey(parseBoard(before)!)).toBe(layoutKey(mine))
+    expect(updateBanner({ ...next, page: 1, tiles: next.pages![1].tiles }, before)).toBe('done')
+    expect(updateBanner(stored(edited(next)), before)).toBeNull()
+    expect(updateBanner(next, '')).toBeNull()
+    expect(updateBanner(next, '{')).toBeNull()
+    // 撤销放回去的又是改过的旧版：接着提示有新版面。
+    expect(updateBanner(parseBoard(before)!, '')).toBe('offer')
   })
 
   it('当前版上改的不提示；没有记版本又对不上任何发过的版面的当作改过', () => {

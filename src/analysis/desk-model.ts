@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
-import { sessionMinute } from './rps-card'
 import type { TableRow } from './table-rows'
 import { themesBySymbol } from './theme-focus'
 
 // 「盘前盘中盘后」三格新画法的数（#3124，样子照用户认可的样例）：今天看什么、昨天涨停的今天怎样、盘后报头。只归并，不取数。
 
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+/** 北京时间比 UTC 早 8 小时，没有夏令时。 */
+const BEIJING_MS = 8 * 3_600_000
 const text = (value: unknown): string => (typeof value === 'string' ? value : '')
 
 export type FocusStock = { code: string; name: string; streak: string }
@@ -83,13 +84,14 @@ export function prevTiers(rows: readonly TableRow[], reasons: readonly TableRow[
     }))
 }
 
-/** 盘后报头的五段：几点到几点（开盘起第几个交易分钟，含头不含尾）。 */
+const clockMinute = (hour: number, minute: number) => hour * 60 + minute
+/** 盘后报头的五段：北京时间当天第几分钟到第几分钟（含头不含尾）。照钟点分：11:30 是上午，13:00 是下午，按交易分钟数它俩是同一分钟。 */
 export const RECAP_SPANS = [
-  { key: 'auction', from: -Infinity, to: 0 },
-  { key: 'open', from: 0, to: 30 },
-  { key: 'morning', from: 30, to: 121 },
-  { key: 'afternoon', from: 121, to: 210 },
-  { key: 'close', from: 210, to: Infinity },
+  { key: 'auction', from: 0, to: clockMinute(9, 30) },
+  { key: 'open', from: clockMinute(9, 30), to: clockMinute(10, 0) },
+  { key: 'morning', from: clockMinute(10, 0), to: clockMinute(13, 0) },
+  { key: 'afternoon', from: clockMinute(13, 0), to: clockMinute(14, 30) },
+  { key: 'close', from: clockMinute(14, 30), to: Infinity },
 ] as const
 export type RecapSpan = {
   key: (typeof RECAP_SPANS)[number]['key']
@@ -104,8 +106,7 @@ export function recapSpans(reasons: readonly TableRow[], top: number): RecapSpan
     const rows = reasons.filter((row) => {
       const time = num(row.firstSealedAt)
       if (time === null) return false
-      // 9:25 集合竞价就封住的不在连续交易的分钟里。
-      const minute = sessionMinute(time) ?? -1
+      const minute = Math.floor((time + BEIJING_MS) / 60_000) % 1440
       return minute >= from && minute < to
     })
     const counts = new Map<string, number>()

@@ -96,6 +96,7 @@ const MarketPulseApi = {
         .object({
           rows: VALUE.describe('分好档的分布：取第一行'),
           buckets: BUCKETS.describe('从左到右的档，每档一个字段'),
+          pool: VALUE.optional(),
         })
         .strict()
         .optional()
@@ -264,6 +265,12 @@ function hoverCards(
   return cards
 }
 
+/** 表的第一行写的是哪一天；没写是 null。 */
+const dayOfTable = (table: unknown): string | null => {
+  const date = tableData(table).rows[0]?.date
+  return typeof date === 'string' ? date : null
+}
+
 /** 这几个件的实现；env 给联动（点成员、点小卡换联动组的品种）。 */
 export function createCnComponents(env: AnalysisEnv): ReactComponentImplementation[] {
   return [
@@ -305,10 +312,11 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
       })
       const buckets =
         rough &&
-        poolBuckets(rough, {
-          limitUp: valueOf(counts.limitUp, reason).value,
-          limitDown: valueOf(counts.limitDown, reason).value,
-        })
+        poolBuckets(
+          rough,
+          { limitUp: valueOf(counts.limitUp, reason).value, limitDown: valueOf(counts.limitDown, reason).value },
+          { buckets: dayOfTable(distribution?.rows), pool: dayOfTable(distribution?.pool) },
+        )
       return (
         <PulseView
           counts={{

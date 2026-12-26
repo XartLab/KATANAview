@@ -3,15 +3,27 @@ import { useLingui } from '@lingui/react/macro'
 import { Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
 import { EmphasisProvider } from '@katana-ui/react'
 import { useSelector } from '@tanstack/react-store'
-import { createElement, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  createElement,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { REGION_EMPHASIS, regionOf, type BoardAction, type BoardTile as Tile } from '../../analysis/board'
 import type { AnalysisDefinition } from '../../analysis/definition'
 import type { FetchSummary } from '../../analysis/fetching'
+import { pastDay } from '../../analysis/off-day'
 import { activeTool, BUILT_IN_TOOLS } from '../../analysis/tools'
 import { viewCandidates } from '../../analysis/view-switch'
 import { datasetName } from '../../connections/sources/dataset-names'
+import { now as clockNow } from '../../connections/clock'
 import { knownDataset } from '../../connections/sources/sources'
 import { renderProblem } from '../../i18n/problem'
+import { useNow } from '../../ui/use-now'
 import { FreshnessIndicator } from '../kit/market/FreshnessIndicator'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
@@ -30,7 +42,8 @@ import { boardToolName } from './board-tool-name'
 import { ViewSwitch } from './ViewSwitch'
 import { useViewSource } from '../kit/analysis-body/view-source'
 import { WebPageTile } from './WebPageTile'
-import { createTileAnswer, MAIN_TABLE, openAll } from './tile-answer'
+import { createTileAnswer, openAll } from './tile-answer'
+import { askSkipped, hasNothing, NOTHING_SKIPPED, shownTab, skipsOf, skipTool, unskip } from './tile-skip'
 import { preparingText } from '../../analysis/fetching'
 import { LOADING_TIMEOUT_MS, useTileStatus } from './tile-status'
 import { useTileTheme, type TileThemes } from './use-tile-theme'
@@ -65,13 +78,23 @@ export function BoardTile({
   const { t, i18n } = useLingui()
   const [raw, setRaw] = useState(false)
   const desk = themes !== undefined
-  // 默认的页签这天没有数（往日的盘中快照、没开着服务那天的竞价）时先看下一个有数的，人点过页签就听他的。只在这次会话里换，不改布局。
-  const [seen, setSeen] = useState<{ day: string; none: ReadonlySet<string>; touched: boolean }>(NOTHING_SEEN)
+  // 默认的页签这天没有数（往日的盘中快照、没开着服务那天的竞价）时先看下一个有数的（tile-skip.ts）。
+  const [stored, setSkips] = useState(NOTHING_SKIPPED)
   const day = String(ctx.settings.tradeDate ?? '')
-  const none = seen.day === day ? seen.none : NOTHING_SEEN.none
-  const next = tile.tools.findIndex((id) => !none.has(id))
-  const passed = desk && !edit && !seen.touched && tile.active === 0 && next > 0
-  const shown = passed ? next : tile.active
+  const skips = skipsOf(stored, day)
+  const { shown, passed } = shownTab(skips, tile.tools, tile.active, desk && !edit)
+  const past = usePastDay(desk ? day : '')
+  // 看最近一天时数会来（开盘前开着看板，9:30 以后才有封板盘口）：隔一会儿问一次，来了就回到前面的页签。往日的不会再来。
+  const recheck = useEffectEvent(async () => {
+    const back = await askSkipped(skips)
+    if (back.length > 0) setSkips((old) => unskip(skipsOf(old, day), back))
+  })
+  const waiting = passed && past === null
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setInterval(() => void recheck(), RECHECK_MS)
+    return () => clearInterval(timer)
+  }, [waiting])
   const tool = tile.tools[shown] ?? tile.tools[0]
   const region = regionOf(tile)
   const name = boardToolName(tool)
@@ -104,23 +127,29 @@ export function BoardTile({
   // 网页格的定义只有一句「只在看板里用」（给单放进分析组件面板的情形），在看板里不出。
   const note = useMemo(() => (custom ? '' : noteOf(active.definition)), [custom, active])
   // 取数状况（analysis/fetching.ts）：整格没数时按它分「取数中、超时、返回为空、报错」写原因，不读画出来的字或类名（#1801，用户 2026-11-12 定）。
-  const [fetch, setFetch] = useState<{ tool?: string; summary: FetchSummary | null; retry?: () => void }>({
-    summary: null,
-  })
+  const [fetch, setFetch] = useState<{ tool?: string; day?: string; summary: FetchSummary | null; retry?: () => void }>(
+    { summary: null },
+  )
   const onFetch = useCallback(
-    (summary: FetchSummary | null, retry: () => void) => setFetch({ tool, summary, retry }),
-    [tool],
+    (summary: FetchSummary | null, retry: () => void) => setFetch({ tool, day, summary, retry }),
+    [tool, day],
   )
   const status = useTileStatus(fetch.summary)
   const empty = !pending && !brief && !custom && !raw && status !== 'none' && status !== 'data'
   const preparing = status === 'preparing' ? (fetch.summary?.preparing ?? null) : null
+  // 不是取坏了，是本来就没有：不写「报错」，也不给「重试」。
+  const absent =
+    status === 'error' &&
+    (fetch.summary?.queries ?? []).every((query) => query.lastError === null || query.absent === true)
   const reason =
     status === 'timeout'
       ? t`超时：${LOADING_TIMEOUT_MS / 1000} 秒没有回应`
       : status === 'empty'
         ? t`返回为空`
         : status === 'error' && fetch.summary?.error
-          ? t`报错：${renderProblem(fetch.summary.error, i18n)}`
+          ? absent
+            ? renderProblem(fetch.summary.error, i18n)
+            : t`报错：${renderProblem(fetch.summary.error, i18n)}`
           : preparing
             ? t`取完自动显示`
             : ''
@@ -128,16 +157,16 @@ export function BoardTile({
   const root = useRef<HTMLElement>(null)
   const { linked, watchRows, shared, related, note: themeNote } = useTileTheme(tool, themes, root)
   // 右上角的一句结论（tile-answer.ts）：只有整屏联动的看板写。
-  const answer = useMemo(() => (desk ? createTileAnswer(tool) : null), [desk, tool])
+  // 换了日期重新算，不留上一个日期的表。
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
+  const answer = useMemo(() => (desk ? createTileAnswer(tool) : null), [desk, tool, day])
   const answerText = useSyncExternalStore(answer?.subscribe ?? NO_SUBSCRIBE, answer?.text ?? NO_ANSWER, NO_ANSWER)
   const blank = useSyncExternalStore(answer?.subscribe ?? NO_SUBSCRIBE, answer?.blank ?? NOT_BLANK, NOT_BLANK)
-  const queries = (fetch.tool === tool && fetch.summary?.queries) || []
-  const nothing =
-    blank ||
-    (queries.length > 0 && queries.every((query) => query.absent === true)) ||
-    queries.some((query) => query.absent === true && query.dataset === MAIN_TABLE[tool])
+  // 换了日期的头一次渲染手里还是上一个日期的取数状况：不算，不然会把那天没有数记到新日期头上。
+  const summary = fetch.tool === tool && fetch.day === day ? fetch.summary : null
   // 由取数结果推导的状态在渲染时调整（React 文档的写法）：每个工具只记一次，后面的都没有就停回第一个，让它自己写为什么没有。
-  if (desk && nothing && !none.has(tool)) setSeen({ day, none: new Set([...none, tool]), touched: seen.touched })
+  if (desk && !skips.none.has(tool) && hasNothing(tool, summary, blank))
+    setSkips(skipTool(skips, tool, summary?.queries ?? []))
   const watched = useMemo(() => openAll(watchRows, answer?.open), [watchRows, answer])
   const inner = useMemo<PanelContext>(
     () => ({
@@ -170,7 +199,7 @@ export function BoardTile({
   return (
     <section
       ref={root}
-      className={`kc-board-tile is-${region}${maximized ? ' is-max' : ''}${pending ? ' is-pending' : ''}${empty ? ` is-idle is-${status}` : ''}`}
+      className={`kc-board-tile is-${region}${maximized ? ' is-max' : ''}${pending ? ' is-pending' : ''}${empty ? ` is-idle is-${absent ? 'empty' : status}` : ''}`}
       aria-label={name}
       data-tile={tile.id}
     >
@@ -189,10 +218,12 @@ export function BoardTile({
                 type="button"
                 role="tab"
                 aria-selected={index === shown}
-                title={passed && none.has(id) ? t`${boardToolName(id)}：这天没有数，先看后面的` : boardToolName(id)}
-                className={`kc-board-tab${index === shown ? ' is-on' : ''}${passed && none.has(id) ? ' is-none' : ''}`}
+                title={
+                  passed && skips.none.has(id) ? t`${boardToolName(id)}：这天没有数，先看后面的` : boardToolName(id)
+                }
+                className={`kc-board-tab${index === shown ? ' is-on' : ''}${passed && skips.none.has(id) ? ' is-none' : ''}`}
                 onClick={() => {
-                  setSeen({ day, none, touched: true })
+                  setSkips({ ...skips, touched: true })
                   onAct({ type: 'activate', tile: tile.id, index })
                 }}
               >
@@ -292,7 +323,14 @@ export function BoardTile({
             ) : (
               <BoardFocusContext value={shared}>
                 <BoardRelatedContext value={related}>
-                  <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact watchRows={watched} />
+                  <AnalysisBody
+                    key={`${tool}|${past ?? ''}`}
+                    ctx={inner}
+                    onFetch={onFetch}
+                    compact
+                    watchRows={watched}
+                    pastDay={past}
+                  />
                 </BoardRelatedContext>
               </BoardFocusContext>
             )}
@@ -306,7 +344,9 @@ export function BoardTile({
               ? renderProblem(preparingText(preparing), i18n)
               : status === 'fetching'
                 ? t`取数中`
-                : t`未接到数据`}
+                : absent
+                  ? t`这天没有`
+                  : t`未接到数据`}
           </b>
           {preparing?.total ? (
             <progress value={preparing.done ?? 0} max={preparing.total} aria-label={t`首次准备的进度`} />
@@ -315,7 +355,7 @@ export function BoardTile({
           {datasets.length > 0 ? (
             <code>{datasets.map((id) => datasetName(i18n, id, knownDataset(id)?.spec.name)).join(' · ')}</code>
           ) : null}
-          {(status === 'timeout' || status === 'error') && fetch.retry ? (
+          {(status === 'timeout' || (status === 'error' && !absent)) && fetch.retry ? (
             <button type="button" className="kc-board-idle-retry" onClick={fetch.retry}>
               {t`重试`}
             </button>
@@ -326,7 +366,10 @@ export function BoardTile({
   )
 }
 
-const NOTHING_SEEN = { day: '', none: new Set<string>(), touched: false }
+/** 没有数的页签隔多久再问一次（毫秒）：竞价、封板盘口都是整分钟才变得有数的，问的是本机服务。 */
+const RECHECK_MS = 60_000
+/** 看的是哪个往日；过了 09:25、换了天跟着变。 */
+const usePastDay = (day: string): string | null => pastDay(day, useNow(60_000, clockNow))
 const NOT_BLANK = () => false
 const NO_SUBSCRIBE = () => () => {}
 const NO_ANSWER = () => null

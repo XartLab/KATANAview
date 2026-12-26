@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { BUILT_IN_BOARDS, layoutKey, type Board } from './board'
+import { BUILT_IN_BOARDS, layoutKey, parseBoard, type Board } from './board'
 
 // 存着的看板跟不跟新版面（#3124，用户 2026-12-26：点「看盘」切到的还是旧布局）。
 // 从模板新建的看板带着它来自哪一版（base，layoutKey）：版面跟那一版一模一样就是没改过，读出来直接换成新的；改过的不动，只提示有新版面。
@@ -56,6 +56,16 @@ export function upgradeBoard(board: Board): Board {
 export function keepBoard(board: Board): Board {
   const latest = builtIn(board)
   return latest?.base ? { ...board, base: latest.base } : board
+}
+
+/**
+ * 看板顶上写哪一句：offer 是「有新版面」，done 是「已换成新版面」、能撤销，null 是不写。before 是换之前的布局（面板设置 boardBefore）。
+ * 换完又改过布局就不能撤销了：放回去会把后来的改动一起丢掉。
+ */
+export function updateBanner(board: Board, before: string): 'offer' | 'done' | null {
+  const latest = builtIn(board)
+  if (before !== '' && latest && layoutKey(board) === latest.base && parseBoard(before)) return 'done'
+  return boardAge(board) === 'custom' ? 'offer' : null
 }
 
 /** 没改过的旧看板读出来就是新版面；别的原样返回。 */

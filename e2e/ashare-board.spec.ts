@@ -159,8 +159,9 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await tile(page, '热门板块').getByRole('tab', { name: '题材热点' }).click()
   await expect(firstCard.locator('[data-slot="theme-board"]')).toHaveText('2板')
   await tile(page, '题材热点').getByRole('tab', { name: '热门板块' }).click()
-  // 只有当天行情的格（市场宽度）不装成往日：照旧是当天的数，数据时间写着 9 月 30 日。
-  await expect(tile(page, '市场宽度').getByText(/^数据时间 2026-09-30 /)).toBeVisible()
+  // 市场宽度也按选的那天取：那天没存过就写没有，不拿 9 月 30 日的数顶。
+  await expect(tile(page, '市场宽度')).toContainText('2026-09-29 这一天没有存档')
+  await expect(tile(page, '市场宽度')).not.toContainText('数据时间 2026-09-30')
   // 看板头与格底都不写来源（#3124）：来源和长说明在格头的信息按钮里；模拟源的指数名、领涨股都是 A 股的中文名。
   await expect(board(page)).not.toContainText('来源 ·')
   await ladder.getByRole('button', { name: '「连板梯队」的说明' }).click()
@@ -754,4 +755,99 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await expect(rail).toBeVisible()
   await expect(rail).not.toContainText('这一栏盖住了右边的格子')
   expect(errors).toEqual([])
+})
+
+/** 工作区里存着的这张看板（JSON），和改它再刷新：照「以前建的、自己动过布局」的旧看板造一张。 */
+const WORKSPACE = 'katana.console.workspace.v1'
+const storedBoard = (page: Page) =>
+  page.evaluate((key) => {
+    const boards: string[] = []
+    JSON.parse(localStorage.getItem(key) ?? 'null', (name, value) => {
+      if (name === 'board' && typeof value === 'string' && value.includes('cn-review')) boards.push(value)
+      return value
+    })
+    const board = JSON.parse(boards[0]) as { base?: string; pages: { id: string; tiles: { id: string }[] }[] }
+    return { base: board.base, tiles: board.pages.flatMap((item) => item.tiles.map((tile) => tile.id)) }
+  }, WORKSPACE)
+
+// 换成新版面（#3124）：改过布局的旧看板点了才换，换完能撤销，刷新后也能；撤销放回的是原来的布局；换完又改过布局就不再给撤销。
+test('「盘前盘中盘后」改过的旧布局：键盘换成新版面，刷新后还能撤销回原来的，再改过就收起撤销', async ({ page }) => {
+  test.setTimeout(180_000)
+  await openBoard(page, '盘前盘中盘后')
+  await expect(tile(page, '收盘一览')).toBeVisible()
+  const latest = await storedBoard(page)
+  // 少了盘后第二格、来自更早一版的看板；只改一次，之后的刷新照存着的来。
+  await page.addInitScript((key) => {
+    if (sessionStorage.getItem('aged')) return
+    sessionStorage.setItem('aged', '1')
+    const raw = localStorage.getItem(key)
+    if (raw === null) return
+    const aged = JSON.parse(raw, (name, value) => {
+      if (name !== 'board' || typeof value !== 'string' || !value.includes('cn-review')) return value
+      const board = JSON.parse(value)
+      board.pages[2].tiles.splice(1, 1)
+      return JSON.stringify({ ...board, base: 'older' })
+    })
+    localStorage.setItem(key, JSON.stringify(aged))
+  }, WORKSPACE)
+  await page.reload()
+  const banner = board(page).locator('.kc-board-banner')
+  await expect(banner).toContainText('有新版面', { timeout: 40_000 })
+  const mine = await storedBoard(page)
+  expect(mine.tiles).toHaveLength(latest.tiles.length - 1)
+
+  await banner.getByRole('button', { name: '换成新版面' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(banner).toContainText('已换成新版面')
+  await expect(banner.getByRole('button', { name: '撤销' })).toBeFocused()
+  await expect.poll(() => storedBoard(page)).toEqual(latest)
+
+  await page.reload()
+  await expect(banner).toContainText('已换成新版面', { timeout: 40_000 })
+  await banner.getByRole('button', { name: '撤销' }).click()
+  await expect.poll(() => storedBoard(page)).toEqual(mine)
+  await expect(banner.getByRole('button', { name: '换成新版面' })).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(banner).toContainText('已换成新版面')
+  await page.getByRole('button', { name: '编辑布局' }).click()
+  await tile(page, '题材龙头')
+    .getByRole('button', { name: /^关掉页签/ })
+    .click()
+  await expect(banner).toHaveCount(0)
+})
+
+// 往日模式（#3124）：不带日期的数据集给的是最近一天的，选了往日就不画；默认的页签这天没有数先看下一个有数的，点过就听人的，换日期重来。
+test('「盘前盘中盘后」选了往日：别的日子的数不画，没有数的页签先跳过，点过不跳，换日期重来', async ({ page }) => {
+  test.setTimeout(180_000)
+  await openBoard(page, '盘前盘中盘后')
+  await pagesOf(page).getByRole('tab', { name: '盘中', exact: true }).click()
+  const seal = withTab(page, '封板盘口')
+  const tab = (name: string) => seal.getByRole('tab', { name })
+  await expect(tab('封板盘口')).toHaveAttribute('aria-selected', 'true')
+  await expect(tile(page, '盘中异动').getByText('模拟科创板').first()).toBeVisible({ timeout: 40_000 })
+
+  const pick = (date: string) => fillDateTime(page.locator('.kc-pane'), '交易日的日期', date)
+  await pick('2026-09-29')
+  await expect(tab('封板盘口')).toHaveAttribute('aria-selected', 'false', { timeout: 40_000 })
+  await expect(tab('封板盘口')).toHaveClass(/is-none/)
+  await withTab(page, '盘中异动').getByRole('tab', { name: '盘中异动' }).click()
+  await expect(tile(page, '盘中异动')).toContainText('只有 2026-09-30 的，没有 2026-09-29 的', { timeout: 40_000 })
+  await expect(tile(page, '盘中异动')).toContainText('这天没有')
+  await expect(tile(page, '盘中异动')).not.toContainText(/报错|秒后重试/)
+  await expect(tile(page, '盘中异动').getByText('模拟科创板')).toHaveCount(0)
+
+  // 人点了就停在他点的那个，写着没有也不跳走。
+  await tab('封板盘口').click()
+  await expect(tab('封板盘口')).toHaveAttribute('aria-selected', 'true')
+  await expect(tab('封板盘口')).not.toHaveClass(/is-none/)
+  // 换一天重来：又先看有数的。
+  await pick('2026-09-28')
+  await expect(tab('封板盘口')).toHaveAttribute('aria-selected', 'false', { timeout: 40_000 })
+
+  // 清掉日期：回到最近一天，焦点还在日期框里，封板盘口又有数了。
+  await page.getByRole('button', { name: '交易日回到最近一个' }).click()
+  await expect(page.getByRole('group', { name: '交易日的日期' }).getByRole('spinbutton').first()).toBeFocused()
+  await expect(tab('封板盘口')).toHaveAttribute('aria-selected', 'true', { timeout: 40_000 })
+  await expect(tile(page, '盘中异动').getByText('模拟科创板').first()).toBeVisible({ timeout: 40_000 })
 })

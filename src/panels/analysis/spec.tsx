@@ -99,6 +99,15 @@ export const analysisSpec: PanelSpec = {
     // 看板的布局（JSON，见 analysis/board.ts，#782）：有它这个面板就是一张网格、每格一份工具，tool / definition 不用。设置页里不列，
     // 在面板里直接改（编辑布局、组件库）。
     { key: 'board', label: msg`看板布局`, tab: 'view', type: 'text', default: '', maxLength: MAX_BOARD_CHARS },
+    // 换成新版面之前的布局（BoardUpdate.tsx）：存着刷新后也能撤销，点「知道了」才清。设置页里不列。
+    {
+      key: 'boardBefore',
+      label: msg`换新版面前的布局`,
+      tab: 'view',
+      type: 'text',
+      default: '',
+      maxLength: MAX_BOARD_CHARS,
+    },
     { key: 'sector', label: msg`板块`, tab: 'view', type: 'text', default: '', maxLength: 64, sync: 'sector' },
     { key: 'tradeDate', label: msg`交易日`, tab: 'view', type: 'text', default: '', maxLength: 10, sync: 'tradeDate' },
   ],

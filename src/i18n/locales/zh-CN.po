@@ -9632,6 +9632,10 @@ msgstr "只数"
 msgid "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 msgstr "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 
+#: src/analysis/off-day.ts
+msgid "只有 {have} 的，没有 {day} 的"
+msgstr "只有 {have} 的，没有 {day} 的"
+
 #: src/shell/connections/ConnectionForm.tsx
 msgid "只有一个时自动用它"
 msgstr "只有一个时自动用它"
@@ -9643,10 +9647,6 @@ msgstr "只有图表有快捷买卖"
 #: src/analysis/brief/book.ts
 msgid "只有已接受的稿能改"
 msgstr "只有已接受的稿能改"
-
-#: src/analysis/ashare-tools.ts
-msgid "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
-msgstr "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -11642,6 +11642,7 @@ msgstr "导航"
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
+#: src/analysis/adapters/ThemeLanesView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "封住"
 msgstr "封住"
@@ -11770,10 +11771,6 @@ msgstr "封涨停板"
 #: src/analysis/ashare-tools.ts
 msgid "封跌停板"
 msgstr "封跌停板"
-
-#: src/analysis/adapters/ThemeLanesView.tsx
-msgid "封过板"
-msgstr "封过板"
 
 #: src/workspace/pane/PaneFrame.tsx
 msgid "将图表、订单簿、时间和销售或任何其他面板添加到此区域。"
@@ -13442,6 +13439,10 @@ msgstr "往右是比大盘强，往上是还在变强：看板块在领涨、走
 #: src/analysis/adapters/SentimentView.tsx
 msgid "往日没有"
 msgstr "往日没有"
+
+#: src/analysis/ashare-tools.ts
+msgid "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+msgstr "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/adapters/SealBookView.tsx
 msgid "往日的盘口没有存，封板状态待定，往日补不回来。"
@@ -18330,7 +18331,6 @@ msgid "没卸载成：连不上本机服务"
 msgstr "没卸载成：连不上本机服务"
 
 #: src/analysis/adapters/BoardRelayView.tsx
-#: src/analysis/adapters/RecapHeadView.tsx
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "没取到"
 msgstr "没取到"
@@ -22201,6 +22201,7 @@ msgstr "行情明细"
 msgid "panel.analysis-tool.cn-quotes.title"
 msgstr "行情明细"
 
+#: src/analysis/adapters/RecapHeadView.tsx
 #: src/analysis/adapters/SentimentView.tsx
 msgid "行情没取到"
 msgstr "行情没取到"

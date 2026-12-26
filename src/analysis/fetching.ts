@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { datasetTimeZone } from '@katanaview/market/wire/cn/datasets'
+import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import type { FreshSource } from '../connections/sources/freshness'
 import { msg } from '@lingui/core/macro'
 import type { Problem } from '../i18n/problem'
@@ -75,6 +76,8 @@ export type FetchFreshness = FreshSource & {
   readonly dataset: string | null
   readonly origin?: FetchOrigin
   readonly absent?: boolean
+  /** 照同样的参数再问一次，不进登记表：看板隔一会儿问问「这天没有」的那张是不是有了（tile-skip.ts）。 */
+  readonly ask?: () => Promise<DatasetTable>
 }
 
 /**
@@ -86,6 +89,7 @@ export type FetchQuery = {
   readonly dataset: string
   /** 定时重取的周期（毫秒），只取一次的不给或 null：新鲜度按它分实时、延迟、停更。 */
   readonly periodMs?: number | null
+  readonly ask?: () => Promise<DatasetTable>
 }
 
 const IDLE: FetchSummary = {
@@ -161,6 +165,7 @@ export function createFetchRegistry(now: () => number = Date.now): FetchRegistry
           dataset: query?.dataset ?? null,
           source: entry.source,
           periodMs: query?.periodMs ?? null,
+          ...(query?.ask ? { ask: query.ask } : {}),
           lastSuccessAt: null,
           lastErrorAt: null,
           lastError: null,

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { MOOD_LACK } from '@katanaview/market/cn-pools-derived'
 import { describe, expect, it } from 'vite-plus/test'
-import { moodLack } from './mood-lack'
+import { unavailable } from './format'
+import { moodLack, tableLack } from './mood-lack'
 
 const table = (emotionScore: number | null, incomplete?: string) => ({
   dataset: 'cn.sentiment',
@@ -22,5 +23,12 @@ describe('情绪分为什么没有', () => {
       detail: '全市场行情没取到：超时',
     })
     expect(moodLack({ unavailable: '上游超时' })?.kind).toBe('failed')
+  })
+
+  it('整张表没有：还在取、那天没存过、没取到分开写', () => {
+    expect(tableLack(undefined)?.kind).toBe('loading')
+    expect(tableLack(unavailable('那天没存', undefined, true))?.kind).toBe('past')
+    expect(tableLack(unavailable('上游 502'))?.kind).toBe('failed')
+    expect(tableLack({ rows: [{ rising: 1 }] })).toBeNull()
   })
 })

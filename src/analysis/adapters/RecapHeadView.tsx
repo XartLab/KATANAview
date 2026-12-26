@@ -28,6 +28,7 @@ export function RecapHeadView({
   spans,
   reason,
   lack,
+  shareLack,
 }: {
   head: MarketHead
   /** 逐日的一列，最后一根是看的那天。 */
@@ -36,6 +37,8 @@ export function RecapHeadView({
   reason: ReactNode
   /** 没有情绪分是为什么。 */
   lack: MoodLack | null
+  /** 没有涨跌家数是为什么。 */
+  shareLack: MoodLack | null
 }) {
   const { t } = useLingui()
   const lackWord = useMoodLackWord()
@@ -75,7 +78,9 @@ export function RecapHeadView({
       <div className="kc-rh-card">
         <span>{t`上涨占比`}</span>
         <b>{share === null ? '—' : percent(share)}</b>
-        <small>{share === null ? t`没取到` : t`${rising} 涨 ${falling} 跌`}</small>
+        <small>
+          {share === null ? (shareLack ? lackWord(shareLack) : t`行情没取到`) : t`${rising} 涨 ${falling} 跌`}
+        </small>
       </div>
       <div className="kc-rh-card">
         <span>{t`两市成交`}</span>

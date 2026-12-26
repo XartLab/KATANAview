@@ -14,7 +14,7 @@ import { focusThemes, prevTiers, recapSeries, recapSpans } from './desk-model'
 import type { AnalysisEnv } from './functions'
 import { ladderDay } from './ladder-replay-model'
 import { marketHead } from './market-head-model'
-import { moodLack } from './mood-lack'
+import { moodLack, tableLack } from './mood-lack'
 import { tableData } from './table-rows'
 
 // 「盘前盘中盘后」看板照样例加的三个件（#3124）：DeskFocus 今天看什么、PrevSealed 昨天涨停的、RecapHead 盘后报头。
@@ -128,7 +128,14 @@ export function createDeskComponents(env: AnalysisEnv): ReactComponentImplementa
         }
       }, [indices, breadth, sentiment, history, intraday, reasons, date])
       const why = tableData(sentiment).reason ?? tableData(history).reason
-      return <RecapHeadView {...data} reason={why ? <ReasonText reason={why} /> : null} lack={moodLack(sentiment)} />
+      return (
+        <RecapHeadView
+          {...data}
+          reason={why ? <ReasonText reason={why} /> : null}
+          lack={moodLack(sentiment)}
+          shareLack={tableLack(breadth)}
+        />
+      )
     }),
   ]
 }

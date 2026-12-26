@@ -56,6 +56,7 @@ export function AnalysisBody({
   onFetch,
   compact,
   watchRows,
+  pastDay = null,
 }: {
   ctx: PanelContext
   /** 在看板的格子里：缺数据源时只写一行原因，不给按钮（看板顶上的横幅给入口）。 */
@@ -64,6 +65,8 @@ export function AnalysisBody({
   onFetch?: (summary: FetchSummary | null, retry: () => void) => void
   /** 看板数一格里几只票跟选中的题材有关（#3124，analysis/theme-link.ts）；要稳定，换了整块重建。 */
   watchRows?: AnalysisEnv['watchRows']
+  /** 看板看的是哪个往日（analysis/off-day.ts）；看最近一天是 null。 */
+  pastDay?: string | null
 }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
@@ -150,6 +153,7 @@ export function AnalysisBody({
       },
       dataset: (id) => datasetProvider(id, connections, choices),
       watchRows,
+      pastDay,
       // 行菜单的加自选与新建提醒（#2486）：都走宿主的唯一入口（自选的 watchlistAction、提醒对话框），不另开旁路。
       rowActions: {
         addToWatchlist: {
@@ -168,7 +172,7 @@ export function AnalysisBody({
         }),
     }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
-    [connections, choices, service, host, ctx.instance.id, listId, listName, watchRows],
+    [connections, choices, service, host, ctx.instance.id, listId, listName, watchRows, pastDay],
   )
   const saveParams = (params: Record<string, unknown>) => {
     dispatch.current({ type: 'set', key: 'params', value: JSON.stringify(params) })

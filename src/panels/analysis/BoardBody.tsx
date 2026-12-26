@@ -265,12 +265,12 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
             ) : null}
             <BoardUpdate
               board={board}
-              replaced={ui.replaced}
-              onChange={(next, replaced) => {
-                ctx.dispatch({ type: 'set', key: 'board', value: next })
-                setBoardUi(id, { replaced })
+              before={String(ctx.settings.boardBefore ?? '')}
+              onChange={({ board: next, before }) => {
+                // 先记换之前的：按一次工作区的撤销就回到换之前的布局。
+                ctx.dispatch({ type: 'set', key: 'boardBefore', value: before })
+                if (next !== undefined) ctx.dispatch({ type: 'set', key: 'board', value: next })
               }}
-              onDismiss={() => setBoardUi(id, { replaced: null })}
             />
             {themed ? <ThemeStrip themes={themes} onPick={pickTheme} /> : null}
             <div className={`kc-board-stage${pushed ? ' is-pushed' : ''}`}>

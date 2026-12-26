@@ -105,8 +105,9 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
         </span>
       )}
       {gaps !== '' && (
-        <span className="kc-theme-strip-gaps" role="status" title={gaps}>
-          {t`数据不全：${gaps}`}
+        // 只占四个字，缺哪张、缺几只放悬停和读屏：长句会把后面的题材挤成半个。
+        <span className="kc-theme-strip-gaps" role="status" title={gaps} aria-label={t`数据不全：${gaps}`}>
+          {t`数据不全`}
         </span>
       )}
       {name !== '' && (

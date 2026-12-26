@@ -37,6 +37,18 @@ describe('报头的数', () => {
     expect(head.sealRate.before).toBeCloseTo(70)
   })
 
+  it('涨跌家数用逐日那张里这一天的，跟「今昨对比」「每日数据汇总」是同一份；那天还没算出来才用涨跌分布的', () => {
+    const tables = {
+      indices: [],
+      breadth: [{ rising: 704, unchanged: 50, falling: 4631 }],
+      sentiment: [{ date: '2026-12-25' }],
+      intraday: [],
+    }
+    const own = { date: '2026-12-25', rising: 747, unchanged: 55, falling: 4846 }
+    expect(marketHead({ ...tables, history: [own] })).toMatchObject({ rising: 747, unchanged: 55, falling: 4846 })
+    for (const history of [[], [{ ...own, date: '2026-12-24' }], [{ ...own, rising: null }]])
+      expect(marketHead({ ...tables, history })).toMatchObject({ rising: 704, unchanged: 50, falling: 4631 })
+  })
   it('成交额跟昨天同一时刻比，两个指数都有的分钟才算', () => {
     expect(head.amountLine).toEqual({ today: [60, 120], before: [60, 100] })
     expect(head.amountChange).toBeCloseTo(20)

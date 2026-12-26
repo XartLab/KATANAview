@@ -69,6 +69,16 @@ describe('「盘前盘中盘后」照样例加的三格（#3124）', () => {
     expect(spans[1].themes).toEqual([{ name: '芯片', count: 2 }])
   })
 
+  it('每一段照钟点分，边界含头不含尾：11:30 是上午，13:00 是下午，14:30 是尾盘', () => {
+    const spanOf = (clock: string) =>
+      recapSpans([{ symbol: 'A', firstSealedAt: at(clock) }], 1).find((span) => span.count === 1)?.key
+    expect(
+      ['09:25:00', '09:30:00', '09:59:59', '10:00:00', '11:30:00', '13:00:00', '14:29:59', '14:30:00', '15:00:00'].map(
+        spanOf,
+      ),
+    ).toEqual(['auction', 'open', 'open', 'morning', 'morning', 'afternoon', 'afternoon', 'close', 'close'])
+  })
+
   it('近几天的小柱从早到晚，最后一根是看的那天；看往日时不带进后来的日子', () => {
     const history = [
       { date: '2026-12-26', limitUp: 99 },

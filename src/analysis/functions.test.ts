@@ -16,6 +16,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import type { DataSource } from '../connections/sources/sources'
 import { maxDrawdown, simpleReturns, volatility } from './calc'
 import { createFetchRegistry } from './fetching'
+import { isUnavailable, type Unavailable } from './format'
 import { createFunctions, type AnalysisEnv, type QueryResult } from './functions'
 import { createThemeCounter } from './theme-link'
 import { createRawLog, type RawRecorder } from './raw-log'
@@ -405,6 +406,31 @@ describe('query：按数据集取表（#442）', () => {
     expect(await absentOf('non_trading_day')).toBe(true)
     expect(await absentOf('not_ready')).toBe(false)
     expect(await absentOf('timeout')).toBe(false)
+  })
+
+  it('看板看往日、数据集却给了别的日子的：不画，算这天没有，也不写多少秒后重试（#3124）', async () => {
+    const answerOf = async (pastDay: string | null, params: Record<string, unknown> = {}) => {
+      const fetching = createFetchRegistry()
+      const cn = { ...spec, id: 'cn.changes', refresh: { kind: 'interval', seconds: 60 } } as DatasetSpec
+      const table = { ...(await querySimDataset(clock, spec.id, { count: 1 })), asOf: Date.parse('2026-12-25T07:00Z') }
+      const env: AnalysisEnv = {
+        source: () => null,
+        link: () => {},
+        fetching,
+        pastDay,
+        dataset: () => ({ source: 'service:sim', spec: cn, query: () => Promise.resolve(table) }),
+      }
+      const abort = new AbortController()
+      const out = run(byName(createFunctions(env), 'query'), { dataset: 'cn.changes', params }, abort.signal)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      const value = peekValue(out as Signal<QueryResult | Unavailable>)
+      abort.abort()
+      return isUnavailable(value) ? { ...value.unavailable.values, absent: value.absent } : value.rows.length
+    }
+    expect(await answerOf('2026-12-08')).toEqual({ have: '2026-12-25', day: '2026-12-08', absent: true })
+    expect(await answerOf('2026-12-08', { date: '2026-12-07' })).toMatchObject({ day: '2026-12-07', absent: true })
+    expect(await answerOf('2026-12-25')).toBe(1)
+    expect(await answerOf(null)).toBe(1)
   })
 
   it('建组件时那一遍立刻中止的求值不发请求', async () => {

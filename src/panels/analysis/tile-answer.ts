@@ -74,6 +74,9 @@ const BLANK: Readonly<Record<string, (tables: Tables) => boolean>> = {
   },
 }
 
+/** 取到的这几张表说的就是「这天没有」。 */
+export const isBlank = (tool: string, tables: Tables): boolean => BLANK[tool]?.(tables) ?? false
+
 /** 这一格少了哪张表就没得看：别的几张取到了也只是配料，那天没存这一张就算这天没有。 */
 export const MAIN_TABLE: Readonly<Record<string, string>> = {
   'cn-money-shift': 'cn.boardFlowTrail',
@@ -91,7 +94,7 @@ export type TileAnswer = {
 /** 一格一个：记着这一格各张表最新的行，算出那句话。工具没有要写的就是 null。 */
 export function createTileAnswer(tool: string): TileAnswer | null {
   const answer = ANSWERS[tool]
-  const empty = BLANK[tool]
+  const empty = BLANK[tool] !== undefined
   if (!answer && !empty) return null
   const tables = new Map<string, readonly DatasetRow[]>()
   const listeners = new Set<() => void>()
@@ -100,7 +103,7 @@ export function createTileAnswer(tool: string): TileAnswer | null {
   const settle = () =>
     queueMicrotask(() => {
       const next = answer?.(tables) ?? null
-      const none = empty?.(tables) ?? false
+      const none = isBlank(tool, tables)
       if (next === text && none === blank) return
       text = next
       blank = none

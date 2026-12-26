@@ -665,7 +665,7 @@ const breadthHistogram = (id: string, rows: unknown) => ({
  * 读数的取法与件的读数键照复盘吧看盘工作台首屏那一排（84x.cn/t/live-desk，2026-11-20 读），没有抄它的代码与文字。
  */
 const pulseComponent = (id: string, dated = false) => {
-  const market = dated ? query('cn.breadth', DATE) : query('cn.breadth')
+  const market = query('cn.breadth', DATE)
   const sentiment = sentimentOf(DATE)
   const pool = query('cn.limitUp', DATE)
   const sum = (column: string) => ({
@@ -738,6 +738,7 @@ const pulseComponent = (id: string, dated = false) => {
       : { unavailable: { mainNetInflow: t`没有主力净流入的来源，不补` } }),
     distribution: {
       rows: market,
+      pool: sentiment,
       buckets: [
         { label: t`跌停`, field: 'limitDown', tone: 'down' },
         { label: '<-7%', field: 'downOver7', tone: 'down' },
@@ -768,7 +769,7 @@ const sentimentComponent = (id: string) => ({
 function breadth(): AnalysisDefinition {
   const sentiment = {
     '@call': 'transform',
-    args: { input: sentimentOf(), steps: [{ calculate: levelText(), as: 'levelText' }] },
+    args: { input: sentimentOf(DATE), steps: [{ calculate: levelText(), as: 'levelText' }] },
   }
   const dimension = (id: string, label: string, column: string) => ({
     id,
@@ -788,7 +789,7 @@ function breadth(): AnalysisDefinition {
       {
         id: 'indices',
         component: 'Table',
-        rows: query('cn.indices'),
+        rows: query('cn.indices', DATE),
         link: 'symbol',
         columns: [
           { key: 'name', label: t`指数`, format: 'text', map: indexNames() },
@@ -815,7 +816,7 @@ function breadth(): AnalysisDefinition {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。`,
+        text: t`往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。`,
       },
     ],
   }
@@ -941,7 +942,7 @@ const cnIndices = (): AnalysisDefinition => ({
       id: 'root',
       component: 'Table',
       link: 'symbol',
-      rows: query('cn.indices'),
+      rows: query('cn.indices', DATE),
       columns: [
         { key: 'name', label: t`指数`, format: 'text', map: indexNames() },
         { key: 'last', label: t`最新`, format: 'price' },
@@ -1589,7 +1590,7 @@ const cnBoardRank = (): AnalysisDefinition => ({
       component: 'Table',
       link: 'name',
       linkAs: 'sector',
-      rows: query('cn.boards', { type: { '@path': '/params/type' } }),
+      rows: query('cn.boards', { ...DATE, type: { '@path': '/params/type' } }),
       limit: BOARD_ROWS.boards,
       columns: [
         { key: 'name', label: t`板块`, format: 'text' },
@@ -1610,7 +1611,7 @@ const boardMap = (title: string, type: 'industry' | 'concept'): AnalysisDefiniti
     {
       id: 'root',
       component: 'Treemap',
-      rows: query('cn.boards', { type }),
+      rows: query('cn.boards', { ...DATE, type }),
       nameField: 'name',
       sizes: [
         { label: t`市值`, field: 'marketCap' },
@@ -1652,7 +1653,7 @@ const cnFundFlow = (): AnalysisDefinition => ({
       id: 'list',
       component: 'Table',
       link: 'leaderSymbol',
-      rows: query('cn.fundFlow', { type: { '@path': '/params/type' } }),
+      rows: query('cn.fundFlow', { ...DATE, type: { '@path': '/params/type' } }),
       sortBy: 'netInflow',
       descending: true,
       columns: [
@@ -1857,7 +1858,7 @@ function breadthDistribution(): AnalysisDefinition {
     title: t`涨跌分布`,
     components: [
       { id: 'root', component: 'Column', gap: 'tight', children: ['dist', 'lines'] },
-      { ...breadthHistogram('dist', query('cn.breadth')), summary: [] },
+      { ...breadthHistogram('dist', query('cn.breadth', DATE)), summary: [] },
       ...cnIntraday().components.filter((item) => item.id === 'lines'),
     ],
   }
