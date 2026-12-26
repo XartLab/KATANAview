@@ -2,7 +2,7 @@
 
 // 永续资金费（#1105）：费率为正时多头付、空头收，金额 = 结算前的持仓 × 那一刻的价 × 费率。
 //  F1. 结算那一刻才成交的不算持有过；价取含那一刻的那根 K 线的开盘。
-//  F2. 历史没盖住的持仓不当 0：整次算「缺」，写从什么时候起缺。
+//  F2. 历史没盖住的持仓不当 0：整次算「缺」，写从什么时候起缺。平掉以后再缺的不相干：看拿到什么时候为止，不看行情到什么时候。
 
 /** 一期：结算时刻（毫秒）与费率（百分数，0.01 是 0.01%）。 */
 export type FundingRow = { time: number; rate: number }
@@ -27,9 +27,11 @@ export function fundingMeter(bars: readonly { time: number; open: number }[], { 
   /** 现在这段仓从什么时候拿起；上一期结算以来最早持着仓的时刻。空着是 null。 */
   let since: number | null = null
   let touched: number | null = null
+  /** 最后一次平光的时刻。 */
+  let left = 0
   let need: number | null = null
   const cover = (time: number) => {
-    if (touched !== null && time - last > gap) need ??= touched
+    if (touched !== null && (since === null ? left : time) - last > gap) need ??= touched
     last = time
     touched = since
   }
@@ -47,11 +49,13 @@ export function fundingMeter(bars: readonly { time: number; open: number }[], { 
     },
     /** qty 买正卖负。 */
     fill(trade: number, qty: number, time: number) {
-      const left = (held.get(trade) ?? 0) + qty
-      if (Math.abs(left) < Math.abs(qty) * 1e-9) held.delete(trade)
-      else held.set(trade, left)
-      if (held.size === 0) since = null
-      else {
+      const now = (held.get(trade) ?? 0) + qty
+      if (Math.abs(now) < Math.abs(qty) * 1e-9) held.delete(trade)
+      else held.set(trade, now)
+      if (held.size === 0) {
+        since = null
+        left = time
+      } else {
         since ??= time
         touched ??= time
       }
@@ -61,4 +65,46 @@ export function fundingMeter(bars: readonly { time: number; open: number }[], { 
       return need === null ? { kind: 'ok', charges } : { kind: 'missing', from: rows[0]?.time ?? null, need }
     },
   }
+}
+
+/** 历史盖不盖得住从头到尾整段，不看中间有没有持仓。 */
+export function fundingCovers(from: number, to: number, { rows, gap }: FundingSettings): boolean {
+  let last = Number.NEGATIVE_INFINITY
+  for (const { time } of rows) {
+    if (time > to) break
+    if (time > from && time - last > gap) return false
+    last = time
+  }
+  return last > Number.NEGATIVE_INFINITY && rows[0]!.time <= from && to - last <= gap
+}
+
+/** 几次仓位变动之间那几期的资金费：qty 买正卖负，时刻升序，加起来是 0。结算那一刻的变动照 F1 不算。 */
+export function chargesBetween(
+  bars: readonly { time: number; open: number }[],
+  rows: readonly FundingRow[],
+  trade: number,
+  changes: readonly { time: number; qty: number }[],
+): FundingCharge[] {
+  const first = changes[0]?.time ?? 0
+  const end = changes.at(-1)?.time ?? 0
+  const charges: FundingCharge[] = []
+  for (let next = upTo(rows, first); next < rows.length && rows[next]!.time <= end; next++) {
+    const { time, rate } = rows[next]!
+    const held = changes.reduce((sum, change) => (change.time < time ? sum + change.qty : sum), 0)
+    const bar = upTo(bars, time) - 1
+    if (held !== 0) charges.push({ bar, trade, amount: (-held * bars[bar]!.open * rate) / 100 })
+  }
+  return charges
+}
+
+/** 时刻不晚于 time 的有几个。 */
+function upTo(list: readonly { time: number }[], time: number): number {
+  let low = 0
+  let high = list.length
+  while (low < high) {
+    const middle = (low + high) >>> 1
+    if (list[middle]!.time <= time) low = middle + 1
+    else high = middle
+  }
+  return low
 }

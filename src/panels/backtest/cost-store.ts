@@ -76,10 +76,8 @@ export function updateCost(run: StrategyRun, change: Partial<CostEntry>) {
   for (const listener of listeners) listener()
 }
 
-/** 请求回来时图层可能已经换了品种或参数：晚到的结果不写，不然会把新的那份清掉。 */
-function finishCost(run: StrategyRun, change: Partial<CostEntry>) {
-  if (entries.get(run.key)?.configKey === configOf(run)) updateCost(run, change)
-}
+/** 图层还是这份策略：排着队或在路上的时候可能已经换了品种或参数，晚到的不写，不然会把新的那份清掉。 */
+const isCurrent = (run: StrategyRun) => entries.get(run.key)?.configKey === configOf(run)
 
 /**
  * OKX 永续普通用户（Lv1）的吃单费率，百分比。OKX 帮助中心「How are futures trading fees calculated on OKX?」
@@ -154,11 +152,13 @@ export async function rerunCosts(run: StrategyRun): Promise<void> {
   const { request } = run
   if (!request) return
   const { costs, rows, funding } = wantedCosts(run, costEntry(run))
+  updateCost(run, {})
   return reruns(run.key, settingsOf(run, costs.commission, costs.slippage, funding), async (signal) => {
+    if (!isCurrent(run)) return
     updateCost(run, { state: 'running' })
     const reply = await research.backtest(withFunding(withCosts(request, costs), rows), signal)
-    if (signal.aborted) return
-    finishCost(
+    if (signal.aborted || !isCurrent(run)) return
+    updateCost(
       run,
       reply.ok
         ? { state: 'idle', base: { run, request, costs, funding, result: reply.value } }
@@ -172,10 +172,12 @@ export async function searchBreakEven(run: StrategyRun): Promise<void> {
   const { request } = run
   if (!request) return
   const { rows, funding } = wantedCosts(run, costEntry(run))
+  updateCost(run, {})
   return searches(run.key, settingsOf(run, funding), async (signal) => {
-    updateCost(run, {})
+    if (!isCurrent(run)) return
     const reply = await research.breakEven(withFunding(request, rows), signal)
-    if (!signal.aborted) finishCost(run, { breakEven: { funding, value: reply.ok ? reply.value : 'failed' } })
+    if (!signal.aborted && isCurrent(run))
+      updateCost(run, { breakEven: { funding, value: reply.ok ? reply.value : 'failed' } })
   })
 }
 

@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dec } from '@katanaview/ledger'
 import { at } from './at.ts'
-import { fundingMeter } from './funding.ts'
-import type {
-  StrategyBar,
-  StrategyFill,
-  StrategyIntentInput,
-  StrategyResult,
-  StrategySettings,
-  StrategyTrade,
-} from './strategy-sim.ts'
+import { chargesBetween, fundingMeter, type FundingCharge } from './funding.ts'
+import type { StrategyBar, StrategyFill, StrategyResult, StrategySettings, StrategyTrade } from './strategy-sim.ts'
 
 // 同向调仓按净变化量算（#1105，决策记录 0065）。脚本接口只有进和平，动量策略调仓只能写成「全平再全开」，simulateStrategy 照做，
 // 两腿都收手续费和滑点；引擎按仓位差下单，只收差的那部分。这里在模拟成交之后改账，不动撮合：
@@ -17,7 +10,7 @@ import type {
 //  N2. 接起来的几笔并成一笔：从空仓进场到全部平掉才算一笔平仓；均价按实际买进、卖出的量算，数量是一共进场的量。
 //  N3. 反手、换了信号、止损止盈和到期出场不并；没有调仓时原样交回同一份结果。
 //  N4. A 股不做：有最低佣金、印花税和 T+1，差额成交不是这么算的。
-//  N6. 资金费按抵完以后的持仓重新结算一遍。
+//  N6. 资金费按抵完以后的持仓重新结算一遍：同一期付两回的不多收，平掉到补回来之间漏掉的补上。
 //  N7. 每根的权益只用到那一根为止的成交算。平仓成交了、补进场的还没轮到，那一根就是空着的，抵掉的钱等补进场成交了才加回来；
 //      不然后面的成交量会改前面的权益，样本外就漏进了样本内（决策记录 0065）。
 //  N5. 只改账，不重新决定数量：按权益百分比定数量的策略，数量仍是按多扣了成本的权益算出来的，会略小。
@@ -43,16 +36,21 @@ function overlap(...legs: readonly [StrategyFill[], StrategyFill[]]): Map<Strate
   return offset
 }
 
-/** N1：每笔的进场单是哪根收盘下的，以及它是不是接着前一笔的调仓。 */
-export function rebalances({ trades }: StrategyResult, intents: readonly StrategyIntentInput[]) {
-  // 每笔的进场单是哪根 K 线收盘下的：成交前最近的那个进场信号。量不够时，成交会比下单晚好几根。
-  const entered = intents.filter((intent) => intent.kind === 'entry')
-  let seen = 0
-  const orderedAt = trades.map((trade) => {
-    let bar = Number.POSITIVE_INFINITY
-    while (seen < entered.length && at(entered, seen).bar < trade.entryBar) bar = at(entered, seen++).bar
-    return bar
-  })
+/**
+ * split：只看这根以前的，给样本内用（决策记录 0065）。补进场到了 split 才成交的，在它前面看就是已经平掉的一笔，不并；
+ * 交回的权益和交易只有 split 以前的有意义。
+ */
+export function netRebalance(
+  bars: readonly StrategyBar[],
+  result: StrategyResult,
+  settings: StrategySettings,
+  split = Number.POSITIVE_INFINITY,
+): StrategyResult {
+  if (settings.ashare) return result
+  const { trades } = result
+  // N1：每笔的进场单是哪根收盘下的。
+  const orderedAt = trades.map(() => Number.POSITIVE_INFINITY)
+  for (const { trade, placed } of result.fills) if (placed !== undefined) orderedAt[trade] = placed
   const joined = trades.map((trade, index) => {
     const before = trades[index - 1]
     return (
@@ -60,23 +58,12 @@ export function rebalances({ trades }: StrategyResult, intents: readonly Strateg
       before.exitReason === 'signal' &&
       before.exitBar !== null &&
       before.exitBar > at(orderedAt, index) &&
+      !(before.exitBar < split && trade.entryBar >= split) &&
       before.side === trade.side &&
       before.signal === trade.signal &&
       before.exitSignal === trade.signal
     )
   })
-  return { orderedAt, joined }
-}
-
-export function netRebalance(
-  bars: readonly StrategyBar[],
-  result: StrategyResult,
-  settings: StrategySettings,
-  intents: readonly StrategyIntentInput[],
-): StrategyResult {
-  if (settings.ashare) return result
-  const { trades } = result
-  const { orderedAt, joined } = rebalances(result, intents)
   if (!joined.includes(true)) return result
 
   // N2：原来第几笔 → 并完第几笔。
@@ -138,8 +125,10 @@ export function netRebalance(
   let current = -1
   /** 每笔到这一根为止买卖的现金进出，不含手续费。 */
   const flows = merged.map(() => 0)
-  /** 每次调仓到这一根为止抵掉的：price 是买卖价差那部分，fee 是手续费。 */
-  const refunds = new Map<number, { price: number; fee: number }>()
+  /** 每次调仓到这一根为止抵掉的：price 是买卖价差那部分，fee 是手续费，charges 是跨根调仓时中间那几期补上的资金费。 */
+  type Refund = { price: number; fee: number; charges: FundingCharge[] }
+  const refunds = new Map<number, Refund>()
+  const amountOf = (charges: readonly FundingCharge[]) => charges.reduce((sum, charge) => sum + charge.amount, 0)
   let back = 0
   const meter = settings.funding ? fundingMeter(bars, settings.funding) : null
   const settle = (until: number) => {
@@ -155,37 +144,35 @@ export function netRebalance(
     const first = next
     while (next < result.fills.length && at(result.fills, next).bar === index) next++
     const now = result.fills.slice(first, next)
-    // 同一根里平掉又补回来的，中间不算空过，资金费按没动过结。
-    const still = new Map<StrategyFill, number>()
     for (const id of new Set(
       now.filter((fill) => fill.role === 'entry' && at(joined, fill.trade)).map((f) => f.trade),
     )) {
       let price = 0
       let fee = 0
-      for (const [fill, qty] of offsetsOf(id, index)) {
+      const cuts = [...offsetsOf(id, index)]
+      for (const [fill, qty] of cuts) {
         price += (fill.side === 'buy' ? qty : -qty) * fill.price
         fee += (fill.commission * qty) / fill.qty
       }
       const group = at(groupOf, id)
-      const was = refunds.get(id) ?? { price: 0, fee: 0 }
+      // 抵掉的那部分等于一直拿着，平掉到补回来之间的资金费也要补。
+      const held = cuts
+        .map(([fill, qty]) => ({ time: fill.settledAt ?? fill.time, qty: fill.side === 'buy' ? -qty : qty }))
+        .sort((a, b) => a.time - b.time)
+      const charges = settings.funding ? chargesBetween(bars, settings.funding.rows, group, held) : []
+      const was: Refund = refunds.get(id) ?? { price: 0, fee: 0, charges: [] }
+      const paid = amountOf(charges) - amountOf(was.charges)
       flows[group] = at(flows, group) + price - was.price
-      back += price - was.price + fee - was.fee
-      refunds.set(id, { price, fee })
-      const leaving = now.filter(
-        (fill) => fill.role === 'exit' && fill.trade === id - 1 && fill.bar > at(orderedAt, id),
-      )
-      const coming = now.filter((fill) => fill.role === 'entry' && fill.trade === id)
-      for (const [fill, qty] of overlap(leaving, coming)) still.set(fill, qty)
+      at(legs, group).funding += paid
+      back += price - was.price + fee - was.fee + paid
+      refunds.set(id, { price, fee, charges })
     }
     for (const fill of now) {
       current = at(groupOf, fill.trade)
       const sign = fill.side === 'buy' ? 1 : -1
-      const moved = minus(fill.qty, still.get(fill) ?? 0)
-      if (moved > 0) {
-        const time = fill.settledAt ?? fill.time
-        settle(time)
-        meter?.fill(current, sign * moved, time)
-      }
+      const time = fill.settledAt ?? fill.time
+      settle(time)
+      meter?.fill(current, sign * fill.qty, time)
       flows[current] = at(flows, current) - sign * fill.qty * fill.price
       cash -= sign * fill.qty * fill.price + fill.commission
       position = minus(position, -sign * fill.qty)
@@ -214,6 +201,10 @@ export function netRebalance(
       sign * (exitValue - entryCost + (trade.open ? (entered - exited) * lastClose : 0)) - commission + funding
   }
   const funding = meter?.finish(ends(bars.length - 1))
+  if (funding?.kind === 'ok') {
+    const late = [...refunds.values()].flatMap(({ charges }) => charges)
+    funding.charges = [...funding.charges, ...late].sort((a, b) => a.bar - b.bar)
+  }
   const slip = Number(settings.tickSize) * settings.slippageTicks
   return {
     ...result,

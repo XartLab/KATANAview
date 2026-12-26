@@ -115,6 +115,8 @@ export type StrategyFill = {
   /** 这笔成交属于第几笔交易（trades 的序号），是进场还是出场。 */
   trade: number
   role: 'entry' | 'exit'
+  /** 进场单是哪根收盘下的；量不够时成交会晚好几根。 */
+  placed?: number
   /** 挂单成交：没有滑点。界面换滑点估算时要知道哪几笔不用加。 */
   maker?: true
   /** 给了资金费才有：成交落在路径的哪一刻，结算按它算（S14）。 */
@@ -172,6 +174,7 @@ type Pending = {
   role: 'entry' | 'exit'
   trade: number
   signal: number | null
+  placed?: number
   /** 出场单的原因；保护单（止损、止盈）还没触发前 protective 为真，不算进「在场委托」（S3）。 */
   reason?: ExitReason
   protective?: boolean
@@ -399,7 +402,9 @@ export function simulateStrategy(
           exitDeferred: null,
           exitIntended: null,
         })
-        submit(intent.direction === 1 ? 'buy' : 'sell', qty, next.time, 'entry', id, intent.signal)
+        submit(intent.direction === 1 ? 'buy' : 'sell', qty, next.time, 'entry', id, intent.signal, {
+          placed: index,
+        })
       } else if (holding && (intent.kind === 'closeAll' || now.signal === intent.signal)) {
         flatten(intent.kind === 'close' ? intent.signal : null)
       }
@@ -440,6 +445,7 @@ export function simulateStrategy(
       commission,
       trade: item.trade,
       role: item.role,
+      ...(item.placed === undefined ? {} : { placed: item.placed }),
       ...(maker ? { maker } : {}),
       ...(meter ? { settledAt: time } : {}),
     })

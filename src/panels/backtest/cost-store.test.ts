@@ -135,6 +135,24 @@ describe('换品种以后', () => {
     expect(costEntry(eth)).toMatchObject({ history: 'none', base: { result: { equity: [2] } }, breakEven: null })
     expect(settledReport(eth, costEntry(eth)).status.kind).toBe('done')
   })
+
+  it('旧品种排着队的请求轮到了：不发，也不动新的那份', async () => {
+    const late: (() => void)[] = []
+    const value = { net: 1, funding: null, commission: 0.02, exact: true, fixed: true }
+    const asked = vi
+      .spyOn(research, 'breakEven')
+      .mockImplementation(() => new Promise((resolve) => late.push(() => resolve({ ok: true, value }))))
+    vi.spyOn(research, 'backtest').mockResolvedValue({ ok: true, value: result([2]) })
+    const [btc, eth] = [run('queue', 'BTCUSDT.OKX'), run('queue', 'ETHUSDT.OKX')]
+    const search = searchBreakEven(btc)
+    void searchBreakEven(btc)
+    updateCost(eth, { history: 'none' })
+    await rerunCosts(eth)
+    late[0]!()
+    await search
+    expect(asked).toHaveBeenCalledTimes(1)
+    expect(costEntry(eth)).toMatchObject({ history: 'none', base: { result: { equity: [2] } } })
+  })
 })
 
 describe('资金费与平衡点', () => {

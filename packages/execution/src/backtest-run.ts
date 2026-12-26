@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { FundingResult } from './funding.ts'
-import { netRebalance, rebalances } from './net-rebalance.ts'
+import { fundingCovers, type FundingResult } from './funding.ts'
+import { netRebalance } from './net-rebalance.ts'
 import {
   simulateStrategy,
   type StrategyBar,
@@ -46,7 +46,7 @@ function execute(
   const once = (haltBar?: number) => {
     const all = haltBar === undefined ? used : { ...used, haltBar }
     raw = simulateStrategy(bars, intents, all)
-    return used.netRebalance ? netRebalance(bars, raw, all, intents) : raw
+    return used.netRebalance ? netRebalance(bars, raw, all) : raw
   }
   // 本金的十亿分之一以内算亏光：买卖抵下来会剩一点浮点误差，不能当成还有钱。
   const broke = settings.initialCapital * 1e-9
@@ -67,8 +67,9 @@ function execute(
 }
 
 /**
- * 整段跑一遍，再给出样本内那一份（决策记录 0065）。权益只用到当根的成交，两份在切分点以前本来就一样；不一样的只有正调着仓的：
- * 平仓在切分点前成交、补进场在后面，这笔算没算平仓要看后面的量。这时样本内单独跑一遍，后面的行情一点都不看。
+ * 整段跑一遍，再给出样本内那一份（决策记录 0065），后面的行情一点都不影响它：
+ *  - 权益只用到当根的成交，切分点以前两份一样；平仓在切分点前、补进场在后面的那次调仓，样本内算平掉了。
+ *  - 资金费历史要盖住整段才算，不看哪一刻有持仓：不然后面补没补成仓会决定前面算不算资金费。
  */
 export function runSplit(
   bars: readonly StrategyBar[],
@@ -76,15 +77,14 @@ export function runSplit(
   settings: BacktestSettings,
   split: number,
 ): { whole: BacktestOutcome; inSample: BacktestOutcome } {
-  const { outcome: whole, raw } = execute(bars, intents, settings)
-  if (!settings.netRebalance || settings.ashare) return { whole, inSample: whole }
-  const { joined } = rebalances(raw, intents)
-  const crossed = joined.some(
-    (join, index) => join && (raw.trades[index - 1]?.exitBar ?? split) < split && raw.trades[index]!.entryBar >= split,
-  )
-  if (!crossed) return { whole, inSample: whole }
-  const before = intents.filter((intent) => intent.bar < split)
-  return { whole, inSample: runBacktest(bars.slice(0, split), before, settings) }
+  const { funding, ...free } = settings
+  const [first, second] = bars
+  const last = bars.at(-1)
+  const covered =
+    funding && first && last && fundingCovers(first.time, last.time + ((second ?? first).time - first.time), funding)
+  const used = covered ? settings : free
+  const { outcome: whole, raw } = execute(bars, intents, used)
+  return { whole, inSample: used.netRebalance ? netRebalance(bars, raw, used, split) : whole }
 }
 
 export type BreakEven = {
