@@ -67,8 +67,10 @@ export function marketHead(tables: {
   turnover?: readonly TableRow[]
   /** 用户选的交易日；没选是 null。 */
   date?: string | null
-  /** 没选日期、情绪表又没回来时，现在该看的那一天（board-clock 的最近一个有数的交易日）。 */
-  latest?: string | null
+  /** 没选日期时现在该看的那一天（board-clock 的 latestDataDay）：情绪表可能没回来，也可能刷新失败还留着昨天的，不靠它认。 */
+  latest: string
+  /** 涨跌分布那张表是什么时候的；日子对不上就不用它的成交额。 */
+  breadthAsOf?: number | null
 }): MarketHead {
   const sentiment = tables.sentiment[0]
   const today = typeof sentiment?.date === 'string' ? sentiment.date : null
@@ -84,16 +86,18 @@ export function marketHead(tables: {
   })
   const breadth = tables.breadth[0]
   // 分时只有最近一个交易日的：选了往日时不拿它顶，小图与「比昨天同一时刻」空着。
-  const day = tables.date ?? today ?? tables.latest ?? null
+  const day = tables.date ?? tables.latest
   const intraday = tables.intraday.filter((row) => {
     const time = num(row.time)
-    return time !== null && (day === null || dayOf(time) === day)
+    return time !== null && dayOf(time) === day
   })
   // 预测成交表同样只有最近一个交易日的：当天还没有成交额（盘前、竞价前）时它给的是前一个交易日的，不顶。
   const turnover = (tables.turnover ?? []).filter((row) => {
     const time = num(row.time)
-    return day === null || (time !== null && dayOf(time) === day)
+    return time !== null && dayOf(time) === day
   })
+
+  const breadthOther = typeof tables.breadthAsOf === 'number' && dayOf(tables.breadthAsOf) !== day
 
   const byTime = new Map<number, { today: number; before: number; count: number }>()
   for (const row of intraday) {
@@ -134,7 +138,7 @@ export function marketHead(tables: {
     tier2Plus: compared('tier2Plus'),
     prevChange: compared('prevLimitUpChange', percentOf),
     prevRed: compared('prevLimitUpRedRate', percentOf),
-    amount: num(breadth?.amount) ?? num(turnover.at(-1)?.cumAmount) ?? latest?.today ?? null,
+    amount: (breadthOther ? null : num(breadth?.amount)) ?? num(turnover.at(-1)?.cumAmount) ?? latest?.today ?? null,
     amountChange: latest && latest.before > 0 ? (latest.today / latest.before - 1) * 100 : null,
     amountLine: { today: line.map((point) => point.today), before: line.map((point) => point.before) },
     mood: num(sentiment?.emotionScore),

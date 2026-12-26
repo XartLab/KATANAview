@@ -10,7 +10,7 @@ import { RecapHeadView } from './RecapHeadView'
 
 beforeAll(() => activateLocale('zh-CN'))
 
-const head = marketHead({ indices: [], breadth: [], sentiment: [], history: [], intraday: [] })
+const head = marketHead({ latest: '2026-12-25', indices: [], breadth: [], sentiment: [], history: [], intraday: [] })
 const render = (spansLack: MoodLack | null) =>
   renderToStaticMarkup(
     <I18nProvider i18n={i18n}>

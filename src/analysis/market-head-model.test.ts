@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import { dayBreadth, marketHead } from './market-head-model'
 
 const OPEN = Date.parse('2026-12-25T09:30:00+08:00')
+/** 现在该看的那一天。 */
+const latest = '2026-12-25'
 const point = (symbol: string, time: number, cumAmount: number, prevCumAmount: number) => ({
   symbol,
   time: OPEN + time * 60_000,
@@ -13,6 +15,7 @@ const point = (symbol: string, time: number, cumAmount: number, prevCumAmount: n
 
 describe('报头的数', () => {
   const head = marketHead({
+    latest,
     indices: [{ symbol: '000001.XSHG', last: 3500, changePercent: -0.0072 }],
     breadth: [{ rising: 700, unchanged: 60, falling: 4800, amount: 1.2e12 }],
     sentiment: [{ date: '2026-12-25', limitUp: 24, sealRate: 0.6, maxStreak: 4, emotionScore: null }],
@@ -48,8 +51,10 @@ describe('报头的数', () => {
     expect(dayBreadth([own], live, undefined)).toBe(live)
   })
   it('涨跌分布没存过的那天，两市成交用那天分时的最后一个累计', () => {
-    const none = { indices: [], breadth: [], sentiment: [], history: [], intraday: [] }
-    expect(marketHead({ ...none, turnover: [{ cumAmount: 1 }, { cumAmount: 1.2e12 }] }).amount).toBe(1.2e12)
+    const none = { latest, indices: [], breadth: [], sentiment: [], history: [], intraday: [] }
+    expect(marketHead({ ...none, turnover: [1, 1.2e12].map((cumAmount) => ({ time: OPEN, cumAmount })) }).amount).toBe(
+      1.2e12,
+    )
     expect(marketHead({ ...none, turnover: [] }).amount).toBeNull()
   })
 
@@ -60,6 +65,8 @@ describe('报头的数', () => {
 
   it('选了往日：分时是最近一个交易日的，不拿来画小图、也不比成交额', () => {
     const past = marketHead({
+      latest,
+      date: '2026-12-24',
       indices: [],
       breadth: [],
       sentiment: [{ date: '2026-12-24' }],
@@ -72,27 +79,36 @@ describe('报头的数', () => {
 
   it('选了往日、情绪又没取到：照选的那天分，分时还是不混进来', () => {
     const rows = [point('000001.XSHG', 1, 60, 50), point('399106.XSHE', 1, 60, 50)]
-    const tables = { indices: [], breadth: [], sentiment: [], history: [], intraday: rows }
+    const tables = { latest, indices: [], breadth: [], sentiment: [], history: [], intraday: rows }
     expect(marketHead({ ...tables, date: '2026-12-24' }).amount).toBeNull()
     expect(marketHead({ ...tables, date: null }).amount).toBe(120)
   })
 
   it('当天还没有成交额：不拿前一个交易日的累计顶上，写没有', () => {
     const yesterday = Date.parse('2026-12-24T15:00:00+08:00')
-    const none = { indices: [], breadth: [], history: [], intraday: [] }
+    const none = { latest, indices: [], breadth: [], history: [], intraday: [] }
     const sentiment = [{ date: '2026-12-25' }]
     const turnover = [{ time: yesterday, cumAmount: 1.2e12 }]
     expect(marketHead({ ...none, sentiment, turnover }).amount).toBeNull()
     expect(marketHead({ ...none, sentiment: [], turnover, date: '2026-12-25' }).amount).toBeNull()
     // 情绪表没回来、也没选日期：按「现在该看哪一天」认，前一个交易日的不顶。
-    expect(marketHead({ ...none, sentiment: [], turnover, latest: '2026-12-25' }).amount).toBeNull()
+    expect(marketHead({ ...none, sentiment: [], turnover }).amount).toBeNull()
+    // 刷新失败、情绪表还留着昨天的：照样按现在该看的那天认。
+    expect(marketHead({ ...none, sentiment: [{ date: '2026-12-24' }], turnover }).amount).toBeNull()
+    // 涨跌分布也还是昨天的：它的成交额不用。
+    const stale = { ...none, sentiment, turnover, breadth: [{ amount: 1.1e12 }] }
+    expect(marketHead({ ...stale, breadthAsOf: yesterday }).amount).toBeNull()
+    expect(marketHead({ ...stale, breadthAsOf: OPEN }).amount).toBe(1.1e12)
+    // 分时最新还是昨天收盘的：成交额和比昨天都写没有。
+    const line = ['000001.XSHG', '399106.XSHE'].map((symbol) => ({ ...point(symbol, 1, 60, 60), time: yesterday }))
+    expect(marketHead({ ...none, sentiment: [], intraday: line })).toMatchObject({ amount: null, amountChange: null })
     // 那一天的累计在就用它。
     const same = [{ time: Date.parse('2026-12-25T15:00:00+08:00'), cumAmount: 1.1e12 }]
     expect(marketHead({ ...none, sentiment, turnover: same }).amount).toBe(1.1e12)
   })
 
   it('没取到的是 null，不写 0', () => {
-    const empty = marketHead({ indices: [], breadth: [], sentiment: [], history: [], intraday: [] })
+    const empty = marketHead({ latest, indices: [], breadth: [], sentiment: [], history: [], intraday: [] })
     expect(empty).toMatchObject({
       rising: null,
       amount: null,

@@ -127,6 +127,7 @@ export function createDeskComponents(env: AnalysisEnv): ReactComponentImplementa
             turnover: tableData(turnover).rows,
             date: typeof date === 'string' && date !== '' ? date : null,
             latest: latestDataDay(clockNow()),
+            breadthAsOf: asOfOf(breadth),
           }),
           series: (key: string) => recapSeries(past, today[0], key),
           spans: recapSpans(tableData(reasons).rows, SPAN_THEMES),
