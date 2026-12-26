@@ -580,6 +580,33 @@ export function createReplayVenue({
     }
   }
 
+  /**
+   * 这一笔成交让仓位归零（或翻到反方向）以后，还护着旧仓位的出场单当场撤掉，不管是哪张单平的：留着的话会去平以后新开的仓。
+   * 不撤：入场单还挂着的随单腿、反手的市价单、普通开仓单。
+   */
+  function dropOrphans(live: Slot[], before: Dec, after: Dec, time: number, touched: Set<Slot>) {
+    if (!after.isZero() && !before.times(after).lt(0)) return
+    const old: Side = before.gt(0) ? 'sell' : 'buy'
+    for (const slot of live) {
+      if (!isLive(slot) || slot.flips || (!after.isZero() && slot.order.side !== old)) continue
+      const parent = slot.link === 'bracket' && slot.parentId !== null ? slots.get(slot.parentId) : undefined
+      if (parent && isLive(parent)) continue
+      const stop = slot.order.type === 'stop' || slot.order.type === 'stop_limit'
+      if (!slot.reduceOnly && !slot.paperExit && slot.parentId === null && !(stop && exitOnly(slot))) continue
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
+      end(slot, 'canceled', time, '仓位已经没了')
+      touched.add(slot)
+    }
+  }
+  /** 这一轮撮合过的账户：全部挂着的单、撮合前的净仓。同组二选一的先由 settleBrackets 收，再收剩下的。 */
+  type Round = { accountId: string; live: Slot[]; net: Dec | null }
+  function settle(rounds: Round[], fills: VenueFill[], balances: Map<string, Dec>, time: number, touched: Set<Slot>) {
+    settleBrackets(time, touched)
+    for (const { accountId, live, net } of rounds)
+      if (net !== null && fills.some((fill) => fill.accountId === accountId))
+        dropOrphans(live, net, balances.get(accountId) ?? net, time, touched)
+  }
+
   function onPrints(session: number, instrument: string, raws: RawPrint[]) {
     const tape = tapes.get(tapeKey(session, instrument, 'tick'))
     if (!tape || raws.length === 0) return
@@ -593,10 +620,13 @@ export function createReplayVenue({
       tape.last = print.price
       if (raw.reference) continue
       lastSeen.set(session, print.time)
+      const rounds: Round[] = []
+      const since = fills.length
       // 每个账户各自看到完整的一笔成交：模拟账户不是行情里的参与者，不互相抢量。
       for (const [accountId, every] of liveByAccount(session, instrument, 'tick')) {
         const rules = rulesFor(accountId, instrument)
         if (!rules) continue
+        rounds.push({ accountId, live: every, net: netFor(accountId, instrument, every, balances) })
         // 集合竞价单（#3044）不进连续撮合：只认它等的那一次集合竞价的价
         for (const slot of every)
           if (slot.auction) auctionStep(slot, print, fills, touched, spent, every, balances, taken)
@@ -626,7 +656,7 @@ export function createReplayVenue({
           shrinkPeers(hits, touched)
         }
       }
-      settleBrackets(print.time, touched)
+      settle(rounds, fills.slice(since), balances, print.time, touched)
     }
     if (touched.size === 0 && fills.length === 0) return
     emit({ fills, orders: [...touched].map((slot) => changeOf(slot)) })
@@ -644,6 +674,8 @@ export function createReplayVenue({
       const bar = toBar(raw)
       tape.last = bar.close
       lastSeen.set(session, bar.end - 1)
+      const rounds: Round[] = []
+      const since = fills.length
       for (const [accountId, every] of liveByAccount(session, instrument, 'bar')) {
         const all = yielding(every)
         const rules = rulesFor(accountId, instrument)
@@ -664,10 +696,11 @@ export function createReplayVenue({
           net === null ? room : paperRoom(mine, net),
           rivals,
         )
+        rounds.push({ accountId, live: every, net })
         if (net !== null) balances.set(accountId, netAfter(hits, net))
         record(accountId, instrument, hits, fills, touched, taken)
       }
-      settleBrackets(bar.end - 1, touched)
+      settle(rounds, fills.slice(since), balances, bar.end - 1, touched)
     }
     if (touched.size === 0 && fills.length === 0) return
     emit({ fills, orders: [...touched].map((slot) => changeOf(slot)) })

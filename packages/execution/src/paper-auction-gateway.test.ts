@@ -686,4 +686,53 @@ describe('评审补的三条（#3047 Codex）', () => {
     expect(env.orders().find((order) => order.id === auctionId)).toMatchObject({ state: 'filled', filledQty: '100' })
     expect(state(auctionId)).toBe('filled')
   })
+
+  it.each([
+    [STOCK, '收盘竞价只减仓卖单'],
+    [COIN, '只减仓市价单'],
+    [STOCK, '另一张先触发的止损'],
+  ])('%s %s让仓位归零：手挂的旧止损当场撤掉，第二天买的新仓不会被它卖掉', async (instrument, by) => {
+    const { env, account, place, stop, net } = await heldWithStop(
+      instrument,
+      '100',
+      by === '收盘竞价只减仓卖单' ? '9.8' : '9.5',
+    )
+    if (by === '收盘竞价只减仓卖单') {
+      place({ tif: 'at_close', reduceOnly: true })
+      env.print(instrument, 10, cn('2026-12-22T14:59:58'))
+      env.print(instrument, 9.6, cn('2026-12-22T15:00:00'))
+    } else {
+      if (by === '只减仓市价单') place({ reduceOnly: true })
+      else expect(env.gateway.setProtection(account, instrument, { stopLoss: '9.8' }, 'ui').ok).toBe(true)
+      env.print(instrument, 9.6, cn('2026-12-22T14:00:00'))
+    }
+    expect(net()).toBe(0)
+    expect(env.orders().find((order) => order.id === stop)).toMatchObject({
+      state: 'canceled',
+      comment: '仓位已经没了',
+    })
+    env.print(instrument, 10, cn('2026-12-23T10:00:00'))
+    place({ side: 'buy' })
+    env.print(instrument, 10, cn('2026-12-23T10:00:01'))
+    env.print(instrument, by === '收盘竞价只减仓卖单' ? 9.6 : 9.2, cn('2026-12-23T10:00:02'))
+    expect(net()).toBe(100)
+  })
+
+  it('旧仓归零时，还没成交的新入场单和它带的止损都不撤；入场以后止损照常护着', async () => {
+    const { env, account, place, stop, state, net } = await heldWithStop(PERP, '100', '9.5', true)
+    const placed = env.gateway.place(
+      { account, instrument: PERP, side: 'buy', type: 'limit', qty: '50', price: '9.7', stopLoss: '9' },
+      'ui',
+    )
+    expect(placed.ok, placed.ok ? '' : why(placed)).toBe(true)
+    const [entry, leg] = placed.ok ? placed.ids! : []
+    place({ reduceOnly: true })
+    env.print(PERP, 9.9, cn('2026-12-22T14:00:00'))
+    expect(net()).toBe(0)
+    expect([stop, entry!, leg!].map(state)).toEqual(['canceled', 'working', 'working'])
+    env.print(PERP, 9.6, cn('2026-12-22T14:00:01'))
+    expect(net()).toBe(50)
+    env.print(PERP, 8.9, cn('2026-12-22T14:00:02'))
+    expect(net()).toBe(0)
+  })
 })

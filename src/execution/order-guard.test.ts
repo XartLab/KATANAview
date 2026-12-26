@@ -178,6 +178,6 @@ describe('市价单提交以后没成交', () => {
     await print(94)
     await print(94)
     stop()
-    expect(failed).toEqual(['只减仓：已经没有可减的仓位'])
+    expect(failed).toEqual(['仓位已经没了'])
   })
 })
