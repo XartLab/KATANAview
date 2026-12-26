@@ -22,12 +22,20 @@ import {
   type InstanceBudget,
   type RelaxRules,
 } from '@katanaview/market/wire/engine-budget'
-import { type EngineSnapshot } from '@katanaview/market/wire/engine'
+import { ENGINE_STALE_MS, type EngineSnapshot } from '@katanaview/market/wire/engine'
 
 const FORMAT = 1
-/** 暂停有了回执以后，这么久之内的「还在跑」不算数：可能是回执前就排着的旧帧；没成的也隔这么久再试。 */
-const PAUSE_SETTLE_MS = 3000
-/** 有仓位这么久还没有浮动盈亏：写日志，界面提示回撤暂时量不全。 */
+/**
+ * 暂停有了回执以后，这么久之内的「还在跑」不算数：可能是回执前就排着的旧帧；没成的也隔这么久再试。
+ * 依据：跟 ENGINE_STALE_MS 是同一个判断。桥每 0.5 秒推一帧，这么久没有新帧就算引擎没回音，回执前排着的旧帧到这时也早该过完。
+ * 引擎自己等一条指令也是 3 秒（k-atana snapshot.py 的 instance_command）。一次没成，最多是回执超时（5 秒）加这段才再试。
+ */
+const PAUSE_SETTLE_MS = ENGINE_STALE_MS
+/**
+ * 有仓位这么久还没有浮动盈亏：写日志，界面提示回撤暂时量不全，并且不再把头一个数当起点。
+ * 数值待定，没有实测过引擎重启后多久收到第一笔报价。取 10 秒的理由：刚连上那几秒没报价是常事，不该提示；
+ * 但等数时旧仓位的亏损不算，也不能等太久。取短了多提示、可能多停，取长了漏算的时间更长。
+ */
 const UNPRICED_WARN_MS = 10_000
 
 type Risk = { at: number; drawdown: string; line: string }
