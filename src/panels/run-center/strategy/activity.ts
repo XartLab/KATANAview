@@ -8,7 +8,7 @@ import { formatDate } from '../../../time/format'
 import type { DisplayZone } from '../../../time/zone'
 import { sideName } from '../run-center-model'
 import { uniqueFills } from './analysis'
-import type { BoardFill, StrategyInstance, StrategyView } from './types'
+import type { BoardFill, OrderRef, StrategyInstance, StrategyView } from './types'
 
 const statusLabels = new Map([
   ['ACCEPTED', msg`已接单`],
@@ -27,7 +27,7 @@ export function orderStatus(value: string) {
   return label ? i18n._(label) : value
 }
 
-export type ActivityEvent = TimelineEvent & { detail: string; fill?: BoardFill; orderId?: string }
+export type ActivityEvent = TimelineEvent & { detail: string; fill?: BoardFill; order?: OrderRef }
 
 // 与账户仓位表共用加权均价格式（#336）。只格式化读数，追踪与成本仍取原始值。
 export function averageText(instance: StrategyInstance | null, ref: string, value: string | null) {
@@ -40,17 +40,17 @@ export function quantityText(instance: StrategyInstance | null, ref: string, val
   return unit ? `${value} ${unit}` : value
 }
 
-export function inspectActivity(event: ActivityEvent, view: Pick<StrategyView, 'pickFill' | 'pickOrder' | 'orderId'>) {
+export function inspectActivity(event: ActivityEvent, view: Pick<StrategyView, 'pickFill' | 'pickOrder' | 'order'>) {
   if (event.fill) {
     view.pickFill(event.fill)
     return 'trades'
   }
-  if (event.orderId !== undefined) {
-    view.pickOrder(event.orderId)
+  if (event.order) {
+    view.pickOrder(event.order)
     return 'orders'
   }
   // 被网关拦下的单可能没有委托，先解除其他订单对审计表的筛选。
-  if (view.orderId) view.pickOrder(null)
+  if (view.order) view.pickOrder(null)
   return 'journal'
 }
 
@@ -76,7 +76,7 @@ export function instanceActivity(instance: StrategyInstance) {
       detail: sideName(row.orderSide),
       symbol: row.instrumentId,
       ref: row.clientOrderId,
-      orderId: row.clientOrderId,
+      order: row,
     })
   }
   for (const fill of fills) {
