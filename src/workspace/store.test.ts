@@ -315,8 +315,8 @@ describe('控制台状态', () => {
       expect(find(controller, live).symbol).toBe('BTCUSDT.BINANCE')
       replaySingle(replaying)
       const result = controller.showAlertOnChart('ETHUSDT.BINANCE', at)
-      expect(result).toMatchObject({ ok: true, id: live })
-      expect(find(controller, live)).toMatchObject({ symbol: 'ETHUSDT.BINANCE', group: null })
+      expect(result.ok && result.id).not.toBe(live)
+      expect(find(controller, live)).toMatchObject({ symbol: 'BTCUSDT.BINANCE', group: 'A' })
       expect(find(controller, replaying)).toMatchObject({ symbol: 'BTCUSDT.BINANCE', group: 'A' })
       expect(find(controller, ticket)).toMatchObject({ symbol: 'BTCUSDT.BINANCE', group: 'A' })
       expect(peekLook(replaying)).toBeUndefined()
@@ -338,6 +338,27 @@ describe('控制台状态', () => {
       setReplay(startReplay({ session: 2, scope: 'all', owner: replaying, start: 1, step: 60_000, speed: 1 }, 1))
       expect(controller.showAlertOnChart('SOLUSDT.BINANCE', at).ok).toBe(false)
       expect(all(controller).filter((widget) => widget.kind === 'chart')).toHaveLength(2)
+    })
+
+    it('主图和下单面板同组、提醒是别的品种：两个都不变，新开一张不分组的；再点别的品种还是那张新图', () => {
+      const { controller, workspaceId } = setup()
+      const main = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const ticket = controller.addWidget(workspaceId, 'p1', 'orderTicket')!
+      for (const id of [main, ticket]) controller.panelAction(id, { type: 'group', group: 'A' })
+      controller.panelAction(main, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
+      const first = controller.showAlertOnChart('ETHUSDT.BINANCE', at)
+      const id = first.ok ? first.id! : ''
+      expect(id).not.toBe(main)
+      expect(find(controller, id)).toMatchObject({ symbol: 'ETHUSDT.BINANCE', group: null })
+      const second = controller.showAlertOnChart('SOLUSDT.BINANCE', at)
+      expect(second).toMatchObject({ ok: true, id })
+      expect(find(controller, id).symbol).toBe('SOLUSDT.BINANCE')
+      for (const widget of [find(controller, main), find(controller, ticket)])
+        expect(widget).toMatchObject({ symbol: 'BTCUSDT.BINANCE', group: 'A' })
+      expect(all(controller).filter((widget) => widget.kind === 'chart')).toHaveLength(2)
+      // 同品种的实时图（哪怕分了组）直接用，不改它
+      expect(controller.showAlertOnChart('BTCUSDT.BINANCE', at)).toMatchObject({ ok: true, id: main })
+      expect(find(controller, main).group).toBe('A')
     })
 
     it('待办：这张图换了品种就作废；又来新的看图，旧的被取代', () => {

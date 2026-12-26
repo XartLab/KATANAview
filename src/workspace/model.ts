@@ -1137,15 +1137,12 @@ export function setWidgetSymbol(state: WorkspaceState, widgetId: string, symbol:
   )
 }
 
-/**
- * 只换这一个面板的品种，不带同组的（提醒的「看图」：同组的回放图、别的图、下单面板都不许跟着换）。
- * 它自己带着组的话先退组：留在组里就和同组的品种对不上了。
- */
+/** 只换这一个面板的品种，不带同组的（提醒的「看图」：调用处保证它没分组，同组的图和下单面板都不跟着换）。 */
 export function setWidgetSymbolSolo(state: WorkspaceState, widgetId: string, symbol: string | null): WorkspaceState {
   const found = findWidget(state, widgetId)
   if (!found) return state
   return mapWidgets(state, found.workspace.id, (item) =>
-    item.id === widgetId ? changeWidgetSymbol({ ...item, group: null }, symbol) : item,
+    item.id === widgetId ? changeWidgetSymbol(item, symbol) : item,
   )
 }
 

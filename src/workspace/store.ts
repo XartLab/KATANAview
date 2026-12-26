@@ -2468,8 +2468,9 @@ export function createConsoleController(
           widget.kind === 'chart' && !replayFollows(replay, widget.id) ? [{ pane, index, widget }] : [],
         ),
       )
-      // 先选定一张目标图：同品种的优先，其次第一张实时图，都没有就新开一张。之后只动这一张。
-      const hit = charts.find((item) => item.widget.symbol === symbol) ?? charts[0]
+      // 先选定一张目标图：同品种的实时图 → 没分组的实时图 → 新开一张不分组的。分了组的图绝不改品种、不改组（它和下单面板等联动着）。
+      const hit =
+        charts.find((item) => item.widget.symbol === symbol) ?? charts.find((item) => item.widget.group === null)
       let id: string
       const reveal = (current: WorkspaceState, paneId: PaneId) => {
         const max = current.workspaces.find((item) => item.id === workspace.id)?.layout.maximizedPaneId
