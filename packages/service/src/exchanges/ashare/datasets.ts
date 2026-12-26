@@ -241,12 +241,18 @@ export function createDatasets(options: DatasetsOptions) {
     if (!isTradingDay(date, 'cn')) throw new PoolUnavailableError('non_trading_day', `${date} 不是交易日`)
     const rows = []
     const parts: { symbol: string; provider: string; fallback: boolean }[] = []
+    const lost: { symbol: string; error: UpstreamError }[] = []
     // 一只一只取：K 线走腾讯的串行请求口（http.ts），并发也是排队。
     for (const symbol of INDICES) {
       const ref = refOf(symbol)
-      const loaded = await load(ref, date)
-      parts.push({ symbol: ref, provider: loaded.provider, fallback: loaded.fallback })
-      const day = indexDayRow(loaded.bars, date)
+      // 一只没取到不丢整张：北证 50 只有东方财富给，那边断了别的照画，缺的写进来源。
+      const loaded = await load(ref, date).catch((error: unknown) => {
+        if (!(error instanceof UpstreamError)) throw error
+        lost.push({ symbol: ref, error })
+        return null
+      })
+      if (loaded) parts.push({ symbol: ref, provider: loaded.provider, fallback: loaded.fallback })
+      const day = loaded && indexDayRow(loaded.bars, date)
       rows.push({
         symbol: ref,
         name: null,
@@ -256,7 +262,11 @@ export function createDatasets(options: DatasetsOptions) {
       })
     }
     const asOf = Math.min(now(), Date.parse(`${date}T15:00:00+08:00`))
-    return { dataset: CN_INDICES.id, asOf, availableAt: now(), source: indexDaySource(parts), rows }
+    if (lost.length === INDICES.length) throw lost[0]!.error
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 取不到的原因原文直接给人看（角标弹层），不进界面的翻译
+    const missing = lost.map(({ symbol, error }) => `${symbol} 的日 K 没取到：${error.message}`)
+    const source = { ...indexDaySource(parts), ...(missing.length > 0 ? { incomplete: missing.join('; ') } : {}) }
+    return { dataset: CN_INDICES.id, asOf, availableAt: now(), source, rows }
   }
 
   /** 上游的错误换成带原因的 WireError（取不到不回空表）。 */

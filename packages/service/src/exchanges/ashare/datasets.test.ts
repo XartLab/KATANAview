@@ -2,6 +2,7 @@
 import { WireError } from '@katanaview/market/wire/protocol'
 import { describe, expect, it } from 'vite-plus/test'
 import { createDatasets, indexDaySource } from './datasets.ts'
+import { UpstreamError } from '../http.ts'
 import type { Tencent } from './tencent.ts'
 
 // 指数写了交易日是那天的日 K（#2755）：收盘点位、对前一根的涨跌幅；腾讯日 K 没有成交额，空着；没到、休市、没有日 K 的说清楚。
@@ -61,6 +62,33 @@ describe('cn.indices 按交易日取日 K', () => {
         { symbol: '399001.XSHE', provider: 'tencent', fallback: false },
       ]),
     ).toEqual({ provider: 'tencent', fallback: false })
+  })
+
+  it('一只没取到：那只各列空着、写进来源，别的照给；全都没取到才算失败', async () => {
+    const down = new Set(['899050.BJSE'])
+    const datasets = createDatasets({
+      tencent: unusedTencent,
+      latestPackage,
+      now: () => now,
+      indexBars: (symbol) =>
+        down.has(symbol) || down.has('*')
+          ? Promise.reject(new UpstreamError('连不上'))
+          : Promise.resolve({
+              bars: [
+                { date: '2026-11-12', close: 100, amount: null },
+                { date: '2026-11-13', close: 101, amount: null },
+              ],
+              provider: 'tencent',
+              fallback: false,
+            }),
+    })
+    const table = await datasets.query('cn.indices', { date: '2026-11-13' })
+    expect(table.rows).toHaveLength(9)
+    expect(table.rows.filter((row) => row.last === 101)).toHaveLength(8)
+    expect(table.rows.find((row) => row.symbol === '899050.BJSE')).toMatchObject({ last: null, changePercent: null })
+    expect(table.source.incomplete).toBe('899050.BJSE 的日 K 没取到：连不上')
+    down.add('*')
+    await expect(datasets.query('cn.indices', { date: '2026-11-13' })).rejects.toThrow('连不上')
   })
 
   it('没到的日子、休市日说原因，不回空表', async () => {

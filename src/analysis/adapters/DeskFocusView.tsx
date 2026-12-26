@@ -7,7 +7,7 @@ import { cnAmountText } from '../format'
 import type { AnalysisEnv } from '../functions'
 import { barsUpTo, cardCandles } from '../rps-card'
 import { useRelated } from './board-focus'
-import { loadCardBars } from './RpsHoverCard'
+import { loadDailyBars } from './RpsHoverCard'
 import { cnLabelsFor } from './cn-labels'
 import { ThemeIcon } from './ThemeIcon'
 import '../../styles/desk.css'
@@ -24,8 +24,8 @@ function useCandles(source: Source, symbol: string, day: string | null): Candles
   useEffect(() => {
     if (!source) return
     let live = true
-    loadCardBars(source, symbol, day).then(
-      (bars) => live && setLoaded({ key, candles: cardCandles(barsUpTo(bars.daily, day)) }),
+    loadDailyBars(source, symbol, day).then(
+      (daily) => live && setLoaded({ key, candles: cardCandles(barsUpTo(daily, day)) }),
       () => live && setLoaded({ key, candles: null }),
     )
     return () => {
