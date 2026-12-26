@@ -2096,6 +2096,10 @@ msgstr "选了「{name}」"
 msgid "通用"
 msgstr "通用"
 
+#: src/panels/analysis/use-theme-focus.ts
+msgid "那天存的是东方财富的板块，跟腾讯的对不上，没有用"
+msgstr "那天存的是东方财富的板块，跟腾讯的对不上，没有用"
+
 #: src/panels/analysis/TileInfo.tsx
 msgid "部分数据不提供"
 msgstr "部分数据不提供"

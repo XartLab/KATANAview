@@ -135,8 +135,8 @@ type State = {
   /** 补全过的最近一天：上游就是没有的日子不反复去取。 */
   filled: string
   failed: { at: number; error: unknown } | null
-  /** 有缺的日子最早什么时候再补、每天补过几次。 */
-  mend: { from: number; times: Map<string, number> }
+  /** 有缺的日子最早什么时候再补、每天补过几次、这一次里问过没取到的（上游断了停下以后，下次排在没问到的后面）。 */
+  mend: { from: number; times: Map<string, number>; asked: Set<string> }
 }
 
 export function createBoardDays({
@@ -165,7 +165,7 @@ export function createBoardDays({
     until: '',
     filled: '',
     failed: null,
-    mend: { from: 0, times: new Map() },
+    mend: { from: 0, times: new Map(), asked: new Set() },
   })
   const states: Record<CnBoardType, State> = { concept: fresh(), industry: fresh() }
   const keyOf = (type: CnBoardType) => `${DATASET}.${type}`
@@ -225,29 +225,38 @@ export function createBoardDays({
     }
   }
 
+  /** 问一个板块的日线放进 bars；TRIES 次都取不到就交回最后那次的原因。 */
+  async function fetchOne(code: string, bars: Map<string, Bars>): Promise<{ error: unknown } | null> {
+    const address = `${url}?${new URLSearchParams({ param: `${code},day,,,${BARS},qfq` }).toString()}`
+    for (let attempt = 1; ; attempt++)
+      try {
+        bars.set(code, await provider.request(address, (body) => parseBoardBars(code, decodeJson(body))))
+        return null
+      } catch (error) {
+        if (attempt >= TRIES) return { error }
+      }
+  }
+
+  /** 没问过的在前，问过没取到的在后。 */
+  const fresherFirst = (codes: readonly string[], asked: ReadonlySet<string>) => [
+    ...codes.filter((code) => !asked.has(code)),
+    ...codes.filter((code) => asked.has(code)),
+  ]
+
   /** 逐个板块取日线放进 bars，已经有的不问。个别取不到的跳过；没轮到过的里连着 OUTAGE 个取不到，当上游断了，抛出去。 */
   async function fetchBars(list: readonly Board[], bars: Map<string, Bars>, skipped: Set<string>, done: () => void) {
-    const wanted = list.filter(({ code }) => !bars.has(code))
     const again = new Set(skipped)
     let failing = 0
-    for (const { code } of [...wanted.filter((b) => !again.has(b.code)), ...wanted.filter((b) => again.has(b.code))]) {
-      for (let attempt = 1; attempt <= TRIES && !bars.has(code); attempt++) {
-        try {
-          const param = `${code},day,,,${BARS},qfq`
-          bars.set(
-            code,
-            await provider.request(`${url}?${new URLSearchParams({ param }).toString()}`, (body) =>
-              parseBoardBars(code, decodeJson(body)),
-            ),
-          )
-          skipped.delete(code)
-          failing = 0
-        } catch (error) {
-          if (attempt < TRIES) continue
-          skipped.add(code)
-          if (!again.has(code) && ++failing >= OUTAGE) throw error
-          log?.(`A 股板块日线：${code} 没取到，先跳过`, error)
-        }
+    const wanted = list.map(({ code }) => code).filter((code) => !bars.has(code))
+    for (const code of fresherFirst(wanted, again)) {
+      const failed = await fetchOne(code, bars)
+      if (failed) {
+        skipped.add(code)
+        if (!again.has(code) && ++failing >= OUTAGE) throw failed.error
+        log?.(`A 股板块日线：${code} 没取到，先跳过`, failed.error)
+      } else {
+        skipped.delete(code)
+        failing = 0
       }
       done()
     }
@@ -277,10 +286,12 @@ export function createBoardDays({
     return days.filter((_, index) => stored[index]?.source.incomplete)
   }
 
-  /** 只问有缺的日子里没有的那几个板块，补进存着的表。 */
+  /**
+   * 只问有缺的日子里没有的那几个板块，补进存着的表。有一个取不到时，再问一个取得到过的：也不通就是上游断了，停下，
+   * 取到的照样补上，这次不计入 MEND_TIMES，下次先问还没问到的；通的就只是那个板块坏了，接着问。
+   */
   async function mend(type: CnBoardType, state: State, dates: readonly string[]): Promise<void> {
-    const { times } = state.mend
-    for (const date of dates) times.set(date, (times.get(date) ?? 0) + 1)
+    const { times, asked } = state.mend
     state.mend.from = now() + MEND_MS
     const { list, lacks } = await listed(type)
     const without = async (date: string) => {
@@ -288,10 +299,21 @@ export function createBoardDays({
       const kept = new Set(rows.map((row) => row.code))
       return { rows, boards: list.filter(({ code }) => !kept.has(code)) }
     }
-    const wanted = new Set((await Promise.all(dates.map(without))).flatMap((day) => day.boards))
+    const wanted = new Set((await Promise.all(dates.map(without))).flatMap((day) => day.boards.map(({ code }) => code)))
+    const known = list.find(({ code }) => !wanted.has(code))?.code
     const bars = new Map<string, Bars>()
-    // 都是没取到过的：哪个还取不到就还缺着，不停下。
-    await fetchBars([...wanted], bars, new Set([...wanted].map(({ code }) => code)), () => {})
+    let down: unknown = null
+    for (const code of fresherFirst([...wanted], asked)) {
+      const failed = await fetchOne(code, bars)
+      if (!failed) continue
+      asked.add(code)
+      const probe = known ?? bars.keys().next().value
+      if (probe === undefined || (await fetchOne(probe, new Map()))) {
+        down = failed.error
+        break
+      }
+      log?.(`A 股板块日线：${code} 没取到，先跳过`, failed.error)
+    }
     const closes = closesOf(bars)
     for (const date of dates) {
       // 取的这一会儿，那天可能已经从排行表换成全的了。
@@ -299,6 +321,9 @@ export function createBoardDays({
       const { rows, holes } = dayOf(day.boards, closes, date)
       await store(type, date, [...day.rows, ...rows], [...lacks, ...holesText(holes, date)])
     }
+    if (down !== null) throw down
+    asked.clear()
+    for (const date of dates) times.set(date, (times.get(date) ?? 0) + 1)
   }
 
   /** 后台补往日的：缺天的取一遍，有缺的日子只补缺的。正在补、补过了、刚失败过就不起新的。 */

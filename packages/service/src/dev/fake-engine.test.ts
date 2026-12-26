@@ -87,6 +87,26 @@ describe('假引擎的实例', () => {
         expect(fake.interventions).toHaveLength(table[from] === null ? 0 : 1)
       })
 
+  it('认领仓位：带来的要和待认领的逐条一致，不一致或没有待认领的就拒', async () => {
+    fake = await startFakeEngine()
+    const leg = { instrument_id: 'BTC-USDT-SWAP.OKX', quantity: '-1E+2', avg_price: '45720.1' }
+    fake.instances[0]!.unclaimed = [leg]
+    const answer = (quantity: string) =>
+      send({
+        type: 'instance.adopt_position',
+        id: 'trend-btc',
+        positions: [{ instrument_id: leg.instrument_id, quantity }],
+      })
+    expect(await answer('-70')).toMatchObject({
+      ok: false,
+      message: '仓位已从 BTC-USDT-SWAP.OKX -70 变成 BTC-USDT-SWAP.OKX -100, 请重新确认',
+    })
+    expect(fake.instances[0]!.unclaimed).toEqual([leg])
+    expect(await answer('-100')).toMatchObject({ cmd: 'instance.adopt_position', ok: true })
+    expect(fake.instances[0]).not.toHaveProperty('unclaimed')
+    expect(await answer('-100')).toMatchObject({ ok: false, message: '实例 trend-btc 没有待认领的仓位' })
+  })
+
   it('干预日志：原因去空白，没填记「未填」', async () => {
     fake = await startFakeEngine()
     await send({ type: 'instance.pause', id: 'trend-btc', reason: ' 核对 ' })

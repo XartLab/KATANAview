@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
+import { sameTheme } from '@katanaview/market/cn-themes'
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { ThemeIcon } from '../../analysis/adapters/ThemeIcon'
-import { sameTheme } from '../../analysis/theme-focus'
 import { focusText, gapTexts, moveOf, namedPools } from './theme-text'
 import type { BoardThemes } from './use-theme-focus'
 

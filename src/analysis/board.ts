@@ -705,7 +705,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       {
         id: 'live',
         name: () => t`盘中`,
-        // 报头是全市场的数；头条带左边钱往哪走、中间题材，连板梯队在右边从头条带一直到第三排；
+        // 报头是全市场的数；头条带左边资金轮动、中间题材，连板梯队在右边从头条带一直到第三排；
         // 左下封得牢吗、右下炸板和量能。连板梯队比头条带高，不标「头条」（头条要同高）。
         tiles: [
           tile('live-masthead', [0, 0, 40, 3], ['cn-desk-pulse'], 'masthead'),

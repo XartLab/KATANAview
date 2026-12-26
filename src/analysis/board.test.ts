@@ -341,7 +341,7 @@ describe('看板区域', () => {
     }
   })
 
-  it('「盘前盘中盘后」的盘中一页（#3124）：整宽报头、头条带左钱往哪走右题材、右边连板梯队从头条带贯到第三排、左下封得牢吗、右下炸板和量能', () => {
+  it('「盘前盘中盘后」的盘中一页（#3124）：整宽报头、头条带左资金轮动右题材、右边连板梯队从头条带贯到第三排、左下封得牢吗、右下炸板和量能', () => {
     const live = livePage()
     const by = (region: string) => live.tiles.filter((tile) => regionOf(tile) === region)
     expect(by('masthead')).toMatchObject([{ x: 0, y: 0, w: 40, h: 3 }])

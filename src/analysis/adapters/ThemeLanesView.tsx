@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState, type ReactNode } from 'react'
-import { sameTheme } from '../theme-focus'
+import { sameTheme } from '@katanaview/market/cn-themes'
 import { lanesAt, placeTags, type LaneRow, type LaneStock, type ThemeLane } from '../theme-lanes-model'
 import { useRelated } from './board-focus'
 import { DayScrub } from './DayScrub'

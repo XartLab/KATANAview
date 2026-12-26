@@ -13,16 +13,38 @@ pub const SAME_EVENT_SIMILARITY: f64 = 0.6;
 /// 大盘直播里两条隔多久以内才可能是同一条，毫秒。待定：依据见 docs/user/ashare-metrics.md。
 pub const REPORT_WINDOW_MS: f64 = 30.0 * 60_000.0;
 
-/// 只有一边写了、写不写都是同一件事的字，长的在前。涨跌、高低、将与拟、期货、「至」（降至 3% 不是降 3%）这类改了意思的不许加进来。
+/// 只有一边写了、写不写都是同一件事的字，长的在前。涨跌、高低、将与拟、期货、美元（美元指数不是指数）、「至」（降至 3% 不是降 3%）这类改了意思的不许加进来。
 const FILLERS: &[&str] = &[
-    "美元", "宣布", "表示", "日内", "盘中", "最新", "现报", "单周", "合计", "共计", "总计", "消息", "称", "约", "共",
-    "的", "了", "份", "点", "元", "吨",
+    "宣布", "表示", "日内", "盘中", "最新", "现报", "单周", "合计", "共计", "总计", "消息", "称", "约", "共", "的",
+    "了", "份", "点", "元", "吨",
 ];
 /// 两边写法不同、意思一样的字：幅度后面怎么接数字。
 const REACHES: &[&str] = &["扩大至", "扩大到", "达", "为"];
 
 /// 多出来的那半句里有这些词，说的可能是前半句不成立，不合。
-const DENIALS: &[&str] = &["否认", "不实", "辟谣", "澄清", "谣言", "传闻", "取消", "撤回", "更正"];
+const DENIALS: &[&str] = &[
+    "否认",
+    "不实",
+    "不属实",
+    "失实",
+    "虚假",
+    "假消息",
+    "辟谣",
+    "澄清",
+    "谣言",
+    "传闻",
+    "误读",
+    "误传",
+    "并非",
+    "不是",
+    "没有",
+    "无此",
+    "不存在",
+    "未",
+    "取消",
+    "撤回",
+    "更正",
+];
 
 /// 几家都报时用谁的标题与正文，前面的优先（用户 2026-12-26 定：金十 > 财联社 > 东方财富）；不在表里的（公告、模拟源）排在后面，同级取最新一条。
 const SOURCE_ORDER: &[&str] = &["news:jin10", "news:cls", "news:eastmoney"];
@@ -438,16 +460,26 @@ fn leading_clause(a: &str, b: &str) -> bool {
     raw.iter().enumerate().any(|spot| breaks(&spot)) && !DENIALS.iter().any(|word| long[short.len()..].contains(word))
 }
 
-/// 两条快讯说的是不是同一条：归一后完全相同（空标题不算），或一条是另一条从头开始的整句。
+/// 以问号结尾（后面还可以跟别的标点）。归一会去掉问号，要在那之前看。
+fn asks(title: &str) -> bool {
+    fold(title)
+        .chars()
+        .rev()
+        .take_while(|c| !c.is_alphanumeric())
+        .any(|c| c == '?')
+}
+
+/// 两条快讯说的是不是同一条：归一后完全相同（空标题不算），或一条是另一条从头开始的整句。一边在问、一边在说的不是。
 pub fn same_report(a: &str, b: &str) -> bool {
     let left = normalize_title(a);
-    !left.is_empty() && (left == normalize_title(b) || leading_clause(a, b))
+    !left.is_empty() && asks(a) == asks(b) && (left == normalize_title(b) || leading_clause(a, b))
 }
 
 /// 两条标题是不是同一事件：same_report，或者数字一边包含另一边、相似度到阈值、差的字全是套话。
 pub fn same_event(a: &str, b: &str) -> bool {
     same_report(a, b)
-        || (nested(&title_numbers(a), &title_numbers(b))
+        || (asks(a) == asks(b)
+            && nested(&title_numbers(a), &title_numbers(b))
             && title_similarity(a, b) >= SAME_EVENT_SIMILARITY
             && differences(&words_only(a), &words_only(b)).iter().all(only_wording))
 }
@@ -663,6 +695,39 @@ mod tests {
             assert!(!same_event(a, b) && !same_event(b, a), "{a} / {b}");
             assert!(!same_report(a, b) && !same_report(b, a), "{a} / {b}");
         }
+    }
+
+    /// 传闻跟辟谣、问句跟陈述、美元跟没写单位的，都不是同一件。
+    #[test]
+    fn keeps_denials_and_questions_apart() {
+        let rumor = "某公司将收购某芯片企业";
+        for tail in [
+            "公司：不属实",
+            "公司称没有此事",
+            "系假消息",
+            "公司：并非收购",
+            "公司称尚未接触",
+            "公司：无此计划",
+            "公司回应称是误读",
+            "消息不实",
+        ] {
+            let denied = format!("{rumor}，{tail}");
+            assert!(!same_event(rumor, &denied) && !same_event(&denied, rumor), "{denied}");
+            assert!(!same_report(rumor, &denied) && !same_report(&denied, rumor), "{denied}");
+        }
+        for (a, b) in [
+            ("某公司将收购某芯片企业？", rumor),
+            ("某公司将收购某芯片企业?！", rumor),
+            ("某公司将收购某芯片企业？", "某公司将收购某芯片企业，金额10亿元"),
+            (rumor, "某公司将收购某芯片企业，是真的吗？"),
+            ("美元指数日内涨超0.5%", "指数日内涨超0.5%"),
+            ("现货黄金突破4500美元", "现货黄金突破4500"),
+        ] {
+            assert!(!same_event(a, b) && !same_event(b, a), "{a} / {b}");
+            assert!(!same_report(a, b) && !same_report(b, a), "{a} / {b}");
+        }
+        assert!(same_report("某公司将收购某芯片企业？", "某公司将收购某芯片企业?"));
+        assert!(same_report(rumor, "某公司将收购某芯片企业，金额10亿元"));
     }
 
     #[test]

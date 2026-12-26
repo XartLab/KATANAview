@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { describe, expect, it } from 'vite-plus/test'
-import { needsBoard, relatedRow, resolveTheme, sameTheme, themeChips, type Source, type ThemeDay } from './theme-focus'
+import { sameTheme } from '@katanaview/market/cn-themes'
+import { needsBoard, relatedRow, resolveTheme, themeChips, type Source, type ThemeDay } from './theme-focus'
 
 // 规则见 docs/architecture/ashare-board/rules.md。
 

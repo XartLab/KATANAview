@@ -17,6 +17,7 @@
 // 编号是腾讯自己的（pt01801125、pt02GN2071），跟换源前东方财富的 BK 编号没有对应关系。
 
 import { isLabelBoard } from '@katanaview/market/cn-label-boards'
+import { sameTheme } from '@katanaview/market/cn-themes'
 import { CN_BOARDS, type CnBoardType } from '@katanaview/market/wire/cn/boards'
 import { CN_THEME_MEMBERS } from '@katanaview/market/wire/cn/cycle'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
@@ -231,11 +232,11 @@ export function createTencentBoards({
   /** 一种板块此刻的全部行情。 */
   const boards = (type: CnBoardType): Promise<DatasetTable> => cache(type, TTL, () => fetchBoards(type))
 
-  /** 板块名或编号 → cn.boards 里的那一行。只认那张表里有的：不是题材的概念那里已经剔掉，这里同样没有。概念与行业没有同名的（2026-12-26 核对）。 */
+  /** 板块名（末尾的「Ⅱ」不管，跟题材条同一条规则）或编号 → cn.boards 里的那一行。只认那张表里有的：不是题材的概念那里已经剔掉，这里同样没有。概念与行业没有同名的（2026-12-26 核对）。 */
   async function boardNamed(input: string): Promise<{ code: string; asOf: number }> {
     for (const type of ['concept', 'industry'] as const) {
       const table = await boards(type)
-      const row = table.rows.find((item) => item.name === input || item.code === input)
+      const row = table.rows.find((item) => item.code === input || sameTheme(text(item.name), input))
       if (row) return { code: String(row.code), asOf: table.asOf }
     }
     throw new WireError(

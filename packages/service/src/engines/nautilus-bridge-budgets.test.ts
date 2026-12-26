@@ -3,12 +3,12 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { EngineView } from '@katanaview/market/wire/engine'
+import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire/engine'
 import type { InstanceBudget } from '@katanaview/market/wire/engine-budget'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import { RELAX_RULES } from '../trading/ops.ts'
-import { createBudgetFileStorage } from './instance-budgets.ts'
+import { createBudgetFileStorage, createInstanceBudgets } from './instance-budgets.ts'
 import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
 // 实例的额度与回撤线、交易锁（#1479，ADR 0042 第 2、3、4 条）：对着假引擎桥（真的本机 WebSocket）验证。
@@ -191,8 +191,8 @@ describe('回撤碰线：叫引擎暂停并记风控暂停（事后守）', () =
       drawdown: '120',
       riskPaused: { drawdown: '120', line: '100' },
     })
-    // 之后再来的帧不重复发
-    fake.push(lossFrame('-130'))
+    // 之后再来的帧（实例已暂停）不重复发
+    fake.push({ ...lossFrame('-130'), instances: fake.instances })
     await until(() => latest().budgets['trend-btc']?.drawdown === '130')
     expect(fake.commands).toHaveLength(1)
   })
@@ -205,16 +205,23 @@ describe('回撤碰线：叫引擎暂停并记风控暂停（事后守）', () =
     expect(fake.commands).toEqual([])
   })
 
-  it('叫引擎暂停没成：撤销记录，下一帧再试', async () => {
-    const { latest } = await setup()
+  it('叫引擎暂停没成：记录留着，不每帧重发，隔几秒再试到成', async () => {
+    const { clock, latest } = await setup()
     await bridge!.setBudget('trend-btc', BUDGET)
     fake.push(lossFrame('0'))
     fake.ack = { mode: 'fail', message: '节点没响应' }
     fake.push(lossFrame('-120'))
     await until(() => fake.commands.length === 1)
-    await until(() => latest().budgets['trend-btc']?.riskPaused === null)
+    for (const pnl of ['-121', '-122', '-123']) {
+      fake.push(lossFrame(pnl))
+      await until(() => latest().budgets['trend-btc']?.drawdown === pnl.slice(1))
+    }
+    expect(fake.commands).toHaveLength(1)
+    expect(latest().budgets['trend-btc']?.riskPaused).toMatchObject({ drawdown: '120', line: '100' })
     fake.ack = { mode: 'ok' }
-    fake.push(lossFrame('-121'))
+    clock.now += 5000
+    // 盈亏涨回线内也照样要停：碰过线就算
+    fake.push(lossFrame('0'))
     await until(() => fake.instances[0]!.state === 'paused')
     expect(fake.commands).toHaveLength(2)
   })
@@ -232,6 +239,329 @@ describe('回撤碰线：叫引擎暂停并记风控暂停（事后守）', () =
     fake.push(lossFrame('-130'))
     await until(() => latest().budgets['trend-btc']?.drawdown === '10')
     expect(fake.instances[0]!.state).toBe('running')
+  })
+
+  // 真引擎的帧只带没平的仓位（k-atana snapshot.py 的 positions_open）：平掉的一笔从 positions 里消失，亏损不能跟着没了。
+  it('一笔笔平掉的亏损累加：每笔都没到线，加起来到线就暂停', async () => {
+    const { latest } = await setup()
+    await bridge!.setBudget('trend-btc', BUDGET)
+    const fill = (id: string, side: 'BUY' | 'SELL', ts: number) => ({
+      trade_id: id,
+      client_order_id: `O-${id}`,
+      venue_order_id: null,
+      strategy_id: 'trend-btc',
+      instrument_id: 'BTC-USDT-SWAP.OKX',
+      order_side: side,
+      last_qty: '1',
+      last_px: side === 'BUY' ? '67000' : '66950',
+      commission: '5',
+      commission_currency: 'USDT',
+      ts_event: ts,
+    })
+    const fills: ReturnType<typeof fill>[] = []
+    const instruments = [
+      { instrument_id: 'BTC-USDT-SWAP.OKX', multiplier: '1', price_increment: '0.1', size_increment: '0.01' },
+    ]
+    const flat = () => fake.push(bridgeFrame({ instruments, positions: [], fills: [...fills] }))
+    flat()
+    for (const round of [1, 2]) {
+      const opened = 1_790_000_000_000 + round * 60_000
+      fills.push(fill(`open-${round}`, 'BUY', opened))
+      const open = lossFrame('-50').positions as Record<string, unknown>[]
+      fake.push(bridgeFrame({ positions: [{ ...open[0]!, realized_pnl: '-5', ts_opened: opened }], fills: [...fills] }))
+      fills.push(fill(`close-${round}`, 'SELL', opened + 30_000))
+      flat()
+      await until(() => latest().budgets['trend-btc']?.drawdown === String(round * 60))
+    }
+    await until(() => fake.commands.length === 1)
+    expect(latest().budgets['trend-btc']?.riskPaused).toMatchObject({ line: '100' })
+  })
+
+  // 引擎重启（k-atana#3852）：旧引擎不记暂停，重启后实例自己跑起来；风控暂停还记着，服务要再拦一次。
+  describe('已经记了风控暂停，实例却又在跑', () => {
+    /** 带着假引擎眼下的实例状态推一帧（bridgeFrame 自带的实例永远是运行中）。 */
+    const pushLoss = (pnl: string) => fake.push({ ...lossFrame(pnl), instances: fake.instances })
+    const PAUSE = { type: 'instance.pause', id: 'trend-btc', reason: DRAWDOWN_REASON }
+
+    /** 碰线并停住：引擎回了执，服务也看到了「已暂停」。 */
+    async function pausedAtLine(options: Parameters<typeof setup>[0] = {}) {
+      const context = await setup(options)
+      await bridge!.setBudget('trend-btc', BUDGET)
+      pushLoss('0')
+      pushLoss('-120')
+      await until(() => context.latest().snapshot?.instances[0]?.state === 'paused')
+      expect(fake.commands).toEqual([PAUSE])
+      return context
+    }
+
+    /** 引擎重启：连接断开再连上，连上后的第一帧实例就是 state。 */
+    async function restartEngine(views: EngineView[], state: 'running' | 'entries_stopped' | 'paused', pnl: string) {
+      const seen = views.length
+      fake.drop()
+      fake.instances[0]!.state = state
+      pushLoss(pnl) // 没有连接时推的帧，等重连后发出
+      await until(() => views.slice(seen).some((view) => view.link === 'connecting'))
+      await until(() => views.at(-1)!.link === 'connected')
+    }
+
+    it.each(['running', 'entries_stopped'] as const)('引擎重启后实例是 %s：重新暂停，记录留着', async (state) => {
+      const { views, latest } = await pausedAtLine()
+      // 重启后盈亏从 0 算起，回撤没到线：照样要拦
+      await restartEngine(views, state, '0')
+      await until(() => fake.commands.length === 2)
+      expect(fake.commands).toEqual([PAUSE, PAUSE])
+      await until(() => latest().snapshot?.instances[0]?.state === 'paused')
+      expect(latest().budgets['trend-btc']?.riskPaused).toMatchObject({ drawdown: '120', line: '100' })
+    })
+
+    it('重启的引擎先报一帧已停止（策略还没起来）再报运行中：不算人恢复的，照样重新暂停', async () => {
+      const { views, latest } = await pausedAtLine()
+      fake.drop()
+      fake.push({ ...lossFrame('0'), instances: [{ ...fake.instances[0]!, state: 'stopped' }] })
+      await until(() => views.at(-1)!.link === 'connected' && latest().snapshot?.instances[0]?.state === 'stopped')
+      fake.instances[0]!.state = 'running'
+      pushLoss('0')
+      await until(() => fake.commands.length === 2)
+      expect(fake.commands).toEqual([PAUSE, PAUSE])
+      expect(latest().budgets['trend-btc']?.riskPaused).not.toBeNull()
+    })
+
+    it('引擎重启后还是暂停：不再发', async () => {
+      const { views, latest } = await pausedAtLine()
+      await restartEngine(views, 'paused', '-130')
+      await until(() => latest().budgets['trend-btc']?.drawdown === '130')
+      expect(fake.commands).toEqual([PAUSE])
+    })
+
+    it('服务和引擎都重启：靠存下来的记录重新暂停', async () => {
+      dir = await mkdtemp(join(tmpdir(), 'katana-budgets-'))
+      const path = join(dir, 'engine-budgets.json')
+      await pausedAtLine({ path })
+      bridge!.close()
+      await fake.close()
+      await setup({ path }) // 新的假引擎第一帧就是运行中
+      await until(() => fake.commands.length === 1)
+      expect(fake.commands).toEqual([PAUSE])
+    })
+
+    it('暂停的回执没到：不管过多久都不重复发', async () => {
+      const { clock, latest } = await setup()
+      await bridge!.setBudget('trend-btc', BUDGET)
+      fake.push(lossFrame('0'))
+      fake.ack = { mode: 'silent' }
+      fake.push(lossFrame('-120'))
+      await until(() => fake.commands.length === 1)
+      clock.now += 60_000
+      fake.push(lossFrame('-121'))
+      await until(() => latest().budgets['trend-btc']?.drawdown === '121')
+      expect(fake.commands).toHaveLength(1)
+    })
+
+    it('回执超时没到，但已经看到它停住：算停成了，之后引擎重启照样拦', async () => {
+      const { views, latest } = await setup({ stopTimeoutMs: 200 })
+      await bridge!.setBudget('trend-btc', BUDGET)
+      pushLoss('0')
+      fake.ack = { mode: 'silent' }
+      pushLoss('-120')
+      await until(() => fake.commands.length === 1)
+      fake.instances[0]!.state = 'paused'
+      pushLoss('-121')
+      await until(() => latest().snapshot?.instances[0]?.state === 'paused')
+      await new Promise((resolve) => setTimeout(resolve, 400)) // 等回执超时
+      expect(latest().budgets['trend-btc']?.riskPaused).toMatchObject({ drawdown: '120', line: '100' })
+      fake.ack = { mode: 'ok' }
+      await restartEngine(views, 'running', '0')
+      await until(() => fake.commands.length === 2)
+      expect(fake.commands).toEqual([PAUSE, PAUSE])
+    })
+
+    it('回执没到引擎就断了：记录留着，连上后重新暂停', async () => {
+      const { views, latest } = await setup()
+      await bridge!.setBudget('trend-btc', BUDGET)
+      pushLoss('0')
+      fake.ack = { mode: 'silent' }
+      pushLoss('-120')
+      await until(() => fake.commands.length === 1)
+      fake.ack = { mode: 'ok' }
+      await restartEngine(views, 'running', '0')
+      await until(() => latest().snapshot?.instances[0]?.state === 'paused')
+      expect(fake.commands).toEqual([PAUSE, PAUSE])
+      expect(latest().budgets['trend-btc']?.riskPaused).toMatchObject({ drawdown: '120' })
+    })
+
+    it('回执刚到：排在前面的旧帧还写着运行中，不重复发；几秒后还在跑才再发', () => {
+      let now = 1_800_000_000_000
+      const budgets = createInstanceBudgets({ now: () => now, relax: RELAX_RULES })
+      budgets.set('trend-btc', BUDGET)
+      const observe = (pnl: string) => budgets.observe(engineSnapshotSchema.parse(lossFrame(pnl))).pauses.length
+      expect(observe('0')).toBe(0)
+      expect(observe('-120')).toBe(1)
+      budgets.pauseAcked('trend-btc')
+      expect(observe('-121')).toBe(0)
+      now += 5000
+      expect(observe('-122')).toBe(1)
+    })
+
+    it('引擎回执说停了、帧里却一直在跑：过几秒再叫一次', async () => {
+      const { clock, latest } = await setup()
+      await bridge!.setBudget('trend-btc', BUDGET)
+      fake.ack = { mode: 'idle' }
+      pushLoss('0')
+      pushLoss('-120')
+      await until(() => fake.commands.length === 1)
+      pushLoss('-121')
+      await until(() => latest().budgets['trend-btc']?.drawdown === '121')
+      expect(fake.commands).toHaveLength(1)
+      clock.now += 5000
+      pushLoss('-122')
+      await until(() => fake.commands.length === 2)
+    })
+
+    it('时钟往回拨：等待时间算过期，不会一直不再拦', () => {
+      let now = 1_800_000_000_000
+      const budgets = createInstanceBudgets({ now: () => now, relax: RELAX_RULES })
+      budgets.set('trend-btc', BUDGET)
+      const observe = (pnl: string) => budgets.observe(engineSnapshotSchema.parse(lossFrame(pnl))).pauses.length
+      observe('0')
+      expect(observe('-120')).toBe(1)
+      budgets.pauseFailed('trend-btc')
+      now -= 3600_000
+      expect(observe('-121')).toBe(1)
+    })
+
+    it('已经看到停住就算了结：回执一直没来，之后又跑起来马上再叫停', () => {
+      const budgets = createInstanceBudgets({ now: () => 1_800_000_000_000, relax: RELAX_RULES })
+      budgets.set('trend-btc', BUDGET)
+      const observe = (pnl: string, state: 'running' | 'paused') => {
+        const frame = engineSnapshotSchema.parse(lossFrame(pnl))
+        const instances = frame.instances.map((instance) =>
+          instance.id === 'trend-btc' ? { ...instance, state } : instance,
+        )
+        return budgets.observe({ ...frame, instances }).pauses.length
+      }
+      observe('0', 'running')
+      expect(observe('-120', 'running')).toBe(1)
+      expect(observe('-120', 'paused')).toBe(0)
+      // 停住以后在别处恢复，又亏到线：那次没回执的暂停不能挡着这一次
+      expect(observe('0', 'running')).toBe(0)
+      expect(observe('-120', 'running')).toBe(1)
+    })
+
+    it('重新暂停没成：记录留着，过一会儿再试', async () => {
+      const { views, clock, latest } = await pausedAtLine()
+      fake.ack = { mode: 'fail', message: '节点没响应' }
+      await restartEngine(views, 'running', '0')
+      await until(() => fake.commands.length === 2)
+      pushLoss('-1')
+      await until(() => latest().budgets['trend-btc']?.drawdown === '1')
+      expect(latest().budgets['trend-btc']?.riskPaused).not.toBeNull()
+      fake.ack = { mode: 'ok' }
+      clock.now += 5000
+      pushLoss('-2')
+      await until(() => fake.instances[0]!.state === 'paused')
+      expect(fake.commands).toHaveLength(3)
+    })
+
+    it('没断过连接、从暂停变回运行：是人在别处恢复的，清掉记录、回撤从这一帧重新量', async () => {
+      const { latest } = await pausedAtLine()
+      fake.instances[0]!.state = 'running'
+      pushLoss('-120')
+      await until(() => latest().budgets['trend-btc']?.riskPaused === null)
+      expect(latest().budgets['trend-btc']?.drawdown).toBe('0')
+      pushLoss('-219')
+      await until(() => latest().budgets['trend-btc']?.drawdown === '99')
+      expect(fake.commands).toEqual([PAUSE])
+      // 恢复以后再亏到线，照样拦
+      pushLoss('-220')
+      await until(() => fake.commands.length === 2)
+      expect(latest().budgets['trend-btc']?.riskPaused).toMatchObject({ drawdown: '100', line: '100' })
+    })
+  })
+})
+
+describe('有仓位没有浮动盈亏（引擎还没收到报价）', () => {
+  const position = (instrument: string, pnl: string | null, patch: object = {}) => ({
+    instrument_id: `${instrument}-USDT-SWAP.OKX`,
+    strategy_id: 'trend-btc',
+    position_side: 'LONG',
+    quantity: '1',
+    avg_px_open: '67000',
+    realized_pnl: '0',
+    unrealized_pnl: pnl,
+    ts_opened: 1_790_000_000_000,
+    ...patch,
+  })
+  function watch() {
+    const clock = { now: 1_800_000_000_000 }
+    const logs: string[] = []
+    const budgets = createInstanceBudgets({
+      now: () => clock.now,
+      relax: RELAX_RULES,
+      log: (message) => logs.push(message),
+    })
+    budgets.set('trend-btc', BUDGET)
+    const observe = (...positions: ReturnType<typeof position>[]) =>
+      budgets.observe(engineSnapshotSchema.parse(bridgeFrame({ positions } as never)))
+    return { clock, logs, budgets, observe, state: () => budgets.states()['trend-btc']! }
+  }
+
+  it('一个仓位没数、另一个亏过线：照样暂停', () => {
+    const { observe, state } = watch()
+    expect(observe(position('BTC', null), position('ETH', '0')).pauses).toHaveLength(0)
+    expect(observe(position('BTC', null), position('ETH', '-5000')).pauses).toMatchObject([{ drawdown: '5000' }])
+    expect(state().riskPaused).toMatchObject({ drawdown: '5000', line: '100' })
+  })
+
+  it('没量全的帧不抬高高点：别的仓位先赚 120 再回到 0，不算回撤', () => {
+    const { observe, state } = watch()
+    observe(position('BTC', '0'), position('ETH', '0'))
+    observe(position('BTC', null), position('ETH', '120'))
+    expect(observe(position('BTC', null), position('ETH', '0')).pauses).toHaveLength(0)
+    expect(state().drawdown).toBe('0')
+  })
+
+  it('原来浮盈 120，引擎重启后还没行情：不当成亏了 120', () => {
+    const { observe, state } = watch()
+    observe(position('BTC', '0'))
+    observe(position('BTC', '120'))
+    expect(observe(position('BTC', null, { ts_opened: 1_800_000_000_000 })).pauses).toHaveLength(0)
+    expect(state().drawdown).toBe('0')
+  })
+
+  it('服务重启后第一帧就没数：头一个数当起点，浮盈浮亏都不算成回撤，之后的亏损照算', () => {
+    for (const [first, next] of [
+      ['120', '20'],
+      ['-300', '-400'],
+    ] as const) {
+      const { observe, state } = watch()
+      observe(position('BTC', null))
+      expect(observe(position('BTC', first)).pauses).toHaveLength(0)
+      expect(state().drawdown).toBe('0')
+      expect(observe(position('BTC', next)).pauses).toMatchObject([{ drawdown: '100' }])
+    }
+  })
+
+  it('过十秒还没数：写一次日志，状态里列出缺哪个；有数了就撤掉', () => {
+    const { clock, logs, observe, state } = watch()
+    observe(position('BTC', null))
+    clock.now += 9_999
+    observe(position('BTC', null))
+    expect([logs, state().unpriced]).toEqual([[], []])
+    clock.now += 1
+    expect(observe(position('BTC', null)).changed).toBe(true)
+    expect(observe(position('BTC', null)).changed).toBe(false)
+    expect(logs).toEqual([expect.stringContaining('BTC-USDT-SWAP.OKX')])
+    expect(state().unpriced).toEqual(['BTC-USDT-SWAP.OKX'])
+    expect(observe(position('BTC', '0')).changed).toBe(true)
+    expect(state().unpriced).toEqual([])
+  })
+
+  it('等过十秒才有数：旧仓位的浮亏从开仓价起全算，宁可多停', () => {
+    const { clock, observe } = watch()
+    observe(position('BTC', null))
+    clock.now += 10_000
+    observe(position('BTC', null))
+    expect(observe(position('BTC', '-300')).pauses).toMatchObject([{ drawdown: '300' }])
   })
 })
 

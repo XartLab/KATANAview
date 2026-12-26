@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
-import { relatedRow, sameTheme, type ThemeFocus } from './theme-focus'
+import { sameTheme } from '@katanaview/market/cn-themes'
+import { relatedRow, type ThemeFocus } from './theme-focus'
 
 // 看板里每个工具跟不跟着选中的题材（#3124）。一行一只股票（或一条快讯）的把有关的排前面、其余变暗，一行一个题材或板块的把别的变暗，剩下的在格子上写一句。一行都不去掉：只剩两三只时半屏是空的，看着像没有数。
 // 新工具没列进来时按 other 处理：照样写「这格不分题材」，不会默默不变；三页内置看板的工具都要列，有测试查。

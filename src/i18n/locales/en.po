@@ -36,6 +36,7 @@ msgid "- 这段字是一段一段写出来的；"
 msgstr "- This text is written out in pieces;"
 
 #: src/analysis/tools.ts
+#: src/shell/agents/handover-model.ts
 #: src/workspace/proposals.ts
 msgid "，"
 msgstr ", "
@@ -190,6 +191,16 @@ msgstr "{0, plural, one {# contract} other {# contracts}}"
 #: src/shell/agents/AgentRow.tsx
 msgid "{0, plural, other {# 个工作区}}"
 msgstr "{0, plural, one {# workspace} other {# workspaces}}"
+
+#. placeholder {0}: abnormal.length
+#: src/shell/agents/handover-model.ts
+msgid "{0, plural, other {# 个异常停止}}"
+msgstr "{0, plural, one {# stopped abnormally} other {# stopped abnormally}}"
+
+#. placeholder {0}: waiting.length
+#: src/shell/agents/handover-model.ts
+msgid "{0, plural, other {# 个有仓位等你认领}}"
+msgstr "{0, plural, one {# has positions waiting for you to claim} other {# have positions waiting for you to claim}}"
 
 #. placeholder {0}: counts.off
 #: src/connections/connect/connection-summary.ts
@@ -1852,14 +1863,9 @@ msgstr "{rising} up, {falling} down"
 msgid "{rpm} · {0} 只"
 msgstr "{rpm} · {0}/call"
 
-#. placeholder {0}: abnormal.length
 #: src/shell/agents/handover-model.ts
-msgid "{running, plural, other {# 个在运行}}，{0, plural, other {# 个异常停止}}"
-msgstr "{running, plural, one {# running} other {# running}}, {0, plural, one {# stopped abnormally} other {# stopped abnormally}}"
-
-#: src/shell/agents/handover-model.ts
-msgid "{running, plural, other {# 个在运行}}，没有异常"
-msgstr "{running, plural, one {# running} other {# running}}, none abnormal"
+msgid "{running, plural, other {# 个在运行}}"
+msgstr "{running, plural, one {# running} other {# running}}"
 
 #: src/connections/sources/feed-health.ts
 msgid "{seconds} 秒前"
@@ -7824,8 +7830,8 @@ msgstr "limit-up again"
 #. placeholder {0}: PAST.from
 #. placeholder {1}: PAST.to
 #: src/analysis/next-seal-tool.ts
-msgid "再涨停 = 次日收盘仍封住涨停。统计范围是同花顺 {0} 到 {1} 的涨停池。盈亏按涨停价买入算，已除权，未扣手续费；买入后当天炸板的不计入，实际多半更差。两条色带是次日收盘的涨跌，从左到右：跌 5% 以上、跌或平、涨、涨 5% 以上。"
-msgstr "Sealing again means closing at the limit the next day. Counted from the 10jqka limit-up pools, {0} to {1}. Gains assume buying at the limit price, adjusted for dividends, before fees; stocks bought intraday that broke later are not included, so real results are likely worse. The two bands show the next close, left to right: down 5% or more, down or flat, up, up 5% or more."
+msgid "再涨停 = 次日收盘仍封住涨停，按同花顺 {0} 到 {1} 的涨停池统计。盈亏按涨停价买入算，未扣手续费，实际打板多半比这差。两条色带是次日收盘的涨跌，从左到右：跌 5% 以上、跌或平、涨、涨 5% 以上。"
+msgstr "Sealing again means closing at the limit the next day, counted from the 10jqka limit-up pools, {0} to {1}. Gains assume buying at the limit price, before fees; real results are likely worse. The two bands show the next close, left to right: down 5% or more, down or flat, up, up 5% or more."
 
 #: src/shell/gate-model.ts
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
@@ -14362,8 +14368,12 @@ msgid "按 {0}/6 项算"
 msgstr "Based on {0}/6 factors"
 
 #: src/connections/connect/connection.ts
-msgid "按 engine.toml（自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘）"
-msgstr "As set in engine.toml (the bundled engine defaults to OKX demo; your own k-atana follows its file, which may be real money)"
+msgid "按 engine.toml：自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘。本机模拟撮合：只用公开行情，不用密钥。"
+msgstr "engine.toml: the bundled engine defaults to OKX demo; your own k-atana follows what the file says, which may be live. Local simulated fills: public market data only, no keys."
+
+#: src/connections/connect/connection.ts
+msgid "按 engine.toml（可能是实盘）"
+msgstr "Follow engine.toml (may be live)"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -16195,6 +16205,10 @@ msgstr "months"
 msgid "有 {tooLong, plural, other {# 条译文}}超过 {MAX_OVERRIDE_LENGTH, plural, other {# 个字}}，没存。"
 msgstr "{tooLong, plural, one {# translation} other {# translations}} longer than {MAX_OVERRIDE_LENGTH, plural, one {# character} other {# characters}}; not saved."
 
+#: src/shell/agents/handover-model.ts
+msgid "有仓位等你认领"
+msgstr "Positions waiting for you to claim"
+
 #. placeholder {0}: props.incomplete
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "有几类没取到，下面不全：{0}"
@@ -16769,8 +16783,8 @@ msgid "本机服务重启过，界面手里的凭据已失效"
 msgstr "The local service restarted; the page's credentials have expired"
 
 #: src/connections/connect/connection.ts
-msgid "本机模拟撮合（公开行情，不连账户、不用密钥）"
-msgstr "Local simulated matching (public market data, no account, no keys)"
+msgid "本机模拟撮合（不连账户）"
+msgstr "Local simulated fills (no account)"
 
 #: src/analysis/web-page.ts
 msgid "本机的 http 页面只在开发时能嵌，正式版只收 https"
@@ -18581,6 +18595,10 @@ msgstr "No workspaces."
 msgid "execution.position.closeFailed"
 msgstr "Not closed: {message}"
 
+#: src/shell/agents/handover-model.ts
+msgid "没有异常"
+msgstr "none abnormal"
+
 #: src/analysis/brief/resolve.ts
 msgid "没有引用"
 msgstr "No citation"
@@ -20245,8 +20263,8 @@ msgid "留在涨停价"
 msgstr "At limit:"
 
 #: src/analysis/auction-hold-tool.ts
-msgid "留在涨停价 = 那一分钟的匹配价等于涨停价。未撮合买单 = 涨停价上买单比卖单多出的部分。9:20 之前可以撤单；之后不能撤，再掉就是卖单压低的。数据由本机服务在 9:15 到 9:25 之间每分钟存一份，当时没有运行就没有这一天的数据。"
-msgstr "At limit = that minute's match price is the limit price. Unmatched buys = buy orders at the limit beyond what sellers offer. Orders can be cancelled before 9:20 but not after; later drops come from selling. The local service saves one snapshot a minute from 9:15 to 9:25; days it was not running are missing."
+msgid "留在涨停价 = 那一分钟的匹配价等于涨停价。未撮合买单 = 涨停价上买单比卖单多出的部分。9:20 前能撤单；之后不能，再掉就是卖单压的。本机服务 9:15 到 9:25 没运行，就没有这天的数据。"
+msgstr "At limit = that minute's match price is the limit price. Unmatched buys = buy orders at the limit beyond what sellers offer. Orders can be cancelled before 9:20 but not after, so later drops come from selling. If the local service was not running from 9:15 to 9:25, that day has no data."
 
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "留空沿用已存的"
