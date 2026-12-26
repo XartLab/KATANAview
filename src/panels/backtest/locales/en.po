@@ -21,6 +21,11 @@ msgstr ""
 msgid "{0} · 1 分钟 · {1} 至 {2}（{3}）· 不复权"
 msgstr "{0} · 1 min · {1} to {2} ({3}) · Unadjusted"
 
+#. placeholder {0}: run.initialCapital
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
+msgstr "{0} USDT · long only · 1-bar lookback · 2-bar volatility window · 20% target volatility · 1x max leverage"
+
 #. placeholder {0}: analysis.strategy.periods
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 个交易日"
@@ -159,12 +164,6 @@ msgstr "Sells held by T+1 (deferred)"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "T+1：当天买的当天不能卖"
 msgstr "T+1: shares bought today can't be sold today"
-
-#. placeholder {0}: handoff.version
-#. placeholder {1}: run.initialCapital
-#: src/panels/backtest/BacktestBody.tsx
-msgid "v{0} · {1} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
-msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
@@ -1237,6 +1236,12 @@ msgstr "Table view"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "规则与口径"
 msgstr "Rules and basis"
+
+#. placeholder {0}: handoff.strategyId
+#. placeholder {1}: handoff.checked.version
+#: src/panels/backtest/BacktestBody.tsx
+msgid "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时用引擎现在的版本，策略说明或参数变了会先列出来等你确认。"
+msgstr "Positions were checked bar by bar against engine strategy {0} (version {1}). Starting uses the engine's current version; changes to its description or parameters are listed for you to confirm first."
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "请先切到图表标签，或将图表拆到旁边再回测"

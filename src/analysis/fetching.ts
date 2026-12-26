@@ -150,7 +150,7 @@ export function createFetchRegistry(now: () => number = Date.now): FetchRegistry
               id,
               outcome.error
                 ? { ...before, lastErrorAt: at, lastError: outcome.error, absent: outcome.absent === true }
-                : { ...before, lastSuccessAt: at, origin: outcome.origin },
+                : { ...before, lastSuccessAt: at, absent: false, origin: outcome.origin },
             )
           }
         }

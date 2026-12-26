@@ -7,7 +7,7 @@ import { simTradeDate } from './cn-pools'
 import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS } from './sim-market'
 
-// 模拟的「快要封板的票」（#2453）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。每只票照一条写死的路走，同一时刻取两次逐项相等。
+// 模拟的「临近涨停」（#2453）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。每只票照一条写死的路走，同一时刻取两次逐项相等。
 
 const BEIJING = 8 * 3_600_000
 const PROVIDER = 'sim'
