@@ -525,9 +525,18 @@ export function orderCheckName(check: EngineOrderCheck): string {
   }
 }
 
-/** 这个账户的额度怎么守：下单前拦（引擎的单经网关），或事后守（账户专用，碰线时暂停）。 */
+/** 这个账户的额度怎么守：下单前拦（引擎的单经网关），或事后守（账户专用：只有回撤线管用，另外两项只存、只显示）。 */
 export function guardHint(mode: EngineGuardMode | undefined): string {
-  return mode === 'before' ? t`下单前拦：超额的单进不了网关` : t`事后守：碰线时暂停，不在下单前拦`
+  return mode === 'before'
+    ? t`下单前拦：超额的单进不了网关`
+    : t`事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单`
+}
+
+/** 启动前填额度时的说明。账户上还没有实例，服务就不报它经不经网关：把两种情况都写明。 */
+export function startGuardHint(mode: EngineGuardMode | undefined): string {
+  return mode
+    ? guardHint(mode)
+    : t`账户没接网关时，最大仓位和单笔名义上限不生效，只记录、不拦单；只有回撤线生效，碰线时暂停实例。`
 }
 
 /**
@@ -608,19 +617,69 @@ export function engineInstrumentFor(ref: string | null, instruments: readonly st
 }
 
 // 引擎创建接口按编号选策略、只接受首个执行账户。研究结果必须逐项对上这个实际目标。
+// 版本以引擎的清单为准（#3198）：对不上的硬条件（没有这个策略、参数不认）不给启动并写下一步；
+// 能启动但跟回测有差别的（引擎多了参数、改了策略说明或参数的含义）列进 differences，由表单等人确认。
+// 版本号是代码指纹（k-atana#3775），共用模块动一行就变，单凭它不同不算差别，只在 note 里提一句。
 export function researchPrefill(catalog: EngineAttachCatalog, draft: StrategyRunDraft, exec: string) {
   const venue = catalog.venues[0]
   if (!venue?.account || venue.exec !== exec || (exec !== 'sandbox' && exec !== 'okx-demo'))
     return { ok: false, message: t`请先连接与研究合约匹配的模拟账户` } as const
   const entry = catalog.strategies.find((row) => row.id === draft.strategyId)
-  if (!entry?.attachable || entry.version !== draft.version)
-    return { ok: false, message: t`引擎目录没有可挂载的对应策略版本` } as const
+  if (!entry)
+    return {
+      ok: false,
+      message: t`引擎的策略清单里没有 ${draft.strategyId}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。`,
+    } as const
+  if (!entry.attachable) {
+    const reason = entry.reason ?? t`引擎没有说原因`
+    return {
+      ok: false,
+      message: t`引擎现在不能启动 ${draft.strategyId}：${reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。`,
+    } as const
+  }
   if (!entry.instrumentParam || engineInstrumentFor(draft.symbol, venue.instruments) !== draft.instrumentId)
     return { ok: false, message: t`研究合约与执行端的可交易品种不匹配` } as const
   const checked = checkParams(entry.paramsSchema, draft.params)
-  if (!checked.ok || Object.hasOwn(draft.params, entry.instrumentParam))
-    return { ok: false, message: t`研究参数与引擎策略的参数定义不匹配` } as const
-  return { ok: true, instrument: draft.instrumentId, params: initialDraft(entry.paramsSchema, checked.params) } as const
+  if (!checked.ok || Object.hasOwn(draft.params, entry.instrumentParam)) {
+    const problems = checked.ok ? { [entry.instrumentParam]: t`品种要单独给` } : paramErrors(checked.errors.join('; '))
+    const list = Object.entries(problems)
+      .map(([key, problem]) => {
+        const property = entry.paramsSchema.properties[key]
+        const value = String(draft.params[key])
+        return t`${property ? paramLabel(key, property) : key}填 ${value}，${problem}`
+      })
+      .join(t`；`)
+    return {
+      ok: false,
+      message: t`引擎里的策略（版本 ${entry.version}）不认回测用的参数，没有启动。${list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。`,
+    } as const
+  }
+  const added = Object.entries(entry.paramsSchema.properties).filter(
+    ([key]) => key !== entry.instrumentParam && !Object.hasOwn(draft.params, key),
+  )
+  const differences = added.map(([key, property]) => {
+    const value = property.default === undefined ? '—' : String(property.default)
+    return t`引擎多了参数「${paramLabel(key, property)}」，默认 ${value}，回测没有算它`
+  })
+  const { version, declared } = draft.checked
+  if (entry.summary !== declared.summary)
+    differences.push(t`引擎改了策略说明，现在是「${entry.summary}」，核对时是「${declared.summary}」`)
+  for (const [key, before] of Object.entries(declared.params)) {
+    const { title = '', unit = '', description = '' } = entry.paramsSchema.properties[key] ?? {}
+    const text = (parts: readonly string[]) => parts.filter(Boolean).join(' · ') || '—'
+    const [now, then] = [text([title, unit, description]), text(before)]
+    if (now !== then) differences.push(t`参数 ${key} 的说明改了，现在是「${now}」，核对时是「${then}」`)
+  }
+  return {
+    ok: true,
+    instrument: draft.instrumentId,
+    params: initialDraft(entry.paramsSchema, checked.params),
+    differences,
+    note:
+      differences.length === 0 && entry.version !== version
+        ? t`引擎现在的代码（${entry.version}）还没跟回测逐根对过，上次对过仓位的是 ${version}。策略说明和参数都没变。`
+        : null,
+  } as const
 }
 
 /** 实例名的建议：策略编号每段的首字母 + 基础币（trend_donchian + BTC-USDT-SWAP.OKX → td_btc），重了加序号。 */

@@ -11,11 +11,13 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { fakeFutureBase, startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import { createArchive } from './archive.ts'
 import { checkAuctionSnapshot, createAuction } from './auction.ts'
+import { createAuctionQueue, queueSnapshot } from './auction-queue.ts'
 import { startDailyArchive } from './daily.ts'
 import { easternOffset, parseFuturesKline, parseSinaFields, sinaDomesticFuture } from './global-quotes.ts'
 import { parseAnnouncements } from './cninfo.ts'
 import { parseCffex } from './cffex.ts'
 import { ashareAdapter } from './index.ts'
+import type { TencentQuote } from './tencent.ts'
 
 let fake: FakeAshare | undefined
 let folder: string | undefined
@@ -245,6 +247,90 @@ describe('公告 cn.announcements', () => {
   })
 })
 
+describe('竞价涨停挂单 cn.auctionQueue', () => {
+  const day = '2026-10-22'
+  const quote = (last: number, over: Partial<TencentQuote> = {}): TencentQuote => ({
+    last,
+    prevClose: 10,
+    changePercent: 10,
+    quoteVolume: 0,
+    limitUp: 11,
+    limitDown: 9,
+    high: null,
+    stamp: '20261022091503',
+    auction: { volume: 0, bid1: 1000, bid1Price: 11, bid2: 500, ask1: 1000, ask1Price: 11, ask2: 0 },
+    name: 'x',
+    volume: 0,
+    turnoverRate: null,
+    volumeRatio: null,
+    marketCap: null,
+    floatMarketCap: 1e9,
+    ...over,
+  })
+  const frame = (minute: string, quotes: Record<string, TencentQuote | undefined>) =>
+    queueSnapshot(
+      Object.entries(quotes).map(([symbol, item]) => ({ symbol, name: symbol, quote: item })),
+      {
+        asOf: beijing(`${day}T09:${minute}:03`),
+        availableAt: beijing(`${day}T09:${minute}:05`),
+        source: { provider: 'tencent', fallback: false },
+      },
+    )
+
+  it('只留挂在涨停价上的，量换成元；没取到行情的不算', () => {
+    const { rows } = frame('15', { A: quote(11), B: quote(10.99), C: undefined })
+    expect(rows).toEqual([
+      { symbol: 'A', name: 'A', floatMarketCap: 1e9, changePercent: 10, matched: 11_000, rest: 5500 },
+    ])
+  })
+
+  it('行情还停在上一个交易日收盘的不算挂着：那时涨停收盘，价也等于涨停价', () => {
+    const { rows } = frame('16', { A: quote(11, { stamp: '20261021150003' }), B: quote(11) })
+    expect(rows.map((row) => row.symbol)).toEqual(['B'])
+  })
+
+  it('服务到点真的把挂单存下来，能从 cn.auctionQueue 读回', { timeout: 30_000 }, async () => {
+    const at = beijing(`${day}T09:25:10`)
+    const dataDir = await mkdtemp(join(tmpdir(), 'katana-auction-queue-'))
+    try {
+      fake = await startFakeAshare({ now: () => at })
+      const schedule: ServiceClock = { now: () => at, every: () => () => {} }
+      const source = ashareAdapter({ endpoints: fake.endpoints, now: () => at, dataDir, schedule }).open(schedule)
+      await expect
+        .poll(
+          () =>
+            source.query!('cn.auctionQueue', {}, signal).then(
+              ({ dataset }) => dataset,
+              () => 'none',
+            ),
+          {
+            timeout: 20_000,
+          },
+        )
+        .toBe('cn.auctionQueue')
+    } finally {
+      await rm(dataDir, { recursive: true, force: true })
+    }
+  })
+
+  it('竞价进行中就给今天已存的几份；没到 09:15、没存过、不是交易日各有原因', async () => {
+    const archive = createArchive({})
+    const at = (clockText: string) => createAuctionQueue({ archive, now: () => beijing(`${day}T${clockText}`) })
+    await expect(at('09:16:00').query(undefined)).rejects.toMatchObject({ reason: { code: 'source_unsupported' } })
+    await archive.write(day, 'cn.auctionQueue.0915', frame('15', { A: quote(11), B: quote(11) }))
+    await archive.write(day, 'cn.auctionQueue.0917', frame('17', { B: quote(11), D: quote(11) }))
+    const table = await at('09:18:00').query(undefined)
+    expect(table.asOf).toBe(beijing(`${day}T09:17:03`))
+    expect(table.rows.map((row) => [row.symbol, row.held, JSON.parse(String(row.trail)).length])).toEqual([
+      ['B', 1, 2],
+      ['D', 1, 1],
+      ['A', 0, 1],
+    ])
+    await expect(at('09:14:00').query(day)).rejects.toMatchObject({ reason: { code: 'not_ready' } })
+    await expect(at('09:18:00').query('2026-10-18')).rejects.toMatchObject({ reason: { code: 'non_trading_day' } })
+  })
+})
+
 describe('集合竞价 cn.auction', () => {
   const day = '2026-10-22'
   const snapshot = (minute: string, amount: number, asOf = beijing(`${day}T09:${minute}:30`)): DatasetTable => ({
@@ -307,6 +393,34 @@ describe('集合竞价 cn.auction', () => {
     await settle()
     expect(taken).toBe(3)
     expect(await archive.read(day, 'cn.auction.0926')).toBeNull()
+  })
+
+  it('刚启动在补往日的存档、卡着没完：竞价那几分钟照样存', async () => {
+    const archive = createArchive({})
+    let at = beijing(`${day}T09:14:30`)
+    const ticks: (() => void)[] = []
+    let asked = 0
+    startDailyArchive({
+      clock: { now: () => at, every: (_ms, tick) => (ticks.push(tick), () => {}) },
+      archive,
+      jobs: [
+        {
+          key: 'cn.limitUp',
+          load: () => {
+            asked += 1
+            return new Promise<never>(() => {})
+          },
+        },
+      ],
+      auctionSnapshot: async () => snapshot('16', 1e8),
+    })
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+    await settle()
+    at = beijing(`${day}T09:15:10`)
+    ticks.forEach((tick) => tick())
+    await settle()
+    expect(asked).toBe(1)
+    expect(await archive.read(day, 'cn.auction.0915')).not.toBeNull()
   })
 
   it('核对行情时刻：早于当天 09:15 的（上游还给着昨天的收盘数）不存', () => {

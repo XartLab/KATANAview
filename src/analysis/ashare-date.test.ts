@@ -32,9 +32,11 @@ function missingDate(value: unknown, tool = ''): string[] {
       const dataset = args.dataset
       const date = record(args.params) && args.params.date
       const path = record(date) ? date['@path'] : undefined
-      // 这两处钻取读用户点的那一日，外层走势才读工作区交易日。
+      // 下面几处钻取读用户点的那一日，外层走势才读工作区交易日。
       if (tool === 'cn-daily-digest' && dataset === 'cn.limitUpReasons' && path === '/params/pickDate') return []
       if (tool === 'cn-sentiment-history' && dataset === 'cn.emotionStocks' && path === '/params/day') return []
+      // 「看上一天估得准不准」读工作区交易日的前一个交易日；换了日子对不上时件里不用它（next-seal-catalog.tsx）。
+      if (tool === 'cn-next-seal' && path === '/params/back') return []
       if (path !== '/tradeDate') {
         if (typeof dataset === 'string' && dated.has(dataset)) return [dataset]
         if (record(dataset) && dataset['@path'] === '/params/pool') return ['/params/pool']
@@ -74,7 +76,6 @@ it('J10 内置工具不能新增不跟随工作区交易日的按日查询', () 
     'cn-losers': ['cn.snapshot'],
     'cn-market-breadth': ['cn.breadth', 'cn.indices', 'cn.sentiment'],
     'cn-market-pulse': ['cn.breadth'],
-    'cn-market-strip': ['cn.breadth', ...Array<string>(6).fill('cn.indices')],
     'cn-quotes': ['cn.snapshot'],
     'cn-sector-map': ['cn.boards'],
     'cn-sina-boards': ['cn.fundFlow'],

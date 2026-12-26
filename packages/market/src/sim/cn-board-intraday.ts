@@ -11,7 +11,7 @@ import {
 import { describeDataset, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
-// 模拟 A 股的板块盘中轮动（cn.boardIntraday、cn.boardRotation、cn.boardIntradayRank、cn.boardRelay）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。
+// 模拟 A 股的板块盘中轮动（cn.boardIntraday、cn.boardRotation、cn.boardIntradayRank、cn.boardRelay、cn.boardFlowTrail）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。
 // 正式构建碰不到（依赖规则 no-sim-in-product）。真实源由本机服务在盘中每分钟存一份板块资金流向快照再算（service 的 board-intraday.ts）；
 // 模拟源直接造出同样形状的「每分钟一份快照」，再走同一份派生算法（cn-board-intraday.ts），所以清理、名次、切换走势这些口径跟真实源是一套。
 // 数全是时间的纯函数：同一时刻取两次逐项相等；盘中只给到「现在」那一分钟，收盘后给全天，往日的随时能取（模拟源能算任何一天）。

@@ -59,6 +59,22 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   CloseCompare: ['table'],
   // 板块盘中轮动（#2675）：三张表（曲线、切换走势、榜单）一起画，同上不进「换个画法」的候选；主表 lines 是长表的 series。
   BoardRotation: ['series'],
+  // 资金轮动（#3124）：只认 cn.boardFlowTrail 的列（一个板块一行带全天流水），同上不进「换个画法」的候选。
+  MoneyShift: ['table'],
+  // 连板回放（#3124）：只认 cn.ladder 的列，同上不进「换个画法」的候选。
+  LadderReplay: ['table'],
+  // 板块强弱图（#3124）：只认 cn.boardRankRotation 的列，同上不进「换个画法」的候选。
+  BoardQuadrant: ['table'],
+  // 明日连板概率（#3124）：只认 cn.ladder 的列，同上不进「换个画法」的候选。
+  NextSeal: ['table'],
+  // 涨停留存（#3124）：只认 cn.auctionQueue 的列，同上不进「换个画法」的候选。
+  AuctionHold: ['table'],
+  // 临近涨停（#2453）：只认 cn.nearLimit 的列，同上。
+  NearLimit: ['table'],
+  // 看板报头、题材龙头、打板盈亏（#3124）：各认几张固定的 A 股表，同上。
+  MarketHead: ['table'],
+  ThemeLanes: ['table'],
+  SealOutcome: ['table'],
   // 概念强度（#2856）：只认 cn.fundFlow 的列（板块代码与涨跌幅），成分由件自己取，同上不进「换个画法」的候选。
   BoardStrength: ['table'],
   // 财务分析（#2756）：只认 cn.financials 的列（报告期、公告日、三表科目），同上不进「换个画法」的候选。

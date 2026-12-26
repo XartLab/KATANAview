@@ -34,7 +34,7 @@ import {
   type InstanceRow,
   versionLabel,
 } from './run-center-model'
-import { StopLeftovers } from './Leftovers'
+import { StopLeftovers } from './StopLeftovers'
 
 // 实例列表（#1478，ADR 0042）：一行一个实例，列是策略（名字加版本）、账户（带实盘或模拟牌）、品种、状态灯、操作。
 // 按钮只给当下合法的那几个（迁移表在 run-center-model 的 instanceActions）。暂停、只停开仓、停止点了弹一个能不填的原因框（不是确认：减风险的永远发得出去）；
@@ -137,7 +137,7 @@ export function InstancesView({
           <div className="kc-run-control">
             {instance.unrealized !== undefined && (
               <div className="kc-run-daily">
-                {t`浮动盈亏`} <EnginePnl value={instance.unrealized} priceTs={instance.priceTs ?? null} />
+                {t`浮动盈亏`} <EnginePnl value={instance.unrealized} priceTs={instance.priceTs ?? null} now={now} />
               </div>
             )}
             <div className="kc-run-daily">
@@ -148,6 +148,7 @@ export function InstancesView({
               <div className="kc-run-note-inline">{t`今天成交，不含隔夜仓`}</div>
             </div>
             <InstancePositions
+              now={now}
               snapshot={snapshot}
               instanceId={instance.id}
               symbols={instance.symbols}
@@ -156,6 +157,11 @@ export function InstancesView({
             <div className="kc-run-budget-cell">
               <div>{budgetSummary(budget?.budget ?? null)}</div>
               {budget?.drawdown != null && <div>{t`当前回撤 ${budget.drawdown}`}</div>}
+              {budget && budget.unpriced.length > 0 && (
+                <div className="kc-run-note-inline is-warn">
+                  {t`回撤暂时量不全：${budget.unpriced.join(' / ')} 还没有浮动盈亏`}
+                </div>
+              )}
               {budget?.pending && (
                 <div className="kc-run-note-inline is-warn">
                   {now < budget.pending.confirmableAt
@@ -248,7 +254,7 @@ export function InstancesView({
                   guard={guards[row.instance.account]}
                 />
               ) : (
-                <InstanceParamsForm row={row} live={live} store={store} />
+                <InstanceParamsForm row={row} />
               )}
             </div>
           )}

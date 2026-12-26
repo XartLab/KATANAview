@@ -6,6 +6,7 @@ import { Info, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { providerName, type Connection } from '../../../connections/connect/connection'
+import { providerInfo } from '../../../connections/connect/connection'
 import {
   connectDetected,
   detectedStore,
@@ -97,7 +98,11 @@ export function ConnectSuggestion({ provider, ctx }: { provider: string; ctx: Pi
             suggestion={suggestion}
             phase={phase}
             connections={connections}
-            onConnect={() => void run(suggestion)}
+            onConnect={() =>
+              suggestion.kind === 'detected' && providerInfo(provider).envRequired
+                ? ctx.openDialog({ type: 'connections', page: 'connections', add: { provider } })
+                : void run(suggestion)
+            }
             onForm={() => ctx.openDialog({ type: 'connections', page: 'connections', add: { provider } })}
             onDismiss={dismiss}
           />

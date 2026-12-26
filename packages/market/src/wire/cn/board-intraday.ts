@@ -4,10 +4,10 @@ import type { DatasetDefinition, DatasetField } from '../dataset.ts'
 import { CN_BOARD_TYPES } from './boards.ts'
 import { cnTradeDateParams } from './pools.ts'
 
-// A 股板块盘中轮动的四个标准数据集（TSP L16、复盘吧 Z103、#3124）：板块 × 分钟的累计涨跌幅与净流入曲线、切换走势、带派生量的榜单、领涨接力。
+// A 股板块盘中轮动的五个标准数据集（TSP L16、复盘吧 Z103、#3124）：板块 × 分钟的累计涨跌幅与净流入曲线、切换走势、带派生量的榜单、领涨接力。
 // 原料是板块资金流向（cn.fundFlow，新浪的一套板块：涨跌幅是成分等权的平均涨跌幅，净流入是全部成交的「流入 − 流出」）在盘中每分钟的快照，
 // 由本机服务在交易时段里存（上游只给此刻的一张表，不存就没有）。派生量的口径照 tick-stock-panel 的 sector_rotation.py 文件头（MIT，2026-12-05 读），
-// 算法在 cn-board-intraday.ts，四个数据集共用。名字与列名用英文（决策记录 0034）。
+// 算法在 cn-board-intraday.ts，五个数据集共用。名字与列名用英文（决策记录 0034）。
 // PIT：每行的 time 是那一分钟（数据时点），availableAt 是服务存下那份快照的时刻（可用时刻）；表的 asOf 是最后一分钟、availableAt 是它存下的时刻。
 
 const field = (
@@ -170,9 +170,30 @@ export const CN_BOARD_RELAY: DatasetDefinition<typeof cnBoardRelayParams> = {
   ],
 }
 
+/**
+ * 资金流水：每个板块一行，带全天每一分钟的累计净流入，看的人自己框一段时间去减（「资金轮动」，#3124）。按最后一次的净流入从多到少。
+ * - trail：JSON `[[交易分钟, 累计净流入, 涨跌幅], …]`（交易分钟同 cn.boardRelay；净流入的单位是万元、取整，涨跌幅是 %），缺的分钟没有那一格。
+ * - 累计从开盘集合竞价算起，所以开盘那一分钟（0）就已经有数。
+ * - 全部板块都给，不只给前几名：框的那一段谁最多，跟全天谁最多不是一回事。概念约 180 个板块时整张约 700 KB，推导。
+ */
+export const CN_BOARD_FLOW_TRAIL: DatasetDefinition<typeof cnBoardDayParams> = {
+  id: 'cn.boardFlowTrail',
+  name: 'Sector flow trail',
+  shape: 'table',
+  params: cnBoardDayParams,
+  fields: [
+    field('code', 'Code', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('changePercent', 'Change', 'number', 'percent', PERCENT),
+    field('netInflow', 'Net inflow', 'number', 'value', CNY),
+    field('trail', 'Trail', 'text', 'category'),
+  ],
+}
+
 export const CN_BOARD_INTRADAY_DATASETS = [
   CN_BOARD_INTRADAY,
   CN_BOARD_ROTATION,
   CN_BOARD_INTRADAY_RANK,
   CN_BOARD_RELAY,
+  CN_BOARD_FLOW_TRAIL,
 ] as const

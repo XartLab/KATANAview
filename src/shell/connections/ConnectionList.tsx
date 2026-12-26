@@ -6,6 +6,7 @@ import { useState } from 'react'
 import {
   connectionName,
   customSourceOf,
+  type ConnectionEnv,
   defaultName,
   isLocalPathConnection,
   isProcessConnection,
@@ -75,6 +76,7 @@ export function ConnectionList({
   // 添加的第一屏是提供方卡片（#1671）；预选的提供方要填表（密钥或本机路径）时直接进它的表单（免密钥的还是给卡片：点一下就连）。
   const [pick, setPick] = useState<string | null>(add?.provider && needsForm(add.provider) ? add.provider : null)
   const [fromCards, setFromCards] = useState(pick === null)
+  const [pickEnv, setPickEnv] = useState<ConnectionEnv | undefined>(undefined)
   const [connected, setConnected] = useState<string | null>(null)
   // 从空态入口（账户面板、下单面板的「连接交易账户」）来的：连上就关窗回原面板，用提示告诉人；自己在列表里点「添加」的留在列表里。
   const [fromEntry, setFromEntry] = useState(add !== undefined)
@@ -267,7 +269,8 @@ export function ConnectionList({
           providers={providers}
           custom={customClient !== null}
           onCancel={() => setAdding(false)}
-          onPick={(provider) => {
+          onPick={(provider, env) => {
+            setPickEnv(env)
             if (provider === CUSTOM_PROVIDER || needsForm(provider)) setPick(provider)
             else connectKeyless(provider)
           }}
@@ -293,7 +296,7 @@ export function ConnectionList({
       )}
       {adding && pick !== null && pick !== CUSTOM_PROVIDER && (
         <ConnectionForm
-          mode={{ kind: 'add', provider: pick }}
+          mode={{ kind: 'add', provider: pick, ...(pickEnv ? { env: pickEnv } : {}) }}
           providers={providers}
           vault={vaultState}
           controller={controller}

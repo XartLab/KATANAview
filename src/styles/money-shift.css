@@ -1,0 +1,383 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「资金轮动」（MoneyShiftView.tsx、SpanScrub.tsx，#3124）：左右两列板块夹着一片连线，下面一条能框一段的时间条。颜色只用 token。
+   流进用涨色、流出用跌色（跟「红涨绿跌」设置走）；琥珀色只给能拖的框和「进了钱没涨」。 */
+
+/* 宿主那几层跟着格子的高走：件铺满一格（同 board-relay.css 的 .kc-rl-host）。 */
+.kc-an-stack.is-column:has(.kc-ms-host) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-ms-host) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-ms-host,
+.kc-ms {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+.kc-ms-host {
+  container-type: inline-size;
+}
+.kc-ms p {
+  margin: 0;
+}
+.kc-ms-chip {
+  padding: 0 6px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-ms-chip[aria-pressed='true'] {
+  color: var(--ink-100);
+}
+.kc-ms [data-sign='up'] {
+  color: var(--pnl-up);
+}
+.kc-ms [data-sign='down'] {
+  color: var(--pnl-down);
+}
+
+/* 答案。 */
+.kc-ms-say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-6);
+  min-width: 0;
+}
+.kc-ms-say p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  min-width: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ms-when {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-num);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.kc-ms-top {
+  white-space: nowrap;
+}
+.kc-ms-top b {
+  font: var(--text-title) var(--font-sans);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* 方向由颜色说，滚动时不再闪涨跌色。 */
+.kc-ms-top .k-roll {
+  animation: none;
+  color: inherit;
+}
+.kc-ms-odd {
+  color: var(--signal-amber);
+}
+
+/* 两列板块夹着连线。 */
+.kc-ms-stage {
+  position: relative;
+  flex: 1;
+  min-height: 72px;
+  overflow: hidden;
+}
+.kc-ms-stage svg {
+  position: absolute;
+  inset: 0;
+}
+.kc-ms-from {
+  stop-color: var(--pnl-down);
+}
+.kc-ms-to {
+  stop-color: var(--pnl-up);
+}
+.kc-ms-link {
+  opacity: 0.32;
+}
+.kc-ms-link[data-on] {
+  opacity: 0.6;
+}
+.kc-ms-link[data-off] {
+  opacity: 0.07;
+}
+.kc-ms-bar[data-side='out'] {
+  fill: var(--pnl-down);
+}
+.kc-ms-bar[data-side='into'] {
+  fill: var(--pnl-up);
+}
+.kc-ms-bar[data-kind='rest'],
+.kc-ms-bar[data-kind='outside'] {
+  fill: var(--ink-300);
+}
+.kc-ms-bar[data-off] {
+  opacity: 0.5;
+}
+.kc-ms-side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.kc-ms-side[data-side='out'] {
+  left: 0;
+}
+.kc-ms-side[data-side='into'] {
+  right: 0;
+}
+/* 两边照镜子排：数挨着带子，名字在外侧。 */
+.kc-ms-row {
+  position: absolute;
+  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px 54px 62px;
+  align-items: center;
+  column-gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-ms-row[data-side='out'] {
+  left: 0;
+}
+.kc-ms-row[data-side='into'] {
+  right: 0;
+  grid-template-columns: 62px 54px 26px minmax(0, 1fr);
+  text-align: left;
+}
+.kc-ms-row[data-side='into'] > * {
+  grid-row: 1;
+}
+.kc-ms-row[data-side='into'] > .kc-ms-name {
+  grid-column: 4;
+}
+.kc-ms-row[data-side='into'] > .kc-ms-climb {
+  grid-column: 3;
+}
+.kc-ms-row[data-side='into'] > .kc-ms-change {
+  grid-column: 2;
+}
+.kc-ms-row[data-side='into'] > b {
+  grid-column: 1;
+}
+.kc-ms-row b {
+  font: var(--text-data) var(--font-num);
+  font-weight: 700;
+}
+button.kc-ms-row {
+  cursor: pointer;
+}
+button.kc-ms-row:hover,
+.kc-ms-row[aria-pressed='true'] {
+  background: var(--k-selectable-background-hover);
+}
+button.kc-ms-row:focus-visible {
+  outline: 1px solid var(--line-200);
+  outline-offset: -1px;
+}
+.kc-ms-row[data-kind='rest'],
+.kc-ms-row[data-kind='outside'] {
+  color: var(--ink-300);
+}
+.kc-ms-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-ms-climb {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+}
+.kc-ms-climb[data-dir='up'] {
+  color: var(--ink-100);
+}
+.kc-ms-change {
+  font: var(--text-data) var(--font-num);
+}
+/* 钱和价反着走：进了钱还跌、出了钱还涨。 */
+.kc-ms-change[data-odd] {
+  text-decoration: underline 1px var(--signal-amber);
+  text-underline-offset: 3px;
+}
+/* 用户拖、重放时，行和带子滑到新位置；连着拖每一步都接着上一步走。 */
+.kc-ms[data-pulled] .kc-ms-row {
+  transition:
+    transform var(--dur-reorder) var(--ease-snappy),
+    height var(--dur-reorder) var(--ease-snappy);
+}
+.kc-ms[data-pulled] .kc-ms-link {
+  transition: d var(--dur-reorder) var(--ease-snappy);
+}
+.kc-ms[data-pulled] .kc-ms-bar {
+  transition:
+    x var(--dur-reorder) var(--ease-snappy),
+    y var(--dur-reorder) var(--ease-snappy),
+    width var(--dur-reorder) var(--ease-snappy),
+    height var(--dur-reorder) var(--ease-snappy);
+}
+.kc-ms-key {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 时间条。 */
+.kc-ms-day {
+  flex: none;
+}
+.kc-ms-track {
+  position: relative;
+  height: 40px;
+  border-bottom: 1px solid var(--line-100);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.kc-ms-track:active {
+  cursor: grabbing;
+}
+.kc-ms-track svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kc-ms-zero,
+.kc-ms-line {
+  fill: none;
+  stroke: var(--line-200);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.kc-ms-line {
+  stroke: var(--ink-100);
+  stroke-width: 1.5px;
+}
+.kc-ms-line[data-tone='up'] {
+  stroke: var(--pnl-up);
+}
+.kc-ms-line[data-tone='down'] {
+  stroke: var(--pnl-down);
+}
+.kc-ms-gap,
+.kc-ms-box {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.kc-ms-gap {
+  background: repeating-linear-gradient(135deg, var(--line-200) 0 1px, transparent 1px 5px);
+}
+.kc-ms-gap[data-rest] {
+  background: color-mix(in srgb, var(--line-100) 50%, transparent);
+}
+.kc-ms-box {
+  box-sizing: border-box;
+  border: 1px solid var(--signal-amber);
+  background: color-mix(in srgb, var(--signal-amber) 12%, transparent);
+}
+.kc-ms-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  margin-left: -6px;
+  cursor: ew-resize;
+}
+.kc-ms-grip::after {
+  position: absolute;
+  inset: 10px 4px;
+  border-radius: 2px;
+  background: var(--signal-amber);
+  content: '';
+}
+.kc-ms-grip:focus-visible {
+  outline: 1px solid var(--ink-100);
+}
+.kc-ms-ticks {
+  position: relative;
+  height: 16px;
+}
+
+/* 点中的板块里谁在吸钱。 */
+.kc-ms-foot {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-ms-foot > span:first-child > b:first-child {
+  color: var(--ink-100);
+}
+.kc-ms-stocks {
+  display: flex;
+  flex: 1;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.kc-ms-stocks button {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-100);
+  font: inherit;
+  cursor: pointer;
+}
+.kc-ms-stocks button:hover {
+  text-decoration: underline;
+}
+.kc-ms-stocks button > span:not([data-sign]) {
+  color: var(--ink-200);
+}
+.kc-ms-stocks em {
+  color: var(--signal-amber);
+  font-style: normal;
+}
+.kc-ms-gaps {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 窄格：每边只留名字和钱数（MoneyShiftView 的 WIDE_MIN）；时间刻度只留两头和中午。 */
+@container (max-width: 619.9px) {
+  .kc-ms-row {
+    grid-template-columns: minmax(0, 1fr) 62px;
+  }
+  .kc-ms-row[data-side='into'] {
+    grid-template-columns: 62px minmax(0, 1fr);
+  }
+  .kc-ms-row[data-side='into'] > .kc-ms-name {
+    grid-column: 2;
+  }
+}

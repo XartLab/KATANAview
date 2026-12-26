@@ -4,7 +4,7 @@ import { additive, type DatasetDefinition, type DatasetField } from '../dataset.
 import { cnTradeDateParams } from './pools.ts'
 
 // A 股盘前与场外的标准数据集（#2166，跟踪票 #2164）：隔夜外盘 cn.overseas、全球指数 cn.globalIndices、国内期货主连 cn.futures、
-// 期指会员持仓 cn.futuresOI、公告 cn.announcements、集合竞价 cn.auction。字段与单位只在这里定义；来源与取不到的原因在各自的连接器里写。
+// 期指会员持仓 cn.futuresOI、公告 cn.announcements、集合竞价 cn.auction、竞价涨停挂单 cn.auctionQueue。字段与单位只在这里定义；来源与取不到的原因在各自的连接器里写。
 // 名字与列名用英文（决策记录 0034）。涨跌幅写 %（3.66 表示 3.66%）。
 // quoteTime 是上游写的报价时刻：逐项写，因为各市场收盘时间不同、有的上游不给（不给就是 null，不拿取数时刻顶）。
 
@@ -174,7 +174,7 @@ export const CN_ANNOUNCEMENTS: DatasetDefinition<typeof cnAnnouncementsParams> =
 
 /**
  * 集合竞价明细（只有本机服务在 09:15–09:25 存过快照的日子有）：最后一份竞价快照里每只票的竞价价、竞价涨幅、竞价金额；
- * lateAmount 是 09:20 之后新增的竞价金额（09:20 之后不能撤单，这一段是真成交的方向，本版的「抢筹」口径，评分规则另议 #1823）。
+ * lateAmount 是 09:20 之后新增的竞价金额（现在不准：09:25 撮合前累计成交额一直是 0，它等于全部竞价金额，#3182；评分规则另议 #1823）。
  * asOf 是最后一份快照的行情时刻。没存过的日子回原因，不补、不插值。
  */
 export const CN_AUCTION: DatasetDefinition<typeof cnTradeDateParams> = {
@@ -194,6 +194,31 @@ export const CN_AUCTION: DatasetDefinition<typeof cnTradeDateParams> = {
   ],
 }
 
+/**
+ * 集合竞价的涨停挂单（只有本机服务在 09:15–09:25 存过的日子有）：那几分钟里挂在过涨停价上的票，一只一行。
+ * - trail：JSON `[[第几分钟, 撮合了多少元, 没撮合的多少元], …]`，09:15 是第 0 分钟、09:25 是第 10 分钟；没撮合的买的多是正、卖的多是负；
+ *   那一分钟不在涨停价上就没有那一点。
+ * - minutes：JSON，存到了哪几分钟，每行都一样；不在里面的分钟是没存到，在里面、谁都没有那一点的是都掉了。
+ * - matched、rest、changePercent 是最后一次挂在涨停价上时的；held 是最后一分钟还挂着（1）没有（0）。
+ */
+export const CN_AUCTION_QUEUE: DatasetDefinition<typeof cnTradeDateParams> = {
+  id: 'cn.auctionQueue',
+  name: 'Auction limit-up queue',
+  shape: 'table',
+  params: cnTradeDateParams,
+  fields: [
+    field('symbol', 'Symbol', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('changePercent', 'Auction change', 'number', 'percent', PERCENT),
+    field('floatMarketCap', 'Float market cap', 'number', 'value', 'CNY'),
+    field('held', 'Still at limit', 'number', 'value'),
+    additive(field('matched', 'Matched', 'number', 'value', 'CNY')),
+    additive(field('rest', 'Unmatched', 'number', 'value', 'CNY')),
+    field('trail', 'Trail', 'text', 'category'),
+    field('minutes', 'Recorded minutes', 'text', 'category'),
+  ],
+}
+
 export const CN_PREMARKET_DATASETS: readonly DatasetDefinition[] = [
   CN_OVERSEAS,
   CN_GLOBAL_INDICES,
@@ -201,4 +226,5 @@ export const CN_PREMARKET_DATASETS: readonly DatasetDefinition[] = [
   CN_FUTURES_OI,
   CN_ANNOUNCEMENTS,
   CN_AUCTION,
+  CN_AUCTION_QUEUE,
 ]
