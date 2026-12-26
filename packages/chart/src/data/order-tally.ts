@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { BIG_ORDER, ORDER_SIZE, type Bar } from '../model/types'
+import { BIG_ORDER, ORDER_SIZE, type Bar } from '../model/types.ts'
 
 // 一根柱里每一笔主动单的大小。交易所把一张吃掉几档的单拆成几笔成交推过来，实时推送和历史接口拆法还不一样（OKX 实时按价位合、历史一笔一条），
 // 所以这里把同一毫秒、同一方向、连着的几笔并成一笔再算大小（跟 Order Flow 图型、磁带的合并规则一样），实时建的和重新加载的才对得上。
 // 方向不明的成交不算进来，也不把它前后的单并在一起。
+// 本机服务从存着的逐笔建历史柱时用的也是这一份（经市场包 wire/order-tally.ts 转出去）：历史柱和实时柱的单笔大小是同一段代码算的。
+// 服务的 Node 入口直接加载这个文件，所以引入要带 .ts 后缀，也不引别的运行时代码。
 
 /** 每根柱最多留多少笔最大的单（画大单用）：BTC 永续 5 分钟约 950 笔单，前 5% 也就 48 笔；1 小时约 11,000 笔，留到前 1.8%。 */
 export const MAX_BIG_ORDERS = 200
 
-type Order = { time: number; buy: boolean; size: number; money: number; fills: number }
+/** 一张主动单：money 是各笔价格乘数量的和。 */
+export type Order = { time: number; buy: boolean; size: number; money: number; fills: number }
 
 export type OrderTally = {
   add(time: number, side: 'buy' | 'sell' | 'unknown', price: number, amount: number): void
@@ -17,6 +20,8 @@ export type OrderTally = {
   /** 最后一张单可能还没推完。 */
   unfinished(): boolean
   snapshot(): Required<Pick<Bar, 'orderSizes' | 'bigOrders'>>
+  /** 最后一张单现在的样子（别处接着建要用，见 resumeOrders）。 */
+  last(): Order | null
   clone(): OrderTally
 }
 
@@ -92,6 +97,7 @@ export function orderTally(
       })
       return { orderSizes, bigOrders }
     },
+    last: () => current && { ...current },
     clone: () =>
       orderTally(
         roundPrice,
@@ -100,4 +106,41 @@ export function orderTally(
         current && { ...current },
       ),
   }
+}
+
+/** 从一根柱的快照接着算；last 是快照里最后那张可能还没推完的单：先从快照里拿出来，后面几笔接在它上面，不拆成两张。 */
+export function resumeOrders(
+  roundPrice: (price: number) => number,
+  { orderSizes, bigOrders }: Pick<Bar, 'orderSizes' | 'bigOrders'>,
+  last: Order | null,
+): OrderTally {
+  if (!orderSizes || !bigOrders) throw new Error('bar has no order sizes to resume from')
+  const sizes = new Map<number, { buys: number; sells: number }>()
+  for (let at = 0; at < orderSizes.length; at += ORDER_SIZE.stride)
+    sizes.set(orderSizes[at + ORDER_SIZE.size], {
+      buys: orderSizes[at + ORDER_SIZE.buys],
+      sells: orderSizes[at + ORDER_SIZE.sells],
+    })
+  const big: Order[] = []
+  for (let at = 0; at < bigOrders.length; at += BIG_ORDER.stride) {
+    const size = bigOrders[at + BIG_ORDER.size]
+    big.push({
+      time: bigOrders[at + BIG_ORDER.time],
+      buy: bigOrders[at + BIG_ORDER.side] > 0,
+      size,
+      money: bigOrders[at + BIG_ORDER.price] * size,
+      fills: bigOrders[at + BIG_ORDER.fills],
+    })
+  }
+  if (last) {
+    const size = clean(last.size)
+    const cell = sizes.get(size)
+    if (!cell) throw new Error('the last order is not in the bar')
+    if (last.buy) cell.buys -= 1
+    else cell.sells -= 1
+    if (cell.buys + cell.sells === 0) sizes.delete(size)
+    const at = big.findIndex((order) => order.time === last.time && order.buy === last.buy && order.size === size)
+    if (at >= 0) big.splice(at, 1)
+  }
+  return orderTally(roundPrice, sizes, big, last && { ...last })
 }

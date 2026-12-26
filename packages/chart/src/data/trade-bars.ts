@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { PRICE_VOLUME, SPREAD, type Bar } from '../model/types'
 import type { Trade } from './datafeed'
-import { orderTally, type OrderTally } from './order-tally'
+import { orderTally, resumeOrders, type Order, type OrderTally } from './order-tally'
 import { sideInferrer } from './trade-side'
 
 // 逐笔建柱（#101）：时间柱与六种非时间柱，每根柱同时累出价位明细与柱内 Delta 的高低。足迹、集群统计、成交量分布、
@@ -58,9 +58,10 @@ export type TradeBars = {
   push(trades: readonly Trade[]): number
   /**
    * 从别处建好的时间柱接着建（数据源从存着的逐笔建的，getTradeBars）：整份换成 bars，最后一根当作还在形成，时间早于它最后一笔的成交不再收。
+   * order 是最后一根里可能还没推完的那张主动单（RecordedBars 的 edge.order）：同一毫秒接着来的几笔并进它。
    * 只给时间柱用；bars 空着就是从头开始。
    */
-  resume(bars: readonly Bar[]): void
+  resume(bars: readonly Bar[], order: Order | null): void
   /** 只留最后 keep 根（Order Flow 一笔一根，实时一直往下建时丢掉最早的）。 */
   trim(keep: number): void
 }
@@ -326,6 +327,7 @@ export type TradeBarOptions = { inferSide?: boolean }
 export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBarOptions = {}): TradeBars {
   const places = decimalsOf(tickSize)
   const price = (tick: number) => Number((tick * tickSize).toFixed(places))
+  const roundPrice = (value: number) => price(Math.round(value / tickSize))
   let bars: Bar[] = []
   let forming: Forming | null = null
   let lastTime = -Infinity
@@ -409,7 +411,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
     minDelta: Infinity,
     cells: new Map(),
     spreads: [],
-    orders: orderTally((value) => price(Math.round(value / tickSize))),
+    orders: orderTally(roundPrice),
     shown: shape === null && rule.type !== 'lineBreak',
   })
 
@@ -656,12 +658,13 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
       bars.push(...tail)
       return changed ? touched : bars.length
     },
-    resume(given) {
+    resume(given, order) {
       if (rule.type !== 'time') throw new Error('only time bars can be resumed')
       bars = [...given]
       const last = bars.at(-1)
       tailCount = last ? 1 : 0
       forming = null
+      carry = null
       lastTime = -Infinity
       day = null
       if (!last) return
@@ -702,6 +705,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
         minDelta: last.minDelta ?? buy - sell,
         cells,
         spreads: [...(last.spreads ?? [])],
+        orders: resumeOrders(roundPrice, last, order),
         shown: true,
       }
     },

@@ -38,9 +38,14 @@ module.exports = {
     {
       name: 'market-chart-types-only',
       severity: 'error',
-      comment: '市场包只用图表包定义的接口类型（Bar、Datafeed，照 TradingView 的数据源适配器），不调用图表包的代码。',
+      comment:
+        '市场包只用图表包定义的接口类型（Bar、Datafeed，照 TradingView 的数据源适配器），不调用图表包的代码；只有 wire/order-tally.ts 转出单笔大小的算法，服务与图表用同一份。',
       from: { path: '^packages/market/src/' },
-      to: { path: '^packages/chart/', dependencyTypesNot: ['type-only'] },
+      to: {
+        path: '^packages/chart/',
+        pathNot: '^packages/chart/src/data/order-tally\\.ts$',
+        dependencyTypesNot: ['type-only'],
+      },
     },
     {
       name: 'market-wire-pure',
@@ -324,7 +329,7 @@ module.exports = {
       comment: '包与包之间也只走出口。',
       from: { path: '^packages/([^/]+)/' },
       to: {
-        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|conformance/index\\.ts$|data/datafeed\\.ts$)',
+        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|conformance/index\\.ts$|data/(datafeed|order-tally)\\.ts$)',
         // 市场包按模块的子路径（@katanaview/market/<模块>，src 下一层的文件）与 wire/<模块> 一样放行；根出口 index.ts 仍只给仓库外（no-market-barrel）。
         // 市场包的 ./conformance（一致性审计，不引测试框架）只给服务包的体检命令用，不发布（决策记录 0046）。
         // 服务包除根出口外还有两个只含小东西的出口：access（token 生成，不带 ws）、protocol（外壳与服务之间的消息约定）。

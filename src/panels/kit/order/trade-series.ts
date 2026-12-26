@@ -361,12 +361,22 @@ function openOnce(
   const fromRecord = async (ms: number): Promise<boolean> => {
     const getTradeBars = feed.getTradeBars?.bind(feed)
     if (!getTradeBars) return false
-    const ask = (from: number, to?: number) =>
-      getTradeBars({ symbol, ms, tickSize, start: from, ...(to === undefined ? {} : { end: to }), signal })
+    const ask = async (from: number, to?: number): Promise<RecordedBars | null> => {
+      const got = await getTradeBars({
+        symbol,
+        ms,
+        tickSize,
+        start: from,
+        ...(to === undefined ? {} : { end: to }),
+        signal,
+      })
+      // 旧版服务汇总的柱不带单笔大小：当成没有在存，从逐笔重建，不能让按单笔算的指标把它当成一笔大单都没有。
+      return got?.bars.every((bar) => bar.orderSizes && bar.bigOrders) ? got : null
+    }
     const first = await ask(start)
     if (!first) return false
     if (signal.aborted) return true
-    today.resume(first.bars)
+    today.resume(first.bars, first.edge.order)
     edge = { time: first.edge.time, ids: new Set(first.edge.ids) }
     ready()
     let shown = first.from
