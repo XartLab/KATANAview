@@ -137,10 +137,6 @@ msgstr "{count} combinations, about {spent}, up to {0} threads at once"
 msgid "{count} 组，超过一次最多 {MAX_COMBOS} 组：把步长放大，或少勾一个参数。"
 msgstr "{count} combinations, over the limit of {MAX_COMBOS} per run. Use a larger step or tick fewer parameters."
 
-#: src/panels/backtest/OptimizeView.tsx
-msgid "{fee} · {slip} · 没算资金费"
-msgstr "{fee} · {slip} · Funding not counted"
-
 #. placeholder {0}: item.count
 #: src/panels/backtest/CostBreakdown.tsx
 msgid "{from} 到 {to} bp，{0} 笔"
@@ -220,10 +216,6 @@ msgstr "{value} trades"
 msgid "{width}（{date} 起）"
 msgstr "{width} (from {date})"
 
-#: src/panels/backtest/OptimizeView.tsx
-msgid "1 跳 = {tick}"
-msgstr "1 tick = {tick}"
-
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/spec.tsx
 msgid "A 股约束"
@@ -295,10 +287,6 @@ msgstr "P&L before fees, slippage and funding, including floating P&L"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "不收（ETF 与可转债免收）"
 msgstr "None (ETFs and convertibles are exempt)"
-
-#: src/panels/backtest/OptimizeView.tsx
-msgid "不算"
-msgstr "None"
 
 #: src/panels/backtest/CostHead.tsx
 msgid "不算成本刚好不赚不亏，收一点成本就亏。"
@@ -421,10 +409,6 @@ msgstr "Before optimizing · Out-of-sample"
 msgid "优化完成"
 msgstr "Optimization finished"
 
-#: src/panels/backtest/OptimizeView.tsx
-msgid "优化时计入的成本"
-msgstr "Costs counted while optimizing"
-
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "优化结果"
 msgstr "Optimization results"
@@ -502,10 +486,6 @@ msgstr "of which closed"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "其中未平仓"
 msgstr "of which open"
-
-#: src/panels/backtest/CostHead.tsx
-msgid "再试一次"
-msgstr "Try again"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "最大上冲"
@@ -769,10 +749,6 @@ msgstr "Cancel"
 msgid "口径"
 msgstr "Basis"
 
-#: src/panels/backtest/OptimizeView.tsx
-msgid "只在优化里算，图上那份报告不变，用回图上的也只有参数。"
-msgstr " Counted only while optimizing: the report on the chart stays the same, and only the parameters go back to the chart."
-
 #. placeholder {0}: input.min
 #. placeholder {1}: input.max
 #: src/panels/backtest/OptimizeView.tsx
@@ -782,14 +758,6 @@ msgstr "Must be between {0} and {1}"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "同一个工作区里同一个策略（脚本标题相同）在各张图上的结果，一个品种一行；要比更多品种，在更多图上加同一个策略。"
 msgstr ""
-
-#: src/panels/backtest/OptimizeView.tsx
-msgid "同向加减仓只按差额收费，从空仓到清空算一笔平仓，跟图上报告的笔数可能不一样。"
-msgstr " Adding to or trimming a position is charged only on the difference, and one trade runs from flat to flat, so trade counts may differ from the chart report."
-
-#: src/panels/backtest/OptimizeView.tsx
-msgid "同向加减仓只按差额收费，从空仓到清空算一笔平仓。"
-msgstr " Adding to or trimming a position is charged only on the difference, and one trade runs from flat to flat."
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "名次"
@@ -945,8 +913,8 @@ msgid "图上的动量策略是旧版本或改过的脚本，不能启动。点�
 msgstr "The momentum strategy on the chart is an older or edited script, so it can't be started. Choose Select strategy to add it again, then delete the old layer. If you edited it yourself, save a copy first."
 
 #: src/panels/backtest/OptimizeView.tsx
-msgid "图上那份报告不算这里填的成本，用回图上后收益和笔数可能不一样。"
-msgstr " The report on the chart leaves out the costs entered here, so returns and trade counts may differ once you use these parameters."
+msgid "图上那份报告用的也是这一套，在这里改，图上跟着重跑。"
+msgstr "The report on the chart uses the same costs. Change them here and the chart reruns."
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "图工具"
@@ -1042,10 +1010,6 @@ msgstr "Closed trades by entry hour · {0}"
 #: src/panels/backtest/CostHead.tsx
 msgid "已重算"
 msgstr "Rerun"
-
-#: src/panels/backtest/CostHead.tsx
-msgid "带去优化"
-msgstr "Use in optimizer"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "平仓"
@@ -1166,9 +1130,9 @@ msgctxt "tooltip"
 msgid "成交额 {turnover} × {0}，挂单成交不算"
 msgstr "Turnover {turnover} × {0}, limit-order fills excluded"
 
-#: src/panels/backtest/OptimizeView.tsx
-msgid "成本少算了，结果比实际好看，交易越频繁差得越多：按你账户的费率填上再优化。"
-msgstr " Some costs are missing, so results look better than reality, and more so the more often it trades. Enter your account's rates, then optimize again."
+#: src/panels/backtest/CostLine.tsx
+msgid "成本"
+msgstr "Costs"
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "成本少算了，结果比实际好看，交易越频繁差得越多。"
@@ -1177,11 +1141,6 @@ msgstr " Some costs are missing, so results look better than reality, and more s
 #: src/panels/backtest/CostHead.tsx
 msgid "成本拨杆"
 msgstr "Cost lever"
-
-#. placeholder {0}: lever.state.error
-#: src/panels/backtest/CostHead.tsx
-msgid "成本没算出来：{0}。下面是图上的报告，没有按差额收费。"
-msgstr "Couldn't work out the cost: {0}. The report below is the chart's own, without netting."
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "截至期末未恢复"
@@ -1193,11 +1152,11 @@ msgstr "Not recovered by period end"
 msgid "手续费"
 msgstr "Fee"
 
-#: src/panels/backtest/OptimizeView.tsx
+#: src/panels/backtest/CostLine.tsx
 msgid "手续费，每笔成交额的百分比"
 msgstr "Fee, percent of each fill"
 
-#: src/panels/backtest/OptimizeView.tsx
+#: src/panels/backtest/CostLine.tsx
 msgid "手续费（每笔成交）"
 msgstr "Fee per fill"
 
@@ -1205,18 +1164,21 @@ msgstr "Fee per fill"
 msgid "手续费和滑点一分不收，付完资金费也亏 {afterFunding}，费率再低也回不了本。"
 msgstr "Even with no fees or slippage, it loses {afterFunding} after funding. No fee is low enough to break even."
 
-#: src/panels/backtest/OptimizeView.tsx
+#: src/panels/backtest/CostLine.tsx
 msgid "手续费按 A 股费率"
 msgstr "A-share fee schedule"
 
-#: src/panels/backtest/OptimizeView.tsx
+#: src/panels/backtest/CostLine.tsx
+msgid "手续费按 OKX 普通用户吃单费率 {commission}%"
+msgstr "Commission at the OKX regular taker rate, {commission}%"
+
+#: src/panels/backtest/CostLine.tsx
+msgid "手续费按脚本里的写法"
+msgstr "Commission as written in the script"
+
+#: src/panels/backtest/CostLine.tsx
 msgid "手续费每笔成交 {commission}%"
 msgstr "Fee {commission}% per fill"
-
-#: src/panels/backtest/CostHead.tsx
-msgctxt "tooltip"
-msgid "把现在的手续费和滑点填进参数优化"
-msgstr "Fill these fees and slippage into the parameter optimizer"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "报告按下一根开盘撮合，同向调仓按仓位差收费；手续费、滑点和资金费看「权益与回撤」。启动后按仓位差下单。"
@@ -1279,7 +1241,7 @@ msgstr "Backtested on backward-adjusted prices"
 msgid "按复权后的前收盘算，跟交易所的会差一点"
 msgstr "From the adjusted previous close, so slightly off the exchange's"
 
-#: src/panels/backtest/BacktestRules.tsx
+#: src/panels/backtest/CostLine.tsx
 msgid "按脚本"
 msgstr "Script"
 
@@ -1619,10 +1581,6 @@ msgstr "Preparing…"
 msgid "正在取 K 线，{0} / 约 {1} 根"
 msgstr "Loading bars: {0} of about {1}"
 
-#: src/panels/backtest/CostHead.tsx
-msgid "正在取资金费历史，净盈亏里还没算。"
-msgstr "Loading funding history. Net P&L doesn't include it yet."
-
 #: src/panels/backtest/BacktestBody.tsx
 msgid "正在回测…"
 msgstr ""
@@ -1777,22 +1735,33 @@ msgstr "No exits were deferred by price limits or T+1."
 msgid "没算出来，不在表里：{0}"
 msgstr "Could not be computed, not in the table: {0}"
 
-#: src/panels/backtest/OptimizeView.tsx
+#: src/panels/backtest/CostLine.tsx
 msgid "没算手续费"
 msgstr "Fees not counted"
 
-#: src/panels/backtest/OptimizeView.tsx
+#: src/panels/backtest/CostLine.tsx
 msgid "没算滑点"
 msgstr "Slippage not counted"
+
+#: src/panels/backtest/CostLine.tsx
+msgid "没算资金费（Pine 引擎不支持）"
+msgstr "No funding (not supported by the Pine engine)"
+
+#: src/panels/backtest/CostLine.tsx
+msgid "没算资金费（关了）"
+msgstr "No funding (switched off)"
+
+#: src/panels/backtest/CostLine.tsx
+msgid "没算资金费（历史不够长）"
+msgstr "No funding (not enough history)"
+
+#: src/panels/backtest/CostLine.tsx
+msgid "没算资金费（历史没取到）"
+msgstr "No funding (history could not be loaded)"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "没跑这一组"
 msgstr "Not run"
-
-#. placeholder {0}: lever.state.error
-#: src/panels/backtest/CostHead.tsx
-msgid "没重算成：{0}。现在是估算。"
-msgstr "The rerun failed: {0}. This is an estimate."
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "沪深 300"
@@ -1838,26 +1807,24 @@ msgid "涨跌幅"
 msgstr "Price limit"
 
 #: src/panels/backtest/BacktestBody.tsx
-#: src/panels/backtest/BacktestRules.tsx
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/CostBreakdown.tsx
 #: src/panels/backtest/CostHead.tsx
-#: src/panels/backtest/OptimizeView.tsx
+#: src/panels/backtest/CostLine.tsx
 msgid "滑点"
 msgstr "Slippage"
 
-#: src/panels/backtest/OptimizeView.tsx
+#: src/panels/backtest/CostLine.tsx
 msgid "滑点 {slippage} 跳"
 msgstr "Slippage {slippage} ticks"
 
-#: src/panels/backtest/BacktestRules.tsx
-#: src/panels/backtest/OptimizeView.tsx
+#: src/panels/backtest/CostLine.tsx
 msgid "滑点（最小价位的跳数）"
 msgstr "Slippage (ticks of the minimum price step)"
 
-#: src/panels/backtest/spec.tsx
-msgid "滑点（跳）"
-msgstr "Slippage (ticks)"
+#: src/panels/backtest/CostLine.tsx
+msgid "滑点按脚本里的写法"
+msgstr "Slippage as written in the script"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "滑点让成交价变差"
@@ -1951,12 +1918,12 @@ msgid "看完整报告"
 msgstr "Full report"
 
 #: src/panels/backtest/BacktestRules.tsx
-msgid "离场与滑点"
-msgstr "Exits and slippage"
+msgid "离场规则"
+msgstr "Exit rules"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "离场规则和滑点仅用于回测。清除后重新回测才能启动。"
-msgstr "Exit rules and slippage apply only to backtests. Clear them and rerun the backtest before starting."
+msgid "离场规则仅用于回测。清除后重新回测才能启动。"
+msgstr "Exit rules apply to backtests only. Clear them and rerun before you can start."
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
@@ -2024,13 +1991,13 @@ msgstr ""
 msgid "策略报告"
 msgstr "Strategy report"
 
-#: src/panels/backtest/CostHead.tsx
-msgid "策略没填手续费，先按 OKX 普通用户吃单费率 0.05% 算。拖到你账户的费率，或拖到 0 看不计成本。"
-msgstr "The strategy sets no fee, so this starts at 0.05%, the OKX taker fee for regular users. Drag it to your own rate, or to 0 to see results before costs."
-
 #: src/panels/backtest/BacktestBody.tsx
 msgid "策略没跑成"
 msgstr ""
+
+#: src/panels/backtest/CostLine.tsx
+msgid "算了资金费"
+msgstr "Funding included"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "算波动率时，回测按 K 线周期年化（1 分钟是 √525600），旧引擎固定用 √365。1 分钟线上旧引擎会把波动算小约 38 倍，仓位比回测大，最多到杠杆上限"
@@ -2211,8 +2178,11 @@ msgstr "Sells blocked at limit-down open (deferred)"
 msgid "跌停挡住 {0} 笔"
 msgstr "{0} by limit-down"
 
-#: src/panels/backtest/BacktestRules.tsx
 #: src/panels/backtest/OptimizeView.tsx
+msgid "跟图上那份报告按同一套成本算，用回图上数不变。"
+msgstr "Same costs as the report on the chart, so the numbers stay the same when you apply these."
+
+#: src/panels/backtest/CostLine.tsx
 msgctxt "unit"
 msgid "跳"
 msgstr "ticks"
@@ -2236,6 +2206,10 @@ msgstr "Back to curve"
 #: src/panels/backtest/CostHead.tsx
 msgid "还原"
 msgstr "Revert"
+
+#: src/panels/backtest/CostLine.tsx
+msgid "还原成本"
+msgstr "Reset costs"
 
 #: src/panels/backtest/CostBreakdown.tsx
 msgid "还没有平仓的交易"

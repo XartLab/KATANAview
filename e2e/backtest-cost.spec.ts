@@ -5,7 +5,7 @@ import { expect, openApp, test } from './journeys/okx'
 // 成本拨杆（#1105）：假 OKX 的 BTC 永续 1 分钟上回测动量，在「权益与回撤」里换成本。
 // 1. 拖滑块：净盈亏、竖线、分步、两条权益线一起变，不发请求；松手才重跑一次，写明「估算 / 已重算」；
 // 2. 键盘能调滑块和竖线；点一根柱只看那几笔，点一笔写离回本多远、图表跳过去；
-// 3. 资金费能开关；成本带得进参数优化。
+// 3. 资金费能开关；成本跟参数优化是同一套，刷新后还在。
 
 const shot = (page: Page, name: string) =>
   process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }) : Promise.resolve()
@@ -27,7 +27,7 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   await expect(lever.locator('[data-cost="current"]')).toHaveText('现在 5.0bp')
   await expect(lever.locator('[data-cost="answer"]')).toContainText(/回不了本|才开始亏|才不亏/)
   // 策略没填手续费：先按交易所公开的吃单费率算，不拿零成本的结果给人看。
-  await expect(lever.locator('[data-cost="assumed"]')).toContainText('0.05%')
+  await expect(report.locator('[data-costs]')).toContainText('手续费按 OKX 普通用户吃单费率 0.05%')
   await shot(page, 'e2e-start')
 
   // 加密回测不谈 A 股：没有沪深 300，也没有「成交约束」「分标的」「对照绩效」页。
@@ -140,9 +140,19 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   await expect(list.getByRole('row').filter({ hasText: entry }).locator('[data-col="pnl"]')).toHaveText(paidOff)
   await report.getByRole('button', { name: '权益与回撤' }).click()
 
-  // 带去参数优化：那边的手续费就是这里的。
+  // 参数优化用的手续费就是这里的；在那边改成 0，这里也是 0。
   const percent = Number((Number(await fee.getAttribute('aria-valuenow')) / 100).toPrecision(10))
-  await lever.getByRole('button', { name: '带去优化' }).click()
+  await report.getByRole('button', { name: '参数优化' }).click()
   await expect(report.getByRole('spinbutton', { name: '手续费，每笔成交额的百分比' })).toHaveValue(String(percent))
   await shot(page, 'e2e-optimize')
+  const box = report.getByRole('spinbutton', { name: '手续费，每笔成交额的百分比' })
+  await box.fill('0')
+  await box.press('Enter')
+  await report.getByRole('button', { name: '权益与回撤' }).click()
+  await expect(report.locator('[data-costs]')).toContainText('手续费每笔成交 0%')
+  await expect(fee).toHaveAttribute('aria-valuenow', '0')
+  const free = await net.textContent()
+  await page.reload()
+  await expect(basis).toHaveText('已重算', { timeout: 60_000 })
+  await expect(net).toHaveText(free!)
 })

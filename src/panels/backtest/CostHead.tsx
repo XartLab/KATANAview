@@ -8,13 +8,13 @@ import { Slider } from '../../ui/Slider'
 import { Toggle } from '../../ui/Toggle'
 import { bpText as bp, toBp, toPercent } from './cost-model'
 import { money, signed } from './number-text'
-import type { CostLever, ReadyLever } from './use-cost-lever'
+import type { CostLever } from './use-cost-lever'
 import '../../styles/cost-lever.css'
 
 // 成本拨杆（#1105）：每笔成本涨到多少就不赚钱。这里是答案和两个滑块，
 // 分布和分步在 CostBreakdown，两条权益线画在回测面板原来的权益图里。
 
-export function CostHead({ lever, onOptimize }: { lever: CostLever; onOptimize: () => void }) {
+export function CostHead({ lever }: { lever: CostLever }) {
   const { t } = useLingui()
   // 不收成本也不赚：是毛利就亏，还是被资金费吃光。
   const noBreakEven = ({ net, funding }: { net: number; funding: number | null }) => {
@@ -27,21 +27,7 @@ export function CostHead({ lever, onOptimize }: { lever: CostLever; onOptimize: 
         ? t`不算成本就已经亏 ${loss}，费率再低也回不了本。`
         : t`不算成本刚好不赚不亏，收一点成本就亏。`
   }
-  const failed = typeof lever.state === 'object' && (
-    <span className="kc-cost-state" role="alert">
-      {lever.ready
-        ? t`没重算成：${lever.state.error}。现在是估算。`
-        : t`成本没算出来：${lever.state.error}。下面是图上的报告，没有按差额收费。`}
-      <Button size="sm" onClick={lever.retry}>{t`再试一次`}</Button>
-    </span>
-  )
-  if (!lever.ready)
-    return (
-      <section className="kc-cost" aria-label={t`成本拨杆`} data-cost-state="loading">
-        {failed}
-      </section>
-    )
-  const { view, costs, tick, funding, fundingOn, breakEven, commissionMax, slippageScale: scale } = lever
+  const { view, costs, tick, funding, breakEven, commissionMax, slippageScale: scale } = lever
   const cost = view.commissionBp + view.slippageBp
   if (view.turnover <= 0)
     return (
@@ -91,27 +77,21 @@ export function CostHead({ lever, onOptimize }: { lever: CostLever; onOptimize: 
             context: 'tooltip',
           })}
         >
-          {lever.exact ? t`已重算` : lever.state === 'running' ? t`估算 · 正在重算` : t`估算`}
+          {lever.exact ? t`已重算` : lever.updating ? t`估算 · 正在重算` : t`估算`}
         </span>
-        {failed}
         <span className="kc-cost-actions">
           {funding.kind !== 'none' && (
             <span className="kc-backtest-opt">
               {t`资金费`}
               <Toggle
                 label={t`计入资金费`}
-                checked={fundingOn && funding.kind === 'ok'}
-                disabled={funding.kind !== 'ok'}
+                checked={funding.kind === 'ok'}
+                disabled={funding.kind !== 'ok' && funding.kind !== 'off'}
                 onChange={lever.setFunding}
               />
             </span>
           )}
           {lever.changed && <Button size="sm" onClick={lever.reset}>{t`还原`}</Button>}
-          <Button
-            size="sm"
-            title={t({ message: '把现在的手续费和滑点填进参数优化', context: 'tooltip' })}
-            onClick={onOptimize}
-          >{t`带去优化`}</Button>
         </span>
       </div>
       <p className="kc-cost-answer" data-cost="answer" aria-live="polite">
@@ -148,31 +128,24 @@ export function CostHead({ lever, onOptimize }: { lever: CostLever; onOptimize: 
           </b>
         </label>
       </div>
-      {lever.assumed && (
-        <p className="kc-backtest-note" data-cost="assumed">
-          {t`策略没填手续费，先按 OKX 普通用户吃单费率 0.05% 算。拖到你账户的费率，或拖到 0 看不计成本。`}
-        </p>
-      )}
       <FundingNote lever={lever} />
     </section>
   )
 }
 
-function FundingNote({ lever: { funding } }: { lever: ReadyLever }) {
+function FundingNote({ lever: { funding } }: { lever: CostLever }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
-  if (funding.kind === 'ok' || funding.kind === 'none') return null
+  if (funding.kind === 'ok' || funding.kind === 'none' || funding.kind === 'off') return null
   return (
     <p className="kc-backtest-note" data-funding={funding.kind}>
-      {funding.kind === 'loading'
-        ? t`正在取资金费历史，净盈亏里还没算。`
-        : funding.kind === 'failed'
-          ? t`资金费历史没取到，净盈亏里没算资金费。`
-          : funding.from === null
-            ? t`这段时间没有资金费历史，净盈亏里没算资金费。`
-            : funding.from > funding.need
-              ? t`资金费历史从 ${formatDate(funding.from, zone)} 才有，${formatDate(funding.need, zone)} 起的持仓补不上，净盈亏里没算资金费。`
-              : t`资金费历史缺了几期，净盈亏里没算资金费。`}
+      {funding.kind === 'failed'
+        ? t`资金费历史没取到，净盈亏里没算资金费。`
+        : funding.from === null
+          ? t`这段时间没有资金费历史，净盈亏里没算资金费。`
+          : funding.from > funding.need
+            ? t`资金费历史从 ${formatDate(funding.from, zone)} 才有，${formatDate(funding.need, zone)} 起的持仓补不上，净盈亏里没算资金费。`
+            : t`资金费历史缺了几期，净盈亏里没算资金费。`}
     </p>
   )
 }

@@ -7,6 +7,7 @@ import type {
   PineStrategy,
   PineVisual,
 } from '@katanaview/pine-wasm'
+import { withPineCosts } from './costs'
 import { resolveInputs, type Bar, type StudyDef, type StudyInputs, type StudyOutput } from '@katanaview/chart'
 import { t } from '@lingui/core/macro'
 import { announceScript } from '../script/study'
@@ -178,16 +179,19 @@ export type PineBacktest = { ok: true; title: string; strategy: PineStrategy } |
 /**
  * 拿给定的一段 K 线回测一份 Pine 策略。跟图上画的指标分开跑：图上那份跟着加载的 K 线变，回测的区间是固定的。
  * params 是图层存的参数，照脚本声明的参数表补默认值，跟图上同一组。脚本不是策略时 strategy 是空的，按错误交回。
+ * costs 是换掉声明里写的手续费和滑点，没给的照脚本。
  */
 export async function backtestPine(
   source: string,
   params: Parameters<typeof resolveInputs>[1],
   bars: readonly Bar[],
   tick: number,
+  costs: Parameters<typeof withPineCosts>[1] = {},
 ): Promise<PineBacktest> {
+  const costed = withPineCosts(source, costs)
   const run = async (inputs: Record<string, number | boolean | string>) => {
     const outcome = await runPine({
-      source,
+      source: costed,
       bars: pack(bars),
       intervalMs: barInterval(bars),
       ticker: '',

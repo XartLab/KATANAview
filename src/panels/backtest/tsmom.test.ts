@@ -121,11 +121,10 @@ describe('时间序列动量', () => {
     for (const key of Object.keys(none)) {
       const exits = { ...none, [key]: 1 }
       expect(tsmomHandoff({ ...run, exits }, chart, instrument)).toBeNull()
-      expect(tsmomHandoff(run, chart, instrument, { exits, slippageTicks: null })).toBeNull()
+      expect(tsmomHandoff(run, chart, instrument, exits)).toBeNull()
     }
-    expect(tsmomHandoff({ ...run, slippage: { ticks: 2, tick: '0.1' } }, chart, instrument)).toBeNull()
-    expect(tsmomHandoff(run, chart, instrument, { exits: none, slippageTicks: 2 })).toBeNull()
-    expect(tsmomHandoff(run, chart, instrument, { exits: none, slippageTicks: 0 })).not.toBeNull()
+    // 滑点、手续费只是回测怎么算钱，引擎按真实成交走，不拦启动。
+    expect(tsmomHandoff({ ...run, slippage: { ticks: 2, tick: '0.1' } }, chart, instrument, none)).not.toBeNull()
   })
 
   it('匹配完整脚本、图表、周期与成功报告才交给运行中心，带上研究本金', () => {

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Instrument } from '@katanaview/market/instruments'
 import { SCRIPT_REF } from '../../analysis/script/definition'
-import type { StrategyOptions, StrategyRun } from '../kit/order/strategy-runs'
+import type { BacktestExits } from '../../connections/sources/research'
+import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { Layer, PanelInstance } from '../kit/types'
 import { declared, version, versions } from './tsmom-engine.json'
 
@@ -140,21 +141,12 @@ export function isOutdatedTsmom(run: StrategyRun, chart: Chart, lot: Lot): boole
 }
 
 // 当前引擎没有对应的离场参数。设置更新到报告重算完成之间，也不能用旧报告启动。
-export function hasBacktestRules(run: StrategyRun, current?: Pick<StrategyOptions, 'exits' | 'slippageTicks'>) {
-  return (
-    [run.exits, current?.exits].some((rules) => rules && Object.values(rules).some((x) => x != null)) ||
-    (run.slippage?.ticks ?? 0) > 0 ||
-    (current?.slippageTicks ?? 0) > 0
-  )
+export function hasBacktestRules(run: StrategyRun, current?: BacktestExits) {
+  return [run.exits, current].some((rules) => rules && Object.values(rules).some((x) => x != null))
 }
 
 /** 不按脚本名认策略。切周期后上次报告可能仍在，另查成交所需的下一根与实际分钟间距。 */
-export function tsmomHandoff(
-  run: StrategyRun,
-  chart: Chart,
-  lot: Lot,
-  current?: Pick<StrategyOptions, 'exits' | 'slippageTicks'>,
-) {
+export function tsmomHandoff(run: StrategyRun, chart: Chart, lot: Lot, current?: BacktestExits) {
   if (hasBacktestRules(run, current)) return null
   const { status, times } = run
   if (

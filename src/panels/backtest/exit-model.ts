@@ -4,23 +4,18 @@ import type { Settings } from '../kit/types'
 
 // 回测的离场规则与出场原因汇总（#3039）。规则在执行包 strategy-sim.ts 的 X1–X5；这里只读面板设置、按原因数交易。
 
-/** 面板设置里「关」的写法：止损、止盈、最长持有是 0，滑点是 -1（按脚本声明里的 slippage）。 */
+/** 面板设置里「关」的写法。 */
 export const EXIT_OFF = 0
-export const SLIPPAGE_FROM_SCRIPT = -1
 
 const positive = (value: unknown): number | null => (typeof value === 'number' && value > 0 ? value : null)
 
-/** 面板设置 → 带给图上策略的离场规则与滑点跳数（null 是按脚本）。 */
-export function exitOptions(settings: Settings): { exits: BacktestExits; slippageTicks: number | null } {
+/** 面板设置 → 带给图上策略的离场规则。 */
+export function exitOptions(settings: Settings): BacktestExits {
   const hold = positive(settings.maxHold)
-  const slip = settings.slippage
   return {
-    exits: {
-      stopLossPercent: positive(settings.stopLoss),
-      takeProfitPercent: positive(settings.takeProfit),
-      maxHoldDays: hold === null ? null : Math.round(hold),
-    },
-    slippageTicks: typeof slip === 'number' && slip >= 0 ? Math.round(slip) : null,
+    stopLossPercent: positive(settings.stopLoss),
+    takeProfitPercent: positive(settings.takeProfit),
+    maxHoldDays: hold === null ? null : Math.round(hold),
   }
 }
 

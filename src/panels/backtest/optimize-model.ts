@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { MIN_SAMPLE_TRADES, type SegmentStats } from '@katanaview/market/backtest-stats'
 import type { ScriptInput } from '../../analysis/script/definition'
-import type { BacktestRequest, OptimizeRow } from '../../connections/sources/research'
+import type { OptimizeRow } from '../../connections/sources/research'
 
 // 参数优化的算法（#1105，决策记录 0065）：范围怎么展开成一组组参数、怎么排名、最好的一组周围怎么样。
 //  O1. 挑选只看样本内；样本外只给人核对，不进排名。
@@ -82,20 +82,6 @@ export function expand(axes: readonly Axis[], current: readonly number[]): numbe
 
 export const OBJECTIVES = ['profit', 'sharpe', 'profitFactor', 'returnToDrawdown', 'drawdown'] as const
 export type Objective = (typeof OBJECTIVES)[number]
-
-/** 只在优化里算的成本：手续费是每笔成交额的百分比，滑点是跳数。没填的那项是 null，照图上的设置。 */
-export type Costs = { commission: number | null; slippage: number | null }
-export const withCosts = (request: BacktestRequest, costs: Costs | null): BacktestRequest =>
-  costs === null
-    ? request
-    : {
-        ...request,
-        strategy: {
-          ...request.strategy,
-          commission_percent: costs.commission ?? request.strategy.commission_percent,
-          slippage_ticks: costs.slippage ?? request.strategy.slippage_ticks,
-        },
-      }
 
 /** 目标值，一律越大越好（回撤是 ≤ 0 的比例，越接近 0 越好）；没有上限是 Infinity，算不出来是 null（O4）。 */
 export function objectiveValue(stats: SegmentStats, objective: Objective): number | null {

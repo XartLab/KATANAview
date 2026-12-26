@@ -8,9 +8,12 @@ import { SERVICE_PREFIX, serviceLink } from '../../../connections/sources/servic
 import { EXAMPLE_SCRIPTS } from '../../../analysis/script/examples'
 import { ASHARE_VENUES, CSI300, ashareRun } from '../../kit/market/ashare-constraints'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
+import { resolveCosts } from '../../kit/order/backtest-costs'
+import type { BacktestCosts } from '../../kit/order/backtest-setup'
 import {
   publishStrategyRun,
   pruneStrategyRuns,
+  startStrategyRun,
   useStrategyOptions,
   type StrategyRun,
 } from '../../kit/order/strategy-runs'
@@ -29,6 +32,7 @@ import {
 } from './strategy-overlay'
 import { currentInterval } from '../timeframe/timeframes'
 import type { BacktestBars, BacktestFeed } from './use-backtest-bars'
+import type { BacktestFunding } from './use-backtest-funding'
 
 // 图上的脚本策略（M3，#1993；决策记录 2026-11-15「脚本策略接口」）：声明里写了 strategy 的脚本图层，拿固定区间的 K 线（use-backtest-bars）
 // 交给本机服务跑（服务里同一份运行时出意图、回放撮合成交），交易画成序列标记（买在低点下方的上箭头、卖在高点上方的下箭头，照 TradingView
@@ -45,12 +49,17 @@ export function StrategyOverlay({
   symbol,
   grid,
   feed,
+  costs: saved,
+  funding,
 }: {
   api: ChartApi | null
   ctx: PanelContext
   symbol: string
   grid: PriceGrid | null
   feed: BacktestFeed
+  /** 用户给这个品种改过的成本。 */
+  costs: BacktestCosts | undefined
+  funding: BacktestFunding
 }) {
   const { t } = useLingui()
   const chartId = ctx.instance.id
@@ -59,9 +68,10 @@ export function StrategyOverlay({
   const tick = tickText(grid ? tickSizeOf(grid) : 0)
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
-  // 回测面板里的「A 股约束」开关（#2170）与离场规则、滑点（#3039）；品种认出来了、选项变了都要重跑（下面 effect 的依赖）。
-  const { ashare: ashareOn, exits, slippageTicks } = useStrategyOptions()
-  const optionsKey = `${exits.stopLossPercent}|${exits.takeProfitPercent}|${exits.maxHoldDays}|${slippageTicks}`
+  // 回测面板里的「A 股约束」开关（#2170）与离场规则（#3039）；品种认出来了、选项变了都要重跑（下面 effect 的依赖）。
+  const { ashare: ashareOn, exits } = useStrategyOptions()
+  const optionsKey = `${exits.stopLossPercent}|${exits.takeProfitPercent}|${exits.maxHoldDays}`
+  const costsKey = JSON.stringify([saved, typeof funding === 'string' ? funding : funding.length])
   const adjust = feed.data?.adjust ?? 'none'
   const instrumentId = resolved.state === 'ready' ? resolved.instrument.symbol : ''
   const interval = currentInterval(ctx.settings)
@@ -90,6 +100,9 @@ export function StrategyOverlay({
     await Promise.all(
       wanted.map(async ({ layer, definition }) => {
         const def = scriptStudy(layer.script!)
+        const { commission_percent: fee, slippage_ticks: slip } = definition.strategy
+        // 解析时滑点没写的已经补成 0，这里当没写：报告说「没算」，不说「脚本写了 0」。
+        const costs = resolveCosts(symbol, { commission: fee, slippage: slip > 0 ? slip : null }, saved)
         const request: BacktestRequest = {
           source: definition.source,
           slots: definition.outputs.length,
@@ -97,18 +110,24 @@ export function StrategyOverlay({
           bars,
           strategy: {
             ...definition.strategy,
-            commission_percent: definition.strategy.commission_percent ?? 0,
-            slippage_ticks: slippageTicks ?? definition.strategy.slippage_ticks,
+            // A 股的费率是交易所规则定的，走 ashare。
+            commission_percent: ashare ? 0 : (costs.commission ?? 0),
+            slippage_ticks: costs.slippage ?? 0,
           },
           tickSize: tick,
           qtyStep: '0',
-          ...(ashare ? { ashare } : {}),
+          // 引擎按仓位差下单：同向调仓只按差额收费，图上的成交、报告和参数优化同一口径（决策记录 0065）。A 股有 T+1，照实一平一开。
+          ...(ashare ? { ashare } : { netRebalance: true }),
+          ...(typeof funding === 'string' ? {} : { funding }),
           ...(wantsExits ? { exits } : {}),
           ...(benchmarkSource ? { benchmark: { source: benchmarkSource, symbol: CSI300, interval: timeFrame } } : {}),
         }
+        const settingsKey = JSON.stringify([layer.script, layer.params, data.key, ashareOn, optionsKey])
         const base: Omit<StrategyRun, 'status'> = {
           key: `${chartId}:${layer.id}`,
-          configKey: JSON.stringify([layer.script, layer.params, data.key, ashareOn, optionsKey]),
+          settingsKey,
+          configKey: JSON.stringify([settingsKey, costsKey]),
+          costs: { ...costs, funding: typeof funding === 'string' ? (funding as 'none' | 'off' | 'failed') : 'wanted' },
           origin: 'script',
           chartId,
           layerId: layer.id,
@@ -118,7 +137,6 @@ export function StrategyOverlay({
           // 内置示例（脚本没被改过）用指标库里的中文名；用户改过的脚本用它声明的标题。
           titleMessage: exampleTitle(layer.script),
           initialCapital: definition.strategy.initial_capital,
-          commissionUnset: definition.strategy.commission_percent === null,
           signals: definition.strategy.signals,
           times,
           prices,
@@ -126,12 +144,12 @@ export function StrategyOverlay({
           basis,
           span: data.span,
           exits,
-          slippage: { ticks: slippageTicks ?? definition.strategy.slippage_ticks, tick },
+          slippage: { ticks: costs.slippage ?? 0, tick },
           ...(benchmarkSource ? { benchmarkSymbol: CSI300 } : {}),
           cadence,
           request,
         }
-        publishStrategyRun({ ...base, status: { kind: 'running' } })
+        startStrategyRun(base)
         const reply = await research.backtest(request, signal)
         if (signal.aborted) return
         if (!reply.ok) {
@@ -150,7 +168,9 @@ export function StrategyOverlay({
     return ok
   })
 
-  const { data, error } = feed
+  const { error } = feed
+  // 资金费历史到了才跑：先跑一遍不算的，数会跳一下。
+  const data = funding === 'loading' ? null : feed.data
   useEffect(() => {
     pruneStrategyRuns(chartId, 'script', new Set(wanted.map(({ layer }) => `${chartId}:${layer.id}`)))
     if (!api) return
@@ -197,7 +217,7 @@ export function StrategyOverlay({
       setStrategyMarkers(api, 'script', [])
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- 品种名、脚本标题只在登「正在取」时用，变了不用重跑
-  }, [api, wanted, chartId, tick, ashareOn, instrumentId, optionsKey, data, error])
+  }, [api, wanted, chartId, tick, ashareOn, instrumentId, optionsKey, costsKey, data, error])
 
   // 图关了：摘掉这张图的结果。
   useEffect(() => () => pruneStrategyRuns(chartId, 'script', new Set()), [chartId])

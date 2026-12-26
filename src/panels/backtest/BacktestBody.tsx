@@ -19,6 +19,7 @@ import { EquityCurve } from '../kit/table/EquityCurve'
 import { usePanelHost } from '../kit/host'
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import { PanelState } from '../kit/PanelState'
+import { BACKTEST_SETTING, withCosts } from '../kit/order/backtest-setup'
 import { setStrategyOptions, type StrategyRun } from '../kit/order/strategy-runs'
 import { focusChartTrade, useTradeFocus, useReviewedRuns } from '../kit/order/trade-focus'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
@@ -53,9 +54,8 @@ import { TradingHours } from './TradingHours'
 import { exitOptions } from './exit-model'
 import { money, percent, ratio, signed } from './number-text'
 import { bpText as bp } from './cost-model'
-import { updateOptimize } from './optimize-store'
-import { canCost, useSettledReports } from './cost-store'
-import { CostKeeper, useCostedReport, useCostLever, type CostLever, type ReadyLever } from './use-cost-lever'
+import { CostInputs, CostLine } from './CostLine'
+import { CostKeeper, useCostedReport, useCostLever, type CostLever, type SaveCosts } from './use-cost-lever'
 import { useExitLabel } from './use-exit-labels'
 import '../../styles/backtest.css'
 
@@ -91,9 +91,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         (pane.activeWidgetIndex === undefined || index === pane.activeWidgetIndex) && widget.kind === 'chart',
     ),
   )
-  const runs = useReviewedRuns(ctx.workspaceId)
-    .map((run) => run.original ?? run)
-    .filter((run) => charts.some((chart) => chart.id === run.chartId))
+  const runs = useReviewedRuns(ctx.workspaceId).filter((run) => charts.some((chart) => chart.id === run.chartId))
   const newest = runs.at(-1)
   const [chosen, setChosen] = useState<{ key: string; latest: string } | null>(null)
   const [tab, setTab] = useState<Tab>('overview')
@@ -105,19 +103,24 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   // 面板设置：A 股约束开关（图上的策略跟着重跑）、无风险利率（年化 %，默认 TradingView 的 2%，A 股口径待定）。
   const ashareOn = ctx.settings.ashare !== false
   const riskFree = typeof ctx.settings.riskFree === 'number' ? ctx.settings.riskFree : DEFAULT_RISK_FREE_PERCENT
-  // 离场规则与滑点（#3039）：改了图上的策略跟着重跑；依赖用拼好的字，免得每次渲染一个新对象。
-  const { exits, slippageTicks } = exitOptions(ctx.settings)
-  const exitKey = `${exits.stopLossPercent}|${exits.takeProfitPercent}|${exits.maxHoldDays}|${slippageTicks}`
+  // 离场规则（#3039）：改了图上的策略跟着重跑；依赖用拼好的字，免得每次渲染一个新对象。
+  const exits = exitOptions(ctx.settings)
+  const exitKey = `${exits.stopLossPercent}|${exits.takeProfitPercent}|${exits.maxHoldDays}`
   useEffect(
-    () => setStrategyOptions({ ashare: ashareOn, ...exitOptions(ctx.settings) }),
+    () => setStrategyOptions({ ashare: ashareOn, exits: exitOptions(ctx.settings) }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- exitKey 就是 ctx.settings 里这几项拼成的字
     [ashareOn, exitKey],
   )
-  // 成本拨杆（#1105）：每一页、导出和图上选中的那笔都按它现在的成本算，不会一页一个数。
-  const lever = useCostLever(run ?? NO_RUN, run?.status.kind === 'done' && tab !== 'optimize')
-  const { report, grossEquity } = useCostedReport(run ?? NO_RUN, lever)
-  const settled = useSettledReports(runs)
   const chart = charts.find((item) => item.id === run?.chartId)
+  // 成本存在图表设置里：图上的成交、每一页报告、导出和参数优化都用这一份。
+  const saveCosts: SaveCosts = (change) => {
+    if (!chart || !run) return
+    const value = withCosts(chart.config.settings, run.symbol, change)
+    const result = host.panelAction(chart.id, { type: 'set', key: BACKTEST_SETTING, value })
+    setFailure(result.ok ? null : result.message)
+  }
+  const lever = useCostLever(run ?? NO_RUN, tab !== 'optimize', saveCosts)
+  const { report, grossEquity } = useCostedReport(run ?? NO_RUN, lever)
   const resolved = useResolvedSymbol(run?.symbol ?? null, chart?.id)
   if (!run || setup) {
     if (!charts.length && panes.some((pane) => pane.widgets.some((item) => item.kind === 'chart')))
@@ -136,15 +139,14 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       />
     )
   }
-  const restricted = hasBacktestRules(run, { exits, slippageTicks })
+  const restricted = hasBacktestRules(run, exits)
   const handoff =
     chart && resolved.state === 'ready' && resolved.source.id === OKX_SERVICE_SOURCE
-      ? tsmomHandoff(run, chart, resolved.instrument, { exits, slippageTicks })
+      ? tsmomHandoff(run, chart, resolved.instrument, exits)
       : null
   const outdated = chart && resolved.state === 'ready' && isOutdatedTsmom(run, chart, resolved.instrument)
-  // 分标的和导出：每个品种按自己的成本，选中的这份看它拨杆现在的位置。
-  const reports = settled.map((item, index) => (runs[index] === run ? report : item))
-  const costed = runs.filter((item) => item.title === run.title && canCost(item))
+  // 分标的和导出：选中的这份看它拨杆现在的位置。
+  const reports = runs.map((item) => (item === run ? report : item))
   const pages = reportPages(run, runs)
   // 换到没有这一页的品种：回到第一页。
   const shownTab = tab === 'interval' || pages.some(([id]) => id === tab) ? (tab as ReportTab) : 'overview'
@@ -161,7 +163,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const title = reportTitle(run, (message) => i18n._(message))
   return (
     <div className="kc-backtest" {...(tab === 'closed' && closedTradeActions(ctx.workspaceId, report))}>
-      {tab !== 'optimize' && costed.map((item) => <CostKeeper key={item.key} run={item} />)}
+      <CostKeeper run={run} />
       <div className="kc-backtest-bar kc-backtest-head">
         {runs.length > 1 && (
           <Select
@@ -195,6 +197,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         )}
       </div>
       {chart && <BacktestSpanBar key={chart.id} run={run} chart={chart} />}
+      {tab !== 'optimize' && <CostLine run={report} />}
       {(tab === 'optimize' || shownTab !== 'overview' || report.status.kind !== 'done') && (
         <div className="kc-backtest-bar">{tabs}</div>
       )}
@@ -221,10 +224,11 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
             />
           </span>
           <BacktestRules ctx={ctx} />
+          {tab !== 'optimize' && <CostInputs run={run} save={saveCosts} />}
         </div>
       )}
       {restricted && !outdated && run.status.kind === 'done' && (
-        <p className="kc-backtest-note">{t`离场规则和滑点仅用于回测。清除后重新回测才能启动。`}</p>
+        <p className="kc-backtest-note">{t`离场规则仅用于回测。清除后重新回测才能启动。`}</p>
       )}
       {expanded &&
         !restricted &&
@@ -250,6 +254,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           run={run}
           chart={chart}
           riskFree={riskFree}
+          save={saveCosts}
           onApply={(params) => {
             const result = host.panelAction(chart.id, { type: 'layer', id: run.layerId, params })
             setFailure(result.ok ? null : result.message)
@@ -267,7 +272,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         />
       ) : (
         <RunView
-          key={JSON.stringify([run.key, run.symbol, run.configKey])}
+          key={JSON.stringify([run.key, run.symbol, run.settingsKey])}
           workspaceId={ctx.workspaceId}
           reportId={ctx.instance.id}
           run={report}
@@ -277,7 +282,6 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           tab={shownTab}
           tabs={tabs}
           setTab={setTab}
-          onOptimize={() => setTab('optimize')}
           riskFree={riskFree}
           tick={resolved.state === 'ready' ? resolved.instrument.tickSize : undefined}
         />
@@ -361,7 +365,6 @@ function RunView({
   tick,
   lever = null,
   grossEquity = null,
-  onOptimize,
   detached = false,
 }: {
   workspaceId: string
@@ -377,8 +380,6 @@ function RunView({
   lever?: CostLever | null
   /** 不计成本的权益，跟 run.times 逐根对齐。 */
   grossEquity?: readonly number[] | null
-  /** 把试出来的成本带去参数优化。 */
-  onOptimize?: () => void
   /** 不是图上那份策略的报告：不联动图表，也不回放。 */
   detached?: boolean
 }) {
@@ -543,7 +544,7 @@ function RunView({
     )
   }
   // 分布上选中的那一档：交易列表只留这几笔，多一列每边毛利；点一笔，图表跳过去，这里写它离回本多远。
-  const costTrades = ({ view }: ReadyLever, { from, to }: { from: number; to: number }) => {
+  const costTrades = ({ view }: CostLever, { from, to }: { from: number; to: number }) => {
     const rows = view.closed.filter(({ edge }) => edge >= from && edge < to)
     const edges = new Map(rows.map(({ trade, edge }) => [trade, edge]))
     const trades = rows.map(({ trade }) => trade)
@@ -694,24 +695,7 @@ function RunView({
             />
           )}
         </div>
-        {lever && (
-          <CostHead
-            lever={lever}
-            onOptimize={() => {
-              if (!lever.ready) return
-              const { strategy } = lever.base.request
-              const { commission, slippage } = lever.costs
-              updateOptimize(run.key, {
-                costs: {
-                  symbol: run.symbol,
-                  commission: commission === strategy.commission_percent ? null : commission,
-                  slippage: slippage === strategy.slippage_ticks ? null : slippage,
-                },
-              })
-              onOptimize?.()
-            }}
-          />
-        )}
+        {lever && <CostHead lever={lever} />}
         {ruinedAt !== undefined && (
           <p className="kc-cost-answer" data-ruined={ruined} role="alert">
             {t`到 ${formatDateTime(ruinedAt, zone)} 本金亏光，按那根的收盘价平仓，后面不再交易。`}
@@ -815,8 +799,8 @@ function RunView({
             labels={{ start: t`窗口起点`, end: t`窗口终点`, window: t`窗口` }}
           />
         )}
-        {lever?.ready && <CostBreakdown lever={lever} bin={bin} onBin={setBin} />}
-        {lever?.ready && bin && costTrades(lever, bin)}
+        {lever && <CostBreakdown lever={lever} bin={bin} onBin={setBin} />}
+        {lever && bin && costTrades(lever, bin)}
         <div className="kc-backtest-kpi" role="group" aria-label={t`概览读数`}>
           <span data-metric="finalEquity">
             <Lcd

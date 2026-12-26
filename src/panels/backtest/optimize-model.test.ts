@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { SegmentStats } from '@katanaview/market/backtest-stats'
 import { describe, expect, it } from 'vite-plus/test'
-import type { BacktestRequest, OptimizeRow } from '../../connections/sources/research'
+import type { OptimizeRow } from '../../connections/sources/research'
 import {
   best,
   carriedOver,
@@ -17,7 +17,6 @@ import {
   rangeValues,
   rank,
   surroundings,
-  withCosts,
 } from './optimize-model'
 
 const [fast, , size] = numericInputs([
@@ -146,23 +145,6 @@ describe('排名与提醒', () => {
     expect(at({ trades: 29, profit: -5 })).toBe('few')
     expect(at({ trades: 30, profit: -5 })).toBe('lost')
     expect(at({ trades: 30, profit: 5 })).toBe('won')
-  })
-
-  it('计入成本只换手续费和滑点，不改图上那份请求；没填照图上的', () => {
-    const request = { source: 's', strategy: { commission_percent: 0.03, slippage_ticks: 2, qty_value: 1 } }
-    const given = request as unknown as BacktestRequest
-    expect(withCosts(given, { commission: 0.05, slippage: 1 }).strategy).toEqual({
-      commission_percent: 0.05,
-      slippage_ticks: 1,
-      qty_value: 1,
-    })
-    expect(withCosts(given, { commission: 0.05, slippage: null }).strategy).toMatchObject({ slippage_ticks: 2 })
-    expect(withCosts(given, { commission: null, slippage: 0 }).strategy).toMatchObject({
-      commission_percent: 0.03,
-      slippage_ticks: 0,
-    })
-    expect(request.strategy.commission_percent).toBe(0.03)
-    expect(withCosts(given, null)).toBe(given)
   })
 
   it('周围：各差一档以内，多数不赚钱就是孤立的好结果', () => {

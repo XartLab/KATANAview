@@ -2,12 +2,14 @@
 import type { ChartApi } from '@katanaview/chart'
 import { tickSizeOf } from '@katanaview/market/rules'
 import { useMemo } from 'react'
+import { backtestSetup } from '../../kit/order/backtest-setup'
 import type { PanelContext } from '../../kit/types'
 import type { PriceGrid } from '../shared'
 import { PineStrategyOverlay } from './PineStrategyOverlay'
 import { StrategyOverlay } from './StrategyOverlay'
 import { pineStrategyLayers, strategyLayers } from './strategy-overlay'
 import { useBacktestBars } from './use-backtest-bars'
+import { useBacktestFunding } from './use-backtest-funding'
 
 /** 图上的策略回测：脚本和 Pine 两路用同一段固定区间的 K 线。 */
 export function StrategyOverlays(props: {
@@ -20,10 +22,21 @@ export function StrategyOverlays(props: {
   const layers = ctx.instance.config.layers
   const wanted = useMemo(() => strategyLayers(layers).length + pineStrategyLayers(layers).length > 0, [layers])
   const feed = useBacktestBars(api, ctx, symbol, wanted)
+  const costs = backtestSetup(ctx.settings).costs[symbol]
+  // Pine 引擎算不了资金费，只有脚本策略时才取。
+  const scripts = useMemo(() => strategyLayers(layers).length > 0, [layers])
+  const funding = useBacktestFunding(symbol, scripts ? feed.data : null, costs?.funding !== false)
   return (
     <>
-      <StrategyOverlay {...props} feed={feed} />
-      <PineStrategyOverlay api={api} ctx={ctx} symbol={symbol} tick={grid ? tickSizeOf(grid) : 0} feed={feed} />
+      <StrategyOverlay {...props} feed={feed} costs={costs} funding={funding} />
+      <PineStrategyOverlay
+        api={api}
+        ctx={ctx}
+        symbol={symbol}
+        tick={grid ? tickSizeOf(grid) : 0}
+        feed={feed}
+        costs={costs}
+      />
     </>
   )
 }

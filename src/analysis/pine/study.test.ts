@@ -160,6 +160,27 @@ describe('backtestPine', () => {
     expect(again).toEqual(first)
   })
 
+  it('换手续费、滑点：引擎真的按新数扣，跟手算的一样；写 0 就是不收', async () => {
+    const span = bars(400)
+    const run = async (costs: { commission?: number; slippage?: number }) => {
+      const reply = await backtestPine(CROSS, {}, span, 0.01, costs)
+      if (!reply.ok) throw new Error(reply.error)
+      return reply.strategy
+    }
+    const free = await run({ commission: 0 })
+    expect(free).toEqual(await run({}))
+    const paid = await run({ commission: 0.1 })
+    const closed = free.trades.filter((trade) => trade.exit_price !== null)
+    expect(closed.length).toBeGreaterThan(3)
+    for (const [at, trade] of closed.entries()) {
+      const fee = (trade.entry_price + trade.exit_price!) * trade.quantity * 0.001
+      expect(paid.trades[at]!.commission).toBeCloseTo(fee, 6)
+      expect(paid.trades[at]!.profit).toBeCloseTo(trade.profit - fee, 6)
+    }
+    const slipped = await run({ slippage: 5 })
+    expect(slipped.trades[0]!.entry_price).toBeCloseTo(free.trades[0]!.entry_price + 0.05, 6)
+  })
+
   it('图层改过的参数头一次就要用上，那时引擎还没交回参数表', async () => {
     const fresh = `${CROSS}\n// 没编译过`
     const span = bars(400)

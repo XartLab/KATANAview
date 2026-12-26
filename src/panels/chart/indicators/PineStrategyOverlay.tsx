@@ -6,7 +6,15 @@ import { guessTitle } from '../../../analysis/pine/declaration'
 import { toBacktest } from '../../../analysis/pine/strategy'
 import { backtestPine } from '../../../analysis/pine/study'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
-import { publishStrategyRun, pruneStrategyRuns, type StrategyRun } from '../../kit/order/strategy-runs'
+import { pineCosts } from '../../../analysis/pine/costs'
+import { isPerpetual, resolveCosts } from '../../kit/order/backtest-costs'
+import type { BacktestCosts } from '../../kit/order/backtest-setup'
+import {
+  publishStrategyRun,
+  pruneStrategyRuns,
+  startStrategyRun,
+  type StrategyRun,
+} from '../../kit/order/strategy-runs'
 import type { PanelContext } from '../../kit/types'
 import { token } from '../appearance/css-token'
 import { currentInterval } from '../timeframe/timeframes'
@@ -16,6 +24,7 @@ import {
   publishWaiting,
   setStrategyMarkers,
   strategyMarkers,
+  tickText,
 } from './strategy-overlay'
 import type { BacktestFeed } from './use-backtest-bars'
 
@@ -29,6 +38,7 @@ export function PineStrategyOverlay({
   symbol,
   tick,
   feed,
+  costs: saved,
 }: {
   api: ChartApi | null
   ctx: PanelContext
@@ -36,6 +46,8 @@ export function PineStrategyOverlay({
   /** 最小价位；不知道是 0。 */
   tick: number
   feed: BacktestFeed
+  /** 用户给这个品种改过的成本。 */
+  costs: BacktestCosts | undefined
 }) {
   const { t } = useLingui()
   const chartId = ctx.instance.id
@@ -47,6 +59,7 @@ export function PineStrategyOverlay({
   const wanted = useMemo(() => pineStrategyLayers(layers), [layers])
   const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
   const { data, error } = feed
+  const costsKey = JSON.stringify([saved?.commission, saved?.slippage])
 
   useEffect(() => {
     pruneStrategyRuns(chartId, 'pine', new Set(wanted.map(({ layer }) => `${chartId}:${layer.id}`)))
@@ -73,9 +86,14 @@ export function PineStrategyOverlay({
     const { bars } = data
     void Promise.all(
       wanted.map(async (item) => {
+        const settingsKey = JSON.stringify([item.source, item.layer.params, data.key])
+        const costs = resolveCosts(symbol, pineCosts(item.source), saved)
         const base: Omit<StrategyRun, 'status'> = {
           ...identity(item),
-          configKey: JSON.stringify([item.source, item.layer.params, data.key]),
+          settingsKey,
+          configKey: JSON.stringify([settingsKey, costsKey]),
+          costs: { ...costs, funding: isPerpetual(symbol) ? 'engine' : 'none' },
+          ...(costs.slippage === null ? {} : { slippage: { ticks: costs.slippage, tick: tickText(tick) } }),
           cadence,
           initialCapital: 0,
           signals: [],
@@ -86,8 +104,12 @@ export function PineStrategyOverlay({
           basis: { adjust: data.adjust, source: data.source },
           span: data.span,
         }
-        publishStrategyRun({ ...base, status: { kind: 'running' } })
-        const reply = await backtestPine(item.source, item.layer.params, bars, tick)
+        startStrategyRun(base)
+        // 脚本写了的照脚本；没写的（公开费率）和用户改的换进去，不悄悄按零算。
+        const reply = await backtestPine(item.source, item.layer.params, bars, tick, {
+          ...(costs.commission === null || costs.commissionFrom === 'script' ? {} : { commission: costs.commission }),
+          ...(costs.slippage === null || costs.slippageFrom === 'script' ? {} : { slippage: costs.slippage }),
+        })
         if (stopped) return []
         if (!reply.ok) {
           publishStrategyRun({ ...base, status: { kind: 'error', message: reply.error } })
@@ -113,7 +135,7 @@ export function PineStrategyOverlay({
     }
     // words 随语言变，品种名只用来显示：都不必重跑。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, wanted, chartId, symbol, cadence, tick, data, error])
+  }, [api, wanted, chartId, symbol, cadence, tick, costsKey, data, error])
 
   // 图关了：摘掉这张图的结果。
   useEffect(() => () => pruneStrategyRuns(chartId, 'pine', new Set()), [chartId])

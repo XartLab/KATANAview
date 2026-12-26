@@ -2,6 +2,7 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { useSyncExternalStore } from 'react'
+import type { RunCosts } from './backtest-costs'
 import type { BacktestSpan } from './backtest-setup'
 import type { BacktestExits, BacktestRequest, BacktestResult } from '../../../connections/sources/research'
 
@@ -35,17 +36,13 @@ export type RunConstraints =
     }
   | { kind: 'off'; reason: 'not-ashare' | 'user' | 'engine' }
 
-/**
- * 回测面板里改的、图上重跑要用的选项（面板之间不互相引入，经这一层）。exits 是离场规则（#3039）；
- * slippageTicks 是滑点跳数，null 是按脚本声明里的 slippage。
- */
-export type StrategyOptions = { ashare: boolean; exits: BacktestExits; slippageTicks: number | null }
+/** 回测面板里改的、图上重跑要用的选项（面板之间不互相引入，经这一层）。exits 是离场规则（#3039）。成本存在图表设置里（backtest-setup.ts）。 */
+export type StrategyOptions = { ashare: boolean; exits: BacktestExits }
 
 export const NO_EXITS: BacktestExits = { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: null }
 
 const sameOptions = (a: StrategyOptions, b: StrategyOptions) =>
   a.ashare === b.ashare &&
-  a.slippageTicks === b.slippageTicks &&
   a.exits.stopLossPercent === b.exits.stopLossPercent &&
   a.exits.takeProfitPercent === b.exits.takeProfitPercent &&
   a.exits.maxHoldDays === b.exits.maxHoldDays
@@ -67,6 +64,12 @@ export type StrategyRun = {
   key: string
   /** 复盘定位允许图表补历史，但必须保持策略和计价设置一致。 */
   configKey?: string
+  /** configKey 去掉成本。只换了成本时它不变，报告留着旧的等新的。 */
+  settingsKey?: string
+  /** 这次按什么成本算的。 */
+  costs?: RunCosts
+  /** 换了成本正在重跑，status 里还是换之前的结果。 */
+  updating?: boolean
   /** 谁跑的：本机服务里的脚本策略，或 Worker 里的 Pine 策略（两路各管各的清理）。 */
   origin: 'script' | 'pine'
   chartId: string
@@ -79,8 +82,6 @@ export type StrategyRun = {
   /** 内置示例策略在指标库里的中文显示名（跟界面语言走，读时再翻）；用户改过的脚本没有，用 title。 */
   titleMessage?: MessageDescriptor
   initialCapital: number
-  /** 脚本声明里没填手续费（请求里按 0 发）；明写 0 的不算。 */
-  commissionUnset?: boolean
   signals: readonly string[]
   /** 跑的那段 K 线每根的开盘时刻（权益曲线的横轴）。 */
   times: readonly number[]
@@ -99,11 +100,6 @@ export type StrategyRun = {
   cadence?: 'intraday' | 'daily' | 'coarse'
   /** 这次发给服务的请求。参数优化拿它换参数再跑，保证跟图上这份报告是同一段行情、同一套成交设置；Pine 路径没有。 */
   request?: BacktestRequest
-  /**
-   * 这份是成本拨杆换过成本的报告时，图上原来那份在这里。交易的合并和盈亏跟原来的不同，
-   * 图表定位、回放一笔要照换过成本的这份，回测面板的别的页仍看原来那份。
-   */
-  original?: StrategyRun
   status: StrategyRunStatus
 }
 
@@ -122,6 +118,16 @@ export function publishStrategyRun(run: StrategyRun) {
   next.set(run.key, run)
   runs = next
   emit()
+}
+
+/** 开始跑：只换了成本的留着上一份结果，标成在更新；别的显示正在回测。 */
+export function startStrategyRun(run: Omit<StrategyRun, 'status'>) {
+  const before = runs.get(run.key)
+  publishStrategyRun(
+    before?.status.kind === 'done' && before.settingsKey !== undefined && before.settingsKey === run.settingsKey
+      ? { ...before, updating: true }
+      : { ...run, status: { kind: 'running' } },
+  )
 }
 
 /** 现在登着的那份；没有是 undefined。 */
@@ -145,7 +151,7 @@ const subscribe = (listener: () => void) => {
 }
 const snapshot = () => runs
 
-let options: StrategyOptions = { ashare: true, exits: NO_EXITS, slippageTicks: null }
+let options: StrategyOptions = { ashare: true, exits: NO_EXITS }
 const optionListeners = new Set<() => void>()
 
 /** 回测面板把选项登在这里，图上的策略跟着重跑（只在值变了才通知）。 */
