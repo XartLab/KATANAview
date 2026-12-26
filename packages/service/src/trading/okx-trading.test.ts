@@ -676,6 +676,19 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
     expect((await estop(t)).kept).toMatchObject([{ id: cover, reverse: '0.01' }])
   })
 
+  it('现货没有空仓可护：挂着的条件买单一律撤，跟账户里有没有币无关', async () => {
+    const t = await start()
+    const spot = { instrument: 'BTCUSDT.OKX', side: 'buy', stopPrice: '62000', qty: '0.01' }
+    const buys = [
+      await sellStop(t, '62000', '0.01', spot),
+      await sellStop(t, '62000', '0.01', { ...spot, type: 'stop_limit', price: '62100' }),
+    ]
+    const result = await estop(t)
+    expect(result.kept).toEqual([])
+    expect(result.requested.map((order) => order.id).sort()).toEqual(buys.sort())
+    for (const id of buys) await until(() => stateOf(t, id) === 'canceled', '条件买单撤掉')
+  })
+
   it('锁着时全撤：手动另下的止损跟急停一样留着，撤不成的不算已撤', async () => {
     const t = await start()
     await long(t)

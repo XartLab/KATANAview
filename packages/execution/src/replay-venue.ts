@@ -754,6 +754,7 @@ export function createReplayVenue({
 
   return {
     ...common,
+    reduceOnly: true,
     // 标记价：逐笔上有就看它，没有按最新价（RawPrint.mark）；没有指数价
     triggerPxTypes: ['last', 'mark'] as const,
     bindRef: () => {

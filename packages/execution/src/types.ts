@@ -380,6 +380,8 @@ export type Venue = {
   readonly amendInPlace?: boolean
   /** 括号单的止盈止损由交易所侧挂（随入场单的 bracket 一起发），网关不对出场单单独 submit。回放场所自己模拟，不声明。 */
   readonly nativeBracket?: boolean
+  /** 单上的 reduceOnly 这个场所真的会执行（触发时最多平到没有仓位）。不声明的，急停不能说它的单只减仓（#1991）。 */
+  readonly reduceOnly?: boolean
   /**
    * 挂着的入场单后挂止盈止损（setBrackets）这个场所怎么接：不给是场所自己认 parentId + link: 'bracket'（回放、模拟盘），
    * 或声明了 nativeBracket 的走 amendBracket；emulate 由网关代管（腿先留在台账，入场单成交才按成交量发只减仓单，二选一由网关收）；

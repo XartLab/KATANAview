@@ -1669,28 +1669,9 @@ export function createGateway(deps: GatewayDeps) {
     )
     if (live.length === 0) return
     const held = dec(netQty(accountId, instrument))
-    // 同组两腿共用一份仓位。减仓后按创建顺序给仍有效的组分配剩余量，不把净仓重复分给各组。
-    const budgets = new Map<string, Dec>()
-    const grouped = account.source === 'paper' && account.paper?.market === 'crypto'
-    let free = held.abs()
-    if (grouped) {
-      const wanted = new Map<string, Dec>()
-      for (const order of live.sort((a, b) => a.createdAt - b.createdAt)) {
-        if (order.side !== (held.gt(0) ? 'sell' : 'buy')) continue
-        const key = protectionGroup(order)
-        wanted.set(key, D.max(wanted.get(key) ?? 0, dec(order.qty).minus(order.filledQty)))
-      }
-      for (const [key, qty] of wanted) {
-        const allotment = D.min(qty, free, remainingByEntry.get(key) ?? qty)
-        budgets.set(key, allotment)
-        free = free.minus(allotment)
-      }
-    }
     for (const order of live) {
-      let cap = grouped ? (budgets.get(protectionGroup(order)) ?? dec('0')) : held.abs()
-      // 仓位还在、只是别的保护单先把额度占满了：不撤，只缩到自己那张入场单还剩的量。撤了的话，占额度的那张要是只有止盈，仓位就没有止损了；
-      // 成交时按净仓卡住，加起来多出来的不会平过头
-      if (grouped && cap.isZero()) cap = D.min(held.abs(), remainingByEntry.get(protectionGroup(order)) ?? held.abs())
+      // 每张各自缩到不超过净仓（刚结束的入场单还要不超过它剩下的量），不替别的单让额度：加起来比仓位大没关系，触发时场所按当时的净仓截断
+      const cap = D.min(held.abs(), remainingByEntry.get(protectionGroup(order)) ?? held.abs())
       if (cap.isZero() || (order.side === 'sell' ? held.lt(0) : held.gt(0))) {
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
         cancelOrder(order, '仓位已平，保护单撤销')
@@ -1766,6 +1747,11 @@ export function createGateway(deps: GatewayDeps) {
   const stopUpdates = [decorated, ...extraVenues].map((item) => item.onUpdate(persist))
 
   // ---- 下单 ----
+
+  /** 只减仓的单平的是哪条腿：双向持仓卖平多、买平空，净持仓不分腿。 */
+  const exitOf = (account: Account, side: Side): { leg: 'long' | 'short' | null } => ({
+    leg: account.positionMode === 'hedge' ? (side === 'sell' ? 'long' : 'short') : null,
+  })
 
   /** entry 之后可以跟括号单的出场单；返回入场单的 id。 */
   function submitAll(
@@ -2123,9 +2109,7 @@ export function createGateway(deps: GatewayDeps) {
       true,
       deferred,
       intentId === null ? undefined : { by: trace.by, intentId, clientId: null },
-      reduceOnly
-        ? { leg: prepared.account.positionMode === 'hedge' ? (request.side === 'sell' ? 'long' : 'short') : null }
-        : undefined,
+      reduceOnly ? exitOf(prepared.account, request.side) : undefined,
     )
     // 意图先记了「放行」，可场所同步拒了、没有生成委托：改成被拒并补原话，否则这条意图既没有单、订单表也看不到它
     if (!result.ok && intentId !== null)
@@ -2380,6 +2364,7 @@ export function createGateway(deps: GatewayDeps) {
       false,
       deferred,
       { by: 'strategy', intentId, clientId: engine.clientOrderId ?? null },
+      engine.reduceOnly === true ? exitOf(account, request.side) : undefined,
     )
   }
 
@@ -2620,7 +2605,7 @@ export function createGateway(deps: GatewayDeps) {
       if (parent) return setBrackets(parent.id, { [legKeyOf(order)]: null }, by)
     }
     // 撤止损是把保护拿掉，锁着时拒；撤入场单、止盈单放行。止盈和止损绑成一项的，撤止盈会连止损一起撤掉，按撤止损算
-    const gated = lockGate(takesStopAlong(order) ? 'increase' : classifyCancel(order))
+    const gated = opensOnly(order) ? null : lockGate(takesStopAlong(order) ? 'increase' : classifyCancel(order))
     if (gated) return gated
     return cancelOrder(order)
   }
@@ -2638,27 +2623,32 @@ export function createGateway(deps: GatewayDeps) {
     )
   }
 
+  /** 不能做空的品种（现货、A 股）没有空仓，买单只会开仓、加仓：护不了什么，标了只减仓也一样。 */
+  const opensOnly = (order: Order): boolean =>
+    order.side === 'buy' && ensureSpec(order.instrument)?.allowShort === false
+
+  const intentOf = (order: Order): Intent | undefined =>
+    order.intentId ? intentsOf(order.accountId).find((item) => item.id === order.intentId) : undefined
+
   /**
    * 这张单只会减仓吗。true 是确定的；false 是下单时就没标；undefined 是台账里看不出来（在交易所那边下的、旧来源的单，
-   * 交给 OKX 随单挂的止盈止损：文档没写它触发后是不是只减仓）。
+   * 交给 OKX 随单挂的止盈止损：文档没写它触发后是不是只减仓；场所不执行只减仓标记的）。
    */
   function reduceOnlyOf(order: Order): boolean | undefined {
     // 不能做空的品种（现货、A 股）卖出只会减仓
     if (order.side === 'sell' && ensureSpec(order.instrument)?.allowShort === false) return true
-    if (exitLegOf(order)?.protection) return true
+    if (opensOnly(order)) return false
     const account = accountOf(order.accountId)
+    const venue = account && venueFor(account)
+    if (venue && !venue.reduceOnly) return undefined
+    if (exitLegOf(order)?.protection) return true
     if (bracketEntryOf(order) !== null)
       return !order.exchangeOrderId?.startsWith('bracket:') ||
         account?.source === 'paper' ||
         account?.source === 'replay'
         ? true
         : undefined
-    const intent = order.intentId
-      ? (ledger.queryAll({ kind: 'intents', account: order.accountId }) as Intent[]).find(
-          (item) => item.id === order.intentId,
-        )
-      : undefined
-    return intent?.request.reduceOnly
+    return intentOf(order)?.request.reduceOnly
   }
 
   /**
@@ -2666,10 +2656,11 @@ export function createGateway(deps: GatewayDeps) {
    * 台账里的仓位和挂单都可能是旧的，撤错一张止损比多留一张条件单糟。
    */
   function mayProtect(order: Order): boolean {
+    if (opensOnly(order)) return false
     if (exitLegOf(order) !== null || bracketEntryOf(order) !== null || order.exchangeOrderId?.startsWith('oco:'))
       return true
     const reduceOnly = reduceOnlyOf(order)
-    if (reduceOnly === true) return true
+    if (reduceOnly === true || intentOf(order)?.request.reduceOnly) return true
     if (order.type !== 'stop' && order.type !== 'stop_limit') return false
     // 双向持仓里没标只减仓的单开的是另一条腿，护不了这一条
     if (accountOf(order.accountId)?.positionMode === 'hedge') return reduceOnly === undefined
@@ -3262,9 +3253,13 @@ export function createGateway(deps: GatewayDeps) {
       for (const stop of stops) {
         const covers = (price: string) =>
           classifyProtection({ current: dec(stop.stopPrice!), next: dec(price) }, long) !== 'increase'
-        const before = stops
-          .filter((old) => covers(old.stopPrice!))
-          .reduce((sum, old) => sum.plus(old.qty).minus(old.filledQty), dec('0'))
+        // 几张加起来可以比仓位大（触发时按净仓截断），覆盖量最多算到仓位
+        const before = D.min(
+          held.abs(),
+          stops
+            .filter((old) => covers(old.stopPrice!))
+            .reduce((sum, old) => sum.plus(old.qty).minus(old.filledQty), dec('0')),
+        )
         const after = checked
           .filter((level) => covers(level.stopLoss))
           .reduce((sum, level) => sum.plus(level.qty), dec('0'))
