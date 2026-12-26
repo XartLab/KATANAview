@@ -621,6 +621,11 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
           channel.stop = host.watch((view) => data([view]))
           return
         }
+        if (engine === 'engine.backtest') {
+          if (!host.backtest) throw new WireError('unavailable', '这个本机服务跑不了回测')
+          channel.stop = host.backtest(input as EngineOpInput<'engine.backtest'>, (outcome) => data([outcome]))
+          return
+        }
         inFlight += 1
         const run =
           engine === 'engine.stop'

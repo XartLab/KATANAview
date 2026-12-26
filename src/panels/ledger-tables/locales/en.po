@@ -1327,7 +1327,7 @@ msgstr "Close the current position, then open the same size the other way (marke
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "年化"
-msgstr ""
+msgstr "Annualised"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ImportDialog.tsx

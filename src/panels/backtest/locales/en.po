@@ -606,7 +606,7 @@ msgstr "Moving average crossover"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "夏普"
-msgstr ""
+msgstr "Sharpe"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "夏普 = (mean(r) − rf) ÷ std(r) × √N，std 是样本标准差（n − 1）。索提诺 = (mean(r) − rf) ÷ DD × √N，DD = √mean(min(0, r − rf)²)。年化收益 = (期末权益 ÷ 初始资金)^(N ÷ n) − 1。样本不到 2 个交易日、或波动为 0 时写「—」；样本很短时年化是外推，只供对照。"

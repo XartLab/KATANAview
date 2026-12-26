@@ -105,7 +105,27 @@ export const ENGINE_OPS = {
   'engine.catalog': { kind: 'request', roles: UI, params: z.object({}).strict() },
   // 挂策略：服务按最近一次 catalog 先查（checkCreate），过了转给引擎；引擎在运行中的节点上登记启动，新实例随后几帧出现。额度由服务存。
   'engine.instance.create': { kind: 'request', roles: UI, params: engineCreateSchema },
+  // 启动前回测（k-atana#3755）：开通道就在本机起一次，跑完推一条结果；关通道就取消。不经引擎桥，不下单。
+  'engine.backtest': {
+    kind: 'stream',
+    roles: UI,
+    params: z
+      .object({
+        strategy: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/),
+        instrument: z
+          .string()
+          .regex(/^[A-Z0-9][A-Z0-9_-]*\.[A-Z]+$/)
+          .optional(),
+        params: z.record(z.string(), z.unknown()),
+      })
+      .strict(),
+  },
 } as const
+export type EngineBacktestInput = { strategy: string; instrument?: string; params: Record<string, unknown> }
+/** 结果包原样（contracts/backtest/result.v1.schema.json），或失败原因原文。 */
+export type EngineBacktestOutcome =
+  | { ok: true; result: Record<string, unknown> }
+  | { ok: false; message: string; code?: 'no_connection' }
 
 /** 不带参数值的实例指令：op 名 → 桥上的指令名（桥的 type 是 `instance.<指令>`）。 */
 export const ENGINE_INSTANCE_OPS = {
@@ -723,6 +743,8 @@ export function checkSetParams(
 
 /** 引擎这一族 op 在服务一侧的处理（ChannelServer 调它；实现在 packages/service/src/engines/）。 */
 export type EngineHost = {
+  /** 启动前回测；返回取消函数。服务没有「策略引擎」进程管理时没有这一项。 */
+  backtest?(input: EngineBacktestInput, done: (outcome: EngineBacktestOutcome) => void): () => void
   watch(push: (view: EngineView) => void): () => void
   /** reason：人填的停止原因（已去空白，空的是 undefined）。 */
   stop(reason?: string): Promise<EngineStopResult>

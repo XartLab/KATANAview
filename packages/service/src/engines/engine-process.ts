@@ -7,6 +7,8 @@
 // 引擎的 stderr 里有几种现状行（k-atana backend/app/engine）：要密钥、就绪、网关掉线与恢复；密钥只经它的 stdin 回过去。
 
 import { spawn, spawnSync } from 'node:child_process'
+import { type EngineHost } from '@katanaview/market/wire/engine'
+import { runBacktest } from './backtest.ts'
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 import type { Message } from '@katanaview/market/wire/message'
@@ -163,8 +165,11 @@ export const configPath = (settings: EngineSettings): string | null => {
   return isAbsolute(config) ? config : join(settings.folder, config)
 }
 
-/** 要起的命令：python 命令 + scripts/katana.py engine --credentials-stdin --config [<toml>]。 */
-export function engineCommand(settings: EngineSettings, hasUv: () => boolean): { command: string; args: string[] } {
+/** katana.py 怎么起（解释器和脚本）以及 --config 那一对参数；起引擎和回测共用，各自拼自己认识的参数。 */
+export function katanaLauncher(
+  settings: EngineSettings,
+  hasUv: () => boolean,
+): { command: string; args: string[]; config: string[] } {
   // 完整解释器路径（Windows 常带空格，如 C:\Program Files\Python313\python.exe）整段当一条命令；存在这个文件就不按空格切。
   const pythonRaw = settings.python?.trim()
   const python =
@@ -173,15 +178,15 @@ export function engineCommand(settings: EngineSettings, hasUv: () => boolean): {
   const config = configPath(settings)
   return {
     command: base[0]!,
-    args: [
-      ...base.slice(1),
-      join('scripts', 'katana.py'),
-      'engine',
-      '--credentials-stdin',
-      '--config',
-      ...(config === null ? [] : [config]),
-    ],
+    args: [...base.slice(1), join('scripts', 'katana.py')],
+    config: ['--config', ...(config === null ? [] : [config])],
   }
+}
+
+/** 要起的命令：python 命令 + scripts/katana.py engine --credentials-stdin --config [<toml>]。 */
+export function engineCommand(settings: EngineSettings, hasUv: () => boolean): { command: string; args: string[] } {
+  const { command, args, config } = katanaLauncher(settings, hasUv)
+  return { command, args: [...args, 'engine', '--credentials-stdin', ...config] }
 }
 
 const lastLines = (text: string): string | undefined => {
@@ -553,6 +558,8 @@ export type EngineConnectionsOptions = {
 export type EngineConnections = {
   admin: ConnectionAdmin
   channel: AccountChannel
+  /** 启动前回测：用正在连的（或唯一一条）连接填的文件夹和 python。 */
+  backtest: NonNullable<EngineHost['backtest']>
   close(): Promise<void>
 }
 
@@ -707,10 +714,34 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     disconnect,
   }
 
+  const running = new Set<() => void>()
+  const backtest: EngineConnections['backtest'] = (input, done) => {
+    const settings = stored[[...wanted][0] ?? Object.keys(stored)[0] ?? '']
+    if (!settings) {
+      done({ ok: false, code: 'no_connection', message: '' })
+      return () => {}
+    }
+    // 同一个解释器；回测带上起引擎用的同一个 --config，限额和费率跟运行时一致（k-atana#3768）。引擎自己的开关不带过来。
+    const { command, args, config } = katanaLauncher(settings, realHasUv)
+    const base = { command, args, tail: config, cwd: settings.folder }
+    const cancel = runBacktest(base, input, (outcome) => {
+      running.delete(cancel)
+      done(outcome)
+    })
+    running.add(cancel)
+    return () => {
+      running.delete(cancel)
+      cancel()
+    }
+  }
+
   return {
     admin,
     channel,
+    backtest,
     async close() {
+      for (const cancel of running) cancel()
+      running.clear()
       wanted.clear()
       await Promise.all([...supervisors.values()].map((item) => item.stop()))
     },

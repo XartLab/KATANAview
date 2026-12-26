@@ -550,6 +550,10 @@ msgstr "停止实例"
 msgid "停止引擎"
 msgstr "停止引擎"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "先回测"
+msgstr "先回测"
+
 #: src/panels/run-center/Channels.tsx
 msgid "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
 msgstr "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
@@ -653,6 +657,10 @@ msgstr "最多多少 token"
 #: src/panels/run-center/run-center-model.ts
 msgid "最大仓位"
 msgstr "最大仓位"
+
+#: src/panels/run-center/Backtest.tsx
+msgid "最大回撤"
+msgstr "最大回撤"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "最大持仓"
@@ -806,6 +814,10 @@ msgstr "占毛利"
 msgid "占用"
 msgstr "占用"
 
+#: src/panels/run-center/Backtest.tsx
+msgid "历史回测结果，不是预期收益。"
+msgstr "历史回测结果，不是预期收益。"
+
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -869,6 +881,10 @@ msgstr "发给"
 msgid "取消"
 msgstr "取消"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "取消回测"
+msgstr "取消回测"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "另有 {beyond} 条更早的没有列出"
 msgstr "另有 {beyond} 条更早的没有列出"
@@ -929,6 +945,10 @@ msgstr "可用写工具（只进待确认）"
 #: src/panels/run-center/strategy/activity.ts
 msgid "台账成交"
 msgstr "台账成交"
+
+#: src/panels/run-center/Backtest.tsx
+msgid "吃单费率 {taker}，滑点 {slippage} 基点。编号 {run}"
+msgstr "吃单费率 {taker}，滑点 {slippage} 基点。编号 {run}"
 
 #. placeholder {0}: item.count
 #: src/panels/run-center/Channels.tsx
@@ -1050,6 +1070,18 @@ msgstr "回撤闸：警戒"
 msgid "回撤闸没在起作用"
 msgstr "回撤闸没在起作用"
 
+#: src/panels/run-center/Backtest.tsx
+msgid "回测 {symbol}，{from} 到 {to}"
+msgstr "回测 {symbol}，{from} 到 {to}"
+
+#: src/panels/run-center/Backtest.tsx
+msgid "回测没跑成："
+msgstr "回测没跑成："
+
+#: src/panels/run-center/Backtest.tsx
+msgid "回测结果"
+msgstr "回测结果"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "回看窗口（根）"
 msgstr "回看窗口（根）"
@@ -1107,6 +1139,10 @@ msgstr "备注"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "复盘品种"
 msgstr "复盘品种"
+
+#: src/panels/run-center/Backtest.tsx
+msgid "夏普"
+msgstr "夏普"
 
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -1486,6 +1522,10 @@ msgstr "平仓"
 msgid "平仓均价"
 msgstr "平仓均价"
 
+#: src/panels/run-center/Backtest.tsx
+msgid "年化"
+msgstr "年化"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "序"
 msgstr "序"
@@ -1728,6 +1768,10 @@ msgstr "急停没有完成：{0}"
 msgid "急停结果"
 msgstr "急停结果"
 
+#: src/panels/run-center/Backtest.tsx
+msgid "总收益"
+msgstr "总收益"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "总额"
 msgstr "总额"
@@ -1765,6 +1809,10 @@ msgstr "成交与成本"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "成交价"
 msgstr "成交价"
+
+#: src/panels/run-center/Backtest.tsx
+msgid "成交笔数"
+msgstr "成交笔数"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunLog.tsx
@@ -2410,6 +2458,10 @@ msgstr "正在启动"
 msgid "正在启动…"
 msgstr "正在启动…"
 
+#: src/panels/run-center/Backtest.tsx
+msgid "正在回测…缺的行情数据会先下载，可能要几分钟。"
+msgstr "正在回测…缺的行情数据会先下载，可能要几分钟。"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "正在排版"
 msgstr "正在排版"
@@ -2923,6 +2975,10 @@ msgstr "网关拒单"
 msgid "耗时"
 msgstr "耗时"
 
+#: src/panels/run-center/Backtest.tsx
+msgid "胜率"
+msgstr "胜率"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "自动"
 msgstr "自动"
@@ -3253,6 +3309,10 @@ msgstr "还没有在跑的策略：本机服务没连上，读不到引擎"
 #: src/panels/run-center/MonitorView.tsx
 msgid "还没有在跑的策略：要先启动引擎"
 msgstr "还没有在跑的策略：要先启动引擎"
+
+#: src/panels/run-center/Backtest.tsx
+msgid "还没有填 k-atana 文件夹：先在账户里加「策略引擎」连接。"
+msgstr "还没有填 k-atana 文件夹：先在账户里加「策略引擎」连接。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没有干预"
