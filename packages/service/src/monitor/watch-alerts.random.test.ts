@@ -3,13 +3,13 @@ import { judgeClosed, type AlertDraft, type AlertWatchDraft } from '@katanaview/
 import type { Bar } from '@katanaview/market/datafeed'
 import { computeWatchSeries, studyDef } from '@katanaview/market/studies'
 import { expect, it } from 'vite-plus/test'
-import { CLOSE_GRACE_MS, RETRY_MS } from './bar-stream.ts'
+import { CLOSE_GRACE_MS, RETRY_MS, STALE_MS } from './bar-stream.ts'
 import { bar, LIVE, MIN, PRICE, rig, T0 } from './test-support.ts'
 import type { WatchedAlert } from './watch-alerts.ts'
 
 // 同一段行情，随机插进断线、重启、迟到、推错又改正、补数据失败或缺根，两种判定分开对：
 // - 收盘后：最终响的那几根，必须等于拿完整历史一次算出来的，不多不少。
-// - 盘中实时：必须等于对每一段连续推送单独一次算出来的；断开的地方不补，也不拿断之前的比。
+// - 盘中实时：必须等于对每一段连续推送单独一次算出来的；断开、静默、历史补来或改正的地方不补，也不拿之前的比。
 
 /** 固定种子：红了照着种子就能重跑。 */
 function dice(seed: number) {
@@ -174,47 +174,112 @@ const LIVE_RULES: LiveRule[] = [
 async function playLive(seed: number, { draft, crossed, line }: LiveRule) {
   const { next, chance, pick } = dice(seed)
   const count = WARM + LIVE_BARS
+  /** 接口少给几根跟改正已收的根分开试：改正时整段换成接口给的，少给的那几根算不算见过就说不清了。 */
+  const holes = !line && seed % 2 === 1
   const closes = Array.from({ length: count }, () => Math.round((60 + next() * 20) * 100) / 100)
   const history = (minute: number) => closes.slice(0, minute + 1).map((close, i) => bar(i, close))
-  let k = rig({ now: T0 + WARM * MIN + 500, history: history(WARM) })
-  await k.create(draft)
   /** 一段一段连续的推送。 */
   const runs: { minute: number; value: number }[][] = [[]]
-  const cut = () => runs.push([])
+  /** 现在知道的每根的收盘价，和推来上一笔时知道的（要重新看起时清掉）。 */
+  let view = new Map<number, number>()
+  let basis = new Map<number, number>()
+  let [heard, heardAt] = [0, 0]
+  const cut = () => {
+    runs.push([])
+    basis = new Map()
+  }
+  /** 知道推送活着；隔得太久就从头看起。 */
+  const hear = (now: number) => {
+    if (now - heard > STALE_MS) cut()
+    heard = now
+  }
+  /** 接口给的：收了的根跟上一笔时不一样、或者那时候没有，就从头看起。 */
+  const onHistory = (bars: Bar[]) => {
+    const now = k.now()
+    const oldest = Math.min(...basis.keys())
+    for (const { time, close } of bars) {
+      const minute = (time - T0) / MIN
+      const settled = time + MIN + CLOSE_GRACE_MS <= now
+      if (!settled && heardAt === now) continue
+      if (settled && basis.size > 0 && minute >= oldest && basis.get(minute) !== close) cut()
+      view.set(minute, close)
+    }
+  }
+  const forget = () => {
+    view = new Map()
+    cut()
+    heard = k.now()
+    heardAt = 0
+  }
+  const setup = { onHistory }
+  let k: ReturnType<typeof rig> = rig({ ...setup, now: T0 + WARM * MIN + 500, history: history(WARM) })
+  forget()
+  await k.create(draft)
+  /** 到这一分钟之前都不推，接口照样有新价。 */
+  let mute = 0
   let online = true
   for (let minute = WARM; minute < count; minute++) {
     if (!line) k.fail(chance(0.2) ? 'HTTP 503' : null)
-    for (let i = 0; i <= minute; i++) k.truth(i, !line && i > WARM && chance(0.05) ? null : closes[i]!)
+    for (let i = 0; i <= minute; i++) k.truth(i, holes && i > WARM && chance(0.05) ? null : closes[i]!)
     if (chance(0.1)) {
       online = !online
-      await k.status(online)
+      if (online) {
+        heard = k.now()
+      }
       cut()
+      await k.status(online)
+      // 适配器把断着时候的几根补来，连正在走的那根。
+      if (online && chance(0.7))
+        for (let i = minute - 1 - pick(3); i <= minute; i++) {
+          await k.backfill(bar(i, closes[i]!), T0 + minute * MIN + 500)
+          view.set(i, closes[i]!)
+        }
     }
+    if (chance(0.05)) mute = minute + 2 + pick(2)
     if (chance(0.05)) {
       await k.source(false)
+      forget()
       await k.source(true)
       online = true
-      cut()
     }
     if (chance(0.05)) {
       k.judge.close()
       minute = Math.min(count - 1, minute + pick(4))
-      k = rig({ store: k.saved, now: T0 + minute * MIN + 700, history: history(minute) })
+      k = rig({ ...setup, store: k.saved, now: T0 + minute * MIN + 700, history: history(minute) })
       online = true
-      cut()
+      forget()
       k.judge.sync()
       await k.settled()
     }
     for (const second of [2, 9, 17, 26, 33, 41, 50, 59]) {
       const last = second === 59 && line !== undefined
-      if (online && (last || chance(0.6))) {
+      const now = T0 + minute * MIN + second * 1000
+      if (online && minute >= mute && (last || chance(0.6))) {
         const price = last ? closes[minute]! : Math.round((60 + next() * 20) * 100) / 100
-        await k.push(bar(minute, price), T0 + minute * MIN + second * 1000)
-        runs.at(-1)!.push({ minute, value: line ? line(closes, minute, price) : price })
+        hear(now)
+        await k.push(bar(minute, price), now)
+        view.set(minute, price)
+        heardAt = now
+        // 要看前面几根的，上一根还没来就没在看。
+        if (line && !view.has(minute - 1)) cut()
+        else {
+          runs.at(-1)!.push({ minute, value: line ? line(closes, minute, price) : price })
+          basis = new Map(view)
+        }
+      }
+      // 上一根收了又改正。
+      if (online && !holes && second > 9 && chance(0.04)) {
+        const close = Math.round((60 + next() * 20) * 100) / 100
+        closes[minute - 1] = close
+        k.truth(minute - 1, close)
+        if (view.get(minute - 1) !== close) cut()
+        view.set(minute - 1, close)
+        heardAt = now
+        await k.push(bar(minute - 1, close), now)
       }
       if (chance(0.02)) {
-        await k.reset()
         cut()
+        await k.reset()
       }
       await k.clock(minute, second)
     }

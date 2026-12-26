@@ -59,6 +59,8 @@ type RigOptions = {
   history?: Bar[]
   scripts?: AlertScripts
   symbol?: string
+  /** 历史接口每回一次叫一声。 */
+  onHistory?: (bars: Bar[]) => void
 }
 
 export function rig(options: RigOptions = {}) {
@@ -68,7 +70,7 @@ export function rig(options: RigOptions = {}) {
   let history = new Map((options.history ?? Array.from({ length: 11 }, (_, i) => bar(i, 60))).map((b) => [b.time, b]))
   let failing: string | null = null
   let requests = 0
-  let push: ((bar: Bar) => void) | null = null
+  let push: ((bar: Bar, backfill?: boolean) => void) | null = null
   let status: ((live: boolean, message?: string) => void) | null = null
   let reset: (() => void) | null = null
   let subscriptions = 0
@@ -79,7 +81,9 @@ export function rig(options: RigOptions = {}) {
       if (failing === 'hang') return new Promise(() => {})
       if (failing !== null) return Promise.reject(new Error(failing))
       const bars = [...history.values()].filter((item) => item.time <= Math.min(end, now))
-      return Promise.resolve(bars.sort((a, b) => a.time - b.time).slice(-limit))
+      const page = bars.sort((a, b) => a.time - b.time).slice(-limit)
+      options.onHistory?.(page)
+      return Promise.resolve(page)
     },
     subscribeBars: (_request: unknown, onBar: typeof push, onStatus: typeof status, onReset: typeof reset) => {
       subscriptions += 1
@@ -151,6 +155,12 @@ export function rig(options: RigOptions = {}) {
     push: async (next: Bar, time = next.time + 1000) => {
       now = Math.max(now, time)
       push!(next)
+      await judge.settled()
+    },
+    /** 适配器断线重连以后补来的。 */
+    backfill: async (next: Bar, time = 0) => {
+      now = Math.max(now, time)
+      push!(next, true)
       await judge.settled()
     },
     settled: () => judge.settled(),

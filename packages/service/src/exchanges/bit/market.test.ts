@@ -263,11 +263,22 @@ describe('BIT 美股行情适配器', () => {
     bar('AAPL.US', 1, first + 120000)
     expect(receive).not.toHaveBeenCalled()
     next.bar('AAPL.US', 1, first + 120000)
-    expect(receive).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ time: first + 120000 }))
+    expect(receive).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ time: first + 120000 }), false)
     adapter.dispose()
     await flush()
     expect(next.sdk.unsubscribeCandlesticks).toHaveBeenCalledExactlyOnceWith('AAPL.US', 1)
     expect(unwatch).toHaveBeenCalledOnce()
+  })
+  it('后来的窗口先拿到现成的一根，标明不是刚推来的', async () => {
+    const { source, bar } = fixture()
+    const [one, two] = [vi.fn(), vi.fn()]
+    source.feed!.subscribeBars(request, one)
+    await flush()
+    bar('AAPL.US', 1, first + 60000)
+    expect(one).toHaveBeenLastCalledWith(expect.objectContaining({ time: first + 60000 }), false)
+    source.feed!.subscribeBars(request, two)
+    await flush()
+    expect(two).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ time: first + 60000 }), true)
   })
   it('订阅失败明确报告并且不发假数据，异步打开前取消不订阅', async () => {
     const { source, sdk } = fixture()

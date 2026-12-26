@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 判提醒用的一条 K 线流（#1991）：同一「品种 + 周期 + 复权」的提醒共用。分两截：
 // - sure 是确认过的：收盘以后又按历史接口取到过的。收盘判定只看它。
-// - tail 是推来的、还没确认的（正在走的那根，和刚收、还没重取的）。盘中判定只在推来一笔的时候看 sure 加 tail。
+// - tail 是推来的、还没确认的（正在走的那根，和刚收、还没重取的）。盘中判定只在直播推来正在走的那根时看 sure 加 tail。
+// 盘中判定是拿这一笔跟上一笔比，中间断过、静过、历史补过或改过就不能比：都走 restart，换一段连续观察，下一笔只记样子。
 // 每根收盘以后重取一次；中间缺了、取失败了、该来的没来，都一直重试，并写明现在为什么没在看。
 // 连着没有以推送为准：接口取得到不等于推送还活着。收盘判定只要接口还给得出刚收的那根就照样判，写明靠定时取数。
 
@@ -54,8 +55,8 @@ export type BarStream = {
   fault(pushOnly: boolean): WatchFault | null
   /** 拿得到，但该来的没来；收盘判定的推送断了、定时取数还行是 polling，照样在判。 */
   stale(pushOnly: boolean): WatchFault | null
-  /** 第几段连续观察（不同的流也不会重号）：重连、历史被改写之后换一段。deep 是往前看的，补进了缺的、定下来的跟推来的不一样也换。 */
-  epoch(deep: boolean): string
+  /** 第几段连续观察（不同的流也不会重号，换了源也就换了段）。 */
+  epoch(): number
   sureView(): BarView
   /** 没有推来的就是空的。 */
   liveView(): BarView
@@ -80,7 +81,7 @@ export type BarStreamOptions = {
   from: () => number | null
   track: (work: Promise<unknown>) => void
   onSure: () => void
-  /** 推来了一笔（liveView 的最后一根）。取回来的不算。 */
+  /** 直播推来了正在走的那根的一笔（liveView 的最后一根）。取回来的、补来的、早就收了的都不算。 */
   onPush: () => void
 }
 
@@ -117,13 +118,18 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
   let older: number[] = []
   let sureView: BarView = { bars: [] }
   let liveView: BarView = { bars: [] }
-  let line = ++epochs
-  let past = 0
+  let epoch = ++epochs
+  /** 上一笔盘中推送时看到的 K 线；这一段还没有过是空的。 */
+  let basis: readonly Bar[] = []
+  /** 确认过的又推来一份改正的，接口还没跟上：盘中先按改正的看。 */
+  const fixes = new Map<number, Bar>()
   let loaded = false
   let online: { live: boolean; message: string | null; at: number } | null = null
   let error: { text: string; at: number } | null = null
   /** 最近一次知道推送还活着的时刻。 */
   let fresh = now()
+  /** 已经判为静默，还没恢复。 */
+  let silent = false
   let pushedAt = 0
   /** 最近一次取成功的那次是什么时候去取的。 */
   let askedAt = -Infinity
@@ -150,13 +156,22 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
   const recount = () => {
     for (const key of holes.keys()) if (!accepted(key)) holes.delete(key)
   }
-  /** 换一段连续观察：下一笔推送只记样子。 */
-  const cut = () => {
-    line = ++epochs
-    pushed = null
+  /** 盘中从头看起，只有这一个入口：断线、重连、静默、补来历史、已收的根被改正。 */
+  const restart = () => {
+    epoch = ++epochs
+    basis = []
   }
-  const cutPast = () => {
-    past = ++epochs
+  /** 静默太久：恢复以后的第一笔不能跟之前的比。 */
+  const checkSilence = () => {
+    if (silent || now() - fresh <= STALE_MS) return
+    silent = true
+    restart()
+  }
+  /** 知道推送还活着。 */
+  const alive = () => {
+    checkSilence()
+    fresh = now()
+    silent = false
   }
   const headKey = () => `head${older[0] ?? sure[0]?.time ?? 0}`
   const missing = (a: Bar, b: Bar) => calendar.known && end(a.time) < b.time && next(a.time) < b.time
@@ -177,10 +192,23 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
 
   const refreshViews = () => {
     if (sureView.bars !== sure) sureView = { bars: sure }
-    liveView = { bars: tail.length === 0 ? [] : [...sure, ...tail] }
+    const known = fixes.size === 0 ? sure : sure.map((bar) => fixes.get(bar.time) ?? bar)
+    liveView = { bars: tail.length === 0 ? [] : [...known, ...tail] }
   }
   /** 这一根现在正走着（刚收的几秒里也算）。 */
   const running = (time: number) => !calendar.known || now() < end(time) + CLOSE_GRACE_MS
+  /** 上一笔盘中推送以后，已收的根变过没有：改了、补进来了。没有成交的空根后来才出现不算。 */
+  const revised = () => {
+    const [first, last] = [basis[0], basis.at(-1)]
+    if (!first || !last) return false
+    const before = new Map(basis.map((bar) => [bar.time, bar]))
+    return [...sure, ...tail].some((item) => {
+      const bar = fixes.get(item.time) ?? item
+      if (bar.time < first.time || (bar.time >= last.time && running(bar.time))) return false
+      const was = before.get(bar.time)
+      return was ? !same(was, bar) : bar.time < last.time || bar.volume !== 0
+    })
+  }
   /** 刚收、还没确认的那一根什么时候收的；没有是 null。 */
   const overdueFrom = (): number | null => {
     const last = sure.at(-1)
@@ -235,7 +263,8 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
   const merge = (bars: readonly Bar[], asked: number, full: boolean): boolean => {
     const settled = bars.filter((bar) => end(bar.time) + CLOSE_GRACE_MS <= asked)
     const open = bars.filter((bar) => end(bar.time) + CLOSE_GRACE_MS > asked)
-    const known = new Map(sure.map((bar) => [bar.time, bar]))
+    const before = new Map(sure.map((bar) => [bar.time, bar]))
+    const known = new Map(before)
     const lastSure = sure.at(-1)?.time ?? -Infinity
     const overlap = settled.filter((bar) => known.has(bar.time))
     const rewritten = overlap.some((bar) => !same(bar, known.get(bar.time)!))
@@ -243,8 +272,6 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
     if (!full && (rewritten || inserted || (sure.length > 0 && overlap.length === 0))) return false
 
     let changed = false
-    if (sure.length > 0 && rewritten) cut()
-    else if (sure.length > 0 && inserted) cutPast()
     if (rewritten || sure.length === 0) {
       // 复权因子变了这类是整段都换：新旧不能拼在一起。
       changed = settled.length > 0
@@ -259,8 +286,6 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
       if (changed) sure = [...known.values()].sort((a, b) => a.time - b.time)
     }
     const last = sure.at(-1)?.time ?? -Infinity
-    // 最后推来的那一下跟定下来的不一样：盘中看见的样子不是它收盘的样子。
-    if (tail.some((bar) => bar.time <= last && known.has(bar.time) && !same(bar, known.get(bar.time)!))) cutPast()
     const waiting = tail.filter((bar) => bar.time > last)
     for (const bar of open) {
       const at = waiting.findIndex((item) => item.time === bar.time)
@@ -268,6 +293,12 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
       else if (pushedAt < asked) waiting[at] = bar
     }
     tail = waiting.filter((bar) => bar.time > last).sort((a, b) => a.time - b.time)
+    // 接口给了新的说法，改正的那份就不用留了。
+    for (const [time, fix] of fixes) {
+      const bar = sure.find((item) => item.time === time)
+      if (!bar || same(bar, fix) || !same(bar, before.get(time)!)) fixes.delete(time)
+    }
+    if (revised()) restart()
     const got = new Set(settled.map((bar) => bar.time))
     const count = (key: string, seen: boolean) => {
       const hole = holes.get(key)
@@ -291,9 +322,9 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
     // 正走着的那根，接口给的跟最后推来的一样、或者还没有成交：是真没动静，不是推送断了。
     const current = open.at(-1)
     // 不知道什么时候开市的，不拿没动静说事。
-    if (!calendar.known) fresh = now()
+    if (!calendar.known) alive()
     else if (current && running(current.time))
-      if (current.volume === 0 || (pushed?.time === current.time && same(pushed, current))) fresh = now()
+      if (current.volume === 0 || (pushed?.time === current.time && same(pushed, current))) alive()
     return true
   }
 
@@ -356,23 +387,37 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
     )
   }
 
-  const take = (bar: Bar) => {
-    pushedAt = now()
-    if (running(bar.time)) fresh = now()
-    const last = tail.at(-1) ?? sure.at(-1)
+  const take = (bar: Bar, backfill: boolean) => {
+    checkSilence()
+    // 补来的比直播慢一步：正在走的那根已经有直播的了。
+    if (backfill && pushed?.time === bar.time) return
+    if (!backfill) {
+      pushedAt = now()
+      if (running(bar.time)) alive()
+    }
     const lastSure = sure.at(-1)
     if (loaded && lastSure && bar.time <= lastSure.time) {
+      const known = sure.find((item) => item.time === bar.time)
+      if (known && same(fixes.get(bar.time) ?? known, bar)) return
       // 确认过的又推来一份不一样的：历史变了，整个重取。
-      const known = sure.findLast((item) => item.time <= bar.time)
-      if (known?.time !== bar.time || !same(known, bar)) load(true)
+      if (known) fixes.set(bar.time, bar)
+      restart()
+      refreshViews()
+      load(true)
       return
     }
-    if (last && missing(last, bar)) cutPast()
+    const last = tail.at(-1)
+    const live = !backfill && running(bar.time) && (!last || bar.time >= last.time)
+    if (!live) {
+      const known = tail.find((item) => item.time === bar.time)
+      if (known && same(known, bar)) return
+      restart()
+    }
     tail = [...tail.filter((item) => item.time !== bar.time), bar].sort((a, b) => a.time - b.time)
     refreshViews()
-    // 迟到的更早一根：不是现在的样子。
-    if (tail.at(-1) !== bar) return
+    if (!live) return
     pushed = bar
+    basis = liveView.bars
     options.onPush()
   }
 
@@ -394,7 +439,7 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
     end,
     next,
     loaded: () => loaded,
-    epoch: (deep) => (deep ? `${line}/${past}` : `${line}`),
+    epoch: () => epoch,
     sureView: () => sureView,
     liveView: () => liveView,
     start() {
@@ -402,26 +447,29 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
       try {
         stop = feed.subscribeBars(
           { symbol, interval, ...(adjust ? { adjust } : {}) },
-          (bar) => !closed && take(bar),
+          (bar, backfill = false) => !closed && take(bar, backfill),
           (live, message) => {
             if (closed) return
             const back = live && online?.live === false
             const lost = !live && online?.live !== false
-            if (lost) cut()
+            if (lost || back) {
+              restart()
+              pushed = null
+            }
             online = { live, message: textOf(message) || null, at: online?.live === live ? online.at : now() }
             // 推送断了：马上问一次接口，还取得到就靠它。
             if (lost && loaded) load(false)
             // 断过又连上：缺的先补齐再判。
             if (!back) return
-            cut()
-            fresh = now()
+            alive()
             tail = []
+            fixes.clear()
             refreshViews()
             load(true)
           },
           () => {
             if (closed) return
-            cut()
+            restart()
             load(true)
           },
         )
@@ -431,6 +479,7 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
     },
     tick() {
       const at = now()
+      checkSilence()
       if (loading) {
         if (at - loading.at < FETCH_TIMEOUT_MS) return
         loading.abort.abort()
@@ -440,7 +489,7 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
         error = { text: 'timeout', at: error?.at ?? at }
         nextFetch = at
       }
-      if (!calendar.openAt(at) && error === null) fresh = at
+      if (!calendar.openAt(at) && error === null) alive()
       if (at < nextFetch) return
       if (retryFull || error !== null || !loaded) load(retryFull || !loaded)
       else if (overdueFrom() !== null) load(false)

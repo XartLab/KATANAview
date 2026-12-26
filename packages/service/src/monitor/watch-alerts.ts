@@ -4,8 +4,8 @@
 // - 收盘后只看确认过的 K 线：收盘以后按历史接口重新取到它才算（bar-stream.ts 的 sure）。中间缺根、补取失败、指标还没热身够，就停在那里、
 //   写明没在监控，补齐后从停的地方往后逐根判；进度（seen）随提醒存着，重启、断线回来不重复也不漏。
 //   收盘很久以后才判断到的（停机、断线期间的）不当成刚发生：一条提醒合成一条，记次数和头尾（missed）。
-// - 盘中实时只看眼下：拿推来的这一笔跟上一笔比，没有进度，不补断线期间的，收盘也不再确认一遍。刚建、重启、重连、换了数据源、历史被改写、
-//   参数或线变了，都从头看起：第一笔只记样子（observed）。只比价格的缺了 K 线照判；指标、斜线等窗口补齐了再开始。
+// - 盘中实时只看眼下：拿推来的这一笔跟上一笔比，没有进度，不补断线期间的，收盘也不再确认一遍。刚建、重启、断线重连、静默后恢复、
+//   补来历史、已收的根被改正、换了数据源、参数或线变了，都从头看起：第一笔只记样子（observed 里换一段，见 bar-stream.ts 的 restart）。只比价格的缺了 K 线照判；指标、斜线等窗口补齐了再开始。
 //   推来的每一笔按顺序逐个判，不合并；真忙不过来就写「盘中没跟上」，从头看起。
 // - 判定在服务的主线程上跟下单、急停挤在一起，所以每一小段就让一次路；脚本在另一个线程里跑（research/script-runner.ts）。
 
@@ -64,7 +64,7 @@ export type WatchAlerts = {
   /** 每秒一次：到点收盘的、该重试的、该来没来的。 */
   tick(): void
   fault(alert: PriceAlert): WatchFault | null
-  /** 到期之前收盘的 K 线是不是都判完了（盘中实时是推来的都判完了）：判完才算到期。 */
+  /** 到期之前收盘的每一根是不是都确认过、判完了（盘中实时是推来的都判完了；缺的放行以后才算）：判完才算到期。 */
   done(alert: WatchedAlert): boolean
   /** 等在飞的取数与脚本都完（测试用）。 */
   settled(): Promise<void>
@@ -90,7 +90,7 @@ const scriptKey = (series: AlertSeries | undefined) =>
   series && 'source' in series ? JSON.stringify([series.source, series.slots, series.inputs]) : null
 
 /** closed 是收盘判定；push 是盘中推来的一笔；look 是盘中的提醒看看算不算得出来（写不写「没在看」），不记样子也不响。 */
-type Job = { kind: 'closed' | 'push' | 'look'; view: BarView; epoch: string; at: number; round: number }
+type Job = { kind: 'closed' | 'push' | 'look'; view: BarView; epoch: number; at: number; round: number }
 /** round：没跟上、从头看起一次加一，之前的活算完了也不要。 */
 type Lane = { mark: string; jobs: Job[]; running: boolean; round: number }
 
@@ -104,7 +104,7 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
   /** 每条提醒自己的毛病（数据流的毛病现问现答）。 */
   const own = new Map<string, WatchFault>()
   const since = new Map<string, number>()
-  const observed = new Map<string, Observed & { epoch: string }>()
+  const observed = new Map<string, Observed & { epoch: number }>()
   const lanes = new Map<string, Lane>()
   /** 跑过了时限的脚本（源码加参数）：过一阵才再给一次机会，不分是哪条提醒的。 */
   const hung = new Map<string, { until: number; detail: string }>()
@@ -434,7 +434,7 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
       }
       // 收盘的、看一眼的，后来的包着先来的：还没轮到的换成新的。
     } else lane.jobs = lane.jobs.filter((job) => job.kind !== kind)
-    lane.jobs.push({ kind, view, epoch: stream.epoch(needsPast(alert)), at: now(), round: lane.round })
+    lane.jobs.push({ kind, view, epoch: stream.epoch(), at: now(), round: lane.round })
     if (!lane.running) track(drain(alert.id, lane, stream))
   }
 
@@ -556,8 +556,20 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
       const { bars } = stream.sureView()
       const newest = bars.at(-1)
       if (!newest || stream.end(stream.next(newest.time)) <= at) return false
+      const view = stream.sureView()
+      const seen = alert.watch.seen ?? -Infinity
+      // 中间缺着、还没放行的那几根里有到期前收的：可能就是该响的那根。
+      const waiting = stream
+        .gaps(view)
+        .some(
+          (gap) =>
+            gap.before > Math.max(seen, alert.armedAt) &&
+            stream.end(stream.next(gap.after)) <= at &&
+            stream.gapBefore(view, gap.at, false),
+        )
+      if (waiting) return false
       const target = bars.findLast((bar) => stream.end(bar.time) <= at)
-      return !target || stream.end(target.time) <= alert.armedAt || (alert.watch.seen ?? -Infinity) >= target.time
+      return !target || stream.end(target.time) <= alert.armedAt || seen >= target.time
     },
     async settled() {
       while (inflight.size > 0) await Promise.all(inflight)

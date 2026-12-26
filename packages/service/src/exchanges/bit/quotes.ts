@@ -231,18 +231,19 @@ export async function readBars({ quote, symbols }: BitQuoteSession, request: Bar
   return [...bars.values()].sort((a, b) => a.time - b.time).slice(-limit)
 }
 
-type Listener<T> = { data(value: T): void; status?: ServedStatusListener }
+type Listener<T> = { data(value: T, backfill?: boolean): void; status?: ServedStatusListener }
 type Channel<T> = { listeners: Set<Listener<T>>; last?: T; failure?: WireError }
 type PriceChannel = Channel<Quote24h> & { time?: number; pending?: PushQuote }
 // SDK 没有 removeListener。最后一位离开时换掉原生回调，释放对该会话的引用。
 const detached = () => {}
-function publish<T>(channel: Channel<T>, value: T) {
+/** backfill：订阅时给的现成的一份，不是刚推来的。 */
+function publish<T>(channel: Channel<T>, value: T, backfill = false) {
   const ready = !channel.last || channel.failure
   channel.last = value
   channel.failure = undefined
   for (const listener of channel.listeners) {
     if (ready) listener.status?.(true)
-    listener.data(value)
+    listener.data(value, backfill)
   }
 }
 function fail<T>(channel: Channel<T>, error: unknown) {
@@ -255,7 +256,7 @@ function attach<T>(channel: Channel<T>, listener: Listener<T>) {
   if (channel.failure) listener.status?.(false, channel.failure.reason?.text ?? channel.failure.message)
   else if (channel.last) {
     listener.status?.(true)
-    listener.data(channel.last)
+    listener.data(channel.last, true)
   }
 }
 
@@ -382,7 +383,12 @@ export function quoteStreams(quote: QuoteContext) {
       if (!prices.size && drop.length) quote.setOnQuote(detached)
     }
   }
-  function subscribeBars(symbol: string, period: BitPeriod, data: (value: Bar) => void, status?: ServedStatusListener) {
+  function subscribeBars(
+    symbol: string,
+    period: BitPeriod,
+    data: Listener<Bar>['data'],
+    status?: ServedStatusListener,
+  ) {
     const key = keyOf(symbol, period)
     const listener = { data, status }
     const channel: Channel<Bar> = candles.get(key) ?? { listeners: new Set() }
@@ -399,7 +405,7 @@ export function quoteStreams(quote: QuoteContext) {
             return
           }
           const bar = barOf(last)
-          if (bar) publish(channel, bar)
+          if (bar) publish(channel, bar, true)
           else fail(channel, new WireError('source_error', noQuote.message))
         } catch (error) {
           fail(channel, error)

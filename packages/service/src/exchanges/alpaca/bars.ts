@@ -136,7 +136,7 @@ export function createBars(deps: BarsDeps) {
 
   function subscribeBars(
     request: { symbol: string; interval: string },
-    onBar: (bar: Bar) => void,
+    onBar: (bar: Bar, backfill?: boolean) => void,
     onStatus?: ServedStatusListener,
     onResetCacheNeeded?: () => void,
   ): () => void {
@@ -154,7 +154,7 @@ export function createBars(deps: BarsDeps) {
         symbol,
         parse: (message) => barOf(message),
         backfill: (last, signal) => gapBars(request.symbol, 'D', last.time, 24 * 60 * MINUTE, signal),
-        push: (bars) => bars.forEach(onBar),
+        push: (bars, backfill) => bars.forEach((bar) => onBar(bar, backfill)),
         onStatus,
         onReset: onResetCacheNeeded,
       })
@@ -178,7 +178,7 @@ export function createBars(deps: BarsDeps) {
         return bar
       },
       backfill: (last, signal) => gapBars(request.symbol, 'M1', last.time, MINUTE, signal),
-      push: (bars) => bars.forEach(onBar),
+      push: (bars, backfill) => bars.forEach((bar) => onBar(bar, backfill)),
       onStatus,
       onReset: onResetCacheNeeded,
     })
@@ -217,7 +217,7 @@ export function createBars(deps: BarsDeps) {
       },
       // 成交流的空档由 bars 的补数管（补回来的柱是官方的）；这里补不了成交拼的柱，不补。
       backfill: async () => [],
-      push: (bars) => bars.forEach(onBar),
+      push: (bars, backfill) => bars.forEach((bar) => onBar(bar, backfill)),
     })
     return () => {
       stopBars()

@@ -5,7 +5,7 @@ import { createScriptRunner, type ScriptRun } from '../research/script-runner.ts
 import { ACCEPT_MS, CLOSE_GRACE_MS, POLL_MS, RETRY_MS, STALE_MS } from './bar-stream.ts'
 import { barCalendar } from './bar-calendar.ts'
 import { bar, barAt, LIVE, MIN, PRICE, rig, T0 } from './test-support.ts'
-import { BEHIND_MS, CHANGING_MS, HUNG_RETRY_MS } from './watch-alerts.ts'
+import { BEHIND_MS, CHANGING_MS, HUNG_RETRY_MS, type WatchedAlert } from './watch-alerts.ts'
 
 // 判定的算法在 @katanaview/alerts 的测试里；这里看 K 线怎么来、什么时候判、判不了时写什么。
 
@@ -183,6 +183,66 @@ describe('盘中实时只比同一次连续观察', () => {
     for (const [i, close] of [60, 80].entries()) await k.push(bar(11, close), at(11) + 10_000 + i * 1000)
     expect(k.log()).toEqual([fired(11)])
   })
+
+  it('重连后适配器补来断着时候的几根：都不当成刚发生的', async () => {
+    const k = rig()
+    await k.create({ watch: LIVE })
+    await k.push(bar(10, 60), at(10) + 5000)
+    await k.status(false)
+    k.fail('offline')
+    await k.at(at(14) + 10_000)
+    await k.status(true)
+    for (const [i, close] of [80, 60, 80, 60].entries()) await k.backfill(bar(11 + i, close))
+    expect(k.log()).toEqual([])
+    // 补来的正在走的那根也不算样子：第一笔直播只记着。
+    await k.push(bar(14, 80), at(14) + 12_000)
+    expect(k.log()).toEqual([])
+    await k.push(bar(14, 60), at(14) + 13_000)
+    await k.push(bar(14, 80), at(14) + 14_000)
+    expect(k.log()).toEqual([fired(14)])
+  })
+
+  it('没标明是补来的，早就收了的那根也不当成盘中的一笔', async () => {
+    const k = rig()
+    await k.create({ watch: LIVE })
+    await k.push(bar(10, 60), at(10) + 5000)
+    await k.push(bar(11, 80), at(12) + CLOSE_GRACE_MS + 1000)
+    expect(k.log()).toEqual([])
+  })
+
+  it('静默到写了「没在监控」，恢复的第一笔只记样子', async () => {
+    const k = rig({
+      history: Array.from({ length: 11 }, (_, i) => barAt(T0 + (i - 10) * 60 * MIN, 60)),
+      now: T0 + 1000,
+    })
+    await k.create({ watch: { ...LIVE, interval: 'H1' } })
+    await k.push(barAt(T0, 60), T0 + 2000)
+    k.truth(0, 80, 9)
+    for (let time = T0 + 3000; time <= T0 + 2000 + STALE_MS + 1000; time += 1000) await k.at(time)
+    expect(k.fault()).toMatchObject({ code: 'stale' })
+    await k.push(barAt(T0, 80), k.now() + 1000)
+    expect(k.log()).toEqual([])
+    expect(k.fault()).toBeNull()
+    await k.push(barAt(T0, 60), k.now() + 1000)
+    await k.push(barAt(T0, 80), k.now() + 1000)
+    expect(k.log()).toHaveLength(1)
+  })
+
+  for (const from of ['推来', '取来'])
+    it(`上一根收了又被改正（${from}的）：均线因此越过不算穿过`, async () => {
+      const k = rig({ history: [...Array.from({ length: 10 }, (_, i) => bar(i, 60)), bar(10, 69.98)] })
+      await k.create({ watch: { ...sma(2), timing: 'live' } })
+      await k.push(bar(10, 69.98), at(10) + 50_000)
+      await k.push(bar(11, 70), at(11) + 1000)
+      k.truth(10, 70.02)
+      if (from === '推来') await k.push(bar(10, 70.02), at(11) + 2000)
+      await k.clock(11, GRACE)
+      await k.push({ ...bar(11, 70), volume: 5 }, at(11) + 10_000)
+      expect(k.log()).toEqual([])
+      await k.push(bar(11, 60), at(11) + 11_000)
+      await k.push(bar(11, 75), at(11) + 12_000)
+      expect(k.log()).toEqual([fired(11)])
+    })
 
   it('脚本盘中一下一下按顺序判：65→80→60 来得再快，80 那一下也响', async () => {
     const seen: number[] = []
@@ -422,6 +482,26 @@ describe('指标、脚本、画线', () => {
     ...patch,
   })
 
+  it('到期前收的最后一根还缺着：不算判完，补来以后照样报；放行了才算可以到期', async () => {
+    const expiresAt = at(17) + 10_000
+    for (const back of [true, false]) {
+      const k = rig({ now: at(15) + 1000, history: Array.from({ length: 16 }, (_, i) => bar(i, 60)) })
+      await k.create({ expiresAt })
+      const done = () => k.judge.done(k.alert() as WatchedAlert)
+      k.truth(17, 60)
+      await k.clock(18, GRACE)
+      expect(k.alert().watch!.seen).toBe(at(15))
+      expect(done()).toBe(false)
+      expect(k.fault()).toMatchObject({ code: 'settling' })
+      if (back) {
+        k.truth(16, 80)
+        await k.clock(18, GRACE + RETRY_MS / 1000)
+        expect(k.log().map((item) => item.bar)).toEqual([16])
+      } else for (let time = k.now(); time < at(18) + ACCEPT_MS + RETRY_MS * 2; time += 5000) await k.at(time)
+      expect(done()).toBe(true)
+    }
+  })
+
   it('脚本跑不起来：写明没在看，进度不动；修好以后补上', async () => {
     let result: ScriptRun = { ok: false, error: 'boom' }
     const k = rig({ scripts: { run: () => Promise.resolve(result) } })
@@ -608,6 +688,7 @@ describe('盘中只看眼下，跟收盘判定互不相干', () => {
     k.truth(10, 80)
     await k.source(true)
     await k.push(bar(10, 80), at(10) + 11_000)
+    k.truth(10, 60)
     await k.push(bar(10, 60), at(10) + 12_000)
     await k.clock(11, GRACE)
     expect(k.log()).toEqual([])
