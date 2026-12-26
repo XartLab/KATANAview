@@ -162,6 +162,8 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
       limitUp: priceOf(fields[47]),
       limitDown: priceOf(fields[48]),
       stamp: fields[30],
+      // 停牌的认法同五档（见文件头，待核对）；9:25 前谁都没有开盘价，只在连续竞价时段用它
+      ...(optional(fields[5]) === 0 && optional(fields[6]) === 0 ? { halted: true } : {}),
       auction: {
         volume: scaled(optional(fields[6]), lots) ?? 0,
         bid1: lotsOf(fields[10]),

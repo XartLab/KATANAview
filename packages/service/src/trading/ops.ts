@@ -358,6 +358,7 @@ export function createTrading(options: TradingOptions): Trading {
         check: (request) => built.check(request),
         place: (request, approval) => built.placeLimitUp(request, approval),
         cancel: (order) => built.cancel(order, 'ui'),
+        unverified: (order) => unverifiedIds.has(order),
         changed: notify,
         log,
       })

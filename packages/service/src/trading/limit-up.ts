@@ -58,8 +58,12 @@ const QUOTE_WAIT_MS = 6_000
 const RESULT_RETRY_MS = 300_000
 /** 没成交的草稿留几天，待定。 */
 const KEEP_DAYS = 30
-/** 一次最多问几只票的行情，跟行情接口一批的数一样。 */
-const QUOTE_LIMIT = 50
+/** 一次订阅问几只票的行情，跟行情接口一批的数一样；多的分批问完。 */
+const QUOTE_BATCH = 50
+/** 行情的时刻落后这么多就不能当委托依据。待定：行情一轮 5 秒，给十二轮；封死的冷门票隔多久才更新一次没有测过。 */
+const QUOTE_STALE_MS = 60_000
+/** 收盘撤单没撤成，隔多久再撤。待定。 */
+const CANCEL_RETRY_MS = 30_000
 const MAX_RULES = 20
 const TIME_ZONE = 'Asia/Shanghai'
 const CALENDAR = 'cn'
@@ -82,15 +86,20 @@ export type LimitUpDeps = {
   /** 网关的 placeLimitUp。 */
   place(request: OrderRequestInput, approval: Approval): TradingResult
   cancel(order: string): TradingResult
+  /** 这张委托发出去以后没收到场所回话（重启后不接回场所）。 */
+  unverified(order: string): boolean
   changed(): void
   log(message: string, error?: unknown): void
 }
 
-type Quoted = { quote: Quote24h; at: number }
 type Evaluated = { quote: LimitUpQuote; ticket: LimitUpTicket }
-type Scanned = { scan: LimitUpScan; symbols: ReadonlySet<string>; rule: LimitUpRule }
-/** 确认之前按此刻的行情与表重算好的；没取到的写原因。 */
-type Checked = { ok: true; value: Evaluated; picked: boolean } | { ok: false; message: Message }
+type Scanned = { scan: LimitUpScan; picks: ReadonlyMap<string, LimitUpPick>; rule: LimitUpRule }
+/** 一份行情能不能当委托依据；不能的带候选行上的原因与确认时的话。 */
+type Judged = { ok: true; quote: LimitUpQuote } | { ok: false; skip: LimitUpSkip; message: Message }
+/** 确认之前按此刻的行情与表重算好的；没取到的写原因。basis 是还符合规则时这一遍的理由与表的时刻。 */
+type Checked =
+  | { ok: true; value: Evaluated; basis: Pick<LimitUpDraft, 'reasons' | 'asOf'> | null }
+  | { ok: false; message: Message }
 export type LimitUpFresh = ReadonlyMap<string, Checked>
 
 const refuse = (code: Extract<TradingResult, { ok: false }>['code'], message: Message): TradingResult => ({
@@ -125,7 +134,8 @@ export function createLimitUp(deps: LimitUpDeps) {
   let scanning: Promise<void> | null = null
   let again = false
   const resultTried = new Map<string, number>()
-  const uncancelable = new Set<string>()
+  /** 过了收盘没撤成的草稿 → 上次撤的时刻。 */
+  const cancelTried = new Map<string, number>()
 
   // ---- 存取 ----
 
@@ -178,13 +188,18 @@ export function createLimitUp(deps: LimitUpDeps) {
   const PROBE = stockOf('600000.XSHG')!
   const dayOf = (at: number) => localClock(at, TIME_ZONE).date
   const isOpen = (at: number) => sessionOf(PROBE, at)?.phase === 'continuous'
-  /** 盘中这张表旧了没有；午休后刚开盘时从 13:00 数起。 */
-  const tableStale = (asOf: number, at: number) => {
+  /** 开盘到收盘，含午休与 14:57 起的收盘集合竞价：这段时间里数据旧不旧都要查。 */
+  const inDay = (at: number) => {
     const day = dayOf(at)
-    if (dayOf(asOf) !== day) return true
-    const afternoon = moment(day, '13:00')
-    return at - Math.max(asOf, at >= afternoon ? afternoon : 0) > TABLE_STALE_MS
+    return isTradingDay(day, CALENDAR) && at >= moment(day, '09:30') && at < moment(day, '15:00')
   }
+  /** 同一天里 at 比 time 晚多少，午休不算。 */
+  const ageOf = (time: number, at: number) => {
+    const [noon, afternoon] = [moment(dayOf(at), '11:30'), moment(dayOf(at), '13:00')]
+    const worked = (value: number) => (value >= afternoon ? value - (afternoon - noon) : Math.min(value, noon))
+    return worked(at) - worked(time)
+  }
+  const tableStale = (asOf: number, at: number) => dayOf(asOf) !== dayOf(at) || ageOf(asOf, at) > TABLE_STALE_MS
 
   // ---- 取数 ----
 
@@ -200,11 +215,20 @@ export function createLimitUp(deps: LimitUpDeps) {
     return run(dataset, params, abort.signal)
   }
 
-  /** 这些票此刻的行情：各开一次新订阅，等第一次推送；等不到的不在返回里。 */
-  function readQuotes(refs: readonly string[]): Promise<Map<string, Quoted>> {
-    const found = new Map<string, Quoted>()
-    const wanted = new Set(refs.slice(0, QUOTE_LIMIT))
-    if (wanted.size === 0) return Promise.resolve(found)
+  /** 这些票此刻的行情，分批问完；有一批一只都没回就不再问（数据源不通），没问到的跟没取到一样不写单。 */
+  async function readQuotes(refs: readonly string[]): Promise<Map<string, Quote24h>> {
+    const found = new Map<string, Quote24h>()
+    for (let from = 0; from < refs.length && !closed; from += QUOTE_BATCH) {
+      const batch = await readBatch(new Set(refs.slice(from, from + QUOTE_BATCH)))
+      if (batch.size === 0) break
+      for (const [ref, quote] of batch) found.set(ref, quote)
+    }
+    return found
+  }
+
+  /** 开一次新订阅，等第一次推送；等不到的不在返回里。 */
+  function readBatch(wanted: ReadonlySet<string>): Promise<Map<string, Quote24h>> {
+    const found = new Map<string, Quote24h>()
     return new Promise((resolve) => {
       const stops: (() => void)[] = []
       let done = false
@@ -226,8 +250,9 @@ export function createLimitUp(deps: LimitUpDeps) {
       }
       if (bySource.size === 0) return finish()
       for (const [id, list] of bySource) {
-        const stop = scope.resolve(id, scope.clock)?.subscribeQuotes?.(list, (batch) => {
-          for (const [ref, quote] of batch) if (wanted.has(ref) && quote.last > 0) found.set(ref, { quote, at: now() })
+        const source = scope.resolve(id, scope.clock)
+        const stop = (source?.orderQuotes ?? source?.subscribeQuotes)?.(list, (batch) => {
+          for (const [ref, quote] of batch) if (wanted.has(ref) && quote.last > 0) found.set(ref, quote)
           if (found.size >= wanted.size) finish()
         })
         if (stop) stops.push(stop)
@@ -237,21 +262,83 @@ export function createLimitUp(deps: LimitUpDeps) {
 
   // ---- 算单 ----
 
-  /** 涨跌停价照规则表用昨收算（跟模拟盘判封板同一个算法）；行情自带的涨停价对不上时不写单。 */
-  function quoteOf(symbol: string, quoted: Quoted | undefined): LimitUpQuote | null {
+  /**
+   * 这份行情能不能当委托依据：要有数据源自己的时刻，是当天的、没过旧，没停牌，涨停价跟交易所的对得上。
+   * 涨跌停价照规则表用昨收算，跟模拟盘判封板同一个算法。
+   */
+  function judge(symbol: string, name: string, quote: Quote24h | undefined): Judged {
+    const no = (skip: LimitUpSkip, message: Message): Judged => ({ ok: false, skip, message })
     const info = stockOf(symbol)
-    if (!quoted || !info) return null
-    const { quote, at } = quoted
+    if (!quote || !info)
+      return no(
+        'quote',
+        /*i18n*/ {
+          id: 'service.limitUp.noQuote',
+          message: '没有取到 {name} 的最新价和涨跌停价，核对不了',
+          values: { name },
+        },
+      )
+    const at = now()
+    const time = quote.quoteTime
+    if (time === undefined)
+      return no(
+        'untimed',
+        /*i18n*/ {
+          id: 'service.limitUp.quoteUntimed',
+          message: '{name} 的行情没带数据源的时刻，不知道是不是旧价，不下单',
+          values: { name },
+        },
+      )
+    if (dayOf(time) !== dayOf(at))
+      return no(
+        'stale',
+        /*i18n*/ {
+          id: 'service.limitUp.quoteDay',
+          message: '{name} 的行情是 {day} 的，不是今天的，不下单',
+          values: { name, day: dayOf(time) },
+        },
+      )
+    // 比本机时钟还晚这么多，说明两边的钟对不上，一样不能用
+    if (Math.abs(ageOf(time, at)) > QUOTE_STALE_MS)
+      return no(
+        'stale',
+        /*i18n*/ {
+          id: 'service.limitUp.quoteStale',
+          message: '{name} 的行情停在 {clock}，跟现在差了 {seconds} 秒以上，不下单',
+          values: { name, clock: localClock(time, TIME_ZONE).clock, seconds: QUOTE_STALE_MS / 1000 },
+        },
+      )
+    if (quote.halted)
+      return no('halted', /*i18n*/ { id: 'service.limitUp.halted', message: '{name} 停牌，不下单', values: { name } })
+    if (quote.limitUp == null)
+      return no(
+        'noLimit',
+        /*i18n*/ {
+          id: 'service.limitUp.noLimit',
+          message: '数据源没有给 {name} 的涨停价（可能不设涨跌幅），不下单',
+          values: { name },
+        },
+      )
     const table = rulesFor(info, at)
-    if (!table || quote.prevClose == null) return null
-    const limits = limitPrices(table, quote.prevClose, info.tickSize)
-    if (!limits || (quote.limitUp != null && Math.abs(quote.limitUp - limits.up) > 1e-6)) return null
+    const limits = table && quote.prevClose != null ? limitPrices(table, quote.prevClose, info.tickSize) : null
+    if (!limits || Math.abs(quote.limitUp - limits.up) > 1e-6)
+      return no(
+        'limitOff',
+        /*i18n*/ {
+          id: 'service.limitUp.limitOff',
+          message: '{name} 的涨停价跟交易所规则算的对不上，不下单',
+          values: { name },
+        },
+      )
     return {
-      last: text(quote.last),
-      limitUp: text(limits.up),
-      limitDown: text(limits.down),
-      sealed: quote.last >= limits.up,
-      at,
+      ok: true,
+      quote: {
+        last: text(quote.last),
+        limitUp: text(limits.up),
+        limitDown: text(limits.down),
+        sealed: quote.last >= limits.up,
+        at: time,
+      },
     }
   }
 
@@ -325,7 +412,7 @@ export function createLimitUp(deps: LimitUpDeps) {
         values: { detail: cause instanceof Error ? cause.message : String(cause) },
       }
     }
-    if (error === null && isOpen(at) && tableStale(asOf, at)) {
+    if (error === null && inDay(at) && tableStale(asOf, at)) {
       error = /*i18n*/ {
         id: 'service.limitUp.tableStale',
         message: '选票的表还是旧的，这一遍不用它',
@@ -337,7 +424,7 @@ export function createLimitUp(deps: LimitUpDeps) {
     const writing = rule.enabled && isOpen(at) && settings.dayCash !== null && paperAccount() !== null
     const quotes = writing
       ? await readQuotes(picks.filter((pick) => !known(pick.symbol)).map((pick) => pick.symbol))
-      : new Map<string, Quoted>()
+      : new Map<string, Quote24h>()
     // 取数的工夫里规则改了、关了、删了：这一遍作废
     if (closed || rules.find((item) => item.id === id) !== rule) return
     const account = paperAccount()
@@ -349,8 +436,9 @@ export function createLimitUp(deps: LimitUpDeps) {
       if (!rule.enabled) return 'disabled'
       if (account === null || settings.dayCash === null) return 'setup'
       if (written >= rule.maxDrafts) return 'full'
-      const quote = quoteOf(pick.symbol, quotes.get(pick.symbol))
-      if (!quote) return 'quote'
+      const judged = judge(pick.symbol, pick.name, quotes.get(pick.symbol))
+      if (!judged.ok) return judged.skip
+      const { quote } = judged
       if (quote.sealed !== (rule.mode === 'queue')) return 'moved'
       const ticket = ticketOf(rule, pick.symbol, quote, account)
       if (!ticket) return 'lot'
@@ -389,7 +477,7 @@ export function createLimitUp(deps: LimitUpDeps) {
     }
     scans.set(id, {
       scan: { rule: id, at, asOf, candidates, missing, error },
-      symbols: new Set(picks.map((pick) => pick.symbol)),
+      picks: new Map(picks.map((pick) => [pick.symbol, pick])),
       rule,
     })
     deps.changed()
@@ -424,35 +512,34 @@ export function createLimitUp(deps: LimitUpDeps) {
         fail(scanned.scan.error)
         continue
       }
-      const quote = quoteOf(draft.symbol, quotes.get(draft.symbol))
-      if (!quote) {
-        fail(
-          /*i18n*/ {
-            id: 'service.limitUp.noQuote',
-            message: '没有取到 {name} 的最新价和涨跌停价，核对不了',
-            values: { name: draft.name },
-          },
-        )
+      const judged = judge(draft.symbol, draft.name, quotes.get(draft.symbol))
+      if (!judged.ok) {
+        fail(judged.message)
         continue
       }
+      const { quote } = judged
       const account = deps.account(draft.account)
       const ticket = account ? ticketOf(rule, draft.symbol, quote, account) : null
       if (!ticket) {
         fail(/*i18n*/ { id: 'service.limitUp.lot', message: '单票金额不够买一手了' })
         continue
       }
-      out.set(draft.id, { ok: true, value: { quote, ticket }, picked: scanned.symbols.has(draft.symbol) })
+      const pick = scanned.picks.get(draft.symbol)
+      const basis = pick ? { reasons: pick.reasons, asOf: scanned.scan.asOf } : null
+      out.set(draft.id, { ok: true, value: { quote, ticket }, basis })
     }
     return out
   }
 
-  /** 把核对结果写进草稿；返回变了什么。没变也换上新的行情，版本不动。 */
+  /** 把核对结果写进草稿；返回变了什么。没变也换上新的行情、理由与表的时刻，版本不动。 */
   function applyFresh(draft: LimitUpDraft, fresh: Extract<Checked, { ok: true }>): LimitUpChange[] {
-    const changes = limitUpChanges(draft, { ...fresh.value, picked: fresh.picked })
+    const picked = fresh.basis !== null
+    const changes = limitUpChanges(draft, { ...fresh.value, picked })
     if (draft.epoch !== deps.epoch) changes.push('restarted')
     update(draft.id, {
       ...fresh.value,
-      picked: fresh.picked,
+      ...fresh.basis,
+      picked,
       epoch: deps.epoch,
       message: null,
       ...(changes.length > 0 ? { changes, version: draft.version + 1 } : {}),
@@ -640,7 +727,7 @@ export function createLimitUp(deps: LimitUpDeps) {
 
   const live = (order: Order | undefined) => order?.state === 'working' || order?.state === 'partial'
 
-  /** 过了收盘：没确认的作废，已经下了还挂着的撤掉。 */
+  /** 过了收盘：没确认的作废，已经下了还挂着的撤掉；没撤成的隔一会儿再撤，直到撤掉。 */
   function expire() {
     const at = now()
     let changed = false
@@ -655,14 +742,14 @@ export function createLimitUp(deps: LimitUpDeps) {
       if (draft.state === 'draft') {
         update(draft.id, { state: 'expired' })
         changed = true
-      } else if (draft.state === 'placed' && !uncancelable.has(draft.id)) {
+      } else if (draft.state === 'placed') {
         const order = orderOf(draft)
         if (!live(order)) continue
-        const result = deps.cancel(order!.id)
-        if (!result.ok) {
-          uncancelable.add(draft.id)
-          deps.log(`limit-up draft ${draft.id}: its order could not be canceled after the close`)
-        }
+        const last = cancelTried.get(draft.id)
+        if (last !== undefined && at >= last && at - last < CANCEL_RETRY_MS) continue
+        cancelTried.set(draft.id, at)
+        if (deps.cancel(order!.id).ok) continue
+        if (last === undefined) deps.log(`limit-up draft ${draft.id}: its order could not be canceled after the close`)
       }
     }
     if (changed) saveDrafts()
@@ -738,7 +825,15 @@ export function createLimitUp(deps: LimitUpDeps) {
       const at = now()
       const fills = drafts.flatMap((draft): LimitUpFill[] => {
         const order = draft.state === 'placed' ? orderOf(draft) : undefined
-        return order ? [{ order: order.id, state: order.state, filled: order.filledQty, avgPrice: order.avgPrice }] : []
+        if (!order) return []
+        const trouble = !live(order)
+          ? null
+          : deps.unverified(order.id)
+            ? 'unverified'
+            : cancelTried.has(draft.id)
+              ? 'overdue'
+              : null
+        return [{ order: order.id, state: order.state, filled: order.filledQty, avgPrice: order.avgPrice, trouble }]
       })
       return {
         epoch: deps.epoch,

@@ -116,7 +116,7 @@ describe('规则表单', () => {
 
 describe('草稿与下过的', () => {
   it('草稿写明占用、涨跌停、整手、T+1、行情与表的时刻、有效期；没勾选时确认按钮点不了', () => {
-    const html = text(<DraftList state={STATE} act={act} />)
+    const html = text(<DraftList live state={STATE} act={act} />)
     for (const part of [
       '买 900 股 × 11.00',
       '占用 9,905.10 元，含费用 5.10',
@@ -130,14 +130,16 @@ describe('草稿与下过的', () => {
   })
 
   it('服务重启过、不再符合规则的草稿当场写明', () => {
-    const html = text(<DraftList state={{ ...STATE, epoch: 'e2', drafts: [{ ...DRAFT, picked: false }] }} act={act} />)
+    const html = text(
+      <DraftList live state={{ ...STATE, epoch: 'e2', drafts: [{ ...DRAFT, picked: false }] }} act={act} />,
+    )
     expect(html).toContain('本机服务重启过，要重新核对过才能下')
     expect(html).toContain('已经不符合写它的规则')
   })
 
   it('没成交的不写溢价；成交了、次日还没到的写还没到；到了写相对成交均价的百分比', () => {
     const placed = { ...DRAFT, state: 'placed' as const, order: 'o1' }
-    const fill = { order: 'o1', state: 'working' as const, filled: '0', avgPrice: null }
+    const fill = { order: 'o1', state: 'working' as const, filled: '0', avgPrice: null, trouble: null }
     const row = (patch: Partial<Draft>, fills: object) =>
       text(
         <PlacedTable
@@ -152,6 +154,32 @@ describe('草稿与下过的', () => {
     const filled = { state: 'filled', filled: '900', avgPrice: '11' }
     expect(row({}, filled)).toContain('|900 股 × 11.00|还没到|还没到|')
     expect(row({ next: { day: '2026-12-28', open: '11.55', close: '10.45' } }, filled)).toContain('|+5.00%|-5.00%|')
+  })
+
+  it('接不回来的、结果未知的、台账里找不到的写「待核实」，收盘没撤成的写还在撤，都不写排着队', () => {
+    const fill = { order: 'o1', state: 'working', filled: '0', avgPrice: null, trouble: null }
+    const row = (patch: Partial<Draft>, fills: object[]) =>
+      text(
+        <PlacedTable
+          state={{
+            ...STATE,
+            drafts: [{ ...DRAFT, state: 'placed', order: 'o1', ...patch }],
+            fills: fills as LimitUpState['fills'],
+          }}
+        />,
+      )
+    const cells = [
+      row({}, [{ ...fill, trouble: 'unverified' }]),
+      row({ state: 'placing', order: null }, []),
+      row({}, []),
+    ]
+    for (const cell of cells) {
+      expect(cell).toContain('待核实')
+      expect(cell).not.toContain('排着队')
+    }
+    const overdue = row({}, [{ ...fill, trouble: 'overdue' }])
+    expect(overdue).toContain('过了收盘还没撤掉')
+    expect(overdue).not.toContain('排着队')
   })
 })
 

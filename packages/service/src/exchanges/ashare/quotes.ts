@@ -11,6 +11,7 @@
 import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { createRefreshStore, pollingOf, type PollingSettings } from '../../refresh/settings.ts'
+import { stampTime } from './depth.ts'
 import { marketHours } from './periods.ts'
 import { parseRef, tencentSymbol, type AshareSymbol } from './symbols.ts'
 import { QUOTE_BATCH, type Tencent } from './tencent.ts'
@@ -38,7 +39,8 @@ const sameQuote = (a: Quote24h, b: Quote24h) =>
   a.quoteVolume === b.quoteVolume &&
   a.prevClose === b.prevClose &&
   a.limitUp === b.limitUp &&
-  a.limitDown === b.limitDown
+  a.limitDown === b.limitDown &&
+  a.halted === b.halted
 
 export function createQuotes(options: PollOptions & { tencent: Tencent }) {
   return pollQuotes(options, async (batch, signal) => {
@@ -56,6 +58,8 @@ export function createQuotes(options: PollOptions & { tencent: Tencent }) {
           quoteVolume: found.quoteVolume,
           prevClose: found.prevClose,
           ...(found.limitUp && found.limitDown ? { limitUp: found.limitUp, limitDown: found.limitDown } : {}),
+          quoteTime: stampTime(found.stamp),
+          ...(found.halted ? { halted: true } : {}),
         })
     }
     return out
@@ -114,8 +118,8 @@ export function pollQuotes(
           if (!quote) continue
           received.add(ref)
           const before = board.get(ref)
-          if (before && sameQuote(before, quote)) continue
           board.set(ref, quote)
+          if (before && sameQuote(before, quote)) continue
           changed.add(ref)
         }
       } catch (error) {

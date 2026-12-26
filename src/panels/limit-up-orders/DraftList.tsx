@@ -12,7 +12,7 @@ import type { Act } from './LimitUpBody'
 import type { Draft } from './limit-up-model'
 
 /** 等人确认的草稿：勾选，再到确认框里逐张看。 */
-export function DraftList({ state, act }: { state: LimitUpState; act: Act }) {
+export function DraftList({ state, live, act }: { state: LimitUpState; live: boolean; act: Act }) {
   const { t } = useLingui()
   const { limitUp } = usePanelHost().execution
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
@@ -41,7 +41,7 @@ export function DraftList({ state, act }: { state: LimitUpState; act: Act }) {
             {all ? t`全不选` : t`全选`}
           </Button>
         )}
-        <Button size="sm" variant="primary" disabled={count === 0} onClick={() => setConfirming(picked)}>
+        <Button size="sm" variant="primary" disabled={count === 0 || !live} onClick={() => setConfirming(picked)}>
           {count === 0 ? t`勾选后确认` : t`去确认 ${plural(count, { other: '# 张' })}…`}
         </Button>
       </h3>
@@ -81,6 +81,8 @@ export function DraftList({ state, act }: { state: LimitUpState; act: Act }) {
       {confirming && (
         <ConfirmDialog
           drafts={confirming}
+          current={state.drafts}
+          live={live}
           onClose={() => {
             setConfirming(null)
             setChosen(new Set())

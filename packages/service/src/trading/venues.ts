@@ -14,10 +14,16 @@ import { type ReplayRegistry, type ServiceClock } from '@katanaview/market/wire/
 import { type ServedSource } from '@katanaview/market/wire/source'
 
 /** 交易模块需要范围里的哪几样（SourceScope 的子集；这里不引 sources.ts，免得循环）。 */
+/**
+ * orderQuotes：这个源另给一路能当委托依据的报价（带交易所时刻）。A 股报价可以路由到只有采集时刻的源（TDXCLI），
+ * 下单核对与模拟撮合不能跟着它走。没有这一路的源就用 subscribeQuotes。
+ */
+export type OrderSource = ServedSource & { orderQuotes?: ServedSource['subscribeQuotes'] }
+
 export type ReplayScope = {
   clock: ServiceClock
   replays: ReplayRegistry
-  resolve(id: string, clock: ServiceClock): ServedSource | null
+  resolve(id: string, clock: ServiceClock): OrderSource | null
   /** 数据源的能力声明（回放里各类产品的逐笔能取多久，#394）。 */
   sources: { list(): readonly SourceInfo[] }
   /** 外部引擎的桥（有才有）：交易锁锁上时叫它暂停实例、停（#1479）。读的时候才取：范围先建、引擎后挂。 */

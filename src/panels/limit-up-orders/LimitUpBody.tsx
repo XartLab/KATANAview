@@ -44,10 +44,18 @@ export type Act = (run: Promise<ExecutionResult>) => Promise<void>
 function LimitUpContent({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const host = usePanelHost()
-  const [state, setState] = useState<LimitUpState | null>(null)
+  // 断线时留着断开前的样子：确认窗、填到一半的规则表单都在里面，不能跟着卸载。
+  const [{ state, live }, setView] = useState<{ state: LimitUpState | null; live: boolean }>({
+    state: null,
+    live: false,
+  })
   const locked = useSelector(host.execution.store, (store) => store.locked)
   const [message, setMessage] = useState<string | null>(null)
-  const watch = useEffectEvent(() => host.execution.limitUp.watch(setState))
+  const watch = useEffectEvent(() =>
+    host.execution.limitUp.watch((next) =>
+      setView((last) => (next === null ? { ...last, live: false } : { state: next, live: true })),
+    ),
+  )
   useEffect(() => watch(), [])
   if (state === null)
     return (
@@ -67,6 +75,11 @@ function LimitUpContent({ ctx }: { ctx: PanelContext }) {
           {state.open ? t`连续竞价中，每 30 秒选一遍` : t`不在连续竞价时段，不写草稿`}
         </span>
       </header>
+      {!live && (
+        <p className="kc-lu-warn" role="alert">
+          {t`连接断了：下面是断开前的样子，连上以后自动更新。`}
+        </p>
+      )}
       {state.error !== null && (
         <p className="kc-lu-warn" role="alert">
           {state.error}
@@ -86,7 +99,7 @@ function LimitUpContent({ ctx }: { ctx: PanelContext }) {
         ctx={ctx}
       />
       <Rules state={state} act={act} />
-      <DraftList state={state} act={act} />
+      <DraftList state={state} live={live} act={act} />
       <PlacedTable state={state} />
     </div>
   )

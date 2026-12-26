@@ -25,7 +25,16 @@ function quoteRig() {
     quotes: async () => {
       calls()
       return new Map([
-        ['sh600000', { last: 10 + calls.mock.calls.length, changePercent: 1, quoteVolume: 1, prevClose: 10 }],
+        [
+          'sh600000',
+          {
+            last: 10 + calls.mock.calls.length,
+            changePercent: 1,
+            quoteVolume: 1,
+            prevClose: 10,
+            stamp: '20261225100000',
+          },
+        ],
       ])
     },
   } as unknown as Tencent
@@ -121,7 +130,7 @@ describe('A 股分钟线的轮询', () => {
 
 it('盘中部分缺报只保留本轮取到的品种，断流清空，恢复时原价也要重发', async () => {
   const other = '000001.XSHE'
-  const quote = { last: 10, changePercent: 0, quoteVolume: 1, prevClose: 10 }
+  const quote = { last: 10, changePercent: 0, quoteVolume: 1, prevClose: 10, stamp: '20261225100000' }
   const both = new Map([
     ['sh600000', quote],
     ['sz000001', quote],
@@ -154,5 +163,30 @@ it('盘中部分缺报只保留本轮取到的品种，断流清空，恢复时�
   await vi.advanceTimersByTimeAsync(5000)
   expect(prices.size).toBe(2)
   expect(status.at(-1)).toBe(true)
+  stop()
+})
+
+it('行情带腾讯的时刻与停牌；价没变、只有时刻走了时不重推，新来的订阅拿到新的时刻', async () => {
+  const quote = { last: 10, changePercent: 0, quoteVolume: 1, prevClose: 10, stamp: '20261225100000', halted: false }
+  const fetchQuotes = vi
+    .fn()
+    .mockResolvedValueOnce(new Map([['sh600000', quote]]))
+    .mockResolvedValueOnce(new Map([['sh600000', { ...quote, stamp: '20261225100005' }]]))
+    .mockResolvedValue(new Map([['sh600000', { ...quote, stamp: '20261225100010', halted: true }]]))
+  const feed = createQuotes({ tencent: { quotes: fetchQuotes } as unknown as Tencent, now })
+  const first = vi.fn()
+  const stop = feed.subscribe([REF], (data) => first(data.get(REF)))
+  await vi.advanceTimersByTimeAsync(0)
+  expect(first).toHaveBeenCalledWith(expect.objectContaining({ quoteTime: Date.parse('2026-12-25T10:00:00+08:00') }))
+  expect(first.mock.calls[0]![0]).not.toHaveProperty('halted')
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(first).toHaveBeenCalledTimes(1)
+  const late = vi.fn()
+  const off = feed.subscribe([REF], (data) => late(data.get(REF)))
+  await vi.advanceTimersByTimeAsync(0)
+  expect(late).toHaveBeenCalledWith(
+    expect.objectContaining({ quoteTime: Date.parse('2026-12-25T10:00:10+08:00'), halted: true }),
+  )
+  off()
   stop()
 })

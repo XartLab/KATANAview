@@ -53,6 +53,16 @@ function PlacedRow({ draft, fills }: { draft: Draft; fills: LimitUpState['fills'
     rejected: t`被拒`,
     expired: t`过期，没成交`,
   }
+  const trouble =
+    draft.state === 'placing'
+      ? t`待核实：结果未知，先到委托里看`
+      : !fill
+        ? t`待核实：台账里找不到这张委托`
+        : fill.trouble === 'unverified'
+          ? t`待核实：重启后没接回撮合，不会再成交，先到委托里看`
+          : fill.trouble === 'overdue'
+            ? t`过了收盘还没撤掉，每 30 秒再撤一次`
+            : null
   const filled = () => {
     const got = qtyText(fill!.filled)
     const at = priceText(average!)
@@ -72,11 +82,8 @@ function PlacedRow({ draft, fills }: { draft: Draft; fills: LimitUpState['fills'
       </td>
       <td className="kc-lu-num">{t`${qty} 股 × ${price}`}</td>
       <td>
-        {draft.state === 'placing'
-          ? t`结果未知，先到委托里核实`
-          : average !== null
-            ? filled()
-            : (waiting[fill?.state ?? ''] ?? '—')}
+        {average !== null ? filled() : fill && fill.trouble === null ? (waiting[fill.state] ?? '—') : null}
+        {trouble !== null && <span className="kc-lu-warn">{trouble}</span>}
       </td>
       <td className="kc-lu-num">{premium(draft.next?.open)}</td>
       <td className="kc-lu-num">{premium(draft.next?.close)}</td>

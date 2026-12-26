@@ -1517,6 +1517,11 @@ msgstr "{name} {value}: after this order fills {instrument} would take {share}% 
 msgid "execution.risk.grossAfter"
 msgstr "{name} {value}: after this order fills it would reach {after} {currency} (estimated)"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.halted"
+msgstr "{name} is suspended; no order"
+
 #: src/connections/connect/connection.ts
 msgctxt "newdata"
 msgid "{name} 公开行情"
@@ -1539,6 +1544,26 @@ msgstr "{name} Paper"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "{name} 的数字徽标"
 msgstr "Count badge for {name}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.limitOff"
+msgstr "The limit-up price of {name} does not match the exchange rules; no order"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteStale"
+msgstr "The quote for {name} stopped at {clock}, over {seconds} s away from now; no order"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteDay"
+msgstr "The quote for {name} is from {day}, not today; no order"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteUntimed"
+msgstr "The quote for {name} carries no source time, so it may be old; no order"
 
 #: src/shell/connections/SourcesImport.tsx
 msgid "{name} 的问题"
@@ -15478,6 +15503,11 @@ msgstr "Data source disconnected"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "数据源检测"
 msgstr "Data source check"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noLimit"
+msgstr "The data source gives no limit-up price for {name} (it may have no price limit); no order"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "数据源没有量比"

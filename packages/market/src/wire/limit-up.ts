@@ -80,7 +80,7 @@ export type LimitUpQuote = {
   limitDown: string
   /** 最新价就是涨停价：封着。 */
   sealed: boolean
-  /** 收到这份行情的时刻（服务时钟）。 */
+  /** 数据源盖在这份行情上的时刻，不是收到的时刻。 */
   at: number
 }
 export type LimitUpTicket = {
@@ -102,8 +102,17 @@ export type LimitUpSkip =
   | 'disabled'
   /** 没选账户，或没设当天总额。 */
   | 'setup'
-  /** 没取到行情，或涨停价对不上。 */
+  /** 没取到行情。 */
   | 'quote'
+  /** 行情不是当天的，或过旧。 */
+  | 'stale'
+  /** 行情没带数据源时刻，不知道旧不旧。 */
+  | 'untimed'
+  | 'halted'
+  /** 数据源没给涨停价：不设涨跌幅，或这一位是空的。 */
+  | 'noLimit'
+  /** 数据源的涨停价跟规则表算的对不上，或规则表算不出。 */
+  | 'limitOff'
   /** 排板的票此刻没封着，或扫板的票此刻已经封上。 */
   | 'moved'
   /** 单票金额不够一手。 */
@@ -174,7 +183,14 @@ export type LimitUpDraft = {
 }
 
 /** 一张草稿对应的委托现在怎样（从台账读）。 */
-export type LimitUpFill = { order: string; state: string; filled: string; avgPrice: string | null }
+export type LimitUpFill = {
+  order: string
+  state: string
+  filled: string
+  avgPrice: string | null
+  /** 还挂着但不能当在排队：unverified 发出去没收到场所回话，重启后没接回撮合；overdue 过了收盘没撤成，还在重试。 */
+  trouble: 'unverified' | 'overdue' | null
+}
 
 export type LimitUpState = {
   epoch: string

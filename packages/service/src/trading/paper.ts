@@ -36,9 +36,10 @@ export function createPaper(
         return (
           source.feed.subscribeTrades({ symbol: instrument }, (trades) => onPrints(trades.map(toRaw))) ?? (() => {})
         )
-      if (!source.subscribeQuotes) return () => {}
+      const subscribe = source.orderQuotes ?? source.subscribeQuotes
+      if (!subscribe) return () => {}
       let seq = 0
-      return source.subscribeQuotes([instrument], (batch) => {
+      return subscribe([instrument], (batch) => {
         const quote = batch.get(instrument)
         if (!quote || !(quote.last > 0)) return
         quotes.set(instrument, quote)

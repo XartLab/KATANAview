@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { test as base, expect, type Page } from '@playwright/test'
+import { test as base, expect, type Page, type WebSocketRoute } from '@playwright/test'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
 import { openApp } from './enter-app'
@@ -151,9 +151,11 @@ test('打板走一遍：规则选票写草稿，人点了才下到模拟账户�
     await expect(confirm).toBeEnabled()
     await expect(placed.getByText('还没有下过。')).toBeAttached()
     await confirm.click()
-    await expect(dialog).toBeHidden()
+    await expect(dialog.getByRole('status')).toHaveText(/^2 张已下到模拟账户，占用 [\d,.]+ 元。/)
     await expect(placed.getByText('排着队，还没成交')).toHaveCount(2)
-    await shot('06-queued')
+    await shot('06-placed')
+    await dialog.getByRole('button', { name: '关上' }).click()
+    await expect(dialog).toBeHidden()
   })
 
   await test.step('4. 模拟账户里看得到这两笔委托。', async () => {
@@ -221,7 +223,7 @@ test('打板草稿写好以后板打开了：不下，写明变了什么，要�
   // 看过了，自己勾上再点：这回下。
   await confirm.getByRole('checkbox').click()
   await confirm.getByRole('button', { name: /^确认下 1 张/ }).click()
-  await expect(confirm).toBeHidden()
+  await confirm.getByRole('button', { name: '关上' }).click()
   await expect(panel.getByRole('region', { name: '下过的' }).getByRole('row').filter({ hasText: OPENED })).toHaveCount(
     1,
   )
@@ -230,4 +232,85 @@ test('打板草稿写好以后板打开了：不下，写明变了什么，要�
   await drafts.getByRole('listitem').filter({ hasText: SEALED }).getByRole('button', { name: '丢掉' }).click()
   await expect(drafts.getByText(/今天作废的：.*丢掉了/)).toBeVisible()
   await page.screenshot({ path: info.outputPath('10-discarded.png') })
+})
+
+test('报价是旧的：确认不下，写明行情停在几点', async ({ page, lane }, info) => {
+  test.setTimeout(180_000)
+  const panel = await openLimitUp(page)
+  const dialog = await addRule(page, panel)
+  await dialog.getByRole('button', { name: '存规则' }).click()
+  await panel.getByRole('switch', { name: '开着「示例：首板排队」' }).click()
+  const drafts = panel.getByRole('region', { name: '草稿单' })
+  await walk(page, lane, MORNING, 31_000, () => expect(drafts.getByText('2 张等确认')).toBeVisible({ timeout: 1_500 }))
+  await drafts.getByRole('listitem').filter({ hasText: OPENED }).getByRole('checkbox').click()
+  await drafts.getByRole('button', { name: '去确认 1 张…' }).click()
+  const confirm = page.getByRole('dialog', { name: '确认打板草稿' })
+  await expect(confirm.getByRole('button', { name: /^确认下 1 张/ })).toBeEnabled()
+
+  await lanes.setQuoteTime(lane, at('2026-11-02T14:00:00'))
+  await confirm.getByRole('button', { name: /^确认下 1 张/ }).click()
+  await expect(confirm.getByText(/的行情是 2026-11-02 的，不是今天的，不下单/)).toBeVisible()
+  await expect(confirm.getByRole('checkbox')).not.toBeChecked()
+  await expect(panel.getByRole('region', { name: '下过的' }).getByText('还没有下过。')).toBeAttached()
+  await page.screenshot({ path: info.outputPath('11-stale-quote.png'), animations: 'disabled' })
+})
+
+test('断线：点了确认没等到回答就写明结果未知，连回来查到结果；填到一半的规则不丢', async ({ page, lane }, info) => {
+  test.setTimeout(180_000)
+  // 页面与服务之间隔一层：收到确认照样交给服务，回答不给页面就断开，再决定放不放它连回来。
+  let cut = false
+  let onConfirm = false
+  const open = new Set<WebSocketRoute>()
+  const { host } = new URL(lane.endpoint.url)
+  await page.routeWebSocket(
+    (url) => url.host === host,
+    (socket) => {
+      if (cut) return void socket.close()
+      const server = socket.connectToServer()
+      open.add(socket)
+      socket.onMessage((data) => {
+        server.send(data)
+        if (onConfirm && String(data).includes('limitup.confirm')) drop()
+      })
+    },
+  )
+  const drop = () => {
+    cut = true
+    for (const socket of open) void socket.close()
+    open.clear()
+  }
+
+  const panel = await openLimitUp(page)
+  const rules = panel.getByRole('region', { name: '选票规则' })
+  const lost = panel.getByText(/^连接断了：/)
+  const dialog = await addRule(page, panel)
+  drop()
+  await expect(lost).toBeAttached({ timeout: 20_000 })
+  await expect(dialog.getByRole('textbox', { name: '单票金额（元）' })).toHaveValue('20000')
+  cut = false
+  await expect(lost).toHaveCount(0, { timeout: 60_000 })
+  await expect(dialog.getByRole('textbox', { name: '封单占流通至少（%）' })).toHaveValue('0.3')
+  await dialog.getByRole('button', { name: '存规则' }).click()
+  await rules.getByRole('switch', { name: '开着「示例：首板排队」' }).click()
+  const drafts = panel.getByRole('region', { name: '草稿单' })
+  await walk(page, lane, MORNING, 31_000, () => expect(drafts.getByText('2 张等确认')).toBeVisible({ timeout: 1_500 }))
+
+  await drafts.getByRole('listitem').filter({ hasText: SEALED }).getByRole('checkbox').click()
+  await drafts.getByRole('button', { name: '去确认 1 张…' }).click()
+  const confirm = page.getByRole('dialog', { name: '确认打板草稿' })
+  await expect(confirm.getByRole('button', { name: /^确认下 1 张/ })).toBeEnabled()
+  onConfirm = true
+  await confirm.getByRole('button', { name: /^确认下 1 张/ }).click()
+  await expect(confirm.getByText(/^连接断了，这次确认的结果未知。.*下过的/)).toBeVisible({ timeout: 20_000 })
+  await expect(confirm.getByRole('button', { name: /^确认下/ })).toHaveCount(0)
+  await expect(lost).toBeAttached({ timeout: 20_000 })
+  await expect(panel.getByText('只进本机 A 股模拟账户，不点确认不下单')).toBeAttached()
+  await page.screenshot({ path: info.outputPath('12-disconnected.png'), animations: 'disabled' })
+
+  cut = false
+  await expect(confirm.getByText('连上以后查到了：已下到模拟账户')).toBeVisible({ timeout: 60_000 })
+  await expect(panel.getByRole('region', { name: '下过的' }).getByRole('row').filter({ hasText: SEALED })).toHaveCount(
+    1,
+  )
+  await page.screenshot({ path: info.outputPath('13-reconnected.png'), animations: 'disabled' })
 })

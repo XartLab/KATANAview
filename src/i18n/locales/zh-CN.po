@@ -1517,6 +1517,11 @@ msgstr "{name} {value}：这张单成交后 {instrument} 会占 {share}%（估�
 msgid "execution.risk.grossAfter"
 msgstr "{name} {value}：这张单成交后会到 {after} {currency}（估算）"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.halted"
+msgstr "{name} 停牌，不下单"
+
 #: src/connections/connect/connection.ts
 msgctxt "newdata"
 msgid "{name} 公开行情"
@@ -1539,6 +1544,26 @@ msgstr "{name} 模拟盘"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "{name} 的数字徽标"
 msgstr "{name} 的数字徽标"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.limitOff"
+msgstr "{name} 的涨停价跟交易所规则算的对不上，不下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteStale"
+msgstr "{name} 的行情停在 {clock}，跟现在差了 {seconds} 秒以上，不下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteDay"
+msgstr "{name} 的行情是 {day} 的，不是今天的，不下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteUntimed"
+msgstr "{name} 的行情没带数据源的时刻，不知道是不是旧价，不下单"
 
 #: src/shell/connections/SourcesImport.tsx
 msgid "{name} 的问题"
@@ -15478,6 +15503,11 @@ msgstr "数据源断开"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "数据源检测"
 msgstr "数据源检测"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noLimit"
+msgstr "数据源没有给 {name} 的涨停价（可能不设涨跌幅），不下单"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "数据源没有量比"

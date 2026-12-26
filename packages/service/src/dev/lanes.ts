@@ -5,6 +5,7 @@
 //   POST   /__test/lanes              {now?, barsOnly?, fullMarket?}   新建车道（fullMarket：模拟 A 股用 Rust 的模拟全市场，不用写死的几只；barsOnly：模拟行情只给 K 线，能力声明如实写缺逐笔与盘口，#970），回 { lane, token, agentToken }；agentToken 是 agent 角色的凭据（0029 第 3 节，只有这里造得出）
 //   POST   /__test/lanes/<lane>/clock {now}    设车道时间；等这条车道上所有连接的出站帧都写出去才回
 //   POST   /__test/lanes/<lane>/dataset-fault {code, text}  让这条车道的模拟数据集取不到（code 是线上的原因码，如 format_changed）；不带 code 恢复（决策记录 0037 的浏览器测试用）
+//   POST   /__test/lanes/<lane>/quote-time {at}  模拟 A 股的行情时刻停在 at（价照走），造「数据源给的是旧报价」；null 恢复（#2453）
 //   POST   /__test/lanes/<lane>/backfill-report {filled, skipped}  这条车道的收件箱收到一次仓库回补的结果（filled: 补了几段、每段几行；skipped: 跳过几个序列）
 //   DELETE /__test/lanes/<lane>                清理：关掉这条车道上的连接
 //   POST   /__test/lanes/<lane>/packs {dir}    把行情运行器装到本车道，DELETE 同路径加 /<id> 卸载
@@ -346,6 +347,16 @@ export function createLanes({
           return true
         }
         lane.fault.reason = code === undefined ? null : { code: code as ReasonCode, text: text as string }
+        reply(response, 200, { ok: true })
+        return true
+      }
+      if (lane && request.method === 'POST' && parts.length === 4 && parts[3] === 'quote-time') {
+        const at = (await readJson(request))?.at
+        if (at !== null && typeof at !== 'number') {
+          reply(response, 400, { error: 'invalid_request' })
+          return true
+        }
+        lane.fault.quoteTime = at
         reply(response, 200, { ok: true })
         return true
       }

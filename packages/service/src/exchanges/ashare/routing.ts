@@ -82,6 +82,8 @@ export type AshareProvider = {
   provides: readonly AshareCapabilityId[]
   /** 有全市场快照的报价源可一起接管 cn.snapshot。 */
   snapshot?: { origin: DatasetOrigin; load: (signal: AbortSignal) => Promise<DatasetTable> }
+  /** 报价带交易所的时刻，能当委托依据（打板核对、A 股模拟撮合）；不写的，那两处改问内置的公开源。 */
+  exchangeTimed?: boolean
   /** 日K、分钟K 能给哪些周期；不写就是那一类的全部（DAILY_INTERVALS、MINUTE_INTERVALS）。 */
   intervals?: readonly string[]
   /**

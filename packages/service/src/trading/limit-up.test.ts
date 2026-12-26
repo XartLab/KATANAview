@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import type { Order } from '@katanaview/ledger'
+import type { Venue } from '@katanaview/execution/venues'
 import { createVenueSpy } from '@katanaview/execution/testing'
 import type { Quote24h } from '@katanaview/market/instruments'
 import type {
@@ -78,11 +80,24 @@ function createMarket(start = OPEN) {
     failing: null as string | null,
     bars: [] as object[],
     queried: 0,
+    /** 盖在行情上的字段：旧时刻、停牌、交易所的涨停价。 */
+    patch: {} as Partial<Quote24h>,
+    /** 最近一次开的行情订阅问了几只。 */
+    asked: [] as number[],
     push: (_: string, _last: number) => {},
   }
   const listeners = new Set<(batch: Map<string, Quote24h>) => void>()
   const quoteOf = (ref: string) =>
-    ({ last: quotes.get(ref)!, prevClose: 10, changePercent: 0, quoteVolume: 1 }) as Quote24h
+    ({
+      last: quotes.get(ref)!,
+      prevClose: 10,
+      changePercent: 0,
+      quoteVolume: 1,
+      quoteTime: clock.now(),
+      limitUp: 11,
+      limitDown: 9,
+      ...market.patch,
+    }) as Quote24h
   market.push = (ref, last) => {
     quotes.set(ref, last)
     // 撮合只认下单之后的成交：每一笔行情都往后走一秒
@@ -103,6 +118,7 @@ function createMarket(start = OPEN) {
       }
     },
     subscribeQuotes: (refs: string[], onQuotes: (batch: Map<string, Quote24h>) => void) => {
+      market.asked.push(refs.length)
       const mine = (batch: Map<string, Quote24h>) => {
         const own = new Map([...batch].filter(([ref]) => refs.includes(ref)))
         if (own.size > 0) onQuotes(own)
@@ -133,14 +149,14 @@ function createMarket(start = OPEN) {
 }
 
 let counter = 0
-async function boot(market = createMarket(), path = ':memory:') {
+async function boot(market = createMarket(), path = ':memory:', decorate?: (venue: Venue) => Venue) {
   const spy = createVenueSpy()
   const trading = createTrading({
     scope: market.scope,
     path,
     replayVenues: [],
     paperVenues: ['cn'],
-    decorateVenue: spy.decorate,
+    decorateVenue: (venue) => spy.decorate(decorate ? decorate(venue) : venue),
     testing: true,
   })
   running.push(trading)
@@ -204,12 +220,42 @@ async function boot(market = createMarket(), path = ':memory:') {
   }
 }
 
+/** 绕过服务改库：造出崩在半路、别处改过的样子。 */
+function edit<T>(path: string, run: (db: DatabaseSync) => T): T {
+  const db = new DatabaseSync(path)
+  try {
+    return run(db)
+  } finally {
+    db.close()
+  }
+}
+const DRAFTS = 'katana.limitup.drafts'
+const readDrafts = (path: string): LimitUpDraft[] =>
+  edit(path, (db) =>
+    JSON.parse((db.prepare('SELECT value FROM kv WHERE key=?').get(DRAFTS) as { value: string }).value),
+  )
+/** 服务开着库（独占）时这一刻落了盘的草稿：抄一份出来读，等于此刻崩掉以后重启看到的。 */
+const storedDraft = (path: string) => {
+  copyFileSync(path, `${path}.copy`)
+  if (existsSync(`${path}-wal`)) copyFileSync(`${path}-wal`, `${path}.copy-wal`)
+  return readDrafts(`${path}.copy`).find((item) => item.symbol === A)!
+}
+const editDrafts = (path: string, change: (draft: LimitUpDraft) => LimitUpDraft) => {
+  const next = JSON.stringify(readDrafts(path).map(change))
+  edit(path, (db) => db.prepare('UPDATE kv SET value=? WHERE key=?').run(next, DRAFTS))
+}
+
 /** 开好 A 股模拟账户、设好总额、存一条规则，等草稿写出来。 */
 async function ready(
   patch: LimitUpRule = rule(),
-  options: { market?: ReturnType<typeof createMarket>; path?: string; dayCash?: string } = {},
+  options: {
+    market?: ReturnType<typeof createMarket>
+    path?: string
+    dayCash?: string
+    decorate?: (venue: Venue) => Venue
+  } = {},
 ) {
-  const env = await boot(options.market, options.path)
+  const env = await boot(options.market, options.path, options.decorate)
   const opened = await env.send('account.paper.open', {
     input: { name: '打板练习', market: 'ashare', initialCash: '100000' },
   })
@@ -518,5 +564,215 @@ describe('打板：成交、到期与结果', () => {
     await env.until(() => env.draft(A).next?.close != null, '次日收盘')
     expect(env.draft(A).next).toEqual({ day: '2026-12-28', open: '11.3', close: '11.6' })
     expect(env.draft(B).next).toBeNull()
+  })
+})
+
+describe('打板：行情要能当委托依据', () => {
+  const YESTERDAY = at('2026-12-24T14:00')
+  const cases: [string, Partial<Quote24h>, string, string][] = [
+    ['前一天的', { quoteTime: YESTERDAY }, 'stale', 'service.limitUp.quoteDay'],
+    ['当天但过旧的', { quoteTime: OPEN - 120_000 }, 'stale', 'service.limitUp.quoteStale'],
+    ['没有数据源时刻的', { quoteTime: undefined }, 'untimed', 'service.limitUp.quoteUntimed'],
+    ['停牌的', { halted: true }, 'halted', 'service.limitUp.halted'],
+    ['数据源说不设涨跌幅的', { limitUp: null, limitDown: null }, 'noLimit', 'service.limitUp.noLimit'],
+    ['数据源没给涨停价的', { limitUp: undefined }, 'noLimit', 'service.limitUp.noLimit'],
+    ['比本机时钟还晚的', { quoteTime: OPEN + 300_000 }, 'stale', 'service.limitUp.quoteStale'],
+    ['数据源的涨停价跟规则表对不上的', { limitUp: 12 }, 'limitOff', 'service.limitUp.limitOff'],
+  ]
+  it.each(cases)('%s：不写单，候选写明原因', async (_, patch, skip) => {
+    const market = createMarket()
+    market.patch = patch
+    const env = await ready(rule(), { market })
+    expect(env.state().drafts).toEqual([])
+    expect(env.state().scans[0]!.candidates.map((item) => item.skip)).toEqual([skip, skip])
+  })
+
+  it.each(cases)('%s：写好的草稿也确认不了，写明原因', async (_, patch, _skip, id) => {
+    const env = await ready()
+    env.market.patch = patch
+    expect((await env.confirm([env.draft()])).items[0]).toMatchObject({ result: 'refused', message: { id } })
+    expect((await env.review(env.draft())).failed).toMatchObject([{ message: { id } }])
+    expect(env.spy.calls.submit).toEqual([])
+    expect(env.draft().state).toBe('draft')
+  })
+
+  it('草稿上的行情时刻是数据源的，不是收到的', async () => {
+    const market = createMarket()
+    market.patch = { quoteTime: OPEN - 20_000 }
+    const env = await ready(rule(), { market })
+    expect(env.draft().quote.at).toBe(OPEN - 20_000)
+  })
+
+  it('午休时间不算旧：13:00 刚开盘，11:30 的行情还能用', async () => {
+    const market = createMarket(at('2026-12-25T13:00'))
+    market.patch = { quoteTime: at('2026-12-25T11:30') }
+    market.asOf = at('2026-12-25T11:30')
+    expect((await ready(rule(), { market })).state().drafts).toHaveLength(2)
+  })
+
+  it('有「能当委托依据」的报价口就只问它', async () => {
+    const market = createMarket()
+    const source = market.scope.resolve('cn', market.clock)! as Record<string, unknown>
+    source.orderQuotes = source.subscribeQuotes
+    source.subscribeQuotes = () => {
+      throw new Error('不该问它')
+    }
+    const env = await ready(rule(), { market })
+    expect(env.state().drafts).toHaveLength(2)
+  })
+
+  it('候选超过 50 只也逐批问完，后面的一样写单', async () => {
+    const market = createMarket()
+    const refs = Array.from({ length: 70 }, (_, i) => `6001${String(i).padStart(2, '0')}.XSHG`)
+    market.tables['cn.limitUp'] = refs.map((symbol, i) => ({
+      symbol,
+      name: `票${i}`,
+      streak: 1,
+      firstSealedAt: at('2026-12-25T09:35') + i * 1000,
+    }))
+    // 前 60 只此刻都没封着，轮到后面的才写得出单
+    for (const [i, ref] of refs.entries()) market.quotes.set(ref, i < 60 ? 10.5 : 11)
+    const env = await ready(rule(), { market })
+    const skips = env.state().scans[0]!.candidates.map((item) => item.skip)
+    expect(skips.slice(0, 60).every((skip) => skip === 'moved')).toBe(true)
+    expect(skips.slice(60)).toEqual([null, null, null, null, null, 'full', 'full', 'full', 'full', 'full'])
+    expect(Math.max(...market.asked)).toBeLessThanOrEqual(50)
+  })
+})
+
+describe('打板：进网关前后的每一步', () => {
+  it('14:57 到 15:00 选票的表过了时也不下', async () => {
+    const market = createMarket(at('2026-12-25T14:56'))
+    const env = await ready(rule(), { market })
+    market.asOf = at('2026-12-25T14:50')
+    market.clock.set(at('2026-12-25T14:58'))
+    expect((await env.confirm([env.draft()])).items[0]).toMatchObject({
+      result: 'refused',
+      message: { id: 'service.limitUp.tableStale' },
+    })
+    expect(env.spy.calls.submit).toEqual([])
+  })
+
+  it('核对以后入选理由与表的时刻一起换成新的', async () => {
+    const env = await ready(rule({ streakMax: 3 }))
+    const later = OPEN + 200_000
+    env.market.tables['cn.limitUp'] = [{ symbol: A, name: '甲', streak: 2, firstSealedAt: at('2026-12-25T09:35') }]
+    env.market.clock.set(later)
+    await env.review(env.draft())
+    expect(env.draft()).toMatchObject({ reasons: [{ kind: 'streak', value: 2 }], picked: true })
+    expect(env.draft().asOf).toBeGreaterThanOrEqual(later)
+  })
+
+  it('先存「下单中」再进网关：送到场所的那一刻库里已经是下单中', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kv-limitup-'))
+    dirs.push(dir)
+    const path = join(dir, 'trading.sqlite')
+    const seen: string[] = []
+    const env = await ready(rule(), {
+      path,
+      decorate: (venue) => ({
+        ...venue,
+        submit: (...args: Parameters<Venue['submit']>) => {
+          seen.push(storedDraft(path).state)
+          return venue.submit(...args)
+        },
+      }),
+    })
+    await env.confirm([env.draft()])
+    expect(seen).toEqual(['placing'])
+  })
+
+  it('停在「下单中」重启：台账里有委托就接上，没有就一直是结果未知，都不重下', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kv-limitup-'))
+    dirs.push(dir)
+    const path = join(dir, 'trading.sqlite')
+    const env = await ready(rule(), { path })
+    await env.confirm([env.draft(A)])
+    const order = env.orders()[0]!.id
+    env.trading.close()
+    editDrafts(path, (draft) => ({ ...draft, state: 'placing', order: null }))
+    const again = await boot(env.market, path)
+    expect(again.draft(A)).toMatchObject({ state: 'placed', order })
+    expect(again.draft(B)).toMatchObject({ state: 'placing', order: null })
+    expect((await again.confirm([again.draft(B)])).items[0]!.result).toBe('refused')
+    expect(again.spy.calls.submit).toEqual([])
+  })
+
+  it('草稿的账户不是现在选的、过了期的，都进不了网关', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kv-limitup-'))
+    dirs.push(dir)
+    const path = join(dir, 'trading.sqlite')
+    const env = await ready(rule(), { path })
+    env.trading.close()
+    editDrafts(path, (draft) =>
+      draft.symbol === A ? { ...draft, account: 'other' } : { ...draft, validUntil: OPEN - 1000, day: '2026-12-24' },
+    )
+    const again = await boot(env.market, path)
+    expect((await again.confirm([again.draft(A)])).items[0]).toMatchObject({
+      result: 'refused',
+      message: { id: 'service.limitUp.account' },
+    })
+    expect((await again.confirm([again.draft(B)])).items[0]!.result).toBe('refused')
+    expect(again.spy.calls.submit).toEqual([])
+  })
+
+  it('定时作废还没轮到、已经过了收盘或换了日子：确认自己也拦', async () => {
+    for (const late of [at('2026-12-25T15:00'), at('2026-12-28T10:00')]) {
+      const env = await ready()
+      const draft = env.draft()
+      // 只挪时间，不触发定时：作废那一步没有跑过
+      env.market.clock.now = () => late
+      expect((await env.confirm([draft])).items[0]).toMatchObject({
+        result: 'refused',
+        message: { id: 'service.limitUp.expired' },
+      })
+      expect(env.spy.calls.submit).toEqual([])
+    }
+  })
+
+  it('重启后接不回来的单标「待核实」，不当排着队', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kv-limitup-'))
+    dirs.push(dir)
+    const path = join(dir, 'trading.sqlite')
+    const env = await ready(rule(), { path })
+    await env.confirm([env.draft()])
+    expect(env.state().fills).toMatchObject([{ state: 'working', trouble: null }])
+    env.trading.close()
+    // 发出去还没收到场所回话就崩了
+    edit(path, (db) =>
+      db
+        .prepare(
+          "INSERT OR REPLACE INTO inflight(order_id, account_id, venue, sent_at, status) VALUES(?, ?, ?, ?, 'sending')",
+        )
+        .run(env.orders()[0]!.id, env.account, 'paper', OPEN),
+    )
+    const again = await boot(env.market, path)
+    expect(again.state().fills).toMatchObject([{ state: 'working', trouble: 'unverified' }])
+  })
+
+  it('收盘撤单没撤成：写明没撤掉，隔 30 秒再撤，撤到为止', async () => {
+    let refuse = true
+    let tried = 0
+    const env = await ready(rule(), {
+      decorate: (venue) => ({
+        ...venue,
+        cancel: (...args: Parameters<Venue['cancel']>) => {
+          tried += 1
+          return refuse
+            ? { ok: false, code: 'venue', message: { id: 'test.no', message: '撤不了' } }
+            : venue.cancel(...args)
+        },
+      }),
+    })
+    await env.confirm([env.draft()])
+    env.market.clock.set(at('2026-12-25T15:00'))
+    await env.until(() => env.state().fills[0]?.trouble === 'overdue', '写明没撤掉')
+    const first = tried
+    env.market.clock.set(at('2026-12-25T15:00') + 10_000)
+    expect(tried).toBe(first)
+    refuse = false
+    env.market.clock.set(at('2026-12-25T15:00') + 31_000)
+    await env.until(() => env.state().fills[0]?.state === 'canceled', '后来撤掉了')
+    expect(env.state().fills[0]!.trouble).toBeNull()
   })
 })

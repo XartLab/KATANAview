@@ -11,6 +11,11 @@ msgstr ""
 msgid "，另有 {missing, plural, other {# 只}}缺数没有判"
 msgstr ""
 
+#. placeholder {0}: placed.length
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "{0, plural, other {# 张}}已下到模拟账户，占用 {placedCash} 元。成没成交看「下过的」。"
+msgstr "{0, plural, one {# order} other {# orders}} placed in the paper account, using {placedCash} CNY. See “Placed” for fills."
+
 #. placeholder {0}: open.length
 #: src/panels/limit-up-orders/DraftList.tsx
 msgid "{0, plural, other {# 张等确认}}"
@@ -82,6 +87,11 @@ msgstr ""
 msgid "下 {name}"
 msgstr ""
 
+#. placeholder {0}: placed.length
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "下了 {0, plural, other {# 张}}，另外 {left, plural, other {# 张}}没有下成，原因写在上面。"
+msgstr "{0, plural, one {# order} other {# orders}} placed; {left, plural, one {# was} other {# were}} not, for the reasons above."
+
 #: src/panels/limit-up-orders/SettingsLine.tsx
 msgid "下到哪个模拟账户"
 msgstr ""
@@ -150,6 +160,10 @@ msgstr ""
 msgid "今天已经写过草稿"
 msgstr ""
 
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "停牌"
+msgstr "Trading halt"
+
 #: src/panels/limit-up-orders/SettingsLine.tsx
 msgid "元"
 msgstr "CNY"
@@ -165,6 +179,10 @@ msgstr ""
 #: src/panels/limit-up-orders/DraftList.tsx
 msgid "全选"
 msgstr "Select all"
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "关上"
+msgstr "Close"
 
 #: src/panels/limit-up-orders/RuleDialog.tsx
 msgid "最多几板"
@@ -330,6 +348,19 @@ msgstr ""
 msgid "开着「{name}」"
 msgstr ""
 
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "待核实：台账里找不到这张委托"
+msgstr "To check: this order is not in the ledger"
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "待核实：结果未知，先到委托里看"
+msgstr "To check: outcome unknown, look in Orders first"
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "待核实：重启后没接回撮合，不会再成交，先到委托里看"
+msgstr "To check: not matched again after the restart and will not fill, look in Orders first"
+
 #: src/panels/limit-up-orders/RuleDialog.tsx
 #: src/panels/limit-up-orders/SettingsLine.tsx
 msgid "必填"
@@ -402,6 +433,10 @@ msgid "改"
 msgstr "Edit"
 
 #: src/panels/limit-up-orders/limit-up-model.ts
+msgid "数据源没给涨停价，不写单"
+msgstr "No limit-up price from the source, no draft"
+
+#: src/panels/limit-up-orders/limit-up-model.ts
 msgid "数量变了"
 msgstr ""
 
@@ -434,12 +469,16 @@ msgid "次日收盘溢价"
 msgstr ""
 
 #: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "正在查这次确认的结果…"
+msgstr "Checking what happened to this confirmation…"
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
 msgid "正在重新取最新价和选票的表…"
 msgstr ""
 
 #: src/panels/limit-up-orders/limit-up-model.ts
-msgid "没取到最新价和涨跌停价"
-msgstr ""
+msgid "没取到最新价"
+msgstr "No last price"
 
 #: src/panels/limit-up-orders/ConfirmDialog.tsx
 msgid "没有勾选"
@@ -464,6 +503,10 @@ msgstr ""
 #: src/panels/limit-up-orders/limit-up-model.ts
 msgid "涨停价变了"
 msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "涨停价跟规则算的对不上，不写单"
+msgstr "Limit-up price does not match the rules, no draft"
 
 #: src/panels/limit-up-orders/limit-up-model.ts
 msgid "炸板 {value} 次（要 ≤{max}）"
@@ -538,10 +581,6 @@ msgid "等本机服务"
 msgstr ""
 
 #: src/panels/limit-up-orders/PlacedTable.tsx
-msgid "结果未知，先到委托里核实"
-msgstr ""
-
-#: src/panels/limit-up-orders/PlacedTable.tsx
 msgid "股票"
 msgstr "Stock"
 
@@ -552,6 +591,14 @@ msgstr ""
 #: src/panels/limit-up-orders/DraftFacts.tsx
 msgid "行情 {quoted} · 选票的表 {table} · 有效到 {until}"
 msgstr ""
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "行情是旧的，不写单"
+msgstr "Quote is old, no draft"
+
+#: src/panels/limit-up-orders/limit-up-model.ts
+msgid "行情没带时刻，不写单"
+msgstr "Quote has no time, no draft"
 
 #: src/panels/limit-up-orders/PlacedTable.tsx
 msgid "被拒"
@@ -576,6 +623,10 @@ msgstr ""
 #: src/panels/limit-up-orders/ConfirmDialog.tsx
 msgid "跟你刚才看的不一样了，看过再勾上："
 msgstr ""
+
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "过了收盘还没撤掉，每 30 秒再撤一次"
+msgstr "Still not canceled after the close, retrying every 30 s"
 
 #: src/panels/limit-up-orders/PlacedTable.tsx
 msgid "过期，没成交"
@@ -609,6 +660,30 @@ msgstr ""
 #: src/panels/limit-up-orders/limit-up-model.ts
 msgid "这条规则今天写满了"
 msgstr ""
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "这次结果未知"
+msgstr "Outcome unknown"
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "连上以后查到了：已下到模拟账户"
+msgstr "Checked after reconnecting: placed in the paper account"
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "连上以后看到的还是草稿，没看到下单。等几秒，看过再勾上"
+msgstr "After reconnecting it is still a draft with no order seen. Wait a few seconds, look again, then select it"
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "连接断了，这次确认的结果未知。连上以后自动查，也可以到「下过的」里看；查到以前别再下。"
+msgstr "Disconnected: the outcome of this confirmation is unknown. It is checked once reconnected, or look in “Placed”; do not order again before that."
+
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "连接断了，连上以前不能确认。"
+msgstr "Disconnected. You cannot confirm until reconnected."
+
+#: src/panels/limit-up-orders/LimitUpBody.tsx
+msgid "连接断了：下面是断开前的样子，连上以后自动更新。"
+msgstr "Disconnected: this is how it looked before. It updates once reconnected."
 
 #: src/panels/limit-up-orders/LimitUpBody.tsx
 msgid "连续竞价中，每 30 秒选一遍"

@@ -3,6 +3,7 @@ import { hasNativeEngine } from '@katanaview/data-engine'
 import { expect, it, vi } from 'vite-plus/test'
 import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { ashareAdapter } from '../ashare/index.ts'
+import type { OrderSource } from '../../trading/venues.ts'
 
 const clock = { now: () => 0, every: () => () => {} }
 const tdxcliUrl = 'http://127.0.0.1:7788'
@@ -55,7 +56,9 @@ it('目录、报价与五档区分同码异市，量从手转成股，空档不�
   const off = source.feed!.subscribeDepth!({ symbol: ref }, depth)
   try {
     await vi.waitFor(() => expect(depth).toHaveBeenCalled())
-    expect(quotes).toHaveBeenCalledWith([[ref, { last: 12.06, prevClose: 12, changePercent: 0.5, quoteVolume: 12060 }]])
+    expect(quotes).toHaveBeenCalledWith([
+      [ref, { last: 12.06, prevClose: 12, changePercent: 0.5, quoteVolume: 12060, quoteTime: bank.ts }],
+    ])
     expect(depth).toHaveBeenCalledWith({
       time: bank.ts,
       snapshot: true,
@@ -130,4 +133,30 @@ it.skipIf(!hasNativeEngine())('看板用到的表不受 TDXCLI 影响：缺的�
   } finally {
     await fake.close()
   }
+})
+
+it('停牌标记带上；委托依据不问 TDXCLI（它的时刻是采集时刻），改问带交易所时刻的公开源', async () => {
+  const urls: string[] = []
+  const router = ashareAdapter({
+    tdxcliUrl,
+    fetch: async (input) => {
+      const url = input instanceof Request ? input.url : String(input)
+      urls.push(url)
+      if (!url.startsWith(tdxcliUrl)) throw new Error('offline')
+      const items = [{ ...bank, suspended_hint: true }]
+      return Response.json({ ok: true, schema: 'tdx-serve.cached-quote.v2', items, partial: false, freshness: 'live' })
+    },
+  })
+  const source = router.open(clock) as OrderSource
+  const quotes = vi.fn()
+  const stop = source.subscribeQuotes!(['000001.XSHE'], (batch) => quotes(batch.get('000001.XSHE')))
+  await vi.waitFor(() => expect(quotes).toHaveBeenCalledWith(expect.objectContaining({ halted: true })))
+  stop()
+  urls.length = 0
+  const orders = vi.fn()
+  const off = source.orderQuotes!(['000001.XSHE'], orders)
+  await vi.waitFor(() => expect(urls.length).toBeGreaterThan(0))
+  off()
+  expect(urls.every((url) => !url.startsWith(tdxcliUrl))).toBe(true)
+  expect(orders).not.toHaveBeenCalled()
 })

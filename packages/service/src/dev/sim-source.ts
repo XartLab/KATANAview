@@ -78,7 +78,11 @@ import type { SourceAdapter } from '../sources.ts'
 export const SIM_SOURCE_ID = 'sim'
 
 /** 数据集取不到的原因（线上的原因码，见 wire/protocol）。 */
-export type SimFault = { reason: { code: ReasonCode; text: Text } | null }
+export type SimFault = {
+  reason: { code: ReasonCode; text: Text } | null
+  /** 模拟 A 股的行情时刻停在这里（造旧报价）；不写照时钟走。 */
+  quoteTime?: number | null
+}
 
 /** 只给 K 线的数据源缺的这几项（逐笔、盘口、盘口历史，和由它们算出来的）；测试车道的 barsOnly 用（#970）。 */
 const BARS_ONLY_MISSING = ['trades', 'tradeQuotes', 'liquidations', 'depth', 'depthHistory', 'volumeAtPrice'] as const
@@ -229,7 +233,7 @@ export function simAdapter({
           const quotes = new Map<string, Quote24h>()
           for (const ref of own) {
             const quote = universe.quote(ref, now)
-            if (quote) quotes.set(ref, quote)
+            if (quote) quotes.set(ref, fault?.quoteTime ? { ...quote, quoteTime: fault.quoteTime } : quote)
           }
           if (quotes.size) onQuotes(quotes)
         }
@@ -317,6 +321,7 @@ export function simAshareProvider(
     name: info.name,
     // 「重新检测」（#2784）拿模拟的沪主板 605990 试（贵州茅台不在模拟市场里）；模拟行情在本机算，没有请求口限频。
     sample: '605990.XSHG',
+    exchangeTimed: true,
     provides: [
       'directory',
       'bars.daily',
