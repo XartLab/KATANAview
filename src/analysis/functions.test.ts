@@ -439,9 +439,18 @@ describe('query：按数据集取表（#442）', () => {
     }
   })
 
-  it('取不到：值里是原因（带重试的秒数）和字段说明，不是空表', async () => {
+  it('这一天本来就没有的：只写原因，不说几秒后重试（#3124）', async () => {
     const { fns } = provider(() =>
       Promise.reject(new WireError('source_error', 'x', { code: 'non_trading_day', text: '2026-10-10 不是交易日' })),
+    )
+    const out = run<{ unavailable: Problem }>(byName(fns, 'query'), { dataset: spec.id })
+    await settle()
+    expect(shown(peekValue(out as Signal<{ unavailable: Problem }>).unavailable)).toBe('2026-10-10 不是交易日')
+  })
+
+  it('取不到：值里是原因（带重试的秒数）和字段说明，不是空表', async () => {
+    const { fns } = provider(() =>
+      Promise.reject(new WireError('source_error', 'x', { code: 'format_changed', text: '上游格式变了' })),
     )
     const out = run<unknown>(byName(fns, 'query'), { dataset: spec.id }) as Signal<{
       unavailable: Problem
@@ -449,9 +458,38 @@ describe('query：按数据集取表（#442）', () => {
     }>
     await settle()
     expect(shown(peekValue(out).unavailable)).toBe(
-      `2026-10-10 不是交易日，${spec.refresh.kind === 'interval' ? spec.refresh.seconds : 0} 秒后重试`,
+      `上游格式变了，${spec.refresh.kind === 'interval' ? spec.refresh.seconds : 0} 秒后重试`,
     )
     expect(peekValue(out).fields).toHaveLength(spec.fields.length)
+  })
+
+  it('服务第一次取还没取完：写进度，几秒后自己再问，取完就出表，不写成取不到（#3124）', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(NOW)
+      let ready = false
+      const { fns } = provider((params) =>
+        ready
+          ? querySimDataset(clock, spec.id, params)
+          : Promise.reject(
+              new WireError('source_error', 'x', {
+                code: 'preparing',
+                text: '正在取',
+                progress: { done: 743, total: 747 },
+              }),
+            ),
+      )
+      const abort = new AbortController()
+      const out = run<unknown>(byName(fns, 'query'), { dataset: spec.id, params: { count: 2 } }, abort.signal)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(shown(peekValue(out as Signal<{ unavailable: Problem }>).unavailable)).toBe('首次准备中，已取 743/747')
+      ready = true
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(peekValue(out as Signal<QueryResult>).rows).toHaveLength(2)
+      abort.abort()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('取到过、这一次取不到：留着最后一次的表，另写停在什么时候和原因；取回来就清掉（决策记录 0037）', async () => {

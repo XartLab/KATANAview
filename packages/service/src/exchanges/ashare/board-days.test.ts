@@ -122,7 +122,7 @@ describe('取数', () => {
   it('第一次：说正在取、取了几个，每个板块只问一次；取完有数，再问不再取', async () => {
     const run = setup(EVENING)
     await expect(run.days.query({})).rejects.toMatchObject({
-      reason: { code: 'not_ready' },
+      reason: { code: 'preparing', progress: { done: expect.any(Number) } },
       message: expect.stringMatching(/正在取板块往日的日线.*个/),
     })
     await settle()
@@ -178,7 +178,7 @@ describe('取数', () => {
     // 服务停了一天：周一的没存，周二来问，日线再取一遍。
     run.set(utc('2026-10-27T08:00:00'))
     run.live.asOf = utc('2026-10-27T07:03:00')
-    await expect(run.days.query({})).rejects.toMatchObject({ reason: { code: 'not_ready' } })
+    await expect(run.days.query({})).rejects.toMatchObject({ reason: { code: 'preparing' } })
     await settle()
     expect(run.asked).toHaveLength(6)
   })
@@ -245,7 +245,7 @@ describe('连接器', () => {
     const clock: ServiceClock = { now: () => EVENING, every: () => () => {} }
     const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
     const ask = () => source.query!('cn.boardRankRotation', { kind: 'industry' }, signal)
-    await expect(ask()).rejects.toMatchObject({ code: 'source_error', reason: { code: 'not_ready' } })
+    await expect(ask()).rejects.toMatchObject({ code: 'source_error', reason: { code: 'preparing' } })
     await expect.poll(async () => (await ask().catch(() => null))?.rows.length, { timeout: 5_000 }).toBe(3)
     expect((await ask()).rows.map((row) => row.member)).toEqual([
       'Fake board pt01800003',

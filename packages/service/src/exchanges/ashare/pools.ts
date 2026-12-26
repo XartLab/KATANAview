@@ -211,8 +211,22 @@ const REPEAT_ASKS = 3
 
 /** 取不到的原因（#441）：文字一份，同时放在消息和原因里。source_unsupported 是上游本来就没有（涨跌分布只有当天，boards.ts）。 */
 export class PoolUnavailableError extends WireError {
-  constructor(code: 'not_ready' | 'non_trading_day' | 'source_unsupported', text: string) {
-    super('source_error', text, { code, text })
+  constructor(
+    code: 'not_ready' | 'non_trading_day' | 'source_unsupported' | 'preparing',
+    text: string,
+    progress?: { done: number; total: number | null },
+  ) {
+    super('source_error', text, { code, text, ...(progress ? { progress } : {}) })
+  }
+}
+
+/**
+ * 第一次要的数据正由后台取着，取完就有（#3124）：不是取坏了。progress 是取到第几个；界面照它写「首次准备中，已取 n/m」，隔几秒自己再问。
+ * 上游不通、这一轮失败了不归这里，照旧报失败。
+ */
+export class PreparingError extends PoolUnavailableError {
+  constructor(text: string, progress?: { done: number; total: number | null }) {
+    super('preparing', text, progress)
   }
 }
 

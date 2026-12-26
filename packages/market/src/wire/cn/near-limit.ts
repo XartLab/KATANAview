@@ -13,7 +13,7 @@ import { cnTradeDateParams } from './pools.ts'
  */
 export const CN_NEAR_LIMIT: DatasetDefinition<typeof cnTradeDateParams> = {
   id: 'cn.nearLimit',
-  name: 'Stocks near limit-up',
+  name: 'About to seal',
   shape: 'table',
   params: cnTradeDateParams,
   fields: [

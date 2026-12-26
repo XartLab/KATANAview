@@ -49,7 +49,13 @@ export type SeriesSpec = {
 const partOf = (table: DatasetTable) => table.source.incomplete ?? null
 
 export const SERIES: readonly SeriesSpec[] = [
-  { key: 'cn.breadth', dataset: CN_BREADTH.id, params: (date) => ({ date }) },
+  {
+    key: 'cn.breadth',
+    dataset: CN_BREADTH.id,
+    params: (date) => ({ date }),
+    // 成交额那一半没取到的（breadth.ts）先不存：存过的那天不再取，成交额就补不上了。
+    incomplete: (table) => table.source.incomplete ?? null,
+  },
   { key: 'cn.boards.concept', dataset: CN_BOARDS.id, params: () => ({ type: 'concept' }), incomplete: partOf },
   { key: 'cn.boards.industry', dataset: CN_BOARDS.id, params: () => ({ type: 'industry' }), incomplete: partOf },
   { key: 'cn.fundFlow.concept', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'concept' }) },

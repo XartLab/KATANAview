@@ -57,7 +57,7 @@ export type CapabilityId = (typeof CAPABILITY_IDS)[number]
 
 /**
  * 缺什么、取不到的原因：not_configured 缺 Key 或没登录；source_unsupported 这个源本来就没有；tier_insufficient 套餐不够；disconnected 源现在断了（未连接）；
- * 后四个是数据集取不到时（query.get，dataset.ts）：timeout 上游超时；format_changed 上游格式变了；non_trading_day 非交易日；not_ready 数据还没出。error 其他。
+ * 后五个是数据集取不到时（query.get，dataset.ts）：timeout 上游超时；format_changed 上游格式变了；non_trading_day 非交易日；not_ready 数据还没出；preparing 第一次要的数据服务正在后台取，取完就有。error 其他。
  */
 export const REASON_CODES = [
   'not_configured',
@@ -68,6 +68,7 @@ export const REASON_CODES = [
   'format_changed',
   'non_trading_day',
   'not_ready',
+  'preparing',
   'error',
 ] as const
 export type ReasonCode = (typeof REASON_CODES)[number]
@@ -85,8 +86,19 @@ export const messageSchema: z.ZodType<Message> = z.lazy(() =>
 /** 给人看的一段话：字符串（专名、数据源给的原话）或消息描述符。 */
 export const textSchema = (max: number): z.ZodType<Text> => z.union([z.string().max(max), messageSchema])
 
-const reasonSchema = z.object({ code: z.enum(REASON_CODES), text: textSchema(500) })
-export type Reason = { code: ReasonCode; text: Text }
+/** 后台正在取的进度：取到几个、一共几个（还不知道总数是 null）。只跟 preparing 一起给。 */
+export type ReasonProgress = { done: number; total: number | null }
+const progressSchema = z.object({
+  done: z.number().int().nonnegative(),
+  total: z.number().int().positive().nullable(),
+})
+
+const reasonSchema = z.object({
+  code: z.enum(REASON_CODES),
+  text: textSchema(500),
+  progress: progressSchema.optional(),
+})
+export type Reason = { code: ReasonCode; text: Text; progress?: ReasonProgress }
 
 /** bars 的 intervals：'all' 任何合法周期都能给；或列出能给的，synthesized 是其中从更小周期合出来的。 */
 const intervalsSchema = z.union([

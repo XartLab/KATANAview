@@ -38,7 +38,7 @@ export const cnDailyDigestParams = z
  */
 export const CN_DAILY_DIGEST: DatasetDefinition<typeof cnDailyDigestParams> = {
   id: 'cn.dailyDigest',
-  name: 'Daily market digest',
+  name: 'Daily digest',
   shape: 'series',
   params: cnDailyDigestParams,
   fields: [
@@ -96,7 +96,7 @@ export const CN_COMPARE_KEYS = [
  */
 export const CN_CLOSE_COMPARE: DatasetDefinition<typeof cnCloseCompareParams> = {
   id: 'cn.closeCompare',
-  name: 'Close vs previous day',
+  name: 'Today vs yesterday',
   shape: 'table',
   params: cnCloseCompareParams,
   fields: [

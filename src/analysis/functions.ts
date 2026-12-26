@@ -3,6 +3,7 @@
 import type { Bar } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market/instruments'
 import type { DatasetField, DatasetRow, DatasetTable } from '@katanaview/market/wire/dataset'
+import type { Reason } from '@katanaview/market/wire/protocol'
 import { msg } from '@lingui/core/macro'
 import { createFunctionImplementation, type FunctionImplementation } from '@a2ui/web_core/catalog'
 import { setValue, signal, type Signal } from '@a2ui/web_core/reactivity'
@@ -17,7 +18,7 @@ import type { DatasetProvider, DataSource } from '../connections/sources/sources
 import { withCalendarWindow } from './calendar-window'
 import { displayZone, subscribeDisplayZone } from '../time/current'
 import { datasetSource, registerSources, sourcesOf } from './cite-source'
-import type { FetchOutcome, FetchRegistry } from './fetching'
+import { preparingText, type FetchOutcome, type FetchRegistry, type Preparing } from './fetching'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
 import { isStaleValue, isUnavailable, staleOf, unavailable, type Stale, type Unavailable } from './format'
 import type { RawEntry, RawRecorder } from './raw-log'
@@ -115,6 +116,14 @@ function reasonText(error: unknown): Problem {
 const ABSENT: ReadonlySet<unknown> = new Set(['source_unsupported', 'non_trading_day'])
 const isAbsent = (error: unknown): boolean =>
   ABSENT.has((error as { reason?: { code?: unknown } } | null | undefined)?.reason?.code)
+/** 首次准备中隔多久再问（毫秒）：问的是本机服务，它在后台取，不多占上游。 */
+const PREPARING_MS = 5000
+/** 服务正在第一次取这份数据（Reason.code 是 preparing）：给进度；不是这种原因是 null。 */
+function preparingOf(error: unknown): Preparing | null {
+  const reason = (error as { reason?: Reason } | null | undefined)?.reason
+  if (reason?.code !== 'preparing') return null
+  return { done: reason.progress?.done ?? null, total: reason.progress?.total ?? null }
+}
 const noFeed = (symbol: string) => unavailable(msg`没有连接提供 ${symbol} 的行情`)
 
 const numbers = (value: unknown): number[] =>
@@ -569,6 +578,18 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             again()
           })
           .catch((error: unknown) => {
+            const preparing = preparingOf(error)
+            if (preparing) {
+              done({ rows: last?.result.rows.length ?? 0, preparing })
+              if (controller.signal.aborted) return
+              if (!last) {
+                const value = unavailable(preparingText(preparing), fields)
+                setValue(out, value)
+                raw(value)
+              }
+              timer = setTimeout(load, PREPARING_MS)
+              return
+            }
             const reason = reasonText(error)
             // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」。
             done(
@@ -577,7 +598,8 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
                 : { rows: 0, error: reason, absent: isAbsent(error) },
             )
             if (controller.signal.aborted) return
-            const text: Problem = seconds === null ? reason : msg`${sub(reason)}，${seconds} 秒后重试`
+            const text: Problem =
+              seconds === null || isAbsent(error) ? reason : msg`${sub(reason)}，${seconds} 秒后重试`
             const value = last ? { ...last.result, stale: { at: last.at, reason: text } } : unavailable(text, fields)
             if (last) show(value as QueryResult)
             else setValue(out, value)
