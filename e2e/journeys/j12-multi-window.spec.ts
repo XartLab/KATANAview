@@ -90,4 +90,22 @@ test('J12 多屏与恢复', async ({ page, lane }) => {
     await expect(symbolOf(popupOf())).toHaveAccessibleName(/SIM2USDT-PERP\.SIM/, { timeout: 20_000 })
     await expect(popupOf().locator('.kc-pane')).toHaveCount(1)
   })
+
+  await test.step('4. 搜索保持打开，关掉另一个窗口后可直接切回原图表', async () => {
+    const second = popupOf().url()
+    await page.bringToFront()
+    await rows.filter({ hasText: 'SIM1USDT' }).click()
+    await popupOf().bringToFront()
+    await expect(symbolOf(popupOf())).toHaveAccessibleName(/SIM1USDT-PERP\.SIM/)
+    await page.bringToFront()
+    const row = await switchRow(page, '工作区 2')
+    await expect(row).toHaveCount(0)
+    // 原窗口已经在前台，不靠重新聚焦或重开搜索触发刷新。
+    await popupOf().close()
+    await expect(row).toBeVisible()
+    await row.click()
+    await expect(page).toHaveURL(second)
+    await expect(page.locator('.kc-pane')).toHaveCount(1)
+    await expect(symbolOf(page)).toHaveAccessibleName(/SIM1USDT-PERP\.SIM/)
+  })
 })
