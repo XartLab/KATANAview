@@ -45,6 +45,8 @@ export type Instance = {
   state: string
   sync: { state: SyncState; detail?: string }
   position: string | null
+  /** 等用户认领的仓有几条；没有不带。 */
+  unclaimed?: number
   health: Component | null
   budget: {
     drawdownStop: string | null

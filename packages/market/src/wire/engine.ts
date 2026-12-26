@@ -42,6 +42,17 @@ export const ENGINE_PROSE_MAX = 2000
 const instanceCommandParams = z
   .object({ id: instanceId, reason: z.string().max(ENGINE_STOP_REASON_MAX).optional() })
   .strict()
+// 认领指令带上用户看到的全部待认领仓；数量是带方向的十进制字符串，原样转给引擎（引擎按 Decimal 比场上，对不上就拒）。
+const claimParams = z
+  .object({
+    id: instanceId,
+    positions: z
+      .array(z.object({ instrumentId: z.string().min(1).max(128), quantity: z.string().min(1).max(64) }).strict())
+      .min(1)
+      .max(100),
+  })
+  .strict()
+export type EngineClaimPosition = z.output<typeof claimParams>['positions'][number]
 
 /** 挂策略时的实例名：引擎用它当策略的 strategy_id（订单标签、计划号前缀），规则照 k-atana 策略库的 _ID。 */
 export const ENGINE_INSTANCE_NAME = /^[A-Za-z0-9_]{1,20}$/
@@ -113,6 +124,9 @@ export const ENGINE_OPS = {
   'engine.instance.stopEntries': { kind: 'request', roles: UI, params: instanceCommandParams },
   'engine.instance.resume': { kind: 'request', roles: UI, params: instanceCommandParams },
   'engine.instance.stop': { kind: 'request', roles: UI, params: instanceCommandParams },
+  // 认不出来源的旧仓（k-atana #3848）：是策略的就接管，是用户自己的就别动。没有待认领的、和场上不一致的由引擎拒，原因原样带回。
+  'engine.instance.adoptPosition': { kind: 'request', roles: UI, params: claimParams },
+  'engine.instance.leavePosition': { kind: 'request', roles: UI, params: claimParams },
   // 改额度（#1479，ADR 0042）：额度由服务存、服务校验。收紧立刻生效，放宽进冷却（0021）；界面对放宽要先确认。
   'engine.instance.setBudget': {
     kind: 'request',
@@ -172,7 +186,7 @@ export const ENGINE_OPS = {
   'engine.instance.create': { kind: 'request', roles: UI, params: engineCreateSchema },
 } as const
 
-/** 五个不带参数值的实例指令：op 名 → 桥上的指令名（桥的 type 是 `instance.<指令>`）。 */
+/** 不带参数值的实例指令：op 名 → 桥上的指令名（桥的 type 是 `instance.<指令>`）。 */
 export const ENGINE_INSTANCE_OPS = {
   'engine.instance.pause': 'pause',
   'engine.instance.stopEntries': 'stop_entries',
@@ -181,6 +195,13 @@ export const ENGINE_INSTANCE_OPS = {
   'engine.instance.remove': 'remove',
 } as const
 export type EngineInstanceCommand = (typeof ENGINE_INSTANCE_OPS)[keyof typeof ENGINE_INSTANCE_OPS]
+
+/** 认领指令单列：它们要带仓位，走不了上面只带实例号的那条路。 */
+export const ENGINE_CLAIM_OPS = {
+  'engine.instance.adoptPosition': 'adopt_position',
+  'engine.instance.leavePosition': 'leave_position',
+} as const
+export type EngineClaimCommand = (typeof ENGINE_CLAIM_OPS)[keyof typeof ENGINE_CLAIM_OPS]
 
 export type EngineOpName = keyof typeof ENGINE_OPS
 export type EngineOpInput<Op extends EngineOpName> = z.input<(typeof ENGINE_OPS)[Op]['params']>
@@ -313,6 +334,22 @@ const capsOf = (caps: WireCaps) => ({
   maxPositionNotional: caps.max_position_notional ?? null,
 })
 
+// 策略对最近一根 K 线的决定（k-atana#3839）：没下单看 reason。后面的数因策略和原因而异，引擎给什么带什么。
+const decisionSchema = z.object({
+  bar_ts: ms,
+  reason: name,
+  closes: z.number().optional(),
+  needed: z.number().optional(),
+  weight: z.number().optional(),
+  target_qty: z.string().optional(),
+  position_qty: z.string().optional(),
+  close: z.string().optional(),
+  upper: z.string().optional(),
+  lower: z.string().optional(),
+})
+
+export type EngineDecision = z.output<typeof decisionSchema>
+
 const strategySchema = z
   .object({
     strategy_id: name,
@@ -332,8 +369,11 @@ const strategySchema = z
     // 生效的单笔与持仓名义上限（节点级与实例级取紧）和策略挂不挂止损单；旧引擎不带。
     limits: z.object({ max_notional: optionalNum, max_position_notional: optionalNum }).nullable().optional(),
     places_stop: z.boolean().optional(),
+    // null 是还没评估过；旧引擎不带这个键。
+    decision: decisionSchema.nullable().optional(),
   })
   .transform((s) => ({
+    ...(s.decision === undefined ? {} : { decision: s.decision }),
     strategyId: s.strategy_id,
     catalogId: s.catalog_id,
     catalogVersion: s.catalog_version,
@@ -426,6 +466,28 @@ const instanceSchema = z
       .object({ max_notional: optionalNum.optional(), max_position_notional: optionalNum.optional() })
       .optional(),
     limits_pending: z.record(name, z.object({ value: optionalNum, confirmable_at: name, expires_at: name })).optional(),
+    // 认不出来源、等用户回答归谁的仓（k-atana #3862）：没有是空数组，已停止的实例和旧引擎不带这个键。数量带方向，空头为负。
+    unclaimed: z
+      .array(
+        z
+          // account / live：旧引擎不带，界面按实盘说。
+          .object({
+            instrument_id: name,
+            quantity: num,
+            avg_price: num,
+            account: name.optional(),
+            live: z.boolean().optional(),
+          })
+          .transform((u) => ({
+            instrumentId: u.instrument_id,
+            quantity: u.quantity,
+            avgPrice: u.avg_price,
+            ...(u.account === undefined ? {} : { account: u.account }),
+            ...(u.live === undefined ? {} : { live: u.live }),
+          })),
+      )
+      .max(100)
+      .optional(),
   })
   .transform((i) => ({
     ...(i.setup_missing?.length ? { setupMissing: i.setup_missing } : {}),
@@ -442,6 +504,7 @@ const instanceSchema = z
     state: i.state,
     fillsToday: i.fills_today,
     pnlToday: i.pnl_today,
+    ...(i.unclaimed ? { unclaimed: i.unclaimed } : {}),
   }))
 
 // 策略碰的品种的规格：订单、成交、持仓的数量是它的单位（OKX 永续是张），乘 multiplier 才是基础币。
@@ -661,6 +724,8 @@ export const engineAckSchema = z.object({
     'instance.limits',
     'instance.limits.confirm',
     'instance.limits.cancel',
+    'instance.adopt_position',
+    'instance.leave_position',
   ]),
   id: name.nullish(),
   /** instance.create 成功时：新实例在节点里的编号（如 Trend-td_btc）；id 是请求里的实例名。 */
@@ -936,6 +1001,12 @@ export type EngineHost = {
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineInstanceResult>
   /** 解锁（带人看到的 token）；交易锁锁着时服务拒（trading_locked），不发给引擎。 */
   release(input: EngineLockRelease): Promise<EngineInstanceResult>
+  /** 回答认不出来源的仓：positions 是用户看到的那一份，原样转给引擎。 */
+  claim(
+    command: EngineClaimCommand,
+    id: string,
+    positions: readonly EngineClaimPosition[],
+  ): Promise<EngineInstanceResult>
   /** 改参数：服务先检查（checkSetParams），不过不转发。 */
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
   /** 挂策略的表单数据（问引擎的 catalog）。 */

@@ -19,7 +19,19 @@
   color: var(--signal-amber);
   font-size: var(--text-caption-size);
 }
-.kc-attention ul {
+.kc-attention-claim {
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.kc-attention-claim p {
+  margin: 2px 0;
+}
+.kc-attention-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kc-attention > ul {
   max-height: 180px;
   margin: 0;
   padding: 0;
@@ -32,6 +44,13 @@
   align-items: flex-start;
   justify-content: space-between;
   padding: 2px 0;
+}
+/* 认领的每条仓是一段话，不是「文字 + 按钮」一行：照普通块排，不然窄窗口里「模拟盘 / 实盘」被挤成一字一行。 */
+ul.kc-claim-legs > li {
+  display: block;
+}
+ul.kc-claim-legs strong {
+  white-space: nowrap;
 }
 .kc-attention-text {
   display: -webkit-box;

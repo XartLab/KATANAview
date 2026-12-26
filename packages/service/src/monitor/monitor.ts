@@ -51,6 +51,7 @@ export type InstanceRow = {
   sync: InstanceSync
   /** 持仓数量合计（桥给的十进制字符串相加，只用来显示与比额度的占用，不入账）。 */
   position: string | null
+  unclaimed?: number
   health: ComponentHealth | null
   budget: {
     drawdownStop: string | null
@@ -380,6 +381,8 @@ export function createMonitor(
             state: 'unknown',
           },
           position: sumDecimal(positions.map((position) => position.quantity)),
+          // 认不出来源、等用户认领的仓有几条；没有不带这个键。启动页的交班摘要要用。
+          ...(instance.unclaimed?.length ? { unclaimed: instance.unclaimed.length } : {}),
           health: health.get(instanceKey(instance.id)),
           budget: {
             drawdownStop: line,

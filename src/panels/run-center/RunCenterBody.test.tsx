@@ -122,6 +122,7 @@ const fixed = (state: EngineState): EngineStore => ({
   stop: async () => ({ ok: true }),
   retry: () => {},
   instance: async () => ({ ok: true }),
+  claim: async () => ({ ok: true }),
   setParams: async () => ({ ok: true }),
   preview: async () => ({ ok: false as const, message: 'no preview' }),
   setLimits: async () => ({ ok: true }),

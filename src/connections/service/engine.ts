@@ -10,12 +10,15 @@ import {
   type EngineLimitsResult,
   type EnginePreviewInput,
   type EnginePreviewResult,
+  ENGINE_CLAIM_OPS,
   ENGINE_INSTANCE_OPS,
   engineFresh,
   stopReason,
   type EngineCatalogResult,
   type EngineCreateInput,
   type EngineCreateResult,
+  type EngineClaimCommand,
+  type EngineClaimPosition,
   type EngineInstanceCommand,
   type EngineLockRelease,
   type EngineSetParamsResult,
@@ -63,6 +66,8 @@ export type EngineStore = {
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineStopResult>
   /** 解锁一把锁（token 是人看到的那一版）。回执的原话原样带回。 */
   release(input: EngineLockRelease): Promise<EngineStopResult>
+  /** 回答认不出来源的仓（k-atana #3848）；positions 是用户看到的那一份。 */
+  claim(command: EngineClaimCommand, id: string, positions: readonly EngineClaimPosition[]): Promise<EngineStopResult>
   /** 改参数。服务先查「在暂停」与参数 schema，不过就不转发，回 `error`（not_paused / invalid_params）和说明。 */
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
   /** 改实例的额度（#1479）：收紧立刻生效，放宽进冷却（结果里带可确认和作废的时刻）。额度由服务存和校验。 */
@@ -101,6 +106,10 @@ const INSTANCE_OP = Object.fromEntries(
 
 /** 实例跑的策略版本在库里已经换掉了。 */
 export const oldCodeNotice = (): string => t`这个实例跑的是旧版代码。重启引擎后会用新版。改参数前请先重启。`
+const CLAIM_OP = Object.fromEntries(Object.entries(ENGINE_CLAIM_OPS).map(([op, command]) => [command, op])) as Record<
+  EngineClaimCommand,
+  keyof typeof ENGINE_CLAIM_OPS
+>
 
 const asSetParamsResult = (body: unknown): EngineSetParamsResult => {
   const value = body as { ok?: unknown; message?: unknown; error?: unknown } | null
@@ -257,6 +266,14 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         // 服务的兜底拒绝是给日志看的英文，换成界面同一句话。
         if ((body as { error?: unknown } | null)?.error === 'trading_locked')
           return { ok: false, message: t`先解开顶栏的交易锁` }
+        return asStopResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async claim(command, id, positions) {
+      try {
+        const [body] = await request(link, CLAIM_OP[command], { id, positions: [...positions] })
         return asStopResult(body)
       } catch (error) {
         return failure(error)
