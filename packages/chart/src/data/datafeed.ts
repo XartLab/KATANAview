@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, PriceVolume } from '../model/types'
+import type { Order } from './order-tally'
 
 // 出口 @katanaview/chart/datafeed：只有数据源接口的类型（不碰 DOM），本机服务的 Node 代码也能引用，类型检查不会拖进整个图表引擎。
 export type { Bar, PriceVolume }
@@ -125,9 +126,12 @@ export type TradeBarsRequest = {
 
 /**
  * 从存着的逐笔建好的时间柱（带价位明细，规则同 tradeBars）：只有整根都有记录的柱，从 from 那根起。
- * edge 是算到的最后一笔的时刻与那一毫秒的成交 id：实时成交从它之后接着算。
+ * 每根都带单笔大小（orderSizes、bigOrders），用 order-tally.ts 那一份算；缺了这两样的不能当成没有大单，图表改从逐笔重建。
+ * edge 是算到的最后一笔的时刻与那一毫秒的成交 id，实时成交从它之后接着算；order 是最后那张主动单，同一毫秒后面还有几笔时接在它上面。
  */
-export type RecordedBars = TradeCoverage & { bars: Bar[]; edge: { time: number; ids: string[] } }
+export type RecordedBars = TradeCoverage & { bars: Bar[]; edge: TradeEdge }
+
+export type TradeEdge = { time: number; ids: string[]; order: Order | null }
 
 /** 订阅实时 K 线的请求；adjust 同 BarsRequest（不传 = none）。 */
 export type BarsSubscription = { symbol: string; interval: string; adjust?: Adjust }

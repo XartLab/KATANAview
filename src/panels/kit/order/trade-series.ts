@@ -60,7 +60,8 @@ export type SeriesOptions = {
  * 服务往外报的事：
  * - building：正在建第 day 天（0 是今天，1 是昨天…）的柱，done 是这一天建到了几成。
  * - bars：今天的柱建好了（整份），之后的实时更新按它的序号。
- * - update：实时成交改了今天的柱：从第 from 根起换成 bars（第一根可能是改最后一根，其余是新开的）。
+ * - update：实时成交改了今天的柱：从第 from 根起换成 bars（第一根可能是改前面的，其余是新开的），
+ *   换完一共 from + bars.length 根，比原来少时多出来的去掉（Line break 暂定的线又不成立）。
  *   bars、update 都带正在形成的那根还差多少收柱（progress，照 ATAS 的 Bar Timer）。
  * - older：更早的一天建好了，接在左边。
  * - done：加载天数都补完了；更早的哪一天没建出来时带上原因（今天的柱照常，实时照常）。
@@ -202,13 +203,14 @@ function openOnce(
           queue.push(...batch)
           return
         }
+        const before = today.bars.length
         const from = absorb(batch)
         if (today.bars.length > limit) {
           today.trim(limit / 2)
           emit({ type: 'bars', bars: [...today.bars], progress: today.progress() })
           return
         }
-        if (from < today.bars.length)
+        if (from < today.bars.length || today.bars.length < before)
           emit({ type: 'update', from, bars: today.bars.slice(from), progress: today.progress() })
       },
       (live, message) => {
@@ -359,12 +361,27 @@ function openOnce(
   const fromRecord = async (ms: number): Promise<boolean> => {
     const getTradeBars = feed.getTradeBars?.bind(feed)
     if (!getTradeBars) return false
-    const ask = (from: number, to?: number) =>
-      getTradeBars({ symbol, ms, tickSize, start: from, ...(to === undefined ? {} : { end: to }), signal })
+    const ask = async (from: number, to?: number): Promise<RecordedBars | null> => {
+      const got = await getTradeBars({
+        symbol,
+        ms,
+        tickSize,
+        start: from,
+        ...(to === undefined ? {} : { end: to }),
+        signal,
+      })
+      if (!got || got.bars.every((bar) => bar.orderSizes && bar.bigOrders)) return got
+      // 旧版服务汇总的柱不带单笔大小，不能让按单笔算的指标把它当成一笔大单都没有：今天的当成没有在存，走现取现建的老路；
+      // 更早的（今天还没有成交，没认出来）这一段从逐笔重建。
+      if (to === undefined) return null
+      const older = tradeBars(rule, tickSize, { inferSide })
+      await load(older, Math.max(1, Math.round((start - from) / DAY)), got.from, to)
+      return { ...got, bars: [...older.bars] }
+    }
     const first = await ask(start)
     if (!first) return false
     if (signal.aborted) return true
-    today.resume(first.bars)
+    today.resume(first.bars, first.edge.order)
     edge = { time: first.edge.time, ids: new Set(first.edge.ids) }
     ready()
     let shown = first.from

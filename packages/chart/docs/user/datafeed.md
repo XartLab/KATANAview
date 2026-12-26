@@ -63,7 +63,7 @@ type FeedStatusListener = (live: boolean, message?: string) => void
 - `adjust`（复权）：数据源按比例口径算好复权后的价格下发（开高低收按同一个比例调，量不调），图表只认结果；
   `forward` 前复权是最新一根保持真实成交价、更早的往下调，`backward` 后复权是最早一根保持真实成交价、之后的往上调。
   不支持复权的数据源不提供这一项，调用方不该传 `none` 以外的值。`attachDatafeed` 的 `adjust` 选项原样带进两个请求。
-- `Bar`：`{ time, open, high, low, close, volume, buyVolume?, priceVolumes?, spreads?, maxDelta?, minDelta?, lastTime? }`，`time` 是开盘时间。
+- `Bar`：`{ time, open, high, low, close, volume, buyVolume?, priceVolumes?, spreads?, orderSizes?, bigOrders?, maxDelta?, minDelta?, lastTime? }`，`time` 是开盘时间。
   `buyVolume` 是主动买入量，没有价位明细时 Delta、CVD 等指标用它算。后四项是逐笔建的柱才有的（见 [逐笔建柱](#逐笔建柱)）；
   `lastTime` 是最后一笔成交的时间（集群统计的 Duration、Volume/sec 用）。
 
@@ -226,6 +226,11 @@ Range、Renko 差几个最小价位（`ticks`，往上、往下收柱里近的�
 - `spreads` 是这根柱里按成交前的买一卖一（`Trade.before`）分的段（照 ATAS Spread Volumes）：每段四个数（买一、卖一、打在买一上的主动卖量、
   打在卖一上的主动买量）平铺在一个 `Float64Array` 里，按成交先后排，第 i 段从 `i × SPREAD.stride` 起；买一或卖一一变就开新段，每根柱从新段开始。
   没带 `before` 的、方向不明的、价格在买一卖一中间的成交不算；一段都没有时没有这一项。
+- `orderSizes`、`bigOrders` 是这根柱里的主动单：同一毫秒、同一方向连着的成交合成一笔（一张市价单吃掉几档会拆成几笔成交），方向不明的不算。
+  `orderSizes` 是大小分布，每段三个数（大小、主动买几笔、主动卖几笔），大小升序，第 i 段从 `i × ORDER_SIZE.stride` 起；
+  `bigOrders` 是这根柱最大的 200 笔，每笔五个数（时间、均价、大小、1 买 / -1 卖、几笔成交），第 i 笔从 `i × BIG_ORDER.stride` 起。
+  一笔单跨过收柱时整笔记在它开始的那根（换哪种柱，单的大小都一样），所以 `push` 返回的序号可能是一根已经收完的柱：那根只有这两项变，
+  用 `update(bar, 'replace', back)` 换掉它。Line break 暂定的线又不成立时柱会比上一次少，先用 `pop(count)` 拿掉多出来的。
 - **每个 UTC 日开头断开**（照 NinjaTrader 的 Break at EOD）：前一天最后那根到日末就收，Renko 的砖重新起算。一天的柱只取决于这一天的成交，
   所以多加载几天、往左补历史、实时接着算，同一天的柱都一样。
 - 价格换成第几个最小价位的整数来算，没有浮点误差；方向不明的成交算进量与笔数，不进主动买卖，不动 Delta。

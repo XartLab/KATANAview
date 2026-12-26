@@ -57,6 +57,16 @@ describe('K 线序列', () => {
     expect(empty).toHaveLength(1)
   })
 
+  it('改前面收完的一根：back 往回数几根，时间对不上的忽略；两种做法一样', () => {
+    const list = () => [bar(1, 1), bar(2, 2), bar(2, 3)]
+    const target = list()
+    expect(updateBarsInPlace(target, bar(2, 9), 'replace', 1)).toBe('update')
+    expect(target.map((item) => item.close)).toEqual([1, 9, 3])
+    expect(applyBarUpdate(list(), bar(2, 9), 'replace', 1).bars.map((item) => item.close)).toEqual([1, 9, 3])
+    expect(updateBarsInPlace(target, bar(2, 7), 'replace', 2)).toBe('ignored')
+    expect(updateBarsInPlace(target, bar(1, 7), 'replace', 3)).toBe('ignored')
+  })
+
   it('往左补历史：只接比现有第一根更早的，返回补了几根', () => {
     const { bars, added } = prependBars([bar(5, 5), bar(6, 6)], [bar(3, 3), bar(4, 4), bar(5, 50)])
     expect(bars.map((item) => item.time)).toEqual([3, 4, 5, 6])

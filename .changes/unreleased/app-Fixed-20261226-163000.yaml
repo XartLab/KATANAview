@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Backtests stop when the money is gone.** Once equity reaches zero at a bar close, the position is closed and nothing trades after it, and the report says when. Net P&L and return in the CSV and the per-symbol table now include open positions, the same as the report page. (#3219, #1105)'
+time: 2026-12-26T16:30:00.0000000+08:00

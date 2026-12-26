@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar } from '@katanaview/market/wire/datafeed'
+import type { Bar, TradeEdge } from '@katanaview/market/wire/datafeed'
+import { orderTally, type Order, type OrderTally } from '@katanaview/market/wire/order-tally'
 import type { TradeColumnsRaw } from './trade-frames.ts'
 
 // 从存着的逐笔直接汇总（#1786）：时间柱的足迹、一段时间按价位的成交。规则与图表包的 tradeBars（trade-bars.ts）逐条一样，
 // trade-tally.test.ts 拿同一批成交两边各算一遍对数；这里另写一份是为了不给每笔造对象：BTC 永续一天四五百万笔（2026-12-19 到 25 日实测 303 万到 682 万）。
-// 量用落盘的整数加，最后再除，没有浮点误差。
+// 量用落盘的整数加，最后再除，没有浮点误差。单笔大小（并单、留最大的几笔）不另写，用的就是图表那一份 orderTally。
 
 const DAY = 86_400_000
 
@@ -23,6 +24,7 @@ type Forming = {
   maxDelta: number
   minDelta: number
   cells: Map<number, Cell>
+  orders: OrderTally
 }
 
 /** 最小价位的小数位数（同 tradeBars 的 decimalsOf）。 */
@@ -36,8 +38,8 @@ export type TimeBarTally = {
   /** 加一批成交里第 start 行起的；时间不在 [from, to] 里的跳过。 */
   push(columns: TradeColumnsRaw, start: number): void
   bars(): Bar[]
-  /** 最后一笔的时刻与那一毫秒的成交号：实时成交从它之后接着算。 */
-  edge(): { time: number; ids: string[] }
+  /** 最后一笔的时刻、那一毫秒的成交号、最后那张单：实时成交从它之后接着算。 */
+  edge(): TradeEdge
 }
 
 /** 时间柱：桶从每个 UTC 日 0 点起算，每天开头断开（同 tradeBars 的 time 规则）。 */
@@ -48,6 +50,8 @@ export function tallyTimeBars(ms: number, tickSize: number, from: number, to: nu
   let bar: Forming | null = null
   let edge = from - 1
   let ids: string[] = []
+  /** 收完的那根的最后一张单。 */
+  let order: Order | null = null
   let unit = 1
 
   const close = () => {
@@ -68,10 +72,12 @@ export function tallyTimeBars(ms: number, tickSize: number, from: number, to: nu
       volume: (bar.buy + bar.sell) / unit,
       buyVolume: bar.buy / unit,
       priceVolumes: rows,
+      ...bar.orders.snapshot(),
       maxDelta: bar.maxDelta / unit,
       minDelta: bar.minDelta / unit,
       lastTime: bar.last,
     })
+    order = bar.orders.last()
     bar = null
   }
 
@@ -104,6 +110,7 @@ export function tallyTimeBars(ms: number, tickSize: number, from: number, to: nu
           maxDelta: -Infinity,
           minDelta: Infinity,
           cells: new Map(),
+          orders: orderTally((price) => priceOf(Math.round(price / tickSize))),
         }
         if (tick > bar.high) bar.high = tick
         if (tick < bar.low) bar.low = tick
@@ -119,6 +126,7 @@ export function tallyTimeBars(ms: number, tickSize: number, from: number, to: nu
           cell.sell += size
           bar.sell += size
         }
+        bar.orders.add(time, columns.buy[i] ? 'buy' : 'sell', columns.price[i] / 1e9, size / unit)
         const delta = bar.buy - bar.sell
         if (delta > bar.maxDelta) bar.maxDelta = delta
         if (delta < bar.minDelta) bar.minDelta = delta
@@ -128,7 +136,7 @@ export function tallyTimeBars(ms: number, tickSize: number, from: number, to: nu
       close()
       return out
     },
-    edge: () => ({ time: edge, ids }),
+    edge: () => ({ time: edge, ids, order: bar ? bar.orders.last() : order }),
   }
 }
 

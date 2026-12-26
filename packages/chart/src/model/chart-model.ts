@@ -197,13 +197,21 @@ export class ChartModel {
     return result.added
   }
 
-  update(bar: Bar, kind?: UpdateKind): 'append' | 'update' | 'ignored' {
-    const result = updateBarsInPlace(this.raw, bar, kind)
+  update(bar: Bar, kind?: UpdateKind, back?: number): 'append' | 'update' | 'ignored' {
+    const result = updateBarsInPlace(this.raw, bar, kind, back)
     if (result === 'ignored') return 'ignored'
     this.rebuildDisplay()
     this.dataChanged()
     if (result === 'append') this.time.setCount(this.raw.length)
     return result
+  }
+
+  /** 拿掉最右边 count 根。 */
+  pop(count: number) {
+    this.raw = this.raw.slice(0, -count)
+    this.rebuildDisplay()
+    this.dataChanged()
+    this.time.setCount(this.raw.length)
   }
 
   /** 数据或图型变了：重算显示用的 K 线与精度。 */

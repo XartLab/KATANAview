@@ -18,7 +18,6 @@ import { scriptError, scriptStudy } from '../../../analysis/script/study'
 import type { Layer, LayerInput, LayerParams } from '../../kit/types'
 import { chartLabel } from '../chart-labels'
 import { compareViews, isCompare } from '../appearance/compare'
-import { indicatorDef, requirementOf } from './indicators'
 import { bundledPineSource } from './pine-bundled'
 
 // 图表面板的图层（指标实例）与 @katanaview/chart 指标引擎之间的映射：哪些能算、参数表、图例上的名字。
@@ -70,7 +69,7 @@ export function scriptTexts(layers: readonly Layer[]): string[] {
   ]
 }
 
-/** 图层 → 引擎指标。注册表里没有计算实现的（要逐笔 / L2 的）不进引擎，图例上标明还差什么。 */
+/** 图层 → 引擎指标。注册表里没有的不进引擎，图例上说明。 */
 export function studySpecs(layers: readonly Layer[]): StudySpec[] {
   return layers.flatMap((layer) => {
     const def = layerDef(layer)
@@ -111,23 +110,13 @@ export function layerColor(layer: Layer): string | undefined {
   return (plots.find((plot) => plot.kind === 'line') ?? plots[0])?.color
 }
 
-/** 还不能算的指标差什么数据。 */
-export function pendingNote(ref: string): string {
-  const item = indicatorDef(ref)
-  const need = item ? requirementOf(item) : null
-  return need === t`逐笔`
-    ? t`要逐笔成交，下一步做`
-    : need === 'L2'
-      ? t`要 L2 订单簿，下一步做`
-      : need
-        ? t`要${need}数据，下一步做`
-        : t`还没有计算实现`
-}
+/** 目录里没有的指标（以前存下的图层，后来从指标库去掉了）。 */
+export const pendingNote = (): string => t`指标库里没有这个指标了，可以从图上移除`
 
 /** 设置窗的参数表，照指标定义生成（指标脚本按它声明的参数，外加每条线的颜色）。 */
 export function layerInputs(layer: Layer): readonly LayerInput[] | string {
   const def = layerDef(layer)
-  if (!def) return layer.ref === SCRIPT_REF || isPineLayer(layer) ? (scriptNote(layer) ?? '') : pendingNote(layer.ref)
+  if (!def) return layer.ref === SCRIPT_REF || isPineLayer(layer) ? (scriptNote(layer) ?? '') : pendingNote()
   // 表格行的先后在图上拖行名改，参数窗里不出现。
   return studyInputList(chartLabel, def).flatMap((input): LayerInput[] => {
     if (input.type === 'order') return []
