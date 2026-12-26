@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "When a strategy finds a position of unknown origin, the run center's attention list now shows every leg (instrument, direction, quantity, average price, account, and whether it is paper or live), with two choices: hand it to the strategy (after a confirmation that the strategy may then close it), or mark it as yours so the strategy leaves it alone. Your answer carries the positions exactly as you saw them. Nothing is sent if they changed since; if the engine refuses (for example because the quantity on the exchange differs, including 0), its reason is shown and you have to look at the positions again before answering."
+time: 2026-12-26T03:00:00Z

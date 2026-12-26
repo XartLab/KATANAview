@@ -194,6 +194,25 @@ describe('引擎桥的客户端', () => {
     expect(illegal).toMatchObject({ ok: false, message: expect.stringContaining('stopped') })
   })
 
+  it('认领仓位：positions 原样发给引擎，引擎拒了原话带回、状态不变', async () => {
+    const views = await setup()
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.snapshot !== null && views.at(-1)?.link === 'connected')
+    const positions = [{ instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-0.50' }]
+    const sent = [{ instrument_id: 'BTC-USDT-SWAP.OKX', quantity: '-0.50' }]
+    for (const command of ['adopt_position', 'leave_position'] as const) {
+      await expect(bridge!.claim(command, 'trend-btc', positions)).resolves.toEqual({
+        ok: false,
+        message: '实例 trend-btc 没有待认领的仓位',
+      })
+    }
+    expect(fake.commands).toEqual([
+      { type: 'instance.adopt_position', id: 'trend-btc', positions: sent },
+      { type: 'instance.leave_position', id: 'trend-btc', positions: sent },
+    ])
+    expect(views.at(-1)?.snapshot?.instances[0]?.state).toBe('running')
+  })
+
   it('实例指令：桥不回执就超时，桥不在就直接失败', async () => {
     const views = await setup(200)
     await until(() => views.at(-1)?.link === 'connected')

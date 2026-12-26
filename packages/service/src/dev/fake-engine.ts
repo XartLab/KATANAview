@@ -7,7 +7,7 @@
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { checkParams, parseParamsSchema } from '@katanaview/market/wire/engine-params'
-import { type EngineInstanceCommand, type EngineInstanceState } from '@katanaview/market/wire/engine'
+import { plainDecimal, type EngineInstanceCommand, type EngineInstanceState } from '@katanaview/market/wire/engine'
 
 type Frame = Record<string, unknown>
 
@@ -88,6 +88,7 @@ export type FakeInstance = {
   symbols: string[]
   params: Record<string, unknown>
   state: EngineInstanceState
+  unclaimed?: { instrument_id: string; quantity: string; avg_price: string; account?: string; live?: boolean }[]
 }
 
 /** 默认两个实例：一个运行中、一个暂停着（暂停的能直接测改参数）。 */
@@ -285,7 +286,6 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       action,
       source: 'panel',
       instance: id,
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 照抄 k-atana bridge.py 记的原文，不是界面文案
       reason: (typeof reason === 'string' ? reason.trim() : '') || `panel ${action} (未填)`,
       ...extra,
     })
@@ -319,6 +319,24 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     const instance = fake.instances.find((item) => item.id === id)
     if (!instance) return { ok: false, message: `unknown instance "${id}"` }
     const name = String(command.type).slice('instance.'.length)
+    if (name === 'adopt_position' || name === 'leave_position') {
+      // 照 k-atana own_position.answer_position：带来的要和场上待认领的逐条一致。
+      const current = instance.unclaimed ?? []
+      if (!current.length) return { ok: false, message: `实例 ${id} 没有待认领的仓位` }
+      if (!['running', 'paused', 'entries_stopped'].includes(instance.state))
+        return { ok: false, message: `cannot ${name} instance "${id}" while it is ${instance.state}` }
+      const listed = (items: readonly { instrument_id: string; quantity: string }[]) =>
+        items
+          .map((item) => `${item.instrument_id} ${plainDecimal(item.quantity)}`)
+          .sort()
+          .join(', ') || '无'
+      const shown = listed((command.positions ?? []) as { instrument_id: string; quantity: string }[])
+      if (shown !== listed(current))
+        return { ok: false, message: `仓位已从 ${shown} 变成 ${listed(current)}, 请重新确认` }
+      delete instance.unclaimed
+      record(command.type as string, id, undefined)
+      return { ok: true }
+    }
     if (name === 'set_params') {
       if (instance.state !== 'paused')
         return { ok: false, message: `instance "${id}" is ${instance.state}, not paused` }
@@ -426,7 +444,6 @@ export async function startFakeEngine(): Promise<FakeEngine> {
           recorded_at: new Date().toISOString(),
           action: 'stop',
           source: 'panel',
-          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 照抄 k-atana bridge.py 记的原文，不是界面文案
           reason: reason || 'panel stop (未填)',
           // 照 k-atana bridge.py（#965）：回执 ok 记 requested，不 ok 记 failed；不回执（silent）也算没停成。
           outcome: fake.ack.mode === 'ok' ? 'requested' : 'failed',
