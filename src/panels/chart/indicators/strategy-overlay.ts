@@ -156,20 +156,17 @@ export function strategyTradeSelection(
   return { ...current, selected: index < 0 ? null : index }
 }
 
-/** 回放走到的最后一根：开盘时刻，和走到这时的现价、最高、最低。 */
-export type ReplayEdge = { time: number; price: number; high: number; low: number }
+/**
+ * 回放走到哪儿：time 以前（含）的柱都走完了，成交算数；price 是现价。
+ * 回测只按柱记成交，不知道是柱里的哪一刻，所以还在走的那根一笔都不算，等它走完。
+ */
+export type ReplayEdge = { time: number; price: number }
 
-/** 这笔到这时平了没有。最后一根可能还在走：盘中的止损止盈看价格碰到没有，按收盘平的等这根走完。 */
-function exited({ side, exitTime, exitPrice, exitReason, exitTrigger }: BacktestTrade, edge: ReplayEdge): boolean {
-  if (exitTime === null || exitPrice === null || exitTime > edge.time) return false
-  // 按信号平的在开盘成交，这根一开就平了。
-  if (exitTime < edge.time || exitReason === 'signal') return true
-  if (exitReason === 'max-hold' || exitReason === 'ruined') return false
-  if (exitReason && exitTrigger != null)
-    return (exitReason === 'stop-loss') === (side === 'long') ? edge.low <= exitTrigger : edge.high >= exitTrigger
-  // Pine 不写原因。
-  return edge.low <= exitPrice && exitPrice <= edge.high
-}
+/** last 是图上最后一根的开盘时刻，openNow 是回放此刻所在那根的开盘时刻：两者相同就是最后一根还在走。 */
+export const settledUntil = (last: number, openNow: number) => (openNow > last ? last : last - 1)
+
+const exited = ({ exitTime, exitPrice }: BacktestTrade, edge: ReplayEdge) =>
+  exitTime !== null && exitPrice !== null && exitTime <= edge.time
 
 /**
  * 走到 edge 这一刻时每笔交易的样子：还没平的没有平仓价，数量、均价按这时已有的成交，盈亏是当时的浮动盈亏，
@@ -188,9 +185,7 @@ export function tradesUntil(
     return found
   }
   for (const { time, trade, role, qty, price, commission } of fills) {
-    // 平仓那根还没走到平仓价，那笔成交也不算。
-    if (time > edge.time || (role === 'exit' && time === trades[trade]?.exitTime && !exited(trades[trade], edge)))
-      continue
+    if (time > edge.time) continue
     const sum = leg(trade)
     sum.paid += commission
     if (role === 'entry') {
@@ -204,7 +199,7 @@ export function tradesUntil(
   if (funding?.kind === 'ok')
     for (const { bar, trade, amount } of funding.charges) if (times[bar]! <= edge.time) leg(trade).paid -= amount
   return trades.map((trade, index) => {
-    // 还没开的画的时候会跳过。
+    // 还没开的原样留着占住序号，画的时候按 edge 跳过。
     if (trade.entryTime > edge.time || exited(trade, edge)) return trade
     const { bought, cost, sold, got, paid } = leg(index)
     const pnl = (trade.side === 'long' ? 1 : -1) * (got + (bought - sold) * edge.price - cost) - paid

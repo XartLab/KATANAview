@@ -58,6 +58,8 @@ export function drawHoldingStrip(
   trades: readonly StripTrade[],
   selected: number | null,
   pick: (index: number) => void,
+  /** 回放时只画这一刻以前开的仓。 */
+  until = Number.POSITIVE_INFINITY,
 ): () => void {
   let host: PrimitiveHost | null = null
   let hovered: string | null = null
@@ -89,6 +91,7 @@ export function drawHoldingStrip(
       ctx.fillStyle = colors.grid
       ctx.fillRect(0, align((top + bottom) / 2), width, pixel)
       for (const [index, trade] of trades.entries()) {
+        if (trade.entryTime > until) continue
         // 账户逐笔没有柱号，和原生成交标记一样，最新柱开盘之后的成交也落在这根柱上。
         if (trade.entryBar >= 0 && trade.entryTime > bars[bars.length - 1].time) continue
         if (trade.exitTime !== null && trade.exitTime < bars[0].time) continue

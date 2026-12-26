@@ -11,6 +11,7 @@ import {
   showStrategyMarkers,
   strategyTradeLinks,
   strategyTradeSelection,
+  settledUntil,
   tradesUntil,
 } from './strategy-overlay'
 
@@ -233,7 +234,7 @@ describe('回放时图只走到一半', () => {
         ],
       },
     }
-    const bar = (time: number, price: number, low = price, high = price) => ({ time, price, low, high })
+    const bar = (time: number, price: number) => ({ time, price })
     const at = (time: number, price: number) => tradesUntil(done, [1, 2, 3, 4], bar(time, price))
     // 2 × (103 − 100) − 进场手续费 0.2 − 走到这时付过的资金费 0.1。
     expect(at(2, 103)[0]).toMatchObject({ open: true, exitTime: null, exitPrice: null, exitBar: null })
@@ -241,18 +242,10 @@ describe('回放时图只走到一半', () => {
     expect(at(4, 120)).toEqual([long])
     const short = tradesUntil({ ...done, trades: [{ ...long, side: 'short' }] }, [1, 2, 3, 4], bar(2, 103))
     expect(short[0]!.pnl).toBeCloseTo(-6.3)
-    // 最后一根还在走：止损价没碰到之前不算平了；按收盘平的等这根走完。
-    const stopped = (exitReason: 'stop-loss' | 'max-hold' | 'signal') => ({
-      ...done,
-      trades: [{ ...long, exitPrice: 95, exitReason, exitTrigger: exitReason === 'stop-loss' ? 95 : null }],
-    })
-    const open = (reason: Parameters<typeof stopped>[0], low: number, time = 4) =>
-      tradesUntil(stopped(reason), [1, 2, 3, 4, 5], bar(time, 100, low, 100))[0]!.open
-    expect(open('stop-loss', 100)).toBe(true)
-    expect(open('stop-loss', 94)).toBe(false)
-    expect(open('max-hold', 94)).toBe(true)
-    expect(open('max-hold', 100, 5)).toBe(false)
-    expect(open('signal', 100)).toBe(false)
+    // 最后一根还在走（回放此刻还在这根里）：这根里的平仓、分批成交都不算，走完才算。
+    const run = (openNow: number) => tradesUntil(done, [1, 2, 3, 4], bar(settledUntil(4, openNow), 120))[0]!
+    expect(run(4)).toMatchObject({ open: true, exitTime: null, exitPrice: null })
+    expect(run(5)).toEqual(long)
     // 后面才加的仓不算进来：数量、均价都是当时的。
     const added = {
       ...done,
