@@ -36,6 +36,7 @@ msgid "- 这段字是一段一段写出来的；"
 msgstr "- This text is written out in pieces;"
 
 #: src/analysis/tools.ts
+#: src/shell/agents/handover-model.ts
 #: src/workspace/proposals.ts
 msgid "，"
 msgstr ", "
@@ -189,6 +190,16 @@ msgstr "{0, plural, one {# contract} other {# contracts}}"
 #: src/shell/agents/AgentRow.tsx
 msgid "{0, plural, other {# 个工作区}}"
 msgstr "{0, plural, one {# workspace} other {# workspaces}}"
+
+#. placeholder {0}: abnormal.length
+#: src/shell/agents/handover-model.ts
+msgid "{0, plural, other {# 个异常停止}}"
+msgstr "{0, plural, one {# stopped abnormally} other {# stopped abnormally}}"
+
+#. placeholder {0}: waiting.length
+#: src/shell/agents/handover-model.ts
+msgid "{0, plural, other {# 个有仓位等你认领}}"
+msgstr "{0, plural, one {# has positions waiting for you to claim} other {# have positions waiting for you to claim}}"
 
 #. placeholder {0}: counts.off
 #: src/connections/connect/connection-summary.ts
@@ -1813,14 +1824,9 @@ msgstr "{refs} has no last price yet, so the margin this order needs cannot be c
 msgid "{rpm} · {0} 只"
 msgstr "{rpm} · {0}/call"
 
-#. placeholder {0}: abnormal.length
 #: src/shell/agents/handover-model.ts
-msgid "{running, plural, other {# 个在运行}}，{0, plural, other {# 个异常停止}}"
-msgstr "{running, plural, one {# running} other {# running}}, {0, plural, one {# stopped abnormally} other {# stopped abnormally}}"
-
-#: src/shell/agents/handover-model.ts
-msgid "{running, plural, other {# 个在运行}}，没有异常"
-msgstr "{running, plural, one {# running} other {# running}}, none abnormal"
+msgid "{running, plural, other {# 个在运行}}"
+msgstr "{running, plural, one {# running} other {# running}}"
 
 #: src/connections/sources/feed-health.ts
 msgid "{seconds} 秒前"
@@ -14197,8 +14203,12 @@ msgid "按 {0}/6 项算"
 msgstr "Based on {0}/6 factors"
 
 #: src/connections/connect/connection.ts
-msgid "按 engine.toml（自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘）"
-msgstr "As set in engine.toml (the bundled engine defaults to OKX demo; your own k-atana follows its file, which may be real money)"
+msgid "按 engine.toml：自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘。本机模拟撮合：只用公开行情，不用密钥。"
+msgstr "engine.toml: the bundled engine defaults to OKX demo; your own k-atana follows what the file says, which may be live. Local simulated fills: public market data only, no keys."
+
+#: src/connections/connect/connection.ts
+msgid "按 engine.toml（可能是实盘）"
+msgstr "Follow engine.toml (may be live)"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -15983,6 +15993,10 @@ msgstr "months"
 msgid "有 {tooLong, plural, other {# 条译文}}超过 {MAX_OVERRIDE_LENGTH, plural, other {# 个字}}，没存。"
 msgstr "{tooLong, plural, one {# translation} other {# translations}} longer than {MAX_OVERRIDE_LENGTH, plural, one {# character} other {# characters}}; not saved."
 
+#: src/shell/agents/handover-model.ts
+msgid "有仓位等你认领"
+msgstr "Positions waiting for you to claim"
+
 #. placeholder {0}: props.incomplete
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "有几类没取到，下面不全：{0}"
@@ -16557,8 +16571,8 @@ msgid "本机服务重启过，界面手里的凭据已失效"
 msgstr "The local service restarted; the page's credentials have expired"
 
 #: src/connections/connect/connection.ts
-msgid "本机模拟撮合（公开行情，不连账户、不用密钥）"
-msgstr "Local simulated matching (public market data, no account, no keys)"
+msgid "本机模拟撮合（不连账户）"
+msgstr "Local simulated fills (no account)"
 
 #: src/analysis/web-page.ts
 msgid "本机的 http 页面只在开发时能嵌，正式版只收 https"
@@ -18355,6 +18369,10 @@ msgstr "No workspaces."
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closeFailed"
 msgstr "Not closed: {message}"
+
+#: src/shell/agents/handover-model.ts
+msgid "没有异常"
+msgstr "none abnormal"
 
 #: src/analysis/brief/resolve.ts
 msgid "没有引用"
