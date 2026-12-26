@@ -633,28 +633,22 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       {
         id: 'pre',
         name: () => t`盘前`,
-        // 盘前（#3124）：明日连板概率（早报在页签）、题材龙头、隔夜外盘、昨天的板今天赚不赚；下面是今日重要提醒与快讯。
-        // 竞价只在服务 09:15–09:25 开着的日子才有数，放在「打板盈亏」那格的页签里，不占一整格。
+        // 左上今天看什么（题材和它领头的票），右边竞价；下面隔夜外盘、昨天涨停的今天怎样、要提醒的、今天几点有什么。
+        // 竞价只在服务 09:15–09:25 开着的日子才有数，没有的那天这一格先看明日连板概率（BoardTile 的 passed）。
         tiles: [
-          MASTHEAD('pre-masthead'),
-          tile('pre-next', [0, 2, 14, 11], ['cn-next-seal', 'cn-morning-brief'], 'lead'),
-          tile('pre-themes', [14, 2, 14, 11], ['cn-theme-lanes', 'cn-theme-rotation'], 'lead'),
-          tile('pre-overseas', [28, 2, 12, 8], ['cn-overseas', 'cn-us-themes', 'cn-indices']),
+          tile('pre-focus', [0, 0, 25, 11], ['cn-focus-today', 'cn-theme-lanes', 'cn-theme-rotation'], 'lead'),
+          tile('pre-next', [25, 0, 15, 17], ['cn-auction', 'cn-next-seal', 'cn-auction-hold']),
+          tile('pre-overseas', [0, 11, 11, 8], ['cn-overseas', 'cn-us-themes', 'cn-indices', 'cn-fear-greed']),
           tile(
             'pre-prev',
-            [28, 10, 12, 14],
-            ['cn-seal-outcome', 'cn-auction-hold', 'cn-auction', 'cn-limit-pools'],
+            [11, 11, 14, 7],
+            ['cn-prev-today', 'cn-seal-outcome', 'cn-limit-pools', 'cn-market-pulse'],
             undefined,
             POOL('cn.prevLimitUp'),
           ),
-          tile(
-            'pre-notices',
-            [0, 13, 14, 11],
-            ['cn-reminders', 'cn-announcements', 'cn-events'],
-            undefined,
-            EVENTS('today'),
-          ),
-          tile('pre-news', [14, 13, 14, 11], ['cn-news']),
+          tile('pre-news', [0, 19, 11, 5], ['cn-news']),
+          tile('pre-notices', [11, 18, 14, 6], ['cn-reminders', 'cn-announcements']),
+          tile('pre-events', [25, 17, 15, 7], ['cn-events', 'cn-morning-brief'], undefined, EVENTS('today')),
         ],
       },
       {
