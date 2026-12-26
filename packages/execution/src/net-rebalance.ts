@@ -60,15 +60,10 @@ function overlap(...legs: readonly [StrategyFill[], StrategyFill[]]): Map<Strate
   return offset
 }
 
-/**
- * split：只看这根以前的，给样本内用（决策记录 0065）。补进场到了 split 才成交的，在它前面看就是已经平掉的一笔，不并；
- * 交回的权益和交易只有 split 以前的有意义。
- */
 export function netRebalance(
   bars: readonly StrategyBar[],
   result: StrategyResult,
   settings: StrategySettings,
-  split = Number.POSITIVE_INFINITY,
 ): StrategyResult {
   if (settings.ashare) return result
   const { trades } = result
@@ -82,7 +77,6 @@ export function netRebalance(
       before.exitReason === 'signal' &&
       before.exitBar !== null &&
       before.exitBar > at(orderedAt, index) &&
-      !(before.exitBar < split && trade.entryBar >= split) &&
       before.side === trade.side &&
       before.signal === trade.signal &&
       before.exitSignal === trade.signal
@@ -184,7 +178,7 @@ export function netRebalance(
       const held = cuts
         .map(([fill, qty]) => ({ time: fill.settledAt ?? fill.time, qty: fill.side === 'buy' ? -qty : qty }))
         .sort((a, b) => a.time - b.time)
-      const charges = settings.funding ? chargesBetween(bars, settings.funding, group, held) : []
+      const charges = settings.funding ? chargesBetween(bars, settings.funding.rows, group, held) : []
       const was: Refund = refunds.get(id) ?? { price: 0, fee: 0, charges: [] }
       const paid = amountOf(charges) - amountOf(was.charges)
       flows[group] = at(flows, group) + price - was.price

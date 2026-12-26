@@ -289,6 +289,37 @@ describe('样本内不看后面的行情（决策记录 0065）', () => {
     expect(far!.whole.equity[11]).toBeCloseTo(999.7, 9)
   })
 
+  it('长短不一的 K 线：样本外整个晚到，样本内一样', () => {
+    const minutes = [300, 345, 390, 450, 475, 520, 565]
+    const all = { ...settings, initialCapital: 100, qtyValue: 2, funding: funded(16, { 8: 0.1 }) }
+    const [near, far] = [0, 20].map((late) => {
+      const bars = barsOf(minutes.map((_, at) => (at < 3 ? [100, 100] : at === 3 ? [100, 50.05] : [120, 120]))).map(
+        (bar, at) => ({ ...bar, time: (minutes[at]! + (at < 4 ? 0 : late)) * 60_000 }),
+      )
+      return runSplit(bars, [enter(0)], all, 4).inSample
+    })
+    expect(near!.trades).toHaveLength(1)
+    expect(far).toEqual(near)
+  })
+
+  it('历史缺在样本外、调仓跨过切分点：有几期算几期，后面量够不够都一样', () => {
+    const ends = [0, 100].map((volume) => {
+      const bars = barsOf(
+        Array.from({ length: 10 }, () => [100, 100]),
+        DAY,
+      ).map((bar, index) => ({ ...bar, volume: index === 5 ? 1 : index === 6 ? volume : 100 }))
+      const { rows, gap } = funded(240, { 160: 0.1 })
+      const funding = { gap, rows: rows.filter(({ time }) => time !== 152 * HOUR && time <= 200 * HOUR) }
+      const list = [enter(0), close(4), enter(4), close(8)]
+      const { whole, inSample } = runSplit(bars, list, { ...settings, funding }, 6)
+      expect(inSample.funding?.kind).toBe('ok')
+      expect(whole.equity[5]).toBeCloseTo(inSample.equity[5]!, 9)
+      return whole.equity.at(-1)!
+    })
+    expect(ends[0]).toBeCloseTo(999.9, 9)
+    expect(ends[1]).toBeCloseTo(999.9, 9)
+  })
+
   it('平仓在样本内、补进场在样本外：样本内算几笔不看补没补成', () => {
     const closed = [0, 0.5, 1e9].map((after) => {
       const { inSample } = runSplit(at(2, after), intents, settings, 7)
@@ -410,6 +441,25 @@ describe('样本内不看后面的行情：随机的行情、成交量和信号'
       })
       expect(one, `第 ${round} 组`).toEqual(two)
     }
+  })
+})
+
+describe('月线', () => {
+  it('28 天的二月不改三月什么时候结束：三月的资金费算在三月', () => {
+    const bars = barsOf([
+      [100, 100],
+      [100, 100],
+      [100, 50.05],
+      [120, 120],
+    ]).map((bar, month) => ({ ...bar, time: Date.UTC(2025, month, 1) }))
+    const rows = Array.from({ length: 400 }, (_, at) => {
+      const time = Date.UTC(2025, 0, 1) + at * 8 * HOUR
+      return { time, rate: time === Date.UTC(2025, 2, 30) ? 0.1 : 0 }
+    })
+    const funding = { rows, gap: GAP }
+    const result = runBacktest(bars, [enter(0)], { ...settings, initialCapital: 100, qtyValue: 2, funding })
+    expect(result.ruined).toBe(2)
+    expect(result.equity.at(-1)).toBeCloseTo(-0.1, 9)
   })
 })
 

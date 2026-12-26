@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { barEnds } from './funding.ts'
 import { netRebalance } from './net-rebalance.ts'
 import {
   simulateStrategy,
@@ -33,36 +32,33 @@ export function runBacktest(
   intents: readonly StrategyIntentInput[],
   settings: BacktestSettings,
 ): BacktestOutcome {
-  const { outcome } = execute(bars, intents, settings)
+  const outcome = execute(bars, intents, settings)
   if (outcome.funding?.kind !== 'missing') return outcome
-  return { ...execute(bars, intents, withoutFunding(settings)).outcome, funding: outcome.funding }
+  return { ...execute(bars, intents, withoutFunding(settings)), funding: outcome.funding }
 }
 
 const withoutFunding = ({ funding: _funding, ...rest }: BacktestSettings): BacktestSettings => rest
 
-/** R2，资金费有几期算几期。raw 是抵掉同向调仓以前的那份成交。 */
+/** R2，资金费有几期算几期。 */
 function execute(
   bars: readonly StrategyBar[],
   intents: readonly StrategyIntentInput[],
   settings: BacktestSettings,
-): { outcome: BacktestOutcome; raw: StrategyResult } {
+): BacktestOutcome {
   const once = (haltBar?: number) => {
     const all = haltBar === undefined ? settings : { ...settings, haltBar }
     const raw = simulateStrategy(bars, intents, all)
-    return { raw, outcome: settings.netRebalance ? netRebalance(bars, raw, all) : raw }
+    return settings.netRebalance ? netRebalance(bars, raw, all) : raw
   }
   const first = once()
   // 本金的十亿分之一以内算亏光：买卖抵下来会剩一点浮点误差，不能当成还有钱。
-  const ruined = first.outcome.equity.findIndex((value) => value <= settings.initialCapital * 1e-9)
-  if (ruined < 0) return first
-  const { raw, outcome } = once(ruined)
-  return { raw, outcome: { ...outcome, ruined } }
+  const ruined = first.equity.findIndex((value) => value <= settings.initialCapital * 1e-9)
+  return ruined < 0 ? first : { ...once(ruined), ruined }
 }
 
 /**
- * 整段跑一遍，再给出样本内那一份（决策记录 0065），后面的行情一点都不影响它：
- *  - 权益只用到当根的成交，切分点以前两份一样；平仓在切分点前、补进场在后面的那次调仓，样本内算平掉了。
- *  - 资金费历史缺在样本外时，样本内照算，样本外不算；样本内就缺的，两边都不算。两段加起来还是整段。
+ * 样本内拿切分点以前的行情单独跑一遍（决策记录 0065），后面的价、量、时刻都碰不到它。
+ * 资金费历史缺在样本外时，整段有几期算几期，不拿掉样本内已经付的；样本内就缺，整段也不算。这样两段加起来还是整段。
  */
 export function runSplit(
   bars: readonly StrategyBar[],
@@ -70,17 +66,13 @@ export function runSplit(
   settings: BacktestSettings,
   split: number,
 ): { whole: BacktestOutcome; inSample: BacktestOutcome } {
-  const run = (used: BacktestSettings) => {
-    const { outcome: whole, raw } = execute(bars, intents, used)
-    return { whole, inSample: used.netRebalance ? netRebalance(bars, raw, used, split) : whole }
-  }
-  const { funding } = settings
-  const full = run(settings)
-  if (!funding || full.whole.funding?.kind !== 'missing') return full
-  const free = () => run(withoutFunding(settings))
-  if (split < 1 || split >= bars.length) return free()
-  const front = run({ ...settings, funding: { ...funding, until: barEnds(bars.slice(0, split)).at(-1)! - 1 } })
-  return front.inSample.funding?.kind === 'ok' ? front : free()
+  const before = intents.filter((intent) => intent.bar < split)
+  const inSample = runBacktest(bars.slice(0, split), before, settings)
+  const used = inSample.funding?.kind === 'missing' ? withoutFunding(settings) : settings
+  const whole = execute(bars, intents, used)
+  // 切分点后头一根晚到时，中间断开那段的资金费归样本外。
+  const equity = whole.equity.map((value, bar) => (bar === split - 1 ? inSample.equity[bar]! : value))
+  return { whole: { ...whole, equity }, inSample }
 }
 
 export type BreakEven = {
