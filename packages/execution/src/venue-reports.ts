@@ -180,11 +180,15 @@ export type VenueReportsDeps = {
   ledger: Ledger
   /** 网关占下的 adapter:okx 写入口。 */
   write: (request: LedgerAction) => LedgerResult
+  /** 第一次见到的品种会写规格：落盘失败要抛（同 saved），跟这一批一起回滚，不能当成不认识的品种丢掉成交。 */
   ensureSpec: (instrument: string) => InstrumentSpec | null
   transaction: <T>(run: () => T) => T
   now: () => number
   log: Logger
-  /** 写完了（让界面跟上）。 */
+  /**
+   * 写完了（让界面跟上、做入账以后的动作）。changed、updated、siblingsClosed 都在事务提交以后调，不许往外抛：
+   * 账已经入了，动作没做成由网关自己重试，不能连累这一批后面的成交。
+   */
   changed: () => void
   /**
    * 现在调 changed 有没有事要做（要撤残留的止损、要发代管的腿……）。连着写几条回报时靠它断开：有事就先提交、先做，
@@ -244,15 +248,16 @@ function legByPrice(group: readonly Order[], price: string | null): Order | null
   return best?.leg ?? null
 }
 
+/** 落盘失败就抛：所在的事务整个回滚，不留下半批。校验没过的照旧返回结果，由调用方记日志。 */
+export function saved(result: LedgerResult): LedgerResult {
+  if (!result.ok && typeof result.message === 'object' && result.message.id === 'ledger.store.saveFailed')
+    throw new Error(messageText(result.message))
+  return result
+}
+
 export function createVenueReports(deps: VenueReportsDeps) {
   const { ledger, log } = deps
-  /** 落盘失败就抛：这一批整个回滚，不留下委托写进去了、成交没写进去的半批。校验没过的照旧返回结果，由各处记日志。 */
-  const write = (request: LedgerAction): LedgerResult => {
-    const result = deps.write(request)
-    if (!result.ok && typeof result.message === 'object' && result.message.id === 'ledger.store.saveFailed')
-      throw new Error(messageText(result.message))
-    return result
-  }
+  const write = (request: LedgerAction): LedgerResult => saved(deps.write(request))
 
   // 共用一个客户端号的止盈止损（deps.nativeBracket）：触发的是哪一边，每个交易所委托号只认一次，委托回报与成交回报都跟这个结论走，
   // 不逐笔各认各的。sides：交易所说的触发边（OKX 的 actualSide，来自 orders-algo 推送，或服务层查 order-algo 得到的），键是账户 + 算法单的客户端号；
@@ -920,7 +925,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
         for (const [key, side] of remembered.sides) sides.set(key, side)
         legClaims.clear()
         for (const [key, leg] of remembered.legClaims) legClaims.set(key, leg)
-        if (start < soloUntil || list.length === 1) {
+        if (start < soloUntil) {
           failures.push(error)
           index = start + 1
         } else {

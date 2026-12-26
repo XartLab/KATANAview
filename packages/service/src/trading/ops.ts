@@ -184,7 +184,7 @@ export function createTrading(options: TradingOptions): Trading {
     notify()
   }
   const publishReports = () => {
-    if (closed || !reportsUnseen) return
+    if (closed || flushing || !reportsUnseen) return
     const from = performance.now()
     if (from < reportNotifyFrom) {
       reportTimer ??= setTimeout(() => {
@@ -454,33 +454,37 @@ export function createTrading(options: TradingOptions): Trading {
   /** 这一轮事件循环里从什么时候开始写回报的；让出过一轮就清掉。 */
   let sliceFrom: number | null = null
   const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve))
+  /** 写队头的一件：挨着的、同一个账户的增量并成一批，最多 limit 条。 */
+  function writeNext(limit: number) {
+    const job = reportQueue.shift()
+    if (!job) return
+    if ('run' in job) return job.run()
+    const { identity } = job.update
+    const batch = [job.update.data]
+    while (batch.length < limit) {
+      const next = reportQueue[0]
+      if (!next || !('update' in next)) break
+      if (next.update.identity.provider !== identity.provider || next.update.identity.ref !== identity.ref) break
+      batch.push(next.update.data)
+      reportQueue.shift()
+    }
+    const from = performance.now()
+    writeReport((built) => built.reports.updateAll(identity, batch))
+    const each = (performance.now() - from) / batch.length
+    batchLimit = Math.max(1, Math.min(REPORT_BATCH, limit * 2, Math.floor(REPORT_SLICE_MS / Math.max(each, 0.01))))
+  }
   async function drainReports() {
     await ready
-    for (let job = reportQueue.shift(); job; job = reportQueue.shift()) {
+    while (reportQueue.length > 0) {
       if (sliceFrom === null) {
         sliceFrom = performance.now()
         setImmediate(() => (sliceFrom = null))
-      } else if (performance.now() - sliceFrom > REPORT_SLICE_MS) await nextTurn()
-      if ('run' in job) {
-        job.run()
+      } else if (performance.now() - sliceFrom > REPORT_SLICE_MS) {
+        // 让出的工夫里 flushReports 可能已经把队列写完，回来重新看队头
+        await nextTurn()
         continue
       }
-      const { identity } = job.update
-      const batch = [job.update.data]
-      while (batch.length < batchLimit) {
-        const next = reportQueue[0]
-        if (!next || !('update' in next)) break
-        if (next.update.identity.provider !== identity.provider || next.update.identity.ref !== identity.ref) break
-        batch.push(next.update.data)
-        reportQueue.shift()
-      }
-      const from = performance.now()
-      writeReport((built) => built.reports.updateAll(identity, batch))
-      const each = (performance.now() - from) / batch.length
-      batchLimit = Math.max(
-        1,
-        Math.min(REPORT_BATCH, batchLimit * 2, Math.floor(REPORT_SLICE_MS / Math.max(each, 0.01))),
-      )
+      writeNext(batchLimit)
     }
     draining = false
   }
@@ -491,37 +495,73 @@ export function createTrading(options: TradingOptions): Trading {
     draining = true
     void drainReports()
   }
+  /** 启动完成了（ready 已经过了）：之前到的回报还没有网关可写，不能提前写。 */
+  let started = false
+  void ready.then(() => (started = true))
+  let flushing = false
+  /** 账户管理器手里还没交过来的回报，叫它马上交。 */
+  const handOvers = new Set<() => void>()
+  /**
+   * 把已经到了的回报全部写完，不让出主线程。看台账、改单子之前都先走这里：急停、平仓、撤单要照最新的仓位和挂单做，
+   * 不能越过还排着的成交。入口只有四个：request（所有请求）、runWrite（中途等过的请求真正动手前）、引擎下单、关服务。
+   */
+  function flushReports() {
+    if (!started || closed || reporting || flushing) return
+    flushing = true
+    try {
+      for (const handOver of handOvers) handOver()
+      writeQueued()
+    } finally {
+      flushing = false
+    }
+    publishReports()
+  }
+  function writeQueued() {
+    while (started && reportQueue.length > 0) writeNext(REPORT_BATCH)
+  }
   /** 库不可用时丢弃（没有台账就没地方写，状态由 trading.watch 的 storage 说明）。 */
-  function writeReport(run: (built: ExecutionGateway) => void) {
-    if (!gateway || closed || store.status().state !== 'ok') return
+  function writeReport(run: (built: ExecutionGateway) => void): boolean {
+    if (!gateway || closed || store.status().state !== 'ok') return true
+    let done = true
     reporting = true
     try {
       run(gateway)
     } catch (error) {
+      done = false
       log('交易所回报写进台账出错', error)
     } finally {
       reporting = false
     }
     publishReports()
+    return done
   }
-  const later = (run: (built: ExecutionGateway) => void) => enqueue({ run: () => writeReport(run) })
+  /** 整份快照、连接状态：没写进去再写一次（增量由 updateAll 自己重写）。 */
+  const later = (run: (built: ExecutionGateway) => void) =>
+    enqueue({
+      run: () => {
+        if (!writeReport(run)) writeReport(run)
+      },
+    })
+  const unresolvedNow: ExchangeLedgerSink['unresolvedNow'] = (identity, data) => {
+    if (!gateway || closed || store.status().state !== 'ok') return []
+    try {
+      return gateway.reports.unresolvedSides(identity, data)
+    } catch (error) {
+      log('查括号单还缺哪几个触发边时出错', error)
+      return []
+    }
+  }
   const reports: ExchangeLedgerSink = {
     link: (identity, state, hedge) => later((built) => built.reports.link(identity, state, hedge)),
     snapshot: (identity, data) => later((built) => built.reports.snapshot(identity, data)),
     update: (identity, data) => enqueue({ update: { identity, data } }),
     unresolvedSides: (identity, data) =>
-      new Promise((resolve) => {
-        const run = () => {
-          if (!gateway || closed || store.status().state !== 'ok') return resolve([])
-          try {
-            resolve(gateway.reports.unresolvedSides(identity, data))
-          } catch (error) {
-            log('查括号单还缺哪几个触发边时出错', error)
-            resolve([])
-          }
-        }
-        enqueue({ run })
-      }),
+      new Promise((resolve) => enqueue({ run: () => resolve(unresolvedNow(identity, data)) })),
+    unresolvedNow: (identity, data) => {
+      writeQueued()
+      return unresolvedNow(identity, data)
+    },
+    onFlush: (handOver) => void handOvers.add(handOver),
   }
 
   /** 撮合行情断着的模拟盘挂单。 */
@@ -668,6 +708,7 @@ export function createTrading(options: TradingOptions): Trading {
    * 上次只走到「开始」（崩溃了）：不重跑，回「结果未知」。
    */
   function runWrite(op: string, params: Params, run: () => unknown): unknown {
+    flushReports()
     const down = unavailable()
     if (down) return down
     const { cid, ...rest } = params as { cid: string } & Params
@@ -965,6 +1006,8 @@ export function createTrading(options: TradingOptions): Trading {
   async function request(op: TradingRequestOp, rawParams: unknown, call: TradingCall): Promise<unknown> {
     if (!roleAllows(call.role, op)) throw new WireError('forbidden', `${call.role} 角色不能调 ${op}`)
     await ready
+    // 所有请求的入口：新加的操作不用自己记得
+    flushReports()
     if (op === 'order.check') {
       const down = unavailable()
       return down ?? gate().check((rawParams as TradingOpParams<'order.check'>).request)
@@ -1240,6 +1283,7 @@ export function createTrading(options: TradingOptions): Trading {
         reason,
         check,
       })
+      flushReports()
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎或存进台账备注的文字，不进界面
       if (!instance) return refuse('instance', '服务的最近一帧里没有这个实例')
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎或存进台账备注的文字，不进界面
@@ -1320,6 +1364,8 @@ export function createTrading(options: TradingOptions): Trading {
     ...(options.testing ? { corruptKey: (key: string, text: string) => store.kv.setItem(key, text) } : {}),
     close() {
       if (closed) return
+      // 排着的成交先写完再关：交易所只补得回最近 500 笔，丢了就对不上
+      flushReports()
       closed = true
       limitUp?.close()
       stopTick?.()

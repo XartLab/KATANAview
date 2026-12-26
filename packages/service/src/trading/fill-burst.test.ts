@@ -2,7 +2,13 @@
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createLedger, type Account, type Changes, type InstrumentInput, type Order } from '@katanaview/ledger'
-import { createGateway, type ReportedFill, type ReportedOrder, type VenueIncrement } from '@katanaview/execution'
+import {
+  clientOrderIdOf,
+  createGateway,
+  type ReportedFill,
+  type ReportedOrder,
+  type VenueIncrement,
+} from '@katanaview/execution'
 import { createFakeReplayPort } from '@katanaview/execution/testing'
 import type { Venue } from '@katanaview/execution/venues'
 import type { LedgerWatchItem } from '@katanaview/market/wire/trading'
@@ -99,7 +105,7 @@ function mixed(count: number): VenueIncrement[] {
 type Break = (changes: Changes) => boolean
 
 /** 真的 SQLite 库、真的台账和网关；场所是桩，只记下撤了哪些单。 */
-async function boot(broken: Break = () => false) {
+async function boot(broken: Break = () => false, held?: { failInflight: number }) {
   const store = openTradingStore({ path: ':memory:' })
   let counter = 0
   const { commitSync } = store.ledgerPort
@@ -117,13 +123,19 @@ async function boot(broken: Break = () => false) {
   })
   await ledger.ready
   const canceled: string[] = []
+  const submitted: { id: string; type: string; qty: string }[] = []
+  const logs: string[] = []
   const venue = {
     id: 'stub',
     source: 'sim',
     check: () => ({ ok: true }),
     now: () => T0,
     configure: () => {},
-    submit: () => ({ ok: true, pending: true }),
+    ...(held ? { brackets: 'emulate' } : {}),
+    submit: (order: { id: string; type: string; qty: string }) => {
+      submitted.push(order)
+      return { ok: true, pending: true }
+    },
     cancel: (id: string) => {
       canceled.push(id)
       return { ok: true, pending: true }
@@ -145,6 +157,29 @@ async function boot(broken: Break = () => false) {
     riskPollMs: 0,
     venues: [() => venue],
     transaction: (run) => store.transaction(run),
+    log: { info: () => {}, warn: () => {}, error: (_area, message) => logs.push(message) },
+    ...(held
+      ? {
+          inflight: {
+            before: (orders: { id: string; accountId: string; venue: string }[]) => {
+              if (
+                orders.some((order) => order.id !== submitted[0]?.id) &&
+                submitted.length > 0 &&
+                held.failInflight > 0
+              ) {
+                held.failInflight -= 1
+                throw new Error('在途记录写不进去')
+              }
+              store.inflight.begin(
+                orders.map((order) => ({ orderId: order.id, accountId: order.accountId, venue: order.venue })),
+                T0,
+              )
+              store.commitPoint()
+            },
+            after: (ids: string[]) => store.inflight.end(ids),
+          },
+        }
+      : {}),
   })
   gateway.reports.snapshot(IDENTITY, { orders: [], fills: [], positions: [], balances: null, hedge: false, at: T0 })
   const account = (ledger.queryAll({ kind: 'accounts' }) as Account[])[0]!.id
@@ -162,7 +197,7 @@ async function boot(broken: Break = () => false) {
     }).replace(/\bn\d+\b/g, (id) => names.get(id) ?? names.set(id, `#${names.size + 1}`).get(id)!)
     return JSON.parse(text) as unknown
   }
-  return { gateway, ledger, store, account, canceled, content }
+  return { gateway, ledger, store, account, canceled, submitted, logs, content }
 }
 type World = Awaited<ReturnType<typeof boot>>
 const oneByOne = (world: World, list: readonly VenueIncrement[]) => {
@@ -272,6 +307,80 @@ describe('一批成交一起入账', () => {
       }),
     ).toThrow('硬盘写不进去')
     expect(await world.content()).toEqual(before)
+  })
+})
+
+describe('入账和入账以后的动作分开失败', () => {
+  /** 挂一张带代管止损 95 的买单，返回它的客户端号。 */
+  async function withStop(failInflight: number) {
+    const world = await boot(() => false, { failInflight })
+    const placed = world.gateway.place(
+      { account: world.account, instrument: REF, side: 'buy', type: 'limit', qty: '3', price: '100', stopLoss: '95' },
+      'ui',
+    )
+    expect(placed.ok, JSON.stringify(placed)).toBe(true)
+    const entry = world.submitted[0]!.id
+    const part = (index: number) =>
+      step(
+        [
+          order('X', 'buy', String(index), {
+            clientId: clientOrderIdOf(entry),
+            qty: '3',
+            state: index === 3 ? 'filled' : 'partial',
+          }),
+        ],
+        [fill(`F${index}`, 'X', 'buy', { clientId: clientOrderIdOf(entry) })],
+      )
+    const trades = () => (world.ledger.queryAll({ kind: 'trades' }) as { execId: string }[]).map((item) => item.execId)
+    return { ...world, entry, part, trades, stops: () => world.submitted.slice(1) }
+  }
+
+  it('第一笔触发的止损没发成：同一批后面的成交照样入账，下一笔时补发，只发一张', async () => {
+    const world = await withStop(1)
+    world.gateway.reports.updateAll(IDENTITY, [world.part(1), world.part(2)])
+    expect(world.trades()).toEqual(['F1', 'F2'])
+    world.gateway.reports.updateAll(IDENTITY, [world.part(3)])
+    expect(world.trades()).toEqual(['F1', 'F2', 'F3'])
+    expect(world.stops()).toMatchObject([{ type: 'stop' }])
+    expect(world.logs.join()).toContain('没做成')
+  })
+
+  it('一直没有新成交：每秒重试到发出去为止，期间不当成已经发了', async () => {
+    const world = await withStop(4)
+    world.gateway.reports.updateAll(IDENTITY, [world.part(1)])
+    for (let second = 0; second < 3; second += 1) {
+      expect(world.stops()).toEqual([])
+      world.gateway.tick()
+    }
+    world.gateway.tick()
+    expect(world.stops()).toMatchObject([{ type: 'stop', qty: '1' }])
+    world.gateway.tick()
+    expect(world.stops()).toHaveLength(1)
+  })
+
+  it('第一次写品种规格失败：两笔都入账，跟委托的关联也在', async () => {
+    let left = 1
+    const world = await boot((changes) => {
+      if (!changes.instruments?.length || left === 0) return false
+      left -= 1
+      return true
+    })
+    const list = [
+      step([order('A', 'buy', '1')], [fill('F1', 'A', 'buy')]),
+      step([order('B', 'buy', '1')], [fill('F2', 'B', 'buy')]),
+    ]
+    expect(world.gateway.reports.updateAll(IDENTITY, list)).toMatchObject({ ok: true, dropped: 0, fills: 2 })
+    const single = await boot()
+    oneByOne(single, list)
+    expect(left).toBe(0)
+    expect(await world.content()).toEqual(await single.content())
+  })
+
+  it('只有一条、第一次没写进去：重写一次就在了', async () => {
+    let left = 1
+    const world = await boot((changes) => Boolean(changes.trades?.length) && (left -= 1) >= 0)
+    oneByOne(world, [step([order('A', 'buy', '1')], [fill('F1', 'A', 'buy')])])
+    expect(world.ledger.queryAll({ kind: 'trades' })).toHaveLength(1)
   })
 })
 

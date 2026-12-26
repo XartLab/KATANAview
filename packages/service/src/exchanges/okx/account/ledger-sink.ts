@@ -29,6 +29,13 @@ export type ExchangeLedgerSink = {
    * 排在前面已经交出去的写入之后才答（和它们走同一条队），所以答的是它们写完以后的样子（#2341）。
    */
   unresolvedSides(identity: ExchangeIdentity, data: Pick<VenueIncrement, 'orders' | 'fills'>): Promise<string[]>
+  /** 同 unresolvedSides，马上答：先把已经交出去的写完。onFlush 里用。 */
+  unresolvedNow(identity: ExchangeIdentity, data: Pick<VenueIncrement, 'orders' | 'fills'>): string[]
+  /**
+   * 台账这边要动手（急停、下单、关服务……）之前叫 handOver：手里还排着的回报当场全部交出来，不许等下一轮。
+   * 收到推送就直接交、自己不排队的账户管理器不用登记。
+   */
+  onFlush(handOver: () => void): void
 }
 
 export const identityOf = (uid: string, env: ConnectionEnv): ExchangeIdentity => ({

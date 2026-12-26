@@ -21,6 +21,7 @@ import {
   MARGIN_MODES,
   type Account,
   type InstrumentSpec,
+  type LedgerResult,
   type MarginMode,
   type Money,
   type Intent,
@@ -69,7 +70,7 @@ import {
   type RiskChange,
 } from './classify.ts'
 import { checkAshareOrder } from './ashare-rules.ts'
-import { createVenueReports, type ReportedFill, type VenueReportsDeps } from './venue-reports.ts'
+import { createVenueReports, saved, type ReportedFill, type VenueReportsDeps } from './venue-reports.ts'
 import { clientOrderIdOf } from './client-order-id.ts'
 import { pickArrival } from './arrival.ts'
 import { createReplayVenue } from './replay-venue.ts'
@@ -471,21 +472,25 @@ export function createGateway(deps: GatewayDeps) {
             (account.external?.provider === 'qmt' ? item.provider === 'qmt' : item.provider === undefined),
         )
 
-  function ensureSpec(instrument: string): InstrumentSpec | null {
+  /** result 给了就用它看写的结果（回报入账时落盘失败要抛，跟着整批回滚）。 */
+  function ensureSpec(
+    instrument: string,
+    result: (written: LedgerResult) => LedgerResult = (written) => written,
+  ): InstrumentSpec | null {
     const cached = specCache.get(instrument)
     if (cached) return cached
     let spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
     if (!spec) {
       const input = deps.specFor(instrument)
       if (!input) return null
-      if (!write({ type: 'instrument.upsert', spec: input }).ok) return null
+      if (!result(write({ type: 'instrument.upsert', spec: input })).ok) return null
       spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
     } else if (spec.dustBelow === undefined) {
       // 老库里存的规格没有 dustBelow（#1702 之前写的）：目录里有就补上，零头才认得出来
       const input = deps.specFor(instrument)
       if (
         input?.dustBelow !== undefined &&
-        write({ type: 'instrument.upsert', spec: { ...spec, dustBelow: input.dustBelow } }).ok
+        result(write({ type: 'instrument.upsert', spec: { ...spec, dustBelow: input.dustBelow } })).ok
       )
         spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
     }
@@ -497,7 +502,7 @@ export function createGateway(deps: GatewayDeps) {
   const reportsDeps = (adapter: string): VenueReportsDeps => ({
     ledger,
     write: ledger.claimAdapter(adapter),
-    ensureSpec,
+    ensureSpec: (instrument) => ensureSpec(instrument, saved),
     transaction: (run) => {
       try {
         return transaction(run)
@@ -510,31 +515,62 @@ export function createGateway(deps: GatewayDeps) {
     now: () => wallNow(),
     log,
     followUp: (fills, first) => reportFollowUp(fills, first),
-    updated: () => settleReplacements(),
+    updated: () => attempt('replace entry', settleReplacements),
     changed: () => {
-      if (!reportFollowUp()) return bump()
-      // 交易所的回报直接写台账（不经 persist）：网关代管的括号单腿在这里跟上入场单的成交
-      const parents = new Set(
-        ordersOf()
-          .filter((order) => isLiveOrder(order) && isHeldLeg(order) && order.parentId)
-          .map((order) => order.parentId!),
-      )
-      for (const id of parents) syncHeldLegs(id)
-      sweepVenueExits()
-      exits.step()
-      bump()
+      if (reportFollowUp()) followUps()
+      attempt('notify', bump)
     },
     // OKX 把括号单的止盈止损挂成同一项算法单（共用一个客户端号，#2332）；QMT 的子单各是各的单
     nativeBracket: adapter === 'okx',
     siblingsClosed: (closed) => {
-      for (const order of closed) {
-        const account = accountOf(order.accountId)
-        const target = account ? venueFor(account) : undefined
-        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-        if (target && target.source !== 'replay') target.cancel(order.id, '对侧成交，随之撤销')
-      }
+      for (const order of closed) siblingsDue.set(order.id, order)
+      cancelSiblings()
     },
   })
+
+  // 入账以后的动作（发代管的止损、撤残留的单、走平仓步骤）跟入账分开失败：哪一步抛错都只影响它自己，记下来，
+  // 下一条回报或下一秒（tick）从台账现在的样子重做，一直到做成。止损没发出去不能没人管。
+  let followUpsDue = false
+  const failedSteps = new Set<string>()
+  const siblingsDue = new Map<string, Order>()
+  function attempt(what: string, run: () => void): boolean {
+    try {
+      run()
+      if (failedSteps.delete(what)) log.info('execution', `${what} 重试做成了`)
+      return true
+    } catch (error) {
+      followUpsDue = true
+      // 每秒重试一次，同一步只在头一次报
+      if (!failedSteps.has(what)) log.error('execution', `${what} 没做成，每秒重试到做成为止：${String(error)}`)
+      failedSteps.add(what)
+      return false
+    }
+  }
+  function followUps() {
+    followUpsDue = false
+    // 交易所的回报直接写台账（不经 persist）：网关代管的括号单腿在这里跟上入场单的成交
+    const parents = new Set(
+      ordersOf()
+        .filter((order) => isLiveOrder(order) && isHeldLeg(order) && order.parentId)
+        .map((order) => order.parentId!),
+    )
+    for (const id of parents) attempt(`exit legs of ${id}`, () => syncHeldLegs(id))
+    sweepVenueExits()
+    attempt('close or reverse', exits.step)
+    cancelSiblings()
+  }
+  /** 一对止盈止损里一边成交，让场所去撤交易所那边的另一边；没做成的留着再撤。 */
+  function cancelSiblings() {
+    for (const order of siblingsDue.values()) {
+      const account = accountOf(order.accountId)
+      const target = account ? venueFor(account) : undefined
+      const done = attempt(`cancel ${order.id}`, () => {
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+        if (target && target.source !== 'replay') target.cancel(order.id, '对侧成交，随之撤销')
+      })
+      if (done) siblingsDue.delete(order.id)
+    }
+  }
 
   // A 股 QMT 的回报占自己的写入口 adapter:qmt（#1697），记录的来源不会错标成 okx；两份回报按账户身份的 provider 分发
   const okxReports = createVenueReports(reportsDeps('okx'))
@@ -1582,6 +1618,9 @@ export function createGateway(deps: GatewayDeps) {
     syncing.add(entryId)
     try {
       syncHeldLegsNow(entryId)
+    } catch (error) {
+      followUpsDue = true
+      throw error
     } finally {
       syncing.delete(entryId)
     }
@@ -1613,29 +1652,38 @@ export function createGateway(deps: GatewayDeps) {
     const qty = canon(filled)
     for (const leg of live) {
       if (leg.exchangeOrderId?.startsWith(HELD_PREFIX)) {
-        write({
-          type: 'order.update',
-          updates: [{ id: leg.id, patch: { qty, exchangeOrderId: `${EMUL_PREFIX}${entry.id}` } }],
+        // 记成「发出去了」和在途记录一起落盘：哪个写不进去都退回还没发，下次重发；台账没记上就不发，免得发两张
+        transaction(() => {
+          const marked = write({
+            type: 'order.update',
+            updates: [{ id: leg.id, patch: { qty, exchangeOrderId: `${EMUL_PREFIX}${entry.id}` } }],
+          })
+          if (!marked.ok) throw new Error(messageText(marked.message))
+          deps.inflight?.before([{ id: leg.id, accountId: account.id, venue: target.id }])
         })
-        deps.inflight?.before([{ id: leg.id, accountId: account.id, venue: target.id }])
-        const sent = target.submit(
-          {
-            id: leg.id,
-            accountId: account.id,
-            instrument: leg.instrument,
-            side: leg.side,
-            type: leg.type,
-            qty,
-            price: leg.price,
-            stopPrice: leg.stopPrice,
-            ...(leg.triggerPxType ? { triggerPxType: leg.triggerPxType } : {}),
-            parentId: null,
-            link: null,
-            reduceOnly: true,
-            ...legPosSide(account, entry),
-          },
-          account,
-        )
+        const request = {
+          id: leg.id,
+          accountId: account.id,
+          instrument: leg.instrument,
+          side: leg.side,
+          type: leg.type,
+          qty,
+          price: leg.price,
+          stopPrice: leg.stopPrice,
+          ...(leg.triggerPxType ? { triggerPxType: leg.triggerPxType } : {}),
+          parentId: null,
+          link: null,
+          reduceOnly: true,
+          ...legPosSide(account, entry),
+        }
+        let sent: ReturnType<Venue['submit']>
+        try {
+          sent = target.submit(request, account)
+        } catch (error) {
+          // 不知道发没发出去：标待核实（场所去查，界面上看得到），不重发
+          deps.inflight?.unverified?.([leg.id])
+          throw error
+        }
         if (!sent.ok || !sent.pending) deps.inflight?.after([leg.id])
         if (!sent.ok)
           write({
@@ -1836,7 +1884,7 @@ export function createGateway(deps: GatewayDeps) {
   const reportRooms = new Map<string, Dec>()
   function reportFollowUp(fills: readonly ReportedFill[] = [], first = true): boolean {
     if (first) reportRooms.clear()
-    if (closing.size > 0 || sweeping.size > 0 || replacing.size > 0 || exits.active()) return true
+    if (followUpsDue || closing.size > 0 || sweeping.size > 0 || replacing.size > 0 || exits.active()) return true
     for (const account of (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(remote)) {
       const seen = new Set<string>()
       for (const order of ledger.ordersView(account.id)) {
@@ -1876,7 +1924,8 @@ export function createGateway(deps: GatewayDeps) {
       )
       for (const key of closing.keys())
         if (splitPair(key, '|')[0] === account.id) instruments.add(splitPair(key, '|')[1])
-      for (const instrument of instruments) sweepClosedExits(account.id, instrument)
+      for (const instrument of instruments)
+        attempt(`leftover exits of ${account.id} ${instrument}`, () => sweepClosedExits(account.id, instrument))
     }
   }
 
@@ -5031,12 +5080,15 @@ export function createGateway(deps: GatewayDeps) {
         triggerPxTypes: [...(item.triggerPxTypes ?? ['last'])],
         ...(item.brackets === 'none' ? { brackets: false as const } : {}),
       })),
-    /** 每秒一次（服务的时钟驱动）：风控评估、待确认订单过期。 */
+    /** 每秒一次（服务的时钟驱动）：风控评估、待确认订单过期、重做入账后没做成的动作。 */
     tick() {
       transaction(() => {
         guard.syncAll()
         sweepPending()
       })
+      if (!followUpsDue) return
+      followUps()
+      attempt('notify', bump)
     },
     /** 待确认订单过期的清理（服务在读队列之前调）。 */
     sweepPending,

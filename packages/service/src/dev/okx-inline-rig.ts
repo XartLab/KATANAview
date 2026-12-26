@@ -1,0 +1,319 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 不走网络的假 OKX（同一个进程里、推送是同步的）：真的账户管理器 + 真的交易模块 + SQLite 文件。
+// 测「回报排队时又来了急停、平仓、关服务」这种要卡准先后的事用；签名、断线重连这些用 fake-okx.ts。
+import type { Account, Order, Trade } from '@katanaview/ledger'
+import type { InstrumentInput } from '@katanaview/ledger'
+import type { Venue } from '@katanaview/execution/venues'
+import type { LedgerWatchItem } from '@katanaview/market/wire/trading'
+import { vaultNameOf } from '../exchanges/okx/account/credentials.ts'
+import { createOkxAccountManager } from '../exchanges/okx/account/manager.ts'
+
+import type { OkxFillRaw, OkxOrderRaw, OkxPrivatePush } from '../exchanges/okx/account/types.ts'
+import type { OkxMeta } from '../exchanges/okx/mapping.ts'
+import { createScope } from '../sources.ts'
+import { createTrading } from '../trading/ops.ts'
+import { FAKE_CREDENTIALS } from './fake-okx-account.ts'
+import { createManualClock } from './manual-clock.ts'
+import { createMemoryVault } from './memory-vault.ts'
+
+export const INLINE_REF = 'BTCUSDT-PERP.OKX'
+export const INLINE_T0 = Date.UTC(2026, 11, 26, 2)
+const INST = 'BTC-USDT-SWAP'
+const SPEC: InstrumentInput = {
+  ref: INLINE_REF,
+  kind: 'linear',
+  base: 'BTC',
+  quote: 'USDT',
+  tickSize: '0.1',
+  contractSize: '1',
+  qtyStep: '0',
+}
+const META: OkxMeta = {
+  instId: INST,
+  ref: INLINE_REF,
+  product: 'perp',
+  base: 'BTC',
+  quote: 'USDT',
+  ctVal: 1,
+  inverse: false,
+}
+
+/** 交易所一侧：挂单、成交、持仓都在内存里，服务关了重开它还在。clientOrderIdOf 是 execution 包的那个（dev 里不直接引它）。 */
+export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
+  const orders = new Map<string, OkxOrderRaw & { reduceOnly?: boolean }>()
+  const fills: OkxFillRaw[] = []
+  let position = 0
+  let ids = 0
+  /** 每动一次往后走一毫秒，时间不重复。 */
+  let time = INLINE_T0
+  let price = 100
+  let listener: ((push: OkxPrivatePush) => void) | null = null
+  /** 接下来几次读品种目录失败。 */
+  let directoryDown = 0
+  let directoryReads = 0
+  const push = (order: OkxOrderRaw) => listener?.({ kind: 'orders', data: [{ ...order }] })
+  const live = (order: OkxOrderRaw) => order.state === 'live' || order.state === 'partially_filled'
+  const place = (side: 'buy' | 'sell', input: Partial<OkxOrderRaw> & { reduceOnly?: boolean } = {}) => {
+    const at = String((time += 1))
+    const order = {
+      ordId: `E${(ids += 1)}`,
+      clOrdId: '',
+      instId: INST,
+      side,
+      ordType: 'limit',
+      state: 'live',
+      px: '90',
+      sz: '1',
+      accFillSz: '0',
+      avgPx: '',
+      tag: '',
+      cTime: at,
+      uTime: at,
+      ...input,
+    }
+    orders.set(order.ordId, order)
+    push(order)
+    return order.ordId
+  }
+  const okx = {
+    place,
+    /** 成交 size 张，每笔价格轮着变。 */
+    fill(ordId: string, size = 1) {
+      const order = orders.get(ordId)!
+      const at = String((time += 1))
+      price = 100 + ((price - 99) % 7)
+      const done = Number(order.accFillSz) + size
+      const avg = (Number(order.avgPx || 0) * Number(order.accFillSz) + price * size) / done
+      Object.assign(order, {
+        accFillSz: String(done),
+        avgPx: String(avg),
+        state: done >= Number(order.sz) ? 'filled' : 'partially_filled',
+        uTime: at,
+      })
+      position += order.side === 'buy' ? size : -size
+      const fill = { tradeId: `T${fills.length + 1}`, fillPx: String(price), fillSz: String(size), execType: 'T' }
+      fills.push({
+        ...fill,
+        instId: INST,
+        ordId,
+        clOrdId: order.clOrdId,
+        billId: String(fills.length + 1),
+        tag: order.tag,
+        side: order.side,
+        feeCcy: 'USDT',
+        fee: '-0.05',
+        ts: at,
+      })
+      push({ ...order, ...fill, fillTime: at, fillFee: '-0.05', fillFeeCcy: 'USDT' })
+    },
+    cancel(ordId: string) {
+      const order = orders.get(ordId)
+      if (!order || !live(order)) return
+      Object.assign(order, { state: 'canceled', uTime: String((time += 1)) })
+      push(order)
+    },
+    trade(side: 'buy' | 'sell', size = 1) {
+      okx.fill(place(side, { sz: String(size) }), size)
+    },
+    balance(total: number) {
+      listener?.({
+        kind: 'balance',
+        data: [{ totalEq: String(total), uTime: String((time += 1)), details: [] }],
+      })
+    },
+    resting: () => [...orders.values()].filter(live),
+    /** 还挂着、会开仓加仓的单。 */
+    opening: () => [...orders.values()].filter((order) => live(order) && !order.reduceOnly),
+    position: () => position,
+    fills: () => fills.length,
+    failDirectory(times: number) {
+      directoryDown = times
+    },
+    directoryReads: () => directoryReads,
+  }
+  const rest = {
+    config: async () => [{ uid: '1', acctLv: '2', posMode: 'net_mode', perm: 'read_only,trade' }],
+    balance: async () => [{ totalEq: '1000', uTime: String(time), details: [] }],
+    positions: async () =>
+      position === 0
+        ? []
+        : [
+            {
+              posId: 'P1',
+              instId: INST,
+              instType: 'SWAP',
+              posSide: 'net',
+              pos: String(position),
+              avgPx: '100',
+              markPx: '100',
+              upl: '0',
+              liqPx: '',
+              lever: '1',
+              mgnMode: 'cross',
+              uTime: String(time),
+            },
+          ],
+    pendingOrders: async () => okx.resting().map((order) => ({ ...order })),
+    recentOrders: async (type: 'SPOT' | 'SWAP') =>
+      type === 'SPOT' ? [] : [...orders.values()].filter((order) => !live(order)).map((order) => ({ ...order })),
+    fills: async ({ after, limit }: { after?: string; limit: number }) =>
+      fills
+        .filter((fill) => after === undefined || Number(fill.billId) < Number(after))
+        .toReversed()
+        .slice(0, limit),
+  }
+  const venue = {
+    id: 'inline',
+    source: 'sim',
+    check: () => ({ ok: true }),
+    now: () => time,
+    configure: () => {},
+    submit(order: {
+      id: string
+      side: 'buy' | 'sell'
+      type: string
+      qty: string
+      price: string
+      reduceOnly?: boolean
+    }) {
+      const market = order.type === 'market'
+      const id = place(order.side, {
+        clOrdId: clientOrderIdOf(order.id),
+        ordType: market ? 'market' : 'limit',
+        px: order.price ?? '',
+        sz: order.qty,
+        reduceOnly: order.reduceOnly === true || market,
+      })
+      if (market) okx.fill(id, Number(order.qty))
+      return { ok: true, pending: true }
+    },
+    cancel(id: string) {
+      const known = [...orders.values()].find((order) => order.clOrdId === clientOrderIdOf(id))
+      okx.cancel(known?.ordId ?? venue.external(id))
+      return { ok: true, pending: true }
+    },
+    /** 台账委托号 → 交易所委托号（在别处下的单）；台账开着时由 start 填上。 */
+    external: (_id: string): string => '',
+    restore: () => ({ ok: true }),
+    knows: () => true,
+    lastTime: () => time,
+    watch: () => {},
+    lastPrice: () => '100',
+    dispose: () => {},
+    onUpdate: () => () => {},
+  }
+
+  /** 起一次服务；connected 等第一份快照进台账。 */
+  async function start(path: string) {
+    const clock = createManualClock(INLINE_T0)
+    const logs: string[] = []
+    const scope = createScope([], clock, (made) =>
+      createTrading({
+        scope: made,
+        path,
+        replayVenues: [],
+        venues: [() => venue as unknown as Venue],
+        log: (message, error) =>
+          logs.push(
+            error === undefined
+              ? message
+              : `${message} ${error instanceof Error ? error.message : JSON.stringify(error)}`,
+          ),
+      }),
+    )
+    const trading = scope.trading!
+    trading.addSpecs([SPEC])
+    await trading.ready
+    const records = {
+      accounts: new Map<string, Account>(),
+      orders: new Map<string, Order>(),
+      trades: new Map<string, Trade>(),
+    }
+    venue.external = (id) => records.orders.get(id)?.exchangeOrderId ?? ''
+    let watchCost = 0
+    const call = { role: 'ui' as const, signal: new AbortController().signal, fail: () => {} }
+    trading.host.stream('ledger.watch', {}, {
+      ...call,
+      data: (body: unknown) => {
+        for (const item of body as LedgerWatchItem[]) {
+          if (item.type !== 'record') continue
+          const map = (records as Record<string, Map<string, unknown>>)[item.kind]
+          map?.set((item.record as { id: string }).id, item.record)
+        }
+        const from = performance.now()
+        while (performance.now() - from < watchCost);
+      },
+    } as never)
+    const vault = createMemoryVault()
+    vault.write(vaultNameOf('c1'), { provider: 'okx', env: 'demo', credentials: FAKE_CREDENTIALS })
+    let up: ((state: 'up' | 'down') => void) | null = null
+    const manager = createOkxAccountManager({
+      vault,
+      makeRest: () => rest,
+      makeStream: () => ({
+        onLink: (on) => {
+          up = on
+          return () => {}
+        },
+        start: (on) => {
+          listener = on
+          up?.('up')
+        },
+        close: () => {
+          listener = null
+        },
+      }),
+      metas: async () => {
+        directoryReads += 1
+        if (directoryDown > 0) {
+          directoryDown -= 1
+          throw new Error('503')
+        }
+        return new Map([[INLINE_REF, META]])
+      },
+      retryMs: () => 1,
+      now: () => time,
+      log: (message) => logs.push(message),
+    })
+    manager.attachLedger(trading.reports)
+    manager.start()
+    manager.connect('c1')
+    let cids = 0
+    const epoch = `${path}:${time}`
+    return {
+      trading,
+      manager,
+      records,
+      logs,
+      /** 界面每收一次推送就占主线程这么久：让回报排起队来。 */
+      slowWatch: (ms: number) => void (watchCost = ms),
+      /** 台账里这一刻有几笔成交：重新订一次读整份（平时推给界面的会歇着合并，不能拿来数）。只等微任务，不让出主线程。 */
+      booked: () =>
+        new Promise<number>((resolve) => {
+          let count = 0
+          trading.host.stream('ledger.watch', {}, {
+            ...call,
+            data: (body: unknown) => {
+              for (const item of body as LedgerWatchItem[]) {
+                if (item.type === 'record' && item.kind === 'trades') count += 1
+                if (item.type === 'synced') resolve(count)
+              }
+            },
+          } as never)
+        }),
+      link: (state: 'up' | 'down') => up?.(state),
+      request: (op: string, params: Record<string, unknown> = {}) =>
+        trading.host.request(op as never, { cid: `${epoch}:${(cids += 1)}`, ...params }, call) as Promise<{
+          ok: boolean
+          [key: string]: unknown
+        }>,
+      close() {
+        trading.close()
+        manager.close()
+      },
+    }
+  }
+  return { ...okx, start }
+}
+export type InlineOkx = ReturnType<typeof createInlineOkx>
+export type InlineService = Awaited<ReturnType<InlineOkx['start']>>
