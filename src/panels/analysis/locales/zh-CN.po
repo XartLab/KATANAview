@@ -970,6 +970,10 @@ msgstr "明天要验证的（{next}）"
 msgid "显示"
 msgstr "显示"
 
+#: src/panels/analysis/TileInfo.tsx
+msgid "有的数据没有"
+msgstr "有的数据没有"
+
 #: src/panels/analysis/recap-periods-text.ts
 msgid "未到"
 msgstr "未到"

@@ -13,7 +13,7 @@ import {
   orderCheckName,
   scopedTo,
 } from '../run-center-model'
-import { engineKey } from './selection'
+import { engineKey, fillKey, orderKey } from './selection'
 import type { BoardFill, BoardOrder, StrategyInstance } from './types'
 
 // 与 packages/service/src/engines/engine-ledger.ts 一致。镜像的 OKX 和 A 股数量经过合约乘数，
@@ -44,7 +44,9 @@ function indexLedger(ledger: Ledger, account: string, direct: boolean) {
   const orders = new Map<string, Order | null>()
   const fills = new Map<string, Map<string, Trade | null>>()
   for (const order of ledger.queryAll({ kind: 'orders', account }) as Order[]) {
-    const key = direct ? order.id : order.exchangeOrderId
+    const key = direct
+      ? order.id
+      : order.exchangeOrderId && orderKey({ instrumentId: order.instrument, clientOrderId: order.exchangeOrderId })
     if (key && order.accountId === account && order.deletedAt === null) unique(orders, key, order)
   }
   for (const trade of ledger.queryAll({ kind: 'trades', account }) as Trade[]) {
@@ -61,7 +63,7 @@ function indexLedger(ledger: Ledger, account: string, direct: boolean) {
 type LedgerIndex = ReturnType<typeof indexLedger>
 
 function findOrder(index: LedgerIndex | undefined, direct: boolean, row: BoardOrder | BoardFill) {
-  const key = direct ? row.venueOrderId : row.clientOrderId
+  const key = direct ? row.venueOrderId : orderKey(row)
   if (!index || !key) return
   const order = index.orders.get(key)
   if (!order || order.instrument !== row.instrumentId) return
@@ -76,12 +78,12 @@ function findOrder(index: LedgerIndex | undefined, direct: boolean, row: BoardOr
 
 // 引擎只保留最近一段时，桥把分页历史写回台账。只取本实例当前委托的可核对成交。
 function appendHistory(fills: BoardFill[], orders: BoardOrder[], index: LedgerIndex) {
-  const known = new Set(fills.map((fill) => JSON.stringify([fill.instrumentId, fill.clientOrderId, fill.tradeId])))
+  const known = new Set(fills.map(fillKey))
   for (const order of orders) {
     if (!order.ledgerId) continue
     for (const [tradeId, trade] of index.fills.get(order.ledgerId) ?? []) {
       if (!trade || trade.instrument !== order.instrumentId) continue
-      const key = JSON.stringify([trade.instrument, order.clientOrderId, tradeId])
+      const key = fillKey({ instrumentId: trade.instrument, clientOrderId: order.clientOrderId, tradeId })
       if (known.has(key)) continue
       known.add(key)
       const fee = trade.fees.length === 1 && trade.fees[0].kind === 'commission' ? trade.fees[0] : null
@@ -119,7 +121,7 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
   const { accountId } = snapshot.account
   const live = ['okx-live', 'gateway'].includes(snapshot.engine.exec)
   const ref = `engine:${accountId}:${live ? 'live' : 'demo'}`
-  return instanceRows(snapshot).map(({ instance, name }) => {
+  return instanceRows(snapshot).map(({ instance, name, versionDate }) => {
     const { id, account } = instance
     const rows = scopedTo(snapshot, id)
     // ops.ts 的 accountFor 允许账户编号或名称。本机直连不能回退到同名镜像，反之亦然。
@@ -179,6 +181,7 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       engine: engineKey(view),
       catalogId: instance.catalogId,
       catalogVersion: instance.catalogVersion,
+      ...(versionDate ? { versionDate } : {}),
       name,
       account,
       ledgerAccountId: index?.account,

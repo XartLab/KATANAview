@@ -11,6 +11,7 @@ import {
   checkSetParams,
   engineAckSchema,
   engineCatalogFrameSchema,
+  enginePreviewFrameSchema,
   ENGINE_INSTANCE_OPS,
   ENGINE_OPS,
   type EngineHost,
@@ -57,8 +58,22 @@ function setup(role: Role, engine?: EngineHost) {
 
 const noInstance: Pick<
   EngineHost,
-  'instance' | 'setParams' | 'setBudget' | 'confirmBudget' | 'tradeLocked' | 'catalog' | 'create'
+  | 'instance'
+  | 'setParams'
+  | 'setBudget'
+  | 'confirmBudget'
+  | 'tradeLocked'
+  | 'catalog'
+  | 'create'
+  | 'preview'
+  | 'setLimits'
+  | 'confirmLimits'
+  | 'cancelLimits'
 > = {
+  preview: async () => ({ ok: false as const, message: 'no preview' }),
+  setLimits: async () => ({ ok: true }),
+  confirmLimits: async () => ({ ok: true }),
+  cancelLimits: async () => ({ ok: true }),
   setBudget: async () => ({ ok: true, effect: 'applied' }),
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
@@ -394,10 +409,13 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
     expect(parsed.engine.halted).toHaveLength(2000)
   })
 
-  it('实例的 note：有就带上，null 和空串不带', () => {
+  it('实例的 note：超长只截断，整帧照样读得出来；null 和空串不带', () => {
     const at = (note: unknown) =>
       engineSnapshotSchema.parse({ ...INSTANCE_FRAME, instances: [{ ...INSTANCE_FRAME.instances[0], note }] })
         .instances[0]!.note
+    const cut = at('长'.repeat(5000))
+    expect(cut).toHaveLength(2000)
+    expect(cut!.endsWith('…')).toBe(true)
     expect(at('撤单中')).toBe('撤单中')
     expect(at(null)).toBeUndefined()
     expect(at('')).toBeUndefined()
@@ -472,6 +490,10 @@ describe('实例的 op', () => {
       watch: () => () => {},
       stop: async () => ({ ok: true }),
       setParams: async () => ({ ok: true }),
+      preview: async () => ({ ok: false as const, message: 'no preview' }),
+      setLimits: async () => ({ ok: true }),
+      confirmLimits: async () => ({ ok: true }),
+      cancelLimits: async () => ({ ok: true }),
       setBudget: async () => ({ ok: true, effect: 'applied' }),
       confirmBudget: async () => ({ ok: true, effect: 'applied' }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
@@ -528,7 +550,7 @@ describe('实例的 op', () => {
 })
 
 describe('额度的 op（#1479）', () => {
-  const BUDGET = { maxPosition: '1', maxOrderNotional: '1000', drawdownStop: '100' }
+  const BUDGET = { drawdownStop: '100' }
   const ops = ['engine.instance.setBudget', 'engine.instance.confirmBudget'] as const
 
   it('只给 ui：agent 一律 forbidden', () => {
@@ -557,7 +579,7 @@ describe('额度的 op（#1479）', () => {
     open('a', 'engine.instance.setBudget', { id: 'i-1', budget: BUDGET })
     open('b', 'engine.instance.setBudget', { id: 'i-1', budget: { ...BUDGET, extra: '1' } })
     open('c', 'engine.instance.setBudget', { id: 'i-1', budget: { ...BUDGET, drawdownStop: '-1' } })
-    open('d', 'engine.instance.setBudget', { id: 'i-1', budget: { maxPosition: '1' } })
+    open('d', 'engine.instance.setBudget', { id: 'i-1', budget: { drawdownStop: '100', maxPosition: '1' } })
     open('e', 'engine.instance.confirmBudget', { id: 'i-1' })
     open('f', 'engine.instance.confirmBudget', { id: 'i-1', budget: BUDGET })
     await flush()
@@ -784,5 +806,113 @@ describe('挂策略', () => {
     expect(calls).toEqual([base])
     expect(ui.frames.some((frame) => frame.type === 'error' && frame.id === 'd')).toBe(true)
     expect(ui.frames.some((frame) => frame.type === 'data' && frame.id === 'e')).toBe(true)
+  })
+})
+
+describe('实例上限与启动预估的帧', () => {
+  const frame = () => ({
+    ...INSTANCE_FRAME,
+    strategies: [
+      {
+        strategy_id: 'trend-btc',
+        plan_id: null,
+        instrument_id: 'BTC-USDT-SWAP.OKX',
+        side: 'flat',
+        state: 'RUNNING',
+        done: false,
+        entry_price: null,
+        stop_price: null,
+        extreme: null,
+        errors: [],
+        limits: { max_notional: '1E+3', max_position_notional: null },
+        places_stop: false,
+      },
+    ],
+    instances: [
+      {
+        id: 'trend-btc',
+        catalog_id: 'trend_donchian',
+        catalog_version: '1.0.0',
+        account: 'OKX-001',
+        symbols: ['BTC-USDT-SWAP.OKX'],
+        params: {},
+        state: 'needs_setup',
+        fills_today: 0,
+        pnl_today: '0',
+        own_limits: { max_notional: null, max_position_notional: '5E+3' },
+        setup_missing: [
+          {
+            code: 'max_notional_missing',
+            message: '没设单笔额度 max_notional',
+            param: 'max_notional',
+            shortfall: null,
+          },
+        ],
+        limits_pending: {
+          max_position_notional: {
+            value: '8000',
+            confirmable_at: '2026-12-27T00:00:00+00:00',
+            expires_at: '2027-01-03T00:00:00+00:00',
+          },
+        },
+      },
+    ],
+  })
+
+  it('快照：待设置、缺什么、自身与生效上限、没有止损、待确认的放宽', () => {
+    const snapshot = engineSnapshotSchema.parse(frame())
+    expect(snapshot.strategies[0]).toMatchObject({
+      limits: { maxNotional: '1000', maxPositionNotional: null },
+      placesStop: false,
+    })
+    expect(snapshot.instances[0]).toMatchObject({
+      state: 'needs_setup',
+      ownLimits: { maxNotional: null, maxPositionNotional: '5000' },
+      setupMissing: [{ code: 'max_notional_missing', message: '没设单笔额度 max_notional' }],
+      limitsPending: [
+        {
+          field: 'maxPositionNotional',
+          value: '8000',
+          confirmableAt: Date.parse('2026-12-27T00:00:00Z'),
+          expiresAt: Date.parse('2027-01-03T00:00:00Z'),
+        },
+      ],
+    })
+    expect(snapshot.engine).not.toHaveProperty('realMoney')
+  })
+
+  it('引擎给人看的话超长就截断，整帧照样收下', () => {
+    const long = '长'.repeat(5000)
+    const base = frame()
+    const [instance] = base.instances
+    const snapshot = engineSnapshotSchema.parse({
+      ...base,
+      instances: [{ ...instance, note: long, setup_missing: [{ ...instance.setup_missing[0], message: long }] }],
+    })
+    const cut = `${'长'.repeat(1999)}…`
+    expect(snapshot.instances[0]).toMatchObject({ note: cut, setupMissing: [{ message: cut }] })
+    expect(
+      enginePreviewFrameSchema.parse({ v: 2, type: 'preview', ok: false, message: long, reason: long }),
+    ).toMatchObject({ message: cut, preview: { reason: cut } })
+  })
+
+  it('回执认实例上限的三条指令与 loosens；预估 ok=false 只带原因', () => {
+    for (const cmd of ['instance.limits', 'instance.limits.confirm', 'instance.limits.cancel'])
+      expect(engineAckSchema.safeParse({ v: 2, type: 'ack', cmd, id: 'a', ok: true }).success).toBe(true)
+    expect(
+      engineAckSchema.parse({ v: 2, type: 'ack', cmd: 'instance.limits', ok: false, loosens: ['max_notional'] })
+        .loosens,
+    ).toEqual(['max_notional'])
+    expect(
+      enginePreviewFrameSchema.parse({ v: 2, type: 'preview', id: null, ok: false, message: '要给 catalog_id' }),
+    ).toMatchObject({ ok: false, message: '要给 catalog_id', preview: { estimate: null, suggested: null } })
+  })
+
+  it('改上限的 op：至少一项、只认这两项、金额大于 0', () => {
+    const params = ENGINE_OPS['engine.instance.setLimits'].params
+    const base = { id: 'a', confirmed: false }
+    expect(params.safeParse({ ...base, values: { maxNotional: '10' } }).success).toBe(true)
+    for (const values of [{}, { maxNotional: '0' }, { max_daily_loss: '1' }])
+      expect(params.safeParse({ ...base, values }).success).toBe(false)
   })
 })

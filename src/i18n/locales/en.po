@@ -4739,6 +4739,11 @@ msgid "ledger.backup.badTag"
 msgstr "tags has an invalid tag"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdxcli/index.ts
+msgid "service.tdxcli.name"
+msgstr "TDXCLI local market snapshot"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badTif"
 msgstr "tif must be GTC, IOC, FOK or post_only"
@@ -7923,16 +7928,16 @@ msgstr "Last error"
 msgid "最高 {0} 板"
 msgstr "Top {0}B"
 
-#: src/analysis/adapters/LadderReplayView.tsx
-msgid "最高到"
-msgstr "Highest"
-
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "最高板"
 msgstr "Highest board"
+
+#: src/analysis/adapters/LadderReplayView.tsx
+msgid "最高的是"
+msgstr "Highest:"
 
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/connections/sources/dataset-names.ts
@@ -24063,6 +24068,10 @@ msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has
 #: src/shell/settings/backup-texts.ts
 msgid "这个备份来自更新的版本（格式 {version}），请先升级"
 msgstr "This backup is from a newer version (format {version}); update first"
+
+#: src/connections/service/engine.ts
+msgid "这个实例跑的是旧版代码。重启引擎后会用新版。改参数前请先重启。"
+msgstr "This instance runs old strategy code. Restarting the engine picks up the new version. Restart before changing parameters."
 
 #: src/workspace/store.ts
 msgid "这个工作区在另一个窗口里开着"

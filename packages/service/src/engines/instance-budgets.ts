@@ -39,7 +39,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 function budgetOf(value: unknown): InstanceBudget | null {
-  const parsed = instanceBudgetSchema.safeParse(value)
+  // 早先存过的最大仓位、单笔名义上限丢掉（现在归引擎管）；不丢的话整份存档读不出来，回撤线也跟着失效。
+  let kept = value
+  if (isRecord(value)) {
+    const { maxPosition: _position, maxOrderNotional: _order, ...rest } = value
+    kept = rest
+  }
+  const parsed = instanceBudgetSchema.safeParse(kept)
   return parsed.success ? parsed.data : null
 }
 

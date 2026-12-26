@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 安装包自带的引擎（k-atana 的 scripts/release/engine_bundle.py 打出来的目录：python/、k-atana/、uta/、manifest.json）。
 // 「策略引擎」连接里不填 k-atana 文件夹时用它：工作区、引擎状态和默认 engine.toml 放在用户数据目录，安装目录只读。
 import { spawnSync } from 'node:child_process'

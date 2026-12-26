@@ -48,7 +48,8 @@
 - **谁开桥：** 引擎进程自己开本机 WebSocket（只绑 `127.0.0.1`，默认 `ws://127.0.0.1:47710`）。本机服务**去连**，不拉起、不监管引擎：闭源引擎和开源面板不依赖对方的代码，引擎换机器跑也不用改服务。
   上面「由 0020 的服务拉起并监管」的设想没采用。
 - **线协议：** 引擎每 0.5 秒推一帧完整快照（兼作心跳；状态小，不做增量），字段名照 Nautilus 执行回报；唯一能发的指令是停止 `{"type":"stop","reason":"核对持仓"}`，回执写明成没成。`reason` 是人填的停止原因（#708，可不填）：服务去掉首尾空白后才带，空的不带这个键，引擎（k-atana #220）记进它的干预日志，没带的记「panel stop (未填)」。形状与校验在 `packages/market/src/wire/engine.ts`。
-- **服务：** `packages/service/src/engines/nautilus-bridge.ts` 连桥（断了退避重连，帧不对保留上一帧并写原因），对界面开 `engine.watch`（推现状）与 `engine.stop`（参数 `{reason?}`，转发停止、5 秒等回执），只给 ui 角色。地址由环境变量 `KATANA_ENGINE_URL` 给（`off` 关掉），只认本机地址。
+- **服务：** `packages/service/src/engines/nautilus-bridge.ts` 连桥，对界面开 `engine.watch`（推现状）与 `engine.stop`（参数 `{reason?}`，转发停止、5 秒等回执），只给 ui 角色。地址由环境变量 `KATANA_ENGINE_URL` 给（`off` 关掉），只认本机地址。
+  断线退避重连期间保留末帧供诊断。握手成功后，即使地址相同，`snapshot` 与 `receivedAt` 也要等新连接的第一帧有效快照才有值（#3162）。帧格式错误时写明原因，保留本次连接的上一帧。
 - **界面：** 运行中心面板（目录 › 量化 › 运行中心）显示引擎状态、执行端（回放 / 模拟撮合 / OKX 模拟盘，标清楚不混）、每个计划的入场与当前止损、持仓、挂单、成交、余额，能停；3 秒没收到帧标「没有回音」，下面是最后一帧。
 - **策略库（2026-10-22，k-atana #197）：** 引擎每帧多带 `catalog`：策略库里全部策略的编号、名称、版本、状态（研究 / 模拟盘 / 实盘 / 退役）、市场、简介、出处、默认参数和代码目录；运行中的策略带 `catalog_id` / `catalog_version` 指回其中一条。运行中心顶上一张「策略库」表，点开一行看参数和出处；代码在 k-atana 仓库里看，面板不复制。旧引擎不带这两样时照收，表写明「引擎没有发来策略库」。约定见 k-atana `docs/adr/2026-10-22-strategy-library.md`。
 - **停止原因与干预记录（2026-10-26，#708）：** 运行中心的停止确认框里可以写原因（不填也能停，停止永远发得出去），原因随停止指令到引擎。
@@ -104,7 +105,7 @@
 
 ### 额度与回撤线（#1479，ADR 0042 第 2、4 条）
 
-- **存哪、谁能改：** 每个实例的额度 `{maxPosition, maxOrderNotional, drawdownStop}`（三个正的十进制字符串）由本机服务存在数据目录的 `engine-budgets.json`（原子写；读不出来不覆盖，改额度一律拒绝，同风险限额的 unreadable），
+- **存哪、谁能改：** 每个实例的额度 `{drawdownStop}`（正的十进制字符串）由本机服务存在数据目录的 `engine-budgets.json`（原子写；读不出来不覆盖，改额度一律拒绝，同风险限额的 unreadable），
   只有 op `engine.instance.setBudget {id, budget}`（`ui` 角色）能改，界面和引擎都不能自己改。
 - **收紧立刻生效，放宽照 0021 走：** 任何一项调高就是放宽（`isLooseningBudget`，更大 = 更宽）。放宽进「待生效」：旧额度继续管用，冷却到点后要再确认一次（op `engine.instance.confirmBudget {id}`）才换，
   7 天不确认作废；收紧或新增立刻生效并作废待生效的放宽。冷却与作废的时间窗就是 0021 的 `relaxWindow`、`relaxPhase`（`packages/execution/src/risk/relax.ts`，限额与实例额度共用，只有一份），
@@ -112,7 +113,7 @@
 - **回撤线是事后守：** 账户的场所还没接网关时（见下一节「引擎的下单意图进网关」），Nautilus 的单不经网关，服务拦不了下单前。服务按每一帧算每个实例的盈亏高点与当前盈亏之差，碰到 `drawdownStop` 就发 `instance.pause`（原因「回撤到线」）并记风控暂停，
   界面一直在额度旁边写「事后守：碰线时暂停，不在下单前拦」。恢复的确认框写明当时的回撤、线和眼下的回撤。恢复后高点从恢复那一帧重新起算。
 - **实例的盈亏（待核对）：** 取帧里 `positions` 中 `strategy_id` 等于实例 `id` 的所有持仓的已实现加浮动盈亏。这个对应关系是假定（假引擎里也是这样造的），k-atana 那边实例的 `strategy_id` 是不是实例 id 要核对（k-atana#1233）；不对就回撤算不出。
-- **单笔名义与最大仓位：** 经网关的账户（见下一节）由网关在下单前拦；没经网关的账户这两项只存、只显示。
+- **单笔名义与持仓名义上限归引擎：** 面板不存也不算。`instance.create` 可带 `max_notional`、`max_position_notional`；`instance.limits` / `.confirm` / `.cancel` 改实例自己的上限（放宽要 `confirmed` 加 `expected`，冷却由引擎记）；快照的 `strategies[].limits` 是生效值、`places_stop` 是挂不挂止损，`instances[]` 的 `needs_setup` 状态、`setup_missing`、`own_limits`、`limits_pending` 原样给界面。`preview` 请求只问引擎启动前的预估与建议值。回执只用来说失败原因和引擎的话，现值看快照。
 
 ### 引擎的下单意图进网关（#1490，ADR 0042 第 1 条）
 
@@ -123,7 +124,7 @@
   同一个 `client_order_id` 重发回同一张单，不重复下单。改单、撤单只许动这个实例自己的单。
 - **检查顺序（`packages/execution/src/gateway.ts` 的 `placeEngine`）：** 交易锁 → 0021 账户限额 → 实例额度 → 保证金。实例额度（`engine-intake.ts`，纯函数）：
   只管**会增加仓位**的单（减仓的单永远放行，除非账户被锁或限额拦）；先看实例状态（不是 `running` 的只许减仓：`paused / risk_paused / entries_stopped / stopped / error`），再看 `reduce_only` 声明，
-  然后下单后的最坏仓位（净仓位加在途单）超过 `maxPosition` 就拒，最后单笔名义（数量 × 价格 × 合约乘数，市价单用最新价，拿不到价就拒）超过 `maxOrderNotional` 就拒。
+  然后下单后的最坏仓位（净仓位加在途单）超过 `maxPosition` 就拒，最后单笔名义（数量 × 价格 × 合约乘数，市价单用最新价，拿不到价就拒）超过 `maxOrderNotional` 就拒。服务现在不再给网关带 `maxPosition`、`maxOrderNotional`（两项从实例额度里删了，上限归引擎），这两道检查没有输入。
   拒绝的理由写明是哪一道检查，`check` 取 `lock / account_limit / max_position / max_order_notional / instance_state / reduce_only / instance / venue / margin / invalid / unknown`；
   被拒的单在台账里记一条 `rejected` 的意图（`rulesHit` 写检查名，跟 0021 的拒绝一样可追），运行中心列出最近 50 条被拒的引擎单。
 - **场所：** 只有账户自己已有的场所（回放、模拟的接口）。OKX 实盘账户的实例一律拒，理由「这个账户的场所还没接（#407）」；OKX 的场所等 #407，这一步不建。

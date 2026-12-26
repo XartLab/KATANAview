@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
 
-// 下单策略实例的额度（#1479，ADR 0042 第 2、3 条）：最大仓位、单笔名义上限、回撤线，由本机服务存和校验，前端和引擎都不能自己改。
+// 下单策略实例的额度（#1479，ADR 0042 第 2、3 条）：回撤线，由本机服务存和校验（单笔与持仓名义上限归引擎，见 engine.ts 的 instance.limits），前端和引擎都不能自己改。
 // 这里是纯函数（界面和服务共用，不碰 Node 与 DOM）：额度的形状、放宽的判定、改额度的结果（收紧立刻生效，放宽进冷却）、回撤的算法。
-// 放宽与冷却完全照 0021（packages/execution/src/risk/relax.ts、actions.ts）：任何一项调高就是放宽（更大 = 更宽），收紧和新增立即生效；
+// 放宽与冷却完全照 0021（packages/execution/src/risk/relax.ts、actions.ts）：任何一项调高或去掉就是放宽（更大 = 更宽），收紧和新增立即生效；
 // 放宽进待生效，旧额度继续管用，冷却后要用户再确认一次才换，过期作废；收紧时待生效的放宽作废，同一条再放宽时旧的作废、冷却重新计时。
 // 冷却与作废的时间窗不在这里写：用 execution 的 relaxWindow、relaxPhase（0021 的那一份），由服务传进来（RelaxRules），只有一个出处。
 
@@ -17,17 +17,13 @@ const positive = z
 
 export const instanceBudgetSchema = z
   .object({
-    /** 最大仓位（数量）。 */
-    maxPosition: positive,
-    /** 单笔名义上限（账户币种）。 */
-    maxOrderNotional: positive,
     /** 回撤线（账户币种）：实例的回撤（盈亏从高点回落了多少）碰到它就暂停。 */
     drawdownStop: positive,
   })
   .strict()
 
 export type InstanceBudget = z.output<typeof instanceBudgetSchema>
-export const BUDGET_FIELDS = ['maxPosition', 'maxOrderNotional', 'drawdownStop'] as const
+export const BUDGET_FIELDS = ['drawdownStop'] as const
 
 // ---- 十进制算术（BigInt 放大，不经浮点；桥上的数是 Nautilus 写的十进制，形如 -12.30） ----
 
@@ -63,14 +59,20 @@ function combine(a: string, b: string, sign: 1n | -1n): string {
 export const addDecimal = (a: string, b: string): string => combine(a, b, 1n)
 export const subtractDecimal = (a: string, b: string): string => combine(a, b, -1n)
 
+/** 没设就是没有上限：两边都没设算一样，从有到没有算调高，从没有到有算收紧。 */
+function compareLimit(next: string | undefined, old: string | undefined): -1 | 0 | 1 {
+  if (next === undefined) return old === undefined ? 0 : 1
+  return old === undefined ? -1 : compareDecimal(next, old)
+}
+
 /** 额度是否一样。 */
 export const sameBudget = (a: InstanceBudget, b: InstanceBudget): boolean =>
-  BUDGET_FIELDS.every((field) => compareDecimal(a[field], b[field]) === 0)
+  BUDGET_FIELDS.every((field) => compareLimit(a[field], b[field]) === 0)
 
-/** 从 old 改成 next 是不是放宽：old 为 null 是新增，不算放宽；任何一项调高就是放宽（照 0021 的 isLoosening：只有「更大 = 更宽」一种方向）。 */
+/** 从 old 改成 next 是不是放宽：old 为 null 是新增，不算放宽；任何一项调高或去掉就是放宽（照 0021 的 isLoosening：只有「更大 = 更宽」一种方向）。 */
 export function isLooseningBudget(old: InstanceBudget | null, next: InstanceBudget): boolean {
   if (old === null) return false
-  return BUDGET_FIELDS.some((field) => compareDecimal(next[field], old[field]) > 0)
+  return BUDGET_FIELDS.some((field) => compareLimit(next[field], old[field]) > 0)
 }
 
 // ---- 改额度 ----

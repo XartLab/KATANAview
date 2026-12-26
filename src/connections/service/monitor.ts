@@ -47,8 +47,6 @@ export type Instance = {
   position: string | null
   health: Component | null
   budget: {
-    maxPosition: string | null
-    maxOrderNotional: string | null
     drawdownStop: string | null
     drawdown: string | null
     drawdownUsed: number | null

@@ -24,6 +24,8 @@ export type TileSource = {
   incomplete: string | null
   /** 最近这一次没取到的原因（之后又取到了就没有）。 */
   error: Problem | null
+  /** error 说的是本来就没有（那天没存过、非交易日），不是取坏了。 */
+  absent: boolean
 }
 
 /** 一格里取的数据集各一行（同一个数据集不同参数的合成一行，留最要紧的那条），按第一次出现的先后。 */
@@ -42,6 +44,7 @@ export function tileSources(queries: readonly FetchFreshness[]): TileSource[] {
       fallback: query.origin?.fallback ?? null,
       incomplete: query.origin?.incomplete ?? null,
       error: failing ? query.lastError : null,
+      absent: failing && query.absent === true,
     }
     const key = query.dataset ?? query.name
     const before = found.get(key)
@@ -54,7 +57,10 @@ export function tileSources(queries: readonly FetchFreshness[]): TileSource[] {
             lastSuccessAt: Math.max(before.lastSuccessAt ?? 0, next.lastSuccessAt ?? 0) || null,
             fallback: before.fallback ?? next.fallback,
             incomplete: before.incomplete ?? next.incomplete,
-            error: before.error ?? next.error,
+            // 一条取坏了、一条本来就没有：写取坏了的那条。
+            ...(before.error && !(before.absent && next.error)
+              ? { error: before.error, absent: before.absent }
+              : { error: next.error, absent: next.absent }),
           }
         : next,
     )
@@ -62,9 +68,10 @@ export function tileSources(queries: readonly FetchFreshness[]): TileSource[] {
   return [...found.values()]
 }
 
-/** 格头要不要警示：没取到比用了备用来源要紧，用了备用来源比表不全要紧；都没有是 null。 */
-export function sourceTrouble(sources: readonly TileSource[]): 'error' | 'fallback' | 'incomplete' | null {
-  if (sources.some((source) => source.error)) return 'error'
+/** 格头要不要警示：没取到比用了备用来源要紧，用了备用来源比本来就没有、表不全要紧；都没有是 null。 */
+export function sourceTrouble(sources: readonly TileSource[]): 'error' | 'fallback' | 'absent' | 'incomplete' | null {
+  if (sources.some((source) => source.error && !source.absent)) return 'error'
   if (sources.some((source) => source.fallback !== null)) return 'fallback'
+  if (sources.some((source) => source.absent)) return 'absent'
   return sources.some((source) => source.incomplete) ? 'incomplete' : null
 }

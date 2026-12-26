@@ -52,6 +52,10 @@ function setup(stop: EngineHost['stop'] = async () => ({ ok: true })) {
       return () => {}
     },
     stop,
+    preview: async () => ({ ok: false as const, message: 'no preview' }),
+    setLimits: async () => ({ ok: true }),
+    confirmLimits: async () => ({ ok: true }),
+    cancelLimits: async () => ({ ok: true }),
     setBudget: async () => ({ ok: true, effect: 'applied' }),
     confirmBudget: async () => ({ ok: true, effect: 'applied' }),
     catalog: async () => ({ ok: false as const, message: 'no catalog' }),

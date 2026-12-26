@@ -69,8 +69,8 @@ export function attentionItems(
     if (state === 'risk_paused')
       items.push({ key: `state:${id}`, text: t`${id} 回撤到线，已暂停`, at: null, instanceId: id })
     // 引擎给的话原样带上，前面只加实例名。
-    if (instance.note)
-      items.push({ key: `note:${id}`, text: `${id}: ${instance.note}`, at: null, instanceId: id, full: true })
+    const note = instance.note
+    if (note) items.push({ key: `note:${id}`, text: t`${id}：${note}`, at: null, instanceId: id, full: true })
   }
 
   snapshot.strategies.forEach((strategy, index) => {

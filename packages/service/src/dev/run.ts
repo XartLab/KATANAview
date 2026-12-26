@@ -158,6 +158,7 @@ function ashareFromEnv(
       historyCache,
       schedule: dataDir ? systemClock : undefined,
       providers,
+      tdxcliUrl: env.KATANA_TDXCLI_URL,
       daySeries,
       polling,
     })
