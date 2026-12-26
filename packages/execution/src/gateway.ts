@@ -342,7 +342,7 @@ export function createGateway(deps: GatewayDeps) {
   const commissions = new Map<string, { rate: Dec; perUnit: Dec }>()
   const specOfVenue = (instrument: string) => {
     const spec = specCache.get(instrument)
-    return spec ? { tickSize: spec.tickSize, qtyStep: spec.qtyStep } : null
+    return spec ? { tickSize: spec.tickSize, qtyStep: spec.qtyStep, longOnly: spec.allowShort === false } : null
   }
   // 下单时没有最新价、保证金没法预检的市价单：第一笔撮合前按这一刻的最新价补检（决策记录 0026）
   const fillGuard = (order: { accountId: string; orderId: string; instrument: string; side: Side; qty: string }) => {
@@ -1687,7 +1687,10 @@ export function createGateway(deps: GatewayDeps) {
       }
     }
     for (const order of live) {
-      const cap = grouped ? (budgets.get(protectionGroup(order)) ?? dec('0')) : held.abs()
+      let cap = grouped ? (budgets.get(protectionGroup(order)) ?? dec('0')) : held.abs()
+      // 仓位还在、只是别的保护单先把额度占满了：不撤，只缩到自己那张入场单还剩的量。撤了的话，占额度的那张要是只有止盈，仓位就没有止损了；
+      // 成交时按净仓卡住，加起来多出来的不会平过头
+      if (grouped && cap.isZero()) cap = D.min(held.abs(), remainingByEntry.get(protectionGroup(order)) ?? held.abs())
       if (cap.isZero() || (order.side === 'sell' ? held.lt(0) : held.gt(0))) {
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
         cancelOrder(order, '仓位已平，保护单撤销')
@@ -2646,7 +2649,8 @@ export function createGateway(deps: GatewayDeps) {
     const account = accountOf(order.accountId)
     if (bracketEntryOf(order) !== null)
       return !order.exchangeOrderId?.startsWith('bracket:') ||
-        (account?.source === 'paper' && account.paper?.market === 'crypto')
+        account?.source === 'paper' ||
+        account?.source === 'replay'
         ? true
         : undefined
     const intent = order.intentId

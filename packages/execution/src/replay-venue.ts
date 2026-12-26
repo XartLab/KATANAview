@@ -120,7 +120,8 @@ function toPrint(raw: RawPrint): Print {
 export type ReplayVenueDeps = {
   port: ReplayPort
   /** 品种的最小价位与数量步长（"0" 是不取整）；认不得的品种返回 null。 */
-  specOf: (instrument: string) => { tickSize: string; qtyStep: string } | null
+  /** longOnly：不能做空的品种，卖出最多卖到没有仓位。 */
+  specOf: (instrument: string) => { tickSize: string; qtyStep: string; longOnly?: boolean } | null
   /** 页面标记：账户绑定的回放必须带它。 */
   token: string
   /** 带 fillCheck 的委托在第一笔撮合前问一次：返回不通过的理由就撤掉这张单，null 放行。此时品种的最新价已经是这一笔逐笔的价。 */
@@ -499,6 +500,13 @@ export function createReplayVenue({
     return auction
   }
 
+  /** 成交不能超过净仓的单：只减仓的、所有出场腿、不能做空的品种的卖单。 */
+  const exitOnly = (slot: Slot): boolean =>
+    slot.reduceOnly ||
+    slot.paperExit ||
+    slot.parentId !== null ||
+    (slot.order.side === 'sell' && specOf(slot.instrument)?.longOnly === true)
+
   // 一批逐笔结束后才写台账。撮合本笔时还要计入本批前几笔和本笔前面订单已经成交的数量。
   function paperRoom(mine: Slot[], net: Dec) {
     const before = new Map(mine.map(({ order }) => [order.id, order.filled]))
@@ -506,7 +514,7 @@ export function createReplayVenue({
     return (order: EngineOrder): Dec => {
       const slot = slots.get(order.id)!
       let cap = room(order)
-      if (!slot.reduceOnly && !slot.paperExit) return cap
+      if (!exitOnly(slot)) return cap
       let held = net
       for (const item of mine) {
         const change = newlyFilled(item.order)
@@ -521,7 +529,7 @@ export function createReplayVenue({
 
   /** 这一批撮合时的净仓（台账里的，加上这一批已经成交的）；在场的单都不看仓位时是 null。 */
   function netFor(accountId: string, instrument: string, mine: Slot[], balances: Map<string, Dec>): Dec | null {
-    if (!mine.some((slot) => slot.paperExit || slot.reduceOnly)) return null
+    if (!mine.some(exitOnly)) return null
     const known = balances.get(accountId)
     if (known) return known
     if (paper) return dec(paper.lookup.net(accountId, instrument))
@@ -843,7 +851,7 @@ export function createReplayVenue({
         endedAt: null,
         comment: undefined,
         fillCheck: order.fillCheck === true && !isAuctionTif(order.tif),
-        // 随单的腿看入场单成交了多少，模拟盘的看 paperExit；其余的（回放里持仓保护的两张都算）按仓位复核
+        // 没仓位时撤掉的只有这些；随单的腿等着入场单，不撤，成交时按净仓卡住（exitOnly）
         reduceOnly: order.reduceOnly === true && (order.parentId === null || (order.link === 'oco' && !row)),
         paperExit: !!row && (order.parentId !== null || exitLegOf(row)?.protection === true),
         capped: false,
@@ -994,7 +1002,7 @@ export function createReplayVenue({
           comment: undefined,
           fillCheck: false,
           // 只减仓从下单意图接回（#3047 评审）：撮合前照旧按仓位复核，仓位没了就撤，不开反向仓位
-          // 随单的腿看入场单成交了多少，模拟盘的看 paperExit；其余的（回放里持仓保护的两张都算）按仓位复核
+          // 没仓位时撤掉的只有这些；随单的腿等着入场单，不撤，成交时按净仓卡住（exitOnly）
           reduceOnly: order.reduceOnly === true && (order.parentId === null || (order.link === 'oco' && !row)),
           paperExit: !!row && (order.parentId !== null || exitLegOf(row)?.protection === true),
           capped: false,

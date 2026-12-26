@@ -606,6 +606,44 @@ describe('模拟盘的只减仓挂单', () => {
     ).toEqual([])
   })
 
+  it('现货：独立止损和持仓止损都到价，卖出的不超过买入的', async () => {
+    const env = await setup()
+    const id = env.open('crypto', '1000000')
+    env.print(COIN, 100)
+    env.gateway.place(buy(id, COIN, '2'), 'ui')
+    env.print(COIN, 100)
+    expect(env.gateway.place({ ...sell(id, COIN, '2'), type: 'stop', stopPrice: '90' }, 'ui')).toMatchObject({
+      ok: true,
+    })
+    expect(env.gateway.setProtection(id, COIN, { stopLoss: '95' }, 'ui')).toMatchObject({ ok: true })
+    env.print(COIN, 94)
+    env.print(COIN, 89)
+    const sold = env.trades().filter((trade) => trade.side === 'sell')
+    expect(sold.reduce((sum, trade) => sum + Number(trade.qty), 0)).toBeLessThanOrEqual(2)
+    expect(sold.length).toBeGreaterThan(0)
+  })
+
+  it('持仓止盈占满了保护额度：撤掉部分成交的入场单，它的止损还留着，触发后平得掉', async () => {
+    const env = await setup()
+    const id = env.open('crypto')
+    env.print(PERP, 100)
+    env.gateway.place(buy(id, PERP, '2'), 'ui')
+    env.print(PERP, 100)
+    expect(env.gateway.setProtection(id, PERP, { takeProfit: '110' }, 'ui')).toMatchObject({ ok: true })
+    const entry = env.gateway.place({ ...buy(id, PERP, '2', '100'), stopLoss: '95' }, 'ui')
+    if (!entry.ok) throw new Error(why(entry))
+    env.batch(PERP, [{ price: 99, amount: 1 }])
+    expect(env.gateway.place(sell(id, PERP, '1'), 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 102)
+    env.gateway.setLocked(true)
+    env.gateway.cancelAll(id, undefined, 'ui')
+    const stop = () => env.orders().find((order) => order.type === 'stop')!
+    expect(env.orders().find((order) => order.id === entry.id)?.state).toBe('canceled')
+    expect(stop()).toMatchObject({ state: 'working', qty: '1' })
+    env.print(PERP, 89)
+    expect(env.ledger.derive().positions(id)[0]).toMatchObject({ qty: '1' })
+  })
+
   it('仓位已经没了：挂着的只减仓单撤掉，不成交', async () => {
     const env = await setup()
     const id = env.open('crypto')

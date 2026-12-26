@@ -173,6 +173,18 @@ describe('留着的保护单（#1991）', () => {
     expect(net(env)).toBe(0)
   })
 
+  it('回放：随单止损的仓位被手动平掉以后，留着的止损触发了也不会反向开仓', async () => {
+    const env = await setup()
+    env.fake.feed(PERP, [rawPrint(t(1), 100, 100)])
+    env.gateway.place(req(env.account, 'buy', '2', { stopLoss: '95' }), 'ui')
+    env.fake.feed(PERP, [rawPrint(t(2), 100, 100)])
+    env.gateway.place(req(env.account, 'sell', '2'), 'ui')
+    env.fake.feed(PERP, [rawPrint(t(3), 100, 100)])
+    expect(net(env)).toBe(0)
+    env.fake.feed(PERP, [rawPrint(t(4), 94, 100)])
+    expect(net(env)).toBe(0)
+  })
+
   it('本机撮合没有迟到的回报：空仓时的条件单、加仓的条件单都是开仓，锁着时全撤会撤掉', async () => {
     const flat = await setup()
     flat.fake.feed(PERP, [rawPrint(t(1), 100, 100)])
