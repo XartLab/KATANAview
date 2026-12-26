@@ -1612,6 +1612,7 @@ export function createGateway(deps: GatewayDeps) {
    * 一条腿成交完，另一条撤（二选一）；入场单一手没成交就结束了，腿跟着撤。场所认 link 的腿（回放、模拟盘）由场所自己做这些。
    */
   const syncing = new Set<string>()
+  const unsentLegs = new Set<string>()
   function syncHeldLegs(entryId: string) {
     // 场所同步回报改单的结果会经 persistNow 再进来：同一张入场单不重入
     if (syncing.has(entryId)) return
@@ -1653,6 +1654,8 @@ export function createGateway(deps: GatewayDeps) {
     for (const leg of live) {
       if (leg.exchangeOrderId?.startsWith(HELD_PREFIX)) {
         // 记成「发出去了」和在途记录一起落盘：哪个写不进去都退回还没发，下次重发；台账没记上就不发，免得发两张
+        // 先记下「还没发出去」，发了才划掉：中途哪一步抛错，界面都看得到
+        unsentLegs.add(leg.id)
         transaction(() => {
           const marked = write({
             type: 'order.update',
@@ -1676,6 +1679,7 @@ export function createGateway(deps: GatewayDeps) {
           reduceOnly: true,
           ...legPosSide(account, entry),
         }
+        unsentLegs.delete(leg.id)
         let sent: ReturnType<Venue['submit']>
         try {
           sent = target.submit(request, account)
@@ -5090,6 +5094,12 @@ export function createGateway(deps: GatewayDeps) {
       followUps()
       attempt('notify', bump)
     },
+    /** 入场单已经成交、该发却还没发出去的止盈止损（写库失败），每秒重试；发出去或撤了就没有了。 */
+    unsentStops: () =>
+      [...unsentLegs].flatMap((id) => {
+        const order = orderOf(id)
+        return order && isLiveOrder(order) ? [{ orderId: id, instrument: order.instrument, leg: legKeyOf(order) }] : []
+      }),
     /** 待确认订单过期的清理（服务在读队列之前调）。 */
     sweepPending,
     place,

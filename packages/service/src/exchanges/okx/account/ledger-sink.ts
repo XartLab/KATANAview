@@ -29,13 +29,19 @@ export type ExchangeLedgerSink = {
    * 排在前面已经交出去的写入之后才答（和它们走同一条队），所以答的是它们写完以后的样子（#2341）。
    */
   unresolvedSides(identity: ExchangeIdentity, data: Pick<VenueIncrement, 'orders' | 'fills'>): Promise<string[]>
-  /** 同 unresolvedSides，马上答：先把已经交出去的写完。onFlush 里用。 */
+  /** 同 unresolvedSides，马上答：先把已经交出去的写完。handOver 里用。 */
   unresolvedNow(identity: ExchangeIdentity, data: Pick<VenueIncrement, 'orders' | 'fills'>): string[]
-  /**
-   * 台账这边要动手（急停、下单、关服务……）之前叫 handOver：手里还排着的回报当场全部交出来，不许等下一轮。
-   * 收到推送就直接交、自己不排队的账户管理器不用登记。
-   */
-  onFlush(handOver: () => void): void
+  /** 自己排着回报的账户管理器在这里登记；收到推送就直接交的不用。 */
+  addSource(source: ReportSource): void
+}
+
+export type ReportSource = {
+  /** 台账这边要动手（下单、关服务……）之前叫：手里还排着的回报当场全部交出来，不许等下一轮。 */
+  handOver(): void
+  /** 还有排着的、自己正往台账交，等一等就有。 */
+  waiting(): boolean
+  /** 连着的账户到这一刻收到的都交了；没连上、读不到品种目录、还在查触发边的是 false。没有接着的账户是 true。 */
+  caughtUp(): boolean
 }
 
 export const identityOf = (uid: string, env: ConnectionEnv): ExchangeIdentity => ({
@@ -47,8 +53,13 @@ export const identityOf = (uid: string, env: ConnectionEnv): ExchangeIdentity =>
 })
 
 /** 数字写成不带指数的十进制字符串（台账只认普通十进制写法）。 */
-export const decimalOf = (value: number): string =>
-  value.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 })
+export function decimalOf(value: number): string {
+  const text = String(value)
+  // 带指数、小数超过 20 位的才要它来写：toLocaleString 每次都新建格式器，成交成批到时光它就要几百毫秒
+  return /e|\.\d{21}/.test(text)
+    ? value.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 })
+    : text
+}
 
 /** 双向持仓模式（long_short_mode）：成交没有方向腿，台账这一版不对齐持仓。 */
 export const isHedge = (config: AccountState['config']): boolean => config?.positionMode === 'long_short_mode'

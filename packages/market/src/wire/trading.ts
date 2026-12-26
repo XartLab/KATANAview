@@ -90,6 +90,8 @@ export type EstopResult =
       failed: (EstopOrder & { reason: Text })[]
       /** 撤单之后还有的仓位（急停不平仓）。 */
       positions: EstopPosition[]
+      /** OKX 账户没同步（断着、品种目录没读到、回报没写完）：可能还有没看到的成交和挂单，界面不许写成都办妥了。 */
+      okxUnsynced?: true
     }
   | Rejected
 export type RiskProbeResult = { ok: true; status: RiskLimitStatus } | Rejected
@@ -607,6 +609,8 @@ export type TradingState = {
   /** 风控设置读不读得出来（读不出来按锁着处理，面板据此提示重置）。 */
   risk: 'ok' | 'unreadable'
   unverified: UnverifiedOrder[]
+  /** 该发给交易所、还没发出去的止盈止损，网关正在每秒重试；发出去就没有了。 */
+  unsentStops: { orderId: string; instrument: string; leg: 'takeProfit' | 'stopLoss' }[]
   /** 撮合行情断着的模拟盘挂单（委托号）：恢复以前不会成交，单子还在。 */
   stalled: string[]
   /** 装配了哪些场所；amend 是能不能原地改单（false 的由界面撤了重下），tifs 是能选的有效期（回放场所只有 GTC），provider 有值的只服务那种 external.provider 的账户（QMT）。 */

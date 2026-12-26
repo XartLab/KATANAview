@@ -349,9 +349,13 @@ export const enginePhase = (record: EstopRecord): EnginePhase =>
             ? 'acked'
             : 'failed'
 
-/** 还有几件事没确认：没撤掉的单，加上引擎没确认停。没收到清单时说不出几件，是 null。 */
+/** 还有几件事没确认：没撤掉的单，加上引擎没确认停、OKX 账户没同步。没收到清单时说不出几件，是 null。 */
 export function openItems(record: EstopRecord, accounts: readonly EstopAccount[]): number | null {
   if (record.outcome !== 'done') return null
   const engine = enginePhase(record)
-  return accounts.reduce((sum, item) => sum + item.unsettled, 0) + (engine === 'none' || engine === 'stopped' ? 0 : 1)
+  return (
+    accounts.reduce((sum, item) => sum + item.unsettled, 0) +
+    (engine === 'none' || engine === 'stopped' ? 0 : 1) +
+    (record.result?.okxUnsynced ? 1 : 0)
+  )
 }

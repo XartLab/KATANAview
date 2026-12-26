@@ -119,6 +119,7 @@ export type ExecutionState = {
   storage: TradingState['storage']
   unverified: TradingState['unverified']
   stalled: TradingState['stalled']
+  unsentStops: TradingState['unsentStops']
   /** 服务里装配的场所（trading.watch）：哪种来源的账户能下单（#407）。 */
   venues: TradingState['venues']
   /** 每个账户的风控读数（risk.watch）。 */
@@ -141,6 +142,7 @@ const initial = (): ExecutionState => ({
   storage: { state: 'ok', reasons: [] },
   unverified: [],
   stalled: [],
+  unsentStops: [],
   venues: [],
   risks: {},
 })
@@ -338,6 +340,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       storage: state.storage,
       unverified: state.unverified,
       stalled: state.stalled,
+      unsentStops: state.unsentStops,
       venues: state.venues,
     })
     syncQuotes()

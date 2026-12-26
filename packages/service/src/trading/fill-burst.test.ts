@@ -350,10 +350,12 @@ describe('入账和入账以后的动作分开失败', () => {
     world.gateway.reports.updateAll(IDENTITY, [world.part(1)])
     for (let second = 0; second < 3; second += 1) {
       expect(world.stops()).toEqual([])
+      expect(world.gateway.unsentStops()).toMatchObject([{ instrument: REF, leg: 'stopLoss' }])
       world.gateway.tick()
     }
     world.gateway.tick()
     expect(world.stops()).toMatchObject([{ type: 'stop', qty: '1' }])
+    expect(world.gateway.unsentStops()).toEqual([])
     world.gateway.tick()
     expect(world.stops()).toHaveLength(1)
   })

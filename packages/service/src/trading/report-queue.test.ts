@@ -61,7 +61,58 @@ describe('先清队，再办事', () => {
     expect(okx.opening()).toEqual([])
   })
 
-  const requests = Object.entries(TRADING_OPS).filter(([, def]) => def.kind === 'request')
+  it('急停的次序：落锁停策略 → 撤已知的开仓单 → 写排着的 → 撤写出来的新开仓单；前两步不等积压', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    const known = okx.place('buy')
+    await until(() => s.records.orders.size > 0, '挂单进台账')
+    await congest(okx, s)
+    for (let index = 0; index < 300; index += 1) okx.trade('buy')
+    const fresh = okx.place('buy')
+    const asked = s.request('risk.estop')
+    for (let turn = 0; turn < 3; turn += 1) await Promise.resolve()
+    expect(okx.events).toEqual(['engine.stop', `cancel ${known}`])
+    expect(await s.booked()).toBeLessThan(okx.fills())
+    const result = await asked
+    expect(okx.events).toEqual(['engine.stop', `cancel ${known}`, `cancel ${fresh}`])
+    expect(okx.opening()).toEqual([])
+    expect(result).toMatchObject({ ok: true, alreadyLocked: false, positions: [{ qty: '301' }], failed: [] })
+    expect(result.okxUnsynced).toBeUndefined()
+    expect((result.requested as unknown[]).length + (result.canceled as unknown[]).length).toBe(2)
+  })
+
+  it('急停时 OKX 没同步（目录没读到、通道断着）：结果里说明，不算都办妥；同步了就不说', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    okx.failDirectory(Number.POSITIVE_INFINITY)
+    const s = await open(okx, false)
+    await until(() => s.manager.status().link === 'live', '通道连上')
+    okx.trade('buy')
+    expect((await s.request('risk.estop')).okxUnsynced).toBe(true)
+    okx.failDirectory(0)
+    await settle(okx, s)
+    expect((await s.request('risk.estop')).okxUnsynced).toBeUndefined()
+    s.link('down')
+    expect((await s.request('risk.estop')).okxUnsynced).toBe(true)
+  })
+
+  it('急停的撤单发出去以后，排着的先停一会儿不写，不跟请求抢主线程', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    okx.place('buy')
+    await until(() => s.records.orders.size > 0, '挂单进台账')
+    await congest(okx, s)
+    for (let index = 0; index < 300; index += 1) okx.trade('buy')
+    const asked = s.request('risk.estop')
+    await Promise.resolve()
+    const before = await s.booked()
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    expect(await s.booked()).toBe(before)
+    await asked
+    expect(await s.booked()).toBe(okx.fills())
+  })
+
+  // 急停先落锁、先撤已知的单，再清队（上面两条测它）；别的请求一律先清队
+  const requests = Object.entries(TRADING_OPS).filter(([op, def]) => def.kind === 'request' && op !== 'risk.estop')
   it.each(requests.map(([op]) => op))('%s 动手之前，排着的已经写完', async (op) => {
     const okx = createInlineOkx(clientOrderIdOf)
     const s = await open(okx)

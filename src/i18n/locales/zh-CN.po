@@ -1108,6 +1108,14 @@ msgid "{code} 加进哪些列表（在 {count} 个里）"
 msgstr "{code} 加进哪些列表（在 {count} 个里）"
 
 #: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 止损没发出去，正在重试"
+msgstr "{code} 止损没发出去，正在重试"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 止盈没发出去，正在重试"
+msgstr "{code} 止盈没发出去，正在重试"
+
+#: src/shell/alerts/AlertToasts.tsx
 msgid "{code} 现在没有止损"
 msgstr "{code} 现在没有止损"
 
@@ -7491,6 +7499,10 @@ msgstr "入场"
 #: src/analysis/tools.ts
 msgid "入场价"
 msgstr "入场价"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "入场单已经成交，这张单还没到交易所。发出去以后这条提示会自己消失。"
+msgstr "入场单已经成交，这张单还没到交易所。发出去以后这条提示会自己消失。"
 
 #: src/workspace/proposals.ts
 msgid "全仓"

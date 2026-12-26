@@ -1108,6 +1108,14 @@ msgid "{code} 加进哪些列表（在 {count} 个里）"
 msgstr "Lists for {code} (in {count})"
 
 #: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 止损没发出去，正在重试"
+msgstr "{code} stop loss not sent, retrying"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 止盈没发出去，正在重试"
+msgstr "{code} take profit not sent, retrying"
+
+#: src/shell/alerts/AlertToasts.tsx
 msgid "{code} 现在没有止损"
 msgstr "{code} has no stop loss now"
 
@@ -7491,6 +7499,10 @@ msgstr "Entry"
 #: src/analysis/tools.ts
 msgid "入场价"
 msgstr "Entry price"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "入场单已经成交，这张单还没到交易所。发出去以后这条提示会自己消失。"
+msgstr "The entry order has filled, but this order has not reached the exchange yet. This message goes away once it is sent."
 
 #: src/workspace/proposals.ts
 msgid "全仓"

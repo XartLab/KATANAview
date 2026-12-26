@@ -482,6 +482,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   }
 
   let stopSession: (() => void) | null = null
+  /** 正在读全量：这时到的推送先扣着。 */
+  let syncing = false
   /** 标成没连上，退避着重新读全量。 */
   let resync: ((why: string) => void) | null = null
   let trade: OkxTradeRest | null = null
@@ -611,21 +613,20 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       }
       if (fresh.length > 0) take({ type: 'positions', positions: fresh })
     } else if (push.kind === 'orders') {
-      const known = new Map(next.orders.map((item) => [item.id, item]))
+      // 一条推送通常只有一行：直接找，不为它把现有的几百项都建成索引
+      const { orders: known, fills: seen } = next
       const fresh: AccountOrder[] = []
-      const seenFills = new Set(next.fills.map((item) => item.id))
       const fills: AccountFill[] = []
       for (const row of push.data) {
         const mapped = toOrder(row)
-        if (mapped && mapped.updatedAt >= (known.get(mapped.id)?.updatedAt ?? 0)) fresh.push(mapped)
+        if (mapped && mapped.updatedAt >= (known.find((item) => item.id === mapped.id)?.updatedAt ?? 0))
+          fresh.push(mapped)
         // 成交按 品种:成交号 去重：推送里的和对账补上来的是同一笔就只留一次。
         const fill = toFillFromOrder(row)
-        if (fill && !seenFills.has(fill.id)) {
-          seenFills.add(fill.id)
-          fills.push(fill)
-        }
+        const repeated = (item: AccountFill) => item.id === fill?.id
+        if (fill && !seen.some(repeated) && !fills.some(repeated)) fills.push(fill)
       }
-      const created = fresh.filter((item) => !known.has(item.id))
+      const created = fresh.filter((item) => !known.some((order) => order.id === item.id))
       if (fresh.length > 0) take({ type: 'orders', orders: fresh })
       if (fills.length > 0) take({ type: 'fills', fills })
       for (const order of created) {
@@ -789,7 +790,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         again = true
         return
       }
-      loading = true
+      loading = syncing = true
       try {
         do {
           again = false
@@ -814,6 +815,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         fail(error)
       } finally {
         loading = false
+        if (alive()) syncing = false
       }
     }
 
@@ -1124,6 +1126,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     reportLink('disconnected')
     reported = null
     generation += 1
+    syncing = false
     wake()
     sideLookups.clear()
     heldBy.clear()
@@ -1310,7 +1313,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     attachLedger(sink) {
       if (ledgerSink || closed) return
       ledgerSink = sink
-      sink.onFlush(handOver)
+      sink.addSource({
+        handOver,
+        waiting: () => directory !== null && headReport() !== undefined,
+        caughtUp: () =>
+          activeId === null || (link === 'live' && !syncing && headReport() === undefined && heldBy.size === 0),
+      })
       if (link === 'live') reportSnapshot()
     },
     status,

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createLedger, createMemoryPort, RESTART_LOST } from '@katanaview/ledger'
 import { describe, expect, it } from 'vite-plus/test'
-import { lostStops, stuckStops, watchLostStops, watchStuckStops } from './lost-stops'
+import { createStore } from '@tanstack/react-store'
+import { lostStops, stuckStops, watchLostStops, watchStuckStops, watchUnsentStops } from './lost-stops'
 
 const PERP = 'BTCUSDT-PERP.OKX'
 
@@ -160,4 +161,24 @@ describe('重启丢掉的止损', () => {
     env.trade('buy', 500)
     expect(stuckStops(env.ledger)).toEqual([])
   })
+})
+
+it('止损没发出去：报一次，重试期间不重复报，发出去就收掉那条提示', () => {
+  const stop = { orderId: 'o1', instrument: 'BTCUSDT-PERP.OKX', leg: 'stopLoss' as const }
+  const store = createStore({ unsentStops: [] as (typeof stop)[] })
+  const seen: string[] = []
+  const off = watchUnsentStops(
+    { store } as never,
+    ({ orderId }) => {
+      seen.push(`show ${orderId}`)
+      return `toast-${orderId}`
+    },
+    (toast) => seen.push(`close ${toast}`),
+  )
+  store.setState(() => ({ unsentStops: [stop] }))
+  store.setState(() => ({ unsentStops: [{ ...stop }] }))
+  expect(seen).toEqual(['show o1'])
+  store.setState(() => ({ unsentStops: [] }))
+  expect(seen).toEqual(['show o1', 'close toast-o1'])
+  off()
 })

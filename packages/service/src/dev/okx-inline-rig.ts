@@ -11,6 +11,7 @@ import { createOkxAccountManager } from '../exchanges/okx/account/manager.ts'
 import type { OkxFillRaw, OkxOrderRaw, OkxPrivatePush } from '../exchanges/okx/account/types.ts'
 import type { OkxMeta } from '../exchanges/okx/mapping.ts'
 import { createScope } from '../sources.ts'
+import type { EngineHost } from '@katanaview/market/wire/engine'
 import { createTrading } from '../trading/ops.ts'
 import { FAKE_CREDENTIALS } from './fake-okx-account.ts'
 import { createManualClock } from './manual-clock.ts'
@@ -51,6 +52,8 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
   /** 接下来几次读品种目录失败。 */
   let directoryDown = 0
   let directoryReads = 0
+  /** 按先后记：请引擎停下、发撤单请求。 */
+  const events: string[] = []
   const push = (order: OkxOrderRaw) => listener?.({ kind: 'orders', data: [{ ...order }] })
   const live = (order: OkxOrderRaw) => order.state === 'live' || order.state === 'partially_filled'
   const place = (side: 'buy' | 'sell', input: Partial<OkxOrderRaw> & { reduceOnly?: boolean } = {}) => {
@@ -77,6 +80,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
   }
   const okx = {
     place,
+    events,
     /** 成交 size 张，每笔价格轮着变。 */
     fill(ordId: string, size = 1) {
       const order = orders.get(ordId)!
@@ -189,7 +193,9 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     },
     cancel(id: string) {
       const known = [...orders.values()].find((order) => order.clOrdId === clientOrderIdOf(id))
-      okx.cancel(known?.ordId ?? venue.external(id))
+      const ordId = known?.ordId ?? venue.external(id)
+      events.push(`cancel ${ordId}`)
+      okx.cancel(ordId)
       return { ok: true, pending: true }
     },
     /** 台账委托号 → 交易所委托号（在别处下的单）；台账开着时由 start 填上。 */
@@ -207,19 +213,28 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
   async function start(path: string) {
     const clock = createManualClock(INLINE_T0)
     const logs: string[] = []
-    const scope = createScope([], clock, (made) =>
-      createTrading({
-        scope: made,
-        path,
-        replayVenues: [],
-        venues: [() => venue as unknown as Venue],
-        log: (message, error) =>
-          logs.push(
-            error === undefined
-              ? message
-              : `${message} ${error instanceof Error ? error.message : JSON.stringify(error)}`,
-          ),
-      }),
+    const scope = createScope(
+      [],
+      clock,
+      (made) =>
+        createTrading({
+          scope: made,
+          path,
+          replayVenues: [],
+          venues: [
+            (lookup) => {
+              venue.external = (id) => lookup.order(id)?.exchangeOrderId ?? ''
+              return venue as unknown as Venue
+            },
+          ],
+          log: (message, error) =>
+            logs.push(
+              error === undefined
+                ? message
+                : `${message} ${error instanceof Error ? error.message : JSON.stringify(error)}`,
+            ),
+        }),
+      { tradeLocked: async () => void events.push('engine.stop') } as unknown as EngineHost,
     )
     const trading = scope.trading!
     trading.addSpecs([SPEC])
@@ -229,7 +244,6 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       orders: new Map<string, Order>(),
       trades: new Map<string, Trade>(),
     }
-    venue.external = (id) => records.orders.get(id)?.exchangeOrderId ?? ''
     let watchCost = 0
     const call = { role: 'ui' as const, signal: new AbortController().signal, fail: () => {} }
     trading.host.stream('ledger.watch', {}, {

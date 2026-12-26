@@ -483,6 +483,10 @@ msgstr "cron 表达式（分 时 日 月 周）"
 msgid "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
 msgstr "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "OKX 账户没同步，可能还有没看到的成交和挂单，请到交易所确认"
+msgstr "OKX 账户没同步，可能还有没看到的成交和挂单，请到交易所确认"
+
 #. placeholder {0}: milliseconds(ms)
 #: src/panels/run-center/MonitorView.tsx
 msgid "P50 {0} 毫秒"
@@ -4115,6 +4119,10 @@ msgstr "账户 {account}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "账户 {account} 恢复后将重新下单。"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "账户同步"
+msgstr "账户同步"
 
 #: src/panels/run-center/attention-model.ts
 msgid "账户回撤到停止线，已停止加仓；减仓和止损照常"

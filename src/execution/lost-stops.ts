@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { guardedQty, RESTART_LOST, type Ledger, type Order, type PositionRow } from '@katanaview/ledger'
+import type { ExecutionClient, TradingState } from './client'
 
 /**
  * 没了的止损，而它保护的仓位还开着、也没有别的单盖住。restart：服务重启时没接回、被撤掉；
@@ -96,5 +97,28 @@ export function watchLostStops(ledger: Ledger, onLost: (lost: LostStop) => void)
   }
   look()
   const watch = ledger.store.subscribe(look)
+  return () => watch.unsubscribe()
+}
+
+export type UnsentStop = TradingState['unsentStops'][number]
+
+/** 盯着服务报来的「该发没发出去」的止盈止损：新出现的报一次（onUnsent 返回提示的 id），发出去了就拿那个 id 收提示。返回取消。 */
+export function watchUnsentStops(
+  execution: Pick<ExecutionClient, 'store'>,
+  onUnsent: (stop: UnsentStop) => string,
+  onSent: (toast: string) => void,
+): () => void {
+  const shown = new Map<string, string>()
+  const look = () => {
+    const { unsentStops } = execution.store.state
+    for (const stop of unsentStops) if (!shown.has(stop.orderId)) shown.set(stop.orderId, onUnsent(stop))
+    for (const [orderId, toast] of shown) {
+      if (unsentStops.some((stop) => stop.orderId === orderId)) continue
+      shown.delete(orderId)
+      onSent(toast)
+    }
+  }
+  look()
+  const watch = execution.store.subscribe(look)
   return () => watch.unsubscribe()
 }

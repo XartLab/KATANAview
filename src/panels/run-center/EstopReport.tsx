@@ -287,6 +287,11 @@ function Steps({
       >
         {parts.length > 0 ? parts.join(' · ') : t`没有挂单`}
       </Step>
+      {result.okxUnsynced && (
+        <Step tone="bad" name={t`账户同步`}>
+          {t`OKX 账户没同步，可能还有没看到的成交和挂单，请到交易所确认`}
+        </Step>
+      )}
     </ul>
   )
 }
