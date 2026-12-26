@@ -345,11 +345,11 @@ test('ashare-tools-reminders', async ({ page }) => {
   const items = board.locator('.k-news-item')
   const heads = board.locator('.k-news-group')
   const times = () => items.locator('.k-news-time').allTextContents()
-  await expect(board.locator('.kc-rm-answer')).toHaveText('8件要当心我的票3件共19件', { timeout: 30_000 })
+  await expect(board.locator('.kc-rm-answer')).toHaveText('8条需留意我的个股3条共19条', { timeout: 30_000 })
   await expect(board.getByText('12-03 15:00 以来')).toBeVisible()
-  await expect(board.getByText(/没查完/)).toHaveCount(0)
+  await expect(board.getByText(/没有查完/)).toHaveCount(0)
   await expect(heads).toHaveText([
-    '我的票3',
+    '我的个股3',
     '监管3',
     '严重异动1',
     '减持2',
@@ -386,13 +386,13 @@ test('ashare-tools-reminders', async ({ page }) => {
 
   // 药丸：只看我的票；再加一类是「且」。
   const chips = board.getByRole('group', { name: '类别' })
-  await chips.getByRole('button', { name: /^我的票/ }).click()
-  await expect(heads).toHaveText(['我的票3'])
+  await chips.getByRole('button', { name: /^我的个股/ }).click()
+  await expect(heads).toHaveText(['我的个股3'])
   await chips.getByRole('button', { name: /^增持/ }).click()
   await expect(items).toHaveCount(1)
-  await chips.getByRole('button', { name: /^我的票/ }).click()
-  await expect(heads).toHaveText(['我的票1', '增持与不减持3'])
-  await expect(board.getByText('筛出 4 / 19 件')).toBeVisible()
+  await chips.getByRole('button', { name: /^我的个股/ }).click()
+  await expect(heads).toHaveText(['我的个股1', '增持与不减持3'])
+  await expect(board.getByText('筛出 4 / 19 条')).toBeVisible()
 
   // 点一行：同组的图表换到这只票；搜索与药丸都还在，头一行的答案不跟着筛选变。
   const chart = page.locator('#pane2')
@@ -403,7 +403,7 @@ test('ashare-tools-reminders', async ({ page }) => {
   await expect(chart.getByRole('group', { name: '605990 图表' })).toBeVisible()
   await expect(search).toHaveValue('模拟沪主板')
   await expect(heads).toHaveText(['增持与不减持1'])
-  await expect(board.locator('.kc-rm-answer')).toHaveText('8件要当心我的票3件共19件')
+  await expect(board.locator('.kc-rm-answer')).toHaveText('8条需留意我的个股3条共19条')
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
@@ -411,11 +411,11 @@ test('ashare-tools-reminders', async ({ page }) => {
 test('ashare-tools-reminders-incomplete', async ({ page }) => {
   await open(page, 'cn-reminders', { time: Date.parse('2026-11-30T10:00:00+08:00'), displayZone: 'Asia/Shanghai' })
   const board = page.locator('#pane')
-  await expect(board.getByRole('status').filter({ hasText: '没查完' })).toHaveText(
-    '没查完：只查到 11-30 00:00，更早的（到 11-27 15:00）尚不能确认有没有。',
+  await expect(board.getByRole('status').filter({ hasText: '没有查完' })).toHaveText(
+    '没有查完：只查到 11-30 00:00，更早的（到 11-27 15:00）还不能确认有没有。',
     { timeout: 30_000 },
   )
-  await expect(board.locator('.kc-rm-answer')).toHaveText(/^\d+\+件要当心共\d+\+件$/)
+  await expect(board.locator('.kc-rm-answer')).toHaveText(/^\d+\+条需留意共\d+\+条$/)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
@@ -899,15 +899,15 @@ test('ashare-tools-board-relay', async ({ page }) => {
 
 // 封得牢吗（#3124，封板盘口的默认画法）：拖门槛，不稳的只数跟着变；拖时间轴回到上午，列表换成那一刻封着的票并标出后来炸的，按「回到现在」复原。
 test('ashare-tools-money-shift', async ({ page }) => {
-  // 「钱往哪走」（#3124）：框一段时间，两边的板块与答案一起变；点板块看里面谁在吸钱；概念剔掉不是题材的；重放走到头回到现在。
+  // 「资金轮动」（#3124）：框一段时间，两边的板块与答案一起变；点板块看里面谁在吸钱；概念剔掉不是题材的；重放走到头回到现在。
   await page.setViewportSize({ width: 1040, height: 600 })
   await open(page, 'cn-money-shift', { width: 1000, height: 560 })
   const shift = page.getByTestId('money-shift')
   const say = page.getByTestId('money-say')
   await expect(say).toContainText('14:30–15:00', { timeout: 20_000 })
   await expect(say).toContainText('流出最多')
-  await expect(say).toContainText('流进最多')
-  await expect(shift.getByText(/30 个行业合计流[进出]/)).toBeVisible()
+  await expect(say).toContainText('流入最多')
+  await expect(shift.getByText(/30 个行业合计流[入出]/)).toBeVisible()
 
   // 拖框的中间：整段往回挪，长短不变。
   const track = (await page.getByTestId('money-span').boundingBox())!
@@ -939,12 +939,12 @@ test('ashare-tools-money-shift', async ({ page }) => {
   await expect(page.getByTestId('money-stocks')).toContainText(name)
   await expect(first).toHaveAttribute('aria-pressed', 'true')
   await first.click()
-  await expect(page.getByTestId('money-stocks')).toContainText('点一个板块')
+  await expect(page.getByTestId('money-stocks')).toContainText('点板块')
 
   // 概念：不合计；属性类板块默认藏着，点一下都看。
   await page.getByRole('button', { name: '概念', exact: true }).click()
-  await expect(shift.getByText('一只票算进好几个概念，不连线、不合计')).toBeVisible()
-  await page.getByRole('button', { name: /只看题材，藏了 \d+ 个/ }).click()
+  await expect(shift.getByText('同一只个股会计入多个概念，所以不连线、不合计')).toBeVisible()
+  await page.getByRole('button', { name: /只看题材，已隐藏 \d+ 个/ }).click()
   await expect(page.getByRole('button', { name: '只看题材', exact: true })).toHaveAttribute('aria-pressed', 'false')
 })
 
@@ -954,7 +954,7 @@ test('ashare-tools-ladder-replay', async ({ page }) => {
   await open(page, 'cn-ladder-replay', { width: 1000, height: 560 })
   const ladder = page.getByTestId('ladder-replay')
   const say = page.getByTestId('ladder-say')
-  const time = page.getByRole('slider', { name: '看哪一分钟' })
+  const time = page.getByRole('slider', { name: '选择时刻' })
   const sealed = ladder.locator('.kc-lr-side[data-side="sealed"]')
   const trying = ladder.locator('.kc-lr-side[data-side="try"]')
   await expect(sealed.getByText('回封 10:45')).toBeVisible({ timeout: 20_000 })
@@ -970,7 +970,7 @@ test('ashare-tools-ladder-replay', async ({ page }) => {
   await page.mouse.up()
   await expect(say).toContainText('10:35')
   await expect(trying.locator('.kc-lr-cell', { hasText: name })).toContainText('炸 10:30')
-  await expect(say).toContainText('这时封住的')
+  await expect(say).toContainText('此刻封住的')
   // 再往前到 10:20：封着，还没炸过。
   await time.press('Shift+ArrowLeft')
   await time.press('ArrowLeft')
@@ -1039,13 +1039,13 @@ test('ashare-tools-board-quadrant', async ({ page }) => {
 })
 
 test('ashare-tools-next-seal', async ({ page }) => {
-  // 「明天谁容易接上」（#3124）：拖框的角，过去一年的次数跟着变；键盘一格一格地动；回头看上一天写接上几只。
+  // 「明日连板概率」（#3124）：拖框的角，过去一年的次数跟着变；键盘一格一格地动；回头看上一天写接上几只。
   await page.setViewportSize({ width: 1040, height: 600 })
   await open(page, 'cn-next-seal', { width: 1000, height: 560 })
   const say = page.getByTestId('next-seal-say')
   const plot = page.locator('.kc-ns-plot')
   await expect(plot).toBeVisible({ timeout: 20_000 })
-  await expect(say).toContainText('10:00 前封上、封单占流通 1% 以上')
+  await expect(say).toContainText('10:00 前封板、封单占流通盘 1% 以上的有')
   const before = await say.textContent()
   const gain = page.getByTestId('next-seal-gain')
   const gainBefore = await gain.textContent()
@@ -1056,30 +1056,30 @@ test('ashare-tools-next-seal', async ({ page }) => {
   await page.mouse.down()
   await page.mouse.move(box.x + box.width * (11 / 13), box.y + box.height * (10 / 11), { steps: 6 })
   await page.mouse.up()
-  await expect(say).toContainText('14:00 前封上、封单占流通 0.1% 以上')
+  await expect(say).toContainText('14:00 前封板、封单占流通盘 0.1% 以上的有')
   await expect(say).not.toHaveText(before!)
   await expect(gain).not.toHaveText(gainBefore!)
 
-  const until = page.getByRole('slider', { name: '几点前封上' })
+  const until = page.getByRole('slider', { name: '最晚封板时刻' })
   await until.press('ArrowLeft')
   await expect(until).toHaveAttribute('aria-valuetext', '13:30')
   await page.getByRole('button', { name: '3 板以上' }).click()
   await page.getByRole('button', { name: '全部', exact: true }).click()
 
-  await page.getByRole('button', { name: /估得准不准/ }).click()
-  await expect(say).toContainText(/(这回|到现在)接上/)
-  await page.getByRole('button', { name: /估得准不准/ }).click()
-  await expect(say).not.toContainText(/(这回|到现在)接上/)
+  await page.getByRole('button', { name: /验证 .+ 的预估/ }).click()
+  await expect(say).toContainText(/(实际|目前已)再涨停/)
+  await page.getByRole('button', { name: /验证 .+ 的预估/ }).click()
+  await expect(say).not.toContainText(/(实际|目前已)再涨停/)
 })
 
 test('ashare-tools-auction-hold', async ({ page }) => {
-  // 「涨停还剩几只」（#3124）：拖到 9:15 全都挂着，拖回 9:25 有掉的；只看掉了的；重放走完停在最后。
+  // 「涨停留存」（#3124）：拖到 9:15 全都挂着，拖回 9:25 有掉的；只看掉了的；重放走完停在最后。
   await page.setViewportSize({ width: 1040, height: 600 })
   await open(page, 'cn-auction-hold', { width: 1000, height: 560 })
   const hold = page.getByTestId('auction-hold')
-  const bars = page.getByRole('slider', { name: '看竞价第几分钟' })
+  const bars = page.getByRole('slider', { name: '选择竞价时刻' })
   await expect(bars).toHaveAttribute('aria-valuetext', '9:25', { timeout: 20_000 })
-  await expect(page.getByTestId('auction-hold-say')).toContainText('没撮合的买单')
+  await expect(page.getByTestId('auction-hold-say')).toContainText('未撮合买单')
   await expect(hold.locator('.kc-ah-cell[data-gone]').first()).toContainText('掉')
 
   const box = (await bars.boundingBox())!
@@ -1092,7 +1092,7 @@ test('ashare-tools-auction-hold', async ({ page }) => {
   await bars.press('End')
   await expect(bars).toHaveAttribute('aria-valuetext', '9:25')
 
-  await page.getByRole('button', { name: '掉了', exact: true }).click()
+  await page.getByRole('button', { name: '已掉下', exact: true }).click()
   await expect(hold.locator('.kc-ah-cell:not([data-gone])')).toHaveCount(0)
   await page.getByRole('button', { name: '用 12 秒重放竞价' }).click()
   await expect(bars).toHaveAttribute('aria-valuetext', '9:15')
@@ -1101,14 +1101,14 @@ test('ashare-tools-auction-hold', async ({ page }) => {
 })
 
 test('ashare-tools-near-limit', async ({ page }) => {
-  // 「快要封板的票」（#2453）：门槛往右拖，在里面的变少；时间往回拖，每行写后来碰没碰到板；重放走完回到最后。
+  // 「临近涨停」（#2453）：门槛往右拖，在里面的变少；时间往回拖，每行写后来碰没碰到板；重放走完回到最后。
   await page.setViewportSize({ width: 1040, height: 700 })
   await open(page, 'cn-near-limit', { width: 1000, height: 640 })
   const near = page.getByTestId('near-limit')
-  const within = near.getByRole('slider', { name: '离涨停多近才算' })
-  const time = near.getByRole('slider', { name: '看哪一分钟' })
+  const within = near.getByRole('slider', { name: '距涨停的范围' })
+  const time = near.getByRole('slider', { name: '选择时刻' })
   await expect(within).toHaveAttribute('aria-valuetext', '1.5%', { timeout: 20_000 })
-  await expect(page.getByTestId('near-limit-say')).toContainText('到过这么近的')
+  await expect(page.getByTestId('near-limit-say')).toContainText('进过这个范围')
 
   // 「20%」关掉，数要跟着变（单位换算错过一次，按了没反应）。
   const say = page.getByTestId('near-limit-say')
@@ -1120,8 +1120,8 @@ test('ashare-tools-near-limit', async ({ page }) => {
 
   await time.press('Home')
   for (let i = 0; i < 6; i++) await time.press('Shift+ArrowRight')
-  await expect(page.getByTestId('near-limit-say')).toContainText('这时封着')
-  await expect(near.locator('.kc-nl-later').first()).toHaveText(/封住|碰过|没碰到/)
+  await expect(page.getByTestId('near-limit-say')).toContainText('此刻封住')
+  await expect(near.locator('.kc-nl-later').first()).toHaveText(/封板|触板/)
 
   const grip = (await within.boundingBox())!
   await expect(near.locator('.kc-nl-row[data-on]')).not.toHaveCount(0)

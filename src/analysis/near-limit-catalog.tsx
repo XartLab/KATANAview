@@ -12,7 +12,7 @@ import { ladderEnd } from './ladder-replay-model'
 import { nearPickOf, nearStocks } from './near-limit-model'
 import { tableData } from './table-rows'
 
-// 「快要封板的票」件（NearLimit，#2453）的目录登记：near 绑 cn.nearLimit，params 绑 /params，门槛和筛选写回去；点一只票写进联动组的品种。
+// 「临近涨停」件（NearLimit，#2453）的目录登记：near 绑 cn.nearLimit，params 绑 /params，门槛和筛选写回去；点一只票写进联动组的品种。
 // 属性不写说明：给 Agent 的说明有字数上限（agent-guide.test.ts），这个件是内置工具用的。
 
 const VALUE = DynamicValueSchema

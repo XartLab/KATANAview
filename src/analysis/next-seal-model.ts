@@ -3,7 +3,7 @@ import { themesOfReasons } from '@katanaview/market/cn-themes'
 import stats from './next-seal.stats.json'
 import type { TableRow } from './table-rows'
 
-// 内置工具「明天谁容易接上」（#3124）的纯计算：今天封住的票按「几点封的、封单占流通多少」摆在一张格子图上，
+// 内置工具「明日连板概率」（#3124）的纯计算：今天封住的票按「几点封的、封单占流通多少」摆在一张格子图上，
 // 框一块，数出过去一年落在这一块的票第二天又封住的有几成；每只票再给一个估计。
 // 样例 examples/a-share-board 的「盘后 · 明天轮到谁」画的是「A 板块涨完 B 板块跟」，拿真实板块日线算过站不住（见
 // docs/user/ashare-metrics.md），所以换成票，数是同花顺一年的涨停池数出来的（packages/market/scripts/cn_next_seal_stats.py）。

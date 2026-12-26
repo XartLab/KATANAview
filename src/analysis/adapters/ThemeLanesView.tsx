@@ -15,7 +15,7 @@ import '../../styles/board-rotation.css'
 import '../../styles/day-tape.css'
 import '../../styles/theme-lanes.css'
 
-// 「题材谁带头」（#3124）：一个题材一条跑道，封住的票按时刻落在上面；拖时间往回看那时谁领头、后来有没有人跟。
+// 「题材龙头」（#3124）：一个题材一条跑道，封住的票按时刻落在上面；拖时间往回看那时谁领头、后来有没有人跟。
 // 每条前面的小柱是这个题材最近 5 天各几只涨停，看它是刚起来还是在退。只在拖和重放时动，数据刷新直接换。
 
 export type ThemeLanesProps = {
@@ -84,7 +84,7 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
         data-alone={theme === null || undefined}
       >
         <span className="kc-tl-name" title={theme ?? undefined}>
-          {theme ?? t`没有同伴的`}
+          {theme ?? t`仅一只的题材`}
         </span>
         <span
           className="kc-tl-days"
@@ -112,8 +112,8 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
               title={[
                 stock.name,
                 stock.streak > 1 ? tierText(stock) : t`首板`,
-                t`${clockOf(stock)} 封住`,
-                stock.opens > 0 && t`开过 ${stock.opens} 次板`,
+                t`${clockOf(stock)} 封板`,
+                stock.opens > 0 && t`开板 ${stock.opens} 次`,
                 stock.reasons,
               ]
                 .filter(Boolean)
@@ -141,7 +141,7 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
         <p className="kc-tl-say" data-moved={at !== null || undefined} data-testid="theme-lanes-say">
           <b>{clockOfPull(m)}</b>
           <span data-now="">
-            {t`封住过`}{' '}
+            {t`封过板`}{' '}
             <strong>
               <PulledNumber text={String(sealed)} value={sealed} pulled={at !== null} />
             </strong>{' '}
@@ -150,20 +150,20 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
           {first?.leader ? (
             <>
               <span>
-                {t`最多的是`} <strong>{first.lane.theme}</strong> {t`${first.sealed.length} 只`}
+                {t`涨停最多`} <strong>{first.lane.theme}</strong> {t`${first.sealed.length} 只`}
               </span>
               <span>
-                {t`带头`} <strong>{first.leader.name}</strong>{' '}
+                {t`龙头`} <strong>{first.leader.name}</strong>{' '}
                 {`${first.leader.streak > 1 ? tierText(first.leader) : t`首板`} ${clockOf(first.leader)}`}
               </span>
               {back && (
                 <span data-more={first.later > 0 || undefined}>
-                  {first.later > 0 ? t`后来又跟上 ${first.later} 只` : t`后来没有再跟的`}
+                  {first.later > 0 ? t`之后又有 ${first.later} 只涨停` : t`之后没有新增涨停`}
                 </span>
               )}
             </>
           ) : (
-            <span>{t`还没有两只同题材的`}</span>
+            <span>{t`还没有哪个题材有 2 只涨停`}</span>
           )}
         </p>
         <span className="kc-br-spacer" />
@@ -180,7 +180,7 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
       <div className="kc-dt-scroll kc-tl-scroll">
         <div className="kc-tl-axis kc-tl-cols">
           <DayScrub
-            label={t`看哪一分钟`}
+            label={t`选择时刻`}
             end={end}
             at={at}
             onAt={(next) => {

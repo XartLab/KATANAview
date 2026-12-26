@@ -10,7 +10,7 @@ import '../../styles/day-tape.css'
 import '../../styles/money-shift.css'
 import '../../styles/seal-outcome.css'
 
-// 「打板赚不赚」（#3124）：横轴是封上的时刻，竖轴是在涨停价上买、到现在赚多少；下面框一段时间，上面的数跟着变。
+// 「打板盈亏」（#3124）：横轴是封上的时刻，竖轴是在涨停价上买、到现在赚多少；下面框一段时间，上面的数跟着变。
 // 实心点是昨天涨停的，空心菱形是今天炸了的，今天还封着的在零线上画一小竖。
 
 export type SealOutcomeProps = {
@@ -48,11 +48,11 @@ export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOut
     [
       stock.name,
       stock.when === 'prev'
-        ? t`昨天 ${clockOf(stock)} 封的，今天 ${signed(stock.gain, 2)}`
+        ? t`昨天 ${clockOf(stock)} 封板，今天 ${signed(stock.gain, 2)}`
         : stock.held
-          ? t`今天 ${clockOf(stock)} 封的，还封着`
-          : t`今天 ${clockOf(stock)} 封的，炸了，离涨停价 ${signed(stock.gain, 2)}`,
-      stock.when === 'prev' && stock.held && t`今天又涨停`,
+          ? t`今天 ${clockOf(stock)} 封板，仍封住`
+          : t`今天 ${clockOf(stock)} 封板，已炸板，距涨停价 ${signed(stock.gain, 2)}`,
+      stock.when === 'prev' && stock.held && t`今天再涨停`,
       stock.down && t`今天跌停`,
     ]
       .filter(Boolean)
@@ -66,7 +66,7 @@ export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOut
       {stale}
       <div className="kc-so-say" data-moved={!whole || undefined} data-testid="seal-outcome-say">
         <p>
-          <b>{whole ? t`昨天封的` : t`昨天 ${clockOfMinute(span.from)}–${clockOfPull(span.to)} 封的`}</b>
+          <b>{whole ? t`昨天涨停` : t`昨天 ${clockOfMinute(span.from)}–${clockOfPull(span.to)} 涨停`}</b>
           <span>
             <strong>{prev.count}</strong> {t`只`}
           </span>
@@ -74,34 +74,34 @@ export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOut
             {t`今天平均`} {gainText(prev.gain)}
           </span>
           <span>
-            {t`赚钱的`} <strong>{prev.count === 0 ? '—' : `${Math.round((prev.won / prev.count) * 100)}%`}</strong>
+            {t`胜率`} <strong>{prev.count === 0 ? '—' : `${Math.round((prev.won / prev.count) * 100)}%`}</strong>
           </span>
           <span>
-            {t`又涨停`} <strong>{prev.again}</strong>
+            {t`再涨停`} <strong>{prev.again}</strong>
           </span>
           <span>
             {t`跌停`} <strong>{prev.down}</strong>
           </span>
         </p>
         <p>
-          <b>{t`今天同一段封的`}</b>
+          <b>{t`今天同时段`}</b>
           <span>
             <strong>{today.count}</strong> {t`只`}
           </span>
           <span data-now="">
-            {t`还封着`} <strong>{today.held}</strong>
+            {t`仍封住`} <strong>{today.held}</strong>
           </span>
           <span data-now="">
-            {t`炸了`} <strong>{today.broken}</strong>
+            {t`炸板`} <strong>{today.broken}</strong>
           </span>
           <span>
-            {t`炸了的平均`} {gainText(today.loss)}
+            {t`炸板平均`} {gainText(today.loss)}
           </span>
         </p>
       </div>
       <div className="kc-so-plot" ref={plot}>
         {width > 0 && height > 0 && (
-          <svg width={size.width} height={size.height} role="group" aria-label={t`封上的时刻与到现在赚多少`}>
+          <svg width={size.width} height={size.height} role="group" aria-label={t`封板时刻与目前盈亏`}>
             <rect
               className="kc-so-span"
               x={x(span.from)}
@@ -177,7 +177,7 @@ export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOut
         />
       </div>
       <p className="kc-so-line">
-        <b>{t`昨天几板的今天`}</b>
+        <b>{t`昨天连板数`}</b>
         {tiers.map((item) => (
           <span key={item.tier}>
             {tierName[item.tier]} {gainText(item.gain)} <i>{t`${item.count} 只`}</i>
@@ -185,7 +185,7 @@ export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOut
         ))}
       </p>
       <p className="kc-so-line">
-        <b>{t`亏最多`}</b>
+        <b>{t`亏损最大`}</b>
         {worst.length === 0 && <span>—</span>}
         {related
           .first(worst, (stock) => stock.code)
@@ -202,7 +202,7 @@ export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOut
           ))}
       </p>
       <p className="kc-so-line">
-        <b>{t`今天跌停的集中在`}</b>
+        <b>{t`跌停集中在`}</b>
         {down.industries.length === 0 && <span>—</span>}
         {down.industries.map((item) => (
           <span key={item.industry}>
@@ -211,10 +211,10 @@ export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOut
         ))}
       </p>
       <p className="kc-so-key">
-        <span data-mark="dot">{t`昨天涨停的`}</span>
-        <span data-mark="broken">{t`今天炸了的`}</span>
-        <span data-mark="held">{t`今天还封着`}</span>
-        <span>{t`竖着是在涨停价买、到现在赚多少`}</span>
+        <span data-mark="dot">{t`昨天涨停`}</span>
+        <span data-mark="broken">{t`今天炸板`}</span>
+        <span data-mark="held">{t`今天仍封住`}</span>
+        <span>{t`纵轴：按涨停价买入的目前盈亏`}</span>
       </p>
     </div>
   )

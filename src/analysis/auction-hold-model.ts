@@ -4,9 +4,9 @@ import { previousTradingDay } from '@katanaview/market/rules'
 import { dayOf } from './ladder-replay-model'
 import type { TableRow } from './table-rows'
 
-// 内置工具「涨停还剩几只」（#3124）的纯计算：9:15 到 9:25 每分钟谁挂在涨停价上、谁掉了、还差多少买单没撮合。
+// 内置工具「涨停留存」（#3124）的纯计算：9:15 到 9:25 每分钟谁挂在涨停价上、谁掉了、还差多少买单没撮合。
 // 「掉了」不都是撤单：9:20 起不能撤，再掉是卖单把价压下来了。
-// 搬自 XartLab/design-pipeline 的样例 examples/a-share-board（盘前 · 涨停还剩几只），并进来的能力：
+// 搬自 XartLab/design-pipeline 的样例 examples/a-share-board（盘前 · 涨停留存），并进来的能力：
 // - TSP A01（shy3130/tick-stock-panel，MIT，2026-12-25 读）：竞价强的票收盘怎么样，这里写开盘后封住没有。
 // - 复盘吧 Z35、Z91：竞价里按昨天几板分开看，封单额占流通多少。
 

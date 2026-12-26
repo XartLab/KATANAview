@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 快要封板的票（cn.nearLimit，#2453 第 2 块「冲板监控」）：当天最高价离涨停价到过 NEAR_WINDOW 以内的票，每分钟离涨停还差多少。
+// 临近涨停（cn.nearLimit，#2453 第 2 块「冲板监控」）：当天最高价离涨停价到过 NEAR_WINDOW 以内的票，每分钟离涨停还差多少。
 // - 挑票：跟 cn.snapshot 同一次全市场行情（datasets.ts，盘中 60 秒一份），不另外扫一遍市场。
 // - 过程：一只票第一次进来时取一次腾讯分时（一次给最近 5 个交易日，只用今天），之后每分钟接全市场行情里的那一点；
 //   中间断了两分钟以上（没人看、服务刚开）再取一次分时，所以中途打开也有从 09:30 起的全程。全市场一遍要几十秒，
@@ -133,7 +133,7 @@ export function createNearLimit(options: {
     const streaks = await options.prevLimitUp(date).then(
       (table) => new Map(table.rows.map((row) => [row.symbol, row.prevStreak])),
       (error: unknown) => {
-        options.log?.('快要封板的票：昨日涨停池没取到，不写昨天几板', error)
+        options.log?.('临近涨停：昨日涨停池没取到，不写昨天几板', error)
         return null
       },
     )
@@ -151,13 +151,13 @@ export function createNearLimit(options: {
         track = followed.track
         if (followed.missed !== undefined) {
           missing++
-          options.log?.(`快要封板的票：${refOf(symbol)} 的分时这一轮没取到，先用原来的`, followed.missed)
+          options.log?.(`临近涨停：${refOf(symbol)} 的分时这一轮没取到，先用原来的`, followed.missed)
         }
       } catch (error) {
         // 一只的分时没取到：这一轮不列它，下一轮再取；不画一条只有一个点的路。
         failure = error
         missing++
-        options.log?.(`快要封板的票：${refOf(symbol)} 的分时没取到`, error)
+        options.log?.(`临近涨停：${refOf(symbol)} 的分时没取到`, error)
         continue
       }
       rows.push({
@@ -215,7 +215,7 @@ export function createNearLimit(options: {
         if (stored && table.source.incomplete && table.rows.length < stored.rows.length) return stored
         await options.archive
           .write(date, CN_NEAR_LIMIT.id, table)
-          .catch((error: unknown) => options.log?.(`快要封板的票：${date} 的存档写不进去`, error))
+          .catch((error: unknown) => options.log?.(`临近涨停：${date} 的存档写不进去`, error))
         return table
       })
     },

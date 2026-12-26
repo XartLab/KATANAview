@@ -160,6 +160,7 @@ export function BoardTile({
                 type="button"
                 role="tab"
                 aria-selected={index === tile.active}
+                title={boardToolName(id)}
                 className={`kc-board-tab${index === tile.active ? ' is-on' : ''}`}
                 onClick={() => onAct({ type: 'activate', tile: tile.id, index })}
               >
@@ -174,10 +175,6 @@ export function BoardTile({
           </>
         )}
         <TileInfo name={name} note={note} queries={fetch.summary?.queries ?? []} />
-        {/* 新鲜度徽标（#2720）：一直在，不随格头控件藏起来；点一下跟「重试」同一条路（整块重建、重新取）。 */}
-        {!brief && !pending && fetch.summary && fetch.summary.queries.length > 0 ? (
-          <FreshnessIndicator sources={fetch.summary.queries} onReload={fetch.retry} />
-        ) : null}
         <span className="kc-board-ctls">
           {edit ? (
             <>
@@ -234,6 +231,10 @@ export function BoardTile({
             </>
           )}
         </span>
+        {/* 新鲜度徽标（#2720）：一直在，不随格头控件藏起来；点一下跟「重试」同一条路（整块重建、重新取）。 */}
+        {!brief && !pending && fetch.summary && fetch.summary.queries.length > 0 ? (
+          <FreshnessIndicator sources={fetch.summary.queries} onReload={fetch.retry} />
+        ) : null}
       </header>
       {themeNote && !empty && !pending ? (
         <p className="kc-board-theme" title={themeNote}>

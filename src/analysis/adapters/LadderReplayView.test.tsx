@@ -63,12 +63,16 @@ describe('连板回放', () => {
     expect(page).toContain('今天首板')
   })
 
-  it('答案：封住、炸着、封板率、昨天的接上、最高', () => {
+  it('答案：封住、炸板、封板率、昨天涨停晋级、最高连板', () => {
     const say = text()
     expect(say).toContain('封板率 67%')
-    expect(say).toContain('昨天的接上 2/3')
-    expect(say).toContain('最高的是 三板甲 3 板')
-    expect(say).not.toContain('这时封住的')
+    expect(say).toContain('昨天涨停晋级 2/3')
+    expect(say).toContain('最高连板 3 板 三板甲')
+    expect(say).not.toContain('此刻封住的')
+  })
+  it('最高连板有好几只：先写板数，再写两个名字和总只数', () => {
+    const say = text({ stocks: ['甲一', '乙二', '丙三'].map((name) => stock(name, 4, [seal(5)])) })
+    expect(say).toContain('最高连板 4 板 甲一、乙二 等 3 只')
   })
   it('开盘后第一分钟封上的写 09:30，不写竞价', () => {
     expect(text({ stocks: [stock('开盘封', 1, [seal(0)])] })).toMatch(/开盘封 09:30/)
@@ -87,13 +91,13 @@ describe('连板回放', () => {
   })
   it('没有题材时只按行业分，不给切换', () => {
     const html = render({ stocks: stocks.map((item) => ({ ...item, topics: [] })) })
-    expect(html).not.toContain('按什么分')
+    expect(html).not.toContain('分组方式')
     expect(html).toContain('机器人')
   })
   it('没有票写原因；没有逐笔时刻、取不到、还在读分开写', () => {
     expect(text({ stocks: [] })).toContain('这一天没有涨停')
-    expect(text({ exact: false })).toContain('这一天没有逐笔的封、开时刻；炸过的票')
-    expect(text({ exact: false, reason: '东方财富连不上' })).toContain('东方财富连不上；炸过的票')
+    expect(text({ exact: false })).toContain('这一天没有逐笔的封、开时刻；炸过板的个股')
+    expect(text({ exact: false, reason: '东方财富连不上' })).toContain('东方财富连不上；炸过板的个股')
     expect(text({ exact: false, loading: true })).toContain('正在读取逐笔的封、开时刻')
   })
 })
