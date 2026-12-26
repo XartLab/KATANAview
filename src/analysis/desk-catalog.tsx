@@ -13,7 +13,7 @@ import { RecapHeadView } from './adapters/RecapHeadView'
 import { focusThemes, prevTiers, recapSeries, recapSpans } from './desk-model'
 import type { AnalysisEnv } from './functions'
 import { ladderDay } from './ladder-replay-model'
-import { marketHead } from './market-head-model'
+import { dayBreadth, marketHead } from './market-head-model'
 import { moodLack, tableLack } from './mood-lack'
 import { tableData } from './table-rows'
 
@@ -117,7 +117,7 @@ export function createDeskComponents(env: AnalysisEnv): ReactComponentImplementa
         return {
           head: marketHead({
             indices: tableData(indices).rows,
-            breadth: tableData(breadth).rows,
+            breadth: dayBreadth(past, tableData(breadth).rows, today[0]?.date),
             sentiment: today,
             history: past,
             intraday: tableData(intraday).rows,

@@ -42,6 +42,19 @@ export type MarketHead = {
 
 export type Compared = { now: number | null; before: number | null }
 
+/**
+ * 盘后报头的涨跌家数：先用逐日那张里 date 这一天的（跟同屏的「今昨对比」「每日数据汇总」是同一份），那天还没算出来才用涨跌分布的。
+ * 别的看板的报头照旧用涨跌分布的：那里同屏的是「市场宽度」。
+ */
+export function dayBreadth(
+  history: readonly TableRow[],
+  breadth: readonly TableRow[],
+  date: unknown,
+): readonly TableRow[] {
+  const own = history.find((row) => typeof date === 'string' && row.date === date)
+  return own && num(own.rising) !== null && num(own.falling) !== null ? [own] : breadth
+}
+
 export function marketHead(tables: {
   indices: readonly TableRow[]
   breadth: readonly TableRow[]
@@ -59,9 +72,6 @@ export function marketHead(tables: {
       : [...tables.history]
           .filter((row) => typeof row.date === 'string' && row.date < today)
           .sort((a, b) => (String(a.date) < String(b.date) ? 1 : -1))[0]
-  // 涨跌家数先用逐日那张里这一天的（跟「今昨对比」「每日数据汇总」是同一份），那天还没算出来才用涨跌分布的。
-  const own = tables.history.find((row) => today !== null && row.date === today)
-  const counts = own && num(own.rising) !== null && num(own.falling) !== null ? own : tables.breadth[0]
   const compared = (key: string, read = num): Compared => ({
     now: read(sentiment?.[key]),
     before: read(yesterday?.[key]),
@@ -102,9 +112,9 @@ export function marketHead(tables: {
           .flatMap((item) => percentOf(item.changePercent) ?? []),
       }
     }),
-    rising: num(counts?.rising),
-    unchanged: num(counts?.unchanged),
-    falling: num(counts?.falling),
+    rising: num(breadth?.rising),
+    unchanged: num(breadth?.unchanged),
+    falling: num(breadth?.falling),
     limitUp: compared('limitUp'),
     broken: compared('broken'),
     limitDown: compared('limitDown'),
@@ -113,7 +123,7 @@ export function marketHead(tables: {
     tier2Plus: compared('tier2Plus'),
     prevChange: compared('prevLimitUpChange', percentOf),
     prevRed: compared('prevLimitUpRedRate', percentOf),
-    amount: num(breadth?.amount) ?? num(own?.amount) ?? latest?.today ?? null,
+    amount: num(breadth?.amount) ?? latest?.today ?? null,
     amountChange: latest && latest.before > 0 ? (latest.today / latest.before - 1) * 100 : null,
     amountLine: { today: line.map((point) => point.today), before: line.map((point) => point.before) },
     mood: num(sentiment?.emotionScore),
