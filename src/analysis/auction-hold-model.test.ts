@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 「涨停还剩几只」的纯计算：每分钟谁挂着、谁掉了、哪一分钟没存到。
+// 「涨停留存」的纯计算：每分钟谁挂着、谁掉了、哪一分钟没存到。
 import { describe, expect, it } from 'vite-plus/test'
 import {
   countsOf,
@@ -41,7 +41,7 @@ const queue = [
 ]
 const stocks = holdStocks(queue, [{ symbol: '甲', prevStreak: 4 }, { symbol: '乙' }], null)
 
-describe('涨停还剩几只', () => {
+describe('涨停留存', () => {
   it('排法：最后还在的在前，按没撮合的买单占流通排；读不出来的不要；昨天几板接上', () => {
     expect(stocks.map((stock) => [stock.name, stock.boards])).toEqual([
       ['丙', 0],

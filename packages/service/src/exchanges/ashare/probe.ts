@@ -270,7 +270,7 @@ async function runCapability(
           }
     }
     case 'depth5': {
-      const depth = source.feed?.subscribeDepth
+      const depth = source.subscribeDepth ?? source.feed?.subscribeDepth
       if (!depth) throw missing()
       const levels = await firstPush<number>(
         (resolve, reject) =>

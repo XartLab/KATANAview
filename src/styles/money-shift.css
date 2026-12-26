@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 「钱往哪走」（MoneyShiftView.tsx、SpanScrub.tsx，#3124）：左右两列板块夹着一片连线，下面一条能框一段的时间条。颜色只用 token。
+/* 「资金轮动」（MoneyShiftView.tsx、SpanScrub.tsx，#3124）：左右两列板块夹着一片连线，下面一条能框一段的时间条。颜色只用 token。
    流进用涨色、流出用跌色（跟「红涨绿跌」设置走）；琥珀色只给能拖的框和「进了钱没涨」。 */
 
 /* 宿主那几层跟着格子的高走：件铺满一格（同 board-relay.css 的 .kc-rl-host）。 */

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 每日数据汇总 cn.dailyDigest 与今昨对比 cn.closeCompare：全从本机的存档里拼，合成与比较在 data-engine（ashare/digest.rs）。
 // 情绪走势的行加当天的派生：百日新低（日线存档，口径照 tick-stock-panel market_overview_builder.py 的 new_low，用 100 日）、
-// 三大指数与温度（日序列存档里那天存的 cn.indices、cn.sentiment）、前三题材（那天的 cn.themes）。往日没存的写 null 与原因，不回算。
+// 三大指数与温度（日序列存档里那天存的 cn.indices、cn.sentiment）、前三题材（那天的 cn.themes）。往日没存的写 null 与原因，不回算；只有三大指数的涨跌幅没存时从日 K 算（index-history.ts，#3124）。
 
 import { ashareCloseCompare, ashareDailyDigest, type AshareDigestDay } from '@katanaview/data-engine'
 import { CN_CLOSE_COMPARE, CN_DAILY_DIGEST, CN_DIGEST_THEMES } from '@katanaview/market/wire/cn/digest'
@@ -10,12 +10,12 @@ import { adjustment, NEW_HIGH_DAYS, type Matrix, type Series } from './day-bars-
 
 const DEFAULT_DAYS = 20
 /** 三大指数在 cn.indices 里的编号（同 datasets.ts 的 INDICES、模拟的 SIM_INDICES）。 */
-const INDEX_SYMBOLS = { sh: '000001.XSHG', sz: '399001.XSHE', cyb: '399006.XSHE' } as const
+export const INDEX_SYMBOLS = { sh: '000001.XSHG', sz: '399001.XSHE', cyb: '399006.XSHE' } as const
 
 const ORIGIN = {
   provider: 'local-archive',
   official: false,
-  note: 'Built from this machine’s daily archives (sentiment history, daily bars, index and sentiment snapshots, limit-up reasons); days that were never stored are empty',
+  note: 'Built from this machine’s daily archives (sentiment history, daily bars, index and sentiment snapshots, limit-up reasons); days that were never stored are empty, except index changes, which are read from daily bars',
 }
 
 export const dailyDigestSpecs = (): DatasetSpec[] =>
@@ -102,14 +102,14 @@ export function createDailyDigest(options: DailyDigestOptions) {
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 缺什么的原因，给人看，不进界面的翻译（同 sentiment-history.ts）
     if (newLow100 === null) missing.push('日线存档不够算百日新低')
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-    if (!indices) missing.push('没有那天的指数存档（从开始存的那天攒起）')
+    if (!indices) missing.push('当天没有存下指数')
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-    if (emotionScore === null) missing.push('没有那天的情绪总分存档（从开始存的那天攒起）')
+    if (emotionScore === null) missing.push('当天没有存下情绪总分')
     if (!themes)
       missing.push(
         options.inUpstream(date)
           ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-            '没有那天的涨停原因，排不出题材'
+            '当天没有涨停原因，无法按题材排列'
           : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
             '那天超出同花顺的保留期，本机也没有存档，排不出题材',
       )

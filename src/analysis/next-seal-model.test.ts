@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 「明天谁容易接上」的纯计算：摆位、框、过去一年的比例与单只票的估计。
+// 「明日连板概率」的纯计算：摆位、框、过去一年的比例与单只票的估计。
 import { cnNextSeal } from './next-seal-tool'
 import { describe, expect, it } from 'vite-plus/test'
 import {
@@ -52,7 +52,7 @@ const stock = (over: Partial<NextStock> = {}): NextStock => ({
   ...over,
 })
 
-describe('明天谁容易接上', () => {
+describe('明日连板概率', () => {
   it('只要封住的、数齐的；题材从涨停原因拆，第二天接没接上照第二天的梯队', () => {
     const rows = [
       row('600001.XSHG'),

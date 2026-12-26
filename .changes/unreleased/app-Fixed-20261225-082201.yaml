@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Strategy review keeps orders separate across instruments.** Selecting an order now shows only its own fills, fees and audit details even when another instrument uses the same client order ID.'
+time: 2026-12-25T08:22:01.6640776+08:00

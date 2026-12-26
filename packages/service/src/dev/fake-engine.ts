@@ -7,7 +7,7 @@
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { checkParams, parseParamsSchema } from '@katanaview/market/wire/engine-params'
-import { type EngineInstanceCommand, type EngineInstanceState } from '@katanaview/market/wire/engine'
+import { plainDecimal, type EngineInstanceCommand, type EngineInstanceState } from '@katanaview/market/wire/engine'
 
 type Frame = Record<string, unknown>
 
@@ -88,6 +88,7 @@ export type FakeInstance = {
   symbols: string[]
   params: Record<string, unknown>
   state: EngineInstanceState
+  unclaimed?: { instrument_id: string; quantity: string; avg_price: string; account?: string; live?: boolean }[]
 }
 
 /** 默认两个实例：一个运行中、一个暂停着（暂停的能直接测改参数）。 */
@@ -122,13 +123,13 @@ export type FakeEngine = {
   interventions: Frame[]
   /**
    * 引擎现在的实例；push 带 instances 的帧会换成那一帧的，之后的指令改它、补推的帧带它。
-   * ack.mode 为 fail 时指令照样失败不改状态，silent 不回也不改。
+   * ack.mode 为 fail 时指令照样失败不改状态，silent 不回也不改，idle 回成功但状态没变。
    */
   instances: FakeInstance[]
   /** 引擎说哪一版桥协议：1 推没有 instances / params_schema 的 v1 帧、回执带 v:1（测未升级的引擎）；默认 2。 */
   protocol: 1 | 2
   /** 停止回执怎么回：ok、失败、或者不回（测超时）。 */
-  ack: { mode: 'ok' | 'fail' | 'silent'; message?: string }
+  ack: { mode: 'ok' | 'fail' | 'silent' | 'idle'; message?: string }
   /** 引擎的全部成交历史（从旧到新）；fills 分页请求按它回答。 */
   fillHistory: Frame[]
   /** 引擎发一个下单帧（order.submit / amend / cancel）给本机服务（#1490）。 */
@@ -298,10 +299,13 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     if (fake.instances.some((item) => item.id === id)) return { ok: false, message: `instance ${id} already exists` }
     const owner = fake.instances.find((item) => item.symbols.includes(instrument))
     if (owner) return { ok: false, message: `${instrument} already belongs to instance ${owner.id}` }
+    const listed = (fake.catalog.strategies as { id: string; version: string }[]).find(
+      (item) => item.id === command.catalog_id,
+    )
     fake.instances.push({
       id,
       catalog_id: String(command.catalog_id),
-      catalog_version: '1.0.0',
+      catalog_version: listed?.version ?? '1.0.0',
       account: 'OKX-001',
       symbols: [instrument],
       params: { ...(command.params as Record<string, unknown>), instrument_id: instrument },
@@ -316,6 +320,24 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     const instance = fake.instances.find((item) => item.id === id)
     if (!instance) return { ok: false, message: `unknown instance "${id}"` }
     const name = String(command.type).slice('instance.'.length)
+    if (name === 'adopt_position' || name === 'leave_position') {
+      // 照 k-atana own_position.answer_position：带来的要和场上待认领的逐条一致。
+      const current = instance.unclaimed ?? []
+      if (!current.length) return { ok: false, message: `实例 ${id} 没有待认领的仓位` }
+      if (!['running', 'paused', 'entries_stopped'].includes(instance.state))
+        return { ok: false, message: `cannot ${name} instance "${id}" while it is ${instance.state}` }
+      const listed = (items: readonly { instrument_id: string; quantity: string }[]) =>
+        items
+          .map((item) => `${item.instrument_id} ${plainDecimal(item.quantity)}`)
+          .sort()
+          .join(', ') || '无'
+      const shown = listed((command.positions ?? []) as { instrument_id: string; quantity: string }[])
+      if (shown !== listed(current))
+        return { ok: false, message: `仓位已从 ${shown} 变成 ${listed(current)}, 请重新确认` }
+      delete instance.unclaimed
+      record(command.type as string, id, undefined)
+      return { ok: true }
+    }
     if (name === 'set_params') {
       if (instance.state !== 'paused')
         return { ok: false, message: `instance "${id}" is ${instance.state}, not paused` }
@@ -430,7 +452,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         })
       }
       if (fake.ack.mode === 'silent') return
-      const ok = outcome ? outcome.ok : fake.ack.mode === 'ok'
+      const ok = outcome ? outcome.ok : fake.ack.mode !== 'fail'
       const message = outcome?.message ?? fake.ack.message
       client.send(
         JSON.stringify({
