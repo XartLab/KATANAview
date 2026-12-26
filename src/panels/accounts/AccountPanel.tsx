@@ -11,7 +11,6 @@ import {
   AccountEquity,
   DataGrid,
   OrdersTable,
-  PositionsTable,
   type GridColumn,
   type GridColumnLayout,
   type SortSpec,
@@ -25,6 +24,7 @@ import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { pricingText, pricingTitle } from '../ledger-tables/ledger-view'
 import { IntradayMark } from '../ledger-tables/IntradayMark'
 import { CashEquity } from './CashEquity'
+import { AccountPositionsTable } from './AccountPositionsTable'
 import { AccountOrderHistory } from './AccountOrderHistory'
 import { accountLabels } from './account-labels'
 import { cancelCurrentOrder } from './cancel-order'
@@ -32,6 +32,7 @@ import { checkPosition, manageable } from './position-action'
 import { BitOrders } from './BitOrders'
 import { bitOrders, type accountDetails, type accountFills } from './account-data'
 import type { EngineMarks } from './engine-pnl'
+import { OldFeesNote } from './OldFeesNote'
 import { EnginePnlNote } from './EnginePnlNote'
 
 // 白板读数和 KatanaUI gallery/pages/account.tsx 的展示阈值。只对模拟保证金占用率标档，不作用于实盘风控。
@@ -39,7 +40,7 @@ const thresholds = { warn: 50, danger: 80 }
 type Fill = ReturnType<typeof accountFills>[number]
 const utc = (time: number) => new Date(time).toISOString().slice(0, 19).replace('T', ' ')
 
-// KatanaUI 0.8.0 的 PositionsTable、OrdersTable 均未透传 DataGrid.onOpen（2026-12-22 核对）。
+// 仓位表与 KatanaUI 0.8.0 的 OrdersTable 均未透传 DataGrid.onOpen（2026-12-22 核对）。
 // 只在这两页接收普通点击和网格内的回车。行号会随排序改变，用 data-row 对到原始记录。
 function rowActions(rows: { id: string; instrument: string }[], open: (row: { instrument: string }) => void) {
   const openRow = (id?: string) => {
@@ -299,13 +300,14 @@ export function AccountPanel({
       )}
       {tab !== 'assets' && equityExpanded === true && readouts}
       <TabsContent value="positions" {...rowActions(positions, openChart)}>
+        <OldFeesNote account={account} />
         {engine && <EnginePnlNote marks={engine} />}
         {positionFailure && (
           <p role="alert" className="kc-lt-note is-warn">
             {positionFailure}
           </p>
         )}
-        <PositionsTable
+        <AccountPositionsTable
           positions={positions}
           onClose={positionAction('close')}
           onSetTpsl={positionAction('protect')}
@@ -315,26 +317,10 @@ export function AccountPanel({
                   ...labels.POSITIONS_LABELS,
                   columns: { ...labels.POSITIONS_LABELS.columns, quantity: t`持仓 / 可用` },
                 }
-              : showProtection
-                ? {
-                    ...labels.POSITIONS_LABELS,
-                    tpsl:
-                      positions.length === 1
-                        ? (protection.get(positions[0]!.id) ?? labels.POSITIONS_LABELS.tpsl)
-                        : labels.POSITIONS_LABELS.tpsl,
-                    tpslFor: (row) =>
-                      [labels.POSITIONS_LABELS.tpslFor(row), protection.get(row.id)].filter(Boolean).join(' · '),
-                  }
-                : labels.POSITIONS_LABELS
+              : labels.POSITIONS_LABELS
           }
-          // KatanaUI 0.8 的操作文案整表共用，多仓时逐行显示在数量旁。
-          formatQuantity={
-            bit
-              ? (value, row) => `${value} / ${holding.get(row.id)?.available ?? '—'}`
-              : showProtection && positions.length > 1
-                ? (value, row) => [value, protection.get(row.id)].filter((item) => item !== undefined).join(' · ')
-                : undefined
-          }
+          protection={protection}
+          formatQuantity={bit ? (value, row) => `${value} / ${holding.get(row.id)?.available ?? '—'}` : undefined}
           formatAmount={amount}
           formatPrice={(value, p) =>
             Number.isFinite(value) ? formatPrice(String(value), p.pricePrecision ?? null) : '—'

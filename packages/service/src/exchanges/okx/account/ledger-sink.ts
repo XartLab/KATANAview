@@ -66,6 +66,9 @@ export const identityOf = (uid: string, env: ConnectionEnv): ExchangeIdentity =>
   currency: 'USDT',
 })
 
+/** 交易所没给的那一项记 null，不编数。 */
+const reported = (value: number | null | undefined) => (value == null ? null : decimalOf(value))
+
 /** 数字写成不带指数的十进制字符串（台账只认普通十进制写法）。 */
 export function decimalOf(value: number): string {
   const text = String(value)
@@ -171,6 +174,12 @@ export function reportedPositions(
         leg: hedge ? position.side : 'net',
         qty,
         avgPrice,
+        risk: {
+          liquidationPrice: reported(position.liquidationPrice),
+          marginRatio: reported(position.marginRatio),
+          margin: reported(position.margin),
+          leverage: reported(position.leverage),
+        },
       })
     // 同一个合约的全仓、逐仓是两份，台账只记净数
     const same = hedge ? undefined : positions.find((item) => item.instrument === position.ref)

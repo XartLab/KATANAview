@@ -2114,7 +2114,8 @@ export function createTrading(options: TradingOptions): Trading {
     if (op === 'margin.estimate') {
       const down = unavailable()
       if (down) return down
-      const estimate = gate().margin.estimate((rawParams as TradingOpParams<'margin.estimate'>).request)
+      const { request, margin } = rawParams as TradingOpParams<'margin.estimate'>
+      const estimate = gate().margin.estimate(request, margin)
       const answer: MarginEstimateResult | TradingResult = 'ok' in estimate ? estimate : { ok: true, estimate }
       return answer
     }

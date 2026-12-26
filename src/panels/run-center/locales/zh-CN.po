@@ -2627,6 +2627,10 @@ msgstr "引擎锁（{lock}）"
 msgid "张"
 msgstr "张"
 
+#: src/panels/run-center/InstancePositions.tsx
+msgid "强平价 {liquidation}"
+msgstr "强平价 {liquidation}"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "归零"
 msgstr "归零"

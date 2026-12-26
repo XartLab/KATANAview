@@ -2,6 +2,7 @@
 import { exitPnl } from '@katana-ui/react/blocks'
 import {
   dec,
+  paperRatesFor,
   parseDec,
   positionOpenPnl,
   type Account,
@@ -76,7 +77,8 @@ export function protectionPnlAt(
   if (account.id !== row.accountId || !spec || (spec.kind !== 'spot' && spec.kind !== 'linear')) return NO_PNL
   const held = dec(row.qty)
   const qty = remaining === undefined ? held.abs() : parseDec(remaining)
-  const rate = parseDec(account.paper.commissionRate)
+  // 开、平两次都按吃单费率估，不少算（止盈限价成交时按挂单收，实际只会更省）
+  const rate = parseDec(paperRatesFor(account.paper, spec.kind, 'taker').commissionRate)
   if (!qty?.gt(0) || qty.gt(held.abs()) || !rate || !(price > 0) || !row.avgPrice || !dec(row.avgPrice).gt(0))
     return NO_PNL
   const amount = exitPnl(

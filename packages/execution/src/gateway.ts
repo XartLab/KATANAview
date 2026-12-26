@@ -12,7 +12,11 @@ import {
   normalize,
   paperFeeItems,
   buyCashNeed,
+  checkPaperFees,
   checkPaperRates,
+  OKX_REGULAR_FEES,
+  paperRatesFor,
+  type PaperFeeTable,
   parseDec,
   ZERO,
   type Dec,
@@ -54,9 +58,11 @@ import type { Limit } from './risk/types.ts'
 import {
   accountMargin,
   afterFill,
+  closeLots,
   orderReserveOf,
   type AccountMarginIn,
   type AccountMarginOut,
+  type LiquidationReason,
   type MarginInstrumentIn,
   type MarginOrderIn,
   type PositionMarginOut,
@@ -310,9 +316,15 @@ export type PositionMarginView = {
   /** 按开仓均价算的初始保证金。 */
   initialMargin: string | null
   maintenanceMargin: string | null
-  /** 预估强平价（不含手续费与资金费），按价位往近的一侧取整；价格走不到或缺余额是 null。 */
+  /** 预估强平价（不含手续费与资金费），按价位往近的一侧取整；价格走不到或缺余额是 null，原因在 liquidationReason。 */
   liquidationPrice: string | null
+  liquidationReason: LiquidationReason | null
+  marginRatio: string | null
+  crossPeers: number
 }
+
+/** 账户保证金读数里的一份仓位：账户页、仓位簿、图上的仓位线都读它，不各算各的。 */
+export type AccountPositionMargin = PositionMarginView & { ref: string; qty: string; mark: string | null }
 
 /** 一个品种当前的保证金设置与规则（面板的杠杆行读它）。 */
 export type MarginSettingView = {
@@ -326,6 +338,7 @@ export type MarginSettingView = {
 
 /** 账户的保证金读数；fundsKnown 为 false（开账户时没填起始资金）时不检查保证金，可用保证金是 null。 */
 export type AccountMarginView = Omit<AccountMarginOut, 'positions'> & {
+  positions: AccountPositionMargin[]
   /** 全部仓位的维持保证金之和、浮动盈亏之和；有仓位缺最新价是 null。 */
   maintenance: string | null
   unrealized: string | null
@@ -341,6 +354,9 @@ export type MarginEstimate = {
   availableBefore: string | null
   availableAfter: string | null
   liquidationPrice: string | null
+  /** 没有强平价的原因；这张单把仓位平光了也没有，那时两项都是 null。 */
+  liquidationReason: LiquidationReason | null
+  crossPeers: number
 }
 
 export type ReplayAccountInput = {
@@ -369,11 +385,13 @@ export type PaperAccountInput = {
   transferRate?: string
   /** 比例滑点，基点（#3044）；不给用默认。 */
   slippageBps?: string
+  /** 加密：现货、永续各自的挂单 / 吃单费率（#3255）。都不给用 OKX 普通档；只给 commissionRate 是四档同一个数。 */
+  fees?: PaperFeeTable
 }
 
 /** 改模拟盘的费率与滑点（#3044）：给了的项替换，只影响之后的成交。 */
 export type PaperSettingsInput = Partial<
-  Pick<PaperAccountInput, 'commissionRate' | 'commissionMin' | 'stampRate' | 'transferRate' | 'slippageBps'>
+  Pick<PaperAccountInput, 'commissionRate' | 'commissionMin' | 'stampRate' | 'transferRate' | 'slippageBps' | 'fees'>
 >
 
 export type GatewayDeps = {
@@ -909,7 +927,8 @@ export function createGateway(deps: GatewayDeps) {
     const available = paperAvailable(account, options.dropOrder)
     // 预检照 TSP create_order（#3044）：成交额按比例滑点往不利方向放大，再加佣金（含每笔最低）与过户费；限价单按限价成交、不加滑点
     const { need } = buyCashNeed(dec(order.qty).times(dec(spec.contractSize)), dec(price), {
-      ...meta,
+      // 限价也可能一挂就成（吃单）：资金按吃单费率预检，不会少算
+      ...paperRatesFor(meta, spec.kind, 'taker'),
       slippageBps: order.price === null ? (meta.slippageBps ?? '0') : '0',
     })
     if (need.lte(available)) return null
@@ -1027,6 +1046,9 @@ export function createGateway(deps: GatewayDeps) {
       initialMargin: row.initialMargin,
       maintenanceMargin: row.maintenanceMargin,
       liquidationPrice: roundLiquidation(row.liquidationPrice, spec.tickSize, row.qty),
+      liquidationReason: row.liquidationReason,
+      marginRatio: row.marginRatio,
+      crossPeers: row.crossPeers,
     }
   }
 
@@ -1566,14 +1588,29 @@ export function createGateway(deps: GatewayDeps) {
   // ---- 写台账 ----
 
   /** 模拟盘的费用（#1108）：佣金（有下限）、印花税（只卖出）、过户费，三项分开记，台账里各是一条。 */
-  function paperFees(meta: PaperMeta, account: Account, side: Side, price: string, qty: string): Fee[] {
-    return paperFeeItems(meta, side, dec(price).times(dec(qty))).flatMap(([kind, amount]) =>
-      amount.gt(0) ? [{ kind, amount: canon(amount), currency: account.currency }] : [],
+  function paperFees(
+    meta: PaperMeta,
+    account: Account,
+    spec: InstrumentSpec,
+    side: Side,
+    price: string,
+    qty: string,
+    role: 'maker' | 'taker',
+  ): Fee[] {
+    return paperFeeItems(paperRatesFor(meta, spec.kind, role), side, dec(price).times(dec(qty))).flatMap(
+      ([kind, amount]) => (amount.gt(0) ? [{ kind, amount: canon(amount), currency: account.currency }] : []),
     )
   }
 
-  function feeFor(account: Account, spec: InstrumentSpec, price: string, qty: string, side: Side) {
-    if (account.paper) return paperFees(account.paper, account, side, price, qty)
+  function feeFor(
+    account: Account,
+    spec: InstrumentSpec,
+    price: string,
+    qty: string,
+    side: Side,
+    role: 'maker' | 'taker',
+  ) {
+    if (account.paper) return paperFees(account.paper, account, spec, side, price, qty, role)
     const rule = commissions.get(account.id)
     if (!rule) return []
     const amount = dec(price)
@@ -1607,7 +1644,7 @@ export function createGateway(deps: GatewayDeps) {
           execId: `${fill.orderId}:${fill.index}`,
           orderId: fill.orderId,
           liquidity: fill.liquidity,
-          fees: feeFor(account, specCache.get(fill.instrument)!, fill.price, fill.qty, fill.side),
+          fees: feeFor(account, specCache.get(fill.instrument)!, fill.price, fill.qty, fill.side, fill.liquidity),
           ...(fill.pricing ? { pricing: fill.pricing } : {}),
         })),
       })
@@ -5029,6 +5066,10 @@ export function createGateway(deps: GatewayDeps) {
     })
     if (!checked.ok) return reject('invalid', checked.message)
     const rates = checked.rates
+    const wanted =
+      input.market === 'crypto' ? (input.fees ?? (input.commissionRate === undefined ? OKX_REGULAR_FEES : null)) : null
+    const table = wanted && checkPaperFees(wanted)
+    if (table && !table.ok) return reject('invalid', table.message)
     const currency = input.currency ?? defaults.currency
     const created = write({
       type: 'account.create',
@@ -5044,6 +5085,7 @@ export function createGateway(deps: GatewayDeps) {
         stampRate: rates.stampRate!,
         transferRate: rates.transferRate!,
         slippageBps: rates.slippageBps!,
+        ...(table ? { fees: table.fees } : {}),
         resets: 0,
         lastResetAt: null,
       },
@@ -5075,8 +5117,17 @@ export function createGateway(deps: GatewayDeps) {
       return reject('account', /*i18n*/ { id: 'execution.paper.notPaper', message: '这不是模拟盘账户' })
     const checked = checkPaperRates(input)
     if (!checked.ok) return reject('invalid', checked.message)
-    if (Object.keys(checked.rates).length === 0) return { ok: true, id: accountId }
-    const updated = write({ type: 'account.update', account: accountId, patch: { paper: checked.rates } })
+    const table = input.fees && account.paper.market === 'crypto' ? checkPaperFees(input.fees) : null
+    if (table && !table.ok) return reject('invalid', table.message)
+    // 只给单一佣金率：分了档的账户回到四档同一个数，不留一个改了没用的数
+    const fees = table
+      ? { fees: table.fees }
+      : checked.rates.commissionRate !== undefined && account.paper.fees
+        ? { fees: null }
+        : {}
+    const patch = { ...checked.rates, ...fees }
+    if (Object.keys(patch).length === 0) return { ok: true, id: accountId }
+    const updated = write({ type: 'account.update', account: accountId, patch: { paper: patch } })
     if (!updated.ok) return reject('ledger', updated.message)
     bump()
     log.info('execution', `改了模拟盘账户「${account.name}」的费率`)
@@ -5227,6 +5278,10 @@ export function createGateway(deps: GatewayDeps) {
         : canon(positions.reduce((sum, row) => sum.plus(dec(pick(row)!)), ZERO))
     return {
       ...rest,
+      positions: positions.flatMap((row) => {
+        const spec = specKnown(row.ref)
+        return spec ? [{ ref: row.ref, qty: row.qty, mark: row.mark, ...marginViewOf(row, spec) }] : []
+      }),
       maintenance: total((row) => row.maintenanceMargin),
       unrealized: total((row) => row.unrealized),
       accountId,
@@ -5238,8 +5293,13 @@ export function createGateway(deps: GatewayDeps) {
   /**
    * 下单前的预估（面板的估算块读它）：这张单的名义价值、要押的初始保证金，成交后的可用保证金，和成交后这个品种仓位的预估强平价。
    * 价格用限价 / 触发价，市价单用最新价，都没有就报缺价。不下单、不写任何东西（品种第一次见到时会记进台账，同 check）。
+   * draft 是票据里选了、还没存进账户的保证金模式与杠杆。成交后的余额要扣这张单的手续费、加上平掉那部分的盈亏，
+   * 这样预估才等于成交后仓位上的强平价。
    */
-  function marginEstimate(request: OrderRequest): MarginEstimate | GatewayResult {
+  function marginEstimate(
+    request: OrderRequest,
+    draft?: { mode: MarginMode; leverage: number },
+  ): MarginEstimate | GatewayResult {
     const prepared = prepare(request)
     if (!('account' in prepared)) return prepared
     const { account, venue: target, spec } = prepared
@@ -5262,9 +5322,21 @@ export function createGateway(deps: GatewayDeps) {
           values: { ref: spec.ref },
         },
       )
-    const setting = settingOf(account, spec.ref)
+    if (draft && (!MARGIN_MODES.includes(draft.mode) || !(draft.leverage >= 1)))
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.margin.badMode',
+          message: '保证金模式是 {list}',
+          values: { list: MARGIN_MODES.join(', ') },
+        },
+      )
+    const leverage = Math.min(draft?.leverage ?? settingOf(account, spec.ref).leverage, rulesOf(spec.ref).maxLeverage)
     const notional = dec(prepared.qty).times(dec(price)).times(dec(spec.contractSize))
-    const before = marginInput(account, { extra: spec.ref })
+    const before = marginInput(account, {
+      extra: spec.ref,
+      ...(draft ? { override: { ref: spec.ref, mode: draft.mode, leverage } } : {}),
+    })
     const incoming: MarginOrderIn = { ref: spec.ref, side: request.side, qty: prepared.qty, price }
     const start = accountMargin(before)
     const end = accountMargin({ ...before, orders: [...before.orders, incoming] })
@@ -5276,26 +5348,57 @@ export function createGateway(deps: GatewayDeps) {
       request.side === 'buy' ? prepared.qty : `-${prepared.qty}`,
       price,
     )
+    const last = target.lastPrice(account, spec.ref)
+    // 挂不挂得住看限价离现价哪一边；还没有现价时按吃单估，费用不少算
+    const crosses =
+      prepared.price === null ||
+      last === null ||
+      (request.side === 'buy' ? dec(prepared.price).gte(dec(last)) : dec(prepared.price).lte(dec(last)))
+    const fees = feeFor(account, spec, price, prepared.qty, request.side, crosses ? 'taker' : 'maker')
+    // 减仓、反手：平掉的那部分按这个价落袋
+    const heldQty = dec(held?.qty ?? '0')
+    const delta = dec(request.side === 'buy' ? prepared.qty : `-${prepared.qty}`)
+    const closed = heldQty.times(delta).lt(0) ? D.min(heldQty.abs(), delta.abs()) : ZERO
+    const lots = ledger
+      .derive()
+      .positions(account.id)
+      .find((row) => row.instrument === spec.ref && row.leg === 'net')?.lots
+    const batch = closed.gt(0) ? closeLots(lots ?? [], canon(closed)) : null
+    const realized = batch
+      ? dec(price)
+          .times(closed)
+          .minus(dec(batch.cost))
+          .times(dec(spec.contractSize))
+          .times(heldQty.gt(0) ? 1 : -1)
+      : ZERO
+    const entry = batch?.restEntry && heldQty.abs().gt(closed) ? batch.restEntry : filled.entry
+    const balance =
+      before.balance === null
+        ? null
+        : canon(fees.reduce((sum, fee) => sum.minus(dec(fee.amount)), dec(before.balance).plus(realized)))
     // 还没有最新价时，强平价档位和浮动盈亏用这张单的价顶（只是预估）
     const instruments = new Map(before.instruments)
     const known = instruments.get(spec.ref)
     if (known && known.mark === null) instruments.set(spec.ref, { ...known, mark: price })
     const after = accountMargin({
       ...before,
+      balance,
       instruments,
       orders: [],
       positions: [
         ...before.positions.filter((item) => item.ref !== spec.ref),
-        ...(dec(filled.qty).isZero() ? [] : [{ ref: spec.ref, qty: filled.qty, entry: filled.entry }]),
+        ...(dec(filled.qty).isZero() ? [] : [{ ref: spec.ref, qty: filled.qty, entry }]),
       ],
     })
     const row = after.positions.find((item) => item.ref === spec.ref)
     return {
       notional: canon(notional),
-      initialMargin: canon(notional.div(setting.leverage)),
+      initialMargin: canon(notional.div(leverage)),
       availableBefore: start.available,
       availableAfter: end.available,
       liquidationPrice: row ? roundLiquidation(row.liquidationPrice, spec.tickSize, row.qty) : null,
+      liquidationReason: row?.liquidationReason ?? null,
+      crossPeers: row?.crossPeers ?? 0,
     }
   }
 

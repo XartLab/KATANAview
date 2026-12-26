@@ -5,6 +5,7 @@ import { cashStripValues, intradayMark, STRIP_ITEMS, stripValues } from './accou
 
 const view = (over: Partial<AccountMarginView> = {}): AccountMarginView => ({
   accountId: 'a',
+  positions: [],
   currency: 'USDT',
   balance: '10000',
   equity: '9850',

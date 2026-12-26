@@ -6,6 +6,8 @@ const estimate = {
   notional: '100',
   initialMargin: '10',
   liquidationPrice: null,
+  liquidationReason: 'never' as const,
+  crossPeers: 0,
   availableBefore: '200',
   availableAfter: '190',
 }

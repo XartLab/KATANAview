@@ -5,7 +5,8 @@ import { createLedger, createMemoryPort, type BookInput, type LedgerAction } fro
 import { BTC_PERP, ETH_PERP, T0, trade, why } from '@katanaview/ledger/testing'
 import { readFills } from '../ledger-tables/book-sellable'
 import { readAccounts, readLiveOrders, readPositions, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
-import { accountDetails, accountFills, marginAccountId, selectedAccount } from './account-data'
+import { accountDetails, accountFills, selectedAccount } from './account-data'
+import { marginAccountId } from '../ledger-tables/position-risk'
 import { cancelCurrentOrder } from './cancel-order'
 import { checkPosition, manageable } from './position-action'
 import type { PanelContext } from '../kit/types'
@@ -274,6 +275,7 @@ describe('账户面板的单账户投影', () => {
       unrealized: '5',
       missingPrice: [],
       fundsKnown: true,
+      positions: [],
     }
     expect(marginAccountId(btc, summary)).toBe(btc.id)
     expect(marginAccountId({ ...btc, source: 'live' }, summary)).toBeNull()
@@ -291,9 +293,29 @@ describe('账户面板的单账户投影', () => {
     expect(accountDetails(input, btc, summary, { ...snapshot, currency: 'CNY' }).estimated).toBe(false)
     const detail = accountDetails(input, btc, summary, {
       ...snapshot,
-      positions: [{ ref: BTC_PERP.ref, initialMargin: '12', liquidationPrice: null, leverage: 10 }],
+      positions: [
+        {
+          ref: BTC_PERP.ref,
+          qty: '1',
+          mark: '125',
+          mode: 'cross',
+          leverage: 10,
+          notional: '125',
+          initialMargin: '12',
+          maintenanceMargin: '0.5',
+          liquidationPrice: null,
+          liquidationReason: 'never',
+          marginRatio: '16010',
+          crossPeers: 0,
+        },
+      ],
     })
-    expect(detail.positions[0]).toMatchObject({ margin: 12, leverage: 10, liquidationPrice: null })
+    expect(detail.positions[0]).toMatchObject({
+      margin: 12,
+      leverage: 10,
+      liquidationPrice: null,
+      risk: { why: 'never', ratio: '16010', mode: 'cross' },
+    })
   })
 
   it('场所模拟与实盘只认同币种快照；冻结额不是保证金，不能把入金当可用', async () => {

@@ -1129,6 +1129,8 @@ export function createReplayVenue({
             // 触发过没有看台账记的；成交过的止损单一定触发过（早先的单没记）。
             triggered:
               order.triggered === true || (filled.gt(0) && (order.type !== 'limit' || order.triggerPxType === 'mark')),
+            // 重启前就挂在场上的限价单：接回来还是挂单
+            ...(order.type === 'limit' ? { rested: true } : {}),
             ...(order.triggerPxType === 'mark' ? { triggerOn: 'mark' as const } : {}),
             activeFrom: order.activeFrom ?? current.time,
             seq,

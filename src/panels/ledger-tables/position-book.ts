@@ -21,6 +21,8 @@ import {
 } from '@katanaview/ledger'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
+import { nearestRisk, positionRisk, type PositionRisk } from './position-risk'
+import type { MarginViews } from './use-margin-account'
 import type { SortSpec } from '../kit/table/data-table-model'
 
 // 仓位簿（PositionBook，#333）的显示逻辑：把叶行（src/portfolio/book-leaves.ts，从台账的持仓、在途委托、行情算出）按五种视角聚合成分组行。
@@ -141,6 +143,8 @@ export type BookRow = {
   /** 止盈价、止损价：只有叶行读得到（分组行里几条腿的价不能合计）；没设是 null。 */
   takeProfit: string | null
   stopLoss: string | null
+  /** 强平价、保证金的读数：叶行是自己的；分组行是底下离强平最近的那份（几份时只写距离，别的列合计不了）。没有持仓是 null。 */
+  risk: PositionRisk | null
   /** 这一行底下持有的仓位（叶行一条或零条，分组行是下面所有持仓的腿）：平仓、反手、全平要平的就是它们。 */
   legs: CloseLeg[]
   /** 这一行的盈亏由哪几个（账户、品种）的成交算出来（叶行一个，分组行是底下所有叶行；已平完没有持仓的行也有）：点盈亏数字列出这些成交（#1992）。 */
@@ -215,7 +219,7 @@ function notionalOf(leaves: readonly BookLeaf[]): BookRow['notional'] {
 }
 
 /** 聚合：数量、市值、盈亏求和；均价按数量（绝对值）加权。同品种的叶行才有总量与均价。 */
-function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
+function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean, riskOf: RiskOf) {
   const held = leaves.filter((leaf) => leaf.held)
   const pnl = sumOf(held.map((leaf) => moneyOf(leaf, leaf.openPnl)))
   const mv = sumOf(leaves.map((leaf) => moneyOf(leaf, leaf.mv)))
@@ -260,6 +264,7 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
     fees: sumMoney(leaves.flatMap((leaf) => leaf.fees)),
     takeProfit: null,
     stopLoss: null,
+    risk: nearestRisk(held.map(riskOf)),
     legs: held.map(closeLegOf),
     sources: leaves.map((leaf) => ({ accountId: leaf.account.id, instrument: leaf.instrument })),
   }
@@ -268,7 +273,9 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
 /** 全仓 / 逐仓。 */
 export const modeName = (mode: 'cross' | 'isolated'): string => (mode === 'cross' ? t`全仓` : t`逐仓`)
 
-function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow {
+type RiskOf = (leaf: BookLeaf) => PositionRisk | null
+
+function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean, riskOf: RiskOf): BookRow {
   const underSymbol = view === 'symbol' || view === 'symbolAccount'
   const underAccount = view === 'account'
   const own = {
@@ -315,16 +322,23 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     fees: leaf.fees,
     takeProfit: leaf.takeProfit,
     stopLoss: leaf.stopLoss,
+    risk: riskOf(leaf),
     legs: leaf.held ? [closeLegOf(leaf)] : [],
     sources: [{ accountId: leaf.account.id, instrument: leaf.instrument }],
     order: `${underSymbol ? String(leaf.account.index).padStart(6, '0') : codeOf(leaf.instrument)}\u0000${leaf.id}`,
   }
 }
 
-function groupRow(view: BookView, key: string, leaves: readonly BookLeaf[], showCurrency: boolean): BookRow {
+function groupRow(
+  view: BookView,
+  key: string,
+  leaves: readonly BookLeaf[],
+  showCurrency: boolean,
+  riskOf: RiskOf,
+): BookRow {
   const first = leaves[0]
   const underSymbol = view === 'symbol' || view === 'symbolAccount'
-  const total = aggregate(leaves, underSymbol)
+  const total = aggregate(leaves, underSymbol, riskOf)
   const titles =
     view === 'account'
       ? {
@@ -378,7 +392,22 @@ function groupRow(view: BookView, key: string, leaves: readonly BookLeaf[], show
 }
 
 /** 台账 → 叶行 → 按视角聚合的树（还没排序、没展开）。 */
-export function buildBook(input: BookInput, view: BookView): BookTree {
+export function buildBook(input: BookInput, view: BookView, margins: MarginViews = new Map()): BookTree {
+  const accountOf = new Map(input.accounts.map((account) => [account.id, account]))
+  const riskOf: RiskOf = (leaf) =>
+    leaf.held
+      ? positionRisk({
+          account: accountOf.get(leaf.account.id),
+          instrument: leaf.instrument,
+          kind: input.specs.get(leaf.instrument)?.kind,
+          leg: leaf.leg,
+          mode: leaf.mode,
+          qty: leaf.qty,
+          last: leaf.last,
+          pricePlaces: leaf.pricePlaces,
+          margin: margins.get(leaf.account.id),
+        })
+      : null
   const leaves = bookLeaves(input)
   const showCurrency = new Set(leaves.filter((leaf) => leaf.currency !== '').map((leaf) => leaf.currency)).size > 1
   const keyOf = (leaf: BookLeaf): string =>
@@ -392,8 +421,8 @@ export function buildBook(input: BookInput, view: BookView): BookTree {
   const buckets = new Map<string, BookLeaf[]>()
   for (const leaf of leaves) buckets.set(keyOf(leaf), [...(buckets.get(keyOf(leaf)) ?? []), leaf])
   const groups = [...buckets].map(([key, members]): BookGroup => {
-    const row = groupRow(view, key, members, showCurrency)
-    const children = members.map((leaf) => leafRow(leaf, view, showCurrency)).sort(byOrder)
+    const row = groupRow(view, key, members, showCurrency, riskOf)
+    const children = members.map((leaf) => leafRow(leaf, view, showCurrency, riskOf)).sort(byOrder)
     return { row, children }
   })
   groups.sort((a, b) => byOrder(a.row, b.row))
@@ -447,6 +476,14 @@ export function sortValue(row: BookRow, column: string): string | number | undef
       return row.avgPrice ?? undefined
     case 'last':
       return row.last ?? undefined
+    case 'liquidation':
+      return row.holdings === 1 ? (row.risk?.liquidationPrice ?? undefined) : undefined
+    case 'liqDistance':
+      return row.risk?.percent ?? undefined
+    case 'margin':
+      return row.holdings === 1 ? (row.risk?.margin ?? undefined) : undefined
+    case 'marginRatio':
+      return row.holdings === 1 ? (row.risk?.ratio ?? undefined) : undefined
     case 'openPnl':
       return first(row.openPnl)
     case 'mv':

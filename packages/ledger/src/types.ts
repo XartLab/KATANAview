@@ -70,9 +70,17 @@ export type PaperMeta = {
    * 可选字段、不升格式版本：旧账户没有它，读成 0（开户时没有这一项）。改了只影响之后的成交，旧成交不重算。
    */
   slippageBps?: string
+  /**
+   * 加密账户按「现货 / 永续 × 挂单 / 吃单」分开的佣金率（#3255，默认取 fee-defaults.ts 的 OKX 普通档）。
+   * 可选字段、不升格式版本：没有它的账户（以前开的、自己填过单一费率的）四档都按 commissionRate 收，不静默改钱。
+   */
+  fees?: PaperFeeTable
   resets: number
   lastResetAt: number | null
 }
+
+/** 佣金率表：品种走哪一栏（现货、永续）× 挂单还是吃单，十进制字符串。 */
+export type PaperFeeTable = Record<'spot' | 'perp', Record<'maker' | 'taker', string>>
 
 /** 保证金模式：全仓（账户里的可用资金共用）/ 逐仓（每个仓位只押自己那份保证金）。 */
 export type MarginMode = 'cross' | 'isolated'
@@ -144,6 +152,17 @@ export type VenuePosition = {
   /** 带符号：多为正、空为负。 */
   qty: string
   avgPrice: string | null
+  /** 交易所给的强平与保证金读数，原样记，不自己算。可选字段、不升格式版本：没有它就是没报过。 */
+  risk?: VenuePositionRisk
+}
+/** 交易所一份仓位的强平与保证金读数；没返回的那一项是 null。 */
+export type VenuePositionRisk = {
+  liquidationPrice: string | null
+  /** 维持保证金率，1 就是 100%；跌到 1 开始强平（OKX mgnRatio）。 */
+  marginRatio: string | null
+  /** 占用保证金：全仓是 imr，逐仓是这个仓位自己的 margin。 */
+  margin: string | null
+  leverage: string | null
 }
 export type VenueMeta = {
   link: 'connected' | 'disconnected'

@@ -186,7 +186,7 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
     }),
     'margin.account': (p) => ({ ok: true, account: gateway.margin.account(p.account as string) }),
     'margin.estimate': (p) => {
-      const estimate = gateway.margin.estimate(p.request as never)
+      const estimate = gateway.margin.estimate(p.request as never, p.margin as never)
       return 'ok' in estimate ? estimate : { ok: true, estimate }
     },
   }

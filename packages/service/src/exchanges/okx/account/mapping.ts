@@ -115,6 +115,8 @@ export function toPosition(raw: OkxPositionRaw): AccountPosition | null {
     unrealizedPnl: num(raw.upl),
     liquidationPrice: num(raw.liqPx),
     leverage: num(raw.lever),
+    marginRatio: num(raw.mgnRatio),
+    margin: num(raw.mgnMode === 'isolated' ? raw.margin : raw.imr),
     marginMode: raw.mgnMode,
     updatedAt: num(raw.uTime) ?? 0,
   }

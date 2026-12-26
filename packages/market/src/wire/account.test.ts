@@ -42,6 +42,8 @@ const position = (id: string, size: number, patch: Partial<AccountPosition> = {}
   markPrice: 101,
   unrealizedPnl: 1,
   liquidationPrice: null,
+  marginRatio: null,
+  margin: null,
   leverage: 3,
   marginMode: 'cross',
   updatedAt: 1,

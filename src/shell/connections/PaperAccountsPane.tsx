@@ -3,12 +3,12 @@ import { Input } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useId, useState } from 'react'
-import { formatMoneyAmount, type Account, type PaperRateField } from '@katanaview/ledger'
+import { dec, formatMoneyAmount, OKX_REGULAR_FEES, type Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { TextInput } from '../../ui/TextInput'
 import type { ConsoleController } from '../../workspace/store'
-import { boundsOf, RATE_FIELDS, rateForm, ratesFrom, type RateForm } from './paper-rates-form'
+import { boundsOf, FEE_FIELDS, fieldsOf, rateForm, ratesFrom, type FormField, type RateForm } from './paper-rates-form'
 
 // 「连接」窗里的「模拟盘」（#1108）：用实时行情练手的账户，A 股或加密，初始资金自己填，不用真钱。
 // 开账户、改费率与重置都经执行客户端发给服务里的网关（唯一入口）；结果写在这一块里，被拒的原因照服务给的写。
@@ -39,8 +39,8 @@ export function PaperAccountsPane({
   const [market, setMarket] = useState<Market>(initialMarket ?? 'ashare')
   const [cash, setCash] = useState('1000000')
   const [openRates, setOpenRates] = useState<Partial<RateForm> | null>(null)
-  const [openBad, setOpenBad] = useState<PaperRateField | null>(null)
-  const [editing, setEditing] = useState<{ id: string; form: RateForm; bad: PaperRateField | null } | null>(null)
+  const [openBad, setOpenBad] = useState<FormField | null>(null)
+  const [editing, setEditing] = useState<{ id: string; form: RateForm; bad: FormField | null } | null>(null)
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const marketName = (value: Market | undefined) => (value === 'crypto' ? t`加密` : t`A 股`)
@@ -142,6 +142,7 @@ export function PaperAccountsPane({
                 }}
               >
                 <RateFields
+                  market={account.paper?.market ?? 'ashare'}
                   form={editing.form}
                   currency={account.currency}
                   bad={editing.bad}
@@ -173,7 +174,12 @@ export function PaperAccountsPane({
           value={market}
           label={t`模拟盘市场`}
           options={MARKETS.map((value) => [value, marketName(value)] as const)}
-          onValue={(next) => setMarket(next === 'crypto' ? 'crypto' : 'ashare')}
+          onValue={(next) => {
+            setMarket(next === 'crypto' ? 'crypto' : 'ashare')
+            // 两个市场要填的项不一样，换了就从空的开始
+            setOpenRates((old) => old && {})
+            setOpenBad(null)
+          }}
         />
         <TextInput
           aria-label={t`初始资金`}
@@ -185,6 +191,7 @@ export function PaperAccountsPane({
       {openRates !== null && (
         <div className="kc-paper-rates" role="group" aria-label={t`开户费率`}>
           <RateFields
+            market={market}
             form={openRates}
             currency={market === 'ashare' ? 'CNY' : 'USDT'}
             bad={openBad}
@@ -233,28 +240,45 @@ function RateSummary({ rates, currency }: { rates: RateForm; currency: string })
   const { t } = useLingui()
   return (
     <span className="kc-paper-ratesum">
-      {t`佣金万 ${rates.commissionRate} · 最低 ${rates.commissionMin} ${currency} · 印花税万 ${rates.stampRate} · 滑点 ${rates.slippageBps} bp`}
+      {rates.perpTaker === undefined
+        ? t`佣金万 ${rates.commissionRate} · 最低 ${rates.commissionMin} ${currency} · 印花税万 ${rates.stampRate} · 滑点 ${rates.slippageBps} bp`
+        : t`挂单 / 吃单：现货万 ${rates.spotMaker} / 万 ${rates.spotTaker}，永续万 ${rates.perpMaker} / 万 ${rates.perpTaker} · 滑点 ${rates.slippageBps} bp`}
     </span>
   )
 }
 
-/** 五个数字框：框内左边是名字、右边是单位，框下写上限；越界的那一项标红并写原因。 */
+/** 开户时四档空着用的数（OKX 普通用户），写成表单的单位。 */
+const DEFAULT_TIERS: Partial<Record<FormField, string>> = Object.fromEntries(
+  FEE_FIELDS.map((field) => {
+    const kind = field.startsWith('spot') ? 'spot' : 'perp'
+    const role = field.endsWith('Maker') ? 'maker' : 'taker'
+    return [field, dec(OKX_REGULAR_FEES[kind][role]).times(10000).toFixed()]
+  }),
+)
+
+/** 一排数字框：A 股五个，加密是四档佣金加其余四个。框内左边是名字、右边是单位，框下写上限；越界的那一项标红并写原因。 */
 function RateFields({
+  market,
   form,
   currency,
   bad,
   placeholder,
   onForm,
 }: {
+  market: Market
   form: Partial<RateForm>
   currency: string
-  bad: PaperRateField | null
+  bad: FormField | null
   placeholder?: string
   onForm: (form: Partial<RateForm> & RateForm) => void
 }) {
   const { t } = useLingui()
   const id = useId()
-  const names: Record<PaperRateField, { label: string; unit: string }> = {
+  const names: Record<FormField, { label: string; unit: string }> = {
+    spotMaker: { label: t`现货挂单`, unit: t`万分之` },
+    spotTaker: { label: t`现货吃单`, unit: t`万分之` },
+    perpMaker: { label: t`永续挂单`, unit: t`万分之` },
+    perpTaker: { label: t`永续吃单`, unit: t`万分之` },
     commissionRate: { label: t`佣金率`, unit: t`万分之` },
     commissionMin: { label: t`每笔最低佣金`, unit: currency },
     stampRate: { label: t`印花税（卖出）`, unit: t`万分之` },
@@ -263,7 +287,7 @@ function RateFields({
   }
   return (
     <div className="kc-paper-rate-grid">
-      {RATE_FIELDS.map((field) => {
+      {fieldsOf(market).map((field) => {
         const { min, max } = boundsOf(field)
         const wrong = bad === field
         return (
@@ -275,7 +299,9 @@ function RateFields({
               align="end"
               inputMode="decimal"
               autoComplete="off"
-              placeholder={placeholder}
+              placeholder={
+                placeholder && (DEFAULT_TIERS[field] ? `${placeholder} ${DEFAULT_TIERS[field]}` : placeholder)
+              }
               aria-invalid={wrong || undefined}
               aria-describedby={`${id}-${field}-hint`}
               value={form[field] ?? ''}

@@ -104,7 +104,7 @@ export function useMarginEstimate(
   const key = setting && request ? JSON.stringify([scopeKey, request, setting.mode, setting.leverage]) : null
   const fetchEstimate = useEffectEvent(async () => {
     if (!setting || !request) return null
-    const estimated = await execution.margin.estimate(request)
+    const estimated = await execution.margin.estimate(request, { mode: setting.mode, leverage: setting.leverage })
     return estimated.ok && 'estimate' in estimated ? estimated.estimate : null
   })
   const receive = useEffectEvent((asked: string, value: MarginEstimate | null) => {

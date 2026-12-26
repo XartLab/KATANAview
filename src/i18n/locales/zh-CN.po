@@ -14842,6 +14842,15 @@ msgstr "持仓模式"
 msgid "持卖"
 msgstr "持卖"
 
+#. placeholder {0}: rates.spotMaker
+#. placeholder {1}: rates.spotTaker
+#. placeholder {2}: rates.perpMaker
+#. placeholder {3}: rates.perpTaker
+#. placeholder {4}: rates.slippageBps
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "挂单 / 吃单：现货万 {0} / 万 {1}，永续万 {2} / 万 {3} · 滑点 {4} bp"
+msgstr "挂单 / 吃单：现货万 {0} / 万 {1}，永续万 {2} / 万 {3} · 滑点 {4} bp"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.booksChangedCleared"
@@ -18872,6 +18881,14 @@ msgstr "水平线 {n} 的颜色"
 msgid "market.product.perp"
 msgstr "永续"
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "永续吃单"
+msgstr "永续吃单"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "永续挂单"
+msgstr "永续挂单"
+
 #: src/analysis/history-tools.ts
 msgid "池回溯"
 msgstr "池回溯"
@@ -20816,6 +20833,14 @@ msgstr "现货不自动卖，没动；要卖请单独平它"
 #: packages/service/src/exchanges/binance/index.ts
 msgid "service.binance.scope"
 msgstr "现货与 U 本位永续"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "现货吃单"
+msgstr "现货吃单"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "现货挂单"
+msgstr "现货挂单"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts

@@ -290,6 +290,14 @@ export const replayAccountInputSchema = z
 
 export type ReplayAccountInput = z.input<typeof replayAccountInputSchema>
 
+/** 现货 / 永续 × 挂单 / 吃单的佣金率（#3255）。 */
+const paperFees = z
+  .object({
+    spot: z.object({ maker: decimal, taker: decimal }).strict(),
+    perp: z.object({ maker: decimal, taker: decimal }).strict(),
+  })
+  .strict()
+
 /** 开模拟盘账户（#1108）：费率不给用默认（execution 的 PAPER_DEFAULTS）。 */
 export const paperAccountInputSchema = z
   .object({
@@ -303,6 +311,7 @@ export const paperAccountInputSchema = z
     transferRate: decimal.optional(),
     /** 比例滑点，基点（#3044）；上下限由网关按 TSP 口径校验。 */
     slippageBps: decimal.optional(),
+    fees: paperFees.optional(),
   })
   .strict()
 
@@ -316,6 +325,7 @@ export const paperSettingsInputSchema = z
     stampRate: decimal.optional(),
     transferRate: decimal.optional(),
     slippageBps: decimal.optional(),
+    fees: paperFees.optional(),
   })
   .strict()
 
@@ -505,7 +515,20 @@ export const TRADING_OPS = {
   'risk.probe': { kind: 'request', roles: UI, params: z.object({ account, limit: limitSchema }).strict() },
   // 永续合约的杠杆、保证金模式与规则 / 下单前的保证金预估：只读，下单面板的估算块读（0029 没列，PR3 补，见 PR3 落地记录）。
   'margin.setting': { kind: 'request', roles: UI, params: z.object({ account, instrument }).strict() },
-  'margin.estimate': { kind: 'request', roles: UI, params: z.object({ request: orderRequestSchema }).strict() },
+  // margin：票据里选了、还没存进账户的模式与杠杆，照它估
+  'margin.estimate': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        request: orderRequestSchema,
+        margin: z
+          .object({ mode: z.enum(['cross', 'isolated']), leverage: z.number().int().min(1).max(1000) })
+          .strict()
+          .optional(),
+      })
+      .strict(),
+  },
   // 账户的保证金读数（余额、权益、占用、可用、维持保证金）：台账面板顶上的账户条读；没有场所的账户（手工、导入）回 null。
   'margin.account': { kind: 'request', roles: UI, params: z.object({ account }).strict() },
   'ledger.annotate': {
@@ -699,6 +722,9 @@ export type MarginSettingView = {
   brackets: readonly MaintenanceBracketView[]
 }
 
+/** 强平价为什么没有：never 价格跌到 0 也不到线；noPrice 有仓位缺最新价；noFunds 账户没记过资金。 */
+export type LiquidationReasonName = 'never' | 'noPrice' | 'noFunds'
+
 /** 下单前的保证金预估。 */
 export type MarginEstimate = {
   notional: string
@@ -706,6 +732,8 @@ export type MarginEstimate = {
   availableBefore: string | null
   availableAfter: string | null
   liquidationPrice: string | null
+  liquidationReason: LiquidationReasonName | null
+  crossPeers: number
 }
 
 /** 账户的保证金读数；金额是账户币种的十进制串，算不出（缺最新价、没记过资金）是 null。 */
@@ -722,6 +750,25 @@ export type AccountMarginView = {
   unrealized: string | null
   missingPrice: string[]
   fundsKnown: boolean
+  /** 逐份仓位的强平价与保证金：账户页、仓位簿、图上的仓位线都读这一份。 */
+  positions: AccountPositionMargin[]
+}
+
+export type AccountPositionMargin = {
+  ref: string
+  qty: string
+  mark: string | null
+  mode: MarginModeName
+  leverage: number
+  notional: string | null
+  initialMargin: string | null
+  maintenanceMargin: string | null
+  liquidationPrice: string | null
+  liquidationReason: LiquidationReasonName | null
+  /** 能动用的权益 ÷ 维持保证金，1 就是 100%，跌到 1 到强平线（同 OKX mgnRatio）。 */
+  marginRatio: string | null
+  /** 同账户还有几个别的全仓仓位；大于 0 时强平价按它们价格不变算。 */
+  crossPeers: number
 }
 
 /** trading.watch 里「待核实」的订单：发出去以后没收到场所的回话，不自动重发。 */

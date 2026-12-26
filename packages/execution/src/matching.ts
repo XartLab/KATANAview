@@ -17,6 +17,7 @@ import { at } from './at.ts'
 //  2. 市价：从下一笔起，按每笔的成交价吃掉每笔的量，直到成交完；买加滑点、卖减滑点。
 //  3. 限价，委托价已经跨过当时的对手价（买单 ≥ 成交前的卖一，卖单 ≤ 成交前的买一，叫「可立即成交」）：
 //     当 taker 成交，价格是这笔的成交价（不会差过委托价；差过就这笔不成，等下一笔）。没有成交前报价就当不可立即成交。
+//     已经挂着等过的单（rested）对手价后来移过来，成交价仍按这一条，但算挂单（maker）：是别人来吃它的，费率按挂单收（#3255）。
 //  4. 限价，挂着等：成交价**穿过**委托价才成交（买单 < 委托价，卖单 > 委托价），按委托价成交，当 maker。
 //     刚好成交在委托价上不算（排在队尾的我们不知道排在哪里，保守）；账户可以改成「触价就成交」（limitTouchFills）。
 //  5. 止损（买：成交价 ≥ 触发价；卖：≤）：触发的那一笔起变成市价单，触发那笔本身也参与，按那笔的成交价（跳空会比触发价差）
@@ -49,6 +50,8 @@ export type EngineOrder = {
   limit: Dec | null
   stop: Dec | null
   triggered: boolean
+  /** 限价单已经挂在盘口上等过至少一笔：之后不管怎么成交都是挂单（maker），不因为价格穿过来就按吃单收费。 */
+  rested?: boolean
   /** 触发价看哪种价：mark 看逐笔上的标记价（没有按最新价）；不给是最新价。止损看它判触发，止盈限价看它判「到价才挂出」。 */
   triggerOn?: 'mark'
   /** 严格晚于它的逐笔才参与。 */
@@ -133,8 +136,9 @@ export function matchPrint(
       if (marketable) {
         if (buy ? print.price.gt(l) : print.price.lt(l)) continue
         price = print.price
-        liquidity = 'taker'
+        liquidity = order.rested ? 'maker' : 'taker'
       } else {
+        order.rested = true
         const through = buy
           ? rules.limitTouchFills
             ? print.price.lte(l)

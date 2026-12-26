@@ -45,6 +45,7 @@
     "e2e/mcp-agent.spec.ts",
     "e2e/pane-tab-reorder.spec.ts",
     "e2e/paper-auction-orders.spec.ts",
+    "e2e/paper-liquidation.spec.ts",
     "e2e/research-ashare.spec.ts",
     "e2e/research-strategy.spec.ts",
     "e2e/review-flow.spec.ts",

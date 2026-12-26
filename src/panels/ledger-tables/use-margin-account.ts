@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { AccountMarginView } from '@katanaview/market/wire/trading'
-import { useEffect, useRef, useState } from 'react'
+import type { Account, AccountSummary } from '@katanaview/ledger'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PanelHost } from '../kit/host'
+import { marginAccountId } from './position-risk'
 
 // 请求只在同账户内合并。A 的请求还没返回时切到 B，B 立刻请求，A 的返回值丢弃。
 export function marginReader(
@@ -57,4 +59,46 @@ export function useMarginAccount(
     void reader.current?.refresh()
   }, [execution, accountId, trigger])
   return view && view.id === accountId ? view.value : null
+}
+
+export type MarginViews = ReadonlyMap<string, AccountMarginView | null>
+const NO_VIEWS: MarginViews = new Map()
+
+/**
+ * 几个账户的保证金读数一起读（仓位簿、图上的仓位线、运行中心）：键是账户，没记过资金的账户是 null，还没读到的没有这一键。
+ * 只读能读的账户（marginAccountId）；交易所账户用它自己报的数，不在这里。
+ */
+export function useMarginViews(
+  execution: PanelHost['execution'],
+  accounts: readonly Account[],
+  summaries: ReadonlyMap<string, AccountSummary>,
+  trigger: unknown,
+): MarginViews {
+  const wanted = accounts.filter((account) => !account.venue && account.external?.provider !== 'engine')
+  const ids = wanted.flatMap((account) => marginAccountId(account, summaries.get(account.id)) ?? [])
+  const key = ids.join('\u0000')
+  const [views, setViews] = useState<MarginViews>(NO_VIEWS)
+  const readers = useRef<ReturnType<typeof marginReader>[]>([])
+  useEffect(() => {
+    const list = key === '' ? [] : key.split('\u0000')
+    readers.current = list.map((id) =>
+      marginReader(execution.margin.account, id, (value) => setViews((old) => new Map(old).set(id, value))),
+    )
+    return () => {
+      for (const reader of readers.current) reader.dispose()
+      readers.current = []
+    }
+  }, [execution, key])
+  useEffect(() => {
+    for (const reader of readers.current) void reader.refresh()
+  }, [execution, key, trigger])
+  const empty = wanted.filter((account) => !ids.includes(account.id)).map((account) => account.id)
+  const emptyKey = empty.join('\u0000')
+  return useMemo(() => {
+    const out = new Map<string, AccountMarginView | null>(
+      emptyKey === '' ? [] : emptyKey.split('\u0000').map((id) => [id, null]),
+    )
+    for (const id of key === '' ? [] : key.split('\u0000')) if (views.has(id)) out.set(id, views.get(id)!)
+    return out
+  }, [views, key, emptyKey])
 }

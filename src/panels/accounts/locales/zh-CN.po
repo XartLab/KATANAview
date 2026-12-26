@@ -202,6 +202,10 @@ msgstr "保证金估算"
 msgid "保证金占用率"
 msgstr "保证金占用率"
 
+#: src/panels/accounts/AccountPositionsTable.tsx
+msgid "保证金率"
+msgstr "保证金率"
+
 #: src/panels/accounts/AccountPanel.tsx
 msgid "全部委托"
 msgstr "全部委托"
@@ -253,6 +257,10 @@ msgstr "原持仓批次已变化，请返回仓位行重新操作"
 #: src/panels/accounts/fill-check.ts
 msgid "双向持仓模式的成交不核对，持仓以交易所为准"
 msgstr "双向持仓模式的成交不核对，持仓以交易所为准"
+
+#: src/panels/accounts/OldFeesNote.tsx
+msgid "只影响之后的成交，现货费率不变，已经记下的不重算"
+msgstr "只影响之后的成交，现货费率不变，已经记下的不重算"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgctxt "tooltip"
@@ -579,6 +587,10 @@ msgstr "收起账户权益"
 msgid "改价 {0} {1}"
 msgstr "改价 {0} {1}"
 
+#: src/panels/accounts/OldFeesNote.tsx
+msgid "改成 OKX 永续费率：挂单 {maker}、吃单 {taker}"
+msgstr "改成 OKX 永续费率：挂单 {maker}、吃单 {taker}"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "数据可能过期"
 msgstr "数据可能过期"
@@ -679,6 +691,10 @@ msgstr "止盈止损"
 #: src/panels/accounts/AccountPanel.tsx
 msgid "止盈止损 1 档"
 msgstr "止盈止损 1 档"
+
+#: src/panels/accounts/OldFeesNote.tsx
+msgid "永续现在按现货费率收：{now}。"
+msgstr "永续现在按现货费率收：{now}。"
 
 #: src/panels/accounts/fill-check.ts
 msgid "没有"

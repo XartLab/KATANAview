@@ -2523,6 +2523,14 @@ msgstr "Keep drawing"
 msgid "保本（止损移到开仓价）"
 msgstr "Breakeven (move stop to entry price)"
 
+#: src/panels/chart/trade/PositionHover.tsx
+msgid "保证金"
+msgstr "Margin"
+
+#: src/panels/chart/trade/PositionHover.tsx
+msgid "保证金率"
+msgstr "Margin ratio"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.macd.plot.signal"
@@ -6598,6 +6606,14 @@ msgstr "Strong: always snap to OHLC"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.liquidations.title"
 msgstr "Liquidations"
+
+#: src/panels/chart/trade/PositionHover.tsx
+msgid "强平价"
+msgstr "Liquidation price"
+
+#: src/panels/chart/trade/PositionHover.tsx
+msgid "强平距离"
+msgstr "Distance to liquidation"
 
 #: src/panels/chart/news/news-marks.ts
 #: src/panels/chart/news/NewsMarks.tsx

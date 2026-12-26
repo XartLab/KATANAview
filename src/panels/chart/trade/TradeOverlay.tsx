@@ -7,7 +7,10 @@ import type { ExecutionResult } from '../../../execution/client'
 import type { PanelContext } from '../../kit/types'
 import { useReplay } from '../../../connections/sources/data-sources'
 import { replayFollows } from '../../../connections/sources/replay'
-import { readAccounts, readPositions, readSpecs } from '../../ledger-tables/ledger-view'
+import { positionRisk } from '../../ledger-tables/position-risk'
+import { useMarginViews } from '../../ledger-tables/use-margin-account'
+import { PositionHover } from './PositionHover'
+import { readAccounts, readPositions, readSpecs, readSummaries } from '../../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead, usePrices } from '../../ledger-tables/use-ledger'
 import { useRescaled } from '../appearance/adjust-mode'
 import { clearFocusedTrip, useFocusedTrip } from './focused-trip'
@@ -74,6 +77,7 @@ export function TradeOverlay({
   const following = replayFollows(replay, chartId)
   const accounts = useLedgerRead(readAccounts)
   const allSpecs = useLedgerRead(readSpecs)
+  const summaries = useLedgerRead(readSummaries)
   const positionRows = useLedgerRead(readPositions)
   const instrumentSpec = allSpecs.get(symbol)
   const resolved = useResolvedSymbol(symbol, chartId)
@@ -230,6 +234,32 @@ export function TradeOverlay({
         }),
         ...(idle?.lines ?? []),
       ]
+  // 停在仓位线上写出的强平价与保证金：跟账户页、仓位簿同一份读数
+  const lineRows = scope ? (heldRow ? [heldRow] : []) : readOnly
+  const lineAccounts = accounts.filter((account) => lineRows.some((row) => row.accountId === account.id))
+  const lastPrice = (scope ? trading.last : null) ?? livePrices.get(symbol) ?? null
+  const margins = useMarginViews(
+    host.execution,
+    lineAccounts,
+    summaries,
+    `${lastPrice}|${host.ledger.store.get().version}`,
+  )
+  const lineRisks = new Map(
+    lineRows.map((row) => [
+      scope || row === liveRow ? POSITION_LINE : readOnlyLineId(row),
+      positionRisk({
+        account: accounts.find((account) => account.id === row.accountId),
+        instrument: symbol,
+        kind: instrumentSpec?.kind,
+        leg: row.leg,
+        mode: row.mode,
+        qty: row.qty,
+        last: lastPrice,
+        pricePlaces: places.price,
+        margin: margins.get(row.accountId),
+      }),
+    ]),
+  )
   const step = tradeStep(resolved.state === 'ready' ? resolved.instrument : null, instrumentSpec?.tickSize)
   const frozen = managed || rescaled || step === undefined
   const specs = pinTradeLines(planned, frozen).map((item) => (step === undefined ? item : { ...item, step }))
@@ -375,6 +405,7 @@ export function TradeOverlay({
   ])
   return (
     <>
+      <PositionHover api={api} lines={lineRisks} />
       {api && <TradeReview api={api} ctx={ctx} trips={tripList} legend={legend} />}
       <OrderLayer
         key={identity}

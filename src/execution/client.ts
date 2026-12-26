@@ -536,8 +536,11 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
   const margin = {
     setting: (accountId: string, instrument: string) =>
       send('margin.setting', { account: accountId, instrument }) as Promise<MarginSettingResult | ExecutionResult>,
-    estimate: (orderRequest: OrderRequest) =>
-      send('margin.estimate', { request: orderRequest }) as Promise<MarginEstimateResult | ExecutionResult>,
+    /** draft：票据里选了、还没存进账户的模式与杠杆。 */
+    estimate: (orderRequest: OrderRequest, draft?: { mode: 'cross' | 'isolated'; leverage: number }) =>
+      send('margin.estimate', { request: orderRequest, ...(draft ? { margin: draft } : {}) }) as Promise<
+        MarginEstimateResult | ExecutionResult
+      >,
     account: (accountId: string) =>
       send('margin.account', { account: accountId }) as Promise<MarginAccountResult | ExecutionResult>,
   }

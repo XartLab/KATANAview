@@ -55,6 +55,9 @@ export type AccountPosition = {
   unrealizedPnl: number | null
   liquidationPrice: number | null
   leverage: number | null
+  /** 维持保证金率，1 是 100%；占用保证金（全仓 imr、逐仓 margin）。交易所没给是 null。 */
+  marginRatio: number | null
+  margin: number | null
   marginMode: string
   updatedAt: number
 }

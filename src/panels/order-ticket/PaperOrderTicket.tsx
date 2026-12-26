@@ -6,7 +6,7 @@ import { OrderTicket, type OrderDraft } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useContext, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { dec, formatMoneyAmount, formatPrice, type Account, type Dec } from '@katanaview/ledger'
+import { dec, formatMoneyAmount, formatPrice, paperRatesFor, type Account, type Dec } from '@katanaview/ledger'
 import type { SessionPhase } from '@katanaview/market/rules'
 import type { TicketPrice } from '../kit/order/ticket-price'
 import type { OrderRequest } from '../../execution/client'
@@ -34,6 +34,7 @@ import { useNow } from '../../ui/use-now'
 import { now as clockNow } from '../../connections/clock'
 import { applyMarginChange } from './margin-change'
 import { OrderEditCard } from './OrderEditCard'
+import { FeeTiers, LiquidationAfter } from './LiquidationAfter'
 import { paperRequest } from './paper-draft'
 import { paperTicketLabels } from './paper-ticket-labels'
 import { paperMarginAvailable } from './ticket-actions'
@@ -121,7 +122,13 @@ export function PaperOrderTicket({
     : null
   const held = execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero())
   const step = Number(spec.qtyStep) > 0 ? spec.qtyStep : (appQtyStep(instrument) ?? '0')
-  const fee = Number(account.paper?.commissionRate ?? 0)
+  const kind = margin ? 'linear' : 'spot'
+  // 票据的两格（开、平）都按吃单费率算，不少算；挂单收多少写在下面的费率行
+  const taker = account.paper ? paperRatesFor(account.paper, kind, 'taker').commissionRate : '0'
+  const maker = account.paper ? paperRatesFor(account.paper, kind, 'maker').commissionRate : '0'
+  const fee = Number(taker)
+  // 票据里选的模式与杠杆在提交时才存进账户，预估要按选的算
+  const [picked, setPicked] = useState<{ mode?: 'cross' | 'isolated'; leverage?: number }>({})
   const locked =
     blocked ??
     (!trading.connected
@@ -425,7 +432,6 @@ export function PaperOrderTicket({
             account={{
               available: Number(available ?? 0),
               fees,
-              ...(setting?.brackets[0] ? { maintenanceMarginRate: Number(setting.brackets[0].rate) } : {}),
               ...(held?.avgPrice
                 ? {
                     position: {
@@ -442,6 +448,8 @@ export function PaperOrderTicket({
               ...(book?.ask ? { ask: book.ask } : {}),
             }}
             hedged={!!margin}
+            onLeverageChange={(leverage) => setPicked((old) => ({ ...old, leverage }))}
+            onMarginModeChange={(mode) => setPicked((old) => ({ ...old, mode }))}
             maxLeverage={setting?.maxLeverage}
             defaultLeverage={setting?.leverage}
             marginModes={
@@ -463,6 +471,26 @@ export function PaperOrderTicket({
             onSubmit={(draft) => void submit(draft)}
           />
         )}
+        {margin && setting && !blocked && (
+          <LiquidationAfter
+            execution={execution}
+            account={account.id}
+            instrument={instrument}
+            setting={{ ...setting, ...picked }}
+            fields={chart.fields}
+            price={chart.price}
+            last={last}
+            book={{ bid: book?.bid ?? null, ask: book?.ask ?? null }}
+            sizing={{
+              fees,
+              spec: { contractValue: 1, lotSize: Number(step), minSize: Number(spec.minQty ?? step) },
+              available: Number(available ?? 0),
+            }}
+            labels={labels}
+            places={places}
+          />
+        )}
+        {account.paper?.market === 'crypto' && <FeeTiers maker={maker} taker={taker} perp={!!margin} />}
       </div>
       {pending && (
         <ConfirmOrder

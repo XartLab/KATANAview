@@ -71,6 +71,17 @@ describe('OKX 账户回报：数量换成基础币', () => {
     expect(reportedOrder(order(), metas)).toMatchObject({ qty: '0.03', filledQty: '0.01', price: '60000' })
   })
 
+  it('交易所给的强平价、保证金率、保证金、杠杆原样进台账，没给的是 null', () => {
+    const books = (patch: Partial<AccountPosition>) =>
+      reportedPositions({ positions: [position({ marginMode: 'cross', ...patch })] } as never, metas).books
+    expect(books({ liquidationPrice: 61044.2, marginRatio: 12.5, margin: 32, leverage: 20 })).toMatchObject([
+      { mode: 'cross', risk: { liquidationPrice: '61044.2', marginRatio: '12.5', margin: '32', leverage: '20' } },
+    ])
+    expect(books({ liquidationPrice: null, marginRatio: null, margin: null, leverage: null })).toMatchObject([
+      { risk: { liquidationPrice: null, marginRatio: null, margin: null, leverage: null } },
+    ])
+  })
+
   it('现货数量本来就是基础币，不再乘面值；反向合约 张数 × 面值 ÷ 价格', () => {
     expect(reportedFill(fill({ ref: SPOT, size: 0.5 }), metas)).toMatchObject({ qty: '0.5' })
     // 6 张 × 100 美元 ÷ 60000 = 0.01 BTC

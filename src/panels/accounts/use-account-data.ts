@@ -10,7 +10,8 @@ import { accountRows, readSummaries } from '../ledger-tables/ledger-view'
 import { usePositionBookInput } from '../ledger-tables/use-book-input'
 import { useLedgerRead, useLedgerState } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
-import { accountDetails, accountFills, marginAccountId, selectedAccount } from './account-data'
+import { marginAccountId } from '../ledger-tables/position-risk'
+import { accountDetails, accountFills, selectedAccount } from './account-data'
 import { engineMarks } from './engine-pnl'
 
 // 不看引擎账户时不订阅：订阅会开引擎通道

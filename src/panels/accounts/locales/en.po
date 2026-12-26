@@ -202,6 +202,10 @@ msgstr "Estimated margin"
 msgid "保证金占用率"
 msgstr "Margin utilization"
 
+#: src/panels/accounts/AccountPositionsTable.tsx
+msgid "保证金率"
+msgstr "Margin ratio"
+
 #: src/panels/accounts/AccountPanel.tsx
 msgid "全部委托"
 msgstr "All orders"
@@ -253,6 +257,10 @@ msgstr ""
 #: src/panels/accounts/fill-check.ts
 msgid "双向持仓模式的成交不核对，持仓以交易所为准"
 msgstr "fills are not checked in hedge mode; positions are as the exchange reports them"
+
+#: src/panels/accounts/OldFeesNote.tsx
+msgid "只影响之后的成交，现货费率不变，已经记下的不重算"
+msgstr "Applies to later fills only. Spot rates stay the same; recorded fills are not recalculated."
 
 #: src/panels/accounts/accounts-columns.tsx
 msgctxt "tooltip"
@@ -579,6 +587,10 @@ msgstr "Hide account equity"
 msgid "改价 {0} {1}"
 msgstr "Amend price of {0} {1}"
 
+#: src/panels/accounts/OldFeesNote.tsx
+msgid "改成 OKX 永续费率：挂单 {maker}、吃单 {taker}"
+msgstr "Switch to OKX perp rates: maker {maker}, taker {taker}"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "数据可能过期"
 msgstr "Data may be stale"
@@ -679,6 +691,10 @@ msgstr "TP/SL"
 #: src/panels/accounts/AccountPanel.tsx
 msgid "止盈止损 1 档"
 msgstr "TP/SL · 1 level"
+
+#: src/panels/accounts/OldFeesNote.tsx
+msgid "永续现在按现货费率收：{now}。"
+msgstr "Perps are charged at the spot rate: {now}."
 
 #: src/panels/accounts/fill-check.ts
 msgid "没有"

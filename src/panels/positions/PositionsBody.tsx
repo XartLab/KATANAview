@@ -13,7 +13,9 @@ import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
-import { sign } from '../ledger-tables/ledger-view'
+import { readSummaries, sign } from '../ledger-tables/ledger-view'
+import { useLedgerRead } from '../ledger-tables/use-ledger'
+import { useMarginViews } from '../ledger-tables/use-margin-account'
 import { textOptions } from '../../i18n/text'
 import {
   BOOK_VIEWS,
@@ -116,7 +118,9 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   useSelector(host.execution.store, (state) => state.version)
   const replayId = host.execution.replayAccount()?.id ?? null
   const view = bookView(ctx.settings.view)
-  const tree = useMemo(() => buildBook(input, view), [input, view])
+  const summaries = useLedgerRead(readSummaries)
+  const margins = useMarginViews(host.execution, input.accounts, summaries, input)
+  const tree = useMemo(() => buildBook(input, view, margins), [input, view, margins])
 
   // 展开状态只记用户点过的分组，换视角就清空（默认值跟着视角走）。由视角推导的状态在渲染时调整。
   const [picked, setPicked] = useState<{ view: string; open: ReadonlyMap<string, boolean> }>({

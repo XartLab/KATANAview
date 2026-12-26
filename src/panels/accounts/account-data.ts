@@ -17,6 +17,7 @@ import {
 import { modeName, type CloseLeg } from '../ledger-tables/position-book'
 import { feeItemsText, feeText, feeTotalText, instrumentCode } from '../ledger-tables/ledger-view'
 import { paperFreeCash } from '../ledger-tables/paper-cash'
+import { marginAccountId, positionRisk, type PositionRisk } from '../ledger-tables/position-risk'
 import type { EngineMarks } from './engine-pnl'
 
 export function selectedAccount(accounts: readonly Account[], selectedId: unknown, trading?: Account | null) {
@@ -26,38 +27,18 @@ export function selectedAccount(accounts: readonly Account[], selectedId: unknow
   return accounts.find((item) => item.source !== 'live')
 }
 
-// 保证金由宿主给，应用不引入网关和场所（ADR 0029）。当前服务只有账户读数，
-// 宿主若另有逐仓位明细才填强平价与保证金，不能从汇总读数反推。
-type MarginSnapshot = AccountMarginView & {
-  positions?: readonly {
-    ref: string
-    initialMargin: string | null
-    liquidationPrice: string | null
-    leverage: number
-  }[]
-}
-
-export function marginAccountId(account?: Account, summary?: AccountSummary) {
-  if (!account || account.venue) return null
-  // 网关创建、恢复回放账户时用 external 绑定回放会话，资金仍在本机。
-  if (account.external && !(account.source === 'replay' && account.external.provider === 'replay')) return null
-  if (account.source !== 'paper' && account.source !== 'replay' && account.source !== 'sim') return null
-  if (account.source === 'replay' && typeof account.replay?.cash !== 'string') return null
-  return summary?.cashflows.some((flow) => flow.currency === account.currency) ? account.id : null
-}
-
 // KatanaUI 0.8.0 的价格、浮盈和权益必填数字，缺值到组件边界才用 NaN，格式化为「—」。
 // 不让 Number(null) 变出 0，也不显示缺项的合计或风险等级。
 const numberOrMissing = (value: string | null | undefined) => (value == null ? Number.NaN : Number(value))
 const nullable = (value: string | null | undefined) => (value == null ? null : Number(value))
 
-type AccountPosition = Position & { instrument: string; closeLeg?: CloseLeg }
+export type AccountPosition = Position & { instrument: string; closeLeg?: CloseLeg; risk: PositionRisk }
 
 export function accountDetails(
   input: BookInput,
   account: Account,
   summary: AccountSummary | undefined,
-  snapshot: MarginSnapshot | null = null,
+  snapshot: AccountMarginView | null = null,
   engine: EngineMarks | null = null,
 ) {
   const bit = account.venue?.bit
@@ -76,6 +57,15 @@ export function accountDetails(
       margin: null,
       leverage: null,
       pricePrecision: input.pricePlaces?.(p.symbol) ?? undefined,
+      risk: positionRisk({
+        account,
+        instrument: p.symbol,
+        kind: undefined,
+        leg: 'net',
+        qty: p.qty,
+        last: null,
+        pricePlaces: null,
+      }),
     }))
     return {
       positions,
@@ -108,7 +98,6 @@ export function accountDetails(
     snapshot.currency === account.currency
       ? snapshot
       : null
-  const byRef = new Map(margin?.positions?.map((item) => [item.ref, item]))
   const usedMargin =
     margin && margin.crossMargin !== null && margin.isolatedMargin !== null && margin.reserved !== null
       ? dec(margin.crossMargin).plus(margin.isolatedMargin).plus(margin.reserved).toNumber()
@@ -126,7 +115,18 @@ export function accountDetails(
       : held.reduce((sum, p) => sum.plus(p.openPnl!), dec('0')).toNumber()
   const pnl = engine ? numberOrMissing(engineTotal) : summed
   const positions: AccountPosition[] = held.map((p) => {
-    const estimate = byRef.get(p.instrument)
+    const risk = positionRisk({
+      account,
+      instrument: p.instrument,
+      kind: input.specs.get(p.instrument)?.kind,
+      leg: p.leg,
+      mode: p.mode,
+      qty: p.qty,
+      last: p.last,
+      pricePlaces: p.pricePlaces,
+      // 记过资金、还没读到的是 undefined（写「读取中」），没记过资金的是 null
+      margin: margin ?? (marginAccountId(account, summary) === null ? null : undefined),
+    })
     return {
       // 叶行 ID 含分隔符 NUL，传入 data-row 前编码。联动只使用台账原始品种 ID。
       id: encodeURIComponent(p.id),
@@ -143,11 +143,12 @@ export function accountDetails(
       quantity: Math.abs(Number(p.qty)),
       entryPrice: numberOrMissing(p.avgPrice),
       markPrice: numberOrMissing(p.last),
-      liquidationPrice: nullable(estimate?.liquidationPrice),
+      liquidationPrice: nullable(risk.liquidationPrice),
       unrealizedPnl: numberOrMissing(p.openPnl),
-      margin: nullable(estimate?.initialMargin),
-      leverage: estimate?.leverage ?? null,
+      margin: nullable(risk.margin),
+      leverage: nullable(risk.leverage),
       pricePrecision: p.pricePlaces ?? undefined,
+      risk,
     }
   })
   const orders: (Order & { instrument: string })[] = active.map((o) => ({

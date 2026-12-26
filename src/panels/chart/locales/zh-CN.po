@@ -2523,6 +2523,14 @@ msgstr "保持绘图模式"
 msgid "保本（止损移到开仓价）"
 msgstr "保本（止损移到开仓价）"
 
+#: src/panels/chart/trade/PositionHover.tsx
+msgid "保证金"
+msgstr "保证金"
+
+#: src/panels/chart/trade/PositionHover.tsx
+msgid "保证金率"
+msgstr "保证金率"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.macd.plot.signal"
@@ -6598,6 +6606,14 @@ msgstr "强：一律吸到 OHLC"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.liquidations.title"
 msgstr "强平"
+
+#: src/panels/chart/trade/PositionHover.tsx
+msgid "强平价"
+msgstr "强平价"
+
+#: src/panels/chart/trade/PositionHover.tsx
+msgid "强平距离"
+msgstr "强平距离"
 
 #: src/panels/chart/news/news-marks.ts
 #: src/panels/chart/news/NewsMarks.tsx

@@ -87,6 +87,23 @@ export function liquidationPriceOf(input: LiquidationInput): string | null {
   return price.gt(0) ? canon(price) : null
 }
 
+/**
+ * 按档位表解强平价：强平时的名义价值不一定还在现在这一档，所以逐档解一次，取解出来的名义价值正好落在自己那一档的。
+ * 档位在分界处连续（速算额就是干这个的），权益减维持保证金随价格单调，所以最多只有一档成立；档位表不连续、一档也不成立时按现在这一档算。
+ */
+export function solveLiquidation(
+  input: Omit<LiquidationInput, 'rate' | 'cum'>,
+  brackets: readonly MaintenanceBracket[],
+  current: MaintenanceBracket,
+): string | null {
+  for (const bracket of brackets) {
+    const price = liquidationPriceOf({ ...input, rate: bracket.rate, cum: bracket.cum })
+    if (price !== null && bracketFor(brackets, notionalOf(input.qty, price, input.contractSize)) === bracket)
+      return price
+  }
+  return liquidationPriceOf({ ...input, rate: current.rate, cum: current.cum })
+}
+
 // ---- 账户层 ----
 
 export type MarginInstrumentIn = {
@@ -123,9 +140,17 @@ export type PositionMarginOut = {
   initialMargin: string | null
   maintenanceMargin: string | null
   unrealized: string | null
-  /** 预估强平价；null 是价格走不到、或缺价 / 缺余额算不出。 */
+  /** 预估强平价；null 是价格走不到、或缺价 / 缺余额算不出，原因在 liquidationReason。 */
   liquidationPrice: string | null
+  liquidationReason: LiquidationReason | null
+  /** 维持保证金率 = 能动用的权益 ÷ 维持保证金（同 OKX mgnRatio：1 是 100%，跌到 1 就到强平线）。全仓按整个账户，逐仓按本份。 */
+  marginRatio: string | null
+  /** 同账户还有几个别的全仓仓位：大于 0 时强平价是「它们价格不变时」的价。逐仓是 0。 */
+  crossPeers: number
 }
+
+/** 强平价为什么没有：never 价格跌到 0 也不到线；noPrice 有仓位缺最新价；noFunds 账户没记过资金。 */
+export type LiquidationReason = 'never' | 'noPrice' | 'noFunds'
 
 export type AccountMarginOut = {
   balance: string | null
@@ -183,8 +208,8 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
     im: Dec
     mm: Dec | null
     pnl: Dec | null
-    rate: string
-    cum: string
+    bracket: MaintenanceBracket | null
+    brackets: readonly MaintenanceBracket[]
     contractSize: string
   }
   const rows: Row[] = []
@@ -210,16 +235,19 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
       entry: position.entry,
       mark: instrument.mark,
       notional: notional === null ? null : canon(notional),
-      initialMargin: im === null ? null : canon(im),
+      initialMargin: canon(im),
       maintenanceMargin: mm === null ? null : canon(mm),
       unrealized: pnl === null ? null : canon(pnl),
       liquidationPrice: null,
+      liquidationReason: null,
+      marginRatio: null,
+      crossPeers: 0,
       cross,
       im,
       mm,
       pnl,
-      rate: bracket?.rate ?? '0',
-      cum: bracket?.cum ?? '0',
+      bracket,
+      brackets: instrument.brackets,
       contractSize: instrument.contractSize,
     })
   }
@@ -228,39 +256,45 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
     list.some((item) => item === null) ? null : list.reduce<Dec>((total, item) => total.plus(item!), ZERO)
   const crossRows = rows.filter((row) => row.cross)
   const isolatedRows = rows.filter((row) => !row.cross)
-  const crossMargin = sum(crossRows.map((row) => row.im))
-  const isolatedMargin = sum(isolatedRows.map((row) => row.im))
+  const total = (list: Dec[]): Dec => list.reduce<Dec>((all, item) => all.plus(item), ZERO)
+  const crossMargin = total(crossRows.map((row) => row.im))
+  const isolatedMargin = total(isolatedRows.map((row) => row.im))
   const crossPnl = sum(crossRows.map((row) => row.pnl))
   const allPnl = sum(rows.map((row) => row.pnl))
 
   // 强平价：逐仓用自己的保证金；全仓用「钱包 − 逐仓保证金 + 其他全仓浮动盈亏」，扣掉其他全仓仓位的维持保证金
+  const ratioOf = (funds: Dec | null, maintenance: Dec | null): string | null =>
+    funds === null || maintenance === null || !maintenance.gt(0) ? null : canon(funds.div(maintenance))
+  const crossRatio = ratioOf(
+    balance === null || crossPnl === null ? null : balance.minus(isolatedMargin).plus(crossPnl),
+    sum(crossRows.map((row) => row.mm)),
+  )
   for (const row of rows) {
-    if (row.mm === null) continue
-    if (!row.cross) {
-      row.liquidationPrice = liquidationPriceOf({
+    const others = row.cross ? crossRows.filter((other) => other !== row) : []
+    const otherPnl = sum(others.map((other) => other.pnl))
+    const otherMm = sum(others.map((other) => other.mm))
+    row.crossPeers = others.length
+    row.marginRatio = row.cross ? crossRatio : ratioOf(row.pnl && row.im.plus(row.pnl), row.mm)
+    if (row.bracket === null || otherPnl === null || otherMm === null) {
+      row.liquidationReason = 'noPrice'
+      continue
+    }
+    if (row.cross && balance === null) {
+      row.liquidationReason = 'noFunds'
+      continue
+    }
+    row.liquidationPrice = solveLiquidation(
+      {
         qty: row.qty,
         entry: row.entry,
         contractSize: row.contractSize,
-        rate: row.rate,
-        cum: row.cum,
-        funds: canon(row.im),
-        otherMaintenance: '0',
-      })
-      continue
-    }
-    const others = crossRows.filter((other) => other !== row)
-    const otherPnl = sum(others.map((other) => other.pnl))
-    const otherMm = sum(others.map((other) => other.mm))
-    if (balance === null || isolatedMargin === null || otherPnl === null || otherMm === null) continue
-    row.liquidationPrice = liquidationPriceOf({
-      qty: row.qty,
-      entry: row.entry,
-      contractSize: row.contractSize,
-      rate: row.rate,
-      cum: row.cum,
-      funds: canon(balance.minus(isolatedMargin).plus(otherPnl)),
-      otherMaintenance: canon(otherMm),
-    })
+        funds: canon(row.cross ? balance!.minus(isolatedMargin).plus(otherPnl) : row.im),
+        otherMaintenance: canon(otherMm),
+      },
+      row.brackets,
+      row.bracket,
+    )
+    if (row.liquidationPrice === null) row.liquidationReason = 'never'
   }
 
   // 挂单冻结
@@ -286,21 +320,44 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
   }
 
   const available =
-    balance === null || crossPnl === null || crossMargin === null || isolatedMargin === null || reserved === null
+    balance === null || crossPnl === null || reserved === null
       ? null
       : balance.plus(crossPnl).minus(crossMargin).minus(isolatedMargin).minus(reserved)
   return {
     balance: balance === null ? null : canon(balance),
     equity: balance === null || allPnl === null ? null : canon(balance.plus(allPnl)),
-    crossMargin: crossMargin === null ? null : canon(crossMargin),
-    isolatedMargin: isolatedMargin === null ? null : canon(isolatedMargin),
+    crossMargin: canon(crossMargin),
+    isolatedMargin: canon(isolatedMargin),
     reserved: reserved === null ? null : canon(reserved),
     available: available === null ? null : canon(available),
     positions: rows.map(
-      ({ cross: _cross, im: _im, mm: _mm, pnl: _pnl, rate: _rate, cum: _cum, contractSize: _cs, ...out }) => out,
+      ({ cross: _cross, im: _im, mm: _mm, pnl: _pnl, bracket: _b, brackets: _bs, contractSize: _cs, ...out }) => out,
     ),
     missingPrice: [...missing],
   }
+}
+
+/**
+ * 减仓按台账的配对次序从最早的一批平起（先进先出；均价法的账户只有一批）：平掉 qty 的成本，和剩下那些的均价（平光是 null）。
+ * 不这么算，逐仓减仓后的均价、强平价会跟台账里的仓位对不上。
+ */
+export function closeLots(
+  lots: readonly { qty: string; price: string }[],
+  qty: string,
+): { cost: string; restEntry: string | null } {
+  let left = dec(qty)
+  let cost = ZERO
+  let size = ZERO
+  let kept = ZERO
+  for (const lot of lots) {
+    const taken = left.lt(dec(lot.qty)) ? left : dec(lot.qty)
+    left = left.minus(taken)
+    cost = cost.plus(taken.times(dec(lot.price)))
+    const rest = dec(lot.qty).minus(taken)
+    size = size.plus(rest)
+    kept = kept.plus(rest.times(dec(lot.price)))
+  }
+  return { cost: canon(cost), restEntry: size.gt(0) ? canon(kept.div(size)) : null }
 }
 
 /** 以 price 成交 qty（有符号，买正卖负）之后，仓位的数量与开仓均价：同向加仓取加权均价，减仓均价不变，反向超过原仓位以成交价重新开。 */

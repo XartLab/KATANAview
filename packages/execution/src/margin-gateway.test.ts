@@ -499,6 +499,8 @@ describe('仓位带杠杆和保证金；预估', () => {
       availableBefore: '10000',
       availableAfter: '9250',
       liquidationPrice: '34',
+      liquidationReason: null,
+      crossPeers: 0,
     })
     expect(live(ledger)).toHaveLength(0)
     // 市价单还没有最新价：没法估

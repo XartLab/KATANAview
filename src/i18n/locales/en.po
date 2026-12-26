@@ -14842,6 +14842,15 @@ msgstr "Position mode"
 msgid "持卖"
 msgstr "Short"
 
+#. placeholder {0}: rates.spotMaker
+#. placeholder {1}: rates.spotTaker
+#. placeholder {2}: rates.perpMaker
+#. placeholder {3}: rates.perpTaker
+#. placeholder {4}: rates.slippageBps
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "挂单 / 吃单：现货万 {0} / 万 {1}，永续万 {2} / 万 {3} · 滑点 {4} bp"
+msgstr "Maker / taker (per 10,000): spot {0} / {1}, perp {2} / {3} · slippage {4} bp"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.booksChangedCleared"
@@ -18872,6 +18881,14 @@ msgstr "Level {n} color"
 msgid "market.product.perp"
 msgstr "Perpetual"
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "永续吃单"
+msgstr "Perp taker"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "永续挂单"
+msgstr "Perp maker"
+
 #: src/analysis/history-tools.ts
 msgid "池回溯"
 msgstr ""
@@ -20816,6 +20833,14 @@ msgstr "Spot is not sold automatically, so it was left alone. Close it on its ow
 #: packages/service/src/exchanges/binance/index.ts
 msgid "service.binance.scope"
 msgstr "Spot and USD-M perpetuals"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "现货吃单"
+msgstr "Spot taker"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "现货挂单"
+msgstr "Spot maker"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
