@@ -23,7 +23,8 @@ const signal = new AbortController().signal
 
 let folder: string | undefined
 afterEach(async () => {
-  if (folder) await rm(folder, { recursive: true, force: true })
+  // 连接器的后台写盘可能还没收完，删不掉就等一下再删。
+  if (folder) await rm(folder, { recursive: true, force: true, maxRetries: 10 })
   folder = undefined
 })
 
