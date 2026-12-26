@@ -306,6 +306,13 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         else if (!hit && events.open(key)) events.resolve(key)
       }
     }
+    // 组件没了（实例删了、连接移走），它名下的规则告警没有对象了
+    const known = new Set(components.map((component) => component.id))
+    for (const event of events.list())
+      if (event.code === 'alert.health' && event.key && event.resolvedAt === null) {
+        const id = event.key.split(':').slice(2).join(':')
+        if (!known.has(id)) events.resolve(event.key)
+      }
   }
   stops.push(monitor.subscribe(evaluateRules))
 
