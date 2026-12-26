@@ -12,7 +12,8 @@ import type { ReactNode } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import type { EngineStore } from '../../connections/service/engine'
 import { activateLocale, i18n } from '../../i18n/i18n'
-import { attentionItems, claimsFor, claimView, heldPositions, type ClaimView } from './attention-model'
+import { AttentionList } from './AttentionList'
+import { attentionItems, claimsFor, claimView, engineCurrent, heldPositions, type ClaimView } from './attention-model'
 import { ClaimConfirm } from './ClaimConfirm'
 import { InstancesView } from './InstancesView'
 import { instanceRows, versionLabel } from './run-center-model'
@@ -255,6 +256,7 @@ const render = (shot: EngineSnapshot, receivedAt: number, store = fakeStore(shot
   const now = Date.now()
   return renderToString(
     <I18nProvider i18n={i18n}>
+      <AttentionList snapshot={shot} store={store} current={engineCurrent(store.get(), now)} onSelect={() => {}} />
       <InstancesView
         snapshot={shot}
         store={store}

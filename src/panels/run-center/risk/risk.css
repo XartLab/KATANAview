@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 .kc-ruler {
   display: grid;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
   font: var(--text-data) var(--font-sans);
   font-variant-numeric: tabular-nums;
@@ -9,19 +9,47 @@
 .kc-ruler.is-stale .kc-ruler-row {
   opacity: 0.55;
 }
-.kc-ruler-title,
+/* 默认的一行：左边最近的一条，右边展开钮。窄栏里文字换行，按钮不缩、不盖字。 */
+.kc-ruler-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.kc-ruler-near {
+  display: flex;
+  flex: 1 1 14em;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.kc-ruler-line > button {
+  flex: none;
+}
+.kc-ruler-tag {
+  color: var(--ink-300);
+}
+.kc-ruler-unsure {
+  color: var(--signal-amber);
+}
+.kc-ruler-hit,
+.kc-ruler-detail.is-hit {
+  color: var(--signal-red);
+}
+.kc-ruler-body {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
 .kc-ruler-head {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
   margin: 0;
   font: inherit;
-}
-.kc-ruler-title > :last-child {
-  margin-inline-start: auto;
-}
-.kc-ruler-title > :first-child {
-  color: var(--ink-300);
 }
 .kc-ruler-move {
   display: grid;
@@ -82,7 +110,7 @@
 .kc-ruler-detail.is-warn {
   color: var(--signal-amber);
 }
-@media (max-width: 480px) {
+@container kc-run (max-width: 480px) {
   .kc-ruler-move {
     grid-template-columns: minmax(80px, 1fr) 6em auto;
   }
