@@ -134,6 +134,8 @@ import {
   type SymbolFavoriteAction,
 } from '../panels/kit/symbol/symbol-favorites'
 import { decodeRecentSymbols, recordSymbolChange } from '../panels/kit/symbol/recent-symbols'
+import { viewOf } from '../panels/chart/timeframe/go-to'
+import { dropLook, requestLook } from '../panels/chart/timeframe/look-request'
 import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/order/targets'
 import {
   applyWatchlistAction,
@@ -195,6 +197,7 @@ import {
   setWorkspaceReplay,
   setWidgetGroup,
   setWidgetSymbol,
+  setWidgetSymbolSolo,
   setWorkspaceMarket,
   toggleWorkspaceFavorite,
   togglePaneMaximize,
@@ -1469,6 +1472,8 @@ export function createConsoleController(
         if (symbol !== null && (symbol.length < 1 || symbol.length > 32)) return fail(t`品种代码长度 1–32`)
         const unknown = symbol === null ? null : unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
         if (unknown) return fail(unknown)
+        // 这张图等着的「看图」是旧品种的：换了品种就作废
+        dropLook(widgetId)
         update((current) => setWidgetSymbol(current, widgetId, symbol))
         if (symbol !== null) {
           const prefs = freshPrefs()
@@ -2463,26 +2468,44 @@ export function createConsoleController(
           widget.kind === 'chart' && !replayFollows(replay, widget.id) ? [{ pane, index, widget }] : [],
         ),
       )
+      // 先选定一张目标图：同品种的优先，其次第一张实时图，都没有就新开一张。之后只动这一张。
       const hit = charts.find((item) => item.widget.symbol === symbol) ?? charts[0]
       let id: string
+      const reveal = (current: WorkspaceState, paneId: PaneId) => {
+        const max = current.workspaces.find((item) => item.id === workspace.id)?.layout.maximizedPaneId
+        return max && max !== paneId ? togglePaneMaximize(current, workspace.id, max) : current
+      }
       if (hit) {
-        update((current) => selectPaneWidget(current, workspace.id, hit.pane.id, hit.index))
+        update((current) => selectPaneWidget(reveal(current, hit.pane.id), workspace.id, hit.pane.id, hit.index))
         id = hit.widget.id
       } else {
         if (replay?.scope === 'all') return fail(t`正在回放全部图表：先退出回放，再看这条提醒的图`)
-        const instance = newInstance('chart')
-        const added = update((current) =>
-          addPaneWidget(current, workspace.id, workspace.layout.focusedPaneId, instance),
-        )
+        // 新开的图不加入任何联动组，所以不会碰含回放图的组
+        const instance = { ...newInstance('chart'), group: null }
+        const paneId = workspace.layout.focusedPaneId
+        const added = update((current) => addPaneWidget(reveal(current, paneId), workspace.id, paneId, instance))
         if (!added) return fail(t`放不下图表：这个窗格的标签满了`)
         id = instance.id
       }
+      // 旧待办作废（换品种之前先清），再只换这一张的品种，最后写新待办：图能画了取走一次。
+      dropLook(id)
       if (!hit || hit.widget.symbol !== symbol) {
-        const changed = panelAction(id, { type: 'symbol', symbol })
-        if (!changed.ok) return changed
+        const unknown = unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
+        if (unknown) return fail(unknown)
+        update((current) => setWidgetSymbolSolo(current, id, symbol))
+        const prefs = freshPrefs()
+        commitPrefs({ ...prefs, recentSymbols: recordSymbolChange(prefs.recentSymbols, symbol) })
       }
-      const shown = panelAction(id, { type: 'showRange', symbol, from: at, to: at })
-      return shown.ok ? { ok: true, id } : shown
+      const widget = findWidget(store.state.workspace, id)?.widget
+      requestLook(id, {
+        symbol,
+        at,
+        view: () => {
+          const now = findWidget(store.state.workspace, id)?.widget
+          return viewOf(now?.config.settings ?? widget?.config.settings ?? {}, symbol)
+        },
+      })
+      return { ok: true, id }
     },
     // TradingView 图表右键选价（2026-12-22 核对）。价格只导入草稿，买卖方向和提交始终由用户决定。
     openOrderTicket: (chartId: string, quote: TicketPrice): ActionResult => {

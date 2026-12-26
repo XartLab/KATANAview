@@ -123,8 +123,6 @@ export type LinkBus = {
   subscribe(widgetId: string, listener: (message: LinkMessage) => void): () => void
   /** 定向交给指定面板（如回测来源图、绘图工具或其他窗口发来的消息），不广播。 */
   deliver(widgetIds: readonly string[], message: LinkMessage): void
-  /** 定向的「摆到某一段」投来时面板还没订阅（刚开的图、藏在别的标签后的图）：存着，面板挂上以后用它取走（只一条，过了 15 秒不要）。 */
-  takeShow(widgetId: string): LinkMessage | null
 }
 
 /**
@@ -138,9 +136,6 @@ export function createLinkBus(
   outbound?: (from: string, message: LinkMessage) => void,
 ): LinkBus {
   const listeners = new Map<string, Set<(message: LinkMessage) => void>>()
-  // 定向的「摆到某一段」投给还没订阅的面板（刚开的图、藏在别的标签后还没挂上的图）：存着，它一订阅就取走（只留最新一条，过期不要）。
-  const waiting = new Map<string, { message: LinkMessage; at: number }>()
-  const WAIT_MS = 15_000
   const send = (ids: readonly string[], message: LinkMessage, except?: string) => {
     for (const id of ids) {
       if (id === except) continue
@@ -154,16 +149,7 @@ export function createLinkBus(
       else send(peers(widgetId, LINK_FLAG[message.type], ACROSS_KINDS.has(message.type)), message, widgetId)
       outbound?.(widgetId, message)
     },
-    takeShow(widgetId) {
-      const held = waiting.get(widgetId)
-      waiting.delete(widgetId)
-      return held && Date.now() - held.at <= WAIT_MS ? held.message : null
-    },
-    deliver: (widgetIds, message) => {
-      send(widgetIds, message)
-      if (message.type === 'show')
-        for (const id of widgetIds) if (!listeners.get(id)?.size) waiting.set(id, { message, at: Date.now() })
-    },
+    deliver: (widgetIds, message) => send(widgetIds, message),
     subscribe(widgetId, listener) {
       const set = listeners.get(widgetId) ?? new Set()
       set.add(listener)

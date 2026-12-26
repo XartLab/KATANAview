@@ -471,7 +471,9 @@ export function SymbolSearch({
             <div className="kc-ss-list">
               <AssetList
                 directory={directory}
-                native={parsed.native}
+                native={
+                  parsed.native ?? (parsed.pair && !parsed.ratio ? `${parsed.pair.base}_${parsed.pair.quote}` : null)
+                }
                 unavailable={
                   !cn && directory?.status === 'ready' && shown.category !== 'all' && !counts.has(shown.category)
                 }

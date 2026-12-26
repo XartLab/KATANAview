@@ -1137,6 +1137,18 @@ export function setWidgetSymbol(state: WorkspaceState, widgetId: string, symbol:
   )
 }
 
+/**
+ * 只换这一个面板的品种，不带同组的（提醒的「看图」：同组的回放图、别的图、下单面板都不许跟着换）。
+ * 它自己带着组的话先退组：留在组里就和同组的品种对不上了。
+ */
+export function setWidgetSymbolSolo(state: WorkspaceState, widgetId: string, symbol: string | null): WorkspaceState {
+  const found = findWidget(state, widgetId)
+  if (!found) return state
+  return mapWidgets(state, found.workspace.id, (item) =>
+    item.id === widgetId ? changeWidgetSymbol({ ...item, group: null }, symbol) : item,
+  )
+}
+
 /** 别的窗口里同组的面板换了品种：这几个工作区里同一联动组的面板都跟着换（总是同步品种，与同步开关无关）。 */
 export function setGroupSymbol(
   state: WorkspaceState,

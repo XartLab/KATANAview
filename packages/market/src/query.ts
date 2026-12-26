@@ -25,6 +25,8 @@ export type ParsedQuery = {
   ratio: boolean
   /** 原生代码（BTC-USDT-SWAP）：有它就只认目录里原生代码正好相同的品种，别的条件不参与。 */
   native: string | null
+  /** BTC/USDT、BTC_USDT：币和计价币（大写），没写产品。 */
+  pair: { base: string; quote: string } | null
 }
 
 type Token =
@@ -118,31 +120,20 @@ const push = <T>(list: T[], value: T) => {
   if (!list.includes(value)) list.push(value)
 }
 
-const NATIVE_ID = /^([A-Za-z0-9]{1,15})-([A-Za-z]{2,6})(?:-(SWAP|PERP|SPOT|FUTURES?|OPTION|\d{6,8}))?$/i
-const PAIR = /^([A-Za-z0-9]{1,15})[_/]([A-Za-z]{2,6})$/
+const NATIVE_ID = /^([A-Za-z0-9]{1,15})-([A-Za-z0-9]{2,10})(?:-(SWAP|PERP|SPOT|FUTURES?|OPTION|\d{6,8}))?$/i
+const PAIR = /^([A-Za-z0-9]{1,15})[_/]([A-Za-z0-9]{1,15})$/
 
 /**
- * 交易所原生写法（OKX 的 instId）：BTC-USDT 现货、BTC-USDT-SWAP 永续、BTC-USDT-270326 某一期交割。整个当一个原生代码，
- * 不拆成币加产品去模糊搜（拆了会退到 ETHFI、别的产品）；返回规范写法（大写，SPOT 后缀去掉，PERP 写成 SWAP）。认不出返回 null。
+ * 带 - 的交易所原生写法（OKX 的 instId）：BTC-USDT 现货、BTC-USDT-SWAP 永续、BTC-USDT-270326 某一期交割。整个当一个原生代码，
+ * 币、计价币、产品都要对上，任何计价币都认；对不上就是没有这个品种，不拆开去模糊搜。返回规范写法（大写，SPOT 后缀去掉，PERP 写成 SWAP）。
  */
 function nativeId(word: string): string | null {
   const match = NATIVE_ID.exec(word)
   if (!match) return null
   const [, base, quote, suffix] = match
-  if (!(QUOTES as readonly string[]).includes(quote.toUpperCase())) return null
   const tail = suffix?.toUpperCase()
   const product = tail === undefined || tail === 'SPOT' ? '' : tail === 'PERP' ? '-SWAP' : '-' + tail
   return `${base}-${quote}${product}`.toUpperCase()
-}
-
-/** BTC/USDT、BTC_USDT：没写产品，拆成币与计价货币照原来的排序搜；EUR/USD 这类两边都是三个字母的仍是比值。 */
-function pairOf(word: string): { base: string; quote: Quote } | null {
-  const match = PAIR.exec(word)
-  if (!match) return null
-  const [, base, quote] = match
-  if (!(QUOTES as readonly string[]).includes(quote.toUpperCase())) return null
-  if (word.includes('/') && /^[A-Za-z]{3}$/.test(base) && quote.length === 3) return null
-  return { base, quote: quote.toUpperCase() as Quote }
 }
 
 export function parseSymbolQuery(input: string): ParsedQuery {
@@ -155,6 +146,7 @@ export function parseSymbolQuery(input: string): ParsedQuery {
     views: [],
     ratio: false,
     native: null,
+    pair: null,
   }
   const rest: string[] = []
   // 允许把界面上显示的「A 股」连同中间空格一起粘贴进来。
@@ -165,10 +157,12 @@ export function parseSymbolQuery(input: string): ParsedQuery {
       parsed.native = native
       continue
     }
-    const pair = pairOf(word)
+    const pair = PAIR.exec(word)
     if (pair) {
-      parsed.quote = pair.quote
-      rest.push(pair.base)
+      // 币和计价币两边都要精确对上（searchInstruments）；/ 写法同时留着「比值」的身份：目录里没有这个币对时界面按比值画。
+      parsed.pair = { base: pair[1].toUpperCase(), quote: pair[2].toUpperCase() }
+      if (word.includes('/')) parsed.ratio = true
+      rest.push(word)
       continue
     }
     if (word.includes('/')) {

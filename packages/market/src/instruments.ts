@@ -165,6 +165,10 @@ export function nativeCode(
 export const searchAsset = (instrument: Instrument) =>
   instrument.category === 'forex' ? instrument.code : instrument.base
 
+const isPair = (instrument: Instrument, pair: { base: string; quote: string }) =>
+  (instrument.base === pair.base && instrument.quote === pair.quote) ||
+  (instrument.category === 'forex' && instrument.code === pair.base + pair.quote)
+
 export function searchInstruments(
   instruments: readonly Instrument[],
   quotes: ReadonlyMap<string, Quote24h>,
@@ -173,17 +177,14 @@ export function searchInstruments(
   limit = 60,
   order: 'volume' | 'markets' = 'volume',
 ): AssetRow[] {
-  // 有该货币对时 EUR/USD 可以直接选。其他比值仍留给公式处理。
-  const pair = query.ratio ? query.text.toUpperCase().replace('/', '') : null
-  if (query.ratio && !/^[a-z]{3}\/[a-z]{3}$/i.test(query.text)) return []
+  const pair = query.pair
   const views = query.views.map(applyView)
   // 原生写法自己说清了产品与计价货币：勾选的产品、计价货币筛选不参与（以写法为准）。
   const products = query.native ? [] : [...new Set([...filter.products, ...query.products])]
   const quote = query.native ? null : (query.quote ?? filter.quote)
-  const text = query.native ?? pair ?? query.text.trim().toUpperCase()
+  const text = query.native ?? (pair ? `${pair.base}/${pair.quote}` : query.text.trim().toUpperCase())
   const groups = new Map<string, { rank: number; rows: InstrumentRow[]; category: AssetClass }>()
   for (const instrument of instruments) {
-    if (pair && (instrument.category !== 'forex' || instrument.code !== pair)) continue
     if (filter.category !== 'all' && instrument.category !== filter.category) continue
     if (query.classes.length && !query.classes.includes(instrument.category)) continue
     if (filter.venues.length && !filter.venues.includes(instrument.venue)) continue
@@ -199,7 +200,16 @@ export function searchInstruments(
       continue
     if (quote && instrument.quote !== quote) continue
     if (products.length && !products.includes(instrument.product)) continue
-    const score = query.native ? (nativeCode(instrument) === query.native ? 0 : null) : rank(instrument, text)
+    // 带 - 的原生写法、/ 与 _ 的币对：币与计价币精确相等才算（外汇的 EURUSD 按代码），没有就是没有，不退到模糊
+    const score = query.native
+      ? nativeCode(instrument) === query.native
+        ? 0
+        : null
+      : pair
+        ? isPair(instrument, pair)
+          ? 0
+          : null
+        : rank(instrument, text)
     if (score === null) continue
     // 上证指数和深市股票都可以叫 000001，美股与币种也会同名；各自保留独立入口。
     const key = instrument.category + ':' + searchAsset(instrument)

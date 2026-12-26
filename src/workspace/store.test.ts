@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { newConnection, newPublicConnection, openSourceIds } from '../connections/connect/connection'
 import { watchlistSymbols } from '../panels/kit/symbol/watchlists'
-import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { connectTestAgent } from '../agent/test-agent'
 import { currentDirectory, loadDirectory } from '../connections/sources/data-sources'
@@ -36,6 +36,7 @@ import { activeTool, builtInTool } from '../analysis/tools'
 import type { CatalogItem } from '../panels/catalog'
 import { catalogSettings } from '../panels/catalog-settings'
 import { setReplay, startReplay } from '../connections/sources/replay'
+import { peekLook } from '../panels/chart/timeframe/look-request'
 
 // 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
 vi.mock('../connections/sources/service-sources', async (importOriginal) => {
@@ -280,89 +281,92 @@ describe('控制台状态', () => {
     expect(after[0].config.settings.instrument).toBeUndefined()
   })
 
-  it('提醒响了「看图」：没有图就开一张、品种换成提醒的、摆到触发那一刻；已有看着这个品种的图就用它，不新开也不动别的图', () => {
-    const { controller, workspaceId } = setup()
-    const charts = () =>
-      controller
-        .activeWorkspace()
-        .layout.panes.flatMap((pane) => pane.widgets)
-        .filter((widget) => widget.kind === 'chart')
-    const shown: Record<string, unknown[]> = {}
-    const watch = (id: string) => controller.link.subscribe(id, (message) => (shown[id] ??= []).push(message))
+  describe('提醒「看图」只动一张目标图', () => {
     const at = Date.UTC(2026, 11, 27, 3, 30)
-    expect(charts()).toHaveLength(0)
-    expect(controller.showAlertOnChart('BTCUSDT.BINANCE', at)).toMatchObject({ ok: true })
-    expect(charts()).toHaveLength(1)
-    expect(charts()[0].symbol).toBe('BTCUSDT.BINANCE')
-    const [first] = charts()
-    // 再开一张看别的品种的图：提醒是 ETH 的，就用 ETH 那张，BTC 那张不动
-    const other = controller.addWidget(workspaceId, 'p1', 'chart')!
-    controller.panelAction(other, { type: 'symbol', symbol: 'ETHUSDT.BINANCE' })
-    watch(other)
-    expect(controller.showAlertOnChart('ETHUSDT.BINANCE', at)).toMatchObject({ ok: true, id: other })
-    expect(charts()).toHaveLength(2)
-    expect(charts().find((widget) => widget.id === first.id)!.symbol).toBe('BTCUSDT.BINANCE')
-    expect(shown[other]).toEqual([{ type: 'show', symbol: 'ETHUSDT.BINANCE', from: at, to: at }])
-    // 第一张图手里只有第一次（BTC）留下的待办，没有 ETH 的定位
-    expect(controller.link.takeShow(first.id)).toEqual({ type: 'show', symbol: 'BTCUSDT.BINANCE', from: at, to: at })
-    // 没有看这个品种的图：用第一张，换品种
-    expect(controller.showAlertOnChart('SOLUSDT.BINANCE', at)).toMatchObject({ ok: true })
-    expect(charts()).toHaveLength(2)
-    expect(charts().map((widget) => widget.symbol)).toContain('SOLUSDT.BINANCE')
-  })
+    const all = (controller: ReturnType<typeof setup>['controller']) =>
+      controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
+    const find = (controller: ReturnType<typeof setup>['controller'], id: string) =>
+      all(controller).find((widget) => widget.id === id)!
+    const replaySingle = (owner: string) =>
+      setReplay(startReplay({ session: 1, scope: 'single', owner, start: 1, step: 60_000, speed: 1 }, 1))
+    afterEach(() => setReplay(null))
 
-  it('「看图」第一次就到位：图是刚开的、还没订阅联动通道，等它订阅时再收到定位消息', () => {
-    const { controller } = setup()
-    const at = Date.UTC(2026, 11, 27, 3, 30)
-    const result = controller.showAlertOnChart('BTCUSDT.BINANCE', at)
-    expect(result).toMatchObject({ ok: true })
-    expect(controller.link.takeShow(result.ok ? result.id! : '')).toEqual({
-      type: 'show',
-      symbol: 'BTCUSDT.BINANCE',
-      from: at,
-      to: at,
-    })
-  })
-
-  it('「看图」不带走回放中的图：单图回放的那张图不动，有别的图就用别的，没有就新开；全部图表在回放时说明原因', () => {
-    const { controller, workspaceId } = setup()
-    const charts = () =>
-      controller
-        .activeWorkspace()
-        .layout.panes.flatMap((pane) => pane.widgets)
-        .filter((widget) => widget.kind === 'chart')
-    const replaying = controller.addWidget(workspaceId, 'p1', 'chart')!
-    controller.panelAction(replaying, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
-    const ticket = controller.addWidget(workspaceId, 'p1', 'orderTicket')!
-    for (const id of [replaying, ticket]) controller.panelAction(id, { type: 'group', group: 'A' })
-    const session = { session: 1, scope: 'single', owner: replaying, start: 1, step: 60_000, speed: 1 } as const
-    setReplay(startReplay(session, 1))
-    try {
-      const at = Date.UTC(2026, 11, 27, 3, 30)
-      const opened = controller.showAlertOnChart('ETHUSDT.BINANCE', at)
+    it('没有图就开一张（不进任何联动组）、品种换成提醒的、待办写在这张图上；已有同品种的图就用它', () => {
+      const { controller } = setup()
+      const opened = controller.showAlertOnChart('BTCUSDT.BINANCE', at)
       expect(opened).toMatchObject({ ok: true })
-      expect(opened.ok && opened.id).not.toBe(replaying)
-      expect(charts()).toHaveLength(2)
-      const find = (id: string) =>
-        controller
-          .activeWorkspace()
-          .layout.panes.flatMap((pane) => pane.widgets)
-          .find((w) => w.id === id)!
-      expect(find(replaying).symbol).toBe('BTCUSDT.BINANCE')
-      expect(find(ticket).symbol).toBe('BTCUSDT.BINANCE')
-      // 再来一次：用刚开的实时图，不再新开
-      expect(controller.showAlertOnChart('SOLUSDT.BINANCE', at)).toMatchObject({
-        ok: true,
-        id: opened.ok ? opened.id : '',
-      })
-      expect(charts()).toHaveLength(2)
-      setReplay(startReplay({ ...session, scope: 'all' }, 1))
-      const refused = controller.showAlertOnChart('ETHUSDT.BINANCE', at)
-      expect(refused.ok).toBe(false)
-      expect(charts()).toHaveLength(2)
-    } finally {
-      setReplay(null)
-    }
+      const id = opened.ok ? opened.id! : ''
+      expect(find(controller, id)).toMatchObject({ kind: 'chart', symbol: 'BTCUSDT.BINANCE', group: null })
+      expect(peekLook(id)).toMatchObject({ symbol: 'BTCUSDT.BINANCE', at })
+      expect(controller.showAlertOnChart('BTCUSDT.BINANCE', at + 1)).toMatchObject({ ok: true, id })
+      expect(all(controller).filter((widget) => widget.kind === 'chart')).toHaveLength(1)
+      expect(peekLook(id)?.at).toBe(at + 1)
+    })
+
+    it('回放图、同组的实时图、同组的下单面板：只有目标图换品种，别的一个都不动', () => {
+      const { controller, workspaceId } = setup()
+      const replaying = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const live = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const ticket = controller.addWidget(workspaceId, 'p1', 'orderTicket')!
+      for (const id of [replaying, live, ticket]) {
+        controller.panelAction(id, { type: 'group', group: 'A' })
+      }
+      controller.panelAction(replaying, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
+      expect(find(controller, live).symbol).toBe('BTCUSDT.BINANCE')
+      replaySingle(replaying)
+      const result = controller.showAlertOnChart('ETHUSDT.BINANCE', at)
+      expect(result).toMatchObject({ ok: true, id: live })
+      expect(find(controller, live)).toMatchObject({ symbol: 'ETHUSDT.BINANCE', group: null })
+      expect(find(controller, replaying)).toMatchObject({ symbol: 'BTCUSDT.BINANCE', group: 'A' })
+      expect(find(controller, ticket)).toMatchObject({ symbol: 'BTCUSDT.BINANCE', group: 'A' })
+      expect(peekLook(replaying)).toBeUndefined()
+    })
+
+    it('只有一张图且在回放：新开一张，回放图和同组下单面板不动；全部图表回放时说明原因', () => {
+      const { controller, workspaceId } = setup()
+      const replaying = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const ticket = controller.addWidget(workspaceId, 'p1', 'orderTicket')!
+      for (const id of [replaying, ticket]) controller.panelAction(id, { type: 'group', group: 'A' })
+      controller.panelAction(replaying, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
+      replaySingle(replaying)
+      const opened = controller.showAlertOnChart('ETHUSDT.BINANCE', at)
+      const id = opened.ok ? opened.id! : ''
+      expect(id).not.toBe(replaying)
+      expect(find(controller, id)).toMatchObject({ symbol: 'ETHUSDT.BINANCE', group: null })
+      expect(find(controller, replaying).symbol).toBe('BTCUSDT.BINANCE')
+      expect(find(controller, ticket).symbol).toBe('BTCUSDT.BINANCE')
+      setReplay(startReplay({ session: 2, scope: 'all', owner: replaying, start: 1, step: 60_000, speed: 1 }, 1))
+      expect(controller.showAlertOnChart('SOLUSDT.BINANCE', at).ok).toBe(false)
+      expect(all(controller).filter((widget) => widget.kind === 'chart')).toHaveLength(2)
+    })
+
+    it('待办：这张图换了品种就作废；又来新的看图，旧的被取代', () => {
+      const { controller } = setup()
+      const opened = controller.showAlertOnChart('BTCUSDT.BINANCE', at)
+      const id = opened.ok ? opened.id! : ''
+      controller.panelAction(id, { type: 'symbol', symbol: 'SOLUSDT.BINANCE' })
+      expect(peekLook(id)).toBeUndefined()
+      controller.showAlertOnChart('ETHUSDT.BINANCE', at)
+      controller.showAlertOnChart('BTCUSDT.BINANCE', at + 5)
+      expect(peekLook(id)).toMatchObject({ symbol: 'BTCUSDT.BINANCE', at: at + 5 })
+    })
+
+    it('有窗格最大化：目标图在别的窗格时，取消最大化让它显示出来；目标图就在最大化的窗格里则保持', () => {
+      const { controller, workspaceId } = setup()
+      const btc = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const eth = controller.addWidget(workspaceId, 'p2', 'chart')!
+      controller.panelAction(btc, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
+      controller.panelAction(eth, { type: 'symbol', symbol: 'ETHUSDT.BINANCE' })
+      const layout = () => controller.activeWorkspace().layout
+      controller.maximizePane(workspaceId, 'p1')
+      expect(layout().maximizedPaneId).toBe('p1')
+      expect(controller.showAlertOnChart('ETHUSDT.BINANCE', at)).toMatchObject({ ok: true, id: eth })
+      expect(layout().maximizedPaneId).toBeNull()
+      expect(layout().focusedPaneId).toBe('p2')
+      controller.maximizePane(workspaceId, 'p2')
+      controller.showAlertOnChart('ETHUSDT.BINANCE', at)
+      expect(layout().maximizedPaneId).toBe('p2')
+    })
   })
 
   it('在一个面板旁边开新面板：切开它的格子放在右边，设置先过校验，跟着存档；不合法的设置不开', () => {

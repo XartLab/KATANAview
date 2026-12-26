@@ -26,19 +26,6 @@ describe('联动组内的短暂通道', () => {
     bus.publish('removed', end)
     expect(listener.mock.calls).toEqual([[end]])
   })
-  it('定向的「摆到某一段」投给还没订阅的面板：存着，面板一订阅就取走，只取一次', () => {
-    const bus = createLinkBus(() => [])
-    const show: LinkMessage = { type: 'show', symbol: 'A@x', from: 1, to: 1 }
-    bus.deliver(['late'], show)
-    expect(bus.takeShow('late')).toEqual(show)
-    expect(bus.takeShow('late')).toBeNull()
-    // 已经有人订阅时直接投，不存
-    const live: LinkMessage[] = []
-    bus.subscribe('live', (message) => live.push(message))
-    bus.deliver(['live'], show)
-    expect(live).toEqual([show])
-  })
-
   it('发给宿主说的同组面板，发的人自己收不到，别的面板收不到', () => {
     const peers = vi.fn((_from: string, _flag: SyncFlag | null) => ['b', 'c'])
     const bus = createLinkBus(peers)
