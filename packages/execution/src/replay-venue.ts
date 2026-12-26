@@ -279,8 +279,10 @@ export function createReplayVenue({
   }
 
   /**
-   * 只减仓的挂单成交前复核：按台账里这一刻的仓位（加上这一批里别的只减仓单已经占掉的、还没写进台账的量）算还能减多少，
+   * 只减仓的挂单成交前复核：按台账里这一刻的仓位（减去这一批里只减仓单已经成交、还没写进台账的量）算还能减多少，
    * 数量压到这么多，剩下的不要了；一点也减不了就撤。没有这一步，挂着的只减仓单在仓位被别的单平掉之后会开出反向仓位。
+   * 只有马上会成交的（市价单、已经触发的止损）互相占额度。还在等价的止盈止损、限价单不占：它们先占满的话，后下的市价平仓会被当成
+   * 「没有可减的仓位」撤掉，仓平不掉。它们和平仓单挤在同一笔成交里时，由 heldRoom 按当时剩下的仓位分，不会超卖。
    */
   function reduceChecked(accountId: string, all: Slot[], taken: Map<string, Dec>, time: number, touched: Set<Slot>) {
     const claimed = new Map(taken)
@@ -304,7 +306,8 @@ export function createReplayVenue({
         slot.comment = `只减仓：仓位只剩 ${canon(left)}，数量压到 ${canon(slot.order.qty)}`
         touched.add(slot)
       }
-      claimed.set(key, (claimed.get(key) ?? ZERO).plus(remaining(slot.order)))
+      if (slot.order.type === 'market' || slot.order.triggered)
+        claimed.set(key, (claimed.get(key) ?? ZERO).plus(remaining(slot.order)))
       return true
     })
   }
@@ -503,13 +506,34 @@ export function createReplayVenue({
   }
 
   // 一批逐笔结束后才写台账。撮合本笔时还要计入本批前几笔和本笔前面订单已经成交的数量。
-  function paperRoom(mine: Slot[], net: Dec) {
+  /** 只平仓的单：带只减仓的，和括号单的出场腿。 */
+  const exitOnly = (slot: Slot) => slot.reduceOnly || slot.paperExit || slot.parentId !== null
+
+  /** 台账里这一刻的净仓；认不得的账户是 null。这里的账户（回放、模拟盘）都是净持仓。 */
+  const netOf = (accountId: string, instrument: string): Dec | null => {
+    if (paper) return dec(paper.lookup.net(accountId, instrument))
+    const long = reduceRoom?.({ accountId, instrument, side: 'sell' }) ?? null
+    const short = reduceRoom?.({ accountId, instrument, side: 'buy' }) ?? null
+    return long === null || short === null ? null : long.minus(short)
+  }
+
+  /** 这一批撮合里这个账户的净仓：没有只平仓的单时不用算，是 null。 */
+  const batchNet = (balances: Map<string, Dec>, accountId: string, instrument: string, mine: Slot[]): Dec | null =>
+    mine.some(exitOnly) || balances.has(accountId) ? (balances.get(accountId) ?? netOf(accountId, instrument)) : null
+
+  const netAfter = (net: Dec, hits: EngineFill[]) =>
+    hits.reduce(
+      (held, hit) => (slots.get(hit.orderId)!.order.side === 'buy' ? held.plus(hit.qty) : held.minus(hit.qty)),
+      net,
+    )
+
+  function heldRoom(mine: Slot[], net: Dec) {
     const before = new Map(mine.map(({ order }) => [order.id, order.filled]))
     const newlyFilled = (order: EngineOrder) => order.filled.minus(before.get(order.id) ?? order.filled)
     return (order: EngineOrder): Dec => {
       const slot = slots.get(order.id)!
       let cap = room(order)
-      if (!slot.reduceOnly && !slot.paperExit) return cap
+      if (!exitOnly(slot)) return cap
       let held = net
       for (const item of mine) {
         const change = newlyFilled(item.order)
@@ -567,25 +591,16 @@ export function createReplayVenue({
           touched,
         )
         if (mine.length === 0) continue
-        const net =
-          paper && mine.some((slot) => slot.paperExit || slot.reduceOnly) && paper.rules.market(instrument) === 'crypto'
-            ? (balances.get(accountId) ?? dec(paper.lookup.net(accountId, instrument)))
-            : null
+        const net = batchNet(balances, accountId, instrument, mine)
         const hits = matchPrint(
           mine.map((slot) => slot.order),
           print,
           rules,
-          net === null ? room : paperRoom(mine, net),
+          net === null ? room : heldRoom(mine, net),
         )
         record(accountId, instrument, hits, fills, touched, taken)
         if (net !== null) {
-          balances.set(
-            accountId,
-            hits.reduce(
-              (held, hit) => (slots.get(hit.orderId)!.order.side === 'buy' ? held.plus(hit.qty) : held.minus(hit.qty)),
-              net,
-            ),
-          )
+          balances.set(accountId, netAfter(net, hits))
           shrinkPeers(hits, touched)
         }
       }
@@ -602,6 +617,7 @@ export function createReplayVenue({
     const fills: VenueFill[] = []
     const touched = new Set<Slot>()
     const taken = new Map<string, Dec>()
+    const balances = new Map<string, Dec>()
     for (const raw of raws) {
       const bar = toBar(raw)
       tape.last = bar.close
@@ -617,13 +633,15 @@ export function createReplayVenue({
           touched,
         )
         if (mine.length === 0) continue
+        const net = batchNet(balances, accountId, instrument, mine)
         const hits = matchBar(
           mine.map((slot) => slot.order),
           bar,
           rules,
-          room,
+          net === null ? room : heldRoom(mine, net),
           rivals,
         )
+        if (net !== null) balances.set(accountId, netAfter(net, hits))
         record(accountId, instrument, hits, fills, touched, taken)
       }
       settleBrackets(bar.end - 1, touched)
@@ -710,7 +728,7 @@ export function createReplayVenue({
                   },
           }
         },
-        ashare: (account: Account, instrument: string, tif?: Tif) => {
+        ashare: (account: Account, instrument: string, tif?: Tif, exempt?: ReadonlySet<string>) => {
           if (account.paper?.market !== 'ashare') return { ok: true as const, context: null }
           const current = port.current()?.time ?? Date.now()
           // 次日开盘单按它要成交的那一刻判（#3044）：收单时段按开盘那一刻、T+1 可卖按那一天（今天买的明天开盘能卖）
@@ -722,6 +740,7 @@ export function createReplayVenue({
                 slot.accountId === account.id &&
                 slot.instrument === instrument &&
                 isLive(slot) &&
+                !exempt?.has(slot.order.id) &&
                 slot.order.side === 'sell',
             )
             .map((slot) => canon(remaining(slot.order)))

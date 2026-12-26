@@ -5938,6 +5938,7 @@ msgid "service.okx.external.buy"
 msgstr "Buy"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/alerts/AlertToasts.tsx
 msgid "买"
 msgstr "Buy"
 
@@ -6496,6 +6497,14 @@ msgstr "Still at limit"
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "仍封住"
 msgstr "still sealed"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "仍按现价平仓"
+msgstr "Close at current price"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "仍按现在的行情挂"
+msgstr "Place on live market"
 
 #. placeholder {0}: clock(first)
 #: src/analysis/adapters/AuctionHoldView.tsx
@@ -8951,6 +8960,7 @@ msgid "单类备份"
 msgstr "Single-category backup"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/alerts/AlertToasts.tsx
 msgid "卖"
 msgstr "Sell"
 
@@ -9183,6 +9193,10 @@ msgstr ""
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.trade.reverse.name"
 msgstr "Reverse position"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "反手会按现在的价成交，不是图上回放到的价。"
+msgstr "The reversal would fill at the current market price, not the price shown in the replay."
 
 #: src/shell/connections/SourcesExport.tsx
 msgid "反选"
@@ -10277,6 +10291,10 @@ msgstr "Back to latest"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.scrollToRealtime.name"
 msgstr "Jump to the latest bar"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "回到实时"
+msgstr "Go to live"
 
 #: src/analysis/adapters/DayScrub.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
@@ -12014,6 +12032,10 @@ msgstr "Uninstalled {0}"
 msgid "execution.risk.cancelled"
 msgstr "Cancelled"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "已回到实时，没有下单：看过现在的价再下"
+msgstr "Back to live. No order was placed. Check the current price, then order again."
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "已在列表里"
 msgstr "Already in the list"
@@ -12813,6 +12835,10 @@ msgstr "Close position"
 msgid "平仓"
 msgstr "Close"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "平仓会按现在的价成交，不是图上回放到的价。"
+msgstr "The position would close at the current market price, not the price shown in the replay."
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "平仓后可在这里核对成交与费用。"
 msgstr "Review fills and fees here after closing a position."
@@ -12963,6 +12989,10 @@ msgstr "Development and testing"
 msgctxt "tooltip"
 msgid "开发版里的演示：按脚本回话，不是真的模型"
 msgstr "A demo in the dev build: replies follow a script, not a real model"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "开回放账户"
+msgstr "Open replay account"
 
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "开始日期"
@@ -17579,6 +17609,10 @@ msgstr "take profit {takeProfit}"
 msgid "execution.invalid.takeProfitSide"
 msgstr "The take-profit price must be {direction} the entry price {reference}"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "止盈止损会按现在的行情触发，不是图上回放到的价。"
+msgstr "Take profit and stop loss would trigger on the live market, not on the replay."
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.brackets.onExit"
@@ -17637,6 +17671,14 @@ msgstr "Loading stocks for this day…"
 #: src/connections/service/engine-process.ts
 msgid "正在启动网关"
 msgstr "Starting the gateway"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "正在回放 {time}"
+msgstr "Replaying {time}"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "正在回放 {time}，没有下单"
+msgstr "Replaying {time}. No order was placed."
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
@@ -19937,6 +19979,10 @@ msgstr "Replay these days in 12 seconds"
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
 msgstr "Connects to the public OKX time endpoint once with the settings above; no need to save first"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "用回放账户下"
+msgstr "Use replay account"
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股，能下次日开盘单、今日收盘单。"
@@ -24410,6 +24456,10 @@ msgstr "Can't read the YAML of these; fix them in the editor first: {0}"
 msgid "这几分钟没取到"
 msgstr "No data for these minutes"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "这单会按现在的价成交，不是图上回放到的价。"
+msgstr "This order would fill at the current market price, not the price shown in the replay."
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "这只票的 K 线没取到"
 msgstr "Could not load candles for this stock"
@@ -24436,6 +24486,10 @@ msgstr "This machine's IP is not on the key's allowlist. Add it in OKX API manag
 msgid "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
 msgstr "This computer's IP is not on this key's whitelist: add it in OKX API management, or use a key with no IP binding."
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "这张单"
+msgstr "This order"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noAttached"
@@ -24445,6 +24499,10 @@ msgstr "This order was placed without take-profit or stop-loss, and OKX does not
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.reduceOnlyGrows"
 msgstr "This order is declared reduce-only, but it would enlarge or flip the instance position"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "这张单没有成交完"
+msgstr "This order was not fully filled"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/venue.ts
@@ -24631,6 +24689,10 @@ msgstr "The operation did not complete and the order state is unknown. Check bef
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.writeFailed"
 msgstr "The operation did not complete. Please retry"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "这段回放还没有开回放账户，先开一个才能照图上的价练。"
+msgstr "This replay has no replay account yet. Open one to trade at the prices on the chart."
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "这段时间每天进合成的成分都不到 {FEAR_GREED_MIN_PARTS} 个，画不出走势。"

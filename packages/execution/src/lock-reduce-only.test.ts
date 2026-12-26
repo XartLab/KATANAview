@@ -136,14 +136,16 @@ describe('锁着时：开仓、加仓、反手拒，平仓、减仓放行', () =
     expect(trades(env.ledger)).toHaveLength(2)
   })
 
-  it('平仓时同品种的止损单一起撤掉也放行（平仓会清掉保护单）', async () => {
+  it('平仓放行：止损留到仓位真的平掉才撤', async () => {
     const env = await withLong()
     expect(env.gateway.setProtection(env.account, PERP, { stopLoss: '90' }, 'ui')).toMatchObject({ ok: true })
     env.gateway.setLocked(true)
     expect(env.gateway.close(env.account, PERP, 'ui')).toMatchObject({ ok: true })
-    expect(orders(env.ledger).filter((o) => o.state === 'working' || o.state === 'partial')).toMatchObject([
-      { type: 'market' },
-    ])
+    const live = () => orders(env.ledger).filter((o) => o.state === 'working' || o.state === 'partial')
+    expect(live().map((o) => o.type)).toEqual(['stop', 'market'])
+    env.fake.feed(PERP, [rawPrint(t(3), 100, 100)])
+    expect(env.gateway.positions(env.account)).toMatchObject([{ qty: '0' }])
+    expect(live()).toEqual([])
   })
 })
 

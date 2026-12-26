@@ -413,6 +413,8 @@ export type Venue = {
     instrument: string,
     /** 下单的有效期：at_open 的单按它要成交的那一刻（下一个开盘）判时段与 T+1 可卖（#3044）。 */
     tif?: Tif,
+    /** 不算进可卖占用的挂单：平仓时仓位自己的止盈止损（平掉以后才撤）。 */
+    exempt?: ReadonlySet<string>,
   ) => { ok: true; context: AshareContext | null } | { ok: false; code: RejectCode; message: Message }
   configure: (accountId: string, config: AccountVenueConfig) => void
   submit: (order: VenueOrderIn, account: Account) => VenueResult

@@ -151,7 +151,7 @@ export function useDomTrading(
         void noteResult(chart, host.execution.amend(id, { [field]: price }))
         continue
       }
-      // 场所不支持改单：先预检新价的那张单，过了才撤旧的再下新的（预检没过就什么都不动，旧单不会白撤）；界面上是一次改价
+      // 场所不支持改单：撤旧的再下新的，界面上是一次改价
       const request: OrderRequest = {
         account: order.accountId,
         instrument: order.instrument,
@@ -163,13 +163,7 @@ export function useDomTrading(
           : {}),
         ...(order.type === 'stop' || order.type === 'stop_limit' ? { stopPrice: price } : {}),
       }
-      void (async () => {
-        const checked = await host.execution.check(request)
-        if (!checked.ok) return note(checked.message)
-        const canceled = await host.execution.cancel(id)
-        if (!canceled.ok) return void noteResult(chart, Promise.resolve(canceled))
-        await send(request)
-      })()
+      void noteResult(chart, host.execution.replace(id, request))
     }
   }
 

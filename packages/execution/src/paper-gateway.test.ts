@@ -597,6 +597,107 @@ describe('模拟盘的只减仓挂单', () => {
   })
 })
 
+describe('带着止盈止损平仓', () => {
+  const live = (env: Awaited<ReturnType<typeof setup>>) =>
+    env.orders().filter((row) => row.state === 'working' || row.state === 'partial')
+  const net = (env: Awaited<ReturnType<typeof setup>>, id: string) => env.ledger.derive().positions(id)[0]?.qty
+  /** 买进 qty，再在仓位上挂止盈 110、止损 90。 */
+  async function guarded(qty = '0.5', instrument = PERP, decorate?: GatewayDeps['decorateVenue']) {
+    const env = await setup(decorate)
+    const id = env.open('crypto')
+    env.print(instrument, 100)
+    expect(env.gateway.place(buy(id, instrument, qty), 'ui')).toMatchObject({ ok: true })
+    env.print(instrument, 100)
+    expect(env.gateway.setProtection(id, instrument, { takeProfit: '110', stopLoss: '90' }, 'ui')).toMatchObject({
+      ok: true,
+    })
+    return { env, id }
+  }
+
+  it('只减仓的市价单不被没到价的止盈止损挤掉：平 0.2 剩 0.3，再全平剩 0，挂单也清干净', async () => {
+    const { env, id } = await guarded()
+    expect(env.gateway.place({ ...sell(id, PERP, '0.2'), reduceOnly: true }, 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 100)
+    expect(net(env, id)).toBe('0.3')
+    expect(live(env).map((row) => row.qty)).toEqual(['0.3', '0.3'])
+    expect(env.gateway.place({ ...sell(id, PERP, '0.3'), reduceOnly: true }, 'ui')).toMatchObject({ ok: true })
+    env.print(PERP, 100)
+    expect(net(env, id)).toBe('0')
+    expect(live(env)).toEqual([])
+  })
+
+  it('平仓单成交以前止盈止损一直挂着，成交完才撤；只成交一部分时止损缩到剩下的仓位', async () => {
+    const { env, id } = await guarded('3')
+    expect(env.gateway.close(id, PERP, 'ui')).toMatchObject({ ok: true })
+    expect(live(env).map((row) => row.type)).toEqual(['limit', 'stop', 'market'])
+    env.batch(PERP, [{ price: 100, amount: 1 }])
+    expect(net(env, id)).toBe('2')
+    expect(live(env).map((row) => [row.type, row.qty])).toEqual([
+      ['limit', '2'],
+      ['stop', '2'],
+      ['market', '3'],
+    ])
+    env.print(PERP, 100)
+    expect(net(env, id)).toBe('0')
+    expect(live(env)).toEqual([])
+  })
+
+  it('平仓单被场所拒：说清原因，止盈止损原样挂着', async () => {
+    const { env, id } = await guarded('1', PERP, (venue) => ({
+      ...venue,
+      submit: (order, account) =>
+        order.type === 'market' && order.side === 'sell'
+          ? { ok: false, code: 'venue', message: { id: 'test.busy', message: '交易所忙' } }
+          : venue.submit(order, account),
+    }))
+    const result = env.gateway.close(id, PERP, 'ui')
+    expect(result.ok ? '' : why(result)).toContain('交易所忙')
+    env.print(PERP, 100)
+    expect(net(env, id)).toBe('1')
+    expect(live(env).map((row) => row.type)).toEqual(['limit', 'stop'])
+  })
+
+  it('平仓单与止损挤在同一批行情里：只平一次，不开反向仓', async () => {
+    const { env, id } = await guarded('1')
+    expect(env.gateway.close(id, PERP, 'ui')).toMatchObject({ ok: true })
+    env.batch(PERP, [{ price: 89 }, { price: 88 }])
+    expect(net(env, id)).toBe('0')
+    // 没轮到的平仓单在下一笔行情时发现没有仓位可平，自己撤
+    env.print(PERP, 88)
+    expect(net(env, id)).toBe('0')
+    expect(live(env)).toEqual([])
+  })
+
+  it('不能做空的现货：止盈止损不占可卖数量，票据平仓与 × 都平得掉', async () => {
+    for (const how of ['ticket', 'close'] as const) {
+      const { env, id } = await guarded('1', COIN)
+      const result =
+        how === 'close'
+          ? env.gateway.close(id, COIN, 'ui')
+          : env.gateway.place({ ...sell(id, COIN, '1'), reduceOnly: true }, 'ui')
+      expect(result).toMatchObject({ ok: true })
+      env.print(COIN, 100)
+      expect(net(env, id)).toBe('0')
+      expect(live(env)).toEqual([])
+    }
+  })
+
+  it('A 股模拟盘：止盈止损不占可卖数量，次日一次平掉', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    expect(env.gateway.place(buy(id, STOCK, '100'), 'ui')).toMatchObject({ ok: true })
+    env.print(STOCK, 10)
+    expect(env.gateway.setProtection(id, STOCK, { takeProfit: '10.8', stopLoss: '9.2' }, 'ui')).toMatchObject({
+      ok: true,
+    })
+    env.nextDay()
+    expect(env.gateway.close(id, STOCK, 'ui')).toMatchObject({ ok: true })
+    env.print(STOCK, 10)
+    expect(net(env, id)).toBe('0')
+    expect(live(env)).toEqual([])
+  })
+})
+
 describe('A 股模拟盘', () => {
   it('市价买 100 股：下一笔行情成交，佣金有 5 元下限、过户费另记；当天卖被 T+1 拒，次日能卖，卖出收印花税', async () => {
     const env = await setup()

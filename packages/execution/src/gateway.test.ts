@@ -407,6 +407,26 @@ describe('仓位上的止盈止损（保护单）', () => {
   })
 })
 
+describe('带着随单止盈止损平仓（回放账户）', () => {
+  it('× 与只减仓的市价单都一次平掉，随单止盈止损跟着撤，不留下会开反向仓的单', async () => {
+    for (const how of ['close', 'ticket'] as const) {
+      const { ledger, gateway, fake, account } = await withAccount()
+      gateway.place(limit(account, 'buy', '3', '100', { takeProfit: '110', stopLoss: '95' }), 'ui')
+      fake.feed(PERP, [rawPrint(t(10), 99, 9)])
+      const result =
+        how === 'close'
+          ? gateway.close(account, PERP, 'ui')
+          : gateway.place({ account, instrument: PERP, side: 'sell', type: 'market', qty: '3', reduceOnly: true }, 'ui')
+      expect(result).toMatchObject({ ok: true })
+      fake.feed(PERP, [rawPrint(t(20), 101, 9)])
+      expect(gateway.positions(account)).toMatchObject([{ qty: '0' }])
+      expect(orders(ledger).filter((o) => o.state === 'working' || o.state === 'partial')).toEqual([])
+      fake.feed(PERP, [rawPrint(t(30), 94, 9), rawPrint(t(40), 111, 9)])
+      expect(gateway.positions(account)).toMatchObject([{ qty: '0' }])
+    }
+  })
+})
+
 describe('暂停、继续与结束一次回放交易', () => {
   const accountOf = (ledger: Ledger) =>
     (ledger.query({ kind: 'accounts' }) as { id: string; replay: { lastTime: number; endedAt: number | null } }[])[0]

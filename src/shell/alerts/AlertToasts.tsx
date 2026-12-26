@@ -19,7 +19,10 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState, type FocusEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { AlertTrigger } from '@katanaview/alerts'
+import type { Ledger, Order } from '@katanaview/ledger'
 import { alertMirror } from '../../connections/service/alerts-mirror'
+import { watchOrderFailures } from '../../execution/order-failures'
+import { instrumentCode } from '../../panels/ledger-tables/ledger-view'
 import { panelName } from '../../panels/registry'
 import type { ActionResult } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
@@ -176,6 +179,7 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
       <AlertFeed show={show} sticky={!prefs.autoHide} />
       <ExternalOrderFeed show={show} />
       <ConnectedFeed show={show} />
+      <OrderFailureFeed show={show} ledger={controller.ledger} />
       <VoiceFeed show={show} retouch={retouch} sticky={!prefs.autoHide} />
       <PaneFullFeed controller={controller} show={show} />
       {createPortal(
@@ -244,6 +248,24 @@ function ExternalOrderFeed({ show }: { show: Show }) {
       announce(alert.message)
     }
   }, [alerts])
+  return null
+}
+
+// 市价单提交以后又被撤掉或拒掉：说清是哪张单、为什么没成交（order-failures.ts）。
+function OrderFailureFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
+  const { t } = useLingui()
+  const announce = useEffectEvent((order: Order) => {
+    const side = order.side === 'buy' ? t`买` : t`卖`
+    show(
+      {
+        title: t`这张单没有成交完`,
+        description: `${instrumentCode(order.instrument)} · ${side} ${order.qty} · ${order.comment}`,
+        status: 'warning',
+      },
+      false,
+    )
+  })
+  useEffect(() => watchOrderFailures(ledger, announce), [ledger])
   return null
 }
 

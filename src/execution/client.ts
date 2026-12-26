@@ -32,15 +32,18 @@ import {
 import {
   MIRROR_KINDS,
   type Account,
+  exitLegOf,
   type Changes,
   type InstrumentInput,
   type Ledger,
   type MirrorWriter,
   type Money,
+  type Order,
   type TriggerPxType,
 } from '@katanaview/ledger'
 import { translateDeep, type Translated } from '../i18n/translate-message'
 import { log } from '../logging/log'
+import type { GuardIntent, OrderGuard } from './order-guard'
 
 // 前端的执行客户端（决策记录 0029 第 5 节）：前端只剩两件事，显示，和发意图。
 // - 发：下单、改单、撤单、平仓、交易锁、风控设置、回放交易的开续结束、待确认的接受与拒绝……全是线路上的命令（TRADING_OPS），
@@ -142,6 +145,8 @@ export type ExecutionClientDeps = {
   /** 前端的台账：镜像并进它。一本台账只能有一个执行客户端。 */
   ledger: Ledger
   hints?: ExecutionHints
+  /** 会按实时价成交的单发出去以前先问（图在回放时拦下，order-guard.ts）；不给就不问。回放账户的单不问。 */
+  guard?: OrderGuard
   newCid?: () => string
   /** 命令发出后连接断了：等链路回来多久，再用同一个 cid 重发一次（服务按 cid 去重，不会下两张）。默认 8 秒。 */
   resendWaitMs?: number
@@ -423,6 +428,41 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
   const command = <Op extends Written>(op: Op, params: WithoutCid<Op>): Promise<ExecutionResult> =>
     send(op, { cid: newCid(), ...params }) as Promise<ExecutionResult>
 
+  /**
+   * 所有会按实时价成交的命令都从这里过：图在回放就由 guard 拦下，用户选了回放账户才改下到那里（onReplay），确认过的减仓照发。
+   * 撤单不经过这里，随时能撤。
+   */
+  async function guarded<R extends ExecutionResult>(
+    intent: Omit<GuardIntent, 'toReplay'>,
+    live: () => Promise<R>,
+    onReplay?: (account: string) => Promise<R>,
+  ): Promise<R | ExecutionResult> {
+    const legs = intent.legs.filter((leg) => accountOf(leg.account)?.source !== 'replay')
+    if (!deps.guard || legs.length === 0) return live()
+    const verdict = await deps.guard({ kind: intent.kind, legs, toReplay: onReplay !== undefined })
+    if (verdict.go === 'stop') return reject('venue', verdict.message)
+    return verdict.go === 'replay' && onReplay ? onReplay(verdict.account) : live()
+  }
+  const orderOf = (id: string): Order | undefined =>
+    (ledger.queryAll({ kind: 'orders' }) as Order[]).find((item) => item.id === id)
+  const orderLegs = (order: Order | undefined) =>
+    order ? [{ account: order.accountId, instrument: order.instrument }] : []
+  const setsPrice = (legs: LegsInput & { levels?: readonly unknown[] }) =>
+    typeof legs.takeProfit === 'string' || typeof legs.stopLoss === 'string' || (legs.levels?.length ?? 0) > 0
+
+  const sendPlace = (request: OrderRequest) => command('order.place', { request })
+  const place = (request: OrderRequest) =>
+    guarded(
+      {
+        kind: request.reduceOnly === true ? 'close' : 'order',
+        legs: [{ account: request.account, instrument: request.instrument }],
+      },
+      () => sendPlace(request),
+      (account) => sendPlace({ ...request, account }),
+    )
+  const check = (request: OrderRequest) => send('order.check', { request }) as Promise<ExecutionResult>
+  const cancel = (order: string) => command('order.cancel', { order })
+
   const risk = {
     /** 一个账户的风控读数（risk.watch 推来的）；服务没有这个账户是 undefined。 */
     view: (accountId: string): RiskView | undefined => store.state.risks[accountId],
@@ -486,12 +526,32 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
   return {
     store,
     // 命令（都是意图：服务按锁、风控、账户、场所重新判，回答是服务算好的）
-    place: (orderRequest: OrderRequest) => command('order.place', { request: orderRequest }),
+    place,
     amend: (
       order: string,
       patch: { qty?: string; price?: string; stopPrice?: string; triggerPxType?: TriggerPxType },
-    ) => command('order.amend', { order, patch }),
-    cancel: (order: string) => command('order.cancel', { order }),
+    ) => {
+      const found = orderOf(order)
+      const exit = found !== undefined && exitLegOf(found) !== null
+      return guarded({ kind: exit ? 'protect' : 'order', legs: orderLegs(found) }, () =>
+        command('order.amend', { order, patch }),
+      )
+    },
+    cancel,
+    /** 不能原地改单的场所：用新单换掉旧单。先问回放、再预检，都过了才撤旧的，旧单不会白撤。 */
+    replace: (order: string, request: OrderRequest) =>
+      guarded(
+        {
+          kind: request.reduceOnly === true ? 'close' : 'order',
+          legs: [{ account: request.account, instrument: request.instrument }],
+        },
+        async () => {
+          const checked = await check(request)
+          if (!checked.ok) return checked
+          const canceled = await cancel(order)
+          return canceled.ok ? sendPlace(request) : canceled
+        },
+      ),
     /** 撤挂单：filter 只撤买单 / 卖单（side）或限价 / 止损单（kind，#1732 F7）；不给是这个账户（这个品种）全撤。 */
     cancelAll: (
       account: string,
@@ -504,18 +564,41 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         ...(filter.side ? { side: filter.side } : {}),
         ...(filter.kind ? { kind: filter.kind } : {}),
       }),
-    close: (account: string, instrument: string) => command('position.close', { account, instrument }),
-    reverse: (account: string, instrument: string) => command('position.reverse', { account, instrument }),
-    flatten: (targets: { accountId: string; instrument: string }[]): Promise<FlattenResult> =>
-      command('position.flatten', { targets }),
+    close: (account: string, instrument: string) =>
+      guarded(
+        { kind: 'close', legs: [{ account, instrument }] },
+        () => command('position.close', { account, instrument }),
+        (replay) => command('position.close', { account: replay, instrument }),
+      ),
+    reverse: (account: string, instrument: string) =>
+      guarded(
+        { kind: 'reverse', legs: [{ account, instrument }] },
+        () => command('position.reverse', { account, instrument }),
+        (replay) => command('position.reverse', { account: replay, instrument }),
+      ),
+    flatten: (targets: { accountId: string; instrument: string }[]): Promise<FlattenResult> => {
+      const [only] = targets
+      return guarded<FlattenResult>(
+        { kind: 'close', legs: targets.map((item) => ({ account: item.accountId, instrument: item.instrument })) },
+        () => command('position.flatten', { targets }),
+        targets.length === 1
+          ? (replay) => command('position.flatten', { targets: [{ ...only, accountId: replay }] })
+          : undefined,
+      )
+    },
     setProtection: (
       account: string,
       instrument: string,
       protection: Omit<WithoutCid<'protection.set'>, 'account' | 'instrument'>,
-    ) => command('protection.set', { account, instrument, ...protection }),
+    ) =>
+      guarded({ kind: 'protect', legs: setsPrice(protection) ? [{ account, instrument }] : [] }, () =>
+        command('protection.set', { account, instrument, ...protection }),
+      ),
     /** 挂着的入场单上挂、改（给价）、撤（null）止盈止损；不给的那一边不动。 */
     setBrackets: (order: string, legs: LegsInput & { nativeAttach?: boolean }) =>
-      command('order.brackets', { order, ...legs }),
+      guarded({ kind: 'protect', legs: setsPrice(legs) ? orderLegs(orderOf(order)) : [] }, () =>
+        command('order.brackets', { order, ...legs }),
+      ),
     setLeverage: (account: string, instrument: string, leverage: number) =>
       command('margin.set', { change: { kind: 'leverage', account, instrument, leverage } }),
     setMarginMode: (account: string, instrument: string, mode: 'cross' | 'isolated') =>
@@ -537,15 +620,24 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       command('pending.submit', { request: orderRequest, note, agent }),
     submitPendingMargin: (change: MarginChangeInput, note: string, agent: string) =>
       command('pending.submit', { margin: change, note, agent }),
-    acceptPending: (id: string) => command('pending.accept', { id }),
+    acceptPending: (id: string) => {
+      const item = store.state.pending.find((pending) => pending.id === id)
+      const wanted = item && 'request' in item ? item.request : null
+      return guarded(
+        {
+          kind: wanted?.reduceOnly === true ? 'close' : 'order',
+          legs: wanted ? [{ account: wanted.account, instrument: wanted.instrument }] : [],
+        },
+        () => command('pending.accept', { id }),
+      )
+    },
     rejectPending: (id: string, reason?: string) =>
       command('pending.reject', { id, ...(reason !== undefined ? { reason } : {}) }),
     /** 成交上的备注与剧本：镜像里的成交归服务，改它经服务（本机账户的成交走台账自己的 trade.annotate）。 */
     annotate: (trade: string, change: { note?: string; playbookId?: string | null }) =>
       command('ledger.annotate', { trade, ...change }),
     /** 预检：不下单，只问现在这张单会不会被拒。 */
-    check: (orderRequest: OrderRequest): Promise<ExecutionResult> =>
-      send('order.check', { request: orderRequest }) as Promise<ExecutionResult>,
+    check,
     risk,
     margin,
     // 读
