@@ -50,6 +50,9 @@ describe('解析', () => {
   it('没有日线的板块是空的；错误码、别的板块的响应、价不是数都是失败', () => {
     expect(parseBoardBars('pt1', { code: 0, data: { pt1: { day: [] } } })).toEqual([])
     expect(() => parseBoardBars('pt1', { code: 1, msg: 'busy', data: {} })).toThrow(/错误码 1/)
+    // 日线那一项整个没有，是格式变了，不是「这个板块没有日线」。
+    expect(() => parseBoardBars('pt1', { code: 0, data: { pt1: { qt: {} } } })).toThrow(/格式不对/)
+    expect(parseBoardBars('pt1', { code: 0, data: { pt1: { qfqday: [] } } })).toEqual([])
     expect(() => parseBoardBars('pt1', { code: 0, data: { pt2: { day: [] } } })).toThrow(UpstreamError)
     expect(() => parseBoardBars('pt1', { code: 0, data: { pt1: { day: [['2026-12-25', '1', '-']] } } })).toThrow(
       UpstreamError,
@@ -78,6 +81,22 @@ describe('解析', () => {
     expect(days.slice(1).map((date) => tables.get(date)!.holes)).toEqual([0, 1, 1, 0])
   })
 
+  it('排行里有涨跌幅、日线却是空的，或者这一遍没取到的，每天都算缺；排行里也没有涨跌幅的不算', () => {
+    const line = daysTo('2026-10-22', 4).map((date) => [date, 100] as const)
+    const boards = [
+      { code: 'a', name: 'A', priced: true },
+      { code: 'empty', name: 'B', priced: true },
+      { code: 'lost', name: 'C', priced: true },
+      { code: 'idle', name: 'D', priced: false },
+    ]
+    const bars = new Map<string, readonly (readonly [string, number])[]>([
+      ['a', line],
+      ['empty', []],
+      ['idle', []],
+    ])
+    expect([...dayTables(boards, bars, '2026-10-22').values()].map((day) => day.holes)).toEqual([2, 2, 2])
+  })
+
   it('没定的那天（日线里有盘中的一根）不收', () => {
     const bars = daysTo('2026-10-23', 3).map((date) => [date, 100] as const)
     expect([...dayTables([{ code: 'a', name: 'A' }], new Map([['a', bars]]), '2026-10-22').keys()]).toEqual([
@@ -89,15 +108,17 @@ describe('解析', () => {
 /** 三个板块 A、B、C：每天各涨 1%、2%、3%；排行表此刻的涨跌幅由 live 给。 */
 function setup(start: number) {
   let at = start
-  const live = { asOf: utc('2026-10-22T07:03:00'), changes: [1, 2, 3] as (number | null)[] }
+  const live = { asOf: utc('2026-10-22T07:03:00'), changes: [1, 2, 3] as (number | null)[], incomplete: '' }
   const asked: string[] = []
   const broken = new Map<string, number>()
+  /** 这几个板块回空的日线。 */
+  const empty = new Set<string>()
   const archive = createArchive({ now: () => at })
   const boards = async (_type: CnBoardType): Promise<DatasetTable> => ({
     dataset: 'cn.boards',
     asOf: live.asOf,
     availableAt: at,
-    source: { provider: 'tencent', fallback: false },
+    source: { provider: 'tencent', fallback: false, ...(live.incomplete ? { incomplete: live.incomplete } : {}) },
     rows: ['A', 'B', 'C'].map((code, index) => ({ code, name: `板块${code}`, changePercent: live.changes[index] })),
   })
   const fetch = (async (input: string | URL) => {
@@ -108,12 +129,13 @@ function setup(start: number) {
       broken.set(code, left - 1)
       return new Response('', { status: 502 })
     }
+    if (empty.has(code)) return new Response(JSON.stringify({ code: 0, data: { [code]: { day: [] } } }))
     const rate = 1 + (code.charCodeAt(0) - 64) / 100
     const day = daysTo('2026-10-22', 65).map((date, index) => [date, '1', String(100 * rate ** index)])
     return new Response(JSON.stringify({ code: 0, data: { [code]: { day } } }))
   }) as typeof globalThis.fetch
   const days = createBoardDays({ archive, boards, fetch, now: () => at, sleep: async () => {} })
-  return { days, archive, live, asked, broken, set: (time: number) => (at = time) }
+  return { days, archive, live, asked, broken, empty, set: (time: number) => (at = time) }
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 const list = (value: unknown) => JSON.parse(String(value)) as (number | null)[]
@@ -183,18 +205,78 @@ describe('取数', () => {
     expect(run.asked).toHaveLength(6)
   })
 
-  it('一个板块三次都取不到就停下写原因；过 5 分钟接着取，取过的不重取', async () => {
+  it('一个板块一直取不到：跳过它接着取别的，缺几个写进表里；过半小时只补它一个，补全就不写了', async () => {
     const run = setup(EVENING)
-    run.broken.set('B', 3)
+    run.broken.set('B', 2)
     await run.days.query({}).catch(() => {})
     await settle()
+    const table = await run.days.query({})
+    expect(run.asked).toEqual(['A', 'B', 'B', 'C'])
+    // 最后一天从排行表来，三个都有；往日的缺 B。
+    const ranked = (rows: DatasetTable['rows']) =>
+      list(rows.find((row) => row.member === '板块B')!.ranks).filter((rank) => rank !== 999)
+    expect(ranked(table.rows)).toHaveLength(1)
+    expect(table.source.incomplete).toMatch(/1 boards have no bar on 2026-10-21/)
+    run.set(EVENING + 30 * 60_000)
+    await run.days.query({})
+    await settle()
+    expect(run.asked).toEqual(['A', 'B', 'B', 'C', 'B'])
+    const mended = await run.days.query({ days: 30 })
+    expect(mended.source.incomplete).toBeUndefined()
+    expect(ranked(mended.rows)).toHaveLength(30)
+  })
+
+  it('连着两个板块都取不到是上游断了：停下写原因；过 5 分钟接着取，取过的不重取，没轮到的先取', async () => {
+    const run = setup(EVENING)
+    run.broken.set('A', 2)
+    run.broken.set('B', 1)
+    await run.days.query({}).catch(() => {})
+    await settle()
+    // 请求口连败 3 次就停一分钟：第四次没有发出去。
+    expect(run.asked).toEqual(['A', 'A', 'B'])
     await expect(run.days.query({})).rejects.toThrow(/腾讯板块日线/)
-    expect(run.asked).toEqual(['A', 'B', 'B', 'B'])
     run.set(EVENING + 5 * 60_000)
     await run.days.query({}).catch(() => {})
     await settle()
-    expect(run.asked).toEqual(['A', 'B', 'B', 'B', 'B', 'C'])
+    expect(run.asked).toEqual(['A', 'A', 'B', 'C', 'A', 'B'])
     expect((await run.days.query({})).rows).toHaveLength(3)
+  })
+
+  it('上游说成功、日线却是空的：写明缺一个；最多再补三次，每次隔半小时、只问缺的，补不上就不再问', async () => {
+    const run = setup(EVENING)
+    run.empty.add('B')
+    await run.days.query({}).catch(() => {})
+    await settle()
+    expect((await run.archive.read('2026-10-21', 'cn.boardDays.concept'))!.source.incomplete).toBe(
+      '1 boards have no bar on 2026-10-21',
+    )
+    for (let round = 0; round < 6; round++) {
+      await run.days.query({})
+      await settle()
+      await run.days.query({})
+      await settle()
+      expect(run.asked.slice(3)).toEqual(Array.from({ length: Math.min(round, 3) }, () => 'B'))
+      run.set(EVENING + (round + 1) * 30 * 60_000)
+    }
+  })
+
+  it('当天的排行没取全、或者还没到收盘那一刻：不存成那天的', async () => {
+    const run = setup(EVENING)
+    await run.days.query({}).catch(() => {})
+    await settle()
+    run.set(utc('2026-10-23T08:00:00'))
+    const stored = () => run.archive.read('2026-10-23', 'cn.boardDays.concept')
+    run.live.asOf = utc('2026-10-23T07:03:00')
+    run.live.incomplete = '2 of 3 boards'
+    await run.days.query({}).catch(() => {})
+    expect(await stored()).toBeNull()
+    run.live.incomplete = ''
+    run.live.asOf = utc('2026-10-23T06:59:00')
+    await run.days.query({}).catch(() => {})
+    expect(await stored()).toBeNull()
+    run.live.asOf = utc('2026-10-23T07:03:00')
+    await run.days.query({}).catch(() => {})
+    expect((await stored())!.rows).toHaveLength(3)
   })
 
   it('存档中间缺一天：只给缺口之后连着的，写明几天，不跳过去接更早的', async () => {
