@@ -664,7 +664,8 @@ export function engineInstrumentFor(ref: string | null, instruments: readonly st
 // 引擎创建接口按编号选策略、只接受首个执行账户。研究结果必须逐项对上这个实际目标。
 // 版本以引擎的清单为准（#3198）：对不上的硬条件（没有这个策略、参数不认）不给启动并写下一步；
 // 能启动但跟回测有差别的（引擎多了参数、改了策略说明或参数的含义）列进 differences，由表单等人确认。
-// 版本号是代码指纹（k-atana#3775），共用模块动一行就变，单凭它不同不算差别，只在 note 里提一句。
+// 清单里能认出引擎跑哪套规则的只有版本号，它是代码指纹（k-atana#3775）：核对过规则一样的不提；
+// 规则不一样的、没核对过认不出的，都要人确认（#3220）。
 export function researchPrefill(catalog: EngineAttachCatalog, draft: StrategyRunDraft, exec: string) {
   const venue = catalog.venues[0]
   if (!venue?.account || venue.exec !== exec || (exec !== 'sandbox' && exec !== 'okx-demo'))
@@ -706,7 +707,14 @@ export function researchPrefill(catalog: EngineAttachCatalog, draft: StrategyRun
     const value = property.default === undefined ? '—' : String(property.default)
     return t`引擎多了参数「${paramLabel(key, property)}」，默认 ${value}，回测没有算它`
   })
-  const { version, declared } = draft.checked
+  const { declared, versions, change } = draft.checked
+  // 指纹以前的版本号写成 1.0.x，那时还是旧规则。
+  if (versions.different.includes(entry.version) || !/^[0-9a-f]{12}$/.test(entry.version))
+    differences.push(t`引擎（版本 ${entry.version}）的规则跟回测不同。${change}。`)
+  else if (!versions.same.includes(entry.version))
+    differences.push(
+      t`认不出引擎（版本 ${entry.version}）用哪套规则，这份代码没跟回测核对过。可能不同的地方：${change}。`,
+    )
   if (entry.summary !== declared.summary)
     differences.push(t`引擎改了策略说明，现在是「${entry.summary}」，核对时是「${declared.summary}」`)
   for (const [key, before] of Object.entries(declared.params)) {
@@ -720,10 +728,6 @@ export function researchPrefill(catalog: EngineAttachCatalog, draft: StrategyRun
     instrument: draft.instrumentId,
     params: initialDraft(entry.paramsSchema, checked.params),
     differences,
-    note:
-      differences.length === 0 && entry.version !== version
-        ? t`引擎现在的代码（${entry.version}）还没跟回测逐根对过，上次对过仓位的是 ${version}。策略说明和参数都没变。`
-        : null,
   } as const
 }
 

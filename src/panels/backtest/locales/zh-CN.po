@@ -1733,6 +1733,10 @@ msgstr "策略报告"
 msgid "策略没跑成"
 msgstr "策略没跑成"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "算波动率时，回测按 K 线周期年化（1 分钟是 √525600），旧引擎固定用 √365。1 分钟线上旧引擎会把波动算小约 38 倍，仓位比回测大，最多到杠杆上限"
+msgstr "算波动率时，回测按 K 线周期年化（1 分钟是 √525600），旧引擎固定用 √365。1 分钟线上旧引擎会把波动算小约 38 倍，仓位比回测大，最多到杠杆上限"
+
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "约束挡下的"
 msgstr "约束挡下的"
@@ -1792,8 +1796,8 @@ msgstr "规则与口径"
 #. placeholder {0}: handoff.strategyId
 #. placeholder {1}: handoff.checked.version
 #: src/panels/backtest/BacktestBody.tsx
-msgid "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时用引擎现在的版本，策略说明或参数变了会先列出来等你确认。"
-msgstr "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时用引擎现在的版本，策略说明或参数变了会先列出来等你确认。"
+msgid "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时用引擎现在的版本，规则、策略说明或参数跟回测不同，会先列出来等你确认。"
+msgstr "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时用引擎现在的版本，规则、策略说明或参数跟回测不同，会先列出来等你确认。"
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "计入成本"

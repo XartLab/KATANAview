@@ -136,6 +136,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       options={[...pages, ['optimize', t`参数优化`]]}
     />
   )
+  const change = t`算波动率时，回测按 K 线周期年化（1 分钟是 √525600），旧引擎固定用 √365。1 分钟线上旧引擎会把波动算小约 38 倍，仓位比回测大，最多到杠杆上限`
   const title = reportTitle(run, (message) => i18n._(message))
   const basis =
     handoff && resolved.state === 'ready'
@@ -170,7 +171,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
             size="sm"
             variant="primary"
             onClick={() => {
-              const result = host.openStrategyRun?.(handoff)
+              const result = host.openStrategyRun?.({ ...handoff, checked: { ...handoff.checked, change } })
               setFailure(result && !result.ok ? result.message : null)
             }}
           >
@@ -214,7 +215,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
             <p>{basis}</p>
             <p>{t`${run.initialCapital} USDT · 只做多 · 回看 ${handoff.params.lookback} 根 · 波动窗口 ${handoff.params.vol_window} 根 · 目标波动率 ${percent(Number(handoff.params.vol_target))} · 杠杆上限 ${handoff.params.max_leverage} 倍`}</p>
             <p>{t`回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。`}</p>
-            <p>{t`规则跟引擎策略 ${handoff.strategyId}（版本 ${handoff.checked.version}）逐根对过仓位。启动时用引擎现在的版本，策略说明或参数变了会先列出来等你确认。`}</p>
+            <p>{t`规则跟引擎策略 ${handoff.strategyId}（版本 ${handoff.checked.version}）逐根对过仓位。启动时用引擎现在的版本，规则、策略说明或参数跟回测不同，会先列出来等你确认。`}</p>
           </div>
         ) : (
           run.status.kind === 'done' &&
