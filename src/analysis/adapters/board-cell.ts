@@ -7,4 +7,7 @@ import { createContext, useContext } from 'react'
  */
 export const BoardCellContext = createContext(false)
 
+/** 看板那一块的涨跌颜色（决策记录 0019）：A 股看板在用户没选过时是 cn。挂到 body 上的悬停卡出了看板那一块，要自己带上。 */
+export const UpDownContext = createContext<'cn' | undefined>(undefined)
+
 export const useInBoardCell = (): boolean => useContext(BoardCellContext)

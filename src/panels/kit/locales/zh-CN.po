@@ -72,6 +72,11 @@ msgstr "{0} · 没有行情"
 msgid "{0} / {1}"
 msgstr "{0} / {1}"
 
+#. placeholder {0}: formatMonthDayMinute(coverage.from)
+#: src/panels/kit/order/recorded-text.ts
+msgid "{0} 以前的逐笔成交没有存"
+msgstr "{0} 以前的逐笔成交没有存"
+
 #. placeholder {0}: source.name
 #: src/panels/kit/screens.ts
 msgid "{0} 副本"
@@ -120,6 +125,18 @@ msgstr "{base} 导入"
 #: src/panels/kit/order/trade-series.ts
 msgid "flow.olderFailed"
 msgstr "{day} 天前的柱没建出来：{reason}"
+
+#: src/panels/kit/order/recorded-text.ts
+msgid "{days, plural, other {# 天}}"
+msgstr "{days, plural, other {# 天}}"
+
+#: src/panels/kit/order/recorded-text.ts
+msgid "{from} 到 {to} 的成交没有存，这一段不画"
+msgstr "{from} 到 {to} 的成交没有存，这一段不画"
+
+#: src/panels/kit/order/recorded-text.ts
+msgid "{hours, plural, other {# 小时}}"
+msgstr "{hours, plural, other {# 小时}}"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -185,6 +202,10 @@ msgstr "{MAX_WATCHLISTS, plural, other {最多 # 个列表}}"
 #: src/panels/kit/symbol/watchlists.ts
 msgid "{MAX_WATCHLISTS, plural, other {最多 # 个列表}}，建不了「{0}」"
 msgstr "{MAX_WATCHLISTS, plural, other {最多 # 个列表}}，建不了「{0}」"
+
+#: src/panels/kit/order/recorded-text.ts
+msgid "{minutes, plural, other {# 分钟}}"
+msgstr "{minutes, plural, other {# 分钟}}"
 
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "{mode} {min}–{max}"
@@ -1278,6 +1299,10 @@ msgstr "已过期"
 msgid "已连上 {found}"
 msgstr "已连上 {found}"
 
+#: src/panels/kit/symbol/SymbolState.tsx
+msgid "已连上，但没取到它的品种目录（网络不通或要走代理）。点「选择品种」重试，或到「全部连接…」看这个连接的状态。"
+msgstr "已连上，但没取到它的品种目录（网络不通或要走代理）。点「选择品种」重试，或到「全部连接…」看这个连接的状态。"
+
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
 msgid "已连接的数据源断开或出错时"
@@ -1397,6 +1422,16 @@ msgstr "成交额"
 #: src/panels/kit/market/volume-unit.ts
 msgid "成交额 ({quote})"
 msgstr "成交额 ({quote})"
+
+#. placeholder {0}: target.label
+#: src/panels/kit/symbol/SymbolState.tsx
+msgid "打开 {0}"
+msgstr "打开 {0}"
+
+#. placeholder {0}: target.label
+#: src/panels/kit/symbol/SymbolState.tsx
+msgid "打开 {0} 永续"
+msgstr "打开 {0} 永续"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "把当前设置存成新模板…"
@@ -1662,6 +1697,10 @@ msgstr "更换代码"
 msgid "更换代码…"
 msgstr "更换代码…"
 
+#: src/panels/kit/order/recorded-text.ts
+msgid "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
+msgstr "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
+
 #: src/panels/kit/order/targets.ts
 msgid "有账户不在台账里"
 msgstr "有账户不在台账里"
@@ -1843,6 +1882,14 @@ msgstr "正在取品种信息"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "正在取品种目录"
 msgstr "正在取品种目录"
+
+#: src/panels/kit/order/recorded-text.ts
+msgid "正在补 {from} 到 {to} 的逐笔成交，补完自动画上"
+msgstr "正在补 {from} 到 {to} 的逐笔成交，补完自动画上"
+
+#: src/panels/kit/order/recorded-text.ts
+msgid "正在补逐笔成交…"
+msgstr "正在补逐笔成交…"
 
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "正在载入分析组件"
@@ -2523,8 +2570,8 @@ msgid "进行中"
 msgstr "进行中"
 
 #: src/panels/kit/symbol/SymbolState.tsx
-msgid "连上后直接打开第一个品种。"
-msgstr "连上后直接打开第一个品种。"
+msgid "连上后直接打开成交最活跃的永续（BTC）。"
+msgstr "连上后直接打开成交最活跃的永续（BTC）。"
 
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "连上行情后显示"
@@ -2578,6 +2625,11 @@ msgstr "选择一个品种看「{0}」"
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "选择品种"
 msgstr "选择品种"
+
+#. placeholder {0}: spanText(coverage.at - coverage.from)
+#: src/panels/kit/order/recorded-text.ts
+msgid "逐笔成交已补到 {0}前，还在后台往回补"
+msgstr "逐笔成交已补到 {0}前，还在后台往回补"
 
 #: src/panels/kit/symbol/provider-name.ts
 msgid "通达信"

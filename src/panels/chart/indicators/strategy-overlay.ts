@@ -34,17 +34,27 @@ export function barSnapshot<T extends RunBar>(live: readonly T[]) {
 }
 
 /**
- * 什么时候要重跑回测：K 线的根数、头尾时刻、头一根的开盘与最后一根的收盘，加上图上的复权方式（#3039）。
+ * 什么时候要重跑回测：K 线的根数、头尾时刻、头一根的开盘与最后一根的收盘，最高、最低价和成交量（没收盘时开收不动也会变，止损止盈和能成交多少都看它们），加上图上的复权方式（#3039）。
  * 只看根数与头尾时刻时，切复权（前复权改动早期的价、后复权改动后期的价）指纹不变，报告还是旧价算的；
  * 复权方式先变、K 线后到：先按新方式跑一遍（价还没换时结果相同），新 K 线到了头尾价变了再跑一遍。
  */
-export const runFingerprint = (
-  bars: readonly { time: number; open: number; close: number }[],
-  adjust: 'none' | 'forward' | 'backward',
-): string => {
+export const runFingerprint = (bars: readonly RunBar[], adjust: 'none' | 'forward' | 'backward'): string => {
   const first = bars[0]
   const last = bars[bars.length - 1]
-  return !first || !last ? '0' : `${bars.length}:${first.time}:${last.time}:${first.open}:${last.close}:${adjust}`
+  return !first || !last
+    ? '0'
+    : [
+        bars.length,
+        first.time,
+        first.open,
+        last.time,
+        last.open,
+        last.high,
+        last.low,
+        last.close,
+        last.volume,
+        adjust,
+      ].join(':')
 }
 
 /** 图表周期的粗细：周、月（及更粗）没有日频收益；日线是 daily；其余（分钟、小时、非时间柱）按日内。 */

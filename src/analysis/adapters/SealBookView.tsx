@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useRelated } from './board-focus'
 import { tradingMinute } from '@katanaview/market/cn-board-intraday'
 import type { SealPendingReason } from '@katanaview/market/wire/cn/seals'
 import { CN_TIME_ZONE } from '@katanaview/market/wire/cn/datasets'
@@ -58,6 +59,7 @@ const clock = (time: number | null) => (time === null ? '—' : formatValue(time
 
 export function SealBookView(props: SealBookProps) {
   const { t } = useLingui()
+  const related = useRelated()
   const { side, metric, sort } = props
   const ofSide = useMemo(() => props.rows.filter((row) => row.side === side), [props.rows, side])
   const counts = sealCounts(ofSide)
@@ -252,89 +254,99 @@ export function SealBookView(props: SealBookProps) {
               </tr>
             </thead>
             <tbody>
-              {sorted.map((row) => {
-                const chip = statusChip(row)
-                const value = valueOf(row)
-                const label = eventLabel(row)
-                const risky = row.lastEvent === 'drop' || row.lastEvent === 'open'
-                // 一整天都没封死过（走势全是 0）不画一条贴底的线，写「—」。
-                const points = row.trail.some(([, amount]) => amount > 0) ? trailPoints(row.trail, tradingMinute) : []
-                return (
-                  <tr
-                    key={row.symbol}
-                    tabIndex={0}
-                    data-status={row.status}
-                    onClick={() => props.onPick?.(row.symbol)}
-                    onKeyDown={(event) => keyPick(event, row.symbol)}
-                  >
-                    <td className="kc-sb-c-status">
-                      <span className={`kc-sb-chip is-${chip.tone}`}>{chip.text}</span>
-                    </td>
-                    <td
-                      className="kc-sb-c-name"
-                      title={`${row.name} ${row.symbol}${row.industry ? ` · ${row.industry}` : ''}`}
+              {related
+                .first(sorted, (row) => row.symbol)
+                .map((row) => {
+                  const chip = statusChip(row)
+                  const value = valueOf(row)
+                  const label = eventLabel(row)
+                  const risky = row.lastEvent === 'drop' || row.lastEvent === 'open'
+                  // 一整天都没封死过（走势全是 0）不画一条贴底的线，写「—」。
+                  const points = row.trail.some(([, amount]) => amount > 0) ? trailPoints(row.trail, tradingMinute) : []
+                  return (
+                    <tr
+                      key={row.symbol}
+                      tabIndex={0}
+                      data-status={row.status}
+                      {...related.mark(row.symbol)}
+                      onClick={() => props.onPick?.(row.symbol)}
+                      onKeyDown={(event) => keyPick(event, row.symbol)}
                     >
-                      <span className="kc-sb-name">{row.name}</span>
-                      <span className="kc-sb-code">{row.symbol.slice(0, 6)}</span>
-                    </td>
-                    <td className="kc-sb-c-streak">
-                      {row.streak === null ? '—' : side === 'up' ? t`${row.streak} 板` : t`${row.streak} 天`}
-                    </td>
-                    <td className="kc-sb-c-seal">
-                      {row.status === 'pending' ? (
-                        // 整块原因已经在列表上面写了一句，每行不再重复（同屏不重复同一个数，不变量清单）。
-                        <span className="kc-sb-reason">{row.reason && !block ? reasonShort[row.reason] : '—'}</span>
-                      ) : row.status === 'fake' && (row.against ?? 0) > 0 ? (
-                        <span className="kc-sb-against" title={t`对面在${board}价上还有挂单没清`}>
-                          {side === 'up' ? t`卖 ${shares(row.against ?? 0)}` : t`买 ${shares(row.against ?? 0)}`}
-                        </span>
-                      ) : row.status === 'fake' ? (
-                        <span className="kc-sb-against">{t`板上无单`}</span>
-                      ) : (
-                        <span className="kc-sb-seal">
+                      <td className="kc-sb-c-status">
+                        <span className={`kc-sb-chip is-${chip.tone}`}>{chip.text}</span>
+                      </td>
+                      <td
+                        className="kc-sb-c-name"
+                        title={`${row.name} ${row.symbol}${row.industry ? ` · ${row.industry}` : ''}`}
+                      >
+                        <span className="kc-sb-name">{row.name}</span>
+                        <span className="kc-sb-code">{row.symbol.slice(0, 6)}</span>
+                      </td>
+                      <td className="kc-sb-c-streak">
+                        {row.streak === null ? '—' : side === 'up' ? t`${row.streak} 板` : t`${row.streak} 天`}
+                      </td>
+                      <td className="kc-sb-c-seal">
+                        {row.status === 'pending' ? (
+                          // 整块原因已经在列表上面写了一句，每行不再重复（同屏不重复同一个数，不变量清单）。
+                          <span className="kc-sb-reason">{row.reason && !block ? reasonShort[row.reason] : '—'}</span>
+                        ) : row.status === 'fake' && (row.against ?? 0) > 0 ? (
+                          <span className="kc-sb-against" title={t`对面在${board}价上还有挂单没清`}>
+                            {side === 'up' ? t`卖 ${shares(row.against ?? 0)}` : t`买 ${shares(row.against ?? 0)}`}
+                          </span>
+                        ) : row.status === 'fake' ? (
+                          <span className="kc-sb-against">{t`板上无单`}</span>
+                        ) : (
+                          <span className="kc-sb-seal">
+                            <span
+                              className={`kc-sb-bar-fill is-${row.status === 'real' ? side : 'mute'}`}
+                              style={{
+                                width: `${max > 0 && value !== null ? Math.min(100, (value / max) * 100) : 0}%`,
+                              }}
+                            />
+                            <span className="kc-sb-seal-text">{row.status === 'real' ? show(row) : '—'}</span>
+                          </span>
+                        )}
+                      </td>
+                      <td className="kc-sb-c-trail">
+                        {points.length > 1 ? (
+                          <svg
+                            width={SPARK.w}
+                            height={SPARK.h}
+                            viewBox={`0 0 ${SPARK.w} ${SPARK.h}`}
+                            aria-hidden="true"
+                          >
+                            <polyline
+                              className={`kc-sb-spark is-${side}`}
+                              points={points
+                                .map(
+                                  (p) =>
+                                    `${((p.m / 240) * SPARK.w).toFixed(1)},${(SPARK.h - 1 - p.v * (SPARK.h - 2)).toFixed(1)}`,
+                                )
+                                .join(' ')}
+                            />
+                          </svg>
+                        ) : (
+                          <span className="kc-sb-dash">—</span>
+                        )}
+                      </td>
+                      <td className="kc-sb-c-event" title={eventTitle(row) || undefined}>
+                        {label ? (
                           <span
-                            className={`kc-sb-bar-fill is-${row.status === 'real' ? side : 'mute'}`}
-                            style={{ width: `${max > 0 && value !== null ? Math.min(100, (value / max) * 100) : 0}%` }}
-                          />
-                          <span className="kc-sb-seal-text">{row.status === 'real' ? show(row) : '—'}</span>
-                        </span>
-                      )}
-                    </td>
-                    <td className="kc-sb-c-trail">
-                      {points.length > 1 ? (
-                        <svg width={SPARK.w} height={SPARK.h} viewBox={`0 0 ${SPARK.w} ${SPARK.h}`} aria-hidden="true">
-                          <polyline
-                            className={`kc-sb-spark is-${side}`}
-                            points={points
-                              .map(
-                                (p) =>
-                                  `${((p.m / 240) * SPARK.w).toFixed(1)},${(SPARK.h - 1 - p.v * (SPARK.h - 2)).toFixed(1)}`,
-                              )
-                              .join(' ')}
-                          />
-                        </svg>
-                      ) : (
-                        <span className="kc-sb-dash">—</span>
-                      )}
-                    </td>
-                    <td className="kc-sb-c-event" title={eventTitle(row) || undefined}>
-                      {label ? (
-                        <span
-                          className={`kc-sb-event is-${risky ? 'warn' : row.lastEvent === 'reseal' ? side : 'mute'}`}
-                        >
-                          {label}
-                          <span className="kc-sb-event-time">{clock(row.lastEventAt)}</span>
-                        </span>
-                      ) : (
-                        <span className="kc-sb-dash">—</span>
-                      )}
-                    </td>
-                    <td className="kc-sb-c-pool">
-                      {row.poolSealAmount === null ? '—' : cnAmountText(row.poolSealAmount)}
-                    </td>
-                  </tr>
-                )
-              })}
+                            className={`kc-sb-event is-${risky ? 'warn' : row.lastEvent === 'reseal' ? side : 'mute'}`}
+                          >
+                            {label}
+                            <span className="kc-sb-event-time">{clock(row.lastEventAt)}</span>
+                          </span>
+                        ) : (
+                          <span className="kc-sb-dash">—</span>
+                        )}
+                      </td>
+                      <td className="kc-sb-c-pool">
+                        {row.poolSealAmount === null ? '—' : cnAmountText(row.poolSealAmount)}
+                      </td>
+                    </tr>
+                  )
+                })}
             </tbody>
           </table>
         </div>

@@ -273,6 +273,11 @@ msgstr "{name}: {0}"
 msgid "{otherCurrency, plural, other {# 项}}不是 {0}，没算（没有汇率）"
 msgstr "{otherCurrency, plural, one {# item} other {# items}} not in {0}, not counted (no exchange rate)"
 
+#. placeholder {0}: formatQty(row.splitFrom, row.places.qty)
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "{qty}（反手，原单 {0}）"
+msgstr "{qty} (reversal, full fill {0})"
+
 #: src/panels/ledger-tables/ImportSummary.tsx
 msgid "{rows, plural, other {笔成交}}，涉及"
 msgstr "{rows, plural, one {trade, covering} other {trades, covering}}"
@@ -1693,6 +1698,7 @@ msgid "数据源里没有这个基准，不画基准"
 msgstr "The data source does not have this benchmark; not drawn"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/journal-columns.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 #: src/panels/ledger-tables/PendingDialog.tsx
@@ -2531,6 +2537,10 @@ msgstr "Orders for this account are not placed here (manual and imported account
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "这份代码读不懂库里的格式，为了不丢你敲进去的记录，台账先只读。先导出，再重置，然后用导入把记录放回来。"
 msgstr "This version cannot read the format in the database. To avoid losing the records you entered, the ledger is read-only for now. Export first, then reset, then import to put the records back."
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "这张成交同时平了旧仓、开了新仓：数量和手续费只写分到这一笔的那一段"
+msgstr "This fill closed the old position and opened a new one. Quantity and fee show only the part that belongs to this trade."
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "这次不会平："

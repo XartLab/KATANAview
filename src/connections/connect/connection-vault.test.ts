@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { newConnection } from './connection'
+import { newConnection, newPublicConnection } from './connection'
 import { createConnectionVault, deleteConnection, saveConnection } from './connection-vault'
 
 const endpoint = { url: 'http://127.0.0.1:1', token: 'tok' }
@@ -96,6 +96,15 @@ describe('连接的保险箱调用', () => {
       reply(409, { message: '保险箱用不了' })) as unknown as typeof fetch)
     await saveConnection(bad, okx, secrets, (v) => seen.push(v))
     expect(seen).toEqual([true, false, true, false])
+  })
+
+  it('公开行情那一条收到密钥：存不下就不报成功', async () => {
+    const fetchImpl = vi.fn()
+    const vault = createConnectionVault(endpoint, fetchImpl as unknown as typeof fetch)
+    const open = newPublicConnection('okx')!
+    expect(await saveConnection(vault, open, secrets)).toMatchObject({ ok: false, error: 'invalid' })
+    expect(await saveConnection(vault, open, {})).toMatchObject({ ok: true })
+    expect(fetchImpl).not.toHaveBeenCalled()
   })
 
   it('免 key 的连接不碰服务', async () => {

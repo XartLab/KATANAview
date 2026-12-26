@@ -48,7 +48,8 @@ export const cnOverseas = (): AnalysisDefinition => ({
           },
         },
         { key: 'last', label: t`最新`, format: 'price', signed: false },
-        { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+        // 窄格先收报价时刻和类别，涨跌幅留着。
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar', pin: true },
         { key: 'quoteTime', label: t`报价时刻`, format: 'datetime' },
       ],
     },

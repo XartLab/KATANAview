@@ -55,10 +55,21 @@ msgstr "{0} {1} {2} 到 {3}：{4}，{word}{5}{6}"
 msgid "{0} {1} {2} 到 {3}：{word}"
 msgstr "{0} {1} {2} 到 {3}：{word}"
 
+#. placeholder {0}: String(best.theme)
+#. placeholder {1}: num(best.count) ?? 0
+#: src/panels/analysis/tile-answer.ts
+msgid "{0} {1} 只"
+msgstr "{0} {1} 只"
+
 #. placeholder {0}: target.host
 #: src/panels/analysis/WebPageTile.tsx
 msgid "{0} 不让别的网站嵌它的页面"
 msgstr "{0} 不让别的网站嵌它的页面"
+
+#. placeholder {0}: lone.length
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "{0} 个题材各只有 1 只涨停"
+msgstr "{0} 个题材各只有 1 只涨停"
 
 #. placeholder {0}: age.value
 #: src/panels/analysis/MonitorTile.tsx
@@ -74,6 +85,17 @@ msgstr "{0} 取到"
 #: src/panels/analysis/BriefBody.tsx
 msgid "{0} 句没显示"
 msgstr "{0} 句没显示"
+
+#. placeholder {0}: rows.filter((row) => (num(row.breaks) ?? 0) > 0).length
+#. placeholder {0}: rows.length
+#: src/panels/analysis/tile-answer.ts
+msgid "{0} 只"
+msgstr "{0} 只"
+
+#. placeholder {0}: rows.length
+#: src/panels/analysis/tile-answer.ts
+msgid "{0} 只没封回去"
+msgstr "{0} 只没封回去"
 
 #. placeholder {0}: chip.priced
 #: src/panels/analysis/ThemeStrip.tsx
@@ -98,10 +120,21 @@ msgstr "{0} 只里 {1} 只是「{name}」的，现在列出来的里没有，都
 msgid "{0} 四个时段"
 msgstr "{0} 四个时段"
 
+#. placeholder {0}: window.days
+#. placeholder {1}: window.boards
+#: src/panels/analysis/StockRail.tsx
+msgid "{0} 天 {1} 板"
+msgstr "{0} 天 {1} 板"
+
 #. placeholder {0}: age.value
 #: src/panels/analysis/MonitorTile.tsx
 msgid "{0} 小时前"
 msgstr "{0} 小时前"
+
+#. placeholder {0}: rows.length
+#: src/panels/analysis/tile-answer.ts
+msgid "{0} 条"
+msgstr "{0} 条"
 
 #. placeholder {0}: hidden.length
 #: src/panels/analysis/NextDayBody.tsx
@@ -124,6 +157,17 @@ msgstr "{0} 条里 {1} 条跟「{name}」有关，排在前面，其余变暗"
 #: src/panels/analysis/theme-text.ts
 msgid "{0} 条里没有提到「{name}」的，都变暗了"
 msgstr "{0} 条里没有提到「{name}」的，都变暗了"
+
+#. placeholder {0}: suggested.streak
+#: src/panels/analysis/StockRail.tsx
+msgid "{0} 板，只有它一只"
+msgstr "{0} 板，只有它一只"
+
+#. placeholder {0}: suggested.streak
+#. placeholder {1}: suggested.ties
+#: src/panels/analysis/StockRail.tsx
+msgid "{0} 板的有 {1} 只，这只封得最早"
+msgstr "{0} 板的有 {1} 只，这只封得最早"
 
 #. placeholder {0}: row.count
 #: src/panels/analysis/MonitorTile.tsx
@@ -150,8 +194,8 @@ msgstr "{0} 起，最近一次 {1}，共 {2} 次"
 #. placeholder {0}: chip.name
 #. placeholder {1}: chip.priced
 #: src/panels/analysis/ThemeStrip.tsx
-msgid "{0}：没对上腾讯的板块，这是认得出的 {1} 只平均（含昨天涨停、今天没封住的）"
-msgstr "{0}：没对上腾讯的板块，这是认得出的 {1} 只平均（含昨天涨停、今天没封住的）"
+msgid "{0}：没对上腾讯的板块，这是 {1} 只涨停票的平均"
+msgstr "{0}：没对上腾讯的板块，这是 {1} 只涨停票的平均"
 
 #. placeholder {0}: chip.name
 #: src/panels/analysis/ThemeStrip.tsx
@@ -163,6 +207,11 @@ msgstr "{0}：涨跌还没取到"
 #: src/panels/analysis/ThemeStrip.tsx
 msgid "{0}：腾讯同名板块 {1}"
 msgstr "{0}：腾讯同名板块 {1}"
+
+#. placeholder {0}: boardToolName(id)
+#: src/panels/analysis/BoardTile.tsx
+msgid "{0}：这天没有数，先看后面的"
+msgstr "{0}：这天没有数，先看后面的"
 
 #. placeholder {0}: board.name
 #. placeholder {0}: item.name
@@ -182,6 +231,15 @@ msgstr "{0}的"
 #: src/panels/analysis/CheckForm.tsx
 msgid "{0}里 {1} 的"
 msgstr "{0}里 {1} 的"
+
+#. placeholder {0}: String(best.name)
+#: src/panels/analysis/tile-answer.ts
+msgid "{0}领涨"
+msgstr "{0}领涨"
+
+#: src/panels/analysis/tile-answer.ts
+msgid "{again} 只两板以上"
+msgstr "{again} 只两板以上"
 
 #: src/panels/analysis/theme-text.ts
 msgid "{board}，涨停原因写了它的 {named} 只（{extra} 只不在成分里）"
@@ -224,11 +282,6 @@ msgstr "{listed}（还缺 {0} 只没给）"
 msgid "{name} 的分时，跟{indexName}比"
 msgstr "{name} 的分时，跟{indexName}比"
 
-#. placeholder {0}: candles.length
-#: src/panels/analysis/StockRail.tsx
-msgid "{name} 近 {0} 根日 K"
-msgstr "{name} 近 {0} 根日 K"
-
 #: src/panels/analysis/ViewSwitch.tsx
 #: src/panels/analysis/ViewTool.tsx
 msgid "{name}（默认）"
@@ -253,12 +306,6 @@ msgstr "{name}缺 {missing} 只"
 msgid "{opens} 次"
 msgstr "{opens} 次"
 
-#. placeholder {0}: window.days
-#. placeholder {1}: window.boards
-#: src/panels/analysis/StockRail.tsx
-msgid "{streak} 板（{0} 天 {1} 板）"
-msgstr "{streak} 板（{0} 天 {1} 板）"
-
 #: src/panels/analysis/StockRail.tsx
 msgid "{streak} 连板"
 msgstr "{streak} 连板"
@@ -272,6 +319,10 @@ msgstr "{title} 每分钟相对昨收的涨跌幅，段首 {0}，段尾 {1}"
 #: src/panels/analysis/RecapPeriodDetail.tsx
 msgid "{title} 的分钟明细"
 msgstr "{title} 的分钟明细"
+
+#: src/panels/analysis/tile-answer.ts
+msgid "{up} 涨 {down} 跌"
+msgstr "{up} 涨 {down} 跌"
 
 #: src/panels/analysis/MonitorTile.tsx
 msgid "{when}。板块异动不换联动品种"
@@ -296,6 +347,11 @@ msgstr "「{0}」：{1}"
 #: src/panels/analysis/BoardWaiting.tsx
 msgid "「{0}」未接入"
 msgstr "「{0}」未接入"
+
+#. placeholder {0}: suggested.theme
+#: src/panels/analysis/StockRail.tsx
+msgid "「{0}」里最高板"
+msgstr "「{0}」里最高板"
 
 #: src/panels/analysis/BoardBody.tsx
 msgid "「{name}」的区域降成了次级"
@@ -362,10 +418,16 @@ msgstr "上一份稿退回了，理由：{text}。请照这个改了重写。"
 msgid "上午"
 msgstr "上午"
 
+#. placeholder {0}: rows.length
+#: src/panels/analysis/tile-answer.ts
+msgid "上榜 {0} 只"
+msgstr "上榜 {0} 只"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "上涨家数"
 msgstr "上涨家数"
 
+#: src/panels/analysis/PagesTool.tsx
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "上证"
 msgstr "上证"
@@ -483,6 +545,10 @@ msgstr "低开"
 msgid "低走"
 msgstr "低走"
 
+#: src/panels/analysis/BoardUpdate.tsx
+msgid "你改过这张看板的布局，所以没有自动换"
+msgstr "你改过这张看板的布局，所以没有自动换"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "保存"
 msgstr "保存"
@@ -535,6 +601,11 @@ msgstr "关闭股票栏"
 msgid "其他表"
 msgstr "其他表"
 
+#. placeholder {0}: lone.length
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "其余 {0} 个"
+msgstr "其余 {0} 个"
+
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "内置"
 msgstr "内置"
@@ -568,6 +639,10 @@ msgid "冲高回落"
 msgstr "冲高回落"
 
 #: src/panels/analysis/StockRail.tsx
+msgid "几天几板"
+msgstr "几天几板"
+
+#: src/panels/analysis/StockRail.tsx
 msgid "几板"
 msgstr "几板"
 
@@ -596,6 +671,7 @@ msgstr "分钟"
 msgid "刚刚"
 msgstr "刚刚"
 
+#: src/panels/analysis/PagesTool.tsx
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "创业板"
 msgstr "创业板"
@@ -684,6 +760,10 @@ msgid "取最近多少根 K 线来算"
 msgstr "取最近多少根 K 线来算"
 
 #: src/panels/analysis/BoardTile.tsx
+msgid "取完自动显示"
+msgstr "取完自动显示"
+
+#: src/panels/analysis/BoardTile.tsx
 msgid "取数中"
 msgstr "取数中"
 
@@ -725,6 +805,12 @@ msgstr "可以引的数据集与参数："
 #: src/panels/analysis/WebPageForm.tsx
 msgid "可写联动品种的占位："
 msgstr "可写联动品种的占位："
+
+#. placeholder {0}: alike.theme
+#. placeholder {1}: alike.list.length
+#: src/panels/analysis/StockRail.tsx
+msgid "同行业「{0}」· 另外 {1} 只"
+msgstr "同行业「{0}」· 另外 {1} 只"
 
 #: src/panels/analysis/StockRail.tsx
 msgid "同题材"
@@ -858,6 +944,11 @@ msgstr "对"
 msgid "对方的响应头只许它自己的域名嵌（frame-ancestors），格子里只会是浏览器的错误页。到浏览器里看："
 msgstr "对方的响应头只许它自己的域名嵌（frame-ancestors），格子里只会是浏览器的错误页。到浏览器里看："
 
+#. placeholder {0}: tables.get('cn.broken')?.length ?? 0
+#: src/panels/analysis/tile-answer.ts
+msgid "封住 {sealed} 只，炸板 {0} 只"
+msgstr "封住 {sealed} 只，炸板 {0} 只"
+
 #: src/panels/analysis/StockRail.tsx
 msgid "封单"
 msgstr "封单"
@@ -904,6 +995,10 @@ msgstr "工具定义"
 msgid "已在看板里"
 msgstr "已在看板里"
 
+#: src/panels/analysis/BoardUpdate.tsx
+msgid "已换成新版面"
+msgstr "已换成新版面"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "已接受"
 msgstr "已接受"
@@ -940,6 +1035,10 @@ msgid "异动太多，只列最近的；更早的在收件箱里。"
 msgstr "异动太多，只列最近的；更早的在收件箱里。"
 
 #: src/panels/analysis/StockRail.tsx
+msgid "当天最高板"
+msgstr "当天最高板"
+
+#: src/panels/analysis/StockRail.tsx
 msgid "当天和前一个交易日涨停过的票里，只有它是这个题材"
 msgstr "当天和前一个交易日涨停过的票里，只有它是这个题材"
 
@@ -959,6 +1058,10 @@ msgstr "当天没有涨停；前一个交易日的没取到"
 msgid "待核"
 msgstr "待核"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "成交"
+msgstr "成交"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "成交 {price}"
 msgstr "成交 {price}"
@@ -969,6 +1072,7 @@ msgstr "成交 {share}"
 
 #: src/panels/analysis/CheckForm.tsx
 #: src/panels/analysis/RecapPeriodDetail.tsx
+#: src/panels/analysis/StockRail.tsx
 msgid "成交额"
 msgstr "成交额"
 
@@ -1019,6 +1123,7 @@ msgid "拉升"
 msgstr "拉升"
 
 #: src/panels/analysis/CheckForm.tsx
+#: src/panels/analysis/spec.tsx
 msgid "指数"
 msgstr "指数"
 
@@ -1053,6 +1158,18 @@ msgctxt "tooltip"
 msgid "换位置、加页签、移除格子"
 msgstr "换位置、加页签、移除格子"
 
+#: src/panels/analysis/BoardUpdate.tsx
+msgid "换成新版面"
+msgstr "换成新版面"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "换手"
+msgstr "换手"
+
+#: src/panels/analysis/spec.tsx
+msgid "换新版面前的布局"
+msgstr "换新版面前的布局"
+
 #: src/panels/analysis/recap-periods-text.ts
 msgid "探底回升"
 msgstr "探底回升"
@@ -1081,6 +1198,10 @@ msgstr "搜索组件"
 msgid "搜索组件名或描述"
 msgstr "搜索组件名或描述"
 
+#: src/panels/analysis/BoardUpdate.tsx
+msgid "撤销"
+msgstr "撤销"
+
 #. placeholder {0}: close.text
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "收 {0}"
@@ -1107,6 +1228,7 @@ msgid "收盘点位"
 msgstr "收盘点位"
 
 #: src/panels/analysis/RecapPeriodDetail.tsx
+#: src/panels/analysis/ThemeStrip.tsx
 msgid "收起"
 msgstr "收起"
 
@@ -1147,6 +1269,7 @@ msgstr "放大"
 msgid "放大「{name}」"
 msgstr "放大「{name}」"
 
+#: src/panels/analysis/ThemeStrip.tsx
 #: src/panels/analysis/TileInfo.tsx
 msgid "数据不全"
 msgstr "数据不全"
@@ -1221,6 +1344,10 @@ msgstr "昨日涨停池"
 msgid "显示"
 msgstr "显示"
 
+#: src/panels/analysis/BoardUpdate.tsx
+msgid "有新版面"
+msgstr "有新版面"
+
 #: src/panels/analysis/recap-periods-text.ts
 msgid "未到"
 msgstr "未到"
@@ -1253,6 +1380,16 @@ msgstr "未连接 A 股数据源"
 #: src/panels/analysis/BoardBody.tsx
 msgid "未连接数据源"
 msgstr "未连接数据源"
+
+#. placeholder {0}: cnAmountText(net)
+#: src/panels/analysis/tile-answer.ts
+msgid "机构净买 {0}"
+msgstr "机构净买 {0}"
+
+#. placeholder {0}: cnAmountText(-net)
+#: src/panels/analysis/tile-answer.ts
+msgid "机构净卖 {0}"
+msgstr "机构净卖 {0}"
 
 #: src/panels/analysis/brief-request.ts
 msgid "条件只能用这些按日存档的数据集：{judgeable}。"
@@ -1412,6 +1549,10 @@ msgstr "没有连接提供这只票的 K 线"
 msgid "沪深 300"
 msgstr "沪深 300"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "流通市值"
+msgstr "流通市值"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "涨停"
 msgstr "涨停"
@@ -1455,6 +1596,7 @@ msgstr "涨跌分布"
 msgid "涨跌幅"
 msgstr "涨跌幅"
 
+#: src/panels/analysis/PagesTool.tsx
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "深成"
 msgstr "深成"
@@ -1523,6 +1665,10 @@ msgstr "画法"
 msgid "画法：这份工具没有别的画法"
 msgstr "画法：这份工具没有别的画法"
 
+#: src/panels/analysis/BoardUpdate.tsx
+msgid "留着现在的"
+msgstr "留着现在的"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "监控通知"
 msgstr "监控通知"
@@ -1565,13 +1711,18 @@ msgstr "看板布局"
 msgid "看板的布局读不出来"
 msgstr "看板的布局读不出来"
 
-#: src/panels/analysis/BoardPages.tsx
+#: src/panels/analysis/PagesTool.tsx
+#: src/panels/analysis/spec.tsx
 msgid "看板的页"
 msgstr "看板的页"
 
 #: src/panels/analysis/BoardBody.tsx
 msgid "看板里还没有组件"
 msgstr "看板里还没有组件"
+
+#: src/panels/analysis/BoardUpdate.tsx
+msgid "知道了"
+msgstr "知道了"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "科创 50"
@@ -1720,6 +1871,7 @@ msgid "行（键）；那天只有一行时不填"
 msgstr "行（键）；那天只有一行时不填"
 
 #: src/panels/analysis/CheckForm.tsx
+#: src/panels/analysis/StockRail.tsx
 msgid "行业"
 msgstr "行业"
 
@@ -1871,6 +2023,10 @@ msgstr "这个网址嵌不了"
 msgid "这只票的 K 线没取到"
 msgstr "这只票的 K 线没取到"
 
+#: src/panels/analysis/BoardTile.tsx
+msgid "这天没有"
+msgstr "这天没有"
+
 #. placeholder {0}: count.total
 #: src/panels/analysis/theme-text.ts
 msgid "这格 {0} 只都是「{name}」的"
@@ -1961,6 +2117,11 @@ msgstr "部分数据不提供"
 msgid "重写"
 msgstr "重写"
 
+#: src/panels/analysis/FreshnessTool.tsx
+#: src/panels/analysis/panel-fetch.ts
+msgid "重新取数"
+msgstr "重新取数"
+
 #: src/panels/analysis/BoardTile.tsx
 #: src/panels/analysis/WebPageFrame.tsx
 msgid "重试"
@@ -2002,6 +2163,10 @@ msgstr "首封"
 #: src/panels/analysis/StockRail.tsx
 msgid "首板"
 msgstr "首板"
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "首次准备的进度"
+msgstr "首次准备的进度"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "高于"

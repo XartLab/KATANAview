@@ -282,6 +282,20 @@ describe('逐笔', () => {
 })
 
 describe('24 小时行情订阅', () => {
+  it('行情连接断了要报给订阅者，连回来再报一次：不然最后那个价一直被当现价', async () => {
+    const statuses: boolean[] = []
+    const stop = rig.source.subscribeQuotes!(
+      [BTC_PERP],
+      () => {},
+      (live) => statuses.push(live),
+    )
+    await until(() => statuses.at(-1) === true, '在线')
+    rig.fake.dropSockets()
+    await until(() => statuses.includes(false), '掉线')
+    await until(() => statuses.at(-1) === true, '恢复')
+    stop()
+  })
+
   it('订阅时先推一次；之后推来的只带变了的品种，持仓量沿用目录里的', async () => {
     await rig.source.directory!()
     const batches: ReadonlyMap<string, Quote24h>[] = []

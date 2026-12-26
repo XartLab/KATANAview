@@ -7,6 +7,10 @@ export type {
   DepthLevel,
   DepthUpdate,
   FeedStatusListener,
+  PriceVolume,
+  RecordedBars,
   Trade,
+  TradeCoverage,
+  TradeEdge,
   TradesRequest,
 } from '@katanaview/chart/datafeed'

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { eventGroup, focusDay, windowWeeks, type EventGroup } from '@katanaview/market/cn-events'
+import { eventGroup, focusDay, nextTradingDay, windowWeeks, type EventGroup } from '@katanaview/market/cn-events'
 import { CN_EVENT_CATEGORIES, type CnEventCategory, type CnEventKind } from '@katanaview/market/wire/cn/events'
 import type { TableRow } from './table-rows'
 
@@ -18,6 +18,18 @@ export function anchorOf(picked: string, table: unknown, fallback: number): stri
   const asOf = typeof table === 'object' && table !== null ? (table as { asOf?: unknown }).asOf : undefined
   const at = typeof asOf === 'number' && Number.isFinite(asOf) ? asOf : fallback
   return new Date(at + BEIJING).toISOString().slice(0, 10)
+}
+
+const DAY = 86_400_000
+
+/**
+ * 日子前面写的词，只对着真正的今天说：今天、日历上的明天、隔着周末或长假的下一个交易日。别的日子（往日、更后面的）是 null，只写日期。
+ * 看往日时锚定日不是今天，所以不能按锚定日叫「今天」「明天」。
+ */
+export function dayWord(date: string, today: string): 'today' | 'tomorrow' | 'nextTrading' | null {
+  if (date === today) return 'today'
+  if (Date.parse(date) - Date.parse(today) === DAY) return 'tomorrow'
+  return date === nextTradingDay(today) ? 'nextTrading' : null
 }
 
 export type CnEvent = {

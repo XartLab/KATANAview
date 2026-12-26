@@ -90,7 +90,7 @@ export type LayerValues =
 export function layerValues(layer: Layer, readout: StudyReadout | undefined, live: boolean): LayerValues {
   const note = scriptNote(layer)
   if (note) return { kind: 'note', text: note }
-  if (!layerDef(layer)) return { kind: 'note', text: pendingNote(layer.ref) }
+  if (!layerDef(layer)) return { kind: 'note', text: pendingNote() }
   if (layer.hidden) return { kind: 'hidden' }
   if (readout?.missing === 'trades') return { kind: 'note', text: t`数据源没有主动买卖` }
   if (!live || !readout) return { kind: 'empty' }

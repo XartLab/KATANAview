@@ -15,7 +15,7 @@ export type EngineCall = {
   /** 实例眼下的状态；服务把「引擎说 paused 但服务记了回撤暂停」的写成 risk_paused。 */
   state?: string
   /** 实例额度里网关要用的两项；没设额度是 null（只查状态）。 */
-  limits?: { maxPosition: string; maxOrderNotional: string } | null
+  limits?: { maxPosition?: string | undefined; maxOrderNotional?: string | undefined } | null
   /** 引擎自己的委托号（台账 clientId）：重复来同一个号当作同一张单，不重复下。 */
   clientOrderId?: string
   /** 引擎声明这张单只减仓：会加仓就拒。 */
@@ -58,8 +58,9 @@ export function checkEngineOrder(call: EngineCall, facts: EngineOrderFacts): Eng
   if (!limits) return null
   const signed = facts.side === 'buy' ? facts.qty : facts.qty.negated()
   const worst = facts.net.plus(facts.side === 'buy' ? facts.resting : facts.resting.negated()).plus(signed)
-  if (worst.abs().gt(dec(limits.maxPosition)))
+  if (limits.maxPosition !== undefined && worst.abs().gt(dec(limits.maxPosition)))
     return { rule: 'max_position', value: worst.abs().toFixed(), limit: limits.maxPosition }
+  if (limits.maxOrderNotional === undefined) return null
   if (facts.price === null) return { rule: 'max_order_notional', value: null, limit: limits.maxOrderNotional }
   const notional = facts.qty.times(dec(facts.price)).times(facts.contractSize)
   if (notional.gt(dec(limits.maxOrderNotional)))

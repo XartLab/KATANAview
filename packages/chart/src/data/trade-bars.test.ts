@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { priceVolumeRows, type Bar } from '../model/types'
 import type { Trade } from './datafeed'
+import { orderTally } from './order-tally'
 import { tradeBars, type TradeBarRule } from './trade-bars'
 
 const DAY = 86_400_000
@@ -581,5 +582,44 @@ describe('逐笔建柱：历史与实时一致', () => {
     }
     expect(live.bars).toEqual(whole)
     expect(live.push([])).toBe(live.bars.length)
+  })
+
+  it('从别处建好的时间柱接着建：在哪儿接都跟一次建全的一样；别的柱不给接', () => {
+    const next = random(7)
+    const trades = Array.from({ length: 400 }, (_, i) =>
+      // 每三笔同一毫秒：接的地方常落在一张主动单中间。
+      trade(
+        Math.floor(i / 3) * 4500,
+        100 + Math.floor(next() * 12),
+        1 + Math.floor(next() * 5),
+        next() < 0.7 ? 'buy' : 'sell',
+      ),
+    )
+    const rule: TradeBarRule = { type: 'time', ms: 60_000 }
+    const whole = build(rule, trades)
+    for (let cut = 1; cut < trades.length; cut++) {
+      const builder = tradeBars(rule, 1)
+      const tally = orderTally((price) => price)
+      for (const { time, side, price, amount } of trades.slice(0, cut)) tally.add(time, side, price, amount)
+      builder.resume(build(rule, trades.slice(0, cut)), tally.last())
+      builder.push(trades.slice(cut))
+      expect(builder.bars).toEqual(whole)
+    }
+    expect(() => tradeBars({ type: 'tick', trades: 5 }, 1).resume([], null)).toThrow()
+    // 同一毫秒里一样大的两张，其中一张带浮点尾巴（0.1 + 0.2）：接的还是最后那张。
+    const parts = [
+      trade(0, 100, 0.3, 'buy'),
+      trade(0, 99, 0.1, 'sell'),
+      trade(0, 101, 0.1, 'buy'),
+      trade(0, 102, 0.2, 'buy'),
+    ]
+    const more = trade(0, 103, 0.1, 'buy')
+    const tail = tradeBars(rule, 1)
+    tail.resume(build(rule, parts), { time: 0, buy: true, size: 0.1 + 0.2, money: 10.1 + 20.4, fills: 2 })
+    tail.push([more])
+    expect(tail.bars[0].bigOrders).toEqual(build(rule, [...parts, more])[0].bigOrders)
+    // 不带单笔大小的柱接不了：不能从零数起。
+    const [{ orderSizes: _, ...bare }] = build(rule, trades.slice(0, 5))
+    expect(() => tradeBars(rule, 1).resume([bare], null)).toThrow('no order sizes')
   })
 })

@@ -2,10 +2,11 @@
 import type { Bar } from '@katanaview/chart'
 import { candleShapes } from '@katana-ui/react/cn'
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useState } from 'react'
+import { use, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { DataSource } from '../../connections/sources/source-types'
 import { MiniIntraday } from '../../ui/MiniIntraday'
+import { UpDownContext } from './board-cell'
 import { barsUpTo, CARD_DAILY_BARS, CARD_MINUTE_BARS, cardCandles, dayEnd, intradayShape } from '../rps-card'
 
 // RPS 强度的悬停卡（#2674）：一行停住后出近 60 根日 K 与当日分时。K 线经这只票现在的数据源取（同图表），一张卡取一次、不订阅：
@@ -28,30 +29,44 @@ type Loaded =
   | { state: 'ready'; daily: readonly Bar[]; minutes: readonly Bar[] }
 
 /** 同一张表里来回停：取过的票不再取（按数据源、代码与终点日记，换了数据源或交易日重取）。只记最近几十只，免得一直涨。 */
-const cache = new Map<string, Promise<{ daily: readonly Bar[]; minutes: readonly Bar[] }>>()
+const dailyCache = new Map<string, Promise<readonly Bar[]>>()
+const minuteCache = new Map<string, Promise<readonly Bar[]>>()
 const CACHE_SIZE = 40
 
-/**
- * 取卡里的日 K 与 1 分钟线。date 是表的终点日（cn.rps 的 endDate）：请求带 end = 那天北京时间的最后一刻，复盘往日时不取那天之后的行情
- * （#2678 评审，PIT）；date 为 null 是取最新。
- */
-export function loadCardBars(source: DataSource, symbol: string, date: string | null) {
+function cached(
+  cache: Map<string, Promise<readonly Bar[]>>,
+  source: DataSource,
+  symbol: string,
+  date: string | null,
+  ask: { interval: string; limit: number },
+): Promise<readonly Bar[]> {
   const key = `${source.id} ${symbol} ${date ?? ''}`
   const hit = cache.get(key)
   if (hit) return hit
-  const feed = source.feed()
   // 取回来的进缓存给下一次停用，离开这一行也不撤：signal 是一个不会撤的。
   const signal = new AbortController().signal
-  const end = date === null ? {} : { end: dayEnd(date) }
-  const promise = Promise.all([
-    feed.getBars({ symbol, interval: 'D', limit: CARD_DAILY_BARS + 1, signal, ...end }),
-    feed.getBars({ symbol, interval: 'M1', limit: CARD_MINUTE_BARS, signal, ...end }),
-  ]).then(([daily, minutes]) => ({ daily, minutes }))
+  const promise = source.feed().getBars({ symbol, ...ask, signal, ...(date === null ? {} : { end: dayEnd(date) }) })
   // 失败的不记：下次停上来再取。
   promise.catch(() => cache.delete(key))
   cache.set(key, promise)
   if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!)
   return promise
+}
+
+/**
+ * 只取日 K。date 是表的终点日（cn.rps 的 endDate）：请求带 end = 那天北京时间的最后一刻，复盘往日时不取那天之后的行情
+ * （#2678 评审，PIT）；date 为 null 是取最新。
+ */
+export const loadDailyBars = (source: DataSource, symbol: string, date: string | null) =>
+  cached(dailyCache, source, symbol, date, { interval: 'D', limit: CARD_DAILY_BARS + 1 })
+
+/** 卡里的日 K 与 1 分钟线。上游的分钟线只留最近几天，往日的取不到：分时空着，日 K 照给。日 K 没取到才算失败。 */
+export async function loadCardBars(source: DataSource, symbol: string, date: string | null) {
+  const [daily, minutes] = await Promise.all([
+    loadDailyBars(source, symbol, date),
+    cached(minuteCache, source, symbol, date, { interval: 'M1', limit: CARD_MINUTE_BARS }).catch((): Bar[] => []),
+  ])
+  return { daily, minutes }
 }
 
 function useCardBars(source: DataSource | null, symbol: string, date: string | null): Loaded {
@@ -111,6 +126,7 @@ export function RpsHoverCard({
   anchor: CardAnchor
 }) {
   const { t } = useLingui()
+  const updown = use(UpDownContext)
   const bars = useCardBars(source, symbol, date)
   const place = cardPlace(anchor, { width: window.innerWidth, height: window.innerHeight })
   const candles = bars.state === 'ready' ? cardCandles(barsUpTo(bars.daily, date)) : []
@@ -129,7 +145,7 @@ export function RpsHoverCard({
         : null
   const change = intraday?.change ?? null
   return createPortal(
-    <div className="kc-an-rps-card" role="tooltip" style={{ left: place.left, top: place.top }}>
+    <div className="kc-an-rps-card" role="tooltip" data-updown={updown} style={{ left: place.left, top: place.top }}>
       <div className="kc-an-rps-card-head">
         <b className="kc-an-rps-card-name">{name}</b>
         <span className="kc-an-rps-card-code">{symbol}</span>

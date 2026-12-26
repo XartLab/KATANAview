@@ -4,7 +4,8 @@ import type { LegendBox } from '../model/types'
 import { wickWidth } from './candle-geometry'
 import { px, type Ctx } from './canvas'
 import { scoped, visibleExtent, type Frame, type PaneView } from './frame'
-import { lineBoxes, shapeBoxes } from './study-marks'
+import { localText } from '../studies/study-labels'
+import { bubbleBoxes, lineBoxes, shapeBoxes } from './study-marks'
 
 // 可画层的调度：按窗格、按叠放层调各个可画层的 draw，给它们窗格里的视图（PrimitiveScope）。
 
@@ -39,6 +40,18 @@ function studyShapes(ctx: Ctx, frame: Frame, pane: PaneView): StudyShapeBox[] {
       box,
       value: line.price,
       ...(line.tooltip === undefined ? {} : { tooltip: line.tooltip }),
+    })
+  // 气泡的说明只在悬停的那一个要用时才换成当前语言：一屏可能有几百个，每帧都翻一遍会拖慢拖动。
+  const { labels } = frame.options.localization
+  for (const { owner, bubble, box } of bubbleBoxes(scoped(frame, pane), owners, visibleExtent(frame)))
+    out.push({
+      id: `${owner}:${bubble.id}`,
+      index: bubble.index,
+      box,
+      value: bubble.price,
+      get tooltip() {
+        return bubble.tooltip?.map((line) => localText(labels, line)).join('\n')
+      },
     })
   // 量字要换字体：别把调用方（可画层）正在用的字体带走。
   ctx.save()

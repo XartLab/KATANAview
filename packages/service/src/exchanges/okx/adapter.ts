@@ -19,6 +19,8 @@ import { withResample } from '@katanaview/market/resample-feed'
 import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
 import type { SourceAdapter } from '../../sources.ts'
 import { subscribeOkxDepth } from './depth.ts'
+import type { TradeArchive } from '../../warehouse/trade-archive.ts'
+import { createOkxTradePort } from './trade-port.ts'
 import { createDerivativesStore, type DerivativesStore } from '../derivatives-store.ts'
 import { createOkxDerivatives } from './derivatives.ts'
 import { createOkxLiquidations } from './liquidations.ts'
@@ -65,6 +67,8 @@ export type OkxAdapterOptions = {
   historyCache?: HistoryCache
   /** 行情连接断了又重连上（不是第一次连上）：断开期间的历史要回补（仓库的回补，决策记录 0045）。 */
   onReconnect?: () => void
+  /** 逐笔存档（#1786）：给了，选中的永续一直录着，足迹、按价位的成交、逐笔历史先从存档拿；不给就每次现取。 */
+  trades?: TradeArchive
   /** 永续的资金费率、持仓量历史与收到的强平的本机存档（#1995）；不给就只在内存里。 */
   derivatives?: DerivativesStore
   /** 品种目录（instruments）缓存多久，毫秒；默认一小时（新上市的品种一小时内出现）。 */
@@ -79,7 +83,7 @@ export type OkxAdapter = SourceAdapter & { close(): void }
 
 const DEFAULT_TTL = 60 * 60_000
 const FIRST_TIME = Date.UTC(2019, 0, 1)
-/** getBars / getTrades 单次调用最多翻多少条（limit 不限时的保护；OKX 每页 100 条，限频下翻很多页要很久）。 */
+/** getBars、没说从哪一刻起的 getTrades 单次调用最多翻多少条（limit 不限时的保护；OKX 每页 100 条，限频下翻很多页要很久）。 */
 export const MAX_ROWS_PER_CALL = 5000
 /** OKX 直连每个品种占一路 WebSocket 订阅（上限待核对）。本机 UTA 共享一份快照，不受此限制。 */
 export const MAX_LIVE_QUOTES = 200
@@ -102,6 +106,7 @@ const HISTORY_CANDLES_PAGE = 100
 const TRADES_PAGE = 500
 const HISTORY_TRADES_PAGE = 100
 const BACKFILL_BARS = 300
+// 没在存档的品种断线重连后现取这么多笔：六页，约一秒，这一秒里实时成交先攒着。在存档的不在这里取（见 subscribeTrades）。
 const BACKFILL_TRADES = 1000
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
@@ -156,7 +161,8 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
         intervals: { list: [...NATIVE_FRAMES, ...SYNTHESIZED_PRESETS], synthesized: [...SYNTHESIZED_PRESETS] },
       },
       quotes: live(),
-      trades: live(),
+      // 存着的逐笔断线也能用；实时那一路断没断由订阅自己报（onStatus）。
+      trades: options.trades ? { ok: true, archive: true } : live(),
       depth: live(),
       tradeQuotes: unsupported(
         /*i18n*/ { id: 'service.okx.noTradeQuotes', message: 'OKX 的公开逐笔不带成交前后的买一卖一' },
@@ -164,9 +170,12 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       liquidations: live(),
       query: { ok: true },
       depthHistory: unsupported(/*i18n*/ { id: 'service.okx.noDepthHistory', message: 'OKX 没有公开的历史订单簿' }),
-      volumeAtPrice: unsupported(
-        /*i18n*/ { id: 'service.okx.noVolumeAtPrice', message: 'OKX 没有按价格汇总的成交接口，不拿 K 线凑' },
-      ),
+      // 存着逐笔就从逐笔汇总（断线也能用）；没有存档的入口做不了。
+      volumeAtPrice: options.trades
+        ? { ok: true }
+        : unsupported(
+            /*i18n*/ { id: 'service.okx.noVolumeAtPrice', message: 'OKX 没有按价格汇总的成交接口，不拿 K 线凑' },
+          ),
       replay: { ok: true },
       account: options.account
         ? options.account.capabilities().account
@@ -283,6 +292,8 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
     return interest === undefined ? quote : { ...quote, openInterest: interest }
   }
 
+  options.trades?.attach(createOkxTradePort({ rest, stream, metaFor: (ref) => metaFor(ref, Date.now()) }))
+
   // ---- K 线 ----
   async function fetchBars(
     meta: OkxMeta,
@@ -342,7 +353,8 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
     query: Omit<TradesRequest, 'signal' | 'symbol'>,
     signal?: AbortSignal,
   ): Promise<Trade[]> {
-    const want = Math.min(query.limit, MAX_ROWS_PER_CALL)
+    // 说了从哪一刻起就一直翻到那一刻（或 limit），不在 MAX_ROWS_PER_CALL 停：停了会少一截又不说，足迹图曾经因此缺成交（#1786）。
+    const want = query.start === undefined ? Math.min(query.limit, MAX_ROWS_PER_CALL) : query.limit
     if (want <= 0) return []
     const found: Trade[] = []
     let page: OkxTrade[]
@@ -389,6 +401,43 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       ascending.push(trade)
     }
     return ascending.sort((a, b) => a.time - b.time).slice(-want)
+  }
+
+  /** 有起点的逐笔：存档里连续有的那一段从存档拿，更早的现取。末尾那一刻存档没有（没在录、正断着）就整段现取。 */
+  async function tradesBetween(
+    meta: OkxMeta,
+    query: Omit<TradesRequest, 'signal' | 'symbol'>,
+    now: number,
+    signal?: AbortSignal,
+  ): Promise<Trade[]> {
+    const { start, limit } = query
+    if (!options.trades || start === undefined) return fetchTrades(meta, query, signal)
+    const end = query.end ?? now
+    const coverage = await options.trades.coverage(meta.ref, start, end)
+    if (!coverage || coverage.from > end) return fetchTrades(meta, query, signal)
+    const later = await options.trades.trades(meta.ref, coverage.from, end)
+    // 读的时候发现有坏帧、已经丢掉了：按丢掉以后的覆盖重来。
+    const after = await options.trades.coverage(meta.ref, start, end)
+    if (!after || after.from > coverage.from) return tradesBetween(meta, query, now, signal)
+    if (coverage.from <= start || later.length >= limit) return later.slice(-limit)
+    const earlier = await fetchTrades(meta, { start, end: coverage.from - 1, limit: limit - later.length }, signal)
+    return [...earlier, ...later]
+  }
+
+  /** 只有存着逐笔才有的几个读法；until 是能看到哪一刻（实时是现在，回放是回放的那一刻）。 */
+  function recorded(until: () => number): Pick<ServedFeed, 'getTradeCoverage' | 'getTradeBars' | 'getVolumeAtPrice'> {
+    const { trades } = options
+    if (!trades) return {}
+    return {
+      getTradeCoverage: ({ symbol, start, end }) => trades.coverage(symbol, start, Math.min(end, until())),
+      getTradeBars: ({ symbol, ms, tickSize, start, end }) =>
+        trades.timeBars({ instrument: symbol, ms, tickSize, start, end: Math.min(end ?? Infinity, until()) }),
+      async getVolumeAtPrice({ symbol, start, end, group }) {
+        const rows = await trades.volumeAtPrice(symbol, start, Math.min(end, until()), group ?? 0)
+        if (!rows) throw new Error(`${symbol} 没有在存逐笔成交，到「设置 › 回放 › 逐笔成交存档」里加上它`)
+        return rows
+      },
+    }
   }
 
   /** 实时订阅的公共部分：连接状态上报，断开后重连上的补救。 */
@@ -481,8 +530,9 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
         }
       },
       async getTrades({ symbol, start, end, limit, signal }: TradesRequest) {
-        return fetchTrades(await metaFor(symbol, now()), { start, end, limit }, signal)
+        return tradesBetween(await metaFor(symbol, now()), { start, end, limit }, now(), signal)
       },
+      ...recorded(now),
       subscribeTrades({ symbol }, onTrades, onStatus) {
         let stopped = false
         const stops: (() => void)[] = []
@@ -490,36 +540,77 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
           try {
             const meta = await metaFor(symbol, now())
             if (stopped) return
-            // 去重：断线补上来的和实时推来的可能重叠；只留比已发出的更新的，或同一毫秒里没发过的。
+            // 去重：断线补上来的和实时推来的可能重叠。成交号一直往上走，只留比已发出的更新的；不能只比同一个号：
+            // 实时的一条可能并了几笔（tradeId 是最后一笔的号，count 是几笔），历史接口是一笔一条。
             let edge = 0
-            let edgeIds = new Set<string>()
-            const emit = (trades: readonly Trade[]) => {
-              const fresh = trades.filter(
-                (trade) => trade.time > edge || (trade.time === edge && !edgeIds.has(trade.id)),
-              )
+            let edgeId = 0
+            /** 一条成交；first 是它盖住的第一个号。 */
+            type Piece = { trade: Trade; first: number }
+            /** 已发的最后一毫秒里的几条。 */
+            let tail: Piece[] = []
+            /** 补的时候攒着的实时成交。 */
+            let held: Piece[] | null = null
+            /** 补的时候又断过、又连上了：手里这一次可能没取到后来断的那段，再取一次。 */
+            let again = false
+            /** 没发过的那部分：补来的只到一条合并成交盖住的前几笔、那一条后到的，减掉已经发了的几笔。 */
+            const unsent = ({ trade, first }: Piece): Piece[] => {
+              if (Number(trade.id) <= edgeId) return []
+              if (first > edgeId) return [{ trade, first }]
+              const sent = tail.reduce((sum, item) => sum + (item.first >= first ? item.trade.amount : 0), 0)
+              return [{ trade: { ...trade, amount: Number((trade.amount - sent).toPrecision(12)) }, first: edgeId + 1 }]
+            }
+            const emit = (pieces: readonly Piece[]) => {
+              const fresh = pieces.flatMap(unsent)
               if (fresh.length === 0) return
-              fresh.sort((a, b) => a.time - b.time)
-              for (const trade of fresh) {
-                if (trade.time > edge) {
-                  edge = trade.time
-                  edgeIds = new Set()
-                }
-                edgeIds.add(trade.id)
-              }
-              onTrades(fresh)
+              fresh.sort((a, b) => Number(a.trade.id) - Number(b.trade.id))
+              const last = fresh.at(-1)!.trade
+              edge = Math.max(edge, last.time)
+              edgeId = Number(last.id)
+              tail = [...tail, ...fresh].filter(({ trade }) => trade.time === last.time)
+              onTrades(fresh.map(({ trade }) => trade))
             }
             stops.push(
               stream.subscribe({ channel: 'trades', instId: meta.instId }, (push) => {
                 if (pushFailure(push, onStatus) || push.kind !== 'data') return
-                emit(push.data.flatMap((row) => toTrade(row as OkxTrade, meta) ?? []))
+                const batch = push.data.flatMap((row) => {
+                  const trade = toTrade(row as OkxTrade, meta)
+                  return trade ? { trade, first: Number(trade.id) - Number((row as OkxTrade).count || 1) + 1 } : []
+                })
+                if (held) held.push(...batch)
+                else emit(batch)
               }),
+              // 断线那一段：在存档的品种由存档补一次、各个订阅共用，这里照发实时；界面按覆盖情况等它补上再重画（trade-series.ts）。
+              // 没在存的现取一小段，期间到的实时成交先攒着：先发出去的话，补回来的都比它早，会被当成旧的丢掉。
               trackLink(onStatus, () => {
                 if (edge === 0) return
-                fetchTrades(meta, { start: edge, limit: BACKFILL_TRADES })
-                  .then((trades) => {
-                    if (!stopped) emit(trades)
-                  })
-                  .catch((error: unknown) => log('补逐笔失败', error))
+                if (held) {
+                  again = true
+                  return
+                }
+                held = []
+                void (async () => {
+                  // 一次最多取回最近一截：又断过要再取时，前一次取到的也留着，后一次可能已经够不着那么早的。
+                  const filled = new Map<string, Trade>()
+                  do {
+                    again = false
+                    try {
+                      if (!(await options.trades?.coverage(symbol, edge, now())))
+                        for (const trade of await fetchTrades(meta, { start: edge, limit: BACKFILL_TRADES }))
+                          filled.set(trade.id, trade)
+                    } catch (error) {
+                      log('补逐笔失败', error)
+                    }
+                  } while (again && !stopped)
+                  const waiting = held ?? []
+                  held = null
+                  if (stopped) return
+                  // 两边都有的用攒着的那一条：历史可能只取到它盖住的前几笔。
+                  const missed = [...filled.values()].filter(
+                    ({ id }) =>
+                      !waiting.some(({ trade, first }) => Number(id) >= first && Number(id) <= Number(trade.id)),
+                  )
+                  emit([...missed.map((trade) => ({ trade, first: Number(trade.id) })), ...waiting])
+                })()
               }),
             )
           } catch (error) {
@@ -569,6 +660,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
     refs: readonly string[],
     onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void,
     now: () => number,
+    onStatus?: ServedStatusListener,
   ): () => void {
     let stopped = false
     const stops: (() => void)[] = []
@@ -639,12 +731,18 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
         for (const meta of [...metas.values()].slice(0, MAX_LIVE_QUOTES)) {
           stops.push(
             stream.subscribe({ channel: 'tickers', instId: meta.instId }, (push) => {
+              if (metas.size === 1 && pushFailure(push, onStatus)) return
               if (push.kind === 'data') emit(meta, push.data as OkxTicker[], false)
             }),
           )
         }
+        // 行情连接断了要报：不报的话订阅者手里最后那个价会一直当现价。连上后交易所对每个频道先推一份现在的。
+        // 放在快照后面，断着的时候订阅的，那份快照也不能当现价。
+        stops.push(trackLink(onStatus, () => {}))
       } catch (error) {
-        if (!stopped) log('行情订阅失败', error)
+        if (stopped) return
+        log('行情订阅失败', error)
+        onStatus?.(false, errorText(error))
       }
     })()
     return () => {
@@ -669,7 +767,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       return {
         feed: withResample(feed(now), { native: () => NATIVE_FRAMES }),
         directory: () => directory(now()),
-        subscribeQuotes: (refs, onQuotes) => subscribeQuotes(refs, onQuotes, now),
+        subscribeQuotes: (refs, onQuotes, onStatus) => subscribeQuotes(refs, onQuotes, now, onStatus),
         query: createOkxDerivatives({ rest, store, metaFor: (ref) => metaFor(ref, now()), now }),
         ...(options.account ? { account: options.account.feed } : {}),
       }
@@ -679,10 +777,13 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
     replay(clock): ServedSource {
       const now = () => Date.now()
       return {
-        feed: withHistoryReplay(cachedHistory(withResample(feed(now), { native: () => NATIVE_FRAMES })), clock, {
-          finest: () => REPLAY_HISTORY[0].finest,
-          tradesFrom: () => ({ time: Date.now() - HISTORY_TRADES_WINDOW_MS, text: REPLAY_HISTORY[0].text }),
-        }),
+        feed: {
+          ...withHistoryReplay(cachedHistory(withResample(feed(now), { native: () => NATIVE_FRAMES })), clock, {
+            finest: () => REPLAY_HISTORY[0].finest,
+            tradesFrom: () => ({ time: Date.now() - HISTORY_TRADES_WINDOW_MS, text: REPLAY_HISTORY[0].text }),
+          }),
+          ...recorded(() => clock.now()),
+        },
         // 目录照实时的，24 小时行情是现在的、不是回放那一刻的，回放里不给。
         directory: async () => ({ instruments: (await loadCatalog(now())).instruments, quotes: new Map() }),
       }

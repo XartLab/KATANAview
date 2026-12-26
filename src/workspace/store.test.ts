@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../connections/connect/connection'
+import { newConnection, newPublicConnection, openSourceIds } from '../connections/connect/connection'
 import { watchlistSymbols } from '../panels/kit/symbol/watchlists'
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
@@ -268,14 +268,14 @@ describe('控制台状态', () => {
     expect(controller.openInJournal('acc-1')).toEqual({ ok: true })
     const journals = widgets().filter((widget) => widget.kind === 'journal')
     expect(journals).toHaveLength(1)
-    expect(journals[0].config.settings).toMatchObject({ page: 'journal', account: 'acc-1' })
+    expect(journals[0].config.settings).toMatchObject({ page: 'trips', account: 'acc-1' })
     // 再开一次：不新增面板，过滤改成新账户；别的过滤被清掉
     controller.panelAction(journals[0].id, { type: 'set', key: 'instrument', value: 'X' })
     controller.addWidget(workspaceId, 'p1', 'chart')
     expect(controller.openInJournal('acc-2')).toEqual({ ok: true })
     const after = widgets().filter((widget) => widget.kind === 'journal')
     expect(after).toHaveLength(1)
-    expect(after[0].config.settings).toMatchObject({ account: 'acc-2', page: 'journal' })
+    expect(after[0].config.settings).toMatchObject({ account: 'acc-2', page: 'trips' })
     expect(after[0].config.settings.instrument).toBeUndefined()
   })
 
@@ -834,11 +834,18 @@ describe('控制台状态', () => {
       return { controller, workspaceId, storage, ids, got }
     }
 
-    it('开了开关，同一工作区、同组、同类的面板收到；别的组、不联动、别种面板、发的人自己收不到', () => {
+    it('开了开关，同一工作区、同组的面板收到，不论哪种（图表和运行中心的时间带对着同一刻）；别的组、不联动、发的人自己收不到', () => {
       const { controller, workspaceId, ids, got } = linked()
       controller.setSync(workspaceId, 'crosshair', true)
       controller.link.publish(ids.a, crosshair)
-      expect(got).toEqual({ a: [], b: [crosshair], c: [crosshair], d: [], e: [], f: [] })
+      expect(got).toEqual({ a: [], b: [crosshair], c: [crosshair], d: [], e: [], f: [crosshair] })
+    })
+
+    it('可见时间范围只给同类面板', () => {
+      const { controller, workspaceId, ids, got } = linked()
+      controller.setSync(workspaceId, 'time', true)
+      controller.link.publish(ids.a, range)
+      expect(got.f).toEqual([])
     })
 
     it('开关关着不发也不收；十字线和时间各有各的开关', () => {
@@ -1177,6 +1184,33 @@ describe('控制台状态', () => {
     expect(openSourceIds(controller.store.state.prefs.connections)).toEqual(['service:sim'])
     controller.setConnection('service:sim', false)
     expect(openSourceIds(controller.store.state.prefs.connections)).toEqual([])
+  })
+
+  it('连接行情只打开公开行情那一条：断开的实盘账户、手动断开的标记、选中的账户都不动', () => {
+    const { controller } = setup()
+    const sent: string[] = []
+    const off = { on: false, manual: true }
+    const live = { ...newConnection({ id: 'c1', provider: 'okx', env: 'live' }), ...off }
+    controller.receiveConnections([{ ...newPublicConnection('okx')!, ...off }, live])
+    controller.setTradeAccount('paper-1')
+    controller.setConnectionSender((action) => sent.push(`${action.type}:${action.type === 'add' ? '' : action.id}`))
+    controller.setConnection('service:okx', true)
+    expect(sent).toEqual(['setOn:okx-public'])
+    expect(controller.store.state.prefs.connections.find((item) => item.id === 'c1')).toEqual(live)
+    expect(controller.store.state.prefs.tradeAccount).toBe('paper-1')
+
+    // 只存着账户、没有公开行情那一条：新建公开的，账户照样不碰
+    controller.receiveConnections([live])
+    controller.setConnection('service:okx', true)
+    expect(controller.store.state.prefs.connections).toEqual([
+      live,
+      expect.objectContaining({ id: 'okx-public', on: true }),
+    ])
+
+    // 只能靠密钥连的提供方：不建空壳
+    const count = controller.store.state.prefs.connections.length
+    controller.setConnection('service:alpaca', true)
+    expect(controller.store.state.prefs.connections).toHaveLength(count)
   })
 
   // #1688：连接列表在本机服务里；没连上服务时不改（不在浏览器里另存一份），改的动作交给发送口，浏览器存档里没有连接。

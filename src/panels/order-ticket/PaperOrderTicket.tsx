@@ -48,6 +48,8 @@ type Props = {
   instrument: string
   spec: { tickSize: string; qtyStep: string; minQty?: string; base: string; margin?: boolean }
   last: string | null
+  /** 没有现价的原因：等第一笔，或行情从什么时候断的。 */
+  noPrice: string | null
   book: TopOfBook | null
   blocked: string | null
   openMarket: 'crypto' | null
@@ -68,6 +70,7 @@ export function PaperOrderTicket({
   instrument,
   spec,
   last,
+  noPrice,
   book,
   blocked,
   openMarket,
@@ -124,10 +127,14 @@ export function PaperOrderTicket({
     (!trading.connected
       ? t`未连接本机服务，不能下单。`
       : !last || !(Number(last) > 0)
-        ? t`等待最新价`
+        ? (noPrice ?? t`等待最新价`)
         : available === null || (margin && !setting)
           ? t`等待账户资金和保证金设置`
           : null)
+  const lockedNow = useRef(locked)
+  useLayoutEffect(() => {
+    lockedNow.current = locked
+  }, [locked])
   const fees = { open: fee, close: fee + Number(account.paper?.stampRate ?? 0) }
   const chart = usePaperChart(ctx, account.id, instrument, last, !!blocked, labels, {
     currency: account.currency,
@@ -196,7 +203,9 @@ export function PaperOrderTicket({
     }
   }
   const send = async (request: OrderRequest) => {
-    if (!active.current || locked) return
+    if (!active.current) return
+    // 预检、确认框等着的时候行情断了：不凭旧价发出去
+    if (lockedNow.current) return fail(lockedNow.current)
     setBusy(true)
     try {
       const result = await execution.place(request)
@@ -388,7 +397,7 @@ export function PaperOrderTicket({
           pricePlaces={places}
           defaultQty={rememberedQty(instrument) ?? spec.minQty ?? step}
           busy={busy || !!pending}
-          locked={blocked ?? (trading.connected ? null : t`未连接本机服务，不能下单。`)}
+          locked={blocked ?? (trading.connected ? noPrice : t`未连接本机服务，不能下单。`)}
           onSubmit={(request, notional) => void submitAuction(request, notional)}
         />
       )}

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**A single analysis panel can always reload its data.** When a source never had the data, the freshness badge gives way to a reload button, and a narrow panel lists Reload data in its menu. Tool descriptions and several order, ledger and connection messages in Chinese now match the current wording.'
+time: 2026-12-26T15:00:00.0000000+08:00

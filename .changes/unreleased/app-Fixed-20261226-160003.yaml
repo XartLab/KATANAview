@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Typing on a chart works as in TradingView.** Digits open the interval box and all of them land in it, letters open symbol search, Enter confirms and Esc cancels. Fast typing no longer loses keys, and the highlighted search row no longer jumps to whatever is under a resting mouse pointer.'
+time: 2026-12-26T16:00:00.0000000+08:00

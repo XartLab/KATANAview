@@ -24,6 +24,10 @@ export {
   type Trade,
   type TradesRequest,
   type VolumeAtPriceRequest,
+  type RecordedBars,
+  type TradeBarsRequest,
+  type TradeCoverage,
+  type TradeCoverageRequest,
 } from './data/datafeed'
 export { attachBidAsk } from './data/attach-bid-ask'
 export { OrderBook } from './data/order-book'
@@ -72,6 +76,8 @@ export {
   DEFAULT_ORDER_FLOW,
   DEFAULT_TIME_FORMAT,
   DEFAULT_TPO,
+  BIG_ORDER,
+  ORDER_SIZE,
   PRICE_VOLUME,
   SPREAD,
   priceVolumeRows,

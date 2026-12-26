@@ -30,6 +30,25 @@ export function bandSides(bids: readonly DepthLevel[], asks: readonly DepthLevel
   return { bid, ask }
 }
 
+/**
+ * 实时整本实际够到离中间价多远，最多 BAND：交易所只给有限的档（OKX 400 档，BTC 永续只到千分之一上下）时，深度只是这么宽里的，
+ * 界面照实写，不写成 ±2.5%。缺一边是 0。
+ */
+export function bandReach(bids: ReadonlyMap<number, number>, asks: ReadonlyMap<number, number>): number {
+  let [best, worst, lowest, highest] = [-Infinity, Infinity, Infinity, -Infinity]
+  for (const price of bids.keys()) {
+    best = Math.max(best, price)
+    worst = Math.min(worst, price)
+  }
+  for (const price of asks.keys()) {
+    lowest = Math.min(lowest, price)
+    highest = Math.max(highest, price)
+  }
+  if (!Number.isFinite(best) || !Number.isFinite(lowest)) return 0
+  const mid = (best + lowest) / 2
+  return Math.min(BAND, (mid - worst) / mid, (highest - mid) / mid)
+}
+
 /** 实时整本（价格 → 量）换成档的列表。 */
 export const levelsOf = (side: ReadonlyMap<number, number>): DepthLevel[] =>
   [...side].map(([price, amount]) => ({ price, amount }))

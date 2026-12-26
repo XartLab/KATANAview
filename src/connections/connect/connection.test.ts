@@ -2,8 +2,12 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import {
+  connectionEnvName,
   connectionName,
   defaultAutoConnect,
+  isOkxPublic,
+  needsSecretsFor,
+  OKX_PUBLIC_ID,
   newConnection,
   openSourceIds,
   parseConnections,
@@ -82,6 +86,38 @@ describe('默认连接名：存标记，显示时再翻（#1506）', () => {
     await activateLocale('en')
     try {
       expect(connectionName(old)).toBe('OKX 模拟盘')
+    } finally {
+      await activateLocale('zh-CN')
+    }
+  })
+})
+
+describe('OKX 公开行情（不填密钥）', () => {
+  const pub = (): Connection => ({
+    ...newConnection({ id: OKX_PUBLIC_ID, provider: 'okx', env: 'live', autoConnect: true }),
+    on: true,
+  })
+
+  it('认固定的 id：它不要密钥，同样是 okx 的模拟盘、实盘照旧要', () => {
+    expect(isOkxPublic(pub())).toBe(true)
+    expect(needsSecretsFor(pub())).toBe(false)
+    expect(needsSecretsFor(okx())).toBe(true)
+    expect(isOkxPublic(okx())).toBe(false)
+  })
+
+  it('数据源还是 service:okx，开着就进开着的数据源', () => {
+    expect(sourceIdOf(pub())).toBe('service:okx')
+    expect(openSourceIds([pub()])).toEqual(['service:okx'])
+  })
+
+  it('名字和环境牌按当前语言写「公开行情」，不写成「实盘」', async () => {
+    expect(connectionName(pub())).toBe('OKX 公开行情')
+    expect(connectionEnvName('okx', 'live', OKX_PUBLIC_ID)).toBe('公开')
+    expect(connectionEnvName('okx', 'live', 'c9')).toBe('实盘')
+    await activateLocale('en')
+    try {
+      expect(connectionName(pub())).toBe('OKX public market data')
+      expect(connectionEnvName('okx', 'live', OKX_PUBLIC_ID)).toBe('Public')
     } finally {
       await activateLocale('zh-CN')
     }
