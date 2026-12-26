@@ -83,7 +83,7 @@ export function LiquidationAfter({
         ? dec(String(risk.percent)).times(risk.long ? -1 : 1)
         : null
     return (
-      <dd data-side={side} title={liquidationHint(risk)}>
+      <dd data-side={side} data-risk={risk.level} title={liquidationHint(risk)}>
         {risk.level === 'reached' ? distanceText(risk) : liquidationText(risk)}
         {away && <small> {away.abs().gt(999) ? '>999%' : formatSignedPercent(away)}</small>}
       </dd>

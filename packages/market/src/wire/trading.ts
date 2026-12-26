@@ -754,6 +754,8 @@ export type AccountMarginView = {
   unrealized: string | null
   missingPrice: string[]
   fundsKnown: boolean
+  /** 模拟盘买现货真能花的钱，跟下单时核资金同一个数：合约押着的、现货占着的、挂单冻结的都扣了；不是模拟盘是 null。 */
+  spotAvailable: string | null
   /** 逐份仓位的强平价与保证金：账户页、仓位簿、图上的仓位线都读这一份。 */
   positions: AccountPositionMargin[]
 }

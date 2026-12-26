@@ -5430,6 +5430,10 @@ button.kc-object-name:hover {
 .kc-ot-liq dd[data-side='sell'] {
   color: var(--pnl-down);
 }
+.kc-ot-liq dd[data-risk='reached'] {
+  color: var(--k-status-danger-foreground);
+  font-weight: 700;
+}
 .kc-ot-fees {
   margin: var(--space-1) 0 0;
   padding: 0 var(--space-4) var(--space-2);

@@ -34,6 +34,11 @@ msgstr "{0} · Follow trading account"
 msgid "{0} {1} 没能记进台账：{2}"
 msgstr "{0} {1} could not be recorded in the ledger: {2}"
 
+#. placeholder {0}: atRisk.reached
+#: src/panels/accounts/AccountPositionsTable.tsx
+msgid "{0} 个已到强平线"
+msgstr "{0} at liquidation"
+
 #. placeholder {0}: formatMonthDayMinute(from ?? 0)
 #: src/panels/accounts/fill-check.ts
 msgid "{0} 以后的成交还在读"

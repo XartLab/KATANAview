@@ -271,6 +271,12 @@ export function riskWord(level: LiquidationLevelName): string | null {
   return level === 'danger' ? t`极近强平` : level === 'warn' ? t`接近强平` : null
 }
 
+/** 合计行：几份已经到强平线、几份接近。 */
+export function riskTotals(levels: readonly LiquidationLevelName[]): { reached: number; near: number } {
+  const reached = levels.filter((level) => level === 'reached').length
+  return { reached, near: levels.filter((level) => level !== 'none').length - reached }
+}
+
 /** 占用保证金：金额、模式、杠杆。 */
 export function marginText(risk: PositionRisk): string {
   if (risk.why === 'spot') return t`不适用`

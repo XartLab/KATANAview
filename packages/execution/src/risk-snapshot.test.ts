@@ -70,7 +70,8 @@ describe('一份快照、一个价', () => {
     open(env, SPOT, 100)
     env.place(BTC, 'buy', '20', '90')
     expect(env.gateway.check(env.request(SPOT, 'buy', '5', '100'))).toMatchObject({ ok: true })
-    // 冻结的是 1,800 ÷ 20 = 90，再多就真的不够了
+    // 冻结的是 1,800 ÷ 20 = 90，再多就真的不够了；快照里写的能花多少，就是下单时核的那个数
+    expect(env.snapshot().spotAvailable).toBe('910')
     expect(env.gateway.check(env.request(SPOT, 'buy', '9.5', '100'))).toMatchObject({ ok: false })
   })
 

@@ -18,6 +18,7 @@ const view = (over: Partial<AccountMarginView> = {}): AccountMarginView => ({
   unrealized: '-150',
   missingPrice: [],
   fundsKnown: true,
+  spotAvailable: null,
   ...over,
 })
 const row = { balance: '10000', closedPnl: '-31413.4', openPnl: '-150' }

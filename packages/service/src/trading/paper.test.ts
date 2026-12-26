@@ -118,3 +118,74 @@ describe('下一次集合竞价（#3044）', () => {
     expect(paper.rules.limits!(STOCK, NOW)).toEqual({ up: 22, down: 18 })
   })
 })
+
+describe('永续的标记价（#3255）：强平按它算', () => {
+  const PERP = 'BTCUSDT-PERP.BINANCE'
+  const setupMark = (ref = PERP) => {
+    let quotes: ((batch: Map<string, Quote24h>) => void) | null = null
+    let link: (up: boolean) => void = () => {}
+    let trades: (batch: { id: string; time: number; price: number; amount: number; side: 'buy' }[]) => void = () => {}
+    const stopped: string[] = []
+    const scope = {
+      clock: { now: () => NOW, every: () => () => {} },
+      sources: { list: () => [{ id: 'binance', venues: ['BINANCE'] }] },
+      resolve: () => ({
+        subscribeQuotes: (_: string[], onBatch: typeof quotes, onStatus: typeof link) => {
+          quotes = onBatch
+          link = onStatus
+          return () => stopped.push('quotes')
+        },
+        feed: {
+          subscribeTrades: (_: unknown, onTrades: typeof trades) => {
+            trades = onTrades
+            return () => stopped.push('trades')
+          },
+        },
+      }),
+    } as unknown as ReplayScope
+    const paper = createPaper(scope, ['binance'], () => true)
+    const seen: [price: number, mark: number | undefined, kind: 'print' | 'reference'][] = []
+    const stop = paper.feed.tape(ref, (batch) =>
+      seen.push(
+        ...batch.map((raw) => [raw.price, raw.mark, raw.reference ? 'reference' : 'print'] as (typeof seen)[0]),
+      ),
+    )
+    return {
+      seen,
+      stop,
+      stopped,
+      asked: () => quotes !== null,
+      mark: (markPrice?: number) => quotes!(new Map([[ref, { last: 100, markPrice } as unknown as Quote24h]])),
+      link: (up: boolean) => link(up),
+      trade: (price: number) => trades([{ id: String(price), time: NOW, price, amount: 1, side: 'buy' }]),
+    }
+  }
+
+  it('标记价带在逐笔上；没有新成交时标记价动了也推，只当参考价、不撮合；断了退回没有标记价', () => {
+    const env = setupMark()
+    env.mark(99) // 一笔成交都没有：没有价可带，先记着
+    expect(env.seen).toEqual([])
+    env.trade(100)
+    env.mark(98)
+    env.mark(98) // 没变不推
+    env.mark(undefined) // 这一批没带标记价：沿用上一个
+    env.trade(101)
+    env.link(false)
+    env.trade(102)
+    expect(env.seen).toEqual([
+      [100, 99, 'print'],
+      [100, 98, 'reference'],
+      [101, 98, 'print'],
+      [101, undefined, 'reference'],
+      [102, undefined, 'print'],
+    ])
+    env.stop()
+    expect(env.stopped.sort()).toEqual(['quotes', 'trades'])
+  })
+
+  it('现货没有标记价：不订', () => {
+    const env = setupMark('BTCUSDT.BINANCE')
+    env.trade(100)
+    expect([env.asked(), env.seen]).toEqual([false, [[100, undefined, 'print']]])
+  })
+})

@@ -141,6 +141,12 @@ msgstr "Mid price"
 msgid "买入"
 msgstr "Buy"
 
+#. placeholder {0}: formatMoneyAmount(spot.capped, account.currency)
+#. placeholder {1}: account.currency
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "买入最多能花 {0} {1}：其余被合约保证金、浮亏、现货和挂单占着"
+msgstr "Buys can spend up to {0} {1}: the rest is held by futures margin, unrealized loss, spot holdings and open orders"
+
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "交易已锁定：先在顶栏解锁，再改保证金模式和杠杆。"
 msgstr "Trading is locked: unlock it in the top bar before changing the margin mode or leverage."

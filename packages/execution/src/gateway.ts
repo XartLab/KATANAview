@@ -355,6 +355,8 @@ export type AccountMarginView = Omit<AccountMarginOut, 'positions'> & {
   accountId: string
   currency: string
   fundsKnown: boolean
+  /** 模拟盘买现货真能花的钱，跟下单时核资金同一个数：合约押着的、现货占着的、挂单冻结的都扣了；不是模拟盘是 null。 */
+  spotAvailable: string | null
 }
 
 /** 下单前的预估：在账户副本上把这张单真撮合一遍（marginEstimate），after 就是那之后的快照，跟真下单以后读到的是同一种东西。 */
@@ -5388,6 +5390,7 @@ export function createGateway(deps: GatewayDeps) {
       accountId,
       currency: account.currency,
       fundsKnown: fundsKnown(account),
+      spotAvailable: account.paper && fundsKnown(account) ? canon(D.max(paperAvailable(account), ZERO)) : null,
     }
   }
 

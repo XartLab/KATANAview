@@ -26,6 +26,7 @@ import {
   marginText,
   ratioHint,
   ratioText,
+  riskTotals,
 } from '../ledger-tables/position-risk'
 import { useWidthOf } from '../kit/use-width-of'
 import type { AccountPosition } from './account-data'
@@ -222,8 +223,8 @@ export function AccountPositionsTable({
     },
   ]
   const totals = positionTotals(positions, 0)
-  // 有几份快到强平线：按服务给的等级数，不用 KatanaUI 拿最新价另算的那个
-  const atRisk = positions.filter((row) => row.risk.level !== 'none').length
+  // 有几份快到强平线：按服务给的等级数，已经到线的单独说，不用 KatanaUI 拿最新价另算的那个
+  const atRisk = riskTotals(positions.map((row) => row.risk.level))
   // 窄栏放不下一行：一份仓位一张卡，强平价和距离不收进「更多列」里
   if (width !== null && width < CARD_WIDTH)
     return (
@@ -284,9 +285,14 @@ export function AccountPositionsTable({
               <span>
                 {labels.totals.margin} <span data-slot="positions-total-margin">{amount(totals.margin)}</span>
               </span>
-              {atRisk > 0 && (
+              {atRisk.reached > 0 && (
+                <span className="kc-liq" data-risk="reached" data-slot="positions-reached">
+                  {t`${atRisk.reached} 个已到强平线`}
+                </span>
+              )}
+              {atRisk.near > 0 && (
                 <span className="k-pos-foot-risk" data-slot="positions-at-risk">
-                  {labels.totals.atRisk(atRisk)}
+                  {labels.totals.atRisk(atRisk.near)}
                 </span>
               )}
             </div>

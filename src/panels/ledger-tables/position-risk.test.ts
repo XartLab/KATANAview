@@ -12,6 +12,7 @@ import {
   nearestRisk,
   positionRisk,
   ratioText,
+  riskTotals,
   riskWord,
 } from './position-risk'
 
@@ -152,5 +153,10 @@ describe('仓位的强平价、距离、保证金写成什么字', () => {
     const never = of({}, { liquidationPrice: null, liquidationReason: 'never', distancePercent: null })
     expect(nearestRisk([never, far, near, null])).toBe(near)
     expect(nearestRisk([null])).toBeNull()
+  })
+
+  it('合计行：已经到强平线的单独数，不混在「接近强平」里', () => {
+    expect(riskTotals(['none', 'warn', 'danger', 'reached'])).toEqual({ reached: 1, near: 2 })
+    expect(riskTotals(['none'])).toEqual({ reached: 0, near: 0 })
   })
 })

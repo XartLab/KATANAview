@@ -5,13 +5,7 @@ import { createLedger, createMemoryPort, type BookInput, type LedgerAction } fro
 import { BTC_PERP, ETH_PERP, T0, trade, why } from '@katanaview/ledger/testing'
 import { readFills } from '../ledger-tables/book-sellable'
 import { readAccounts, readLiveOrders, readPositions, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
-import {
-  accountDetails,
-  accountFills,
-  mergeFills,
-  mergedFillCount,
-  selectedAccount,
-} from './account-data'
+import { accountDetails, accountFills, mergeFills, mergedFillCount, selectedAccount } from './account-data'
 import { marginAccountId } from '../ledger-tables/position-risk'
 import { cancelCurrentOrder } from './cancel-order'
 import { checkPosition, manageable } from './position-action'

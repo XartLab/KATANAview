@@ -37,7 +37,7 @@ import { OrderEditCard } from './OrderEditCard'
 import { FeeTiers, LiquidationAfter } from './LiquidationAfter'
 import { paperRequest } from './paper-draft'
 import { paperTicketLabels } from './paper-ticket-labels'
-import { paperMarginAvailable } from './ticket-actions'
+import { paperMarginAvailable, paperSpotFunds } from './ticket-actions'
 import { useMarginSetting } from './use-margin-read'
 import { usePaperChart } from './use-paper-chart'
 
@@ -88,11 +88,15 @@ export function PaperOrderTicket({
   useSelector(execution.store, (s) => s.version)
   useSelector(execution.store, (s) => s.quoteVersion)
   const summaries = useLedgerRead(readSummaries)
-  const margin = spec.margin && account.paper?.market === 'crypto'
+  const crypto = account.paper?.market === 'crypto'
+  const margin = spec.margin && crypto
   const { setting } = useMarginSetting(execution, account.id, instrument, !!margin && trading.connected && !blocked)
-  const snapshot = useMarginAccount(execution, margin && trading.connected && !blocked ? account.id : null)
+  const snapshot = useMarginAccount(execution, crypto && trading.connected && !blocked ? account.id : null)
   const liveOrders = useLedgerRead(readLiveOrders)
-  const available = margin ? paperMarginAvailable(account, snapshot) : (summaries.get(account.id)?.balance ?? null)
+  const balance = summaries.get(account.id)?.balance ?? null
+  const held = execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero())
+  const spot = crypto && !margin ? paperSpotFunds(balance, snapshot?.spotAvailable ?? null, !!held) : null
+  const available = margin ? paperMarginAvailable(account, snapshot) : spot ? spot.available : balance
   // A 股模拟盘：成交时机（#3044）。即时是 KatanaUI 的票据；次日开盘、今日收盘是集合竞价单（AuctionTicket）
   const [timing, setTiming] = useState<Timing>('now')
   // 按哪天几点成交要跟着时钟走：越过 9:30、15:00 那一刻几秒内换成下一次（规则表算，同服务撮合用的 nextAuction）
@@ -116,7 +120,6 @@ export function PaperOrderTicket({
         (ref) => (ref === instrument ? last : null),
       )
     : null
-  const held = execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero())
   const step = Number(spec.qtyStep) > 0 ? spec.qtyStep : (appQtyStep(instrument) ?? '0')
   const kind = margin ? 'linear' : 'spot'
   // 票据的两格（开、平）都按吃单费率算，不少算；挂单收多少写在下面的费率行
@@ -407,6 +410,11 @@ export function PaperOrderTicket({
       <div ref={chart.root} hidden={!!chart.edit || auctionTif !== null}>
         {trading.connected && trading.locked && (
           <p className="kc-ot-locked">{t`交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。`}</p>
+        )}
+        {spot?.capped && (
+          <p className="kc-ot-fees" data-slot="ticket-spot-available">
+            {t`买入最多能花 ${formatMoneyAmount(spot.capped, account.currency)} ${account.currency}：其余被合约保证金、浮亏、现货和挂单占着`}
+          </p>
         )}
         {/* 本机模拟盘的规格和台账都以基础币 / 股记量，目录已折入合约乘数。 */}
         {margin && !setting && !blocked ? (
