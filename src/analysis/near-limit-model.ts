@@ -3,7 +3,7 @@ import { NEAR_BURST, NEAR_WINDOW, readNearTrail } from '@katanaview/market/cn-ne
 import { flagsOf } from '@katanaview/market/rules'
 import type { TableRow } from './table-rows'
 
-// 「快要封板的票」（#2453、#3124）的算法：某一分钟谁离涨停在门槛以内、今天到过这么近的后来碰没碰到板。只算，不画。
+// 「临近涨停」（#2453、#3124）的算法：某一分钟谁离涨停在门槛以内、今天到过这么近的后来碰没碰到板。只算，不画。
 
 export { NEAR_WINDOW }
 /** 门槛能拖的范围与一格（%）。 */

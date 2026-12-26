@@ -68,6 +68,12 @@ describe('停下以后还留着什么', () => {
     expect(out).not.toContain('没有任何保护')
   })
 
+  it('模拟撮合：停掉引擎仓位会保留，不写成清掉（k-atana#3853）', () => {
+    const out = html(<StopLeftovers snapshot={stopped} current instanceId="a" />)
+    expect(out).toContain('仓位会保留')
+    expect(out).not.toContain('清掉')
+  })
+
   it('没有止损就写没有，不写成有保护单', () => {
     const bare = snapshot({ positions: [position('a')] })
     for (const out of [

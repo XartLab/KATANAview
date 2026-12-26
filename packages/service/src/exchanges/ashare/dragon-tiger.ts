@@ -344,6 +344,7 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
     // 一只票的席位都没取到：整张表没有可看的，把原因抛出去（多半是上游整体不通），不回一张空表。
     if (lost.length > 0 && seats.size === 0) {
       const error = new UpstreamError(`东方财富龙虎榜席位一只都没取到（${lost.length} 只）`, 'error')
+      for (const [day, failure] of seatFailures) if (now() >= failure.until) seatFailures.delete(day)
       seatFailures.set(date, { error, until: now() + SEATS_REST })
       throw error
     }
