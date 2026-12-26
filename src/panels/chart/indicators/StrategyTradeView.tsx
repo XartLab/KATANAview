@@ -15,10 +15,14 @@ import {
   tradesUntil,
 } from './strategy-overlay'
 
-/** 图走到哪一刻：回放时是最后一根的开盘时刻和现价，平时是 null。回测的区间比回放的进度长，后面的成交要等走到了才画。 */
+/** 图走到哪一刻：回放时是最后一根的开盘时刻、现价和高低，平时是 null。回测的区间比回放的进度长，后面的成交要等走到了才画。 */
 function useChartEdge(api: ChartApi | null, layers: readonly Layer[], replay: boolean) {
   const last = () => (replay ? api?.mainSeries().bars().at(-1) : undefined)
-  const [readTime, readPrice] = [() => last()?.time ?? 0, () => last()?.close ?? 0]
+  // 逐项读成数：快照每次都是新对象会一直重画。
+  const readTime = () => last()?.time ?? 0
+  const readPrice = () => last()?.close ?? 0
+  const readHigh = () => last()?.high ?? 0
+  const readLow = () => last()?.low ?? 0
   const scripts = useMemo(
     () =>
       replay
@@ -32,7 +36,9 @@ function useChartEdge(api: ChartApi | null, layers: readonly Layer[], replay: bo
   const subscribe = useCallback((listener: () => void) => subscribeScripts(scripts, listener), [scripts])
   const time = useSyncExternalStore(subscribe, readTime, readTime)
   const price = useSyncExternalStore(subscribe, readPrice, readPrice)
-  return useMemo(() => (replay ? { time, price } : null), [replay, time, price])
+  const high = useSyncExternalStore(subscribe, readHigh, readHigh)
+  const low = useSyncExternalStore(subscribe, readLow, readLow)
+  return useMemo(() => (replay ? { time, price, high, low } : null), [replay, time, price, high, low])
 }
 
 export function StrategyTradeView({ api, ctx, replay }: { api: ChartApi | null; ctx: PanelContext; replay: boolean }) {
@@ -51,11 +57,11 @@ export function StrategyTradeView({ api, ctx, replay }: { api: ChartApi | null; 
 
   useEffect(() => {
     if (!api || run?.status.kind !== 'done' || !trades || view === 'markers') return
+    const shown = tradesUntil(run.status.result, run.times, edge)
     if (view === 'intervals') {
-      const shown = tradesUntil(run.status.result, run.times, edge)
       return drawHoldingStrip(api, shown, selected, (index) => focusChartTrade(workspaceId, run, trades[index]))
     }
-    const links = strategyTradeLinks(trades, selected, view === 'links' ? 'links' : 'price', until)
+    const links = strategyTradeLinks(shown, selected, view === 'links' ? 'links' : 'price', until)
     if (!links.length) return
     setChartTradeLinks(api, 'strategy', links)
     return () => setChartTradeLinks(api, 'strategy', [])

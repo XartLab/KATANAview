@@ -39,6 +39,11 @@ it('选中一笔成交以后改成本：重算期间面板看到的是「在重�
   publishStrategyRun({ ...run, configKey: 'fee-1' })
   expect(reviewed().updating).toBeUndefined()
   expect(reviewed().configKey).toBe('fee-1')
+  // 重算期间选中一笔、成本又改回来：算完看到的是新的那份，不卡在选中时的「在重算」。
+  startStrategyRun({ ...run, configKey: 'fee-2' })
+  focusChartTrade('w', reviewed(), { id: 0 } as BacktestTrade)
+  publishStrategyRun({ ...run, configKey: 'fee-1' })
+  expect(reviewed().updating).toBeUndefined()
   clearTradeFocus('w', 'focus-chart')
   pruneStrategyRuns('focus-chart', 'script', new Set())
 })

@@ -63,6 +63,7 @@ export function useReviewedRuns(workspaceId: string) {
       chosen.symbol === run.symbol &&
       run.status.kind === 'done' &&
       !run.updating &&
+      !chosen.report.updating &&
       chosen.report.title === run.title &&
       chosen.report.initialCapital === run.initialCapital
       ? chosen.report

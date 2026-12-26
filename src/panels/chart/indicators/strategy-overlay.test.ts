@@ -233,13 +233,37 @@ describe('回放时图只走到一半', () => {
         ],
       },
     }
-    const at = (time: number, price: number) => tradesUntil(done, [1, 2, 3, 4], { time, price })
+    const bar = (time: number, price: number, low = price, high = price) => ({ time, price, low, high })
+    const at = (time: number, price: number) => tradesUntil(done, [1, 2, 3, 4], bar(time, price))
     // 2 × (103 − 100) − 进场手续费 0.2 − 走到这时付过的资金费 0.1。
     expect(at(2, 103)[0]).toMatchObject({ open: true, exitTime: null, exitPrice: null, exitBar: null })
     expect(at(2, 103)[0]!.pnl).toBeCloseTo(5.7)
     expect(at(4, 120)).toEqual([long])
-    const short = tradesUntil({ ...done, trades: [{ ...long, side: 'short' }] }, [1, 2, 3, 4], { time: 2, price: 103 })
+    const short = tradesUntil({ ...done, trades: [{ ...long, side: 'short' }] }, [1, 2, 3, 4], bar(2, 103))
     expect(short[0]!.pnl).toBeCloseTo(-6.3)
+    // 最后一根还在走：止损价没碰到之前不算平了；按收盘平的等这根走完。
+    const stopped = (exitReason: 'stop-loss' | 'max-hold' | 'signal') => ({
+      ...done,
+      trades: [{ ...long, exitPrice: 95, exitReason, exitTrigger: exitReason === 'stop-loss' ? 95 : null }],
+    })
+    const open = (reason: Parameters<typeof stopped>[0], low: number, time = 4) =>
+      tradesUntil(stopped(reason), [1, 2, 3, 4, 5], bar(time, 100, low, 100))[0]!.open
+    expect(open('stop-loss', 100)).toBe(true)
+    expect(open('stop-loss', 94)).toBe(false)
+    expect(open('max-hold', 94)).toBe(true)
+    expect(open('max-hold', 100, 5)).toBe(false)
+    expect(open('signal', 100)).toBe(false)
+    // 后面才加的仓不算进来：数量、均价都是当时的。
+    const added = {
+      ...done,
+      trades: [{ ...long, quantity: 12, entryPrice: 101.67 }],
+      fills: [
+        { ...done.fills[0]!, qty: 10, commission: 0 },
+        { ...done.fills[0]!, qty: 2, price: 110, time: 3 },
+      ],
+      funding: undefined,
+    }
+    expect(tradesUntil(added, [1, 2, 3, 4], bar(1, 100))[0]).toMatchObject({ quantity: 10, entryPrice: 100, pnl: 0 })
     // 平时不在回放，原样给。
     expect(tradesUntil(done, [1, 2, 3, 4], null)).toBe(done.trades)
   })

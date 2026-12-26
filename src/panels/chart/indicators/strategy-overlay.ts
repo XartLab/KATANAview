@@ -156,26 +156,68 @@ export function strategyTradeSelection(
   return { ...current, selected: index < 0 ? null : index }
 }
 
+/** 回放走到的最后一根：开盘时刻，和走到这时的现价、最高、最低。 */
+export type ReplayEdge = { time: number; price: number; high: number; low: number }
+
+/** 这笔到这时平了没有。最后一根可能还在走：盘中的止损止盈看价格碰到没有，按收盘平的等这根走完。 */
+function exited({ side, exitTime, exitPrice, exitReason, exitTrigger }: BacktestTrade, edge: ReplayEdge): boolean {
+  if (exitTime === null || exitPrice === null || exitTime > edge.time) return false
+  // 按信号平的在开盘成交，这根一开就平了。
+  if (exitTime < edge.time || exitReason === 'signal') return true
+  if (exitReason === 'max-hold' || exitReason === 'ruined') return false
+  if (exitReason && exitTrigger != null)
+    return (exitReason === 'stop-loss') === (side === 'long') ? edge.low <= exitTrigger : edge.high >= exitTrigger
+  // Pine 不写原因。
+  return edge.low <= exitPrice && exitPrice <= edge.high
+}
+
 /**
- * 走到 edge 这一刻（最后一根的开盘时刻和现价）时每笔交易的样子：还没平的没有平仓价，盈亏是当时的浮动盈亏，
+ * 走到 edge 这一刻时每笔交易的样子：还没平的没有平仓价，数量、均价按这时已有的成交，盈亏是当时的浮动盈亏，
  * 已经付的手续费和资金费算在里面。序号跟原来的一样；edge 是 null 就是不在回放，原样给。
  */
 export function tradesUntil(
   { trades, fills, funding }: BacktestResult,
   times: readonly number[],
-  edge: { time: number; price: number } | null,
+  edge: ReplayEdge | null,
 ): readonly BacktestTrade[] {
   if (!edge) return trades
-  const paid = new Map<number, number>()
-  const add = (index: number, amount: number) => paid.set(index, (paid.get(index) ?? 0) + amount)
-  for (const fill of fills) if (fill.time <= edge.time) add(fill.trade, -fill.commission)
+  const legs = new Map<number, { bought: number; cost: number; sold: number; got: number; paid: number }>()
+  const leg = (index: number) => {
+    const found = legs.get(index) ?? { bought: 0, cost: 0, sold: 0, got: 0, paid: 0 }
+    legs.set(index, found)
+    return found
+  }
+  for (const { time, trade, role, qty, price, commission } of fills) {
+    // 平仓那根还没走到平仓价，那笔成交也不算。
+    if (time > edge.time || (role === 'exit' && time === trades[trade]?.exitTime && !exited(trades[trade], edge)))
+      continue
+    const sum = leg(trade)
+    sum.paid += commission
+    if (role === 'entry') {
+      sum.bought += qty
+      sum.cost += qty * price
+    } else {
+      sum.sold += qty
+      sum.got += qty * price
+    }
+  }
   if (funding?.kind === 'ok')
-    for (const { bar, trade, amount } of funding.charges) if (times[bar]! <= edge.time) add(trade, amount)
+    for (const { bar, trade, amount } of funding.charges) if (times[bar]! <= edge.time) leg(trade).paid -= amount
   return trades.map((trade, index) => {
-    if (trade.exitTime !== null && trade.exitTime <= edge.time) return trade
-    const move = (trade.side === 'long' ? 1 : -1) * (edge.price - trade.entryPrice) * trade.quantity
-    const pnl = move + (paid.get(index) ?? 0)
-    return { ...trade, open: true, exitBar: null, exitTime: null, exitPrice: null, exitSignal: null, pnl }
+    // 还没开的画的时候会跳过。
+    if (trade.entryTime > edge.time || exited(trade, edge)) return trade
+    const { bought, cost, sold, got, paid } = leg(index)
+    const pnl = (trade.side === 'long' ? 1 : -1) * (got + (bought - sold) * edge.price - cost) - paid
+    return {
+      ...trade,
+      open: true,
+      exitBar: null,
+      exitTime: null,
+      exitPrice: null,
+      exitSignal: null,
+      ...(bought > 0 ? { quantity: bought, entryPrice: cost / bought } : {}),
+      pnl,
+    }
   })
 }
 
