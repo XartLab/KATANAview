@@ -53,13 +53,19 @@ const TITLES: Record<string, string> = {
   'instance.riskPaused': '实例回撤到线，已被暂停',
   'instance.unsynced': '实例仓位未同步',
   'instance.state': '实例状态变了',
-  'alert.price': '价格告警',
+  'alert.price': '提醒触发',
+  'alert.missed': '错过的提醒',
+  'alert.unwatched': '提醒没在监控',
+  'alert.watching': '提醒恢复监控',
   'alert.health': '监控告警',
   'estop.done': '急停已执行',
   'channel.failed': '通知渠道发送失败',
   'task.report': '任务报告',
 }
 export const eventTitle = (code: string) => TITLES[code] ?? code
+
+/** 只说一次的：断了多久都不再升级，好了另有一条。 */
+const ONCE = new Set(['alert.unwatched', 'alert.watching'])
 
 const TIER_LABEL = { action: '需要处理', notice: '请知悉', record: '记录' } as const
 
@@ -210,7 +216,7 @@ export function createRouter(options: RouterOptions): Router {
     deliver(group.events, false, group.route)
     const at = options.now()
     for (const event of group.events)
-      if (event.key) watching.set(event.key, { event, notifiedAt: at, escalated: false })
+      if (event.key && !ONCE.has(event.code)) watching.set(event.key, { event, notifiedAt: at, escalated: false })
   }
 
   const record = (delivery: Delivery) => {

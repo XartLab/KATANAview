@@ -32,7 +32,8 @@ export type ServedFeed = Pick<
 > & {
   subscribeBars(
     request: BarsSubscription,
-    onBar: (bar: Bar) => void,
+    /** backfill：不是刚推来的，是断线重连后补的、订阅时给的现成的一根。按 K 线判提醒的不把它当成现在的一笔。 */
+    onBar: (bar: Bar, backfill?: boolean) => void,
     onStatus?: ServedStatusListener,
     onResetCacheNeeded?: () => void,
   ): () => void

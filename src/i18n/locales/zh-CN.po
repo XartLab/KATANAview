@@ -92,6 +92,7 @@ msgstr "、"
 
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/connections/sources/custom-source-state.ts
+#: src/shell/alerts/alert-notify.ts
 #: src/shell/connections/CustomVenues.tsx
 #: src/shell/connections/sources-transfer-texts.ts
 #: src/shell/connections/SourcesImport.tsx
@@ -558,6 +559,12 @@ msgstr "{0} 没取到"
 msgid "{0} 没有读数"
 msgstr "{0} 没有读数"
 
+#. placeholder {0}: frameTag(offer.interval)
+#: src/shell/alerts/WatchFields.tsx
+msgctxt "tooltip"
+msgid "{0} 没走完也算，可能又变回去；断线期间不补"
+msgstr "{0} 没走完也算，可能又变回去；断线期间不补"
+
 #. placeholder {0}: testedAt()
 #. placeholder {1}: probe.rows
 #: src/shell/connections/ConnectionList.tsx
@@ -653,6 +660,12 @@ msgstr "{0} 还没有封住的票"
 #: src/shell/connections/ImportPreview.tsx
 msgid "{0} 还没被用"
 msgstr "{0} 还没被用"
+
+#. placeholder {0}: frameTag(offer.interval)
+#: src/shell/alerts/WatchFields.tsx
+msgctxt "tooltip"
+msgid "{0} 这根走完才算"
+msgstr "{0} 这根走完才算"
 
 #. placeholder {0}: row.tier - 1
 #. placeholder {1}: row.tier
@@ -1725,6 +1738,11 @@ msgstr "{name}要是不小于 1 的整数"
 msgid "execution.risk.notDecimal"
 msgstr "{name}要是十进制数"
 
+#. placeholder {0}: missed.length
+#: src/shell/alerts/alert-notify.ts
+msgid "{names} 等 {0} 条"
+msgstr "{names} 等 {0} 条"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/custom/sources.ts
 msgid "service.custom.polling"
@@ -2040,10 +2058,6 @@ msgstr "{text}。这张订单会加仓，只能撤掉"
 #: src/shell/alerts/alert-notify.ts
 msgid "{time} 成交 {last}"
 msgstr "{time} 成交 {last}"
-
-#: src/shell/alerts/alert-notify.ts
-msgid "{time} 成交 {last} · {note}"
-msgstr "{time} 成交 {last} · {note}"
 
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "{title} 的来源"
@@ -5149,6 +5163,10 @@ msgstr "一个交易日一行：涨跌家数、涨停跌停、炸板率、连板
 msgid "一个席位一行，把它这一天在各只上榜票上的买卖加起来，按净额的绝对值从大到小。机构专用席位上游不分具体机构，所有机构合成一行；北向按沪股通、深股通专用席位各一行。同一只票几条上榜原因只算一条。口径与取数同「龙虎榜」。"
 msgstr "一个席位一行，把它这一天在各只上榜票上的买卖加起来，按净额的绝对值从大到小。机构专用席位上游不分具体机构，所有机构合成一行；北向按沪股通、深股通专用席位各一行。同一只票几条上榜原因只算一条。口径与取数同「龙虎榜」。"
 
+#: src/shell/alerts/WatchFields.tsx
+msgid "一个数"
+msgstr "一个数"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.tooManyMargins"
@@ -5239,6 +5257,10 @@ msgstr "一次最多导出 {MAX_SOURCES} 份"
 #: src/shell/connections/SourcesTransferPane.tsx
 msgid "一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。"
 msgstr "一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。"
+
+#: src/shell/alerts/WatchFields.tsx
+msgid "一段区间"
+msgstr "一段区间"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
@@ -5438,10 +5460,12 @@ msgid "上次检测 {0}"
 msgstr "上次检测 {0}"
 
 #: src/shell/alerts/AlertDialog.tsx
+#: src/shell/alerts/WatchFields.tsx
 msgid "上沿"
 msgstr "上沿"
 
 #: src/shell/alerts/AlertDialog.tsx
+#: src/shell/alerts/WatchFields.tsx
 msgid "上沿要高过下沿"
 msgstr "上沿要高过下沿"
 
@@ -5626,6 +5650,7 @@ msgid "下次发布"
 msgstr "下次发布"
 
 #: src/shell/alerts/AlertDialog.tsx
+#: src/shell/alerts/WatchFields.tsx
 msgid "下沿"
 msgstr "下沿"
 
@@ -7022,8 +7047,8 @@ msgstr "价格提醒：{type}"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgctxt "tooltip"
-msgid "价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；由本机服务判断，页面关着也触发。"
-msgstr "价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；由本机服务判断，页面关着也触发。"
+msgid "价格提醒：价格穿过某价、进出通道、涨跌够了，或图上的指标、画线、策略信号到了条件时提醒；由本机服务判断，页面关着也触发。"
+msgstr "价格提醒：价格穿过某价、进出通道、涨跌够了，或图上的指标、画线、策略信号到了条件时提醒；由本机服务判断，页面关着也触发。"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
@@ -8880,6 +8905,7 @@ msgid "hotkey.chart.deleteDrawing.name"
 msgstr "删除选中的绘图"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/shell/alerts/WatchFields.tsx
 msgid "判断"
 msgstr "判断"
 
@@ -9187,6 +9213,7 @@ msgstr "匹配 {alias}"
 #: src/analysis/cycle-tools.ts
 #: src/analysis/digest-tools.ts
 #: src/analysis/history-tools.ts
+#: src/shell/alerts/WatchFields.tsx
 msgid "区间"
 msgstr "区间"
 
@@ -10848,6 +10875,11 @@ msgstr "图上已经不是那份回测"
 msgctxt "tooltip"
 msgid "图上提醒线的颜色，默认跟主题的琥珀色"
 msgstr "图上提醒线的颜色，默认跟主题的琥珀色"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/watch.ts
+msgid "alerts.watch.broken"
+msgstr "图上的指标或画线没读全，回到图上重新加"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -15669,6 +15701,7 @@ msgid "政策"
 msgstr "政策"
 
 #: src/analysis/adapters/AttributionChart.tsx
+#: src/shell/alerts/WatchFields.tsx
 msgid "数值"
 msgstr "数值"
 
@@ -17368,11 +17401,13 @@ msgid "条"
 msgstr "条"
 
 #: src/shell/alerts/AlertDialog.tsx
+#: src/shell/alerts/WatchFields.tsx
 msgid "条件"
 msgstr "条件"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
+#: packages/alerts/src/watch.ts
 msgid "alerts.rule.unknownCondition"
 msgstr "条件不认识"
 
@@ -19566,6 +19601,11 @@ msgstr "没生成：{0}"
 msgid "没生成：{0}，{1}"
 msgstr "没生成：{0}，{1}"
 
+#. placeholder {0}: missed.length
+#: src/shell/alerts/alert-notify.ts
+msgid "没看着的时候，{0} 条提醒发生过"
+msgstr "没看着的时候，{0} 条提醒发生过"
+
 #. placeholder {0}: result.message
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "没能执行：{0}"
@@ -20593,6 +20633,11 @@ msgstr "现价还没到"
 msgid "现在"
 msgstr "现在"
 
+#. placeholder {0}: watchNumber(last)
+#: src/shell/alerts/WatchFields.tsx
+msgid "现在 {0}"
+msgstr "现在 {0}"
+
 #: src/connections/connect/connection-view.ts
 msgid "现在不可用"
 msgstr "现在不可用"
@@ -21045,6 +21090,10 @@ msgstr "看哪一天"
 #: src/analysis/ashare-tools.ts
 msgid "看哪一类"
 msgstr "看哪一类"
+
+#: src/shell/alerts/WatchFields.tsx
+msgid "看哪条"
+msgstr "看哪条"
 
 #: src/shell/alerts/AlertToasts.tsx
 msgid "看图"
@@ -21732,6 +21781,11 @@ msgstr "累计"
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "线协议"
 msgstr "线协议"
+
+#: src/shell/alerts/WatchFields.tsx
+msgctxt "tooltip"
+msgid "线往左平移了 {waits} 根，要等后面 {waits} 根也走完"
+msgstr "线往左平移了 {waits} 根，要等后面 {waits} 根也走完"
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "练习"
@@ -22922,6 +22976,11 @@ msgstr "要在 instruments 里列出这个源提供的品种"
 msgid "要填 token"
 msgstr "要填 token"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/watch.ts
+msgid "alerts.watch.valueMissing"
+msgstr "要填一个数"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "level"
 msgid "要处理"
@@ -24044,6 +24103,10 @@ msgstr "跟市场（默认）：A 股看板红涨绿跌，其余绿涨红跌。�
 msgid "跟电脑一致"
 msgstr "跟电脑一致"
 
+#: src/shell/alerts/WatchFields.tsx
+msgid "跟谁比"
+msgstr "跟谁比"
+
 #: src/shell/connections/ConnectionForm.tsx
 msgid "跟踪列表最多 200 个字符。"
 msgstr "跟踪列表最多 200 个字符。"
@@ -25014,6 +25077,11 @@ msgstr "这个服务没有数据目录，装不了扩展（桌面版与网页版
 msgid "execution.paper.noVenue"
 msgstr "这个服务没有装模拟盘场所"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/watch.ts
+msgid "alerts.watch.mismatch"
+msgstr "这个条件配不上选的线"
+
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "这个板块没有成分"
 msgstr "这个板块没有成分"
@@ -25487,6 +25555,10 @@ msgstr "这条提醒已经删了"
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.relaxVoided"
 msgstr "这条放宽已经作废，重新设一次"
+
+#: src/shell/alerts/WatchFields.tsx
+msgid "这条线往左平移过，走着的这根还没有值"
+msgstr "这条线往左平移过，走着的这根还没有值"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
@@ -26161,6 +26233,7 @@ msgstr "通过"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
+#: packages/alerts/src/watch.ts
 msgid "alerts.rule.upperBelowLower"
 msgstr "通道的上沿要高过下沿"
 

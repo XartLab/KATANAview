@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { decodeAlerts, type AlertDraft, type PriceAlert } from '@katanaview/alerts'
+import { decodeAlerts, type AlertDraft, type PriceAlert, watchDraftOf } from '@katanaview/alerts'
 import {
   parseBackup,
   type Account,
@@ -132,7 +132,14 @@ function watchlistRow(item: unknown): IncomingRow {
 
 /** 同一个品种、同一个条件、同样的价位（通道的上沿、移动的窗口）算同一条告警。 */
 const alertKey = (alert: PriceAlert) =>
-  [alert.symbol, alert.condition, alert.price, alert.upper ?? '', alert.window ?? ''].join(' ')
+  [
+    alert.symbol,
+    alert.condition,
+    alert.price,
+    alert.upper ?? '',
+    alert.window ?? '',
+    ...(alert.watch ? [stableJson(watchDraftOf(alert.watch))] : []),
+  ].join(' ')
 
 export const alertDraft = (alert: PriceAlert): AlertDraft => ({
   symbol: alert.symbol,
@@ -143,6 +150,7 @@ export const alertDraft = (alert: PriceAlert): AlertDraft => ({
   repeat: alert.repeat,
   expiresAt: alert.expiresAt,
   note: alert.note,
+  ...(alert.watch ? { watch: watchDraftOf(alert.watch) } : {}),
 })
 
 export function alertEntry(alert: PriceAlert): Omit<ExistingEntry, 'ref'> {

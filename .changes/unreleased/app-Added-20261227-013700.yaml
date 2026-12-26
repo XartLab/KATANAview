@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Alerts on indicators, drawings and strategy signals.** Right-click an indicator line, a trend line or a strategy on the chart and choose Add alert. The local service checks it on bar close or intrabar, keeps watching with the page closed, follows later edits on the chart, and says so when it cannot watch"
+time: 2026-12-27T01:37:00+08:00

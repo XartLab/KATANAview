@@ -290,7 +290,7 @@ describe('withResample：历史', () => {
 
 /** 一个能手动推更新、手动控制补数什么时候回的底数据源。 */
 function scriptedBase(history: readonly Bar[]) {
-  const listeners = new Set<(bar: Bar) => void>()
+  const listeners = new Set<(bar: Bar, backfill?: boolean) => void>()
   const statuses = new Set<(live: boolean, message?: string) => void>()
   const requests: BarsRequest[] = []
   let hold: (() => void)[] | null = null
@@ -322,8 +322,8 @@ function scriptedBase(history: readonly Bar[]) {
   return {
     feed,
     requests,
-    emit: (bar: Bar) => {
-      for (const listener of listeners) listener(bar)
+    emit: (bar: Bar, backfill?: boolean) => {
+      for (const listener of listeners) listener(bar, backfill)
     },
     listeners: () => listeners.size,
     pause: () => (hold = []),
@@ -373,17 +373,21 @@ describe('withResample：实时', () => {
     const source = scriptedBase(rows)
     const wrapped = withResample(source.feed, { native: () => native })
     const pushed: Bar[] = []
+    const backfills: (boolean | undefined)[] = []
     const statuses: [boolean, Text | undefined][] = []
     const stop = wrapped.subscribeBars(
       { symbol: SIM1, interval },
-      (bar) => pushed.push(bar),
+      (bar, backfill) => {
+        pushed.push(bar)
+        backfills.push(backfill)
+      },
       (live, message) => statuses.push([live, message]),
     )
-    return { source, pushed, statuses, stop }
+    return { source, pushed, backfills, statuses, stop }
   }
 
   it('先订阅、再补桶里已收线的底柱；订阅期间到的更新先排队，补完按序放出', async () => {
-    const { source, pushed, stop } = run('M7', ['M1'], history)
+    const { source, pushed, backfills, stop } = run('M7', ['M1'], history)
     expect(source.listeners()).toBe(1)
     // 没有更新就不知道在哪个桶，也不取数。
     expect(source.requests).toHaveLength(0)
@@ -400,12 +404,13 @@ describe('withResample：实时', () => {
       limit: 7,
     })
     const next = base(minute(12, 23), 23)
-    source.emit(next)
+    source.emit(next, true)
     expect(pushed).toHaveLength(0)
 
     source.release()
     await flush()
-    // 12:22 是桶的第一根，之前没有收线的；排队的两条按序放出。
+    // 12:22 是桶的第一根，之前没有收线的；排队的两条按序放出，补来的还是标明补来的。
+    expect(backfills).toEqual([undefined, true])
     expect(pushed.map((bar) => bar.time)).toEqual([minute(12, 22), minute(12, 22)])
     expect(pushed[0]).toEqual(oracle(minute(12, 22), [live22]))
     expect(pushed[1]).toEqual(oracle(minute(12, 22), [live22, next]))

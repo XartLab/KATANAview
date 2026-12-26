@@ -92,6 +92,7 @@ msgstr ", "
 
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/connections/sources/custom-source-state.ts
+#: src/shell/alerts/alert-notify.ts
 #: src/shell/connections/CustomVenues.tsx
 #: src/shell/connections/sources-transfer-texts.ts
 #: src/shell/connections/SourcesImport.tsx
@@ -558,6 +559,12 @@ msgstr "{0}: no data"
 msgid "{0} 没有读数"
 msgstr "No reading on {0}"
 
+#. placeholder {0}: frameTag(offer.interval)
+#: src/shell/alerts/WatchFields.tsx
+msgctxt "tooltip"
+msgid "{0} 没走完也算，可能又变回去；断线期间不补"
+msgstr "{0} counts before it closes and may flip back. Disconnected time is not backfilled"
+
 #. placeholder {0}: testedAt()
 #. placeholder {1}: probe.rows
 #: src/shell/connections/ConnectionList.tsx
@@ -653,6 +660,12 @@ msgstr "Nothing sealed yet at {0}"
 #: src/shell/connections/ImportPreview.tsx
 msgid "{0} 还没被用"
 msgstr "{0} is not used yet"
+
+#. placeholder {0}: frameTag(offer.interval)
+#: src/shell/alerts/WatchFields.tsx
+msgctxt "tooltip"
+msgid "{0} 这根走完才算"
+msgstr "Checked once the {0} bar closes"
 
 #. placeholder {0}: row.tier - 1
 #. placeholder {1}: row.tier
@@ -1725,6 +1738,11 @@ msgstr "{name} must be an integer not less than 1"
 msgid "execution.risk.notDecimal"
 msgstr "{name} must be a decimal number"
 
+#. placeholder {0}: missed.length
+#: src/shell/alerts/alert-notify.ts
+msgid "{names} 等 {0} 条"
+msgstr "{names} and more, {0} in total"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/custom/sources.ts
 msgid "service.custom.polling"
@@ -2040,10 +2058,6 @@ msgstr "{text}. This order would increase the position; it can only be canceled"
 #: src/shell/alerts/alert-notify.ts
 msgid "{time} 成交 {last}"
 msgstr "{time} filled at {last}"
-
-#: src/shell/alerts/alert-notify.ts
-msgid "{time} 成交 {last} · {note}"
-msgstr "{time} filled at {last} · {note}"
 
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "{title} 的来源"
@@ -5149,6 +5163,10 @@ msgstr "One row per trading day: breadth, limit-ups and limit-downs, broken rate
 msgid "一个席位一行，把它这一天在各只上榜票上的买卖加起来，按净额的绝对值从大到小。机构专用席位上游不分具体机构，所有机构合成一行；北向按沪股通、深股通专用席位各一行。同一只票几条上榜原因只算一条。口径与取数同「龙虎榜」。"
 msgstr "One row per seat, adding up its buys and sells across the day's listed stocks, ordered by the absolute net. Upstream does not tell institutions apart, so all institutional seats form one row; northbound has one row each for the Shanghai and Shenzhen connect seats. A stock with several listing reasons counts once. Definitions and data source are the same as \"Dragon-tiger board\"."
 
+#: src/shell/alerts/WatchFields.tsx
+msgid "一个数"
+msgstr "A number"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.tooManyMargins"
@@ -5239,6 +5257,10 @@ msgstr "You can export at most {MAX_SOURCES} at a time"
 #: src/shell/connections/SourcesTransferPane.tsx
 msgid "一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。"
 msgstr "Export several configs as one ZIP, with tokens and credential-like parameters removed. Imports are previewed one by one and only create new sources; existing ones are never overwritten."
+
+#: src/shell/alerts/WatchFields.tsx
+msgid "一段区间"
+msgstr "A range"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
@@ -5438,10 +5460,12 @@ msgid "上次检测 {0}"
 msgstr "Last checked {0}"
 
 #: src/shell/alerts/AlertDialog.tsx
+#: src/shell/alerts/WatchFields.tsx
 msgid "上沿"
 msgstr "Upper"
 
 #: src/shell/alerts/AlertDialog.tsx
+#: src/shell/alerts/WatchFields.tsx
 msgid "上沿要高过下沿"
 msgstr "The upper edge must be above the lower edge"
 
@@ -5626,6 +5650,7 @@ msgid "下次发布"
 msgstr "Next release"
 
 #: src/shell/alerts/AlertDialog.tsx
+#: src/shell/alerts/WatchFields.tsx
 msgid "下沿"
 msgstr "Lower"
 
@@ -7022,8 +7047,8 @@ msgstr "Price alert: {type}"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgctxt "tooltip"
-msgid "价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；由本机服务判断，页面关着也触发。"
-msgstr "Price alerts: fire when the price crosses a level, enters or leaves a channel, or moves enough over a period. Judged by the local service, so they fire even when the page is closed."
+msgid "价格提醒：价格穿过某价、进出通道、涨跌够了，或图上的指标、画线、策略信号到了条件时提醒；由本机服务判断，页面关着也触发。"
+msgstr "Alerts when price crosses a level, enters or leaves a channel, moves far enough, or when an indicator, drawing or strategy signal on the chart meets its condition. The local service checks it, even with the page closed."
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
@@ -8880,6 +8905,7 @@ msgid "hotkey.chart.deleteDrawing.name"
 msgstr "Delete selected drawings"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/shell/alerts/WatchFields.tsx
 msgid "判断"
 msgstr "Verdict"
 
@@ -9187,6 +9213,7 @@ msgstr "Matches {alias}"
 #: src/analysis/cycle-tools.ts
 #: src/analysis/digest-tools.ts
 #: src/analysis/history-tools.ts
+#: src/shell/alerts/WatchFields.tsx
 msgid "区间"
 msgstr "Range"
 
@@ -10848,6 +10875,11 @@ msgstr "The chart no longer shows that backtest"
 msgctxt "tooltip"
 msgid "图上提醒线的颜色，默认跟主题的琥珀色"
 msgstr "Color of alert lines on the chart; defaults to the theme's amber"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/watch.ts
+msgid "alerts.watch.broken"
+msgstr "The indicator or drawing could not be read; add the alert again from the chart"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -15669,6 +15701,7 @@ msgid "政策"
 msgstr "Policy"
 
 #: src/analysis/adapters/AttributionChart.tsx
+#: src/shell/alerts/WatchFields.tsx
 msgid "数值"
 msgstr "Value"
 
@@ -17368,11 +17401,13 @@ msgid "条"
 msgstr "Toasts"
 
 #: src/shell/alerts/AlertDialog.tsx
+#: src/shell/alerts/WatchFields.tsx
 msgid "条件"
 msgstr "Filter"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
+#: packages/alerts/src/watch.ts
 msgid "alerts.rule.unknownCondition"
 msgstr "Unknown condition"
 
@@ -19566,6 +19601,11 @@ msgstr "Not created: {0}"
 msgid "没生成：{0}，{1}"
 msgstr "Not created: {0}, {1}"
 
+#. placeholder {0}: missed.length
+#: src/shell/alerts/alert-notify.ts
+msgid "没看着的时候，{0} 条提醒发生过"
+msgstr "{0} alerts happened while nothing was watching"
+
 #. placeholder {0}: result.message
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "没能执行：{0}"
@@ -20593,6 +20633,11 @@ msgstr "Last price not reached yet"
 msgid "现在"
 msgstr "Now"
 
+#. placeholder {0}: watchNumber(last)
+#: src/shell/alerts/WatchFields.tsx
+msgid "现在 {0}"
+msgstr "Now {0}"
+
 #: src/connections/connect/connection-view.ts
 msgid "现在不可用"
 msgstr "Unavailable right now"
@@ -21045,6 +21090,10 @@ msgstr "Day"
 #: src/analysis/ashare-tools.ts
 msgid "看哪一类"
 msgstr "Kind"
+
+#: src/shell/alerts/WatchFields.tsx
+msgid "看哪条"
+msgstr "Watch"
 
 #: src/shell/alerts/AlertToasts.tsx
 msgid "看图"
@@ -21732,6 +21781,11 @@ msgstr "Cumulative"
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "线协议"
 msgstr "Wire protocol"
+
+#: src/shell/alerts/WatchFields.tsx
+msgctxt "tooltip"
+msgid "线往左平移了 {waits} 根，要等后面 {waits} 根也走完"
+msgstr "The line is shifted {waits} bars left, so this waits for {waits} more bars to close"
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "练习"
@@ -22922,6 +22976,11 @@ msgstr ""
 msgid "要填 token"
 msgstr "needs a token"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/watch.ts
+msgid "alerts.watch.valueMissing"
+msgstr "Enter a number"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "level"
 msgid "要处理"
@@ -24044,6 +24103,10 @@ msgstr "Follow market (default): A-share boards use red for up and green for dow
 msgid "跟电脑一致"
 msgstr "Same as this computer"
 
+#: src/shell/alerts/WatchFields.tsx
+msgid "跟谁比"
+msgstr "Compare with"
+
 #: src/shell/connections/ConnectionForm.tsx
 msgid "跟踪列表最多 200 个字符。"
 msgstr "The followed list can be at most 200 characters."
@@ -25014,6 +25077,11 @@ msgstr "This service has no data directory, so extensions cannot be installed (t
 msgid "execution.paper.noVenue"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/watch.ts
+msgid "alerts.watch.mismatch"
+msgstr "This condition does not fit the chosen line"
+
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "这个板块没有成分"
 msgstr "This sector has no members"
@@ -25487,6 +25555,10 @@ msgstr "This alert has been removed"
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.relaxVoided"
 msgstr "This relaxation has been voided; set it again"
+
+#: src/shell/alerts/WatchFields.tsx
+msgid "这条线往左平移过，走着的这根还没有值"
+msgstr "This line is shifted left, so the bar still forming has no value yet"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
@@ -26161,6 +26233,7 @@ msgstr "Passed"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
+#: packages/alerts/src/watch.ts
 msgid "alerts.rule.upperBelowLower"
 msgstr "The channel upper bound must be higher than the lower bound"
 

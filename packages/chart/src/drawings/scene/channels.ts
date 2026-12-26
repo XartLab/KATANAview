@@ -9,6 +9,7 @@ import { dashFor, type Pt } from '../shared'
 import type { Coords } from '../coords'
 import type { Drawing, DrawingStyle, LevelDef } from '../types'
 import { PARALLEL_CHANNEL_LEVEL_DEFAULTS } from '../specs'
+import { channelEdge, channelOffset } from '../line-geometry'
 import { tvTextLayout } from '../kinds/tv-text'
 import type { Scene, SceneItem } from './types'
 import { channelLabelCutPoly, channelLabelItems, tvTextItems } from './text'
@@ -19,9 +20,8 @@ import { extendSeg, levelDash, levelFillOpacity, levelWidth } from './levels'
  *  copies on the second line, the two middle points; `dy` = the second
  *  line's vertical offset at p0. */
 export function parallelChannelAnchors(pts: Pt[]): { anchors: Pt[]; dy: number } {
-  const [a, b, c] = pts
-  const t = b.x - a.x === 0 ? 0 : (c.x - a.x) / (b.x - a.x)
-  const dy = c.y - (a.y + (b.y - a.y) * t)
+  const [a, b] = pts
+  const dy = channelOffset(pts)
   const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
   return {
     anchors: [a, b, { x: a.x, y: a.y + dy }, { x: b.x, y: b.y + dy }, { x: mid.x, y: mid.y + dy }, mid],
@@ -62,8 +62,7 @@ export function sceneParallelChannel(pts: Pt[], selected: boolean, s: DrawingSty
   const levels = (s.levels ?? PARALLEL_CHANNEL_LEVEL_DEFAULTS).filter((l) => l.visible)
   // TV extendLeft / extendRight: every line and band runs to the pane edges.
   const big = (w + h) * 2
-  const at = (coeff: number) =>
-    extendSeg({ x: a.x, y: a.y + dy * coeff }, { x: b.x, y: b.y + dy * coeff }, !!s.extendLeft, !!s.extendRight, big)
+  const at = (coeff: number) => extendSeg(...channelEdge(a, b, dy, coeff), !!s.extendLeft, !!s.extendRight, big)
   const fillO = levelFillOpacity(s)
   const fill = s.backgroundColor ?? s.color
   // TV: a Middle label cuts every channel line (no odd-line test here).
