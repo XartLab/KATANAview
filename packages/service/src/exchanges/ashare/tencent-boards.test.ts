@@ -205,6 +205,12 @@ describe('板块里有哪些票', () => {
     expect(asked.at(-1)!.searchParams.get('board_code')).toBe('pt01801125')
   })
 
+  it('名字末尾的级别记号不管（「白酒」就是「白酒Ⅱ」），跟题材条同一条规则', async () => {
+    const { boards, asked } = service(stocks(1))
+    expect((await boards.members('白酒', undefined)).rows).toHaveLength(1)
+    expect(asked.at(-1)!.searchParams.get('board_code')).toBe('pt01801125')
+  })
+
   it('缺一页就是失败，不拿前几页当全部', async () => {
     await expect(service(stocks(200), 450).boards.members('人形机器人', undefined)).rejects.toThrow(
       /缺了一页.*450.*200/,

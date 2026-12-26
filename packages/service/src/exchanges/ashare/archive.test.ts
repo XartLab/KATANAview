@@ -188,6 +188,30 @@ describe('存档', () => {
 })
 
 describe('定时存档', () => {
+  it('正式装配：存着的涨停池有重复行，每日任务自己重取覆盖', async () => {
+    const day = '2026-10-21'
+    folder = await mkdtemp(join(tmpdir(), 'ashare-archive-'))
+    const fake = await startFakeAshare({ now: () => EVENING })
+    const at = { now: () => EVENING, every: () => () => {} }
+    const open = (extra: { dataDir?: string; schedule?: ServiceClock }) =>
+      ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING, ...extra }).open(at)
+    try {
+      const good = await open({}).query!('cn.limitUp', { date: day }, signal)
+      expect(good.rows.length).toBeGreaterThan(1)
+      const archive = createArchive({ dataDir: folder, now: () => EVENING })
+      // 每日任务从最早的一天做起，请求之间真的隔着：别的都先存好，只剩这一份要取。
+      const keys = ['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp', 'cn.limitUpReasons', 'cn.dragonTiger']
+      for (const date of recentTradingDays('2026-10-22'))
+        for (const key of keys) await archive.write(date, key, table(key, date))
+      await archive.write(day, 'cn.limitUp', { ...good, rows: [good.rows[0], good.rows[0]] })
+      open({ dataDir: folder, schedule: at })
+      const symbols = async () => (await archive.read(day, 'cn.limitUp'))!.rows.map((row) => row.symbol)
+      await expect.poll(symbols, { timeout: 4_000 }).toEqual(good.rows.map((row) => row.symbol))
+    } finally {
+      await fake.close()
+    }
+  })
+
   it('最近 30 个自然日里的交易日：国庆长假不算', () => {
     const days = recentTradingDays('2026-10-22')
     expect(days[0]).toBe('2026-09-23')

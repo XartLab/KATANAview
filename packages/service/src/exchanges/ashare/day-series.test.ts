@@ -147,11 +147,25 @@ describe('日序列存档', () => {
     expect((await run.store.get(THU, 'cn.sentiment'))?.table.rows[0]!.emotionScore).toBe(55)
   })
 
-  it('板块排行缺了几个：不存成那天的，按失败记写明缺几个；30 分钟后取全了再存', async () => {
+  it('收盘后有人看了一眼没给全的板块排行、全市场快照：顺手存的这条路也不存', async () => {
+    const run = setup(`${THU}T15:06:00`)
+    run.state.partial = '3 of 5 pages'
+    await run.source.query!('cn.boards', { type: 'concept' }, signal)
+    await run.source.query!('cn.snapshot', {}, signal)
+    expect(await run.store.get(THU, 'cn.boards.concept')).toBeNull()
+    expect(await run.store.get(THU, 'cn.snapshot')).toBeNull()
+    run.state.partial = ''
+    await run.source.query!('cn.boards', { type: 'concept' }, signal)
+    await run.source.query!('cn.snapshot', {}, signal)
+    expect(await run.store.get(THU, 'cn.boards.concept')).not.toBeNull()
+    expect(await run.store.get(THU, 'cn.snapshot')).not.toBeNull()
+  })
+
+  it('板块排行、全市场快照缺了几个：不存成那天的，按失败记写明缺几个；30 分钟后取全了再存', async () => {
     const run = setup(`${THU}T15:05:00`)
     run.state.partial = '809 of 811 boards'
     await run.tick()
-    for (const key of ['cn.boards.concept', 'cn.boards.industry']) {
+    for (const key of ['cn.boards.concept', 'cn.boards.industry', 'cn.snapshot']) {
       expect(await run.store.get(THU, key)).toBeNull()
       const failure = (await run.store.failures()).find((item) => item.date === THU && item.key === key)
       expect(failure?.reason).toContain('809 of 811 boards')
