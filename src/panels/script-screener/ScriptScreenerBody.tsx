@@ -9,7 +9,7 @@ import {
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { ChevronDown, ChevronRight, Plus, X } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
 import { parseScript, type ScriptDefinition } from '../../analysis/script/definition'
 import { inputValues, scriptStudy } from '../../analysis/script/study'
@@ -35,10 +35,23 @@ import {
   activeRanges,
   alertOf,
   applyRanges,
-  basicCell,
   BASIC_FIELDS,
+  beijingClock,
+  clockOf,
   beijingDay,
   chunk,
+  expiredHits,
+  ledgerKeyOf,
+  MAX_TOP,
+  mergeHits,
+  NO_SCORE,
+  rankHits,
+  readTop,
+  scoreDigits,
+  scanDay,
+  settleScan,
+  rowCell,
+  scoreOutput,
   filterScan,
   formatCnAmount,
   AMOUNT_UNIT,
@@ -69,7 +82,10 @@ import {
   type ScanHit,
   type ScanOp,
   type ScanScope,
+  type HitLedger,
+  type PendingScan,
 } from './scan-model'
+import { hitOf, liftColumn, resultRows, rowKey, type ResultRow } from './result-rows'
 import '../../styles/script-screener.css'
 
 // 脚本扫描（M3，#1993；照 TradingView Pine Screener，主会话 2026-11-15 实测，见 #1993 评论）：选品种集（自选列表）、脚本与周期，
@@ -77,6 +93,8 @@ import '../../styles/script-screener.css'
 // 点「扫描」才算（不实时）：本机服务按品种取 K 线、跑同一份 WASM 运行时（决策记录 2026-11-15「脚本策略接口」）。
 // 结果行右键：加自选、在图上打开（同一联动组换品种）、对这个条件挂告警（按价位，脚本条件本身挂告警等 #1991）。
 // 设置（品种集、脚本、周期、条件）走 ctx.dispatch 存在面板上；结果是这一次扫描的，不存档。
+// 结果表（#3068，TSP S07）：没点表头时按用户选的评分列降序，可只看前 N 只（截了写出来）；同一交易日、同一份扫描里前面命中、
+// 这次不命中的票灰字接在表尾，按从哪一次起落空分节。键盘 ↑↓ 换行跟点行一样联动换品种。口径与出处见 scan-model.ts。
 
 /** 周期：同图表的周期写法（M1 一分钟、H1 一小时、D 日线）。 */
 export const SCAN_INTERVALS = ['M1', 'M5', 'M15', 'H1', 'H4', 'D'] as const
@@ -117,7 +135,15 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   const [addTo, setAddTo] = useState<string | null>(null)
   // 数值范围十一项占地方：窄面板里可以收起来，只留命中数与「清空」。
   const [rangesOpen, setRangesOpen] = useState(true)
+  // 今天这份扫描的命中累计（失效行从这里来）：只在面板开着期间记，跟结果一样不存档。最近一次扫描先挂在 pending 上，
+  // 等全市场快照有了着落再按它判命中、冻结读数（#3074 评审：首次扫描时快照还没取到）；下一次扫描开始时落定进 ledger。
+  const [track, setTrack] = useState<{ ledger: HitLedger | null; pending: PendingScan | null }>({
+    ledger: null,
+    pending: null,
+  })
   const running = useRef<AbortController | null>(null)
+  // 最后一次因为点行或键盘换行发出去的品种：点行时 onOpen 与所在行变了各报一次，只发一次。
+  const sent = useRef<string | null>(null)
 
   const scripts: ScriptChoice[] = [
     ...EXAMPLE_SCRIPTS.map((example) => ({
@@ -143,6 +169,17 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
     (condition) => definition !== null && condition.output < definition.outputs.length,
   )
   const ranges = parseRanges(settings.ranges)
+  const top = readTop(settings.top)
+  const currentKey = definition
+    ? ledgerKeyOf({
+        source: definition.source,
+        scope,
+        members: scope === 'list' ? (list?.id ?? '') : asset,
+        interval,
+        conditions,
+        ranges,
+      })
+    : ''
   const set = (key: string, value: string) => ctx.dispatch({ type: 'set', key, value })
   const setConditions = (next: readonly ScanCondition[]) => set('conditions', JSON.stringify(next))
   const setRange = (column: RangeColumn, edge: 'min' | 'max', value: number | null) => {
@@ -155,6 +192,27 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   const target =
     lists.find((entry) => entry.id === addTo) ?? lists.find((entry) => entry.id !== list?.id) ?? lists[0] ?? null
 
+  const shown = result && result.definition.source === definition?.source ? result : null
+  const { hits: matched, failed } = shown ? filterScan(shown.rows, conditions) : { hits: [], failed: [] }
+  // 换手率、市值要股本：有结果了才取全市场快照（五千多行，跟自选、品种详情共用一份取数）。
+  const snapshot = useCnSnapshot(shown !== null)
+  const snapshotRows = snapshot.status === 'ready' ? snapshot.rows : null
+  const byRef = useMemo(() => (snapshotRows ? sharesOf(snapshotRows) : null), [snapshotRows])
+  const shares: ShareData =
+    snapshot.status === 'unavailable'
+      ? { status: 'missing', reason: snapshot.reason }
+      : snapshot.status === 'ready' && byRef
+        ? { status: 'ready', byRef, day: beijingDay(snapshot.asOf) }
+        : { status: 'pending' }
+  const hits = applyRanges(matched, ranges, shares)
+  // 累计的现状：挂着的那次扫描在快照有了着落后才并进来（快照还在取时先不判）。
+  const ledger = useMemo(() => {
+    const settled = track.pending ? settleScan(track.pending, shares) : null
+    return settled ? mergeHits(track.ledger, settled) : track.ledger
+    // shares 每次渲染都是新对象，按它的状态与内容（byRef、快照日）算。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [track, shares.status, byRef])
+
   const stop = () => running.current?.abort()
 
   const scan = async () => {
@@ -164,6 +222,11 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
       return
     }
     const asOf = interval === 'D' ? asOfInput.asOf : null
+    const ledgerKey = currentKey
+    // 开扫时的条件与范围：命中按这一刻的口径记（扫描中途改条件不影响这一次）。上一次扫描若还挂着，按现在的快照落定。
+    const scanConditions = conditions
+    const scanRanges = ranges
+    const committed = track.pending ? mergeHits(track.ledger, settleScan(track.pending, shares, true)!) : track.ledger
     const controller = new AbortController()
     running.current = controller
     setProblem(null)
@@ -257,6 +320,19 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
     }
     running.current = null
     setBusy(null)
+    // 这一次扫描挂起来：命中 = 满足条件与数值范围，扫到了（算出了值）却没命中的才算落空；判命中要等快照（settleScan）。
+    const at = Date.now()
+    setTrack({
+      ledger: committed,
+      pending: {
+        key: ledgerKey,
+        day: scanDay(reportedAsOf, at),
+        at,
+        rows: rows.filter((row): row is ScanHit => !('error' in row)),
+        conditions: scanConditions,
+        ranges: scanRanges,
+      },
+    })
     if (rows.length === 0 && stoppedAt === null && missing.length === 0) return
     setResult({
       rows: [...rows, ...missing],
@@ -269,27 +345,31 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
     })
   }
 
-  const shown = result && result.definition.source === definition?.source ? result : null
-  const { hits: matched, failed } = shown ? filterScan(shown.rows, conditions) : { hits: [], failed: [] }
-  // 换手率、市值要股本：有结果了才取全市场快照（五千多行，跟自选、品种详情共用一份取数）。
-  const snapshot = useCnSnapshot(shown !== null)
-  const snapshotRows = snapshot.status === 'ready' ? snapshot.rows : null
-  const byRef = useMemo(() => (snapshotRows ? sharesOf(snapshotRows) : null), [snapshotRows])
-  const shares: ShareData =
-    snapshot.status === 'unavailable'
-      ? { status: 'missing', reason: snapshot.reason }
-      : snapshot.status === 'ready' && byRef
-        ? { status: 'ready', byRef, day: beijingDay(snapshot.asOf) }
-        : { status: 'pending' }
-  const hits = applyRanges(matched, ranges, shares)
   const rangeCount = activeRanges(ranges).length
   const headHints = Object.fromEntries(BASIC_FIELDS.map((field) => [field, basisText(field)]))
   const outputs = shown?.definition.outputs ?? []
   const outputKey = outputs.map((output) => output.title).join('|')
+  // 评分列（按这份脚本的输出认）与默认次序；截断只截命中的行，失效行另算、不占前 N 只。
+  const titles = (definition?.outputs ?? []).map((output) => output.title)
+  const score = scoreOutput(settings.score, titles)
+  const scoreTitle = score === null ? null : titles[score]
+  const ranked = rankHits(hits, score, top)
+  // 失效行只对同一套口径：改了条件或数值范围、还没重扫时不出（下一次扫描从头记）。
+  const expired = shown && ledger?.key === currentKey ? expiredHits(ledger, new Set(hits.map((row) => row.symbol))) : []
+  const rows = resultRows(ranked.rows, expired)
+  const frozenOf = new Map(expired.map((record) => [record.last.symbol, record.frozen]))
+  // 失效行写「几点那次」：同一分钟里有两次扫描时写到秒。
+  const clock = clockOf(expired.flatMap((record) => [record.missedAt, record.lastHitAt]))
+  const digits =
+    score === null
+      ? null
+      : scoreDigits([...hits, ...expired.map((record) => record.last)].map((row) => row.values[score]))
+  const rowById = new Map(rows.map((row) => [rowKey(row), row]))
 
-  const columns = useMemo((): GridColumn<ScanHit>[] => {
+  const columns = useMemo((): GridColumn<ResultRow>[] => {
     const basicColumn = (field: BasicField): GridColumn<ScanHit> => {
-      const cellOf = (row: ScanHit): Cell => basicCell(row, field, shares)
+      // 失效行的换手率、市值写记命中时冻结的读数（快照之后刷新了也不变）；失效行与命中的行不会是同一只票。
+      const cellOf = (row: ScanHit): Cell => rowCell(row, field, shares, frozenOf.get(row.symbol))
       const title = (row: ScanHit) => {
         const cell = cellOf(row)
         return cell.value === null ? whyText(cell.why) : undefined
@@ -313,7 +393,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
         csvHeader,
       }
     }
-    return [
+    const own: GridColumn<ScanHit>[] = [
       {
         id: 'pick',
         type: 'custom',
@@ -333,30 +413,56 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
           />
         ),
       },
-      { id: 'symbol', rowHeader: true, text: (row) => row.symbol },
+      { id: 'symbol', rowHeader: true, text: (row) => row.symbol, csv: (row) => row.symbol },
       { id: 'name', text: (row) => row.name ?? '—' },
       ...BASIC_FIELDS.map((field) => basicColumn(field)),
-      ...outputs.map((output, index): GridColumn<ScanHit> => ({
-        id: `out${index}`,
-        type: 'number',
-        text: (row) => valueText(row.values[index] ?? null),
-        sort: (row) => row.values[index] ?? undefined,
-        csv: (row) => (row.values[index] === null || row.values[index] === undefined ? '' : String(row.values[index])),
-        render: (row) => (
-          <span data-output={index} style={{ color: output.color }}>
-            {valueText(row.values[index] ?? null)}
-          </span>
-        ),
-      })),
+      ...outputs.map((output, index): GridColumn<ScanHit> => {
+        // 评分列整列同一个小数位（按小数点对齐，一眼比大小）；别的输出照原样写。复制、导出仍是原值。
+        const text = (row: ScanHit) =>
+          index === score && digits !== null
+            ? fixedText(row.values[index] ?? null, digits)
+            : valueText(row.values[index] ?? null)
+        return {
+          id: `out${index}`,
+          type: 'number',
+          text,
+          sort: (row) => row.values[index] ?? undefined,
+          csv: (row) =>
+            row.values[index] === null || row.values[index] === undefined ? '' : String(row.values[index]),
+          // 输出的颜色走变量：失效行在样式表里统一换成次要灰（行内 color 盖不过样式表）。
+          render: (row) => (
+            <span data-output={index} className="kc-sscan-out" style={{ '--kc-out': output.color } as CSSProperties}>
+              {text(row)}
+            </span>
+          ),
+        }
+      }),
     ]
+    // 导出时分节标题行在代码列写「HH:MM:SS 那次起不再命中」（导出写到秒），CSV 里看得出下面几行是失效行。
+    return own.map((column) =>
+      column.id === 'symbol'
+        ? liftColumn(column, (row) => t`${beijingClock(row.missedAt, true)} 那次起不再命中`)
+        : liftColumn(column),
+    )
     // checked 变了要重画勾选列；shares 变了（快照取到）要重画股本列；语言变了表头由 layout 的 label 重算，列本身只带 title 与 csvHeader 的文案。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [outputKey, checked, t, shares])
-  const defaultLayout = useMemo(
-    (): GridColumnLayout[] => [
+  }, [outputKey, checked, t, shares, score, digits, frozenOf])
+  const defaultLayout = useMemo((): GridColumnLayout[] => {
+    // 评分列的表头第二行写「评分」：哪一列是评分一眼看得到（表上方的统计行再写一遍口径）。
+    const outputColumns = outputs.map((output, index) => ({
+      id: `out${index}`,
+      label: output.title,
+      width: 110,
+      visible: true,
+      ...(index === score && { sub: t`评分` }),
+    }))
+    // 评分列默认紧跟名称：表是按它排的，窄面板里横向放不下时也先看得到它（不用滚到最右边）。
+    const scored = outputColumns.filter((_, index) => index === score)
+    return [
       { id: 'pick', label: '', width: 36, visible: true },
       { id: 'symbol', label: t`代码`, width: 110, visible: true },
       { id: 'name', label: t`名称`, width: 110, visible: true },
+      ...scored,
       ...BASIC_FIELDS.map((field) => ({
         id: field,
         label: fieldName(field),
@@ -364,12 +470,18 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
         width: FIELD_WIDTH[field],
         visible: true,
       })),
-      ...outputs.map((output, index) => ({ id: `out${index}`, label: output.title, width: 110, visible: true })),
-    ],
+      ...outputColumns.filter((_, index) => index !== score),
+    ]
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [outputKey, t],
-  )
-  const layout = layoutOf?.key === outputKey ? layoutOf.layout : defaultLayout
+  }, [outputKey, t, score])
+  // 用户调过的列（宽度、次序、显隐）留着，评分列换了只换表头第二行的「评分」。
+  const layout =
+    layoutOf?.key === outputKey
+      ? layoutOf.layout.map((entry) => {
+          const fresh = defaultLayout.find((item) => item.id === entry.id)
+          return entry.id.startsWith('out') ? { ...entry, sub: fresh?.sub } : entry
+        })
+      : defaultLayout
 
   const alertable = conditions.map(alertOf).find((entry) => entry !== null) ?? null
   const addTargets = (refs: string[], listId: string) => {
@@ -378,8 +490,8 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
     const reply = host.watchlistAction({ type: 'add', list: listId, symbols: refs })
     setNote(reply.ok ? t`${refs.length} 个品种送进了「${watchlistName(entry)}」` : reply.message)
   }
-  const menu = (picked: ScanHit[]): GridMenuEntry[] => {
-    const refs = picked.map((row) => row.symbol)
+  const menu = (picked: ResultRow[]): GridMenuEntry[] => {
+    const refs = picked.flatMap((row) => (row.kind === 'section' ? [] : [row.hit.symbol]))
     return [
       {
         type: 'submenu',
@@ -408,8 +520,14 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
       },
     ]
   }
-  const pickedRefs = hits.filter((row) => checked.has(row.symbol)).map((row) => row.symbol)
-  const allPicked = hits.length > 0 && pickedRefs.length === hits.length
+  const listed = rows.flatMap((row) => hitOf(row) ?? [])
+  const pickedRefs = listed.filter((row) => checked.has(row.symbol)).map((row) => row.symbol)
+  // 「勾选全部」只勾现在命中、显示着的行（失效行要加自选就单独勾）。
+  const allPicked = ranked.rows.length > 0 && ranked.rows.every((row) => checked.has(row.symbol))
+  const openSymbol = (symbol: string) => {
+    sent.current = symbol
+    ctx.dispatch({ type: 'symbol', symbol })
+  }
   const groups = groupFailures(failed)
   const failedCount = failed.length
   const gapped = shown ? shown.rows.filter((row) => 'gaps' in row && (row.gaps ?? 0) > 0).length : 0
@@ -452,6 +570,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
           onValue={(value) => {
             set('script', value)
             setConditions([])
+            set('score', '')
           }}
         />
         <Select
@@ -566,7 +685,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
             <Checkbox
               checked={allPicked}
               label={t`勾选全部结果`}
-              onChange={(on) => setChecked(on ? new Set(hits.map((row) => row.symbol)) : new Set())}
+              onChange={(on) => setChecked(on ? new Set(ranked.rows.map((row) => row.symbol)) : new Set())}
             />
             <Select
               label={t`加到自选`}
@@ -580,18 +699,64 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
             >
               {t`加入自选（${pickedRefs.length}）`}
             </Button>
-            <span className="kc-sscan-count">
-              {t`勾选 ${pickedRefs.length} 个；右键表格也能加自选、导出 CSV、复制`}
+            <span className="kc-sscan-sep" aria-hidden="true" />
+            <span className="kc-sscan-top" aria-hidden="true">
+              {t`评分列`}
+            </span>
+            <Select
+              label={t`评分列`}
+              value={score === null ? NO_SCORE : `out${score}`}
+              options={[
+                ...titles.map((title, index) => [`out${index}`, title] as const),
+                [NO_SCORE, t`不评分`] as const,
+              ]}
+              onValue={(value) => set('score', value === NO_SCORE ? NO_SCORE : (titles[Number(value.slice(3))] ?? ''))}
+            />
+            <span className="kc-sscan-top">
+              <span>{t`只看前`}</span>
+              <NumberInput
+                size="sm"
+                width={64}
+                label={t`只看前几只`}
+                value={top ?? 0}
+                autoValue={0}
+                autoText={t`全部`}
+                min={0}
+                max={MAX_TOP}
+                step={10}
+                unit={top === null ? undefined : t`只`}
+                disabled={score === null}
+                onValueChange={(value) => set('top', value >= 1 ? String(Math.round(value)) : '')}
+              />
+            </span>
+            <span className="kc-sscan-count" role="status" aria-label={t`结果的次序`}>
+              {orderText()}
             </span>
           </div>
           <HeadHints hints={headHints}>
             <DataGrid
               columns={columns}
               layout={layout}
-              rows={hits}
-              rowId={(row) => row.symbol}
+              rows={rows}
+              rowId={rowKey}
               label={t`扫描结果`}
               menu={menu}
+              // 有失效行才分节：分节让 DataGrid 按 treegrid 读（标题行带 aria-expanded），没有失效行时仍是普通的 grid。
+              rowSection={
+                expired.length > 0
+                  ? (row) => (row.kind === 'section' ? t`${clock(row.missedAt)} 那次起不再命中` : null)
+                  : undefined
+              }
+              sectionSummary={expired.length > 0 ? () => t`灰字是最后一次命中时的读数` : undefined}
+              rowProps={(row) =>
+                row.kind === 'expired'
+                  ? {
+                      className: 'is-expired',
+                      'data-expired': clock(row.missedAt),
+                      title: t`${clock(row.missedAt)} 那次扫描起不再命中；这一行是 ${clock(row.lastHitAt)} 最后一次命中时的读数`,
+                    }
+                  : undefined
+              }
               extrasFirst
               sort={sort}
               onSortChange={setSort}
@@ -606,7 +771,12 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
                 setLayoutOf(null)
                 setSort(null)
               }}
-              onOpen={(row) => ctx.dispatch({ type: 'symbol', symbol: row.symbol })}
+              onOpen={(row) => row.kind !== 'section' && openSymbol(row.hit.symbol)}
+              // 键盘 ↑↓ 换行跟点行一样联动换品种（点行时 onOpen 已经发过，这里不再发第二次）。
+              onCursorChange={(id) => {
+                const row = id === null ? undefined : rowById.get(id)
+                if (row && row.kind !== 'section' && row.hit.symbol !== sent.current) openSymbol(row.hit.symbol)
+              }}
               exportName={t`脚本扫描`}
               onExport={(csv, name) => downloadText(csv, `${name}.csv`)}
               collapseColumns={false}
@@ -641,6 +811,21 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
     </div>
   )
 
+  /** 统计行：按什么排、截了多少、今天失效了几只（不再加横幅，都写在这一行）。 */
+  function orderText() {
+    const total = ranked.total
+    const by = sort ? t`点了表头，按那一列排；` : ''
+    const head =
+      scoreTitle === null
+        ? settings.score === NO_SCORE
+          ? t`不评分，按代码排，${total} 只命中`
+          : t`没有评分列，按代码排，${total} 只命中`
+        : ranked.cut
+          ? t`按 ${scoreTitle} 评分显示前 ${ranked.rows.length} 只，共 ${total} 只命中`
+          : t`按 ${scoreTitle} 评分，${total} 只命中`
+    const gone = expired.length > 0 ? t`；今天另有 ${expired.length} 只不再命中，在表尾` : ''
+    return `${by}${head}${gone}`
+  }
   function scopeName(value: ScanScope) {
     return value === 'list' ? t`自选列表` : value === 'limitUp' ? t`涨停池` : t`全市场`
   }
@@ -824,6 +1009,7 @@ function titleOf(script: string): string {
 }
 
 const valueText = (value: number | null) => (value === null ? '—' : String(Number(value.toPrecision(8))))
+const fixedText = (value: number | null, digits: number) => (value === null ? '—' : value.toFixed(digits))
 
 /** 列宽（像素）：放得下表头两行与最长的读数（「12345.67亿」「-12.34%」）。 */
 const FIELD_WIDTH: Record<BasicField, number> = {

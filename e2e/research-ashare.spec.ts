@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { EXAMPLE_SCRIPTS } from '../src/analysis/script/examples'
-import { openPanel } from './support'
+import { FIXED_TIME, openPanel, setTime } from './support'
 
 // A 股脚本扫描与策略报告（#2170）。行情是测试车道里的模拟 A 股（5 只加 1 只北交所；ST 模拟主板 004997 涨跌幅 5%，
 // 2026-02-24、02-25 连续两天收在涨停价，下一个交易日开盘就是涨停价；深主板 004998 在 2025-10-09 一字涨停）。
@@ -116,6 +116,171 @@ test('research-ashare-basic-filters', async ({ page }) => {
   await page.getByRole('button', { name: '清空范围' }).click()
   await expect(hits).toHaveCount(6)
   await expect(page.getByRole('textbox', { name: '量比 最小' })).toHaveValue('')
+})
+
+// 评分、只看前 N 只、今日失效行（#3068，TSP S07）。测试车道的模拟 A 股按时刻走：FIXED_TIME 是北京时间 2026-10-08 11:00，
+// 那时涨跌幅 ≥ 0 的只有 309790（+1.42%）与 920999（+5.08%）；拨到 13:00（同一个交易日），309790 跌到 −0.14%、掉出范围，
+// 成了失效行（灰字、在表尾、写「13:00 那次起不再命中」、留着 11:00 那次的读数）；拨到第二天，换了交易日，失效行清空。
+test('research-ashare-score-expired', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1400, height: 800 })
+  await openPanel(page, {
+    kind: 'scriptScreener',
+    symbol: null,
+    width: 1360,
+    height: 760,
+    watchlists: [{ id: 'w-a', name: '来源', items: [], sort: null }],
+    group: 'A',
+    settings: { list: 'w-a', script: 'example:ma-cross', scope: 'all', asset: 'stock' },
+    // 同组的图（画在 #pane2）：结果表换行后它跟着换品种。
+    peer: { kind: 'chart', symbol: null, settings: {} },
+  })
+  const scan = () => page.getByRole('button', { name: '扫描', exact: true }).click()
+  const table = page.getByRole('grid', { name: '扫描结果' }).or(page.getByRole('treegrid', { name: '扫描结果' }))
+  const symbols = table.getByRole('rowheader')
+  const order = page.getByRole('status', { name: '结果的次序' })
+  await scan()
+  await expect(symbols).toHaveCount(6, { timeout: 60_000 })
+  // 均线交叉没有叫 score / 评分的输出：按代码排，写明没有评分列，「只看前」灰着。
+  await expect(order).toHaveText('没有评分列，按代码排，6 只命中')
+  await expect(symbols).toHaveText([...(await symbols.allTextContents())].sort())
+  await expect(page.getByRole('spinbutton', { name: '只看前几只' })).toBeDisabled()
+
+  // 选「Fast」当评分列：按 Fast 降序，表头第二行写「评分」，统计行写口径。
+  await page.getByRole('combobox', { name: '评分列' }).click()
+  await page.getByRole('option', { name: 'Fast', exact: true }).click()
+  await expect(order).toHaveText('按 Fast 评分，6 只命中')
+  const fast = () =>
+    table.locator('[data-output="0"]').evaluateAll((cells) => cells.map((cell) => Number(cell.textContent)))
+  const scores = await fast()
+  expect(scores).toEqual([...scores].sort((a, b) => b - a))
+  await expect(table.getByRole('columnheader', { name: /Fast/ })).toContainText('评分')
+  // 评分不是涨跌：评分列一律用脚本输出自己的颜色（Fast 是 #00b8d4），两个主题、两种涨跌配色都一样，不按正负染红绿。
+  for (const appearance of [
+    { theme: 'console', updown: 'intl' },
+    { theme: 'console', updown: 'cn' },
+    { theme: 'graphite', updown: 'intl' },
+  ] as const) {
+    await page.evaluate((patch) => window.panelHarness.setAppearance(patch), appearance)
+    for (const cell of await table.locator('[data-output="0"]').all())
+      await expect(cell).toHaveCSS('color', 'rgb(0, 184, 212)')
+  }
+  // 评分列整列两位小数（按小数点对齐）。
+  for (const text of await table.locator('[data-output="0"]').allTextContents()) expect(text).toMatch(/^-?\d+\.\d{2}$/)
+
+  // 只看前 2 只：留评分最高的两只，写明截了。
+  const top = page.getByRole('spinbutton', { name: '只看前几只' })
+  await top.fill('2')
+  await top.press('Enter')
+  await expect(symbols).toHaveCount(2)
+  await expect(order).toHaveText('按 Fast 评分显示前 2 只，共 6 只命中')
+  expect(await fast()).toEqual(scores.slice(0, 2))
+  await top.fill('0')
+  await top.press('Enter')
+  await expect(symbols).toHaveCount(6)
+
+  // 键盘 ↑↓ 换行联动换品种（点行已经联动）：同组的图跟着换（图的读屏名写着当前品种）。
+  const chart = page.locator('#pane2')
+  const charted = (symbol: string) => chart.getByRole('group', { name: `${symbol.split('.')[0]} 图表` })
+  const listed = await symbols.allTextContents()
+  await symbols.nth(0).click()
+  await expect(charted(listed[0])).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await expect(charted(listed[1])).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await expect(charted(listed[2])).toBeVisible()
+  await page.keyboard.press('ArrowUp')
+  await expect(charted(listed[1])).toBeVisible()
+
+  // 设涨跌幅 ≥ 0 再在 11:00 扫一次：口径变了，命中从头记（收紧条件后掉出去的四只不算失效），留两只。
+  await page.getByRole('textbox', { name: '涨跌幅 最小' }).fill('0')
+  await expect(symbols).toHaveText(['309790.XSHE', '920999.BJSE'])
+  await scan()
+  await expect(order).toHaveText('按 Fast 评分，2 只命中', { timeout: 60_000 })
+  // 拨到 13:00 再扫：309790 掉出范围，灰字接在表尾，写从哪一次起不再命中。
+  await setTime(page, FIXED_TIME + 2 * 3_600_000)
+  await scan()
+  await expect(order).toHaveText('按 Fast 评分，1 只命中；今天另有 1 只不再命中，在表尾', { timeout: 60_000 })
+  const expired = table.locator('[data-expired]')
+  await expect(expired).toHaveCount(1)
+  await expect(expired.getByRole('rowheader')).toHaveText('309790.XSHE')
+  await expect(expired).toHaveAttribute('data-expired', '13:00')
+  await expect(expired).toHaveAttribute('title', '13:00 那次扫描起不再命中；这一行是 11:00 最后一次命中时的读数')
+  await expect(table.getByRole('row', { name: /13:00 那次起不再命中/ })).toBeVisible()
+  // 失效行在表尾、读数是 11:00 那次的（涨跌幅 +1.42%）；字是次要文字档的灰（跟命中的行不一样，涨跌色也换成灰）。
+  await expect(symbols.last()).toHaveText('309790.XSHE')
+  await expect(expired).toContainText('+1.42%')
+  // 把次要文字档的 token 解析成 rgb（挂一个临时元素读算出来的颜色），再拿来比。
+  const secondary = await page.evaluate(() => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--k-content-secondary-foreground)'
+    document.body.append(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  })
+  await expect(expired.getByRole('rowheader')).toHaveCSS('color', secondary)
+  await expect(expired.getByRole('gridcell').filter({ hasText: '+1.42%' })).toHaveCSS('color', secondary)
+  const live = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: '920999.BJSE' }) })
+  await expect(live.getByRole('rowheader')).not.toHaveCSS('color', secondary)
+  // 点表头排序：失效行仍留在表尾（只在自己那一节里排）。
+  await table
+    .getByRole('columnheader', { name: /涨跌幅/ })
+    .getByRole('button')
+    .click()
+  await expect(table.getByRole('columnheader', { name: /涨跌幅/ })).toHaveAttribute('aria-sort', /ascending|descending/)
+  await expect(symbols.last()).toHaveText('309790.XSHE')
+
+  // 换到第二天：交易日变了，失效行清空。
+  await setTime(page, FIXED_TIME + 24 * 3_600_000)
+  await scan()
+  await expect(order).not.toContainText('不再命中', { timeout: 60_000 })
+  await expect(table.locator('[data-expired]')).toHaveCount(0)
+})
+
+// 首次扫描前就设了要全市场快照的范围（总市值）：扫完时快照还在取，命中要等快照到了再记（#3074 评审），
+// 不然 11:00 那次的命中没进累计，13:00 掉出去的 309790 就不会出失效行。失效行的总市值是 11:00 那次记下的读数。
+test('research-ashare-expired-snapshot-range', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1400, height: 800 })
+  const ranges = [
+    { column: 'marketCap', min: 0, max: null },
+    { column: 'change', min: 0, max: null },
+  ]
+  await openPanel(page, {
+    kind: 'scriptScreener',
+    symbol: null,
+    width: 1360,
+    height: 760,
+    watchlists: [{ id: 'w-a', name: '来源', items: [], sort: null }],
+    settings: {
+      list: 'w-a',
+      script: 'example:ma-cross',
+      scope: 'all',
+      asset: 'stock',
+      score: 'Fast',
+      ranges: JSON.stringify(ranges),
+    },
+  })
+  const scan = () => page.getByRole('button', { name: '扫描', exact: true }).click()
+  const table = page.getByRole('grid', { name: '扫描结果' }).or(page.getByRole('treegrid', { name: '扫描结果' }))
+  const order = page.getByRole('status', { name: '结果的次序' })
+  await scan()
+  await expect(order).toHaveText('按 Fast 评分，2 只命中', { timeout: 60_000 })
+  const capOf = (symbol: string) =>
+    table
+      .getByRole('row')
+      .filter({ has: page.getByRole('rowheader', { name: symbol }) })
+      .locator('[data-col="marketCap"]')
+  await expect(capOf('309790.XSHE')).toHaveText(/亿$/)
+  const cap = await capOf('309790.XSHE').textContent()
+  await setTime(page, FIXED_TIME + 2 * 3_600_000)
+  await scan()
+  await expect(order).toHaveText('按 Fast 评分，1 只命中；今天另有 1 只不再命中，在表尾', { timeout: 60_000 })
+  const expired = table.locator('[data-expired]')
+  await expect(expired.getByRole('rowheader')).toHaveText('309790.XSHE')
+  await expect(expired).toHaveAttribute('data-expired', '13:00')
+  await expect(capOf('309790.XSHE')).toHaveText(cap!)
 })
 
 /** 读数窗里「名字 数 小字」整个对上：返回数那一段文字。 */

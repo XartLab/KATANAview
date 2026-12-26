@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Script scan results rank by a score column you pick and can show just the top N, with matches that dropped out earlier today kept greyed at the bottom and labelled with the scan they dropped out in.**'
+time: 2026-12-24T10:17:01.26572069+08:00

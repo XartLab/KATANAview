@@ -361,3 +361,214 @@ export function groupFailures(failed: readonly Extract<ScanRow, { error: string 
   }
   return [...groups.values()]
 }
+
+// 评分、只看前 N 只、今日失效行（#3068，TSP S07）。口径照 tick-stock-panel e86be45 frontend/src/pages/Screener.tsx 的 expiredRows 与
+// displayRows（约 676-712 行，MIT，2026-12-24 读，只照思路、按我们的结构重写）：没点表头时按 score 降序（缺值排最后）、按策略的入选上限截断、
+// 「今日曾命中、当前已不命中」的行灰显追加在表尾。跟 TSP 不同的几处：
+// - 评分列由用户选，默认认名字是 score 或「评分」的输出（TSP 写死 row.score）；没有评分列就按代码排，不悄悄用别的列。
+// - 截断总是按评分取前 N（TSP 点了表头后按那一列截）；截掉多少写出来（不变量「不悄悄截断」）。
+// - 失效行记下从哪一次扫描起不命中、最后一次命中时的读数（TSP 只灰显）。命中的累计只在前端、只在这一次打开面板期间（跟扫描结果一样不存档）。
+
+/** 评分列的设置：'' 是自动（认名字），NO_SCORE 是不评分，其余是输出名。 */
+export const NO_SCORE = '-'
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 认脚本里写的输出名（数据），不是界面文案、不随界面语言变
+const SCORE_NAMES = ['score', '评分']
+
+/** 默认的评分列：名字（去掉首尾空白、不分大小写）是 score 或「评分」的第一个输出；没有是 null。 */
+export function defaultScoreOutput(titles: readonly string[]): number | null {
+  const at = titles.findIndex((title) => SCORE_NAMES.includes(title.trim().toLowerCase()))
+  return at < 0 ? null : at
+}
+
+/** 面板设置里的评分列 → 输出的序号（null 是不评分）。存的输出名在这份脚本里找不到时退回自动。 */
+export function scoreOutput(setting: unknown, titles: readonly string[]): number | null {
+  if (setting === NO_SCORE) return null
+  if (typeof setting === 'string' && setting !== '') {
+    const at = titles.indexOf(setting)
+    if (at >= 0) return at
+  }
+  return defaultScoreOutput(titles)
+}
+
+/** 只看前几只的上限（面板设置里存成文字）：正整数；空、0、写不成数是不截（null）。 */
+export const MAX_TOP = 9999
+export function readTop(value: unknown): number | null {
+  const count = typeof value === 'string' && value.trim() !== '' ? Number(value) : Number.NaN
+  if (!Number.isFinite(count) || count < 1) return null
+  return Math.min(Math.round(count), MAX_TOP)
+}
+
+const bySymbol = (a: ScanHit, b: ScanHit) => (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0)
+
+/**
+ * 命中行的默认次序与截断：有评分列时按评分降序（缺值排最后，同分按代码），只看前 top 只；没有评分列按代码排、不截
+ * （没有评分时「前 N 只」没有意义，界面上把框灰掉并写原因）。total 是截断前的命中数。
+ */
+export function rankHits(
+  rows: readonly ScanHit[],
+  score: number | null,
+  top: number | null,
+): { rows: ScanHit[]; total: number; cut: boolean } {
+  if (score === null) return { rows: [...rows].sort(bySymbol), total: rows.length, cut: false }
+  const valueOf = (row: ScanHit) => {
+    const value = row.values[score] ?? null
+    return value !== null && Number.isFinite(value) ? value : null
+  }
+  const sorted = [...rows].sort((a, b) => {
+    const left = valueOf(a)
+    const right = valueOf(b)
+    if (left === null || right === null) return left === right ? bySymbol(a, b) : left === null ? 1 : -1
+    return right - left || bySymbol(a, b)
+  })
+  const cut = top !== null && sorted.length > top
+  return { rows: cut ? sorted.slice(0, top) : sorted, total: rows.length, cut }
+}
+
+/**
+ * 评分列写几位小数：整列一个位数，数字按小数点对齐。最大的绝对值不小于 1 写 2 位（跟涨跌幅、量比一样），
+ * 小于 1（0 到 1 的概率、权重一类）写 4 位，不然全是 0.00；没有值是 2 位。只管显示，排序与导出用原值。
+ */
+export function scoreDigits(values: readonly (number | null | undefined)[]): number {
+  const largest = Math.max(
+    0,
+    ...values.flatMap((value) => (value != null && Number.isFinite(value) ? [Math.abs(value)] : [])),
+  )
+  return largest === 0 || largest >= 1 ? 2 : 4
+}
+
+/** 要全市场快照（股本、换手率）才算得出的基础字段。 */
+export const SNAPSHOT_BASICS = ['turnover', 'marketCap', 'floatCap'] as const
+export type SnapshotBasic = (typeof SNAPSHOT_BASICS)[number]
+/** 命中那一刻由快照派生的读数（换手率、总市值、流通市值）：快照之后刷新了，失效行仍写命中时的数（#3074 评审）。 */
+export type FrozenCells = Readonly<Record<SnapshotBasic, Cell>>
+
+/** 一只票在今天的命中记录：最后一次命中时的那一行、快照派生的读数与时刻；missedAt 是它从哪一次扫描起不再命中（还命中着是 null）。 */
+export type HitRecord = { last: ScanHit; frozen: FrozenCells; lastHitAt: number; missedAt: number | null }
+/** 同一交易日、同一份扫描（脚本、范围、周期）的命中累计；key 换了或交易日换了就从头记。 */
+export type HitLedger = { key: string; day: string; records: ReadonlyMap<string, HitRecord> }
+
+/**
+ * 把这一次扫描并进累计（纯函数）：命中的票记下这一行与时刻（重新命中的不再算失效）；这一次扫到了、却没命中的，
+ * 第一次落空时记下 missedAt；没扫到的（取消、取数失败）原样留着，不当成不命中。换交易日或换了扫描（key）从空的开始。
+ */
+export function mergeHits(
+  previous: HitLedger | null,
+  scan: {
+    key: string
+    day: string
+    at: number
+    hits: readonly ScanHit[]
+    scanned: ReadonlySet<string>
+    /** 记命中时的快照：换手率、市值按它冻结在记录里。 */
+    shares?: ShareData
+  },
+): HitLedger {
+  const base = previous && previous.key === scan.key && previous.day === scan.day ? previous.records : new Map()
+  const hits = new Map(scan.hits.map((row) => [row.symbol, row]))
+  const records = new Map<string, HitRecord>()
+  for (const [symbol, record] of base) {
+    if (hits.has(symbol)) continue
+    records.set(
+      symbol,
+      record.missedAt === null && scan.scanned.has(symbol) ? { ...record, missedAt: scan.at } : record,
+    )
+  }
+  const shares = scan.shares ?? NO_SHARES
+  for (const [symbol, row] of hits)
+    records.set(symbol, { last: row, frozen: freezeCells(row, shares), lastHitAt: scan.at, missedAt: null })
+  return { key: scan.key, day: scan.day, records }
+}
+
+/** 记下这一行此刻由快照派生的读数。 */
+export const freezeCells = (row: ScanHit, shares: ShareData): FrozenCells =>
+  Object.fromEntries(SNAPSHOT_BASICS.map((field) => [field, basicCell(row, field, shares)])) as Record<
+    SnapshotBasic,
+    Cell
+  >
+
+/** 表里一格的数：失效行的快照派生字段用记命中时冻结的读数，别的照现在的快照算（命中的行读数本来就是这一次的）。 */
+export function rowCell(row: ScanHit, field: BasicField, shares: ShareData, frozen?: FrozenCells): Cell {
+  const stored =
+    frozen && (SNAPSHOT_BASICS as readonly string[]).includes(field) ? frozen[field as SnapshotBasic] : undefined
+  return stored ?? basicCell(row, field, shares)
+}
+
+/** 扫完、还没记进累计的一次扫描：命中按开扫时的条件与范围判，但要等全市场快照有了着落（取到或确定取不到）才判。 */
+export type PendingScan = {
+  key: string
+  day: string
+  at: number
+  rows: readonly ScanHit[]
+  conditions: readonly ScanCondition[]
+  ranges: readonly RangeFilter[]
+}
+
+/**
+ * 一次扫描按现在的快照判命中，交给 mergeHits（#3074 评审：首次扫描时快照往往还没取到，不能拿「还在取」当「不满足范围」）。
+ * 快照还在取时返回 null（等它）；force 时（下一次扫描开始了、快照还没着落）照样记，但范围设在要快照的列上时只记命中、不记落空。
+ */
+export function settleScan(pending: PendingScan, shares: ShareData, force = false) {
+  const waiting = shares.status === 'pending'
+  if (waiting && !force) return null
+  const hits = applyRanges(filterScan(pending.rows, pending.conditions).hits, pending.ranges, shares)
+  const unsure = waiting && activeRanges(pending.ranges).some((range) => SNAPSHOT_FIELDS.has(range.column))
+  return {
+    key: pending.key,
+    day: pending.day,
+    at: pending.at,
+    hits,
+    scanned: new Set((unsure ? hits : pending.rows).map((row) => row.symbol)),
+    shares,
+  }
+}
+
+/**
+ * 命中累计认哪一份扫描：脚本（原文，存的脚本改了也算换了）、范围（自选列表认哪张，涨停池与全市场认股票 / ETF）、周期，
+ * 以及条件与数值范围（只看设了的范围、不管存的次序）。口径变了从头记：收紧条件后掉出去的票不算「行情变了、不再命中」。
+ */
+export function ledgerKeyOf(scan: {
+  source: string
+  scope: ScanScope
+  members: string
+  interval: string
+  conditions: readonly ScanCondition[]
+  ranges: readonly RangeFilter[]
+}): string {
+  const ranges = [...activeRanges(scan.ranges)].sort((a, b) => (a.column < b.column ? -1 : a.column > b.column ? 1 : 0))
+  return JSON.stringify([scan.source, scan.scope, scan.members, scan.interval, scan.conditions, ranges])
+}
+
+/** 今天前面命中、现在不命中的票（现在的命中里有的不算）：按落空的时刻新的在前，同一时刻按代码。 */
+export function expiredHits(
+  ledger: HitLedger | null,
+  current: ReadonlySet<string>,
+): (HitRecord & { missedAt: number })[] {
+  if (!ledger) return []
+  return [...ledger.records.values()]
+    .flatMap((record) =>
+      record.missedAt !== null && !current.has(record.last.symbol) ? [{ ...record, missedAt: record.missedAt }] : [],
+    )
+    .sort((a, b) => b.missedAt - a.missedAt || bySymbol(a.last, b.last))
+}
+
+/** 扫描算在哪个 A 股交易日：日线按服务定下来的交易日；分钟线（没有）按扫描时刻的北京日期。 */
+export const scanDay = (asOf: string | null, at: number) => asOf ?? beijingDay(at)
+
+/** 扫描时刻写成北京时间的 HH:MM（A 股按北京时间说「几点那次」）；seconds 时写到秒。 */
+export const beijingClock = (at: number, seconds = false) =>
+  new Date(at + BEIJING).toISOString().slice(11, seconds ? 19 : 16)
+
+/**
+ * 一组扫描时刻的写法：平常写 HH:MM；同一分钟里有两次不同的扫描时（一分钟内连扫两次），这两次写到秒，不然「10:32 那次」分不清是哪次。
+ */
+export function clockOf(times: readonly number[]): (at: number) => string {
+  const minutes = new Map<string, Set<number>>()
+  for (const at of times) {
+    const minute = beijingClock(at)
+    minutes.set(minute, (minutes.get(minute) ?? new Set()).add(Math.floor(at / 1000)))
+  }
+  return (at) => beijingClock(at, (minutes.get(beijingClock(at))?.size ?? 0) > 1)
+}
+
+/** 要全市场快照（股本、换手率）才算得出的列：快照还在取时，范围设在这些列上的行判不了命不命中。 */
+export const SNAPSHOT_FIELDS: ReadonlySet<RangeColumn> = new Set(SNAPSHOT_BASICS)
