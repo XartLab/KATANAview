@@ -824,7 +824,10 @@ function AssetList({
             role="row"
             aria-selected={index === active}
             className="kc-ss-asset"
-            onMouseEnter={() => onActive(index)}
+            // 鼠标真动了才换选中行：结果在静止的鼠标底下出现时浏览器会补发 mouseenter，用它会把回车要选的第一行抢走（打 ETH 回车开出 ETHFI）。
+            onMouseMove={(event) => {
+              if (event.movementX !== 0 || event.movementY !== 0) onActive(index)
+            }}
             onClick={() => onPick(lead.instrument.ref)}
           >
             <span role="gridcell" className="kc-ss-star-cell">

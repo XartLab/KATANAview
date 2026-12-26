@@ -693,7 +693,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     if (!event.currentTarget.contains(event.target as Node)) return
     if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable],[role="menu"]')) return
     // 小框开着、焦点还没落进输入框时到的键，接在框里的字后面（见 use-interval-input.ts）。
-    if (typing.open) return typing.earlyKey(event)
+    if (typing.isOpen()) return typing.earlyKey(event)
     const action = matchHotkey(event, ['chart', 'panel'])
     const run = (task: () => void) => {
       event.preventDefault()

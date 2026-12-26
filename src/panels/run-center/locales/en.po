@@ -606,6 +606,14 @@ msgstr "The position changed and nothing was sent. The current numbers are above
 msgid "仓位变了，没有发送。上面是现在的数量，看过再确认。"
 msgstr "The position changed and nothing was sent. The current numbers are above; check them before you confirm."
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "仓位待核实"
+msgstr "Positions not verified"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "仓位方向一致"
+msgstr "Position direction matches"
+
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "仓位还留着：{count} 个仓位没有在跑的策略管，止损不会再移动。"
 msgstr "Positions are still open. Positions with no running strategy: {count}. Their stops will not move."
@@ -1153,6 +1161,10 @@ msgid "只在 A 股交易日跑（休市日跳过，不补）"
 msgstr "Run only on A-share trading days (skipped on closed days, not made up)"
 
 #: src/panels/run-center/MonitorView.tsx
+msgid "只核对了这个实例自己的方向，数量没有核对"
+msgstr "Only this instance's own direction was checked, not the size"
+
+#: src/panels/run-center/MonitorView.tsx
 msgid "只看最近几条"
 msgstr "Show latest only"
 
@@ -1217,10 +1229,6 @@ msgstr "Positions on the same instrument that do not belong to this instance. St
 #: src/panels/run-center/MonitorView.tsx
 msgid "同步"
 msgstr "Sync"
-
-#: src/panels/run-center/MonitorView.tsx
-msgid "同步待核实"
-msgstr "Sync unverified"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "名称"
@@ -1705,10 +1713,6 @@ msgstr "Cancel sent, awaiting confirmation"
 msgid "已发送"
 msgstr "Sent"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "已同步"
-msgstr "Synced"
-
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已实现"
 msgstr "Realized"
@@ -2121,6 +2125,10 @@ msgstr "Later"
 #: src/panels/run-center/strategy/activity.ts
 msgid "待撤"
 msgstr "Cancel pending"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "待核实"
+msgstr "Unverified"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "待设置"
@@ -2580,6 +2588,10 @@ msgstr "New silence"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "方向"
 msgstr "Side"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "方向一致"
+msgstr "Direction matches"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "方向不明"
@@ -3967,6 +3979,10 @@ msgstr "Never triggered"
 #: src/panels/run-center/run-center-model.ts
 msgid "还没评估过 K 线"
 msgstr "No bar evaluated yet"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "这一帧里没有认到这个实例的策略，不能当作对得上"
+msgstr "This update has no strategy for this instance, so it cannot count as a match"
 
 #: src/panels/run-center/RunLog.tsx
 msgid "这一轮 token"

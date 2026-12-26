@@ -259,7 +259,7 @@ function InstanceDiagnostics({ view, failed }: { view: View; failed: boolean }) 
       </span>
       {stale && <span className="kc-mon-bad">{t`监控快照已过期`}</span>}
       {unsynced > 0 && <span className="kc-mon-bad">{t`未同步 ${unsynced}`}</span>}
-      {!stale && !unsynced && instances.length > 0 && <span>{unknown ? t`同步待核实` : t`已同步`}</span>}
+      {!stale && !unsynced && instances.length > 0 && <span>{unknown ? t`仓位待核实` : t`仓位方向一致`}</span>}
       {errors > 0 && <span className="kc-mon-bad">{t`5 分钟错误 ${errors}`}</span>}
       {instances.length > 0 && <span>{t`实例诊断`}</span>}
     </span>
@@ -316,9 +316,9 @@ function Instances({ instances, engineIdle }: { instances: readonly Instance[]; 
             {t`未同步`}
           </span>
         ) : row.sync.state === 'synced' ? (
-          t`已同步`
+          <span title={t`只核对了这个实例自己的方向，数量没有核对`}>{t`方向一致`}</span>
         ) : (
-          dash
+          <span title={t`这一帧里没有认到这个实例的策略，不能当作对得上`}>{t`待核实`}</span>
         ),
     },
     {

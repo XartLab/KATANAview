@@ -12,6 +12,8 @@
 // 静态文件用 sirv（Vite 的 preview 也用它）：单页应用的回退（找不到的路径回 index.html）、ETag、MIME 都现成。
 
 import { createHash, randomBytes } from 'node:crypto'
+import { statSync } from 'node:fs'
+import { join, resolve, sep } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import sirv from 'sirv'
 import { CREDENTIALS_PATH } from './credential-admin.ts'
@@ -30,7 +32,7 @@ export const LAUNCH_TTL_MS = 10 * 60_000
 const MAX_SESSIONS = 16
 
 export type Site = {
-  /** 是不是网页版要接的请求：GET / HEAD，而且不是服务的接口路径。 */
+  /** 是不是网页版要接的请求：GET / HEAD，而且是真实存在的静态文件或页面导航；fetch 发来的接口请求不是。 */
   claims(request: IncomingMessage, pathname: string): boolean
   /** 处理一个 claims 过的请求。port 是服务实际监听的端口。 */
   route(request: IncomingMessage, response: ServerResponse, port: number): void
@@ -45,9 +47,37 @@ export type SiteOptions = {
   now?: () => number
 }
 
-/** 服务的接口：这些路径不归网页版管，照常过 access.ts 的三关。 */
+/** 服务自己的接口：这些路径不归网页版管，连导航也不给首页。别的接口不用登记，见 claims。 */
 const API_PATHS = [HEALTH_PATH, TICKET_PATH, WS_PATH, LAUNCH_PATH]
 const API_PREFIXES = [CREDENTIALS_PATH, '/__test/']
+
+/**
+ * 界面构建产物里真有的文件（脚本、样式、图片）。接口路径不在清单里登记也不会被当成文件：
+ * 反过来判断，新加的接口不用来这里报到。
+ */
+function isStaticFile(root: string, pathname: string): boolean {
+  let decoded: string
+  try {
+    decoded = decodeURIComponent(pathname)
+  } catch {
+    return false
+  }
+  const base = resolve(root)
+  const target = resolve(join(base, decoded))
+  if (target !== base && !target.startsWith(base + sep)) return false
+  try {
+    return statSync(target).isFile()
+  } catch {
+    return false
+  }
+}
+
+/** 页面导航（地址栏、刷新、链接）：浏览器会带 Sec-Fetch-Mode: navigate；不是浏览器、没带这个头也没带令牌的请求按导航算。 */
+function isNavigation(request: IncomingMessage): boolean {
+  const mode = request.headers['sec-fetch-mode']
+  if (mode !== undefined) return mode === 'navigate'
+  return request.headers.authorization === undefined
+}
 
 const digest = (value: string) => createHash('sha256').update(value).digest('base64url')
 
@@ -98,7 +128,11 @@ export function createSite({ root, token, now = Date.now }: SiteOptions): Site {
   return {
     claims(request, pathname) {
       if (request.method !== 'GET' && request.method !== 'HEAD') return false
-      return !API_PATHS.includes(pathname) && !API_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+      if (API_PATHS.includes(pathname) || API_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return false
+      // 网页版自己的接口（页面 fetch 来要地址与 token）归它，不看是不是导航。
+      if (pathname === SITE_ENDPOINT_PATH) return true
+      // 只有真实存在的静态文件和页面导航归网页版，其余（fetch、XHR 发来的）一律是接口，交给后面的路由。
+      return isStaticFile(root, pathname) || isNavigation(request)
     },
     route(request, response, port) {
       const host = request.headers.host
