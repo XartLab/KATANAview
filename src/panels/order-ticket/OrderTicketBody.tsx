@@ -10,8 +10,10 @@ import { nextAuction, sessionOf } from '@katanaview/market/rules'
 import { useTradeQuote } from '../../connections/sources/trade-quote'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { OrderRequest, Tif } from '../../execution/client'
-import { appDefaultQty, appQtyStep } from '../../execution/replay-hints'
-import { rememberedQty, rememberQty } from '../kit/order/last-qty'
+import { appQtyStep } from '../../execution/replay-hints'
+import { rememberQty } from '../kit/order/last-qty'
+import { defaultQty } from '../kit/order/order-qty'
+import { catalogTicketSpec, type TicketSpec } from './ticket-spec'
 import {
   dec,
   formatMoneyAmount,
@@ -61,7 +63,6 @@ import {
 import { textOf, textOptions } from '../../i18n/text'
 import {
   contractsForPct,
-  faceValueOf,
   floorToStep,
   fromContracts,
   requestText,
@@ -145,17 +146,6 @@ function spotAvailable(account: Account, summary: { balance: string } | undefine
 type Prices = Pick<TicketDraft, 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss'>
 const BLANK: Prices = { price: '', stopPrice: '', takeProfit: '', stopLoss: '' }
 
-/** 面板上这张单要的品种规格里用得到的几项（回放账户从台账读，交易所账户从品种目录读）。 */
-type TicketSpec = Pick<InstrumentSpec, 'tickSize' | 'contractSize' | 'qtyStep' | 'base'> & {
-  /** 最小下单量（基础币）：默认数量取它，不是 1。 */
-  minQty?: string
-  /** 一张合约折多少基础币（品种目录的合约乘数）；没有就不能按「张」下单。 */
-  faceValue?: string
-  /** 永续 / 期货（有杠杆和保证金）：数量单位多「张」和「保证金」两个（交易所账户由品种目录的 product 判，回放账户由台账里的品种类别判）。 */
-  margin?: boolean
-  demoAvailable?: string | null
-}
-
 export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const host = usePanelHost()
@@ -185,14 +175,13 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
     const instrument = account.replay?.instrument ?? null
     if (!instrument) return null
     return (
-      <OrderTicketForm
+      <ReplayTicket
         key={ticketKey(account.id, instrument)}
         ctx={ctx}
         trading={trading}
         account={account}
         choices={choices}
         instrument={instrument}
-        last={trading.last}
       />
     )
   }
@@ -258,18 +247,24 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
 const noPriceText = (lostAt: number | null): string =>
   lostAt === null ? t`等待最新价` : t`行情从 ${formatDateTimeOrDash(lostAt)} 起断开，现在没有最新价。恢复后才能下单。`
 
+type TicketProps = { ctx: PanelContext; trading: TradingState; account: Account; choices: Account[] }
+
+/** 回放账户的单：品种是账户的品种，规格跟交易所账户一样来自品种目录；目录还没到时不给「张」。 */
+function ReplayTicket({ instrument, ...rest }: TicketProps & { instrument: string }) {
+  const now = useNow(60_000, clockNow)
+  const resolved = useResolvedSymbol(instrument)
+  return (
+    <OrderTicketForm
+      {...rest}
+      instrument={instrument}
+      last={rest.trading.last}
+      spec={resolved.state === 'ready' ? catalogTicketSpec(resolved.instrument, now) : undefined}
+    />
+  )
+}
+
 /** 交易所账户的单：品种是面板自己的品种（联动组里换），规格与最新价来自它的数据源（品种目录、实时行情）。 */
-function ExchangeTicket({
-  ctx,
-  trading,
-  account,
-  choices,
-}: {
-  ctx: PanelContext
-  trading: TradingState
-  account: Account
-  choices: Account[]
-}) {
+function ExchangeTicket({ ctx, trading, account, choices }: TicketProps) {
   const { t } = useLingui()
   const symbol = ctx.instance.symbol
   // 交易规则按当地交易日切换，按分钟刷新以跨日更新申报单位。
@@ -289,16 +284,9 @@ function ExchangeTicket({
       </PanelState>
     )
   const instrument = resolved.instrument
-  const faceValue = faceValueOf(instrument)
   const spec: TicketSpec = {
-    tickSize: String(instrument.tickSize),
-    // 数量按基础币记（决策记录 #1659），永续的面值已经换算进数量步长
-    contractSize: '1',
-    ...ticketLot(instrument, now),
-    base: instrument.kind === 'fund' ? t`份` : instrument.category === 'stocks' ? t`股` : instrument.base,
-    margin: instrument.product !== 'spot',
+    ...catalogTicketSpec(instrument, now),
     demoAvailable: demoMarginAvailable(account, instrument),
-    ...(faceValue === null ? {} : { faceValue }),
   }
   // 现货模式的账户（OKX acctLv 1）下不了合约单：先说明原因与怎么改，不等交易所拒（51010）
   const paperMarket = paperMarketFor(instrument)
@@ -464,10 +452,7 @@ function OrderTicketForm({
   const currency = account.currency
   const type: OrderType = isOrderType(ctx.settings.type) ? ctx.settings.type : 'limit'
   const typed = typeof ctx.settings.qty === 'string' ? ctx.settings.qty : ''
-  // 默认数量：这个品种上次用的数量，没用过就是它的最小下单量（交易所账户），都没有才是应用的默认值（1 BTC 对模拟盘太大）
-  const fallbackQty = given
-    ? (rememberedQty(instrument) ?? given.minQty ?? appDefaultQty(instrument))
-    : appDefaultQty(instrument)
+  const fallbackQty = defaultQty(instrument, given?.minQty)
   const tick = spec?.tickSize ?? '0'
   const exitsOk = exitsAllowed(type)
   const margin = spec?.margin ?? MARGIN_KINDS.includes(specs.get(instrument)?.kind ?? 'spot')
@@ -476,8 +461,8 @@ function OrderTicketForm({
   const mode: TicketAction = layout === 'tabs' ? action : 'open'
   const closing = mode === 'close'
   const reducing = closing || (layout === 'reduce' && reduceChecked)
-  // 回放账户的请求数量就是张（台账规格的合约面值）；交易所账户的请求数量是基础币，一张折多少看品种目录
-  const faceValue = given ? (given.faceValue ?? null) : (spec?.contractSize ?? null)
+  // 请求数量是基础币（回放、交易所账户都是），一张折多少只看品种目录；台账规格的 contractSize 不是一张的面值
+  const faceValue = given?.faceValue ?? null
   const riskQty = ctx.settings.riskQty === true
   const unit = unitFor(ctx.settings.qtyUnit, margin, faceValue !== null, riskQty)
   // 平仓按仓位的量填：金额单位换成币
@@ -852,7 +837,8 @@ function OrderTicketForm({
     setBusy(true)
     try {
       const result = await host.execution.place(request)
-      if (result.ok && given && !closing) rememberQty(instrument, legs[side].qty)
+      // 回放里练的量不带到实盘的默认数量
+      if (result.ok && account.source !== 'replay' && !closing) rememberQty(instrument, legs[side].qty)
       if (result.ok) setPlacedDraft(draftKey)
       // 回放暂停着没有新成交，单子等着是正常的：说清要等什么，回放一动就不再说（TradingView 的回放交易暂停时干脆不让下单）
       const replay = account?.source === 'replay' ? currentReplay() : null
@@ -1003,7 +989,6 @@ function OrderTicketForm({
           </span>
         )}
       </header>
-      {account.replay && !message?.bad && <ReplayFeedNote />}
       {edit && (
         <OrderEditCard
           edit={edit}
@@ -1233,6 +1218,7 @@ function OrderTicketForm({
               {noPrice}
             </p>
           )}
+          {account.replay && !message?.bad && <ReplayFeedNote />}
           {message && (
             <div className="kc-ot-feedback">
               <FormMessage

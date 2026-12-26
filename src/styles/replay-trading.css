@@ -36,7 +36,10 @@
   padding: 4px 12px 0;
   color: var(--ink-300);
 }
-.kc-ot > .kc-rt-note {
+.kc-rt-feed {
+  color: var(--signal-amber);
+}
+.kc-ot .kc-rt-note {
   margin: 0;
   padding: 0;
 }

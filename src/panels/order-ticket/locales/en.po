@@ -197,10 +197,6 @@ msgstr "Price shortcuts"
 msgid "价格须为正数且符合最小价位"
 msgstr "Enter a positive price on the tick grid"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "份"
-msgstr "units"
-
 #: src/panels/order-ticket/AuctionTicket.tsx
 msgid "估算"
 msgstr "Est."

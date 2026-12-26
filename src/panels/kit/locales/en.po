@@ -492,6 +492,10 @@ msgctxt "tooltip"
 msgid "价格提醒触发时"
 msgstr "When a price alert fires"
 
+#: src/panels/kit/order/order-qty.ts
+msgid "份"
+msgstr "units"
+
 #: src/panels/kit/market/market-status.ts
 #: src/panels/kit/news/news-data.ts
 msgid "休市"
@@ -1412,6 +1416,10 @@ msgctxt "tooltip"
 msgid "成交按回放到的真实逐笔撮合"
 msgstr "Orders fill against the real trades being replayed"
 
+#: src/panels/kit/EstimateBadge.tsx
+msgid "成交数据取不到"
+msgstr "Trade data unavailable"
+
 #: src/panels/kit/market/volume-unit.ts
 msgid "成交量"
 msgstr "Volume"
@@ -1512,6 +1520,10 @@ msgstr "Order cancelled"
 #: src/panels/kit/settings/SettingsFooter.tsx
 msgid "撤销本次修改"
 msgstr "Undo changes"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "撮合还没跟上"
+msgstr "Fills catching up"
 
 #. placeholder {0}: entry.label
 #: src/panels/kit/toolbar/MenuEntries.tsx
@@ -1957,6 +1969,10 @@ msgstr "No layer {id}"
 msgid "config.noTool"
 msgstr "No tool {id}"
 
+#: src/panels/kit/EstimateBadge.tsx
+msgid "没有成交数据"
+msgstr "No trade data"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.noRef"
@@ -2303,6 +2319,10 @@ msgstr "Link group: none"
 msgctxt "tooltip"
 msgid "联动组同步"
 msgstr "Synced with link group"
+
+#: src/panels/kit/order/order-qty.ts
+msgid "股"
+msgstr "Shares"
 
 #: src/panels/kit/table/table-appearance.ts
 msgid "背景"

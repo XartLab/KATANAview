@@ -4,10 +4,10 @@ import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
 import { dec, formatPrice, formatQty, parseDec, type Account, type Order, type Side } from '@katanaview/ledger'
 import type { OrderRequest } from '../../execution/client'
-import { appDefaultQty } from '../../execution/replay-hints'
 import { notionalOf, needsConfirm } from '../kit/order/confirm-rule'
 import { usePanelHost } from '../kit/host'
-import { rememberedQty, rememberQty } from '../kit/order/last-qty'
+import { rememberQty } from '../kit/order/last-qty'
+import { defaultQty } from '../kit/order/order-qty'
 import { typeName } from '../kit/order/order-ticket-model'
 import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
 import { noteResult } from '../kit/order/trade-note'
@@ -72,7 +72,7 @@ export function useDomTrading(
   const account = pickTradeAccount(choices, tradeAccount)
   const [typed, setTyped] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<DomConfirm | null>(null)
-  const fallbackQty = rememberedQty(symbol) ?? (instrument.minQty ? String(instrument.minQty) : appDefaultQty(symbol))
+  const fallbackQty = defaultQty(symbol, instrument.minQty)
   const qty = typed ?? fallbackQty
   const reason = !account
     ? t`没有能下单的账户`

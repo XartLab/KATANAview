@@ -7,7 +7,7 @@ import type { TradeQtyProps } from './trade-bar-contract'
 // 买卖块中间的数量（照 TradingView 2026-12 版：两块中间就是一个「0.01」，不带框，点一下改）：平时是字，点了换成输入框，回车或移开存，Esc 不存；
 // 滚轮、↑ ↓ 加减一格（qtyStepOf）。存什么由宿主定（图表里是设置 orderQty，买卖块、右键菜单、「+」菜单读同一个值）。
 
-export function TradeQty({ stored, fallback, least, onChange }: TradeQtyProps) {
+export function TradeQty({ stored, fallback, least, describe, onChange }: TradeQtyProps) {
   const { t } = useLingui()
   // before：开始改之前存的值（Esc 放回去）
   const [editing, setEditing] = useState<{ text: string; before: string } | null>(null)
@@ -48,7 +48,7 @@ export function TradeQty({ stored, fallback, least, onChange }: TradeQtyProps) {
           onClick={() => setEditing({ text: stored, before: stored })}
           onKeyDown={keys}
         >
-          {shown}
+          {describe ? describe(shown) : shown}
         </button>
       ) : (
         <input

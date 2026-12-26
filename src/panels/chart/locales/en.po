@@ -270,12 +270,12 @@ msgid "{hiddenCount} 句没显示"
 msgstr "{hiddenCount} sentences not shown"
 
 #: src/panels/chart/trade/trade-menu.ts
-msgid "{label} {qty}{where} 止损"
-msgstr "{label} {qty}{where} stop"
+msgid "{label} {amount}{where} 止损"
+msgstr "{label} {amount}{where} stop"
 
 #: src/panels/chart/trade/trade-menu.ts
-msgid "{label} {qty}{where} 限价"
-msgstr "{label} {qty}{where} limit"
+msgid "{label} {amount}{where} 限价"
+msgstr "{label} {amount}{where} limit"
 
 #: src/panels/chart/timeframe/LegendInterval.tsx
 msgid "{label}，改时间框架"
@@ -314,12 +314,13 @@ msgid "study.limit-board.text.downs"
 msgstr "{n} limit-downs"
 
 #: src/panels/chart/trade/trade-menu.ts
-msgid "{name} {code} · {kind} {qty}{where}"
-msgstr "{name} {code} · {kind} {qty}{where}"
+msgid "{name} {code} · {kind} {amount}{where}"
+msgstr "{name} {code} · {kind} {amount}{where}"
 
+#. placeholder {0}: qtyText(qty, scope.instrument)
 #: src/panels/chart/trade/use-trade-bar.ts
-msgid "{name} {code} · 市价 {qty}"
-msgstr "{name} {code} · Market {qty}"
+msgid "{name} {code} · 市价 {0}"
+msgstr "{name} {code} · Market {0}"
 
 #: src/panels/chart/drawings/drawing-settings/VisibilityTab.tsx
 msgid "{name}：从"

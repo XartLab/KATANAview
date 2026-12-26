@@ -197,10 +197,6 @@ msgstr "价格快选"
 msgid "价格须为正数且符合最小价位"
 msgstr "价格须为正数且符合最小价位"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "份"
-msgstr "份"
-
 #: src/panels/order-ticket/AuctionTicket.tsx
 msgid "估算"
 msgstr "估算"

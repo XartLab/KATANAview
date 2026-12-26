@@ -34,7 +34,19 @@ export function FillBasisBadge({ estimated }: { estimated: boolean }) {
   return <Tag title={t({ message: '成交按回放到的真实逐笔撮合', context: 'tooltip' })}>{t`按逐笔撮合`}</Tag>
 }
 
-/** 撮合用的行情没跟上、取不到、这里没有时的一行说明（下单面板、回放交易面板）；跟得上什么也不画。 */
+/** 撮合用的行情现在怎样（回放交易面板头上）：只写状态，原因和办法在下单面板的按钮上方；跟得上什么也不画。 */
+export function ReplayFeedTag() {
+  const { t } = useLingui()
+  const feed = useSelector(usePanelHost().execution.store, (state) => state.replayFeed)
+  if (!feed) return null
+  return (
+    <Tag className="kc-rt-feed">
+      {{ behind: () => t`撮合还没跟上`, none: () => t`没有成交数据`, failed: () => t`成交数据取不到` }[feed.state]()}
+    </Tag>
+  )
+}
+
+/** 撮合用的行情没跟上、取不到、这里没有时的一行说明（只在下单面板的按钮上方）；跟得上什么也不画。 */
 export function ReplayFeedNote() {
   const { t } = useLingui()
   const feed = useSelector(usePanelHost().execution.store, (state) => state.replayFeed)
