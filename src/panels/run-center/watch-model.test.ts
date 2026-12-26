@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
+import type { EngineInstance, EngineSnapshot } from '@katanaview/market/wire/engine'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
+import { symbolRef } from '../kit/engine-symbol'
+import { instanceRows } from './run-center-model'
+import { rejectPoint, stopGapText, watchRows } from './watch-model'
+
+beforeAll(() => activateLocale('zh-CN'))
+
+const NOW = 1_000_000
+const instance = (id: string, patch: Partial<EngineInstance> = {}): EngineInstance => ({
+  id,
+  catalogId: 'trend',
+  catalogVersion: '1',
+  account: 'OKX-001',
+  symbols: ['BTC-USDT-SWAP.OKX'],
+  params: {},
+  state: 'running',
+  fillsToday: null,
+  pnlToday: null,
+  drawdown: null,
+  ...patch,
+})
+const snap = (instances: EngineInstance[], strategies: unknown[] = []) =>
+  ({
+    engine: { ts: NOW },
+    instances,
+    strategies,
+    catalog: [],
+    positions: [],
+    orders: [],
+    instruments: [],
+  }) as unknown as EngineSnapshot
+const budget = (stop: string | null, drawdown: string | null): EngineBudgetState => ({
+  budget: stop ? { drawdownStop: stop } : null,
+  pending: null,
+  drawdown,
+  riskPaused: null,
+  unpriced: [],
+})
+const feeds = (id: string, ok: boolean) => ({ strategyId: id, dataFeeds: [{ waitingFor: 'BTC 1m', ok }] })
+const order = (snapshot: EngineSnapshot, budgets: Record<string, EngineBudgetState> = {}) =>
+  watchRows(instanceRows(snapshot), snapshot, budgets, NOW).map((row) => row.row.instance.id)
+
+describe('盯着：要人处理的排最前', () => {
+  it('出错、没回音、状态不明、风控暂停、快到线依次排前，正常的在后', () => {
+    const snapshot = snap(
+      [
+        instance('ok'),
+        instance('near'),
+        instance('paused', { state: 'paused' }),
+        instance('unknown', { state: 'unknown' }),
+        instance('silent'),
+        instance('error', { state: 'error' }),
+      ],
+      [feeds('silent', false), feeds('ok', true)],
+    )
+    const budgets = {
+      near: budget('100', '85'),
+      ok: budget('100', '10'),
+      paused: { ...budget('100', '120'), riskPaused: { at: 1, drawdown: '120', line: '100' } },
+    }
+    expect(order(snapshot, budgets)).toEqual(['error', 'silent', 'unknown', 'paused', 'near', 'ok'])
+  })
+
+  it('同类按离停手线的远近排；没设线的排在有线的后面', () => {
+    const snapshot = snap([instance('none'), instance('far'), instance('close')])
+    const budgets = { far: budget('100', '10'), close: budget('100', '50') }
+    expect(order(snapshot, budgets)).toEqual(['close', 'far', 'none'])
+  })
+
+  it('排序稳定：距离在同一小格里抖动，行不换位；不同类不受影响', () => {
+    const instances = [instance('a'), instance('b')]
+    const first = order(snap(instances), { a: budget('100', '20.1'), b: budget('100', '20.4') })
+    const second = order(snap(instances), { a: budget('100', '20.4'), b: budget('100', '20.1') })
+    expect(first).toEqual(['a', 'b'])
+    expect(second).toEqual(first)
+  })
+
+  it('不修改传入的行数组', () => {
+    const snapshot = snap([instance('b'), instance('a', { state: 'error' })])
+    const rows = instanceRows(snapshot)
+    watchRows(rows, snapshot, {}, NOW)
+    expect(rows.map((row) => row.instance.id)).toEqual(['b', 'a'])
+  })
+})
+
+describe('离停手还差多少', () => {
+  const gap = (patch: Partial<EngineInstance>, state?: EngineBudgetState) => {
+    const snapshot = snap([instance('x', patch)])
+    return stopGapText(watchRows(instanceRows(snapshot), snapshot, state ? { x: state } : {}, NOW)[0]!.ruler, 'USDT')
+  }
+  it('写还差多少钱、占回撤线多少', () => {
+    expect(gap({}, budget('200', '50'))).toBe('离停手还差 150 USDT，占回撤线的 75%')
+  })
+  it('没设回撤线就这么写', () => {
+    expect(
+      gap({ drawdown: { stop: null, currency: null, peakPnl: null, pnl: null, tripped: false, reason: null } }),
+    ).toBe('没设回撤线')
+  })
+  it('已碰线写已碰线', () => {
+    expect(gap({}, { ...budget('100', '120'), riskPaused: { at: 1, drawdown: '120', line: '100' } })).toBe('已碰回撤线')
+  })
+})
+
+describe('悬停一次拒单，图上对准哪里', () => {
+  const reject = { at: 5000, instance: 'x', clientOrderId: 'c', check: 'max_position', reason: 'r' } as const
+  it('带品种和价位：时间、品种、价位都给图', () => {
+    expect(rejectPoint({ ...reject, instrumentId: 'BTC-USDT-SWAP.OKX', price: '60500.5' })).toEqual({
+      time: 5000,
+      symbol: symbolRef('BTC-USDT-SWAP.OKX'),
+      price: 60500.5,
+    })
+  })
+  it('市价单没有价位、老记录没有品种：只对准那一刻，不编价位', () => {
+    expect(rejectPoint({ ...reject, instrumentId: 'BTC-USDT-SWAP.OKX' })).toEqual({
+      time: 5000,
+      symbol: symbolRef('BTC-USDT-SWAP.OKX'),
+      price: null,
+    })
+    expect(rejectPoint(reject)).toEqual({ time: 5000, symbol: null, price: null })
+  })
+})

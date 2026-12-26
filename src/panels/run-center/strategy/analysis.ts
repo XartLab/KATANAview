@@ -117,6 +117,7 @@ export function strategyScope(
       if (!row) return
       audit.push({
         ...row,
+        stage: step.stage === 'chart' ? undefined : step.stage,
         id: `trace:${trace.order.id}:${index}`,
         time: step.time,
         instrumentId,

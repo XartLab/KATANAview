@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Run Center now puts the instances that need you first, and shows how far each is from its stop.** Errors, silent data feeds, unknown states, risk-paused and near-the-line instances sort to the top (nearest line first), each row says how much drawdown is left and what share of the line that is, or that no line is set. Hovering a rejected order points the linked chart at that bar and price'
+time: 2026-12-26T21:00:00+08:00

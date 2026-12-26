@@ -141,3 +141,31 @@
 .k-eq-tip-title {
   color: var(--ink-300);
 }
+
+/* 选中的一段（EquityCurve 的 select）：淡色带，出现时淡入。 */
+.k-eq-range {
+  fill: var(--signal-amber);
+  fill-opacity: 0.14;
+  stroke: var(--signal-amber);
+  stroke-opacity: 0.5;
+  stroke-width: 1;
+  pointer-events: none;
+  animation: k-eq-range-in 160ms ease-out;
+}
+.k-eq-hit[role='slider']:focus {
+  outline: none;
+}
+.k-eq-hit[role='slider']:focus-visible {
+  outline: 1px solid var(--signal-amber);
+  outline-offset: -1px;
+}
+@keyframes k-eq-range-in {
+  from {
+    fill-opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-eq-range {
+    animation: none;
+  }
+}

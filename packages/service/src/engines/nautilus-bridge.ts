@@ -601,6 +601,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         } as const)
     socket.send(JSON.stringify(reply))
     if (reply.type === 'order.reject') {
+      const quoted = intent.type === 'order.cancel' ? undefined : (intent.price ?? intent.stop_price)
       rejects = [
         {
           at: now(),
@@ -608,6 +609,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           clientOrderId: reply.client_order_id,
           check: reply.check,
           reason: reply.reason,
+          ...(intent.type === 'order.submit' ? { instrumentId: intent.instrument } : {}),
+          ...(quoted ? { price: quoted } : {}),
         },
         ...rejects,
       ].slice(0, 50)

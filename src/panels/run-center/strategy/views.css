@@ -164,3 +164,87 @@
   font-variant-numeric: tabular-nums;
   color: var(--k-content-body-foreground);
 }
+
+/* 复盘：收益/回撤曲线、选一段后的提示行、一笔交易的经过（InstanceReturns）。 */
+.kc-run-curve {
+  min-width: 0;
+}
+.kc-run-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 4px 0;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans-small);
+}
+.kc-run-journey {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  animation: kc-run-journey-in 160ms ease-out;
+}
+.kc-run-journey > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans-small);
+}
+.kc-run-journey ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-run-journey li {
+  display: grid;
+  gap: 2px;
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid var(--ink-500, var(--ink-300));
+}
+.kc-run-journey li[data-missing] {
+  border-inline-start-style: dashed;
+}
+.kc-run-journey h5 {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans-small);
+  font-weight: 600;
+}
+.kc-run-journey p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 0;
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.kc-run-journey time {
+  color: var(--ink-300);
+}
+.kc-run-journey small {
+  color: var(--ink-300);
+  font: inherit;
+}
+.kc-run-journey-missing {
+  color: var(--ink-300);
+}
+.kc-run-journey-missing span {
+  flex-basis: 100%;
+}
+@keyframes kc-run-journey-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-run-journey {
+    animation: none;
+  }
+}

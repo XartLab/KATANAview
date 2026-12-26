@@ -251,6 +251,7 @@ const render = (shot: EngineSnapshot, receivedAt: number, store = fakeStore(shot
         now={now}
         selected={null}
         onSelect={() => {}}
+        linkId={null}
       />
     </I18nProvider>,
   ).replaceAll('<!-- -->', '')

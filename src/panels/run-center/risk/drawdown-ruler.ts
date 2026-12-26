@@ -125,7 +125,7 @@ function positionsOf(snapshot: EngineSnapshot, id: string, currency: string | nu
   return { legs, exposure, staleFor }
 }
 
-function rulerOf(
+export function rulerOf(
   snapshot: EngineSnapshot,
   row: EngineInstance,
   budget: EngineBudgetState | undefined,

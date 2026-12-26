@@ -344,6 +344,14 @@
 .kc-run-warn {
   color: var(--signal-amber);
 }
+/* 离停手还差多少：每个实例行的第一行，快到线、碰线的换警示色（颜色之外还有文字，不靠颜色分辨）。 */
+.kc-run-gap {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-run-gap.is-hot {
+  color: var(--signal-amber);
+}
 /* 从回测启动时引擎跟回测的差别（#3198）：一句一条，下面是要勾的确认。 */
 .kc-run-differences p,
 .kc-run-differences ul {
@@ -1245,4 +1253,52 @@ label.kc-run-field {
   margin: 0;
   font-weight: 700;
   color: var(--signal-amber);
+}
+
+/* 被拒的下单：悬停或走到一条，图上对准那一刻的 K 线和价位（RejectedOrders）。 */
+.kc-run-rejects {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-run-reject {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: default;
+  transition: background-color 120ms ease;
+}
+.kc-run-reject:hover,
+.kc-run-reject:focus-visible {
+  background: var(--alpha-white-5);
+}
+.kc-run-reject:focus-visible {
+  outline: 1px solid var(--signal-amber);
+  outline-offset: -1px;
+}
+.kc-run-reject-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  color: var(--ink-200);
+}
+.kc-run-reject-head time {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.kc-run-reject-reason {
+  color: var(--ink-100);
+  overflow-wrap: anywhere;
+}
+.kc-run-reject-where {
+  color: var(--ink-300);
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-run-reject {
+    transition: none;
+  }
 }

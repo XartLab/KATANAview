@@ -42,6 +42,7 @@ import {
   instanceNotes,
 } from './run-center-model'
 import { StopLeftovers } from './StopLeftovers'
+import { stopGapText, watchRows, type WatchRow } from './watch-model'
 
 // 实例列表（#1478，ADR 0042）：一行一个实例，列是策略（名字加版本）、账户（带实盘或模拟牌）、品种、状态灯、操作。
 // 按钮只给当下合法的那几个（迁移表在 run-center-model 的 instanceActions）。暂停、只停开仓、停止点了弹一个能不填的原因框（不是确认：减风险的永远发得出去）；
@@ -62,6 +63,7 @@ export function InstancesView({
   now,
   selected,
   onSelect,
+  linkId,
 }: {
   snapshot: EngineSnapshot
   store: EngineStore
@@ -77,9 +79,14 @@ export function InstancesView({
   now: number
   /** 全局交易锁锁着：恢复是加风险的，锁着时不让恢复。 */
   locked: boolean
+  /** 跟图表联动的频道（悬停拒单时图上对准那一刻）；没进联动组是 null。 */
+  linkId: string | null
 }) {
   const { t } = useLingui()
-  const rows = instanceRows(snapshot)
+  // 要人处理的排最前，同类按离停手线的远近排（watch-model）；每行的「离停手还差多少」也从这里取。
+  const watched = watchRows(instanceRows(snapshot), snapshot, budgets, now)
+  const rows = watched.map((item) => item.row)
+  const watchOf = new Map(watched.map((item) => [item.row.instance.id, item]))
   const day = instanceStatsDay(snapshot)
   const current = useEngineCurrent(store, now)
   const section = useRef<HTMLElement>(null)
@@ -132,6 +139,9 @@ export function InstancesView({
                 {versionLabel(row.version, row.versionDate)}
               </span>
             </div>
+            {watchOf.get(instance.id)?.silentFor != null && (
+              <div className="kc-run-note-inline is-warn">{t`没回音：在等 ${watchOf.get(instance.id)?.silentFor}`}</div>
+            )}
             {row.outdated && <div className="kc-run-note-inline is-warn">{oldCodeNotice()}</div>}
             <div className="kc-run-strategy-id">{instance.id}</div>
             <div>{instance.account}</div>
@@ -150,6 +160,7 @@ export function InstancesView({
         const tone = pnlTone(instance.pnlToday)
         return (
           <div className="kc-run-control">
+            <StopGap item={watchOf.get(instance.id)} currency={quoteCurrencyOf(instance.symbols[0])} />
             {instance.unrealized !== undefined && (
               <div className="kc-run-daily">
                 {t`浮动盈亏`} <EnginePnl value={instance.unrealized} priceTs={instance.priceTs ?? null} now={now} />
@@ -320,7 +331,7 @@ export function InstancesView({
           collapseColumns={false}
         />
       )}
-      <RejectedOrders rejects={rejects} />
+      <RejectedOrders rejects={rejects} linkId={linkId} />
       {notice && (
         <p className="kc-run-note is-warn" role="alert">
           {notice}
@@ -440,6 +451,13 @@ function CommandDialog({
 }
 
 const DASH = '—'
+
+/** 离停手还差多少：要人处理的实例（碰线、快到线）用警示色。 */
+function StopGap({ item, currency }: { item: WatchRow | undefined; currency: string | null }) {
+  if (!item) return null
+  const hot = item.watch === 'risk_paused' || item.watch === 'near'
+  return <div className={`kc-run-gap${hot ? ' is-hot' : ''}`}>{stopGapText(item.ruler, currency)}</div>
+}
 
 /** 今日成交笔数；有新成交时数字闪一下（成交到了的反馈，不是装饰）。 */
 function FillCount({ count }: { count: number | null }) {

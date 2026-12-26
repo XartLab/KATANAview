@@ -508,6 +508,10 @@ msgstr "上限（必填，超过就停并写明原因）"
 msgid "上面是现在的数量，看过再回答。"
 msgstr "上面是现在的数量，看过再回答。"
 
+#: src/panels/run-center/strategy/trip-journey.ts
+msgid "下单"
+msgstr "下单"
+
 #: src/panels/run-center/strategy/analysis.ts
 msgid "下单意图"
 msgstr "下单意图"
@@ -694,6 +698,11 @@ msgstr "代码：<0>{0}</0>"
 msgid "价 {at}"
 msgstr "价 {at}"
 
+#. placeholder {0}: reject.price
+#: src/panels/run-center/RejectedOrders.tsx
+msgid "价位 {0}"
+msgstr "价位 {0}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
 msgstr "价格"
@@ -805,6 +814,11 @@ msgstr "保证金"
 msgid "保证金上限（1 倍杠杆）"
 msgstr "保证金上限（1 倍杠杆）"
 
+#: src/panels/run-center/strategy/trip-journey.ts
+msgctxt "一笔交易的经过"
+msgid "信号"
+msgstr "信号"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "假如持仓一起涨跌"
 msgstr "假如持仓一起涨跌"
@@ -867,6 +881,7 @@ msgid "入场"
 msgstr "入场"
 
 #: src/panels/run-center/strategy/analysis.ts
+#: src/panels/run-center/strategy/trip-journey.ts
 msgid "入账"
 msgstr "入账"
 
@@ -983,6 +998,10 @@ msgstr "最大仓位（金额）"
 msgid "最大持仓"
 msgstr "最大持仓"
 
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "最深一段回撤"
+msgstr "最深一段回撤"
+
 #. placeholder {0}: rejects.length
 #: src/panels/run-center/RejectedOrders.tsx
 msgid "最近 {0} 条"
@@ -1035,6 +1054,10 @@ msgstr "冷却已到：可以确认放宽，7 天内不确认就作废"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "净盈亏"
 msgstr "净盈亏"
+
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "净盈亏 {currency}"
+msgstr "净盈亏 {currency}"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "净盈亏已扣同币种手续费"
@@ -1144,7 +1167,6 @@ msgstr "占用"
 
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/InstancesView.tsx
-#: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "原因"
 msgstr "原因"
@@ -1275,6 +1297,16 @@ msgstr "只核对了这个实例自己的方向，数量没有核对"
 #: src/panels/run-center/MonitorView.tsx
 msgid "只看最近几条"
 msgstr "只看最近几条"
+
+#. placeholder {0}: shown.length
+#. placeholder {1}: formatSignedMoney(net, currency)
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "只看这一段：{0} 笔，净盈亏 {1} {currency}"
+msgstr "只看这一段：{0} 笔，净盈亏 {1} {currency}"
+
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "只算已平仓的净盈亏，持仓期间的浮动盈亏引擎没按时间记。点一个点选它所在的那段回撤，或在图上拖一下框一段。"
+msgstr "只算已平仓的净盈亏，持仓期间的浮动盈亏引擎没按时间记。点一个点选它所在的那段回撤，或在图上拖一下框一段。"
 
 #: src/panels/run-center/alert-forms-model.ts
 msgid "只能填数字"
@@ -1440,6 +1472,10 @@ msgstr "回撤暂时量不全：{0} 还没有浮动盈亏"
 msgid "回撤碰线"
 msgstr "回撤碰线"
 
+#: src/panels/run-center/watch-model.ts
+msgid "回撤算不出，离停手不知道还差多少"
+msgstr "回撤算不出，离停手不知道还差多少"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线"
 msgstr "回撤线"
@@ -1492,6 +1528,10 @@ msgstr "图上查看"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "图表"
 msgstr "图表"
+
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "在曲线上选一段回撤"
+msgstr "在曲线上选一段回撤"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "在线"
@@ -1629,7 +1669,6 @@ msgstr "定时 {0}{1}，只在 A 股交易日"
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/MonitorView.tsx
-#: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "实例"
 msgstr "实例"
@@ -1850,6 +1889,10 @@ msgstr "已平仓交易"
 msgid "已平仓盈亏构成"
 msgstr "已平仓盈亏构成"
 
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "已平仓累计净盈亏与回撤，可点选或框选一段"
+msgstr "已平仓累计净盈亏与回撤，可点选或框选一段"
+
 #: src/panels/run-center/Channels.tsx
 msgid "已开启"
 msgstr "已开启"
@@ -1897,6 +1940,10 @@ msgstr "已知费用"
 msgid "已确认"
 msgstr "已确认"
 
+#: src/panels/run-center/watch-model.ts
+msgid "已碰回撤线"
+msgstr "已碰回撤线"
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "已等 {seconds} 秒；收到之前都算未确认"
 msgstr "已等 {seconds} 秒；收到之前都算未确认"
@@ -1931,8 +1978,13 @@ msgid "币种"
 msgstr "币种"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/strategy/trip-journey.ts
 msgid "市价"
 msgstr "市价"
+
+#: src/panels/run-center/RejectedOrders.tsx
+msgid "市价单，没有价位"
+msgstr "市价单，没有价位"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "帧格式"
@@ -1955,6 +2007,7 @@ msgid "平"
 msgstr "平"
 
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/strategy/trip-journey.ts
 msgid "平仓"
 msgstr "平仓"
 
@@ -1982,6 +2035,10 @@ msgstr "建议值，可改"
 msgid "建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。"
 msgstr "建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。"
 
+#: src/panels/run-center/strategy/trip-journey.ts
+msgid "开仓"
+msgstr "开仓"
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "开仓均价"
@@ -1991,6 +2048,11 @@ msgstr "开仓均价"
 #: src/panels/run-center/Channels.tsx
 msgid "开关：{0}"
 msgstr "开关：{0}"
+
+#. placeholder {0}: formatDateTime(time, zone)
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "开始 {0}"
+msgstr "开始 {0}"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "开服务后补跑一次"
@@ -2052,6 +2114,10 @@ msgstr "引擎原始记录"
 msgid "引擎只有一个账户"
 msgstr "引擎只有一个账户"
 
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "引擎只留最近一根 K 线的决定，不存每笔交易当时的信号"
+msgstr "引擎只留最近一根 K 线的决定，不存每笔交易当时的信号"
+
 #. placeholder {0}: paramLabel(key, property)
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎多了参数「{0}」，默认 {value}，回测没有算它"
@@ -2109,6 +2175,10 @@ msgstr "引擎未确认停止（{at}）：{message}。它可能还在跑，到�
 msgid "引擎没在运行"
 msgstr "引擎没在运行"
 
+#: src/panels/run-center/watch-model.ts
+msgid "引擎没报回撤线，面板也没设"
+msgstr "引擎没报回撤线，面板也没设"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "引擎没报回撤线，面板也没设：{silent}"
 msgstr "引擎没报回撤线，面板也没设：{silent}"
@@ -2149,6 +2219,14 @@ msgstr "引擎没让启动，没给出原因。"
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "引擎没让启动：{0}"
 msgstr "引擎没让启动：{0}"
+
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "引擎没记"
+msgstr "引擎没记"
+
+#: src/panels/run-center/RejectedOrders.tsx
+msgid "引擎没记品种和价位"
+msgstr "引擎没记品种和价位"
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "引擎没说能不能开仓"
@@ -2391,6 +2469,7 @@ msgstr "成 {0}"
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/activity.ts
 #: src/panels/run-center/strategy/analysis.ts
+#: src/panels/run-center/strategy/trip-journey.ts
 msgid "成交"
 msgstr "成交"
 
@@ -2449,6 +2528,19 @@ msgstr "手动"
 msgid "手续费"
 msgstr "手续费"
 
+#. placeholder {0}: trip.fees.map((fee) => `${fee.amount} ${fee.currency}`).join(' · ')
+#: src/panels/run-center/strategy/trip-journey.ts
+msgid "手续费 {0}"
+msgstr "手续费 {0}"
+
+#: src/panels/run-center/strategy/trip-journey.ts
+msgid "手续费 {fee}"
+msgstr "手续费 {fee}"
+
+#: src/panels/run-center/strategy/trip-journey.ts
+msgid "手续费引擎没记"
+msgstr "手续费引擎没记"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "手续费返还"
 msgstr "手续费返还"
@@ -2473,6 +2565,10 @@ msgstr "找到对话"
 msgid "把 {id} 上认不出来源的仓记到策略名下"
 msgstr "把 {id} 上认不出来源的仓记到策略名下"
 
+#: src/panels/run-center/RejectedOrders.tsx
+msgid "把运行中心和一张图表联动、打开十字线同步后，悬停一条就能在图上看到那一刻。"
+msgstr "把运行中心和一张图表联动、打开十字线同步后，悬停一条就能在图上看到那一刻。"
+
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "把运行中心和一张图表联动后，点一段就能在图上看那段 K 线。"
 msgstr "把运行中心和一张图表联动后，点一段就能在图上看那段 K 线。"
@@ -2489,9 +2585,10 @@ msgstr "报告推送"
 msgid "拒单"
 msgstr "拒单"
 
+#. placeholder {0}: orderCheckName(reject.check)
 #: src/panels/run-center/RejectedOrders.tsx
-msgid "拦在"
-msgstr "拦在"
+msgid "拦在{0}"
+msgstr "拦在{0}"
 
 #. placeholder {0}: blockName(top.kind)
 #. placeholder {1}: durationText(top.ms)
@@ -2846,7 +2943,6 @@ msgstr "时区"
 msgid "时长"
 msgstr "时长"
 
-#: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunLog.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
@@ -2872,6 +2968,10 @@ msgstr "是策略的，接管"
 #: src/panels/run-center/Channels.tsx
 msgid "显示"
 msgstr "显示"
+
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "显示全部"
+msgstr "显示全部"
 
 #. placeholder {0}: events.length
 #: src/panels/run-center/MonitorView.tsx
@@ -3230,6 +3330,10 @@ msgstr "正在预估…"
 msgid "正常"
 msgstr "正常"
 
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "正看一笔交易的经过"
+msgstr "正看一笔交易的经过"
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "此订单暂无成交"
 msgstr "此订单暂无成交"
@@ -3241,6 +3345,12 @@ msgstr "每一句话里的数字、涨跌、家数都要来自数据集，句末
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "毛盈亏"
 msgstr "毛盈亏"
+
+#. placeholder {0}: formatSignedMoney(trade.gross, currency)
+#. placeholder {1}: formatSignedMoney(trade.net, currency)
+#: src/panels/run-center/strategy/trip-journey.ts
+msgid "毛盈亏 {0} {currency}，净盈亏 {1} {currency}"
+msgstr "毛盈亏 {0} {currency}，净盈亏 {1} {currency}"
 
 #: src/panels/run-center/alert-forms-model.ts
 #: src/panels/run-center/MonitorView.tsx
@@ -3298,6 +3408,11 @@ msgstr "没人管的仓位"
 #: src/panels/run-center/task-runs-model.ts
 msgid "没发 {held}"
 msgstr "没发 {held}"
+
+#. placeholder {0}: watchOf.get(instance.id)?.silentFor
+#: src/panels/run-center/InstancesView.tsx
+msgid "没回音：在等 {0}"
+msgstr "没回音：在等 {0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"
@@ -3432,6 +3547,10 @@ msgstr "没能测试发送（{0}）"
 #: src/panels/run-center/TaskForm.tsx
 msgid "没能预览（{0}）"
 msgstr "没能预览（{0}）"
+
+#: src/panels/run-center/watch-model.ts
+msgid "没设回撤线"
+msgstr "没设回撤线"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "没设回撤线：{unset}"
@@ -3739,6 +3858,14 @@ msgstr "碰过线，叫它暂停了，引擎还没停下，仍可能下单"
 msgid "碰过线，已暂停"
 msgstr "碰过线，已暂停"
 
+#: src/panels/run-center/watch-model.ts
+msgid "离停手还差 {left} {unit}，占回撤线的 {share}%"
+msgstr "离停手还差 {left} {unit}，占回撤线的 {share}%"
+
+#: src/panels/run-center/watch-model.ts
+msgid "离停手还差 {left}，占回撤线的 {share}%"
+msgstr "离停手还差 {left}，占回撤线的 {share}%"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "离回撤线还有多远"
 msgstr "离回撤线还有多远"
@@ -3760,6 +3887,11 @@ msgstr "空仓"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "空仓，价格怎么走都不碰线"
 msgstr "空仓，价格怎么走都不碰线"
+
+#. placeholder {0}: formatDateTime(time, zone)
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "第 {index} 笔 {0}"
+msgstr "第 {index} 笔 {0}"
 
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "等你认领仓位"
@@ -3839,6 +3971,10 @@ msgstr "粘贴机器人地址"
 #: src/panels/run-center/MonitorView.tsx
 msgid "系统监控"
 msgstr "系统监控"
+
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "累计净盈亏与回撤"
+msgstr "累计净盈亏与回撤"
 
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunLog.tsx
@@ -4314,6 +4450,10 @@ msgstr "还留着 {holding} 个仓位、{kept} 张没撤的单"
 msgid "这一帧里没有认到这个实例的策略，不能当作对得上"
 msgstr "这一帧里没有认到这个实例的策略，不能当作对得上"
 
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "这一段里没有已平仓的交易"
+msgstr "这一段里没有已平仓的交易"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "这一轮 token"
 msgstr "这一轮 token"
@@ -4388,6 +4528,10 @@ msgstr "这次运行没有调用工具"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "这段时间没有记录"
 msgstr "这段时间没有记录"
+
+#: src/panels/run-center/strategy/InstanceReturns.tsx
+msgid "这笔交易的经过"
+msgstr "这笔交易的经过"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "这笔持仓场上没有止损单"

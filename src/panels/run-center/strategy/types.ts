@@ -15,6 +15,8 @@ export type AuditRow = {
   clientOrderId?: string
   instrumentId?: string
   trace?: TraceParams
+  /** 订单追踪里的哪一步（下单意图、网关、场所、成交、入账）；引擎自己的记录没有。 */
+  stage?: 'intent' | 'gate' | 'venue' | 'fill' | 'ledger'
 }
 
 // 每次只读一个来源。实例的持仓不随订单聚焦变化。

@@ -136,11 +136,12 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const [lastSnapshot, setLastSnapshot] = useState(snapshot)
   if (snapshot && snapshot !== lastSnapshot) setLastSnapshot(snapshot)
   const attachTo = snapshot ?? (attachShown ? lastSnapshot : null)
+  const linkId = ctx.instance?.group != null && ctx.sync?.crosshair ? ctx.instance.id : null
   const timeline = {
     store,
     instances: snapshot?.instances.map((row) => row.id) ?? [],
     onSelect: pickInstance,
-    linkId: ctx.instance?.group != null && ctx.sync?.crosshair ? ctx.instance.id : null,
+    linkId,
     locate:
       ctx.instance?.group == null
         ? undefined
@@ -170,6 +171,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         now={now}
         selected={selected}
         onSelect={pickInstance}
+        linkId={linkId}
       />
       {snapshot.instances.length > 0 || hasSelection ? (
         <StrategyPane view={view} timeline={timeline} />
