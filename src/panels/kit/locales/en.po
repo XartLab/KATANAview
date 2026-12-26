@@ -1423,6 +1423,22 @@ msgstr "Turnover"
 msgid "成交额 ({quote})"
 msgstr "Turnover ({quote})"
 
+#: src/panels/kit/order/use-cost-text.ts
+msgid "手续费按 A 股费率"
+msgstr "A-share fee schedule"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "手续费按 OKX 普通用户吃单费率 {commission}%"
+msgstr "Commission at the OKX regular taker rate, {commission}%"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "手续费按脚本里的写法"
+msgstr "Commission as written in the script"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "手续费每笔成交 {commission}%"
+msgstr "Fee {commission}% per fill"
+
 #. placeholder {0}: target.label
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "打开 {0}"
@@ -2018,6 +2034,30 @@ msgstr "No connection provides dataset {missing}"
 msgid "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
 msgstr "No connection provides financial statements (dataset cn.financials): connect A-share public data, or add your own source in the same shape"
 
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算手续费"
+msgstr "Fees not counted"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算滑点"
+msgstr "Slippage not counted"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算资金费（Pine 引擎不支持）"
+msgstr "No funding (not supported by the Pine engine)"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算资金费（关了）"
+msgstr "No funding (switched off)"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算资金费（历史不够长）"
+msgstr "No funding (not enough history)"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算资金费（历史没取到）"
+msgstr "No funding (history could not be loaded)"
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "没连上 {found}"
 msgstr ""
@@ -2050,6 +2090,14 @@ msgstr "Clear it and save to delete it."
 #: src/panels/kit/symbol/watchlists.ts
 msgid "源列表和目标列表是同一个"
 msgstr "Source and target lists are the same"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "滑点 {slippage} 跳"
+msgstr "Slippage {slippage} ticks"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "滑点按脚本里的写法"
+msgstr "Slippage as written in the script"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "点 × 这次打开页面期间不再出。"
@@ -2161,6 +2209,10 @@ msgstr "Waiting"
 #: src/panels/kit/screens.ts
 msgid "筛选方案满了（最多 {MAX_SCREENS} 个），先删几个"
 msgstr "Screens are full (up to {MAX_SCREENS}). Delete some first"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "算了资金费"
+msgstr "Funding included"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "管理模板…"

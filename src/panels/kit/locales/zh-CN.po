@@ -1423,6 +1423,22 @@ msgstr "成交额"
 msgid "成交额 ({quote})"
 msgstr "成交额 ({quote})"
 
+#: src/panels/kit/order/use-cost-text.ts
+msgid "手续费按 A 股费率"
+msgstr "手续费按 A 股费率"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "手续费按 OKX 普通用户吃单费率 {commission}%"
+msgstr "手续费按 OKX 普通用户吃单费率 {commission}%"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "手续费按脚本里的写法"
+msgstr "手续费按脚本里的写法"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "手续费每笔成交 {commission}%"
+msgstr "手续费每笔成交 {commission}%"
+
 #. placeholder {0}: target.label
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "打开 {0}"
@@ -2018,6 +2034,30 @@ msgstr "没有连接提供数据集 {missing}"
 msgid "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
 msgstr "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
 
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算手续费"
+msgstr "没算手续费"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算滑点"
+msgstr "没算滑点"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算资金费（Pine 引擎不支持）"
+msgstr "没算资金费（Pine 引擎不支持）"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算资金费（关了）"
+msgstr "没算资金费（关了）"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算资金费（历史不够长）"
+msgstr "没算资金费（历史不够长）"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算资金费（历史没取到）"
+msgstr "没算资金费（历史没取到）"
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "没连上 {found}"
 msgstr "没连上 {found}"
@@ -2050,6 +2090,14 @@ msgstr "清空再存就删掉。"
 #: src/panels/kit/symbol/watchlists.ts
 msgid "源列表和目标列表是同一个"
 msgstr "源列表和目标列表是同一个"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "滑点 {slippage} 跳"
+msgstr "滑点 {slippage} 跳"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "滑点按脚本里的写法"
+msgstr "滑点按脚本里的写法"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "点 × 这次打开页面期间不再出。"
@@ -2161,6 +2209,10 @@ msgstr "等待"
 #: src/panels/kit/screens.ts
 msgid "筛选方案满了（最多 {MAX_SCREENS} 个），先删几个"
 msgstr "筛选方案满了（最多 {MAX_SCREENS} 个），先删几个"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "算了资金费"
+msgstr "算了资金费"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "管理模板…"

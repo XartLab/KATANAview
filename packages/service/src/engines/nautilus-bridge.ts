@@ -1114,6 +1114,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           maxPositionNotional: input.maxPositionNotional ?? null,
           drawdownStop: input.budget?.drawdownStop ?? null,
         },
+        launch: input.launch ?? null,
       }
       // 上一次同名的断线前没等到结果：引擎挂一个最长要 attachTimeoutMs，连着看够这么久还没有它，才算没挂上。
       const watched = framesSince === null ? 0 : now() - framesSince

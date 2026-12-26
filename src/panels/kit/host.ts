@@ -6,6 +6,7 @@ import type { Connection } from '../../connections/connect/connection'
 import type { ConnectionAction } from '../../connections/connect/connection-actions'
 import type { AgentPref } from '../../connections/agent/agents'
 import type { ReplaySave, ReplayTemplate } from '../../connections/sources/replay'
+import type { LaunchBacktest, ReportRef } from '@katanaview/market/wire/engine-launch'
 import type { RiskActionInput } from '@katanaview/market/wire/trading'
 import type { ExecutionClient, RiskResult } from '../../execution/client'
 import type { LedgerAction, Ledger } from '@katanaview/ledger'
@@ -170,6 +171,8 @@ export type StrategyRunDraft = {
     change: string
   }
   params: Record<string, string | number | boolean>
+  /** 从哪份回测来的：填启动窗口时给人参考，启动后跟着实例走。 */
+  backtest: LaunchBacktest
 }
 
 export type PanelHost = {
@@ -214,6 +217,8 @@ export type PanelHost = {
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
   openStrategyRun?: (draft: StrategyRunDraft) => ActionResult
+  /** 回到启动时记下的那份回测报告；图上已经不是那份了回失败，什么都不动。 */
+  openReport?: (report: ReportRef) => ActionResult
   openOrderTicket: (chartId: string, quote: TicketPrice) => ActionResult
   ticketPrices: Pick<ReturnType<typeof createTicketPriceInbox>, 'subscribe'>
   /**

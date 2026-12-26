@@ -9,6 +9,7 @@ import {
 import { checkParams, parseParamsSchema, type ParamsSchema } from './engine-params.ts'
 import type { EngineGuardMode, EngineOrderGateway, EngineOrderRejectRecord } from './engine-orders.ts'
 import type { EngineHistory } from './engine-history.ts'
+import { launchRecordSchema } from './engine-launch.ts'
 import type { Role } from './trading.ts'
 
 // 外部引擎（Nautilus）这一族 op 与引擎桥的帧（#409；形状见 docs/architecture/trading/engines.md「桥」）。
@@ -107,6 +108,8 @@ export const engineCreateSchema = z
     // 实例自己的单笔与持仓名义上限（账户计价币金额），随 instance.create 交给引擎。
     maxNotional: amount.optional(),
     maxPositionNotional: amount.optional(),
+    // 从回测启动时带着的凭据：服务存，不发给引擎。
+    launch: launchRecordSchema.optional(),
   })
   .strict()
 export type EngineCreateInput = z.input<typeof engineCreateSchema>

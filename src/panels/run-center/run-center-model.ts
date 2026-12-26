@@ -9,6 +9,7 @@ import { formatDate, formatDateTime } from '../../time/format'
 import type { LedState } from '../../ui/Led'
 import { BUDGET_FIELDS, compareDecimal, instanceBudgetSchema } from '@katanaview/market/wire/engine-budget'
 import { ENGINE_CAP_FIELDS, type EngineCapField } from '@katanaview/market/wire/engine'
+import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
 import type { EngineGuardMode, EngineOrderCheck } from '@katanaview/market/wire/engine-orders'
 import type { EngineBudgetState, InstanceBudget } from '@katanaview/market/wire/engine-budget'
 import type {
@@ -631,6 +632,26 @@ export function parseBudgetDraft(
   for (const field of BUDGET_FIELDS)
     if (!instanceBudgetSchema.shape[field].safeParse(trimmed[field]).success) errors[field] = t`要填大于 0 的数`
   return { ok: false, errors }
+}
+
+/** 从回测启动的带着那份回测：什么策略、品种、参数，启动窗口里又改了哪几项。 */
+export function launchRecord(
+  schema: ParamsSchema,
+  { strategyId, instrumentId, symbol, params, backtest }: StrategyRunDraft,
+  draft: Record<string, ParamDraft>,
+): LaunchRecord {
+  const changed = changedParams(schema, params, draft).values
+  return { strategyId, instrument: instrumentId, symbol, params, changed, backtest }
+}
+
+/** 启动窗口的回撤线必须明确选：填了就是那个数，说了不设是 null，都没有就不让启动。 */
+export function chosenBudget(
+  draft: BudgetDraft,
+  none: boolean,
+): { ok: true; budget: InstanceBudget | null } | { ok: false; errors: Partial<Record<BudgetField, string>> } {
+  if (none) return { ok: true, budget: null }
+  if (draft.drawdownStop.trim() === '') return { ok: false, errors: { drawdownStop: t`填一个金额，或选「不设」` } }
+  return parseBudgetDraft(draft)
 }
 
 /** 还有几分钟冷却到点（至少 1）。 */

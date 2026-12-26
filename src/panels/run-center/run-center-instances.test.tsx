@@ -4,6 +4,8 @@ import type { EngineInstance, EngineLock, EngineSnapshot, EngineView } from '@ka
 import type { ParamsSchema } from '@katanaview/market/wire/engine-params'
 import { I18nProvider } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
+import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
+import { TEST_BACKTEST } from '@katanaview/market/wire/engine-launch-test-support'
 import { renderToString } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { EngineStore } from '../../connections/service/engine'
@@ -315,6 +317,33 @@ describe('实例列表', () => {
       ['唐奇安突破', true],
       ['唐奇安突破', false],
     ])
+  })
+})
+
+describe('启动时的回测', () => {
+  const state = (launch?: LaunchRecord | null): Record<string, EngineBudgetState> => ({
+    'trend-btc': {
+      budget: null,
+      pending: null,
+      drawdown: null,
+      riskPaused: null,
+      unpriced: [],
+      ...(launch === undefined ? {} : { launch }),
+    },
+  })
+  const text = (launch?: LaunchRecord | null) => render(snapshot([instance({})]), false, state(launch))
+  const LAUNCH = {
+    strategyId: 'trend_donchian',
+    instrument: 'BTC-USDT-SWAP.OKX',
+    symbol: 'BTCUSDT-PERP.OKX',
+    params: {},
+    changed: {},
+    backtest: TEST_BACKTEST,
+  }
+  it('有的写收益和回撤、能点；不是从回测启动的写明没有；存档读不出来不说成没有', () => {
+    expect(text(LAUNCH)).toContain('启动时的回测：收益 1.20%，最大回撤 0.80%</button>')
+    expect(text(null)).toContain('启动时的回测：没有回测记录')
+    expect(text()).toContain('启动时的回测：记录暂时读不出来')
   })
 })
 

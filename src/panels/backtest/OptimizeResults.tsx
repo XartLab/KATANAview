@@ -9,7 +9,7 @@ import { useDisplayZone } from '../../time/use-display-zone'
 import { BatchProgress } from '../../ui/BatchProgress'
 import { Button } from '../../ui/Button'
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
-import { percent, ratio, signed } from './number-text'
+import { percent, ratio, signed } from '../kit/number-text'
 import {
   best,
   carriedOver,

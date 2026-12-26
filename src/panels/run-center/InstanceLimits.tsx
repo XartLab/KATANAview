@@ -129,7 +129,7 @@ export function CapInputs({
         <label>
           <span>
             {label}
-            {suggested.includes(field) && <em className="kc-run-range">{t`建议值，可改`}</em>}
+            <em className="kc-run-range">{t`下单前拦`}</em>
           </span>
           <TextInput
             aria-label={label}
@@ -141,6 +141,7 @@ export function CapInputs({
             onChange={(event) => onChange(field, event.target.value)}
           />
         </label>
+        {suggested.includes(field) && <p className="kc-run-field-help">{t`建议值，可改`}</p>}
         {errors[field] && (
           <p className="kc-run-field-error" role="alert">
             {errors[field]}

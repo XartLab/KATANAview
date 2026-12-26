@@ -10738,6 +10738,10 @@ msgstr "国家与地区"
 msgid "图"
 msgstr "图"
 
+#: src/router.tsx
+msgid "图上已经不是那份回测"
+msgstr "图上已经不是那份回测"
+
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
 msgid "图上提醒线的颜色，默认跟主题的琥珀色"

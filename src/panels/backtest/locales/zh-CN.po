@@ -1212,22 +1212,6 @@ msgstr "手续费（每笔成交）"
 msgid "手续费和滑点一分不收，付完资金费也亏 {afterFunding}，费率再低也回不了本。"
 msgstr "手续费和滑点一分不收，付完资金费也亏 {afterFunding}，费率再低也回不了本。"
 
-#: src/panels/backtest/CostLine.tsx
-msgid "手续费按 A 股费率"
-msgstr "手续费按 A 股费率"
-
-#: src/panels/backtest/CostLine.tsx
-msgid "手续费按 OKX 普通用户吃单费率 {commission}%"
-msgstr "手续费按 OKX 普通用户吃单费率 {commission}%"
-
-#: src/panels/backtest/CostLine.tsx
-msgid "手续费按脚本里的写法"
-msgstr "手续费按脚本里的写法"
-
-#: src/panels/backtest/CostLine.tsx
-msgid "手续费每笔成交 {commission}%"
-msgstr "手续费每笔成交 {commission}%"
-
 #: src/panels/backtest/BacktestBody.tsx
 msgid "报告按下一根开盘撮合，同向调仓按仓位差收费；手续费、滑点和资金费看「权益与回撤」。启动后按仓位差下单。"
 msgstr "报告按下一根开盘撮合，同向调仓按仓位差收费；手续费、滑点和资金费看「权益与回撤」。启动后按仓位差下单。"
@@ -1808,30 +1792,6 @@ msgstr "没有被涨跌停或 T+1 推迟的出场。"
 msgid "没算出来，不在表里：{0}"
 msgstr "没算出来，不在表里：{0}"
 
-#: src/panels/backtest/CostLine.tsx
-msgid "没算手续费"
-msgstr "没算手续费"
-
-#: src/panels/backtest/CostLine.tsx
-msgid "没算滑点"
-msgstr "没算滑点"
-
-#: src/panels/backtest/CostLine.tsx
-msgid "没算资金费（Pine 引擎不支持）"
-msgstr "没算资金费（Pine 引擎不支持）"
-
-#: src/panels/backtest/CostLine.tsx
-msgid "没算资金费（关了）"
-msgstr "没算资金费（关了）"
-
-#: src/panels/backtest/CostLine.tsx
-msgid "没算资金费（历史不够长）"
-msgstr "没算资金费（历史不够长）"
-
-#: src/panels/backtest/CostLine.tsx
-msgid "没算资金费（历史没取到）"
-msgstr "没算资金费（历史没取到）"
-
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "没跑这一组"
 msgstr "没跑这一组"
@@ -1892,16 +1852,8 @@ msgid "滑点"
 msgstr "滑点"
 
 #: src/panels/backtest/CostLine.tsx
-msgid "滑点 {slippage} 跳"
-msgstr "滑点 {slippage} 跳"
-
-#: src/panels/backtest/CostLine.tsx
 msgid "滑点（最小价位的跳数）"
 msgstr "滑点（最小价位的跳数）"
-
-#: src/panels/backtest/CostLine.tsx
-msgid "滑点按脚本里的写法"
-msgstr "滑点按脚本里的写法"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "滑点让成交价变差"
@@ -2075,10 +2027,6 @@ msgstr "策略报告"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "策略没跑成"
 msgstr "策略没跑成"
-
-#: src/panels/backtest/CostLine.tsx
-msgid "算了资金费"
-msgstr "算了资金费"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "算波动率时，回测按 K 线周期年化，旧引擎固定用 √365。日线上两边一样，别的周期不一样"
@@ -2353,6 +2301,10 @@ msgstr "这个品种不是 A 股（没有交易所规则表）：没有 A 股约
 #: src/panels/backtest/OptimizeView.tsx
 msgid "这个策略没有能调的数字参数。在脚本声明的 inputs 里加整数或小数参数，这里就能选范围。"
 msgstr "这个策略没有能调的数字参数。在脚本声明的 inputs 里加整数或小数参数，这里就能选范围。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "这份回测的记录不全，请重新回测再启动"
+msgstr "这份回测的记录不全，请重新回测再启动"
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "这份策略还没跑过，跑完一次才能优化参数。"

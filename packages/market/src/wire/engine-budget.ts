@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
+import type { LaunchRecord } from './engine-launch.ts'
 
 // 下单策略实例的额度（#1479，ADR 0042 第 2、3 条）：回撤线，由本机服务存和校验（单笔与持仓名义上限归引擎，见 engine.ts 的 instance.limits），前端和引擎都不能自己改。
 // 这里是纯函数（界面和服务共用，不碰 Node 与 DOM）：额度的形状、放宽的判定、改额度的结果（收紧立刻生效，放宽进冷却）、回撤的算法。
@@ -455,6 +456,8 @@ export type EngineBudgetState = {
   riskPaused: { at: number; drawdown: string; line: string } | null
   /** 超过十秒没有浮动盈亏的品种：回撤先按 0 或上一次的数算，暂时量不全。都有数时是空的。 */
   unpriced: string[]
+  /** 启动时的回测凭据；null 是没有（不是从回测启动的）。存档读不出来时不带，不知道有没有。 */
+  launch?: LaunchRecord | null
 }
 
 /** 改额度的结果。 */
