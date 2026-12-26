@@ -664,8 +664,8 @@ const breadthHistogram = (id: string, rows: unknown) => ({
  * 涨停成交额与封单估算是 cn.limitUp 全池的合计，昨日涨停是 cn.prevLimitUp 的只数，昨日跌停与昨日炸板取本机逐日存档（cn.sentimentHistory）里前一个交易日的那一行。上游没有的几项不写 0：unavailable 带原因，件写「—」。
  * 读数的取法与件的读数键照复盘吧看盘工作台首屏那一排（84x.cn/t/live-desk，2026-11-20 读），没有抄它的代码与文字。
  */
-const pulseComponent = (id: string) => {
-  const market = query('cn.breadth', DATE)
+const pulseComponent = (id: string, dated = false) => {
+  const market = dated ? query('cn.breadth', DATE) : query('cn.breadth')
   const sentiment = sentimentOf(DATE)
   const pool = query('cn.limitUp', DATE)
   const sum = (column: string) => ({
@@ -1958,7 +1958,8 @@ export const ashareTools: readonly BuiltInTool[] = [
       title: t`全景与情绪`,
       components: [
         { id: 'root', component: 'Row', children: ['pulse', 'emotion'] },
-        pulseComponent('pulse'),
+        // 整屏看板换了交易日，家数也取那天存下的；单独的「市场宽度」「市场全景」照旧写当天的数和它的数据时间。
+        pulseComponent('pulse', true),
         sentimentComponent('emotion'),
       ],
     }),

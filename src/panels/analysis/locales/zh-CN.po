@@ -106,6 +106,12 @@ msgstr "{0} 只里 {1} 只是「{name}」的，现在列出来的里没有，都
 msgid "{0} 四个时段"
 msgstr "{0} 四个时段"
 
+#. placeholder {0}: window.days
+#. placeholder {1}: window.boards
+#: src/panels/analysis/StockRail.tsx
+msgid "{0} 天 {1} 板"
+msgstr "{0} 天 {1} 板"
+
 #. placeholder {0}: age.value
 #: src/panels/analysis/MonitorTile.tsx
 msgid "{0} 小时前"
@@ -251,12 +257,6 @@ msgstr "{name}（默认）"
 #: src/panels/analysis/StockRail.tsx
 msgid "{opens} 次"
 msgstr "{opens} 次"
-
-#. placeholder {0}: window.days
-#. placeholder {1}: window.boards
-#: src/panels/analysis/StockRail.tsx
-msgid "{streak} 板（{0} 天 {1} 板）"
-msgstr "{streak} 板（{0} 天 {1} 板）"
 
 #: src/panels/analysis/StockRail.tsx
 msgid "{streak} 连板"
@@ -575,6 +575,10 @@ msgstr "写下即生效；开盘（09:15）后才写的照判、不计战绩。"
 #: src/panels/analysis/recap-periods-text.ts
 msgid "冲高回落"
 msgstr "冲高回落"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "几天几板"
+msgstr "几天几板"
 
 #: src/panels/analysis/StockRail.tsx
 msgid "几板"

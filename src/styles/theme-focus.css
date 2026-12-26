@@ -491,6 +491,21 @@
 .is-desk .k-theme-foot {
   display: none;
 }
+/* 卡窄于 220px 时一行放不下「时刻 名字 小走势 连板」：先收小走势，名字写全。 */
+.is-desk .k-theme-cell {
+  container: theme-cell / inline-size;
+}
+@container theme-cell (width < 220px) {
+  .is-desk .k-theme-row .k-theme-spark {
+    display: none;
+  }
+}
+/* 笔记本屏上格子不到 240px 高：四象限图矮一点，四角的字整个留在格里。 */
+@container board-tile (max-height: 240px) {
+  .is-desk .kc-bq-body {
+    min-height: 144px;
+  }
+}
 
 /* 盘中报头：左边市场全景，右边情绪一条窄的；数据时间在格头的说明里。 */
 .is-desk .kc-board-tile.is-masthead .kc-an-stack.is-row > .kc-an-slot {
@@ -563,6 +578,17 @@
 /* 报头矮（笔记本屏一行约 25px）时收紧：小字只留一行，情绪那条不写口径。 */
 .is-desk .kc-board-tile.is-masthead .kc-board-tile-body {
   container: masthead / size;
+}
+/* 几格把一行铺满，右边没有藏着的内容：不渐隐。 */
+.is-desk .kc-board-tile.is-masthead .kc-an > .kc-an-view > * > .kc-an-stack.is-row {
+  mask-image: none;
+}
+/* 报头铺满了，右上角没有放那句话的空：它总是全市场的数，那句话只给读屏。 */
+.is-desk .kc-board-tile.is-masthead:not(.is-max) > .kc-board-theme {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
 }
 @container masthead (max-height: 96px) {
   .is-desk .k-pulse {

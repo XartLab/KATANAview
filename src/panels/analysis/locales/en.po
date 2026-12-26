@@ -106,6 +106,12 @@ msgstr "{1} of {0} are “{name}” stocks, but none is listed right now; all ar
 msgid "{0} 四个时段"
 msgstr "{0} four periods"
 
+#. placeholder {0}: window.days
+#. placeholder {1}: window.boards
+#: src/panels/analysis/StockRail.tsx
+msgid "{0} 天 {1} 板"
+msgstr "{1} limit-ups in {0} days"
+
 #. placeholder {0}: age.value
 #: src/panels/analysis/MonitorTile.tsx
 msgid "{0} 小时前"
@@ -251,12 +257,6 @@ msgstr "{name} (default)"
 #: src/panels/analysis/StockRail.tsx
 msgid "{opens} 次"
 msgstr "{opens}×"
-
-#. placeholder {0}: window.days
-#. placeholder {1}: window.boards
-#: src/panels/analysis/StockRail.tsx
-msgid "{streak} 板（{0} 天 {1} 板）"
-msgstr "{streak} in a row ({1} in {0} days)"
 
 #: src/panels/analysis/StockRail.tsx
 msgid "{streak} 连板"
@@ -575,6 +575,10 @@ msgstr ""
 #: src/panels/analysis/recap-periods-text.ts
 msgid "冲高回落"
 msgstr "Spike and fade"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "几天几板"
+msgstr "Days / boards"
 
 #: src/panels/analysis/StockRail.tsx
 msgid "几板"

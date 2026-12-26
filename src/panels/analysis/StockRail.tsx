@@ -302,13 +302,12 @@ function Seal({ facts }: { facts: SealFacts }) {
         ? t`连 ${streak} 个跌停`
         : state === 'missed'
           ? t`昨天 ${streak} 板`
-          : window
-            ? t`${streak} 板（${window.days} 天 ${window.boards} 板）`
-            : streak === 1
-              ? t`首板`
-              : t`${streak} 连板`
+          : streak === 1
+            ? t`首板`
+            : t`${streak} 连板`
   const items: [string, string | null][] = [
     [t`几板`, boards],
+    ...(window ? [[t`几天几板`, t`${window.days} 天 ${window.boards} 板`] as [string, string]] : []),
     [down ? t`跌停封单` : t`封单`, sealAmount === null ? null : cnAmountText(sealAmount)],
     [t`首封`, firstSealedAt === null ? null : beijingClock(firstSealedAt)],
     [t`开板`, opens === null ? null : t`${opens} 次`],
