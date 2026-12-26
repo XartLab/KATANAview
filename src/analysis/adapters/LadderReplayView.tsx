@@ -14,6 +14,7 @@ import {
   type ReplayStock,
 } from '../ladder-replay-model'
 import { useRelated } from './board-focus'
+import { ThemeIcon } from './ThemeIcon'
 import { DayScrub } from './DayScrub'
 import { clockOfMinute, clockOfPull, DAY } from './day-tape'
 import { useFly } from './use-fly'
@@ -145,6 +146,7 @@ export function LadderReplayView(props: LadderReplayProps) {
         title={[stock.name, span, topics.join(t`、`), opened, money && t`封单 ${money}`].filter(Boolean).join(' · ')}
         onClick={() => props.onStock?.(stock.code)}
       >
+        <ThemeIcon name={stock.topics[0] ?? stock.industry} size={13} />
         <span className="kc-lr-who">
           <b>{stock.name}</b>
           {!card && days && (

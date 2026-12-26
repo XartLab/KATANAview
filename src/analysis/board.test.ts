@@ -341,25 +341,27 @@ describe('看板区域', () => {
     }
   })
 
-  it('「盘前盘中盘后」的盘中一页（#3124）：整宽报头、占左边 30 列的头条带、右边通高的涨停明细、头条带下面一排三格', () => {
+  it('「盘前盘中盘后」的盘中一页（#3124）：整宽报头、头条带左钱往哪走右题材、右边连板梯队从头条带贯到第三排、左下封得牢吗、右下炸板和量能', () => {
     const live = livePage()
     const by = (region: string) => live.tiles.filter((tile) => regionOf(tile) === region)
-    expect(by('masthead')).toMatchObject([{ x: 0, y: 0, w: 40, h: 2 }])
+    expect(by('masthead')).toMatchObject([{ x: 0, y: 0, w: 40, h: 3 }])
     const lead = by('lead')
     expect(lead.map((tile) => [tile.tools[0], tile.x, tile.w])).toEqual([
-      ['cn-theme-lanes', 0, 15],
-      ['cn-ladder-replay', 15, 15],
+      ['cn-money-shift', 0, 11],
+      ['cn-themes', 11, 18],
     ])
-    expect(new Set(lead.map((tile) => `${tile.y}/${tile.h}`))).toEqual(new Set(['2/11']))
-    expect(live.tiles.filter((tile) => tile.x >= 30)).toMatchObject([
-      { x: 30, y: 2, w: 10, h: 22, tools: ['cn-limit-up-list', 'cn-limit-up-feed', 'cn-news'] },
+    expect(new Set(lead.map((tile) => `${tile.y}/${tile.h}`))).toEqual(new Set(['3/8']))
+    expect(live.tiles.filter((tile) => tile.x >= 29)).toMatchObject([
+      { x: 29, y: 3, w: 11, h: 14, tools: ['cn-ladder-replay', 'cn-ladder-groups'] },
+      { x: 29, y: 17, w: 11, h: 7, tools: ['cn-turnover-forecast', 'cn-intraday'] },
     ])
-    expect(live.tiles.filter((tile) => tile.y >= 13).map((tile) => tile.tools[0])).toEqual([
-      'cn-breadth-distribution',
-      'cn-seal-outcome',
-      'cn-near-limit',
+    expect(live.tiles.filter((tile) => tile.y >= 11).map((tile) => tile.tools[0])).toEqual([
+      'cn-seal-book',
+      'cn-market-changes',
+      'cn-broken-drop',
+      'cn-turnover-forecast',
     ])
-    // 报头已有的数不重复：没有单放的「A 股指数」。
+    // 工具条里已有三条指数，盘中页不再单放「A 股指数」。
     expect(live.tiles.flatMap((tile) => tile.tools)).not.toContain('cn-indices')
   })
 
@@ -375,7 +377,7 @@ describe('看板区域', () => {
     const live = livePage()
     const toolOf = (id: string) => BUILT_IN_TOOLS.find((tool) => tool.id === id)!
     const masthead = live.tiles.filter((tile) => regionOf(tile) === 'masthead').flatMap((tile) => tile.tools)
-    expect(masthead).toEqual(['cn-market-strip'])
+    expect(masthead).toEqual(['cn-desk-pulse'])
     // 只认 field 调用读的列；分布柱两端的「跌停」「涨停」是分布的一部分，不是读数，不在内。报头自己是一个件（MarketHead），读哪几列见 market-head-model.ts。
     const counts = ['rising', 'unchanged', 'falling', 'amount', 'limitUp', 'limitDown']
     for (const tile of live.tiles.filter((item) => regionOf(item) !== 'masthead'))

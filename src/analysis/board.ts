@@ -660,28 +660,33 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       {
         id: 'live',
         name: () => t`盘中`,
-        // 盘中（#3124）：报头整宽两行；头条带（题材龙头、连板回放，各 15 列）占左边 30 列、第 2–12 行；右边 10 列通高是涨停明细；
-        // 头条带下面一排三格：涨跌分布、打板盈亏、临近涨停。右边那格不标「边栏」：KatanaUI 会把边栏里的表收成 5 行 2 列。
-        // 去重（决策记录 0059）：报头已有的数（涨平跌、涨停炸板跌停、封板率、成交额）一屏只出现一次；「涨停池」一页只摆一处。
+        // 报头是全市场的数；头条带左边钱往哪走、中间题材，连板梯队在右边从头条带一直到第三排；
+        // 左下封得牢吗、右下炸板和量能。连板梯队比头条带高，不标「头条」（头条要同高）。
         tiles: [
-          MASTHEAD('live-masthead'),
+          tile('live-masthead', [0, 0, 40, 3], ['cn-desk-pulse'], 'masthead'),
           tile(
-            'live-themes',
-            [0, 2, 15, 11],
-            ['cn-theme-lanes', 'cn-money-shift', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'],
+            'live-money',
+            [0, 3, 11, 8],
+            ['cn-money-shift', 'cn-board-rotation', 'cn-board-rank', 'cn-fund-flow'],
             'lead',
           ),
-          tile('live-ladder', [15, 2, 15, 11], ['cn-ladder-replay', 'cn-ladder-groups'], 'lead'),
-          tile('live-limitUp', [30, 2, 10, 22], ['cn-limit-up-list', 'cn-limit-up-feed', 'cn-news']),
-          tile('live-breadth', [0, 13, 8, 11], ['cn-breadth-distribution', 'cn-intraday']),
           tile(
-            'live-outcome',
-            [8, 13, 11, 11],
-            ['cn-seal-outcome', 'cn-limit-pools', 'cn-resealed'],
+            'live-themes',
+            [11, 3, 18, 8],
+            ['cn-themes', 'cn-theme-lanes', 'cn-concept-map', 'cn-popularity'],
+            'lead',
+          ),
+          tile('live-ladder', [29, 3, 11, 14], ['cn-ladder-replay', 'cn-ladder-groups']),
+          tile('live-seal', [0, 11, 18, 13], ['cn-seal-book', 'cn-near-limit', 'cn-limit-up-feed', 'cn-limit-up-list']),
+          tile('live-moves', [18, 11, 11, 6], ['cn-market-changes', 'cn-speed-up', 'cn-speed-down', 'cn-news']),
+          tile(
+            'live-broken',
+            [18, 17, 11, 7],
+            ['cn-broken-drop', 'cn-limit-pools', 'cn-seal-outcome', 'cn-resealed'],
             undefined,
             POOL('cn.limitDown'),
           ),
-          tile('live-near', [19, 13, 11, 11], ['cn-near-limit', 'cn-speed-up', 'cn-speed-down', 'cn-market-changes']),
+          tile('live-volume', [29, 17, 11, 7], ['cn-turnover-forecast', 'cn-intraday']),
         ],
       },
       {
