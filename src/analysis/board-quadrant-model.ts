@@ -141,6 +141,8 @@ export function placeLabels(
   size: { width: number; height: number },
   /** 图上还有一个要让开的方块（拖柄）：中心和半边长。 */
   grip?: { x: number; y: number; half: number },
+  /** 图上已经写了的字（四角的只数），一行高。 */
+  taken: readonly Pick<QuadLabel, 'left' | 'top' | 'width'>[] = [],
 ): QuadLabel[] {
   const placed: QuadLabel[] = []
   const marks = [...dots.map(({ x, y }) => ({ x, y, half: 4 })), ...(grip ? [grip] : [])]
@@ -157,7 +159,7 @@ export function placeLabels(
         top >= 2 &&
         left + dot.width <= size.width - 2 &&
         top + LABEL_H <= size.height - 2 &&
-        placed.every(
+        [...taken, ...placed].every(
           (other) =>
             left >= other.left + other.width + 4 ||
             left + dot.width + 4 <= other.left ||

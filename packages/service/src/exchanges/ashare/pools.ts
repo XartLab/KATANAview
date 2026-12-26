@@ -203,6 +203,12 @@ export function parsePool(pool: PoolId, date: string, payload: unknown): PoolRes
   }
 }
 
+/** 一只票一行。 */
+const bySymbol = (rows: readonly DatasetRow[]): Map<string, DatasetRow> =>
+  new Map(rows.map((row) => [String(row.symbol), row]))
+/** 池子里有重复行时一共问几遍：坏的那份约六次里一次，三遍都坏不到百分之一。 */
+const REPEAT_ASKS = 3
+
 /** 取不到的原因（#441）：文字一份，同时放在消息和原因里。source_unsupported 是上游本来就没有（涨跌分布只有当天，boards.ts）。 */
 export class PoolUnavailableError extends WireError {
   constructor(code: 'not_ready' | 'non_trading_day' | 'source_unsupported', text: string) {
@@ -241,6 +247,21 @@ export type Pools = {
   derived(dataset: DerivedId, date: string | undefined): Promise<DatasetTable>
 }
 
+/** 存着的一张池子哪里不好：缺几只，或者有重复行（旧版本存下的）。好的没有。 */
+export function poolLack({ source, rows }: DatasetTable): string | undefined {
+  const kept = bySymbol(rows).size
+  return source.incomplete ?? (kept < rows.length ? repeated(kept, rows.length) : undefined)
+}
+
+const repeated = (kept: number, total: number) => `${kept} of ${total} stocks, upstream repeated some rows`
+
+/** 旧存档重取不到了：去掉重复照给，写明。重复一行就是少了一只，所以缺几只是知道的，缺哪几只不知道。 */
+const withoutRepeats = (stored: DatasetTable): DatasetTable => ({
+  ...stored,
+  source: { ...stored.source, incomplete: poolLack(stored) },
+  rows: [...bySymbol(stored.rows).values()],
+})
+
 export type PoolsOptions = {
   url?: string
   now?: () => number
@@ -274,6 +295,13 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
         prevLimitUp: prevLimitUp.rows,
       }
       const tables = [limitUp, broken, limitDown, prevLimitUp]
+      const lacks = tables.flatMap(({ dataset: pool, source }) =>
+        source.incomplete ? [`${pool}: ${source.incomplete}`] : [],
+      )
+      const lacking = (more: readonly string[]) => {
+        const notes = [...lacks, ...more]
+        return notes.length > 0 ? { incomplete: notes.join('; ') } : {}
+      }
       const base = {
         dataset,
         asOf: Math.min(...tables.map((table) => table.asOf)),
@@ -287,7 +315,7 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
           source: {
             provider: 'eastmoney',
             fallback: false,
-            ...(missing.length > 0 ? { incomplete: `Not loaded yet: ${missing.join(', ')}` } : {}),
+            ...lacking(missing.length > 0 ? [`Not loaded yet: ${missing.join(', ')}`] : []),
           },
           rows: cnLadderRows(input, extras),
         }
@@ -298,15 +326,19 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
       const missing = market && 'missing' in market ? market.missing : null
       return {
         ...base,
-        source: { provider: 'eastmoney', fallback: false, ...(missing ? { incomplete: missing } : {}) },
+        source: { provider: 'eastmoney', fallback: false, ...lacking(missing ? [missing] : []) },
         rows: [cnSentimentRow(date, input, { market: ready })],
       }
     },
     // 不把调用方的取消传给上游：几格共用一次请求，一格关了不能让别的格跟着失败（table-cache.ts）；上游请求本身有超时（http.ts）。
     async query(pool, requested) {
       const date = tradeDate(requested, now())
-      return archive.through(pool, date, () =>
-        shared(`${pool}/${date}`, POOLS_REFRESH_SECONDS * 1000, () => fetchPool(pool, date)),
+      return archive.through(
+        pool,
+        date,
+        () => shared(`${pool}/${date}`, POOLS_REFRESH_SECONDS * 1000, () => fetchPool(pool, date)),
+        (table) => poolLack(table) === undefined,
+        withoutRepeats,
       )
     },
   }
@@ -321,24 +353,38 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
       sort: ENDPOINTS[pool].sort,
       date: date.replaceAll('-', ''),
     })
-    const result = await provider.request(
-      `${base}${ENDPOINTS[pool].path}?${query.toString()}`,
-      (body) => parsePool(pool, date, decodeJson(body)),
-      { headers: { Referer: 'https://quote.eastmoney.com/' } },
-    )
+    const ask = () =>
+      provider.request(
+        `${base}${ENDPOINTS[pool].path}?${query.toString()}`,
+        (body) => parsePool(pool, date, decodeJson(body)),
+        { headers: { Referer: 'https://quote.eastmoney.com/' } },
+      )
+    let result = await ask()
     if (result.kind === 'otherDay')
       throw new PoolUnavailableError(
         'non_trading_day',
         `东方财富没有 ${date} 的数据（回的是 ${result.qdate} 的，可能超出上游保留的约 30 天）`,
       )
+    // 上游偶尔回一份坏的：总行数对，里面几只各写了两遍、另外几只不见了（2026-12-26 实测 12-21 的涨停池，六次里一次是 86 行只有 80 只）。
+    // 光去掉重复就悄悄少了票，所以再问、并起来；问过 REPEAT_ASKS 遍还不齐，有几只算几只，写明缺几只。
+    const total = result.rows.length
+    const rows = bySymbol(result.rows)
+    for (let asked = 1; rows.size < total && asked < REPEAT_ASKS; asked++) {
+      result = await ask()
+      if (result.kind === 'rows') for (const [symbol, row] of bySymbol(result.rows)) rows.set(symbol, row)
+    }
     // 收盘后（或者往日）的池子描述的是那天 15:00；盘中描述的是此刻。拿得到的时刻同上：收盘时就有了，复盘时不早于它。
     const asOf = Math.min(at, closeOf(date))
     return {
       dataset: pool,
       asOf,
       availableAt: asOf,
-      source: { provider: 'eastmoney', fallback: false },
-      rows: result.rows,
+      source: {
+        provider: 'eastmoney',
+        fallback: false,
+        ...(rows.size < total ? { incomplete: repeated(rows.size, total) } : {}),
+      },
+      rows: [...rows.values()],
     }
   }
   return pools
