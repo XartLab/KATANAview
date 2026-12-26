@@ -48,8 +48,18 @@ msgstr "，{conflicts} 笔冲突未写入"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
-msgid "execution.cancelAll.keptStops"
-msgstr "，{kept} 张止损因交易锁定没撤"
+msgid "execution.cancelAll.failed"
+msgstr "，{failed} 张没撤成"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.cancelAll.keptProtection"
+msgstr "，{kept} 张保护单因交易锁定没撤"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.cancelAll.requested"
+msgstr "，{requested} 张等交易所确认"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -883,6 +893,10 @@ msgstr "{asked} 的急停：{left} 项没确认"
 #: src/shell/GlobalEstop.tsx
 msgid "{asked} 的急停：{naked} 个仓位没有止损"
 msgstr "{asked} 的急停：{naked} 个仓位没有止损"
+
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停：{reversible} 张单可能反向开仓"
+msgstr "{asked} 的急停：{reversible} 张单可能反向开仓"
 
 #: src/shell/GlobalEstop.tsx
 msgid "{asked} 的急停：未确认"
@@ -7264,8 +7278,8 @@ msgid "停用"
 msgstr "停用"
 
 #: src/shell/GlobalEstop.tsx
-msgid "停策略、撤挂单，不平仓"
-msgstr "停策略、撤挂单，不平仓"
+msgid "停策略、撤开仓单，不平仓"
+msgstr "停策略、撤开仓单，不平仓"
 
 #: src/workspace/pane/FloatingPane.tsx
 msgid "停靠回工作区"
@@ -14569,8 +14583,8 @@ msgstr "按价格在现价哪一边自动选"
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/shell/GlobalEstop.tsx
-msgid "按住 {0} 秒：锁交易、停引擎、撤挂单；不平仓，止损留着"
-msgstr "按住 {0} 秒：锁交易、停引擎、撤挂单；不平仓，止损留着"
+msgid "按住 {0} 秒：锁交易、停引擎、撤开仓加仓的挂单；不平仓，保护单留着"
+msgstr "按住 {0} 秒：锁交易、停引擎、撤开仓加仓的挂单；不平仓，保护单留着"
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/shell/GlobalEstop.tsx

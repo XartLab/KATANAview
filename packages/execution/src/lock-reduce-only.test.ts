@@ -165,7 +165,7 @@ describe('锁着时：撤单、改单', () => {
     // 撤一批：止损留下，别的撤掉，说明哪几张没撤
     expect(env.gateway.cancelAll(env.account, undefined, 'ui')).toMatchObject({
       ok: true,
-      message: messageContaining('1 张止损因交易锁定没撤'),
+      message: messageContaining('1 张保护单因交易锁定没撤'),
     })
   })
 

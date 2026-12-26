@@ -14,7 +14,7 @@ import {
   type EstopReceipt,
 } from './estop'
 
-const order = (account: string, id: string, change: Partial<EstopDone['kept'][number]> = {}) => ({
+const order = (account: string, id: string, change = {}) => ({
   account,
   id,
   instrument: 'BTCUSDT-PERP.OKX',
@@ -26,7 +26,10 @@ const order = (account: string, id: string, change: Partial<EstopDone['kept'][nu
   state: 'working',
   ...change,
 })
-const stop = (id: string, change = {}) => order('a', id, { type: 'stop', side: 'sell', ...change })
+const stop = (id: string, change = {}) => ({
+  ...order('a', id, { type: 'stop', side: 'sell', ...change }),
+  reduceOnly: true,
+})
 const position = { account: 'a', instrument: 'BTCUSDT-PERP.OKX', leg: 'net', qty: '1', avgPrice: '100' }
 const done = (change: Partial<EstopDone> = {}): EstopDone => ({
   ok: true,
@@ -158,26 +161,31 @@ describe('急停清单归类', () => {
     expect(short?.positions[0]?.naked).toBe(true)
   })
 
-  it('止损比仓位大、没缩成：单独写出来并算一件没确认；缩成了就没事；只护住一部分写护住多少', () => {
-    const big = { ...stop('stop', { qty: '3' }), guardQty: '1' }
-    const see = (qty: string) =>
-      estopAccounts(done({ kept: [big], positions: [position] }), { orders: [row(big, { qty })], positions: [held] })[0]
-    expect(see('3')).toMatchObject({ unsettled: 1, rows: [{ oversize: '1' }] })
-    expect(see('1')).toMatchObject({ unsettled: 0, rows: [{ oversize: null }], positions: [{ covered: null }] })
-    expect(see('0.4')?.positions).toMatchObject([{ naked: false, covered: '0.4' }])
+  it('留着的单不是只减仓：跟着现在的仓位写最多会反向多少，单独计数，不算没确认；只减仓的不写', () => {
+    const loose = { ...stop('loose', { qty: '3' }), reduceOnly: false, reverse: '2' }
+    const see = (qty: string | null, kept = loose) =>
+      estopAccounts(done({ kept: [kept], positions: [position] }), {
+        orders: [row(kept)],
+        positions: qty === null ? [] : [{ ...held, qty }],
+      })[0]
+    expect(see('1')).toMatchObject({ unsettled: 0, reversible: 1, rows: [{ reduceOnly: false, reverse: '2' }] })
+    expect(see('3')).toMatchObject({ reversible: 0, rows: [{ reduceOnly: false, reverse: null }] })
+    expect(see(null)).toMatchObject({ reversible: 1, rows: [{ reverse: '3' }] })
+    expect(see('1', { ...loose, reduceOnly: true })).toMatchObject({ reversible: 0, rows: [{ reverse: null }] })
+    // 台账没同步：用急停那一刻服务算的
+    expect(estopAccounts(done({ kept: [loose], positions: [position] }), null)[0]).toMatchObject({ reversible: 1 })
   })
 
-  it('撤单路上仓位又变小：止损跟着该变小，没变就写出来；仓位没了还挂着也写', () => {
-    const kept = { ...stop('stop', { qty: '1' }), guardQty: '1' }
-    const see = (positions: EstopLive['positions']) =>
-      estopAccounts(done({ kept: [kept], positions: [position] }), { orders: [row(kept)], positions })[0]
-    expect(see([held])).toMatchObject({ unsettled: 0, rows: [{ oversize: null }] })
-    expect(see([{ ...held, qty: '0.5' }])).toMatchObject({ unsettled: 1, rows: [{ oversize: '0.5' }] })
-    expect(see([])).toMatchObject({ unsettled: 1, rows: [{ oversize: '0' }] })
+  it('止损只护住一部分时写护住多少', () => {
+    const [a] = estopAccounts(done({ kept: [stop('stop')], positions: [position] }), {
+      orders: [row(stop('stop'), { qty: '0.4' })],
+      positions: [held],
+    })
+    expect(a?.positions).toMatchObject([{ naked: false, covered: '0.4' }])
   })
 
   it('没成交的入场单带着的止损不算护着现有仓位', () => {
-    const offline = done({ kept: [{ ...stop('leg'), idle: true }], positions: [position] })
+    const offline = done({ kept: [{ ...stop('leg'), idle: true as const }], positions: [position] })
     expect(estopAccounts(offline, null)[0]?.positions[0]?.naked).toBe(true)
     const [a] = estopAccounts(done({ requested: [order('a', 'sent')], kept: [stop('leg')], positions: [position] }), {
       orders: [row(order('a', 'sent')), row(stop('leg'), { parentId: 'sent' })],

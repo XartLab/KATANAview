@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EstopOrder, EstopPosition, EstopResult } from '@katanaview/market/wire/trading'
 import type { EngineLockStop } from '@katanaview/market/wire/engine'
-import { dec, stopGuards, type Order, type OrderState } from '@katanaview/ledger'
+import { dec, reverseQty, stopGuards, type Order, type OrderState } from '@katanaview/ledger'
 import { textOf } from '../i18n/text'
 import type { ExecutionClient, ExecutionResult } from './client'
 
@@ -173,8 +173,10 @@ export type EstopRow = {
   state: OrderState
   qty: string
   filledQty: string
-  /** 止损还比仓位大、没缩成：该缩到的委托量；不用缩或已经缩好是 null。 */
-  oversize: string | null
+  /** 留着的单确认只减仓吗；不是留着的是 null。 */
+  reduceOnly: boolean | null
+  /** 留着的、没确认只减仓的单，照现在的仓位成交后最多会反向（没有仓位时是新）开出多少；不会是 null。 */
+  reverse: string | null
 }
 export type EstopHolding = {
   position: EstopPosition
@@ -187,7 +189,13 @@ export type EstopHolding = {
   /** 急停那一刻还没有这个仓位。 */
   late: boolean
 }
-export type EstopAccount = { account: string; rows: EstopRow[]; positions: EstopHolding[]; unsettled: number }
+export type EstopAccount = {
+  account: string
+  rows: EstopRow[]
+  positions: EstopHolding[]
+  unsettled: number
+  reversible: number
+}
 /** 台账现在的样子；和服务没连着、镜像没同步完给 null，不拿旧数当现在。 */
 export type EstopLive = {
   orders: readonly Pick<
@@ -217,22 +225,27 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
   const accounts = new Map<string, EstopAccount>()
   const of = (account: string) => {
     let found = accounts.get(account)
-    if (!found) accounts.set(account, (found = { account, rows: [], positions: [], unsettled: 0 }))
+    if (!found) accounts.set(account, (found = { account, rows: [], positions: [], unsettled: 0, reversible: 0 }))
     return found
   }
   const known = new Map(live?.orders.map((order) => [order.id, order]))
-  /** 这张止损现在最多该多大：急停时算的那个数，仓位后来又变小了就跟着变小。 */
-  const guardLimit = (order: EstopOrder, most: string, filled = order.filledQty): string => {
-    if (!live) return most
-    const position = live.positions.find(
-      (row) => row.accountId === order.account && isOpen(row.qty) && stopGuards(order, row),
-    )
-    const room = dec(position?.qty ?? '0')
-      .abs()
-      .plus(filled)
-    return room.lt(most) ? room.toFixed() : most
+  // 入场单一手没成交，随它挂的止损还没有护着任何仓位
+  const waits = (order: EstopLive['orders'][number]) => {
+    const entry = order.parentId ? known.get(order.parentId) : undefined
+    return entry !== undefined && isLive(entry.state) && !isOpen(entry.filledQty)
   }
-  const add = (listed: 'failed' | 'pending' | 'kept', order: EstopDone['kept'][number], reason: string | null) => {
+  const active = live?.orders.filter((order) => isLive(order.state) && !waits(order)) ?? []
+  /** 台账同步着就按现在的仓位和挂单重算，不然用急停那一刻服务算的。 */
+  const reverseOf = (order: EstopDone['kept'][number]): string | null => {
+    if (order.reduceOnly) return null
+    const now = known.get(order.id)
+    if (!live || !now) return order.reverse ?? null
+    if (waits(now)) return null
+    const mine = (row: { accountId: string }) => row.accountId === order.account
+    const qty = reverseQty(now, active.filter(mine), live.positions.filter(mine))
+    return isOpen(qty) ? qty : null
+  }
+  const add = (listed: 'failed' | 'pending' | 'kept', order: EstopOrder, reason: string | null) => {
     const now = known.get(order.id)
     const state = now?.state ?? (order.state as OrderState)
     const group = of(order.account)
@@ -243,10 +256,10 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
         : state === 'filled' || state === 'rejected'
           ? state
           : 'canceled'
-    const qty = now?.qty ?? order.qty
-    const most = order.guardQty === undefined ? null : guardLimit(order, order.guardQty, now?.filledQty)
-    const oversize = fate === 'kept' && most !== null && dec(qty).gt(most) ? most : null
-    if (fate === 'failed' || fate === 'pending' || oversize) group.unsettled += 1
+    const kept = fate === 'kept' ? (order as EstopDone['kept'][number]) : null
+    const reverse = kept && reverseOf(kept)
+    if (fate === 'failed' || fate === 'pending') group.unsettled += 1
+    if (reverse) group.reversible += 1
     group.rows.push({
       fate,
       order,
@@ -254,9 +267,10 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
       exchangeOrderId: now?.exchangeOrderId ?? null,
       at: now?.endedAt ?? result.at,
       state,
-      qty,
+      qty: now?.qty ?? order.qty,
       filledQty: now?.filledQty ?? order.filledQty,
-      oversize,
+      reduceOnly: kept && kept.reduceOnly,
+      reverse,
     })
   }
   for (const order of result.failed) add('failed', order, textOf(order.reason))
@@ -264,15 +278,8 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
   for (const order of result.kept) add('kept', order, null)
 
   const listed = [...result.failed, ...result.requested, ...result.canceled, ...result.closed, ...result.kept]
-  // 入场单一手没成交，随它挂的止损还没有护着任何仓位
-  const waits = (order: EstopLive['orders'][number]) => {
-    const entry = order.parentId ? known.get(order.parentId) : undefined
-    return entry !== undefined && isLive(entry.state) && !isOpen(entry.filledQty)
-  }
   const stops = live
-    ? live.orders
-        .filter((order) => isLive(order.state) && !waits(order))
-        .map((order) => ({ ...order, account: order.accountId }))
+    ? active.map((order) => ({ ...order, account: order.accountId }))
     : listed.filter((order) => isLive(order.state as OrderState) && !('idle' in order))
   const guarded = (position: EstopPosition) =>
     stops
@@ -319,7 +326,11 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
     group.positions.sort((a, b) => Number(b.naked) - Number(a.naked))
   }
   return [...accounts.values()].sort(
-    (a, b) => bare(b) - bare(a) || b.unsettled - a.unsettled || a.account.localeCompare(b.account),
+    (a, b) =>
+      bare(b) - bare(a) ||
+      b.reversible - a.reversible ||
+      b.unsettled - a.unsettled ||
+      a.account.localeCompare(b.account),
   )
 }
 

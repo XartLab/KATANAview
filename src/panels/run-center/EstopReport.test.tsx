@@ -77,6 +77,26 @@ it('有撤失败、引擎没回执：标题写还有 2 项没确认，逐单写�
   expect(html.indexOf('急停没有平它')).toBeLessThan(html.indexOf('o-failed'))
 })
 
+it('留着的单里有触发后会反向的：标题点名，逐张写方向、数量、触发价和最多反向多少，不写成都处理好了', async () => {
+  const kept = [
+    {
+      ...order,
+      id: 'o-big',
+      side: 'sell',
+      type: 'stop',
+      qty: '0.05',
+      price: '58000',
+      reduceOnly: false,
+      reverse: '0.03',
+    },
+    { ...order, id: 'o-safe', side: 'sell', type: 'stop', price: '57000', reduceOnly: true },
+  ]
+  const html = await render({ result: { ...result, engineRequested: false, closed: [], failed: [], kept } })
+  for (const text of ['1 张触发后可能反向开仓', '最多会反向开出 0.03', '58,000', '留着的条件单', '只会减仓，急停不撤'])
+    expect(html).toContain(text)
+  expect(html).toContain('data-tone="bad"')
+})
+
 it('引擎说收到了、实例还在跑：写未确认停止并列出是哪些；停下以后才写已停', async () => {
   const receipt = { at: 1001, ok: true, estopId: 'e1', stoppedAt: null, running: ['trend-btc', 'trend-sol'] }
   const html = await render({ receipt })

@@ -84,7 +84,14 @@ export type Message = {
 }
 
 export type GatewayResult =
-  | { ok: true; message?: Message; id?: string; ids?: string[] }
+  | {
+      ok: true
+      message?: Message
+      id?: string
+      ids?: string[]
+      /** 全撤（order.cancelAll）：已撤、发给交易所还没确认、没撤成、锁着时留下的保护单，各几张。 */
+      counts?: { canceled: number; requested: number; failed: number; kept: number }
+    }
   | { ok: false; message: Message; code: RejectCode; rule?: string }
 
 export const reject = (code: RejectCode, message: Message, rule?: string): GatewayResult =>

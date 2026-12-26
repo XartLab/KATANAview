@@ -80,11 +80,11 @@ export type EstopResult =
       /** 撤单已经发给交易所、台账还没看到结果（等交易所确认，不当成撤掉了）。 */
       requested: EstopOrder[]
       /**
-       * 有意留着、撤完后还挂着的：止损，以及和止损绑成一项、撤它会把止损一起撤掉的止盈。
-       * guardQty：没标只减仓的止损，委托量最多该是多少；qty 大于它，触发就会反向开仓，已请交易所改小，还没改成。
+       * 可能护着仓位、有意留着的：止损、止盈、只减仓的单，以及判断不清的条件单。
+       * reduceOnly：确认只减仓。不是的，reverse 是照这时的仓位成交后最多会反向（没有仓位时是新）开出多少，不会就不带。
        * idle：随一张没成交的入场单挂着，还没护着任何仓位，入场单撤掉它也跟着没了。
        */
-      kept: (EstopOrder & { guardQty?: string; idle?: true })[]
+      kept: (EstopOrder & { reduceOnly: boolean; reverse?: string; idle?: true })[]
       /** 撤失败了的（别的原因，例如场所拒了），带原因（我们自己写的是消息描述符，界面按语言翻）。 */
       failed: (EstopOrder & { reason: Text })[]
       /** 撤单之后还有的仓位（急停不平仓）。 */
@@ -366,7 +366,7 @@ export const TRADING_OPS = {
   'risk.action': { kind: 'request', roles: UI, params: z.object({ cid, action: riskActionSchema }).strict() },
   'risk.reset': { kind: 'request', roles: UI, params: z.object({ cid }).strict() },
   // 急停（#1991 M1，产品稿：一键全停保留）：先锁交易（增加敞口的拒，减仓放行；外部引擎的实例暂停、整台停止，同 lock.set），
-  // 再撤每个账户的挂单（止损留着，和止损绑成一项的止盈也留着），回答里列撤了哪些单、留着哪些单、剩下哪些仓位。只给人（ui），agent 不能急停。
+  // 再撤每个账户里会开仓、加仓的挂单（可能护着仓位的一张不撤），回答里列撤了哪些单、留着哪些单、剩下哪些仓位。只给人（ui），agent 不能急停。
   'risk.estop': { kind: 'request', roles: UI, params: z.object({ cid }).strict() },
   'risk.probe': { kind: 'request', roles: UI, params: z.object({ account, limit: limitSchema }).strict() },
   // 永续合约的杠杆、保证金模式与规则 / 下单前的保证金预估：只读，下单面板的估算块读（0029 没列，PR3 补，见 PR3 落地记录）。

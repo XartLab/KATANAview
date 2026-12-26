@@ -582,6 +582,30 @@ describe('模拟盘的只减仓挂单', () => {
     expect(resting).toMatchObject({ state: 'filled', qty: '0.5', filledQty: '0.5' })
   })
 
+  it('只减仓的止盈已经占满仓位，再下平仓向的止损：止损不被挤掉，触发后仓位归零，不反向', async () => {
+    const env = await setup()
+    const id = env.open('crypto')
+    env.print(PERP, 100)
+    env.gateway.place(buy(id, PERP, '2'), 'ui')
+    env.print(PERP, 100)
+    expect(env.gateway.place({ ...sell(id, PERP, '2', '110'), reduceOnly: true }, 'ui')).toMatchObject({ ok: true })
+    const stops = ['95', '94'].map((stopPrice) =>
+      env.gateway.place({ ...sell(id, PERP, '2'), type: 'stop', stopPrice }, 'ui'),
+    )
+    for (const stop of stops) expect(stop).toMatchObject({ ok: true })
+    env.print(PERP, 100)
+    expect(env.orders().filter((order) => order.state === 'working')).toHaveLength(3)
+    // 一笔跳空同时穿过两张
+    env.print(PERP, 93)
+    env.print(PERP, 111)
+    expect(
+      env.ledger
+        .derive()
+        .positions(id)
+        .filter((row) => !dec(row.qty).isZero()),
+    ).toEqual([])
+  })
+
   it('仓位已经没了：挂着的只减仓单撤掉，不成交', async () => {
     const env = await setup()
     const id = env.open('crypto')

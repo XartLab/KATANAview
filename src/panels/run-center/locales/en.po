@@ -100,6 +100,11 @@ msgstr "{0} has hit its line"
 msgid "{0} 张单 · {1} 个仓位"
 msgstr "Orders: {0} · Positions: {1}"
 
+#. placeholder {0}: group.reversible
+#: src/panels/run-center/EstopReport.tsx
+msgid "{0} 张可能反向开仓"
+msgstr "{0} may open the opposite side"
+
 #. placeholder {0}: group.unsettled
 #: src/panels/run-center/EstopReport.tsx
 msgid "{0} 张没确认撤掉"
@@ -524,8 +529,8 @@ msgid "不在可选项里"
 msgstr "Not one of the allowed options"
 
 #: src/panels/run-center/EstopReport.tsx
-msgid "不平仓；护着仓位的止损留着，和止损绑成一项、撤不开的止盈也留着。仓位要另外去平"
-msgstr "Close positions. Stops that protect a position stay, and so does a take profit the exchange ties to its stop. Close positions separately"
+msgid "不平仓；止损、止盈、只减仓的单，和看不准是不是在护仓位的条件单都不撤、不改数量。仓位要另外去平"
+msgstr "Close positions. Stops, take profits, reduce-only orders and conditional orders that might protect a position are not canceled or resized. Close positions separately"
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "不知道"
@@ -778,10 +783,6 @@ msgstr "Save limits"
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "保存额度"
 msgstr "Save budget"
-
-#: src/panels/run-center/EstopReport.tsx
-msgid "保护仓位用，急停不撤"
-msgstr "Protects a position; the emergency stop keeps it"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "保护单"
@@ -1229,6 +1230,10 @@ msgstr "Cancel loosening {0} {name}"
 msgid "另有 {beyond} 条更早的没有列出"
 msgstr "{beyond} older events are not listed"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "只会减仓，急停不撤"
+msgstr "Reduce-only; the emergency stop keeps it"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "只做多"
 msgstr "Long only"
@@ -1298,6 +1303,10 @@ msgstr "May use write tools (Pending only)"
 msgid "可能执行了，也可能没有。先去核查，也可以再按一次"
 msgstr "It may or may not have run. Check first, or trigger it again"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "可能护着仓位，急停不撤。没确认只减仓：仓位先平掉的话，成交后会反向开仓"
+msgstr "May protect a position, so the emergency stop keeps it. Not confirmed reduce-only: if the position is closed first, a fill opens the opposite side"
+
 #: src/panels/run-center/strategy/activity.ts
 msgid "台账成交"
 msgstr "Ledger fill"
@@ -1366,10 +1375,6 @@ msgstr "Alert rules…"
 #: src/panels/run-center/run-center-model.ts
 msgid "命令行"
 msgstr "Command line"
-
-#: src/panels/run-center/EstopReport.tsx
-msgid "和止损是同一项，撤它会把止损一起撤掉，两张都留着"
-msgstr "Tied to the stop: canceling it would cancel the stop too, so both stay"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/MonitorView.tsx
@@ -2312,8 +2317,8 @@ msgid "急停已执行"
 msgstr "Emergency stop executed"
 
 #: src/panels/run-center/EstopReport.tsx
-msgid "急停已执行，挂单都处理完了"
-msgstr "Emergency stop done, all open orders handled"
+msgid "急停已执行，该撤的单都撤了"
+msgstr "Emergency stop done, all orders due for cancellation are canceled"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "急停已执行，还有 {open} 项没确认"
@@ -3220,11 +3225,6 @@ msgstr "This order has no fills yet"
 msgid "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
 msgstr "Every number, change and count must come from a dataset, with [^dataset:id] at the end of the sentence; write nothing the data does not support; give no buy or sell advice and place no orders."
 
-#. placeholder {0}: formatAmount(row.oversize)
-#: src/panels/run-center/EstopReport.tsx
-msgid "比仓位大，触发后会反向开仓；还没缩到 {0}，要手动改"
-msgstr "Larger than the position: triggering it would open the opposite side. Not reduced to {0} yet; change it by hand"
-
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "毛盈亏"
 msgstr "Gross P&L"
@@ -3392,6 +3392,11 @@ msgstr "Not connected to the local service: monitoring and alerts run in the loc
 msgid "没有静默"
 msgstr "No silences"
 
+#. placeholder {0}: formatAmount(row.reverse)
+#: src/panels/run-center/EstopReport.tsx
+msgid "没确认只减仓：照现在的仓位和挂单，成交后最多会反向开出 {0}。要不要撤由你定"
+msgstr "Not confirmed reduce-only: with the current position and open orders, a fill can open up to {0} on the opposite side. Cancel it if you do not want that"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。"
 msgstr "The engine did not answer, so the strategy may already be running. Look for it in the run center, check both limits and the drawdown line, stop it if they are wrong, and only then start again."
@@ -3550,16 +3555,24 @@ msgstr "Loosen limits requested"
 
 #. placeholder {0}: count('kept')
 #: src/panels/run-center/EstopReport.tsx
-msgid "留着的保护单 {0}"
-msgstr "kept protection {0}"
+msgid "留着没撤 {0}"
+msgstr "kept {0}"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "留着的单里有 {reversible} 张触发后可能反向开仓"
+msgstr "{reversible} of the kept orders may open the opposite side when triggered"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "留着的平仓单"
+msgstr "Closing order kept"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "留着的条件单"
+msgstr "Conditional order kept"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "留着的止损"
 msgstr "Stop kept"
-
-#: src/panels/run-center/EstopReport.tsx
-msgid "留着的止盈"
-msgstr "Take profit kept"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "盈亏"
@@ -4276,8 +4289,8 @@ msgid "还没评估过 K 线"
 msgstr "No bar evaluated yet"
 
 #: src/panels/run-center/EstopReport.tsx
-msgid "还留着 {holding} 个仓位、{kept} 张保护单"
-msgstr "{holding} positions and {kept} protective orders remain"
+msgid "还留着 {holding} 个仓位、{kept} 张没撤的单"
+msgstr "{holding} positions and {kept} orders remain"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "这一帧里没有认到这个实例的策略，不能当作对得上"
@@ -4526,8 +4539,8 @@ msgid "钉钉机器人的安全设置里选了「加签」，就把以 SEC 开�
 msgstr "If the bot's security setting is “Sign”, put the key that starts with SEC here; otherwise leave it empty."
 
 #: src/panels/run-center/EstopReport.tsx
-msgid "锁上交易（只许减仓）、暂停策略实例并停引擎、撤掉所有账户的挂单"
-msgstr "Lock trading (reduce-only), pause strategy instances and stop the engine, cancel open orders in all accounts"
+msgid "锁上交易（只许减仓）、暂停策略实例并停引擎、撤掉所有账户里会开仓、加仓的挂单"
+msgstr "Lock trading (reduce-only), pause strategy instances and stop the engine, cancel orders that open or add to positions in all accounts"
 
 #: src/panels/run-center/EngineLocks.tsx
 msgid "锁的内容变了，没有发送。关掉后看最新的再确认。"

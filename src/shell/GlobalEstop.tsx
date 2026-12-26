@@ -80,6 +80,7 @@ export function GlobalEstop({
     record?.outcome === 'done'
       ? accounts.reduce((sum, group) => sum + group.positions.filter((item) => item.naked).length, 0)
       : 0
+  const reversible = record?.outcome === 'done' ? accounts.reduce((sum, group) => sum + group.reversible, 0) : 0
   const asked = record ? formatTime(record.askedAt) : ''
   const toggleLabel = !record
     ? t`急停会停什么`
@@ -89,9 +90,11 @@ export function GlobalEstop({
         ? t`${asked} 的急停：未确认`
         : naked > 0
           ? t`${asked} 的急停：${naked} 个仓位没有止损`
-          : left > 0
-            ? t`${asked} 的急停：${left} 项没确认`
-            : t`${asked} 的急停结果`
+          : reversible > 0
+            ? t`${asked} 的急停：${reversible} 张单可能反向开仓`
+            : left > 0
+              ? t`${asked} 的急停：${left} 项没确认`
+              : t`${asked} 的急停结果`
   return (
     <div
       ref={root}
@@ -117,17 +120,17 @@ export function GlobalEstop({
             setOpen(true)
             void estop.run(execution.risk.estop)
           }}
-          labels={{ hint: t`按住 ${ESTOP_HOLD_MS / 1000} 秒：锁交易、停引擎、撤挂单；不平仓，止损留着` }}
+          labels={{ hint: t`按住 ${ESTOP_HOLD_MS / 1000} 秒：锁交易、停引擎、撤开仓加仓的挂单；不平仓，保护单留着` }}
         >
           {t`全局急停`}
         </HoldToConfirm>
       </span>
-      <span className="kc-estop-caption">{t`停策略、撤挂单，不平仓`}</span>
+      <span className="kc-estop-caption">{t`停策略、撤开仓单，不平仓`}</span>
       <button
         ref={toggle}
         type="button"
         className="kc-estop-toggle"
-        data-open-items={left === 0 && naked === 0 ? undefined : 'true'}
+        data-open-items={left === 0 && naked === 0 && reversible === 0 ? undefined : 'true'}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-label={toggleLabel}

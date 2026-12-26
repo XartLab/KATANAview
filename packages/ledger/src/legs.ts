@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { D, dec, type Dec } from './num.ts'
+
 // 出场单的标记（持仓上的止盈止损、括号单里的出场腿）：Gateway 下单时写进委托的备注，图上认线（止盈、止损各画成什么）时读回来。
 // 写与读都在这一个文件里，备注的写法改了只改这里。
 
@@ -45,4 +47,40 @@ export function stopGuards(
     order.instrument === position.instrument &&
     order.side === (short ? 'buy' : 'sell')
   )
+}
+
+type Hanging = {
+  id: string
+  instrument: string
+  side: string
+  qty: string
+  filledQty: string
+  exchangeOrderId?: string | null
+}
+
+/**
+ * 一张没确认只减仓的挂单，照眼下的仓位，成交后最多会反向（没有仓位时是新）开出多少；不会超过仓位是 '0'。
+ * 按最坏的算：同方向的别的挂单先成交、先占掉仓位；二选一的一组（bracket:、oco:）只算一张。双向持仓认不出它平的是哪条腿，按整张算。
+ */
+export function reverseQty(
+  order: Hanging,
+  live: readonly Hanging[],
+  positions: readonly { instrument: string; leg: string; qty: string }[],
+): string {
+  const rest = (item: Hanging) => dec(item.qty).minus(item.filledQty)
+  const rows = positions.filter((row) => row.instrument === order.instrument && !dec(row.qty).isZero())
+  if (rows.some((row) => row.leg !== 'net')) return rest(order).toFixed()
+  const net = rows.reduce((sum, row) => sum.plus(row.qty), dec('0'))
+  const closable = D.max(0, order.side === 'sell' ? net : net.negated())
+  const groupOf = (item: Hanging) => {
+    const tag = item.exchangeOrderId ?? ''
+    // OCO 的第一张没有标记，别的指着它
+    return tag.startsWith('oco:') ? tag.slice(4) : tag.startsWith('bracket:') ? tag : item.id
+  }
+  const others = new Map<string, Dec>()
+  for (const item of live)
+    if (item.instrument === order.instrument && item.side === order.side && groupOf(item) !== groupOf(order))
+      others.set(groupOf(item), D.max(others.get(groupOf(item)) ?? 0, rest(item)))
+  const total = [...others.values()].reduce((sum, qty) => sum.plus(qty), rest(order))
+  return D.max(0, D.min(rest(order), total.minus(closable))).toFixed()
 }

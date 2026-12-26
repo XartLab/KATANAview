@@ -45,9 +45,9 @@ export function EstopScope() {
   return (
     <dl className="kc-estop-scope">
       <dt>{t`会做`}</dt>
-      <dd>{t`锁上交易（只许减仓）、暂停策略实例并停引擎、撤掉所有账户的挂单`}</dd>
+      <dd>{t`锁上交易（只许减仓）、暂停策略实例并停引擎、撤掉所有账户里会开仓、加仓的挂单`}</dd>
       <dt>{t`不会做`}</dt>
-      <dd>{t`不平仓；护着仓位的止损留着，和止损绑成一项、撤不开的止盈也留着。仓位要另外去平`}</dd>
+      <dd>{t`不平仓；止损、止盈、只减仓的单，和看不准是不是在护仓位的条件单都不撤、不改数量。仓位要另外去平`}</dd>
       <dt>{t`之后`}</dt>
       <dd>{t`解锁不会自动恢复策略，要到运行中心逐个恢复`}</dd>
     </dl>
@@ -169,14 +169,16 @@ function Headline({ record, accounts }: { record: EstopRecord; accounts: readonl
   const kept = accounts.reduce((sum, group) => sum + group.rows.filter((row) => row.fate === 'kept').length, 0)
   const holding = accounts.reduce((sum, group) => sum + group.positions.length, 0)
   const naked = accounts.reduce((sum, group) => sum + group.positions.filter((item) => item.naked).length, 0)
-  const bad = open > 0 || naked > 0
+  const reversible = accounts.reduce((sum, group) => sum + group.reversible, 0)
+  const bad = open > 0 || naked > 0 || reversible > 0
   return (
     <p className="kc-estop-head" data-tone={bad ? 'bad' : 'ok'} role={bad ? 'alert' : 'status'}>
       {naked > 0 && <strong>{t`${naked} 个仓位没有止损`}</strong>}
-      <strong>{open > 0 ? t`急停已执行，还有 ${open} 项没确认` : t`急停已执行，挂单都处理完了`}</strong>
+      {reversible > 0 && <strong>{t`留着的单里有 ${reversible} 张触发后可能反向开仓`}</strong>}
+      <strong>{open > 0 ? t`急停已执行，还有 ${open} 项没确认` : t`急停已执行，该撤的单都撤了`}</strong>
       <span>
         {formatDateTime(record.result?.at ?? record.askedAt)}
-        {holding + kept > 0 && <> · {t`还留着 ${holding} 个仓位、${kept} 张保护单`}</>}
+        {holding + kept > 0 && <> · {t`还留着 ${holding} 个仓位、${kept} 张没撤的单`}</>}
       </span>
     </p>
   )
@@ -251,7 +253,7 @@ function Steps({
     [count('rejected'), t`被拒 ${count('rejected')}`],
     [count('filled'), t`撤前已成交 ${count('filled')}`],
     [count('canceled'), t`已撤 ${count('canceled')}`],
-    [count('kept'), t`留着的保护单 ${count('kept')}`],
+    [count('kept'), t`留着没撤 ${count('kept')}`],
   ].flatMap(([size, text]) => (size ? [text] : []))
   return (
     <ul className="kc-estop-steps" aria-label={t`急停做到哪一步`}>
@@ -339,6 +341,7 @@ function AccountGroup({ group, name, open }: { group: EstopAccount; name: string
         <strong title={group.account}>{name}</strong>
         <span className="kc-estop-counts">
           {group.unsettled > 0 && <b>{t`${group.unsettled} 张没确认撤掉`}</b>}
+          {group.reversible > 0 && <b>{t`${group.reversible} 张可能反向开仓`}</b>}
           {t`${group.rows.length} 张单 · ${group.positions.length} 个仓位`}
         </span>
       </CollapsibleTrigger>
@@ -365,7 +368,7 @@ function OrderRow({ row }: { row: EstopRow }) {
     filled: t`撤前已成交`,
     canceled: t`已撤`,
     gone: t`已不在挂单里`,
-    kept: order.type === 'limit' ? t`留着的止盈` : t`留着的止损`,
+    kept: order.type === 'limit' ? t`留着的平仓单` : row.reduceOnly ? t`留着的止损` : t`留着的条件单`,
   }
   const side = i18n._(SIDE_NAMES[order.side as keyof typeof SIDE_NAMES] ?? order.side)
   const type = i18n._(ORDER_TYPE_NAMES[order.type as keyof typeof ORDER_TYPE_NAMES] ?? order.type)
@@ -383,12 +386,12 @@ function OrderRow({ row }: { row: EstopRow }) {
       ? t`原因：${row.reason ?? '—'}`
       : row.fate === 'pending'
         ? t`撤单已发给交易所，还没收到结果`
-        : row.oversize
-          ? t`比仓位大，触发后会反向开仓；还没缩到 ${formatAmount(row.oversize)}，要手动改`
+        : row.reverse
+          ? t`没确认只减仓：照现在的仓位和挂单，成交后最多会反向开出 ${formatAmount(row.reverse)}。要不要撤由你定`
           : row.fate === 'kept'
-            ? order.type === 'limit'
-              ? t`和止损是同一项，撤它会把止损一起撤掉，两张都留着`
-              : t`保护仓位用，急停不撤`
+            ? row.reduceOnly
+              ? t`只会减仓，急停不撤`
+              : t`可能护着仓位，急停不撤。没确认只减仓：仓位先平掉的话，成交后会反向开仓`
             : row.fate === 'gone'
               ? t`急停时留着，后来结束了：${now}`
               : row.fate === 'rejected'

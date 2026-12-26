@@ -48,8 +48,18 @@ msgstr ", {conflicts, plural, one {# conflict} other {# conflicts}} not written"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
-msgid "execution.cancelAll.keptStops"
-msgstr ", {kept, plural, one {# stop-loss order} other {# stop-loss orders}} not canceled because trading is locked"
+msgid "execution.cancelAll.failed"
+msgstr ", {failed, plural, one {# order} other {# orders}} could not be canceled"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.cancelAll.keptProtection"
+msgstr ", {kept, plural, one {# protective order} other {# protective orders}} not canceled because trading is locked"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.cancelAll.requested"
+msgstr ", {requested, plural, one {# order} other {# orders}} waiting for the exchange to confirm"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -883,6 +893,10 @@ msgstr "Emergency stop at {asked}: {left} unconfirmed"
 #: src/shell/GlobalEstop.tsx
 msgid "{asked} 的急停：{naked} 个仓位没有止损"
 msgstr "Emergency stop at {asked}: {naked, plural, one {# position has no stop} other {# positions have no stop}}"
+
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停：{reversible} 张单可能反向开仓"
+msgstr "Emergency stop at {asked}: {reversible} orders may open the opposite side"
 
 #: src/shell/GlobalEstop.tsx
 msgid "{asked} 的急停：未确认"
@@ -7264,8 +7278,8 @@ msgid "停用"
 msgstr "Stop using"
 
 #: src/shell/GlobalEstop.tsx
-msgid "停策略、撤挂单，不平仓"
-msgstr "Stops strategies, cancels orders; keeps positions"
+msgid "停策略、撤开仓单，不平仓"
+msgstr "Stops strategies, cancels opening orders; keeps positions"
 
 #: src/workspace/pane/FloatingPane.tsx
 msgid "停靠回工作区"
@@ -14569,8 +14583,8 @@ msgstr "Chosen automatically from which side of the last price the level is on"
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/shell/GlobalEstop.tsx
-msgid "按住 {0} 秒：锁交易、停引擎、撤挂单；不平仓，止损留着"
-msgstr "Hold {0} s: lock trading, stop the engine, cancel open orders. Positions and protective stops stay"
+msgid "按住 {0} 秒：锁交易、停引擎、撤开仓加仓的挂单；不平仓，保护单留着"
+msgstr "Hold {0} s: lock trading, stop the engine, cancel orders that open or add. Positions and protective orders stay"
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/shell/GlobalEstop.tsx
@@ -15042,7 +15056,7 @@ msgstr "ID taken"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.done"
-msgstr "Canceled {canceled, plural, one {# order} other {# orders}}{kept}"
+msgstr "Canceled {canceled, plural, one {# order} other {# orders}}{requested}{failed}{kept}"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

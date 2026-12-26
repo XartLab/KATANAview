@@ -2071,8 +2071,17 @@ export function createGateway(deps: GatewayDeps) {
       if (gated) return gated
     }
     if (!('account' in prepared)) return prepared
-    const reduceOnly = request.reduceOnly === true
-    if (reduceOnly) {
+    // 净持仓里方向与仓位相反、不超过仓位的条件单就是平仓用的：带上只减仓，仓位先没了再触发也不会反向开仓（#1991）
+    const net = dec(netQty(prepared.account.id, prepared.spec.ref))
+    const closing =
+      (request.type === 'stop' || request.type === 'stop_limit') &&
+      prepared.account.positionMode !== 'hedge' &&
+      prepared.spec.allowShort !== false &&
+      prepared.takeProfit === null &&
+      prepared.stopLoss === null &&
+      dec(prepared.qty).lte(request.side === 'sell' ? net : net.negated())
+    const reduceOnly = request.reduceOnly === true || closing
+    if (request.reduceOnly === true) {
       const grows = reduceOnlyBlock(prepared, request.side)
       if (grows) return grows
     }
@@ -2626,6 +2635,53 @@ export function createGateway(deps: GatewayDeps) {
     )
   }
 
+  /**
+   * 这张单只会减仓吗。true 是确定的；false 是下单时就没标；undefined 是台账里看不出来（在交易所那边下的、旧来源的单，
+   * 交给 OKX 随单挂的止盈止损：文档没写它触发后是不是只减仓）。
+   */
+  function reduceOnlyOf(order: Order): boolean | undefined {
+    // 不能做空的品种（现货、A 股）卖出只会减仓
+    if (order.side === 'sell' && ensureSpec(order.instrument)?.allowShort === false) return true
+    if (exitLegOf(order)?.protection) return true
+    const account = accountOf(order.accountId)
+    if (bracketEntryOf(order) !== null)
+      return !order.exchangeOrderId?.startsWith('bracket:') ||
+        (account?.source === 'paper' && account.paper?.market === 'crypto')
+        ? true
+        : undefined
+    const intent = order.intentId
+      ? (ledger.queryAll({ kind: 'intents', account: order.accountId }) as Intent[]).find(
+          (item) => item.id === order.intentId,
+        )
+      : undefined
+    return intent?.request.reduceOnly
+  }
+
+  /**
+   * 这张挂单可能护着仓位吗：急停、锁着时的全撤都不撤它（#1991）。只有确定是开仓、加仓的才不是；判断不清的算是，因为成交回报可能还没到，
+   * 台账里的仓位和挂单都可能是旧的，撤错一张止损比多留一张条件单糟。
+   */
+  function mayProtect(order: Order): boolean {
+    if (exitLegOf(order) !== null || bracketEntryOf(order) !== null || order.exchangeOrderId?.startsWith('oco:'))
+      return true
+    const reduceOnly = reduceOnlyOf(order)
+    if (reduceOnly === true) return true
+    if (order.type !== 'stop' && order.type !== 'stop_limit') return false
+    // 双向持仓里没标只减仓的单开的是另一条腿，护不了这一条
+    if (accountOf(order.accountId)?.positionMode === 'hedge') return reduceOnly === undefined
+    const net = dec(netQty(order.accountId, order.instrument))
+    const guarded = order.side === 'sell' ? net : net.negated()
+    if (guarded.gt(0)) return true
+    const live = ordersOf(order.accountId).filter((item) => isLiveOrder(item) && item.instrument === order.instrument)
+    // 自己带着止盈止损的是入场单
+    if (live.some((item) => bracketEntryOf(item) === order.id)) return false
+    // 方向和台账里的仓位相同：反方向的挂单要是已经成交、只是回报没到，仓位就翻过来了，这张正护着它
+    const flipped = live
+      .filter((item) => item.side !== order.side && reduceOnlyOf(item) !== true)
+      .reduce((sum, item) => sum.plus(dec(item.qty).minus(item.filledQty)), guarded)
+    return guarded.isZero() || flipped.gt(0)
+  }
+
   /** 撤一张委托，不看锁和来源：锁拦的是用户发起的操作，结束回放交易、保护单跟着持仓走时的收尾不受它管。 */
   function cancelOrder(order: Order, why?: string): GatewayResult {
     if (!isLiveOrder(order))
@@ -2682,26 +2738,48 @@ export function createGateway(deps: GatewayDeps) {
         (!filter.kind ||
           (filter.kind === 'limit' ? order.type === 'limit' : order.type === 'stop' || order.type === 'stop_limit')),
     )
-    let canceled = 0
-    let kept = 0
-    for (const order of live) {
-      const result = cancel(order.id, by)
-      if (result.ok) canceled += 1
-      else if (result.code === 'locked') kept += 1
+    // 锁着时跟急停一样：可能护着仓位的不撤。先全部判完再撤，撤掉一张不改别的张的结论
+    const kept = new Set(lockEngaged() ? live.filter((order) => mayProtect(order)).map((order) => order.id) : [])
+    const refused = new Set<string>()
+    for (const order of live) if (!kept.has(order.id) && !cancel(order.id, by).ok) refused.add(order.id)
+    // 每一张的下场以撤完后的台账为准：发给交易所还没回话的是待确认，不算已撤
+    const counts = { canceled: 0, requested: 0, failed: 0, kept: 0 }
+    for (const { id } of live) {
+      const order = orderOf(id)
+      if (!order) continue
+      if (order.state === 'canceled' || order.state === 'expired') counts.canceled += 1
+      else if (isLiveOrder(order)) counts[kept.has(id) ? 'kept' : refused.has(id) ? 'failed' : 'requested'] += 1
     }
     return {
       ok: true,
+      counts,
       message: /*i18n*/ {
         id: 'execution.cancelAll.done',
-        message: '撤了 {canceled} 张{kept}',
+        message: '撤了 {canceled} 张{requested}{failed}{kept}',
         values: {
-          canceled,
-          kept:
-            kept > 0
+          canceled: counts.canceled,
+          requested:
+            counts.requested > 0
               ? /*i18n*/ {
-                  id: 'execution.cancelAll.keptStops',
-                  message: '，{kept} 张止损因交易锁定没撤',
-                  values: { kept },
+                  id: 'execution.cancelAll.requested',
+                  message: '，{requested} 张等交易所确认',
+                  values: { requested: counts.requested },
+                }
+              : '',
+          failed:
+            counts.failed > 0
+              ? /*i18n*/ {
+                  id: 'execution.cancelAll.failed',
+                  message: '，{failed} 张没撤成',
+                  values: { failed: counts.failed },
+                }
+              : '',
+          kept:
+            counts.kept > 0
+              ? /*i18n*/ {
+                  id: 'execution.cancelAll.keptProtection',
+                  message: '，{kept} 张保护单因交易锁定没撤',
+                  values: { kept: counts.kept },
                 }
               : '',
         },
@@ -3995,11 +4073,13 @@ export function createGateway(deps: GatewayDeps) {
         fills: trades.filter((trade) => trade.orderId === order.id).length,
         ...(order.tif ? { tif: order.tif as Tif } : {}),
         // 顶层的单（不是括号腿、保护单）：意图找得到就带上只减仓；找不到是 reduceOnlyKnown false，调用方决定接不接
-        ...(link === null
+        ...(link === null && exitLegOf(order)?.protection !== true
           ? order.intentId && intents.has(order.intentId)
             ? { reduceOnly: intents.get(order.intentId)!.request.reduceOnly }
             : { reduceOnlyKnown: false }
-          : {}),
+          : link === null
+            ? { reduceOnly: true }
+            : {}),
         // 集合竞价单（#3044）：顺延了几次、从哪一刻起算它等的下一次，都从委托的过程里读
         ...(isAuctionTif(order.tif)
           ? {
@@ -4514,6 +4594,11 @@ export function createGateway(deps: GatewayDeps) {
     engineOrderId,
     engineBook,
     cancelAll,
+    /** 急停用：这张挂单可能护着仓位的话，说它确不确认只减仓；确定会开仓、加仓的（或没有这张单）是 null。 */
+    protection(orderId: string): { reduceOnly: boolean } | null {
+      const order = orderOf(orderId)
+      return order && mayProtect(order) ? { reduceOnly: reduceOnlyOf(order) === true } : null
+    },
     close: (accountId: string, instrument: string, by: By) => close(accountId, instrument, by),
     reverse: (accountId: string, instrument: string, by: By) => close(accountId, instrument, by, true),
     flatten,
