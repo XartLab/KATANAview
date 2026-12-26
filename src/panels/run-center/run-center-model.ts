@@ -366,11 +366,14 @@ export const instanceLed = (state: EngineInstanceState): LedState =>
         ? 'off'
         : 'danger'
 
+/** 实例菜单里的指令；认领仓位的两条只回答引擎问的那笔仓，不进菜单。 */
+export type InstanceAction = EngineInstanceCommand
+
 /**
  * 每个状态下能发哪些指令（docs/architecture/trading/engines.md 桥 v2 的迁移表，界面只给合法的；
  * 引擎自己也会拒非法迁移）。风控暂停只由服务切进去，指令切不进，但能从它恢复或停止。
  */
-const LEGAL: Record<EngineInstanceCommand, readonly EngineInstanceState[]> = {
+const LEGAL: Record<InstanceAction, readonly EngineInstanceState[]> = {
   pause: ['running', 'entries_stopped'],
   stop_entries: ['running'],
   resume: ['paused', 'entries_stopped', 'risk_paused'],
@@ -378,12 +381,12 @@ const LEGAL: Record<EngineInstanceCommand, readonly EngineInstanceState[]> = {
   // 删：只删停了的（从面板挂上的；配置文件里的由引擎拒并写明去改配置）
   remove: ['stopped', 'error'],
 }
-const ORDER: readonly EngineInstanceCommand[] = ['pause', 'stop_entries', 'resume', 'stop', 'remove']
+const ORDER: readonly InstanceAction[] = ['pause', 'stop_entries', 'resume', 'stop', 'remove']
 
-export const instanceActions = (state: EngineInstanceState): EngineInstanceCommand[] =>
+export const instanceActions = (state: EngineInstanceState): InstanceAction[] =>
   ORDER.filter((command) => LEGAL[command].includes(state))
 
-export function instanceActionName(command: EngineInstanceCommand): string {
+export function instanceActionName(command: InstanceAction): string {
   switch (command) {
     case 'pause':
       return t`暂停`
@@ -509,7 +512,7 @@ function paramErrorText(text: string): string {
 }
 
 /** 指令对话框里的一句话：这个指令会让实例怎样。 */
-export function instanceCommandHint(command: EngineInstanceCommand, id: string): string {
+export function instanceCommandHint(command: InstanceAction, id: string): string {
   switch (command) {
     case 'pause':
       return t`实例 ${id} 不再下新单，撤掉没成交的入场单；止损和止盈留着。`
