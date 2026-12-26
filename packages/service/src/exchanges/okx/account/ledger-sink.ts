@@ -26,6 +26,8 @@ export type ExchangeLedgerSink = {
   link(identity: ExchangeIdentity, state: 'connected' | 'disconnected', hedge: boolean): void
   snapshot(identity: ExchangeIdentity, data: VenueSnapshot): void
   update(identity: ExchangeIdentity, data: VenueIncrement): void
+  /** 这个账户的成交已核全到哪一刻；没核全过、台账还没准备好是 null（那就把交易所给的都读一遍）。 */
+  checkedTo(identity: ExchangeIdentity): number | null
   /**
    * 这批增量里还没有 actualSide 的括号单算法单客户端号（要去 order-algo 查的）；台账还没准备好或不可用是空。
    * 排在前面已经交出去的写入之后才答（和它们走同一条队），所以答的是它们写完以后的样子（#2341）。
@@ -149,15 +151,20 @@ export type FillRound = {
   feeUnknown: ReadonlySet<string>
   /** 缺关键字段、读不成成交的条数。 */
   unreadable: number
-  /** 怎么停下来的：end 交易所没有更早的了；known 往回读到了断开前就有的；capped 到了翻页上限还没完。 */
-  stop: 'end' | 'known' | 'capped'
+  /** 开始读的时刻：这以后的成交不归这一轮管。 */
+  readAt: number
+  /** 怎么停下来的：end 交易所没有更早的了；reached 读过了上次核全的那一刻；capped 到了翻页上限还没读到。 */
+  stop: 'end' | 'reached' | 'capped'
 }
 
-/** /trade/fills 给的时段：近 3 天（OKX v5 文档「Get transaction details (last 3 days)」，凭记忆，待核对）。 */
+/** /trade/fills 给的时段：近 3 天（OKX v5 文档「Get transaction details (last 3 days)」，2026-12-26 核对）。 */
 const FILLS_WINDOW_MS = 3 * 24 * 60 * 60 * 1000
 
+/** 本机和交易所的钟最多差多少：差过 30 秒 OKX 就拒收请求（50102），读得到就在这以内。「已核全到」往前留这么多，重叠的再比一遍。 */
+const CLOCK_SLACK_MS = 30_000
+
 /** 把这一轮的成交换成台账的口径交去核对。换算走和入账同一条路，精度一样，不会比出假差异。 */
-export function auditOf(round: FillRound, metas: MetaByRef, at: number): FillAudit {
+export function auditOf(round: FillRound, metas: MetaByRef): FillAudit {
   const fills: FillAudit['fills'][number][] = []
   const unsized: string[] = []
   for (const fill of round.fills) {
@@ -168,17 +175,19 @@ export function auditOf(round: FillRound, metas: MetaByRef, at: number): FillAud
     }
     fills.push(round.feeUnknown.has(fill.id) ? { ...reported, feeUnknown: true } : reported)
   }
-  const oldest = round.fills.reduce((least, fill) => Math.min(least, fill.time), at)
+  const oldest = round.fills.reduce((least, fill) => Math.min(least, fill.time), round.readAt)
   const gaps: ReconcileGap[] = []
   if (round.stop === 'capped') gaps.push({ kind: 'truncated', count: round.fills.length })
   if (unsized.length > 0) gaps.push({ kind: 'no_spec', count: unsized.length, instruments: [...new Set(unsized)] })
   if (round.unreadable > 0) gaps.push({ kind: 'unreadable', count: round.unreadable })
   return {
-    from: round.stop === 'end' ? at - FILLS_WINDOW_MS : oldest,
+    // 最早那一毫秒可能只读到一部分，从下一毫秒算起
+    from: round.stop === 'end' ? round.readAt - FILLS_WINDOW_MS : oldest + 1,
+    to: round.readAt,
+    mark: round.readAt - CLOCK_SLACK_MS,
     endpoint: 'GET /api/v5/trade/fills',
     fills,
     gaps,
-    joined: round.stop === 'known',
   }
 }
 
@@ -186,9 +195,12 @@ export function snapshotOf(state: AccountState, metas: MetaByRef, at: number, ro
   // REST /trade/fills 只有 clOrdId、没有 algoClOrdId：括号单触发出来的单（没有 clOrdId）的成交客户端号是空的，挂不上任何委托。
   // 同一份快照的委托里有这张单的 algoClOrdId（映射进了 clientId），按交易所委托号回填（#2341）。
   const clientOfOrder = new Map(state.orders.flatMap((order) => (order.clientId ? [[order.id, order.clientId]] : [])))
+  // 账户状态只留最近 FILLS_KEEP 笔；这一轮读到的比它多时，多出来的也要入账
+  const kept = new Set(state.fills.map((fill) => fill.id))
+  const fills = [...(round?.fills ?? []).filter((fill) => !kept.has(fill.id)).reverse(), ...state.fills]
   return {
     orders: state.orders.map((order) => reportedOrder(order, metas)).filter(present),
-    fills: state.fills
+    fills: fills
       .map((fill) =>
         reportedFill(fill.clientId ? fill : { ...fill, clientId: clientOfOrder.get(fill.orderId) ?? '' }, metas),
       )
@@ -197,7 +209,7 @@ export function snapshotOf(state: AccountState, metas: MetaByRef, at: number, ro
     balances: reportedBalances(state),
     level: state.config?.level ?? null,
     hedge: isHedge(state.config),
-    ...(round ? { audit: auditOf(round, metas, at) } : {}),
+    ...(round ? { audit: auditOf(round, metas) } : {}),
     at,
   }
 }

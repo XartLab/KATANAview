@@ -8,10 +8,12 @@ import {
   type Account,
   type InstrumentInput,
   type Order,
+  type ReconcileRun,
   type Trade,
 } from '@katanaview/ledger'
 import { clientOrderIdOf } from './client-order-id.ts'
 import { createGateway } from './gateway.ts'
+import type { FillAudit } from './fill-audit.ts'
 import { createFakeReplayPort } from './test-port.ts'
 import {
   planReconcile,
@@ -563,5 +565,102 @@ describe('gateway.reports：交易所账户写进台账', () => {
       expect(orders().find((item) => item.id === sl.id)!.state).toBe('filled')
       expect(gateway.reports.cacheSize()).toEqual({ sides: 0, legClaims: 0 })
     })
+  })
+})
+
+describe('重连后的成交核对：核全到哪一刻、读多少台账、留多少条（#1992）', () => {
+  const DAY = 24 * 3600_000
+  /** 交易所给的近 3 天全读到了的一轮。 */
+  const whole = (at: number, fills: FillAudit['fills'] = [], patch: Partial<FillAudit> = {}): FillAudit => ({
+    from: at - 3 * DAY,
+    to: at,
+    mark: at - 30_000,
+    endpoint: 'GET /x',
+    fills,
+    gaps: [],
+    ...patch,
+  })
+  const sync = (at: number, fills: ReportedFill[] = [], patch: Partial<FillAudit> = {}) =>
+    snapshot({ at, fills, audit: whole(at, fills, patch) })
+  const latest = (ledger: Awaited<ReturnType<typeof setup>>['ledger']) =>
+    (ledger.queryAll({ kind: 'reconcileRuns' }) as ReconcileRun[]).at(-1)!
+
+  it('异常停机四天（台账里还写着已连）再启动：没核全，跟正常断开四天一样', async () => {
+    for (const crashed of [true, false]) {
+      const { gateway, ledger } = await setup()
+      gateway.reports.snapshot(IDENTITY, sync(T - 4 * DAY))
+      expect(latest(ledger).status).toBe('ok')
+      if (!crashed) gateway.reports.link(IDENTITY, 'disconnected', false)
+      gateway.reports.startup()
+      gateway.reports.snapshot(IDENTITY, sync(T, [fill({ time: T - DAY / 2 })]))
+      expect(latest(ledger)).toMatchObject({ status: 'incomplete', gaps: [{ kind: 'window' }] })
+      // 没核全就不往前推：再连一次还是没核全，不会变成一致
+      gateway.reports.snapshot(IDENTITY, sync(T + 1000))
+      expect(latest(ledger).status).toBe('incomplete')
+      expect(gateway.reports.checkedTo(IDENTITY)).toBe(T - 4 * DAY - 30_000)
+    }
+  })
+
+  it('核全的那一刻：断开、重连、收推送都留着；没翻到头不动；有差异但读全了照样往前', async () => {
+    const { gateway, accounts } = await setup()
+    const mark = () => accounts()[0]!.venue?.checkedTo
+    gateway.reports.snapshot(IDENTITY, sync(T))
+    gateway.reports.link(IDENTITY, 'disconnected', false)
+    gateway.reports.link(IDENTITY, 'connected', false)
+    gateway.reports.update(IDENTITY, { hedge: false, orders: [], fills: [], balances: BALANCES })
+    gateway.reports.snapshot(IDENTITY, snapshot({ at: T + 1000 }))
+    gateway.reports.snapshot(IDENTITY, sync(T + 2000, [], { gaps: [{ kind: 'truncated', count: 500 }] }))
+    expect(mark()).toBe(T - 30_000)
+    gateway.reports.snapshot(IDENTITY, sync(T + 3000, [fill({ price: '60000.05' })]))
+    expect(mark()).toBe(T + 3000 - 30_000)
+  })
+
+  it('两万笔历史：核对只按成交号查这一轮的几笔，不读全部', async () => {
+    const { gateway, ledger } = await setup()
+    const old = Array.from({ length: 20_000 }, (_, index) => fill({ execId: `H-${index}`, time: T - 20_000 + index }))
+    gateway.reports.snapshot(IDENTITY, snapshot({ fills: old }))
+    let read = 0
+    const { queryAll, tradeByExec } = ledger
+    ledger.queryAll = (request) => {
+      const rows = queryAll(request)
+      if (request.kind === 'trades') read += rows.length
+      return rows
+    }
+    ledger.tradeByExec = (...key) => {
+      const trade = tradeByExec(...key)
+      if (trade) read += 1
+      return trade
+    }
+    gateway.reports.snapshot(IDENTITY, sync(T + 1000))
+    expect(read).toBe(0)
+    gateway.reports.snapshot(IDENTITY, snapshot({ at: T + 2000, audit: whole(T + 2000, old.slice(0, 3)) }))
+    expect(read).toBe(3)
+    expect(latest(ledger).counts).toEqual({ ours: 3, theirs: 3, matched: 3 })
+  })
+
+  it('核对记录每个账户只留最近的：台账里已有十万条对账记录也写得进新的一条，别种对账记录不动', async () => {
+    const { gateway, ledger, accounts } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot())
+    const account = accounts()[0]!.id
+    const run = (layer: 'trades' | 'balance', at: number) => ({
+      from: at,
+      to: at,
+      layer,
+      status: 'ok' as const,
+      counts: { ours: 0, theirs: 0, matched: 0 },
+      diffs: [],
+      at,
+      endpoint: 'GET /x',
+    })
+    const adapter = ledger.claimAdapter('test')
+    const runs = Array.from({ length: 100_000 }, (_, index) =>
+      run(index === 0 ? 'balance' : 'trades', T - 100_000 + index),
+    )
+    expect(adapter({ type: 'reconcile.add', account, runs })).toMatchObject({ ok: true })
+    gateway.reports.snapshot(IDENTITY, sync(T + 1000))
+    const kept = ledger.queryAll({ kind: 'reconcileRuns' }) as ReconcileRun[]
+    expect(kept.at(-1)!.at).toBe(T + 1000)
+    expect(kept.filter((item) => item.layer === 'trades')).toHaveLength(20)
+    expect(kept.filter((item) => item.layer === 'balance')).toHaveLength(1)
   })
 })

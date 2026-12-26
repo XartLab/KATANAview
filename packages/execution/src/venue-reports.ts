@@ -36,6 +36,8 @@ import {
   type Logger,
   type Message,
   type Order,
+  type ReconcileRun,
+  type ReconcileRunInput,
   type Trade,
   type OrderState,
   type OrderType,
@@ -180,6 +182,9 @@ export function planReconcile(
   return { side: delta.gt(0) ? 'buy' : 'sell', qty: canon(delta.abs()), price }
 }
 
+/** 成交核对的记录每个账户留几条：界面只用最新一条，多留的给排查用；对账记录全台账共用一个上限，不能让它一直攒。 */
+const AUDITS_KEEP = 20
+
 export type VenueReportsDeps = {
   ledger: Ledger
   /** 网关占下的 adapter:okx 写入口。 */
@@ -273,6 +278,9 @@ export function createVenueReports(deps: VenueReportsDeps) {
     if (key) legClaims.set(key, leg.id)
     return leg
   }
+
+  /** 这个账户的成交已核全到哪一刻；还没核全过、台账里没有这个账户是 null。 */
+  const checkedTo = (identity: ExchangeIdentity): number | null => findAccount(identity)?.venue?.checkedTo ?? null
 
   /**
    * 这批回报里还要问交易所「触发的是止盈还是止损」的算法单客户端号（括号单共用的那个）：触发出来的单认到的是成对的括号单子单，
@@ -733,6 +741,21 @@ export function createVenueReports(deps: VenueReportsDeps) {
     return venue.balances ? { balances: venue.balances } : {}
   }
 
+  /** 写下这一轮的核对结果；读全了（有没有差异都算）才把「已核全到」往前推。 */
+  function writeAudit(identity: ExchangeIdentity, audit: FillAudit, run: ReconcileRunInput) {
+    const account = findAccount(identity)
+    if (!account) return
+    const old = (ledger.queryAll({ kind: 'reconcileRuns', account: account.id, order: 'desc' }) as ReconcileRun[])
+      .filter((item) => item.layer === 'trades')
+      .slice(AUDITS_KEEP - 1)
+    if (old.length > 0) write({ type: 'reconcile.delete', ids: old.map((item) => item.id) })
+    const result = write(auditAction(account.id, run))
+    if (!result.ok) return log.warn('execution', `核对结果没写进台账：${messageText(result.message)}`)
+    const venue = venueOf(account)
+    if (run.status !== 'incomplete' && audit.mark > (venue.checkedTo ?? 0))
+      setVenue(account, { ...venue, checkedTo: audit.mark })
+  }
+
   // ---- 对外 ----
 
   /** 整体快照（连上、重连对账后）：委托、成交、持仓对齐一起写，一个事务。 */
@@ -797,22 +820,24 @@ export function createVenueReports(deps: VenueReportsDeps) {
         mismatch,
         ...balancesOf(venue, data.balances, data.at),
         ...(data.level ? { level: data.level } : venue.level ? { level: venue.level } : {}),
+        ...(venue.checkedTo === undefined ? {} : { checkedTo: venue.checkedTo }),
       })
       siblings.push(...closeSiblings(fresh))
       prune(fresh)
-      if (data.audit) {
-        const run = auditFills(data.audit, {
-          trades: ledger.queryAll({ kind: 'trades', account: account.id }) as Trade[],
-          rejected,
-          known: (instrument) => deps.ensureSpec(instrument) !== null,
-          hedge: data.hedge,
-          downSince: venue.baselined && venue.link === 'disconnected' ? venue.linkAt : null,
-          added,
-          at: data.at,
-        })
-        const result = write(auditAction(account.id, run))
-        if (!result.ok) log.warn('execution', `核对结果没写进台账：${messageText(result.message)}`)
-      }
+      if (data.audit)
+        writeAudit(
+          identity,
+          data.audit,
+          auditFills(data.audit, {
+            trade: (instrument, execId) => ledger.tradeByExec(account.id, instrument, execId),
+            rejected,
+            known: (instrument) => deps.ensureSpec(instrument) !== null,
+            hedge: data.hedge,
+            checkedTo: venue.checkedTo ?? null,
+            added,
+            at: data.at,
+          }),
+        )
       outcome.ok = true
     })
     deps.changed()
@@ -898,7 +923,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
   /** 认腿缓存里现在有几条（测试看收尾时清没清）。 */
   const cacheSize = () => ({ sides: sides.size, legClaims: legClaims.size })
 
-  return { link, startup, snapshot, update, unresolvedSides, cacheSize }
+  return { link, startup, snapshot, update, checkedTo, unresolvedSides, cacheSize }
 }
 
 export type VenueReports = ReturnType<typeof createVenueReports>

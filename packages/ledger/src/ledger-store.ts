@@ -3,7 +3,7 @@ import { createStore } from '@tanstack/store'
 import { silentLogger, type Logger } from './logger.ts'
 import { parseBackup, serializeBackup } from './backup.ts'
 import { applyLedgerAction, type LedgerAction, type LedgerResult } from './actions.ts'
-import { applyChanges, isEffective, loadData, type LedgerData, emptyData } from './data.ts'
+import { applyChanges, dedupeIndexKey, isEffective, loadData, type LedgerData, emptyData } from './data.ts'
 import { createDerivation } from './derive.ts'
 import { buildJournalRows, type JournalRow } from './journal.ts'
 import { createMemoryPort, type LedgerPort } from './port.ts'
@@ -18,6 +18,7 @@ import {
   type OrderState,
   type Origin,
   type RecordKind,
+  type Trade,
 } from './types.ts'
 
 // 台账的运行时（决策记录 0014）：内存快照 + 存储。写入先校验、在内存里提交，再排队异步落盘；落盘状态像存档一样有
@@ -664,6 +665,11 @@ export function createLedger(deps: LedgerDeps) {
 
   /** 界面读：不设上限（日志、成交页要看全部）；返回的是内存里的副本。 */
   const queryAll = (request: LedgerQuery): unknown[] => run(request, Infinity)
+  /** 按交易所成交号找一笔成交（走去重索引，不扫全部成交）；没有是 null。返回的是台账里的那一条，只读。 */
+  function tradeByExec(accountId: string, instrument: string, execId: string): Readonly<Trade> | null {
+    const id = data.dedupe.get(dedupeIndexKey(accountId, `exec:${instrument}:${execId}`))
+    return (id === undefined ? undefined : data.trades.get(id)) ?? null
+  }
 
   let journalMemo: { version: number; rows: JournalRow[] } | null = null
   /**
@@ -702,6 +708,7 @@ export function createLedger(deps: LedgerDeps) {
     preview,
     query,
     queryAll,
+    tradeByExec,
     journalRows,
     reset,
     exportAll,

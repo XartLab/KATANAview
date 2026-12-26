@@ -52,7 +52,7 @@ import {
 } from './rest.ts'
 import type { OkxPrivateStream } from './stream.ts'
 import type { OkxTradeRest } from '../trade/rest.ts'
-import type { OkxAlgoPushRaw, OkxPrivatePush } from './types.ts'
+import type { OkxFillRaw, OkxAlgoPushRaw, OkxPrivatePush } from './types.ts'
 import type { ExchangeIdentity, ReportedAlgo, ReportedFill, ReportedOrder } from '@katanaview/execution'
 
 // OKX 账户的接入管理（#405，只读）：把保险箱里的模拟盘密钥、REST、私有 WebSocket 接成一个「账户数据源」。
@@ -297,6 +297,8 @@ const SIDE_LOOKUP_TIMEOUT_MS = 5_000
 
 const FILL_PAGE = 100
 const FILL_PAGES = 5
+/** 翻到页数上限还没读完的成交（从最新到最早、中间不缺）；读完了是空的。只在这次连接里留着，重启就从头读。 */
+type PartialFills = { rows: OkxFillRaw[] }
 /** 读全量期间排着的推送最多留多少条（正常远用不到；卡住了不让它无限涨）。 */
 const BUFFER_LIMIT = 2000
 
@@ -558,44 +560,58 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
 
   // ---- 读全量（对账） ----
 
-  async function loadFills(rest: OkxPrivateRest, known: ReadonlySet<string>, alive: () => boolean): Promise<FillRound> {
-    const found: AccountFill[] = []
-    const feeUnknown = new Set<string>()
-    let unreadable = 0
+  /**
+   * 从最新往回读成交，读过 since（上次核全的那一刻）为止；没有 since 就读到交易所没有更早的（近 3 天）。
+   * 一次最多 FILL_PAGES 页。没读完的留在 partial 里：下一次先读新来的，接上以后从停下的地方往回读，两次读到的合起来核对。
+   */
+  async function loadFills(
+    rest: OkxPrivateRest,
+    since: number | null,
+    partial: PartialFills,
+    alive: () => boolean,
+  ): Promise<FillRound> {
+    const readAt = now()
+    const held = partial.rows
+    let rows: OkxFillRaw[] = []
+    let joined = held.length === 0
     let stop: FillRound['stop'] = 'capped'
-    let after: string | undefined
-    for (let page = 0; page < FILL_PAGES; page += 1) {
+    for (let page = 0; page < FILL_PAGES && stop === 'capped'; page += 1) {
       // 断开（会话换代）以后不再翻页：不再拿这个连接的密钥发请求。
       if (!alive()) break
-      const rows = await rest.fills({ limit: FILL_PAGE, ...(after === undefined ? {} : { after }) })
-      if (rows.length === 0) {
-        stop = 'end'
-        break
+      const after = rows.at(-1)?.billId
+      const batch = await rest.fills({ limit: FILL_PAGE, ...(after === undefined ? {} : { after }) })
+      rows = rows.concat(batch)
+      if (batch.length < FILL_PAGE) stop = 'end'
+      const seam = joined ? -1 : rows.findIndex((row) => row.billId === held[0]!.billId)
+      if (seam >= 0) {
+        joined = true
+        // 这一页比上次读到的还深（到头了）就用这一页的
+        if (stop === 'capped') rows = rows.slice(0, seam).concat(held)
       }
-      let fresh = 0
-      for (const row of rows) {
-        const fill = toFill(row)
-        if (!fill) {
-          unreadable += 1
-          continue
-        }
-        found.push(fill)
-        if (feeMissing(row)) feeUnknown.add(fill.id)
-        if (!known.has(fill.id)) fresh += 1
-      }
-      // 不满一页：交易所没有更早的了。这一页全是已经有的：再往前翻也都有了。
-      if (rows.length < FILL_PAGE) stop = 'end'
-      else if (fresh === 0) stop = 'known'
-      if (stop !== 'capped') break
-      after = rows[rows.length - 1]?.billId
-      if (!after) break
+      // 严格早于那一刻才算读过：同一毫秒的可能还有几笔在下一页
+      const last = rows.at(-1)
+      if (stop === 'capped' && since !== null && last && Number(last.ts) < since) stop = 'reached'
     }
-    return { fills: found, feeUnknown, unreadable, stop }
+    partial.rows = stop === 'capped' ? rows : []
+    const fills: AccountFill[] = []
+    const feeUnknown = new Set<string>()
+    let unreadable = 0
+    for (const row of rows) {
+      const fill = toFill(row)
+      if (!fill) {
+        unreadable += 1
+        continue
+      }
+      fills.push(fill)
+      if (feeMissing(row)) feeUnknown.add(fill.id)
+    }
+    return { fills, feeUnknown, unreadable, readAt, stop }
   }
 
   async function loadSnapshot(
     rest: OkxPrivateRest,
     previous: AccountState,
+    partial: PartialFills,
     alive: () => boolean,
   ): Promise<{ state: AccountState; round: FillRound }> {
     const [configRows, balanceRows, positionRows, pending, spot, swap] = await Promise.all([
@@ -609,9 +625,9 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const config = configRows[0] ? toConfig(configRows[0]) : null
     if (!config) throw new OkxApiError('no_config', 'OKX 没有返回账户配置', 'other')
     const balance = toBalances(balanceRows[0] ?? { totalEq: '', uTime: '', details: [] })
-    const knownFills = new Set(previous.fills.map((item) => item.id))
     if (!alive()) throw new OkxApiError('stopped', '账户通道已断开', 'other')
-    const round = await loadFills(rest, knownFills, alive)
+    const since = ledgerSink?.checkedTo(identityOf(config.uid, activeEnv)) ?? null
+    const round = await loadFills(rest, since, partial, alive)
 
     // 在途的以 orders-pending 为准（同一张委托在 history 里不会是在途）；其余近期委托来自 history。
     const orderRows = new Map<string, AccountOrder>()
@@ -659,6 +675,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     let failures = 0
     let retry: ReturnType<typeof setTimeout> | undefined
     let buffered: OkxPrivatePush[] = []
+    const partial: PartialFills = { rows: [] }
 
     setLink('connecting', /*i18n*/ { id: 'service.okx.connecting', message: '正在连接 OKX 账户' })
 
@@ -704,7 +721,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       try {
         do {
           again = false
-          const { state: snapshot, round } = await loadSnapshot(rest, state, alive)
+          const { state: snapshot, round } = await loadSnapshot(rest, state, partial, alive)
           if (!alive()) return
           // 读的这段时间里到的推送，按更新时间合进去（旧的丢掉）。
           let next = snapshot

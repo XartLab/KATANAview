@@ -142,6 +142,80 @@ describe('重连后核对成交和手续费', () => {
     })
   })
 
+  it('同一毫秒的两笔分在两页：第二页那笔错费这一次就报出来', async () => {
+    const { okx, reconnect, trades } = await start()
+    const ts = Date.now()
+    for (let index = 0; index < 101; index += 1)
+      okx.account.fill('O-1', {
+        tradeId: `T-${index}`,
+        px: '59000',
+        sz: '1',
+        rest: { ts: String(ts + Math.max(0, index - 1)), ...(index === 0 ? { fee: '-0.25' } : {}) },
+      })
+    await until(() => trades().length === 101, '推送的成交入账')
+    const run = await reconnect()
+    expect(run).toMatchObject({ status: 'diff', counts: { ours: 101, theirs: 101, matched: 100 } })
+    expect(run.diffs).toMatchObject([{ kind: 'fee', ours: '0.1', theirs: '0.25' }])
+  })
+
+  it('只翻到上次核全的那一刻：写的时段就是读到的时段', async () => {
+    const old = Date.now() - 3600_000
+    const { okx, runs, reconnect } = await start((fake) => {
+      for (let index = 0; index < 250; index += 1)
+        fake.account.fill('O-1', { tradeId: `OLD-${index}`, px: '59000', sz: '1', rest: { ts: String(old) } }, quiet)
+    })
+    expect(runs()[0]).toMatchObject({ status: 'ok', counts: { theirs: 250 } })
+    const pages = () => okx.requests.filter((item) => item.path === '/api/v5/trade/fills').length
+    const before = pages()
+    for (let index = 0; index < 101; index += 1)
+      okx.account.fill('O-1', { tradeId: `T-${index}`, px: '59000', sz: '1', rest: { ts: String(Date.now()) } }, quiet)
+    const run = await reconnect()
+    expect(run).toMatchObject({ status: 'ok', counts: { theirs: 200, matched: 200 }, added: 101 })
+    expect(pages() - before).toBe(2)
+    // 一小时前那一毫秒只读到了一部分，不算进核对过的时段
+    expect(run.from).toBe(old + 1)
+  })
+
+  it('断线期间同一毫秒 501 笔：第一次没核全，再连一次接着读完才算一致', async () => {
+    const { okx, reconnect, trades } = await start()
+    const ts = String(Date.now())
+    for (let index = 0; index < 501; index += 1)
+      okx.account.fill('O-1', { tradeId: `T-${index}`, px: '59000', sz: '1', rest: { ts } }, quiet)
+    expect(await reconnect()).toMatchObject({ status: 'incomplete', gaps: [{ kind: 'truncated', count: 500 }] })
+    expect(await reconnect()).toMatchObject({
+      status: 'ok',
+      counts: { ours: 501, theirs: 501, matched: 501 },
+      added: 1,
+    })
+    await until(() => trades().length === 501, '漏的那笔补回来')
+  })
+
+  it('接着读完的那一次：上一次读到的差异还在，中间新来的也核了', async () => {
+    const { okx, reconnect } = await start()
+    const ts = String(Date.now())
+    for (let index = 0; index < 501; index += 1)
+      okx.account.fill(
+        'O-1',
+        { tradeId: `T-${index}`, px: index === 300 ? '59000.05' : '59000', sz: '1', rest: { ts } },
+        quiet,
+      )
+    expect(await reconnect()).toMatchObject({ status: 'incomplete', diffs: [{ kind: 'missing' }] })
+    okx.account.fill('O-1', { tradeId: 'T-NEW', px: '59000', sz: '1', rest: { ts } }, quiet)
+    const run = await reconnect()
+    expect(run).toMatchObject({ status: 'diff', counts: { ours: 501, theirs: 502, matched: 501 }, added: 2 })
+    expect(run.diffs).toHaveLength(1)
+  })
+
+  it('读成交时被拒：不写核对记录，重试读完整才写', async () => {
+    const { okx, runs, reconnect } = await start()
+    const ts = String(Date.now())
+    for (let index = 0; index < 101; index += 1)
+      okx.account.fill('O-1', { tradeId: `T-${index}`, px: '59000', sz: '1', rest: { ts } }, quiet)
+    okx.failNext('/api/v5/trade/fills')
+    expect(await reconnect()).toMatchObject({ status: 'ok', counts: { theirs: 101, matched: 101 } })
+    expect(runs()).toHaveLength(2)
+  })
+
   it('缺合约规格：没核全并写明是哪个合约', async () => {
     const { okx, reconnect } = await start()
     okx.account.placeOrder({ ordId: 'O-X', instId: 'NOPE-USDT-SWAP', sz: '5' }, quiet)

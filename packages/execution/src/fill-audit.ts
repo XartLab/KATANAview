@@ -18,22 +18,23 @@ import type { ReportedFill } from './venue-reports.ts'
 
 /** 这一轮从交易所读到的成交，和读的范围。 */
 export type FillAudit = {
-  /** 这些成交完整覆盖的时段从什么时候起。 */
+  /** 真正读全了的时段：from 到 to（含）。 */
   from: number
+  to: number
+  /** 读全并比完以后，可以记成「已核全到」的那一刻（比 to 早一点，留出两边时钟的差）。 */
+  mark: number
   /** 调的交易所接口名。 */
   endpoint: string
   /** feeUnknown：交易所没给手续费（或没给币种），不能当成零。 */
   fills: readonly (ReportedFill & { feeUnknown?: true })[]
   /** 读的时候就知道没核全的原因（翻页没到头、换算不了、读不出来）。 */
   gaps: readonly ReconcileGap[]
-  /** 往回读到了断开前就有的成交：和上一次接得上。 */
-  joined: boolean
 }
 
 export const auditKey = (fill: { instrument: string; execId: string }): string => `${fill.instrument}:${fill.execId}`
 
 /** 一笔成交在台账里的手续费（扣费为正、返佣为负）；没记手续费是 null，几个币种混着时币种写在一起、不相加。 */
-function ledgerFee(trade: Trade): { amount: string; currency: string } | null {
+function ledgerFee(trade: Readonly<Trade>): { amount: string; currency: string } | null {
   const charged = trade.fees.filter((fee) => !dec(fee.amount).isZero())
   if (charged.length === 0) return null
   const currencies = [...new Set(charged.map((fee) => fee.currency))]
@@ -59,7 +60,7 @@ const detail = (fill: ReportedFill): NonNullable<ReconcileDiff['trade']> => ({
 })
 
 /** 一笔成交两边都有时哪里不一样；一样是空数组。feeKnown 是假时不比手续费。 */
-function compare(trade: Trade, fill: ReportedFill, feeKnown: boolean): ReconcileDiff[] {
+function compare(trade: Readonly<Trade>, fill: ReportedFill, feeKnown: boolean): ReconcileDiff[] {
   const base = { ourId: trade.id, theirId: auditKey(fill), trade: detail(fill) }
   const diffs: ReconcileDiff[] = []
   if (trade.side !== fill.side) diffs.push({ ...base, kind: 'qty', field: 'side', ours: trade.side, theirs: fill.side })
@@ -84,14 +85,14 @@ function compare(trade: Trade, fill: ReportedFill, feeKnown: boolean): Reconcile
 }
 
 export type AuditContext = {
-  /** 写完这一轮以后台账里这个账户的全部成交。 */
-  trades: readonly Trade[]
+  /** 按成交号找写完这一轮以后台账里的成交。 */
+  trade: (instrument: string, execId: string) => Readonly<Trade> | null
   /** 台账没收下的成交和原因，键见 auditKey。 */
   rejected: ReadonlyMap<string, Message>
   known: (instrument: string) => boolean
   hedge: boolean
-  /** 这一轮之前账户从什么时候起断着；第一次连上是 null。 */
-  downSince: number | null
+  /** 以前核全到哪一刻；没核全过是 null。 */
+  checkedTo: number | null
   added: number
   at: number
 }
@@ -105,16 +106,11 @@ export function auditFills(audit: FillAudit, context: AuditContext): ReconcileRu
   const total = audit.fills.length + unread(audit.gaps)
   if (context.hedge) gaps.push({ kind: 'hedge', count: total })
   else {
-    const byKey = new Map(
-      context.trades.flatMap((trade) =>
-        trade.execId ? [[auditKey({ instrument: trade.instrument, execId: trade.execId }), trade] as const] : [],
-      ),
-    )
     const unsized: string[] = []
     let noFee = 0
     for (const fill of audit.fills) {
       const key = auditKey(fill)
-      const trade = byKey.get(key)
+      const trade = context.trade(fill.instrument, fill.execId)
       if (!trade && !context.known(fill.instrument)) {
         unsized.push(fill.instrument)
         continue
@@ -144,11 +140,11 @@ export function auditFills(audit: FillAudit, context: AuditContext): ReconcileRu
     if (noFee > 0) gaps.push({ kind: 'no_fee', count: noFee })
   }
   const truncated = gaps.some((gap) => gap.kind === 'truncated')
-  if (!audit.joined && !truncated && context.downSince !== null && context.downSince < audit.from)
+  if (!truncated && context.checkedTo !== null && context.checkedTo < audit.from)
     gaps.push({ kind: 'window', count: 0 })
   return {
-    from: Math.min(audit.from, context.at),
-    to: context.at,
+    from: Math.min(audit.from, audit.to),
+    to: audit.to,
     layer: 'trades',
     status: gaps.length > 0 ? 'incomplete' : diffs.length > 0 ? 'diff' : 'ok',
     counts: { ours, theirs: total, matched },

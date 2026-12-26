@@ -31,18 +31,23 @@ const trade = (patch: Partial<Trade> = {}) =>
   }) as Trade
 const audit = (patch: Partial<FillAudit> = {}): FillAudit => ({
   from: AT - 5000,
+  to: AT,
+  mark: AT - 100,
   endpoint: 'GET /x',
   fills: [fill()],
   gaps: [],
-  joined: false,
   ...patch,
 })
-const context = (patch: Partial<AuditContext> = {}): AuditContext => ({
-  trades: [trade()],
+const context = ({
+  trades = [trade()],
+  ...patch
+}: Partial<AuditContext> & { trades?: Trade[] } = {}): AuditContext => ({
+  trade: (instrument, execId) =>
+    trades.find((item) => item.instrument === instrument && item.execId === execId) ?? null,
   rejected: new Map(),
   known: () => true,
   hedge: false,
-  downSince: null,
+  checkedTo: null,
   added: 0,
   at: AT,
   ...patch,
@@ -80,11 +85,12 @@ describe('逐笔比两边', () => {
   })
 })
 
-describe('断开得比交易所给的时段还久', () => {
-  it('接不上就是没核全；往回读到了旧成交，或断开在时段之内，算接上', () => {
-    const long = context({ downSince: AT - 9000 })
+describe('上次核全的那一刻比这一轮读到的还早', () => {
+  it('中间有一段没人核过：没核全；接得上就是一致；没翻到头时只说没翻到头', () => {
+    const long = context({ checkedTo: AT - 9000 })
     expect(auditFills(audit(), long)).toMatchObject({ status: 'incomplete', gaps: [{ kind: 'window' }] })
-    expect(auditFills(audit({ joined: true }), long).status).toBe('ok')
-    expect(auditFills(audit(), context({ downSince: AT - 2000 })).status).toBe('ok')
+    expect(auditFills(audit(), context({ checkedTo: AT - 5000 })).status).toBe('ok')
+    const capped = auditFills(audit({ gaps: [{ kind: 'truncated', count: 1 }] }), long)
+    expect(capped.gaps).toEqual([{ kind: 'truncated', count: 1 }])
   })
 })

@@ -555,6 +555,7 @@ export function createGateway(deps: GatewayDeps) {
       settleReplacements()
       return result
     },
+    checkedTo: (identity) => reportsOf(identity).checkedTo(identity),
     unresolvedSides: (identity, data) => reportsOf(identity).unresolvedSides(identity, data),
     cacheSize: () => {
       const sizes = [okxReports, qmtReports, engineReports, bitReports].map((item) => item.cacheSize())

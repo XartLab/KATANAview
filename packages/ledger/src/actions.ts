@@ -541,6 +541,7 @@ function venueMetaFrom(value: unknown): VenueMeta | Message {
     ...(typeof value.level === 'string' && value.level !== '' && value.level.length <= 16
       ? { level: value.level }
       : {}),
+    ...(isTime(value.checkedTo) ? { checkedTo: value.checkedTo } : {}),
   }
 }
 
