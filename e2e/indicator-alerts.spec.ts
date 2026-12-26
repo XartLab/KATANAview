@@ -38,7 +38,9 @@ test('右键 RSI 加提醒：收盘后判定，响了记下是哪根；改参数
     .getByRole('button', { name: /^指标( \d+)?$/ })
     .click()
   const picker = page.getByRole('dialog', { name: '指标' })
-  await picker.getByRole('textbox', { name: '搜索指标' }).fill('RSI')
+  // 打开就能直接打字，不用先点搜索框。
+  await expect(picker.getByRole('textbox', { name: '搜索指标' })).toBeFocused()
+  await page.keyboard.type('RSI')
   await expect(picker.getByRole('option').first()).toContainText('RSI')
   await page.keyboard.press('Enter')
   await page.keyboard.press('Escape')

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Typing right after opening the indicator picker now searches.** Focus used to land on the favourites button, so the letters were lost.'
+time: 2026-12-27T04:45:00+08:00
