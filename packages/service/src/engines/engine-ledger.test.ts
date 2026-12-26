@@ -295,9 +295,12 @@ it('实例删了、仓还在，引擎不再给这个品种的规格：不当成�
   const orphan = { ...frame(1), instruments: [] }
   engine.push(orphan)
   await until(() => bridgeLink() === 'connected')
-  const beat = setInterval(() => engine.push(orphan), 20)
+  // 重连后的补齐要等 50 毫秒：推够十几帧，确认补齐那一轮真的跑过
+  for (let step = 0; step < 15; step += 1) {
+    engine.push(orphan)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
   await until(() => account()!.venue!.mismatch.length === 1)
-  clearInterval(beat)
   expect(account()!.venue!.mismatch[0]).toMatchObject({ instrument: 'ETHUSDT-PERP.OKX', ours: '0.2' })
   expect(trades().map((item) => item.execId)).toEqual(['T-O1'])
 })

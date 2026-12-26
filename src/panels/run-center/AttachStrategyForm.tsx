@@ -41,6 +41,7 @@ import {
   parseBudgetDraft,
   refusedParam,
   startRefusal,
+  createUnanswered,
   engineTooOld,
   limitsNotApplied,
   researchPrefill,
@@ -295,6 +296,7 @@ export function AttachStrategyForm({
       onOpenChange(false)
       return
     }
+    if (result.error === 'unanswered') return setNotice(createUnanswered())
     if (result.error === 'limits_unsupported') return setNotice(engineTooOld())
     if (result.error === 'limits_not_applied') return setNotice(limitsNotApplied(result))
     if (result.error === 'invalid' && result.fields) {

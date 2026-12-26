@@ -709,7 +709,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
     // 比一次：不符的只标出来，不自动改（决策 2）
     const after = derivedNet(account)
     const mismatch: VenueMeta['mismatch'] = []
-    for (const instrument of [...new Set([...after.keys(), ...theirs.keys()])].sort()) {
+    for (const instrument of [...new Set([...after.keys(), ...theirs.keys(), ...unknown])].sort()) {
       const mine = after.get(instrument)?.qty ?? '0'
       const exchange = theirs.get(instrument)?.qty ?? '0'
       if (unknown.has(instrument) || !dec(mine).eq(dec(exchange)))

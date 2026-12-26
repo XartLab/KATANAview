@@ -2837,6 +2837,10 @@ msgstr "没有连上本机服务：监控与告警跑在本机服务里"
 msgid "没有静默"
 msgstr "没有静默"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。"
+msgstr "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "没等到页面，没执行"
 msgstr "没等到页面，没执行"

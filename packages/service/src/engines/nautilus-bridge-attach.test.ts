@@ -158,19 +158,12 @@ describe('挂上以后核对限额', () => {
     expect(await result).toMatchObject({ error: 'limits_not_applied', paused: false, message: 'busy' })
   })
 
-  it('回执丢了、实例其实挂上了：出现后补记额度，没有限额就暂停', async () => {
-    const { bridge, latest } = await start()
+  it('没等到回执：说明白是没等到，不替人猜，也不去停别的实例', async () => {
+    const { bridge } = await start()
     await bridge.catalog()
     fake.ack = { mode: 'silent' }
-    expect(await bridge.create({ ...CAPPED, budget: BUDGET })).toEqual({ ok: false, message: expect.any(String) })
+    expect(await bridge.create(CAPPED)).toEqual({ ok: false, error: 'unanswered', message: expect.any(String) })
     expect(types()).not.toContain('instance.pause')
-    fake.ack = { mode: 'ok' }
-    const [first, ...rest] = defaultInstances()
-    const late = { ...first, id: 'Trend-sol', own_limits: { max_notional: null, max_position_notional: null } }
-    fake.push(bridgeFrame({ instances: [first, ...rest, late] }))
-    await until(() => fake.commands.some((item) => (item as { type: string }).type === 'instance.pause'))
-    expect(fake.commands).toContainEqual(expect.objectContaining({ type: 'instance.pause', id: 'Trend-sol' }))
-    expect(latest().budgets['Trend-sol']?.budget).toEqual(BUDGET)
   })
 
   it('旧引擎的实例都不带限额：不发 instance.create', async () => {

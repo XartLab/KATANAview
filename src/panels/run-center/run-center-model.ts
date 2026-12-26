@@ -874,6 +874,10 @@ export function lockName(lock: string): string {
 }
 
 /** 引擎不认识限额（预估、单笔与持仓上限）时的话：不能启动，也改不了限额。 */
+/** 启动指令发出去了、没等到引擎回话。 */
+export const createUnanswered = (): string =>
+  t`没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。`
+
 export const engineTooOld = (): string => t`引擎版本太旧，不支持限额，请先升级`
 
 /** 挂上了但引擎没按要的限额执行：写清引擎报的是什么、服务停下它没有、接着做什么。 */

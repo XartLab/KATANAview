@@ -25,7 +25,6 @@ import {
   type EngineCatalogResult,
   type EngineLimitsResult,
   type EnginePreviewResult,
-  type EngineCreateInput,
   type EngineCreateResult,
   type EngineFill,
   type EngineFillsPage,
@@ -151,8 +150,6 @@ const TRADE_LOCK_REASON = '交易锁'
 const DRAWDOWN_REASON = '回撤到线'
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（挂上后限额对不上，服务替人暂停），不是界面文案
 const LIMITS_REASON = '限额没生效'
-/** 挂策略没等到回执时，再盯快照多久（够引擎断线重连一次）。 */
-const LATE_CREATE_MS = 120_000
 /** k-atana preview.py 说这个策略没有预估的原话；引擎有限额，只是算不出下单量。 */
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 对引擎的原话
 const NO_ESTIMATE = '暂不支持预估'
@@ -170,7 +167,6 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   const realignSettleMs = options.realignSettleMs ?? REALIGN_SETTLE_MS
   const attachTimeoutMs = options.attachTimeoutMs ?? 30_000
   const listeners = new Set<(view: EngineView) => void>()
-  const lateCreates = new Set<() => void>()
   const budgets = createInstanceBudgets({
     storage: options.budgetStorage,
     now,
@@ -392,36 +388,6 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       const timer = setTimeout(() => done(own() ?? null), stopTimeoutMs)
       listeners.add(check)
     })
-  }
-
-  /** 挂策略没等到回执：引擎可能已经挂上了。盯着快照，它一出现就补记额度、核对限额，对不上照样暂停。 */
-  const watchLateCreate = (input: EngineCreateInput, before: ReadonlySet<string>) => {
-    const stop = () => {
-      clearTimeout(timer)
-      listeners.delete(check)
-      lateCreates.delete(stop)
-    }
-    const check = () => {
-      if (view.link !== 'connected') return
-      // 引擎的实例号是「策略前缀-名字」
-      const late = view.snapshot?.instances.find(
-        (item) => !before.has(item.id) && (item.id === input.name || item.id.endsWith(`-${input.name}`)),
-      )
-      if (!late) return
-      stop()
-      if (input.budget) budgets.set(late.id, input.budget)
-      publish(view)
-      void limitsSeen(late.id, input).then((applied) => {
-        if (applied === true) return
-        options.log?.(`engine instance ${late.id} appeared without the requested limits; pausing it`)
-        return send({ type: 'instance.pause', id: late.id, reason: LIMITS_REASON }, 'pause')
-      })
-    }
-    const timer = setTimeout(stop, LATE_CREATE_MS)
-    timer.unref?.()
-    lateCreates.add(stop)
-    listeners.add(check)
-    check()
   }
 
   const limitsCommand = async (
@@ -796,7 +762,6 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           error: 'limits_unsupported',
           message: 'this engine does not support instance limits; upgrade it first',
         }
-      const before = new Set(running.map((item) => item.id))
       const result = await send(
         {
           type: 'instance.create',
@@ -811,8 +776,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         attachTimeoutMs,
       )
       if (!result.ok) {
-        if (result.unanswered && (capped || input.budget)) watchLateCreate(input, before)
-        return { ok: false, message: result.message }
+        // 引擎可能已经挂上了：如实说没等到，请人去核对，不在后台猜哪个实例是它
+        return { ok: false, message: result.message, ...(result.unanswered ? { error: 'unanswered' as const } : {}) }
       }
       const id = result.instance ?? input.name
       // 新实例还没出现在帧里（下一帧才带），额度直接记下：新增不是放宽，立刻生效。
@@ -901,7 +866,6 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       settleCatalog({ ok: false, message: 'the local service is shutting down' })
       settlePreview({ ok: false, message: 'the local service is shutting down' })
       fillsWaiting?.({ ok: false, message: 'the local service is shutting down' })
-      for (const stop of lateCreates) stop()
       listeners.clear()
     },
   }

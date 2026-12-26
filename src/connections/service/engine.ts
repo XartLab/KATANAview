@@ -166,6 +166,7 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
         )
       : undefined
   if (value?.error === 'invalid') return { ok: false, error: 'invalid', message, fields }
+  if (value?.error === 'unanswered') return { ok: false, error: 'unanswered', message }
   if (value?.error === 'limits_unsupported') return { ok: false, error: 'limits_unsupported', message }
   if (value?.error === 'limits_not_applied' && typeof value.id === 'string') {
     const raw = value.applied as Record<string, unknown> | null | undefined
