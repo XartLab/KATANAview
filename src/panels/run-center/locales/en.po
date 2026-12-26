@@ -1534,6 +1534,11 @@ msgstr "Engine: {0}"
 msgid "引擎：{idleLabel}"
 msgstr "Engine: {idleLabel}"
 
+#. placeholder {0}: entry.version
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎（版本 {0}）的规则跟回测不同。{change}。"
+msgstr "The engine (version {0}) follows different rules from the backtest. {change}."
+
 #. placeholder {0}: light.text
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎{0}"
@@ -1626,11 +1631,6 @@ msgstr "The engine gave no reason"
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎现在不能启动 {0}：{reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。"
 msgstr "The engine cannot start {0} right now: {reason}. Switch to an execution venue that supports it, restart the engine, then click Start again."
-
-#. placeholder {0}: entry.version
-#: src/panels/run-center/run-center-model.ts
-msgid "引擎现在的代码（{0}）还没跟回测逐根对过，上次对过仓位的是 {version}。策略说明和参数都没变。"
-msgstr "The engine's current code ({0}) has not been checked bar by bar against the backtest; the last version checked was {version}. The strategy description and parameters are unchanged."
 
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎的品种里没有它"
@@ -3030,6 +3030,11 @@ msgstr "Orders {0}"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "订单 {orderId} · {0} 笔成交"
 msgstr "Order {orderId} · {0} fills"
+
+#. placeholder {0}: entry.version
+#: src/panels/run-center/run-center-model.ts
+msgid "认不出引擎（版本 {0}）用哪套规则，这份代码没跟回测核对过。可能不同的地方：{change}。"
+msgstr "Can't tell which rules the engine (version {0}) follows: this code hasn't been checked against the backtest. Possible difference: {change}."
 
 #: src/panels/run-center/Channels.tsx
 msgid "认不出这是什么，检查有没有复制完整"

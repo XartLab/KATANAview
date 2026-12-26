@@ -19,7 +19,7 @@
     "packages/service/src/trading/qmtcli-trading.test.ts": 8.3,
     "packages/service/src/ws-connection.test.ts": 7.5,
     "scripts/merge/merge-batch.test.ts": 7.3,
-    "packages/service/src/exchanges/ashare/boards.test.ts": 7.2,
+    "packages/service/src/exchanges/ashare/breadth.test.ts": 7.2,
     "src/workspace/monitors/connection-sounds.test.ts": 6.4,
     "src/panels/chart/trade/trade-bar-parity.test.ts": 5.9,
     "packages/market/src/frames-parity.test.ts": 5

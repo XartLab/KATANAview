@@ -4,8 +4,7 @@ import { additive, type DatasetDefinition, type DatasetField } from '../dataset.
 import { cnTradeDateParams } from './pools.ts'
 
 // A 股板块行情与涨跌分布的标准数据集（#629，跟踪票 #626）。字段与单位只在这里定义，哪个连接能提供就在能力声明里写上。
-// 板块的列照 stock-sdk 的 IndustryBoard（chengzuopeng/stock-sdk 2.4.6，src/providers/eastmoney/boardCommon.ts 的 fetchBoardList，
-// ISC，2026-10-26 读），名字改成我们的叫法；涨跌分布的分档照 #447 调研笔记第 3 节（getTopicZDFenBu）。名字与列名用英文（决策记录 0034）。
+// 板块的列照腾讯行情中心的板块排行（2026-12-26 从本机读）；涨跌分布的分档照 #447 调研笔记第 3 节（getTopicZDFenBu）。名字与列名用英文（决策记录 0034）。
 
 const field = (
   name: string,
@@ -18,7 +17,7 @@ const field = (
 const CNY = 'CNY'
 const PERCENT = '%'
 
-/** 板块类型：概念（东方财富 m:90 t:3）或行业（m:90 t:2）。 */
+/** 板块类型：概念（不含昨日涨停、指数成分这类不是题材的，见 cn-label-boards.ts）或行业（申万二级）。 */
 export const CN_BOARD_TYPES = ['concept', 'industry'] as const
 export type CnBoardType = (typeof CN_BOARD_TYPES)[number]
 
@@ -34,7 +33,7 @@ export const CN_BOARDS: DatasetDefinition<typeof cnBoardsParams> = {
   params: cnBoardsParams,
   fields: [
     field('rank', 'Rank', 'number', 'value'),
-    /** 上游的板块代码（BK0475）。板块不是能下单的品种，不换成 ref。 */
+    /** 上游的板块代码（腾讯的 pt01801125）。板块不是能下单的品种，不换成 ref。 */
     field('code', 'Code', 'text', 'key'),
     field('name', 'Name', 'text', 'label'),
     field('price', 'Index', 'number', 'value'),
@@ -43,9 +42,10 @@ export const CN_BOARDS: DatasetDefinition<typeof cnBoardsParams> = {
     field('marketCap', 'Market cap', 'number', 'value', CNY),
     field('turnoverRate', 'Turnover rate', 'number', 'percent', PERCENT),
     field('rising', 'Rising', 'number', 'value'),
-    field('falling', 'Falling', 'number', 'value'),
-    /** 领涨股的名字（上游只给名字，没有代码）。 */
+    /** 成分股只数（停牌、平盘的也算）。上游没有下跌家数。 */
+    field('members', 'Members', 'number', 'value'),
     field('leader', 'Leader', 'text', 'label'),
+    field('leaderSymbol', 'Leader symbol', 'text', 'category'),
     field('leaderChangePercent', 'Leader change', 'number', 'percent', PERCENT),
   ],
 }

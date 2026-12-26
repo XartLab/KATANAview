@@ -26,10 +26,12 @@
 .kc-bq h4 {
   margin: 0;
 }
-.kc-bq [data-sign='up'] {
+.kc-bq [data-sign='up'],
+.kc-bq-members [data-sign='up'] {
   color: var(--pnl-up);
 }
-.kc-bq [data-sign='down'] {
+.kc-bq [data-sign='down'],
+.kc-bq-members [data-sign='down'] {
   color: var(--pnl-down);
 }
 .kc-bq [data-quad='lead'],
@@ -117,6 +119,10 @@
   stroke-opacity: 1;
   stroke-width: 2;
 }
+/* 点中了一个板块：别的点和路退下去。 */
+.kc-bq-chart[data-picked] :is(circle, polyline):not([data-on]) {
+  opacity: 0.35;
+}
 .kc-bq-name {
   position: absolute;
   height: 16px;
@@ -129,6 +135,10 @@
   white-space: nowrap;
   cursor: pointer;
 }
+.kc-bq-chart[data-picked] .kc-bq-name {
+  color: var(--ink-300);
+}
+.kc-bq-chart[data-picked] .kc-bq-name[aria-pressed='true'],
 .kc-bq-name:hover,
 .kc-bq-name[aria-pressed='true'] {
   color: var(--ink-100);
@@ -318,12 +328,13 @@
 .kc-bq-members > div {
   display: flex;
   flex: 1;
-  flex-wrap: wrap;
   gap: 0 var(--space-4);
-  overflow: hidden;
+  overflow: auto hidden;
   height: 18px;
+  scrollbar-width: none;
 }
 .kc-bq-members button {
+  flex: none;
   display: inline-flex;
   gap: 4px;
   padding: 0;
@@ -339,6 +350,15 @@
 .kc-bq-members em {
   color: var(--signal-amber);
   font-style: normal;
+}
+/* 摆在表上面的（板块排行点开一个板块）：两行，放不下的往下滚。 */
+.kc-bq-members.is-list,
+.kc-bq-members.is-list > div {
+  height: 36px;
+}
+.kc-bq-members.is-list > div {
+  flex-wrap: wrap;
+  overflow: hidden auto;
 }
 .kc-bq-empty {
   color: var(--ink-300);

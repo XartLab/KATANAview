@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: The A-share hot boards, board ranking and board heatmaps now read Tencent's boards. Industries are Shenwan level-2 industries, the limit-up ladder filters by them, and concept lists leave out groups that are not themes, such as yesterday's limit-ups or index constituents. The falling count is replaced by the number of constituents, because Tencent does not publish it
+time: 2026-12-26T02:00:00+08:00

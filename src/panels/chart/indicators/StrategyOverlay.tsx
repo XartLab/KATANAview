@@ -3,7 +3,7 @@ import { resolveInputs, type ChartApi, type SeriesMarker } from '@katanaview/cha
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useMemo } from 'react'
 import { inputValues, scriptStudy, subscribeScripts } from '../../../analysis/script/study'
-import { research } from '../../../connections/sources/research'
+import { research, type BacktestRequest } from '../../../connections/sources/research'
 import { SERVICE_PREFIX, serviceLink } from '../../../connections/sources/service-sources'
 import { EXAMPLE_SCRIPTS } from '../../../analysis/script/examples'
 import { ASHARE_VENUES, CSI300, ashareRun } from '../../kit/market/ashare-constraints'
@@ -21,6 +21,7 @@ import { token } from '../appearance/css-token'
 import type { PriceGrid } from '../shared'
 import { tickSizeOf } from '@katanaview/market/rules'
 import {
+  barSnapshot,
   intervalCadence,
   runFingerprint,
   setStrategyMarkers,
@@ -75,8 +76,7 @@ export function StrategyOverlay({
   /** 跑一遍；有一份因为没连上本机服务或网络断了没跑成时返回 false，调用方下次不按指纹跳过（脚本错误、服务回错照旧等 K 线变了再跑，免得按行情频率反复发）。first：头一回跑，才先报「正在回测」（之后旧报告留着，跑完直接换，不闪）。 */
   const run = useEffectEvent(async (chart: ChartApi, signal: AbortSignal, first: boolean): Promise<boolean> => {
     let ok = true
-    const bars = chart.mainSeries().bars()
-    const times = bars.map((bar) => bar.time)
+    const { bars, times, prices } = barSnapshot(chart.mainSeries().bars())
     const markers: SeriesMarker[] = []
     const colors = { buy: token('--pnl-up', '#5bd36b'), sell: token('--pnl-down', '#ff5a5a') }
     const instrument = resolved.state === 'ready' ? resolved.instrument : null
@@ -89,9 +89,24 @@ export function StrategyOverlay({
       resolved.state === 'ready' && instrument && ASHARE_VENUES.includes(instrument.venue)
         ? resolved.source.id.replace(SERVICE_PREFIX, '')
         : null
-    const prices = { firstOpen: bars[0]?.open ?? 0, closes: bars.map((bar) => bar.close) }
     await Promise.all(
       wanted.map(async ({ layer, definition }) => {
+        const def = scriptStudy(layer.script!)
+        const request: BacktestRequest = {
+          source: definition.source,
+          slots: definition.outputs.length,
+          inputs: def ? [...inputValues(definition, resolveInputs(def, layer.params))] : [],
+          bars,
+          strategy: {
+            ...definition.strategy,
+            slippage_ticks: slippageTicks ?? definition.strategy.slippage_ticks,
+          },
+          tickSize: tick,
+          qtyStep: '0',
+          ...(ashare ? { ashare } : {}),
+          ...(wantsExits ? { exits } : {}),
+          ...(benchmarkSource ? { benchmark: { source: benchmarkSource, symbol: CSI300, interval: timeFrame } } : {}),
+        }
         const base: Omit<StrategyRun, 'status'> = {
           key: `${chartId}:${layer.id}`,
           configKey: JSON.stringify([layer.script, layer.params, interval, basis, ashareOn, optionsKey]),
@@ -113,28 +128,10 @@ export function StrategyOverlay({
           slippage: { ticks: slippageTicks ?? definition.strategy.slippage_ticks, tick },
           ...(benchmarkSource ? { benchmarkSymbol: CSI300 } : {}),
           cadence,
+          request,
         }
         if (first) publishStrategyRun({ ...base, status: { kind: 'running' } })
-        const def = scriptStudy(layer.script!)
-        const inputs = def ? [...inputValues(definition, resolveInputs(def, layer.params))] : []
-        const reply = await research.backtest(
-          {
-            source: definition.source,
-            slots: definition.outputs.length,
-            inputs,
-            bars,
-            strategy: {
-              ...definition.strategy,
-              slippage_ticks: slippageTicks ?? definition.strategy.slippage_ticks,
-            },
-            tickSize: tick,
-            qtyStep: '0',
-            ...(ashare ? { ashare } : {}),
-            ...(wantsExits ? { exits } : {}),
-            ...(benchmarkSource ? { benchmark: { source: benchmarkSource, symbol: CSI300, interval: timeFrame } } : {}),
-          },
-          signal,
-        )
+        const reply = await research.backtest(request, signal)
         if (signal.aborted) return
         if (!reply.ok) {
           if (reply.reason === 'absent' || reply.reason === 'network') ok = false
