@@ -195,6 +195,29 @@ describe('逐笔存档：收与补', () => {
     })
   })
 
+  it('断网时往回补一直失败、越等越久；一连上就接着补，不等那一次歇完', async () => {
+    const exchange = fakeExchange({ first: 1, last: 50, at: every2s(NOON - 700 * SECOND) })
+    let resting = 0
+    // 歇着的只有被叫醒才起来。
+    const sleep = (ms: number, signal: AbortSignal) =>
+      new Promise<void>((resolve) => {
+        if (signal.aborted) return resolve()
+        if (ms < 60_000) resting += 1
+        signal.addEventListener('abort', () => resolve(), { once: true })
+      })
+    const { archive } = await start(await tempDir(), exchange, { sleep })
+    exchange.state.fail = Infinity
+    exchange.push(exchange.rowOf(51))
+    await settled(() => expect(resting).toBe(1))
+    exchange.setLink(false)
+    exchange.state.fail = 0
+    // 来了新活也不提前试：限频的时候要等够。
+    await archive.set({ days: 2 })
+    expect(await idsOf(archive)).toEqual([51])
+    exchange.setLink(true)
+    await settled(async () => expect(await idsOf(archive)).toEqual(range(1, 51)))
+  })
+
   it('交易所给不出的缺口标成补不回来，不装作连续', async () => {
     const exchange = fakeExchange({ first: 1, last: 0, at: every2s(NOON - 700 * SECOND) })
     const { archive } = await start(await tempDir(), exchange)

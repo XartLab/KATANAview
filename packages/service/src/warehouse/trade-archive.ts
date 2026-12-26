@@ -266,6 +266,10 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     wake.abort()
     wake = new AbortController()
   }
+  /** 往回补连着失败几次（不分品种）：限频、断网时一起等。 */
+  let streak = 0
+  /** 交易所的连接又通了：叫醒因为失败在歇的那一次。 */
+  let relink = new AbortController()
   let looping: Promise<void> | null = null
   let filling: Promise<void> = Promise.resolve()
   let wiping = false
@@ -488,8 +492,6 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
   }
 
   async function loop() {
-    /** 连着失败几次（不分品种）：限频、断网时一起等。 */
-    let streak = 0
     let tidied = 0
     while (!closed) {
       const signal = wake.signal
@@ -517,8 +519,8 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
         job.tape.error = messageOf(error)
         const wait = backoff(Math.max(streak, job.tape.failures))
         log?.(`补逐笔失败，${wait / 1000} 秒后再试：${job.tape.instrument}`, error)
-        // 不听叫醒：限频或断网的时候，新来的活也得等。
-        await sleep(wait, neverWakes.signal)
+        // 不听 wake：限频的时候新来的活也得等；只有断线又连上才提前起来。
+        await sleep(wait, relink.signal)
       }
     }
   }
@@ -717,8 +719,16 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
       port = next
       stopLink = next.onLink((up) => {
         // 断过之后要等新的一笔到了才算又接上；缺口由成交号自己露出来。
-        if (!up) for (const tape of tapes.values()) tape.live = false
-        else poke()
+        if (!up) {
+          for (const tape of tapes.values()) tape.live = false
+          return
+        }
+        // 失败多半就是因为断着：不等这一次歇完，从头算起。
+        streak = 0
+        for (const tape of tapes.values()) tape.failures = 0
+        relink.abort()
+        relink = new AbortController()
+        poke()
       })
       looping = (async () => {
         // 写入锁在别的进程手里：它在录，这个进程不录也不答（界面走原来的路：直接问交易所）；它退出、仓库接手以后从这里接着录。
@@ -840,6 +850,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
       clearInterval(timer)
       stopLink()
       wake.abort()
+      relink.abort()
       neverWakes.abort()
       await looping
       for (const tape of tapes.values()) await shut(tape)
