@@ -48,7 +48,13 @@ import { alertActionResult } from '../panels/kit/alerts/alert-result'
 import { alertsOffline, runAlertAction } from '../connections/service/alerts-mirror'
 import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol/symbol-notes'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
-import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/sources/replay'
+import {
+  currentReplay,
+  decodeReplayTemplates,
+  replayFollows,
+  upsertReplayTemplate,
+  type ReplayTemplate,
+} from '../connections/sources/replay'
 import {
   applyIndicatorTemplate,
   decodeIndicatorTemplates,
@@ -2450,16 +2456,27 @@ export function createConsoleController(
      */
     showAlertOnChart: (symbol: string, at: number): ActionResult => {
       const workspace = activeWorkspace(store.state.workspace)
+      const replay = currentReplay()
+      // 回放中的图（单图回放的那张、全部图表回放时的每一张）显示的是历史行情，提醒是实时的：不拿来看，也不改它的品种。
       const charts = workspace.layout.panes.flatMap((pane) =>
-        pane.widgets.flatMap((widget, index) => (widget.kind === 'chart' ? [{ pane, index, widget }] : [])),
+        pane.widgets.flatMap((widget, index) =>
+          widget.kind === 'chart' && !replayFollows(replay, widget.id) ? [{ pane, index, widget }] : [],
+        ),
       )
       const hit = charts.find((item) => item.widget.symbol === symbol) ?? charts[0]
-      let id: string | null
+      let id: string
       if (hit) {
         update((current) => selectPaneWidget(current, workspace.id, hit.pane.id, hit.index))
         id = hit.widget.id
-      } else id = focusOrAddWidget('chart')
-      if (id === null) return fail(t`放不下图表：这个窗格的标签满了`)
+      } else {
+        if (replay?.scope === 'all') return fail(t`正在回放全部图表：先退出回放，再看这条提醒的图`)
+        const instance = newInstance('chart')
+        const added = update((current) =>
+          addPaneWidget(current, workspace.id, workspace.layout.focusedPaneId, instance),
+        )
+        if (!added) return fail(t`放不下图表：这个窗格的标签满了`)
+        id = instance.id
+      }
       if (!hit || hit.widget.symbol !== symbol) {
         const changed = panelAction(id, { type: 'symbol', symbol })
         if (!changed.ok) return changed

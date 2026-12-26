@@ -18309,6 +18309,10 @@ msgstr "Replaying {time}"
 msgid "正在回放 {time}，没有下单"
 msgstr "Replaying {time}. No order was placed."
 
+#: src/workspace/store.ts
+msgid "正在回放全部图表：先退出回放，再看这条提醒的图"
+msgstr "All charts are replaying: leave replay first, then show this alert's chart"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "正在念…"
@@ -19297,6 +19301,10 @@ msgstr "No such playbook; run playbook.create first"
 #: packages/ledger/src/actions.ts
 msgid "ledger.fail.unknownAction"
 msgstr "No such action: {type}"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "没有这个品种"
+msgstr "No such instrument"
 
 #: src/workspace/store.ts
 msgid "没有这个工作区"
@@ -20995,6 +21003,10 @@ msgstr "sealed now"
 #: src/analysis/adapters/NextSealView.tsx
 msgid "目前已再涨停"
 msgstr "Sealed again so far"
+
+#: src/shell/menus/SymbolSearch.tsx
+msgid "目录里没有这个原生代码：不会换成别的币或别的产品。"
+msgstr "The directory has no instrument with this native code; it will not switch to another coin or product."
 
 #: src/analysis/brief/book.ts
 msgid "目标交易日要在 {writtenOn} 之后"

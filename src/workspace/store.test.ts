@@ -35,6 +35,7 @@ import { withServiceConnections } from './monitors/test-connections'
 import { activeTool, builtInTool } from '../analysis/tools'
 import type { CatalogItem } from '../panels/catalog'
 import { catalogSettings } from '../panels/catalog-settings'
+import { setReplay, startReplay } from '../connections/sources/replay'
 
 // 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
 vi.mock('../connections/sources/service-sources', async (importOriginal) => {
@@ -297,17 +298,71 @@ describe('控制台状态', () => {
     // 再开一张看别的品种的图：提醒是 ETH 的，就用 ETH 那张，BTC 那张不动
     const other = controller.addWidget(workspaceId, 'p1', 'chart')!
     controller.panelAction(other, { type: 'symbol', symbol: 'ETHUSDT.BINANCE' })
-    watch(first.id)
     watch(other)
     expect(controller.showAlertOnChart('ETHUSDT.BINANCE', at)).toMatchObject({ ok: true, id: other })
     expect(charts()).toHaveLength(2)
     expect(charts().find((widget) => widget.id === first.id)!.symbol).toBe('BTCUSDT.BINANCE')
     expect(shown[other]).toEqual([{ type: 'show', symbol: 'ETHUSDT.BINANCE', from: at, to: at }])
-    expect(shown[first.id]).toBeUndefined()
+    // 第一张图手里只有第一次（BTC）留下的待办，没有 ETH 的定位
+    expect(controller.link.takeShow(first.id)).toEqual({ type: 'show', symbol: 'BTCUSDT.BINANCE', from: at, to: at })
     // 没有看这个品种的图：用第一张，换品种
     expect(controller.showAlertOnChart('SOLUSDT.BINANCE', at)).toMatchObject({ ok: true })
     expect(charts()).toHaveLength(2)
     expect(charts().map((widget) => widget.symbol)).toContain('SOLUSDT.BINANCE')
+  })
+
+  it('「看图」第一次就到位：图是刚开的、还没订阅联动通道，等它订阅时再收到定位消息', () => {
+    const { controller } = setup()
+    const at = Date.UTC(2026, 11, 27, 3, 30)
+    const result = controller.showAlertOnChart('BTCUSDT.BINANCE', at)
+    expect(result).toMatchObject({ ok: true })
+    expect(controller.link.takeShow(result.ok ? result.id! : '')).toEqual({
+      type: 'show',
+      symbol: 'BTCUSDT.BINANCE',
+      from: at,
+      to: at,
+    })
+  })
+
+  it('「看图」不带走回放中的图：单图回放的那张图不动，有别的图就用别的，没有就新开；全部图表在回放时说明原因', () => {
+    const { controller, workspaceId } = setup()
+    const charts = () =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((pane) => pane.widgets)
+        .filter((widget) => widget.kind === 'chart')
+    const replaying = controller.addWidget(workspaceId, 'p1', 'chart')!
+    controller.panelAction(replaying, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
+    const ticket = controller.addWidget(workspaceId, 'p1', 'orderTicket')!
+    for (const id of [replaying, ticket]) controller.panelAction(id, { type: 'group', group: 'A' })
+    const session = { session: 1, scope: 'single', owner: replaying, start: 1, step: 60_000, speed: 1 } as const
+    setReplay(startReplay(session, 1))
+    try {
+      const at = Date.UTC(2026, 11, 27, 3, 30)
+      const opened = controller.showAlertOnChart('ETHUSDT.BINANCE', at)
+      expect(opened).toMatchObject({ ok: true })
+      expect(opened.ok && opened.id).not.toBe(replaying)
+      expect(charts()).toHaveLength(2)
+      const find = (id: string) =>
+        controller
+          .activeWorkspace()
+          .layout.panes.flatMap((pane) => pane.widgets)
+          .find((w) => w.id === id)!
+      expect(find(replaying).symbol).toBe('BTCUSDT.BINANCE')
+      expect(find(ticket).symbol).toBe('BTCUSDT.BINANCE')
+      // 再来一次：用刚开的实时图，不再新开
+      expect(controller.showAlertOnChart('SOLUSDT.BINANCE', at)).toMatchObject({
+        ok: true,
+        id: opened.ok ? opened.id : '',
+      })
+      expect(charts()).toHaveLength(2)
+      setReplay(startReplay({ ...session, scope: 'all' }, 1))
+      const refused = controller.showAlertOnChart('ETHUSDT.BINANCE', at)
+      expect(refused.ok).toBe(false)
+      expect(charts()).toHaveLength(2)
+    } finally {
+      setReplay(null)
+    }
   })
 
   it('在一个面板旁边开新面板：切开它的格子放在右边，设置先过校验，跟着存档；不合法的设置不开', () => {

@@ -149,6 +149,19 @@ function rank(instrument: Instrument, text: string): number | null {
   return null
 }
 
+/**
+ * 品种的交易所原生代码，搜索框里敲原生写法时拿它精确比对。目前只有 OKX 能确定（现货 BTC-USDT、永续 BTC-USDT-SWAP，instId 由币与计价货币直接组成）；
+ * 交割合约目录里没有交割日期、其它交易所的原生代码就是 symbol，都不在这里猜，返回 null（搜不到）。
+ */
+export function nativeCode(
+  instrument: Pick<Instrument, 'venue' | 'category' | 'product' | 'base' | 'quote'>,
+): string | null {
+  if (instrument.venue !== 'OKX' || instrument.category !== 'crypto') return null
+  const id = `${instrument.base}-${instrument.quote}`.toUpperCase()
+  if (instrument.product === 'spot') return id
+  return instrument.product === 'perp' ? id + '-SWAP' : null
+}
+
 export const searchAsset = (instrument: Instrument) =>
   instrument.category === 'forex' ? instrument.code : instrument.base
 
@@ -164,9 +177,10 @@ export function searchInstruments(
   const pair = query.ratio ? query.text.toUpperCase().replace('/', '') : null
   if (query.ratio && !/^[a-z]{3}\/[a-z]{3}$/i.test(query.text)) return []
   const views = query.views.map(applyView)
-  const products = [...new Set([...filter.products, ...query.products])]
-  const quote = query.quote ?? filter.quote
-  const text = pair ?? query.text.trim().toUpperCase()
+  // 原生写法自己说清了产品与计价货币：勾选的产品、计价货币筛选不参与（以写法为准）。
+  const products = query.native ? [] : [...new Set([...filter.products, ...query.products])]
+  const quote = query.native ? null : (query.quote ?? filter.quote)
+  const text = query.native ?? pair ?? query.text.trim().toUpperCase()
   const groups = new Map<string, { rank: number; rows: InstrumentRow[]; category: AssetClass }>()
   for (const instrument of instruments) {
     if (pair && (instrument.category !== 'forex' || instrument.code !== pair)) continue
@@ -185,7 +199,7 @@ export function searchInstruments(
       continue
     if (quote && instrument.quote !== quote) continue
     if (products.length && !products.includes(instrument.product)) continue
-    const score = rank(instrument, text)
+    const score = query.native ? (nativeCode(instrument) === query.native ? 0 : null) : rank(instrument, text)
     if (score === null) continue
     // 上证指数和深市股票都可以叫 000001，美股与币种也会同名；各自保留独立入口。
     const key = instrument.category + ':' + searchAsset(instrument)

@@ -4,6 +4,7 @@ import { emptyFilter, formatSymbolRef, type CnSegment } from './catalog'
 import {
   contractSize,
   hasContractSize,
+  nativeCode,
   searchInstruments,
   tradesRoundTheClock,
   type Instrument,
@@ -285,5 +286,58 @@ describe('contractSize：每张合约折多少标的', () => {
     expect(contractSize({ ...perp, unitOfMeasureQty: 1 })).toBe(1)
     expect(hasContractSize({ ...perp, unitOfMeasureQty: 1 })).toBe(true)
     expect(hasContractSize({ ...perp, contractMultiplier: 1 })).toBe(true)
+  })
+})
+
+describe('交易所原生写法精确匹配（OKX instId）', () => {
+  const okx = (base: string, quote: string, product: 'spot' | 'perp'): Instrument => ({
+    ...inst(base + quote + (product === 'perp' ? '.P' : ''), base, quote, product),
+    ref: formatSymbolRef(base + quote, 'OKX', product),
+    venue: 'OKX',
+  })
+  const dir = [
+    okx('BTC', 'USDT', 'spot'),
+    okx('BTC', 'USDT', 'perp'),
+    okx('ETHFI', 'USDT', 'perp'),
+    okx('ETH', 'USDT', 'spot'),
+    okx('SOL', 'USDT', 'perp'),
+    okx('BTC', 'USD', 'perp'),
+  ]
+  const volume = new Map<string, Quote24h>([
+    ['BTCUSDT-PERP.OKX', { last: 1, changePercent: 0, quoteVolume: 9e9 }],
+    ['BTCUSDT.OKX', { last: 1, changePercent: 0, quoteVolume: 1e9 }],
+  ])
+  const pick = (text: string, filter = emptyFilter()) =>
+    searchInstruments(dir, volume, parseSymbolQuery(text), filter).map((row) => row.instruments[0].instrument.ref)
+
+  it('BTC-USDT 是现货，永续成交额再大也不选永续；BTC-USDT-SWAP 是永续', () => {
+    expect(pick('BTC-USDT')).toEqual(['BTCUSDT.OKX'])
+    expect(pick('BTC-USDT-SWAP')).toEqual(['BTCUSDT-PERP.OKX'])
+    expect(pick('btc-usd-swap')).toEqual(['BTCUSD-PERP.OKX'])
+  })
+
+  it('目录里没有这个原生代码：什么都不返回，不退到别的币（ETHFI）、别的产品、别的期', () => {
+    expect(pick('ETH-USDT-SWAP')).toEqual([])
+    expect(pick('BTC-USDT-270326')).toEqual([])
+    expect(pick('DOGE-USDT')).toEqual([])
+  })
+
+  it('勾选的产品筛选跟写法冲突：以写法为准', () => {
+    expect(pick('BTC-USDT', { ...emptyFilter(), products: ['perp'] })).toEqual(['BTCUSDT.OKX'])
+    expect(pick('BTC-USDT-SWAP', { ...emptyFilter(), products: ['spot'] })).toEqual(['BTCUSDT-PERP.OKX'])
+  })
+
+  it('没写产品的 BTC/USDT、BTC_USDT 保持原来的排序（成交额大的永续在前）', () => {
+    expect(pick('BTC/USDT')[0]).toBe('BTCUSDT-PERP.OKX')
+    expect(pick('BTC_USDT')[0]).toBe('BTCUSDT-PERP.OKX')
+  })
+
+  it('目录里每个品种用自己的原生代码搜，选中的必须是它自己', () => {
+    for (const item of dir) {
+      const code = nativeCode(item)!
+      expect(code).toBeTruthy()
+      expect(pick(code)).toEqual([item.ref])
+      expect(pick(code.toLowerCase())).toEqual([item.ref])
+    }
   })
 })

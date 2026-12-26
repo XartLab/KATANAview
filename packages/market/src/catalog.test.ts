@@ -89,22 +89,21 @@ describe('搜索词', () => {
     expect(parseSymbolQuery('perp BTC binance')).toMatchObject({ text: 'BTC', venues: ['BINANCE'], products: ['perp'] })
   })
 
-  it('交易所原生写法也认：OKX 的 BTC-USDT-SWAP、常见的 BTC/USDT、BTC_USDT，拆成币、计价货币、产品；外汇 EUR/USD 仍是比值', () => {
+  it('带横线的交易所原生写法整体当一个原生代码，不拆；BTC/USDT、BTC_USDT 拆成币与计价货币；外汇 EUR/USD 仍是比值', () => {
     expect(parseSymbolQuery('BTC-USDT-SWAP')).toMatchObject({
-      text: 'BTC',
-      quote: 'USDT',
-      products: ['perp'],
-      ratio: false,
+      native: 'BTC-USDT-SWAP',
+      text: '',
+      products: [],
+      quote: null,
     })
-    expect(parseSymbolQuery('btc-usdt')).toMatchObject({ text: 'btc', quote: 'USDT', products: [] })
-    expect(parseSymbolQuery('BTC-USD-SWAP')).toMatchObject({ text: 'BTC', quote: 'USD', products: ['perp'] })
-    expect(parseSymbolQuery('ETH-USDT-SPOT')).toMatchObject({ text: 'ETH', quote: 'USDT', products: ['spot'] })
-    expect(parseSymbolQuery('BTC-USDT-250328')).toMatchObject({ text: 'BTC', quote: 'USDT', products: ['future'] })
-    expect(parseSymbolQuery('BTC/USDT')).toMatchObject({ text: 'BTC', quote: 'USDT', ratio: false })
-    expect(parseSymbolQuery('sol_usdt')).toMatchObject({ text: 'sol', quote: 'USDT' })
+    expect(parseSymbolQuery('btc-usdt')).toMatchObject({ native: 'BTC-USDT', text: '' })
+    expect(parseSymbolQuery('ETH-USDT-SPOT')).toMatchObject({ native: 'ETH-USDT' })
+    expect(parseSymbolQuery('BTC-USDT-270326')).toMatchObject({ native: 'BTC-USDT-270326' })
+    expect(parseSymbolQuery('BTC/USDT')).toMatchObject({ native: null, text: 'BTC', quote: 'USDT', ratio: false })
+    expect(parseSymbolQuery('sol_usdt')).toMatchObject({ native: null, text: 'sol', quote: 'USDT' })
     expect(parseSymbolQuery('EUR/USD')).toMatchObject({ text: 'EUR/USD', ratio: true })
     expect(parseSymbolQuery('BTC/ETH')).toMatchObject({ text: 'BTC/ETH', ratio: true })
-    expect(parseSymbolQuery('btc-foo')).toMatchObject({ text: 'btc-foo', quote: null })
+    expect(parseSymbolQuery('btc-foo')).toMatchObject({ native: null, text: 'btc-foo' })
   })
 
   it('中文别名同样认', () => {
