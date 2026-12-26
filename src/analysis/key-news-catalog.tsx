@@ -9,6 +9,7 @@ import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone } from '../time/zone'
 import { KeyNewsView, type KeyNewsFilters, type NewsSource, type SymbolFact } from './adapters/KeyNewsView'
 import { eventsOf, filterNews, mineOf, sourcesOf, splitTop } from './key-news-model'
+import { missingNewsNames, newsSourceName } from './news-source'
 import type { AnalysisEnv } from './functions'
 import { tableData } from './table-rows'
 import { TableLoading } from './views/TableLoading'
@@ -74,7 +75,7 @@ function useSymbolNames(env: AnalysisEnv, symbols: readonly string[]): ReadonlyM
 export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImplementation[] {
   return [
     createComponentImplementation(KeyNewsApi, ({ props }) => {
-      const { t } = useLingui()
+      const { t, i18n } = useLingui()
       const display = useDisplayZone()
       const [text, setText] = useState('')
       const news = tableData(props.news)
@@ -83,11 +84,10 @@ export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImpleme
       // 「现在」用取表的时刻（不在渲染里取时间）。
       const now = num(raw?.availableAt) ?? num(raw?.asOf) ?? Math.max(0, ...news.rows.map((row) => num(row.time) ?? 0))
       const incomplete = typeof raw?.source?.incomplete === 'string' ? raw.source.incomplete : ''
-      const partial = incomplete.startsWith('Announcements unavailable')
-        ? ('announcements' as const)
-        : incomplete.startsWith('Market news unavailable')
-          ? ('news' as const)
-          : null
+      const missing = [
+        ...missingNewsNames(i18n, incomplete).map((name) => t`${name}快讯`),
+        ...(incomplete.includes('Announcements unavailable') ? [t`公告`] : []),
+      ]
       const { watchlist, holdings } = mineOf(props.mine)
       const mineKey = `${watchlist.join(',')}|${holdings.join(',')}`
       const events = useMemo(
@@ -96,18 +96,10 @@ export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImpleme
         // oxlint-disable-next-line react-hooks/exhaustive-deps
         [news.rows, mineKey],
       )
-      const providerName = (provider: string): string =>
-        provider === 'eastmoney'
-          ? t`东方财富`
-          : provider === 'cninfo'
-            ? t`巨潮资讯`
-            : provider === 'sim'
-              ? t`模拟`
-              : provider
       const sources: NewsSource[] = sourcesOf(events).map((id) => {
         const [kind, provider = ''] = id.split(':')
         const what = kind === 'announcements' ? t`公告` : t`快讯`
-        return { id, label: provider ? `${providerName(provider)}${what}` : what }
+        return { id, label: provider ? `${newsSourceName(i18n, provider)}${what}` : what }
       })
       const announcedNames = useMemo(() => {
         const map = new Map<string, string>()
@@ -158,7 +150,7 @@ export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImpleme
             zone={zone}
             now={now}
             reason={news.reason}
-            partial={partial}
+            missing={missing}
             stale={news.stale}
             onSymbol={(symbol) => env.link('symbol', symbol)}
           />

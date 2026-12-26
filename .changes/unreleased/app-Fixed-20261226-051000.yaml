@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 'Dragon-tiger seats now say why the upstream failed instead of reporting that every stock is missing after a few failures in a row'
+time: 2026-12-26T05:10:00.0000000+08:00

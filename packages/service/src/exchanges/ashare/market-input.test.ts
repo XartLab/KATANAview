@@ -24,8 +24,8 @@ const TABLES: MarketTables = {
     { symbol: '000001.XSHE', changePercent: -4, volume: 100, volumeRatio: 0.8 },
   ]),
   indices: table('cn.indices', [{ symbol: '000001.XSHG', changePercent: 1 }]),
-  concepts: table('cn.boards', [{ name: 'AI', changePercent: 4, rising: 1, falling: 1 }]),
-  industries: table('cn.boards', [{ name: 'Bank', changePercent: 2, rising: 1, falling: 0 }]),
+  concepts: table('cn.boards', [{ name: 'AI', changePercent: 4, members: 2 }]),
+  industries: table('cn.boards', [{ name: 'Bank', changePercent: 2, members: 1 }]),
 }
 
 /** 让挂起的 then / finally 跑完。 */

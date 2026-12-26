@@ -23,6 +23,7 @@ import { isStaleValue, isUnavailable, staleOf, unavailable, type Stale, type Una
 import type { RawEntry, RawRecorder } from './raw-log'
 import { rowsOf, type Table } from './tables'
 import { sub, type Problem } from '../i18n/problem'
+import type { OpenRowWatch } from './theme-link'
 import { checkSteps } from './transform-steps'
 import { sessionStatsRows, type SessionRow } from './pine/session-stats'
 
@@ -49,6 +50,8 @@ export type AnalysisEnv = {
   dataset: (id: string) => DatasetProvider | null
   /** 取数的函数把上游原样给的值记下来，给工具的「原数」一栏（raw-log.ts，决策记录 0037，#660）；不给就不记。 */
   record?: RawRecorder
+  /** 看板要数一格里几只票跟选中的题材有关（theme-link.ts，#3124）：query 每次往外给表时报一声。没给就不报。 */
+  watchRows?: OpenRowWatch
   /** 来源角标的「打开原表」（#1069）：在旁边开一个只含这张表的分析组件面板，参数是产出这个数的那次 query 的。没给就不画这个动作。 */
   openTable?: OpenTable
   /** 「现在在取什么」（#1234）：query 取数时在这里登记，表格的加载态读它写 caption。surface 建起来时由 AnalysisSurface 配上；没给就不登记。 */
@@ -525,6 +528,11 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       let last: { result: QueryResult; at: number } | null = null
       /** 这个查询在取数登记表里的身份：定时重取沿用它，销毁时撤掉它的结果（fetching.ts）。 */
       const key = {}
+      const watch = env.watchRows?.(dataset)
+      const show = (result: QueryResult) => {
+        watch?.rows(result.rows)
+        setValue(out, result)
+      }
       const again = () => {
         if (seconds !== null && !controller.signal.aborted) timer = setTimeout(load, seconds * 1000)
       }
@@ -556,7 +564,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             )
             const result: QueryResult = { ...table, name: spec.name, fields, rows }
             last = { result, at: Date.now() }
-            setValue(out, result)
+            show(result)
             raw(table)
             again()
           })
@@ -571,7 +579,8 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             if (controller.signal.aborted) return
             const text: Problem = seconds === null ? reason : msg`${sub(reason)}，${seconds} 秒后重试`
             const value = last ? { ...last.result, stale: { at: last.at, reason: text } } : unavailable(text, fields)
-            setValue(out, value)
+            if (last) show(value as QueryResult)
+            else setValue(out, value)
             raw(value)
             again()
           })
@@ -589,6 +598,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
         'abort',
         () => {
           unfollow?.()
+          watch?.close()
           clearTimeout(timer)
           controller.abort()
           env.fetching?.forget(key)
