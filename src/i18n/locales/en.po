@@ -14218,11 +14218,6 @@ msgstr ""
 msgid "execution.limitUp.paperOnly"
 msgstr ""
 
-#. js-lingui-explicit-id
-#: packages/service/src/trading/limit-up.ts
-msgid "service.limitUp.tooMany"
-msgstr ""
-
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-density-tools.ts
 msgid "打板盈亏"
@@ -14232,6 +14227,11 @@ msgstr "Do limit-ups pay"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-seal-outcome.title"
 msgstr "Do limit-ups pay"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.tooMany"
+msgstr ""
 
 #: src/analysis/financials-model.ts
 msgid "扣非归母净利润"

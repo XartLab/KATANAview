@@ -14218,11 +14218,6 @@ msgstr "打板只能选本机的 A 股模拟账户"
 msgid "execution.limitUp.paperOnly"
 msgstr "打板只进本机 A 股模拟账户，「{name}」不是，没有下单"
 
-#. js-lingui-explicit-id
-#: packages/service/src/trading/limit-up.ts
-msgid "service.limitUp.tooMany"
-msgstr "打板规则最多 {max} 条"
-
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-density-tools.ts
 msgid "打板盈亏"
@@ -14232,6 +14227,11 @@ msgstr "打板盈亏"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-seal-outcome.title"
 msgstr "打板盈亏"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.tooMany"
+msgstr "打板规则最多 {max} 条"
 
 #: src/analysis/financials-model.ts
 msgid "扣非归母净利润"

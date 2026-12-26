@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { bareTheme as bare, cnThemeRows, sameTheme, themesBySymbol, themesOfReasons } from '@katanaview/market/cn-themes'
+import {
+  bareTheme as bare,
+  cnThemeRows,
+  sameTheme,
+  themesBySymbol,
+  themesOfReasons,
+} from '@katanaview/market/cn-themes'
 import type { DatasetCell, DatasetRow } from '@katanaview/market/wire/dataset'
 import type { Problem } from '../i18n/problem'
 
@@ -67,7 +73,6 @@ const numberOf = (cell: DatasetCell | undefined): number | null =>
 
 /** 上游的股票池把行业截成四个字（「计算机设备」写成「计算机设」），所以只比前四个字。 */
 const INDUSTRY_CHARS = 4
-
 
 const withTheme = (themes: ReadonlyMap<string, readonly string[]>, name: string): Set<string> =>
   new Set([...themes].filter(([, list]) => list.includes(name)).map(([symbol]) => symbol))

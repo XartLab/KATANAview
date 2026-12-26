@@ -2320,7 +2320,7 @@ msgstr "Auto-detect ({0})"
 
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "行情断了"
-msgstr "Quotes down"
+msgstr "Data gap"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "补录"
