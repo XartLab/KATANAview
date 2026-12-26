@@ -166,6 +166,23 @@ describe('挂上以后核对限额', () => {
     expect(types()).not.toContain('instance.pause')
   })
 
+  it('超时以后同名的先不许再启动，免得晚到的回执认错人；别的名字照常', async () => {
+    fake = await startFakeEngine()
+    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300, attachTimeoutMs: 300, relax: RELAX_RULES })
+    let link: EngineView | null = null
+    bridge.watch((view) => (link = view))
+    fake.push(bridgeFrame())
+    await until(() => link?.snapshot != null)
+    await bridge.catalog()
+    fake.ack = { mode: 'silent' }
+    expect(await bridge.create(CAPPED)).toMatchObject({ error: 'unanswered' })
+    fake.ack = { mode: 'ok' }
+    const sent = () => types().filter((type) => type === 'instance.create').length
+    expect(await bridge.create(CAPPED)).toMatchObject({ error: 'unanswered' })
+    expect(sent()).toBe(1)
+    expect(await bridge.create({ ...CAPPED, name: 'other' })).toMatchObject({ ok: true })
+  })
+
   it('旧引擎的实例都不带限额：不发 instance.create', async () => {
     const { bridge, latest } = await start()
     fake.limits = 'old'

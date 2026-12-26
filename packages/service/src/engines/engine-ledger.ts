@@ -161,8 +161,9 @@ export function engineReport(
     const qty = base(position.instrumentId, position.quantity)
     if (position.positionSide === 'FLAT') continue
     if (!found || qty === null) {
-      const ref = engineInstrument(position.instrumentId, null)?.ref
-      if (ref) unsized.add(ref)
+      const mapped = engineInstrument(position.instrumentId, null)
+      // 现货不对账，缺规格也不算不符
+      if (mapped && mapped.spec.kind !== 'spot') unsized.add(mapped.ref)
       continue
     }
     const signed = position.positionSide === 'SHORT' ? dec(qty).negated() : dec(qty)

@@ -335,7 +335,11 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     previewWaiting = previewWaiting.filter((item) => !pending.includes(item))
     for (const item of pending) item.resolve(result)
   }
+  /** 超时没等到回执的启动指令（回执只按名字对）：回执还可能晚到，同名的先不许再发。断线后旧回执不会再来，清空。 */
+  const lateCreates = new Set<string>()
   const settle = (result: CommandResult, key?: string) => {
+    if (key === undefined) lateCreates.clear()
+    else lateCreates.delete(key)
     const pending = waiting.filter((item) => key === undefined || item.key === key)
     waiting = waiting.filter((item) => !pending.includes(item))
     for (const item of pending) item.resolve(result)
@@ -362,6 +366,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       }
       const timer = setTimeout(() => {
         waiting = waiting.filter((other) => other !== item)
+        if (command.type === 'instance.create') lateCreates.add(key)
         resolve({
           ok: false,
           message: `no ${label} acknowledgement from the engine within ${Math.round(timeoutMs / 1000)} s`,
@@ -761,6 +766,12 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           ok: false,
           error: 'limits_unsupported',
           message: 'this engine does not support instance limits; upgrade it first',
+        }
+      if (lateCreates.has(`instance.create|${input.name}`))
+        return {
+          ok: false,
+          error: 'unanswered',
+          message: 'an earlier request to create this instance is still unanswered; check the run center first',
         }
       const result = await send(
         {
