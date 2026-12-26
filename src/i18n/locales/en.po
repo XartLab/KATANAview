@@ -14176,7 +14176,7 @@ msgstr "Open connections"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.limitUpOrders.title"
-msgstr ""
+msgstr "Limit-up Orders"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/limit-up-intake.ts

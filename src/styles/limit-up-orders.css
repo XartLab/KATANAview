@@ -70,7 +70,7 @@
   border: 1px solid var(--line-200);
   border-radius: 4px;
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .kc-lu-tag.is-live {
   color: var(--ink-100);

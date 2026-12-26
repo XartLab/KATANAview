@@ -671,7 +671,7 @@ export function createLimitUp(deps: LimitUpDeps) {
   /** 成交的票：之后第一个有成交的交易日的开盘与收盘。 */
   async function results() {
     const at = now()
-    for (const draft of [...drafts]) {
+    for (const draft of drafts) {
       if (draft.state !== 'placed' || (draft.next !== null && draft.next.close !== null)) continue
       let next = dayOf(Date.parse(`${draft.day}T12:00:00Z`) + DAY)
       while (!isTradingDay(next, CALENDAR)) next = dayOf(Date.parse(`${next}T12:00:00Z`) + DAY)

@@ -49,7 +49,7 @@ async function walk(page: Page, lane: Lane, from: number, step: number, done: ()
 }
 
 /** 连上模拟行情、开 A 股模拟账户、打开「打板」面板、设账户与总额。 */
-async function openPanel(page: Page) {
+async function openLimitUp(page: Page) {
   await openApp(page)
   await page.getByRole('button', { name: '连接模拟行情' }).click()
   await page.getByRole('button', { name: /个连接/ }).click()
@@ -102,7 +102,7 @@ test('打板走一遍：规则选票写草稿，人点了才下到模拟账户�
   page.on('pageerror', (error) => errors.push(error.message))
   const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), animations: 'disabled' })
 
-  const panel = await openPanel(page)
+  const panel = await openLimitUp(page)
   const rules = panel.getByRole('region', { name: '选票规则' })
   const drafts = panel.getByRole('region', { name: '草稿单' })
   const placed = panel.getByRole('region', { name: '下过的' })
@@ -165,7 +165,13 @@ test('打板走一遍：规则选票写草稿，人点了才下到模拟账户�
 
   const row = (code: string) => placed.getByRole('row').filter({ hasText: code })
   await test.step('5. 10:50 打开的那只成交，封死的那只还排着；到收盘没成交的撤掉。', async () => {
-    await walk(page, lane, at('2026-11-03T10:49:50'), 5_000, () =>
+    // 打开前五秒：行情推过几笔了，两只都还排着（没有提前成交）
+    await setTime(page, lane, at('2026-11-03T10:49:50'))
+    await expect(page.getByText('UTC 02:49:50')).toBeVisible()
+    await setTime(page, lane, at('2026-11-03T10:49:55'))
+    await expect(page.getByText('UTC 02:49:55')).toBeVisible()
+    await expect(placed.getByText('排着队，还没成交')).toHaveCount(2)
+    await walk(page, lane, at('2026-11-03T10:49:55'), 5_000, () =>
       expect(row(OPENED)).toContainText(/\d00 股 × [\d.]+.*还没到/, { timeout: 1_500 }),
     )
     await expect(row(SEALED)).toContainText('排着队，还没成交')
@@ -192,7 +198,7 @@ test('打板走一遍：规则选票写草稿，人点了才下到模拟账户�
 
 test('打板草稿写好以后板打开了：不下，写明变了什么，要重新看过、重新勾上才能下', async ({ page, lane }, info) => {
   test.setTimeout(180_000)
-  const panel = await openPanel(page)
+  const panel = await openLimitUp(page)
   const dialog = await addRule(page, panel)
   await dialog.getByRole('button', { name: '存规则' }).click()
   await panel.getByRole('switch', { name: '开着「示例：首板排队」' }).click()
