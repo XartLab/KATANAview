@@ -164,19 +164,31 @@ test('backtest-start：参数优化挑出来的参数用回图上，照样过引
   )
 })
 
-test('backtest-start：引擎只换了代码版本，提一句，不用勾选就能启动', async ({ page, engine, rig: _rig }) => {
-  test.setTimeout(150_000)
-  engine.catalog = catalog('0123456789ab')
-  await startFromBacktest(page)
-  const dialog = dialogOf(page)
-  await expect(dialog).toContainText('引擎现在的代码（0123456789ab）还没跟回测逐根对过')
-  await expect(dialog.getByRole('checkbox')).toHaveCount(0)
-  await dialog.getByText('引擎现在的代码').scrollIntoViewIfNeeded()
-  await shot(page, 'version-only')
-  await dialog.getByRole('button', { name: '启动', exact: true }).click()
-  await expect(dialog).toHaveCount(0)
-  expect(engine.instances).toMatchObject([{ catalog_id: 'crypto_tsmom', catalog_version: '0123456789ab' }])
-})
+for (const [name, version, message] of [
+  ['old-rule', checked.versions.different[0]!, '的规则跟回测不同'],
+  ['unknown-rule', '0123456789ab', '认不出引擎（版本 0123456789ab）用哪套规则'],
+] as const)
+  test(`backtest-start：引擎的规则不同或认不出，说清差别，勾了才能启动（#3220，${name}）`, async ({
+    page,
+    engine,
+    rig: _rig,
+  }) => {
+    test.setTimeout(150_000)
+    engine.catalog = catalog(version)
+    await startFromBacktest(page)
+    const dialog = dialogOf(page)
+    const differences = dialog.getByRole('group', { name: '跟回测的差别' })
+    await expect(differences).toContainText(message)
+    await expect(differences).toContainText('√525600')
+    const start = dialog.getByRole('button', { name: '启动', exact: true })
+    await expect(start).toBeDisabled()
+    await differences.scrollIntoViewIfNeeded()
+    await shot(page, name)
+    await differences.getByRole('checkbox', { name: '我知道有差别，仍要启动' }).click()
+    await start.click()
+    await expect(dialog).toHaveCount(0)
+    expect(engine.instances).toMatchObject([{ catalog_id: 'crypto_tsmom', catalog_version: version }])
+  })
 
 test('backtest-start：引擎升版又多了参数，列出差别，勾了才能启动', async ({ page, engine, rig: _rig }) => {
   test.setTimeout(150_000)
