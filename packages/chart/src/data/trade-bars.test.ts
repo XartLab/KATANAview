@@ -582,4 +582,20 @@ describe('逐笔建柱：历史与实时一致', () => {
     expect(live.bars).toEqual(whole)
     expect(live.push([])).toBe(live.bars.length)
   })
+
+  it('从别处建好的时间柱接着建：在哪儿接都跟一次建全的一样；别的柱不给接', () => {
+    const next = random(7)
+    const trades = Array.from({ length: 400 }, (_, i) =>
+      trade(i * 1500, 100 + Math.floor(next() * 12), 1 + Math.floor(next() * 5), next() < 0.5 ? 'buy' : 'sell'),
+    )
+    const rule: TradeBarRule = { type: 'time', ms: 60_000 }
+    const whole = build(rule, trades)
+    for (const cut of [1, 137, 160, 399]) {
+      const builder = tradeBars(rule, 1)
+      builder.resume(build(rule, trades.slice(0, cut)))
+      builder.push(trades.slice(cut))
+      expect(builder.bars).toEqual(whole)
+    }
+    expect(() => tradeBars({ type: 'tick', trades: 5 }, 1).resume([])).toThrow()
+  })
 })

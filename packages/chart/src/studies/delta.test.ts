@@ -124,6 +124,16 @@ describe('累计 Delta（照 ATAS CumulativeDelta.cs）', () => {
     expect(plot.ohlc!.low).toEqual([-1, 1, 0])
   })
 
+  it('累计 Delta：中间缺了一段成交，从缺口后面那根重新从 0 起，线断开', () => {
+    const at = (index: number, buy: number, extra: Partial<Bar> = {}) =>
+      bar(index * 60_000, [[100, buy, 0, 0, 1]], extra)
+    const bars = [at(0, 4), at(1, 3, { gapAfter: true }), at(20, 2), at(21, 5)]
+    const [candles] = run(cumulativeDelta, 'cvd', bars).plots
+    expect(candles.values).toEqual([4, 7, 2, 7])
+    expect(candles.ohlc!.open).toEqual([0, 4, 0, 2])
+    expect(run(cumulativeDelta, 'cvd', bars, { mode: 'line' }).plots[0].breaks).toEqual([2])
+  })
+
   it('不清零时一直累计；柱状、线两种样式按累计值正负上色', () => {
     expect(run(cumulativeDelta, 'cvd', bars, { session: 'none' }).plots[0].values).toEqual([4, 2, 4])
     const line = run(cumulativeDelta, 'cvd', [bars[0], bar(DAY - 60_000, [[100, 0, 9, 0, 1]])], { mode: 'line' })

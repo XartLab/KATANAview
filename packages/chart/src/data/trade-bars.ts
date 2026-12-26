@@ -54,6 +54,11 @@ export type TradeBars = {
   progress(): BarProgress | null
   /** 加一批逐笔（时间升序，接在上一批后面；比上一笔早的跳过）。返回这批改到的第一根柱的序号，这批没有成交时是 bars.length。 */
   push(trades: readonly Trade[]): number
+  /**
+   * 从别处建好的时间柱接着建（数据源从存着的逐笔建的，getTradeBars）：整份换成 bars，最后一根当作还在形成，时间早于它最后一笔的成交不再收。
+   * 只给时间柱用；bars 空着就是从头开始。
+   */
+  resume(bars: readonly Bar[]): void
   /** 只留最后 keep 根（Order Flow 一笔一根，实时一直往下建时丢掉最早的）。 */
   trim(keep: number): void
 }
@@ -621,6 +626,55 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
       tailCount = tail.length
       bars.push(...tail)
       return changed ? from : bars.length
+    },
+    resume(given) {
+      if (rule.type !== 'time') throw new Error('only time bars can be resumed')
+      bars = [...given]
+      const last = bars.at(-1)
+      tailCount = last ? 1 : 0
+      forming = null
+      lastTime = -Infinity
+      day = null
+      if (!last) return
+      lastTime = last.lastTime ?? last.time
+      day = Math.floor(last.time / DAY)
+      const rows = last.priceVolumes ?? new Float64Array(0)
+      const cells = new Map<number, Cell>()
+      let trades = 0
+      for (let at = 0; at < rows.length; at += PRICE_VOLUME.stride) {
+        trades += rows[at + PRICE_VOLUME.trades]
+        cells.set(Math.round(rows[at + PRICE_VOLUME.price] / tickSize), {
+          volume: rows[at + PRICE_VOLUME.volume],
+          trades: rows[at + PRICE_VOLUME.trades],
+          buy: rows[at + PRICE_VOLUME.buyVolume],
+          sell: rows[at + PRICE_VOLUME.sellVolume],
+        })
+      }
+      const buy = last.buyVolume ?? 0
+      let sell = 0
+      for (const cell of cells.values()) sell += cell.sell
+      const tick = (value: number) => Math.round(value / tickSize)
+      forming = {
+        time: last.time,
+        last: lastTime,
+        side: 'unknown',
+        day,
+        bucket: last.time,
+        open: tick(last.open),
+        high: tick(last.high),
+        low: tick(last.low),
+        close: tick(last.close),
+        volume: last.volume,
+        buy,
+        sell,
+        trades,
+        delta: buy - sell,
+        maxDelta: last.maxDelta ?? buy - sell,
+        minDelta: last.minDelta ?? buy - sell,
+        cells,
+        spreads: [...(last.spreads ?? [])],
+        shown: true,
+      }
     },
     trim(keep) {
       if (bars.length > keep) bars = bars.slice(bars.length - keep)

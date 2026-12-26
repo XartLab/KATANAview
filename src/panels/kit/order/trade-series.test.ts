@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { PRICE_VOLUME, tradeBars, type Datafeed, type Trade, type TradeBarRule } from '@katanaview/chart'
-import { describe, expect, it } from 'vite-plus/test'
+import {
+  PRICE_VOLUME,
+  tradeBars,
+  type Datafeed,
+  type Trade,
+  type TradeBarRule,
+  type TradeCoverage,
+} from '@katanaview/chart'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { DAY, MAX_BARS_PER_DAY, MAX_TRADE_BARS, openTradeSeries, type SeriesEvent } from './trade-series'
 
 const NOW = Date.UTC(2026, 9, 8, 3)
@@ -68,6 +75,7 @@ async function run(
       {
         now: () => NOW,
         clock: () => (clock += 30),
+        wait: async () => {},
         pause: async () => {
           if (paused++ === 0) during?.()
         },
@@ -165,7 +173,7 @@ describe('逐笔建柱的数据服务', () => {
         live.push(event)
         if (event.type === 'update') current = [...current.slice(0, event.from), ...event.bars]
       },
-      { now: () => NOW, clock: () => 0, pause: async () => {} },
+      { now: () => NOW, clock: () => 0, pause: async () => {}, wait: async () => {} },
     )
     await new Promise((resolve) => setTimeout(resolve, 0))
     current = (live.find((event) => event.type === 'bars') as { bars: typeof bars }).bars
@@ -222,6 +230,7 @@ describe('逐笔建柱的数据服务', () => {
         now: () => NOW,
         clock: () => 0,
         pause: async () => {},
+        wait: async () => {},
       },
     )
     await new Promise((resolve) => setTimeout(resolve, 0))
@@ -265,7 +274,7 @@ describe('逐笔建柱的数据服务', () => {
       feed,
       { symbol: 'X', rule: RULE, tickSize: 1, days: 1, since: null },
       (event) => events.push(event),
-      { now: () => NOW, clock: () => 0, pause: async () => {} },
+      { now: () => NOW, clock: () => 0, pause: async () => {}, wait: async () => {} },
     )
     expect(events).toEqual([{ type: 'error', message: '不是模拟品种：X' }])
   })
@@ -285,6 +294,7 @@ describe('逐笔建柱的数据服务', () => {
             let at = 0
             return () => (at += 100)
           })(),
+          wait: async () => {},
           pause: async () => {
             close()
             resolve()
@@ -303,7 +313,7 @@ describe('逐笔建柱的数据服务', () => {
       { getBars: async () => [], subscribeBars: () => () => {} },
       { symbol: 'X', rule: RULE, tickSize: 1, days: 1, since: null },
       (event) => events.push(event),
-      { now: () => NOW, clock: () => 0, pause: async () => {} },
+      { now: () => NOW, clock: () => 0, pause: async () => {}, wait: async () => {} },
     )
     expect(events).toMatchObject([{ type: 'error' }])
   })
@@ -325,12 +335,314 @@ describe('Order Flow：一笔一根', () => {
       feed,
       { symbol: 'X', rule: { type: 'trades', merge: false }, tickSize: 0.5, days: 1, since: 60_000 },
       (event) => events.push(event),
-      { now: () => NOW, clock: () => 0, pause: async () => {} },
+      { now: () => NOW, clock: () => 0, pause: async () => {}, wait: async () => {} },
     )
     await new Promise((resolve) => setTimeout(resolve, 0))
     push(tape(NOW + 1, NOW + MAX_TRADE_BARS + 1, 1, 'live'))
     const last = events[events.length - 1]
     expect(last.type).toBe('bars')
     expect(last.type === 'bars' && last.bars.length).toBe(MAX_TRADE_BARS / 2)
+  })
+})
+
+describe('数据源自己存着逐笔', () => {
+  const RECORDED: TradeBarRule = { type: 'time', ms: 300_000 }
+  const M5 = 300_000
+
+  /** 存着逐笔的假源：reached 之后的连续有；每问一次覆盖就往回补 step。lost 是补不回来的一段。 */
+  function recordedFeed(trades: readonly Trade[], reached: number, step: number, lost?: { from: number; to: number }) {
+    const fake = fakeFeed(trades)
+    const state = { reached, asked: 0 }
+    const coverage = (start: number, end: number): TradeCoverage => {
+      const gaps = lost && lost.to >= start && lost.from <= end ? [{ ...lost, lost: true }] : []
+      if (lost && end >= lost.from && end <= lost.to) return { from: end + 1, rest: 'lost', lost, gaps }
+      if (lost && end > lost.to && lost.to > Math.max(start, state.reached))
+        return { from: lost.to, rest: 'lost', lost, gaps }
+      if (state.reached <= start) return { from: start, rest: 'complete', gaps }
+      return { from: Math.min(state.reached, end + 1), rest: 'filling', gaps }
+    }
+    fake.feed.getTradeCoverage = async ({ start, end }) => {
+      state.reached -= step
+      return coverage(start, end)
+    }
+    fake.feed.getTradeBars = async ({ ms, tickSize, start, end = NOW }) => {
+      state.asked += 1
+      if (state.asked > 1) state.reached -= step
+      const found = coverage(start, end)
+      const from = found.from <= start ? start : TODAY + Math.ceil((found.from - TODAY) / ms) * ms
+      const builder = tradeBars({ type: 'time', ms }, tickSize)
+      const inside = trades.filter((trade) => trade.time >= from && trade.time <= end)
+      builder.push(inside)
+      const time = inside.at(-1)?.time ?? end
+      return {
+        ...found,
+        from,
+        bars: [...builder.bars],
+        edge: { time, ids: inside.filter((trade) => trade.time === time).map((trade) => trade.id) },
+      }
+    }
+    return { ...fake, state }
+  }
+
+  const whole = (trades: readonly Trade[], rule: TradeBarRule) => {
+    const builder = tradeBars(rule, 0.5)
+    builder.push(trades)
+    return builder.bars
+  }
+
+  it('时间柱：先出已有的，补上的一截截接在左边，拼起来跟一次建全的一样；一笔都不拉过来', async () => {
+    const trades = tape(TODAY - DAY, NOW, 5_000)
+    const { feed, calls } = recordedFeed(trades, NOW - 20 * 60_000, 5 * 3600_000)
+    const events = await run(feed, 2, RECORDED)
+    const first = events.find((event) => event.type === 'bars')!.bars
+    expect(first.length).toBeLessThanOrEqual(5)
+    const older = events.filter((event) => event.type === 'older').map((event) => event.bars)
+    expect([...older.reverse().flat(), ...first]).toEqual(whole(trades, RECORDED))
+    expect(calls).toEqual([])
+    const said = events.filter((event) => event.type === 'coverage').map((event) => event.coverage)
+    expect(said[0]).toMatchObject({ filling: true, lost: [] })
+    expect(said.at(-1)).toMatchObject({ from: TODAY - DAY, filling: false })
+    expect(events.at(-1)).toEqual({ type: 'done' })
+  })
+
+  it('接着实时往下建：历史最后一毫秒算过的不再算，形成中的那根接着长', async () => {
+    const trades = tape(TODAY, NOW, 5_000)
+    const fresh = tape(NOW, NOW + 12 * 60_000, 5_000).map((trade, i) => (i === 0 ? trades.at(-1)! : trade))
+    const { feed, push } = recordedFeed(trades, TODAY, 0)
+    const events = await run(feed, 1, RECORDED)
+    push(fresh)
+    const bars = events.find((event) => event.type === 'bars')!.bars
+    const update = events.filter((event) => event.type === 'update').at(-1)!
+    expect([...bars.slice(0, update.from), ...update.bars]).toEqual(whole([...trades, ...fresh.slice(1)], RECORDED))
+  })
+
+  it('补不回来的一段：说出来，缺了成交的那两根不画，更早的照样接上', async () => {
+    const lost = { from: NOW - 62 * 60_000, to: NOW - 48 * 60_000 }
+    const trades = tape(TODAY, NOW, 5_000).filter((trade) => trade.time <= lost.from || trade.time >= lost.to)
+    const { feed } = recordedFeed(trades, TODAY, 0, lost)
+    const events = await run(feed, 1, RECORDED)
+    const times = events
+      .flatMap((event) => (event.type === 'bars' || event.type === 'older' ? event.bars : []))
+      .map((bar) => bar.time)
+    expect(times.length).toBeGreaterThan(20)
+    for (const time of times) expect(time + M5 <= lost.from || time >= lost.to).toBe(true)
+    expect(events.filter((event) => event.type === 'coverage').at(-1)!.coverage.lost).toEqual([lost])
+    // 缺口前那一根标着后面断开，只有它。
+    const all = events.flatMap((event) => (event.type === 'bars' || event.type === 'older' ? event.bars : []))
+    const cut = all.filter((bar) => bar.gapAfter)
+    expect(cut.map((bar) => bar.time)).toEqual([Math.max(...times.filter((time) => time < lost.from))])
+  })
+
+  it('断线重连：实时马上接着画、断口标出来；存档补上以后整份重建，断口没了', async () => {
+    const until = NOW + 30 * 60_000
+    const trades = tape(TODAY, until, 5_000)
+    const seen = trades.filter((trade) => trade.time <= NOW)
+    const hole = { from: NOW, to: NOW + 20 * 60_000 }
+    const state = { healed: false, dark: true, now: NOW }
+    const fake = fakeFeed(trades)
+    let status: (live: boolean) => void = () => {}
+    let push: (batch: Trade[]) => void = () => {}
+    fake.feed.subscribeTrades = (_request, onTrades, onStatus) => {
+      push = onTrades
+      status = (live) => onStatus?.(live)
+      return () => {}
+    }
+    fake.feed.getTradeCoverage = async ({ start, end }) =>
+      state.healed || end <= NOW
+        ? { from: start, rest: 'complete', gaps: [] }
+        : state.dark
+          ? { from: end + 1, rest: 'filling', gaps: [] }
+          : { from: hole.to, rest: 'filling', gaps: [{ ...hole, lost: false }] }
+    fake.feed.getTradeBars = async ({ start, end = state.now, ms, tickSize }) => {
+      const builder = tradeBars({ type: 'time', ms }, tickSize)
+      const inside = (state.healed ? trades : seen).filter((trade) => trade.time >= start && trade.time <= end)
+      builder.push(inside)
+      const last = inside.at(-1)!
+      return {
+        from: start,
+        rest: 'complete',
+        gaps: [],
+        bars: [...builder.bars],
+        edge: { time: last.time, ids: [last.id] },
+      }
+    }
+    const events: SeriesEvent[] = []
+    let wake = () => {}
+    const stop = openTradeSeries(
+      fake.feed,
+      { symbol: 'X', rule: RECORDED, tickSize: 0.5, days: 1, since: null },
+      (event) => events.push(event),
+      {
+        now: () => state.now,
+        clock: () => 0,
+        pause: async () => {},
+        wait: () => new Promise((resolve) => (wake = resolve)),
+      },
+    )
+    await vi.waitFor(() => expect(events.at(-1)).toEqual({ type: 'done' }))
+    status(false)
+    state.now = until
+    status(true)
+    push(trades.filter((trade) => trade.time >= hole.to && trade.time < until))
+    state.dark = false
+    const shown = () => {
+      const bars = [...events.filter((event) => event.type === 'bars').at(-1)!.bars]
+      const at = events.findLastIndex((event) => event.type === 'bars')
+      for (const event of events.slice(at))
+        if (event.type === 'update') bars.splice(event.from, Infinity, ...event.bars)
+      return bars
+    }
+    expect(shown().at(-1)!.time).toBe(until - M5)
+    await vi.waitFor(() => {
+      wake()
+      expect(shown().filter((bar) => bar.gapAfter).length).toBe(1)
+    })
+    const cut = shown().findIndex((bar) => bar.gapAfter)
+    expect(shown()[cut].time).toBeLessThanOrEqual(hole.from)
+    expect(shown()[cut + 1].time).toBeGreaterThanOrEqual(hole.to)
+    expect(events.filter((event) => event.type === 'coverage').at(-1)!.coverage).toMatchObject({ hole, filling: true })
+    state.healed = true
+    await vi.waitFor(() => {
+      wake()
+      expect(events.filter((event) => event.type === 'bars').length).toBe(2)
+    })
+    expect(shown()).toEqual(whole(trades, RECORDED))
+    stop()
+  })
+
+  it('实时推来的重复、更早的成交不再算一遍', async () => {
+    const trades = tape(TODAY, NOW, 5_000)
+    const { feed, push } = recordedFeed(trades, TODAY, 0)
+    const events = await run(feed, 1, RECORDED)
+    push(trades.slice(-20))
+    expect(events.some((event) => event.type === 'update')).toBe(false)
+    expect(events.find((event) => event.type === 'bars')!.bars).toEqual(whole(trades, RECORDED))
+  })
+
+  /** 等重建的那一轮也走完（第二份 bars 之后的 done）。 */
+  const rebuiltOnce = (events: readonly SeriesEvent[]) =>
+    vi.waitFor(() => {
+      expect(events.filter((event) => event.type === 'bars').length).toBe(2)
+      expect(events.at(-1)!.type).toBe('done')
+    })
+
+  /** 中间有一段正在补（刚关过机）：前 polls 次问还缺着，之后补上。 */
+  function holedFeed(trades: readonly Trade[], hole: { from: number; to: number }, polls: number) {
+    const { feed } = recordedFeed(trades, TODAY - DAY, 0)
+    const state = { polls }
+    const bars = feed.getTradeBars!
+    const found = (start: number, end: number): TradeCoverage => {
+      if (state.polls <= 0 || end < hole.from || start >= hole.to) return { from: start, rest: 'complete', gaps: [] }
+      const gaps = [{ from: Math.max(start, hole.from), to: Math.min(end, hole.to), lost: false }]
+      return { from: end < hole.to ? end + 1 : hole.to + 1, rest: 'filling', gaps }
+    }
+    feed.getTradeCoverage = async ({ start, end }) => {
+      state.polls -= 1
+      return found(start, end)
+    }
+    feed.getTradeBars = async (request) => {
+      const { start, end = NOW, ms } = request
+      const covered = found(start, end)
+      const from = covered.from <= start ? start : TODAY + Math.ceil((covered.from - TODAY) / ms) * ms
+      if (from > end) return { ...covered, from, bars: [], edge: { time: end, ids: [] } }
+      return { ...(await bars({ ...request, start: from }))!, ...covered, from }
+    }
+    return feed
+  }
+
+  it('中间一段正在补：不等它，更早存着的先画上，说清哪一段还空着；补完整份重建成一次建全的样子', async () => {
+    const trades = tape(TODAY, NOW, 5_000)
+    const hole = { from: NOW - 62 * 60_000, to: NOW - 28 * 60_000 }
+    const events = await run(holedFeed(trades, hole, 3), 1, RECORDED)
+    await rebuiltOnce(events)
+    const rebuilt = events.findLastIndex((event) => event.type === 'bars')
+    const before = events.slice(0, rebuilt)
+    const early = before.flatMap((event) => (event.type === 'bars' || event.type === 'older' ? event.bars : []))
+    expect(early.some((bar) => bar.time === TODAY)).toBe(true)
+    for (const bar of early) expect(bar.time + M5 <= hole.from || bar.time >= hole.to).toBe(true)
+    expect(before.filter((event) => event.type === 'coverage').at(-1)!.coverage).toMatchObject({ hole, filling: true })
+    const last = events[rebuilt]
+    expect(last.type === 'bars' && last.bars).toEqual(whole(trades, RECORDED))
+    expect(events.filter((event) => event.type === 'coverage').at(-1)!.coverage).toMatchObject({ filling: false })
+    expect(events.filter((event) => event.type === 'coverage').at(-1)!.coverage.hole).toBeUndefined()
+  })
+
+  it.each([
+    ['从前几根缺起', NOW - 62 * 60_000],
+    ['只缺现在这一根里的一截（刚断线重连）', NOW],
+  ])('现在这一根还没补全：也不等，更早的照画，补全后重建（%s）', async (_name, from) => {
+    const trades = tape(TODAY, NOW, 5_000)
+    const hole = { from, to: NOW + 1_000 }
+    const events = await run(holedFeed(trades, hole, 3), 1, RECORDED)
+    await rebuiltOnce(events)
+    const bars = events.filter((event) => event.type === 'bars').map((event) => event.bars)
+    expect(bars.length).toBe(2)
+    expect(bars[0]).toEqual([])
+    // 现在这一根都还不全：不说补到了哪一刻。
+    expect(events.find((event) => event.type === 'coverage')!.coverage).toMatchObject({ from: null, filling: true })
+    const first = events.findIndex((event) => event.type === 'older')
+    expect(first).toBeGreaterThan(0)
+    expect(first).toBeLessThan(events.findLastIndex((event) => event.type === 'bars'))
+    expect(bars[1]).toEqual(whole(trades, RECORDED))
+  })
+
+  it('已经出图以后取更早的失败：接着重试，不把图停掉；一直不行就留着已有的、说原因', async () => {
+    const trades = tape(TODAY - DAY, NOW, 5_000)
+    for (const failures of [3, Infinity]) {
+      const { feed } = recordedFeed(trades, TODAY - DAY, 0)
+      const bars = feed.getTradeBars!
+      let asked = 0
+      feed.getTradeBars = async (request) => {
+        asked += 1
+        if (asked > 1 && asked <= 1 + failures) throw new Error('服务断了')
+        return bars(request)
+      }
+      const events = await run(feed, 2, RECORDED)
+      expect(events.some((event) => event.type === 'error')).toBe(false)
+      const last = events.at(-1)!
+      if (failures === 3) {
+        expect(last).toEqual({ type: 'done' })
+        expect(events.some((event) => event.type === 'older')).toBe(true)
+      } else expect(last).toMatchObject({ type: 'done', message: { id: 'flow.olderFailed' } })
+    }
+  })
+
+  it('别的柱：先从补到的那一刻建起来，补到 0 点后整份重建，跟一次建全的一样', async () => {
+    const trades = tape(TODAY, NOW, 5_000)
+    const { feed } = recordedFeed(trades, NOW - 30 * 60_000, 3600_000)
+    const events = await run(feed, 1)
+    const shown = events.filter((event) => event.type === 'bars').map((event) => event.bars)
+    expect(shown.length).toBe(2)
+    expect(shown[0].length).toBeLessThan(shown[1].length)
+    expect(shown[1]).toEqual(whole(trades, RULE))
+  })
+
+  it('别的柱：刚重启、新的一笔还没到时不逼数据源去取一整天，等存着的补上再整份重建', async () => {
+    const trades = tape(TODAY, NOW, 5_000)
+    const { feed, state, calls } = recordedFeed(trades, NOW + 1, 0)
+    let asked = 0
+    const coverage = feed.getTradeCoverage!
+    feed.getTradeCoverage = async (request) => {
+      if (++asked === 3) state.reached = TODAY
+      return coverage(request)
+    }
+    const events = await run(feed, 1)
+    const shown = events.filter((event) => event.type === 'bars').map((event) => event.bars)
+    expect(shown[0]).toEqual([])
+    expect(shown.at(-1)).toEqual(whole(trades, RULE))
+    expect(events.find((event) => event.type === 'coverage')!.coverage).toMatchObject({ from: null, filling: true })
+    expect(calls.length).toBeGreaterThan(0)
+    expect(asked).toBeGreaterThanOrEqual(3)
+  })
+
+  it('这个品种没有在存：照原来的现取现建', async () => {
+    const trades = tape(TODAY, NOW, 5_000)
+    const { feed, calls } = fakeFeed(trades)
+    feed.getTradeBars = async () => null
+    feed.getTradeCoverage = async () => null
+    const events = await run(feed, 1, RECORDED)
+    expect(events.find((event) => event.type === 'bars')!.bars).toEqual(whole(trades, RECORDED))
+    expect(calls.length).toBeGreaterThan(0)
+    expect(events.some((event) => event.type === 'coverage')).toBe(false)
   })
 })

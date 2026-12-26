@@ -7,6 +7,7 @@ import type { Frame } from '../render/frame'
 import { drawMain } from '../render/main-layer'
 import { prevClosePrimitive } from './prev-close'
 import { sessionBreaksPrimitive } from './session-breaks'
+import { tradeGapsPrimitive } from './trade-gaps'
 
 type Call = { op: string; args: unknown[]; stroke?: unknown; fill?: unknown }
 function recorder() {
@@ -75,6 +76,36 @@ function frame(primitives: Frame['primitives'], patch: DeepPartial<ChartOptions>
 const { sessionBreak, prevClose } = DEFAULT_OPTIONS.colors
 const strokes = (calls: Call[], color: string) => calls.filter((call) => call.op === 'stroke' && call.stroke === color)
 const texts = (calls: Call[]) => calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
+
+describe('缺成交的断口', () => {
+  const holed = bars.map((bar, index): Bar => (index === 1 ? { ...bar, gapAfter: true } : bar))
+  const { text } = DEFAULT_OPTIONS.colors
+
+  it('缺口两边那两根之间画一条竖线；没有缺口什么也不画', () => {
+    const drawn = (list: readonly Bar[]) => {
+      const { ctx, calls } = recorder()
+      const view = { ...frame([tradeGapsPrimitive()]), bars: list }
+      drawMain(ctx, view)
+      const index = calls.findIndex((call) => call.op === 'setLineDash' && (call.args[0] as number[]).length === 2)
+      return { view, calls, move: calls.slice(index).find((call) => call.op === 'moveTo'), index }
+    }
+    const { view, move } = drawn(holed)
+    expect(move!.stroke).toBe(text)
+    expect(Math.abs((move!.args[0] as number) - (view.time.xOf(1) + view.time.xOf(2)) / 2)).toBeLessThanOrEqual(1)
+    expect(drawn(bars).index).toBe(-1)
+  })
+
+  it('线类图在缺口处断开，不拿一条线连过去', () => {
+    const moves = (list: readonly Bar[]) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, { ...frame([], { seriesType: 'line' }), bars: list })
+      const x = frame([]).time.xOf(2)
+      return calls.filter((call) => call.op === 'moveTo' && Math.abs((call.args[0] as number) - x) < 0.01).length
+    }
+    expect(moves(bars)).toBe(0)
+    expect(moves(holed)).toBe(1)
+  })
+})
 
 describe('时段分隔线', () => {
   it('开着：日内周期在 UTC 日界那一根的左边画一条竖线（在两根之间），颜色是 colors.sessionBreak', () => {
