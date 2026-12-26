@@ -50,6 +50,23 @@ export type BacktestExits = {
   maxHoldDays: number | null
 }
 
+/** 一次回测要的全部东西；参数优化拿图上那次的这一份，只换参数（#1105）。 */
+export type BacktestRequest = {
+  source: string
+  slots: number
+  inputs: number[]
+  bars: readonly Bar[]
+  strategy: StrategySettingsIn
+  tickSize: string
+  qtyStep: string
+  /** A 股约束（T+1、涨跌停、申报单位、费率）：不给就不约束。 */
+  ashare?: AshareConstraints
+  /** 离场规则（止损止盈、最长持有）：不给就只按信号出场。 */
+  exits?: BacktestExits
+  /** 日线基准：数据源 id、品种与实际图表周期（非时间柱传 null）。 */
+  benchmark?: { source: string; symbol: string; interval: string | null }
+}
+
 export type BacktestFill = {
   bar: number
   time: number
@@ -363,24 +380,7 @@ export function createResearchClient(
 
   return {
     /** 拿图上同一段 K 线跑一遍策略（K 线随请求交过去，标记与图上的根一一对得上）。 */
-    backtest(
-      request: {
-        source: string
-        slots: number
-        inputs: number[]
-        bars: readonly Bar[]
-        strategy: StrategySettingsIn
-        tickSize: string
-        qtyStep: string
-        /** A 股约束（T+1、涨跌停、申报单位、费率）：不给就不约束。 */
-        ashare?: AshareConstraints
-        /** 离场规则（止损止盈、最长持有）：不给就只按信号出场。 */
-        exits?: BacktestExits
-        /** 日线基准：数据源 id、品种与实际图表周期（非时间柱传 null）。 */
-        benchmark?: { source: string; symbol: string; interval: string | null }
-      },
-      signal?: AbortSignal,
-    ): Promise<ResearchReply<BacktestResult>> {
+    backtest(request: BacktestRequest, signal?: AbortSignal): Promise<ResearchReply<BacktestResult>> {
       const { bars, ...rest } = request
       return post(
         '/research/backtest',

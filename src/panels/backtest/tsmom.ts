@@ -2,7 +2,7 @@
 import type { Instrument } from '@katanaview/market/instruments'
 import { SCRIPT_REF } from '../../analysis/script/definition'
 import type { StrategyOptions, StrategyRun } from '../kit/order/strategy-runs'
-import type { PanelInstance } from '../kit/types'
+import type { Layer, PanelInstance } from '../kit/types'
 
 // k-atana 942ee1b56 backend/app/strategies/crypto_tsmom/{strategy.py,strategy.toml}，2026-12-24。
 // #3082 的分钟研究参数。沿用引擎 sign 分支的 sqrt(365) 缩放，切成分钟不改年化因子。
@@ -25,27 +25,62 @@ export const TSMOM = {
 type Lot = Pick<Instrument, 'qtyStep' | 'minQty'>
 type Chart = Pick<PanelInstance, 'id' | 'symbol'> & { config: Pick<PanelInstance['config'], 'layers' | 'settings'> }
 
-// 两个对数收益的样本标准差为 |r1 - r2| / sqrt(2)。OKX 目录已将步长和最小量换成基础币。
+/** 看多远、波动窗口最多几根（起步值，待定）：脚本里的缓冲按它开。引擎不限。 */
+const MAX_WINDOW = 500
+
+// 算法与先后照引擎 target_weight 的 sign 分支。四个参数是脚本的输入，图层设置和参数优化（#1105）都能调。
+// OKX 目录已将步长和最小量换成基础币。
 // 回放撮合只接受进、平，同向调整按净变化量取整，再用平仓、重新进场表达目标仓位。
 export function tsmomScript(capital: number, { qtyStep = 0, minQty = 0 }: Lot): string {
+  const { lookback, vol_window, vol_target, max_leverage } = TSMOM.params
   return JSON.stringify({
     title: `${TSMOM.strategyId} · ${capital} USDT`,
     overlay: true,
+    inputs: [
+      { key: 'lookback', title: 'Lookback bars', type: 'int', default: lookback, min: 1, max: MAX_WINDOW },
+      { key: 'vol_window', title: 'Volatility window', type: 'int', default: vol_window, min: 2, max: MAX_WINDOW },
+      {
+        key: 'vol_target',
+        title: 'Target volatility',
+        type: 'float',
+        default: Number(vol_target),
+        min: 0.01,
+        max: 10,
+        step: 0.05,
+      },
+      {
+        key: 'max_leverage',
+        title: 'Max leverage',
+        type: 'float',
+        default: Number(max_leverage),
+        min: 0.1,
+        max: 10,
+        step: 0.1,
+      },
+    ],
     outputs: [{ title: 'Target BTC', kind: 'none' }],
     strategy: { initial_capital: capital, qty_type: 'cash', qty_value: capital, signals: ['Long'] },
-    source: `let previous: f64 = NaN
-let lastReturn: f64 = NaN
+    source: `const SIZE: i32 = ${MAX_WINDOW + 1}
+const closes = new StaticArray<f64>(SIZE)
+const returns = new StaticArray<f64>(SIZE)
+let count: i32 = 0
 let lots: f64 = 0
 export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void {
-  const r = Math.log(close / previous)
-  const prior = lastReturn
-  previous = close
-  lastReturn = r
-  if (!isFinite(prior) || !isFinite(r) || close <= 0) return
-  const vol = Math.abs(r - prior) * Math.sqrt(365.0 / 2.0)
-  const maxWeight: f64 = ${TSMOM.params.max_leverage}
-  const weight = vol == 0 ? maxWeight : Math.min(${TSMOM.params.vol_target} / vol, maxWeight)
-  const target = r > 0 ? weight * ${capital} / close : 0.0
+  const lookback = <i32>input(0)
+  const window = <i32>input(1)
+  closes[count % SIZE] = close
+  if (count > 0) returns[count % SIZE] = Math.log(close / closes[(count - 1) % SIZE])
+  count++
+  if (count <= max(lookback, window)) return
+  let mean: f64 = 0
+  for (let i = window; i > 0; i--) mean += returns[(count - i) % SIZE]
+  mean /= window
+  let spread: f64 = 0
+  for (let i = window; i > 0; i--) spread += (returns[(count - i) % SIZE] - mean) ** 2
+  const vol = Math.sqrt(spread / (window - 1)) * Math.sqrt(365.0)
+  const maxWeight = input(3)
+  const weight = vol == 0 ? maxWeight : Math.min(input(2) / vol, maxWeight)
+  const target = close / closes[(count - 1 - lookback) % SIZE] - 1 > 0 ? weight * ${capital} / close : 0.0
   const scale: f64 = ${qtyStep > 0 ? 1 / qtyStep : 1}
   const delta = target * scale - lots
   const change = ${qtyStep > 0 ? 'Math.trunc(delta)' : 'delta'}
@@ -57,6 +92,19 @@ export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, vol
   out(0, lots / scale)
 }`,
   })
+}
+
+/** 这个图层现在填的四个参数，写法照引擎（小数是字符串）。 */
+export function tsmomParams(layer: Pick<Layer, 'params'>) {
+  const of = (key: 'lookback' | 'vol_window' | 'vol_target' | 'max_leverage') =>
+    layer.params?.[key] ?? TSMOM.params[key]
+  return {
+    ...TSMOM.params,
+    lookback: Number(of('lookback')),
+    vol_window: Number(of('vol_window')),
+    vol_target: String(of('vol_target')),
+    max_leverage: String(of('max_leverage')),
+  }
 }
 
 export function isMinuteChart(chart: Chart) {
@@ -89,12 +137,17 @@ export function tsmomHandoff(
     !isMinuteChart(chart) ||
     status.kind !== 'done' ||
     status.result.equity.length !== times.length ||
-    times.length < TSMOM.params.vol_window + 2 ||
     !times.some((time, i) => i > 0 && time - times[i - 1]! === 60_000)
   )
     return null
   const layer = chart.config.layers.find((item) => item.id === run.layerId)
   if (!layer || layer.hidden || layer.ref !== SCRIPT_REF || layer.script !== tsmomScript(run.initialCapital, lot))
     return null
-  return { ...TSMOM, params: { ...TSMOM.params, capital: String(run.initialCapital) } }
+  const params = tsmomParams(layer)
+  // 改了参数、报告还没重算完时，手里的是旧参数的报告。
+  const tested = run.request?.inputs
+  const wanted = [params.lookback, params.vol_window, Number(params.vol_target), Number(params.max_leverage)]
+  if (tested && !tested.every((value, index) => value === wanted[index])) return null
+  if (times.length < Math.max(params.lookback, params.vol_window) + 2) return null
+  return { ...TSMOM, params: { ...params, capital: String(run.initialCapital) } }
 }
