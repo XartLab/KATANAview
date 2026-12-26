@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Dragon-tiger seats load again.** The upstream no longer accepts the old sort column. Listed stocks now show at once while seats are fetched, with a count of how many are done. (#3124)'
+time: 2026-12-25T23:10:03.0000000+08:00

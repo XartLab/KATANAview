@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 'The stop dialog now says that positions in the simulated account are kept when the engine stops. It used to say they were cleared.'
+time: 2026-12-26T02:50:00.000000+08:00

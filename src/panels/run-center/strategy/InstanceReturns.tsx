@@ -64,7 +64,7 @@ export function InstanceReturns({ view, review }: { view: StrategyView; review: 
             kind: 'fee' as const,
           },
         ]
-        const scope = view.orderId ? t`所选委托涉及的完整交易` : t`已平仓`
+        const scope = view.order ? t`所选委托涉及的完整交易` : t`已平仓`
         return (
           <section key={currency}>
             <AttributionBars

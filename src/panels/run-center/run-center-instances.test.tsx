@@ -101,6 +101,7 @@ const store = (
   stop: async () => ({ ok: true }),
   retry: () => {},
   instance: async () => ({ ok: true }),
+  claim: async () => ({ ok: true }),
   setParams: async () => ({ ok: true }),
   setBudget: async () => ({ ok: true, effect: 'applied' }),
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
@@ -289,35 +290,19 @@ describe('实例列表', () => {
   })
 })
 
-describe('参数表单', () => {
-  const formOf = (state: EngineInstance['state'], live = false) => {
-    const snap = snapshot([instance({ state })], live ? 'okx-live' : 'sandbox')
-    return renderToString(
+describe('参数只读', () => {
+  it('照 schema 列出标签和当前值，没有输入框和保存按钮，写明为什么', () => {
+    const snap = snapshot([instance({ state: 'paused' })], 'sandbox')
+    const html = renderToString(
       <I18nProvider i18n={i18n}>
-        <InstanceParamsForm row={instanceRows(snap)[0]!} live={live} store={store(snap)} />
+        <InstanceParamsForm row={instanceRows(snap)[0]!} />
       </I18nProvider>,
     )
-  }
-
-  it('照 schema 生成：标签用 title、悬停用 description、数字框写上下限、下拉、勾选', () => {
-    const html = formOf('paused')
-    expect(html).toContain('每笔风险')
-    expect(html).toContain('title="突破前多少根"')
-    expect(html).toContain('2 – 200')
-    expect(html).toContain('aria-label="入场周期"')
-    expect(html).toContain('value="20"')
-    expect(html).toContain('aria-label="模式"')
-    expect(html).toContain('反向')
-    expect(html).toContain('保存参数')
-  })
-
-  it('暂停时可改；不在暂停时只读，写明「暂停后才能改」', () => {
-    expect(formOf('paused')).not.toContain('暂停后才能改')
-    expect(/<input[^>]*aria-label="入场周期"[^>]*>/.exec(formOf('paused'))?.[0]).not.toMatch(DISABLED_ATTR)
-    const running = formOf('running')
-    expect(running).toContain('暂停后才能改')
-    expect(/<input[^>]*aria-label="入场周期"[^>]*>/.exec(running)?.[0]).toMatch(DISABLED_ATTR)
-    expect(/<button[^>]*type="submit"[^>]*>/.exec(running)?.[0]).toMatch(DISABLED_ATTR)
+    expect(html).toContain('入场周期')
+    expect(html).toContain('<dd>20</dd>')
+    expect(html).toContain('引擎还不支持运行中改参数')
+    expect(html).not.toContain('<input')
+    expect(html).not.toContain('保存参数')
   })
 
   it('没改的不发，改了的才进 changedParams；不是数的当场报错', () => {
@@ -348,16 +333,26 @@ const state = (patch: Partial<EngineBudgetState>): EngineBudgetState => ({
   pending: null,
   drawdown: '12',
   riskPaused: null,
+  unpriced: [],
   ...patch,
 })
 
 describe('实例的额度（#1479）', () => {
-  it('每行写额度摘要、当前回撤，旁边一直写「事后守：碰线时暂停，不在下单前拦」；没设过写未设额度', () => {
+  it('每行写额度摘要、当前回撤，账户没经网关的写明最大仓位和单笔上限不生效；没设过写未设额度', () => {
     const html = render(snapshot([instance({}), instance({ id: 'trend-eth' })]), false, { 'trend-btc': state({}) })
     expect(html).toContain('仓位 1 · 单笔 1000 · 回撤线 100')
     expect(html).toContain('当前回撤 12')
     expect(html).toContain('未设额度')
-    expect(html.match(/事后守：碰线时暂停，不在下单前拦/g)).toHaveLength(2)
+    expect(
+      html.match(/事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单/g),
+    ).toHaveLength(2)
+  })
+
+  it('有仓位一直没有浮动盈亏：写明回撤暂时量不全、缺哪个品种；都有数时不写', () => {
+    const one = snapshot([instance({})])
+    const html = render(one, false, { 'trend-btc': state({ unpriced: ['BTC-USDT-SWAP.OKX'] }) })
+    expect(html).toContain('回撤暂时量不全：BTC-USDT-SWAP.OKX 还没有浮动盈亏')
+    expect(render(one, false, { 'trend-btc': state({}) })).not.toContain('回撤暂时量不全')
   })
 
   it('账户经网关的写「下单前拦」，账户专用的写「事后守」；被拒的引擎单列出拦在哪一道和原因', () => {

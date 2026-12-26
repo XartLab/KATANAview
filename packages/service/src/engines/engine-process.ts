@@ -12,6 +12,7 @@ import { runBacktest } from './backtest.ts'
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 import type { Message } from '@katanaview/market/wire/message'
+import { bundledLaunch, bundleRoot, type EngineBundle } from './engine-bundle.ts'
 import { credentialsReply, type OkxSecrets } from './engine-creds.ts'
 import type { AccountChannel } from '../connection-list.ts'
 import type { AdminReply, ConnectionAdmin } from '../credential-admin.ts'
@@ -57,7 +58,29 @@ const ANSI = /\u001b\[[0-9;]*m/g
 const INFO_LINE = /\| INFO\s*\||\[INFO\]/
 
 /** account：交给引擎的 OKX 连接 id（不是密钥）；不填且那个环境只有一个就用它。 */
-export type EngineSettings = { folder: string; config?: string; python?: string; account?: string }
+export type EngineSettings = {
+  folder: string
+  config?: string
+  python?: string
+  account?: string
+  /** 界面上选了本机模拟撮合：不看 engine.toml，服务自己写一份，状态另放一个目录。 */
+  matching?: 'sandbox'
+}
+
+// 用 [[venues]] 写法：引擎只有这样才会自己拉起只读行情的 uta（顶层 exec 写法不拉起，收不到行情）。
+const SANDBOX_CONFIG = `# Written by KATANA for local matching; rewritten on every start.
+balance = "10000"
+
+[[venues]]
+kind = "sandbox"
+`
+
+function sandboxSetup(dir: string): { config: string; stateRoot: string } {
+  mkdirSync(dir, { recursive: true })
+  const config = join(dir, 'sandbox.toml')
+  writeFileSync(config, SANDBOX_CONFIG)
+  return { config, stateRoot: join(dir, 'state-sandbox') }
+}
 
 export type EngineLink = 'idle' | 'starting' | 'running' | 'restarting' | 'failed' | 'stopped'
 
@@ -73,7 +96,7 @@ export type ChildLike = {
   kill(signal?: NodeJS.Signals): boolean
 }
 
-export type SpawnEngine = (command: string, args: readonly string[], cwd: string) => ChildLike
+export type SpawnEngine = (command: string, args: readonly string[], cwd: string, env?: NodeJS.ProcessEnv) => ChildLike
 
 export type Timers = {
   set(callback: () => void, ms: number): unknown
@@ -82,6 +105,10 @@ export type Timers = {
 
 export type SupervisorOptions = {
   spawn?: SpawnEngine
+  /** 安装包自带的引擎（engine-bundle.ts）；连接里没填 k-atana 文件夹时用它。 */
+  bundle?: EngineBundle | undefined
+  /** 本机模拟撮合的配置和状态放哪。 */
+  sandboxDir?: string
   timers?: Timers
   now?: () => number
   /** 杀整棵进程树（uv run 会再起 python）；默认按进程组发信号。 */
@@ -94,9 +121,10 @@ export type SupervisorOptions = {
   log?: (message: string, error?: unknown) => void
 }
 
-const realSpawn: SpawnEngine = (command, args, cwd) =>
+const realSpawn: SpawnEngine = (command, args, cwd, env) =>
   spawn(command, [...args], {
     cwd,
+    ...(env ? { env } : {}),
     stdio: ['pipe', 'ignore', 'pipe'],
     shell: false,
     detached: process.platform !== 'win32',
@@ -133,6 +161,7 @@ export const splitCommand = (command: string): string[] => command.trim().split(
 export const configPath = (settings: EngineSettings): string | null => {
   const config = settings.config?.trim()
   if (!config) return null
+  // 随包引擎没有 k-atana 文件夹可拼，相对路径由 checkEngineSettings 拒掉。
   return isAbsolute(config) ? config : join(settings.folder, config)
 }
 
@@ -223,10 +252,21 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
     pending = null
     if (!settings) return
     const own = ++generation
-    const { command, args } = engineCommand(settings, hasUv)
     let spawned: ChildLike
+    let command = ''
     try {
-      spawned = spawnEngine(command, args, settings.folder)
+      // 选了本机撮合却没地方写配置，就报错：绝不能悄悄按默认配置连账户。
+      if (settings.matching === 'sandbox' && !options.sandboxDir)
+        throw new Error('本机服务没有数据目录，起不了本机模拟撮合')
+      const sandbox = settings.matching === 'sandbox' ? sandboxSetup(options.sandboxDir!) : null
+      const effective = sandbox ? { ...settings, config: sandbox.config } : settings
+      const plan =
+        effective.folder === '' && options.bundle
+          ? bundledLaunch(options.bundle, configPath(effective))
+          : { ...engineCommand(effective, hasUv), cwd: effective.folder, env: undefined }
+      if (sandbox) plan.env = { ...(plan.env ?? process.env), KATANA_STATE_ROOT: sandbox.stateRoot }
+      command = plan.command
+      spawned = spawnEngine(plan.command, plan.args, plan.cwd, plan.env)
     } catch (error) {
       publish({ link: 'failed', reason: error instanceof Error ? error.message : String(error) })
       return
@@ -417,11 +457,19 @@ const invalid = (message: Message, field?: string): AdminReply => ({
   body: { error: 'rejected', message, ...(field ? { field } : {}) },
 })
 const NO_FOLDER: Message = /*i18n*/ { id: 'service.engine.noFolder', message: '找不到这个文件夹' }
+const NEEDS_FOLDER: Message = /*i18n*/ {
+  id: 'service.engine.needsFolder',
+  message: '这个版本没有自带引擎：填 k-atana 文件夹',
+}
 const NO_SCRIPT: Message = /*i18n*/ {
   id: 'service.engine.noScript',
   message: '这个文件夹里没有 scripts/katana.py：要填 k-atana 仓库的根目录',
 }
 const NO_CONFIG: Message = /*i18n*/ { id: 'service.engine.noConfig', message: '找不到 engine.toml' }
+const SANDBOX_OR_CONFIG: Message = /*i18n*/ {
+  id: 'service.engine.sandboxOrConfig',
+  message: '选了本机模拟撮合就不用填 engine.toml：清掉一个',
+}
 const BAD_BODY: Message = /*i18n*/ { id: 'service.credentials.badBody', message: '请求体不对' }
 const BUSY: Message = /*i18n*/ {
   id: 'service.engine.busy',
@@ -431,18 +479,48 @@ const BUSY: Message = /*i18n*/ {
 const text = (value: unknown, max: number): string | undefined =>
   typeof value === 'string' && value.trim() !== '' && value.length <= max ? value.trim() : undefined
 
-export function parseEngineSettings(body: unknown): { ok: true; settings: EngineSettings } | AdminReply {
+/**
+ * 改设置时没填的项沿用已存的：表单里空着是「不改」。不这样，只改 Python 命令就会丢掉本机撮合或 engine.toml，换了运行模式。
+ * 选了本机撮合就不带旧的 engine.toml；选回 engine.toml（'config'）就去掉本机撮合。
+ */
+function keepUnchanged(old: EngineSettings | undefined, body: unknown): unknown {
+  if (!old || typeof body !== 'object' || body === null || Array.isArray(body)) return body
+  const next: Record<string, unknown> = { ...(body as Record<string, unknown>) }
+  for (const key of ['folder', 'config', 'python', 'account', 'matching'] as const) {
+    const empty = next[key] === undefined || next[key] === ''
+    if (!empty || old[key] === undefined || old[key] === '') continue
+    if (key === 'config' && next.matching === 'sandbox') continue
+    next[key] = old[key]
+  }
+  return next
+}
+
+export function parseEngineSettings(
+  body: unknown,
+  bundled = false,
+): { ok: true; settings: EngineSettings } | AdminReply {
   if (typeof body !== 'object' || body === null || Array.isArray(body))
     return { status: 400, body: { error: 'invalid', message: BAD_BODY } }
   const record = body as Record<string, unknown>
   const folder = text(record.folder, 1000)
-  if (!folder) return invalid(NO_FOLDER, 'folder')
+  if (!folder && !bundled) return invalid(NEEDS_FOLDER, 'folder')
   const config = text(record.config, 1000)
   const python = text(record.python, 300)
   const account = text(record.account, 43)
+  // 认不得的成交方式不猜：当成没选会按 engine.toml 起，可能是实盘。
+  if (![undefined, '', 'config', 'sandbox'].includes(record.matching as string | undefined))
+    return invalid(BAD_BODY, 'matching')
+  const sandbox = record.matching === 'sandbox'
+  if (sandbox && config) return invalid(SANDBOX_OR_CONFIG, 'config')
   return {
     ok: true,
-    settings: { folder, ...(config ? { config } : {}), ...(python ? { python } : {}), ...(account ? { account } : {}) },
+    settings: {
+      folder: folder ?? '',
+      ...(config ? { config } : {}),
+      ...(python ? { python } : {}),
+      ...(account ? { account } : {}),
+      ...(sandbox ? { matching: 'sandbox' as const } : {}),
+    },
   }
 }
 
@@ -455,7 +533,11 @@ const isDir = (path: string) => {
 }
 
 /** 文件夹在、像 k-atana（有 scripts/katana.py）、填了的 engine.toml 在；不过回 422 带指向的字段。没填的 toml 由引擎自己找，找不到写在 stderr 里。 */
-export function checkEngineSettings(settings: EngineSettings): AdminReply | null {
+export function checkEngineSettings(settings: EngineSettings, bundled = false): AdminReply | null {
+  if (settings.folder === '' && bundled) {
+    const own = configPath(settings)
+    return own === null || (isAbsolute(own) && existsSync(own)) ? null : invalid(NO_CONFIG, 'config')
+  }
   if (!isDir(settings.folder)) return invalid(NO_FOLDER, 'folder')
   if (!existsSync(join(settings.folder, 'scripts', 'katana.py'))) return invalid(NO_SCRIPT, 'folder')
   const config = configPath(settings)
@@ -465,6 +547,8 @@ export function checkEngineSettings(settings: EngineSettings): AdminReply | null
 
 export type EngineConnectionsOptions = {
   dataDir?: string | undefined
+  /** 安装包里引擎目录的路径；默认读环境变量 KATANA_ENGINE_BUNDLE（桌面主进程设的）。 */
+  bundle?: string | undefined
   supervisor?: (supervisorOptions: SupervisorOptions) => EngineSupervisor
   /** 引擎要密钥时从哪里取（#3198 判据 2，engine-creds.ts）。 */
   okxSecrets?: () => readonly OkxSecrets[]
@@ -483,6 +567,10 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   const log = options.log ?? (() => {})
   const file = options.dataDir ? join(options.dataDir, 'engine-connections.json') : null
   const makeSupervisor = options.supervisor ?? createEngineSupervisor
+  const root = bundleRoot(options.bundle ?? process.env.KATANA_ENGINE_BUNDLE)
+  const bundle: EngineBundle | undefined =
+    root !== undefined && options.dataDir ? { root, dataDir: join(options.dataDir, 'engine') } : undefined
+  const bundled = bundle !== undefined
   const stored: Stored = load()
   const wanted = new Set<string>()
   const supervisors = new Map<string, EngineSupervisor>()
@@ -494,7 +582,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       const raw = (value as { connections?: unknown }).connections
       if (typeof raw === 'object' && raw !== null)
         for (const [id, entry] of Object.entries(raw)) {
-          const parsed = parseEngineSettings(entry)
+          const parsed = parseEngineSettings(entry, bundled)
           if ('ok' in parsed) out[id] = parsed.settings
         }
       return out
@@ -520,6 +608,8 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     if (!found) {
       found = makeSupervisor({
         log,
+        bundle,
+        ...(options.dataDir ? { sandboxDir: join(options.dataDir, 'engine') } : {}),
         credentials: (env, settings) => credentialsReply(env, options.okxSecrets?.() ?? [], settings.account),
       })
       supervisors.set(id, found)
@@ -528,6 +618,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   }
 
   const row = (id: string) => {
+    const matching = stored[id]?.matching
     const state = supervisors.get(id)?.state() ?? { link: 'idle' as const }
     const connected = wanted.has(id)
     return {
@@ -535,6 +626,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       provider: ENGINE_PROVIDER,
       env: 'live' as const,
       stored: 'ok' as const,
+      ...(matching ? { matching } : {}),
       active: state.link === 'running',
       connected,
       link: connected ? state.link : 'stopped',
@@ -573,9 +665,9 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     list: () => ({ connections: rows() }),
     get: (id) => (stored[id] ? row(id) : null),
     async put(id, body) {
-      const parsed = parseEngineSettings(body)
+      const parsed = parseEngineSettings(keepUnchanged(stored[id], body), bundled)
       if (!('ok' in parsed)) return parsed
-      const failed = checkEngineSettings(parsed.settings)
+      const failed = checkEngineSettings(parsed.settings, bundled)
       if (failed) return failed
       stored[id] = parsed.settings
       save()
@@ -604,9 +696,9 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       return done ? { status: 200, body: done } : { status: 404, body: { error: 'not_found' } }
     },
     async validate(body) {
-      const parsed = parseEngineSettings(body)
+      const parsed = parseEngineSettings(body, bundled)
       if (!('ok' in parsed)) return parsed
-      const failed = checkEngineSettings(parsed.settings)
+      const failed = checkEngineSettings(parsed.settings, bundled)
       if (failed) return { status: 200, body: { ok: false, ...(failed.body as object) } }
       return { status: 200, body: { ok: true, permissions: [], warnings: [] } }
     },

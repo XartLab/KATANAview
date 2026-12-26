@@ -4,7 +4,7 @@ import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
-import { StopLeftovers, Unattended } from './Leftovers'
+import { StopLeftovers, Unattended } from './StopLeftovers'
 import { leftovers, unattended, uncovered } from './leftovers-model'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -66,6 +66,12 @@ describe('停下以后还留着什么', () => {
     expect(out).toContain('没成交的入场单')
     expect(out).toContain('不归这个实例')
     expect(out).not.toContain('没有任何保护')
+  })
+
+  it('模拟撮合：停掉引擎仓位会保留，不写成清掉（k-atana#3853）', () => {
+    const out = html(<StopLeftovers snapshot={stopped} current instanceId="a" />)
+    expect(out).toContain('仓位会保留')
+    expect(out).not.toContain('清掉')
   })
 
   it('没有止损就写没有，不写成有保护单', () => {

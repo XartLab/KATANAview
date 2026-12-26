@@ -408,6 +408,20 @@ function fakeSupervisor() {
 }
 
 describe('策略引擎连接的管理接口', () => {
+  it('改设置时没填的沿用：只改 Python 命令不丢本机撮合和 engine.toml；认不得的成交方式不收', async () => {
+    const folder = katanaFolder()
+    const dataDir = katanaFolder()
+    const { admin } = createEngineConnections({ dataDir })
+    await admin.put('e1', { provider: 'engine', folder, matching: 'sandbox' })
+    await admin.put('e1', { provider: 'engine', python: 'py' })
+    expect(admin.get('e1')).toMatchObject({ matching: 'sandbox' })
+    expect(createEngineConnections({ dataDir }).admin.get('e1')).toMatchObject({ matching: 'sandbox' })
+    expect((await admin.put('e1', { provider: 'engine', matching: 'paper?' })).status).toBe(422)
+    expect(admin.get('e1')).toMatchObject({ matching: 'sandbox' })
+    await admin.put('e1', { provider: 'engine', matching: 'config' })
+    expect(admin.get('e1')).not.toHaveProperty('matching')
+  })
+
   it('存之前查文件夹：没有 scripts/katana.py、填了的 engine.toml 不在都 422 并指回字段', async () => {
     const folder = katanaFolder()
     const { admin } = createEngineConnections()

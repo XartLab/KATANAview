@@ -51,7 +51,7 @@ export function DayScrub({ label, end, at, onAt }: DayScrubProps) {
     <>
       <span className="kc-dt-axis-side">
         {at === null ? (
-          <span className="kc-dt-hint">{t`拖时间往回看`}</span>
+          <span className="kc-dt-hint">{t`拖动回看`}</span>
         ) : (
           <button type="button" className="kc-dt-now" onClick={() => onAt(null)}>
             {t`回到现在`}
@@ -69,6 +69,7 @@ export function DayScrub({ label, end, at, onAt }: DayScrubProps) {
         aria-valuetext={at === null ? t`现在` : clockOfPull(at)}
         onKeyDown={onKey}
         onPointerDown={(event) => {
+          if (event.button !== 0) return
           dragging.current = true
           event.currentTarget.setPointerCapture?.(event.pointerId)
           pull(event)

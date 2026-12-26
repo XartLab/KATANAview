@@ -382,7 +382,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       now,
     },
     {
-      open: () => publish({ ...view, link: 'connected', message: undefined }),
+      // 断线时保留末帧供诊断。同址重连也要等这条连接自己的首帧（#3162）。
+      open: () => publish({ link: 'connected', url, snapshot: null, receivedAt: null }),
       message: (text) => {
         let frame: unknown
         try {
@@ -453,14 +454,14 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
             message: `engine bridge snapshot has the wrong shape (protocol version mismatch?): ${detail(snapshot.error)}`,
           })
         }
-        // 事后守：算每个实例的回撤，碰线的记风控暂停并叫引擎暂停（过不了就撤销记录，下一帧再试）。
+        // 事后守：算每个实例的回撤，碰线的记风控暂停并叫引擎暂停；记着风控暂停却又跑起来的（引擎重启过）再叫一次。
         const { pauses } = budgets.observe(snapshot.data)
         publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
         toLedger(snapshot.data)
         for (const { id, drawdown, line } of pauses) {
           options.log?.(`instance ${id} hit its drawdown line (${drawdown} >= ${line}); pausing it`)
           void send({ type: 'instance.pause', id, reason: DRAWDOWN_REASON }, 'pause').then((result) => {
-            if (result.ok) return
+            if (result.ok) return budgets.pauseAcked(id)
             options.log?.(`could not pause instance ${id} at its drawdown line: ${result.message}`)
             budgets.pauseFailed(id)
             publish(view)
@@ -472,6 +473,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         settleCatalog({ ok: false, message: 'lost the connection to the engine before it answered' })
         fillsWaiting?.({ ok: false, message: 'lost the connection to the engine' })
         ledgerGone()
+        budgets.disconnected()
         // 连接断了：引擎没在跑，之前的版本不匹配不再成立（重连后新来的帧会重新判断）。
         publish({
           ...view,
@@ -520,6 +522,12 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           }
           return result.ok ? { ok: true } : result
         },
+      )
+    },
+    claim(command, id, positions) {
+      const sent = positions.map(({ instrumentId, quantity }) => ({ instrument_id: instrumentId, quantity }))
+      return send({ type: `instance.${command}`, id, positions: sent }, command).then((result) =>
+        result.ok ? { ok: true } : result,
       )
     },
     async setBudget(id, budget) {
