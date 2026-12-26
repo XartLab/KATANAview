@@ -146,7 +146,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| B01 | 回测页 | 「策略」「验证」两个视图：策略回测，参数优化与步进优化 | 部分 | 回测面板（策略报告，`src/panels/backtest/`，#2150、#2170）：图上带 `strategy` 声明的脚本在本机服务回放撮合上跑（`packages/execution/src/strategy-sim.ts`），出概览、绩效、成交约束、分标的、交易列表五页签；单品种、一次最多 2 万根（起步值待测 #2017）；参数优化、步进优化、组合与「验证」视图本期不做；Pine 策略也能在图上回测（#2156），但撮合在外部引擎里，没有 A 股约束 | [#2170] | `docs/features.md:55-91`；`screenshots/回测.png`；`操作说明书.md:394-397` |
+| B01 | 回测页 | 「策略」「验证」两个视图：策略回测，参数优化与步进优化 | 部分 | 回测面板（策略报告，`src/panels/backtest/`，#2150、#2170）：图上带 `strategy` 声明的脚本在本机服务回放撮合上跑（`packages/execution/src/strategy-sim.ts`），出概览、绩效、成交约束、分标的、交易列表五页签；单品种、一次最多 2 万根（起步值待测 #2017）；参数优化见 B14；步进优化、组合与「验证」视图本期不做；Pine 策略也能在图上回测（#2156），但撮合在外部引擎里，没有 A 股约束 | [#2170] | `docs/features.md:55-91`；`screenshots/回测.png`；`操作说明书.md:394-397` |
 | B02 | 三种回测模式 | 个股回测、策略组合（一个策略扫全市场）、自由信号组合（自定义权重） | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：组合回测（策略组合、自由信号组合）；只有「个股回测」一种（图上当前品种）；策略组合（一个策略扫全市场）与自由信号组合没有 | [#2170] | `docs/features.md:57-63` |
 | B03 | A 股成交约束 | T+1、佣金、印花税、滑点、止损、最大持仓天数、涨跌停不可成交 | 有 | 回测按 A 股规则成交（`strategy-sim.ts` 的 S8–S13、X1–X5，规则取自 `rules-cn.ts`、费率取自 `paper-defaults.ts`）：T+1、涨停开盘买入撤单、跌停开盘卖出顺延、100 股取整（科创板 200 起）、佣金（最低 5 元）、股票卖出印花税、过户费；止损止盈按持仓成本百分比（盘中到线按线价、跳空按开盘价，同根止损先走），T+1 当天或跌停封死时顺延到下一个能卖的开盘并标「顺延」；最长持有按交易日数、到期按收盘价；滑点按跳数、涨跌停价封顶；每笔记出场原因，「成交约束」页按原因汇总、写顺延少卖多少（#3039）；口径照 TSP `e86be45` 的 `etf_minute.py` 与回测测试，金样例由 Python 参考脚本跑出、加 fast-check 性质测试。缺：移动止损与移动止盈、止盈「只按收盘判」的档、按 bps 的滑点；Pine 策略的约束另开票（外部 WASM 引擎撮合，这版不带，报告里写明） | [#3039] | `docs/features.md:65`；`pages/backtest/StrategyBacktest.tsx:2108-2112`；`操作说明书.md:424-435` |
 | B04 | 成交时序与分钟成交 | 建仓、清仓分别选成交口径；开分钟成交后信号确认的下一分钟开盘价成交 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：成交时序与分钟成交口径；同 B01；分钟成交要 A 股分钟线 | [#2170] | `pages/backtest/StrategyBacktest.tsx:986, 1723-1744`；`操作说明书.md:410-423` |
@@ -159,7 +159,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | B11 | 因子归因 | 对比盈利单与亏损单入场日的因子均值 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子归因；同 B01；因子不内置 | [#2170] | `docs/features.md:71`；`pages/backtest/StrategyBacktest.tsx:1082` |
 | B12 | 保存候选与载入复测 | 保存完整参数与指标快照，一键回填复测 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：保存候选与载入复测；外部引擎自己管运行记录；运行中心的设计见 #409 | [#2170] | `docs/features.md:75`；`pages/backtest/StrategyBacktest.tsx:973-1079, 2231` |
 | B13 | 导出回测结果 CSV | 概要、净值曲线、交易明细、分标的统计四段，带 BOM | 有 | 回测面板「导出 CSV」：概要、净值曲线（含买入持有与沪深 300）、交易、分标的四段，全量，带 BOM | [#2170] | `docs/features.md:75`；`pages/backtest/StrategyBacktest.tsx:1334-1378, 2384, 2384` |
-| B14 | 参数优化 | 在范围内扫参数组合，任务可取消、刷新后恢复；TSP 新版改成稳健参数筛选（多验证段、按稳健分排名），见 B18 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：参数优化；同 B01 | [#2170] | `pages/backtest/StrategyOptimizer.tsx`；`操作说明书.md:452-467`；`docs/features.md:77` |
+| B14 | 参数优化 | 在范围内扫参数组合，任务可取消、刷新后恢复；TSP 新版改成稳健参数筛选（多验证段、按稳健分排名），见 B18 | 部分 | 回测报告的「参数优化」页（#1105，决策记录 0065）：选范围与步长、完整网格最多 1000 组、按样本内排名、样本外核对、两参数热力图、可取消、看一组的完整报告并用回图上；刷新后不恢复，数据只有图上那一段，引擎网格没接 | [#1105] | `pages/backtest/StrategyOptimizer.tsx`；`操作说明书.md:452-467`；`docs/features.md:77` |
 | B15 | 步进优化 | 训练、测试、步进天数滚动，看样本外；TSP 新版每折加样本外最小交易数门槛，核心产出是样本外拼接复利净值与样本内到样本外的退化 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：步进优化；同 B01 | [#2170] | `pages/backtest/StrategyWalkForward.tsx`；`操作说明书.md:468-486`；`docs/features.md:79` |
 | B16 | 研究候选库与发布门槛 | 回测和挖掘的候选集中管理；发布要过证据门槛 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：研究候选库与发布门槛；同 B01；候选与门槛是引擎侧的流程 | [#2170] | `pages/backtest/ResearchCandidatesDialog.tsx`；`docs/mining.md:72-84` |
 | B17 | ETF 回测 | 三种模式都支持 ETF，股票与 ETF 不混 | 部分 | A 股品种（含 ETF）的图上都能回测，ETF 按 ETF 的规则成交（#3039）：印花税 0（印花税只对股票转让，ETF 免收；来源待核对）、最小价位与滑点 0.001 一跳；T+0 与涨跌幅 20% 按交易所名单（`packages/market/src/etf-rules-cn.ts`，由 TSP `e86be45` 整理的 `exchange.json` 转来，快照日 2026-12-18，含生效日），不在名单上的按 ±10%、T+1；回测价格跟图上的复权开关一致（见 I06）。缺：名单要定期重转（快照日之后的新 ETF 按默认，待核对）；没有「股票与 ETF 分开的三种回测模式」 | [#3039] | `docs/features.md:89` |
@@ -420,6 +420,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#162]: https://github.com/XartLab/KATANAview/issues/162
 [#167]: https://github.com/XartLab/KATANAview/issues/167
 [#169]: https://github.com/XartLab/KATANAview/issues/169
+[#1105]: https://github.com/XartLab/KATANAview/issues/1105
 [#171]: https://github.com/XartLab/KATANAview/issues/171
 [#172]: https://github.com/XartLab/KATANAview/issues/172
 [#441]: https://github.com/XartLab/KATANAview/issues/441
