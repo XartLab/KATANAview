@@ -689,6 +689,42 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
     for (const id of buys) await until(() => stateOf(t, id) === 'canceled', '条件买单撤掉')
   })
 
+  it.each(['', '0.001'])(
+    '现货卖单成交 %s 后急停：卖单只减仓，留着；随单的买入止损撤掉，不会再买回来',
+    async (filled) => {
+      const t = await start()
+      t.okx.account.setBalance('BTC', '1')
+      const hasBtc = (item: Account) => item.venue?.balances?.items.some((balance) => balance.ccy === 'BTC')
+      await until(() => [...t.records.accounts.values()].some(hasBtc), '台账里有 BTC 余额')
+      const placed = await t.placeReady({
+        instrument: 'BTCUSDT.OKX',
+        side: 'sell',
+        price: '80000',
+        qty: '0.002',
+        stopLoss: '90000',
+      })
+      const [entry, stop] = (placed as { ids?: string[] }).ids!
+      const row = () => t.orders().find((item) => item.id === entry)
+      await until(() => row()?.exchangeOrderId?.startsWith('FO') === true, '卖单认领')
+      if (filled) {
+        t.okx.account.fill(row()!.exchangeOrderId!, { tradeId: 'SPOT-PART', px: '80000', sz: filled })
+        await until(() => row()?.filledQty === filled, '卖单成交一部分')
+      }
+      const result = await estop(t)
+      expect(result.failed).toEqual([])
+      expect(result.kept.map((order) => order.id)).toEqual([entry])
+      await until(() => stateOf(t, stop) === 'canceled', '买入止损撤掉')
+      expect(row()?.state).toBe(filled ? 'partial' : 'working')
+      t.okx.account.fill(row()!.exchangeOrderId!, { tradeId: 'SPOT-REST', px: '80000', sz: '0.001' })
+      await until(() => row()?.filledQty === (filled ? '0.002' : '0.001'), '卖单继续成交')
+      // 卖单还挂着，买入止损是它随单的一边：改单把触发价清成 0
+      expect(posts(t.okx, '/api/v5/trade/amend-order').map((item) => item.body)).toEqual([
+        expect.objectContaining({ attachAlgoOrds: [expect.objectContaining({ newSlTriggerPx: '0' })] }),
+      ])
+      expect(stateOf(t, stop)).toBe('canceled')
+    },
+  )
+
   it('锁着时全撤：手动另下的止损跟急停一样留着，撤不成的不算已撤', async () => {
     const t = await start()
     await long(t)

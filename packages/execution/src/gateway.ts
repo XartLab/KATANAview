@@ -3665,10 +3665,12 @@ export function createGateway(deps: GatewayDeps) {
     if (lockEngaged()) {
       // 同持仓的保护单：新设或收紧止损是减少，撤掉、放松止损是增加，止盈不影响敞口
       const oldStop = existing('stopLoss')
+      // 现货卖单带的买入止损触发会把卖掉的再买回来，不是保护：撤掉、放松它都不算增加
+      const guards = oldStop?.stopPrice && !opensOnly(oldStop) ? dec(oldStop.stopPrice) : null
       const gated = lockGate(
         classifyProtection(
           {
-            current: oldStop?.stopPrice ? dec(oldStop.stopPrice) : null,
+            current: guards,
             next:
               input.stopLoss === undefined ? undefined : input.stopLoss === null ? null : dec(checked.get('stopLoss')!),
           },
