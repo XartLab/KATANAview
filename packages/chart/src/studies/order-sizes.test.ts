@@ -333,6 +333,18 @@ describe('审查里的算例', () => {
     }
   })
 
+  it('找大单：新价线的成交超出线的高低时，只有装着最高（最低）价的那格算', () => {
+    const lows = (prices: number[], where: string) => {
+      const builder = tradeBars({ type: 'lineBreak', lines: 3, ms: MINUTE }, 1)
+      builder.push(prices.map((price, i) => fill([0, MINUTE, 2 * MINUTE, 2 * MINUTE + 1][i], price, 1, 'buy')))
+      return run('cluster-search', builder.bars, { topPercent: 0, rowTicks: 1, where }).marks!.bubbles!.map(
+        (bubble) => bubble.price,
+      )
+    }
+    expect(lows([100, 102, 103, 101], 'high')).toEqual([102])
+    expect(lows([100, 98, 97, 99], 'low')).toEqual([98])
+  })
+
   it('找大单：成交量、Delta、倍数的边界不受拆单影响', () => {
     const whole = [fill(0, 100, 0.3, 'buy')]
     const split = [fill(0, 100, 0.1, 'buy'), fill(0, 100, 0.2, 'buy')]

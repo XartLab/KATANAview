@@ -49,6 +49,8 @@ export function attachTradeBars(
   let detached = false
   // 图上今天那条序列有几根（更早的几天接在它左边，不算）：实时更新的序号以它为准。
   let today = 0
+  /** 左边接上过更早的几天。 */
+  let older = false
   const report = (patch: Partial<ChartStatus>) => {
     status = { ...status, ...patch }
     if (!detached) onStatus(status)
@@ -88,10 +90,12 @@ export function attachTradeBars(
         })
         showNote(event.progress)
         if (status.state === 'empty' && today > 0) report({ state: 'ready' })
+        else if (status.state === 'ready' && today === 0 && !older) report({ state: 'empty' })
         break
       }
       case 'older':
         series.prependData(event.bars)
+        older = true
         if (status.state === 'empty') report({ state: 'ready' })
         break
       case 'done':

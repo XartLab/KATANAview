@@ -90,9 +90,10 @@ function located(row: Row, bar: Bar, tick: number, where: unknown): boolean {
   const [bottom, top] = [at(Math.min(bar.open, bar.close)), at(Math.max(bar.open, bar.close))]
   switch (where) {
     case 'high':
-      return row.high >= at(bar.high)
+      // 价格型柱（Line break 等）的高低是线的边，成交可以在外面：只认装着那个价的一格。
+      return row.low <= at(bar.high) && row.high >= at(bar.high)
     case 'low':
-      return row.low <= at(bar.low)
+      return row.low <= at(bar.low) && row.high >= at(bar.low)
     case 'body':
       return row.high >= bottom && row.low <= top
     case 'upperWick':

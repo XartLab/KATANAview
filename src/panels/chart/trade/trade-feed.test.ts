@@ -59,6 +59,7 @@ describe('非时间柱接到图上：还差多少收柱（#110）', () => {
       },
     }
     const calls: unknown[][] = []
+    let state = ''
     const chart = {
       mainSeries: () => ({
         setData() {},
@@ -72,7 +73,7 @@ describe('非时间柱接到图上：还差多少收柱（#110）', () => {
       chart,
       client,
       { source: 'sim', symbol: 'X', rule: { type: 'tick', trades: 2 }, tickSize: 1, days: 1, since: null },
-      () => {},
+      (status) => (state = status.state),
     )
     emit({ type: 'bars', bars: [bar(0), bar(1), bar(2)], progress: null })
     emit({ type: 'update', from: 1, bars: [bar(1), bar(2), bar(3)], progress: null })
@@ -90,5 +91,13 @@ describe('非时间柱接到图上：还差多少收柱（#110）', () => {
       [1, 'replace', 0],
       ['pop', 1],
     ])
+    // 一根都不剩是空图；左边有更早的几天时不是。
+    emit({ type: 'update', from: 0, bars: [], progress: null })
+    expect(state).toBe('empty')
+    emit({ type: 'update', from: 0, bars: [bar(1)], progress: null })
+    expect(state).toBe('ready')
+    emit({ type: 'older', bars: [bar(0)] })
+    emit({ type: 'update', from: 0, bars: [], progress: null })
+    expect(state).toBe('ready')
   })
 })
