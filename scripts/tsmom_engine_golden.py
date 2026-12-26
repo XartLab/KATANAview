@@ -12,7 +12,7 @@
     python scripts/tsmom_engine_golden.py --repo <k-atana 目录> --ref github/dev [--write]
 
 只读那个仓库，不写它。Nautilus 和 app 的依赖用空壳顶上，只换掉下单、查仓位和记决策几处；年化用的
-``warmup.py`` 跑真的。退出码：0 规则没变，1 规则变了，2 空壳不够用、没法比。
+``warmup.py`` 跑真的。退出码：0 规则没变，1 规则变了，2 没法比（空壳不够用、读不到仓库，以及别的报错）。
 """
 
 import argparse
@@ -26,6 +26,7 @@ import random
 import subprocess
 import sys
 import tomllib
+import traceback
 import types
 from decimal import Decimal
 from pathlib import Path
@@ -190,7 +191,7 @@ def lots(module: types.ModuleType, prices: list[float], params: dict) -> list[st
     for price in prices:
         runner.on_bar(types.SimpleNamespace(close=price, ts_event=0))
         if runner.errors:
-            raise SystemExit(f"引擎在第 {len(out)} 根报错，对照数据不可信: {runner.errors}")
+            raise RuntimeError(f"引擎在第 {len(out)} 根报错，对照数据不可信: {runner.errors}")
         out.append(str((net * MULTIPLIER).normalize() + 0))
     return out
 
@@ -224,7 +225,8 @@ def versions(git, ref: str, prices: list[float], fresh: list[dict]) -> dict[str,
     same_rules: dict[tuple[str, str], bool] = {}
     out: dict[str, set[str]] = {"same": set(), "different": set()}
     paths = [f"{SOURCE}/", CATALOG, "backend/app/engine/"]
-    for commit in git("log", "--format=%H", f"{FINGERPRINTS_SINCE}^..{ref}", "--", *paths).split():
+    # 带路径的 git log 默认略过内容最后没留下的分支，那些提交也可能被人跑着，要 --full-history。
+    for commit in git("log", "--full-history", "--format=%H", f"{FINGERPRINTS_SINCE}^..{ref}", "--", *paths).split():
         tree = {}
         for line in git("ls-tree", "-r", commit, "--", *paths).splitlines():
             meta, path = line.split("\t")
@@ -246,7 +248,7 @@ def versions(git, ref: str, prices: list[float], fresh: list[dict]) -> dict[str,
         name = version(show, files, tomllib.loads(show(f"{SOURCE}/strategy.toml")))
         out["same" if same_rules[key] else "different"].add(name)
     if both := out["same"] & out["different"]:
-        raise SystemExit(f"同一个版本号跑出两种仓位，不能拿它认规则：{'、'.join(sorted(both))}")
+        raise RuntimeError(f"同一个版本号跑出两种仓位，不能拿它认规则：{'、'.join(sorted(both))}")
     return {key: sorted(names) for key, names in out.items()}
 
 
@@ -266,12 +268,8 @@ def main() -> int:
 
     manifest = tomllib.loads(show(f"{SOURCE}/strategy.toml"))
     prices = closes()
-    try:
-        module = load(show(f"{SOURCE}/strategy.py"), show(WARMUP))
-        fresh_runs = runs(module, prices)
-    except (AttributeError, NameError, TypeError) as error:
-        print(f"没法比：引擎用到了空壳里没有的东西（{error}）。规则可能变了，先在这个脚本里补上再跑。")
-        return 2
+    module = load(show(f"{SOURCE}/strategy.py"), show(WARMUP))
+    fresh_runs = runs(module, prices)
     fields = module.TsmomConfig.__dataclass_fields__
     fresh = {
         "source": f"k-atana {git('rev-parse', '--short=9', args.ref).strip()} {SOURCE}",
@@ -300,4 +298,11 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Python 自己报错退出也是 1，会跟「规则变了」混在一起。
+    try:
+        code = main()
+    except Exception as error:  # noqa: BLE001
+        traceback.print_exc()
+        print(f"没法比：{error}。引擎用到空壳里没有的东西时，规则可能也变了，先在这个脚本里补上再跑。")
+        code = 2
+    raise SystemExit(code)

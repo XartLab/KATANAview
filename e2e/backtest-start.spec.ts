@@ -63,7 +63,8 @@ const test = base.extend<{ engine: FakeEngine & { running: boolean }; engineRunn
     engine.instances = []
     engine.catalog = catalog()
     // 真引擎每秒推一帧；停推界面就算「没有回音」。
-    const beat = setInterval(() => engine.running && push(engine), 1000)
+    // 真引擎每 0.5 秒推一帧。
+    const beat = setInterval(() => engine.running && push(engine), 500)
     await use(engine)
     clearInterval(beat)
     await engine.close()
