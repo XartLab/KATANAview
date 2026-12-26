@@ -490,7 +490,8 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
       return parseFrame(alert.watch.interval) ? { code: 'loading' } : { code: 'history', detail: alert.watch.interval }
     const pushOnly = live(alert) && (!needsBars(alert) || stream.loaded())
     const fault = stream.fault(pushOnly) ?? own.get(alert.id) ?? stream.stale(pushOnly)
-    return fault ?? (alert.expiresAt !== null && now() >= alert.expiresAt ? { code: 'settling' } : null)
+    const settling = alert.expiresAt !== null && now() >= alert.expiresAt
+    return settling && (!fault || fault.code === 'polling') ? { code: 'settling' } : (fault ?? null)
   }
 
   const sync = () => {

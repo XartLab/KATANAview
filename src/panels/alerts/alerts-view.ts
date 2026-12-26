@@ -70,9 +70,10 @@ export function detailText(alert: PriceAlert, fault: WatchFault | null): string 
   if (why && (fault.code === 'changing' || fault.code === 'settling')) return why
   // 刚连上，几秒就好，不写从几点起。
   const since = fault?.since !== undefined && fault.code !== 'loading' ? fault.since : null
-  const parts = why
-    ? [...(since === null ? [] : [t`从 ${formatDayMinute(since)} 起`]), why]
-    : [...(watch ? [basisText(watch)] : []), repeatText(alert)]
+  const parts =
+    why && fault.code !== 'polling'
+      ? [...(since === null ? [] : [t`从 ${formatDayMinute(since)} 起`]), why]
+      : [...(watch ? [basisText(watch)] : []), repeatText(alert), ...(why ? [why] : [])]
   if (watch?.orphan) parts.push(t`图上已经删了，按最后的样子继续看`)
   else if (watch?.followed) {
     const { from } = watch.followed

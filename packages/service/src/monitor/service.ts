@@ -125,6 +125,9 @@ const venueOf = (symbol: string) => symbol.slice(symbol.lastIndexOf('.') + 1).to
 
 type Subscription = { source: string; stop: () => void; watch: Watch; ok: boolean }
 
+/** 是不是真没在看：推送断了、靠定时取数的还在判，只是写明。 */
+const unwatched = (fault: WatchFault | null | undefined) => fault != null && fault.code !== 'polling'
+
 const NO_SOURCE: Message = /*i18n*/ { id: 'service.alerts.noSource', message: '本机服务没有这个品种的行情源，没法判断' }
 
 export function createMonitorService(options: MonitorServiceOptions): MonitorService {
@@ -371,7 +374,10 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
           .prices()
           .alerts.filter(isWatched)
           .filter((alert) => alert.status === 'active'),
-        bars.fault,
+        (alert) => {
+          const fault = bars.fault(alert)
+          return unwatched(fault) ? fault : null
+        },
       )
     }),
   )
@@ -436,7 +442,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         }),
       )
       const unjudged = active
-        .filter((alert) => (alert.watch ? faults[alert.id] : !watches.get(alert.symbol)?.ok))
+        .filter((alert) => (alert.watch ? unwatched(faults[alert.id]) : !watches.get(alert.symbol)?.ok))
         .map((alert) => alert.id)
       const rev = createHash('sha1')
         .update(JSON.stringify({ alerts, log, escalated, unjudged, faults }))

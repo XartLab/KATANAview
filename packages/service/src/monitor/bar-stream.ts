@@ -3,7 +3,7 @@
 // - sure 是确认过的：收盘以后又按历史接口取到过的。收盘判定只看它。
 // - tail 是推来的、还没确认的（正在走的那根，和刚收、还没重取的）。盘中判定只在推来一笔的时候看 sure 加 tail。
 // 每根收盘以后重取一次；中间缺了、取失败了、该来的没来，都一直重试，并写明现在为什么没在看。
-// 连着没有以推送为准：接口取得到不等于推送还活着。
+// 连着没有以推送为准：接口取得到不等于推送还活着。收盘判定只要接口还给得出刚收的那根就照样判，写明靠定时取数。
 
 import type { Hole, WatchFault } from '@katanaview/alerts'
 import type { Bar } from '@katanaview/market/datafeed'
@@ -52,7 +52,7 @@ export type BarStream = {
   loaded(): boolean
   /** K 线拿不拿得到。pushOnly 是只比这一笔和上一笔的盘中判定：推送来过就行，历史取不到不碍事。 */
   fault(pushOnly: boolean): WatchFault | null
-  /** 拿得到，但该来的没来。 */
+  /** 拿得到，但该来的没来；收盘判定的推送断了、定时取数还行是 polling，照样在判。 */
   stale(pushOnly: boolean): WatchFault | null
   /** 第几段连续观察（不同的流也不会重号）：重连、历史被改写之后换一段。deep 是往前看的，补进了缺的、定下来的跟推来的不一样也换。 */
   epoch(deep: boolean): string
@@ -125,6 +125,8 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
   /** 最近一次知道推送还活着的时刻。 */
   let fresh = now()
   let pushedAt = 0
+  /** 最近一次取成功的那次是什么时候去取的。 */
+  let askedAt = -Infinity
   /** 这次连上以后最后推来的那一笔：拿它跟接口对，看推送还活着没有。 */
   let pushed: Bar | null = null
   let loading: { abort: AbortController; at: number } | null = null
@@ -331,6 +333,7 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
               return
             }
             error = null
+            askedAt = asked
             tries++
             nextFetch = now() + (tries <= SOON_TRIES ? SOON_MS : RETRY_MS)
             const before = sure
@@ -377,6 +380,12 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
     online?.live === false
       ? { code: 'offline', since: online.at, ...(online.message ? { detail: online.message } : {}) }
       : null
+  /** 不靠推送也拿得到：断了以后取成功过，开市时间里还得是刚取的。 */
+  const polled = () =>
+    loaded &&
+    error === null &&
+    askedAt >= (online?.live === false ? online.at : 0) &&
+    (now() - askedAt <= STALE_MS || !calendar.openAt(now()))
   const broken = (): WatchFault | null =>
     error ? { code: 'history', since: error.at, ...(error.text ? { detail: error.text } : {}) } : null
 
@@ -397,8 +406,11 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
           (live, message) => {
             if (closed) return
             const back = live && online?.live === false
-            if (!live && online?.live !== false) cut()
+            const lost = !live && online?.live !== false
+            if (lost) cut()
             online = { live, message: textOf(message) || null, at: online?.live === live ? online.at : now() }
+            // 推送断了：马上问一次接口，还取得到就靠它。
+            if (lost && loaded) load(false)
             // 断过又连上：缺的先补齐再判。
             if (!back) return
             cut()
@@ -432,7 +444,7 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
       if (at < nextFetch) return
       if (retryFull || error !== null || !loaded) load(retryFull || !loaded)
       else if (overdueFrom() !== null) load(false)
-      else if (calendar.openAt(at) && at - fresh >= POLL_MS) load(false)
+      else if (calendar.openAt(at) && Math.min(at - fresh, at - askedAt) >= POLL_MS) load(false)
     },
     close() {
       closed = true
@@ -440,12 +452,16 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
       stop()
     },
     fault: (pushOnly) =>
-      offline() ?? (pushOnly && (loaded || pushedAt > 0) ? null : (broken() ?? (loaded ? null : { code: 'loading' }))),
+      (pushOnly || !polled() ? offline() : null) ??
+      (pushOnly && (loaded || pushedAt > 0) ? null : (broken() ?? (loaded ? null : { code: 'loading' }))),
     stale(pushOnly) {
-      if (now() - fresh > STALE_MS) return { code: 'stale', since: fresh }
-      if (pushOnly) return null
+      const quiet = now() - fresh > STALE_MS
+      if (pushOnly) return quiet ? { code: 'stale', since: fresh } : null
       const overdue = overdueFrom()
-      return overdue !== null && now() - overdue > OVERDUE_MS ? { code: 'stale', since: overdue } : null
+      if (overdue !== null && now() - overdue > OVERDUE_MS) return { code: 'stale', since: overdue }
+      const down = offline()
+      if (!quiet && !down) return null
+      return polled() ? { code: 'polling', since: down?.since ?? fresh } : { code: 'stale', since: fresh }
     },
     gapBefore(view, i, deep) {
       const stuck = (key: string) => {

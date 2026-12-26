@@ -266,10 +266,10 @@ describe('重启、断线', () => {
     const k = rig()
     await k.create()
     await k.status(true)
+    k.fail('offline')
     await k.status(false, '重连中')
     expect(k.fault()).toEqual({ code: 'offline', detail: '重连中', since: k.now() })
     ;[75, 60, 75, 60, 75, 76].forEach((close, i) => k.truth(10 + i, close))
-    k.fail('offline')
     await k.clock(15, 5)
     expect(k.log()).toEqual([])
     k.fail(null)
@@ -743,14 +743,48 @@ describe('有没有在监控，看推送', () => {
   const day = (n: number) => Date.UTC(2026, 0, 5 + n)
   const daily = (closes: number[]) => closes.map((close, i) => barAt(day(i), close))
 
-  it('BTC 日线开盘后历史只给到昨天、一小时没有推送：没在监控', async () => {
+  it('BTC 日线开盘后历史只给到昨天、一小时没有推送：收盘后的写「靠定时取数」，盘中的没在看', async () => {
     const k = rig({ history: daily([60, 60]), now: day(1) + 23 * 3_600_000 })
     await k.create({ watch: { ...PRICE, interval: 'D' } })
+    await k.create({ watch: { ...LIVE, interval: 'D' } })
     for (let time = day(2) - 60_000; time <= day(2) + 3_600_000; time += 30_000) {
       if (time < day(2)) await k.push(barAt(day(1), 60 + (time % 7)), time)
       await k.at(time)
     }
+    expect(k.fault()).toMatchObject({ code: 'polling' })
+    expect(k.judge.fault(k.saved.get().alerts[1]!)).toMatchObject({ code: 'stale' })
+    // 今天这根收了、接口还是只给到昨天：取数也拿不到了。
+    await k.at(day(3) + 63_000)
+    await k.at(day(3) + 90_000)
     expect(k.fault()).toMatchObject({ code: 'stale' })
+  })
+
+  it('推送断了、定时取数还行：收盘后的照样判、照样响，写「靠定时取数」；取数也不行才算没在监控', async () => {
+    for (const broken of ['quiet', 'offline']) {
+      const k = rig()
+      await k.create()
+      await k.push(bar(10, 60), at(10) + 2000)
+      if (broken === 'offline') await k.status(false)
+      const run = async (until: number) => {
+        for (let time = k.now(); time < until; time += 5000) {
+          const minute = Math.floor((time - T0) / MIN)
+          k.truth(minute, minute === 13 ? 80 : 60)
+          await k.at(time)
+        }
+      }
+      await run(at(15))
+      expect({ broken, fault: k.fault() }).toMatchObject({ broken, fault: { code: 'polling' } })
+      expect(k.log()).toEqual([fired(13)])
+      k.fail('HTTP 503')
+      await run(at(17))
+      expect(k.fault()).toMatchObject({ code: broken === 'offline' ? 'offline' : 'history' })
+      k.fail(null)
+      await run(at(19))
+      expect(k.fault()).toMatchObject({ code: 'polling' })
+      if (broken === 'offline') await k.status(true)
+      await k.push(bar(19, 60), at(19) + 2000)
+      expect(k.fault()).toBeNull()
+    }
   })
 
   it('接口里价在动、推送没来：没在监控；接口跟最后推来的一样，是真没动静', async () => {

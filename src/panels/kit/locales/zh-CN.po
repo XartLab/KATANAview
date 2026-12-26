@@ -1556,6 +1556,10 @@ msgstr "换成 {item}"
 msgid "排序的列不合法"
 msgstr "排序的列不合法"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "推送断了，靠定时取数，可能晚一会儿"
+msgstr "推送断了，靠定时取数，可能晚一会儿"
+
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "提示音"
 msgstr "提示音"

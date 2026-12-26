@@ -104,6 +104,11 @@ msgstr "全部"
 msgid "最近触发"
 msgstr "最近触发"
 
+#. placeholder {0}: timeText(alert.triggeredAt)
+#: src/panels/alerts/AlertsBody.tsx
+msgid "最近触发 {0}"
+msgstr "最近触发 {0}"
+
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "列头"
 msgid "创建"
@@ -121,6 +126,11 @@ msgstr "删除：{code} {condition}"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "到期"
 msgstr "到期"
+
+#. placeholder {0}: expiryText(alert)
+#: src/panels/alerts/AlertsBody.tsx
+msgid "到期 {0}"
+msgstr "到期 {0}"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "启用：{where} {code} {alertName}"
@@ -186,6 +196,11 @@ msgstr "恢复：{code} {condition}"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "成交价"
 msgstr "成交价"
+
+#. placeholder {0}: formatLevel(item.last, precision(item.symbol))
+#: src/panels/alerts/AlertsBody.tsx
+msgid "成交价 {0}"
+msgstr "成交价 {0}"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "提示音"

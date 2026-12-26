@@ -51,6 +51,7 @@ describe('提醒面板的写法', () => {
     expect(line({ followed: { at: 1, from: 'RSI 14' } })).toBe('5m 收盘后 · 触发一次 · 跟着图上改了（原来是 RSI 14）')
     expect(line({ orphan: true })).toContain('图上已经删了')
     expect(line({ timing: 'live' }, { code: 'offline', since: 0 })).toMatch(/断开那段不补$/)
+    expect(line({}, { code: 'polling', since: 0 })).toBe('5m 收盘后 · 触发一次 · 推送断了，靠定时取数，可能晚一会儿')
     expect(line({}, { code: 'settling', since: 0 })).toBe('已经到期，等后面几根收了把最后一根判完就停')
   })
 

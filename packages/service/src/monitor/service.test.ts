@@ -539,6 +539,23 @@ describe('按 K 线判定的提醒（指标、画线、策略信号）', () => {
     expect(service.view().events.filter((event) => event.resolvedAt === null)).toEqual([])
   })
 
+  it('推送停了、定时取数还行：不列进「没在监控」、不推送，只写明靠定时取数', async () => {
+    const { service, setBars, advance } = await build()
+    const all = bars(Array.from({ length: 40 }, () => 90))
+    setBars(all.slice(0, 17))
+    service.act(alert())
+    await service.settled()
+    for (let i = 1; i <= 300; i++) {
+      setBars(all.slice(0, Math.floor((1_000_000 + i * 1000) / MIN) + 1))
+      advance(1000)
+      await service.settled()
+    }
+    const view = service.alertsView()
+    expect(view.unjudged).toEqual([])
+    expect(Object.values(view.faults)).toMatchObject([{ code: 'polling' }])
+    expect(service.view().events.filter((event) => event.code.startsWith('alert.'))).toEqual([])
+  })
+
   it('脚本坏了马上说，不等；删了提醒就算处理掉', async () => {
     const { service, setBars, advance } = await build()
     setBars(bars(Array.from({ length: 17 }, () => 90)))

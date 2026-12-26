@@ -1556,6 +1556,10 @@ msgstr ""
 msgid "排序的列不合法"
 msgstr "Invalid sort column"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "推送断了，靠定时取数，可能晚一会儿"
+msgstr "Live push is down. Polling instead, so alerts may be a little late"
+
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "提示音"
 msgstr "Alert sound"

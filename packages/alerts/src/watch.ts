@@ -110,7 +110,7 @@ export type TriggerWatch = {
 
 /**
  * 现在为什么没在看这条提醒：source 没有这个品种的数据源；loading 正在取 K 线；offline 行情断了；history K 线取不到；
- * stale 连着但该来的 K 线没来；gap 中间缺 K 线，停在缺口前；behind 盘中来得太快没跟上；changing 图上正在改；
+ * stale 连着但该来的 K 线没来；polling 推送断了、靠定时取数，收盘判定还在判，不算没在看；gap 中间缺 K 线，停在缺口前；behind 盘中来得太快没跟上；changing 图上正在改；
  * settling 到期了，等往左平移的线要的后几根收了做最后一次判定；script 脚本跑不起来；study 这个指标服务算不了；novalue 算不出值（K 线不够热身）；anchor 画线的起点比取得到的 K 线还早；
  * ended 画的线已经走到头。detail 是原话，不翻。since 是从什么时候起没在看。
  */
@@ -120,6 +120,7 @@ export type WatchFaultCode =
   | 'offline'
   | 'history'
   | 'stale'
+  | 'polling'
   | 'gap'
   | 'behind'
   | 'changing'

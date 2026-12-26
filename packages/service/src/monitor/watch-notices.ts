@@ -23,6 +23,7 @@ const TEXT: Record<WatchFaultCode, string> = {
   offline: '行情断了',
   history: 'K 线取不到',
   stale: '该来的 K 线没来',
+  polling: '推送断了，靠定时取数',
   gap: '中间缺了 K 线',
   behind: '盘中来得太快没跟上',
   changing: '图上正在改',

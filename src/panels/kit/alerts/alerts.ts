@@ -130,6 +130,8 @@ export function faultText({ code, detail }: WatchFault, timing: WatchTiming): st
       return live ? t`行情断了，接上后从头看起，断开那段不补` : t`行情断了，接上后把断开那段补判一遍`
     case 'stale':
       return t`该来的行情没来，一直在重试`
+    case 'polling':
+      return t`推送断了，靠定时取数，可能晚一会儿`
     case 'gap':
       return live ? t`中间缺了 K 线，补齐后再开始看` : t`中间缺了 K 线，补齐后从缺的地方接着判`
     case 'behind':
