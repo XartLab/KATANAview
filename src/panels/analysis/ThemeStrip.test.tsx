@@ -7,8 +7,8 @@ import type { ThemeLink } from '../../analysis/theme-link'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { ThemeStrip } from './ThemeStrip'
 import { tileText } from './theme-text'
-import type { BoardTable } from './use-board-dataset'
-import type { BoardThemes } from './use-theme-focus'
+import { loadedTable, type BoardTable } from './use-board-dataset'
+import { onDay, type BoardThemes } from './use-theme-focus'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -59,6 +59,28 @@ describe('题材条', () => {
     const strip = (list: BoardTable[]) => plain(html(themesOf('', today, ready([]), none, { boards: list })))
     expect(strip(boards)).toBe('题材 芯片 −2.20% 涨停 2 只 白酒 +0.50% 涨停 1 只 算力 1 只涨停票平均 +20.00% 涨停 1 只')
     expect(strip([boards[0], { status: 'loading' }])).toContain('算力 — 涨停 1 只')
+  })
+
+  it('换来源之前存下的日子是东方财富的板块：不当成腾讯的用，写出来', () => {
+    const day = '2026-12-24'
+    const stored = (provider: string) =>
+      loadedTable(
+        'k',
+        {
+          dataset: 'cn.boards',
+          asOf: Date.parse(`${day}T07:00:00Z`),
+          availableAt: 0,
+          source: { provider, fallback: false },
+          rows: [{ name: '芯片', changePercent: -2.2 }],
+        },
+        0,
+      ).table
+    const strip = (provider: string) =>
+      plain(html(themesOf('', today, ready([]), none, { boards: [onDay(stored(provider), day)] })))
+    expect(strip('tencent')).toContain('芯片 −2.20%')
+    expect(strip('eastmoney')).toContain('芯片 2 只涨停票平均 +15.00%')
+    expect(strip('eastmoney')).toContain('数据不全：概念板块行情没取到：那天存的是东方财富的板块')
+    expect(onDay(stored('tencent'), '2026-12-25')).toMatchObject({ status: 'failed', absent: true })
   })
 
   it('哪张表缺几只、停在几点、没取到，直接写出来；都好就不占地方', () => {

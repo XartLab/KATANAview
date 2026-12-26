@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { cnThemeRows, themesOfReasons } from '@katanaview/market/cn-themes'
+import { bareTheme as bare, cnThemeRows, sameTheme, themesOfReasons } from '@katanaview/market/cn-themes'
 import type { DatasetCell, DatasetRow } from '@katanaview/market/wire/dataset'
 import type { Problem } from '../i18n/problem'
 
@@ -65,13 +65,8 @@ const textOf = (cell: DatasetCell | undefined): string => (typeof cell === 'stri
 const numberOf = (cell: DatasetCell | undefined): number | null =>
   typeof cell === 'number' && Number.isFinite(cell) ? cell : null
 
-/** 去掉行业名末尾的级别记号（「贸易Ⅱ」）。 */
-const bare = (name: string): string => name.trim().replace(/[ⅠⅡⅢ]$/u, '')
 /** 上游的股票池把行业截成四个字（「计算机设备」写成「计算机设」），所以只比前四个字。 */
 const INDUSTRY_CHARS = 4
-
-/** 一行一个题材的表里，这一行是不是选中的那个：同一个网站里名字写法一致，只多一个级别记号。 */
-export const sameTheme = (a: string, b: string): boolean => bare(a) !== '' && bare(a) === bare(b)
 
 /** 每只票带的题材：那天涨停的只看那天的原因，那天没涨停的看前一个交易日的。 */
 export function themesBySymbol(

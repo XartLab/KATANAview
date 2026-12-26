@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { previousTradingDay } from '@katanaview/market/rules'
+import { t } from '@lingui/core/macro'
 import { useMemo } from 'react'
 import { beijingDate } from '../../analysis/rps-card'
 import { needsBoard, resolveTheme, themeChips, type ThemeFocus } from '../../analysis/theme-focus'
@@ -30,8 +31,14 @@ export type BoardThemes = {
 
 /** 板块行情只认看的那一天的：盘前上游还停在上一个交易日，拿来配今天的题材就错了一天。absent：不是没取到，是还没有。 */
 const NOT_YET: BoardTable = { status: 'failed', reason: '', absent: true }
-const onDay = (table: BoardTable, day: string | null): BoardTable =>
-  table.status === 'ready' && beijingDate(table.asOf) !== day ? NOT_YET : table
+/** 换成腾讯之前（#3124）存下的日子是东方财富的板块：同名的也不是同一批票，不拿来写「腾讯同名板块」。 */
+const REPLACED = 'eastmoney'
+export function onDay(table: BoardTable, day: string | null): BoardTable {
+  if (table.status !== 'ready') return table
+  if (beijingDate(table.asOf) !== day) return NOT_YET
+  if (table.provider !== REPLACED) return table
+  return { status: 'failed', reason: t`那天存的是东方财富的板块，跟腾讯的对不上，没有用` }
+}
 
 export function useThemeFocus(name: string, tradeDate: string, enabled: boolean): BoardThemes {
   const dated = useMemo((): Record<string, string> => (tradeDate ? { date: tradeDate } : {}), [tradeDate])

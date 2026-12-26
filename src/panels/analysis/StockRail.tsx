@@ -18,7 +18,7 @@ import {
   sealFacts,
   type SealFacts,
 } from '../../analysis/stock-rail-model'
-import { sameTheme } from '../../analysis/theme-focus'
+import { sameTheme } from '@katanaview/market/cn-themes'
 import { openSourceIds } from '../../connections/connect/connection'
 import { useServiceSources } from '../../connections/sources/data-sources'
 import { sourceFor } from '../../connections/sources/sources'

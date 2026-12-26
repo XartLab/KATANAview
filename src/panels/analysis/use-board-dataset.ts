@@ -25,6 +25,8 @@ export type BoardTable =
       status: 'ready'
       rows: DatasetTable['rows']
       asOf: number
+      /** 数是谁给的（来源的编号）。 */
+      provider?: string
       incomplete?: string
       stopped?: { at: number; reason: string }
     }
@@ -37,7 +39,13 @@ export type Loaded = { key: string; at: number; table: BoardTable }
 export const loadedTable = (key: string, { rows, asOf, source }: DatasetTable, at: number): Loaded => ({
   key,
   at,
-  table: { status: 'ready', rows, asOf, ...(source.incomplete ? { incomplete: source.incomplete } : {}) },
+  table: {
+    status: 'ready',
+    rows,
+    asOf,
+    provider: source.provider,
+    ...(source.incomplete ? { incomplete: source.incomplete } : {}),
+  },
 })
 
 /** 重取失败留着上一次取到的（决策记录 0037），写明停在什么时候；同一份参数还没取到过才是失败。 */

@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { Pill } from '@katana-ui/react'
 import { X } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
-import { sameTheme } from '../../analysis/theme-focus'
+import { sameTheme } from '@katanaview/market/cn-themes'
 import { focusText, gapTexts, moveOf, namedPools } from './theme-text'
 import type { BoardThemes } from './use-theme-focus'
 

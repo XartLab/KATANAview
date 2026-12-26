@@ -37,7 +37,7 @@ import { useGridCountTexts } from '../../ui/grid-texts'
 import type { Problem } from '../../i18n/problem'
 import { boardOf } from '../cn-pieces'
 import { formatValue, plainText, type Stale } from '../format'
-import { sameTheme } from '../theme-focus'
+import { sameTheme } from '@katanaview/market/cn-themes'
 import { useBoardFocus, useRelated } from './board-focus'
 import { columnScale, ruleFor, type CellPick, type TableColumn, type TableRow } from '../table-rows'
 
