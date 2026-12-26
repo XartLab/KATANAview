@@ -1099,9 +1099,17 @@ msgstr "{capability} ← {source}"
 msgid "{category}：{why}"
 msgstr "{category}: {why}"
 
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 仓位已平，还有挂单"
+msgstr "{code}: position closed, orders still open"
+
 #: src/shell/menus/SymbolListsMenu.tsx
 msgid "{code} 加进哪些列表（在 {count} 个里）"
 msgstr "Lists for {code} (in {count})"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 现在没有止损"
+msgstr "{code} has no stop loss now"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1327,6 +1335,11 @@ msgstr "{instrument} has no position"
 #: packages/execution/src/gateway.ts
 msgid "execution.protection.noPosition"
 msgstr "{instrument} has no position, so there is nothing to protect"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/venue-exits.ts
+msgid "execution.position.resultPending"
+msgstr "{instrument} still has a market order without a final result. Try again once it is filled, rejected or canceled."
 
 #: src/connections/service/engine.ts
 msgid "{items}。先点「额度」（回撤线）「限额」（两项上限）补齐再恢复"
@@ -1979,6 +1992,14 @@ msgstr "{shown} is already used by {names}; not saved"
 msgid "{shown} 秒"
 msgstr "{shown} s"
 
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{side} {qty} 的仓位还开着，原来 {price} 的止损在服务重启时没能接上，已撤掉。请重新设一个。"
+msgstr "The {side} {qty} position is still open. Its stop at {price} could not be restored when the service restarted and was canceled. Set a new one."
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{side} {qty} 还挂在交易所，到 {price} 就触发，可能开出新的仓位：{reason}。请撤掉它。"
+msgstr "{side} {qty} is still open at the exchange. It triggers at {price} and could open a new position: {reason}. Cancel it."
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "{side}{action}"
 msgstr "{side} to {action}"
@@ -2210,6 +2231,11 @@ msgstr "{where}: execId, orderId, note and playbookId must be strings within the
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.order.badExit"
+msgstr "{where}: exit must say take profit or stop loss, and whether it is a protection order"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.trade.feeShape"
 msgstr "{where}: each item of fees needs kind, amount and currency"
 
@@ -2222,6 +2248,11 @@ msgstr "{where}: fees must be an array of at most 8 items"
 #: packages/ledger/src/actions.ts
 msgid "ledger.strategy.badFirstSeen"
 msgstr "{where}: firstSeenAt must be UTC milliseconds, not in the future"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badFreed"
+msgstr "{where}: freed must be a list of order ids"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2339,6 +2370,11 @@ msgstr "{where}: qtyStep must be a decimal string not less than 0 (0 means unche
 #: packages/ledger/src/actions.ts
 msgid "ledger.snapshot.badReason"
 msgstr "{where}: reason is one of {list}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badReduceOnly"
+msgstr "{where}: reduceOnly must be true or false"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2624,6 +2660,11 @@ msgstr ""
 #: packages/service/src/exchanges/binance/stream-hub.ts
 msgid "service.binance.retryIn"
 msgstr "{why}; reconnecting in {seconds, plural, one {# second} other {# seconds}}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.closeRefusedCleared"
+msgstr "{why} (canceled before the close and not placed again: {orders})"
 
 #: src/analysis/ashare-tools.ts
 msgid "{WINDOW_BOARDS}连板"
@@ -3601,6 +3642,11 @@ msgid "ledger.intent.badBy"
 msgstr "by is one of {list}"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badCancelFailed"
+msgstr "cancelFailed must be a reason of up to 500 characters"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badCashflow"
 msgstr "cashflows has an invalid entry: {id}"
@@ -3691,6 +3737,11 @@ msgstr "fees is written as kind:amount:currency, separated by semicolons for sev
 #: src/analysis/script/definition.ts
 msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
 msgstr "fills[{index}].{field} must be the index of an output in outputs whose kind is one of {kinds}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badFreed"
+msgstr "freed is a list of order IDs"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "GDP"
@@ -4367,6 +4418,11 @@ msgstr "Cannot write to the key-value store: {detail}"
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.kvRead"
 msgstr "Cannot read the key-value store: {detail}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badLostStop"
+msgstr "lostStop is a reason of up to 500 characters"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -6135,6 +6191,7 @@ msgid "service.okx.external.buy"
 msgstr "Buy"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/alerts/AlertToasts.tsx
 msgid "买"
 msgstr "Buy"
 
@@ -6704,6 +6761,14 @@ msgstr "Still at limit"
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "仍封住"
 msgstr "still sealed"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "仍按现价平仓"
+msgstr "Close at current price"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "仍按现在的行情挂"
+msgstr "Place on live market"
 
 #. placeholder {0}: clock(first)
 #: src/analysis/adapters/AuctionHoldView.tsx
@@ -9237,6 +9302,7 @@ msgid "单类备份"
 msgstr "Single-category backup"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/alerts/AlertToasts.tsx
 msgid "卖"
 msgstr "Sell"
 
@@ -9469,6 +9535,10 @@ msgstr ""
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.trade.reverse.name"
 msgstr "Reverse position"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "反手会按现在的价成交，不是图上回放到的价。"
+msgstr "The reversal would fill at the current market price, not the price shown in the replay."
 
 #: src/shell/connections/SourcesExport.tsx
 msgid "反选"
@@ -10043,6 +10113,7 @@ msgstr "The ledger did not record this intent"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/execution/src/venue-exits.ts
 msgid "execution.ledger.noOrderId"
 msgstr "The ledger did not return an order ID"
 
@@ -10589,6 +10660,10 @@ msgstr "Back to latest"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.scrollToRealtime.name"
 msgstr "Jump to the latest bar"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "回到实时"
+msgstr "Go to live"
 
 #: src/analysis/adapters/DayScrub.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
@@ -11284,6 +11359,10 @@ msgstr "External source"
 #: src/ui/Cite.tsx
 msgid "外部来源：{label}"
 msgstr "External source: {label}"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "多"
+msgstr "Long"
 
 #: src/i18n/compile.ts
 msgid "多了一个右花括号"
@@ -12342,6 +12421,10 @@ msgstr "Uninstalled {0}"
 msgid "execution.risk.cancelled"
 msgstr "Cancelled"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "已回到实时，没有下单：看过现在的价再下"
+msgstr "Back to live. No order was placed. Check the current price, then order again."
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "已在列表里"
 msgstr "Already in the list"
@@ -13154,6 +13237,10 @@ msgstr "Close position"
 msgid "平仓"
 msgstr "Close"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "平仓会按现在的价成交，不是图上回放到的价。"
+msgstr "The position would close at the current market price, not the price shown in the replay."
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "平仓后可在这里核对成交与费用。"
 msgstr "Review fills and fees here after closing a position."
@@ -13165,6 +13252,10 @@ msgstr "Avg exit"
 #: src/shell/trade-review/TradeReview.tsx
 msgid "平仓时间"
 msgstr "Close time"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "平仓没有成交，{side} {qty} 的仓位还开着，原来的止盈止损没有挂回：{why}。这笔没有止损，去看一眼。"
+msgstr "The close did not fill. The {side} {qty} position is still open and its take profit and stop loss were not placed again: {why}. This position has no stop, please check it."
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
@@ -13304,6 +13395,10 @@ msgstr "Development and testing"
 msgctxt "tooltip"
 msgid "开发版里的演示：按脚本回话，不是真的模型"
 msgstr "A demo in the dev build: replies follow a script, not a real model"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "开回放账户"
+msgstr "Open replay account"
 
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "开始日期"
@@ -18084,6 +18179,10 @@ msgstr "take profit {takeProfit}"
 msgid "execution.invalid.takeProfitSide"
 msgstr "The take-profit price must be {direction} the entry price {reference}"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "止盈止损会按现在的行情触发，不是图上回放到的价。"
+msgstr "Take profit and stop loss would trigger on the live market, not on the replay."
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.brackets.onExit"
@@ -18142,6 +18241,14 @@ msgstr "Loading stocks for this day…"
 #: src/connections/service/engine-process.ts
 msgid "正在启动网关"
 msgstr "Starting the gateway"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "正在回放 {time}"
+msgstr "Replaying {time}"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "正在回放 {time}，没有下单"
+msgstr "Replaying {time}. No order was placed."
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
@@ -18910,6 +19017,11 @@ msgstr "No matching time zones."
 #: src/shell/workspace/MyStuff.tsx
 msgid "没有工作区。"
 msgstr "No workspaces."
+
+#. js-lingui-explicit-id
+#: packages/execution/src/venue-exits.ts
+msgid "execution.position.notSent"
+msgstr "Position not closed: {why}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -20520,6 +20632,10 @@ msgstr "Replay these days in 12 seconds"
 msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
 msgstr "Connects to the public OKX time endpoint once with the settings above; no need to save first"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "用回放账户下"
+msgstr "Use replay account"
+
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股，能下次日开盘单、今日收盘单。"
 msgstr "Practice accounts on live quotes, no real money. Orders go through the same order panel and chart trading; China A-shares follow T+1, price limits and 100-share lots, with next-open and today's-close orders."
@@ -21150,6 +21266,10 @@ msgstr ""
 #: src/analysis/brief/doc.ts
 msgid "稿里没有一节"
 msgstr ""
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "空"
+msgstr "Short"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/replay-report.ts
@@ -25060,6 +25180,10 @@ msgstr "Can't read the YAML of these; fix them in the editor first: {0}"
 msgid "这几分钟没取到"
 msgstr "No data for these minutes"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "这单会按现在的价成交，不是图上回放到的价。"
+msgstr "This order would fill at the current market price, not the price shown in the replay."
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/limit-up.ts
 msgid "service.limitUp.unpicked"
@@ -25095,6 +25219,10 @@ msgstr "This computer's IP is not on this key's whitelist: add it in OKX API man
 msgid "这天没有"
 msgstr "None for this day"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "这张单"
+msgstr "This order"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noAttached"
@@ -25104,6 +25232,10 @@ msgstr "This order was placed without take-profit or stop-loss, and OKX does not
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.reduceOnlyGrows"
 msgstr "This order is declared reduce-only, but it would enlarge or flip the instance position"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "这张单没有成交完"
+msgstr "This order was not fully filled"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/venue.ts
@@ -25315,6 +25447,10 @@ msgstr "The operation did not complete. Please retry"
 #: packages/service/src/trading/limit-up.ts
 msgid "service.limitUp.noPass"
 msgstr ""
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "这段回放还没有开回放账户，先开一个才能照图上的价练。"
+msgstr "This replay has no replay account yet. Open one to trade at the prices on the chart."
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "这段时间每天进合成的成分都不到 {FEAR_GREED_MIN_PARTS} 个，画不出走势。"

@@ -48,6 +48,8 @@ describe('下单的唯一入口', () => {
         (file) =>
           file !== 'packages/execution/src/gateway.ts' &&
           file !== 'packages/execution/src/venue-reports.ts' &&
+          // 交易所账户平仓、反手里要等回报的几步，用的是网关交给它的写入口
+          file !== 'packages/execution/src/venue-exits.ts' &&
           file !== 'packages/ledger/src/actions.ts',
       ),
     ).toEqual([])

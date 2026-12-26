@@ -250,7 +250,8 @@ export function createRiskGuard(deps: GuardDeps) {
   }
 
   /** 校验一张会成交的单（下单、接受待确认、反手、改大量）：null 是放行。 */
-  function check(account: Account, intent: OrderIntent, write = true): GatewayResult | null {
+  /** ownId：这张单已经先记进台账了，不把它自己算成挂着的单。 */
+  function check(account: Account, intent: OrderIntent, write = true, ownId?: string): GatewayResult | null {
     const { evaluation, context, lock } = sync(account, { instrument: intent.instrument }, write)
     const net = context.positions
       .filter((row) => row.instrument === intent.instrument)
@@ -258,7 +259,7 @@ export function createRiskGuard(deps: GuardDeps) {
     const increases = increasesPosition(
       intent,
       net,
-      restingSameSideQty(context.orders, account.id, intent.instrument, intent.side),
+      restingSameSideQty(context.orders, account.id, intent.instrument, intent.side, ownId),
     )
     if (lock) {
       const text = lockMessage(lock, evaluation.window)

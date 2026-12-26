@@ -49,6 +49,7 @@ import { AlertToasts } from './alerts/AlertToasts'
 import { openPanel } from './workspace/pane-full-notice'
 import { LayoutMenu } from './menus/LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
+import { ReplayOrderDialog } from './ReplayOrderDialog'
 import { SaveTemplateDialog } from './workspace/SaveTemplateDialog'
 import { TemplateLibraryDialog } from './workspace/TemplateLibraryDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
@@ -661,6 +662,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         }}
       />
       <AlertToasts controller={controller} />
+      <ReplayOrderDialog controller={controller} />
       <ReplayResultDialog
         execution={controller.execution}
         ledger={controller.ledger}

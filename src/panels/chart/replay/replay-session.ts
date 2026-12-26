@@ -89,8 +89,11 @@ export function enterReplay(ctx: PanelContext): void {
   enterReplayMode(ctx.instance.id)
 }
 
+/** 退出回放要用到的那张图的几项：对话框里点「回到实时」时手里没有整个面板上下文。 */
+export type ReplayOwner = Pick<PanelContext, 'instance' | 'settings' | 'dispatch'>
+
 /** 回放当下的样子存成会话（退出时存进工作区）。 */
-function saveOf(ctx: PanelContext, replay: Replay, mode: ReplayMode): ReplaySave | null {
+function saveOf(ctx: ReplayOwner, replay: Replay, mode: ReplayMode): ReplaySave | null {
   const symbol = ctx.instance.symbol
   if (symbol === null) return null
   return {
@@ -106,7 +109,7 @@ function saveOf(ctx: PanelContext, replay: Replay, mode: ReplayMode): ReplaySave
 }
 
 /** 退出回放（控制条的 X，或再按一次回放按钮）：保存会话，之后可以继续；图回到实时。 */
-export function exitReplay(ctx: PanelContext): void {
+export function exitReplay(ctx: ReplayOwner): void {
   const replay = currentReplay()
   const mode = currentMode()
   if (replay && mode && replay.owner === ctx.instance.id) {

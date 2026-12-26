@@ -183,6 +183,15 @@ export type VenueOrderIn = {
    */
   reduceOnly?: boolean
   /**
+   * 反手的市价单（模拟盘、回放）：它还在成交时，原来的止盈止损不参与撮合。两边挤在同一笔里都成交的话会多开一份反向仓；
+   * 反手被撤掉以后止盈止损接着生效。
+   */
+  flips?: boolean
+  /**
+   * 交易所现货把撤掉的止盈止损按原样挂回：这张单不单独下，和里面写的一起是一项条件单（两边都有就是二选一）。这张单自己是其中一边。
+   */
+  oco?: NonNullable<VenueOrderIn['bracket']>
+  /**
    * 双向持仓账户里这张单作用在哪条腿上（开多 = buy + long，平多 = sell + long，开空 = sell + short，平空 = buy + short）。
    * 净持仓账户和回放账户是 null / 不给。
    */
@@ -251,7 +260,16 @@ export type VenueOrderChange = {
  * 异步场所（交易所，网络请求）另有两项：unverified 这些委托发出后没有收到回话，标「待核实」（不自动重发）；
  * settled 这些委托的请求有了结果（回执、被拒、核实完），在途记录可以清了。回放场所不用这两项。
  */
-export type VenueUpdate = { fills: VenueFill[]; orders: VenueOrderChange[]; unverified?: string[]; settled?: string[] }
+export type VenueUpdate = {
+  fills: VenueFill[]
+  orders: VenueOrderChange[]
+  unverified?: string[]
+  settled?: string[]
+  /** 撤单没成的原因：live 是查过了确实还挂着，不写是不知道还在不在、或者不是我们撤掉的。交易所说已经成交的不算，等它的回报。 */
+  cancelFailed?: { orderId: string; why: string; live?: boolean }[]
+  /** 我们发的撤单成了，又查过一次：交易所说这些单确实撤掉了，没有触发、一点没成交。 */
+  cancelConfirmed?: string[]
+}
 
 export type AccountVenueConfig = {
   /** 市价单与止损单成交价上加的跳数（买加卖减），第一版默认 0。 */
@@ -424,6 +442,8 @@ export type Venue = {
     instrument: string,
     /** 下单的有效期：at_open 的单按它要成交的那一刻（下一个开盘）判时段与 T+1 可卖（#3044）。 */
     tif?: Tif,
+    /** 不算进可卖占用的挂单：平仓时仓位自己的止盈止损（平掉以后才撤）。 */
+    exempt?: ReadonlySet<string>,
   ) => { ok: true; context: AshareContext | null } | { ok: false; code: RejectCode; message: Message }
   configure: (accountId: string, config: AccountVenueConfig) => void
   submit: (order: VenueOrderIn, account: Account) => VenueResult

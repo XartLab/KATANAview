@@ -56,8 +56,8 @@ export type FakeAccount = {
   counts: { restOk: number; restRejected: number; loginOk: number; loginRejected: number }
   /** 改账户配置（比如把持仓模式改成 long_short_mode）。 */
   setConfig(patch: Partial<OkxAccountConfigRaw>): void
-  /** 设一个币种的权益；默认推 account 频道。 */
-  setBalance(ccy: string, eq: string, options?: PushOptions): void
+  /** 设一个币种的权益；available 是可用（不给等于权益，给小的那部分就是冻结着）。默认推 account 频道。 */
+  setBalance(ccy: string, eq: string, options?: PushOptions & { available?: string }): void
   /** 新增 / 更新持仓；pos 为 0 表示平掉。默认推 positions 频道。 */
   setPosition(position: Partial<OkxPositionRaw> & { posId: string; instId: string }, options?: PushOptions): void
   /** 在假账户里放一张委托（像是用户在网页端或别的程序下的）。默认推 orders 频道。 */
@@ -84,6 +84,13 @@ export type FakeAccount = {
    * 都是掐断连接，客户端看到没拿到响应。
    */
   dropNextResponse(path: string, options: { process: boolean }): void
+  /**
+   * 每个写请求处理之前先问一次（可以在里面先让某张单成交）：返回 code 就按交易所拒绝回；返回 hold 是照常处理、等它放行才回话；
+   * 不返回照常。null 取消。
+   */
+  intercept(
+    hook: ((path: string, body: unknown) => { code: string; msg: string } | { hold: Promise<void> } | undefined) | null,
+  ): void
   /**
    * 随单挂的止盈止损被触发：按触发后市价平掉对应的仓位（成交、推送、持仓都更新）。
    * 同一项里带 tp 与 sl 的（OCO）要用 leg 指明触发的是哪一边，成交价取那一边的触发价；触发后这一项就结束了（对侧跟着没了）。
@@ -162,6 +169,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
   let lastPrice = '60000'
   const writes: { path: string; body: unknown }[] = []
   const dropping = new Map<string, { process: boolean }>()
+  let interceptor: Parameters<FakeAccount['intercept']>[0] = null
   const refusing = new Set<string>()
   type Algo = {
     algoClOrdId: string
@@ -294,9 +302,12 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       // 没送达的（process 为假）：连请求都没收到，不记、不处理
       if (drop && !drop.process) return { status: 200, text: '', drop: true }
       writes.push({ path: url.pathname, body: parsed })
+      const asked = interceptor?.(url.pathname, parsed)
+      if (asked && 'code' in asked) return failure(asked.code, asked.msg)
       const reply = refusing.has(url.pathname)
         ? failure('50011', 'Rate limit reached (fake okx: refuse switch)')
         : trade(url.pathname, parsed)
+      if (asked) return { ...reply, hold: asked.hold }
       return drop ? { ...reply, drop: true } : reply
     }
     switch (url.pathname) {
@@ -337,6 +348,9 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
                 triggerPx: found.triggerPx,
                 ordPx: found.orderPx,
                 ...(found.actualSide ? { actualSide: found.actualSide } : {}),
+                ordIdList: [...orders.values()]
+                  .filter((item) => (item as { algoClOrdId?: string }).algoClOrdId === found.algoClOrdId)
+                  .map((item) => item.ordId),
               },
             ])
           : ok([])
@@ -416,6 +430,24 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     applyFillToPosition(order, px, sz)
   }
 
+  /**
+   * 新的只减仓单收下以后，别的只减仓挂单加起来超过仓位的部分减量或撤掉（OKX 帮助中心 Basic order types 的例子：多 100 张，挂着 80、20，
+   * 再下更好价的 50，原来的 80 改成 50、20 撤掉）。这里只管价格最好的新单（市价），别的按价格排。
+   */
+  function yieldResting(newId: string, instId: string, side: string, net: number, taken: number) {
+    let room = Math.abs(net) - taken
+    const resting = [...orders.values()]
+      .filter((item) => (item as { reduceOnly?: string }).reduceOnly === 'true' && item.ordId !== newId)
+      .filter((item) => item.instId === instId && item.side === side && isOpen(item))
+      .sort((a, b) => (side === 'sell' ? 1 : -1) * (Number(a.px) - Number(b.px)))
+    for (const item of resting) {
+      const keep = Math.min(room, Number(item.sz) - Number(item.accFillSz))
+      room -= Math.max(keep, 0)
+      if (keep <= 0) api.cancel(item.ordId)
+      else orders.set(item.ordId, { ...item, sz: String(Number(item.accFillSz) + keep) })
+    }
+  }
+
   function place(raw: Record<string, any>) {
     const instId = String(raw.instId ?? '')
     const side = raw.side === 'buy' || raw.side === 'sell' ? raw.side : null
@@ -464,6 +496,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         sz,
         tag: String(raw.tag ?? ''),
         ...(posSide ? { posSide } : {}),
+        ...(raw.reduceOnly === true ? { reduceOnly: 'true' } : {}),
       } as never,
       { push: true },
     ) as OkxOrderRaw & { posSide?: string }
@@ -481,6 +514,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         state: 'live',
       })
     }
+    if (raw.reduceOnly === true) yieldResting(ordId, instId, side, held(instId, 'net'), Number(sz))
     if (marketable && ordType !== 'post_only') execute(placed, ordType === 'market' ? lastPrice : lastPrice, sz)
     else if (ordType === 'post_only' && marketable) api.cancel(ordId)
     else if (ordType === 'ioc' || ordType === 'fok') api.cancel(ordId)
@@ -495,11 +529,19 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     const algoClOrdId = String(raw.algoClOrdId ?? '')
     const posSide = typeof raw.posSide === 'string' ? raw.posSide : undefined
     const fail = (code: string, msg: string) => failure(code, msg, { algoId: '', algoClOrdId })
-    if (!instId || !side || raw.ordType !== 'trigger' || !(Number(sz) > 0) || !(Number(raw.triggerPx) > 0))
+    const tpSl = raw.ordType === 'oco' || raw.ordType === 'conditional'
+    const sides = [raw.tpTriggerPx, raw.slTriggerPx].filter((px) => Number(px) > 0).length
+    if (
+      !instId ||
+      !side ||
+      !(Number(sz) > 0) ||
+      (tpSl ? sides !== (raw.ordType === 'oco' ? 2 : 1) : raw.ordType !== 'trigger')
+    )
       return fail('51000', 'Parameter error')
+    if (!tpSl && !(Number(raw.triggerPx) > 0)) return fail('51000', 'Parameter error')
     if (!/^[A-Za-z][A-Za-z0-9]{0,31}$/.test(algoClOrdId)) return fail('51000', 'Invalid algoClOrdId')
     if (algos.has(algoClOrdId)) return fail('51016', 'Duplicated client order ID')
-    const orderPx = String(raw.orderPx ?? '')
+    const orderPx = tpSl ? '-1' : String(raw.orderPx ?? '')
     if (orderPx !== '-1' && !(Number(orderPx) > 0)) return fail('51000', 'Parameter orderPx error')
     if (instId.endsWith('-SWAP') && config.acctLv === '1')
       return fail('51010', "You can't complete this request under your current account mode")
@@ -523,7 +565,12 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       sz: raw.tgtCcy === 'quote_ccy' ? (Number(sz) / Number(raw.triggerPx)).toFixed(8) : sz,
       parent: '',
       state: 'live',
-      triggerPx: String(raw.triggerPx),
+      ...(tpSl
+        ? {
+            ...(raw.tpTriggerPx ? { tpTriggerPx: String(raw.tpTriggerPx) } : {}),
+            ...(raw.slTriggerPx ? { slTriggerPx: String(raw.slTriggerPx) } : {}),
+          }
+        : { triggerPx: String(raw.triggerPx) }),
       orderPx,
       reduceOnly: raw.reduceOnly === true,
     })
@@ -683,7 +730,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       config = { ...config, ...patch }
     },
     setBalance(ccy, eq, options) {
-      const next = detail(ccy, eq)
+      const next = { ...detail(ccy, eq), ...(options?.available === undefined ? {} : { availBal: options.available }) }
       balances.set(ccy, next)
       maybePush('account', [balanceFrame([next])], options)
     },
@@ -788,6 +835,9 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     writes: () => writes,
     dropNextResponse(path, options) {
       dropping.set(path, options)
+    },
+    intercept(hook) {
+      interceptor = hook
     },
     refuse(path, on) {
       if (on) refusing.add(path)

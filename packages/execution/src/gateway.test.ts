@@ -407,6 +407,26 @@ describe('仓位上的止盈止损（保护单）', () => {
   })
 })
 
+describe('带着随单止盈止损平仓（回放账户）', () => {
+  it('× 与只减仓的市价单都一次平掉，随单止盈止损跟着撤，不留下会开反向仓的单', async () => {
+    for (const how of ['close', 'ticket'] as const) {
+      const { ledger, gateway, fake, account } = await withAccount()
+      gateway.place(limit(account, 'buy', '3', '100', { takeProfit: '110', stopLoss: '95' }), 'ui')
+      fake.feed(PERP, [rawPrint(t(10), 99, 9)])
+      const result =
+        how === 'close'
+          ? gateway.close(account, PERP, 'ui')
+          : gateway.place({ account, instrument: PERP, side: 'sell', type: 'market', qty: '3', reduceOnly: true }, 'ui')
+      expect(result).toMatchObject({ ok: true })
+      fake.feed(PERP, [rawPrint(t(20), 101, 9)])
+      expect(gateway.positions(account)).toMatchObject([{ qty: '0' }])
+      expect(orders(ledger).filter((o) => o.state === 'working' || o.state === 'partial')).toEqual([])
+      fake.feed(PERP, [rawPrint(t(30), 94, 9), rawPrint(t(40), 111, 9)])
+      expect(gateway.positions(account)).toMatchObject([{ qty: '0' }])
+    }
+  })
+})
+
 describe('暂停、继续与结束一次回放交易', () => {
   const accountOf = (ledger: Ledger) =>
     (ledger.query({ kind: 'accounts' }) as { id: string; replay: { lastTime: number; endedAt: number | null } }[])[0]
@@ -512,6 +532,21 @@ describe('暂停、继续与结束一次回放交易', () => {
     // 保护单是持仓 2 时设的（量 2），止盈成交 2@110；剩下的 1 没有保护
     expect(trades(ledger).at(-1)).toMatchObject({ side: 'sell', qty: '2', price: '110' })
     expect(gateway.positions(account)).toMatchObject([{ qty: '1' }])
+  })
+
+  it('反手还没成交就暂停：续接以后第一笔就打到止损价，也只反手一次', async () => {
+    const { ledger, gateway, fake, account } = await withAccount()
+    gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1' }, 'ui')
+    fake.feed(PERP, [rawPrint(t(10), 100, 9)])
+    gateway.setProtection(account, PERP, { stopLoss: '90' }, 'ui')
+    expect(gateway.reverse(account, PERP, 'ui').ok).toBe(true)
+    fake.stop()
+    fake.start(3, t(10))
+    expect(gateway.resumeReplayAccount(account)).toMatchObject({ ok: true })
+    fake.feed(PERP, [rawPrint(t(20), 89, 9)])
+    fake.feed(PERP, [rawPrint(t(30), 89, 9)])
+    expect(gateway.positions(account)).toMatchObject([{ qty: '-1' }])
+    expect(live(ledger)).toEqual([])
   })
 
   it('跳回实时（结束）：挂单全撤，记下结束的时刻，弹出结果（不能继续）；结束的不能再继续；再停回放不会重复弹', async () => {

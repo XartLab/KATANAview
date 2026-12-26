@@ -1099,9 +1099,17 @@ msgstr "{capability} ← {source}"
 msgid "{category}：{why}"
 msgstr "{category}：{why}"
 
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 仓位已平，还有挂单"
+msgstr "{code} 仓位已平，还有挂单"
+
 #: src/shell/menus/SymbolListsMenu.tsx
 msgid "{code} 加进哪些列表（在 {count} 个里）"
 msgstr "{code} 加进哪些列表（在 {count} 个里）"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 现在没有止损"
+msgstr "{code} 现在没有止损"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1327,6 +1335,11 @@ msgstr "{instrument} 没有仓位"
 #: packages/execution/src/gateway.ts
 msgid "execution.protection.noPosition"
 msgstr "{instrument} 没有仓位，没有可保护的"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/venue-exits.ts
+msgid "execution.position.resultPending"
+msgstr "{instrument} 还有一张市价单没有最终结果，等它成交、被拒或撤掉以后再操作"
 
 #: src/connections/service/engine.ts
 msgid "{items}。先点「额度」（回撤线）「限额」（两项上限）补齐再恢复"
@@ -1979,6 +1992,14 @@ msgstr "{shown} 已经给了{names}，没有存"
 msgid "{shown} 秒"
 msgstr "{shown} 秒"
 
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{side} {qty} 的仓位还开着，原来 {price} 的止损在服务重启时没能接上，已撤掉。请重新设一个。"
+msgstr "{side} {qty} 的仓位还开着，原来 {price} 的止损在服务重启时没能接上，已撤掉。请重新设一个。"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{side} {qty} 还挂在交易所，到 {price} 就触发，可能开出新的仓位：{reason}。请撤掉它。"
+msgstr "{side} {qty} 还挂在交易所，到 {price} 就触发，可能开出新的仓位：{reason}。请撤掉它。"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "{side}{action}"
 msgstr "{side}{action}"
@@ -2210,6 +2231,11 @@ msgstr "{where}：execId、orderId、note、playbookId 是不超长的字符串"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.order.badExit"
+msgstr "{where}：exit 要写明是止盈还是止损、是不是保护单"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.trade.feeShape"
 msgstr "{where}：fees 的每一项要有 kind、amount、currency"
 
@@ -2222,6 +2248,11 @@ msgstr "{where}：fees 要是不超过 8 项的数组"
 #: packages/ledger/src/actions.ts
 msgid "ledger.strategy.badFirstSeen"
 msgstr "{where}：firstSeenAt 是 UTC 毫秒，不在未来"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badFreed"
+msgstr "{where}：freed 是委托号的列表"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2339,6 +2370,11 @@ msgstr "{where}：qtyStep 是不小于 0 的十进制字符串（0 是不校验�
 #: packages/ledger/src/actions.ts
 msgid "ledger.snapshot.badReason"
 msgstr "{where}：reason 是 {list}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badReduceOnly"
+msgstr "{where}：reduceOnly 是 true 或 false"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2624,6 +2660,11 @@ msgstr "{why}，{seconds} 秒后重连"
 #: packages/service/src/exchanges/binance/stream-hub.ts
 msgid "service.binance.retryIn"
 msgstr "{why}，{seconds} 秒后重连"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.closeRefusedCleared"
+msgstr "{why}（平仓前先撤了限价单，没有挂回：{orders}）"
 
 #: src/analysis/ashare-tools.ts
 msgid "{WINDOW_BOARDS}连板"
@@ -3601,6 +3642,11 @@ msgid "ledger.intent.badBy"
 msgstr "by 是 {list}"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badCancelFailed"
+msgstr "cancelFailed 是不超过 500 字的原因"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badCashflow"
 msgstr "cashflows 里有不合法的流水：{id}"
@@ -3691,6 +3737,11 @@ msgstr "fees 的写法是 类别:金额:币种，多项用分号隔开"
 #: src/analysis/script/definition.ts
 msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
 msgstr "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badFreed"
+msgstr "freed 是委托号的列表"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "GDP"
@@ -4367,6 +4418,11 @@ msgstr "kv 写不进去：{detail}"
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.kvRead"
 msgstr "kv 读不出来：{detail}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badLostStop"
+msgstr "lostStop 是不超过 500 字的原因"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -6135,6 +6191,7 @@ msgid "service.okx.external.buy"
 msgstr "买"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/alerts/AlertToasts.tsx
 msgid "买"
 msgstr "买"
 
@@ -6704,6 +6761,14 @@ msgstr "仍在涨停价"
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "仍封住"
 msgstr "仍封住"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "仍按现价平仓"
+msgstr "仍按现价平仓"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "仍按现在的行情挂"
+msgstr "仍按现在的行情挂"
 
 #. placeholder {0}: clock(first)
 #: src/analysis/adapters/AuctionHoldView.tsx
@@ -9237,6 +9302,7 @@ msgid "单类备份"
 msgstr "单类备份"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/shell/alerts/AlertToasts.tsx
 msgid "卖"
 msgstr "卖"
 
@@ -9469,6 +9535,10 @@ msgstr "双线红及以上"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.trade.reverse.name"
 msgstr "反手"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "反手会按现在的价成交，不是图上回放到的价。"
+msgstr "反手会按现在的价成交，不是图上回放到的价。"
 
 #: src/shell/connections/SourcesExport.tsx
 msgid "反选"
@@ -10043,6 +10113,7 @@ msgstr "台账没有记下这条意图"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/execution/src/venue-exits.ts
 msgid "execution.ledger.noOrderId"
 msgstr "台账没有返回订单号"
 
@@ -10589,6 +10660,10 @@ msgstr "回到最新"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.scrollToRealtime.name"
 msgstr "回到最新一根"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "回到实时"
+msgstr "回到实时"
 
 #: src/analysis/adapters/DayScrub.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
@@ -11284,6 +11359,10 @@ msgstr "外部来源"
 #: src/ui/Cite.tsx
 msgid "外部来源：{label}"
 msgstr "外部来源：{label}"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "多"
+msgstr "多"
 
 #: src/i18n/compile.ts
 msgid "多了一个右花括号"
@@ -12342,6 +12421,10 @@ msgstr "已卸载 {0}"
 msgid "execution.risk.cancelled"
 msgstr "已取消"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "已回到实时，没有下单：看过现在的价再下"
+msgstr "已回到实时，没有下单：看过现在的价再下"
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "已在列表里"
 msgstr "已在列表里"
@@ -13154,6 +13237,10 @@ msgstr "平仓"
 msgid "平仓"
 msgstr "平仓"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "平仓会按现在的价成交，不是图上回放到的价。"
+msgstr "平仓会按现在的价成交，不是图上回放到的价。"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "平仓后可在这里核对成交与费用。"
 msgstr "平仓后可在这里核对成交与费用。"
@@ -13165,6 +13252,10 @@ msgstr "平仓均价"
 #: src/shell/trade-review/TradeReview.tsx
 msgid "平仓时间"
 msgstr "平仓时间"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "平仓没有成交，{side} {qty} 的仓位还开着，原来的止盈止损没有挂回：{why}。这笔没有止损，去看一眼。"
+msgstr "平仓没有成交，{side} {qty} 的仓位还开着，原来的止盈止损没有挂回：{why}。这笔没有止损，去看一眼。"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
@@ -13304,6 +13395,10 @@ msgstr "开发与测试"
 msgctxt "tooltip"
 msgid "开发版里的演示：按脚本回话，不是真的模型"
 msgstr "开发版里的演示：按脚本回话，不是真的模型"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "开回放账户"
+msgstr "开回放账户"
 
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "开始日期"
@@ -18084,6 +18179,10 @@ msgstr "止盈 {takeProfit}"
 msgid "execution.invalid.takeProfitSide"
 msgstr "止盈价要{direction}入场价 {reference}"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "止盈止损会按现在的行情触发，不是图上回放到的价。"
+msgstr "止盈止损会按现在的行情触发，不是图上回放到的价。"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.brackets.onExit"
@@ -18142,6 +18241,14 @@ msgstr "正在取这一天的票…"
 #: src/connections/service/engine-process.ts
 msgid "正在启动网关"
 msgstr "正在启动网关"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "正在回放 {time}"
+msgstr "正在回放 {time}"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "正在回放 {time}，没有下单"
+msgstr "正在回放 {time}，没有下单"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
@@ -18910,6 +19017,11 @@ msgstr "没有对得上的时区。"
 #: src/shell/workspace/MyStuff.tsx
 msgid "没有工作区。"
 msgstr "没有工作区。"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/venue-exits.ts
+msgid "execution.position.notSent"
+msgstr "没有平仓：{why}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -20520,6 +20632,10 @@ msgstr "用 12 秒重放这些天"
 msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
 msgstr "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "用回放账户下"
+msgstr "用回放账户下"
+
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股，能下次日开盘单、今日收盘单。"
 msgstr "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股，能下次日开盘单、今日收盘单。"
@@ -21150,6 +21266,10 @@ msgstr "稿太大（超过 {MAX_DEFINITION_CHARS} 个字符）"
 #: src/analysis/brief/doc.ts
 msgid "稿里没有一节"
 msgstr "稿里没有一节"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "空"
+msgstr "空"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/replay-report.ts
@@ -25060,6 +25180,10 @@ msgstr "这几份的 YAML 读不懂，先在编辑器里改好：{0}"
 msgid "这几分钟没取到"
 msgstr "这几分钟没取到"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "这单会按现在的价成交，不是图上回放到的价。"
+msgstr "这单会按现在的价成交，不是图上回放到的价。"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/limit-up.ts
 msgid "service.limitUp.unpicked"
@@ -25095,6 +25219,10 @@ msgstr "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API �
 msgid "这天没有"
 msgstr "这天没有"
 
+#: src/shell/ReplayOrderDialog.tsx
+msgid "这张单"
+msgstr "这张单"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noAttached"
@@ -25104,6 +25232,10 @@ msgstr "这张单下单时没带止盈止损，OKX 不让后加（51538）：由
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.reduceOnlyGrows"
 msgstr "这张单声明只减仓，可它会让实例的仓位变大或反向"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "这张单没有成交完"
+msgstr "这张单没有成交完"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/venue.ts
@@ -25315,6 +25447,10 @@ msgstr "这次操作没有完成，请重试"
 #: packages/service/src/trading/limit-up.ts
 msgid "service.limitUp.noPass"
 msgstr "这次确认没有对应的核对，或者核对完过了 {seconds} 秒：重新核对过再确认"
+
+#: src/shell/ReplayOrderDialog.tsx
+msgid "这段回放还没有开回放账户，先开一个才能照图上的价练。"
+msgstr "这段回放还没有开回放账户，先开一个才能照图上的价练。"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "这段时间每天进合成的成分都不到 {FEAR_GREED_MIN_PARTS} 个，画不出走势。"
