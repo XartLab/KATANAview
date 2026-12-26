@@ -62,7 +62,7 @@ const base = {
   exits: { stopLossPercent: 2, takeProfitPercent: null, maxHoldDays: null },
 }
 const split = splitBar(bars.length)
-const stats = { split, perYear: 365, riskFreePercent: 2, daily: true }
+const stats = { split, perYear: { inSample: 365, whole: 365 }, riskFreePercent: 2, daily: true }
 const combos = [3, 5, 8, 12].flatMap((fast) => [15, 20, 30].map((slow) => [fast, slow]))
 
 type Row = { type: string; index: number; error?: string } & RunStats
@@ -111,6 +111,72 @@ describe('参数优化的接口', () => {
           .sort((a, b) => a.index - b.index)
           .map(strip),
       ).toEqual(rows.map(strip))
+    },
+    COMPILE_TIMEOUT,
+  )
+
+  it(
+    '带上资金费、按仓位差收费（图上永续发的就是这样）：用回图上，净收益、回撤、笔数逐项相同',
+    async () => {
+      const funding = Array.from({ length: 33 }, (_, at) => [(at - 1) * 28_800_000, at % 2 ? 0.03 : -0.01])
+      const chart = { ...base, netRebalance: true, funding }
+      const reply = await post('/research/optimize', { ...chart, combos: [[5, 20]], stats })
+      const { whole } = lines(reply.body)[1]!
+      const single = JSON.parse((await post('/research/backtest', { ...chart, inputs: [5, 20] })).body)
+      const report = reportStats(single.trades, single.equity, 10_000)
+      expect(single.funding.kind).toBe('ok')
+      expect(single.funding.charges.length).toBeGreaterThan(0)
+      expect(whole).toMatchObject({
+        profit: report.finalEquity - 10_000,
+        maxDrawdown: report.maxDrawdown,
+        maxDrawdownRate: report.maxDrawdownPct,
+        trades: report.count,
+      })
+    },
+    COMPILE_TIMEOUT,
+  )
+
+  it(
+    '资金费历史不够长：盖不住持仓的那组标出来，没拿过仓位的那组不标',
+    async () => {
+      const funding = Array.from({ length: 10 }, (_, at) => [(20 + at) * 28_800_000, 0.01])
+      const asked = {
+        ...base,
+        funding,
+        combos: [
+          [5, 20],
+          [30, 30],
+        ],
+        stats,
+      }
+      const rows = lines((await post('/research/optimize', asked)).body).slice(1, -1)
+      expect(rows.sort((a, b) => a.index - b.index).map((row) => row.fundingShort)).toEqual(['inSample', undefined])
+    },
+    COMPILE_TIMEOUT,
+  )
+
+  it(
+    '只有样本外缺资金费历史：样本内照算；wholeFunding 是 false 时整段不算，样本内一字不差',
+    async () => {
+      const [from, until] = [bars[0]![0]!, bars[split]![0]!]
+      const funding = Array.from({ length: Math.ceil((until - from) / 28_800_000) }, (_, at) => [
+        from + at * 28_800_000,
+        0.01,
+      ])
+      const ask = async (more: object) =>
+        lines(
+          (await post('/research/optimize', { ...base, funding, combos: [[5, 20]], stats: { ...stats, ...more } }))
+            .body,
+        )[1]!
+      const [short, apart] = [await ask({}), await ask({ wholeFunding: false })]
+      expect(short.fundingShort).toBe('whole')
+      expect(apart.fundingShort).toBeUndefined()
+      expect(apart.inSample).toEqual(short.inSample)
+      expect(apart.whole).toEqual(short.whole)
+      const { funding: _funding, ...plain } = { ...base, funding }
+      const [, free] = lines((await post('/research/optimize', { ...plain, combos: [[5, 20]], stats })).body)
+      expect(apart.whole).toEqual(free!.whole)
+      expect(apart.inSample.profit).not.toBe(free!.inSample.profit)
     },
     COMPILE_TIMEOUT,
   )

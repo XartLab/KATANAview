@@ -5,7 +5,8 @@ import { research, type BacktestRequest, type OptimizeRow } from '../../connecti
 import type { PanelHost } from '../kit/host'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import { periodsPerYear } from './analysis-model'
-import type { Axis, Objective, Range } from './optimize-model'
+import type { Axis, GoodRow, Objective, Range } from './optimize-model'
+import { frameOf, spanOf, type Proof, type UsedSpans } from './proof-model'
 
 // 参数优化的运行状态（#1105，决策记录 0065）：按图上的策略图层各存一份，切页签、应用参数后结果还在；是窗口里的运行状态，不存档。
 // 一次优化从头到尾用开始那一刻的行情与设置（request 是快照），中途来了新 K 线也不换，每组才可比。
@@ -30,6 +31,17 @@ export type OptimizeJob = {
   rows: OptimizeRow[]
   state: 'running' | 'done' | 'cancelled' | { error: string }
   finishedAt: number | null
+  /**
+   * 有的组资金费历史不够长，整批都没算，原来的历史留在这里。from 是从哪里起没算：
+   * start 是样本内就缺，request 里也去掉；split 是只有样本外缺，样本内照算，排名不受后面的历史影响。
+   */
+  dropped?: { funding: BacktestRequest['funding']; from: 'start' | 'split' }
+}
+
+/** 整段那一列是按什么跑的：看完整报告、换段再验都从它出发。 */
+export const wholeRequest = ({ request, dropped }: OptimizeJob): BacktestRequest => {
+  const { funding: _funding, ...plain } = request
+  return dropped ? plain : request
 }
 
 export type OptimizeEntry = {
@@ -42,6 +54,8 @@ export type OptimizeEntry = {
   tried: { key: string; count: number }
   /** 点选的那一组；null 是看最好的一组。 */
   picked: number | null
+  /** 拿一组固定参数换一段行情再验的结果；重新优化就清掉。 */
+  proof: Proof | null
 }
 
 const EMPTY: OptimizeEntry = {
@@ -51,6 +65,7 @@ const EMPTY: OptimizeEntry = {
   probe: null,
   tried: { key: '', count: 0 },
   picked: null,
+  proof: null,
 }
 
 let entries: ReadonlyMap<string, OptimizeEntry> = new Map()
@@ -58,9 +73,25 @@ const listeners = new Set<() => void>()
 const running = new Map<string, AbortController>()
 export const optimizeEntry = (key: string): OptimizeEntry => entries.get(key) ?? EMPTY
 
+const emit = () => {
+  for (const listener of listeners) listener()
+}
 export function updateOptimize(key: string, change: Partial<OptimizeEntry>) {
   entries = new Map(entries).set(key, { ...optimizeEntry(key), ...change })
-  for (const listener of listeners) listener()
+  emit()
+}
+
+/** 打开窗口以来，每份策略在每个品种上挑参数用过、验过哪几段（键是 triedKey）。换周期、换品种、删图层都不清。 */
+const usedBy = new Map<string, UsedSpans>()
+const NOTHING: UsedSpans = { spans: [], checked: [] }
+export const usedSpans = (run: StrategyRun): UsedSpans => usedBy.get(triedKey(run)) ?? NOTHING
+export function recordUsed(run: StrategyRun, change: Partial<UsedSpans>) {
+  const { spans, checked } = usedSpans(run)
+  usedBy.set(triedKey(run), {
+    spans: [...spans, ...(change.spans ?? [])],
+    checked: [...checked, ...(change.checked ?? [])],
+  })
+  emit()
 }
 const updateJob = (key: string, change: Partial<OptimizeJob>) => {
   const { job } = optimizeEntry(key)
@@ -73,6 +104,11 @@ const subscribe = (listener: () => void) => {
 }
 export function useOptimize(key: string): OptimizeEntry {
   const read = () => optimizeEntry(key)
+  return useSyncExternalStore(subscribe, read, read)
+}
+
+export function useUsedSpans(run: StrategyRun): UsedSpans {
+  const read = () => usedSpans(run)
   return useSyncExternalStore(subscribe, read, read)
 }
 
@@ -103,7 +139,8 @@ export function followCharts(store: Charts) {
       subjects.delete(key)
       running.get(key)?.abort()
       running.delete(key)
-      updateOptimize(key, { job: null, picked: null })
+      optimizeEntry(key).proof?.abort.abort()
+      updateOptimize(key, { job: null, picked: null, proof: null })
     }
   })
 }
@@ -113,9 +150,17 @@ export const triedKey = (run: StrategyRun) => JSON.stringify([run.symbol, run.re
 
 const timesOf = (request: BacktestRequest) => request.bars.map((bar) => bar.time)
 
-const basisOf = (run: StrategyRun, request: BacktestRequest, riskFreePercent: number) => ({
+export const basisOf = (
+  run: Pick<StrategyRun, 'calendar' | 'cadence'>,
+  request: Pick<BacktestRequest, 'bars'>,
+  riskFreePercent: number,
+) => ({
   split: splitBar(request.bars.length),
-  perYear: periodsPerYear(timesOf(request), run.benchmarkSymbol !== undefined),
+  // 样本内只看它自己最后那根在哪一年，不看后面的。
+  perYear: {
+    inSample: periodsPerYear(run.calendar, request.bars[splitBar(request.bars.length) - 1]!.time),
+    whole: periodsPerYear(run.calendar, request.bars.at(-1)!.time),
+  },
   riskFreePercent,
   daily: run.cadence !== 'coarse',
 })
@@ -167,8 +212,14 @@ export async function startOptimize(
   const at = grid.findIndex(same)
   const combos = at < 0 ? [...grid, [...request.inputs]] : grid
   const basis = basisOf(run, request, riskFree)
+  const tried = triedKey(run)
+  const { proof, tried: past } = optimizeEntry(key)
+  const triedBefore = past.key === tried ? past.count : 0
+  proof?.abort.abort()
+  recordUsed(run, { spans: [spanOf(timesOf(request), frameOf(run))] })
   updateOptimize(key, {
     picked: null,
+    proof: null,
     job: {
       request,
       run,
@@ -186,7 +237,6 @@ export async function startOptimize(
       finishedAt: null,
     },
   })
-  const tried = triedKey(run)
   // K 线少的时候一秒能回来几百组：攒一下再更新，页面不跟着每组重画。
   let waiting: OptimizeRow[] = []
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -196,28 +246,56 @@ export async function startOptimize(
     if (waiting.length === 0) return
     const arrived = waiting
     waiting = []
-    const { job, tried: before } = optimizeEntry(key)
-    const fresh = arrived.filter((row) => row.index < grid.length).length
+    const { job } = optimizeEntry(key)
+    if (!job) return
+    const rows = [...job.rows, ...arrived]
     updateOptimize(key, {
-      job: job && { ...job, rows: [...job.rows, ...arrived], lastAt: Date.now() },
-      tried: { key: tried, count: (before.key === tried ? before.count : 0) + fresh },
+      job: { ...job, rows, lastAt: Date.now() },
+      tried: { key: tried, count: triedBefore + rows.filter((row) => row.index < grid.length).length },
     })
   }
   abort.signal.addEventListener('abort', flush, { once: true })
-  const reply = await research.optimize(
-    request,
-    combos,
-    basis,
-    {
-      start: ({ threads }) => updateJob(key, { threads, startedAt: Date.now() }),
-      row: (row) => {
-        if (abort.signal.aborted) return
-        waiting.push(row)
-        timer ??= setTimeout(flush, FLUSH_MS)
+  type Short = NonNullable<GoodRow['fundingShort']>
+  const batch = async (
+    asked: BacktestRequest,
+    wholeFunding = true,
+  ): Promise<Awaited<ReturnType<typeof research.optimize>> | Short> => {
+    const once = new AbortController()
+    let short: Short | null = null
+    const reply = await research.optimize(
+      asked,
+      combos,
+      { ...basis, wholeFunding },
+      {
+        start: ({ threads }) => updateJob(key, { threads, startedAt: Date.now() }),
+        row: (row) => {
+          if (abort.signal.aborted || short) return
+          if ('fundingShort' in row && row.fundingShort && asked.funding) {
+            short = row.fundingShort
+            once.abort()
+            return
+          }
+          waiting.push(row)
+          timer ??= setTimeout(flush, FLUSH_MS)
+        },
       },
-    },
-    abort.signal,
-  )
+      AbortSignal.any([abort.signal, once.signal]),
+    )
+    return short ?? reply
+  }
+  // 有的组历史够、有的不够，一半扣了资金费一半没扣，就没法比：那一段整批去掉重来。样本外缺的只去掉样本外和整段的。
+  const again = (funding: BacktestRequest['funding'], asked: BacktestRequest, from: 'start' | 'split') => {
+    clearTimeout(timer)
+    timer = undefined
+    waiting = []
+    updateJob(key, { request: asked, dropped: { funding, from }, rows: [] })
+    return batch(asked, from === 'start')
+  }
+  const { funding, ...plain } = request
+  let reply = await batch(request)
+  if (reply === 'whole' && !abort.signal.aborted) reply = await again(funding, request, 'split')
+  if (reply === 'inSample' && !abort.signal.aborted) reply = await again(funding, plain, 'start')
+  if (reply === 'inSample' || reply === 'whole') return
   if (abort.signal.aborted) return
   flush()
   running.delete(key)
@@ -254,7 +332,8 @@ export function drift(
     Math.min(...times.slice(1, 20).map((time, index) => time - times[index]!))
   const terms = (
     of: StrategyRun,
-    { strategy, funding, exits, ashare, tickSize, inputs, bars }: BacktestRequest,
+    funding: BacktestRequest['funding'],
+    { strategy, exits, ashare, tickSize, inputs, bars }: BacktestRequest,
     rate: number,
   ) =>
     JSON.stringify([
@@ -270,7 +349,9 @@ export function drift(
     ])
   const span = ({ bars }: BacktestRequest) => `${bars.length}:${bars[0]?.time}:${bars.at(-1)?.time}`
   return {
-    settings: terms(job.run, job.request, job.riskFree) !== terms(run, request, now.riskFree),
+    settings:
+      terms(job.run, job.dropped?.funding ?? job.request.funding, job.request, job.riskFree) !==
+      terms(run, request.funding, request, now.riskFree),
     bars: span(job.request) !== span(request),
   }
 }

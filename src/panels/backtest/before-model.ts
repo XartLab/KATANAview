@@ -40,6 +40,16 @@ function valuesOf(ref: string, { script = '', params }: LayerVersion): Map<strin
   )
 }
 
+/** 现在用的每个参数：名字和值。颜色不影响结果，不列。 */
+export function paramValues({ ref, script = '', params }: Pick<Layer, 'ref' | 'script' | 'params'>) {
+  const def = study(ref, script)
+  if (!def) return []
+  const values = resolveInputs(def, params)
+  return def.inputs.flatMap(({ key, label, type }) =>
+    type === 'color' ? [] : [{ title: textOf(label), value: String(values[key] ?? '') }],
+  )
+}
+
 /** 值不一样的、多出来的（before 是 null）和去掉的（after 是 null）参数。 */
 export function paramChanges(layer: Pick<Layer, 'ref' | 'script' | 'params'>, before: LayerVersion): ParamChange[] {
   const old = valuesOf(layer.ref, before)

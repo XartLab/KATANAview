@@ -11,6 +11,7 @@ import { isPerpetual, resolveCosts } from '../../kit/order/backtest-costs'
 import type { BacktestCosts } from '../../kit/order/backtest-setup'
 import { askedFor } from '../../kit/order/current-report'
 import {
+  calendarOf,
   publishStrategyRun,
   pruneStrategyRuns,
   startStrategyRun,
@@ -54,6 +55,7 @@ export function PineStrategyOverlay({
   const chartId = ctx.instance.id
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
+  const calendar = calendarOf(resolved.state === 'ready' ? resolved.instrument : null)
   const cadence = intervalCadence(chartFrame(ctx.settings))
   const layers = ctx.instance.config.layers
   const wanted = useMemo(() => pineStrategyLayers(layers), [layers])
@@ -95,6 +97,7 @@ export function PineStrategyOverlay({
           asked: askedFor(item.layer, saved, 'pine'),
           costs: { ...costs, funding: isPerpetual(symbol) ? 'engine' : 'none' },
           ...(costs.slippage === null ? {} : { slippage: { ticks: costs.slippage, tick: tickText(tick) } }),
+          calendar,
           cadence,
           initialCapital: 0,
           signals: [],
@@ -156,7 +159,7 @@ export function PineStrategyOverlay({
     }
     // words 随语言变，品种名只用来显示：都不必重跑。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, wanted, chartId, symbol, cadence, tick, costsKey, data, error])
+  }, [api, wanted, chartId, symbol, calendar, cadence, tick, costsKey, data, error])
 
   // 图关了：摘掉这张图的结果。
   useEffect(() => () => pruneStrategyRuns(chartId, 'pine', new Set()), [chartId])

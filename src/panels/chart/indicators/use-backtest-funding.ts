@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { FUNDING_GAP } from '@katanaview/market/backtest-cost'
-import { CRYPTO_FUNDING } from '@katanaview/market/wire/crypto'
 import { useEffect, useState } from 'react'
-import { serviceLink, serviceSources } from '../../../connections/sources/service-sources'
+import { serviceLink } from '../../../connections/sources/service-sources'
 import { isPerpetual } from '../../kit/order/backtest-costs'
+import { loadFunding, type FundingRow } from '../../kit/order/funding-history'
 import type { BacktestBars } from './use-backtest-bars'
 
-type FundingRow = readonly [time: number, rate: number]
 /** 回测要用的资金费历史：现货没有（none），关了（off）。 */
 export type BacktestFunding = 'none' | 'off' | 'loading' | 'failed' | readonly FundingRow[]
 
@@ -19,22 +17,10 @@ export function useBacktestFunding(symbol: string, data: BacktestBars | null, on
   const failed = loaded !== null && loaded.key === key && loaded.rows === 'failed'
   useEffect(() => {
     if (key === null || !data) return
-    const query = data.source === null ? null : serviceSources.query(data.source)
-    const { bars } = data
     const abort = new AbortController()
-    const last = bars.at(-1)!.time
-    const until = last + (bars.length > 1 ? last - bars.at(-2)!.time : 0)
-    const range = { symbol, from: bars[0]!.time - FUNDING_GAP, to: until }
-    void (query ? query(CRYPTO_FUNDING.id, range, abort.signal) : Promise.reject(new Error('no source'))).then(
-      (table) => {
-        const rates = new Map(
-          table.rows.flatMap((row) =>
-            row.settled === true && typeof row.time === 'number' && typeof row.fundingRate === 'number'
-              ? [[row.time, row.fundingRate] as const]
-              : [],
-          ),
-        )
-        if (!abort.signal.aborted) setLoaded({ key, rows: [...rates].sort(([a], [b]) => a - b) })
+    void loadFunding(data.source, symbol, data.bars, abort.signal).then(
+      (rows) => {
+        if (!abort.signal.aborted) setLoaded({ key, rows })
       },
       () => {
         if (!abort.signal.aborted) setLoaded({ key, rows: 'failed' })

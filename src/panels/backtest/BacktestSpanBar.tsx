@@ -174,11 +174,13 @@ const midnight = (text: string, zone: DisplayZone, plus = 0): number | null => {
 }
 
 /** 自己选起止日期：起是当天 0 点，止是当天最后一根收了盘的。 */
-function SpanPicker({
+export function SpanPicker({
   zone,
   span,
   limit,
   latest,
+  blocked,
+  submit,
   onApply,
   onCancel,
 }: {
@@ -187,6 +189,10 @@ function SpanPicker({
   /** 这么多天取不取得下。 */
   limit: (days: number) => boolean
   latest: number
+  /** 这段不能用的原因；能用是 null。 */
+  blocked?: (span: BacktestSpan) => string | null
+  /** 按钮上的字。 */
+  submit?: string
   onApply: (span: BacktestSpan) => void
   onCancel: () => void
 }) {
@@ -204,7 +210,7 @@ function SpanPicker({
         ? t`起要在止之前，也不能晚于现在。`
         : !limit((end - start) / DAY)
           ? t`这段超过 ${max} 根，选短一点，或把图表换成更大的周期。`
-          : null
+          : (blocked?.({ from: start, to: end, days: null }) ?? null)
   return (
     <div className="kc-backtest-bar">
       <DateTimeInput size="sm" label={t`回测起`} date={from} onDate={setFrom} />
@@ -217,7 +223,7 @@ function SpanPicker({
         disabled={problem !== null}
         onClick={() => start !== null && end !== null && onApply({ from: start, to: end, days: null })}
       >
-        {t`按这段回测`}
+        {submit ?? t`按这段回测`}
       </Button>
       <Button size="sm" onClick={onCancel}>{t`取消`}</Button>
       {problem && <span role="alert">{problem}</span>}

@@ -63,6 +63,7 @@ export function OptimizeResults({
   onPick,
   onOpen,
   apply,
+  proof,
 }: {
   job: OptimizeJob
   /** 图上现在的设置、行情跟开始优化时是不是不一样了。 */
@@ -77,6 +78,8 @@ export function OptimizeResults({
   onPick: (at: number) => void
   onOpen: (at: number) => void
   apply: (combo: readonly number[]) => ReactNode
+  /** 第几组的「换一段再验」：按钮，和跑完的对比。 */
+  proof: (at: number) => { button: ReactNode; view: ReactNode }
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
@@ -97,6 +100,13 @@ export function OptimizeResults({
         {t`下面用的是 ${from} 至 ${to} 的 ${bars.length} 根 K 线。`}
         {changed.bars && t`图上现在是 ${chartBars} 根，新的没算进来，重新优化才有。`}
       </p>
+      {job.dropped && (
+        <p className="kc-backtest-note" role="status" data-testid="optimize-funding">
+          {job.dropped.from === 'start'
+            ? t`有的组资金费历史不够长，这批全部不算资金费，互相才比得了。用回图上，历史够的那组会算上，数会差一点。`
+            : t`有的组样本外缺资金费历史，这批的样本外和整段都不算资金费。样本内照算，排名不受影响。`}
+        </p>
+      )}
       {changed.settings && !running && (
         <p className="kc-backtest-note" role="status">
           {t`周期、回测设置、无风险利率或计入的成本改过了，下面是按改之前算的。重新优化才对得上。`}
@@ -120,10 +130,12 @@ export function OptimizeResults({
               <>
                 {chosen !== top && <Button size="sm" onClick={() => onPick(top.index)}>{t`看最好的一组`}</Button>}
                 <Button size="sm" onClick={() => onOpen(chosen.index)}>{t`看完整报告`}</Button>
+                {proof(chosen.index).button}
                 {apply(job.combos[chosen.index]!)}
               </>
             }
           />
+          {proof(chosen.index).view}
           {/* 换目标或重跑后，热力图里其余参数回到最好的那一组。 */}
           <Surface
             key={`${job.startedAt}:${objective}`}
@@ -206,7 +218,12 @@ function Chosen({
   type Line = { id: string; label: string; stats: GoodRow['inSample'] }
   const lines: Line[] = [
     { id: 'in', label: t`${heading} · 样本内`, stats: row.inSample },
-    { id: 'out', label: t`${heading} · 样本外`, stats: row.outSample },
+    {
+      id: 'out',
+      label: job.dropped?.from === 'split' ? t`${heading} · 样本外 · 没算资金费` : t`${heading} · 样本外`,
+      stats: row.outSample,
+    },
+    { id: 'whole', label: job.dropped ? t`整段 · 没算资金费` : t`整段 · 用回图上就是这个数`, stats: row.whole },
     ...(baseline && baseline.index !== row.index
       ? [
           { id: 'nowIn', label: t`优化前的参数 · 样本内`, stats: baseline.inSample },
@@ -254,7 +271,7 @@ function Chosen({
         rows={lines}
         rowId={(line) => line.id}
         columns={[
-          { id: 'label', label: t`哪一段`, width: 190, text: (line: Line) => line.label },
+          { id: 'label', label: t`哪一段`, width: 180, text: (line: Line) => line.label },
           { id: 'profit', label: t`盈亏`, width: 90, align: 'end', text: (line) => signed(line.stats.profit) },
           { id: 'rate', label: t`收益率`, width: 80, align: 'end', text: (line) => percent(line.stats.returnRate) },
           {
@@ -278,7 +295,7 @@ function Chosen({
       />
       {shortSharpe && (
         <p className="kc-backtest-note">
-          {t`样本内约 ${inDays} 天、样本外约 ${outDays} 天，不到 ${MIN_SAMPLE_HELD_DAYS} 天的夏普容易大得离谱，别拿它当真。图上往左拖，装更长的历史再优化。`}
+          {t`样本内约 ${inDays} 天、样本外约 ${outDays} 天，不到 ${MIN_SAMPLE_HELD_DAYS} 天的夏普容易大得离谱，别拿它当真。上面把回测区间选长一点再优化。`}
         </p>
       )}
       <p className="kc-backtest-note" data-testid="optimize-around">

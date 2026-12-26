@@ -67,6 +67,7 @@ export function publishWaiting(items: readonly Waiting[], slot: string, error: s
       initialCapital: 0,
       signals: [],
       times: [],
+      calendar: 'weekdays',
       status: error === null ? { kind: 'running' } : { kind: 'error', message: error },
     })
   }

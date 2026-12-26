@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Optimization ranks combinations on in-sample data alone.** The in-sample run now sees only its own bars, dates and funding history, and annualization follows the trading calendar of the instrument, so later data can no longer change the ranking'
+time: 2026-12-27T04:00:00+08:00

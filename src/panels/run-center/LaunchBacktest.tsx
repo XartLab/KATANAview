@@ -117,7 +117,7 @@ function LaunchSummary({ launch, schema }: { launch: LaunchRecord; schema: Param
   const facts: (readonly [string, string])[] = [
     [t`收益（含未平仓）`, `${profit} ${currency} · ${rate}`],
     [t`最大回撤`, `${drop} ${currency} · ${dropRate}`],
-    [t`交易笔数`, String(result.trades)],
+    [t`平仓笔数`, String(result.trades)],
     [t`初始资金`, `${money(backtest.capital)} ${currency}`],
     [t`策略`, launch.strategyId],
     [t`参数`, list(params)],

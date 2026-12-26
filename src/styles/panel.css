@@ -4724,7 +4724,7 @@ button.kc-object-name:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 4px 12px;
 }
 .kc-alerts-card .kc-alerts-actions {
   margin-inline-start: auto;

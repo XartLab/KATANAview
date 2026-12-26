@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { barEnds } from './funding.ts'
 import { netRebalance } from './net-rebalance.ts'
 import {
   simulateStrategy,
@@ -10,66 +11,63 @@ import {
 
 // 一次回测从意图到报告的几步，图上的回测、成本拨杆、参数优化都走这里：
 //  R1. 资金费历史盖不住持仓：不算一半，去掉资金费重来，写明缺哪段（funding.ts 的 F2）。
-//  R2. 某根收盘权益到 0（#3219）：停在那一根，按收盘价平掉，后面不再交易。先照常跑一遍找出是哪一根，再停在那里重跑：
-//      同向调仓的差额是事后抵的，撮合当时的权益多扣了成本，不能拿来判。一根里面跌破又涨回来的看不出。
-//      先看亏光再看 R1：亏光以后不再持仓，后面缺不缺资金费不相干，不能因为缺了就连亏光一起撤掉。
-//  R3. 样本内只看切分点以前的行情和意图（决策记录 0065），见 runSplit。
+//  R2. 先看亏光再看 R1：亏光（strategy-sim.ts 的 S15）以后不再持仓，后面缺不缺资金费不相干。
+//  R3. 样本内 = 只有切分点以前那段数据时的回测（决策记录 0065），见 runSplit。
 
 export type { FundingRow } from './funding.ts'
-
-export type BacktestSettings = StrategySettings & {
-  /** 同向调仓按净变化量算（net-rebalance.ts）。 */
-  netRebalance?: boolean
-}
-
-export type BacktestOutcome = StrategyResult & {
-  /** 第几根收盘时本金亏光；没亏光没有这一项。 */
-  ruined?: number
-}
+export type { StrategyResult as BacktestOutcome, StrategySettings as BacktestSettings } from './strategy-sim.ts'
 
 export function runBacktest(
   bars: readonly StrategyBar[],
   intents: readonly StrategyIntentInput[],
-  settings: BacktestSettings,
-): BacktestOutcome {
+  settings: StrategySettings,
+): StrategyResult {
   const outcome = execute(bars, intents, settings)
   if (outcome.funding?.kind !== 'missing') return outcome
   return { ...execute(bars, intents, withoutFunding(settings)), funding: outcome.funding }
 }
 
-const withoutFunding = ({ funding: _funding, ...rest }: BacktestSettings): BacktestSettings => rest
+const withoutFunding = ({ funding: _funding, ...rest }: StrategySettings): StrategySettings => rest
 
-/** R2。 */
 function execute(
   bars: readonly StrategyBar[],
   intents: readonly StrategyIntentInput[],
-  settings: BacktestSettings,
-): BacktestOutcome {
-  const once = (haltBar?: number) => {
-    const all = haltBar === undefined ? settings : { ...settings, haltBar }
-    const raw = simulateStrategy(bars, intents, all)
-    return settings.netRebalance ? netRebalance(bars, raw, all) : raw
+  settings: StrategySettings,
+): StrategyResult {
+  const raw = simulateStrategy(bars, intents, settings)
+  return settings.netRebalance ? netRebalance(bars, raw, settings) : raw
+}
+
+/** 只有前 count 根时的设置：按根给的（涨跌停价、日序号）和资金费历史一起截断。 */
+function upTo(bars: readonly StrategyBar[], settings: StrategySettings, count: number): StrategySettings {
+  const { ashare, exits, funding } = settings
+  const end = barEnds(bars.slice(0, count)).at(-1) ?? 0
+  return {
+    ...settings,
+    ...(ashare
+      ? { ashare: { ...ashare, limits: ashare.limits.slice(0, count), days: ashare.days.slice(0, count) } }
+      : {}),
+    ...(exits ? { exits: { ...exits, days: exits.days?.slice(0, count) } } : {}),
+    ...(funding ? { funding: { ...funding, rows: funding.rows.filter((row) => row.time < end) } } : {}),
   }
-  const first = once()
-  // 本金的十亿分之一以内算亏光：买卖抵下来会剩一点浮点误差，不能当成还有钱。
-  const ruined = first.equity.findIndex((value) => value <= settings.initialCapital * 1e-9)
-  return ruined < 0 ? first : { ...once(ruined), ruined }
 }
 
 /**
- * 样本内拿切分点以前的行情单独跑一遍（决策记录 0065），后面的价和量都碰不到它。
- * 资金费算不算看整段：历史缺了一截，两边都不算，跟同参数单独回测的那份报告一致。缺历史是数据没取到，不是行情。
+ * 样本内和整段各跑一遍（决策记录 0065）：样本内先把数据截到切分点再从头跑，后面的行情、日期、资金费历史它都拿不到；
+ * 资金费算不算也由它自己那段定。intentsOf 拿前几根算意图，脚本也只看得到这几根。
+ * wholeFunding 是 false：整段（样本外从它里面切）不算资金费，样本内照旧。同一批里有的组整段缺历史时用。
  */
 export function runSplit(
   bars: readonly StrategyBar[],
-  intents: readonly StrategyIntentInput[],
-  settings: BacktestSettings,
+  intentsOf: (count: number) => readonly StrategyIntentInput[],
+  settings: StrategySettings,
   split: number,
-): { whole: BacktestOutcome; inSample: BacktestOutcome } {
-  const whole = runBacktest(bars, intents, settings)
-  const used = whole.funding?.kind === 'missing' ? withoutFunding(settings) : settings
-  const before = intents.filter((intent) => intent.bar < split)
-  return { whole, inSample: runBacktest(bars.slice(0, split), before, used) }
+  wholeFunding = true,
+): { whole: StrategyResult; inSample: StrategyResult } {
+  return {
+    whole: runBacktest(bars, intentsOf(bars.length), wholeFunding ? settings : withoutFunding(settings)),
+    inSample: runBacktest(bars.slice(0, split), intentsOf(split), upTo(bars, settings, split)),
+  }
 }
 
 export type BreakEven = {
@@ -91,7 +89,7 @@ const MAX_STEPS = 40
 export function findBreakEven(
   bars: readonly StrategyBar[],
   intents: readonly StrategyIntentInput[],
-  settings: BacktestSettings,
+  settings: StrategySettings,
 ): BreakEven {
   const capital = settings.initialCapital
   const at = (commissionPercent: number) => {
