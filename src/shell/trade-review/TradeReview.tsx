@@ -131,7 +131,8 @@ function tradesOf(ledger: Ledger, trip: Trip) {
     account: trip.accountId,
     instrument: trip.instrument,
     from: trip.openTime,
-    to: trip.closeTime! + 1, // ledger.queryAll 的毫秒区间右端不含，要带上最后一笔成交。
+    // 毫秒区间右端不含，要带上最后一步：平完以后才卖掉的零头也算在这一笔里，比平仓时间晚。
+    to: Math.max(trip.closeTime!, trip.steps.at(-1)!.time) + 1,
   }) as Trade[]
   return new Map(trades.map((trade) => [trade.id, trade]))
 }
@@ -139,6 +140,8 @@ function tradesOf(ledger: Ledger, trip: Trip) {
 function fillsOf({ trip, spec }: Row, byId: Map<string, Trade>) {
   const places = placesFor(spec)
   // 反手成交会跨两笔，数量和费用以台账分好的段为准，不把整笔成交重复算给两边。
+  // 平仓的是平仓时间之前的最后一步（可能还留着零头），再往后的是单独卖零头
+  const closing = trip.steps.findLastIndex((step) => step.time <= trip.closeTime!)
   return trip.steps.map((step, index) => {
     const trade = byId.get(step.fillId)
     const action =
@@ -146,9 +149,11 @@ function fillsOf({ trip, spec }: Row, byId: Map<string, Trade>) {
         ? index === 0
           ? t`开仓`
           : t`加仓`
-        : step.qtyAfter === '0' || index === trip.steps.length - 1
-          ? t`平仓`
-          : t`减仓`
+        : index < closing
+          ? t`减仓`
+          : index === closing
+            ? t`平仓`
+            : t`零头`
     const side = trade ? (trade.side === 'buy' ? t`买入` : t`卖出`) : '—'
     return {
       ...step,

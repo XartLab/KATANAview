@@ -25721,6 +25721,10 @@ msgstr "集合竞价（9:25）就封住的个股，多半买不到"
 msgid "集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动"
 msgstr "集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "零头"
+msgstr "零头"
+
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "需留意"
 msgstr "需留意"

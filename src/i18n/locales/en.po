@@ -25721,6 +25721,10 @@ msgstr "Sealed in the 9:25 auction; usually impossible to buy"
 msgid "集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动"
 msgstr "Call-auction detail board: auction price, change, turnover and turnover added after 09:20, plus counts of higher and lower opens; click a row to link"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "零头"
+msgstr "clear leftover"
+
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "需留意"
 msgstr "Watch out"

@@ -194,6 +194,55 @@ describe('24 小时行情', () => {
     stop()
   })
 
+  it('挂了很久才回来的 REST 不盖掉流已经推过的新价，换品种再换回来也一样', async () => {
+    fake = await sampleExchange()
+    let release: () => void = () => {}
+    const hung = new Promise<void>((resolve) => (release = resolve))
+    const old = [{ ...spotRest.spot_ticker24hr, lastPrice: '100' }]
+    fake.on('spot', '/api/v3/ticker/24hr', async (_request, count) => {
+      if (count === 1) await hung
+      // 换回来以后重取失败：只剩挂着的那一趟
+      return count === 1 ? { body: old } : { status: 500, body: {} }
+    })
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000 })
+    const REF = 'BTCUSDT.BINANCE'
+    const seen: number[] = []
+    const watch = (ref: string) => quotes.subscribe([ref], (batch) => seen.push(batch.get(ref)!.last))
+    const streaming = () => fake.sockets('spot').find((socket) => socket.streams.has('!miniTicker@arr'))
+    const stop = watch(REF)
+    await until(() => streaming() !== undefined)
+    await wait(30)
+    streaming()!.push('!miniTicker@arr', [mini('BTCUSDT', 111, 100, 1)])
+    await until(() => seen.at(-1) === 111)
+    stop()
+    const stopOther = watch('ETHUSDT.BINANCE')
+    await wait(30)
+    stopOther()
+    seen.length = 0
+    const stopAgain = watch(REF)
+    await wait(50)
+    release()
+    await wait(100)
+    expect(seen).toEqual([])
+    expect(quotes.snapshot().get(REF)!.last).toBe(111)
+    stopAgain()
+  })
+
+  it('刷新时永续取到了、现货没取到：现货的旧价不跟着算新的', async () => {
+    fake = await sampleExchange()
+    let time = 1_000_000
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000, now: () => time })
+    await quotes.load()
+    time += 90_000
+    fake.on('spot', '/api/v3/ticker/24hr', { status: 500, body: {} })
+    await quotes.load()
+    const seen: number[] = []
+    const stop = quotes.subscribe(['BTCUSDT.BINANCE'], (batch) => seen.push(batch.get('BTCUSDT.BINANCE')!.last))
+    await wait(150)
+    expect(seen).toEqual([])
+    stop()
+  })
+
   it('持仓量轮询碰到限频就收手，不继续顶着发', async () => {
     fake = await sampleExchange()
     fake.on('perp', '/fapi/v1/openInterest', { status: 429, headers: { 'retry-after': '1' }, body: {} })
