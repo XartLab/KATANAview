@@ -153,41 +153,14 @@
 .kc-run-tabs .kc-run-pane {
   height: 20.25em;
 }
-.kc-run-activity-summary,
-.kc-run-activity,
-.kc-run-activity-row {
+.kc-run-activity-summary {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 4px 8px;
   min-width: 0;
   overflow-wrap: anywhere;
   font: var(--text-caption) var(--font-sans-small);
   font-variant-numeric: tabular-nums;
   color: var(--k-content-body-foreground);
-}
-.kc-run-activity-summary,
-.kc-run-activity-row {
-  flex-wrap: wrap;
-  align-items: center;
-}
-.kc-run-activity {
-  flex-direction: column;
-}
-.kc-run-activity .k-tl,
-.kc-run-activity .k-tl-top {
-  gap: 4px;
-}
-.kc-run-activity .k-tl-kinds {
-  flex-wrap: wrap;
-}
-.kc-run-activity .k-tl-kind {
-  padding-inline: var(--space-1);
-  gap: var(--space-1);
-}
-.kc-run-activity .k-tl-body:has(table) {
-  max-height: 16em;
-  overflow: auto;
-}
-.kc-run-activity > span {
-  color: var(--k-content-secondary-foreground);
-  font-family: var(--font-mono);
 }

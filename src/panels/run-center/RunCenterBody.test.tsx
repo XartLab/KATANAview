@@ -123,6 +123,7 @@ const fixed = (state: EngineState): EngineStore => ({
   retry: () => {},
   instance: async () => ({ ok: true }),
   claim: async () => ({ ok: true }),
+  history: () => new Promise(() => {}),
   setParams: async () => ({ ok: true }),
   preview: async () => ({ ok: false as const, message: 'no preview' }),
   setLimits: async () => ({ ok: true }),
@@ -155,6 +156,10 @@ describe('运行中心', () => {
     const old = connected()
     expect(render({ ...old, view: { ...old.view!, receivedAt: NOW - 3_600_000 } })).toContain(stale)
     expect(render({ ...old, view: { ...old.view!, link: 'connecting' } })).toContain(stale)
+  })
+
+  it('引擎在线、一个实例都没有：时间带还在，能回看以前的', () => {
+    expect(render(connected())).toContain('正在读运行记录')
   })
 
   it('引擎还在说桥协议 v1：明说要升级到 v2，不是通用的错误或空视图', () => {
