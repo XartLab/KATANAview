@@ -3,6 +3,7 @@
    按需加载：只有打开交易日志面板时这份样式才进来。 */
 
 .kc-jr {
+  container: kc-jr / size;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -12,8 +13,41 @@
   font-weight: 400;
   line-height: 18px;
 }
+.kc-jr-bar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
 .kc-jr-top {
   padding: 8px 12px 0;
+}
+.kc-jr .kc-jr-filter-btn,
+.kc-jr .kc-jr-hint {
+  display: none;
+}
+.kc-jr-filter-btn[data-active] {
+  color: var(--accent);
+}
+.kc-jr-filter-count {
+  margin-left: var(--space-1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-jr-filter-pop {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  width: 17rem;
+}
+.kc-jr-filter-fields {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+.kc-jr-filter-fields .k-sel {
+  width: 100%;
 }
 .kc-jr-filters {
   display: flex;
@@ -40,6 +74,22 @@
 .kc-jr-incomplete {
   color: var(--signal-amber);
 }
+.kc-jr .kc-jr-hint {
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid var(--line-100);
+  border-radius: 50%;
+  color: var(--ink-300);
+  font-size: var(--text-tag-md-size);
+  line-height: 1;
+  cursor: help;
+}
+.kc-jr-hint:hover,
+.kc-jr-hint:focus-visible {
+  color: var(--ink-100);
+}
 .kc-jr-page {
   flex: 1;
   min-height: 0;
@@ -50,6 +100,59 @@
 .kc-jr-page.is-stats,
 .kc-jr-page.is-trip {
   overflow: auto;
+}
+
+/* 矮面板（容器高不到 20rem，同 kit/use-short-panel.ts 的界线）：页签与筛选并成一排，左边页签、右边一个「筛选」按钮，
+   弹层里放时间、品种、剧本、账户、来源。高面板的样子不变。TradingView、OKX 的底部面板同样只留一排工具条。 */
+@container kc-jr (height < 20rem) {
+  .kc-jr-bar {
+    flex-direction: row;
+    align-items: center;
+  }
+  .kc-jr-tabs {
+    order: -1;
+    flex: 1 1 0;
+    min-width: 0;
+    flex-wrap: nowrap;
+    padding: 4px 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .kc-jr-tabs > * {
+    flex: none;
+  }
+  .kc-jr-top {
+    flex: none;
+    padding: 0 12px 0 0;
+  }
+  .kc-jr-filters {
+    display: none;
+  }
+  .kc-jr .kc-jr-filter-btn,
+  .kc-jr .kc-jr-hint {
+    display: inline-flex;
+  }
+  .kc-jr-incomplete {
+    max-width: 16em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .kc-jr-page {
+    padding-bottom: 0;
+  }
+  .kc-jr-page .kc-dt-foot {
+    display: none;
+  }
+  /* 统计页顶上的卡：更窄更矮，一行摆下六张（MetricCardGrid 的列宽写在行内样式里，只能压过它） */
+  .kc-jr-cards {
+    gap: var(--space-1) !important;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)) !important;
+  }
+  .kc-jr-card .k-metric {
+    gap: var(--space-hair);
+    padding: var(--space-1) var(--space-2);
+  }
 }
 
 .is-up {

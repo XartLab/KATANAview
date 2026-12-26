@@ -11,7 +11,7 @@ import {
   type TripReview,
 } from '@katanaview/ledger'
 import { activateLocale } from '../../i18n/i18n'
-import { TRIPS_SORT, tripsColumnSpecs } from '../ledger-tables/journal-columns'
+import { TRIPS_SORT, tripsColumnSpecs, tripsColumnSpecsFor } from '../ledger-tables/journal-columns'
 import { tripsColumns } from './trips-columns'
 import { tripMistakeNames, tripRows, tripStatusText } from './trips-view'
 
@@ -184,6 +184,33 @@ describe('交易表的列', () => {
   it('每一列都有列配置里的定义，默认排序指着存在的列', () => {
     expect(columns.map((c) => c.id)).toEqual(tripsColumnSpecs.map((s) => s.id))
     expect(columns.some((c) => c.id === TRIPS_SORT.split(':')[0])).toBe(true)
+  })
+  it('列序先看钱：品种、方向、数量、净盈亏在前，进出场时间、价格接着，手续费、复盘与账户靠后', () => {
+    const ids = tripsColumnSpecs.map((s) => s.id)
+    expect(ids.slice(0, 9)).toEqual([
+      'trips-instrument',
+      'trips-direction',
+      'trips-qty',
+      'trips-net',
+      'trips-open',
+      'trips-close',
+      'trips-entry',
+      'trips-exit',
+      'trips-hold',
+    ])
+    expect(ids.indexOf('trips-gross')).toBeGreaterThan(ids.indexOf('trips-hold'))
+    expect(ids.indexOf('trips-fees')).toBeGreaterThan(ids.indexOf('trips-gross'))
+    expect(ids.at(-1)).toBe('trips-account')
+    // 前四列（品种、方向、数量、净盈亏）加起来不到 400px：宽 1120 的面板里净盈亏一定在第一屏
+    const width = tripsColumnSpecs.slice(0, 4).reduce((sum, spec) => sum + spec.width, 0)
+    expect(width).toBeLessThan(400)
+  })
+  it('只有一个账户时账户列默认不显示，两个以上才显示', () => {
+    const visible = (count: number) =>
+      tripsColumnSpecsFor(count).find((spec) => spec.id === 'trips-account')?.visible ?? true
+    expect(visible(0)).toBe(false)
+    expect(visible(1)).toBe(false)
+    expect(visible(2)).toBe(true)
   })
   it('已平的一笔：方向、进出场、时长、净盈亏、手续费', () => {
     const row = rows().find((r) => r.accountId === 'a1' && r.status === 'closed')!

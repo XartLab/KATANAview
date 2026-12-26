@@ -6,10 +6,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { filterBy, filterRows, statsByCurrency } from '@katanaview/ledger'
 import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
+import { TableDensityContext } from '../../analysis/adapters/density'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import '../../styles/journal.css'
 import { usePanelHost } from '../kit/host'
+import { TableFootHintContext } from '../kit/table/table-foot-hint'
+import { useShortPanel } from '../kit/use-short-panel'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
@@ -48,6 +51,10 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
   const { ledger } = host
   const version = useSelector(ledger.store, (state) => state.version)
   const [restoreRow, setRestoreRow] = useState<string | null>(null)
+  // 矮面板：表用最紧的一档行高，底部那句说明收成页签行里的「?」（筛选并成一个按钮在 journal.css 的容器查询里）
+  const [root, setRoot] = useState<HTMLElement | null>(null)
+  const short = useShortPanel(root)
+  const [hint, setHint] = useState<string | null>(null)
   // 「今天」「近 7 天」跟着钟走：一分钟刷新一次
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -408,62 +415,76 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
   else content = <ExecutionsPage ctx={ctx} trades={shownTrades} accounts={data.accounts} act={act} />
 
   return (
-    <div className="kc-jr">
-      <PendingNotice ctx={ctx} count={pendingCount} />
-      <div className="kc-jr-top">
-        <JournalFilterBar
-          ctx={ctx}
-          filter={filter}
-          now={now}
-          accounts={data.accounts}
-          instruments={data.instruments}
-          playbooks={data.playbooks}
-          hasEstimated={estimated.size > 0}
-        />
-      </div>
-      <nav className="kc-jr-tabs" aria-label={t`页`}>
-        <Segmented
-          label={t`页`}
-          value={page}
-          options={textOptions(PAGES)}
-          onValue={(value) => ctx.dispatch({ type: 'set', key: 'page', value })}
-        />
-        {showCurrency && (
-          <span className="kc-jr-currency">
-            <span>{t`币种`}</span>
-            <Segmented
-              size="sm"
-              label={t`币种`}
-              value={stats?.currency ?? null}
-              options={groups.map((g) => [g.currency, g.currency] as const)}
-              onValue={(value) => ctx.dispatch({ type: 'set', key: 'currency', value })}
-            />
-          </span>
-        )}
-        {missingRows > 0 && (page === 'stats' || page === 'journal') && (
-          <span
-            className="kc-jr-incomplete"
-            title={t({ message: '平仓的数量比仓位多，多出来的那段没有对应的开仓记录，不算盈亏', context: 'tooltip' })}
-          >
-            {t`${plural(missingRows, { other: '# 笔缺开仓数据，没进统计' })}`}
-          </span>
-        )}
-        {hiddenEstimated > 0 && (
-          <span
-            className="kc-jr-incomplete"
-            title={t({
-              message:
-                '按 K 线估算的回放交易不是交易所的真实成交，默认不和真实成交一起统计；在「成交精度」里选「按 K 线估算」单独看',
-              context: 'tooltip',
-            })}
-          >
-            {byTrip
-              ? t`${plural(hiddenEstimated, { other: '# 笔按 K 线估算的回放交易没进统计' })}`
-              : t`${plural(hiddenEstimated, { other: '# 笔按 K 线估算的回放平仓没进统计' })}`}
-          </span>
-        )}
-      </nav>
-      <div className={`kc-jr-page is-${page === 'trips' && tripId ? 'trip' : page}`}>{content}</div>
-    </div>
+    <TableDensityContext value={short ? 'compact' : 'default'}>
+      <TableFootHintContext value={short ? setHint : null}>
+        <div className="kc-jr" ref={setRoot}>
+          <PendingNotice ctx={ctx} count={pendingCount} />
+          <div className="kc-jr-bar">
+            <div className="kc-jr-top">
+              <JournalFilterBar
+                ctx={ctx}
+                filter={filter}
+                now={now}
+                accounts={data.accounts}
+                instruments={data.instruments}
+                playbooks={data.playbooks}
+                hasEstimated={estimated.size > 0}
+              />
+            </div>
+            <nav className="kc-jr-tabs" aria-label={t`页`}>
+              <Segmented
+                label={t`页`}
+                value={page}
+                options={textOptions(PAGES)}
+                onValue={(value) => ctx.dispatch({ type: 'set', key: 'page', value })}
+              />
+              {showCurrency && (
+                <span className="kc-jr-currency">
+                  <span>{t`币种`}</span>
+                  <Segmented
+                    size="sm"
+                    label={t`币种`}
+                    value={stats?.currency ?? null}
+                    options={groups.map((g) => [g.currency, g.currency] as const)}
+                    onValue={(value) => ctx.dispatch({ type: 'set', key: 'currency', value })}
+                  />
+                </span>
+              )}
+              {missingRows > 0 && (page === 'stats' || page === 'journal') && (
+                <span
+                  className="kc-jr-incomplete"
+                  title={t({
+                    message: '平仓的数量比仓位多，多出来的那段没有对应的开仓记录，不算盈亏',
+                    context: 'tooltip',
+                  })}
+                >
+                  {t`${plural(missingRows, { other: '# 笔缺开仓数据，没进统计' })}`}
+                </span>
+              )}
+              {hiddenEstimated > 0 && (
+                <span
+                  className="kc-jr-incomplete"
+                  title={t({
+                    message:
+                      '按 K 线估算的回放交易不是交易所的真实成交，默认不和真实成交一起统计；在「成交精度」里选「按 K 线估算」单独看',
+                    context: 'tooltip',
+                  })}
+                >
+                  {byTrip
+                    ? t`${plural(hiddenEstimated, { other: '# 笔按 K 线估算的回放交易没进统计' })}`
+                    : t`${plural(hiddenEstimated, { other: '# 笔按 K 线估算的回放平仓没进统计' })}`}
+                </span>
+              )}
+              {short && hint !== null && (
+                <span className="kc-jr-hint" role="note" tabIndex={0} title={hint} aria-label={hint}>
+                  ?
+                </span>
+              )}
+            </nav>
+          </div>
+          <div className={`kc-jr-page is-${page === 'trips' && tripId ? 'trip' : page}`}>{content}</div>
+        </div>
+      </TableFootHintContext>
+    </TableDensityContext>
   )
 }

@@ -1037,6 +1037,10 @@ msgstr "Active period (days)"
 msgid "添加"
 msgstr "Add"
 
+#: src/panels/journal/JournalFilterBar.tsx
+msgid "清除筛选"
+msgstr "Clear filters"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "点一笔展开它的委托，再点一张委托看逐笔成交；右键「打开复盘页」写复盘。"
 msgstr "Click a trade to expand its orders, then an order to see its fills; right-click \"Open review\" to write the review."
@@ -1123,6 +1127,10 @@ msgstr "Week {0}"
 msgctxt "tooltip"
 msgid "第一个到最后一个交易日之间的日历天数，含两头"
 msgstr "Calendar days from the first to the last trading day, inclusive"
+
+#: src/panels/journal/JournalFilterBar.tsx
+msgid "筛选"
+msgstr "Filters"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "管理错误类型…"
