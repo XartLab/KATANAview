@@ -2,7 +2,7 @@
 import type { ChartApi } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useMemo } from 'react'
-import { guessTitle } from '../../../analysis/pine/declaration'
+import { declaresStrategy, guessTitle } from '../../../analysis/pine/declaration'
 import { toBacktest } from '../../../analysis/pine/strategy'
 import { backtestPine } from '../../../analysis/pine/study'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
@@ -106,10 +106,11 @@ export function PineStrategyOverlay({
         }
         startStrategyRun(base)
         // 脚本写了的照脚本；没写的（公开费率）和用户改的换进去，不悄悄按零算。
-        const reply = await backtestPine(item.source, item.layer.params, bars, tick, {
+        const change = {
           ...(costs.commission === null || costs.commissionFrom === 'script' ? {} : { commission: costs.commission }),
           ...(costs.slippage === null || costs.slippageFrom === 'script' ? {} : { slippage: costs.slippage }),
-        })
+        }
+        const reply = await backtestPine(item.source, item.layer.params, bars, tick, change)
         if (stopped) return []
         if (!reply.ok) {
           publishStrategyRun({ ...base, status: { kind: 'error', message: reply.error } })
@@ -117,13 +118,32 @@ export function PineStrategyOverlay({
         }
         const { title, strategy } = reply
         const { result, signals } = toBacktest(strategy)
-        publishStrategyRun({
+        const done: StrategyRun = {
           ...base,
           title,
           initialCapital: strategy.initial_capital,
           signals,
           status: { kind: 'done', result },
-        })
+        }
+        publishStrategyRun(done)
+        const { before } = item.layer
+        // 改之前的那份按现在的成本跑，差别只来自改动。脚本里用变量写的成本读不出数，照它自己的。
+        if (before?.script && declaresStrategy(before.script))
+          void backtestPine(before.script, before.params, bars, tick, {
+            ...(costs.commission === null ? {} : { commission: costs.commission }),
+            ...(costs.slippage === null ? {} : { slippage: costs.slippage }),
+          }).then((earlier) => {
+            if (stopped) return
+            publishStrategyRun({
+              ...done,
+              before: earlier.ok
+                ? {
+                    initialCapital: earlier.strategy.initial_capital,
+                    status: { kind: 'done', result: toBacktest(earlier.strategy).result },
+                  }
+                : { initialCapital: 0, status: { kind: 'error', message: earlier.error } },
+            })
+          })
         return strategyMarkers(item.layer.id, { title, strategy: { signals } }, result, colors, words)
       }),
     ).then((markers) => {

@@ -123,6 +123,55 @@ test('backtest-optimize', async ({ page }) => {
   await expect(finalEquity(report)).toHaveText(charged, { useInnerText: true, timeout: 30_000 })
 })
 
+const compareOf = (report: Locator) => report.getByRole('region', { name: '跟上一次比' })
+/** 「净盈亏 a → b」里的两个数。 */
+const netOf = async (report: Locator) =>
+  (await compareOf(report).locator('[data-figure="net"]').innerText()).match(/[+-]?\d+\.\d+/g)!.slice(0, 2)
+
+test('用这组参数以后跟上一次比，能切回去', async ({ page }) => {
+  test.setTimeout(120_000)
+  const report = await openOptimizer(page)
+  await report.getByRole('button', { name: '权益与回撤' }).click()
+  const equity = report.locator('[data-metric="finalEquity"]')
+  await expect(equity).toBeVisible({ timeout: 60_000 })
+  const first = await equity.innerText()
+  await expect(compareOf(report)).toHaveCount(0)
+
+  await report.getByRole('button', { name: '参数优化' }).click()
+  const ranges = report.getByRole('group', { name: '参数范围' })
+  for (const [name, value] of [
+    ['快线长度', '3'],
+    ['慢线长度', '8'],
+  ] as const)
+    for (const field of ['从', '到']) {
+      const box = ranges.getByRole('spinbutton', { name: `${name} ${field}`, exact: true })
+      await box.fill(value)
+      await box.press('Enter')
+    }
+  await report.getByRole('button', { name: '开始优化' }).click()
+  await report.getByRole('button', { name: '用这组参数' }).click({ timeout: 60_000 })
+  await expect(report.getByRole('button', { name: '图上正用着这组' })).toBeVisible({ timeout: 30_000 })
+  await report.getByRole('button', { name: '权益与回撤' }).click()
+
+  const compare = compareOf(report)
+  await expect(compare.locator('[data-changes]')).toHaveText(/快线长度 \d+ → 3 · 慢线长度 \d+ → 8/)
+  await expect(compare.locator('[data-figure="net"]')).toBeVisible({ timeout: 30_000 })
+  const [was, now] = await netOf(report)
+  expect(was).not.toBe(now)
+  const second = await equity.innerText()
+  expect(second).not.toBe(first)
+  await expect(report.locator('.k-eq-ref[data-reference="before"]')).toHaveCount(1)
+
+  // 切回去：数字跟改之前一字不差，这时对照的是刚才那组。
+  await compare.getByRole('button', { name: '切回上一次' }).click()
+  await expect(equity).toHaveText(first, { useInnerText: true, timeout: 30_000 })
+  await expect.poll(() => netOf(report), { timeout: 30_000 }).toEqual([now, was])
+  await compare.getByRole('button', { name: '不比了' }).click()
+  await expect(compare).toHaveCount(0)
+  await expect(report.locator('.k-eq-ref[data-reference="before"]')).toHaveCount(0)
+  await expect(equity).toHaveText(first, { useInnerText: true })
+})
+
 test('backtest-optimize-cancel', async ({ page }) => {
   test.setTimeout(150_000)
   const report = await openOptimizer(page)

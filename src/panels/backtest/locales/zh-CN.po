@@ -265,6 +265,15 @@ msgstr "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；�
 msgid "一年的期数 N = {perYear}（有周末的 K 线取 365，没有取 252）。"
 msgstr "一年的期数 N = {perYear}（有周末的 K 线取 365，没有取 252）。"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "上一次"
+msgstr "上一次"
+
+#. placeholder {0}: earlier.message
+#: src/panels/backtest/BeforeCompare.tsx
+msgid "上一次的没跑成：{0}"
+msgstr "上一次的没跑成：{0}"
+
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "下面只是已经跑完的这些组，没跑到的可能更好。"
 msgstr "下面只是已经跑完的这些组，没跑到的可能更好。"
@@ -286,6 +295,10 @@ msgstr "不扣手续费、滑点和资金费的盈亏，含未平仓的浮动盈
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "不收（ETF 与可转债免收）"
 msgstr "不收（ETF 与可转债免收）"
+
+#: src/panels/backtest/BeforeCompare.tsx
+msgid "不比了"
+msgstr "不比了"
 
 #: src/panels/backtest/CostHead.tsx
 msgid "不算成本刚好不赚不亏，收一点成本就亏。"
@@ -495,6 +508,7 @@ msgid "最大亏损"
 msgstr "最大亏损"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BeforeCompare.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/use-optimize-labels.ts
 #: src/panels/backtest/use-report-labels.ts
@@ -587,6 +601,7 @@ msgid "净利润"
 msgstr "净利润"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BeforeCompare.tsx
 #: src/panels/backtest/CostBreakdown.tsx
 #: src/panels/backtest/CostHead.tsx
 #: src/panels/backtest/TradingHours.tsx
@@ -649,6 +664,10 @@ msgstr "分标的统计"
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "切到 {code} · {frame} 并回测"
 msgstr "切到 {code} · {frame} 并回测"
+
+#: src/panels/backtest/BeforeCompare.tsx
+msgid "切回上一次"
+msgstr "切回上一次"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "初始资金"
@@ -925,8 +944,8 @@ msgid "图上现在是 {chartBars} 根，新的没算进来，重新优化才有
 msgstr "图上现在是 {chartBars} 根，新的没算进来，重新优化才有。"
 
 #: src/panels/backtest/LaunchBlockers.tsx
-msgid "图上的动量策略是旧版本或改过的脚本，引擎不认。重新选一次，再删掉旧的那个图层；自己改过的先另存。"
-msgstr "图上的动量策略是旧版本或改过的脚本，引擎不认。重新选一次，再删掉旧的那个图层；自己改过的先另存。"
+msgid "图上的动量策略是旧版本或改过的脚本，引擎不认。换掉以后能跟旧的比，也能切回去。"
+msgstr "图上的动量策略是旧版本或改过的脚本，引擎不认。换掉以后能跟旧的比，也能切回去。"
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "图上那份报告用的也是这一套，在这里改，图上跟着重跑。"
@@ -1035,6 +1054,7 @@ msgstr "平仓"
 msgid "平仓明细"
 msgstr "平仓明细"
 
+#: src/panels/backtest/BeforeCompare.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "平仓笔数"
 msgstr "平仓笔数"
@@ -1289,6 +1309,10 @@ msgstr "换到样本外就不赚钱了（{0}）。"
 #: src/panels/backtest/LaunchBlockers.tsx
 msgid "换品种"
 msgstr "换品种"
+
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "换成现在这版"
+msgstr "换成现在这版"
 
 #: src/panels/backtest/use-optimize-labels.ts
 msgid "收益回撤比"
@@ -1634,6 +1658,10 @@ msgstr "正在找平衡点。"
 msgid "正在按成本重算：{0}"
 msgstr "正在按成本重算：{0}"
 
+#: src/panels/backtest/BeforeCompare.tsx
+msgid "正在用同一段行情重跑上一次的…"
+msgstr "正在用同一段行情重跑上一次的…"
+
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "正在读取 OKX 品种目录…"
 msgstr "正在读取 OKX 品种目录…"
@@ -1961,6 +1989,10 @@ msgstr "看最好的一组"
 msgid "看完整报告"
 msgstr "看完整报告"
 
+#: src/panels/backtest/BeforeCompare.tsx
+msgid "看改了哪几行"
+msgstr "看改了哪几行"
+
 #: src/panels/backtest/BacktestRules.tsx
 msgid "离场规则"
 msgstr "离场规则"
@@ -2091,6 +2123,10 @@ msgstr "绩效"
 #: src/panels/backtest/use-report-labels.ts
 msgid "胜率"
 msgstr "胜率"
+
+#: src/panels/backtest/BeforeCompare.tsx
+msgid "脚本改过"
+msgstr "脚本改过"
 
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgid "自己选日期"
@@ -2230,6 +2266,10 @@ msgstr "跌停开盘卖不出（顺延）"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "跌停挡住 {0} 笔"
 msgstr "跌停挡住 {0} 笔"
+
+#: src/panels/backtest/BeforeCompare.tsx
+msgid "跟上一次比"
+msgstr "跟上一次比"
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "跟图上那份报告按同一套成本算，用回图上数不变。"
@@ -2397,10 +2437,6 @@ msgstr "选择回测策略"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "选择策略"
 msgstr "选择策略"
-
-#: src/panels/backtest/LaunchBlockers.tsx
-msgid "重新选策略"
-msgstr "重新选策略"
 
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgctxt "tooltip"

@@ -8,6 +8,8 @@ import type { LaunchBlocker } from './tsmom'
 
 export type LaunchFixes = {
   pickStrategy: () => void
+  /** 把图上的脚本换成现在这版。 */
+  script: () => void
   timeframe: (id: string) => void
   connect: () => void
   show: () => void
@@ -40,8 +42,8 @@ export function LaunchBlockers({ blockers, fixes }: { blockers: readonly LaunchB
         ]
       case 'script':
         return [
-          t`图上的动量策略是旧版本或改过的脚本，引擎不认。重新选一次，再删掉旧的那个图层；自己改过的先另存。`,
-          button(t`重新选策略`, fixes.pickStrategy),
+          t`图上的动量策略是旧版本或改过的脚本，引擎不认。换掉以后能跟旧的比，也能切回去。`,
+          button(t`换成现在这版`, fixes.script),
         ]
       case 'hidden':
         return [t`策略图层藏起来了。`, button(t`显示图层`, fixes.show)]

@@ -2,6 +2,7 @@
 import { resolveInputs, type Bar, type ChartApi, type SeriesMarker } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useMemo } from 'react'
+import { parseScript } from '../../../analysis/script/definition'
 import { inputValues, scriptStudy } from '../../../analysis/script/study'
 import { research, type BacktestRequest } from '../../../connections/sources/research'
 import { SERVICE_PREFIX, serviceLink } from '../../../connections/sources/service-sources'
@@ -18,7 +19,7 @@ import {
   type StrategyRun,
 } from '../../kit/order/strategy-runs'
 import { exampleReportName } from './ExampleScripts'
-import type { PanelContext } from '../../kit/types'
+import type { LayerVersion, PanelContext } from '../../kit/types'
 import { token } from '../appearance/css-token'
 import type { PriceGrid } from '../shared'
 import { tickSizeOf } from '@katanaview/market/rules'
@@ -41,6 +42,37 @@ import type { BacktestFunding } from './use-backtest-funding'
 const exampleTitle = (script: string | undefined) => {
   const example = EXAMPLE_SCRIPTS.find((item) => item.script === script)
   return example ? exampleReportName(example.id) : undefined
+}
+
+/** 改之前的脚本和参数，用现在这份请求重跑：行情、成本、离场规则都一样，差别只来自改动。 */
+async function runBefore({ script = '', params }: LayerVersion, run: StrategyRun, signal: AbortSignal) {
+  const check = parseScript(script)
+  const def = scriptStudy(script)
+  if (!check.ok || !check.definition.strategy || !def || !run.request) return
+  const { definition } = check
+  const { strategy } = run.request
+  const reply = await research.backtest(
+    {
+      ...run.request,
+      source: definition.source,
+      slots: definition.outputs.length,
+      inputs: [...inputValues(definition, resolveInputs(def, params))],
+      strategy: {
+        ...check.definition.strategy,
+        commission_percent: strategy.commission_percent,
+        slippage_ticks: strategy.slippage_ticks,
+      },
+    },
+    signal,
+  )
+  if (signal.aborted) return
+  publishStrategyRun({
+    ...run,
+    before: {
+      initialCapital: check.definition.strategy.initial_capital,
+      status: reply.ok ? { kind: 'done', result: reply.value } : { kind: 'error', message: reply.message },
+    },
+  })
 }
 
 export function StrategyOverlay({
@@ -160,8 +192,10 @@ export function StrategyOverlay({
           })
           return
         }
-        publishStrategyRun({ ...base, status: { kind: 'done', result: reply.value } })
+        const done: StrategyRun = { ...base, status: { kind: 'done', result: reply.value } }
+        publishStrategyRun(done)
         markers.push(...strategyMarkers(layer.id, definition, reply.value, colors, words))
+        if (layer.before) void runBefore(layer.before, done, signal)
       }),
     )
     if (!signal.aborted) setStrategyMarkers(chart, 'script', markers)

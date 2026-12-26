@@ -12,6 +12,7 @@ import { NumberInput } from '../../ui/NumberInput'
 import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { PanelAction, PanelContext, PanelInstance } from '../kit/types'
 import { engineBar, isTsmomSymbol, TSMOM, tsmomScript } from './tsmom'
 
@@ -21,11 +22,14 @@ const FALLBACK_FRAME = 'D'
 export function BacktestSetup({
   ctx,
   charts,
+  replace,
   onRun,
   onCancel,
 }: {
   ctx: PanelContext
   charts: PanelInstance[]
+  /** 正在看的那份：换策略就换掉它那一层，不再叠一层。 */
+  replace?: Pick<StrategyRun, 'chartId' | 'layerId'>
   onRun: (key: string) => void
   onCancel?: () => void
 }) {
@@ -66,6 +70,11 @@ export function BacktestSetup({
     if (layer) {
       if (layer.hidden && !apply({ type: 'layer', id: layer.id, hidden: false }).ok) return
       onRun(`${chart.id}:${layer.id}`)
+      return
+    }
+    if (replace && replace.chartId === chart.id) {
+      if (apply({ type: 'layer', id: replace.layerId, script: source, params: {} }).ok)
+        onRun(`${chart.id}:${replace.layerId}`)
       return
     }
     const added = apply({ type: 'addLayer', ref: SCRIPT_REF, script: source })

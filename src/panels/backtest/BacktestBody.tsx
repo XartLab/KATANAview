@@ -25,8 +25,9 @@ import { focusChartTrade, useTradeFocus, useReviewedRuns } from '../kit/order/tr
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { PanelAction, PanelContext } from '../kit/types'
 import { BacktestSetup } from './BacktestSetup'
+import { BeforeCompare } from './BeforeCompare'
 import { BacktestSpanBar } from './BacktestSpanBar'
-import { checkLaunch, oldRule } from './tsmom'
+import { checkLaunch, oldRule, tsmomScript } from './tsmom'
 import { LaunchBlockers } from './LaunchBlockers'
 import type { BacktestResult, BacktestTrade } from '../../connections/sources/research'
 import { analyze, type Analysis, type CurveReading } from './analysis-model'
@@ -134,6 +135,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       <BacktestSetup
         ctx={ctx}
         charts={charts}
+        replace={run?.origin === 'script' ? run : undefined}
         onCancel={run ? () => setSetup(false) : undefined}
         onRun={(key) => {
           setChosen({ key, latest: newest?.key ?? key })
@@ -147,6 +149,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const okx = resolved.state === 'ready' && resolved.source.id === OKX_SERVICE_SOURCE ? resolved.instrument : null
   const launch = chart && resolved.state !== 'loading' ? checkLaunch(run, chart, okx, exits) : null
   const handoff = launch?.ready ?? null
+  const layer = chart?.config.layers.find((item) => item.id === run.layerId)
   // 分标的和导出：选中的这份看它拨杆现在的位置。
   const reports = runs.map((item) => (item === run ? report : item))
   const pages = reportPages(run, runs)
@@ -210,6 +213,8 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           blockers={launch.blockers}
           fixes={{
             pickStrategy: () => setSetup(true),
+            script: () =>
+              okx && onChart({ type: 'layer', id: run.layerId, script: tsmomScript(run.initialCapital, okx) }),
             timeframe: (id) =>
               onChart({ type: 'set', key: 'barType', value: 'time' }, { type: 'set', key: 'timeframe', value: id }),
             connect: () => ctx.openDialog({ type: 'connections' }),
@@ -226,6 +231,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       )}
       {chart && <BacktestSpanBar key={chart.id} run={run} chart={chart} />}
       {tab !== 'optimize' && <CostLine run={report} />}
+      {tab !== 'optimize' && layer && <BeforeCompare key={layer.id} run={report} layer={layer} onLayer={onChart} />}
       {(tab === 'optimize' || shownTab !== 'overview' || report.status.kind !== 'done') && (
         <div className="kc-backtest-bar">{tabs}</div>
       )}
@@ -656,6 +662,14 @@ function RunView({
     const view = brushed ? 'brushed' : drawdown ? 'drawdown' : (active?.[0] ?? 'all')
     const from = run.times[start]
     const to = run.times[end - 1]
+    // 上一次亏光停在半路的，后面没有值。
+    const earlier =
+      run.before?.status.kind === 'done'
+        ? run.times.map((_, index) => {
+            const { status } = run.before!
+            return status.kind === 'done' ? (status.result.equity[index] ?? null) : null
+          })
+        : null
     const references = [
       ...(analysis.buyHold
         ? [
@@ -678,6 +692,16 @@ function RunView({
           ]
         : []),
       ...(grossEquity ? [{ id: 'gross', name: t`不计成本`, values: grossEquity, texts: grossEquity.map(money) }] : []),
+      ...(earlier
+        ? [
+            {
+              id: 'before',
+              name: t`上一次`,
+              values: earlier,
+              texts: earlier.map((value) => (value === null ? '—' : money(value))),
+            },
+          ]
+        : []),
     ]
     return (
       <>

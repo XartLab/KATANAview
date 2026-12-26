@@ -49,6 +49,26 @@ msgid "取消"
 msgstr "取消"
 
 #: src/panels/editor/EditorBody.tsx
+msgid "另加一份"
+msgstr "另加一份"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "图上就是这份"
+msgstr "图上就是这份"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "图上的换成这份了"
+msgstr "图上的换成这份了"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "图上的换成这份了。回测面板里能跟上一次比，也能切回去"
+msgstr "图上的换成这份了。回测面板里能跟上一次比，也能切回去"
+
+#: src/panels/editor/spec.tsx
+msgid "图层"
+msgstr "图层"
+
+#: src/panels/editor/EditorBody.tsx
 msgid "已加到图上"
 msgstr "已加到图上"
 
@@ -64,6 +84,10 @@ msgstr "改不了名"
 #: src/panels/editor/EditorBody.tsx
 msgid "改名"
 msgstr "改名"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "更新图上的"
+msgstr "更新图上的"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "检查中…"

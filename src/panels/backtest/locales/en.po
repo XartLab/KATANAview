@@ -265,6 +265,15 @@ msgstr ""
 msgid "一年的期数 N = {perYear}（有周末的 K 线取 365，没有取 252）。"
 msgstr ""
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "上一次"
+msgstr "Previous"
+
+#. placeholder {0}: earlier.message
+#: src/panels/backtest/BeforeCompare.tsx
+msgid "上一次的没跑成：{0}"
+msgstr "The previous version failed: {0}"
+
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "下面只是已经跑完的这些组，没跑到的可能更好。"
 msgstr "These are only the combinations that finished. The ones not reached may be better."
@@ -286,6 +295,10 @@ msgstr "P&L before fees, slippage and funding, including floating P&L"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "不收（ETF 与可转债免收）"
 msgstr "None (ETFs and convertibles are exempt)"
+
+#: src/panels/backtest/BeforeCompare.tsx
+msgid "不比了"
+msgstr "Stop comparing"
 
 #: src/panels/backtest/CostHead.tsx
 msgid "不算成本刚好不赚不亏，收一点成本就亏。"
@@ -495,6 +508,7 @@ msgid "最大亏损"
 msgstr "Largest loss"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BeforeCompare.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/use-optimize-labels.ts
 #: src/panels/backtest/use-report-labels.ts
@@ -587,6 +601,7 @@ msgid "净利润"
 msgstr "Net income"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/BeforeCompare.tsx
 #: src/panels/backtest/CostBreakdown.tsx
 #: src/panels/backtest/CostHead.tsx
 #: src/panels/backtest/TradingHours.tsx
@@ -649,6 +664,10 @@ msgstr ""
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "切到 {code} · {frame} 并回测"
 msgstr "Switch to {code} · {frame} and backtest"
+
+#: src/panels/backtest/BeforeCompare.tsx
+msgid "切回上一次"
+msgstr "Switch back"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "初始资金"
@@ -925,8 +944,8 @@ msgid "图上现在是 {chartBars} 根，新的没算进来，重新优化才有
 msgstr " The chart now has {chartBars} bars. Optimize again to include the change."
 
 #: src/panels/backtest/LaunchBlockers.tsx
-msgid "图上的动量策略是旧版本或改过的脚本，引擎不认。重新选一次，再删掉旧的那个图层；自己改过的先另存。"
-msgstr "The momentum strategy on the chart is an old version or an edited script, and the engine does not recognise it. Pick it again and delete the old layer. Save your own edits first."
+msgid "图上的动量策略是旧版本或改过的脚本，引擎不认。换掉以后能跟旧的比，也能切回去。"
+msgstr "The momentum strategy on the chart is an old version or an edited script, and the engine does not recognise it. After replacing it you can compare with the old one and switch back."
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "图上那份报告用的也是这一套，在这里改，图上跟着重跑。"
@@ -1035,6 +1054,7 @@ msgstr "Close"
 msgid "平仓明细"
 msgstr "Closed trade details"
 
+#: src/panels/backtest/BeforeCompare.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "平仓笔数"
 msgstr "Closed trades"
@@ -1289,6 +1309,10 @@ msgstr "It stops making money out-of-sample ({0})."
 #: src/panels/backtest/LaunchBlockers.tsx
 msgid "换品种"
 msgstr "Change symbol"
+
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "换成现在这版"
+msgstr "Use the current version"
 
 #: src/panels/backtest/use-optimize-labels.ts
 msgid "收益回撤比"
@@ -1634,6 +1658,10 @@ msgstr "Finding the break-even point."
 msgid "正在按成本重算：{0}"
 msgstr "Recalculating with costs: {0}"
 
+#: src/panels/backtest/BeforeCompare.tsx
+msgid "正在用同一段行情重跑上一次的…"
+msgstr "Rerunning the previous version on the same bars…"
+
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "正在读取 OKX 品种目录…"
 msgstr ""
@@ -1961,6 +1989,10 @@ msgstr "Show the best"
 msgid "看完整报告"
 msgstr "Full report"
 
+#: src/panels/backtest/BeforeCompare.tsx
+msgid "看改了哪几行"
+msgstr "Show changed lines"
+
 #: src/panels/backtest/BacktestRules.tsx
 msgid "离场规则"
 msgstr "Exit rules"
@@ -2091,6 +2123,10 @@ msgstr "Performance"
 #: src/panels/backtest/use-report-labels.ts
 msgid "胜率"
 msgstr "Win rate"
+
+#: src/panels/backtest/BeforeCompare.tsx
+msgid "脚本改过"
+msgstr "Script changed"
 
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgid "自己选日期"
@@ -2230,6 +2266,10 @@ msgstr "Sells blocked at limit-down open (deferred)"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "跌停挡住 {0} 笔"
 msgstr "{0} by limit-down"
+
+#: src/panels/backtest/BeforeCompare.tsx
+msgid "跟上一次比"
+msgstr "Compared with last time"
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "跟图上那份报告按同一套成本算，用回图上数不变。"
@@ -2397,10 +2437,6 @@ msgstr "Choose a strategy to backtest"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "选择策略"
 msgstr "Select strategy"
-
-#: src/panels/backtest/LaunchBlockers.tsx
-msgid "重新选策略"
-msgstr "Pick the strategy again"
 
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgctxt "tooltip"

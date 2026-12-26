@@ -100,6 +100,8 @@ export type StrategyRun = {
   cadence?: 'intraday' | 'daily' | 'coarse'
   /** 这次发给服务的请求。参数优化拿它换参数再跑，保证跟图上这份报告是同一段行情、同一套成交设置；Pine 路径没有。 */
   request?: BacktestRequest
+  /** 图层改之前的脚本和参数，在同一段行情、同一套成本上重跑的结果；没改过没有，正在跑时也没有。 */
+  before?: { initialCapital: number; status: Extract<StrategyRunStatus, { kind: 'done' | 'error' }> }
   status: StrategyRunStatus
 }
 

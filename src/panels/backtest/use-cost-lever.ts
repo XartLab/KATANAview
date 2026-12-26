@@ -123,7 +123,12 @@ export function useCostedReport(run: StrategyRun, lever: CostLever | null) {
     const costs = { commission, stamp: 0, transfer: 0, slippage }
     const estimate: BacktestResult = { ...rest, equity, trades, costs }
     return {
-      report: { ...run, status: { kind: 'done', result: estimate } } satisfies StrategyRun as StrategyRun,
+      // 改之前的那份还是按原来的成本算的，重跑完再比。
+      report: {
+        ...run,
+        before: undefined,
+        status: { kind: 'done', result: estimate },
+      } satisfies StrategyRun as StrategyRun,
       grossEquity: view.grossEquity,
     }
   }, [result, view, run, exact])
