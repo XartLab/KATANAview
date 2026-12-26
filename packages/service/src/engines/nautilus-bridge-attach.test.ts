@@ -188,6 +188,45 @@ describe('启动时的回测凭据', () => {
     expect(latest()?.budgets['Trend-sol']?.budget).toEqual(BUDGET)
   })
 
+  it('看到过它停掉，同名又跑起来就是重建的：中间没有空清单、服务重启过也不认', async () => {
+    fake = await startFakeEngine()
+    const data = { saved: null }
+    const first = await open(data)
+    fake.push(bridgeFrame())
+    await until(() => first.latest()?.snapshot != null)
+    await first.bridge.create({ ...REQUEST, launch: LAUNCH })
+    await until(() => has(first.latest()!))
+    const push = (state: string) => fake.push(bridgeFrame({ instances: [{ ...RUNNING, state }] }))
+    push('stopped')
+    await until(() => first.latest()?.snapshot?.instances[0]?.state === 'stopped')
+    expect(first.launch()).toEqual(LAUNCH)
+    const again = await open(data)
+    push('stopped')
+    await until(() => again.latest()?.snapshot?.instances[0]?.state === 'stopped')
+    push('running')
+    await until(() => again.latest()?.snapshot?.instances[0]?.state === 'running')
+    expect(again.launch()).toBeNull()
+  })
+
+  it('暂停了改参数再恢复还是同一个实例，凭据留着', async () => {
+    fake = await startFakeEngine()
+    const { bridge, latest, launch } = await open({ saved: null })
+    fake.push(bridgeFrame())
+    await until(() => latest()?.snapshot != null)
+    await bridge.create({ ...REQUEST, launch: LAUNCH })
+    await until(() => has(latest()!))
+    for (const [state, period] of [
+      ['paused', 5],
+      ['paused', 25],
+      ['running', 25],
+    ] as const) {
+      const params = { risk: '10', entry_period: period }
+      fake.push(bridgeFrame({ instances: [{ ...RUNNING, state, params }] }))
+      await until(() => latest()?.snapshot?.instances[0]?.state === state)
+    }
+    expect(launch()).toEqual(LAUNCH)
+  })
+
   it('同名但策略或品种不同：不认', async () => {
     fake = await startFakeEngine()
     const { bridge, latest, launch } = await open({ saved: null })

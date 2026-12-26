@@ -339,6 +339,26 @@ describe('启动时的回测', () => {
     changed: {},
     backtest: TEST_BACKTEST,
   }
+  it('引擎报的参数跟启动时不同就写明，没报就说没核对，写法不同的同一个数不算改', () => {
+    const at = (params: Record<string, unknown>, launch: Partial<LaunchRecord> = {}) =>
+      render(
+        snapshot([instance({ params })]),
+        false,
+        state({ ...LAUNCH, params: { risk: '30', entry_period: 20 }, ...launch }),
+      )
+    const CHANGED = '参数改过，跟启动时不同'
+    const same = at({ instrument_id: 'BTC-USDT-SWAP.OKX', risk: '30.0', entry_period: 20 })
+    expect(same).not.toContain(CHANGED)
+    expect(same).not.toContain('启动后没核对参数')
+    expect(at({ risk: '30', entry_period: 25 })).toContain(CHANGED)
+    expect(at({ risk: '30', entry_period: 25 }, { changed: { entry_period: 25 } })).not.toContain(CHANGED)
+    // 启动时没有的参数：改离了默认值算改过，不知道默认值就说没核对
+    expect(at({ risk: '40', entry_period: 20 }, { params: { entry_period: 20 } })).toContain(CHANGED)
+    expect(at({ risk: '30', entry_period: 20, mode: 'slow' })).toContain('启动后没核对参数')
+    // 引擎只报跟默认不同的：没报的按默认比
+    expect(at({ risk: '30' })).not.toContain(CHANGED)
+    expect(at({})).toContain('启动后没核对参数')
+  })
   it('有的写收益和回撤、能点；不是从回测启动的写明没有；存档读不出来不说成没有', () => {
     expect(text(LAUNCH)).toContain('aria-label="启动时的回测：收益 1.20%，最大回撤 0.80%"')
     expect(text(null)).toContain('启动时的回测：没有回测记录')

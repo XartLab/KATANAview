@@ -157,7 +157,19 @@
 }
 
 .kc-ins-launch {
+  display: flex;
+  gap: var(--space-2);
+  align-items: end;
   min-width: 0;
+}
+/* 参数跟启动时对不上：短字排在回测数字右边，不加行高，全话在悬停里。 */
+.kc-ins-launch-note {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  white-space: nowrap;
+}
+.kc-ins-launch-note.is-warn {
+  color: var(--signal-amber);
 }
 .kc-ins .kc-run-launch-link {
   display: inline-grid;

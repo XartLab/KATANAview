@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { SCRIPT_REF } from '../../analysis/script/definition'
 import { BACKTEST_SETTING } from '../kit/order/backtest-setup'
 import { askedFor, chartSlot, stillReported } from '../kit/order/current-report'
-import type { StrategyRun } from '../kit/order/strategy-runs'
+import { NO_EXITS, type StrategyRun } from '../kit/order/strategy-runs'
 import type { Settings } from '../kit/types'
 import { launchBacktest } from './launch-record'
 import type { OptimizeEntry } from './optimize-store'
@@ -44,8 +44,10 @@ const run: StrategyRun = {
 }
 const none = { job: null, tried: { key: '', count: 0 } } as Pick<OptimizeEntry, 'job' | 'tried'>
 const bars = run.times.map((time) => ({ time }))
+const tuning = (job: object, source = 'plot(close)', count = 24) =>
+  ({ job: { request: { source, bars }, run, split: 2, ...job }, tried: { key: '', count } }) as never
 const tuned = (combos: number[][], source = 'plot(close)') =>
-  ({ job: { request: { source, bars }, run, combos, split: 2 }, tried: { key: '', count: 24 } }) as never
+  tuning({ combos, total: combos.length, rows: combos.map((_, index) => ({ index })) }, source)
 
 describe('从回测启动带走的凭据', () => {
   it('记下结果、区间、数据和成本；存得进服务', () => {
@@ -65,21 +67,41 @@ describe('从回测启动带走的凭据', () => {
   })
 
   it('这组参数在优化里跑过才写试过几组、样本怎么切', () => {
-    const tuning = (...args: Parameters<typeof tuned>) => launchBacktest(run, settings, tuned(...args))?.tuning
+    const of = (...args: Parameters<typeof tuned>) => launchBacktest(run, settings, tuned(...args))?.tuning
     expect(
-      tuning([
+      of([
         [3, 4],
         [1, 2],
       ]),
     ).toEqual({ tried: 24, from: 0, split: 120_000, to: 180_000 })
-    expect(tuning([[3, 4]])).toBeNull()
-    expect(tuning([[1, 2]], '别的脚本')).toBeNull()
+    expect(of([[3, 4]])).toBeNull()
+    expect(of([[1, 2]], '别的脚本')).toBeNull()
+  })
+
+  it('没跑完的不算：一组没完成、只有附带的原参数、这组出错的都不写；取消到一半写完成了几组', () => {
+    const of = (job: object, count: number) => launchBacktest(run, settings, tuning(job, undefined, count))?.tuning
+    const range = [
+      [2, 2],
+      [3, 2],
+    ]
+    const kept = { combos: [...range, [1, 2]], total: 2, state: 'cancelled' }
+    expect(of({ ...kept, rows: [] }, 0)).toBeNull()
+    expect(of({ ...kept, rows: [{ index: 0 }, { index: 2 }] }, 1)).toBeNull()
+    const grid = { combos: [[1, 2], ...range], total: 3, state: 'cancelled' }
+    expect(of({ ...grid, rows: [] }, 0)).toBeNull()
+    expect(of({ ...grid, rows: [{ index: 0, error: 'x' }] }, 1)).toBeNull()
+    expect(of({ ...grid, rows: [{ index: 1 }, { index: 0 }] }, 2)).toMatchObject({ tried: 2 })
   })
 
   it('图上还是那份才回得去；改了条件、藏起来、换了品种都不是', () => {
     const { report } = launchBacktest(run, settings, none)!
-    const now = (change: object = {}, symbol = SYMBOL, next: Settings = settings) =>
-      stillReported(report, { ...chart, symbol, config: { settings: next, layers: [{ ...layer, ...change }] } })
+    const env = { exits: NO_EXITS, source: 'service:okx' as string | null }
+    const now = (change: object = {}, symbol = SYMBOL, next: Settings = settings, use: Partial<typeof env> = {}) =>
+      stillReported(
+        report,
+        { ...chart, symbol, config: { settings: next, layers: [{ ...layer, ...change }] } },
+        { ...env, ...use },
+      )
     expect(now()).toBe(true)
     expect(now({ hidden: true })).toBe(false)
     expect(now({ params: { a: 1 } })).toBe(false)
@@ -87,5 +109,17 @@ describe('从回测启动带走的凭据', () => {
     expect(now({}, SYMBOL, { ...settings, timeframe: 'H1' })).toBe(false)
     const other = { spans: { [slot]: { ...span, from: 60_000 } } }
     expect(now({}, SYMBOL, { ...settings, [BACKTEST_SETTING]: JSON.stringify(other) })).toBe(false)
+    // 本金、手续费写在脚本里；用户改的成本、离场规则、换了数据源也都会改变撮合结果。
+    expect(now({ script: 'plot(open)' })).toBe(false)
+    for (const costs of [{ commission: 0.1 }, { slippage: 2 }, { funding: false }]) {
+      const setup = { spans: { [slot]: span }, costs: { [SYMBOL]: costs } }
+      expect(now({}, SYMBOL, { ...settings, [BACKTEST_SETTING]: JSON.stringify(setup) }), JSON.stringify(costs)).toBe(
+        false,
+      )
+    }
+    for (const rule of ['stopLossPercent', 'takeProfitPercent', 'maxHoldDays'])
+      expect(now({}, SYMBOL, settings, { exits: { ...NO_EXITS, [rule]: 1 } }), rule).toBe(false)
+    expect(now({}, SYMBOL, settings, { source: 'service:sim' })).toBe(false)
+    expect(now({}, SYMBOL, settings, { source: null })).toBe(false)
   })
 })

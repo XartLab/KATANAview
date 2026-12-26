@@ -18,6 +18,9 @@ import { Gate } from './shell/Gate'
 import { trackLastSeen } from './shell/last-seen'
 import { WorkspaceInUse } from './shell/workspace/WorkspaceInUse'
 import { t } from '@lingui/core/macro'
+import { openSourceIds } from './connections/connect/connection'
+import { sourceFor } from './connections/sources/sources'
+import { exitOptions } from './panels/backtest/exit-model'
 import { PanelHostContext, type PanelHost } from './panels/kit/host'
 import { stillReported } from './panels/kit/order/current-report'
 import { requestReport } from './panels/kit/order/report-request'
@@ -107,15 +110,20 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
         const index = pane.widgets.findIndex((widget) => widget.id === report.chartId)
         // 图和回测面板叠在同一格时切到一个就盖住另一个，图不在前台算不出报告。
         const covered = pane.widgets.some((widget) => widget.kind === 'backtest')
-        if (covered || !stillReported(report, pane.widgets[index])) return gone
+        const backtest = layout.panes.flatMap((item) => item.widgets).find((widget) => widget.kind === 'backtest')
+        const env = {
+          exits: exitOptions(backtest?.config.settings ?? {}),
+          source:
+            sourceFor(report.symbol, openSourceIds(controller.store.state.prefs.connections), report.chartId)?.id ??
+            null,
+        }
+        if (covered || !stillReported(report, pane.widgets[index], env)) return gone
         const show = () => {
           // 那个工作区开在别的窗口时，页面已经说明，不去动它的布局。
           if (!controller.locks.held().has(workspaceId)) return
           controller.selectWidgetTab(workspaceId, pane.id, index)
           if (layout.maximizedPaneId) controller.maximizePane(workspaceId, layout.maximizedPaneId)
-          const shown = layout.panes.some((item) => item.widgets.some((widget) => widget.kind === 'backtest'))
-            ? controller.showPanel('backtest')
-            : controller.placePanel(report.chartId, 'backtest')
+          const shown = backtest ? controller.showPanel('backtest') : controller.placePanel(report.chartId, 'backtest')
           if (shown.ok) requestReport(workspaceId, `${report.chartId}:${report.layerId}`)
         }
         void router.navigate({ to: '/w/$workspaceId', params: { workspaceId } }).then(show, () => undefined)

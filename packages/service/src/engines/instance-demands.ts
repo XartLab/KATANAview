@@ -35,6 +35,8 @@ const rowSchema = z.object({
   /** 人确认过、还没看到引擎照做的放宽：引擎报出这个数才算，在那之前按原来的要求。 */
   proposed: z.object({ maxNotional: amount.optional(), maxPositionNotional: amount.optional() }),
   launch,
+  /** 看到过它停掉。停了的实例只能删，同编号再跑起来就是重建的。 */
+  ended: z.boolean().optional().catch(undefined),
 })
 
 export type LimitDemand = z.output<typeof demandSchema>

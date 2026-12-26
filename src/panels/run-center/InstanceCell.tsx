@@ -66,7 +66,7 @@ export function InstanceCell({
     case 'line':
       return <GapCell item={item} />
     case 'launch':
-      return <LaunchBacktest launch={budget?.launch} schema={row.schema} />
+      return <LaunchBacktest launch={budget?.launch} params={row.instance.params} schema={row.schema} />
     case 'actions':
       return <ActionsCell row={row} budget={budget} {...actions} />
   }
