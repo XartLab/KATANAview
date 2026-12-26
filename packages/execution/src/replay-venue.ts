@@ -36,6 +36,7 @@ import {
   type AccountVenueConfig,
   type RawBar,
   type RawPrint,
+  type ReplayFeedState,
   type ReplayFidelity,
   type PaperRules,
   type ReplayPort,
@@ -157,10 +158,12 @@ export function createReplayVenue({
 }: ReplayVenueDeps): Venue & {
   /** 现在这一段回放对应的账户绑定串；没在回放是 null。 */
   bindRef: () => string | null
+  /** 撮合这个账户的这个品种用的行情现在怎么样；null 是跟得上（或没在收）。 */
+  feed: (account: Account, instrument: string) => ReplayFeedState
 } {
   const slots = new Map<string, Slot>()
   const configs = new Map<string, AccountVenueConfig>()
-  const tapes = new Map<string, { stop: () => void; last: Dec | null }>()
+  const tapes = new Map<string, { stop: () => void; last: Dec | null; feed: ReplayFeedState }>()
   const listeners = new Set<(update: VenueUpdate) => void>()
   /** 每一段回放里场所最后见到的逐笔的时刻（暂停会话时记到账户上）。 */
   const lastSeen = new Map<number, number>()
@@ -673,6 +676,7 @@ export function createReplayVenue({
     for (const raw of raws) {
       const bar = toBar(raw)
       tape.last = bar.close
+      if (raw.reference) continue
       lastSeen.set(session, bar.end - 1)
       const rounds: Round[] = []
       const since = fills.length
@@ -713,12 +717,16 @@ export function createReplayVenue({
   function ensureTape(session: number, instrument: string, fidelity: ReplayFidelity) {
     const key = tapeKey(session, instrument, fidelity)
     if (tapes.has(key)) return
-    const entry = { stop: () => {}, last: null as Dec | null }
+    const entry = { stop: () => {}, last: null as Dec | null, feed: null as ReplayFeedState }
     tapes.set(key, entry)
+    const onState = (state: ReplayFeedState) => {
+      entry.feed = state
+      emit({ fills: [], orders: [] })
+    }
     entry.stop =
       fidelity === 'bar'
-        ? port.bars(session, instrument, (raws) => onBars(session, instrument, raws))
-        : port.tape(session, instrument, (raws) => onPrints(session, instrument, raws))
+        ? port.bars(session, instrument, (raws) => onBars(session, instrument, raws), onState)
+        : port.tape(session, instrument, (raws) => onPrints(session, instrument, raws), onState)
   }
 
   /**
@@ -735,6 +743,9 @@ export function createReplayVenue({
     }
   }
   const stopWatching = port.subscribe(onReplayChanged)
+
+  const feedOf = (session: number, instrument: string, accountId: string): ReplayFeedState =>
+    tapes.get(tapeKey(session, instrument, fidelityOf(accountId)))?.feed ?? null
 
   const common = paper
     ? {
@@ -884,6 +895,27 @@ export function createReplayVenue({
           ok: false,
           code: 'unknown',
           message: /*i18n*/ { id: 'execution.venue.unknownInstrument', message: '场所不认得这个品种' },
+        }
+      // 没有成交数据的地方收了也是一直挂着：当场拒，说清怎么办（模拟盘行情断不断由它自己的规则管）。
+      const feed = paper ? null : feedOf(session, order.instrument, order.accountId)
+      if (feed?.state === 'none')
+        return {
+          ok: false,
+          code: 'venue',
+          message: /*i18n*/ {
+            id: 'execution.venue.noReplayData',
+            message: '这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段',
+          },
+        }
+      if (feed?.state === 'failed')
+        return {
+          ok: false,
+          code: 'venue',
+          message: /*i18n*/ {
+            id: 'execution.venue.replayDataFailed',
+            message: '这段的成交数据取不到，单不会成交：{detail}。检查网络后再下，取到了会自动恢复',
+            values: { detail: feed.detail },
+          },
         }
       seq += 1
       const row = paper && account.paper?.market === 'crypto' ? paper.lookup.order(order.id) : undefined
@@ -1091,6 +1123,10 @@ export function createReplayVenue({
       }
       if (missed.size > 0) emit({ fills: [], orders: [...missed].map((slot) => changeOf(slot)) })
       return { ok: true }
+    },
+    feed(account, instrument) {
+      const session = sessionOf(account)
+      return session === null ? null : feedOf(session, instrument, account.id)
     },
     lastTime(account) {
       const session = sessionOf(account)

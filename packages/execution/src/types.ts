@@ -111,12 +111,14 @@ export type RawPrint = {
   ask?: number
   /** 这笔成交时的标记价（数据源有才给）；止盈止损选标记价触发时用，没有就按最新价。 */
   mark?: number
-  /** 只当最新价看，不撮合：不是当天的、停牌的报价。 */
+  /** 只当最新价看，不撮合：不是当天的、停牌的报价；回放里是订阅那一刻图上看到的价。 */
   reference?: true
 }
 
 /** 回放到的一根已收盘的最细 K 线（按 K 线估算时撮合用，#394）：time 开盘时刻，end 收盘时刻（不含）。 */
 export type RawBar = {
+  /** 只当最新价看，不撮合：订阅那一刻图上看到的价。 */
+  reference?: true
   time: number
   end: number
   open: number
@@ -133,6 +135,11 @@ export type RawBar = {
 export type ReplayFidelity = 'tick' | 'bar'
 
 /**
+ * 撮合用的行情现在怎么样（null 是跟得上）：none 回放时刻这里没有成交数据；failed 取不到，detail 是原因；behind 逐笔还在取、落后于回放时刻。
+ */
+export type ReplayFeedState = { state: 'none' | 'behind' } | { state: 'failed'; detail: string } | null
+
+/**
  * 回放场所向外要的东西：现在回放到哪一刻、回放变了通知我、某品种这一段回放能按什么撮合、回放到的逐笔成交或已收盘的 K 线。
  * 不认回放的界面与时钟的实现（#251 会改它们）；应用里的接法在 replay-port.ts。
  */
@@ -144,12 +151,22 @@ export type ReplayPort = {
   /** 第 session 段回放里某品种在回放到的这一刻有没有逐笔：有是 tick，没有（数据源取不到这么早的）是 bar。 */
   fidelity: (session: number, instrument: string) => ReplayFidelity
   /** 第 session 段回放里某品种回放到的逐笔成交：按批推，批内升序，从订阅那一刻起不重不漏。返回取消订阅函数。 */
-  tape: (session: number, instrument: string, onPrints: (prints: RawPrint[]) => void) => () => void
+  tape: (
+    session: number,
+    instrument: string,
+    onPrints: (prints: RawPrint[]) => void,
+    onState?: (state: ReplayFeedState) => void,
+  ) => () => void
   /**
    * 第 session 段回放里某品种回放到的已收盘的最细 K 线（按 K 线估算用）：只推收盘不晚于回放时刻的，按批推，批内升序，
    * 从订阅那一刻起不重不漏。返回取消订阅函数。
    */
-  bars: (session: number, instrument: string, onBars: (bars: RawBar[]) => void) => () => void
+  bars: (
+    session: number,
+    instrument: string,
+    onBars: (bars: RawBar[]) => void,
+    onState?: (state: ReplayFeedState) => void,
+  ) => () => void
 }
 
 // ---- 场所 ----

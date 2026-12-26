@@ -17,6 +17,7 @@ import { RECENT_DAYS, type TradeSettings, type TradeSettingsData } from './trade
 // 与交易所的往来都在 TradeArchivePort 后面（OKX 的在 exchanges/okx/trade-port.ts），这里不认交易所。
 
 const DAY = 86_400_000
+const HOUR = 3_600_000
 /** 收到的成交多久落一次盘：被强行结束时最多丢这么久，重启后按成交号补回来（BTC 永续 5 分钟约 1.6 万笔、160 页，按限频约 18 秒）。 */
 export const FLUSH_MS = 5 * 60_000
 /** 攒到这么多行也落一次：同一帧的上限（trades-store.ts 的 FRAME_ROWS）。 */
@@ -70,6 +71,12 @@ export type TradeArchive = {
   volumeAtPrice(instrument: string, start: number, end: number, group: number): Promise<PriceVolume[] | null>
   /** 时间在 [start, end] 里存着的成交，升序。 */
   trades(instrument: string, start: number, end: number): Promise<Trade[]>
+  /**
+   * 各品种最新一段从哪一刻起一笔不缺（回放撮合认它，#394）：from 往后取整到小时，补的时候不会每一批都变；to 是 null 就是正录着、一直到现在。
+   */
+  kept(): { instrument: string; from: number; to: number | null }[]
+  /** kept 变了就通知；返回取消函数。 */
+  watch(listener: () => void): () => void
   status(): Promise<TradeArchiveStatus>
   set(input: TradeArchiveInput): Promise<TradeArchiveStatus>
   /** 用户清空本地历史：停下写，清（wipe），再从头录起。 */
@@ -591,6 +598,24 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     if (start !== 0) tape.heads.set(wanted.length > 0 ? wanted[0].id - wanted[0].count + 1 : before, limit)
   }
 
+  const kept: TradeArchive['kept'] = () =>
+    [...tapes.values()].flatMap((tape) => {
+      const newest = known(tape).at(-1)
+      if (!tape.ready || !newest) return []
+      const from = Math.ceil(wholeFrom(tape, newest) / HOUR) * HOUR
+      const to = tape.live && port?.linkUp() ? null : newest.to
+      return from <= (to ?? now()) ? [{ instrument: tape.instrument, from, to }] : []
+    })
+  const watchers = new Set<() => void>()
+  let told = '[]'
+  /** 正录着的 to 不算变；断着的时候没有新的一笔，to 也不动。 */
+  const tell = () => {
+    const state = JSON.stringify(kept())
+    if (state === told) return
+    told = state
+    for (const listener of watchers) listener()
+  }
+
   async function loop() {
     let tidied = 0
     while (!closed) {
@@ -600,6 +625,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
         await tidy().catch((error: unknown) => log?.('逐笔删旧的没删成', error))
       }
       await settleDamage().catch((error: unknown) => log?.('逐笔存档的设置写不进去', error))
+      tell()
       const job = wiping ? null : nextJob()
       if (!job) {
         const waits = [...tapes.values()].map((tape) => tape.waitUntil - now()).filter((ms) => ms > 0)
@@ -829,6 +855,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
         // 断过之后要等新的一笔到了才算又接上；缺口由成交号自己露出来。
         if (!up) {
           for (const tape of tapes.values()) tape.live = false
+          tell()
           return
         }
         // 失败多半就是因为断着：不等这一次歇完，从头算起。
@@ -905,6 +932,11 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
         }
       })
       return out
+    },
+    kept,
+    watch(listener) {
+      watchers.add(listener)
+      return () => void watchers.delete(listener)
     },
     status,
     async set({ confirm, ...input }) {

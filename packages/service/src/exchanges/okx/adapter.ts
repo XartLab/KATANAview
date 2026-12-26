@@ -129,6 +129,9 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
   const stopAccount = options.account?.watch(() => {
     for (const listener of infoListeners) listener()
   })
+  const stopKept = options.trades?.watch(() => {
+    for (const listener of infoListeners) listener()
+  })
   const stopLink = stream.onLink((state) => {
     const changed = linkState !== state
     const reconnected = linkState === 'down' && state === 'up'
@@ -203,7 +206,8 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       firstTime: FIRST_TIME,
       state: 'ready',
       capabilities: complete,
-      replayHistory: REPLAY_HISTORY,
+      // 现取逐笔赶不上回放：回放交易只在本机存着逐笔的那一段按逐笔撮合，别处按 K 线估算。没有存档就一段也没有。
+      replayHistory: REPLAY_HISTORY.map((item) => ({ ...item, stored: options.trades?.kept() ?? [] })),
       datasets: [
         describeDataset(CRYPTO_FUNDING, {
           refresh: { kind: 'interval', seconds: 10 },
@@ -791,6 +795,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
     close() {
       uta?.close()
       stopLink()
+      stopKept?.()
       stopAccount?.()
       options.account?.close()
       stream.close()

@@ -50,7 +50,7 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
   const first = source?.firstTime ?? null
   const coverage =
     source && symbol
-      ? replayCoverage(source.firstTime, source.replayHistory, knownInstrument(symbol)?.product, openedAt)
+      ? replayCoverage(source.firstTime, source.replayHistory, knownInstrument(symbol)?.product, symbol, openedAt)
       : null
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
@@ -117,7 +117,7 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
           <Button size="sm" disabled={first === null} onClick={() => first !== null && fill(first)}>
             <Trans>选第一个可用日</Trans>
           </Button>
-          {coverage?.tradesFrom != null && (
+          {coverage?.tradesFrom != null && coverage.tradesFrom !== Infinity && (
             <Button size="sm" onClick={() => fill(Math.ceil(coverage.tradesFrom! / 60_000) * 60_000)}>
               <Trans>选最早有逐笔的时刻</Trans>
             </Button>
@@ -130,7 +130,7 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
         )}
         {estimate && (
           <p className="kc-goto-help" role="note">
-            <EstimateBadge /> <Trans>这个起点没有逐笔：回放交易会按 {coverage!.finest} K 线估算。</Trans>
+            <EstimateBadge /> <Trans>这个起点没有能用来撮合的逐笔：回放交易会按 {coverage!.finest} K 线估算。</Trans>
           </p>
         )}
         <p className="kc-goto-help" data-testid="replay-zone">

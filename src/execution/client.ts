@@ -114,6 +114,8 @@ export type ExecutionState = {
   /** 现在这一段回放对应的回放账户号（没结束的）与暂停着可以继续的。 */
   replayAccount: string | null
   paused: string[]
+  /** 回放账户撮合用的行情现在怎么样（跟得上是 null）。 */
+  replayFeed: TradingState['replay']['feed']
   /** 风控设置读不读得出来；storage 是整个交易库的状态（别的进程占着、库损坏……），原因写在 reasons。 */
   riskStatus: 'ok' | 'unreadable'
   storage: TradingState['storage']
@@ -137,6 +139,7 @@ const initial = (): ExecutionState => ({
   ended: null,
   replayAccount: null,
   paused: [],
+  replayFeed: null,
   riskStatus: 'ok',
   storage: { state: 'ok', reasons: [] },
   unverified: [],
@@ -334,6 +337,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       ended: state.ended,
       replayAccount: state.replay.account,
       paused: state.replay.paused,
+      replayFeed: state.replay.feed,
       riskStatus: state.risk,
       storage: state.storage,
       unverified: state.unverified,

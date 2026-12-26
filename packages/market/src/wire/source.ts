@@ -19,6 +19,12 @@ import type { DatasetTable } from './dataset.ts'
 /** 服务这一侧的连接状态回调：说明文字是消息描述符（发到界面再翻），或数据源给的原话（字符串，不翻）；图表包的 FeedStatusListener 给界面一侧用，文字已经是翻好的字符串。 */
 export type ServedStatusListener = (live: boolean, message?: Text) => void
 
+/**
+ * 撮合用的订阅（回放，history-replay.ts）：一根、一笔都不许跳，回放走得多快都从订阅那一刻起补齐（界面用的订阅跳远了只推最近一段）。
+ * 状态回调随之多一种：live 为真又带说明，是连着、但这一刻有话要说——逐笔是还在取、落后于回放时刻，K 线是回放时刻这里没有 K 线。
+ */
+export type Every = { every?: boolean }
+
 /** 服务里的 Datafeed：形状同图表包的 Datafeed，只是订阅的状态回调带消息描述符。 */
 export type ServedFeed = Pick<
   Datafeed,
@@ -31,13 +37,13 @@ export type ServedFeed = Pick<
   | 'getTradeBars'
 > & {
   subscribeBars(
-    request: BarsSubscription,
+    request: BarsSubscription & Every,
     onBar: (bar: Bar) => void,
     onStatus?: ServedStatusListener,
     onResetCacheNeeded?: () => void,
   ): () => void
   subscribeTrades?(
-    request: { symbol: string },
+    request: { symbol: string } & Every,
     onTrades: (trades: Trade[]) => void,
     onStatus?: ServedStatusListener,
   ): () => void

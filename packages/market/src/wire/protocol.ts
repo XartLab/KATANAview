@@ -134,6 +134,14 @@ const replayHistorySchema = z
     finest: z.string().min(1).max(32),
     tradesWindowMs: z.number().positive().nullable(),
     text: textSchema(500),
+    /**
+     * 写了就是：现取逐笔赶不上回放（OKX 每页 100 笔，BTC 永续 5 分钟要一百多页、十几秒），只有本机存着的这几段能按逐笔撮合，别处按 K 线估算；
+     * 逐笔面板不受影响，照旧现取。to 是 null：一直录到现在。
+     */
+    stored: z
+      .array(z.object({ instrument: z.string().min(1).max(128), from: z.number(), to: z.number().nullable() }).strict())
+      .max(256)
+      .optional(),
   })
   .strict()
 export type ReplayHistory = z.infer<typeof replayHistorySchema>
@@ -185,16 +193,21 @@ export const servesBars = (info: SourceInfo): boolean => {
 
 /**
  * 这类产品回放到 at 这一刻（墙钟 wall）还有没有逐笔：没有就只能按 K 线估算，给出估算用的最细周期与原因；有是 null。
- * 逐笔能取的区间是 [wall − tradesWindowMs, …)，随墙钟往前走。
+ * 逐笔能取的区间是 [wall − tradesWindowMs, …)，随墙钟往前走；写了 stored 的，还得在本机存着的那一段里。
  */
 export function replayTradesGap(
   history: readonly ReplayHistory[] | undefined,
   product: string,
+  instrument: string,
   at: number,
   wall: number,
 ): { finest: string; text: Text } | null {
   const entry = history?.find((item) => item.product === product)
-  if (!entry || entry.tradesWindowMs === null || at >= wall - entry.tradesWindowMs) return null
+  if (!entry) return null
+  const kept =
+    !entry.stored ||
+    entry.stored.some((item) => item.instrument === instrument && at >= item.from && at <= (item.to ?? wall))
+  if (kept && (entry.tradesWindowMs === null || at >= wall - entry.tradesWindowMs)) return null
   return { finest: entry.finest, text: entry.text }
 }
 

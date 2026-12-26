@@ -12,7 +12,7 @@ import { createChannelServer } from '@katanaview/market/wire/serve'
 import { createMemoryTransport, type MemoryTransport } from '@katanaview/market/wire/memory-link'
 import { createReplayRegistry, type ReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
 import { type ServedSource } from '@katanaview/market/wire/source'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { parseSymbolRef, setRuntimeVenues } from '@katanaview/market/catalog'
 import { playReplay, setReplay, startReplay } from './replay'
 import { createServiceSources, clockParams, SERVICE_PREFIX } from './service-sources'
@@ -346,6 +346,27 @@ describe('回放同步', () => {
     setReplay(null)
     await r.transport.flush()
     expect(r.replays.clockFor(3)).toBeNull()
+  })
+
+  it('刷新、关掉页面时告诉服务丢掉这一段：不然回放账户的单子挂在一个停住的时钟上', async () => {
+    const page = new EventTarget()
+    vi.stubGlobal('addEventListener', page.addEventListener.bind(page))
+    try {
+      const r = rig([info()])
+      createServiceSources({ link: r.transport.link })
+      setReplay(replayOf())
+      await r.transport.flush()
+      expect(r.replays.clockFor(3)).not.toBeNull()
+      page.dispatchEvent(new Event('pagehide'))
+      await r.transport.flush()
+      expect(r.replays.clockFor(3)).toBeNull()
+      // 从前进后退缓存里回来：回放还在，服务那头也补上。
+      page.dispatchEvent(new Event('pageshow'))
+      await r.transport.flush()
+      expect(r.replays.clockFor(3)).not.toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('断线重连后把当前的回放再同步一遍（服务重启后它那头是空的）', async () => {

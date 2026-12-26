@@ -238,6 +238,14 @@ export function createServiceSources(
     })
   }
   subscribeReplay(syncReplay)
+  // 刷新、关掉页面：这一段回放再也不会往前走，告诉服务结束它，回放账户就按「退出了回放」暂停着等继续；不说的话单子会挂在一个停住的时钟上。
+  globalThis.addEventListener?.('pagehide', () => {
+    if (!sent) return
+    endReplay(link, sent.session).catch(() => {})
+    sent = null
+  })
+  // 从浏览器的前进后退缓存里回来：回放还在，再同步一遍。
+  globalThis.addEventListener?.('pageshow', syncReplay)
   link.onState((state) => {
     if (state === 'up') {
       sent = null

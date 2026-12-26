@@ -23,7 +23,8 @@ export function appFidelity(instrument: string): 'tick' | 'bar' | null {
   if (!replay) return null
   const history = historyOf(replay.session, instrument)
   if (!history) return 'tick'
-  return replayTradesGap([history], history.product, Math.floor(replayTime(replay, Date.now())), Date.now())
+  const now = Date.now()
+  return replayTradesGap([history], history.product, instrument, Math.floor(replayTime(replay, now)), now)
     ? 'bar'
     : 'tick'
 }

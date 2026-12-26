@@ -540,7 +540,7 @@ export function createTrading(options: TradingOptions): Trading {
         locked: { locked: true, at: null, by: null },
         pending: [],
         ended: null,
-        replay: { account: null, paused: [] },
+        replay: { account: null, paused: [], feed: null },
         risk: 'ok',
         unverified: [],
         stalled: [],
@@ -557,6 +557,7 @@ export function createTrading(options: TradingOptions): Trading {
       replay: {
         account: built.replayAccount()?.id ?? null,
         paused: built.pausedReplayAccounts().map((item) => item.id),
+        feed: built.replayFeed(),
       },
       risk: built.risk.status(),
       unverified,
@@ -1096,7 +1097,11 @@ export function createTrading(options: TradingOptions): Trading {
       if (items.length > 0) call.data(items)
     }
     push()
-    const stopPrices = watchPrices(createReplayPort(scope, options.replayVenues), instruments, push)
+    const stopPrices = watchPrices(
+      createReplayPort(scope, options.replayVenues, (instrument) => specs.get(instrument) ?? null),
+      instruments,
+      push,
+    )
     listeners.add(push)
     return () => {
       stopPrices()

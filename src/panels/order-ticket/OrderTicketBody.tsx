@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { now as clockNow } from '../../connections/clock'
 import { useNow } from '../../ui/use-now'
 import { paperMarketFor, ticketLot, ticketReadOnly } from './paper-instrument'
@@ -79,7 +79,8 @@ import {
   type QtyUnit,
 } from '../kit/order/order-ticket-qty'
 import '../../styles/replay-trading.css'
-import { EstimateBadge } from '../kit/EstimateBadge'
+import { currentReplay, subscribeReplay, type Replay } from '../../connections/sources/replay'
+import { FillBasisBadge, ReplayFeedNote } from '../kit/EstimateBadge'
 import { ConfirmOrder } from '../kit/order/ConfirmOrder'
 import { needsConfirm } from '../kit/order/confirm-rule'
 import { Checkbox } from '../../ui/Checkbox'
@@ -433,7 +434,8 @@ function OrderTicketForm({
   const [reduceChecked, setReduceChecked] = useState(false)
   const confirmAbove = useSelector(host.store, (state) => state.prefs.confirmAbove)
   const nativeBracketAttach = useSelector(host.store, (state) => state.prefs.nativeBracketAttach)
-  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
+  const [message, setMessage] = useState<{ text: string; bad: boolean; paused?: Replay | null } | null>(null)
+  const replayNow = useSyncExternalStore(subscribeReplay, currentReplay)
   // 确认框里写的就是要发的那一张：点下单那一刻把请求定住（对手价模式的价跟着盘口走，不能确认时再重算）
   const [confirming, setConfirming] = useState<{ side: Side; request: OrderRequest; lines: string[] } | null>(null)
   const [levering, setLevering] = useState(false)
@@ -852,9 +854,15 @@ function OrderTicketForm({
       const result = await host.execution.place(request)
       if (result.ok && given && !closing) rememberQty(instrument, legs[side].qty)
       if (result.ok) setPlacedDraft(draftKey)
+      // 回放暂停着没有新成交，单子等着是正常的：说清要等什么，回放一动就不再说（TradingView 的回放交易暂停时干脆不让下单）
+      const replay = account?.source === 'replay' ? currentReplay() : null
       setMessage(
         result.ok
-          ? { text: t`已提交：${sideName(side)} ${describeRequest(request)}`, bad: false }
+          ? {
+              text: t`已提交：${sideName(side)} ${describeRequest(request)}`,
+              bad: false,
+              paused: replay?.playing === false ? replay : null,
+            }
           : { text: result.message, bad: true },
       )
     } finally {
@@ -972,10 +980,10 @@ function OrderTicketForm({
           </span>
           <span className="kc-ot-account">
             {account.name}
-            {account.replay?.fidelity === 'bar' && (
+            {account.replay && (
               <>
                 {' '}
-                <EstimateBadge />
+                <FillBasisBadge estimated={account.replay.fidelity === 'bar'} />
               </>
             )}
           </span>
@@ -995,6 +1003,7 @@ function OrderTicketForm({
           </span>
         )}
       </header>
+      {account.replay && !message?.bad && <ReplayFeedNote />}
       {edit && (
         <OrderEditCard
           edit={edit}
@@ -1226,7 +1235,12 @@ function OrderTicketForm({
           )}
           {message && (
             <div className="kc-ot-feedback">
-              <FormMessage text={message.text} bad={message.bad} />
+              <FormMessage
+                text={
+                  message.paused && message.paused === replayNow ? t`${message.text}。回放往前走才会成交` : message.text
+                }
+                bad={message.bad}
+              />
               {!message.bad && <Button size="sm" onClick={showOrders}>{t`查看委托`}</Button>}
             </div>
           )}

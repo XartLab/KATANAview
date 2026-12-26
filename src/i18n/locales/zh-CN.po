@@ -10749,6 +10749,11 @@ msgstr "回放已经结束"
 msgid "execution.ended.replayEarlier"
 msgstr "回放时刻比这个账户记到的最后一刻早（{time}），接不上"
 
+#. js-lingui-explicit-id
+#: packages/market/src/history-replay.ts
+msgid "market.replay.noBars"
+msgstr "回放时刻这里没有 K 线"
+
 #: src/workspace/store.ts
 msgid "回放模板满了（最多 {limit, plural, other {# 个}}），先删几个"
 msgstr "回放模板满了（最多 {limit, plural, other {# 个}}），先删几个"
@@ -18238,6 +18243,11 @@ msgstr "正在取财务报表…"
 msgid "正在取这一天的票…"
 msgstr "正在取这一天的票…"
 
+#. js-lingui-explicit-id
+#: packages/market/src/history-replay.ts
+msgid "market.replay.catchingUp"
+msgstr "正在取逐笔，还没跟上回放时刻"
+
 #: src/connections/service/engine-process.ts
 msgid "正在启动网关"
 msgstr "正在启动网关"
@@ -25479,6 +25489,16 @@ msgstr "这段时间没有要提醒的公告"
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "这段时间里还没有存下任何一天"
 msgstr "这段时间里还没有存下任何一天"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.noReplayData"
+msgstr "这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.replayDataFailed"
+msgstr "这段的成交数据取不到，单不会成交：{detail}。检查网络后再下，取到了会自动恢复"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "这种语言里没有这条文案（{selected}）。"

@@ -13,7 +13,7 @@ import { clockText, stepLabel } from './replay'
 export type ReplayCoverage = {
   /** 最早有数据的时刻。 */
   first: number
-  /** 逐笔从哪一刻起有；null 是全程都有。 */
+  /** 能撮合的逐笔从哪一刻起有；null 是全程都有，Infinity 是这个品种一段也没存。 */
   tradesFrom: number | null
   /** 没有逐笔时按哪个周期的 K 线估算（如「1 分钟」）。 */
   finest: string | null
@@ -24,14 +24,17 @@ export function replayCoverage(
   first: number,
   history: readonly ReplayHistory[] | undefined,
   product: string | undefined,
+  instrument: string,
   wall: number,
 ): ReplayCoverage {
   const entry = product ? history?.find((item) => item.product === product) : undefined
-  if (!entry || entry.tradesWindowMs === null) return { first, tradesFrom: null, finest: null }
+  if (!entry || (entry.tradesWindowMs === null && !entry.stored)) return { first, tradesFrom: null, finest: null }
+  const window = entry.tradesWindowMs === null ? first : wall - entry.tradesWindowMs
+  const stored = entry.stored ? (entry.stored.find((item) => item.instrument === instrument)?.from ?? Infinity) : first
   const ms = frameMs(entry.finest)
   return {
     first,
-    tradesFrom: Math.max(first, wall - entry.tradesWindowMs),
+    tradesFrom: Math.max(first, window, stored),
     finest: ms === null ? entry.finest : stepLabel(ms),
   }
 }
@@ -44,7 +47,9 @@ export const estimatedFrom = (coverage: ReplayCoverage, start: number): boolean 
 export function coverageText(coverage: ReplayCoverage, zone: DisplayZone): string {
   const first = clockText(coverage.first, zone)
   if (coverage.tradesFrom === null) return t`数据从 ${first} 起。全程有逐笔，回放交易按逐笔撮合。`
-  const trades = clockText(coverage.tradesFrom, zone)
   const finest = coverage.finest ?? ''
-  return t`数据从 ${first} 起。逐笔从 ${trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 ${finest} K 线估算。`
+  if (coverage.tradesFrom === Infinity)
+    return t`数据从 ${first} 起。本机还没存下这个品种的逐笔，回放交易按 ${finest} K 线估算；想按逐笔撮合，在「设置 › 回放 › 逐笔成交存档」里看补到哪了，没有它就加上。`
+  const trades = clockText(coverage.tradesFrom, zone)
+  return t`数据从 ${first} 起。能撮合的逐笔从 ${trades} 起；更早的起点图照常回放，回放交易按 ${finest} K 线估算。`
 }

@@ -36,6 +36,11 @@ msgstr "{0} 跳"
 msgid "{0}：{1} {2} · {3} {4}"
 msgstr "{0}：{1} {2} · {3} {4}"
 
+#. placeholder {0}: message.text
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "{0}。回放往前走才会成交"
+msgstr "{0}。回放往前走才会成交"
+
 #: src/panels/order-ticket/ExitFields.tsx
 msgid "{label} · 跳数"
 msgstr "{label} · 跳数"

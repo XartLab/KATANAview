@@ -183,7 +183,9 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
             <Bookmark />
           </IconButton>
           {estimate && (
-            <EstimateBadge prefix={account ? undefined : t`这一刻没有逐笔：现在开回放交易会按 K 线估算。`} />
+            <EstimateBadge
+              prefix={account ? undefined : t`这一刻没有能用来撮合的逐笔：现在开回放交易会按 K 线估算。`}
+            />
           )}
         </>
       )}

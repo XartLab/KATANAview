@@ -10749,6 +10749,11 @@ msgstr "The replay has ended"
 msgid "execution.ended.replayEarlier"
 msgstr "The replay time is earlier than the last moment recorded for this account ({time}), so it cannot be continued"
 
+#. js-lingui-explicit-id
+#: packages/market/src/history-replay.ts
+msgid "market.replay.noBars"
+msgstr "There are no bars at the replay time"
+
 #: src/workspace/store.ts
 msgid "回放模板满了（最多 {limit, plural, other {# 个}}），先删几个"
 msgstr "Replay templates are full (at most {limit, plural, one {# template} other {# templates}}); delete some first"
@@ -18238,6 +18243,11 @@ msgstr "Loading financial statements…"
 msgid "正在取这一天的票…"
 msgstr "Loading stocks for this day…"
 
+#. js-lingui-explicit-id
+#: packages/market/src/history-replay.ts
+msgid "market.replay.catchingUp"
+msgstr "Loading trades, not yet caught up with the replay time"
+
 #: src/connections/service/engine-process.ts
 msgid "正在启动网关"
 msgstr "Starting the gateway"
@@ -25479,6 +25489,16 @@ msgstr "No announcements to flag in this period"
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "这段时间里还没有存下任何一天"
 msgstr "No day in this range has been archived yet"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.noReplayData"
+msgstr "There is no trade data here, so the order would not fill. Play forward to where there are bars, or click \"Choose start again\" on the replay bar"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.replayDataFailed"
+msgstr "The trade data here could not be loaded, so the order would not fill: {detail}. Check your network and try again; it recovers on its own once the data loads"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "这种语言里没有这条文案（{selected}）。"

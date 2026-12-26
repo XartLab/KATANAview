@@ -5029,6 +5029,11 @@ export function createGateway(deps: GatewayDeps) {
     setMarginMode,
     /** 现在这一段回放对应的回放账户（没结束的）。 */
     replayAccount,
+    /** 现在这个回放账户撮合用的行情怎么样；null 是跟得上，或没有回放账户。 */
+    replayFeed: () => {
+      const account = replayAccount()
+      return account?.replay ? venue.feed(account, account.replay.instrument) : null
+    },
     /** 现在这一段回放里这个品种开回放账户会按什么撮合（#394）：有逐笔是 tick，没有是 bar（按 K 线估算）；没在回放是 null。 */
     replayFidelity: (instrument: string): ReplayFidelity | null => {
       const current = deps.replay.current()

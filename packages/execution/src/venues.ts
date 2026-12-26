@@ -9,6 +9,7 @@ export type {
   PaperRules,
   RawBar,
   RawPrint,
+  ReplayFeedState,
   ReplayFidelity,
   ReplayPort,
   Tif,

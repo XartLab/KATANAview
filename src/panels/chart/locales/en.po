@@ -7648,8 +7648,12 @@ msgid "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
 msgstr "Data starts at {first}. Trades are available throughout, so replay trading fills against real trades."
 
 #: src/panels/chart/replay/replay-coverage.ts
-msgid "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
-msgstr "Data starts at {first}. Trades start at {trades}; earlier starts only have bars: the chart replays as usual and replay trading estimates fills from {finest} bars."
+msgid "数据从 {first} 起。本机还没存下这个品种的逐笔，回放交易按 {finest} K 线估算；想按逐笔撮合，在「设置 › 回放 › 逐笔成交存档」里看补到哪了，没有它就加上。"
+msgstr "Data starts at {first}. This symbol’s trades are not stored on this computer yet, so replay trading estimates fills from {finest} bars. To fill from trades, see how far they have been filled in under \"Settings › Replay › Trade archive\", or add the symbol there."
+
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "数据从 {first} 起。能撮合的逐笔从 {trades} 起；更早的起点图照常回放，回放交易按 {finest} K 线估算。"
+msgstr "Data starts at {first}. Trades that orders can fill against start at {trades}. Earlier starts still replay the chart, and replay trading estimates fills from {finest} bars."
 
 #: src/panels/chart/symbol-info.ts
 msgid "数据源"
@@ -12333,8 +12337,8 @@ msgid "还画不了"
 msgstr "Cannot be drawn yet"
 
 #: src/panels/chart/replay/ReplayBar.tsx
-msgid "这一刻没有逐笔：现在开回放交易会按 K 线估算。"
-msgstr "There are no ticks at this moment: replay trading started now will be estimated from candles."
+msgid "这一刻没有能用来撮合的逐笔：现在开回放交易会按 K 线估算。"
+msgstr "There are no trades to fill against at this moment: replay trading started now estimates fills from bars."
 
 #: src/panels/chart/news/NewsRail.tsx
 msgid "这一天没有新闻"
@@ -12370,8 +12374,8 @@ msgstr "This instrument's symbol, exchange, min tick, sessions and data source."
 
 #. placeholder {0}: coverage!.finest
 #: src/panels/chart/replay/ReplayDateDialog.tsx
-msgid "这个起点没有逐笔：回放交易会按 {0} K 线估算。"
-msgstr "There are no ticks at this start: replay trading will be estimated from {0} candles."
+msgid "这个起点没有能用来撮合的逐笔：回放交易会按 {0} K 线估算。"
+msgstr "There are no trades to fill against at this start: replay trading estimates fills from {0} bars."
 
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "这张图上的数据源、指标和绘图。"

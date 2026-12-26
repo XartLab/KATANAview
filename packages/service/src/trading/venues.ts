@@ -7,9 +7,11 @@
 // - 账户行情的价格总线：account.quote.watch 订阅的品种，回放到的逐笔一来就通知。
 
 import { D, type InstrumentInput } from '@katanaview/ledger'
-import type { RawPrint, ReplayFidelity, ReplayPort } from '@katanaview/execution/venues'
+import type { RawPrint, ReplayFeedState, ReplayFidelity, ReplayPort } from '@katanaview/execution/venues'
+import { frameMs } from '@katanaview/market/frames'
 import { closedBars } from '@katanaview/market/history-replay'
 import { replayTradesGap, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { textOf, type Text } from '@katanaview/market/wire/message'
 import { type ReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
 import { type ServedSource } from '@katanaview/market/wire/source'
 
@@ -87,6 +89,29 @@ export function createReplayPort(
     const info = scope.sources.list().find((item) => item.id === sourceOf(scope, allowed, instrument))
     return product ? info?.replayHistory?.find((item) => item.product === product) : undefined
   }
+  /** 订阅那一刻图上看到的价：第一笔（第一根）到之前先当最新价，不撮合（照 TradingView 的回放交易，按看到的价下单）。 */
+  const seed = (
+    session: number,
+    instrument: string,
+    give: (seen: { time: number; price: number; volume: number }) => void,
+  ) => {
+    const finest = historyOf(instrument)?.finest
+    const feed = feedOf(session, instrument)
+    const at = scope.replays.clockFor(session)?.now()
+    if (!finest || !feed || at === undefined) return () => {}
+    const abort = new AbortController()
+    // 只看这一根和前两根：更早的价不是「现在」的价。
+    const start = at - 2 * (frameMs(finest) ?? 0)
+    feed.getBars({ symbol: instrument, interval: finest, start, end: at, limit: 3, signal: abort.signal }).then(
+      (bars) => {
+        const last = bars.at(-1)
+        if (last && !abort.signal.aborted) give({ time: last.time, price: last.close, volume: last.volume })
+      },
+      // 取不到就没有参考价；为什么取不到，下面的订阅会报。
+      () => {},
+    )
+    return () => abort.abort()
+  }
   return {
     current: () => scope.replays.current(),
     subscribe: (listener) => scope.replays.subscribe(listener),
@@ -94,19 +119,54 @@ export function createReplayPort(
       const at = scope.replays.clockFor(session)?.now()
       const history = historyOf(instrument)
       if (at === undefined || !history) return 'tick'
-      return replayTradesGap([history], history.product, at, scope.clock.now()) ? 'bar' : 'tick'
+      return replayTradesGap([history], history.product, instrument, at, scope.clock.now()) ? 'bar' : 'tick'
     },
-    tape: (session, instrument, onPrints) =>
-      feedOf(session, instrument)?.subscribeTrades?.({ symbol: instrument }, (trades) => onPrints(trades.map(toRaw))) ??
-      (() => {}),
-    bars: (session, instrument, onBars) => {
+    tape: (session, instrument, onPrints, onState) => {
+      let started = false
+      const stopSeed = seed(session, instrument, ({ time, price }) => {
+        if (!started) onPrints([{ id: 'seen', time, price, amount: 0, side: 'unknown', reference: true }])
+      })
+      const stop = feedOf(session, instrument)?.subscribeTrades?.(
+        { symbol: instrument, every: true },
+        (trades) => {
+          started = true
+          onPrints(trades.map(toRaw))
+        },
+        (live, message) => onState?.(live ? (message === undefined ? null : { state: 'behind' }) : failed(message)),
+      )
+      return () => {
+        stopSeed()
+        stop?.()
+      }
+    },
+    bars: (session, instrument, onBars, onState) => {
       const finest = historyOf(instrument)?.finest
       const feed = feedOf(session, instrument)
       if (!finest || !feed) return () => {}
-      return feed.subscribeBars({ symbol: instrument, interval: finest }, closedBars(finest, onBars))
+      let started = false
+      const stopSeed = seed(session, instrument, ({ time, price, volume }) => {
+        const flat = { open: price, high: price, low: price, close: price, volume }
+        if (!started) onBars([{ time, end: time, ...flat, reference: true }])
+      })
+      const closed = closedBars(finest, (bars) => {
+        started = true
+        onBars(bars)
+      })
+      const stop = feed.subscribeBars({ symbol: instrument, interval: finest, every: true }, closed, (live, message) =>
+        onState?.(live ? (message === undefined ? null : { state: 'none' }) : failed(message)),
+      )
+      return () => {
+        stopSeed()
+        stop()
+      }
     },
   }
 }
+
+const failed = (message: Text | undefined): ReplayFeedState => ({
+  state: 'failed',
+  detail: message === undefined ? '' : textOf(message),
+})
 
 const decimal = (value: number) => new D(value).toFixed()
 
@@ -146,7 +206,7 @@ export async function loadSpecs(
 }
 
 /**
- * 价格总线：盯着一组品种，回放到的逐笔一来（或者回放换了一段）就通知一次。通知发在微任务里：
+ * 价格总线：盯着一组品种，回放到的逐笔（按 K 线估算的那一段是 K 线）一来（或者回放换了一段）就通知一次。通知发在微任务里：
  * 同一拍里别的订阅者（回放场所收逐笔）先跑完，通知的人再去读最新价，读到的是这一拍之后的。
  */
 export function watchPrices(port: ReplayPort, instruments: readonly string[], onChange: () => void): () => void {
@@ -168,7 +228,10 @@ export function watchPrices(port: ReplayPort, instruments: readonly string[], on
     for (const stop of stops) stop()
     stops = []
     session = now
-    if (now !== null) stops = instruments.map((instrument) => port.tape(now, instrument, poke))
+    if (now !== null)
+      stops = instruments.map((instrument) =>
+        port.fidelity(now, instrument) === 'bar' ? port.bars(now, instrument, poke) : port.tape(now, instrument, poke),
+      )
     poke()
   }
   const unsubscribe = port.subscribe(attach)
