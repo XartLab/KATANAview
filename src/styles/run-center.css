@@ -268,20 +268,6 @@
 }
 
 /* 实例列表与参数表单（#1478） */
-.kc-run-grid .kc-run-cell {
-  align-items: flex-start;
-  font-family: var(--font-mono);
-}
-.kc-run-instance-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.kc-run-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 .kc-run-params-row {
   background: var(--panel-100);
 }
@@ -345,14 +331,6 @@
 .kc-run-warn {
   color: var(--signal-amber);
 }
-/* 离停手还差多少：每个实例行的第一行，快到线、碰线的换警示色（颜色之外还有文字，不靠颜色分辨）。 */
-.kc-run-gap {
-  color: var(--ink-100);
-  font-weight: 600;
-}
-.kc-run-gap.is-hot {
-  color: var(--signal-amber);
-}
 /* 从回测启动时引擎跟回测的差别（#3198）：一句一条，下面是要勾的确认。 */
 .kc-run-differences p,
 .kc-run-differences ul {
@@ -362,14 +340,6 @@
   padding-left: 16px;
 }
 
-/* 实例的额度（#1479）：列表里一格写摘要、当前回撤、待生效的放宽和「事后守」说明；展开的表单下面是待生效的放宽条。 */
-.kc-run-budget-cell {
-  min-width: 220px;
-  font-size: var(--text-caption-size);
-}
-.kc-run-budget-hint {
-  color: var(--ink-300);
-}
 .kc-run-pending {
   display: flex;
   align-items: center;
@@ -992,12 +962,6 @@ label.kc-run-field {
   grid-column: 2 / -1;
 }
 /* 「启动时的回测」跟同一格的别的行左对齐，长了照常换行。 */
-.kc-run-control .kc-run-launch-link {
-  height: auto;
-  padding-inline: 0;
-  text-align: left;
-  white-space: normal;
-}
 /* 启动时的回测摘要：一行一项，名字占一列。 */
 .kc-run-launch {
   padding: var(--space-3) var(--space-4);

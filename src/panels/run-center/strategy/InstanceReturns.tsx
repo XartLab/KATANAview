@@ -16,7 +16,7 @@ import { instrumentCode } from '../../ledger-tables/ledger-view'
 import { averageText, quantityText } from './activity'
 import { closedReturns } from './closed-returns'
 import { deepestDrawdown, drawdownAt, inRange, returnsCurve, type TimeRange } from './returns-curve'
-import { tripJourney, type JourneyStage } from './trip-journey'
+import { tripJourney, type JourneyPhase } from './trip-journey'
 import type { StrategyView } from './types'
 
 export type InstanceReview = {
@@ -129,7 +129,7 @@ export function InstanceReturns({ view, review }: { view: StrategyView; review: 
               <TripJourneyView
                 trade={picked}
                 locate={locate}
-                stages={tripJourney(picked, view.selected, view.scope.audit, view.scope.costs)}
+                phases={tripJourney(picked, view.selected, view.scope.audit, view.scope.costs)}
               />
             ) : (
               <ClosedTrades view={view} rows={shown} locate={locate} onPick={pick} />
@@ -310,15 +310,15 @@ function CurveFilter({
   )
 }
 
-/** 一笔交易从信号、下单、成交到入账的经过，在同一个面板里；缺的环节写「引擎没记」。 */
+/** 一笔交易的经过：开仓、平仓各一栏，每栏从下单、成交到入账；缺的环节写「引擎没记」。 */
 function TripJourneyView({
   trade,
   locate,
-  stages,
+  phases,
 }: {
   trade: Result
   locate: InstanceReview['locate']
-  stages: JourneyStage[]
+  phases: JourneyPhase[]
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
@@ -348,27 +348,31 @@ function TripJourneyView({
         )}
       </header>
       {error && <p role="alert">{error}</p>}
-      <ol>
-        {stages.map((stage) => (
-          <li key={stage.id} data-stage={stage.id} data-missing={stage.missing || undefined}>
-            <h5>{stage.label}</h5>
-            {stage.missing && stage.lines.length === 0 ? (
-              <p className="kc-run-journey-missing">
-                {t`引擎没记`}
-                {stage.id === 'signal' && <span>{t`引擎只留最近一根 K 线的决定，不存每笔交易当时的信号`}</span>}
-              </p>
-            ) : (
-              stage.lines.map((line, index) => (
-                <p key={index}>
-                  <time>{at(line.time)}</time>
-                  <span>{line.text}</span>
-                  {line.detail && <small>{line.detail}</small>}
-                </p>
-              ))
-            )}
-          </li>
+      <div className="kc-run-journey-phases">
+        {phases.map((phase) => (
+          <section key={phase.id} data-phase={phase.id} aria-label={phase.label}>
+            <h5>{phase.label}</h5>
+            <ol>
+              {phase.stages.map((stage) => (
+                <li key={stage.id} data-stage={stage.id} data-missing={stage.lines.length === 0 || undefined}>
+                  <h6>{stage.label}</h6>
+                  {stage.lines.length === 0 && <p className="kc-run-journey-missing">{t`引擎没记`}</p>}
+                  {stage.lines.map((line, index) => (
+                    <p key={index}>
+                      <time>{at(line.time)}</time>
+                      <span>
+                        {line.text}
+                        {line.detail && <small>{line.detail}</small>}
+                      </span>
+                    </p>
+                  ))}
+                </li>
+              ))}
+            </ol>
+          </section>
         ))}
-      </ol>
+      </div>
+      <p className="kc-run-journey-missing">{t`当时的信号引擎没记：它只留最近一根 K 线的决定，不存每笔交易的`}</p>
     </section>
   )
 }

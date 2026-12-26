@@ -322,7 +322,7 @@ test('backtest-start：回撤线要明确选；实例带着那份回测，点它
   await expect(report.getByTestId('backtest-span')).toContainText('1 小时', { timeout: 60_000 })
   engine.instances.push({ ...engine.instances[0]!, id: 'Trend-manual' })
   await page.goto(running)
-  await expect(center.getByText('启动时的回测：没有回测记录')).toHaveCount(1)
+  await expect(center.getByTitle('启动时的回测：没有回测记录')).toHaveCount(1)
   await origin.click()
   const summary = page.getByRole('dialog', { name: '启动时的回测' })
   await expect(summary).toContainText('BTC-USDT-SWAP.OKX · 1 分钟')

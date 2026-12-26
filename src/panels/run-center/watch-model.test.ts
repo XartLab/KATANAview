@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { symbolRef } from '../kit/engine-symbol'
 import { instanceRows } from './run-center-model'
-import { rejectPoint, stopGapText, watchRows } from './watch-model'
+import { drawdownLines, keepOrder, rejectPoint, stopGapText, usedPct, watchRows } from './watch-model'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -92,16 +92,42 @@ describe('离停手还差多少', () => {
     const snapshot = snap([instance('x', patch)])
     return stopGapText(watchRows(instanceRows(snapshot), snapshot, state ? { x: state } : {}, NOW)[0]!.ruler, 'USDT')
   }
-  it('写还差多少钱、占回撤线多少', () => {
-    expect(gap({}, budget('200', '50'))).toBe('离停手还差 150 USDT，占回撤线的 75%')
+  it('写还差多少钱、已用掉多少', () => {
+    expect(gap({}, budget('200', '50'))).toBe('离停手还差 150 USDT，已用 25%')
   })
   it('没设回撤线就这么写', () => {
     expect(
       gap({ drawdown: { stop: null, currency: null, peakPnl: null, pnl: null, tripped: false, reason: null } }),
     ).toBe('没设回撤线')
   })
-  it('已碰线写已碰线', () => {
-    expect(gap({}, { ...budget('100', '120'), riskPaused: { at: 1, drawdown: '120', line: '100' } })).toBe('已碰回撤线')
+  const engineLine = (stop: string, pnl: string, tripped = false) => ({
+    drawdown: { stop, currency: 'USDT', peakPnl: '0', pnl, tripped, reason: null },
+  })
+  it('已碰线写清停成了什么样：引擎的线只许减仓，本机服务的线暂停；还在跑的不说成停了', () => {
+    const hit = { ...budget('100', '120'), riskPaused: { at: 1, drawdown: '120', line: '100' } }
+    expect(gap({ state: 'paused' }, hit)).toBe('已碰回撤线，已暂停')
+    expect(gap({}, budget('100', '120'))).toBe('已碰回撤线，还没停下，仍可能下单')
+    expect(gap(engineLine('100', '-120', true))).toBe('已碰回撤线，只许减仓')
+  })
+  it('两条线都有：行上只写先碰到的那条，细节里各写各的', () => {
+    const patch = engineLine('500', '-120')
+    expect(gap(patch, budget('200', '20'))).toBe('离停手还差 180 USDT，已用 10%')
+    expect(gap(patch, budget('900', '20'))).toBe('离停手还差 380 USDT，已用 24%')
+    expect(drawdownLines(instance('x', patch), budget('200', '20'), 'USDT').map(({ by, text }) => [by, text])).toEqual([
+      ['engine', '已用 120 / 500 USDT（24%）'],
+      ['panel', '已用 20 / 200 USDT（10%）'],
+    ])
+  })
+  it('没碰线不四舍五入成 100%', () => {
+    expect(usedPct({ stop: '1000', used: '999.9' })).toBe(99.9)
+  })
+})
+
+describe('人正指着列表时行不挪位', () => {
+  const id = (row: string) => row
+  it('没指着照最新的排；指着时照旧的先后，新来的接在后面，没了的去掉', () => {
+    expect(keepOrder(['b', 'a', 'c'], id, null)).toEqual(['b', 'a', 'c'])
+    expect(keepOrder(['new', 'c', 'a'], id, ['a', 'b', 'c'])).toEqual(['a', 'c', 'new'])
   })
 })
 

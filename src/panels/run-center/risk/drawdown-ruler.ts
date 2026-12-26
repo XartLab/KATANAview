@@ -65,10 +65,16 @@ const lineOf = (by: RulerLine['by'], stop: string, used: string, currency: strin
   currency,
 })
 
-function engineLine(drawdown: EngineInstance['drawdown']): RulerLine | null {
-  if (!drawdown || drawdown.stop === null || drawdown.pnl === null || drawdown.peakPnl === null) return null
+/** 引擎那条线眼下的回撤：盈亏的高点减现在的；引擎没给数是 null。 */
+export function engineUsed(drawdown: NonNullable<EngineInstance['drawdown']>): string | null {
+  if (drawdown.pnl === null || drawdown.peakPnl === null) return null
   const used = subtractDecimal(drawdown.peakPnl, drawdown.pnl)
-  return lineOf('engine', drawdown.stop, used.startsWith('-') ? '0' : used, drawdown.currency)
+  return used.startsWith('-') ? '0' : used
+}
+
+function engineLine(drawdown: EngineInstance['drawdown']): RulerLine | null {
+  const used = drawdown ? engineUsed(drawdown) : null
+  return drawdown?.stop && used !== null ? lineOf('engine', drawdown.stop, used, drawdown.currency) : null
 }
 
 const panelLine = (budget: EngineBudgetState | undefined): RulerLine | null =>

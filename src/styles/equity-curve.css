@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
+/* 组件库（@katana-ui/react 的 equity-curve.css）有同名的类，图例的边框要在这里清掉，不然会盖住自己的颜色。 */
 /* 组件卡 EquityCurve：颜色全走 token（series-1、chart-grid、chart-axis、signal-orange…）。点阵纹理在 src/ui/DotMatrix。 */
 .k-eq {
   position: relative;
@@ -43,13 +44,15 @@
   display: inline-block;
   width: 12px;
   height: 2px;
+  border: 0;
   background: var(--series-1);
 }
+/* 跟图上回撤面的点阵（DotMatrix 的默认色）用同一个 token。 */
 .k-eq-key-dots {
   display: inline-block;
   width: 12px;
   height: 6px;
-  background-image: radial-gradient(circle, var(--seq-300) 0 1.2px, transparent 1.6px);
+  background-image: radial-gradient(circle, var(--k-heat-3) 0 1.2px, transparent 1.6px);
   background-size: 3px 3px;
 }
 .k-eq svg {

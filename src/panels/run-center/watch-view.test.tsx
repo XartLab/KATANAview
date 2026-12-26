@@ -6,8 +6,12 @@ import { renderToString } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { EngineStore } from '../../connections/service/engine'
 import { activateLocale, i18n } from '../../i18n/i18n'
+import { instanceAlerts } from './instance-alerts'
+import { InstanceDetail } from './InstanceDetail'
 import { InstancesView } from './InstancesView'
 import { RejectedOrders } from './RejectedOrders'
+import { instanceRows } from './run-center-model'
+import { watchRows } from './watch-model'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -30,12 +34,8 @@ const budget = (stop: string, drawdown: string): EngineBudgetState => ({
   riskPaused: null,
   unpriced: [],
 })
-const render = (
-  instances: EngineInstance[],
-  budgets: Record<string, EngineBudgetState>,
-  strategies: unknown[] = [],
-) => {
-  const snapshot = {
+const snapshotOf = (instances: EngineInstance[], strategies: unknown[] = []) =>
+  ({
     engine: { node: 'n', exec: 'sandbox', venue: 'OKX', state: 'running', halted: null, ts: Date.now() },
     account: { accountId: 'OKX-001', balances: [] },
     strategies,
@@ -48,7 +48,13 @@ const render = (
     fillsTruncated: false,
     positions: [],
     interventions: null,
-  } as unknown as EngineSnapshot
+  }) as unknown as EngineSnapshot
+const render = (
+  instances: EngineInstance[],
+  budgets: Record<string, EngineBudgetState>,
+  strategies: unknown[] = [],
+) => {
+  const snapshot = snapshotOf(instances, strategies)
   const view: EngineView = { link: 'connected', url: 'ws://x', snapshot, budgets, receivedAt: Date.now() }
   const store = { subscribe: () => () => {}, get: () => ({ view }) } as unknown as EngineStore
   return renderToString(
@@ -69,14 +75,53 @@ const render = (
   ).replaceAll('<!-- -->', '')
 }
 
+describe('选中一行后的细节', () => {
+  const detail = (patch: Partial<EngineInstance>, state: EngineBudgetState | undefined) => {
+    const snapshot = snapshotOf([instance('x', patch)])
+    const item = watchRows(instanceRows(snapshot), snapshot, state ? { x: state } : {}, Date.now())[0]!
+    return renderToString(
+      <I18nProvider i18n={i18n}>
+        <InstanceDetail
+          item={item}
+          snapshot={snapshot}
+          budget={state}
+          guard="after"
+          alerts={instanceAlerts(item, snapshot, state, Date.now())}
+          current
+          now={Date.now()}
+          store={{ subscribe: () => () => {}, get: () => ({}) } as unknown as EngineStore}
+        />
+      </I18nProvider>,
+    ).replaceAll(/<[^>]+>/g, '')
+  }
+  it('引擎和本机服务的回撤线分开写，各写碰了会怎样；事后守的说明在这里', () => {
+    const line = { stop: '200', currency: 'USDT', peakPnl: '0', pnl: '-5', tripped: false, reason: null }
+    const text = detail({ drawdown: line }, budget('100', '10'))
+    expect(text).toContain('引擎的回撤线：已用 5 / 200 USDT（2.5%）碰了只许减仓')
+    expect(text).toContain('本机服务的回撤线：已用 10 / 100 USDT（10%）碰了暂停实例')
+    expect(text).toContain('事后守：碰线时暂停，不在下单前拦')
+  })
+  it('没设的那条只写没设，不写碰了会怎样', () => {
+    const text = detail({}, undefined)
+    expect(text).toContain('本机服务的回撤线：没设')
+    expect(text).not.toContain('碰了')
+  })
+  it('状态不明的写整句，不藏', () => {
+    expect(detail({ state: 'unknown', stateRaw: 'hibernating' }, undefined)).toContain(
+      '引擎报的状态「hibernating」这个版本不认识，按不能开仓处理',
+    )
+  })
+})
+
 describe('实例行直接写离停手还差多少', () => {
-  it('写还差多少钱、占多少；没设线写没设回撤线；要处理的排在正常的前面', () => {
+  it('写还差多少钱、已用多少；没设线写没设回撤线；要处理的排在正常的前面', () => {
     const html = render([instance('calm'), instance('hot'), instance('bare', { drawdown: null })], {
       calm: budget('100', '10'),
       hot: budget('100', '90'),
     })
-    expect(html).toContain('离停手还差 90 USDT，占回撤线的 90%')
-    expect(html).toContain('离停手还差 10 USDT，占回撤线的 10%')
+    const row = (id: string) => html.slice(html.indexOf(`data-instance="${id}"`)).replaceAll(/<[^>]+>/g, '')
+    expect(row('hot')).toContain('离停手还差 10 USDT已用 90%')
+    expect(row('calm')).toContain('离停手还差 90 USDT已用 10%')
     expect(html).toContain('没设回撤线')
     expect(html.indexOf('data-instance="hot"')).toBeLessThan(html.indexOf('data-instance="calm"'))
     expect(html.indexOf('data-instance="calm"')).toBeLessThan(html.indexOf('data-instance="bare"'))

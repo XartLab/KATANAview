@@ -143,7 +143,10 @@ export function decisionText(decision: EngineDecision | null): string {
  * 实例卡上的止损和「为什么没下单」：引擎没给就是 null，不推算。
  * 止损只认场上挂着的那张单：计划里的 stop_price 在只出信号的策略、已平仓的实例上也有，场上并没有单。
  */
-export function instanceNotes(snapshot: EngineSnapshot, id: string): { stop: string | null; why: string | null } {
+export function instanceNotes(
+  snapshot: EngineSnapshot,
+  id: string,
+): { stop: string | null; /** 有仓位、场上却没有确认的止损单。 */ stopMissing: boolean; why: string | null } {
   const strategy = snapshot.strategies.find((row) => row.strategyId === id)
   const stops = snapshot.orders.filter((order) => order.strategyId === id && order.role === 'stop' && isWorking(order))
   const stopOrder = stops.find(isAtVenue)
@@ -161,6 +164,7 @@ export function instanceNotes(snapshot: EngineSnapshot, id: string): { stop: str
         : held
           ? t`这笔持仓场上没有止损单`
           : null,
+    stopMissing: !stopOrder,
     why: decision === undefined ? null : `${bar}${decisionText(decision)}`,
   }
 }
@@ -656,13 +660,6 @@ export function chosenBudget(
 
 /** 还有几分钟冷却到点（至少 1）。 */
 export const minutesUntil = (at: number, now: number): number => Math.max(1, Math.ceil((at - now) / 60_000))
-
-/** 额度的一行摘要（列表里用）：没设过写「未设」。 */
-export function budgetSummary(budget: InstanceBudget | null): string {
-  if (!budget) return t`未设额度`
-  const { drawdownStop } = budget
-  return t`回撤线 ${drawdownStop}`
-}
 
 /**
  * 没有引擎快照时的四种情况（#2358 审查：「本机服务没连上」「服务没配外部引擎」「引擎没在运行」「正在连」不混成一句，界面各写各的字）：

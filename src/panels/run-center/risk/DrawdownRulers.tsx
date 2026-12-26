@@ -9,6 +9,7 @@ import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { Slider } from '../../../ui/Slider'
 import { durationText } from '../timeline/timeline-model'
+import { lineEffect, lineOwner, usedPct } from '../watch-model'
 import { drawdownRulers, moveFor, usedAfter, type DrawdownRuler, type RulerLine } from './drawdown-ruler'
 import './risk.css'
 
@@ -92,7 +93,7 @@ export function DrawdownRulers({
         </div>
       )}
       {unset && <p className="kc-ruler-foot">{t`没设回撤线：${unset}`}</p>}
-      {silent && <p className="kc-ruler-foot">{t`引擎没报回撤线，面板也没设：${silent}`}</p>}
+      {silent && <p className="kc-ruler-foot">{t`没设回撤线，引擎也没报它自己的：${silent}`}</p>}
       {movable && (
         <p className="kc-ruler-foot">
           <Trans>碰线的涨跌幅按现在的净持仓算，所有持仓同一个幅度，不含手续费和资金费。</Trans>
@@ -127,8 +128,7 @@ function breachText({ breachPct }: DrawdownRuler): string {
 function LineText({ line }: { line: RulerLine }) {
   const { t } = useLingui()
   const unit = line.currency ? ` ${line.currency}` : ''
-  const share = `${((Number(line.remaining) / Number(line.stop)) * 100).toFixed(1)}%`
-  return t`回撤 ${money(line.used)} / ${money(line.stop)}${unit}，还差 ${money(line.remaining)}（${share}）`
+  return t`已用 ${money(line.used)} / ${money(line.stop)}${unit}（${usedPct(line)}%），还差 ${money(line.remaining)}`
 }
 
 function Ruler({
@@ -152,7 +152,6 @@ function Ruler({
   const stop = Number(line?.stop ?? 0)
   const used = line ? usedAfter(row, move) : 0
   const draggable = row.state === 'line' && !!row.exposure
-  const keeper = (by: RulerLine['by']) => (by === 'engine' ? t`引擎的线，碰了只许减仓` : t`面板的线，碰了暂停实例`)
   return (
     <div className={`kc-ruler-row${row.state === 'tripped' || (line && used >= stop) ? ' is-hit' : ''}`}>
       <div className="kc-ruler-head">
@@ -209,7 +208,7 @@ function Ruler({
             item && (
               <p key={item.by} className="kc-ruler-detail">
                 <LineText line={item} />
-                <span>{keeper(item.by)}</span>
+                <span>{t`${lineOwner(item.by)}，${lineEffect(item.by)}`}</span>
               </p>
             ),
         )}

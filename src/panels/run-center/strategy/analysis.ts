@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { sumFees, traceOrder, type Fee, type Ledger, type TraceFill, type TraceStep } from '@katanaview/ledger'
+import {
+  sumFees,
+  traceOrder,
+  type Fee,
+  type IntentVerdict,
+  type Ledger,
+  type TraceFill,
+  type TraceStep,
+} from '@katanaview/ledger'
 import { readTraceData, slippageBps, slippageTone } from '../../ledger-tables/order-trace-view'
 import { sideName } from '../run-center-model'
 import {
@@ -29,14 +37,24 @@ const venueNames = {
 }
 
 // 只记有来源的事件。图表标记是追踪的展示结果，不能把它当成一次审计操作。
+/** 下单前检查的结论（ledger 的 IntentVerdict）；没给规则名时写它。 */
+const verdictText: Record<IntentVerdict, () => string> = {
+  allowed: () => t`放行`,
+  rejected: () => t`拦下`,
+  approved: () => t`待确认后批准`,
+  declined: () => t`待确认后被拒`,
+  expired: () => t`等确认过期`,
+  unverified: () => t`发出后没回话，待核实`,
+}
+
 function event(step: TraceStep, order: BoardOrder): Pick<AuditRow, 'label' | 'detail'> | null {
   switch (step.stage) {
     case 'intent':
-      return step.time === null ? null : { label: t`下单意图`, detail: step.strategyId ?? order.strategyId }
+      return step.time === null ? null : { label: t`策略要求下单`, detail: step.strategyId ?? order.strategyId }
     case 'gate':
       return step.verdict === 'unknown'
         ? null
-        : { label: t`网关`, detail: step.rules.join(' · ') || (step.verdict === 'allowed' ? t`放行` : step.verdict) }
+        : { label: t`下单前检查`, detail: step.rules.join(' · ') || verdictText[step.verdict]() }
     case 'venue':
       return { label: venueNames[step.event](), detail: step.note || order.instrumentId }
     case 'fill':
@@ -44,7 +62,7 @@ function event(step: TraceStep, order: BoardOrder): Pick<AuditRow, 'label' | 'de
     case 'ledger':
       return step.count === 0
         ? null
-        : { label: t`入账`, detail: t`${step.count} 笔 · ${step.qty} ${order.instrumentId}` }
+        : { label: t`入账`, detail: t`${step.count} 笔成交，共 ${step.qty}，${order.instrumentId}` }
     case 'chart':
       return null
   }

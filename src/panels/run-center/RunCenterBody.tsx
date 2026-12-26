@@ -53,6 +53,7 @@ import {
   workingOrders,
   versionLabel,
 } from './run-center-model'
+import { orderTypeName } from './strategy/activity'
 import { RunTimeline } from './timeline/RunTimeline'
 import { useEngineCurrent } from './AttentionList'
 import { DrawdownGate } from './DrawdownGate'
@@ -805,7 +806,7 @@ function ExecutionTables({ scoped, selected }: { scoped: EngineSnapshot; selecte
             columns={[
               { id: 'role', label: t`用途`, width: 64, text: (order) => (order.role ? roleName(order.role) : DASH) },
               { id: 'side', label: t`方向`, width: 50, text: (order) => sideName(order.orderSide) },
-              { id: 'type', label: t`类型`, width: 100, text: (order) => order.orderType },
+              { id: 'type', label: t`类型`, width: 100, text: (order) => orderTypeName(order.orderType) },
               { id: 'quantity', label: t`数量（原量）`, width: 100, align: 'end', text: (order) => order.quantity },
               { id: 'price', label: t`价格`, width: 100, align: 'end', text: (order) => order.price ?? DASH },
               {

@@ -51,8 +51,8 @@ export function InstanceLimits({
     setNotice(result.message ? { ok: true, text: result.message } : null)
   }
   const limits = strategy?.limits
-  const perOrder = limits?.maxNotional ?? t`未设`
-  const position = limits?.maxPositionNotional ?? t`未设`
+  const amount = (value: string | null | undefined) => (value == null ? t`没设` : `${value} ${currency}`.trim())
+  const [perOrder, position] = [amount(limits?.maxNotional), amount(limits?.maxPositionNotional)]
   return (
     <div className="kc-run-limits" onClick={(event) => event.stopPropagation()}>
       {instance.setupMissing?.map((item) => (
@@ -60,7 +60,7 @@ export function InstanceLimits({
           {item.message}
         </p>
       ))}
-      {limits !== undefined && <div>{t`单笔上限 ${perOrder} · 仓位上限 ${position} ${currency}`}</div>}
+      {limits !== undefined && <div>{t`单笔上限 ${perOrder} · 仓位上限 ${position}`}</div>}
       {strategy?.placesStop === false && <p className="kc-run-note-inline is-warn">{t`这个策略没有止损`}</p>}
       {instance.limitsPending?.map((item) => {
         const name = capFieldName(item.field)

@@ -30,19 +30,29 @@ export function LaunchBacktest({
   const [open, setOpen] = useState(false)
   if (!launch) {
     const why = launch === null ? t`没有回测记录` : t`记录暂时读不出来`
-    return <div className="kc-run-note-inline">{t`启动时的回测：${why}`}</div>
+    return (
+      <div className="kc-ins-launch kc-ins-sub" title={t`启动时的回测：${why}`}>
+        {why}
+      </div>
+    )
   }
   const { result, report } = launch.backtest
   const [profit, drawdown] = [percent(result.profitRate), percent(result.drawdownRate)]
   return (
-    <div onClick={(event) => event.stopPropagation()}>
+    <div className="kc-ins-launch" onClick={(event) => event.stopPropagation()}>
       <Button
         variant="link"
         size="sm"
         className="kc-run-launch-link"
+        aria-label={t`启动时的回测：收益 ${profit}，最大回撤 ${drawdown}`}
+        title={t`启动时的回测：收益 ${profit}，最大回撤 ${drawdown}，点开看报告`}
         onClick={() => setOpen(!host?.openReport?.(report).ok)}
       >
-        {t`启动时的回测：收益 ${profit}，最大回撤 ${drawdown}`}
+        <span>
+          <span className="kc-ins-label">{t`回测`}</span>
+          {t`收益 ${profit}`}
+        </span>
+        <span>{t`最大回撤 ${drawdown}`}</span>
       </Button>
       <ConsoleDialog
         open={open}

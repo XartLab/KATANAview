@@ -15,7 +15,6 @@ import type { PanelContext } from '../kit/types'
 import { InstanceParamsForm } from './InstanceParamsForm'
 import { RunCenterBody } from './RunCenterBody'
 import {
-  budgetSummary,
   changedParams,
   effectiveState,
   initialDraft,
@@ -156,8 +155,8 @@ describe('启动策略的入口', () => {
     )
   })
 
-  it('停了的实例行上只有删除（加参数、额度）', () => {
-    expect(buttons(render(snapshot([instance({ state: 'stopped' })])), 'trend-btc')).toEqual(['删除', '参数', '额度'])
+  it('停了的实例行上只有删除（加参数、回撤线）', () => {
+    expect(buttons(render(snapshot([instance({ state: 'stopped' })])), 'trend-btc')).toEqual(['删除', '参数', '回撤线'])
   })
 })
 
@@ -266,9 +265,9 @@ describe('实例列表', () => {
         instance({ id: 'c', state: 'stopped' }),
       ]),
     )
-    expect(buttons(html, 'a')).toEqual(['暂停', '只停开仓', '停止', '参数', '额度', '限额'])
-    expect(buttons(html, 'b')).toEqual(['恢复', '停止', '参数', '额度', '限额'])
-    expect(buttons(html, 'c')).toEqual(['删除', '参数', '额度'])
+    expect(buttons(html, 'a')).toEqual(['暂停', '只停开仓', '停止', '参数', '回撤线', '限额'])
+    expect(buttons(html, 'b')).toEqual(['恢复', '停止', '参数', '回撤线', '限额'])
+    expect(buttons(html, 'c')).toEqual(['删除', '参数', '回撤线'])
   })
 
   it('待设置的实例：写「待设置」和缺什么，只给停止，限额表单直接展开', () => {
@@ -291,13 +290,13 @@ describe('实例列表', () => {
     expect(html).toContain('待设置')
     expect(html).toContain('没设单笔额度 max_notional')
     expect(html).toContain('aria-label="w 的限额"')
-    expect(buttons(html, 'w')).toEqual(['停止', '参数', '额度', '限额'])
+    expect(buttons(html, 'w')).toEqual(['停止', '参数', '回撤线', '限额'])
   })
 
   it('交易锁锁着：恢复灰着，悬停说明写「交易锁锁着」；没锁时可点', () => {
     const snap = snapshot([instance({ id: 'b', state: 'paused' })])
     const locked = render(snap, true)
-    const resume = /<span title="交易锁锁着"><button[^>]*aria-label="恢复 b"[^>]*>/.exec(locked)
+    const resume = /<span title="交易锁锁着"[^>]*><button[^>]*aria-label="恢复 b"[^>]*>/.exec(locked)
     expect(resume?.[0]).toMatch(DISABLED_ATTR)
     const free = /<button[^>]*aria-label="恢复 b"[^>]*>/.exec(render(snap, false))
     expect(free?.[0]).not.toMatch(DISABLED_ATTR)
@@ -341,7 +340,7 @@ describe('启动时的回测', () => {
     backtest: TEST_BACKTEST,
   }
   it('有的写收益和回撤、能点；不是从回测启动的写明没有；存档读不出来不说成没有', () => {
-    expect(text(LAUNCH)).toContain('启动时的回测：收益 1.20%，最大回撤 0.80%</button>')
+    expect(text(LAUNCH)).toContain('aria-label="启动时的回测：收益 1.20%，最大回撤 0.80%"')
     expect(text(null)).toContain('启动时的回测：没有回测记录')
     expect(text()).toContain('启动时的回测：记录暂时读不出来')
   })
@@ -394,13 +393,13 @@ const state = (patch: Partial<EngineBudgetState>): EngineBudgetState => ({
   ...patch,
 })
 
-describe('实例的额度（#1479）', () => {
-  it('每行写额度摘要、当前回撤，旁边一直写「事后守：碰线时暂停，不在下单前拦」；没设过写未设额度', () => {
+describe('实例的回撤线（#1479）', () => {
+  it('每行写已用掉多少、还差多少；没设过写没设回撤线，不写半句「当前回撤 0」', () => {
     const html = render(snapshot([instance({}), instance({ id: 'trend-eth' })]), false, { 'trend-btc': state({}) })
-    expect(html).toContain('回撤线 100')
-    expect(html).toContain('当前回撤 12')
-    expect(html).toContain('未设额度')
-    expect(html.match(/事后守：碰线时暂停，不在下单前拦/g)).toHaveLength(2)
+    expect(html).toContain('还差 88 USDT')
+    expect(html).toContain('已用 12%')
+    expect(html).toContain('没设回撤线')
+    expect(html).not.toContain('当前回撤')
   })
 
   it('有仓位一直没有浮动盈亏：写明回撤暂时量不全、缺哪个品种；都有数时不写', () => {
@@ -435,10 +434,9 @@ describe('实例的额度（#1479）', () => {
     })
     expect(html).toContain('>风控暂停<')
     expect(html).not.toContain('>暂停<')
-    expect(buttons(html, 'trend-btc').filter((name) => name !== '参数' && name !== '额度' && name !== '限额')).toEqual([
-      '恢复',
-      '停止',
-    ])
+    expect(
+      buttons(html, 'trend-btc').filter((name) => name !== '参数' && name !== '回撤线' && name !== '限额'),
+    ).toEqual(['恢复', '停止'])
     // 没有风控记录的 paused 还是「暂停」
     expect(render(snapshot([instance({ state: 'paused' })]), false, { 'trend-btc': state({}) })).toContain('>暂停<')
     // 风控记录只在引擎说 paused 时算（引擎已经 running 就不算）
@@ -461,13 +459,12 @@ describe('实例的额度（#1479）', () => {
     expect(render(snapshot([instance({})]), false, { 'trend-btc': ready })).toContain('放宽冷却已到')
   })
 
-  it('草稿转额度：回撤线要大于 0 的数；摘要和分钟数', () => {
+  it('草稿转回撤线：回撤线要大于 0 的数；分钟数', () => {
     expect(parseBudgetDraft({ drawdownStop: ' 100 ' })).toEqual({ ok: true, budget: LINE })
     expect(parseBudgetDraft({ drawdownStop: '0' })).toEqual({
       ok: false,
       errors: { drawdownStop: '要填大于 0 的数' },
     })
-    expect(budgetSummary(null)).toBe('未设额度')
     expect(minutesUntil(61_000, 0)).toBe(2)
     expect(minutesUntil(0, 5000)).toBe(1)
   })
