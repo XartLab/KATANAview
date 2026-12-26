@@ -246,6 +246,11 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
         if (!source) opened.set(resolved.provider, (source = resolved.provider.open(clock)))
         return source
       }
+      const fallback = (): AshareProviderSource => {
+        let source = opened.get(builtin)
+        if (!source) opened.set(builtin, (source = builtin.open(clock)))
+        return source
+      }
       const unsupported = (capability: AshareCapabilityId) =>
         new WireError('unsupported', `选定的数据源没有${textOf(CAPABILITY_LABELS[capability])}`)
       const feedFor = (interval: string): ServedFeed => {
@@ -295,6 +300,13 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
           const { subscribeQuotes } = route('quotes')
           if (!subscribeQuotes) throw unsupported('quotes')
           return subscribeQuotes(refs, onQuotes, onStatus)
+        },
+        orderQuotes: (refs, onQuotes, onStatus) => {
+          const resolved = resolve('quotes')
+          const source = resolved.ok && resolved.provider.exchangeTimed ? route('quotes') : fallback()
+          const subscribe = source.orderQuotes ?? source.subscribeQuotes
+          if (!subscribe) throw unsupported('quotes')
+          return subscribe(refs, onQuotes, onStatus)
         },
         query: async (dataset, params, signal) => {
           if (dataset === CN_SNAPSHOT.id) {

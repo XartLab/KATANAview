@@ -45,6 +45,7 @@ import {
   type Logger,
 } from '@katanaview/ledger'
 import { checkEngineOrder, type EngineBlock, type EngineCall } from './engine-intake.ts'
+import { limitUpBlock, type LimitUpApproval } from './limit-up-intake.ts'
 import { restingSameSideQty, type LimitStatus } from './risk/evaluate.ts'
 import type { Limit } from './risk/types.ts'
 import {
@@ -1975,6 +1976,17 @@ export function createGateway(deps: GatewayDeps) {
     }
     const result = placeChecked(request, trace)
     return result.ok || trace.intentId !== null ? result : recordHumanRejected(request, trace, result)
+  }
+
+  /**
+   * 打板草稿下单（#2453）：没有确认凭据的、不是本机 A 股模拟账户的，在这里就拒，不碰任何场所（limit-up-intake.ts）；
+   * 放行的跟人手下的单走同一段检查（交易锁、账户限额、资金、A 股规则、意图记录）。
+   */
+  function placeLimitUp(request: OrderRequest, approval: LimitUpApproval): GatewayResult {
+    const account = isRecord(request) ? accountOf(request.account) : undefined
+    const blocked = limitUpBlock(isRecord(request) ? request : {}, approval, account, account && venueFor(account))
+    if (blocked) return reject(blocked.code, blocked.message, blocked.rule)
+    return place(request, 'ui')
   }
 
   type HumanTrace = { by: 'human' | 'assistant_approved'; agent: string | null; intentId: string | null }
@@ -4590,6 +4602,7 @@ export function createGateway(deps: GatewayDeps) {
     /** 待确认订单过期的清理（服务在读队列之前调）。 */
     sweepPending,
     place,
+    placeLimitUp,
     amend,
     cancel,
     /** 引擎的委托号对应的台账委托号（只认该实例名下的），给服务回 ack、改单、撤单用。 */

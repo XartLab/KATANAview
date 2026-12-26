@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
+import { limitUpRuleSchema, limitUpSettingsSchema } from './limit-up.ts'
 import type { Message, Text } from './message.ts'
 
 // 线路协议里交易这一族的 op 与流（决策记录 0029 第 3 节）：参数的校验、谁能调（角色）、结果的形状。
@@ -386,7 +387,44 @@ export const TRADING_OPS = {
       })
       .strict(),
   },
+  // 打板（#2453）：规则选票、写草稿、人确认才下，只进本机 A 股模拟账户。全部只给界面；agent 角色一个也不能调。
+  'limitup.settings': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, settings: limitUpSettingsSchema }).strict(),
+  },
+  'limitup.rule.save': { kind: 'request', roles: UI, params: z.object({ cid, rule: limitUpRuleSchema }).strict() },
+  'limitup.rule.remove': { kind: 'request', roles: UI, params: z.object({ cid, rule: text(64) }).strict() },
+  // 现在选一遍：规则关着时只列票不写单。
+  'limitup.scan': { kind: 'request', roles: UI, params: z.object({ rule: text(64) }).strict() },
+  // 核对：重取行情与表、重算价和量，不下单。
+  'limitup.review': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ drafts: z.array(text(64)).min(1).max(50) }).strict(),
+  },
+  // 确认：带核对给的一次性号与逐张人看过的版本号；服务再核对一次，有变化的不下。
+  'limitup.confirm': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        cid,
+        pass: text(64),
+        items: z
+          .array(z.object({ draft: text(64), version: z.number().int().min(1) }).strict())
+          .min(1)
+          .max(50),
+      })
+      .strict(),
+  },
+  'limitup.discard': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, drafts: z.array(text(64)).min(1).max(50) }).strict(),
+  },
   // ---- 流（订阅型，先推一次现状再推变化；都是只读）----
+  'limitup.watch': { kind: 'stream', roles: UI, params: z.object({}).strict() },
   'ledger.watch': {
     kind: 'stream',
     roles: UI,
@@ -569,6 +607,8 @@ export type TradingState = {
   /** 风控设置读不读得出来（读不出来按锁着处理，面板据此提示重置）。 */
   risk: 'ok' | 'unreadable'
   unverified: UnverifiedOrder[]
+  /** 撮合行情断着的模拟盘挂单（委托号）：恢复以前不会成交，单子还在。 */
+  stalled: string[]
   /** 装配了哪些场所；amend 是能不能原地改单（false 的由界面撤了重下），tifs 是能选的有效期（回放场所只有 GTC），provider 有值的只服务那种 external.provider 的账户（QMT）。 */
   venues: {
     id: string
@@ -600,7 +640,8 @@ export type QuoteWatchItem = [instrument: string, price: string | null]
 
 // ---- 服务一侧的接口（ChannelServer 调它；服务里的实现在 packages/service/src/trading/ops.ts）----
 
-export type TradingCall = { role: Role; signal: AbortSignal }
+/** connection：同一条连接上的调用是同一个对象，只拿来比是不是同一条；没有它的调用用不了绑连接的东西（打板的一次性号）。 */
+export type TradingCall = { role: Role; signal: AbortSignal; connection?: object }
 
 export type TradingStreamCall = TradingCall & {
   /** 推一批元素（数组）。 */

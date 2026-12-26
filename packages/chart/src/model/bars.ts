@@ -20,8 +20,14 @@ export type BarUpdate = { kind: 'append' | 'update' | 'ignored'; bars: Bar[] }
 /** 实时更新的做法：append 新开一根，replace 改最后一根；不给时按时间认（时间柱：同一时间改最后一根，更晚的新开一根）。 */
 export type UpdateKind = 'append' | 'replace'
 
-/** 这次更新是新开一根、改最后一根还是忽略；序列的拷贝与原地两种做法共用它。 */
-function classifyUpdate(current: readonly Bar[], next: Bar, kind?: UpdateKind): BarUpdate['kind'] {
+/** 这次更新是新开一根、改最后一根还是忽略；序列的拷贝与原地两种做法共用它。back 大于 0 时改倒数第 back + 1 根，时间要跟原来那根一样。 */
+function classifyUpdate(
+  current: readonly Bar[],
+  next: Bar,
+  kind: UpdateKind | undefined,
+  back: number,
+): BarUpdate['kind'] {
+  if (back > 0) return current[current.length - 1 - back]?.time === next.time ? 'update' : 'ignored'
   const last = current[current.length - 1]
   if (!last) return 'append'
   const replace = kind === undefined ? next.time === last.time : kind === 'replace'
@@ -31,21 +37,21 @@ function classifyUpdate(current: readonly Bar[], next: Bar, kind?: UpdateKind): 
 }
 
 /** 实时更新。比最后一根早的忽略（序列保持按时间升序）；replace 时还没有柱就新开一根。返回新序列，不动传进来的。 */
-export function applyBarUpdate(current: readonly Bar[], next: Bar, kind?: UpdateKind): BarUpdate {
-  const result = classifyUpdate(current, next, kind)
+export function applyBarUpdate(current: readonly Bar[], next: Bar, kind?: UpdateKind, back = 0): BarUpdate {
+  const result = classifyUpdate(current, next, kind, back)
   if (result === 'ignored') return { kind: result, bars: current as Bar[] }
   return result === 'update'
-    ? { kind: result, bars: [...current.slice(0, -1), next] }
+    ? { kind: result, bars: current.map((item, index) => (index === current.length - 1 - back ? next : item)) }
     : { kind: result, bars: [...current, next] }
 }
 
 /**
- * 同样的规则，但改的是传进来的这个数组：每次实时更新只动最后一格，不随总根数拷贝整段序列
+ * 同样的规则，但改的是传进来的这个数组：每次实时更新只动那一格，不随总根数拷贝整段序列
  * （100 万根时每次拷贝约 10ms，#1407）。只给图表自己持有的序列用；对外的 bars() 本来就是只读的活数组。
  */
-export function updateBarsInPlace(bars: Bar[], next: Bar, kind?: UpdateKind): BarUpdate['kind'] {
-  const result = classifyUpdate(bars, next, kind)
-  if (result === 'update') bars[bars.length - 1] = next
+export function updateBarsInPlace(bars: Bar[], next: Bar, kind?: UpdateKind, back = 0): BarUpdate['kind'] {
+  const result = classifyUpdate(bars, next, kind, back)
+  if (result === 'update') bars[bars.length - 1 - back] = next
   else if (result === 'append') bars.push(next)
   return result
 }

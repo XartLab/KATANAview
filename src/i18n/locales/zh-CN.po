@@ -1551,6 +1551,11 @@ msgstr "{name} {value}：这张单成交后 {instrument} 会占 {share}%（估�
 msgid "execution.risk.grossAfter"
 msgstr "{name} {value}：这张单成交后会到 {after} {currency}（估算）"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.halted"
+msgstr "{name} 停牌，不下单"
+
 #: src/connections/connect/connection.ts
 msgctxt "newdata"
 msgid "{name} 公开行情"
@@ -1573,6 +1578,26 @@ msgstr "{name} 模拟盘"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "{name} 的数字徽标"
 msgstr "{name} 的数字徽标"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.limitOff"
+msgstr "{name} 的涨停价跟交易所规则算的对不上，不下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteStale"
+msgstr "{name} 的行情停在 {clock}，跟现在差了 {seconds} 秒以上，不下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteDay"
+msgstr "{name} 的行情是 {day} 的，不是今天的，不下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteUntimed"
+msgstr "{name} 的行情没带数据源的时刻，不知道是不是旧价，不下单"
 
 #: src/shell/connections/SourcesImport.tsx
 msgid "{name} 的问题"
@@ -3443,7 +3468,7 @@ msgstr "API key（可不填）"
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.arrivalBadPrices"
-msgstr "arrival 的 bid、ask、last 是十进制字符串或 null，source 非空"
+msgstr "arrival 的 bid、ask、last、mark 是十进制字符串或 null，source 非空"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -3761,6 +3786,11 @@ msgstr "KATANA · 扩展包带的前端部件，在沙箱里运行（规格 #205
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.limitUpOrders.reference"
+msgstr "KATANA · 按规则选票、写草稿单，点确认才下到本机 A 股模拟账户（#2453）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.dataStatus.reference"
 msgstr "KATANA · 本地仓库的覆盖、缺口与取数（参照 tick-stock-panel 数据页，#2377）"
 
@@ -3796,7 +3826,7 @@ msgstr "KATANA 内置分析工具 · 50、120、250 日相对强度，三线红�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-news.reference"
-msgstr "KATANA 内置分析工具 · 7×24 财经快讯，新的在上面（照复盘吧大盘直播，数据来自东方财富快讯）"
+msgstr "KATANA 内置分析工具 · 7×24 财经快讯，新的在上面（照复盘吧大盘直播，数据来自金十、财联社与东方财富快讯）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3831,7 +3861,7 @@ msgstr "KATANA 内置分析工具 · 上市公司公告与增减持，新的在�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger.reference"
-msgstr "KATANA 内置分析工具 · 上榜股票按净买入排（功能参照 tick-stock-panel 复盘）"
+msgstr "KATANA 内置分析工具 · 上榜个股带一排席位，报头有机构与北向净买，可按封板、营业部净买净卖、合力、机构筛（结构照复盘吧龙虎榜的个股视图）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3856,7 +3886,7 @@ msgstr "KATANA 内置分析工具 · 中金所股指期货会员持仓排名与�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-breadth.reference"
-msgstr "KATANA 内置分析工具 · 主要指数、涨跌家数、涨跌幅分布、情绪分（功能参照 tick-stock-panel 看板）"
+msgstr "KATANA 内置分析工具 · 主要指数、市场全景条、情绪分与六个维度（功能参照 tick-stock-panel 看板）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3906,7 +3936,7 @@ msgstr "KATANA 内置分析工具 · 全市场跌幅前 50（照 tick-stock-pane
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-reminders.reference"
-msgstr "KATANA 内置分析工具 · 公告里的监管 / 异常波动、停牌、复牌、增减持，按类别筛选计数（功能参照复盘吧今日重要提醒，按公告标题归类，数据来自巨潮资讯）"
+msgstr "KATANA 内置分析工具 · 公告里的退市风险、监管、异常波动、停复牌、增减持，按类别分组、可搜索，写明读取时刻与查没查完（功能参照复盘吧今日重要提醒，按公告标题归类，数据来自巨潮资讯）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4031,7 +4061,7 @@ msgstr "KATANA 内置分析工具 · 板块盘中净流入与涨跌幅曲线、�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-financials.reference"
-msgstr "KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（照 TSP 财务分析，数据来自东方财富 F10 或自接的同形数据）"
+msgstr "KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（数据来自东方财富 F10 或自接的同形数据）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4056,7 +4086,7 @@ msgstr "KATANA 内置分析工具 · 概念板块的云图（照复盘吧题材�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sentiment-history.reference"
-msgstr "KATANA 内置分析工具 · 每个交易日的涨停、跌停、炸板、封板率、连板高度、上涨比例与百日新高，逐日攒下来（照复盘吧市场环境的情绪趋势，数据来自本机服务的每日存档）"
+msgstr "KATANA 内置分析工具 · 每个交易日的最新高度、压力高度、大面、大肉，与涨停、跌停、炸板、封板率、上涨比例、百日新高，可叠指数日 K，点数看是哪几只票（照复盘吧情绪数据，数据来自本机服务的每日存档）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4136,7 +4166,7 @@ msgstr "KATANA 内置分析工具 · 离交易所异常波动阈值近的票（�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-near-limit.reference"
-msgstr "KATANA 内置分析工具 · 离涨停价只差一点、还没封住的票，拖门槛和时间看谁冲上去了（照复盘吧寻龙看盘的打板监控，价格来自腾讯公开行情）"
+msgstr "KATANA 内置分析工具 · 离涨停价只差一点、还没封住的票，拖门槛和时间看谁冲上去了（价格来自腾讯公开行情）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4211,7 +4241,7 @@ msgstr "KATANA 内置分析工具 · 集合竞价明细榜与高开低开统计�
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-auction-hold.reference"
-msgstr "KATANA 内置分析工具 · 集合竞价里挂在涨停价上的票，拖 9:15 到 9:25 看谁撤了（带 TSP「竞价异动」的事后对照，照复盘吧竞价按昨天几板分开；数据是本机服务每分钟存的）"
+msgstr "KATANA 内置分析工具 · 集合竞价里挂在涨停价上的票，拖 9:15 到 9:25 看谁掉了（带 TSP「竞价异动」的事后对照，照复盘吧竞价按昨天几板分开；数据是本机服务每分钟存的）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4469,7 +4499,7 @@ msgstr "OKX 账户没连上，不能下单"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noAmendExit"
-msgstr "OKX 账户现在不能改止盈止损和条件价：撤掉重挂"
+msgstr "OKX 账户现在不能改止盈止损：撤掉重挂"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -4878,7 +4908,7 @@ msgstr "TDXCLI 本机行情快照"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badTif"
-msgstr "tif 是 GTC、IOC、FOK 或 post_only"
+msgstr "tif 是 GTC、IOC、FOK、post_only、at_open（次日开盘）或 at_close（今日收盘）"
 
 #: src/ledger/csv.ts
 msgid "time_utc「{timeText}」不是 ISO 8601（以 Z 结尾的 UTC）"
@@ -4973,7 +5003,7 @@ msgstr "UTA 行情需另接数据源。"
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.venue.bad"
-msgstr "venue 要有 link、linkAt、baselined、mismatch"
+msgstr "venue 要有 link、linkAt、baselined、hedge、mismatch"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -8192,6 +8222,11 @@ msgstr "最高连板"
 msgid "最高连板高于今天的 {0} 板"
 msgstr "最高连板高于今天的 {0} 板"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.ruleGone"
+msgstr "写它的规则已经改了或删了"
+
 #: src/analysis/cycle-tools.ts
 msgid "冰点"
 msgstr "冰点"
@@ -9167,6 +9202,11 @@ msgstr "单季"
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.2"
 msgstr "单币种保证金模式"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.lot"
+msgstr "单票金额不够买一手了"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "单笔复盘"
@@ -11386,6 +11426,11 @@ msgstr "存"
 #: src/analysis/tools.ts
 msgid "存下的工具定义不合规"
 msgstr "存下的工具定义不合规"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.unreadable"
+msgstr "存下的打板规则或草稿读不出来：不选票、不下单，也没有覆盖原来的内容"
 
 #: src/shell/workspace/SaveTemplateDialog.tsx
 msgid "存下这个工作区的格子、面板、设置与联动组，以后在「新建 › 从模板新建 › 我的模板」里照它新建。画图不存。"
@@ -13607,8 +13652,8 @@ msgid "往日没有"
 msgstr "往日没有"
 
 #: src/analysis/ashare-tools.ts
-msgid "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
-msgstr "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+msgid "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是涨跌幅分布各档加起来的，跟分布柱的合计是一个数，不含北交所；盘中、盘后、往日都是这一个口径。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+msgstr "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是涨跌幅分布各档加起来的，跟分布柱的合计是一个数，不含北交所；盘中、盘后、往日都是这一个口径。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/adapters/SealBookView.tsx
 msgid "往日的盘口没有存，封板状态待定，往日补不回来。"
@@ -14199,6 +14244,26 @@ msgstr "打开跌停板"
 msgid "打开连接"
 msgstr "打开连接"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.limitUpOrders.title"
+msgstr "打板"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.buyLimitOnly"
+msgstr "打板只下买入限价单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.paperOnly"
+msgstr "打板只能选本机的 A 股模拟账户"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.paperOnly"
+msgstr "打板只进本机 A 股模拟账户，「{name}」不是，没有下单"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-density-tools.ts
 msgid "打板盈亏"
@@ -14208,6 +14273,11 @@ msgstr "打板盈亏"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-seal-outcome.title"
 msgstr "打板盈亏"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.tooMany"
+msgstr "打板规则最多 {max} 条"
 
 #: src/analysis/financials-model.ts
 msgid "扣非归母净利润"
@@ -15056,7 +15126,7 @@ msgstr "撞名"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.done"
-msgstr "撤了 {canceled} 张{kept}"
+msgstr "撤了 {canceled} 张{requested}{failed}{kept}"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -15490,6 +15560,11 @@ msgstr "数据源断开"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "数据源检测"
 msgstr "数据源检测"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noLimit"
+msgstr "数据源没有给 {name} 的涨停价（可能不设涨跌幅），不下单"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "数据源没有量比"
@@ -16988,6 +17063,11 @@ msgstr "本机服务重启过，界面手里的凭据已失效"
 #: src/connections/connect/connection.ts
 msgid "本机模拟撮合（不连账户）"
 msgstr "本机模拟撮合（不连账户）"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.venue"
+msgstr "本机模拟盘没有装配，没有下单"
 
 #: src/analysis/web-page.ts
 msgid "本机的 http 页面只在开发时能嵌，正式版只收 https"
@@ -18713,6 +18793,11 @@ msgstr "没有匹配的面板"
 msgid "没有匹配的项"
 msgstr "没有匹配的项"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noQuote"
+msgstr "没有取到 {name} 的最新价和涨跌停价，核对不了"
+
 #: src/analysis/adapters/BoardMemberList.tsx
 msgid "没有取到成分"
 msgstr "没有取到成分"
@@ -18982,6 +19067,11 @@ msgstr "没有要设置的止盈止损"
 msgid "ledger.fail.noRecords"
 msgstr "没有记录"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noDayCash"
+msgstr "没有设打板当天总额，不下单"
+
 #: src/analysis/adapters/RatingDial.tsx
 msgid "没有评级"
 msgstr "没有评级"
@@ -19055,6 +19145,7 @@ msgstr "没有这个脚本"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/execution/src/limit-up-intake.ts
 msgid "execution.account.notFound"
 msgstr "没有这个账户"
 
@@ -19241,7 +19332,7 @@ msgstr "没有那天的数：{reason}"
 #. js-lingui-explicit-id
 #: packages/service/src/chat/config.ts
 msgid "service.chat.notConfigured"
-msgstr "服务的环境里没有配模型：设 ANTHROPIC_API_KEY，或 KATANA_CHAT_MODEL（用本机的 Ollama）后重启服务"
+msgstr "没有配模型：在「连接 → Agent」里添加一条模型凭据，或在服务的环境里设 ANTHROPIC_API_KEY / KATANA_CHAT_MODEL（本机的 Ollama）后重启服务"
 
 #: src/workspace/store.ts
 msgid "没有面板动作 {unknownType}"
@@ -20910,6 +21001,11 @@ msgid "确认清空本地历史"
 msgstr "确认清空本地历史"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.limitUp.disconnected"
+msgstr "确认途中连接断了，没有下单"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.tape"
 msgstr "磁带"
@@ -22246,6 +22342,11 @@ msgctxt "scope"
 msgid "范围"
 msgstr "范围"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.account"
+msgstr "草稿的账户不是现在选的本机 A 股模拟账户"
+
 #: src/shell/settings/settings-pages.ts
 msgid "菜单"
 msgstr "菜单"
@@ -22648,7 +22749,7 @@ msgstr "要选模拟或实盘"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badEnv"
-msgstr "要选模拟盘或实盘"
+msgstr "要选模拟盘"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "覆盖"
@@ -23559,6 +23660,11 @@ msgstr "超过实例的最大仓位 {limit}：这张单（含挂着的同向单�
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxNotional"
 msgstr "超过实例的单笔名义上限 {limit}：这张单名义价值 {value}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.dayCash"
+msgstr "超过打板当天总额 {cap} 元：今天已经下了 {used} 元，这张要 {cash} 元"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -24926,6 +25032,11 @@ msgstr "这几份的 YAML 读不懂，先在编辑器里改好：{0}"
 msgid "这几分钟没取到"
 msgstr "这几分钟没取到"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.unpicked"
+msgstr "这只票现在不符合写它的规则，不下单"
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "这只票的 K 线没取到"
 msgstr "这只票的 K 线没取到"
@@ -24975,6 +25086,26 @@ msgstr "这张单还没有 QMT 的委托号（刚发出还没回话，或回话�
 #: packages/execution/src/gateway.ts
 msgid "execution.pending.expired"
 msgstr "这张待确认的订单已经过期，不能再接受"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.unconfirmed"
+msgstr "这张打板草稿没有人确认，不下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.notOpen"
+msgstr "这张草稿已经下过、丢掉了或过期了"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.unchecked"
+msgstr "这张草稿没有核对到，没有下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.expired"
+msgstr "这张草稿过了收盘，已经作废"
 
 #: src/analysis/brief/display.ts
 msgid "这张表里的文字是第三方写的（外部内容），没有核对过"
@@ -25151,6 +25282,11 @@ msgstr "这次操作没有完成，订单状态未知，先核实再重试"
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.writeFailed"
 msgstr "这次操作没有完成，请重试"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noPass"
+msgstr "这次确认没有对应的核对，或者核对完过了 {seconds} 秒：重新核对过再确认"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "这段时间每天进合成的成分都不到 {FEAR_GREED_MIN_PARTS} 个，画不出走势。"
@@ -25633,6 +25769,16 @@ msgstr "选的模型凭据不在了：到「连接 → Agent」里重新选一�
 #: packages/service/src/chat/route.ts
 msgid "service.chat.credentialUnreadable"
 msgstr "选的模型凭据读不出来（主密钥换了或格式不对）：重新填一次"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.tableStale"
+msgstr "选票的表还是旧的，这一遍不用它"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.tables"
+msgstr "选票要的表没取到：{detail}"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

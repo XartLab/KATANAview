@@ -19,6 +19,15 @@ export type WireBar = {
   n: number[]
   b: number[]
   s: number[]
+  /** 主动单的大小（跟上一行的差，整数量），这个大小的买单、卖单各几笔。旧版服务没有这几列：还原出来的柱就不带，不补零。 */
+  z?: number[]
+  zb?: number[]
+  zs?: number[]
+  /** 最大的几笔单：时刻减去 t、均价（离最低价几个最小价位）、大小、几笔成交（主动卖写成负的）。 */
+  ot?: number[]
+  op?: number[]
+  oz?: number[]
+  of?: number[]
 }
 export type RecordedBarsHead = Omit<RecordedBars, 'bars'> & { digits: number }
 
@@ -40,6 +49,9 @@ function digitsOf(bars: readonly Bar[]): number {
       need(rows[at + 3])
       need(rows[at + 4])
     }
+    // 几张单加起来凑整的，单张可能更碎：大小要另看。
+    const sizes = bar.orderSizes ?? []
+    for (let at = 0; at < sizes.length; at += 3) need(sizes[at])
   }
   return digits
 }
@@ -53,6 +65,31 @@ export function encodeRecordedBars(
   const unit = 10 ** digits
   const tickOf = (price: number) => Math.round(price / tickSize)
   const whole = (value: number) => Math.round(value * unit)
+  const encodeOrders = (bar: Bar, sizes: Float64Array, big: Float64Array) => {
+    const z: number[] = []
+    const zb: number[] = []
+    const zs: number[] = []
+    let previous = 0
+    for (let at = 0; at < sizes.length; at += 3) {
+      const size = whole(sizes[at])
+      z.push(size - previous)
+      previous = size
+      zb.push(sizes[at + 1])
+      zs.push(sizes[at + 2])
+    }
+    const ot: number[] = []
+    const op: number[] = []
+    const oz: number[] = []
+    const of: number[] = []
+    const low = tickOf(bar.low)
+    for (let at = 0; at < big.length; at += 5) {
+      ot.push(big[at] - bar.time)
+      op.push(tickOf(big[at + 1]) - low)
+      oz.push(whole(big[at + 2]))
+      of.push(big[at + 3] * big[at + 4])
+    }
+    return { z, zb, zs, ot, op, oz, of }
+  }
   return {
     head: { ...rest, digits },
     bars: bars.map((bar) => {
@@ -76,6 +113,7 @@ export function encodeRecordedBars(
         wire.b.push(whole(rows[at + 3]))
         wire.s.push(whole(rows[at + 4]))
       }
+      if (bar.orderSizes && bar.bigOrders) Object.assign(wire, encodeOrders(bar, bar.orderSizes, bar.bigOrders))
       return wire
     }),
   }
@@ -87,6 +125,22 @@ export function decodeRecordedBars(head: RecordedBarsHead, bars: readonly WireBa
   const unit = 10 ** digits
   const places = decimalsOf(tickSize)
   const price = (tick: number) => Number((tick * tickSize).toFixed(places))
+  /** 形状同图表包的 ORDER_SIZE、BIG_ORDER。 */
+  const orders = ({ t, p, z, zb, zs, ot, op, oz, of }: WireBar): Pick<Bar, 'orderSizes' | 'bigOrders'> => {
+    if (!z || !zb || !zs || !ot || !op || !oz || !of) return {}
+    if ([zb, zs].some((each) => each.length !== z.length) || [op, oz, of].some((each) => each.length !== ot.length))
+      throw new Error('recorded order columns differ in length')
+    const orderSizes = new Float64Array(z.length * 3)
+    let size = 0
+    for (let i = 0; i < z.length; i++) {
+      size += z[i]
+      orderSizes.set([size / unit, zb[i], zs[i]], i * 3)
+    }
+    const bigOrders = new Float64Array(ot.length * 5)
+    for (let i = 0; i < ot.length; i++)
+      bigOrders.set([t + ot[i], price(p[2] + op[i]), oz[i] / unit, Math.sign(of[i]), Math.abs(of[i])], i * 5)
+    return { orderSizes, bigOrders }
+  }
   return {
     ...rest,
     bars: bars.map((bar): Bar => {
@@ -112,6 +166,7 @@ export function decodeRecordedBars(head: RecordedBarsHead, bars: readonly WireBa
         volume: (buy + sell) / unit,
         buyVolume: buy / unit,
         priceVolumes: rows,
+        ...orders(bar),
         maxDelta: bar.d[0] / unit,
         minDelta: bar.d[1] / unit,
         lastTime: bar.t + bar.l,

@@ -38,6 +38,7 @@
     ".": "./src/index.ts",
     "./datafeed": "./src/data/datafeed.ts",
     "./gpu": "./src/gpu/index.ts",
+    "./order-tally": "./src/data/order-tally.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -45,6 +46,7 @@
       ".": "./dist/index.js",
       "./datafeed": "./dist/datafeed.js",
       "./gpu": "./dist/gpu.js",
+      "./order-tally": "./dist/order-tally.js",
       "./package.json": "./package.json"
     },
     "access": "public"

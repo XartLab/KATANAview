@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { TradeRow } from '../packages/service/src/warehouse/trade-frames.ts'
 import { openWarehouse } from '../packages/service/src/warehouse/warehouse.ts'
 import { chart } from './journeys/app'
-import { connectOkx, expect, openApp, pickBtcPerp, test } from './journeys/okx'
+import { connectOkx, expect, openApp, openDefaultPerp, test } from './journeys/okx'
 
 // 逐笔成交存档（#1786）：本机存着 8 天逐笔、中间缺一段交易所也给不出的 → 打开图表马上有柱、写出缺哪一段；
 // 设置里改天数：边打边不生效、调小先问，确认了才删。录与补的规则在单测里（warehouse/trade-archive.test.ts）。
@@ -36,9 +36,8 @@ test('打开有历史、缺口有标注；改天数不误删', async ({ page, ri
   expect(await files()).toHaveLength(DAYS)
 
   await openApp(page)
-  await page.getByRole('button', { name: '连接模拟行情' }).click()
+  await openDefaultPerp(page)
   await connectOkx(page)
-  await pickBtcPerp(page)
 
   await test.step('足迹图从存着的逐笔画出来，缺的那一段写在图上。', async () => {
     await chart(page).getByRole('button', { name: '图表类型：蜡烛' }).click()

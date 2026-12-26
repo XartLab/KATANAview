@@ -32,8 +32,10 @@ export type BenchmarkReading =
 export type Analysis = {
   /** 按 A 股交易日历数一年的期数（R3）。 */
   ashare: boolean
-  /** 是否有日频收益可算日频年化、夏普、索提诺；周线/月线为 false。 */
+  /** 能不能算年化、夏普、索提诺；周线/月线没有日频收益，数据太短（short）放大出来的数没有意义，都是 false。 */
   dailyMetrics: boolean
+  /** 数据不到 2 天。 */
+  short: boolean
   strategy: CurveReading
   buyHold: { curve: number[]; reading: CurveReading } | null
   benchmark: BenchmarkReading
@@ -44,6 +46,8 @@ export type Analysis = {
 }
 
 const DAY = 86_400_000
+/** 不到 2 天的数据不写年化、夏普、索提诺：两天一算年化就能到百分之几百。 */
+const MIN_SPAN = 2 * DAY
 const BEIJING = 8 * 3_600_000
 
 /** R3：一年的期数。ashare 时按那一年的交易日数，否则按有没有周末的 K 线。 */
@@ -66,7 +70,9 @@ export function analyze(
   riskFreePercent: number,
 ): Analysis {
   const ashare = run.benchmarkSymbol !== undefined
-  const dailyMetrics = run.cadence !== 'coarse'
+  const coarse = run.cadence === 'coarse'
+  const short = !coarse && (run.times.at(-1) ?? 0) - (run.times[0] ?? 0) < MIN_SPAN
+  const dailyMetrics = !coarse && !short
   const perYear = periodsPerYear(run.times, ashare)
   const initial = run.initialCapital
   const equity = result.equity
@@ -123,6 +129,7 @@ export function analyze(
   return {
     ashare,
     dailyMetrics,
+    short,
     strategy,
     buyHold,
     benchmark,

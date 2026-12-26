@@ -109,6 +109,25 @@ describe('日序列存档', () => {
     expect(second.table.rows[0]!.serial).not.toBe(first.table.rows[0]!.serial)
   })
 
+  it('读往日的涨跌分布：涨平跌家数按存下的十一档重算，早先存的三个综指成分只数不再露出来', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    const bins = { limitUp: 1, upOver7: 2, up5To7: 3, up3To5: 4, up0To3: 5, flat: 6, down0To3: 7 }
+    const rest = { down3To5: 8, down5To7: 9, downOver7: 10, limitDown: 11 }
+    await run.store.put(THU, 'cn.breadth', {
+      fetchedAt: 1,
+      table: {
+        dataset: 'cn.breadth',
+        asOf: 1,
+        availableAt: 1,
+        source: { provider: 'fake', fallback: false },
+        rows: [{ date: THU, ...bins, ...rest, rising: 999, unchanged: 99, falling: 9999, amount: 5 }],
+      },
+    })
+    run.set(at('2026-10-23T09:00:00'))
+    const table = await run.source.query!('cn.breadth', { date: THU }, signal)
+    expect(table.rows[0]).toMatchObject({ rising: 15, unchanged: 6, falling: 45, amount: 5 })
+  })
+
   it('取数失败留下记录，30 分钟后补取成功，记录清掉', async () => {
     const run = setup(`${THU}T15:05:00`)
     run.state.fail = true

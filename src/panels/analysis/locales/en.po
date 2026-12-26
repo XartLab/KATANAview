@@ -760,10 +760,6 @@ msgid "取最近多少根 K 线来算"
 msgstr "How many of the latest candles to compute from"
 
 #: src/panels/analysis/BoardTile.tsx
-msgid "取完自动显示"
-msgstr "Shows when done"
-
-#: src/panels/analysis/BoardTile.tsx
 msgid "取数中"
 msgstr "Loading"
 
@@ -1979,6 +1975,10 @@ msgstr "Restore \"{name}\""
 msgid "还原到 100%"
 msgstr ""
 
+#: src/panels/analysis/BoardTile.tsx
+msgid "还在取，取完自动显示"
+msgstr "Still fetching; shows when done"
+
 #: src/panels/analysis/TileInfo.tsx
 msgid "还没取到"
 msgstr "Not fetched yet"
@@ -2116,6 +2116,11 @@ msgstr "Some data is not provided"
 #: src/panels/analysis/BriefBody.tsx
 msgid "重写"
 msgstr ""
+
+#: src/panels/analysis/FreshnessTool.tsx
+#: src/panels/analysis/panel-fetch.ts
+msgid "重新取数"
+msgstr "Reload data"
 
 #: src/panels/analysis/BoardTile.tsx
 #: src/panels/analysis/WebPageFrame.tsx

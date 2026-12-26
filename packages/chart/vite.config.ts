@@ -9,7 +9,12 @@ export default defineConfig({
   // 并把指向 dist 的 exports 写进 publishConfig.exports，pnpm pack / pnpm publish 打包时换上。入口名就是子路径名。
   // 规范与出处：docs/contributing/packages.md（KatanaConsole 仓库）。
   pack: {
-    entry: { index: 'src/index.ts', gpu: 'src/gpu/index.ts', datafeed: 'src/data/datafeed.ts' },
+    entry: {
+      index: 'src/index.ts',
+      gpu: 'src/gpu/index.ts',
+      datafeed: 'src/data/datafeed.ts',
+      'order-tally': 'src/data/order-tally.ts',
+    },
     format: 'esm',
     platform: 'browser',
     target: 'es2022',

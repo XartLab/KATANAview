@@ -568,6 +568,7 @@ export function createReplayVenue({
     for (const raw of raws) {
       const print = toPrint(raw)
       tape.last = print.price
+      if (raw.reference) continue
       lastSeen.set(session, print.time)
       // 每个账户各自看到完整的一笔成交：模拟账户不是行情里的参与者，不互相抢量。
       for (const [accountId, every] of liveByAccount(session, instrument, 'tick')) {

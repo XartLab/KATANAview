@@ -1551,6 +1551,11 @@ msgstr "{name} {value}: after this order fills {instrument} would take {share}% 
 msgid "execution.risk.grossAfter"
 msgstr "{name} {value}: after this order fills it would reach {after} {currency} (estimated)"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.halted"
+msgstr "{name} is suspended; no order"
+
 #: src/connections/connect/connection.ts
 msgctxt "newdata"
 msgid "{name} 公开行情"
@@ -1573,6 +1578,26 @@ msgstr "{name} Paper"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "{name} 的数字徽标"
 msgstr "Count badge for {name}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.limitOff"
+msgstr "The limit-up price of {name} does not match the exchange rules; no order"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteStale"
+msgstr "The quote for {name} stopped at {clock}, over {seconds} s away from now; no order"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteDay"
+msgstr "The quote for {name} is from {day}, not today; no order"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteUntimed"
+msgstr "The quote for {name} carries no source time, so it may be old; no order"
 
 #: src/shell/connections/SourcesImport.tsx
 msgid "{name} 的问题"
@@ -3443,7 +3468,7 @@ msgstr "API key (optional)"
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.arrivalBadPrices"
-msgstr "arrival bid, ask and last are decimal strings or null, and source is not empty"
+msgstr "arrival bid, ask, last and mark are decimal strings or null, and source is not empty"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -3761,6 +3786,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.limitUpOrders.reference"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.dataStatus.reference"
 msgstr "KATANA · coverage, gaps and fetches of the local warehouse (after the tick-stock-panel data page, #2377)"
 
@@ -3796,7 +3826,7 @@ msgstr "Built-in KATANA analysis tool · 50, 120 and 250-day relative strength, 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-news.reference"
-msgstr "KATANA built-in analysis tool · 24/7 market flash news, newest on top (modeled on the fupanba Market Live, data from Eastmoney flash news)"
+msgstr "KATANA built-in analysis tool · 24/7 market flash news, newest on top (modeled on the fupanba Market Live, data from Jin10, CLS and Eastmoney flash news)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3856,7 +3886,7 @@ msgstr "KATANA built-in analysis tool · CFFEX index-futures member positions an
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-breadth.reference"
-msgstr "KATANA built-in analysis tool · major indices, advancers and decliners, change distribution, sentiment score (features after tick-stock-panel Dashboard)"
+msgstr "KATANA built-in analysis tool · major indices, market overview strip, sentiment score and its six dimensions (features after tick-stock-panel Dashboard)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4031,7 +4061,7 @@ msgstr "KATANA built-in analysis tool · Intraday sector net inflow and change l
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-financials.reference"
-msgstr "KATANA built-in analysis tool · Key metrics, the three statements and period comparison, aligned to announcement dates (after TSP financial analysis; data from Eastmoney F10 or your own source in the same shape)"
+msgstr "KATANA built-in analysis tool · Key metrics, the three statements and period comparison, aligned to announcement dates (data from Eastmoney F10 or your own source in the same shape)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4056,7 +4086,7 @@ msgstr "KATANA built-in tool · Word cloud of concept boards (after the 84x.cn t
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sentiment-history.reference"
-msgstr "Built-in KATANA analysis tool · limit-ups, limit-downs, broken limit-ups, seal rate, board height, rising share and 100-day highs for each trading day, accumulated day by day (modelled on the reference site’s sentiment trend; data from this machine’s daily archives)"
+msgstr "KATANA built-in analysis tool · latest height, pressure height, big losses and big gains for each trading day, plus limit-ups, limit-downs, broken limit-ups, seal rate, rising share and 100-day highs; can overlay the index daily chart, and clicking a point lists its stocks (after Fupanba sentiment data; data from the local service’s daily archives)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4211,7 +4241,7 @@ msgstr "KATANA built-in analysis tool · Call-auction detail board and up/down-o
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-auction-hold.reference"
-msgstr "KATANA built-in analysis tool · Stocks at the limit during the opening auction: drag 9:15 to 9:25 to see who leaves (with TSP's auction follow-up, and Fupanba-style grouping by yesterday's boards; data saved every minute by the local service)"
+msgstr "KATANA built-in analysis tool · Stocks at the limit during the opening auction: drag 9:15 to 9:25 to see which drop off (with TSP's auction follow-up, and Fupanba-style grouping by yesterday's boards; data saved every minute by the local service)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4878,7 +4908,7 @@ msgstr "TDXCLI local market snapshot"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badTif"
-msgstr "tif must be GTC, IOC, FOK or post_only"
+msgstr "tif must be GTC, IOC, FOK, post_only, at_open (next open) or at_close (today’s close)"
 
 #: src/ledger/csv.ts
 msgid "time_utc「{timeText}」不是 ISO 8601（以 Z 结尾的 UTC）"
@@ -4973,7 +5003,7 @@ msgstr "UTA quotes need a separate data source."
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.venue.bad"
-msgstr "venue needs link, linkAt, baselined and mismatch"
+msgstr "venue needs link, linkAt, baselined, hedge and mismatch"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -8192,6 +8222,11 @@ msgstr "Longest streak"
 msgid "最高连板高于今天的 {0} 板"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.ruleGone"
+msgstr ""
+
 #: src/analysis/cycle-tools.ts
 msgid "冰点"
 msgstr ""
@@ -9167,6 +9202,11 @@ msgstr "Quarterly"
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.2"
 msgstr "Single-currency margin mode"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.lot"
+msgstr ""
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "单笔复盘"
@@ -11386,6 +11426,11 @@ msgstr "Save"
 #: src/analysis/tools.ts
 msgid "存下的工具定义不合规"
 msgstr "Saved tool definition is invalid"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.unreadable"
+msgstr ""
 
 #: src/shell/workspace/SaveTemplateDialog.tsx
 msgid "存下这个工作区的格子、面板、设置与联动组，以后在「新建 › 从模板新建 › 我的模板」里照它新建。画图不存。"
@@ -13607,8 +13652,8 @@ msgid "往日没有"
 msgstr "Not kept for past days"
 
 #: src/analysis/ashare-tools.ts
-msgid "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
-msgstr "Past days have advancers, decliners and the distribution only if this machine stored them that day. Advancers, unchanged and decliners are the constituent counts of the Shanghai, Shenzhen and Beijing composite indices, a different basis from the distribution total; each is given as is. The sentiment score needs a snapshot of more than five thousand stocks: in the first two or three minutes after connecting only Speculation is available and the total is empty, then it fills in by itself. The ranges and tiers of the six dimensions are factory defaults, not our conclusion. Indices and the distribution come from Tencent and Eastmoney public web endpoints, not an official API."
+msgid "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是涨跌幅分布各档加起来的，跟分布柱的合计是一个数，不含北交所；盘中、盘后、往日都是这一个口径。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+msgstr "Past days have advancers, decliners and the distribution only if this machine stored them that day. Advancers, unchanged and decliners are the sum of the distribution bins, the same number as the bars total, and exclude the Beijing exchange; the same basis is used intraday, after the close and for past days. The sentiment score needs a snapshot of more than five thousand stocks: in the first two or three minutes after connecting only Speculation is available and the total is empty, then it fills in by itself. The ranges and tiers of the six dimensions are factory defaults, not our conclusion. Indices and the distribution come from Tencent and Eastmoney public web endpoints, not an official API."
 
 #: src/analysis/adapters/SealBookView.tsx
 msgid "往日的盘口没有存，封板状态待定，往日补不回来。"
@@ -14199,6 +14244,26 @@ msgstr "Limit-down opened"
 msgid "打开连接"
 msgstr "Open connections"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.limitUpOrders.title"
+msgstr "Limit-up Orders"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.buyLimitOnly"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.paperOnly"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.paperOnly"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-density-tools.ts
 msgid "打板盈亏"
@@ -14208,6 +14273,11 @@ msgstr "Do limit-ups pay"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-seal-outcome.title"
 msgstr "Do limit-ups pay"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.tooMany"
+msgstr ""
 
 #: src/analysis/financials-model.ts
 msgid "扣非归母净利润"
@@ -15490,6 +15560,11 @@ msgstr "Data source disconnected"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "数据源检测"
 msgstr "Data source check"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noLimit"
+msgstr "The data source gives no limit-up price for {name} (it may have no price limit); no order"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "数据源没有量比"
@@ -16988,6 +17063,11 @@ msgstr "The local service restarted; the page's credentials have expired"
 #: src/connections/connect/connection.ts
 msgid "本机模拟撮合（不连账户）"
 msgstr "Local simulated fills (no account)"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.venue"
+msgstr ""
 
 #: src/analysis/web-page.ts
 msgid "本机的 http 页面只在开发时能嵌，正式版只收 https"
@@ -18713,6 +18793,11 @@ msgstr "No matching panels"
 msgid "没有匹配的项"
 msgstr "No matches"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noQuote"
+msgstr ""
+
 #: src/analysis/adapters/BoardMemberList.tsx
 msgid "没有取到成分"
 msgstr "No members available"
@@ -18982,6 +19067,11 @@ msgstr "No take-profit or stop-loss to set"
 msgid "ledger.fail.noRecords"
 msgstr "No records"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noDayCash"
+msgstr ""
+
 #: src/analysis/adapters/RatingDial.tsx
 msgid "没有评级"
 msgstr "No rating"
@@ -19055,6 +19145,7 @@ msgstr "No such script"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/execution/src/limit-up-intake.ts
 msgid "execution.account.notFound"
 msgstr "No such account"
 
@@ -20910,6 +21001,11 @@ msgid "确认清空本地历史"
 msgstr "Confirm clearing local history"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.limitUp.disconnected"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.tape"
 msgstr "Tape"
@@ -22246,6 +22342,11 @@ msgctxt "scope"
 msgid "范围"
 msgstr "Scope"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.account"
+msgstr ""
+
 #: src/shell/settings/settings-pages.ts
 msgid "菜单"
 msgstr "Menu"
@@ -22648,7 +22749,7 @@ msgstr "Choose demo or live"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badEnv"
-msgstr ""
+msgstr "Choose the paper environment"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "覆盖"
@@ -23559,6 +23660,11 @@ msgstr "Exceeds the instance maximum position {limit}: after this order (and res
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxNotional"
 msgstr "Exceeds the instance single-order notional limit {limit}: this order has a notional value of {value}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.dayCash"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -24926,6 +25032,11 @@ msgstr "Can't read the YAML of these; fix them in the editor first: {0}"
 msgid "这几分钟没取到"
 msgstr "No data for these minutes"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.unpicked"
+msgstr ""
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "这只票的 K 线没取到"
 msgstr "Could not load candles for this stock"
@@ -24975,6 +25086,26 @@ msgstr "This order has no QMT order number yet (just sent with no reply, or the 
 #: packages/execution/src/gateway.ts
 msgid "execution.pending.expired"
 msgstr "This pending order has expired and can no longer be accepted"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.unconfirmed"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.notOpen"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.unchecked"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.expired"
+msgstr ""
 
 #: src/analysis/brief/display.ts
 msgid "这张表里的文字是第三方写的（外部内容），没有核对过"
@@ -25151,6 +25282,11 @@ msgstr "The operation did not complete and the order state is unknown. Check bef
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.writeFailed"
 msgstr "The operation did not complete. Please retry"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noPass"
+msgstr ""
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "这段时间每天进合成的成分都不到 {FEAR_GREED_MIN_PARTS} 个，画不出走势。"
@@ -25633,6 +25769,16 @@ msgstr "The selected model credential is gone: pick another under Connections > 
 #: packages/service/src/chat/route.ts
 msgid "service.chat.credentialUnreadable"
 msgstr "The selected model credential cannot be read (master key changed or bad format): enter it again"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.tableStale"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.tables"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

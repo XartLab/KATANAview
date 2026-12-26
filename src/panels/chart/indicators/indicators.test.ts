@@ -11,13 +11,18 @@ import {
   requirementOf,
   searchIndicators,
 } from './indicators'
-import { layerInputs, studyLabel, studySpecs } from './studies'
+import { layerDef, layerInputs, studyLabel, studySpecs } from './studies'
 
 describe('指标注册表', () => {
   it('ref 唯一，分类都有中文名', () => {
     expect(new Set(INDICATORS.map((item) => item.ref)).size).toBe(INDICATORS.length)
     const categories = new Set(INDICATOR_CATEGORIES)
     for (const item of INDICATORS) expect(categories.has(item.category)).toBe(true)
+  })
+
+  it('目录里列出来的每一个都有算法，加到图上画得出来', () => {
+    const empty = INDICATORS.filter((item) => layerDef({ id: 'x', ref: item.ref, hidden: false }) === undefined)
+    expect(empty.map((item) => item.ref)).toEqual([])
   })
 
   it('常用组合只引用存在的指标', () => {
@@ -28,7 +33,7 @@ describe('指标注册表', () => {
   it('常用组合按市场排：A 股先通达信常用与经典技术，订单流组合收起；加密照原次序、不列 A 股专用的（#2271）', () => {
     const cn = presetsFor('cn')
     expect(cn.shown.map((item) => item.id).slice(0, 2)).toEqual(['tdx-common', 'classic'])
-    expect(cn.folded.map((item) => item.id)).toEqual(['delta-divergence', 'absorption', 'big-money', 'book-pressure'])
+    expect(cn.folded.map((item) => item.id)).toEqual(['delta-divergence', 'absorption', 'big-money'])
     expect(cn.shown.some((item) => item.orderFlow)).toBe(false)
     expect(presetsFor('cn').shown.length + presetsFor('cn').folded.length).toBe(PRESETS.length)
     const general = presetsFor('general')
@@ -37,12 +42,11 @@ describe('指标注册表', () => {
     expect(general.shown[0]?.id).toBe('delta-divergence')
   })
 
-  it('数据需求：已有计算实现的不差数据（CVD 用 K 线自带的主动买入量），其余订单流要逐笔，订单簿要 L2，持仓量单列', () => {
+  it('数据需求：只要 K 线的不差数据（CVD 用 K 线自带的主动买入量），要每笔单、每个价位的写逐笔，持仓量单列', () => {
     expect(requirementOf(indicatorDef('rsi')!)).toBeNull()
     expect(requirementOf(indicatorDef('cvd')!)).toBeNull()
     expect(requirementOf(indicatorDef('vsa-wsd')!)).toBeNull()
-    expect(requirementOf(indicatorDef('dom-power')!)).toBe('L2')
-    expect(requirementOf(indicatorDef('tape-patterns')!)).toBe('逐笔')
+    expect(requirementOf(indicatorDef('cluster-search')!)).toBe('逐笔')
     expect(requirementOf(indicatorDef('open-interest')!)).toBe('持仓量')
   })
 })
@@ -74,7 +78,7 @@ describe('图层与指标引擎', () => {
       ['smoothingLength', 'number'],
       ['smoothingMult', 'number'],
     ])
-    expect(layerInputs({ id: 'l', ref: 'tape-patterns', hidden: false })).toBe('要逐笔成交，下一步做')
+    expect(layerInputs({ id: 'l', ref: 'tape-patterns', hidden: false })).toBe('指标库里没有这个指标了，可以从图上移除')
   })
 
   it('图例名照 TradingView：短名 + 参数；样式、过滤、会话一类标了不进图例的不写', () => {

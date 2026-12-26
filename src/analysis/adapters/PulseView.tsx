@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useEmphasis } from '@katana-ui/react'
 import { MarketPulse, readCnValue, type MarketPulseProps } from '@katana-ui/react/cn'
 import type { DistributionTone } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
@@ -23,6 +24,9 @@ const plain = (readings: MarketPulseProps['readings']): PulseLackReadings =>
   Object.fromEntries(Object.entries(readings ?? {}).map(([key, value]) => [key, readCnValue(value).value]))
 
 /** 市场全景条：五个大数、小字读数与涨跌分布柱（件里没有的档写「—」不画柱）。 */
+/** 报头格里分布柱的柱区高（px，含柱顶家数）；非报头照件的默认 52。 */
+const HERO_DIST_HEIGHT = 36
+
 export function PulseView({
   counts,
   readings,
@@ -50,6 +54,9 @@ export function PulseView({
   sealRate?: number | null
 }) {
   const { i18n } = useLingui()
+  // 报头格（hero）只有三行网格高（约 90px）：分布柱用默认的 52px 高（连柱顶家数与错开的第二行共 68px，再加档名两行 26px）会被格子上下裁掉，
+  // 最高那根柱顶的家数和柱下区间档名的第二行都看不全；改用 36px 高，加上档名 26px 一共 82px，格子里放得下（标题与合计在 board.css 里收起）。
+  const hero = useEmphasis() === 'hero'
   if (dense && reason && Object.values(counts).every((count) => readCnValue(count).value === null))
     return <PulseLack reason={reason} readings={{ ...plain(readings), sealRate }} />
   const labels = cnLabelsFor(i18n.locale).pulse
@@ -60,6 +67,7 @@ export function PulseView({
       readings={readings}
       basis={basis}
       labels={labels}
+      distHeight={hero ? HERO_DIST_HEIGHT : undefined}
       distribution={
         buckets
           ? {
