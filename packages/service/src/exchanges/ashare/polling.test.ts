@@ -166,6 +166,30 @@ it('盘中部分缺报只保留本轮取到的品种，断流清空，恢复时�
   stop()
 })
 
+it('价没变、只有时刻走了：别的品种变了要重推全部时，给的也是新的时刻', async () => {
+  const other = '000001.XSHE'
+  const base = { last: 10, changePercent: 0, quoteVolume: 1, prevClose: 10 }
+  const round = (time: string, both = true) =>
+    new Map([
+      ['sh600000', { ...base, stamp: `20261225${time}` }],
+      ...(both ? [['sz000001', { ...base, stamp: `20261225${time}` }] as const] : []),
+    ])
+  const fetchQuotes = vi
+    .fn()
+    .mockResolvedValueOnce(round('100000'))
+    .mockResolvedValueOnce(round('100005'))
+    .mockResolvedValue(round('100010', false))
+  const feed = createQuotes({ tencent: { quotes: fetchQuotes } as unknown as Tencent, now })
+  const seen: (number | undefined)[] = []
+  const stop = feed.subscribe([REF, other], (data) => seen.push(data.get(REF)?.quoteTime))
+  await vi.advanceTimersByTimeAsync(0)
+  await vi.advanceTimersByTimeAsync(5000)
+  await vi.advanceTimersByTimeAsync(5000)
+  // 第二轮只有时刻变，不推；第三轮另一只缺报，留下的重推，带的是第三轮的时刻而不是第一轮的
+  expect(seen).toEqual([Date.parse('2026-12-25T10:00:00+08:00'), Date.parse('2026-12-25T10:00:10+08:00')])
+  stop()
+})
+
 it('行情带腾讯的时刻与停牌；价没变、只有时刻走了时不重推，新来的订阅拿到新的时刻', async () => {
   const quote = { last: 10, changePercent: 0, quoteVolume: 1, prevClose: 10, stamp: '20261225100000', halted: false }
   const fetchQuotes = vi

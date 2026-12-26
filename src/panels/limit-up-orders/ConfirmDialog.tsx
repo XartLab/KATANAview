@@ -134,12 +134,15 @@ export function ConfirmDialog({
     if (!event.nativeEvent.isTrusted || !items || busy || !live) return
     setBusy(true)
     setMessage(null)
+    // 上一次断线留下的标记与话到此为止：这一次的结果按这一次的写
+    const asking = items.map((item) => (item.picked && !item.done ? { ...item, asked: false, note: null } : item))
+    setItems(asking)
     const answer = await host.execution.limitUp.confirm(
       chosen.map((item) => ({ draft: item.draft.id, version: item.draft.version })),
     )
     if (answer.ok) {
       const results = new Map(answer.items.map((item) => [item.draft, item]))
-      const next = items.map((item): Item => {
+      const next = asking.map((item): Item => {
         const result = results.get(item.draft.id)
         if (!result) return item
         if (result.result === 'placed') return settle(item, { ...item.draft, state: 'placed' })
@@ -151,7 +154,7 @@ export function ConfirmDialog({
     } else if (answer.code === 'unknown') {
       const asked = new Set(chosen.map((item) => item.draft.id))
       setItems(
-        items.map((item) =>
+        asking.map((item) =>
           asked.has(item.draft.id)
             ? { ...item, picked: false, asked: true, unknown: true, note: t`这次结果未知` }
             : item,

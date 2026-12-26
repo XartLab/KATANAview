@@ -428,6 +428,10 @@ msgstr ""
 msgid "撤了，没成交"
 msgstr ""
 
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "撮合行情断了，恢复后再撮合"
+msgstr "Matching quotes are down; matching resumes when they return"
+
 #: src/panels/limit-up-orders/LimitUpBody.tsx
 msgid "改"
 msgstr "Edit"

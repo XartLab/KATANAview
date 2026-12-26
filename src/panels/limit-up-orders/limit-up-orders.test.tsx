@@ -180,6 +180,8 @@ describe('草稿与下过的', () => {
     const overdue = row({}, [{ ...fill, trouble: 'overdue' }])
     expect(overdue).toContain('过了收盘还没撤掉')
     expect(overdue).not.toContain('排着队')
+    const feed = row({}, [{ ...fill, trouble: 'feed' }])
+    expect(feed).toContain('撮合行情断了，恢复后再撮合')
   })
 })
 

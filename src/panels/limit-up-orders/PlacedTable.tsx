@@ -62,7 +62,9 @@ function PlacedRow({ draft, fills }: { draft: Draft; fills: LimitUpState['fills'
           ? t`待核实：重启后没接回撮合，不会再成交，先到委托里看`
           : fill.trouble === 'overdue'
             ? t`过了收盘还没撤掉，每 30 秒再撤一次`
-            : null
+            : fill.trouble === 'feed'
+              ? t`撮合行情断了，恢复后再撮合`
+              : null
   const filled = () => {
     const got = qtyText(fill!.filled)
     const at = priceText(average!)

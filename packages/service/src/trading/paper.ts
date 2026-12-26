@@ -22,9 +22,19 @@ export function createPaper(
   allowed: readonly string[],
   /** 非 A 股的品种是不是认得（品种目录里有）：认得才是加密账户能交易的。 */
   knows: (instrument: string) => boolean,
-): { feed: PaperFeed; rules: PaperRules } {
+  /** 有品种的撮合行情断了或恢复了。 */
+  onFeedChange: () => void = () => {},
+): { feed: PaperFeed; rules: PaperRules; feedDown: (instrument: string) => boolean } {
   /** 订阅过的 A 股品种最近一次实时行情（带昨收，涨跌停价由它算）。 */
   const quotes = new Map<string, Quote24h>()
+  /** 数据源说断了、还没恢复的品种：只用来在单子上写明，撮合照旧（没有新的成交价就不撮合）。 */
+  const down = new Set<string>()
+  const setDown = (instrument: string, isDown: boolean) => {
+    if (down.has(instrument) === isDown) return
+    if (isDown) down.add(instrument)
+    else down.delete(instrument)
+    onFeedChange()
+  }
 
   const feed: PaperFeed = {
     now: () => scope.clock.now(),
@@ -32,29 +42,35 @@ export function createPaper(
       const sourceId = sourceOf(scope, allowed, instrument)
       const source = sourceId ? scope.resolve(sourceId, scope.clock) : null
       if (!source) return () => {}
+      const onStatus = (up: boolean) => setDown(instrument, !up)
       if (ashareInstrument(instrument) === null && source.feed?.subscribeTrades)
         return (
-          source.feed.subscribeTrades({ symbol: instrument }, (trades) => onPrints(trades.map(toRaw))) ?? (() => {})
+          source.feed.subscribeTrades({ symbol: instrument }, (trades) => onPrints(trades.map(toRaw)), onStatus) ??
+          (() => {})
         )
       const subscribe = source.orderQuotes ?? source.subscribeQuotes
       if (!subscribe) return () => {}
       let seq = 0
-      return subscribe([instrument], (batch) => {
-        const quote = batch.get(instrument)
-        if (!quote || !(quote.last > 0)) return
-        quotes.set(instrument, quote)
-        seq += 1
-        const print: RawPrint = {
-          id: `${instrument}:q${seq}`,
-          time: scope.clock.now(),
-          price: quote.last,
-          amount: SYNTHETIC_AMOUNT,
-          side: 'unknown',
-          bid: quote.last,
-          ask: quote.last,
-        }
-        onPrints([print])
-      })
+      return subscribe(
+        [instrument],
+        (batch) => {
+          const quote = batch.get(instrument)
+          if (!quote || !(quote.last > 0)) return
+          quotes.set(instrument, quote)
+          seq += 1
+          const print: RawPrint = {
+            id: `${instrument}:q${seq}`,
+            time: scope.clock.now(),
+            price: quote.last,
+            amount: SYNTHETIC_AMOUNT,
+            side: 'unknown',
+            bid: quote.last,
+            ask: quote.last,
+          }
+          onPrints([print])
+        },
+        onStatus,
+      )
     },
   }
 
@@ -130,5 +146,5 @@ export function createPaper(
     limits: limitsOf,
     auction,
   }
-  return { feed, rules }
+  return { feed, rules, feedDown: (instrument) => down.has(instrument) }
 }

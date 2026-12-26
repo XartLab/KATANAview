@@ -428,6 +428,10 @@ msgstr "排着队，还没成交"
 msgid "撤了，没成交"
 msgstr "撤了，没成交"
 
+#: src/panels/limit-up-orders/PlacedTable.tsx
+msgid "撮合行情断了，恢复后再撮合"
+msgstr "撮合行情断了，恢复后再撮合"
+
 #: src/panels/limit-up-orders/LimitUpBody.tsx
 msgid "改"
 msgstr "改"

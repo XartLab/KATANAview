@@ -375,6 +375,8 @@ export type OrderTableRow = {
   ended: boolean
   /** 发出后没收到交易所的回话、还没核实（#407）；由订单表按执行客户端的状态填，orderRows 先给 false。 */
   unverified: boolean
+  /** 模拟盘的撮合行情断着，恢复以前不会成交；填法同 unverified。 */
+  stalled: boolean
   side: Side
   type: OrderType
   time: number
@@ -420,6 +422,7 @@ export function rejectedIntentRows(
         state: 'rejected' as const,
         ended: true,
         unverified: false,
+        stalled: false,
         side: intent.request.side,
         type: intent.request.type,
         time: intent.time,
@@ -459,6 +462,7 @@ export function orderRows(
     state: order.state,
     ended: TERMINAL_ORDER_STATES.includes(order.state),
     unverified: false,
+    stalled: false,
     side: order.side,
     type: order.type,
     time: order.createdAt,
@@ -615,3 +619,17 @@ export function pricingTitle(
 
 /** 右键菜单底部的灰字：Id 与 Exec id（ATAS 的 Trades 右键底部）。 */
 export const tradeInfo = (row: TradeTableRow): string => `Id ${row.id} · Exec id ${row.execId ?? DASH}`
+
+/** 执行客户端才知道的两样标到订单行上：待核实的、撮合行情断着的。 */
+export function markOrderRows(
+  rows: readonly OrderTableRow[],
+  state: { unverified: readonly { orderId: string }[]; stalled: readonly string[] },
+): OrderTableRow[] {
+  const waiting = new Set(state.unverified.map((item) => item.orderId))
+  const stalled = new Set(state.stalled)
+  return rows.map((row) =>
+    waiting.has(row.id) || stalled.has(row.id)
+      ? { ...row, unverified: waiting.has(row.id), stalled: stalled.has(row.id) }
+      : row,
+  )
+}

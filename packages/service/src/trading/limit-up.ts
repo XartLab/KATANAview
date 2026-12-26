@@ -46,24 +46,25 @@ import { sourceOf, type ReplayScope } from './venues.ts'
 export const LIMIT_UP_CONFIG_KEY = 'katana.limitup.config'
 export const LIMIT_UP_DRAFTS_KEY = 'katana.limitup.drafts'
 
-/** 多久选一遍：跟涨停池的刷新间隔一样，取得更勤也只是命中缓存。待定，没有测过。 */
+/** 多久选一遍：跟涨停池的刷新间隔一样，取得更勤也只是命中缓存。 */
 export const LIMIT_UP_SCAN_MS = 30_000
-/** 选票结果放多久就要重取才能用来核对：三轮。待定，没有测过。 */
+/** 选票结果放多久就要重取才能用来核对：三轮，容得下一轮没取到加一轮在路上。三这个倍数待定，测量票 #3218。 */
 const SCAN_FRESH_MS = 3 * LIMIT_UP_SCAN_MS
-/** 盘中表的数据时刻落后这么多就当作过期，不据此写单、不据此下单。待定：最慢的表 60 秒刷新一次，给五倍。 */
+/** 盘中表的数据时刻落后这么多就当作过期，不据此写单、不据此下单。待定，测量票 #3218：最慢的表 60 秒刷新一次，先给五倍。 */
 const TABLE_STALE_MS = 300_000
 /** 等行情最多多久：行情一轮 5 秒，多留 1 秒。 */
 const QUOTE_WAIT_MS = 6_000
-/** 日线没取到，隔多久再试。 */
+/** 日线没取到，隔多久再试。待定，测量票 #3218：先取收盘后行情的一轮（ashare/quotes.ts 的 idleMs）。 */
 const RESULT_RETRY_MS = 300_000
-/** 没成交的草稿留几天，待定。 */
+/** 没成交的草稿留几天。待定，测量票 #3218：只管列表多长，不影响下单。 */
 const KEEP_DAYS = 30
 /** 一次订阅问几只票的行情，跟行情接口一批的数一样；多的分批问完。 */
 const QUOTE_BATCH = 50
-/** 行情的时刻落后这么多就不能当委托依据。待定：行情一轮 5 秒，给十二轮；封死的冷门票隔多久才更新一次没有测过。 */
+/** 行情的时刻落后这么多就不能当委托依据。待定，测量票 #3218：行情一轮 5 秒，先给十二轮；封死的冷门票隔多久才更新一次没有测过。 */
 const QUOTE_STALE_MS = 60_000
-/** 收盘撤单没撤成，隔多久再撤。待定。 */
+/** 收盘撤单没撤成，隔多久再撤。待定，测量票 #3218：先跟选票一轮一样。 */
 const CANCEL_RETRY_MS = 30_000
+/** 最多存几条规则，防止轮询无限变长。待定，测量票 #3218。 */
 const MAX_RULES = 20
 const TIME_ZONE = 'Asia/Shanghai'
 const CALENDAR = 'cn'
@@ -88,6 +89,8 @@ export type LimitUpDeps = {
   cancel(order: string): TradingResult
   /** 这张委托发出去以后没收到场所回话（重启后不接回场所）。 */
   unverified(order: string): boolean
+  /** 这个品种的撮合行情断着。 */
+  feedDown(instrument: string): boolean
   changed(): void
   log(message: string, error?: unknown): void
 }
@@ -278,6 +281,9 @@ export function createLimitUp(deps: LimitUpDeps) {
           values: { name },
         },
       )
+    // 先查停牌：停牌票的行情时刻往往也停着，写「停牌」比写「行情旧」说得准
+    if (quote.halted)
+      return no('halted', /*i18n*/ { id: 'service.limitUp.halted', message: '{name} 停牌，不下单', values: { name } })
     const at = now()
     const time = quote.quoteTime
     if (time === undefined)
@@ -308,8 +314,6 @@ export function createLimitUp(deps: LimitUpDeps) {
           values: { name, clock: localClock(time, TIME_ZONE).clock, seconds: QUOTE_STALE_MS / 1000 },
         },
       )
-    if (quote.halted)
-      return no('halted', /*i18n*/ { id: 'service.limitUp.halted', message: '{name} 停牌，不下单', values: { name } })
     if (quote.limitUp == null)
       return no(
         'noLimit',
@@ -832,7 +836,9 @@ export function createLimitUp(deps: LimitUpDeps) {
             ? 'unverified'
             : cancelTried.has(draft.id)
               ? 'overdue'
-              : null
+              : deps.feedDown(order.instrument)
+                ? 'feed'
+                : null
         return [{ order: order.id, state: order.state, filled: order.filledQty, avgPrice: order.avgPrice, trouble }]
       })
       return {

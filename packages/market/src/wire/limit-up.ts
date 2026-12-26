@@ -188,8 +188,8 @@ export type LimitUpFill = {
   state: string
   filled: string
   avgPrice: string | null
-  /** 还挂着但不能当在排队：unverified 发出去没收到场所回话，重启后没接回撮合；overdue 过了收盘没撤成，还在重试。 */
-  trouble: 'unverified' | 'overdue' | null
+  /** 还挂着但不能当在排队：unverified 发出去没收到场所回话，重启后没接回撮合；overdue 过了收盘没撤成，还在重试；feed 撮合行情断了，恢复后再撮合。 */
+  trouble: 'unverified' | 'overdue' | 'feed' | null
 }
 
 export type LimitUpState = {

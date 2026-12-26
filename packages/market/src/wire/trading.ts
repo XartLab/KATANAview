@@ -594,6 +594,8 @@ export type TradingState = {
   /** 风控设置读不读得出来（读不出来按锁着处理，面板据此提示重置）。 */
   risk: 'ok' | 'unreadable'
   unverified: UnverifiedOrder[]
+  /** 撮合行情断着的模拟盘挂单（委托号）：恢复以前不会成交，单子还在。 */
+  stalled: string[]
   /** 装配了哪些场所；amend 是能不能原地改单（false 的由界面撤了重下），tifs 是能选的有效期（回放场所只有 GTC），provider 有值的只服务那种 external.provider 的账户（QMT）。 */
   venues: {
     id: string

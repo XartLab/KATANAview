@@ -157,6 +157,12 @@ export function createTrading(options: TradingOptions): Trading {
     for (const listener of listeners) listener()
     scanFeed()
   }
+  const paper = createPaper(
+    scope,
+    options.paperVenues ?? options.replayVenues,
+    (instrument) => specs.has(instrument),
+    notify,
+  )
   // 引擎下的单有变化就推给引擎（#1493）：网关准备好之前、库不可用时不读台账
   const feed = createEngineFeed({ book: () => (gateway ? gateway.engineBook() : []), now })
   function scanFeed() {
@@ -253,7 +259,7 @@ export function createTrading(options: TradingOptions): Trading {
       ledger,
       storage: store.kv,
       replay: createReplayPort(scope, options.replayVenues, (instrument) => specs.get(instrument) ?? null),
-      paper: createPaper(scope, options.paperVenues ?? options.replayVenues, (instrument) => specs.has(instrument)),
+      paper,
       // A 股（QMT 账户）的品种不在回放的品种目录里：按代码段认股票与 ETF（#1697）
       specFor: (instrument) => specs.get(instrument) ?? engineSpecs.get(instrument) ?? ashareSpecFor(instrument),
       wallNow: now,
@@ -359,6 +365,7 @@ export function createTrading(options: TradingOptions): Trading {
         place: (request, approval) => built.placeLimitUp(request, approval),
         cancel: (order) => built.cancel(order, 'ui'),
         unverified: (order) => unverifiedIds.has(order),
+        feedDown: paper.feedDown,
         changed: notify,
         log,
       })
@@ -419,6 +426,14 @@ export function createTrading(options: TradingOptions): Trading {
         }
       }),
   }
+
+  /** 撮合行情断着的模拟盘挂单。 */
+  const stalledOrders = (): string[] =>
+    (ledger.queryAll({ kind: 'accounts' }) as Account[])
+      .filter((account) => account.source === 'paper')
+      .flatMap((account) => ledger.queryAll({ kind: 'orders', account: account.id }) as Order[])
+      .filter((order) => (order.state === 'working' || order.state === 'partial') && paper.feedDown(order.instrument))
+      .map((order) => order.id)
 
   /** 待核实的订单：还在台账里挂着的（成交了、撤了的不用再核实）。 */
   function refreshUnverified() {
@@ -525,6 +540,7 @@ export function createTrading(options: TradingOptions): Trading {
         replay: { account: null, paused: [] },
         risk: 'ok',
         unverified: [],
+        stalled: [],
         venues: [],
         storage,
         version: 0,
@@ -541,6 +557,7 @@ export function createTrading(options: TradingOptions): Trading {
       },
       risk: built.risk.status(),
       unverified,
+      stalled: stalledOrders(),
       venues: built.venues().map((item) => ({ ...item, state: 'ready' as const })),
       storage,
       version: built.store.state.version,

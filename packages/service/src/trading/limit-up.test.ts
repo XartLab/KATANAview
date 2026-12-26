@@ -14,6 +14,7 @@ import type {
   LimitUpRule,
   LimitUpState,
 } from '@katanaview/market/wire/limit-up'
+import type { TradingWatchItem } from '@katanaview/market/wire/trading'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createManualClock } from '../dev/manual-clock.ts'
 import { createTrading, type Trading } from './ops.ts'
@@ -85,8 +86,14 @@ function createMarket(start = OPEN) {
     /** 最近一次开的行情订阅问了几只。 */
     asked: [] as number[],
     push: (_: string, _last: number) => {},
+    /** 行情订阅报中断（false）与恢复（true）。 */
+    status: (_up: boolean) => {},
   }
   const listeners = new Set<(batch: Map<string, Quote24h>) => void>()
+  const statuses = new Set<(up: boolean) => void>()
+  market.status = (up) => {
+    for (const listener of statuses) listener(up)
+  }
   const quoteOf = (ref: string) =>
     ({
       last: quotes.get(ref)!,
@@ -117,7 +124,12 @@ function createMarket(start = OPEN) {
         rows: market.tables[dataset],
       }
     },
-    subscribeQuotes: (refs: string[], onQuotes: (batch: Map<string, Quote24h>) => void) => {
+    subscribeQuotes: (
+      refs: string[],
+      onQuotes: (batch: Map<string, Quote24h>) => void,
+      onStatus?: (up: boolean) => void,
+    ) => {
+      if (onStatus) statuses.add(onStatus)
       market.asked.push(refs.length)
       const mine = (batch: Map<string, Quote24h>) => {
         const own = new Map([...batch].filter(([ref]) => refs.includes(ref)))
@@ -126,7 +138,10 @@ function createMarket(start = OPEN) {
       listeners.add(mine)
       const known = refs.filter((ref) => quotes.has(ref))
       if (known.length > 0) queueMicrotask(() => onQuotes(new Map(known.map((ref) => [ref, quoteOf(ref)]))))
-      return () => void listeners.delete(mine)
+      return () => {
+        listeners.delete(mine)
+        if (onStatus) statuses.delete(onStatus)
+      }
     },
     feed: { getBars: async () => market.bars },
   }
@@ -179,6 +194,19 @@ async function boot(market = createMarket(), path = ':memory:', decorate?: (venu
       },
     },
   )
+  let stalled: string[] = []
+  trading.host.stream(
+    'trading.watch',
+    {},
+    {
+      role: 'ui',
+      signal,
+      data: (body: unknown) => {
+        for (const item of body as TradingWatchItem[]) if (item.kind === 'state') stalled = item.state.stalled
+      },
+      fail: () => {},
+    },
+  )
   const orders = new Map<string, Order>()
   trading.host.stream(
     'ledger.watch',
@@ -211,6 +239,8 @@ async function boot(market = createMarket(), path = ':memory:', decorate?: (venu
     state: () => state!,
     draft: (symbol = A) => state!.drafts.find((item) => item.symbol === symbol)!,
     orders: () => [...orders.values()],
+    /** 撮合行情断着的挂单（trading.watch 推的）。 */
+    stalled: () => stalled,
     confirm: (items: LimitUpDraft[]) =>
       send<LimitUpConfirmResult>('limitup.confirm', {
         items: items.map((item) => ({ draft: item.id, version: item.version })),
@@ -535,6 +565,61 @@ describe('打板：成交、到期与结果', () => {
     expect(env.state().fills).toMatchObject([{ state: 'filled', filled: '1800', avgPrice: '10.95' }])
   })
 
+  it('撮合只看能当委托依据的那一路：TDXCLI 显示开板、腾讯还封着，不成交', async () => {
+    const market = createMarket()
+    const source = market.scope.resolve('cn', market.clock)! as unknown as Record<string, unknown>
+    const tdxcli = new Set<(batch: Map<string, Quote24h>) => void>()
+    source.orderQuotes = source.subscribeQuotes
+    source.subscribeQuotes = (_: string[], onQuotes: (batch: Map<string, Quote24h>) => void) => {
+      tdxcli.add(onQuotes)
+      onQuotes(new Map([[A, openedQuote()]]))
+      return () => tdxcli.delete(onQuotes)
+    }
+    const openedQuote = (): Quote24h => ({
+      last: 10.9,
+      prevClose: 10,
+      changePercent: 9,
+      quoteVolume: 1,
+      quoteTime: market.clock.now(),
+    })
+    const opened = () => {
+      market.clock.set(market.clock.now() + 1000)
+      for (const push of tdxcli) push(new Map([[A, openedQuote()]]))
+    }
+    const env = await ready(rule(), { market })
+    await env.confirm([env.draft()])
+    for (let i = 0; i < 3; i += 1) {
+      market.push(A, 11)
+      opened()
+    }
+    expect(env.state().fills).toMatchObject([{ state: 'working', filled: '0' }])
+    market.push(A, 10.95)
+    expect(env.state().fills).toMatchObject([{ state: 'filled', avgPrice: '10.95' }])
+  })
+
+  it('撮合行情断了：挂着的单与断着的时候新下的单都标出来，恢复后标记去掉、照常撮合', async () => {
+    const env = await ready()
+    await env.confirm([env.draft(A)])
+    expect(env.stalled()).toEqual([])
+    env.market.status(false)
+    expect(env.state().fills).toMatchObject([{ state: 'working', trouble: 'feed' }])
+    const placed = await env.send('order.place', {
+      request: { account: env.account, instrument: A, side: 'buy', type: 'limit', qty: '100', price: '10.5' },
+    })
+    expect(placed).toMatchObject({ ok: true })
+    expect(env.stalled().toSorted()).toEqual(
+      env
+        .orders()
+        .map((order) => order.id)
+        .toSorted(),
+    )
+    expect(env.stalled()).toHaveLength(2)
+    env.market.status(true)
+    expect(env.stalled()).toEqual([])
+    env.market.push(A, 10.95)
+    expect(env.state().fills).toMatchObject([{ state: 'filled', trouble: null }])
+  })
+
   it('15:00 没成交的单撤掉，没确认的草稿作废；作废的确认不了', async () => {
     const env = await ready()
     const other = env.draft(B)
@@ -574,6 +659,7 @@ describe('打板：行情要能当委托依据', () => {
     ['当天但过旧的', { quoteTime: OPEN - 120_000 }, 'stale', 'service.limitUp.quoteStale'],
     ['没有数据源时刻的', { quoteTime: undefined }, 'untimed', 'service.limitUp.quoteUntimed'],
     ['停牌的', { halted: true }, 'halted', 'service.limitUp.halted'],
+    ['停牌、行情又是前一天的', { halted: true, quoteTime: YESTERDAY }, 'halted', 'service.limitUp.halted'],
     ['数据源说不设涨跌幅的', { limitUp: null, limitDown: null }, 'noLimit', 'service.limitUp.noLimit'],
     ['数据源没给涨停价的', { limitUp: undefined }, 'noLimit', 'service.limitUp.noLimit'],
     ['比本机时钟还晚的', { quoteTime: OPEN + 300_000 }, 'stale', 'service.limitUp.quoteStale'],

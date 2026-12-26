@@ -257,9 +257,9 @@ test('报价是旧的：确认不下，写明行情停在几点', async ({ page,
 
 test('断线：点了确认没等到回答就写明结果未知，连回来查到结果；填到一半的规则不丢', async ({ page, lane }, info) => {
   test.setTimeout(180_000)
-  // 页面与服务之间隔一层：收到确认照样交给服务，回答不给页面就断开，再决定放不放它连回来。
+  // 页面与服务之间隔一层：收到确认就断开（forward 先交给服务，lose 不交），再决定放不放它连回来。
   let cut = false
-  let onConfirm = false
+  let onConfirm: 'forward' | 'lose' | null = null
   const open = new Set<WebSocketRoute>()
   const { host } = new URL(lane.endpoint.url)
   await page.routeWebSocket(
@@ -269,8 +269,9 @@ test('断线：点了确认没等到回答就写明结果未知，连回来查�
       const server = socket.connectToServer()
       open.add(socket)
       socket.onMessage((data) => {
-        server.send(data)
-        if (onConfirm && String(data).includes('limitup.confirm')) drop()
+        const confirming = onConfirm !== null && String(data).includes('limitup.confirm')
+        if (!confirming || onConfirm === 'forward') server.send(data)
+        if (confirming) drop()
       })
     },
   )
@@ -299,7 +300,7 @@ test('断线：点了确认没等到回答就写明结果未知，连回来查�
   await drafts.getByRole('button', { name: '去确认 1 张…' }).click()
   const confirm = page.getByRole('dialog', { name: '确认打板草稿' })
   await expect(confirm.getByRole('button', { name: /^确认下 1 张/ })).toBeEnabled()
-  onConfirm = true
+  onConfirm = 'forward'
   await confirm.getByRole('button', { name: /^确认下 1 张/ }).click()
   await expect(confirm.getByText(/^连接断了，这次确认的结果未知。.*下过的/)).toBeVisible({ timeout: 20_000 })
   await expect(confirm.getByRole('button', { name: /^确认下/ })).toHaveCount(0)
@@ -313,4 +314,20 @@ test('断线：点了确认没等到回答就写明结果未知，连回来查�
     1,
   )
   await page.screenshot({ path: info.outputPath('13-reconnected.png'), animations: 'disabled' })
+  await confirm.getByRole('button', { name: '关上' }).click()
+
+  // 这次确认没到服务就断了：连上以后还是草稿，重新勾上再下，写的是这一次的结果。
+  await drafts.getByRole('listitem').filter({ hasText: OPENED }).getByRole('checkbox').click()
+  await drafts.getByRole('button', { name: '去确认 1 张…' }).click()
+  await expect(confirm.getByRole('button', { name: /^确认下 1 张/ })).toBeEnabled()
+  onConfirm = 'lose'
+  await confirm.getByRole('button', { name: /^确认下 1 张/ }).click()
+  await expect(confirm.getByText(/^连接断了，这次确认的结果未知。/)).toBeVisible({ timeout: 20_000 })
+  onConfirm = null
+  cut = false
+  await expect(confirm.getByText(/^连上以后看到的还是草稿/)).toBeVisible({ timeout: 60_000 })
+  await confirm.getByRole('checkbox').click()
+  await confirm.getByRole('button', { name: /^确认下 1 张/ }).click()
+  await expect(confirm.getByText('已下到模拟账户', { exact: true })).toBeVisible()
+  await expect(confirm.getByText(/连上以后/)).toHaveCount(0)
 })
