@@ -61,7 +61,7 @@ function combine(a: string, b: string, sign: 1n | -1n): string {
 export const addDecimal = (a: string, b: string): string => combine(a, b, 1n)
 export const subtractDecimal = (a: string, b: string): string => combine(a, b, -1n)
 
-const multiply = (a: string, b: string): string =>
+export const multiplyDecimal = (a: string, b: string): string =>
   written(scaled(a, places(a)) * scaled(b, places(b)), places(a) + places(b))
 /** 除法留 18 位小数，后面的截掉；除数是 0 得 0。 */
 const RATIO_SCALE = 18
@@ -146,6 +146,13 @@ export function confirmBudgetChange(
 
 // ---- 回撤 ----
 
+/** 服务判回撤碰线的唯一一处：回撤不小于线（十进制精确比较）。服务暂停实例、界面的当前判断和滑杆假设都走它。 */
+export const drawdownReached = (drawdown: string, stop: string): boolean => compareDecimal(drawdown, stop) >= 0
+
+/** 服务看回撤线、碰线就叫停的实例状态：在交易的，和状态不认识的（可能还在交易）。别的状态下单不了。 */
+export const isWatchedState = (state: string): boolean =>
+  state === 'running' || state === 'entries_stopped' || state === 'unknown'
+
 /** 实例的盈亏高点；null 是还没见过（下一帧起算：从恢复或服务启动那一刻起量，不追溯）。 */
 export type DrawdownTrack = { peak: string }
 
@@ -222,15 +229,15 @@ function replayFills(before: Leg | null, fills: readonly PnlFill[], multiplier: 
     if (leg && leg.long !== long) {
       const all: boolean = compareDecimal(rest, leg.quantity) >= 0
       const closing: string = all ? leg.quantity : rest
-      const share = divide(multiply(leg.floating, closing), leg.quantity)
+      const share = divide(multiplyDecimal(leg.floating, closing), leg.quantity)
       const move: string | null = leg.average && subtractDecimal(fill.lastPx, leg.average)
       // 没有均价或乘数就算不出价差，退回最后一帧的浮动。
       const gain =
         move && multiplier
-          ? multiply(multiply(leg.long ? move : subtractDecimal('0', move), closing), multiplier)
+          ? multiplyDecimal(multiplyDecimal(leg.long ? move : subtractDecimal('0', move), closing), multiplier)
           : share
       // 一笔成交先平后反手：手续费按数量分给两边。
-      const closingFee = all ? divide(multiply(fee, closing), rest) : fee
+      const closingFee = all ? divide(multiplyDecimal(fee, closing), rest) : fee
       leg.realized = subtractDecimal(addDecimal(leg.realized, gain), closingFee)
       leg.floating = subtractDecimal(leg.floating, share)
       leg.quantity = subtractDecimal(leg.quantity, closing)
@@ -258,7 +265,8 @@ function replayFills(before: Leg | null, fills: readonly PnlFill[], multiplier: 
     }
     const quantity: string = addDecimal(leg.quantity, rest)
     leg.average =
-      leg.average && divide(addDecimal(multiply(leg.average, leg.quantity), multiply(fill.lastPx, rest)), quantity)
+      leg.average &&
+      divide(addDecimal(multiplyDecimal(leg.average, leg.quantity), multiplyDecimal(fill.lastPx, rest)), quantity)
     leg.quantity = quantity
     leg.realized = subtractDecimal(leg.realized, restFee)
   }
@@ -271,7 +279,7 @@ type FramePosition = PnlFrame['positions'][number]
 function sameAverage(a: string | null, b: string | null, tick: string | undefined): boolean {
   if (a === null || b === null) return false
   const gap = subtractDecimal(a, b)
-  return compareDecimal(gap.replace('-', ''), tick ?? multiply(a, '0.0001')) <= 0
+  return compareDecimal(gap.replace('-', ''), tick ?? multiplyDecimal(a, '0.0001')) <= 0
 }
 
 /** 帧里的仓位还是 leg 这一个吗：开仓时刻没变；或者引擎重启改了开仓时刻，但方向、数量和均价没变。 */
@@ -308,7 +316,7 @@ function sameRealized(
 ): boolean {
   if (!leg || !position || turned || !spec || position.realizedPnl === null) return true
   const quantity = fills.reduce((sum, fill) => addDecimal(sum, fill.lastQty), '0')
-  const allowed = multiply(multiply(spec.priceIncrement, quantity), spec.multiplier)
+  const allowed = multiplyDecimal(multiplyDecimal(spec.priceIncrement, quantity), spec.multiplier)
   return compareDecimal(subtractDecimal(leg.realized, position.realizedPnl).replace('-', ''), allowed) <= 0
 }
 

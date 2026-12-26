@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Run Center puts "needs attention" right under the engine status row, and "distance to the drawdown line" is now one line (the nearest strategy and an "If all move together" button) until you open it; the open or closed state is remembered. With 12 or more instances the attention list and 10 instance rows fit on a 1600×900 screen without scrolling.
+time: 2026-12-27T02:00:00Z

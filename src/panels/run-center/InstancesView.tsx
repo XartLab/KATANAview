@@ -9,7 +9,7 @@ import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
-import { AttentionList, useEngineCurrent } from './AttentionList'
+import { useEngineCurrent } from './AttentionList'
 import { useWidthOf } from '../kit/use-width-of'
 import { instanceAlerts } from './instance-alerts'
 import { InstanceBudgetForm } from './InstanceBudgetForm'
@@ -98,12 +98,6 @@ export function InstancesView({
   const waitingUp = heldBack(watched, held)
   const day = instanceStatsDay(snapshot)
   const current = useEngineCurrent(store, now)
-  const section = useRef<HTMLElement>(null)
-  // 「查看」选中实例，那一行在屏幕外时滚过去，不然看着像没反应。
-  const show = (id: string) => {
-    onSelect(id)
-    section.current?.querySelector(`[data-instance="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' })
-  }
   const live = isLiveExec(snapshot.engine.exec)
   const [open, setOpen] = useState<{ id: string; kind: InstancePane } | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -210,8 +204,7 @@ export function InstancesView({
     )
   }
   return (
-    <section ref={section} aria-label={t`实例`}>
-      <AttentionList snapshot={snapshot} store={store} current={current} onSelect={show} />
+    <section aria-label={t`实例`}>
       <div ref={setArea} {...handlers}>
         <h4 className="kc-run-title">
           {t`实例`}{' '}
