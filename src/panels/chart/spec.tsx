@@ -1519,7 +1519,7 @@ const tools: ToolSpec[] = [
     cluster: 'analyze',
     fold: 2,
     render: (ctx) => (
-      <Tooltip label={t`策略回测`}>
+      <Tooltip label={t`图表脚本回测`}>
         <button
           type="button"
           className="k-tool kc-tool-text"
@@ -1531,7 +1531,7 @@ const tools: ToolSpec[] = [
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: t`策略回测…`,
+      label: t`图表脚本回测…`,
       onSelect: () => ctx.openPanelDialog('indicators', 'strategies'),
     }),
   },

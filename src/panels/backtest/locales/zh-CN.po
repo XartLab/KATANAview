@@ -561,10 +561,6 @@ msgstr "回撤额"
 msgid "回放这笔"
 msgstr "回放这笔"
 
-#: src/panels/backtest/spec.tsx
-msgid "回测"
-msgstr "回测"
-
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回测参数"
 msgstr "回测参数"
@@ -600,6 +596,10 @@ msgstr "因子日期未知"
 #: src/panels/backtest/use-report-labels.ts
 msgid "图工具"
 msgstr "图工具"
+
+#: src/panels/backtest/spec.tsx
+msgid "图表脚本回测"
+msgstr "图表脚本回测"
 
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "均线交叉"

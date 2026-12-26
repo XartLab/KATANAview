@@ -1,0 +1,315 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「一行一条当天带子、上面一根能拖的时间刻度」的共用外观（DayScrub.tsx、day-tape.ts；用它的有 SealHoldView、BoardRelayView，#3124）。颜色只用 token。
+   列：名称、带子、几列定宽的数（--dt-tail）。带子吃剩下的宽；时间刻度、游标跟行用同一套列（.kc-dt-cols），所以上下对得齐。 */
+
+.kc-dt {
+  --dt-tone: var(--pnl-up);
+  --dt-name: 156px;
+  --dt-tail: 60px 44px 48px;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+.kc-dt p {
+  margin: 0;
+}
+/* 问的话与答案：宽格并排（问的在左），窄格上下排。 */
+.kc-dt-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* 问的话：门槛是一句能拖的话。 */
+.kc-dt-ask {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-dt-slider {
+  flex: 0 1 200px;
+  min-width: 72px;
+}
+/* 答案。 */
+.kc-dt-say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  min-width: 0;
+}
+.kc-dt-big {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-dt-big b {
+  color: var(--ink-100);
+  font: var(--text-display) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.kc-dt-big[data-some] b {
+  color: var(--signal-amber);
+}
+/* 只数变多变少不是涨跌：关掉逐位滚动自带的涨跌闪色，只留滚动。 */
+.kc-dt-big .k-roll {
+  animation: none;
+  color: inherit;
+}
+/* 两行一张小表：薄过的、没薄过的，后来各炸了多少，条子上下对着比。 */
+.kc-dt-rates {
+  display: grid;
+  max-width: 640px;
+  flex: 1 1 260px;
+  grid-template-columns: auto minmax(40px, 1fr) auto 7ch;
+  gap: 0 var(--space-2);
+  min-width: 0;
+}
+.kc-dt-rate {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-dt-rate b {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-num);
+  font-weight: 700;
+  text-align: right;
+}
+.kc-dt-rate-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--line-200);
+}
+.kc-dt-rate-bar i {
+  display: block;
+  height: 100%;
+  background: color-mix(in srgb, var(--dt-tone) 62%, transparent);
+  transition: width var(--dur-reorder) var(--ease-snappy);
+}
+.kc-dt-rate[data-tone='weak'] .kc-dt-rate-bar i {
+  background: var(--signal-amber);
+}
+/* 列表与时间刻度一起滚；刻度贴在顶上。 */
+.kc-dt-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.kc-dt-cols {
+  display: grid;
+  grid-template-columns: var(--dt-name) minmax(0, 1fr) var(--dt-tail);
+  column-gap: var(--space-2);
+  align-items: center;
+}
+.kc-dt-axis {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 26px;
+  border-bottom: 1px solid var(--line-100);
+  background: var(--k-container-primary-background);
+}
+.kc-dt-axis-side {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.kc-dt-hint {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-dt-now {
+  padding: 0 6px;
+  border: 1px solid var(--signal-amber);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-dt-time {
+  position: relative;
+  align-self: stretch;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+.kc-dt-time:focus-visible {
+  outline: 1px solid var(--line-200);
+}
+.kc-dt-tick {
+  position: absolute;
+  bottom: 2px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.kc-dt-tick[data-edge='start'] {
+  transform: none;
+}
+.kc-dt-tick[data-edge='end'] {
+  transform: translateX(-100%);
+}
+.kc-dt-th {
+  align-self: end;
+  padding-bottom: 2px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-align: right;
+  white-space: nowrap;
+}
+/* 还没到的时间。 */
+.kc-dt-rest {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--line-200);
+}
+.kc-dt-knob {
+  position: absolute;
+  bottom: -1px;
+  width: 0;
+  height: 100%;
+  pointer-events: none;
+}
+.kc-dt-knob::after {
+  position: absolute;
+  bottom: 0;
+  left: -4px;
+  border: 4px solid transparent;
+  border-bottom: 0;
+  border-top: 6px solid var(--ink-200);
+  content: '';
+}
+.kc-dt-knob[data-back]::after {
+  border-top-color: var(--signal-amber);
+}
+.kc-dt-knob span {
+  position: absolute;
+  bottom: 7px;
+  left: 0;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--signal-amber);
+  color: #000;
+  font: var(--text-caption) var(--font-num);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+.kc-dt-knob[data-edge='start'] span {
+  transform: translateX(-4px);
+}
+.kc-dt-knob[data-edge='end'] span {
+  transform: translateX(calc(-100% + 4px));
+}
+.kc-dt-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-dt-row {
+  width: 100%;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-dt-row:hover {
+  background: var(--k-selectable-background-hover);
+}
+.kc-dt-row:focus-visible {
+  outline: 1px solid var(--line-200);
+  outline-offset: -1px;
+}
+.kc-dt-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-dt-name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-dt-name > :not(:first-child) {
+  flex: none;
+}
+/* 往回拖的游标：盖在行上面的一根竖线，跟行用同一套列。 */
+.kc-dt-body {
+  position: relative;
+}
+.kc-dt-cursor {
+  position: absolute;
+  inset: 0;
+  align-items: stretch;
+  pointer-events: none;
+}
+.kc-dt-cursor > span {
+  position: relative;
+}
+.kc-dt-cursor i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--signal-amber);
+}
+.kc-dt-none {
+  padding: var(--space-3) 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+
+@container (min-width: 800px) {
+  .kc-dt-head {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-6);
+  }
+  .kc-dt-ask {
+    flex: none;
+  }
+  .kc-dt-slider {
+    flex: none;
+    width: 160px;
+  }
+  .kc-dt-say {
+    flex: 1;
+    flex-wrap: nowrap;
+  }
+}
+/* 窄格：时间刻度只留两头和中午。 */
+@container (max-width: 560px) {
+  .kc-dt-tick:nth-of-type(2),
+  .kc-dt-tick:nth-of-type(4) {
+    display: none;
+  }
+}

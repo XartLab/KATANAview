@@ -736,6 +736,10 @@ msgid "改杠杆"
 msgstr "改杠杆"
 
 #: src/panels/order-ticket/LeverageDialog.tsx
+msgid "改这个品种的保证金模式；之后下的单带这个模式。"
+msgstr "改这个品种的保证金模式；之后下的单带这个模式。"
+
+#: src/panels/order-ticket/LeverageDialog.tsx
 msgid "改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。"
 msgstr "改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。"
 

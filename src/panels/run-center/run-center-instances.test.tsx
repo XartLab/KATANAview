@@ -111,7 +111,11 @@ const store = (
 // 急停常驻（#2358 审查），按台账里有没有挂单与仓位定颜色：台账给一个空的就绪实例。
 const emptyLedger = { store: createStore({ status: 'ready', version: 0 }), query: () => [], queryAll: () => [] }
 const host = (locked: boolean) =>
-  ({ execution: { store: createStore({ locked }) }, ledger: emptyLedger }) as unknown as PanelHost
+  ({
+    execution: { store: createStore({ locked }) },
+    ledger: emptyLedger,
+    store: createStore({ prefs: { connections: [] } }),
+  }) as unknown as PanelHost
 
 const render = (
   snap: EngineSnapshot,
@@ -284,35 +288,19 @@ describe('实例列表', () => {
   })
 })
 
-describe('参数表单', () => {
-  const formOf = (state: EngineInstance['state'], live = false) => {
-    const snap = snapshot([instance({ state })], live ? 'okx-live' : 'sandbox')
-    return renderToString(
+describe('参数只读', () => {
+  it('照 schema 列出标签和当前值，没有输入框和保存按钮，写明为什么', () => {
+    const snap = snapshot([instance({ state: 'paused' })], 'sandbox')
+    const html = renderToString(
       <I18nProvider i18n={i18n}>
-        <InstanceParamsForm row={instanceRows(snap)[0]!} live={live} store={store(snap)} />
+        <InstanceParamsForm row={instanceRows(snap)[0]!} />
       </I18nProvider>,
     )
-  }
-
-  it('照 schema 生成：标签用 title、悬停用 description、数字框写上下限、下拉、勾选', () => {
-    const html = formOf('paused')
-    expect(html).toContain('每笔风险')
-    expect(html).toContain('title="突破前多少根"')
-    expect(html).toContain('2 – 200')
-    expect(html).toContain('aria-label="入场周期"')
-    expect(html).toContain('value="20"')
-    expect(html).toContain('aria-label="模式"')
-    expect(html).toContain('反向')
-    expect(html).toContain('保存参数')
-  })
-
-  it('暂停时可改；不在暂停时只读，写明「暂停后才能改」', () => {
-    expect(formOf('paused')).not.toContain('暂停后才能改')
-    expect(/<input[^>]*aria-label="入场周期"[^>]*>/.exec(formOf('paused'))?.[0]).not.toMatch(DISABLED_ATTR)
-    const running = formOf('running')
-    expect(running).toContain('暂停后才能改')
-    expect(/<input[^>]*aria-label="入场周期"[^>]*>/.exec(running)?.[0]).toMatch(DISABLED_ATTR)
-    expect(/<button[^>]*type="submit"[^>]*>/.exec(running)?.[0]).toMatch(DISABLED_ATTR)
+    expect(html).toContain('入场周期')
+    expect(html).toContain('<dd>20</dd>')
+    expect(html).toContain('引擎还不支持运行中改参数')
+    expect(html).not.toContain('<input')
+    expect(html).not.toContain('保存参数')
   })
 
   it('没改的不发，改了的才进 changedParams；不是数的当场报错', () => {

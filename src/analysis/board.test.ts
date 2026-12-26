@@ -340,30 +340,34 @@ describe('看板区域', () => {
     }
   })
 
-  it('「盘前盘中盘后」的盘中一页照金样例：整宽报头、占左边 32 列的头条带、最右 8 列通高的边栏、头条带下面一排四格次级', () => {
+  it('「盘前盘中盘后」的盘中一页（#3124）：整宽报头、占左边 30 列的头条带、右边通高的涨停明细、头条带下面一排三格', () => {
     const live = livePage()
     const by = (region: string) => live.tiles.filter((tile) => regionOf(tile) === region)
     expect(by('masthead')).toMatchObject([{ x: 0, y: 0, w: 40, h: 2 }])
     const lead = by('lead')
-    expect(lead.map((tile) => tile.tools[0])).toEqual(['cn-themes', 'cn-ladder-groups'])
-    expect(Math.max(...lead.map((tile) => tile.x + tile.w))).toBe(32)
-    expect(lead.map((tile) => tile.w)).toEqual([16, 16])
-    expect(lead[0]).toMatchObject({ y: 2, h: 11 })
-    expect(new Set(lead.map((tile) => `${tile.y}/${tile.h}`)).size).toBe(1)
-    expect(by('rail')).toMatchObject([
-      { x: 32, y: 2, w: 8, h: 22, tools: ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news'] },
+    expect(lead.map((tile) => [tile.tools[0], tile.x, tile.w])).toEqual([
+      ['cn-theme-lanes', 0, 15],
+      ['cn-ladder-replay', 15, 15],
     ])
-    const below = by('secondary').filter((tile) => tile.y >= lead[0].y + lead[0].h)
-    expect(below.map((tile) => tile.tools[0])).toEqual([
+    expect(new Set(lead.map((tile) => `${tile.y}/${tile.h}`))).toEqual(new Set(['2/11']))
+    expect(live.tiles.filter((tile) => tile.x >= 30)).toMatchObject([
+      { x: 30, y: 2, w: 10, h: 22, tools: ['cn-limit-up-list', 'cn-limit-up-feed', 'cn-news'] },
+    ])
+    expect(live.tiles.filter((tile) => tile.y >= 13).map((tile) => tile.tools[0])).toEqual([
       'cn-breadth-distribution',
-      'cn-limit-pools',
-      'cn-limit-pools',
-      'cn-speed-up',
+      'cn-seal-outcome',
+      'cn-near-limit',
     ])
-    expect(below.every((tile) => tile.w === 8)).toBe(true)
-    // 头条带右边没有别的格（头条、边栏之外 x >= 32 的格不存在）；报头已有的数不重复：没有单放的「A 股指数」。
-    expect(live.tiles.filter((tile) => tile.x >= 32).map((tile) => regionOf(tile))).toEqual(['rail'])
+    // 报头已有的数不重复：没有单放的「A 股指数」。
     expect(live.tiles.flatMap((tile) => tile.tools)).not.toContain('cn-indices')
+  })
+
+  it('同一个工具在一页里只摆一处（#3124：原来炸板、跌停、昨日涨停都是「涨停池」）', () => {
+    const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
+    for (const page of review.pages ?? []) {
+      const tools = page.tiles.flatMap((tile) => tile.tools)
+      expect(new Set(tools).size, page.id).toBe(tools.length)
+    }
   })
 
   it('同屏不重复（决策记录 0059）：「盘前盘中盘后」的盘中一页里除报头外，没有工具再读报头读数用到的涨平跌家数、成交额、涨停跌停家数', () => {
@@ -371,11 +375,8 @@ describe('看板区域', () => {
     const toolOf = (id: string) => BUILT_IN_TOOLS.find((tool) => tool.id === id)!
     const masthead = live.tiles.filter((tile) => regionOf(tile) === 'masthead').flatMap((tile) => tile.tools)
     expect(masthead).toEqual(['cn-market-strip'])
-    // 只认 field 调用读的列（报头的读数都是这么读的）；分布柱两端的「跌停」「涨停」是分布的一部分，不是读数，不在内。
-    const headerReads = fieldsRead(toolOf('cn-market-strip').definition)
+    // 只认 field 调用读的列；分布柱两端的「跌停」「涨停」是分布的一部分，不是读数，不在内。报头自己是一个件（MarketHead），读哪几列见 market-head-model.ts。
     const counts = ['rising', 'unchanged', 'falling', 'amount', 'limitUp', 'limitDown']
-    // 清单要跟报头对得上：报头真的读这几个，否则这条测试在量一个不存在的东西。
-    for (const column of counts) expect(headerReads, column).toContain(column)
     for (const tile of live.tiles.filter((item) => regionOf(item) !== 'masthead'))
       for (const id of tile.tools) {
         const repeated = counts.filter((column) => fieldsRead(toolOf(id).definition).has(column))

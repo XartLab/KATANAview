@@ -41,11 +41,13 @@ import { CN_LIMIT_UP_REASONS, CN_POOLS } from '@katanaview/market/wire/cn/pools'
 import {
   CN_ANNOUNCEMENTS,
   CN_AUCTION,
+  CN_AUCTION_QUEUE,
   CN_FUTURES,
   CN_FUTURES_OI,
   CN_GLOBAL_INDICES,
   CN_OVERSEAS,
 } from '@katanaview/market/wire/cn/premarket'
+import { CN_NEAR_LIMIT } from '@katanaview/market/wire/cn/near-limit'
 import {
   CN_BOARD_MEMBERS,
   CN_NEW_HIGH,
@@ -105,7 +107,11 @@ import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from '.
 import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
-import { auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
+import { auctionKey, auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
+import { createIndexHistory, INDEX_HISTORY_BARS } from './index-history.ts'
+import { createLadderExtras } from './ladder-extras.ts'
+import { createNearLimit, nearLimitSpec } from './near-limit.ts'
+import { AUCTION_QUEUE_PREFIX, auctionQueueSpec, createAuctionQueue } from './auction-queue.ts'
 import { CFFEX_URL, createCffex, futuresOISpec } from './cffex.ts'
 import { announcementsSpec, CNINFO_QUERY_URL, createCninfo } from './cninfo.ts'
 import { createEvents, eventsSpec } from './events.ts'
@@ -264,6 +270,8 @@ export function ashareInfo(): SourceInfo {
         futuresOISpec(),
         announcementsSpec(),
         auctionSpec(),
+        auctionQueueSpec(),
+        nearLimitSpec(),
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
@@ -304,11 +312,13 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   // 熔断原因里「暂停到几点」写北京时间（A 股的钟，UTC+8、没有夏令时；#1801：原先写 UTC，看 A 股的人对不上）。
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 拼进失败原因的时区名，同下面各请求口的名字
   const common = { fetch: options.fetch, now: options.now, zone: { name: '北京时间', offsetMs: 8 * 3_600_000 } }
+  const tencentCooling = new Map<string, number>()
   const tencent = createTencent(
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     createProvider({ ...common, name: '腾讯行情', gapMs: TENCENT_GAP_MS }),
     { kline: endpoints.tencentKline, quote: endpoints.tencentQuote },
     options.now,
+    tencentCooling,
   )
   // 东方财富按域名分请求口（见文件头）：每个口串行、至少 1.2 秒加抖动（#447 调研笔记第 2 节的限频）。名字拼进失败原因，看得出是哪一族坏了。
   const eastmoneyOf = (name: string) => createProvider({ ...common, name, gapMs: EASTMONEY_GAP_MS, jitterMs: 400 })
@@ -348,6 +358,12 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
     archive,
     market: marketInput,
+    // 涨停原因与每分钟的价格在下面建好，这里调用时已经在了。
+    extras: createLadderExtras({
+      reasons: (date) => reasons.query(date),
+      trails: (date) => nearLimit.query(date),
+      log: options.log,
+    }),
   })
   const changes = createChanges(eastmoneyTopic, { url: endpoints.eastmoneyTopic, now: options.now })
   const boards = createBoards(
@@ -383,11 +399,16 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         ...poolJobs,
         { key: CN_LIMIT_UP_REASONS.id, load: (date) => reasons.query(date) },
         { key: CN_DRAGON_TIGER.id, load: (date) => dragonTiger.archiveDaily(date) },
+        { key: CN_NEAR_LIMIT.id, load: (date) => nearLimit.query(date), latestOnly: true, urgent: true },
       ],
       auction: (date) => pools.query('cn.prevLimitUp', date),
-      auctionSnapshot: async (date) => {
-        const table = await datasets.fresh()
+      auctionSnapshot: async (date, minute) => {
+        const { table, queue } = await datasets.fresh()
         checkAuctionSnapshot(date, table)
+        // 挂单这份没存成不连累竞价快照：那一分钟过去就补不回来了。
+        await archive
+          .write(date, `${AUCTION_QUEUE_PREFIX}${auctionKey(minute)}`, queue)
+          .catch((error: unknown) => options.log?.('A 股存档：竞价挂单没存成', error))
         return table
       },
       log: options.log,
@@ -431,6 +452,22 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
   })
   const intraday = createIntraday({ tencent, now: options.now })
+  // 一百来只的分时单开一条队（跟全市场报价不是一个域名）：排在同一条里，要跟一百多个报价请求轮着等，2026-12-25 实测两分半以上。
+  const nearTencent = createTencent(
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+    createProvider({ ...common, name: '腾讯分时', gapMs: TENCENT_GAP_MS }),
+    { kline: endpoints.tencentKline, quote: endpoints.tencentQuote },
+    options.now,
+    tencentCooling,
+  )
+  const nearLimit = createNearLimit({
+    tencent: nearTencent,
+    near: datasets.near,
+    prevLimitUp: (date) => pools.query('cn.prevLimitUp', date),
+    archive,
+    now: options.now,
+    log: options.log,
+  })
   // 新浪限频很严：串行、至少隔 5 秒（sina.ts）；复权因子与资金流向共用这一个口。
   const sinaProvider = createProvider({
     ...common,
@@ -486,6 +523,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     announcements: () => withReason(() => cninfo.latest()),
   })
   const auction = createAuction({ archive, now: options.now })
+  const auctionQueue = createAuctionQueue({ archive, now: options.now })
   // A 股事件日历（events.ts）：东方财富 datacenter-web，跟龙虎榜同一个请求口。
   const events = createEvents(eastmoneyData, { url: endpoints.eastmoneyDatacenter, now: options.now })
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
@@ -620,6 +658,19 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   // 每日数据汇总（#2681）：情绪走势的行加百日新低、三大指数、温度、题材。指数与温度读日序列存档里那天存的表；终点是今天而还没存上时，问一次当天的（只认描述的就是那天的表）。
   const sameDay = (table: DatasetTable, date: string) => beijingDate(table.asOf) === date
   const isToday = (date: string) => beijingDate((options.now ?? Date.now)()) === date
+  const indexHistory = createIndexHistory({
+    now: options.now ?? Date.now,
+    bars: async (symbol, end) =>
+      (
+        await bars.getBarsFrom({
+          symbol,
+          interval: 'D',
+          end,
+          limit: INDEX_HISTORY_BARS,
+          signal: new AbortController().signal,
+        })
+      ).bars,
+  })
   const dailyDigest = createDailyDigest({
     history: (days, end) => sentimentHistory.query(days, end),
     newLow: async (date) => {
@@ -630,7 +681,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     indices: async (date) => {
       const stored = await options.daySeries?.get(date, 'cn.indices')
       if (stored) return stored.table.rows
-      if (!isToday(date)) return null
+      // 没存过的往日：涨跌幅从指数日 K 算（三大指数各取一次，几十天共用）。
+      if (!isToday(date)) return indexHistory.changes(date)
       const live = await datasets.query(CN_INDICES.id, {})
       return sameDay(live, date) ? live.rows : null
     },
@@ -821,6 +873,16 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_AUCTION.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => auction.query(parsed.data.date))
+    }
+    if (dataset === CN_AUCTION_QUEUE.id) {
+      const parsed = CN_AUCTION_QUEUE.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => auctionQueue.query(parsed.data.date))
+    }
+    if (dataset === CN_NEAR_LIMIT.id) {
+      const parsed = CN_NEAR_LIMIT.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => nearLimit.query(parsed.data.date))
     }
     if (dataset === CN_PERIOD_RANK.id) {
       const parsed = CN_PERIOD_RANK.params.safeParse(params)

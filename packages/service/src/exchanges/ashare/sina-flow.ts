@@ -9,7 +9,7 @@
 //   r0_net 主力净流入（元，新浪页面上「主力流入 / 主力流出」那两列的差）、r0_ratio 主力净流入 ÷ 成交额（小数；2026-11-12 对 sz300058 核过：2616034767 ÷ 10409489256 = 0.2513）。
 //   排行里混着 ETF、债券（sh511360 短融 ETF），只留股票。没有时间戳：描述的时刻按交易日推（盘中是此刻，收盘后是那天 15:00）。
 // 限频：新浪对行情接口按 IP 封（akshare 文档对新浪行情接口的提醒；复权因子那边社区实测 5 秒一次可行，sina.ts），
-// 跟复权因子共用新浪那一个请求口（串行、至少隔 5 秒），表按参数缓存（盘中 60 秒、盘后 10 分钟，同全市场快照），几个格子共用一次。
+// 跟复权因子共用新浪那一个请求口（串行、至少隔 5 秒），表按参数缓存（盘中 50 秒，见 LIVE_TTL；盘后 10 分钟），几个格子共用一次。
 
 import { CN_FUND_FLOW, CN_STOCK_FLOW, type CnStockFlowSide } from '@katanaview/market/wire/cn/flows'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
@@ -27,7 +27,8 @@ const SECTOR_PAGE = 500
 /** 个股排行取一页 100 只：看板一格放得下二三十行，100 只够翻；只问一页，新浪限频严。 */
 const STOCK_PAGE = 100
 const FENLEI: Record<CnBoardType, string> = { industry: '0', concept: '1' }
-const LIVE_TTL = 60_000
+/** 比一分钟短一截：板块盘中快照每 60 秒来取一次，缓存也是 60 秒的话差几毫秒就拿到上一张，隔一分钟才存得上（2026-12-25 实测）。 */
+const LIVE_TTL = 50_000
 const IDLE_TTL = 600_000
 
 const num = (value: unknown): number | null => {

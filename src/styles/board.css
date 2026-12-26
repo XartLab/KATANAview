@@ -132,8 +132,19 @@
   background: var(--signal-orange);
   vertical-align: -1px;
 }
-/* 报头：不带格头（编辑布局时才出，好移除、换位），一排大号的数铺满一行。 */
+/* 报头：不带格头（编辑布局时才出，好移除、换位），一排大号的数铺满一行；右上角只留 ⓘ（数据从哪来、没取到什么）。 */
 .kc-board:not(.is-edit) .kc-board-tile.is-masthead:not(.is-max) > .kc-board-tile-head {
+  position: absolute;
+  inset: 0 0 auto auto;
+  z-index: 2;
+  width: auto;
+  height: 20px;
+  padding: 0 4px;
+  background: none;
+  box-shadow: none;
+  container: none;
+}
+.kc-board:not(.is-edit) .kc-board-tile.is-masthead:not(.is-max) > .kc-board-tile-head > :not(.kc-board-info) {
   display: none;
 }
 .kc-board-tile.is-masthead {
@@ -839,21 +850,6 @@
   color: var(--ink-300);
 }
 
-/* 看板报头的来源汇总：一行点阵小字，跟格底的来源行同一个写法（.kc-board-source）；格子来源跟它一样的不再重复写。 */
-.kc-board-sources {
-  flex: none;
-  overflow: hidden;
-  padding: 4px 12px;
-  color: var(--ink-300);
-  font: var(--text-tag-md) var(--font-dot);
-  letter-spacing: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  -webkit-font-smoothing: none;
-  font-smooth: never;
-  box-shadow: inset 0 -1px 0 var(--line-100);
-}
-
 /* 看板底下的「还没接上」一行（#2271 第 1 条）：模板里写了、数据源还没接上的块收在这里，不占格子；每项点开写缺什么。 */
 .kc-board-waiting {
   display: flex;
@@ -943,23 +939,6 @@
   padding-block: 0;
 }
 
-/* 格底的来源行：一行点阵小字（照盈亏归因的写法）；长说明在格头的信息按钮里，不占格子的地方。 */
-.kc-board-source {
-  flex: none;
-  overflow: hidden;
-  padding: 4px 12px;
-  color: var(--ink-300);
-  font: var(--text-tag-md) var(--font-dot);
-  letter-spacing: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  -webkit-font-smoothing: none;
-  font-smooth: never;
-  box-shadow: inset 0 1px 0 var(--line-100);
-}
-.kc-board-tile.is-masthead .kc-board-source {
-  display: none;
-}
 /* 长说明收进格头的信息按钮；报头里的 note 是每一项的小标签，留着，用点阵字。 */
 .kc-board-tile:not(.is-masthead) .kc-an-text.is-note {
   display: none;
@@ -978,23 +957,109 @@
   font-smooth: never;
 }
 .kc-board-info {
-  display: inline-grid;
+  display: inline-flex;
   flex: none;
-  place-items: center;
-  width: 18px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 18px;
   height: 18px;
   padding: 0;
   border: 0;
   border-radius: 4px;
   background: none;
   color: var(--ink-300);
-  cursor: help;
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
 }
 .kc-board-info:hover,
-.kc-board-info:focus-visible {
+.kc-board-info:focus-visible,
+.kc-board-info[aria-expanded='true'] {
   color: var(--ink-100);
+}
+/* 取数失败、用了备用来源、表不全：图标换成三角、带两三个字，不单靠颜色。 */
+.kc-board-info[data-trouble] {
+  color: var(--signal-amber);
+}
+.kc-board-info[data-trouble='error'] {
+  color: var(--signal-red);
 }
 .kc-board-info svg {
   width: 12px;
   height: 12px;
+}
+.kc-board-info-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 340px;
+  max-height: min(420px, 60vh);
+  padding: 8px 12px;
+  overflow: auto;
+  font: var(--text-data) var(--font-sans);
+}
+.kc-board-info-pop p {
+  margin: 0;
+  color: var(--ink-200);
+  line-height: 1.5;
+}
+.kc-board-info-pop ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-board-info-pop p + ul {
+  padding-top: 8px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-board-info-pop li {
+  display: flex;
+  flex-direction: column;
+}
+.kc-board-info-pop li span {
+  color: var(--ink-300);
+}
+.kc-board-info-pop li em {
+  color: var(--signal-amber);
+  font-style: normal;
+}
+
+/* 涨跌分布（#3124）：柱子吃掉格子里剩下的高，下面叠着分时时分时照自己的高。
+   柱区要一个定了的高才撑得满（DistributionBars 的 height="fill"），所以从宿主那几层一路 flex 下来。 */
+.kc-board-tile:not(.is-masthead) .kc-an-stack.is-column:has(> .kc-an-slot > * > .kc-an-buckets) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-board-tile:not(.is-masthead) .kc-an-slot:has(> * > .kc-an-buckets) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 110px;
+}
+.kc-board-tile .kc-an-slot > :has(> .kc-an-buckets),
+.kc-board-tile .kc-an-slot > * > .kc-an-buckets {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-board-tile .kc-an-slot .kc-an-buckets > :last-child {
+  flex: 1 1 0;
+  min-height: 0;
+}
+/* 矮格（1366×768 一格约 260px）：两张图都放会把柱子和时刻切掉，只留柱子；分时在旁边的页签里。 */
+@container board-tile (height < 300px) {
+  .kc-an-stack.is-column:has(> .kc-an-slot > * > .kc-an-buckets) > .kc-an-slot:not(:has(.kc-an-buckets)) {
+    display: none;
+  }
+}
+/* 同屏不重复（决策记录 0059）：报头已写了今天封住、炸着几只和封板率，别的格没拖过时把同一个数（标了 data-now 的）收起来；拖过就是另一个数，才写。报头自己没取到（没有 data-counted）时照写。 */
+.kc-board:has([data-testid='market-head'][data-counted])
+  :is(.kc-lr-say, .kc-tl-say, .kc-so-say):not([data-moved])
+  [data-now] {
+  display: none;
 }

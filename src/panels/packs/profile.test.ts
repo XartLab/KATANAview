@@ -45,7 +45,7 @@ const BASELINE: readonly (readonly [string, string])[] = [
   ['rebalanceDesk', '再平衡台'],
   ['screener', '筛选器'],
   ['scriptScreener', '脚本扫描'],
-  ['backtest', '回测'],
+  ['backtest', '图表脚本回测'],
   ['replayTrading', '回放交易'],
   ['riskBoard', '风险看板'],
   ['runCenter', '运行中心'],

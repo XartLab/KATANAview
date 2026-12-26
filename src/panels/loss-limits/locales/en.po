@@ -172,8 +172,8 @@ msgid "按现在的数（当前 {currentValue}，估算），这条限额一生�
 msgstr "By today's figures (currently {currentValue}, estimated), this limit would be breached as soon as it takes effect: "
 
 #: src/panels/loss-limits/LossLimitsBody.tsx
-msgid "按账户 · 按日（日界线：当天 0 点；回放账户按回放的时刻）"
-msgstr "Per account · per day (day boundary: 00:00 that day; replay accounts use the replay clock)"
+msgid "按账户 · 按日（日界线：当天 0 点；回放账户按回放的时刻）· 对策略引擎下的单无效"
+msgstr "Per account · per day (day starts at 00:00; replay accounts use replay time) · does not apply to orders placed by the strategy engine"
 
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "操作"
@@ -356,6 +356,10 @@ msgstr "Limit 100%"
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "限额值"
 msgstr "Limit value"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "限额对策略引擎下的单无效。"
+msgstr "Limits do not apply to orders placed by the strategy engine."
 
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "限额类型"
