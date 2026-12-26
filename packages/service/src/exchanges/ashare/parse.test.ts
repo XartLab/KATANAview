@@ -140,6 +140,17 @@ describe('腾讯', () => {
     expect(quote).toMatchObject({ limitUp: null, limitDown: null })
   })
 
+  it('停牌：开盘价与成交量都是 0 才标；只有一样是 0 的不标', () => {
+    const halted = (open: string, volume: string) => {
+      const fields = Array.from({ length: 50 }, () => '')
+      Object.assign(fields, { 3: '10.00', 4: '10.00', 5: open, 6: volume, 30: '20261022100000', 35: '10.00/0/0' })
+      return parseQuotes(`v_sh600519="${fields.join('~')}";`).get('sh600519')!.halted
+    }
+    expect(halted('0.00', '0')).toBe(true)
+    expect(halted('10.00', '0')).toBeUndefined()
+    expect(halted('0.00', '12')).toBeUndefined()
+  })
+
   it('行情快照：昨收、涨跌停、成交额（万元换成元）；不认识的代码没有条目', () => {
     const fields = Array.from({ length: 50 }, () => '')
     Object.assign(fields, {

@@ -38,6 +38,7 @@
     "e2e/journeys/j11-agent.spec.ts",
     "e2e/journeys/j12-multi-window.spec.ts",
     "e2e/journeys/j13-news.spec.ts",
+    "e2e/limit-up-orders.spec.ts",
     "e2e/mcp-agent.spec.ts",
     "e2e/pane-tab-reorder.spec.ts",
     "e2e/paper-auction-orders.spec.ts",

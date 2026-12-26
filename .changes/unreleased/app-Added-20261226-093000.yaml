@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: 'Limit-up orders for A-share paper accounts: your own rules pick stocks and write draft orders, and nothing is placed until you confirm each draft in the new panel. Orders wait while a stock is sealed at its limit and fill only after it opens'
+time: 2026-12-26T09:30:00.0000000+08:00

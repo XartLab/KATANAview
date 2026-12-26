@@ -18,6 +18,7 @@ import type { AshareEmotionDay } from '@katanaview/data-engine'
 import type { LimitStats } from './day-bars-calc.ts'
 import { wantedDays } from './day-bars.ts'
 import type { SeriesStore } from './day-series.ts'
+import { recountBreadth } from './breadth.ts'
 import { beijingDate } from './periods.ts'
 import { closeOf } from './pools.ts'
 
@@ -106,7 +107,8 @@ export function createSentimentHistory(options: SentimentHistoryOptions) {
       for (const key of Object.keys(base))
         if (key in sentiment && key !== 'date' && key !== 'missing') base[key] = sentiment[key] ?? null
     }
-    const breadth = options.series ? (await options.series.get(date, 'cn.breadth'))?.table : undefined
+    const stored = options.series ? (await options.series.get(date, 'cn.breadth'))?.table : undefined
+    const breadth = stored && recountBreadth(stored)
     if (breadth) {
       const rising = cell(breadth, 'rising')
       const unchanged = cell(breadth, 'unchanged')

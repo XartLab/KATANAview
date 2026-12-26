@@ -570,6 +570,9 @@ export async function startFakeEngine(): Promise<FakeEngine> {
           ...(outcome?.loosens ? { loosens: outcome.loosens } : {}),
         }),
       )
+      // 照 k-atana snapshot.py：真停下以后的帧写 stopped（idle 是收到了却没停）
+      if (command.type === 'stop' && fake.ack.mode === 'ok' && lastFrame)
+        lastFrame = { ...lastFrame, engine: { ...(lastFrame.engine as Frame), state: 'stopped' } }
       // 回执之后的下一帧带上这条干预（真引擎每 0.5 秒推一帧，这里不定时推，收到停止就补推一帧）。
       if (lastFrame) emit(lastFrame)
     })

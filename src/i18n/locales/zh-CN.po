@@ -48,8 +48,18 @@ msgstr "，{conflicts} 笔冲突未写入"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
-msgid "execution.cancelAll.keptStops"
-msgstr "，{kept} 张止损因交易锁定没撤"
+msgid "execution.cancelAll.failed"
+msgstr "，{failed} 张没撤成"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.cancelAll.keptProtection"
+msgstr "，{kept} 张保护单因交易锁定没撤"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.cancelAll.requested"
+msgstr "，{requested} 张等交易所确认"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -876,6 +886,30 @@ msgstr "{all}；{one}"
 msgid "{APP_VERSION} · {build}构建"
 msgstr "{APP_VERSION} · {build}构建"
 
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停：{left} 项没确认"
+msgstr "{asked} 的急停：{left} 项没确认"
+
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停：{naked} 个仓位没有止损"
+msgstr "{asked} 的急停：{naked} 个仓位没有止损"
+
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停：{reversible} 张单可能反向开仓或加仓"
+msgstr "{asked} 的急停：{reversible} 张单可能反向开仓或加仓"
+
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停：未确认"
+msgstr "{asked} 的急停：未确认"
+
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停：没有执行"
+msgstr "{asked} 的急停：没有执行"
+
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停结果"
+msgstr "{asked} 的急停结果"
+
 #: src/shell/connections/ConnectionList.tsx
 msgid "{at} 测试通过：行情请求成功。"
 msgstr "{at} 测试通过：行情请求成功。"
@@ -1294,6 +1328,10 @@ msgstr "{instrument} 没有仓位"
 msgid "execution.protection.noPosition"
 msgstr "{instrument} 没有仓位，没有可保护的"
 
+#: src/connections/service/engine.ts
+msgid "{items}。先点「额度」（回撤线）「限额」（两项上限）补齐再恢复"
+msgstr "{items}。先点「额度」（回撤线）「限额」（两项上限）补齐再恢复"
+
 #. placeholder {0}: toast.labels.length
 #: src/shell/alerts/AlertToasts.tsx
 msgid "{joined} 等 {0} 条"
@@ -1517,6 +1555,11 @@ msgstr "{name} {value}：这张单成交后 {instrument} 会占 {share}%（估�
 msgid "execution.risk.grossAfter"
 msgstr "{name} {value}：这张单成交后会到 {after} {currency}（估算）"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.halted"
+msgstr "{name} 停牌，不下单"
+
 #: src/connections/connect/connection.ts
 msgctxt "newdata"
 msgid "{name} 公开行情"
@@ -1539,6 +1582,26 @@ msgstr "{name} 模拟盘"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "{name} 的数字徽标"
 msgstr "{name} 的数字徽标"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.limitOff"
+msgstr "{name} 的涨停价跟交易所规则算的对不上，不下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteStale"
+msgstr "{name} 的行情停在 {clock}，跟现在差了 {seconds} 秒以上，不下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteDay"
+msgstr "{name} 的行情是 {day} 的，不是今天的，不下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.quoteUntimed"
+msgstr "{name} 的行情没带数据源的时刻，不知道是不是旧价，不下单"
 
 #: src/shell/connections/SourcesImport.tsx
 msgid "{name} 的问题"
@@ -1605,6 +1668,10 @@ msgstr "{name}同名的全部"
 msgid "{name}快讯"
 msgstr "{name}快讯"
 
+#: src/connections/service/engine.ts
+msgid "{name}是 {actual}，比要求的 {required} 松"
+msgstr "{name}是 {actual}，比要求的 {required} 松"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 #: src/execution/risk.ts
@@ -1616,6 +1683,10 @@ msgstr "{name}没有亏损阈值"
 #: src/execution/risk.ts
 msgid "execution.risk.noSuchAction"
 msgstr "{name}没有这个动作"
+
+#: src/connections/service/engine.ts
+msgid "{name}没设上（要 {required}）"
+msgstr "{name}没设上（要 {required}）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -3724,6 +3795,11 @@ msgstr "KATANA · 参照 OpenAlice 收件箱（#1915）"
 #: src/panels/catalog.ts
 msgid "panel.extensionWidget.reference"
 msgstr "KATANA · 扩展包带的前端部件，在沙箱里运行（规格 #2056）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.limitUpOrders.reference"
+msgstr "KATANA · 按规则选票、写草稿单，点确认才下到本机 A 股模拟账户（#2453）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -7243,6 +7319,10 @@ msgstr "停牌"
 msgid "停用"
 msgstr "停用"
 
+#: src/shell/GlobalEstop.tsx
+msgid "停策略、撤开仓单，不平仓"
+msgstr "停策略、撤开仓单，不平仓"
+
 #: src/workspace/pane/FloatingPane.tsx
 msgid "停靠回工作区"
 msgstr "停靠回工作区"
@@ -7387,6 +7467,10 @@ msgstr "全局"
 #: src/shell/settings/hotkey-settings-model.ts
 msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
+
+#: src/shell/GlobalEstop.tsx
+msgid "全局急停"
+msgstr "全局急停"
 
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "全屏"
@@ -7967,6 +8051,10 @@ msgstr "最多对比八期"
 msgid "最多题材"
 msgstr "最多题材"
 
+#: src/connections/service/engine.ts
+msgid "最大仓位（金额）"
+msgstr "最大仓位（金额）"
+
 #: src/panels/panel-menu.tsx
 msgid "最大化"
 msgstr "最大化"
@@ -8149,6 +8237,11 @@ msgstr "最高连板"
 #: src/connections/agent/alice-sim.ts
 msgid "最高连板高于今天的 {0} 板"
 msgstr "最高连板高于今天的 {0} 板"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.ruleGone"
+msgstr "写它的规则已经改了或删了"
 
 #: src/analysis/cycle-tools.ts
 msgid "冰点"
@@ -9125,6 +9218,15 @@ msgstr "单季"
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.2"
 msgstr "单币种保证金模式"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.lot"
+msgstr "单票金额不够买一手了"
+
+#: src/connections/service/engine.ts
+msgid "单笔名义上限"
+msgstr "单笔名义上限"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "单笔复盘"
@@ -10512,6 +10614,10 @@ msgstr "回封"
 msgid "回撤到线，已暂停"
 msgstr "回撤到线，已暂停"
 
+#: src/connections/service/engine.ts
+msgid "回撤线"
+msgstr "回撤线"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.source.replay"
@@ -11344,6 +11450,11 @@ msgstr "存"
 #: src/analysis/tools.ts
 msgid "存下的工具定义不合规"
 msgstr "存下的工具定义不合规"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.unreadable"
+msgstr "存下的打板规则或草稿读不出来：不选票、不下单，也没有覆盖原来的内容"
 
 #: src/shell/workspace/SaveTemplateDialog.tsx
 msgid "存下这个工作区的格子、面板、设置与联动组，以后在「新建 › 从模板新建 › 我的模板」里照它新建。画图不存。"
@@ -13565,8 +13676,8 @@ msgid "往日没有"
 msgstr "往日没有"
 
 #: src/analysis/ashare-tools.ts
-msgid "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
-msgstr "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+msgid "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是涨跌幅分布各档加起来的，跟分布柱的合计是一个数，不含北交所；盘中、盘后、往日都是这一个口径。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+msgstr "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是涨跌幅分布各档加起来的，跟分布柱的合计是一个数，不含北交所；盘中、盘后、往日都是这一个口径。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/adapters/SealBookView.tsx
 msgid "往日的盘口没有存，封板状态待定，往日补不回来。"
@@ -13679,6 +13790,10 @@ msgstr "念完了。没听到：看系统音量与上面的音量"
 #: src/shell/connections/ConnectionForm.tsx
 msgid "怎么在 OKX 建 API"
 msgstr "怎么在 OKX 建 API"
+
+#: src/shell/GlobalEstop.tsx
+msgid "急停会停什么"
+msgstr "急停会停什么"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -14153,6 +14268,26 @@ msgstr "打开跌停板"
 msgid "打开连接"
 msgstr "打开连接"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.limitUpOrders.title"
+msgstr "打板"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.buyLimitOnly"
+msgstr "打板只下买入限价单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.paperOnly"
+msgstr "打板只能选本机的 A 股模拟账户"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.paperOnly"
+msgstr "打板只进本机 A 股模拟账户，「{name}」不是，没有下单"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-density-tools.ts
 msgid "打板盈亏"
@@ -14162,6 +14297,11 @@ msgstr "打板盈亏"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-seal-outcome.title"
 msgstr "打板盈亏"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.tooMany"
+msgstr "打板规则最多 {max} 条"
 
 #: src/analysis/financials-model.ts
 msgid "扣非归母净利润"
@@ -14534,6 +14674,16 @@ msgstr "按什么找"
 msgctxt "tooltip"
 msgid "按价格在现价哪一边自动选"
 msgstr "按价格在现价哪一边自动选"
+
+#. placeholder {0}: ESTOP_HOLD_MS / 1000
+#: src/shell/GlobalEstop.tsx
+msgid "按住 {0} 秒：锁交易、停引擎、撤开仓加仓的挂单；不平仓，保护单留着"
+msgstr "按住 {0} 秒：锁交易、停引擎、撤开仓加仓的挂单；不平仓，保护单留着"
+
+#. placeholder {0}: ESTOP_HOLD_MS / 1000
+#: src/shell/GlobalEstop.tsx
+msgid "按住「全局急停」{0} 秒触发，中途松手就取消。键盘按住空格或回车也一样。"
+msgstr "按住「全局急停」{0} 秒触发，中途松手就取消。键盘按住空格或回车也一样。"
 
 #: src/shell/workspace/workspace-tour.ts
 msgid "按住面板标题或页签拖到别的格子：落在中间并成页签，落在上下左右边上拆出新的一格；Esc 取消。"
@@ -15000,7 +15150,7 @@ msgstr "撞名"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.done"
-msgstr "撤了 {canceled} 张{kept}"
+msgstr "撤了 {canceled} 张{requested}{failed}{kept}"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -15214,6 +15364,7 @@ msgstr "收藏里没有匹配的品种"
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/shell/connections/SourcesImport.tsx
+#: src/shell/GlobalEstop.tsx
 msgid "收起"
 msgstr "收起"
 
@@ -15433,6 +15584,11 @@ msgstr "数据源断开"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "数据源检测"
 msgstr "数据源检测"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noLimit"
+msgstr "数据源没有给 {name} 的涨停价（可能不设涨跌幅），不下单"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "数据源没有量比"
@@ -16931,6 +17087,11 @@ msgstr "本机服务重启过，界面手里的凭据已失效"
 #: src/connections/connect/connection.ts
 msgid "本机模拟撮合（不连账户）"
 msgstr "本机模拟撮合（不连账户）"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.venue"
+msgstr "本机模拟盘没有装配，没有下单"
 
 #: src/analysis/web-page.ts
 msgid "本机的 http 页面只在开发时能嵌，正式版只收 https"
@@ -18656,6 +18817,11 @@ msgstr "没有匹配的面板"
 msgid "没有匹配的项"
 msgstr "没有匹配的项"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noQuote"
+msgstr "没有取到 {name} 的最新价和涨跌停价，核对不了"
+
 #: src/analysis/adapters/BoardMemberList.tsx
 msgid "没有取到成分"
 msgstr "没有取到成分"
@@ -18925,6 +19091,11 @@ msgstr "没有要设置的止盈止损"
 msgid "ledger.fail.noRecords"
 msgstr "没有记录"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noDayCash"
+msgstr "没有设打板当天总额，不下单"
+
 #: src/analysis/adapters/RatingDial.tsx
 msgid "没有评级"
 msgstr "没有评级"
@@ -18998,6 +19169,7 @@ msgstr "没有这个脚本"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/execution/src/limit-up-intake.ts
 msgid "execution.account.notFound"
 msgstr "没有这个账户"
 
@@ -20853,6 +21025,11 @@ msgid "确认清空本地历史"
 msgstr "确认清空本地历史"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.limitUp.disconnected"
+msgstr "确认途中连接断了，没有下单"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.tape"
 msgstr "磁带"
@@ -22193,6 +22370,11 @@ msgctxt "scope"
 msgid "范围"
 msgstr "范围"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.account"
+msgstr "草稿的账户不是现在选的本机 A 股模拟账户"
+
 #: src/shell/settings/settings-pages.ts
 msgid "菜单"
 msgstr "菜单"
@@ -23506,6 +23688,11 @@ msgstr "超过实例的最大仓位 {limit}：这张单（含挂着的同向单�
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxNotional"
 msgstr "超过实例的单笔名义上限 {limit}：这张单名义价值 {value}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.dayCash"
+msgstr "超过打板当天总额 {cap} 元：今天已经下了 {used} 元，这张要 {cash} 元"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -24873,6 +25060,11 @@ msgstr "这几份的 YAML 读不懂，先在编辑器里改好：{0}"
 msgid "这几分钟没取到"
 msgstr "这几分钟没取到"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.unpicked"
+msgstr "这只票现在不符合写它的规则，不下单"
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "这只票的 K 线没取到"
 msgstr "这只票的 K 线没取到"
@@ -24922,6 +25114,26 @@ msgstr "这张单还没有 QMT 的委托号（刚发出还没回话，或回话�
 #: packages/execution/src/gateway.ts
 msgid "execution.pending.expired"
 msgstr "这张待确认的订单已经过期，不能再接受"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/limit-up-intake.ts
+msgid "execution.limitUp.unconfirmed"
+msgstr "这张打板草稿没有人确认，不下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.notOpen"
+msgstr "这张草稿已经下过、丢掉了或过期了"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.unchecked"
+msgstr "这张草稿没有核对到，没有下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.expired"
+msgstr "这张草稿过了收盘，已经作废"
 
 #: src/analysis/brief/display.ts
 msgid "这张表里的文字是第三方写的（外部内容），没有核对过"
@@ -25098,6 +25310,11 @@ msgstr "这次操作没有完成，订单状态未知，先核实再重试"
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.writeFailed"
 msgstr "这次操作没有完成，请重试"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noPass"
+msgstr "这次确认没有对应的核对，或者核对完过了 {seconds} 秒：重新核对过再确认"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "这段时间每天进合成的成分都不到 {FEAR_GREED_MIN_PARTS} 个，画不出走势。"
@@ -25580,6 +25797,16 @@ msgstr "选的模型凭据不在了：到「连接 → Agent」里重新选一�
 #: packages/service/src/chat/route.ts
 msgid "service.chat.credentialUnreadable"
 msgstr "选的模型凭据读不出来（主密钥换了或格式不对）：重新填一次"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.tableStale"
+msgstr "选票的表还是旧的，这一遍不用它"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.tables"
+msgstr "选票要的表没取到：{detail}"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -26490,6 +26717,10 @@ msgstr "颜色是好坏、箭头是方向；成交额只给方向。"
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "颜色来自"
 msgstr "颜色来自"
+
+#: src/connections/service/engine.ts
+msgid "额度档案读不出来，不知道它启动时要求的限额。先修好或移走本机的额度档案再恢复"
+msgstr "额度档案读不出来，不知道它启动时要求的限额。先修好或移走本机的额度档案再恢复"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts

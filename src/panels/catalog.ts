@@ -248,6 +248,18 @@ export const CATALOG: readonly CatalogEntry[] = [
           () => i18n._({ id: 'panel.orderTicket.reference', message: 'OpenMarket Trade 面板' }),
         ),
       ),
+      single(
+        ours(
+          'limitUpOrders',
+          () => i18n._({ id: 'panel.limitUpOrders.title', message: '打板' }),
+          () =>
+            i18n._({
+              id: 'panel.limitUpOrders.reference',
+              message: 'KATANA · 按规则选票、写草稿单，点确认才下到本机 A 股模拟账户（#2453）',
+            }),
+          ['cn'],
+        ),
+      ),
       om('alerts', () => i18n._({ id: 'panel.alerts.title', message: '提醒' }), 'OpenMarket Terminal › Alerts'),
       om('orderBook', () => i18n._({ id: 'panel.orderBook.title', message: '订单簿' }), 'OpenMarket Orderbook'),
       om(

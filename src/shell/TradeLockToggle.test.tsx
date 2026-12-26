@@ -84,7 +84,14 @@ describe('顶栏的交易锁', () => {
     await env.settle()
     const engine = (lockStop?: { at: number; ok: boolean; message?: string }): EngineStore => ({
       get: () => ({
-        view: { link: 'connected', url: 'ws://127.0.0.1:1', snapshot: null, receivedAt: null, budgets: {}, lockStop },
+        view: {
+          link: 'connected',
+          url: 'ws://127.0.0.1:1',
+          snapshot: null,
+          receivedAt: null,
+          budgets: {},
+          ...(lockStop ? { lockStop: { stoppedAt: null, running: [], ...lockStop } } : {}),
+        },
         stop: { status: 'idle' },
       }),
       subscribe: () => () => {},

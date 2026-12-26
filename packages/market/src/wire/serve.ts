@@ -182,6 +182,8 @@ const WHEN_CONGESTED: Partial<
   },
   'risk.watch': (item) => (item as { account: string }).account,
   'account.quote.watch': (item) => (item as [string, unknown])[0],
+  // 打板的状态每次都是全量：只留最新。
+  'limitup.watch': () => 'state',
   // 账户事件是增量，丢一个状态就错了：堵着就结束通道，客户端重订拿新的快照。
   'account.watch': 'end',
   // 引擎的现状每一帧都是全量：只留最新。
@@ -458,6 +460,7 @@ const invalidRequest = (error: { issues: readonly { path: readonly PropertyKey[]
 
 export function createChannelServer(options: ChannelServerOptions): ChannelServer {
   const channels = new Map<string, Channel>()
+  const connection = {}
   let inFlight = 0
   let closed = false
   const limits: ChannelLimits = { ...DEFAULT_LIMITS, now: Date.now, ...options.limits }
@@ -634,7 +637,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
           return
         }
         inFlight += 1
-        host.request(trading as TradingRequestOp, params, { role, signal: channel.abort.signal }).then(
+        host.request(trading as TradingRequestOp, params, { role, signal: channel.abort.signal, connection }).then(
           (result) => {
             inFlight -= 1
             if (channel.closed) return

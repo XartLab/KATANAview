@@ -62,6 +62,8 @@ export const capabilityOfInterval = (interval: string): 'bars.daily' | 'bars.min
 export type AshareProviderSource = Pick<ServedSource, 'directory' | 'subscribeQuotes'> & {
   /** bars.daily / bars.minute：getBars、subscribeBars；depth5：subscribeDepth（五档以内，盘口的形状同别的数据源）。 */
   feed?: ServedFeed
+  /** 同 subscribeQuotes，价没变、交易所时刻往前走了也推：给下单核对与模拟撮合用。 */
+  orderQuotes?: ServedSource['subscribeQuotes']
   /** 只供五档的源不用声明 K 线。 */
   subscribeDepth?: ServedFeed['subscribeDepth']
   /** adjustFactors：这个品种的后复权因子，按生效时间从早到晚，比例口径（见市场包 adjust.ts）；没有除权的品种给空表。 */
@@ -82,6 +84,8 @@ export type AshareProvider = {
   provides: readonly AshareCapabilityId[]
   /** 有全市场快照的报价源可一起接管 cn.snapshot。 */
   snapshot?: { origin: DatasetOrigin; load: (signal: AbortSignal) => Promise<DatasetTable> }
+  /** 报价带交易所的时刻，能当委托依据（打板核对、A 股模拟撮合）；不写的，那两处改问内置的公开源。 */
+  exchangeTimed?: boolean
   /** 日K、分钟K 能给哪些周期；不写就是那一类的全部（DAILY_INTERVALS、MINUTE_INTERVALS）。 */
   intervals?: readonly string[]
   /**

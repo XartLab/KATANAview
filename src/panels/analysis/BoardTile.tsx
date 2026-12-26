@@ -152,7 +152,7 @@ export function BoardTile({
             ? renderProblem(fetch.summary.error, i18n)
             : t`报错：${renderProblem(fetch.summary.error, i18n)}`
           : preparing
-            ? t`取完自动显示`
+            ? t`还在取，取完自动显示`
             : ''
   // 这一格自己的面板上下文：工具是这一格的，输入值存在看板布局里这一格名下；别的（品种、板块、交易日的联动）照旧走面板。
   const root = useRef<HTMLElement>(null)

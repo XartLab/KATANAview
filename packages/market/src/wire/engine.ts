@@ -639,6 +639,7 @@ const interventionSchema = z
     recorded_at: z.union([ms, z.string().max(64)]),
     action: name,
     source: name,
+    instance: name.nullish(),
     reason: prose(ENGINE_PROSE_MAX),
     outcome: name.optional(),
   })
@@ -648,6 +649,7 @@ const interventionSchema = z
       recordedAt: Number.isFinite(at) ? at : null,
       action: i.action,
       source: i.source,
+      ...(i.instance ? { instance: i.instance } : {}),
       reason: i.reason,
       outcome: i.outcome ?? 'succeeded',
     }
@@ -995,15 +997,25 @@ export type EngineCatalogResult = { ok: true; catalog: EngineAttachCatalog } | {
  * 挂策略的结果：成功带新实例的编号；服务自己拦下的带 invalid（没转发给引擎）。
  * limits_unsupported：引擎太旧、不认限额，没有启动。limits_not_applied：实例挂上了，但引擎报的限额跟要的不一样；
  * unanswered：指令发出去了、没等到回执，引擎可能已经挂上，要人去核对。
+ * budget_unavailable：要求的限额存不下，没有启动。budget_not_saved：实例挂上了、回撤线却没存上，message 是没存上的原因，
+ * 没停住时 pauseMessage 是停不住的原因。
  * paused 说服务替人暂停成功没有，applied 是引擎实际报的（一直没报是 null）。
  */
 export type EngineCreateResult =
-  | { ok: true; id: string; budget?: EngineBudgetResult }
+  | { ok: true; id: string; budget?: Extract<EngineBudgetResult, { ok: true }> }
   | {
       ok: false
       message: string
-      error?: 'invalid' | 'limits_unsupported' | 'unanswered'
+      error?: 'invalid' | 'limits_unsupported' | 'unanswered' | 'budget_unavailable'
       fields?: Record<string, string>
+    }
+  | {
+      ok: false
+      message: string
+      error: 'budget_not_saved'
+      id: string
+      paused: boolean
+      pauseMessage?: string
     }
   | {
       ok: false
@@ -1062,10 +1074,10 @@ export type EngineView = {
   /** 每个实例的额度、待生效的放宽、眼下的回撤、风控暂停（服务存和算的，不是引擎发来的）；按实例 id。 */
   budgets: Record<string, EngineBudgetState>
   /**
-   * 交易锁锁上时服务叫引擎整台停止的回执（ADR 0042 第 4 条；发停止的只有服务，0029）：ok 是引擎确认了；失败时 message 是原因。
-   * 界面据此在锁牌子上写「引擎未确认停止」。没有（从没锁过、本机服务没配引擎）时不带；下一次锁上时先清掉再重发。
+   * 交易锁锁上时服务叫引擎整台停止的结果（ADR 0042 第 4 条；发停止的只有服务，0029）。没有（从没锁过、本机服务没配引擎）时不带；
+   * 下一次锁上时先清掉再重发。
    */
-  lockStop?: { at: number; ok: boolean; message?: string }
+  lockStop?: EngineLockStop
   /** 被网关拒了的引擎单，最近的在前，最多 50 条（#1490）；从没拒过不带。 */
   orderRejects?: EngineOrderRejectRecord[]
   /** 每个账户的额度和回撤线是下单前拦（账户的下单经网关）还是事后守（专用账户模式）；按引擎说的账户名（#1490）。 */
@@ -1074,9 +1086,31 @@ export type EngineView = {
   receivedAt: number | null
 }
 
+/** ok 是引擎说收到了停止请求，不是停好了；失败时 message 是原因，锁牌子据此写「引擎未确认停止」。真停没停看 stoppedAt。 */
+export type EngineLockStop = {
+  at: number
+  ok: boolean
+  message?: string
+  /** 哪一次急停发的（risk.estop 的 id）；只是锁交易发的不带。 */
+  estopId?: string
+  /** 停止请求有结果之后的快照里，引擎停了、没有实例还在交易的时刻；还没看到是 null。 */
+  stoppedAt: number | null
+  /** 最近一帧里还在交易的实例。 */
+  running: string[]
+}
+
+/** 可能还会开仓的实例：急停和交易锁要停的就是它们，也不当成已停。状态不认识的（引擎比这边新）按还在跑算。 */
+export const engineTrading = (instance: Pick<EngineInstance, 'state'>): boolean =>
+  instance.state === 'running' || instance.state === 'entries_stopped' || instance.state === 'unknown'
+
 export type EngineStopResult = { ok: true } | { ok: false; message: string }
-/** 实例指令的结果：交易锁锁着时恢复由服务拒（trading_locked，#1494），不转发给引擎。 */
-export type EngineInstanceResult = EngineStopResult | { ok: false; error: 'trading_locked'; message: string }
+/** 启动时要求的一项限额没到位：required 是要求的，actual 是眼下的（null 是没有）。 */
+export type EngineLimitGap = { field: EngineCapField | 'drawdownStop'; required: string; actual: string | null }
+/** 实例指令的结果：交易锁锁着时恢复由服务拒（trading_locked，#1494），启动时要求的限额没到位也拒（limits_missing，missing 是哪几项），存档读不出来、不知道要求过什么也拒（limits_unreadable），都不转发给引擎。 */
+export type EngineInstanceResult =
+  | EngineStopResult
+  | { ok: false; error: 'trading_locked' | 'limits_unreadable'; message: string }
+  | { ok: false; error: 'limits_missing'; message: string; missing: EngineLimitGap[] }
 
 /** setParams 的结果：引擎的回执，或服务自己拦下的（没有转发）。 */
 export type EngineSetParamsResult =
@@ -1159,9 +1193,9 @@ export type EngineHost = {
   confirmBudget(id: string): Promise<EngineBudgetResult>
   /**
    * 全局交易锁锁上了（交易模块调）：对每个还在交易的实例发 instance.pause，原因写「交易锁」，再发整台 stop（#708 的行为照旧）。
-   * 解锁不恢复。发不出去的不抛错（引擎不在时界面那边的「引擎未确认停止」牌子照旧说明）。
+   * 停没停下写进 lockStop；estopId 是急停的编号，原样带进去。解锁不恢复。发不出去的不抛错（引擎不在时界面那边的「引擎未确认停止」牌子照旧说明）。
    */
-  tradeLocked(): Promise<void>
+  tradeLocked(estopId?: string): Promise<void>
 }
 
 /** 桥还活着吗：连着，而且最近 ENGINE_STALE_MS 内收到过一帧。 */
