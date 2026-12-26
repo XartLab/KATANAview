@@ -4,14 +4,14 @@ import type { AnalysisDefinition } from './definition'
 import { PAST } from './next-seal-model'
 import { PICK } from './next-seal-model'
 
-// 内置工具「明天谁容易接上」（#3124，TSP 连板梯队与晋级率、复盘吧 Z46「昨日计划今日核对」）：一个 NextSeal 件加一句口径。
+// 内置工具「明日连板概率」（#3124，TSP 连板梯队与晋级率、复盘吧 Z46「昨日计划今日核对」）：一个 NextSeal 件加一句口径。
 // 跟「明日验证」（cn-next-day）分开：那一格是自己写条件、到时候判对错；这一格是拿过去一年的数估，回头能看上一天估得准不准。
 
 const DATE = { '@path': '/tradeDate' }
 const query = (dataset: string, params: Record<string, unknown>) => ({ '@call': 'query', args: { dataset, params } })
 
 export const cnNextSeal = (): AnalysisDefinition => ({
-  title: t`明天谁容易接上`,
+  title: t`明日连板概率`,
   dataModel: { params: { ...PICK, back: null } },
   components: [
     { id: 'root', component: 'Column', children: ['seals', 'note'] },
@@ -29,7 +29,7 @@ export const cnNextSeal = (): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`接上 = 第二天收盘又封住。数的是同花顺 ${PAST.from} 到 ${PAST.to} 的涨停池。赚亏按涨停价买，除权调过，没扣手续费；盘中打进去后来炸板的不在内，真去打板多半比这差。`,
+      text: t`再涨停 = 次日收盘仍封住涨停，按同花顺 ${PAST.from} 到 ${PAST.to} 的涨停池统计。盈亏按涨停价买入算，未扣手续费，实际打板多半比这差。两条色带是次日收盘的涨跌，从左到右：跌 5% 以上、跌或平、涨、涨 5% 以上。`,
     },
   ],
 })

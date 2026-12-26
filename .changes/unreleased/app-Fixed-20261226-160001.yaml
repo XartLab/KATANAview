@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**China A-share daily, weekly and monthly bars load again.** The old Tencent endpoint now answers 501; the app uses the one the board history already uses, with the same adjustment mode.'
+time: 2026-12-26T16:00:00.0000000+08:00

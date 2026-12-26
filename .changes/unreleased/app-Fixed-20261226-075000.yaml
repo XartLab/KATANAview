@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**The Start strategy window keeps what you filled in when the engine goes quiet for a few seconds.** Before, it closed and reopened blank. If the engine comes back with a different strategy list, you confirm again."
+time: 2026-12-26T07:50:00.000000+08:00

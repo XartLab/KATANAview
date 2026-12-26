@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 「明天谁容易接上」（NextSealView.tsx，#3124）：左边一张格子图，右边框里的票；琥珀色只给能拖的框边和角。
+/* 「明日连板概率」（NextSealView.tsx，#3124）：左边一张格子图，右边框里的票；琥珀色只给能拖的框边和角。
    底色和点都用涨色（跟「红涨绿跌」设置走），深浅是过去接上的比例。 */
 
 /* 宿主那几层跟着格子的高走：件铺满一格（同 board-relay.css 的 .kc-rl-host）。 */
@@ -351,6 +351,12 @@
 /* 窄而矮的格子（看板里一格 12 列）：图例要折成两行，名单会被挤出格子，收掉它；说明在格头的 ⓘ 里。 */
 @container board-tile (height < 480px) and (width < 640px) {
   .kc-ns-key {
+    display: none;
+  }
+}
+/* 选中题材时格头下面多一行字，图例两行就放不下了，会切掉半行。 */
+@container board-tile (height < 480px) {
+  .kc-board-theme ~ * .kc-ns-key {
     display: none;
   }
 }

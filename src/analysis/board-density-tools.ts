@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import type { AnalysisDefinition } from './definition'
 
-// 「盘前盘中盘后」看板用的几个内置工具（#3124）：市场状态（报头）、题材谁带头、打板赚不赚、涨停明细。
+// 「盘前盘中盘后」看板用的几个内置工具（#3124）：市场状态（报头）、题材龙头、打板盈亏、涨停明细。
 
 const DATE = { date: { '@path': '/tradeDate' } }
 const query = (dataset: string, params?: unknown) => ({
@@ -22,12 +22,13 @@ export const cnMarketStrip = (): AnalysisDefinition => ({
       sentiment: query('cn.sentiment', DATE),
       history: query('cn.sentimentHistory', { ...DATE, days: 2 }),
       intraday: query('cn.intraday'),
+      ...DATE,
     },
   ],
 })
 
 export const cnThemeLanes = (): AnalysisDefinition => ({
-  title: t`题材谁带头`,
+  title: t`题材龙头`,
   components: [
     { id: 'root', component: 'Column', children: ['lanes', 'note'] },
     {
@@ -41,13 +42,13 @@ export const cnThemeLanes = (): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`题材取自同花顺写的涨停原因，一只票有几个题材就在几条里。小柱是这个题材最近 5 个交易日各几只涨停。只有一只票的题材合在最后一条。只有边、没有底色的开过板。`,
+      text: t`题材取自同花顺的涨停原因；一只个股有几个题材，就出现在几条跑道里。小柱是该题材最近 5 个交易日每天的涨停只数。只有一只个股的题材合并在最后一条。只有边框、没有底色的，表示中途开过板。`,
     },
   ],
 })
 
 export const cnSealOutcome = (): AnalysisDefinition => ({
-  title: t`打板赚不赚`,
+  title: t`打板盈亏`,
   components: [
     { id: 'root', component: 'Column', children: ['outcome', 'note'] },
     {
@@ -62,7 +63,7 @@ export const cnSealOutcome = (): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`按在涨停价上买到算，没算手续费，也没算排队买不到。昨天的票是昨天封到收盘的，按最后一次封上的时刻摆；今天的按首次封上的时刻摆。昨天炸了的不在里面。`,
+      text: t`盈亏按涨停价买入计算，不含手续费，也没有考虑排队买不到的情况。昨天的个股只算封到收盘的，横轴取最后一次封板的时刻；今天的取首次封板的时刻。昨天炸板的不计入。`,
     },
   ],
 })
@@ -101,7 +102,7 @@ export const cnLimitUpList = (): AnalysisDefinition => ({
       sortBy: 'changePercent',
       descending: false,
       columns: [
-        { key: 'name', label: t`炸板的`, item: 'symbol' },
+        { key: 'name', label: t`炸板`, item: 'symbol' },
         { key: 'firstSealedAt', label: t`首封`, format: 'clock' },
         { key: 'changePercent', label: t`现在`, format: 'percent' },
         { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },

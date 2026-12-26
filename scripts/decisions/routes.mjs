@@ -200,9 +200,9 @@ export const routes = [
     tests: ['packages/service/src/exchanges/okx/account/ledger-sink.test.ts'],
   },
   {
-    task: /算法交易|策略实例|挂策略|挂载策略|额度|量化|自动交易|策略回测|策略挂|下单策略|机器人|引擎后端|参考后端|nautilus|qmt/i,
+    task: /算法交易|策略实例|挂策略|挂载策略|额度|量化|自动交易|策略回测|参数优化|策略挂|下单策略|机器人|引擎后端|参考后端|nautilus|qmt/i,
     file: /(?:\/(?:engines|run-center|backtest|research)\/|\/(?:engine[.-]|instance-|nautilus|qmt))/,
-    ids: '0021 0029 0042 0050',
+    ids: '0021 0029 0042 0050 0065',
     owns: 'packages/service/src/engines packages/service/src/research src/panels/run-center src/panels/backtest',
     decisions: ['自动下单照 ATAS', '工具的核心是算法交易的心流', '默认限额与闸门改成用户配置'],
     docs: [`${trading}/engines.md`],
@@ -210,6 +210,7 @@ export const routes = [
       'packages/service/src/engines/nautilus-bridge-attach.test.ts',
       'packages/service/src/engines/nautilus-bridge-budgets.test.ts',
       'packages/execution/src/engine-gateway.test.ts',
+      'packages/service/src/research/optimize.test.ts',
     ],
     probe:
       '0042 第 1 节 区分网关事前校验和专用账户事后监控。模拟创建实例成功、额度失败的部分成功，核对回执、重开与重复创建。',

@@ -85,7 +85,10 @@ function rig() {
       engineListener?.({
         link: 'connected',
         url: 'ws://x',
-        snapshot: engineSnapshotSchema.parse(bridgeFrame(frame)),
+        snapshot: engineSnapshotSchema.parse(
+          // 引擎里策略号就是实例号；样例帧用的是手工计划的名字
+          JSON.parse(JSON.stringify(bridgeFrame(frame)).replaceAll('Plan-demo', 'trend-btc')),
+        ),
         budgets: {},
         receivedAt: now,
       }),

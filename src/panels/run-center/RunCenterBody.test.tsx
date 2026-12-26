@@ -122,8 +122,14 @@ const fixed = (state: EngineState): EngineStore => ({
   stop: async () => ({ ok: true }),
   retry: () => {},
   instance: async () => ({ ok: true }),
+  claim: async () => ({ ok: true }),
   setParams: async () => ({ ok: true }),
+  preview: async () => ({ ok: false as const, message: 'no preview' }),
+  setLimits: async () => ({ ok: true }),
+  confirmLimits: async () => ({ ok: true }),
+  cancelLimits: async () => ({ ok: true }),
   setBudget: async () => ({ ok: true, effect: 'applied' }),
+  release: async () => ({ ok: true }),
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   create: async () => ({ ok: false as const, message: 'no create' }),
@@ -143,6 +149,14 @@ const connected = (snapshot: EngineSnapshot = SNAPSHOT): EngineState => ({
 
 describe('运行中心', () => {
   afterEach(() => resetEngineProcess())
+  it('快照过期或断开：页头写明下面是最后一次读到的', () => {
+    const stale = '引擎数据过期或连接断了'
+    expect(render(connected())).not.toContain(stale)
+    const old = connected()
+    expect(render({ ...old, view: { ...old.view!, receivedAt: NOW - 3_600_000 } })).toContain(stale)
+    expect(render({ ...old, view: { ...old.view!, link: 'connecting' } })).toContain(stale)
+  })
+
   it('引擎还在说桥协议 v1：明说要升级到 v2，不是通用的错误或空视图', () => {
     const html = render({
       view: {

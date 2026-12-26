@@ -42,6 +42,11 @@ export function themesOfReasons(reasons: DatasetCell | undefined): string[] {
   ]
 }
 
+/** 去掉板块、行业名末尾的级别记号（「贸易Ⅱ」）。 */
+export const bareTheme = (name: string): string => name.trim().replace(/[ⅠⅡⅢ]$/u, '')
+/** 两个名字是不是同一个题材或板块：同一个网站里名字写法一致，只多一个级别记号。题材条与成分表（cn.themeMembers）都照它认。 */
+export const sameTheme = (a: string, b: string): boolean => bareTheme(a) !== '' && bareTheme(a) === bareTheme(b)
+
 /** 按码点比，不用 localeCompare：顺序不随运行环境的区域设置变。 */
 const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 

@@ -3,7 +3,7 @@ import { themesOfReasons } from '@katanaview/market/cn-themes'
 import { isAuction, minuteOf } from './ladder-replay-model'
 import type { TableRow } from './table-rows'
 
-// 「题材谁带头」（#3124）的数：今天封住的票按题材分成一条条跑道，每只票落在它首封的那一分钟。
+// 「题材龙头」（#3124）的数：今天封住的票按题材分成一条条跑道，每只票落在它首封的那一分钟。
 // 一只票有几个题材就进几条跑道；只有一只票的题材不单开一条，这些票合成最后一条「没有同伴的」，所以每只涨停至少出现一次。
 
 export type LaneStock = {

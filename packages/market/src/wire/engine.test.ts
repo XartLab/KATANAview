@@ -11,8 +11,11 @@ import {
   checkSetParams,
   engineAckSchema,
   engineCatalogFrameSchema,
+  enginePreviewFrameSchema,
+  ENGINE_CLAIM_OPS,
   ENGINE_INSTANCE_OPS,
   ENGINE_OPS,
+  ENGINE_PROSE_MAX,
   type EngineHost,
   type EngineView,
 } from './engine.ts'
@@ -57,14 +60,32 @@ function setup(role: Role, engine?: EngineHost) {
 
 const noInstance: Pick<
   EngineHost,
-  'instance' | 'setParams' | 'setBudget' | 'confirmBudget' | 'tradeLocked' | 'catalog' | 'create'
+  | 'instance'
+  | 'claim'
+  | 'setParams'
+  | 'setBudget'
+  | 'confirmBudget'
+  | 'tradeLocked'
+  | 'catalog'
+  | 'create'
+  | 'release'
+  | 'preview'
+  | 'setLimits'
+  | 'confirmLimits'
+  | 'cancelLimits'
 > = {
+  preview: async () => ({ ok: false as const, message: 'no preview' }),
+  setLimits: async () => ({ ok: true }),
+  confirmLimits: async () => ({ ok: true }),
+  cancelLimits: async () => ({ ok: true }),
   setBudget: async () => ({ ok: true, effect: 'applied' }),
+  release: async () => ({ ok: true }),
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   create: async () => ({ ok: false as const, message: 'no create' }),
   tradeLocked: async () => {},
   instance: async () => ({ ok: true }),
+  claim: async () => ({ ok: true }),
   setParams: async () => ({ ok: true }),
 }
 
@@ -167,9 +188,10 @@ describe('桥的帧', () => {
     }
     const parsed = engineSnapshotSchema.parse(frame)
     expect(parsed.strategies[0]).toMatchObject({ planId: null, side: 'flat' })
-    expect(engineSnapshotSchema.safeParse({ ...frame, strategies: [{ ...idle, side: 'sideways' }] }).success).toBe(
-      false,
-    )
+    // 不认识的方向写成不明，不当空仓，也不丢整帧
+    expect(
+      engineSnapshotSchema.parse({ ...frame, strategies: [{ ...idle, side: 'sideways' }] }).strategies[0],
+    ).toMatchObject({ side: 'unknown' })
   })
 
   it('常驻节点停着时带停止原因；老引擎不带这个字段时当作没停', () => {
@@ -187,6 +209,24 @@ describe('桥的帧', () => {
     expect(engineSnapshotSchema.parse(frame).engine.halted).toBeNull()
     const halted = { ...frame, engine: { ...frame.engine, halted: '面板发来停止 (2026-10-22T23:00:00+00:00)' } }
     expect(engineSnapshotSchema.parse(halted).engine.halted).toBe('面板发来停止 (2026-10-22T23:00:00+00:00)')
+    // 回撤闸：老引擎不带就没有这一项
+    expect(engineSnapshotSchema.parse(frame).engine.drawdownGate).toBeUndefined()
+    const gate = { warn_pct: '5', stop_pct: '10', missing: [] }
+    expect(
+      engineSnapshotSchema.parse({ ...frame, engine: { ...frame.engine, drawdown_gate: gate } }).engine.drawdownGate,
+    ).toMatchObject({ warnPct: '5', stopPct: '10', missing: [], status: null, at: null })
+    const live = {
+      ...gate,
+      status: 'stopped',
+      drawdown_pct: '12.00',
+      peak_equity: '1000',
+      equity: '880',
+      currency: 'USD',
+      at: START,
+    }
+    expect(
+      engineSnapshotSchema.parse({ ...frame, engine: { ...frame.engine, drawdown_gate: live } }).engine.drawdownGate,
+    ).toMatchObject({ status: 'stopped', drawdownPct: '12.00', peakEquity: '1000', equity: '880', at: START })
   })
 
   it('策略库（k-atana #197）：收整个库，运行中的策略带编号和版本；老引擎不带这两样也收', () => {
@@ -310,9 +350,12 @@ describe('桥的帧', () => {
       'succeeded',
       'something_new',
     ])
+    // 读不懂的一行丢掉，别的照收
+    const good = { recorded_at: START, action: 'stop', source: 'panel', reason: 'x' }
     expect(
-      engineSnapshotSchema.safeParse({ ...base, interventions: [{ recorded_at: START, action: 'stop' }] }).success,
-    ).toBe(false)
+      engineSnapshotSchema.parse({ ...base, interventions: [{ recorded_at: START, action: 'stop' }, good] })
+        .interventions,
+    ).toHaveLength(1)
   })
 
   it('连着、而且最近收到过一帧才算活着', () => {
@@ -364,7 +407,31 @@ const INSTANCE_FRAME = {
 }
 
 describe('桥 v2 的帧：实例与参数 schema', () => {
-  it('实例换成驼峰；状态只认六个；instances 必带', () => {
+  it('人话字段超长只截断，整帧照样读得出来', () => {
+    const long = '长'.repeat(5000)
+    const parsed = engineSnapshotSchema.parse({
+      ...INSTANCE_FRAME,
+      engine: { ...INSTANCE_FRAME.engine, halted: long },
+      instances: [{ ...INSTANCE_FRAME.instances[0], note: long }],
+    })
+    expect(parsed.instances[0]!.note).toHaveLength(2000)
+    expect(parsed.instances[0]!.note!.endsWith('…')).toBe(true)
+    expect(parsed.engine.halted).toHaveLength(2000)
+  })
+
+  it('实例的 note：超长只截断，整帧照样读得出来；null 和空串不带', () => {
+    const at = (note: unknown) =>
+      engineSnapshotSchema.parse({ ...INSTANCE_FRAME, instances: [{ ...INSTANCE_FRAME.instances[0], note }] })
+        .instances[0]!.note
+    const cut = at('长'.repeat(5000))
+    expect(cut).toHaveLength(2000)
+    expect(cut!.endsWith('…')).toBe(true)
+    expect(at('撤单中')).toBe('撤单中')
+    expect(at(null)).toBeUndefined()
+    expect(at('')).toBeUndefined()
+  })
+
+  it('实例换成驼峰；不认识的状态写成不明、原词留着；instances 必带', () => {
     const parsed = engineSnapshotSchema.parse(INSTANCE_FRAME)
     expect(parsed.instances).toEqual([
       {
@@ -396,35 +463,75 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
           .success,
       ).toBe(true)
     const bad = { ...INSTANCE_FRAME.instances[0], state: 'entries-stopped' }
-    expect(engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, instances: [bad] }).success).toBe(false)
+    expect(engineSnapshotSchema.parse({ ...INSTANCE_FRAME, instances: [bad] }).instances[0]).toMatchObject({
+      state: 'unknown',
+      stateRaw: bad.state,
+    })
     expect(engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, instances: undefined }).success).toBe(false)
   })
 
-  it('策略库条目的 params_schema 不在子集里：整帧不收，错误写明键', () => {
+  it('策略库条目的 params_schema 不在子集里：只丢这一条，别的和实例照收', () => {
     const entry = {
       ...INSTANCE_FRAME.catalog[0],
+      id: 'newer',
       params_schema: { type: 'object', properties: { x: { type: 'string', pattern: 'a' } } },
     }
-    const result = engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, catalog: [entry] })
-    expect(result.success).toBe(false)
-    expect(JSON.stringify(result.error?.issues)).toContain('properties.x: unsupported key \\"pattern\\"')
-    expect(
-      engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, catalog: [{ ...entry, params_schema: undefined }] }).success,
-    ).toBe(false)
+    const parsed = engineSnapshotSchema.parse({ ...INSTANCE_FRAME, catalog: [entry, INSTANCE_FRAME.catalog[0]] })
+    expect(parsed.catalog.map((item) => item.id)).toEqual([INSTANCE_FRAME.catalog[0]!.id])
+    expect(parsed.instances).toHaveLength(INSTANCE_FRAME.instances.length)
+  })
+
+  it('挂策略清单里参数表读不懂的：留着写原因、不能启动，别的照常', () => {
+    const item = (id: string, properties: object) => ({
+      id,
+      name: id,
+      version: '1',
+      status: 'research',
+      markets: ['crypto'],
+      summary: '',
+      params_schema: { type: 'object', properties },
+      instrument_param: null,
+      attachable: true,
+    })
+    const catalog = engineCatalogFrameSchema.parse({
+      v: 2,
+      type: 'catalog',
+      strategies: [item('old', {}), item('newer', { x: { type: 'string', pattern: 'a' } })],
+      venues: [],
+    })
+    expect(catalog.strategies.map((row) => [row.id, row.attachable])).toEqual([
+      ['old', true],
+      ['newer', false],
+    ])
+    expect(catalog.strategies[1]!.reason).toContain('pattern')
+    expect(checkCreate(catalog, { catalogId: 'newer', name: 'a', params: {} })).toHaveProperty('catalogId')
+  })
+
+  it('读不懂的回撤闸、决定、等确认的放宽只降级自己：闸当没有，别的留空', () => {
+    const [instance] = INSTANCE_FRAME.instances
+    const parsed = engineSnapshotSchema.parse({
+      ...INSTANCE_FRAME,
+      engine: { ...INSTANCE_FRAME.engine, drawdown_gate: { warn_pct: 5, mode: 'new' } },
+      instances: [{ ...instance, limits_pending: { max_notional: 'soon' }, setup_missing: 'all' }],
+    })
+    expect(parsed.engine.drawdownGate).toMatchObject({ status: 'unknown', missing: [expect.any(String)] })
+    expect(parsed.instances[0]).not.toHaveProperty('limitsPending')
   })
 })
 
 describe('实例的 op', () => {
-  it('六个 op 只给 ui；每个都是 request', () => {
-    const ops = Object.keys(ENGINE_INSTANCE_OPS).concat('engine.instance.setParams') as (keyof typeof ENGINE_OPS)[]
-    expect(ops).toHaveLength(6)
+  it('八个 op 只给 ui；每个都是 request', () => {
+    const ops = Object.keys({ ...ENGINE_INSTANCE_OPS, ...ENGINE_CLAIM_OPS }).concat(
+      'engine.instance.setParams',
+    ) as (keyof typeof ENGINE_OPS)[]
+    expect(ops).toHaveLength(8)
     for (const op of ops) {
       expect(ENGINE_OPS[op].kind).toBe('request')
       expect(ENGINE_OPS[op].roles).toEqual(['ui'])
     }
     const { frames, open } = setup('agent', { watch: () => () => {}, stop: async () => ({ ok: true }), ...noInstance })
     for (const [index, op] of ops.entries()) open(`a${index}`, op, { id: 'i-1', params: {} })
-    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(Array(6).fill('forbidden'))
+    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(Array(8).fill('forbidden'))
   })
 
   it('pause / stopEntries / resume / stop：原因去空白，指令名对得上；参数 .strict()', async () => {
@@ -432,8 +539,14 @@ describe('实例的 op', () => {
     const { frames, open } = setup('ui', {
       watch: () => () => {},
       stop: async () => ({ ok: true }),
+      claim: async () => ({ ok: true }),
       setParams: async () => ({ ok: true }),
+      preview: async () => ({ ok: false as const, message: 'no preview' }),
+      setLimits: async () => ({ ok: true }),
+      confirmLimits: async () => ({ ok: true }),
+      cancelLimits: async () => ({ ok: true }),
       setBudget: async () => ({ ok: true, effect: 'applied' }),
+      release: async () => ({ ok: true }),
       confirmBudget: async () => ({ ok: true, effect: 'applied' }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
       create: async () => ({ ok: false as const, message: 'no create' }),
@@ -489,7 +602,7 @@ describe('实例的 op', () => {
 })
 
 describe('额度的 op（#1479）', () => {
-  const BUDGET = { maxPosition: '1', maxOrderNotional: '1000', drawdownStop: '100' }
+  const BUDGET = { drawdownStop: '100' }
   const ops = ['engine.instance.setBudget', 'engine.instance.confirmBudget'] as const
 
   it('只给 ui：agent 一律 forbidden', () => {
@@ -510,6 +623,7 @@ describe('额度的 op（#1479）', () => {
         calls.push(['set', id, budget])
         return { ok: true, effect: 'applied' }
       },
+      release: async () => ({ ok: true }),
       confirmBudget: async (id) => {
         calls.push(['confirm', id])
         return { ok: true, effect: 'applied' }
@@ -518,7 +632,7 @@ describe('额度的 op（#1479）', () => {
     open('a', 'engine.instance.setBudget', { id: 'i-1', budget: BUDGET })
     open('b', 'engine.instance.setBudget', { id: 'i-1', budget: { ...BUDGET, extra: '1' } })
     open('c', 'engine.instance.setBudget', { id: 'i-1', budget: { ...BUDGET, drawdownStop: '-1' } })
-    open('d', 'engine.instance.setBudget', { id: 'i-1', budget: { maxPosition: '1' } })
+    open('d', 'engine.instance.setBudget', { id: 'i-1', budget: { drawdownStop: '100', maxPosition: '1' } })
     open('e', 'engine.instance.confirmBudget', { id: 'i-1' })
     open('f', 'engine.instance.confirmBudget', { id: 'i-1', budget: BUDGET })
     await flush()
@@ -721,6 +835,53 @@ describe('挂策略', () => {
     ).toBe(true)
   })
 
+  it('实例行的 unclaimed：带着就解析，已停止的行和旧引擎不带这个键', () => {
+    const frame = (patch: object) =>
+      engineSnapshotSchema.parse({ ...INSTANCE_FRAME, instances: [{ ...INSTANCE_FRAME.instances[0], ...patch }] })
+        .instances[0]
+    const unclaimed = [{ instrument_id: 'BTC-USDT-SWAP.OKX', quantity: '-1E+2', avg_price: '45720.1' }]
+    expect(frame({ unclaimed })?.unclaimed).toEqual([
+      { instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-100', avgPrice: '45720.1' },
+    ])
+    expect(frame({ unclaimed: [{ ...unclaimed[0], account: 'OKX-001', live: false }] })?.unclaimed).toEqual([
+      { instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-100', avgPrice: '45720.1', account: 'OKX-001', live: false },
+    ])
+    expect(frame({ unclaimed: [] })?.unclaimed).toEqual([])
+    expect(frame({})).not.toHaveProperty('unclaimed')
+  })
+
+  it('回执：认领仓位的两条指令认得，拒绝原因原样保留', () => {
+    for (const cmd of ['instance.adopt_position', 'instance.leave_position']) {
+      const ack = { v: 2, type: 'ack', cmd, id: 'Trend-x', ok: false, message: '实例 Trend-x 没有待认领的仓位' }
+      expect(engineAckSchema.parse(ack)).toEqual(ack)
+    }
+  })
+
+  it('op：认领带着仓位原样交给宿主，不带、空的、数量不是字符串都不收', async () => {
+    const calls: unknown[] = []
+    const { frames, open } = setup('ui', {
+      ...noInstance,
+      watch: () => () => {},
+      stop: async () => ({ ok: true }),
+      claim: async (command, id, positions) => {
+        calls.push([command, id, positions])
+        return { ok: true }
+      },
+    })
+    const positions = [{ instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-0.50' }]
+    open('a', 'engine.instance.adoptPosition', { id: 'i-1', positions })
+    open('b', 'engine.instance.leavePosition', { id: 'i-1', positions })
+    open('c', 'engine.instance.adoptPosition', { id: 'i-1' })
+    open('d', 'engine.instance.adoptPosition', { id: 'i-1', positions: [] })
+    open('e', 'engine.instance.adoptPosition', { id: 'i-1', positions: [{ ...positions[0], quantity: -0.5 }] })
+    await flush()
+    expect(calls).toEqual([
+      ['adopt_position', 'i-1', positions],
+      ['leave_position', 'i-1', positions],
+    ])
+    expect(frames.flatMap((frame) => (frame.type === 'error' ? [frame.id] : []))).toEqual(['c', 'd', 'e'])
+  })
+
   it('op：catalog 与 create 只给 ui；ui 的 create 校验形状后原样交给宿主', async () => {
     const calls: unknown[] = []
     const host: EngineHost = {
@@ -745,5 +906,201 @@ describe('挂策略', () => {
     expect(calls).toEqual([base])
     expect(ui.frames.some((frame) => frame.type === 'error' && frame.id === 'd')).toBe(true)
     expect(ui.frames.some((frame) => frame.type === 'data' && frame.id === 'e')).toBe(true)
+  })
+})
+
+describe('engine.lock.release', () => {
+  const lock = {
+    lock: 'halt',
+    id: null,
+    why: '面板停止',
+    effect: '清掉停止记号',
+    since: null,
+    token: 't1',
+    releasable: true,
+  }
+
+  it('只给界面；参数原样交给引擎一侧', async () => {
+    const seen: unknown[] = []
+    const host: EngineHost = {
+      ...noInstance,
+      watch: () => () => {},
+      stop: async () => ({ ok: true }),
+      release: async (input) => {
+        seen.push(input)
+        return { ok: true }
+      },
+    }
+    const params = { lock: 'drawdown', id: 'trend-btc', token: 't1' }
+    const agent = setup('agent', host)
+    agent.open('a', 'engine.lock.release', params)
+    expect(agent.frames[0]).toMatchObject({ type: 'error', code: 'forbidden' })
+    const ui = setup('ui', host)
+    ui.open('b', 'engine.lock.release', params)
+    ui.open('c', 'engine.lock.release', { lock: 'halt', id: null })
+    await flush()
+    expect(seen).toEqual([params])
+  })
+
+  it('快照带锁原样转；引擎的长文字截断，不丢整帧；老引擎不带就没有这个键', () => {
+    const long = '长'.repeat(ENGINE_PROSE_MAX + 50)
+    const engine = { node: 'katana-engine', exec: 'replay', venue: 'OKX', state: 'running', ts: START }
+    const frame = {
+      v: 2,
+      type: 'snapshot',
+      engine,
+      account: { account_id: null, balances: [] },
+      strategies: [],
+      orders: [],
+      fills: [],
+      positions: [],
+      instances: [],
+    }
+    const parsed = engineSnapshotSchema.parse({
+      ...frame,
+      engine: { ...engine, halted: long, locks: [lock, { ...lock, lock: 'daily_loss', why: long, effect: long }] },
+    })
+    expect(parsed.engine.locks?.[0]).toEqual(lock)
+    expect(parsed.engine.locks?.[1]?.why).toHaveLength(ENGINE_PROSE_MAX)
+    expect(parsed.engine.locks?.[1]?.effect.endsWith('…')).toBe(true)
+    expect(parsed.engine.halted).toHaveLength(ENGINE_PROSE_MAX)
+    expect(engineSnapshotSchema.parse(frame).engine).not.toHaveProperty('locks')
+    expect(
+      engineAckSchema.parse({ v: 2, type: 'ack', cmd: 'lock.release', ok: false, message: long }).message,
+    ).toHaveLength(ENGINE_PROSE_MAX)
+  })
+
+  it('连亏暂停、不认识的锁、缺字段的锁都留着；缺字段的解不了', () => {
+    const engine = { node: 'katana-engine', exec: 'replay', venue: 'OKX', state: 'running', ts: START }
+    const parsed = engineSnapshotSchema.parse({
+      ...INSTANCE_FRAME,
+      engine: {
+        ...engine,
+        locks: [
+          { ...lock, lock: 'loss_streak', id: 'trend-btc' },
+          { ...lock, lock: 'moon_phase' },
+          { lock: 'half' },
+          7,
+        ],
+      },
+    })
+    expect(parsed.instances).toHaveLength(INSTANCE_FRAME.instances.length)
+    expect(parsed.engine.locks).toMatchObject([
+      { lock: 'loss_streak', releasable: true },
+      { lock: 'moon_phase', releasable: true },
+      { lock: 'half', releasable: false },
+      { lock: 'unknown', releasable: false },
+    ])
+    expect(
+      ENGINE_OPS['engine.lock.release'].params.safeParse({ lock: 'moon_phase', id: null, token: 't1' }).success,
+    ).toBe(true)
+  })
+})
+
+describe('实例上限与启动预估的帧', () => {
+  const frame = () => ({
+    ...INSTANCE_FRAME,
+    strategies: [
+      {
+        strategy_id: 'trend-btc',
+        plan_id: null,
+        instrument_id: 'BTC-USDT-SWAP.OKX',
+        side: 'flat',
+        state: 'RUNNING',
+        done: false,
+        entry_price: null,
+        stop_price: null,
+        extreme: null,
+        errors: [],
+        limits: { max_notional: '1E+3', max_position_notional: null },
+        places_stop: false,
+      },
+    ],
+    instances: [
+      {
+        id: 'trend-btc',
+        catalog_id: 'trend_donchian',
+        catalog_version: '1.0.0',
+        account: 'OKX-001',
+        symbols: ['BTC-USDT-SWAP.OKX'],
+        params: {},
+        state: 'needs_setup',
+        fills_today: 0,
+        pnl_today: '0',
+        own_limits: { max_notional: null, max_position_notional: '5E+3' },
+        setup_missing: [
+          {
+            code: 'max_notional_missing',
+            message: '没设单笔额度 max_notional',
+            param: 'max_notional',
+            shortfall: null,
+          },
+        ],
+        limits_pending: {
+          max_position_notional: {
+            value: '8000',
+            confirmable_at: '2026-12-27T00:00:00+00:00',
+            expires_at: '2027-01-03T00:00:00+00:00',
+          },
+        },
+      },
+    ],
+  })
+
+  it('快照：待设置、缺什么、自身与生效上限、没有止损、待确认的放宽', () => {
+    const snapshot = engineSnapshotSchema.parse(frame())
+    expect(snapshot.strategies[0]).toMatchObject({
+      limits: { maxNotional: '1000', maxPositionNotional: null },
+      placesStop: false,
+    })
+    expect(snapshot.instances[0]).toMatchObject({
+      state: 'needs_setup',
+      ownLimits: { maxNotional: null, maxPositionNotional: '5000' },
+      setupMissing: [{ code: 'max_notional_missing', message: '没设单笔额度 max_notional' }],
+      limitsPending: [
+        {
+          field: 'maxPositionNotional',
+          value: '8000',
+          confirmableAt: Date.parse('2026-12-27T00:00:00Z'),
+          expiresAt: Date.parse('2027-01-03T00:00:00Z'),
+        },
+      ],
+    })
+    expect(snapshot.engine).not.toHaveProperty('realMoney')
+  })
+
+  it('引擎给人看的话超长就截断，整帧照样收下', () => {
+    const long = '长'.repeat(5000)
+    const base = frame()
+    const [instance] = base.instances
+    const snapshot = engineSnapshotSchema.parse({
+      ...base,
+      instances: [{ ...instance, note: long, setup_missing: [{ ...instance.setup_missing[0], message: long }] }],
+    })
+    const cut = `${'长'.repeat(1999)}…`
+    expect(snapshot.instances[0]).toMatchObject({ note: cut, setupMissing: [{ message: cut }] })
+    expect(
+      enginePreviewFrameSchema.parse({ v: 2, type: 'preview', ok: false, message: long, reason: long }),
+    ).toMatchObject({ message: cut, preview: { reason: cut } })
+  })
+
+  it('回执认实例上限的三条指令与 loosens；预估 ok=false 只带原因', () => {
+    for (const cmd of ['instance.limits', 'instance.limits.confirm', 'instance.limits.cancel'])
+      expect(engineAckSchema.safeParse({ v: 2, type: 'ack', cmd, id: 'a', ok: true }).success).toBe(true)
+    expect(
+      engineAckSchema.parse({ v: 2, type: 'ack', cmd: 'instance.limits', ok: false, loosens: ['max_notional'] })
+        .loosens,
+    ).toEqual(['max_notional'])
+    expect(
+      enginePreviewFrameSchema.parse({ v: 2, type: 'preview', id: null, ok: false, message: '要给 catalog_id' }),
+    ).toMatchObject({ ok: false, message: '要给 catalog_id', preview: { estimate: null, suggested: null } })
+  })
+
+  it('改上限的 op：至少一项、只认这两项、金额大于 0', () => {
+    const params = ENGINE_OPS['engine.instance.setLimits'].params
+    const base = { id: 'a', confirmed: false }
+    expect(params.safeParse({ ...base, values: { maxNotional: '10' } }).success).toBe(true)
+    for (const values of [{}, { maxNotional: '0' }, { max_daily_loss: '1' }])
+      expect(params.safeParse({ ...base, values }).success).toBe(false)
   })
 })

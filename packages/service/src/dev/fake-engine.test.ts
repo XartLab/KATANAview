@@ -29,14 +29,31 @@ async function send(command: Record<string, unknown>): Promise<Ack> {
   return result
 }
 
-const STATES: EngineInstanceState[] = ['running', 'paused', 'entries_stopped', 'risk_paused', 'stopped', 'error']
+const STATES: EngineInstanceState[] = [
+  'running',
+  'paused',
+  'entries_stopped',
+  'needs_setup',
+  'risk_paused',
+  'stopped',
+  'error',
+]
 
 // null = 非法迁移；删（remove）把实例从帧里拿掉，单独测
 const EXPECTED: Record<
   Exclude<EngineInstanceCommand, 'remove'>,
   Record<EngineInstanceState, EngineInstanceState | null>
 > = {
-  pause: { running: 'paused', paused: null, entries_stopped: 'paused', risk_paused: null, stopped: null, error: null },
+  pause: {
+    running: 'paused',
+    paused: null,
+    entries_stopped: 'paused',
+    risk_paused: null,
+    stopped: null,
+    error: null,
+    needs_setup: null,
+    unknown: null,
+  },
   stop_entries: {
     running: 'entries_stopped',
     paused: null,
@@ -44,6 +61,8 @@ const EXPECTED: Record<
     risk_paused: null,
     stopped: null,
     error: null,
+    needs_setup: null,
+    unknown: null,
   },
   resume: {
     running: null,
@@ -52,6 +71,8 @@ const EXPECTED: Record<
     risk_paused: 'running',
     stopped: null,
     error: null,
+    needs_setup: null,
+    unknown: null,
   },
   stop: {
     running: 'stopped',
@@ -60,6 +81,8 @@ const EXPECTED: Record<
     risk_paused: 'stopped',
     stopped: null,
     error: 'stopped',
+    needs_setup: 'stopped',
+    unknown: null,
   },
 }
 
@@ -86,6 +109,26 @@ describe('假引擎的实例', () => {
         // 成功的记一条干预，失败的不记
         expect(fake.interventions).toHaveLength(table[from] === null ? 0 : 1)
       })
+
+  it('认领仓位：带来的要和待认领的逐条一致，不一致或没有待认领的就拒', async () => {
+    fake = await startFakeEngine()
+    const leg = { instrument_id: 'BTC-USDT-SWAP.OKX', quantity: '-1E+2', avg_price: '45720.1' }
+    fake.instances[0]!.unclaimed = [leg]
+    const answer = (quantity: string) =>
+      send({
+        type: 'instance.adopt_position',
+        id: 'trend-btc',
+        positions: [{ instrument_id: leg.instrument_id, quantity }],
+      })
+    expect(await answer('-70')).toMatchObject({
+      ok: false,
+      message: '仓位已从 BTC-USDT-SWAP.OKX -70 变成 BTC-USDT-SWAP.OKX -100, 请重新确认',
+    })
+    expect(fake.instances[0]!.unclaimed).toEqual([leg])
+    expect(await answer('-100')).toMatchObject({ cmd: 'instance.adopt_position', ok: true })
+    expect(fake.instances[0]).not.toHaveProperty('unclaimed')
+    expect(await answer('-100')).toMatchObject({ ok: false, message: '实例 trend-btc 没有待认领的仓位' })
+  })
 
   it('干预日志：原因去空白，没填记「未填」', async () => {
     fake = await startFakeEngine()

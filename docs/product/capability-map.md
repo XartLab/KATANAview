@@ -60,7 +60,7 @@
 | 强平 | 有实时流，无历史：币安 `forceOrder` 同品种每秒最多一笔（`binance/liquidations.ts` 注释），OKX `liquidation-orders` 只能按产品类型订（`okx/liquidations.ts`）；已有面板「成交与强平」 | 不适用 | 不适用（爆仓类数据无） |
 | 账户与下单 | OKX：模拟盘经网关（ADR 0048），有账户流与下单；币安：只读行情，账户未接（待核对） | 没有 | QMT 桥有 venue 与管理器（`exchanges/qmt`），尚未跑通实盘（#1642 开着） |
 | 情绪与题材 | 加密情绪卡：指标待定（#1826） | CNN 恐惧贪婪、VIX、AAII、NAAIM：源未定（#1818/#1825） | 涨停池、龙虎榜、板块、情绪（东财公开，`cn.*` 数据集已有 20 多个） |
-| 新闻、公告 | 经接口进，不内置爬虫（2026-11-09 已定） | 同左 | `cn.news` 单源；公告 cninfo 本机实测能取，没接 |
+| 新闻、公告 | 经接口进，不内置爬虫（2026-11-09 已定） | 同左 | `cn.news` 三家快讯（金十、财联社、东方财富）归并，`cn.keyNews` 再并进巨潮公告 |
 
 ## 3. 六层能力表
 
@@ -115,7 +115,7 @@
 | 深度回测与逐 bar 细化 | TradingView Deep Backtesting：全历史、选区间、结果只在报告里；Bar Magnifier 逐 bar 细化（主会话转述） | 没有（旧表 8.6 第 2 行） | 长历史 K 线与逐笔，回放已有逐笔窗口配置（`replayHistory`，`tradesWindowMs`）；A 股、美股长历史源待核对 | P1 |
 | 脚本扫一批品种（Pine Screener） | TradingView Pine Screener：拿任意指标扫自选表或指数成分，按指标输出过滤（主会话转述）；本地 `screener` 面板（加密 24 小时行情字段） | 没有（旧表 8.1 第 4 行「建议不做」，要改） | 批量 K 线读取，要限频与缓存（`history-cache`、`limiter` 已有）；A 股要全市场日线（#1988 缺口 25） | P0 |
 | 脚本条件挂告警 | TradingView 告警可挂在任意指标条件；告警动作：App 通知、弹窗、邮件、Webhook、声音（TradingView 告警帮助页） | 部分：价格告警的存与判都在本机服务（`packages/service/src/monitor/`，#732），页面关着也触发；脚本条件没有 | 判定要放服务端才能页面关着也触发 | P0（与 3.5 告警一起做） |
-| 参数优化 | TradingView 没有内置时按通用做法；KatanaUI `ParamScatter` 已有 | 部分：件有；跑参数网格没有 | 回放撮合性能待测 | P1 |
+| 参数优化 | TradingView 没有内置时按通用做法；KatanaUI `ParamScatter` 已有 | 有：脚本策略的完整网格，见[决策记录 0065](../architecture/adr/0065-param-optimize-on-workbench-backtest.md) | 引擎网格没有可调用的接口；步进不做 | P1 |
 | 示例脚本与预设库 | 海龟、均线回踩、缠论、波浪、打板等 | 没有；做法：写成示例脚本放预设库，不进菜单 | 无 | P2 |
 | 因子与研究工件 | 设计稿 FactorIC、FactorDecay、FactorLibrary、DataQuality（KatanaUI coverage 标没做）；产品稿：因子不内置，由 Agent 与接口搭（#350、#1720 模块 B） | 没有 | 因子经接口写入 | P2 |
 | 运行记录与对比 | MLflow：已注册版本链回产生它的 run，同名每次注册得到下一个版本号（MLflow 模型注册页，该页没写 run 对比，待核对）；QuantConnect 结果页的 Strategy Equity 图含 Out of Sample Backtest 与 Meta 系列（QuantConnect 实盘结果页）；KatanaUI `StrategyReport`、`EquityCurve` 可叠基准线 | 没有：回测结果包接入（k-atana #231，面板 #637）未做；KatanaUI coverage 的 ModelCard、AlphaLedger、EventStudy 标没做 | 每次运行存参数、数据区间、代码版本、结果指标 | P0 |

@@ -9,10 +9,10 @@
 //   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；涨停原因 cn.limitUpReasons（reasons.ts，同花顺）和由它按「+」拆题材归并的题材热点 cn.themes（不另存档）；
 //   全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）；复权因子 cn.adjustFactors（factors.ts，新浪）；
 //   全市场盘口异动 cn.changes（changes.ts，东方财富 getAllStockChanges，#630）。
-//   板块行情 cn.boards 与涨跌分布 cn.breadth（boards.ts，东方财富 clist、getTopicZDFenBu、ulist.np，#629）。
+//   板块行情 cn.boards 与板块成分 cn.themeMembers（tencent-boards.ts，腾讯板块排行，#3124），板块涨幅轮动 cn.boardRankRotation（board-days.ts，腾讯板块日线，存档）；涨跌分布 cn.breadth（breadth.ts，东方财富 getTopicZDFenBu、ulist.np，#629）。
 //   龙虎榜日榜 cn.dragonTiger 与席位 cn.dragonTigerSeats（dragon-tiger.ts，东方财富 datacenter-web，#628，日榜也存档）。
 //   资金流向 cn.fundFlow、cn.stockFlow（sina-flow.ts，新浪资金流向页）；人气榜 cn.hotStocks（ths-hot.ts，同花顺热榜）；
-//   分时 cn.intraday（intraday.ts，腾讯分时）；快讯 cn.news（news.ts，东方财富 7×24 快讯）。这五个都不存档（#1801）。
+//   分时 cn.intraday（intraday.ts，腾讯分时）；快讯 cn.news（news.ts，金十、财联社、东方财富归并）。这五个都不存档（#1801）。
 //   A 股事件日历 cn.events（events.ts，东方财富 datacenter-web 的解禁、新股、分红、业绩预约、停复牌五张报表，#2699，不存档）。
 //   按交易日取的（四池、涨停原因、龙虎榜日榜）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
 // 能力路由（#1614，router.ts / routing.ts）：对外还是这一个 ashare 数据源，里面按能力（目录、日K、分钟K、实时行情、复权因子、五档）把请求转给用户选的数据源，
@@ -24,6 +24,7 @@ import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@ka
 import { CN_ADJUST_FACTORS, CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
 import { CN_CHANGES } from '@katanaview/market/wire/cn/changes'
 import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
+import { CN_BOARD_RANK_ROTATION, CN_THEME_MEMBERS } from '@katanaview/market/wire/cn/cycle'
 import { CN_DERIVED } from '@katanaview/market/wire/cn/derived'
 import {
   CN_DRAGON_TIGER,
@@ -71,6 +72,7 @@ import { limitPrices, rulesFor } from '@katanaview/market/rules'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import {
   createRoutingStore,
+  ashareProviderSet,
   rpmOfGap,
   type AshareProvider,
   type AshareProviderSet,
@@ -105,7 +107,15 @@ import { createDailyDigest, dailyDigestSpecs, newLowCount } from './daily-digest
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
-import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
+import { boardDaysSpec, createBoardDays, TENCENT_BOARD_KLINE_URL } from './board-days.ts'
+import { breadthSpec, createBreadth, EASTMONEY_ULIST_URL } from './breadth.ts'
+import {
+  createTencentBoards,
+  tencentBoardsSpec,
+  TENCENT_BOARD_MEMBERS_URL,
+  TENCENT_BOARDS_URL,
+  themeMembersSpec,
+} from './tencent-boards.ts'
 import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
 import { auctionKey, auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
 import { createIndexHistory, INDEX_HISTORY_BARS } from './index-history.ts'
@@ -137,12 +147,17 @@ import {
   EASTMONEY_TOPIC_URL,
   isDerivedId,
   isPoolId,
+  poolLack,
   POOLS_REFRESH_SECONDS,
   type PoolId,
 } from './pools.ts'
 import { createIntraday, intradaySpec, turnoverProjectionSpec } from './intraday.ts'
-import { createNews, EASTMONEY_NEWS_URL, newsSpec } from './news.ts'
+import { createNews, newsSpec } from './news.ts'
+import { CLS_NEWS_URL } from './cls.ts'
+import { EASTMONEY_NEWS_URL } from './eastmoney-news.ts'
+import { JIN10_NEWS_URL } from './jin10.ts'
 import { createKeyNews, keyNewsSpec } from './key-news.ts'
+import { createTdxcli } from '../tdxcli/index.ts'
 import { createQuotes } from './quotes.ts'
 import { createDepth } from './depth.ts'
 import { createLimitUpReasons, reasonsSpec, themeMatrixSpec, themesSpec } from './reasons.ts'
@@ -165,7 +180,9 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   eastmoneyKline: EASTMONEY_KLINE_URL,
   eastmoneyTopic: EASTMONEY_TOPIC_URL,
   eastmoneyDatacenter: EASTMONEY_DATACENTER_URL,
-  eastmoneyClist: EASTMONEY_CLIST_URL,
+  tencentBoards: TENCENT_BOARDS_URL,
+  tencentBoardMembers: TENCENT_BOARD_MEMBERS_URL,
+  tencentBoardKline: TENCENT_BOARD_KLINE_URL,
   eastmoneyUlist: EASTMONEY_ULIST_URL,
   tdxPackage: TDX_PACKAGE_URL,
   sinaFactor: SINA_FACTOR_URL,
@@ -173,6 +190,8 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   thsLimitUp: THS_LIMIT_UP_URL,
   thsHot: THS_HOT_URL,
   sinaMoneyflow: SINA_MONEYFLOW_URL,
+  jin10News: JIN10_NEWS_URL,
+  clsNews: CLS_NEWS_URL,
   eastmoneyNews: EASTMONEY_NEWS_URL,
   sinaQuote: SINA_QUOTE_URL,
   sinaFuturesKline: SINA_FUTURES_KLINE_URL,
@@ -186,6 +205,8 @@ export type AshareOptions = {
   endpoints?: AshareEndpoints
   /** 服务的数据目录：盘后包存在 ashare/tdx/ 下、每日存档在 ashare/archive/ 下；不给就每次启动重新下载、存档只在内存里。 */
   dataDir?: string
+  /** 这个进程能不能写数据目录（同一个目录开了两个服务时只有一个能写）；不给就是能。 */
+  writer?: Promise<boolean>
   /** 按这个时钟每天定时存档、启动时补齐（daily.ts）；正式运行给墙钟。不给就不定时，只在有人取的时候顺手存。 */
   schedule?: ServiceClock
   /** 历史块缓存（history-store.ts，和币安回放共用一个）：只缓存日线，见 ashareAdapter。不给就每次问上游。 */
@@ -195,6 +216,7 @@ export type AshareOptions = {
   log?: (message: string, error?: unknown) => void
   /** 内置之外能给 A 股提供能力的数据源（#1614）：开发入口的模拟行情、本地通达信目录、按配置接的行情源；不给就只有内置的。 */
   providers?: AshareProviderSet
+  tdxcliUrl?: string
   /** 能力路由的存取；不给就按 dataDir 建（ashare/routing.json，没有数据目录只在内存里）。 */
   routing?: RoutingStore
   /** 日序列存档（day-series.ts）：情绪走势读它里面存的涨跌分布；不给就没有上涨下跌家数。 */
@@ -258,13 +280,16 @@ export function ashareInfo(): SourceInfo {
         ashareDatasetSpecs(),
         factorsSpec(),
         changesSpec(),
-        boardsSpecs(),
+        tencentBoardsSpec(),
+        themeMembersSpec(),
+        boardDaysSpec(),
+        breadthSpec(),
         sinaFlowSpecs(),
         thsHotSpec(),
         intradaySpec(),
         turnoverProjectionSpec(),
         newsSpec(),
-        keyNewsSpec('eastmoney+cninfo'),
+        keyNewsSpec('jin10+cls+eastmoney+cninfo'),
         globalQuotesSpecs(),
         futuresOISpec(),
         announcementsSpec(),
@@ -329,14 +354,17 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const eastmoneyTopic = eastmoneyOf('东方财富涨停池（push2ex）')
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
   const eastmoneyData = eastmoneyOf('东方财富数据中心')
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-  const eastmoneyNews = eastmoneyOf('东方财富快讯')
   // 财务报表在另一个域名（datacenter.eastmoney.com/securities），单开一个口，坏了不连累龙虎榜。
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
   const eastmoneyF10 = eastmoneyOf('东方财富 F10')
   const financials = createFinancials(eastmoneyF10, { url: endpoints.eastmoneyF10, now: options.now })
   const eastmoney = createEastmoney(eastmoneyQuote, endpoints.eastmoneyKline)
-  const archive = createArchive({ dataDir: options.dataDir, now: options.now, log: options.log })
+  const archive = createArchive({
+    dataDir: options.dataDir,
+    writer: options.writer,
+    now: options.now,
+    log: options.log,
+  })
   // 情绪分的全市场行情（market-input.ts）：后台取，用到的几张表在下面建好之后才会被调到。
   const marketInput = createMarketInput({
     now: options.now,
@@ -346,7 +374,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         datasets.query(CN_SNAPSHOT.id, {}),
         datasets.query(CN_INDICES.id, {}),
       ])
-      // 两张板块表走东方财富的串行队列，一张一张取。
+      // 两张板块表走同一个串行队列，一张一张取。
       const concepts = await boards.boards('concept')
       const industries = await boards.boards('industry')
       return { snapshot, indices, concepts, industries }
@@ -365,21 +393,32 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     }),
   })
   const changes = createChanges(eastmoneyTopic, { url: endpoints.eastmoneyTopic, now: options.now })
-  const boards = createBoards(
-    { topic: eastmoneyTopic, quote: eastmoneyQuote, counts: eastmoneyCounts },
-    {
-      topicUrl: endpoints.eastmoneyTopic,
-      clistUrl: endpoints.eastmoneyClist,
-      ulistUrl: endpoints.eastmoneyUlist,
-      now: options.now,
-    },
+  const boards = createTencentBoards({
+    ...common,
+    endpoints,
+    streaks: async (date) =>
+      new Map(
+        (await pools.query('cn.limitUp', date)).rows.map((row) => [String(row.symbol), Number(row.streak)] as const),
+      ),
+  })
+  const boardDays = createBoardDays({
+    ...common,
+    url: endpoints.tencentBoardKline,
+    archive,
+    boards: boards.boards,
+    log: options.log,
+  })
+  if (options.schedule) boardDays.schedule(options.schedule)
+  const breadth = createBreadth(
+    { topic: eastmoneyTopic, counts: eastmoneyCounts },
+    { topicUrl: endpoints.eastmoneyTopic, ulistUrl: endpoints.eastmoneyUlist, now: options.now },
   )
   // 同花顺的涨停揭秘与热榜共用一个请求口（每家一个口）。
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
   const thsProvider = createProvider({ ...common, name: '同花顺', gapMs: 1000, jitterMs: 300, headers: THS_HEADERS })
   const reasons = createLimitUpReasons({ ths: createThs(thsProvider, endpoints.thsLimitUp), now: options.now, archive })
   const hot = createThsHot(thsProvider, { url: endpoints.thsHot, now: options.now })
-  const news = createNews(eastmoneyNews, { url: endpoints.eastmoneyNews, now: options.now })
+  const news = createNews({ ...common, endpoints, crawlerUrl: process.env.KATANA_HOT_CRAWLER_URL })
   const dragonTiger = createDragonTiger(eastmoneyData, {
     url: endpoints.eastmoneyDatacenter,
     now: options.now,
@@ -389,7 +428,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   })
   if (options.schedule) {
     const poolJobs = (['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const).map(
-      (id: PoolId): DailyJob => ({ key: id, load: (date) => pools.query(id, date) }),
+      (id: PoolId): DailyJob => ({ key: id, load: (date) => pools.query(id, date), lack: poolLack }),
     )
     startDailyArchive({
       clock: options.schedule,
@@ -398,7 +437,13 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         ...poolJobs,
         { key: CN_LIMIT_UP_REASONS.id, load: (date) => reasons.query(date) },
         { key: CN_DRAGON_TIGER.id, load: (date) => dragonTiger.archiveDaily(date) },
-        { key: CN_NEAR_LIMIT.id, load: (date) => nearLimit.query(date), latestOnly: true, urgent: true },
+        {
+          key: CN_NEAR_LIMIT.id,
+          load: (date) => nearLimit.query(date),
+          latestOnly: true,
+          urgent: true,
+          lack: (table) => table.source.incomplete,
+        },
       ],
       auction: (date) => pools.query('cn.prevLimitUp', date),
       auctionSnapshot: async (date, minute) => {
@@ -518,7 +563,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
   })
   const keyNews = createKeyNews({
-    news: () => withReason(() => news.query()),
+    news: news.ways,
     announcements: () => withReason(() => cninfo.latest()),
   })
   const auction = createAuction({ archive, now: options.now })
@@ -815,7 +860,17 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_BOARDS.id) {
       const parsed = CN_BOARDS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      return withReason(() => boards.boards(parsed.data.type, signal))
+      return withReason(() => boards.boards(parsed.data.type))
+    }
+    if (dataset === CN_THEME_MEMBERS.id) {
+      const parsed = CN_THEME_MEMBERS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => boards.members(parsed.data.board ?? '', parsed.data.date))
+    }
+    if (dataset === CN_BOARD_RANK_ROTATION.id) {
+      const parsed = CN_BOARD_RANK_ROTATION.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => boardDays.query(parsed.data))
     }
     if (dataset === CN_FUND_FLOW.id) {
       const parsed = CN_FUND_FLOW.params.safeParse(params)
@@ -969,7 +1024,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     }
     if (dataset === CN_KEY_NEWS.id) {
       if (!CN_KEY_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
-      return keyNews.query()
+      return withReason(() => keyNews.query())
     }
     if (dataset === CN_NEWS.id) {
       if (!CN_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
@@ -996,7 +1051,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_LIMIT_UP_REASONS.id) return withReason(() => reasons.query(date, signal))
     if (dataset === CN_THEMES.id) return withReason(() => reasons.themes(date, signal))
     if (dataset === CN_THEME_MATRIX.id) return withReason(() => reasons.themeMatrix(date, signal))
-    if (dataset === CN_BREADTH.id) return withReason(() => boards.breadth(date))
+    if (dataset === CN_BREADTH.id) return withReason(() => breadth.breadth(date))
     if (isDerivedId(dataset)) return withReason(() => pools.derived(dataset, date))
     if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date))
     throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
@@ -1010,13 +1065,17 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
  */
 export function ashareAdapter(options: AshareOptions = {}): AshareRouter {
   const { provider, query, dailyArchive } = ashareBuiltin(options)
+  const url = options.tdxcliUrl?.trim()
+  const live = url ? createTdxcli(url, options) : null
+  const defaults = live ? { directory: live.id, quotes: live.id, depth5: live.id } : undefined
   return createAshareRouter({
     base: ashareInfo(),
     builtin: provider,
     query,
     dailyArchive,
-    providers: options.providers,
-    store: options.routing ?? createRoutingStore({ dataDir: options.dataDir, log: options.log }),
+    providers: live ? ashareProviderSet([live], options.providers) : options.providers,
+    defaults,
+    store: options.routing ?? createRoutingStore({ dataDir: options.dataDir, log: options.log, defaults }),
     ...(options.dataDir ? { dataDir: options.dataDir } : {}),
     ...(options.log ? { log: options.log } : {}),
   })

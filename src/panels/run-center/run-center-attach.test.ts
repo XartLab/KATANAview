@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isLooseningBudget, sameBudget } from '@katanaview/market/wire/engine-budget'
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import {
@@ -10,7 +11,12 @@ import {
   instanceNameOf,
   paramLabel,
   barCountParams,
-  parseOptionalBudget,
+  parseBudgetDraft,
+  barHint,
+  enumLabel,
+  quoteCurrencyOf,
+  refusedParam,
+  startRefusal,
   suggestInstanceName,
 } from './run-center-model'
 
@@ -52,16 +58,13 @@ describe('实例名', () => {
   })
 })
 
-describe('额度可不填', () => {
-  it('三项都空是不设；填了就三项都要大于 0', () => {
-    expect(parseOptionalBudget(budgetDraftOf(null))).toEqual({ ok: true, budget: undefined })
-    expect(parseOptionalBudget({ maxPosition: '1', maxOrderNotional: '3000', drawdownStop: '50' })).toEqual({
-      ok: true,
-      budget: { maxPosition: '1', maxOrderNotional: '3000', drawdownStop: '50' },
-    })
-    const partial = parseOptionalBudget({ maxPosition: '1', maxOrderNotional: '', drawdownStop: '0' })
-    expect(partial.ok).toBe(false)
-    expect(!partial.ok && Object.keys(partial.errors).sort()).toEqual(['drawdownStop', 'maxOrderNotional'])
+describe('额度只剩回撤线', () => {
+  it('回撤线必填；改高是放宽，改低是收紧', () => {
+    expect(parseBudgetDraft(budgetDraftOf(null)).ok).toBe(false)
+    expect(parseBudgetDraft({ drawdownStop: '50' })).toEqual({ ok: true, budget: { drawdownStop: '50' } })
+    expect(isLooseningBudget({ drawdownStop: '50' }, { drawdownStop: '60' })).toBe(true)
+    expect(isLooseningBudget({ drawdownStop: '60' }, { drawdownStop: '50' })).toBe(false)
+    expect(sameBudget({ drawdownStop: '50' }, { drawdownStop: '50.0' })).toBe(true)
   })
 })
 
@@ -95,14 +98,15 @@ describe('paramLabel', () => {
 
 describe('研究移交必须和模拟执行端的目录逐项核对', () => {
   const venue = { account: 'OKX-001', exec: 'sandbox', venue: 'OKX', market: 'crypto', instruments: INSTRUMENTS }
+  const [SAME, OLD, UNKNOWN] = ['aaaaaaaaaaaa', 'bbbbbbbbbbbb', 'cccccccccccc'] as const
   const strategy = {
     id: 'trend',
     name: '突破',
-    version: '1',
+    version: SAME as string,
     status: 'research',
     markets: ['crypto'],
-    summary: '',
-    paramsSchema: { type: 'object' as const, properties: { bar: { type: 'string' as const } } },
+    summary: '突破就进',
+    paramsSchema: { type: 'object' as const, properties: { bar: { type: 'string' as const, title: 'K 线' } } },
     instrumentParam: 'instrument',
     attachable: true,
     reason: null,
@@ -110,7 +114,12 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
   const catalog = { strategies: [strategy], venues: [venue] }
   const draft = {
     strategyId: strategy.id,
-    version: '1',
+    checked: {
+      version: SAME,
+      declared: { summary: '突破就进', params: { bar: ['K 线', '', ''] } },
+      versions: { same: [SAME], different: [OLD] },
+      change: '年化不同',
+    },
     instrumentId: INSTRUMENTS[0],
     symbol: 'BTCUSDT-PERP.OKX',
     params: { bar: '1-MINUTE-LAST-INTERNAL' },
@@ -120,18 +129,98 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
       ok: true,
       instrument: INSTRUMENTS[0],
       params: draft.params,
+      differences: [],
     })
   })
-  it('执行端不是模拟、合约或版本不符、参数不能传递均不代选', () => {
-    for (const other of [
-      { version: '2' },
-      { strategyId: 'unknown' },
-      { instrumentId: INSTRUMENTS[1] },
-      { params: { unknown: true } },
-    ]) {
+  // 清单里认得出规则的只有版本号（代码指纹）：旧规则、没核对过的都要勾，核对过一样的不打扰。
+  it('按引擎版本认规则：不同的说清差别，没核对过的说认不出，都算差别（#3220）', () => {
+    const of = (version: string) => {
+      const checked = researchPrefill({ ...catalog, strategies: [{ ...strategy, version }] }, draft, 'sandbox')
+      return checked.ok ? checked.differences : null
+    }
+    expect(of(SAME)).toEqual([])
+    expect(of(OLD)).toEqual([`引擎（版本 ${OLD}）的规则跟回测不同。年化不同。`])
+    expect(of('1.0.92')).toEqual(['引擎（版本 1.0.92）的规则跟回测不同。年化不同。'])
+    expect(of(UNKNOWN)).toEqual([
+      `认不出引擎（版本 ${UNKNOWN}）用哪套规则，这份代码没跟回测核对过。可能不同的地方：年化不同。`,
+    ])
+  })
+  it('引擎改了策略说明或参数的含义：算差别，写明现在和核对时各是什么', () => {
+    const changed = {
+      ...strategy,
+      summary: '突破两次才进',
+      paramsSchema: {
+        type: 'object' as const,
+        properties: { bar: { type: 'string' as const, title: '周期', unit: '分' } },
+      },
+    }
+    const checked = researchPrefill({ ...catalog, strategies: [changed] }, draft, 'sandbox')
+    expect(checked.ok && checked.differences).toEqual([
+      '引擎改了策略说明，现在是「突破两次才进」，核对时是「突破就进」',
+      '参数 bar 的说明改了，现在是「周期 · 分」，核对时是「K 线」',
+    ])
+  })
+  it('引擎多了回测没算的参数：列出名字和默认值', () => {
+    const properties = {
+      ...strategy.paramsSchema.properties,
+      signal: { type: 'string' as const, title: '信号', default: 'ewmac' },
+    }
+    const checked = researchPrefill(
+      { ...catalog, strategies: [{ ...strategy, paramsSchema: { type: 'object' as const, properties } }] },
+      draft,
+      'sandbox',
+    )
+    expect(checked.ok && checked.differences).toEqual(['引擎多了参数「信号」，默认 ewmac，回测没有算它'])
+  })
+  it('清单里没有、挂不了、参数不认，各写各的原因和下一步', () => {
+    const messageOf = (patch: object, next: object = {}) => {
+      const result = researchPrefill(
+        { ...catalog, strategies: [{ ...strategy, ...patch }] },
+        { ...draft, ...next },
+        'sandbox',
+      )
+      return result.ok ? '' : result.message
+    }
+    expect(messageOf({ id: 'other' })).toMatch(/清单里没有 trend。更新 k-atana/)
+    expect(messageOf({ attachable: false, reason: '只挂 A 股' })).toMatch(/不能启动 trend：只挂 A 股。换到/)
+    const refused = messageOf({}, { params: { bar: 1, lookback: 2 } })
+    expect(refused).toContain('K 线填 1，要是文字')
+    expect(refused).toContain('lookback填 2，这个策略没有这项参数')
+    expect(refused).toContain('没有启动')
+  })
+  it('执行端不是模拟、合约不符、清单里没有、参数不能传递均不代选', () => {
+    for (const other of [{ strategyId: 'unknown' }, { instrumentId: INSTRUMENTS[1] }, { params: { unknown: true } }]) {
       expect(researchPrefill(catalog, { ...draft, ...other }, 'sandbox').ok).toBe(false)
     }
     expect(researchPrefill(catalog, draft, 'okx-live').ok).toBe(false)
     expect(researchPrefill({ ...catalog, venues: [{ ...venue, exec: 'gateway' }] }, draft, 'sandbox').ok).toBe(false)
+  })
+})
+
+describe('启动被拒和原始值', () => {
+  const raw =
+    'Python on_start failed: Traceback (most recent call last): File "a.py", line 1, in x raise RuntimeError(refused) RuntimeError: SOL-USDT-SWAP.OKX-1-DAY-LAST-EXTERNAL: 现在支持 4 小时及以下'
+
+  it('原因取最后一个异常自己的话，整段留在详情', () => {
+    expect(startRefusal(raw)).toEqual({
+      reason: 'SOL-USDT-SWAP.OKX-1-DAY-LAST-EXTERNAL: 现在支持 4 小时及以下',
+      detail: raw,
+    })
+    expect(startRefusal('Traceback (most recent call last): 没有结尾')?.reason).toBeNull()
+    expect(startRefusal('交易已锁定')).toBeNull()
+  })
+
+  it('原因里出现了某项现在的值，就指那一项', () => {
+    expect(refusedParam(startRefusal(raw)!.reason!, { lookback: '20', bar: '1-DAY-LAST-EXTERNAL' })).toBe('bar')
+    expect(refusedParam('别的原因 20', { lookback: '20' })).toBeNull()
+  })
+
+  it('K 线、方向、计价币', () => {
+    expect(barHint('1-DAY-LAST-EXTERNAL')).toBe('1 天一根，用交易所的 K 线')
+    expect(barHint('随便')).toBeNull()
+    expect(enumLabel('both')).toBe('多空都做')
+    expect(enumLabel('x')).toBe('x')
+    expect(quoteCurrencyOf('SOL-USDT-SWAP.OKX')).toBe('USDT')
+    expect(quoteCurrencyOf('600000.XSHG')).toBeNull()
   })
 })

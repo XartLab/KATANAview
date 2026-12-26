@@ -2,7 +2,7 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { useSyncExternalStore } from 'react'
-import type { BacktestExits, BacktestResult } from '../../../connections/sources/research'
+import type { BacktestExits, BacktestRequest, BacktestResult } from '../../../connections/sources/research'
 
 // 图上策略脚本的回测结果（M3，#1993）：图表把每个策略图层的结果登在这里，「回测」面板（策略报告）读它。
 // 面板之间不互相引入（.dependency-cruiser.cjs），所以经 kit 这一层；是同一个窗口里的运行状态，不存档（结果随时可由图上同一段 K 线重算）。
@@ -87,6 +87,8 @@ export type StrategyRun = {
   benchmarkSymbol?: string
   /** 图表周期的粗细：intraday 日内，daily 日线，coarse 周线及更粗（没有日频收益，日频年化、夏普、索提诺不算）。没给按日线看。 */
   cadence?: 'intraday' | 'daily' | 'coarse'
+  /** 这次发给服务的请求。参数优化拿它换参数再跑，保证跟图上这份报告是同一段行情、同一套成交设置；Pine 路径没有。 */
+  request?: BacktestRequest
   status: StrategyRunStatus
 }
 

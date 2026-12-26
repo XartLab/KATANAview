@@ -194,6 +194,10 @@ export type DragonTigerOptions = {
 
 /** 全日席位等多久先回「还在取」（毫秒）：请求方 10 秒没回应就算超时。 */
 const SEATS_PATIENCE = 6000
+/** 一只席位都没取到之后歇多久再整批重取（毫秒）：上游不通时不让每次打开都从头打一遍。 */
+const SEATS_REST = 60_000
+/** 补缺用的那份过期多久就丢（毫秒）：很久没人再问的那天不占着内存。 */
+const SEATS_KEEP = 60 * 60_000
 /** 不进存档的全日席位用多久再去补（毫秒）：同看板上龙虎榜的刷新间隔。 */
 const SEATS_DRAFT = 5 * 60_000
 
@@ -203,6 +207,8 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
   const archive = options.archive ?? createArchive({ now })
   /** 正在取的全日席位，按交易日一份。 */
   const seatJobs = new Map<string, SeatJob>()
+  /** 一只席位都没取到的那天：到 until 之前直接回这个原因。 */
+  const seatFailures = new Map<string, { error: UpstreamError; until: number }>()
   /**
    * 取完了但不进存档的全日席位（有几只没取到，或榜还没公布）：取完那一刻多半没人在等，不留着就白取了，下一次又从头来。
    * seats 是取到的那几只，到 until 之后再取时只补缺的；榜还没公布时席位会变，不留 seats。
@@ -326,19 +332,35 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
     const lost: string[] = []
     const stocks = firstRows(daily.rows)
     count.total = stocks.length
+    let why = ''
     for (const stock of stocks) {
       const symbol = String(stock.symbol)
       try {
         if (!seats.has(symbol)) seats.set(symbol, (await loadSeats(date, symbol)).rows)
-      } catch {
+      } catch (error) {
         lost.push(symbol)
+        // 停了一阵（连续失败熔断）时，后面每只都会立刻失败、报的也是熔断：最早那次失败才说得清是怎么坏的。
+        why ||= error instanceof Error ? error.message : String(error)
+        // 熔断了就停：接着问只是把剩下的几十只在一瞬间全判成没取到。没问的算缺，下一次来只补它们。
+        if (provider.health().state === 'cooling') {
+          lost.push(
+            ...stocks.map((item) => String(item.symbol)).filter((item) => !seats.has(item) && !lost.includes(item)),
+          )
+          break
+        }
       }
       count.done++
     }
     // 一只票的席位都没取到：整张表没有可看的，把原因抛出去（多半是上游整体不通），不回一张空表。
-    if (lost.length > 0 && seats.size === 0)
-      throw new UpstreamError(`东方财富龙虎榜席位一只都没取到（${lost.length} 只）`, 'error')
+    if (lost.length > 0 && seats.size === 0) {
+      const error = new UpstreamError(`东方财富龙虎榜席位一只都没取到（${lost.length} 只），先坏在：${why}`, 'error')
+      for (const [day, failure] of seatFailures) if (now() >= failure.until) seatFailures.delete(day)
+      seatFailures.set(date, { error, until: now() + SEATS_REST })
+      throw error
+    }
+    seatFailures.delete(date)
     const at = now()
+    for (const [day, draft] of seatDrafts) if (at > draft.until + SEATS_KEEP) seatDrafts.delete(day)
     const table: DatasetTable = {
       dataset: CN_DRAGON_TIGER_DAY.id,
       asOf: Math.min(at, closeOf(date)),
@@ -402,6 +424,8 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
       // 几十只票要取两三分钟，比请求方等的久：同一天只跑一份、不跟着某个请求方取消，等不及的先回「还在取」，取完下一次就有。
       const draft = seatDrafts.get(date)
       if (draft && now() < draft.until) return draft.table
+      const failure = seatFailures.get(date)
+      if (failure && now() < failure.until) throw failure.error
       signal?.throwIfAborted()
       const job = seatJobs.get(date) ?? startDay(date)
       let timer: ReturnType<typeof setTimeout> | undefined

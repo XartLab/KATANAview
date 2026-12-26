@@ -92,9 +92,7 @@ export function BacktestSetup({
         <>
           <div className="kc-backtest-bar">
             <strong>{t`时间序列动量`}</strong>
-            <span>
-              {TSMOM.strategyId} · v{TSMOM.version}
-            </span>
+            <span>{TSMOM.strategyId}</span>
             <span className="kc-backtest-opt">
               {t`本金`}
               <NumberInput

@@ -21,7 +21,7 @@ import {
   type Dimensions,
   type HealthRegistry,
 } from './health.ts'
-import { checkSync, type InstanceSync } from './sync.ts'
+import { belongsTo, checkSync, type InstanceSync } from './sync.ts'
 
 /** 刷新一遍状态的间隔：服务的墙钟每 5 秒看一次（桥帧新不新要靠它发现「没有回音」）；起步值，待定（#1996）。 */
 export const REFRESH_MS = 5000
@@ -51,10 +51,9 @@ export type InstanceRow = {
   sync: InstanceSync
   /** 持仓数量合计（桥给的十进制字符串相加，只用来显示与比额度的占用，不入账）。 */
   position: string | null
+  unclaimed?: number
   health: ComponentHealth | null
   budget: {
-    maxPosition: string | null
-    maxOrderNotional: string | null
     drawdownStop: string | null
     drawdown: string | null
     /** 回撤占线的比例（0 到 1 以上）；没设线或没算过是 null。显示用的浮点，不参与任何判定。 */
@@ -290,7 +289,13 @@ export function createMonitor(
       }
       const sync = syncs.get(instance.id)
       const syncKey = `instance.unsynced:${instance.id}`
-      if (sync?.state === 'unsynced' && !events.open(syncKey))
+      // 只有真的对上了才解除；这一帧认不出策略不等于恢复。已经停了、名下也没仓的除外，它不会再有策略可对。
+      const settled =
+        sync?.state === 'synced' ||
+        (instance.state === 'stopped' &&
+          !snapshot.positions.some((position) => belongsTo(instance, position) && Number(position.quantity) > 0))
+      if (settled) events.resolve(syncKey)
+      else if (sync?.state === 'unsynced' && !events.open(syncKey))
         events.append({
           tier: 'action',
           code: 'instance.unsynced',
@@ -298,11 +303,10 @@ export function createMonitor(
           detail: sync.detail ?? '',
           key: syncKey,
         })
-      else if (sync?.state !== 'unsynced') events.resolve(syncKey)
       // 策略报的错：每个策略的错误数涨了几个就记几次（桥的 errors 是累积的列表，最多 100 条；变短当作清空重来）。
       for (const strategy of snapshot.strategies) {
-        if (!(strategy.strategyId.includes(instance.id) || instance.symbols.includes(strategy.instrumentId))) continue
-        const key = `${instance.id}|${strategy.strategyId}`
+        if (!belongsTo(instance, strategy)) continue
+        const key = `${strategy.strategyId}|${strategy.instrumentId}`
         const known = errorsSeen.get(key)
         const count = strategy.errors.length
         errorsSeen.set(key, count)
@@ -319,7 +323,12 @@ export function createMonitor(
       }
     }
     for (const component of health.snapshot())
-      if (component.kind === 'instance' && !ids.has(component.id)) health.forget(component.id)
+      if (component.kind === 'instance' && !ids.has(component.id)) {
+        health.forget(component.id)
+        // 实例删了，它的告警没有对象了；留下的仓由运行中心的余仓列表接着提示。
+        for (const code of ['instance.error', 'instance.riskPaused', 'instance.unsynced'])
+          events.resolve(`${code}:${component.name}`)
+      }
   }
 
   if (inputs.engine) {
@@ -369,7 +378,7 @@ export function createMonitor(
         const line = budget ? String(budget.drawdownStop) : null
         const used = line !== null && drawdown !== null && Number(line) > 0 ? Number(drawdown) / Number(line) : null
         const positions = frame!.positions.filter(
-          (position) => instance.symbols.includes(position.instrumentId) && Number(position.quantity) > 0,
+          (position) => belongsTo(instance, position) && Number(position.quantity) > 0,
         )
         return {
           id: instance.id,
@@ -382,10 +391,10 @@ export function createMonitor(
             state: 'unknown',
           },
           position: sumDecimal(positions.map((position) => position.quantity)),
+          // 认不出来源、等用户认领的仓有几条；没有不带这个键。启动页的交班摘要要用。
+          ...(instance.unclaimed?.length ? { unclaimed: instance.unclaimed.length } : {}),
           health: health.get(instanceKey(instance.id)),
           budget: {
-            maxPosition: budget ? String(budget.maxPosition) : null,
-            maxOrderNotional: budget ? String(budget.maxOrderNotional) : null,
             drawdownStop: line,
             drawdown,
             drawdownUsed: used !== null && Number.isFinite(used) ? used : null,

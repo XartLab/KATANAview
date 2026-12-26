@@ -39,6 +39,11 @@ describe('格头的 ⓘ', () => {
     const fallback = { provider: 'eastmoney', fallback: 'x', incomplete: null }
     expect(render({ origin: fallback })).toMatch(/data-trouble="fallback".*<span>备用来源<\/span>/)
   })
+  it('那天本来就没有：不当故障报，只变色', () => {
+    const html = render({ lastErrorAt: 2000, lastError: msg`没有存档`, absent: true })
+    expect(html).toContain('data-trouble="absent"')
+    expect(html).not.toContain('没取到')
+  })
   it('表不全：变色，念得出来', () => {
     const incomplete = { provider: 'eastmoney', fallback: null, incomplete: 'x' }
     const html = render({ origin: incomplete })

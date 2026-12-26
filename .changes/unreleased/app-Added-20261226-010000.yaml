@@ -1,3 +1,4 @@
-component: app
+project: app
 kind: Added
-body: Rendering settings page with a frame rate limit (follows the display by default), graphics card status, a global text size, and a switch to snap chart, market depth and time & sales text to whole pixels.
+body: '**Follow one theme across the whole A-share board.** The pre-market / intraday / after-close board now has a row of themes under the header. Click one and its stocks move to the front of every tile while the rest are dimmed, never removed; news items about it come first too, tiles that list themes or sectors dim the rest, and the others say they are not split by theme. A theme with a Tencent board of the same name uses that board's members plus the stocks whose limit-up reason names it. Click a sector in the sector ranking or strength chart to see its stocks. Click any stock to open a panel on the right with its daily candles, intraday line, seal orders, limit-up reason and the other stocks in the same theme. Esc closes the panel, then clears the theme.'
+time: 2026-12-26T01:00:00.0000000+08:00

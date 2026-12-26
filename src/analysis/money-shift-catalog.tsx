@@ -6,6 +6,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { z } from 'zod'
 import { ReasonText } from '../ui/ReasonText'
+import { useBoardFocus, useFollowFocus } from './adapters/board-focus'
 import { MoneyShiftView } from './adapters/MoneyShiftView'
 import { plainText } from './format'
 import type { AnalysisEnv } from './functions'
@@ -13,7 +14,7 @@ import { dayOf } from './ladder-replay-model'
 import { flowBoards, flowStocks, quoteDay, spanMinutes } from './money-shift-model'
 import { tableData } from './table-rows'
 
-// 「钱往哪走」件（MoneyShift，#3124）的目录登记：flow 绑 cn.boardFlowTrail，members、stocks、limitUp 给点中的板块找里面的票。
+// 「资金轮动」件（MoneyShift，#3124）的目录登记：flow 绑 cn.boardFlowTrail，members、stocks、limitUp 给点中的板块找里面的票。
 // params 绑数据模型的 /params，件里的切换整个写回去（渲染器给 setParams）；点板块写进联动组（同「板块盘中轮动」）。
 // 属性不写说明：给 Agent 的说明有字数上限（agent-guide.test.ts），这个件是内置工具用的。
 
@@ -50,6 +51,9 @@ export function createMoneyShiftComponents(env: AnalysisEnv): ReactComponentImpl
       const type = plainText(params.type) === 'concept' ? 'concept' : 'industry'
       const flow = useMemo(() => tableData(props.flow), [props.flow])
       const boards = useMemo(() => flowBoards(flow.rows), [flow])
+      const focus = useBoardFocus()
+      const names = useMemo(() => boards.map((board) => board.name), [boards])
+      useFollowFocus(names, plainText(params.board), (board) => write({ board }))
       const members = tableData(props.members)
       const limitUp = tableData(props.limitUp)
       const source = (props.flow as { source?: { incomplete?: unknown } } | null | undefined)?.source
@@ -91,7 +95,7 @@ export function createMoneyShiftComponents(env: AnalysisEnv): ReactComponentImpl
           picked={plainText(params.board)}
           onPick={(name, side) => {
             write({ board: name, side })
-            if (name) env.link('sector', name)
+            if (name || focus) env.link('sector', name)
           }}
           stocks={
             props.members === undefined || props.stocks === undefined || props.limitUp === undefined

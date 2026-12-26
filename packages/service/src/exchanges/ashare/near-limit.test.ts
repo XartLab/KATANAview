@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 快要封板的票 cn.nearLimit（#2453）：挑哪些票、分钟怎么接、断了怎么补、往日怎么说。上游用写死的替身，不连外网。
+// 临近涨停 cn.nearLimit（#2453）：挑哪些票、分钟怎么接、断了怎么补、往日怎么说。上游用写死的替身，不连外网。
 import { readNearTrail } from '@katanaview/market/cn-near-limit'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import { describe, expect, it, vi } from 'vite-plus/test'
@@ -49,7 +49,7 @@ function setup() {
   return { at, market, days, prevLimitUp, near, minutes, archive }
 }
 
-describe('快要封板的票 cn.nearLimit', () => {
+describe('临近涨停 cn.nearLimit', () => {
   it('只留最高价到过 3% 以内的；没有涨跌停的、停牌留着昨天行情的不算；带昨天几板', async () => {
     const { market, near } = setup()
     market.stocks = [
@@ -173,7 +173,15 @@ describe('快要封板的票 cn.nearLimit', () => {
     startDailyArchive({
       clock: { now: () => at.now, every: (_ms, run) => ((tick = run), () => {}) },
       archive,
-      jobs: [{ key: 'cn.nearLimit', load: (date) => fresh.query(date), latestOnly: true, urgent: true }],
+      jobs: [
+        {
+          key: 'cn.nearLimit',
+          load: (date) => fresh.query(date),
+          latestOnly: true,
+          urgent: true,
+          lack: (table) => table.source.incomplete,
+        },
+      ],
     })
     await vi.waitFor(() => expect(days.mock.calls.length).toBeGreaterThanOrEqual(6))
     expect((await archive.read(DAY, 'cn.nearLimit'))?.rows).toHaveLength(2)
@@ -195,7 +203,15 @@ describe('快要封板的票 cn.nearLimit', () => {
     startDailyArchive({
       clock,
       archive,
-      jobs: [{ key: 'cn.nearLimit', load: (date) => near.query(date), latestOnly: true, urgent: true }],
+      jobs: [
+        {
+          key: 'cn.nearLimit',
+          load: (date) => near.query(date),
+          latestOnly: true,
+          urgent: true,
+          lack: (table) => table.source.incomplete,
+        },
+      ],
     })
     await vi.waitFor(async () => expect((await archive.read(DAY, 'cn.nearLimit'))?.rows).toHaveLength(1))
   })

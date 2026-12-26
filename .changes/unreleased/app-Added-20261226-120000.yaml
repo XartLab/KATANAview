@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Release engine locks from the run center.** Drawdown, stop-marker and daily-loss locks are listed with the engine''s own reason and effect. Releasing one asks you to confirm the same text, and nothing is sent if the lock changed meanwhile.'
+time: 2026-12-26T12:00:00.0000000+08:00
