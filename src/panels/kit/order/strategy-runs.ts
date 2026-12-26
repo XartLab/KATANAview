@@ -66,9 +66,11 @@ export type StrategyRun = {
   configKey?: string
   /** configKey 去掉成本。只换了成本时它不变，报告留着旧的等新的。 */
   settingsKey?: string
+  /** 开跑时图层和成本的写法（current-report.ts 的 askedFor），拿它认报告是不是图上现在这份。 */
+  asked?: string
   /** 这次按什么成本算的。 */
   costs?: RunCosts
-  /** 换了成本正在重跑，status 里还是换之前的结果。 */
+  /** 换了成本或区间正在重算，status 里还是换之前的结果。 */
   updating?: boolean
   /** 谁跑的：本机服务里的脚本策略，或 Worker 里的 Pine 策略（两路各管各的清理）。 */
   origin: 'script' | 'pine'

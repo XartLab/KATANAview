@@ -11,6 +11,7 @@ import { ASHARE_VENUES, CSI300, ashareRun } from '../../kit/market/ashare-constr
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { resolveCosts } from '../../kit/order/backtest-costs'
 import type { BacktestCosts } from '../../kit/order/backtest-setup'
+import { askedFor } from '../../kit/order/current-report'
 import {
   publishStrategyRun,
   pruneStrategyRuns,
@@ -31,7 +32,7 @@ import {
   strategyMarkers,
   tickText,
 } from './strategy-overlay'
-import { currentInterval } from '../timeframe/timeframes'
+import { chartFrame } from '../../kit/chart-interval'
 import type { BacktestBars, BacktestFeed } from './use-backtest-bars'
 import type { BacktestFunding } from './use-backtest-funding'
 
@@ -106,8 +107,7 @@ export function StrategyOverlay({
   const costsKey = JSON.stringify([saved, typeof funding === 'string' ? funding : funding.length])
   const adjust = feed.data?.adjust ?? 'none'
   const instrumentId = resolved.state === 'ready' ? resolved.instrument.symbol : ''
-  const interval = currentInterval(ctx.settings)
-  const timeFrame = interval.kind === 'time' ? interval.id : null
+  const timeFrame = chartFrame(ctx.settings)
   const cadence = intervalCadence(timeFrame)
 
   const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
@@ -159,6 +159,7 @@ export function StrategyOverlay({
           key: `${chartId}:${layer.id}`,
           settingsKey,
           configKey: JSON.stringify([settingsKey, costsKey]),
+          asked: askedFor(layer, saved, 'script'),
           costs: { ...costs, funding: typeof funding === 'string' ? (funding as 'none' | 'off' | 'failed') : 'wanted' },
           origin: 'script',
           chartId,

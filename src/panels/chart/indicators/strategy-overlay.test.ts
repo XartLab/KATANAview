@@ -2,14 +2,16 @@
 import type { ChartApi, ChartMouseEvent, ChartPrimitive, PrimitiveScope, SeriesMarker } from '@katanaview/chart'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { BacktestTrade } from '../../../connections/sources/research'
-import type { StrategyRun } from '../../kit/order/strategy-runs'
+import { pruneStrategyRuns, publishStrategyRun, strategyRun, type StrategyRun } from '../../kit/order/strategy-runs'
 import { drawHoldingStrip } from './holding-strip'
 import {
   intervalCadence,
+  publishWaiting,
   setStrategyMarkers,
   showStrategyMarkers,
   strategyTradeLinks,
   strategyTradeSelection,
+  tradesUntil,
 } from './strategy-overlay'
 
 describe('图表周期的粗细', () => {
@@ -57,6 +59,21 @@ function result(layerId: string, trades = [closed]): StrategyRun {
     status: { kind: 'done', result: { trades, fills: [], equity: [], skipped: [] } },
   }
 }
+
+describe('K 线还没到', () => {
+  it('只换了区间或成本：旧报告留着，标成在重算', () => {
+    const run = {
+      ...result('waiting'),
+      span: { slot: 'A|M1', from: 0, to: 9, days: null, capped: false, chart: false },
+    }
+    publishStrategyRun(run)
+    publishWaiting([run], 'A|M1', null)
+    expect(strategyRun(run.key)).toMatchObject({ updating: true, status: run.status })
+    publishWaiting([run], 'A|M5', null)
+    expect(strategyRun(run.key)?.status).toEqual({ kind: 'running' })
+    pruneStrategyRuns(run.chartId, 'script', new Set())
+  })
+})
 
 describe('策略交易视图', () => {
   it('同图层修改参数后即使成交编号和时间相同也不能回放旧报告', () => {
@@ -185,5 +202,45 @@ describe('回放时图只走到一半', () => {
     hide()
     expect(strategyTradeLinks([closed], null, 'links', closed.exitTime! - 1)).toEqual([])
     expect(strategyTradeLinks([closed], null, 'links', closed.exitTime!)).toHaveLength(1)
+  })
+
+  it('持仓条：还没走到平仓的那笔写持仓中和当时的浮动盈亏，走到了才有平仓价', () => {
+    const long: BacktestTrade = {
+      ...closed,
+      side: 'long',
+      entryTime: 1,
+      exitTime: 4,
+      exitBar: 3,
+      exitPrice: 120,
+      quantity: 2,
+      commission: 0.5,
+      pnl: 39.5,
+    }
+    const fill = { bar: 0, qty: 2, trade: 0, commission: 0.2 }
+    const done = {
+      trades: [long],
+      equity: [],
+      skipped: [],
+      fills: [
+        { ...fill, time: 1, side: 'buy' as const, price: 100, role: 'entry' as const },
+        { ...fill, time: 4, side: 'sell' as const, price: 120, role: 'exit' as const, commission: 0.3 },
+      ],
+      funding: {
+        kind: 'ok' as const,
+        charges: [
+          { bar: 1, trade: 0, amount: -0.1 },
+          { bar: 3, trade: 0, amount: -7 },
+        ],
+      },
+    }
+    const at = (time: number, price: number) => tradesUntil(done, [1, 2, 3, 4], { time, price })
+    // 2 × (103 − 100) − 进场手续费 0.2 − 走到这时付过的资金费 0.1。
+    expect(at(2, 103)[0]).toMatchObject({ open: true, exitTime: null, exitPrice: null, exitBar: null })
+    expect(at(2, 103)[0]!.pnl).toBeCloseTo(5.7)
+    expect(at(4, 120)).toEqual([long])
+    const short = tradesUntil({ ...done, trades: [{ ...long, side: 'short' }] }, [1, 2, 3, 4], { time: 2, price: 103 })
+    expect(short[0]!.pnl).toBeCloseTo(-6.3)
+    // 平时不在回放，原样给。
+    expect(tradesUntil(done, [1, 2, 3, 4], null)).toBe(done.trades)
   })
 })

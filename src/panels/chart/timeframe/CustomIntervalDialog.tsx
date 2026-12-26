@@ -14,20 +14,17 @@ import { Select } from '../../../ui/Select'
 import { MAX_CUSTOM_INTERVALS, usePanelHost } from '../../kit/host'
 import type { PanelContext } from '../../kit/types'
 import { BAR_SIZES, BAR_TYPES, REVERSAL_VALUE, labelOf } from '../shared'
+import { BAR_KINDS, intervalKey, isPair, type BarKind } from '../../kit/chart-interval'
 import {
-  BAR_KINDS,
   customUnits,
   MAX_SIZE,
   MIN_SIZE,
   barInterval,
   defaultValue,
   draftFrame,
-  intervalKey,
   intervalLabel,
-  isPair,
   maxValue,
   presetsOf,
-  type BarKind,
 } from './timeframes'
 
 // 添加自定义周期：照 TradingView 的 Add custom interval 对话框（2026-10-10 读自 tradingview.com，#221 补记；

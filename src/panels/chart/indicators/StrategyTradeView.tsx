@@ -12,11 +12,13 @@ import {
   strategyLayers,
   strategyTradeLinks,
   strategyTradeSelection,
+  tradesUntil,
 } from './strategy-overlay'
 
-/** 图走到哪一刻：回放时是最后一根的开盘时刻，平时不限。回测的区间比回放的进度长，后面的成交要等走到了才画。 */
+/** 图走到哪一刻：回放时是最后一根的开盘时刻和现价，平时是 null。回测的区间比回放的进度长，后面的成交要等走到了才画。 */
 function useChartEdge(api: ChartApi | null, layers: readonly Layer[], replay: boolean) {
-  const read = () => (replay ? (api?.mainSeries().bars().at(-1)?.time ?? 0) : Number.POSITIVE_INFINITY)
+  const last = () => (replay ? api?.mainSeries().bars().at(-1) : undefined)
+  const [readTime, readPrice] = [() => last()?.time ?? 0, () => last()?.close ?? 0]
   const scripts = useMemo(
     () =>
       replay
@@ -28,7 +30,9 @@ function useChartEdge(api: ChartApi | null, layers: readonly Layer[], replay: bo
     [layers, replay],
   )
   const subscribe = useCallback((listener: () => void) => subscribeScripts(scripts, listener), [scripts])
-  return useSyncExternalStore(subscribe, read, read)
+  const time = useSyncExternalStore(subscribe, readTime, readTime)
+  const price = useSyncExternalStore(subscribe, readPrice, readPrice)
+  return useMemo(() => (replay ? { time, price } : null), [replay, time, price])
 }
 
 export function StrategyTradeView({ api, ctx, replay }: { api: ChartApi | null; ctx: PanelContext; replay: boolean }) {
@@ -39,20 +43,22 @@ export function StrategyTradeView({ api, ctx, replay }: { api: ChartApi | null; 
   const { run, trades, selected = null } = strategyTradeSelection(runs, instance.id, instance.symbol, focus) ?? {}
 
   const edge = useChartEdge(api, instance.config.layers, replay)
+  const until = edge?.time
 
   useEffect(() => {
-    if (api && view === 'markers') return showStrategyMarkers(api, edge)
-  }, [api, view, edge])
+    if (api && view === 'markers') return showStrategyMarkers(api, until)
+  }, [api, view, until])
 
   useEffect(() => {
-    if (!api || !run || !trades || view === 'markers') return
+    if (!api || run?.status.kind !== 'done' || !trades || view === 'markers') return
     if (view === 'intervals') {
-      return drawHoldingStrip(api, trades, selected, (index) => focusChartTrade(workspaceId, run, trades[index]))
+      const shown = tradesUntil(run.status.result, run.times, edge)
+      return drawHoldingStrip(api, shown, selected, (index) => focusChartTrade(workspaceId, run, trades[index]))
     }
-    const links = strategyTradeLinks(trades, selected, view === 'links' ? 'links' : 'price', edge)
+    const links = strategyTradeLinks(trades, selected, view === 'links' ? 'links' : 'price', until)
     if (!links.length) return
     setChartTradeLinks(api, 'strategy', links)
     return () => setChartTradeLinks(api, 'strategy', [])
-  }, [api, view, run, trades, selected, workspaceId, edge])
+  }, [api, view, run, trades, selected, workspaceId, edge, until])
   return null
 }

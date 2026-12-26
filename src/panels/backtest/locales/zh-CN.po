@@ -1666,6 +1666,11 @@ msgstr "正在用同一段行情重跑上一次的…"
 msgid "正在读取 OKX 品种目录…"
 msgstr "正在读取 OKX 品种目录…"
 
+#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/OptimizeView.tsx
+msgid "正在重算"
+msgstr "正在重算"
+
 #: src/panels/backtest/OptimizeView.tsx
 msgid "步长"
 msgstr "步长"

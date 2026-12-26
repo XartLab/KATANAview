@@ -1666,6 +1666,11 @@ msgstr "Rerunning the previous version on the same bars…"
 msgid "正在读取 OKX 品种目录…"
 msgstr ""
 
+#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/OptimizeView.tsx
+msgid "正在重算"
+msgstr "Rerunning"
+
 #: src/panels/backtest/OptimizeView.tsx
 msgid "步长"
 msgstr "Step"

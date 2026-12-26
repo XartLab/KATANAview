@@ -4,7 +4,10 @@ import { compileScript, runScript } from '@katanaview/script/engine'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { parseScript, SCRIPT_REF } from '../../analysis/script/definition'
 import { activateLocale } from '../../i18n/i18n'
+import { BACKTEST_SETTING } from '../kit/order/backtest-setup'
+import { askedFor, chartSlot } from '../kit/order/current-report'
 import type { StrategyRun } from '../kit/order/strategy-runs'
+import type { Settings } from '../kit/types'
 import engine from './tsmom-engine.json'
 import { checkLaunch, engineBar, oldRule, tsmomScript, TSMOM } from './tsmom'
 
@@ -26,6 +29,9 @@ const run: StrategyRun = {
   times: [0, 60_000, 120_000, 180_000],
   status: { kind: 'done', result: { trades: [], fills: [], skipped: [], equity: [1000, 1000, 1000, 1001] } },
 }
+
+const spanOf = (slot: string, from = 0, to = 180_000) => ({ slot, from, to, days: null, capped: false, chart: false })
+const saved = (setup: object): Settings => ({ timeframe: 'M1', [BACKTEST_SETTING]: JSON.stringify(setup) })
 
 describe('时间序列动量', () => {
   it('编译并逐根跑实际回测脚本，波动按 K 线周期年化，跌或平时平仓', async () => {
@@ -101,21 +107,27 @@ describe('时间序列动量', () => {
     }
   })
 
+  /** 报告默认就是照图上现在这份算的；要一份旧的，在 change.run 里改。 */
   const launch = (
-    change: { run?: Partial<StrategyRun>; settings?: object; layer?: object; symbol?: string } = {},
+    change: { run?: Partial<StrategyRun>; settings?: Settings; layer?: object; symbol?: string } = {},
     exits?: Parameters<typeof checkLaunch>[3],
     lot: Parameters<typeof checkLaunch>[2] = instrument,
-  ) =>
-    checkLaunch(
-      { ...run, ...change.run },
+  ) => {
+    const symbol = change.symbol ?? chart.symbol
+    const settings = change.settings ?? { timeframe: 'M1' }
+    const now = { ...layer, ...change.layer }
+    return checkLaunch(
       {
-        ...chart,
-        symbol: change.symbol ?? chart.symbol,
-        config: { settings: { timeframe: 'M1', ...change.settings }, layers: [{ ...layer, ...change.layer }] },
+        ...run,
+        span: spanOf(chartSlot(symbol, settings)),
+        asked: askedFor(now, undefined, 'script'),
+        ...change.run,
       },
+      { ...chart, symbol, config: { settings, layers: [now] } },
       lot,
       exits,
     )
+  }
   const kinds = (...args: Parameters<typeof launch>) => launch(...args).blockers?.map((blocker) => blocker.kind)
   const none = { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: null }
   const every = (step: number) => [0, step, 2 * step, 3 * step]
@@ -166,7 +178,7 @@ describe('时间序列动量', () => {
       { timeframe: 'M7' },
       { timeframe: 'S30' },
       { barType: 'renko' },
-    ])
+    ] as Settings[])
       expect([settings, kinds({ settings })]).toEqual([settings, ['timeframe']])
   })
 
@@ -199,10 +211,42 @@ describe('时间序列动量', () => {
       { status: { kind: 'running' } },
       { updating: true },
       { symbol: 'ETHUSDT-PERP.OKX' },
-      { times: every(300_000) },
+      { span: spanOf(`${TSMOM.symbol}|M5`) },
+      { asked: askedFor({ ...layer, params: { lookback: 3 } }, undefined, 'script') },
       { times: [0, 60_000] },
     ] as Partial<StrategyRun>[])
       expect([change, kinds({ run: change })]).toEqual([change, ['running']])
+  })
+
+  it('改了区间或成本还没算完，旧报告不能拿去启动', () => {
+    const slot = `${TSMOM.symbol}|M1`
+    const spans = { [slot]: { from: 120_000, to: 180_000, days: 1 } }
+    expect(kinds({ settings: saved({ spans }) })).toEqual(['running'])
+    expect(launch({ settings: saved({ spans }), run: { span: spanOf(slot, 120_000) } }).ready).not.toBeNull()
+    // 别的周期、别的品种存着的区间不相干。
+    expect(launch({ settings: saved({ spans: { [`${TSMOM.symbol}|H1`]: spans[slot] } }) }).ready).not.toBeNull()
+    for (const cost of [{ commission: 0.1 }, { slippage: 2 }, { funding: false as const }]) {
+      const settings = saved({ costs: { [TSMOM.symbol]: cost } })
+      expect(kinds({ settings })).toEqual(['running'])
+      expect(launch({ settings, run: { asked: askedFor(layer, cost, 'script') } }).ready).not.toBeNull()
+    }
+    expect(launch({ settings: saved({ costs: { 'ETHUSDT-PERP.OKX': { commission: 0.1 } } }) }).ready).not.toBeNull()
+  })
+
+  it('行情没到或没取到时不说脚本过期；读不出本金就不给换', () => {
+    // 这两种时候登的那份没有本金（publishWaiting）。
+    const waiting = { initialCapital: 0, times: [], span: undefined, asked: undefined }
+    expect(kinds({ run: { ...waiting, status: { kind: 'running' } } })).toEqual(['running'])
+    expect(kinds({ run: { ...waiting, status: { kind: 'error', message: '没有 K 线' } } })).toEqual(['failed'])
+    const changed = script.replace('Math.log', 'Math.exp')
+    expect(launch({ layer: { script: changed } }).blockers).toEqual([{ kind: 'script', capital: 1000 }])
+    const broke = JSON.stringify({ ...JSON.parse(changed), strategy: undefined })
+    expect(launch({ layer: { script: broke } }).blockers).toEqual([{ kind: 'script', capital: null }])
+  })
+
+  it('默认的 5 分钟在设置里是省掉的，照样认得出周期', () => {
+    expect(engineBar({})).toBe('5-MINUTE-LAST-EXTERNAL')
+    expect(launch({ settings: {} }).ready?.params.bar).toBe('5-MINUTE-LAST-EXTERNAL')
   })
 
   it('调过的参数原样带进启动；报告还是旧参数算的就等；根数不够写明要几根', () => {
@@ -226,7 +270,9 @@ describe('时间序列动量', () => {
       max_leverage: '2',
       capital: '1000',
     })
-    expect(tuned([1, 2, 0.2, 1]).blockers).toEqual([{ kind: 'running' }])
+    expect(tuned([1, 2, 0.2, 1], { asked: askedFor(layer, undefined, 'script') }).blockers).toEqual([
+      { kind: 'running' },
+    ])
     expect(tuned([5, 10, 0.35, 2], { times: run.times, status: run.status }).blockers).toEqual([
       { kind: 'bars', need: 12 },
     ])

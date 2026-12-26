@@ -10,6 +10,7 @@ import { textOf } from '../../i18n/text'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
 import { Select } from '../../ui/Select'
+import { chartFrame } from '../kit/chart-interval'
 import { usePanelHost } from '../kit/host'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { StrategyRun } from '../kit/order/strategy-runs'
@@ -41,7 +42,7 @@ export function BacktestSetup({
   const chart = charts.find((item) => item.id === chartId) ?? charts.find((item) => item.symbol) ?? charts[0]
   // 图上的品种和周期引擎跑得了就照图上的跑，跑不了的那项才换。
   const symbol = chart?.symbol && isTsmomSymbol(chart.symbol) ? chart.symbol : TSMOM.symbol
-  const timeframe = chart && engineBar(chart.config.settings) ? String(chart.config.settings.timeframe) : FALLBACK_FRAME
+  const timeframe = (chart && engineBar(chart.config.settings) && chartFrame(chart.config.settings)) || FALLBACK_FRAME
   const frame = textOf(frameLabel(timeframe))
   const resolved = useResolvedSymbol(symbol, chart?.id)
   const okx = useServiceSources().find((source) => source.id === OKX_SERVICE_SOURCE && source.state === 'ready')

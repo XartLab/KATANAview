@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { frameMs, parseFrame } from '@katanaview/market/frames'
 import type { Instrument } from '@katanaview/market/instruments'
-import { SCRIPT_REF } from '../../analysis/script/definition'
+import { parseScript, SCRIPT_REF } from '../../analysis/script/definition'
 import type { BacktestExits } from '../../connections/sources/research'
+import { chartFrame } from '../kit/chart-interval'
+import { reportState } from '../kit/order/current-report'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { Layer, PanelInstance } from '../kit/types'
 import { declared, version, versions } from './tsmom-engine.json'
@@ -133,8 +135,8 @@ const UNITS = { M: ['MINUTE', [1, 3, 5, 15, 30]], H: ['HOUR', [1, 2, 4, 6, 12]],
  * 最大到日线。
  */
 export function engineBar(settings: Chart['config']['settings']): string | null {
-  const { barType = 'time', timeframe } = settings
-  const frame = barType === 'time' && typeof timeframe === 'string' ? parseFrame(timeframe) : null
+  const id = chartFrame(settings)
+  const frame = id === null ? null : parseFrame(id)
   if (!frame || !(frame.unit in UNITS)) return null
   const [name, sizes] = UNITS[frame.unit as keyof typeof UNITS]
   return (sizes as readonly number[]).includes(frame.n) ? `${frame.n}-${name}-LAST-EXTERNAL` : null
@@ -160,8 +162,8 @@ export type LaunchBlocker =
   | { kind: 'source' }
   /** 引擎没有这个周期。 */
   | { kind: 'timeframe' }
-  /** 脚本是旧的，或改过。 */
-  | { kind: 'script' }
+  /** 脚本是旧的，或改过。capital 是图层脚本里写的本金，换新的那版照它；读不出是 null，不给换。 */
+  | { kind: 'script'; capital: number | null }
   | { kind: 'hidden' }
   /** 引擎没有止损、止盈、最长持有。 */
   | { kind: 'exits' }
@@ -171,6 +173,13 @@ export type LaunchBlocker =
 
 /** 名字像不算数：能不能启动看脚本是不是一字不差，见 checkLaunch。 */
 const isTsmom = (run: StrategyRun) => run.origin === 'script' && run.title.startsWith(`${TSMOM.strategyId} · `)
+
+/** 本金从图层的脚本里读：取行情时登的那份报告还没有本金。 */
+function capitalOf(script = ''): number | null {
+  const parsed = parseScript(script)
+  const capital = parsed.ok ? (parsed.definition.strategy?.initial_capital ?? 0) : 0
+  return capital > 0 ? capital : null
+}
 
 type Launch = { ready: ReturnType<typeof draftOf>; blockers?: undefined } | { ready: null; blockers: LaunchBlocker[] }
 
@@ -203,8 +212,12 @@ export function checkLaunch(
   const bar = engineBar(chart.config.settings)
   if (!isTsmomSymbol(chart.symbol)) blockers.push({ kind: 'symbol' })
   else if (!instrument) blockers.push({ kind: 'source' })
-  else if (layer && (layer.ref !== SCRIPT_REF || layer.script !== tsmomScript(run.initialCapital, instrument)))
-    blockers.push({ kind: 'script' })
+  else if (layer && run.status.kind === 'done') {
+    // 行情没到、没取到时不判：报告都没有，先说那一件。
+    const capital = capitalOf(layer.script)
+    if (layer.ref !== SCRIPT_REF || capital === null || layer.script !== tsmomScript(capital, instrument))
+      blockers.push({ kind: 'script', capital })
+  }
   if (!bar) blockers.push({ kind: 'timeframe' })
   if (layer?.hidden) blockers.push({ kind: 'hidden' })
   if (hasBacktestRules(run, current)) blockers.push({ kind: 'exits' })
@@ -212,21 +225,10 @@ export function checkLaunch(
     return { ready: null, blockers: blockers.length ? blockers : [{ kind: 'running' }] }
 
   const { status, times } = run
-  if (status.kind === 'absent' || status.kind === 'error') return { ready: null, blockers: [{ kind: 'failed' }] }
+  const state = reportState(run, chart)
+  if (status.kind !== 'done' || state !== 'current' || status.result.equity.length !== times.length)
+    return { ready: null, blockers: [{ kind: state === 'updating' || status.kind === 'done' ? 'running' : 'failed' }] }
   const params = tsmomParams(layer)
-  const wanted = [params.lookback, params.vol_window, Number(params.vol_target), Number(params.max_leverage)]
-  // 切了品种、周期或参数，报告还没重算完时，手里的是旧的那份。
-  const period = frameMs(String(chart.config.settings.timeframe))
-  if (
-    status.kind !== 'done' ||
-    run.updating ||
-    run.chartId !== chart.id ||
-    run.symbol !== chart.symbol ||
-    status.result.equity.length !== times.length ||
-    (run.request && !run.request.inputs.every((value, index) => value === wanted[index])) ||
-    (times.length > 1 && !times.some((time, i) => i > 0 && time - times[i - 1]! === period))
-  )
-    return { ready: null, blockers: [{ kind: 'running' }] }
   const need = Math.max(params.lookback, params.vol_window) + 2
   if (times.length < need) return { ready: null, blockers: [{ kind: 'bars', need }] }
   return { ready: draftOf(run, layer, bar, instrument) }

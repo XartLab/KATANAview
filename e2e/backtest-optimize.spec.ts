@@ -172,6 +172,40 @@ test('用这组参数以后跟上一次比，能切回去', async ({ page }) => 
   await expect(equity).toHaveText(first, { useInnerText: true })
 })
 
+test('改了成本，图上重算完之前不给开始优化，也不给用参数；算完就能点', async ({ page }) => {
+  test.setTimeout(120_000)
+  const report = await openOptimizer(page)
+  const ranges = report.getByRole('group', { name: '参数范围' })
+  for (const [name, value] of [
+    ['快线长度', '3'],
+    ['慢线长度', '8'],
+  ] as const)
+    for (const field of ['从', '到']) await setNumber(ranges, `${name} ${field}`, value)
+  const start = report.getByRole('button', { name: '开始优化' })
+  await start.click()
+  const use = report.getByRole('button', { name: '用这组参数' })
+  await expect(use).toBeEnabled({ timeout: 60_000 })
+
+  let release = () => {}
+  const held = new Promise<void>((done) => (release = done))
+  await page.route('**/research/backtest', async (route) => {
+    await held
+    await route.continue()
+  })
+  await setNumber(report, '手续费，每笔成交额的百分比', '0.1')
+  const busy = report.getByRole('button', { name: '正在重算', exact: true })
+  await expect(busy.first()).toBeDisabled()
+  await expect(start).toHaveCount(0)
+  await expect(use).toHaveCount(0)
+  release()
+  await expect(start).toBeEnabled({ timeout: 30_000 })
+  await expect(use).toBeEnabled()
+  await expect(busy).toHaveCount(0)
+  const sent = page.waitForRequest('**/research/optimize')
+  await start.click()
+  expect((await sent).postDataJSON()).toMatchObject({ strategy: { commission_percent: 0.1 } })
+})
+
 test('backtest-optimize-cancel', async ({ page }) => {
   test.setTimeout(150_000)
   const report = await openOptimizer(page)

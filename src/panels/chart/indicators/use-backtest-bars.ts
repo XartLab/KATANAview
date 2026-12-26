@@ -14,14 +14,14 @@ import {
   BACKTEST_SETTING,
   backtestSetup,
   defaultSpan,
-  spanKey,
   withSpan,
   type BacktestSpan,
 } from '../../kit/order/backtest-setup'
+import { chartSlot } from '../../kit/order/current-report'
 import type { RunSpan } from '../../kit/order/strategy-runs'
 import type { PanelContext } from '../../kit/types'
 import { effectiveAdjust } from '../appearance/adjust-mode'
-import { currentInterval, intervalKey } from '../timeframe/timeframes'
+import { chartFrame } from '../../kit/chart-interval'
 
 // 图上策略回测用的那段 K 线：图表设置里存着的固定区间，自己从实时行情源取，不看图上加载了多少。
 // 平移、来新 K 线、开回放都不动它；头一次没有区间时定一段存下来。从逐笔建的柱取不到历史，退回图上已有的，报告写明。
@@ -55,9 +55,8 @@ export function useBacktestBars(
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   useServiceSources()
   const source = liveSourceFor(symbol, connections)
-  const interval = currentInterval(ctx.settings)
-  const timeframe = interval.kind === 'time' ? interval.id : null
-  const slot = spanKey(symbol, intervalKey(interval))
+  const timeframe = chartFrame(ctx.settings)
+  const slot = chartSlot(symbol, ctx.settings)
   const adjust = effectiveAdjust(ctx.settings, source, ctx.instance.config.layers)
   const stored = backtestSetup(ctx.settings).spans[slot]
   // 设置存不下来（只读的布局）时用这一份，不然会一直等。

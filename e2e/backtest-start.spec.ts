@@ -98,6 +98,8 @@ const shot = (page: Page, name: string) =>
 
 for (const [frame, bar] of [
   [undefined, '1-MINUTE-LAST-EXTERNAL'],
+  // 5 分钟是图表的默认周期，存着的设置里省掉了它。
+  ['5m', '5-MINUTE-LAST-EXTERNAL'],
   ['1h', '1-HOUR-LAST-EXTERNAL'],
   // 日线就是引擎的默认值，不送。
   ['D', undefined],
@@ -192,6 +194,31 @@ test('backtest-start：不能启动时按钮灰着、写明差什么，点旁边
       params: expect.objectContaining({ bar: '1-MINUTE-LAST-EXTERNAL' }),
     }),
   )
+})
+
+test('backtest-start：选中一笔成交再改成本，重算完之前写着「正在重算」点不了，算完照常能启动', async ({
+  page,
+  rig: _rig,
+}) => {
+  test.setTimeout(150_000)
+  const report = await runBacktest(page, '1h')
+  await report.getByRole('button', { name: '交易列表', exact: true }).click()
+  await report.getByRole('grid', { name: '交易列表' }).getByRole('row').nth(1).click()
+  await expect(page.getByRole('button', { name: '取消交易定位' })).toBeVisible()
+  let release = () => {}
+  const held = new Promise<void>((done) => (release = done))
+  await page.route('**/research/backtest', async (route) => {
+    await held
+    await route.continue()
+  })
+  await report.getByRole('button', { name: '回测参数' }).click()
+  const slip = report.getByRole('spinbutton', { name: '滑点（最小价位的跳数）' })
+  await slip.fill('2')
+  await slip.press('Enter')
+  await expect(report.getByRole('button', { name: '正在重算', exact: true })).toBeDisabled()
+  release()
+  await expect(report.getByRole('button', { name: '启动', exact: true })).toBeEnabled({ timeout: 30_000 })
+  await expect(report.locator('[data-costs]')).toContainText('滑点 2 跳')
 })
 
 test('backtest-start：参数优化挑出来的参数用回图上，照样过引擎的参数检查再启动（#1105）', async ({

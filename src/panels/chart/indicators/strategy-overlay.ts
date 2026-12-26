@@ -54,10 +54,14 @@ type Waiting = Pick<
   StrategyRun,
   'key' | 'origin' | 'chartId' | 'layerId' | 'symbol' | 'symbolName' | 'title' | 'titleMessage'
 >
-/** K 线还没取到（error 是没取成的原因）。同一个品种、周期只是换了区间：旧报告留着，回测面板写在取新的。 */
+/** K 线还没取到（error 是没取成的原因）。同一个品种、周期只是换了区间：旧报告留着，标成在重算。 */
 export function publishWaiting(items: readonly Waiting[], slot: string, error: string | null) {
   for (const item of items) {
-    if (error === null && strategyRun(item.key)?.span?.slot === slot) continue
+    const kept = strategyRun(item.key)
+    if (error === null && kept?.span?.slot === slot) {
+      if (!kept.updating) publishStrategyRun({ ...kept, updating: true })
+      continue
+    }
     publishStrategyRun({
       ...item,
       initialCapital: 0,
@@ -150,6 +154,29 @@ export function strategyTradeSelection(
       ? chosen.trades.findIndex((trade) => trade.id === focus.trade.id && trade.entryTime === focus.trade.entryTime)
       : -1
   return { ...current, selected: index < 0 ? null : index }
+}
+
+/**
+ * 走到 edge 这一刻（最后一根的开盘时刻和现价）时每笔交易的样子：还没平的没有平仓价，盈亏是当时的浮动盈亏，
+ * 已经付的手续费和资金费算在里面。序号跟原来的一样；edge 是 null 就是不在回放，原样给。
+ */
+export function tradesUntil(
+  { trades, fills, funding }: BacktestResult,
+  times: readonly number[],
+  edge: { time: number; price: number } | null,
+): readonly BacktestTrade[] {
+  if (!edge) return trades
+  const paid = new Map<number, number>()
+  const add = (index: number, amount: number) => paid.set(index, (paid.get(index) ?? 0) + amount)
+  for (const fill of fills) if (fill.time <= edge.time) add(fill.trade, -fill.commission)
+  if (funding?.kind === 'ok')
+    for (const { bar, trade, amount } of funding.charges) if (times[bar]! <= edge.time) add(trade, amount)
+  return trades.map((trade, index) => {
+    if (trade.exitTime !== null && trade.exitTime <= edge.time) return trade
+    const move = (trade.side === 'long' ? 1 : -1) * (edge.price - trade.entryPrice) * trade.quantity
+    const pnl = move + (paid.get(index) ?? 0)
+    return { ...trade, open: true, exitBar: null, exitTime: null, exitPrice: null, exitSignal: null, pnl }
+  })
 }
 
 export function strategyTradeLinks(

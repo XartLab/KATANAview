@@ -11,6 +11,7 @@ import { Checkbox } from '../../ui/Checkbox'
 import { NumberInput } from '../../ui/NumberInput'
 import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
+import { reportState } from '../kit/order/current-report'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { LayerParams, PanelInstance } from '../kit/types'
 import {
@@ -86,9 +87,11 @@ export function OptimizeView({
   const job =
     entry.job && entry.job.request.source === request?.source && entry.job.run.symbol === run.symbol ? entry.job : null
   const running = job?.state === 'running'
+  // 图上改了还没算完：手里的请求是旧的，不拿它开跑，也不跟它比哪组正用着。
+  const state = reportState(run, chart)
 
   const probeKey = JSON.stringify([triedKey(run), request?.inputs])
-  const ready = run.status.kind === 'done' && inputs.length > 0
+  const ready = run.status.kind === 'done' && state === 'current' && inputs.length > 0
   const measure = useEffectEvent((signal: AbortSignal) => {
     if (entry.probe?.key !== probeKey) void probe(run.key, run, probeKey, signal)
   })
@@ -143,12 +146,15 @@ export function OptimizeView({
     setPreview({ index: at, run: { ...shell, status } })
   }
   const apply = (combo: readonly number[]) =>
-    sameNumbers(combo, current) ? (
+    state === 'updating' ? (
+      <Button size="sm" disabled>{t`正在重算`}</Button>
+    ) : sameNumbers(combo, current) ? (
       <Button size="sm" disabled>{t`图上正用着这组`}</Button>
     ) : (
       <Button
         size="sm"
         variant="primary"
+        disabled={state !== 'current'}
         onClick={() =>
           onApply({
             ...layer?.params,
@@ -192,6 +198,7 @@ export function OptimizeView({
         objective={entry.objective}
         probe={entry.probe?.key === probeKey ? entry.probe : null}
         running={running}
+        state={state}
         onStart={(ranges) => {
           const axes = inputs.flatMap((input) => {
             const range = ranges[input.key]!
@@ -241,6 +248,7 @@ function Setup({
   objective,
   probe: measured,
   running,
+  state,
   onStart,
 }: {
   runKey: string
@@ -251,6 +259,7 @@ function Setup({
   objective: Objective
   probe: { ms: number; limit: number; bars: number } | null
   running: boolean
+  state: ReturnType<typeof reportState>
   onStart: (ranges: Record<string, Range>) => void
 }) {
   const { t } = useLingui()
@@ -346,9 +355,11 @@ function Setup({
         <Button
           size="sm"
           variant="primary"
-          disabled={running || count === 0 || count > MAX_COMBOS || split < 1}
+          disabled={running || state !== 'current' || count === 0 || count > MAX_COMBOS || split < 1}
           onClick={() => onStart(ranges)}
-        >{t`开始优化`}</Button>
+        >
+          {state === 'updating' ? t`正在重算` : t`开始优化`}
+        </Button>
         <span data-testid="optimize-count">{status()}</span>
       </div>
       {Object.values(ranges).filter((range) => range.on).length > 1 && (

@@ -80,14 +80,13 @@ import { ReplayTool } from './replay/ReplayTool'
 import { TimeframeTool } from './timeframe/TimeframeTool'
 import {
   chooseInterval,
-  currentInterval,
   favoriteIntervals,
-  intervalKey,
   INTERVAL_KEY_PATTERN,
   parseInterval,
   shortLabel,
   validIntervalKey,
 } from './timeframe/timeframes'
+import { currentInterval, INTERVAL_DEFAULTS, intervalKey } from '../kit/chart-interval'
 import { BACKTEST_SETTING, BACKTEST_SETTING_LENGTH } from '../kit/order/backtest-setup'
 import { confirmAboveField, nativeBracketAttachField } from '../kit/order/confirm-rule'
 import { PNL_UNITS } from './trade/position-pnl'
@@ -183,7 +182,7 @@ const fields: FieldSpec[] = [
     label: msg`柱类型`,
     tab: 'interval',
     type: 'enum',
-    default: 'time',
+    default: INTERVAL_DEFAULTS.barType,
     options: BAR_TYPES,
     sync: 'interval',
   },
@@ -192,7 +191,7 @@ const fields: FieldSpec[] = [
     label: msg`时间框架`,
     tab: 'interval',
     type: 'enum',
-    default: 'M5',
+    default: INTERVAL_DEFAULTS.timeframe,
     // 取的时候才翻译：设置页每次渲染都读，换语言跟得上。
     get options() {
       return timeframes()
@@ -206,7 +205,7 @@ const fields: FieldSpec[] = [
     hint: msg({ message: '单位随柱类型：笔数、成交量或最小价位数', context: 'tooltip' }),
     tab: 'source',
     type: 'number',
-    default: 500,
+    default: INTERVAL_DEFAULTS.barSize,
     min: 1,
     max: 1_000_000,
     sync: 'interval',
@@ -221,7 +220,7 @@ const fields: FieldSpec[] = [
     hint: msg({ message: 'Reversal 柱：走出 Probe 后回撤多少个最小价位收柱', context: 'tooltip' }),
     tab: 'source',
     type: 'number',
-    default: 500,
+    default: INTERVAL_DEFAULTS.reversalValue,
     min: 1,
     max: 1_000_000,
     sync: 'interval',
@@ -233,7 +232,7 @@ const fields: FieldSpec[] = [
     hint: msg({ message: '新价线图表柱：取每根几分钟的时间柱的收盘价画线', context: 'tooltip' }),
     tab: 'source',
     type: 'number',
-    default: 5,
+    default: INTERVAL_DEFAULTS.lineBreakMinutes,
     min: 1,
     max: 1440,
     sync: 'interval',
@@ -248,7 +247,7 @@ const fields: FieldSpec[] = [
     hint: msg({ message: '点数图柱：价格反向走几格换一列，经典是 3 格', context: 'tooltip' }),
     tab: 'source',
     type: 'number',
-    default: 3,
+    default: INTERVAL_DEFAULTS.pnfReversal,
     min: 1,
     max: 1_000_000,
     sync: 'interval',

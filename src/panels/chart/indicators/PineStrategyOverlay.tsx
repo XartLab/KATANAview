@@ -9,6 +9,7 @@ import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { pineCosts } from '../../../analysis/pine/costs'
 import { isPerpetual, resolveCosts } from '../../kit/order/backtest-costs'
 import type { BacktestCosts } from '../../kit/order/backtest-setup'
+import { askedFor } from '../../kit/order/current-report'
 import {
   publishStrategyRun,
   pruneStrategyRuns,
@@ -17,7 +18,7 @@ import {
 } from '../../kit/order/strategy-runs'
 import type { PanelContext } from '../../kit/types'
 import { token } from '../appearance/css-token'
-import { currentInterval } from '../timeframe/timeframes'
+import { chartFrame } from '../../kit/chart-interval'
 import {
   intervalCadence,
   pineStrategyLayers,
@@ -53,8 +54,7 @@ export function PineStrategyOverlay({
   const chartId = ctx.instance.id
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
-  const interval = currentInterval(ctx.settings)
-  const cadence = intervalCadence(interval.kind === 'time' ? interval.id : null)
+  const cadence = intervalCadence(chartFrame(ctx.settings))
   const layers = ctx.instance.config.layers
   const wanted = useMemo(() => pineStrategyLayers(layers), [layers])
   const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
@@ -92,6 +92,7 @@ export function PineStrategyOverlay({
           ...identity(item),
           settingsKey,
           configKey: JSON.stringify([settingsKey, costsKey]),
+          asked: askedFor(item.layer, saved, 'pine'),
           costs: { ...costs, funding: isPerpetual(symbol) ? 'engine' : 'none' },
           ...(costs.slippage === null ? {} : { slippage: { ticks: costs.slippage, tick: tickText(tick) } }),
           cadence,

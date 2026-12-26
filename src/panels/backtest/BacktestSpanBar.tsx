@@ -14,6 +14,7 @@ import { zoneLabel, type DisplayZone } from '../../time/zone'
 import { Button } from '../../ui/Button'
 import { DateTimeInput } from '../../ui/DateTimeInput'
 import { Select } from '../../ui/Select'
+import { chartFrame } from '../kit/chart-interval'
 import { usePanelHost } from '../kit/host'
 import { useSpanProgress } from '../kit/order/backtest-bars'
 import {
@@ -29,6 +30,7 @@ import {
   withSpan,
   type BacktestSpan,
 } from '../kit/order/backtest-setup'
+import { chartSlot, coversSpan } from '../kit/order/current-report'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { PanelInstance } from '../kit/types'
 
@@ -50,12 +52,15 @@ export function BacktestSpanBar({ run, chart }: { run: StrategyRun; chart: Panel
   const [picking, setPicking] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const { settings } = chart.config
-  const isTime = settings.barType === undefined || settings.barType === 'time'
-  const timeframe = String(settings.timeframe)
-  const slot = isTime ? `${chart.symbol}|${timeframe}` : (run.span?.slot ?? '')
+  const { symbol } = chart
+  if (!symbol) return null
+  const slot = chartSlot(symbol, settings)
   const wanted = backtestSetup(settings).spans[slot]
-  if (!wanted || !chart.symbol) return null
-  const symbol = chart.symbol
+  if (!wanted) return null
+  const id = chartFrame(settings)
+  const isTime = id !== null
+  // 非时间柱不按周期估根数，用不到。
+  const timeframe = id ?? 'M1'
   const frame = isTime ? parseFrame(timeframe) : null
   const coarse = frame !== null && barMs(timeframe) >= DAY
   const when = (time: number) => (coarse ? formatDate(time, zone) : formatDateTime(time, zone))
@@ -73,7 +78,7 @@ export function BacktestSpanBar({ run, chart }: { run: StrategyRun; chart: Panel
   const { span, times } = run
   const shown = span?.slot === slot && times.length > 0 ? span : null
   // 设置改了、报告还是上一段的。
-  const stale = shown !== null && (shown.from !== wanted.from || shown.to !== wanted.to)
+  const stale = shown !== null && !coversSpan(shown, wanted)
   const source = sources.find((item) => item.id === run.basis?.source)
   const name = source ? textOf(source.name) : (run.basis?.source ?? '')
   const total = spanBars(symbol, timeframe, (wanted.to - wanted.from) / DAY)

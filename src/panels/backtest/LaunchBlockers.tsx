@@ -9,7 +9,7 @@ import type { LaunchBlocker } from './tsmom'
 export type LaunchFixes = {
   pickStrategy: () => void
   /** 把图上的脚本换成现在这版。 */
-  script: () => void
+  script: (capital: number) => void
   timeframe: (id: string) => void
   connect: () => void
   show: () => void
@@ -43,7 +43,9 @@ export function LaunchBlockers({ blockers, fixes }: { blockers: readonly LaunchB
       case 'script':
         return [
           t`图上的动量策略是旧版本或改过的脚本，引擎不认。换掉以后能跟旧的比，也能切回去。`,
-          button(t`换成现在这版`, fixes.script),
+          blocker.capital === null
+            ? button(t`改用时间序列动量`, fixes.pickStrategy)
+            : button(t`换成现在这版`, () => fixes.script(blocker.capital!)),
         ]
       case 'hidden':
         return [t`策略图层藏起来了。`, button(t`显示图层`, fixes.show)]

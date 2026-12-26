@@ -47,7 +47,7 @@ export function clearTradeFocus(workspaceId: string, chartId: string) {
 }
 
 // 定位到开头时图表会补更早的历史，重算的第 N 笔可能已换成另一笔。
-// 保留点选时整份报告，取消选择后立即恢复最新计算。参数修改、移除图层或品种变化仍会让选择失效。
+// 保留点选时整份报告，取消选择后立即恢复最新计算。正在重算、参数修改、移除图层或品种变化仍会让选择失效。
 export function useReviewedRuns(workspaceId: string) {
   const runs = useStrategyRuns()
   const current = useSyncExternalStore(
@@ -62,6 +62,7 @@ export function useReviewedRuns(workspaceId: string) {
       chosen.configKey === run.configKey &&
       chosen.symbol === run.symbol &&
       run.status.kind === 'done' &&
+      !run.updating &&
       chosen.report.title === run.title &&
       chosen.report.initialCapital === run.initialCapital
       ? chosen.report

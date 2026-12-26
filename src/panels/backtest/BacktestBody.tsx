@@ -16,6 +16,7 @@ import { Select } from '../../ui/Select'
 import { Toggle } from '../../ui/Toggle'
 import { downloadText } from '../kit/download'
 import { EquityCurve } from '../kit/table/EquityCurve'
+import { chartFrame } from '../kit/chart-interval'
 import { usePanelHost } from '../kit/host'
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import { PanelState } from '../kit/PanelState'
@@ -164,7 +165,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       options={[...pages, ['optimize', t`参数优化`]]}
     />
   )
-  const old = oldRule(chart && handoff ? String(chart.config.settings.timeframe) : 'D')
+  const old = oldRule(chart && handoff ? (chartFrame(chart.config.settings) ?? 'D') : 'D')
   const [perYear, times] = [String(old.perYear), old.ratio.toPrecision(2)]
   const change =
     old.ratio > 1
@@ -204,7 +205,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
               setFailure(result && !result.ok ? result.message : null)
             }}
           >
-            {t`启动`}
+            {launch?.blockers?.[0]?.kind === 'running' ? t`正在重算` : t`启动`}
           </Button>
         )}
       </div>
@@ -213,8 +214,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           blockers={launch.blockers}
           fixes={{
             pickStrategy: () => setSetup(true),
-            script: () =>
-              okx && onChart({ type: 'layer', id: run.layerId, script: tsmomScript(run.initialCapital, okx) }),
+            script: (capital) => okx && onChart({ type: 'layer', id: run.layerId, script: tsmomScript(capital, okx) }),
             timeframe: (id) =>
               onChart({ type: 'set', key: 'barType', value: 'time' }, { type: 'set', key: 'timeframe', value: id }),
             connect: () => ctx.openDialog({ type: 'connections' }),
