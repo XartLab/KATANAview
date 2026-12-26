@@ -192,11 +192,11 @@ export function plainDecimal(text: string): string {
 
 const num = z.string().max(64).transform(plainDecimal)
 const optionalNum = num.nullable()
-const ms = z.number().int().nonnegative()
-const name = z.string().max(128)
 // 给人看的话超长就截断：一个字段过长不能让整帧解析失败、整个面板没数据。标识符照旧按上限拒收。
 const prose = (max: number) =>
   z.string().transform((value) => (value.length > max ? `${value.slice(0, max - 1)}…` : value))
+const ms = z.number().int().nonnegative()
+const name = z.string().max(128)
 
 const orderSchema = z
   .object({
