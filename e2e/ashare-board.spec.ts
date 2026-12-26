@@ -607,7 +607,7 @@ test('「盘前盘中盘后」在 1257×896 的窗口里，涨停留存、板块
   await expect(board(page).locator('.kc-ns-chart')).toBeInViewport({ ratio: 0.3 })
   // 看板里口径说明收在格头的 ⓘ 里。
   await board(page).getByRole('button', { name: '「明日连板概率」的说明' }).click()
-  await expect(page.locator('.kc-board-info-pop')).toContainText('实际打板的结果多半比这里差')
+  await expect(page.locator('.kc-board-info-pop')).toContainText('实际多半更差')
 })
 
 // 小窗口（#2453）：格子最小 273×275，时间条、重放和两个开关都要整个留在格子里。
