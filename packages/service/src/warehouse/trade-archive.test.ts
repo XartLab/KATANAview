@@ -50,7 +50,11 @@ function fakeExchange(options: { first: number; last: number; at: (id: number) =
         throw new Error('OKX 50011 Too Many Requests')
       }
       const rows: TradeRow[] = []
-      for (let id = Math.min(before - 1, state.last); rows.length < 10 && id >= Math.max(state.first, state.floor); id--)
+      for (
+        let id = Math.min(before - 1, state.last);
+        rows.length < 10 && id >= Math.max(state.first, state.floor);
+        id--
+      )
         if (!state.missing.has(id)) rows.unshift(rowOf(id))
       return rows
     },
@@ -202,6 +206,18 @@ describe('逐笔存档：收与补', () => {
     expect(retries.slice(0, 3)).toEqual([2000, 4000, 8000])
   })
 
+  it('一批取到一半被限频：头上连着取到的那几页留下，不重取', async () => {
+    const exchange = fakeExchange({ first: 1, last: 300, at: every2s(NOON - 700 * SECOND) })
+    const page = exchange.port.page
+    let calls = 0
+    exchange.port.page = (...args) => (++calls === 12 ? Promise.reject(new Error('OKX 50011')) : page(...args))
+    const { archive } = await start(await tempDir(), exchange)
+    exchange.push(exchange.rowOf(301))
+    await settled(async () => expect(await idsOf(archive)).toEqual(range(1, 301)))
+    // 一共 30 页 + 探到头的一两页 + 失败的一页，加上失败时另两路已经在路上的。
+    expect(calls).toBeLessThan(36)
+  })
+
   it('跨过 UTC 0 点的一段分到两个日文件，读出来还是连的', async () => {
     const midnight = NOON - 12 * 3600 * SECOND
     const exchange = fakeExchange({ first: 1, last: 60, at: every2s(midnight - 60 * SECOND) })
@@ -254,7 +270,9 @@ describe('逐笔存档：删旧', () => {
     await again.close()
     const last = createTradeArchive({ store: warehouse.trades, settings, now: () => NOON })
     last.attach(exchange.port)
-    await settled(async () => expect((await warehouse.trades.days()).map((file) => file.day)).toEqual([NOON / DAY - 0.5]))
+    await settled(async () =>
+      expect((await warehouse.trades.days()).map((file) => file.day)).toEqual([NOON / DAY - 0.5]),
+    )
     await last.close()
   })
 })
@@ -267,7 +285,13 @@ describe('逐笔存档：文件坏了', () => {
     exchange.push(exchange.rowOf(201))
     await settled(async () => expect(await idsOf(first.archive)).toEqual(range(1, 201)))
     await first.stop()
-    const folder = join(dir, 'warehouse', 'data', 'trades', (await readdir(join(dir, 'warehouse', 'data', 'trades')))[0])
+    const folder = join(
+      dir,
+      'warehouse',
+      'data',
+      'trades',
+      (await readdir(join(dir, 'warehouse', 'data', 'trades')))[0],
+    )
     return { dir, exchange, file: join(folder, '2026-12-20.dbn.zst') }
   }
 

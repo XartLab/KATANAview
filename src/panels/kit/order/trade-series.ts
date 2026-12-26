@@ -7,12 +7,17 @@ import {
   type Trade,
   type TradeBarRule,
   type TradeBars,
+  type TradeCoverage,
 } from '@katanaview/chart'
 import type { PackageMessage } from '../../../i18n/translate-message'
 
 // 逐笔建柱的数据服务（#101、#102）：在订单流 Worker 里按天取逐笔、建柱，再接着实时成交往下建；图表只收建好的柱。
 // 柱每个 UTC 日开头断开（图表包决策记录 0011），所以按整天取：先建今天（从 0 点到现在），出图，再一天一天往前补到「加载天数」
 // （照 ATAS 每个周期的默认加载天数）。今天的柱要从 0 点算起，没法先出最近的几根；建的时候报进度。
+// 数据源自己存着逐笔的（getTradeCoverage、getTradeBars，#1786）走两条快路：
+// - 时间柱：柱由数据源从存着的逐笔建好直接给，一天几百万笔不用拉过来；还在往回补的那一段先出已有的，每隔几秒要一次新补上的，接在左边。
+// - 别的柱：要从 0 点算起才准，存着的还没补到 0 点就先从补到的那一刻建起来出图，补全了再整份重建。
+// 补到哪儿、哪一段补不回来，用 coverage 事件说出来：缺了成交的那几根不画，也不装作连续。
 // 先订实时再取历史：取历史期间到的实时成交先排着，今天建完再接上，按「历史取到的最后一毫秒 + 那一毫秒的成交 id」去重。
 
 export const DAY = 86_400_000
@@ -31,6 +36,8 @@ export const MAX_BARS_PER_DAY = 20_000
  * 到了丢掉早的 1000）。加载也按它算密不密。
  */
 export const MAX_TRADE_BARS = 100_000
+/** 数据源还在往回补逐笔时，隔多久问一次又补到哪儿了：OKX 按限频一秒约 900 笔，3 秒够补出 BTC 永续几十秒到一分钟的成交。 */
+const FILL_POLL_MS = 3_000
 /** 连续算多久让一下，好处理关闭这类消息（毫秒）。 */
 const SLICE_MS = 50
 
@@ -53,6 +60,8 @@ export type SeriesOptions = {
  *   bars、update 都带正在形成的那根还差多少收柱（progress，照 ATAS 的 Bar Timer）。
  * - older：更早的一天建好了，接在左边。
  * - done：加载天数都补完了；更早的哪一天没建出来时带上原因（今天的柱照常，实时照常）。
+ * - coverage：数据源存着的逐笔从现在往回有到 from（null 是还没有）；filling 还在往回补；hole 是中间正在补的一段（更早的已经画了，
+ *   补上后整份重建）；lost 是补不回来的几段；ended 是再早的不会有了。
  * - live：实时连接的状态；error：今天的柱建不出来，停了（退订实时）。
  */
 export type SeriesEvent =
@@ -61,11 +70,39 @@ export type SeriesEvent =
   | { type: 'update'; from: number; bars: Bar[]; progress: BarProgress | null }
   | { type: 'older'; bars: Bar[] }
   | { type: 'done'; message?: PackageMessage | string }
+  | { type: 'coverage'; coverage: SeriesCoverage }
   | { type: 'live'; live: boolean; message?: PackageMessage | string }
   | { type: 'error'; message: PackageMessage | string }
 
-/** 时钟与让步：now 是现在的 epoch 毫秒（决定今天是哪天），clock 是单调时钟（切片用），pause 让出线程一下。 */
-export type SeriesEnv = { now(): number; clock(): number; pause(): Promise<void> }
+/** 数据源存着的逐笔覆盖到哪儿（coverage 事件）。 */
+export type SeriesCoverage = {
+  from: number | null
+  filling: boolean
+  ended: boolean
+  hole?: { from: number; to: number }
+  lost: { from: number; to: number }[]
+}
+
+/** 时钟与让步：now 是现在的 epoch 毫秒（决定今天是哪天），clock 是单调时钟（切片用），pause 让出线程一下，wait 等一会儿（signal 取消时提前回来）。 */
+export type SeriesEnv = {
+  now(): number
+  clock(): number
+  pause(): Promise<void>
+  wait(ms: number, signal: AbortSignal): Promise<void>
+}
+
+/** SeriesEnv 的 wait：等 ms 毫秒，signal 取消时提前回来。 */
+export const waitFor = (ms: number, signal: AbortSignal): Promise<void> =>
+  new Promise((resolve) => {
+    if (signal.aborted) return resolve()
+    const done = () => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', done)
+      resolve()
+    }
+    const timer = setTimeout(done, ms)
+    signal.addEventListener('abort', done)
+  })
 
 class TooDense extends Error {}
 
@@ -75,6 +112,53 @@ export function openTradeSeries(
   options: SeriesOptions,
   emit: (event: SeriesEvent) => void,
   env: SeriesEnv,
+): () => void {
+  let closed = false
+  let stop = () => {}
+  /** 开一轮；存着的逐笔后来补全了（again）就整份重建：新的一轮出了图再关旧的，中间旧图照常走。 */
+  const round = (previous: () => void) => {
+    let fresh = false
+    const show = () => {
+      if (fresh) return
+      fresh = true
+      previous()
+    }
+    const mine = openOnce(
+      feed,
+      options,
+      (event) => {
+        if (closed) return
+        // 重建时：图出来以前的进度不报；建不出来就留着旧的那一轮。
+        if (event.type === 'bars') show()
+        if (fresh || previous === none) emit(event)
+      },
+      env,
+      () => {
+        if (closed) return
+        const old = mine
+        const next = round(old)
+        stop = () => {
+          old()
+          next()
+        }
+      },
+    )
+    return mine
+  }
+  const none = () => {}
+  stop = round(none)
+  return () => {
+    closed = true
+    stop()
+  }
+}
+
+function openOnce(
+  feed: Datafeed,
+  options: SeriesOptions,
+  emit: (event: SeriesEvent) => void,
+  env: SeriesEnv,
+  again: () => void,
 ): () => void {
   const getTrades = feed.getTrades?.bind(feed)
   const subscribeTrades = feed.subscribeTrades?.bind(feed)
@@ -197,10 +281,132 @@ export function openTradeSeries(
     }
   }
 
+  /** 历史建好了：接上排着的实时成交，出图。 */
+  const ready = () => {
+    const queued = queue ?? []
+    queue = null
+    absorb(queued)
+    emit({ type: 'bars', bars: [...today.bars], progress: today.progress() })
+  }
+
+  const lost: { from: number; to: number }[] = []
+  /** 中间正在补的一段：跳过它先画更早的，补上以后整份重建。最多记离现在最近的一段（数据源也是先补它）。 */
+  let hole: { from: number; to: number } | null = null
+  const report = (from: number | null, found: Pick<TradeCoverage, 'rest' | 'gaps'>) => {
+    for (const gap of found.gaps)
+      if (gap.lost && !lost.some((known) => known.from === gap.from && known.to === gap.to))
+        lost.push({ from: gap.from, to: gap.to })
+    lost.sort((a, b) => a.from - b.from)
+    emit({
+      type: 'coverage',
+      coverage: {
+        from,
+        filling: hole !== null || found.rest === 'filling',
+        ended: found.rest === 'end',
+        ...(hole ? { hole } : {}),
+        lost: [...lost],
+      },
+    })
+  }
+
+  /** 时间柱从数据源存着的逐笔直接要；这个品种没有在存回 false，走下面现取现建的老路。 */
+  const fromRecord = async (ms: number): Promise<boolean> => {
+    const getTradeBars = feed.getTradeBars?.bind(feed)
+    if (!getTradeBars) return false
+    const ask = (from: number, to?: number) =>
+      getTradeBars({ symbol, ms, tickSize, start: from, ...(to === undefined ? {} : { end: to }), signal })
+    const first = await ask(start)
+    if (!first) return false
+    if (signal.aborted) return true
+    today.resume(first.bars)
+    edge = { time: first.edge.time, ids: new Set(first.edge.ids) }
+    ready()
+    let shown = first.from
+    let found: TradeCoverage = first
+    report(shown, found)
+    /** 从现在往回不缺的到哪儿（跳过一段以后就停在那一段上面）。 */
+    let contiguous = shown
+    const floor = start - (options.days - 1) * DAY
+    /** 还没出的那一段的末尾（不含）；一次最多要一个 UTC 日。 */
+    let head = found.rest === 'complete' ? start : first.from
+    /** 从这一刻起补全了就整份重建：跳过了一段，或者现在这一根还缺开头（刚开始录、刚断过，1 小时的柱要补几分钟）。 */
+    let since: number | null = null
+    if (first.bars.length === 0 && found.rest === 'filling') {
+      since = head = start + Math.floor((env.now() - start) / ms) * ms
+    }
+    const healed = async (): Promise<boolean> => {
+      if (since === null) return false
+      const now = await feed.getTradeCoverage?.({ symbol, start: since, end: env.now(), signal }).catch(() => null)
+      return !!now && now.rest !== 'filling' && now.gaps.every((gap) => gap.lost)
+    }
+    while (!signal.aborted) {
+      const gap: TradeCoverage['gaps'][number] | undefined =
+        found.rest === 'filling' ? found.gaps.findLast((each) => !each.lost && each.to <= shown) : undefined
+      if (gap) {
+        hole ??= { from: gap.from, to: gap.to }
+        since ??= gap.from
+        report(contiguous, found)
+        const day = Math.floor(gap.from / DAY) * DAY
+        const before = day + Math.floor((gap.from - day) / ms) * ms
+        if (before >= head) break
+        head = before
+      } else if (found.rest === 'filling') {
+        await env.wait(FILL_POLL_MS, signal)
+        if (signal.aborted) return true
+        if (await healed()) {
+          again()
+          return true
+        }
+      } else if (found.rest === 'end') break
+      else if (found.rest === 'lost' && found.lost) {
+        // 跳过补不回来的那一段：缺口两头的柱都不全，从缺口前面最后一根整的接着。
+        const day = Math.floor(found.lost.from / DAY) * DAY
+        const before = day + Math.floor((found.lost.from - day) / ms) * ms
+        if (before >= head) break
+        head = before
+      }
+      if (signal.aborted || head <= floor) break
+      const from = Math.max(floor, Math.floor((head - 1) / DAY) * DAY)
+      emit({ type: 'building', day: Math.max(1, Math.round((start - from) / DAY)), done: 0 })
+      const next = await ask(from, head - 1)
+      if (!next || signal.aborted) break
+      if (next.bars.length > 0) emit({ type: 'older', bars: next.bars })
+      shown = next.from
+      if (next.from < head) head = next.from
+      if (next.rest === 'complete') head = from
+      found = next
+      report(hole ? contiguous : (contiguous = shown), found)
+    }
+    if (signal.aborted) return true
+    emit({ type: 'done' })
+    while (since !== null) {
+      await env.wait(FILL_POLL_MS, signal)
+      if (signal.aborted) return true
+      if (await healed()) {
+        again()
+        return true
+      }
+    }
+    return true
+  }
+
+  /** 存着的逐笔在 [from, to] 里补到哪儿了；数据源不存、这个品种没在存、末尾就没有的，都当不用等。 */
+  const coverageOf = async (from: number, to: number): Promise<TradeCoverage | null> => {
+    const found = await feed.getTradeCoverage?.({ symbol, start: from, end: to, signal })
+    return found && found.from <= to ? found : null
+  }
+
   void (async () => {
+    let partial: TradeCoverage | null = null
     try {
       emit({ type: 'building', day: 0, done: 0 })
-      await load(today, 0, start, end, (trades) => {
+      if (rule.type === 'time' && options.since === null && (await fromRecord(rule.ms))) return
+      const covered = await coverageOf(start, end)
+      if (covered && covered.from > start) {
+        partial = covered
+        report(covered.from, covered)
+      }
+      await load(today, 0, partial?.from ?? start, end, (trades) => {
         if (trades.length === 0) return
         const last = trades[trades.length - 1].time
         if (last > edge.time) edge = { time: last, ids: new Set() }
@@ -214,17 +420,34 @@ export function openTradeSeries(
       return
     }
     if (signal.aborted) return
-    const queued = queue ?? []
-    queue = null
-    absorb(queued)
-    emit({ type: 'bars', bars: [...today.bars], progress: today.progress() })
+    ready()
+    // 今天只建了后面一截：等存着的补到开头，整份重建（更早的几天等那一轮再补）。补不全的就到这里，缺在哪儿 coverage 说了。
+    while (partial?.rest === 'filling') {
+      await env.wait(FILL_POLL_MS, signal)
+      if (signal.aborted) return
+      partial = await coverageOf(start, end).catch(() => partial)
+      if (!partial || partial.from <= start) return again()
+      report(partial.from, partial)
+    }
+    if (partial) {
+      emit({ type: 'done' })
+      return
+    }
     // 更早的几天：没有成交的那天（周末、节假日、数据开始之前）跳过接着往前；哪一天建不出来就停在那里，今天的柱与实时照常。
     for (let day = 1; day < options.days; day++) {
       const older = tradeBars(rule, tickSize, { inferSide })
       const from = start - day * DAY
       emit({ type: 'building', day, done: 0 })
       try {
-        await load(older, day, from, from + DAY - 1)
+        let covered = await coverageOf(from, from + DAY - 1)
+        while (covered?.rest === 'filling') {
+          report(covered.from, covered)
+          await env.wait(FILL_POLL_MS, signal)
+          if (signal.aborted) return
+          covered = await coverageOf(from, from + DAY - 1)
+        }
+        if (covered) report(covered.from, covered)
+        await load(older, day, covered?.from ?? from, from + DAY - 1)
       } catch (error) {
         if (signal.aborted) return
         emit({

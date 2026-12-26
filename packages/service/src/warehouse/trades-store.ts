@@ -191,7 +191,7 @@ export function createTradesStore(options: {
       if (readOnly || rows.length === 0) return Promise.resolve()
       return serial(async () => {
         const days = await index(instrument)
-        for (let from = 0; from < rows.length; ) {
+        for (let from = 0; from < rows.length;) {
           const day = Math.floor(rows[from].time / DAY)
           let to = from + 1
           while (to < rows.length && to - from < FRAME_ROWS && Math.floor(rows[to].time / DAY) === day) to++
@@ -298,4 +298,3 @@ export function createTradesStore(options: {
     },
   }
 }
-

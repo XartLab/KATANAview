@@ -278,10 +278,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
       from = Math.min(from, row.time)
       to = Math.max(to, row.time)
     }
-    tape.stored = mergeRuns([
-      ...tape.stored,
-      { firstId: rows[0].id - rows[0].count + 1, lastId: last.id, from, to },
-    ])
+    tape.stored = mergeRuns([...tape.stored, { firstId: rows[0].id - rows[0].count + 1, lastId: last.id, from, to }])
   }
 
   // ---- 删旧 ----
@@ -352,16 +349,30 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     const found: (TradeRow[] | undefined)[] = Array.from({ length: pages })
     let next = 0
     // 成交号连着，所以每一页从哪儿起事先就知道，可以几路一起取。
+    let failure: { error: unknown } | null = null
     const lane = async () => {
-      while (next < pages && !closed) {
+      while (next < pages && !closed && !failure) {
         const i = next++
-        found[i] = await source.page(tape.instrument, tape.decimals, before - i * source.pageRows)
+        try {
+          found[i] = await source.page(tape.instrument, tape.decimals, before - i * source.pageRows)
+        } catch (error) {
+          failure ??= { error }
+        }
       }
     }
     await runInBackground(() => Promise.all(Array.from({ length: Math.min(LANES, pages) }, lane)))
     if (closed || tapes.get(tape.instrument) !== tape) return
-    const got = found.map((rows, i): TradePage => ({ before: before - i * source.pageRows, rows: rows ?? [] }))
-    const first = got[0].rows
+    // 中途失败（限频、断网）的：头上连着取到的几页照存，不白取，再按失败的退避走。
+    const missing = found.findIndex((rows) => rows === undefined)
+    const got = found
+      .slice(0, missing < 0 ? pages : missing)
+      .map((rows, i): TradePage => ({ before: before - i * source.pageRows, rows: rows! }))
+    if (got.length > 0) await keep(tape, got, floor)
+    if (failure) throw (failure as { error: unknown }).error
+  }
+
+  async function keep(tape: Tape, got: TradePage[], floor: number) {
+    const { before, rows: first } = got[0]
     const settled = now() - SETTLE_MS
     // 第一页就空、或整页都在接缝那边：这几号交易所给不出来了，记成补不回来的缺口，跳过它接着往前补。
     if (first.length === 0 || (first.at(-1)!.id <= floor && first.at(-1)!.time < settled)) {
@@ -503,7 +514,11 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
       if (runs[i].from <= end && until >= end) at = i
       const above = runs[i + 1]
       if (above && runs[i].to <= end && above.from >= start)
-        gaps.unshift({ from: Math.max(start, runs[i].to), to: Math.min(end, above.from), lost: tape.lost.has(above.firstId) })
+        gaps.unshift({
+          from: Math.max(start, runs[i].to),
+          to: Math.min(end, above.from),
+          lost: tape.lost.has(above.firstId),
+        })
     }
     const full = used >= settings.get().capBytes * FILL_SHARE
     const stops = (run: TradeRun | undefined, previous: TradeRun | undefined) =>
@@ -613,9 +628,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
       // 只给整根都有的柱：起点落在一根中间的，那一根不给。
       const day = Math.floor(coverage.from / DAY) * DAY
       const from =
-        coverage.from <= start
-          ? start
-          : Math.min(day + Math.ceil((coverage.from - day) / ms) * ms, day + DAY)
+        coverage.from <= start ? start : Math.min(day + Math.ceil((coverage.from - day) / ms) * ms, day + DAY)
       if (from > end) return { ...coverage, from, bars: [], edge: { time: end, ids: [] } }
       const tally = tallyTimeBars(ms, tickSize, from, end)
       await scan(tape, from, end, (columns, at) => tally.push(columns, at))
@@ -701,4 +714,3 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     },
   }
 }
-

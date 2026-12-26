@@ -24,8 +24,8 @@ export type ChildHooks = {
   exit?: (code: number) => void
   /** 出错的报告处；默认 console.error（不会带 token：错误里不放它）。 */
   report?: (message: string) => void
-  /** 数据源装配的选项（测试用）：A 股异动源的开关与钟点、逐笔存档的开关（production.ts 的 cnWatch、tradeArchive）；默认不传，照正式的来。 */
-  production?: Pick<ProductionOptions, 'cnWatch' | 'tradeArchive'>
+  /** 数据源装配的选项（测试用）：目前只有 A 股异动源的开关与钟点（production.ts 的 cnWatch）；默认不传，照正式的来。 */
+  production?: Pick<ProductionOptions, 'cnWatch'>
 }
 
 export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {

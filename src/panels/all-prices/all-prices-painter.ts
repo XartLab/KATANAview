@@ -59,9 +59,15 @@ export type AllPricesStatus = {
   live: boolean
   rows: number
   message?: string
+  /** 数据源存着的逐笔盖不满这一段（#1786）：从哪一刻起才有（null 是从头就有）、还在不在往回补、中间有几段没录到。 */
+  since: number | null
+  filling: boolean
+  gaps: number
 }
 export type AllPricesExport = { type: 'csv'; text: string }
 
+/** 数据源还在往回补逐笔时，隔多久重新要一次汇总：汇总一天 BTC 永续约要服务算几百毫秒，半分钟一次不到百分之二的一个核。 */
+const REFILL_MS = 30_000
 /** 多久看一次「今天」这类时段过没过界。 */
 const ROLL_CHECK_MS = 1000
 
@@ -84,7 +90,18 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
   let sortedBy = ''
   let offset = 0
   let wheel = 0
-  let status: AllPricesStatus = { type: 'status', state: 'loading', start: null, end: null, live: false, rows: 0 }
+  let status: AllPricesStatus = {
+    type: 'status',
+    state: 'loading',
+    start: null,
+    end: null,
+    live: false,
+    rows: 0,
+    since: null,
+    filling: false,
+    gaps: 0,
+  }
+  let refill: ReturnType<typeof setTimeout> | undefined
 
   const report = (patch: Partial<AllPricesStatus>) => {
     const next = { ...status, ...patch }
@@ -97,9 +114,12 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
     env.invalidate()
   }
 
-  function load() {
+  /** quiet：只是补上了更早的成交，旧的数先留着，新的到了再换。 */
+  function load(quiet = false) {
     request?.abort()
     request = null
+    clearTimeout(refill)
+    if (quiet && range) return fetch(range, Math.min(range.end, env.now()))
     key = sourceKey(view)
     range = periodRange(view.period, env.now(), view.custom)
     tally = new Map()
@@ -120,10 +140,11 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
         live: current.live,
         rows: 0,
         message: undefined,
+        since: null,
+        filling: false,
+        gaps: 0,
       })
     }
-    const controller = (request = new AbortController())
-    queued = []
     report({
       state: 'loading',
       start: current.start,
@@ -131,26 +152,54 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
       live: current.live,
       rows: 0,
       message: undefined,
+      since: null,
+      filling: false,
+      gaps: 0,
     })
-    env.feed.getVolumeAtPrice!({
+    fetch(current, until)
+  }
+
+  function fetch(current: PeriodRange, until: number) {
+    const controller = (request = new AbortController())
+    // 重新要的时候旧的汇总照常往上加，同时另攒一份接在新的汇总后面。
+    const mine: Trade[] = (queued = [])
+    const { signal } = controller
+    // 先问覆盖再要汇总：两次之间又补上的，下一轮就说对了；反过来会把没补上的说成有。
+    const coverage = env.feed.getTradeCoverage?.({ symbol: env.symbol, start: current.start, end: until, signal })
+    const rows = env.feed.getVolumeAtPrice!({
       symbol: env.symbol,
       start: current.start,
       end: until,
       group: view.step * view.tick,
-      signal: controller.signal,
+      signal,
     })
-      .then((rows) => {
-        if (controller.signal.aborted) return
+    Promise.all([rows, coverage])
+      .then(([rows, covered]) => {
+        if (signal.aborted) return
         tally = tallyFrom(rows, view.tick, view.step)
         counted = until
-        if (current.live && queued) addTrades(tally, queued, view.tick, view.step, counted, current.end)
+        if (current.live) addTrades(tally, mine, view.tick, view.step, counted, current.end)
         queued = null
         changed()
-        report({ state: tally.size ? 'ready' : 'empty', rows: tally.size })
+        // 停在一段正在补的缺口上时，缺口前面的已经算进来了，不能说「只有从那一刻起的」。
+        const holed = covered?.gaps.some((gap) => !gap.lost && gap.to <= covered.from) ?? false
+        report({
+          state: tally.size ? 'ready' : 'empty',
+          rows: tally.size,
+          since: covered && !holed && covered.from > current.start ? Math.min(covered.from, until) : null,
+          filling: covered?.rest === 'filling',
+          gaps: covered?.gaps.length ?? 0,
+        })
+        if (covered?.rest === 'filling') refill = setTimeout(() => load(true), REFILL_MS)
       })
       .catch((error: unknown) => {
-        if (controller.signal.aborted) return
+        if (signal.aborted) return
         queued = null
+        // 只是重新要的这次没要到：旧的数还在，过一会儿再要。
+        if (status.state === 'ready') {
+          refill = setTimeout(() => load(true), REFILL_MS)
+          return
+        }
         report({ state: 'error', message: error instanceof Error ? error.message : String(error) })
       })
   }
@@ -158,7 +207,7 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
   const take = (batch: readonly Trade[]) => {
     if (queued) {
       queued.push(...batch)
-      return
+      if (status.state !== 'ready') return
     }
     if (!range?.live || status.state === 'error') return
     if (!addTrades(tally, batch, view.tick, view.step, counted, range.end)) return
@@ -242,6 +291,7 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
     },
     dispose() {
       request?.abort()
+      clearTimeout(refill)
       stop()
       stopZone()
       clearInterval(roll)

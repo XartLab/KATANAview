@@ -12,7 +12,7 @@ import type {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { PainterEnv } from '../kit/paint/paint-protocol'
 import type { MarketPalette } from './market-stats-draw'
-import { SPARK_MS, SPARK_POINTS } from './market-stats-model'
+import { SPARK_MS, SPARK_POINTS, sparkRange } from './market-stats-model'
 import { RETRY_MS, TRADES_LIMIT, createMarketStatsPainter, type MarketStatsStatus } from './market-stats-painter'
 
 /** 记下每条线画了几个点的假画布。 */
@@ -302,5 +302,78 @@ describe('市场统计的画家（Worker 里那一半）', () => {
     painter.dispose()
     expect(source.stopped()).toBe(3)
     expect(source.tradeRequests[0].request.signal.aborted).toBe(true)
+  })
+})
+
+describe('OKX 这类：没有历史订单簿、K 线不带主动买量，但数据源自己存着逐笔（#1786）', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  /** reached：存着的逐笔从哪一刻起有。 */
+  function recorded(state: { reached: number }) {
+    const { canvas } = fakeCanvas()
+    const source = fakeFeed()
+    const statuses: MarketStatsStatus[] = []
+    const asked: { start: number; end: number }[] = []
+    const all = Array.from({ length: 180 }, (_, i) =>
+      trade(String(i), NOW - i * 5_000, i % 2 ? 'buy' : 'sell'),
+    ).reverse()
+    const feed = {
+      ...source.feed,
+      getDepthHistory: undefined,
+      getBars: async () => [{ time: LAST, open: 1, high: 1, low: 1, close: 1, volume: 5 }],
+      getTradeCoverage: async ({ start, end }: { start: number; end: number }) => ({
+        from: Math.max(start, state.reached),
+        rest: state.reached <= start ? 'complete' : 'filling',
+        gaps: [],
+        end,
+      }),
+      getTrades: async ({ start, end }: { start: number; end: number }) => {
+        asked.push({ start, end })
+        return all.filter((item) => item.time >= start && item.time <= end)
+      },
+      getVolumeAtPrice: async () => [{ price: 100, volume: 5, trades: 3, buyVolume: 3, sellVolume: 2 }],
+    } as unknown as Datafeed
+    const painter = createMarketStatsPainter(
+      {
+        canvas,
+        feed,
+        now: () => Date.now(),
+        symbol: 'X',
+        invalidate: () => {},
+        report: (status) => statuses.push(status as MarketStatsStatus),
+        gpu: { draw: () => false, error: () => null },
+      },
+      view,
+      { width: 302, height: 400, ratio: 1 },
+    )
+    source.depth({ time: NOW, snapshot: true, bids: [{ price: 99.9, amount: 3 }], asks: [{ price: 100.1, amount: 1 }] })
+    return { painter, statuses, asked }
+  }
+
+  it('先出存着的那一段，补上一截再要一截；24 小时没盖满时说补到哪儿，盖满了从按价位的汇总算', async () => {
+    const state = { reached: NOW - 5 * 60_000 }
+    const { painter, statuses, asked } = recorded(state)
+    await vi.advanceTimersByTimeAsync(600)
+    expect(statuses.at(-1)).toMatchObject({ state: 'ready', flowSince: state.reached, readout: { flow: null } })
+    expect(asked[0].start).toBeGreaterThanOrEqual(state.reached)
+    state.reached = NOW - 2 * 86_400_000
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(asked[1]).toEqual({ start: sparkRange(NOW + 3_600).first, end: asked[0].start - 1 })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(statuses.at(-1)).toMatchObject({ flowSince: null, readout: { flow: { buy: 300, sell: 200 } } })
+    painter.dispose()
+  })
+
+  it('订单簿只给到千分之一：如实报够到多远，不写成 2.5%', async () => {
+    const { painter, statuses } = recorded({ reached: 0 })
+    await vi.advanceTimersByTimeAsync(600)
+    expect(statuses.at(-1)!.reach).toBeCloseTo(0.001, 6)
+    painter.dispose()
   })
 })

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { TRADE_CAP_MIN, tradeArchiveInputSchema } from '@katanaview/market/wire/trade-archive'
+import { tradeArchiveInputSchema } from '@katanaview/market/wire/trade-archive'
 import { z } from 'zod'
 
 // 逐笔存档的设置（#1786）：录哪些品种、留几天、最多占多少。存在 <数据目录>/trade-archive.json，设置里能改；文件读不懂就用默认。
@@ -22,7 +22,7 @@ export type TradeSettingsData = {
 export const DEFAULT_TRADE_SETTINGS: TradeSettingsData = {
   instruments: ['BTCUSDT-PERP.OKX', 'ETHUSDT-PERP.OKX', 'SOLUSDT-PERP.OKX'],
   days: 30,
-  capBytes: Math.max(TRADE_CAP_MIN, 6_000_000_000),
+  capBytes: 3 * 1024 ** 3,
   evicted: null,
 }
 

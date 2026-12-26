@@ -52,8 +52,8 @@ msgid "市场统计不显示任何数字"
 msgstr "Market stats shows no numbers"
 
 #: src/panels/market-stats/MarketStatsBody.tsx
-msgid "市场统计要逐笔成交、实时订单簿与订单簿历史。"
-msgstr "Market stats needs tick-by-tick trades, the live order book and order book history."
+msgid "市场统计要逐笔成交与实时订单簿。"
+msgstr "Market Stats needs trades and a live order book."
 
 #: src/panels/market-stats/MarketStatsBody.tsx
 msgid "成交流"
@@ -66,6 +66,10 @@ msgstr "Trade flow · {at}"
 #: src/panels/market-stats/MarketStatsBody.tsx
 msgid "成交流 · 24 小时"
 msgstr "Trade flow · 24h"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "成交流 · 24 小时（逐笔才补到 {filled}前）"
+msgstr "Trade flow · 24h (trades filled back only {filled})"
 
 #: src/panels/market-stats/MarketStatsBody.tsx
 msgid "正在取最近的成交与订单簿"
@@ -84,12 +88,16 @@ msgid "订单簿深度 · {at}"
 msgstr "Order book depth · {at}"
 
 #: src/panels/market-stats/MarketStatsBody.tsx
-msgid "订单簿深度 · ±2.5%"
-msgstr "Order book depth · ±2.5%"
+msgid "订单簿深度 · ±{reach}%"
+msgstr "Book depth · ±{reach}%"
 
 #: src/panels/market-stats/MarketStatsBody.tsx
-msgid "这个数据源不提供逐笔或订单簿历史"
-msgstr "This data source does not provide tick-by-tick trades or order book history"
+msgid "订单簿深度 · ±{reach}% · 从打开起"
+msgstr "Book depth · ±{reach}% · since opened"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "这个数据源不提供逐笔或订单簿"
+msgstr "This data source has no trades or order book"
 
 #: src/panels/market-stats/MarketStatsBody.tsx
 msgid "选择一个品种看它的成交与订单簿"

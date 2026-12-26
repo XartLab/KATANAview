@@ -430,7 +430,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
         trades.timeBars({ instrument: symbol, ms, tickSize, start, end: Math.min(end ?? Infinity, until()) }),
       async getVolumeAtPrice({ symbol, start, end, group }) {
         const rows = await trades.volumeAtPrice(symbol, start, Math.min(end, until()), group ?? 0)
-        if (!rows) throw new Error(`${symbol} 没有在存逐笔成交，到「设置 → 回放与历史」里加进逐笔存档`)
+        if (!rows) throw new Error(`${symbol} 没有在存逐笔成交，到「设置 › 回放 › 逐笔成交存档」里加上它`)
         return rows
       },
     }
@@ -539,6 +539,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
             // 去重：断线补上来的和实时推来的可能重叠；只留比已发出的更新的，或同一毫秒里没发过的。
             let edge = 0
             let edgeIds = new Set<string>()
+            let held: Trade[] | null = null
             const emit = (trades: readonly Trade[]) => {
               const fresh = trades.filter(
                 (trade) => trade.time > edge || (trade.time === edge && !edgeIds.has(trade.id)),
@@ -557,15 +558,27 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
             stops.push(
               stream.subscribe({ channel: 'trades', instId: meta.instId }, (push) => {
                 if (pushFailure(push, onStatus) || push.kind !== 'data') return
-                emit(push.data.flatMap((row) => toTrade(row as OkxTrade, meta) ?? []))
+                const batch = push.data.flatMap((row) => toTrade(row as OkxTrade, meta) ?? [])
+                if (held) held.push(...batch)
+                else emit(batch)
               }),
+              // 补断线那一段期间到的实时成交先攒着：先发出去的话，补回来的都比它早，会被当成旧的丢掉。
               trackLink(onStatus, () => {
-                if (edge === 0) return
+                if (edge === 0 || held) return
+                held = []
                 fetchTrades(meta, { start: edge, limit: BACKFILL_TRADES })
-                  .then((trades) => {
-                    if (!stopped) emit(trades)
+                  .catch((error: unknown) => {
+                    log('补逐笔失败', error)
+                    return []
                   })
-                  .catch((error: unknown) => log('补逐笔失败', error))
+                  .then((trades) => {
+                    const waiting = held ?? []
+                    held = null
+                    if (stopped) return
+                    // 成交号一直往上走：历史取到哪一号，攒着的里不比它新的就是同一批。
+                    const last = trades.length > 0 ? Number(trades[trades.length - 1].id) : 0
+                    emit([...trades, ...waiting.filter((trade) => Number(trade.id) > last)])
+                  })
               }),
             )
           } catch (error) {

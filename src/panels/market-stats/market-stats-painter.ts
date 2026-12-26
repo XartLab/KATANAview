@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { OrderBook, type Bar, type Trade } from '@katanaview/chart'
 import { INTERVAL, WINDOW, bucketsAt, hasBuyVolume, mergeBar } from '../kit/paint/bar-flow'
-import { bandSides, levelsOf, type BandSides } from '../kit/paint/book-band'
+import { BAND, bandReach, bandSides, levelsOf, type BandSides } from '../kit/paint/book-band'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
 import { statsIndex } from '../kit/table/stats-chart'
 import { drawMarketStats, type MarketPalette } from './market-stats-draw'
@@ -22,7 +22,8 @@ import {
 // 市场统计在画图 Worker 里的那一半。先订实时的逐笔、盘口、30 分钟 K 线，再拉：
 // - 最近 15 分钟的逐笔：每 10 秒一格的笔数与主动买卖成交额（TPS 与成交流的小折线）；
 // - 最近 15 分钟每个 10 秒格界的盘口（深度的小折线），之后每到一个格界从实时盘口采一本；
-// - 最近 24 小时的 30 分钟 K 线（成交流的 24 小时累计，跟成交量统计同一份算法）。
+// - 最近 24 小时的 30 分钟 K 线（成交流的 24 小时累计，跟成交量统计同一份算法）；K 线不带主动买量、但数据源存着逐笔的（#1786），
+//   等逐笔盖满 24 小时，用按价位的汇总算。
 // 拉回来之前到的实时逐笔、K 线先攒着（K 线按开盘时间并、逐笔只留 15 分钟以内的，一直拉不到也不会越攒越多）。
 // 逐笔进来一律过 fresh()：历史与订阅会重叠（历史拉到的最后几笔，订阅可能稍后再推一次），比进过的最后一刻早的、
 // 同一毫秒里见过的跳过（跟 Bid/Ask Tape 一样）。三样有一样拉不到就全部作废、过 10 秒重拉。
@@ -32,6 +33,11 @@ import {
 export const MARKET_STATS_PAINTER = 'marketStats'
 export const RETRY_MS = 10_000
 const READOUT_MS = 500
+/** 存着的逐笔还在往回补时，隔多久再要一次更早的（同足迹图的 FILL_POLL_MS）。 */
+const REFILL_MS = 3_000
+/** 24 小时成交流从按价位的汇总算时，多久重算一次：中间到的实时成交照加，多算进来的最多一分钟（千分之一）。 */
+const FLOW_MS = 60_000
+const DAY = 86_400_000
 /** 15 分钟的逐笔最多拉多少笔：BTC 永续每秒几十笔，15 分钟几万笔。拉满了就说明更早的没拉全，那几格不画。 */
 export const TRADES_LIMIT = 200_000
 
@@ -55,7 +61,14 @@ export type MarketStatsStatus = {
   state: 'loading' | 'ready' | 'error'
   message?: string
   readout: MarketReadout
+  /** 实时订单簿实际够到离中间价多远（0.025 是 2.5%）：交易所给的档数有限时不到 2.5%。 */
+  reach: number
+  /** 24 小时成交流要的逐笔还差着：已经补到哪一刻（毫秒）；不差是 null。 */
+  flowSince: number | null
 }
+
+/** 从这一刻起才有成交的话，第一个整格的开头。 */
+const cellAfter = (time: number) => Math.ceil(time / SPARK_MS) * SPARK_MS
 
 const EMPTY: MarketReadout = { time: null, price: null, tps: null, depth: null, flow: null }
 
@@ -77,9 +90,13 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
   let queuedBars: Bar[] | null = []
   let sampled = -Infinity
   let hover: number | null = null
+  /** 从存着的逐笔算的 24 小时成交流（K 线不带主动买量的数据源用），at 是汇总到的那一刻。 */
+  let day: { buy: number; sell: number } | null = null
+  let refill: ReturnType<typeof setTimeout> | undefined
+  let flowTimer: ReturnType<typeof setTimeout> | undefined
   let request = new AbortController()
   let retry: ReturnType<typeof setTimeout> | undefined
-  let status: MarketStatsStatus = { type: 'status', state: 'loading', readout: EMPTY }
+  let status: MarketStatsStatus = { type: 'status', state: 'loading', readout: EMPTY, reach: BAND, flowSince: null }
   const report = (patch: Partial<MarketStatsStatus>) => {
     const next = { ...status, ...patch }
     if (JSON.stringify(next) === JSON.stringify(status)) return
@@ -107,6 +124,11 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
     if (batch.length === 0) return
     addTrades(cells, batch)
     price = batch[batch.length - 1].price
+    if (day && status.state === 'ready')
+      for (const trade of batch) {
+        if (trade.side === 'buy') day.buy += trade.price * trade.amount
+        if (trade.side === 'sell') day.sell += trade.price * trade.amount
+      }
     const now = env.now()
     times = [
       ...times.filter((time) => time > now - TPS_WINDOW_MS),
@@ -129,24 +151,24 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
         flow: flow && flowKnown(flow) ? { buy: flow.buy, sell: flow.sell } : null,
       }
     }
-    // 数据源的 K 线没有主动买量就分不出买卖：成交流写「—」，不把全部算成卖（成交量统计也是这样）。
-    const day = bars.length && hasBuyVolume(bars) ? bucketsAt(bars, now, WINDOW) : null
+    // 数据源的 K 线没有主动买量就分不出买卖：有存着的逐笔就用它算的（day），没有写「—」，不把全部算成卖（成交量统计也是这样）。
+    const buckets = bars.length && hasBuyVolume(bars) ? bucketsAt(bars, now, WINDOW) : null
     return {
       time: null,
       price,
       tps: tradesPerSecond(times, now),
       depth: live(),
-      flow: day
+      flow: buckets
         ? {
-            buy: day.reduce((sum, bucket) => sum + bucket.buy, 0),
-            sell: day.reduce((sum, bucket) => sum + bucket.sell, 0),
+            buy: buckets.reduce((sum, bucket) => sum + bucket.buy, 0),
+            sell: buckets.reduce((sum, bucket) => sum + bucket.sell, 0),
           }
-        : null,
+        : day && { ...day },
     }
   }
   /** 拉完了才回报读数：拉的时候成交还攒着没进来，算出来的 TPS 是假的 0。 */
   const update = () => {
-    if (status.state === 'ready') report({ readout: readout() })
+    if (status.state === 'ready') report({ readout: readout(), reach: bandReach(book.bids, book.asks) })
   }
 
   const stopDepth = env.feed.subscribeDepth!({ symbol: env.symbol }, (change) => book.apply(change))
@@ -162,15 +184,29 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
   function load() {
     request.abort()
     clearTimeout(retry)
+    clearTimeout(refill)
+    clearTimeout(flowTimer)
     const controller = (request = new AbortController())
     const { signal } = controller
     const now = env.now()
     const { first, last } = sparkRange(now)
     if (queuedTrades) queuedTrades = queuedTrades.filter((trade) => trade.time >= first)
     report({ state: 'loading', message: undefined })
+    // 存着的逐笔还没补满这 15 分钟：先要有的那一段，更早的补上了再要（不逼着数据源当场去取）。
+    const covered = async () => {
+      const found = await env.feed.getTradeCoverage!({ symbol: env.symbol, start: first, end: now, signal })
+      return found && found.from <= now && found.from > first ? found : null
+    }
+    const recent = async () => {
+      const partial = env.feed.getTradeCoverage ? await covered() : null
+      const start = partial ? cellAfter(partial.from) : first
+      const trades = await env.feed.getTrades!({ symbol: env.symbol, start, end: now, limit: TRADES_LIMIT, signal })
+      return { trades, start, filling: partial?.rest === 'filling' }
+    }
     Promise.all([
-      env.feed.getTrades!({ symbol: env.symbol, start: first, end: now, limit: TRADES_LIMIT, signal }),
-      env.feed.getDepthHistory!({
+      recent(),
+      // 数据源没有历史订单簿：深度的小折线从打开这个面板起，由实时订单簿一格一格攒。
+      env.feed.getDepthHistory?.({
         symbol: env.symbol,
         start: first + SPARK_MS,
         end: last + SPARK_MS,
@@ -178,10 +214,10 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
         group: view.group,
         depth: view.depth,
         signal,
-      }),
+      }) ?? null,
       env.feed.getBars({ symbol: env.symbol, interval: INTERVAL, limit: WINDOW, signal }),
     ])
-      .then(([history, books, recent]) => {
+      .then(([{ trades: history, start, filling }, books, recentBars]) => {
         if (signal.aborted) return
         cells.clear()
         times = []
@@ -189,22 +225,24 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
         lastIds = new Set()
         // 拉满了：数据源给的是最近的 limit 笔，最早那一笔所在的格不全，它和更早的格不画。
         // （数据源自己在服务端少给、又不说的，这里看不出来。）
-        known = history.length >= TRADES_LIMIT ? Math.floor(history[0].time / SPARK_MS) * SPARK_MS + SPARK_MS : first
+        known = history.length >= TRADES_LIMIT ? Math.floor(history[0].time / SPARK_MS) * SPARK_MS + SPARK_MS : start
         takeTrades(history)
         takeTrades(queuedTrades ?? [])
         queuedTrades = null
         // 历史要的那一段用历史的；拉的时候跨过格界、从实时盘口采到的留着。
-        for (const time of samples.keys()) if (time <= last + SPARK_MS) samples.delete(time)
-        for (const snapshot of books) {
+        if (books) for (const time of samples.keys()) if (time <= last + SPARK_MS) samples.delete(time)
+        for (const snapshot of books ?? []) {
           const sides = bandSides(snapshot.bids, snapshot.asks)
           if (sides) samples.set(snapshot.time, sides)
         }
-        sampled = Math.max(sampled, last + SPARK_MS)
-        bars = recent.slice(-WINDOW)
+        if (books) sampled = Math.max(sampled, last + SPARK_MS)
+        bars = recentBars.slice(-WINDOW)
         for (const bar of queuedBars ?? []) bars = mergeBar(bars, bar, WINDOW)
         queuedBars = null
         report({ state: 'ready', readout: readout() })
         env.invalidate()
+        if (filling) refill = setTimeout(() => void fillOlder(signal), REFILL_MS)
+        if (!hasBuyVolume(bars)) void loadDay(signal)
       })
       .catch((error: unknown) => {
         if (signal.aborted) return
@@ -213,6 +251,60 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
         report({ state: 'error', message: error instanceof Error ? error.message : String(error) })
         retry = setTimeout(load, RETRY_MS)
       })
+  }
+
+  /** 15 分钟里更早的那几格：存着的逐笔补上多少就补画多少。 */
+  async function fillOlder(signal: AbortSignal) {
+    try {
+      const { first } = sparkRange(env.now())
+      if (known <= first) return
+      const range = { symbol: env.symbol, start: first, end: known - 1, signal }
+      const found = await env.feed.getTradeCoverage!(range)
+      if (signal.aborted || !found) return
+      const start = found.from <= first ? first : cellAfter(found.from)
+      if (start < known) {
+        const trades = await env.feed.getTrades!({ ...range, start, limit: TRADES_LIMIT })
+        if (signal.aborted) return
+        // 这几格里可能有实时晚到的几笔，存着的是全的，以它为准。
+        for (const time of cells.keys()) if (time >= start && time < known) cells.delete(time)
+        addTrades(cells, trades)
+        known = start
+        env.invalidate()
+      }
+      if (found.rest !== 'filling') return
+    } catch {
+      if (signal.aborted) return
+    }
+    refill = setTimeout(() => void fillOlder(signal), REFILL_MS)
+  }
+
+  /** 24 小时成交流：逐笔盖满 24 小时才算，差着就说补到了哪儿（不拿一段冒充一天）。 */
+  async function loadDay(signal: AbortSignal) {
+    const { getTradeCoverage, getVolumeAtPrice } = env.feed
+    if (!getTradeCoverage || !getVolumeAtPrice) return
+    const now = env.now()
+    const range = { symbol: env.symbol, start: now - DAY, end: now, signal }
+    try {
+      const found = await getTradeCoverage(range)
+      if (signal.aborted || !found) return
+      if (found.rest === 'complete' && found.gaps.length === 0) {
+        const rows = await getVolumeAtPrice(range)
+        if (signal.aborted) return
+        day = { buy: 0, sell: 0 }
+        for (const row of rows) {
+          day.buy += row.price * row.buyVolume
+          day.sell += row.price * row.sellVolume
+        }
+        report({ flowSince: null })
+      } else {
+        day = null
+        report({ flowSince: Math.min(found.from, now) })
+      }
+      update()
+    } catch {
+      if (signal.aborted) return
+    }
+    flowTimer = setTimeout(() => void loadDay(signal), FLOW_MS)
   }
   load()
 
@@ -277,6 +369,8 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
       stopBars()
       clearInterval(timer)
       clearTimeout(retry)
+      clearTimeout(refill)
+      clearTimeout(flowTimer)
     },
   }
 }

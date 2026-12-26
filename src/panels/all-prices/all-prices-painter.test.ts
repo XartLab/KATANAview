@@ -286,3 +286,76 @@ describe('All Prices 的画家（Worker 里那一半）', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 })
+
+describe('数据源存着的逐笔还在往回补（#1786）', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it.each([true, false])(
+    '先出已有的并说从哪一刻起；过半分钟再要一次换上，期间的实时成交不丢不重；补全了不再要（补不回来的缺口 %s）',
+    async (lost) => {
+      const { canvas } = fakeCanvas()
+      const start = at('2026-10-08T00:00:00Z')
+      const since = at('2026-10-08T02:00:00Z')
+      let push: (batch: Trade[]) => void = () => {}
+      let calls = 0
+      const reports: AllPricesStatus[] = []
+      const volume = (volume: number): PriceVolume => ({
+        price: 100,
+        volume,
+        trades: 1,
+        buyVolume: volume,
+        sellVolume: 0,
+      })
+      const env = {
+        canvas,
+        feed: {
+          subscribeTrades: (_request: unknown, onTrades: typeof push) => ((push = onTrades), () => {}),
+          getTradeCoverage: async () =>
+            calls <= 1
+              ? { from: since, rest: 'filling', gaps: [{ from: 1, to: 2, lost }] }
+              : { from: start, rest: 'complete', gaps: [] },
+          getVolumeAtPrice: async () => {
+            calls += 1
+            return [volume(calls * 10)]
+          },
+        },
+        now: () => Date.now(),
+        symbol: 'X',
+        invalidate: () => {},
+        report: (status: unknown) => reports.push(status as AllPricesStatus),
+        gpu: { draw: () => false, error: () => null },
+      } as unknown as PainterEnv
+      const view = {
+        period: 'today',
+        custom: { start: '', end: '' },
+        tick: 1,
+        step: 1,
+        sort: { key: 'price', descending: true },
+        csvColumns: [['volume', 'v']],
+        columns: [],
+        decimals: 0,
+        rowHeight: 20,
+      }
+      const painter = createAllPricesPainter(env, view, { width: 100, height: 100, ratio: 1 })
+      await vi.advanceTimersByTimeAsync(10)
+      // 第一次问覆盖在要汇总之前（calls 还是 0）。缺口正在补时，缺口前面的已经算进来了，不说「只有从那一刻起的」。
+      expect(reports.at(-1)).toMatchObject({ state: 'ready', since: lost ? since : null, filling: true, gaps: 1 })
+      push([trade('n', NOW + 20, 100, 1, 'buy')])
+      await vi.advanceTimersByTimeAsync(30_000)
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(reports.at(-1)).toMatchObject({ state: 'ready', since: null, filling: false, gaps: 0 })
+      const settled = calls
+      await vi.advanceTimersByTimeAsync(120_000)
+      expect(calls).toBe(settled)
+      painter.input!({ type: 'command', name: ALL_PRICES_EXPORT })
+      expect((reports.at(-1) as unknown as AllPricesExport).text).toContain(String(settled * 10))
+      painter.dispose()
+    },
+  )
+})

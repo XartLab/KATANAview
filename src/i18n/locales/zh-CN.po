@@ -623,6 +623,11 @@ msgstr "{0} 账户"
 msgid "{0} 账户的记录由适配器写，不从文件导入"
 msgstr "{0} 账户的记录由适配器写，不从文件导入"
 
+#. placeholder {0}: formatMonthDayMinute(item.reached, zone)
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "{0} 起都有"
+msgstr "{0} 起都有"
+
 #. placeholder {0}: clockOfPull(at)
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "{0} 还没有封住的票"
@@ -5006,6 +5011,11 @@ msgstr "一次最多导出 {MAX_SOURCES} 份"
 msgid "一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。"
 msgstr "一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "一直录选中永续的逐笔成交：录哪些、留几天、最多占多少、补到了哪儿"
+msgstr "一直录选中永续的逐笔成交：录哪些、留几天、最多占多少、补到了哪儿"
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "一直留着，点 × 或「全部关掉」才收"
 msgstr "一直留着，点 × 或「全部关掉」才收"
@@ -5395,6 +5405,11 @@ msgstr "下载并启动 KATANA 本机服务后，这里会自动连上。没有�
 #: src/shell/menus/quick-search-model.ts
 msgid "下边"
 msgstr "下边"
+
+#. placeholder {0}: nameOf(item.symbol)
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "不再录 {0}（存过的留到过期）"
+msgstr "不再录 {0}（存过的留到过期）"
 
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "不再询问"
@@ -7986,6 +8001,11 @@ msgstr "最高连板"
 msgid "最高连板高于今天的 {0} 板"
 msgstr "最高连板高于今天的 {0} 板"
 
+#. placeholder {0}: status.error
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "写不进磁盘：{0}"
+msgstr "写不进磁盘：{0}"
+
 #: src/analysis/cycle-tools.ts
 msgid "冰点"
 msgstr "冰点"
@@ -8094,6 +8114,11 @@ msgstr "出错"
 #: src/workspace/pane/PanelBoundary.tsx
 msgid "出错"
 msgstr "出错"
+
+#. placeholder {0}: item.error
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "出错，会自动重试：{0}"
+msgstr "出错，会自动重试：{0}"
 
 #. placeholder {0}: source.failure.text
 #: src/connections/connect/connection-view.ts
@@ -8628,6 +8653,10 @@ msgstr "剩"
 msgid "剩几成 = 此刻封单额 ÷ 今天到此刻最多的时候。真封：对面在板价上清空、本方板价上有封单；否则是假封。封单额 = 封单量 × 板价。"
 msgstr "剩几成 = 此刻封单额 ÷ 今天到此刻最多的时候。真封：对面在板价上清空、本方板价上有封单；否则是假封。封单额 = 封单量 × 板价。"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "加一个要录的永续"
+msgstr "加一个要录的永续"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "加仓"
 msgstr "加仓"
@@ -8656,6 +8685,10 @@ msgstr "加入自选「{0}」"
 #: src/shell/workspace/MyStuff.tsx
 msgid "加到当前的图上"
 msgstr "加到当前的图上"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "加品种…"
+msgstr "加品种…"
 
 #: src/agent/ops.ts
 msgid "加品种规格 {ref}"
@@ -9392,6 +9425,10 @@ msgstr "另 {hiddenCount} 条没标名"
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.busy"
 msgstr "另一个服务进程占着这个数据目录，这个进程不启用交易模块"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "另一个本机服务正在录，到它那边改。"
+msgstr "另一个本机服务正在录，到它那边改。"
 
 #. placeholder {0}: stat.members.length - MEMBER_ROWS
 #: src/analysis/adapters/BoardStrengthView.tsx
@@ -10495,8 +10532,8 @@ msgid "图表 · 新建默认"
 msgstr "图表 · 新建默认"
 
 #: src/shell/settings/ReplaySettingsPage.tsx
-msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
-msgstr "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
+msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；K 线不会自动删除，逐笔按下面的天数与上限删旧的"
+msgstr "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；K 线不会自动删除，逐笔按下面的天数与上限删旧的"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
@@ -11092,6 +11129,10 @@ msgstr "大面"
 #: src/analysis/history-tools.ts
 msgid "大面、大肉：日内回撤或反弹达到一个涨跌停幅度的家数；压力高度：大面或跌停的票里昨日最高连板。缺档的日子断开。"
 msgstr "大面、大肉：日内回撤或反弹达到一个涨跌停幅度的家数；压力高度：大面或跌停的票里昨日最高连板。缺档的日子断开。"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "天"
+msgstr "天"
 
 #: src/analysis/cycle-tools.ts
 msgid "天数"
@@ -12362,6 +12403,10 @@ msgstr "已生成 {name}，{total, plural, other {# 项}}"
 msgid "已用 {used}"
 msgstr "已用 {used}"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "已用 {used}，上限 {cap}；到了上限先删最旧的一天"
+msgstr "已用 {used}，上限 {cap}；到了上限先删最旧的一天"
+
 #: src/workspace/proposals.ts
 msgid "已经接受了，正在执行"
 msgstr "已经接受了，正在执行"
@@ -12434,6 +12479,11 @@ msgstr "已经过了到期时间，先改一个新的到期时间"
 #: packages/alerts/src/book.ts
 msgid "alerts.action.expiredEdit"
 msgstr "已经过了到期时间，改一个新的到期时间或者不设"
+
+#. placeholder {0}: spanText(Date.now() - item.reached)
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "已补到 {0}前，还在往回补"
+msgstr "已补到 {0}前，还在往回补"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "已装的扩展"
@@ -14624,6 +14674,10 @@ msgstr "提问场景只有这一轮，开新对话再试别的。"
 msgid "搜 id、源文、译文"
 msgstr "搜 id、源文、译文"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "搜代码"
+msgstr "搜代码"
+
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "搜代码、简称、标题"
 msgstr "搜代码、简称、标题"
@@ -15985,6 +16039,10 @@ msgstr "更新要有 id 与 patch"
 msgid "更新说明"
 msgstr "更新说明"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "更早的整天删掉；调长了会在后台往回补"
+msgstr "更早的整天删掉；调长了会在后台往回补"
+
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "更正"
 msgstr "更正"
@@ -16435,6 +16493,10 @@ msgstr "本机服务已断开"
 msgid "本机服务已退出"
 msgstr "本机服务已退出"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "本机服务开着就一直录选中的 OKX 永续的公开逐笔，断线、重启后自动补缺口；足迹图、CVD、成交量分布、All Prices、市场统计打开就有历史"
+msgstr "本机服务开着就一直录选中的 OKX 永续的公开逐笔，断线、重启后自动补缺口；足迹图、CVD、成交量分布、All Prices、市场统计打开就有历史"
+
 #: src/connections/service/local-service.ts
 #: src/connections/service/service-link.ts
 msgid "本机服务拒绝了这个页面的来源或地址"
@@ -16474,6 +16536,10 @@ msgstr "本机服务没有打招呼"
 #: src/workspace/store.ts
 msgid "本机服务没有接受这次修改"
 msgstr "本机服务没有接受这次修改"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "本机服务没有数据目录，不录逐笔。"
+msgstr "本机服务没有数据目录，不录逐笔。"
 
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
@@ -16542,6 +16608,7 @@ msgid "本机服务没连上：交易锁在服务里，连上才能操作"
 msgstr "本机服务没连上：交易锁在服务里，连上才能操作"
 
 #: src/shell/settings/RefreshSettingsPage.tsx
+#: src/shell/settings/TradeArchiveSettings.tsx
 msgid "本机服务没连上：连上以后才能看和改。"
 msgstr "本机服务没连上：连上以后才能看和改。"
 
@@ -17699,6 +17766,7 @@ msgstr "正在装进来并读清单…"
 #: src/shell/settings/NetworkSettingsPage.tsx
 #: src/shell/settings/RefreshSettingsPage.tsx
 #: src/shell/settings/ReplaySettingsPage.tsx
+#: src/shell/settings/TradeArchiveSettings.tsx
 msgid "正在读…"
 msgstr "正在读…"
 
@@ -18612,6 +18680,10 @@ msgstr "没有这个标签；先 tag.create"
 #: src/shell/workspace/my-stuff.ts
 msgid "没有这个模板"
 msgstr "没有这个模板"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "没有这个永续"
+msgstr "没有这个永续"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -19862,6 +19934,10 @@ msgstr "现在是集合竞价不能撤单的时段（开盘 09:20–09:30、收�
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "现在没人领"
 msgstr "现在没人领"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "现在没在收，等连上"
+msgstr "现在没在收，等连上"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "现在没有联网，联网以后再检查。"
@@ -21210,6 +21286,10 @@ msgstr "缺 {days} 日"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.missingKind"
 msgstr "缺 {kind}"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "缺 {lost} 段补不回来"
+msgstr "缺 {lost} 段补不回来"
 
 #: src/shell/workspace/SavedViewOption.tsx
 msgid "缺 {name} 连接"
@@ -23789,6 +23869,10 @@ msgstr "还没有扩展带配色；在「设置 › 扩展」里装带配色的�
 msgid "还没有按配置接的数据源：在上面「添加 › 自定义 API…」加，或导入别人分享的配置包。"
 msgstr "还没有按配置接的数据源：在上面「添加 › 自定义 API…」加，或导入别人分享的配置包。"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "还没有收到成交"
+msgstr "还没有收到成交"
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "还没有收藏的品种"
 msgstr "还没有收藏的品种"
@@ -25196,6 +25280,19 @@ msgstr "逐日走势"
 msgid "逐日驱动量"
 msgstr "逐日驱动量"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "逐笔最多占多少"
+msgstr "逐笔最多占多少"
+
+#: src/shell/settings/settings-pages.ts
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "逐笔成交存档"
+msgstr "逐笔成交存档"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "逐笔留几天"
+msgstr "逐笔留几天"
+
 #: src/analysis/cycle-tools.ts
 msgid "逗号分开，如 融资融券"
 msgstr "逗号分开，如 融资融券"
@@ -26166,6 +26263,10 @@ msgstr "默认：安装包自带的引擎"
 #: src/connections/connect/connection.ts
 msgid "默认：装了 uv 用 uv run python，否则 python"
 msgstr "默认：装了 uv 用 uv run python，否则 python"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "默认三个品种 30 天约 1 GB"
+msgstr "默认三个品种 30 天约 1 GB"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "默认四条"

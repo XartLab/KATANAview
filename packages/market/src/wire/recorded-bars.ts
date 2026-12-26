@@ -3,7 +3,6 @@ import type { Bar, RecordedBars } from './datafeed.ts'
 
 // 从存着的逐笔建好的足迹柱在线上的紧凑编码（tradeBars.get，#1786）。纯函数，不碰 Node 与 DOM（依赖规则 market-wire-pure）。
 
-
 /**
  * 一根柱在线上的样子：价格写成第几个最小价位的整数，价位明细按列，价位写成跟上一行的差，量写成乘过 10^digits 的整数。
  * BTC 永续一天的 5 分钟足迹有几十万行价位，一行一个对象会有几十兆。
@@ -120,4 +119,3 @@ export function decodeRecordedBars(head: RecordedBarsHead, bars: readonly WireBa
     }),
   }
 }
-

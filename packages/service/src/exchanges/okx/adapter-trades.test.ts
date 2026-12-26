@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { Trade } from '@katanaview/market/wire/datafeed'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { createServiceHistoryCache } from '../../warehouse/service-cache.ts'
+import { createOkxAdapter } from './adapter.ts'
+import type { OkxRest } from './rest.ts'
+import type { OkxStream } from './stream.ts'
+import type { OkxLinkState, OkxPush, OkxTrade } from './types.ts'
+
+// 存着逐笔的 OKX 适配器（#1786），与逐笔历史、断线补齐里两处会悄悄少成交的地方。交易所是内存里的假实现，成交号从 1 起连着。
+
+const BTC = 'BTCUSDT-PERP.OKX'
+const NOW = Date.UTC(2026, 11, 20, 12)
+const STEP = 1000
+
+const cleanups: (() => unknown)[] = []
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup()
+})
+
+async function setup(count: number, options: { archive?: boolean } = {}) {
+  /** 第 id 笔在 NOW 之前 (count − id) 秒；count 之后的是后来的。 */
+  const raw = (id: number): OkxTrade => ({
+    instId: 'BTC-USDT-SWAP',
+    tradeId: String(id),
+    px: String(60000 + (id % 7)),
+    sz: '100',
+    side: id % 2 ? 'buy' : 'sell',
+    ts: String(NOW - (count - id) * STEP),
+  })
+  const state = { last: count, pages: 0, gate: Promise.resolve() }
+  const newest = (before: number, limit: number) => {
+    const out: OkxTrade[] = []
+    for (let id = Math.min(before - 1, state.last); id >= 1 && out.length < limit; id--) out.push(raw(id))
+    return out
+  }
+  const swap = {
+    instType: 'SWAP',
+    instId: 'BTC-USDT-SWAP',
+    baseCcy: '',
+    quoteCcy: '',
+    uly: 'BTC-USDT',
+    settleCcy: 'USDT',
+    ctVal: '0.01',
+    ctValCcy: 'BTC',
+    ctMult: '1',
+    tickSz: '0.1',
+    lotSz: '0.01',
+    minSz: '0.01',
+    state: 'live',
+    listTime: '0',
+  }
+  const rest = {
+    instruments: async (type: string) => (type === 'SWAP' ? [swap] : []),
+    trades: async ({ limit }: { limit: number }) => newest(Infinity, limit),
+    historyTrades: async ({ by, after, limit }: { by: string; after: string; limit: number }) => {
+      await state.gate
+      state.pages += 1
+      const before = by === 'id' ? Number(after) : count - Math.ceil((NOW - Number(after) + 1) / STEP) + 1
+      return newest(before, limit)
+    },
+  } as unknown as OkxRest
+  const handlers = new Set<(push: OkxPush) => void>()
+  const links = new Set<(state: OkxLinkState) => void>()
+  const stream = {
+    subscribe: (_topic: unknown, on: (push: OkxPush) => void) => (handlers.add(on), () => handlers.delete(on)),
+    subscribers: () => handlers.size,
+    resubscribe() {},
+    onLink: (listener: (state: OkxLinkState) => void) => (links.add(listener), () => links.delete(listener)),
+    close() {},
+  } as unknown as OkxStream
+  const dir = await mkdtemp(join(tmpdir(), 'kv-okx-trades-'))
+  cleanups.push(() => rm(dir, { recursive: true, force: true, maxRetries: 5 }))
+  const history = createServiceHistoryCache(options.archive ? dir : undefined, undefined, {
+    backfill: false,
+    now: () => NOW,
+  })
+  cleanups.push(() => history.close())
+  if (options.archive) await history.trades!.set({ instruments: [BTC], days: 1 })
+  const adapter = createOkxAdapter({
+    rest,
+    stream,
+    log: () => {},
+    ...(history.trades ? { trades: history.trades } : {}),
+  })
+  cleanups.push(() => adapter.close())
+  const feed = adapter.open({ now: () => NOW, every: () => () => {} }).feed!
+  return {
+    adapter,
+    feed,
+    state,
+    raw,
+    subscribed: () => vi.waitFor(() => expect(handlers.size).toBeGreaterThan(0)),
+    push: (...ids: number[]) => {
+      for (const on of handlers) on({ kind: 'data', data: ids.map(raw) } as OkxPush)
+    },
+    link: (next: OkxLinkState) => {
+      for (const listener of links) listener(next)
+    },
+  }
+}
+
+const signal = new AbortController().signal
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
+const ids = (trades: readonly Trade[]) => trades.map((trade) => Number(trade.id))
+
+describe('现取的逐笔不悄悄少', () => {
+  it('说了从哪一刻起就翻到那一刻，不在 5000 笔停', async () => {
+    const { feed } = await setup(7000)
+    const start = NOW - 6500 * STEP
+    expect(ids(await feed.getTrades!({ symbol: BTC, start, end: NOW, limit: 50_000, signal }))).toEqual(
+      range(500, 7000),
+    )
+  })
+
+  it('断线重连：补回来之前先到了实时成交，断掉的那一段照样补上、按次序发', async () => {
+    const { feed, state, link, push, subscribed } = await setup(100)
+    const got: Trade[] = []
+    link('up')
+    const stop = feed.subscribeTrades!({ symbol: BTC }, (batch) => got.push(...batch))
+    await subscribed()
+    push(100)
+    link('down')
+    state.last = 340
+    let open = () => {}
+    state.gate = new Promise((resolve) => (open = resolve))
+    link('up')
+    push(341, 342)
+    expect(ids(got)).toEqual([100])
+    open()
+    await vi.waitFor(() => expect(ids(got)).toEqual(range(100, 342)))
+    stop()
+  })
+})
+
+describe('存着逐笔', () => {
+  async function filled() {
+    const rig = await setup(1500, { archive: true })
+    await rig.subscribed()
+    rig.link('up')
+    rig.push(1501)
+    await vi.waitFor(
+      async () =>
+        expect(await rig.feed.getTradeCoverage!({ symbol: BTC, start: NOW - 1000 * STEP, end: NOW, signal })).toEqual({
+          from: NOW - 1000 * STEP,
+          rest: 'complete',
+          gaps: [],
+        }),
+      { timeout: 5000 },
+    )
+    return rig
+  }
+
+  it('能力声明：逐笔带存档，按价位的成交能给', async () => {
+    const { adapter } = await setup(10, { archive: true })
+    expect(adapter.info().capabilities.trades).toEqual({ ok: true, archive: true })
+    expect(adapter.info().capabilities.volumeAtPrice).toEqual({ ok: true })
+    const { adapter: without } = await setup(10)
+    expect(without.info().capabilities.trades).toEqual({ ok: true })
+    expect(without.info().capabilities.volumeAtPrice?.ok).toBe(false)
+  })
+
+  it('历史逐笔、足迹柱、按价位的成交都从存档出，不再向交易所要', async () => {
+    const { feed, state } = await filled()
+    const before = state.pages
+    const start = NOW - 900 * STEP
+    const trades = await feed.getTrades!({ symbol: BTC, start, end: NOW, limit: 50_000, signal })
+    expect(ids(trades)).toEqual(range(600, 1500))
+    const found = (await feed.getTradeBars!({ symbol: BTC, ms: 300_000, tickSize: 0.1, start, signal }))!
+    expect(found.rest).toBe('complete')
+    const total = found.bars.reduce((sum, bar) => sum + bar.volume, 0)
+    expect(total).toBeCloseTo(901, 6)
+    const rows = await feed.getVolumeAtPrice!({ symbol: BTC, start, end: NOW, group: 1, signal })
+    expect(rows.map((row) => row.price)).toEqual(range(60000, 60006))
+    expect(rows.reduce((sum, row) => sum + row.volume, 0)).toBeCloseTo(901, 6)
+    expect(rows.reduce((sum, row) => sum + row.trades, 0)).toBe(901)
+    expect(state.pages).toBe(before)
+  })
+
+  it('没有在存的品种：覆盖与足迹柱回 null，按价位的成交说明怎么加', async () => {
+    const { feed } = await setup(10, { archive: true })
+    const other = 'DOGEUSDT-PERP.OKX'
+    expect(await feed.getTradeCoverage!({ symbol: other, start: 0, end: NOW, signal })).toBeNull()
+    expect(await feed.getTradeBars!({ symbol: other, ms: 60_000, tickSize: 1, start: 0, signal })).toBeNull()
+    await expect(feed.getVolumeAtPrice!({ symbol: other, start: 0, end: NOW, signal })).rejects.toThrow(other)
+  })
+
+  it('回放只看得到回放那一刻以前的', async () => {
+    const { adapter } = await filled()
+    const at = NOW - 600 * STEP
+    const replay = adapter.replay!({ now: () => at, every: () => () => {} }).feed!
+    const rows = await replay.getVolumeAtPrice!({ symbol: BTC, start: NOW - 900 * STEP, end: NOW, signal })
+    expect(rows.reduce((sum, row) => sum + row.trades, 0)).toBe(301)
+  })
+})

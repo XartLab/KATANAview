@@ -4,14 +4,15 @@ import type { Bar, BarProgress, FeedStatus, UpdateKind } from '@katanaview/chart
 import { formatQuantity } from '@katana-ui/react/quant/format'
 import type { FlowClient } from '../../kit/paint/flow-client'
 import type { FlowOpen } from '../../kit/paint/flow-protocol'
+import type { SeriesCoverage } from '../../kit/order/trade-series'
 import { translateText } from '../../../i18n/translate-message'
 
 // 非时间柱接到图上（#102）：在订单流 Worker 里开一条柱序列，今天的柱建好了整份放上去，实时成交改了哪几根就更新哪几根，
 // 更早的一天建好了接在左边。跟 attachDatafeed 报同样的状态，外加今天建到几成（building）。
 // 现价标签下面写这一根还差多少收柱（#110，照 ATAS 的 Bar Timer：时间柱写倒计时的那一行），断开时擦掉。
 
-/** 图表面板看的状态：数据源的状态，加上今天的柱建到了几成（0–1；不在建时没有），以及更早的柱为什么没补上。 */
-export type ChartStatus = FeedStatus & { building?: number; history?: string }
+/** 图表面板看的状态：数据源的状态，加上今天的柱建到了几成（0–1；不在建时没有），更早的柱为什么没补上，数据源存着的逐笔补到了哪儿（recorded）。 */
+export type ChartStatus = FeedStatus & { building?: number; history?: string; recorded?: SeriesCoverage }
 
 /** 接柱的图：柱放进主序列，还差多少收柱写进现价标签的第二行。 */
 type TradeChart = {
@@ -66,7 +67,8 @@ export function attachTradeBars(
     switch (event.type) {
       case 'building':
         if (event.day === 0) report({ building: event.done })
-        else report({ loadingHistory: true })
+        // 存着的逐笔还在后台补（recorded）时写的是补到哪儿了，不再叠一句「正在补」。
+        else report({ loadingHistory: status.recorded?.filling !== true })
         break
       case 'bars':
         series.setData(event.bars)
@@ -86,6 +88,9 @@ export function attachTradeBars(
       case 'older':
         series.prependData(event.bars)
         if (status.state === 'empty') report({ state: 'ready' })
+        break
+      case 'coverage':
+        report({ recorded: event.coverage, ...(event.coverage.filling ? { loadingHistory: false } : {}) })
         break
       case 'done':
         report({
