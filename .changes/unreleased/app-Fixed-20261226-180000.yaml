@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 'A-share paper orders no longer fill on quotes from an earlier day, quotes of suspended stocks, or quotes stamped before the order was placed. Matching now uses the exchange time of each quote'
+time: 2026-12-26T18:00:00.0000000+08:00

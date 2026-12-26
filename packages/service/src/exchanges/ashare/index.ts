@@ -801,6 +801,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     id: ASHARE_SOURCE_ID,
     name: info.name,
     provides: ['directory', 'bars.daily', 'bars.minute', 'quotes', 'adjustFactors', 'depth5'],
+    exchangeTimed: true,
     // 「重新检测」（#2784）显示的限频：由上面各请求口的最小间隔推出（rpmOfGap）。K 线沪深先走腾讯（失败才用东方财富补，bars.ts），
     // 行情一次最多 QUOTE_BATCH 只（tencent.ts），复权因子走新浪，品种目录走通达信盘后包。
     limits: {
@@ -845,6 +846,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         return directory
       },
       subscribeQuotes: quotes.subscribe,
+      orderQuotes: quotes.subscribeTicks,
       factors: async (symbol) =>
         (await factors.query({ symbol })).rows.map((row) => ({ time: Number(row.date), factor: Number(row.factor) })),
     }),

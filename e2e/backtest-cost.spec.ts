@@ -18,7 +18,6 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '量化研究' }).click()
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
-  await report.getByRole('button', { name: '连接 OKX 行情' }).click()
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
 
   const lever = report.getByRole('region', { name: '成本拨杆' })

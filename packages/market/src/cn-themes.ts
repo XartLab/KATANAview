@@ -47,6 +47,19 @@ export const bareTheme = (name: string): string => name.trim().replace(/[ⅠⅡ�
 /** 两个名字是不是同一个题材或板块：同一个网站里名字写法一致，只多一个级别记号。题材条与成分表（cn.themeMembers）都照它认。 */
 export const sameTheme = (a: string, b: string): boolean => bareTheme(a) !== '' && bareTheme(a) === bareTheme(b)
 
+/** 每只票带的题材：那天涨停的只看那天的原因，那天没涨停的看前一个交易日的。 */
+export function themesBySymbol(
+  today: readonly DatasetRow[],
+  previous: readonly DatasetRow[],
+): ReadonlyMap<string, readonly string[]> {
+  const out = new Map<string, readonly string[]>()
+  for (const row of [...previous, ...today]) {
+    const symbol = textOf(row.symbol)
+    if (symbol) out.set(symbol, themesOfReasons(row.reasons))
+  }
+  return out
+}
+
 /** 按码点比，不用 localeCompare：顺序不随运行环境的区域设置变。 */
 const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 

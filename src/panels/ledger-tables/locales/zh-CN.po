@@ -1645,6 +1645,10 @@ msgid "撤掉这张委托"
 msgstr "撤掉这张委托"
 
 #: src/panels/ledger-tables/orders-columns.tsx
+msgid "撮合行情断了，恢复后再撮合"
+msgstr "撮合行情断了，恢复后再撮合"
+
+#: src/panels/ledger-tables/orders-columns.tsx
 msgid "操作"
 msgstr "操作"
 
@@ -2313,6 +2317,10 @@ msgstr "自动识别"
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "自动识别（{0}）"
 msgstr "自动识别（{0}）"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "行情断了"
+msgstr "行情断了"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "补录"
