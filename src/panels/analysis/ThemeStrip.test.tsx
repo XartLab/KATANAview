@@ -18,8 +18,15 @@ const ready = (rows: Extract<BoardTable, { status: 'ready' }>['rows']): BoardTab
   asOf: 0,
 })
 const none: BoardTable = { status: 'failed', reason: '没有', absent: true }
-function themesOf(name: string, today: BoardTable, previous: BoardTable = ready([]), tencent = none): BoardThemes {
-  const tables = { today, previous, pools: [ready([{ symbol: 'C', changePercent: -4 }])] }
+function themesOf(
+  name: string,
+  today: BoardTable,
+  previous: BoardTable = ready([]),
+  tencent = none,
+  more: Partial<BoardThemes['tables']> = {},
+): BoardThemes {
+  const pools = [ready([{ symbol: 'C', changePercent: -4 }])]
+  const tables = { today, previous, pools, boards: [], ...more }
   const focus = resolveTheme(name, tables, tencent, none)
   return { day: '2026-12-25', tables, tencent, board: none, focus, strip: themeChips(tables) }
 }
@@ -42,7 +49,34 @@ const plain = (text: string) =>
 
 describe('题材条', () => {
   it('每个题材写名字、涨幅、涨停几只，按只数再按涨幅排；没选时右边不占地方', () => {
-    expect(plain(html(themesOf('', today)))).toBe('题材 芯片 +15.00% 2 只 算力 +20.00% 1 只 白酒 +10.00% 1 只')
+    expect(plain(html(themesOf('', today)))).toBe(
+      '题材 芯片 2 只涨停票平均 +15.00% 涨停 2 只 算力 1 只涨停票平均 +20.00% 涨停 1 只 白酒 1 只涨停票平均 +10.00% 涨停 1 只',
+    )
+  })
+
+  it('腾讯有同名板块的显示板块涨跌，不拿涨停票的平均冒充；还在取时先不给数', () => {
+    const boards = [ready([{ name: '芯片', changePercent: -2.2 }]), ready([{ name: '白酒Ⅱ', changePercent: 0.5 }])]
+    const strip = (list: BoardTable[]) => plain(html(themesOf('', today, ready([]), none, { boards: list })))
+    expect(strip(boards)).toBe('题材 芯片 −2.20% 涨停 2 只 白酒 +0.50% 涨停 1 只 算力 1 只涨停票平均 +20.00% 涨停 1 只')
+    expect(strip([boards[0], { status: 'loading' }])).toContain('算力 — 涨停 1 只')
+  })
+
+  it('哪张表缺几只、停在几点、没取到，直接写出来；都好就不占地方', () => {
+    const at = Date.parse('2026-12-25T06:30:00Z')
+    const pools: BoardTable[] = [
+      { ...(ready([]) as Extract<BoardTable, { status: 'ready' }>), incomplete: '80 of 86 stocks, upstream repeated' },
+      { ...(ready([]) as Extract<BoardTable, { status: 'ready' }>), stopped: { at, reason: '上游 502' } },
+      { status: 'failed', reason: '超时' },
+      ready([]),
+    ]
+    const out = plain(html(themesOf('', today, ready([]), none, { pools })))
+    expect(out).toContain('数据不全：涨停池缺 6 只；炸板池停在 14:30，之后没取到：上游 502；跌停池没取到：超时')
+    expect(plain(html(themesOf('', today)))).not.toContain('数据不全')
+    const listed: BoardTable = {
+      ...(ready([{ symbol: 'B' }]) as Extract<BoardTable, { status: 'ready' }>),
+      incomplete: '1 of 4 constituents; no limit-up streaks',
+    }
+    expect(plain(html(themesOf('芯片', today, ready([]), listed)))).toContain('现在的成分 1 只（还缺 3 只没给）')
   })
 
   it('选中的按下去了，写明按什么认出几只，有取消的按钮', () => {
@@ -70,7 +104,7 @@ describe('题材条', () => {
 
   it('盘前还没有涨停：列昨天的，涨跌写「—」；取不到写原因', () => {
     const early = html(themesOf('', ready([]), ready([{ symbol: 'A', reasons: '白酒', changePercent: 10 }])))
-    expect(plain(early)).toBe('昨天的题材 白酒 — 1 只')
+    expect(plain(early)).toBe('昨天的题材 白酒 — 涨停 1 只')
     expect(plain(html(themesOf('', { status: 'failed', reason: '上游 502' })))).toBe('题材 题材没取到：上游 502')
   })
 })

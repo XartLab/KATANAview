@@ -15,6 +15,10 @@ msgstr "，成交占 {share}"
 msgid "，缺 {gaps} 分钟"
 msgstr "，缺 {gaps} 分钟"
 
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "；"
+msgstr "；"
+
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/BriefSentence.tsx
 #: src/panels/analysis/CheckForm.tsx
@@ -71,10 +75,10 @@ msgstr "{0} 取到"
 msgid "{0} 句没显示"
 msgstr "{0} 句没显示"
 
-#. placeholder {0}: chip.count
+#. placeholder {0}: chip.priced
 #: src/panels/analysis/ThemeStrip.tsx
-msgid "{0} 只"
-msgstr "{0} 只"
+msgid "{0} 只涨停票平均"
+msgstr "{0} 只涨停票平均"
 
 #. placeholder {0}: count.total
 #. placeholder {1}: count.kept
@@ -145,15 +149,20 @@ msgstr "{0} 起，最近一次 {1}，共 {2} 次"
 
 #. placeholder {0}: chip.name
 #. placeholder {1}: chip.priced
-#. placeholder {2}: move.text
 #: src/panels/analysis/ThemeStrip.tsx
-msgid "{0}：认得出的 {1} 只平均 {2}（含昨天涨停、今天没封住的）"
-msgstr "{0}：认得出的 {1} 只平均 {2}（含昨天涨停、今天没封住的）"
+msgid "{0}：没对上腾讯的板块，这是认得出的 {1} 只平均（含昨天涨停、今天没封住的）"
+msgstr "{0}：没对上腾讯的板块，这是认得出的 {1} 只平均（含昨天涨停、今天没封住的）"
 
 #. placeholder {0}: chip.name
 #: src/panels/analysis/ThemeStrip.tsx
-msgid "{0}：认得出的票今天的涨跌还没取到"
-msgstr "{0}：认得出的票今天的涨跌还没取到"
+msgid "{0}：涨跌还没取到"
+msgstr "{0}：涨跌还没取到"
+
+#. placeholder {0}: chip.name
+#. placeholder {1}: move.text
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "{0}：腾讯同名板块 {1}"
+msgstr "{0}：腾讯同名板块 {1}"
 
 #. placeholder {0}: board.name
 #. placeholder {0}: item.name
@@ -206,6 +215,11 @@ msgstr "{date} 还没有验证条件"
 msgid "{label}。{latest}"
 msgstr "{label}。{latest}"
 
+#. placeholder {0}: focus.missing
+#: src/panels/analysis/theme-text.ts
+msgid "{listed}（还缺 {0} 只没给）"
+msgstr "{listed}（还缺 {0} 只没给）"
+
 #: src/panels/analysis/StockRail.tsx
 msgid "{name} 的分时，跟{indexName}比"
 msgstr "{name} 的分时，跟{indexName}比"
@@ -219,6 +233,21 @@ msgstr "{name} 近 {0} 根日 K"
 #: src/panels/analysis/ViewTool.tsx
 msgid "{name}（默认）"
 msgstr "{name}（默认）"
+
+#. placeholder {0}: clock(stopped.at)
+#. placeholder {1}: stopped.reason
+#: src/panels/analysis/theme-text.ts
+msgid "{name}停在 {0}，之后没取到：{1}"
+msgstr "{name}停在 {0}，之后没取到：{1}"
+
+#. placeholder {0}: table.reason
+#: src/panels/analysis/theme-text.ts
+msgid "{name}没取到：{0}"
+msgstr "{name}没取到：{0}"
+
+#: src/panels/analysis/theme-text.ts
+msgid "{name}缺 {missing} 只"
+msgstr "{name}缺 {missing} 只"
 
 #: src/panels/analysis/StockRail.tsx
 msgid "{opens} 次"
@@ -614,6 +643,11 @@ msgstr "判哪天"
 msgid "刷新"
 msgstr "刷新"
 
+#: src/panels/analysis/StockRail.tsx
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "前一个交易日的涨停原因"
+msgstr "前一个交易日的涨停原因"
+
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "加页签到「{into}」"
 msgstr "加页签到「{into}」"
@@ -988,6 +1022,10 @@ msgstr "拉升"
 msgid "指数"
 msgstr "指数"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "指数分时"
+msgstr "指数分时"
+
 #. placeholder {0}: indices.reason
 #: src/panels/analysis/StockRail.tsx
 msgid "指数没取到：{0}"
@@ -1118,9 +1156,17 @@ msgstr "数据不全"
 msgid "数据不全：{0}"
 msgstr "数据不全：{0}"
 
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "数据不全：{gaps}"
+msgstr "数据不全：{gaps}"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "数据集"
 msgstr "数据集"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "新浪板块成分"
+msgstr "新浪板块成分"
 
 #: src/panels/analysis/brief-request.ts
 msgid "新闻一共有多少条没取到，可能不止上面这些。"
@@ -1166,6 +1212,10 @@ msgstr "昨天涨停，今天没封过板，没有封单、首封、开板"
 #: src/panels/analysis/ThemeStrip.tsx
 msgid "昨天的题材"
 msgstr "昨天的题材"
+
+#: src/panels/analysis/theme-text.ts
+msgid "昨日涨停池"
+msgstr "昨日涨停池"
 
 #: src/panels/analysis/spec.tsx
 msgid "显示"
@@ -1246,6 +1296,10 @@ msgstr "根数"
 #: src/panels/analysis/CheckForm.tsx
 msgid "概念"
 msgstr "概念"
+
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "概念板块行情"
+msgstr "概念板块行情"
 
 #: src/panels/analysis/theme-text.ts
 msgid "正在认「{name}」的票"
@@ -1358,7 +1412,13 @@ msgstr "沪深 300"
 msgid "涨停"
 msgstr "涨停"
 
+#. placeholder {0}: chip.count
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "涨停 {0} 只"
+msgstr "涨停 {0} 只"
+
 #: src/panels/analysis/StockRail.tsx
+#: src/panels/analysis/ThemeStrip.tsx
 msgid "涨停原因"
 msgstr "涨停原因"
 
@@ -1374,6 +1434,10 @@ msgstr "涨停原因没取到：{0}"
 #: src/panels/analysis/CheckForm.tsx
 msgid "涨停家数"
 msgstr "涨停家数"
+
+#: src/panels/analysis/theme-text.ts
+msgid "涨停池"
+msgstr "涨停池"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "涨幅排名"
@@ -1415,6 +1479,10 @@ msgstr "炸板"
 #: src/panels/analysis/StockRail.tsx
 msgid "炸板了，没有封单；炸板池不给几板"
 msgstr "炸板了，没有封单；炸板池不给几板"
+
+#: src/panels/analysis/theme-text.ts
+msgid "炸板池"
+msgstr "炸板池"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "点"
@@ -1608,6 +1676,11 @@ msgstr "股票池没取到：{0}"
 msgid "腾讯板块、涨停原因、行业、新浪板块里都没有这个名字，没有变暗"
 msgstr "腾讯板块、涨停原因、行业、新浪板块里都没有这个名字，没有变暗"
 
+#: src/panels/analysis/StockRail.tsx
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "腾讯板块成分"
+msgstr "腾讯板块成分"
+
 #: src/panels/analysis/WebPageForm.tsx
 msgid "自己填网址"
 msgstr "自己填网址"
@@ -1645,6 +1718,10 @@ msgstr "行（键）；那天只有一行时不填"
 #: src/panels/analysis/CheckForm.tsx
 msgid "行业"
 msgstr "行业"
+
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "行业板块行情"
+msgstr "行业板块行情"
 
 #: src/panels/analysis/theme-text.ts
 msgid "认不出「{name}」的票，没有变暗"
@@ -1721,6 +1798,10 @@ msgstr "跌停家数"
 #: src/panels/analysis/StockRail.tsx
 msgid "跌停封单"
 msgstr "跌停封单"
+
+#: src/panels/analysis/theme-text.ts
+msgid "跌停池"
+msgstr "跌停池"
 
 #: src/panels/analysis/StockRail.tsx
 msgid "跌停的票，数据源不给首封"

@@ -142,7 +142,27 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
     (name: string) => void latest.current.dispatch({ type: 'set', key: 'sector', value: name }),
     [],
   )
-  const openStock = useCallback((symbol: string) => setBoardUi(id, { stock: symbol }), [id])
+  /** 股票栏是从哪儿点开的：关掉以后焦点还给它。 */
+  const opener = useRef<HTMLElement | null>(null)
+  const openStock = useCallback(
+    (symbol: string) => {
+      const from = document.activeElement
+      // 栏里换另一只票时，还是还给最初那一行。
+      if (from instanceof HTMLElement && !from.closest('.kc-stock-rail')) opener.current = from
+      setBoardUi(id, { stock: symbol })
+    },
+    [id],
+  )
+  const closeStock = useCallback(() => {
+    const from = document.activeElement
+    const rail = from?.closest('.kc-stock-rail')
+    // 焦点在栏里才动它；那一行已经不在表里了，就落在看板上，Esc 照样收得到。
+    if (rail) {
+      const row = opener.current?.isConnected ? opener.current : rail.closest<HTMLElement>('.kc-board')
+      row?.focus({ preventScroll: true })
+    }
+    setBoardUi(id, { stock: null })
+  }, [id])
   const { focus } = themes
   const tileThemes = useMemo<TileThemes | undefined>(
     () => (themed ? { focus, pick: pickTheme, onStock: openStock } : undefined),
@@ -181,7 +201,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
             document.querySelector('[role="menu"]')
           )
             return
-          if (stock !== null) setBoardUi(id, { stock: null })
+          if (stock !== null) closeStock()
           else if (focus.status !== 'none') pickTheme('')
           else return
           event.preventDefault()
@@ -280,7 +300,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                 ctx.dispatch({ type: 'symbol', symbol })
               }}
               onTheme={pickTheme}
-              onClose={() => setBoardUi(id, { stock: null })}
+              onClose={closeStock}
             />
           ) : null}
         </div>

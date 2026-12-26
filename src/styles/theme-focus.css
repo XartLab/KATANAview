@@ -67,6 +67,14 @@
 .k-pill[data-selected] .kc-theme-strip-count {
   color: inherit;
 }
+/* 写哪张表缺几只、停在几点；比题材先让出地方。 */
+.kc-theme-strip-gaps {
+  flex: 0 1 auto;
+  max-width: 25%;
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+}
 .kc-theme-strip-text {
   overflow: hidden;
   text-overflow: ellipsis;

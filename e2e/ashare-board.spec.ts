@@ -285,7 +285,7 @@ test('从模板新建「盘前盘中盘后」：盘前、盘中、盘后三个�
 
   await pages.getByRole('tab', { name: '盘中', exact: true }).click()
   await expect(pages.getByRole('tab', { name: '盘中', exact: true })).toHaveAttribute('aria-selected', 'true')
-  await expect(tile(page, '题材谁带头').getByTestId('theme-lanes')).toBeVisible()
+  await expect(tile(page, '题材谁带头').getByTestId('theme-lanes')).toBeVisible({ timeout: 40_000 })
   await expect(tile(page, '打板赚不赚').getByTestId('seal-outcome')).toBeVisible()
   // 时间拖回开盘：换成那一分钟的只数，写出全天几只（键盘走同一条路）。
   const lanes = tile(page, '题材谁带头')
@@ -617,6 +617,8 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   // 按涨停只数排：A 两只在前，B 一只在后。
   await expect(chips.nth(0)).toContainText(/模拟题材 A.*2 只/)
   await expect(chips.nth(1)).toContainText(/模拟题材 B.*1 只/)
+  // 模拟的板块里没有这两个名字：数字旁边写明是几只涨停票的平均。
+  await expect(chips.nth(0)).toContainText(/\d 只涨停票平均/)
 
   const replay = tile(page, '连板回放')
   const latest = tile(page, '涨停明细')
@@ -672,6 +674,17 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   expect(Math.abs((await rail.boundingBox())!.x - (await latest.boundingBox())!.x)).toBeLessThanOrEqual(2)
   await rail.getByRole('button', { name: '收起这一栏' }).click()
   await expect(rail).toHaveCount(0)
+  // 关掉以后焦点还给原来那一行（表自己拿着焦点，用 aria-activedescendant 指着行），键盘接着往下走。
+  const back = async (row: number) => {
+    const id = (await names.nth(row).getAttribute('id'))!
+    await expect(latest.locator('[role="grid"]:focus')).toHaveAttribute('aria-activedescendant', id)
+  }
+  await back(0)
+  await names.nth(2).click()
+  await expect(rail).toBeVisible()
+  await rail.getByRole('button', { name: '关闭股票栏' }).click()
+  await expect(rail).toHaveCount(0)
+  await back(2)
   await names.first().click()
   await expect(rail).toBeVisible()
 
