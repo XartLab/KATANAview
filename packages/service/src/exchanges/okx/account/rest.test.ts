@@ -19,7 +19,7 @@ const asText = (error: unknown) =>
   JSON.stringify(error, Object.getOwnPropertyNames(error as object)) + String((error as Error).stack)
 
 describe('私有 REST', () => {
-  it('签名、口令、模拟盘请求头都对：七个读接口都读得到', async () => {
+  it('签名、口令、模拟盘请求头都对：六个读接口都读得到', async () => {
     const okx = await start()
     const rest = createOkxPrivateRest({ env: 'demo', credentials: FAKE_CREDENTIALS, baseUrl: okx.url })
     okx.account.placeOrder({ ordId: 'O1', instId: 'BTC-USDT' }, { push: false })
@@ -32,12 +32,9 @@ describe('私有 REST', () => {
     expect((await rest.pendingOrders()).map((item) => item.ordId)).toEqual(['O2'])
     expect((await rest.recentOrders('SPOT')).map((item) => item.ordId)).toEqual(['O1'])
     expect((await rest.fills({ limit: 100 })).map((item) => item.tradeId)).toEqual(['T1'])
-    // 近 3 个月的成交：产品类型必填，begin 按时刻截
-    const old = { type: 'SPOT', limit: 100 } as const
-    expect((await rest.fillsHistory({ ...old, begin: 0 })).map((item) => item.tradeId)).toEqual(['T1'])
-    expect(okx.account.counts).toMatchObject({ restOk: 7, restRejected: 0 })
+    expect(okx.account.counts).toMatchObject({ restOk: 6, restRejected: 0 })
     // 全是 GET
-    expect(okx.requests.map((item) => item.method)).toEqual(Array(7).fill('GET'))
+    expect(okx.requests.map((item) => item.method)).toEqual(Array(6).fill('GET'))
   })
 
   for (const [label, patch, code] of [

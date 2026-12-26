@@ -34,11 +34,17 @@ msgstr "{0} · 跟随交易账户"
 msgid "{0} {1} 没能记进台账：{2}"
 msgstr "{0} {1} 没能记进台账：{2}"
 
-#. placeholder {0}: formatDate(from)
-#. placeholder {1}: formatDate(to)
+#. placeholder {0}: formatMonthDayMinute(from ?? 0)
+#. placeholder {1}: formatMonthDayMinute(to ?? 0)
 #: src/panels/accounts/fill-check.ts
-msgid "{0} 到 {1} 没核，交易所只给近 3 个月的成交"
-msgstr "{0} 到 {1} 没核，交易所只给近 3 个月的成交"
+msgid "{0} 到 {1} 没核，交易所接口只给近 3 天的成交"
+msgstr "{0} 到 {1} 没核，交易所接口只给近 3 天的成交"
+
+#. placeholder {0}: formatMonthDayMinute(from)
+#. placeholder {1}: formatMonthDayMinute(to)
+#: src/panels/accounts/fill-check.ts
+msgid "{0} 到 {1} 没核，第一次连上时成交太多，没读完"
+msgstr "{0} 到 {1} 没核，第一次连上时成交太多，没读完"
 
 #. placeholder {0}: order.symbol
 #: src/panels/accounts/account-labels.ts
@@ -104,10 +110,6 @@ msgstr "UTA 仅查询持仓、跟踪和在途品种，历史委托可能不全"
 #: src/panels/accounts/AccountPanel.tsx
 msgid "UTA 股票 API 不提供独立逐笔成交"
 msgstr "UTA 股票 API 不提供独立逐笔成交"
-
-#: src/panels/accounts/fill-check.ts
-msgid "上次核全是 3 天以前，更早的成交还没读完，下次连上接着读"
-msgstr "上次核全是 3 天以前，更早的成交还没读完，下次连上接着读"
 
 #: src/panels/accounts/account-labels.ts
 msgid "买"

@@ -2,7 +2,7 @@
 import type { Ledger, ReconcileDiff, ReconcileRun } from '@katanaview/ledger'
 import { describe, expect, it } from 'vite-plus/test'
 import { checkNeedsLook, checkRows, checkVerdict } from './fill-check'
-import { formatDate } from '../../time/format'
+import { formatMonthDayMinute } from '../../time/format'
 
 const AT = Date.UTC(2026, 11, 26, 12)
 const run = (patch: Partial<ReconcileRun>): ReconcileRun =>
@@ -76,10 +76,13 @@ describe('一行结论', () => {
     }
   })
 
-  it('交易所不给的那段写明几号到几号', () => {
-    const [from, to] = [Date.UTC(2026, 5, 9, 12), Date.UTC(2026, 8, 28, 12)]
-    const text = checkVerdict(run({ status: 'incomplete', gaps: [{ kind: 'window', count: 0, from, to }] }))
-    expect(text).toBe(`没核全：${formatDate(from)} 到 ${formatDate(to)} 没核，交易所只给近 3 个月的成交`)
+  it('以后也核不了的那段写明几号到几号和原因', () => {
+    const [from, to] = [Date.UTC(2026, 11, 9, 12), Date.UTC(2026, 11, 23, 12)]
+    const span = `没核全：${formatMonthDayMinute(from)} 到 ${formatMonthDayMinute(to)} 没核，`
+    const text = (kind: 'window' | 'truncated') =>
+      checkVerdict(run({ status: 'incomplete', gaps: [{ kind, count: 0, from, to }] }))
+    expect(text('window')).toBe(`${span}交易所接口只给近 3 天的成交`)
+    expect(text('truncated')).toBe(`${span}第一次连上时成交太多，没读完`)
   })
 
   it('有差异又没核全，两件都写', () => {

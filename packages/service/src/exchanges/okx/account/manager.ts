@@ -34,7 +34,6 @@ import {
   toPosition,
 } from './mapping.ts'
 import {
-  beyondFills,
   fillsOverlap,
   identityOf,
   incrementOf,
@@ -46,7 +45,6 @@ import {
   type MetaByRef,
 } from './ledger-sink.ts'
 import {
-  FILLS_TYPES,
   OkxApiError,
   failureField,
   type OkxFailureCategory,
@@ -300,19 +298,6 @@ const SIDE_LOOKUP_TIMEOUT_MS = 5_000
 
 const FILL_PAGE = 100
 const FILL_PAGES = 5
-/** 近 3 个月的成交一次连接最多翻几页：产品类型有 6 种、各至少一页，留在每 2 秒 10 次的限频以内。 */
-const HISTORY_PAGES = 8
-type OlderCursor = { type: number; start: string | undefined; after: string | undefined }
-/**
- * 还没读完的成交；读完了是空的。只在这次连接里留着，重启就从头读。rows 从最新到最早，近 3 天的那一截中间不缺；
- * older 是近 3 个月的读到第几种产品类型、从哪个 billId 往前（start 是每种类型的起点），还没开始读是 null。
- */
-type PartialFills = {
-  rows: OkxFillRaw[]
-  older: OlderCursor | null
-  readAt: number
-}
-const NOTHING_READ: PartialFills = { rows: [], older: null, readAt: 0 }
 /** 读全量期间排着的推送最多留多少条（正常远用不到；卡住了不让它无限涨）。 */
 const BUFFER_LIMIT = 2000
 
@@ -361,6 +346,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const saved = store.load(id)
     if (saved.state === 'ok' && saved.record.uid !== undefined) uids.set(id, saved.record.uid)
   }
+  /** 翻到页数上限还没读完的成交（从最新到最早、中间不缺），一个账户一份；读完就没有了。手动断开再连也接着读，服务重启从头读。 */
+  const partials = new Map<string, { rows: OkxFillRaw[]; readAt: number }>()
   let reported: { uid: string; env: ConnectionEnv; hedge: boolean } | null = null
   const reportLink = (state: 'connected' | 'disconnected') => {
     if (ledgerSink && reported) ledgerSink.link(identityOf(reported.uid, reported.env), state, reported.hedge)
@@ -575,70 +562,40 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   // ---- 读全量（对账） ----
 
   /**
-   * 从最新往回读成交，读过 since（上次核全的那一刻）为止；没有 since 就只读近 3 天。since 比 3 天还早，接着翻近 3 个月的。
-   * 一次最多 FILL_PAGES 页（近 3 个月的另算 HISTORY_PAGES 页）。没读完的留在 partial 里：下一次先读新来的，接上以后从停下的地方
-   * 往回读，两次读到的合起来核对。
+   * 从最新往回读成交，读过 since（上次核全的那一刻）为止；没有 since 就读到交易所没有更早的（近 3 天）。
+   * 一次最多 FILL_PAGES 页。没读完的留在 partials 里：下一次先读新来的，接上以后从停下的地方往回读，两次读到的合起来核对。
    */
   async function loadFills(
     rest: OkxPrivateRest,
+    account: string,
     since: number | null,
-    partial: PartialFills,
     alive: () => boolean,
   ): Promise<FillRound> {
     const readAt = now()
-    const held = fillsOverlap(partial.readAt, readAt) ? partial.rows : []
-    let older = fillsOverlap(partial.readAt, readAt) ? partial.older : null
+    const before = partials.get(account)
+    const held = before && fillsOverlap(before.readAt, readAt) ? before.rows : []
     let rows: OkxFillRaw[] = []
     let joined = held.length === 0
     let stop: FillRound['stop'] = 'capped'
     for (let page = 0; page < FILL_PAGES && stop === 'capped'; page += 1) {
-      // 断开（会话换代）以后不再翻页：不再拿这个连接的密钥发请求。
-      if (!alive()) break
       const after = rows.at(-1)?.billId
       const batch = await rest.fills({ limit: FILL_PAGE, ...(after === undefined ? {} : { after }) })
+      // 断开（会话换代）以后不再翻页：不再拿这个连接的密钥发请求。
+      if (!alive()) throw new OkxApiError('stopped', '账户通道已断开', 'other')
       rows = rows.concat(batch)
       if (batch.length < FILL_PAGE) stop = 'end'
-      if (!joined && (stop === 'end' || rows.some((row) => row.billId === held[0]!.billId))) {
+      if (!joined && rows.some((row) => row.billId === held[0]!.billId)) {
         joined = true
-        rows = [...new Map([...rows, ...held].map((row) => [row.billId, row])).values()]
-        // 上次近 3 天的已经读完，接上就够了
-        if (older) stop = 'end'
+        const read = new Set(rows.map((row) => row.billId))
+        rows = rows.concat(held.filter((row) => !read.has(row.billId)))
       }
       // 严格早于那一刻才算读过：同一毫秒的可能还有几笔在下一页
       const last = rows.at(-1)
       if (stop === 'capped' && since !== null && last && Number(last.ts) < since) stop = 'reached'
     }
-    if (stop === 'end' && since !== null && beyondFills(since, readAt)) {
-      const start = rows.at(-1)?.billId
-      older ??= { type: 0, start, after: start }
-      stop = 'older'
-      for (let page = 0; page < HISTORY_PAGES && older.type < FILLS_TYPES.length && alive(); page += 1) {
-        const { type, start, after }: OlderCursor = older
-        let batch: OkxFillRaw[]
-        try {
-          batch = await rest.fillsHistory({
-            type: FILLS_TYPES[type]!,
-            begin: since,
-            limit: FILL_PAGE,
-            ...(after === undefined ? {} : { after }),
-          })
-        } catch (error) {
-          // 补旧账读不到不耽误账户连上：写没核全，下次从这里接着读。密钥被拒照常往外抛
-          if (!(error instanceof OkxApiError) || error.kind === 'auth') throw error
-          log(`近 3 个月的成交没读完：${error.message}`)
-          break
-        }
-        rows = rows.concat(batch)
-        older =
-          batch.length < FILL_PAGE
-            ? { type: type + 1, start, after: start }
-            : { type, start, after: batch.at(-1)!.billId }
-      }
-      if (older.type === FILLS_TYPES.length) stop = 'history'
-    }
-    const unfinished = stop === 'capped' || stop === 'older'
-    Object.assign(partial, unfinished ? { rows, older: stop === 'older' ? older : null, readAt } : NOTHING_READ)
-    const fills: AccountFill[] = []
+    if (stop === 'capped') partials.set(account, { rows, readAt })
+    else partials.delete(account)
+    const fills = new Map<string, AccountFill>()
     const feeUnknown = new Set<string>()
     let unreadable = 0
     for (const row of rows) {
@@ -647,16 +604,15 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         unreadable += 1
         continue
       }
-      fills.push(fill)
+      fills.set(fill.id, fill)
       if (feeMissing(row)) feeUnknown.add(fill.id)
     }
-    return { fills, feeUnknown, unreadable, readAt, since, stop }
+    return { fills: [...fills.values()], feeUnknown, unreadable, readAt, stop }
   }
 
   async function loadSnapshot(
     rest: OkxPrivateRest,
     previous: AccountState,
-    partial: PartialFills,
     alive: () => boolean,
   ): Promise<{ state: AccountState; round: FillRound }> {
     const [configRows, balanceRows, positionRows, pending, spot, swap] = await Promise.all([
@@ -671,8 +627,9 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     if (!config) throw new OkxApiError('no_config', 'OKX 没有返回账户配置', 'other')
     const balance = toBalances(balanceRows[0] ?? { totalEq: '', uTime: '', details: [] })
     if (!alive()) throw new OkxApiError('stopped', '账户通道已断开', 'other')
-    const since = (await ledgerSink?.checkedTo(identityOf(config.uid, activeEnv))) ?? null
-    const round = await loadFills(rest, since, partial, alive)
+    const identity = identityOf(config.uid, activeEnv)
+    const since = (await ledgerSink?.checkedTo(identity)) ?? null
+    const round = await loadFills(rest, identity.ref, since, alive)
 
     // 在途的以 orders-pending 为准（同一张委托在 history 里不会是在途）；其余近期委托来自 history。
     const orderRows = new Map<string, AccountOrder>()
@@ -717,10 +674,11 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     let loading = false
     let again = false
     let streamUp = false
+    /** 私有流连上过几次。 */
+    let connections = 0
     let failures = 0
     let retry: ReturnType<typeof setTimeout> | undefined
     let buffered: OkxPrivatePush[] = []
-    const partial: PartialFills = { ...NOTHING_READ }
 
     setLink('connecting', /*i18n*/ { id: 'service.okx.connecting', message: '正在连接 OKX 账户' })
 
@@ -766,8 +724,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       try {
         do {
           again = false
-          const { state: snapshot, round } = await loadSnapshot(rest, state, partial, alive)
+          const connection = connections
+          const { state: snapshot, round } = await loadSnapshot(rest, state, alive)
           if (!alive()) return
+          // 读的时候私有流断过：这份是断开前读的，不能拿它说连上了。还断着就等重新连上再读，已经连回来的马上重读
+          if (!streamUp) return
+          if (connection !== connections) continue
           // 读的这段时间里到的推送，按更新时间合进去（旧的丢掉）。
           let next = snapshot
           for (const push of buffered) next = applyPush(next, push).next
@@ -791,6 +753,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       if (!alive()) return
       if (linkState === 'up') {
         streamUp = true
+        connections += 1
         void reconcile()
         return
       }

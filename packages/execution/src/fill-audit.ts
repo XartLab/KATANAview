@@ -23,6 +23,8 @@ export type FillAudit = {
   to: number
   /** 读全并比完以后，可以记成「已核全到」的那一刻（比 to 早一点，留出两边时钟的差）。 */
   mark: number
+  /** 交易所最早给到哪一刻。 */
+  edge: number
   /** 调的交易所接口名。 */
   endpoint: string
   /** feeUnknown：交易所没给手续费（或没给币种），不能当成零。 */
@@ -117,6 +119,10 @@ export type AuditContext = {
   hedge: boolean
   /** 以前核全到哪一刻；没核全过是 null。 */
   checkedTo: number | null
+  /** 这个账户第一次同步。 */
+  first: boolean
+  /** 这一刻和更早的成交已经算在期初仓位里，台账不收，也不算漏记；没有这条界线是 0。 */
+  baseAt: number
   /** 上一次核对留下的差异：这次没重新读到的那几笔，拿当时报的再比一遍台账，仍对不上就接着留。 */
   previous: readonly ReconcileDiff[]
   added: number
@@ -125,11 +131,17 @@ export type AuditContext = {
 
 /** 拿这一轮的成交对写完以后的台账，得出一条对账记录。 */
 export function auditFills(audit: FillAudit, context: AuditContext): ReconcileRunInput & { diffs: ReconcileDiff[] } {
-  const gaps: ReconcileGap[] = [...audit.gaps]
+  const inOpening = (fill: AuditFill) => fill.time <= context.baseAt
+  // 第一次同步没读完：早的那段算在期初仓位里，不再去读，写明没核
+  const gaps: ReconcileGap[] = audit.gaps.map((gap) =>
+    gap.kind === 'truncated' && context.first && !context.hedge
+      ? { ...gap, from: Math.min(audit.edge, audit.from - 1), to: audit.from }
+      : gap,
+  )
   const diffs: ReconcileDiff[] = []
   let ours = 0
   let matched = 0
-  const total = audit.fills.length + unread(audit.gaps)
+  let total = audit.fills.length + unread(audit.gaps)
   const left = unresolved(context.previous)
   const missing = (fill: AuditFill, reason?: Message): ReconcileDiff => ({
     kind: 'missing',
@@ -148,6 +160,11 @@ export function auditFills(audit: FillAudit, context: AuditContext): ReconcileRu
     for (const fill of audit.fills) {
       const key = auditKey(fill)
       const trade = context.trade(fill.instrument, fill.execId)
+      if (!trade && inOpening(fill)) {
+        total -= 1
+        left.delete(key)
+        continue
+      }
       if (!trade && !context.known(fill.instrument)) {
         unsized.push(fill.instrument)
         continue
@@ -170,8 +187,9 @@ export function auditFills(audit: FillAudit, context: AuditContext): ReconcileRu
     const trade = context.trade(fill.instrument, fill.execId)
     diffs.push(...(trade ? compare(trade, fill) : [missing(fill, reason)]))
   }
-  const told = gaps.some((gap) => gap.kind === 'truncated' || gap.kind === 'window')
-  if (!told && context.checkedTo !== null && context.checkedTo < audit.from) gaps.push({ kind: 'window', count: 0 })
+  const truncated = gaps.some((gap) => gap.kind === 'truncated')
+  if (!truncated && context.checkedTo !== null && context.checkedTo < audit.from)
+    gaps.push({ kind: 'window', count: 0, from: context.checkedTo, to: audit.from })
   return {
     from: Math.min(audit.from, audit.to),
     to: audit.to,
@@ -198,6 +216,29 @@ function addUnsized(gaps: ReconcileGap[], instruments: readonly string[]) {
     count: (before?.count ?? 0) + instruments.length,
     instruments: [...new Set([...(before?.instruments ?? []), ...instruments])],
   })
+}
+
+/** 这次核对里以后也核不了的那一段。 */
+export const lostSpan = (run: Pick<ReconcileRunInput, 'gaps'>) => run.gaps?.find((gap) => gap.to !== undefined)
+
+/**
+ * 台账说仓位没了，能不能信（据此撤掉的止损补不回来）。runs 是这个账户的成交核对记录，新的在前；since 是那张止损挂上的时刻。
+ * 最近一次没读全就不能信。现货交易所不报仓位，没有第二个数可比，所以还要：没有漏记的成交，止损也不是在没核过的那段里、或更早挂的。
+ */
+export function flatIsSure(
+  runs: readonly Pick<ReconcileRunInput, 'gaps' | 'diffs'>[],
+  instrument: string,
+  spot: boolean,
+  since: number,
+): boolean {
+  const last = runs[0]
+  if (last?.gaps?.some(({ kind }) => kind === 'truncated' || kind === 'window' || kind === 'unreadable')) return false
+  if (!spot) return true
+  if (
+    last?.diffs?.some(({ kind, trade }) => (kind === 'missing' || kind === 'qty') && trade?.instrument === instrument)
+  )
+    return false
+  return runs.every((run) => (lostSpan(run)?.to ?? 0) <= since)
 }
 
 /** 把对账记录写进台账的动作：只加一条记录，不动成交、委托和持仓。 */

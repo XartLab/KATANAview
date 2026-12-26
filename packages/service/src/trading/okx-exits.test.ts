@@ -600,3 +600,60 @@ describe('仓位没了，残留的止损撤掉', () => {
     expect(clientOrderIdOf(sl)).toBeTruthy()
   })
 })
+
+describe('重连没读全成交：止损不撤（#1992）', () => {
+  /** 断线期间在 OKX 上成交 501 笔、净数量没变：最早一笔买入排在最近 500 笔外面。 */
+  function churn(t: Rig, instId: string, unit: string, double: string) {
+    const api = t.okx.account
+    const rest = { ts: String(Date.now()) }
+    api.placeOrder({ ordId: 'X-B', instId, side: 'buy', sz: '900', px: '59000' }, { push: false })
+    api.placeOrder({ ordId: 'X-S', instId, side: 'sell', sz: '900', px: '59000' }, { push: false })
+    let seq = 0
+    const fill = (ordId: string, sz: string) =>
+      api.fill(ordId, { tradeId: `X-${(seq += 1)}`, px: '59000', sz, rest }, { push: false })
+    fill('X-B', unit)
+    fill('X-S', unit)
+    fill('X-B', double)
+    fill('X-S', unit)
+    fill('X-S', unit)
+    for (let index = 0; index < 248; index += 1) {
+      fill('X-B', unit)
+      fill('X-S', unit)
+    }
+  }
+
+  it('现货：台账净数量是零也不撤，补齐以后仓位和止损都在；真卖掉了再撤', async () => {
+    const t = await start()
+    const sl = await spotLong(t)
+    churn(t, 'BTC-USDT', '0.01', '0.02')
+    t.okx.dropSockets()
+    await until(() => t.trades().length === 501, '补回最近 500 笔')
+    await quiet()
+    expect(posts(t.okx, CANCEL_ALGO)).toHaveLength(0)
+    expect(orderOf(t, sl)?.state).toBe('working')
+    t.okx.dropSockets()
+    await until(() => t.trades().length === 502, '漏的那笔补回来')
+    await quiet()
+    expect(orderOf(t, sl)?.state).toBe('working')
+    const last = { tradeId: 'X-LAST', px: '59000', sz: '0.01', rest: { ts: String(Date.now()) } }
+    t.okx.account.fill('X-S', last, { push: false })
+    t.okx.dropSockets()
+    // 这 503 笔都在「已核全到」往前留的 30 秒里，要两次才又读全
+    await until(() => t.trades().length === 503, '卖出入账')
+    await quiet()
+    expect(orderOf(t, sl)?.state).toBe('working')
+    t.okx.dropSockets()
+    await until(() => orderOf(t, sl)?.state === 'canceled', '真卖掉了，止损撤掉')
+  })
+
+  it('永续：交易所说仓位还在，不撤', async () => {
+    const t = await start()
+    const sl = await long(t)
+    churn(t, INST, '1', '2')
+    t.okx.dropSockets()
+    await until(() => t.trades().length === 501, '补回最近 500 笔')
+    await quiet()
+    expect(posts(t.okx, CANCEL_ALGO)).toHaveLength(0)
+    expect(orderOf(t, sl)?.state).toBe('working')
+  })
+})

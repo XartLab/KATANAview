@@ -30,6 +30,7 @@ import {
   type Order,
   type OrderType,
   type Side,
+  type ReconcileRun,
   type Trade,
   type TriggerPxType,
   TRIGGER_PX_TYPES,
@@ -70,6 +71,7 @@ import {
 } from './classify.ts'
 import { checkAshareOrder } from './ashare-rules.ts'
 import { createVenueReports, type VenueReportsDeps } from './venue-reports.ts'
+import { flatIsSure } from './fill-audit.ts'
 import { clientOrderIdOf } from './client-order-id.ts'
 import { pickArrival } from './arrival.ts'
 import { createReplayVenue } from './replay-venue.ts'
@@ -1756,6 +1758,7 @@ export function createGateway(deps: GatewayDeps) {
       if (sweeping.has(order.id) || (parent && isLiveOrder(parent) && asked?.ids.has(parent.id))) continue
       const since = Math.min(order.createdAt, parent?.createdAt ?? order.createdAt)
       if (!venueFor(account)?.check(account).ok || !isFlat(account, instrument, since)) continue
+      if (!mayClear(account, instrument, since)) continue
       sweeping.add(order.id)
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
       const result = cancelOrder(order, '仓位已平，挂单撤销')
@@ -1794,6 +1797,15 @@ export function createGateway(deps: GatewayDeps) {
     return ordersOf(account.id).every(
       (order) => order.instrument !== instrument || order.createdAt < since || exits.booked(order),
     )
+  }
+
+  /** 仓位没了能不能据此撤单：成交没读全，或台账和交易所的仓位对不上，都不撤，等下一次对上再说（#1992）。 */
+  function mayClear(account: Account, instrument: string, since: number): boolean {
+    if (account.venue?.mismatch.some((item) => item.instrument === instrument)) return false
+    const runs = (
+      ledger.queryAll({ kind: 'reconcileRuns', account: account.id, order: 'desc' }) as ReconcileRun[]
+    ).filter((run) => run.layer === 'trades')
+    return flatIsSure(runs, instrument, ensureSpec(instrument)?.kind === 'spot', since)
   }
 
   /** 平仓前先撤的限价单（数量 @ 价格），抢先成交了的不算。 */

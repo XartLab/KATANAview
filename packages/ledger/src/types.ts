@@ -143,6 +143,11 @@ export type VenueMeta = {
   level?: string
   /** 成交已核全到哪一刻（epoch 毫秒）：只有读全并逐笔比过才往前推，断开、重启都不改它。没核全过是没有这一项。可选字段、不升格式版本。 */
   checkedTo?: number
+  /**
+   * 第一次同步没读全时，期初仓位是推断在哪一刻的（epoch 毫秒）：这一刻和更早的成交已经算在期初里，不再入账。
+   * 0 是读全了，没有这条界线。可选字段、不升格式版本；没有这一项是以前同步的账户。
+   */
+  baseAt?: number
 }
 
 /** 交易所账户的一个币种：权益、可用、冻结（这个币种自己的数量），以及折合美元的权益。 */
@@ -586,7 +591,7 @@ export type ReconcileGap = {
   kind: ReconcileGapKind
   count: number
   instruments?: string[]
-  /** window 才有：这一段（毫秒）交易所已经不给了，以后也核不了。没有就是还没读到、下次接着读。 */
+  /** 这一段（毫秒）没核、以后也核不了：window 一定有；truncated 只有第一次连上时有（那段算在期初仓位里），没有就是下次接着读。 */
   from?: number
   to?: number
 }

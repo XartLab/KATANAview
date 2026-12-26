@@ -542,6 +542,7 @@ function venueMetaFrom(value: unknown): VenueMeta | Message {
       ? { level: value.level }
       : {}),
     ...(isTime(value.checkedTo) ? { checkedTo: value.checkedTo } : {}),
+    ...(value.baseAt === 0 || isTime(value.baseAt) ? { baseAt: value.baseAt } : {}),
   }
 }
 
@@ -2219,6 +2220,7 @@ const gapsOk = (gaps: unknown): boolean =>
         RECONCILE_GAP_KINDS.includes(gap.kind as ReconcileGap['kind']) &&
         isCount(gap.count) &&
         (gap.from === undefined) === (gap.to === undefined) &&
+        (gap.kind !== 'window' || gap.to !== undefined) &&
         (gap.to === undefined || (isTime(gap.from) && isTime(gap.to) && gap.from < gap.to)) &&
         (gap.instruments === undefined ||
           (Array.isArray(gap.instruments) && gap.instruments.every((item) => !!text(item, MAX_ID)))),

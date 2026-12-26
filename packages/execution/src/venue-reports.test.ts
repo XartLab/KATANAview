@@ -575,6 +575,7 @@ describe('重连后的成交核对：核全到哪一刻、读多少台账、留�
     from: at - 3 * DAY,
     to: at,
     mark: at - 30_000,
+    edge: at - 3 * DAY,
     endpoint: 'GET /x',
     fills,
     gaps: [],
@@ -594,10 +595,10 @@ describe('重连后的成交核对：核全到哪一刻、读多少台账、留�
       gateway.reports.startup()
       gateway.reports.snapshot(IDENTITY, sync(T, [fill({ time: T - DAY / 2 })]))
       expect(latest(ledger)).toMatchObject({ status: 'incomplete', gaps: [{ kind: 'window' }] })
-      // 没核全就不往前推：再连一次还是没核全，不会变成一致
+      // 拉不到的那段写明几号到几号，只写这一次，记录留着
+      expect(latest(ledger).gaps![0]).toMatchObject({ from: T - 4 * DAY - 30_000, to: T - 3 * DAY })
       gateway.reports.snapshot(IDENTITY, sync(T + 1000))
-      expect(latest(ledger).status).toBe('incomplete')
-      expect(gateway.reports.checkedTo(IDENTITY)).toBe(T - 4 * DAY - 30_000)
+      expect(latest(ledger).status).toBe('ok')
     }
   })
 
@@ -643,7 +644,7 @@ describe('重连后的成交核对：核全到哪一刻、读多少台账、留�
   it('两万笔历史：核对只按成交号查这一轮的几笔，不读全部', async () => {
     const { gateway, ledger } = await setup()
     const old = Array.from({ length: 20_000 }, (_, index) => fill({ execId: `H-${index}`, time: T - 20_000 + index }))
-    gateway.reports.snapshot(IDENTITY, snapshot({ fills: old }))
+    gateway.reports.snapshot(IDENTITY, sync(T, old))
     let read = 0
     const { queryAll, tradeByExec } = ledger
     ledger.queryAll = (request) => {
@@ -691,17 +692,26 @@ describe('重连后的成交核对：核全到哪一刻、读多少台账、留�
 
   it('写着「几号到几号没核」的那条不淘汰，之后从那个边界往后核', async () => {
     const { gateway, ledger } = await setup()
-    const mark = T - 200 * DAY
-    const from = T - 89 * DAY
+    const mark = T - 10 * DAY
+    const from = T - 3 * DAY
     gateway.reports.snapshot(IDENTITY, sync(mark + 30_000))
-    gateway.reports.snapshot(
-      IDENTITY,
-      sync(T, [], { from, gaps: [{ kind: 'window', count: 0, from: mark, to: from }] }),
-    )
+    gateway.reports.snapshot(IDENTITY, sync(T))
     for (let index = 1; index <= 25; index += 1) gateway.reports.snapshot(IDENTITY, sync(T + index * 1000))
     const runs = ledger.queryAll({ kind: 'reconcileRuns' }) as ReconcileRun[]
     expect(runs.filter((item) => item.gaps?.some((gap) => gap.to === from))).toHaveLength(1)
     expect(runs.at(-1)!.status).toBe('ok')
     expect(runs).toHaveLength(21)
+  })
+
+  it('以前同步的账户（没记期初是哪一刻）：比台账最早那笔还早的不入账，也不算漏记', async () => {
+    const { gateway, ledger, trades } = await setup()
+    const position = [{ instrument: PERP, qty: '3', avgPrice: '60000' }]
+    gateway.reports.snapshot(IDENTITY, snapshot({ positions: position, fills: [fill()] }))
+    expect(trades()).toHaveLength(2)
+    const older = fill({ execId: 'F-0', qty: '2', time: T - 9000 })
+    const all = [older, fill()]
+    gateway.reports.snapshot(IDENTITY, { ...sync(T + 1000, all), positions: position })
+    expect(trades()).toHaveLength(2)
+    expect(latest(ledger)).toMatchObject({ status: 'ok', counts: { ours: 1, theirs: 1, matched: 1 } })
   })
 })

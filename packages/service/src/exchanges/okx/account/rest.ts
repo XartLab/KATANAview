@@ -6,16 +6,12 @@ import type { OkxAccountConfigRaw, OkxBalanceRaw, OkxFillRaw, OkxOrderRaw, OkxPo
 
 // OKX 账户的 REST 只经这里出去（okx-api 只在 rest.ts 与 stream.ts 里引用，依赖规则 okx-api-behind-interface），而且只有读：
 // 账户配置、余额、持仓、在途委托、近期委托、近期成交，对应 okx-api@3.2.6 的 getAccountConfiguration / getBalance / getPositions /
-// getOrderList / getOrderHistory / getFills / getFillsHistory（/api/v5/account/config、/account/balance、/account/positions、/trade/orders-pending、
-// /trade/orders-history、/trade/fills、/trade/fills-history，都是 GET），2026-10-20 读，最后一个 2026-12-26 读。这一票没有任何写接口：下单、撤单、改单、改持仓模式、设杠杆一个都没有
+// getOrderList / getOrderHistory / getFills（/api/v5/account/config、/account/balance、/account/positions、/trade/orders-pending、
+// /trade/orders-history、/trade/fills，都是 GET），2026-10-20 读。这一票没有任何写接口：下单、撤单、改单、改持仓模式、设杠杆一个都没有
 // （okx/account/no-orders.test.ts 读源码守着，假 OKX 的测试再确认它只收到 GET）。
 //
 // 密钥只在这里的 RestClient 里。okx-api 在请求没拿到响应（超时、断网）时会把 axios 的原始错误对象抛出来，那个对象的 config.headers
 // 里就是 OK-ACCESS-KEY、签名和口令；所以所有失败都在这里换成只含 OKX 错误码与简短说明的 OkxApiError，原始错误对象不往外传。
-
-/** fills-history 的 instType 全部取值（同一节文档）；常用的在前。 */
-export const FILLS_TYPES = ['SWAP', 'SPOT', 'MARGIN', 'FUTURES', 'OPTION', 'EVENTS'] as const
-export type FillsType = (typeof FILLS_TYPES)[number]
 
 export type OkxPrivateRest = {
   config(): Promise<OkxAccountConfigRaw[]>
@@ -27,11 +23,6 @@ export type OkxPrivateRest = {
   recentOrders(type: 'SPOT' | 'SWAP'): Promise<OkxOrderRaw[]>
   /** 近期成交，最新的在前；after 是 billId，只要比它更早的。 */
   fills(query: { after?: string; limit: number }): Promise<OkxFillRaw[]>
-  /**
-   * 近 3 个月的成交，最新的在前，字段同 fills；begin 是 ts 的下界（毫秒）。OKX 要求写明产品类型，不能一次读全部。
-   * 限频按用户每 2 秒 10 次（OKX v5 文档「Transaction details (last 3 months)」，2026-12-26 读）。
-   */
-  fillsHistory(query: { type: FillsType; begin: number; after?: string; limit: number }): Promise<OkxFillRaw[]>
 }
 
 export type OkxPrivateRestOptions = {
@@ -230,15 +221,5 @@ export function createOkxPrivateRest(options: OkxPrivateRestOptions): OkxPrivate
       guard(() => client.getFills({ limit: String(limit), ...(after === undefined ? {} : { after }) })) as Promise<
         OkxFillRaw[]
       >,
-    fillsHistory: ({ type, begin, after, limit }) =>
-      guard(() =>
-        client.getFillsHistory({
-          // okx-api 的类型里还没有 EVENTS
-          instType: type as 'SWAP',
-          begin: String(begin),
-          limit: String(limit),
-          ...(after === undefined ? {} : { after }),
-        }),
-      ) as Promise<OkxFillRaw[]>,
   }
 }

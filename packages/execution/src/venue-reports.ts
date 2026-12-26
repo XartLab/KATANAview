@@ -45,7 +45,7 @@ import {
   type VenueMeta,
 } from '@katanaview/ledger'
 import { clientOrderIdOf } from './client-order-id.ts'
-import { auditAction, auditFills, auditKey, type FillAudit } from './fill-audit.ts'
+import { auditAction, auditFills, auditKey, lostSpan, type FillAudit } from './fill-audit.ts'
 
 /** 交易所账户的身份：provider 与 ref 一起认账户（external）。 */
 export type ExchangeIdentity = {
@@ -184,10 +184,6 @@ export function planReconcile(
 
 /** 成交核对的记录每个账户留几条：界面只用最新一条，多留的给排查用；对账记录全台账共用一个上限，不能让它一直攒。 */
 const AUDITS_KEEP = 20
-
-/** 这次核对里交易所已经不给、以后也核不了的那一段。 */
-const lostSpan = (run: Pick<ReconcileRunInput, 'gaps'>) =>
-  run.gaps?.find((gap) => gap.kind === 'window' && gap.to !== undefined)
 
 export type VenueReportsDeps = {
   ledger: Ledger
@@ -751,18 +747,28 @@ export function createVenueReports(deps: VenueReportsDeps) {
       (run) => run.layer === 'trades',
     )
 
+  /** 期初仓位推断在哪一刻：这一刻和更早的成交已经算在里面。第一次同步定下来，以后不变；没有这条界线是 0。 */
+  function baseOf(account: Account, venue: VenueMeta, audit: FillAudit | undefined): number | undefined {
+    if (venue.baseAt !== undefined || !audit) return venue.baseAt
+    // 读到的最早那一毫秒可能还有几笔没读到，整个算进期初
+    if (!venue.baselined) return audit.gaps.some((gap) => gap.kind === 'truncated') ? audit.from - 1 : 0
+    // 以前同步的账户没记过：台账里最早那笔就是当时读到的头，只查这一次
+    const times = (ledger.queryAll({ kind: 'trades', account: account.id }) as Trade[]).map((trade) => trade.time)
+    return times.reduce((least, time) => Math.min(least, time), times[0] ?? 0)
+  }
+
   /** 写下这一轮的核对结果；读全了（有没有差异都算）才把「已核全到」往前推。 */
   function writeAudit(identity: ExchangeIdentity, audit: FillAudit, run: ReconcileRunInput, past: ReconcileRun[]) {
     const account = findAccount(identity)
     if (!account) return
-    // 写着哪一段再也核不了的留着：每 3 个月最多一条，攒不起来
+    // 写着哪一段再也核不了的留着：每 3 天最多一条，攒不起来
     const old = past.slice(AUDITS_KEEP - 1).filter((item) => !lostSpan(item))
     if (old.length > 0) write({ type: 'reconcile.delete', ids: old.map((item) => item.id) })
     const result = write(auditAction(account.id, run))
     if (!result.ok) return log.warn('execution', `核对结果没写进台账：${messageText(result.message)}`)
     const venue = venueOf(account)
     const lost = lostSpan(run)
-    // 除了交易所不再给的那段，别的都核全了；没核全但有那一段时，推到那段的末尾，只写这一次
+    // 除了再也核不了的那段，别的都核全了；没核全但有那一段时，推到那段的末尾，只写这一次
     const whole = (run.gaps ?? []).every((gap) => gap === lost)
     const next = whole ? audit.mark : (lost?.to ?? 0)
     if (next > (venue.checkedTo ?? 0)) setVenue(account, { ...venue, checkedTo: next })
@@ -799,6 +805,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (!ensured) return
       const account = syncMode(ensured, data.hedge)
       const venue = venueOf(account)
+      const baseAt = baseOf(account, venue, data.audit)
+      const reported = data.fills.filter((fill) => fill.time > (baseAt ?? 0))
       const orders = writeOrders(account, data.orders)
       outcome.orders = orders.written
       outcome.dropped += orders.dropped
@@ -806,12 +814,12 @@ export function createVenueReports(deps: VenueReportsDeps) {
       let rejected: ReadonlyMap<string, Message> = new Map()
       let added = 0
       if (!data.hedge) {
-        const fills = writeFills(account, data.fills)
+        const fills = writeFills(account, reported)
         rejected = fills.rejected
         added = fills.written
         outcome.fills = fills.written
         outcome.dropped += fills.dropped
-        const earliest = data.fills.reduce((least, item) => Math.min(least, item.time), data.at)
+        const earliest = reported.reduce((least, item) => Math.min(least, item.time), data.at)
         const aligned = align(
           account,
           data.positions,
@@ -833,6 +841,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
         ...balancesOf(venue, data.balances, data.at),
         ...(data.level ? { level: data.level } : venue.level ? { level: venue.level } : {}),
         ...(venue.checkedTo === undefined ? {} : { checkedTo: venue.checkedTo }),
+        // 双向持仓不写期初，等换回单向、真同步那一次再定
+        ...(baseAt === undefined || data.hedge ? {} : { baseAt }),
       })
       siblings.push(...closeSiblings(fresh))
       prune(fresh)
@@ -847,6 +857,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
             known: (instrument) => deps.ensureSpec(instrument) !== null,
             hedge: data.hedge,
             checkedTo: venue.checkedTo ?? null,
+            first: !venue.baselined,
+            baseAt: baseAt ?? 0,
             previous: past[0]?.diffs ?? [],
             added,
             at: data.at,
