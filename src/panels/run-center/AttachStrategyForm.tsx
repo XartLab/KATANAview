@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import {
   ENGINE_CAP_FIELDS,
   type EngineAttachCatalog,
+  type EngineCatalogResult,
   type EngineCapField,
   type EnginePreviewInput,
   type EnginePreviewResult,
@@ -57,6 +58,7 @@ const PREVIEW_DELAY_MS = 400
 
 export function AttachStrategyForm({
   open,
+  blocked,
   onOpenChange,
   store,
   symbol,
@@ -67,6 +69,8 @@ export function AttachStrategyForm({
   onCreated,
 }: {
   open: boolean
+  /** 眼下不能启动的原因（引擎没回音、交易锁着）；能启动是 null。 */
+  blocked: string | null
   onOpenChange: (open: boolean) => void
   store: EngineStore
   /** 联动组里图表的品种（我们的写法）；没有是 null。 */
@@ -95,6 +99,14 @@ export function AttachStrategyForm({
   const [errors, setErrors] = useState<Errors>({})
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  /** 从回测来时，引擎这一版跟回测的差别；没勾「仍要启动」不能启动。 */
+  const [differences, setDifferences] = useState<readonly string[]>([])
+  const [accepted, setAccepted] = useState(false)
+  /** 从回测来时，引擎代码跟核对过的不是同一份，但说明和参数没变：只提一句，不用确认。 */
+  const [versionNote, setVersionNote] = useState<string | null>(null)
+  /** 中途断过：引擎可能重启过，策略清单要重读一遍才能启动。 */
+  const [unverified, setUnverified] = useState(false)
+  if (open && blocked && !unverified) setUnverified(true)
   const listId = useId()
 
   const host = useContext(PanelHostContext)
@@ -103,7 +115,12 @@ export function AttachStrategyForm({
   const entry = catalog?.strategies.find((item) => item.id === catalogId) ?? null
   // 品种候选只给跟输入对得上的前 50 个（依据：2026-12-18 实测 OKX 主表 1823 个品种整份塞进 datalist，读屏树大到 agent-browser 两分钟取不完；50 个一屏下拉翻两页）
   const typed = instrument.trim().toUpperCase()
-  const complete = !!entry?.attachable && !busy && (!entry.instrumentParam || !!venue?.instruments.includes(typed))
+  const complete =
+    !!entry?.attachable &&
+    !busy &&
+    !blocked &&
+    !unverified &&
+    (!entry.instrumentParam || !!venue?.instruments.includes(typed))
   const matching = (venue?.instruments ?? []).filter((id) => id.includes(typed)).slice(0, 50)
   const byBar = barCountParams(entry?.id, draft.bar)
   const fields = entry
@@ -131,7 +148,7 @@ export function AttachStrategyForm({
       : JSON.stringify({ ...(JSON.parse(context) as object), ...(parsedCaps.ok ? parsedCaps.values : {}) })
   const shownPreview = preview && preview.context === context ? preview.result : null
   // 预估还没回来不让点启动：点之前要看得到
-  const ready = complete && (context === null || shownPreview !== null)
+  const ready = complete && (context === null || shownPreview !== null) && (differences.length === 0 || accepted)
 
   const askPreview = useEffectEvent(async (asked: string, input: EnginePreviewInput, live: () => boolean) => {
     const result = await store.preview(input)
@@ -177,25 +194,47 @@ export function AttachStrategyForm({
     setNotice(null)
   }
 
-  const prefill = useEffectEvent((next: EngineAttachCatalog, incoming: StrategyRunDraft) => {
+  const prefill = (next: EngineAttachCatalog, incoming: StrategyRunDraft) => {
     const checked = researchPrefill(next, incoming, exec)
     if (!checked.ok) return setLoadError(checked.message)
     setCatalogId(incoming.strategyId)
     setInstrument(checked.instrument)
     setName(suggestInstanceName(incoming.strategyId, checked.instrument, names))
     setDraft(checked.params)
+    setDifferences(checked.differences)
+    setVersionNote(checked.note)
     setErrors({})
+  }
+
+  const loaded = useEffectEvent((result: EngineCatalogResult) => {
+    if (!result.ok)
+      return setLoadError(t`读不到引擎的策略清单：${result.message}。确认引擎还在跑，关掉这个窗口再试一次。`)
+    setCatalog(result.catalog)
+    if (research) prefill(result.catalog, research)
   })
+
+  const reverified = useEffectEvent((result: EngineCatalogResult) => {
+    if (!result.ok || JSON.stringify(result.catalog) !== JSON.stringify(catalog)) {
+      setAccepted(false)
+      setCatalogId(null)
+      loaded(result)
+    }
+    if (result.ok) setUnverified(false)
+  })
+
+  useEffect(() => {
+    if (!open || blocked || !unverified) return
+    let active = true
+    void store.catalog().then((result) => active && reverified(result))
+    return () => {
+      active = false
+    }
+  }, [open, blocked, unverified, store])
 
   useEffect(() => {
     if (!open) return
     let active = true
-    void store.catalog().then((result) => {
-      if (!active) return
-      if (!result.ok) return setLoadError(result.message)
-      setCatalog(result.catalog)
-      if (research) prefill(result.catalog, research)
-    })
+    void store.catalog().then((result) => active && loaded(result))
     return () => {
       active = false
       // 关上时清掉，下次打开从空白起；写在 effect 本体里会同步再渲染一次
@@ -204,6 +243,10 @@ export function AttachStrategyForm({
       setInstrument('')
       setNotice(null)
       setLoadError(null)
+      setDifferences([])
+      setAccepted(false)
+      setVersionNote(null)
+      setUnverified(false)
       setBudget(budgetDraftOf(null))
       setCaps(capDraftOf(undefined))
       setTypedCaps([])
@@ -286,11 +329,14 @@ export function AttachStrategyForm({
       <form
         className="kc-run-attach"
         aria-label={t`启动策略`}
-        onSubmit={(event) => {
-          event.preventDefault()
-          void submit()
-        }}
+        // 回车只确认这一格的输入。启动会真的下单，只认「启动」按钮，不走表单提交。
+        onSubmit={(event) => event.preventDefault()}
       >
+        {blocked && (
+          <p className="kc-run-note-inline is-warn" role="status">
+            {blocked}
+          </p>
+        )}
         {loadError && (
           <p className="kc-run-note-inline is-warn" role="alert">
             {loadError}
@@ -485,6 +531,18 @@ export function AttachStrategyForm({
                 </div>
               ))}
             </fieldset>
+            {differences.length > 0 && (
+              <div className="kc-run-note-inline is-warn kc-run-differences" role="group" aria-label={t`跟回测的差别`}>
+                <p>{t`引擎里的策略跟回测有差别：`}</p>
+                <ul>
+                  {differences.map((text) => (
+                    <li key={text}>{text}</li>
+                  ))}
+                </ul>
+                <Checkbox checked={accepted} onChange={setAccepted}>{t`我知道有差别，仍要启动`}</Checkbox>
+              </div>
+            )}
+            {versionNote && <p className="kc-run-note-inline">{versionNote}</p>}
             {notice &&
               (() => {
                 const refusal = startRefusal(notice)
@@ -508,7 +566,6 @@ export function AttachStrategyForm({
                   </div>
                 )
               })()}
-            <button type="submit" hidden />
           </>
         )}
       </form>

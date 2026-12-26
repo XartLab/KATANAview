@@ -11,6 +11,10 @@ msgstr ""
 msgid "、请引擎停下"
 msgstr ""
 
+#: src/panels/run-center/run-center-model.ts
+msgid "；"
+msgstr "; "
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "（事件按整个实例显示）"
 msgstr "(Events cover the whole instance)"
@@ -98,6 +102,11 @@ msgstr ""
 #: src/panels/run-center/MonitorView.tsx
 msgid "{0}：{label}"
 msgstr ""
+
+#. placeholder {0}: property ? paramLabel(key, property) : key
+#: src/panels/run-center/run-center-model.ts
+msgid "{0}填 {value}，{problem}"
+msgstr "{0} is {value}: {problem}"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "{actions} 条告警未解除"
@@ -209,6 +218,10 @@ msgstr "{name} loosened to {value}: {left} until it can be confirmed"
 #: src/panels/run-center/InstancesView.tsx
 msgid "{name}实例"
 msgstr "{name} instance"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "{researchBlock}，恢复后才能启动。填好的内容都留着。"
+msgstr "{researchBlock}. You can start once it recovers; everything you filled in is kept."
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "{seconds} 秒"
@@ -378,9 +391,12 @@ msgid "交易台账"
 msgstr "Trade ledger"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
-#: src/panels/run-center/RunCenterBody.tsx
 msgid "交易已锁定"
 msgstr "Trading locked"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "交易已锁定，解开后才能启动。"
+msgstr "Trading is locked. Unlock it to start."
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
@@ -871,6 +887,10 @@ msgstr "Parameters"
 msgid "参数 {0}"
 msgstr "Parameters {0}"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "参数 {key} 的说明改了，现在是「{now}」，核对时是「{then}」"
+msgstr "The description of parameter {key} changed. Now: “{now}”. When checked: “{then}”"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "发出 {sent}"
 msgstr "{sent} sent"
@@ -1062,6 +1082,10 @@ msgstr ""
 msgid "品种 / 时间"
 msgstr ""
 
+#: src/panels/run-center/run-center-model.ts
+msgid "品种要单独给"
+msgstr "the instrument is set separately"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "回撤占线"
 msgstr ""
@@ -1069,6 +1093,11 @@ msgstr ""
 #: src/panels/run-center/MonitorView.tsx
 msgid "回撤占线 {percent}%"
 msgstr "Drawdown: {percent}% of limit"
+
+#. placeholder {0}: budget.unpriced.join(' / ')
+#: src/panels/run-center/InstancesView.tsx
+msgid "回撤暂时量不全：{0} 还没有浮动盈亏"
+msgstr "Drawdown is incomplete for now: no unrealized P&L yet for {0}"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线"
@@ -1592,6 +1621,11 @@ msgstr "Engine: {0}"
 msgid "引擎：{idleLabel}"
 msgstr "Engine: {idleLabel}"
 
+#. placeholder {0}: light.text
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎{0}"
+msgstr "engine {0}"
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "引擎仅返回部分成交"
 msgstr "The engine returned only part of the fill history."
@@ -1616,6 +1650,11 @@ msgstr "Raw engine records"
 msgid "引擎只有一个账户"
 msgstr "The engine has only one account"
 
+#. placeholder {0}: paramLabel(key, property)
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎多了参数「{0}」，默认 {value}，回测没有算它"
+msgstr "The engine has an extra parameter, {0} (default {value}), that the backtest does not model"
+
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "引擎已收下，以实例上显示的上限为准"
 msgstr "Received by the engine; the limits shown on the instance are the ones in effect"
@@ -1635,6 +1674,12 @@ msgstr ""
 #: src/panels/run-center/strategy/analysis.ts
 msgid "引擎成交"
 msgstr ""
+
+#. placeholder {0}: entry.summary
+#. placeholder {1}: declared.summary
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎改了策略说明，现在是「{0}」，核对时是「{1}」"
+msgstr "The engine changed the strategy description. Now: “{0}”. When checked: “{1}”"
 
 #: src/panels/run-center/StaleSnapshot.tsx
 msgid "引擎数据过期或连接断了。下面的状态、持仓、盈亏和计数是最后一次读到的（{at}），现在是什么样不确定。"
@@ -1664,6 +1709,10 @@ msgstr "The engine reports no current gate status, so whether it has been hit is
 msgid "引擎没有报回撤闸状态，不能确认有没有闸。"
 msgstr "The engine reports no drawdown gate status, so whether there is a gate is unknown."
 
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎没有说原因"
+msgstr "The engine gave no reason"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "引擎没让启动，没给出原因。"
 msgstr "The engine refused to start and gave no reason."
@@ -1673,13 +1722,24 @@ msgstr "The engine refused to start and gave no reason."
 msgid "引擎没让启动：{0}"
 msgstr "The engine refused to start: {0}"
 
+#. placeholder {0}: draft.strategyId
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎现在不能启动 {0}：{reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。"
+msgstr "The engine cannot start {0} right now: {reason}. Switch to an execution venue that supports it, restart the engine, then click Start again."
+
+#. placeholder {0}: entry.version
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎现在的代码（{0}）还没跟回测逐根对过，上次对过仓位的是 {version}。策略说明和参数都没变。"
+msgstr "The engine's current code ({0}) has not been checked bar by bar against the backtest; the last version checked was {version}. The strategy description and parameters are unchanged."
+
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎的品种里没有它"
 msgstr "Not among the engine's instruments"
 
+#. placeholder {0}: draft.strategyId
 #: src/panels/run-center/run-center-model.ts
-msgid "引擎目录没有可挂载的对应策略版本"
-msgstr ""
+msgid "引擎的策略清单里没有 {0}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。"
+msgstr "The engine's strategy list does not include {0}. Update k-atana to a version that has it, restart the engine, then click Start again."
 
 #: src/panels/run-center/strategy/analysis.ts
 msgid "引擎订单"
@@ -1692,6 +1752,15 @@ msgstr "The engine has no instances"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎里没有计划"
 msgstr "No plans in the engine"
+
+#. placeholder {0}: entry.version
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎里的策略（版本 {0}）不认回测用的参数，没有启动。{list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。"
+msgstr "Not started: the engine's strategy (version {0}) does not accept the backtest parameters. {list}. Update the workbench to match this engine version, or close this window and use Start strategy with the engine's own parameters."
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "引擎里的策略跟回测有差别："
+msgstr "The engine's strategy differs from the backtest:"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
@@ -1801,6 +1870,10 @@ msgstr "Fill price"
 #: src/panels/run-center/RunLog.tsx
 msgid "成功"
 msgstr "Succeeded"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "我知道有差别，仍要启动"
+msgstr "I understand the differences; start anyway"
 
 #: src/panels/run-center/alert-forms-model.ts
 msgid "所有实例"
@@ -2779,10 +2852,6 @@ msgid "研究"
 msgstr "Research"
 
 #: src/panels/run-center/run-center-model.ts
-msgid "研究参数与引擎策略的参数定义不匹配"
-msgstr ""
-
-#: src/panels/run-center/run-center-model.ts
 msgid "研究合约与执行端的可交易品种不匹配"
 msgstr ""
 
@@ -2850,10 +2919,6 @@ msgstr "Flat"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
 msgstr "Waiting for signal"
-
-#: src/panels/run-center/RunCenterBody.tsx
-msgid "等待引擎就绪"
-msgstr "Waiting for engine"
 
 #. placeholder {0}: waitedText(at - since)
 #: src/panels/run-center/RunLog.tsx
@@ -3115,6 +3180,11 @@ msgstr ""
 msgid "请选择策略实例"
 msgstr ""
 
+#. placeholder {0}: result.message
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "读不到引擎的策略清单：{0}。确认引擎还在跑，关掉这个窗口再试一次。"
+msgstr "Cannot read the engine's strategy list: {0}. Check that the engine is still running, then close this window and try again."
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -3180,6 +3250,10 @@ msgstr ""
 msgid "超过渠道上限（{0}）：正文共 {1} 字，只放了前 {2} 字"
 msgstr "Over the channel limit ({0}): the body has {1} characters, only the first {2} were sent."
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "跟回测的差别"
+msgstr "Differences from the backtest"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "跳过"
 msgstr "Skip"
@@ -3223,6 +3297,16 @@ msgstr ""
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "还挂着没成交的入场单，停下后请核对是否撤掉："
 msgstr "Unfilled entry orders are still working. After stopping, check that they were cancelled:"
+
+#. placeholder {0}: research.strategyId
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "还没启动 {0}：{researchBlock}。让引擎跑起来，启动窗口会自动打开，不用重新回测。"
+msgstr "{0} not started: {researchBlock}. Get the engine running and the start window opens by itself; no need to rerun the backtest."
+
+#. placeholder {0}: research.strategyId
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "还没启动 {0}：交易已锁定。解开交易锁后会自动打开启动窗口。"
+msgstr "{0} not started: trading is locked. The start window opens by itself once you unlock trading."
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "还没有事件"
@@ -3334,8 +3418,12 @@ msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），�
 msgstr ""
 
 #: src/panels/run-center/StopLeftovers.tsx
-msgid "这是引擎里的模拟撮合，账户面板和这里都不能平仓；停掉引擎后这些就清掉了。"
-msgstr "This is simulated matching inside the engine. Neither the account panel nor this page can close it; it is cleared when the engine stops."
+msgid "这是引擎里的模拟撮合，账户面板和这里都不能平仓；停掉引擎，仓位会保留，下次启动还在。"
+msgstr "This is simulated matching inside the engine; neither the account panel nor this page can close it. Stopping the engine keeps the positions; they are still there on the next start."
+
+#: src/panels/run-center/StopLeftovers.tsx
+msgid "这是引擎里的模拟撮合，账户面板和这里都不能平仓。"
+msgstr "This is simulated matching inside the engine; neither the account panel nor this page can close it."
 
 #. placeholder {0}: live.taskName
 #. placeholder {1}: formatDateTime(live.startedAt)

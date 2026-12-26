@@ -181,6 +181,11 @@ export function InstancesView({
                   {t`当前回撤 ${budget.drawdown}`} {quoteCurrencyOf(instance.symbols[0])}
                 </div>
               )}
+              {budget && budget.unpriced.length > 0 && (
+                <div className="kc-run-note-inline is-warn">
+                  {t`回撤暂时量不全：${budget.unpriced.join(' / ')} 还没有浮动盈亏`}
+                </div>
+              )}
               {budget?.pending && (
                 <div className="kc-run-note-inline is-warn">
                   {now < budget.pending.confirmableAt

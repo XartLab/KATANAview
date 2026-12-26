@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 「快要封板的票」的纯计算：门槛以内几只、到过这么近的碰没碰到板、往回看时后来怎么样。
+// 「临近涨停」的纯计算：门槛以内几只、到过这么近的碰没碰到板、往回看时后来怎么样。
 import { describe, expect, it } from 'vite-plus/test'
 import { nearTrail } from '@katanaview/market/cn-near-limit'
 import { NEAR_PICK, nearAt, nearCurve, nearPicked, nearPickOf, nearStocks, snapWithin } from './near-limit-model'
@@ -17,7 +17,7 @@ const END = 20
 /** 第 m 分钟的那一刻；门槛 1.5%。 */
 const at = (rows: ReturnType<typeof row>[], m: number, within = 1.5) => nearAt(nearStocks(rows, END), m, within)
 
-describe('快要封板的票', () => {
+describe('临近涨停', () => {
   it('门槛以内的才算，封住的不列；越近越靠前', () => {
     const rows = [
       row('远', [[0, 2.5, 100]]),

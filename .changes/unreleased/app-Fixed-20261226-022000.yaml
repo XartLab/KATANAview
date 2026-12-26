@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Pressing Enter in the Start strategy window no longer starts the strategy.** Only the Start button does.'
+time: 2026-12-26T02:20:00.000000+08:00
