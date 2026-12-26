@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: '**Opening-auction limit-up queue.** `cn.auctionQueue` lists every stock that sat at its limit between 09:15 and 09:25, with matched and unmatched amounts for each minute.'
+time: 2026-12-25T09:30:01.0000000+08:00

@@ -52,6 +52,9 @@ import { composeChannels, createConnectionList } from '../connection-list.ts'
 import { firstAdmin, type ConnectionAdmin } from '../credential-admin.ts'
 import type { OkxAccountManager } from '../exchanges/okx/account/manager.ts'
 import { createLiveSources } from '../exchanges/okx/live.ts'
+import { okxSecretsFrom } from '../engines/engine-creds.ts'
+import { createConnectionStore } from '../exchanges/okx/account/credentials.ts'
+import type { SecretVault } from '../secrets/vault.ts'
 import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
 import {
   adapterSet,
@@ -255,6 +258,8 @@ async function main() {
   let fakeUrls: { url: string; wsUrl: string } | null = null
   const admins: Record<string, ConnectionAdmin | undefined> = {}
   let okxAccount: OkxAccountManager | null = null
+  // 起引擎进程前把连接里存的 OKX 密钥写进 k-atana 的约定文件（#3198 判据 2）；开发入口的保险箱在内存里，装了 OKX 才有。
+  let okxVault: SecretVault | null = null
   let okxVenue: VenueFactory | undefined
   let qmtNow: (() => number) | undefined
   if (okxMode === 'live' || okxMode === 'fake') {
@@ -279,7 +284,7 @@ async function main() {
             account: { baseUrl: fakeUrls.url, wsUrl: fakeUrls.wsUrl },
           }
         : {}),
-      vault: createMemoryVault(),
+      vault: (okxVault = createMemoryVault()),
       network,
     })
     adapters.push(okx.adapter)
@@ -423,6 +428,8 @@ async function main() {
   const engineProcess = createEngineConnections({
     dataDir,
     log: (message, error) => console.error(`[engine] ${message}`, error ?? ''),
+    // 装了 OKX 数据源才有密钥可给（开发入口的保险箱在内存里）。
+    ...(okxVault ? { okxSecrets: okxSecretsFrom(createConnectionStore(okxVault)) } : {}),
   })
   const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), {
     dataDir,

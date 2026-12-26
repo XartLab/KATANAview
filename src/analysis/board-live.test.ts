@@ -21,7 +21,11 @@ describe('待接清单空了以后', () => {
     ])
     expect(byId('cn-screen').board.tiles[1].tools).toEqual(['cn-bull-history', 'cn-new-high'])
     const pre = board.pageView(byId('cn-review').board, 'pre')!
-    expect(pre.tiles.find((item) => item.id === 'pre-overseas')!.tools).toEqual(['cn-overseas', 'cn-us-themes'])
+    expect(pre.tiles.find((item) => item.id === 'pre-overseas')!.tools).toEqual([
+      'cn-overseas',
+      'cn-us-themes',
+      'cn-indices',
+    ])
     expect(board.BUILT_IN_BOARDS.map((item) => item.id)).toContain('cn-funds')
     for (const item of board.AUTHORED_BOARDS) expect(item.waiting).toEqual([])
     expect(board.boardWaiting(byId('cn-review').board)).toEqual([])

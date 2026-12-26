@@ -1,0 +1,405 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「连板回放」（LadderReplayView.tsx，#3124）：一档一行，左边还没封住、右边封住了，下面一条能拖的时间。颜色只用 token。
+   封住用涨色、炸着用跌色（跟「红涨绿跌」设置走）；琥珀色只给拖着的时间。 */
+
+/* 宿主那几层跟着格子的高走：件铺满一格（同 board-relay.css 的 .kc-rl-host）。 */
+.kc-an-stack.is-column:has(.kc-lr) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-lr) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  container-type: inline-size;
+}
+.kc-lr {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow: hidden auto;
+  min-width: 0;
+  min-height: 0;
+}
+.kc-lr p {
+  margin: 0;
+}
+.kc-lr [data-sign='up'] {
+  color: var(--pnl-up);
+}
+.kc-lr [data-sign='down'] {
+  color: var(--pnl-down);
+}
+.kc-lr-chip,
+.kc-lr-groups button {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-lr-chip[aria-pressed='true'],
+.kc-lr-groups button[aria-pressed='true'] {
+  border-color: var(--ink-200);
+  background: var(--line-100);
+  color: var(--ink-100);
+}
+
+/* 答案。 */
+.kc-lr-say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-lr-say b {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-lr-say strong {
+  font: var(--text-title) var(--font-sans);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* 方向由颜色说，滚动时不再闪涨跌色。 */
+.kc-lr-say .k-roll {
+  animation: none;
+  color: inherit;
+}
+.kc-lr-held {
+  color: var(--signal-amber);
+}
+
+/* 题材 / 行业：收成一行，排不下的整个藏起来（不切半个），点「全部」展开。 */
+.kc-lr-topics {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.kc-lr-groups {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  height: 20px;
+  overflow: hidden;
+}
+.kc-lr-groups[data-all] {
+  height: auto;
+}
+.kc-lr-topics button {
+  height: 20px;
+}
+.kc-lr-groups b {
+  color: var(--pnl-up);
+}
+.kc-lr-groups i {
+  margin-left: var(--space-1);
+  color: var(--pnl-down);
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* 梯队。 */
+.kc-lr-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 120px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  /* 下边淡出：还能往下滚，不是切了半行。 */
+  mask-image: linear-gradient(to top, transparent, #000 20px);
+}
+.kc-lr-head,
+.kc-lr-tier {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--space-2);
+}
+.kc-lr-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--line-100);
+  background: var(--k-container-primary-background);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-lr-board {
+  position: relative;
+  padding-bottom: 20px;
+}
+.kc-lr-tier {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-lr-rung {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-content: start;
+  justify-content: space-between;
+  gap: 2px 4px;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+.kc-lr-rung b {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 700;
+  line-height: 20px;
+}
+.kc-lr-rung > i {
+  grid-column: 1 / -1;
+  height: 4px;
+  background: var(--line-200);
+}
+.kc-lr-rung > i > i {
+  display: block;
+  height: 100%;
+  background: var(--pnl-up);
+}
+.kc-lr-side {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+}
+.kc-lr-tier:not([data-tier='1']) .kc-lr-side[data-side='sealed'] {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+/* 一格里排不下的（几天几板、封单、涨跌）折到下一行、被高度裁掉：名字总是完整的，不切半个数。 */
+.kc-lr-cell {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0 4px;
+  overflow: hidden;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  border: 0;
+  border-left: 2px solid var(--line-200);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--line-100) 60%, var(--k-container-primary-background));
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-lr-who {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  overflow: hidden;
+  min-width: min-content;
+  height: 22px;
+}
+.kc-lr-cell[data-card] {
+  height: 40px;
+}
+/* 第二行：一段一段排，排不下的整段不写。 */
+.kc-lr-more {
+  display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  overflow: hidden;
+  height: 16px;
+  color: var(--ink-200);
+  line-height: 16px;
+}
+.kc-lr-more > span {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.kc-lr-rest {
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--line-200);
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-lr-cell:hover {
+  background: var(--line-200);
+}
+.kc-lr-cell:focus-visible {
+  outline: 1px solid var(--ink-200);
+  outline-offset: -1px;
+}
+.kc-lr-cell b {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-lr-cell i {
+  color: var(--ink-300);
+  font-style: normal;
+}
+.kc-lr-cell em {
+  font-style: normal;
+}
+.kc-lr-cell small {
+  font-size: inherit;
+}
+.kc-lr-cell[data-state='sealed'] {
+  border-left-color: var(--pnl-up);
+  background: color-mix(in srgb, var(--pnl-up) 14%, var(--k-container-primary-background));
+}
+.kc-lr-tier[data-tier='2'] .kc-lr-cell[data-state='sealed'] {
+  background: color-mix(in srgb, var(--pnl-up) 24%, var(--k-container-primary-background));
+}
+.kc-lr-tier[data-tier='3'] .kc-lr-cell[data-state='sealed'] {
+  background: color-mix(in srgb, var(--pnl-up) 36%, var(--k-container-primary-background));
+}
+.kc-lr-cell[data-state='open'],
+.kc-lr-cell[data-state='down'] {
+  border-left-color: var(--pnl-down);
+}
+.kc-lr-cell[data-state='down'] {
+  color: var(--pnl-down);
+}
+.kc-lr-cell[data-state='vague'] {
+  border-left-style: dashed;
+  border-left-color: var(--pnl-down);
+}
+
+/* 时间：上面两条只数的线，下面刻度，一起能拖。 */
+.kc-lr-time {
+  display: grid;
+  flex: none;
+  grid-template-columns: 76px minmax(0, 1fr);
+  column-gap: var(--space-2);
+  height: 60px;
+}
+.kc-lr-time > .kc-lr-key {
+  display: flex;
+  grid-area: 1 / 1;
+  flex-direction: column;
+  align-self: start;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-lr-key [data-line]::before {
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  margin-right: 4px;
+  background: var(--pnl-up);
+  vertical-align: middle;
+  content: '';
+}
+.kc-lr-key [data-line='open']::before {
+  background: var(--pnl-down);
+}
+.kc-lr-time > .kc-dt-axis-side {
+  grid-area: 1 / 1;
+  align-self: end;
+}
+.kc-lr-time > .kc-dt-time {
+  z-index: 1;
+  grid-area: 1 / 2;
+}
+.kc-lr-time .kc-dt-knob::before {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 100%;
+  background: var(--ink-300);
+  content: '';
+}
+.kc-lr-time .kc-dt-knob[data-back]::before {
+  background: var(--signal-amber);
+}
+.kc-lr-time > svg {
+  grid-area: 1 / 2;
+  width: 100%;
+  height: 40px;
+  overflow: visible;
+}
+.kc-lr-time path {
+  fill: none;
+  stroke: var(--pnl-up);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.kc-lr-time path[data-line='open'] {
+  stroke: var(--pnl-down);
+}
+.kc-lr-time path.kc-lr-area {
+  fill: color-mix(in srgb, var(--pnl-up) 12%, transparent);
+  stroke: none;
+}
+.kc-lr-note,
+.kc-lr-empty {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 窄格：几板单独一行，下面左右各两列；时刻前面的字省掉。 */
+@container (max-width: 620px) {
+  .kc-lr-head,
+  .kc-lr-tier {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--space-1);
+  }
+  .kc-lr-head > :first-child {
+    display: none;
+  }
+  .kc-lr-rung {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .kc-lr-rung > i {
+    flex: 1;
+  }
+  .kc-lr-side,
+  .kc-lr-tier:not([data-tier='1']) .kc-lr-side[data-side='sealed'] {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  }
+  .kc-lr-cell small {
+    display: none;
+  }
+}
+
+/* 看板里的矮格：图和名单先占满一格，口径说明在格头的 ⓘ 里。 */
+@container board-tile (height < 480px) {
+  .kc-an-stack.is-column:has(.kc-lr) {
+    overflow: hidden auto;
+  }
+  .kc-an-slot:has(.kc-lr) {
+    flex: 0 0 100%;
+  }
+}
+
+/* 最小窗口（一格 314×341）：图例和筛选也让出来。 */
+@container board-tile (height < 360px) {
+  .kc-lr-topics {
+    display: none;
+  }
+}

@@ -52,6 +52,12 @@
   color: inherit;
   text-decoration: underline;
 }
+.kc-run-process {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .kc-run-detail {
   flex: 1 1 auto;
   overflow: hidden;
@@ -79,6 +85,10 @@
 }
 .kc-run-note.is-warn {
   color: var(--signal-amber);
+}
+
+.kc-run-note.is-danger {
+  color: var(--signal-red);
 }
 .kc-run-body {
   display: flex;
@@ -1212,4 +1222,11 @@ label.kc-run-field {
   padding: 0 12px;
   color: var(--ink-300);
   font-size: var(--text-caption-size);
+}
+
+.kc-run-stale {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 700;
+  color: var(--signal-amber);
 }
