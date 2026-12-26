@@ -2,7 +2,7 @@
 import { RESTART_LOST, type Ledger, type Order, type PositionRow } from '@katanaview/ledger'
 
 /**
- * 没了的止损，而它保护的仓位还开着、也没有别的止损。restart：服务重启时没接回、被撤掉；
+ * 没了的止损，而它保护的仓位还开着、也没有别的止损（挂不回的那种：剩下的止损盖不住整个仓位）。restart：服务重启时没接回、被撤掉；
  * close：现货平仓先撤了止损，没卖掉，再挂回时又被交易所拒了。
  */
 export type LostStop = { order: Order; position: PositionRow; cause: 'restart' | 'close' }
@@ -28,12 +28,19 @@ export function lostStops(ledger: Ledger): LostStop[] {
         isStop(order) &&
         order.side === exitSide,
     )
-    if (stops.some(isLive)) return []
+    const live = stops.filter(isLive)
+    const covered = live.reduce((sum, order) => sum + Number(order.qty) - Number(order.filledQty), 0)
+    const whole = covered >= Math.abs(Number(position.qty)) * (1 - 1e-9)
     // 仓位是撤掉以后才开的，跟那张止损无关
-    const order = stops.find(
-      (stop) => causeOf(stop) !== null && position.lots.some((lot) => lot.time <= (stop.endedAt ?? 0)),
-    )
-    return order ? [{ order, position, cause: causeOf(order)! }] : []
+    return stops
+      .filter((stop) => position.lots.some((lot) => lot.time <= (stop.endedAt ?? 0)))
+      .flatMap((order) => {
+        const cause = causeOf(order)
+        // 平仓前先撤的几张止损可能只挂回了一部分：剩下的止损盖不住整个仓位就要提醒
+        const safe = cause === 'close' ? whole : live.length > 0
+        return cause === null || safe ? [] : [{ order, position, cause }]
+      })
+      .slice(0, 1)
   })
 }
 

@@ -104,6 +104,18 @@ describe('重启丢掉的止损', () => {
     plain.watch()
     expect([lost.told, plain.told]).toEqual([['90'], []])
   })
+  it('两张止损只挂回一张：剩下的仓位没人管，也提醒；挂回的够数就不提醒', async () => {
+    const env = await setup('已撤销')
+    env.add({ state: 'rejected', endedAt: 310, qty: '0.5', parentId: 'o-close', freed: ['o-old'] })
+    env.add({ state: 'working', qty: '0.5', stopPrice: '85' })
+    env.watch()
+    expect(env.told).toEqual(['90'])
+    const whole = await setup('已撤销')
+    whole.add({ state: 'rejected', endedAt: 310, qty: '0.5', parentId: 'o-close', freed: ['o-old'] })
+    whole.add({ state: 'working', qty: '1', stopPrice: '85' })
+    whole.watch()
+    expect(whole.told).toEqual([])
+  })
   it('仓位没了、止损撤不掉：提醒一次，换了原因也不重复', async () => {
     const env = await setup('已撤销')
     const patch = env.add({ state: 'working' })

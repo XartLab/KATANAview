@@ -109,6 +109,20 @@ async function setup(start: number, existing?: { port: LedgerPort; clock: { now:
     riskPollMs: 0,
   })
   /** 一笔行情：先把时钟拨到 time。 */
+  /** 同一批推来的几笔。 */
+  const batch = (instrument: string, prices: number[], time: number) => {
+    clock.now = time
+    const raws = prices.map((price, i): RawPrint => ({
+      id: `b${time + i}`,
+      time: time + i,
+      price,
+      amount: 9,
+      side: 'unknown',
+      bid: price,
+      ask: price,
+    }))
+    for (const listener of tapes.get(instrument) ?? []) listener(raws)
+  }
   const print = (instrument: string, price: number, time: number, amount = 1e12) => {
     clock.now = time
     const raw: RawPrint = { id: `p${time}`, time, price, amount, side: 'unknown', bid: price, ask: price }
@@ -125,6 +139,7 @@ async function setup(start: number, existing?: { port: LedgerPort; clock: { now:
     clock,
     gateway,
     print,
+    batch,
     open,
     limits,
     at: (time: number) => {
@@ -509,6 +524,13 @@ describe('评审补的三条（#3047 Codex）', () => {
     second.print(PERP, 89, cn('2026-12-22T11:00:03'))
     expect(net()).toBe(-1)
     expect(stop()?.state).toBe('canceled')
+  })
+
+  it('反手和打到止损价的成交在同一批里：止损不再卖一次', async () => {
+    const { second, account, net } = await restartWith((env, id) => protect(env, id, '90'))
+    expect(second.gateway.reverse(account, PERP, 'ui').ok).toBe(true)
+    second.batch(PERP, [100, 89], cn('2026-12-22T11:00:02'))
+    expect(net()).toBe(-1)
   })
 
   it('旧单：没有只减仓字段的保护单按备注接回；认不出来历的止损撤掉，写明原因', async () => {

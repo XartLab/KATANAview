@@ -2908,6 +2908,16 @@ export function createGateway(deps: GatewayDeps) {
     return [...exits, ...stops]
   }
 
+  /**
+   * 交易所合约账户里出场方向上、不是只减仓的止损。先撤它再平，平仓被拒就没有止损了；留着它平，平掉的一瞬间它触发会开出反向仓。
+   * 两边都保不住，所以不发，让人先处理那张止损。股票没有反向仓，双向持仓的单认得自己是哪一腿，都不会这样。
+   */
+  function looseStop(account: Account, instrument: string): Order | undefined {
+    if (account.positionMode === 'hedge' || ensureSpec(instrument)?.kind === 'stock') return undefined
+    const exits = new Set(positionExits(account.id, instrument).map((order) => order.id))
+    return guarding(account, instrument).find((order) => !exits.has(order.id) && order.reduceOnly !== true)
+  }
+
   /** 平仓（TradingView 的叉号、ATAS 的 Flatten）：用市价单平掉持仓，这个品种的挂单都撤掉；反手是平掉再反向开同样多。 */
   function close(accountId: string, instrument: string, by: By, reverse = false): GatewayResult {
     if (!allowedBy(by)) return actorResult()
@@ -2974,6 +2984,17 @@ export function createGateway(deps: GatewayDeps) {
     if (remote(account)) {
       const pending = exits.busy(accountId, instrument, reverse)
       if (pending) return pending
+      const loose = spot ? null : looseStop(account, instrument)
+      if (loose)
+        return reject(
+          'position',
+          /*i18n*/ {
+            id: 'execution.position.looseStop',
+            message:
+              '{instrument} 有一张没勾「只减仓」的止损（{price}）还挂着：平仓的同时它要是触发，会开出反向仓。先把它撤掉，或换成只减仓的止损，再操作',
+            values: { instrument, price: loose.stopPrice ?? '—' },
+          },
+        )
       if (reverse || spot) return closeInSteps(account, instrument, held, spot, reverse)
     }
     // 先撤普通挂单：挂着的卖单会占掉不能做空的品种的额度；撤单时锁、场所也都过一遍。

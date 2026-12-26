@@ -102,6 +102,21 @@ describe('平仓、反手有了成交才撤止损', () => {
     expect(posts(t.okx, ORDER)[1].body).toMatchObject({ side: 'sell', sz: '1', reduceOnly: true })
   })
 
+  it('单独挂的、没勾只减仓的止损：平仓和反手都先不发，写明原因，止损还在', async () => {
+    const t = await start()
+    await long(t, false)
+    const stop = await t.place({ side: 'sell', type: 'stop', stopPrice: '58000', qty: '0.01' })
+    await until(() => t.orders().some((order) => order.id === stop.id), '止损进台账')
+    const sent = posts(t.okx, ORDER).length
+    for (const op of ['position.close', 'position.reverse'])
+      expect(await t.send(op, { account: t.accountId, instrument: BTC_PERP })).toMatchObject({
+        ok: false,
+        code: 'position',
+      })
+    expect(posts(t.okx, ORDER)).toHaveLength(sent)
+    expect(t.orders().find((order) => order.id === stop.id)?.state).toBe('working')
+  })
+
   it('反手平掉以后旧止损撤不掉：停在空仓，不开反向仓，并留下撤不掉的记号', async () => {
     const t = await start()
     const sl = await long(t)

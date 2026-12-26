@@ -1251,6 +1251,11 @@ msgstr "{instrument} cannot be shorted: position {held}, sell orders resting {re
 msgid "{instrument} 保证金模式改成{mode}"
 msgstr "{instrument} margin mode set to {mode}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.looseStop"
+msgstr "{instrument} has a stop at {price} that is not reduce-only. If it triggers while the position closes, it opens an opposite position. Cancel it or replace it with a reduce-only stop first."
+
 #: src/workspace/proposals.ts
 msgid "{instrument} 杠杆改成 {leverage}x"
 msgstr "{instrument} leverage set to {leverage}x"

@@ -519,7 +519,7 @@ export function createReplayVenue({
     return long === null || short === null ? null : long.minus(short)
   }
 
-  /** 这一批撮合里这个账户的净仓：没有只平仓的单时不用算，是 null。 */
+  /** 这一批撮合里这个账户的净仓：没有只平仓的单时不用算，是 null。all 是全部挂着的单：这一笔先让开的止损，后面几笔也要用到它。 */
   const batchNet = (balances: Map<string, Dec>, accountId: string, instrument: string, mine: Slot[]): Dec | null =>
     mine.some(exitOnly) || balances.has(accountId) ? (balances.get(accountId) ?? netOf(accountId, instrument)) : null
 
@@ -597,7 +597,7 @@ export function createReplayVenue({
           touched,
         )
         if (mine.length === 0) continue
-        const net = batchNet(balances, accountId, instrument, mine)
+        const net = batchNet(balances, accountId, instrument, every)
         const hits = matchPrint(
           mine.map((slot) => slot.order),
           print,
@@ -640,7 +640,7 @@ export function createReplayVenue({
           touched,
         )
         if (mine.length === 0) continue
-        const net = batchNet(balances, accountId, instrument, mine)
+        const net = batchNet(balances, accountId, instrument, every)
         const hits = matchBar(
           mine.map((slot) => slot.order),
           bar,

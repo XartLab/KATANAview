@@ -1251,6 +1251,11 @@ msgstr "{instrument} 不能做空：仓位 {held}，已挂卖单 {resting}"
 msgid "{instrument} 保证金模式改成{mode}"
 msgstr "{instrument} 保证金模式改成{mode}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.looseStop"
+msgstr "{instrument} 有一张没勾「只减仓」的止损（{price}）还挂着：平仓的同时它要是触发，会开出反向仓。先把它撤掉，或换成只减仓的止损，再操作"
+
 #: src/workspace/proposals.ts
 msgid "{instrument} 杠杆改成 {leverage}x"
 msgstr "{instrument} 杠杆改成 {leverage}x"
