@@ -2,7 +2,7 @@
 import type { Quote24h } from '@katanaview/market/instruments'
 import { describe, expect, it } from 'vite-plus/test'
 import type { DataSource } from './source-types'
-import { NO_TRADE_QUOTE, watchTradeQuote, type TradeQuote } from './trade-quote'
+import { createTradeQuoteFollower, NO_TRADE_QUOTE, watchTradeQuote, type TradeQuote } from './trade-quote'
 
 const REF = 'BTC-USDT-SWAP.OKX'
 
@@ -56,5 +56,33 @@ describe('下单用的现价', () => {
     again.status(false)
     expect(again.seen).toEqual([])
     expect(NO_TRADE_QUOTE).toEqual({ quote: null, lostAt: null })
+  })
+
+  it('换到别的品种再换回来、数据源移除后重新接入：离开前的价都不算，要等新的一笔', () => {
+    const pushes = new Map<string, (last: number) => void>()
+    const source = (): Pick<DataSource, 'id' | 'subscribeQuotes'> => ({
+      id: 'service:binance',
+      subscribeQuotes: ([ref], onQuotes) => {
+        pushes.set(ref!, (last) => onQuotes(new Map([[ref!, { last } as Quote24h]])))
+        return () => {}
+      },
+    })
+    let now: TradeQuote = NO_TRADE_QUOTE
+    const follow = createTradeQuoteFollower((held) => (now = held.state))
+    const first = source()
+    follow('BTC', first)
+    pushes.get('BTC')!(111)
+    expect(now.quote?.last).toBe(111)
+    // 同一个品种重订（数据源的声明变了）：价接着用
+    follow('BTC', source())
+    expect(now.quote?.last).toBe(111)
+    follow('ETH', first)
+    follow('BTC', first)
+    expect(now).toEqual(NO_TRADE_QUOTE)
+    pushes.get('BTC')!(112)
+    expect(now.quote?.last).toBe(112)
+    follow('BTC', null)
+    follow('BTC', first)
+    expect(now).toEqual(NO_TRADE_QUOTE)
   })
 })

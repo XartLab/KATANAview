@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { tripExcursion } from './excursion.ts'
 import { createLedger } from './ledger-store.ts'
 import { dec } from './num.ts'
 import { pairFills, type FillIn, type Leg, type SpecIn } from './pairing.ts'
@@ -438,6 +439,26 @@ describe('现货手续费扣币留下的零头', () => {
     const all = [...round(1, '100'), ...round(2, '100'), ...round(3, '105', '0.001017')]
     const total = pairFills(all, spec).realizedPnl[0].amount
     expect(sum(trips(all, spec).map((trip) => [{ currency: 'USDT', amount: trip.pnl }])).USDT).toBe(total)
+  })
+
+  it('卖出里含的零头不虚增最大浮盈；平完以后才卖的零头不改极值', () => {
+    const flat = (n: number, sold: string) => [
+      fill(`b${n}`, 'buy', '0.001', '100000', n * 10, { fees: [btc('0.000001')] }),
+      fill(`s${n}`, 'sell', sold, '100000', n * 10 + 1),
+    ]
+    const price = (minute: number, value: string) => ({ time: T0 + minute * 60_000 + 1, high: value, low: value })
+    const base = [...flat(1, '0.00099'), ...flat(2, '0.001')]
+    const second = trips(base, spec)[1]
+    expect(second).toMatchObject({ pnl: '0', carriedIn: '0.000001' })
+    expect(tripExcursion(second, spec, [price(20, '100000')])).toMatchObject({ mae: '0', mfe: '0' })
+    // 平完以后零头卖了个高价：最大浮盈还是持仓期间的
+    const later = trips(
+      [...flat(1, '0.00099'), ...flat(2, '0.00099'), fill('d', 'sell', '0.00001', '200000', 99)],
+      spec,
+    )[1]
+    const result = tripExcursion(later, spec, [price(20, '100000')])!
+    expect(result.mfe).toBe('0')
+    expect(result.mfeTime).toBeLessThanOrEqual(later.closeTime!)
   })
 
   it('空仓时单独卖掉攒下的零头：补进最后一笔，平仓时间不动；卖得比零头多的照旧不归任何一笔', () => {

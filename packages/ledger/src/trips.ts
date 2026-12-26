@@ -46,7 +46,11 @@ export type TripStep = {
   qtyAfter: string
   /** 这笔成交是反手、只有一段算在这一笔里：整笔成交多大，和这一段分到的手续费。不是反手的没有。 */
   part?: { fillQty: string; fees: Fee[] }
+  /** 这一步卖出里含以前几笔留下的零头：各多少、当初什么价买的。没有零头的没有。 */
+  carried?: CarriedLot[]
 }
+
+export type CarriedLot = { qty: string; price: string }
 
 export type TripFlag =
   /** 平的比持仓多、多出的部分没有开仓数据（不配对、不算盈亏）。 */
@@ -149,9 +153,10 @@ export function buildTrips(
   const dust: { owner: Building; qty: Dec; price: string }[] = []
   const floor = spec.kind === 'spot' ? dec(spec.dustBelow ?? '0') : ZERO
 
-  /** trip 要多卖 wanted：从零头里按先后拿，按原来的买价垫成它的开仓；返回拿到多少。零头本来就是它自己留的不用垫。 */
-  const useDust = (trip: Building, wanted: Dec): Dec => {
+  /** trip 要多卖 wanted：从零头里按先后拿，按原来的买价垫成它的开仓；返回垫了哪些。零头本来就是它自己留的不用垫。 */
+  const useDust = (trip: Building, wanted: Dec): CarriedLot[] => {
     let got = ZERO
+    const carried: CarriedLot[] = []
     while (dust.length > 0 && got.lt(wanted)) {
       const lot = dust[0]!
       const part = wanted.minus(got).lt(lot.qty) ? wanted.minus(got) : lot.qty
@@ -167,6 +172,7 @@ export function buildTrips(
           fees: [],
         })
         trip.carriedIn = trip.carriedIn.plus(part)
+        carried.push({ qty: canon(part), price: lot.price })
       }
       lot.owner.residue = lot.owner.residue.minus(part)
       lot.qty = lot.qty.minus(part)
@@ -174,7 +180,7 @@ export function buildTrips(
       got = got.plus(part)
     }
     trip.position = trip.position.plus(got)
-    return got
+    return carried
   }
 
   const canOpen = (side: Side): boolean =>
@@ -201,7 +207,7 @@ export function buildTrips(
     qty: Dec,
     price: Dec,
     piece: { qty: Dec; bag: FeeBag },
-    part?: { fillQty: string },
+    extra: { part?: { fillQty: string }; carried?: CarriedLot[] } = {},
   ) => {
     const fees = feesOf(piece.bag)
     trip.pieces.push({
@@ -224,7 +230,8 @@ export function buildTrips(
       qty: canon(qty),
       price: canon(price),
       qtyAfter: canon(trip.position),
-      ...(part ? { part: { ...part, fees } } : {}),
+      ...(extra.part ? { part: { ...extra.part, fees } } : {}),
+      ...(extra.carried?.length ? { carried: extra.carried } : {}),
     })
   }
 
@@ -243,32 +250,32 @@ export function buildTrips(
       const last = done.at(-1)
       const left = dust.reduce((sum, lot) => sum.plus(lot.qty), ZERO)
       if (last && qty.lte(left)) {
-        useDust(last, qty)
-        take(last, raw, 'close', qty, price, { qty, bag })
+        const carried = useDust(last, qty)
+        take(last, raw, 'close', qty, price, { qty, bag }, { carried })
       }
       continue
     }
 
-    if (qty.gt(current.position) && dust.length > 0) useDust(current, qty.minus(current.position))
+    const carried = qty.gt(current.position) && dust.length > 0 ? useDust(current, qty.minus(current.position)) : []
     const closed = qty.lt(current.position) ? qty : current.position
     const excess = qty.minus(closed)
     if (excess.gt(0) && leg === 'net' && canOpen(raw.side)) {
       // 反手：平掉的那一段留在旧的一笔，剩下的开新的一笔
       const closing = takeShare(bag, closed, qty)
-      take(current, raw, 'close', closed, price, { qty: closed, bag: closing }, { fillQty: raw.qty })
+      take(current, raw, 'close', closed, price, { qty: closed, bag: closing }, { part: { fillQty: raw.qty }, carried })
       current.flags.add('reversedOut')
       current.closeTime = raw.time
       done.push(current)
       current = start(raw, direction, ['reversedIn'])
-      take(current, raw, 'open', excess, price, { qty: excess, bag }, { fillQty: raw.qty })
+      take(current, raw, 'open', excess, price, { qty: excess, bag }, { part: { fillQty: raw.qty } })
       continue
     }
     if (excess.gt(0)) {
       // 多出的部分没有开仓数据：整笔成交交给配对，它会把多出的标成缺开仓数据
       current.flags.add('missingOpen')
-      take(current, raw, 'close', closed, price, { qty, bag })
+      take(current, raw, 'close', closed, price, { qty, bag }, { carried })
     } else {
-      take(current, raw, 'close', closed, price, { qty: closed, bag })
+      take(current, raw, 'close', closed, price, { qty: closed, bag }, { carried })
     }
     if (current.position.lt(floor) || current.position.isZero()) {
       if (current.position.gt(0)) {

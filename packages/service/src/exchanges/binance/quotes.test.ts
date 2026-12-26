@@ -146,6 +146,54 @@ describe('24 小时行情', () => {
     }
   })
 
+  it('断流要报；断着的时候标记价、持仓量也不把旧价推出去，重订也拿不到；连回来用 REST 重取', async () => {
+    fake = await sampleExchange()
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 20 })
+    const REF = 'BTCUSDT-PERP.BINANCE'
+    const seen: (number | boolean)[] = []
+    const stop = quotes.subscribe(
+      [REF],
+      (batch) => seen.push(batch.get(REF)!.last),
+      (live) => seen.push(live),
+    )
+    const live = () => fake.sockets('market').find((socket) => socket.streams.has('!miniTicker@arr'))
+    await until(() => live() !== undefined && seen.includes(true))
+    live()!.push('!miniTicker@arr', [mini('BTCUSDT', 110, 100, 1)])
+    await until(() => seen.at(-1) === 110)
+    // 断开，行情的 REST 也取不到；持仓量的 REST 还通着，照样在轮询
+    fake.on('perp', '/fapi/v1/ticker/24hr', { status: 500, body: {} })
+    fake.on('spot', '/api/v3/ticker/24hr', { status: 500, body: {} })
+    live()!.drop()
+    await until(() => seen.includes(false))
+    const lost = seen.lastIndexOf(false)
+    await wait(120)
+    expect(seen.slice(lost).filter((item) => typeof item === 'number')).toEqual([])
+    stop()
+    const again: number[] = []
+    const stopAgain = quotes.subscribe([REF], (batch) => again.push(batch.get(REF)!.last))
+    await wait(120)
+    expect(again).toEqual([])
+    stopAgain()
+  })
+
+  it('断了又连上：没有新成交的冷门品种也用 REST 重取到现在的价', async () => {
+    fake = await sampleExchange()
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000 })
+    const REF = 'BTCUSDT.BINANCE'
+    const seen: (number | boolean)[] = []
+    const stop = quotes.subscribe(
+      [REF],
+      (batch) => seen.push(batch.get(REF)!.last),
+      (live) => seen.push(live),
+    )
+    await until(() => seen.includes(true) && seen.some((item) => typeof item === 'number'))
+    fake.on('spot', '/api/v3/ticker/24hr', { body: [{ ...spotRest.spot_ticker24hr, lastPrice: '70000' }] })
+    fake.sockets('spot')[0].drop()
+    await until(() => seen.at(-1) === 70000)
+    expect(seen.slice(seen.indexOf(false))).toEqual([false, true, 70000])
+    stop()
+  })
+
   it('持仓量轮询碰到限频就收手，不继续顶着发', async () => {
     fake = await sampleExchange()
     fake.on('perp', '/fapi/v1/openInterest', { status: 429, headers: { 'retry-after': '1' }, body: {} })
