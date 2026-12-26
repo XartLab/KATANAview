@@ -150,9 +150,17 @@ export const triedKey = (run: StrategyRun) => JSON.stringify([run.symbol, run.re
 
 const timesOf = (request: BacktestRequest) => request.bars.map((bar) => bar.time)
 
-const basisOf = (run: StrategyRun, request: BacktestRequest, riskFreePercent: number) => ({
+export const basisOf = (
+  run: Pick<StrategyRun, 'calendar' | 'cadence'>,
+  request: Pick<BacktestRequest, 'bars'>,
+  riskFreePercent: number,
+) => ({
   split: splitBar(request.bars.length),
-  perYear: periodsPerYear(timesOf(request), run.benchmarkSymbol !== undefined),
+  // 样本内只看它自己最后那根在哪一年，不看后面的。
+  perYear: {
+    inSample: periodsPerYear(run.calendar, request.bars[splitBar(request.bars.length) - 1]!.time),
+    whole: periodsPerYear(run.calendar, request.bars.at(-1)!.time),
+  },
   riskFreePercent,
   daily: run.cadence !== 'coarse',
 })

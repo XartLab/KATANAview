@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Backtest reversals and A-share buys follow the real position and cash.** Reversing after a partial take-profit closes the whole old position first, same-direction rebalancing no longer hides a liquidation, and A-share orders filled in parts never spend more than the remaining cash'
+time: 2026-12-27T05:00:00+08:00

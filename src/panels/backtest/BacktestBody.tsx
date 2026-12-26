@@ -81,6 +81,7 @@ const tradeRowId = (trade: BacktestTrade) => `${trade.id}:${trade.entryTime}`
 
 const NO_RUN: StrategyRun = {
   key: '',
+  calendar: 'weekdays',
   origin: 'script',
   chartId: '',
   layerId: '',
@@ -1258,7 +1259,7 @@ function Basis({ analysis, riskFree }: { analysis: Analysis; riskFree: number })
           <p>
             {analysis.ashare
               ? t`一年的期数 N = ${perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。`
-              : t`一年的期数 N = ${perYear}（有周末的 K 线取 365，没有取 252）。`}
+              : t`一年的期数 N = ${perYear}（全天候交易的品种取 365，其余取 252）。`}
           </p>
           <p>
             {t`夏普 = (mean(r) − rf) ÷ std(r) × √N，std 是样本标准差（n − 1）。索提诺 = (mean(r) − rf) ÷ DD × √N，DD = √mean(min(0, r − rf)²)。年化收益 = (期末权益 ÷ 初始资金)^(N ÷ n) − 1。样本不到 2 个交易日、或波动为 0 时写「—」；样本很短时年化是外推，只供对照。`}

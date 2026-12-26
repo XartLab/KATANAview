@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parentPort } from 'node:worker_threads'
-import { findBreakEven, runBacktest, runSplit } from '@katanaview/execution/backtest'
+import { findBreakEven, runBacktest } from '@katanaview/execution/backtest'
 import type { StrategyBar } from '@katanaview/execution/strategy'
-import { segmentStats } from '@katanaview/market/backtest-stats'
 import { BAR_FIELDS, type StrategyIntent } from '@katanaview/script'
 import type { ThreadReply, ThreadRun } from './script-runner.ts'
+import { splitStats } from './split-stats.ts'
 
 // 服务里跑脚本的 Worker 线程（决策记录 2026-11-15「脚本策略接口」）：跟浏览器的脚本 Worker（src/script-worker.ts）用同一份运行时 @katanaview/script。
 // 回测时模拟成交（执行包的 simulateStrategy）也在这里跑，受同一个超时管住。编译结果按源码缓存；跑超时由主线程整个结束这个线程（死循环停不下来，只能这样），见 script-runner.ts。
@@ -43,7 +43,8 @@ port.on('message', async (job: ThreadRun) => {
   reply({ type: 'started', id: job.id })
   const began = performance.now()
   try {
-    const { outputs, intents } = runScript(module.module, job.bars, job.slots, job.inputs)
+    const run = (bars: Float64Array) => runScript(module.module, bars, job.slots, job.inputs)
+    const { outputs, intents } = run(job.bars)
     if (!job.strategy) return reply({ type: 'result', id: job.id, outputs, intents })
     const bars: StrategyBar[] = []
     for (let at = 0; at + BAR_FIELDS <= job.bars.length; at += BAR_FIELDS) {
@@ -54,19 +55,13 @@ port.on('message', async (job: ThreadRun) => {
     if (job.breakEven)
       return reply({ type: 'break-even', id: job.id, breakEven: findBreakEven(bars, intents, job.strategy) })
     if (!job.stats) return reply({ type: 'backtest', id: job.id, result: runBacktest(bars, intents, job.strategy) })
-    const { split, wholeFunding, ...basis } = job.stats
-    const { initialCapital } = job.strategy
-    const times = bars.map((bar) => bar.time)
-    const run = runSplit(bars, intents, job.strategy, split, wholeFunding)
-    const all = { times, initialCapital, equity: run.whole.equity, trades: run.whole.trades }
-    const [whole, inSample, outSample] = [
-      segmentStats(all, 0, bars.length, basis),
-      segmentStats({ ...all, equity: run.inSample.equity, trades: run.inSample.trades }, 0, split, basis),
-      segmentStats(all, split, bars.length, basis),
-    ]
-    const missing = (['inSample', 'whole'] as const).find((part) => run[part].funding?.kind === 'missing')
-    const short = missing ? { fundingShort: missing } : {}
-    reply({ type: 'stats', id: job.id, stats: { ms: performance.now() - began, whole, inSample, outSample, ...short } })
+    const stats = splitStats(
+      bars,
+      (count) => (count === bars.length ? intents : run(job.bars.slice(0, count * BAR_FIELDS)).intents),
+      job.strategy,
+      job.stats,
+    )
+    reply({ type: 'stats', id: job.id, stats: { ms: performance.now() - began, ...stats } })
   } catch (error) {
     reply({ type: 'error', id: job.id, error: error instanceof Error ? error.message : String(error) })
   }

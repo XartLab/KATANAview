@@ -229,6 +229,10 @@ msgstr "{name} 到"
 msgid "{name} 步长"
 msgstr "{name} 步长"
 
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "{noCash} 次"
+msgstr "{noCash} 次"
+
 #: src/panels/backtest/use-exit-labels.ts
 msgid "{reason} · 收盘"
 msgstr "{reason} · 收盘"
@@ -314,12 +318,12 @@ msgid "T+1：当天买的当天不能卖"
 msgstr "T+1：当天买的当天不能卖"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
-msgstr "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
+msgid "一年的期数 N = {perYear}（全天候交易的品种取 365，其余取 252）。"
+msgstr "一年的期数 N = {perYear}（全天候交易的品种取 365，其余取 252）。"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "一年的期数 N = {perYear}（有周末的 K 线取 365，没有取 252）。"
-msgstr "一年的期数 N = {perYear}（有周末的 K 线取 365，没有取 252）。"
+msgid "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
+msgstr "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "上一次"
@@ -2180,6 +2184,10 @@ msgstr "点选交易可在图表中定位"
 #: src/panels/backtest/OptimizeView.tsx
 msgid "现在"
 msgstr "现在"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "现金不够（少买）"
+msgstr "现金不够（少买）"
 
 #. placeholder {0}: time(0)
 #. placeholder {1}: time(split - 1)

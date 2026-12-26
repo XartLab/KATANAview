@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
-import type { SegmentBasis, SegmentStats } from '@katanaview/market/backtest-stats'
+import type { SegmentStats } from '@katanaview/market/backtest-stats'
 import type { ServiceEndpoint } from '../service/local-service'
 import { serviceLink } from './service-sources'
 
@@ -100,8 +100,20 @@ export type BacktestFill = {
   maker?: true
 }
 
+/** 三段读数怎么算：split 是样本外从第几根起；perYear 是一年几期，按品种的交易日历；daily 是有没有日频收益。 */
+export type OptimizeStats = {
+  split: number
+  perYear: { inSample: number; whole: number }
+  riskFreePercent: number
+  daily: boolean
+  wholeFunding?: boolean
+}
+
 /** 没下单或没成交完的意图（形状同执行包的 StrategyResult.skipped）：量一直不够（数据源没给成交量）时是 unfilled。 */
-export type BacktestSkip = { bar: number; reason: 'zero-qty' | 'last-bar' | 'unfilled' | 'limit-up' | 'no-short' }
+export type BacktestSkip = {
+  bar: number
+  reason: 'zero-qty' | 'last-bar' | 'unfilled' | 'limit-up' | 'no-short' | 'no-cash'
+}
 
 /** A 股约束拦下的出场（这一根没卖成、留到下一根）：跌停卖不掉、T+1 当天不能卖。 */
 export type BacktestBlock = { bar: number; reason: 'limit-down' | 't1' }
@@ -219,7 +231,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isNum = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 const isNumOrNull = (value: unknown) => value === null || isNum(value)
 
-const SKIP_REASONS: readonly string[] = ['zero-qty', 'last-bar', 'unfilled', 'limit-up', 'no-short']
+const SKIP_REASONS: readonly string[] = ['zero-qty', 'last-bar', 'unfilled', 'limit-up', 'no-short', 'no-cash']
 const BLOCK_REASONS: readonly string[] = ['limit-down', 't1']
 const isSkip = (value: unknown): value is BacktestSkip =>
   isRecord(value) && isNum(value.bar) && typeof value.reason === 'string' && SKIP_REASONS.includes(value.reason)
@@ -512,7 +524,7 @@ export function createResearchClient(
     async optimize(
       request: BacktestRequest,
       combos: readonly (readonly number[])[],
-      stats: SegmentBasis & { split: number; wholeFunding?: boolean },
+      stats: OptimizeStats,
       on: { start?: (start: OptimizeStart) => void; row: (row: OptimizeRow) => void },
       signal?: AbortSignal,
     ): Promise<ResearchReply<null>> {

@@ -12,7 +12,8 @@ import { refundOf, rejoins } from './net-rebalance.ts'
 //  S1. 一个净仓位（Pine 默认 pyramiding = 1）：同向再进忽略；反向进场先平再开（Pine 的 strategy.entry 反手）。
 //  S2. 第 i 根收盘时的意图，委托的 activeFrom 是第 i+1 根的开盘时刻，按 B1 从第 i+1 根起参与，市价从开盘价起吃量（B2，
 //      Pine 默认 process_orders_on_close = false 也是下一根开盘成交）。最后一根的意图没有下一根，不成交。
-//  S3. 判断「同向」「有没有仓位」看的是已成交的仓位加上还没成交完的委托（量不够时委托跨根成交，意图按它成交完以后的仓位算）。
+//  S3. 判断「同向」「有没有仓位」看的是已成交的仓位加上还没成交完的市价委托（量不够时委托跨根成交，意图按它成交完以后的仓位算）。
+//      止盈是限价，卖掉一部分以后剩下的不一定再到价，仓位当还在手上；要平仓或反手时撤掉它，手上的全按市价平，不留旧仓。
 //      要平仓或反手时，先撤掉还没成交完的进场委托（剩下的量不再买），只平已成交的那部分；在场的委托因此最多是一张出场加一张进场，
 //      量一直是 0 的数据源上也不会越积越多。跟 Pine 的差别（推测，待核对）：同一根里先 entry 再 close，这里进场直接撤掉，
 //      Pine 的 strategy.close 只平已有的仓位、进场单下一根照样成交。到最后一根还没成交完的委托记进 skipped（unfilled），报告写原因。
@@ -62,7 +63,9 @@ import { refundOf, rejoins } from './net-rebalance.ts'
 //      A 股的 T+1 和跌停不拦强平：账已经到 0，拖到能卖的那天只会让权益变成负的。
 //      两个路径点之间价格当作匀速走，资金费落在中间的，先走到那一刻的价再收付；同一段里已经有成交的，那一段的都在成交前结清（F1 的老口径）。
 //      强平以后委托全撤，意图不再下单，资金费不再收付，权益一直是 0。
-//      netRebalance 的两腿实际只成交差额，判强平时把多收的手续费和滑点加回来；平掉了、补回来的那张还没成交时先不判。
+//      netRebalance 的两腿实际只成交差额，判强平时把多收的手续费和滑点加回来；平掉了、补回来的那张
+//      还没成交时，要补回来的那部分当一直在手上，跌穿了照样平。
+//  S16. A 股不能欠钱：每笔买入成交前，按剩下的现金连这一笔的手续费（分几笔成交就收几次最低佣金）截到整手，不够的撤掉，记 no-cash。
 
 /** 一根 K 线：time 开盘时刻（毫秒）。数是 JS 数（脚本里也是 f64）。 */
 export type StrategyBar = { time: number; open: number; high: number; low: number; close: number; volume: number }
@@ -173,7 +176,7 @@ export type StrategyResult = {
   /** 每根收盘时的权益，长度等于根数。 */
   equity: number[]
   /** 没下单的意图（数量取整成 0、最后一根），给报告的「属性」页写原因。 */
-  skipped: { bar: number; reason: 'zero-qty' | 'last-bar' | 'unfilled' | 'limit-up' | 'no-short' }[]
+  skipped: { bar: number; reason: 'zero-qty' | 'last-bar' | 'unfilled' | 'limit-up' | 'no-short' | 'no-cash' }[]
   /** A 股约束拦下的出场（这一根没卖成、留到下一根）：跌停卖不掉、T+1 当天不能卖；没给 ashare 时是空的。 */
   blocks: { bar: number; reason: 'limit-down' | 't1' }[]
   /** 手续费的三个部分（合计 = 各笔交易手续费之和）：佣金、印花税、过户费；没给 ashare 时印花税与过户费是 0。
@@ -289,9 +292,7 @@ export function simulateStrategy(
   const settle = (until: number) => {
     for (const { trade, amount } of meter?.settle(until) ?? []) {
       cash += amount
-      // 量很薄时前一笔的尾巴还没平完就开了新的一笔，平仓单会把两笔一起平掉、只记在后一笔上：前一笔的账不在这里了，钱照收付。
-      const holding = open.get(trade)
-      if (holding) holding.funding += amount
+      open.get(trade)!.funding += amount
     }
   }
 
@@ -319,12 +320,15 @@ export function simulateStrategy(
   const endTimes = barEnds(bars)
   const barEnd = (index: number): number => at(endTimes, index)
 
-  /** S3：已成交的仓位加上还没成交完的委托（还没触发的止损止盈不算）。 */
+  /** 一定会成交、只差量的出场单：市价的。止盈是限价，成交过一部分剩下的也不一定再到价。 */
+  const surely = (item: Pending) => item.role === 'exit' && !item.protective && item.order.type !== 'limit'
+
+  /** S3：已成交的仓位加上一定会成交的委托（止损止盈没触发的、止盈剩下的不算）。 */
   const expected = (): { qty: Dec; signal: number | null } => {
     let qty = position
     let signal = activeTrade === null ? null : at(trades, activeTrade).signal
     for (const item of pending) {
-      if (item.protective) continue
+      if (item.role === 'exit' && !surely(item)) continue
       const left = item.order.qty.minus(item.order.filled)
       qty = item.order.side === 'buy' ? qty.plus(left) : qty.minus(left)
       if (item.role === 'entry') signal = item.signal
@@ -390,12 +394,14 @@ export function simulateStrategy(
       const holding = !now.qty.isZero()
       const direction = now.qty.gt(0) ? 1 : now.qty.lt(0) ? -1 : 0
       const flatten = (exitSignal: number | null) => {
-        // S3：撤掉没成交完的进场委托，只平已成交的；一点都没成交的那笔就没有了（最后按 entryBar 筛掉）。X2：没触发的止损止盈一起撤。
+        // S3：撤掉没成交完的进场委托，只平已成交的；一点都没成交的那笔就没有了（最后按 entryBar 筛掉）。X2：止损止盈跟着撤，
+        // 止盈成交过一部分的也撤：剩下的由这张市价单平，不留旧仓。
         for (const item of pending) if (item.role === 'entry') item.order.qty = item.order.filled
-        pending = pending.filter((item) => item.order.filled.lt(item.order.qty) && !item.protective)
+        pending = pending.filter((item) => item.order.filled.lt(item.order.qty) && surely(item))
+        if (expected().qty.isZero() || activeTrade === null) return
+        // 止损卖掉一部分、另有后买的：并成一张，一笔交易只有一张出场单。
+        pending = pending.filter((item) => item.trade !== activeTrade)
         now = expected()
-        if (now.qty.isZero()) return
-        if (activeTrade === null) return
         at(trades, activeTrade).exitSignal = exitSignal
         submit(now.qty.gt(0) ? 'sell' : 'buy', now.qty.abs(), next.time, 'exit', activeTrade, exitSignal, {
           reason: 'signal',
@@ -557,44 +563,74 @@ export function simulateStrategy(
     const before = previous.id
     const { price, fee, charges } = refundOf(
       bars,
-      fills.filter((fill) => fill.trade === before && fill.role === 'exit' && fill.bar > placed),
-      fills.filter((fill) => fill.trade === trade.id && fill.role === 'entry'),
+      legOf(before, 'exit', placed),
+      legOf(trade.id, 'entry', placed),
       settings.funding,
       trade.id,
     )
     refund.amount = price + fee + charges.reduce((sum, charge) => sum + charge.amount, 0)
   }
-  /** 调仓平掉了、补回来的那张还没成交。 */
-  const between = () => {
-    const last = latest
-    return (
-      settings.netRebalance === true &&
-      !ashare &&
-      last !== null &&
-      last.exitReason === 'signal' &&
-      pending.some(({ role, trade, placed }) => {
-        const next = at(trades, trade)
-        return role === 'entry' && next.side === last.side && next.signal === last.signal && placed !== undefined
-          ? last.exitSignal === next.signal
-          : false
-      })
-    )
+  /** 编号是 trade 的那笔里，role 这一边在 after 那根以后的成交。成交按时间排，从后往前找。 */
+  const legOf = (trade: number, role: 'entry' | 'exit', after: number): StrategyFill[] => {
+    const leg: StrategyFill[] = []
+    for (let at = fills.length - 1; at >= 0 && fills[at]!.trade >= trade; at--)
+      if (fills[at]!.trade === trade && fills[at]!.role === role && fills[at]!.bar > after) leg.unshift(fills[at]!)
+    return leg
+  }
+  /**
+   * 调仓走到一半：平掉的里面有 qty 要由 entry 补回来，照净变化算它一直拿着（S15）。
+   * exit 是旧仓还没平完的那张；没在调仓、已经补齐都是 null。
+   */
+  const rejoining = (): { entry: Pending; exit: Pending | null; exits: StrategyFill[]; qty: Dec } | null => {
+    if (!settings.netRebalance || ashare) return null
+    const entry = pending.find((item) => item.role === 'entry' && item.placed !== undefined)
+    const next = entry && at(trades, entry.trade)
+    const before = latest === next ? previous : latest
+    if (!entry || !next || !before) return null
+    const placed = entry.placed!
+    const exit =
+      pending.find((item) => item.trade === before.id && surely(item) && item.order.filled.lt(item.order.qty)) ?? null
+    // 还没平完的那笔当它这就平完：平完以后算不算调仓。
+    const closed = exit ? { ...before, exitReason: exit.reason ?? 'signal', exitBar: placed + 1 } : before
+    if (!rejoins(closed, next, placed)) return null
+    const exits = legOf(before.id, 'exit', placed)
+    const sold = exits.reduce((sum, fill) => sum.plus(num(fill.qty)), ZERO)
+    const left = exit ? exit.order.qty.minus(exit.order.filled) : ZERO
+    const both = D.min(sold.plus(left), entry.order.qty)
+    const qty = both.minus(left).minus(D.min(sold, entry.order.filled))
+    return qty.gt(0) ? { entry, exit, exits, qty } : null
   }
 
   /** 本金的十亿分之一以内算到 0：钱是浮点数加出来的，会剩一点误差。 */
   const dust = settings.initialCapital * 1e-9
   let ruined: StrategyResult['ruined']
   const money = () => cash + refunded + (refund?.amount ?? 0)
-  /** 现在按 price 全平，账上还剩多少（S15）。 */
-  const closeout = (price: number): number => {
-    const value = position.toNumber() * price
-    return money() + value - (value === 0 ? 0 : feeOf(Math.abs(value), value < 0))
+  type Book = { money: number; size: number }
+  /** 强平看的账：钱和仓位。调仓走到一半的，当补进场的已经成交：买卖价差和手续费都会抵掉，所以按什么价补都一样。 */
+  const bookAt = (time: number): Book => {
+    const size = position.toNumber()
+    const hold = rejoining()
+    if (!hold) return { money: money(), size }
+    const { side } = hold.entry.order
+    const { trade } = hold.entry
+    const qty = hold.qty.toNumber()
+    const rest: StrategyFill = { bar: 0, time, side, qty, price: 0, commission: 0, trade, role: 'entry' }
+    const entries = [...legOf(trade, 'entry', hold.entry.placed!), rest]
+    const { price, fee, charges } = refundOf(bars, hold.exits, entries, settings.funding, trade)
+    const already = refund?.trade.id === trade ? refund.amount : 0
+    const back = price + fee + charges.reduce((sum, charge) => sum + charge.amount, 0) - already
+    return { money: money() + back, size: size + (side === 'buy' ? qty : -qty) }
+  }
+  /** 按 price 全平，账上还剩多少（S15）。 */
+  const closeout = ({ money, size }: Book, price: number): number => {
+    const value = size * price
+    return money + value - (value === 0 ? 0 : feeOf(Math.abs(value), value < 0))
   }
   /** 平掉正好剩 0 的价。 */
-  const ruinPrice = (): number => {
-    const owed = -money()
-    const size = Math.abs(position.toNumber())
-    if (position.lt(0)) return -owed / (1 + rate) / size
+  const ruinPrice = ({ money, size: signed }: Book): number => {
+    const owed = -money
+    const size = Math.abs(signed)
+    if (signed < 0) return -owed / (1 + rate) / size
     if (!ashare) return owed / (1 - rate) / size
     const { commissionRate, commissionMin, stampRate, transferRate } = ashare.fees
     const value = owed / (1 - commissionRate - stampRate - transferRate)
@@ -603,15 +639,17 @@ export function simulateStrategy(
   }
   /** 全平、撤单、停在这里。 */
   const ruin = (price: number, bar: number, time: number) => {
+    // 调仓走到一半：旧仓平完、补进场的补上，都按这个价，再一起平掉；多出来的一买一卖 netRebalance 会抵掉。
+    const hold = rejoining()
+    if (hold) {
+      const left = hold.exit ? hold.exit.order.qty.minus(hold.exit.order.filled) : ZERO
+      const back = hold.qty.plus(left)
+      costs.slippage += slip.times(left.plus(back)).toNumber()
+      if (hold.exit) apply(hold.exit, left, price, bar, time, false)
+      apply(hold.entry, back, price, bar, time, false)
+    }
     pending = []
-    const parts = [...open].map(([id, { trade, entered, exited }]) => {
-      const left = entered.minus(exited)
-      return { id, left, signed: trade.side === 'long' ? left : left.negated() }
-    })
-    const whole = parts.reduce((sum, { signed }) => sum.plus(signed), ZERO)
-    const plain = whole.eq(position) && parts.every(({ signed }) => signed.times(position).gt(0))
-    if (plain) for (const { id, left } of parts) exitNow(id, left, price, bar, time, 'ruined')
-    else if (!position.isZero()) exitNow(activeTrade ?? fills.at(-1)!.trade, position.abs(), price, bar, time, 'ruined')
+    for (const [id, { entered, exited }] of open) exitNow(id, entered.minus(exited), price, bar, time, 'ruined')
     const left = money()
     const short = left < -dust ? -left : 0
     const last = fills.at(-1)
@@ -728,13 +766,14 @@ export function simulateStrategy(
     let clock = raw.time
     /** 停在现在的价上，账还够不够。 */
     const check = () => {
-      if (!ruined && closeout(cursor) <= dust) ruin(cursor, index, clock)
+      if (!ruined && closeout(bookAt(clock), cursor) <= dust) ruin(cursor, index, clock)
     }
     const move = (to: number) => {
       const { from, start, end } = leg
       if ((to - cursor) * (leg.to - from) <= 0) return
-      if (position.toNumber() * (to - cursor) < 0 && closeout(to) <= dust) {
-        const price = Math.min(Math.max(ruinPrice(), Math.min(cursor, to)), Math.max(cursor, to))
+      const book = bookAt(clock)
+      if (book.size * (to - cursor) < 0 && closeout(book, to) <= dust) {
+        const price = Math.min(Math.max(ruinPrice(book), Math.min(cursor, to)), Math.max(cursor, to))
         const when = start + Math.floor(((price - from) / (leg.to - from)) * (end - start))
         const due = meter?.due(end) ?? null
         ruin(price, index, Math.max(clock, due === null ? when : Math.min(when, due - 1)))
@@ -799,6 +838,16 @@ export function simulateStrategy(
       }
       return { room, used }
     }
+    /** S16：A 股每笔买多少看剩下的现金连手续费够不够，不够的撤掉。 */
+    const clip = (order: EngineOrder, qty: Dec, price: Dec): Dec => {
+      if (!ashare || order.side !== 'buy') return qty
+      const paid = (limit ? D.min(price, num(limit.up)) : price).toNumber()
+      const most = D.max(ZERO, floorTo(affordable(cash) / paid, rules.qtyStep))
+      if (most.gte(qty)) return qty
+      order.qty = order.filled.plus(most)
+      skipped.push({ bar: index, reason: 'no-cash' })
+      return most
+    }
     const queueOf = (list: readonly Pending[]) =>
       matcher.queueOf(
         list.map((item) => item.order),
@@ -812,8 +861,9 @@ export function simulateStrategy(
         },
       )
     const settlePending = () => {
-      pending = pending.filter((item) => item.order.filled.lt(item.order.qty))
+      // 先看哪张保护单触发过，再去掉成交完的：不然它一次卖完时，另一张还当自己挂着。
       settleProtection()
+      pending = pending.filter((item) => item.order.filled.lt(item.order.qty))
     }
 
     protect(index)
@@ -838,7 +888,7 @@ export function simulateStrategy(
       // 日线上会露成 16:00、23:59:59；进场、止损、到期都按「哪一根」记，跟图上的成交标记同一口径。
       apply(item, fill.qty, price.toNumber(), index, fill.time, fill.liquidity === 'maker')
       clock = Math.max(clock, fill.time)
-      if (item.role === 'entry' || !between()) check()
+      check()
     }
     /** 进场的量不会再有了，手上却没有出场单：这一根才进场的，或者原来那张只管它挂上时的量、已经走完（X6）。 */
     const bare = (k: number) =>
@@ -861,6 +911,7 @@ export function simulateStrategy(
         matcher.step(at, batch.queue, {
           room: batch.quota.room,
           before: (point) => walk(point.toNumber()),
+          clip,
           onFill: (fill) => onFill(fill, at, batch),
         })
       for (const batch of batches) if (!ruined) step(k, batch)
@@ -923,14 +974,14 @@ export function simulateStrategy(
     // X4：到期按收盘价卖；收盘在跌停价上封死就顺延到下一根开盘。
     if (exits?.maxHoldDays && activeTrade !== null) {
       const holding = open.get(activeTrade)
-      // 样本内只给前一段 K 线，日期还是整段的：切在一天中间时，那一根不是当天最后一根。
       const lastOfDay = (dayList ? dayList[index + 1] : index + 1) !== day
-      if (holding && lastOfDay && !liveExit(activeTrade) && day - dayOf(holding.trade.entryBar) >= exits.maxHoldDays) {
+      const leaving = pending.some((item) => item.trade === activeTrade && surely(item))
+      if (holding && lastOfDay && !leaving && day - dayOf(holding.trade.entryBar) >= exits.maxHoldDays) {
         const tradeId = activeTrade
         const long = holding.trade.side === 'long'
         let qty = holding.entered.minus(holding.exited)
         if (ashare?.settlement === 'T+1' && long) qty = D.min(qty, position.minus(num(bought.get(day) ?? 0)))
-        pending = pending.filter((item) => !(item.protective && item.trade === tradeId))
+        pending = pending.filter((item) => item.role !== 'exit' || item.trade !== tradeId)
         stopEntries(tradeId)
         const sealed = ashare !== undefined && limit !== null && long && raw.close <= limit.down
         const next = bars[index + 1]

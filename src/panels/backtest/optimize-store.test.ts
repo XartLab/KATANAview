@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { research, type BacktestRequest } from '../../connections/sources/research'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import {
+  basisOf,
   cancelOptimize,
   drift,
   followCharts,
@@ -38,6 +39,20 @@ const row = (index: number) => ({ index, ms: 1, whole: segment, inSample: segmen
 afterEach(() => vi.restoreAllMocks())
 
 describe('参数优化的运行状态', () => {
+  it('一年的期数按品种的交易日历：样本外落在周末、跨到下一年，样本内的都不变', () => {
+    const of = (calendar: StrategyRun['calendar'], shift: number) =>
+      basisOf(
+        { calendar, cadence: 'intraday' },
+        { bars: bars.map((bar, at) => ({ ...bar, time: Date.UTC(2025, 11, 22) + at * DAY + (at >= 7 ? shift : 0) })) },
+        3,
+      ).perYear
+    expect(of('always', 0)).toEqual({ inSample: 365, whole: 365 })
+    expect(of('weekdays', 2 * DAY)).toEqual({ inSample: 252, whole: 252 })
+    expect(of('cn', 0).inSample).toBe(243)
+    expect(of('cn', 30 * DAY).inSample).toBe(243)
+    expect(of('cn', 30 * DAY).whole).not.toBe(243)
+  })
+
   it('现在的参数在网格里就不多跑；不在就多跑一组，不算进试过的组数', async () => {
     const spy = vi.spyOn(research, 'optimize').mockImplementation(async (_request, combos, _stats, on) => {
       combos.forEach((_, index) => on.row(row(index)))

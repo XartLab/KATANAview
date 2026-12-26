@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Worker } from 'node:worker_threads'
 import type { BacktestOutcome, BacktestSettings, BreakEven } from '@katanaview/execution/backtest'
-import type { SegmentBasis, SegmentStats } from '@katanaview/market/backtest-stats'
+import type { SegmentStats } from '@katanaview/market/backtest-stats'
 import type { StrategyIntent } from '@katanaview/script'
+import type { StatsOptions } from './split-stats.ts'
 
 // 服务这一头跑脚本（决策记录 2026-11-15「脚本策略接口」）：一个 Worker 线程（script-thread.ts）挨个跑；编译好开始跑以后超过 RUN_TIMEOUT 没交回，
 // 就整个结束这个线程，在等的都按超时失败，下次用到时重建（同浏览器的 analysis/script/client.ts）。线程里死循环也卡不住服务的主线程。
@@ -20,11 +21,6 @@ export const COMPILE_TIMEOUT = 30_000
 export const THREAD_HEAP_MB = 512
 
 /** 参数优化要的读数怎么算（backtest-stats.ts 的 G1–G3）：split 是样本外从第几根开始。 */
-export type StatsOptions = SegmentBasis & {
-  split: number
-  /** false：整段和样本外不算资金费，样本内照算（同一批里有的组整段缺历史）。 */
-  wholeFunding?: boolean
-}
 /** ms 是脚本加模拟成交用了多久，页面拿它估剩余时间。 */
 export type RunStats = {
   ms: number

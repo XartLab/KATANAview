@@ -33,7 +33,8 @@ import type { SourceHub } from '../sources.ts'
 import type { ResearchSource, ScanAsset, ScanMember } from './market-data.ts'
 import { parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
 import { scanSet, type LimitRuleOf } from './scan-set.ts'
-import type { ScriptRunner, StatsOptions } from './script-runner.ts'
+import type { ScriptRunner } from './script-runner.ts'
+import type { StatsOptions } from './split-stats.ts'
 import { MAX_COMBOS, OPTIMIZE_THREADS, optimize } from './optimize.ts'
 import { loaderFor, resolveUniverse, type UniverseRequest } from './universe.ts'
 
@@ -91,10 +92,12 @@ function readStats(value: unknown, bars: number): StatsOptions | null {
   if (!isRecord(value)) return null
   const { split, perYear, riskFreePercent, daily, wholeFunding = true } = value
   if (!Number.isInteger(split) || (split as number) < 1 || (split as number) >= bars) return null
-  if (!isFiniteNumber(perYear) || perYear <= 0 || typeof daily !== 'boolean') return null
+  if (!isRecord(perYear) || typeof daily !== 'boolean') return null
+  const { inSample, whole } = perYear
+  if (!isFiniteNumber(inSample) || inSample <= 0 || !isFiniteNumber(whole) || whole <= 0) return null
   if (!isFiniteNumber(riskFreePercent) || riskFreePercent <= -100) return null
   if (typeof wholeFunding !== 'boolean') return null
-  return { split: split as number, perYear, riskFreePercent, daily, wholeFunding }
+  return { split: split as number, perYear: { inSample, whole }, riskFreePercent, daily, wholeFunding }
 }
 
 function readBars(value: unknown): StrategyBar[] | null {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { barEnds } from './funding.ts'
 import { netRebalance } from './net-rebalance.ts'
 import {
   simulateStrategy,
@@ -11,7 +12,7 @@ import {
 // 一次回测从意图到报告的几步，图上的回测、成本拨杆、参数优化都走这里：
 //  R1. 资金费历史盖不住持仓：不算一半，去掉资金费重来，写明缺哪段（funding.ts 的 F2）。
 //  R2. 先看亏光再看 R1：亏光（strategy-sim.ts 的 S15）以后不再持仓，后面缺不缺资金费不相干。
-//  R3. 样本内只看切分点以前的行情和意图（决策记录 0065），见 runSplit。
+//  R3. 样本内 = 只有切分点以前那段数据时的回测（决策记录 0065），见 runSplit。
 
 export type { FundingRow } from './funding.ts'
 export type { StrategyResult as BacktestOutcome, StrategySettings as BacktestSettings } from './strategy-sim.ts'
@@ -37,21 +38,35 @@ function execute(
   return settings.netRebalance ? netRebalance(bars, raw, settings) : raw
 }
 
+/** 只有前 count 根时的设置：按根给的（涨跌停价、日序号）和资金费历史一起截断。 */
+function upTo(bars: readonly StrategyBar[], settings: StrategySettings, count: number): StrategySettings {
+  const { ashare, exits, funding } = settings
+  const end = barEnds(bars.slice(0, count)).at(-1) ?? 0
+  return {
+    ...settings,
+    ...(ashare
+      ? { ashare: { ...ashare, limits: ashare.limits.slice(0, count), days: ashare.days.slice(0, count) } }
+      : {}),
+    ...(exits ? { exits: { ...exits, days: exits.days?.slice(0, count) } } : {}),
+    ...(funding ? { funding: { ...funding, rows: funding.rows.filter((row) => row.time < end) } } : {}),
+  }
+}
+
 /**
- * 样本内拿切分点以前的行情单独跑一遍（决策记录 0065），后面的价、量、资金费历史都碰不到它；资金费算不算也由它自己那段定。
+ * 样本内和整段各跑一遍（决策记录 0065）：样本内先把数据截到切分点再从头跑，后面的行情、日期、资金费历史它都拿不到；
+ * 资金费算不算也由它自己那段定。intentsOf 拿前几根算意图，脚本也只看得到这几根。
  * wholeFunding 是 false：整段（样本外从它里面切）不算资金费，样本内照旧。同一批里有的组整段缺历史时用。
  */
 export function runSplit(
   bars: readonly StrategyBar[],
-  intents: readonly StrategyIntentInput[],
+  intentsOf: (count: number) => readonly StrategyIntentInput[],
   settings: StrategySettings,
   split: number,
   wholeFunding = true,
 ): { whole: StrategyResult; inSample: StrategyResult } {
-  const before = intents.filter((intent) => intent.bar < split)
   return {
-    whole: runBacktest(bars, intents, wholeFunding ? settings : withoutFunding(settings)),
-    inSample: runBacktest(bars.slice(0, split), before, settings),
+    whole: runBacktest(bars, intentsOf(bars.length), wholeFunding ? settings : withoutFunding(settings)),
+    inSample: runBacktest(bars.slice(0, split), intentsOf(split), upTo(bars, settings, split)),
   }
 }
 

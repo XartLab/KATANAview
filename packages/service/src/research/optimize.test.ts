@@ -62,7 +62,7 @@ const base = {
   exits: { stopLossPercent: 2, takeProfitPercent: null, maxHoldDays: null },
 }
 const split = splitBar(bars.length)
-const stats = { split, perYear: 365, riskFreePercent: 2, daily: true }
+const stats = { split, perYear: { inSample: 365, whole: 365 }, riskFreePercent: 2, daily: true }
 const combos = [3, 5, 8, 12].flatMap((fast) => [15, 20, 30].map((slow) => [fast, slow]))
 
 type Row = { type: string; index: number; error?: string } & RunStats

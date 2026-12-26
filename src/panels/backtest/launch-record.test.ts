@@ -20,6 +20,7 @@ const run: StrategyRun = {
   key: 'c1:l1',
   title: '',
   signals: [],
+  calendar: 'always',
   chartId: 'c1',
   layerId: 'l1',
   origin: 'script',

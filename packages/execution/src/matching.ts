@@ -222,6 +222,8 @@ type BarHooks = {
   onFill?: (fill: EngineFill, order: EngineOrder) => void
   /** 价格走到 point，这张单就要触发或成交了；返回 false 是这一根到此为止，后面都不再成交。 */
   before?: (point: Dec) => boolean
+  /** 这一笔要按 price 成交 qty 了，最多让它成交多少（strategy-sim：剩下的现金、旧仓平完没有）。 */
+  clip?: (order: EngineOrder, qty: Dec, price: Dec) => Dec
 }
 
 /** 一根 K 线的撮合，路径点一个个走（B9）；量在几次之间共用。 */
@@ -254,7 +256,7 @@ export function barMatcher(bar: BarPrint, rules: MatchRules) {
   }
 
   /** 走第 k 个路径点。 */
-  const step = (k: number, queue: readonly EngineOrder[], { room, onFill, before }: BarHooks): void => {
+  const step = (k: number, queue: readonly EngineOrder[], { room, onFill, before, clip }: BarHooks): void => {
     if (queue.length === 0) return
     const leg = at(legs, k)
     const from = k === 0 ? leg.price : at(legs, k - 1).price
@@ -307,6 +309,8 @@ export function barMatcher(bar: BarPrint, rules: MatchRules) {
       qty = floorToStep(qty, rules.qtyStep)
       if (qty.lte(ZERO)) continue
       if (before && !before(point)) return
+      if (clip) qty = clip(order, qty, price)
+      if (qty.lte(ZERO)) continue
       order.filled = order.filled.plus(qty)
       available[k] = at(available, k).minus(qty)
       onFill?.(

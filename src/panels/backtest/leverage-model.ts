@@ -37,8 +37,9 @@ export const times = (value: number) => {
   while (over(value) && Number(value.toFixed(digits)) <= 1) digits++
   return value.toFixed(digits)
 }
-/** 按没取整的数判：超过一点也是借了钱。 */
-export const borrowed = ({ peak }: Leverage) => over(peak)
+/** 最高到几倍才提醒（起步值，待定）：全仓买入碰上开盘跳高，超出一两个百分点是常事，都提醒就没人看了。 */
+const WARN = 1.05
+export const borrowed = ({ peak }: Leverage) => peak > WARN
 
 /** 平均杠杆差到几倍算不同（起步值，待定）。 */
 const APART = 1.5

@@ -229,6 +229,10 @@ msgstr "{name} to"
 msgid "{name} 步长"
 msgstr "{name} step"
 
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "{noCash} 次"
+msgstr "{noCash}×"
+
 #: src/panels/backtest/use-exit-labels.ts
 msgid "{reason} · 收盘"
 msgstr "{reason} · at close"
@@ -314,11 +318,11 @@ msgid "T+1：当天买的当天不能卖"
 msgstr "T+1: shares bought today can't be sold today"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
-msgstr ""
+msgid "一年的期数 N = {perYear}（全天候交易的品种取 365，其余取 252）。"
+msgstr "Periods per year N = {perYear} (365 for instruments that trade around the clock, otherwise 252)."
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "一年的期数 N = {perYear}（有周末的 K 线取 365，没有取 252）。"
+msgid "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
@@ -2180,6 +2184,10 @@ msgstr "Select a trade to locate it on the chart"
 #: src/panels/backtest/OptimizeView.tsx
 msgid "现在"
 msgstr "Now"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "现金不够（少买）"
+msgstr "Not enough cash (bought less)"
 
 #. placeholder {0}: time(0)
 #. placeholder {1}: time(split - 1)

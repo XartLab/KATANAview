@@ -52,6 +52,7 @@ function result(layerId: string, trades = [closed]): StrategyRun {
     layerId,
     key: `c:${layerId}`,
     origin: 'script',
+    calendar: 'always',
     symbol: 'A',
     title: layerId,
     signals: [],
