@@ -297,6 +297,43 @@ describe('回撤', () => {
       expect(meter([], [...old, last, ...same])).toBe('-22')
     })
 
+    describe('成交比持仓快照晚到', () => {
+      const cheap = (id: string, lastPx: string) => fill(id, 'SELL', { lastPx, lastQty: '1', commission: '0' })
+      const reduced = position('-10', { quantity: '1', realizedPnl: '-10' })
+      const start = () => {
+        const meter = measure()
+        meter([position('0', { realizedPnl: '0' })])
+        expect(meter([reduced])).toBe('-20')
+        return meter
+      }
+
+      it('减仓和最后的平仓一起补来：减仓不重复减', () => {
+        const meter = start()
+        const fills = [cheap('2', '90'), cheap('3', '70')]
+        expect(meter([], fills)).toBe('-40')
+        expect(
+          meter([position('0', { quantity: '1', realizedPnl: '0', tsOpened: 4 })], [...fills, fill('4', 'BUY')]),
+        ).toBe('-40')
+      })
+
+      it('每一帧的成交都晚一帧：减仓和平仓各补各的', () => {
+        const meter = start()
+        expect(meter([], [cheap('2', '90')])).toBe('-20')
+        expect(meter([], [cheap('2', '90'), cheap('3', '70')])).toBe('-40')
+      })
+
+      it('隔几帧才补来也一样', () => {
+        const meter = start()
+        for (let i = 0; i < 3; i += 1) expect(meter([reduced])).toBe('-20')
+        expect(meter([], [cheap('2', '90'), cheap('3', '70')])).toBe('-40')
+      })
+
+      it('减仓那笔一直没来：平仓照快照剩下的数量结，不当成迟到的减仓', () => {
+        const meter = start()
+        expect(meter([], [cheap('3', '70')])).toBe('-40')
+      })
+    })
+
     it('成交按时间走，不按帧里的先后', () => {
       const meter = measure()
       meter([])

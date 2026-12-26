@@ -277,6 +277,37 @@ function samePosition(leg: Leg, position: FramePosition, tick: string | undefine
   return compareDecimal(leg.quantity, position.quantity) === 0 && sameAverage(leg.average, position.avgPxOpen, tick)
 }
 
+/** 收到的成交是不是正好走到帧里的仓位（没有仓位就是都平光了）。 */
+function reaches(
+  { leg, turned }: ReturnType<typeof replayFills>,
+  position: FramePosition | undefined,
+  tick: string | undefined,
+): boolean {
+  if (!leg || !position) return !leg && !position
+  if (leg.long !== (position.positionSide !== 'SHORT') || compareDecimal(leg.quantity, position.quantity) !== 0)
+    return false
+  return turned || samePosition(leg, position, tick)
+}
+
+/** 两帧里的仓位没变过。 */
+function sameFrame(a: FramePosition | undefined, b: FramePosition | undefined): boolean {
+  if (!a || !b) return !a && !b
+  return a.tsOpened === b.tsOpened && a.positionSide === b.positionSide && a.quantity === b.quantity
+}
+
+/** 没换过仓位时，成交算出的已实现跟帧里的对得上吗：均价可能取整，差一个最小价位乘以数量以内算一样。 */
+function sameRealized(
+  { leg, turned }: ReturnType<typeof replayFills>,
+  position: FramePosition | undefined,
+  fills: readonly PnlFill[],
+  spec: PnlFrame['instruments'][number] | undefined,
+): boolean {
+  if (!leg || !position || turned || !spec || position.realizedPnl === null) return true
+  const quantity = fills.reduce((sum, fill) => addDecimal(sum, fill.lastQty), '0')
+  const allowed = multiply(multiply(spec.priceIncrement, quantity), spec.multiplier)
+  return compareDecimal(subtractDecimal(leg.realized, position.realizedPnl).replace('-', ''), allowed) <= 0
+}
+
 /** 帧里还有仓位时，这一帧要结掉多少：先看是不是还是同一个仓位，再看收到的成交能不能解释它。 */
 function settlement(
   before: Leg | undefined,
@@ -303,6 +334,10 @@ function settlement(
  * 引擎按净持仓记账，一个实例在一个品种上只有一个仓位；乘数按 U 本位算（引擎的策略不做币本位合约）。
  * 每帧按先后传进来，返回眼下的累计盈亏；从第一帧起算，不追溯。
  *
+ * 成交可能比持仓晚到：仓位变了、收到的成交却说不通时，先照丢了成交结，同时记下变之前的仓位；
+ * 之后补来的成交从变之前的仓位走起，走得通就换成按成交结的数，不再加到已经变过的仓位上。
+ * 欠着成交时仓位又变了好几次、成交再一次补齐的，中间各步分不开，按丢了成交算。
+ *
  * 有的仓位暂时没有浮动盈亏（引擎还没收到报价），列在 unpriced 里，别的仓位照常量：
  * - 见过数的沿用上一次的（引擎重启后也认得出是同一个仓位），没见过的先按 0 算。
  * - 量的时候新开的仓位，有数以后从开仓价起全算。
@@ -314,6 +349,11 @@ export function createPnlMeter(
 ): (frame: PnlFrame, overdue?: boolean) => { pnl: string; unpriced: string[] } {
   const legs = new Map<string, Leg>()
   const seen = new Set<string>()
+  /** 还欠着成交的品种：变之前的仓位、已经收到的成交、先结了多少、变之后帧里的仓位。 */
+  const owing = new Map<
+    string,
+    { from: Leg | undefined; fills: PnlFill[]; settled: string; position: FramePosition | undefined }
+  >()
   /** 每个品种已经见过的最晚一笔成交的时刻。 */
   const latest = new Map<string, number>()
   let settled = '0'
@@ -332,24 +372,50 @@ export function createPnlMeter(
     const unpriced: string[] = []
     let total = '0'
     for (const id of new Set([...legs.keys(), ...held.keys(), ...fresh.map((fill) => fill.instrumentId)])) {
-      const before = legs.get(id)
+      let before = legs.get(id)
       const spec = instruments.find((item) => item.instrumentId === id)
-      const since = (before ? before.openedAt : latest.get(id)) ?? 0
-      const replayed = replayFills(
-        before ?? null,
-        // 早于开仓时刻的（空仓时是早于见过的最晚一笔的）是补来的旧成交，跟眼下的盈亏无关。
-        fresh.filter((fill) => fill.instrumentId === id && (fill.tsEvent ?? Infinity) >= since),
-        spec?.multiplier,
-      )
+      const tick = spec?.priceIncrement
       const position = held.get(id)
+      // 早于开仓时刻的（空仓时是早于见过的最晚一笔的）是补来的旧成交，跟眼下的盈亏无关。
+      const owed = owing.get(id)
+      const oldest = owed ? owed.from : before
+      const since = (oldest ? oldest.openedAt : latest.get(id)) ?? 0
+      let mine = fresh.filter((fill) => fill.instrumentId === id && (fill.tsEvent ?? Infinity) >= since)
+      if (owed && mine.length === 0 && !sameFrame(owed.position, position)) owing.delete(id)
+      if (owed && mine.length > 0) {
+        const all = [...owed.fills, ...mine]
+        const late = replayFills(owed.from ?? null, all, spec?.multiplier)
+        // 数量碰巧一样时看均价：补来的可能只走到上一步。
+        const lands =
+          reaches(late, position, tick) &&
+          (sameFrame(owed.position, position) ||
+            !reaches(late, owed.position, tick) ||
+            sameAverage(late.leg?.average ?? null, position?.avgPxOpen ?? null, tick))
+        if (lands) {
+          // 欠的都补齐了，正好是眼下的仓位。
+          settled = subtractDecimal(settled, owed.settled)
+          before = owed.from && { ...owed.from, unanchored: owed.from.unanchored && (before?.unanchored ?? true) }
+          mine = all
+        } else if (reaches(late, owed.position, tick) && sameRealized(late, owed.position, all, spec)) {
+          // 补来的只是上一次欠的：那一步按成交重新结，眼下这一步接着欠。
+          const paid = owed.position ? settlement(owed.from, late, owed.position, tick) : late.closed
+          settled = addDecimal(subtractDecimal(settled, owed.settled), paid)
+          if (!owed.position) before = undefined
+          mine = []
+        }
+        owing.delete(id)
+      }
+      const replayed = replayFills(before ?? null, mine, spec?.multiplier)
+      const paid = position ? settlement(before, replayed, position, tick) : replayed.closed
+      if (!first && !owing.has(id) && !reaches(replayed, position, tick))
+        owing.set(id, { from: before, fills: mine, settled: paid, position })
+      settled = addDecimal(settled, paid)
       if (!position) {
-        settled = addDecimal(settled, replayed.closed)
         // 帧里没有、成交也没说平光（引擎刚重启、还没恢复仓位）：按最后知道的留着。
         if (replayed.leg) legs.set(id, replayed.leg)
         else legs.delete(id)
       } else {
-        settled = addDecimal(settled, settlement(before, replayed, position, spec?.priceIncrement))
-        const known = replayed.leg && samePosition(replayed.leg, position, spec?.priceIncrement) ? replayed.leg : null
+        const known = replayed.leg && samePosition(replayed.leg, position, tick) ? replayed.leg : null
         const unanchored = (first || (known?.unanchored ?? false)) && !overdue
         if (position.unrealizedPnl === null) unpriced.push(id)
         else if (!first && unanchored) settled = subtractDecimal(settled, position.unrealizedPnl)

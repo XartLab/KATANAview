@@ -30,7 +30,7 @@ function random(seed: number) {
   }
 }
 
-function walk(seed: number, steps: number) {
+function walk(seed: number, steps: number, lagging = false) {
   const next = random(seed)
   const chance = (share: number) => next() < share
   const books = SPECS.map((spec) => ({ ...spec, net: 0, average: 0, realized: 0, openedAt: 0, fills: [] as Fill[] }))
@@ -80,11 +80,14 @@ function walk(seed: number, steps: number) {
     }
   }
   let history: Fill[] = []
+  /** 这一帧还没带上的成交（比持仓快照晚一帧到）。 */
+  let late = new Set<string>()
   const shuffle = (at: number) => random(at)()
   const frame = (): Frame => ({
     instruments,
     // 帧里的先后不作数，只看时间；同一刻的是同一张单的分批，先后照引擎（按成交号）
     fills: history
+      .filter((fill) => !late.has(fill.tradeId))
       .map((fill) => ({ fill, at: shuffle(fill.tsEvent!) }))
       .sort((a, b) => a.at - b.at || a.fill.tradeId.localeCompare(b.fill.tradeId))
       .map(({ fill }) => fill),
@@ -105,6 +108,7 @@ function walk(seed: number, steps: number) {
 
   // 量之前先走几步：第一帧可能已经有仓位
   for (let i = 0; i < seed % 4; i += 1) trade(books[i % 3]!)
+  let sent = history.map((fill) => fill.tradeId)
   const meter = createPnlMeter('a')
   const start = { meter: Number(meter(frame()).pnl), equity: equity() }
   const check = (step: number) => {
@@ -120,13 +124,22 @@ function walk(seed: number, steps: number) {
       book.price = Math.round((book.price * (1 + (next() - 0.5) * 0.01)) / book.tick) * book.tick
     for (const book of books) if (chance(0.5)) trade(book)
     // 资金费只记在仓位上，成交里没有：收过就推一帧，不然平掉以后没处看
-    if (chance(0.1))
+    if (!lagging && chance(0.1))
       for (const book of books) {
         const funding = (book.net / 100) * book.price * book.multiplier * 0.0001
         cash -= funding
         if (book.net !== 0) book.realized -= funding
       }
     else if (chance(0.3)) continue // 跳帧：几步的成交攒到一帧里
+    if (lagging) {
+      // 上一帧欠的这一帧到，这一帧新的又欠着；欠着时只推不比，下面补齐了再比
+      const known = new Set(sent)
+      late = new Set(history.filter((fill) => !known.has(fill.tradeId)).map((fill) => fill.tradeId))
+      sent = history.map((fill) => fill.tradeId)
+      meter(frame())
+      if (chance(0.6)) continue
+      late = new Set()
+    }
     check(step)
     if (!chance(0.1)) continue
     // 引擎重启：平掉的成交丢掉，均价取整到价位，开仓时刻换掉，已实现盈亏有时从 0 重新记；
@@ -149,5 +162,11 @@ function walk(seed: number, steps: number) {
 it('随机成交序列：累计盈亏跟只记现金流的账一样', () => {
   let trades = 0
   for (let seed = 1; seed <= 60; seed += 1) trades += walk(seed, 60)
+  expect(trades).toBeGreaterThan(5000)
+})
+
+it('成交比持仓快照晚到一帧：补齐以后，累计盈亏还是跟现金流的账一样', () => {
+  let trades = 0
+  for (let seed = 440; seed < 500; seed += 1) trades += walk(seed, 60, true)
   expect(trades).toBeGreaterThan(5000)
 })
