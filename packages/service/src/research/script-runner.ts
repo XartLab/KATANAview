@@ -20,7 +20,7 @@ export type StatsOptions = SegmentBasis & { split: number }
 /** ms 是脚本加模拟成交用了多久，页面拿它估剩余时间。 */
 export type RunStats = { ms: number; whole: SegmentStats; inSample: SegmentStats; outSample: SegmentStats }
 
-/** netRebalance：同向调仓按净变化量算（execution 的 net-rebalance.ts）。只有参数优化要，图上的回测照旧。 */
+/** netRebalance：同向调仓按净变化量算（execution 的 net-rebalance.ts）。参数优化和成本拨杆要，图上的回测照旧。 */
 export type RunSettings = StrategySettings & { netRebalance?: boolean }
 
 /** strategy 给了：跑完脚本接着在线程里做模拟成交，交回 result（不交输出）；stats 也给了：只交回读数。 */

@@ -106,6 +106,8 @@ export type StrategyFill = {
   /** 这笔成交属于第几笔交易（trades 的序号），是进场还是出场。 */
   trade: number
   role: 'entry' | 'exit'
+  /** 挂单成交：没有滑点。界面换滑点估算时要知道哪几笔不用加。 */
+  maker?: true
 }
 
 /** 一笔交易（字段照 KatanaUI StrategyReport 的 ReportTrade，加上 K 线序号与「未平」）。 */
@@ -384,7 +386,7 @@ export function simulateStrategy(
 
   const equityAt = (price: number) => cash + position.toNumber() * price
 
-  const apply = (item: Pending, qty: Dec, price: number, bar: number, time: number) => {
+  const apply = (item: Pending, qty: Dec, price: number, bar: number, time: number, maker = false) => {
     const amount = qty.toNumber()
     const buy = item.order.side === 'buy'
     const value = amount * price
@@ -405,7 +407,17 @@ export function simulateStrategy(
     }
     cash += buy ? -amount * price - commission : amount * price - commission
     position = buy ? position.plus(qty) : position.minus(qty)
-    fills.push({ bar, time, side: item.order.side, qty: amount, price, commission, trade: item.trade, role: item.role })
+    fills.push({
+      bar,
+      time,
+      side: item.order.side,
+      qty: amount,
+      price,
+      commission,
+      trade: item.trade,
+      role: item.role,
+      ...(maker ? { maker } : {}),
+    })
     let holding = open.get(item.trade)
     if (item.role === 'entry') {
       const trade = at(trades, item.trade)
@@ -612,7 +624,7 @@ export function simulateStrategy(
         if (worse.gt(0)) costs.slippage += worse.times(fill.qty).toNumber()
         // 成交时刻记成交的那根 K 线的时刻（#3039）：路径点的时刻（开盘后三分之一根、收盘前一毫秒）只是估算路径的内部刻度，
         // 日线上会露成 16:00、23:59:59；进场、止损、到期都按「哪一根」记，跟图上的成交标记同一口径。
-        apply(item, fill.qty, price.toNumber(), index, raw.time)
+        apply(item, fill.qty, price.toNumber(), index, raw.time, fill.liquidity === 'maker')
       }
       pending = pending.filter((item) => item.order.filled.lt(item.order.qty))
       settleProtection()

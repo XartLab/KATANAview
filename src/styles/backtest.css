@@ -114,6 +114,9 @@
   display: flex;
   min-width: 0;
 }
+.kc-backtest-kpi > span > * {
+  flex: 1;
+}
 .kc-backtest-error {
   margin: 0;
   color: var(--ink-300);
@@ -175,4 +178,9 @@
   margin: 0;
   padding-left: 1.2em;
   color: var(--k-status-warn-foreground);
+}
+/* 夏普只留按权益算的一份（概览页）：KatanaUI 的平仓报告按平仓另算一遍，两个数会对不上，这里不显示。 */
+.kc-backtest .k-sr-kpi[data-metric='sharpe'],
+.kc-backtest .k-sr-top [role='tab'][id$='-ratios'] {
+  display: none;
 }

@@ -86,6 +86,8 @@ export type BacktestFill = {
   commission: number
   trade: number
   role: 'entry' | 'exit'
+  /** 挂单成交，没有滑点。 */
+  maker?: true
 }
 
 /** 没下单或没成交完的意图（形状同执行包的 StrategyResult.skipped）：量一直不够（数据源没给成交量）时是 unfilled。 */

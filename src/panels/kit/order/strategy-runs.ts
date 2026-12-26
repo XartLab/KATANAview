@@ -89,6 +89,11 @@ export type StrategyRun = {
   cadence?: 'intraday' | 'daily' | 'coarse'
   /** 这次发给服务的请求。参数优化拿它换参数再跑，保证跟图上这份报告是同一段行情、同一套成交设置；Pine 路径没有。 */
   request?: BacktestRequest
+  /**
+   * 这份是成本拨杆换过成本的报告时，图上原来那份在这里。交易的合并和盈亏跟原来的不同，
+   * 图表定位、回放一笔要照换过成本的这份，回测面板的别的页仍看原来那份。
+   */
+  original?: StrategyRun
   status: StrategyRunStatus
 }
 
