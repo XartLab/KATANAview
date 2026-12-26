@@ -1036,6 +1036,10 @@ msgstr "{category}: {why}"
 msgid "{code} 加进哪些列表（在 {count} 个里）"
 msgstr "Lists for {code} (in {count})"
 
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{code} 现在没有止损"
+msgstr "{code} has no stop loss now"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
@@ -1859,6 +1863,10 @@ msgstr "{shown} is already used by {names}; not saved"
 msgid "{shown} 秒"
 msgstr "{shown} s"
 
+#: src/shell/alerts/AlertToasts.tsx
+msgid "{side} {qty} 的仓位还开着，原来 {price} 的止损在服务重启时没能接上，已撤掉。请重新设一个。"
+msgstr "The {side} {qty} position is still open. Its stop at {price} could not be restored when the service restarted and was canceled. Set a new one."
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "{side}{action}"
 msgstr "{side} to {action}"
@@ -2219,6 +2227,11 @@ msgstr "{where}: qtyStep must be a decimal string not less than 0 (0 means unche
 #: packages/ledger/src/actions.ts
 msgid "ledger.snapshot.badReason"
 msgstr "{where}: reason is one of {list}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badReduceOnly"
+msgstr "{where}: reduceOnly must be true or false"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10986,6 +10999,10 @@ msgstr "External source"
 #: src/ui/Cite.tsx
 msgid "外部来源：{label}"
 msgstr "External source: {label}"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "多"
+msgstr "Long"
 
 #: src/i18n/compile.ts
 msgid "多了一个右花括号"
@@ -20600,6 +20617,10 @@ msgstr ""
 #: src/analysis/brief/doc.ts
 msgid "稿里没有一节"
 msgstr ""
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "空"
+msgstr "Short"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/replay-report.ts

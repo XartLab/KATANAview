@@ -123,6 +123,8 @@ export type OrderInput = {
   stopPrice?: string | null
   /** 止盈止损腿的触发价看哪种价；不给是最新价（不落字段）。 */
   triggerPxType?: TriggerPxType | null
+  /** 只减仓；true 才落字段。 */
+  reduceOnly?: boolean
   state: OrderState
   filledQty?: string
   avgPrice?: string | null
@@ -1188,6 +1190,12 @@ function parseOrder(
       message: '{where}：triggerPxType 是 {list}',
       values: { where, list: TRIGGER_PX_TYPES.join(', ') },
     }
+  if (input.reduceOnly !== undefined && typeof input.reduceOnly !== 'boolean')
+    return /*i18n*/ {
+      id: 'ledger.order.badReduceOnly',
+      message: '{where}：reduceOnly 是 true 或 false',
+      values: { where },
+    }
   if (intentId !== null && !data.intents.has(intentId))
     return /*i18n*/ {
       id: 'ledger.order.unknownIntent',
@@ -1200,6 +1208,7 @@ function parseOrder(
     ...(clientId !== null ? { clientId } : {}),
     ...(parentId !== null ? { parentId } : {}),
     ...(triggerPxType !== null && triggerPxType !== 'last' ? { triggerPxType } : {}),
+    ...(input.reduceOnly === true ? { reduceOnly: true as const } : {}),
     instrument,
     side: input.side,
     type: input.type as OrderType,

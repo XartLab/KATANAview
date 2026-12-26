@@ -17,6 +17,10 @@ export const legComment = (tag: typeof PROTECTION_TAG | typeof BRACKET_TAG, leg:
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上，是备注的一部分
   `${tag}：${EXIT_LEG_TEXT[leg]}`
 
+/** 服务重启后没能接着撮合、被撤掉的单，备注都以这句开头；界面据此提醒哪个仓位没有止损了。 */
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+export const RESTART_LOST = '服务重启后'
+
 /** 这张委托是不是出场单：是，哪一条腿、是不是持仓上的保护单（相对括号单）；不是 null。 */
 export function exitLegOf(order: { comment: string }): { leg: ExitLegName; protection: boolean } | null {
   for (const tag of [PROTECTION_TAG, BRACKET_TAG] as const)

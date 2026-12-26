@@ -423,4 +423,91 @@ describe('评审补的三条（#3047 Codex）', () => {
     expect(net).toBe(0)
     expect(second.orders().find((order) => order.price === '110')?.state).toBe('canceled')
   })
+  // 开 1 张多单，挂好止损以后重启一次；返回重启后的那一套
+  type Env = Awaited<ReturnType<typeof setup>>
+  async function restartWith(arrange: (env: Env, account: string) => void, withStop = false) {
+    const first = await setup(cn('2026-12-22T10:00:00'))
+    const account = first.open('crypto', { slippageBps: '0' })
+    first.print(PERP, 100, cn('2026-12-22T10:00:01'))
+    const opened = first.gateway.place(
+      { account, instrument: PERP, side: 'buy', type: 'market', qty: '1', ...(withStop ? { stopLoss: '90' } : {}) },
+      'ui',
+    )
+    expect(opened.ok, opened.ok ? '' : why(opened)).toBe(true)
+    first.print(PERP, 100, cn('2026-12-22T10:00:02'))
+    arrange(first, account)
+    first.gateway.dispose()
+    await first.ledger.flush()
+    first.at(cn('2026-12-22T11:00:00'))
+    const second = await setup(0, { port: first.port, clock: first.clock })
+    second.print(PERP, 100, cn('2026-12-22T11:00:01'))
+    const net = () =>
+      second.trades().reduce((sum, trade) => sum + (trade.side === 'buy' ? 1 : -1) * Number(trade.qty), 0)
+    const stop = () => second.orders().find((order) => order.type === 'stop')
+    return { second, account, net, stop }
+  }
+  const protect = (env: Env, account: string, stopLoss: string) => {
+    const set = env.gateway.setProtection(account, PERP, { stopLoss }, 'ui')
+    expect(set.ok, set.ok ? '' : why(set)).toBe(true)
+  }
+
+  it('重启后，开仓时带的止损还在，到价平仓', async () => {
+    const { second, net, stop } = await restartWith(() => {}, true)
+    expect(stop()?.state).toBe('working')
+    second.print(PERP, 89, cn('2026-12-22T11:00:02'))
+    second.print(PERP, 89, cn('2026-12-22T11:00:03'))
+    expect(net()).toBe(0)
+  })
+
+  it('重启后，给已有持仓补设的止损还在，到价平仓', async () => {
+    const { second, net, stop } = await restartWith((env, account) => protect(env, account, '90'))
+    expect(stop()).toMatchObject({ state: 'working', reduceOnly: true })
+    second.print(PERP, 89, cn('2026-12-22T11:00:02'))
+    second.print(PERP, 89, cn('2026-12-22T11:00:03'))
+    expect(net()).toBe(0)
+  })
+
+  it('重启后，拖动改过的止损按新价还在；仓位先平掉时它撤掉，不开反向仓', async () => {
+    const { second, account, net, stop } = await restartWith((env, id) => {
+      protect(env, id, '90')
+      protect(env, id, '95')
+    })
+    expect(stop()).toMatchObject({ state: 'working', stopPrice: '95' })
+    expect(second.gateway.close(account, PERP, 'ui').ok).toBe(true)
+    second.print(PERP, 100, cn('2026-12-22T11:00:02'))
+    second.print(PERP, 94, cn('2026-12-22T11:00:03'))
+    second.print(PERP, 94, cn('2026-12-22T11:00:04'))
+    expect(net()).toBe(0)
+    expect(stop()?.state).toBe('canceled')
+  })
+
+  it('旧单：没有只减仓字段的保护单按备注接回；认不出来历的止损撤掉，写明原因', async () => {
+    const old = (env: Env, account: string, comment: string) => {
+      const added = env.ledger.claimAdapter('old')({
+        type: 'order.add',
+        account,
+        orders: [
+          {
+            instrument: PERP,
+            side: 'sell',
+            type: 'stop',
+            qty: '1',
+            stopPrice: '90',
+            state: 'working',
+            createdAt: env.clock.now,
+            comment,
+          },
+        ],
+      })
+      expect(added).toMatchObject({ ok: true })
+    }
+    const known = await restartWith((env, account) => old(env, account, '保护单：止损'))
+    expect(known.stop()?.state).toBe('working')
+    known.second.print(PERP, 89, cn('2026-12-22T11:00:02'))
+    known.second.print(PERP, 89, cn('2026-12-22T11:00:03'))
+    expect(known.net()).toBe(0)
+    const unknown = await restartWith((env, account) => old(env, account, ''))
+    expect(unknown.stop()).toMatchObject({ state: 'canceled', comment: expect.stringMatching(/^服务重启后/) })
+    expect(unknown.net()).toBe(1)
+  })
 })

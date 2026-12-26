@@ -280,6 +280,8 @@ export type Order = Meta & {
   stopPrice: string | null
   /** 止盈止损腿的触发价看哪种价（可选字段、不升格式版本）；不写是最新价。 */
   triggerPxType?: TriggerPxType | null
+  /** 只减仓（可选字段、不升格式版本）：止盈止损、平仓单写 true，服务重启后据此接着撮合。不写不等于「不是」，旧单没有这个字段。 */
+  reduceOnly?: true
   state: OrderState
   filledQty: string
   avgPrice: string | null

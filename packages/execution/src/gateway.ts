@@ -37,6 +37,7 @@ import {
   exitLegOf,
   legComment,
   PROTECTION_TAG,
+  RESTART_LOST,
   EXIT_LEG_TEXT,
   type ExitLegName,
   bracketEntryOf,
@@ -1860,6 +1861,7 @@ export function createGateway(deps: GatewayDeps) {
         price: input.price,
         stopPrice: input.stopPrice,
         ...('triggerPxType' in input ? { triggerPxType: input.triggerPxType } : {}),
+        ...(index > 0 || exit ? { reduceOnly: true } : {}),
         state: 'working' as const,
         createdAt: now,
         comment: input.comment,
@@ -3304,6 +3306,8 @@ export function createGateway(deps: GatewayDeps) {
           price: leg.type === 'limit' ? price : null,
           stopPrice: leg.type === 'stop' ? price : null,
           ...(trigger ? { triggerPxType: trigger } : {}),
+          // 重启后靠它认出是保护单接着看，不记就只能撤掉，仓位没了止损
+          reduceOnly: true,
           state: 'working',
           createdAt: now,
           ...(group?.link === 'bracket'
@@ -4021,10 +4025,13 @@ export function createGateway(deps: GatewayDeps) {
   function restoreEntries(accountId: string): VenueRestoreIn[] {
     const all = ordersOf(accountId)
     const trades = ledger.queryAll({ kind: 'trades', account: accountId }) as { orderId: string | null }[]
-    // 只减仓不记在委托上，记在下单意图里（request.reduceOnly）：接回时从意图读，场所撮合前照旧按仓位复核（#3047 评审）
+    // 用户下的只减仓单记在下单意图里（request.reduceOnly），平仓单和保护单没有意图、记在委托上（order.reduceOnly）：接回时从意图读，场所撮合前照旧按仓位复核（#3047 评审）
     const intents = new Map(
       (ledger.queryAll({ kind: 'intents', account: accountId }) as Intent[]).map((intent) => [intent.id, intent]),
     )
+    // 委托上还没有 reduceOnly 字段时下的平仓单、保护单：没有意图，备注只有网关会这样写。按只减仓接回，最多是没仓位可减被撤，开不出反向仓。
+    const isOldExit = (order: Order) =>
+      !order.intentId && ((order.type === 'market' && order.comment === CLOSE_COMMENT) || exitLegOf(order) !== null)
     const restoreOf = (order: Order): VenueRestoreIn => {
       const link = order.exchangeOrderId?.startsWith('oco:')
         ? 'oco'
@@ -4051,10 +4058,10 @@ export function createGateway(deps: GatewayDeps) {
         ...(order.tif ? { tif: order.tif as Tif } : {}),
         // 顶层的单（不是括号腿、保护单）：意图找得到就带上只减仓；找不到是 reduceOnlyKnown false，调用方决定接不接
         ...(link === null
-          ? order.intentId && intents.has(order.intentId)
-            ? { reduceOnly: intents.get(order.intentId)!.request.reduceOnly }
-            : order.type === 'market' && order.comment === CLOSE_COMMENT
-              ? { reduceOnly: true }
+          ? order.reduceOnly || isOldExit(order)
+            ? { reduceOnly: true }
+            : order.intentId && intents.has(order.intentId)
+              ? { reduceOnly: intents.get(order.intentId)!.request.reduceOnly }
               : { reduceOnlyKnown: false }
           : {}),
         // 集合竞价单（#3044）：顺延了几次、从哪一刻起算它等的下一次，都从委托的过程里读
@@ -4353,7 +4360,7 @@ export function createGateway(deps: GatewayDeps) {
             state: 'canceled' as const,
             endedAt: wallNow(),
             // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-            comment: '服务重启后找不到这张单的下单意图，判断不了是不是只减仓，不接着撮合，撤掉',
+            comment: `${RESTART_LOST}找不到这张单的下单意图，判断不了是不是只减仓，不接着撮合，撤掉`,
           },
         })),
       })
@@ -4375,7 +4382,7 @@ export function createGateway(deps: GatewayDeps) {
           state: 'canceled' as const,
           endedAt: wallNow(),
           // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-          comment: `服务重启后接不回场所：${restored ? messageText(restored.message) : '没有模拟盘场所'}`,
+          comment: `${RESTART_LOST}接不回场所：${restored ? messageText(restored.message) : '没有模拟盘场所'}`,
         },
       })),
     })

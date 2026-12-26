@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Stops on simulated positions survive a service restart.** A stop loss or take profit added to an open position used to be canceled when the service restarted. It now stays, with any price you dragged it to. If an old stop cannot be restored, a notice names the position that has no stop.'
+time: 2026-12-26T16:20:01.0000000+08:00
