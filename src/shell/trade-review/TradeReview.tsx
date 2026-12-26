@@ -71,7 +71,11 @@ export function useTradeRows(ledger: Ledger, accountId: string | null): Row[] {
 
 const direction = (trip: Trip) => (trip.direction === 'long' ? t`做多` : t`做空`)
 const signed = (amount: string, currency: string) => formatSignedMoney(amount, currency)
-const pnl = (amount: string, currency: string) => <PnlText value={amount}>{signed(amount, currency)}</PnlText>
+const pnl = (amount: string, currency: string) => (
+  <span title={amount + ' ' + currency}>
+    <PnlText value={amount}>{signed(amount, currency)}</PnlText>
+  </span>
+)
 
 function Shared({ row, field }: { row: Row; field: 'symbol' | 'first' | 'entry' | 'exit' }) {
   return (
@@ -226,9 +230,12 @@ function Summary({ row, recent }: { row: Row; recent: boolean }) {
         { label: t`毛盈亏`, value: pnl(trip.pnl, trip.pnlCurrency), unit: trip.pnlCurrency },
         {
           label: t`手续费`,
-          value:
-            trip.fees.map((fee) => formatFeeAmount(fee.amount) + ' ' + fee.currency).join(' + ') ||
-            '0 ' + trip.pnlCurrency,
+          value: (
+            <span title={trip.fees.map((fee) => fee.amount + ' ' + fee.currency).join(' + ') || undefined}>
+              {trip.fees.map((fee) => formatFeeAmount(fee.amount) + ' ' + fee.currency).join(' + ') ||
+                '0 ' + trip.pnlCurrency}
+            </span>
+          ),
         },
         { label: t`持仓时长`, value: formatDuration(trip.holdMs) },
       ]}
