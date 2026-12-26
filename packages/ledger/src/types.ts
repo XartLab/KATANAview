@@ -546,7 +546,39 @@ export type ReconcileDiff = {
   field: string | null
   ours: string | null
   theirs: string | null
+  /** 这笔成交是哪一笔（成交层的差异才有，值取交易所报的）。可选字段、不升格式版本。 */
+  trade?: ReconcileTrade
+  /** 手续费差异两边各自的币种；那一边没有手续费是 null。可选字段、不升格式版本。 */
+  currency?: { ours: string | null; theirs: string | null }
+  /** 缺的那笔台账为什么没收下（写入口的原话）。可选字段、不升格式版本。 */
+  reason?: Message
 }
+
+/** 差异指着的那笔成交。orderId 是交易所的委托号（台账没有这笔成交时靠它找到原委托）。 */
+export type ReconcileTrade = {
+  instrument: string
+  side: Side
+  qty: string
+  price: string
+  time: number
+  orderId: string | null
+}
+
+/**
+ * 没核全的原因：truncated 翻页到上限还没读完；window 断开得比交易所给的时段还久；no_spec 缺合约规格换算不了；
+ * no_fee 交易所没给手续费；unreadable 成交缺关键字段读不出来；hedge 双向持仓模式的成交不进台账。
+ */
+export type ReconcileGapKind = 'truncated' | 'window' | 'no_spec' | 'no_fee' | 'unreadable' | 'hedge'
+export const RECONCILE_GAP_KINDS: readonly ReconcileGapKind[] = [
+  'truncated',
+  'window',
+  'no_spec',
+  'no_fee',
+  'unreadable',
+  'hedge',
+]
+/** 一个没核全的原因和它影响的成交笔数（说不出几笔是 0）。 */
+export type ReconcileGap = { kind: ReconcileGapKind; count: number; instruments?: string[] }
 
 /** 对账记录（#429）：永久，「对过账」本身也要能查。 */
 export type ReconcileRun = Meta & {
@@ -559,6 +591,10 @@ export type ReconcileRun = Meta & {
   /** 各类计数：我们这边几条、交易所那边几条、对上几条。 */
   counts: { ours: number; theirs: number; matched: number }
   diffs: ReconcileDiff[]
+  /** 没核全的原因（status 是 incomplete 时有）。可选字段、不升格式版本。 */
+  gaps?: ReconcileGap[]
+  /** 这一次补进台账的成交笔数。可选字段、不升格式版本。 */
+  added?: number
   /** 对账发生的时刻。 */
   at: number
   /** 调的交易所接口名。 */

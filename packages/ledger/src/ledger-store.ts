@@ -91,10 +91,19 @@ export type LedgerQuery = {
 }
 
 /**
- * 镜像里的记录类（决策记录 0029 第 2 节）：服务里的网关拥有的记录——账户、品种规格、委托、成交、资金流水、批次。
+ * 镜像里的记录类（决策记录 0029 第 2 节）：服务里的网关拥有的记录——账户、品种规格、委托、成交、资金流水、批次、对账记录。
  * 剧本、标签、交易复盘是用户自己敲的，永远在这本台账里，不进镜像。
  */
-export const MIRROR_KINDS = ['accounts', 'instruments', 'trades', 'orders', 'cashflows', 'batches', 'intents'] as const
+export const MIRROR_KINDS = [
+  'accounts',
+  'instruments',
+  'trades',
+  'orders',
+  'cashflows',
+  'batches',
+  'intents',
+  'reconcileRuns',
+] as const
 export type MirrorKind = (typeof MIRROR_KINDS)[number]
 type Mirrored = { [K in MirrorKind]: Map<string, LedgerRecords[K][number]> }
 
@@ -142,6 +151,7 @@ export function createLedger(deps: LedgerDeps) {
     cashflows: new Map(),
     batches: new Map(),
     intents: new Map(),
+    reconcileRuns: new Map(),
   }
   let mirrorClaimed = false
   /** data.instruments 里现在是镜像那份的品种。品种规格是共用的：本地已经有同一个 ref 的，本地那份优先，镜像的不覆盖。 */
@@ -159,6 +169,7 @@ export function createLedger(deps: LedgerDeps) {
       cashflows: [...mirror.cashflows.values()],
       batches: [...mirror.batches.values()],
       intents: [...mirror.intents.values()],
+      reconcileRuns: [...mirror.reconcileRuns.values()],
     })
   }
 

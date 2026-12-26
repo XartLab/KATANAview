@@ -65,7 +65,16 @@ export type FakeAccount = {
   /** 成交（部分或全部）：更新委托、记一笔成交；默认推 orders 频道（带这一笔的成交字段）。 */
   fill(
     ordId: string,
-    fill: { tradeId: string; px: string; sz: string; execType?: 'T' | 'M' },
+    fill: {
+      tradeId: string
+      px: string
+      sz: string
+      execType?: 'T' | 'M'
+      /** 推送里的手续费，不给是 -0.1。 */
+      pushFee?: string
+      /** 成交接口（/trade/fills）里跟推送不一样的字段：错费、缺费这类场景用。 */
+      rest?: Partial<OkxFillRaw>
+    },
     options?: PushOptions,
   ): OkxFillRaw
   cancel(ordId: string, options?: PushOptions): void
@@ -799,6 +808,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         feeCcy: 'USDT',
         fee: '-0.1',
         ts: stamp,
+        ...input.rest,
       }
       fills.push(record)
       maybePush(
@@ -810,8 +820,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
             fillPx: input.px,
             fillSz: input.sz,
             fillTime: stamp,
-            fillFee: record.fee,
-            fillFeeCcy: record.feeCcy,
+            fillFee: input.pushFee ?? '-0.1',
+            fillFeeCcy: 'USDT',
             execType: record.execType,
           },
         ],

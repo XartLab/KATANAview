@@ -12,6 +12,10 @@ msgctxt "清单分隔符"
 msgid "、"
 msgstr "、"
 
+#: src/panels/accounts/fill-check.ts
+msgid "；"
+msgstr "；"
+
 #. placeholder {0}: row.missingPrices
 #: src/panels/accounts/accounts-columns.tsx
 msgctxt "tooltip"
@@ -23,15 +27,36 @@ msgstr "{0, plural, other {有 # 个仓位没有行情，浮动盈亏算不了�
 msgid "{0} · 跟随交易账户"
 msgstr "{0} · 跟随交易账户"
 
+#. placeholder {0}: row.symbol
+#. placeholder {1}: row.theirs
+#. placeholder {2}: row.reason
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "{0} {1} 没能记进台账：{2}"
+msgstr "{0} {1} 没能记进台账：{2}"
+
 #. placeholder {0}: order.symbol
 #: src/panels/accounts/account-labels.ts
 msgid "{0} 新价格"
 msgstr "{0} 新价格"
 
+#. placeholder {0}: formatMonthDayMinute(run.from)
+#. placeholder {1}: formatMonthDayMinute(run.to)
+#: src/panels/accounts/fill-check.ts
+msgid "{0} 至 {1}"
+msgstr "{0} 至 {1}"
+
 #. placeholder {0}: row.name
 #: src/panels/accounts/AccountsBody.tsx
 msgid "{0}：对冲持仓模式暂不对账，持仓以交易所为准"
 msgstr "{0}：对冲持仓模式暂不对账，持仓以交易所为准"
+
+#: src/panels/accounts/fill-check.ts
+msgid "{count, plural, other {# 笔交易所没给手续费}}"
+msgstr "{count, plural, other {# 笔交易所没给手续费}}"
+
+#: src/panels/accounts/fill-check.ts
+msgid "{count, plural, other {# 笔成交缺字段，读不出来}}"
+msgstr "{count, plural, other {# 笔成交缺字段，读不出来}}"
 
 #: src/panels/accounts/account-labels.ts
 msgid "{count} 个持仓"
@@ -48,6 +73,15 @@ msgstr "{count} 张委托"
 #: src/panels/accounts/EnginePnlNote.tsx
 msgid "{symbols}：多个实例持有，见运行页"
 msgstr "{symbols}：多个实例持有，见运行页"
+
+#. placeholder {0}: run.diffs.length
+#: src/panels/accounts/fill-check.ts
+msgid "{total, plural, other {# 笔成交}}，{0, plural, other {# 处和交易所对不上}}"
+msgstr "{total, plural, other {# 笔成交}}，{0, plural, other {# 处和交易所对不上}}"
+
+#: src/panels/accounts/fill-check.ts
+msgid "{total, plural, other {# 笔成交和手续费与交易所一致}}"
+msgstr "{total, plural, other {# 笔成交和手续费与交易所一致}}"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "BIT 只读"
@@ -72,6 +106,10 @@ msgstr "买"
 #: src/panels/accounts/OrderBracketsButton.tsx
 msgid "买入"
 msgstr "买入"
+
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "交易所"
+msgstr "交易所"
 
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
@@ -105,8 +143,15 @@ msgid "仓位"
 msgstr "仓位"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/fill-check.ts
 msgid "价格"
 msgstr "价格"
+
+#. placeholder {0}: text(values?.price)
+#. placeholder {1}: text(values?.tickSize)
+#: src/panels/accounts/fill-check.ts
+msgid "价格 {0} 不是最小价位 {1} 的整数倍"
+msgstr "价格 {0} 不是最小价位 {1} 的整数倍"
 
 #: src/panels/accounts/account-labels.ts
 msgid "价格要大于 0"
@@ -148,6 +193,10 @@ msgstr "全部撤单"
 msgid "全部订单"
 msgstr "全部订单"
 
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "关闭"
+msgstr "关闭"
+
 #: src/panels/accounts/account-labels.ts
 msgid "最新价"
 msgstr "最新价"
@@ -180,6 +229,10 @@ msgstr "危险"
 msgid "原持仓批次已变化，请返回仓位行重新操作"
 msgstr "原持仓批次已变化，请返回仓位行重新操作"
 
+#: src/panels/accounts/fill-check.ts
+msgid "双向持仓模式的成交不核对，持仓以交易所为准"
+msgstr "双向持仓模式的成交不核对，持仓以交易所为准"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgctxt "tooltip"
 msgid "只有连上的交易所账户有这项数据：手工和导入的账户台账算不出，不猜"
@@ -194,6 +247,15 @@ msgstr "可用"
 msgid "可用（扣挂单）"
 msgstr "可用（扣挂单）"
 
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "台账"
+msgstr "台账"
+
+#: src/panels/accounts/FillCheckDialog.tsx
+msgctxt "tooltip"
+msgid "台账和交易所对不上的成交与手续费"
+msgstr "台账和交易所对不上的成交与手续费"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "各币种余额"
 msgstr "各币种余额"
@@ -205,12 +267,25 @@ msgstr "合计"
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/BitOrders.tsx
+#: src/panels/accounts/FillCheckDialog.tsx
 msgid "品种"
 msgstr "品种"
+
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "哪一项"
+msgstr "哪一项"
 
 #: src/panels/accounts/account-labels.ts
 msgid "多"
 msgstr "多"
+
+#: src/panels/accounts/fill-check.ts
+msgid "多记 {amount}"
+msgstr "多记 {amount}"
+
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "委托"
+msgstr "委托"
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "委托价"
@@ -236,6 +311,10 @@ msgstr "安全"
 msgid "对冲账户的分腿还不能单独平"
 msgstr "对冲账户的分腿还不能单独平"
 
+#: src/panels/accounts/fill-check.ts
+msgid "少记 {amount}"
+msgstr "少记 {amount}"
+
 #: src/panels/accounts/AccountPanel.tsx
 msgid "尚未收到 BIT 账户快照"
 msgstr "尚未收到 BIT 账户快照"
@@ -244,6 +323,10 @@ msgstr "尚未收到 BIT 账户快照"
 #: src/panels/accounts/AccountsBody.tsx
 msgid "展开账户权益"
 msgstr "展开账户权益"
+
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "差多少"
+msgstr "差多少"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "已平净盈亏"
@@ -273,6 +356,10 @@ msgstr "已过期"
 #: src/panels/accounts/accounts-columns.tsx
 msgid "币种"
 msgstr "币种"
+
+#: src/panels/accounts/fill-check.ts
+msgid "币种不同"
+msgstr "币种不同"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/BitOrders.tsx
@@ -341,6 +428,7 @@ msgstr "总权益"
 
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/fill-check.ts
 msgid "成交"
 msgstr "成交"
 
@@ -356,14 +444,30 @@ msgstr "成交价依据"
 msgid "成交均价"
 msgstr "成交均价"
 
+#: src/panels/accounts/fill-check.ts
+msgid "成交太多，只读到最近 {count} 笔"
+msgstr "成交太多，只读到最近 {count} 笔"
+
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "成交差异"
+msgstr "成交差异"
+
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/BitOrders.tsx
 msgid "成交数量"
 msgstr "成交数量"
 
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "成交时间"
+msgstr "成交时间"
+
 #: src/panels/accounts/AccountPanel.tsx
 msgid "成交时间（UTC）"
 msgstr "成交时间（UTC）"
+
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "成交核对"
+msgstr "成交核对"
 
 #: src/panels/accounts/position-action.ts
 msgid "所选账户已变化，请核对账户后重新操作"
@@ -379,6 +483,7 @@ msgstr "所选账户暂不可用，请切换账户"
 
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/fill-check.ts
 msgid "手续费"
 msgstr "手续费"
 
@@ -458,14 +563,30 @@ msgid "数据可能过期"
 msgstr "数据可能过期"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/fill-check.ts
 msgid "数量"
 msgstr "数量"
+
+#. placeholder {0}: text(values?.qty)
+#. placeholder {1}: text(values?.qtyStep)
+#: src/panels/accounts/fill-check.ts
+msgid "数量 {0} 不是数量步长 {1} 的整数倍"
+msgstr "数量 {0} 不是数量步长 {1} 的整数倍"
+
+#: src/panels/accounts/fill-check.ts
+msgid "断开太久，交易所只给近 3 天的成交"
+msgstr "断开太久，交易所只给近 3 天的成交"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/BitOrders.tsx
+#: src/panels/accounts/fill-check.ts
 msgid "方向"
 msgstr "方向"
+
+#: src/panels/accounts/fill-check.ts
+msgid "方向相反"
+msgstr "方向相反"
 
 #: src/panels/accounts/account-labels.ts
 msgid "时间（UTC）"
@@ -516,6 +637,15 @@ msgstr "条件"
 msgid "极近强平"
 msgstr "极近强平"
 
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "查看"
+msgstr "查看"
+
+#. placeholder {0}: row.symbol
+#: src/panels/accounts/FillCheckDialog.tsx
+msgid "查看 {0} 的原委托"
+msgstr "查看 {0} 的原委托"
+
 #: src/panels/accounts/BitOrders.tsx
 msgid "止损市价"
 msgstr "止损市价"
@@ -533,14 +663,27 @@ msgstr "止盈止损"
 msgid "止盈止损 1 档"
 msgstr "止盈止损 1 档"
 
+#: src/panels/accounts/fill-check.ts
+msgid "没有"
+msgstr "没有"
+
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/BitOrders.tsx
 msgid "没有委托"
 msgstr "没有委托"
 
+#: src/panels/accounts/fill-check.ts
+msgid "没有成交"
+msgstr "没有成交"
+
 #: src/panels/accounts/account-labels.ts
 msgid "没有持仓"
 msgstr "没有持仓"
+
+#. placeholder {0}: run.gaps.map(gapText).join(i18n._(msg`；`))
+#: src/panels/accounts/fill-check.ts
+msgid "没核全：{0}"
+msgstr "没核全：{0}"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "浮动盈亏"
@@ -553,6 +696,10 @@ msgstr "浮动盈亏用引擎报的值"
 #: src/panels/accounts/EnginePnlNote.tsx
 msgid "浮动盈亏用引擎报的值，价取自 {at}"
 msgstr "浮动盈亏用引擎报的值，价取自 {at}"
+
+#: src/panels/accounts/fill-check.ts
+msgid "漏记 {qty}"
+msgstr "漏记 {qty}"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/accounts-columns.tsx
@@ -569,6 +716,10 @@ msgstr "现金"
 msgid "现金账户权益"
 msgstr "现金账户权益"
 
+#: src/panels/accounts/FillCheckLine.tsx
+msgid "看差异"
+msgstr "看差异"
+
 #: src/panels/accounts/account-labels.ts
 msgid "空"
 msgstr "空"
@@ -577,6 +728,15 @@ msgstr "空"
 #: src/panels/accounts/BitOrders.tsx
 msgid "类型"
 msgstr "类型"
+
+#: src/panels/accounts/fill-check.ts
+msgid "缺 {names} 的合约规格，{count, plural, other {# 笔没法比}}"
+msgstr "缺 {names} 的合约规格，{count, plural, other {# 笔没法比}}"
+
+#. placeholder {0}: run.added
+#: src/panels/accounts/fill-check.ts
+msgid "补上 {0, plural, other {# 笔}}"
+msgstr "补上 {0, plural, other {# 笔}}"
 
 #: src/panels/accounts/spec.tsx
 msgid "表格"
@@ -688,6 +848,10 @@ msgstr "选择账户"
 #: src/panels/accounts/BitOrders.tsx
 msgid "部分成交"
 msgstr "部分成交"
+
+#: src/panels/accounts/FillCheckLine.tsx
+msgid "重连核对"
+msgstr "重连核对"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/BitOrders.tsx

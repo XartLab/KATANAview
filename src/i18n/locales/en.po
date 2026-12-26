@@ -3743,6 +3743,11 @@ msgstr "fills[{index}].{field} must be the index of an output in outputs whose k
 msgid "ledger.update.badFreed"
 msgstr "freed is a list of order IDs"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.badGaps"
+msgstr "gaps must give the reason and the number of fills; added must be a non-negative integer"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "GDP"
 msgstr "GDP"
@@ -12320,6 +12325,11 @@ msgstr "The {key} of a difference must be a string or null"
 msgid "ledger.reconcile.badDiffKind"
 msgstr "The kind of a difference is one of {list}"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.badDiffDetail"
+msgstr "The fill, currency or reason in a difference is invalid"
+
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "差额"
 msgstr "Difference"
@@ -16621,6 +16631,11 @@ msgstr ""
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "有新版 {version}"
 msgstr "New version {version} available"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.gapsNeedIncomplete"
+msgstr "status must be incomplete when gaps are listed"
 
 #: src/analysis/premarket-tools.ts
 msgid "有的指数上游不给报价时刻（写「—」），上游没有的指数也占一行、数是「—」。已收盘的市场写的是它收盘那一刻。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"

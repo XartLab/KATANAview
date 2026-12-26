@@ -189,6 +189,36 @@ test('J07 管仓与对账', async ({ page, rig }) => {
     await expect(orderRows().filter({ hasText: '59,500.0' })).toHaveCount(1)
     await expect(orderRows().filter({ hasText: '59,400.0' })).toHaveCount(1)
   })
+
+  await test.step('5. 重连后核对成交和手续费：一致只占一行；一笔错费、一笔漏记正好两条差异，点得回原委托。', async () => {
+    const line = account.getByRole('status').filter({ hasText: '重连核对' })
+    await expect(line).toContainText('成交和手续费与交易所一致')
+    await expect(line.getByRole('button')).toHaveCount(0)
+
+    // 一张 2 张的买单：成交 1 张，推送说手续费 0.1、成交接口说 0.25；断线时又成交 1 张，价格不在最小价位上，台账不收
+    const okx = rig.fake.account
+    okx.placeOrder({ ordId: 'O-CHECK', instId: 'BTC-USDT-SWAP', px: '59600', sz: '2' })
+    okx.fill('O-CHECK', { tradeId: 'CHECK-FEE', px: '59600', sz: '1', rest: { fee: '-0.25' } })
+    await expect(orderRows().filter({ hasText: '59,600.0' })).toContainText('部分成交')
+    okx.fill('O-CHECK', { tradeId: 'CHECK-LOST', px: '59600.05', sz: '1' }, { push: false })
+    rig.fake.dropSockets()
+    await expect(line).toContainText('2 处和交易所对不上')
+    await line.getByRole('button', { name: '看差异' }).click()
+    const check = page.getByRole('dialog', { name: '成交核对' })
+    const rows = check.getByRole('table', { name: '成交差异' }).getByRole('row').filter({ hasText: 'BTCUSDT.P' })
+    await expect(rows).toHaveCount(2)
+    const fee = rows.filter({ hasText: '手续费' })
+    for (const text of ['0.1 USDT', '0.25 USDT', '少记 0.15 USDT']) await expect(fee).toContainText(text)
+    await expect(rows.filter({ hasText: '漏记 0.01' })).toContainText('买入 0.01 @ 59,600.05')
+    await expect(check).toContainText('价格 59600.05 不是最小价位 0.1 的整数倍')
+    await fee.getByRole('button', { name: '查看 BTCUSDT.P 的原委托' }).click()
+    const trace = page.getByRole('dialog', { name: '订单追踪' })
+    await expect(trace).toContainText('买入限价 0.02')
+    await trace.getByRole('button', { name: '关闭', exact: true }).last().click()
+    await expect(trace).toHaveCount(0)
+    await expect(rows).toHaveCount(2)
+    await check.getByRole('button', { name: '关闭', exact: true }).last().click()
+  })
 })
 
 // 第 2 步做不了：交易所账户的保护单（止盈、止损）不能改价。OKX 的随单保护单要撤了再挂，

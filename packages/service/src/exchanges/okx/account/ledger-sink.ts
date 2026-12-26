@@ -5,6 +5,7 @@
 // 目录里没有的品种换算不了，那一条不报（不猜单位），成交下一次同步会按成交号补上。
 import type {
   ExchangeIdentity,
+  FillAudit,
   ReportedBalances,
   ReportedFill,
   ReportedOrder,
@@ -12,6 +13,7 @@ import type {
   VenueIncrement,
   VenueSnapshot,
 } from '@katanaview/execution'
+import type { ReconcileGap } from '@katanaview/ledger'
 import type { AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
 import { baseAmount, type OkxMeta } from '../mapping.ts'
 import type { ConnectionEnv } from './credentials.ts'
@@ -140,7 +142,47 @@ export function reportedBalances(state: Pick<AccountState, 'equityUsd' | 'balanc
   }
 }
 
-export function snapshotOf(state: AccountState, metas: MetaByRef, at: number): VenueSnapshot {
+/** 重连后这一轮从 /trade/fills 读到的成交：合进旧快照之前的样子，和读到哪里为止。 */
+export type FillRound = {
+  fills: AccountFill[]
+  /** 没给手续费（或没给币种）的成交号；fills 里它们的手续费是 0，不能当真。 */
+  feeUnknown: ReadonlySet<string>
+  /** 缺关键字段、读不成成交的条数。 */
+  unreadable: number
+  /** 怎么停下来的：end 交易所没有更早的了；known 往回读到了断开前就有的；capped 到了翻页上限还没完。 */
+  stop: 'end' | 'known' | 'capped'
+}
+
+/** /trade/fills 给的时段：近 3 天（OKX v5 文档「Get transaction details (last 3 days)」，凭记忆，待核对）。 */
+const FILLS_WINDOW_MS = 3 * 24 * 60 * 60 * 1000
+
+/** 把这一轮的成交换成台账的口径交去核对。换算走和入账同一条路，精度一样，不会比出假差异。 */
+export function auditOf(round: FillRound, metas: MetaByRef, at: number): FillAudit {
+  const fills: FillAudit['fills'][number][] = []
+  const unsized: string[] = []
+  for (const fill of round.fills) {
+    const reported = reportedFill(fill, metas)
+    if (!reported) {
+      unsized.push(fill.ref ?? fill.instId)
+      continue
+    }
+    fills.push(round.feeUnknown.has(fill.id) ? { ...reported, feeUnknown: true } : reported)
+  }
+  const oldest = round.fills.reduce((least, fill) => Math.min(least, fill.time), at)
+  const gaps: ReconcileGap[] = []
+  if (round.stop === 'capped') gaps.push({ kind: 'truncated', count: round.fills.length })
+  if (unsized.length > 0) gaps.push({ kind: 'no_spec', count: unsized.length, instruments: [...new Set(unsized)] })
+  if (round.unreadable > 0) gaps.push({ kind: 'unreadable', count: round.unreadable })
+  return {
+    from: round.stop === 'end' ? at - FILLS_WINDOW_MS : oldest,
+    endpoint: 'GET /api/v5/trade/fills',
+    fills,
+    gaps,
+    joined: round.stop === 'known',
+  }
+}
+
+export function snapshotOf(state: AccountState, metas: MetaByRef, at: number, round?: FillRound): VenueSnapshot {
   // REST /trade/fills 只有 clOrdId、没有 algoClOrdId：括号单触发出来的单（没有 clOrdId）的成交客户端号是空的，挂不上任何委托。
   // 同一份快照的委托里有这张单的 algoClOrdId（映射进了 clientId），按交易所委托号回填（#2341）。
   const clientOfOrder = new Map(state.orders.flatMap((order) => (order.clientId ? [[order.id, order.clientId]] : [])))
@@ -155,6 +197,7 @@ export function snapshotOf(state: AccountState, metas: MetaByRef, at: number): V
     balances: reportedBalances(state),
     level: state.config?.level ?? null,
     hedge: isHedge(state.config),
+    ...(round ? { audit: auditOf(round, metas, at) } : {}),
     at,
   }
 }

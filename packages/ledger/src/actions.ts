@@ -9,6 +9,7 @@ import {
   INTENT_VERDICTS,
   MARGIN_MODES,
   RECONCILE_DIFF_KINDS,
+  RECONCILE_GAP_KINDS,
   RECONCILE_LAYERS,
   RECONCILE_STATUSES,
   SNAPSHOT_REASONS,
@@ -53,6 +54,7 @@ import {
   type VenueBalances,
   type VenueMeta,
   type ReconcileDiff,
+  type ReconcileGap,
   type ReconcileLayer,
   type ReconcileRun,
   type ReconcileStatus,
@@ -252,6 +254,8 @@ export type ReconcileRunInput = {
   status: ReconcileStatus
   counts: { ours: number; theirs: number; matched: number }
   diffs?: ReconcileDiff[]
+  gaps?: ReconcileGap[]
+  added?: number
   at: number
   endpoint: string
 }
@@ -2174,12 +2178,45 @@ function runFrom(input: unknown, where: Message, now: number): RunFields | Messa
     status: input.status as ReconcileStatus,
     counts: input.counts as RunFields['counts'],
     diffs: (input.diffs === undefined ? [] : input.diffs) as ReconcileDiff[],
+    ...(input.gaps === undefined ? {} : { gaps: input.gaps as ReconcileGap[] }),
+    ...(input.added === undefined ? {} : { added: input.added as number }),
     at: input.at,
     endpoint,
   }
   const bad = runConsistency(run)
   return bad ? within(where, bad) : run
 }
+
+const textOrNull = (value: unknown) => value === null || (typeof value === 'string' && value.length <= MAX_NOTE)
+
+/** 差异的可选明细（成交、币种、原因）：没有就算对。 */
+function diffDetailOk({ trade, currency, reason }: ReconcileDiff): boolean {
+  const tradeOk =
+    trade === undefined ||
+    (isRecord(trade) &&
+      !!text(trade.instrument, MAX_ID) &&
+      (trade.side === 'buy' || trade.side === 'sell') &&
+      normalize(trade.qty) !== null &&
+      normalize(trade.price) !== null &&
+      isTime(trade.time) &&
+      textOrNull(trade.orderId))
+  const currencyOk =
+    currency === undefined || (isRecord(currency) && textOrNull(currency.ours) && textOrNull(currency.theirs))
+  return tradeOk && currencyOk && (reason === undefined || isMessage(reason))
+}
+
+const gapsOk = (gaps: unknown): boolean =>
+  gaps === undefined ||
+  (Array.isArray(gaps) &&
+    gaps.length <= RECONCILE_GAP_KINDS.length &&
+    gaps.every(
+      (gap) =>
+        isRecord(gap) &&
+        RECONCILE_GAP_KINDS.includes(gap.kind as ReconcileGap['kind']) &&
+        isCount(gap.count) &&
+        (gap.instruments === undefined ||
+          (Array.isArray(gap.instruments) && gap.instruments.every((item) => !!text(item, MAX_ID)))),
+    ))
 
 export function runConsistency(run: RunFields): Message | null {
   if (!RECONCILE_STATUSES.includes(run.status))
@@ -2213,7 +2250,13 @@ export function runConsistency(run: RunFields): Message | null {
           message: '差异的 {key} 要是字符串或 null',
           values: { key },
         }
+    if (!diffDetailOk(diff))
+      return /*i18n*/ { id: 'ledger.reconcile.badDiffDetail', message: '差异里的成交、币种或原因不合法' }
   }
+  if (!gapsOk(run.gaps) || (run.added !== undefined && !isCount(run.added)))
+    return /*i18n*/ { id: 'ledger.reconcile.badGaps', message: 'gaps 要写没核全的原因和笔数，added 是非负整数' }
+  if (run.status !== 'incomplete' && run.gaps?.length)
+    return /*i18n*/ { id: 'ledger.reconcile.gapsNeedIncomplete', message: '有没核全的原因时 status 是 incomplete' }
   // 窗口超出保留期时记 incomplete，不记 ok：ok 必须真的对上，diff 必须有差异可查
   if (run.status === 'ok' && run.diffs.length > 0)
     return /*i18n*/ { id: 'ledger.reconcile.okHasDiffs', message: 'status 是 ok 就不该有差异' }

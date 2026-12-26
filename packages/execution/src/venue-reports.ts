@@ -34,6 +34,7 @@ import {
   type LedgerAction,
   type LedgerResult,
   type Logger,
+  type Message,
   type Order,
   type Trade,
   type OrderState,
@@ -42,6 +43,7 @@ import {
   type VenueMeta,
 } from '@katanaview/ledger'
 import { clientOrderIdOf } from './client-order-id.ts'
+import { auditAction, auditFills, auditKey, type FillAudit } from './fill-audit.ts'
 
 /** 交易所账户的身份：provider 与 ref 一起认账户（external）。 */
 export type ExchangeIdentity = {
@@ -122,6 +124,8 @@ export type VenueSnapshot = {
    * 交易所账户不给，对不上只标出来等人看。
    */
   realign?: boolean
+  /** 这一轮读到的成交和读的范围：给了就在写完以后逐笔核对，结论记成一条对账记录（只记，不改成交）。 */
+  audit?: FillAudit
   at: number
 }
 
@@ -542,7 +546,11 @@ export function createVenueReports(deps: VenueReportsDeps) {
 
   // ---- 成交 ----
 
-  function writeFills(account: Account, reported: readonly ReportedFill[]): { written: number; dropped: number } {
+  function writeFills(
+    account: Account,
+    reported: readonly ReportedFill[],
+  ): { written: number; dropped: number; rejected: Map<string, Message> } {
+    const rejected = new Map<string, Message>()
     const orderIds = new Map<string, string>()
     const clientIds = new Map<string, string>()
     const all = ordersOf(account.id)
@@ -594,10 +602,11 @@ export function createVenueReports(deps: VenueReportsDeps) {
       // 重复的成交（同一个成交号再报一次）台账回「全部是重复的」且 ok；真的写不进去才算丢
       if (!result.ok) {
         dropped += 1
+        if (result.message) rejected.set(auditKey(item), result.message)
         log.warn('execution', `交易所的成交没写进台账：${messageText(result.message)}`)
       } else if ((result.added ?? 0) > 0) written += 1
     }
-    return { written, dropped }
+    return { written, dropped, rejected }
   }
 
   // ---- 持仓对齐 ----
@@ -759,8 +768,12 @@ export function createVenueReports(deps: VenueReportsDeps) {
       outcome.orders = orders.written
       outcome.dropped += orders.dropped
       let mismatch = venue.mismatch
+      let rejected: ReadonlyMap<string, Message> = new Map()
+      let added = 0
       if (!data.hedge) {
         const fills = writeFills(account, data.fills)
+        rejected = fills.rejected
+        added = fills.written
         outcome.fills = fills.written
         outcome.dropped += fills.dropped
         const earliest = data.fills.reduce((least, item) => Math.min(least, item.time), data.at)
@@ -787,6 +800,19 @@ export function createVenueReports(deps: VenueReportsDeps) {
       })
       siblings.push(...closeSiblings(fresh))
       prune(fresh)
+      if (data.audit) {
+        const run = auditFills(data.audit, {
+          trades: ledger.queryAll({ kind: 'trades', account: account.id }) as Trade[],
+          rejected,
+          known: (instrument) => deps.ensureSpec(instrument) !== null,
+          hedge: data.hedge,
+          downSince: venue.baselined && venue.link === 'disconnected' ? venue.linkAt : null,
+          added,
+          at: data.at,
+        })
+        const result = write(auditAction(account.id, run))
+        if (!result.ok) log.warn('execution', `核对结果没写进台账：${messageText(result.message)}`)
+      }
       outcome.ok = true
     })
     deps.changed()
