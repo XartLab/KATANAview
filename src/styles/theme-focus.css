@@ -137,6 +137,12 @@
   background: none;
   color: var(--ink-300);
 }
+/* 说明按钮带着「没取到」这类字时会变宽，那句话落到右下角，两句不叠。 */
+.kc-board-tile.is-masthead:has(> .kc-board-tile-head > .kc-board-info[data-trouble]) > .kc-board-theme {
+  top: auto;
+  right: 0;
+  bottom: 0;
+}
 .k-theme-cell.is-dimmed {
   opacity: 0.45;
 }
