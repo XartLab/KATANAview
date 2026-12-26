@@ -459,4 +459,26 @@ describe('全日席位取得慢、取不到（#3124）', () => {
     expect(new Set(asked.slice(once))).toEqual(new Set(['000001']))
     expect(await archive.read('2026-10-22', 'cn.dragonTigerDay')).not.toBeNull()
   })
+
+  it('一只席位都没取到：一分钟内再问直接回原因，不再整批打上游；过了才重取', async () => {
+    let at = EVENING
+    let broken = true
+    let asked = 0
+    const fetch = (async (input: string | URL) => {
+      const params = new URL(input.toString()).searchParams
+      if (!params.get('reportName')!.startsWith('RPT_BILLBOARD_DAILYDETAILS')) return json(ok([DAILY]))
+      asked++
+      return broken ? json({ success: false, code: 1, message: 'x' }) : json(ok([SEAT]))
+    }) as typeof globalThis.fetch
+    const provider = createProvider({ name: 'dc', gapMs: 0, fetch, sleep: async () => {} })
+    const dragon = createDragonTiger(provider, { url: 'https://dc.test/get', now: () => at })
+    await expect(dragon.day('2026-10-22')).rejects.toThrow('一只都没取到')
+    const once = asked
+    expect(once).toBeGreaterThan(0)
+    await expect(dragon.day('2026-10-22')).rejects.toThrow('一只都没取到')
+    expect(asked).toBe(once)
+    broken = false
+    at += 60_000
+    expect((await dragon.day('2026-10-22')).source.incomplete).toBeUndefined()
+  })
 })

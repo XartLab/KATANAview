@@ -26,7 +26,9 @@ const VALUE = DynamicValueSchema
 
 const MarketHeadApi = {
   name: 'MarketHead',
-  schema: z.object({ indices: VALUE, breadth: VALUE, sentiment: VALUE, history: VALUE, intraday: VALUE }).strict(),
+  schema: z
+    .object({ indices: VALUE, breadth: VALUE, sentiment: VALUE, history: VALUE, intraday: VALUE, date: VALUE })
+    .strict(),
 } satisfies ComponentApi
 
 const ThemeLanesApi = {
@@ -53,7 +55,7 @@ const asOfOf = (value: unknown): number | null => {
 export function createBoardDensityComponents(env: AnalysisEnv): ReactComponentImplementation[] {
   return [
     createComponentImplementation(MarketHeadApi, ({ props }) => {
-      const { indices, breadth, sentiment, history, intraday } = props
+      const { indices, breadth, sentiment, history, intraday, date } = props
       const head = useMemo(
         () =>
           marketHead({
@@ -62,8 +64,9 @@ export function createBoardDensityComponents(env: AnalysisEnv): ReactComponentIm
             sentiment: tableData(sentiment).rows,
             history: tableData(history).rows,
             intraday: tableData(intraday).rows,
+            date: typeof date === 'string' && date !== '' ? date : null,
           }),
-        [indices, breadth, sentiment, history, intraday],
+        [indices, breadth, sentiment, history, intraday, date],
       )
       return <MarketHeadView head={head} stale={staleNote([indices, breadth, sentiment, history, intraday])} />
     }),

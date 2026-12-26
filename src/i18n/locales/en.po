@@ -7937,16 +7937,16 @@ msgstr "Last error"
 msgid "最高 {0} 板"
 msgstr "Top {0}B"
 
-#: src/analysis/adapters/LadderReplayView.tsx
-msgid "最高到"
-msgstr "Highest"
-
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "最高板"
 msgstr "Highest board"
+
+#: src/analysis/adapters/LadderReplayView.tsx
+msgid "最高的是"
+msgstr "Highest:"
 
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/connections/sources/dataset-names.ts
@@ -24237,6 +24237,11 @@ msgstr "No result was received after this request was last sent (the service may
 #: src/workspace/backup/backup-sources.ts
 msgid "这个账户不是导入来的（{0}），不收导入的成交；可以选「都留」"
 msgstr "This account wasn't imported ({0}) and doesn't take imported trades; choose “Keep both”"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.protection.hedge"
+msgstr "This account is in long/short position mode: take-profit and stop-loss cannot be set on an existing position yet. Attach them to the opening order instead"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts

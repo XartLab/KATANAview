@@ -251,8 +251,9 @@ export function LadderReplayView(props: LadderReplayProps) {
         )}
         {moment.top && moment.top.tier > 1 && (
           <span>
-            {t`最高到`} <b>{t`${moment.top.tier} 板`}</b> {moment.top.names.slice(0, 2).join(t`、`)}
-            {moment.top.names.length > 2 && t`等 ${moment.top.names.length} 只`}
+            {t`最高的是`} {moment.top.names.slice(0, 2).join(t`、`)}
+            {moment.top.names.length > 2 && t`等 ${moment.top.names.length} 只`}{' '}
+            <b data-now="">{t`${moment.top.tier} 板`}</b>
           </span>
         )}
         {m < end && moment.sealed > 0 && (

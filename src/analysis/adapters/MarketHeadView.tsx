@@ -48,7 +48,7 @@ export function MarketHeadView({ head, stale }: { head: MarketHead; stale?: Reac
   const peak = Math.max(1, ...today, ...past)
 
   return (
-    <div className="kc-mh" data-testid="market-head">
+    <div className="kc-mh" data-testid="market-head" data-counted={head.limitUp.now !== null || undefined}>
       {head.indices.map((index, n) => {
         const reach = Math.max(0.2, ...index.line.map(Math.abs))
         return cell(

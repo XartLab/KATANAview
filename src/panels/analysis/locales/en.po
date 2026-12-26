@@ -1167,6 +1167,10 @@ msgstr "Yesterday's themes"
 msgid "显示"
 msgstr "Show"
 
+#: src/panels/analysis/TileInfo.tsx
+msgid "有的数据没有"
+msgstr "Some data unavailable"
+
 #: src/panels/analysis/recap-periods-text.ts
 msgid "未到"
 msgstr "Not yet"

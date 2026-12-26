@@ -14,6 +14,8 @@ export type Fetching = { readonly name: string; readonly source: string | null }
 export type FetchOutcome = {
   readonly rows: number
   readonly error?: Problem
+  /** 出错时：不是取坏了，是本来就没有（那天没存过、非交易日）。 */
+  readonly absent?: boolean
   readonly asOf?: number
   readonly origin?: FetchOrigin
 }
@@ -47,7 +49,11 @@ export type FetchSummary = {
  * 一个查询的新鲜度读数（connections/freshness.ts 的 FreshSource）：名字、来源连接、刷新周期（只取一次的是 null）、最近成功、
  * 最近出错（时刻与原因）、第一次开始取的时刻；A 股的数据集（cn.*）按 A 股时段判盘中。另带数据集编号（没给查询的是 null）。
  */
-export type FetchFreshness = FreshSource & { readonly dataset: string | null; readonly origin?: FetchOrigin }
+export type FetchFreshness = FreshSource & {
+  readonly dataset: string | null
+  readonly origin?: FetchOrigin
+  readonly absent?: boolean
+}
 
 /**
  * 一个查询：key 是它的身份（query 每次求值一个，定时重取沿用同一个），dataset 是数据集编号。
@@ -143,7 +149,7 @@ export function createFetchRegistry(now: () => number = Date.now): FetchRegistry
             fresh.set(
               id,
               outcome.error
-                ? { ...before, lastErrorAt: at, lastError: outcome.error }
+                ? { ...before, lastErrorAt: at, lastError: outcome.error, absent: outcome.absent === true }
                 : { ...before, lastSuccessAt: at, origin: outcome.origin },
             )
           }

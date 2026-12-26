@@ -67,7 +67,7 @@ describe('连板回放', () => {
     const say = text()
     expect(say).toContain('封板率 67%')
     expect(say).toContain('昨天的接上 2/3')
-    expect(say).toContain('最高到 3 板 三板甲')
+    expect(say).toContain('最高的是 三板甲 3 板')
     expect(say).not.toContain('这时封住的')
   })
   it('开盘后第一分钟封上的写 09:30，不写竞价', () => {

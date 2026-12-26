@@ -387,6 +387,26 @@ describe('query：按数据集取表（#442）', () => {
     expect(fetching.summary()).toMatchObject({ settled: 1, rows: 0 })
   })
 
+  it('那天本来就没有、非交易日记成 absent；上游不通、还没出照旧算没取到', async () => {
+    const absentOf = async (code: string) => {
+      const fetching = createFetchRegistry()
+      const error = Object.assign(new Error('x'), { reason: { code, text: '原因' } })
+      const env: AnalysisEnv = {
+        source: () => null,
+        link: () => {},
+        fetching,
+        dataset: () => ({ source: 'service:sim', spec, query: () => Promise.reject(error) }),
+      }
+      run(byName(createFunctions(env), 'query'), { dataset: spec.id })
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      return fetching.summary().queries[0]!.absent
+    }
+    expect(await absentOf('source_unsupported')).toBe(true)
+    expect(await absentOf('non_trading_day')).toBe(true)
+    expect(await absentOf('not_ready')).toBe(false)
+    expect(await absentOf('timeout')).toBe(false)
+  })
+
   it('建组件时那一遍立刻中止的求值不发请求', async () => {
     const { calls, fns } = provider(() => new Promise<DatasetTable>(() => {}))
     const abort = new AbortController()
