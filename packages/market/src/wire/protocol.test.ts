@@ -104,6 +104,7 @@ describe('op 表', () => {
   const minimal: { [Op in OpName]: OpInput<Op> } = {
     'sources.watch': {},
     'replay.set': { session: 1, rev: 1, step: 1000, speed: 1, playing: false, wall: 0, time: 0 },
+    'replay.seen': { session: 1, time: 0 },
     'replay.end': { session: 1 },
     'directory.get': { source: 'sim' },
     'quotes.subscribe': { source: 'sim', refs: [SIM1] },

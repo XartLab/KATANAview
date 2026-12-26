@@ -158,6 +158,12 @@ export type OrderPatch = {
   /** 改触发价看哪种价；null 回到最新价。 */
   triggerPxType?: TriggerPxType | null
   endedAt?: number | null
+  /** 见 Order.activeFrom。 */
+  activeFrom?: number
+  /** 见 Order.queue。 */
+  queue?: number
+  /** 见 Order.triggered。 */
+  triggered?: true
   comment?: string
   /** 挂上父单（括号单的出场单、算法单的子单，#1992）：下单时子单先于父单的编号落台账，之后补上；只写一次。 */
   parentId?: string
@@ -286,7 +292,7 @@ export type LedgerAction =
         archived?: boolean
         /** 重新绑定到另一段回放、推进记到的最后一刻、标结束（只由适配器改）。 */
         external?: { provider: string; ref: string }
-        replay?: Partial<Pick<ReplayMeta, 'lastTime' | 'endedAt'>>
+        replay?: Partial<Pick<ReplayMeta, 'lastTime' | 'matchedTo' | 'endedAt'>>
         /** 记（或改）一个品种的保证金模式与杠杆（只由适配器改，决策记录 0026）；一次一个品种，整条替换。 */
         margin?: MarginSetting
         /** 交易所账户的通道状态与对账结果（只由适配器改，只在模拟、实盘账户上；整条替换）。 */
@@ -607,6 +613,8 @@ function replayMetaFrom(value: unknown): ReplayMeta | Message {
     return /*i18n*/ { id: 'ledger.replay.badTimes', message: 'replay 的起点、最后一刻要是时间' }
   if (value.endedAt !== null && !isTime(value.endedAt))
     return /*i18n*/ { id: 'ledger.replay.badEndedAt', message: 'replay.endedAt 要是时间或 null' }
+  if (value.matchedTo !== undefined && !(isRecord(value.matchedTo) && Object.values(value.matchedTo).every(isTime)))
+    return /*i18n*/ { id: 'ledger.replay.badMatchedTo', message: 'replay.matchedTo 要是品种到时间的表' }
   const slippage = value.slippageTicks
   if (typeof slippage !== 'number' || !Number.isInteger(slippage) || slippage < 0 || slippage > 100)
     return /*i18n*/ { id: 'ledger.replay.badSlippage', message: 'replay.slippageTicks 是 0 到 100 的整数' }
@@ -620,6 +628,7 @@ function replayMetaFrom(value: unknown): ReplayMeta | Message {
     limitTouchFills: value.limitTouchFills === true,
     ...(value.fidelity === 'bar' ? { fidelity: 'bar' as const } : {}),
     lastTime: value.lastTime,
+    ...(value.matchedTo === undefined ? {} : { matchedTo: { ...(value.matchedTo as Record<string, number>) } }),
     endedAt: value.endedAt === null ? null : (value.endedAt as number),
   }
 }
@@ -1475,6 +1484,17 @@ function updateOrders(
         return fail(/*i18n*/ { id: 'ledger.update.badCancelFailed', message: 'cancelFailed 是不超过 500 字的原因' })
       next.cancelFailed = why
     }
+    if (patch.activeFrom !== undefined) {
+      if (!isTime(patch.activeFrom))
+        return fail(/*i18n*/ { id: 'ledger.update.badActiveFrom', message: 'activeFrom 要是时间' })
+      next.activeFrom = patch.activeFrom
+    }
+    if (patch.queue !== undefined) {
+      if (!Number.isSafeInteger(patch.queue) || (patch.queue as number) < 1)
+        return fail(/*i18n*/ { id: 'ledger.update.badQueue', message: 'queue 要是正整数' })
+      next.queue = patch.queue as number
+    }
+    if (patch.triggered === true) next.triggered = true
     if (patch.lostStop !== undefined) {
       const why = optText(patch.lostStop, MAX_NOTE)
       if (why == null)

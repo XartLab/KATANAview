@@ -320,8 +320,13 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
       for (const stop of stops.splice(0)) stop()
       session = current
       if (current !== null)
-        for (const instrument of instruments)
-          stops.push(options.replay.tape(current, instrument, poke), options.replay.bars(current, instrument, poke))
+        for (const instrument of instruments) {
+          const { time } = options.replay.current()!
+          stops.push(
+            options.replay.tape(current, instrument, poke, () => {}, time),
+            options.replay.bars(current, instrument, poke, () => {}, time),
+          )
+        }
     }
     attach()
     const stopPort = options.replay.subscribe(() => {

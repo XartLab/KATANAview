@@ -77,6 +77,9 @@ export type SourceOf<Feed, Status> = {
   query?: (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => Promise<DatasetTable>
 }
 
-export type ServedSource = SourceOf<ServedFeed, ServedStatusListener>
+export type ServedSource = SourceOf<ServedFeed, ServedStatusListener> & {
+  /** 按时间取历史的数据源在回放里另给一份不按回放时刻截的历史：只给回放撮合读（history-follow.ts 自己截），不给界面。 */
+  history?: Pick<ServedFeed, 'getBars' | 'getTrades'>
+}
 /** 前端一侧：状态文字已经翻成界面语言。 */
 export type RemoteSource = SourceOf<Datafeed, FeedStatusListener>

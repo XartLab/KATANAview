@@ -544,7 +544,7 @@ export function createTrading(options: TradingOptions): Trading {
         locked: { locked: true, at: null, by: null },
         pending: [],
         ended: null,
-        replay: { account: null, paused: [] },
+        replay: { account: null, paused: [], feed: null },
         risk: 'ok',
         unverified: [],
         stalled: [],
@@ -561,6 +561,7 @@ export function createTrading(options: TradingOptions): Trading {
       replay: {
         account: built.replayAccount()?.id ?? null,
         paused: built.pausedReplayAccounts().map((item) => item.id),
+        feed: built.replayFeed(),
       },
       risk: built.risk.status(),
       unverified,
@@ -872,7 +873,66 @@ export function createTrading(options: TradingOptions): Trading {
     return result
   }
 
-  async function request(op: TradingRequestOp, rawParams: unknown, call: TradingCall): Promise<unknown> {
+  /** 这个命令动不动回放账户：动的话要先撮合到页面确认的那一刻。急停、锁、别的账户不等。 */
+  function touchesReplay(op: TradingRequestOp, rawParams: unknown): boolean {
+    if (!gateway || unavailable() || (op.startsWith('account.replay.') && op !== 'account.replay.finish'))
+      return op === 'account.replay.open' || op === 'account.replay.resume'
+    const p = rawParams as {
+      account?: string
+      order?: string
+      id?: string
+      request?: { account?: string } | null
+      change?: { account?: string }
+      margin?: { account?: string } | null
+      targets?: { account: string }[] | null
+    }
+    const pending =
+      op === 'pending.accept'
+        ? gateway.store.state.pending.find((item) => item.id === p.id)?.request?.account
+        : undefined
+    const order =
+      p.order === undefined
+        ? undefined
+        : (ledger.queryAll({ kind: 'orders' }) as Order[]).find((item) => item.id === p.order)
+    const named = [
+      p.account,
+      p.request?.account,
+      p.change?.account,
+      p.margin?.account,
+      order?.accountId,
+      pending,
+      ...(p.targets ?? []).map((item) => item.account),
+    ]
+    return (ledger.queryAll({ kind: 'accounts' }) as Account[]).some(
+      (account) => account.source === 'replay' && named.includes(account.id),
+    )
+  }
+
+  /** 没撮合到页面播到的那一刻（行情取不到）：这时改单、撤单会改到过去，不执行。结束回放交易照常。 */
+  const lagging = (op: TradingRequestOp) =>
+    op === 'account.replay.finish'
+      ? null
+      : reject(
+          'venue',
+          /*i18n*/ {
+            id: 'service.trading.replayBehind',
+            message: '回放的成交数据还没取到现在这一刻，这次操作没有执行：检查网络，稍后再试',
+          },
+        )
+
+  function request(op: TradingRequestOp, rawParams: unknown, call: TradingCall): Promise<unknown> {
+    // 排队要在这里马上排上，不能先等别的：后到的「已播到」不能抢到这个命令前面
+    if (roleAllows(call.role, op) && op in writes && touchesReplay(op, rawParams))
+      return scope.replays.matching.turn((caughtUp) => execute(op, rawParams, call, caughtUp ? null : lagging(op)))
+    return execute(op, rawParams, call, null)
+  }
+
+  async function execute(
+    op: TradingRequestOp,
+    rawParams: unknown,
+    call: TradingCall,
+    refused: TradingResult | null,
+  ): Promise<unknown> {
     if (!roleAllows(call.role, op)) throw new WireError('forbidden', `${call.role} 角色不能调 ${op}`)
     await ready
     if (op === 'order.check') {
@@ -931,7 +991,7 @@ export function createTrading(options: TradingOptions): Trading {
       return running
     }
     const handler = writes[op] as (p: unknown) => unknown
-    const result = runWrite(op, rawParams as Params, () => handler(rawParams))
+    const result = runWrite(op, rawParams as Params, () => refused ?? handler(rawParams))
     if (op.startsWith('limitup.') && (result as { ok: boolean }).ok === false) limitUp?.reload()
     return result
   }
@@ -1100,7 +1160,11 @@ export function createTrading(options: TradingOptions): Trading {
       if (items.length > 0) call.data(items)
     }
     push()
-    const stopPrices = watchPrices(createReplayPort(scope, options.replayVenues), instruments, push)
+    const stopPrices = watchPrices(
+      createReplayPort(scope, options.replayVenues, (instrument) => specs.get(instrument) ?? null),
+      instruments,
+      push,
+    )
     listeners.add(push)
     return () => {
       stopPrices()
@@ -1159,6 +1223,10 @@ export function createTrading(options: TradingOptions): Trading {
       if (!account || !gateway.venues().some((item) => item.source === account.source))
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎或存进台账备注的文字，不进界面
         return refuse('venue', `这个账户的场所还没接（#407）：账户 ${instance.account} 的引擎单暂时不能下`)
+      // 引擎的回执是当场给的，不能排队等撮合跟上：没跟上就拒，免得改到、撤到已经放过去的行情
+      if (account.source === 'replay' && !scope.replays.matching.settled())
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎的原因，不进界面
+        return refuse('venue', '回放的成交数据还没取到现在这一刻，稍后再试')
       const call = {
         instance: instance.id,
         state: instance.state,

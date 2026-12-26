@@ -888,6 +888,38 @@ describe('按 K 线估算的回放交易（#394，决策记录 0032）', () => {
     expect(fake.barTapeCount()).toBe(0)
   })
 
+  it('参考价只当最新价：不撮合，也不算账户走到了哪一刻', async () => {
+    const env = await setup()
+    env.fake.barsOnly(PERP)
+    env.fake.start(1, START)
+    const opened = env.gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP })
+    const account = opened.ok ? opened.id! : ''
+    env.gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1' }, 'ui')
+    env.fake.feedBars(PERP, [{ ...bar(0, 100, 104, 97, 102), end: START, reference: true }])
+    expect(env.gateway.quote(account, PERP)).toBe('102')
+    expect(trades(env.ledger)).toEqual([])
+    expect(live(env.ledger)).toHaveLength(1)
+  })
+
+  it('这里没有成交数据、取不到：下单当场拒并说怎么办，恢复了照常收；已经挂着的不动', async () => {
+    const env = await setup()
+    env.fake.barsOnly(PERP)
+    env.fake.start(1, START)
+    const opened = env.gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP })
+    const account = opened.ok ? opened.id! : ''
+    const buy = () => env.gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1' }, 'ui')
+    expect(buy()).toMatchObject({ ok: true })
+    env.fake.feedState(PERP, { state: 'none' })
+    expect(env.gateway.replayFeed()).toEqual({ state: 'none' })
+    expect(buy()).toMatchObject({ ok: false, message: { id: 'execution.venue.noReplayData' } })
+    env.fake.feedState(PERP, { state: 'failed', detail: '断网' })
+    expect(buy()).toMatchObject({ ok: false, message: { values: { detail: '断网' } } })
+    expect(live(env.ledger)).toHaveLength(1)
+    env.fake.feedState(PERP, null)
+    expect(buy()).toMatchObject({ ok: true })
+    expect(env.gateway.replayFeed()).toBeNull()
+  })
+
   it('按逐笔撮合的回放交易接不到没有逐笔的那一段上；按 K 线估算的照样接得上', async () => {
     const tick = await withAccount()
     tick.fake.stop()

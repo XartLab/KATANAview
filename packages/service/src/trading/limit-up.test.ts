@@ -16,6 +16,7 @@ import type {
 } from '@katanaview/market/wire/limit-up'
 import type { TradingWatchItem } from '@katanaview/market/wire/trading'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { createReplayRegistry } from '@katanaview/market/wire/clock'
 import { createManualClock } from '../dev/manual-clock.ts'
 import { createTrading, type Trading } from './ops.ts'
 import type { ReplayScope } from './venues.ts'
@@ -150,7 +151,7 @@ function createMarket(start = OPEN) {
   }
   const scope = {
     clock,
-    replays: { current: () => null, subscribe: () => () => {}, clockFor: () => null },
+    replays: createReplayRegistry(clock),
     resolve: () => source,
     sources: {
       list: () => [

@@ -45,6 +45,11 @@ export type ReplayMeta = {
    */
   fidelity?: 'bar'
   lastTime: number
+  /**
+   * 每个品种已经撮合到哪一刻（含）：这一刻之前的行情都吃过了，接着继续从它往后吃（决策记录 0032）。没有这个字段、或没有这个品种，从 lastTime 起。
+   * 加这个字段不升格式版本。
+   */
+  matchedTo?: Record<string, number>
   endedAt: number | null
 }
 
@@ -307,6 +312,12 @@ export type Order = Meta & {
   filledQty: string
   avgPrice: string | null
   createdAt: number
+  /** 回放委托改过价以后从哪一刻起重新排队：这一刻之后的行情才撮合它。没改过价没有这个字段，从 createdAt 起。可选字段、不升格式版本。 */
+  activeFrom?: number
+  /** 回放委托排队的号，越小越先：下单时给，改价换新号。回放暂停时几张单的时刻一样，同价谁先成交靠它。可选字段、不升格式版本。 */
+  queue?: number
+  /** 回放、模拟盘的委托已经触发、还没成交完：接回来不用再等触发价。可选字段、不升格式版本。 */
+  triggered?: true
   endedAt: number | null
   exchangeOrderId: string | null
   comment: string

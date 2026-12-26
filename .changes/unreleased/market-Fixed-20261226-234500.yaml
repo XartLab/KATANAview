@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Cancelling or changing an order during a fast replay no longer rewrites prices already played.** The replay account fills only up to the moment shown on the page; reduce-only orders follow the position at each trade even when the replay jumps ahead'
+time: 2026-12-26T23:45:00+08:00

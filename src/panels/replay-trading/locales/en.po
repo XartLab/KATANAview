@@ -821,8 +821,8 @@ msgid "还没有平仓的成交"
 msgstr "No closed trades yet"
 
 #: src/panels/replay-trading/SetupForm.tsx
-msgid "这一段回放没有逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。"
-msgstr "This replay range has no tick data, so fills are estimated from bars and may differ from real fills. The account and fills are marked \"Estimated from bars\"."
+msgid "这一段回放没有能用来撮合的逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。"
+msgstr "This part of the replay has no trades to fill against. Fills are estimated from bars and will differ from real ones; the account and its fills are marked \"Estimated from bars\"."
 
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "这次回放交易已经结束，挂单已撤。"

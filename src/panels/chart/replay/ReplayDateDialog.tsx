@@ -14,7 +14,7 @@ import type { PanelContext } from '../../kit/types'
 import { EstimateBadge } from '../../kit/EstimateBadge'
 import { useChartZone } from '../../kit/drawing/chart-zone'
 import { parseDateTime, toInputs } from '../timeframe/go-to-date'
-import { coverageText, estimatedFrom, replayCoverage } from './replay-coverage'
+import { coverageText, replayCoverage } from './replay-coverage'
 import { startFromDate } from './replay-session'
 
 // 回放的「选择日期…」（#251，照 TradingView：选一个日期当起点，含「选第一个可用日」；选的日期没有数据时从第一根可用的开始）。
@@ -50,13 +50,14 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
   const first = source?.firstTime ?? null
   const coverage =
     source && symbol
-      ? replayCoverage(source.firstTime, source.replayHistory, knownInstrument(symbol)?.product, openedAt)
+      ? replayCoverage(source.firstTime, source.replayHistory, knownInstrument(symbol)?.product, symbol, openedAt)
       : null
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
   const [error, setError] = useState<string | null>(null)
   const chosen = parseDateTime(date, time === '' ? '00:00' : time, zone)
-  const estimate = coverage !== null && chosen !== null && estimatedFrom(coverage, chosen)
+  const estimate = coverage !== null && chosen !== null && coverage.estimated(chosen)
+  const tradesFrom = coverage?.trades?.[0]?.from
   const fill = (at: number) => {
     const inputs = toInputs(at, zone)
     setDate(inputs.date)
@@ -117,8 +118,8 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
           <Button size="sm" disabled={first === null} onClick={() => first !== null && fill(first)}>
             <Trans>选第一个可用日</Trans>
           </Button>
-          {coverage?.tradesFrom != null && (
-            <Button size="sm" onClick={() => fill(Math.ceil(coverage.tradesFrom! / 60_000) * 60_000)}>
+          {tradesFrom !== undefined && (
+            <Button size="sm" onClick={() => fill(Math.ceil(tradesFrom / 60_000) * 60_000)}>
               <Trans>选最早有逐笔的时刻</Trans>
             </Button>
           )}
@@ -130,7 +131,7 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
         )}
         {estimate && (
           <p className="kc-goto-help" role="note">
-            <EstimateBadge /> <Trans>这个起点没有逐笔：回放交易会按 {coverage!.finest} K 线估算。</Trans>
+            <EstimateBadge /> <Trans>这个起点没有能用来撮合的逐笔：回放交易会按 {coverage!.finest} K 线估算。</Trans>
           </p>
         )}
         <p className="kc-goto-help" data-testid="replay-zone">

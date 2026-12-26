@@ -784,8 +784,16 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         end(id)
         return
       }
+      if (opName === 'replay.seen') {
+        const { session, time } = params as OpParams<'replay.seen'>
+        options.replays.seen(session, time)
+        frame({ type: 'done', id })
+        end(id)
+        return
+      }
       if (opName === 'replay.end') {
-        options.replays.end((params as OpParams<'replay.end'>).session)
+        const { session, time } = params as OpParams<'replay.end'>
+        options.replays.end(session, time)
         frame({ type: 'done', id })
         end(id)
         return

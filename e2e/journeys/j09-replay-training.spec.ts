@@ -45,6 +45,8 @@ test('J09 回放与训练', async ({ page, lane }) => {
     await expect(replayDesk()).toContainText('初始资金')
     await setConfirmAbove(page, '100')
     await ticket().getByRole('button', { name: '市价', exact: true }).click()
+    // 模拟品种的目录没写一张多大：不给「张」，单位是币
+    await expect(ticket().getByRole('combobox', { name: '数量单位' })).toContainText('SIM1')
     await ticket().getByLabel('数量', { exact: true }).fill('0.01')
     await ticket()
       .getByRole('button', { name: /^买入 0\.01 SIM1 市价/ })
