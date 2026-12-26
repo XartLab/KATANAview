@@ -163,7 +163,7 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
       error: 'budget_unavailable',
       message: expect.stringContaining('unreadable'),
     })
-    expect(commands()).toEqual(['catalog'])
+    expect(commands()).not.toContain('instance.create')
     bridge!.close()
     await fake.close()
 
@@ -171,7 +171,7 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
     await setup({ path })
     await mkdir(path) // 档案的位置被一个目录占着：改名改不过去
     expect(await bridge!.create(START)).toMatchObject({ ok: false, error: 'budget_unavailable' })
-    expect(commands()).toEqual(['catalog'])
+    expect(commands()).not.toContain('instance.create')
   })
 
   it('0042 启动以后回撤线才没存上：暂停实例，回报没存上和停住没有', async () => {

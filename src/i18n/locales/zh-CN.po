@@ -26511,6 +26511,10 @@ msgstr "颜色是好坏、箭头是方向；成交额只给方向。"
 msgid "颜色来自"
 msgstr "颜色来自"
 
+#: src/connections/service/engine.ts
+msgid "额度档案读不出来，不知道它启动时要求的限额。先修好或移走本机的额度档案再恢复"
+msgstr "额度档案读不出来，不知道它启动时要求的限额。先修好或移走本机的额度档案再恢复"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.lockMessage"

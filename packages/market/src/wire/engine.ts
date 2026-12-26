@@ -1089,10 +1089,10 @@ export type EngineView = {
 export type EngineStopResult = { ok: true } | { ok: false; message: string }
 /** 启动时要求的一项限额没到位：required 是要求的，actual 是眼下的（null 是没有）。 */
 export type EngineLimitGap = { field: EngineCapField | 'drawdownStop'; required: string; actual: string | null }
-/** 实例指令的结果：交易锁锁着时恢复由服务拒（trading_locked，#1494），启动时要求的限额没到位也拒（limits_missing，missing 是哪几项），都不转发给引擎。 */
+/** 实例指令的结果：交易锁锁着时恢复由服务拒（trading_locked，#1494），启动时要求的限额没到位也拒（limits_missing，missing 是哪几项），存档读不出来、不知道要求过什么也拒（limits_unreadable），都不转发给引擎。 */
 export type EngineInstanceResult =
   | EngineStopResult
-  | { ok: false; error: 'trading_locked'; message: string }
+  | { ok: false; error: 'trading_locked' | 'limits_unreadable'; message: string }
   | { ok: false; error: 'limits_missing'; message: string; missing: EngineLimitGap[] }
 
 /** setParams 的结果：引擎的回执，或服务自己拦下的（没有转发）。 */

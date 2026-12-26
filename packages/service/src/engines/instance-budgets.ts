@@ -164,6 +164,10 @@ export type InstanceBudgets = {
   bound(start: StartRow): { id: string; error?: string } | undefined
   /** 引擎来了一帧：从里面认出还没结果的启动。先于 observe 调，回撤线从这一帧就生效。 */
   recognize(snapshot: EngineSnapshot): void
+  /** 存档读不出来的原因：谁要求过什么都不知道，只能都不让跑。读得出来是 null；每一帧会再读一次。 */
+  unreadable(): string | null
+  /** 同名的上一次启动还没认出实例。 */
+  awaiting(start: StartRow): boolean
   /** 实例眼下的限额比要求的松在哪几项；没有记录（老实例）或都对得上是空数组。instance 为空：引擎还没报它。 */
   gaps(engine: string | null, id: string, instance: EngineInstance | undefined): EngineLimitGap[]
   /** 实例要求的两项名义上限；没有记录是 null。 */
@@ -210,9 +214,9 @@ export function createInstanceBudgets({
   log?: (message: string, error?: unknown) => void
 }): InstanceBudgets {
   const loaded = storage?.load() ?? { ok: true as const, data: null }
-  const unreadable = loaded.ok ? null : loaded.message
+  let unreadable = loaded.ok ? null : loaded.message
   if (!loaded.ok) log?.(`engine budgets are unreadable: ${loaded.message}`)
-  const instances = new Map<string, Stored>(Object.entries(loaded.ok ? (loaded.data?.instances ?? {}) : {}))
+  const instances = new Map<string, Stored>()
   const tracks = new Map<string, DrawdownTrack>()
   const meters = new Map<string, ReturnType<typeof createPnlMeter>>()
   const drawdowns = new Map<string, string>()
@@ -222,8 +226,8 @@ export function createInstanceBudgets({
   const held = new Set<string>()
   /** 有仓位没有浮动盈亏的实例：从什么时候起、缺哪些品种、是不是已经等过了头。 */
   const missing = new Map<string, { since: number; overdue: boolean; unpriced: string[] }>()
-  let starts: readonly StartRow[] = loaded.ok ? (loaded.data?.starts ?? []) : []
-  let demands: readonly DemandRow[] = loaded.ok ? (loaded.data?.demands ?? []) : []
+  let starts: readonly StartRow[] = []
+  let demands: readonly DemandRow[] = []
   const boundStarts = new WeakMap<StartRow, { id: string; error?: string }>()
   const contents = (): BudgetData => ({
     format: FORMAT,
@@ -231,7 +235,15 @@ export function createInstanceBudgets({
     starts: [...starts],
     demands: [...demands],
   })
+  const adopt = (data: BudgetData | null) => {
+    for (const [id, stored] of Object.entries(data?.instances ?? {})) instances.set(id, stored)
+    starts = data?.starts ?? []
+    demands = data?.demands ?? []
+  }
+  if (loaded.ok) adopt(loaded.data)
   let saved = JSON.stringify(contents())
+  /** 上次写不成的原因：同一个原因只记一次日志。 */
+  let failing: string | null = null
 
   /** 写进存档；写成是 null，写不成是原因。 */
   const write = (): string | null => {
@@ -239,16 +251,17 @@ export function createInstanceBudgets({
     try {
       storage?.save(contents())
       saved = JSON.stringify(contents())
+      failing = null
       return null
     } catch (error) {
-      log?.('could not save engine budgets', error)
+      if (failing !== String(error)) log?.('could not save engine budgets', error)
+      failing = String(error)
       return `could not write the budget store, nothing was changed: ${String(error)}`
     }
   }
+  /** 有没写进去的就写；写不成的下一帧再写。 */
   const save = (): boolean => {
-    const next = JSON.stringify(contents())
-    if (next === saved) return false
-    saved = next
+    if (JSON.stringify(contents()) === saved) return false
     if (unreadable === null) write()
     return true
   }
@@ -362,7 +375,19 @@ export function createInstanceBudgets({
     },
     bind,
     bound: (start) => boundStarts.get(start),
+    unreadable: () => unreadable,
+    awaiting: (start) =>
+      starts.some(
+        (row) => row.engine === start.engine && row.name === start.name && sameAccount(row.account, start.account),
+      ),
     recognize(snapshot) {
+      if (unreadable !== null) {
+        const again = storage?.load()
+        if (!again?.ok) return
+        unreadable = null
+        adopt(again.data)
+        saved = JSON.stringify(contents())
+      }
       const { node } = snapshot.engine
       for (const instance of snapshot.instances) {
         // 同名的发过几次：认最近一次

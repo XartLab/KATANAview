@@ -26511,6 +26511,10 @@ msgstr "Color shows better or worse, arrows show direction; turnover shows direc
 msgid "颜色来自"
 msgstr "Color by"
 
+#: src/connections/service/engine.ts
+msgid "额度档案读不出来，不知道它启动时要求的限额。先修好或移走本机的额度档案再恢复"
+msgstr "The budget file cannot be read, so the limits it was started with are unknown. Fix or move the budget file on this machine, then resume."
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.lockMessage"

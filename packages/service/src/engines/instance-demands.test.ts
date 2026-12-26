@@ -33,10 +33,13 @@ afterEach(async () => {
 
 /** 一块盘：写进去的重启后读得到；full 时写不进去。 */
 function createDisk() {
-  const disk = { text: null as string | null, full: false }
+  const disk = { text: null as string | null, full: false, broken: false }
   return Object.assign(disk, {
     storage: {
-      load: () => ({ ok: true as const, data: disk.text === null ? null : parseBudgetData(disk.text) }),
+      load: () =>
+        disk.broken
+          ? { ok: false as const, message: 'cannot read' }
+          : { ok: true as const, data: disk.text === null ? null : parseBudgetData(disk.text) },
       save(data: BudgetData) {
         if (disk.full) throw new Error('disk full')
         disk.text = JSON.stringify(data)
@@ -249,5 +252,76 @@ describe('记录跟着人改，别的时候一直管着', () => {
     const { bridge, disk } = await setup()
     expect(await bridge.create({ ...START, instrument: 'BTC-USDT-SWAP.OKX' })).toMatchObject({ ok: false })
     expect(parseBudgetData(disk.text!)?.starts).toEqual([])
+  })
+
+  it('没等到回执服务就关了：要求留着，重启后照样认、照样停', async () => {
+    const { bridge, disk } = await setup()
+    await bridge.catalog()
+    fake.ack = { mode: 'silent' }
+    const result = bridge.create(START)
+    await until(() => types().includes('instance.create'))
+    bridge.close()
+    expect(await result).toMatchObject({ error: 'unanswered' })
+    fake.ack = { mode: 'ok' }
+    const added = { ...defaultInstances()[0]!, id: ID, symbols: ['SOL-USDT-SWAP.OKX'], ...caps('900') }
+    fake.push(bridgeFrame({ interventions: undefined, instances: [...defaultInstances(), added] }))
+    const again = await connect(disk)
+    await until(() => again.sol()?.state === 'paused')
+    expect(again.latest().budgets[ID]?.budget).toEqual(START.budget)
+  })
+
+  it('没确认的放宽没等到回执：要求不变；引擎照做了但存不下：如实说', async () => {
+    const { bridge, disk } = await started()
+    fake.ack = { mode: 'silent' }
+    expect(await bridge.setLimits(ID, { values: { maxNotional: '900' }, confirmed: false })).toMatchObject({
+      ok: false,
+    })
+    expect(demand(disk)).toMatchObject({ maxNotional: '500' })
+    fake.ack = { mode: 'ok' }
+    disk.full = true
+    expect(await bridge.setLimits(ID, { values: { maxNotional: '100' }, confirmed: false })).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('disk full'),
+    })
+    // 盘好了，下一帧补写
+    disk.full = false
+    push(caps('100'))
+    await until(() => demand(disk)?.maxNotional === '100')
+    expect(pauses()).toBe(0)
+  })
+
+  it('断线前没结果的同名启动：刚重连时不许再来一次，免得换掉头一次的要求', async () => {
+    const { bridge, latest } = await setup()
+    await bridge.catalog()
+    fake.ack = { mode: 'silent' }
+    const first = bridge.create(START)
+    await until(() => types().includes('instance.create'))
+    fake.drop()
+    await first
+    fake.ack = { mode: 'ok' }
+    await until(() => latest().link === 'connected' && latest().snapshot !== null)
+    expect(await bridge.create({ ...REQUEST, maxNotional: '900' })).toMatchObject({ error: 'unanswered' })
+    expect(types().filter((type) => type === 'instance.create')).toHaveLength(1)
+  })
+
+  it('存档读不出来：在跑的叫停、不让恢复；读得出来了就照常', async () => {
+    const { disk } = await started()
+    disk.broken = true
+    const again = await connect(disk)
+    await until(() => again.sol()?.state === 'paused')
+    expect(await again.bridge.instance('resume', ID)).toMatchObject({ error: 'limits_unreadable' })
+    disk.broken = false
+    push()
+    await until(() => again.latest().budgets[ID]?.budget != null)
+    expect(await again.bridge.instance('resume', ID)).toEqual({ ok: true })
+  })
+
+  it('删掉后马上同名重建：不拿旧的那行核对', async () => {
+    const { bridge } = await setup()
+    expect(await bridge.create({ ...START, maxNotional: '900' })).toMatchObject({ ok: true })
+    await bridge.instance('stop', ID)
+    await bridge.instance('remove', ID)
+    expect(await bridge.create(START)).toMatchObject({ ok: true })
+    expect(pauses()).toBe(0)
   })
 })

@@ -294,8 +294,10 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       const trimmed = stopReason(reason)
       try {
         const [body] = await request(link, INSTANCE_OP[command], trimmed ? { id, reason: trimmed } : { id })
-        const refused = body as Extract<EngineInstanceResult, { error: 'limits_missing' }> | null
+        const refused = body as Extract<EngineInstanceResult, { error: string }> | null
         if (refused?.error === 'limits_missing') return { ok: false, message: limitsMissing(refused.missing) }
+        if (refused?.error === 'limits_unreadable')
+          return { ok: false, message: t`额度档案读不出来，不知道它启动时要求的限额。先修好或移走本机的额度档案再恢复` }
         return asStopResult(body)
       } catch (error) {
         return failure(error)
