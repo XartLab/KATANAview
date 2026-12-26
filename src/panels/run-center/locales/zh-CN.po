@@ -148,6 +148,10 @@ msgstr "{id} 的认领没成功：{message}"
 msgid "{id} 的额度"
 msgstr "{id} 的额度"
 
+#: src/panels/run-center/attention-model.ts
+msgid "{id}：{note}"
+msgstr "{id}：{note}"
+
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "{instrument} 止损单不够：还有 {left} 没有保护。"
 msgstr "{instrument} 止损单不够：还有 {left} 没有保护。"
@@ -428,6 +432,10 @@ msgstr "仓位还留着：{count} 个仓位没有在跑的策略管，止损不�
 msgid "代码：<0>{0}</0>"
 msgstr "代码：<0>{0}</0>"
 
+#: src/panels/run-center/EnginePnl.tsx
+msgid "价 {at}"
+msgstr "价 {at}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
 msgstr "价格"
@@ -606,6 +614,10 @@ msgstr "关闭"
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "关闭引擎进程"
 msgstr "关闭引擎进程"
+
+#: src/panels/run-center/AccountPnl.tsx
+msgid "其中不归任何实例（手工单）"
+msgstr "其中不归任何实例（手工单）"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "其他"
@@ -2520,6 +2532,10 @@ msgstr "没有"
 msgid "没有仓位"
 msgstr "没有仓位"
 
+#: src/panels/run-center/EnginePnl.tsx
+msgid "没有价格"
+msgstr "没有价格"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有余额"
 msgstr "没有余额"
@@ -2626,9 +2642,18 @@ msgid "测试消息已发出"
 msgstr "测试消息已发出"
 
 #: src/panels/run-center/InstancePositions.tsx
+#: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
+
+#: src/panels/run-center/AccountPnl.tsx
+msgid "浮动盈亏合计"
+msgstr "浮动盈亏合计"
+
+#: src/panels/run-center/AccountPnl.tsx
+msgid "浮动盈亏合计：没有持仓"
+msgstr "浮动盈亏合计：没有持仓"
 
 #: src/panels/run-center/InstancePositions.tsx
 msgid "浮盈不分策略：引擎只给了品种合计"

@@ -24083,6 +24083,10 @@ msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has
 msgid "这个备份来自更新的版本（格式 {version}），请先升级"
 msgstr "This backup is from a newer version (format {version}); update first"
 
+#: src/connections/service/engine.ts
+msgid "这个实例跑的是旧版代码。重启引擎后会用新版。改参数前请先重启。"
+msgstr "This instance runs old strategy code. Restarting the engine picks up the new version. Restart before changing parameters."
+
 #: src/workspace/store.ts
 msgid "这个工作区在另一个窗口里开着"
 msgstr "This workspace is open in another window"

@@ -24083,6 +24083,10 @@ msgstr "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没�
 msgid "这个备份来自更新的版本（格式 {version}），请先升级"
 msgstr "这个备份来自更新的版本（格式 {version}），请先升级"
 
+#: src/connections/service/engine.ts
+msgid "这个实例跑的是旧版代码。重启引擎后会用新版。改参数前请先重启。"
+msgstr "这个实例跑的是旧版代码。重启引擎后会用新版。改参数前请先重启。"
+
 #: src/workspace/store.ts
 msgid "这个工作区在另一个窗口里开着"
 msgstr "这个工作区在另一个窗口里开着"

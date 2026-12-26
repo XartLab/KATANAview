@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { oldCodeNotice } from '../../connections/service/engine'
 import { paramLabel, paramText, type InstanceRow } from './run-center-model'
 
 // 实例的参数（#1478）。引擎还不支持运行中改参数（k-atana bridge.py 对 instance.set_params 直接回拒），所以只读展示；
@@ -7,6 +8,7 @@ import { paramLabel, paramText, type InstanceRow } from './run-center-model'
 export function InstanceParamsForm({ row }: { row: InstanceRow }) {
   const { t } = useLingui()
   const { instance, schema } = row
+  if (row.outdated) return <p className="kc-run-note-inline is-warn">{oldCodeNotice()}</p>
   if (!schema) return <p className="kc-run-empty">{t`这个实例对应的策略库条目没有参数说明。`}</p>
   return (
     <div className="kc-run-params" role="group" aria-label={t`${instance.id} 的参数`}>

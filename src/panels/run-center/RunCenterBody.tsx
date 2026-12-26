@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/run-center.css'
+import { AccountPnl } from './AccountPnl'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire/engine'
@@ -50,6 +51,7 @@ import {
   sideName,
   stateName,
   workingOrders,
+  versionLabel,
 } from './run-center-model'
 import { useEngineCurrent } from './AttentionList'
 import { DrawdownGate } from './DrawdownGate'
@@ -362,7 +364,12 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         </details>
       )}
       {snapshot ? (
-        <SnapshotView snapshot={snapshot} selected={selected} unavailable={!fresh || (hasSelection && !selected)} />
+        <SnapshotView
+          snapshot={snapshot}
+          now={now}
+          selected={selected}
+          unavailable={!fresh || (hasSelection && !selected)}
+        />
       ) : idle && hosted ? null : (
         // 在工作区里（监控概览）没起引擎时，头上那一行灰字加「怎么启动」已经说了，不再在底部摆一块同样意思的大卡（#2355）；
         // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
@@ -487,10 +494,12 @@ function StopLine({ state }: { state: ReturnType<EngineStore['get']>['stop'] }) 
 
 function SnapshotView({
   snapshot,
+  now,
   selected,
   unavailable,
 }: {
   snapshot: EngineSnapshot
+  now: number
   selected: string | null
   unavailable: boolean
 }) {
@@ -607,6 +616,7 @@ function SnapshotView({
         <h4 className="kc-run-title">
           {t`账户`} <span>{snapshot.account.accountId ?? DASH}</span>
         </h4>
+        <AccountPnl account={snapshot.account} now={now} />
         {snapshot.account.balances.length === 0 ? (
           <p className="kc-run-empty">{t`没有余额`}</p>
         ) : (
@@ -695,7 +705,9 @@ function CatalogView({ snapshot }: { snapshot: EngineSnapshot }) {
               <details className="kc-run-strategy" data-status={entry.status}>
                 <summary>
                   <strong>{entry.name}</strong>
-                  <span className="kc-run-strategy-id">{`${entry.id} · ${entry.version}`}</span>
+                  <span className="kc-run-strategy-id" title={entry.version}>
+                    {`${entry.id} · ${versionLabel(entry.version, entry.versionDate)}`}
+                  </span>
                   <span className="kc-run-status" data-status={entry.status}>
                     {catalogStatusName(entry.status)}
                   </span>

@@ -27,6 +27,7 @@ import {
   suggestInstanceName,
   type BudgetDraft,
   type ParamDraft,
+  versionLabel,
 } from './run-center-model'
 
 // 挂策略（k-atana attach.py）：从引擎的策略库挑一个，配品种、实例名、参数（默认值与可选值来自引擎给的 schema）、可选的额度，挂上就跑。
@@ -257,8 +258,14 @@ export function AttachStrategyForm({
           <>
             <p className="kc-run-strategy-summary">{t`选择策略`}</p>
             {catalog.strategies.map((item) => (
-              <Button key={item.id} type="button" disabled={!item.attachable} onClick={() => pick(catalog, item.id)}>
-                {item.name} · {item.version}
+              <Button
+                key={item.id}
+                type="button"
+                title={item.version}
+                disabled={!item.attachable}
+                onClick={() => pick(catalog, item.id)}
+              >
+                {item.name} · {versionLabel(item.version, item.versionDate)}
               </Button>
             ))}
           </>
@@ -276,8 +283,8 @@ export function AttachStrategyForm({
               <div className="kc-run-field">
                 <span>{t`策略`}</span>
                 {research ? (
-                  <strong>
-                    {entry.name} · {entry.version}
+                  <strong title={entry.version}>
+                    {entry.name} · {versionLabel(entry.version, entry.versionDate)}
                   </strong>
                 ) : (
                   <Button type="button" disabled={busy} onClick={() => setCatalogId(null)}>
