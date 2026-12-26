@@ -143,7 +143,10 @@ export function alertItems(
       own.map((entry) => ({ ...entry, last: last(entry.series) })),
       price,
     )
-    items.push(item(offer.line!.label, lines && !lines.ok ? lines.reason : offer))
+    // 已经走到头的线，建了也马上是「没在监控」。
+    const over = line.to !== null && (bars.at(-1)?.time ?? 0) * 1000 > line.to
+    const reason = lines && !lines.ok ? lines.reason : over ? t`线已经走到头，向右延长再加` : null
+    items.push(item(offer.line!.label, reason ?? offer))
   }
   const hit: LayerHit | null =
     point.legend !== null

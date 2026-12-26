@@ -10864,6 +10864,10 @@ msgstr "线宽"
 msgid "线宽"
 msgstr "线宽"
 
+#: src/panels/chart/alerts/alert-menu.ts
+msgid "线已经走到头，向右延长再加"
+msgstr "线已经走到头，向右延长再加"
+
 #: src/panels/chart/appearance/axis-values.ts
 #: src/panels/chart/appearance/style-appearance.ts
 #: src/panels/chart/trade/limit-lines.ts

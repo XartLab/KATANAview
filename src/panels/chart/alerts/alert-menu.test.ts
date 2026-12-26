@@ -98,4 +98,23 @@ describe('右键指标、画线、策略信号加提醒', () => {
     expect(open({ legend: 'obv' }).items[0]).toMatchObject({ disabled: true, hint: expect.stringContaining('起点') })
     expect(open({ drawing }, { barType: 'range' }).items[0]).toMatchObject({ disabled: true })
   })
+
+  it('趋势线走到头了，没延长就先不给加；延长了能加', () => {
+    const trend = (style: object, to = 5) =>
+      ({
+        id: 'd',
+        kind: 'trend-line',
+        points: [
+          { time: 1, price: 90 },
+          { time: to, price: 95 },
+        ],
+        style,
+      }) as unknown as Drawing
+    expect(open({ drawing: trend({}) }).items[0]).toMatchObject({
+      disabled: true,
+      hint: expect.stringContaining('延长'),
+    })
+    expect(open({ drawing: trend({ extendRight: true }) }).items[0]!.disabled).toBeUndefined()
+    expect(open({ drawing: trend({}, 20) }).items[0]!.disabled).toBeUndefined()
+  })
 })

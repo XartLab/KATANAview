@@ -8278,11 +8278,6 @@ msgstr "最近一个交易日的盘口异动（封板、开板、拉升、跳水
 msgid "最近一句是「{0}」。没有单独提示的：{list}"
 msgstr "最近一句是「{0}」。没有单独提示的：{list}"
 
-#. placeholder {0}: formatDateTime(item.watch!.missed!.to)
-#: src/shell/alerts/alert-notify.ts
-msgid "最近一次在 {0} 那根"
-msgstr "最近一次在 {0} 那根"
-
 #. placeholder {0}: when(row.lastUsedAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "最近使用 {0}"

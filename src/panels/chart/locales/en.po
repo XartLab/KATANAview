@@ -10864,6 +10864,10 @@ msgstr "Line width"
 msgid "线宽"
 msgstr "Line width"
 
+#: src/panels/chart/alerts/alert-menu.ts
+msgid "线已经走到头，向右延长再加"
+msgstr "The line has ended; extend it to the right first"
+
 #: src/panels/chart/appearance/axis-values.ts
 #: src/panels/chart/appearance/style-appearance.ts
 #: src/panels/chart/trade/limit-lines.ts

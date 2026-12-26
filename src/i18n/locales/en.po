@@ -8278,11 +8278,6 @@ msgstr "The latest session's intraday moves (seals, breaks, spikes, dives, block
 msgid "最近一句是「{0}」。没有单独提示的：{list}"
 msgstr "Latest: “{0}”. Not shown separately: {list}"
 
-#. placeholder {0}: formatDateTime(item.watch!.missed!.to)
-#: src/shell/alerts/alert-notify.ts
-msgid "最近一次在 {0} 那根"
-msgstr "Last on the {0} bar"
-
 #. placeholder {0}: when(row.lastUsedAt)
 #: src/shell/settings/McpTokens.tsx
 msgid "最近使用 {0}"

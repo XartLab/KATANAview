@@ -231,12 +231,12 @@ msgid "没有「{filterName}」的提醒"
 msgstr "没有「{filterName}」的提醒"
 
 #: src/panels/alerts/alerts-view.ts
-msgid "没看着时发生过 {times}"
-msgstr "没看着时发生过 {times}"
+msgid "没看着时发生过 {times}，最近在 {at} 那根"
+msgstr "没看着时发生过 {times}，最近在 {at} 那根"
 
 #: src/panels/alerts/alerts-view.ts
-msgid "没看着时发生过 {times}，更早的查不到了"
-msgstr "没看着时发生过 {times}，更早的查不到了"
+msgid "没看着时发生过 {times}，最近在 {at} 那根，更早的查不到了"
+msgstr "没看着时发生过 {times}，最近在 {at} 那根，更早的查不到了"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。"

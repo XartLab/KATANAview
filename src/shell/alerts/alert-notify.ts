@@ -4,7 +4,7 @@ import type { AlertTrigger } from '@katanaview/alerts'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { missedText } from '../../panels/alerts/alerts-view'
 import { basisText, describeRule } from '../../panels/kit/alerts/alerts'
-import { formatDateTime, formatTime } from '../../time/format'
+import { formatTime } from '../../time/format'
 import type { ConsoleController } from '../../workspace/store'
 import { alertMirror } from '../../connections/service/alerts-mirror'
 
@@ -19,10 +19,7 @@ const alertTitle = (item: AlertTrigger) => `${parseSymbolRef(item.symbol).code} 
 const alertText = (item: AlertTrigger, note?: string) => {
   const missed = missedText(item)
   const basis = item.watch && basisText(item.watch)
-  if (missed)
-    return [missed, t`最近一次在 ${formatDateTime(item.watch!.missed!.to)} 那根`, basis, note]
-      .filter(Boolean)
-      .join(' · ')
+  if (missed) return [missed, basis, note].filter(Boolean).join(' · ')
   const time = formatTime(item.at)
   const last = price(item.last)
   return [t`${time} 成交 ${last}`, basis, note].filter(Boolean).join(' · ')

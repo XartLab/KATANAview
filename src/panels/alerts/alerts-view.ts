@@ -76,12 +76,15 @@ export function detailText(alert: PriceAlert, fault: WatchFault | null): string 
   return parts.join(' · ')
 }
 
-/** 断线、停机期间错过、合并成一条的：发生过几次；不是这种是空的。 */
+/** 断线、停机期间错过、合并成一条的：发生过几次、最近在哪根；不是这种是空的。 */
 export function missedText({ watch }: Pick<AlertTrigger, 'watch'>): string {
   const missed = watch?.missed
   if (!missed) return ''
   const times = plural(missed.count, { other: '# 次' })
-  return missed.partial ? t`没看着时发生过 ${times}，更早的查不到了` : t`没看着时发生过 ${times}`
+  const at = formatDayMinute(missed.to)
+  return missed.partial
+    ? t`没看着时发生过 ${times}，最近在 ${at} 那根，更早的查不到了`
+    : t`没看着时发生过 ${times}，最近在 ${at} 那根`
 }
 
 /**
