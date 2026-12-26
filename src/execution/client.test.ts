@@ -55,7 +55,7 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
       fail = (error) => handlers.error(error as never)
       return { close() {} } as never
     }
-    const answer = env.client.limitUp.confirm([{ draft: 'd1', version: 1 }])
+    const answer = env.client.limitUp.confirm('p1', [{ draft: 'd1', version: 1 }])
     await env.settle()
     fail(new WireError('disconnected', '本机服务已断开'))
     expect(await answer).toMatchObject({ ok: false })

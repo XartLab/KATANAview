@@ -6,10 +6,13 @@
 import { buyCashNeed, canon, D, dec, type Account, type Order } from '@katanaview/ledger'
 import {
   limitUpChanges,
+  limitUpPickAt,
   limitUpPrice,
+  limitUpReasonsAt,
   limitUpTables,
   pickLimitUps,
   type LimitUpPick,
+  type LimitUpTables,
 } from '@katanaview/market/cn-limit-up-orders'
 import type { Instrument, Quote24h } from '@katanaview/market/instruments'
 import {
@@ -66,6 +69,8 @@ const QUOTE_STALE_MS = 60_000
 const CANCEL_RETRY_MS = 30_000
 /** 最多存几条规则，防止轮询无限变长。待定，测量票 #3218。 */
 const MAX_RULES = 20
+/** 核对给的一次性号放多久。待定，测量票 #3218：够看完几张草稿，再久价多半也变了。 */
+const PASS_MS = 60_000
 const TIME_ZONE = 'Asia/Shanghai'
 const CALENDAR = 'cn'
 const DAY = 86_400_000
@@ -96,14 +101,16 @@ export type LimitUpDeps = {
 }
 
 type Evaluated = { quote: LimitUpQuote; ticket: LimitUpTicket }
-type Scanned = { scan: LimitUpScan; picks: ReadonlyMap<string, LimitUpPick>; rule: LimitUpRule }
+type Scanned = { scan: LimitUpScan; tables: LimitUpTables; rule: LimitUpRule }
 /** 一份行情能不能当委托依据；不能的带候选行上的原因与确认时的话。 */
 type Judged = { ok: true; quote: LimitUpQuote } | { ok: false; skip: LimitUpSkip; message: Message }
-/** 确认之前按此刻的行情与表重算好的；没取到的写原因。basis 是还符合规则时这一遍的理由与表的时刻。 */
+/** 确认之前按此刻的行情与表重算好的；没取到的写原因。picked 是整条规则按刚取的价再判一遍还符不符合。 */
 type Checked =
-  | { ok: true; value: Evaluated; basis: Pick<LimitUpDraft, 'reasons' | 'asOf'> | null }
+  | { ok: true; value: Evaluated & Pick<LimitUpDraft, 'reasons' | 'asOf' | 'picked'> }
   | { ok: false; message: Message }
 export type LimitUpFresh = ReadonlyMap<string, Checked>
+/** 一个一次性号管的草稿 → 核对时的版本。 */
+type Seen = ReadonlyMap<string, number>
 
 const refuse = (code: Extract<TradingResult, { ok: false }>['code'], message: Message): TradingResult => ({
   ok: false,
@@ -114,6 +121,11 @@ const refuse = (code: Extract<TradingResult, { ok: false }>['code'], message: Me
 const UNREADABLE: Message = /*i18n*/ {
   id: 'service.limitUp.unreadable',
   message: '存下的打板规则或草稿读不出来：不选票、不下单，也没有覆盖原来的内容',
+}
+
+const TABLE_STALE: Message = /*i18n*/ {
+  id: 'service.limitUp.tableStale',
+  message: '选票的表还是旧的，这一遍不用它',
 }
 
 const stockOf = (ref: string): Instrument | null => {
@@ -136,6 +148,8 @@ export function createLimitUp(deps: LimitUpDeps) {
   let lastScan = -Infinity
   let scanning: Promise<void> | null = null
   let again = false
+  /** 核对发出去、还没用掉的一次性号。只在内存里：重启就全废。 */
+  const passes = new Map<string, { seen: Seen; connection: object; at: number }>()
   const resultTried = new Map<string, number>()
   /** 过了收盘没撤成的草稿 → 上次撤的时刻。 */
   const cancelTried = new Map<string, number>()
@@ -388,6 +402,7 @@ export function createLimitUp(deps: LimitUpDeps) {
     const at = now()
     const day = dayOf(at)
     let picks: LimitUpPick[] = []
+    let tables: LimitUpTables = { main: [], today: [], previous: [] }
     let missing = 0
     let asOf = at
     let error: Message | null = null
@@ -402,11 +417,10 @@ export function createLimitUp(deps: LimitUpDeps) {
             query('cn.limitUpReasons', { date: previousTradingDay(mainDay, CALENDAR) }),
           ])
         : [null, null]
-      ;({ picks, missing } = pickLimitUps(rule, {
-        main: main.rows,
-        today: today?.rows ?? [],
-        previous: previous?.rows ?? [],
-      }))
+      // 用到的盘中表里最旧的那张说了算；前一天的原因不会再变，不算
+      if (today) asOf = Math.min(asOf, today.asOf)
+      tables = { main: main.rows, today: today?.rows ?? [], previous: previous?.rows ?? [] }
+      ;({ picks, missing } = pickLimitUps(rule, tables))
     } catch (cause) {
       if (abort.signal.aborted) return
       deps.log(`limit-up rule ${id}: the tables could not be read`, cause)
@@ -417,10 +431,7 @@ export function createLimitUp(deps: LimitUpDeps) {
       }
     }
     if (error === null && inDay(at) && tableStale(asOf, at)) {
-      error = /*i18n*/ {
-        id: 'service.limitUp.tableStale',
-        message: '选票的表还是旧的，这一遍不用它',
-      }
+      error = TABLE_STALE
       picks = []
     }
     const known = (symbol: string) =>
@@ -443,7 +454,8 @@ export function createLimitUp(deps: LimitUpDeps) {
       const judged = judge(pick.symbol, pick.name, quotes.get(pick.symbol))
       if (!judged.ok) return judged.skip
       const { quote } = judged
-      if (quote.sealed !== (rule.mode === 'queue')) return 'moved'
+      const current = limitUpPickAt(rule, tables, pick.symbol, quote)
+      if (!current) return 'moved'
       const ticket = ticketOf(rule, pick.symbol, quote, account)
       if (!ticket) return 'lot'
       written += 1
@@ -456,7 +468,7 @@ export function createLimitUp(deps: LimitUpDeps) {
         symbol: pick.symbol,
         name: pick.name,
         day,
-        reasons: pick.reasons,
+        reasons: current.reasons,
         asOf,
         createdAt: now(),
         validUntil: moment(day, '15:00'),
@@ -481,7 +493,7 @@ export function createLimitUp(deps: LimitUpDeps) {
     }
     scans.set(id, {
       scan: { rule: id, at, asOf, candidates, missing, error },
-      picks: new Map(picks.map((pick) => [pick.symbol, pick])),
+      tables,
       rule,
     })
     deps.changed()
@@ -500,7 +512,14 @@ export function createLimitUp(deps: LimitUpDeps) {
     for (const id of new Set(wanted.map((draft) => draft.rule))) {
       const last = scans.get(id)
       const rule = rules.find((item) => item.id === id)
-      if (rule && (!last || last.rule !== rule || at - last.scan.at > SCAN_FRESH_MS)) await scan(id)
+      if (
+        rule &&
+        (!last ||
+          last.rule !== rule ||
+          at - last.scan.at > SCAN_FRESH_MS ||
+          (inDay(at) && tableStale(last.scan.asOf, at)))
+      )
+        await scan(id)
     }
     const quotes = await readQuotes(wanted.map((draft) => draft.symbol))
     const out = new Map<string, Checked>()
@@ -516,6 +535,11 @@ export function createLimitUp(deps: LimitUpDeps) {
         fail(scanned.scan.error)
         continue
       }
+      // 表龄按表自己的时刻、按此刻再查一次：刚选过一遍不等于表是新的
+      if (inDay(now()) && tableStale(scanned.scan.asOf, now())) {
+        fail(TABLE_STALE)
+        continue
+      }
       const judged = judge(draft.symbol, draft.name, quotes.get(draft.symbol))
       if (!judged.ok) {
         fail(judged.message)
@@ -528,22 +552,20 @@ export function createLimitUp(deps: LimitUpDeps) {
         fail(/*i18n*/ { id: 'service.limitUp.lot', message: '单票金额不够买一手了' })
         continue
       }
-      const pick = scanned.picks.get(draft.symbol)
-      const basis = pick ? { reasons: pick.reasons, asOf: scanned.scan.asOf } : null
-      out.set(draft.id, { ok: true, value: { quote, ticket }, basis })
+      const pick = limitUpPickAt(rule, scanned.tables, draft.symbol, quote)
+      const reasons = pick?.reasons ?? limitUpReasonsAt(draft.reasons, quote)
+      const { asOf } = scanned.scan
+      out.set(draft.id, { ok: true, value: { quote, ticket, reasons, asOf, picked: pick !== null } })
     }
     return out
   }
 
   /** 把核对结果写进草稿；返回变了什么。没变也换上新的行情、理由与表的时刻，版本不动。 */
   function applyFresh(draft: LimitUpDraft, fresh: Extract<Checked, { ok: true }>): LimitUpChange[] {
-    const picked = fresh.basis !== null
-    const changes = limitUpChanges(draft, { ...fresh.value, picked })
+    const changes = limitUpChanges(draft, fresh.value)
     if (draft.epoch !== deps.epoch) changes.push('restarted')
     update(draft.id, {
       ...fresh.value,
-      ...fresh.basis,
-      picked,
       epoch: deps.epoch,
       message: null,
       ...(changes.length > 0 ? { changes, version: draft.version + 1 } : {}),
@@ -551,21 +573,45 @@ export function createLimitUp(deps: LimitUpDeps) {
     return changes
   }
 
-  async function review(ids: readonly string[]): Promise<LimitUpReviewResult> {
+  function issue(seen: Seen, connection: object | undefined): string {
+    const pass = crypto.randomUUID()
+    const at = performance.now()
+    for (const [key, item] of passes) if (at - item.at > PASS_MS) passes.delete(key)
+    if (connection) passes.set(pass, { seen, connection, at })
+    return pass
+  }
+
+  /** 用掉一个号；不认得、用过、过了时、不是这条连接要的都是 null。按进程自己的计时算，改系统时间不影响。 */
+  function redeem(pass: string, connection: object | undefined): Seen | null {
+    const found = passes.get(pass)
+    if (!found || found.connection !== connection) return null
+    passes.delete(pass)
+    return performance.now() - found.at > PASS_MS ? null : found.seen
+  }
+
+  async function review(ids: readonly string[], connection: object | undefined): Promise<LimitUpReviewResult> {
     const fresh = await refresh(ids)
+    const seen = new Map<string, number>()
     const failed: LimitUpReviewResult['failed'] = []
     deps.transaction(() => {
       for (const [id, result] of fresh) {
         const draft = draftOf(id)
         if (!draft || draft.state !== 'draft') continue
-        if (result.ok) applyFresh(draft, result)
-        else failed.push({ draft: id, message: result.message })
+        if (result.ok) {
+          applyFresh(draft, result)
+          seen.set(id, draftOf(id)!.version)
+        } else failed.push({ draft: id, message: result.message })
       }
       saveDrafts()
     })
     deps.changed()
     const asked = new Set(ids)
-    return { ok: true, drafts: drafts.filter((draft) => asked.has(draft.id)), failed }
+    return {
+      ok: true,
+      pass: issue(seen, connection),
+      drafts: drafts.filter((draft) => asked.has(draft.id)),
+      failed,
+    }
   }
 
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 委托备注是存档文字；重启后也靠它把草稿和委托对上
@@ -582,7 +628,7 @@ export function createLimitUp(deps: LimitUpDeps) {
   })
 
   /** 确认的第一段（可以等）：重取行情与表，让模拟盘订上这几只票。不下单。 */
-  async function prepare(ids: readonly string[]): Promise<LimitUpFresh> {
+  async function prepare(ids: readonly string[], signal: AbortSignal): Promise<LimitUpFresh> {
     if (broken) return new Map()
     const waiting = () =>
       ids
@@ -593,8 +639,9 @@ export function createLimitUp(deps: LimitUpDeps) {
           return !checked.ok && checked.message.id === 'service.paper.quoteLoading'
         })
     const until = Date.now() + QUOTE_WAIT_MS
-    while (!closed && waiting() && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 50))
-    return refresh(ids)
+    while (!closed && !signal.aborted && waiting() && Date.now() < until)
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    return signal.aborted ? new Map() : refresh(ids)
   }
 
   const usedOn = (day: string) =>
@@ -606,7 +653,11 @@ export function createLimitUp(deps: LimitUpDeps) {
    * 确认的第二段（同步，在一个写命令里）：逐张核对，没有变化的才下。先记「下单中」再进网关：
    * 网关在发给场所之前提交事务，所以崩在中途时草稿停在「下单中」，不会再下一次。
    */
-  function confirm(items: readonly { draft: string; version: number }[], fresh: LimitUpFresh): LimitUpConfirmResult {
+  function confirm(
+    items: readonly { draft: string; version: number }[],
+    fresh: LimitUpFresh,
+    seen: Seen | null,
+  ): LimitUpConfirmResult {
     const at = now()
     const out: LimitUpConfirmItem[] = []
     for (const item of items) {
@@ -628,6 +679,21 @@ export function createLimitUp(deps: LimitUpDeps) {
         refused(/*i18n*/ { id: 'service.limitUp.account', message: '草稿的账户不是现在选的本机 A 股模拟账户' })
         continue
       }
+      const reviewed = seen?.get(draft.id)
+      if (reviewed === undefined) {
+        refused(
+          /*i18n*/ {
+            id: 'service.limitUp.noPass',
+            message: '这次确认没有对应的核对，或者核对完过了 {seconds} 秒：重新核对过再确认',
+            values: { seconds: PASS_MS / 1000 },
+          },
+        )
+        continue
+      }
+      if (reviewed !== item.version) {
+        out.push({ draft: draft.id, result: 'changed' })
+        continue
+      }
       const checked = fresh.get(draft.id)
       if (!checked) {
         refused(/*i18n*/ { id: 'service.limitUp.unchecked', message: '这张草稿没有核对到，没有下单' })
@@ -637,10 +703,13 @@ export function createLimitUp(deps: LimitUpDeps) {
         refused(checked.message)
         continue
       }
-      const seen = draft.version
       const changes = applyFresh(draft, checked)
-      if (changes.length > 0 || seen !== item.version) {
+      if (changes.length > 0 || draft.version !== item.version) {
         out.push({ draft: draft.id, result: 'changed' })
+        continue
+      }
+      if (!checked.value.picked) {
+        refused(/*i18n*/ { id: 'service.limitUp.unpicked', message: '这只票现在不符合写它的规则，不下单' })
         continue
       }
       const current = draftOf(draft.id)!
@@ -856,6 +925,7 @@ export function createLimitUp(deps: LimitUpDeps) {
     },
     scan,
     review,
+    redeem,
     prepare,
     confirm,
     saveRule,

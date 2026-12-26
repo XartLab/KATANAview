@@ -811,6 +811,24 @@ export function createTrading(options: TradingOptions): Trading {
     'limitup.discard': (p) => plans().discard(p.drafts),
   }
 
+  /** 正在取价的确认，按 cid 记：同一个 cid 又到一次就等它写完，由去重给同一个结果。 */
+  const confirming = new Map<string, Promise<unknown>>()
+
+  /** 打板唯一的下单路：先取最新的行情与表（可以等），再在一个写命令里核对、下单。 */
+  async function confirmLimitUp(params: TradingOpParams<'limitup.confirm'>, call: TradingCall): Promise<unknown> {
+    const { items, pass } = params
+    // 号在取价以前就用掉：同时到的第二次确认拿不到；号里没有的草稿、对不上的版本不去取价
+    const seen = unavailable() ? null : plans().redeem(pass, call.connection)
+    const known = items.filter((item) => seen?.get(item.draft) === item.version).map((item) => item.draft)
+    const fresh: LimitUpFresh = known.length > 0 ? await plans().prepare(known, call.signal) : new Map()
+    // 取价的工夫里连接断了：人已经看不到结果，不下。这一行到进网关之间没有等待
+    if (call.signal.aborted)
+      return reject('invalid', /*i18n*/ { id: 'service.limitUp.disconnected', message: '确认途中连接断了，没有下单' })
+    const result = runWrite('limitup.confirm', params, () => plans().confirm(items, fresh, seen))
+    if ((result as { ok: boolean }).ok === false) limitUp?.reload()
+    return result
+  }
+
   async function request(op: TradingRequestOp, rawParams: unknown, call: TradingCall): Promise<unknown> {
     if (!roleAllows(call.role, op)) throw new WireError('forbidden', `${call.role} 角色不能调 ${op}`)
     await ready
@@ -861,15 +879,13 @@ export function createTrading(options: TradingOptions): Trading {
       return { ok: true } satisfies TradingResult
     }
     if (op === 'limitup.review')
-      return unavailable() ?? plans().review((rawParams as TradingOpParams<'limitup.review'>).drafts)
+      return unavailable() ?? plans().review((rawParams as TradingOpParams<'limitup.review'>).drafts, call.connection)
     if (op === 'limitup.confirm') {
-      // 打板唯一的下单路：先取最新的行情与表（可以等），再在一个写命令里核对、下单
-      const { items } = rawParams as TradingOpParams<'limitup.confirm'>
-      const down = unavailable()
-      const fresh: LimitUpFresh = down ? new Map() : await plans().prepare(items.map((item) => item.draft))
-      const result = runWrite(op, rawParams as Params, () => plans().confirm(items, fresh))
-      if ((result as { ok: boolean }).ok === false) limitUp?.reload()
-      return result
+      const params = rawParams as TradingOpParams<'limitup.confirm'>
+      while (confirming.has(params.cid)) await confirming.get(params.cid)?.catch(() => {})
+      const running = confirmLimitUp(params, call).finally(() => confirming.delete(params.cid))
+      confirming.set(params.cid, running)
+      return running
     }
     const handler = writes[op] as (p: unknown) => unknown
     const result = runWrite(op, rawParams as Params, () => handler(rawParams))

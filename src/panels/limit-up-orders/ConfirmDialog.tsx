@@ -48,6 +48,8 @@ export function ConfirmDialog({
   const [seen, setItems] = useState<readonly Item[] | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  /** 最近一次核对给的一次性号：确认时带着，用一次就废。 */
+  const [pass, setPass] = useState('')
 
   /** 服务说这张已经不是草稿了，就按它写的结果收尾。 */
   const settle = (item: Item, draft: Draft | undefined): Item => {
@@ -61,13 +63,14 @@ export function ConfirmDialog({
   const items = seen?.map((item) => settle(item, current.find((draft) => draft.id === item.draft.id) ?? item.draft))
 
   /** 让服务重新核对还没下的那些，跟人看过的那一版比。 */
-  const review = async (seen: readonly Item[]): Promise<{ items: Item[] } | { message: string }> => {
+  const review = async (seen: readonly Item[]): Promise<{ items: Item[]; pass: string } | { message: string }> => {
     const open = seen.filter((item) => !item.done)
     const answer = await host.execution.limitUp.review(open.map((item) => item.draft.id))
     if (!answer.ok) return { message: answer.message }
     const fresh = new Map(answer.drafts.map((draft) => [draft.id, draft]))
     const failed = new Map(answer.failed.map((item) => [item.draft, item.message]))
     return {
+      pass: answer.pass,
       items: seen.map((item): Item => {
         if (item.done) return item
         const draft = fresh.get(item.draft.id)
@@ -82,8 +85,10 @@ export function ConfirmDialog({
     }
   }
   const show = (result: Awaited<ReturnType<typeof review>>) => {
-    if ('items' in result) setItems(result.items)
-    else setMessage(result.message)
+    if ('items' in result) {
+      setItems(result.items)
+      setPass(result.pass)
+    } else setMessage(result.message)
   }
   const start = useEffectEvent(() =>
     review(
@@ -138,6 +143,7 @@ export function ConfirmDialog({
     const asking = items.map((item) => (item.picked && !item.done ? { ...item, asked: false, note: null } : item))
     setItems(asking)
     const answer = await host.execution.limitUp.confirm(
+      pass,
       chosen.map((item) => ({ draft: item.draft.id, version: item.draft.version })),
     )
     if (answer.ok) {

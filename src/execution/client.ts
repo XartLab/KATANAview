@@ -486,8 +486,9 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     scan: (rule: string) => send('limitup.scan', { rule }) as Promise<ExecutionResult>,
     review: (drafts: string[]) =>
       send('limitup.review', { drafts }) as Promise<LimitUpReviewResult | Extract<ExecutionResult, { ok: false }>>,
-    confirm: (items: { draft: string; version: number }[]) =>
-      send('limitup.confirm', { cid: newCid(), items }, { resendOnDisconnect: false }) as Promise<
+    /** pass 是上一次核对给的一次性号。 */
+    confirm: (pass: string, items: { draft: string; version: number }[]) =>
+      send('limitup.confirm', { cid: newCid(), pass, items }, { resendOnDisconnect: false }) as Promise<
         LimitUpConfirmResult | Extract<ExecutionResult, { ok: false }>
       >,
     discard: (drafts: string[]) => command('limitup.discard', { drafts }),

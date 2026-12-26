@@ -219,7 +219,10 @@ export function simAdapter({
         for (const [ref, quote] of universe.dayQuotes(clock.now())) quotes.set(ref, quote)
         return { instruments, quotes }
       },
-      subscribeQuotes: (refs, onQuotes) => {
+      subscribeQuotes: (refs, push) => {
+        // 模拟行情也带时刻：A 股模拟撮合只认带时刻的报价
+        const onQuotes: typeof push = (quotes) =>
+          push(new Map([...quotes].map(([ref, quote]) => [ref, { quoteTime: clock.now(), ...quote }])))
         if (!universe) return subscribeSimQuotes(refs, onQuotes, clock)
         const own = refs.filter((ref) => universe.has(ref))
         const stopBase = subscribeSimQuotes(
@@ -228,7 +231,7 @@ export function simAdapter({
           clock,
         )
         if (!own.length) return stopBase
-        const push = () => {
+        const pushOwn = () => {
           const now = clock.now()
           const quotes = new Map<string, Quote24h>()
           for (const ref of own) {
@@ -237,8 +240,8 @@ export function simAdapter({
           }
           if (quotes.size) onQuotes(quotes)
         }
-        push()
-        const stop = clock.every(3_000, push)
+        pushOwn()
+        const stop = clock.every(3_000, pushOwn)
         return () => {
           stop()
           stopBase()

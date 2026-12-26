@@ -20944,6 +20944,11 @@ msgid "确认清空本地历史"
 msgstr "Confirm clearing local history"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.limitUp.disconnected"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.tape"
 msgstr "Tape"
@@ -24970,6 +24975,11 @@ msgstr "Can't read the YAML of these; fix them in the editor first: {0}"
 msgid "这几分钟没取到"
 msgstr "No data for these minutes"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.unpicked"
+msgstr ""
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "这只票的 K 线没取到"
 msgstr "Could not load candles for this stock"
@@ -25215,6 +25225,11 @@ msgstr "The operation did not complete and the order state is unknown. Check bef
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.writeFailed"
 msgstr "The operation did not complete. Please retry"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noPass"
+msgstr ""
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "这段时间每天进合成的成分都不到 {FEAR_GREED_MIN_PARTS} 个，画不出走势。"

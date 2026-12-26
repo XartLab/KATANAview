@@ -198,7 +198,10 @@ test('打板走一遍：规则选票写草稿，人点了才下到模拟账户�
   expect(errors).toEqual([])
 })
 
-test('打板草稿写好以后板打开了：不下，写明变了什么，要重新看过、重新勾上才能下', async ({ page, lane }, info) => {
+test('打板草稿写好以后板打开了：不下，写明变了什么；没封回去再勾也不下，封回去、重新看过才能下', async ({
+  page,
+  lane,
+}, info) => {
   test.setTimeout(180_000)
   const panel = await openLimitUp(page)
   const dialog = await addRule(page, panel)
@@ -214,15 +217,25 @@ test('打板草稿写好以后板打开了：不下，写明变了什么，要�
   await expect(confirm.getByRole('button', { name: /^确认下 1 张/ })).toBeEnabled()
   await setTime(page, lane, at('2026-11-03T10:51:05'))
   await confirm.getByRole('button', { name: /^确认下 1 张/ }).click()
-  await expect(confirm.getByText(/跟你刚才看的不一样了，看过再勾上：.*封没封变了/)).toBeVisible()
+  await expect(confirm.getByText(/跟你刚才看的不一样了，看过再勾上：封没封变了 · 已经不符合规则/)).toBeVisible()
   await expect(confirm.getByRole('checkbox')).not.toBeChecked()
   await expect(confirm.getByRole('button', { name: '没有勾选' })).toBeDisabled()
   await expect(panel.getByRole('region', { name: '下过的' }).getByText('还没有下过。')).toBeAttached()
   await page.screenshot({ path: info.outputPath('09-changed.png') })
 
-  // 看过了，自己勾上再点：这回下。
+  // 还打开着：再勾上也不下。
   await confirm.getByRole('checkbox').click()
   await confirm.getByRole('button', { name: /^确认下 1 张/ }).click()
+  await expect(confirm.getByText('这只票现在不符合写它的规则，不下单')).toBeVisible()
+
+  // 10:54 封回去了：先写明又变了，看过、重新勾上再点，这回下。
+  await setTime(page, lane, at('2026-11-03T10:55:05'))
+  await confirm.getByRole('checkbox').click()
+  await confirm.getByRole('button', { name: /^确认下 1 张/ }).click()
+  await expect(confirm.getByText(/看过再勾上：封没封变了 · /)).toBeVisible()
+  await confirm.getByRole('checkbox').click()
+  await confirm.getByRole('button', { name: /^确认下 1 张/ }).click()
+  await expect(confirm.getByText('已下到模拟账户', { exact: true })).toBeVisible()
   await confirm.getByRole('button', { name: '关上' }).click()
   await expect(panel.getByRole('region', { name: '下过的' }).getByRole('row').filter({ hasText: OPENED })).toHaveCount(
     1,
@@ -257,9 +270,10 @@ test('报价是旧的：确认不下，写明行情停在几点', async ({ page,
 
 test('断线：点了确认没等到回答就写明结果未知，连回来查到结果；填到一半的规则不丢', async ({ page, lane }, info) => {
   test.setTimeout(180_000)
-  // 页面与服务之间隔一层：收到确认就断开（forward 先交给服务，lose 不交），再决定放不放它连回来。
+  // 页面与服务之间隔一层：确认下成了、回答还没到页面就断开（answered），或者确认没交给服务就断开（lose），再决定放不放它连回来。
   let cut = false
-  let onConfirm: 'forward' | 'lose' | null = null
+  let held = false
+  let onConfirm: 'answered' | 'lose' | null = null
   const open = new Set<WebSocketRoute>()
   const { host } = new URL(lane.endpoint.url)
   await page.routeWebSocket(
@@ -270,8 +284,16 @@ test('断线：点了确认没等到回答就写明结果未知，连回来查�
       open.add(socket)
       socket.onMessage((data) => {
         const confirming = onConfirm !== null && String(data).includes('limitup.confirm')
-        if (!confirming || onConfirm === 'forward') server.send(data)
-        if (confirming) drop()
+        if (confirming && onConfirm === 'answered') held = true
+        if (confirming && onConfirm === 'lose') drop()
+        else server.send(data)
+      })
+      server.onMessage((data) => {
+        if (!held) return socket.send(data)
+        // 确认发出去以后服务说的都不给页面（推送里也看得出下成了），等服务答完再断
+        if (!String(data).includes('"result":"placed"')) return
+        held = false
+        drop()
       })
     },
   )
@@ -300,7 +322,7 @@ test('断线：点了确认没等到回答就写明结果未知，连回来查�
   await drafts.getByRole('button', { name: '去确认 1 张…' }).click()
   const confirm = page.getByRole('dialog', { name: '确认打板草稿' })
   await expect(confirm.getByRole('button', { name: /^确认下 1 张/ })).toBeEnabled()
-  onConfirm = 'forward'
+  onConfirm = 'answered'
   await confirm.getByRole('button', { name: /^确认下 1 张/ }).click()
   await expect(confirm.getByText(/^连接断了，这次确认的结果未知。.*下过的/)).toBeVisible({ timeout: 20_000 })
   await expect(confirm.getByRole('button', { name: /^确认下/ })).toHaveCount(0)

@@ -208,7 +208,13 @@ export type LimitUpState = {
   error: Message | null
 }
 
-export type LimitUpReviewResult = { ok: true; drafts: LimitUpDraft[]; failed: { draft: string; message: Message }[] }
+/** pass 是这一次核对的一次性号：确认要带着它，只管这里核对成的那几张、那个版本、这条连接，用一次就废。 */
+export type LimitUpReviewResult = {
+  ok: true
+  pass: string
+  drafts: LimitUpDraft[]
+  failed: { draft: string; message: Message }[]
+}
 
 /** 确认的逐张结果：placed 下了；changed 变了，没下，要重新看；refused 没下，原因在 message。 */
 export type LimitUpConfirmItem = {

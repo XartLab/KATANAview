@@ -20944,6 +20944,11 @@ msgid "确认清空本地历史"
 msgstr "确认清空本地历史"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.limitUp.disconnected"
+msgstr "确认途中连接断了，没有下单"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.tape"
 msgstr "磁带"
@@ -24970,6 +24975,11 @@ msgstr "这几份的 YAML 读不懂，先在编辑器里改好：{0}"
 msgid "这几分钟没取到"
 msgstr "这几分钟没取到"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.unpicked"
+msgstr "这只票现在不符合写它的规则，不下单"
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "这只票的 K 线没取到"
 msgstr "这只票的 K 线没取到"
@@ -25215,6 +25225,11 @@ msgstr "这次操作没有完成，订单状态未知，先核实再重试"
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.writeFailed"
 msgstr "这次操作没有完成，请重试"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/limit-up.ts
+msgid "service.limitUp.noPass"
+msgstr "这次确认没有对应的核对，或者核对完过了 {seconds} 秒：重新核对过再确认"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "这段时间每天进合成的成分都不到 {FEAR_GREED_MIN_PARTS} 个，画不出走势。"

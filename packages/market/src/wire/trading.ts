@@ -391,13 +391,14 @@ export const TRADING_OPS = {
     roles: UI,
     params: z.object({ drafts: z.array(text(64)).min(1).max(50) }).strict(),
   },
-  // 确认：逐张带人看过的版本号；服务再核对一次，有变化的不下。
+  // 确认：带核对给的一次性号与逐张人看过的版本号；服务再核对一次，有变化的不下。
   'limitup.confirm': {
     kind: 'request',
     roles: UI,
     params: z
       .object({
         cid,
+        pass: text(64),
         items: z
           .array(z.object({ draft: text(64), version: z.number().int().min(1) }).strict())
           .min(1)
@@ -627,7 +628,8 @@ export type QuoteWatchItem = [instrument: string, price: string | null]
 
 // ---- 服务一侧的接口（ChannelServer 调它；服务里的实现在 packages/service/src/trading/ops.ts）----
 
-export type TradingCall = { role: Role; signal: AbortSignal }
+/** connection：同一条连接上的调用是同一个对象，只拿来比是不是同一条；没有它的调用用不了绑连接的东西（打板的一次性号）。 */
+export type TradingCall = { role: Role; signal: AbortSignal; connection?: object }
 
 export type TradingStreamCall = TradingCall & {
   /** 推一批元素（数组）。 */

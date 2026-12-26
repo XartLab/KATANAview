@@ -2,6 +2,7 @@
 // 打板（#2453）的纯计算：按规则从涨停池与「快要封板的票」里选票、算出价、比较核对前后变了什么。
 // 不取数、不下单、不给买卖建议：规则全是人填的，这里只说每只票为什么符合。设计见 docs/architecture/trading/limit-up-orders.md。
 
+import { nearGap } from './cn-near-limit'
 import { themesBySymbol } from './cn-themes'
 import { boardOf, flagsOf, localClock } from './rules'
 import type { DatasetCell, DatasetRow } from './wire/dataset'
@@ -143,6 +144,31 @@ export function pickLimitUps(rule: LimitUpRule, tables: LimitUpTables): { picks:
   found.sort((a, b) => (a.order === b.order ? (a.symbol < b.symbol ? -1 : 1) : a.order - b.order))
   return { picks: found.map(({ order: _order, ...pick }) => pick), missing }
 }
+
+/**
+ * 按刚取的价把规则整条再判一遍；不符合是 null。封没封、离涨停多远用这份行情的，别的条件只有表里有。
+ * 排板要此刻封着，扫板要此刻没封。
+ */
+export function limitUpPickAt(
+  rule: LimitUpRule,
+  tables: LimitUpTables,
+  symbol: string,
+  quote: Pick<LimitUpQuote, 'last' | 'limitUp' | 'sealed'>,
+): LimitUpPick | null {
+  if (quote.sealed !== (rule.mode === 'queue')) return null
+  const gap = nearGap(Number(quote.last), Number(quote.limitUp))
+  const main = tables.main.filter((row) => row.symbol === symbol).map((row) => ({ ...row, gap }))
+  return pickLimitUps(rule, { ...tables, main }).picks[0] ?? null
+}
+
+/** 不再符合规则的草稿：原来的理由留着，离涨停多远换成现在的。 */
+export const limitUpReasonsAt = (
+  reasons: readonly LimitUpReason[],
+  quote: Pick<LimitUpQuote, 'last' | 'limitUp'>,
+): LimitUpReason[] =>
+  reasons.map((reason) =>
+    reason.kind === 'gap' ? { ...reason, value: nearGap(Number(quote.last), Number(quote.limitUp)) } : reason,
+  )
 
 /** 出价：排板是涨停价；扫板是最新价加百分之几、向上取到最小变动价位，不超过涨停价。 */
 export function limitUpPrice(

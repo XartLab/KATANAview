@@ -3,7 +3,7 @@
 // 这里不撮合、不碰台账，只回答三件事：现在几点（服务时钟）、品种这一刻成交在什么价、A 股规则判断要的情形（涨跌停、T+1 可卖、时段）。
 import type { PaperFeed, PaperRules, RawPrint } from '@katanaview/execution/venues'
 import { sellableOfTrades } from '@katanaview/ledger'
-import { limitPrices, nextAuction, rulesFor, settlementBasis } from '@katanaview/market/rules'
+import { limitPrices, localClock, nextAuction, rulesFor, settlementBasis } from '@katanaview/market/rules'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { sourceOf, toRaw, type ReplayScope } from './venues.ts'
 import { kindOf, parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
@@ -11,6 +11,8 @@ import { ashareContextOf } from '../exchanges/qmt/rules.ts'
 
 /** 合成逐笔的量：行情快照没有量，给一个远大于任何单子的数，让撮合只按价判断（模拟盘不是行情里的参与者，不互相抢量）。 */
 const SYNTHETIC_AMOUNT = 1e12
+
+const dayOf = (time: number) => localClock(time, 'Asia/Shanghai').date
 
 const ashareInstrument = (ref: string) => {
   const symbol = parseRef(ref)
@@ -58,14 +60,19 @@ export function createPaper(
           if (!quote || !(quote.last > 0)) return
           quotes.set(instrument, quote)
           seq += 1
+          const now = scope.clock.now()
+          // A 股按数据源的时刻撮合：不是当天的、停牌的、没带时刻的只当最新价看（#2453）
+          const traded = quote.quoteTime !== undefined && dayOf(quote.quoteTime) === dayOf(now) && !quote.halted
+          const matched = ashareInstrument(instrument) === null || traded
           const print: RawPrint = {
             id: `${instrument}:q${seq}`,
-            time: scope.clock.now(),
+            time: ashareInstrument(instrument) === null ? now : (quote.quoteTime ?? now),
             price: quote.last,
             amount: SYNTHETIC_AMOUNT,
             side: 'unknown',
             bid: quote.last,
             ask: quote.last,
+            ...(matched ? {} : { reference: true }),
           }
           onPrints([print])
         },
