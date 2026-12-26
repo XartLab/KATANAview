@@ -990,6 +990,9 @@ label.kc-run-field {
   text-align: left;
   white-space: normal;
 }
+.kc-run-launch-link + .kc-run-note-inline {
+  margin-top: 4px;
+}
 /* 启动时的回测摘要：一行一项，名字占一列。 */
 .kc-run-launch {
   padding: var(--space-3) var(--space-4);

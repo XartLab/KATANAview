@@ -22,13 +22,18 @@ export function launchBacktest(
   const { trades, equity, funding } = status.result
   const stats = reportStats(trades, equity, initialCapital)
   const profit = stats.finalEquity - initialCapital
-  // 图上这组参数是不是这次优化跑过的：换了脚本或品种的结果跟它无关。
+  // 图上这组参数是不是这次优化里跑完的：换了脚本或品种的结果跟它无关，附带着跑的原参数（total 之后那组）也不算。
   const tuned =
     job &&
     request &&
     job.run.symbol === run.symbol &&
     job.request.source === request.source &&
-    job.combos.some((combo) => combo.every((value, index) => value === request.inputs[index]))
+    job.rows.some(
+      (row) =>
+        !('error' in row) &&
+        row.index < job.total &&
+        job.combos[row.index]?.every((value, index) => value === request.inputs[index]),
+    )
   const { bars } = job?.request ?? { bars: [] }
   return {
     timeframe,

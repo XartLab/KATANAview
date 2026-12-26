@@ -1232,6 +1232,10 @@ msgstr "参数 {key} 的说明改了，现在是「{now}」，核对时是「{th
 msgid "参数优化"
 msgstr "参数优化"
 
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "参数改过，跟启动时不同"
+msgstr "参数改过，跟启动时不同"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "发出 {sent}"
 msgstr "发出 {sent}"
@@ -1399,6 +1403,10 @@ msgstr "启动"
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "启动（实盘）"
 msgstr "启动（实盘）"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "启动后没核对参数"
+msgstr "启动后没核对参数"
 
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "启动引擎"

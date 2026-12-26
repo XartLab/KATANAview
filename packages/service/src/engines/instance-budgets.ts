@@ -397,16 +397,18 @@ export function createInstanceBudgets({
     save()
   }
   /**
-   * 编号会被复用：实例在别处删掉、又挂了个同名的，或者策略、品种对不上，就不再认那份回测凭据。
+   * 编号会被复用：实例从清单里没了、停掉以后同名又跑起来，或者策略、品种对不上，就不再认那份回测凭据。
    * 要求的限额照旧留着，宁可多管。
    */
   const dropStaleLaunches = (snapshot: EngineSnapshot) => {
     demands = demands.map((row) => {
       const found = snapshot.instances.find((item) => item.id === row.id)
+      const running = found !== undefined && found.state !== 'stopped'
       // 已停止的那行可能是同名的旧实例，新的还没报上来
-      if (found && found.state !== 'stopped') arriving.delete(row.id)
-      if (!row.launch || arriving.has(row.id) || (found && isLaunchOf(row.launch, found))) return row
-      return { ...row, launch: null }
+      if (running) arriving.delete(row.id)
+      if (!row.launch || arriving.has(row.id)) return row
+      if (!found || !isLaunchOf(row.launch, found) || (running && row.ended)) return { ...row, launch: null }
+      return running || row.ended ? row : { ...row, ended: true }
     })
   }
   const entry = (id: string): Stored => instances.get(id) ?? { record: EMPTY_BUDGET, riskPaused: null }

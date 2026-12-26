@@ -181,7 +181,7 @@ export function InstancesView({
               now={now}
               store={store}
             />
-            <LaunchBacktest launch={budget?.launch} schema={row.schema} />
+            <LaunchBacktest launch={budget?.launch} params={instance.params} schema={row.schema} />
             <div className="kc-run-budget-cell">
               <div>{budgetSummary(budget?.budget ?? null)}</div>
               {budget?.budget && <div className="kc-run-note-inline">{drawdownLineNote()}</div>}

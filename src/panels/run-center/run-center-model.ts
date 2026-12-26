@@ -644,6 +644,29 @@ export function launchRecord(
   return { strategyId, instrument: instrumentId, symbol, params, changed, backtest }
 }
 
+/**
+ * 引擎现在报的参数跟启动时比。same 一样；changed 不一样；unknown 是引擎没报全，没法核对。
+ * 引擎没报的那项按这一版的默认值比；启动时没有的项（引擎后来多的）改离了默认值也算改过。
+ */
+export function launchParams(
+  { params, changed, instrument }: LaunchRecord,
+  now: Record<string, unknown>,
+  schema: ParamsSchema | null,
+): 'same' | 'changed' | 'unknown' {
+  if (Object.keys(now).length === 0) return 'unknown'
+  const started: Record<string, unknown> = { ...params, ...changed }
+  const known = (key: string) => schema?.properties[key]?.default
+  const pairs = [...new Set([...Object.keys(started), ...Object.keys(now)])]
+    // 引擎多报的，策略库没列的（实例名这类）和品种不算参数
+    .filter((key) => key in started || (schema?.properties[key] && now[key] !== instrument))
+    .map((key) => [started[key] ?? known(key), now[key] ?? known(key)] as const)
+  const same = (a: unknown, b: unknown) =>
+    String(a) === String(b) || (String(a).trim() !== '' && Number(a) === Number(b))
+  const checked = pairs.filter(([then, value]) => then !== undefined && value !== undefined)
+  if (checked.some(([then, value]) => !same(then, value))) return 'changed'
+  return checked.length < pairs.length ? 'unknown' : 'same'
+}
+
 /** 启动窗口的回撤线必须明确选：填了就是那个数，说了不设是 null，都没有就不让启动。 */
 export function chosenBudget(
   draft: BudgetDraft,

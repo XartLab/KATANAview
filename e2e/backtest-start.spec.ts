@@ -330,6 +330,15 @@ test('backtest-start：回撤线要明确选；实例带着那份回测，点它
   await expect(summary).toContainText('最大回撤')
   expect(page.url()).toBe(running)
   await shot(page, 'origin-summary')
+  await page.keyboard.press('Escape')
+
+  // 别处改了参数：那一行写明跟启动时不同。
+  const note = center.getByText('参数改过，跟启动时不同')
+  await expect(note).toHaveCount(0)
+  engine.instances[0]!.params = { ...engine.instances[0]!.params, lookback: 5 }
+  await expect(note).toHaveCount(1)
+  await expect(center.getByText('启动后没核对参数')).toHaveCount(0)
+  await shot(page, 'params-changed')
 })
 
 for (const [name, version, message] of [

@@ -14,15 +14,18 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { PanelHostContext } from '../kit/host'
 import { money, percent, signed } from '../kit/number-text'
 import { useCostText } from '../kit/order/use-cost-text'
-import { paramLabel, quoteCurrencyOf } from './run-center-model'
+import { launchParams, paramLabel, quoteCurrencyOf } from './run-center-model'
 
 /** 实例是从哪份回测启动的：点了回到那份报告，图上已经不是那份了就看当时存下的摘要。 */
 export function LaunchBacktest({
   launch,
+  params,
   schema,
 }: {
   /** null 是没有记录；undefined 是服务的存档读不出来，不知道有没有。 */
   launch: LaunchRecord | null | undefined
+  /** 引擎现在报的参数。 */
+  params: Record<string, unknown>
   schema: ParamsSchema | null
 }) {
   const { t } = useLingui()
@@ -33,6 +36,7 @@ export function LaunchBacktest({
     return <div className="kc-run-note-inline">{t`启动时的回测：${why}`}</div>
   }
   const { result, report } = launch.backtest
+  const now = launchParams(launch, params, schema)
   const [profit, drawdown] = [percent(result.profitRate), percent(result.drawdownRate)]
   return (
     <div onClick={(event) => event.stopPropagation()}>
@@ -44,6 +48,8 @@ export function LaunchBacktest({
       >
         {t`启动时的回测：收益 ${profit}，最大回撤 ${drawdown}`}
       </Button>
+      {now === 'changed' && <p className="kc-run-note-inline is-warn">{t`参数改过，跟启动时不同`}</p>}
+      {now === 'unknown' && <p className="kc-run-note-inline">{t`启动后没核对参数`}</p>}
       <ConsoleDialog
         open={open}
         onOpenChange={setOpen}
