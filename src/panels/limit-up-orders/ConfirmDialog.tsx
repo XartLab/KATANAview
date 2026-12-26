@@ -6,6 +6,8 @@ import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { usePanelHost } from '../kit/host'
+import { readAccounts } from '../ledger-tables/ledger-view'
+import { useLedgerRead } from '../ledger-tables/use-ledger'
 import { FormMessage } from '../ledger-tables/FormMessage'
 import { DraftFacts } from './DraftFacts'
 import { cashText, changeText, type Draft } from './limit-up-model'
@@ -91,6 +93,7 @@ export function ConfirmDialog({ drafts, onClose }: { drafts: readonly Draft[]; o
   }
 
   const count = chosen.length
+  const accounts = useLedgerRead(readAccounts)
   return (
     <ConsoleDialog
       open
@@ -112,6 +115,8 @@ export function ConfirmDialog({ drafts, onClose }: { drafts: readonly Draft[]; o
           <ul className="kc-lu-drafts">
             {items.map((item) => {
               const { name } = item.draft
+              const account = accounts.find((entry) => entry.id === item.draft.account)?.name ?? item.draft.account
+              const number = item.draft.id.slice(0, 8)
               return (
                 <li
                   key={item.draft.id}
@@ -128,6 +133,7 @@ export function ConfirmDialog({ drafts, onClose }: { drafts: readonly Draft[]; o
                   />
                   <div className="kc-lu-grow">
                     <DraftFacts draft={item.draft} />
+                    <p className="kc-lu-dim">{t`下到模拟盘 · ${account} · 单号 ${number}`}</p>
                     {item.changed && !item.done && (
                       <p className="kc-lu-warn" role="alert">
                         {t`跟你刚才看的不一样了，看过再勾上：`}

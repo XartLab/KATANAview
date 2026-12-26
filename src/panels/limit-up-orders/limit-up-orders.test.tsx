@@ -179,7 +179,7 @@ describe('只有人能确认', () => {
   it('网关的打板入口只有服务的交易操作在用；确认只有确认框在调', () => {
     expect(using(/\.placeLimitUp\(/)).toEqual(['packages/service/src/trading/ops.ts'])
     expect(using(/limitUp\.confirm\(/)).toEqual(['src/panels/limit-up-orders/ConfirmDialog.tsx'])
-    expect(using(/'limitup\.confirm'/).toSorted()).toEqual([
+    expect(using(/'limitup\.confirm'/).sort()).toEqual([
       'packages/market/src/wire/trading.ts',
       'packages/service/src/trading/ops.ts',
       'src/execution/client.ts',
@@ -192,6 +192,8 @@ describe('只有人能确认', () => {
   })
 
   it('Agent、MCP 的代码里没有打板', () => {
-    expect(using(/limit-?up-?(?:orders|intake)|limitup\.|limitUp\./i).filter((name) => /agent|mcp/.test(name))).toEqual([])
+    expect(using(/limit-?up-?(?:orders|intake)|limitup\.|limitUp\./i).filter((name) => /agent|mcp/.test(name))).toEqual(
+      [],
+    )
   })
 })

@@ -86,6 +86,10 @@ msgstr "下 {name}"
 msgid "下到哪个模拟账户"
 msgstr "下到哪个模拟账户"
 
+#: src/panels/limit-up-orders/ConfirmDialog.tsx
+msgid "下到模拟盘 · {account} · 单号 {number}"
+msgstr "下到模拟盘 · {account} · 单号 {number}"
+
 #: src/panels/limit-up-orders/PlacedTable.tsx
 msgid "下单日"
 msgstr "下单日"

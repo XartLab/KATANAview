@@ -195,6 +195,7 @@ type Written = Exclude<
   | 'limitup.scan'
   | 'limitup.review'
 >
+type SendOptions = { resendOnDisconnect?: boolean }
 type WithoutCid<Op extends Written> = Omit<TradingOpInput<Op>, 'cid'>
 
 export function createExecutionClient(deps: ExecutionClientDeps) {
@@ -402,8 +403,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
 
   // ---- 命令 ----
 
-  /** 命令：发出去等回答；确知没发出去（链路不在）直接说被拒；发出后断线，等链路回来用同一个 cid 重发一次。 */
-  async function send(op: TradingRequestOp, params: object): Promise<unknown> {
+  /** 发出后断线默认用同一个 cid 重发一次；人的一次确认断线即失效，交回结果未知，不替人补点。 */
+  async function send(op: TradingRequestOp, params: object, options?: SendOptions): Promise<unknown> {
     if (link.state() !== 'up') {
       link.wake?.()
       return reject('venue', NOT_CONNECTED)
@@ -412,7 +413,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     try {
       return await ask()
     } catch (error) {
-      if (!(error instanceof WireError) || error.code !== 'disconnected') return faultResult(error)
+      if (options?.resendOnDisconnect === false || !(error instanceof WireError) || error.code !== 'disconnected')
+        return faultResult(error)
     }
     // 断线时命令可能已经到了服务：同一个 cid 再发，服务回第一次的结果（没收到过就当新的执行）
     const back = await new Promise<boolean>((resolve) => {
@@ -482,7 +484,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     review: (drafts: string[]) =>
       send('limitup.review', { drafts }) as Promise<LimitUpReviewResult | Extract<ExecutionResult, { ok: false }>>,
     confirm: (items: { draft: string; version: number }[]) =>
-      send('limitup.confirm', { cid: newCid(), items }) as Promise<
+      send('limitup.confirm', { cid: newCid(), items }, { resendOnDisconnect: false }) as Promise<
         LimitUpConfirmResult | Extract<ExecutionResult, { ok: false }>
       >,
     discard: (drafts: string[]) => command('limitup.discard', { drafts }),
