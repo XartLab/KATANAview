@@ -40,6 +40,11 @@ describe('tileStatus：看板一格整格没数时是哪一种空（#1801）', (
     expect(tileStatus(summary({ settled: 1, preparing: { done: 743, total: 747 } }), false)).toBe('preparing')
     expect(tileStatus(summary({ settled: 1, rows: 3, preparing: { done: 1, total: 2 } }), false)).toBe('data')
   })
+  it('服务还在取时每隔几秒就有一次「准备中」的回答：等再久也不写超时，只有真没回应才是超时（事件日历第一次要取近半分钟）', () => {
+    const preparing = summary({ fetching: true, since: 1, settled: 1, preparing: { done: 2, total: 5 } })
+    expect(tileStatus(preparing, true)).toBe('preparing')
+    expect(tileStatus(summary({ fetching: true, since: 1, settled: 0 }), true)).toBe('timeout')
+  })
   it('取完了没有行：有原因是报错，没有是返回为空；定时重取时照最后一次的结果，不在两种之间来回换', () => {
     expect(tileStatus(summary({ settled: 1 }), false)).toBe('empty')
     expect(tileStatus(summary({ settled: 1, error: { id: 'e' } }), false)).toBe('error')

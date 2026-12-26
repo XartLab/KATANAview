@@ -856,6 +856,46 @@ describe('情绪走势 cn.sentimentHistory', () => {
     expect(d20.limitUp).toBeNull()
   })
 
+  it('早先存的涨跌家数是三个综指的成分只数：情绪走势按存下的十一档重算，盘中盘后同一个数', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'hist-'))
+    const series = createSeriesStore({ dataDir: folder })
+    const bins = {
+      limitUp: 24,
+      upOver7: 24,
+      up5To7: 43,
+      up3To5: 108,
+      up0To3: 505,
+      flat: 50,
+      down0To3: 2400,
+      down3To5: 1100,
+      down5To7: 520,
+      downOver7: 520,
+      limitDown: 91,
+    }
+    // 704 涨、4631 跌是十一档的合计；存下的 747 / 4846 是三个综指成分只数，比分布多两百多只。
+    await series.put('2026-11-19', 'cn.breadth', {
+      fetchedAt: 1,
+      table: {
+        dataset: 'cn.breadth',
+        asOf: 1,
+        availableAt: 1,
+        source: { provider: 'eastmoney', fallback: false as const },
+        rows: [{ date: '2026-11-19', ...bins, rising: 747, unchanged: 50, falling: 4846, amount: 1.2e12 }],
+      } as never,
+    })
+    fake = await startFakeAshare({ now: () => NOW })
+    const source = ashareAdapter({
+      endpoints: fake.endpoints,
+      now: () => NOW,
+      dataDir: folder,
+      daySeries: series,
+    }).open(clock)
+    const rising = 24 + 24 + 43 + 108 + 505
+    const falling = 2400 + 1100 + 520 + 520 + 91
+    const history = await source.query!('cn.sentimentHistory', { days: 3 }, signal)
+    expect(history.rows.find((row) => row.date === '2026-11-19')).toMatchObject({ rising, unchanged: 50, falling })
+  })
+
   it('没有涨停四池存档、但有全市场日线的日子：涨停几列由日线推算，原因里写明是推算的', async () => {
     folder = await mkdtemp(join(tmpdir(), 'hist-'))
     const store = createDayBarsStore({ dataDir: folder })
