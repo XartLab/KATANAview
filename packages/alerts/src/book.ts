@@ -21,6 +21,7 @@ import type {
   AlertAction,
   AlertBook,
   AlertDraft,
+  AlertHit,
   AlertOutcome,
   AlertResult,
   AlertRule,
@@ -28,6 +29,7 @@ import type {
   Message,
   PriceAlert,
 } from './types.ts'
+import { armWatch, checkWatch, decodeTriggerWatch, decodeWatch, watchDraftOf } from './watch.ts'
 
 // 价格告警（#40）：照 OpenMarket（图上右键任意价位：高于 / 低于、一次或每次、可设到期，2026-10-08 读自其图表指南），
 // 告警面板的状态与操作照 TradingView（生效、已触发停止、手动停止、已过期；停止、恢复、编辑、删除，有触发记录）。
@@ -36,8 +38,9 @@ import type {
 // 用户与 Agent 的修改是 AlertAction，走控制器的 alertAction；判定的结果（触发、过期）由判定那一侧经 recordAlerts 记进来。
 
 /** 条件这几样配不配得上；配得上返回 null。通道要上沿高过下沿，移动类要窗口，百分比不超过 100。 */
-function checkRule(rule: Partial<AlertRule>): Message | null {
-  if (!oneOf(ALERT_CONDITIONS, rule.condition))
+function checkRule(rule: Partial<AlertRule>, watch?: unknown): Message | null {
+  if (watch !== undefined) return checkWatch(rule, watch)
+  if (!oneOf(ALERT_CONDITIONS, rule.condition) || rule.condition === 'signal')
     return /*i18n*/ { id: 'alerts.rule.unknownCondition', message: '条件不认识' }
   if (!isPrice(rule.price))
     return conditionKind(rule.condition) === 'move'
@@ -58,13 +61,15 @@ function checkRule(rule: Partial<AlertRule>): Message | null {
         ? /*i18n*/ { id: 'alerts.rule.percentTooBig', message: '百分比要小于 100' }
         : null
     case 'level':
+    case 'signal':
       return null
   }
 }
 
-const readRule = (entry: Partial<AlertRule>): AlertRule | null => {
+/** 跟另一条线、画线比的，price 用不上；存 0。 */
+const readRule = (entry: Partial<AlertRule>, watch?: unknown): AlertRule | null => {
   const rule = { ...entry, upper: entry.upper ?? null, window: entry.window ?? null } as AlertRule
-  return checkRule(rule) === null ? ruleOf(rule) : null
+  return checkRule(rule, watch) === null ? ruleOf(rule) : null
 }
 
 /** 读存档：不认识的、字段不对的丢掉。 */
@@ -75,7 +80,7 @@ export function decodeAlerts(value: unknown): AlertBook {
   for (const entry of Array.isArray(raw.alerts) ? (raw.alerts as Partial<PriceAlert>[]) : []) {
     if (alerts.length >= MAX_ALERTS || !entry || !isText(entry.id, 64) || alerts.some((alert) => alert.id === entry.id))
       continue
-    const rule = readRule(entry)
+    const rule = readRule(entry, entry.watch)
     if (
       !rule ||
       !isText(entry.symbol, MAX_REF) ||
@@ -95,6 +100,7 @@ export function decodeAlerts(value: unknown): AlertBook {
       expiresAt: isTime(entry.expiresAt) ? entry.expiresAt : null,
       note: typeof entry.note === 'string' ? entry.note.slice(0, MAX_ALERT_NOTE) : '',
       triggeredAt: isTime(entry.triggeredAt) ? entry.triggeredAt : null,
+      ...(entry.watch ? { watch: decodeWatch(entry.watch) } : {}),
     })
   }
   const log: AlertTrigger[] = []
@@ -107,9 +113,24 @@ export function decodeAlerts(value: unknown): AlertBook {
       !isText(entry.symbol, MAX_REF)
     )
       continue
-    const rule = readRule(entry)
+    const watch = entry.watch === undefined ? null : decodeTriggerWatch(entry.watch)
+    if (entry.watch !== undefined && !watch) continue
+    // 按 K 线判定的，条件里的数可以是 0 或负的（MACD 过零轴），数本身建的时候查过。
+    const rule = watch
+      ? oneOf(ALERT_CONDITIONS, entry.condition) && Number.isFinite(entry.price)
+        ? ruleOf({ condition: entry.condition, price: entry.price!, upper: entry.upper ?? null, window: null })
+        : null
+      : readRule(entry)
     if (!rule || !isTime(entry.at) || !isPrice(entry.last)) continue
-    log.push({ id: entry.id, alert: entry.alert, symbol: entry.symbol, ...rule, at: entry.at, last: entry.last })
+    log.push({
+      id: entry.id,
+      alert: entry.alert,
+      symbol: entry.symbol,
+      ...rule,
+      at: entry.at,
+      last: entry.last,
+      ...(watch ? { watch } : {}),
+    })
   }
   return { alerts, log }
 }
@@ -168,7 +189,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
         upper: action.upper ?? null,
         window: action.window ?? null,
       }
-      const problem = checkRule(rule) ?? checkDraft(action, now)
+      const problem = checkRule(rule, action.watch) ?? checkDraft(action, now)
       if (problem) return same(fail(problem))
       if (book.alerts.length >= MAX_ALERTS)
         return same(
@@ -192,20 +213,22 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
         createdAt: now,
         armedAt: now,
         triggeredAt: null,
+        ...(action.watch ? { watch: armWatch(action.watch) } : {}),
       }
       return { book: { ...book, alerts: [...book.alerts, alert] }, result: ok(undefined, alert.id) }
     }
     case 'edit': {
       const alert = find(action.id)
       if (!alert) return same(fail(/*i18n*/ { id: 'alerts.action.notFound', message: '提醒不存在' }))
-      const { symbol, condition, price, upper, window, repeat, expiresAt, note } = action.patch
+      const { symbol, condition, price, upper, window, repeat, expiresAt, note, watch } = action.patch
       const rule = {
         condition: condition ?? alert.condition,
         price: price ?? alert.price,
         upper: upper !== undefined ? upper : alert.upper,
         window: window !== undefined ? window : alert.window,
       }
-      const problem = checkRule(rule) ?? checkDraft(action.patch, now)
+      const next = watch ?? alert.watch
+      const problem = checkRule(rule, next) ?? checkDraft(action.patch, now)
       if (problem) return same(fail(problem))
       if (alert.status !== 'active' && activeCount(book.alerts) >= MAX_ACTIVE_ALERTS) return same(tooMany())
       if (expiresAt === undefined && alert.expiresAt !== null && alert.expiresAt <= now)
@@ -221,6 +244,25 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
         ...(note !== undefined ? { note: note.trim() } : {}),
         status: 'active',
         armedAt: now,
+        ...(next ? { watch: armWatch(next) } : {}),
+      })
+    }
+    case 'follow': {
+      const alert = find(action.id)
+      if (!alert?.watch) return same(fail(/*i18n*/ { id: 'alerts.action.notFound', message: '提醒不存在' }))
+      if (!action.watch) return replace({ ...alert, watch: { ...alert.watch, orphan: action.orphan } })
+      const problem = checkWatch(alert, action.watch)
+      if (problem) return same(fail(problem))
+      const { label, against } = alert.watch
+      return replace({
+        ...alert,
+        // 从现在起按新的看：之前的 K 线不拿新参数回头算。
+        armedAt: now,
+        watch: {
+          ...armWatch(watchDraftOf(action.watch)),
+          followed: { at: now, from: against ? `${label} / ${against}` : label },
+          orphan: action.orphan,
+        },
       })
     }
     case 'stop': {
@@ -237,7 +279,12 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
           fail(/*i18n*/ { id: 'alerts.action.expiredResume', message: '已经过了到期时间，先改一个新的到期时间' }),
         )
       if (activeCount(book.alerts) >= MAX_ACTIVE_ALERTS) return same(tooMany())
-      return replace({ ...alert, status: 'active', armedAt: now })
+      return replace({
+        ...alert,
+        status: 'active',
+        armedAt: now,
+        ...(alert.watch ? { watch: { ...alert.watch, seen: null } } : {}),
+      })
     }
     case 'delete': {
       if (!find(action.id)) return same(fail(/*i18n*/ { id: 'alerts.action.notFound', message: '提醒不存在' }))
@@ -251,22 +298,52 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
 /** 判定那一侧记进来的结果：触发了的（once 的变成已触发）与到期了的（变成已过期），触发的进记录。 */
 export function recordAlerts(
   book: AlertBook,
-  fired: readonly { id: string; at: number; last: number }[],
+  fired: readonly AlertHit[],
   expired: readonly string[],
   newId: () => string,
 ): AlertBook {
   if (fired.length === 0 && expired.length === 0) return book
   const log = [...book.log]
+  // 同一条提醒一次可能报两条（错过的合成一条，再加刚收盘的一条）：按给的先后记，「仅一次」只记第一条。
   const alerts = book.alerts.map((alert) => {
     if (alert.status !== 'active') return alert
-    const hit = fired.find((item) => item.id === alert.id)
-    if (hit) {
-      log.unshift({ id: newId(), alert: alert.id, symbol: alert.symbol, ...ruleOf(alert), at: hit.at, last: hit.last })
-      return { ...alert, triggeredAt: hit.at, status: alert.repeat === 'once' ? ('triggered' as const) : alert.status }
+    const mine = fired.filter((item) => item.id === alert.id)
+    const hits = alert.repeat === 'once' ? mine.slice(0, 1) : mine
+    const last = hits.at(-1)
+    if (last) {
+      for (const { at, last: price, watch } of hits)
+        log.unshift({
+          id: newId(),
+          alert: alert.id,
+          symbol: alert.symbol,
+          ...ruleOf(alert),
+          at,
+          last: price,
+          ...(watch ? { watch } : {}),
+        })
+      const bar = last.watch ? (last.watch.missed?.to ?? last.watch.bar) : null
+      return {
+        ...alert,
+        triggeredAt: last.at,
+        status: alert.repeat === 'once' ? ('triggered' as const) : alert.status,
+        ...(alert.watch ? { watch: { ...alert.watch, firedBar: bar ?? alert.watch.firedBar } } : {}),
+      }
     }
     return expired.includes(alert.id) ? { ...alert, status: 'expired' as const } : alert
   })
   return { alerts, log: log.slice(0, MAX_ALERT_LOG) }
+}
+
+/** 判断到哪一根了：把 seen 往前推（只进不退）；改过的提醒（armedAt 换了）不动。 */
+export function markSeen(book: AlertBook, seen: readonly { id: string; armedAt: number; bar: number }[]): AlertBook {
+  let changed = false
+  const alerts = book.alerts.map((alert) => {
+    const mark = seen.find((item) => item.id === alert.id && item.armedAt === alert.armedAt)
+    if (!mark || !alert.watch || (alert.watch.seen !== null && alert.watch.seen >= mark.bar)) return alert
+    changed = true
+    return { ...alert, watch: { ...alert.watch, seen: mark.bar } }
+  })
+  return changed ? { ...book, alerts } : book
 }
 
 /** 到期了还生效的告警。 */

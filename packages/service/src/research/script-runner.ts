@@ -2,7 +2,7 @@
 import { Worker } from 'node:worker_threads'
 import type { BacktestOutcome, BacktestSettings, BreakEven } from '@katanaview/execution/backtest'
 import type { SegmentBasis, SegmentStats } from '@katanaview/market/backtest-stats'
-import type { StrategyIntent } from '@katanaview/script'
+import { BAR_FIELDS, type StrategyIntent } from '@katanaview/script'
 
 // 服务这一头跑脚本（决策记录 2026-11-15「脚本策略接口」）：一个 Worker 线程（script-thread.ts）挨个跑；编译好开始跑以后超过 RUN_TIMEOUT 没交回，
 // 就整个结束这个线程，在等的都按超时失败，下次用到时重建（同浏览器的 analysis/script/client.ts）。线程里死循环也卡不住服务的主线程。
@@ -78,6 +78,17 @@ export type ScriptRunner = {
     signal: AbortSignal,
   ): Promise<BreakEvenRun>
   close(): Promise<void>
+}
+
+/** K 线排成脚本读的一长条（每根 BAR_FIELDS 个数）。 */
+export function packBars(
+  bars: readonly { time: number; open: number; high: number; low: number; close: number; volume: number }[],
+): Float64Array {
+  const out = new Float64Array(bars.length * BAR_FIELDS)
+  bars.forEach((bar, index) =>
+    out.set([bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume], index * BAR_FIELDS),
+  )
+  return out
 }
 
 type Settled = { ok: true; reply: ThreadReply } | { ok: false; error: string }

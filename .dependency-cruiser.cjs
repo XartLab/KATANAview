@@ -39,11 +39,11 @@ module.exports = {
       name: 'market-chart-types-only',
       severity: 'error',
       comment:
-        '市场包只用图表包定义的接口类型（Bar、Datafeed，照 TradingView 的数据源适配器），不调用图表包的代码；只有 wire/order-tally.ts 转出单笔大小的算法，服务与图表用同一份。',
+        '市场包只用图表包定义的接口类型（Bar、Datafeed，照 TradingView 的数据源适配器），不调用图表包的代码；只有两处例外，服务与图表用同一份：wire/order-tally.ts 转出单笔大小的算法，studies.ts 转出内置指标的计算（指标提醒由服务判断，#1991）。',
       from: { path: '^packages/market/src/' },
       to: {
         path: '^packages/chart/',
-        pathNot: '^packages/chart/src/data/order-tally\\.ts$',
+        pathNot: '^packages/chart/src/(data/order-tally|studies/index)\\.ts$',
         dependencyTypesNot: ['type-only'],
       },
     },

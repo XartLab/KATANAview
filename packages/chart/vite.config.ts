@@ -14,6 +14,7 @@ export default defineConfig({
       gpu: 'src/gpu/index.ts',
       datafeed: 'src/data/datafeed.ts',
       'order-tally': 'src/data/order-tally.ts',
+      studies: 'src/studies/index.ts',
     },
     format: 'esm',
     platform: 'browser',

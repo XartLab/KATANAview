@@ -15,5 +15,28 @@ export {
   conditionKind,
   isPercent,
 } from './rules.ts'
-export { applyAlertAction, decodeAlerts, dueAlerts, recordAlerts } from './book.ts'
+export { applyAlertAction, decodeAlerts, dueAlerts, markSeen, recordAlerts } from './book.ts'
+export {
+  MAX_WATCH_LABEL,
+  checkWatch,
+  holdsAt,
+  isSignal,
+  judgeClosed,
+  judgeLive,
+  lineValues,
+  type AlertLine,
+  type AlertSeries,
+  type AlertWatch,
+  type AlertWatchDraft,
+  type LinePoint,
+  type Missed,
+  type ScriptRunSpec,
+  type SeriesInputs,
+  type SignalPick,
+  type TriggerWatch,
+  type WatchData,
+  type WatchFault,
+  type WatchFaultCode,
+  type WatchTiming,
+} from './watch.ts'
 export { createTrail, createWatch, crossed, findTriggers, type Trail, type Watch } from './judge.ts'

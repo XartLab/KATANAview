@@ -30,7 +30,10 @@ class Window implements Recent {
   total = 0
   hours = 0
   private readonly tree: Float64Array
-  constructor(private readonly values: Float64Array) {
+  private readonly values: Float64Array
+  // 不写成参数属性：本机服务开发时由 Node 直接剥类型跑这份源码，参数属性剥不掉。
+  constructor(values: Float64Array) {
+    this.values = values
     this.tree = new Float64Array(values.length + 1)
   }
   indexOf(value: number): number {

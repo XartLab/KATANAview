@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { listenHttp } from '../listen-http.ts'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire/engine'
 import { type ServedSource } from '@katanaview/market/wire/source'
+import type { Bar } from '@katanaview/market/datafeed'
 import { type SourceInfo } from '@katanaview/market/wire/protocol'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createMemoryVault } from '../dev/memory-vault.ts'
@@ -40,6 +44,8 @@ function rig() {
   // 服务包不引图表包：测试只关心成交的价与时间，按这个形状造。
   type Trade = { time: number; price: number; size: number; side: string }
   let trades: ((batch: Trade[]) => void) | null = null
+  let pushBar: ((bar: Bar) => void) | null = null
+  let history: Bar[] = []
   const source = {
     feed: {
       subscribeTrades: (_request: unknown, onTrades: (batch: Trade[]) => void) => {
@@ -47,6 +53,11 @@ function rig() {
         return () => {
           trades = null
         }
+      },
+      getBars: () => (history.length > 0 ? Promise.resolve([...history]) : Promise.reject(new Error('no bars'))),
+      subscribeBars: (_request: unknown, onBar: (bar: Bar) => void) => {
+        pushBar = onBar
+        return () => {}
       },
     },
   } as unknown as ServedSource
@@ -80,6 +91,8 @@ function rig() {
       infos = next
       for (const listener of listeners) listener()
     },
+    setBars: (bars: Bar[]) => (history = bars),
+    bar: (bar: Bar) => pushBar?.(bar),
     trade: (price: number) => trades?.([{ time: now, price, size: 1, side: 'buy' }]),
     engine: (frame: Record<string, unknown> = {}) =>
       engineListener?.({
@@ -118,13 +131,18 @@ async function receiver(status = 200) {
   return { received, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}` }
 }
 
-async function build(vault = createMemoryVault()) {
+async function build(vault = createMemoryVault(), dataDir?: string) {
   const fixture = rig()
   const inbox = createInboxStore()
   const service = createMonitorService({
     scope: fixture.scope,
     inbox,
     vault,
+    ...(dataDir ? { dataDir } : {}),
+    after: (ms, run) => {
+      const timer = setTimeout(run, Math.min(ms, 20))
+      return () => clearTimeout(timer)
+    },
     groupWaitMs: 20,
     sendOptions: { retries: 0, timeoutMs: 1000 },
   })
@@ -416,5 +434,88 @@ describe('服务端判定告警', () => {
     expect(view.engine).toBeNull()
     expect(view.instances).toEqual([])
     expect(view.alerts.deliveries).toEqual([])
+  })
+})
+
+describe('按 K 线判定的提醒（指标、画线、策略信号）', () => {
+  const MIN = 60_000
+  const bars = (closes: readonly number[]): Bar[] =>
+    closes.map((close, i) => ({ time: i * MIN, open: close, high: close, low: close, close, volume: 1 }))
+  const alert = (patch: object = {}) =>
+    ({
+      type: 'create',
+      symbol: SYMBOL,
+      condition: 'above',
+      price: 100,
+      upper: null,
+      window: null,
+      repeat: 'every',
+      watch: { interval: 'M1', timing: 'close', panel: 'p', left: { kind: 'price' }, label: '价格' },
+      ...patch,
+    }) as never
+
+  it('收盘才推，正文写清是哪条线、哪根；页面读得到触发在哪根', async () => {
+    const { service, setBars, bar, advance } = await build()
+    const hook = await receiver()
+    service.destinations.addDestination({ name: 'hook', url: hook.url, preset: 'json' })
+    // 钟在 1_000_000（第 16 根里）。
+    setBars(bars(Array.from({ length: 17 }, () => 90)))
+    expect(service.act(alert())).toMatchObject({ ok: true })
+    await service.settled()
+    expect(service.alertsView().faults).toEqual({})
+    bar({ ...bars([110])[0]!, time: 16 * MIN })
+    await flush(service)
+    expect(hook.received).toEqual([])
+    setBars(bars([...Array.from({ length: 16 }, () => 90), 110]))
+    advance(MIN)
+    bar({ ...bars([111])[0]!, time: 17 * MIN })
+    await flush(service)
+    expect(hook.received).toHaveLength(1)
+    expect(String(hook.received[0]?.body.text)).toContain('BTCUSDT.OKX 价格 上穿 100（M1，收盘后） 提醒触发')
+    expect(service.alertsView().log[0]).toMatchObject({ watch: { bar: 16 * MIN, label: '价格', value: 110 } })
+    const id = service.alertsView().alerts[0]!.id
+    expect(service.ack(id)).toBe(true)
+  })
+
+  it('停机期间三条提醒都错过：重启后只推一条说明，再重启不再说', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kv-watch-'))
+    try {
+      const first = await build(createMemoryVault(), dir)
+      first.setBars(bars(Array.from({ length: 17 }, () => 90)))
+      for (const price of [100, 101, 102]) first.service.act(alert({ price }))
+      await first.service.settled()
+      first.service.close()
+      for (const expected of [1, 0]) {
+        const again = await build(createMemoryVault(), dir)
+        const hook = await receiver()
+        again.service.destinations.addDestination({ name: 'hook', url: hook.url, preset: 'json' })
+        again.setBars(bars([...Array.from({ length: 18 }, () => 90), 110, 90, 110, ...Array.from({ length: 20 }, () => 90)]))
+        // 起来的那一刻还没有 K 线，15 秒后重试。
+        again.advance(24 * MIN)
+        await flush(again.service)
+        await flush(again.service)
+        expect(hook.received).toHaveLength(expected)
+        if (expected === 1) {
+          expect(hook.received[0]?.body.code).toBe('alert.missed')
+          expect(String(hook.received[0]?.body.text)).toContain('3 条提醒一共发生过 6 次')
+          expect(again.service.ack(again.service.alertsView().alerts[0]!.id)).toBe(true)
+        }
+        expect(again.service.alertsView().log).toHaveLength(3)
+        again.service.close()
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('K 线取不到：列进「没在监控」并写明原因；价格告警不受影响', async () => {
+    const { service } = await build()
+    service.act(alert())
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 1 } as never)
+    await service.settled()
+    const view = service.alertsView()
+    const watched = view.alerts.find((item) => item.watch)!
+    expect(view.unjudged).toEqual([watched.id])
+    expect(view.faults).toEqual({ [watched.id]: { code: 'history', detail: 'no bars' } })
   })
 })

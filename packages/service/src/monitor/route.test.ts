@@ -9,7 +9,7 @@ import type { AlertsView, MonitorService } from './service.ts'
 
 // 价格告警镜像的读口（GET /monitor/alerts）：带指纹，没变回 304；只给 ui 角色。
 
-let view: AlertsView = { rev: 'aaaa', at: 1, alerts: [], log: [], escalated: [], unjudged: [] }
+let view: AlertsView = { rev: 'aaaa', at: 1, alerts: [], log: [], escalated: [], unjudged: [], faults: {} }
 const service = { alertsView: () => view, act: () => ({ ok: true }) } as unknown as MonitorService
 const servers: Server[] = []
 
@@ -30,7 +30,7 @@ async function serve(role = 'ui') {
 
 afterEach(async () => {
   for (const server of servers.splice(0)) await new Promise((resolve) => server.close(resolve))
-  view = { rev: 'aaaa', at: 1, alerts: [], log: [], escalated: [], unjudged: [] }
+  view = { rev: 'aaaa', at: 1, alerts: [], log: [], escalated: [], unjudged: [], faults: {} }
 })
 
 describe('GET /monitor/alerts', () => {
@@ -38,7 +38,7 @@ describe('GET /monitor/alerts', () => {
     const base = await serve()
     const first = await fetch(`${base}/monitor/alerts`)
     expect(first.status).toBe(200)
-    expect(await first.json()).toMatchObject({ rev: 'aaaa', alerts: [], log: [], escalated: [], unjudged: [] })
+    expect(await first.json()).toMatchObject({ rev: 'aaaa', alerts: [], log: [], escalated: [], unjudged: [], faults: {} })
     const same = await fetch(`${base}/monitor/alerts?rev=aaaa`)
     expect(same.status).toBe(304)
     expect(await same.text()).toBe('')

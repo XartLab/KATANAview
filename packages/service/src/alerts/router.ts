@@ -54,6 +54,8 @@ const TITLES: Record<string, string> = {
   'instance.unsynced': '实例仓位未同步',
   'instance.state': '实例状态变了',
   'alert.price': '价格告警',
+  'alert.missed': '错过的提醒',
+  'alert.unwatched': '提醒没在监控',
   'alert.health': '监控告警',
   'estop.done': '急停已执行',
   'channel.failed': '通知渠道发送失败',

@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { AlertWatch, AlertWatchDraft, TriggerWatch } from './watch.ts'
+
 // 价格告警的数据形状（#40、#535）。界面上的中文名（条件、频率、窗口、状态）不在包里，在应用的 src/panels/kit/alerts/alerts.ts。
 
 /**
  * 价位类：cross 穿越（哪个方向都算）、above 上穿、below 下穿（这三个是一下子的事）；greater 高于、less 低于（是一种状态）。
  * 通道类（price 是下沿、upper 是上沿）：enter 进入、exit 离开（一下子的事）；inside 在通道内、outside 在通道外（状态）。
  * 移动类（price 是幅度、window 是窗口）：up / down 在窗口内从最低涨了 / 从最高跌了这么多，upPct / downPct 按百分比（状态）。
+ * signal 出现信号（策略信号、指标标记），只有按 K 线判定的提醒有（watch.ts），price 用不上、是 0。
  */
 export type AlertCondition =
   | 'cross'
@@ -20,7 +23,8 @@ export type AlertCondition =
   | 'down'
   | 'upPct'
   | 'downPct'
-export type ConditionKind = 'level' | 'channel' | 'move'
+  | 'signal'
+export type ConditionKind = 'level' | 'channel' | 'move' | 'signal'
 /**
  * once：触发一次就停（已触发）；every：每次发生（状态类是每次由不成立变成成立）触发一次，一直生效；
  * minute：照 TradingView 的 Once per minute，发生或成立期间最多每分钟一次。
@@ -45,6 +49,8 @@ export type PriceAlert = AlertRule & {
   armedAt: number
   /** 最近一次触发的时刻。 */
   triggeredAt: number | null
+  /** 有它的按 K 线判定（指标、画线、策略信号，watch.ts）；没有的是逐笔判定的价格提醒。 */
+  watch?: AlertWatch
 }
 
 /** 触发记录的一条：哪条告警、什么时候、当时的价格。告警删了记录还留着，所以带上品种与条件。 */
@@ -54,7 +60,11 @@ export type AlertTrigger = AlertRule & {
   symbol: string
   at: number
   last: number
+  watch?: TriggerWatch
 }
+
+/** 判定那一侧报上来的一次触发。 */
+export type AlertHit = { id: string; at: number; last: number; watch?: TriggerWatch }
 
 export type AlertBook = { alerts: PriceAlert[]; log: AlertTrigger[] }
 
@@ -67,12 +77,15 @@ export type AlertDraft = {
   repeat?: AlertRepeat
   expiresAt?: number | null
   note?: string
+  watch?: AlertWatchDraft
 }
 
 export type AlertAction =
   | ({ type: 'create' } & AlertDraft)
   /** 编辑（照 TradingView：改过的告警重新生效）。 */
   | { type: 'edit'; id: string; patch: Partial<AlertDraft> }
+  /** 图上的参数、画线改了，提醒跟着换（不改状态，停着的还停着）；orphan 是图上的已经删了。 */
+  | { type: 'follow'; id: string; watch?: AlertWatchDraft; orphan: boolean }
   | { type: 'stop'; id: string }
   | { type: 'resume'; id: string }
   | { type: 'delete'; id: string }

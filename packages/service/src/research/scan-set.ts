@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ScriptRunner } from './script-runner.ts'
+import { packBars, type ScriptRunner } from './script-runner.ts'
 import type { ScanBar, ScanMember } from './market-data.ts'
-import { BAR_FIELDS } from '@katanaview/script'
 import { limitStreaks } from '@katanaview/market/cn-limit-streak'
 import { ashareDailyBasics, hasNativeEngine } from '@katanaview/data-engine'
 
@@ -79,14 +78,6 @@ const valueAt = (column: Float64Array, index: number): number | null => {
   return value === undefined || Number.isNaN(value) ? null : value
 }
 
-function pack(bars: readonly ScanBar[]) {
-  const out = new Float64Array(bars.length * BAR_FIELDS)
-  bars.forEach((bar, index) =>
-    out.set([bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume], index * BAR_FIELDS),
-  )
-  return out
-}
-
 export async function scanSet(options: ScanSetOptions): Promise<ScanSetResult> {
   const { runner, job, members, load } = options
   const rows: ScanOutRow[] = new Array(members.length)
@@ -117,7 +108,7 @@ export async function scanSet(options: ScanSetOptions): Promise<ScanSetResult> {
         rows[at] = { ...named, error: 'no_bars' }
         continue
       }
-      const run = await runner.run(job.source, pack(bars), job.slots, job.inputs)
+      const run = await runner.run(job.source, packBars(bars), job.slots, job.inputs)
       if (!run.ok) {
         scriptError = run.error
         controller.abort()
