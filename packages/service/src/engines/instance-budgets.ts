@@ -189,8 +189,10 @@ export type InstanceBudgets = {
   recognize(snapshot: EngineSnapshot): boolean
   /** 存档读不出来的原因：谁要求过什么都不知道，只能都不让跑。读得出来是 null；每一帧会再读一次。 */
   unreadable(): string | null
-  /** 同名的上一次启动还没认出实例。 */
-  awaiting(start: StartRow): boolean
+  /** 同名的上一次启动还没认出实例：unanswered 没等到回执，refused 引擎说没挂上、还在看快照里有没有它。没有是 null。 */
+  awaiting(name: string): 'unanswered' | 'refused' | null
+  /** 眼下这份记录是不是这台引擎这个账户的。false：刚连上还没报账户，别拿实例编号去查、去改、去删。 */
+  ready(): boolean
   /** 实例眼下的限额比要求的松在哪几项；没有记录（老实例）或都对得上是空数组。instance 为空：引擎还没报它。 */
   gaps(id: string, instance: EngineInstance | undefined): EngineLimitGap[]
   /** 实例要求的限额；没有记录是 null。 */
@@ -422,7 +424,12 @@ export function createInstanceBudgets({
     bind,
     bound: (start) => boundStarts.get(start),
     unreadable: () => unreadable,
-    awaiting: (start) => starts.some((row) => row.name === start.name && !refused.has(row)),
+    awaiting(name) {
+      const same = starts.filter((row) => row.name === name)
+      if (same.length === 0) return null
+      return same.some((row) => refused.has(row)) ? 'refused' : 'unanswered'
+    },
+    ready: () => scoped || scope === null,
     recognize(snapshot) {
       if (unreadable !== null) {
         const again = storage?.load()

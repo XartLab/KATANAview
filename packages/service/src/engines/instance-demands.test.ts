@@ -402,4 +402,74 @@ describe('记录跟着人改，别的时候一直管着', () => {
     push(caps('1500'))
     await until(() => sol()?.state === 'paused')
   })
+
+  it('引擎说没挂上、其实跑起来了，马上不带限额重试：头一次的要求不会被换掉', async () => {
+    const { bridge, disk, sol } = await setup()
+    await bridge.catalog()
+    fake.ack = { mode: 'fail', message: '写实例存档失败' }
+    expect(await bridge.create(START)).toMatchObject({ ok: false })
+    fake.ack = { mode: 'ok' }
+    const added = { ...defaultInstances()[0]!, id: ID, symbols: ['SOL-USDT-SWAP.OKX'], ...caps('900') }
+    const retry = bridge.create(REQUEST)
+    fake.push(bridgeFrame({ interventions: undefined, instances: [...defaultInstances(), added] }))
+    expect(await retry).toMatchObject({ ok: false })
+    await until(() => sol()?.state === 'paused')
+    expect(demand(disk)).toMatchObject({ maxNotional: '500', drawdownStop: '100' })
+  })
+
+  it('重连后还没报账户：不删、不恢复、不改记录', async () => {
+    const { bridge, disk, latest, sol } = await started()
+    await bridge.instance('stop', ID)
+    await until(() => sol()?.state === 'stopped')
+    fake.push(
+      bridgeFrame({
+        interventions: undefined,
+        account: { account_id: null, balances: [] },
+        instances: fake.instances,
+      }),
+    )
+    fake.drop()
+    await until(() => latest().link === 'connecting')
+    await until(() => latest().link === 'connected' && latest().snapshot !== null)
+    const refused = { ok: false, message: expect.stringContaining('account') }
+    expect(await bridge.instance('remove', ID)).toEqual(refused)
+    expect(await bridge.instance('resume', ID)).toEqual(refused)
+    expect(await bridge.setBudget(ID, { drawdownStop: '50' })).toEqual(refused)
+    expect(demand(disk)).toEqual({ maxNotional: '500', maxPositionNotional: '2000', drawdownStop: '100' })
+  })
+
+  it('改限额超时：晚到的回执算在它自己头上，这之前不许再改', async () => {
+    const { bridge, disk } = await started()
+    fake.ack = { mode: 'silent' }
+    const change = (maxNotional: string, confirmed: boolean) =>
+      bridge.setLimits(ID, { values: { maxNotional }, confirmed })
+    expect(await change('400', false)).toMatchObject({ ok: false })
+    expect(await change('900', true)).toMatchObject({ message: expect.stringContaining('still waiting') })
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.limits', id: ID, ok: true })
+    await until(() => demand(disk)?.maxNotional === '400')
+    push(caps('400'))
+    fake.ack = { mode: 'ok' }
+    expect(await change('300', false)).toEqual({ ok: true })
+    expect(demand(disk)?.maxNotional).toBe('300')
+  })
+
+  it('撤销了的放宽不再算数：引擎报出那个数也要停', async () => {
+    const { bridge, disk, latest, sol } = await started()
+    fake.ack = { mode: 'silent' }
+    const asked = bridge.setLimits(ID, { values: { maxNotional: '900' }, confirmed: true })
+    await until(() => types().at(-1) === 'instance.limits')
+    fake.drop()
+    await asked
+    await until(() => latest().link === 'connected' && latest().snapshot !== null)
+    const cancelled = bridge.cancelLimits(ID)
+    await until(() => types().at(-1) === 'instance.limits.cancel')
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.limits.cancel', id: ID, ok: true })
+    expect(await cancelled).toEqual({ ok: true })
+    expect(parseBudgetData(disk.text!)?.demands?.[0]?.proposed).toEqual({})
+    fake.ack = { mode: 'ok' }
+    push(caps('900'))
+    const again = await connect(disk)
+    await until(() => again.sol()?.state === 'paused')
+    expect(sol()).toBeDefined()
+  })
 })
