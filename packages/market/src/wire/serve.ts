@@ -623,35 +623,49 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         }
         inFlight += 1
         const run =
-          engine === 'engine.stop'
-            ? host.stop(stopReason((input as EngineOpInput<'engine.stop'>).reason))
-            : engine === 'engine.instance.confirmBudget'
-              ? host.confirmBudget((input as EngineOpInput<'engine.instance.confirmBudget'>).id)
-              : engine === 'engine.instance.setBudget'
-                ? host.setBudget(
-                    (input as EngineOpInput<'engine.instance.setBudget'>).id,
-                    (input as EngineOpInput<'engine.instance.setBudget'>).budget,
-                  )
-                : engine === 'engine.catalog'
-                  ? host.catalog()
-                  : engine === 'engine.instance.create'
-                    ? host.create(input as EngineOpInput<'engine.instance.create'>)
-                    : engine === 'engine.instance.setParams'
-                      ? host.setParams(
-                          (input as EngineOpInput<'engine.instance.setParams'>).id,
-                          (input as EngineOpInput<'engine.instance.setParams'>).params,
+          engine === 'engine.limits.set'
+            ? host.setLimits(
+                (input as EngineOpInput<'engine.limits.set'>).values,
+                (input as EngineOpInput<'engine.limits.set'>).confirmed,
+                (input as EngineOpInput<'engine.limits.set'>).expected,
+                (input as EngineOpInput<'engine.limits.set'>).reason,
+              )
+            : engine === 'engine.limits.confirm'
+              ? host.confirmLimits(
+                  (input as EngineOpInput<'engine.limits.confirm'>).fields,
+                  (input as EngineOpInput<'engine.limits.confirm'>).expected,
+                )
+              : engine === 'engine.limits.cancel'
+                ? host.cancelLimits((input as EngineOpInput<'engine.limits.cancel'>).fields)
+                : engine === 'engine.stop'
+                  ? host.stop(stopReason((input as EngineOpInput<'engine.stop'>).reason))
+                  : engine === 'engine.instance.confirmBudget'
+                    ? host.confirmBudget((input as EngineOpInput<'engine.instance.confirmBudget'>).id)
+                    : engine === 'engine.instance.setBudget'
+                      ? host.setBudget(
+                          (input as EngineOpInput<'engine.instance.setBudget'>).id,
+                          (input as EngineOpInput<'engine.instance.setBudget'>).budget,
                         )
-                      : engine === 'engine.instance.adoptPosition' || engine === 'engine.instance.leavePosition'
-                        ? host.claim(
-                            ENGINE_CLAIM_OPS[engine],
-                            (input as EngineOpInput<typeof engine>).id,
-                            (input as EngineOpInput<typeof engine>).positions,
-                          )
-                        : host.instance(
-                            ENGINE_INSTANCE_OPS[engine],
-                            (input as EngineOpInput<'engine.instance.pause'>).id,
-                            stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
-                          )
+                      : engine === 'engine.catalog'
+                        ? host.catalog()
+                        : engine === 'engine.instance.create'
+                          ? host.create(input as EngineOpInput<'engine.instance.create'>)
+                          : engine === 'engine.instance.setParams'
+                            ? host.setParams(
+                                (input as EngineOpInput<'engine.instance.setParams'>).id,
+                                (input as EngineOpInput<'engine.instance.setParams'>).params,
+                              )
+                            : engine === 'engine.instance.adoptPosition' || engine === 'engine.instance.leavePosition'
+                              ? host.claim(
+                                  ENGINE_CLAIM_OPS[engine],
+                                  (input as EngineOpInput<typeof engine>).id,
+                                  (input as EngineOpInput<typeof engine>).positions,
+                                )
+                              : host.instance(
+                                  ENGINE_INSTANCE_OPS[engine],
+                                  (input as EngineOpInput<'engine.instance.pause'>).id,
+                                  stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
+                                )
         run.then(
           (result) => {
             inFlight -= 1

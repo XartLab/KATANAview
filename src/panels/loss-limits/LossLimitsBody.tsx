@@ -3,6 +3,7 @@ import '../../styles/loss-limits.css'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
+import { EngineLimits } from './EngineLimits'
 import { useSelector } from '@tanstack/react-store'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
@@ -91,6 +92,7 @@ function LossLimitsContent({ accountId }: { accountId?: string }) {
         {message ?? ''}
       </p>
       <div className="kc-ll-list">
+        {!scoped && <EngineLimits now={now} />}
         {accounts.length === 0 ? (
           scoped ? (
             <p className="kc-lt-hint">{t`所选账户暂不可用，请切换账户`}</p>

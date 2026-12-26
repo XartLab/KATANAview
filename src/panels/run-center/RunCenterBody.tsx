@@ -396,7 +396,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           // 单测里只渲染面板本身时 ctx 是空的
           symbol={ctx.instance?.symbol ?? null}
           taken={attachTo.instances.map((item) => item.id)}
-          live={attachTo.engine.exec === 'okx-live' || attachTo.engine.exec === 'gateway'}
+          live={isLiveExec(attachTo.engine.exec)}
         />
       )}
       <ConsoleDialog

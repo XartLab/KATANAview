@@ -4,6 +4,7 @@ import { createReplayRegistry } from './clock.ts'
 import {
   engineFresh,
   engineSnapshotSchema,
+  isRealMoneyExec,
   plainDecimal,
   ENGINE_STALE_MS,
   ENGINE_STOP_REASON_MAX,
@@ -58,9 +59,22 @@ function setup(role: Role, engine?: EngineHost) {
 
 const noInstance: Pick<
   EngineHost,
-  'instance' | 'claim' | 'setParams' | 'setBudget' | 'confirmBudget' | 'tradeLocked' | 'catalog' | 'create'
+  | 'instance'
+  | 'claim'
+  | 'setParams'
+  | 'setBudget'
+  | 'confirmBudget'
+  | 'setLimits'
+  | 'confirmLimits'
+  | 'cancelLimits'
+  | 'tradeLocked'
+  | 'catalog'
+  | 'create'
 > = {
   setBudget: async () => ({ ok: true, effect: 'applied' }),
+  setLimits: async () => ({ ok: true as const }),
+  confirmLimits: async () => ({ ok: true as const }),
+  cancelLimits: async () => ({ ok: true as const }),
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   create: async () => ({ ok: false as const, message: 'no create' }),
@@ -172,6 +186,29 @@ describe('桥的帧', () => {
     expect(engineSnapshotSchema.safeParse({ ...frame, strategies: [{ ...idle, side: 'sideways' }] }).success).toBe(
       false,
     )
+  })
+
+  it('限额带上了但没带 real_money：按实盘；没带 limits_editable：不能改；认不得的执行端按真钱', () => {
+    const frame = {
+      v: 2,
+      type: 'snapshot',
+      engine: { node: 'n', exec: 'okx-demo', venue: 'OKX', state: 'running', ts: START, limits: { max_notional: '1' } },
+      account: { account_id: null, balances: [] },
+      strategies: [],
+      orders: [],
+      fills: [],
+      positions: [],
+      instances: [],
+    }
+    expect(engineSnapshotSchema.parse(frame).engine).toMatchObject({ realMoney: true, limitsEditable: false })
+    expect(['sandbox', 'replay', 'okx-demo', 'okx-live', 'gateway', 'new'].map(isRealMoneyExec)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+    ])
   })
 
   it('常驻节点停着时带停止原因；老引擎不带这个字段时当作没停', () => {
@@ -457,6 +494,9 @@ describe('实例的 op', () => {
       claim: async () => ({ ok: true }),
       setParams: async () => ({ ok: true }),
       setBudget: async () => ({ ok: true, effect: 'applied' }),
+      setLimits: async () => ({ ok: true as const }),
+      confirmLimits: async () => ({ ok: true as const }),
+      cancelLimits: async () => ({ ok: true as const }),
       confirmBudget: async () => ({ ok: true, effect: 'applied' }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
       create: async () => ({ ok: false as const, message: 'no create' }),

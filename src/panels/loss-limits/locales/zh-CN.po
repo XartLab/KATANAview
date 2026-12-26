@@ -40,9 +40,21 @@ msgstr "{count, plural, other {# 条限额}} · 越限 {breached} · 接近 {nea
 msgid "{count, plural, other {# 笔}}"
 msgstr "{count, plural, other {# 笔}}"
 
+#: src/panels/loss-limits/engine-limits-model.ts
+msgid "{hours} 小时 {rest} 分钟"
+msgstr "{hours} 小时 {rest} 分钟"
+
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "{infoName}额度"
 msgstr "{infoName}额度"
+
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "{name}：{from} → {to}"
+msgstr "{name}：{from} → {to}"
+
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "{name}：要填大于 0 的数"
+msgstr "{name}：要填大于 0 的数"
 
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "{rowName}使用度"
@@ -55,6 +67,14 @@ msgstr "上限"
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "下一步：确认…"
 msgstr "下一步：确认…"
+
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "不查"
+msgstr "不查"
+
+#: src/panels/loss-limits/engine-limits-model.ts
+msgid "买卖价差上限（基点）"
+msgstr "买卖价差上限（基点）"
 
 #: src/panels/loss-limits/LimitDialog.tsx
 msgctxt "tooltip"
@@ -92,6 +112,10 @@ msgstr "估算"
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "使用度"
 msgstr "使用度"
+
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "保存引擎限额"
+msgstr "保存引擎限额"
 
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "关闭"
@@ -132,6 +156,11 @@ msgstr "剩 {0}"
 msgid "动作"
 msgstr "动作"
 
+#: src/panels/loss-limits/engine-limits-model.ts
+msgid "单笔名义上限（计价币）"
+msgstr "单笔名义上限（计价币）"
+
+#: src/panels/loss-limits/EngineLimits.tsx
 #: src/panels/loss-limits/LimitDialog.tsx
 #: src/panels/loss-limits/ResetDialog.tsx
 msgid "取消"
@@ -150,6 +179,14 @@ msgstr "只提示，不拦下单"
 msgid "和现在的限额一样，没有改动。"
 msgstr "和现在的限额一样，没有改动。"
 
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "引擎这次启动没有用配置文件，限额改不了。"
+msgstr "引擎这次启动没有用配置文件，限额改不了。"
+
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "引擎限额"
+msgstr "引擎限额"
+
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "当前"
 msgstr "当前"
@@ -157,6 +194,18 @@ msgstr "当前"
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "当时（估算）"
 msgstr "当时（估算）"
+
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "待放宽到 {wanted}：可以确认了，{left}后作废"
+msgstr "待放宽到 {wanted}：可以确认了，{left}后作废"
+
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "待放宽到 {wanted}：还要等 {left}，之后再确认一次"
+msgstr "待放宽到 {wanted}：还要等 {left}，之后再确认一次"
+
+#: src/panels/loss-limits/engine-limits-model.ts
+msgid "成交计数窗口（秒）"
+msgstr "成交计数窗口（秒）"
 
 #: src/panels/loss-limits/LossLimitsBody.tsx
 msgid "所选账户暂不可用，请切换账户"
@@ -166,6 +215,10 @@ msgstr "所选账户暂不可用，请切换账户"
 msgctxt "tooltip"
 msgid "拒新单、改单、接受待确认订单；平仓与撤单照常放行"
 msgstr "拒新单、改单、接受待确认订单；平仓与撤单照常放行"
+
+#: src/panels/loss-limits/engine-limits-model.ts
+msgid "持仓名义上限（计价币）"
+msgstr "持仓名义上限（计价币）"
 
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "按现在的数（当前 {currentValue}，估算），这条限额一生效就已经越限："
@@ -183,6 +236,10 @@ msgstr "操作"
 msgid "收紧，确认后立即生效。"
 msgstr "收紧，确认后立即生效。"
 
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "收紧日亏线可能立刻平掉策略的仓并锁到当天结束。"
+msgstr "收紧日亏线可能立刻平掉策略的仓并锁到当天结束。"
+
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "改"
 msgstr "改"
@@ -194,6 +251,10 @@ msgstr "改{rowName}"
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "改限额 · {accountName}"
 msgstr "改限额 · {accountName}"
+
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "放宽不会马上生效：24 小时后要在 7 天内回到这里再确认一次。"
+msgstr "放宽不会马上生效：24 小时后要在 7 天内回到这里再确认一次。"
 
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "放宽待生效"
@@ -216,6 +277,10 @@ msgstr "无需解除"
 msgid "日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。当前值用最新价算，标「估算」"
 msgstr "日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。当前值用最新价算，标「估算」"
 
+#: src/panels/loss-limits/engine-limits-model.ts
+msgid "日亏线（计价币）"
+msgstr "日亏线（计价币）"
+
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "时间"
 msgstr "时间"
@@ -236,6 +301,10 @@ msgstr "添加限额…"
 msgid "状态"
 msgstr "状态"
 
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "确认"
+msgstr "确认"
+
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "确认删除"
 msgstr "确认删除"
@@ -243,6 +312,14 @@ msgstr "确认删除"
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "确认后，这条限额待生效的放宽会被取消。"
 msgstr "确认后，这条限额待生效的放宽会被取消。"
+
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "确认改引擎限额"
+msgstr "确认改引擎限额"
+
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "确认放宽"
+msgstr "确认放宽"
 
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "确认放宽生效"
@@ -252,6 +329,10 @@ msgstr "确认放宽生效"
 msgid "确认设置"
 msgstr "确认设置"
 
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "确认这次对引擎限额的改动"
+msgstr "确认这次对引擎限额的改动"
+
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "确认这次改动"
 msgstr "确认这次改动"
@@ -259,6 +340,10 @@ msgstr "确认这次改动"
 #: src/panels/loss-limits/ResetDialog.tsx
 msgid "确认重置"
 msgstr "确认重置"
+
+#: src/panels/loss-limits/engine-limits-model.ts
+msgid "窗口内成交张数上限"
+msgstr "窗口内成交张数上限"
 
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "笔"
@@ -268,9 +353,17 @@ msgstr "笔"
 msgid "笔数"
 msgstr "笔数"
 
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "策略引擎自己执行，只管引擎这个账户。空着是不查。日亏按 UTC 0 点换日，下面的账户限额按本机 0 点。"
+msgstr "策略引擎自己执行，只管引擎这个账户。空着是不查。日亏按 UTC 0 点换日，下面的账户限额按本机 0 点。"
+
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "给{accountName}添加限额"
 msgstr "给{accountName}添加限额"
+
+#: src/panels/loss-limits/engine-limits-model.ts
+msgid "行情最长多旧（秒）"
+msgstr "行情最长多旧（秒）"
 
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "解除"
@@ -334,6 +427,10 @@ msgstr "这个账户的单不是在这里下的：限额只显示使用度，拦
 msgid "这个账户还没有限额。"
 msgstr "这个账户还没有限额。"
 
+#: src/panels/loss-limits/EngineLimits.tsx
+msgid "这是放宽，模拟盘确认后立即生效。"
+msgstr "这是放宽，模拟盘确认后立即生效。"
+
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "这是放宽：不会马上生效。<0>旧限额继续管用</0>，冷却 24 小时后， 回到这里再确认一次才换；7 天内不确认就作废。收紧和新增不用冷却。"
 msgstr "这是放宽：不会马上生效。<0>旧限额继续管用</0>，冷却 24 小时后， 回到这里再确认一次才换；7 天内不确认就作废。收紧和新增不用冷却。"
@@ -342,6 +439,10 @@ msgstr "这是放宽：不会马上生效。<0>旧限额继续管用</0>，冷�
 #: src/panels/loss-limits/ResetDialog.tsx
 msgid "重置风控设置"
 msgstr "重置风控设置"
+
+#: src/panels/loss-limits/engine-limits-model.ts
+msgid "限价偏离上限（比例，0.02 是 2%）"
+msgstr "限价偏离上限（比例，0.02 是 2%）"
 
 #: src/panels/loss-limits/AccountSection.tsx
 #: src/panels/loss-limits/HistoryDialog.tsx

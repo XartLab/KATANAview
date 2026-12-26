@@ -14,6 +14,9 @@ import {
   type EngineClaimCommand,
   type EngineClaimPosition,
   type EngineInstanceCommand,
+  type EngineLimitField,
+  type EngineLimitsResult,
+  type EngineLimitValues,
   type EngineSetParamsResult,
   type EngineStopResult,
   type EngineView,
@@ -65,6 +68,10 @@ export type EngineStore = {
   setBudget(id: string, budget: InstanceBudget): Promise<EngineBudgetResult>
   /** 确认冷却到了的放宽（0021 的第二次确认）；服务查冷却与作废。 */
   confirmBudget(id: string): Promise<EngineBudgetResult>
+  /** 改引擎的节点限额（放宽要 confirmed）和取消待生效的放宽。 */
+  setLimits(values: EngineLimitValues, expected?: EngineLimitValues): Promise<EngineLimitsResult>
+  confirmLimits(fields: EngineLimitField[], expected: EngineLimitValues): Promise<EngineLimitsResult>
+  cancelLimits(fields: EngineLimitField[]): Promise<EngineLimitsResult>
   /** 挂策略的表单数据：引擎能挂哪些策略、参数 schema、账户与品种。 */
   catalog(): Promise<EngineCatalogResult>
   /** 挂策略：服务先查（不过回 invalid 与按字段的原因），过了转给引擎；引擎在运行中的节点上登记启动（不重建、别的实例的挂单不动），新实例几秒内出现在帧里。 */
@@ -72,6 +79,13 @@ export type EngineStore = {
 }
 
 const INITIAL: EngineState = { view: null, stop: { status: 'idle' } }
+
+const asLimitsResult = (body: unknown): EngineLimitsResult => {
+  const value = body as { ok?: unknown; message?: unknown } | null
+  if (value && value.ok === true)
+    return typeof value.message === 'string' ? { ok: true, message: value.message } : { ok: true }
+  return asStopResult(body) as EngineLimitsResult
+}
 
 const asStopResult = (body: unknown): EngineStopResult => {
   const value = body as { ok?: unknown; message?: unknown } | null
@@ -223,6 +237,32 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       try {
         const [body] = await request(link, INSTANCE_OP[command], trimmed ? { id, reason: trimmed } : { id })
         return asStopResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async setLimits(values, expected) {
+      try {
+        // 带 expected 就是用户在确认框点过的放宽
+        const input = { values, confirmed: expected !== undefined, ...(expected ? { expected } : {}), reason: '' }
+        const [body] = await request(link, 'engine.limits.set', input)
+        return asLimitsResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async confirmLimits(fields, expected) {
+      try {
+        const [body] = await request(link, 'engine.limits.confirm', { fields, expected })
+        return asLimitsResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async cancelLimits(fields) {
+      try {
+        const [body] = await request(link, 'engine.limits.cancel', { fields })
+        return asLimitsResult(body)
       } catch (error) {
         return failure(error)
       }
