@@ -11,6 +11,7 @@ import {
   decodeTradeIds,
   encodeTradeFrame,
   recordCount,
+  sameAsWritten,
   type TradeColumnsRaw,
   type TradeRow,
 } from './trade-frames.ts'
@@ -122,15 +123,18 @@ export function createTradesStore(options: {
     return found < 0 ? -1 : from + found
   }
 
-  /** at 处的那一帧；索引、长度、成交号有一样读不懂就是 null。 */
+  /** at 处的那一帧；索引、长度、成交号有一样不是写下时的样子就是 null。 */
   async function frameAt(handle: FileHandle, size: number, at: number): Promise<Frame | null> {
     try {
-      const index = decodeIndex(await readAt(handle, INDEX_FRAME_LEN, at))
+      const raw = await readAt(handle, INDEX_FRAME_LEN, at)
+      const index = decodeIndex(raw)
       if (!index) return null
       const dataOffset = at + INDEX_FRAME_LEN
       const end = dataOffset + index.dataLen + index.extLen
       if (end > size) return null
-      const ids = decodeTradeIds(await readAt(handle, TRADE_EXT_HEAD, dataOffset + index.dataLen))
+      const head = await readAt(handle, TRADE_EXT_HEAD, dataOffset + index.dataLen)
+      const ids = decodeTradeIds(head)
+      if (!sameAsWritten(raw, head)) return null
       return {
         ...ids,
         from: Number(index.first / 1_000_000n),
@@ -159,19 +163,13 @@ export function createTradesStore(options: {
     if (at < 0) at = await nextIndex(handle, size, 4)
     while (at >= 0 && at < size) {
       const frame = await frameAt(handle, size, at)
-      if (
-        frame &&
-        (frame.end === size || (await readAt(handle, INDEX_PATTERN.length, frame.end)).equals(INDEX_PATTERN))
-      ) {
+      if (frame) {
         frames.push(frame)
         at = frame.end
-        continue
+      } else {
+        broken = true
+        at = await nextIndex(handle, size, at + 1)
       }
-      broken = true
-      const next = await nextIndex(handle, size, at + INDEX_FRAME_LEN)
-      // 这一帧自己说的末尾之前就有下一帧：它的长度是坏的。不然它是好的，坏的是接在后面的那一截。
-      if (frame && (next < 0 || next > frame.end)) frames.push(frame)
-      at = next
     }
     return { frames, broken }
   }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { zstdDecompressSync } from 'node:zlib'
+import { crc32, zstdDecompressSync } from 'node:zlib'
 import { FLAGS } from '@katanaview/market/wire/standard/records'
 import {
   EXT_SKIP_MAGIC,
@@ -12,7 +12,8 @@ import {
 
 // 逐笔在仓库里的帧（决策记录 0045 的「逐笔」一节，#1786）：外壳与 K 线一样（索引帧 + 数据帧 + 扩展帧），数据帧是标准的 DBN TradeMsg
 // （48 字节，databento/dbn rust/dbn/src/record.rs，schema trades = 4，rtype 0），官方工具读得了。
-// 成交号放在扩展帧里：帧头 8 字节之后先是不压缩的 firstId、lastId（扫索引时直接读，不解压），再是一个 zstd 帧，每行一个 u32「这一行盖住几个成交号」。
+// 成交号放在扩展帧里：帧头 8 字节之后先是不压缩的 firstId、lastId（扫索引时直接读，不解压）、一个 u32 校验（盖住整个索引帧和这两个号：数据帧与下面的 zstd 帧自带校验，
+// 索引帧没有，时间、小数位数坏一位照样读得通，量就错了），再是一个 zstd 帧，每行一个 u32「这一行盖住几个成交号」。
 // 一帧里的成交号必须首尾相接：第一行盖住 firstId 起的几个，最后一行盖到 lastId。所以两帧之间差不差号一眼看得出，缺口按号认，不按时间猜。
 //
 // 为什么一行会盖住几个号：OKX 的实时 trades 频道把同一张吃单在同一价位的几笔合成一条（tradeId 是最后一笔的号，count 是几笔），REST 给的是一笔一条。
@@ -24,8 +25,9 @@ const TRADE_RECORD_LEN = 48
 const WORDS = TRADE_RECORD_LEN / 4
 const U32 = 0x1_0000_0000
 const MAX_SIZE = 0xffff_ffff
-/** 扩展帧开头不压缩的那一段：可跳过帧头 8 字节 + firstId、lastId 各 8 字节。 */
-export const TRADE_EXT_HEAD = 24
+/** 扩展帧开头不压缩的那一段：可跳过帧头 8 字节 + firstId、lastId 各 8 字节 + 校验 4 字节。 */
+export const TRADE_EXT_HEAD = 28
+const CRC_AT = 24
 
 /** 一行成交。price 是 1e-9 定点的整数（双精度装得下：到 900 万为止都精确）；size 是按 decimals 位小数缩放的整数；count 是这一行盖住几个成交号。 */
 export type TradeRow = { id: number; count: number; time: number; price: number; size: number; side: 'buy' | 'sell' }
@@ -114,6 +116,7 @@ export function encodeTradeFrame(input: TradeFrameInput): Buffer {
     qtyDecimals: input.decimals,
     extLen: ext.length,
   })
+  ext.writeUInt32LE(crc32(ext.subarray(0, CRC_AT), crc32(index)), CRC_AT)
   return Buffer.concat([index, data, ext])
 }
 
@@ -123,6 +126,10 @@ export function decodeTradeIds(head: Buffer): { firstId: number; lastId: number 
     throw new WarehouseFormatError('trade frame has no id range')
   return { firstId: Number(head.readBigUInt64LE(8)), lastId: Number(head.readBigUInt64LE(16)) }
 }
+
+/** 索引帧与扩展帧开头的成交号跟写下时是不是一样。 */
+export const sameAsWritten = (index: Buffer, head: Buffer) =>
+  head.readUInt32LE(CRC_AT) === crc32(head.subarray(0, CRC_AT), crc32(index))
 
 /** 解一帧（数据帧接着扩展帧的字节）。校验、长度、行数、成交号对不上都抛错，调用方当坏帧处理。 */
 export function decodeTradeFrame(bytes: Buffer, index: Pick<FrameIndex, 'rows' | 'dataLen' | 'qtyDecimals'>) {

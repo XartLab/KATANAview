@@ -313,10 +313,15 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
    */
   const gapIn = (runs: readonly TradeRun[], i: number, day: number) =>
     runs[i].from >= day * DAY && runs[i].from < (day + 2) * DAY && (i === 0 || runs[i - 1].to < (day + 1) * DAY)
+  /** 还留着的最早是哪一天：天数以内，也不早于因为装不下删到的那天。 */
+  const oldestKept = () => {
+    const { days, evicted } = settings.get()
+    return Math.max(Math.floor(now() / DAY) - days, (evicted ?? -1) + 1)
+  }
   /** 第 i 段往回要补到哪一刻：一般是 target；它前面缺的那一段碰到丢过坏帧的一天，就补到那一天的头，不管多早。 */
   const goalOf = (tape: Tape, runs: readonly TradeRun[], i: number) => {
-    const { damaged, days, evicted } = settings.get()
-    const oldest = Math.max(Math.floor(now() / DAY) - days, (evicted ?? -1) + 1)
+    const { damaged } = settings.get()
+    const oldest = oldestKept()
     let goal = target()
     for (const { instrument, day } of damaged) {
       if (instrument === tape.instrument && day >= oldest && gapIn(runs, i, day)) goal = Math.min(goal, day * DAY)
@@ -559,7 +564,8 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
   }
 
   async function keep({ tape, before, floor, edge, limit: wantedFrom }: Job, got: TradePage[]) {
-    const limit = Math.max(wantedFrom, askedBefore())
+    // 取的这一会儿设置可能改过：刚删掉的不写回去，正在问的先不写。
+    const limit = Math.max(wantedFrom, askedBefore(), oldestKept() * DAY)
     const first = got[0].rows
     const settled = now() - SETTLE_MS
     // 第一页就空、或整页都在接缝那边：这几号交易所没有。缺口到 edge 为止，刚发生的可能只是还没落库，过一会儿再问；

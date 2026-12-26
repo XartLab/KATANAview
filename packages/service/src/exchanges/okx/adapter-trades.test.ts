@@ -38,6 +38,9 @@ async function setup(count: number, options: { archive?: boolean } = {}) {
     now: NOW,
     /** 给了就当最近一页（最新的在前）。 */
     recent: null as OkxTrade[] | null,
+    /** 最近一页什么时候答、问过几次；答的是问的那一刻的。 */
+    latest: Promise.resolve(),
+    asked: 0,
   }
   const newest = (before: number, limit: number) => {
     const out: OkxTrade[] = []
@@ -62,7 +65,12 @@ async function setup(count: number, options: { archive?: boolean } = {}) {
   }
   const rest = {
     instruments: async (type: string) => (type === 'SWAP' ? [swap] : []),
-    trades: async ({ limit }: { limit: number }) => state.recent ?? newest(Infinity, limit),
+    trades: async ({ limit }: { limit: number }) => {
+      state.asked += 1
+      const page = state.recent ?? newest(Infinity, limit)
+      await state.latest
+      return page
+    },
     historyTrades: async ({ by, after, limit }: { by: string; after: string; limit: number }) => {
       await state.gate
       state.pages += 1
@@ -202,6 +210,32 @@ describe('补来的先到、合并成交后到', () => {
     // 99、102、103、104、105 各一张。
     expect(totals()).toEqual([5, 5])
     expect(got[0].at(-1)).toMatchObject({ id: '105', amount: 0.01 })
+  })
+})
+
+describe('补的时候又断一次', () => {
+  it('第一次还没取回来就又断线重连：后来断的那段也取，一笔不漏', async () => {
+    const { emit, link, one, state, totals, got } = await rig()
+    emit([one(102)])
+    const list = (...ids: number[]) => ids.map((id) => one(id))
+    let open = () => {}
+    link('down')
+    state.recent = list(103, 102, 101, 100, 99)
+    state.latest = new Promise((resolve) => (open = resolve))
+    link('up')
+    await vi.waitFor(() => expect(state.asked).toBe(2))
+    emit([one(104)])
+    link('down')
+    link('up')
+    state.recent = list(105, 104, 103, 102, 101, 100, 99)
+    open()
+    emit([one(106)])
+    await vi.waitFor(() => expect(got.map((trades) => trades.at(-1)!.id)).toEqual(['106', '106']))
+    expect(got.map(ids)).toEqual([
+      [99, 102, 103, 104, 105, 106],
+      [99, 102, 103, 104, 105, 106],
+    ])
+    expect(totals()).toEqual([6, 6])
   })
 })
 

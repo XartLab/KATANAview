@@ -788,7 +788,10 @@ describe('逐笔存档：文件坏了', () => {
   })
 
   /** 7 天前的一天，三帧（每帧 50 笔）；默认只往回补最近 3 天。 */
-  async function threeFrames(options: { drop: 'index' | 'data' | 'ids' | 'length'; frame?: number }) {
+  async function threeFrames(options: {
+    drop: 'index' | 'data' | 'ids' | 'length' | 'decimals' | 'time'
+    frame?: number
+  }) {
     const dir = await tempDir()
     const exchange = fakeExchange({ first: 1, last: 0, at: every2s(NOON - 7 * DAY) })
     const first = await start(dir, exchange, { settings: { days: 30, backfill: 'recent' } })
@@ -809,15 +812,17 @@ describe('逐笔存档：文件坏了', () => {
     const at = {
       index: second,
       length: second + 32,
+      decimals: second + 93,
+      time: second + 19,
       data: second + INDEX_FRAME_LEN + 6,
       ids: second + INDEX_FRAME_LEN + bytes.readUInt32LE(second + 32),
     }[options.drop]
-    bytes[at] ^= 0x1f
+    bytes[at] ^= options.drop === 'time' ? 0x80 : options.drop === 'decimals' ? 1 : 0x1f
     await writeFile(file, bytes)
     return { dir, exchange, file }
   }
 
-  it.each(['ids', 'index', 'length', 'data'] as const)(
+  it.each(['ids', 'index', 'length', 'data', 'decimals', 'time'] as const)(
     '中间一帧坏了（%s）：只丢那一帧，后面完好的留着；缺的那段标成要补，早于往回补的那几天也补回来',
     async (drop) => {
       const { dir, exchange } = await threeFrames({ drop })
@@ -981,6 +986,32 @@ describe('逐笔存档：设置', () => {
     expect(again).toMatchObject({ days: 30, confirm: { bytes: files[0].bytes } })
     expect(files).toEqual([expect.objectContaining({ bytes: expect.any(Number) })])
     expect(files[0].bytes).toBeGreaterThan(bytes)
+  })
+
+  it('确认删掉以后，删之前就在路上的那几页到了：不写回去', async () => {
+    const at = (id: number) => NOON - 8 * DAY + id * SECOND
+    const exchange = fakeExchange({ first: 1, last: 0, at })
+    const { archive, warehouse } = await start(await tempDir(), exchange, {
+      settings: { days: 30, backfill: 'recent' },
+    })
+    exchange.push(exchange.rowOf(101))
+    await archive.set({ enabled: false })
+    await archive.set({ enabled: true })
+    await vi.waitFor(() => expect(exchange.subscribed()).toBe(true))
+    const page = exchange.port.page
+    let open = () => {}
+    const gate = new Promise<void>((resolve) => (open = resolve))
+    exchange.port.page = async (...args) => (await gate, page(...args))
+    exchange.state.last = 100
+    await archive.set({ backfill: 'all' })
+    const asked = await archive.set({ days: 7 })
+    await archive.set({ days: 7, confirm: asked.available ? asked.confirm!.token : '' })
+    expect(await warehouse.trades.days()).toEqual([])
+    open()
+    await vi.waitFor(() => expect(exchange.state.pages.length).toBeGreaterThan(0))
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(await warehouse.trades.days()).toEqual([])
+    expect(await idsOf(archive)).toEqual([])
   })
 
   it('总开关：关了不录、不答，存过的留着；开了接着录', async () => {

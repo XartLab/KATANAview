@@ -550,6 +550,8 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
             let tail: Piece[] = []
             /** 补的时候攒着的实时成交。 */
             let held: Piece[] | null = null
+            /** 补的时候又断过、又连上了：手里这一次可能没取到后来断的那段，再取一次。 */
+            let again = false
             /** 没发过的那部分：补来的只到一条合并成交盖住的前几笔、那一条后到的，减掉已经发了的几笔。 */
             const unsent = ({ trade, first }: Piece): Piece[] => {
               if (Number(trade.id) <= edgeId) return []
@@ -580,26 +582,33 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
               // 断线那一段：在存档的品种由存档补一次、各个订阅共用，这里照发实时；界面按覆盖情况等它补上再重画（trade-series.ts）。
               // 没在存的现取一小段，期间到的实时成交先攒着：先发出去的话，补回来的都比它早，会被当成旧的丢掉。
               trackLink(onStatus, () => {
-                if (edge === 0 || held) return
+                if (edge === 0) return
+                if (held) {
+                  again = true
+                  return
+                }
                 held = []
-                const recorded = options.trades?.coverage(symbol, edge, now()) ?? Promise.resolve(null)
-                void recorded
-                  .then((found) => (found ? [] : fetchTrades(meta, { start: edge, limit: BACKFILL_TRADES })))
-                  .catch((error: unknown) => {
-                    log('补逐笔失败', error)
-                    return []
-                  })
-                  .then((trades) => {
-                    const waiting = held ?? []
-                    held = null
-                    if (stopped) return
-                    // 两边都有的用攒着的那一条：历史可能只取到它盖住的前几笔。
-                    const missed = trades.filter(
-                      ({ id }) =>
-                        !waiting.some(({ trade, first }) => Number(id) >= first && Number(id) <= Number(trade.id)),
-                    )
-                    emit([...missed.map((trade) => ({ trade, first: Number(trade.id) })), ...waiting])
-                  })
+                void (async () => {
+                  let trades: Trade[] = []
+                  do {
+                    again = false
+                    try {
+                      if (await options.trades?.coverage(symbol, edge, now())) trades = []
+                      else trades = await fetchTrades(meta, { start: edge, limit: BACKFILL_TRADES })
+                    } catch (error) {
+                      log('补逐笔失败', error)
+                    }
+                  } while (again && !stopped)
+                  const waiting = held ?? []
+                  held = null
+                  if (stopped) return
+                  // 两边都有的用攒着的那一条：历史可能只取到它盖住的前几笔。
+                  const missed = trades.filter(
+                    ({ id }) =>
+                      !waiting.some(({ trade, first }) => Number(id) >= first && Number(id) <= Number(trade.id)),
+                  )
+                  emit([...missed.map((trade) => ({ trade, first: Number(trade.id) })), ...waiting])
+                })()
               }),
             )
           } catch (error) {
