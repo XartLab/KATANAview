@@ -105,6 +105,9 @@ function Foot({ totals, view, hint }: { totals: BookTotals; view: string; hint: 
   )
 }
 
+/** OKX 的永续一份一行（全仓 / 逐仓会抵成零），所在的分组默认就展开。 */
+const listsBooks = (row: BookRow): boolean => row.legs.some((leg) => leg.mode)
+
 export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   const { i18n, t } = useLingui()
   const host = usePanelHost()
@@ -122,13 +125,13 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   })
   if (picked.view !== view) setPicked({ view, open: new Map() })
   const open = picked.view === view ? picked.open : new Map<string, boolean>()
-  const isExpanded = (row: BookRow) => open.get(row.id) ?? startsExpanded(view)
+  const isExpanded = (row: BookRow) => open.get(row.id) ?? (startsExpanded(view) || listsBooks(row))
   const setExpanded = (ids: readonly string[], value: boolean) =>
     setPicked({ view, open: new Map([...open, ...ids.map((id) => [id, value] as const)]) })
 
   const sort = parseSort(ctx.settings.sort, columnIds)
   const rows = useMemo(
-    () => withPnlShare(visibleRows(tree, sort, (row) => open.get(row.id) ?? startsExpanded(view))),
+    () => withPnlShare(visibleRows(tree, sort, isExpanded)),
     // oxlint-disable-next-line react/exhaustive-deps
     [tree, sort?.id, sort?.desc, open, view],
   )

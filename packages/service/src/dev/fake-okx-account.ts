@@ -475,15 +475,21 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     text: body('0', '', [{ sCode: '0', sMsg: '', ts: String(clock), tag: '', ...data }]),
   })
   const hedgeMode = () => config.posMode === 'long_short_mode'
-  /** 持仓号：净持仓一个品种一条；双向持仓每条腿一条。 */
+  /** 持仓号：净持仓一个品种一条；双向持仓每条腿一条；逐仓跟全仓各是一条。 */
   const posIdOf = (instId: string, posSide: string) => `P-${instId}-${posSide}`
   const held = (instId: string, posSide: string) => Number(positions.get(posIdOf(instId, posSide))?.pos ?? 0)
 
+  /** 这张单动的是哪一条：腿名，逐仓的后面带 -isolated。 */
+  const legOf = (posSide: string, mode: unknown) => (mode === 'isolated' ? `${posSide}-isolated` : posSide)
+
   /** 成交以后更新持仓：净持仓带符号，双向持仓每条腿是正数。 */
-  function applyFillToPosition(order: OkxOrderRaw & { posSide?: string }, px: string, sz: string) {
+  function applyFillToPosition(order: OkxOrderRaw & { posSide?: string; tdMode?: string }, px: string, sz: string) {
+    // 现货成交动的是余额，不是持仓
+    if (!order.instId.endsWith('-SWAP')) return
     const posSide = hedgeMode() ? (order.posSide as string) : 'net'
-    const id = posIdOf(order.instId, posSide)
-    const before = held(order.instId, posSide)
+    const leg = legOf(posSide, order.tdMode)
+    const id = posIdOf(order.instId, leg)
+    const before = held(order.instId, leg)
     const delta =
       posSide === 'net'
         ? (order.side === 'buy' ? 1 : -1) * Number(sz)
@@ -497,7 +503,14 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         : growing
           ? Number(px)
           : Number(previous?.avgPx ?? px)
-    api.setPosition({ posId: id, instId: order.instId, posSide, pos: String(after), avgPx: String(avg) })
+    api.setPosition({
+      posId: id,
+      instId: order.instId,
+      posSide,
+      pos: String(after),
+      avgPx: String(avg),
+      ...(order.tdMode === 'isolated' ? { mgnMode: 'isolated' } : {}),
+    })
   }
 
   let tradeNo = 0
@@ -546,7 +559,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       return failure('51000', 'Parameter posSide error', { clOrdId })
     // 净持仓下的只减仓：会让持仓变大（或没有持仓）就拒
     if (raw.reduceOnly === true && !hedgeMode()) {
-      const net = held(instId, 'net')
+      const net = held(instId, legOf('net', raw.tdMode))
       const closes = (net > 0 && side === 'sell') || (net < 0 && side === 'buy')
       if (!closes || Number(sz) > Math.abs(net))
         return failure('51169', 'Reduce-only order would increase the position', { clOrdId })
@@ -554,7 +567,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     // 双向持仓下平仓的单（买平空、卖平多）超过那条腿的持仓：拒
     if (hedgeMode()) {
       const closing = (posSide === 'long' && side === 'sell') || (posSide === 'short' && side === 'buy')
-      if (closing && Number(sz) > held(instId, posSide as string))
+      if (closing && Number(sz) > held(instId, legOf(posSide as string, raw.tdMode)))
         return failure('51169', 'Insufficient position on this leg', { clOrdId })
     }
     const px = typeof raw.px === 'string' ? raw.px : ''
@@ -572,6 +585,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         sz,
         tag: String(raw.tag ?? ''),
         ...(posSide ? { posSide } : {}),
+        ...(raw.tdMode === 'isolated' ? { tdMode: 'isolated' } : {}),
         ...(raw.reduceOnly === true ? { reduceOnly: 'true' } : {}),
       } as never,
       { push: true },
@@ -590,7 +604,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         state: 'live',
       })
     }
-    if (raw.reduceOnly === true) yieldResting(ordId, instId, side, held(instId, 'net'), Number(sz))
+    if (raw.reduceOnly === true) yieldResting(ordId, instId, side, held(instId, legOf('net', raw.tdMode)), Number(sz))
     if (marketable && ordType !== 'post_only') execute(placed, ordType === 'market' ? lastPrice : lastPrice, sz)
     else if (ordType === 'post_only' && marketable) api.cancel(ordId)
     else if (ordType === 'ioc' || ordType === 'fok') api.cancel(ordId)

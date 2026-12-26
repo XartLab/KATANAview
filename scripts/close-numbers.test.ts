@@ -5,14 +5,22 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { rowsByBook, type Account, type PositionRow } from '@katanaview/ledger'
 import { clientOrderIdOf } from '@katanaview/execution'
-import '../../i18n/test-locale'
-import type { ExecutionClient, FlattenResult } from '../../execution/client'
-import { INLINE_REF, createInlineOkx } from '../../../packages/service/src/dev/okx-inline-rig.ts'
-import { until } from '../../../packages/service/src/dev/okx-rig.ts'
-import { askedAgain, planClose, runClose, runPartial, uniqueLegs, type CloseAction } from './position-close'
-import type { CloseLeg } from './position-book'
+import '../src/i18n/test-locale'
+import type { ExecutionClient, FlattenResult } from '../src/execution/client'
+import { INLINE_REF, createInlineOkx } from '../packages/service/src/dev/okx-inline-rig.ts'
+import { until } from '../packages/service/src/dev/okx-rig.ts'
+import {
+  askedAgain,
+  planClose,
+  runClose,
+  runPartial,
+  uniqueLegs,
+  type CloseAction,
+} from '../src/panels/ledger-tables/position-close'
+import type { CloseLeg } from '../src/panels/ledger-tables/position-book'
 
 // 确认框里写的数量 = 假 OKX 实际收到的数量：真的服务、真的计划与发送，仓位组合随机。
+// 前端和服务互相不能引用，两边一起跑的放这里。
 
 let dir = ''
 beforeEach(() => {

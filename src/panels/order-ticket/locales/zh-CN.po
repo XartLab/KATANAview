@@ -797,6 +797,10 @@ msgstr "方向"
 msgid "显示"
 msgstr "显示"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "有全仓、逐仓几份仓位，到仓位表里选一份平"
+msgstr "有全仓、逐仓几份仓位，到仓位表里选一份平"
+
 #: src/panels/order-ticket/TifRow.tsx
 msgid "有效期"
 msgstr "有效期"

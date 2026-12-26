@@ -1336,6 +1336,7 @@ msgstr "{instrument} 杠杆改成 {leverage}x"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
 msgid "execution.position.none"
 msgstr "{instrument} 没有仓位"
 
@@ -6890,6 +6891,11 @@ msgstr "仓位"
 #: packages/execution/src/risk/evaluate.ts
 msgid "execution.risk.fewInstruments"
 msgstr "仓位不到两个品种，暂不适用"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.booksChanged"
+msgstr "仓位刚变了，没有发单；照新的数量重新确认"
 
 #: src/analysis/tools.ts
 msgid "仓位数量"
@@ -12510,6 +12516,11 @@ msgid "已卸载 {0}"
 msgstr "已卸载 {0}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.sentUnrecorded"
+msgstr "已发到 OKX，本机没记下来"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cancelled"
 msgstr "已取消"
@@ -12640,6 +12651,7 @@ msgstr "已常驻记录 {watching} / {total} 个永续的强平；超出的没�
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
 msgid "execution.position.closed"
 msgstr "已平仓"
 
@@ -14224,11 +14236,6 @@ msgstr "成交明细"
 #: src/analysis/adapters/DeskFocusView.tsx
 msgid "成交没取到"
 msgstr "成交没取到"
-
-#. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.spotUnknown"
-msgstr "成交还没核全，不知道哪些是这里买的；OKX 上可用 {qty} {ccy}，要卖多少请自己填"
 
 #: src/analysis/ashare-tools.ts
 msgid "成交量"
@@ -15896,6 +15903,11 @@ msgstr "数量 {qty} 要是正整数（股）"
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.lotMax"
 msgstr "数量 {qty} 超过单笔上限 {max} 股"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotChanged"
+msgstr "数量刚变了，没有卖；照新的数量重新确认"
 
 #. placeholder {0}: themeOf(item.row)
 #: src/analysis/adapters/DataTable.tsx
@@ -20724,9 +20736,19 @@ msgid "market.product.spot"
 msgstr "现货"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.spotUntouched"
+msgstr "现货 {left} 个没动，要卖请逐个平"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.scope"
 msgstr "现货 + 永续"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotSkipped"
+msgstr "现货不自动卖，没动；要卖请单独平它"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/index.ts
@@ -20737,6 +20759,11 @@ msgstr "现货与 U 本位永续"
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.stopBuyTooSmall"
 msgstr "现货止损买单要按金额下（数量 × 触发价）：{amount} {quote} 低于 OKX 的最小下单额 {least} {quote}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotAsk"
+msgstr "现货要先定卖多少，没有卖"
 
 #: src/analysis/financials-model.ts
 msgid "现金净增加额"
@@ -22992,6 +23019,11 @@ msgstr "要先输入口令"
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotTooMuch"
+msgstr "要卖的数量要大于 0、不超过 {qty}"
+
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "要在 {min} 到 {max} 之间"
 msgstr "要在 {min} 到 {max} 之间"
@@ -23020,6 +23052,11 @@ msgstr "要导出的数据源"
 #: src/analysis/pine/session-stats.ts
 msgid "要小时线或日线"
 msgstr "要小时线或日线"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.badPartial"
+msgstr "要平的数量要大于 0、不超过仓位"
 
 #: src/analysis/cn-pending.ts
 msgid "要接场内 ETF 行情与申赎：全市场快照这一版只收股票，要把 ETF 加进快照，申赎与跟踪指数还没有来源。"
@@ -24997,6 +25034,11 @@ msgstr "这个区间里没有票"
 #: src/shell/settings/McpTokens.tsx
 msgid "这个名字已经有令牌：再发就换新的，旧的立刻作废。"
 msgstr "这个名字已经有令牌：再发就换新的，旧的立刻作废。"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.manyBooks"
+msgstr "这个品种有全仓、逐仓几份仓位，分不清减哪一份；到仓位表里选一份平"
 
 #: src/ui/AgentMark.tsx
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"

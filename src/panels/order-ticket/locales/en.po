@@ -797,6 +797,10 @@ msgstr "Side"
 msgid "显示"
 msgstr "Show"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "有全仓、逐仓几份仓位，到仓位表里选一份平"
+msgstr "There are cross and isolated positions. Close one from the positions table."
+
 #: src/panels/order-ticket/TifRow.tsx
 msgid "有效期"
 msgstr "Time in force"

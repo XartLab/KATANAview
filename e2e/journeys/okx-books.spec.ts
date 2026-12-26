@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Locator } from '@playwright/test'
+import { setConfirmAbove } from './app'
+import { addPanelInDepthCell, connectOkx, expect, openApp, openDefaultPerp, test } from './okx'
+
+// OKX 同一个合约的全仓、逐仓各是一行，各平各的；现货平仓先问卖多少。装配见 ./okx.ts，一张 0.01 BTC。
+// KV_SHOTS 给了目录就把每一步截下来，人看版面用。
+
+test('OKX 全仓多 2、逐仓空 2 逐行平，现货先问卖多少', async ({ page, rig }) => {
+  test.setTimeout(180_000)
+  const { account } = rig.fake
+  const shot = async (name: string, target?: Locator) => {
+    const dir = process.env.KV_SHOTS
+    if (dir) await (target ?? page).screenshot({ path: `${dir}/${name}.png` })
+  }
+  const orders = () => account.writes().flatMap((item) => (item.path === '/api/v5/trade/order' ? [item.body] : []))
+  let count = 0
+  const outside = (instId: string, side: 'buy' | 'sell', sz: string, px: string, mode: string) => {
+    count += 1
+    const ordId = `OUT${count}`
+    account.placeOrder({ ordId, instId, side, ordType: 'market', sz, tdMode: mode } as never)
+    account.fill(ordId, { tradeId: `OUT-T${count}`, px, sz })
+  }
+
+  await openApp(page)
+  await openDefaultPerp(page)
+  await connectOkx(page)
+
+  const swap = { instId: 'BTC-USDT-SWAP', avgPx: '60000' }
+  outside(swap.instId, 'buy', '2', '60000', 'cross')
+  account.setPosition({ ...swap, posId: 'P-BTC-USDT-SWAP-net', pos: '2' })
+  outside(swap.instId, 'sell', '2', '60000', 'isolated')
+  account.setPosition({ ...swap, posId: 'P-BTC-USDT-SWAP-net-isolated', pos: '-2', mgnMode: 'isolated' })
+  account.setBalance('ETH', '7')
+  outside('ETH-USDT', 'buy', '2', '3000', 'cash')
+
+  const panel = page.getByRole('region', { name: /^仓位/ })
+  const strip = page.getByRole('region', { name: /^账户/ })
+  await test.step('账户页：抵成零也列两行', async () => {
+    await expect(strip.getByRole('row').filter({ hasText: 'BTCUSDT.P 全仓' })).toHaveCount(1)
+    await expect(strip.getByRole('row').filter({ hasText: 'BTCUSDT.P 逐仓' })).toHaveCount(1)
+    await shot('0-account')
+  })
+  // 「外部下单」的提示盖着那一格
+  await page.getByRole('button', { name: /^全部关掉/ }).click()
+  // 点目录里的「仓位」会切到账户页，要拖进来才是独立的仓位表
+  await strip.hover()
+  const target = (await strip.boundingBox())!
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^新面板/ }).hover()
+  const item = page.getByRole('menuitem', { name: '仓位', exact: true })
+  await item.hover()
+  await page.mouse.down()
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 20 })
+  await page.mouse.up()
+  await panel.hover()
+  await page.keyboard.press('Alt+Enter')
+  const row = (text: string) => panel.getByRole('treegrid').getByRole('row').filter({ hasText: text })
+  await test.step('净数是零也列两行', async () => {
+    await expect(row('全仓')).toHaveCount(1)
+    await expect(row('逐仓')).toHaveCount(1)
+    await expect(row('全仓')).toContainText('多 0.02')
+    await expect(row('逐仓')).toContainText('空 0.02')
+    await page.waitForTimeout(600)
+    await shot('1-rows')
+  })
+
+  await test.step('平逐仓那一行：只发逐仓买 2，全仓不动', async () => {
+    await row('逐仓').click({ button: 'right' })
+    await page.getByRole('menuitem', { name: '平仓', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: '平仓' })
+    if (await dialog.isVisible()) await dialog.getByRole('button', { name: '平仓', exact: true }).click()
+    await expect.poll(orders).toHaveLength(1)
+    expect(orders()[0]).toMatchObject({ instId: swap.instId, side: 'buy', sz: '2', tdMode: 'isolated' })
+    await expect(row('逐仓')).toHaveCount(0)
+    await expect(row('全仓')).toHaveCount(1)
+    await shot('2-isolated-closed')
+  })
+
+  await test.step('现货：弹框写两个数，默认填小的那个，卖的就是框里的数', async () => {
+    await row('ETHUSDT').click({ button: 'right' })
+    await page.getByRole('menuitem', { name: '平仓', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: '平仓' })
+    await expect(dialog).toContainText('软件记的是这里买了 2 ETH，OKX 上可用 7 ETH，要卖多少？')
+    await expect(dialog.getByLabel('卖出数量')).toHaveValue('2')
+    await shot('3-spot-ask')
+    // 确认的工夫 OKX 上的余额变了：不卖，换成新的数
+    account.setBalance('ETH', '1.5')
+    await dialog.getByRole('button', { name: '平仓', exact: true }).click()
+    await expect(dialog).toContainText('OKX 上可用 1.5 ETH')
+    await expect(dialog.getByLabel('卖出数量')).toHaveValue('1.5')
+    await shot('4-spot-changed')
+    expect(orders()).toHaveLength(1)
+    await dialog.getByRole('button', { name: '平仓', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect.poll(orders).toHaveLength(2)
+    expect(orders()[1]).toMatchObject({ instId: 'ETH-USDT', side: 'sell', sz: '1.5' })
+  })
+
+  await test.step('下单面板：第一份后面注明另一份', async () => {
+    account.setPosition({ ...swap, posId: 'P-BTC-USDT-SWAP-net-isolated', pos: '-1', mgnMode: 'isolated' })
+    await page.keyboard.press('Alt+Enter')
+    await addPanelInDepthCell(page, '下单面板')
+    await expect(page.getByRole('region', { name: /^下单面板/ })).toContainText('另有逐仓 空 0.01')
+    await shot('5-ticket')
+    await setConfirmAbove(page, '1')
+  })
+
+  await test.step('反手全仓那一行：平 2 再开 2，框里写 0.04', async () => {
+    await page.getByRole('tab', { name: '仓位', exact: true }).click()
+    await panel.hover()
+    await page.keyboard.press('Alt+Enter')
+    await expect(row('逐仓')).toHaveCount(1)
+    await row('全仓').click({ button: 'right' })
+    await page.getByRole('menuitem', { name: '反手', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: /^反手/ })
+    await expect(dialog).toContainText('全仓 多 0.02')
+    await expect(dialog).toContainText('市价卖出 0.04')
+    await shot('6-reverse')
+    await dialog.getByRole('button', { name: '反手', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    const sent = () => orders().slice(2) as { sz: string; side: string; tdMode: string }[]
+    await expect.poll(() => sent().reduce((sum, order) => sum + Number(order.sz), 0)).toBe(4)
+    expect(sent().every((order) => order.side === 'sell' && order.tdMode === 'cross')).toBe(true)
+  })
+})

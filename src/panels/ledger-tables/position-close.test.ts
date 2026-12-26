@@ -7,6 +7,7 @@ import { START, tradingEnv, type TradingEnv } from '../../execution/test-env'
 import type { CloseLeg } from './position-book'
 import {
   asCloseRequest,
+  askedAgain,
   availability,
   partialError,
   planClose,
@@ -15,6 +16,7 @@ import {
   runPartial,
   sentText,
   uniqueLegs,
+  untouchedText,
 } from './position-close'
 
 // 仓位簿的平仓、反手、全平（#349）：每条仓位去哪（Gateway / 补录成交 / 灰着）的规则，和交给服务里的真网关之后台账（镜像）里真的出现平仓单。
@@ -100,6 +102,53 @@ describe('一条仓位去哪', () => {
     const one = leg('replay', '1')
     expect(uniqueLegs([one, { ...one }, leg('manual', '1')])).toHaveLength(2)
     expect(planClose([one, one], 'close', accounts, live)).toHaveLength(1)
+  })
+})
+
+describe('OKX 的逐份仓位与现货', () => {
+  const okx = account('okx', 'sim', {
+    external: { provider: 'okx', ref: 'okx:1' },
+  } as Partial<Account>)
+  const env = { accountId: null, tradable: () => true }
+  const plan = (legs: CloseLeg[], action: 'close' | 'reverse' = 'close') =>
+    planClose(legs, action, new Map([['okx', okx]]), env)
+  const perp = (mode: 'cross' | 'isolated', qty: string) => leg('okx', qty, { instrument: 'BTCUSDT-PERP.OKX', mode })
+  const spot = leg('okx', '2', { instrument: 'ETHUSDT.OKX' })
+
+  it('全仓、逐仓各是一条，选了分组再选子行也不会重', () => {
+    const legs = [perp('cross', '2'), perp('isolated', '-2')]
+    expect(plan([...legs, ...legs]).map((item) => [item.leg.mode, item.side, item.qty])).toEqual([
+      ['cross', 'sell', '2'],
+      ['isolated', 'buy', '2'],
+    ])
+  })
+
+  it('现货单独平要填数量；一起平时跳过、写几个没动；不能反手', () => {
+    expect(plan([spot])).toMatchObject([{ spot: true, route: 'gateway' }])
+    const both = plan([perp('cross', '2'), spot])
+    expect(both.map((item) => item.route)).toEqual(['gateway', 'blocked'])
+    expect(untouchedText(both)).toBe('现货 1 个没动')
+    expect(plan([spot], 'reverse')).toMatchObject([{ route: 'blocked', reason: '现货不能反手' }])
+  })
+
+  it('一批里有一份变了：平掉的去掉，变了的换成新的数', () => {
+    const other = leg('okx', '1', { instrument: 'ETHUSDT-PERP.OKX', mode: 'cross' })
+    const again = askedAgain([perp('cross', '2'), other], {
+      ok: false,
+      code: 'position',
+      message: '',
+      legs: [
+        {
+          accountId: 'okx',
+          instrument: 'BTCUSDT-PERP.OKX',
+          ok: false,
+          message: '',
+          ask: { kind: 'books', books: [{ mode: 'cross', leg: 'net', qty: '3' }] },
+        },
+        { accountId: 'okx', instrument: 'ETHUSDT-PERP.OKX', ok: true, message: '' },
+      ],
+    })
+    expect(again).toEqual([perp('cross', '3')])
   })
 })
 

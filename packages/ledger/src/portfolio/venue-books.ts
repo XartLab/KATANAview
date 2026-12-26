@@ -43,7 +43,11 @@ function bookRow(accountId: string, book: VenuePosition, ledger: PositionRow | u
 
 /** 台账的持仓行里，OKX 账户的永续换成一份一行；现货和别的账户原样。 */
 export function rowsByBook(accounts: readonly Account[], rows: readonly PositionRow[]): PositionRow[] {
-  const listed = new Map(accounts.filter(listsBooks).map((account) => [account.id, account.venue!.positions!]))
+  const listed = new Map(
+    accounts
+      .filter(listsBooks)
+      .map((account) => [account.id, account.venue!.positions!.filter((book) => isPerpRef(book.instrument))]),
+  )
   if (listed.size === 0) return [...rows]
   const has = (accountId: string, instrument: string) =>
     listed.get(accountId)?.some((book) => book.instrument === instrument) === true

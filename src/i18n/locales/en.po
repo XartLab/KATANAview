@@ -1336,6 +1336,7 @@ msgstr "{instrument} leverage set to {leverage}x"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
 msgid "execution.position.none"
 msgstr "{instrument} has no position"
 
@@ -6890,6 +6891,11 @@ msgstr "Positions"
 #: packages/execution/src/risk/evaluate.ts
 msgid "execution.risk.fewInstruments"
 msgstr "Fewer than two instruments held; not applicable for now"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.booksChanged"
+msgstr "The position just changed, so nothing was sent. Confirm again with the new size."
 
 #: src/analysis/tools.ts
 msgid "仓位数量"
@@ -12510,6 +12516,11 @@ msgid "已卸载 {0}"
 msgstr "Uninstalled {0}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.sentUnrecorded"
+msgstr "Sent to OKX, but this computer did not record it"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cancelled"
 msgstr "Cancelled"
@@ -12640,6 +12651,7 @@ msgstr "Recording liquidations for {watching} of {total} perpetuals; the rest ar
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/service/src/trading/ops.ts
 msgid "execution.position.closed"
 msgstr "Closed"
 
@@ -14224,11 +14236,6 @@ msgstr "Fill details"
 #: src/analysis/adapters/DeskFocusView.tsx
 msgid "成交没取到"
 msgstr "Turnover unavailable"
-
-#. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.spotUnknown"
-msgstr "Fills are not fully checked yet, so it is not known how much was bought here. {qty} {ccy} is available on OKX; enter the amount to sell yourself"
 
 #: src/analysis/ashare-tools.ts
 msgid "成交量"
@@ -15896,6 +15903,11 @@ msgstr "Quantity {qty} must be a positive whole number of shares"
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.lotMax"
 msgstr "Quantity {qty} exceeds the per-order limit of {max} shares"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotChanged"
+msgstr "The amounts just changed, so nothing was sold. Confirm again with the new amounts."
 
 #. placeholder {0}: themeOf(item.row)
 #: src/analysis/adapters/DataTable.tsx
@@ -20724,9 +20736,19 @@ msgid "market.product.spot"
 msgstr "Spot"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.spotUntouched"
+msgstr "{left} spot holdings left alone; close them one at a time to sell"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.scope"
 msgstr "Spot + perpetuals"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotSkipped"
+msgstr "Spot is not sold automatically, so it was left alone. Close it on its own to sell."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/index.ts
@@ -20737,6 +20759,11 @@ msgstr "Spot and USD-M perpetuals"
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.stopBuyTooSmall"
 msgstr "Spot stop-buy orders are placed by amount (quantity x trigger price): {amount} {quote} is below the OKX minimum order amount of {least} {quote}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotAsk"
+msgstr "Choose how much spot to sell first. Nothing was sold."
 
 #: src/analysis/financials-model.ts
 msgid "现金净增加额"
@@ -22992,6 +23019,11 @@ msgstr "Enter a passphrase first"
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} of the panels being closed have changed settings, indicators or drawings. Closing them discards these changes."
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotTooMuch"
+msgstr "The amount to sell must be above 0 and at most {qty}"
+
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "要在 {min} 到 {max} 之间"
 msgstr "Must be between {min} and {max}"
@@ -23020,6 +23052,11 @@ msgstr "Sources to export"
 #: src/analysis/pine/session-stats.ts
 msgid "要小时线或日线"
 msgstr "Needs hourly or daily bars"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.badPartial"
+msgstr "The size to close must be above 0 and at most the position"
 
 #: src/analysis/cn-pending.ts
 msgid "要接场内 ETF 行情与申赎：全市场快照这一版只收股票，要把 ETF 加进快照，申赎与跟踪指数还没有来源。"
@@ -24997,6 +25034,11 @@ msgstr "No stocks in this window"
 #: src/shell/settings/McpTokens.tsx
 msgid "这个名字已经有令牌：再发就换新的，旧的立刻作废。"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.manyBooks"
+msgstr "This symbol has both cross and isolated positions, so it is unclear which one to reduce. Close one from the positions table."
 
 #: src/ui/AgentMark.tsx
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"

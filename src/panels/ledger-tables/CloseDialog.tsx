@@ -14,7 +14,8 @@ import { FormMessage } from './FormMessage'
 import { instrumentCode, readAccounts, readLiveOrders } from './ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
 import { modeName } from './position-book'
-import { SpotSaleFields, useSpotSale } from './spot-sale'
+import { SpotSaleFields } from './SpotSaleFields'
+import { useSpotSale } from './use-spot-sale'
 import {
   asCloseRequest,
   askedAgain,
