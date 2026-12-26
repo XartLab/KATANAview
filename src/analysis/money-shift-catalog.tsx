@@ -13,7 +13,7 @@ import { dayOf } from './ladder-replay-model'
 import { flowBoards, flowStocks, quoteDay, spanMinutes } from './money-shift-model'
 import { tableData } from './table-rows'
 
-// 「钱往哪走」件（MoneyShift，#3124）的目录登记：flow 绑 cn.boardFlowTrail，members、stocks、limitUp 给点中的板块找里面的票。
+// 「资金轮动」件（MoneyShift，#3124）的目录登记：flow 绑 cn.boardFlowTrail，members、stocks、limitUp 给点中的板块找里面的票。
 // params 绑数据模型的 /params，件里的切换整个写回去（渲染器给 setParams）；点板块写进联动组（同「板块盘中轮动」）。
 // 属性不写说明：给 Agent 的说明有字数上限（agent-guide.test.ts），这个件是内置工具用的。
 

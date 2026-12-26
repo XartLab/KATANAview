@@ -21,9 +21,7 @@
         "rules": [
           {
             "title": "订单筛选找交易，完整归属决定能否连线",
-            "sourceKeys": [
-              "fn:visibleFills"
-            ],
+            "sourceKeys": ["fn:visibleFills"],
             "scenarios": [
               {
                 "title": "从开仓委托找回整笔交易",
@@ -83,9 +81,7 @@
           },
           {
             "title": "到达基准不能从其他价格推断",
-            "sourceKeys": [
-              "fn:arrivalBasis"
-            ],
+            "sourceKeys": ["fn:arrivalBasis"],
             "scenarios": [
               {
                 "title": "只有现价和限价",

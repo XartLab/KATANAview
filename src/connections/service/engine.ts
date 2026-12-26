@@ -4,12 +4,15 @@
 
 import { t } from '@lingui/core/macro'
 import {
+  ENGINE_CLAIM_OPS,
   ENGINE_INSTANCE_OPS,
   engineFresh,
   stopReason,
   type EngineCatalogResult,
   type EngineCreateInput,
   type EngineCreateResult,
+  type EngineClaimCommand,
+  type EngineClaimPosition,
   type EngineInstanceCommand,
   type EngineLimitField,
   type EngineLimitsResult,
@@ -57,6 +60,8 @@ export type EngineStore = {
    * reason 同 stop：去空白，空的不带。
    */
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineStopResult>
+  /** 回答认不出来源的仓（k-atana #3848）；positions 是用户看到的那一份。 */
+  claim(command: EngineClaimCommand, id: string, positions: readonly EngineClaimPosition[]): Promise<EngineStopResult>
   /** 改参数。服务先查「在暂停」与参数 schema，不过就不转发，回 `error`（not_paused / invalid_params）和说明。 */
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
   /** 改实例的额度（#1479）：收紧立刻生效，放宽进冷却（结果里带可确认和作废的时刻）。额度由服务存和校验。 */
@@ -92,6 +97,11 @@ const asStopResult = (body: unknown): EngineStopResult => {
 const INSTANCE_OP = Object.fromEntries(
   Object.entries(ENGINE_INSTANCE_OPS).map(([op, command]) => [command, op]),
 ) as Record<EngineInstanceCommand, keyof typeof ENGINE_INSTANCE_OPS>
+
+const CLAIM_OP = Object.fromEntries(Object.entries(ENGINE_CLAIM_OPS).map(([op, command]) => [command, op])) as Record<
+  EngineClaimCommand,
+  keyof typeof ENGINE_CLAIM_OPS
+>
 
 const asSetParamsResult = (body: unknown): EngineSetParamsResult => {
   const value = body as { ok?: unknown; message?: unknown; error?: unknown } | null
@@ -253,6 +263,14 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       try {
         const [body] = await request(link, 'engine.limits.cancel', { fields })
         return asLimitsResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async claim(command, id, positions) {
+      try {
+        const [body] = await request(link, CLAIM_OP[command], { id, positions: [...positions] })
+        return asStopResult(body)
       } catch (error) {
         return failure(error)
       }

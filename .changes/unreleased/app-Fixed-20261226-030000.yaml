@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**An instance's drawdown now counts trades it has already closed.** Before, a closed loss dropped out of the drawdown, so a run of small losses never reached the drawdown line."
+time: 2026-12-26T03:00:00.000000+08:00

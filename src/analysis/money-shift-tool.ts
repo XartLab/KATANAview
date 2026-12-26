@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import type { AnalysisDefinition } from './definition'
 import { SPAN_DEFAULT } from './money-shift-model'
 
-// 内置工具「钱往哪走」（#3124，复盘吧 Z103 / Z100、TSP L16）：一个 MoneyShift 件加一句口径。
+// 内置工具「资金轮动」（#3124，复盘吧 Z103 / Z100、TSP L16）：一个 MoneyShift 件加一句口径。
 // 分钟数据跟「板块盘中轮动」同一份快照（wire/cn/board-intraday.ts），单独成一个工具是因为它要全部板块的全天流水，只在打开它时才取。
 
 const path = (name: string) => ({ '@path': `/params/${name}` })
@@ -11,7 +11,7 @@ const DATE = { '@path': '/tradeDate' }
 const query = (dataset: string, params: Record<string, unknown>) => ({ '@call': 'query', args: { dataset, params } })
 
 export const cnMoneyShift = (): AnalysisDefinition => ({
-  title: t`钱往哪走`,
+  title: t`资金轮动`,
   dataModel: { params: { type: 'industry', minutes: SPAN_DEFAULT, labels: false, board: '', side: 'inflow' } },
   components: [
     { id: 'root', component: 'Column', children: ['shift', 'note'] },
@@ -29,7 +29,7 @@ export const cnMoneyShift = (): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`本机服务在交易时段每分钟存一份新浪板块资金流向，没开着的分钟照实断开、不补。净流入是全部成交的流入减流出（不是主力口径）；↑↓ 是名次比前一段升降几名。`,
+      text: t`本机服务在交易时段每分钟存一份新浪板块资金流向，没有运行的时段留空，不补数据。净流入 = 全部成交的流入减流出（不是主力资金口径）；↑↓ 表示名次比前一时段升降了几名。`,
     },
   ],
 })
