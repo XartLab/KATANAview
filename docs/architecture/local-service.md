@@ -164,7 +164,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `sources.watch` | 订阅 | | | 数据源清单 `{ sources }`，先推一次，变了再推 |
 | `replay.set` / `replay.end` | 请求 | | 回放时钟参数 / `session` | `{ accepted }` / 无 |
 | `historyCache.get` / `historyCache.clear` | 请求 | | 无；只给 `ui` 角色 | `HistoryCacheStatus` `{ persistent, usedBytes }`：本地数据仓库（决策记录 0045，见下「本地数据仓库」）的占用，设置 › 回放用；K 线不自动淘汰，没有上限（逐笔另有天数与上限，见下一行）；`clear` 清空仓库，连逐笔一起（界面要二次确认）；服务没有数据目录时 `persistent` 为假 |
-| `tradeArchive.get` / `tradeArchive.set` | 请求 | | `set`：`instruments?`、`days?`（1–89）、`capBytes?`（≥ 1 GB）；只给 `ui` 角色 | `TradeArchiveStatus`：录哪些永续、留几天、上限、占用，每个品种补到哪一刻、还在不在补、缺哪几段、占多少、出没出错；设置 › 回放 › 逐笔成交存档用 |
+| `tradeArchive.get` / `tradeArchive.set` | 请求 | | `set`：`enabled?`、`instruments?`、`days?`（1–89）、`capBytes?`（≥ 1 GB）、`backfill?`（`recent` \| `all`）、`confirm?`；只给 `ui` 角色 | `TradeArchiveStatus`：开没开、录哪些永续、留几天、上限、占用，每个品种补到哪一刻、还在不在补、缺哪几段、占多少、出没出错。`set` 会删掉存着的、又没带 `confirm` 时什么也不改，回 `confirm: { days, bytes }`；设置 › 回放 › 逐笔成交存档用 |
 | `derivatives.watch` | 请求 | | `symbols`（永续品种 id，全量）；只给 `ui` 角色 | `{ watching, requested }`（实际订上几个、列表里有几个永续；界面在没订全时写出来）：服务对这些品种常驻订阅强平流并存档，只认 main 范围的连接，源晚连或换了适配器后自动补订（币安、OKX 都没有强平历史，只能从订阅起累积）；列表变了就增减订阅，界面断开订阅也留着；上限 `WATCH_MAX`，待定（测量票 #2008） |
 | `directory.get` | 请求 | directory | | `{ instruments, quotes }`（`quotes` 是 `[ref, Quote24h][]`） |
 | `quotes.subscribe` | 订阅 | quotes | `refs` | `[ref, Quote24h][]`，订阅时先推一次 |
@@ -307,7 +307,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
   没过完的最新一块交给仓库的增量更新（`Warehouse.update`：读已存的、只向连接器要缺的那一段、最后一根存成暂定的、下次替换），再读出整块。**所以已存的历史断网也看得到，最新的一段要网。** 线上协议的 K 线部分不变。
 - **进不了仓库的块不存：** 现有的 `Bar` 要换成标准 `ohlcv` 记录（数值按 1e-9 取整，四舍六入五成双）（`packages/market/src/bars-standard.ts`；币安的主动买入量对应 `x_buy_volume`）才进仓库；成交量为负、开盘时间没对齐周期（OKX 北京时间日线）、不是 S1/M1/H1/D，都不存，下次再问连接器。
   旧的块缓存（`history/`、容量上限）已经整个去掉：每次启动写入方把它们删掉，升级后第一次打开会重新下载历史 K 线。
-- **只有一个写入方：** 服务进程持 `warehouse/.lock`；同一数据目录的第二个服务进程拿不到锁，只读（读照常，写什么也不做）。
+- **只有一个写入方：** 服务进程持 `warehouse/.lock`；同一数据目录的第二个服务进程拿不到锁，只读（读照常，写什么也不做）；每 10 秒再试一次，写入方退出后接手。
 - **回补：** 事件驱动，不轮询：服务启动、数据源断线重连之后、A 股每个交易日北京时间 15:05 之后，按交易日历（A 股 `TRADING_CALENDARS.cn`，加密 7×24）找仓库里没取过的交易日，用登记过的连接器补上（单个品种出错跳过并记日志）。
   取数走各数据源自己的限频请求口，排在实时请求后面（后台优先级）。依据在 0045。
 - **导出：** `exportParquet`（`warehouse/export-parquet.ts`）把一个序列的一段时间导成 Parquet，给外部分析工具；这一版没有界面与线上 op。
@@ -316,12 +316,14 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 #### 逐笔存档（#1786）
 
-服务开着，就把选中的 OKX 正向永续的公开逐笔一直写进仓库（默认 BTC、ETH、SOL 三个 USDT 永续，留 30 天，上限 3 GB，设置 › 回放里改；存在 `<数据目录>/trade-archive.json`）。取舍在 0045 第 13 条，代码在 `warehouse/trade-archive.ts`、`trades-store.ts`、`exchanges/okx/trade-port.ts`。
+服务开着，就把选中的 OKX 正向永续的公开逐笔一直写进仓库（默认 BTC、ETH、SOL 三个 USDT 永续，留 30 天，上限 3 GB，设置 › 回放里改，也能整个关掉；存在 `<数据目录>/trade-archive.json`）。取舍在 0045 第 13 条，代码在 `warehouse/trade-archive.ts`、`trades-store.ts`、`exchanges/okx/trade-port.ts`。
 
 - **连不连得上按成交号判断，不按时间：** 号连着就是没漏；断线、重启、漏推露出的断口，从断口上沿用 `history-trades` 往回补。交易所已经给不出来的，记成补不回来的缺口，如实报给界面。
-- **往回补：** 从最新一段往回，几个品种轮流；有人正在看、又没补到他要的那一刻的品种先补。按 OKX 官方限频（每 2 秒 20 次，这里每 230 毫秒 2 次）约每秒 900 笔，排在前台请求后面。
+- **往回补：** 从最新一段往回，几个品种轮流；有人正在看、又没补到他要的那一刻的品种先补。按 OKX 官方限频（每 2 秒 20 次，这里每 230 毫秒 2 次）约每秒 900 笔，排在前台请求后面。默认只补最近 3 天，`backfill: 'all'` 才补满保留天数；补到头就停，不再取。
+- **断线重连：** 在录的品种一连上就接着发实时成交，断着的那段只由存档补一次，各路订阅不各取各的；画着的图和统计补完后重建。不在录的品种，最多现取断口里最近的 1,000 笔。
+- **存不准的不录：** 价格小数位多于 9 位的（PEPE、SATS）不让加，写明原因。
 - **谁在用：** 从逐笔建柱的图（足迹、CVD、Delta、成交量分布）的时间柱走 `tradeBars.get`，服务建好再给；其他柱（成交笔数、量、Delta、Range……）照旧拉逐笔自己建，只是逐笔从本机来。All Prices 与市场统计走 `volumeAtPrice.get`。
-  先画已有的，中间正在补的一段先空着，补完整份重建。
+  先画已有的，中间正在补的一段先空着，补完整份重建。补不回来的一段，时间柱图上用竖虚线断开，折线类指标在那里断开，CVD 从 0 重新累计。
 - **删旧：** 过了天数的整天删；到了上限从最旧的一天删起，删到哪天就不再往那天以前补，今天的不删。
 
 ### 回放的时钟

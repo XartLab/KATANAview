@@ -795,6 +795,8 @@ describe('sealPages', () => {
     // 6 号前面的空号还新；够老的 7 号空着、后面接的那一段却是刚来的。
     expect(sealPages(pages, 0, 4, 9)).toBeNull()
     expect(sealPages(pages, 0, 6, 9)).toBeNull()
+    // 顶上不空，只有中间那一处空号还新。
+    expect(sealPages([{ ...pages[0], before: 7 }], 0, 4, 9)).toBeNull()
   })
 
   it('某一页少给、跟下一页接不上：只要前面接得上的', () => {

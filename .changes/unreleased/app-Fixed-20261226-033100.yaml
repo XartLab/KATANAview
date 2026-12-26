@@ -1,4 +1,4 @@
 project: app
 kind: Fixed
-body: "Order-flow charts on OKX no longer lose trades: loading a busy stretch used to stop silently after 5,000 trades, and trades missed during a disconnect could be dropped when it came back."
+body: "Order-flow charts on OKX no longer lose trades: loading a busy stretch used to stop silently after 5,000 trades, and trades missed during a disconnect could be dropped when it came back. Live trades of a recorded symbol now resume at once after a reconnect instead of waiting for the missed stretch."
 time: 2026-12-26T03:31:00Z
