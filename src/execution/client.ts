@@ -72,6 +72,8 @@ export type FlattenResult = ExecutionResult & { legs?: FlattenLeg[] }
 export type PositionView = {
   accountId: string
   instrument: string
+  /** 净持仓是 net；双向持仓一个品种两行。 */
+  leg: 'net' | 'long' | 'short'
   /** 有符号：多头正、空头负。 */
   qty: string
   avgPrice: string | null
@@ -464,6 +466,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         return {
           accountId: row.accountId,
           instrument: row.instrument,
+          leg: row.leg,
           qty: row.qty,
           avgPrice: row.avgPrice,
           realizedPnl: row.realizedPnl,

@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { D, dec, parseDec, type Account, type ExitLegName } from '@katanaview/ledger'
+import {
+  D,
+  dec,
+  exitLegOf,
+  NOTE_SEPARATOR,
+  parseDec,
+  type Account,
+  type ExitLegName,
+  type Order,
+} from '@katanaview/ledger'
 import type { CloseLeg } from './position-book'
 import type { LiveReplay } from './position-close'
 
@@ -9,21 +18,21 @@ import type { LiveReplay } from './position-close'
 // 「设为开仓价」是 ATAS 的 Breakeven（help.atas.net chart-trader-for-classical-markets，2026-11-10 读自 #1732 调研第 37 行），这里只改价格框，仍要确认。
 // 下单只经执行客户端发给服务里的网关（setProtection：方向、数量、在最新价哪一边都由网关判）。
 
-export type ProtectRequest = { accountId: string; instrument: string }
+export type ProtectRequest = { accountId: string; instrument: string; leg?: 'net' | 'long' | 'short' }
 
 export function asProtectRequest(value: unknown): ProtectRequest | null {
   if (typeof value !== 'object' || value === null) return null
-  const item = value as { accountId?: unknown; instrument?: unknown }
-  return typeof item.accountId === 'string' && typeof item.instrument === 'string'
-    ? { accountId: item.accountId, instrument: item.instrument }
-    : null
+  const item = value as { accountId?: unknown; instrument?: unknown; leg?: unknown }
+  if (typeof item.accountId !== 'string' || typeof item.instrument !== 'string') return null
+  const leg: Pick<ProtectRequest, 'leg'> = item.leg === 'long' || item.leg === 'short' ? { leg: item.leg } : {}
+  return { accountId: item.accountId, instrument: item.instrument, ...leg }
 }
 
 export type ProtectAvailability = { ok: boolean; why: string }
 
 /**
  * 这条仓位能不能挂保护单：能经网关下单的回放账户（回放没结束）与本机模拟盘（场所装配了）。手工 / 导入账户没有场所；
- * 交易所模拟盘（OKX）交易所不支持给已有持仓单独加止盈止损（#1700）；对冲账户的分腿网关还不会分腿保护。
+ * OKX 模拟盘的永续持仓（净持仓与分腿都行）；别的交易所账户、OKX 现货仍只能随开仓单带。
  * live 跟平仓同一份（position-close.ts 的 routeOf）：按来源分的路由两处一起改。
  */
 export function protectAvailability(
@@ -33,7 +42,8 @@ export function protectAvailability(
 ): ProtectAvailability {
   if (legs.length !== 1) return { ok: false, why: t`一次只能保护一条仓位` }
   const [leg] = legs
-  if (leg.leg !== 'net') return { ok: false, why: t`对冲账户的分腿还不能单独挂止盈止损` }
+  const okx = account?.source === 'sim' && account.external?.provider === 'okx'
+  if (leg.leg !== 'net' && !okx) return { ok: false, why: t`对冲账户的分腿还不能单独挂止盈止损` }
   if (dec(leg.qty).isZero()) return { ok: false, why: t`没有仓位` }
   if (!account) return { ok: false, why: t`没有这个账户` }
   if (account.archivedAt !== null) return { ok: false, why: t`账户已归档` }
@@ -46,7 +56,12 @@ export function protectAvailability(
     case 'import':
       return { ok: false, why: t`手工 / 导入账户只记成交，没有场所挂止盈止损` }
     case 'sim':
-      return { ok: false, why: t`交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带` }
+      if (!okx) return { ok: false, why: t`交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带` }
+      if (!leg.instrument.includes('-PERP.'))
+        return { ok: false, why: t`现在只能给 OKX 永续合约的持仓单独挂止盈止损，现货要随开仓单一起带` }
+      return live.tradable?.(account) === true
+        ? { ok: true, why: '' }
+        : { ok: false, why: t`交易所账户没连上，现在不能下单` }
     // 本机服务的模拟盘（#1108）：保护单跟平仓一样经网关，以前落到 default 被当成实盘
     case 'paper':
       return live.tradable?.(account) === true
@@ -127,4 +142,48 @@ export function breakevenPrice(avgPrice: string, qty: string, tickSize: string |
   if (!tick || !tick.gt(0)) return avg.toFixed()
   const mode = dec(qty).gt(0) ? D.ROUND_CEIL : D.ROUND_FLOOR
   return avg.div(tick).integerValue(mode).times(tick).toFixed()
+}
+
+export type ProtectChange = { takeProfit?: string | null; stopLoss?: string | null }
+export type LegReadback = { leg: ExitLegName; remove: boolean; state: 'pending' | 'done' | 'failed'; why: string }
+
+/**
+ * 交易所账户：提交返回不算数，看台账里由场所回报写进来的订单。before 是提交前各订单号的备注。
+ * 挂上 = 有这条腿的活委托、价是要的价、带着交易所的委托号；撤掉 = 原来那张不再活着。
+ */
+export function protectionReadback(
+  orders: readonly Order[],
+  before: ReadonlyMap<string, string>,
+  target: ProtectRequest & { side: 'buy' | 'sell' },
+  change: ProtectChange,
+): LegReadback[] {
+  const own = orders.filter(
+    (order) =>
+      order.accountId === target.accountId && order.instrument === target.instrument && order.side === target.side,
+  )
+  return (['takeProfit', 'stopLoss'] as const).flatMap((leg): LegReadback[] => {
+    const price = change[leg]
+    if (price === undefined) return []
+    const type = leg === 'takeProfit' ? 'limit' : 'stop'
+    // 场所拒掉的单备注整个换成了原因，认不出是出场单，按「提交后新出现的同类单」认
+    const mine = own.filter((order) => order.type === type && (exitLegOf(order)?.leg === leg || !before.has(order.id)))
+    const live = mine.filter((order) => order.state === 'working' || order.state === 'partial')
+    const result = (state: LegReadback['state'], why = '') => [{ leg, remove: price === null, state, why }]
+    const complaint = live.find(
+      (order) => order.comment !== before.get(order.id) && order.comment.includes(NOTE_SEPARATOR),
+    )
+    if (price === null) {
+      if (!live.some((order) => before.has(order.id))) return result('done')
+    } else if (
+      live.some((order) => {
+        const at = leg === 'takeProfit' ? order.price : order.stopPrice
+        const ref = order.exchangeOrderId
+        return at !== null && dec(at).eq(dec(price)) && ref !== null && !ref.includes(':')
+      })
+    )
+      return result('done')
+    if (complaint) return result('failed', complaint.comment.slice(complaint.comment.indexOf(NOTE_SEPARATOR) + 1))
+    const rejected = mine.find((order) => !before.has(order.id) && order.state === 'rejected')
+    return rejected ? result('failed', rejected.comment) : result('pending')
+  })
 }

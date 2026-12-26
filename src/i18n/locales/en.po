@@ -9171,6 +9171,11 @@ msgstr "Long/short"
 msgid "execution.position.hedgeNoReverse"
 msgstr "Hedge-mode accounts have no reverse: close one side first, then open the other"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.protection.pickLeg"
+msgstr "In hedge mode, choose whether to protect the long or the short position"
+
 #: src/analysis/history-tools.ts
 msgid "双线红"
 msgstr "Two lines red"
@@ -22641,6 +22646,11 @@ msgstr ""
 msgid "读不到本机服务的模型凭据（服务没连上，或不是这一版）。"
 msgstr "Cannot read the local service model credentials (not connected, or an older service)."
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.protection.noLegs"
+msgstr "Cannot read the long/short positions of this hedge-mode account, so stops cannot be set on an existing position yet; attach them to the opening order instead"
+
 #: src/connections/agent/agent-permissions.ts
 msgid "读交易数据"
 msgstr "Read trading data"
@@ -24245,11 +24255,6 @@ msgstr "No result was received after this request was last sent (the service may
 #: src/workspace/backup/backup-sources.ts
 msgid "这个账户不是导入来的（{0}），不收导入的成交；可以选「都留」"
 msgstr "This account wasn't imported ({0}) and doesn't take imported trades; choose “Keep both”"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.protection.hedge"
-msgstr "This account is in long/short position mode: take-profit and stop-loss cannot be set on an existing position yet. Attach them to the opening order instead"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts

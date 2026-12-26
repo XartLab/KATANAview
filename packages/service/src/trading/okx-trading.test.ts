@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { clientOrderIdOf } from '@katanaview/execution'
-import type { Account, Intent, Order, Trade } from '@katanaview/ledger'
+import { exitLegOf, type Account, type Intent, type Order, type Trade } from '@katanaview/ledger'
 import type { LedgerWatchItem, TradingState, TradingWatchItem } from '@katanaview/market/wire/trading'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { MAIN_PRINCIPAL } from '../access.ts'
@@ -1278,5 +1278,55 @@ describe('止盈止损的触发价类型（OKX attachAlgoOrds 的 tpTriggerPxTyp
       attachAlgoOrds: [{ tpTriggerPx: '65000', tpTriggerPxType: 'mark', slTriggerPx: '48000' }],
     })
     expect(t.orders().find((item) => item.id === entry)?.state).toBe('canceled')
+  })
+})
+
+describe('F：已有持仓单独挂保护单', () => {
+  async function held() {
+    const t = await start()
+    // 跨过最新价的买单当场成交，假 OKX 那边也有了持仓（只减仓的单才收）
+    await t.placeReady({ price: '61000' })
+    await until(() => t.trades().length === 1, '开仓成交写进台账')
+    const protect = () =>
+      t.send('protection.set', {
+        account: t.accountId,
+        instrument: BTC_PERP,
+        takeProfit: '70000',
+        stopLoss: '40000',
+      })
+    const stop = () => t.orders().find((order) => order.type === 'stop')
+    const takeProfit = () => t.orders().find((order) => order.type === 'limit' && order.side === 'sell')
+    return { ...t, protect, stop, takeProfit }
+  }
+
+  it('两张都带 reduceOnly；回读到了台账才有交易所委托号；仓位平掉后两张都撤', async () => {
+    const t = await held()
+    expect(await t.protect()).toMatchObject({ ok: true })
+    await received(t.okx, '/api/v5/trade/order-algo')
+    expect(posts(t.okx, '/api/v5/trade/order-algo')[0]!.body).toMatchObject({ side: 'sell', reduceOnly: true })
+    await until(() => !!t.stop()?.exchangeOrderId && !!t.takeProfit()?.exchangeOrderId, '两张都回读到')
+    expect(posts(t.okx, '/api/v5/trade/order')[1]!.body).toMatchObject({ side: 'sell', reduceOnly: true })
+    expect(t.okx.account.algoQueries().length).toBeGreaterThan(0)
+
+    await t.send('position.close', { account: t.accountId, instrument: BTC_PERP })
+    await until(() => t.stop()!.state === 'canceled' && t.takeProfit()!.state === 'canceled', '保护单撤掉')
+  })
+
+  it('在交易所那边平掉的仓位：成交回来后撤掉留着的保护单', async () => {
+    const t = await held()
+    await t.protect()
+    await until(() => !!t.stop()?.exchangeOrderId && !!t.takeProfit()?.exchangeOrderId, '两张都回读到')
+    t.okx.account.placeOrder({ instId: INST, side: 'sell', sz: '3', ordId: 'OUT1' } as never)
+    t.okx.account.fill('OUT1', { tradeId: 'E2', px: '50000', sz: '3' })
+    await until(() => t.stop()!.state === 'canceled' && t.takeProfit()!.state === 'canceled', '保护单撤掉')
+  })
+
+  it('回读失败：止损没有交易所委托号，备注写明原因，仍认得是保护单', async () => {
+    const t = await held()
+    t.okx.account.failAlgoQueries(true)
+    await t.protect()
+    await until(() => t.stop()?.comment.includes('回读不到') === true, '写明回读不到')
+    expect(t.stop()).toMatchObject({ exchangeOrderId: null, state: 'working' })
+    expect(exitLegOf(t.stop()!)).toEqual({ leg: 'stopLoss', protection: true })
   })
 })

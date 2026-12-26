@@ -534,9 +534,14 @@ export function createGateway(deps: GatewayDeps) {
       engineReports.startup('engine')
       bitReports.startup('bit')
     },
-    snapshot: (identity, data) => reportsOf(identity).snapshot(identity, data),
+    snapshot: (identity, data) => {
+      const result = reportsOf(identity).snapshot(identity, data)
+      sweepExchange(identity)
+      return result
+    },
     update: (identity, data) => {
       const result = reportsOf(identity).update(identity, data)
+      sweepExchange(identity)
       settleReplacements()
       return result
     },
@@ -555,6 +560,16 @@ export function createGateway(deps: GatewayDeps) {
       .derive()
       .positions(accountId)
       .find((row) => row.instrument === instrument && row.leg === 'net')?.qty ?? '0'
+
+  /** 双向持仓一条腿的持仓量，带方向（多腿正、空腿负）。 */
+  const legHeld = (accountId: string, instrument: string, leg: 'long' | 'short'): Dec => {
+    const size = ledger
+      .derive()
+      .positions(accountId)
+      .filter((row) => row.instrument === instrument && row.leg === leg)
+      .reduce((sum, row) => sum.plus(dec(row.qty).abs()), dec('0'))
+    return leg === 'long' ? size : size.negated()
+  }
 
   // ---- 风控（决策记录 0021） ----
 
@@ -1686,9 +1701,11 @@ export function createGateway(deps: GatewayDeps) {
         free = free.minus(allotment)
       }
     }
+    const hedge = account.positionMode === 'hedge'
     for (const order of live) {
-      const cap = grouped ? (budgets.get(protectionGroup(order)) ?? dec('0')) : held.abs()
-      if (cap.isZero() || (order.side === 'sell' ? held.lt(0) : held.gt(0))) {
+      const own = hedge ? legHeld(accountId, instrument, order.side === 'sell' ? 'long' : 'short') : held
+      const cap = grouped ? (budgets.get(protectionGroup(order)) ?? dec('0')) : own.abs()
+      if (cap.isZero() || (order.side === 'sell' ? own.lt(0) : own.gt(0))) {
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
         cancelOrder(order, '仓位已平，保护单撤销')
         continue
@@ -1700,6 +1717,22 @@ export function createGateway(deps: GatewayDeps) {
       }
     }
   }
+  /**
+   * 交易所的成交走回报写入口，不经 persist：持仓平了、变小了，在这里撤或缩保护单。
+   * 台账持仓靠不住时不动：还没对过账、与交易所不符、双向持仓（回报里没有分腿成交，台账里没有腿）。
+   */
+  function sweepExchange(identity: { provider: string; ref: string }) {
+    if (identity.provider !== 'okx') return
+    for (const account of ledger.queryAll({ kind: 'accounts' }) as Account[]) {
+      const venue = account.venue
+      if (account.external?.ref !== identity.ref || !venue?.baselined || venue.hedge) continue
+      const protectedNow = ordersOf(account.id).filter((order) => isLiveOrder(order) && isProtection(order))
+      for (const instrument of new Set(protectedNow.map((order) => order.instrument)))
+        if (!venue.mismatch.some((item) => item.instrument === instrument))
+          sweepProtection(account.id, instrument, new Map())
+    }
+  }
+
   const patchOf = (change: VenueOrderChange) => ({
     state: change.state,
     filledQty: change.filledQty,
@@ -3087,6 +3120,8 @@ export function createGateway(deps: GatewayDeps) {
     levels?: readonly ProtectionLevel[]
     positionQty?: string
     expectedExits?: readonly { id: string; rev: number }[]
+    /** 双向持仓账户保护哪一条腿；只有一条腿有仓位时可以不给。 */
+    leg?: 'long' | 'short'
   }
 
   function protectionGroup(order: Order) {
@@ -3269,6 +3304,10 @@ export function createGateway(deps: GatewayDeps) {
         link: group?.link ?? null,
         // 保护单只平仓：不带只减仓的话，仓位平掉后留着的触发单会反向开新仓（k-atana#3851）
         reduceOnly: true,
+        // 双向持仓：卖只平多腿、买只平空腿（OKX 这时不认 reduceOnly，靠 side + posSide 只平不开）
+        ...(account.positionMode === 'hedge'
+          ? { posSide: side === 'sell' ? ('long' as const) : ('short' as const) }
+          : {}),
       },
       account,
     )
@@ -3312,16 +3351,26 @@ export function createGateway(deps: GatewayDeps) {
       )
     const triggers = triggersOf(target, input)
     if (!(triggers instanceof Map)) return triggers
-    // 下面只读净持仓那一腿：双向持仓账户会读成没有仓位，照实说
-    if (account.positionMode === 'hedge')
-      return reject(
-        'position',
-        /*i18n*/ {
-          id: 'execution.protection.hedge',
-          message: '这个账户是双向持仓，已有持仓的止盈止损暂时设不了；可以随开仓单一起带',
-        },
-      )
-    const held = dec(netQty(accountId, instrument))
+    const hedge = account.positionMode === 'hedge'
+    let leg = input.leg
+    if (hedge && leg === undefined) {
+      const open = (['long', 'short'] as const).filter((side) => !legHeld(accountId, instrument, side).isZero())
+      if (open.length === 0)
+        return reject(
+          'position',
+          /*i18n*/ {
+            id: 'execution.protection.noLegs',
+            message: '读不到这个双向持仓账户的分腿持仓，暂时设不了已有持仓的止盈止损；可以随开仓单一起带',
+          },
+        )
+      if (open.length > 1)
+        return reject(
+          'invalid',
+          /*i18n*/ { id: 'execution.protection.pickLeg', message: '双向持仓账户要指定保护多仓还是空仓' },
+        )
+      leg = open[0]
+    }
+    const held = hedge ? legHeld(accountId, instrument, leg!) : dec(netQty(accountId, instrument))
     if (held.isZero())
       return reject(
         'position',
@@ -3335,7 +3384,8 @@ export function createGateway(deps: GatewayDeps) {
     const side: Side = long ? 'sell' : 'buy'
     const last = target.lastPrice(account, instrument)
     const working = ordersOf(accountId).filter((order) => isLiveOrder(order) && order.instrument === instrument)
-    const exits = working.filter((order) => protectsPosition(account, order))
+    // 双向持仓按腿分开：卖单保护多腿，买单保护空腿
+    const exits = working.filter((order) => protectsPosition(account, order) && (!hedge || order.side === side))
     const coversPosition = (order: Order) => order.side === side && dec(order.qty).minus(order.filledQty).eq(held.abs())
     // 部分成交的入场单还有活附件时，另挂一组保护会重复占用仓位。已结束但仅覆盖部分仓位的附件可逐单改或整体换档。
     if (cryptoPaper) {
@@ -3447,9 +3497,18 @@ export function createGateway(deps: GatewayDeps) {
       }
       if (price === undefined) continue
       // 组里已经有一张就接在它后面，没有就自己当组首。
-      const sibling = ordersOf(accountId).find(
-        (order) => isLiveOrder(order) && order.instrument === instrument && isProtection(order),
-      )
+      // OKX 上两张是各自独立的只减仓单（交易所不认二选一），不配组：仓位平了由 sweepExchange 撤另一张。
+      // 占位组号还会挡住交易所委托号写进台账，界面就认不出回读到了没有。
+      const sibling =
+        account.external?.provider === 'okx'
+          ? undefined
+          : ordersOf(accountId).find(
+              (order) =>
+                isLiveOrder(order) &&
+                order.instrument === instrument &&
+                isProtection(order) &&
+                (!hedge || order.side === side),
+            )
       const root = sibling
         ? sibling.exchangeOrderId?.startsWith('oco:')
           ? sibling.exchangeOrderId.slice(4)

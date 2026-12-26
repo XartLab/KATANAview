@@ -1,8 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useMemo, useState } from 'react'
-import { dec, exitPricesOf, formatAvgPrice, formatQty, type ExitLegName, type Order } from '@katanaview/ledger'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  dec,
+  exitLegOf,
+  exitPricesOf,
+  formatAvgPrice,
+  formatQty,
+  type ExitLegName,
+  type Order,
+} from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -20,8 +28,10 @@ import {
   draftFrom,
   protectAvailability,
   protectionChange,
+  protectionReadback,
   ticksFromAvg,
   ticksText,
+  type ProtectChange,
   type ProtectDraft,
   type ProtectRequest,
 } from './position-protect'
@@ -31,6 +41,7 @@ import {
 // 打开时从仓位上现有的保护单起草；确认只把改过的那一边交给网关的 setProtection（取消勾选 = 撤掉那一边）。不走确认门槛：这个框本身就是编辑面板。
 
 const NO_EXITS = { takeProfit: null, stopLoss: null } as const
+const readAllOrders = (ledger: Parameters<typeof readLiveOrders>[0]) => ledger.queryAll({ kind: 'orders' }) as Order[]
 
 type Entry = { id: string; qty: string; price: string; side: 'buy' | 'sell'; current: ReturnType<typeof exitPricesOf> }
 
@@ -67,17 +78,46 @@ function ProtectForm({
   useSelector(host.execution.store, (state) => state.version)
   useSelector(host.execution.store, (state) => state.quoteVersion)
   const account = accounts.find((item) => item.id === request.accountId)
-  const position = host.execution.positions(request.accountId).find((row) => row.instrument === request.instrument)
-  const qty = entry ? (entry.side === 'buy' ? entry.qty : '-' + entry.qty) : (position?.qty ?? '0')
+  const position = host.execution
+    .positions(request.accountId)
+    .find((row) => row.instrument === request.instrument && row.leg === (request.leg ?? 'net'))
+  const size = position?.qty ?? '0'
+  const qty = entry
+    ? entry.side === 'buy'
+      ? entry.qty
+      : '-' + entry.qty
+    : request.leg === 'short'
+      ? dec(size).abs().negated().toFixed()
+      : size
+  // 交易所账户：提交返回只是发出去了，挂没挂上看场所回报
+  const okx = account?.external?.provider === 'okx' && !entry
   // 仓位没了（打开后被平掉）：不读出场单（方向无从谈起），框里只写空态
   const flat = dec(qty).isZero()
-  const current = entry?.current ?? (flat ? NO_EXITS : exitPricesOf(orders, request.accountId, request.instrument, qty))
+  // 交易所账户只认单独挂的保护单：随开仓单带的那一对这里改不了
+  const own = okx ? orders.filter((order) => exitLegOf(order)?.protection) : orders
+  const current = entry?.current ?? (flat ? NO_EXITS : exitPricesOf(own, request.accountId, request.instrument, qty))
   // 打开那一刻的保护单是草稿的起点；之后台账再变（别处改了）不覆盖用户正在填的
   const [draft, setDraft] = useState<ProtectDraft>(() => draftFrom(current))
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [sent, setSent] = useState<{
+    change: ProtectChange
+    before: ReadonlyMap<string, string>
+    side: 'buy' | 'sell'
+  } | null>(null)
+  const [late, setLate] = useState(false)
+  const allOrders = useLedgerRead(readAllOrders)
+  const readback = sent
+    ? protectionReadback(allOrders, sent.before, { ...request, side: sent.side }, sent.change)
+    : null
+  const waiting = !!readback?.some((item) => item.state === 'pending')
+  useEffect(() => {
+    if (!sent) return
+    const timer = setTimeout(() => setLate(true), 15_000)
+    return () => clearTimeout(timer)
+  }, [sent])
   const state = protectAvailability(
-    [{ accountId: request.accountId, instrument: request.instrument, leg: 'net', qty }],
+    [{ accountId: request.accountId, instrument: request.instrument, leg: request.leg ?? 'net', qty }],
     account,
     { accountId: host.execution.replayAccount()?.id ?? null, tradable: (item) => host.execution.tradable(item) },
   )
@@ -115,7 +155,11 @@ function ProtectForm({
   const planned = protectionChange(current, draft)
   const unchanged = 'change' in planned && Object.keys(planned.change).length === 0
   const disabled =
-    busy || !connected || !state.ok || (expanded ? changed || !plan || !!plan.error || plan.unchanged : unchanged)
+    busy ||
+    (waiting && !late) ||
+    !connected ||
+    !state.ok ||
+    (expanded ? changed || !plan || !!plan.error || plan.unchanged : unchanged)
 
   const patch = (leg: ExitLegName, next: Partial<ProtectDraft[ExitLegName]>) =>
     setDraft((prev) => ({ ...prev, [leg]: { ...prev[leg], ...next } }))
@@ -127,12 +171,19 @@ function ProtectForm({
     const resolved = plan ?? planned
     if (!('change' in resolved)) return setMessage({ text: resolved.error, bad: true })
     setBusy(true)
+    const before = new Map(allOrders.map((order) => [order.id, order.comment]))
     try {
       const result = entry
         ? await host.execution.setBrackets(entry.id, resolved.change)
-        : await host.execution.setProtection(request.accountId, request.instrument, resolved.change)
-      if (result.ok) onClose()
-      else setMessage({ text: result.message, bad: true })
+        : await host.execution.setProtection(request.accountId, request.instrument, {
+            ...resolved.change,
+            ...(request.leg === 'long' || request.leg === 'short' ? { leg: request.leg } : {}),
+          })
+      if (!result.ok) return setMessage({ text: result.message, bad: true })
+      if (!okx) return onClose()
+      setMessage(null)
+      setLate(false)
+      setSent({ change: resolved.change as ProtectChange, before, side: long ? 'sell' : 'buy' })
     } finally {
       setBusy(false)
     }
@@ -251,10 +302,30 @@ function ProtectForm({
           </div>
         )}
         {!state.ok && !flat && <p className="kc-pb-plan-sub">{state.why}</p>}
+        {readback?.map((item) => {
+          const label = item.leg === 'takeProfit' ? t`止盈` : t({ message: '止损', context: '止盈止损腿' })
+          const why = item.why
+          const text =
+            item.state === 'done'
+              ? item.remove
+                ? t`${label}已撤掉`
+                : t`${label}已挂上`
+              : item.state === 'failed'
+                ? item.remove
+                  ? t`${label}没撤掉：${why}`
+                  : t`${label}没挂上：${why}`
+                : late
+                  ? t`${label}没从交易所回读到，不能确认结果，请到交易所核对委托`
+                  : t`${label}已发出，正在从交易所回读`
+          return (
+            <FormMessage key={item.leg} text={text} bad={item.state === 'failed' || (late && item.state !== 'done')} />
+          )
+        })}
+        {okx && <p className="kc-pb-plan-sub">{t`交易所账户的止盈止损还没有用真实账户实测过。`}</p>}
         {message && <FormMessage text={message.text} bad={message.bad} />}
       </div>
       <footer className="k-dlg-foot">
-        <Button onClick={onClose}>{t`放弃`}</Button>
+        <Button onClick={onClose}>{sent ? t`关闭` : t`放弃`}</Button>
         <Button variant="primary" disabled={disabled} onClick={confirm}>
           {t`确认`}
         </Button>
