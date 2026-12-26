@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { canon, dec } from '@katanaview/ledger'
 import { isRealMoneyExec, type EngineSnapshot } from '@katanaview/market/wire/engine'
+import type { Text } from '@katanaview/market/wire/message'
 import { engineInstrument } from './engine-ledger.ts'
 
 export type ManualOrder = {
@@ -20,7 +21,7 @@ export type ManualOrder = {
   orderId?: string
 }
 
-export type ManualVerdict = { ok: true } | { ok: false; message: string }
+export type ManualVerdict = { ok: true } | { ok: false; message: Text }
 
 /** 认引擎账户要用的那几项。存盘留着：服务重启、引擎又连不上时还认得，不用等下一份快照。 */
 export type EngineAccounts = {

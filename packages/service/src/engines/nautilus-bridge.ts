@@ -41,6 +41,7 @@ import {
   type EngineOrderRejectRecord,
 } from '@katanaview/market/wire/engine-orders'
 import { type RelaxRules } from '@katanaview/market/wire/engine-budget'
+import type { Text } from '@katanaview/market/wire/message'
 import { createReconnectingSocket, type ReconnectingSocket } from '../exchanges/reconnecting-socket.ts'
 import type { Trading } from '../trading/ops.ts'
 import { engineIdentity, engineReport, reportKey } from './engine-ledger.ts'
@@ -306,16 +307,27 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   async function checkOrder(order: ManualOrder): Promise<ManualVerdict> {
     const known = view.snapshot ? engineAccounts(view.snapshot) : traded
     if (reducesOnly(order) || !known || !tradedByEngine(known, order.account)) return { ok: true }
-    const refuse = (message: string): ManualVerdict => ({ ok: false, message })
-    if (view.link !== 'connected' || !view.snapshot) return refuse('引擎没连上，这个账户归引擎管，不能加仓')
+    const refuse = (message: Text): ManualVerdict => ({ ok: false, message })
+    if (view.link !== 'connected' || !view.snapshot) {
+      return refuse(/*i18n*/ { id: 'service.engine.manualOffline', message: '引擎没连上，这个账户归引擎管，不能加仓' })
+    }
     const wire = engineCheckOrder(view.snapshot, order)
-    if (!wire) return refuse(`引擎没装 ${order.instrument}，限额算不了；写进 engine.toml 的 universe`)
+    if (!wire) {
+      return refuse(
+        /*i18n*/ {
+          id: 'service.engine.manualNotLoaded',
+          message: '引擎没装 {instrument}，限额算不了；写进 engine.toml 的 universe',
+          values: { instrument: order.instrument },
+        },
+      )
+    }
     checks += 1
     const id = `manual-${checks}`
     const reply = await send({ type: 'limits.check', id, request_id: id, order: wire }, 'check_limits')
     const heard = answered.delete(id)
     if (reply.ok) return { ok: true }
-    return refuse(heard ? (reply.message ?? '引擎没给原因') : '引擎没回话，不能加仓')
+    if (!heard) return refuse(/*i18n*/ { id: 'service.engine.manualNoReply', message: '引擎没回话，不能加仓' })
+    return refuse(reply.message ?? /*i18n*/ { id: 'service.engine.manualNoReason', message: '引擎没给原因' })
   }
 
   /** 发一条指令，等同键的回执（5 秒）；桥不在就直接失败。 */
