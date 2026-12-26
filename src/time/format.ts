@@ -62,6 +62,11 @@ export function sameDay(a: number, b: number, zone: DisplayZone = displayZone())
  * ISO 8601，带偏移：UTC 写 Z，其余写那一刻的偏移（夏令时、半点偏移都按那一刻算；伦敦冬天写 +00:00）。导出的 CSV 用。
  * milliseconds：带不带毫秒（非时间柱几根可以同一秒开，整份文件统一）。
  */
+/** 当天（按显示时区）只写时分秒，隔天的带日期：旧时间不能看着像刚刚。 */
+export function formatTimeOrDateTime(time: number, now = Date.now(), zone: DisplayZone = displayZone()): string {
+  return formatDate(time, zone) === formatDate(now, zone) ? formatTime(time, false, zone) : formatDateTime(time, zone)
+}
+
 export function formatIso(time: number, zone: DisplayZone = displayZone(), milliseconds = false): string {
   const wall = `${formatDate(time, zone)}T${formatTime(time, milliseconds, zone)}`
   const offset = zoneOffsetMs(time, zone)

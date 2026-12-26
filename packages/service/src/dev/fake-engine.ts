@@ -32,7 +32,14 @@ export const INSTANCE_TRANSITIONS: Record<
   pause: { running: 'paused', entries_stopped: 'paused' },
   stop_entries: { running: 'entries_stopped' },
   resume: { paused: 'running', entries_stopped: 'running', risk_paused: 'running' },
-  stop: { running: 'stopped', paused: 'stopped', entries_stopped: 'stopped', risk_paused: 'stopped', error: 'stopped' },
+  stop: {
+    running: 'stopped',
+    paused: 'stopped',
+    entries_stopped: 'stopped',
+    risk_paused: 'stopped',
+    error: 'stopped',
+    needs_setup: 'stopped',
+  },
   // 删：只删停了的；删掉后实例从帧里消失（applyInstance 里特办）
   remove: { stopped: 'stopped', error: 'stopped' },
 }
@@ -88,8 +95,12 @@ export type FakeInstance = {
   symbols: string[]
   params: Record<string, unknown>
   state: EngineInstanceState
+  /** 实例自己的上限；不支持限额的旧引擎（limits 为 false）不带。 */
+  own_limits?: { max_notional: string | null; max_position_notional: string | null }
   unclaimed?: { instrument_id: string; quantity: string; avg_price: string; account?: string; live?: boolean }[]
 }
+
+const NO_CAPS = { max_notional: null, max_position_notional: null }
 
 /** 默认两个实例：一个运行中、一个暂停着（暂停的能直接测改参数）。 */
 export const defaultInstances = (): FakeInstance[] => [
@@ -101,6 +112,7 @@ export const defaultInstances = (): FakeInstance[] => [
     symbols: ['BTC-USDT-SWAP.OKX'],
     params: { risk: '30', entry_period: 20, atr_period: 20 },
     state: 'running',
+    own_limits: NO_CAPS,
   },
   {
     id: 'trend-eth',
@@ -110,6 +122,7 @@ export const defaultInstances = (): FakeInstance[] => [
     symbols: ['ETH-USDT-SWAP.OKX'],
     params: { risk: '30', entry_period: 55, atr_period: 20 },
     state: 'paused',
+    own_limits: NO_CAPS,
   },
 ]
 
@@ -130,6 +143,8 @@ export type FakeEngine = {
   protocol: 1 | 2
   /** 停止回执怎么回：ok、失败、或者不回（测超时）。 */
   ack: { mode: 'ok' | 'fail' | 'silent' | 'idle'; message?: string }
+  /** 引擎认不认限额与预估：yes 认；ignored 回执说好、快照里却没记下（测核对）；old 不认识 preview、丢掉限额（25538f88 那样的旧引擎）。 */
+  limits: 'yes' | 'ignored' | 'old'
   /** 引擎的全部成交历史（从旧到新）；fills 分页请求按它回答。 */
   fillHistory: Frame[]
   /** 引擎发一个下单帧（order.submit / amend / cancel）给本机服务（#1490）。 */
@@ -309,12 +324,54 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       symbols: [instrument],
       params: { ...(command.params as Record<string, unknown>), instrument_id: instrument },
       state: 'running',
+      ...(fake.limits === 'old' ? {} : { own_limits: fake.limits === 'yes' ? capsIn(command, NO_CAPS) : NO_CAPS }),
     })
     record('instance.create', id, command.reason)
     return { ok: true, instance: id }
   }
+  const capsIn = (from: Record<string, unknown>, base: NonNullable<FakeInstance['own_limits']>) => ({
+    max_notional: typeof from.max_notional === 'string' ? from.max_notional : base.max_notional,
+    max_position_notional:
+      typeof from.max_position_notional === 'string' ? from.max_position_notional : base.max_position_notional,
+  })
+  /** 启动预估：数是编的，建议上限固定；字段照 k-atana preview.py。 */
+  const preview = (command: Record<string, unknown>): Frame =>
+    fake.limits === 'old'
+      ? { v: 2, type: 'error', message: `不认识的指令: 'preview'` }
+      : fake.ack.mode === 'fail'
+        ? { v: 2, type: 'preview', id: command.id, ok: false, message: fake.ack.message ?? 'refused' }
+        : {
+            v: 2,
+            type: 'preview',
+            id: command.id,
+            ok: true,
+            currency: 'USDT',
+            equity: '10000',
+            price: '67221',
+            estimate: {
+              quantity: '0.003',
+              notional: '201.663',
+              equity_pct: '2.01663',
+              margin_upper_bound: '201.663',
+              has_stop: false,
+              stop_price: null,
+              stop_distance: null,
+              max_loss: null,
+              exceeds_max_notional: Number(command.max_notional ?? 'Infinity') < 201.663,
+              no_order_reason: null,
+            },
+            suggested: {
+              max_notional: '1000',
+              max_position_notional: '2000',
+              max_position_quantity: '0.03',
+              drawdown_stop: '1500',
+              min_equity: null,
+            },
+          }
   /** 实例指令：按迁移表改状态，非法迁移回失败原因；成功的记一条干预。 */
-  const applyInstance = (command: Record<string, unknown>): { ok: true } | { ok: false; message: string } => {
+  const applyInstance = (
+    command: Record<string, unknown>,
+  ): { ok: true } | { ok: false; message: string; loosens?: string[] } => {
     const id = String(command.id)
     const instance = fake.instances.find((item) => item.id === id)
     if (!instance) return { ok: false, message: `unknown instance "${id}"` }
@@ -335,6 +392,19 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         return { ok: false, message: `仓位已从 ${shown} 变成 ${listed(current)}, 请重新确认` }
       delete instance.unclaimed
       record(command.type as string, id, undefined)
+      return { ok: true }
+    }
+    if (name === 'limits' && instance.own_limits) {
+      // 假引擎是模拟账户：放宽要 confirmed，确认了立刻生效
+      const before = instance.own_limits
+      const next = capsIn((command.values ?? {}) as Record<string, unknown>, before)
+      const loosens = (['max_notional', 'max_position_notional'] as const).filter(
+        (field) => before[field] !== null && Number(next[field]) > Number(before[field]),
+      )
+      if (loosens.length > 0 && command.confirmed !== true)
+        return { ok: false, message: `放宽要确认: ${loosens.join(', ')}`, loosens }
+      instance.own_limits = next
+      record('instance.limits', id, command.reason)
       return { ok: true }
     }
     if (name === 'set_params') {
@@ -363,6 +433,23 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     record(command.type as string, id, command.reason, { before: { state: from }, after: { state: next } })
     return { ok: true }
   }
+  /** 解锁：照 k-atana snapshot._release 查锁在不在、能不能解、token 对不对；返回拒绝原因。 */
+  const release = (command: Record<string, unknown>): string | null => {
+    const engine = (lastFrame?.engine ?? {}) as Frame
+    const locks = (engine.locks ?? []) as {
+      lock: string
+      id: string | null
+      effect: string
+      token: string
+      releasable: boolean
+    }[]
+    const row = locks.find((item) => item.lock === command.lock && item.id === (command.id ?? null))
+    if (!row) return '这把锁现在没有锁着'
+    if (!row.releasable) return row.effect
+    if (command.token !== row.token) return '锁的状态变了, 看最新的再确认'
+    lastFrame = { ...lastFrame, engine: { ...engine, locks: locks.filter((item) => item !== row) } }
+    return null
+  }
   const fake: FakeEngine = {
     url: `ws://127.0.0.1:${(server.address() as AddressInfo).port}`,
     commands: [],
@@ -370,6 +457,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     instances: defaultInstances(),
     protocol: 2,
     ack: { mode: 'ok' },
+    limits: 'yes',
     orderReplies: [],
     orderUpdates: [],
     fillHistory: [],
@@ -425,6 +513,10 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         client.send(JSON.stringify(fake.catalog))
         return
       }
+      if (command.type === 'preview') {
+        if (fake.ack.mode !== 'silent') client.send(JSON.stringify(preview(command)))
+        return
+      }
       if (command.type === 'instance.create') {
         const created = fake.ack.mode === 'ok' ? create(command) : null
         if (fake.ack.mode === 'silent') return
@@ -434,9 +526,24 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         return
       }
       const isInstance = typeof command.type === 'string' && command.type.startsWith('instance.')
+      if (command.type === 'lock.release') {
+        if (fake.ack.mode === 'silent') return
+        const refused = fake.ack.mode === 'ok' ? release(command) : (fake.ack.message ?? 'refused')
+        client.send(
+          JSON.stringify({
+            v: 2,
+            type: 'ack',
+            cmd: 'lock.release',
+            ok: refused === null,
+            ...(refused === null ? {} : { message: refused }),
+          }),
+        )
+        if (lastFrame) emit(lastFrame)
+        return
+      }
       // v1 的引擎不认实例指令：不改状态也不回执。
       if (isInstance && fake.protocol === 1) return
-      let outcome: { ok: boolean; message?: string } | null = null
+      let outcome: { ok: boolean; message?: string; loosens?: string[] } | null = null
       if (isInstance && fake.ack.mode === 'ok') outcome = applyInstance(command)
       if (command.type === 'stop') {
         const reason = typeof command.reason === 'string' ? command.reason.trim() : ''
@@ -460,6 +567,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
           ...(isInstance ? { id: command.id } : {}),
           ok,
           ...(message ? { message } : {}),
+          ...(outcome?.loosens ? { loosens: outcome.loosens } : {}),
         }),
       )
       // 回执之后的下一帧带上这条干预（真引擎每 0.5 秒推一帧，这里不定时推，收到停止就补推一帧）。

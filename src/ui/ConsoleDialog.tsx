@@ -46,8 +46,9 @@ export function ConsoleDialog({
   width?: number
   height?: number
   className?: string
-  /** 关上以后焦点回到哪；不给就回到宿主记下的打开它的控件（FocusReturnContext），宿主没记时是组件库的默认（回到打开前拿着焦点的元素）。 */
+  /** 打开时焦点落在哪；确认框一律给「取消」，回车和空格不会误确认。 */
   initialFocus?: RefObject<HTMLElement | null>
+  /** 关上以后焦点回到哪；不给就回到宿主记下的打开它的控件（FocusReturnContext），宿主没记时是组件库的默认（回到打开前拿着焦点的元素）。 */
   finalFocus?: FinalFocus
   children: ReactNode
 }) {

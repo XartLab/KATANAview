@@ -310,6 +310,14 @@
   font: var(--text-caption) var(--font-mono);
   font-style: normal;
 }
+.kc-run-refusal {
+  max-height: 160px;
+  overflow: auto;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .kc-run-field-help {
   margin: 2px 0 0;
   color: var(--ink-300);
@@ -352,9 +360,6 @@
 }
 .kc-run-budget-hint {
   color: var(--ink-300);
-}
-.kc-run-budget-note {
-  grid-column: 1 / -1;
 }
 .kc-run-pending {
   display: flex;
