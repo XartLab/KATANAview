@@ -91,7 +91,7 @@ export type ProductionOptions = {
 export type ProductionSources = {
   sources: LiveSources
   historyControl: HistoryCacheControl
-  /** 把衍生品存档还没落盘的写完（关服务时 sources.close 之后等它，最近两秒的强平才不丢）。 */
+  /** 把衍生品存档、逐笔存档还没落盘的写完（关服务时 sources.close 之后等它，最近两秒的强平、最近几分钟的逐笔才不丢）。 */
   flushDerivatives: () => Promise<void>
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
@@ -212,6 +212,7 @@ export function createProductionSources({
     vault,
     network,
     historyCache,
+    trades: history.trades,
     onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
@@ -328,7 +329,9 @@ export function createProductionSources({
   return {
     sources,
     historyControl,
-    flushDerivatives: () => derivatives.close(),
+    flushDerivatives: async () => {
+      await Promise.all([derivatives.close(), history.trades?.close()])
+    },
     ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({
       okx: sources.connections,

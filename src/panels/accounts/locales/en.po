@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/accounts/EnginePnlNote.tsx
+msgctxt "清单分隔符"
+msgid "、"
+msgstr ", "
+
 #. placeholder {0}: row.missingPrices
 #: src/panels/accounts/accounts-columns.tsx
 msgctxt "tooltip"
@@ -39,6 +44,10 @@ msgstr "Near liquidation: {count}"
 #: src/panels/accounts/account-labels.ts
 msgid "{count} 张委托"
 msgstr "Orders: {count}"
+
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "{symbols}：多个实例持有，见运行页"
+msgstr "{symbols}: held by several instances, see the run page"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "BIT 只读"
@@ -87,7 +96,7 @@ msgstr ""
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "今日成交"
-msgstr ""
+msgstr "Today's fills"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
@@ -283,6 +292,10 @@ msgstr "Close {0} {1}"
 #: src/panels/accounts/account-labels.ts
 msgid "开仓均价"
 msgstr "Avg open price"
+
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "引擎数据过期或连接断了，浮动盈亏现在不知道"
+msgstr "Engine data is stale or disconnected; unrealized PnL is unknown"
 
 #: src/panels/accounts/account-labels.ts
 msgid "强平价"
@@ -532,6 +545,14 @@ msgstr "No positions"
 #: src/panels/accounts/accounts-columns.tsx
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
+
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "浮动盈亏用引擎报的值"
+msgstr "Unrealized PnL as reported by the engine"
+
+#: src/panels/accounts/EnginePnlNote.tsx
+msgid "浮动盈亏用引擎报的值，价取自 {at}"
+msgstr "Unrealized PnL as reported by the engine, price from {at}"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/accounts-columns.tsx

@@ -268,6 +268,12 @@ msgstr "{0, plural, one {Away for # day} other {Away for # days}}"
 msgid "{0, plural, other {被拒 # 次}}"
 msgstr "{0, plural, one {Denied # time} other {Denied # times}}"
 
+#. placeholder {0}: asking.days
+#. placeholder {1}: bytesText(asking.bytes)
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "{0, plural, other {这样改会删掉最早 # 天的逐笔}}，共 {1}。确认了才改。"
+msgstr "{0, plural, one {This deletes trades of the oldest day} other {This deletes trades of the oldest # days}}, {1} in total. Nothing changes until you confirm."
+
 #. placeholder {0}: error.message
 #. placeholder {0}: reason.text
 #: src/analysis/functions.ts
@@ -302,7 +308,7 @@ msgstr "{0} {1}, {2} events"
 #. placeholder {0}: testedAt()
 #: src/shell/connections/ConnectionList.tsx
 msgid "{0} BIT 账户已连接，只读同步。"
-msgstr ""
+msgstr "{0} BIT account connected, read-only sync."
 
 #. placeholder {0}: percent(head.prevRed.now, 0, false)
 #: src/analysis/adapters/MarketHeadView.tsx
@@ -556,7 +562,7 @@ msgstr "{0} Test passed: the TDX vipdoc folder was read."
 #. placeholder {0}: testedAt()
 #: src/shell/connections/ConnectionList.tsx
 msgid "{0} 测试通过：进程在跑。"
-msgstr ""
+msgstr "{0} Test passed: the process is running."
 
 #. placeholder {0}: grant.name
 #: src/shell/agents/AgentRow.tsx
@@ -622,6 +628,11 @@ msgstr "{0} account"
 #: src/workspace/backup/backup-entries.ts
 msgid "{0} 账户的记录由适配器写，不从文件导入"
 msgstr "{0} account records come from the adapter, not from files"
+
+#. placeholder {0}: formatMonthDayMinute(item.reached, zone)
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "{0} 起都有"
+msgstr "complete since {0}"
 
 #. placeholder {0}: clockOfPull(at)
 #: src/analysis/adapters/SealHoldView.tsx
@@ -1364,6 +1375,10 @@ msgstr "The {leg} price must be {direction} the last price {last}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.batchRejected"
 msgstr "{list}{more} (nothing in the batch was written)"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "{lost, plural, other {中间缺 # 段}}"
+msgstr "{lost, plural, one {# gap} other {# gaps}}"
 
 #: src/analysis/tools.ts
 msgid "{MAX_MY_TOOL_NAME, plural, other {名字要 1 到 # 个字}}"
@@ -3289,7 +3304,7 @@ msgstr ""
 
 #: src/connections/connect/connection.ts
 msgid "Alpaca 的 Key ID 与 Secret（模拟盘 paper 的密钥即可，免费账户就有）；只读行情，默认 IEX 数据源，不下单。密钥只存在本机。"
-msgstr ""
+msgstr "Alpaca Key ID and Secret (paper keys are enough, and a free account has them). Read-only quotes, IEX feed by default, no order placement. Keys stay on this machine only."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/feed-text.ts
@@ -3409,7 +3424,7 @@ msgstr "bind to a page control; use an input control component"
 
 #: src/connections/connect/connection-state.ts
 msgid "BIT 只同步账户、持仓和订单。"
-msgstr ""
+msgstr "BIT only syncs the account, positions and orders."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/quotes.ts
@@ -3427,7 +3442,7 @@ msgstr ""
 
 #: src/shell/connections/ConnectionList.tsx
 msgid "BIT 美股配置已保存，连接状态见下方。"
-msgstr ""
+msgstr "BIT US stocks settings saved. See the connection status below."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/quotes.ts
@@ -3456,11 +3471,11 @@ msgstr ""
 
 #: src/connections/connect/connection-state.ts
 msgid "BIT 账户同步失败。"
-msgstr ""
+msgstr "BIT account sync failed."
 
 #: src/shell/connections/ConnectionList.tsx
 msgid "BIT 账户尚未连接。"
-msgstr ""
+msgstr "BIT account is not connected yet."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/manager.ts
@@ -3535,7 +3550,7 @@ msgstr "engine must not be empty"
 
 #: src/connections/connect/connection.ts
 msgid "engine.toml"
-msgstr ""
+msgstr "engine.toml"
 
 #: src/analysis/financials-model.ts
 msgid "EPS"
@@ -3645,7 +3660,7 @@ msgstr "Chart trading"
 
 #: src/connections/connect/connection.ts
 msgid "k-atana 文件夹"
-msgstr ""
+msgstr "k-atana folder"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4490,7 +4505,7 @@ msgstr "Price or Quantity is not a number"
 
 #: src/connections/connect/connection.ts
 msgid "Python 命令"
-msgstr ""
+msgstr "Python command"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/venue.ts
@@ -4504,7 +4519,7 @@ msgstr "The QMT account is not connected: connect it under Connections; orders c
 
 #: src/connections/connect/connection.ts
 msgid "qmtcli 命令"
-msgstr ""
+msgstr "qmtcli command"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
@@ -4848,11 +4863,11 @@ msgstr ""
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "UTA 股票 API"
-msgstr ""
+msgstr "UTA stock API"
 
 #: src/connections/connect/connection-state.ts
 msgid "UTA 行情需另接数据源。"
-msgstr ""
+msgstr "UTA quotes need a separate data source."
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -5005,6 +5020,11 @@ msgstr "You can export at most {MAX_SOURCES} at a time"
 #: src/shell/connections/SourcesTransferPane.tsx
 msgid "一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。"
 msgstr "Export several configs as one ZIP, with tokens and credential-like parameters removed. Imports are previewed one by one and only create new sources; existing ones are never overwritten."
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "一直录选中永续的逐笔成交：录哪些、留几天、最多占多少、补到了哪儿"
+msgstr "Keeps recording trades of the perpetuals you pick: which ones, how many days, the size limit, and how far back it has filled"
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "一直留着，点 × 或「全部关掉」才收"
@@ -5396,6 +5416,11 @@ msgstr "Download and start the KATANA local service and this page connects on it
 msgid "下边"
 msgstr "Below"
 
+#. placeholder {0}: nameOf(item.symbol)
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "不再录 {0}（存过的留到过期）"
+msgstr "Stop recording {0} (what is stored stays until it expires)"
+
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "不再询问"
 msgstr "Don't ask again"
@@ -5414,7 +5439,7 @@ msgstr "No index"
 
 #: src/connections/connect/connection-state.ts
 msgid "不可下单"
-msgstr ""
+msgstr "No order placement"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
@@ -5427,7 +5452,7 @@ msgstr "Unavailable"
 
 #: src/shell/connections/CapabilityTable.tsx
 msgid "不合格"
-msgstr ""
+msgstr "Failed"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "不在池"
@@ -6743,6 +6768,11 @@ msgid "价格提醒与 A 股异动用语音念出来：开关、语音、语速�
 msgstr "Read price alerts and China A-share moves aloud: on/off, voice, rate, volume, which levels, preview"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade-port.ts
+msgid "service.okx.tradePriceTooFine"
+msgstr "Its price has more than {places} decimals and would be stored inexactly, so it cannot be recorded"
+
+#. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.priceBelowZero"
 msgstr "Price must be greater than 0"
@@ -7004,7 +7034,7 @@ msgstr ""
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "修改接口或跟踪列表后，请重新填写密钥。"
-msgstr ""
+msgstr "After changing the API or the followed list, enter the key again."
 
 #: src/shell/settings/AppSettingsDialog.tsx
 msgctxt "tooltip"
@@ -7170,6 +7200,10 @@ msgstr "First see what data is needed, then decide which tool to call."
 #: src/workspace/store.ts
 msgid "先联动：给这个面板和图表选同一个联动组（左上角的圆点）"
 msgstr "Link first: give this panel and the chart the same link group (the dot at the top left)"
+
+#: src/connections/service/engine.ts
+msgid "先解开顶栏的交易锁"
+msgstr "Unlock the trading lock in the top bar first"
 
 #: src/connections/agent/agent-permissions.ts
 msgid "先问"
@@ -8628,6 +8662,10 @@ msgstr "Left"
 msgid "剩几成 = 此刻封单额 ÷ 今天到此刻最多的时候。真封：对面在板价上清空、本方板价上有封单；否则是假封。封单额 = 封单量 × 板价。"
 msgstr "Left = seal value now ÷ its highest so far today. Sealed: the opposite side at the limit price is cleared and own orders are queued; otherwise it is a false seal. Seal value = queued shares × limit price."
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "加一个要录的永续"
+msgstr "Add a perpetual to record"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "加仓"
 msgstr "add"
@@ -8656,6 +8694,10 @@ msgstr "Add to watchlist \"{0}\""
 #: src/shell/workspace/MyStuff.tsx
 msgid "加到当前的图上"
 msgstr "Add to the current chart"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "加品种…"
+msgstr "Add symbol…"
 
 #: src/agent/ops.ts
 msgid "加品种规格 {ref}"
@@ -9044,7 +9086,7 @@ msgstr "Past date"
 
 #: src/shell/connections/CapabilityTable.tsx
 msgid "历史检查"
-msgstr ""
+msgstr "History check"
 
 #: src/analysis/cn-pending.ts
 msgid "历史牛股"
@@ -9262,6 +9304,7 @@ msgstr "Fetch status"
 #: src/shell/settings/ImportPreviewCard.tsx
 #: src/shell/settings/PackDetail.tsx
 #: src/shell/settings/ReplaySettingsPage.tsx
+#: src/shell/settings/TradeArchiveSettings.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
 #: src/shell/workspace/ResetLayoutDialog.tsx
 #: src/shell/workspace/SaveTemplateDialog.tsx
@@ -9392,6 +9435,10 @@ msgstr "{hiddenCount} more unlabeled"
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.busy"
 msgstr "Another service process is holding this data directory, so this process does not enable the trading module"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "另一个本机服务正在录，到它那边改；它退出后这里会接着录。"
+msgstr "Another local service is recording; change it there. This one takes over when it exits."
 
 #. placeholder {0}: stat.members.length - MEMBER_ROWS
 #: src/analysis/adapters/BoardStrengthView.tsx
@@ -9595,6 +9642,15 @@ msgctxt "tooltip"
 msgid "只管读界面状态和改面板；自选、提醒、台账、订单不分工作区，只看上面的档位"
 msgstr "Covers reading interface state and editing panels only. Watchlists, alerts, ledger and orders are not per-workspace; only the levels above apply to them"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "只能录 OKX 的正向永续"
+msgstr "OKX linear perpetuals only"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade-port.ts
+msgid "service.okx.tradeNotLinear"
+msgstr "Only linear perpetuals can be recorded"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.onlyRejectPending"
@@ -9625,6 +9681,14 @@ msgstr "Read-only: this key cannot place orders. Add the Trade permission to the
 #: src/shell/connections/ConnectionForm.tsx
 msgid "只能看，不能下单：要下单请给这把密钥加「交易」权限。"
 msgstr "View only, cannot place orders: add the Trade permission to this key to place orders."
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "只补最近 3 天"
+msgstr "Last 3 days only"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "只补最近 3 天，三个默认品种约下载 0.7 GB、要 11 小时；新录的照样留满 {days} 天"
+msgstr "Last 3 days only: about 0.7 GB and 11 hours for the three defaults. New trades are still kept for {days} days"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
@@ -10495,8 +10559,8 @@ msgid "图表 · 新建默认"
 msgstr "Chart · Default for new"
 
 #: src/shell/settings/ReplaySettingsPage.tsx
-msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
-msgstr "Candles that charts and replay have loaded are stored on this machine. Next time they are read locally and only the missing part is requested from the exchange, so they stay viewable offline. Nothing is deleted automatically"
+msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；K 线不会自动删除，逐笔按下面的天数与上限删旧的"
+msgstr "Candles fetched by charts and replay are stored on this computer: next time they are read locally and only missing parts are requested, so they work offline. Candles are never deleted automatically; old trades are deleted by the days and size limit below"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
@@ -10691,7 +10755,7 @@ msgstr "The venue does not know this instrument"
 
 #: src/shell/connections/CustomVenues.tsx
 msgid "场所代码"
-msgstr ""
+msgstr "Venue code"
 
 #: src/connections/sources/custom-sources.ts
 msgid "场所代码 {detail} 是内置的，换一个"
@@ -11093,6 +11157,10 @@ msgstr "Big drops"
 msgid "大面、大肉：日内回撤或反弹达到一个涨跌停幅度的家数；压力高度：大面或跌停的票里昨日最高连板。缺档的日子断开。"
 msgstr "Big drops and rebounds: stocks whose intraday move from the high or low reached one daily price limit. Pressure tier: the highest previous streak among big drops and limit-downs. Gaps break the lines."
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "天"
+msgstr "days"
+
 #: src/analysis/cycle-tools.ts
 msgid "天数"
 msgstr ""
@@ -11260,7 +11328,7 @@ msgstr "Live"
 
 #: src/shell/connections/CapabilityTable.tsx
 msgid "实时检查"
-msgstr ""
+msgstr "Live check"
 
 #: src/shell/settings/RefreshSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -12362,6 +12430,10 @@ msgstr "Created {name}, {total, plural, one {# item} other {# items}}"
 msgid "已用 {used}"
 msgstr "{used} used"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "已用 {used}，上限 {cap}；到了上限先删最旧的一天"
+msgstr "{used} used of {cap}; at the limit the oldest day is deleted first"
+
 #: src/workspace/proposals.ts
 msgid "已经接受了，正在执行"
 msgstr "Already accepted, running now"
@@ -12383,7 +12455,7 @@ msgstr "There is already a Local TDX connection: change its path in its Settings
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.busy"
-msgstr ""
+msgstr "A strategy engine is already running: disconnect it first"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -12434,6 +12506,11 @@ msgstr "The expiration time has passed; set a new expiration time first"
 #: packages/alerts/src/book.ts
 msgid "alerts.action.expiredEdit"
 msgstr "The expiration time has passed; set a new expiration time or remove it"
+
+#. placeholder {0}: spanText(now - item.reached)
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "已补到 {0}前，还在往回补"
+msgstr "filled back {0}, still filling"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "已装的扩展"
@@ -13302,9 +13379,25 @@ msgstr ""
 msgid "当第一天数"
 msgstr ""
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "录逐笔成交"
+msgstr "Record trades"
+
 #: src/analysis/ashare-tools.ts
 msgid "往右是比大盘强，往上是还在变强：看板块在领涨、走弱、落后、转强哪一角，拖日期看怎么转，12 秒重放；点一个看它走过的路和里面的票"
 msgstr "Right is stronger than the market, up is still improving: see which sectors are leading, fading, lagging or turning up. Drag the date or replay in 12 seconds; click one to see its path and its stocks"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "往回补"
+msgstr "Fill history"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "往回补出错，会自动重试：{why}"
+msgstr "Filling history failed, retrying automatically: {why}"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "往回补满"
+msgstr "Fill all"
 
 #: src/analysis/adapters/SealBookView.tsx
 msgid "往日的盘口没有存，封板状态待定，往日补不回来。"
@@ -13960,7 +14053,7 @@ msgstr "Write both the approver and the approval time, or neither"
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.noConfig"
-msgstr ""
+msgstr "engine.toml not found"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "找不到子组件"
@@ -13969,7 +14062,7 @@ msgstr "Child component not found"
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.noFolder"
-msgstr ""
+msgstr "That folder was not found"
 
 #: src/connections/service/local-service.ts
 msgid "找本机服务时出错"
@@ -14476,7 +14569,7 @@ msgstr ""
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "接口"
-msgstr ""
+msgstr "API"
 
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "接棒后"
@@ -14624,6 +14717,10 @@ msgstr "The question scenario has only this turn; start a new conversation to tr
 msgid "搜 id、源文、译文"
 msgstr "Search id, source, translation"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "搜代码"
+msgstr "Search symbols"
+
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "搜代码、简称、标题"
 msgstr "Search code, name, title"
@@ -14753,7 +14850,7 @@ msgstr "Undo this batch"
 #: src/shell/connections/PaperAccountsPane.tsx
 msgctxt "tooltip"
 msgid "撤掉挂单，清空持仓与成交，资金回到初始"
-msgstr ""
+msgstr "Cancel open orders, clear positions and fills, and reset funds to the starting amount"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -15985,6 +16082,10 @@ msgstr "An update needs id and patch"
 msgid "更新说明"
 msgstr "Release notes"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "更早的整天删掉"
+msgstr "Older days are deleted"
+
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "更正"
 msgstr "Revised"
@@ -16101,11 +16202,11 @@ msgstr "The service has no key for this connection: open Settings and enter it a
 
 #: src/connections/connect/connection-state.ts
 msgid "服务里没有这个连接的设置：打开设置，重新填一次"
-msgstr ""
+msgstr "The service has no settings for this connection: open Settings and enter them again"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "服务验证通过，尚未保存。"
-msgstr ""
+msgstr "Verified by the service, not saved yet."
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "期初持仓"
@@ -16297,7 +16398,7 @@ msgstr "local file"
 #. placeholder {0}: item.file
 #: src/shell/connections/CapabilityTable.tsx
 msgid "本地文件（{0}）"
-msgstr ""
+msgstr "Local file ({0})"
 
 #: src/connections/agent/agent-permissions.ts
 msgid "本地脚本"
@@ -16326,7 +16427,7 @@ msgstr "This month"
 
 #: src/connections/connect/connection.ts
 msgid "本机"
-msgstr ""
+msgstr "This machine"
 
 #: src/shell/settings/ConflictRow.tsx
 msgid "本机：{existingDetail}"
@@ -16435,6 +16536,10 @@ msgstr "Local service disconnected"
 msgid "本机服务已退出"
 msgstr "The local service has exited"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "本机服务开着就一直录选中的 OKX 永续的公开逐笔，断线、重启后自动补缺口；足迹图、CVD、成交量分布、All Prices、市场统计打开就有历史"
+msgstr "While the local service runs it records public trades of the OKX perpetuals you pick and fills gaps after a disconnect or restart; footprint, CVD, volume profile, All Prices and Market Stats open with history"
+
 #: src/connections/service/local-service.ts
 #: src/connections/service/service-link.ts
 msgid "本机服务拒绝了这个页面的来源或地址"
@@ -16474,6 +16579,10 @@ msgstr "The local service did not say hello"
 #: src/workspace/store.ts
 msgid "本机服务没有接受这次修改"
 msgstr "The local service did not accept this change"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "本机服务没有数据目录，不录逐笔。"
+msgstr "The local service has no data folder, so trades are not recorded."
 
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
@@ -16542,6 +16651,7 @@ msgid "本机服务没连上：交易锁在服务里，连上才能操作"
 msgstr "Local service not connected: the trade lock lives in the service and can only be changed once connected"
 
 #: src/shell/settings/RefreshSettingsPage.tsx
+#: src/shell/settings/TradeArchiveSettings.tsx
 msgid "本机服务没连上：连上以后才能看和改。"
 msgstr "The local service is not connected. Connect it to view or change these."
 
@@ -16604,7 +16714,7 @@ msgstr "The local OpenAlice, which chats with you in the chat panel"
 
 #: src/connections/connect/connection-state.ts
 msgid "本机进程，没有账户和下单"
-msgstr ""
+msgstr "Local process, no account or order placement"
 
 #: src/workspace/backup/backup-sources.ts
 msgid "本机那个任务已经不在了"
@@ -16783,7 +16893,7 @@ msgstr "Source flag"
 
 #: src/shell/connections/CapabilityTable.tsx
 msgid "来自"
-msgstr ""
+msgstr "From"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "极度恐慌"
@@ -17339,7 +17449,7 @@ msgstr "Sim, replay and live accounts are created by the adapter only"
 
 #: src/shell/connections/ConnectionsDialog.tsx
 msgid "模拟交易"
-msgstr ""
+msgstr "Paper trading"
 
 #: src/connections/service/engine.ts
 msgid "模拟撮合（实时行情）"
@@ -17390,7 +17500,7 @@ msgstr ""
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "模拟盘市场"
-msgstr ""
+msgstr "Paper market"
 
 #: src/agent/ops.ts
 msgid "模拟盘持仓已变化或不存在，请重新查询"
@@ -17413,7 +17523,7 @@ msgstr ""
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "模拟盘账户名"
-msgstr ""
+msgstr "Paper account name"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -17699,6 +17809,7 @@ msgstr "Installing and reading the manifest…"
 #: src/shell/settings/NetworkSettingsPage.tsx
 #: src/shell/settings/RefreshSettingsPage.tsx
 #: src/shell/settings/ReplaySettingsPage.tsx
+#: src/shell/settings/TradeArchiveSettings.tsx
 msgid "正在读…"
 msgstr "Loading…"
 
@@ -18134,6 +18245,10 @@ msgstr "Failed"
 msgid "没变"
 msgstr "Unchanged"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "没在录：{why}"
+msgstr "Not recording: {why}"
+
 #: src/shell/agents/AgentInvite.tsx
 msgid "没复制上，点一下上面的文字全选后手动复制"
 msgstr "Copy failed. Click the text above to select it, then copy by hand"
@@ -18155,6 +18270,11 @@ msgstr "Not saved: the browser storage could not be written (full or disabled). 
 #: src/analysis/digest-tools.ts
 msgid "没存到的日子写「—」，悬停日期看缺什么。炸板率 = 炸板 ÷（涨停 + 炸板），赚钱效应是昨日涨停今天的平均涨跌幅。"
 msgstr "Days not stored show —; hover the date to see what is missing. Broken rate = broken ÷ (limit-ups + broken); money effect is the average change today of yesterday's limit-ups."
+
+#. placeholder {0}: status.error
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "没存进去，先留在内存里，会自动重试：{0}"
+msgstr "Could not save; kept in memory and retried automatically: {0}"
 
 #: src/shell/connections/SourcesImport.tsx
 msgid "没导入的"
@@ -18184,7 +18304,7 @@ msgstr "Not finished: the speech engine never answered"
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "没成功"
-msgstr ""
+msgstr "Did not work"
 
 #. placeholder {0}: phase.batch.revertFailed.length
 #. placeholder {1}: phase.batch.revertFailed .map((item) => item.label) .join('、')
@@ -18613,6 +18733,10 @@ msgstr "No such tag; run tag.create first"
 msgid "没有这个模板"
 msgstr "No such template"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "没有这个永续"
+msgstr "No such perpetual"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.unknownVersion"
@@ -19012,7 +19136,7 @@ msgstr "Test failed: {reason}"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "测试连接"
-msgstr ""
+msgstr "Test connection"
 
 #: src/shell/menus/AddMenu.tsx
 msgid "浏览全部模板…"
@@ -19863,6 +19987,10 @@ msgstr "Cancelling is not allowed in this auction period (opening 09:20-09:30, c
 msgid "现在没人领"
 msgstr "No leader now"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "现在没在收，等连上"
+msgstr "not receiving now, waiting for the connection"
+
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "现在没有联网，联网以后再检查。"
 msgstr "You are offline. Check again once you are connected."
@@ -20033,7 +20161,7 @@ msgstr "What it registers"
 
 #: src/shell/connections/CustomVenues.tsx
 msgid "登记场所"
-msgstr ""
+msgstr "Register venue"
 
 #: src/connections/sources/custom-source-state.ts
 msgid "登记时的一致性检查没有通过"
@@ -20404,6 +20532,7 @@ msgid "确认作废 {0}？"
 msgstr ""
 
 #: src/shell/connections/ConnectionRow.tsx
+#: src/shell/settings/TradeArchiveSettings.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "确认删除"
 msgstr "Confirm delete"
@@ -20741,7 +20870,7 @@ msgstr "Waiting for data"
 
 #: src/connections/connect/connection.ts
 msgid "策略引擎"
-msgstr ""
+msgstr "Strategy engine"
 
 #: src/connections/service/engine.ts
 msgid "策略报了 {errors} 个错误"
@@ -20861,7 +20990,7 @@ msgstr "Paste API info"
 
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、records 下每个行情 schema（history 或 file）的 url、field_map、formats"
-msgstr ""
+msgstr "Paste the data source config: id, name, venue, auth, plus url, field_map and formats for each standard dataset under datasets and each market schema (history or file) under records"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -20943,7 +21072,7 @@ msgstr "Wire protocol"
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "练习"
-msgstr ""
+msgstr "Practice"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "组"
@@ -21353,7 +21482,7 @@ msgstr "US stocks"
 
 #: src/connections/connect/connection.ts
 msgid "美股（Alpaca）"
-msgstr ""
+msgstr "US stocks (Alpaca)"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/index.ts
@@ -21380,11 +21509,11 @@ msgstr "US-stock themes"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "美股实时行情。账户、持仓和订单只读，不可下单。"
-msgstr ""
+msgstr "Real-time US stock quotes. Account, positions and orders are read-only; no order placement."
 
 #: src/connections/connect/connection.ts
 msgid "美股行情与账户同步 · 只读"
-msgstr ""
+msgstr "US stock quotes and account sync · read-only"
 
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "翘了"
@@ -21554,7 +21683,7 @@ msgstr "Capability"
 
 #: src/shell/connections/CapabilityTable.tsx
 msgid "能力与一致性检查"
-msgstr ""
+msgstr "Capability and conformance checks"
 
 #: src/connections/connect/connection-list.ts
 msgid "能否下单"
@@ -22032,6 +22161,14 @@ msgstr "Add trades"
 msgid "补录资金流水"
 msgstr "Add cash flows"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "补满 30 天约下载 9 GB、要五天半，服务开着才补，关了下次接着补"
+msgstr "All 30 days take about 9 GB and 5.5 days, only while the service runs; it resumes next time"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "补满保留的 {days} 天"
+msgstr "Fills all {days} days kept"
+
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "表单"
 msgstr "The form"
@@ -22418,7 +22555,7 @@ msgstr "Setting a limit needs confirmation first"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "证券 API"
-msgstr ""
+msgstr "Securities API"
 
 #: src/analysis/view-switch.ts
 msgid "评级"
@@ -22610,7 +22747,7 @@ msgstr "Make sure the local service is running, then click \"Recheck\"."
 
 #: src/connections/connect/connection-state.ts
 msgid "请重新填写 BIT 密钥。"
-msgstr ""
+msgstr "Enter the BIT key again."
 
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "读不出来（主密钥换了或格式不对）：删掉重填"
@@ -22772,7 +22909,7 @@ msgstr "Accounts"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。"
-msgstr ""
+msgstr "Account, positions and orders are read-only; no order placement. Quotes need a separate data source; Alpaca can be configured on its own."
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -22898,7 +23035,7 @@ msgstr "The account channel serves one connection at a time"
 
 #: src/connections/connect/connection-state.ts
 msgid "账户通道已被其他连接占用。"
-msgstr ""
+msgstr "The account channel is in use by another connection."
 
 #: src/connections/connect/connection-state.ts
 msgid "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
@@ -23222,11 +23359,11 @@ msgstr "Same as this computer"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "跟踪列表最多 200 个字符。"
-msgstr ""
+msgstr "The followed list can be at most 200 characters."
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "跟踪美股"
-msgstr ""
+msgstr "US stocks to follow"
 
 #: src/analysis/brief/display.ts
 msgid "跟阈值持平"
@@ -23314,7 +23451,7 @@ msgstr "Who leads"
 #. placeholder {0}: item.poll
 #: src/shell/connections/CapabilityTable.tsx
 msgid "轮询，间隔 {0} 秒"
-msgstr ""
+msgstr "Polling every {0} s"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -23789,6 +23926,10 @@ msgstr "No extension brings a palette yet; install one in Settings › Extension
 msgid "还没有按配置接的数据源：在上面「添加 › 自定义 API…」加，或导入别人分享的配置包。"
 msgstr "No config-based sources yet. Add one under Add › Custom API… above, or import a shared config archive."
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "还没有收到成交"
+msgstr "No trades received yet"
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "还没有收藏的品种"
 msgstr "No favorite instruments yet"
@@ -24083,6 +24224,10 @@ msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has
 msgid "这个备份来自更新的版本（格式 {version}），请先升级"
 msgstr "This backup is from a newer version (format {version}); update first"
 
+#: src/connections/service/engine.ts
+msgid "这个实例跑的是旧版代码。重启引擎后会用新版。改参数前请先重启。"
+msgstr "This instance runs old strategy code. Restarting the engine picks up the new version. Restart before changing parameters."
+
 #: src/workspace/store.ts
 msgid "这个工作区在另一个窗口里开着"
 msgstr "This workspace is open in another window"
@@ -24153,7 +24298,7 @@ msgstr "This source is not set up yet: fix what the raw error names (path, token
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.noScript"
-msgstr ""
+msgstr "This folder has no scripts/katana.py: enter the root of the k-atana repository"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/vipdoc.ts
@@ -24300,7 +24445,7 @@ msgstr "The saved bridge address and token cannot be read: delete the connection
 
 #: src/connections/connect/connection-state.ts
 msgid "这个连接只接行情，没有账户和下单。"
-msgstr ""
+msgstr "This connection only provides market data, with no account or order placement."
 
 #: src/connections/connect/connection-registry.ts
 msgid "这个连接现在不能连：实盘账户暂未开放"
@@ -24694,7 +24839,7 @@ msgstr "Only {0} usable components (needs {FEAR_GREED_MIN_PARTS}), so no reading
 
 #: src/shell/connections/ConnectionList.tsx
 msgid "进程没有在跑"
-msgstr ""
+msgstr "The process is not running"
 
 #: src/analysis/cycle-tools.ts
 msgid "连"
@@ -25196,6 +25341,19 @@ msgstr "Daily trend"
 msgid "逐日驱动量"
 msgstr ""
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "逐笔最多占多少"
+msgstr "Trade storage limit"
+
+#: src/shell/settings/settings-pages.ts
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "逐笔成交存档"
+msgstr "Trade archive"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "逐笔留几天"
+msgstr "Days of trades to keep"
+
 #: src/analysis/cycle-tools.ts
 msgid "逗号分开，如 融资融券"
 msgstr ""
@@ -25322,7 +25480,7 @@ msgstr "The config has no separate \"id:\" line, so its ID can't be changed. Put
 
 #: src/shell/connections/CustomVenues.tsx
 msgid "配置里的 venue 写内置的场所，或在这里登记自己的（大写字母开头，3 到 16 位大写字母与数字）。"
-msgstr ""
+msgstr "In the config, set venue to a built-in exchange, or register your own here (3 to 16 uppercase letters and digits, starting with a letter)."
 
 #: src/shell/settings/packs-model.ts
 msgid "配色"
@@ -26157,7 +26315,7 @@ msgstr "Default"
 
 #: src/connections/connect/connection.ts
 msgid "默认：k-atana 状态目录下的 engine/engine.toml"
-msgstr ""
+msgstr "Default: engine/engine.toml under the k-atana state folder"
 
 #: src/connections/connect/connection.ts
 msgid "默认：安装包自带的引擎"
@@ -26165,11 +26323,19 @@ msgstr "Default: the engine shipped with the app"
 
 #: src/connections/connect/connection.ts
 msgid "默认：装了 uv 用 uv run python，否则 python"
-msgstr ""
+msgstr "Default: uv run python if uv is installed, otherwise python"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "默认三个品种 30 天约 1 GB"
+msgstr "The three default symbols take about 1 GB for 30 days"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "默认四条"
 msgstr "Default four"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "默认开着，录 BTC、ETH、SOL 三个 USDT 永续，一天约占 32 MB"
+msgstr "On by default for the BTC, ETH and SOL USDT perpetuals, about 32 MB a day"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"

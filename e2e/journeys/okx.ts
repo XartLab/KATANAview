@@ -18,19 +18,36 @@ export type OkxRig = {
   fake: FakeOkx
   /** 服务的地址与 token。 */
   handoff: Handoff
+  /** 服务的数据目录（本地仓库、台账、设置都在里面）。 */
+  dataDir: string
   /** 杀掉服务进程（台账在磁盘上，再 start 一次是重启）。 */
   stopService(): Promise<void>
   startService(): Promise<Handoff>
+  /** 停掉服务、改数据目录里的东西、再起；之后打开的页面连新的那个。 */
+  restart(prepare: () => Promise<void>): Promise<void>
 }
 
+/** 之后打开的页面连这个服务（重启过的要再指一次：地址与 token 换了）。 */
+const pointAt = (page: Page, handoff: Handoff) =>
+  page.addInitScript(
+    (endpoint) => {
+      Object.assign(window, {
+        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+      })
+    },
+    { url: handoff.url, token: handoff.token },
+  )
+
 /** 一条流程一套：测试进程里的假 OKX（密钥带交易权限）+ 一个服务进程；用完关掉、删数据目录。 */
-export const test = base.extend<{ rig: OkxRig; engineUrl: string }>({
+export const test = base.extend<{ rig: OkxRig; engineUrl: string; recordTrades: boolean }>({
   /** 外部引擎桥的地址。默认不连：不写的话服务会去连本机默认端口，碰到开发机上真的引擎。 */
   engineUrl: ['off', { option: true }],
+  /** 服务把假 OKX 的公开逐笔存进本机（默认不存）。 */
+  recordTrades: [false, { option: true }],
   baseURL: APP_ORIGIN,
   viewport: { width: 1600, height: 1200 },
   actionTimeout: 30_000,
-  rig: async ({ page, engineUrl }, use) => {
+  rig: async ({ page, engineUrl, recordTrades }, use) => {
     const fake = await startFakeOkx()
     fake.account.setConfig({ perm: 'read_only,trade' })
     const dir = join(tmpdir(), `katana-e2e-journey-${randomUUID()}`)
@@ -60,6 +77,7 @@ export const test = base.extend<{ rig: OkxRig; engineUrl: string }>({
             KATANA_OKX: 'fake',
             KATANA_OKX_FAKE_URL: fake.url,
             KATANA_OKX_FAKE_WS: fake.wsUrl,
+            ...(recordTrades ? { KATANA_OKX_TRADES: '1' } : {}),
             KATANA_ENGINE_URL: engineUrl,
             KATANA_BINANCE: 'off',
             KATANA_ASHARE: 'off',
@@ -81,15 +99,13 @@ export const test = base.extend<{ rig: OkxRig; engineUrl: string }>({
       return handoff
     }
     const handoff = await startService()
-    await page.addInitScript(
-      (endpoint) => {
-        Object.assign(window, {
-          katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
-        })
-      },
-      { url: handoff.url, token: handoff.token },
-    )
-    await use({ fake, handoff, stopService, startService })
+    await pointAt(page, handoff)
+    const restart = async (prepare: () => Promise<void>) => {
+      await stopService()
+      await prepare()
+      await pointAt(page, await startService())
+    }
+    await use({ fake, handoff, dataDir: join(dir, 'data'), stopService, startService, restart })
     await stopService()
     await fake.close()
     await rm(dir, { recursive: true, force: true })

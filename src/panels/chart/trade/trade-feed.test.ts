@@ -3,7 +3,7 @@ import type { Bar } from '@katanaview/chart'
 import { describe, expect, it, beforeAll } from 'vite-plus/test'
 import type { FlowClient } from '../../kit/paint/flow-client'
 import type { SeriesEvent } from '../../kit/order/trade-series'
-import { attachTradeBars, progressNote } from './trade-feed'
+import { attachTradeBars, progressNote, type ChartStatus } from './trade-feed'
 import { activateLocale } from '../../../i18n/i18n'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -99,5 +99,28 @@ describe('非时间柱接到图上：还差多少收柱（#110）', () => {
     emit({ type: 'older', bars: [bar(0)] })
     emit({ type: 'update', from: 0, bars: [], progress: null })
     expect(state).toBe('ready')
+  })
+
+  it('存着的逐笔还在往回补：写补到哪儿，不叠「正在补」；第一份空着也不算没数据，更早的接上就出图', () => {
+    let emit: (event: SeriesEvent) => void = () => {}
+    const client: FlowClient = { open: (_init, onEvent) => ((emit = onEvent), () => {}) }
+    const chart = {
+      mainSeries: () => ({ setData() {}, prependData: () => 0, update() {}, pop() {} }),
+      applyOptions() {},
+    }
+    const reports: ChartStatus[] = []
+    attachTradeBars(
+      chart,
+      client,
+      { source: 'okx', symbol: 'X', rule: { type: 'time', ms: 60_000 }, tickSize: 1, days: 1, since: null },
+      (status) => reports.push(status),
+    )
+    const coverage = { at: 10, from: 5, filling: true, ended: false, lost: [] }
+    emit({ type: 'bars', bars: [], progress: null })
+    emit({ type: 'coverage', coverage })
+    emit({ type: 'building', day: 1, done: 0 })
+    expect(reports.at(-1)).toMatchObject({ recorded: coverage, loadingHistory: false })
+    emit({ type: 'older', bars: [bar(0)] })
+    expect(reports.at(-1)!.state).toBe('ready')
   })
 })

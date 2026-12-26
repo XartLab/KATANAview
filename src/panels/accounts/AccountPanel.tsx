@@ -31,6 +31,8 @@ import { cancelCurrentOrder } from './cancel-order'
 import { checkPosition, manageable } from './position-action'
 import { BitOrders } from './BitOrders'
 import { bitOrders, type accountDetails, type accountFills } from './account-data'
+import type { EngineMarks } from './engine-pnl'
+import { EnginePnlNote } from './EnginePnlNote'
 
 // 白板读数和 KatanaUI gallery/pages/account.tsx 的展示阈值。只对模拟保证金占用率标档，不作用于实盘风控。
 const thresholds = { warn: 50, danger: 80 }
@@ -91,6 +93,7 @@ export function AccountPanel({
   fills,
   journal,
   risk,
+  engine = null,
 }: {
   ctx: PanelContext
   account: Account
@@ -99,6 +102,7 @@ export function AccountPanel({
   fills: Fill[]
   journal?: () => ReactNode
   risk?: () => ReactNode
+  engine?: EngineMarks | null
 }) {
   const { t } = useLingui()
   const labels = accountLabels()
@@ -295,6 +299,7 @@ export function AccountPanel({
       )}
       {tab !== 'assets' && equityExpanded === true && readouts}
       <TabsContent value="positions" {...rowActions(positions, openChart)}>
+        {engine && <EnginePnlNote marks={engine} />}
         {positionFailure && (
           <p role="alert" className="kc-lt-note is-warn">
             {positionFailure}
@@ -334,7 +339,7 @@ export function AccountPanel({
           formatPrice={(value, p) =>
             Number.isFinite(value) ? formatPrice(String(value), p.pricePrecision ?? null) : '—'
           }
-          hideTotals={positions.some((p) => p.margin === null || !Number.isFinite(p.unrealizedPnl))}
+          hideTotals={engine !== null || positions.some((p) => p.margin === null || !Number.isFinite(p.unrealizedPnl))}
         />
       </TabsContent>
       {active ? (

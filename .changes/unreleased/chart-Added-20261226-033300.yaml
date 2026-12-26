@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "`Datafeed` has two optional methods, `getTradeCoverage` and `getTradeBars`, for sources that keep their own trades; a bar with `gapAfter` is followed by missing trades, so the chart draws a dashed line there, lines break and CVD starts again from zero; `tradeBars` can `resume` from bars built elsewhere."
+time: 2026-12-26T03:33:00Z

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**See how far each strategy is from its drawdown line, and what it was doing at any moment.** The run center now shows one ruler per instance: the money left before the drawdown line, and how far the price has to move to reach it. Drag the slider to try a move. The *Events* tab is now *Timeline*: one band per instance showing when it was running, paused, stopped or cut off, which rule kept it from opening positions, and its position. Move across it to read any moment, or click a stretch to open it on the linked chart. The local service keeps up to 30 days of this history; gaps are drawn as unknown, never as running."
+time: 2026-12-26T07:40:00Z

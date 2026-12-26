@@ -26,8 +26,10 @@ export class WarehouseFormatError extends Error {
   }
 }
 
-/** DBN 的 Schema 枚举值（用在元数据头里，不是记录的 rtype；#1621 用官方解码器核对过 ohlcv-1m 是 6、ohlcv-1d 是 8）。 */
-const DBN_SCHEMA_ID: Readonly<Record<OhlcvSchemaName, number>> = {
+/** 仓库里落盘的 schema。DBN 的 Schema 枚举值（用在元数据头里，不是记录的 rtype；#1621 用官方解码器核对过 ohlcv-1m 是 6、ohlcv-1d 是 8）。 */
+export type StoredSchema = OhlcvSchemaName | 'trades'
+const DBN_SCHEMA_ID: Readonly<Record<StoredSchema, number>> = {
+  trades: 4,
   'ohlcv-1s': 5,
   'ohlcv-1m': 6,
   'ohlcv-1h': 7,
@@ -40,7 +42,7 @@ export const MAX_SYMBOL_LEN = SYMBOL_CSTR_LEN - 1
 
 /** zstd 压缩级别。#1621 实测：3 级对 9 级只多 4.4% 体积，19 级省 11.5% 但慢 44 倍。 */
 const ZSTD_LEVEL = 3
-const compress = (raw: Buffer): Buffer =>
+export const compress = (raw: Buffer): Buffer =>
   zstdCompressSync(raw, {
     params: { [constants.ZSTD_c_compressionLevel]: ZSTD_LEVEL, [constants.ZSTD_c_checksumFlag]: 1 },
   })
@@ -48,7 +50,7 @@ const compress = (raw: Buffer): Buffer =>
 // ---------- 元数据头（第 0 帧） ----------
 
 /** 元数据头：DBN v3 的固定部分加一个符号。end 写「未定」（u64::MAX）：文件一直在追加，写死会过时（#1621）。 */
-function encodeMetadata(schema: OhlcvSchemaName, dataset: string, symbol: string, start: bigint): Buffer {
+function encodeMetadata(schema: StoredSchema, dataset: string, symbol: string, start: bigint): Buffer {
   if (!/^[\x20-\x7e]+$/.test(symbol) || symbol.length > MAX_SYMBOL_LEN)
     throw new WarehouseFormatError(`symbol is not ASCII or longer than ${MAX_SYMBOL_LEN}: ${symbol}`)
   if (!/^[\x20-\x7e]{1,16}$/.test(dataset))
@@ -142,7 +144,7 @@ export function packOhlcv(
   return out
 }
 
-const EXT_SKIP_MAGIC = 0x184d2a51
+export const EXT_SKIP_MAGIC = 0x184d2a51
 
 /**
  * 主动买入量的扩展帧：可跳过帧头（魔数、长度）加一个开校验的 zstd 帧；没有任何一行带买入量就返回空（不写扩展帧）。
@@ -382,7 +384,7 @@ export type FrameIndex = {
   extLen: number
 }
 
-function encodeIndex(index: FrameIndex): Buffer {
+export function encodeIndex(index: FrameIndex): Buffer {
   const buf = Buffer.alloc(INDEX_FRAME_LEN)
   buf.writeUInt32LE(SKIP_MAGIC, 0)
   buf.writeUInt32LE(INDEX_LEN, 4)
@@ -467,7 +469,7 @@ export function encodeFrame(schema: OhlcvSchemaName, input: FrameInput): Buffer 
 }
 
 /** 文件的开头：第 0 帧（元数据）。创建文件时后面立刻接第一个索引帧（整个文件临时文件加 rename 一次写成），所以任何文件里都找得到第一个索引帧。 */
-export function encodeFileHead(schema: OhlcvSchemaName, dataset: string, instrument: string, start: bigint): Buffer {
+export function encodeFileHead(schema: StoredSchema, dataset: string, instrument: string, start: bigint): Buffer {
   return compress(encodeMetadata(schema, dataset, instrument, start))
 }
 

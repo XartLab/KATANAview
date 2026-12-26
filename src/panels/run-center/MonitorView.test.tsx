@@ -30,8 +30,6 @@ const instance: Instance = {
   position: '-0.00000001',
   health: null,
   budget: {
-    maxPosition: null,
-    maxOrderNotional: null,
     drawdownStop: null,
     drawdown: null,
     drawdownUsed: null,
@@ -101,10 +99,10 @@ it('已有实例操作表时首屏保留心跳与同步风险，原量只在诊�
   expect(html).not.toContain('-0.00000001')
 })
 
-it('快照过期不显示已同步；没有实例时不再指向计划文件', () => {
+it('快照过期不显示方向一致；没有实例时不再指向计划文件', () => {
   const synced: Instance = { ...instance, sync: { state: 'synced' } }
   const html = render({ ...empty, engine: { ...engine, fresh: false }, instances: [synced] }, true)
   expect(html).toContain('监控快照已过期')
-  expect(html).not.toContain('已同步')
+  expect(html).not.toContain('方向一致')
   expect(render({ ...empty, engine }, true)).not.toContain('去建一个')
 })

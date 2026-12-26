@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-ruler {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ruler.is-stale .kc-ruler-row {
+  opacity: 0.55;
+}
+.kc-ruler-title,
+.kc-ruler-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  font: inherit;
+}
+.kc-ruler-title > :last-child {
+  margin-inline-start: auto;
+}
+.kc-ruler-title > :first-child {
+  color: var(--ink-300);
+}
+.kc-ruler-move {
+  display: grid;
+  grid-template-columns: auto minmax(80px, 1fr) 6em auto;
+  align-items: center;
+  gap: 8px;
+}
+.kc-ruler-move output {
+  text-align: end;
+}
+.kc-ruler-head {
+  align-items: center;
+}
+.kc-ruler-head > :last-child {
+  margin-inline-start: auto;
+}
+.kc-ruler-more > summary {
+  width: fit-content;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+  cursor: pointer;
+}
+.kc-ruler-row {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.kc-ruler-row.is-hit .kc-ruler-breach,
+.kc-ruler-row.is-hit .kc-ruler-guess {
+  color: var(--signal-red);
+}
+.kc-ruler-bar {
+  position: relative;
+  /* 右端就是回撤线。 */
+  border-inline-end: 2px solid var(--signal-red);
+}
+.kc-ruler-bar .k-sl {
+  width: 100%;
+}
+.kc-ruler-now {
+  position: absolute;
+  inset-block: -2px;
+  width: 1px;
+  background: var(--k-content-primary-foreground);
+  pointer-events: none;
+}
+.kc-ruler-detail,
+.kc-ruler-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.kc-ruler-detail.is-warn {
+  color: var(--signal-amber);
+}
+@media (max-width: 480px) {
+  .kc-ruler-move {
+    grid-template-columns: minmax(80px, 1fr) 6em auto;
+  }
+  .kc-ruler-move > :first-child {
+    grid-column: 1 / -1;
+  }
+}

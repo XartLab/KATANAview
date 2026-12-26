@@ -90,6 +90,8 @@ export type Bar = {
   maxDelta?: number
   minDelta?: number
   lastTime?: number
+  /** 这一根后面缺了一段成交（没存着，#1786）：它和下一根之间画断开，线不连过去，累计的从下一根重新算。 */
+  gapAfter?: true
   /** Point & figure 的一列：一格的价格高度（high − low 是整数格）。画 X / O 要用；别的柱没有。 */
   box?: number
   /** Kagi 的一条线：线的末端是阳线（粗、涨色）为 true，阴线（细、跌色）为 false；别的柱没有。 */
