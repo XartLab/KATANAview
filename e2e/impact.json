@@ -11,6 +11,7 @@
     "e2e/ashare-tools.spec.ts",
     "e2e/ashare-watch.spec.ts",
     "e2e/backtest-before.spec.ts",
+    "e2e/backtest-compare.spec.ts",
     "e2e/backtest-cost.spec.ts",
     "e2e/backtest-exits.spec.ts",
     "e2e/backtest-optimize.spec.ts",

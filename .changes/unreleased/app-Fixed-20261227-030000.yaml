@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Percent-of-equity orders now leave room for the entry fee.** Buying 100% of equity no longer spends more than the account holds, including the minimum commission on A-shares'
+time: 2026-12-27T03:00:00+08:00

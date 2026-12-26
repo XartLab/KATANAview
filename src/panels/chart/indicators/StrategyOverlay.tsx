@@ -13,6 +13,7 @@ import { resolveCosts } from '../../kit/order/backtest-costs'
 import type { BacktestCosts } from '../../kit/order/backtest-setup'
 import { askedFor } from '../../kit/order/current-report'
 import {
+  calendarOf,
   publishStrategyRun,
   pruneStrategyRuns,
   startStrategyRun,
@@ -179,6 +180,7 @@ export function StrategyOverlay({
           exits,
           slippage: { ticks: costs.slippage ?? 0, tick },
           ...(benchmarkSource ? { benchmarkSymbol: CSI300 } : {}),
+          calendar: calendarOf(instrument),
           cadence,
           request,
         }

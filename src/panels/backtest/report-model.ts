@@ -96,7 +96,7 @@ export function equityPoints(
   return equity.map((value, index) => {
     peak = Math.max(peak, value)
     const drop = value - peak
-    return { time: times[index] ?? index, equity: value, drawdown: basis === 'rate' ? drop / peak : drop }
+    return { time: times[index] ?? index, equity: value, drawdown: basis === 'rate' ? Math.max(-1, drop / peak) : drop }
   })
 }
 

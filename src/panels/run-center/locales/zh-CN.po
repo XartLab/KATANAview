@@ -782,10 +782,6 @@ msgstr "交易所止损单"
 msgid "交易所没收下这张单，不是急停撤的"
 msgstr "交易所没收下这张单，不是急停撤的"
 
-#: src/panels/run-center/LaunchBacktest.tsx
-msgid "交易笔数"
-msgstr "交易笔数"
-
 #: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "交易锁"
@@ -2350,6 +2346,10 @@ msgstr "平仓均价"
 #: src/panels/run-center/EstopReport.tsx
 msgid "平仓方向的单"
 msgstr "平仓方向的单"
+
+#: src/panels/run-center/LaunchBacktest.tsx
+msgid "平仓笔数"
+msgstr "平仓笔数"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "序"

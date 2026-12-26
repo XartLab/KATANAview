@@ -121,7 +121,10 @@ export function useCostedReport(run: StrategyRun, lever: CostLever | null) {
     const { equity, trades, commission, slippage } = view
     const { ruined: _ruined, ...rest } = result
     const costs = { commission, stamp: 0, transfer: 0, slippage }
-    const estimate: BacktestResult = { ...rest, equity, trades, costs }
+    // 估算里亏光了就停在 0，跟重跑出来的一样。
+    const broke = equity.findIndex((value) => value <= 0)
+    const stopped = broke < 0 ? equity : equity.map((value, index) => (index < broke ? value : 0))
+    const estimate: BacktestResult = { ...rest, equity: stopped, trades, costs }
     return {
       // 改之前的那份还是按原来的成本算的，重跑完再比。
       report: {

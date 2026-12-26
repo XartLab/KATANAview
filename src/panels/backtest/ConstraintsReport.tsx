@@ -37,6 +37,7 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
   const rows = summary.rows.filter((row) => row.trades > 0 || row.id === 'signal')
   const count = (reason: string) => result.blocks?.filter((block) => block.reason === reason).length ?? 0
   const limitUp = result.skipped.filter((skip) => skip.reason === 'limit-up').length
+  const noCash = result.skipped.filter((skip) => skip.reason === 'no-cash').length
   const { deferred } = summary
   const percentOff = (value: number | null | undefined) => (value == null ? t`关` : `${value}%`)
   type Line = { id: string; label: string; value: string; tone?: 'up' | 'down' }
@@ -44,6 +45,7 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
     ...(constraints.kind === 'applied'
       ? [
           { id: 'limitUp', label: t`涨停开盘买不到（撤单）`, value: t`${limitUp} 次` },
+          { id: 'noCash', label: t`现金不够（少买）`, value: t`${noCash} 次` },
           { id: 'limitDown', label: t`跌停开盘卖不出（顺延）`, value: t`${count('limit-down')} 次` },
           { id: 't1', label: t`T+1 挡住的卖出（顺延）`, value: t`${count('t1')} 次` },
         ]
