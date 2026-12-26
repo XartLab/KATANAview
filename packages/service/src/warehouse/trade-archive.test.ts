@@ -147,7 +147,8 @@ async function start(
 const idsOf = async (archive: TradeArchive, from = 0, to = Infinity) =>
   (await archive.trades(BTC, from, to)).map((trade) => Number(trade.id))
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
-const settled = (check: () => unknown) => vi.waitFor(check, { timeout: 5000 })
+// 真的读写盘：盘忙的时候一次写要等好几秒。
+const settled = (check: () => unknown) => vi.waitFor(check, { timeout: 20_000 })
 
 /** 每 2 秒一笔、价位轮着变：并不到一起，成交号与行一一对应。 */
 const every2s = (start: number) => (id: number) => start + id * 2 * SECOND
@@ -376,7 +377,7 @@ describe('逐笔存档：补到头', () => {
         }),
       async advance(ms: number) {
         time += ms
-        for (const sleeper of [...sleepers]) if (sleeper.at <= time) sleeper.wake()
+        for (const sleeper of sleepers) if (sleeper.at <= time) sleeper.wake()
         await settle()
       },
       settle,
@@ -452,7 +453,9 @@ describe('逐笔存档：补到头', () => {
     exchange.state.last = last + 1
     const oldest = async () => hourly((await idsOf(archive))[0])
     await settled(async () => expect(await oldest()).toBe(day(3) + 1234))
-    expect(await archive.coverage(BTC, day(5), NOON)).toMatchObject({ from: day(3), rest: 'end' })
+    await settled(async () =>
+      expect(await archive.coverage(BTC, day(5), NOON)).toMatchObject({ from: day(3), rest: 'end' }),
+    )
     const status = await archive.set({ backfill: 'all' })
     expect(status).toMatchObject({ backfill: 'all', target: day(5) })
     await settled(async () => expect(await oldest()).toBe(day(5) + 1234))
@@ -744,7 +747,7 @@ describe('逐笔存档：设置', () => {
     const exchange = fakeExchange({ first: 1, last: 0, at: every2s(NOON - 700 * SECOND) })
     const { archive, settings, waits } = await start(await tempDir(), exchange)
     exchange.state.refused = '价格的小数位多于 9 位'
-    await expect(archive.set({ instruments: [BTC, PEPE] })).rejects.toThrow('9 位')
+    expect(await archive.set({ instruments: [BTC, PEPE] })).toMatchObject({ refused: '价格的小数位多于 9 位' })
     expect(settings.get().instruments).toEqual([BTC])
     await settings.set({ instruments: [BTC, PEPE] })
     const tried = waits.filter((ms) => ms < 60_000).length

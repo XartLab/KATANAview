@@ -190,7 +190,10 @@ describe('存着逐笔', () => {
   }
 
   it('能力声明：逐笔带存档，按价位的成交能给', async () => {
-    const { adapter } = await setup(10, { archive: true })
+    const { adapter, link } = await setup(10, { archive: true })
+    expect(adapter.info().capabilities.trades).toEqual({ ok: true, archive: true })
+    // 断线时存着的照样能画：不能把画着的足迹图撤掉。实时那一路断没断由订阅自己报。
+    link('down')
     expect(adapter.info().capabilities.trades).toEqual({ ok: true, archive: true })
     expect(adapter.info().capabilities.volumeAtPrice).toEqual({ ok: true })
     const { adapter: without } = await setup(10)

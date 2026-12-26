@@ -161,7 +161,8 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
         intervals: { list: [...NATIVE_FRAMES, ...SYNTHESIZED_PRESETS], synthesized: [...SYNTHESIZED_PRESETS] },
       },
       quotes: live(),
-      trades: { ...live(), ...(options.trades ? { archive: true } : {}) },
+      // 存着的逐笔断线也能用；实时那一路断没断由订阅自己报（onStatus）。
+      trades: options.trades ? { ok: true, archive: true } : live(),
       depth: live(),
       tradeQuotes: unsupported(
         /*i18n*/ { id: 'service.okx.noTradeQuotes', message: 'OKX 的公开逐笔不带成交前后的买一卖一' },

@@ -66,17 +66,17 @@ describe('OKX 的逐笔存档口', () => {
     expect(await setup({ ...BTC, ctVal: 0.1 }).port.describe(BTC.ref)).toEqual({ decimals: 3 })
     expect(await setup({ ...BTC, ctVal: 1 }).port.describe(BTC.ref)).toEqual({ decimals: 2 })
     expect(await setup({ ...BTC, inverse: true }).port.describe(BTC.ref)).toEqual({
-      refused: expect.stringContaining('正向'),
+      refused: expect.objectContaining({ id: 'service.okx.tradeNotLinear' }),
     })
     expect(await setup({ ...BTC, product: 'spot' }).port.describe(BTC.ref)).toEqual({
-      refused: expect.stringContaining('正向'),
+      refused: expect.objectContaining({ id: 'service.okx.tradeNotLinear' }),
     })
   })
 
   it('价格小数位多于 9 位（PEPE、SATS）：不让录并说明原因；混进来的一笔也不存成近似值', async () => {
     const PEPE = { ...BTC, instId: 'PEPE-USDT-SWAP', ref: 'PEPEUSDT-PERP.OKX', ctVal: 10_000_000, lotSz: 0.1 }
     expect(await setup({ ...PEPE, priceDecimals: 10 }).port.describe(PEPE.ref)).toEqual({
-      refused: expect.stringContaining('9 位'),
+      refused: expect.objectContaining({ id: 'service.okx.tradePriceTooFine' }),
     })
     expect(await setup({ ...PEPE, priceDecimals: 9 }).port.describe(PEPE.ref)).toEqual({ decimals: 0 })
     expect(() => toTradeRow(raw({ px: '0.0000038928' }), PEPE, 0)).toThrow('9 位')

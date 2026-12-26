@@ -31,7 +31,8 @@ test('打开有历史、缺口有标注；改天数不误删', async ({ page, ri
     await warehouse.close()
   })
   const folder = join(rig.dataDir, 'warehouse', 'data', 'trades')
-  const files = async () => (await readdir(join(folder, (await readdir(folder))[0]))).filter((name) => /^2/.test(name))
+  const files = async () =>
+    (await readdir(join(folder, (await readdir(folder))[0]))).filter((name) => name.startsWith('2'))
   expect(await files()).toHaveLength(DAYS)
 
   await openApp(page)
@@ -64,8 +65,9 @@ test('打开有历史、缺口有标注；改天数不误删', async ({ page, ri
     await days.click()
     await days.selectText()
     await days.pressSequentially('6', { delay: 50 })
-    // 停在「6」上：不改、不问、不删。
-    await page.waitForTimeout(500)
+    // 停在「6」上：不改、不问、不删。上面那行小字写的是服务里现在的天数，这一趟来回以后还是 30。
+    await expect(days).toHaveValue('6')
+    await expect(dialog.getByText('新录的照样留满 30 天')).toBeVisible()
     await expect(dialog.getByRole('button', { name: '确认删除' })).toHaveCount(0)
     await days.pressSequentially('0')
     await days.press('Enter')

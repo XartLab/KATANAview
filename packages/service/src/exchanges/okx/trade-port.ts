@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { messageText, type Message } from '@katanaview/market/wire/message'
 import type { TradeArchivePort } from '../../warehouse/trade-archive.ts'
 import type { TradeRow } from '../../warehouse/trade-frames.ts'
 import { OKX_SOURCE_ID, type OkxMeta } from './mapping.ts'
@@ -16,7 +17,12 @@ const HISTORY_TRADES_PAGE = 100
  * PEPE（1e-10）、SATS（1e-12）；这样的不录，不存近似值。
  */
 const PRICE_PLACES = 9
-const TOO_FINE = `价格的小数位多于 ${PRICE_PLACES} 位，存下来会不准，录不了`
+const TOO_FINE: Message = /*i18n*/ {
+  id: 'service.okx.tradePriceTooFine',
+  message: '价格的小数位多于 {places} 位，存下来会不准，录不了',
+  values: { places: PRICE_PLACES },
+}
+const NOT_LINEAR: Message = /*i18n*/ { id: 'service.okx.tradeNotLinear', message: '只能录正向的永续合约' }
 
 const placesOf = (text: string): number => text.split('.')[1]?.replace(/0+$/, '').length ?? 0
 
@@ -30,7 +36,7 @@ const decimalsOf = (value: number): number => {
 export function toTradeRow(raw: OkxTrade, meta: OkxMeta, decimals: number): TradeRow | null {
   const id = Number(raw.tradeId)
   const time = Number(raw.ts)
-  if (placesOf(raw.px) > PRICE_PLACES) throw new Error(TOO_FINE)
+  if (placesOf(raw.px) > PRICE_PLACES) throw new Error(messageText(TOO_FINE))
   const price = Math.round(Number(raw.px) * 1e9)
   const size = Math.round(Number(raw.sz) * meta.ctVal * 10 ** decimals)
   const count = raw.count === undefined || raw.count === '' ? 1 : Number(raw.count)
@@ -62,7 +68,7 @@ export function createOkxTradePort(options: {
     async describe(ref) {
       const meta = await options.metaFor(ref)
       // 反向合约的基础币数量是除出来的，没有固定的步长，存不成整数；现货没有实测过成交号，先不录。
-      if (meta.product !== 'perp' || meta.inverse) return { refused: '只能录正向的永续合约' }
+      if (meta.product !== 'perp' || meta.inverse) return { refused: NOT_LINEAR }
       if ((meta.priceDecimals ?? 0) > PRICE_PLACES) return { refused: TOO_FINE }
       metas.set(ref, meta)
       return { decimals: decimalsOf(Number(((meta.lotSz ?? 1) * meta.ctVal).toPrecision(12))) }

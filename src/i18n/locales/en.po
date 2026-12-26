@@ -6768,6 +6768,11 @@ msgid "价格提醒与 A 股异动用语音念出来：开关、语音、语速�
 msgstr "Read price alerts and China A-share moves aloud: on/off, voice, rate, volume, which levels, preview"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade-port.ts
+msgid "service.okx.tradePriceTooFine"
+msgstr "Its price has more than {places} decimals and would be stored inexactly, so it cannot be recorded"
+
+#. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.priceBelowZero"
 msgstr "Price must be greater than 0"
@@ -9636,6 +9641,11 @@ msgstr "Covers reading interface state and editing panels only. Watchlists, aler
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "只能录 OKX 的正向永续"
 msgstr "OKX linear perpetuals only"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade-port.ts
+msgid "service.okx.tradeNotLinear"
+msgstr "Only linear perpetuals can be recorded"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -13377,10 +13387,9 @@ msgstr "Right is stronger than the market, up is still improving: see which sect
 msgid "往回补"
 msgstr "Fill history"
 
-#. placeholder {0}: item.error
 #: src/shell/settings/TradeArchiveSettings.tsx
-msgid "往回补出错，会自动重试：{0}"
-msgstr "Filling history failed, retrying automatically: {0}"
+msgid "往回补出错，会自动重试：{why}"
+msgstr "Filling history failed, retrying automatically: {why}"
 
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "往回补满"
@@ -18232,10 +18241,9 @@ msgstr "Failed"
 msgid "没变"
 msgstr "Unchanged"
 
-#. placeholder {0}: item.error
 #: src/shell/settings/TradeArchiveSettings.tsx
-msgid "没在录：{0}"
-msgstr "Not recording: {0}"
+msgid "没在录：{why}"
+msgstr "Not recording: {why}"
 
 #: src/shell/agents/AgentInvite.tsx
 msgid "没复制上，点一下上面的文字全选后手动复制"

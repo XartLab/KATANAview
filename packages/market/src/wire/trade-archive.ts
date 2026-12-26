@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Text } from './message.ts'
 import { z } from 'zod'
 
 // 逐笔存档（#1786）的线上约定：设置与现状（tradeArchive.get / tradeArchive.set）。足迹柱的编码在 recorded-bars.ts。
@@ -32,7 +33,7 @@ export type TradeArchiveItem = {
   symbol: string
   /** 正在收实时成交。 */
   recording: boolean
-  error?: string
+  error?: Text
   /** 从现在往回连续有记录到哪一刻；还没有是 null。 */
   reached: number | null
   /** 存着的最后一笔。 */
@@ -61,4 +62,6 @@ export type TradeArchiveStatus =
       items: TradeArchiveItem[]
       /** 刚才那次改动会删掉这么多，没带 confirm 所以没改：days 是涉及几个 UTC 日。 */
       confirm?: { days: number; bytes: number }
+      /** 刚才要加的品种录不了的原因，什么也没改。 */
+      refused?: Text
     }

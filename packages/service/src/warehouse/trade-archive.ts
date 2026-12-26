@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, PriceVolume, Trade, TradeCoverage } from '@katanaview/market/wire/datafeed'
 import type { TradeArchiveInput, TradeArchiveItem, TradeArchiveStatus } from '@katanaview/market/wire/trade-archive'
+import type { Text } from '@katanaview/market/wire/message'
 import { runInBackground } from '../priority.ts'
 import type { TradeColumnsRaw, TradeRow } from './trade-frames.ts'
 import { addToProfile, mergeProfile, profileRows, tallyTimeBars, type Profile } from './trade-tally.ts'
@@ -43,7 +44,7 @@ const PROFILES = 100
 export type TradeArchivePort = {
   source: string
   /** 这个品种的数量最多几位小数；这个品种录不了就回 refused（原因给人看，不再重试），没问到抛错（会重试）。 */
-  describe(instrument: string): Promise<{ decimals: number } | { refused: string }>
+  describe(instrument: string): Promise<{ decimals: number } | { refused: Text }>
   /** 实时成交；不保证不重、不保证不漏，这边按成交号认。 */
   subscribe(instrument: string, decimals: number, on: (rows: TradeRow[]) => void): () => void
   onLink(listener: (up: boolean) => void): () => void
@@ -94,7 +95,7 @@ type Tape = {
   /** 用户在看：先补到 start。 */
   focus: { start: number; until: number } | null
   waitUntil: number
-  error: string | null
+  error: Text | null
   ready: boolean
   /** 录不了（价格存不准、不是正向永续）：不再试，读的时候当没有在录。 */
   refused: boolean
@@ -793,7 +794,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
         if (before.instruments.includes(instrument)) continue
         // 没问到（断网）就先加上，录的时候会再问。
         const found = await port?.describe(instrument).catch(() => null)
-        if (found && 'refused' in found) throw new Error(found.refused)
+        if (found && 'refused' in found) return { ...(await status()), refused: found.refused }
       }
       const next = { days: input.days ?? before.days, capBytes: input.capBytes ?? before.capBytes }
       const tighter = next.days < before.days || next.capBytes < before.capBytes

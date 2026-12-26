@@ -12,6 +12,7 @@ import {
 } from '@katanaview/market/wire/trade-archive'
 import { serviceLink } from '../../connections/sources/service-sources'
 import { sourceById } from '../../connections/sources/sources'
+import { translateText } from '../../i18n/translate-message'
 import { spanText } from '../../panels/kit/order/recorded-text'
 import { formatMonthDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -121,7 +122,7 @@ export function TradeArchiveSettings({ up }: { up: boolean }) {
     return setTradeArchive(serviceLink.link, input).then(
       (next) => {
         setStatus(next)
-        setError(null)
+        setError(next.available && next.refused ? translateText(next.refused) : null)
         if (next.available && next.confirm) setAsking({ input, ...next.confirm })
       },
       (failure: unknown) => setError(failure instanceof Error ? failure.message : String(failure)),
@@ -155,7 +156,10 @@ export function TradeArchiveSettings({ up }: { up: boolean }) {
   const progress = (item: TradeArchiveItem): string => {
     const size = bytesText(item.bytes)
     if (!status.enabled) return size
-    if (item.error) return item.recording ? t`往回补出错，会自动重试：${item.error}` : t`没在录：${item.error}`
+    if (item.error) {
+      const why = translateText(item.error)
+      return item.recording ? t`往回补出错，会自动重试：${why}` : t`没在录：${why}`
+    }
     if (item.reached === null) return t`还没有收到成交`
     const parts = [
       item.filling

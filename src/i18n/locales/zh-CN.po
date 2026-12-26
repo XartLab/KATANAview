@@ -6768,6 +6768,11 @@ msgid "价格提醒与 A 股异动用语音念出来：开关、语音、语速�
 msgstr "价格提醒与 A 股异动用语音念出来：开关、语音、语速、音量、念哪几档、试听"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade-port.ts
+msgid "service.okx.tradePriceTooFine"
+msgstr "价格的小数位多于 {places} 位，存下来会不准，录不了"
+
+#. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.priceBelowZero"
 msgstr "价格要大于 0"
@@ -9636,6 +9641,11 @@ msgstr "只管读界面状态和改面板；自选、提醒、台账、订单不
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "只能录 OKX 的正向永续"
 msgstr "只能录 OKX 的正向永续"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade-port.ts
+msgid "service.okx.tradeNotLinear"
+msgstr "只能录正向的永续合约"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -13377,10 +13387,9 @@ msgstr "往右是比大盘强，往上是还在变强：看板块在领涨、走
 msgid "往回补"
 msgstr "往回补"
 
-#. placeholder {0}: item.error
 #: src/shell/settings/TradeArchiveSettings.tsx
-msgid "往回补出错，会自动重试：{0}"
-msgstr "往回补出错，会自动重试：{0}"
+msgid "往回补出错，会自动重试：{why}"
+msgstr "往回补出错，会自动重试：{why}"
 
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "往回补满"
@@ -18232,10 +18241,9 @@ msgstr "没取到"
 msgid "没变"
 msgstr "没变"
 
-#. placeholder {0}: item.error
 #: src/shell/settings/TradeArchiveSettings.tsx
-msgid "没在录：{0}"
-msgstr "没在录：{0}"
+msgid "没在录：{why}"
+msgstr "没在录：{why}"
 
 #: src/shell/agents/AgentInvite.tsx
 msgid "没复制上，点一下上面的文字全选后手动复制"
