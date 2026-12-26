@@ -53,8 +53,8 @@ describe('正式入口', () => {
     } finally {
       production.tasks.close()
       production.closeMonitor()
-      await production.closePacks?.()
-      production.sources.hub.close()
+      await production.closePacks()
+      production.sources.hub.close?.()
       production.sources.close()
       production.network.close()
       await production.flushDerivatives()
