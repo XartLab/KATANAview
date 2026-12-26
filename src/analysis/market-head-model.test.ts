@@ -39,12 +39,20 @@ describe('报头的数', () => {
 
   it('盘后报头的涨跌家数用逐日那张里这一天的，跟「今昨对比」「每日数据汇总」是同一份；那天还没算出来才用涨跌分布的', () => {
     const live = [{ rising: 704, unchanged: 50, falling: 4631 }]
-    const own = { date: '2026-12-25', rising: 747, unchanged: 55, falling: 4846 }
-    expect(dayBreadth([own], live, '2026-12-25')).toEqual([own])
+    const counts = { rising: 747, unchanged: 55, falling: 4846 }
+    const own = { date: '2026-12-25', ...counts }
+    expect(dayBreadth([own], [{ ...live[0], amount: 9 }], '2026-12-25')).toEqual([{ ...counts, amount: 9 }])
+    expect(dayBreadth([own], [], '2026-12-25')).toEqual([counts])
     for (const history of [[], [{ ...own, date: '2026-12-24' }], [{ ...own, rising: null }]])
       expect(dayBreadth(history, live, '2026-12-25')).toBe(live)
     expect(dayBreadth([own], live, undefined)).toBe(live)
   })
+  it('涨跌分布没存过的那天，两市成交用那天分时的最后一个累计', () => {
+    const none = { indices: [], breadth: [], sentiment: [], history: [], intraday: [] }
+    expect(marketHead({ ...none, turnover: [{ cumAmount: 1 }, { cumAmount: 1.2e12 }] }).amount).toBe(1.2e12)
+    expect(marketHead({ ...none, turnover: [] }).amount).toBeNull()
+  })
+
   it('成交额跟昨天同一时刻比，两个指数都有的分钟才算', () => {
     expect(head.amountLine).toEqual({ today: [60, 120], before: [60, 100] })
     expect(head.amountChange).toBeCloseTo(20)

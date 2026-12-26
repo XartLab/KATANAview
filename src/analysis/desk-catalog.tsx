@@ -43,6 +43,7 @@ const RecapHeadApi = {
       sentiment: VALUE,
       history: VALUE,
       intraday: VALUE,
+      turnover: VALUE,
       reasons: VALUE,
       date: VALUE,
     })
@@ -110,7 +111,7 @@ export function createDeskComponents(env: AnalysisEnv): ReactComponentImplementa
       )
     }),
     createComponentImplementation(RecapHeadApi, ({ props }) => {
-      const { indices, breadth, sentiment, history, intraday, reasons, date } = props
+      const { indices, breadth, sentiment, history, intraday, turnover, reasons, date } = props
       const data = useMemo(() => {
         const past = tableData(history).rows
         const today = tableData(sentiment).rows
@@ -121,12 +122,13 @@ export function createDeskComponents(env: AnalysisEnv): ReactComponentImplementa
             sentiment: today,
             history: past,
             intraday: tableData(intraday).rows,
+            turnover: tableData(turnover).rows,
             date: typeof date === 'string' && date !== '' ? date : null,
           }),
           series: (key: string) => recapSeries(past, today[0], key),
           spans: recapSpans(tableData(reasons).rows, SPAN_THEMES),
         }
-      }, [indices, breadth, sentiment, history, intraday, reasons, date])
+      }, [indices, breadth, sentiment, history, intraday, turnover, reasons, date])
       const why = tableData(sentiment).reason ?? tableData(history).reason
       return (
         <RecapHeadView
@@ -134,6 +136,7 @@ export function createDeskComponents(env: AnalysisEnv): ReactComponentImplementa
           reason={why ? <ReasonText reason={why} /> : null}
           lack={moodLack(sentiment)}
           shareLack={tableLack(breadth)}
+          amountLack={tableLack(turnover) ?? tableLack(breadth)}
         />
       )
     }),

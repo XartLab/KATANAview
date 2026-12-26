@@ -52,7 +52,9 @@ export function dayBreadth(
   date: unknown,
 ): readonly TableRow[] {
   const own = history.find((row) => typeof date === 'string' && row.date === date)
-  return own && num(own.rising) !== null && num(own.falling) !== null ? [own] : breadth
+  if (!own || num(own.rising) === null || num(own.falling) === null) return breadth
+  // 只换家数，成交额这些照旧用那张里的。
+  return [{ ...breadth[0], rising: own.rising, unchanged: own.unchanged, falling: own.falling }]
 }
 
 export function marketHead(tables: {
@@ -61,6 +63,8 @@ export function marketHead(tables: {
   sentiment: readonly TableRow[]
   history: readonly TableRow[]
   intraday: readonly TableRow[]
+  /** 那一天的两市分时累计；最近 5 个交易日有。 */
+  turnover?: readonly TableRow[]
   /** 用户选的交易日；没选是 null。 */
   date?: string | null
 }): MarketHead {
@@ -123,7 +127,7 @@ export function marketHead(tables: {
     tier2Plus: compared('tier2Plus'),
     prevChange: compared('prevLimitUpChange', percentOf),
     prevRed: compared('prevLimitUpRedRate', percentOf),
-    amount: num(breadth?.amount) ?? latest?.today ?? null,
+    amount: num(breadth?.amount) ?? num(tables.turnover?.at(-1)?.cumAmount) ?? latest?.today ?? null,
     amountChange: latest && latest.before > 0 ? (latest.today / latest.before - 1) * 100 : null,
     amountLine: { today: line.map((point) => point.today), before: line.map((point) => point.before) },
     mood: num(sentiment?.emotionScore),

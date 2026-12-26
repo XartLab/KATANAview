@@ -29,6 +29,7 @@ export function RecapHeadView({
   reason,
   lack,
   shareLack,
+  amountLack,
 }: {
   head: MarketHead
   /** 逐日的一列，最后一根是看的那天。 */
@@ -39,6 +40,8 @@ export function RecapHeadView({
   lack: MoodLack | null
   /** 没有涨跌家数是为什么。 */
   shareLack: MoodLack | null
+  /** 没有两市成交是为什么。 */
+  amountLack: MoodLack | null
 }) {
   const { t } = useLingui()
   const lackWord = useMoodLackWord()
@@ -85,7 +88,13 @@ export function RecapHeadView({
       <div className="kc-rh-card">
         <span>{t`两市成交`}</span>
         <b>{head.amount === null ? '—' : cnAmountText(head.amount)}</b>
-        <small>{head.amountChange === null ? t`没有昨天的可比` : t`较昨天 ${signed(head.amountChange)}`}</small>
+        <small>
+          {head.amount === null && amountLack
+            ? lackWord(amountLack)
+            : head.amountChange === null
+              ? t`没有昨天的可比`
+              : t`较昨天 ${signed(head.amountChange)}`}
+        </small>
       </div>
       <div className="kc-rh-card" title={lack?.detail || undefined}>
         <span>{t`情绪分`}</span>
