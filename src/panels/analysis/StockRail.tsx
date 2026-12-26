@@ -28,7 +28,7 @@ import { useServiceSources } from '../../connections/sources/data-sources'
 import { sourceFor } from '../../connections/sources/sources'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
-import { moveOf } from './theme-text'
+import { gapTexts, moveOf, namedPools } from './theme-text'
 import { useBoardDataset } from './use-board-dataset'
 import type { BoardThemes } from './use-theme-focus'
 
@@ -109,6 +109,9 @@ export function StockRail({
     [peers, symbol, tables],
   )
   const picked = focus.status === 'none' ? '' : focus.name
+  // 没取到的各段正文里写了原因，这里补「缺几只」「停在几点」。
+  const gaps = (...list: Parameters<typeof gapTexts>[0]) =>
+    gapTexts(list.filter(([, table]) => table.status === 'ready')).map((text) => <Lack key={text}>{text}</Lack>)
 
   // 名字：几张表里有它就用，没有写代码。
   const named = [minutes, tables.today, ...tables.pools, tables.previous, tencent, board]
@@ -202,6 +205,7 @@ export function StockRail({
                   : t`这一天的分时没有（1 分钟线只留最近几天的）`}
             </Lack>
           )}
+          {gaps([t`分时`, minutes], [t`指数分时`, indices])}
         </Part>
         <Part title={t`封板`}>
           {'pending' in facts ? (
@@ -213,6 +217,7 @@ export function StockRail({
           ) : (
             <Seal facts={facts} />
           )}
+          {gaps(...namedPools(tables.pools))}
         </Part>
         <Part title={reasons.old ? t`涨停原因 · 前一个交易日的` : t`涨停原因`}>
           {reasons.themes.length > 0 ? (
@@ -237,6 +242,7 @@ export function StockRail({
                     : t`当天和前一个交易日都没有涨停，没有原因可写`}
             </Lack>
           )}
+          {gaps([t`涨停原因`, tables.today], [t`前一个交易日的涨停原因`, tables.previous])}
         </Part>
         {trade && (
           <Part title={t`成交`}>
@@ -277,6 +283,7 @@ export function StockRail({
               {peers ? t`当天和前一个交易日涨停过的票里，只有它是这个题材` : t`没有涨停原因，认不出它是哪个题材`}
             </Lack>
           )}
+          {gaps([t`腾讯板块成分`, tencent], [t`新浪板块成分`, board])}
         </Part>
       </div>
     </aside>

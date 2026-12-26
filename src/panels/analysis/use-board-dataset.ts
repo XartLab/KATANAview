@@ -20,9 +20,38 @@ export type BoardTable =
   | { status: 'loading' }
   /** absent：上游答了，说没有这一项（参数里的名字它不认），不是没取到。 */
   | { status: 'failed'; reason: string; absent?: boolean }
-  | { status: 'ready'; rows: DatasetTable['rows']; asOf: number }
+  /** incomplete：上游写的哪里不全；stopped：后来重取失败，rows 停在 at 那次取到的。 */
+  | {
+      status: 'ready'
+      rows: DatasetTable['rows']
+      asOf: number
+      incomplete?: string
+      stopped?: { at: number; reason: string }
+    }
 
 const LOADING: BoardTable = { status: 'loading' }
+
+/** 最近一次取到的是哪份参数的、什么时候取到的。 */
+export type Loaded = { key: string; at: number; table: BoardTable }
+
+export const loadedTable = (key: string, { rows, asOf, source }: DatasetTable, at: number): Loaded => ({
+  key,
+  at,
+  table: { status: 'ready', rows, asOf, ...(source.incomplete ? { incomplete: source.incomplete } : {}) },
+})
+
+/** 重取失败留着上一次取到的（决策记录 0037），写明停在什么时候；同一份参数还没取到过才是失败。 */
+export function afterFailure(old: Loaded | null, key: string, error: unknown, at: number): Loaded {
+  const reason = reasonText(error)
+  if (old?.key === key && old.table.status === 'ready')
+    return { ...old, table: { ...old.table, stopped: { at: old.at, reason } } }
+  const absent = (error as { code?: unknown } | null)?.code === 'invalid_request'
+  return { key, at, table: { status: 'failed', reason, absent } }
+}
+
+/** 现在这份参数的表；手上那份是别的参数的，就还在取。 */
+export const tableFor = (loaded: Loaded | null, key: string | null): BoardTable =>
+  loaded !== null && loaded.key === key ? loaded.table : LOADING
 
 /** params 是 null 时不取，一直是 loading。 */
 export function useBoardDataset(dataset: string, params: Readonly<Record<string, string>> | null): BoardTable {
@@ -33,7 +62,7 @@ export function useBoardDataset(dataset: string, params: Readonly<Record<string,
   const provider = params ? datasetProvider(dataset, connections, choices) : null
   const source = provider?.source ?? null
   const key = params && source ? JSON.stringify([dataset, source, params]) : null
-  const [loaded, setLoaded] = useState<{ key: string; table: BoardTable } | null>(null)
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
   const current = useEffectEvent(() => datasetProvider(dataset, connections, choices))
   useEffect(() => {
     if (key === null) return
@@ -48,24 +77,12 @@ export function useBoardDataset(dataset: string, params: Readonly<Record<string,
       shared(key, seconds === null ? 0 : seconds * 1000, () => now.query(dataset, wanted, new AbortController().signal))
         .then((table) => {
           if (!live) return
-          setLoaded({ key, table: { status: 'ready', rows: table.rows, asOf: table.asOf } })
+          setLoaded(loadedTable(key, table, Date.now()))
           if (seconds !== null) timer = setTimeout(load, seconds * 1000)
         })
         .catch((error: unknown) => {
           if (!live) return
-          setLoaded((old) =>
-            // 重取失败留着上一次取到的（决策记录 0037），第一次就失败才写原因。
-            old?.key === key && old.table.status === 'ready'
-              ? old
-              : {
-                  key,
-                  table: {
-                    status: 'failed',
-                    reason: reasonText(error),
-                    absent: (error as { code?: unknown } | null)?.code === 'invalid_request',
-                  },
-                },
-          )
+          setLoaded((old) => afterFailure(old, key, error, Date.now()))
           timer = setTimeout(load, seconds === null ? RETRY_MS : Math.max(seconds * 1000, RETRY_MS))
         })
     }
@@ -79,5 +96,5 @@ export function useBoardDataset(dataset: string, params: Readonly<Record<string,
   const lost = useMemo((): BoardTable => ({ status: 'failed', reason: t`没有连接提供这份数据` }), [])
   if (!params) return LOADING
   if (!provider) return lost
-  return loaded?.key === key ? loaded.table : LOADING
+  return tableFor(loaded, key)
 }

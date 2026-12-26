@@ -648,6 +648,8 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   // 按涨停只数排：A 两只在前，B 一只在后。
   await expect(chips.nth(0)).toContainText(/模拟题材 A.*2/)
   await expect(chips.nth(1)).toContainText(/模拟题材 B.*1/)
+  // 模拟的板块里没有这两个名字：数字旁边写明是几只涨停票的平均。
+  await expect(chips.nth(0)).toContainText(/\d 只涨停票平均/)
 
   await withTab(page, '涨停明细').getByRole('tab', { name: '涨停明细' }).click()
   const replay = tile(page, '连板回放')
@@ -688,6 +690,8 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await pages.getByRole('tab', { name: '盘中' }).click()
 
   // 点股票：右边出栏，盖在格子上，格子的宽不变。
+  // 换回这页时涨停、炸板两张表先后到：等两张都到齐，不然第一行是炸板的票。
+  await expect(names).toHaveCount(3, { timeout: 40_000 })
   await expect(names.nth(0)).toContainText('模拟沪主板', { timeout: 40_000 })
   await expect(names.nth(0)).toHaveAttribute('data-related')
   const before = (await latest.boundingBox())!.width
@@ -702,6 +706,17 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await expect(rail).toContainText('这一栏盖住了右边的格子')
   await rail.getByRole('button', { name: '收起这一栏' }).click()
   await expect(rail).toHaveCount(0)
+  // 关掉以后焦点还给原来那一行（表自己拿着焦点，用 aria-activedescendant 指着行），键盘接着往下走。
+  const back = async (row: number) => {
+    const id = (await names.nth(row).getAttribute('id'))!
+    await expect(latest.locator('[role="grid"]:focus')).toHaveAttribute('aria-activedescendant', id)
+  }
+  await back(0)
+  await names.nth(2).click()
+  await expect(rail).toBeVisible()
+  await rail.getByRole('button', { name: '关闭股票栏' }).click()
+  await expect(rail).toHaveCount(0)
+  await back(2)
   await names.first().click()
   await expect(rail).toBeVisible()
 

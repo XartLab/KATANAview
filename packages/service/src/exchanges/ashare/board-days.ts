@@ -6,6 +6,7 @@
 //   [日期, 开, 收, 高, 低, …]。2026-12-26 从本机实测：811 个概念间隔 150 毫秒串着取，全部取全、没有被限，共 266 秒（中位 176 毫秒、最慢 531 毫秒），
 //   最新一天的涨跌幅跟排行表逐个相同。只在缺往日数据时取一遍，取完按天存档（archive.ts），以后不再问。
 // - 每天收盘后：那天的只从排行表（cn.boards，几次请求）取一份存下；服务没开着漏了几天，才再取一遍日线补上。
+// - 个别板块取不到就跳过，那几天写明缺几个；存着的缺了的日子，隔 MEND_MS 只问缺的那几个板块，补上就覆盖，每天最多补 MEND_TIMES 次。
 // - 盘中：排行表此刻的涨跌幅接在最后一天，不存。
 // 一天的涨幅 = 收盘 ÷ 前一个交易日的收盘 − 1：前一个交易日那根没有的，那天就算没数，不拿更早的收盘顶。
 
@@ -32,8 +33,13 @@ const KEEP = 30
 const DEFAULT_DAYS = 12
 /** 少于 7 天算不出信号（days 的下限），这时说还在取，不给半张表。 */
 const LEAST = 7
-/** 一个板块取不到再试几次才算这一遍没取全。请求口自己连败 3 次会熔断 1 分钟，再多试也是立刻失败。 */
-const TRIES = 3
+/** 一个板块问几次还取不到就跳过。请求口自己连败 3 次会停 1 分钟，所以一个板块坏了不该把它用满。 */
+const TRIES = 2
+/** 连着几个板块取不到就当上游断了：停下，不把后面的全记成缺。 */
+const OUTAGE = 2
+/** 有缺的日子隔多久、最多补几次（这次运行里），待定：缺的多半是上游一时没给，补三次还没有就是真没有。 */
+const MEND_MS = 30 * 60_000
+const MEND_TIMES = 3
 /** 没取全过多久再接着取，待定：比熔断的 1 分钟长几倍；取到一半的留着，不从头来。 */
 const RETRY_MS = 5 * 60_000
 /** 定时看有没有新收盘的一天要存，待定：收盘 10 分钟内存上就行，看一次只读本机文件。 */
@@ -41,6 +47,8 @@ const CHECK_MS = 10 * 60_000
 const DATASET = 'cn.boardDays'
 
 type Bars = readonly (readonly [date: string, close: number])[]
+/** priced：排行里有涨跌幅，本该有日线。 */
+type Board = { code: string; name: string; priced?: boolean }
 type DayRow = { code: string; name: string; change: number }
 type Params = z.infer<typeof cnBoardRankRotationParams>
 
@@ -53,7 +61,7 @@ export function parseBoardBars(code: string, payload: unknown): Bars {
     throw new UpstreamError(`腾讯板块日线回了错误码 ${JSON.stringify(body.code)}：${JSON.stringify(body.msg ?? '')}`)
   const entry = body.data?.[code] as { day?: unknown; qfqday?: unknown } | undefined
   if (!entry || typeof entry !== 'object') throw malformed()
-  const list = entry.day ?? entry.qfqday ?? []
+  const list = entry.day ?? entry.qfqday
   if (!Array.isArray(list)) throw malformed()
   return list.map((bar: unknown) => {
     const [date, , close] = Array.isArray(bar) ? (bar as unknown[]) : []
@@ -64,33 +72,44 @@ export function parseBoardBars(code: string, payload: unknown): Bars {
 }
 
 /**
- * 每个板块的日线 → 每天一张涨跌幅表。只收 until（含）以前、近 BARS 根里的交易日。一个板块缺了中间一根，那天和它后一天都没有它；
- * holes 是那天本该有（前后都有日线）却没有的板块数。
+ * 一天的涨跌幅表。holes 是那天本该有却没有的板块数：缺了中间一根的（那天和后一天都没有它）、这一遍没取到的（bars 里没有）、
+ * 排行里有涨跌幅却一根日线都不给的。日线从那天之后才开始的是新板块，不算。
  */
+function dayOf(
+  boards: readonly Board[],
+  bars: ReadonlyMap<string, ReadonlyMap<string, number>>,
+  date: string,
+): { rows: DayRow[]; holes: number } {
+  const before = previousTradingDay(date, 'cn')
+  const rows: DayRow[] = []
+  let holes = 0
+  for (const { code, name, priced } of boards) {
+    const closes = bars.get(code)
+    const close = closes?.get(date)
+    const previous = closes?.get(before)
+    if (close !== undefined && previous !== undefined) rows.push({ code, name, change: close / previous - 1 })
+    else if (!closes || (closes.size === 0 ? priced : [...closes.keys()].some((day) => day < date))) holes++
+  }
+  return { rows, holes }
+}
+
+const closesOf = (bars: ReadonlyMap<string, Bars>) => new Map([...bars].map(([code, list]) => [code, new Map(list)]))
+
+/** 每个板块的日线 → 每天一张涨跌幅表。只收 until（含）以前、近 BARS 根里的交易日。 */
 export function dayTables(
-  boards: readonly { code: string; name: string }[],
+  boards: readonly Board[],
   bars: ReadonlyMap<string, Bars>,
   until: string,
 ): Map<string, { rows: DayRow[]; holes: number }> {
-  const closes = boards.map((board) => ({ ...board, closes: new Map(bars.get(board.code) ?? []) }))
-  const dates = [...new Set(closes.flatMap((board) => [...board.closes.keys()]))].filter((date) => date <= until).sort()
-  const days = new Map<string, { rows: DayRow[]; holes: number }>()
+  const closes = closesOf(bars)
+  const dates = [...new Set([...closes.values()].flatMap((list) => [...list.keys()]))]
+    .filter((date) => date <= until)
+    .sort()
   // 第一天没有前收。
-  for (const date of dates.slice(1)) {
-    if (!isTradingDay(date, 'cn')) continue
-    const before = previousTradingDay(date, 'cn')
-    const rows: DayRow[] = []
-    let holes = 0
-    for (const board of closes) {
-      const close = board.closes.get(date)
-      const previous = board.closes.get(before)
-      if (close !== undefined && previous !== undefined)
-        rows.push({ code: board.code, name: board.name, change: close / previous - 1 })
-      else if ([...board.closes.keys()].some((day) => day < date) && board.closes.size > 0) holes++
-    }
-    if (rows.length > 0) days.set(date, { rows, holes })
-  }
-  return days
+  const days = dates.slice(1).filter((date) => isTradingDay(date, 'cn'))
+  return new Map(
+    days.map((date) => [date, dayOf(boards, closes, date)] as const).filter(([, day]) => day.rows.length > 0),
+  )
 }
 
 export const boardDaysSpec = (): DatasetSpec =>
@@ -110,10 +129,14 @@ type State = {
   total: number
   /** 取到一半的日线，接着取时不重取；until 换了就作废。 */
   bars: Map<string, Bars>
+  /** 问过、没取到的板块：接着取时放到最后，先取没轮到的。 */
+  skipped: Set<string>
   until: string
   /** 补全过的最近一天：上游就是没有的日子不反复去取。 */
   filled: string
   failed: { at: number; error: unknown } | null
+  /** 有缺的日子最早什么时候再补、每天补过几次。 */
+  mend: { from: number; times: Map<string, number> }
 }
 
 export function createBoardDays({
@@ -138,9 +161,11 @@ export function createBoardDays({
     done: 0,
     total: 0,
     bars: new Map(),
+    skipped: new Set(),
     until: '',
     filled: '',
     failed: null,
+    mend: { from: 0, times: new Map() },
   })
   const states: Record<CnBoardType, State> = { concept: fresh(), industry: fresh() }
   const keyOf = (type: CnBoardType) => `${DATASET}.${type}`
@@ -157,7 +182,7 @@ export function createBoardDays({
     return days
   }
 
-  const store = (type: CnBoardType, date: string, rows: DayRow[], holes: number) =>
+  const store = (type: CnBoardType, date: string, rows: DayRow[], lacks: readonly string[] = []) =>
     archive.write(date, keyOf(type), {
       dataset: DATASET,
       asOf: closeOf(date),
@@ -165,10 +190,11 @@ export function createBoardDays({
       source: {
         provider: 'tencent',
         fallback: false,
-        ...(holes > 0 ? { incomplete: `${holes} boards have no bar on ${date}` } : {}),
+        ...(lacks.length > 0 ? { incomplete: lacks.join('; ') } : {}),
       },
       rows,
     })
+  const holesText = (holes: number, date: string) => (holes > 0 ? [`${holes} boards have no bar on ${date}`] : [])
 
   const rowsOf = (table: DatasetTable): DayRow[] =>
     table.rows.flatMap(({ code, name, changePercent }) =>
@@ -177,51 +203,116 @@ export function createBoardDays({
         : [],
     )
 
-  /** 刚收盘的一天从排行表存：排行表描述的就是那天收盘之后、一个不缺时才存。 */
+  /** 刚收盘的一天从排行表存：排行表描述的就是那天收盘之后、一个不缺时才存；存着的那份有缺也换成它。 */
   async function topUp(type: CnBoardType, date: string): Promise<void> {
-    if (await read(type, date)) return
+    const stored = await read(type, date)
+    if (stored && !stored.source.incomplete) return
     const live = await boards(type)
     if (live.source.incomplete || beijingDate(live.asOf) !== date || live.asOf < closeOf(date)) return
-    await store(type, date, rowsOf(live), 0)
+    await store(type, date, rowsOf(live))
   }
 
-  async function backfill(type: CnBoardType, state: State, until: string): Promise<void> {
-    const list = (await boards(type)).rows.map((row) => ({ code: String(row.code), name: String(row.name) }))
-    if (state.until !== until) Object.assign(state, { until, bars: new Map<string, Bars>() })
-    state.total = list.length
-    for (const { code } of list) {
-      for (let attempt = 1; !state.bars.has(code); attempt++) {
+  /** 现在有哪些板块；排行自己没取全的那句照抄进存下的表里，下次补。 */
+  async function listed(type: CnBoardType): Promise<{ list: (Board & { priced: boolean })[]; lacks: string[] }> {
+    const { rows, source } = await boards(type)
+    return {
+      list: rows.map(({ code, name, changePercent }) => ({
+        code: String(code),
+        name: String(name),
+        priced: typeof changePercent === 'number',
+      })),
+      lacks: source.incomplete ? [source.incomplete] : [],
+    }
+  }
+
+  /** 逐个板块取日线放进 bars，已经有的不问。个别取不到的跳过；没轮到过的里连着 OUTAGE 个取不到，当上游断了，抛出去。 */
+  async function fetchBars(list: readonly Board[], bars: Map<string, Bars>, skipped: Set<string>, done: () => void) {
+    const wanted = list.filter(({ code }) => !bars.has(code))
+    const again = new Set(skipped)
+    let failing = 0
+    for (const { code } of [...wanted.filter((b) => !again.has(b.code)), ...wanted.filter((b) => again.has(b.code))]) {
+      for (let attempt = 1; attempt <= TRIES && !bars.has(code); attempt++) {
         try {
           const param = `${code},day,,,${BARS},qfq`
-          state.bars.set(
+          bars.set(
             code,
             await provider.request(`${url}?${new URLSearchParams({ param }).toString()}`, (body) =>
               parseBoardBars(code, decodeJson(body)),
             ),
           )
+          skipped.delete(code)
+          failing = 0
         } catch (error) {
-          if (attempt >= TRIES) throw error
+          if (attempt < TRIES) continue
+          skipped.add(code)
+          if (!again.has(code) && ++failing >= OUTAGE) throw error
+          log?.(`A 股板块日线：${code} 没取到，先跳过`, error)
         }
       }
-      state.done = state.bars.size
+      done()
     }
-    const days = dayTables(list, state.bars, until)
-    if (days.size === 0) throw new UpstreamError('腾讯的板块都没有日线，接口可能变了', 'format_changed')
-    for (const [date, { rows, holes }] of days) if (!(await read(type, date))) await store(type, date, rows, holes)
-    state.filled = until
-    state.bars = new Map()
   }
 
-  /** 后台补一遍往日的；正在补、补过了、刚失败过就不起新的。 */
-  function start(type: CnBoardType, until: string): void {
+  async function backfill(type: CnBoardType, state: State, until: string): Promise<void> {
+    const { list, lacks } = await listed(type)
+    if (state.until !== until) Object.assign(state, { until, bars: new Map(), skipped: new Set() })
+    state.total = list.length
+    await fetchBars(list, state.bars, state.skipped, () => (state.done = state.bars.size))
+    const days = dayTables(list, state.bars, until)
+    if (days.size === 0) throw new UpstreamError('腾讯的板块都没有日线，接口可能变了', 'format_changed')
+    for (const [date, { rows, holes }] of days) {
+      const stored = await read(type, date)
+      if (!stored || (stored.source.incomplete && rows.length > stored.rows.length))
+        await store(type, date, rows, [...lacks, ...holesText(holes, date)])
+    }
+    Object.assign(state, { filled: until, bars: new Map(), skipped: new Set() })
+    state.mend.from = now() + MEND_MS
+  }
+
+  /** 存着的有缺、还没补够次数的日子。 */
+  async function holed(type: CnBoardType, until: string): Promise<string[]> {
+    const { times } = states[type].mend
+    const days = recent(until).filter((date) => (times.get(date) ?? 0) < MEND_TIMES)
+    const stored = await Promise.all(days.map((date) => read(type, date)))
+    return days.filter((_, index) => stored[index]?.source.incomplete)
+  }
+
+  /** 只问有缺的日子里没有的那几个板块，补进存着的表。 */
+  async function mend(type: CnBoardType, state: State, dates: readonly string[]): Promise<void> {
+    const { times } = state.mend
+    for (const date of dates) times.set(date, (times.get(date) ?? 0) + 1)
+    state.mend.from = now() + MEND_MS
+    const { list, lacks } = await listed(type)
+    const without = async (date: string) => {
+      const rows = ((await read(type, date))?.rows ?? []) as DayRow[]
+      const kept = new Set(rows.map((row) => row.code))
+      return { rows, boards: list.filter(({ code }) => !kept.has(code)) }
+    }
+    const wanted = new Set((await Promise.all(dates.map(without))).flatMap((day) => day.boards))
+    const bars = new Map<string, Bars>()
+    // 都是没取到过的：哪个还取不到就还缺着，不停下。
+    await fetchBars([...wanted], bars, new Set([...wanted].map(({ code }) => code)), () => {})
+    const closes = closesOf(bars)
+    for (const date of dates) {
+      // 取的这一会儿，那天可能已经从排行表换成全的了。
+      const day = await without(date)
+      const { rows, holes } = dayOf(day.boards, closes, date)
+      await store(type, date, [...day.rows, ...rows], [...lacks, ...holesText(holes, date)])
+    }
+  }
+
+  /** 后台补往日的：缺天的取一遍，有缺的日子只补缺的。正在补、补过了、刚失败过就不起新的。 */
+  async function start(type: CnBoardType, until: string): Promise<void> {
     const state = states[type]
-    if (state.running || state.filled === until) return
+    const fill = state.filled !== until && (await missing(type, until)).length > 0
+    const dates = fill || now() < state.mend.from ? [] : await holed(type, until)
+    if (state.running || (!fill && dates.length === 0)) return
     if (state.failed && now() - state.failed.at < RETRY_MS) return
     state.failed = null
     state.done = 0
-    state.running = backfill(type, state, until)
+    state.running = (fill ? backfill(type, state, until) : mend(type, state, dates))
       .catch((error: unknown) => {
-        state.failed = { at: now(), error }
+        if (fill) state.failed = { at: now(), error }
         log?.(`A 股板块日线没取全（${type}，${state.done}/${state.total}）`, error)
       })
       .finally(() => {
@@ -261,9 +352,10 @@ export function createBoardDays({
       columns.unshift(stored.rows as DayRow[])
       day = previousTradingDay(day, 'cn')
     }
+    if (notes.length > 0) await start(kind, until)
     if (columns.length < asked) {
       const state = states[kind]
-      if ((await missing(kind, until)).includes(day)) start(kind, until)
+      if ((await missing(kind, until)).includes(day)) await start(kind, until)
       if (columns.length < LEAST) {
         if (state.running)
           throw new PreparingError(
@@ -308,10 +400,9 @@ export function createBoardDays({
     for (const type of ['concept', 'industry'] as const) {
       try {
         const until = settledDay()
-        const gaps = await missing(type, until)
-        if (gaps.length === 0 || gaps.length === KEEP) continue
+        if ((await missing(type, until)).length === KEEP) continue
         await topUp(type, until)
-        if ((await missing(type, until)).length > 0) start(type, until)
+        await start(type, until)
       } catch (error) {
         log?.(`A 股板块日线（${type}）这次没存上，过会儿再试`, error)
       }

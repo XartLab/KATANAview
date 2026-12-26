@@ -194,14 +194,16 @@ export function createProductionSources({
     .then(() => tdxLocal.refresh())
     .catch((error: unknown) => log('tdx-local could not be read', error))
   // 日序列存档只开一份：A 股连接器读它（情绪走势里的涨跌分布），外面的 withDaySeries 写它。
-  const daySeries = createSeriesStore({ dataDir, log })
+  const daySeries = createSeriesStore({ dataDir, writer: history.writer, log })
   const ashare = ashareAdapter({
     dataDir,
+    writer: history.writer,
     daySeries,
     historyCache,
     log,
     schedule: dataDir ? systemClock : undefined,
     providers: ashareProviderSet([tdxLocal.provider]),
+    tdxcliUrl: process.env.KATANA_TDXCLI_URL,
     polling: pollingOf(refresh),
   })
   const sources = createLiveSources({

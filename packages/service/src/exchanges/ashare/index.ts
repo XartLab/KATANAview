@@ -72,6 +72,7 @@ import { limitPrices, rulesFor } from '@katanaview/market/rules'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import {
   createRoutingStore,
+  ashareProviderSet,
   rpmOfGap,
   type AshareProvider,
   type AshareProviderSet,
@@ -146,6 +147,7 @@ import {
   EASTMONEY_TOPIC_URL,
   isDerivedId,
   isPoolId,
+  poolLack,
   POOLS_REFRESH_SECONDS,
   type PoolId,
 } from './pools.ts'
@@ -155,6 +157,7 @@ import { CLS_NEWS_URL } from './cls.ts'
 import { EASTMONEY_NEWS_URL } from './eastmoney-news.ts'
 import { JIN10_NEWS_URL } from './jin10.ts'
 import { createKeyNews, keyNewsSpec } from './key-news.ts'
+import { createTdxcli } from '../tdxcli/index.ts'
 import { createQuotes } from './quotes.ts'
 import { createDepth } from './depth.ts'
 import { createLimitUpReasons, reasonsSpec, themeMatrixSpec, themesSpec } from './reasons.ts'
@@ -202,6 +205,8 @@ export type AshareOptions = {
   endpoints?: AshareEndpoints
   /** 服务的数据目录：盘后包存在 ashare/tdx/ 下、每日存档在 ashare/archive/ 下；不给就每次启动重新下载、存档只在内存里。 */
   dataDir?: string
+  /** 这个进程能不能写数据目录（同一个目录开了两个服务时只有一个能写）；不给就是能。 */
+  writer?: Promise<boolean>
   /** 按这个时钟每天定时存档、启动时补齐（daily.ts）；正式运行给墙钟。不给就不定时，只在有人取的时候顺手存。 */
   schedule?: ServiceClock
   /** 历史块缓存（history-store.ts，和币安回放共用一个）：只缓存日线，见 ashareAdapter。不给就每次问上游。 */
@@ -211,6 +216,7 @@ export type AshareOptions = {
   log?: (message: string, error?: unknown) => void
   /** 内置之外能给 A 股提供能力的数据源（#1614）：开发入口的模拟行情、本地通达信目录、按配置接的行情源；不给就只有内置的。 */
   providers?: AshareProviderSet
+  tdxcliUrl?: string
   /** 能力路由的存取；不给就按 dataDir 建（ashare/routing.json，没有数据目录只在内存里）。 */
   routing?: RoutingStore
   /** 日序列存档（day-series.ts）：情绪走势读它里面存的涨跌分布；不给就没有上涨下跌家数。 */
@@ -353,7 +359,12 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const eastmoneyF10 = eastmoneyOf('东方财富 F10')
   const financials = createFinancials(eastmoneyF10, { url: endpoints.eastmoneyF10, now: options.now })
   const eastmoney = createEastmoney(eastmoneyQuote, endpoints.eastmoneyKline)
-  const archive = createArchive({ dataDir: options.dataDir, now: options.now, log: options.log })
+  const archive = createArchive({
+    dataDir: options.dataDir,
+    writer: options.writer,
+    now: options.now,
+    log: options.log,
+  })
   // 情绪分的全市场行情（market-input.ts）：后台取，用到的几张表在下面建好之后才会被调到。
   const marketInput = createMarketInput({
     now: options.now,
@@ -407,7 +418,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const thsProvider = createProvider({ ...common, name: '同花顺', gapMs: 1000, jitterMs: 300, headers: THS_HEADERS })
   const reasons = createLimitUpReasons({ ths: createThs(thsProvider, endpoints.thsLimitUp), now: options.now, archive })
   const hot = createThsHot(thsProvider, { url: endpoints.thsHot, now: options.now })
-  const news = createNews({ ...common, endpoints })
+  const news = createNews({ ...common, endpoints, crawlerUrl: process.env.KATANA_HOT_CRAWLER_URL })
   const dragonTiger = createDragonTiger(eastmoneyData, {
     url: endpoints.eastmoneyDatacenter,
     now: options.now,
@@ -417,7 +428,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   })
   if (options.schedule) {
     const poolJobs = (['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const).map(
-      (id: PoolId): DailyJob => ({ key: id, load: (date) => pools.query(id, date) }),
+      (id: PoolId): DailyJob => ({ key: id, load: (date) => pools.query(id, date), lack: poolLack }),
     )
     startDailyArchive({
       clock: options.schedule,
@@ -426,7 +437,13 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         ...poolJobs,
         { key: CN_LIMIT_UP_REASONS.id, load: (date) => reasons.query(date) },
         { key: CN_DRAGON_TIGER.id, load: (date) => dragonTiger.archiveDaily(date) },
-        { key: CN_NEAR_LIMIT.id, load: (date) => nearLimit.query(date), latestOnly: true, urgent: true },
+        {
+          key: CN_NEAR_LIMIT.id,
+          load: (date) => nearLimit.query(date),
+          latestOnly: true,
+          urgent: true,
+          lack: (table) => table.source.incomplete,
+        },
       ],
       auction: (date) => pools.query('cn.prevLimitUp', date),
       auctionSnapshot: async (date, minute) => {
@@ -1050,13 +1067,17 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
  */
 export function ashareAdapter(options: AshareOptions = {}): AshareRouter {
   const { provider, query, dailyArchive } = ashareBuiltin(options)
+  const url = options.tdxcliUrl?.trim()
+  const live = url ? createTdxcli(url, options) : null
+  const defaults = live ? { directory: live.id, quotes: live.id, depth5: live.id } : undefined
   return createAshareRouter({
     base: ashareInfo(),
     builtin: provider,
     query,
     dailyArchive,
-    providers: options.providers,
-    store: options.routing ?? createRoutingStore({ dataDir: options.dataDir, log: options.log }),
+    providers: live ? ashareProviderSet([live], options.providers) : options.providers,
+    defaults,
+    store: options.routing ?? createRoutingStore({ dataDir: options.dataDir, log: options.log, defaults }),
     ...(options.dataDir ? { dataDir: options.dataDir } : {}),
     ...(options.log ? { log: options.log } : {}),
   })

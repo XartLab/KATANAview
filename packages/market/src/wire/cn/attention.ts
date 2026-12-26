@@ -48,7 +48,7 @@ export const CN_HOT_STOCKS: DatasetDefinition<typeof cnHotStocksParams> = {
  * 财经快讯：一件事一行，新的在前。没有参数，给最近的一批（一次多少条见提供它的连接的说明）。
  * time 是上游写的发布时刻；important 是上游标了重点的（几家报的，有一家标了就算）；symbols 是上游关联的 A 股（ref）；
  * subjects 是上游挂的题材（也可能夹着栏目名）；sources 是报过它的来源（提供方编号），标题取自的那家在前。这三个用「,」连起来，前两个可能为空。
- * 几家报同一件事合成一行，标题与正文取哪一家的见 data-engine 的 ashare/news.rs。哪家没取到，表的 source.incomplete 写明。
+ * 几家标题一样的合成一行（换了说法的各占一行），标题与正文取哪一家的见 data-engine 的 ashare/news.rs。哪家没取到，表的 source.incomplete 写明。
  */
 export const CN_NEWS: DatasetDefinition = {
   id: 'cn.news',

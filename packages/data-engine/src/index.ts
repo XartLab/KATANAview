@@ -99,6 +99,7 @@ type NativeModule = {
   ashareDailyDigest(history: AshareDigestDay[], end: string, keep: number): AshareDigestDay[]
   ashareCloseCompare(history: AshareDigestDay[], end: string): AshareCompareItem[]
   ashareKeyNews(items: AshareNewsItem[]): AshareNewsEvent[]
+  ashareNewsReports(items: AshareNewsItem[]): AshareNewsEvent[]
   ashareEmotionDay(rows: AshareEmotionBar[], lossRatio?: number, gainRatio?: number): AshareEmotionDay
   simAshareEmotion(dates: string[], keep: number): AshareEmotionDay[]
   ashareSumByClock(a: AshareCumPoint[], b: AshareCumPoint[]): AshareCumPoint[]
@@ -719,3 +720,7 @@ export type AshareNewsEvent = {
 
 export const ashareKeyNews = (items: readonly AshareNewsItem[]): AshareNewsEvent[] =>
   native().ashareKeyNews(items.map((item) => ({ ...item, symbols: [...item.symbols] })))
+
+/** 大盘直播：只合标题一样、或一条是另一条开头整句的，隔开 30 分钟以上的不合（ashare/news.rs）。 */
+export const ashareNewsReports = (items: readonly AshareNewsItem[]): AshareNewsEvent[] =>
+  native().ashareNewsReports(items.map((item) => ({ ...item, symbols: [...item.symbols] })))

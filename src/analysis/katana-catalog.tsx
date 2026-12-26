@@ -839,7 +839,7 @@ const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 
 /** 表格与分组列表的行：取数、筛、排、截。 */
-const tableOf = (
+export const tableOf = (
   props: {
     rows?: unknown
     filterField?: string

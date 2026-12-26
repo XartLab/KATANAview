@@ -4,13 +4,13 @@ import { X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { ThemeIcon } from '../../analysis/adapters/ThemeIcon'
 import { sameTheme } from '../../analysis/theme-focus'
-import { focusText, moveOf } from './theme-text'
+import { focusText, gapTexts, moveOf, namedPools } from './theme-text'
 import type { BoardThemes } from './use-theme-focus'
 
-// 看板顶上的一排题材（#3124）：等宽的小格，图标、名字、平均涨跌、涨停几只，底下一道线是强弱；点一下整屏亮出它的票、别的变暗，再点一下取消。
+// 看板顶上的一排题材（#3124）：等宽的小格，图标、名字、涨跌、涨停几只，底下一道线是强弱；涨跌是腾讯同名板块的，没有同名的写明是几只涨停票的平均；点一下整屏亮出它的票、别的变暗，再点一下取消。
 // 放不下横着滚。选了以后右边多一块，写它的票是按什么认出来的。
 
-/** 底线走满一格对应的平均涨跌（百分数）：涨停原因里的题材多数在 10 上下，取 10，封板的走满。 */
+/** 底线走满一格对应的涨跌（百分数）：涨停原因里的题材多数在 10 上下，取 10，封板的走满。 */
 const FULL_MOVE = 10
 
 export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (name: string) => void }) {
@@ -32,6 +32,14 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
   const lone = strip.chips.filter((chip) => chip.count < 2 && !sameTheme(chip.name, name))
   const folds = lone.length > 3 && lone.length < strip.chips.length
   const chips = folds && !open ? strip.chips.filter((chip) => !lone.includes(chip)) : strip.chips
+  // 题材那张没取到时，左边写着了。
+  const gaps = gapTexts([
+    ...(tables.today.status === 'failed' ? [] : [[t`涨停原因`, tables.today] as const]),
+    [t`前一个交易日的涨停原因`, tables.previous],
+    ...namedPools(tables.pools),
+    ...tables.boards.map((board, at) => [at === 0 ? t`概念板块行情` : t`行业板块行情`, board] as const),
+    [t`腾讯板块成分`, themes.tencent],
+  ]).join(t`；`)
   return (
     <div className="kc-theme-strip" role="group" aria-label={t`题材`}>
       {strip.previous && <b className="kc-theme-strip-label">{t`昨天的题材`}</b>}
@@ -58,14 +66,19 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
                 }
                 title={
                   chip.change === null
-                    ? t`${chip.name}：涨停 ${chip.count} 只；认得出的票今天的涨跌还没取到`
-                    : t`${chip.name}：涨停 ${chip.count} 只，认得出的 ${chip.priced} 只平均 ${move.text}（含昨天涨停、今天没封住的）`
+                    ? t`${chip.name}：涨跌还没取到`
+                    : chip.priced === 0
+                      ? t`${chip.name}：腾讯同名板块 ${move.text}`
+                      : t`${chip.name}：没对上腾讯的板块，这是认得出的 ${chip.priced} 只平均（含昨天涨停、今天没封住的）`
                 }
                 onClick={() => onPick(on ? '' : chip.name)}
               >
                 <ThemeIcon name={chip.name} size={16} />
                 <span>{chip.name}</span>
-                <b>{move.text}</b>
+                <b>
+                  {move.text}
+                  {chip.priced > 0 && <i>{t`${chip.priced} 只涨停票平均`}</i>}
+                </b>
                 <em aria-label={t`涨停 ${chip.count} 只`}>{chip.count}</em>
               </button>
             )
@@ -89,6 +102,11 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
             : tables.today.status === 'loading' || tables.previous.status === 'loading'
               ? t`正在读取`
               : t`这一天没有涨停原因`}
+        </span>
+      )}
+      {gaps !== '' && (
+        <span className="kc-theme-strip-gaps" role="status" title={gaps}>
+          {t`数据不全：${gaps}`}
         </span>
       )}
       {name !== '' && (

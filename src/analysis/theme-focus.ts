@@ -12,7 +12,17 @@ export type Source =
   | { status: 'loading' }
   /** absent：上游答了，说没有这一项（新浪没有这个名字的板块），不是没取到。 */
   | { status: 'failed'; reason: Problem | string; absent?: boolean }
-  | { status: 'ready'; rows: readonly DatasetRow[] }
+  /** incomplete：上游写的哪里不全（英文，「466 of 469 constituents」）。 */
+  | { status: 'ready'; rows: readonly DatasetRow[]; incomplete?: string }
+
+/** 上游说这张表缺几只票；没说、说的是别的，都是 0。 */
+export function missingIn(source: Source): number {
+  const note = source.status === 'ready' ? (source.incomplete ?? '') : ''
+  return [...note.matchAll(/(\d+) of (\d+) (?:stocks|constituents)/g)].reduce(
+    (sum, [, got, total]) => sum + Number(total) - Number(got),
+    0,
+  )
+}
 
 /** 看的那一天的几张表。涨跌幅是原样的百分数（没经过 query 的换算）。 */
 export type ThemeDay = {
@@ -22,6 +32,8 @@ export type ThemeDay = {
   previous: Source
   /** 那天的四张池：涨停、炸板、跌停、昨日涨停。 */
   pools: readonly Source[]
+  /** 那天腾讯的板块行情（概念、行业各一张）；是别的日子的由宿主换成没取到。 */
+  boards?: readonly Source[]
 }
 
 /** 名单按什么认的：tencent 是腾讯板块的成分加涨停原因；today / previous 都是涨停原因，previous 是那天没有这个题材、只在前一个交易日的原因里有；board 是新浪板块。 */
@@ -41,6 +53,8 @@ export type ThemeFocus =
       named?: ReadonlySet<string>
       /** 腾讯板块的成分几只（basis 是 tencent 时）。 */
       listed?: number
+      /** 上游说成分还缺几只没给。 */
+      missing?: number
       /** 腾讯的板块或成分没取到，只按别的认的：没取到的原因。没有同名的板块不算。 */
       lost?: Problem | string
       /** 前一个交易日的涨停原因没取到：昨天涨停过的票认不出。 */
@@ -119,7 +133,7 @@ function fromDay(name: string, { today, previous, pools }: ThemeDay): ThemeFocus
 export function resolveTheme(name: string, day: ThemeDay, tencent: Source, board: Source): ThemeFocus {
   if (name === '') return { status: 'none' }
   if (tencent.status === 'loading') return { status: 'loading', name }
-  if (tencent.status === 'ready' && tencent.rows.length > 0) return withReasons(name, day, tencent.rows)
+  if (tencent.status === 'ready' && tencent.rows.length > 0) return withReasons(name, day, tencent)
   const found = fromOthers(name, day, board)
   if (tencent.status !== 'failed' || tencent.absent || found.status === 'none') return found
   return found.status === 'ready'
@@ -128,13 +142,18 @@ export function resolveTheme(name: string, day: ThemeDay, tencent: Source, board
 }
 
 /** 腾讯板块的成分，加上涨停原因写了这个名字的。涨停原因没取到时只用成分，写明缺它。 */
-function withReasons(name: string, { today, previous }: ThemeDay, rows: readonly DatasetRow[]): ThemeFocus {
+function withReasons(
+  name: string,
+  { today, previous }: ThemeDay,
+  tencent: Extract<Source, { status: 'ready' }>,
+): ThemeFocus {
   if (today.status === 'loading' || previous.status === 'loading') return { status: 'loading', name }
   const themes = themesBySymbol(
     today.status === 'ready' ? today.rows : [],
     previous.status === 'ready' ? previous.rows : [],
   )
-  const listed = symbolsOf(rows)
+  const listed = symbolsOf(tencent.rows)
+  const missing = missingIn(tencent)
   const named = withTheme(themes, name)
   const partial = [today, previous].find((source) => source.status === 'failed')
   return {
@@ -144,6 +163,7 @@ function withReasons(name: string, { today, previous }: ThemeDay, rows: readonly
     members: new Set([...listed, ...named]),
     named,
     listed: listed.size,
+    ...(missing > 0 ? { missing } : {}),
     ...(partial?.status === 'failed' ? { partial: partial.reason } : {}),
   }
 }
@@ -177,9 +197,9 @@ export type ThemeChip = {
   name: string
   /** 涨停几只（previous 为真时是前一个交易日的）。 */
   count: number
-  /** 名单里取得到涨跌幅的票今天平均涨多少（百分数）；一只都没有是 null。 */
+  /** 涨跌（百分数）：腾讯有同名板块的是板块的；没有的是名单里取得到涨跌幅的票的平均，一只都没有是 null。 */
   change: number | null
-  /** 平均用了几只。 */
+  /** 平均用了几只；0 是板块自己的涨跌（或者没有数）。 */
   priced: number
 }
 
@@ -195,15 +215,28 @@ export function changesOf(pools: readonly Source[], today: readonly DatasetRow[]
   return out
 }
 
+/** 腾讯同名板块那天的涨跌（百分数）；没有同名的是 undefined。 */
+function boardChange(name: string, boards: readonly Source[]): number | undefined {
+  for (const board of boards) {
+    const row = board.status === 'ready' ? board.rows.find((item) => sameTheme(textOf(item.name), name)) : undefined
+    const change = numberOf(row?.changePercent)
+    if (change !== null) return change
+  }
+  return undefined
+}
+
 /**
- * 题材条的内容：按涨停只数、再按涨幅从高到低，同数的按名字。涨停只数跟「题材热点」同一个算法（cnThemeRows）；
- * 涨幅是名单里的票那天的平均，名单照上面的规则认，昨天涨停、今天没封住的也算在内，不然每个题材都是 +10%。
+ * 题材条的内容：按涨停只数从高到低；同数的有板块涨跌的在前，再按涨跌、名字。涨停只数跟「题材热点」同一个算法（cnThemeRows）。
+ * 涨跌先用腾讯同名板块的；没有同名的才用名单里的票那天的平均，那几乎全是涨停的票，跟板块涨跌不是一回事，显示时要写明是几只的平均。
+ * 平均里昨天涨停、今天没封住的也算，不然每个题材都是 +10%。板块行情还在取时先不给平均，免得数字换一种意思。
  * 那天一只涨停都还没有（盘前）时列前一个交易日的，previous 为真。
  */
 export function themeChips(day: ThemeDay): { previous: boolean; chips: ThemeChip[] } {
   if (day.today.status !== 'ready') return { previous: false, chips: [] }
   const before = day.previous.status === 'ready' ? day.previous.rows : []
   const previous = day.today.rows.length === 0
+  const boards = day.boards ?? []
+  const waiting = boards.some((board) => board.status === 'loading')
   const bySymbol = themesBySymbol(day.today.rows, before)
   const changes = changesOf(day.pools, day.today.rows)
   const known = new Map<string, number[]>()
@@ -214,10 +247,13 @@ export function themeChips(day: ThemeDay): { previous: boolean; chips: ThemeChip
   }
   const chips = cnThemeRows(previous ? before : day.today.rows).map((row): ThemeChip => {
     const name = textOf(row.theme)
-    const values = known.get(name) ?? []
+    const board = boardChange(name, boards)
+    const count = numberOf(row.count) ?? 0
+    if (board !== undefined) return { name, count, change: board, priced: 0 }
+    const values = waiting ? [] : (known.get(name) ?? [])
     return {
       name,
-      count: numberOf(row.count) ?? 0,
+      count,
       change: values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : null,
       priced: values.length,
     }
@@ -225,6 +261,7 @@ export function themeChips(day: ThemeDay): { previous: boolean; chips: ThemeChip
   chips.sort(
     (a, b) =>
       b.count - a.count ||
+      Number(a.priced > 0) - Number(b.priced > 0) ||
       (b.change ?? -Infinity) - (a.change ?? -Infinity) ||
       (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
   )

@@ -82,6 +82,16 @@
   grid-column: 2;
   font: var(--text-num-sm) var(--font-mono);
 }
+.kc-theme-strip-list > button > b > i {
+  margin-left: 4px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+/* 写「几只涨停票平均」的那几个多要一点宽，字不切。 */
+.kc-theme-strip-list > button:has(> b > i) {
+  flex-basis: 184px;
+  max-width: 200px;
+}
 .kc-theme-strip-list > button[data-tone='up'] > b {
   color: var(--pnl-up);
 }
@@ -127,6 +137,18 @@
 }
 .kc-theme-strip-focus > button {
   flex: none;
+}
+/* 写哪张表缺几只、停在几点；比题材先让出地方，两行写得下就不用省略号。 */
+.kc-theme-strip-gaps {
+  display: -webkit-box;
+  flex: 0 1 auto;
+  max-width: 25%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--ink-300);
+  line-height: 16px;
+  white-space: normal;
 }
 /* 两行写得下就不用省略号。 */
 .kc-theme-strip-text {
@@ -192,6 +214,12 @@
   padding: 0 4px;
   background: none;
   color: var(--ink-300);
+}
+/* 说明按钮带着「没取到」这类字时会变宽，那句话落到右下角，两句不叠。 */
+.kc-board-tile.is-masthead:has(> .kc-board-tile-head > .kc-board-info[data-trouble]) > .kc-board-theme {
+  top: auto;
+  right: 0;
+  bottom: 0;
 }
 .k-theme-cell.is-dimmed {
   opacity: 0.45;

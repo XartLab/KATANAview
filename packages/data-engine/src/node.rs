@@ -1718,6 +1718,16 @@ pub struct NativeNewsEvent {
 /// 快讯与公告归并成一件件的事，新的在前；reasons 是 flagged、regulation、policy 里命中的。
 #[napi]
 pub fn ashare_key_news(items: Vec<NativeNewsItem>) -> Vec<NativeNewsEvent> {
+    merged_news(items, news::key_news)
+}
+
+/// 大盘直播：几家快讯里说法一样的合成一行，规则比重点资讯严。
+#[napi]
+pub fn ashare_news_reports(items: Vec<NativeNewsItem>) -> Vec<NativeNewsEvent> {
+    merged_news(items, news::news_reports)
+}
+
+fn merged_news(items: Vec<NativeNewsItem>, merge: fn(&[news::Item]) -> Vec<news::Event>) -> Vec<NativeNewsEvent> {
     let items: Vec<news::Item> = items
         .into_iter()
         .map(|item| news::Item {
@@ -1730,7 +1740,7 @@ pub fn ashare_key_news(items: Vec<NativeNewsItem>) -> Vec<NativeNewsEvent> {
             source: item.source,
         })
         .collect();
-    news::key_news(&items)
+    merge(&items)
         .into_iter()
         .map(|event| NativeNewsEvent {
             id: event.id,

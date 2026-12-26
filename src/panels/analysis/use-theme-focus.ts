@@ -2,7 +2,7 @@
 import { previousTradingDay } from '@katanaview/market/rules'
 import { useMemo } from 'react'
 import { beijingDate } from '../../analysis/rps-card'
-import { needsBoard, resolveTheme, themeChips, type ThemeDay, type ThemeFocus } from '../../analysis/theme-focus'
+import { needsBoard, resolveTheme, themeChips, type ThemeFocus } from '../../analysis/theme-focus'
 import { useBoardDataset, type BoardTable } from './use-board-dataset'
 
 // 看板的题材条、每一格的变暗与股票栏共用的一份数（#3124）：看的那一天、那天的几张表、选中的题材对应哪些票。
@@ -14,7 +14,12 @@ export const POOLS = ['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp
 export type BoardThemes = {
   /** 看的是哪一天（YYYY-MM-DD，北京日期）；还不知道是 null。 */
   day: string | null
-  tables: ThemeDay & { today: BoardTable; previous: BoardTable; pools: readonly BoardTable[] }
+  tables: {
+    today: BoardTable
+    previous: BoardTable
+    pools: readonly BoardTable[]
+    boards: readonly BoardTable[]
+  }
   /** 腾讯同名板块现在的成分（涨跌幅换成百分数，跟别的表一样）；没有同名的是 failed 加 absent。 */
   tencent: BoardTable
   /** 别处都没有这个名字时取的新浪成分表。 */
@@ -22,6 +27,11 @@ export type BoardThemes = {
   focus: ThemeFocus
   strip: ReturnType<typeof themeChips>
 }
+
+/** 板块行情只认看的那一天的：盘前上游还停在上一个交易日，拿来配今天的题材就错了一天。absent：不是没取到，是还没有。 */
+const NOT_YET: BoardTable = { status: 'failed', reason: '', absent: true }
+const onDay = (table: BoardTable, day: string | null): BoardTable =>
+  table.status === 'ready' && beijingDate(table.asOf) !== day ? NOT_YET : table
 
 export function useThemeFocus(name: string, tradeDate: string, enabled: boolean): BoardThemes {
   const dated = useMemo((): Record<string, string> => (tradeDate ? { date: tradeDate } : {}), [tradeDate])
@@ -34,9 +44,22 @@ export function useThemeFocus(name: string, tradeDate: string, enabled: boolean)
   const broken = useBoardDataset(POOLS[1], enabled ? dated : null)
   const down = useBoardDataset(POOLS[2], enabled ? dated : null)
   const last = useBoardDataset(POOLS[3], enabled ? dated : null)
+  const concepts = useBoardDataset(
+    'cn.boards',
+    useMemo(() => (enabled ? { ...dated, type: 'concept' } : null), [enabled, dated]),
+  )
+  const industries = useBoardDataset(
+    'cn.boards',
+    useMemo(() => (enabled ? { ...dated, type: 'industry' } : null), [enabled, dated]),
+  )
   const tables = useMemo(
-    () => ({ today, previous, pools: [up, broken, down, last] }),
-    [today, previous, up, broken, down, last],
+    () => ({
+      today,
+      previous,
+      pools: [up, broken, down, last],
+      boards: [onDay(concepts, day), onDay(industries, day)],
+    }),
+    [today, previous, up, broken, down, last, concepts, industries, day],
   )
   const named = useMemo(() => (name ? { ...dated, board: name } : null), [name, dated])
   const listed = useBoardDataset('cn.themeMembers', enabled ? named : null)

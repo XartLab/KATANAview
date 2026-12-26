@@ -4,11 +4,13 @@
 //   没给数据目录就只存在内存里（这次运行内翻回去看同一天不再问上游）。
 // - 什么时候算定了：那天北京时间 15:05 之后（收盘 15:00，留 5 分钟给上游落定，#447「15:05 之后」）。定了的那天先读存档，没有再问上游，
 //   问到的存下来；没定的（盘中、盘前）每次都问上游，不存，免得把盘中的数当成那天的终值。
-// - 写先写临时文件再改名，进程中途退出不会留下半个文件；读到坏文件当没有，记一条日志，再问上游覆盖它。
+// - 写先写临时文件再改名（replace-file.ts）；读到坏文件当没有，记一条日志，再问上游覆盖它。
+// - 同一个数据目录开了两个服务进程时，只有拿着仓库写入锁的那个写（warehouse/lock.ts）；另一个存的只留在自己内存里。
 
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
+import { replaceFile } from './replace-file.ts'
 
 const BEIJING = 8 * 3_600_000
 /** 北京时间 15:05：这之后那天的数算定了。 */
@@ -21,12 +23,16 @@ export type Archive = {
   /** 存档里的那张表；没有（或文件坏了）是 null。 */
   read(date: string, key: string): Promise<DatasetTable | null>
   write(date: string, key: string, table: DatasetTable): Promise<void>
-  /** 定了的那天先读存档、没有再 load 并存下；没定的直接 load。whole 说这张表全不全：存着的不全就当没有、重新问，问来的不全就不存。 */
+  /**
+   * 定了的那天先读存档、没有再 load 并存下；没定的直接 load。whole 说这张表全不全：存着的不全就当没有、重新问，问来的不全就不存。
+   * mend 是重新问也失败、或者问来的比存着的还少时，拿旧存档修一份给这次用（写明哪里不好），不写回去；不给就报这次的错。
+   */
   through(
     key: string,
     date: string,
     load: () => Promise<DatasetTable>,
     whole?: (table: DatasetTable) => boolean,
+    mend?: (stored: DatasetTable) => DatasetTable,
   ): Promise<DatasetTable>
 }
 
@@ -45,6 +51,8 @@ const isTable = (value: unknown): value is DatasetTable => {
 
 export function createArchive(options: {
   dataDir?: string
+  /** 这个进程能不能写数据目录；不给就是能。 */
+  writer?: Promise<boolean>
   now?: () => number
   log?: (message: string, error?: unknown) => void
 }): Archive {
@@ -52,13 +60,14 @@ export function createArchive(options: {
   const now = options.now ?? Date.now
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'archive') : null
   const memory = new Map<string, DatasetTable>()
-  /** 正在写的文件：同一份的几次写排队，后来的最后写。它们共用一个临时文件名，叠着写会互相改掉对方写到一半的内容，改名时还会找不到文件。 */
+  /** 正在写的文件：同一份的几次写排队，留下的是最后要存的那次。 */
   const writing = new Map<string, Promise<void>>()
   const fileOf = (date: string, key: string) => join(folder!, date, `${key}.json`)
 
   const archive: Archive = {
     async read(date, key) {
-      if (!folder) return memory.get(`${date}/${key}`) ?? null
+      const own = memory.get(`${date}/${key}`)
+      if (own || !folder) return own ?? null
       let text: string
       try {
         text = await readFile(fileOf(date, key), 'utf8')
@@ -76,7 +85,7 @@ export function createArchive(options: {
       return null
     },
     async write(date, key, table) {
-      if (!folder) {
+      if (!folder || (await options.writer) === false) {
         memory.set(`${date}/${key}`, table)
         return
       }
@@ -84,9 +93,7 @@ export function createArchive(options: {
       const before = writing.get(file)
       const turn = (async () => {
         await before?.catch(() => {})
-        await mkdir(join(folder, date), { recursive: true })
-        await writeFile(`${file}.tmp`, JSON.stringify(table))
-        await rename(`${file}.tmp`, file)
+        await replaceFile(file, JSON.stringify(table))
       })()
       writing.set(file, turn)
       try {
@@ -95,11 +102,25 @@ export function createArchive(options: {
         if (writing.get(file) === turn) writing.delete(file)
       }
     },
-    async through(key, date, load, whole = () => true) {
+    async through(key, date, load, whole = () => true, mend) {
       if (now() < settledAt(date)) return load()
       const stored = await archive.read(date, key)
       if (stored && whole(stored)) return stored
-      const table = await load()
+      const repair = (why: unknown): DatasetTable | undefined => {
+        if (stored && mend) log?.(`A 股存档 ${date}/${key} 不好，重取又没取到，去掉坏的那部分照给`, why)
+        return stored && mend ? mend(stored) : undefined
+      }
+      let table: DatasetTable
+      try {
+        table = await load()
+      } catch (error) {
+        const mended = repair(error)
+        if (!mended) throw error
+        return mended
+      }
+      // 快过保留期时上游会回一张空的：比存着的还少，不拿它换掉。
+      if (stored && mend && table.rows.length < mend(stored).rows.length)
+        return repair(`${table.rows.length} rows`) ?? table
       if (!whole(table)) return table
       // 存不下不影响这次的结果：记一条日志，下次再问上游。
       await archive.write(date, key, table).catch((error: unknown) => log?.(`A 股存档 ${date}/${key} 写不进去`, error))
