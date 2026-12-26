@@ -4,12 +4,13 @@ import { SIM_INSTRUMENTS } from './sim-market'
 import { simAnnouncements } from './cn-announcements'
 import { simTradeDate } from './cn-pools'
 import { classifyAnnouncement } from '../cn-announcements'
+import { QUEUE_LOCK, QUEUE_MINUTES, queueRows } from '../cn-auction-queue'
 import { isTradingDay, previousTradingDay } from '../rules'
 import { CN_PREMARKET_DATASETS } from '../wire/cn/premarket'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
-// 模拟 A 股的盘前与场外数据（#2166）：隔夜外盘、全球指数、国内期货主连、期指持仓、公告、集合竞价。只给开发与测试，是模拟，不是真实数据
+// 模拟 A 股的盘前与场外数据（#2166）：隔夜外盘、全球指数、国内期货主连、期指持仓、公告、集合竞价与竞价涨停挂单。只给开发与测试，是模拟，不是真实数据
 // （决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。和真实源同样的编号与字段（market wire/cn/premarket.ts）：
 // 数全是写死的或由时钟算出来的，同一时刻取两次逐项相等；名字用英文（这个文件不进翻译）。
 // 有一项故意没有报价时刻（TAIEX）、有一项整行是空的（Hang Seng China Enterprises 取不到），用来测界面「—」与不画 0。
@@ -195,6 +196,33 @@ function auction(): DatasetRow[] {
   })
 }
 
+/** 竞价涨停挂单：头几只一直挂着，后面的有中途掉的、有后来才挂上的；第 5 分钟（09:20）以后没有再掉的。 */
+function auctionQueue(): DatasetRow[] {
+  const stocks = SIM_INSTRUMENTS.filter(
+    (item) => (item.venue === 'XSHG' || item.venue === 'XSHE') && item.kind !== 'fund',
+  )
+  const frames = Array.from({ length: QUEUE_MINUTES }, (_, minute) => ({
+    minute,
+    entries: stocks.flatMap((item, index) => {
+      const from = index % 5 === 3 ? 6 : 0
+      const gone = index % 3 === 1 ? 2 + (index % QUEUE_LOCK) / 2 : QUEUE_MINUTES
+      if (minute < from || minute >= gone) return []
+      const size = (index + 1) * 4_000_000
+      return [
+        {
+          symbol: item.ref,
+          name: item.name ?? item.code,
+          floatMarketCap: (index + 2) * 1_500_000_000,
+          changePercent: item.board === 'main' ? 10 : 20,
+          matched: size * (0.4 + minute * 0.1),
+          rest: size * (index % 4 === 2 && minute > 7 ? -0.3 : 3 - minute * 0.12),
+        },
+      ]
+    }),
+  }))
+  return queueRows(frames)
+}
+
 /** 取一张模拟的盘前数据集；参数不对抛 invalid_request。 */
 export async function querySimCnPremarket(
   clock: Pick<SimClock, 'now'>,
@@ -235,8 +263,9 @@ export async function querySimCnPremarket(
       return simAnnouncements(now, kind ?? 'all', requested)
     default: {
       // cn.auction：09:25 之前的今天、不是交易日由 simTradeDate 报原因；只有一个整日的快照，没有「没存过」的日子。
+      // cn.auctionQueue 同一天、同一个时刻。
       const date = simTradeDate(now, requested)
-      rows = auction()
+      rows = dataset === 'cn.auctionQueue' ? auctionQueue() : auction()
       asOf = Math.min(now, Date.parse(`${date}T00:00:00Z`) - BEIJING + (9 * 60 + 25) * 60_000)
     }
   }

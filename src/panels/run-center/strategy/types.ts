@@ -4,6 +4,7 @@ import type { EngineFill, EngineOrder, EnginePosition } from '@katanaview/market
 import type { TraceParams } from '../../ledger-tables/OrderTraceDialog'
 
 export type BoardOrder = EngineOrder & { ledgerId?: string }
+export type OrderRef = Pick<BoardOrder, 'instrumentId' | 'clientOrderId'>
 export type BoardFill = EngineFill & { ledgerId?: string; fromLedger?: boolean }
 
 export type AuditRow = {
@@ -12,6 +13,7 @@ export type AuditRow = {
   label: string
   detail: string
   clientOrderId?: string
+  instrumentId?: string
   trace?: TraceParams
 }
 
@@ -55,11 +57,11 @@ export type StrategyScope = {
 export type StrategyView = {
   selected: StrategyInstance | null
   scope: StrategyScope
-  orderId: string | null
-  fillId: string | null
+  order: OrderRef | null
+  fill: BoardFill | undefined
   symbol: string | null
   empty: string
-  pickOrder: (id: string | null) => void
+  pickOrder: (order: OrderRef | null) => void
   pickFill: (fill: BoardFill) => void
   pickSymbol: (symbol: string) => void
   trace: (params: TraceParams) => void

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A 股板块盘中轮动的分钟快照存档（TSP L16、复盘吧 Z103）：板块资金流向（cn.fundFlow，新浪那一套板块：平均涨跌幅、流入、流出、净流入）
-// 上游只给此刻的一张表，不存就没有盘中走势。这里在交易时段每分钟取一份、存下来，由它算出四个数据集（wire/cn/board-intraday.ts，算法在
+// 上游只给此刻的一张表，不存就没有盘中走势。这里在交易时段每分钟取一份、存下来，由它算出五个数据集（wire/cn/board-intraday.ts，算法在
 // market 的 cn-board-intraday.ts）。做法同日序列存档（day-series.ts）与盘中分钟序列（#2374 的 intraday-series.ts）：
 // - 包在数据源适配器外面（withBoardIntraday）：不改 ashare/index.ts；源本身声明了这几个数据集（模拟源）就原样透传。
 // - 什么时候取：交易日（isTradingDay）北京时间 09:30–15:00 含两头、外加 15:01 那一轮（收盘那一分钟的表），每分钟一轮，概念、行业各问一次。

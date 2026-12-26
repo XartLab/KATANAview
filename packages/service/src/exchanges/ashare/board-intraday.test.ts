@@ -121,7 +121,7 @@ describe('板块盘中快照存档', () => {
     expect(table.asOf).toBe(at(`${THU}T09:31:00`))
     expect(table.source.incomplete).toContain('缺 1 分钟')
   })
-  it('能力声明加上四个数据集（源有 cn.fundFlow 时）', () => {
+  it('能力声明加上五个数据集（源有 cn.fundFlow 时）', () => {
     const { wrapped } = setup(`${THU}T09:00:00`)
     expect(wrapped.info().datasets?.map((spec) => spec.id)).toEqual([
       'cn.fundFlow',
@@ -129,6 +129,7 @@ describe('板块盘中快照存档', () => {
       'cn.boardRotation',
       'cn.boardIntradayRank',
       'cn.boardRelay',
+      'cn.boardFlowTrail',
     ])
   })
 

@@ -172,8 +172,8 @@ msgid "按现在的数（当前 {currentValue}，估算），这条限额一生�
 msgstr "按现在的数（当前 {currentValue}，估算），这条限额一生效就已经越限："
 
 #: src/panels/loss-limits/LossLimitsBody.tsx
-msgid "按账户 · 按日（日界线：当天 0 点；回放账户按回放的时刻）"
-msgstr "按账户 · 按日（日界线：当天 0 点；回放账户按回放的时刻）"
+msgid "按账户 · 按日（日界线：当天 0 点；回放账户按回放的时刻）· 对策略引擎下的单无效"
+msgstr "按账户 · 按日（日界线：当天 0 点；回放账户按回放的时刻）· 对策略引擎下的单无效"
 
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "操作"
@@ -356,6 +356,10 @@ msgstr "限额 100%"
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "限额值"
 msgstr "限额值"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "限额对策略引擎下的单无效。"
+msgstr "限额对策略引擎下的单无效。"
 
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "限额类型"

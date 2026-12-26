@@ -54,7 +54,9 @@ import {
   versionLabel,
 } from './run-center-model'
 import { useEngineCurrent } from './AttentionList'
-import { StopLeftovers, Unattended } from './Leftovers'
+import { DrawdownGate } from './DrawdownGate'
+import { StaleSnapshot } from './StaleSnapshot'
+import { StopLeftovers, Unattended } from './StopLeftovers'
 import { unattended } from './leftovers-model'
 
 // 运行中心（目录「量化」组，#409）：看外部引擎（Nautilus）的自动运行在不在干活、做了什么、做得怎么样，能叫它停。
@@ -247,8 +249,10 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
             {state.stop.status === 'pending' ? t`正在停止…` : t`停止引擎`}
           </Button>
         )}
+        {snapshot && !engineCurrent && <StaleSnapshot receivedAt={state.view?.receivedAt ?? null} />}
       </header>
       <StopLine state={state.stop} />
+      {snapshot && <DrawdownGate gate={snapshot.engine.drawdownGate} current={engineCurrent} />}
       {research && !canAttach && (
         <p className="kc-run-note is-warn" role="status">
           {research.strategyId} · {research.version} · {locked ? t`交易已锁定` : t`等待引擎就绪`}
