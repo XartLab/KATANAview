@@ -8,9 +8,11 @@ export type BoardUi = {
   edit: boolean
   /** 组件库：关着是 null；开着时 into 是要叠进去的那一格的 id，没有就是新开一格。 */
   library: { into?: string } | null
+  /** 股票栏里是哪只票（#3124）；没点过股票、关掉了是 null。 */
+  stock: string | null
 }
 
-const IDLE: BoardUi = { edit: false, library: null }
+const IDLE: BoardUi = { edit: false, library: null, stock: null }
 const states = new Map<string, BoardUi>()
 const listeners = new Set<() => void>()
 
@@ -25,7 +27,7 @@ export const boardUi = (instanceId: string): BoardUi => states.get(instanceId) ?
 
 export function setBoardUi(instanceId: string, patch: Partial<BoardUi>): void {
   const next = { ...boardUi(instanceId), ...patch }
-  if (!next.edit && next.library === null) states.delete(instanceId)
+  if (!next.edit && next.library === null && next.stock === null) states.delete(instanceId)
   else states.set(instanceId, next)
   for (const listener of listeners) listener()
 }

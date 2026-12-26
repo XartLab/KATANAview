@@ -2376,6 +2376,10 @@ msgstr "调整「{0}」列宽"
 msgid "调整设置栏宽度"
 msgstr "调整设置栏宽度"
 
+#: src/panels/kit/symbol/provider-name.ts
+msgid "财联社"
+msgstr "财联社"
+
 #: src/panels/kit/symbol/symbol-favorites.ts
 msgid "资产代码不对"
 msgstr "资产代码不对"
@@ -2596,6 +2600,10 @@ msgstr "重试"
 #: src/panels/kit/market/DirectoryFailures.tsx
 msgid "重试{name}"
 msgstr "重试{name}"
+
+#: src/panels/kit/symbol/provider-name.ts
+msgid "金十"
+msgstr "金十"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "锁定"

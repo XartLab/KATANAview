@@ -30,7 +30,7 @@ import {
   type BinanceEndpoints,
   type BinanceTuning,
 } from '../exchanges/binance/index.ts'
-import { createServiceHistoryCache } from '../warehouse/service-cache.ts'
+import { createServiceHistoryCache, type ServiceHistoryCache } from '../warehouse/service-cache.ts'
 import { chatModelFromEnv } from '../chat/config.ts'
 import { createChatService } from '../chat/route.ts'
 import { createFileChatStore } from '../chat/session-store.ts'
@@ -144,7 +144,7 @@ function binanceFromEnv(
 function ashareFromEnv(
   env: NodeJS.ProcessEnv,
   dataDir: string | undefined,
-  historyCache: HistoryCache,
+  { cache: historyCache, writer }: ServiceHistoryCache,
   extra: readonly AshareProvider[],
   daySeries: SeriesStore,
   polling: PollingSettings,
@@ -155,6 +155,7 @@ function ashareFromEnv(
   if (!value || value === 'real')
     return ashareAdapter({
       dataDir,
+      writer,
       historyCache,
       schedule: dataDir ? systemClock : undefined,
       providers,
@@ -339,12 +340,12 @@ async function main() {
   })
   await tdxSettings.load()
   await tdxLocal.refresh()
-  const daySeries = createSeriesStore({ dataDir })
+  const daySeries = createSeriesStore({ dataDir, writer: history.writer })
   const refresh = createRefreshStore({
     ...(dataDir ? { file: join(dataDir, 'refresh-settings.json') } : {}),
     log: (message, error) => console.error(`[refresh] ${message}`, error ?? ''),
   })
-  const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider], daySeries, pollingOf(refresh))
+  const ashare = ashareFromEnv(process.env, dataDir, history, [tdxLocal.provider], daySeries, pollingOf(refresh))
   // 日序列存档（#2167）包在路由好的 A 股源外面：路由管理仍用 ashare.routing。
   // 板块盘中快照（board-intraday.ts）包在外面，封板盘口（seal-book.ts）在最外面；模拟源自己造这几个数据集，不走它们。
   if (ashare)

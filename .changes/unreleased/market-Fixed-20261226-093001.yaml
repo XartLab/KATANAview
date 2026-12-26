@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**A-share archives recover from partial data.** Board history marks days with missing boards and asks for them again, one unreachable board no longer stops the rest, and saved stock pools with repeated rows still open after the upstream drops that day. A second service on the same data folder no longer writes to the archive. (#3124)'
+time: 2026-12-26T09:30:01.0000000+08:00

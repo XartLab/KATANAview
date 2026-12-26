@@ -71,8 +71,9 @@ export function simBoardRows(type: CnBoardType, date: string): DatasetRow[] {
       marketCap: 1e12 * (index + 1),
       turnoverRate: 2.5,
       rising: 20 + index * 5,
-      falling: 10 + index,
+      members: 32 + index * 6,
       leader: leader?.name ?? LEADERS[index % LEADERS.length],
+      leaderSymbol: leader?.ref ?? null,
       leaderChangePercent: 10,
     }
   })

@@ -7,6 +7,7 @@ import { useMemo } from 'react'
 import { z } from 'zod'
 import { ReasonText } from '../ui/ReasonText'
 import { StaleNote } from '../ui/StaleNote'
+import { useRelatedName } from './adapters/board-focus'
 import { MarketHeadView } from './adapters/MarketHeadView'
 import { SealOutcomeView } from './adapters/SealOutcomeView'
 import { ThemeLanesView } from './adapters/ThemeLanesView'
@@ -78,6 +79,7 @@ export function createBoardDensityComponents(env: AnalysisEnv): ReactComponentIm
       const lanes = useMemo(() => themeLanes(stocks, matrix.rows), [stocks, matrix])
       const asOf = asOfOf(props.reasons)
       const day = ladderDay(reasons.rows, asOf)
+      const picked = useRelatedName()
       return (
         <ThemeLanesView
           key={day}
@@ -95,6 +97,7 @@ export function createBoardDensityComponents(env: AnalysisEnv): ReactComponentIm
           }
           day={day ?? ''}
           end={ladderEnd(day, asOf)}
+          picked={picked}
           onStock={(symbol) => env.link('symbol', symbol)}
         />
       )

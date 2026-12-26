@@ -98,10 +98,11 @@ describe('paramLabel', () => {
 
 describe('研究移交必须和模拟执行端的目录逐项核对', () => {
   const venue = { account: 'OKX-001', exec: 'sandbox', venue: 'OKX', market: 'crypto', instruments: INSTRUMENTS }
+  const [SAME, OLD, UNKNOWN] = ['aaaaaaaaaaaa', 'bbbbbbbbbbbb', 'cccccccccccc'] as const
   const strategy = {
     id: 'trend',
     name: '突破',
-    version: '1',
+    version: SAME as string,
     status: 'research',
     markets: ['crypto'],
     summary: '突破就进',
@@ -113,7 +114,12 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
   const catalog = { strategies: [strategy], venues: [venue] }
   const draft = {
     strategyId: strategy.id,
-    checked: { version: '1', declared: { summary: '突破就进', params: { bar: ['K 线', '', ''] } } },
+    checked: {
+      version: SAME,
+      declared: { summary: '突破就进', params: { bar: ['K 线', '', ''] } },
+      versions: { same: [SAME], different: [OLD] },
+      change: '年化不同',
+    },
     instrumentId: INSTRUMENTS[0],
     symbol: 'BTCUSDT-PERP.OKX',
     params: { bar: '1-MINUTE-LAST-INTERNAL' },
@@ -124,21 +130,24 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
       instrument: INSTRUMENTS[0],
       params: draft.params,
       differences: [],
-      note: null,
     })
   })
-  // k-atana#3775 起版本号是代码指纹，两天变二十多次：只换版本号不该让人每次都勾确认。
-  it('只换了版本号：不算差别、不用确认，留一句说明（#3198）', () => {
-    const upgraded = { ...catalog, strategies: [{ ...strategy, version: '2' }] }
-    const checked = researchPrefill(upgraded, draft, 'sandbox')
-    expect(checked).toMatchObject({ ok: true, params: draft.params })
-    expect(checked.ok && checked.differences).toEqual([])
-    expect(checked.ok && checked.note).toMatch(/引擎现在的代码（2）.*对过仓位的是 1/)
+  // 清单里认得出规则的只有版本号（代码指纹）：旧规则、没核对过的都要勾，核对过一样的不打扰。
+  it('按引擎版本认规则：不同的说清差别，没核对过的说认不出，都算差别（#3220）', () => {
+    const of = (version: string) => {
+      const checked = researchPrefill({ ...catalog, strategies: [{ ...strategy, version }] }, draft, 'sandbox')
+      return checked.ok ? checked.differences : null
+    }
+    expect(of(SAME)).toEqual([])
+    expect(of(OLD)).toEqual([`引擎（版本 ${OLD}）的规则跟回测不同。年化不同。`])
+    expect(of('1.0.92')).toEqual(['引擎（版本 1.0.92）的规则跟回测不同。年化不同。'])
+    expect(of(UNKNOWN)).toEqual([
+      `认不出引擎（版本 ${UNKNOWN}）用哪套规则，这份代码没跟回测核对过。可能不同的地方：年化不同。`,
+    ])
   })
   it('引擎改了策略说明或参数的含义：算差别，写明现在和核对时各是什么', () => {
     const changed = {
       ...strategy,
-      version: '2',
       summary: '突破两次才进',
       paramsSchema: {
         type: 'object' as const,
@@ -150,7 +159,6 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
       '引擎改了策略说明，现在是「突破两次才进」，核对时是「突破就进」',
       '参数 bar 的说明改了，现在是「周期 · 分」，核对时是「K 线」',
     ])
-    expect(checked.ok && checked.note).toBeNull()
   })
   it('引擎多了回测没算的参数：列出名字和默认值', () => {
     const properties = {
