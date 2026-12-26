@@ -228,6 +228,52 @@ describe('24 小时行情', () => {
     stopAgain()
   })
 
+  /** 流推 E=T+firstE 的 108，断开重连，REST 回 closeTime=T+rest 的 111。 */
+  async function reconnect(firstE: number, rest: number) {
+    const T = 1_792_234_000_000
+    fake = await sampleExchange()
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000 })
+    const REF = 'BTCUSDT.BINANCE'
+    const seen: (number | boolean)[] = []
+    const stop = quotes.subscribe(
+      [REF],
+      (batch) => seen.push(batch.get(REF)!.last),
+      (live) => seen.push(live),
+    )
+    await until(() => seen.includes(true) && seen.some((item) => typeof item === 'number'))
+    const push = (after: number, price: number) =>
+      fake
+        .sockets('spot')
+        .at(-1)!
+        .push('!miniTicker@arr', [{ ...mini('BTCUSDT', price, 100, 1), E: T + after }])
+    push(firstE, 108)
+    await until(() => seen.at(-1) === 108)
+    fake.on('spot', '/api/v3/ticker/24hr', {
+      body: [{ ...spotRest.spot_ticker24hr, lastPrice: '111', closeTime: T + rest }],
+    })
+    fake.sockets('spot')[0].drop()
+    await until(() => seen.includes(false) && typeof seen.at(-1) === 'number')
+    return { seen, push, stop }
+  }
+
+  it('重连后 REST 给了更新的价：迟到的旧 miniTicker 按交易所时间比，不盖回去；更新的照推', async () => {
+    const { seen, push, stop } = await reconnect(6800, 7400)
+    expect(seen.at(-1)).toBe(111)
+    push(6900, 109)
+    await wait(50)
+    expect(seen.at(-1)).toBe(111)
+    push(7500, 112)
+    await until(() => seen.at(-1) === 112)
+    expect(seen).not.toContain(109)
+    stop()
+  })
+
+  it('重连后 REST 的交易所时间比手上的还早：留着手上较新的价，照样恢复现价', async () => {
+    const { seen, stop } = await reconnect(7400, 6900)
+    expect(seen.slice(seen.indexOf(false))).toEqual([false, true, 108])
+    stop()
+  })
+
   it('刷新时永续取到了、现货没取到：现货的旧价不跟着算新的', async () => {
     fake = await sampleExchange()
     let time = 1_000_000

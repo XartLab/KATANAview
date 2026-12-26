@@ -35,10 +35,12 @@ function setup(limits: { maxChannels?: number; opensPerSecond?: number; now?: ()
       getLiquidations: async () => [],
       subscribeDepth: live('depth'),
     } as unknown as Datafeed,
-    subscribeQuotes: (_refs, on) => {
+    subscribeQuotes: (_refs, on, onStatus) => {
       pushers.quotes = on as Push
+      pushers.quotesLive = (live) => onStatus?.(live as boolean)
       return () => {
         delete pushers.quotes
+        delete pushers.quotesLive
       }
     },
     account: {
@@ -132,6 +134,22 @@ describe('堵着时的订阅策略', () => {
         [SIM2, quote(7)],
       ],
     ])
+  })
+
+  it('行情堵着时断流：积压的旧报价作废，松下来不再发；连回来以后的新报价照发', async () => {
+    const t = setup()
+    t.open('q', 'quotes.subscribe', { refs: [SIM1] })
+    await settle()
+    t.push('quotes', new Map([[SIM1, quote(100)]]))
+    t.setCongested(true)
+    t.push('quotes', new Map([[SIM1, quote(101)]]))
+    t.push('quotesLive', false)
+    t.setCongested(false)
+    expect(t.data('q')).toEqual([[[SIM1, quote(100)]]])
+    expect(t.of('q').at(-1)).toMatchObject({ type: 'status', live: false })
+    t.push('quotesLive', true)
+    t.push('quotes', new Map([[SIM1, quote(102)]]))
+    expect(t.data('q').at(-1)).toEqual([[SIM1, quote(102)]])
   })
 
   it('逐笔、强平、订单簿不合并：堵着时以 slow_consumer 结束；逐笔与强平带 since', async () => {

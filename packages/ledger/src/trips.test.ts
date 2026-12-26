@@ -461,6 +461,25 @@ describe('现货手续费扣币留下的零头', () => {
     expect(result.mfeTime).toBeLessThanOrEqual(later.closeTime!)
   })
 
+  it('单独卖零头：以前留下的零头排在本笔开仓之前配对，净盈亏不随成交编号变', () => {
+    const nets = (ids: string[]) => {
+      const fees = [btc('0.000001')]
+      return trips(
+        [
+          fill(ids[0]!, 'buy', '0.001', '60000', 0, { fees }),
+          fill(ids[1]!, 'sell', '0.00099', '60000', 1),
+          fill(ids[2]!, 'buy', '0.001', '100000', 2, { fees }),
+          fill(ids[3]!, 'sell', '0.00099', '100000', 3),
+          fill(ids[4]!, 'sell', '0.00001', '100000', 4),
+        ],
+        spec,
+      ).map((trip) => trip.net)
+    }
+    // 零头 0.000009 按 60000 买、100000 卖赚 0.36，减手续费 0.1
+    expect(nets(['t-53', 't-54', 't-55', 't-56', 't-57'])[1]).toBe('0.26')
+    expect(nets(['t-47', 't-46', 't-45', 't-44', 't-43'])[1]).toBe('0.26')
+  })
+
   it('空仓时单独卖掉攒下的零头：补进最后一笔，平仓时间不动；卖得比零头多的照旧不归任何一笔', () => {
     const base = [...round(1, '100'), ...round(2, '100')]
     const list = trips([...base, fill('d', 'sell', '0.00001', '120', 99)], spec)

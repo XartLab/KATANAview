@@ -32,6 +32,9 @@ type Ticker = {
   lastPrice?: unknown
   openPrice?: unknown
   quoteVolume?: unknown
+  /** 交易所时间（毫秒）：流里是事件时间 E，REST 是 closeTime。 */
+  E?: unknown
+  closeTime?: unknown
 }
 
 const num = (value: unknown): number | null => {
@@ -65,10 +68,15 @@ export function createQuotes(
   type Sub = { refs: ReadonlySet<string>; onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void }
   const subs = new Set<Sub>()
   /**
-   * 每个品种手上的价是第几号来的：REST 按发出请求时的号、流按收到时的号。号小的后到也不许盖掉号大的
-   * （REST 请求可能挂很久才回来，那时流已经推过更新的价）。
+   * 每个品种手上的价是交易所什么时间的（at，没给是 null）、第几号来的（from：REST 按发出请求时的号、流按收到时的号）。
+   * 新旧先比交易所时间；有一边没有、或一样，才比号。旧的后到不许盖掉新的（REST 可能挂很久才回来，流也可能迟到）。
    */
-  const priced = new Map<string, number>()
+  const priced = new Map<string, { at: number | null; from: number }>()
+  const olderThanHeld = (ref: string, at: number | null, from: number): boolean => {
+    const held = priced.get(ref)
+    if (!held) return false
+    return at !== null && held.at !== null && at !== held.at ? at < held.at : from < held.from
+  }
   let sequence = 0
   /** 每个产品各记各的：一个取到了不能让另一个的旧价也算新的。epoch 每次作废加一，作废之前发出的请求回来不算现价。 */
   const loads: Record<
@@ -188,10 +196,15 @@ export function createQuotes(
       const volume = num(shape === 'rest' ? item.quoteVolume : item.q)
       if (last === null || open === null || volume === null) continue
       const ref = refOf(product, symbol)
-      if ((priced.get(ref) ?? 0) > from) continue
-      priced.set(ref, from)
-      merge(ref, { last, changePercent: percent(last, open), quoteVolume: volume })
-      if (product === 'perp') withInterest(symbol)
+      const at = num(shape === 'rest' ? item.closeTime : item.E)
+      if (olderThanHeld(ref, at, from)) {
+        // 重取回来的还没有手上的新：手上那份就是现在的价，断流后没恢复的照样恢复（冷门品种不能干等流推）
+        if (shape === 'stream' || !live || fresh.has(ref)) continue
+      } else {
+        priced.set(ref, { at, from })
+        merge(ref, { last, changePercent: percent(last, open), quoteVolume: volume })
+        if (product === 'perp') withInterest(symbol)
+      }
       if (!live) continue
       fresh.add(ref)
       changed.add(ref)

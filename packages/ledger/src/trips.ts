@@ -117,6 +117,9 @@ export type TripScope = { accountId: string; instrument: string }
 const bySequence = (a: FillIn, b: FillIn) =>
   a.time - b.time || a.seq - b.seq || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
+/** 补入的零头的序号往前挪多少：比一笔里的成交数大就行。 */
+const DUST_SEQ_OFFSET = 1_000_000_000
+
 const feesOf = (bag: FeeBag): Fee[] =>
   [...bag]
     .filter(([, amount]) => !amount.isZero())
@@ -168,7 +171,8 @@ export function buildTrips(
           qty: canon(part),
           price: lot.price,
           time: trip.first.time,
-          seq: trip.first.seq,
+          // 零头都比本笔的开仓买得早：序号排在 first 前面，先垫的在前，不靠成交 id 分先后
+          seq: trip.first.seq - DUST_SEQ_OFFSET + trip.pieces.length,
           fees: [],
         })
         trip.carriedIn = trip.carriedIn.plus(part)

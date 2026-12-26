@@ -611,6 +611,8 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       }
     }
     const status = (live: boolean, message?: Text) => {
+      // 行情断了：堵着时攒下、还没发出去的是断之前的旧价，断流通知之后再发会被当成现价，作废。
+      if (!live && opName === 'quotes.subscribe') held.clear()
       if (!channel.closed) frame({ type: 'status', id, live, ...(message === undefined ? {} : { message }) })
     }
     const reset = () => {
