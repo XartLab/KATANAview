@@ -373,9 +373,14 @@ export async function setReplay(link: Link, params: ReplayClockParams): Promise<
   return body.accepted
 }
 
-/** 这一段回放结束了，服务可以丢掉它的时钟。 */
-export async function endReplay(link: Link, session: number): Promise<void> {
-  await request(link, 'replay.end', { session })
+/** 页面播到了 time：服务的回放撮合跟到这里。 */
+export async function confirmReplay(link: Link, session: number, time: number): Promise<void> {
+  await request(link, 'replay.seen', { session, time })
+}
+
+/** 这一段回放结束了，服务可以丢掉它的时钟；time 是页面停在的那一刻。 */
+export async function endReplay(link: Link, session: number, time?: number): Promise<void> {
+  await request(link, 'replay.end', { session, ...(time === undefined ? {} : { time }) })
 }
 
 /** 本机服务存的历史的现状（占用；决策记录 0045）。 */

@@ -385,7 +385,14 @@ export function createGateway(deps: GatewayDeps) {
     const net = dec(rows.find((row) => row.instrument === order.instrument && row.leg === 'net')?.qty ?? '0')
     return order.side === 'sell' ? (net.gt(0) ? net : dec('0')) : net.lt(0) ? net.abs() : dec('0')
   }
-  const venue = createReplayVenue({ port: deps.replay, token, specOf: specOfVenue, fillGuard, reduceRoom })
+  const venue = createReplayVenue({
+    port: deps.replay,
+    token,
+    specOf: specOfVenue,
+    fillGuard,
+    reduceRoom,
+    onQueued: (id, queue) => void write({ type: 'order.update', updates: [{ id, patch: { queue } }] }),
+  })
   const decorated = deps.decorateVenue ? deps.decorateVenue(venue) : venue
   const venues: Venue[] = [decorated]
   const transaction = deps.transaction ?? (<T>(run: () => T): T => run())
@@ -1506,6 +1513,12 @@ export function createGateway(deps: GatewayDeps) {
     })
     if (updates.length > 0) {
       const result = write({ type: 'order.update', updates })
+      // 触发、缩量也会影响后面的撮合：进度跟着一起写，接回来不会拿触发过的单再吃触发以前的行情
+      const moved = new Set(updates.map(({ id }) => known.get(id)!.accountId))
+      for (const accountId of moved) {
+        const account = accountOf(accountId)
+        if (account && !byAccount.has(accountId)) advanceProgress(account, null)
+      }
       if (!result.ok) log.error('execution', `场所的委托状态没能写进台账：${messageText(result.message)}`)
     }
     // 网关代管的括号单腿跟着入场单（或它自己）的成交走
@@ -1555,11 +1568,25 @@ export function createGateway(deps: GatewayDeps) {
     exits.step()
   }
 
-  /** 回放账户记到的最后一刻往前推（接着继续时要核对）。 */
-  function advanceProgress(account: Account, time: number) {
+  /**
+   * 回放账户的进度写进台账：见到的最后一刻（接着继续时要核对），和每个品种已经撮合到哪一刻（接着继续从那里往后补）。
+   * 跟同一批成交一起写：不会成交写了、进度没写，接回来把同一段行情再吃一遍。
+   */
+  function advanceProgress(account: Account, time: number | null) {
     const meta = account.replay
-    if (!meta || meta.endedAt !== null || time <= meta.lastTime) return
-    write({ type: 'account.update', account: account.id, patch: { replay: { lastTime: time } } })
+    if (!meta || meta.endedAt !== null) return
+    const matchedTo = venue.matchedTo(account)
+    if (matchedTo === null && (time === null || time <= meta.lastTime)) return
+    write({
+      type: 'account.update',
+      account: account.id,
+      patch: {
+        replay: {
+          lastTime: Math.max(meta.lastTime, time ?? 0),
+          ...(matchedTo ? { matchedTo: { ...meta.matchedTo, ...matchedTo } } : {}),
+        },
+      },
+    })
   }
 
   const isProtection = (order: Order) => exitLegOf(order)?.protection === true
@@ -2034,6 +2061,9 @@ export function createGateway(deps: GatewayDeps) {
     ...(change.triggerPxType !== undefined ? { triggerPxType: change.triggerPxType } : {}),
     ...(change.exchangeOrderId !== undefined ? { exchangeOrderId: change.exchangeOrderId } : {}),
     ...(change.deferred !== undefined ? { deferred: change.deferred } : {}),
+    ...(change.activeFrom !== undefined ? { activeFrom: change.activeFrom } : {}),
+    ...(change.queue !== undefined ? { queue: change.queue } : {}),
+    ...(change.triggered ? { triggered: change.triggered } : {}),
   })
   // 交易所场所（#407）：工厂在这里调，场所拿到只读的台账句柄；它们的动静（被拒、待核实、核实结果）同回放场所一样经 persist 写进台账
   const lookup: VenueLookup = {
@@ -4655,6 +4685,10 @@ export function createGateway(deps: GatewayDeps) {
                 .reduce((since, event) => Math.max(since, event.time), order.createdAt),
             }
           : {}),
+        // 回放：退出期间的行情要补着撮合，每张单只吃它挂上去以后的
+        ...(accountOf(accountId)?.source === 'replay' ? { activeFrom: order.activeFrom ?? order.createdAt } : {}),
+        ...(order.queue !== undefined ? { queue: order.queue } : {}),
+        ...(order.triggered ? { triggered: true as const } : {}),
       }
     }
     // 发出去以后没收到场所回话的（待核实）不接回场所：不自动重发
@@ -4669,7 +4703,10 @@ export function createGateway(deps: GatewayDeps) {
       }
       entries.set(order.id, entry)
     }
-    return [...entries.values()]
+    // 按台账记的排队先后接回：改过价的排在改价的那一刻，同一刻的看号
+    return [...entries.values()].sort(
+      (a, b) => (a.activeFrom ?? 0) - (b.activeFrom ?? 0) || (a.queue ?? 0) - (b.queue ?? 0),
+    )
   }
 
   /** 接着上次的回放交易继续：账户绑到现在这一段回放上，挂单接回场所（回放时刻不能比账户记到的最后一刻早）。 */
@@ -4733,11 +4770,12 @@ export function createGateway(deps: GatewayDeps) {
     })
     commissions.set(account.id, { rate: dec(meta.commissionRate), perUnit: dec(meta.commissionPerUnit) })
     const fresh = accountOf(account.id)!
-    venue.watch(fresh, meta.instrument)
     const live = ordersOf(account.id).filter((order) => isLiveOrder(order) && !deps.isUnverified?.(order.id))
     const entries = restoreEntries(account.id)
     const restored = (venueFor(fresh) ?? venue).restore(entries, fresh)
     if (!restored.ok) return reject(restored.code, restored.message)
+    // 在接回挂单之后：有挂单的那一路要从上次撮合到的那一刻补起
+    venue.watch(fresh, meta.instrument)
     bump({ ended: store.state.ended?.accountId === account.id ? null : store.state.ended })
     log.info('execution', `接着继续回放账户「${account.name}」，接回 ${live.length} 张挂单`)
     return { ok: true, id: account.id }
@@ -4756,9 +4794,7 @@ export function createGateway(deps: GatewayDeps) {
         item.external.ref === `${token}:${session}`,
     )
     if (!account?.replay) return
-    const seen = venue.lastTime(account)
-    if (seen !== null && seen > account.replay.lastTime)
-      write({ type: 'account.update', account: account.id, patch: { replay: { lastTime: seen } } })
+    advanceProgress(account, venue.lastTime(account))
     if (tradeCount(account.id) > 0 || ordersOf(account.id).length > 0)
       bump({ ended: { accountId: account.id, resumable: true } })
     else bump()
@@ -4770,7 +4806,26 @@ export function createGateway(deps: GatewayDeps) {
     seenSession = now
     if (before !== null && before !== now) pauseSession(before)
     else bump()
+    if (now !== null && now !== before) rejoinSession()
   })
+
+  /**
+   * 同一段回放又回来了（页面从前进后退缓存里恢复：离开时服务收到「没在回放」，场所把行情和挂单都撤了）：账户还绑着这一段，照「继续」接回来。
+   * 接不回来就解开绑定，按暂停显示、可以再点继续，不留一个看着正常、其实不撮合的账户。
+   */
+  function rejoinSession() {
+    const bound = replayAccount()
+    if (!bound) return
+    const resumed = resumeReplayAccount(bound.id)
+    if (resumed.ok) return
+    log.warn('execution', `回放账户「${bound.name}」没能自动接回：${messageText(resumed.message)}`)
+    write({
+      type: 'account.update',
+      account: bound.id,
+      patch: { external: { provider: 'replay', ref: `${token}:paused` } },
+    })
+    bump()
+  }
 
   /**
    * 结束一次回放交易（跳回实时、用户点「结束回放交易」）：挂单全撤（不看交易锁），记下结束的时刻，有过交易就让界面弹出结果。
@@ -5208,6 +5263,11 @@ export function createGateway(deps: GatewayDeps) {
     setMarginMode,
     /** 现在这一段回放对应的回放账户（没结束的）。 */
     replayAccount,
+    /** 现在这个回放账户撮合用的行情怎么样；null 是跟得上，或没有回放账户。 */
+    replayFeed: () => {
+      const account = replayAccount()
+      return account?.replay ? venue.feed(account, account.replay.instrument) : null
+    },
     /** 现在这一段回放里这个品种开回放账户会按什么撮合（#394）：有逐笔是 tick，没有是 bar（按 K 线估算）；没在回放是 null。 */
     replayFidelity: (instrument: string): ReplayFidelity | null => {
       const current = deps.replay.current()

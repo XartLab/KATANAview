@@ -29,6 +29,10 @@ msgstr ", "
 msgid "；"
 msgstr "; "
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "；{doubtful} 算不准"
+msgstr "; {doubtful} can't be worked out"
+
 #. placeholder {0}: formatTimeOrDateTime(leg.priceTs, now, zone)
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "（{0} 的价）"
@@ -87,6 +91,11 @@ msgstr "{0} instances"
 msgid "{0} 个策略"
 msgstr "{0} strategies"
 
+#. placeholder {0}: rulers.length
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0} 个策略没设回撤线"
+msgstr "{0} strategies have no drawdown line"
+
 #. placeholder {0}: minutes.trim() || '—'
 #: src/panels/run-center/AlertRouting.tsx
 msgid "{0} 分钟"
@@ -108,11 +117,6 @@ msgstr "{0} h {1} min"
 msgid "{0} 小时前"
 msgstr "{0} h ago"
 
-#. placeholder {0}: first.id
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "{0} 已经碰线"
-msgstr "{0} has hit its line"
-
 #. placeholder {0}: group.rows.length
 #. placeholder {1}: group.positions.length
 #: src/panels/run-center/EstopReport.tsx
@@ -128,6 +132,22 @@ msgstr "{0} may open or add to a position"
 #: src/panels/run-center/EstopReport.tsx
 msgid "{0} 张没确认撤掉"
 msgstr "Not confirmed canceled: {0}"
+
+#. placeholder {0}: signed(move)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0} 时，没有策略碰线"
+msgstr "At {0}, no strategy hits its line"
+
+#. placeholder {0}: signed(move)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0} 时，算得准的里没有碰线"
+msgstr "At {0}, none of the ones that can be worked out hit their line"
+
+#. placeholder {0}: signed(move)
+#. placeholder {1}: hits.join(t`、`)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0} 时会碰线：{1}"
+msgstr "At {0}, these hit their line: {1}"
 
 #. placeholder {0}: signed(move)
 #. placeholder {1}: money(used)
@@ -191,6 +211,12 @@ msgstr "{0} fills, {1} in total, {2}"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "{0}，{1}"
 msgstr "{0}; {1}"
+
+#. placeholder {0}: near.id
+#. placeholder {1}: breachText(near)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0}，还差 {amount}，{1}"
+msgstr "{0}, {amount} left, {1}"
 
 #. placeholder {0}: band.id
 #. placeholder {0}: lineOwner(line.by)
@@ -282,6 +308,10 @@ msgstr "{engineReason}. Instances still running: {running}"
 msgid "{from} 至 {to}，{bars} 根"
 msgstr "{from} to {to}, {bars} bars"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{hit} 已经碰线"
+msgstr "{hit} has hit its line"
+
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "{hours} 小时"
 msgstr "{hours} h"
@@ -344,6 +374,10 @@ msgid "{id} 的限额"
 msgstr "Limits of {id}"
 
 #: src/panels/run-center/attention-model.ts
+msgid "{id} 碰线了，还没停下，仍可能下单"
+msgstr "{id} has hit its line but has not stopped; it may still place orders"
+
+#: src/panels/run-center/attention-model.ts
 msgid "{id} 限额没落实，还没停下：{what}"
 msgstr "{id}: required limits not in place and not halted yet: {what}"
 
@@ -367,6 +401,10 @@ msgstr "{instrumentId} · {direction} · quantity {size} · average price {avgPr
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}: {from} → {to}"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{loose} 还没停下，仍可能下单"
+msgstr "{loose} has not stopped yet and may still place orders"
 
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "{minutes} 分"
@@ -908,6 +946,10 @@ msgstr "Position left"
 msgid "余量算不准：{0}"
 msgstr "Margin uncertain: {0}"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "余量算不准：{unsure}"
+msgstr "Margin can't be worked out: {unsure}"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "你停下了这次运行"
 msgstr "You stopped this run"
@@ -952,6 +994,10 @@ msgstr "Margin"
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "保证金上限（1 倍杠杆）"
 msgstr "Margin upper bound (1x leverage)"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "假如一起涨跌"
+msgstr "If all move together"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "假如持仓一起涨跌"
@@ -1087,12 +1133,6 @@ msgstr "hits the line {pct}% lower"
 msgid "最低"
 msgstr "Low"
 
-#. placeholder {0}: first.id
-#. placeholder {1}: breachText(first)
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "最先碰线：{0}，{1}"
-msgstr "First to hit: {0}, {1}"
-
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "最后一次读到的仓位和挂单（停止不会平仓）："
 msgstr "Positions and orders as last read (stopping closes nothing):"
@@ -1148,6 +1188,12 @@ msgstr "Deepest drawdown"
 #: src/panels/run-center/RejectedOrders.tsx
 msgid "最近 {0} 条"
 msgstr "Latest {0}"
+
+#. placeholder {0}: near.id
+#. placeholder {1}: breachText(near)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "最近：{0}，还差 {amount}，{1}"
+msgstr "Nearest: {0}, {amount} left, {1}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最近下单 {lastText}"
@@ -1534,6 +1580,10 @@ msgstr "Ledger fill"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "各实例合计不知道 {0}"
 msgstr "Unknown {0}, all instances added up"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "各策略的线"
+msgstr "Each strategy's line"
 
 #. placeholder {0}: item.count
 #: src/panels/run-center/Channels.tsx
@@ -2188,6 +2238,10 @@ msgstr "Known fees"
 #: src/panels/run-center/MonitorView.tsx
 msgid "已确认"
 msgstr "Confirmed"
+
+#: src/panels/run-center/watch-model.ts
+msgid "已碰回撤线"
+msgstr "Drawdown line reached"
 
 #: src/panels/run-center/watch-model.ts
 msgid "已碰回撤线，只许减仓"
@@ -3147,8 +3201,8 @@ msgid "放行"
 msgstr "Allowed"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "数据旧了，下面是最后一帧"
-msgstr "Data is stale; showing the last frame"
+msgid "数据旧了，最后一帧："
+msgstr "Data is stale, last frame: "
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "数据来源"
@@ -3727,6 +3781,10 @@ msgstr "No positions"
 msgid "没有价格"
 msgstr "no price"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "没有会碰线的持仓"
+msgstr "No position can hit its line"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有余额"
 msgstr "No balances"
@@ -3883,6 +3941,10 @@ msgstr "No drawdown line set, and the engine reports none: {silent}"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "没设回撤线：{unset}"
 msgstr "No drawdown line: {unset}"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "没设线：{bare}"
+msgstr "No line set: {bare}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "波动率窗口（根）"
@@ -4095,6 +4157,10 @@ msgstr "Pre-market brief (08:30)"
 msgid "看什么"
 msgstr "Metric"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "看名单"
+msgstr "Show the list"
+
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "看哪一刻"
 msgstr "Moment to inspect"
@@ -4203,6 +4269,10 @@ msgid "碰线的涨跌幅按现在的净持仓算，所有持仓同一个幅度�
 msgstr "Moves are based on the current net position, with the same percent move for all holdings, excluding fees and funding."
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "碰过线"
+msgstr "Hit its line"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "碰过线，只许减仓，解锁才恢复"
 msgstr "Hit the line: reduce only until you unlock it"
 
@@ -4222,6 +4292,10 @@ msgstr "To stop"
 #: src/panels/run-center/watch-model.ts
 msgid "离停手{text}，已用 {usedPct}%"
 msgstr "{text} before it stops, {usedPct}% used"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "离回撤线"
+msgstr "To drawdown line"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "离回撤线还有多远"

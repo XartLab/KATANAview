@@ -17,6 +17,7 @@ import {
   orderCheckName,
   recentInterventions,
 } from './run-center-model'
+import { drawdownRulers, runsPastLine } from './risk/drawdown-ruler'
 import { runsLoose } from './watch-model'
 
 // 运行中心实例列表顶上的「要处理」与实例行里的持仓。只摆引擎和服务已经给出的事实，
@@ -50,6 +51,7 @@ export function attentionItems(
   snapshot: EngineSnapshot,
   budgets: Record<string, EngineBudgetState>,
   rejects: readonly EngineOrderRejectRecord[],
+  now: number = Date.now(),
 ): AttentionItem[] {
   const known = new Set(snapshot.instances.map((item) => item.id))
   const locate = (id: string) => (known.has(id) ? id : null)
@@ -70,8 +72,15 @@ export function attentionItems(
     })
   }
 
+  const running = new Set(
+    drawdownRulers(snapshot, budgets, now)
+      .filter(runsPastLine)
+      .map((ruler) => ruler.id),
+  )
   for (const instance of snapshot.instances) {
     const id = instance.id
+    if (running.has(id))
+      items.push({ key: `past:${id}`, text: t`${id} 碰线了，还没停下，仍可能下单`, at: null, instanceId: id })
     const state = effectiveState(instance, budgets[id])
     if (runsLoose(instance, budgets[id])) {
       const what = budgets[id]!.limitsMissing!.map(limitGapText).join(t`；`)

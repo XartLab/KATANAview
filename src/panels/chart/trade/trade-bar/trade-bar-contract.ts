@@ -10,6 +10,8 @@ export type TradeQtyProps = {
   fallback: string
   /** 品种的数量步长；不知道是 null。 */
   least: string | null
+  /** 框里怎么写：数量带单位（0.01 BTC）。不给就只写数。 */
+  describe?: (qty: string) => string
   /** 存数量：0 = 用品种的默认数量。 */
   onChange: (value: number) => void
 }

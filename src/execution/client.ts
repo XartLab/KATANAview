@@ -48,6 +48,7 @@ import {
   type Order,
   type TriggerPxType,
 } from '@katanaview/ledger'
+import { confirmPlayed } from '../connections/sources/replay-confirm'
 import { translateDeep, type Translated } from '../i18n/translate-message'
 import { log } from '../logging/log'
 import type { GuardIntent, OrderGuard } from './order-guard'
@@ -114,6 +115,8 @@ export type ExecutionState = {
   /** 现在这一段回放对应的回放账户号（没结束的）与暂停着可以继续的。 */
   replayAccount: string | null
   paused: string[]
+  /** 回放账户撮合用的行情现在怎么样（跟得上是 null）。 */
+  replayFeed: TradingState['replay']['feed']
   /** 风控设置读不读得出来；storage 是整个交易库的状态（别的进程占着、库损坏……），原因写在 reasons。 */
   riskStatus: 'ok' | 'unreadable'
   storage: TradingState['storage']
@@ -138,6 +141,7 @@ const initial = (): ExecutionState => ({
   ended: null,
   replayAccount: null,
   paused: [],
+  replayFeed: null,
   riskStatus: 'ok',
   storage: { state: 'ok', reasons: [] },
   unverified: [],
@@ -336,6 +340,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       ended: state.ended,
       replayAccount: state.replay.account,
       paused: state.replay.paused,
+      replayFeed: state.replay.feed,
       riskStatus: state.risk,
       storage: state.storage,
       unverified: state.unverified,
@@ -420,7 +425,11 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       link.wake?.()
       return reject('venue', NOT_CONNECTED)
     }
-    const ask = async () => translateDeep(((await request(link, op, params as never)) as unknown[])[0])
+    const ask = async () => {
+      // 回放中：命令（带 cid 的）带着自己的那一刻（同一条链路先进先出），服务先撮合到这里再执行
+      if ('cid' in params) confirmPlayed(link)
+      return translateDeep(((await request(link, op, params as never)) as unknown[])[0])
+    }
     try {
       return await ask()
     } catch (error) {

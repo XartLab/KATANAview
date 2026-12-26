@@ -614,8 +614,15 @@ export type TradingState = {
   locked: { locked: boolean; at: number | null; by: Role | null }
   pending: PendingExecution[]
   ended: { accountId: string; resumable: boolean } | null
-  /** 现在这一段回放对应的回放账户（没结束的）和暂停着可以接着继续的回放账户，只给账户号（记录在 ledger.watch 的镜像里）。 */
-  replay: { account: string | null; paused: string[] }
+  /**
+   * 现在这一段回放对应的回放账户（没结束的）和暂停着可以接着继续的回放账户，只给账户号（记录在 ledger.watch 的镜像里）。
+   * feed 是撮合用的行情现在怎么样，null 是跟得上：none 回放时刻这里没有成交数据，failed 取不到（detail 是原因），behind 逐笔还没取到回放时刻。
+   */
+  replay: {
+    account: string | null
+    paused: string[]
+    feed: { state: 'loading' | 'none' | 'behind' } | { state: 'failed'; detail: string } | null
+  }
   /** 风控设置读不读得出来（读不出来按锁着处理，面板据此提示重置）。 */
   risk: 'ok' | 'unreadable'
   unverified: UnverifiedOrder[]

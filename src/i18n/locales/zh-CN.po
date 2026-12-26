@@ -3263,6 +3263,11 @@ msgid "ledger.backup.badSnapshot"
 msgstr "accountSnapshots 里有不合法的快照：{id}"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badActiveFrom"
+msgstr "activeFrom 要是时间"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.agent"
 msgstr "Agent"
@@ -4769,6 +4774,11 @@ msgid "execution.invalid.badQtyStep"
 msgstr "qty 要是大于 0、符合数量步长的十进制字符串"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badQueue"
+msgstr "queue 要是正整数"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badReconcileRun"
 msgstr "reconcileRuns 里有不合法的对账记录：{id}"
@@ -4797,6 +4807,11 @@ msgstr "replay 要是对象"
 #: packages/ledger/src/actions.ts
 msgid "ledger.replay.badEndedAt"
 msgstr "replay.endedAt 要是时间或 null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.replay.badMatchedTo"
+msgstr "replay.matchedTo 要是品种到时间的表"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10756,11 +10771,13 @@ msgid "ledger.account.replayByAdapter"
 msgstr "回放交易的设置只由适配器记在回放账户上"
 
 #. js-lingui-explicit-id
+#: packages/market/src/history-follow.ts
 #: packages/market/src/history-replay.ts
 msgid "market.replay.barsFailed"
 msgstr "回放取 K 线失败：{reason}"
 
 #. js-lingui-explicit-id
+#: packages/market/src/history-follow.ts
 #: packages/market/src/history-replay.ts
 msgid "market.replay.tradesFailed"
 msgstr "回放取逐笔失败：{reason}"
@@ -10779,6 +10796,11 @@ msgstr "回放时刻比这个账户记到的最后一刻早（{time}），接不
 #: src/workspace/store.ts
 msgid "回放模板满了（最多 {limit, plural, other {# 个}}），先删几个"
 msgstr "回放模板满了（最多 {limit, plural, other {# 个}}），先删几个"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.replayBehind"
+msgstr "回放的成交数据还没取到现在这一刻，这次操作没有执行：检查网络，稍后再试"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -18289,6 +18311,11 @@ msgstr "正在取财务报表…"
 msgid "正在取这一天的票…"
 msgstr "正在取这一天的票…"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.replayDataLoading"
+msgstr "正在取这一段的成交数据，还不知道单能不能成交：取到了再下"
+
 #: src/connections/service/engine-process.ts
 msgid "正在启动网关"
 msgstr "正在启动网关"
@@ -25535,6 +25562,16 @@ msgstr "这段时间没有要提醒的公告"
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "这段时间里还没有存下任何一天"
 msgstr "这段时间里还没有存下任何一天"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.noReplayData"
+msgstr "这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.replayDataFailed"
+msgstr "这段的成交数据取不到，单不会成交：{detail}。检查网络后再下，取到了会自动恢复"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "这种语言里没有这条文案（{selected}）。"

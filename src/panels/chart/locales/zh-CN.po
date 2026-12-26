@@ -15,6 +15,10 @@ msgstr " · 常驻"
 msgid "—（还没到）"
 msgstr "—（还没到）"
 
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "、"
+msgstr "、"
+
 #: src/panels/chart/indicators/studies.ts
 #: src/panels/chart/timeframe/go-to.ts
 msgid "；"
@@ -270,12 +274,12 @@ msgid "{hiddenCount} 句没显示"
 msgstr "{hiddenCount} 句没显示"
 
 #: src/panels/chart/trade/trade-menu.ts
-msgid "{label} {qty}{where} 止损"
-msgstr "{label} {qty}{where} 止损"
+msgid "{label} {amount}{where} 止损"
+msgstr "{label} {amount}{where} 止损"
 
 #: src/panels/chart/trade/trade-menu.ts
-msgid "{label} {qty}{where} 限价"
-msgstr "{label} {qty}{where} 限价"
+msgid "{label} {amount}{where} 限价"
+msgstr "{label} {amount}{where} 限价"
 
 #: src/panels/chart/timeframe/LegendInterval.tsx
 msgid "{label}，改时间框架"
@@ -314,12 +318,13 @@ msgid "study.limit-board.text.downs"
 msgstr "{n}连跌停"
 
 #: src/panels/chart/trade/trade-menu.ts
-msgid "{name} {code} · {kind} {qty}{where}"
-msgstr "{name} {code} · {kind} {qty}{where}"
+msgid "{name} {code} · {kind} {amount}{where}"
+msgstr "{name} {code} · {kind} {amount}{where}"
 
+#. placeholder {0}: qtyText(qty, scope.instrument)
 #: src/panels/chart/trade/use-trade-bar.ts
-msgid "{name} {code} · 市价 {qty}"
-msgstr "{name} {code} · 市价 {qty}"
+msgid "{name} {code} · 市价 {0}"
+msgstr "{name} {code} · 市价 {0}"
 
 #: src/panels/chart/drawings/drawing-settings/VisibilityTab.tsx
 msgid "{name}：从"
@@ -376,6 +381,10 @@ msgstr "{span} 之间没有柱"
 #: src/panels/chart/timeframe/go-to.ts
 msgid "{span} 在图上最早一根之前：{0}"
 msgstr "{span} 在图上最早一根之前：{0}"
+
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "{start} 到 {end}"
+msgstr "{start} 到 {end}"
 
 #: src/panels/chart/chart-ask.ts
 msgid "{start} 开（{tag}）"
@@ -7648,8 +7657,16 @@ msgid "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
 msgstr "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
 
 #: src/panels/chart/replay/replay-coverage.ts
-msgid "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
-msgstr "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
+msgid "数据从 {first} 起。本机还没存下这个品种的逐笔，回放交易按 {finest} K 线估算；想按逐笔撮合，在「设置 › 回放 › 逐笔成交存档」里看补到哪了，没有它就加上。"
+msgstr "数据从 {first} 起。本机还没存下这个品种的逐笔，回放交易按 {finest} K 线估算；想按逐笔撮合，在「设置 › 回放 › 逐笔成交存档」里看补到哪了，没有它就加上。"
+
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "数据从 {first} 起。能撮合的逐笔从 {trades} 起；更早的起点图照常回放，回放交易按 {finest} K 线估算。"
+msgstr "数据从 {first} 起。能撮合的逐笔从 {trades} 起；更早的起点图照常回放，回放交易按 {finest} K 线估算。"
+
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "数据从 {first} 起。能撮合的逐笔只有 {spans}；别的起点图照常回放，回放交易按 {finest} K 线估算。"
+msgstr "数据从 {first} 起。能撮合的逐笔只有 {spans}；别的起点图照常回放，回放交易按 {finest} K 线估算。"
 
 #: src/panels/chart/symbol-info.ts
 msgid "数据源"
@@ -9853,6 +9870,10 @@ msgstr "现价线和价格轴上现价标签的颜色；留空跟涨跌：最新
 msgctxt "tooltip"
 msgid "现价线的线型；上面的「商品代码」选了「线形图」才看得到"
 msgstr "现价线的线型；上面的「商品代码」选了「线形图」才看得到"
+
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "现在"
+msgstr "现在"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -12333,8 +12354,8 @@ msgid "还画不了"
 msgstr "还画不了"
 
 #: src/panels/chart/replay/ReplayBar.tsx
-msgid "这一刻没有逐笔：现在开回放交易会按 K 线估算。"
-msgstr "这一刻没有逐笔：现在开回放交易会按 K 线估算。"
+msgid "这一刻没有能用来撮合的逐笔：现在开回放交易会按 K 线估算。"
+msgstr "这一刻没有能用来撮合的逐笔：现在开回放交易会按 K 线估算。"
 
 #: src/panels/chart/news/NewsRail.tsx
 msgid "这一天没有新闻"
@@ -12370,8 +12391,8 @@ msgstr "这个品种的代码、交易所、最小变动价位、交易时段与
 
 #. placeholder {0}: coverage!.finest
 #: src/panels/chart/replay/ReplayDateDialog.tsx
-msgid "这个起点没有逐笔：回放交易会按 {0} K 线估算。"
-msgstr "这个起点没有逐笔：回放交易会按 {0} K 线估算。"
+msgid "这个起点没有能用来撮合的逐笔：回放交易会按 {0} K 线估算。"
+msgstr "这个起点没有能用来撮合的逐笔：回放交易会按 {0} K 线估算。"
 
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "这张图上的数据源、指标和绘图。"

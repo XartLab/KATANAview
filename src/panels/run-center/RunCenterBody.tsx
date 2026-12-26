@@ -55,7 +55,7 @@ import {
 } from './run-center-model'
 import { orderTypeName } from './strategy/activity'
 import { RunTimeline } from './timeline/RunTimeline'
-import { useEngineCurrent } from './AttentionList'
+import { AttentionList, useEngineCurrent } from './AttentionList'
 import { DrawdownGate } from './DrawdownGate'
 import { EngineLocks } from './EngineLocks'
 import { DrawdownRulers } from './risk/DrawdownRulers'
@@ -101,6 +101,7 @@ function EngineSuggestion({ ctx }: { ctx: PanelContext }) {
 export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext; store?: EngineStore }) {
   const { t } = useLingui()
   const cancel = useRef<HTMLButtonElement>(null)
+  const root = useRef<HTMLDivElement>(null)
   const state = useSyncExternalStore(store.subscribe, store.get, store.get)
   const now = useNow()
   const engineCurrent = useEngineCurrent(store, now)
@@ -150,6 +151,11 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
             if (ctx.instance?.symbol !== symbol) ctx.dispatch({ type: 'symbol', symbol })
             return ctx.dispatch({ type: 'showRange', symbol, from, to })
           },
+  }
+  // 「查看」选中实例，那一行在屏幕外时滚过去，不然看着像没反应。
+  const showInstance = (id: string) => {
+    pickInstance(id)
+    root.current?.querySelector(`[data-instance="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' })
   }
   const instances = snapshot ? (
     <>
@@ -227,7 +233,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   }
 
   return (
-    <div className="kc-run">
+    <div className="kc-run" ref={root}>
       <header className="kc-run-head">
         {idleKind ? (
           <span className="kc-run-light is-idle" title={light.detail}>
@@ -298,6 +304,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         )}
         {snapshot && !engineCurrent && <StaleSnapshot receivedAt={state.view?.receivedAt ?? null} />}
       </header>
+      {snapshot && <AttentionList snapshot={snapshot} store={store} current={engineCurrent} onSelect={showInstance} />}
       <StopLine state={state.stop} />
       {snapshot && <DrawdownGate gate={snapshot.engine.drawdownGate} current={engineCurrent} />}
       {snapshot && <EngineLocks locks={snapshot.engine.locks} store={store} current={engineCurrent} locked={locked} />}

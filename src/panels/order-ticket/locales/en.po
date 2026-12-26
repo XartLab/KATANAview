@@ -36,6 +36,11 @@ msgstr "{0} ticks"
 msgid "{0}：{1} {2} · {3} {4}"
 msgstr "{0}: {1} {2} · {3} {4}"
 
+#. placeholder {0}: message.text
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "{0}。回放往前走才会成交"
+msgstr "{0}. It fills once the replay moves forward"
+
 #: src/panels/order-ticket/ExitFields.tsx
 msgid "{label} · 跳数"
 msgstr "{label} · ticks"
@@ -191,10 +196,6 @@ msgstr "Price shortcuts"
 #: src/panels/order-ticket/paper-draft.ts
 msgid "价格须为正数且符合最小价位"
 msgstr "Enter a positive price on the tick grid"
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "份"
-msgstr "units"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
 msgid "估算"
@@ -506,7 +507,7 @@ msgstr "Submitted {0}"
 #. placeholder {1}: describeRequest(request)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "已提交：{0} {1}"
-msgstr "Submitted: {0} {1}"
+msgstr ""
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "币"
