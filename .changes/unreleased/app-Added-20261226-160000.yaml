@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Emergency stop from any workspace.** Hold the button in the top bar for 2 seconds to lock trading, stop the strategy engine and cancel open orders. The result opens in place and lists every order by account, failures first. It survives workspace switches and reloads. If the service does not reply, it says unconfirmed and where to check. Positions are never closed, and unlocking does not resume strategies."
+time: 2026-12-26T16:00:00.0000000+08:00

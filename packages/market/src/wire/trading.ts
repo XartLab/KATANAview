@@ -73,8 +73,8 @@ export type EstopResult =
       requested: EstopOrder[]
       /** 锁着撤不掉、还留着的挂单（保护性止损）。 */
       kept: EstopOrder[]
-      /** 撤失败了的（别的原因，例如场所拒了），带原因。 */
-      failed: (EstopOrder & { reason: string })[]
+      /** 撤失败了的（别的原因，例如场所拒了），带原因（我们自己写的是消息描述符，界面按语言翻）。 */
+      failed: (EstopOrder & { reason: Text })[]
       /** 撤单之后还有的仓位（急停不平仓）。 */
       positions: EstopPosition[]
     }

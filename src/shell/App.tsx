@@ -72,6 +72,7 @@ import { WatchlistSubscriptions } from './WatchlistSubscriptions'
 import { DerivativesWatchNotice } from './connections/DerivativesWatchNotice'
 import { usePendingExpiry } from './agents/use-pending-expiry'
 import { SoundToggle } from './SoundToggle'
+import { GlobalEstop } from './GlobalEstop'
 import { TradeLockToggle } from './TradeLockToggle'
 
 const NO_TEMPLATES: readonly MyWorkspaceTemplate[] = []
@@ -575,6 +576,10 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />
+        <GlobalEstop
+          controller={controller}
+          onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
+        />
       </header>
       <TrialBar controller={controller} />
       <WatchlistSubscriptions controller={controller} workspace={workspace} />

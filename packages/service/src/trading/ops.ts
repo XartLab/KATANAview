@@ -56,7 +56,7 @@ import {
   type TradingState,
   type TradingWatchItem,
 } from '@katanaview/market/wire/trading'
-import { textOf, type Message } from '@katanaview/market/wire/message'
+import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { createLedger, messageText, type InstrumentInput, type Ledger, type Order } from '@katanaview/ledger'
 import type { ExchangeLedgerSink } from '../exchanges/okx/account/ledger-sink.ts'
@@ -638,7 +638,7 @@ export function createTrading(options: TradingOptions): Trading {
     const canceled: EstopOrder[] = []
     const requested: EstopOrder[] = []
     const kept: EstopOrder[] = []
-    const failed: (EstopOrder & { reason: string })[] = []
+    const failed: (EstopOrder & { reason: Text })[] = []
     const positions: EstopPosition[] = []
     for (const account of accounts) {
       // 一张一张撤，才知道每一张的下场：锁着撤不掉的是保护性止损（kept）；发出去了但台账还没变的是等交易所确认（requested）。
@@ -649,7 +649,7 @@ export function createTrading(options: TradingOptions): Trading {
         )
         if (outcome.ok) (now && live(now) ? requested : canceled).push(view(order))
         else if (outcome.code === 'locked') kept.push(view(order))
-        else failed.push({ ...view(order), reason: messageText(outcome.message) })
+        else failed.push({ ...view(order), reason: outcome.message })
       }
       for (const row of ledger.queryAll({ kind: 'positions', account: account.id }) as {
         accountId: string

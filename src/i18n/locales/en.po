@@ -843,6 +843,22 @@ msgstr "{all}; {one}"
 msgid "{APP_VERSION} · {build}构建"
 msgstr "{APP_VERSION} · {build} build"
 
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停：{left} 项没确认"
+msgstr "Emergency stop at {asked}: {left} unconfirmed"
+
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停：未确认"
+msgstr "Emergency stop at {asked}: unconfirmed"
+
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停：没有执行"
+msgstr "Emergency stop at {asked}: did not run"
+
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停结果"
+msgstr "Emergency stop at {asked}: result"
+
 #: src/shell/connections/ConnectionList.tsx
 msgid "{at} 测试通过：行情请求成功。"
 msgstr "{at} Test passed: the market data request succeeded."
@@ -7106,6 +7122,10 @@ msgstr "Trading halt"
 msgid "停用"
 msgstr "Stop using"
 
+#: src/shell/GlobalEstop.tsx
+msgid "停策略、撤挂单，不平仓"
+msgstr "Stops strategies, cancels orders; keeps positions"
+
 #: src/workspace/pane/FloatingPane.tsx
 msgid "停靠回工作区"
 msgstr "Dock in workspace"
@@ -7241,6 +7261,10 @@ msgstr "Global"
 #: src/shell/settings/hotkey-settings-model.ts
 msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgstr "Global shortcuts need Ctrl, ⌘ or Alt: {shown} not saved"
+
+#: src/shell/GlobalEstop.tsx
+msgid "全局急停"
+msgstr "E-stop"
 
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "全屏"
@@ -13418,6 +13442,10 @@ msgstr "Done. Heard nothing? Check the system volume and the volume above"
 msgid "怎么在 OKX 建 API"
 msgstr "How to create an API key on OKX"
 
+#: src/shell/GlobalEstop.tsx
+msgid "急停会停什么"
+msgstr "What the emergency stop does"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
@@ -14259,6 +14287,16 @@ msgctxt "tooltip"
 msgid "按价格在现价哪一边自动选"
 msgstr "Chosen automatically from which side of the last price the level is on"
 
+#. placeholder {0}: ESTOP_HOLD_MS / 1000
+#: src/shell/GlobalEstop.tsx
+msgid "按住 {0} 秒：锁交易、停引擎、撤挂单；不平仓，止损留着"
+msgstr "Hold {0} s: lock trading, stop the engine, cancel open orders. Positions and protective stops stay"
+
+#. placeholder {0}: ESTOP_HOLD_MS / 1000
+#: src/shell/GlobalEstop.tsx
+msgid "按住「全局急停」{0} 秒触发，中途松手就取消。键盘按住空格或回车也一样。"
+msgstr "Hold “E-stop” for {0} s to trigger it; release early to cancel. Holding Space or Enter works too."
+
 #: src/shell/workspace/workspace-tour.ts
 msgid "按住面板标题或页签拖到别的格子：落在中间并成页签，落在上下左右边上拆出新的一格；Esc 取消。"
 msgstr "Drag a panel title or tab onto another pane: drop it in the middle to stack it as a tab, or on an edge to split off a new pane. Esc cancels."
@@ -14924,6 +14962,7 @@ msgstr "No favorite instruments match"
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/shell/connections/SourcesImport.tsx
+#: src/shell/GlobalEstop.tsx
 msgid "收起"
 msgstr "Less"
 

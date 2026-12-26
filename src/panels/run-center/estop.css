@@ -1,0 +1,175 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 急停结果：三行写做到哪一步，下面按账户逐单列。顶栏的浮层和监控面板用同一份样式，宽窄看容器。 */
+.kc-estop-report {
+  container-type: inline-size;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-estop-report p,
+.kc-estop-report ul,
+.kc-estop-scope,
+.kc-estop-scope dd {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-estop-head {
+  display: grid;
+  gap: 2px;
+}
+.kc-estop-head strong {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+}
+.kc-estop-head[data-tone='bad'] strong {
+  color: var(--signal-red);
+}
+.kc-estop-head[data-tone='warn'] strong {
+  color: var(--signal-amber);
+}
+.kc-estop-steps {
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-control);
+}
+.kc-estop-steps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 32px;
+  padding: 4px 8px;
+}
+.kc-estop-steps li + li {
+  border-top: 1px solid var(--line-100);
+}
+.kc-estop-step-name {
+  flex: 0 0 88px;
+  color: var(--ink-300);
+}
+.kc-estop-step-text {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kc-estop-steps li[data-tone='ok'] .kc-estop-step-text {
+  color: var(--ink-100);
+}
+.kc-estop-steps li[data-tone='warn'] .kc-estop-step-text {
+  color: var(--signal-amber);
+}
+.kc-estop-steps li[data-tone='bad'] .kc-estop-step-text {
+  color: var(--signal-red);
+}
+.kc-estop-check {
+  display: grid;
+  gap: 4px;
+}
+.kc-estop-check p:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kc-estop-note {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-estop-old {
+  color: var(--signal-amber);
+}
+.kc-estop-account {
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-control);
+}
+.kc-estop-account > button {
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  border-color: transparent;
+  background: transparent;
+}
+.kc-estop-account > button:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.kc-estop-account strong {
+  overflow: hidden;
+  color: var(--ink-100);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-estop-counts {
+  margin-left: auto;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-align: right;
+}
+.kc-estop-counts b {
+  margin-right: 8px;
+  color: var(--signal-red);
+}
+.kc-estop-rows li {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--line-100);
+  font-variant-numeric: tabular-nums;
+}
+.kc-estop-fate {
+  color: var(--ink-300);
+}
+.kc-estop-rows li[data-fate='failed'] .kc-estop-fate {
+  color: var(--signal-red);
+}
+.kc-estop-rows li:is([data-fate='pending'], [data-fate='filled'], [data-fate='position']) .kc-estop-fate {
+  color: var(--signal-amber);
+}
+.kc-estop-what {
+  overflow-wrap: anywhere;
+}
+.kc-estop-what b {
+  color: var(--ink-100);
+}
+.kc-estop-rows time {
+  color: var(--ink-300);
+}
+.kc-estop-more {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2 / -1;
+  gap: 2px 12px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-estop-more code {
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-mono);
+  user-select: all;
+}
+@container (width < 420px) {
+  .kc-estop-rows li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .kc-estop-what,
+  .kc-estop-more {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+  .kc-estop-rows time {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+.kc-estop-scope {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-estop-scope dt {
+  color: var(--ink-300);
+}

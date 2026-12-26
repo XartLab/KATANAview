@@ -843,6 +843,22 @@ msgstr "{all}；{one}"
 msgid "{APP_VERSION} · {build}构建"
 msgstr "{APP_VERSION} · {build}构建"
 
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停：{left} 项没确认"
+msgstr "{asked} 的急停：{left} 项没确认"
+
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停：未确认"
+msgstr "{asked} 的急停：未确认"
+
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停：没有执行"
+msgstr "{asked} 的急停：没有执行"
+
+#: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停结果"
+msgstr "{asked} 的急停结果"
+
 #: src/shell/connections/ConnectionList.tsx
 msgid "{at} 测试通过：行情请求成功。"
 msgstr "{at} 测试通过：行情请求成功。"
@@ -7106,6 +7122,10 @@ msgstr "停牌"
 msgid "停用"
 msgstr "停用"
 
+#: src/shell/GlobalEstop.tsx
+msgid "停策略、撤挂单，不平仓"
+msgstr "停策略、撤挂单，不平仓"
+
 #: src/workspace/pane/FloatingPane.tsx
 msgid "停靠回工作区"
 msgstr "停靠回工作区"
@@ -7241,6 +7261,10 @@ msgstr "全局"
 #: src/shell/settings/hotkey-settings-model.ts
 msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
+
+#: src/shell/GlobalEstop.tsx
+msgid "全局急停"
+msgstr "全局急停"
 
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "全屏"
@@ -13418,6 +13442,10 @@ msgstr "念完了。没听到：看系统音量与上面的音量"
 msgid "怎么在 OKX 建 API"
 msgstr "怎么在 OKX 建 API"
 
+#: src/shell/GlobalEstop.tsx
+msgid "急停会停什么"
+msgstr "急停会停什么"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
@@ -14259,6 +14287,16 @@ msgctxt "tooltip"
 msgid "按价格在现价哪一边自动选"
 msgstr "按价格在现价哪一边自动选"
 
+#. placeholder {0}: ESTOP_HOLD_MS / 1000
+#: src/shell/GlobalEstop.tsx
+msgid "按住 {0} 秒：锁交易、停引擎、撤挂单；不平仓，止损留着"
+msgstr "按住 {0} 秒：锁交易、停引擎、撤挂单；不平仓，止损留着"
+
+#. placeholder {0}: ESTOP_HOLD_MS / 1000
+#: src/shell/GlobalEstop.tsx
+msgid "按住「全局急停」{0} 秒触发，中途松手就取消。键盘按住空格或回车也一样。"
+msgstr "按住「全局急停」{0} 秒触发，中途松手就取消。键盘按住空格或回车也一样。"
+
 #: src/shell/workspace/workspace-tour.ts
 msgid "按住面板标题或页签拖到别的格子：落在中间并成页签，落在上下左右边上拆出新的一格；Esc 取消。"
 msgstr "按住面板标题或页签拖到别的格子：落在中间并成页签，落在上下左右边上拆出新的一格；Esc 取消。"
@@ -14924,6 +14962,7 @@ msgstr "收藏里没有匹配的品种"
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/shell/connections/SourcesImport.tsx
+#: src/shell/GlobalEstop.tsx
 msgid "收起"
 msgstr "收起"
 
