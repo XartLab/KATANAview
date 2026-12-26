@@ -76,6 +76,11 @@ export function updateCost(run: StrategyRun, change: Partial<CostEntry>) {
   for (const listener of listeners) listener()
 }
 
+/** 请求回来时图层可能已经换了品种或参数：晚到的结果不写，不然会把新的那份清掉。 */
+function finishCost(run: StrategyRun, change: Partial<CostEntry>) {
+  if (entries.get(run.key)?.configKey === configOf(run)) updateCost(run, change)
+}
+
 /**
  * OKX 永续普通用户（Lv1）的吃单费率，百分比。OKX 帮助中心「How are futures trading fees calculated on OKX?」
  * （www.okx.com/en-us/help/how-to-calculate-the-contract-transaction-fee，2026-12-26 查）：Lv1 taker 0.05%、maker 0.02%。
@@ -153,7 +158,7 @@ export async function rerunCosts(run: StrategyRun): Promise<void> {
     updateCost(run, { state: 'running' })
     const reply = await research.backtest(withFunding(withCosts(request, costs), rows), signal)
     if (signal.aborted) return
-    updateCost(
+    finishCost(
       run,
       reply.ok
         ? { state: 'idle', base: { run, request, costs, funding, result: reply.value } }
@@ -168,8 +173,9 @@ export async function searchBreakEven(run: StrategyRun): Promise<void> {
   if (!request) return
   const { rows, funding } = wantedCosts(run, costEntry(run))
   return searches(run.key, settingsOf(run, funding), async (signal) => {
+    updateCost(run, {})
     const reply = await research.breakEven(withFunding(request, rows), signal)
-    if (!signal.aborted) updateCost(run, { breakEven: { funding, value: reply.ok ? reply.value : 'failed' } })
+    if (!signal.aborted) finishCost(run, { breakEven: { funding, value: reply.ok ? reply.value : 'failed' } })
   })
 }
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { findBreakEven, runBacktest, type BacktestSettings } from './backtest-run.ts'
+import { findBreakEven, runBacktest, runSplit, type BacktestSettings } from './backtest-run.ts'
 import { fundingMeter, type FundingRow } from './funding.ts'
 import type { StrategyIntentInput } from './strategy-sim.ts'
 
@@ -142,6 +142,17 @@ describe('平衡点', () => {
     })
   })
 
+  it('本金大、仓位小：赚的比本金小得多也要找出来', () => {
+    const { bars, intents } = twoTrades([100, 100.05], [100, 100])
+    const large = { ...settings, initialCapital: 1_000_000 }
+    const one = intents.slice(0, 2)
+    const found = findBreakEven(bars, one, large)
+    expect(found).toMatchObject({ exact: true, net: expect.closeTo(0.05, 6) })
+    expect(found.commission! * 100).toBeCloseTo(2.4994, 3)
+    const { equity } = runBacktest(bars, one, { ...large, commissionPercent: found.commission! })
+    expect(equity.at(-1)! - 1_000_000).toBeCloseTo(0, 6)
+  })
+
   it('数量取整让盈亏跳过零：写不精确，给出还没亏的那一头', () => {
     // 第一笔剩 901，第二笔 225 一手买 4 手要 900：手续费一过 1 块就只买得起 3 手，盈亏从 +3 跳到负。
     const { bars, intents } = twoTrades([100, 90.1], [225, 251])
@@ -174,9 +185,104 @@ describe('本金亏光（#3219）', () => {
     expect(result.equity).toEqual([100, 100, -20, -20])
   })
 
+  it('亏光以后才缺资金费：照样停在亏光那一根，后面的信号不能把它救回来', () => {
+    const bars = barsOf(
+      Array.from({ length: 30 }, (_, hour) => (hour < 8 ? [100, 100] : hour === 8 ? [100, 50.05] : [120, 120])),
+    )
+    const ruin = { ...settings, initialCapital: 100, qtyValue: 2, funding: { ...funded(16, { 8: 0.1 }) } }
+    for (const intents of [[enter(0)], [enter(0), close(15), enter(15)]]) {
+      const result = runBacktest(bars, intents, ruin)
+      expect(result).toMatchObject({ ruined: 8, funding: { kind: 'ok' } })
+      expect(result.equity.at(-1)).toBeCloseTo(-0.1, 9)
+      expect(result.trades).toHaveLength(1)
+    }
+  })
+
+  it('正好亏光只剩浮点误差：也要停', () => {
+    const bars = barsOf([
+      [16.06, 16.06],
+      [16.06, 15.06],
+      [15.06, 17.06],
+    ])
+    const result = runBacktest(bars, [enter(0)], { ...settings, qtyValue: 1000 })
+    expect(result.ruined).toBe(1)
+    expect(result.equity.at(-1)).toBeCloseTo(0, 9)
+  })
+
   it('没亏光：没有这一项，也不改结果', () => {
     const { bars, intents } = twoTrades([100, 90], [90, 80])
     expect(runBacktest(bars, intents, settings)).not.toHaveProperty('ruined')
+  })
+})
+
+describe('样本内不看后面的行情（决策记录 0065）', () => {
+  // 拿着 2 单位，第 6 根收盘平掉再开 2 单位；第 7 根量小，平不完或刚好平完，补进场轮到样本外才成交。
+  const at = (last: number, after: number) => {
+    const bars = barsOf(Array.from({ length: 10 }, () => [100, 100] as [number, number]))
+    bars[6] = { ...bars[6]!, low: 90, close: 90, volume: last }
+    return bars.map((bar, index) => (index < 7 ? bar : { ...bar, volume: after }))
+  }
+  const intents = [enter(0, 2), close(5), enter(5, 2)]
+
+  it('只改样本外的成交量，样本内的权益一字不变，整段的结果照样只按差额算', () => {
+    for (const last of [1, 2, 4]) {
+      const [thin, thick] = [0.5, 10].map((after) => runBacktest(at(last, after), intents, settings))
+      expect(thin!.equity.slice(0, 7), `第 7 根量 ${last}`).toEqual(thick!.equity.slice(0, 7))
+      // 后面量够，补齐了等于没动过：100 买的 2 单位，最后一根还是 100。
+      expect(net(thick!)).toBeCloseTo(0, 9)
+    }
+  })
+
+  it('平仓在样本内、补进场在样本外：样本内算几笔不看补没补成', () => {
+    const closed = [0, 0.5, 1e9].map((after) => {
+      const { inSample } = runSplit(at(2, after), intents, settings, 7)
+      return inSample.trades.filter((trade) => !trade.open && trade.exitBar! < 7).map(({ pnl }) => pnl)
+    })
+    expect(closed[0]).toHaveLength(1)
+    expect(closed[1]).toEqual(closed[0])
+    expect(closed[2]).toEqual(closed[0])
+  })
+})
+
+describe('样本内不看后面的行情：随机的行情、成交量和信号', () => {
+  it('切分点以后换一套行情，样本内的权益和平仓一样，两段接得上', () => {
+    let seed = 7
+    const random = () => (seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648
+    const SPLIT = 28
+    const bar = (index: number) => {
+      const [open, last] = [90 + random() * 20, 90 + random() * 20]
+      const [high, low] = [Math.max(open, last) + random() * 3, Math.min(open, last) - random() * 3]
+      return { time: index * HOUR, open, high, low, close: last, volume: random() * 12 }
+    }
+    for (let round = 0; round < 300; round++) {
+      const bars = Array.from({ length: 40 }, (_, index) => bar(index))
+      const other = bars.map((item, index) => (index < SPLIT ? item : bar(index)))
+      const intents = bars.flatMap((_, index) => {
+        const dice = random()
+        if (dice < 0.6) return []
+        if (dice < 0.7) return [close(index)]
+        const side = random() < 0.8 ? (1 as const) : (-1 as const)
+        return [close(index), { ...enter(index, 1 + random() * 5), direction: side }]
+      })
+      const all: BacktestSettings = {
+        ...settings,
+        initialCapital: 200 + random() * 2000,
+        commissionPercent: 0.05,
+        slippageTicks: 1,
+        funding: funded(40, { 8: 0.1, 16: -0.2, 24: 0.3, 32: 0.4 }),
+      }
+      const [one, two] = [bars, other].map((data) => {
+        const { whole, inSample } = runSplit(data, intents, all, SPLIT)
+        expect(whole.equity[SPLIT - 1]).toBeCloseTo(inSample.equity[SPLIT - 1]!, 6)
+        return {
+          equity: inSample.equity.slice(0, SPLIT),
+          closed: inSample.trades
+            .filter((trade) => !trade.open && trade.exitBar! < SPLIT)
+            .map(({ exitBar, pnl }) => [exitBar, pnl.toFixed(6)]),
+        }
+      })
+      expect(one, `第 ${round} 组`).toEqual(two)
+    }
   })
 })
 

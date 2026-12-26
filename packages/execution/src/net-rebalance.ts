@@ -18,6 +18,8 @@ import type {
 //  N3. 反手、换了信号、止损止盈和到期出场不并；没有调仓时原样交回同一份结果。
 //  N4. A 股不做：有最低佣金、印花税和 T+1，差额成交不是这么算的。
 //  N6. 资金费按抵完以后的持仓重新结算一遍。
+//  N7. 每根的权益只用到那一根为止的成交算。平仓成交了、补进场的还没轮到，那一根就是空着的，抵掉的钱等补进场成交了才加回来；
+//      不然后面的成交量会改前面的权益，样本外就漏进了样本内（决策记录 0065）。
 //  N5. 只改账，不重新决定数量：按权益百分比定数量的策略，数量仍是按多扣了成本的权益算出来的，会略小。
 
 const minus = (a: number, b: number) =>
@@ -25,14 +27,24 @@ const minus = (a: number, b: number) =>
     .minus(dec(String(b)))
     .toNumber()
 
-export function netRebalance(
-  bars: readonly StrategyBar[],
-  result: StrategyResult,
-  settings: StrategySettings,
-  intents: readonly StrategyIntentInput[],
-): StrategyResult {
-  if (settings.ashare) return result
-  const { trades } = result
+/** 两边重叠的数量，都从最后成交的往前抵。 */
+function overlap(...legs: readonly [StrategyFill[], StrategyFill[]]): Map<StrategyFill, number> {
+  const total = (leg: StrategyFill[]) => leg.reduce((sum, fill) => minus(sum, -fill.qty), 0)
+  const both = Math.min(...legs.map(total))
+  const offset = new Map<StrategyFill, number>()
+  for (const leg of legs) {
+    let left = both
+    for (const fill of [...leg].reverse()) {
+      const cut = Math.min(left, fill.qty)
+      if (cut > 0) offset.set(fill, cut)
+      left = minus(left, cut)
+    }
+  }
+  return offset
+}
+
+/** N1：每笔的进场单是哪根收盘下的，以及它是不是接着前一笔的调仓。 */
+export function rebalances({ trades }: StrategyResult, intents: readonly StrategyIntentInput[]) {
   // 每笔的进场单是哪根 K 线收盘下的：成交前最近的那个进场信号。量不够时，成交会比下单晚好几根。
   const entered = intents.filter((intent) => intent.kind === 'entry')
   let seen = 0
@@ -53,6 +65,18 @@ export function netRebalance(
       before.exitSignal === trade.signal
     )
   })
+  return { orderedAt, joined }
+}
+
+export function netRebalance(
+  bars: readonly StrategyBar[],
+  result: StrategyResult,
+  settings: StrategySettings,
+  intents: readonly StrategyIntentInput[],
+): StrategyResult {
+  if (settings.ashare) return result
+  const { trades } = result
+  const { orderedAt, joined } = rebalances(result, intents)
   if (!joined.includes(true)) return result
 
   // N2：原来第几笔 → 并完第几笔。
@@ -67,24 +91,16 @@ export function netRebalance(
     const legs = fill.role === 'exit' ? exits : entries
     legs.set(fill.trade, [...(legs.get(fill.trade) ?? []), fill])
   }
-  const offset = new Map<StrategyFill, number>()
-  let saved = 0
-  joined.forEach((join, index) => {
-    if (!join) return
+  /** 到 until 那根为止，第 index 笔的进场跟前一笔的平仓抵掉多少：哪次成交抵几手。 */
+  const offsetsOf = (index: number, until: number): Map<StrategyFill, number> => {
     const ordered = at(orderedAt, index)
-    const legs = [(exits.get(index - 1) ?? []).filter((fill) => fill.bar > ordered), entries.get(index) ?? []]
-    const total = (leg: StrategyFill[]) => leg.reduce((sum, fill) => minus(sum, -fill.qty), 0)
-    const both = Math.min(...legs.map(total))
-    for (const leg of legs) {
-      let left = both
-      for (const fill of [...leg].reverse()) {
-        const cut = Math.min(left, fill.qty)
-        if (cut > 0) offset.set(fill, cut)
-        left = minus(left, cut)
-      }
-    }
-    saved += 2 * both
-  })
+    return overlap(
+      (exits.get(index - 1) ?? []).filter((fill) => fill.bar > ordered),
+      (entries.get(index) ?? []).filter((fill) => fill.bar <= until),
+    )
+  }
+  const offset = new Map(joined.flatMap((join, index) => (join ? [...offsetsOf(index, Number.POSITIVE_INFINITY)] : [])))
+  const saved = [...offset.values()].reduce((sum, qty) => sum + qty, 0)
   const fills = result.fills.flatMap((fill) => {
     const qty = minus(fill.qty, offset.get(fill) ?? 0)
     if (qty <= 0) return []
@@ -103,11 +119,28 @@ export function netRebalance(
   const legs = merged.map(() => ({ entered: 0, entryCost: 0, exited: 0, exitValue: 0, commission: 0, funding: 0 }))
   const joins = new Set(groupOf.filter((_, index) => joined[index]))
 
-  // 重走一遍账：现金、持仓、每根的权益，和并过的那几笔每根的浮盈浮亏（含中途减仓已经落袋的）。
+  // 重走一遍账：现金、持仓、每根的权益（N7：照原样的成交记，抵掉的另加），和并过的那几笔每根的浮盈浮亏（含中途减仓已经落袋的）。
+  for (const fill of fills) {
+    const leg = at(legs, fill.trade)
+    const value = fill.qty * fill.price
+    leg.commission += fill.commission
+    if (fill.role === 'entry') {
+      leg.entered += fill.qty
+      leg.entryCost += value
+    } else {
+      leg.exited += fill.qty
+      leg.exitValue += value
+    }
+  }
   let cash = settings.initialCapital
   let position = 0
   let next = 0
   let current = -1
+  /** 每笔到这一根为止买卖的现金进出，不含手续费。 */
+  const flows = merged.map(() => 0)
+  /** 每次调仓到这一根为止抵掉的：price 是买卖价差那部分，fee 是手续费。 */
+  const refunds = new Map<number, { price: number; fee: number }>()
+  let back = 0
   const meter = settings.funding ? fundingMeter(bars, settings.funding) : null
   const settle = (until: number) => {
     for (const { trade, amount } of meter?.settle(until) ?? []) {
@@ -119,36 +152,53 @@ export function netRebalance(
     bars[index + 1]?.time ??
     at(bars, index).time + (index > 0 ? at(bars, index).time - at(bars, index - 1).time : 60_000)
   const equity = bars.map((bar, index) => {
-    for (; next < fills.length && at(fills, next).bar === index; next++) {
-      const fill = at(fills, next)
-      const value = fill.qty * fill.price
-      const time = fill.settledAt ?? fill.time
-      settle(time)
-      meter?.fill(fill.trade, fill.side === 'buy' ? fill.qty : -fill.qty, time)
-      const leg = at(legs, fill.trade)
-      current = fill.trade
-      leg.commission += fill.commission
-      if (fill.role === 'entry') {
-        leg.entered += fill.qty
-        leg.entryCost += value
-      } else {
-        leg.exited += fill.qty
-        leg.exitValue += value
+    const first = next
+    while (next < result.fills.length && at(result.fills, next).bar === index) next++
+    const now = result.fills.slice(first, next)
+    // 同一根里平掉又补回来的，中间不算空过，资金费按没动过结。
+    const still = new Map<StrategyFill, number>()
+    for (const id of new Set(
+      now.filter((fill) => fill.role === 'entry' && at(joined, fill.trade)).map((f) => f.trade),
+    )) {
+      let price = 0
+      let fee = 0
+      for (const [fill, qty] of offsetsOf(id, index)) {
+        price += (fill.side === 'buy' ? qty : -qty) * fill.price
+        fee += (fill.commission * qty) / fill.qty
       }
-      cash += (fill.side === 'buy' ? -value : value) - fill.commission
-      position = minus(position, fill.side === 'buy' ? -fill.qty : fill.qty)
+      const group = at(groupOf, id)
+      const was = refunds.get(id) ?? { price: 0, fee: 0 }
+      flows[group] = at(flows, group) + price - was.price
+      back += price - was.price + fee - was.fee
+      refunds.set(id, { price, fee })
+      const leaving = now.filter(
+        (fill) => fill.role === 'exit' && fill.trade === id - 1 && fill.bar > at(orderedAt, id),
+      )
+      const coming = now.filter((fill) => fill.role === 'entry' && fill.trade === id)
+      for (const [fill, qty] of overlap(leaving, coming)) still.set(fill, qty)
+    }
+    for (const fill of now) {
+      current = at(groupOf, fill.trade)
+      const sign = fill.side === 'buy' ? 1 : -1
+      const moved = minus(fill.qty, still.get(fill) ?? 0)
+      if (moved > 0) {
+        const time = fill.settledAt ?? fill.time
+        settle(time)
+        meter?.fill(current, sign * moved, time)
+      }
+      flows[current] = at(flows, current) - sign * fill.qty * fill.price
+      cash -= sign * fill.qty * fill.price + fill.commission
+      position = minus(position, -sign * fill.qty)
     }
     settle(ends(index) - 1)
     if (position !== 0 && joins.has(current)) {
       const trade = at(merged, current)
-      const leg = at(legs, current)
-      const sign = trade.side === 'long' ? 1 : -1
       const [good, bad] = trade.side === 'long' ? [bar.high, bar.low] : [bar.low, bar.high]
-      const paper = (price: number) => sign * (leg.exitValue - leg.entryCost) + position * price
+      const paper = (price: number) => at(flows, current) + position * price
       trade.maxRunup = Math.max(trade.maxRunup, paper(good))
       trade.maxDrawdown = Math.min(trade.maxDrawdown, paper(bad))
     }
-    return cash + position * bar.close
+    return cash + back + position * bar.close
   })
 
   const lastClose = bars.at(-1)?.close ?? 0

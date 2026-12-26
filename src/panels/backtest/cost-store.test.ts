@@ -118,6 +118,25 @@ describe('几个品种一起回测', () => {
   })
 })
 
+describe('换品种以后', () => {
+  it('旧品种的请求晚到：不写，新的那份不动', async () => {
+    const late: (() => void)[] = []
+    const value = { net: 1, funding: null, commission: 0.02, exact: true, fixed: true }
+    vi.spyOn(research, 'breakEven').mockImplementation(
+      () => new Promise((resolve) => late.push(() => resolve({ ok: true, value }))),
+    )
+    vi.spyOn(research, 'backtest').mockResolvedValue({ ok: true, value: result([2]) })
+    const [btc, eth] = [run('swap', 'BTCUSDT.OKX'), run('swap', 'ETHUSDT.OKX')]
+    const search = searchBreakEven(btc)
+    updateCost(eth, { history: 'none' })
+    await rerunCosts(eth)
+    late[0]!()
+    await search
+    expect(costEntry(eth)).toMatchObject({ history: 'none', base: { result: { equity: [2] } }, breakEven: null })
+    expect(settledReport(eth, costEntry(eth)).status.kind).toBe('done')
+  })
+})
+
 describe('资金费与平衡点', () => {
   it('历史到了就带进重跑和找平衡点；关了就不带', async () => {
     const back = vi.spyOn(research, 'backtest').mockResolvedValue({ ok: true, value: result([1]) })

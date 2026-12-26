@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { FundingResult } from './funding.ts'
-import { netRebalance } from './net-rebalance.ts'
+import { netRebalance, rebalances } from './net-rebalance.ts'
 import {
   simulateStrategy,
   type StrategyBar,
@@ -13,6 +13,8 @@ import {
 //  R1. 资金费历史盖不住持仓：不算一半，去掉资金费重来，写明缺哪段（funding.ts 的 F2）。
 //  R2. 某根收盘权益到 0（#3219）：停在那一根，按收盘价平掉，后面不再交易。先照常跑一遍找出是哪一根，再停在那里重跑：
 //      同向调仓的差额是事后抵的，撮合当时的权益多扣了成本，不能拿来判。一根里面跌破又涨回来的看不出。
+//      先看亏光再看 R1：亏光以后不再持仓，后面缺不缺资金费不相干，不能因为缺了就连亏光一起撤掉。
+//  R3. 样本内只看切分点以前的行情和意图（决策记录 0065），见 runSplit。
 
 export type { FundingRow } from './funding.ts'
 
@@ -26,28 +28,63 @@ export type BacktestOutcome = StrategyResult & {
   ruined?: number
 }
 
-export function runBacktest(
+export const runBacktest = (
   bars: readonly StrategyBar[],
   intents: readonly StrategyIntentInput[],
   settings: BacktestSettings,
-): BacktestOutcome {
+): BacktestOutcome => execute(bars, intents, settings).outcome
+
+/** raw 是抵掉同向调仓以前的那份成交。 */
+function execute(
+  bars: readonly StrategyBar[],
+  intents: readonly StrategyIntentInput[],
+  settings: BacktestSettings,
+): { outcome: BacktestOutcome; raw: StrategyResult } {
   let used = settings
   let missing: FundingResult | null = null
+  let raw!: StrategyResult
   const once = (haltBar?: number) => {
     const all = haltBar === undefined ? used : { ...used, haltBar }
-    const result = simulateStrategy(bars, intents, all)
-    return used.netRebalance ? netRebalance(bars, result, all, intents) : result
+    raw = simulateStrategy(bars, intents, all)
+    return used.netRebalance ? netRebalance(bars, raw, all, intents) : raw
   }
-  let result = once()
+  // 本金的十亿分之一以内算亏光：买卖抵下来会剩一点浮点误差，不能当成还有钱。
+  const broke = settings.initialCapital * 1e-9
+  const through = () => {
+    const result = once()
+    const ruined = result.equity.findIndex((value) => value <= broke)
+    return { result: ruined >= 0 ? once(ruined) : result, ruined }
+  }
+  let { result, ruined } = through()
   if (result.funding?.kind === 'missing') {
     missing = result.funding
     const { funding: _funding, ...rest } = used
     used = rest
-    result = once()
+    ;({ result, ruined } = through())
   }
-  const ruined = result.equity.findIndex((value) => value <= 0)
-  if (ruined >= 0) result = once(ruined)
-  return { ...result, ...(missing ? { funding: missing } : {}), ...(ruined >= 0 ? { ruined } : {}) }
+  const outcome = { ...result, ...(missing ? { funding: missing } : {}), ...(ruined >= 0 ? { ruined } : {}) }
+  return { outcome, raw }
+}
+
+/**
+ * 整段跑一遍，再给出样本内那一份（决策记录 0065）。权益只用到当根的成交，两份在切分点以前本来就一样；不一样的只有正调着仓的：
+ * 平仓在切分点前成交、补进场在后面，这笔算没算平仓要看后面的量。这时样本内单独跑一遍，后面的行情一点都不看。
+ */
+export function runSplit(
+  bars: readonly StrategyBar[],
+  intents: readonly StrategyIntentInput[],
+  settings: BacktestSettings,
+  split: number,
+): { whole: BacktestOutcome; inSample: BacktestOutcome } {
+  const { outcome: whole, raw } = execute(bars, intents, settings)
+  if (!settings.netRebalance || settings.ashare) return { whole, inSample: whole }
+  const { joined } = rebalances(raw, intents)
+  const crossed = joined.some(
+    (join, index) => join && (raw.trades[index - 1]?.exitBar ?? split) < split && raw.trades[index]!.entryBar >= split,
+  )
+  if (!crossed) return { whole, inSample: whole }
+  const before = intents.filter((intent) => intent.bar < split)
+  return { whole, inSample: runBacktest(bars.slice(0, split), before, settings) }
 }
 
 export type BreakEven = {
@@ -81,9 +118,10 @@ export function findBreakEven(
   const funding =
     free.result.funding?.kind === 'ok' ? free.result.funding.charges.reduce((sum, item) => sum + item.amount, 0) : null
   const turnover = free.result.fills.reduce((sum, fill) => sum + fill.qty * fill.price, 0)
-  // 零：本金的百万分之一以内。
-  const zero = capital * 1e-6
-  if (net <= zero || turnover <= 0) return { net, funding, commission: null, exact: true, fixed: true }
+  // 零：不收成本时盈亏的百万分之一以内。不能按本金算，本金大、仓位小的，赚的全在这一点里。noise 是账面数字相加剩下的误差。
+  const noise = Math.max(capital, turnover) * 1e-12
+  const zero = Math.max(net * 1e-6, noise)
+  if (net <= noise || turnover <= 0) return { net, funding, commission: null, exact: true, fixed: true }
   let low = 0
   let lowNet = net
   let guess = (net / turnover) * 100
@@ -102,7 +140,7 @@ export function findBreakEven(
   if (value > zero) return done()
   let high = guess
   let highNet = value
-  for (let step = 0; step < MAX_STEPS && Math.abs(value) > zero && high - low > 1e-9; step++) {
+  for (let step = 0; step < MAX_STEPS && Math.abs(value) > zero && high - low > high * 1e-9; step++) {
     // 弦截法快，落在边上不动时折半。
     const chord = low + ((high - low) * lowNet) / (lowNet - highNet)
     guess = step % 3 === 2 ? (low + high) / 2 : chord
