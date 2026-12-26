@@ -178,7 +178,58 @@ const EMUL_PREFIX = 'emul:'
 export type FlattenLeg = { accountId: string; instrument: string; ok: boolean; message: Message }
 export type FlattenResult = GatewayResult & { legs: FlattenLeg[] }
 /** 交易所当场报的一条仓位，qty 是带符号的基础币数量。 */
-export type SeenPosition = { leg: 'net' | 'long' | 'short'; qty: string }
+/** 一份仓位的叫法：全仓多、逐仓空。 */
+const bookName = (row: SeenPosition): Message => {
+  const long = row.leg === 'long' || (row.leg === 'net' && !row.qty.startsWith('-'))
+  const isolated = row.marginMode === 'isolated'
+  if (row.leg !== 'net')
+    return long
+      ? /*i18n*/ { id: 'execution.position.book.long', message: '多仓' }
+      : /*i18n*/ { id: 'execution.position.book.short', message: '空仓' }
+  if (isolated)
+    return long
+      ? /*i18n*/ { id: 'execution.position.book.isolatedLong', message: '逐仓多仓' }
+      : /*i18n*/ { id: 'execution.position.book.isolatedShort', message: '逐仓空仓' }
+  return long
+    ? /*i18n*/ { id: 'execution.position.book.crossLong', message: '全仓多仓' }
+    : /*i18n*/ { id: 'execution.position.book.crossShort', message: '全仓空仓' }
+}
+/** 一个品种的几份仓位各自平（反手）的结果合成一个：全成了就是成，有没成的逐个写是哪份、为什么。 */
+export function closedEach(rows: readonly SeenPosition[], results: readonly GatewayResult[]): GatewayResult {
+  const ids = results.flatMap((result) => (result.ok ? (result.ids ?? (result.id ? [result.id] : [])) : []))
+  const failed = results.flatMap((result, index) => (result.ok ? [] : [{ result, name: bookName(rows[index]!) }]))
+  const [first] = failed
+  if (!first) return { ok: true, ...(ids.length > 0 ? { id: ids[0]!, ids } : {}) }
+  if (rows.length === 1) return first.result
+  const each = failed.map(({ name, result }): Message => {
+    return /*i18n*/ {
+      id: 'execution.position.bookFailed',
+      message: '{name}没成：{why}',
+      values: { name, why: result.message },
+    }
+  })
+  const both = (one: Message, two: Message): Message => {
+    return /*i18n*/ { id: 'execution.position.bookJoin', message: '{one}；{two}', values: { one, two } }
+  }
+  return {
+    ...reject(
+      first.result.code,
+      /*i18n*/ {
+        id: 'execution.position.booksPartly',
+        message: '{total} 份仓位办成 {done} 份。{list}',
+        values: { total: rows.length, done: rows.length - failed.length, list: each.reduce(both) },
+      },
+    ),
+    ...(ids.length > 0 ? { ids } : {}),
+  }
+}
+export type SeenPosition = {
+  leg: 'net' | 'long' | 'short'
+  qty: string
+  marginMode?: MarginMode
+  /** 同一个合约还有另一份仓位。 */
+  shared?: boolean
+}
 
 export type PositionView = {
   accountId: string
@@ -610,8 +661,9 @@ export function createGateway(deps: GatewayDeps) {
     },
     update: (identity, data) => reportsOf(identity).update(identity, data),
     updateAll: (identity, list) => reportsOf(identity).updateAll(identity, list),
-    unread: (identity, hedge, mark) => reportsOf(identity).unread(identity, hedge, mark),
-    fillsState: (identity) => reportsOf(identity).fillsState(identity),
+    begin: (identity, hedge, at) => reportsOf(identity).begin(identity, hedge, at),
+    fillsState: (identity, keys) => reportsOf(identity).fillsState(identity, keys),
+    split: (accountId, instrument) => okxReports.split(accountId, instrument),
     exchangePosition: (accountId, instrument) =>
       okxReports.exchangePosition(accountId, instrument) ?? qmtReports.exchangePosition(accountId, instrument),
     unresolvedSides: (identity, data) => reportsOf(identity).unresolvedSides(identity, data),
@@ -1896,7 +1948,7 @@ export function createGateway(deps: GatewayDeps) {
    * 只看 since 以后的委托。双向持仓不写成交，永远判不了。
    */
   function isFlat(account: Account, instrument: string, since: number): boolean {
-    if (account.positionMode === 'hedge') return false
+    if (account.positionMode === 'hedge' || reports.split(account.id, instrument)) return false
     const mismatch = account.venue?.mismatch.find((item) => item.instrument === instrument)
     if (mismatch && !dec(mismatch.theirs).isZero() && reports.exchangePosition(account.id, instrument) !== 'zero')
       return false
@@ -2164,7 +2216,7 @@ export function createGateway(deps: GatewayDeps) {
     fillCheck = false,
     provenance?: { by: IntentBy; intentId: string; clientId: string | null },
     /** 平仓（只减仓）：双向持仓账户要指明平的是哪条腿（#407 第 5 条）；净持仓账户 leg 是 null。 */
-    exit?: { leg: 'long' | 'short' | null },
+    exit?: { leg: 'long' | 'short' | null; marginMode?: MarginMode | undefined },
     /** 反手（模拟盘、回放）：一张单平掉再反向开。 */
     flips = false,
   ): GatewayResult {
@@ -2258,6 +2310,7 @@ export function createGateway(deps: GatewayDeps) {
           // 出场单（括号单的止盈止损）永远只减仓
           ...(index > 0 || exit ? { reduceOnly: true } : {}),
           ...(leg !== null ? { posSide: leg } : {}),
+          ...(exit?.marginMode ? { marginMode: exit.marginMode } : {}),
           ...(index === 0 && nativeExits
             ? {
                 bracket: {
@@ -3255,7 +3308,7 @@ export function createGateway(deps: GatewayDeps) {
     }
     const account = accountOf(accountId)
     if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
-    if (seen ? seen.some((row) => row.leg !== 'net') : account.positionMode === 'hedge')
+    if (seen ? seen.length > 1 || seen.some((row) => row.leg !== 'net') : account.positionMode === 'hedge')
       return closeLegs(account, instrument, reverse, seen)
     const held = floorToStep(dec(seen ? (seen[0]?.qty ?? '0') : netQty(accountId, instrument)), instrument)
     if (!reverse && remote(account)) {
@@ -3322,7 +3375,7 @@ export function createGateway(deps: GatewayDeps) {
       if (short) return short
     }
     if (remote(account))
-      return spot ? closeSpot(account, instrument, held) : closeAtVenue(account, instrument, held, reverse)
+      return spot ? closeSpot(account, instrument, held) : closeAtVenue(account, instrument, held, reverse, seen?.[0])
     const request = {
       account: accountId,
       instrument,
@@ -3354,7 +3407,13 @@ export function createGateway(deps: GatewayDeps) {
    * OKX 单向、双向持仓都一样：市价单排在最前，挂着的只减仓限价单超出仓位的部分由 OKX 自己减量或撤掉，不拒新单；没勾只减仓的留着；
    * 止盈止损没触发前不占可平量（帮助中心 Basic order types 的 Reduce-only order 一节，2026-12-26 读）。
    */
-  function closeAtVenue(account: Account, instrument: string, held: Dec, reverse: boolean): GatewayResult {
+  function closeAtVenue(
+    account: Account,
+    instrument: string,
+    held: Dec,
+    reverse: boolean,
+    book?: SeenPosition,
+  ): GatewayResult {
     if (reverse) {
       const pending = exits.busy(account.id, instrument, true)
       if (pending) return pending
@@ -3363,15 +3422,9 @@ export function createGateway(deps: GatewayDeps) {
     const cleared = new Map<string, string>()
     const mark: Closing = { ids: restingOn(account, instrument), closeIds: [], side, told: false, cleared }
     closing.set(`${account.id}|${instrument}`, mark)
-    const sent = sendClose(account, instrument, side, held, null, () => {
-      for (const order of ordersOf(account.id)) {
-        if (!mark.ids.has(order.id) || order.type !== 'limit' || order.side !== side) continue
-        if (reduceOnlyOf(order) || exitLegOf(order) || bracketEntryOf(order) !== null) continue
-        // 先记再撤：同步的结果会再进来
-        cleared.set(order.id, `${canon(dec(order.qty).minus(order.filledQty))} @ ${order.price}`)
-        if (!cancelOrder(order).ok) cleared.delete(order.id)
-      }
-    })
+    const sent = sendClose(account, instrument, side, held, { leg: null, marginMode: book?.marginMode }, () =>
+      clearFlipping(account, mark, side),
+    )
     if (!sent.ok) {
       closing.delete(`${account.id}|${instrument}`)
       const orders = clearedOf(mark)
@@ -3387,10 +3440,25 @@ export function createGateway(deps: GatewayDeps) {
     }
     mark.closeIds.push(sent.id!)
     if (!reverse) return sent
-    const openId = exits.reverse(account, venueFor(account)!, sent.id!, REVERSE_COMMENT)
+    const openId = exits.reverse(account, venueFor(account)!, sent.id!, REVERSE_COMMENT, {
+      ...(book?.marginMode ? { marginMode: book.marginMode } : {}),
+      ...(book?.shared ? { shared: true } : {}),
+    })
     return openId === null
       ? reject('ledger', /*i18n*/ { id: 'execution.ledger.noOrderId', message: '台账没有返回订单号' })
       : { ok: true, id: sent.id!, ids: [sent.id!, openId] }
+  }
+
+  /** 平仓以前撤跟它同方向、没勾只减仓的普通限价单，记进 mark.cleared。 */
+  function clearFlipping(account: Account, mark: Closing, side: Side) {
+    const cleared = (mark.cleared ??= new Map())
+    for (const order of ordersOf(account.id)) {
+      if (!mark.ids.has(order.id) || cleared.has(order.id) || order.type !== 'limit' || order.side !== side) continue
+      if (reduceOnlyOf(order) || exitLegOf(order) || bracketEntryOf(order) !== null) continue
+      // 先记再撤：同步的结果会再进来
+      cleared.set(order.id, `${canon(dec(order.qty).minus(order.filledQty))} @ ${order.price}`)
+      if (!cancelOrder(order).ok) cleared.delete(order.id)
+    }
   }
 
   /** 交易所现货平仓：每张挂着的卖单都占着币，先撤它们再卖（venue-exits.ts）。能不能发在撤之前查。 */
@@ -3426,13 +3494,13 @@ export function createGateway(deps: GatewayDeps) {
       ),
     )
 
-  /** 发一张只减仓的市价单；leg 是双向持仓要平的那条腿。 */
+  /** 发一张只减仓的市价单；leg 是双向持仓要平的那条腿，marginMode 是那份仓位的保证金模式。 */
   function sendClose(
     account: Account,
     instrument: string,
     side: Side,
     qty: Dec,
-    leg: 'long' | 'short' | null,
+    exit: { leg: 'long' | 'short' | null; marginMode?: MarginMode | undefined },
     /** 检查都过了、发出去之前做的事。 */
     before?: () => void,
   ): GatewayResult {
@@ -3448,11 +3516,12 @@ export function createGateway(deps: GatewayDeps) {
     if (!('account' in prepared)) return prepared
     before?.()
     const entry = { side, type: 'market' as const, qty: prepared.qty, price: null, stopPrice: null }
-    return submitAll(prepared, [entry], false, false, undefined, { leg })
+    return submitAll(prepared, [entry], false, false, undefined, exit)
   }
 
   /**
-   * 双向持仓账户的平仓（#407 第 5 条）：多、空两条腿各发一张只减仓的市价单，作用在自己那条腿上（平多 = sell + long，平空 = buy + short），
+   * 一个品种有几份仓位的平仓：双向持仓的多、空两条腿，同一个合约的全仓和逐仓。每份各发一张，一份发不出去不挡别的，没平掉的逐个写明。
+   * 双向持仓账户（#407 第 5 条）：多、空两条腿各发一张只减仓的市价单，作用在自己那条腿上（平多 = sell + long，平空 = buy + short），
    * 所以平多永远不会开出空仓。双向持仓没有「反手」：平掉一边再另开一边是两个动作，让用户自己下。
    */
   function closeLegs(
@@ -3469,15 +3538,17 @@ export function createGateway(deps: GatewayDeps) {
           message: '双向持仓账户没有反手：先平掉这一边，再另开另一边',
         },
       )
-    const rows: readonly { leg: string; qty: string }[] =
+    const held = (
       seen ??
       ledger
         .derive()
         .positions(account.id)
-        .filter((row) => row.instrument === instrument)
-    const held = rows
-      .filter((row) => row.leg === 'long' || row.leg === 'short')
-      .filter((row) => !floorToStep(dec(row.qty), instrument).isZero())
+        .flatMap((row): SeenPosition[] =>
+          row.instrument === instrument && (row.leg === 'long' || row.leg === 'short')
+            ? [{ leg: row.leg, qty: row.qty }]
+            : [],
+        )
+    ).filter((row) => !floorToStep(dec(row.qty), instrument).isZero())
     if (held.length === 0)
       return reject(
         'position',
@@ -3490,21 +3561,18 @@ export function createGateway(deps: GatewayDeps) {
       told: true,
     }
     closing.set(`${account.id}|${instrument}`, mark)
-    let failed: GatewayResult | null = null
-    for (const row of held) {
-      const leg = row.leg as 'long' | 'short'
-      const sent = sendClose(
-        account,
-        instrument,
-        leg === 'long' ? 'sell' : 'buy',
-        floorToStep(dec(row.qty), instrument),
-        leg,
-      )
+    const results = held.map((row) => {
+      const qty = floorToStep(dec(row.qty), instrument)
+      const leg = row.leg === 'net' ? null : row.leg
+      const side: Side = (leg === null ? qty.gt(0) : leg === 'long') ? 'sell' : 'buy'
+      const sent = sendClose(account, instrument, side, qty, { leg, marginMode: row.marginMode }, () => {
+        if (leg === null) clearFlipping(account, mark, side)
+      })
       if (sent.ok) mark.closeIds.push(sent.id!)
-      else failed ??= sent
-    }
+      return sent
+    })
     if (mark.closeIds.length === 0) closing.delete(`${account.id}|${instrument}`)
-    return failed ?? { ok: true }
+    return closedEach(held, results)
   }
 
   /**

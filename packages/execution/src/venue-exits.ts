@@ -21,6 +21,7 @@ import {
   type LedgerAction,
   type LedgerResult,
   type Logger,
+  type MarginMode,
   type Order,
   type Side,
   type Trade,
@@ -64,6 +65,10 @@ type Task = {
   openId: string | null
   /** free 等现货的卖单撤掉、余额解冻；closing 等平仓单的结果；flat 等旧单撤干净再反向开；settle 是现货没卖掉，把卖单挂回。 */
   phase: 'free' | 'closing' | 'flat' | 'settle'
+  /** 反手的那份仓位押在哪种保证金下。 */
+  marginMode?: MarginMode
+  /** 同一个合约还有另一份仓位（全仓、逐仓各一份）：台账只有净数，归零、残留的单都没法按这一份看，平仓单全部成交就算平了。 */
+  shared?: boolean
   timer: ReturnType<typeof setTimeout> | null
   expired: boolean
 }
@@ -135,7 +140,11 @@ export function createVenueExits(deps: VenueExitsDeps) {
   }
 
   /** ids 里第一张是发出去的那张；有第二张就是同一项里的另一边。 */
-  function send(ids: readonly string[], qty: string, oco?: VenueOrderIn['oco']): boolean {
+  function send(
+    ids: readonly string[],
+    qty: string,
+    { oco, marginMode }: Pick<VenueOrderIn, 'oco' | 'marginMode'> = {},
+  ): boolean {
     const order = orderOf(ids[0] ?? '')
     const account = order ? deps.accountOf(order.accountId) : undefined
     const target = account ? deps.venueFor(account) : undefined
@@ -158,6 +167,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
         tif: 'GTC',
         ...(order.reduceOnly ? { reduceOnly: true } : {}),
         ...(oco ? { oco } : {}),
+        ...(marginMode ? { marginMode } : {}),
       },
       account,
     )
@@ -196,12 +206,18 @@ export function createVenueExits(deps: VenueExitsDeps) {
   }
 
   /** 平仓单已经发出去了：记下成交以后要反向开的那张。 */
-  function reverse(account: Account, target: Venue, closeId: string, comment: string): string | null {
+  function reverse(
+    account: Account,
+    target: Venue,
+    closeId: string,
+    comment: string,
+    book: Pick<Task, 'marginMode' | 'shared'> = {},
+  ): string | null {
     const close = orderOf(closeId)!
     const { instrument, side, qty } = close
     for (const order of ordersOf(account.id)) if (order.instrument === instrument) failed.delete(order.id)
     const openId = stage(account, target, [{ instrument, side, qty, comment }])?.[0] ?? null
-    if (openId !== null) start({ accountId: account.id, instrument, closeId, openId, phase: 'closing' })
+    if (openId !== null) start({ accountId: account.id, instrument, closeId, openId, phase: 'closing', ...book })
     step()
     return openId
   }
@@ -343,10 +359,10 @@ export function createVenueExits(deps: VenueExitsDeps) {
       finish(task)
     }
     const held = deps.heldOf(task.accountId, task.instrument)
-    if (!held.isZero())
+    if (!task.shared && !held.isZero())
       return halt(`别的单也成交了，现在还有${held.gt(0) ? '多' : '空'} ${canon(held.abs())}`, '平仓单成交了')
     const old = ordersOf(task.accountId).filter(
-      (order) => isLive(order) && order.instrument === task.instrument && order.id !== open.id,
+      (order) => !task.shared && isLive(order) && order.instrument === task.instrument && order.id !== open.id,
     )
     const stuck = old.find((order) => failed.has(order.id)) ?? (task.expired ? old[0] : undefined)
     if (stuck)
@@ -354,14 +370,14 @@ export function createVenueExits(deps: VenueExitsDeps) {
         `${stuck.side === 'buy' ? '买' : '卖'} ${stuck.qty} @ ${stuck.stopPrice ?? stuck.price ?? '市价'} 还挂着（${failed.get(stuck.id)?.why ?? '交易所没有确认撤掉'}）`,
       )
     if (old.length > 0) return
-    if (!deps.isFlat(task.accountId, task.instrument, close.createdAt)) {
+    if (!task.shared && !deps.isFlat(task.accountId, task.instrument, close.createdAt)) {
       if (task.expired) halt('交易所的仓位跟这里记的对不上，可能还有仓位，去看一眼', '平仓单成交了')
       return
     }
     const blocked = deps.openBlock(account, open, close.filledQty)
     if (blocked && !blocked.ok) return halt(messageText(blocked.message))
     finish(task)
-    send([open.id], close.filledQty)
+    send([open.id], close.filledQty, task.marginMode ? { marginMode: task.marginMode } : {})
   }
 
   /** 交易所报的该币可用余额；没报过余额是 null（按台账持仓来）。 */
@@ -485,7 +501,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
         ? { stopLoss: { id: ids[index]!, stopPrice: old.stopPrice!, ...trigger } }
         : { takeProfit: { id: ids[index]!, price: old.price!, ...trigger } }
     }
-    if (send(ids, qty, native ? Object.assign({}, ...legs.map((_, index) => part(index))) : undefined))
+    if (send(ids, qty, native ? { oco: Object.assign({}, ...legs.map((_, index) => part(index))) } : {}))
       log.warn('execution', `没有卖掉，原来的卖单 ${group.map((order) => order.id).join('、')} 挂回：${ids.join('、')}`)
   }
 

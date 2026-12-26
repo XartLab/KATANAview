@@ -15,7 +15,7 @@ import { createScope } from '../sources.ts'
 import type { EngineHost } from '@katanaview/market/wire/engine'
 import { createTrading } from '../trading/ops.ts'
 import { FAKE_CREDENTIALS } from './fake-okx-account.ts'
-import { createManualClock } from './manual-clock.ts'
+import { createManualClock, type ManualClock } from './manual-clock.ts'
 import { createMemoryVault } from './memory-vault.ts'
 
 export const INLINE_REF = 'BTCUSDT-PERP.OKX'
@@ -51,11 +51,23 @@ const META: OkxMeta = {
 export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
   const orders = new Map<string, OkxOrderRaw>()
   const fills: OkxFillRaw[] = []
-  let position = 0
+  /** 永续的仓位：全仓、逐仓各一份。 */
+  const books = { cross: 0, isolated: 0 }
+  type Mode = keyof typeof books
+  const modeOf = (order: { tdMode?: string }): Mode => (order.tdMode === 'isolated' ? 'isolated' : 'cross')
+  const net = () => books.cross + books.isolated
+  /** 接下来几次读仓位：[过多少毫秒才看仓位，看完再过多少毫秒才回话]。 */
+  const positionDelays: [number, number][] = []
+  /** 正常下单那条路的撤单，过这么多毫秒才撤掉。 */
+  let cancelDelay = 0
+  /** 平这一种仓位的单都拒。 */
+  const refuse = new Set<Mode>()
   let flatAt = 0
   let ids = 0
   /** 每动一次往后走一毫秒，时间不重复。 */
   let time = INLINE_T0
+  /** 开着的那个服务的钟，跟交易所的一起拨。 */
+  let clockNow: ManualClock | null = null
   let price = 100
   let listener: ((push: OkxPrivatePush) => void) | null = null
   /** 现货的币：一共多少、其中被占着多少。 */
@@ -146,8 +158,8 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       })
       const signed = order.side === 'buy' ? size : -size
       if (order.instId === INLINE_SPOT) coins.total += signed
-      else position += signed
-      if (position === 0) flatAt = time
+      else books[modeOf(order)] += signed
+      if (net() === 0) flatAt = time
       const fill = { tradeId: `T${fills.length + 1}`, fillPx: String(price), fillSz: String(size), execType: 'T' }
       fills.push({
         ...fill,
@@ -187,11 +199,18 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     resting: () => [...orders.values()].filter(live),
     /** 还挂着、会开仓加仓的单。 */
     opening: () => [...orders.values()].filter((order) => live(order) && !order.reduceOnly),
-    position: () => position,
+    position: net,
+    books,
+    positionDelays,
+    slowCancel: (ms: number) => void (cancelDelay = ms),
+    refuse,
     /** 仓位最近一次正好归零的时刻：在它以前挂的止损，服务会自己收掉。 */
     flatAt: () => flatAt,
     /** 交易所的钟往前拨。 */
-    pass: (ms: number) => void (time += ms),
+    pass(ms: number) {
+      time += ms
+      clockNow?.set(time)
+    },
     fills: () => fills.length,
     /** 成交接口给的原样（改它来装坏数据）。 */
     rawFills: () => fills,
@@ -216,25 +235,27 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     },
     balance: async () => [{ totalEq: '1000', uTime: String(time), details: details() }],
     positions: async () => {
+      const [before = 0, after = 0] = positionDelays.shift() ?? []
+      if (before > 0) await new Promise((resolve) => setTimeout(resolve, before))
       readable()
-      return position === 0
-        ? []
-        : [
-            {
-              posId: 'P1',
-              instId: INST,
-              instType: 'SWAP',
-              posSide: 'net',
-              pos: String(position),
-              avgPx: '100',
-              markPx: '100',
-              upl: '0',
-              liqPx: '',
-              lever: '1',
-              mgnMode: 'cross',
-              uTime: String(time),
-            },
-          ]
+      const rows = (['cross', 'isolated'] as const)
+        .filter((mode) => books[mode] !== 0)
+        .map((mode) => ({
+          posId: mode,
+          instId: INST,
+          instType: 'SWAP',
+          posSide: 'net',
+          pos: String(books[mode]),
+          avgPx: '100',
+          markPx: '100',
+          upl: '0',
+          liqPx: '',
+          lever: '1',
+          mgnMode: mode,
+          uTime: String(time),
+        }))
+      if (after > 0) await new Promise((resolve) => setTimeout(resolve, after))
+      return rows
     },
     pendingOrders: async () => {
       readable()
@@ -251,8 +272,16 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
         .filter((order) => order.ordType === 'stop')
         .map((order) => ({ ...order, algoId: order.ordId, algoClOrdId: order.clOrdId, ordType: 'trigger' }))
     },
-    recentOrders: async (type: 'SPOT' | 'SWAP') =>
-      type === 'SPOT' ? [] : [...orders.values()].filter((order) => !live(order)).map((order) => ({ ...order })),
+    recentOrders: async (type: 'SPOT' | 'SWAP', after?: string) => {
+      const all = [...orders.values()]
+      const from = after === undefined ? all.length : all.findIndex((order) => order.ordId === after)
+      return all
+        .slice(0, from)
+        .filter((order) => !live(order) && (order.instId === INLINE_SPOT) === (type === 'SPOT'))
+        .slice(-100)
+        .reverse()
+        .map((order) => ({ ...order }))
+    },
     fills: async ({ after, limit }: { after?: string; limit: number }) => {
       await fillsHeld
       if (fillsDown > 0) {
@@ -277,6 +306,16 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     okx.cancel(ordId)
     return outcome(ordId, hanging)
   }
+  /** 只减仓的单在这一份仓位里最多能成交多少。 */
+  const closable = (side: 'buy' | 'sell', mode: Mode) =>
+    refuse.has(mode) ? 0 : Math.max(0, side === 'sell' ? books[mode] : -books[mode])
+  /** 只减仓的市价单：最多平到零，剩下的撤掉。 */
+  const reduce = (ordId: string) => {
+    const order = orders.get(ordId)!
+    const size = Math.min(Number(order.sz), closable(order.side as 'buy' | 'sell', modeOf(order)))
+    if (size > 0) okx.fill(ordId, size)
+    okx.cancel(ordId)
+  }
   /** 急停、平仓直接打的写接口；别的下单走 venue。 */
   const trade = {
     cancel: ({ ordId, clOrdId }: { ordId?: string; clOrdId?: string }) =>
@@ -284,10 +323,13 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     cancelAlgo: ({ algoId }: { algoId: string }) => cancelById(algoId),
     order: async ({ ordId }: { ordId: string }) => ({ kind: 'ok' as const, data: orders.get(ordId) ?? null }),
     algoOrder: async () => ({ kind: 'ok' as const, data: null }),
-    submit: async ({ instId, side, sz }: { instId: string; side: 'buy' | 'sell'; sz: string }) => {
-      events.push(`submit ${instId} ${side} ${sz}`)
-      const id = place(side, { instId, ordType: 'market', px: '', sz, reduceOnly: 'true' })
-      okx.fill(id, Number(sz))
+    submit: async (order: { instId: string; side: 'buy' | 'sell'; sz: string; tdMode?: string }) => {
+      const { instId, side, sz, tdMode } = order
+      events.push(`submit ${instId} ${side} ${sz}${tdMode === 'isolated' ? ' isolated' : ''}`)
+      if (closable(side, modeOf(order)) === 0)
+        return { kind: 'rejected' as const, code: '51169', message: 'no position to close' }
+      const id = place(side, { ...order, ordType: 'market', px: '', reduceOnly: 'true' })
+      reduce(id)
       return outcome(id, true)
     },
   } as unknown as OkxTradeRest
@@ -305,26 +347,30 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       qty: string
       price: string
       reduceOnly?: boolean
+      marginMode?: Mode
     }) {
       const market = order.type === 'market'
       const instId = order.instrument === INLINE_SPOT_REF ? INLINE_SPOT : INST
-      events.push(`submit ${instId} ${order.side} ${order.qty}`)
+      events.push(`submit ${instId} ${order.side} ${order.qty}${order.marginMode === 'isolated' ? ' isolated' : ''}`)
       const id = place(order.side, {
         instId,
         clOrdId: clientOrderIdOf(order.id),
         ordType: market ? 'market' : order.type.startsWith('stop') ? 'stop' : 'limit',
         px: order.price ?? '',
         sz: order.qty,
-        ...(order.reduceOnly === true || market ? { reduceOnly: 'true' } : {}),
+        ...(order.marginMode ? { tdMode: order.marginMode } : {}),
+        ...(order.reduceOnly === true ? { reduceOnly: 'true' } : {}),
       })
-      if (market) okx.fill(id, Number(order.qty))
+      if (market && order.reduceOnly === true && instId !== INLINE_SPOT) reduce(id)
+      else if (market) okx.fill(id, Number(order.qty))
       return { ok: true, pending: true }
     },
     cancel(id: string) {
       const known = [...orders.values()].find((order) => order.clOrdId === clientOrderIdOf(id))
       const ordId = known?.ordId ?? venue.external(id)
       events.push(`cancel ${ordId}`)
-      okx.cancel(ordId)
+      if (cancelDelay > 0) setTimeout(() => okx.cancel(ordId), cancelDelay)
+      else okx.cancel(ordId)
       return { ok: true, pending: true }
     },
     /** 台账委托号 → 交易所委托号（在别处下的单）；台账开着时由 start 填上。 */
@@ -340,7 +386,8 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
 
   /** 起一次服务；connected 等第一份快照进台账。 */
   async function start(path: string) {
-    const clock = createManualClock(INLINE_T0)
+    const clock = createManualClock(time)
+    clockNow = clock
     const logs: string[] = []
     const scope = createScope(
       [],

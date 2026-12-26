@@ -227,6 +227,15 @@ export function estopAccounts(result: EstopDone, now: EstopLive | null): EstopAc
   const caughtUp = (row: { accountId: string }) => !now?.behind?.has(row.accountId)
   const live = now && { orders: now.orders.filter(caughtUp), positions: now.positions.filter(caughtUp) }
   const accounts = new Map<string, EstopAccount>()
+  const listed = [...result.failed, ...result.requested, ...result.canceled, ...result.closed, ...result.kept]
+  // 同一个合约的全仓、逐仓是两份仓位，台账只有净数：这种合约按急停那一刻从交易所读到的写
+  const modes = new Map(listed.map((order) => [order.id, order.marginMode]))
+  const isSplit = (account: string, instrument: string) =>
+    new Set(
+      result.positions
+        .filter((position) => position.account === account && position.instrument === instrument)
+        .map((position) => position.marginMode),
+    ).size > 1
   const of = (account: string) => {
     let found = accounts.get(account)
     if (!found) accounts.set(account, (found = { account, rows: [], positions: [], unsettled: 0, reversible: 0 }))
@@ -243,7 +252,7 @@ export function estopAccounts(result: EstopDone, now: EstopLive | null): EstopAc
   const reverseOf = (order: EstopDone['kept'][number]): string | null => {
     if (order.reduceOnly) return null
     const now = known.get(order.id)
-    if (!live || !now) return order.reverse ?? null
+    if (!live || !now || isSplit(order.account, order.instrument)) return order.reverse ?? null
     if (waits(now)) return null
     const mine = (row: { accountId: string }) => row.accountId === order.account
     const qty = reverseQty(now, active.filter(mine), live.positions.filter(mine))
@@ -283,7 +292,6 @@ export function estopAccounts(result: EstopDone, now: EstopLive | null): EstopAc
   for (const order of [...result.requested, ...result.canceled, ...result.closed]) add('pending', order, null)
   for (const order of result.kept) add('kept', order, null)
 
-  const listed = [...result.failed, ...result.requested, ...result.canceled, ...result.closed, ...result.kept]
   const stops = [
     ...active.map((order) => ({ ...order, account: order.accountId })),
     ...listed.filter(
@@ -293,7 +301,12 @@ export function estopAccounts(result: EstopDone, now: EstopLive | null): EstopAc
   ]
   const guarded = (position: EstopPosition) =>
     stops
-      .filter((order) => order.account === position.account && stopGuards(order, position))
+      .filter(
+        (order) =>
+          order.account === position.account &&
+          stopGuards(order, position) &&
+          (!isSplit(position.account, position.instrument) || modes.get(order.id) === position.marginMode),
+      )
       .reduce((sum, order) => sum.plus(dec(order.qty).minus(order.filledQty)), dec('0'))
   const same = (a: EstopPosition, b: { accountId: string; instrument: string; leg: string }) =>
     a.account === b.accountId && a.instrument === b.instrument && a.leg === b.leg
@@ -319,7 +332,7 @@ export function estopAccounts(result: EstopDone, now: EstopLive | null): EstopAc
     }))
   for (const position of [...result.positions, ...later]) {
     const now =
-      live && caughtUp({ accountId: position.account })
+      live && caughtUp({ accountId: position.account }) && !isSplit(position.account, position.instrument)
         ? (live.positions.find((row) => same(position, row))?.qty ?? '0')
         : null
     const present = { ...position, qty: now ?? position.qty }

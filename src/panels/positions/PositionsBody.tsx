@@ -190,16 +190,11 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         setNotice(
           result.ok
             ? {
-                text: [
-                  sentText(
-                    action,
-                    sent,
-                    plans.some((plan) => accountMap.get(plan.leg.accountId)?.source !== 'replay'),
-                  ),
-                  result.notice,
-                ]
-                  .filter(Boolean)
-                  .join(' '),
+                text: sentText(
+                  action,
+                  sent,
+                  plans.some((plan) => accountMap.get(plan.leg.accountId)?.source !== 'replay'),
+                ),
                 bad: false,
               }
             : { text: result.message, bad: true },

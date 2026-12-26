@@ -60,9 +60,13 @@ const position = (patch: Partial<AccountPosition> = {}): AccountPosition =>
 
 describe('OKX 账户回报：数量换成基础币', () => {
   it('BTC-USDT-SWAP 面值 0.01：3 张 = 0.03 BTC（持仓、成交、委托都一样；空仓带负号）', () => {
+    const of = (patch: Partial<AccountPosition>) =>
+      reportedPositions({ positions: [position(patch)] } as never, metas).positions
+    expect([of({}), of({ side: 'short' })]).toMatchObject([[{ qty: '0.03' }], [{ qty: '-0.03' }]])
+    // 同一个合约的全仓、逐仓：台账只记净数，写明是两份
     expect(
-      reportedPositions({ positions: [position(), position({ id: 'P-2', side: 'short' })] } as never, metas),
-    ).toMatchObject({ positions: [{ qty: '0.03' }, { qty: '-0.03' }], unsized: [] })
+      reportedPositions({ positions: [position({ size: 5 }), position({ id: 'P-2', side: 'short' })] } as never, metas),
+    ).toMatchObject({ positions: [{ qty: '0.02', split: true }], unsized: [] })
     expect(reportedFill(fill(), metas)).toMatchObject({ qty: '0.03', price: '60000' })
     expect(reportedOrder(order(), metas)).toMatchObject({ qty: '0.03', filledQty: '0.01', price: '60000' })
   })

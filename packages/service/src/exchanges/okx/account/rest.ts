@@ -29,8 +29,8 @@ export type OkxPrivateRest = {
   pendingOrders(after?: string): Promise<OkxOrderRaw[]>
   /** 在途的计划、止盈止损单；ordType 可以逗号连着写 conditional,oco。 */
   pendingAlgos(ordType: string, after?: string): Promise<OkxPendingAlgoRaw[]>
-  /** 近期（7 天内，待核对）已经结束的委托，最新的在前；instType 是 OKX 的产品类型。 */
-  recentOrders(type: 'SPOT' | 'SWAP'): Promise<OkxOrderRaw[]>
+  /** 近期（7 天内，待核对）已经结束的委托，最新的在前，一页 100 张；after：只要委托号比它旧的。 */
+  recentOrders(type: 'SPOT' | 'SWAP', after?: string): Promise<OkxOrderRaw[]>
   /** 近期成交，最新的在前；after 是 billId，只要比它更早的。 */
   fills(query: { after?: string; limit: number }): Promise<OkxFillRaw[]>
 }
@@ -233,8 +233,10 @@ export function createOkxPrivateRest(options: OkxPrivateRestOptions): OkxPrivate
       guard(() =>
         client.getAlgoOrderList({ ordType, ...(after === undefined ? {} : { after }) } as never),
       ) as unknown as Promise<OkxPendingAlgoRaw[]>,
-    recentOrders: (type) =>
-      guard(() => client.getOrderHistory({ instType: type, limit: '100' })) as Promise<OkxOrderRaw[]>,
+    recentOrders: (type, after) =>
+      guard(() =>
+        client.getOrderHistory({ instType: type, limit: '100', ...(after === undefined ? {} : { after }) }),
+      ) as Promise<OkxOrderRaw[]>,
     fills: ({ after, limit }) =>
       guard(() => client.getFills({ limit: String(limit), ...(after === undefined ? {} : { after }) })) as Promise<
         OkxFillRaw[]

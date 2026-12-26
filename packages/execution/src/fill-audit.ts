@@ -14,7 +14,9 @@ import {
   type ReconcileRunInput,
   type Trade,
 } from '@katanaview/ledger'
-import type { ReportedFill } from './venue-reports.ts'
+import type { ReportedFill, ReportedOrder } from './venue-reports.ts'
+
+type CoveredOrder = Pick<ReportedOrder, 'exchangeOrderId' | 'instrument' | 'filledQty' | 'createdAt' | 'updatedAt'>
 
 /** 这一轮从交易所读到的成交，和读的范围。 */
 export type FillAudit = {
@@ -33,12 +35,16 @@ export type FillAudit = {
   fills: readonly (ReportedFill & { feeUnknown?: true })[]
   /** 读的时候就知道没核全的原因（翻页没到头、换算不了、读不出来）。 */
   gaps: readonly ReconcileGap[]
+  /** 推送里见过的成交号（auditKey）：接口里没有、台账里也没有的，不算核全。 */
+  heard?: readonly string[]
+  /** 上次核全以后下的、已经结束的委托；挂单和仓位那份里只有最近的 100 张。 */
+  orders?: readonly CoveredOrder[]
 }
 
 export const auditKey = (fill: { instrument: string; execId: string }): string => `${fill.instrument}:${fill.execId}`
 
 /** auditKey 拆回来（成交号里没有冒号）。 */
-const splitKey = (key: string): [instrument: string, execId: string] => {
+export const splitKey = (key: string): [instrument: string, execId: string] => {
   const at = key.lastIndexOf(':')
   return [key.slice(0, at), key.slice(at + 1)]
 }
@@ -144,8 +150,14 @@ export type AuditContext = {
   baseAt: number
   /** 上一次核对留下的差异：这次没重新读到的那几笔，拿当时报的再比一遍台账，仍对不上就接着留。 */
   previous: readonly ReconcileDiff[]
-  /** 上一次留下的「没读全」：收到过又丢掉的那几笔，这一轮读到了、或台账里有了才算补齐。 */
+  /** 还没核全的标记（连上就写着）：里面点名的几笔这一轮读到了、或台账里有了才擦掉。 */
   unread?: ReconcileGap | undefined
+  /** 交易所报的委托：报的成交量比读到的、记着的成交多，就是还有成交没给全（进程中途没了，推送里见过什么不会留下）。 */
+  orders: readonly CoveredOrder[]
+  /** 这一刻和更早下的委托不比：有的成交在期初仓位里，或在再也读不到的那段里。 */
+  ordersFrom: number
+  /** 台账里记在这张交易所委托名下的成交量，read 里的不算；没有这张委托是 null。 */
+  bookedOf: (exchangeOrderId: string, read: ReadonlySet<string>) => ReturnType<typeof dec> | null
   added: number
   at: number
 }
@@ -211,10 +223,21 @@ export function auditFills(audit: FillAudit, context: AuditContext): ReconcileRu
   // 出了交易所给的时段就再也读不到了，算进下面的 window
   const truncated = gaps.some((gap) => gap.kind === 'truncated')
   const owed = context.unread && (truncated || context.unread.from! >= audit.from - 1) ? context.unread : undefined
-  if (owed) {
+  if (!context.hedge) {
     const read = new Set(audit.fills.map(auditKey))
-    const fills = (owed.fills ?? []).filter((key) => !read.has(key) && !context.trade(...splitKey(key)))
-    if (fills.length > 0) gaps.push({ kind: 'unread', count: fills.length, from: owed.from, fills })
+    const known = [...new Set([...(owed?.fills ?? []), ...(audit.heard ?? [])])]
+    const named = known.filter((key) => !shortOrder(key) && !read.has(key) && !context.trade(...splitKey(key)))
+    const short = shortOrders(audit, context, owed?.fills ?? [], read)
+    const fills = [...named, ...short]
+    // 整段读完、点名的都有了才擦掉；没擦掉以前「已核全到」一步也不动
+    if (fills.length > 0)
+      gaps.push({
+        kind: 'unread',
+        // 点了名的那笔和它的委托是同一笔，不数两遍
+        count: Math.max(named.length, short.length),
+        from: owed?.from ?? context.checkedTo ?? audit.from,
+        fills,
+      })
   }
   if (!truncated && context.checkedTo !== null && context.checkedTo < audit.from)
     gaps.push({ kind: 'window', count: 0, from: context.checkedTo, to: audit.from })
@@ -230,6 +253,45 @@ export function auditFills(audit: FillAudit, context: AuditContext): ReconcileRu
     at: context.at,
     endpoint: audit.endpoint,
   }
+}
+
+/** 少了成交的委托记成一个键：@委托号@它报的成交量，跟成交号放在一起。 */
+const shortOrder = (key: string): { instrument: string; id: string; filled: string } | null => {
+  const [instrument, rest] = splitKey(key)
+  const [empty, id, filled] = rest.split('@')
+  return empty === '' && id && filled ? { instrument, id, filled } : null
+}
+
+/** 报的成交量比成交明细多的委托。上次记着的，这次不在委托列表里也接着比。 */
+function shortOrders(audit: FillAudit, context: AuditContext, owed: readonly string[], read: ReadonlySet<string>) {
+  // 第一次同步的都算在期初仓位里
+  if (context.first) return []
+  const got = new Map<string, ReturnType<typeof dec>>()
+  for (const { exchangeOrderId, qty } of audit.fills)
+    if (exchangeOrderId) got.set(exchangeOrderId, (got.get(exchangeOrderId) ?? dec('0')).plus(qty))
+  const wanted = new Map<string, { instrument: string; id: string; filled: string }>()
+  for (const key of owed) {
+    const order = shortOrder(key)
+    if (order) wanted.set(order.id, order)
+  }
+  const since = context.checkedTo ?? 0
+  for (const { exchangeOrderId: id, instrument, filledQty, createdAt, updatedAt } of [
+    ...(audit.orders ?? []),
+    ...context.orders,
+  ]) {
+    // 核全以前就结束了的早比过；比这一轮读的更早下的，台账里找不到就没有可比的
+    if (!id || createdAt <= context.ordersFrom || updatedAt <= since || !context.known(instrument)) continue
+    if (createdAt < audit.from && context.bookedOf(id, read) === null) continue
+    wanted.set(id, { instrument, id, filled: filledQty })
+  }
+  return [...wanted.values()].flatMap(({ instrument, id, filled }) => {
+    // 反向合约的数量各按自己的价折算，差一点是正常的
+    const enough = dec(filled).times(0.999)
+    const seen = got.get(id) ?? dec('0')
+    if (seen.gte(enough)) return []
+    const booked = context.bookedOf(id, read)
+    return seen.plus(booked ?? 0).gte(enough) ? [] : [`${instrument}:@${id}@${filled}`]
+  })
 }
 
 /** 交易所报了、但没能换成可比的成交的笔数。 */

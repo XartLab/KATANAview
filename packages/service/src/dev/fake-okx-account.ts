@@ -429,10 +429,12 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         }
         case '/api/v5/trade/orders-history': {
           const type = query.instType
+          const all = [...orders.values()]
+          const from = all.findIndex((item) => item.ordId === query.after)
           return ok(
-            [...orders.values()]
+            (from < 0 ? all : all.slice(0, from))
               .filter((item) => !isOpen(item) && (type === undefined || typeOf(item.instId) === type))
-              .sort((a, b) => Number(b.uTime) - Number(a.uTime))
+              .reverse()
               .slice(0, Math.min(Number(query.limit ?? 100), 100)),
           )
         }

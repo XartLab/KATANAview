@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 急停、平仓直接问交易所：当场用 REST 读挂单和仓位，照读到的办。不看台账、不看回报排没排完、不看私有推送连没连着——
 // 要急停的时候，这三样可能正好是坏的。台账靠平常的回报自己跟上，这里不写它。
-import { canon, dec, reverseQty } from '@katanaview/ledger'
+import { canon, dec, reverseQty, type MarginMode } from '@katanaview/ledger'
 import { KATANA_ORDER_TAG } from '@katanaview/market/wire/account'
 import type { Text } from '@katanaview/market/wire/message'
 import type { OkxUnreadPart } from '@katanaview/market/wire/trading'
@@ -10,7 +10,7 @@ import { decimalOf, type MetaByRef } from '../account/ledger-sink.ts'
 import { OkxApiError, PENDING_PAGE, type OkxPrivateRest } from '../account/rest.ts'
 import type { OkxOrderRaw, OkxPendingAlgoRaw, OkxPositionRaw } from '../account/types.ts'
 import { baseAmount } from '../mapping.ts'
-import type { OkxTradeRest, TradeOutcome } from './rest.ts'
+import type { OkxAck, OkxTradeRest, TradeOutcome } from './rest.ts'
 
 /** 读交易所：一步最多试这么久，中间一次没回话或出错就重来。 */
 const READ_MS = 5_000
@@ -63,6 +63,8 @@ export type DirectOrder = {
   qty: string
   filledQty: string
   price: string | null
+  /** 合约单押在哪种保证金下（tdMode）。 */
+  marginMode?: MarginMode
   /** 数量是张数：合约面值没读到。 */
   contracts?: true
 }
@@ -75,7 +77,7 @@ export type DirectPosition = {
   /** 带符号的基础币数量；合约面值没读到是 null。 */
   qty: string | null
   avgPrice: string | null
-  marginMode: string
+  marginMode: MarginMode
 }
 export type DirectClear = {
   /** 最后一遍没读到的几样；空的才算确认过，不然下面只是已知的。 */
@@ -100,11 +102,11 @@ export type OkxDirect = {
   /** 现在的仓位；读不到是 null。 */
   positions(): Promise<DirectPosition[] | null>
   /** 不经台账发一张只减仓的市价单：账户通道没连着时平仓用。 */
-  close(position: DirectPosition): Promise<TradeOutcome<unknown>>
+  close(position: DirectPosition): Promise<TradeOutcome<OkxAck>>
+  /** 直接发的这张单有结果了吗（成交、撤掉、被拒）；没问到是 false。 */
+  ended(instId: string, orderId: string): Promise<boolean>
   /** 现货：这个币现在有多少（余额里分不出哪些是买来的）；读不到是 null。 */
-  spot(instrument: string): Promise<{ ccy: string; available: string; total: string; step: string } | null>
-  /** 不经台账发一张现货市价卖单：账户通道没连着时平仓用。 */
-  sell(instrument: string, qty: string): Promise<TradeOutcome<unknown> | null>
+  spot(instrument: string): Promise<{ ccy: string; available: string; total: string } | null>
 }
 
 type Live = {
@@ -139,14 +141,22 @@ const closesLeg = (posSide: string | undefined, side: string) =>
   (posSide === 'long' && side === 'sell') || (posSide === 'short' && side === 'buy')
 const isLeg = (posSide: string | undefined) => posSide === 'long' || posSide === 'short'
 
-/** 品种的净仓位（张，带符号）。 */
-const netOf = (positions: readonly OkxPositionRaw[], instId: string) =>
+/**
+ * 仓位的身份是 品种 + 全仓还是逐仓 + 方向腿：同一个合约可以同时有全仓和逐仓，各算各的，不能相抵。
+ * 挂单属于哪一个看它的 tdMode。
+ */
+const modeOf = (raw: { tdMode?: string; mgnMode?: string }): MarginMode =>
+  (raw.tdMode ?? raw.mgnMode) === 'isolated' ? 'isolated' : 'cross'
+const sameBook = (a: { instId: string; tdMode?: string; mgnMode?: string }, b: typeof a) =>
+  a.instId === b.instId && modeOf(a) === modeOf(b)
+/** 这张单对着的净仓位（张，带符号）。 */
+const netOf = (positions: readonly OkxPositionRaw[], raw: OkxOrderRaw | OkxPendingAlgoRaw) =>
   positions
-    .filter((row) => row.instId === instId && !isLeg(row.posSide))
+    .filter((row) => sameBook(row, raw) && !isLeg(row.posSide))
     .reduce((sum, row) => sum.plus(dec(row.pos || '0')), dec('0'))
 /** 这张单护着多少（负数是同方向，成交了会加仓）。 */
 const guardedBy = (order: Live, positions: readonly OkxPositionRaw[]) => {
-  const net = netOf(positions, order.raw.instId)
+  const net = netOf(positions, order.raw)
   return order.side === 'sell' ? net : net.negated()
 }
 
@@ -165,7 +175,7 @@ function judge(order: Live, live: readonly Live[], positions: readonly OkxPositi
   if (guarded.gt(0)) return 'keep'
   // 反方向的普通单要是抢在撤单前成交，仓位就翻过来，这张正护着它
   const flipping = live
-    .filter((item) => !item.algo && item.raw.instId === raw.instId && item.side !== side && !isReduceOnly(item.raw))
+    .filter((item) => !item.algo && sameBook(item.raw, raw) && item.side !== side && !isReduceOnly(item.raw))
     .reduce((sum, item) => sum.plus(item.left), guarded)
   return flipping.gt(0) ? 'later' : 'open'
 }
@@ -313,9 +323,9 @@ export function createOkxDirect(options: {
     })
     return reverseQty(
       hanging(order),
-      live.filter((item) => !isLeg(item.raw.posSide)).map(hanging),
+      live.filter((item) => !isLeg(item.raw.posSide) && sameBook(item.raw, order.raw)).map(hanging),
       positions
-        .filter((row) => !isLeg(row.posSide))
+        .filter((row) => !isLeg(row.posSide) && sameBook(row, order.raw))
         .map((row) => ({ instrument: row.instId, leg: 'net', qty: row.pos || '0' })),
     )
   }
@@ -369,6 +379,7 @@ export function createOkxDirect(options: {
         algoClOrdId: item.attachAlgoClOrdId,
         instId: raw.instId,
         instType: raw.instType,
+        tdMode: raw.tdMode,
         side: raw.side === 'sell' ? 'buy' : 'sell',
         sz: item.sz || raw.sz,
         ordType: 'conditional',
@@ -392,9 +403,7 @@ export function createOkxDirect(options: {
     if (!order.algo) return order.raw.sz || '0'
     const raw = order.raw as OkxPendingAlgoRaw
     if (raw.closeFraction === '1' && !(Number(raw.sz) > 0)) {
-      const held = positions.find(
-        (row) => row.instId === raw.instId && (!isLeg(raw.posSide) || row.posSide === raw.posSide),
-      )
+      const held = positions.find((row) => sameBook(row, raw) && (!isLeg(raw.posSide) || row.posSide === raw.posSide))
       return canon(dec(held?.pos || '0').abs())
     }
     if (raw.tgtCcy === 'quote_ccy' && price !== null)
@@ -430,6 +439,7 @@ export function createOkxDirect(options: {
       qty: qty ?? size,
       filledQty: qty === null ? filled : inBase(metas, order.raw.instId, filled, price)!,
       price,
+      ...(isSpot(order.raw) ? {} : { marginMode: modeOf(order.raw) }),
       ...(qty === null ? { contracts: true as const } : {}),
     }
   }
@@ -445,7 +455,7 @@ export function createOkxDirect(options: {
         size: canon(size),
         qty: inBase(metas, raw.instId, canon(size), present(raw.avgPx)),
         avgPrice: present(raw.avgPx),
-        marginMode: raw.mgnMode,
+        marginMode: modeOf(raw),
       }
     }
   const readPositions = async () =>
@@ -585,7 +595,7 @@ export function createOkxDirect(options: {
         (await within(
           trade.submit({
             instId: position.instId,
-            tdMode: position.marginMode === 'isolated' ? 'isolated' : 'cross',
+            tdMode: position.marginMode,
             tag: KATANA_ORDER_TAG,
             side: size.gt(0) ? 'sell' : 'buy',
             ordType: 'market',
@@ -598,8 +608,7 @@ export function createOkxDirect(options: {
       )
     },
     async spot(instrument) {
-      const meta = (await specs())?.get(instrument)
-      const instId = meta?.instId ?? instIdOf(instrument)
+      const instId = (await specs())?.get(instrument)?.instId ?? instIdOf(instrument)
       const rows = instId && (await mine()) ? await read(() => rest.balance()) : null
       if (!instId || !rows) return null
       const ccy = instId.split('-')[0]!
@@ -608,26 +617,11 @@ export function createOkxDirect(options: {
         ccy,
         available: canon(dec(held?.availBal || '0')),
         total: canon(dec(held?.cashBal || '0')),
-        step: decimalOf(meta?.lotSz ?? 1e-8),
       }
     },
-    async sell(instrument, qty) {
-      const instId = (await specs())?.get(instrument)?.instId ?? instIdOf(instrument)
-      if (!instId || !(await mine())) return null
-      return (
-        (await within(
-          trade.submit({
-            instId,
-            tdMode: 'cash',
-            tag: KATANA_ORDER_TAG,
-            side: 'sell',
-            ordType: 'market',
-            sz: qty,
-            tgtCcy: 'base_ccy',
-          }),
-          CANCEL_MS,
-        )) ?? { kind: 'unknown', message: 'timeout' }
-      )
+    async ended(instId, orderId) {
+      const outcome = await within(trade.order({ instId, ordId: orderId }), ATTEMPT_MS)
+      return outcome?.kind === 'ok' && outcome.data !== null && !/live|partially/.test(outcome.data.state)
     },
   }
   return direct

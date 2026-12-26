@@ -1269,11 +1269,6 @@ msgstr ""
 msgid "execution.invalid.badDecimal"
 msgstr "{field} must be a decimal string greater than 0"
 
-#. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.twoNotices"
-msgstr "{first}; {second}"
-
 #: src/shell/agents/AgentInvite.tsx
 msgid "{fresh} 已连上，在下面设置它的权限"
 msgstr "{fresh} connected; set its permissions below"
@@ -1699,6 +1694,11 @@ msgid "{name}是 {actual}，比要求的 {required} 松"
 msgstr "{name} is {actual}, looser than the required {required}"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.bookFailed"
+msgstr "{name} failed: {why}"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 #: src/execution/risk.ts
 msgid "execution.risk.noLossThreshold"
@@ -1746,6 +1746,11 @@ msgstr ""
 #: src/analysis/adapters/DeskFocusView.tsx
 msgid "{of} 涨停的题材"
 msgstr "Themes with limit-ups on {of}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.bookJoin"
+msgstr "{one}; {two}"
 
 #. placeholder {0}: list.join('、')
 #: src/shell/connections/sources-transfer-texts.ts
@@ -2073,6 +2078,11 @@ msgstr "{title} sound"
 #: src/connections/connect/connection-summary.ts
 msgid "{total, plural, other {# 个连接}}"
 msgstr "{total, plural, one {# connection} other {# connections}}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.booksPartly"
+msgstr "{done} of {total} positions done. {list}"
 
 #: src/analysis/adapters/BoardMemberList.tsx
 msgid "{total} 只"
@@ -4480,11 +4490,6 @@ msgstr ""
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name must be 1 to {MAX_NAME} characters"
 
-#. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.spotNothingFree"
-msgstr "No {ccy} is available on OKX: you hold {total} in total, all of it tied up in open sell orders"
-
 #: src/shell/connections/ProviderCards.tsx
 msgid "OKX 公开行情"
 msgstr "OKX public market data"
@@ -5371,6 +5376,11 @@ msgstr "Previous day"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "上一周"
 msgstr "Previous week"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.reversing"
+msgstr "The last reverse has not finished yet. Try again when it has."
 
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "上一步"
@@ -7552,6 +7562,16 @@ msgstr "Cross"
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.cross"
 msgstr "Cross"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.crossLong"
+msgstr "Cross long"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.crossShort"
+msgstr "Cross short"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
@@ -11436,6 +11456,11 @@ msgstr "Unmatched closing curly brace"
 msgid "service.credentials.unknownFields"
 msgstr "{count, plural, one {# unknown field} other {# unknown fields}}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.long"
+msgstr "Long position"
+
 #. placeholder {0}: list(extra)
 #: src/i18n/translation-rows.ts
 msgid "多出 {0}"
@@ -14204,11 +14229,6 @@ msgstr "Turnover unavailable"
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.spotUnknown"
 msgstr "Fills are not fully checked yet, so it is not known how much was bought here. {qty} {ccy} is available on OKX; enter the amount to sell yourself"
-
-#. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.spotLeft"
-msgstr "Fills are not fully checked yet, so only the {sold} {ccy} in your local records is being sold. {left} {ccy} stays on OKX; to sell it, enter the amount yourself"
 
 #: src/analysis/ashare-tools.ts
 msgid "成交量"
@@ -18360,6 +18380,11 @@ msgstr "Replaying {time}. No order was placed."
 msgid "正在回放全部图表：先退出回放，再看这条提醒的图"
 msgstr "All charts are replaying: leave replay first, then show this alert's chart"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.closing"
+msgstr "Already closing. Wait for the result before trying again."
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "正在念…"
@@ -21397,6 +21422,11 @@ msgstr ""
 #: src/shell/alerts/AlertToasts.tsx
 msgid "空"
 msgstr "Short"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.short"
+msgstr "Short position"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/replay-report.ts
@@ -26146,6 +26176,16 @@ msgstr "Isolated"
 #: src/workspace/proposals.ts
 msgid "逐仓"
 msgstr "Isolated"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.isolatedLong"
+msgstr "Isolated long"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.book.isolatedShort"
+msgstr "Isolated short"
 
 #: src/analysis/ashare-tools.ts
 msgid "逐日曲线：最新高度与压力高度、大面与大肉，可加涨停、封板率等，可叠指数日 K；逐日表里点数看是哪几只票，缺存档的日子写原因"

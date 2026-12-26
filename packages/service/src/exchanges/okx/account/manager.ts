@@ -55,7 +55,7 @@ import {
 import type { OkxPrivateStream } from './stream.ts'
 import { createOkxDirect } from '../trade/direct.ts'
 import type { OkxTradeRest } from '../trade/rest.ts'
-import type { OkxFillRaw, OkxAlgoPushRaw, OkxPrivatePush } from './types.ts'
+import type { OkxFillRaw, OkxAlgoPushRaw, OkxOrderRaw, OkxPrivatePush } from './types.ts'
 import type {
   ExchangeIdentity,
   ReportedAlgo,
@@ -307,11 +307,15 @@ const SIDE_LOOKUP_TIMEOUT_MS = 5_000
 
 const FILL_PAGE = 100
 const FILL_PAGES = 5
+/** 核对成交有没有给全时，已结束的委托每类最多往回翻这么多页（一页 100 张）。 */
+const ORDER_PAGES = 50
 /** 丢掉过的、读不出来的成交还没补齐时，先按 retryMs 退避着再读几次，再往后隔 REREAD_SLOW_MS 读一次。 */
 const REREADS = 10
 const REREAD_SLOW_MS = 600_000
 /** 读全量期间排着的推送最多留多少条（正常远用不到）；超了先记下没读全，整份作废重新读。 */
 const BUFFER_LIMIT = 2000
+/** 推送里见过的成交号每攒这么多，去台账问一次哪些已经入账。 */
+const HEARD_LIMIT = 5000
 /** 读不到品种目录时，等着写进台账的推送最多留多少条；超了整份作废，标成没连上，等目录读到了重新对账。 */
 const REPORT_LIMIT = 5000
 
@@ -431,7 +435,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     reporting = false
   }
   function reportLater(report: Omit<Report, 'session'>) {
-    if (!ledgerSink || !options.metas || crowded(report.list ?? [])) return
+    if (!ledgerSink || !options.metas || crowded()) return
     delete reports.at(-1)?.open
     reports.push({ ...report, session: generation })
     if (reporting) return
@@ -455,33 +459,29 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     }
     return handed
   }
-  type Dropped = { instrument: string | null; execId: string; time: number }
-  const asDropped = (fill: AccountFill): Dropped => ({ instrument: fill.ref, execId: fill.tradeId, time: fill.time })
-  /** 第一次连、还不知道是哪个账户时丢的，先攒着。 */
-  let dropped: Dropped[] = []
-  const markUnread = (
-    sink: ExchangeLedgerSink,
-    identity: ExchangeIdentity,
-    hedge: boolean,
-    fills: readonly Dropped[],
-  ) =>
-    sink.unread(identity, hedge, {
-      from: fills.reduce((least, fill) => Math.min(least, fill.time), now()),
-      fills: fills.flatMap((fill) => (fill.instrument ? [`${fill.instrument}:${fill.execId}`] : [])),
-    })
-  /** 要丢掉收到过的推送了：先记进台账「从哪一刻起没读全」，重启也在。里面没有成交也记：丢的可能是委托、仓位。 */
-  function forsake(fills: readonly AccountFill[]) {
-    dropped = dropped.concat(fills.map(asDropped))
-    const uid = state.config?.uid ?? (activeId === null ? undefined : uids.get(activeId))
-    if (!ledgerSink || uid === undefined) return
-    markUnread(ledgerSink, identityOf(uid, activeEnv), isHedge(state.config), dropped)
-    dropped = []
+  /** 推送里见过、还没确认入账的成交（品种:成交号）：接口没给全它们以前，不算核全。 */
+  const heard = new Set<string>()
+  const hear = (push: OkxPrivatePush) => {
+    // 双向持仓的成交不进台账
+    if (push.kind !== 'orders' || isHedge(state.config)) return
+    for (const row of push.data) {
+      const fill = toFillFromOrder(row)
+      if (!fill?.ref) continue
+      heard.add(`${fill.ref}:${fill.tradeId}`)
+      if (heard.size % HEARD_LIMIT === 0 && reported) void forget(identityOf(reported.uid, reported.env), [])
+    }
   }
-  /** 排着的回报作废。 */
-  function dropReports(more: readonly Increment[] = []) {
-    const lists = [...reports.flatMap((report) => report.list ?? []), ...more]
+  /** 入了账的、这一轮接口里读到的不用再记。 */
+  async function forget(identity: ExchangeIdentity, read: readonly AccountFill[]) {
+    const keys = [...heard]
+    const known = await ledgerSink?.fillsState(identity, keys)
+    for (const key of known?.booked ?? []) heard.delete(key)
+    for (const fill of read) heard.delete(`${fill.ref}:${fill.tradeId}`)
+    return known
+  }
+  /** 排着的回报作废。成交不用另外记：连上时已经写着没核全。 */
+  function dropReports() {
     reports.length = 0
-    forsake(lists.flatMap((item) => item.fills))
   }
   // 括号单的止盈止损共用一个算法单客户端号，触发的是哪一边：推送的 actualSide 没到时查 GET /trade/order-algo（#2341）。
   // 只缓存两样：查到了的 tp / sl，和还在进行中的请求（同一个号同时只查一次）。查失败、查不到不缓存：这个号下一次有回报时再查。
@@ -504,9 +504,10 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const snapshotState = state
     const identity = identityOf(config.uid, activeEnv)
     const at = now()
+    const waiting = [...heard]
     reportLater({
       async write(sink, metas, current) {
-        const data = snapshotOf(snapshotState, metas, at, round)
+        const data = snapshotOf(snapshotState, metas, at, round, waiting)
         // 前面扣着的触发单回报先写完，快照不越过它们。
         // 已知限制：快照写入排在这条回报队列里，下面按号串行去查 order-algo，最坏情况是每个待认腿的号最多等一次 REST 超时（15 秒），
         // 而且只发生在连上和重连时；这次不拆，专门的数值与拆法待测量，见 #2344。
@@ -522,7 +523,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         return true
       },
       now(sink, metas) {
-        const data = snapshotOf(snapshotState, metas, at, round)
+        const data = snapshotOf(snapshotState, metas, at, round, waiting)
         if (heldBy.size > 0 || sink.unresolvedNow(identity, data).length > 0) return false
         sink.snapshot(identity, data)
         return true
@@ -732,6 +733,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       const last = rows.at(-1)
       if (stop === 'capped' && since !== null && last && Number(last.ts) < since) stop = 'reached'
     }
+    const orders = stop === 'capped' || since === null ? [] : await loadEnded(rest, since, alive)
     if (stop === 'capped') partials.set(account, { rows, readAt })
     else partials.delete(account)
     const fills = new Map<string, AccountFill>()
@@ -749,7 +751,23 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       fills.set(fill.id, fill)
       if (feeMissing(row)) feeUnknown.add(fill.id)
     }
-    return { fills: [...fills.values()], feeUnknown, unreadable, contractUnreadable, readAt, stop }
+    return { fills: [...fills.values()], feeUnknown, unreadable, contractUnreadable, readAt, stop, orders }
+  }
+
+  /** since 以后下的、已经结束的委托：它们报的成交量拿来核对成交给没给全。 */
+  async function loadEnded(rest: OkxPrivateRest, since: number, alive: () => boolean): Promise<AccountOrder[]> {
+    const read = async (type: 'SPOT' | 'SWAP') => {
+      const rows: OkxOrderRaw[] = []
+      for (let page = 0; page < ORDER_PAGES; page += 1) {
+        const batch = await rest.recentOrders(type, rows.at(-1)?.ordId)
+        if (!alive()) throw new OkxApiError('stopped', '账户通道已断开', 'other')
+        rows.push(...batch)
+        if (batch.length < 100 || batch.every((row) => Number(row.cTime) < since)) break
+      }
+      return rows
+    }
+    const rows = (await Promise.all([read('SPOT'), read('SWAP')])).flat()
+    return rows.map(toOrder).filter((order): order is AccountOrder => order !== null)
   }
 
   async function loadSnapshot(
@@ -872,11 +890,9 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       fail(new OkxApiError('directory', why, 'other'))
     }
 
-    const forsakeBuffer = () => {
-      const pushes = buffered
-      buffered = []
-      const rows = pushes.flatMap((push) => (push.kind === 'orders' ? push.data : []))
-      forsake(rows.map(toFillFromOrder).filter((fill): fill is AccountFill => fill !== null))
+    async function begin(identity: ExchangeIdentity, hedge: boolean) {
+      if (ledgerSink && !(await ledgerSink.begin(identity, hedge, now())))
+        throw new OkxApiError('ledger', '「没核全」的标记写不进台账', 'other')
     }
 
     const pause = (ms: number) =>
@@ -907,6 +923,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           refill = false
           const connection = connections
           try {
+            await begin(identity, isHedge(config))
             const known = await ledgerSink.fillsState(identity)
             const round = await loadFills(rest, identity.ref, known?.checkedTo ?? null, alive)
             // 仓位跟成交要是同一刻的：读这一轮的时候又成交过，拿先前那份来比会说对不上
@@ -931,7 +948,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
             // 双向持仓的成交不进台账，读一轮给界面看就够
             if (isHedge(config)) return
             if (round.stop === 'capped') continue
-            const after = await ledgerSink.fillsState(identity)
+            const after = await forget(identity, round.fills)
             if (refill) continue
             if (!after?.unread) return
             await pause(again())
@@ -965,6 +982,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           const connection = connections
           const { state: snapshot, round } = await loadSnapshot(rest, state, alive, async (identity, hedge) => {
             if (hedge && ledgerSink) return 'unread'
+            // 别的都还没写、还没说连上，先存「从已核全那一刻起没核全」
+            await begin(identity, hedge)
             const known = baselined ? null : await ledgerSink?.fillsState(identity)
             baselined ||= known?.baselined === true
             // 第一次同步要拿成交定期初仓位，只有它等一轮
@@ -987,8 +1006,6 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           failures = 0
           setLink('live')
           emit({ type: 'snapshot', state })
-          // 第一次连时丢过的，现在知道是哪个账户了
-          if (dropped.length > 0) forsake([])
           reportSnapshot(round)
           broadcastStatus()
           notify()
@@ -1020,6 +1037,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     stream.start((push) => {
       if (!alive()) return
       if (push.kind === 'rejected') return reject(push.message)
+      hear(push)
       if (push.kind === 'failed') {
         log(`订阅出错 ${push.code}：${push.message}`)
         return setLink(
@@ -1037,7 +1055,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       if (link !== 'live' || loading) {
         buffered.push(push)
         if (buffered.length > BUFFER_LIMIT) {
-          forsakeBuffer()
+          buffered = []
           overflowed = true
         }
         return
@@ -1051,7 +1069,6 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     stopSession = () => {
       clearTimeout(retry)
       wakeFills()
-      if (buffered.length > 0) forsakeBuffer()
       stream.close()
     }
   }
@@ -1108,7 +1125,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const item: Increment = { orders, fills, balances, moved }
     const last = reports.at(-1)
     if (last?.open && last.list && last.session === generation) {
-      if (crowded([item])) return
+      if (crowded()) return
       last.list.push(item)
       return
     }
@@ -1164,10 +1181,10 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
 
   /** 读不到品种目录、排着的推送超限：排着的都作废（以后整份对账补），标成没连上，不装作还同步着。 */
   let waiting = 0
-  function crowded(incoming: readonly Increment[]): boolean {
+  function crowded(): boolean {
     if (directory || ++waiting <= REPORT_LIMIT) return false
     waiting = 0
-    dropReports(incoming)
+    dropReports()
     log(`读不到 OKX 品种目录，等着写进台账的推送超过 ${REPORT_LIMIT} 条：全部作废，目录读到以后重新对账`)
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 跟别的 OkxApiError 一样，是给界面的原因里填的明细
     resync?.('OKX 品种目录一直读不出来，台账没有同步')
@@ -1231,12 +1248,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const previous = heldBy.get(key) ?? Promise.resolve()
     const task: Promise<void> = previous.then(async () => {
       try {
-        if (session !== generation || link !== 'live') return markUnread(sink, identity, hedge, part.fills)
+        if (session !== generation || link !== 'live') return
         // 前一条扣着的已经查到、结论在台账里了就不再查
         if ((await sink.unresolvedSides(identity, part)).includes(key))
           await settleSides(sink, identity, [key], hedge, pricedIn(part.orders, part.fills))
         // 查的这段里通道断了或换了会话的，这一条作废
-        if (session !== generation || link !== 'live') return markUnread(sink, identity, hedge, part.fills)
+        if (session !== generation || link !== 'live') return
         sink.update(identity, { ...part, hedge, balances: null })
       } catch (error) {
         log(`括号单 ${key} 的触发单回报没写进台账：${error instanceof Error ? error.message : String(error)}`)
@@ -1326,7 +1343,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     heldBy.clear()
     stopSession?.()
     stopSession = null
-    dropped = []
+    heard.clear()
     trade = null
     reads = null
     state = emptyAccountState()
@@ -1511,9 +1528,6 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       ledgerSink = sink
       sink.addSource({
         handOver,
-        leave: () => {
-          if (reports.length > 0) dropReports()
-        },
         reread: () => reread?.(),
         ready: () => link === 'live' && trade !== null && directory !== null,
         direct(ref) {

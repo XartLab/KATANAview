@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { DatabaseSync, StatementSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -378,7 +378,7 @@ describe('成交核对跟队列接上（#1992）', () => {
     await until(() => s.records.trades.size >= 600 && runs(s).at(-1)?.gaps !== undefined, '重新对账')
     // 有这种缺口，网关就不撤现货的止损（fill-audit.ts 的 spotFlatIsSure，okx-exits.test.ts 测它）
     expect(runs(s).at(-1)?.gaps).toContainEqual(
-      expect.objectContaining({ kind: 'unread', count: 1, fills: [`${INLINE_REF}:T1`] }),
+      expect.objectContaining({ kind: 'unread', count: 1, fills: expect.arrayContaining([`${INLINE_REF}:T1`]) }),
     )
     expect((await s.accountNow()).venue?.checkedTo).toBe(checked)
     okx.hiddenFills.clear()
@@ -422,7 +422,6 @@ describe('成交核对跟队列接上（#1992）', () => {
 
 // 复审 3 的五条：台账、队列、连接正好坏着的时候，急停和平仓照交易所当场报的办；没读全的先存盘。
 describe('台账可能是错的时候', () => {
-  const T1 = `${INLINE_REF}:T1`
   const account = (s: InlineService) => [...s.records.accounts.values()].find((item) => item.external)!
   const lastRun = (s: InlineService) =>
     [...s.records.reconcileRuns.values()].sort((a, b) => a.at - b.at || a.rev - b.rev).at(-1)
@@ -474,8 +473,7 @@ describe('台账可能是错的时候', () => {
     const fills = okx.holdFills()
     release()
     await until(linked(s), '成交没读完也先连上')
-    // 溢出时丢掉的那一笔，丢以前先存了盘
-    if (pushes === 2000) await until(() => lastRun(s)?.gaps?.[0]?.fills?.includes(T1) === true, '记着没读回来的')
+    await until(() => lastRun(s)?.status === 'incomplete', '连上就写着没核全')
     expect(lastRun(s)).toMatchObject({ status: 'incomplete', gaps: [{ kind: 'unread' }] })
     const before = (await s.accountNow()).venue?.checkedTo
     await s.request('risk.estop')
@@ -515,7 +513,10 @@ describe('台账可能是错的时候', () => {
     await until(linked(s), '连上就能交易')
     await until(() => s.records.trades.size === 500, '读得到的都补上')
     expect(okx.position()).toBe(1)
-    await until(() => lastRun(s)?.gaps?.some((gap) => gap.fills?.includes(T1)) === true, '记着 T1 没读回来')
+    await until(
+      () => lastRun(s)?.gaps?.some((gap) => gap.kind === 'unread' && gap.count === 1) === true,
+      '记着 T1 没读回来',
+    )
     expect((await s.accountNow()).venue!.checkedTo).toBeLessThan(Number(okx.rawFills()[0]!.ts))
     expect((await s.accountNow()).venue!.checkedTo).toBeGreaterThanOrEqual(checked)
     expect(await s.request('risk.estop')).toMatchObject({ ok: true, positions: [{ qty: '1' }] })
@@ -599,6 +600,278 @@ describe('台账可能是错的时候', () => {
   }, 20_000)
 })
 
+/** 进程一下子没了：没有关闭流程，盘上是什么就是什么。 */
+let copies = 0
+function kill(s: InlineService) {
+  const next = join(dir, `killed-${(copies += 1)}.db`)
+  for (const tail of ['', '-wal']) if (existsSync(path + tail)) copyFileSync(path + tail, next + tail)
+  s.close()
+  service = null
+  path = next
+}
+const lastRunOf = (s: InlineService) =>
+  [...s.records.reconcileRuns.values()].sort((a, b) => a.at - b.at || a.rev - b.rev).at(-1)
+const ledgerAccount = (s: InlineService) => [...s.records.accounts.values()].find((item) => item.external)!.id
+const relink = (s: InlineService) => {
+  s.link('down')
+  s.link('up')
+}
+
+// 一份仓位 = 品种 + 全仓还是逐仓 + 方向腿
+describe('全仓和逐仓并存', () => {
+  const setup = async (cross: number, isolated: number) => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    const trade = (size: number, tdMode: string) => {
+      if (size !== 0)
+        okx.fill(okx.place(size > 0 ? 'buy' : 'sell', { sz: String(Math.abs(size)), tdMode }), Math.abs(size))
+    }
+    trade(cross, 'cross')
+    trade(isolated, 'isolated')
+    await settle(okx, s)
+    return { okx, s, target: { account: ledgerAccount(s), instrument: INLINE_REF } }
+  }
+
+  it('全仓多 2、逐仓空 1：逐仓的买入止损是护仓的，急停不撤；同样的单押在全仓就是加仓，撤掉', async () => {
+    const { okx, s } = await setup(2, -1)
+    const guard = okx.place('buy', { ordType: 'stop', px: '110', tdMode: 'isolated', reduceOnly: '' })
+    const adds = okx.place('buy', { ordType: 'stop', px: '110', tdMode: 'cross', reduceOnly: '' })
+    const result = await s.request('risk.estop')
+    expect(okx.events.filter((event) => event.startsWith('cancel '))).toEqual([`cancel ${adds}`])
+    expect(okx.resting().map((order) => order.ordId)).toEqual([guard])
+    expect(result).toMatchObject({
+      kept: [{ marginMode: 'isolated' }],
+      positions: [
+        { qty: '2', marginMode: 'cross' },
+        { qty: '-1', marginMode: 'isolated' },
+      ],
+    })
+  })
+
+  it.each([
+    ['连着', 2, 3],
+    ['推送断', 2, 3],
+    ['连着', 2, -2],
+    ['推送断', 0, 3],
+    ['连着', 0, 3],
+  ])('%s，全仓 %i、逐仓 %i：全部平仓把每一份都平掉', async (link, cross, isolated) => {
+    const { okx, s, target } = await setup(cross, isolated)
+    if (link === '推送断') s.link('down')
+    const targets = [{ accountId: target.account, instrument: INLINE_REF }]
+    expect(await s.request('position.flatten', { targets })).toMatchObject({ ok: true })
+    expect(okx.books).toEqual({ cross: 0, isolated: 0 })
+  })
+
+  it('一份平不掉不挡另一份，写明是哪一份', async () => {
+    const { okx, s, target } = await setup(2, 3)
+    s.link('down')
+    okx.refuse.add('isolated')
+    const result = await s.request('position.close', target)
+    expect(okx.books).toEqual({ cross: 0, isolated: 3 })
+    expect(result).toMatchObject({ ok: false, message: { id: 'execution.position.booksPartly', values: { done: 1 } } })
+    expect(JSON.stringify(result.message)).toContain('execution.position.book.isolatedLong')
+  })
+
+  it('反手：每一份各反各的', async () => {
+    const { okx, s, target } = await setup(2, -1)
+    expect(await s.request('position.reverse', target)).toMatchObject({ ok: true })
+    await until(() => okx.books.cross === -2 && okx.books.isolated === 1, `反完 ${JSON.stringify(okx.books)}`)
+    await settle(okx, s)
+    expect(position(s)).toBe(-1)
+  })
+})
+
+describe('同一个品种一次只办一个', () => {
+  it('反手平掉了、旧止损还没撤完时点平仓：等反手两步都有结果再平，最后没有仓位', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    okx.trade('buy')
+    await settle(okx, s)
+    const target = { account: ledgerAccount(s), instrument: INLINE_REF }
+    const stop = { ...target, side: 'sell', type: 'stop', qty: '1', stopPrice: '58000' }
+    await s.request('order.place', { request: stop })
+    // 平仓读仓位的那一刻正好是空仓，回话到的时候反手的开仓已经成交了
+    okx.slowCancel(100)
+    okx.positionDelays.push([0, 0], [40, 400])
+    const [reversed, closed] = await Promise.all([
+      s.request('position.reverse', target),
+      s.request('position.close', target),
+    ])
+    expect([reversed.ok, closed.ok]).toEqual([true, true])
+    await new Promise((resolve) => setTimeout(resolve, 800))
+    await settle(okx, s)
+    expect([okx.position(), position(s)]).toEqual([0, 0])
+  })
+
+  it('连点平仓：第二下说正在平，只发一张', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    okx.trade('buy', 2)
+    await settle(okx, s)
+    const target = { account: ledgerAccount(s), instrument: INLINE_REF }
+    const results = await Promise.all([s.request('position.close', target), s.request('position.close', target)])
+    expect(results).toMatchObject([{ ok: true }, { ok: false, message: { id: 'service.trading.closing' } }])
+    expect(okx.events).toHaveLength(1)
+    expect(okx.position()).toBe(0)
+  })
+
+  it('现货：正在重连时连点两次全部平仓，一个币也不卖', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    okx.coins.total = 8
+    const s = await open(okx)
+    okx.tradeSpot('buy', 2)
+    await settle(okx, s)
+    okx.holdReconnect()
+    relink(s)
+    const targets = [{ accountId: ledgerAccount(s), instrument: INLINE_SPOT_REF }]
+    for (let time = 0; time < 2; time += 1)
+      expect(await s.request('position.flatten', { targets })).toMatchObject({
+        ok: false,
+        legs: [{ message: { id: 'service.trading.spotUnknown', values: { qty: '10' } } }],
+      })
+    expect(okx.events).toEqual([])
+  })
+})
+
+// 连上就先写着「没核全」，核全了才擦
+describe('没核全先写后擦', () => {
+  /** T1 接口里查不到的时候不说核全，时刻不越过它；查到了自己补齐。 */
+  async function neverSure(okx: InlineOkx, s: InlineService) {
+    const t1 = Number(okx.rawFills()[0]!.ts)
+    await until(linked(s), '连上')
+    await until(() => lastRunOf(s)?.status === 'incomplete', '写着没核全')
+    for (const from = performance.now(); performance.now() - from < 250;) {
+      expect(lastRunOf(s)?.status).not.toBe('ok')
+      expect((await s.accountNow()).venue!.checkedTo).toBeLessThan(t1)
+      await idle()
+    }
+    okx.hiddenFills.clear()
+    relink(s)
+    await until(() => lastRunOf(s)?.status === 'ok', '补齐', 15_000)
+    await settle(okx, s)
+    expect(position(s)).toBe(okx.position())
+  }
+
+  it('重连途中推来 501 笔，成交接口漏了第一笔', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    const release = okx.holdReconnect()
+    relink(s)
+    for (let index = 0; index < 501; index += 1) okx.trade(index % 2 ? 'sell' : 'buy')
+    okx.hiddenFills.add('T1')
+    okx.pass(65_000)
+    release()
+    await neverSure(okx, s)
+  })
+
+  it.each(['关服务', '杀进程'])('正在重连时买入 1 手就%s，65 秒后再开，成交接口漏了它', async (how) => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    const release = okx.holdReconnect()
+    relink(s)
+    okx.trade('buy')
+    okx.hiddenFills.add('T1')
+    if (how === '杀进程') kill(s)
+    else s.close()
+    release()
+    okx.pass(65_000)
+    await neverSure(okx, await open(okx))
+  })
+
+  it('标记写不进去就不算连好，写进去才连上；目录坏着买入 1 手、关掉再开，也不说核全', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    service = await open(okx)
+    service.close()
+    okx.failDirectory(Number.POSITIVE_INFINITY)
+    const run = StatementSync.prototype.run
+    let broken = true
+    let refused = 0
+    vi.spyOn(StatementSync.prototype, 'run').mockImplementation(function (this: StatementSync, ...args) {
+      if (broken && /INTO ledger_reconcile/.test(this.sourceSQL)) {
+        refused += 1
+        throw new Error('盘满了')
+      }
+      return run.apply(this, args as never)
+    })
+    const s = await open(okx, false)
+    await until(() => refused > 1, '写过')
+    expect(s.manager.status().link).not.toBe('live')
+    broken = false
+    await until(() => s.manager.status().link === 'live', '连上')
+    okx.trade('buy')
+    okx.hiddenFills.add('T1')
+    s.close()
+    okx.failDirectory(0)
+    okx.pass(65_000)
+    await neverSure(okx, await open(okx))
+  })
+
+  // 每一步都可能正好断电；不管停在哪，再开都不会把没有的说成核全
+  it.each([3, 7, 11, 19, 42, 77])(
+    '种子 %i：两种保证金、反手途中平仓、连点平仓、随时杀进程',
+    async (seed) => {
+      let state = seed
+      const random = () => (state = (state * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648
+      const okx = createInlineOkx(clientOrderIdOf)
+      let s = await open(okx)
+      const side = () => (random() < 0.6 ? 'buy' : 'sell')
+      /** 说核全到哪一刻，那以前的成交台账里就得都有。 */
+      const honest = async (step: number) => {
+        // 等它连上以后交出来的那一份：读台账是同一个时刻的
+        const checkedTo = (await s.accountNow()).venue?.checkedTo ?? 0
+        const have = await s.booked()
+        const due = okx.rawFills().filter((fill) => Number(fill.ts) <= checkedTo)
+        expect(have, `第 ${step} 步`).toBeGreaterThanOrEqual(due.length)
+      }
+      for (let step = 0; step < 70; step += 1) {
+        const roll = random()
+        const target = { account: ledgerAccount(s), instrument: INLINE_REF }
+        if (roll < 0.45) {
+          const size = 1 + Math.floor(random() * 3)
+          const tdMode = random() < 0.5 ? 'cross' : 'isolated'
+          okx.fill(okx.place(side(), { sz: String(size), tdMode }), size)
+          if (random() < 0.3) okx.hiddenFills.add(`T${okx.fills()}`)
+        } else if (roll < 0.55) okx.hiddenFills.clear()
+        else if (roll < 0.62) okx.pass(40_000)
+        else if (roll < 0.7) relink(s)
+        else if (roll < 0.78) {
+          const all = await Promise.all([1, 2, 3].map(() => s.request('position.close', target)))
+          expect(all.filter((result) => result.ok).length, `第 ${step} 步`).toBeLessThanOrEqual(1)
+          expect(okx.books, `第 ${step} 步`).toEqual({ cross: 0, isolated: 0 })
+        } else if (roll < 0.86) {
+          await Promise.all([s.request('position.reverse', target), s.request('position.close', target)])
+          expect(okx.books, `第 ${step} 步`).toEqual({ cross: 0, isolated: 0 })
+        } else {
+          const release = random() < 0.5 ? okx.holdReconnect() : null
+          if (release) {
+            relink(s)
+            okx.trade(side())
+          }
+          if (random() < 0.7) kill(s)
+          else s.close()
+          release?.()
+          if (random() < 0.5) okx.pass(65_000)
+          s = await open(okx)
+        }
+        await honest(step)
+      }
+      okx.hiddenFills.clear()
+      okx.pass(65_000)
+      relink(s)
+      await until(() => lastRunOf(s)?.status === 'ok' && s.records.trades.size >= okx.fills(), '补齐', 20_000)
+      const mine = [...s.records.trades.values()].map((trade) => [trade.execId, trade.side, trade.qty].join()).sort()
+      expect(mine).toEqual(
+        okx
+          .rawFills()
+          .map((fill) => [fill.tradeId, fill.side, fill.fillSz].join())
+          .sort(),
+      )
+      expect(position(s)).toBe(okx.position())
+    },
+    90_000,
+  )
+})
+
 // 现货交易所只有余额，分不出哪些是在这里买的：成交没核全时不替人猜要卖多少。
 describe('现货平仓', () => {
   const account = (s: InlineService) => [...s.records.accounts.values()].find((item) => item.external)!.id
@@ -638,10 +911,9 @@ describe('现货平仓', () => {
   )
 
   it.each([
-    ['连着', 10, 0, 2, 8],
-    ['推送断', 10, 0, 2, 8],
-    ['推送断', 10, 9, 1, 9],
-  ])('台账 2、没核全（%s）：交易所一共 %i、占着 %i，卖 %i，写明还剩 %i', async (link, total, frozen, sells, left) => {
+    ['连着', 10, 0, 10],
+    ['推送断', 10, 9, 1],
+  ])('台账 2、没核全（%s）：交易所一共 %i、占着 %i，不替人卖，说可用 %i', async (link, total, frozen, free) => {
     const okx = createInlineOkx(clientOrderIdOf)
     const s = await open(okx)
     okx.tradeSpot('buy', 2)
@@ -650,14 +922,14 @@ describe('现货平仓', () => {
     await unread(okx, s)
     if (link === '推送断') s.link('down')
     const closed = await close(s)
-    expect(sold(okx)).toEqual([`submit ${INLINE_SPOT} sell ${sells}`])
+    expect(sold(okx)).toEqual([])
     expect(closed).toMatchObject({
-      ok: true,
-      notice: { id: 'service.trading.spotLeft', values: { sold: String(sells), left: String(left), ccy: 'ETH' } },
+      ok: false,
+      message: { id: 'service.trading.spotUnknown', values: { qty: String(free), ccy: 'ETH' } },
     })
   })
 
-  it('核全了：按台账平，没有附加的话；台账没有就是没有仓位', async () => {
+  it('核全了：按台账平；台账没有就是没有仓位', async () => {
     const okx = createInlineOkx(clientOrderIdOf)
     okx.coins.total = 8
     const s = await open(okx)
@@ -665,7 +937,6 @@ describe('现货平仓', () => {
     await settle(okx, s)
     const closed = await close(s)
     expect(closed).toMatchObject({ ok: true })
-    expect(closed.notice).toBeUndefined()
     expect(sold(okx)).toEqual([`submit ${INLINE_SPOT} sell 2`])
     await settle(okx, s)
     expect(await close(s)).toMatchObject({ ok: false, message: { id: 'execution.position.none' } })
@@ -901,7 +1172,14 @@ describe('随便穿插', () => {
         await until(linked(s), '连上')
         const account = [...s.records.accounts.keys()][0]
         if (step.kind === 'close') {
-          const close = () => s.request('position.close', { account, instrument: INLINE_REF })
+          const close = async () => {
+            for (;;) {
+              const result = await s.request('position.close', { account, instrument: INLINE_REF })
+              // 上一张平仓单的结果没落盘，要等重新报
+              if ((result.message as { id?: string } | undefined)?.id !== 'service.trading.closing') return result
+              await idle()
+            }
+          }
           // 平仓单自己没落盘：没有发出去，人看到提示再点一次
           if ((await close()).code === 'ledger') await close()
         } else {

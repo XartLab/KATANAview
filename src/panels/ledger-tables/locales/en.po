@@ -578,7 +578,6 @@ msgstr "All {0}"
 msgid "全部成交"
 msgstr "Fully filled"
 
-#: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExportDialog.tsx
 #: src/panels/ledger-tables/ImportDialog.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx

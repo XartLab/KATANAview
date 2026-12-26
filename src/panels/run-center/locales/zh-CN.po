@@ -1071,6 +1071,10 @@ msgstr "入场"
 msgid "入账"
 msgstr "入账"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "全仓"
+msgstr "全仓"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "全屏"
 msgstr "全屏"
@@ -5182,6 +5186,10 @@ msgstr "选择策略"
 #: src/panels/run-center/PushPreviewList.tsx
 msgid "选的渠道都不在了，没有可预览的消息"
 msgstr "选的渠道都不在了，没有可预览的消息"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "逐仓"
+msgstr "逐仓"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "逐单撤单"

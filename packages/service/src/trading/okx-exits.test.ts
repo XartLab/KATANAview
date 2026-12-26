@@ -78,7 +78,8 @@ describe('平仓、反手有了成交才撤止损', () => {
     const release = t.okx.account.holdAlgoQueries()
     await t.send('position.reverse', target(t))
     await until(() => t.okx.account.algoQueries().length > 0, '去查止损')
-    expect((await t.send('position.close', target(t))).ok).toBe(true)
+    // 等反手有了结果（等不到撤单结果，停在空仓）再读仓位：已经没有了
+    expect(await t.send('position.close', target(t))).toMatchObject({ message: { id: 'execution.position.none' } })
     release()
     await quiet()
     expect(t.okx.account.positionSize(INST)).toBe('0')

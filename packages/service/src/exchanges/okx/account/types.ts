@@ -70,6 +70,8 @@ export type OkxOrderRaw = {
   /** 以下两项只有直接读挂单时用。 */
   instType?: string
   posSide?: string
+  /** 保证金模式：cross、isolated，现货是 cash。 */
+  tdMode?: string
   side: string
   ordType: string
   state: string
@@ -130,6 +132,8 @@ export type OkxPendingAlgoRaw = {
   ordType: string
   side: string
   posSide?: string
+  /** 保证金模式：cross、isolated，现货是 cash。 */
+  tdMode?: string
   sz: string
   reduceOnly?: string
   closeFraction?: string

@@ -46,6 +46,9 @@ const context = ({
   trade: (instrument, execId) =>
     trades.find((item) => item.instrument === instrument && item.execId === execId) ?? null,
   rejected: new Map(),
+  orders: [],
+  ordersFrom: 0,
+  bookedOf: () => null,
   known: () => true,
   hedge: false,
   checkedTo: null,
@@ -122,5 +125,14 @@ describe('台账说现货卖光了，能不能信', () => {
     expect(spotFlatIsSure([{ diffs }], 'ETHUSDT.OKX', AT)).toBe(true)
     expect(sure([{ diffs: [] }, { diffs: [], gaps: [lost] }], AT - 7)).toBe(false)
     expect(sure([{ diffs: [] }, { diffs: [], gaps: [lost] }], AT - 5)).toBe(true)
+  })
+
+  it('委托报的成交量比成交明细多、推送见过的成交号没读到：都不算核全', () => {
+    const order = { exchangeOrderId: 'O-1', instrument: 'BTCUSDT-PERP.OKX', createdAt: AT - 2000, updatedAt: AT - 1000 }
+    const run = (filledQty: string, heard: string[] = []) =>
+      auditFills(audit({ heard }), context({ orders: [{ ...order, filledQty }] })).gaps
+    expect(run('0.04', ['BTCUSDT-PERP.OKX:T-1'])).toBeUndefined()
+    expect(run('0.05')).toMatchObject([{ kind: 'unread', count: 1, fills: ['BTCUSDT-PERP.OKX:@O-1@0.05'] }])
+    expect(run('0.05', ['BTCUSDT-PERP.OKX:T-2'])).toMatchObject([{ kind: 'unread', count: 1 }])
   })
 })

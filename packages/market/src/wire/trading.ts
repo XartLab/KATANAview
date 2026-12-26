@@ -38,8 +38,7 @@ export const REJECT_CODES = [
 export type RejectCode = (typeof REJECT_CODES)[number]
 
 export type TradingResult =
-  /** notice：办成了，还有一句人该知道的（例如现货只卖了一部分）。 */
-  | { ok: true; message?: Message; notice?: Message; id?: string; ids?: string[] }
+  | { ok: true; message?: Message; id?: string; ids?: string[] }
   | { ok: false; code: RejectCode; message: Message }
 
 /** 风险限额命令的结果：生效方式（立即 / 放宽进待生效 / 待生效被取消）或被拒的原因（比 RejectCode 多了确认、冷却、过期、没变化这几种）。 */
@@ -64,6 +63,8 @@ export type EstopOrder = {
   state: string
   /** qty、filledQty 是张数：合约面值没读到，换不成币。 */
   contracts?: true
+  /** 合约单押在哪种保证金下；交易所报的才有。 */
+  marginMode?: 'cross' | 'isolated'
   /** 撤掉的这张普通单跟仓位方向相反、没标只减仓：多半是拿来止盈的，撤了要让人知道。 */
   closing?: true
 }
@@ -84,6 +85,8 @@ export type EstopPosition = {
   leg: string
   qty: string
   avgPrice: string | null
+  /** 同一个合约的全仓、逐仓是两份仓位；交易所报的才有。 */
+  marginMode?: 'cross' | 'isolated'
   /** 同 EstopOrder。 */
   contracts?: true
 }

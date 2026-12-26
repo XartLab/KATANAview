@@ -371,7 +371,10 @@ function WhereToCheck({ onOpen }: { onOpen: Open }) {
 }
 
 const positionRow = (holding: EstopHolding) => (
-  <PositionRow key={`${holding.position.instrument}|${holding.position.leg}`} holding={holding} />
+  <PositionRow
+    key={`${holding.position.instrument}|${holding.position.marginMode ?? ''}|${holding.position.leg}`}
+    holding={holding}
+  />
 )
 
 function AccountGroup({ group, name, open }: { group: EstopAccount; name: string; open: boolean }) {
@@ -397,6 +400,12 @@ function AccountGroup({ group, name, open }: { group: EstopAccount; name: string
       </CollapsibleContent>
     </Collapsible>
   )
+}
+
+/** 合约单、仓位押在哪种保证金下：同一个合约可以两种都有。 */
+function MarginTag({ mode }: { mode: 'cross' | 'isolated' | undefined }) {
+  const { t } = useLingui()
+  return mode ? <>{mode === 'cross' ? t`全仓` : t`逐仓`} </> : null
 }
 
 function OrderRow({ row }: { row: EstopRow }) {
@@ -446,7 +455,8 @@ function OrderRow({ row }: { row: EstopRow }) {
     <li data-fate={row.fate}>
       <span className="kc-estop-fate">{fates[row.fate]}</span>
       <span className="kc-estop-what" title={order.instrument}>
-        <b>{instrumentCode(order.instrument)}</b> {side} {type} {formatAmount(row.qty)}
+        <b>{instrumentCode(order.instrument)}</b> <MarginTag mode={order.marginMode} />
+        {side} {type} {formatAmount(row.qty)}
         {order.contracts && ` ${t`张`}`}
         {order.price ? ` @ ${formatAmount(order.price)}` : ''}
       </span>
@@ -481,8 +491,8 @@ function PositionRow({ holding }: { holding: EstopHolding }) {
     <li data-fate={naked ? 'naked' : 'position'}>
       <span className="kc-estop-fate">{naked ? t`没有止损` : t`余仓`}</span>
       <span className="kc-estop-what" title={position.instrument}>
-        <b>{instrumentCode(position.instrument)}</b> {short ? t`空` : t`多`}{' '}
-        {formatAmount(position.qty.replace(/^-/, ''))}
+        <b>{instrumentCode(position.instrument)}</b> <MarginTag mode={position.marginMode} />
+        {short ? t`空` : t`多`} {formatAmount(position.qty.replace(/^-/, ''))}
         {position.contracts && ` ${t`张`}`}
         {position.avgPrice ? ` @ ${formatAmount(position.avgPrice)}` : ''}
       </span>
