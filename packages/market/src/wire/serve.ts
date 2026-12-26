@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Adjust, Bar, Liquidation, Trade } from '@katanaview/chart/datafeed'
 import { tradeColumnChunks } from './trade-columns.ts'
+import { encodeRecordedBars } from './recorded-bars.ts'
+import type { TradeArchiveInput, TradeArchiveStatus } from './trade-archive.ts'
 import { compressKindOf, type CompressKind } from './compress.ts'
 import type { ReplayRegistry, ServiceClock } from './clock.ts'
 import {
@@ -101,6 +103,11 @@ export type ChannelServerOptions = {
 export type HistoryCacheControl = {
   status(): Promise<HistoryCacheStatus>
   clear(): Promise<HistoryCacheStatus>
+  /** 逐笔存档（tradeArchive.*，#1786）；没有就回「没有在存」。 */
+  trades?: {
+    status(): Promise<TradeArchiveStatus>
+    set(input: TradeArchiveInput): Promise<TradeArchiveStatus>
+  }
 }
 
 export type ChannelLimits = {
@@ -302,6 +309,26 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
   'trades.get': async ({ source, signal }, { symbol, start, end, limit }) => {
     const feed = feedOf(source)
     return { trades: await method(feed.getTrades, 'getTrades').call(feed, { symbol, start, end, limit, signal }) }
+  },
+  'tradeCoverage.get': async ({ source, signal }, { symbol, start, end }) => {
+    const feed = feedOf(source)
+    return {
+      one: await method(feed.getTradeCoverage, 'getTradeCoverage').call(feed, { symbol, start, end, signal }),
+    }
+  },
+  'tradeBars.get': async ({ source, signal }, { symbol, ms, tickSize, start, end }) => {
+    const feed = feedOf(source)
+    const found = await method(feed.getTradeBars, 'getTradeBars').call(feed, {
+      symbol,
+      ms,
+      tickSize,
+      start,
+      ...(end === undefined ? {} : { end }),
+      signal,
+    })
+    if (!found) return { one: null }
+    const { head, bars } = encodeRecordedBars(found, tickSize)
+    return { head, array: bars }
   },
   'liquidations.get': async ({ source, signal }, { symbol, start, end, limit }) => {
     const feed = feedOf(source)
@@ -680,10 +707,23 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         end(id)
         return
       }
-      if (opName === 'historyCache.get' || opName === 'historyCache.clear') {
+      if (
+        opName === 'historyCache.get' ||
+        opName === 'historyCache.clear' ||
+        opName === 'tradeArchive.get' ||
+        opName === 'tradeArchive.set'
+      ) {
         const cache = options.historyCache
         if (!cache) throw new WireError('unavailable', '本机服务没有回放历史缓存')
-        const run = opName === 'historyCache.clear' ? cache.clear() : cache.status()
+        const none: TradeArchiveStatus = { available: false }
+        const run: Promise<HistoryCacheStatus | TradeArchiveStatus> =
+          opName === 'historyCache.clear'
+            ? cache.clear()
+            : opName === 'historyCache.get'
+              ? cache.status()
+              : opName === 'tradeArchive.get'
+                ? (cache.trades?.status() ?? Promise.resolve(none))
+                : (cache.trades?.set(params as OpParams<'tradeArchive.set'>) ?? Promise.resolve(none))
         inFlight += 1
         run.then(
           (result) => {

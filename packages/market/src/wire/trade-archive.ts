@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { z } from 'zod'
+
+// 逐笔存档（#1786）的线上约定：设置与现状（tradeArchive.get / tradeArchive.set）。足迹柱的编码在 recorded-bars.ts。
+// 纯类型与校验，不碰 Node 与 DOM（依赖规则 market-wire-pure）。
+
+/** 容量上限的下限（字节）：要装得下当天正在录的，不然删旧的也腾不出地方。默认三个品种一天约 0.1 GB（trade-settings.ts 的实测），取 1 GB。 */
+export const TRADE_CAP_MIN = 1_000_000_000
+/** 保留天数的上限：OKX 的历史逐笔只给最近 3 个月（adapter.ts 的 HISTORY_TRADES_WINDOW_MS），再长补不到。 */
+export const TRADE_DAYS_MAX = 89
+
+/** 改设置：只写要改的项。 */
+export const tradeArchiveInputSchema = z
+  .object({
+    instruments: z
+      .array(z.string().min(1).max(64))
+      .max(500)
+      .refine((list) => new Set(list).size === list.length, 'duplicate symbol')
+      .optional(),
+    days: z.number().int().min(1).max(TRADE_DAYS_MAX).optional(),
+    capBytes: z.number().int().min(TRADE_CAP_MIN).optional(),
+  })
+  .strict()
+export type TradeArchiveInput = z.infer<typeof tradeArchiveInputSchema>
+
+export type TradeArchiveItem = {
+  symbol: string
+  /** 正在收实时成交。 */
+  recording: boolean
+  error?: string
+  /** 从现在往回连续有记录到哪一刻；还没有是 null。 */
+  reached: number | null
+  /** 存着的最后一笔。 */
+  to: number | null
+  /** 还在往回补。 */
+  filling: boolean
+  gaps: { from: number; to: number; lost: boolean }[]
+  bytes: number
+}
+
+/** 现状。available 为假：服务没有数据目录或仓库打不开，不录。readOnly：写入锁在另一个本机服务手里，由它录。 */
+export type TradeArchiveStatus =
+  | { available: false }
+  | {
+      available: true
+      readOnly: boolean
+      days: number
+      capBytes: number
+      usedBytes: number
+      /** 按保留天数与容量，往回补到哪一刻为止。 */
+      target: number
+      error?: string
+      items: TradeArchiveItem[]
+    }

@@ -8,6 +8,7 @@ import type {
   Liquidation,
   PriceVolume,
   Trade,
+  TradeCoverage,
 } from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments.ts'
 import type { AccountEvent } from './account.ts'
@@ -24,6 +25,8 @@ import {
 import { messageText, type Message } from './message.ts'
 import type { Directory, RemoteSource } from './source.ts'
 import { decodeTradeColumns } from './trade-columns.ts'
+import { decodeRecordedBars, type RecordedBarsHead, type WireBar } from './recorded-bars.ts'
+import type { TradeArchiveInput, TradeArchiveStatus } from './trade-archive.ts'
 
 // 前端一侧：把线上的通道变回 Datafeed（createRemoteSource）。能力声明里没有的数据，对象上就没有对应的方法（沿用「没有就不提供」），
 // 面板据此显示空态；有的，请求变成 request 通道、订阅变成 stream 通道。
@@ -221,6 +224,22 @@ function remoteFeed(
       (await request(link, 'trades.get', { ...base, symbol, start, end, limit: wireLimit(limit) }, signal)).flatMap(
         decodeTradeColumns,
       )
+    if (info.capabilities.trades?.archive) {
+      feed.getTradeCoverage = async ({ symbol, start, end, signal }) => {
+        const [body] = await request(link, 'tradeCoverage.get', { ...base, symbol, start, end }, signal)
+        return body as TradeCoverage | null
+      }
+      feed.getTradeBars = async ({ symbol, ms, tickSize, start, end, signal }) => {
+        // 第一帧是表头（没有在存就是 null），之后是一根根的柱。
+        const [head, ...bars] = (await request(
+          link,
+          'tradeBars.get',
+          { ...base, symbol, ms, tickSize, start, end },
+          signal,
+        )) as [RecordedBarsHead | null, ...WireBar[]]
+        return head && decodeRecordedBars(head, bars, tickSize)
+      }
+    }
     feed.subscribeTrades = ({ symbol }, onTrades, onStatus) => {
       let since: Stamp | undefined
       return subscribe<'trades.subscribe', Trade>(
@@ -362,6 +381,18 @@ export async function endReplay(link: Link, session: number): Promise<void> {
 /** 本机服务存的历史的现状（占用；决策记录 0045）。 */
 export async function historyCacheStatus(link: Link): Promise<HistoryCacheStatus> {
   const [body] = (await request(link, 'historyCache.get', {})) as [HistoryCacheStatus]
+  return body
+}
+
+/** 逐笔存档的设置与现状（#1786）。 */
+export async function tradeArchiveStatus(link: Link): Promise<TradeArchiveStatus> {
+  const [body] = (await request(link, 'tradeArchive.get', {})) as [TradeArchiveStatus]
+  return body
+}
+
+/** 改逐笔存档的设置（只写要改的项），回改完的现状。 */
+export async function setTradeArchive(link: Link, input: TradeArchiveInput): Promise<TradeArchiveStatus> {
+  const [body] = (await request(link, 'tradeArchive.set', input)) as [TradeArchiveStatus]
   return body
 }
 

@@ -278,7 +278,7 @@ async function main() {
     }
     // 账户（只读，#405）：没有系统钥匙串，开发入口的保险箱在内存里（服务一停就没了）；fake 时账户连假 OKX 的私有接口（FAKE_CREDENTIALS 是认的那一组）。
     const okx = createLiveSources({
-      ...(fakeUrls ? {} : { historyCache, onReconnect: () => history.reconnected('okx') }),
+      ...(fakeUrls ? {} : { historyCache, trades: history.trades, onReconnect: () => history.reconnected('okx') }),
       ...(fakeUrls
         ? {
             rest: { baseUrl: fakeUrls.url },
@@ -587,6 +587,7 @@ async function main() {
     if (stopping) return
     stopping = true
     await service.close()
+    await history.close()
     await packRegistry.dispose()
     await packRunners.close()
     monitorService?.close()

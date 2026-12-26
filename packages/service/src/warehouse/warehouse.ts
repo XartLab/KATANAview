@@ -39,9 +39,10 @@ import {
 import { classifyEmpty } from './calendar.ts'
 import { OUTCOME_SUFFIX, encodeOutcome, readOutcome, type FetchRecord, type RecordedOutcome } from './fetch-outcome.ts'
 import { acquireLock, type WarehouseLock } from './lock.ts'
+import { createTradesStore, type TradesStore } from './trades-store.ts'
 
 // 本地数据仓库（决策记录 0045，#1623）：行情落在数据目录下的 DBN 文件里，服务读它、写它，断网也能看已存的。
-// 这一版只有 K 线（ohlcv-*），逐笔与盘口下一票。磁盘上的文件是唯一的真相：覆盖区间（取过哪些时间段，含「取过但没有数据」）、
+// 这里是 K 线（ohlcv-*），逐笔在 trades-store.ts（同一个目录、同一把锁），盘口以后。磁盘上的文件是唯一的真相：覆盖区间（取过哪些时间段，含「取过但没有数据」）、
 // 缺口、最后一根的位置全从各帧的索引帧里读出来，内存里的只是缓存，丢了可以重建。
 //
 // 读分两条路：readColumns 是快路径，按帧解压后直接读成 TypedArray（列式），不给每条记录造 bigint 或对象，图表、回放、批量回补、缺口检测走它；
@@ -115,6 +116,8 @@ export type Warehouse = {
   readonly readOnly: boolean
   /** 这个目录以前没有仓库（刚建的）：调用方据此清掉旧的历史缓存。 */
   readonly firstStart: boolean
+  /** 逐笔（#1786）：同一个仓库目录与写入锁。 */
+  readonly trades: TradesStore
   readColumns(query: Series & { start: bigint; end: bigint }): Promise<OhlcvColumns>
   read(query: Series & { start: bigint; end: bigint }): Promise<RecordOf<OhlcvSchemaName>[]>
   /** 取过的区间（并集，升序，不含暂定帧）。 */
@@ -237,6 +240,8 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
       return run(handle, scan)
     })
   }
+
+  const trades = createTradesStore({ dir, readOnly, now, log })
 
   const seriesDir = ({ schema, instrument }: Series) => filePath(dir, schema, instrument, 'x').replace(/[^/\\]+$/, '')
   async function partitionFiles(series: Series): Promise<string[]> {
@@ -521,6 +526,7 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
   return {
     readOnly,
     firstStart: found === null,
+    trades,
     readColumns,
     async read(query) {
       return columnsToRecords(query.schema, query.instrument, await readColumns(query))
@@ -571,12 +577,15 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     async clear() {
       if (readOnly) return
       await Promise.all(tails.values())
+      await trades.idle()
       await rm(dataDir(dir), { recursive: true, force: true })
       await mkdir(dataDir(dir), { recursive: true, mode: 0o700 })
       scans.clear()
+      trades.forget()
     },
     async close() {
       await Promise.all(tails.values())
+      await trades.idle()
       await lock?.release()
     },
   }

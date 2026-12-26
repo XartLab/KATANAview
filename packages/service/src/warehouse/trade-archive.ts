@@ -1,0 +1,704 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Bar, PriceVolume, Trade, TradeCoverage } from '@katanaview/market/wire/datafeed'
+import type { TradeArchiveInput, TradeArchiveItem, TradeArchiveStatus } from '@katanaview/market/wire/trade-archive'
+import { runInBackground } from '../priority.ts'
+import type { TradeColumnsRaw, TradeRow } from './trade-frames.ts'
+import { addToProfile, mergeProfile, profileRows, tallyTimeBars, type Profile } from './trade-tally.ts'
+import { mergeRuns, type TradeRun, type TradesStore } from './trades-store.ts'
+import type { TradeSettings } from './trade-settings.ts'
+
+// 逐笔存档（#1786）：服务开着时把选中的永续的公开逐笔持续存进仓库（trades-store.ts），缺的从交易所的历史接口按限频往回补。
+// 连不连续只看成交号：相邻两段的号接得上才算连续，断线、重启、丢推送都自然变成两段之间的缺口，不需要另外记「什么时候断过」。
+// 补的次序只有一条规则：从最新那一段往回接，接上前一段就并成一段，再接着往回，直到保留天数的头；所以最近的总是先有。
+// 补不回来的（交易所已经不给了）记下来、如实报，跳过它接着补更早的。
+// 与交易所的往来都在 TradeArchivePort 后面（OKX 的在 exchanges/okx/trade-port.ts），这里不认交易所。
+
+const DAY = 86_400_000
+/** 收到的成交多久落一次盘：被强行结束时最多丢这么久，重启后按成交号补回来（BTC 永续 5 分钟约 1.6 万笔、160 页，按限频约 18 秒）。 */
+export const FLUSH_MS = 5 * 60_000
+/** 攒到这么多行也落一次：同一帧的上限（trades-store.ts 的 FRAME_ROWS）。 */
+const FLUSH_ROWS = 20_000
+/** 往回补一批最多几页：一批约 9000 笔、按限频约 10 秒，被强行结束时最多白取这一批。 */
+const PAGES = 90
+/** 同时在路上的页：2026-12-26 实测一次来回约 0.14 秒，限频是每秒 9 次，两路就能喂满，多一路留给来回变慢时。 */
+const LANES = 3
+/** 交易所的历史接口会晚几秒落库：新于这个的空号先不当「本来就没有」。同历史块缓存的 settleMs（决策记录 0045）。 */
+const SETTLE_MS = 120_000
+/** 失败后先等一个限频窗口（2 秒），之后翻倍，最多一分钟。 */
+const RETRY_MIN = 2_000
+const RETRY_MAX = 60_000
+/** 用户正在看的品种先补多久：界面补的时候每隔几秒问一次，停了这么久就当没人看了。 */
+const FOCUS_MS = 60_000
+/** 占到上限的这个比例就不再往更早补（只补中间的缺口），留出来给接着录的；到了上限删最旧的一天。 */
+const FILL_SHARE = 0.95
+/** 多久看一次要不要删旧的、要不要落盘。 */
+const TIDY_MS = 60_000
+/** 已经过完的一天按价位的汇总留在内存里几份：3 个品种各 30 天（默认设置）加一点。一份几千到几万个价位。 */
+const PROFILES = 100
+
+/** 一个数据源怎么录：订阅、断线通知、往回取一页。 */
+export type TradeArchivePort = {
+  source: string
+  /** 这个品种能不能录、数量最多几位小数；录不了抛错（原因给人看）。 */
+  describe(instrument: string): Promise<{ decimals: number }>
+  /** 实时成交；不保证不重、不保证不漏，这边按成交号认。 */
+  subscribe(instrument: string, decimals: number, on: (rows: TradeRow[]) => void): () => void
+  onLink(listener: (up: boolean) => void): () => void
+  linkUp(): boolean
+  /** 成交号小于 before 的最近一页，升序，一笔一行（count 是 1）；空数组是没有更早的了。 */
+  page(instrument: string, decimals: number, before: number): Promise<TradeRow[]>
+  pageRows: number
+}
+
+export type TradeArchive = {
+  attach(port: TradeArchivePort): void
+  /** 这个品种在录（或还没造好）就回覆盖情况，不在录回 null。 */
+  coverage(instrument: string, start: number, end: number): Promise<TradeCoverage | null>
+  timeBars(request: {
+    instrument: string
+    ms: number
+    tickSize: number
+    start: number
+    /** 不给就到最新一笔。 */
+    end?: number
+  }): Promise<(TradeCoverage & { bars: Bar[]; edge: { time: number; ids: string[] } }) | null>
+  volumeAtPrice(instrument: string, start: number, end: number, group: number): Promise<PriceVolume[] | null>
+  /** 时间在 [start, end] 里存着的成交，升序。 */
+  trades(instrument: string, start: number, end: number): Promise<Trade[]>
+  status(): Promise<TradeArchiveStatus>
+  set(input: TradeArchiveInput): Promise<TradeArchiveStatus>
+  /** 用户清空本地历史：停下写，清（wipe），再从头录起。 */
+  clear(wipe: () => Promise<void>): Promise<void>
+  close(): Promise<void>
+}
+
+type Segment = TradeRun & { rows: TradeRow[] }
+
+type Tape = {
+  instrument: string
+  decimals: number
+  stop: () => void
+  /** 收到了、还没落盘的；writing 是正在落盘的（读的时候两边都看）。 */
+  segments: Segment[]
+  writing: Segment[]
+  stored: TradeRun[]
+  /** 这次连上以后收到过成交：最新一段一直到「现在」都算有。 */
+  live: boolean
+  /** 补不回来的缺口：它上沿那一段的 firstId。 */
+  lost: Set<number>
+  /** 用户在看：先补到 start。 */
+  focus: { start: number; until: number } | null
+  waitUntil: number
+  error: string | null
+  ready: boolean
+}
+
+export type TradeArchiveOptions = {
+  store: TradesStore
+  settings: TradeSettings
+  now?: () => number
+  log?: (message: string, error?: unknown) => void
+  /** 等一会儿（测试注入）；signal 提前叫醒。 */
+  sleep?: (ms: number, signal: AbortSignal) => Promise<void>
+}
+
+const sleepFor = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    if (signal.aborted) return resolve()
+    const timer = setTimeout(resolve, ms)
+    timer.unref()
+    signal.addEventListener('abort', () => (clearTimeout(timer), resolve()), { once: true })
+  })
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+/** 内存里的几行换成列，跟盘上读出来的一个形状。 */
+function columnsOf(rows: readonly TradeRow[], decimals: number): TradeColumnsRaw {
+  return {
+    rows: rows.length,
+    id: Float64Array.from(rows, (row) => row.id),
+    time: Float64Array.from(rows, (row) => row.time),
+    price: Float64Array.from(rows, (row) => row.price),
+    size: Float64Array.from(rows, (row) => row.size),
+    buy: Uint8Array.from(rows, (row) => (row.side === 'buy' ? 1 : 0)),
+    decimals,
+  }
+}
+
+/** 一页：问的是「成交号小于 before 的最近几笔」，rows 升序、一笔一行。 */
+export type TradePage = { before: number; rows: readonly TradeRow[] }
+
+/**
+ * 取回来的几页（从新到旧，第一页的 before 就是要接上的那一段的头）整理成可以落盘的一段，号都大于 floor，顶上正好接着 before、中间不缺。
+ * - 一页答的是 [它最早一笔, before) 这一段：里面没有的号是交易所本来就没有，算在它后面那一笔名下；还新的话可能只是没落库，整段先不要（null）。
+ * - 某一页少给了、跟下一页接不上：只要接得上的那几页，剩下的下一轮再取。
+ * 同一毫秒、同一价位、同一方向连着的几笔并成一行：跟实时推送一个口径（每张吃单每个价位一条），笔数在两边才对得上，也省一半地方。
+ */
+export function sealPages(pages: readonly TradePage[], floor: number, settled: number): TradeRow[] | null {
+  const top = pages[0]?.before ?? 0
+  const byId = new Map<number, TradeRow>()
+  let bottom = top
+  for (const page of pages) {
+    if (page.rows.length === 0 || page.before < bottom) break
+    for (const row of page.rows) if (row.id > floor && row.id < top) byId.set(row.id, row)
+    bottom = Math.min(bottom, page.rows[0].id)
+    if (bottom <= floor) break
+  }
+  const sorted = [...byId.values()].sort((a, b) => a.id - b.id)
+  if (sorted.length === 0) return null
+  const out: TradeRow[] = []
+  let previous = Math.max(floor, bottom - 1)
+  for (const row of sorted) {
+    const missing = row.id - previous - 1
+    if (missing > 0 && row.time > settled) return null
+    const last = out.at(-1)
+    if (last && missing === 0 && last.time === row.time && last.price === row.price && last.side === row.side) {
+      last.id = row.id
+      last.count += 1
+      last.size += row.size
+    } else out.push({ ...row, count: missing + 1 })
+    previous = row.id
+  }
+  const newest = out.at(-1)!
+  const missing = top - 1 - newest.id
+  if (missing > 0) {
+    if (newest.time > settled) return null
+    newest.id += missing
+    newest.count += missing
+  }
+  return out
+}
+
+export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
+  const { store, settings, log } = options
+  const now = options.now ?? (() => Date.now())
+  const sleep = options.sleep ?? sleepFor
+  const tapes = new Map<string, Tape>()
+  const profiles = new Map<string, Profile>()
+  let port: TradeArchivePort | null = null
+  let closed = false
+  let problem: string | null = null
+  let used = 0
+  /** 有新活了（新品种、新的断口、有人在看）：叫醒补数据的循环。 */
+  let wake = new AbortController()
+  const poke = () => {
+    wake.abort()
+    wake = new AbortController()
+  }
+  let looping: Promise<void> | null = null
+  let filling: Promise<void> = Promise.resolve()
+  let wiping = false
+  let stopLink = () => {}
+
+  const known = (tape: Tape): TradeRun[] => mergeRuns([...tape.stored, ...tape.writing, ...tape.segments])
+  /** 最早要补到哪一刻：保留天数的头（按 UTC 日取整），容量不够删过旧的就不早于删到的那天。 */
+  const target = () => {
+    const { days, evicted } = settings.get()
+    return Math.max((Math.floor(now() / DAY) - days) * DAY, evicted === null ? 0 : (evicted + 1) * DAY)
+  }
+
+  // ---- 收 ----
+  function accept(tape: Tape, rows: readonly TradeRow[]) {
+    let opened = false
+    for (const row of rows) {
+      const firstId = row.id - row.count + 1
+      const last = tape.segments.at(-1)
+      if (last && last.lastId + 1 === firstId) {
+        last.rows.push(row)
+        last.lastId = row.id
+        last.from = Math.min(last.from, row.time)
+        last.to = Math.max(last.to, row.time)
+        continue
+      }
+      // 重推的、已经补过的：号有一点重叠就不收（只重叠一部分的，剩下的几号当缺口补）。
+      if (known(tape).some((run) => run.firstId <= row.id && run.lastId >= firstId)) continue
+      const next = tape.segments.findIndex((segment) => segment.firstId > row.id)
+      const at = next < 0 ? tape.segments.length : next
+      const left = tape.segments[at - 1]
+      if (left && left.lastId + 1 === firstId) {
+        left.rows.push(row)
+        left.lastId = row.id
+        left.from = Math.min(left.from, row.time)
+        left.to = Math.max(left.to, row.time)
+      } else {
+        tape.segments.splice(at, 0, { firstId, lastId: row.id, from: row.time, to: row.time, rows: [row] })
+        opened = true
+      }
+    }
+    if (rows.length > 0 && !tape.live) {
+      tape.live = true
+      opened = true
+    }
+    if (tape.segments.reduce((sum, segment) => sum + segment.rows.length, 0) >= FLUSH_ROWS) void flush(tape)
+    if (opened) poke()
+  }
+
+  const flushes = new Map<Tape, Promise<void>>()
+  function flush(tape: Tape): Promise<void> {
+    const running = flushes.get(tape)
+    if (running) return running
+    if (tape.segments.length === 0 || wiping) return Promise.resolve()
+    const batch = tape.segments
+    tape.segments = []
+    tape.writing = batch
+    const done = (async () => {
+      try {
+        for (const segment of batch) await save(tape, segment.rows)
+        tape.writing = []
+        if (problem) problem = null
+      } catch (error) {
+        // 写不进去（磁盘满、文件被占）：先留在内存里，下一轮再写；已经写进去的那几段重读索引时会认出来。
+        problem = messageOf(error)
+        log?.(`逐笔写不进仓库，先留在内存里：${tape.instrument}`, error)
+        tape.stored = await store.runs(tape.instrument).catch(() => tape.stored)
+        const missing = batch.filter(
+          (segment) => !tape.stored.some((run) => run.firstId <= segment.firstId && run.lastId >= segment.lastId),
+        )
+        tape.segments = [...missing, ...tape.segments]
+        tape.writing = []
+      } finally {
+        flushes.delete(tape)
+      }
+    })()
+    flushes.set(tape, done)
+    return done
+  }
+
+  async function save(tape: Tape, rows: readonly TradeRow[]) {
+    await store.append({
+      instrument: tape.instrument,
+      source: port!.source,
+      decimals: tape.decimals,
+      rows,
+    })
+    const last = rows.at(-1)!
+    let from = Infinity
+    let to = -Infinity
+    for (const row of rows) {
+      from = Math.min(from, row.time)
+      to = Math.max(to, row.time)
+    }
+    tape.stored = mergeRuns([
+      ...tape.stored,
+      { firstId: rows[0].id - rows[0].count + 1, lastId: last.id, from, to },
+    ])
+  }
+
+  // ---- 删旧 ----
+  async function tidy() {
+    if (store.readOnly) return
+    const all = await store.days()
+    used = all.reduce((sum, file) => sum + file.bytes, 0)
+    const { days, capBytes } = settings.get()
+    const today = Math.floor(now() / DAY)
+    const touched = new Set<string>()
+    let evicted: number | null = null
+    for (const file of all) {
+      const expired = file.day < today - days
+      // 今天的不删：正在录的比旧的要紧；上限的下限（trade-settings.ts）保证装得下。
+      if (!expired && (used <= capBytes || file.day >= today)) continue
+      await store.dropDay(file.instrument, file.day)
+      used -= file.bytes
+      touched.add(file.instrument)
+      if (!expired) evicted = Math.max(evicted ?? 0, file.day)
+    }
+    if (evicted !== null) {
+      log?.(`逐笔到了容量上限，删到 ${new Date(evicted * DAY).toISOString().slice(0, 10)}`)
+      await settings.set({ evicted })
+    }
+    if (touched.size > 0) profiles.clear()
+    for (const instrument of touched) {
+      const tape = tapes.get(instrument)
+      if (tape) tape.stored = await store.runs(instrument)
+    }
+  }
+
+  // ---- 往回补 ----
+  type Job = { tape: Tape; before: number; floor: number }
+
+  /** 这个品种接下来该补哪儿：最新一段往回，碰到补不回来的缺口就从它前面那段接着。没有要补的是 null。 */
+  function jobOf(tape: Tape): { job: Job; reached: number } | null {
+    const runs = known(tape)
+    const limit = target()
+    for (let i = runs.length - 1; i >= 0; i--) {
+      const run = runs[i]
+      if (run.from <= limit) return null
+      if (tape.lost.has(run.firstId)) continue
+      const previous = runs[i - 1]
+      if (!previous && used >= settings.get().capBytes * FILL_SHARE) return null
+      return { job: { tape, before: run.firstId, floor: previous?.lastId ?? 0 }, reached: run.from }
+    }
+    return null
+  }
+
+  function nextJob(): Job | null {
+    let best: { job: Job; score: number } | null = null
+    const at = now()
+    for (const tape of tapes.values()) {
+      if (!tape.ready || tape.waitUntil > at) continue
+      const found = jobOf(tape)
+      if (!found) continue
+      // 有人在看、还没补到他要的那一刻的排最前；其余谁补得最浅谁先，几个品种齐头往回走。
+      const watched = tape.focus && tape.focus.until > at && found.reached > tape.focus.start
+      const score = found.reached + (watched ? 1e15 : 0)
+      if (!best || score > best.score) best = { job: found.job, score }
+    }
+    return best?.job ?? null
+  }
+
+  async function fill({ tape, before, floor }: Job) {
+    const source = port!
+    const pages = Math.min(PAGES, Math.ceil((before - floor) / source.pageRows))
+    const found: (TradeRow[] | undefined)[] = Array.from({ length: pages })
+    let next = 0
+    // 成交号连着，所以每一页从哪儿起事先就知道，可以几路一起取。
+    const lane = async () => {
+      while (next < pages && !closed) {
+        const i = next++
+        found[i] = await source.page(tape.instrument, tape.decimals, before - i * source.pageRows)
+      }
+    }
+    await runInBackground(() => Promise.all(Array.from({ length: Math.min(LANES, pages) }, lane)))
+    if (closed || tapes.get(tape.instrument) !== tape) return
+    const got = found.map((rows, i): TradePage => ({ before: before - i * source.pageRows, rows: rows ?? [] }))
+    const first = got[0].rows
+    const settled = now() - SETTLE_MS
+    // 第一页就空、或整页都在接缝那边：这几号交易所给不出来了，记成补不回来的缺口，跳过它接着往前补。
+    if (first.length === 0 || (first.at(-1)!.id <= floor && first.at(-1)!.time < settled)) {
+      tape.lost.add(before)
+      return
+    }
+    const rows = sealPages(got, floor, settled)
+    if (rows) await save(tape, rows)
+    else tape.waitUntil = now() + RETRY_MIN
+  }
+
+  async function loop() {
+    let failures = 0
+    let tidied = 0
+    while (!closed) {
+      const signal = wake.signal
+      if (now() - tidied >= TIDY_MS) {
+        tidied = now()
+        await tidy().catch((error: unknown) => log?.('逐笔删旧的没删成', error))
+      }
+      const job = wiping ? null : nextJob()
+      if (!job) {
+        const waits = [...tapes.values()].map((tape) => tape.waitUntil - now()).filter((ms) => ms > 0)
+        await sleep(Math.min(TIDY_MS, ...waits), signal)
+        continue
+      }
+      try {
+        const run = fill(job)
+        filling = run.catch(() => {})
+        await run
+        failures = 0
+        job.tape.error = null
+      } catch (error) {
+        if (closed) return
+        failures += 1
+        job.tape.error = messageOf(error)
+        const wait = Math.min(RETRY_MAX, RETRY_MIN * 2 ** (failures - 1))
+        log?.(`补逐笔失败，${wait / 1000} 秒后再试：${job.tape.instrument}`, error)
+        // 不听叫醒：限频或断网的时候，新来的活也得等。
+        await sleep(wait, neverWakes.signal)
+      }
+    }
+  }
+  const neverWakes = new AbortController()
+
+  // ---- 开关品种 ----
+  async function open(instrument: string) {
+    if (tapes.has(instrument) || !port || store.readOnly) return
+    const tape: Tape = {
+      instrument,
+      decimals: 0,
+      stop: () => {},
+      segments: [],
+      writing: [],
+      stored: [],
+      live: false,
+      lost: new Set(),
+      focus: null,
+      waitUntil: 0,
+      error: null,
+      ready: false,
+    }
+    tapes.set(instrument, tape)
+    for (let failures = 0; !closed && tapes.get(instrument) === tape; failures++) {
+      try {
+        tape.stored = await store.runs(instrument)
+        tape.decimals = (await port.describe(instrument)).decimals
+        if (closed || tapes.get(instrument) !== tape) return
+        tape.stop = port.subscribe(instrument, tape.decimals, (rows) => accept(tape, rows))
+        tape.error = null
+        tape.ready = true
+        poke()
+        return
+      } catch (error) {
+        tape.error = messageOf(error)
+        log?.(`这个品种的逐笔录不起来，稍后再试：${instrument}`, error)
+        await sleep(Math.min(RETRY_MAX, RETRY_MIN * 2 ** failures), neverWakes.signal)
+      }
+    }
+  }
+
+  async function shut(tape: Tape) {
+    tapes.delete(tape.instrument)
+    tape.stop()
+    await flushes.get(tape)
+    await flush(tape)
+  }
+
+  const sync = async () => {
+    const wanted = new Set(settings.get().instruments)
+    for (const tape of [...tapes.values()]) if (!wanted.has(tape.instrument)) await shut(tape)
+    for (const instrument of wanted) void open(instrument)
+  }
+
+  const timer = setInterval(() => {
+    for (const tape of tapes.values()) void flush(tape)
+  }, FLUSH_MS)
+  timer.unref()
+
+  // ---- 读 ----
+  /** 按成交号的次序走一遍 [from, to] 里存着的成交（盘上的加内存里的），不重。 */
+  async function scan(tape: Tape, from: number, to: number, visit: (columns: TradeColumnsRaw, start: number) => void) {
+    // 先记下内存里的，再读盘：中间落了盘的两边都有，按号去重；反过来会漏。
+    const memory = [...tape.writing, ...tape.segments]
+      .filter((segment) => segment.to >= from && segment.from <= to)
+      .map((segment) => ({ firstId: segment.firstId, columns: columnsOf(segment.rows, tape.decimals) }))
+      .sort((a, b) => a.firstId - b.firstId)
+    let last = 0
+    const give = (columns: TradeColumnsRaw) => {
+      let start = 0
+      while (start < columns.rows && columns.id[start] <= last) start++
+      if (start === columns.rows) return
+      last = columns.id[columns.rows - 1]
+      if (columns.decimals !== tape.decimals) {
+        // 交易所改过下单步长：换到现在的刻度。
+        const scale = 10 ** (tape.decimals - columns.decimals)
+        for (let i = 0; i < columns.rows; i++) columns.size[i] *= scale
+        columns.decimals = tape.decimals
+      }
+      visit(columns, start)
+    }
+    await store.read(tape.instrument, from, to, (columns) => {
+      while (memory.length > 0 && memory[0].firstId < columns.id[0]) give(memory.shift()!.columns)
+      give(columns)
+    })
+    for (const part of memory) give(part.columns)
+  }
+
+  /** 要的这段从 end 往回连续到哪儿，为什么停在那儿。 */
+  function coverageOf(tape: Tape, start: number, end: number): TradeCoverage {
+    const runs = known(tape)
+    const limit = target()
+    const newest = runs.length - 1
+    const streaming = tape.live && port !== null && port.linkUp()
+    const gaps: TradeCoverage['gaps'] = []
+    let at = -1
+    for (let i = newest; i >= 0; i--) {
+      const until = i === newest && streaming ? Infinity : runs[i].to
+      if (runs[i].from <= end && until >= end) at = i
+      const above = runs[i + 1]
+      if (above && runs[i].to <= end && above.from >= start)
+        gaps.unshift({ from: Math.max(start, runs[i].to), to: Math.min(end, above.from), lost: tape.lost.has(above.firstId) })
+    }
+    const full = used >= settings.get().capBytes * FILL_SHARE
+    const stops = (run: TradeRun | undefined, previous: TradeRun | undefined) =>
+      run !== undefined && !previous && (full || run.from <= limit)
+    if (at < 0) {
+      const above = runs.find((run) => run.from > end)
+      const below = runs.findLast((run) => run.to < end)
+      if (above && tape.lost.has(above.firstId))
+        return { from: end + 1, rest: 'lost', lost: { from: below?.to ?? start, to: above.from }, gaps }
+      return { from: end + 1, rest: end < limit || stops(above, below) ? 'end' : 'filling', gaps }
+    }
+    const run = runs[at]
+    // 一段的第一毫秒里可能还有更早的几笔没取到，从下一毫秒起才算全。
+    const from = run.from < start ? start : run.from + 1
+    if (from <= start) return { from: start, rest: 'complete', gaps }
+    if (tape.lost.has(run.firstId))
+      return { from, rest: 'lost', lost: { from: runs[at - 1]?.to ?? start, to: run.from }, gaps }
+    return { from, rest: run.from <= limit || stops(run, runs[at - 1]) ? 'end' : 'filling', gaps }
+  }
+
+  function watch(instrument: string, start: number): Tape | null {
+    const tape = tapes.get(instrument)
+    if (!tape) return null
+    const at = now()
+    const before = tape.focus && tape.focus.until > at ? tape.focus.start : Infinity
+    tape.focus = { start: Math.min(before, start), until: at + FOCUS_MS }
+    return tape
+  }
+
+  async function dayProfile(tape: Tape, day: number): Promise<Profile> {
+    const key = `${tape.instrument}\0${day}`
+    const cached = profiles.get(key)
+    if (cached) {
+      profiles.delete(key)
+      profiles.set(key, cached)
+      return cached
+    }
+    const from = day * DAY
+    const to = from + DAY - 1
+    const profile: Profile = new Map()
+    await scan(tape, from, to, (columns, start) => addToProfile(profile, columns, start, from, to))
+    // 只留已经过完、也补全了的一天：别的还会变。
+    if (to < now() - SETTLE_MS && coverageOf(tape, from, to).rest === 'complete') {
+      profiles.set(key, profile)
+      if (profiles.size > PROFILES) profiles.delete(profiles.keys().next().value!)
+    }
+    return profile
+  }
+
+  async function status(): Promise<TradeArchiveStatus> {
+    const files = await store.days()
+    used = files.reduce((sum, file) => sum + file.bytes, 0)
+    const { instruments, days, capBytes } = settings.get()
+    const limit = target()
+    const items = instruments.map((symbol): TradeArchiveItem => {
+      const tape = tapes.get(symbol)
+      const runs = tape ? known(tape) : []
+      const coverage = tape && runs.length > 0 ? coverageOf(tape, limit, now()) : null
+      const newest = runs.at(-1)
+      const recording = tape?.ready === true && tape.live && port?.linkUp() === true
+      return {
+        symbol,
+        recording,
+        ...(tape?.error ? { error: tape.error } : {}),
+        reached: newest ? newest.from : null,
+        to: newest ? newest.to : null,
+        filling: tape !== undefined && jobOf(tape) !== null,
+        gaps: coverage?.gaps ?? [],
+        bytes: files.filter((file) => file.instrument === symbol).reduce((sum, file) => sum + file.bytes, 0),
+      }
+    })
+    return {
+      available: true,
+      readOnly: store.readOnly,
+      days,
+      capBytes,
+      usedBytes: used,
+      target: limit,
+      ...(problem ? { error: problem } : {}),
+      items,
+    }
+  }
+
+  return {
+    attach(next) {
+      if (port) throw new Error('trade archive already has a source')
+      port = next
+      stopLink = next.onLink((up) => {
+        // 断过之后要等新的一笔到了才算又接上；缺口由成交号自己露出来。
+        if (!up) for (const tape of tapes.values()) tape.live = false
+        else poke()
+      })
+      // 写入锁在别的进程手里：它在录，这个进程不录也不答（界面走原来的路：直接问交易所）。
+      if (store.readOnly) return
+      void sync()
+      looping = loop()
+    },
+    async coverage(instrument, start, end) {
+      const tape = watch(instrument, start)
+      return tape ? coverageOf(tape, start, end) : null
+    },
+    async timeBars({ instrument, ms, tickSize, start, end: until }) {
+      const tape = watch(instrument, start)
+      if (!tape) return null
+      const end = until ?? Math.max(now(), known(tape).at(-1)?.to ?? 0)
+      const coverage = coverageOf(tape, start, end)
+      // 只给整根都有的柱：起点落在一根中间的，那一根不给。
+      const day = Math.floor(coverage.from / DAY) * DAY
+      const from =
+        coverage.from <= start
+          ? start
+          : Math.min(day + Math.ceil((coverage.from - day) / ms) * ms, day + DAY)
+      if (from > end) return { ...coverage, from, bars: [], edge: { time: end, ids: [] } }
+      const tally = tallyTimeBars(ms, tickSize, from, end)
+      await scan(tape, from, end, (columns, at) => tally.push(columns, at))
+      return { ...coverage, from, bars: tally.bars(), edge: tally.edge() }
+    },
+    async volumeAtPrice(instrument, start, end, group) {
+      const tape = watch(instrument, start)
+      if (!tape) return null
+      const total: Profile = new Map()
+      for (let day = Math.floor(start / DAY); day * DAY <= end; day++) {
+        const from = day * DAY
+        const to = from + DAY - 1
+        if (from >= start && to <= end) mergeProfile(total, await dayProfile(tape, day))
+        else {
+          const lo = Math.max(start, from)
+          const hi = Math.min(end, to)
+          await scan(tape, lo, hi, (columns, at) => addToProfile(total, columns, at, lo, hi))
+        }
+      }
+      return profileRows(total, group)
+    },
+    async trades(instrument, start, end) {
+      const tape = tapes.get(instrument)
+      const out: Trade[] = []
+      if (!tape) return out
+      const unit = 10 ** tape.decimals
+      await scan(tape, start, end, (columns, at) => {
+        for (let i = at; i < columns.rows; i++) {
+          const time = columns.time[i]
+          if (time < start || time > end) continue
+          out.push({
+            id: String(columns.id[i]),
+            time,
+            price: columns.price[i] / 1e9,
+            amount: columns.size[i] / unit,
+            side: columns.buy[i] ? 'buy' : 'sell',
+          })
+        }
+      })
+      return out
+    },
+    status,
+    async set(input) {
+      const before = settings.get()
+      // 上限调大了，之前因为装不下删掉的可以再补回来。
+      const roomier = input.capBytes !== undefined && input.capBytes > before.capBytes
+      await settings.set({ ...input, ...(roomier ? { evicted: null } : {}) })
+      await sync()
+      await tidy()
+      poke()
+      return status()
+    },
+    async clear(wipe) {
+      // 清的时候别有一段正写到一半、写完又冒出来：先停下补的那一路，等在写的写完。
+      wiping = true
+      try {
+        await filling
+        for (const pending of flushes.values()) await pending
+        await wipe()
+        profiles.clear()
+        used = 0
+        await settings.set({ evicted: null })
+        for (const tape of tapes.values()) {
+          tape.stored = []
+          tape.segments = []
+          tape.lost.clear()
+        }
+      } finally {
+        wiping = false
+        poke()
+      }
+    },
+    async close() {
+      if (closed) return
+      closed = true
+      clearInterval(timer)
+      stopLink()
+      wake.abort()
+      neverWakes.abort()
+      await looping
+      for (const tape of [...tapes.values()]) await shut(tape)
+      await store.idle()
+    },
+  }
+}
+

@@ -85,13 +85,15 @@ export type ProductionOptions = {
    * 日序列存档的补报还会混进错误报告；测试用 false 关掉它，用 { now } 钉在盘中验证关掉确实管用。
    */
   cnWatch?: false | { now?: () => number }
+  /** 逐笔存档（#1786）：默认开（有数据目录时）；false 不录，给不许联网的单测用。 */
+  tradeArchive?: false
 }
 
 /** 数据源，加上交给 createService 的几个管理口：历史缓存、密钥（交易所的和按配置接的数据源的 token）、按配置接的数据源（#450）。 */
 export type ProductionSources = {
   sources: LiveSources
   historyControl: HistoryCacheControl
-  /** 把衍生品存档还没落盘的写完（关服务时 sources.close 之后等它，最近两秒的强平才不丢）。 */
+  /** 把衍生品存档、逐笔存档还没落盘的写完（关服务时 sources.close 之后等它，最近两秒的强平、最近几分钟的逐笔才不丢）。 */
   flushDerivatives: () => Promise<void>
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
@@ -136,6 +138,7 @@ export function createProductionSources({
   log,
   systemProxy,
   cnWatch: cnWatchOption,
+  tradeArchive,
 }: ProductionOptions): ProductionSources {
   const network = createNetwork({
     ...(dataDir ? { directory: join(dataDir, 'network') } : {}),
@@ -212,6 +215,7 @@ export function createProductionSources({
     vault,
     network,
     historyCache,
+    ...(tradeArchive === false ? {} : { trades: history.trades }),
     onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
@@ -328,7 +332,7 @@ export function createProductionSources({
   return {
     sources,
     historyControl,
-    flushDerivatives: () => derivatives.close(),
+    flushDerivatives: async () => void (await Promise.all([derivatives.close(), history.trades?.close()])),
     ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({
       okx: sources.connections,

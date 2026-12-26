@@ -98,6 +98,37 @@ export type VolumeAtPriceRequest = {
   signal: AbortSignal
 }
 
+/**
+ * 数据源自己存着的逐笔覆盖到哪儿（数据源边收边存、缺的往回补）：从要的那段的末尾往回，连续有记录到 from（含）；from 之前为什么没有看 rest：
+ * complete 整段都有；filling 正在补，过一会儿再要就更早；lost 是 lost 那一段补不回来了，再往前可能还有；end 不会再有更早的（保留天数或容量到头了）。
+ * 末尾那一刻就没有记录时 from 比要的末尾还晚。gaps 是这一段里的缺口，升序。
+ */
+export type TradeCoverage = {
+  from: number
+  rest: 'complete' | 'filling' | 'lost' | 'end'
+  lost?: { from: number; to: number }
+  gaps: { from: number; to: number; lost: boolean }[]
+}
+
+export type TradeCoverageRequest = { symbol: string; start: number; end: number; signal: AbortSignal }
+
+export type TradeBarsRequest = {
+  symbol: string
+  /** 时间柱的桶长，桶从每个 UTC 日 0 点起算。 */
+  ms: number
+  tickSize: number
+  start: number
+  /** 不传 = 到最新一笔。 */
+  end?: number
+  signal: AbortSignal
+}
+
+/**
+ * 从存着的逐笔建好的时间柱（带价位明细，规则同 tradeBars）：只有整根都有记录的柱，从 from 那根起。
+ * edge 是算到的最后一笔的时刻与那一毫秒的成交 id：实时成交从它之后接着算。
+ */
+export type RecordedBars = TradeCoverage & { bars: Bar[]; edge: { time: number; ids: string[] } }
+
 /** 订阅实时 K 线的请求；adjust 同 BarsRequest（不传 = none）。 */
 export type BarsSubscription = { symbol: string; interval: string; adjust?: Adjust }
 
@@ -154,6 +185,10 @@ export type Datafeed = {
    * 数据源没有就不提供，不拿 K 线去凑。
    */
   getVolumeAtPrice?(request: VolumeAtPriceRequest): Promise<PriceVolume[]>
+  /** 数据源存着的逐笔覆盖到哪儿；这个品种没有在存回 null（getTrades 照旧能用，只是要现取）。数据源不存逐笔就不提供。 */
+  getTradeCoverage?(request: TradeCoverageRequest): Promise<TradeCoverage | null>
+  /** 从存着的逐笔建好的时间柱；没有在存回 null。一天的逐笔有几百万笔，不拉到前端再建。 */
+  getTradeBars?(request: TradeBarsRequest): Promise<RecordedBars | null>
 }
 
 export type FeedStatus = {
