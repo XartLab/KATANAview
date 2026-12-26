@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
-import type { EngineInstance, EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
+import type { EngineInstance, EngineLock, EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
 import type { ParamsSchema } from '@katanaview/market/wire/engine-params'
 import { I18nProvider } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
@@ -24,6 +24,7 @@ import {
   minutesUntil,
   onTick,
   paramErrors,
+  sameLock,
   parseBudgetDraft,
   pnlTone,
   scopedTo,
@@ -108,6 +109,7 @@ const store = (
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
   setBudget: async () => ({ ok: true, effect: 'applied' }),
+  release: async () => ({ ok: true }),
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   create: async () => ({ ok: false as const, message: 'no create' }),
@@ -515,5 +517,55 @@ describe('实例的今日盈亏、成交笔数与选中一个实例', () => {
   it('均价按最小变动价的小数位显示', () => {
     expect(onTick('1435.712918660', '0.01')).toBe('1435.71')
     expect(onTick('1435.7', null)).toBe('1435.7')
+  })
+})
+
+describe('引擎锁 (engine.locks)', () => {
+  const lock: EngineLock = {
+    lock: 'drawdown',
+    id: 'trend-btc',
+    why: '回撤 12.50 超过线 10',
+    effect: '峰值重置为当前盈亏 -12.50',
+    since: null,
+    token: 't1',
+    releasable: true,
+  }
+  const withLocks = (locks?: EngineLock[]) => {
+    const snap = snapshot([instance({})])
+    return { ...snap, engine: { ...snap.engine, ...(locks ? { locks } : {}) } }
+  }
+  const button = (html: string) => html.match(/<button[^>]*>解锁…/)?.[0]
+
+  it('原因和后果照引擎原话写；能解的锁按钮可点', () => {
+    const html = render(withLocks([lock]))
+    for (const piece of ['实例回撤锁', '回撤 12.50 超过线 10', '峰值重置为当前盈亏 -12.50'])
+      expect(html).toContain(piece)
+    expect(button(html)).toBeDefined()
+    expect(button(html)).not.toMatch(DISABLED_ATTR)
+  })
+
+  it('引擎说解不了、或快照过期时按钮是灰的', () => {
+    expect(button(render(withLocks([{ ...lock, releasable: false }])))).toMatch(DISABLED_ATTR)
+    expect(button(render(withLocks([lock]), false, {}, { receivedAt: 0 }))).toMatch(DISABLED_ATTR)
+  })
+
+  it('交易锁锁着时按钮是灰的，旁边写明先解开哪把锁', () => {
+    const html = render(withLocks([lock]), true)
+    expect(button(html)).toMatch(DISABLED_ATTR)
+    expect(html).toContain('先解开顶栏的交易锁')
+    expect(render(withLocks([lock]))).not.toContain('先解开顶栏的交易锁')
+  })
+
+  it('老引擎不报锁：什么都不画', () => {
+    expect(button(render(withLocks()))).toBeUndefined()
+    expect(button(render(withLocks([])))).toBeUndefined()
+  })
+
+  it('token、原因、后果有一个变了就不是人看到的那把锁', () => {
+    expect(sameLock(lock, [{ ...lock }])).not.toBeNull()
+    for (const patch of [{ token: 't2' }, { why: '又亏了' }, { effect: '现在解不了' }, { id: 'other' }])
+      expect(sameLock(lock, [{ ...lock, ...patch }])).toBeNull()
+    expect(sameLock(lock, [])).toBeNull()
+    expect(sameLock(lock, undefined)).toBeNull()
   })
 })

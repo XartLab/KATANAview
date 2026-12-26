@@ -3,7 +3,7 @@
 // 外部引擎（Nautilus）的桥的客户端（#409，docs/architecture/trading/engines.md「桥 v2」）：
 // 引擎进程（k-atana 的 engine_node）自己在本机开 WebSocket，服务去连它；连不上就按退避一直试，引擎什么时候起来都能接上。
 // 服务不拉起引擎：引擎闭源、面板开源，两边只认线上的帧（形状与校验在 @katanaview/market/wire 的 engine.ts）。
-// 只读：桥推来的快照原样（校验、换成驼峰后）转给界面；能发的是整台 stop（可带人填的原因，#708）和实例的暂停、只停开仓、恢复、停止、改参数（#1475，ADR 0042）、改实例上限（instance.limits）和启动预估（preview）；回执带回界面，桥不在或超时就是失败、写明原因。
+// 只读：桥推来的快照原样（校验、换成驼峰后）转给界面；能发的是整台 stop（可带人填的原因，#708）、解锁（k-atana#3831）和实例的暂停、只停开仓、恢复、停止、改参数（#1475，ADR 0042）、改实例上限（instance.limits）和启动预估（preview）；回执带回界面，桥不在或超时就是失败、写明原因。
 
 import { join } from 'node:path'
 import {
@@ -309,7 +309,9 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   ): Promise<CommandResult> => {
     if (!socket.isOpen() || !socket.send(JSON.stringify(command)))
       return Promise.resolve({ ok: false, message: `not connected to the engine; the ${label} was not sent` })
-    const key = command.id === undefined ? command.type : `${command.type}|${command.id}`
+    // 解锁的回执不带 id（回撤锁也是），只能按指令名对。
+    const key =
+      command.id === undefined || command.type === 'lock.release' ? command.type : `${command.type}|${command.id}`
     return new Promise<CommandResult>((resolve) => {
       const item = {
         key,
@@ -589,6 +591,23 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           }
           return result.ok ? { ok: true } : result
         },
+      )
+    },
+    release({ lock, id, token, reason }) {
+      // 解锁放开加仓，同恢复一样：交易锁锁着时在服务里拒（#1494）。
+      if (orders?.locked())
+        return Promise.resolve({
+          ok: false as const,
+          error: 'trading_locked' as const,
+          message: 'trading is locked; unlock before releasing an engine lock',
+        })
+      // 回执认不出是哪把锁，一次只能有一条在等。
+      if (waiting.some((item) => item.key === 'lock.release'))
+        return Promise.resolve({ ok: false, message: 'another lock release is still waiting for the engine' })
+      const trimmed = stopReason(reason)
+      return send(
+        { type: 'lock.release', lock, ...(id === null ? {} : { id }), token, ...(trimmed ? { reason: trimmed } : {}) },
+        'lock release',
       )
     },
     claim(command, id, positions) {

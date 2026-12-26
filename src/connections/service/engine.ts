@@ -20,6 +20,7 @@ import {
   type EngineClaimCommand,
   type EngineClaimPosition,
   type EngineInstanceCommand,
+  type EngineLockRelease,
   type EngineSetParamsResult,
   type EngineStopResult,
   type EngineView,
@@ -63,6 +64,8 @@ export type EngineStore = {
    * reason 同 stop：去空白，空的不带。
    */
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineStopResult>
+  /** 解锁一把锁（token 是人看到的那一版）。回执的原话原样带回。 */
+  release(input: EngineLockRelease): Promise<EngineStopResult>
   /** 回答认不出来源的仓（k-atana #3848）；positions 是用户看到的那一份。 */
   claim(command: EngineClaimCommand, id: string, positions: readonly EngineClaimPosition[]): Promise<EngineStopResult>
   /** 改参数。服务先查「在暂停」与参数 schema，不过就不转发，回 `error`（not_paused / invalid_params）和说明。 */
@@ -252,6 +255,17 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       const trimmed = stopReason(reason)
       try {
         const [body] = await request(link, INSTANCE_OP[command], trimmed ? { id, reason: trimmed } : { id })
+        return asStopResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async release(input) {
+      try {
+        const [body] = await request(link, 'engine.lock.release', input)
+        // 服务的兜底拒绝是给日志看的英文，换成界面同一句话。
+        if ((body as { error?: unknown } | null)?.error === 'trading_locked')
+          return { ok: false, message: t`先解开顶栏的交易锁` }
         return asStopResult(body)
       } catch (error) {
         return failure(error)

@@ -55,6 +55,7 @@ describe('锁上时叫外部引擎停（#1479，0042 第 4 条）', () => {
       claim: async () => ({ ok: true as const }),
       setParams: async () => ({ ok: true as const }),
       setBudget: async () => ({ ok: true as const, effect: 'applied' as const }),
+      release: async () => ({ ok: true as const }),
       confirmBudget: async () => ({ ok: true as const, effect: 'applied' as const }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
       create: async () => ({ ok: false as const, message: 'no create' }),
