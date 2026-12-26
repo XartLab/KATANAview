@@ -995,15 +995,25 @@ export type EngineCatalogResult = { ok: true; catalog: EngineAttachCatalog } | {
  * 挂策略的结果：成功带新实例的编号；服务自己拦下的带 invalid（没转发给引擎）。
  * limits_unsupported：引擎太旧、不认限额，没有启动。limits_not_applied：实例挂上了，但引擎报的限额跟要的不一样；
  * unanswered：指令发出去了、没等到回执，引擎可能已经挂上，要人去核对。
+ * budget_unavailable：回撤线存不下，没有启动。budget_not_saved：实例挂上了、回撤线却没存上，message 是没存上的原因，
+ * 没停住时 pauseMessage 是停不住的原因。
  * paused 说服务替人暂停成功没有，applied 是引擎实际报的（一直没报是 null）。
  */
 export type EngineCreateResult =
-  | { ok: true; id: string; budget?: EngineBudgetResult }
+  | { ok: true; id: string; budget?: Extract<EngineBudgetResult, { ok: true }> }
   | {
       ok: false
       message: string
-      error?: 'invalid' | 'limits_unsupported' | 'unanswered'
+      error?: 'invalid' | 'limits_unsupported' | 'unanswered' | 'budget_unavailable'
       fields?: Record<string, string>
+    }
+  | {
+      ok: false
+      message: string
+      error: 'budget_not_saved'
+      id: string
+      paused: boolean
+      pauseMessage?: string
     }
   | {
       ok: false

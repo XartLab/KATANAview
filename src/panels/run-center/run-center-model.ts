@@ -903,6 +903,23 @@ export function limitsNotApplied(result: {
     : t`${id} 已经挂上，但引擎没按你填的限额执行（引擎报的：${applied}），替你暂停也没成功：${message}。请马上在实例列表里停止它。`
 }
 
+/** 回撤线存不下，没有启动。 */
+export const budgetUnavailable = (message: string): string =>
+  t`回撤线存不下，策略没有启动。先修好或移走本机的额度档案、重启界面服务，再来启动。原因：${message}`
+
+/** 挂上了但回撤线没存上：在跑还是停了、少了什么、接着做什么。 */
+export function budgetNotSaved(result: {
+  id: string
+  paused: boolean
+  message: string
+  pauseMessage?: string
+}): string {
+  const { id, message, pauseMessage } = result
+  return result.paused
+    ? t`${id} 已经挂上，现在已暂停：回撤线没设上。先修好额度档案，在实例里设好回撤线、核对两项限额，再恢复；不要就停止并删除。原因：${message}`
+    : t`${id} 已经挂上，可能还在跑：回撤线没设上，替你暂停也没成功。请马上在实例列表里停止它。暂停没成功的原因：${pauseMessage ?? '—'}。没设上的原因：${message}`
+}
+
 /** 最新一帧里还是不是人看到的那把锁：token、why、effect 有一个变了就不是了。变了回 null。 */
 export function sameLock(seen: EngineLock, latest: readonly EngineLock[] | undefined): EngineLock | null {
   const now = latest?.find((item) => item.lock === seen.lock && item.id === seen.id)

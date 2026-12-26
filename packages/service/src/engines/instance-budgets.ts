@@ -126,6 +126,10 @@ export type InstanceBudgets = {
   /** 每个有额度记录的实例的状态（界面用）；传入眼下的墙钟，到点的放宽先换上。 */
   states(): Record<string, EngineBudgetState>
   set(id: string, budget: InstanceBudget): EngineBudgetResult
+  /** 额度眼下存不存得下：试写一次现有的档案。存得下是 null，存不下是原因。 */
+  unwritable(): string | null
+  /** 刚建好的实例的额度：同编号的旧记录（在别处删掉的实例留下的）不算它的，直接换掉。 */
+  start(id: string, budget: InstanceBudget): EngineBudgetResult
   /** 确认冷却到了的放宽（0021 的第二次确认）。 */
   confirm(id: string): EngineBudgetResult
   /**
@@ -175,18 +179,36 @@ export function createInstanceBudgets({
   const missing = new Map<string, { since: number; overdue: boolean; unpriced: string[] }>()
   let saved = JSON.stringify([...instances])
 
+  /** 写进存档；写成是 null，写不成是原因。 */
+  const write = (): string | null => {
+    if (unreadable !== null) return `the budget store is unreadable, nothing was changed: ${unreadable}`
+    try {
+      storage?.save({ format: FORMAT, instances: Object.fromEntries(instances) })
+      return null
+    } catch (error) {
+      log?.('could not save engine budgets', error)
+      return `could not write the budget store, nothing was changed: ${String(error)}`
+    }
+  }
   const save = (): boolean => {
     const next = JSON.stringify([...instances])
     if (next === saved) return false
     saved = next
-    if (unreadable === null) {
-      try {
-        storage?.save({ format: FORMAT, instances: Object.fromEntries(instances) })
-      } catch (error) {
-        log?.('could not save engine budgets', error)
-      }
-    }
+    if (unreadable === null) write()
     return true
+  }
+  /** 人改的额度：写进存档才算数，写不成就退回原样。写成是 null。 */
+  const commit = (id: string, next: Stored): { ok: false; message: string } | null => {
+    const before = instances.get(id)
+    instances.set(id, next)
+    const message = write()
+    if (message === null) {
+      saved = JSON.stringify([...instances])
+      return null
+    }
+    if (before) instances.set(id, before)
+    else instances.delete(id)
+    return { ok: false, message }
   }
   /** 回撤从下一帧重新量。 */
   const remeasure = (id: string) => {
@@ -223,6 +245,13 @@ export function createInstanceBudgets({
     sent.delete(id)
     held.delete(id)
   }
+  const forget = (id: string) => {
+    instances.delete(id)
+    sent.delete(id)
+    held.delete(id)
+    remeasure(id)
+    drawdowns.delete(id)
+  }
   const entry = (id: string): Stored => instances.get(id) ?? { record: EMPTY_BUDGET, riskPaused: null }
 
   return {
@@ -249,14 +278,19 @@ export function createInstanceBudgets({
       }
       return out
     },
+    unwritable: write,
+    start(id, budget) {
+      forget(id)
+      return (
+        commit(id, { record: { budget, pending: null }, riskPaused: null }) ?? { ok: true as const, effect: 'applied' }
+      )
+    },
     set(id, budget) {
-      if (unreadable !== null)
-        return { ok: false, message: `the budget store is unreadable, nothing was changed: ${unreadable}` }
       const stored = entry(id)
       const result = applyBudgetChange(stored.record, budget, now(), relax)
       if (!result.ok) return result
-      instances.set(id, { ...stored, record: result.record })
-      save()
+      const failed = commit(id, { ...stored, record: result.record })
+      if (failed) return failed
       return {
         ok: true,
         effect: result.effect,
@@ -264,14 +298,10 @@ export function createInstanceBudgets({
       }
     },
     confirm(id) {
-      if (unreadable !== null)
-        return { ok: false, message: `the budget store is unreadable, nothing was changed: ${unreadable}` }
       const stored = entry(id)
       const result = confirmBudgetChange(stored.record, now(), relax)
       if (!result.ok) return result
-      instances.set(id, { ...stored, record: result.record })
-      save()
-      return { ok: true, effect: 'applied' }
+      return commit(id, { ...stored, record: result.record }) ?? { ok: true, effect: 'applied' }
     },
     observe(snapshot) {
       const at = now()
@@ -333,11 +363,7 @@ export function createInstanceBudgets({
       save()
     },
     forget(id) {
-      instances.delete(id)
-      sent.delete(id)
-      held.delete(id)
-      remeasure(id)
-      drawdowns.delete(id)
+      forget(id)
       save()
     },
   }

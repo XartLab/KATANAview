@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**A strategy no longer starts with the wrong limits or without its drawdown line.** Starting the same name again is refused while the first start is still running, a drawdown line that cannot be saved stops the start (or pauses the instance and says what to do next), and changing a cap waits for a new estimate before Start is available.'
+time: 2026-12-26T18:00:00.0000000+08:00

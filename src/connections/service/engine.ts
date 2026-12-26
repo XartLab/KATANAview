@@ -151,14 +151,13 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
     fields?: unknown
     budget?: unknown
     paused?: unknown
+    pauseMessage?: unknown
     applied?: unknown
   } | null
-  if (value && value.ok === true && typeof value.id === 'string')
-    return {
-      ok: true,
-      id: value.id,
-      ...(value.budget ? { budget: asBudgetResult(value.budget) } : {}),
-    }
+  if (value && value.ok === true && typeof value.id === 'string') {
+    const budget = value.budget ? asBudgetResult(value.budget) : null
+    return { ok: true, id: value.id, ...(budget?.ok ? { budget } : {}) }
+  }
   const message = value && typeof value.message === 'string' ? value.message : t`引擎没有说原因`
   const fields =
     value && typeof value.fields === 'object' && value.fields !== null
@@ -170,6 +169,16 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
       : undefined
   if (value?.error === 'invalid') return { ok: false, error: 'invalid', message, fields }
   if (value?.error === 'unanswered') return { ok: false, error: 'unanswered', message }
+  if (value?.error === 'budget_unavailable') return { ok: false, error: 'budget_unavailable', message }
+  if (value?.error === 'budget_not_saved' && typeof value.id === 'string')
+    return {
+      ok: false,
+      error: 'budget_not_saved',
+      message,
+      id: value.id,
+      paused: value.paused === true,
+      ...(typeof value.pauseMessage === 'string' ? { pauseMessage: value.pauseMessage } : {}),
+    }
   if (value?.error === 'limits_unsupported') return { ok: false, error: 'limits_unsupported', message }
   if (value?.error === 'limits_not_applied' && typeof value.id === 'string') {
     const raw = value.applied as Record<string, unknown> | null | undefined

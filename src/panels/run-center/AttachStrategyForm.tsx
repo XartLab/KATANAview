@@ -28,6 +28,8 @@ import {
   type CapValues,
   budgetDraftOf,
   budgetFieldName,
+  budgetNotSaved,
+  budgetUnavailable,
   changedParams,
   engineInstrumentFor,
   initialDraft,
@@ -97,7 +99,7 @@ export function AttachStrategyForm({
   const [caps, setCaps] = useState<CapDraft>(capDraftOf(undefined))
   // 人改过的项不再被引擎的建议值盖掉
   const [typedCaps, setTypedCaps] = useState<readonly EngineCapField[]>([])
-  const [preview, setPreview] = useState<{ context: string; result: EnginePreviewResult } | null>(null)
+  const [preview, setPreview] = useState<{ context: string; request: string; result: EnginePreviewResult } | null>(null)
   // 建议值只在换了策略、品种或参数时填一次
   /** 人点了几次「重新预估」。 */
   const [attempt, setAttempt] = useState(0)
@@ -155,14 +157,16 @@ export function AttachStrategyForm({
       ? null
       : JSON.stringify({ ...(JSON.parse(context) as object), ...(parsedCaps.ok ? parsedCaps.values : {}) })
   const shownPreview = preview && preview.context === context ? preview.result : null
+  // 改了上限、新的一份还没回来：旧的数留着看（弹窗不跳），标题写明在重新预估，但不算数
+  const currentPreview = preview?.request === request ? shownPreview : null
   // 引擎给出预估才让点启动；没回来、超时、断线、引擎太旧都不行。参数还填错着（context 为空）时留着能点，点了把错写到字段下
-  const estimated = previewAllowsStart(shownPreview)
+  const estimated = previewAllowsStart(currentPreview)
   const ready = complete && (context === null || estimated) && (differences.length === 0 || accepted)
 
-  const askPreview = useEffectEvent(async (asked: string, input: EnginePreviewInput, live: () => boolean) => {
-    const result = await store.preview(input)
+  const askPreview = useEffectEvent(async (asked: string, sent: string, live: () => boolean) => {
+    const result = await store.preview(JSON.parse(sent) as EnginePreviewInput)
     if (!live()) return
-    setPreview({ context: asked, result })
+    setPreview({ context: asked, request: sent, result })
     if (filledFor === asked) return
     setFilledFor(asked)
     const suggested = result.ok ? result.preview.suggested : null
@@ -173,7 +177,7 @@ export function AttachStrategyForm({
     if (!open || blocked || unverified || context === null || request === null) return
     let live = true
     const timer = setTimeout(() => {
-      void askPreview(context, JSON.parse(request) as EnginePreviewInput, () => live)
+      void askPreview(context, request, () => live)
     }, PREVIEW_DELAY_MS)
     return () => {
       live = false
@@ -298,6 +302,8 @@ export function AttachStrategyForm({
     }
     if (result.error === 'unanswered') return setNotice(createUnanswered())
     if (result.error === 'limits_unsupported') return setNotice(engineTooOld())
+    if (result.error === 'budget_unavailable') return setNotice(budgetUnavailable(result.message))
+    if (result.error === 'budget_not_saved') return setNotice(budgetNotSaved(result))
     if (result.error === 'limits_not_applied') return setNotice(limitsNotApplied(result))
     if (result.error === 'invalid' && result.fields) {
       setErrors(
@@ -503,7 +509,11 @@ export function AttachStrategyForm({
               </fieldset>
             )}
             <fieldset className="kc-run-fields">
-              <legend>{t`启动预估与限额（两项必填）`}</legend>
+              <legend>
+                {shownPreview && !currentPreview
+                  ? t`启动预估与限额（两项必填） · 限额改了，正在重新预估…`
+                  : t`启动预估与限额（两项必填）`}
+              </legend>
               <PreviewEstimate
                 result={shownPreview}
                 pending={context !== null && shownPreview === null}

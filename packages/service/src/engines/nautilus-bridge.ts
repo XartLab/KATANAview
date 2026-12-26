@@ -25,6 +25,7 @@ import {
   type EngineCatalogResult,
   type EngineLimitsResult,
   type EnginePreviewResult,
+  type EngineCreateInput,
   type EngineCreateResult,
   type EngineFill,
   type EngineFillsPage,
@@ -163,6 +164,8 @@ const TRADE_LOCK_REASON = '交易锁'
 const DRAWDOWN_REASON = '回撤到线'
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（挂上后限额对不上，服务替人暂停），不是界面文案
 const LIMITS_REASON = '限额没生效'
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（挂上后回撤线没存上，服务替人暂停），不是界面文案
+const BUDGET_REASON = '回撤线没存上'
 /** k-atana preview.py 说这个策略没有预估的原话；引擎有限额，只是算不出下单量。 */
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 对引擎的原话
 const NO_ESTIMATE = '暂不支持预估'
@@ -350,6 +353,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   }
   /** 超时没等到回执的启动指令（回执只按名字对）：回执还可能晚到，同名的先不许再发。断线后旧回执不会再来，清空。 */
   const lateCreates = new Set<string>()
+  /** 还没有结果的启动（等回执、核对限额）：同名的再来一次会共用回执、改到同一个实例，先不许发。 */
+  const openCreates = new Set<string>()
   const settle = (result: CommandResult, key?: string) => {
     if (key === undefined) lateCreates.clear()
     else lateCreates.delete(key)
@@ -390,22 +395,30 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     })
   }
 
-  /** 等快照报出实例的限额：对上了是 true；到点还对不上，返回引擎报的（没报是 null）。 */
-  const limitsSeen = (id: string, asked: Caps): Promise<true | Record<EngineCapField, string | null> | null> => {
-    const own = () => view.snapshot?.instances.find((item) => item.id === id)?.ownLimits
-    if (capsApplied(own(), asked)) return Promise.resolve(true)
+  const instanceNow = (id: string) => view.snapshot?.instances.find((item) => item.id === id)
+  /** 等快照变成要的样子；到点还不是就 false。 */
+  const seen = (wanted: () => boolean): Promise<boolean> => {
+    if (wanted()) return Promise.resolve(true)
     return new Promise((resolve) => {
-      const done = (result: true | Record<EngineCapField, string | null> | null) => {
+      const done = (result: boolean) => {
         clearTimeout(timer)
         listeners.delete(check)
         resolve(result)
       }
       const check = () => {
-        if (capsApplied(own(), asked)) done(true)
+        if (wanted()) done(true)
       }
-      const timer = setTimeout(() => done(own() ?? null), stopTimeoutMs)
+      const timer = setTimeout(() => done(false), stopTimeoutMs)
       listeners.add(check)
     })
+  }
+
+  /** 暂停刚建好的实例。引擎可能还没把它跑起来、头一次停不了：等它出现在快照里再停一次。 */
+  const pauseNew = async (id: string, reason: string): Promise<CommandResult> => {
+    const first = await send({ type: 'instance.pause', id, reason }, 'pause')
+    if (first.ok || !(await seen(() => instanceNow(id) !== undefined))) return first
+    if (instanceNow(id)?.state === 'paused') return { ok: true }
+    return send({ type: 'instance.pause', id, reason }, 'pause')
   }
 
   const limitsCommand = async (
@@ -488,6 +501,61 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       ].slice(0, 50)
       publish(view)
     }
+  }
+
+  /** 发启动指令，等引擎说好了再记回撤线、核对限额；哪一样没成都替人暂停。 */
+  const attach = async (input: EngineCreateInput, capped: boolean): Promise<EngineCreateResult> => {
+    const result = await send(
+      {
+        type: 'instance.create',
+        id: input.name,
+        catalog_id: input.catalogId,
+        ...(input.instrument ? { instrument: input.instrument } : {}),
+        ...(input.account ? { account: input.account } : {}),
+        params: input.params,
+        ...wireCaps(input),
+      },
+      'create',
+      attachTimeoutMs,
+    )
+    if (!result.ok) {
+      // 引擎可能已经挂上了：如实说没等到，请人去核对，不在后台猜哪个实例是它
+      return { ok: false, message: result.message, ...(result.unanswered ? { error: 'unanswered' as const } : {}) }
+    }
+    const id = result.instance ?? input.name
+    // 新实例还没出现在帧里（下一帧才带），额度直接记下，立刻生效。
+    const budget = input.budget ? budgets.start(id, input.budget) : undefined
+    if (budget) publish(view)
+    if (budget && !budget.ok) {
+      const paused = await pauseNew(id, BUDGET_REASON)
+      return {
+        ok: false,
+        error: 'budget_not_saved',
+        id,
+        message: budget.message,
+        paused: paused.ok,
+        ...(paused.ok ? {} : { pauseMessage: paused.message }),
+      }
+    }
+    if (capped) {
+      // 回执说好不算数，看快照里引擎真记下的限额；对不上就替人暂停。
+      const own = () => instanceNow(id)?.ownLimits
+      if (!(await seen(() => capsApplied(own(), input)))) {
+        const applied = own() ?? null
+        const paused = await pauseNew(id, LIMITS_REASON)
+        return {
+          ok: false,
+          error: 'limits_not_applied',
+          id,
+          applied,
+          paused: paused.ok,
+          message: paused.ok
+            ? 'the engine did not apply the requested limits; the instance was paused'
+            : paused.message,
+        }
+      }
+    }
+    return budget ? { ok: true, id, budget } : { ok: true, id }
   }
 
   const socket: ReconnectingSocket = createReconnectingSocket(
@@ -781,51 +849,22 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           error: 'limits_unsupported',
           message: 'this engine does not support instance limits; upgrade it first',
         }
-      if (lateCreates.has(`instance.create|${input.name}`))
+      const key = `instance.create|${input.name}`
+      if (openCreates.has(key) || lateCreates.has(key))
         return {
           ok: false,
           error: 'unanswered',
           message: 'an earlier request to create this instance is still unanswered; check the run center first',
         }
-      const result = await send(
-        {
-          type: 'instance.create',
-          id: input.name,
-          catalog_id: input.catalogId,
-          ...(input.instrument ? { instrument: input.instrument } : {}),
-          ...(input.account ? { account: input.account } : {}),
-          params: input.params,
-          ...wireCaps(input),
-        },
-        'create',
-        attachTimeoutMs,
-      )
-      if (!result.ok) {
-        // 引擎可能已经挂上了：如实说没等到，请人去核对，不在后台猜哪个实例是它
-        return { ok: false, message: result.message, ...(result.unanswered ? { error: 'unanswered' as const } : {}) }
+      // 回撤线只有服务在看，存不下就等于没有：先试写，不行就不启动。
+      const unwritable = input.budget ? budgets.unwritable() : null
+      if (unwritable !== null) return { ok: false, error: 'budget_unavailable', message: unwritable }
+      openCreates.add(key)
+      try {
+        return await attach(input, capped)
+      } finally {
+        openCreates.delete(key)
       }
-      const id = result.instance ?? input.name
-      // 新实例还没出现在帧里（下一帧才带），额度直接记下：新增不是放宽，立刻生效。
-      const budget = input.budget ? budgets.set(id, input.budget) : undefined
-      if (budget) publish(view)
-      if (capped) {
-        // 回执说好不算数，看快照里引擎真记下的限额；对不上就替人暂停。
-        const applied = await limitsSeen(id, input)
-        if (applied !== true) {
-          const paused = await send({ type: 'instance.pause', id, reason: LIMITS_REASON }, 'pause')
-          return {
-            ok: false,
-            error: 'limits_not_applied',
-            id,
-            applied,
-            paused: paused.ok,
-            message: paused.ok
-              ? 'the engine did not apply the requested limits; the instance was paused'
-              : paused.message,
-          }
-        }
-      }
-      return budget ? { ok: true, id, budget } : { ok: true, id }
     },
     preview(input) {
       const id = `preview-${++previewCount}`

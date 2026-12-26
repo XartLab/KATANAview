@@ -263,6 +263,15 @@ msgstr "{id} was attached, but the engine is not enforcing the limits you entere
 msgid "{id} 已经挂上，但引擎没按你填的限额执行（引擎报的：{applied}）。已替你暂停它，没有核对清楚前别恢复；不要就停止并删除，再升级引擎。"
 msgstr "{id} was attached, but the engine is not enforcing the limits you entered (it reports: {applied}). It has been paused for you; do not resume it until this is sorted out. If you do not want it, stop and remove it, then upgrade the engine."
 
+#. placeholder {0}: pauseMessage ?? '—'
+#: src/panels/run-center/run-center-model.ts
+msgid "{id} 已经挂上，可能还在跑：回撤线没设上，替你暂停也没成功。请马上在实例列表里停止它。暂停没成功的原因：{0}。没设上的原因：{message}"
+msgstr "{id} was attached and may still be running: its drawdown line was not set, and pausing it for you failed. Stop it in the instance list right away. Why the pause failed: {0}. Why the line was not set: {message}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{id} 已经挂上，现在已暂停：回撤线没设上。先修好额度档案，在实例里设好回撤线、核对两项限额，再恢复；不要就停止并删除。原因：{message}"
+msgstr "{id} was attached and is now paused: its drawdown line was not set. Fix the budget file, set the drawdown line on the instance, check both limits, then resume it. If you do not want it, stop and remove it. Reason: {message}"
+
 #: src/panels/run-center/attention-model.ts
 msgid "{id} 有 {count} 笔下单被网关拒，最近拦在{check}：{reason}"
 msgstr "{id}: {count} orders rejected by the gateway, latest at {check}: {reason}"
@@ -1256,6 +1265,10 @@ msgstr "Start strategy"
 msgid "启动预估与限额（两项必填）"
 msgstr "Start estimate and limits (both required)"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "启动预估与限额（两项必填） · 限额改了，正在重新预估…"
+msgstr "Start estimate and limits (both required) · limits changed, estimating again…"
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/MonitorView.tsx
 msgid "告警规则"
@@ -1327,6 +1340,10 @@ msgstr "Drawdown line"
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线 {drawdownStop}"
 msgstr "Drawdown line {drawdownStop}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "回撤线存不下，策略没有启动。先修好或移走本机的额度档案、重启界面服务，再来启动。原因：{message}"
+msgstr "The drawdown line cannot be saved, so the strategy was not started. Fix or move the budget file on this machine, restart the interface service, then start again. Reason: {message}"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线需要界面服务开着才生效，不保证一定停得住。"

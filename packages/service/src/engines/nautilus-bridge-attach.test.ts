@@ -183,6 +183,27 @@ describe('挂上以后核对限额', () => {
     expect(await bridge.create({ ...CAPPED, name: 'other' })).toMatchObject({ ok: true })
   })
 
+  it('同名的上一次还没结果：第二次直接拒绝、不发给引擎，也动不了第一次的回撤线', async () => {
+    const { bridge, latest } = await start()
+    await bridge.catalog()
+    fake.ack = { mode: 'silent' }
+    const refused = { ok: false, error: 'unanswered' }
+    const second = () => bridge.create({ ...CAPPED, maxNotional: '900', budget: { drawdownStop: '50' } })
+    const first = bridge.create({ ...CAPPED, budget: BUDGET })
+    await until(() => types().includes('instance.create'))
+    expect(await second()).toMatchObject(refused)
+    // 引擎说好了、快照还没报出限额：第一次仍没有结果
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.create', id: 'sol', ok: true, instance: 'Trend-sol' })
+    await until(() => latest().budgets['Trend-sol'] !== undefined)
+    expect(await second()).toMatchObject(refused)
+    const own_limits = { max_notional: '500', max_position_notional: '2000' }
+    fake.push(bridgeFrame({ instances: [{ ...defaultInstances()[0]!, id: 'Trend-sol', own_limits }] }))
+    expect(await first).toMatchObject({ ok: true, id: 'Trend-sol' })
+    expect(latest().budgets['Trend-sol']?.budget).toEqual(BUDGET)
+    expect(types().filter((type) => type === 'instance.create')).toHaveLength(1)
+    expect(types()).not.toContain('instance.pause')
+  })
+
   it('旧引擎的实例都不带限额：不发 instance.create', async () => {
     const { bridge, latest } = await start()
     fake.limits = 'old'
