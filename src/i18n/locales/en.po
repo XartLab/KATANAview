@@ -5715,6 +5715,10 @@ msgstr "Full-day two-market turnover estimated from the intraday pace of recent 
 msgid "两市累计成交额：今天对昨天"
 msgstr "Cumulative turnover of both markets: today vs yesterday"
 
+#: src/analysis/next-seal-tool.ts
+msgid "两条色带是次日收盘的涨跌分布，从左到右：跌 5% 以上、跌或平、涨、涨 5% 以上。"
+msgstr "The two bands show the next close, left to right: down 5% or more, down or flat, up, up 5% or more."
+
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "严重异动"
 msgstr "Severe moves"
@@ -7718,8 +7722,8 @@ msgstr "limit-up again"
 #. placeholder {0}: PAST.from
 #. placeholder {1}: PAST.to
 #: src/analysis/next-seal-tool.ts
-msgid "再涨停 = 次日收盘仍封住涨停。统计范围是同花顺 {0} 到 {1} 的涨停池。盈亏按涨停价买入计算，已做除权调整，未扣手续费；买入后当天炸板的不计入，所以实际打板的结果多半比这里差。两条色带是次日收盘的涨跌分布，从左到右：跌 5% 以上、跌或平、涨、涨 5% 以上。"
-msgstr "Sealing again means closing at the limit the next day. Counted from the 10jqka limit-up pools, {0} to {1}. Gains assume buying at the limit price, adjusted for dividends, before fees; stocks bought intraday that broke later are not included, so real results are likely worse. The two bands show the next close, left to right: down 5% or more, down or flat, up, up 5% or more."
+msgid "再涨停 = 次日收盘仍封住涨停。统计范围是同花顺 {0} 到 {1} 的涨停池。盈亏按涨停价买入计算，已做除权调整，未扣手续费；买入后当天炸板的不计入，所以实际打板的结果多半比这里差。"
+msgstr "Sealing again means closing at the limit the next day. Counted from the 10jqka limit-up pools, {0} to {1}. Gains assume buying at the limit price, adjusted for dividends, before fees; stocks bought intraday that broke later are not included, so real results are likely worse."
 
 #: src/shell/gate-model.ts
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
@@ -15150,6 +15154,10 @@ msgstr "Data source configs"
 msgid "数据源里没有这个品种：{ref}"
 msgstr "No such instrument in the data source: {ref}"
 
+#: src/analysis/auction-hold-tool.ts
+msgid "数据由本机服务在 9:15 到 9:25 之间每分钟存一份，当时没有运行就没有这一天的数据。"
+msgstr "The local service saves one snapshot a minute from 9:15 to 9:25; days it was not running are missing."
+
 #: src/analysis/tables.ts
 msgid "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
 msgstr "Data exceeds {MAX_TABLE_ROWS} rows; narrow the scope in the function arguments first"
@@ -20001,8 +20009,8 @@ msgid "留在涨停价"
 msgstr "At limit:"
 
 #: src/analysis/auction-hold-tool.ts
-msgid "留在涨停价 = 那一分钟的匹配价等于涨停价。未撮合买单 = 涨停价上买单比卖单多出的部分。9:20 之前可以撤单；之后不能撤，再掉下来就是卖单压低了价格。数据由本机服务在 9:15 到 9:25 之间每分钟存一份，当时没有运行就没有这一天的数据。"
-msgstr "At limit = that minute's match price is the limit price. Unmatched buys = buy orders at the limit beyond what sellers offer. Orders can be cancelled before 9:20 but not after; later drops come from selling. The local service saves one snapshot a minute from 9:15 to 9:25; days it was not running are missing."
+msgid "留在涨停价 = 那一分钟的匹配价等于涨停价。未撮合买单 = 涨停价上买单比卖单多出的部分。9:20 之前可以撤单；之后不能撤，再掉下来就是卖单压低了价格。"
+msgstr "At limit = that minute's match price is the limit price. Unmatched buys = buy orders at the limit beyond what sellers offer. Orders can be cancelled before 9:20 but not after; later drops come from selling."
 
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "留空沿用已存的"

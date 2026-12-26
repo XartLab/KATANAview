@@ -14,7 +14,7 @@ export const cnNextSeal = (): AnalysisDefinition => ({
   title: t`明日连板概率`,
   dataModel: { params: { ...PICK, back: null } },
   components: [
-    { id: 'root', component: 'Column', children: ['seals', 'note'] },
+    { id: 'root', component: 'Column', children: ['seals', 'note', 'bands'] },
     {
       id: 'seals',
       component: 'NextSeal',
@@ -29,7 +29,13 @@ export const cnNextSeal = (): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`再涨停 = 次日收盘仍封住涨停。统计范围是同花顺 ${PAST.from} 到 ${PAST.to} 的涨停池。盈亏按涨停价买入计算，已做除权调整，未扣手续费；买入后当天炸板的不计入，所以实际打板的结果多半比这里差。两条色带是次日收盘的涨跌分布，从左到右：跌 5% 以上、跌或平、涨、涨 5% 以上。`,
+      text: t`再涨停 = 次日收盘仍封住涨停。统计范围是同花顺 ${PAST.from} 到 ${PAST.to} 的涨停池。盈亏按涨停价买入计算，已做除权调整，未扣手续费；买入后当天炸板的不计入，所以实际打板的结果多半比这里差。`,
+    },
+    {
+      id: 'bands',
+      component: 'Text',
+      variant: 'note',
+      text: t`两条色带是次日收盘的涨跌分布，从左到右：跌 5% 以上、跌或平、涨、涨 5% 以上。`,
     },
   ],
 })
