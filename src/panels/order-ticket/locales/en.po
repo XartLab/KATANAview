@@ -1014,6 +1014,7 @@ msgid "空着是品种的默认数量。写的是下面「数量单位」里选�
 msgstr "Empty uses the instrument's default size. It is a number in the unit chosen under \"Size unit\" and must be a decimal"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "等待最新价"
 msgstr "Waiting for a quote"
@@ -1030,6 +1031,11 @@ msgstr "Compact"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "股"
 msgstr "Shares"
+
+#. placeholder {0}: formatDateTimeOrDash(lostAt)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "行情从 {0} 起断开，现在没有最新价。恢复后才能下单。"
+msgstr "Market data has been disconnected since {0}, so there is no current price. You can place orders once it is back."
 
 #. placeholder {0}: filled(stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx

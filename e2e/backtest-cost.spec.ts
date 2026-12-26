@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Page } from '@playwright/test'
+import { expect, openApp, test } from './journeys/okx'
+
+// 成本拨杆（#1105）：假 OKX 的 BTC 永续 1 分钟上回测动量，在「权益与回撤」里换成本。
+// 1. 拖滑块：净盈亏、竖线、分步、两条权益线一起变，不发请求；松手才重跑一次，写明「估算 / 已重算」；
+// 2. 键盘能调滑块和竖线；点一根柱只看那几笔，点一笔写离回本多远、图表跳过去；
+// 3. 资金费能开关；成本带得进参数优化。
+
+const shot = (page: Page, name: string) =>
+  process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }) : Promise.resolve()
+
+test('backtest-cost', async ({ page, rig: _rig }) => {
+  test.setTimeout(150_000)
+  await page.setViewportSize({ width: 1440, height: 1300 })
+  await openApp(page)
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
+  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '量化研究' }).click()
+  const report = page.getByRole('region', { name: /^图表脚本回测/ })
+  await report.getByRole('button', { name: '连接 OKX 行情' }).click()
+  await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
+
+  const lever = report.getByRole('region', { name: '成本拨杆' })
+  const net = lever.locator('[data-cost="net"]')
+  const basis = lever.locator('[data-cost="basis"]')
+  await expect(basis).toHaveText('已重算', { timeout: 60_000 })
+  await expect(lever.locator('[data-cost="current"]')).toHaveText('现在 5.0bp')
+  await expect(lever.locator('[data-cost="answer"]')).toContainText(/回不了本|才开始亏|才不亏/)
+  // 策略没填手续费：先按交易所公开的吃单费率算，不拿零成本的结果给人看。
+  await expect(lever.locator('[data-cost="assumed"]')).toContainText('0.05%')
+  await shot(page, 'e2e-start')
+
+  // 加密回测不谈 A 股：没有沪深 300，也没有「成交约束」「分标的」「对照绩效」页。
+  await expect(report.getByText('沪深 300')).toHaveCount(0)
+  for (const name of ['成交约束', '分标的', '对照绩效'])
+    await expect(report.getByRole('button', { name, exact: true })).toHaveCount(0)
+
+  let reruns = 0
+  page.on('request', (request) => {
+    if (request.url().endsWith('/research/backtest')) reruns++
+  })
+  const fee = lever.getByRole('slider', { name: '每边手续费（bp）' })
+  const line = report.getByRole('slider', { name: '每边成本（bp），拖动改手续费' })
+  const equity = report.locator('.k-eq > svg path').first()
+  const step = (id: string) => report.locator(`[data-step="${id}"] .kc-cost-amount`)
+
+  // 拖滑块：按住不放时都是估算，没有请求。
+  const before = { net: await net.textContent(), path: await equity.getAttribute('d') }
+  const handle = (await fee.boundingBox())!
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(handle.x + 90, handle.y + handle.height / 2, { steps: 6 })
+  await expect(basis).toHaveText('估算')
+  await expect(net).not.toHaveText(before.net!)
+  await expect(step('commission')).toHaveText(/^-\d/)
+  await expect(equity).not.toHaveAttribute('d', before.path!)
+  await expect(report.locator('path[data-reference="gross"]')).toHaveCount(1)
+  expect(reruns).toBe(0)
+  // 拖动中答案一帧就变：从改滑块到净盈亏写上新数，不到 100 毫秒。
+  const slowest = await fee.evaluate(async (thumb) => {
+    const text = document.querySelector('[data-cost="net"]')!
+    const waits: number[] = []
+    for (let i = 0; i < 10; i++) {
+      const start = performance.now()
+      const changed = new Promise<void>((done) => {
+        const observer = new MutationObserver(() => {
+          observer.disconnect()
+          done()
+        })
+        observer.observe(text, { subtree: true, characterData: true, childList: true })
+      })
+      const box = thumb.getBoundingClientRect()
+      thumb.dispatchEvent(
+        new PointerEvent('pointermove', { bubbles: true, pointerId: 1, clientX: box.x + 20, clientY: box.y + 5 }),
+      )
+      await Promise.race([changed, new Promise((done) => setTimeout(done, 500))])
+      waits.push(performance.now() - start)
+    }
+    return Math.max(...waits)
+  })
+  expect(slowest).toBeLessThan(100)
+  await shot(page, 'e2e-dragging')
+  await page.mouse.up()
+  await expect(basis).toHaveText('已重算', { timeout: 30_000 })
+  expect(reruns).toBe(1)
+
+  // 键盘：滑块一格 0.1bp，竖线也是。
+  await fee.press('Home')
+  await fee.press('PageUp')
+  await expect(fee).toHaveAttribute('aria-valuenow', '1')
+  await line.press('ArrowRight')
+  await expect(fee).toHaveAttribute('aria-valuenow', '1.1')
+  await expect(line).toHaveAttribute('aria-valuetext', '1.1bp')
+  await expect(basis).toHaveText('已重算', { timeout: 30_000 })
+
+  // 拖竖线等于拖手续费。
+  const at = (await line.boundingBox())!
+  await page.mouse.move(at.x + at.width / 2, at.y + 40)
+  await page.mouse.down()
+  await page.mouse.move(at.x + at.width / 2 + 70, at.y + 40, { steps: 5 })
+  await page.mouse.up()
+  await expect(fee).not.toHaveAttribute('aria-valuenow', '1.1')
+  await expect(basis).toHaveText('已重算', { timeout: 30_000 })
+
+  // 滑点。
+  await lever.getByRole('slider', { name: '每边滑点（跳）' }).press('PageUp')
+  await expect(step('slippage')).toHaveText(/^-\d/)
+
+  // 资金费：关了这一步就没了，净盈亏跟着变。
+  await expect(step('funding')).toHaveText(/^[+-]\d/)
+  const paid = await net.textContent()
+  await lever.getByRole('switch', { name: '计入资金费' }).click()
+  await expect(step('funding')).toHaveCount(0)
+  await expect(net).not.toHaveText(paid!)
+  await lever.getByRole('switch', { name: '计入资金费' }).click()
+
+  // 点一根柱：只剩那几笔；点一笔：写离回本多远。
+  const bin = report.getByRole('button', { name: /到 \S+ bp，[1-9]\d* 笔$/ }).first()
+  const count = Number(/，(\d+) 笔$/.exec((await bin.getAttribute('aria-label'))!)![1])
+  await bin.click()
+  const list = report.getByRole('grid', { name: '交易列表' })
+  await expect(list).toHaveAttribute('aria-rowcount', String(count + 1))
+  await list.getByRole('row').nth(1).click()
+  await expect(report.locator('[data-cost="distance"]')).toHaveText(
+    /^第 \d+ 笔：每边毛利 .+bp，(离回本差|付完成本还多) [\d.]+bp$/,
+  )
+  await shot(page, 'e2e-bin')
+
+  // 别的页同一个成本：交易列表里那笔的净盈亏跟这里一样。
+  const row = list.getByRole('row').nth(1)
+  const paidOff = (await row.locator('[data-col="pnl"]').textContent())!
+  const entry = (await row.locator('[data-col="entry"]').textContent())!
+  await report.getByRole('button', { name: '交易列表', exact: true }).click()
+  await expect(list.getByRole('row').filter({ hasText: entry }).locator('[data-col="pnl"]')).toHaveText(paidOff)
+  await report.getByRole('button', { name: '权益与回撤' }).click()
+
+  // 带去参数优化：那边的手续费就是这里的。
+  const percent = Number(await fee.getAttribute('aria-valuenow')) / 100
+  await lever.getByRole('button', { name: '带去优化' }).click()
+  await expect(report.getByRole('spinbutton', { name: '手续费，每笔成交额的百分比' })).toHaveValue(String(percent))
+  await shot(page, 'e2e-optimize')
+})

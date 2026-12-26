@@ -72,6 +72,8 @@ export type StrategyRun = {
   /** 内置示例策略在指标库里的中文显示名（跟界面语言走，读时再翻）；用户改过的脚本没有，用 title。 */
   titleMessage?: MessageDescriptor
   initialCapital: number
+  /** 脚本声明里没填手续费（请求里按 0 发）；明写 0 的不算。 */
+  commissionUnset?: boolean
   signals: readonly string[]
   /** 跑的那段 K 线每根的开盘时刻（权益曲线的横轴）。 */
   times: readonly number[]
@@ -89,6 +91,11 @@ export type StrategyRun = {
   cadence?: 'intraday' | 'daily' | 'coarse'
   /** 这次发给服务的请求。参数优化拿它换参数再跑，保证跟图上这份报告是同一段行情、同一套成交设置；Pine 路径没有。 */
   request?: BacktestRequest
+  /**
+   * 这份是成本拨杆换过成本的报告时，图上原来那份在这里。交易的合并和盈亏跟原来的不同，
+   * 图表定位、回放一笔要照换过成本的这份，回测面板的别的页仍看原来那份。
+   */
+  original?: StrategyRun
   status: StrategyRunStatus
 }
 

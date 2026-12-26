@@ -9,7 +9,9 @@ import {
   defaultAutoConnect,
   defaultName,
   connectionEnvName,
+  isOkxPublic,
   needsSecrets,
+  needsSecretsFor,
   newConnection,
   providerInfo,
   type BitOptions,
@@ -59,6 +61,7 @@ export function ConnectionForm({
   controller,
   onDone,
   onCancel,
+  onAddAccount,
 }: {
   mode: FormMode
   providers: readonly ProviderChoice[]
@@ -68,6 +71,8 @@ export function ConnectionForm({
   /** 存好了：新连接的 id 和服务给的提醒（比如密钥带交易权限）。 */
   onDone: (id: string, warnings: string[]) => void
   onCancel: () => void
+  /** 公开行情那一条的设置里：要用账户就去新建一条带密钥的连接。 */
+  onAddAccount?: () => void
 }) {
   const { t } = useLingui()
   const vaultDownText = (reason: string) => t`密钥保险箱用不了，不能保存：${reason}`
@@ -107,7 +112,9 @@ export function ConnectionForm({
             .join(','),
         }
       : undefined
-  const fields = bit ? bitKeys(bit.bitApi) : info.fields
+  // OKX 公开行情没有账户，不画密钥输入框：填了也没地方存。
+  const publicOnly = editing !== null && isOkxPublic(editing)
+  const fields = publicOnly ? [] : bit ? bitKeys(bit.bitApi) : info.fields
   // 服务端连接列表中的普通字段最多 200 字符（connection.ts 的 decodeFields）。
   const tooLong = bit && bit.symbols.length > 200
   const unchanged = !bit || (bitApi === savedApi && bit.symbols === (editing?.fields.symbols ?? ''))
@@ -176,7 +183,7 @@ export function ConnectionForm({
   const duplicate = editing === null && localPath && connections.some((item) => item.provider === provider)
 
   const label = providers.find((item) => item.id === provider)?.name
-  const needsKeys = needsSecrets(provider)
+  const needsKeys = editing ? needsSecretsFor(editing) : needsSecrets(provider)
   const endpoint = localService.endpoint()
   // 网页版（没有本机服务）存不了：设置与密钥都交给本机服务保存。
   const cannotStore = needsKeys && endpoint === null
@@ -314,7 +321,7 @@ export function ConnectionForm({
           options={[
             ['', t`只有一个时自动用它`],
             ...connections
-              .filter((item) => item.provider === field.pick)
+              .filter((item) => item.provider === field.pick && needsSecretsFor(item))
               .map((item) => [item.id, connectionName(item)] as const),
           ]}
           disabled={busy || cannotStore}
@@ -357,7 +364,7 @@ export function ConnectionForm({
               <label htmlFor={`${formId}-env`}>{t`环境`}</label>
               <span id={`${formId}-env`} className="kc-conn-env-line">
                 <span className="kc-conn-env" data-env={provider === 'sim' || info.process ? 'sim' : env}>
-                  {connectionEnvName(provider, env)}
+                  {connectionEnvName(provider, env, editing.id)}
                 </span>
               </span>
             </>
@@ -425,7 +432,9 @@ export function ConnectionForm({
             id={`${formId}-name`}
             size="sm"
             value={name}
-            placeholder={defaultName(provider, env, label)}
+            placeholder={
+              publicOnly ? connectionName({ ...editing, autoName: true }) : defaultName(provider, env, label)
+            }
             maxLength={60}
             onChange={(event) => setName(event.target.value)}
           />
@@ -519,7 +528,19 @@ export function ConnectionForm({
           </Checkbox>
         </>
       )}
-      {info.help && <p className="k-help kc-conn-help kc-conn-form-wide">{info.help()}</p>}
+      {publicOnly && (
+        <>
+          <p className="k-help kc-conn-help kc-conn-form-wide">
+            {t`这一条只给公开行情，不用密钥，也没有账户和下单。要用 OKX 账户，另外新建一条带密钥的连接。`}
+          </p>
+          {onAddAccount && (
+            <div className="kc-conn-form-wide">
+              <Button type="button" size="sm" disabled={busy} onClick={onAddAccount}>{t`新建带密钥的连接…`}</Button>
+            </div>
+          )}
+        </>
+      )}
+      {!publicOnly && info.help && <p className="k-help kc-conn-help kc-conn-form-wide">{info.help()}</p>}
       {duplicate && (
         <p className="kc-okx-note is-error kc-conn-form-wide" role="alert">
           {t`已经有一个本地通达信连接了：在它的「设置」里改路径就行。`}

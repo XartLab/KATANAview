@@ -15,7 +15,7 @@ import type { DataColumn, Tone } from '../kit/table/DataTable'
 import type { ColumnSpec } from '../kit/types'
 import { orderColumnSpecs, orderColumns } from './orders-columns'
 import { tradeColumnSpecs, tradeColumns } from './trades-columns'
-import { instrumentCode } from './ledger-view'
+import { instrumentCode, type TradeTableRow } from './ledger-view'
 import type { DisplayZone } from '../../time/zone'
 import { formatDateTimeOrDash, formatPnl, pnlClass } from './journal-view'
 import { NoteCell } from './NoteCell'
@@ -42,6 +42,7 @@ export const tripsColumnSpecs: ColumnSpec[] = [
   { id: 'trips-account', label: msg`账户`, width: 110, fixed: true },
   { id: 'trips-instrument', label: msg`品种`, width: 120 },
   { id: 'trips-direction', label: msg`方向`, width: 60 },
+  { id: 'trips-qty', label: msg`数量`, width: 90, align: 'right' },
   { id: 'trips-open', label: msg`进场时间`, width: 160 },
   { id: 'trips-entry', label: msg`进场均价`, width: 100, align: 'right' },
   { id: 'trips-close', label: msg`出场时间`, width: 160 },
@@ -62,6 +63,32 @@ export const ORDERS_SORT = 'orders-time:desc'
 export const EXECUTIONS_SORT = 'executions-time:desc'
 /** 单笔页里这一笔的成交：从开仓到平仓按时间顺着看。 */
 export const TRIP_FILLS_SORT = 'executions-time:asc'
+/** 单笔页里的成交表：这一笔里每次成交的费用直接看得见（成交页里默认收着），账户和策略是同一个，不占地方。 */
+export const tripFillsColumnSpecs: ColumnSpec[] = executionsColumnSpecs.map((spec) =>
+  spec.id === 'executions-fees'
+    ? { ...spec, visible: true }
+    : spec.id === 'executions-qty'
+      ? { ...spec, width: 190 }
+      : spec.id === 'executions-account' || spec.id === 'executions-strategy'
+        ? { ...spec, visible: false }
+        : spec,
+)
+
+/** 单笔页里的一次成交；splitFrom 是反手那张整张多大（这里只写分到这一笔的一段），别的是 null。 */
+export type TripFillRow = TradeTableRow & { splitFrom: string | null }
+export const tripFillsColumns: DataColumn<TripFillRow>[] = executionsColumns.map((column) =>
+  column.id === 'executions-qty'
+    ? {
+        ...column,
+        text: (row) => {
+          const qty = formatQty(row.qty, row.places.qty)
+          return row.splitFrom === null ? qty : t`${qty}（反手，原单 ${formatQty(row.splitFrom, row.places.qty)}）`
+        },
+        title: (row) =>
+          row.splitFrom === null ? undefined : t`这张成交同时平了旧仓、开了新仓：数量和手续费只写分到这一笔的那一段`,
+      }
+    : column,
+)
 
 export const journalColumnSpecs: ColumnSpec[] = [
   { id: 'journal-account', label: msg`账户`, width: 110, fixed: true },

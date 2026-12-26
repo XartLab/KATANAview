@@ -10,6 +10,7 @@ import { Segmented } from '../../ui/Segmented'
 import {
   categoryCounts,
   dayGroups,
+  dayWord,
   pickKinds,
   readoutsOf,
   weekGrid,
@@ -30,6 +31,8 @@ import '../../styles/cn-events.css'
 export type CnEventsViewProps = {
   rows: readonly CnEvent[]
   anchor: string
+  /** 真正的今天（北京日期）：「今天」「明天」对着它说，不对着选的那天。 */
+  today: string
   watchlist: readonly string[]
   view: 'week' | 'list'
   kinds: readonly string[]
@@ -91,17 +94,22 @@ export function CnEventsView(props: CnEventsViewProps) {
         {notice}
         <EventList
           groups={groups}
+          today={props.today}
           onLink={props.onLink}
           empty={kinds.length === 0 ? t`这一天没有事件` : t`这一天没有选中类别的事件`}
         />
       </div>
     )
   }
+  const day = short(readouts.nextDay)
+  const word = dayWord(readouts.nextDay, props.today)
+  const nextLabel =
+    word === 'tomorrow' ? t`明日 ${day} 事件` : word === 'nextTrading' ? t`下个交易日 ${day} 事件` : t`${day} 事件`
   return (
     <div className="kc-ev">
       {staleNote}
       <div className="kc-ev-stats">
-        <ReadoutCard label={t`明日 ${short(readouts.nextDay)} 事件`} value={{ text: t`${readouts.next} 件` }} />
+        <ReadoutCard label={nextLabel} value={{ text: t`${readouts.next} 件` }} />
         <ReadoutCard
           label={t`本周解禁市值`}
           value={{ text: readouts.weekUnlock === null ? '—' : cnAmountText(readouts.weekUnlock) }}
@@ -123,10 +131,17 @@ export function CnEventsView(props: CnEventsViewProps) {
       </div>
       {notice}
       {props.view === 'week' ? (
-        <WeekView picked={picked} anchor={anchor} watchlist={props.watchlist} onLink={props.onLink} />
+        <WeekView
+          picked={picked}
+          anchor={anchor}
+          today={props.today}
+          watchlist={props.watchlist}
+          onLink={props.onLink}
+        />
       ) : (
         <EventList
           groups={dayGroups(picked, anchor, props.watchlist)}
+          today={props.today}
           onLink={props.onLink}
           empty={kinds.length === 0 ? t`这两周没有事件` : t`这两周没有选中类别的事件`}
         />
@@ -148,37 +163,44 @@ function useWeekday(): (date: string) => string {
   return (date) => names[new Date(`${date}T00:00:00Z`).getUTCDay()]
 }
 
-function useGroupLabel(): (group: DayGroup['group']) => string | null {
+function useDayWord(today: string): (date: string) => string | null {
   const { t } = useLingui()
-  return (group) => (group === 'today' ? t`今天` : group === 'next' ? t`明天` : null)
+  const words = { today: t`今天`, tomorrow: t`明天`, nextTrading: t`下个交易日` }
+  return (date) => {
+    const word = dayWord(date, today)
+    return word && words[word]
+  }
 }
 
 /** 周视图：两行（本周、下周），每行一列一个交易日；点格在下面列出那一天的明细，再点一下收起。 */
 function WeekView({
   picked,
   anchor,
+  today,
   watchlist,
   onLink,
 }: {
   picked: readonly CnEvent[]
   anchor: string
+  today: string
   watchlist: readonly string[]
   onLink: (symbol: string) => void
 }) {
   const { t } = useLingui()
   const grid = weekGrid(picked, anchor)
   const all = [...grid.thisWeek, ...grid.nextWeek]
-  // 默认选「今天」，不开市就选「明天」：一打开就看到最近要发生的事。
+  // 默认选锚定日，它不开市就选下一个交易日：一打开就看到最近要发生的事。
   const initial = all.find((cell) => cell.group === 'today') ?? all.find((cell) => cell.group === 'next') ?? null
   const [chosen, setChosen] = useState<string | null>(initial?.date ?? null)
   const selected = all.find((cell) => cell.date === chosen) ?? null
   return (
     <div className="kc-ev-week">
-      <WeekRow label={t`本周`} cells={grid.thisWeek} selected={chosen} onPick={setChosen} />
-      <WeekRow label={t`下周`} cells={grid.nextWeek} selected={chosen} onPick={setChosen} />
+      <WeekRow label={t`本周`} cells={grid.thisWeek} today={today} selected={chosen} onPick={setChosen} />
+      <WeekRow label={t`下周`} cells={grid.nextWeek} today={today} selected={chosen} onPick={setChosen} />
       {selected && (
         <EventList
           groups={dayGroups(picked, anchor, watchlist, selected.date)}
+          today={today}
           onLink={onLink}
           empty={t`这一天没有事件`}
         />
@@ -190,29 +212,31 @@ function WeekView({
 function WeekRow({
   label,
   cells,
+  today,
   selected,
   onPick,
 }: {
   label: string
   cells: readonly DayCell[]
+  today: string
   selected: string | null
   onPick: (date: string | null) => void
 }) {
   const { t } = useLingui()
   const weekday = useWeekday()
-  const groupLabel = useGroupLabel()
+  const word = useDayWord(today)
   const labels = useCategoryLabels()
   return (
     <div className="kc-ev-week-row" role="group" aria-label={label}>
       <span className="kc-ev-week-label">{label}</span>
       {cells.map((cell) => {
-        const tag = groupLabel(cell.group)
+        const tag = word(cell.date)
         const shown = CN_EVENT_CATEGORIES.filter((category) => cell.counts[category] > 0)
         return (
           <button
             key={cell.date}
             type="button"
-            className={`kc-ev-cell${cell.date === selected ? ' is-selected' : ''}${cell.group === 'today' ? ' is-today' : ''}${cell.total === 0 ? ' is-empty' : ''}`}
+            className={`kc-ev-cell${cell.date === selected ? ' is-selected' : ''}${cell.date === today ? ' is-today' : ''}${cell.total === 0 ? ' is-empty' : ''}`}
             aria-pressed={cell.date === selected}
             aria-label={t`${cell.date} ${weekday(cell.date)}，${cell.total} 件`}
             onClick={() => onPick(cell.date === selected ? null : cell.date)}
@@ -242,25 +266,27 @@ function WeekRow({
   )
 }
 
-/** 列表：按日分组，组头写今天 / 明天或星期与条数；一行一个事件，点一行联动品种。 */
+/** 列表：按日分组，组头写今天 / 明天 / 下个交易日（都不是就不写）、日期、星期与条数；一行一个事件，点一行联动品种。 */
 function EventList({
   groups,
+  today,
   onLink,
   empty,
 }: {
   groups: readonly DayGroup[]
+  today: string
   onLink: (symbol: string) => void
   empty: string
 }) {
   const { t } = useLingui()
   const weekday = useWeekday()
-  const groupLabel = useGroupLabel()
+  const word = useDayWord(today)
   const related = useRelated()
   if (groups.length === 0) return <p className="kc-ev-empty">{empty}</p>
   return (
     <div className="kc-ev-list">
       {groups.map((group) => {
-        const tag = groupLabel(group.group)
+        const tag = word(group.date)
         return (
           <section key={group.date} className="kc-ev-day" aria-label={group.date}>
             <h4 className="kc-ev-day-head">

@@ -22,7 +22,7 @@ const field = (
  */
 export const CN_TURNOVER_PROJECTION: DatasetDefinition = {
   id: 'cn.turnoverProjection',
-  name: 'Turnover projection',
+  name: 'Turnover forecast',
   shape: 'series',
   params: cnTradeDateParams,
   fields: [

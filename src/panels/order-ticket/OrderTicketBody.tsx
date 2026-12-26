@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -6,8 +7,7 @@ import { now as clockNow } from '../../connections/clock'
 import { useNow } from '../../ui/use-now'
 import { paperMarketFor, ticketLot, ticketReadOnly } from './paper-instrument'
 import { nextAuction, sessionOf } from '@katanaview/market/rules'
-import { openSourceIds } from '../../connections/connect/connection'
-import { useLiveQuotes } from '../../connections/sources/data-sources'
+import { useTradeQuote } from '../../connections/sources/trade-quote'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { OrderRequest, Tif } from '../../execution/client'
 import { appDefaultQty, appQtyStep } from '../../execution/replay-hints'
@@ -38,6 +38,7 @@ import { AccountModeTag } from './AccountModeTag'
 import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
 import { useTrading, type TradingState } from '../kit/order/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
+import { formatDateTimeOrDash } from '../ledger-tables/journal-view'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { instrumentCode, readAccounts, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
@@ -252,6 +253,10 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
   )
 }
 
+/** 没有现价时写什么：断了的写从什么时候断的，刚打开的是在等第一笔。 */
+const noPriceText = (lostAt: number | null): string =>
+  lostAt === null ? t`等待最新价` : t`行情从 ${formatDateTimeOrDash(lostAt)} 起断开，现在没有最新价。恢复后才能下单。`
+
 /** 交易所账户的单：品种是面板自己的品种（联动组里换），规格与最新价来自它的数据源（品种目录、实时行情）。 */
 function ExchangeTicket({
   ctx,
@@ -265,13 +270,11 @@ function ExchangeTicket({
   choices: Account[]
 }) {
   const { t } = useLingui()
-  const host = usePanelHost()
   const symbol = ctx.instance.symbol
-  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   // 交易规则按当地交易日切换，按分钟刷新以跨日更新申报单位。
   const now = useNow(60_000, clockNow)
   const resolved = useResolvedSymbol(symbol)
-  const quotes = useLiveQuotes(symbol ? [symbol] : [], resolved.state === 'ready' ? [resolved.source.id] : connections)
+  const traded = useTradeQuote(symbol, resolved.state === 'ready' ? resolved.source : null)
   const book = useTopOfBook(resolved.state === 'ready' ? resolved.feed : null, symbol)
   if (!symbol || resolved.state !== 'ready')
     return (
@@ -308,7 +311,10 @@ function ExchangeTicket({
     : instrument.product !== 'spot' && account.venue?.level === '1'
       ? t`这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。`
       : null
-  const live = quotes.get(symbol) ?? resolved.quote
+  // 现价只认实时推来的：断流后不回头用品种目录里那份旧价
+  const live = traded.quote
+  const last = live ? String(live.last) : null
+  const noPrice = last === null ? noPriceText(traded.lostAt) : null
   // A 股模拟盘（#3044）：次日开盘、今日收盘要的下一次集合竞价与现在的时段（规则表算，跟服务撮合用的同一个函数）
   const ashare =
     account.source === 'paper' && account.paper?.market === 'ashare' && paperMarket === 'ashare'
@@ -326,7 +332,8 @@ function ExchangeTicket({
         account={account}
         choices={choices}
         instrument={symbol}
-        last={live ? String(live.last) : null}
+        last={last}
+        noPrice={noPrice}
         spec={spec}
         blocked={blocked}
         openMarket={
@@ -347,7 +354,8 @@ function ExchangeTicket({
       account={account}
       choices={choices}
       instrument={symbol}
-      last={live ? String(live.last) : null}
+      last={last}
+      noPrice={noPrice}
       spec={spec}
       blocked={blocked}
       openMarket={
@@ -369,6 +377,7 @@ function OrderTicketForm({
   choices,
   instrument,
   last,
+  noPrice = null,
   spec: given,
   openMarket = null,
   blocked = null,
@@ -380,6 +389,8 @@ function OrderTicketForm({
   choices: Account[]
   instrument: string
   last: string | null
+  /** 没有现价的原因（交易所账户）；有它就不能下单，只减仓的市价单除外。 */
+  noPrice?: string | null
   spec?: TicketSpec
   /** 不能下单的原因（交易所账户的账户模式不对）；有它提交钮置灰并把原因写出来。 */
   openMarket?: 'crypto' | null
@@ -399,6 +410,10 @@ function OrderTicketForm({
       active.current = false
     }
   }, [])
+  const noPriceNow = useRef(noPrice)
+  useLayoutEffect(() => {
+    noPriceNow.current = noPrice
+  }, [noPrice])
   const [action, setAction] = useState<TicketAction>('open')
   const [prices, setPrices] = useState<Prices>(BLANK)
   const [exitsOn, setExitsOn] = useState(false)
@@ -426,14 +441,20 @@ function OrderTicketForm({
   // 命令发给服务、等回答：这期间两颗按钮置灰，免得连点下两张单
   const [busy, setBusy] = useState(false)
   // 照 OKX：开面板、换品种时价格框先填上最新价（看得见的真值，不是占位字），可用、可开、保证金当场就算得出；上一个品种的价、止盈止损清掉
-  const [seeded, setSeeded] = useState<string | null>(null)
+  // price 是自动填进去的那个价，null 是断流时撤掉了、等恢复再填
+  const [seeded, setSeeded] = useState<{ instrument: string; price: string | null } | null>(null)
   // 刚下出去的那张：图上它已经是一颗挂单药丸，草稿先收起，改了价、量或类型再出来
   const [placedDraft, setPlacedDraft] = useState<string | null>(null)
-  if (last !== null && seeded !== instrument) {
-    setSeeded(instrument)
+  if (last !== null && seeded?.instrument !== instrument) {
+    setSeeded({ instrument, price: last })
     setPrices({ ...BLANK, price: last })
     setByTicks({})
     setBbo(null)
+  } else if (seeded?.instrument === instrument && (last === null) !== (seeded.price === null)) {
+    // 断流：自动填的那个价跟着撤掉（人改过的留着）；恢复后框还空着就填新的最新价
+    const mine = prices.price === (seeded.price ?? '')
+    setSeeded({ instrument, price: last })
+    if (mine && !byTicks.price && !bbo) setPrices((current) => ({ ...current, price: last ?? '' }))
   }
   const spec: TicketSpec | undefined = given ?? specs.get(instrument)
   const { price: pricePlaces, qty: qtyPlaces } = places(instrument)
@@ -819,8 +840,13 @@ function OrderTicketForm({
     return shown.map((leg) => `${sideName(leg.side)} ${signed(value(leg)!)}`).join(' · ')
   }
 
+  // 没有现价就不发单；只减仓的市价单不靠价，断流时也要能平。预检、确认框等着的时候断了，发之前再看一眼。
+  const priceBlock = (request: Pick<OrderRequest, 'type' | 'reduceOnly'>): string | null =>
+    request.reduceOnly && request.type === 'market' ? null : noPriceNow.current
   const send = async (side: Side, request: OrderRequest) => {
     if (!active.current) return
+    const gone = priceBlock(request)
+    if (gone) return setMessage({ text: gone, bad: true })
     setBusy(true)
     try {
       const result = await host.execution.place(request)
@@ -839,6 +865,8 @@ function OrderTicketForm({
     const leg = legs[side]
     if (typeof leg.request === 'string') return setMessage({ text: leg.request, bad: true })
     if (leg.blockedBy) return setMessage({ text: leg.blockedBy, bad: true })
+    const gone = priceBlock(leg.request)
+    if (gone) return setMessage({ text: gone, bad: true })
     // 先预检：被拒（锁、风控、保证金、价位、只减仓）就把原因写在按钮上方，不弹确认框
     setBusy(true)
     let checked
@@ -932,7 +960,7 @@ function OrderTicketForm({
   const plans = planLines()
   // OpenMarket 的市价、限价、高级三项；高级仍只提供已有的计划委托，不改变请求类型。
   const [limitTab, marketTab] = textOptions(ENTRY_TABS)
-  const disabled = !trading.connected || blocked !== null
+  const disabled = !trading.connected || blocked !== null || (noPrice !== null && !(reducing && type === 'market'))
   const fee = buy.fee ?? sell.fee
 
   return (
@@ -1191,6 +1219,11 @@ function OrderTicketForm({
             <p className="kc-ot-locked">{t`交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。`}</p>
           )}
           {blocked !== null && <p className="kc-ot-locked">{blocked}</p>}
+          {blocked === null && noPrice !== null && (
+            <p className="kc-ot-locked" role="status">
+              {noPrice}
+            </p>
+          )}
           {message && (
             <div className="kc-ot-feedback">
               <FormMessage text={message.text} bad={message.bad} />

@@ -35,13 +35,13 @@ export type ExitRow = {
 }
 
 export type ExitSummary = {
-  /** 信号、止损、止盈、到期、未平，次序固定；没有原因字段的（Pine 路径）算信号。 */
+  /** 信号、止损、止盈、到期、本金亏光（有才列）、未平，次序固定；没有原因字段的（Pine 路径）算信号。 */
   rows: ExitRow[]
   /** 出场被推迟过的：笔数、各原因几笔，以及比原定价多卖（正）或少卖（负）的金额（多头：(成交价 − 原定价) × 数量）。 */
   deferred: { trades: number; limitDown: number; t1: number; impact: number }
 }
 
-const ORDER: readonly ExitRowId[] = ['signal', 'stop-loss', 'take-profit', 'max-hold', 'open']
+const ORDER: readonly ExitRowId[] = ['signal', 'stop-loss', 'take-profit', 'max-hold', 'ruined', 'open']
 
 export function exitSummary(trades: readonly BacktestTrade[]): ExitSummary {
   const rows = new Map<ExitRowId, ExitRow>(ORDER.map((id) => [id, { id, trades: 0, wins: 0, pnl: 0 }]))
@@ -61,5 +61,5 @@ export function exitSummary(trades: readonly BacktestTrade[]): ExitSummary {
       deferred.impact += sign * (trade.exitPrice - trade.exitIntended) * trade.quantity
     }
   }
-  return { rows: [...rows.values()], deferred }
+  return { rows: [...rows.values()].filter((row) => row.id !== 'ruined' || row.trades > 0), deferred }
 }

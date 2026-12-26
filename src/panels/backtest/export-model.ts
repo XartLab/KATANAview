@@ -11,6 +11,7 @@ export type SymbolRow = {
   name: string
   trades: number
   winRate: number | null
+  /** 期末权益减本金，含没平的浮动盈亏，跟概要页的净盈亏同一口径；收益率也是它除以本金。 */
   netProfit: number
   totalReturn: number
   maxDrawdownPct: number
@@ -33,8 +34,8 @@ export function symbolRows(runs: readonly SymbolRun[]): SymbolRow[] {
       name: run.name,
       trades: stats.count,
       winRate: stats.winRate,
-      netProfit: stats.netProfit,
-      totalReturn: stats.totalReturn,
+      netProfit: stats.finalEquity - run.initialCapital,
+      totalReturn: (stats.finalEquity - run.initialCapital) / run.initialCapital,
       maxDrawdownPct: stats.maxDrawdownPct,
       commission: stats.commission,
     }

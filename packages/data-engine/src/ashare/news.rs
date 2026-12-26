@@ -29,6 +29,8 @@ const DENIALS: &[&str] = &[
     "失实",
     "虚假",
     "假消息",
+    "假的",
+    "有误",
     "辟谣",
     "澄清",
     "谣言",
@@ -39,6 +41,8 @@ const DENIALS: &[&str] = &[
     "不是",
     "没有",
     "无此",
+    "无相关",
+    "暂无",
     "不存在",
     "未",
     "取消",
@@ -242,13 +246,14 @@ fn trim_decimals(text: &str) -> String {
     out
 }
 
-/// 全角 ASCII 与全角空格写成半角、减号（−）写成 -、数字里的千分位逗号与小数末尾的 0 去掉、小写。
+/// 全角 ASCII 与全角空格写成半角、减号（−）写成 -、波浪号（〜）写成 ~、数字里的千分位逗号与小数末尾的 0 去掉、小写。
 fn fold(text: &str) -> String {
     let chars: Vec<char> = text
         .chars()
         .map(|c| match c {
             '\u{3000}' => ' ',
             '\u{2212}' => '-',
+            '\u{301C}' => '~',
             '\u{FF01}'..='\u{FF5E}' => char::from_u32(c as u32 - 0xFEE0).unwrap_or(c),
             _ => c,
         })
@@ -269,7 +274,8 @@ fn squeezed(title: &str) -> Vec<char> {
     fold(title).chars().filter(|c| !c.is_whitespace()).collect()
 }
 
-/// 标题归一：去掉空白与标点符号，留下数字的意思：数字间的小数点、数字前的负号（正号去掉）、百分号与千分号。
+/// 标题归一：去掉空白与标点符号，留下数字的意思：数字间的小数点、数字前的负号（正号去掉）、百分号与千分号，
+/// 还有数字之间的「~」（写成「-」的也换成它）：去掉的话「1~2月」就成了「12月」。
 pub fn normalize_title(title: &str) -> String {
     let text = squeezed(title);
     let mut out = String::new();
@@ -284,6 +290,8 @@ pub fn normalize_title(title: &str) -> String {
             || c == '‰';
         if keep {
             out.push(c);
+        } else if matches!(c, '~' | '-') && digit(prev) && digit(next) {
+            out.push('~');
         }
     }
     out
@@ -710,6 +718,10 @@ mod tests {
             "公司：无此计划",
             "公司回应称是误读",
             "消息不实",
+            "公司回应：假的",
+            "报道有误",
+            "公司：无相关计划",
+            "公司称暂无该计划",
         ] {
             let denied = format!("{rumor}，{tail}");
             assert!(!same_event(rumor, &denied) && !same_event(&denied, rumor), "{denied}");
@@ -728,6 +740,27 @@ mod tests {
         }
         assert!(same_report("某公司将收购某芯片企业？", "某公司将收购某芯片企业?"));
         assert!(same_report(rumor, "某公司将收购某芯片企业，金额10亿元"));
+    }
+
+    /// 「1~2月」不是「12月」；同一段时间写成 ~、～、- 的还是同一条。
+    #[test]
+    fn keeps_number_ranges() {
+        let (range, december) = ("1~2月规模以上工业增加值同比增长5%", "12月规模以上工业增加值同比增长5%");
+        for written in [
+            range,
+            "1～2月规模以上工业增加值同比增长5%",
+            "1-2月规模以上工业增加值同比增长5%",
+        ] {
+            assert!(
+                !same_report(written, december) && !same_report(december, written),
+                "{written}"
+            );
+            assert!(
+                !same_event(written, december) && !same_event(december, written),
+                "{written}"
+            );
+            assert!(same_report(written, range) && same_event(range, written), "{written}");
+        }
     }
 
     #[test]

@@ -432,7 +432,7 @@ function CostSettings({
             label={t`滑点（最小价位的跳数）`}
             value={slippage}
             min={0}
-            max={MAX_SLIPPAGE_TICKS}
+            max={Math.max(MAX_SLIPPAGE_TICKS, slippage)}
             step={1}
             autoValue={0}
             autoText={t`不算`}
