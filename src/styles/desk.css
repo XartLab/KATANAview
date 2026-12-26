@@ -256,10 +256,9 @@
 .kc-rh-card,
 .kc-rh-span {
   display: flex;
-  flex: 1 0 86px;
+  flex: 1 0 auto;
   flex-direction: column;
-  min-width: 0;
-  padding: 4px 8px;
+  padding: 4px 6px;
   overflow: hidden;
   border-right: 1px solid var(--line-200);
   color: var(--ink-300);
@@ -295,7 +294,8 @@
   background: var(--ink-100) padding-box;
 }
 .kc-rh-span {
-  flex: 1.6 0 150px;
+  flex: 1.6 1 104px;
+  min-width: 84px;
 }
 .kc-rh-span > h4 {
   display: flex;
@@ -304,9 +304,10 @@
   color: var(--ink-200);
   font: inherit;
 }
-/* 报头没有格头，说明的 ⓘ 浮在右上角：最后一段给它让开。 */
+/* 报头没有格头，说明的 ⓘ 浮在右上角：最后一段的字靠左，给它让开。 */
 .kc-rh-span:last-of-type > h4 {
-  width: calc(100% - 56px);
+  gap: 6px;
+  justify-content: flex-start;
 }
 .kc-rh-span em {
   font-style: normal;

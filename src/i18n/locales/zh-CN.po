@@ -1140,6 +1140,10 @@ msgstr "{date} 大面：最高到收盘回撤 ≥ 该板涨跌幅"
 msgid "{date} 的分时取不到"
 msgstr "{date} 的分时取不到"
 
+#: src/analysis/adapters/CnEventsView.tsx
+msgid "{day} 事件"
+msgstr "{day} 事件"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.retrying"
@@ -5377,6 +5381,14 @@ msgstr "下一步"
 msgid "下一段"
 msgstr "下一段"
 
+#: src/analysis/adapters/CnEventsView.tsx
+msgid "下个交易日"
+msgstr "下个交易日"
+
+#: src/analysis/adapters/CnEventsView.tsx
+msgid "下个交易日 {day} 事件"
+msgstr "下个交易日 {day} 事件"
+
 #: src/analysis/adapters/DateRangeField.tsx
 #: src/ui/DateTimeInput.tsx
 msgid "下个月"
@@ -9328,6 +9340,10 @@ msgstr "取不到："
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
+
+#: src/analysis/adapters/SentimentView.tsx
+msgid "取数中"
+msgstr "取数中"
 
 #: src/analysis/brief/book.ts
 msgid "取数失败，下次再判：{reason}"
@@ -13409,9 +13425,17 @@ msgstr "当日涨幅"
 msgid "当第一天数"
 msgstr "当第一天数"
 
+#: src/analysis/adapters/LadderReplayView.tsx
+msgid "往下还有 {below} 只"
+msgstr "往下还有 {below} 只"
+
 #: src/analysis/ashare-tools.ts
 msgid "往右是比大盘强，往上是还在变强：看板块在领涨、走弱、落后、转强哪一角，拖日期看怎么转，12 秒重放；点一个看它走过的路和里面的票"
 msgstr "往右是比大盘强，往上是还在变强：看板块在领涨、走弱、落后、转强哪一角，拖日期看怎么转，12 秒重放；点一个看它走过的路和里面的票"
+
+#: src/analysis/adapters/SentimentView.tsx
+msgid "往日没有"
+msgstr "往日没有"
 
 #: src/analysis/adapters/SealBookView.tsx
 msgid "往日的盘口没有存，封板状态待定，往日补不回来。"
@@ -15836,10 +15860,9 @@ msgstr "时间跨度"
 msgid "明天"
 msgstr "明天"
 
-#. placeholder {0}: short(readouts.nextDay)
 #: src/analysis/adapters/CnEventsView.tsx
-msgid "明日 {0} 事件"
-msgstr "明日 {0} 事件"
+msgid "明日 {day} 事件"
+msgstr "明日 {day} 事件"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -22159,6 +22182,10 @@ msgstr "行情明细"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-quotes.title"
 msgstr "行情明细"
+
+#: src/analysis/adapters/SentimentView.tsx
+msgid "行情没取到"
+msgstr "行情没取到"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts

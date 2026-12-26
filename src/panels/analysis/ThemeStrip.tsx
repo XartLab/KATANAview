@@ -69,7 +69,7 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
                     ? t`${chip.name}：涨跌还没取到`
                     : chip.priced === 0
                       ? t`${chip.name}：腾讯同名板块 ${move.text}`
-                      : t`${chip.name}：没对上腾讯的板块，这是认得出的 ${chip.priced} 只平均（含昨天涨停、今天没封住的）`
+                      : t`${chip.name}：没对上腾讯的板块，这是 ${chip.priced} 只涨停票的平均`
                 }
                 onClick={() => onPick(on ? '' : chip.name)}
               >

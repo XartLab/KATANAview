@@ -197,9 +197,9 @@ export type ThemeChip = {
   name: string
   /** 涨停几只（previous 为真时是前一个交易日的）。 */
   count: number
-  /** 涨跌（百分数）：腾讯有同名板块的是板块的；没有的是名单里取得到涨跌幅的票的平均，一只都没有是 null。 */
+  /** 涨跌（百分数）：腾讯有同名板块的是板块的；没有的是这几只涨停票的平均，有一只没取到就是 null。 */
   change: number | null
-  /** 平均用了几只；0 是板块自己的涨跌（或者没有数）。 */
+  /** 平均用了几只，跟 count 一样多；0 是板块自己的涨跌（或者没有数）。 */
   priced: number
 }
 
@@ -227,8 +227,9 @@ function boardChange(name: string, boards: readonly Source[]): number | undefine
 
 /**
  * 题材条的内容：按涨停只数从高到低；同数的有板块涨跌的在前，再按涨跌、名字。涨停只数跟「题材热点」同一个算法（cnThemeRows）。
- * 涨跌先用腾讯同名板块的；没有同名的才用名单里的票那天的平均，那几乎全是涨停的票，跟板块涨跌不是一回事，显示时要写明是几只的平均。
- * 平均里昨天涨停、今天没封住的也算，不然每个题材都是 +10%。板块行情还在取时先不给平均，免得数字换一种意思。
+ * 涨跌先用腾讯同名板块的；没有同名的才用涨停票的平均，跟板块涨跌不是一回事，显示时要写明是几只的平均。
+ * 平均、「几只」、徽标数的是同一批：这个题材的涨停票，一只不多一只不少。昨天涨停、今天没封住的不混进来，有一只没取到涨跌就不给平均。
+ * 板块行情还在取时先不给平均，免得数字换一种意思。
  * 那天一只涨停都还没有（盘前）时列前一个交易日的，previous 为真。
  */
 export function themeChips(day: ThemeDay): { previous: boolean; chips: ThemeChip[] } {
@@ -237,26 +238,22 @@ export function themeChips(day: ThemeDay): { previous: boolean; chips: ThemeChip
   const previous = day.today.rows.length === 0
   const boards = day.boards ?? []
   const waiting = boards.some((board) => board.status === 'loading')
-  const bySymbol = themesBySymbol(day.today.rows, before)
+  const counted = previous ? before : day.today.rows
   const changes = changesOf(day.pools, day.today.rows)
   const known = new Map<string, number[]>()
-  for (const [symbol, themes] of bySymbol) {
-    const change = changes.get(symbol)
+  for (const row of counted) {
+    const change = changes.get(textOf(row.symbol))
     if (change === undefined) continue
-    for (const theme of themes) known.set(theme, [...(known.get(theme) ?? []), change])
+    for (const theme of themesOfReasons(row.reasons)) known.set(theme, [...(known.get(theme) ?? []), change])
   }
-  const chips = cnThemeRows(previous ? before : day.today.rows).map((row): ThemeChip => {
+  const chips = cnThemeRows(counted).map((row): ThemeChip => {
     const name = textOf(row.theme)
     const board = boardChange(name, boards)
     const count = numberOf(row.count) ?? 0
     if (board !== undefined) return { name, count, change: board, priced: 0 }
-    const values = waiting ? [] : (known.get(name) ?? [])
-    return {
-      name,
-      count,
-      change: values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : null,
-      priced: values.length,
-    }
+    const values = known.get(name) ?? []
+    if (waiting || values.length !== count || count === 0) return { name, count, change: null, priced: 0 }
+    return { name, count, change: values.reduce((sum, value) => sum + value, 0) / count, priced: count }
   })
   chips.sort(
     (a, b) =>

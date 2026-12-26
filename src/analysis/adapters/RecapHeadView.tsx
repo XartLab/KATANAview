@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 import type { RecapSpan } from '../desk-model'
 import { cnAmountText } from '../format'
 import type { MarketHead } from '../market-head-model'
+import type { MoodLack } from '../mood-lack'
+import { useMoodLackWord } from './SentimentView'
 import { ThemeIcon } from './ThemeIcon'
 import '../../styles/desk.css'
 
@@ -25,14 +27,18 @@ export function RecapHeadView({
   series,
   spans,
   reason,
+  lack,
 }: {
   head: MarketHead
   /** 逐日的一列，最后一根是看的那天。 */
   series: (key: string) => (number | null)[]
   spans: readonly RecapSpan[]
   reason: ReactNode
+  /** 没有情绪分是为什么。 */
+  lack: MoodLack | null
 }) {
   const { t } = useLingui()
+  const lackWord = useMoodLackWord()
   const count = (value: number) => String(value)
   const percent = (value: number) => `${value.toFixed(0)}%`
   const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(1)}%`
@@ -76,10 +82,10 @@ export function RecapHeadView({
         <b>{head.amount === null ? '—' : cnAmountText(head.amount)}</b>
         <small>{head.amountChange === null ? t`没有昨天的可比` : t`较昨天 ${signed(head.amountChange)}`}</small>
       </div>
-      <div className="kc-rh-card">
+      <div className="kc-rh-card" title={lack?.detail || undefined}>
         <span>{t`情绪分`}</span>
         <b>{head.mood === null ? '—' : Math.round(head.mood)}</b>
-        <small>{t`满分 100`}</small>
+        <small>{head.mood === null && lack ? lackWord(lack) : t`满分 100`}</small>
       </div>
       {spans.map((span) => (
         <section key={span.key} className="kc-rh-span" aria-label={t`${spanNames[span.key]}，封住 ${span.count} 只`}>

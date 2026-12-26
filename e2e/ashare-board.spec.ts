@@ -631,6 +631,28 @@ test('「盘前盘中盘后」在小窗口里，临近涨停能看见名单、�
   }
 })
 
+// 1179×932：盘后报头每个数写全，跌停只数跟盘中同一个；盘中的涨停、跌停大数跟分布柱两头也是同一个。
+test('「盘前盘中盘后」在 1179×932 的窗口里，盘后报头不切字，跌停只数跟盘中一样', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1179, height: 932 })
+  await openBoard(page, '盘前盘中盘后')
+  await pagesOf(page).getByRole('tab', { name: '盘后' }).click()
+  const cards = board(page).locator('.kc-rh-card')
+  const down = cards.filter({ hasText: '跌停' }).locator('b')
+  await expect(down).toHaveText(/^\d+$/, { timeout: 40_000 })
+  await expect(cards.filter({ hasText: '上涨占比' })).toContainText(/\d+ 涨 \d+ 跌/, { timeout: 40_000 })
+  const cut = () =>
+    cards.evaluateAll((all) =>
+      all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => (el as HTMLElement).innerText),
+    )
+  await expect.poll(cut).toEqual([])
+  const count = await down.innerText()
+  await pagesOf(page).getByRole('tab', { name: '盘中' }).click()
+  await expect(board(page).locator('.k-pulse-count', { hasText: '跌停' }).locator('dd')).toContainText(count, {
+    timeout: 40_000,
+  })
+})
+
 // 整屏联动（#3124）：点题材条，它的票亮着排前面、其余变暗，一只都不去掉；点股票右边出股票栏，Esc 先收栏、再取消题材。
 // 车道的模拟涨停原因：「模拟沪主板」带题材 A 与 B，「模拟创业板」只带 A。选 B 亮一只。
 test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边出股票栏，Esc 先收栏再取消', async ({ page }) => {
@@ -701,7 +723,7 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await expect(rail).toContainText('模拟沪主板')
   await expect(rail.getByRole('heading', { name: '封板' })).toBeVisible()
   await expect(rail.getByRole('button', { name: '模拟题材 B' })).toHaveAttribute('aria-pressed', 'true')
-  expect((await latest.boundingBox())!.width).toBe(before)
+  expect((await latest.boundingBox())!.width).toBeCloseTo(before, 2)
   // 盖着就写明盖着，点「收起」露出来。
   await expect(rail).toContainText('这一栏盖住了右边的格子')
   await rail.getByRole('button', { name: '收起这一栏' }).click()

@@ -194,8 +194,8 @@ msgstr "{0} 起，最近一次 {1}，共 {2} 次"
 #. placeholder {0}: chip.name
 #. placeholder {1}: chip.priced
 #: src/panels/analysis/ThemeStrip.tsx
-msgid "{0}：没对上腾讯的板块，这是认得出的 {1} 只平均（含昨天涨停、今天没封住的）"
-msgstr "{0}：没对上腾讯的板块，这是认得出的 {1} 只平均（含昨天涨停、今天没封住的）"
+msgid "{0}：没对上腾讯的板块，这是 {1} 只涨停票的平均"
+msgstr "{0}：没对上腾讯的板块，这是 {1} 只涨停票的平均"
 
 #. placeholder {0}: chip.name
 #: src/panels/analysis/ThemeStrip.tsx

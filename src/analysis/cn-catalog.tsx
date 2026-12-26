@@ -15,6 +15,8 @@ import { sourcesOf } from './cite-source'
 import { staleIn, themeCardsOf, timelineItems, valueOf, windowOfRow } from './cn-pieces'
 import { formatValue, isStaleValue, plainText } from './format'
 import type { AnalysisEnv } from './functions'
+import { moodLack } from './mood-lack'
+import { poolBuckets } from './pulse-buckets'
 import { BADGE_TONES, tableData, type TableRow } from './table-rows'
 import { useBoardFocus } from './adapters/board-focus'
 import type { HoverInfo } from './adapters/HoverLayer'
@@ -173,8 +175,10 @@ const SentimentApi = {
   name: 'Sentiment',
   schema: z
     .object({
-      score: VALUE.describe('评分 0 到 100，用 field 取'),
-      basis: DynamicStringSchema.optional().describe('评分口径一句话'),
+      score: VALUE.describe('0 到 100，用 field 取'),
+      // 评分取自的那张表（cn.sentiment）：没有评分时据它写还在取还是没取到。
+      rows: VALUE.optional(),
+      basis: DynamicStringSchema.optional().describe('评分口径'),
       today: VALUE.optional().describe('今日四项 { limitUp, limitDown, sealRate（小数）, broken }'),
       yesterday: VALUE.optional().describe('昨日四项，同 today'),
     })
@@ -290,14 +294,21 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           ? t`数据时间 ${formatDateTime(asOf, datasetZone(display, data?.exchangeZone ?? null))}`
           : undefined
       // 取不到的档写「—」不画柱，不当成 0（决策记录 0005，同 Histogram 的档）；负数、非数不是家数，同样写「—」。
-      const buckets = distribution?.buckets.map((bucket) => {
+      const rough = distribution?.buckets.map((bucket) => {
         const count = first?.[bucket.field]
         return {
+          field: bucket.field,
           label: bucket.label,
           tone: bucket.tone ?? ('neutral' as const),
           count: typeof count === 'number' && Number.isFinite(count) && count >= 0 ? count : null,
         }
       })
+      const buckets =
+        rough &&
+        poolBuckets(rough, {
+          limitUp: valueOf(counts.limitUp, reason).value,
+          limitDown: valueOf(counts.limitDown, reason).value,
+        })
       return (
         <PulseView
           counts={{
@@ -442,6 +453,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
         <SentimentView
           score={score.value}
           reason={score.reason}
+          lack={'rows' in props && score.value === null ? moodLack(props.rows) : null}
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
           today={stats(props.today)}
           yesterday={stats(props.yesterday)}

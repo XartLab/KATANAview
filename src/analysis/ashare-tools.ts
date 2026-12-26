@@ -660,7 +660,7 @@ const breadthHistogram = (id: string, rows: unknown) => ({
 })
 
 /**
- * 市场全景条的整份属性（市场宽度、市场全景、题材涨停首屏共用）。数都是今天的：家数与分布取 cn.breadth，涨停炸板最高板取 cn.sentiment，
+ * 市场全景条的整份属性（市场宽度、市场全景、题材涨停首屏共用）。数都是今天的：上涨下跌平盘与分布取 cn.breadth，涨停跌停炸板最高板取 cn.sentiment（涨停四池，不含 ST），
  * 涨停成交额与封单估算是 cn.limitUp 全池的合计，昨日涨停是 cn.prevLimitUp 的只数，昨日跌停与昨日炸板取本机逐日存档（cn.sentimentHistory）里前一个交易日的那一行。上游没有的几项不写 0：unavailable 带原因，件写「—」。
  * 读数的取法与件的读数键照复盘吧看盘工作台首屏那一排（84x.cn/t/live-desk，2026-11-20 读），没有抄它的代码与文字。
  */
@@ -704,8 +704,9 @@ const pulseComponent = (id: string, dated = false) => {
     counts: {
       rising: field(market, 'rising'),
       falling: field(market, 'falling'),
-      limitUp: field(market, 'limitUp'),
-      limitDown: field(market, 'limitDown'),
+      // 涨停、跌停取池子里的只数，跟报头、梯队、情绪走势同一个数。cn.breadth 按涨跌幅分档，价低的跌停票（跌幅不到 9%）会落到旁边一档。
+      limitUp: field(sentiment, 'limitUp'),
+      limitDown: field(sentiment, 'limitDown'),
       flat: field(market, 'unchanged'),
     },
     readings: {
@@ -759,6 +760,7 @@ const sentimentComponent = (id: string) => ({
   id,
   component: 'Sentiment',
   score: field(sentimentOf(DATE), 'emotionScore'),
+  rows: sentimentOf(DATE),
   basis: t`规则评分 · 未历史校准`,
 })
 

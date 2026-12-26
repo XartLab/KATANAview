@@ -679,11 +679,12 @@
   background: color-mix(in srgb, var(--pnl-up) 52%, var(--bg-100));
   color: var(--ink-100);
 }
-/* 笔记本屏上梯队的格子矮：几板写在左边、封住的写在右边，没封住的先收成一个「没封住 N 只」，几档都露得出来。 */
+/* 笔记本屏上梯队的格子矮：几板写在左边、封住的写在右边，没封住的先收成一个「没封住 N 只」，几档都露得出来。
+   竖着的小窗口（1179 宽）格子窄，一行只排得下一张，照样收。 */
 .kc-lr-fold {
   display: none;
 }
-@container board-tile (height < 360px) {
+@container board-tile ((height < 360px) or ((height < 480px) and (width < 400px))) {
   .is-desk .kc-board-tile:not(.is-max) .kc-lr-tier .kc-lr-rung {
     grid-row: 1;
     grid-column: 1;
@@ -742,6 +743,12 @@
   mask-image: none;
 }
 /* 报头铺满了，右上角没有放那句话的空：它总是全市场的数，那句话只给读屏。 */
+/* 报头右上角的 ⓘ 只占第一行，不压到下面一行的只数。 */
+.is-desk.kc-board:not(.is-edit) .kc-board-tile.is-masthead:not(.is-max) > .kc-board-tile-head {
+  height: 18px;
+  min-height: 0;
+  border: 0;
+}
 .is-desk .kc-board-tile.is-masthead:not(.is-max) > .kc-board-theme {
   width: 1px;
   height: 1px;
@@ -778,11 +785,9 @@
   }
   .is-desk .kc-rh-card,
   .is-desk .kc-rh-span {
-    flex-basis: 72px;
     padding: 2px 6px;
   }
   .is-desk .kc-rh-span {
-    flex-basis: 112px;
     padding-block: 0;
   }
   .is-desk .kc-rh-card > b {

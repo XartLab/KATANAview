@@ -21,6 +21,7 @@ import { useFly } from './use-fly'
 import { PulledNumber } from './PulledNumber'
 import { ReplayButton } from './ReplayButton'
 import { useReplay } from './use-replay'
+import { useWholeRows } from './use-whole-rows'
 import '../../styles/board-rotation.css'
 import '../../styles/day-tape.css'
 import '../../styles/ladder-replay.css'
@@ -92,6 +93,11 @@ export function LadderReplayView(props: LadderReplayProps) {
       .join('|'),
     // 跟着最新一分钟走时 at 一直是 null：每分钟刷新直接换，不飞。
     `${at}·${picked}·${props.firsts}`,
+  )
+  const [scroll, below] = useWholeRows<HTMLDivElement>(
+    '.kc-lr-cell, .kc-lr-rest, .kc-lr-rung > b',
+    '.kc-lr-cell',
+    tiers,
   )
   const [playing, setPlaying] = useReplay((ratio) => {
     setAt(ratio >= 1 ? null : Math.round(end * ratio))
@@ -210,6 +216,7 @@ export function LadderReplayView(props: LadderReplayProps) {
         >
           {t`只看连板`}
         </button>
+        {below > 0 && <span className="kc-lr-below">{t`往下还有 ${below} 只`}</span>}
         <span className="kc-br-spacer" />
         <ReplayButton
           playing={playing}
@@ -303,7 +310,7 @@ export function LadderReplayView(props: LadderReplayProps) {
         )}
       </div>
 
-      <div className="kc-lr-scroll">
+      <div className="kc-lr-scroll" ref={scroll}>
         <div className="kc-lr-head" aria-hidden="true">
           <span />
           <span>{t`未封住`}</span>
