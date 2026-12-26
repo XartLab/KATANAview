@@ -30,9 +30,7 @@ describe('逐笔补到了哪儿的说法', () => {
     ])
     expect(recordedNotes({ ...base, ended: true })).toEqual(['10-08 09:00 以前的逐笔成交没有存'])
     const lost = { from: NOW - 2 * HOUR, to: NOW - HOUR }
-    expect(recordedNotes({ ...base, lost: [lost] })).toEqual([
-      '10-08 10:00 到 10-08 11:00 的成交没录到，补不回来，这一段不画',
-    ])
+    expect(recordedNotes({ ...base, lost: [lost] })).toEqual(['10-08 10:00 到 10-08 11:00 的成交没有存，这一段不画'])
     expect(recordedNotes({ ...base, lost: [lost, lost] })[0]).toContain('有 2 段')
   })
 })

@@ -358,4 +358,56 @@ describe('数据源存着的逐笔还在往回补（#1786）', () => {
       painter.dispose()
     },
   )
+
+  it('断线重连、汇总时发现存着的坏了一段：都重新要，不拿缺的当全的', async () => {
+    const { canvas } = fakeCanvas()
+    let status: (live: boolean) => void = () => {}
+    let rest: 'complete' | 'filling' = 'complete'
+    let asked = 0
+    const reports: AllPricesStatus[] = []
+    const env = {
+      canvas,
+      feed: {
+        subscribeTrades: (_request: unknown, _on: unknown, onStatus: typeof status) => ((status = onStatus), () => {}),
+        getTradeCoverage: async ({ start }: { start: number }) => ({ from: start, rest, gaps: [] }),
+        getVolumeAtPrice: async () => {
+          asked += 1
+          // 第一次汇总时丢了坏帧。
+          if (asked === 1) rest = 'filling'
+          return [{ price: 100, volume: asked, trades: 1, buyVolume: asked, sellVolume: 0 }]
+        },
+      },
+      now: () => Date.now(),
+      symbol: 'X',
+      invalidate: () => {},
+      report: (next: unknown) => reports.push(next as AllPricesStatus),
+      gpu: { draw: () => false, error: () => null },
+    } as unknown as PainterEnv
+    const view = {
+      period: 'today',
+      custom: { start: '', end: '' },
+      tick: 1,
+      step: 1,
+      sort: { key: 'price', descending: true },
+      csvColumns: [],
+      columns: [],
+      decimals: 0,
+      rowHeight: 20,
+    }
+    const painter = createAllPricesPainter(env, view, { width: 100, height: 100, ratio: 1 })
+    await vi.advanceTimersByTimeAsync(10)
+    expect(reports.at(-1)).toMatchObject({ state: 'ready', filling: true })
+    rest = 'complete'
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(asked).toBe(2)
+    expect(reports.at(-1)).toMatchObject({ filling: false })
+    status(true)
+    await vi.advanceTimersByTimeAsync(10)
+    expect(asked).toBe(2)
+    status(false)
+    status(true)
+    await vi.advanceTimersByTimeAsync(10)
+    expect(asked).toBe(3)
+    painter.dispose()
+  })
 })

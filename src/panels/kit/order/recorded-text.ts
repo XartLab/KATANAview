@@ -37,8 +37,8 @@ export function recordedNotes(coverage: SeriesCoverage): string[] {
     const count = coverage.lost.length
     notes.push(
       count === 1
-        ? t`${from} 到 ${to} 的成交没录到，补不回来，这一段不画`
-        : t`有 ${count} 段成交没录到，补不回来，最近一段是 ${from} 到 ${to}`,
+        ? t`${from} 到 ${to} 的成交没有存，这一段不画`
+        : t`有 ${count} 段成交没有存，最近一段是 ${from} 到 ${to}`,
     )
   }
   return notes

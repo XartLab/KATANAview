@@ -100,7 +100,7 @@ export type VolumeAtPriceRequest = {
 
 /**
  * 数据源自己存着的逐笔覆盖到哪儿（数据源边收边存、缺的往回补）：从要的那段的末尾往回，连续有记录到 from（含）；from 之前为什么没有看 rest：
- * complete 整段都有；filling 正在补，过一会儿再要就更早；lost 是 lost 那一段补不回来了，再往前可能还有；end 不会再有更早的（保留天数或容量到头了）。
+ * complete 整段都有；filling 正在补，过一会儿再要就更早；lost 是 lost 那一段不会补了（交易所给不出，或没让补那么早），再往前可能还有；end 不会再有更早的（保留天数或容量到头了）。
  * 末尾那一刻就没有记录时 from 比要的末尾还晚。gaps 是这一段里的缺口，升序。
  */
 export type TradeCoverage = {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Trade } from '@katanaview/chart'
+import type { Trade, TradeCoverage } from '@katanaview/chart'
 import { subscribeDisplayZone } from '../../time/current'
 import type { PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
 import type { SizeFormat } from '@katana-ui/react/quant/format'
@@ -164,8 +164,20 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
     // 重新要的时候旧的汇总照常往上加，同时另攒一份接在新的汇总后面。
     const mine: Trade[] = (queued = [])
     const { signal } = controller
-    // 先问覆盖再要汇总：两次之间又补上的，下一轮就说对了；反过来会把没补上的说成有。
-    const coverage = env.feed.getTradeCoverage?.({ symbol: env.symbol, start: current.start, end: until, signal })
+    // 先问覆盖再要汇总：两次之间又补上的，下一轮就说对了；反过来会把没补上的说成有。说全了的再问一遍：汇总时可能发现存着的坏了一段。
+    const cover = () =>
+      env.feed.getTradeCoverage?.({ symbol: env.symbol, start: current.start, end: until, signal }) ?? null
+    const coverage = cover()
+    const recorded = (covered: TradeCoverage | null) => {
+      if (covered?.rest === 'filling') refill = setTimeout(() => load(true), REFILL_MS)
+      // 停在一段正在补的缺口上时，缺口前面的已经算进来了，不能说「只有从那一刻起的」。
+      const holed = covered?.gaps.some((gap) => !gap.lost && gap.to <= covered.from) ?? false
+      return {
+        since: covered && !holed && covered.from > current.start ? Math.min(covered.from, until) : null,
+        filling: covered?.rest === 'filling',
+        gaps: covered?.gaps.length ?? 0,
+      }
+    }
     const rows = env.feed.getVolumeAtPrice!({
       symbol: env.symbol,
       start: current.start,
@@ -181,16 +193,12 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
         if (current.live) addTrades(tally, mine, view.tick, view.step, counted, current.end)
         queued = null
         changed()
-        // 停在一段正在补的缺口上时，缺口前面的已经算进来了，不能说「只有从那一刻起的」。
-        const holed = covered?.gaps.some((gap) => !gap.lost && gap.to <= covered.from) ?? false
-        report({
-          state: tally.size ? 'ready' : 'empty',
-          rows: tally.size,
-          since: covered && !holed && covered.from > current.start ? Math.min(covered.from, until) : null,
-          filling: covered?.rest === 'filling',
-          gaps: covered?.gaps.length ?? 0,
-        })
-        if (covered?.rest === 'filling') refill = setTimeout(() => load(true), REFILL_MS)
+        report({ state: tally.size ? 'ready' : 'empty', rows: tally.size, ...recorded(covered) })
+        if (covered?.rest !== 'complete') return
+        void Promise.resolve(cover()).then(
+          (after) => !signal.aborted && after?.rest !== 'complete' && report(recorded(after)),
+          () => {},
+        )
       })
       .catch((error: unknown) => {
         if (signal.aborted) return
@@ -214,7 +222,13 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
     changed()
     report({ state: 'ready', rows: tally.size })
   }
-  const stop = env.feed.subscribeTrades?.({ symbol: env.symbol }, take) ?? (() => {})
+  // 断线重连上了：断着的那段由数据源的存档去补，不推过来；重新要一次，没补全的话接着每隔一会儿再要。
+  let dropped = false
+  const onStatus = (live: boolean) => {
+    if (live && dropped && range?.live && env.feed.getTradeCoverage) load(true)
+    dropped = !live
+  }
+  const stop = env.feed.subscribeTrades?.({ symbol: env.symbol }, take, onStatus) ?? (() => {})
   // 过了界：今天、本周、本月换到新的一段，昨天、上周、上月也跟着往后挪；自定义的止过了就不再加。
   const roll = setInterval(() => {
     if (!range) return

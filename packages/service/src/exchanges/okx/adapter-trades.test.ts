@@ -31,7 +31,7 @@ async function setup(count: number, options: { archive?: boolean } = {}) {
     side: id % 2 ? 'buy' : 'sell',
     ts: String(NOW - (count - id) * STEP),
   })
-  const state = { last: count, pages: 0, gate: Promise.resolve() }
+  const state = { last: count, pages: 0, gate: Promise.resolve(), now: NOW }
   const newest = (before: number, limit: number) => {
     const out: OkxTrade[] = []
     for (let id = Math.min(before - 1, state.last); id >= 1 && out.length < limit; id--) out.push(raw(id))
@@ -76,7 +76,7 @@ async function setup(count: number, options: { archive?: boolean } = {}) {
   cleanups.push(() => rm(dir, { recursive: true, force: true, maxRetries: 5 }))
   const history = createServiceHistoryCache(options.archive ? dir : undefined, undefined, {
     backfill: false,
-    now: () => NOW,
+    now: () => state.now,
   })
   cleanups.push(() => history.close())
   if (options.archive) await history.trades!.set({ instruments: [BTC], days: 1 })
@@ -87,7 +87,7 @@ async function setup(count: number, options: { archive?: boolean } = {}) {
     ...(history.trades ? { trades: history.trades } : {}),
   })
   cleanups.push(() => adapter.close())
-  const feed = adapter.open({ now: () => NOW, every: () => () => {} }).feed!
+  const feed = adapter.open({ now: () => state.now, every: () => () => {} }).feed!
   return {
     adapter,
     feed,
@@ -137,6 +137,41 @@ describe('现取的逐笔不悄悄少', () => {
 })
 
 describe('存着逐笔', () => {
+  it('断线重连：实时成交马上发，缺的由存档补一次，几路订阅不各取各的', async () => {
+    const { feed, state, link, push, subscribed } = await setup(100, { archive: true })
+    await subscribed()
+    link('up')
+    push(101)
+    const covered = async (start: number) =>
+      (await feed.getTradeCoverage!({ symbol: BTC, start, end: state.now, signal }))!
+    await vi.waitFor(async () => expect((await covered(NOW - 90 * STEP)).rest).toBe('complete'), { timeout: 5000 })
+    const got: number[][] = [[], []]
+    const stops = got.map((list) => feed.subscribeTrades!({ symbol: BTC }, (batch) => list.push(...ids(batch))))
+    await vi.waitFor(() => (push(101), expect(got.map((list) => list.length)).toEqual([1, 1])))
+    link('down')
+    state.last = 4100
+    state.now = NOW + 4002 * STEP
+    let open = () => {}
+    state.gate = new Promise((resolve) => (open = resolve))
+    const before = state.pages
+    link('up')
+    push(4101, 4102)
+    await vi.waitFor(() => expect(got).toEqual([range(4101, 4102), range(4101, 4102)].map((list) => [101, ...list])))
+    expect((await covered(NOW)).rest).toBe('filling')
+    open()
+    await vi.waitFor(async () => expect((await covered(NOW)).rest).toBe('complete'), { timeout: 5000 })
+    // 4000 笔正好 40 页，多一页是补到接缝。
+    expect(state.pages - before).toBeLessThanOrEqual(41)
+    // 交易所把同几笔又推了一遍：只发新的。
+    push(4101, 4102, 4103)
+    await vi.waitFor(() => expect(got.map((list) => list.at(-1))).toEqual([4103, 4103]))
+    expect(got).toEqual([
+      [101, 4101, 4102, 4103],
+      [101, 4101, 4102, 4103],
+    ])
+    for (const stop of stops) stop()
+  })
+
   async function filled() {
     const rig = await setup(1500, { archive: true })
     await rig.subscribed()

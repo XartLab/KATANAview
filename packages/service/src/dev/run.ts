@@ -278,6 +278,8 @@ async function main() {
     }
     // 账户（只读，#405）：没有系统钥匙串，开发入口的保险箱在内存里（服务一停就没了）；fake 时账户连假 OKX 的私有接口（FAKE_CREDENTIALS 是认的那一组）。
     const okx = createLiveSources({
+      // 逐笔存档连假 OKX 要另外开（KATANA_OKX_TRADES=1，e2e/trade-archive.spec.ts）：假 OKX 的成交号和时间是测试自己造的。
+      ...(fakeUrls && process.env.KATANA_OKX_TRADES === '1' ? { trades: history.trades } : {}),
       ...(fakeUrls ? {} : { historyCache, trades: history.trades, onReconnect: () => history.reconnected('okx') }),
       ...(fakeUrls
         ? {

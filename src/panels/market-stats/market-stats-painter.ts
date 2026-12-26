@@ -172,10 +172,18 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
   }
 
   const stopDepth = env.feed.subscribeDepth!({ symbol: env.symbol }, (change) => book.apply(change))
-  const stopTrades = env.feed.subscribeTrades!({ symbol: env.symbol }, (batch) => {
-    if (queuedTrades) queuedTrades.push(...batch)
-    else takeTrades(batch)
-  })
+  let dropped = false
+  const stopTrades = env.feed.subscribeTrades!(
+    { symbol: env.symbol },
+    (batch) => {
+      if (queuedTrades) queuedTrades.push(...batch)
+      else takeTrades(batch)
+    },
+    (up) => {
+      if (up && dropped) void rejoin(request.signal)
+      dropped = !up
+    },
+  )
   const stopBars = env.feed.subscribeBars({ symbol: env.symbol, interval: INTERVAL }, (bar) => {
     if (queuedBars) queuedBars = mergeBar(queuedBars, bar, WINDOW)
     else bars = mergeBar(bars, bar, WINDOW)
@@ -256,6 +264,20 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
       })
   }
 
+  /** 断线重连上了：断着的那段由数据源的存档去补，不推过来。在存的品种把现在以前的格当没拉全，补上多少画多少。 */
+  async function rejoin(signal: AbortSignal) {
+    if (status.state !== 'ready') return
+    const now = env.now()
+    const range = { symbol: env.symbol, start: sparkRange(now).first, end: now, signal }
+    const found = await env.feed.getTradeCoverage?.(range).catch(() => null)
+    if (signal.aborted || !found) return
+    known = Math.max(known, cellAfter(now))
+    env.invalidate()
+    clearTimeout(refill)
+    // 等正在走的这一格走完再取：取的时候还在来的成交不会漏掉、也不会算两遍。
+    refill = setTimeout(() => void fillOlder(signal), known - now + 1000)
+  }
+
   /** 15 分钟里更早的那几格：存着的逐笔补上多少就补画多少。 */
   async function fillOlder(signal: AbortSignal) {
     try {
@@ -292,7 +314,10 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
       if (signal.aborted || !found) return
       if (found.rest === 'complete' && found.gaps.length === 0) {
         const rows = await getVolumeAtPrice(range)
+        // 汇总时可能发现存着的坏了一段：不全就下一轮再算。
+        const after = await getTradeCoverage(range)
         if (signal.aborted) return
+        if (after?.rest !== 'complete') throw new Error('incomplete')
         day = { buy: 0, sell: 0 }
         for (const row of rows) {
           day.buy += row.price * row.buyVolume

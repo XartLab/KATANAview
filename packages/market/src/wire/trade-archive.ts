@@ -12,6 +12,7 @@ export const TRADE_DAYS_MAX = 89
 /** 改设置：只写要改的项。 */
 export const tradeArchiveInputSchema = z
   .object({
+    enabled: z.boolean().optional(),
     instruments: z
       .array(z.string().min(1).max(64))
       .max(500)
@@ -19,6 +20,10 @@ export const tradeArchiveInputSchema = z
       .optional(),
     days: z.number().int().min(1).max(TRADE_DAYS_MAX).optional(),
     capBytes: z.number().int().min(TRADE_CAP_MIN).optional(),
+    /** 往回补多深：recent 只补最近几天，all 补满保留天数。 */
+    backfill: z.enum(['recent', 'all']).optional(),
+    /** 调小天数或上限会删掉存过的时，要带上它才改；没带就不改、不删，回的现状里 confirm 写明会删多少。 */
+    confirm: z.boolean().optional(),
   })
   .strict()
 export type TradeArchiveInput = z.infer<typeof tradeArchiveInputSchema>
@@ -34,6 +39,7 @@ export type TradeArchiveItem = {
   to: number | null
   /** 还在往回补。 */
   filling: boolean
+  /** 存着的里头缺了几段；lost 是不会再补的（交易所给不出，或早于往回补的那几天）。 */
   gaps: { from: number; to: number; lost: boolean }[]
   bytes: number
 }
@@ -44,11 +50,15 @@ export type TradeArchiveStatus =
   | {
       available: true
       readOnly: boolean
+      enabled: boolean
       days: number
       capBytes: number
+      backfill: 'recent' | 'all'
       usedBytes: number
       /** 按保留天数与容量，往回补到哪一刻为止。 */
       target: number
       error?: string
       items: TradeArchiveItem[]
+      /** 刚才那次改动会删掉这么多，没带 confirm 所以没改：days 是涉及几个 UTC 日。 */
+      confirm?: { days: number; bytes: number }
     }

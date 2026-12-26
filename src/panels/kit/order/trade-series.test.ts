@@ -427,6 +427,96 @@ describe('数据源自己存着逐笔', () => {
     expect(times.length).toBeGreaterThan(20)
     for (const time of times) expect(time + M5 <= lost.from || time >= lost.to).toBe(true)
     expect(events.filter((event) => event.type === 'coverage').at(-1)!.coverage.lost).toEqual([lost])
+    // 缺口前那一根标着后面断开，只有它。
+    const all = events.flatMap((event) => (event.type === 'bars' || event.type === 'older' ? event.bars : []))
+    const cut = all.filter((bar) => bar.gapAfter)
+    expect(cut.map((bar) => bar.time)).toEqual([Math.max(...times.filter((time) => time < lost.from))])
+  })
+
+  it('断线重连：实时马上接着画、断口标出来；存档补上以后整份重建，断口没了', async () => {
+    const until = NOW + 30 * 60_000
+    const trades = tape(TODAY, until, 5_000)
+    const seen = trades.filter((trade) => trade.time <= NOW)
+    const hole = { from: NOW, to: NOW + 20 * 60_000 }
+    const state = { healed: false, dark: true, now: NOW }
+    const fake = fakeFeed(trades)
+    let status: (live: boolean) => void = () => {}
+    let push: (batch: Trade[]) => void = () => {}
+    fake.feed.subscribeTrades = (_request, onTrades, onStatus) => {
+      push = onTrades
+      status = (live) => onStatus?.(live)
+      return () => {}
+    }
+    fake.feed.getTradeCoverage = async ({ start, end }) =>
+      state.healed || end <= NOW
+        ? { from: start, rest: 'complete', gaps: [] }
+        : state.dark
+          ? { from: end + 1, rest: 'filling', gaps: [] }
+          : { from: hole.to, rest: 'filling', gaps: [{ ...hole, lost: false }] }
+    fake.feed.getTradeBars = async ({ start, end = state.now, ms, tickSize }) => {
+      const builder = tradeBars({ type: 'time', ms }, tickSize)
+      const inside = (state.healed ? trades : seen).filter((trade) => trade.time >= start && trade.time <= end)
+      builder.push(inside)
+      const last = inside.at(-1)!
+      return {
+        from: start,
+        rest: 'complete',
+        gaps: [],
+        bars: [...builder.bars],
+        edge: { time: last.time, ids: [last.id] },
+      }
+    }
+    const events: SeriesEvent[] = []
+    let wake = () => {}
+    const stop = openTradeSeries(
+      fake.feed,
+      { symbol: 'X', rule: RECORDED, tickSize: 0.5, days: 1, since: null },
+      (event) => events.push(event),
+      {
+        now: () => state.now,
+        clock: () => 0,
+        pause: async () => {},
+        wait: () => new Promise((resolve) => (wake = resolve)),
+      },
+    )
+    await vi.waitFor(() => expect(events.at(-1)).toEqual({ type: 'done' }))
+    status(false)
+    state.now = until
+    status(true)
+    push(trades.filter((trade) => trade.time >= hole.to && trade.time < until))
+    state.dark = false
+    const shown = () => {
+      const bars = [...events.filter((event) => event.type === 'bars').at(-1)!.bars]
+      const at = events.findLastIndex((event) => event.type === 'bars')
+      for (const event of events.slice(at))
+        if (event.type === 'update') bars.splice(event.from, Infinity, ...event.bars)
+      return bars
+    }
+    expect(shown().at(-1)!.time).toBe(until - M5)
+    await vi.waitFor(() => {
+      wake()
+      expect(shown().filter((bar) => bar.gapAfter).length).toBe(1)
+    })
+    const cut = shown().findIndex((bar) => bar.gapAfter)
+    expect(shown()[cut].time).toBeLessThanOrEqual(hole.from)
+    expect(shown()[cut + 1].time).toBeGreaterThanOrEqual(hole.to)
+    expect(events.filter((event) => event.type === 'coverage').at(-1)!.coverage).toMatchObject({ hole, filling: true })
+    state.healed = true
+    await vi.waitFor(() => {
+      wake()
+      expect(events.filter((event) => event.type === 'bars').length).toBe(2)
+    })
+    expect(shown()).toEqual(whole(trades, RECORDED))
+    stop()
+  })
+
+  it('实时推来的重复、更早的成交不再算一遍', async () => {
+    const trades = tape(TODAY, NOW, 5_000)
+    const { feed, push } = recordedFeed(trades, TODAY, 0)
+    const events = await run(feed, 1, RECORDED)
+    push(trades.slice(-20))
+    expect(events.some((event) => event.type === 'update')).toBe(false)
+    expect(events.find((event) => event.type === 'bars')!.bars).toEqual(whole(trades, RECORDED))
   })
 
   /** 等重建的那一轮也走完（第二份 bars 之后的 done）。 */

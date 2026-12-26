@@ -11,8 +11,14 @@ import type { OkxTrade } from './types.ts'
 
 const HISTORY_TRADES_PAGE = 100
 
-/** 十进制字符串按 places 位小数放大成整数：先放大再取整，8 位以内的价格与数量在双精度里都精确。 */
-const scaled = (text: string, places: number) => Math.round(Number(text) * 10 ** places)
+/**
+ * 价格按 DBN 的 1e-9 定点存（warehouse/trade-frames.ts），小数位更多的存不准。2026-12-26 查 OKX 全部 558 个正向永续，只有两个超过：
+ * PEPE（1e-10）、SATS（1e-12）；这样的不录，不存近似值。
+ */
+const PRICE_PLACES = 9
+const TOO_FINE = `价格的小数位多于 ${PRICE_PLACES} 位，存下来会不准，录不了`
+
+const placesOf = (text: string): number => text.split('.')[1]?.replace(/0+$/, '').length ?? 0
 
 const decimalsOf = (value: number): number => {
   for (let places = 0; places < 9; places++)
@@ -20,11 +26,12 @@ const decimalsOf = (value: number): number => {
   return 9
 }
 
-/** 一条成交 → 存档的一行；字段不全或方向不明的不要（号会空出来，由历史接口再给一次）。 */
+/** 一条成交 → 存档的一行；字段不全或方向不明的不要（号会空出来，由历史接口再给一次）。价格存不准的抛错。 */
 export function toTradeRow(raw: OkxTrade, meta: OkxMeta, decimals: number): TradeRow | null {
   const id = Number(raw.tradeId)
   const time = Number(raw.ts)
-  const price = scaled(raw.px, 9)
+  if (placesOf(raw.px) > PRICE_PLACES) throw new Error(TOO_FINE)
+  const price = Math.round(Number(raw.px) * 1e9)
   const size = Math.round(Number(raw.sz) * meta.ctVal * 10 ** decimals)
   const count = raw.count === undefined || raw.count === '' ? 1 : Number(raw.count)
   if (![id, time, price, size, count].every(Number.isSafeInteger) || id <= 0 || count < 1 || price <= 0) return null
@@ -55,14 +62,23 @@ export function createOkxTradePort(options: {
     async describe(ref) {
       const meta = await options.metaFor(ref)
       // 反向合约的基础币数量是除出来的，没有固定的步长，存不成整数；现货没有实测过成交号，先不录。
-      if (meta.product !== 'perp' || meta.inverse) throw new Error(`只能录正向的永续合约：${ref}`)
+      if (meta.product !== 'perp' || meta.inverse) return { refused: '只能录正向的永续合约' }
+      if ((meta.priceDecimals ?? 0) > PRICE_PLACES) return { refused: TOO_FINE }
       metas.set(ref, meta)
       return { decimals: decimalsOf(Number(((meta.lotSz ?? 1) * meta.ctVal).toPrecision(12))) }
     },
     subscribe(ref, decimals, on) {
       const meta = metas.get(ref)!
       return stream.subscribe({ channel: 'trades', instId: meta.instId }, (push) => {
-        if (push.kind === 'data') on(rowsOf(push.data, meta, decimals))
+        if (push.kind !== 'data') return
+        let rows: TradeRow[]
+        try {
+          rows = rowsOf(push.data, meta, decimals)
+        } catch {
+          // 录着的时候 OKX 把价位调得更细了：这批不收，空出来的号由往回补去取，那边会把原因报到界面上。
+          return
+        }
+        on(rows)
       })
     },
     onLink(listener) {

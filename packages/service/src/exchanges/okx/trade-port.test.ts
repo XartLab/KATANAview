@@ -65,8 +65,31 @@ describe('OKX 的逐笔存档口', () => {
     expect(await setup(BTC).port.describe(BTC.ref)).toEqual({ decimals: 4 })
     expect(await setup({ ...BTC, ctVal: 0.1 }).port.describe(BTC.ref)).toEqual({ decimals: 3 })
     expect(await setup({ ...BTC, ctVal: 1 }).port.describe(BTC.ref)).toEqual({ decimals: 2 })
-    await expect(setup({ ...BTC, inverse: true }).port.describe(BTC.ref)).rejects.toThrow(BTC.ref)
-    await expect(setup({ ...BTC, product: 'spot' }).port.describe(BTC.ref)).rejects.toThrow(BTC.ref)
+    expect(await setup({ ...BTC, inverse: true }).port.describe(BTC.ref)).toEqual({
+      refused: expect.stringContaining('正向'),
+    })
+    expect(await setup({ ...BTC, product: 'spot' }).port.describe(BTC.ref)).toEqual({
+      refused: expect.stringContaining('正向'),
+    })
+  })
+
+  it('价格小数位多于 9 位（PEPE、SATS）：不让录并说明原因；混进来的一笔也不存成近似值', async () => {
+    const PEPE = { ...BTC, instId: 'PEPE-USDT-SWAP', ref: 'PEPEUSDT-PERP.OKX', ctVal: 10_000_000, lotSz: 0.1 }
+    expect(await setup({ ...PEPE, priceDecimals: 10 }).port.describe(PEPE.ref)).toEqual({
+      refused: expect.stringContaining('9 位'),
+    })
+    expect(await setup({ ...PEPE, priceDecimals: 9 }).port.describe(PEPE.ref)).toEqual({ decimals: 0 })
+    expect(() => toTradeRow(raw({ px: '0.0000038928' }), PEPE, 0)).toThrow('9 位')
+    expect(toTradeRow(raw({ px: '0.0000038920' }), PEPE, 0)!.price).toBe(3892)
+  })
+
+  it('实时推来存不准的价格：整批不收，不冒充', async () => {
+    const { port, push } = setup(BTC)
+    await port.describe(BTC.ref)
+    const got: number[] = []
+    port.subscribe(BTC.ref, 4, (rows) => got.push(...rows.map((row) => row.id)))
+    push({ kind: 'data', data: [raw({ px: '0.0000000001' })] } as OkxPush)
+    expect(got).toEqual([])
   })
 
   it('往回翻按成交号、一页 100，升序交回；连接状态从造好起就跟着', async () => {

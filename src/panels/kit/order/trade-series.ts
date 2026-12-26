@@ -18,7 +18,8 @@ import type { PackageMessage } from '../../../i18n/translate-message'
 // 数据源自己存着逐笔的（getTradeCoverage、getTradeBars，#1786）走两条快路：
 // - 时间柱：柱由数据源从存着的逐笔建好直接给，一天几百万笔不用拉过来；还在往回补的那一段先出已有的，每隔几秒要一次新补上的，接在左边。
 // - 别的柱：要从 0 点算起才准，存着的还没补到 0 点就先从补到的那一刻建起来出图，补全了再整份重建。
-// 补到哪儿、哪一段补不回来，用 coverage 事件说出来：缺了成交的那几根不画，也不装作连续。
+// 补到哪儿、哪一段没有，用 coverage 事件说出来：缺了成交的那几根不画，缺口前那一根标上 gapAfter，图上画断开，也不装作连续。
+// 数据源断线重连后实时成交马上接着来，断着的那一段由它的存档去补（OKX 适配器）：补上以后这边整份重建。
 // 先订实时再取历史：取历史期间到的实时成交先排着，今天建完再接上，按「历史取到的最后一毫秒 + 那一毫秒的成交 id」去重。
 
 export const DAY = 86_400_000
@@ -190,6 +191,8 @@ function openOnce(
     today.push(batch.filter((trade) => trade.time > edge.time || (trade.time === edge.time && !edge.ids.has(trade.id))))
   // 实时成交照数据源的约定从订阅那一刻起不重不漏（断线补齐由数据源负责，跟盘口一样），所以历史取到订阅之后的 end 就接得上。
   let unsubscribe = () => {}
+  /** 断过、还没重连上。 */
+  let dropped = false
   try {
     unsubscribe = subscribeTrades(
       { symbol },
@@ -209,7 +212,13 @@ function openOnce(
           emit({ type: 'update', from, bars: today.bars.slice(from), progress: today.progress() })
       },
       (live, message) => {
-        if (!signal.aborted) emit({ type: 'live', live, message })
+        if (signal.aborted) return
+        emit({ type: 'live', live, message })
+        if (!live) dropped = true
+        else if (dropped) {
+          dropped = false
+          void rejoin()
+        }
       },
     )
   } catch (error) {
@@ -315,6 +324,37 @@ function openOnce(
     })
   }
 
+  let rebuilding = false
+  const rebuild = () => {
+    if (rebuilding) return
+    rebuilding = true
+    again()
+  }
+
+  /** 断线重连上了：存着逐笔的数据源不把断着的那段推过来，等它的存档补上再整份重建；没在存的数据源自己补推，不用管。 */
+  const rejoin = async () => {
+    const last = today.bars.at(-1)
+    const from = last?.lastTime ?? last?.time ?? start
+    while (!signal.aborted) {
+      const found = await feed
+        .getTradeCoverage?.({ symbol, start: from, end: env.now(), signal })
+        .catch(() => undefined)
+      if (signal.aborted || found === null) return
+      if (found) {
+        if (found.rest !== 'filling') return rebuild()
+        const gap = found.gaps.filter((each) => !each.lost).at(-1)
+        const at = today.bars.filter((bar) => bar.time <= from).length - 1
+        if (gap && !hole && at >= 0 && at < today.bars.length - 1) {
+          hole = { from: gap.from, to: gap.to }
+          Object.assign(today.bars[at], { gapAfter: true })
+          emit({ type: 'update', from: at, bars: today.bars.slice(at), progress: today.progress() })
+          report(found.from > env.now() ? null : found.from, found)
+        }
+      } else if (!feed.getTradeCoverage) return
+      await env.wait(FILL_POLL_MS, signal)
+    }
+  }
+
   /** 时间柱从数据源存着的逐笔直接要；这个品种没有在存回 false，走下面现取现建的老路。 */
   const fromRecord = async (ms: number): Promise<boolean> => {
     const getTradeBars = feed.getTradeBars?.bind(feed)
@@ -328,6 +368,7 @@ function openOnce(
     edge = { time: first.edge.time, ids: new Set(first.edge.ids) }
     ready()
     let shown = first.from
+    let shownBars = first.bars.length
     let found: TradeCoverage = first
     /** 从现在往回不缺的到哪儿（跳过一段以后就停在那一段上面）；现在这一根都还不全就是 null。 */
     let contiguous = first.bars.length === 0 && first.rest === 'filling' ? null : shown
@@ -337,6 +378,8 @@ function openOnce(
     let head = found.rest === 'complete' ? start : first.from
     /** 从这一刻起补全了就整份重建：跳过了一段，或者现在这一根还缺开头（刚开始录、刚断过，1 小时的柱要补几分钟）。 */
     let since: number | null = null
+    /** 还没出的那一段和已经出的之间缺着：出的时候在最后一根上标出来。 */
+    let broken = false
     if (first.bars.length === 0 && found.rest === 'filling') {
       since = head = start + Math.floor((env.now() - start) / ms) * ms
     }
@@ -356,11 +399,12 @@ function openOnce(
         const before = day + Math.floor((gap.from - day) / ms) * ms
         if (before >= head) break
         head = before
+        broken = true
       } else if (found.rest === 'filling') {
         await env.wait(FILL_POLL_MS, signal)
         if (signal.aborted) return true
         if (await healed()) {
-          again()
+          rebuild()
           return true
         }
       } else if (found.rest === 'end') break
@@ -370,6 +414,7 @@ function openOnce(
         const before = day + Math.floor((found.lost.from - day) / ms) * ms
         if (before >= head) break
         head = before
+        broken = true
       }
       if (signal.aborted || head <= floor) break
       const from = Math.max(floor, Math.floor((head - 1) / DAY) * DAY)
@@ -391,7 +436,14 @@ function openOnce(
         }
       }
       if (!next || signal.aborted) break
-      if (next.bars.length > 0) emit({ type: 'older', bars: next.bars })
+      const edgeBar = next.bars.at(-1)
+      if (edgeBar) {
+        // 已经出的那一份是空的（现在这一根都还不全）就没有断口可画。
+        const cut = broken && shownBars > 0
+        broken = false
+        shownBars += next.bars.length
+        emit({ type: 'older', bars: cut ? [...next.bars.slice(0, -1), { ...edgeBar, gapAfter: true }] : next.bars })
+      }
       shown = next.from
       if (next.from < head) head = next.from
       if (next.rest === 'complete') head = from
@@ -405,7 +457,7 @@ function openOnce(
       await env.wait(FILL_POLL_MS, signal)
       if (signal.aborted) return true
       if (await healed()) {
-        again()
+        rebuild()
         return true
       }
     }
@@ -451,7 +503,7 @@ function openOnce(
       await env.wait(FILL_POLL_MS, signal)
       if (signal.aborted) return
       partial = await coverageOf(start, end).catch(() => partial)
-      if (!partial || partial.from <= start) return again()
+      if (!partial || partial.from <= start) return rebuild()
       report(partial.from > end ? null : partial.from, partial)
     }
     if (partial) {

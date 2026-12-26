@@ -10,6 +10,7 @@ import {
   decodeTradeFrame,
   decodeTradeIds,
   encodeTradeFrame,
+  recordCount,
   type TradeColumnsRaw,
   type TradeRow,
 } from './trade-frames.ts'
@@ -47,8 +48,11 @@ export type TradesStore = {
   runs(instrument: string): Promise<TradeRun[]>
   /** 存一批首尾相接的成交（按 UTC 日分文件）；和已存的号重叠抛错，由调用方先裁好。 */
   append(input: { instrument: string; source: string; decimals: number; rows: readonly TradeRow[] }): Promise<void>
-  /** 按号的顺序读时间在 [from, to] 里的成交；一帧给一次（帧里可能有几行在范围外，调用方按 time 再看）。 */
-  read(instrument: string, from: number, to: number, visit: (columns: TradeColumnsRaw) => void): Promise<void>
+  /**
+   * 按号的顺序读时间在 [from, to] 里的成交；一帧给一次（帧里可能有几行在范围外，调用方按 time 再看）。
+   * 回真：有坏帧，已经丢掉，这次给的缺了它们；runs 变了，调用方要重读。
+   */
+  read(instrument: string, from: number, to: number, visit: (columns: TradeColumnsRaw) => void): Promise<boolean>
   /** 每个品种每天占多少字节，日期升序。 */
   days(): Promise<{ instrument: string; day: number; bytes: number }[]>
   dropDay(instrument: string, day: number): Promise<void>
@@ -75,7 +79,8 @@ const dayKey = (day: number) => new Date(day * DAY).toISOString().slice(0, 10)
 
 export function createTradesStore(options: {
   dir: string
-  readOnly: boolean
+  /** 现在能不能写：写入锁可能过一会儿才拿到（warehouse.ts 的接手）。 */
+  readOnly: () => boolean
   now: () => number
   log?: (message: string, error?: unknown) => void
 }): TradesStore {
@@ -128,7 +133,7 @@ export function createTradesStore(options: {
     if (!found) return null
     if (broken) {
       log?.(`逐笔文件${broken === 'torn' ? '末尾没写完' : '有读不懂的部分'}，只留前面完好的，其余重新取：${path}`)
-      if (!readOnly) {
+      if (!readOnly()) {
         if (found.frames.length === 0) await rm(path, { force: true, maxRetries: 5 })
         else await truncateTo(path, found.goodEnd)
       }
@@ -161,13 +166,13 @@ export function createTradesStore(options: {
     return (await readdir(root).catch(() => [] as string[])).map(unsafeSegment)
   }
 
-  /** 读的时候校验不过的帧：整个文件重写、去掉它，它的号变成缺口等着重取。 */
-  const dropFrame = (instrument: string, day: number, bad: Frame) =>
+  /** 读的时候校验不过的帧：整个文件重写、去掉它们，它们的号变成缺口等着重取。 */
+  const dropFrames = (instrument: string, day: number, bad: readonly Frame[]) =>
     serial(async () => {
       const days = await index(instrument)
       const file = days.get(day)
-      if (!file || !file.frames.includes(bad)) return
-      const keep = file.frames.filter((frame) => frame !== bad).sort((a, b) => a.indexOffset - b.indexOffset)
+      if (!file || !file.frames.some((frame) => bad.includes(frame))) return
+      const keep = file.frames.filter((frame) => !bad.includes(frame)).sort((a, b) => a.indexOffset - b.indexOffset)
       if (keep.length === 0) {
         await rm(file.path, { force: true, maxRetries: 5 })
         days.delete(day)
@@ -187,7 +192,9 @@ export function createTradesStore(options: {
     })
 
   return {
-    readOnly,
+    get readOnly() {
+      return readOnly()
+    },
     instruments,
     async runs(instrument) {
       const runs: TradeRun[] = []
@@ -195,7 +202,7 @@ export function createTradesStore(options: {
       return mergeRuns(runs)
     },
     append({ instrument, source, decimals, rows }) {
-      if (readOnly || rows.length === 0) return Promise.resolve()
+      if (readOnly() || rows.length === 0) return Promise.resolve()
       return serial(async () => {
         const days = await index(instrument)
         for (let from = 0; from < rows.length;) {
@@ -240,7 +247,7 @@ export function createTradesStore(options: {
             lastId,
             from: low,
             to: high,
-            rows: part.length,
+            rows: recordCount(part),
             indexOffset: base,
             dataOffset: base + indexLen,
             dataLen,
@@ -257,6 +264,7 @@ export function createTradesStore(options: {
     },
     async read(instrument, from, to, visit) {
       const days = await index(instrument)
+      let broken = false
       for (const day of [...days.keys()].sort((a, b) => a - b)) {
         if ((day + 1) * DAY <= from || day * DAY > to) continue
         const file = days.get(day)
@@ -280,8 +288,11 @@ export function createTradesStore(options: {
             visit(columns)
           }
         })
-        if (!readOnly) for (const frame of bad) await dropFrame(instrument, day, frame)
+        if (bad.length === 0) continue
+        broken = true
+        if (!readOnly()) await dropFrames(instrument, day, bad)
       }
+      return broken
     },
     async days() {
       const out: { instrument: string; day: number; bytes: number }[] = []

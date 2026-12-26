@@ -106,8 +106,8 @@ const HISTORY_CANDLES_PAGE = 100
 const TRADES_PAGE = 500
 const HISTORY_TRADES_PAGE = 100
 const BACKFILL_BARS = 300
-// 断线这么久以内的成交能补全：BTC 永续最忙的一天平均每秒约 80 笔（2026-12-19 到 25 日实测），约 10 分钟。
-const BACKFILL_TRADES = 50_000
+// 没在存档的品种断线重连后现取这么多笔：六页，约一秒，这一秒里实时成交先攒着。在存档的不在这里取（见 subscribeTrades）。
+const BACKFILL_TRADES = 1000
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const DISCONNECTED: Message = /*i18n*/ { id: 'service.okx.marketDown', message: 'OKX 行情连接断开，正在重连' }
@@ -415,6 +415,9 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
     const coverage = await options.trades.coverage(meta.ref, start, end)
     if (!coverage || coverage.from > end) return fetchTrades(meta, query, signal)
     const later = await options.trades.trades(meta.ref, coverage.from, end)
+    // 读的时候发现有坏帧、已经丢掉了：按丢掉以后的覆盖重来。
+    const after = await options.trades.coverage(meta.ref, start, end)
+    if (!after || after.from > coverage.from) return tradesBetween(meta, query, now, signal)
     if (coverage.from <= start || later.length >= limit) return later.slice(-limit)
     const earlier = await fetchTrades(meta, { start, end: coverage.from - 1, limit: limit - later.length }, signal)
     return [...earlier, ...later]
@@ -562,11 +565,14 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
                 if (held) held.push(...batch)
                 else emit(batch)
               }),
-              // 补断线那一段期间到的实时成交先攒着：先发出去的话，补回来的都比它早，会被当成旧的丢掉。
+              // 断线那一段：在存档的品种由存档补一次、各个订阅共用，这里照发实时；界面按覆盖情况等它补上再重画（trade-series.ts）。
+              // 没在存的现取一小段，期间到的实时成交先攒着：先发出去的话，补回来的都比它早，会被当成旧的丢掉。
               trackLink(onStatus, () => {
                 if (edge === 0 || held) return
                 held = []
-                void fetchTrades(meta, { start: edge, limit: BACKFILL_TRADES })
+                const recorded = options.trades?.coverage(symbol, edge, now()) ?? Promise.resolve(null)
+                void recorded
+                  .then((found) => (found ? [] : fetchTrades(meta, { start: edge, limit: BACKFILL_TRADES })))
                   .catch((error: unknown) => {
                     log('补逐笔失败', error)
                     return []

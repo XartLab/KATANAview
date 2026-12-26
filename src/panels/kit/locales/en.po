@@ -131,8 +131,8 @@ msgid "{days, plural, other {# 天}}"
 msgstr "{days, plural, one {# day} other {# days}}"
 
 #: src/panels/kit/order/recorded-text.ts
-msgid "{from} 到 {to} 的成交没录到，补不回来，这一段不画"
-msgstr "Trades from {from} to {to} were missed and cannot be filled; this part is left blank"
+msgid "{from} 到 {to} 的成交没有存，这一段不画"
+msgstr "Trades from {from} to {to} are not stored; this part is left blank"
 
 #: src/panels/kit/order/recorded-text.ts
 msgid "{hours, plural, other {# 小时}}"
@@ -1684,8 +1684,8 @@ msgid "更换代码…"
 msgstr "Change symbol…"
 
 #: src/panels/kit/order/recorded-text.ts
-msgid "有 {count} 段成交没录到，补不回来，最近一段是 {from} 到 {to}"
-msgstr "{count} stretches of trades were missed and cannot be filled; the latest is {from} to {to}"
+msgid "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
+msgstr "{count} stretches of trades are not stored; the latest is {from} to {to}"
 
 #: src/panels/kit/order/targets.ts
 msgid "有账户不在台账里"

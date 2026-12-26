@@ -16,6 +16,8 @@ import {
 // 一帧里的成交号必须首尾相接：第一行盖住 firstId 起的几个，最后一行盖到 lastId。所以两帧之间差不差号一眼看得出，缺口按号认，不按时间猜。
 //
 // 为什么一行会盖住几个号：OKX 的实时 trades 频道把同一张吃单在同一价位的几笔合成一条（tradeId 是最后一笔的号，count 是几笔），REST 给的是一笔一条。
+// 单笔数量超过 u32 的（PEPE、SHIB、BONK 按币数算动辄几十亿）拆成几条连着的记录：第一条带这一行盖住的号数，后面几条盖 0 个号，读的时候并回一行；
+// 官方工具读出来是几条，总量一样。
 // 2026-12-26 实测 BTC、ETH 永续各 30 秒：号全部首尾相接，合成的一条与 REST 那几笔的价格、方向、总量全对上（128/128、223/223）。
 
 const TRADE_RECORD_LEN = 48
@@ -48,37 +50,49 @@ export type TradeFrameInput = {
   rows: readonly TradeRow[]
 }
 
+/** 一行要写成几条记录。 */
+const partsOf = (row: TradeRow) => Math.max(1, Math.ceil(row.size / MAX_SIZE))
+/** 这些行写成一帧有多少条记录（索引帧里的 rows）。 */
+export const recordCount = (rows: readonly TradeRow[]) => rows.reduce((sum, row) => sum + partsOf(row), 0)
+
 /** 编一帧；行要按成交号升序、首尾相接，时间在同一个 UTC 日里（调用方按日切好）。 */
 export function encodeTradeFrame(input: TradeFrameInput): Buffer {
   const { rows } = input
   if (rows.length === 0) throw new WarehouseFormatError('a trade frame needs rows')
   const instrument = numericInstrumentId(input.instrument)
-  const raw = Buffer.alloc(rows.length * TRADE_RECORD_LEN)
-  const counts = Buffer.alloc(rows.length * 4)
+  const records = recordCount(rows)
+  const raw = Buffer.alloc(records * TRADE_RECORD_LEN)
+  const counts = Buffer.alloc(records * 4)
+  let record = 0
   let previous = rows[0].id - rows[0].count
   const firstId = previous + 1
   let low = Infinity
   let high = -Infinity
-  rows.forEach((row, i) => {
+  for (const row of rows) {
     if (row.id - row.count !== previous) throw new WarehouseFormatError(`trade ids are not contiguous at ${row.id}`)
     previous = row.id
-    if (!Number.isInteger(row.size) || row.size < 0 || row.size > MAX_SIZE)
+    if (!Number.isInteger(row.size) || row.size < 0 || !Number.isSafeInteger(row.size))
       throw new WarehouseFormatError(`trade size out of range: ${row.size}`)
     low = Math.min(low, row.time)
     high = Math.max(high, row.time)
-    const at = i * TRADE_RECORD_LEN
-    raw[at] = TRADE_RECORD_LEN / 4
-    raw.writeUInt32LE(instrument, at + 4)
     const time = BigInt(row.time) * 1_000_000n
-    raw.writeBigUInt64LE(time, at + 8)
-    raw.writeBigInt64LE(BigInt(row.price), at + 16)
-    raw.writeUInt32LE(row.size, at + 24)
-    raw[at + 28] = 0x54 // 'T'
-    raw[at + 29] = row.side === 'buy' ? 0x42 : 0x41 // 主动买 'B'、主动卖 'A'
-    raw[at + 30] = FLAGS.BAD_TS_RECV // 收到的时刻不知道：ts_recv 同 ts_event，标上（records.ts 的 RECV_NOTE）
-    raw.writeBigUInt64LE(time, at + 32)
-    counts.writeUInt32LE(row.count, i * 4)
-  })
+    let left = row.size
+    for (let part = 0; part < partsOf(row); part++, record++) {
+      const size = Math.min(left, MAX_SIZE)
+      left -= size
+      const at = record * TRADE_RECORD_LEN
+      raw[at] = TRADE_RECORD_LEN / 4
+      raw.writeUInt32LE(instrument, at + 4)
+      raw.writeBigUInt64LE(time, at + 8)
+      raw.writeBigInt64LE(BigInt(row.price), at + 16)
+      raw.writeUInt32LE(size, at + 24)
+      raw[at + 28] = 0x54 // 'T'
+      raw[at + 29] = row.side === 'buy' ? 0x42 : 0x41 // 主动买 'B'、主动卖 'A'
+      raw[at + 30] = FLAGS.BAD_TS_RECV // 收到的时刻不知道：ts_recv 同 ts_event，标上（records.ts 的 RECV_NOTE）
+      raw.writeBigUInt64LE(time, at + 32)
+      counts.writeUInt32LE(part === 0 ? row.count : 0, record * 4)
+    }
+  }
   const data = compress(raw)
   const packed = compress(counts)
   const ext = Buffer.alloc(TRADE_EXT_HEAD + packed.length)
@@ -90,7 +104,7 @@ export function encodeTradeFrame(input: TradeFrameInput): Buffer {
   const index = encodeIndex({
     first: BigInt(low) * 1_000_000n,
     last: BigInt(high) * 1_000_000n,
-    rows: rows.length,
+    rows: records,
     dataLen: data.length,
     coverFrom: BigInt(low) * 1_000_000n,
     coverTo: BigInt(high) * 1_000_000n + 1n,
@@ -131,20 +145,29 @@ export function decodeTradeFrame(bytes: Buffer, index: Pick<FrameIndex, 'rows' |
     decimals: index.qtyDecimals,
   }
   let id = firstId - 1
+  let row = -1
   for (let i = 0; i < rows; i++) {
     const w = i * WORDS
     const at = i * TRADE_RECORD_LEN
     const side = raw[at + 29]
     if (raw[at] !== TRADE_RECORD_LEN / 4 || raw[at + 1] !== 0 || (side !== 0x42 && side !== 0x41))
       throw new WarehouseFormatError(`bad trade record at byte ${at}`)
-    id += counts.readUInt32LE(i * 4)
-    out.id[i] = id
+    const count = counts.readUInt32LE(i * 4)
+    // 盖 0 个号的是上一条的后半截：量并回去。
+    if (count === 0 && row >= 0) {
+      out.size[row] += words[w + 6]
+      continue
+    }
+    row++
+    id += count
+    out.id[row] = id
     // 纳秒超过 2^53，拼出来差一百多纳秒；写进去的都是整毫秒，四舍五入就是原值。
-    out.time[i] = Math.round((words[w + 3] * U32 + words[w + 2]) / 1e6)
-    out.price[i] = (words[w + 5] | 0) * U32 + words[w + 4]
-    out.size[i] = words[w + 6]
-    out.buy[i] = side === 0x42 ? 1 : 0
+    out.time[row] = Math.round((words[w + 3] * U32 + words[w + 2]) / 1e6)
+    out.price[row] = (words[w + 5] | 0) * U32 + words[w + 4]
+    out.size[row] = words[w + 6]
+    out.buy[row] = side === 0x42 ? 1 : 0
   }
   if (id !== lastId) throw new WarehouseFormatError('trade ids do not add up to the index')
+  out.rows = row + 1
   return out
 }
