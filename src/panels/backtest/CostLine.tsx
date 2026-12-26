@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { useMemo } from 'react'
 import { MAX_COMMISSION_PERCENT, MAX_SLIPPAGE_TICKS } from '../../analysis/script/definition'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import { useCostText } from '../kit/order/use-cost-text'
+import { leverageOf } from './leverage-model'
+import { LeverageText } from './LeverageText'
 import type { SaveCosts } from './use-cost-lever'
 
 // 一份回测按什么成本算的，和在哪儿改。报告每一页、参数优化、Pine 策略都用这两个，改的是同一份（图表设置里），图上跟着重跑。
@@ -21,12 +24,24 @@ export function useRunCostText() {
       : { text: '', missing: false }
 }
 
+const SHORT = { kind: 'missing', from: null, need: 0 } as const
+/** 同一份成本，但资金费历史不够、没算进去。只拿来写成本那句话。 */
+export const fundingLeftOut = (run: StrategyRun): StrategyRun => ({
+  ...run,
+  status: { kind: 'done', result: { trades: [], fills: [], equity: [], skipped: [], funding: SHORT } },
+})
+
 export function CostLine({ run }: { run: StrategyRun }) {
   const { text, missing } = useRunCostText()(run)
-  if (!text) return null
+  const { status, prices } = run
+  const result = status.kind === 'done' ? status.result : null
+  const leverage = useMemo(() => result && leverageOf(result, prices?.closes ?? []), [result, prices])
+  if (!text && !leverage) return null
   return (
     <p className="kc-backtest-note" data-costs={missing ? 'missing' : 'counted'}>
       {text}
+      {text && leverage && ' · '}
+      <LeverageText leverage={leverage} />
     </p>
   )
 }

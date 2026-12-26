@@ -12,6 +12,10 @@ msgid "。"
 msgstr "。"
 
 #: src/panels/backtest/ProofView.tsx
+msgid "。优化这批就没算资金费，两段也都不算。"
+msgstr "。优化这批就没算资金费，两段也都不算。"
+
+#: src/panels/backtest/ProofView.tsx
 msgid "。有一段的资金费算不了，所以两段都没算，挑参数那段会跟图上差一点。"
 msgstr "。有一段的资金费算不了，所以两段都没算，挑参数那段会跟图上差一点。"
 
@@ -61,6 +65,16 @@ msgstr "{0} 个点"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 个百分点"
 msgstr "{0} 个百分点"
+
+#. placeholder {0}: formatDateTime(ruinedAt, zone).slice(0, 16)
+#: src/panels/backtest/LeverageText.tsx
+msgid "{0} 亏光，之后没再开仓"
+msgstr "{0} 亏光，之后没再开仓"
+
+#. placeholder {0}: formatDateTime(ruinedAt, zone).slice(0, 16)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} 亏光，按权益到 0 的价强平，之后没再开仓。"
+msgstr "{0} 亏光，按权益到 0 的价强平，之后没再开仓。"
 
 #. placeholder {0}: money(result.costs.commission + result.costs.stamp + result.costs.transfer)
 #. placeholder {0}: money(result.costs.slippage)
@@ -386,6 +400,10 @@ msgstr "买入持有：第一根开盘全仓买入、持有到最后一根收盘
 #: src/panels/backtest/BacktestBody.tsx
 msgid "买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用。两列用同一套公式。"
 msgstr "买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用。两列用同一套公式。"
+
+#: src/panels/backtest/KeptCompare.tsx
+msgid "亏光"
+msgstr "亏光"
 
 #: src/panels/backtest/TradingHours.tsx
 #: src/panels/backtest/use-report-labels.ts
@@ -754,11 +772,6 @@ msgstr "删掉存的 {0} {1}"
 msgctxt "column"
 msgid "到"
 msgstr "到"
-
-#. placeholder {0}: formatDateTime(ruinedAt, zone)
-#: src/panels/backtest/BacktestBody.tsx
-msgid "到 {0} 本金亏光，按那根的收盘价平仓，后面不再交易。"
-msgstr "到 {0} 本金亏光，按那根的收盘价平仓，后面不再交易。"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/use-exit-labels.ts
@@ -1201,6 +1214,12 @@ msgstr "平均回撤"
 msgid "平均持仓时长"
 msgstr "平均持仓时长"
 
+#. placeholder {0}: times(leverage.avg)
+#. placeholder {1}: times(leverage.peak)
+#: src/panels/backtest/LeverageText.tsx
+msgid "平均杠杆 {0} 倍，最高 {1} 倍"
+msgstr "平均杠杆 {0} 倍，最高 {1} 倍"
+
 #: src/panels/backtest/ProofView.tsx
 msgid "平均每天"
 msgstr "平均每天"
@@ -1356,6 +1375,11 @@ msgstr "报告页"
 msgid "报告页签"
 msgstr "报告页签"
 
+#: src/panels/backtest/LeverageText.tsx
+msgctxt "tooltip"
+msgid "持仓市值 ÷ 当时的权益，每根收盘算一次；平均只算拿着仓位的时候"
+msgstr "持仓市值 ÷ 当时的权益，每根收盘算一次；平均只算拿着仓位的时候"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "持仓时长"
 msgstr "持仓时长"
@@ -1425,6 +1449,10 @@ msgstr "挑参数那段"
 #: src/panels/backtest/ProofView.tsx
 msgid "挑参数那段 · {0} 天"
 msgstr "挑参数那段 · {0} 天"
+
+#: src/panels/backtest/ProofView.tsx
+msgid "挑参数那段 {ruinBefore}。"
+msgstr "挑参数那段 {ruinBefore}。"
 
 #: src/panels/backtest/ProofView.tsx
 msgid "挑参数那段本来就不赚钱。"
@@ -1510,6 +1538,10 @@ msgid "数量"
 msgstr "数量"
 
 #: src/panels/backtest/OptimizeResults.tsx
+msgid "整段 · 没算资金费"
+msgstr "整段 · 没算资金费"
+
+#: src/panels/backtest/OptimizeResults.tsx
 msgid "整段 · 用回图上就是这个数"
 msgstr "整段 · 用回图上就是这个数"
 
@@ -1521,6 +1553,10 @@ msgstr "新的一段"
 #: src/panels/backtest/ProofView.tsx
 msgid "新的一段 · {0} 天"
 msgstr "新的一段 · {0} 天"
+
+#: src/panels/backtest/ProofView.tsx
+msgid "新的一段 {ruinAfter}。"
+msgstr "新的一段 {ruinAfter}。"
 
 #: src/panels/backtest/ProofView.tsx
 msgid "新的一段一笔都没平仓，看不出好坏。"
@@ -1597,6 +1633,10 @@ msgstr "有持仓的交易日数"
 msgid "有持仓的观测日数"
 msgstr "有持仓的观测日数"
 
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "有的组资金费历史不够长，这批全部不算资金费，互相才比得了。用回图上，历史够的那组会算上，数会差一点。"
+msgstr "有的组资金费历史不够长，这批全部不算资金费，互相才比得了。用回图上，历史够的那组会算上，数会差一点。"
+
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "期末权益"
@@ -1658,6 +1698,10 @@ msgstr "权益曲线"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益曲线与回撤"
 msgstr "权益曲线与回撤"
+
+#: src/panels/backtest/KeptCompare.tsx
+msgid "杠杆"
+msgstr "杠杆"
 
 #: src/panels/backtest/use-optimize-labels.ts
 msgid "杠杆上限"
@@ -2568,6 +2612,10 @@ msgstr "这份回测的记录不全，请重新回测再启动"
 #: src/panels/backtest/OptimizeView.tsx
 msgid "这份策略还没跑过，跑完一次才能优化参数。"
 msgstr "这份策略还没跑过，跑完一次才能优化参数。"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "这批都没算资金费，用回图上历史够的话会算上，数会差一点。"
+msgstr "这批都没算资金费，用回图上历史够的话会算上，数会差一点。"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "这次"

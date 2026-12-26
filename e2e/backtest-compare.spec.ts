@@ -14,7 +14,7 @@ async function setNumber(scope: Locator, name: string, value: string) {
   await box.press('Enter')
 }
 
-async function openReport(page: Page, width: number) {
+async function openReport(page: Page, width: number, script = MA_CROSS) {
   await page.setViewportSize({ width: 1280, height: 1500 })
   await openPanel(page, {
     kind: 'chart',
@@ -22,7 +22,7 @@ async function openReport(page: Page, width: number) {
     width,
     height: 700,
     settings: { timeframe: 'M1', ...backtestSpan(SIM1, 'M1', FIXED_TIME - 500 * 60_000, FIXED_TIME - 60_000) },
-    layers: [{ id: 'l1', ref: 'script', hidden: false, script: MA_CROSS, params: {} }],
+    layers: [{ id: 'l1', ref: 'script', hidden: false, script, params: {} }],
     peer: { kind: 'backtest', symbol: null },
   })
   const report = page.locator('#pane2')
@@ -59,6 +59,7 @@ test('优化里改了成本，用回图上净收益、回撤、笔数逐项相�
   const rows = proof.getByRole('table', { name: '两段对比' }).getByRole('row')
   const before = await cells(rows.filter({ hasText: '挑参数那段' }))
   expect([before[1], before[3], before[4]]).toEqual([rate, drawdown, trades])
+  await expect(proof.getByTestId('leverage')).toHaveCount(2)
   await expect(rows.filter({ hasText: '差多少' })).toContainText('个点')
   await expect(proof.locator('path[data-line]')).toHaveCount(2)
 
@@ -90,6 +91,10 @@ test('优化里改了成本，用回图上净收益、回撤、笔数逐项相�
 test('存下来比：窄栏里两份并排、曲线叠着，成本不同标出来；存在浏览器本地', async ({ page }) => {
   test.setTimeout(120_000)
   const report = await openReport(page, 575)
+  // 示例策略一次买权益的 100%：一倍，不提醒。
+  const leverage = report.getByTestId('leverage')
+  await expect(leverage).toHaveText('平均杠杆 1.0 倍，最高 1.0 倍')
+  await expect(leverage).toHaveAttribute('data-borrowed', 'false')
   const keep = report.getByRole('button', { name: '存下来比' })
   await keep.click()
   await expect(report.getByRole('button', { name: '已存下' })).toBeDisabled()
@@ -113,4 +118,19 @@ test('存下来比：窄栏里两份并排、曲线叠着，成本不同标出�
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('katana.backtest.kept')!).length)).toBe(1)
   await kept.getByRole('button', { name: /^删掉/ }).click()
   await expect(kept.getByRole('checkbox')).toHaveCount(1)
+})
+
+test('杠杆开得大：写明几倍，亏光的日子写出来，回撤停在 100%', async ({ page }) => {
+  test.setTimeout(120_000)
+  const own = JSON.parse(MA_CROSS)
+  own.strategy = { ...own.strategy, qty_type: 'fixed', qty_value: 20_000 }
+  const report = await openReport(page, 575, JSON.stringify(own))
+  await expect(report.getByTestId('leverage')).toHaveAttribute('data-borrowed', 'true')
+  await expect(report.locator('[data-ruined]')).toContainText('亏光，按权益到 0 的价强平，之后没再开仓')
+  await expect(report.locator('[data-metric="finalEquity"]')).toContainText('-100.00%')
+  await expect(report.locator('[data-metric="maxDrawdown"]')).toContainText('最大回撤率 -100.00%')
+  await report.getByRole('button', { name: '对比', exact: true }).click()
+  const sides = report.getByRole('table', { name: '几份回测并排' })
+  await expect(sides.locator('[data-row="ruined"]')).toContainText('亏光，之后没再开仓')
+  await expect(sides.locator('[data-row="leverage"] [data-borrowed="true"]')).toBeVisible()
 })

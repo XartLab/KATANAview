@@ -110,6 +110,32 @@ describe('参数优化的运行状态', () => {
     expect(stats).toMatchObject({ riskFreePercent: 3.5, split: 7 })
   })
 
+  it('有一组资金费历史不够：整批去掉资金费重跑，不留一半扣一半没扣的', async () => {
+    const own = { ...run, request: { ...run.request!, source: 'mix', funding: [[0, 0.01]] as const } }
+    const spy = vi.spyOn(research, 'optimize').mockImplementation(async (sent, combos, _stats, on) => {
+      combos.forEach((_, index) =>
+        on.row(sent.funding && index === 1 ? { ...row(index), fundingShort: true } : row(index)),
+      )
+      return { ok: true, value: null }
+    })
+    await startOptimize(
+      'g',
+      own,
+      axes,
+      [
+        [5, 21],
+        [9, 21],
+      ],
+      2,
+    )
+    expect(spy.mock.calls.map(([sent]) => 'funding' in sent)).toEqual([true, false])
+    const { job, tried } = read('g')
+    expect(job).toMatchObject({ state: 'done', dropped: [[0, 0.01]], rows: [{ index: 0 }, { index: 1 }] })
+    expect(job!.request).not.toHaveProperty('funding')
+    expect(tried.count).toBe(2)
+    expect(drift(job!, own, { inputs: [], riskFree: 2 }).settings).toBe(false)
+  })
+
   it('图上跟结果哪里不一样：多了 K 线是行情变了，改利率或成本是设置变了', async () => {
     vi.spyOn(research, 'optimize').mockResolvedValue({ ok: true, value: null })
     await startOptimize('f', run, axes, [[5, 21]], 2)

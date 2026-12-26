@@ -799,7 +799,7 @@ function RunView({
         {lever && <CostHead lever={lever} />}
         {ruinedAt !== undefined && (
           <p className="kc-cost-answer" data-ruined={ruined} role="alert">
-            {t`到 ${formatDateTime(ruinedAt, zone)} 本金亏光，按那根的收盘价平仓，后面不再交易。`}
+            {t`${formatDateTime(ruinedAt, zone).slice(0, 16)} 亏光，按权益到 0 的价强平，之后没再开仓。`}
           </p>
         )}
         <EquityCurve

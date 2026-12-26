@@ -48,7 +48,8 @@ import { barEnds, fundingMeter, type FundingResult, type FundingSettings } from 
 //      报告据此算顺延少卖了多少。
 // 资金费与亏光（#1105、#3219）：
 //  S14. 给了 settings.funding 就边撮合边结算，进现金，所以后面按权益定的数量跟着变。结算看成交落在路径的哪一刻（开盘、盘中、收盘），不看记账的 time。
-//  S15. 给了 settings.haltBar：那一根收盘按收盘价平掉，后面的意图不再下单（是哪一根由 backtest-run.ts 找）。
+//  S15. 给了 settings.halt：那一根按给定的价强平，不加滑点，后面的意图不再下单（哪一根、什么价由 backtest-run.ts 找）。
+//      when 是 open：带进这一根的仓位，在这根别的委托之前就平掉；close：这一根新进的也算上，止损止盈都轮不到。
 
 /** 一根 K 线：time 开盘时刻（毫秒）。数是 JS 数（脚本里也是 f64）。 */
 export type StrategyBar = { time: number; open: number; high: number; low: number; close: number; volume: number }
@@ -101,8 +102,8 @@ export type StrategySettings = {
   exits?: ExitSettings
   /** 永续的资金费历史（S14）。 */
   funding?: FundingSettings
-  /** 停在第几根（S15）。 */
-  haltBar?: number
+  /** 亏光停在第几根、按什么价强平（S15）。 */
+  halt?: { bar: number; price: number; when: 'open' | 'close' }
 }
 
 export type StrategyFill = {
@@ -486,6 +487,28 @@ export function simulateStrategy(
     }
   }
 
+  /** 不经撮合、按给定的价平掉 qty（到期、强平）。 */
+  const exitNow = (trade: number, qty: Dec, price: number, bar: number, time: number, reason: ExitReason) => {
+    const order: EngineOrder = {
+      id: `${reason}:${bar}`,
+      side: position.gt(0) ? 'sell' : 'buy',
+      type: 'market',
+      qty,
+      filled: qty,
+      limit: null,
+      stop: null,
+      triggered: false,
+      activeFrom: at(bars, bar).time,
+      seq: ++seq,
+    }
+    apply({ order, role: 'exit', trade, signal: null, reason }, qty, price, bar, time, false)
+  }
+
+  /** S15。 */
+  const liquidate = (price: number, bar: number, time: number) => {
+    if (activeTrade !== null && !position.isZero()) exitNow(activeTrade, position.abs(), price, bar, time, 'ruined')
+  }
+
   /** X1：给在场的那笔交易挂上（或按新均价改）止损、止盈；X2 有真要卖的出场单时不挂。返回这次新挂的。 */
   const protect = (index: number): Pending[] => {
     if (!exits || activeTrade === null) return []
@@ -544,7 +567,9 @@ export function simulateStrategy(
     )
   }
 
+  const { halt } = settings
   bars.forEach((raw, index) => {
+    const halting = index === halt?.bar
     const bar: BarPrint = {
       time: raw.time,
       end: barEnd(index),
@@ -555,6 +580,10 @@ export function simulateStrategy(
       volume: num(raw.volume),
     }
     const limit = ashare?.limits[index] ?? null
+    if (halting) {
+      pending = halt.when === 'open' ? [] : pending.filter((item) => !item.protective)
+      if (halt.when === 'open') liquidate(halt.price, index, raw.time)
+    }
     if (ashare && limit && raw.open >= limit.up) {
       // S9：开盘在涨停价上，这一根要成交的进场买单撤掉。
       let cancelled = false
@@ -658,10 +687,10 @@ export function simulateStrategy(
       settleProtection()
     }
 
-    protect(index)
+    if (!halting) protect(index)
     match([...pending])
     // 这一根才进场的：保护单从进场以后起算，只用进场之后的路径点与剩下的量再撮合（X6；T+0 的品种当根就能止损；T+1 的挡下，X3 判）。
-    const fresh = protect(index)
+    const fresh = halting ? [] : protect(index)
     progress.from = entryLeg + 1
     match(fresh)
 
@@ -699,26 +728,8 @@ export function simulateStrategy(
       if (limit) price = long ? D.max(price, num(limit.down)) : D.min(price, num(limit.up))
       const worse = long ? close.minus(price) : price.minus(close)
       if (worse.gt(0)) costs.slippage += worse.times(qty).toNumber()
-      const item: Pending = {
-        order: {
-          id: `close:${index}`,
-          side: long ? 'sell' : 'buy',
-          type: 'market',
-          qty,
-          filled: qty,
-          limit: null,
-          stop: null,
-          triggered: false,
-          activeFrom: raw.time,
-          seq: ++seq,
-        },
-        role: 'exit',
-        trade: tradeId,
-        signal: null,
-        reason,
-      }
       // 落在收盘那个路径点上，跟 barPath 的 C 同一毫秒。
-      apply(item, qty, price.toNumber(), index, bar.end - 1, false)
+      exitNow(tradeId, qty, price.toNumber(), index, bar.end - 1, reason)
     }
 
     // X4：到期按收盘价卖；收盘在跌停价上封死就顺延到下一根开盘。
@@ -762,12 +773,12 @@ export function simulateStrategy(
       trade.maxDrawdown = Math.min(trade.maxDrawdown, worst)
     }
     settle(bar.end - 1)
-    if (index === settings.haltBar) {
+    if (halting) {
       pending = []
-      if (activeTrade !== null && !position.isZero()) sellAtClose(activeTrade, position.abs(), 'ruined')
+      liquidate(halt.price, index, bar.end - 1)
     }
     equity.push(equityAt(raw.close))
-    if (index < (settings.haltBar ?? Number.POSITIVE_INFINITY)) decide(index)
+    if (index < (halt?.bar ?? Number.POSITIVE_INFINITY)) decide(index)
   })
 
   if (pending.some((item) => !item.protective) && bars.length > 0)

@@ -8,7 +8,7 @@ const base = { from: 100 * MINUTE, to: 109 * MINUTE }
 describe('换一段再验', () => {
   it('前后两段跟原段一样长、挨着、不重叠；后面还没有这么多收了盘的就没有', () => {
     const { earlier, later } = freshSpans(base, [base], 'M1', 119 * MINUTE)
-    expect(earlier).toEqual({ from: 90 * MINUTE, to: 100 * MINUTE - 1 })
+    expect(earlier).toEqual({ from: 90 * MINUTE, to: 99 * MINUTE })
     expect(later).toEqual({ from: 110 * MINUTE, to: 119 * MINUTE })
     expect(freshSpans(base, [base], 'M1', 118 * MINUTE).later).toBeNull()
     expect(freshSpans({ from: 0, to: 9 * MINUTE }, [], 'M1', 0).earlier).toBeNull()
@@ -17,7 +17,7 @@ describe('换一段再验', () => {
   it('以前挑参数用过的也算：跳到更早的一段', () => {
     const older = { from: 85 * MINUTE, to: 95 * MINUTE }
     const { earlier } = freshSpans(base, [older, base], 'M1', 0)
-    expect(earlier).toEqual({ from: 75 * MINUTE, to: 85 * MINUTE - 1 })
+    expect(earlier).toEqual({ from: 75 * MINUTE, to: 84 * MINUTE })
     expect(overlapOf(earlier!, [older, base])).toBeNull()
     expect(overlapOf({ from: 95 * MINUTE, to: 99 * MINUTE }, [older, base])).toBe(older)
   })
@@ -29,9 +29,25 @@ describe('换一段再验', () => {
       { pnl: 5, open: true, commission: 1, entryBar: 2, exitBar: null },
     ] as never
     const day = 86_400_000
-    const figures = figuresOf({ trades, equity: [1000, 1030, 1020, 1025] }, [0, day, 2 * day, 3 * day], 1000)
+    const figures = figuresOf(
+      { trades, equity: [1000, 1030, 1020, 1025], fills: [] },
+      [0, day, 2 * day, 3 * day],
+      1000,
+      [],
+    )
     expect(figures).toMatchObject({ profit: 25, returnRate: 0.025, trades: 2, avgTrade: 10, drawdown: -10, days: 4 })
     expect(figures.daily).toBeCloseTo(0.025 / 4)
+  })
+
+  it('只有工作日的日线：最后一根前面隔着周末，也只算一天，两段一样长', () => {
+    const DAY = 86_400_000
+    const days = (from: number, to: number) => {
+      const times: number[] = []
+      for (let time = from; time <= to; time += DAY) if (new Date(time).getUTCDay() % 6 !== 0) times.push(time)
+      return figuresOf({ trades: [], equity: times.map(() => 1000), fills: [] }, times, 1000, []).days
+    }
+    expect(days(Date.UTC(2025, 0, 6), Date.UTC(2025, 6, 7))).toBe(183)
+    expect(days(Date.UTC(2025, 6, 8), Date.UTC(2026, 0, 6))).toBe(183)
   })
 
   it('由赚变亏、笔数太少、原来就亏分开说；长短不同按每天比', () => {

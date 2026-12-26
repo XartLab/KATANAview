@@ -12,6 +12,10 @@ msgid "。"
 msgstr ". "
 
 #: src/panels/backtest/ProofView.tsx
+msgid "。优化这批就没算资金费，两段也都不算。"
+msgstr ". Funding was left out of the optimization, so it is left out of both periods."
+
+#: src/panels/backtest/ProofView.tsx
 msgid "。有一段的资金费算不了，所以两段都没算，挑参数那段会跟图上差一点。"
 msgstr ". Funding could not be charged on one of the periods, so it is left out of both, and the tuned period will differ slightly from the chart."
 
@@ -61,6 +65,16 @@ msgstr "{0} pts"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 个百分点"
 msgstr "{0} pp"
+
+#. placeholder {0}: formatDateTime(ruinedAt, zone).slice(0, 16)
+#: src/panels/backtest/LeverageText.tsx
+msgid "{0} 亏光，之后没再开仓"
+msgstr "wiped out {0}, no trades after that"
+
+#. placeholder {0}: formatDateTime(ruinedAt, zone).slice(0, 16)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} 亏光，按权益到 0 的价强平，之后没再开仓。"
+msgstr "Wiped out {0}: liquidated at the price where equity reached 0, no trades after that."
 
 #. placeholder {0}: money(result.costs.commission + result.costs.stamp + result.costs.transfer)
 #. placeholder {0}: money(result.costs.slippage)
@@ -386,6 +400,10 @@ msgstr ""
 #: src/panels/backtest/BacktestBody.tsx
 msgid "买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用。两列用同一套公式。"
 msgstr "Buy and hold: buy in full at the first open and hold to the last close, with no fees. Both columns use the same formulas."
+
+#: src/panels/backtest/KeptCompare.tsx
+msgid "亏光"
+msgstr "Wiped out"
 
 #: src/panels/backtest/TradingHours.tsx
 #: src/panels/backtest/use-report-labels.ts
@@ -754,11 +772,6 @@ msgstr "Remove saved {0} {1}"
 msgctxt "column"
 msgid "到"
 msgstr "To"
-
-#. placeholder {0}: formatDateTime(ruinedAt, zone)
-#: src/panels/backtest/BacktestBody.tsx
-msgid "到 {0} 本金亏光，按那根的收盘价平仓，后面不再交易。"
-msgstr "Capital ran out at {0}. The position was closed at that bar's close and nothing trades after it."
 
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/use-exit-labels.ts
@@ -1201,6 +1214,12 @@ msgstr "Avg. drawdown"
 msgid "平均持仓时长"
 msgstr "Avg. holding time"
 
+#. placeholder {0}: times(leverage.avg)
+#. placeholder {1}: times(leverage.peak)
+#: src/panels/backtest/LeverageText.tsx
+msgid "平均杠杆 {0} 倍，最高 {1} 倍"
+msgstr "Avg leverage {0}x, max {1}x"
+
 #: src/panels/backtest/ProofView.tsx
 msgid "平均每天"
 msgstr "Per day"
@@ -1356,6 +1375,11 @@ msgstr ""
 msgid "报告页签"
 msgstr "Report tabs"
 
+#: src/panels/backtest/LeverageText.tsx
+msgctxt "tooltip"
+msgid "持仓市值 ÷ 当时的权益，每根收盘算一次；平均只算拿着仓位的时候"
+msgstr "Position value ÷ equity at each bar close; the average covers only bars with a position"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "持仓时长"
 msgstr "Holding time"
@@ -1425,6 +1449,10 @@ msgstr "Tuned period"
 #: src/panels/backtest/ProofView.tsx
 msgid "挑参数那段 · {0} 天"
 msgstr "Tuned period · {0} days"
+
+#: src/panels/backtest/ProofView.tsx
+msgid "挑参数那段 {ruinBefore}。"
+msgstr "Tuned period: {ruinBefore}."
 
 #: src/panels/backtest/ProofView.tsx
 msgid "挑参数那段本来就不赚钱。"
@@ -1510,6 +1538,10 @@ msgid "数量"
 msgstr "Qty"
 
 #: src/panels/backtest/OptimizeResults.tsx
+msgid "整段 · 没算资金费"
+msgstr "Whole period · no funding"
+
+#: src/panels/backtest/OptimizeResults.tsx
 msgid "整段 · 用回图上就是这个数"
 msgstr "Whole period · same as on the chart"
 
@@ -1521,6 +1553,10 @@ msgstr "New period"
 #: src/panels/backtest/ProofView.tsx
 msgid "新的一段 · {0} 天"
 msgstr "New period · {0} days"
+
+#: src/panels/backtest/ProofView.tsx
+msgid "新的一段 {ruinAfter}。"
+msgstr "New period: {ruinAfter}."
 
 #: src/panels/backtest/ProofView.tsx
 msgid "新的一段一笔都没平仓，看不出好坏。"
@@ -1597,6 +1633,10 @@ msgstr ""
 msgid "有持仓的观测日数"
 msgstr "Observed days with a position"
 
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "有的组资金费历史不够长，这批全部不算资金费，互相才比得了。用回图上，历史够的那组会算上，数会差一点。"
+msgstr "Funding history is too short for some combinations, so funding is left out of the whole batch to keep them comparable. On the chart, a combination with enough history does include it, so numbers will differ slightly."
+
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "期末权益"
@@ -1658,6 +1698,10 @@ msgstr "Equity curve"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益曲线与回撤"
 msgstr "Equity curve and drawdown"
+
+#: src/panels/backtest/KeptCompare.tsx
+msgid "杠杆"
+msgstr "Leverage"
 
 #: src/panels/backtest/use-optimize-labels.ts
 msgid "杠杆上限"
@@ -2568,6 +2612,10 @@ msgstr "This backtest is incomplete. Run it again before starting"
 #: src/panels/backtest/OptimizeView.tsx
 msgid "这份策略还没跑过，跑完一次才能优化参数。"
 msgstr "This strategy has not run yet. It must run once before optimizing."
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "这批都没算资金费，用回图上历史够的话会算上，数会差一点。"
+msgstr "Funding is left out of this batch. The chart includes it when history is long enough, so numbers will differ slightly."
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "这次"

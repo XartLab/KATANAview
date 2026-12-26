@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { MIN_SAMPLE_TRADES, reportStats } from '@katanaview/market/backtest-stats'
 import type { BacktestResult } from '../../connections/sources/research'
+import { leverageOf, type Leverage } from './leverage-model'
 import { barMs } from '../kit/order/backtest-setup'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 
@@ -17,7 +18,7 @@ import type { StrategyRun } from '../kit/order/strategy-runs'
 
 const DAY = 86_400_000
 
-/** 含两端，按 K 线开盘时刻。 */
+/** 含两端。要去取的一段按 K 线开盘时刻写；用过的一段是真实时刻，到最后一根收盘前一毫秒（spanOf）。 */
 export type Span = { from: number; to: number }
 /** 挑参数用过的几段；checked 是拿哪一组验过哪一段。 */
 export type UsedSpans = { spans: readonly Span[]; checked: readonly (Span & { combo: string })[] }
@@ -35,6 +36,9 @@ export type Figures = Span & {
   avgTrade: number | null
   /** 收益率按天数平摊（不计复利），两段长短不同也能比。 */
   daily: number
+  leverage: Leverage | null
+  /** 哪根亏光的。 */
+  ruinedAt: number | null
 }
 export type CurvePoint = { time: number; value: number }
 export type Segment = { figures: Figures; curve: CurvePoint[] }
@@ -51,15 +55,29 @@ export type Proof = {
     | { kind: 'done'; before: Segment; after: Segment; funding: 'same' | 'short' | 'failed' }
 }
 
+/** 一根 K 线多长：最近的两根隔多久。最后一根前面可能隔着周末，不能拿它跟前一根的间隔当长度。 */
+const barLength = (times: readonly number[]) =>
+  times.length > 1
+    ? times.reduce((least, time, at) => (at > 0 ? Math.min(least, time - times[at - 1]!) : least), Infinity)
+    : 0
+
+/** 这些 K 线真实占着的时间，到最后一根收盘。从逐笔建的柱没有周期，按最近的两根隔多久算。 */
+export const spanOf = (times: readonly number[], timeframe: string | null): Span => ({
+  from: times[0]!,
+  to: times.at(-1)! + Math.max(0, (timeframe ? barMs(timeframe) : barLength(times)) - 1),
+})
+
 /** 一份回测的读数，跟报告、优化表同一口径：收益含没平的，笔数只数平了的。 */
 export function figuresOf(
-  { trades, equity }: Pick<BacktestResult, 'trades' | 'equity'>,
+  result: Pick<BacktestResult, 'trades' | 'equity' | 'fills' | 'ruined'>,
   times: readonly number[],
   capital: number,
+  closes: readonly number[],
 ): Figures {
+  const { trades, equity, ruined } = result
   const stats = reportStats(trades, equity, capital)
   const [from, to] = [times[0]!, times.at(-1)!]
-  const days = (to - from + (times.length > 1 ? to - times.at(-2)! : 0)) / DAY
+  const days = (to - from + barLength(times)) / DAY
   const profit = stats.finalEquity - capital
   return {
     from,
@@ -73,6 +91,8 @@ export function figuresOf(
     trades: stats.count,
     avgTrade: stats.avgTrade,
     daily: days > 0 ? profit / capital / days : 0,
+    leverage: leverageOf(result, closes),
+    ruinedAt: ruined === undefined ? null : (times[ruined] ?? null),
   }
 }
 
@@ -105,7 +125,10 @@ export const frameOf = ({ span, symbol }: Pick<StrategyRun, 'span' | 'symbol'>):
 export const overlapOf = (span: Span, used: readonly Span[]): Span | null =>
   used.find(({ from, to }) => span.from <= to && span.to >= from) ?? null
 
-/** 跟 base 一样长、挨着它、没参与过挑选的两段：前面一段，和后面一段（到 latest 还不够长就没有）。 */
+/** 按开盘时刻写的一段，真实占到最后一根收盘。拿它跟用过的比，才看得出大周期那根盖住了几根小周期的。 */
+export const closing = ({ from, to }: Span, timeframe: string): Span => ({ from, to: to + barMs(timeframe) - 1 })
+
+/** 跟 base 一样长、挨着它、没参与过挑选的两段：前面一段，和后面一段（到 latest 还不够长就没有）。used 是真实时刻。 */
 export function freshSpans(
   base: Span,
   used: readonly Span[],
@@ -114,12 +137,11 @@ export function freshSpans(
 ): { earlier: Span | null; later: Span | null } {
   const step = barMs(timeframe)
   const length = base.to - base.from + step
-  let earlier: Span = { from: base.from - length, to: base.from - 1 }
-  for (let hit = overlapOf(earlier, used); hit; hit = overlapOf(earlier, used))
-    earlier = { from: hit.from - length, to: hit.from - 1 }
+  const hitOf = (span: Span) => overlapOf(closing(span, timeframe), used)
+  let earlier: Span = { from: base.from - length, to: base.from - step }
+  for (let hit = hitOf(earlier); hit; hit = hitOf(earlier)) earlier = { from: hit.from - length, to: hit.from - step }
   let later: Span = { from: base.to + step, to: base.to + length }
-  for (let hit = overlapOf(later, used); hit; hit = overlapOf(later, used))
-    later = { from: hit.to + step, to: hit.to + length }
+  for (let hit = hitOf(later); hit; hit = hitOf(later)) later = { from: hit.to + 1, to: hit.to + 1 + length - step }
   return { earlier: earlier.from >= 0 ? earlier : null, later: later.to <= latest ? later : null }
 }
 

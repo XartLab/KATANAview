@@ -100,6 +100,11 @@ export function OptimizeResults({
         {t`下面用的是 ${from} 至 ${to} 的 ${bars.length} 根 K 线。`}
         {changed.bars && t`图上现在是 ${chartBars} 根，新的没算进来，重新优化才有。`}
       </p>
+      {job.dropped && (
+        <p className="kc-backtest-note" role="status" data-testid="optimize-funding">
+          {t`有的组资金费历史不够长，这批全部不算资金费，互相才比得了。用回图上，历史够的那组会算上，数会差一点。`}
+        </p>
+      )}
       {changed.settings && !running && (
         <p className="kc-backtest-note" role="status">
           {t`周期、回测设置、无风险利率或计入的成本改过了，下面是按改之前算的。重新优化才对得上。`}
@@ -212,7 +217,7 @@ function Chosen({
   const lines: Line[] = [
     { id: 'in', label: t`${heading} · 样本内`, stats: row.inSample },
     { id: 'out', label: t`${heading} · 样本外`, stats: row.outSample },
-    { id: 'whole', label: t`整段 · 用回图上就是这个数`, stats: row.whole },
+    { id: 'whole', label: job.dropped ? t`整段 · 没算资金费` : t`整段 · 用回图上就是这个数`, stats: row.whole },
     ...(baseline && baseline.index !== row.index
       ? [
           { id: 'nowIn', label: t`优化前的参数 · 样本内`, stats: baseline.inSample },

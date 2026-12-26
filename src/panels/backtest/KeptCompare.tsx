@@ -11,6 +11,7 @@ import { percent, signed } from '../kit/number-text'
 import { useCostText } from '../kit/order/use-cost-text'
 import { CompareCurves } from './CompareCurves'
 import { differences, type Difference, type KeptRun } from './kept-model'
+import { LeverageText, useRuinText } from './LeverageText'
 import { dropRun, useKeptRuns } from './kept-store'
 
 /** 一次叠几条：再多曲线分不清，窄栏也排不下。 */
@@ -43,7 +44,9 @@ export function KeptCompare({ current }: { current: KeptRun | null }) {
     costs: t`成本`,
     capital: t`本金`,
     exits: t`离场规则`,
+    leverage: t`杠杆`,
   }
+  const ruinText = useRuinText()
   const day = (time: number) => formatDate(time, zone)
   const exitText = ({ exits }: KeptRun) =>
     [
@@ -63,6 +66,15 @@ export function KeptCompare({ current }: { current: KeptRun | null }) {
     { id: 'rate', label: t`收益率`, text: ({ figures }) => <b>{percent(figures.returnRate)}</b> },
     { id: 'profit', label: t`净盈亏`, text: ({ figures }) => signed(figures.profit) },
     { id: 'dd', label: t`最大回撤`, text: ({ figures }) => percent(figures.drawdownRate) },
+    {
+      id: 'leverage',
+      label: t`杠杆`,
+      from: 'leverage',
+      text: ({ figures }) => (figures.leverage ? <LeverageText leverage={figures.leverage} /> : '—'),
+    },
+    ...(shown.some(({ figures }) => figures.ruinedAt !== null)
+      ? [{ id: 'ruined', label: t`亏光`, text: ({ figures }: KeptRun) => ruinText(figures) ?? '—' }]
+      : []),
     { id: 'trades', label: t`平仓笔数`, text: ({ figures }) => figures.trades },
     {
       id: 'avg',

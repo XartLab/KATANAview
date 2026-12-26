@@ -74,7 +74,15 @@ export type BacktestRequest = {
 
 /** 参数优化里的一组（#1105）：整段、样本内、样本外三份读数；ms 是这一组跑了多久。跑不出来的只有 error。 */
 export type OptimizeRow =
-  | { index: number; ms: number; whole: SegmentStats; inSample: SegmentStats; outSample: SegmentStats }
+  | {
+      index: number
+      ms: number
+      whole: SegmentStats
+      inSample: SegmentStats
+      outSample: SegmentStats
+      /** 资金费历史盖不住这一组的持仓，这一组没算。 */
+      fundingShort?: true
+    }
   | { index: number; error: string }
 /** threads 是这次开了几个线程，limit 是这台机器最多开几个。 */
 export type OptimizeStart = { total: number; threads: number; limit: number }
@@ -139,7 +147,7 @@ export type BacktestResult = {
   benchmark?: BacktestBenchmark
   /** 请求带了资金费历史才有；已经算进权益和每笔盈亏。 */
   funding?: BacktestFunding
-  /** 第几根收盘时本金亏光，后面停止交易。 */
+  /** 本金在第几根亏光，当场强平，后面停止交易。 */
   ruined?: number
 }
 
@@ -406,7 +414,7 @@ function parseOptimizeRow(value: Record<string, unknown>): OptimizeRow | null {
   if (!isNum(index)) return null
   if (typeof error === 'string') return { index, error }
   if (!isNum(ms) || !isSegment(whole) || !isSegment(inSample) || !isSegment(outSample)) return null
-  return { index, ms, whole, inSample, outSample }
+  return { index, ms, whole, inSample, outSample, ...(value.fundingShort === true ? { fundingShort: true } : {}) }
 }
 
 export function parseUniverse(value: unknown): UniverseReply | null {

@@ -4,7 +4,7 @@ import { research, type BacktestRequest, type BacktestResult } from '../../conne
 import * as sources from '../../connections/sources/sources'
 import * as funding from '../kit/order/funding-history'
 import type { StrategyRun } from '../kit/order/strategy-runs'
-import { optimizeEntry, startOptimize, updateOptimize } from './optimize-store'
+import { optimizeEntry, startOptimize, updateOptimize, usedSpans } from './optimize-store'
 import { verify } from './proof-store'
 
 const MINUTE = 60_000
@@ -25,7 +25,7 @@ const run = {
   times: bars.map((bar) => bar.time),
   request: request as unknown as BacktestRequest,
 } as unknown as StrategyRun
-const earlier = { from: 90 * MINUTE, to: 100 * MINUTE - 1 }
+const earlier = { from: 90 * MINUTE, to: 99 * MINUTE }
 const result = (final: number, kind: 'ok' | 'missing' = 'ok') =>
   ({ trades: [], fills: [], skipped: [], equity: [1000, final], funding: { kind } }) as unknown as BacktestResult
 
@@ -41,7 +41,7 @@ beforeEach(async () => {
   vi.spyOn(research, 'optimize').mockResolvedValue({ ok: true, value: null })
   vi.spyOn(sources, 'sourceById').mockReturnValue({ id: 'service:okx', feed: () => ({ getBars }) } as never)
   vi.spyOn(funding, 'loadFunding').mockResolvedValue([[1, 0.02]])
-  updateOptimize('p', { used: { key: '', spans: [], checked: [] } })
+  updateOptimize('p', { proof: null })
   await startOptimize('p', run, [], [[5, 30]], 2)
 })
 afterEach(() => vi.restoreAllMocks())
@@ -62,14 +62,14 @@ describe('换一段再验', () => {
     expect(first).toMatchObject({ inputs: [5, 30], strategy, exits, netRebalance: true })
     expect(sent.map((body) => body.bars[0]!.time)).toEqual([100 * MINUTE, 90 * MINUTE])
     expect(sent.map((body) => body.funding)).toEqual([rates, [[1, 0.02]]])
-    const { proof, used } = optimizeEntry('p')
+    const { proof } = optimizeEntry('p')
     expect(proof?.status).toMatchObject({
       kind: 'done',
       funding: 'same',
       before: { figures: { returnRate: 0.1 } },
       after: { figures: { profit: -50, from: 90 * MINUTE, to: 99 * MINUTE } },
     })
-    expect(used.checked).toEqual([{ ...earlier, combo: '[5,30]' }])
+    expect(usedSpans(run).checked).toEqual([{ from: 90 * MINUTE, to: 100 * MINUTE - 1, combo: '[5,30]' }])
   })
 
   it('新的一段资金费历史不够：两段都改成不算，写明', async () => {
@@ -77,6 +77,38 @@ describe('换一段再验', () => {
     await verify('p', 0, earlier, () => null)
     expect(sent.slice(2).map((body) => 'funding' in body)).toEqual([false, false])
     expect(optimizeEntry('p').proof?.status).toMatchObject({ kind: 'done', funding: 'short' })
+  })
+
+  it('换了周期、换过品种、删过图层：用过的都还算，大周期那根盖住的小周期也算', async () => {
+    const spy = answer(() => result(1000))
+    const DAY = 1440 * MINUTE
+    const on = (key: string, symbol: string, frame: string, from: number, step: number, count: number) => ({
+      ...run,
+      key,
+      symbol,
+      span: { ...run.span!, slot: `${symbol}|${frame}` },
+      request: {
+        ...run.request!,
+        source: 'z',
+        bars: Array.from({ length: count }, (_, at) => barAt(from + at * step)),
+      },
+    })
+    const daily = on('z1', 'X-PERP.OKX', 'D', 10 * DAY, DAY, 10)
+    await startOptimize('z1', daily, [], [[5, 30]], 2)
+    await startOptimize('z1', on('z1', 'Y-PERP.OKX', 'D', 0, DAY, 10), [], [[5, 30]], 2)
+    const hourly = on('z2', 'X-PERP.OKX', 'H1', 8.5 * DAY, 60 * MINUTE, 24)
+    await startOptimize('z2', hourly, [], [[5, 30]], 2)
+    expect(usedSpans(hourly).spans).toHaveLength(2)
+    // 最后一根日线是第 19 天，盖住那一整天的小时线。
+    await verify('z2', 0, { from: 19 * DAY + 60 * MINUTE, to: 19 * DAY + 600 * MINUTE }, () => null)
+    await verify('z2', 0, { from: 10 * DAY, to: 11 * DAY }, () => null)
+    // 反过来：第 8 天的日线开盘在小时线之前，盖住了后半天。
+    await startOptimize('z1', daily, [], [[5, 30]], 2)
+    await verify('z1', 0, { from: 7 * DAY, to: 8 * DAY }, () => null)
+    expect([optimizeEntry('z1').proof, optimizeEntry('z2').proof]).toEqual([null, null])
+    expect(spy).not.toHaveBeenCalled()
+    await verify('z2', 0, { from: 20 * DAY, to: 21 * DAY }, () => null)
+    expect(optimizeEntry('z2').proof).not.toBeNull()
   })
 
   it('跟挑参数用过的重叠：不跑', async () => {

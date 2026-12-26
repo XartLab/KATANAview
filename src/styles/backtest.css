@@ -234,6 +234,12 @@ path.kc-bt-line-3 {
 .k-eq-key-line.kc-bt-line-3 {
   background: var(--series-3);
 }
+.kc-bt-leverage {
+  white-space: nowrap;
+}
+.kc-bt-leverage[data-borrowed='true'] {
+  color: var(--k-status-warn-foreground);
+}
 .kc-bt-verdict {
   margin: 0;
   color: var(--ink-100);

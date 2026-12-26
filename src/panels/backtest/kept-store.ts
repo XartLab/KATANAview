@@ -14,6 +14,7 @@ const isKept = (value: unknown): value is KeptRun => {
     typeof run?.id === 'string' &&
     typeof run.title === 'string' &&
     typeof run.figures?.returnRate === 'number' &&
+    run.figures.leverage !== undefined &&
     typeof run.exits === 'object' &&
     Array.isArray(run.curve)
   )

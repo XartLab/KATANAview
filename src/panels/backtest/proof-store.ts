@@ -10,8 +10,18 @@ import {
 import { sourceById } from '../../connections/sources/sources'
 import { loadSpanBars } from '../kit/order/backtest-bars'
 import { loadFunding } from '../kit/order/funding-history'
-import { optimizeEntry, updateOptimize, type OptimizeJob } from './optimize-store'
-import { curveOf, figuresOf, frameOf, overlapOf, type Proof, type Segment, type Span } from './proof-model'
+import { optimizeEntry, recordUsed, updateOptimize, usedSpans, type OptimizeJob } from './optimize-store'
+import {
+  closing,
+  curveOf,
+  figuresOf,
+  frameOf,
+  overlapOf,
+  spanOf,
+  type Proof,
+  type Segment,
+  type Span,
+} from './proof-model'
 
 const fail = (message: string): never => {
   throw new Error(message)
@@ -34,8 +44,9 @@ export async function verify(
   /** A 股的涨跌幅按日期分段，换了行情要重取一份。 */
   ashareFor: (times: readonly number[]) => AshareConstraints | null,
 ): Promise<void> {
-  const { job, used, proof: last } = optimizeEntry(key)
-  if (!job || overlapOf(span, used.spans)) return
+  const { job, proof: last } = optimizeEntry(key)
+  const frame = job && frameOf(job.run)
+  if (!job || !frame || overlapOf(closing(span, frame), usedSpans(job.run).spans)) return
   last?.abort.abort()
   const abort = new AbortController()
   const { signal } = abort
@@ -74,20 +85,16 @@ export async function verify(
     }
     if (signal.aborted) return
     const capital = job.run.initialCapital
-    const segment = (result: BacktestResult, on: readonly number[]): Segment => ({
-      figures: figuresOf(result, on, capital),
-      curve: curveOf(result.equity, on, capital),
-    })
-    const { used: seen } = optimizeEntry(key)
-    const combo = JSON.stringify(job.combos[at])
-    updateOptimize(key, { used: { ...seen, checked: [...seen.checked, { ...span, combo }] } })
+    const segment = (result: BacktestResult, on: readonly Bar[]): Segment => {
+      const opens = on.map((bar) => bar.time)
+      const closes = on.map((bar) => bar.close)
+      return { figures: figuresOf(result, opens, capital, closes), curve: curveOf(result.equity, opens, capital) }
+    }
+    recordUsed(job.run, { checked: [{ ...spanOf(times, frame), combo: JSON.stringify(job.combos[at]) }] })
     publish({
       kind: 'done',
-      before: segment(
-        was,
-        job.request.bars.map((bar) => bar.time),
-      ),
-      after: segment(now, times),
+      before: segment(was, job.request.bars),
+      after: segment(now, bars),
       funding: lost ? 'failed' : short ? 'short' : 'same',
     })
   } catch (error) {

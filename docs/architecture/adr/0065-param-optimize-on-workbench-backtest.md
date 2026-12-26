@@ -62,14 +62,23 @@
 ### 3.3 换一段再验（2026-12-27）
 
 - 选中一组后，参数固定不动，在另一段历史上按同一份请求再跑一次，只换 K 线和对应的资金费历史。两段并排：收益率、平均每天、最大回撤、平仓笔数、每笔平均，加一行差多少。
-- 打开窗口以来挑参数用过的每一段都不能拿来验，样本外那三成看过了也算用过。默认用挨着的后面一段（MT5 的 Forward 用较新的数据），不够长就用前面一段，长度跟原段一样；也能自己选日期，重叠就写明并且不给跑。
+- 打开窗口以来，这份策略在这个品种上挑参数用过的每一段都不能拿来验，记到最后一根收盘为止；换周期、换品种、删图层都不清。样本外那三成看过了也算用过。默认用挨着的后面一段（MT5 的 Forward 用较新的数据），不够长就用前面一段，长度跟原段一样；也能自己选日期，重叠就写明并且不给跑。
+- 日均按真实占着的时间算，到最后一根收盘。
+- 优化时有一组的资金费历史不够，整批去掉资金费重跑，写明；换段再验也跟着不算。
 - 有一段的资金费算不了，两段都改成不算，写明。只扣一边就不是同一套成本。
 - 只写结果，不打分，不替人挑。同一段拿几组参数验过，写出组数。
 - 参照：[MT5 Forward](https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization#forward)（引自先前调研）、[StrategyQuant IS and OOS Degradation Score](https://strategyquant.com/codebase/is-and-oos-degradation-score/)、[MultiCharts Strategy Robustness](https://www.multicharts.com/trading-software/index.php?title=Strategy_Robustness)（页面 403，只看到搜索摘要）、[QuantConnect Out of Sample Period](https://www.quantconnect.com/docs/v2/cloud-platform/backtesting/results)。
 
 ### 3.4 存下来比（2026-12-27）
 
-改脚本、改参数照旧更新图上那一层。想留住某一次就「存下来比」：读数、条件和抽稀过的净值曲线存在浏览器本地，最多 12 份；一次叠三份，品种、区间、成本、本金、离场规则不同的标出来。
+改脚本、改参数照旧更新图上那一层。想留住某一次就「存下来比」：读数、条件和抽稀过的净值曲线存在浏览器本地，最多 12 份；一次叠三份，品种、区间、成本、本金、离场规则不同的标出来，平均杠杆差到 1.5 倍（起步值，待定）也标。
+
+### 3.5 杠杆与亏光（2026-12-27）
+
+- 报告头、换段再验、对比都写平均和最高几倍杠杆：每根收盘的持仓市值 ÷ 当时的权益，平均只算拿着仓位的时候。最高超过 1 倍用提醒色。
+- 权益到 0 当场强平，后面不再开仓。照 TradingView 的 margin call：权益（含浮动盈亏）不够保证金就平，看盘中价。这里不限仓位大小，相当于保证金率 0，所以条件是权益 ≤ 0，平掉的是全部仓位。跳空越过强平价也按强平价记，账户最多亏到 0，这一点帮助页没写，是我们定的。没亏光的回测不受影响，单测拿 300 份随机行情对过。
+- 均线交叉和海龟突破两份示例一次买权益的 100%，原来写死 1 个。打板照旧一手。脚本自己写的下单量不动。
+- 参照：[TradingView 杠杆与 margin call](https://www.tradingview.com/support/solutions/43000717375-how-to-simulate-trading-with-leverage-in-pine-script/)。
 
 ### 4. 上限与取消
 

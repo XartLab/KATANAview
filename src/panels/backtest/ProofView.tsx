@@ -13,9 +13,19 @@ import { barMs, MAX_SPAN_BARS, recentSpan, spanBars } from '../kit/order/backtes
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import { SpanPicker } from './BacktestSpanBar'
 import { CompareCurves } from './CompareCurves'
-import { useRunCostText } from './CostLine'
-import { useOptimize, type OptimizeJob } from './optimize-store'
-import { checkedCount, frameOf, freshSpans, overlapOf, verdictOf, type Figures, type Span } from './proof-model'
+import { fundingLeftOut, useRunCostText } from './CostLine'
+import { LeverageText, useRuinText } from './LeverageText'
+import { useOptimize, useUsedSpans, type OptimizeJob } from './optimize-store'
+import {
+  checkedCount,
+  closing,
+  frameOf,
+  freshSpans,
+  overlapOf,
+  verdictOf,
+  type Figures,
+  type Span,
+} from './proof-model'
 import { verify } from './proof-store'
 
 // 换一段再验：选中的那组参数固定不动，在没参与挑选的另一段历史上再跑一次，两段并排。做法的出处见 proof-model.ts。
@@ -23,8 +33,8 @@ import { verify } from './proof-store'
 const DAY = 86_400_000
 const points = (value: number) => (value * 100).toFixed(2)
 
-function useProofPlan(runKey: string, job: OptimizeJob) {
-  const { used } = useOptimize(runKey)
+function useProofPlan(job: OptimizeJob) {
+  const used = useUsedSpans(job.run)
   const frame = frameOf(job.run)
   if (frame === null) return null
   const { bars } = job.request
@@ -46,7 +56,7 @@ export function ProofButton({
 }) {
   const { t } = useLingui()
   const { proof } = useOptimize(runKey)
-  const plan = useProofPlan(runKey, job)
+  const plan = useProofPlan(job)
   const span = plan && (plan.later ?? plan.earlier)
   if (proof?.at === at) return null
   return (
@@ -81,7 +91,7 @@ export function ProofView({
   const zone = useDisplayZone()
   const costText = useRunCostText()
   const { proof } = useOptimize(runKey)
-  const plan = useProofPlan(runKey, job)
+  const plan = useProofPlan(job)
   const [picking, setPicking] = useState(false)
   const box = useRef<HTMLElement>(null)
   // 刚点了验，结果多半在屏幕下面：滚过去。切页签回来时已经跑完的不动。
@@ -103,7 +113,7 @@ export function ProofView({
     void verify(runKey, at, next, ashareOf(job, instrument))
   }
   const same = (a: Span | null) => a !== null && a.from === span.from && a.to === span.to
-  const seen = checkedCount(span, used)
+  const seen = checkedCount(closing(span, frame), used)
   // 日期按整天选：挨着挑选那段的那一天多半一半用过，先让开。
   const wholeDays =
     span.to - span.from < 2 * DAY
@@ -144,7 +154,7 @@ export function ProofView({
           latest={recentSpan(frame, 1, now()).to}
           submit={t`按这段验`}
           blocked={(next) => {
-            const hit = overlapOf(next, used.spans)
+            const hit = overlapOf(closing(next, frame), used.spans)
             return hit && t`这段跟挑参数用过的 ${range(hit)} 重叠，选它之前或之后的日期。`
           }}
           onApply={run}
@@ -155,6 +165,11 @@ export function ProofView({
       {status.kind === 'done' && (
         <>
           <Verdict before={status.before.figures} after={status.after.figures} />
+          <p className="kc-backtest-note" data-testid="proof-leverage">
+            {t`挑参数那段`} <LeverageText leverage={status.before.figures.leverage} />
+            {' · '}
+            {t`新的一段`} <LeverageText leverage={status.after.figures.leverage} />
+          </p>
           <Sides before={status.before.figures} after={status.after.figures} />
           <CompareCurves
             label={t`两段的净值曲线`}
@@ -166,19 +181,16 @@ export function ProofView({
           <p className="kc-backtest-note" data-testid="proof-costs">
             {t`两段同一套成本：`}
             {
-              costText({
-                ...job.run,
-                costs: job.run.costs && {
-                  ...job.run.costs,
-                  ...(status.funding === 'failed' ? { funding: 'failed' as const } : {}),
-                },
-                status: {
-                  kind: 'done',
-                  result: { ...NO_RESULT, ...(status.funding === 'short' ? { funding: SHORT } : {}) },
-                },
-              }).text
+              costText(
+                status.funding === 'failed'
+                  ? { ...job.run, costs: job.run.costs && { ...job.run.costs, funding: 'failed' } }
+                  : status.funding === 'short' || job.dropped
+                    ? fundingLeftOut(job.run)
+                    : { ...job.run, status: { kind: 'running' } },
+              ).text
             }
             {status.funding !== 'same' && t`。有一段的资金费算不了，所以两段都没算，挑参数那段会跟图上差一点。`}
+            {job.dropped && t`。优化这批就没算资金费，两段也都不算。`}
             {seen > 1 && ` ${t`这段已经验过 ${seen} 组参数，照它来挑就不算没见过的行情了。`}`}
           </p>
         </>
@@ -187,12 +199,11 @@ export function ProofView({
   )
 }
 
-const NO_RESULT = { trades: [], fills: [], equity: [], skipped: [] }
-const SHORT = { kind: 'missing', from: null, need: 0 } as const
-
 function Verdict({ before, after }: { before: Figures; after: Figures }) {
   const { t } = useLingui()
   const verdict = verdictOf(before, after)
+  const ruinText = useRuinText()
+  const [ruinBefore, ruinAfter] = [ruinText(before), ruinText(after)]
   const text = () => {
     switch (verdict.kind) {
       case 'lossBefore':
@@ -212,6 +223,8 @@ function Verdict({ before, after }: { before: Figures; after: Figures }) {
   return (
     <p className="kc-bt-verdict" data-verdict={verdict.kind} data-testid="proof-verdict">
       {text()}
+      {ruinBefore && ` ${t`挑参数那段 ${ruinBefore}。`}`}
+      {ruinAfter && ` ${t`新的一段 ${ruinAfter}。`}`}
     </p>
   )
 }

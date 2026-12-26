@@ -40,7 +40,7 @@ import {
   updateOptimize,
   useOptimize,
 } from './optimize-store'
-import { CostInputs, useRunCostText } from './CostLine'
+import { CostInputs, CostLine, fundingLeftOut, useRunCostText } from './CostLine'
 import { OptimizeResults } from './OptimizeResults'
 import { ProofButton, ProofView } from './ProofView'
 import type { SaveCosts } from './use-cost-lever'
@@ -184,10 +184,13 @@ export function OptimizeView({
           {apply(job.combos[preview.index]!)}
         </div>
         <p className="kc-backtest-note">
-          {costText(job.run).text}
+          {costText(job.dropped ? fundingLeftOut(job.run) : job.run).text}
           {t`。`}
-          {t`跟图上那份报告按同一套成本算，用回图上数不变。`}
+          {job.dropped
+            ? t`这批都没算资金费，用回图上历史够的话会算上，数会差一点。`
+            : t`跟图上那份报告按同一套成本算，用回图上数不变。`}
         </p>
+        <CostLine run={{ ...preview.run, costs: undefined }} />
         {report(preview.run)}
       </>
     )
@@ -218,9 +221,8 @@ export function OptimizeView({
         <span>{t`计入成本`}</span>
         <CostInputs run={run} save={save} disabled={running} />
       </div>
-      <p className="kc-backtest-note" data-costs={spent.missing ? 'missing' : 'counted'}>
-        {spent.text}
-        {t`。`}
+      <CostLine run={run} />
+      <p className="kc-backtest-note">
         {spent.missing && t`成本少算了，结果比实际好看，交易越频繁差得越多。`}
         {t`图上那份报告用的也是这一套，在这里改，图上跟着重跑。`}
       </p>

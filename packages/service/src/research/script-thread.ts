@@ -64,7 +64,8 @@ port.on('message', async (job: ThreadRun) => {
       segmentStats({ ...all, equity: run.inSample.equity, trades: run.inSample.trades }, 0, split, basis),
       segmentStats(all, split, bars.length, basis),
     ]
-    reply({ type: 'stats', id: job.id, stats: { ms: performance.now() - began, whole, inSample, outSample } })
+    const short = run.whole.funding?.kind === 'missing' ? { fundingShort: true as const } : {}
+    reply({ type: 'stats', id: job.id, stats: { ms: performance.now() - began, whole, inSample, outSample, ...short } })
   } catch (error) {
     reply({ type: 'error', id: job.id, error: error instanceof Error ? error.message : String(error) })
   }

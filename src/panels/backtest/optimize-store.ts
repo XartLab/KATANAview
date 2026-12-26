@@ -6,7 +6,7 @@ import type { PanelHost } from '../kit/host'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import { periodsPerYear } from './analysis-model'
 import type { Axis, Objective, Range } from './optimize-model'
-import type { Proof, UsedSpans } from './proof-model'
+import { frameOf, spanOf, type Proof, type UsedSpans } from './proof-model'
 
 // 参数优化的运行状态（#1105，决策记录 0065）：按图上的策略图层各存一份，切页签、应用参数后结果还在；是窗口里的运行状态，不存档。
 // 一次优化从头到尾用开始那一刻的行情与设置（request 是快照），中途来了新 K 线也不换，每组才可比。
@@ -31,6 +31,8 @@ export type OptimizeJob = {
   rows: OptimizeRow[]
   state: 'running' | 'done' | 'cancelled' | { error: string }
   finishedAt: number | null
+  /** 有的组资金费历史不够长，整批都没算：request 里已经去掉，原来的留在这里。 */
+  dropped?: BacktestRequest['funding']
 }
 
 export type OptimizeEntry = {
@@ -45,8 +47,6 @@ export type OptimizeEntry = {
   picked: number | null
   /** 拿一组固定参数换一段行情再验的结果；重新优化就清掉。 */
   proof: Proof | null
-  /** 打开窗口以来，这份策略在这个品种上挑参数用过、验过哪几段。 */
-  used: { key: string } & UsedSpans
 }
 
 const EMPTY: OptimizeEntry = {
@@ -57,7 +57,6 @@ const EMPTY: OptimizeEntry = {
   tried: { key: '', count: 0 },
   picked: null,
   proof: null,
-  used: { key: '', spans: [], checked: [] },
 }
 
 let entries: ReadonlyMap<string, OptimizeEntry> = new Map()
@@ -65,9 +64,25 @@ const listeners = new Set<() => void>()
 const running = new Map<string, AbortController>()
 export const optimizeEntry = (key: string): OptimizeEntry => entries.get(key) ?? EMPTY
 
+const emit = () => {
+  for (const listener of listeners) listener()
+}
 export function updateOptimize(key: string, change: Partial<OptimizeEntry>) {
   entries = new Map(entries).set(key, { ...optimizeEntry(key), ...change })
-  for (const listener of listeners) listener()
+  emit()
+}
+
+/** 打开窗口以来，每份策略在每个品种上挑参数用过、验过哪几段（键是 triedKey）。换周期、换品种、删图层都不清。 */
+const usedBy = new Map<string, UsedSpans>()
+const NOTHING: UsedSpans = { spans: [], checked: [] }
+export const usedSpans = (run: StrategyRun): UsedSpans => usedBy.get(triedKey(run)) ?? NOTHING
+export function recordUsed(run: StrategyRun, change: Partial<UsedSpans>) {
+  const { spans, checked } = usedSpans(run)
+  usedBy.set(triedKey(run), {
+    spans: [...spans, ...(change.spans ?? [])],
+    checked: [...checked, ...(change.checked ?? [])],
+  })
+  emit()
 }
 const updateJob = (key: string, change: Partial<OptimizeJob>) => {
   const { job } = optimizeEntry(key)
@@ -80,6 +95,11 @@ const subscribe = (listener: () => void) => {
 }
 export function useOptimize(key: string): OptimizeEntry {
   const read = () => optimizeEntry(key)
+  return useSyncExternalStore(subscribe, read, read)
+}
+
+export function useUsedSpans(run: StrategyRun): UsedSpans {
+  const read = () => usedSpans(run)
   return useSyncExternalStore(subscribe, read, read)
 }
 
@@ -176,13 +196,13 @@ export async function startOptimize(
   const combos = at < 0 ? [...grid, [...request.inputs]] : grid
   const basis = basisOf(run, request, riskFree)
   const tried = triedKey(run)
-  const { used, proof } = optimizeEntry(key)
+  const { proof, tried: past } = optimizeEntry(key)
+  const triedBefore = past.key === tried ? past.count : 0
   proof?.abort.abort()
-  const seen = used.key === tried ? used : { spans: [], checked: [] }
+  recordUsed(run, { spans: [spanOf(timesOf(request), frameOf(run))] })
   updateOptimize(key, {
     picked: null,
     proof: null,
-    used: { key: tried, checked: seen.checked, spans: [...seen.spans, { from: bars[0]!.time, to: bars.at(-1)!.time }] },
     job: {
       request,
       run,
@@ -209,28 +229,50 @@ export async function startOptimize(
     if (waiting.length === 0) return
     const arrived = waiting
     waiting = []
-    const { job, tried: before } = optimizeEntry(key)
-    const fresh = arrived.filter((row) => row.index < grid.length).length
+    const { job } = optimizeEntry(key)
+    if (!job) return
+    const rows = [...job.rows, ...arrived]
     updateOptimize(key, {
-      job: job && { ...job, rows: [...job.rows, ...arrived], lastAt: Date.now() },
-      tried: { key: tried, count: (before.key === tried ? before.count : 0) + fresh },
+      job: { ...job, rows, lastAt: Date.now() },
+      tried: { key: tried, count: triedBefore + rows.filter((row) => row.index < grid.length).length },
     })
   }
   abort.signal.addEventListener('abort', flush, { once: true })
-  const reply = await research.optimize(
-    request,
-    combos,
-    basis,
-    {
-      start: ({ threads }) => updateJob(key, { threads, startedAt: Date.now() }),
-      row: (row) => {
-        if (abort.signal.aborted) return
-        waiting.push(row)
-        timer ??= setTimeout(flush, FLUSH_MS)
+  const batch = async (asked: BacktestRequest): Promise<Awaited<ReturnType<typeof research.optimize>> | 'short'> => {
+    const once = new AbortController()
+    let short = false
+    const reply = await research.optimize(
+      asked,
+      combos,
+      basis,
+      {
+        start: ({ threads }) => updateJob(key, { threads, startedAt: Date.now() }),
+        row: (row) => {
+          if (abort.signal.aborted || short) return
+          if ('fundingShort' in row && asked.funding) {
+            short = true
+            once.abort()
+            return
+          }
+          waiting.push(row)
+          timer ??= setTimeout(flush, FLUSH_MS)
+        },
       },
-    },
-    abort.signal,
-  )
+      AbortSignal.any([abort.signal, once.signal]),
+    )
+    return short ? 'short' : reply
+  }
+  let reply = await batch(request)
+  if (reply === 'short' && !abort.signal.aborted) {
+    // 有的组历史够、有的不够，一半扣了资金费一半没扣，就没法比：整批去掉重来。
+    clearTimeout(timer)
+    timer = undefined
+    waiting = []
+    const { funding, ...plain } = request
+    updateJob(key, { request: plain, dropped: funding, rows: [] })
+    reply = await batch(plain)
+  }
+  if (reply === 'short') return
   if (abort.signal.aborted) return
   flush()
   running.delete(key)
@@ -267,7 +309,8 @@ export function drift(
     Math.min(...times.slice(1, 20).map((time, index) => time - times[index]!))
   const terms = (
     of: StrategyRun,
-    { strategy, funding, exits, ashare, tickSize, inputs, bars }: BacktestRequest,
+    funding: BacktestRequest['funding'],
+    { strategy, exits, ashare, tickSize, inputs, bars }: BacktestRequest,
     rate: number,
   ) =>
     JSON.stringify([
@@ -283,7 +326,9 @@ export function drift(
     ])
   const span = ({ bars }: BacktestRequest) => `${bars.length}:${bars[0]?.time}:${bars.at(-1)?.time}`
   return {
-    settings: terms(job.run, job.request, job.riskFree) !== terms(run, request, now.riskFree),
+    settings:
+      terms(job.run, job.dropped ?? job.request.funding, job.request, job.riskFree) !==
+      terms(run, request.funding, request, now.riskFree),
     bars: span(job.request) !== span(request),
   }
 }

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { findBreakEven, runBacktest, runSplit, type BacktestSettings } from './backtest-run.ts'
 import { barEnds, fundingMeter, type FundingRow } from './funding.ts'
-import type { StrategyIntentInput } from './strategy-sim.ts'
+import { simulateStrategy, type StrategyIntentInput } from './strategy-sim.ts'
 
 // 成本拨杆审查（2026-12-26）给的算例，数字照抄；还有资金费的结算规则。
 
@@ -31,11 +31,11 @@ const barsOf = (prices: [number, number][], step = HOUR) =>
     close,
     volume: 1e9,
   }))
-const enter = (bar: number, qty: number | null = null): StrategyIntentInput => ({
+const enter = (bar: number, qty: number | null = null, direction: 1 | -1 = 1): StrategyIntentInput => ({
   bar,
   kind: 'entry',
   signal: 0,
-  direction: 1,
+  direction,
   qty,
 })
 const close = (bar: number): StrategyIntentInput => ({ bar, kind: 'close', signal: 0 })
@@ -166,14 +166,17 @@ describe('平衡点', () => {
 })
 
 describe('本金亏光（#3219）', () => {
-  it('停在亏光的那一根，后面不再开仓：亏 120，不是赚 20', () => {
+  it('跳空越过强平价：账户最多亏到 0，后面不再开仓，不是赚 20', () => {
     const { bars, intents } = twoTrades([100, 40], [40, 110])
     const result = runBacktest(bars, intents, { ...settings, initialCapital: 100, qtyValue: 2 })
-    expect(result).toMatchObject({ ruined: 9, trades: [{ open: false, pnl: expect.closeTo(-120) }] })
-    expect(result.equity.slice(9)).toEqual([-20, -20, -20, -20])
+    expect(result).toMatchObject({
+      ruined: 9,
+      trades: [{ open: false, exitReason: 'ruined', exitPrice: 50, pnl: -100 }],
+    })
+    expect(result.equity.slice(9)).toEqual([0, 0, 0, 0])
   })
 
-  it('还拿着就亏光：按那根的收盘价平掉，不等它涨回来', () => {
+  it('还拿着就亏光：在权益到 0 的价平掉，不等收盘，也不等它涨回来', () => {
     const bars = barsOf([
       [100, 100],
       [100, 100],
@@ -181,8 +184,8 @@ describe('本金亏光（#3219）', () => {
       [40, 300],
     ])
     const result = runBacktest(bars, [enter(0)], { ...settings, initialCapital: 100, qtyValue: 2 })
-    expect(result).toMatchObject({ ruined: 2, trades: [{ exitReason: 'ruined', exitPrice: 40, open: false }] })
-    expect(result.equity).toEqual([100, 100, -20, -20])
+    expect(result).toMatchObject({ ruined: 2, trades: [{ exitReason: 'ruined', exitPrice: 50, open: false }] })
+    expect(result.equity).toEqual([100, 100, 0, 0])
   })
 
   it('亏光以后才缺资金费：照样停在亏光那一根，后面的信号不能把它救回来', () => {
@@ -193,7 +196,7 @@ describe('本金亏光（#3219）', () => {
     for (const intents of [[enter(0)], [enter(0), close(15), enter(15)]]) {
       const result = runBacktest(bars, intents, ruin)
       expect(result).toMatchObject({ ruined: 8, funding: { kind: 'ok' } })
-      expect(result.equity.at(-1)).toBeCloseTo(-0.1, 9)
+      expect(result.equity.at(-1)).toBe(0)
       expect(result.trades).toHaveLength(1)
     }
   })
@@ -206,7 +209,7 @@ describe('本金亏光（#3219）', () => {
       const funding = funded(8, { 8: 0.1 })
       const result = runBacktest(bars, [enter(0)], { ...settings, initialCapital: 100, qtyValue: 2, funding })
       expect(result, `${hours} 根`).toMatchObject({ ruined: 8, funding: { kind: 'ok' } })
-      expect(result.equity.at(-1)).toBeCloseTo(-0.1, 9)
+      expect(result.equity.at(-1)).toBe(0)
     }
   })
 
@@ -219,6 +222,70 @@ describe('本金亏光（#3219）', () => {
     const result = runBacktest(bars, [enter(0)], { ...settings, qtyValue: 1000 })
     expect(result.ruined).toBe(1)
     expect(result.equity.at(-1)).toBeCloseTo(0, 9)
+  })
+
+  it('盘中到过 0 又涨回来：到 0 那一刻就平了；空单照样；带手续费也正好停在 0', () => {
+    const bars = barsOf(Array.from({ length: 5 }, () => [100, 100]))
+    bars[2] = { ...bars[2]!, low: 45, high: 160 }
+    for (const direction of [1, -1] as const)
+      for (const commissionPercent of [0, 0.1]) {
+        const all = { ...settings, initialCapital: 100, qtyValue: 2, commissionPercent }
+        const result = runBacktest(bars, [enter(0, null, direction)], all)
+        expect(result).toMatchObject({ ruined: 2, trades: [{ exitReason: 'ruined' }] })
+        expect(result.trades[0]!.pnl).toBeCloseTo(-100, 9)
+        expect(result.equity.slice(2)).toEqual([0, 0, 0])
+      }
+  })
+
+  it('进场那根就跌穿、止损也在强平价外面：先亏光，不等止损', () => {
+    const bars = barsOf(Array.from({ length: 4 }, () => [100, 100]))
+    bars[1] = { ...bars[1]!, low: 70 }
+    const exits = { stopLossPercent: 20, takeProfitPercent: null, maxHoldDays: null }
+    const result = runBacktest(bars, [enter(0)], { ...settings, initialCapital: 100, qtyValue: 10, exits })
+    expect(result).toMatchObject({ ruined: 1, trades: [{ exitReason: 'ruined', exitPrice: 90 }] })
+    expect(result.equity).toEqual([100, 0, 0, 0])
+  })
+
+  it('没亏光的一个数都不变：随机行情、成交量、成本和离场规则，跟不管亏光时一样', () => {
+    let seed = 7
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
+    let alive = 0
+    let ruined = 0
+    for (let round = 0; round < 300; round++) {
+      let price = 100
+      const bars = barsOf(
+        Array.from({ length: 40 }, () => {
+          const open = price * (0.98 + 0.04 * random())
+          price = open * (0.95 + 0.1 * random())
+          return [open, price] as [number, number]
+        }),
+      ).map((bar) => ({ ...bar, high: bar.high * 1.01, low: bar.low * 0.99, volume: random() < 0.2 ? 3 : 1e9 }))
+      const intents = bars.flatMap((_, bar): StrategyIntentInput[] => {
+        const kind = random()
+        const direction = random() < 0.5 ? 1 : -1
+        if (kind < 0.3) return [enter(bar, 1 + Math.floor(random() * (round % 2 ? 20 : 90)), direction)]
+        return kind < 0.4 ? [close(bar)] : kind < 0.5 ? [close(bar), enter(bar, 5, direction)] : []
+      })
+      const all = {
+        ...settings,
+        netRebalance: false,
+        commissionPercent: 0.1 * random(),
+        slippageTicks: 2,
+        exits: { stopLossPercent: random() < 0.5 ? 5 : null, takeProfitPercent: null, maxHoldDays: null },
+      }
+      const result = runBacktest(bars, intents, all)
+      if (result.ruined === undefined) {
+        alive++
+        expect(result).toEqual(simulateStrategy(bars, intents, all))
+      } else {
+        ruined++
+        expect(result.equity.slice(result.ruined).every((value) => value === 0)).toBe(true)
+        expect(Math.min(...result.equity)).toBeGreaterThanOrEqual(0)
+        expect(result.trades.reduce((sum, { pnl }) => sum + pnl, 0)).toBeCloseTo(-1000, 5)
+      }
+    }
+    expect(alive).toBeGreaterThan(100)
+    expect(ruined).toBeGreaterThan(20)
   })
 
   it('没亏光：没有这一项，也不改结果', () => {
@@ -266,7 +333,7 @@ describe('样本内不看后面的行情（决策记录 0065）', () => {
     for (const bars of [base, late(12, 1), late(11, 1), late(11, 20)]) {
       const all = { ...settings, initialCapital: 100, qtyValue: 2, funding: funded(8, { 8: 0.1 }) }
       const { inSample } = runSplit(bars, [enter(0)], all, 11)
-      expect(inSample.equity[10]).toBeCloseTo(-0.1, 9)
+      expect(inSample.equity[10]).toBe(0)
     }
   })
 
@@ -371,7 +438,7 @@ describe('平仓和补进场不在同一根', () => {
   const swap = (volume: number, side: 1 | -1 = 1) => {
     const bars = barsOf(Array.from({ length: 12 }, (_, hour) => (hour < 8 ? [100, 100] : [110, 110])))
     bars[7] = { ...bars[7]!, volume }
-    const open = (bar: number) => ({ ...enter(bar), direction: side })
+    const open = (bar: number) => enter(bar, null, side)
     return { bars, intents: [open(0), close(6), open(6), close(9)] }
   }
 
@@ -493,7 +560,7 @@ describe('月线', () => {
     const funding = { rows, gap: GAP }
     const result = runBacktest(bars, [enter(0)], { ...settings, initialCapital: 100, qtyValue: 2, funding })
     expect(result.ruined).toBe(2)
-    expect(result.equity.at(-1)).toBeCloseTo(-0.1, 9)
+    expect(result.equity.at(-1)).toBe(0)
   })
 })
 

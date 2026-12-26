@@ -137,6 +137,25 @@ describe('参数优化的接口', () => {
   )
 
   it(
+    '资金费历史不够长：盖不住持仓的那组标出来，没拿过仓位的那组不标',
+    async () => {
+      const funding = Array.from({ length: 10 }, (_, at) => [(20 + at) * 28_800_000, 0.01])
+      const asked = {
+        ...base,
+        funding,
+        combos: [
+          [5, 20],
+          [30, 30],
+        ],
+        stats,
+      }
+      const rows = lines((await post('/research/optimize', asked)).body).slice(1, -1)
+      expect(rows.sort((a, b) => a.index - b.index).map((row) => row.fundingShort)).toEqual([true, undefined])
+    },
+    COMPILE_TIMEOUT,
+  )
+
+  it(
     '样本内的读数不受样本外行情影响：换掉后三成 K 线，样本内一字不差',
     async () => {
       const bent = bars.map((bar, index) => (index < split ? bar : [bar[0]!, 1000, 1010, 990, 1000, 50]))
