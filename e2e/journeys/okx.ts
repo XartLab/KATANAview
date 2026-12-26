@@ -24,11 +24,13 @@ export type OkxRig = {
 }
 
 /** 一条流程一套：测试进程里的假 OKX（密钥带交易权限）+ 一个服务进程；用完关掉、删数据目录。 */
-export const test = base.extend<{ rig: OkxRig }>({
+export const test = base.extend<{ rig: OkxRig; engineUrl: string }>({
+  /** 外部引擎桥的地址。默认不连：不写的话服务会去连本机默认端口，碰到开发机上真的引擎。 */
+  engineUrl: ['off', { option: true }],
   baseURL: APP_ORIGIN,
   viewport: { width: 1600, height: 1200 },
   actionTimeout: 30_000,
-  rig: async ({ page }, use) => {
+  rig: async ({ page, engineUrl }, use) => {
     const fake = await startFakeOkx()
     fake.account.setConfig({ perm: 'read_only,trade' })
     const dir = join(tmpdir(), `katana-e2e-journey-${randomUUID()}`)
@@ -58,6 +60,7 @@ export const test = base.extend<{ rig: OkxRig }>({
             KATANA_OKX: 'fake',
             KATANA_OKX_FAKE_URL: fake.url,
             KATANA_OKX_FAKE_WS: fake.wsUrl,
+            KATANA_ENGINE_URL: engineUrl,
             KATANA_BINANCE: 'off',
             KATANA_ASHARE: 'off',
             KATANA_ALPACA: 'off',

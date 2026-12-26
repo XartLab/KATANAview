@@ -24,7 +24,7 @@ describe('看板的三个新件（#3124）', () => {
     expect(html).toContain('停在 14:32')
   })
 
-  it('题材谁带头：一句话写只数、最多的题材、带头的；没有票时只写原因', () => {
+  it('题材龙头：一句话写只数、最多的题材、带头的；没有票时只写原因', () => {
     const stocks = laneStocks(
       ['a', 'b'].map((symbol, index) => ({
         symbol,
@@ -37,12 +37,12 @@ describe('看板的三个新件（#3124）', () => {
     )
     const shared = { empty: '没有涨停', day: '2026-12-25', end: 240, onStock: () => {} }
     const html = render(<ThemeLanesView {...shared} lanes={themeLanes(stocks, [])} total={2} stale={stale} />)
-    expect(html).toMatch(/最多的是.*机器人.*带头.*票b/)
+    expect(html).toMatch(/涨停最多.*机器人.*龙头.*票b/)
     expect(html).toContain('停在 14:32')
     expect(render(<ThemeLanesView {...shared} lanes={[]} total={0} />)).toContain('没有涨停')
   })
 
-  it('打板赚不赚：昨天封的写平均与几成赚钱，跌停写集中在哪', () => {
+  it('打板盈亏：昨天封的写平均与几成赚钱，跌停写集中在哪', () => {
     const stocks = outcomeStocks({
       prev: [
         { symbol: 'a', name: '票a', prevSealedAt: at('24', '09:40'), changePercent: 0.1, prevStreak: 1 },

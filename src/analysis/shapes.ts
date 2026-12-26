@@ -59,19 +59,19 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   CloseCompare: ['table'],
   // 板块盘中轮动（#2675）：三张表（曲线、切换走势、榜单）一起画，同上不进「换个画法」的候选；主表 lines 是长表的 series。
   BoardRotation: ['series'],
-  // 钱往哪走（#3124）：只认 cn.boardFlowTrail 的列（一个板块一行带全天流水），同上不进「换个画法」的候选。
+  // 资金轮动（#3124）：只认 cn.boardFlowTrail 的列（一个板块一行带全天流水），同上不进「换个画法」的候选。
   MoneyShift: ['table'],
   // 连板回放（#3124）：只认 cn.ladder 的列，同上不进「换个画法」的候选。
   LadderReplay: ['table'],
   // 板块强弱图（#3124）：只认 cn.boardRankRotation 的列，同上不进「换个画法」的候选。
   BoardQuadrant: ['table'],
-  // 明天谁容易接上（#3124）：只认 cn.ladder 的列，同上不进「换个画法」的候选。
+  // 明日连板概率（#3124）：只认 cn.ladder 的列，同上不进「换个画法」的候选。
   NextSeal: ['table'],
-  // 涨停还剩几只（#3124）：只认 cn.auctionQueue 的列，同上不进「换个画法」的候选。
+  // 涨停留存（#3124）：只认 cn.auctionQueue 的列，同上不进「换个画法」的候选。
   AuctionHold: ['table'],
-  // 快要封板的票（#2453）：只认 cn.nearLimit 的列，同上。
+  // 临近涨停（#2453）：只认 cn.nearLimit 的列，同上。
   NearLimit: ['table'],
-  // 看板报头、题材谁带头、打板赚不赚（#3124）：各认几张固定的 A 股表，同上。
+  // 看板报头、题材龙头、打板盈亏（#3124）：各认几张固定的 A 股表，同上。
   MarketHead: ['table'],
   ThemeLanes: ['table'],
   SealOutcome: ['table'],
